@@ -25,10 +25,11 @@ import * as CO from './juego/comercio';
 import * as P from './juego/pasos';
 import * as TC from './juego/tecnologia';
 import * as MAR from './juego/mar';
+import * as ET from './juego/eter';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
 
-export const VERSION = 'v0.24';
+export const VERSION = 'v0.25';
 
 const $ = <H extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as H;
 
@@ -1232,6 +1233,40 @@ function dibujarVias() {
     }
   }
 }
+// ---------------- v0.25: santuarios de éter (solo volando) ----------------
+const santuariosCerca = (r: number) => ET.santuariosEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn).filter((z) => (estado.mil.arrasados[z.clave] ?? 0) <= Date.now());
+function santuariosVisibles() {
+  if (cam.s < 1.5) return [];
+  const w = cam.W / 2 / cam.s + 4, h = cam.H / 2 / cam.s + 4;
+  return ET.santuariosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn).filter((z) => (estado.mil.arrasados[z.clave] ?? 0) <= Date.now());
+}
+function voladoresCerca() { const r = estado.rey; return estado.mil.unidades.filter((u) => u.bando === 'rey' && C.DEFU[u.tipo].vuela && Math.hypot(u.x - r.x, u.y - r.y) < 16).length; }
+const monturaVuela = () => B.montura(estado.establo)?.especie === 'pterodactilo';
+function recogerSantuario() {
+  const r = estado.rey;
+  const z = santuariosCerca(ET.RADIO_SANTUARIO + 1).sort((a, b) => Math.hypot(a.x - r.x, a.y - r.y) - Math.hypot(b.x - r.x, b.y - r.y))[0];
+  if (!z) return false;
+  const d = Math.hypot(z.x - r.x, z.y - r.y);
+  if (!ET.puedeRecoger(d, monturaVuela(), voladoresCerca())) { avisar('✨ A ese santuario solo se llega volando: monta un pterodáctilo o lleva tropas voladoras contigo.', 'mal'); return true; }
+  estado.mil.arrasados[z.clave] = Date.now() + ET.REPONER_SANTUARIO;
+  const c = estado.ciudad, eco = estado.eco, cap = c ? E.capacidad(eco, c) : 1e9;
+  for (const k of E.RECURSOS) if (z.botin[k]) eco.rec[k] = k === 'oro' ? eco.rec[k] + z.botin[k]! : Math.min(Math.max(cap, eco.rec[k]), eco.rec[k] + z.botin[k]!);
+  A.sonar('victoria');
+  avisar(`✨ ¡Tus voladores traen los cristales del santuario! ${E.RECURSOS.filter((k) => z.botin[k]).map((k) => `+${z.botin[k]} ${E.NOMBRE_RECURSO[k].toLowerCase()}`).join(', ')}`, 'bien');
+  guardar();
+  return true;
+}
+function dibujarSantuario(z: ET.Santuario) {
+  const s = cam.s, [x, y] = aPantalla(cam, z.x, z.y), k = Math.max(1, s / 16), t = performance.now() / 500;
+  const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(h * k)); };
+  ctx.save();
+  ctx.globalAlpha = 0.35 + 0.15 * Math.sin(t);
+  ctx.fillStyle = '#7fe0ff'; ctx.beginPath(); ctx.ellipse(x, y, 14 * k, 6 * k, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  for (const [ax, h] of [[-8, 14], [-2, 22], [5, 16]] as [number, number][]) { px(ax - 1, -h - 1, 6, h + 2, '#1a2a4a'); px(ax, -h, 4, h, '#3a8ad8'); px(ax, -h, 2, h - 2, '#7fe0ff'); px(ax, -h, 1, 3, '#ffffff'); }
+  if (Math.floor(t * 2) % 3 === 0) px(8, -24, 2, 2, '#ffffff');
+  if (s >= 3) rotulo('Santuario de éter · solo volando', x, y - 30 * k, 11, '#7fe0ff');
+}
 function alternarCaminos(si?: boolean) {
   if (!estado.ciudad) return avisar('Primero funda tu ciudad.', 'mal');
   pintandoCamino = si ?? !pintandoCamino;
@@ -1568,6 +1603,7 @@ function dibujarMinimapa() {
   for (const v of todasVecinas()) mctx.fillRect(v.x * kx - 2, v.y * ky - 2, 4, 4);
   mctx.fillStyle = '#9cd8ff';
   for (const o of red.lista()) mctx.fillRect(o.vx * kx - 2, o.vy * ky - 2, 5, 5);
+  if (E.eraDe(estado.eco) >= 5) for (const z of ET.santuariosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if ((estado.mil.arrasados[z.clave] ?? 0) <= Date.now()) { mctx.fillStyle = '#1a2a4a'; mctx.fillRect(z.x * kx - 3, z.y * ky - 3, 6, 6); mctx.fillStyle = '#7fe0ff'; mctx.fillRect(z.x * kx - 2, z.y * ky - 2, 4, 4); }
   if (TC.tiene(estado.eco, 'brujula')) for (const t of MAR.tesorosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if ((estado.mil.arrasados[t.clave] ?? 0) <= Date.now()) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(t.x * kx - 2, t.y * ky - 2, 5, 5); mctx.fillStyle = '#f2c230'; mctx.fillRect(t.x * kx - 1, t.y * ky - 1, 3, 3); }
   if (TC.tiene(estado.eco, 'brujula')) for (const p of pasosEnMundo(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.escaleraEn, transitable)) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(p.x * kx - 3, p.y * ky - 3, 6, 6); mctx.fillStyle = colorPaso(duenosPasos.get(p.clave)?.dueno); mctx.fillRect(p.x * kx - 2, p.y * ky - 2, 4, 4); }
   if (estado.ciudad) {
@@ -1864,6 +1900,7 @@ const GRUPOS_ED: [string, TipoEd[]][] = [
   ['Economía', ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'puerto', 'fabrica', 'banco']],
   ['Vapor', ['mina_carbon', 'mina_cobre', 'latoneria', 'taller']],
   ['Industria', ['estacion']],
+  ['Éter', ['pozo_eter', 'garaje']],
   ['Ciencia y progreso', ['biblioteca', 'herreria', 'fundicion', 'forja', 'reloj']],
   ['Diplomacia', ['embajada']],
   ['Defensa', ['cuartel', 'academia', 'torre', 'muralla', 'canon', 'tesla', 'hangar']],
@@ -1935,7 +1972,7 @@ function pintarPanel() {
     const d = E.DEF[b.tipo];
     const prod = E.produccionEd(b) * ef;
     const sigCoste = b.nivel < E.NIVEL_MAX ? E.costeMejora(b.tipo, b.nivel) : null;
-    firma = `${b.id}-${b.nivel}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}`;
+    firma = `${b.id}-${b.nivel}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}`;
     let cuerpo = '';
     if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div>`;
     else {
@@ -1952,6 +1989,8 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'cuartel') cuerpo += panelCuartel('cuartel');
     if (b.obra <= 0 && b.tipo === 'hangar') cuerpo += panelCuartel('hangar');
     if (b.obra <= 0 && b.tipo === 'taller') cuerpo += panelCuartel('taller');
+    if (b.obra <= 0 && b.tipo === 'garaje') cuerpo += panelCuartel('garaje');
+    if (b.obra <= 0 && b.tipo === 'puerto' && E.eraDe(estado.eco) >= 4) cuerpo += panelCuartel('puerto');
     if (b.obra <= 0 && b.tipo === 'estacion') cuerpo += panelEstacion(b);
     if (b.obra <= 0 && b.tipo === 'biblioteca') cuerpo += panelBiblioteca() + panelTecnologia();
     if (b.obra <= 0 && b.tipo === 'herreria') cuerpo += `<div class="dato">Tus tropas y torres pegan <b>+${Math.round((E.bonoAtaque(eco) - 1) * 100)} %</b></div>`;
@@ -2058,7 +2097,7 @@ function pintarRecursos() {
   const eco = estado.eco, t = E.tasas(eco, c), cap = E.capacidad(eco, c);
   const conVapor = E.eraDe(eco) >= 3 || E.RECURSOS_VAPOR.some((r) => eco.rec[r] >= 1);
   for (const r of E.RECURSOS) {
-    (($('r-' + r).parentElement) as HTMLElement).hidden = E.RECURSOS_VAPOR.includes(r) && !conVapor;
+    (($('r-' + r).parentElement) as HTMLElement).hidden = (E.RECURSOS_VAPOR.includes(r) && !conVapor) || (E.RECURSOS_ETER.includes(r) && E.eraDe(eco) < 5 && eco.rec[r] < 1);
     const ico = $<HTMLImageElement>('ico-' + r);
     if (!ico.src) ico.src = iconoRecurso[r];
     const v = Math.floor(eco.rec[r]);
@@ -2158,7 +2197,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -2303,6 +2342,7 @@ function dibujar() {
   for (const k of campamentosVisibles()) objs.push({ y: k.y + 1, f: () => dibujarCampamento(k) });
   for (const p of pasosVisibles()) objs.push({ y: p.y + 1, f: () => dibujarPaso(p) });
   for (const t of tesorosVisibles()) objs.push({ y: t.y + 0.5, f: () => dibujarTesoro(t) });
+  for (const z of santuariosVisibles()) objs.push({ y: z.y + 0.5, f: () => dibujarSantuario(z) });
   for (const n of nidosVisibles()) objs.push({ y: n.y + 0.6, f: () => dibujarNido(n) });
   for (const k of caravanas) { const p = CO.posicionCaravana(k, Date.now()); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
   if (c) objs.push({ y: c.y + 1.5, f: () => dibujarCastillo(c) });
@@ -2767,12 +2807,13 @@ function actualizarCombate(dt: number) {
   // las tropas salen del cuartel (o del hangar las que vuelan)
   const sig = estado.mil.cola[0];
   const dondeSale = sig ? C.DEFU[sig.tipo].en ?? 'cuartel' : 'cuartel';
-  const cuartel = eco.edificios.find((b) => b.tipo === dondeSale && E.activo(b)) ?? eco.edificios.find((b) => (b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller') && E.activo(b));
+  const cuartel = eco.edificios.find((b) => b.tipo === dondeSale && E.activo(b)) ?? eco.edificios.find((b) => (b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje') && E.activo(b));
   const sucesos = C.actualizarCombate(estado.mil, {
     rey: estado.rey,
     ciudad: c,
     torres: eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'canon' || b.tipo === 'tesla' || (b.tipo === 'estacion' && b.nivel >= 2)) && E.activo(b)).map((b): C.Entorno['torres'][number] => ({ x: b.x + 1, y: b.y + 1.5, nivel: b.nivel, canon: b.tipo === 'canon' || b.tipo === 'estacion', tesla: b.tipo === 'tesla' }))
-      .concat(estado.mil.navegando ? [{ x: estado.rey.x, y: estado.rey.y - 0.5, nivel: E.eraDe(eco) >= 4 ? 5 : Math.min(3, E.eraDe(eco)), canon: E.eraDe(eco) >= 3, id: 'barco' }] : []),
+      .concat(estado.mil.navegando ? [{ x: estado.rey.x, y: estado.rey.y - 0.5, nivel: E.eraDe(eco) >= 4 ? 5 : Math.min(3, E.eraDe(eco)), canon: E.eraDe(eco) >= 3, id: 'barco' }] : [])
+      .concat(estado.mil.navegando ? (estado.mil.abordo ?? []).filter((u) => u.tipo === 'submarino').map((u, i) => ({ x: estado.rey.x + (i % 2 ? 2 : -2), y: estado.rey.y + 1.5, nivel: 4, canon: true, id: 'sub' + u.id })) : []),
     era: E.eraDe(eco),
     bonoAtaque: E.bonoAtaque(eco),
     cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 1 } : null,
@@ -2782,6 +2823,7 @@ function actualizarCombate(dt: number) {
     ahora: Date.now(),
   }, dt);
   actualizarMar(dt);
+  { const subs = estado.mil.unidades.filter((u) => u.bando === 'rey' && u.tipo === 'submarino'); if (subs.length) { estado.mil.abordo = [...(estado.mil.abordo ?? []), ...subs]; estado.mil.unidades = estado.mil.unidades.filter((u) => !subs.includes(u)); avisar('🌊 El submarino espera a bordo: acompañará a tu barco cuando navegues.', ''); } }
   eco.soldados = estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia).length + estado.mil.cola.length + (estado.mil.abordo?.filter((u) => !u.bestia).length ?? 0);
   // fin de la horda (rechazada o tras saquear): vuelve la música tranquila y cuenta para la guía
   if (hordaActiva && !estado.mil.unidades.some((u) => u.horda)) {
@@ -2850,7 +2892,7 @@ function cambiarOrden() {
 }
 
 /** Biblioteca: la era actual y cómo pasar a la siguiente. */
-const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'ariete', 'catapulta', 'artilleria', 'mecha']);
+const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'ariete', 'catapulta', 'artilleria', 'mecha', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza']);
 function panelTecnologia() {
   const eco = estado.eco, s = TC.inv(eco), era = E.eraDe(eco);
   const act = s.actual ? `<div class="dato">Investigando <b>${TC.TEC[s.actual.id].nombre}</b> · faltan ${Math.ceil(s.actual.t)} s</div><div class="progreso"><div style="width:${Math.round((1 - s.actual.t / TC.TEC[s.actual.id].tiempo) * 100)}%"></div></div>` : '<div class="dato">Elige un avance para investigar (uno cada vez; con la Biblioteca a más nivel, más rápido).</div>';
@@ -2874,7 +2916,7 @@ function panelBiblioteca() {
     <p class="sub">Ojo: las hordas de cada era son más grandes y traen enemigos nuevos.</p>
     <div class="acciones"><button data-acc="avanzar-era" data-test="avanzar-era" class="primario" ${no ? `disabled title="${esc(no)}"` : ''}>Avanzar a la ${sig.nombre}</button><div class="costes">${costeHtml(sig.coste)}</div>${no ? `<div class="dato" style="color:#ffcf9a">${no}</div>` : ''}</div>`;
 }
-function panelCuartel(edificio: 'cuartel' | 'hangar' | 'taller' = 'cuartel') {
+function panelCuartel(edificio: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'puerto' = 'cuartel') {
   const m = estado.mil, era = E.eraDe(estado.eco);
   const cola = m.cola.length ? `<div class="dato">En cola: <b>${m.cola.map((q) => C.DEFU[q.tipo].nombre).join(', ')}</b></div><div class="progreso"><div style="width:${Math.round((1 - m.cola[0].t / (C.DEFU[m.cola[0].tipo].entreno ?? 8)) * 100)}%"></div></div>` : '';
   const lista = C.ENTRENABLES.filter((t) => (C.DEFU[t].en ?? 'cuartel') === edificio && (C.DEFU[t].era ?? 1) <= era + 1);
@@ -3044,6 +3086,7 @@ function accion() {
   if (m.captura || m.rey.muerto > 0) return;
   if (asediarPaso()) return;
   if (volverEnTren()) return;
+  if (recogerSantuario()) return;
   if (C.capturable(m, r)) {
     if (!B.hayPlaza(est, estado.eco)) return avisar(`No queda sitio para más bestias (${B.capacidadEstablo(estado.eco)}). Construye o mejora un Criadero de reptiles.`);
     const u = C.empezarCaptura(m, r);
@@ -3536,6 +3579,7 @@ async function iniciar() {
     proponer: (uid: string, clase: string, cant: number, r: Recurso) => proponerTratadoUI(uid, clase, cant, r),
     responder: (id: number, si: boolean) => N.responderTratado(id, si), asaltable: () => caravanaAsaltable()?.id ?? null,
     motivo: (uid: string) => { const c = vecinas.find((v) => v.uid === uid); return c ? motivoNoAsaltarLejano(c) : 'no está'; },
+    santuarios: (r: number) => ET.santuariosEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn),
     mar: { piratasYa: () => { piratasT = MAR.ESPERA_PIRATAS; }, tesoros: (r: number) => MAR.tesorosEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn) },
     pasosCerca: (r = 60) => pasosCerca(r), duenosPasos: () => refrescarPasos().then(() => [...duenosPasos.values()]),
     alianza: () => refrescarAlianzas().then(refrescarChatAlianza).then(() => ({ alianzas, miembros, invitaciones, chat: chatAl })),

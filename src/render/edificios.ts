@@ -166,6 +166,24 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     puerta(ctx, 15, 30, 4, 7);
   },
   // ---------------- Eras 2-5 ----------------
+  pozo_eter(ctx) {
+    sombra(ctx, 3, 36, 28);
+    R(ctx, O, 5, 24, 24, 13); R(ctx, '#5a6270', 6, 25, 22, 11); R(ctx, '#8a92a0', 6, 25, 22, 1);
+    R(ctx, O, 10, 27, 14, 8); R(ctx, '#1a2a4a', 11, 28, 12, 6); R(ctx, '#3a8ad8', 12, 29, 10, 4); R(ctx, '#7fe0ff', 14, 30, 4, 1); // pozo azul
+    // torre de extracción con cristal
+    R(ctx, O, 8, 6, 3, 19); R(ctx, '#c8901c', 9, 7, 1, 18); R(ctx, O, 23, 6, 3, 19); R(ctx, '#c8901c', 24, 7, 1, 18);
+    R(ctx, O, 8, 5, 18, 3); R(ctx, '#d8b040', 9, 6, 16, 1);
+    R(ctx, O, 14, 8, 6, 10); R(ctx, '#3a8ad8', 15, 9, 4, 8); R(ctx, '#7fe0ff', 15, 9, 2, 5); R(ctx, '#ffffff', 15, 10, 1, 2);
+    R(ctx, 'rgba(127,224,255,0.5)', 12, 1, 10, 3);
+  },
+  garaje(ctx) {
+    sombra(ctx, 1, 36, 32);
+    muro(ctx, 2, 16, 30, 21, '#6a7078', '#4a5058');
+    R(ctx, O, 1, 10, 32, 7); R(ctx, '#3a4048', 2, 11, 30, 5); for (let x = 3; x < 32; x += 4) R(ctx, '#5a6270', x, 11, 2, 5); // techo de dientes de sierra
+    R(ctx, O, 6, 21, 22, 16); R(ctx, '#2a2e36', 7, 22, 20, 15); for (let y = 24; y < 37; y += 3) R(ctx, '#4a5058', 7, y, 20, 1); // persiana
+    R(ctx, O, 26, 2, 5, 10); R(ctx, '#5a5048', 27, 3, 3, 9); R(ctx, '#7fe0ff', 27, 3, 3, 1);
+    R(ctx, '#f2c230', 3, 18, 3, 2); R(ctx, '#f2c230', 28, 18, 3, 2);
+  },
   estacion(ctx) {
     sombra(ctx, 1, 36, 32);
     muro(ctx, 2, 17, 30, 14, '#a86a4a', '#7e4a32');
@@ -391,6 +409,7 @@ export function crearEdificios() {
     carbon: [['........', '..oo....', '.oKKo.o.', 'oKkKKoKo', 'oKKkKKKo', '.oKKKko.', '..oooo..', '........'], { o: '#0e0c0a', K: '#2a2622', k: '#5a5450' }],
     cobre: [['........', '...oo...', '..oCCo..', '.oCcCCo.', 'oCCCcCCo', 'oCCCCCDo', '.oooooo.', '........'], { o: '#4a2410', C: '#d8783a', c: '#f4b07a', D: '#9a4a22' }],
     laton: [['........', '.oooooo.', 'oYYyyyyo', 'oyDyyDyo', 'oyyDDyyo', 'oDDDDDDo', '.oooooo.', '........'], { o: '#4a3410', Y: '#fff0a0', y: '#d8b040', D: '#a8801c' }],
+    eter: [['...oo...', '..oAAo..', '.oAaaAo.', 'oAaWaaAo', 'oAaaaaAo', '.oAaaAo.', '..oAAo..', '...oo...'], { o: '#1a2a4a', A: '#3a8ad8', a: '#7fe0ff', W: '#ffffff' }],
     oro: [['..oooo..', '.oYYYyo.', 'oYYyyyCo', 'oYyCCyCo', 'oYyyyyCo', 'oyyyyCCo', '.oCCCCo.', '..oooo..'], { o: '#6a4a10', Y: '#fff0a0', y: '#f2c230', C: '#c8901c' }],
   };
   for (const r of Object.keys(ICONOS) as Recurso[]) iconoRecurso[r] = arte(...ICONOS[r]).toDataURL();

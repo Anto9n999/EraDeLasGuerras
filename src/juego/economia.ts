@@ -4,18 +4,20 @@ import { T } from '../mundo/mundo';
 import * as TC from './tecnologia';
 import type { Investigacion, IdTec } from './tecnologia';
 
-export type Recurso = 'comida' | 'madera' | 'piedra' | 'hierro' | 'carbon' | 'cobre' | 'laton' | 'oro';
-export const RECURSOS: Recurso[] = ['comida', 'madera', 'piedra', 'hierro', 'carbon', 'cobre', 'laton', 'oro'];
+export type Recurso = 'comida' | 'madera' | 'piedra' | 'hierro' | 'carbon' | 'cobre' | 'laton' | 'eter' | 'oro';
+export const RECURSOS: Recurso[] = ['comida', 'madera', 'piedra', 'hierro', 'carbon', 'cobre', 'laton', 'eter', 'oro'];
+/** v0.25: el éter se ve desde la era 5 o si tienes algo. */
+export const RECURSOS_ETER: Recurso[] = ['eter'];
 /** Los recursos de siempre: los únicos que viajan en caravanas, tributos y saqueos (el servidor solo conoce estos). */
 export const RECURSOS_BASE: Recurso[] = ['comida', 'madera', 'piedra', 'hierro', 'oro'];
 /** v0.23: recursos del vapor (se enseñan desde la era 3 o si tienes algo). */
 export const RECURSOS_VAPOR: Recurso[] = ['carbon', 'cobre', 'laton'];
-export const NOMBRE_RECURSO: Record<Recurso, string> = { comida: 'Comida', madera: 'Madera', piedra: 'Piedra', hierro: 'Hierro', carbon: 'Carbón', cobre: 'Cobre', laton: 'Latón', oro: 'Oro' };
+export const NOMBRE_RECURSO: Record<Recurso, string> = { comida: 'Comida', madera: 'Madera', piedra: 'Piedra', hierro: 'Hierro', carbon: 'Carbón', cobre: 'Cobre', laton: 'Latón', eter: 'Éter', oro: 'Oro' };
 export type Coste = Partial<Record<Recurso, number>>;
 
 export type TipoEd = 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'almacen' | 'mercado' | 'cuartel' | 'torre' | 'criadero' | 'incubadora'
   | 'biblioteca' | 'herreria' | 'forja' | 'canon' | 'fabrica' | 'banco' | 'hangar' | 'reloj' | 'embajada' | 'fundicion' | 'academia' | 'muralla' | 'puerto'
-  | 'mina_carbon' | 'mina_cobre' | 'latoneria' | 'taller' | 'tesla' | 'estacion';
+  | 'mina_carbon' | 'mina_cobre' | 'latoneria' | 'taller' | 'tesla' | 'estacion' | 'pozo_eter' | 'garaje';
 
 export interface DefEd {
   nombre: string;
@@ -113,6 +115,11 @@ export const DEF: Record<TipoEd, DefEd> = {
   latoneria: { nombre: 'Latonería', desc: 'Funde cobre con carbón: 8 de latón por minuto y nivel (gasta 8 de cobre y 4 de carbón). Contamina.', coste: { piedra: 400, hierro: 200, cobre: 60 }, obra: 30, trabajadores: 5, era: 3 },
   taller: { nombre: 'Taller mecánico', desc: 'Construye catapultas de vapor y pone filtros: −20 % de contaminación por nivel.', coste: { madera: 300, piedra: 300, hierro: 150, laton: 40 }, obra: 30, trabajadores: 4, era: 3 },
   tesla: { nombre: 'Torre tesla', desc: 'Lanza un rayo que salta entre 3 enemigos a la vez. Defensa de la era del Vapor.', coste: { piedra: 250, hierro: 150, laton: 120 }, obra: 26, trabajadores: 1, era: 3 },
+  pozo_eter: {
+    nombre: 'Pozo de éter', desc: 'Extrae éter, el fluido azul que mueve las máquinas voladoras. Solo rinde junto a volcanes, cumbres, glaciares o tundra.', coste: { piedra: 600, hierro: 300, laton: 150, oro: 300 }, obra: 34, trabajadores: 4, era: 5,
+    produce: { r: 'eter', porMin: 6, terreno: [T.VOLCAN, T.CUMBRE, T.GLACIAR, T.TUNDRA], radio: 5, modo: 'cerca' },
+  },
+  garaje: { nombre: 'Garaje de blindados', desc: 'Construye coches blindados de vapor y éter: rápidos, duros y con ametralladora.', coste: { piedra: 500, hierro: 400, laton: 150, oro: 300 }, obra: 32, trabajadores: 4, era: 5 },
   estacion: { nombre: 'Estación de tren', desc: 'Ferrocarril: el Rey y su ejército viajan en tren a cualquier reino del mundo (quema carbón) y vuelven con E desde el apeadero. Mercancías: +15 de oro/min por nivel. Desde el nivel 2, un tren blindado dispara a los enemigos.', coste: { madera: 400, piedra: 500, hierro: 300, carbon: 100 }, obra: 34, trabajadores: 5, era: 4 },
   puerto: { nombre: 'Puerto', desc: 'Muelles junto al agua: tu Rey se embarca al caminar hacia el mar (las tropas que le siguen suben a bordo) y el comercio marítimo da +12 de oro/min por nivel.', coste: { madera: 300, piedra: 150, oro: 120 }, obra: 24, trabajadores: 3, era: 2 },
   biblioteca: { nombre: 'Biblioteca', desc: 'Estudia los avances de tu pueblo: desde aquí se pasa a la siguiente era (nuevos edificios y tropas).', coste: { madera: 150, piedra: 100, oro: 60 }, obra: 20, trabajadores: 2, unico: true },
@@ -127,7 +134,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   hangar: { nombre: 'Hangar de dirigibles', desc: 'Construye dirigibles de guerra y dragones mecánicos: vuelan por encima de acantilados y ríos.', coste: { hierro: 800, oro: 1500 }, obra: 40, trabajadores: 6, era: 5 },
   reloj: { nombre: 'Gran Reloj', desc: 'MARAVILLA del mundo (solo una por ciudad): +25 % de producción, +100 de defensa y todos los reyes conectados lo verán. La obra más cara del juego.', coste: { piedra: 3000, hierro: 2000, oro: 8000 }, obra: 120, trabajadores: 10, era: 5, unico: true },
 };
-export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion'];
+export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje'];
 export const NIVEL_MAX = 3;
 
 export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number }
@@ -141,7 +148,7 @@ export const CASTILLO: { radio: number; vivienda: number; coste: Coste }[] = [
 ];
 
 export function nuevaEconomia(): Economia {
-  return { rec: { comida: 200, madera: 300, piedra: 150, hierro: 0, carbon: 0, cobre: 0, laton: 0, oro: 100 }, poblacion: 6, edificios: [], sigId: 1, crece: 0 };
+  return { rec: { comida: 200, madera: 300, piedra: 150, hierro: 0, carbon: 0, cobre: 0, laton: 0, eter: 0, oro: 100 }, poblacion: 6, edificios: [], sigId: 1, crece: 0 };
 }
 
 // ---------------- Cálculos ----------------
@@ -249,7 +256,7 @@ export function motivoNoEdificio(e: Economia, tipo: TipoEd, nivelCastillo = 99):
 
 /** Variación neta por minuto de cada recurso. */
 export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
-  const t: Record<Recurso, number> = { comida: 0, madera: 0, piedra: 0, hierro: 0, carbon: 0, cobre: 0, laton: 0, oro: 0 };
+  const t: Record<Recurso, number> = { comida: 0, madera: 0, piedra: 0, hierro: 0, carbon: 0, cobre: 0, laton: 0, eter: 0, oro: 0 };
   const ef = eficiencia(e), bono = bonoProduccion(e);
   let banco = 0, fundi = 0;
   for (const b of e.edificios) {
@@ -337,7 +344,7 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
 }
 
 /** Precio en oro de 1 unidad en el mercado (comprar); vender da la mitad. */
-export const PRECIO: Record<Recurso, number> = { comida: 1, madera: 1, piedra: 1.5, hierro: 3, carbon: 2, cobre: 3, laton: 6, oro: 1 };
+export const PRECIO: Record<Recurso, number> = { comida: 1, madera: 1, piedra: 1.5, hierro: 3, carbon: 2, cobre: 3, laton: 6, eter: 12, oro: 1 };
 export function comerciar(e: Economia, ciudad: Ciudad, r: Recurso, cantidad: number, comprar: boolean) {
   if (r === 'oro') return false;
   const precio = Math.ceil(PRECIO[r] * cantidad * (comprar ? 1 : TC.ventaMercado(e)));

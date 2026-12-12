@@ -42,8 +42,9 @@ function pasoDeCelda(i: number, j: number, escalera: (x: number, y: number) => n
 /** Pasos con fortaleza dentro del rectángulo (deterministas y cacheados). */
 export function pasosEn(x0: number, y0: number, x1: number, y1: number, escalera: (x: number, y: number) => number, transitable: (x: number, y: number) => boolean): Paso[] {
   const out: Paso[] = [];
-  for (let j = Math.floor(y0 / CELDA_PASO); j <= Math.floor(y1 / CELDA_PASO); j++)
-    for (let i = Math.floor(x0 / CELDA_PASO); i <= Math.floor(x1 / CELDA_PASO); i++) {
+  // el punto puede quedar hasta 45 casillas fuera de su celda: mirar también las vecinas
+  for (let j = Math.floor((y0 - 45) / CELDA_PASO); j <= Math.floor((y1 + 45) / CELDA_PASO); j++)
+    for (let i = Math.floor((x0 - 45) / CELDA_PASO); i <= Math.floor((x1 + 45) / CELDA_PASO); i++) {
       const k = i + ',' + j;
       if (!cache.has(k)) cache.set(k, pasoDeCelda(i, j, escalera, transitable));
       const p = cache.get(k);

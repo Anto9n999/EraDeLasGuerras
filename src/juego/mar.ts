@@ -66,8 +66,9 @@ function tesoroDeCelda(i: number, j: number, tipoEn: (x: number, y: number) => n
 }
 export function tesorosEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number): Tesoro[] {
   const out: Tesoro[] = [];
-  for (let j = Math.floor(y0 / CELDA_TESORO); j <= Math.floor(y1 / CELDA_TESORO); j++)
-    for (let i = Math.floor(x0 / CELDA_TESORO); i <= Math.floor(x1 / CELDA_TESORO); i++) {
+  // el punto puede quedar hasta 70 casillas fuera de su celda: mirar también las vecinas
+  for (let j = Math.floor((y0 - 70) / CELDA_TESORO); j <= Math.floor((y1 + 70) / CELDA_TESORO); j++)
+    for (let i = Math.floor((x0 - 70) / CELDA_TESORO); i <= Math.floor((x1 + 70) / CELDA_TESORO); i++) {
       const k = i + ',' + j;
       if (!cacheT.has(k)) cacheT.set(k, tesoroDeCelda(i, j, tipoEn));
       const t = cacheT.get(k);

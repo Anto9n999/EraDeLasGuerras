@@ -8,7 +8,7 @@ import * as B from './bestias';
 import type { Especie, Nido } from './bestias';
 
 export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' | 'raptor' | 'jefe' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo'
-  | 'espadachin' | 'ballestero' | 'ariete' | 'granadero' | 'anquilosaurio' | 'catapulta' | 'artilleria' | 'mecha' | 'jinete_wyvern' | 'mosquetero' | 'automata' | 'fusilero' | 'tanque' | 'dirigible' | 'dragon'
+  | 'espadachin' | 'ballestero' | 'ariete' | 'granadero' | 'anquilosaurio' | 'catapulta' | 'artilleria' | 'mecha' | 'jinete_wyvern' | 'ornitoptero' | 'coche_blindado' | 'submarino' | 'fortaleza' | 'mosquetero' | 'automata' | 'fusilero' | 'tanque' | 'dirigible' | 'dragon'
   | 'bruto' | 'chaman' | 'varano' | 'wyvern' | 'pirata';
 export type Bando = 'rey' | 'horda' | 'salvaje';
 export interface DefU {
@@ -21,7 +21,7 @@ export interface DefU {
   /** v0.21: multiplica su fuerza al asaltar ciudades (arietes). */
   asedio?: number;
   /** Edificio donde se entrena (cuartel si no se dice). */
-  en?: 'cuartel' | 'hangar' | 'taller';
+  en?: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'puerto';
 }
 export const DEFU: Record<TipoU, DefU> = {
   lancero: { nombre: 'Lancero', desc: 'Infantería barata. Fuerte contra monturas.', vida: 45, ataque: 6, alcance: 1.1, vel: 4.2, cd: 1, coste: { comida: 30, madera: 20, oro: 5 }, entreno: 8, fuerte: ['jinete', 'raptor', 'triceratops'] },
@@ -52,6 +52,10 @@ export const DEFU: Record<TipoU, DefU> = {
   fusilero: { nombre: 'Fusilero', desc: 'Fusil de repetición: dispara rápido a mucha distancia.', vida: 60, ataque: 15, alcance: 8, vel: 4.4, cd: 1.1, coste: { comida: 60, hierro: 60, oro: 60 }, entreno: 14, era: 4, distancia: true, fuerte: ['varano', 'chaman', 'jinete'] },
   tanque: { nombre: 'Tanque de vapor', desc: 'Una caldera con orugas y un cañón. Lento pero casi indestructible.', vida: 520, ataque: 30, alcance: 5, vel: 2.8, cd: 2.4, coste: { hierro: 300, oro: 250 }, entreno: 30, era: 4, distancia: true, fuerte: ['jefe', 'bruto', 'triceratops'] },
   // --- Era 5 · Éter ---
+  ornitoptero: { nombre: 'Ornitóptero', desc: 'Máquina de alas batientes movida por éter: rápida y barata. Vuela.', vida: 90, ataque: 12, alcance: 1.4, vel: 8.5, cd: 0.9, coste: { hierro: 80, eter: 15, oro: 60 }, entreno: 14, era: 5, en: 'hangar', vuela: true, fuerte: ['chaman', 'fusilero', 'lanzador'] },
+  coche_blindado: { nombre: 'Coche blindado', desc: 'Coraza de acero y ametralladora: muy rápido por tierra. Se construye en el Garaje de blindados.', vida: 320, ataque: 16, alcance: 4.5, vel: 6.5, cd: 0.8, coste: { hierro: 200, carbon: 40, eter: 10, oro: 120 }, entreno: 20, era: 5, en: 'garaje', distancia: true, fuerte: ['varano', 'jinete', 'raptor'] },
+  submarino: { nombre: 'Submarino', desc: 'Navega bajo el agua junto a tu barco y lanza torpedos a los piratas. Se construye en el Puerto y va siempre a bordo.', vida: 260, ataque: 22, alcance: 6, vel: 4, cd: 2, coste: { hierro: 300, laton: 100, eter: 20 }, entreno: 24, era: 5, en: 'puerto', distancia: true },
+  fortaleza: { nombre: 'Fortaleza voladora', desc: 'Un castillo de hierro que flota con éter: bombardea todo y cuenta el triple al asaltar. La unidad más grande del mundo.', vida: 1200, ataque: 40, alcance: 5, vel: 3.2, cd: 2.4, coste: { hierro: 900, laton: 300, eter: 150, oro: 1500 }, entreno: 50, era: 5, en: 'hangar', distancia: true, vuela: true, asedio: 3, fuerte: ['wyvern', 'tanque', 'jefe'] },
   dirigible: { nombre: 'Dirigible de guerra', desc: 'Bombardea desde el cielo: vuela sobre acantilados, ríos y mares.', vida: 380, ataque: 34, alcance: 6, vel: 4.6, cd: 2.2, coste: { hierro: 400, oro: 600 }, entreno: 32, era: 5, en: 'hangar', distancia: true, vuela: true, fuerte: ['wyvern', 'jefe', 'tanque'] },
   dragon: { nombre: 'Dragón mecánico', desc: 'Escupe fuego de éter. La unidad más poderosa del mundo.', vida: 700, ataque: 42, alcance: 3, vel: 6.5, cd: 1.4, coste: { hierro: 700, oro: 1200 }, entreno: 45, era: 5, en: 'hangar', vuela: true, fuerte: ['wyvern', 'bruto', 'varano'] },
   // --- enemigos que traen las hordas según tu era ---
@@ -61,7 +65,7 @@ export const DEFU: Record<TipoU, DefU> = {
   pirata: { nombre: 'Barco pirata saurio', desc: '', vida: 90, ataque: 8, alcance: 4.5, vel: 4.2, cd: 1.6, distancia: true, vuela: true },
   wyvern: { nombre: 'Wyvern salvaje', desc: '', vida: 300, ataque: 26, alcance: 1.5, vel: 7, cd: 1.2, vuela: true, era: 5, fuerte: ['tanque', 'automata'] },
 };
-export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'jinete', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon'];
+export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'jinete', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon'];
 /** Enemigos posibles en una horda según la era del jugador (se van sumando). */
 export function tiposHorda(era: number): TipoU[] {
   return (['saqueador', 'lanzador', 'raptor', 'bruto', 'chaman', 'varano', 'wyvern'] as TipoU[]).filter((t) => (DEFU[t].era ?? 1) <= era);

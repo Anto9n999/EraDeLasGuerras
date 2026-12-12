@@ -186,7 +186,43 @@ export function crearUnidades() {
     R(ctx, o, 7, 13, 2, 3); R(ctx, o, 12, 13, 2, 3);
     return c;
   })();
-  for (const [t, sp] of [['artilleria', artilleria], ['mecha', mecha], ['jinete_wyvern', jineteWyvern], ['granadero', granadero], ['anquilosaurio', anquilosaurio], ['catapulta', catapulta], ['pirata', pirata], ['ariete', ariete], ['espadachin', espadachin], ['ballestero', ballestero], ['mosquetero', mosquetero], ['automata', automata], ['fusilero', fusilero], ['tanque', tanque],
+  const ornitoptero = (() => {
+    const { c, ctx } = lienzo(22, 14);
+    const o = '#1a1410';
+    R(ctx, o, 7, 5, 10, 5); R(ctx, '#c8901c', 8, 6, 8, 3); R(ctx, '#7fe0ff', 14, 6, 2, 2); // cuerpo
+    R(ctx, o, 1, 1, 9, 5); R(ctx, '#e8dcc0', 2, 2, 7, 3); R(ctx, o, 12, 1, 9, 5); R(ctx, '#e8dcc0', 13, 2, 7, 3); // alas de lona
+    R(ctx, '#7d5230', 5, 3, 1, 2); R(ctx, '#7d5230', 16, 3, 1, 2);
+    R(ctx, o, 3, 7, 5, 2); R(ctx, '#8a7f72', 3, 7, 4, 1); R(ctx, o, 9, 10, 2, 3); R(ctx, o, 14, 10, 2, 3);
+    return c;
+  })();
+  const cocheBlindado = (() => {
+    const { c, ctx } = lienzo(22, 14);
+    const o = '#1a1410';
+    R(ctx, o, 2, 4, 18, 7); R(ctx, '#4a5a3a', 3, 5, 16, 5); R(ctx, '#6a7a4a', 3, 5, 16, 1); // casco
+    R(ctx, o, 8, 1, 7, 4); R(ctx, '#3a4a2a', 9, 2, 5, 2); R(ctx, o, 14, 2, 7, 1); // torreta y ametralladora
+    R(ctx, '#7fe0ff', 4, 6, 2, 2);
+    for (const x of [3, 9, 15]) { R(ctx, o, x, 10, 5, 4); R(ctx, '#2a2e36', x + 1, 11, 3, 2); }
+    return c;
+  })();
+  const submarino = (() => {
+    const { c, ctx } = lienzo(22, 12);
+    const o = '#0e1420';
+    R(ctx, o, 1, 4, 20, 6); R(ctx, '#3a5a6a', 2, 5, 18, 4); R(ctx, '#5a8a9a', 2, 5, 18, 1); R(ctx, o, 8, 1, 5, 4); R(ctx, '#3a5a6a', 9, 2, 3, 2); R(ctx, o, 11, 0, 1, 2);
+    for (const x of [5, 10, 15]) R(ctx, '#d8b040', x, 6, 2, 2);
+    R(ctx, o, 20, 5, 2, 4); R(ctx, '#e8f4ff', 0, 10, 22, 1);
+    return c;
+  })();
+  const fortaleza = (() => {
+    const { c, ctx } = lienzo(30, 24);
+    const o = '#1a1410';
+    R(ctx, o, 2, 8, 26, 10); R(ctx, '#6a7078', 3, 9, 24, 8); R(ctx, '#8a92a0', 3, 9, 24, 1); // casco de hierro
+    for (let x = 3; x < 27; x += 4) { R(ctx, o, x, 5, 3, 4); R(ctx, '#8a92a0', x, 6, 2, 2); } // almenas
+    R(ctx, o, 11, 0, 8, 6); R(ctx, '#6a7078', 12, 1, 6, 5); R(ctx, '#b8322e', 14, 0, 3, 2); // torre del homenaje
+    for (const x of [6, 14, 22]) { R(ctx, '#1a1410', x, 12, 2, 2); } // troneras
+    for (const x of [4, 13, 22]) { R(ctx, o, x, 18, 5, 4); R(ctx, '#3a8ad8', x + 1, 18, 3, 3); R(ctx, '#7fe0ff', x + 2, 19, 1, 2); } // motores de éter
+    return c;
+  })();
+  for (const [t, sp] of [['ornitoptero', ornitoptero], ['coche_blindado', cocheBlindado], ['submarino', submarino], ['fortaleza', fortaleza], ['artilleria', artilleria], ['mecha', mecha], ['jinete_wyvern', jineteWyvern], ['granadero', granadero], ['anquilosaurio', anquilosaurio], ['catapulta', catapulta], ['pirata', pirata], ['ariete', ariete], ['espadachin', espadachin], ['ballestero', ballestero], ['mosquetero', mosquetero], ['automata', automata], ['fusilero', fusilero], ['tanque', tanque],
     ['dirigible', dirigible], ['dragon', dragon], ['bruto', bruto], ['chaman', chaman], ['varano', varano], ['wyvern', wyvern]] as [TipoU, HTMLCanvasElement][])
     spriteU[t] = [sp, subir(sp)];
 
