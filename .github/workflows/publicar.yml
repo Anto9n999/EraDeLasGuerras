@@ -1,4 +1,3 @@
-yaml
 # Publica el juego automáticamente en GitHub Pages (rama gh-pages) cada vez que se sube código a main.
 # Así una sesión de Claude Code en la nube (desde el móvil) solo tiene que hacer commit + push a main.
 name: Publicar
