@@ -3,7 +3,7 @@
   Juego:    https://anto9n999.github.io/EraDeLasGuerras/
   Proyecto: Desktop\Jueguitos\EraDeLasGuerras
   Mapa mental: Desktop\Mapa_Mental_Era_de_las_Guerras.html
-  Actualizado: 12-12-2026 noche (publicada la v0.21)
+  Actualizado: 12-12-2026 noche (publicada la v0.22)
 =====================================================================
 
 CÓMO USARLO
@@ -106,6 +106,12 @@ CÓMO USARLO
          4 puertas alrededor del territorio (+defensa, las hordas
          saquean la mitad) y el Ariete (triple al asaltar).
 
+  v0.22  EL MAR: Puerto (investiga Astilleros). Camina hacia el agua
+         y embarcas: las tropas cercanas suben contigo y bajan al
+         pisar tierra. Tu barco dispara solo. Piratas saurios en
+         alta mar (botín). Tesoros en las playas de las islas
+         (vuelven a los 30 min). Comercio marítimo +12 oro/min.
+
   NOTA: como la v0.18 fue lo de arriba, las fases de abajo se han
   corrido un número (PvP completo = v0.19, etc.).
 
@@ -157,6 +163,10 @@ Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
 primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
 
 Fase 21 (v0.22) — el mar:
+- (HECHO en v0.22: Puerto en la orilla, barco del Rey que lleva a las
+  tropas a bordo por mares, lagos y ríos, cañones del barco, piratas
+  saurios en alta mar, tesoros en las playas de las islas y +12 de oro
+  por minuto de comercio marítimo. FASE COMPLETA.)
 - Astillero y puerto comercial (solo en costa).
 - Barcos: balsas, galeras; transporte de tropas entre continentes e
   islas.
