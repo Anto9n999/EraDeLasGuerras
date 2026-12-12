@@ -166,6 +166,18 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     puerta(ctx, 15, 30, 4, 7);
   },
   // ---------------- Eras 2-5 ----------------
+  estacion(ctx) {
+    sombra(ctx, 1, 36, 32);
+    muro(ctx, 2, 17, 30, 14, '#a86a4a', '#7e4a32');
+    tejado(ctx, 0, 9, 34, 9, '#4a5058', '#6a7078', '#2a3038');
+    R(ctx, O, 14, 2, 6, 8); R(ctx, '#f2ead2', 15, 3, 4, 4); R(ctx, O, 16, 4, 1, 2); R(ctx, O, 16, 5, 2, 1); // reloj
+    for (const x of [5, 24]) { R(ctx, O, x - 1, 20, 6, 6); R(ctx, '#9ad0f0', x, 21, 4, 4); }
+    puerta(ctx, 15, 24, 4, 7);
+    // andén y vías
+    R(ctx, O, 0, 31, 34, 2); R(ctx, '#8a7f72', 0, 31, 34, 1);
+    for (let x = 1; x < 34; x += 3) R(ctx, '#6b4426', x, 34, 2, 3);
+    R(ctx, '#c4c9d0', 0, 34, 34, 1); R(ctx, '#c4c9d0', 0, 36, 34, 1);
+  },
   mina_carbon(ctx) {
     sombra(ctx, 2, 36, 30);
     R(ctx, O, 3, 20, 28, 17); R(ctx, '#4a4440', 4, 21, 26, 15); R(ctx, '#2a2622', 4, 21, 26, 2);

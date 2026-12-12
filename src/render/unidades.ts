@@ -159,7 +159,34 @@ export function crearUnidades() {
     for (const x of [3, 15]) { R(ctx, o, x - 1, 13, 5, 5); R(ctx, '#5a3a22', x, 14, 3, 3); }
     return c;
   })();
-  for (const [t, sp] of [['granadero', granadero], ['anquilosaurio', anquilosaurio], ['catapulta', catapulta], ['pirata', pirata], ['ariete', ariete], ['espadachin', espadachin], ['ballestero', ballestero], ['mosquetero', mosquetero], ['automata', automata], ['fusilero', fusilero], ['tanque', tanque],
+  const artilleria = (() => {
+    const { c, ctx } = lienzo(22, 16);
+    const o = '#1a1410';
+    R(ctx, o, 6, 4, 15, 4); R(ctx, '#4a5058', 7, 5, 13, 2); R(ctx, '#6a7078', 7, 5, 13, 1); // cañón
+    R(ctx, o, 3, 7, 10, 5); R(ctx, '#5a6270', 4, 8, 8, 3); R(ctx, '#c8901c', 4, 8, 8, 1); // cureña
+    for (const x of [3, 11]) { R(ctx, o, x - 1, 10, 6, 6); R(ctx, '#5a3a22', x, 11, 4, 4); R(ctx, '#c8901c', x + 1, 12, 2, 2); }
+    R(ctx, o, 0, 11, 4, 2);
+    return c;
+  })();
+  const mecha = (() => {
+    const { c, ctx } = lienzo(18, 22);
+    const o = '#1a1410';
+    R(ctx, o, 4, 4, 10, 10); R(ctx, '#6a7078', 5, 5, 8, 8); R(ctx, '#8a92a0', 5, 5, 8, 1); R(ctx, '#7fe0ff', 7, 7, 4, 2); // cuerpo y cabina
+    R(ctx, o, 6, 0, 3, 5); R(ctx, '#5a5048', 7, 1, 1, 4); R(ctx, 'rgba(200,200,200,0.6)', 6, 0, 3, 1); // chimenea
+    R(ctx, o, 0, 5, 5, 8); R(ctx, '#c8901c', 1, 6, 3, 6); R(ctx, o, 13, 5, 5, 8); R(ctx, '#c8901c', 14, 6, 3, 6); // brazos
+    R(ctx, o, 4, 14, 4, 8); R(ctx, '#4a5058', 5, 15, 2, 6); R(ctx, o, 10, 14, 4, 8); R(ctx, '#4a5058', 11, 15, 2, 6); // piernas
+    return c;
+  })();
+  const jineteWyvern = (() => {
+    const { c, ctx } = lienzo(22, 18);
+    const o = '#1a0f0f', g = '#2a6a4a', l = '#4aa86a';
+    R(ctx, o, 4, 8, 12, 5); R(ctx, g, 5, 9, 10, 3); R(ctx, o, 14, 5, 7, 5); R(ctx, l, 15, 6, 5, 3); R(ctx, '#f2c230', 18, 6, 1, 1);
+    R(ctx, o, 0, 10, 5, 2); R(ctx, o, 5, 2, 8, 7); R(ctx, l, 6, 3, 6, 5); R(ctx, g, 7, 4, 1, 4); R(ctx, g, 10, 4, 1, 4);
+    R(ctx, o, 8, 3, 4, 6); R(ctx, '#b8322e', 9, 4, 2, 3); R(ctx, '#e8c8a0', 9, 2, 2, 2); // jinete
+    R(ctx, o, 7, 13, 2, 3); R(ctx, o, 12, 13, 2, 3);
+    return c;
+  })();
+  for (const [t, sp] of [['artilleria', artilleria], ['mecha', mecha], ['jinete_wyvern', jineteWyvern], ['granadero', granadero], ['anquilosaurio', anquilosaurio], ['catapulta', catapulta], ['pirata', pirata], ['ariete', ariete], ['espadachin', espadachin], ['ballestero', ballestero], ['mosquetero', mosquetero], ['automata', automata], ['fusilero', fusilero], ['tanque', tanque],
     ['dirigible', dirigible], ['dragon', dragon], ['bruto', bruto], ['chaman', chaman], ['varano', varano], ['wyvern', wyvern]] as [TipoU, HTMLCanvasElement][])
     spriteU[t] = [sp, subir(sp)];
 

@@ -8,7 +8,7 @@ import * as B from './bestias';
 import type { Especie, Nido } from './bestias';
 
 export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' | 'raptor' | 'jefe' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo'
-  | 'espadachin' | 'ballestero' | 'ariete' | 'granadero' | 'anquilosaurio' | 'catapulta' | 'mosquetero' | 'automata' | 'fusilero' | 'tanque' | 'dirigible' | 'dragon'
+  | 'espadachin' | 'ballestero' | 'ariete' | 'granadero' | 'anquilosaurio' | 'catapulta' | 'artilleria' | 'mecha' | 'jinete_wyvern' | 'mosquetero' | 'automata' | 'fusilero' | 'tanque' | 'dirigible' | 'dragon'
   | 'bruto' | 'chaman' | 'varano' | 'wyvern' | 'pirata';
 export type Bando = 'rey' | 'horda' | 'salvaje';
 export interface DefU {
@@ -46,6 +46,9 @@ export const DEFU: Record<TipoU, DefU> = {
   mosquetero: { nombre: 'Mosquetero', desc: 'Pólvora y latón: dispara lejos y fuerte.', vida: 50, ataque: 16, alcance: 7, vel: 4.2, cd: 2, coste: { comida: 50, hierro: 40, oro: 40 }, entreno: 14, era: 3, distancia: true, fuerte: ['bruto', 'chaman', 'iguana'] },
   automata: { nombre: 'Autómata de vapor', desc: 'Soldado de engranajes: no come, no se cansa y tiene mucha vida.', vida: 220, ataque: 14, alcance: 1.3, vel: 3.2, cd: 1.3, coste: { hierro: 120, oro: 80 }, entreno: 20, era: 3, fuerte: ['saqueador', 'jefe', 'bruto'] },
   // --- Era 4 · Industrial ---
+  artilleria: { nombre: 'Artillería', desc: 'Cañón de campaña: dispara muy lejos y muy fuerte. Cuenta el doble al asaltar ciudades. Se construye en el Taller mecánico.', vida: 140, ataque: 34, alcance: 11, vel: 2.6, cd: 3.2, coste: { hierro: 150, carbon: 40, laton: 60, oro: 80 }, entreno: 24, era: 4, en: 'taller', distancia: true, asedio: 2, fuerte: ['jefe', 'bruto', 'tanque'] },
+  mecha: { nombre: 'Mecha de vapor', desc: 'Gigante de acero con piloto: muchísima vida y puñetazos que tumban. No come. Se construye en el Taller mecánico.', vida: 650, ataque: 24, alcance: 1.6, vel: 3, cd: 1.4, coste: { hierro: 250, laton: 120, oro: 150 }, entreno: 30, era: 4, en: 'taller', fuerte: ['varano', 'bruto', 'jefe'] },
+  jinete_wyvern: { nombre: 'Jinete de wyvern', desc: 'La primera tropa aérea de bestia: vuela sobre ríos y acantilados. Necesita un Criadero.', vida: 220, ataque: 18, alcance: 1.4, vel: 7, cd: 1.1, coste: { comida: 150, laton: 50, oro: 120 }, entreno: 24, era: 4, vuela: true, montura: true, fuerte: ['varano', 'chaman', 'fusilero'] },
   fusilero: { nombre: 'Fusilero', desc: 'Fusil de repetición: dispara rápido a mucha distancia.', vida: 60, ataque: 15, alcance: 8, vel: 4.4, cd: 1.1, coste: { comida: 60, hierro: 60, oro: 60 }, entreno: 14, era: 4, distancia: true, fuerte: ['varano', 'chaman', 'jinete'] },
   tanque: { nombre: 'Tanque de vapor', desc: 'Una caldera con orugas y un cañón. Lento pero casi indestructible.', vida: 520, ataque: 30, alcance: 5, vel: 2.8, cd: 2.4, coste: { hierro: 300, oro: 250 }, entreno: 30, era: 4, distancia: true, fuerte: ['jefe', 'bruto', 'triceratops'] },
   // --- Era 5 · Éter ---
@@ -58,7 +61,7 @@ export const DEFU: Record<TipoU, DefU> = {
   pirata: { nombre: 'Barco pirata saurio', desc: '', vida: 90, ataque: 8, alcance: 4.5, vel: 4.2, cd: 1.6, distancia: true, vuela: true },
   wyvern: { nombre: 'Wyvern salvaje', desc: '', vida: 300, ataque: 26, alcance: 1.5, vel: 7, cd: 1.2, vuela: true, era: 5, fuerte: ['tanque', 'automata'] },
 };
-export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'jinete', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon'];
+export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'jinete', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon'];
 /** Enemigos posibles en una horda según la era del jugador (se van sumando). */
 export function tiposHorda(era: number): TipoU[] {
   return (['saqueador', 'lanzador', 'raptor', 'bruto', 'chaman', 'varano', 'wyvern'] as TipoU[]).filter((t) => (DEFU[t].era ?? 1) <= era);
