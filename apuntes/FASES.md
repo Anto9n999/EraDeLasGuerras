@@ -3,7 +3,7 @@
   Juego:    https://anto9n999.github.io/EraDeLasGuerras/
   Proyecto: Desktop\Jueguitos\EraDeLasGuerras
   Mapa mental: Desktop\Mapa_Mental_Era_de_las_Guerras.html
-  Actualizado: 12-12-2026 noche (publicada la v0.26b)
+  Actualizado: 12-12-2026 noche (publicada la v0.27)
 =====================================================================
 
 CÓMO USARLO
@@ -144,6 +144,13 @@ CÓMO USARLO
          guardianes: reliquias (bonos para siempre) y planos de inventos.
          Cada estación trae una invasión; en primavera y otoño migran
          las bestias (nidos con más ejemplares). Reliquias en la Biblioteca.
+
+  v0.27  EL REY: menú «Mi Rey» (tecla Y). Experiencia al vencer
+         enemigos, 20 niveles con títulos (Caudillo … Leyenda viva),
+         equipo comprable, capa/corona/estandarte a tu gusto, héroes
+         que le acompañan (General +15 % ataque, Domadora bestias
+         +25 %, Inventor +12 % producción), grito de guerra (T) y
+         linaje: si el Rey cae, reina su heredero (Aldric II…).
 
   NOTA: como la v0.18 fue lo de arriba, las fases de abajo se han
   corrido un número (PvP completo = v0.19, etc.).
@@ -318,6 +325,10 @@ Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
 primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
 
 Fase 26 (v0.27) — el Rey (la espada y las monturas ya están):
+- (HECHO en v0.27: menú «Mi Rey» (Y) con nivel y títulos por
+  experiencia, equipo (arma, armadura, amuleto), capa, corona y
+  estandarte, tres héroes (General, Domadora, Inventor), grito de
+  guerra (T) y linaje con heredero. FASE COMPLETA.)
 - Personalización: aspecto, corona, capa, estandarte.
 - Equipo y habilidades del Rey; nivel y títulos.
 - Héroes: generales, domadores legendarios, inventores, con
