@@ -12,3 +12,4 @@ Cuando se respondan, pasar la respuesta a LEEME_PRIMERO.md y borrarla de aquí.
    ¿Lo hacemos o con 4 amigos no hace falta?
 5. **Jefes de mundo compartidos:** ahora cada jugador pelea su propia copia del dragón/kraken. ¿Quieres que la vida del
    jefe se comparta por la red para que tengáis que ir juntos?
+6. **Código privado (13-12):** cuando vuelvas al PC (a partir del 20-12) te pregunto si paso ya el código a privado.
