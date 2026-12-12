@@ -3,7 +3,7 @@
   Juego:    https://anto9n999.github.io/EraDeLasGuerras/
   Proyecto: Desktop\Jueguitos\EraDeLasGuerras
   Mapa mental: Desktop\Mapa_Mental_Era_de_las_Guerras.html
-  Actualizado: 12-12-2026 noche (publicada la v0.20c)
+  Actualizado: 12-12-2026 noche (publicada la v0.21)
 =====================================================================
 
 CÓMO USARLO
@@ -100,6 +100,12 @@ CÓMO USARLO
          EMBAJADA: más tratados a la vez y ves la defensa exacta de
          los demás reinos.
 
+  v0.21  TECNOLOGÍA: árbol de 15 avances en la Biblioteca (Militar,
+         Economía, Ingeniería, Bestias, Navegación). Fundición
+         (+hierro), Academia de oficiales (+ataque), Muralla con
+         4 puertas alrededor del territorio (+defensa, las hordas
+         saquean la mitad) y el Ariete (triple al asaltar).
+
   NOTA: como la v0.18 fue lo de arriba, las fases de abajo se han
   corrido un número (PvP completo = v0.19, etc.).
 
@@ -130,6 +136,9 @@ Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
 primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
 
 Fase 20 (v0.21) — tecnología:
+- (HECHO en v0.21: árbol de 15 avances en la Biblioteca, Fundición,
+  Academia de oficiales, Muralla con puertas, Ariete. FASE COMPLETA,
+  salvo las órdenes tácticas, que esperan tu respuesta a la pregunta 1.)
 - Árbol tecnológico (Biblioteca/Universidad) con ramas Militar,
   Economía, Ingeniería, Bestias y Navegación.
 - Edificios: fundición, academia de oficiales, murallas y puertas.
