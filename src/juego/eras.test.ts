@@ -128,14 +128,16 @@ describe('era del Vapor (v0.23)', () => {
     const e = rica(), c = ciudad();
     e.poblacion = 60;
     const oro0 = E.tasas(e, c).oro;
-    expect(E.felicidad(e)).toBe(100);
+    expect(E.felicidad(e)).toBe(80);
     poner(e, 'fabrica', 3); poner(e, 'latoneria', 3);
     expect(E.contaminacion(e)).toBe(33);
-    expect(E.felicidad(e)).toBe(34);
+    expect(E.felicidad(e)).toBe(14);
     expect(E.tasas(e, c).oro).toBeLessThan(oro0 + 1);
     poner(e, 'taller', 2);
     expect(E.contaminacion(e)).toBe(20);
-    expect(E.felicidad(e)).toBe(60);
+    expect(E.felicidad(e)).toBe(40);
+    poner(e, 'templo', 2); poner(e, 'plaza', 1);
+    expect(E.felicidad(e)).toBe(66);
   });
   it('partidas antiguas sin recursos nuevos no se rompen', () => {
     const e = rica(), c = ciudad();

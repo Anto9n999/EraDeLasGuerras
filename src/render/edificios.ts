@@ -166,6 +166,43 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     puerta(ctx, 15, 30, 4, 7);
   },
   // ---------------- Eras 2-5 ----------------
+  pesqueria(ctx) {
+    sombra(ctx, 2, 36, 30);
+    R(ctx, O, 1, 29, 32, 5); R(ctx, '#9a6b3c', 2, 30, 30, 3); for (const x of [3, 15, 28]) R(ctx, O, x, 33, 2, 4); // embarcadero
+    muro(ctx, 4, 18, 16, 12, '#a8743e', '#7d5230');
+    tejado(ctx, 2, 11, 20, 8, '#5d8fc8', '#7fb0e0', '#3f6fa8');
+    puerta(ctx, 10, 23, 4, 6);
+    R(ctx, O, 22, 14, 10, 12); for (let y = 15; y < 26; y += 2) R(ctx, '#d6ccbc', 23, y, 8, 1); for (let x = 23; x < 31; x += 2) R(ctx, '#d6ccbc', x, 15, 1, 10); // red tendida
+    R(ctx, O, 24, 26, 7, 3); R(ctx, '#7fb0c8', 25, 27, 5, 1); R(ctx, '#c4c9d0', 29, 26, 2, 1); // pescado
+  },
+  plaza(ctx) {
+    sombra(ctx, 1, 36, 32);
+    R(ctx, O, 1, 22, 32, 15); R(ctx, '#c9b89a', 2, 23, 30, 13); for (let x = 3; x < 32; x += 4) for (let y = 24; y < 36; y += 4) R(ctx, '#b3a382', x, y, 2, 2); // adoquines
+    R(ctx, O, 11, 18, 12, 12); R(ctx, '#8c8984', 12, 19, 10, 10); R(ctx, '#5d8fc8', 13, 20, 8, 7); R(ctx, '#9ad0f0', 14, 21, 3, 2); // fuente
+    R(ctx, O, 16, 8, 2, 11); R(ctx, '#9ad0f0', 15, 6, 4, 3); R(ctx, '#e8f4ff', 16, 5, 2, 1);
+    for (const x of [3, 26]) { R(ctx, O, x, 27, 6, 3); R(ctx, '#7d5230', x + 1, 28, 4, 1); } // bancos
+    R(ctx, '#3a7a2a', 2, 18, 5, 5); R(ctx, '#5a9a3a', 3, 19, 3, 3); R(ctx, '#3a7a2a', 27, 18, 5, 5); R(ctx, '#5a9a3a', 28, 19, 3, 3);
+  },
+  templo(ctx) {
+    sombra(ctx, 2, 36, 30);
+    R(ctx, O, 3, 31, 28, 6); R(ctx, '#d6ccbc', 4, 32, 26, 4); // escalinata
+    muro(ctx, 6, 16, 22, 16, '#e8dcc0', '#c4b896');
+    R(ctx, O, 3, 9, 28, 8); R(ctx, '#2a8a4a', 4, 10, 26, 6); R(ctx, '#4aa86a', 4, 10, 26, 2); // tejado verde escamado
+    for (let x = 5; x < 29; x += 3) R(ctx, '#1a6a3a', x, 13, 2, 2);
+    R(ctx, O, 15, 1, 4, 9); R(ctx, '#c8901c', 16, 2, 2, 7); R(ctx, O, 13, 3, 8, 3); R(ctx, '#f2c230', 14, 4, 6, 1); // campanario dorado
+    for (const x of [8, 24]) { R(ctx, O, x - 1, 17, 4, 14); R(ctx, '#f4efe0', x, 17, 2, 14); }
+    puerta(ctx, 15, 24, 4, 7);
+    R(ctx, '#2a8a4a', 15, 19, 4, 3); R(ctx, '#f2c230', 16, 20, 2, 1); // emblema de la escama
+  },
+  banos(ctx) {
+    sombra(ctx, 1, 36, 32);
+    muro(ctx, 2, 18, 30, 19, '#b88a6a', '#8e6a4a');
+    R(ctx, O, 1, 10, 32, 9); R(ctx, '#a8801c', 2, 11, 30, 7); R(ctx, '#d8b040', 2, 11, 30, 2); // cúpula de latón
+    R(ctx, O, 12, 4, 10, 7); R(ctx, '#d8b040', 13, 5, 8, 6);
+    R(ctx, O, 6, 26, 22, 8); R(ctx, '#3a8ad8', 7, 27, 20, 6); R(ctx, '#7fe0ff', 8, 27, 8, 1); // piscina
+    for (const x of [9, 17, 24]) R(ctx, 'rgba(240,240,240,0.7)', x, 22 - (x % 3), 2, 4); // vapor
+    R(ctx, O, 27, 2, 4, 9); R(ctx, '#5a5048', 28, 3, 2, 8);
+  },
   fosil(ctx) {
     sombra(ctx, 1, 36, 32);
     R(ctx, O, 1, 30, 32, 7); R(ctx, '#d6ccbc', 2, 31, 30, 5); R(ctx, '#b3a796', 2, 34, 30, 2); // pedestal

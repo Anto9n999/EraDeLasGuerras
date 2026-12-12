@@ -18,7 +18,7 @@ export type Coste = Partial<Record<Recurso, number>>;
 export type TipoEd = 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'almacen' | 'mercado' | 'cuartel' | 'torre' | 'criadero' | 'incubadora'
   | 'biblioteca' | 'herreria' | 'forja' | 'canon' | 'fabrica' | 'banco' | 'hangar' | 'reloj' | 'embajada' | 'fundicion' | 'academia' | 'muralla' | 'puerto'
   | 'mina_carbon' | 'mina_cobre' | 'latoneria' | 'taller' | 'tesla' | 'estacion' | 'pozo_eter' | 'garaje'
-  | 'coloso' | 'fosil' | 'faro';
+  | 'coloso' | 'fosil' | 'faro' | 'templo' | 'plaza' | 'banos' | 'pesqueria';
 
 export interface DefEd {
   nombre: string;
@@ -133,6 +133,13 @@ export const DEF: Record<TipoEd, DefEd> = {
     produce: { r: 'eter', porMin: 6, terreno: [T.VOLCAN, T.CUMBRE, T.GLACIAR, T.TUNDRA], radio: 5, modo: 'cerca' },
   },
   garaje: { nombre: 'Garaje de blindados', desc: 'Construye coches blindados de vapor y éter: rápidos, duros y con ametralladora.', coste: { piedra: 500, hierro: 400, laton: 150, oro: 300 }, obra: 32, trabajadores: 4, era: 5 },
+  pesqueria: {
+    nombre: 'Pesquería', desc: 'Barcas y redes: comida del agua. Tiene que tocar el mar, un lago o un río; cuanta más agua cerca, más pesca.', coste: { madera: 70 }, obra: 12, trabajadores: 3,
+    produce: { r: 'comida', porMin: 16, terreno: [T.COSTA, T.LAGO, T.RIO, T.PROFUNDO], radio: 3, modo: 'cerca' },
+  },
+  plaza: { nombre: 'Plaza mayor', desc: 'Fuente, mercadillo y bancos al sol: +6 de felicidad por nivel.', coste: { piedra: 120, madera: 40 }, obra: 14, trabajadores: 0, unico: true },
+  templo: { nombre: 'Templo de la Escama', desc: 'Sacerdotes y campanas: +10 de felicidad por nivel.', coste: { piedra: 250, madera: 100, oro: 120 }, obra: 22, trabajadores: 2, era: 2, unico: true },
+  banos: { nombre: 'Baños de vapor', desc: 'Aguas calientes de las calderas: +14 de felicidad por nivel (gastan 1 de carbón por minuto).', coste: { piedra: 300, hierro: 100, laton: 60 }, obra: 24, trabajadores: 2, era: 3, unico: true },
   fosil: { nombre: 'Fósil Sagrado', desc: 'MARAVILLA: el esqueleto de la primera bestia, venerado por todos. +6 plazas para bestias y los huevos eclosionan un 50 % antes.', coste: { piedra: 1500, comida: 1500, oro: 2500 }, obra: 80, trabajadores: 6, era: 2, unico: true },
   coloso: { nombre: 'Coloso de Latón', desc: 'MARAVILLA: un gigante de latón vigila tu ciudad. +150 de defensa y +20 % de ataque para todo tu ejército.', coste: { piedra: 2000, hierro: 1500, laton: 800, oro: 5000 }, obra: 100, trabajadores: 8, era: 3, unico: true },
   faro: { nombre: 'Faro de Éter', desc: 'MARAVILLA: su luz azul se ve desde todo el mundo. En el minimapa ves tesoros, pasos y santuarios; tu barco va un 25 % más rápido y +50 de defensa.', coste: { piedra: 2500, laton: 1000, eter: 400, oro: 6000 }, obra: 110, trabajadores: 6, era: 5, unico: true },
@@ -150,7 +157,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   hangar: { nombre: 'Hangar de dirigibles', desc: 'Construye dirigibles de guerra y dragones mecánicos: vuelan por encima de acantilados y ríos.', coste: { hierro: 800, oro: 1500 }, obra: 40, trabajadores: 6, era: 5 },
   reloj: { nombre: 'Gran Reloj', desc: 'MARAVILLA del mundo (solo una por ciudad): +25 % de producción, +100 de defensa y todos los reyes conectados lo verán. La obra más cara del juego.', coste: { piedra: 3000, hierro: 2000, oro: 8000 }, obra: 120, trabajadores: 10, era: 5, unico: true },
 };
-export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'fosil', 'coloso', 'faro'];
+export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos'];
 export const NIVEL_MAX = 3;
 
 export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number }
@@ -234,6 +241,8 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   latoneria: { ed: ['mina_cobre', 'mina_carbon'] },
   taller: { ed: ['latoneria'] },
   tesla: { ed: ['taller'] },
+  pesqueria: { ed: ['granja'] },
+  plaza: { casas: 3 },
 };
 /** v0.20c: tratados que puedes tener a la vez (activos o propuestos): 2 + 2 por nivel de Embajada. */
 export function maxTratados(e: Economia) {
@@ -309,7 +318,7 @@ export function factorTerreno(tipo: TipoEd, x: number, y: number, tipoEn: (x: nu
 
 // ---------------- v0.23: vapor, contaminación y felicidad ----------------
 /** Carbón que quema cada edificio de vapor por minuto y nivel (sin carbón, la forja no da bono y la fábrica para). */
-export const CARBON_MIN: Partial<Record<TipoEd, number>> = { forja: 1, fabrica: 2 };
+export const CARBON_MIN: Partial<Record<TipoEd, number>> = { forja: 1, fabrica: 2, banos: 1 };
 /** Humo de cada edificio por nivel. */
 export const HUMO: Partial<Record<TipoEd, number>> = { forja: 4, fabrica: 6, latoneria: 5, mina_carbon: 4, canon: 1, hangar: 3, estacion: 3 };
 /** Contaminación de la ciudad (0 o más): humo de los edificios menos los filtros del taller (−20 % por nivel). */
@@ -318,13 +327,16 @@ export function contaminacion(e: Economia) {
   for (const b of e.edificios) if (activo(b)) { h += (HUMO[b.tipo] ?? 0) * b.nivel; if (b.tipo === 'taller') filtros += b.nivel; }
   return Math.round(h * Math.max(0, 1 - 0.2 * filtros));
 }
-/** Felicidad 0-100: baja con la contaminación; el Gran Reloj alegra. */
+/** Felicidad que da cada edificio por nivel (v1.0: plaza, templo, baños; el Gran Reloj, fijo). */
+export const ALEGRIA: Partial<Record<TipoEd, number>> = { plaza: 6, templo: 10, banos: 14 };
+/** Felicidad 0-100: parte de 80, baja con la contaminación y sube con plazas, templos, baños y el Gran Reloj. */
 export function felicidad(e: Economia) {
-  const reloj = e.edificios.some((b) => b.tipo === 'reloj' && activo(b)) ? 15 : 0;
-  return Math.max(0, Math.min(100, 100 - 2 * contaminacion(e) + reloj));
+  let f = 80 - 2 * contaminacion(e);
+  for (const b of e.edificios) if (activo(b)) { f += (ALEGRIA[b.tipo] ?? 0) * b.nivel; if (b.tipo === 'reloj') f += 15; if (b.tipo === 'banos' && (e.rec.carbon ?? 0) <= 0) f -= ALEGRIA.banos! * b.nivel; }
+  return Math.max(0, Math.min(100, Math.round(f)));
 }
-/** Los impuestos bajan si la gente está descontenta (por debajo de 60). */
-export const factorFelicidad = (e: Economia) => { const f = felicidad(e); return f >= 60 ? 1 : 0.5 + f / 120; };
+/** Impuestos: menos si la gente está descontenta (por debajo de 60); hasta +10 % si está muy contenta (90-100). */
+export const factorFelicidad = (e: Economia) => { const f = felicidad(e); return f >= 60 ? 1 + Math.max(0, f - 90) / 100 : 0.5 + f / 120; };
 
 /** Avanza la simulación dt segundos. Devuelve mensajes para el jugador. */
 export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
