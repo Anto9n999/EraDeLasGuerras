@@ -3,7 +3,7 @@
   Juego:    https://anto9n999.github.io/EraDeLasGuerras/
   Proyecto: Desktop\Jueguitos\EraDeLasGuerras
   Mapa mental: Desktop\Mapa_Mental_Era_de_las_Guerras.html
-  Actualizado: 12-12-2026 noche (publicada la v0.28)
+  Actualizado: 12-12-2026 noche (publicada la v1.0 candidata)
 =====================================================================
 
 CÓMO USARLO
@@ -27,6 +27,10 @@ CÓMO USARLO
      ratón y mandarlas a un sitio)?
   2. RELEVO DEL ANFITRIÓN: ahora lo sustituye el que más tiempo lleva
      conectado (no el de mejor conexión). ¿Te vale así?
+  3. VERSIÓN 1.0: ¿la damos por final o la pruebas antes?
+  4. ANTI-TRAMPAS: ¿mover la economía al servidor (mucho trabajo) o
+     con 4 amigos no hace falta?
+  5. JEFES DE MUNDO: ¿compartir su vida por la red para ir juntos?
 
 
 =====================================================================
@@ -158,6 +162,11 @@ CÓMO USARLO
          en Reinos → Temporada. 20 logros con premio y estadísticas
          del reino en «Mi Rey». Música nueva (mercado, exploración,
          cosecha y olas del mar) según dónde esté tu Rey.
+
+  v1.0 candidata: tutorial ampliado a 15 objetivos, botón de acción
+         para móvil (asediar, volver en tren, cristales…), botón 📣
+         del grito, «Créditos» en la pantalla de inicio. Todas las
+         fases del bloc están hechas.
 
   NOTA: como la v0.18 fue lo de arriba, las fases de abajo se han
   corrido un número (PvP completo = v0.19, etc.).
@@ -375,6 +384,11 @@ Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
 primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
 
 Fase 28 (v1.0) — versión de lanzamiento:
+- (HECHO en la v1.0 candidata: tutorial completo (15 objetivos),
+  botón de acción para móvil con todas las acciones nuevas, botón
+  táctil del grito, pantalla de créditos, medida de rendimiento
+  (60 fps en todas las vistas). PENDIENTE de tus respuestas: dar la
+  1.0 por final, anti-trampas en el servidor, jefes compartidos.)
 - Revisión completa de rendimiento (mapa inmenso, muchas unidades,
   móviles de gama baja).
 - Móvil y tablet cómodos (controles táctiles, tamaños de botón).
