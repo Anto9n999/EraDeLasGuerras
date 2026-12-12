@@ -15,6 +15,14 @@ const ARCHIVOS: Record<Efecto, string[]> = {
 /** Volumen propio de cada efecto (algunos vienen muy fuertes). */
 const GANANCIA: Partial<Record<Efecto, number>> = { clic: 0.5, interruptor: 0.5, golpe: 0.45, horda: 0.8, 'menu-abrir': 0.7, 'menu-cerrar': 0.7 };
 const MUSICA = { calma: ['old-tower-inn.mp3', 'bards-tale.mp3', 'minstrel-dance.mp3'], batalla: ['batalla.mp3'] };
+/** v0.28: música según dónde está el Rey (todas CC0 de RandomMind). */
+export type Contexto = 'ciudad' | 'campo' | 'cosecha' | 'mar';
+const LISTAS: Record<Contexto, string[]> = {
+  ciudad: ['mercado.mp3', 'old-tower-inn.mp3', 'minstrel-dance.mp3'],
+  campo: ['exploracion.mp3', 'bards-tale.mp3'],
+  cosecha: ['cosecha.mp3', 'minstrel-dance.mp3'],
+  mar: ['mar.mp3', 'exploracion.mp3'],
+};
 
 export const opciones = { musica: 0.5, efectos: 0.8 };
 const CLAVE = 'era-de-las-guerras.opciones';
@@ -82,6 +90,7 @@ export function volumenMusica(v: number) {
 const musica = new (class {
   el: HTMLAudioElement | null = null;
   modo: 'calma' | 'batalla' = 'calma';
+  ctx: Contexto = 'ciudad';
   pista = Math.floor(Math.random() * MUSICA.calma.length);
   fundido = 1; // 0..1 del elemento actual
   saliendo: HTMLAudioElement | null = null;
@@ -94,7 +103,7 @@ const musica = new (class {
   }
   tocar() {
     if (!this.activa || opciones.musica <= 0) return;
-    const lista = MUSICA[this.modo];
+    const lista = this.modo === 'batalla' ? MUSICA.batalla : LISTAS[this.ctx];
     const nombre = lista[this.pista % lista.length];
     if (this.el) { this.saliendo?.pause(); this.saliendo = this.el; }
     const el = new Audio(`${BASE}musica/${nombre}`);
@@ -105,6 +114,13 @@ const musica = new (class {
     void el.play().catch(() => { /* bloqueado hasta un gesto */ });
     this.el = el;
     this.fundido = 0;
+  }
+  /** Cambia la lista de calma; si suena calma, pasa a la nueva con fundido (salvo que siga siendo parecida). */
+  contexto(c: Contexto) {
+    if (c === this.ctx) return;
+    const antes = this.ctx;
+    this.ctx = c;
+    if (this.modo === 'calma' && this.activa && (c === 'mar' || antes === 'mar' || c === 'ciudad' || antes === 'ciudad')) { this.pista = 0; this.tocar(); }
   }
   cambiarModo(m: 'calma' | 'batalla') {
     if (m === this.modo) return;
@@ -131,3 +147,5 @@ const musica = new (class {
 export const musicaBatalla = (si: boolean) => musica.cambiarModo(si ? 'batalla' : 'calma');
 export const pasoAudio = (dt: number) => musica.paso(dt);
 export const audioActivo = () => !!ac;
+/** v0.28: dónde está el Rey (cambia la música de calma). */
+export function contextoMusica(c: Contexto) { musica.contexto(c); }

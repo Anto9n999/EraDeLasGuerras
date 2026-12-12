@@ -9,3 +9,5 @@ Efectos
 Música
 - RandomMind — "Chiptune Medieval: The Old Tower Inn", "Chiptune Medieval: The Bard's Tale", "Chiptune Medieval: Minstrel Dance", "Medieval: Battle". CC0.
   https://opengameart.org/users/randommind
+- RandomMind — "Medieval: Exploration", "Medieval: Harvest Season", "Medieval: Market Day" y "Sea and river wave sounds". CC0 (v0.28).
+  https://opengameart.org/users/randommind

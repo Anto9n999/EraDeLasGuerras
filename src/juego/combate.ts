@@ -216,7 +216,7 @@ export interface Entorno {
 export type TipoSuceso = 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'jefe' | 'ruina' | 'xp';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
-  especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number;
+  especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number;
 }
 
 function crear(c: Combate, tipo: TipoU, bando: Bando, x: number, y: number, extra: Partial<Unidad> = {}): Unidad {
@@ -525,7 +525,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   if (muertos.length) {
     c.unidades = c.unidades.filter((u) => u.vida > 0);
     const xp = muertos.filter((u) => u.bando !== 'rey').reduce((a, u) => a + Math.max(1, Math.ceil(DEFU[u.tipo].vida / 30)), 0);
-    if (xp) sucesos.push({ tipo: 'xp', texto: '', xp });
+    if (xp) sucesos.push({ tipo: 'xp', texto: '', xp, bajas: muertos.filter((u) => u.bando !== 'rey').length });
     const caidos = muertos.filter((u) => u.bando === 'rey');
     for (const u of caidos.filter((x) => x.bestia)) sucesos.push({ tipo: 'bestia-muere', texto: '', bestia: u.bestia, especie: u.tipo as Especie });
     const soldados = caidos.filter((x) => !x.bestia);

@@ -29,10 +29,11 @@ import * as ET from './juego/eter';
 import * as CL from './juego/clima';
 import * as LY from './juego/leyendas';
 import * as H from './juego/heroes';
+import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
 
-export const VERSION = 'v0.27';
+export const VERSION = 'v0.28';
 
 const $ = <H extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as H;
 
@@ -45,7 +46,7 @@ const estado = {
   modo: 'rey' as 'rey' | 'aerea',
   guia: G.nuevaGuia(),
   establo: B.nuevoEstablo(),
-  logros: { hordas: 0, campamentos: 0, capturas: 0, crias: 0, nidoVisto: false },
+  logros: { hordas: 0, campamentos: 0, capturas: 0, crias: 0, nidoVisto: false, abatidos: 0, jefes: 0, ruinas: 0, tesoros: 0, pasos: 0, viajes: 0, hechos: [] as string[], temporada: { n: 0, puntos: 0, subidos: 0 } },
   /** Diplomacia: relación con cada rey (por su uid), último asalto a cada uno y cuándo fundé. */
   dip: { rel: {} as Record<string, Relacion>, asaltos: {} as Record<string, number>, fundada: 0 },
   /** v0.27: nivel, equipo, aspecto, héroes y linaje del Rey. */
@@ -208,6 +209,10 @@ function actualizarClima() {
     avisar(`🍂 Llega ${est === 'otono' ? 'el otoño' : est === 'invierno' ? 'el invierno' : est === 'verano' ? 'el verano' : 'la primavera'}: ${est === 'invierno' ? 'las cosechas bajan un 25 %' : est === 'primavera' ? 'las cosechas suben un 15 %' : est === 'otono' ? 'cosechas +10 % y llueve más' : 'tiempo despejado'}.`, '');
   }
   estacionVista = ie;
+  comprobarLogros();
+  // música según dónde está el Rey
+  const cc = estado.ciudad, dentro = cc && Math.hypot(r.x - cc.x, r.y - cc.y) < cc.radio + 2;
+  A.contextoMusica(estado.mil.navegando ? 'mar' : dentro ? (['primavera', 'otono'].includes(CL.estacionDe(t)) ? 'cosecha' : 'ciudad') : 'campo');
 }
 /** v0.26b: al cambiar de estación llega una invasión (horda más grande, pronto). */
 function invasionDeTemporada(est: CL.Estacion) {
@@ -350,7 +355,7 @@ function motivoNoAsaltar(o: Jugador) {
 
 // ventana de reinos
 // ---------------- v0.19: PvP con reinos SIN CONEXIÓN, buzón y clasificación ----------------
-type Pestana = 'conectados' | 'mundo' | 'tratados' | 'alianza' | 'ranking' | 'buzon';
+type Pestana = 'conectados' | 'mundo' | 'tratados' | 'alianza' | 'temporada' | 'ranking' | 'buzon';
 let pestanaReinos: Pestana = 'conectados';
 let buzon: N.Carta[] = [];
 let buzonT = -1e9, buzonLeyendo = false, asaltando = false;
@@ -364,6 +369,8 @@ function cambiarPestana(p: Pestana) {
   $('reinos-buzon').hidden = p !== 'buzon';
   $('reinos-tratados').hidden = p !== 'tratados';
   $('reinos-alianza').hidden = p !== 'alianza';
+  $('reinos-temporada').hidden = p !== 'temporada';
+  if (p === 'temporada') void refrescarAlianzas().then(refrescarRankingTemporada);
   if (p === 'tratados') void refrescarTratados();
   if (p === 'alianza') void refrescarVecinas().then(refrescarAlianzas).then(refrescarChatAlianza);
   $('reinos-intro').hidden = p !== 'conectados';
@@ -395,16 +402,18 @@ function firmaPestana() {
   if (pestanaReinos === 'mundo') return 'm' + tratados.length + vecinas.map((c) => c.uid + (motivoNoAsaltarLejano(c) ?? '') + (c.puntos ?? 0)).join('|') + Math.round(estado.rey.x / 8) + Math.round(estado.rey.y / 8);
   if (pestanaReinos === 'tratados') return 't' + tratados.map((t) => t.id + t.estado).join('|') + vecinas.length;
   if (pestanaReinos === 'alianza') return firmaAlianza();
+  if (pestanaReinos === 'temporada') return 'tp' + rankingT.map((j) => j.uid + j.puntos).join('|') + (estado.logros.temporada?.puntos ?? 0) + miembros.length;
   if (pestanaReinos === 'ranking') return 'r' + vecinas.map((c) => c.uid + (c.puntos ?? 0)).join('|') + misPuntos();
   return 'b' + buzon.map((c) => c.id + (c.leido ? 'l' : '')).join('|') + buzonLeyendo;
 }
 function pintarPestanaExtra() {
   if (!N.nubeConfigurada || !N.cuentaActual()) {
-    const el = $(pestanaReinos === 'mundo' ? 'reinos-mundo' : pestanaReinos === 'ranking' ? 'reinos-ranking' : pestanaReinos === 'tratados' ? 'reinos-tratados' : pestanaReinos === 'alianza' ? 'reinos-alianza' : 'reinos-buzon');
+    const el = $(pestanaReinos === 'mundo' ? 'reinos-mundo' : pestanaReinos === 'ranking' ? 'reinos-ranking' : pestanaReinos === 'tratados' ? 'reinos-tratados' : pestanaReinos === 'alianza' ? 'reinos-alianza' : pestanaReinos === 'temporada' ? 'reinos-temporada' : 'reinos-buzon');
     el.innerHTML = '<p class="vacio">Necesitas una cuenta con la nube para ver los reinos del mundo, la clasificación y el buzón.</p>';
     return;
   }
   if (pestanaReinos === 'alianza') { pintarAlianza(); return; }
+  if (pestanaReinos === 'temporada') { pintarTemporada(); return; }
   if (pestanaReinos === 'mundo') {
     const r = estado.rey;
     const lista = [...vecinas].sort((a, b) => Math.hypot(a.x - r.x, a.y - r.y) - Math.hypot(b.x - r.x, b.y - r.y)).slice(0, 30);
@@ -937,6 +946,7 @@ function cicloNube() {
   if (N.nubeConfigurada && !enInicio && t - tratadosT > 60000) void refrescarTratados();
   if (N.nubeConfigurada && !enInicio && t - alianzasT > (pestanaReinos === 'alianza' && !$('dlg-reinos').hidden ? 20000 : 90000)) void refrescarAlianzas();
   if (N.nubeConfigurada && !enInicio && pestanaReinos === 'alianza' && !$('dlg-reinos').hidden && t - chatAlT > 6000) void refrescarChatAlianza();
+  if (N.nubeConfigurada && !enInicio && pestanaReinos === 'temporada' && !$('dlg-reinos').hidden && t - rankingTT > 30000) void refrescarRankingTemporada();
   if (N.nubeConfigurada && !enInicio && t - caravanasT > 20000) void refrescarCaravanas();
   if (N.nubeConfigurada && !enInicio) avisoCaravanas();
 }
@@ -1250,6 +1260,7 @@ function viajarEnTren(b: Edificio, tx: number, ty: number, nombre: string) {
   if (!vias.some((q) => q.nombre === nombre)) vias.push({ x: fin.x, y: fin.y, nombre });
   else { const q = vias.find((q) => q.nombre === nombre)!; q.x = fin.x; q.y = fin.y; }
   seleccionar(null);
+  estado.logros.viajes++;
   A.sonar('victoria', 0.5);
   avisar(`🚂 ¡Llegas en tren a ${nombre}${fin.van ? ` con ${fin.van} tropa${fin.van === 1 ? '' : 's'}` : ''}! Para volver, pulsa E en el apeadero.`, 'bien');
   guardar();
@@ -1337,6 +1348,7 @@ function premioLeyenda(tipo: 'jefe' | 'ruina', clave: string) {
   const dar = (b: Partial<Record<E.Recurso, number>>) => { for (const k of E.RECURSOS) if (b[k]) eco.rec[k] = k === 'oro' ? eco.rec[k] + b[k]! : Math.min(Math.max(cap, eco.rec[k]), eco.rec[k] + b[k]!); };
   const tengo = (eco.reliquias ??= []);
   A.sonar('victoria');
+  if (tipo === 'jefe') { estado.logros.jefes++; hazana('jefe'); } else { estado.logros.ruinas++; hazana('ruina'); }
   if (tipo === 'jefe') {
     const g = LY.guaridasEn(r.x - 120, r.y - 120, r.x + 120, r.y + 120, M.tipoEn).find((q) => q.clave === clave);
     if (!g) return;
@@ -1361,6 +1373,61 @@ function premioLeyenda(tipo: 'jefe' | 'ruina', clave: string) {
 function panelReliquias() {
   const l = estado.eco.reliquias ?? [];
   return `<h3 class="tec-titulo">🏺 Reliquias (${l.length}/${Object.keys(LY.RELIQUIA).length})</h3>${l.length ? `<div class="dato">${l.map((id) => `<b>${LY.RELIQUIA[id as LY.IdReliquia]?.nombre ?? id}</b>: ${LY.RELIQUIA[id as LY.IdReliquia]?.desc ?? ''}`).join('<br>')}</div>` : '<p class="sub">Explora ruinas antiguas (vence a sus guardianes) y derrota a los jefes del mundo para conseguirlas.</p>'}`;
+}
+// ---------------- v0.28: logros, estadísticas y temporadas ----------------
+function hazana(h: LG.Hazana, n = 1) {
+  if (n <= 0) return;
+  const tn = LG.temporadaDe(Date.now()), t = (estado.logros.temporada ??= { n: tn, puntos: 0, subidos: 0 });
+  if (t.n !== tn) { if (t.n && t.puntos) avisar(`🏁 Ha terminado la temporada ${t.n} con ${t.puntos} puntos. ¡Empieza la temporada ${tn}!`, 'bien'); t.n = tn; t.puntos = 0; t.subidos = 0; }
+  t.puntos += LG.PUNTOS[h] * n;
+}
+function estadisticas(): LG.Stats {
+  const l = estado.logros, eco = estado.eco;
+  return {
+    hordas: l.hordas, campamentos: l.campamentos, capturas: l.capturas, crias: l.crias, abatidos: l.abatidos ?? 0, jefes: l.jefes ?? 0, ruinas: l.ruinas ?? 0,
+    tesoros: l.tesoros ?? 0, pasos: l.pasos ?? 0, nivelRey: H.nivelDe(estado.reino.xp), era: E.eraDe(eco), reliquias: eco.reliquias?.length ?? 0,
+    edificios: eco.edificios.length, poblacion: eco.poblacion, maravillas: eco.edificios.filter((b) => ['fosil', 'coloso', 'reloj', 'faro'].includes(b.tipo) && b.obra <= 0).length, viajes: l.viajes ?? 0,
+  };
+}
+let subidaT = 0;
+function comprobarLogros() {
+  if (!estado.ciudad || enInicio) return;
+  const l = estado.logros, hechos = (l.hechos ??= []);
+  for (const id of LG.nuevosLogros(estadisticas(), hechos)) {
+    hechos.push(id);
+    const d = LG.LOGROS[id], eco = estado.eco, cap = E.capacidad(eco, estado.ciudad);
+    for (const k of E.RECURSOS) if (d.premio[k]) eco.rec[k] = k === 'oro' ? eco.rec[k] + d.premio[k]! : Math.min(Math.max(cap, eco.rec[k]), eco.rec[k] + d.premio[k]!);
+    hazana('logro');
+    A.sonar('objetivo');
+    avisar(`🏆 Logro: ${d.nombre} (${d.desc}). Premio: ${E.RECURSOS.filter((k) => d.premio[k]).map((k) => `+${d.premio[k]} ${E.NOMBRE_RECURSO[k].toLowerCase()}`).join(', ')}`, 'bien');
+    firmaRey = '';
+  }
+  const t = l.temporada;
+  if (t && N.nubeConfigurada && N.cuentaActual() && t.puntos > (t.subidos ?? 0) && performance.now() - subidaT > 60000) {
+    subidaT = performance.now();
+    const p = t.puntos;
+    void N.subirPuntosTemporada(t.n, p).then((r) => { if (r.ok) t.subidos = p; });
+  }
+}
+let rankingT: N.PuntosTemporada[] = [], rankingTT = -1e9;
+async function refrescarRankingTemporada() {
+  rankingTT = performance.now();
+  const l = await N.rankingTemporada(LG.temporadaDe(Date.now()));
+  if (l) { rankingT = l; firmaReinos = ''; }
+}
+function pintarTemporada() {
+  const tn = LG.temporadaDe(Date.now()), fin = LG.finTemporada(tn), dias = Math.max(0, Math.ceil((fin - Date.now()) / 86400000));
+  const mios = estado.logros.temporada?.n === tn ? estado.logros.temporada.puntos : 0, yo = N.cuentaActual()?.uid;
+  const ali = LG.rankingAlianzas(rankingT, miembros, new Map(alianzas.map((a) => [a.id, `${a.nombre} [${a.etiqueta}]`])));
+  $('reinos-temporada').innerHTML = `<p class="consejo">Temporada <b>${tn}</b> · quedan ${dias} días. Llevas <b>${mios}</b> puntos. Se ganan venciendo enemigos (1), hordas (${LG.PUNTOS.horda}), campamentos (${LG.PUNTOS.campamento}), capturas (${LG.PUNTOS.captura}), tesoros (${LG.PUNTOS.tesoro}), ruinas (${LG.PUNTOS.ruina}), pasos (${LG.PUNTOS.paso}), jefes de mundo (${LG.PUNTOS.jefe}) y logros (${LG.PUNTOS.logro}).</p>
+    <div class="rama-t">Reyes</div>${rankingT.length ? rankingT.slice(0, 20).map((j, i) => `<div class="miembro"><span>${i + 1}. <b>${esc(etiquetaDe(j.uid) + j.nombre)}</b>${j.uid === yo ? ' (tú)' : ''}</span><span>${j.puntos}</span></div>`).join('') : '<p class="vacio">Aún nadie ha sumado puntos esta temporada.</p>'}
+    <div class="rama-t" style="margin-top:8px">Alianzas</div>${ali.length ? ali.slice(0, 10).map((a, i) => `<div class="miembro"><span>${i + 1}. 🛡 <b>${esc(a.nombre)}</b></span><span>${a.puntos}</span></div>`).join('') : '<p class="vacio">Ninguna alianza tiene puntos todavía.</p>'}`;
+}
+function panelLogros() {
+  const s = estadisticas(), hechos = estado.logros.hechos ?? [];
+  const filas: [string, number][] = [['Enemigos abatidos', s.abatidos], ['Hordas rechazadas', s.hordas], ['Campamentos arrasados', s.campamentos], ['Bestias capturadas', s.capturas], ['Crías nacidas', s.crias], ['Jefes de mundo', s.jefes], ['Ruinas exploradas', s.ruinas], ['Tesoros de isla', s.tesoros], ['Pasos conquistados', s.pasos], ['Viajes en tren', s.viajes], ['Edificios', s.edificios], ['Reliquias', s.reliquias]];
+  return `<h3 class="tec-titulo">📊 Estadísticas del reino</h3><div class="miembros">${filas.map(([n, v]) => `<div class="miembro"><span>${n}</span><span><b>${v}</b></span></div>`).join('')}</div>
+    <h3 class="tec-titulo">🏆 Logros (${hechos.length}/${LG.ORDEN_LOGROS.length})</h3><div class="arbol-tec">${LG.ORDEN_LOGROS.map((id) => { const d = LG.LOGROS[id], h = hechos.includes(id); return `<div class="tec ${h ? 'hecha' : 'bloq'}"><b>${h ? '✓ ' : ''}${d.nombre}</b><small>${d.desc}</small><small>${costeHtml(d.premio)}</small></div>`; }).join('')}</div>`;
 }
 // ---------------- v0.27: el Rey y sus héroes ----------------
 let gritoHasta = 0, firmaRey = '';
@@ -1407,7 +1474,7 @@ function cerrarRey() { $('dlg-rey').hidden = true; }
 const COLORES_REY = ['#b8322e', '#2f6fb0', '#2a8a4a', '#7a2a8a', '#c8901c', '#2a2a2a'];
 function pintarRey() {
   const r = estado.reino, nv = H.nivelDe(r.xp), eco = estado.eco;
-  const firma = JSON.stringify([r.xp, r.equipo, r.aspecto, r.linaje, r.heroes.map((h) => h.tipo + (h.caido > Date.now())), E.RECURSOS.map((k) => Math.floor(eco.rec[k] / 50))]);
+  const firma = JSON.stringify([estado.logros.hechos?.length, estado.logros.abatidos, r.xp, r.equipo, r.aspecto, r.linaje, r.heroes.map((h) => h.tipo + (h.caido > Date.now())), E.RECURSOS.map((k) => Math.floor(eco.rec[k] / 50))]);
   if (firma === firmaRey) return;
   firmaRey = firma;
   const sig = nv < H.NIVEL_MAX ? H.xpPara(nv + 1) : r.xp, ant = H.xpPara(nv);
@@ -1432,7 +1499,7 @@ function pintarRey() {
     <div class="dato">Estandarte: ${colores('estandarte')}</div>
     <div class="dato">Corona: ${(['oro', 'hierro', 'laton', 'eter'] as const).map((c) => `<button class="mini ${r.aspecto.corona === c ? 'primario' : ''}" data-rey="corona" data-v="${c}">${{ oro: 'Oro', hierro: 'Hierro', laton: 'Latón', eter: 'Éter' }[c]}</button>`).join('')}</div>
     <h3 class="tec-titulo">Equipo</h3><div class="arbol-tec">${huecos}</div>
-    <h3 class="tec-titulo">Héroes</h3><div class="tropas">${heroes}</div>`;
+    <h3 class="tec-titulo">Héroes</h3><div class="tropas">${heroes}</div>${panelLogros()}`;
 }
 $('b-corona').addEventListener('click', abrirRey);
 $('b-cerrar-rey').addEventListener('click', cerrarRey);
@@ -2857,6 +2924,7 @@ function pasoTomado(clave: string) {
   if (!p) return;
   duenosPasos.set(clave, { clave, dueno: yoUid(), duenoNombre: N.cuentaActual()?.nombre ?? 'Tú', tomado: Date.now() });
   asedios.delete(clave);
+  estado.logros.pasos++; hazana('paso');
   A.sonar('victoria');
   avisar(`🏰 ¡Has conquistado el ${p.nombre}! Quien lo cruce te paga ${P.PEAJE_ORO} de oro de peaje, y ganas ${P.RENTA_ORO_MIN} de oro por minuto.`, 'bien');
   if (N.nubeConfigurada && N.cuentaActual()) void N.tomarPaso(clave, p.nombre).then((r) => { if (!r.ok) { avisar(D.textoErrorAsalto(r.error), 'mal'); void refrescarPasos(); } });
@@ -2972,6 +3040,7 @@ function actualizarMar(dt: number) {
     const c = estado.ciudad, eco = estado.eco, cap = c ? E.capacidad(eco, c) : 1e9;
     for (const k of E.RECURSOS) if (t.botin[k]) eco.rec[k] = k === 'oro' ? eco.rec[k] + t.botin[k]! : Math.min(Math.max(cap, eco.rec[k]), eco.rec[k] + t.botin[k]!);
     A.sonar('botin');
+    estado.logros.tesoros++; hazana('tesoro');
     avisar(`${t.raro ? '¡Tesoro LEGENDARIO de la isla!' : '¡Tesoro de la isla!'} ${E.RECURSOS.filter((k) => t.botin[k]).map((k) => `+${t.botin[k]} ${E.NOMBRE_RECURSO[k].toLowerCase()}`).join(', ')}`, 'bien');
     guardar();
   }
@@ -3073,11 +3142,12 @@ function actualizarCombate(dt: number) {
   if (hordaActiva && !estado.mil.unidades.some((u) => u.horda)) {
     hordaActiva = false;
     estado.logros.hordas++;
+    hazana('horda');
     A.musicaBatalla(false);
   }
   for (const s of sucesos) {
     if (s.tipo === 'paso-tomado') { pasoTomado(s.clave!); continue; }
-    if (s.tipo === 'xp') { ganarXp(s.xp ?? 0); continue; }
+    if (s.tipo === 'xp') { ganarXp(s.xp ?? 0); estado.logros.abatidos += s.bajas ?? 0; hazana('abatido', s.bajas ?? 0); continue; }
     if (s.tipo === 'jefe' || s.tipo === 'ruina') { premioLeyenda(s.tipo, s.clave!); continue; }
     if (s.tipo === 'golpe') {
       if (!s.desde) continue;
@@ -3089,6 +3159,7 @@ function actualizarCombate(dt: number) {
     if (s.tipo === 'captura') {
       const b = B.nuevaBestia(estado.establo, s.especie!, s.rareza ?? 0);
       estado.logros.capturas++;
+      hazana('captura');
       A.sonar('victoria');
       avisar(`¡Has capturado ${s.rareza === 2 ? 'un ejemplar LEGENDARIO' : s.rareza === 1 ? 'un ejemplar raro' : 'un ejemplar'} de ${B.DEFE[b.especie].nombre.toLowerCase()}: ${b.nombre}! Pulsa M para montarlo.`);
       firmaPanel = '';
@@ -3104,7 +3175,7 @@ function actualizarCombate(dt: number) {
     }
     if (s.tipo === 'agotada') { A.sonar('objetivo', 0.6, 800); if (estado.logros.capturas < 2) avisar(s.texto); continue; }
     if (s.tipo === 'escapa') A.sonar('derrota', 0.5, 800);
-    if (s.tipo === 'botin') { estado.logros.campamentos++; A.sonar('botin'); }
+    if (s.tipo === 'botin') { estado.logros.campamentos++; hazana('campamento'); A.sonar('botin'); }
     else if (s.tipo === 'saqueo') A.sonar('derrota', 0.7, 2500);
     else if (s.tipo === 'rey-muere') A.sonar('derrota');
     else if (s.tipo === 'rechazada') A.sonar('victoria');
@@ -3829,6 +3900,7 @@ async function iniciar() {
     responder: (id: number, si: boolean) => N.responderTratado(id, si), asaltable: () => caravanaAsaltable()?.id ?? null,
     motivo: (uid: string) => { const c = vecinas.find((v) => v.uid === uid); return c ? motivoNoAsaltarLejano(c) : 'no está'; },
     clima: (tiempo?: CL.Tiempo, luz?: number) => { climaForzado.tiempo = tiempo; climaForzado.luz = luz; climaT = 0; },
+    temporada: () => { hazana('jefe'); subidaT = -1e9; comprobarLogros(); return estado.logros.temporada; },
     leyendas: (r: number) => ({ jefes: LY.guaridasEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn), ruinas: LY.ruinasEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn) }),
     santuarios: (r: number) => ET.santuariosEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn),
     mar: { piratasYa: () => { piratasT = MAR.ESPERA_PIRATAS; }, tesoros: (r: number) => MAR.tesorosEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn) },

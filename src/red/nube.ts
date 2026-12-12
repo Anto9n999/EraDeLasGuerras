@@ -305,3 +305,13 @@ export async function listarPasos(): Promise<DuenoPaso[] | null> {
 }
 export const tomarPaso = (clave: string, nombre: string) => rpc<null>('era_tomar_paso', { clave, nombre });
 export const pagarPeaje = (clave: string) => rpc<number>('era_peaje', { clave });
+
+// ---------------- v0.28: temporadas ----------------
+export interface PuntosTemporada { uid: string; nombre: string; puntos: number }
+export async function rankingTemporada(temporada: number): Promise<PuntosTemporada[] | null> {
+  if (!nubeConfigurada) return null;
+  const r = await conLimite(db().from('era_temporada').select('user_id,nombre,puntos').eq('temporada', temporada).order('puntos', { ascending: false }).limit(200), 8000, null);
+  if (!r || r.error || !r.data) return null;
+  return r.data.map((f) => ({ uid: String(f.user_id), nombre: String(f.nombre ?? ''), puntos: Number(f.puntos) || 0 }));
+}
+export const subirPuntosTemporada = (temporada: number, puntos: number) => rpc<null>('era_puntos_temporada', { temporada, puntos: Math.floor(puntos) });
