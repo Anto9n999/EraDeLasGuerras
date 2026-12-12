@@ -17,6 +17,8 @@ fantasía (reptiles/dragones) + steampunk. Publicado en https://anto9n999.github
 - **Publicar = hacer commit y push a la rama `main`.** GitHub Actions (`.github/workflows/publicar.yml`)
   pasa los tests, compila y sube `dist/` a la rama `gh-pages` (la web). Si estás en otra rama, fusiona a `main`.
   En el PC también vale `npm run publicar` (sube dist directamente).
+  Si `.github/workflows/publicar.yml` NO existe todavía, la web no se actualiza sola: díselo al usuario (lo crea desde
+  github.com pegando `apuntes/publicar.yml.txt`). Mientras tanto, prueba a publicar con `npm run publicar` y si no te deja, avisa.
 - Base de datos (Supabase, proyecto `lnhuvgfnlydddorzuvzm`): los cambios de esquema van en `supabase/*.sql` y se
   aplican con `node scripts/sql.mjs supabase/archivo.sql`. Necesita la variable de entorno `SUPABASE_TOKEN`
   (token `sbp_...`). Si no está, deja el .sql escrito, anótalo en «EN CURSO» y sigue con lo que no dependa de él.
