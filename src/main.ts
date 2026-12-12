@@ -24,7 +24,7 @@ import type { Relacion, AccionDip } from './juego/diplomacia';
 import * as CO from './juego/comercio';
 import type { Caravana, Tratado } from './juego/comercio';
 
-export const VERSION = 'v0.20';
+export const VERSION = 'v0.20b';
 
 const $ = <H extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as H;
 
@@ -273,6 +273,7 @@ function asaltar(o: Jugador) {
   guardar();
 }
 function motivoNoAsaltar(o: Jugador) {
+  if (mismaAlianza(o.uid)) return '🛡 Es de tu alianza: no podéis asaltaros (antes tendría que salir de ella).';
   if (!o.ciudad) return `${o.nombre} aún no tiene ciudad.`;
   return D.motivoNoAsalto({
     relacion: relacionCon(o.uid), enLinea: red.lista().some((x) => x.id === o.id),
@@ -283,7 +284,7 @@ function motivoNoAsaltar(o: Jugador) {
 
 // ventana de reinos
 // ---------------- v0.19: PvP con reinos SIN CONEXIÓN, buzón y clasificación ----------------
-type Pestana = 'conectados' | 'mundo' | 'tratados' | 'ranking' | 'buzon';
+type Pestana = 'conectados' | 'mundo' | 'tratados' | 'alianza' | 'ranking' | 'buzon';
 let pestanaReinos: Pestana = 'conectados';
 let buzon: N.Carta[] = [];
 let buzonT = -1e9, buzonLeyendo = false, asaltando = false;
@@ -296,7 +297,9 @@ function cambiarPestana(p: Pestana) {
   $('reinos-ranking').hidden = p !== 'ranking';
   $('reinos-buzon').hidden = p !== 'buzon';
   $('reinos-tratados').hidden = p !== 'tratados';
+  $('reinos-alianza').hidden = p !== 'alianza';
   if (p === 'tratados') void refrescarTratados();
+  if (p === 'alianza') void refrescarVecinas().then(refrescarAlianzas).then(refrescarChatAlianza);
   $('reinos-intro').hidden = p !== 'conectados';
   ($('dlg-reinos').querySelector('.chat') as HTMLElement).hidden = p !== 'conectados';
   firmaReinos = '';
@@ -313,9 +316,10 @@ const haceCuanto = (t: number) => {
   return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 48 * 60 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`;
 };
 function motivoNoAsaltarLejano(c: CiudadPublica) {
+  if (mismaAlianza(c.uid)) return '🛡 Es de tu alianza: no podéis asaltaros (antes tendría que salir de ella).';
   if (red.lista().some((o) => o.uid === c.uid)) return 'Está conectado: asáltalo desde la pestaña «Conectados» (hay que declarar la guerra).';
   return D.motivoNoAsaltoLejano({
-    aliado: relacionCon(c.uid) === 'alianza' || noAgresionCon(c.uid), distancia: Math.hypot(c.x - estado.rey.x, c.y - estado.rey.y), radio: c.radio,
+    aliado: relacionCon(c.uid) === 'alianza' || noAgresionCon(c.uid) || mismaAlianza(c.uid), distancia: Math.hypot(c.x - estado.rey.x, c.y - estado.rey.y), radio: c.radio,
     fuerza: miFuerza(), misPuntos: misPuntos(), susPuntos: c.puntos ?? 0, tregua: c.tregua ?? 0, fundada: c.fundada ?? 0,
     ultimoAsalto: estado.dip.asaltos[c.uid] ?? 0, ahora: Date.now(), tengoCiudad: !!estado.ciudad,
   });
@@ -323,15 +327,17 @@ function motivoNoAsaltarLejano(c: CiudadPublica) {
 function firmaPestana() {
   if (pestanaReinos === 'mundo') return 'm' + tratados.length + vecinas.map((c) => c.uid + (motivoNoAsaltarLejano(c) ?? '') + (c.puntos ?? 0)).join('|') + Math.round(estado.rey.x / 8) + Math.round(estado.rey.y / 8);
   if (pestanaReinos === 'tratados') return 't' + tratados.map((t) => t.id + t.estado).join('|') + vecinas.length;
+  if (pestanaReinos === 'alianza') return firmaAlianza();
   if (pestanaReinos === 'ranking') return 'r' + vecinas.map((c) => c.uid + (c.puntos ?? 0)).join('|') + misPuntos();
   return 'b' + buzon.map((c) => c.id + (c.leido ? 'l' : '')).join('|') + buzonLeyendo;
 }
 function pintarPestanaExtra() {
   if (!N.nubeConfigurada || !N.cuentaActual()) {
-    const el = $(pestanaReinos === 'mundo' ? 'reinos-mundo' : pestanaReinos === 'ranking' ? 'reinos-ranking' : pestanaReinos === 'tratados' ? 'reinos-tratados' : 'reinos-buzon');
+    const el = $(pestanaReinos === 'mundo' ? 'reinos-mundo' : pestanaReinos === 'ranking' ? 'reinos-ranking' : pestanaReinos === 'tratados' ? 'reinos-tratados' : pestanaReinos === 'alianza' ? 'reinos-alianza' : 'reinos-buzon');
     el.innerHTML = '<p class="vacio">Necesitas una cuenta con la nube para ver los reinos del mundo, la clasificación y el buzón.</p>';
     return;
   }
+  if (pestanaReinos === 'alianza') { pintarAlianza(); return; }
   if (pestanaReinos === 'mundo') {
     const r = estado.rey;
     const lista = [...vecinas].sort((a, b) => Math.hypot(a.x - r.x, a.y - r.y) - Math.hypot(b.x - r.x, b.y - r.y)).slice(0, 30);
@@ -343,7 +349,7 @@ function pintarPestanaExtra() {
         const tregua = (c.tregua ?? 0) > Date.now() ? ` · 🕊 tregua ${Math.ceil(((c.tregua ?? 0) - Date.now()) / 60000)} min` : '';
         const enLinea = red.lista().some((o) => o.uid === c.uid) ? ' · <span class="en-linea">conectado</span>' : '';
         return `<div class="reino-fila rel-${rel}">
-          <div class="quien"><b>${esc(c.jugador)}</b><span class="rel">${D.NOMBRE_RELACION[rel]}</span></div>
+          <div class="quien"><b>${esc(etiquetaDe(c.uid) + c.jugador)}</b><span class="rel">${mismaAlianza(c.uid) ? '🛡 Tu alianza' : D.NOMBRE_RELACION[rel]}</span></div>
           <div class="datos">${esc(c.nombre)} · nv ${c.nivel} · era ${c.era ?? 1} · <b>${c.puntos ?? 0}</b> puntos · defensa ${c.defensa ?? 20} · a ${dist} casillas${tregua}${enLinea}</div>
           ${no ? `<div class="motivo">${esc(no)}</div>` : ''}
           <div class="acciones-dip">
@@ -605,6 +611,83 @@ function dibujarCaravana(k: Caravana) {
   if (s >= 10) rotulo(`🐪 ${k.deNombre} → ${k.paraNombre}${k.asaltada ? ' (asaltada)' : ''}`, sx, sy - 24 * kk, 11, k.asaltada ? '#cdb994' : '#ffe6a8');
 }
 let firmaReinos = '';
+// ---------------- v0.20b: alianzas con rangos y chat ----------------
+let alianzas: N.Alianza[] = [], miembros: N.Miembro[] = [], invitaciones: number[] = [], chatAl: N.MensajeAlianza[] = [];
+let alianzasT = -1e9, chatAlT = -1e9;
+const miMiembro = () => miembros.find((m) => m.uid === N.cuentaActual()?.uid) ?? null;
+const alianzaDe = (uid: string) => { const m = miembros.find((x) => x.uid === uid); return m ? alianzas.find((a) => a.id === m.alianza) ?? null : null; };
+const etiquetaDe = (uid: string) => { const a = alianzaDe(uid); return a ? `[${a.etiqueta}] ` : ''; };
+const mismaAlianza = (uid: string) => { const yo = miMiembro(); return !!yo && miembros.some((m) => m.uid === uid && m.alianza === yo.alianza); };
+async function refrescarAlianzas() {
+  alianzasT = performance.now();
+  const l = await N.listarAlianzas();
+  if (l) { alianzas = l.alianzas; miembros = l.miembros; }
+  invitaciones = await N.misInvitaciones();
+  firmaReinos = '';
+}
+async function refrescarChatAlianza() {
+  chatAlT = performance.now();
+  const m = miMiembro();
+  if (!m) { chatAl = []; return; }
+  const l = await N.chatAlianza(m.alianza);
+  if (l) { chatAl = l; firmaReinos = ''; }
+}
+function firmaAlianza() { return 'a' + alianzas.length + miembros.map((m) => m.uid + m.rango + m.alianza).join('|') + invitaciones.join(',') + chatAl.map((c) => c.id).join(',') + vecinas.length; }
+function pintarAlianza() {
+  const el = $('reinos-alianza'), yo = miMiembro();
+  if (!yo) {
+    const inv = invitaciones.map((id) => alianzas.find((a) => a.id === id)).filter((a): a is N.Alianza => !!a);
+    el.innerHTML = `<p class="consejo">Una alianza (hasta ${CO.MAX_MIEMBROS} reyes) comparte chat y etiqueta, y sus miembros no pueden asaltarse entre sí. El líder nombra oficiales; líder y oficiales invitan.</p>`
+      + inv.map((a) => `<div class="carta nueva tipo-mensaje"><div class="quien"><b>🛡 Te invitan a ${esc(a.nombre)} [${esc(a.etiqueta)}]</b></div>
+          <div class="acciones-dip"><button class="mini primario" data-al="unirse" data-id="${a.id}" data-test="al-unirse">Unirme</button><button class="mini" data-al="rechazar" data-id="${a.id}">Rechazar</button></div></div>`).join('')
+      + `<div class="carta"><div class="quien"><b>Fundar una alianza</b></div>
+          <div class="regalo"><input type="text" maxlength="24" placeholder="Nombre (3-24)" id="al-nombre" data-test="al-nombre" /><input type="text" maxlength="5" placeholder="TAG" id="al-tag" style="max-width:70px" data-test="al-tag" /><button class="mini primario" data-al="crear" data-test="al-crear">Fundar</button></div></div>`
+      + (alianzas.length ? `<p class="consejo">Alianzas del mundo: ${alianzas.map((a) => `${esc(a.nombre)} [${esc(a.etiqueta)}] (${miembros.filter((m) => m.alianza === a.id).length})`).join(' · ')}</p>` : '');
+    return;
+  }
+  const al = alianzas.find((a) => a.id === yo.alianza);
+  const mios = miembros.filter((m) => m.alianza === yo.alianza).sort((a, b) => (a.rango === 'lider' ? -1 : b.rango === 'lider' ? 1 : a.rango === b.rango ? a.unido - b.unido : a.rango === 'oficial' ? -1 : 1));
+  const invitables = vecinas.filter((c) => !miembros.some((m) => m.uid === c.uid));
+  el.innerHTML = `<div class="quien"><b>🛡 ${esc(al?.nombre ?? '?')} [${esc(al?.etiqueta ?? '')}]</b><span class="rel">${CO.NOMBRE_RANGO[yo.rango]} · ${mios.length}/${CO.MAX_MIEMBROS}</span></div>
+    <div class="miembros">${mios.map((m) => `<div class="miembro"><span>${CO.NOMBRE_RANGO[m.rango]} <b>${esc(m.nombre)}</b></span><span>${
+      m.uid === yo.uid ? '' : (CO.puedeCambiarRango(yo.rango) ? (m.rango === 'miembro' ? `<button class="mini" data-al="rango" data-r="oficial" data-uid="${m.uid}">⭐ Oficial</button>` : `<button class="mini" data-al="rango" data-r="miembro" data-uid="${m.uid}">Quitar oficial</button>`) + `<button class="mini" data-al="rango" data-r="lider" data-uid="${m.uid}">👑 Ceder liderazgo</button>` : '')
+        + (CO.puedeExpulsar(yo.rango, m.rango) ? `<button class="mini peligro" data-al="expulsar" data-uid="${m.uid}">Expulsar</button>` : '')}</span></div>`).join('')}</div>
+    ${CO.puedeInvitar(yo.rango) ? `<div class="regalo"><select id="al-invitar">${invitables.map((c) => `<option value="${c.uid}">${esc(c.jugador)} · ${esc(c.nombre)}</option>`).join('') || '<option value="">(nadie sin alianza)</option>'}</select><button class="mini" data-al="invitar" data-test="al-invitar">Invitar</button></div>` : ''}
+    <div class="chat-alianza" id="chat-al">${chatAl.map((c) => `<div class="${c.de ? '' : 'sistema'}"><b>${esc(c.deNombre)}</b> ${esc(c.texto)}</div>`).join('') || '<div class="sistema">Aún no hay mensajes.</div>'}</div>
+    <div class="regalo"><input type="text" maxlength="300" placeholder="Mensaje para tu alianza…" id="al-chat" data-test="al-chat" /><button class="mini primario" data-al="chat" data-test="al-chat-enviar">Enviar</button></div>
+    <div class="acciones-dip"><button class="mini peligro" data-al="salir">Dejar la alianza</button></div>`;
+  const ch = $('chat-al');
+  ch.scrollTop = ch.scrollHeight;
+}
+$('dlg-reinos').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-al]');
+  if (!b || b.disabled) return;
+  const a = b.dataset.al!, uid = b.dataset.uid ?? '', id = Number(b.dataset.id);
+  const fin = (ok: string) => (r: { ok: boolean; error?: string }) => {
+    if (!r.ok) avisar(/YA_EN_ALIANZA/.test(r.error ?? '') ? 'Ya está en una alianza.' : /NOMBRE_COGIDO/.test(r.error ?? '') ? 'Ese nombre ya lo tiene otra alianza.' : /SIN_PERMISO/.test(r.error ?? '') ? 'No tienes rango para eso.' : /LLENA/.test(r.error ?? '') ? 'La alianza está llena.' : D.textoErrorAsalto(r.error ?? ''), 'mal');
+    else if (ok) avisar(ok, 'bien');
+    void refrescarAlianzas().then(() => refrescarChatAlianza());
+  };
+  if (a === 'crear') {
+    const nombre = $<HTMLInputElement>('al-nombre').value.trim(), tag = $<HTMLInputElement>('al-tag').value.trim();
+    const no = CO.motivoNoAlianza(nombre, tag) ?? (nombreOfensivo(nombre) || nombreOfensivo(tag) ? 'Ese nombre no está permitido.' : null);
+    if (no) return avisar(no, 'mal');
+    void N.crearAlianza(nombre, tag).then(fin(`🛡 ¡Has fundado la alianza ${nombre}!`));
+  } else if (a === 'unirse') void N.unirseAlianza(id).then(fin('🛡 ¡Ya eres de la alianza!'));
+  else if (a === 'rechazar') void N.rechazarAlianza(id).then(fin(''));
+  else if (a === 'invitar') { const d = $<HTMLSelectElement>('al-invitar').value; if (d) void N.invitarAlianza(d).then(fin('Invitación enviada a su buzón.')); }
+  else if (a === 'rango') void N.rangoAlianza(uid, b.dataset.r as N.Miembro['rango']).then(fin('Rango cambiado.'));
+  else if (a === 'expulsar') { if (confirm('¿Expulsarlo de la alianza?')) void N.expulsarAlianza(uid).then(fin('Expulsado.')); }
+  else if (a === 'salir') { if (confirm('¿Dejar la alianza?')) void N.salirAlianza().then(fin('Has dejado la alianza.')); }
+  else if (a === 'chat') {
+    const inp = $<HTMLInputElement>('al-chat'), t = inp.value.trim();
+    if (!t) return;
+    if (nombreOfensivo(t)) return avisar('Ese mensaje tiene palabras no permitidas.', 'mal');
+    inp.value = '';
+    void N.enviarChatAlianza(t).then((r) => { if (!r.ok) avisar(D.textoErrorAsalto(r.error), 'mal'); void refrescarChatAlianza(); });
+  }
+});
+
 function abrirReinos() { $('dlg-reinos').hidden = false; firmaReinos = ''; pintarReinos(); A.sonar('menu-abrir'); }
 function cerrarReinos() { $('dlg-reinos').hidden = true; }
 function pintarReinos() {
@@ -654,6 +737,7 @@ $('dlg-reinos').addEventListener('click', (e) => {
     guardar();
     return;
   }
+  if (a === 'declarar-guerra' && mismaAlianza(o.uid)) return avisar('🛡 Es de tu alianza: no le puedes declarar la guerra.', 'mal');
   const acc = { a } as AccionDip;
   enviarDip(o, acc);
   if (a === 'declarar-guerra' || a === 'romper-alianza') cambiarRelacion(o.uid, acc.a);
@@ -782,6 +866,8 @@ function cicloNube() {
   if (N.nubeConfigurada && t - vecinasT > 30000) void refrescarVecinas();
   if (N.nubeConfigurada && !enInicio && t - buzonT > 60000) void refrescarBuzon();
   if (N.nubeConfigurada && !enInicio && t - tratadosT > 60000) void refrescarTratados();
+  if (N.nubeConfigurada && !enInicio && t - alianzasT > (pestanaReinos === 'alianza' && !$('dlg-reinos').hidden ? 20000 : 90000)) void refrescarAlianzas();
+  if (N.nubeConfigurada && !enInicio && pestanaReinos === 'alianza' && !$('dlg-reinos').hidden && t - chatAlT > 6000) void refrescarChatAlianza();
   if (N.nubeConfigurada && !enInicio && t - caravanasT > 20000) void refrescarCaravanas();
   if (N.nubeConfigurada && !enInicio) avisoCaravanas();
 }
@@ -834,6 +920,7 @@ addEventListener('keydown', (e) => {
   if (!$('dlg-reinos').hidden) {
     if (e.code === 'Escape' || (e.code === 'KeyR' && !escribiendo())) cerrarReinos();
     else if (e.code === 'Enter' && document.activeElement === $('chat-texto')) enviarChat();
+    else if (e.code === 'Enter' && (document.activeElement as HTMLElement | null)?.id === 'al-chat') document.querySelector<HTMLButtonElement>('[data-al="chat"]')?.click();
     return;
   }
   if (!$('dlg-trucos').hidden) { if (e.code === 'Escape' || e.code === 'F9') { e.preventDefault(); $('dlg-trucos').hidden = true; } return; }
@@ -3006,6 +3093,7 @@ async function iniciar() {
     proponer: (uid: string, clase: string, cant: number, r: Recurso) => proponerTratadoUI(uid, clase, cant, r),
     responder: (id: number, si: boolean) => N.responderTratado(id, si), asaltable: () => caravanaAsaltable()?.id ?? null,
     motivo: (uid: string) => { const c = vecinas.find((v) => v.uid === uid); return c ? motivoNoAsaltarLejano(c) : 'no está'; },
+    alianza: () => refrescarAlianzas().then(refrescarChatAlianza).then(() => ({ alianzas, miembros, invitaciones, chat: chatAl })),
   }, enPantalla: (x: number, y: number) => aPantalla(cam, x, y).map((v) => v / dpr), ponerCamino: (x: number, y: number) => ponerCamino(x, y), vial: () => { firmaVial = ''; actualizarVial(0); return analisisVial; }, ciudadanos: () => ciudadanos.length, talado: (x: number, y: number) => M.esTocon(x, y),
   truco: (a: string) => truco(a), esAdmin, probarCodigoAdmin, abrirTrucos,
   avanzarEra: () => E.avanzarEra(estado.eco, estado.ciudad!), abrirReinos, asaltar: (i = 0) => asaltar(red.lista()[i]), miFuerza, miDefensa,

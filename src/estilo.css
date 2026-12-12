@@ -391,3 +391,11 @@ table.clasif tr.yo td { background: rgba(232, 184, 78, 0.18); color: var(--lató
 .acc.con-aviso { box-shadow: 0 0 0 3px var(--mal); animation: latido 1.2s infinite; }
 @keyframes latido { 50% { box-shadow: 0 0 0 6px rgba(255, 138, 112, 0.3); } }
 .carta .quien { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+/* v0.20b: alianza */
+.miembros { display: flex; flex-direction: column; gap: 3px; margin: 6px 0; max-height: 180px; overflow-y: auto; }
+.miembro { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 3px 6px; background: #20160c; border: 1px solid var(--borde); border-radius: 4px; flex-wrap: wrap; }
+.miembro span:last-child { display: flex; gap: 4px; flex-wrap: wrap; }
+.chat-alianza { height: 160px; overflow-y: auto; margin: 6px 0; padding: 6px; background: #1a120a; border: 2px solid var(--borde); border-radius: 4px; font-size: 14px; -webkit-user-select: text; user-select: text; }
+.chat-alianza > div { margin-bottom: 3px; overflow-wrap: anywhere; }
+.chat-alianza .sistema { color: #b9a37f; font-style: italic; }
+#al-chat { flex: 1; min-width: 0; }
