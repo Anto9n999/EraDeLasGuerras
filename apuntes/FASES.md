@@ -3,7 +3,7 @@
   Juego:    https://anto9n999.github.io/EraDeLasGuerras/
   Proyecto: Desktop\Jueguitos\EraDeLasGuerras
   Mapa mental: Desktop\Mapa_Mental_Era_de_las_Guerras.html
-  Actualizado: 12-12-2026 noche (publicada la v0.25)
+  Actualizado: 12-12-2026 noche (publicada la v0.26b)
 =====================================================================
 
 CÓMO USARLO
@@ -133,6 +133,17 @@ CÓMO USARLO
          en el puerto: acompañan a tu barco y lanzan torpedos.
          Santuarios de éter en glaciares y arrecifes: solo se
          recogen volando (E con voladores cerca). Se ven en el minimapa.
+
+  v0.26  MUNDO VIVO: día y noche (un día = 24 min), estaciones (cada
+         2 h; cambian las cosechas), lluvia, nieve, niebla y tormentas
+         por zonas (frenan al Rey). Se puede quitar en Opciones.
+         Maravillas: Fósil Sagrado, Coloso de Latón y Faro de Éter.
+         Los árboles talados se ven igual para todos los conectados.
+  v0.26b JEFES Y LEYENDAS: Dragón ancestral (volcanes y cumbres),
+         Kraken y Leviatán (alta mar, ve en barco). Ruinas antiguas con
+         guardianes: reliquias (bonos para siempre) y planos de inventos.
+         Cada estación trae una invasión; en primavera y otoño migran
+         las bestias (nidos con más ejemplares). Reliquias en la Biblioteca.
 
   NOTA: como la v0.18 fue lo de arriba, las fases de abajo se han
   corrido un número (PvP completo = v0.19, etc.).
@@ -279,6 +290,12 @@ Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
 primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
 
 Fase 25 (v0.26) — mundo vivo:
+- (HECHO en v0.26 y v0.26b: día y noche, estaciones, lluvia/nieve/
+  niebla/tormenta, Fósil Sagrado, Coloso de Latón, Faro de Éter, talas
+  compartidas, Dragón ancestral, Kraken y Leviatán, ruinas con
+  reliquias y planos, invasiones y migraciones de temporada. FASE
+  COMPLETA. Los jefes no comparten vida entre jugadores: cada uno
+  pelea su copia; cooperar = ir juntos.)
 - Ciclo día/noche, clima y estaciones (afectan a la producción y al
   movimiento).
 - Jefes de mundo (dragones ancestrales, kraken, leviatán) que
