@@ -140,7 +140,26 @@ export function crearUnidades() {
     R(ctx, '#e8f4ff', 0, 16, 3, 1); R(ctx, '#e8f4ff', 19, 16, 3, 1);
     return c;
   })();
-  for (const [t, sp] of [['pirata', pirata], ['ariete', ariete], ['espadachin', espadachin], ['ballestero', ballestero], ['mosquetero', mosquetero], ['automata', automata], ['fusilero', fusilero], ['tanque', tanque],
+  const granadero = conArma(arte(SOLDADO, P_MOSQUETE), (ctx) => { R(ctx, '#2a2622', 11, 6, 4, 4); R(ctx, '#5a5450', 12, 7, 2, 2); R(ctx, '#ff9a3a', 14, 4, 1, 2); R(ctx, '#f2c230', 14, 3, 1, 1); });
+  const anquilosaurio = (() => {
+    const { c, ctx } = lienzo(24, 16);
+    const o = '#1a1410';
+    R(ctx, o, 3, 4, 17, 8); R(ctx, '#6a7a3a', 4, 5, 15, 6); for (let x = 5; x < 19; x += 3) { R(ctx, '#c8901c', x, 4, 2, 2); R(ctx, '#f2c230', x, 4, 1, 1); } // placas de latón
+    R(ctx, o, 19, 6, 5, 5); R(ctx, '#7a8a4a', 20, 7, 3, 3); R(ctx, '#ff4a2a', 22, 7, 1, 1); // cabeza
+    R(ctx, o, 0, 6, 4, 3); R(ctx, '#5a6a2a', 0, 7, 3, 1); R(ctx, o, 0, 5, 3, 5); R(ctx, '#8a92a0', 0, 6, 2, 3); // cola con maza
+    for (const x of [5, 9, 14, 17]) R(ctx, o, x, 12, 2, 4);
+    return c;
+  })();
+  const catapulta = (() => {
+    const { c, ctx } = lienzo(22, 18);
+    const o = '#2a1c14';
+    R(ctx, o, 2, 10, 18, 4); R(ctx, '#7d5230', 3, 11, 16, 2); // base
+    R(ctx, o, 12, 2, 2, 10); R(ctx, '#9a6b3c', 12, 3, 1, 9); R(ctx, o, 3, 1, 10, 3); R(ctx, '#9a6b3c', 4, 2, 8, 1); R(ctx, '#8a7f72', 3, 0, 3, 3); // brazo y piedra
+    R(ctx, o, 15, 5, 5, 6); R(ctx, '#c8901c', 16, 6, 3, 4); R(ctx, 'rgba(220,220,220,0.6)', 16, 2, 3, 3); // caldera de latón
+    for (const x of [3, 15]) { R(ctx, o, x - 1, 13, 5, 5); R(ctx, '#5a3a22', x, 14, 3, 3); }
+    return c;
+  })();
+  for (const [t, sp] of [['granadero', granadero], ['anquilosaurio', anquilosaurio], ['catapulta', catapulta], ['pirata', pirata], ['ariete', ariete], ['espadachin', espadachin], ['ballestero', ballestero], ['mosquetero', mosquetero], ['automata', automata], ['fusilero', fusilero], ['tanque', tanque],
     ['dirigible', dirigible], ['dragon', dragon], ['bruto', bruto], ['chaman', chaman], ['varano', varano], ['wyvern', wyvern]] as [TipoU, HTMLCanvasElement][])
     spriteU[t] = [sp, subir(sp)];
 

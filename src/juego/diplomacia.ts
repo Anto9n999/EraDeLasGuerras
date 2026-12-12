@@ -62,9 +62,9 @@ export function resolverAsalto(ataque: number, defensa: number, suerte = Math.ra
   return { exito, fraccion: Math.round(fraccion * 1000) / 1000, ventaja };
 }
 /** Lo que se lleva el atacante (redondeado; el oro también). */
-export function botinDe(rec: Record<Recurso, number>, fraccion: number): Partial<Record<Recurso, number>> {
+export function botinDe(rec: Partial<Record<Recurso, number>>, fraccion: number): Partial<Record<Recurso, number>> {
   const b: Partial<Record<Recurso, number>> = {};
-  for (const r of RECURSOS) { const v = Math.floor(rec[r] * fraccion); if (v > 0) b[r] = v; }
+  for (const r of RECURSOS) { const v = Math.floor((rec[r] ?? 0) * fraccion); if (v > 0) b[r] = v; }
   return b;
 }
 
@@ -82,11 +82,11 @@ export function motivoNoAsalto(p: {
 }
 
 /** Un regalo válido: cantidades enteras positivas que el que regala tiene. */
-export function regaloValido(rec: Record<Recurso, number>, regalo: Partial<Record<Recurso, number>>) {
+export function regaloValido(rec: Partial<Record<Recurso, number>>, regalo: Partial<Record<Recurso, number>>) {
   let algo = false;
   for (const r of RECURSOS) {
     const v = regalo[r] ?? 0;
-    if (v < 0 || !Number.isFinite(v) || v > rec[r]) return false;
+    if (v < 0 || !Number.isFinite(v) || v > (rec[r] ?? 0)) return false;
     if (v > 0) algo = true;
   }
   return algo;

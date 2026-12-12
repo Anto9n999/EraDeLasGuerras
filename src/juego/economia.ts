@@ -4,13 +4,18 @@ import { T } from '../mundo/mundo';
 import * as TC from './tecnologia';
 import type { Investigacion, IdTec } from './tecnologia';
 
-export type Recurso = 'comida' | 'madera' | 'piedra' | 'hierro' | 'oro';
-export const RECURSOS: Recurso[] = ['comida', 'madera', 'piedra', 'hierro', 'oro'];
-export const NOMBRE_RECURSO: Record<Recurso, string> = { comida: 'Comida', madera: 'Madera', piedra: 'Piedra', hierro: 'Hierro', oro: 'Oro' };
+export type Recurso = 'comida' | 'madera' | 'piedra' | 'hierro' | 'carbon' | 'cobre' | 'laton' | 'oro';
+export const RECURSOS: Recurso[] = ['comida', 'madera', 'piedra', 'hierro', 'carbon', 'cobre', 'laton', 'oro'];
+/** Los recursos de siempre: los únicos que viajan en caravanas, tributos y saqueos (el servidor solo conoce estos). */
+export const RECURSOS_BASE: Recurso[] = ['comida', 'madera', 'piedra', 'hierro', 'oro'];
+/** v0.23: recursos del vapor (se enseñan desde la era 3 o si tienes algo). */
+export const RECURSOS_VAPOR: Recurso[] = ['carbon', 'cobre', 'laton'];
+export const NOMBRE_RECURSO: Record<Recurso, string> = { comida: 'Comida', madera: 'Madera', piedra: 'Piedra', hierro: 'Hierro', carbon: 'Carbón', cobre: 'Cobre', laton: 'Latón', oro: 'Oro' };
 export type Coste = Partial<Record<Recurso, number>>;
 
 export type TipoEd = 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'almacen' | 'mercado' | 'cuartel' | 'torre' | 'criadero' | 'incubadora'
-  | 'biblioteca' | 'herreria' | 'forja' | 'canon' | 'fabrica' | 'banco' | 'hangar' | 'reloj' | 'embajada' | 'fundicion' | 'academia' | 'muralla' | 'puerto';
+  | 'biblioteca' | 'herreria' | 'forja' | 'canon' | 'fabrica' | 'banco' | 'hangar' | 'reloj' | 'embajada' | 'fundicion' | 'academia' | 'muralla' | 'puerto'
+  | 'mina_carbon' | 'mina_cobre' | 'latoneria' | 'taller' | 'tesla';
 
 export interface DefEd {
   nombre: string;
@@ -56,7 +61,8 @@ export function avanzarEra(e: Economia, ciudad: Ciudad) {
 /** Multiplicador de producción: forjas de vapor (+10 % por nivel) y el Gran Reloj (+25 %). */
 export function bonoProduccion(e: Economia) {
   let m = 1;
-  for (const b of e.edificios) if (activo(b)) { if (b.tipo === 'forja') m += 0.1 * b.nivel; if (b.tipo === 'reloj') m += 0.25; }
+  const vapor = (e.rec.carbon ?? 0) > 0;
+  for (const b of e.edificios) if (activo(b)) { if (b.tipo === 'forja' && vapor) m += 0.1 * b.nivel; if (b.tipo === 'reloj') m += 0.25; }
   return m;
 }
 /** Multiplicador de ataque de tus tropas: herrerías (+12 % por nivel, sin pasar de +60 %). */
@@ -96,6 +102,17 @@ export const DEF: Record<TipoEd, DefEd> = {
   fundicion: { nombre: 'Fundición', desc: 'Altos hornos: +25 % del hierro de toda la ciudad por nivel.', coste: { madera: 200, piedra: 300, hierro: 50 }, obra: 26, trabajadores: 3, era: 2 },
   academia: { nombre: 'Academia de oficiales', desc: 'Forma oficiales: +8 % de ataque para todo tu ejército por nivel.', coste: { madera: 250, piedra: 250, hierro: 80, oro: 150 }, obra: 28, trabajadores: 3, era: 2, unico: true },
   muralla: { nombre: 'Muralla', desc: 'Rodea tu territorio con una muralla con puertas: +60 de defensa por nivel y las hordas saquean la mitad.', coste: { piedra: 800, madera: 200, hierro: 100 }, obra: 40, trabajadores: 2, era: 2, unico: true },
+  mina_carbon: {
+    nombre: 'Mina de carbón', desc: 'Saca carbón: lo queman las máquinas de vapor (forjas, fábricas, latonerías). Mejor junto a colinas, montañas o ciénagas. Contamina.', coste: { madera: 300, piedra: 200, hierro: 80 }, obra: 26, trabajadores: 5, era: 3,
+    produce: { r: 'carbon', porMin: 14, terreno: [T.COLINA, T.MONTANA, T.CIENAGA, T.VOLCAN], radio: 4, modo: 'cerca' },
+  },
+  mina_cobre: {
+    nombre: 'Mina de cobre', desc: 'Saca cobre (para el latón). Mejor junto a desiertos, sabanas, colinas o montañas.', coste: { madera: 300, piedra: 200, hierro: 80 }, obra: 26, trabajadores: 5, era: 3,
+    produce: { r: 'cobre', porMin: 12, terreno: [T.DESIERTO, T.SABANA, T.COLINA, T.MONTANA], radio: 4, modo: 'cerca' },
+  },
+  latoneria: { nombre: 'Latonería', desc: 'Funde cobre con carbón: 8 de latón por minuto y nivel (gasta 8 de cobre y 4 de carbón). Contamina.', coste: { piedra: 400, hierro: 200, cobre: 60 }, obra: 30, trabajadores: 5, era: 3 },
+  taller: { nombre: 'Taller mecánico', desc: 'Construye catapultas de vapor y pone filtros: −20 % de contaminación por nivel.', coste: { madera: 300, piedra: 300, hierro: 150, laton: 40 }, obra: 30, trabajadores: 4, era: 3 },
+  tesla: { nombre: 'Torre tesla', desc: 'Lanza un rayo que salta entre 3 enemigos a la vez. Defensa de la era del Vapor.', coste: { piedra: 250, hierro: 150, laton: 120 }, obra: 26, trabajadores: 1, era: 3 },
   puerto: { nombre: 'Puerto', desc: 'Muelles junto al agua: tu Rey se embarca al caminar hacia el mar (las tropas que le siguen suben a bordo) y el comercio marítimo da +12 de oro/min por nivel.', coste: { madera: 300, piedra: 150, oro: 120 }, obra: 24, trabajadores: 3, era: 2 },
   biblioteca: { nombre: 'Biblioteca', desc: 'Estudia los avances de tu pueblo: desde aquí se pasa a la siguiente era (nuevos edificios y tropas).', coste: { madera: 150, piedra: 100, oro: 60 }, obra: 20, trabajadores: 2, unico: true },
   herreria: { nombre: 'Herrería', desc: 'Forja mejores armas: tus tropas y torres pegan un 12 % más por cada nivel (máx. +60 %). Entrena espadachines y ballesteros en el cuartel.', coste: { madera: 200, piedra: 150, hierro: 60 }, obra: 24, trabajadores: 3, era: 2 },
@@ -109,7 +126,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   hangar: { nombre: 'Hangar de dirigibles', desc: 'Construye dirigibles de guerra y dragones mecánicos: vuelan por encima de acantilados y ríos.', coste: { hierro: 800, oro: 1500 }, obra: 40, trabajadores: 6, era: 5 },
   reloj: { nombre: 'Gran Reloj', desc: 'MARAVILLA del mundo (solo una por ciudad): +25 % de producción, +100 de defensa y todos los reyes conectados lo verán. La obra más cara del juego.', coste: { piedra: 3000, hierro: 2000, oro: 8000 }, obra: 120, trabajadores: 10, era: 5, unico: true },
 };
-export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto'];
+export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla'];
 export const NIVEL_MAX = 3;
 
 export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number }
@@ -123,7 +140,7 @@ export const CASTILLO: { radio: number; vivienda: number; coste: Coste }[] = [
 ];
 
 export function nuevaEconomia(): Economia {
-  return { rec: { comida: 200, madera: 300, piedra: 150, hierro: 0, oro: 100 }, poblacion: 6, edificios: [], sigId: 1, crece: 0 };
+  return { rec: { comida: 200, madera: 300, piedra: 150, hierro: 0, carbon: 0, cobre: 0, laton: 0, oro: 100 }, poblacion: 6, edificios: [], sigId: 1, crece: 0 };
 }
 
 // ---------------- Cálculos ----------------
@@ -190,6 +207,9 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   academia: { tec: 'oficiales', ed: ['cuartel'] },
   muralla: { tec: 'murallas' },
   puerto: { tec: 'astilleros' },
+  latoneria: { ed: ['mina_cobre', 'mina_carbon'] },
+  taller: { ed: ['latoneria'] },
+  tesla: { ed: ['taller'] },
 };
 /** v0.20c: tratados que puedes tener a la vez (activos o propuestos): 2 + 2 por nivel de Embajada. */
 export function maxTratados(e: Economia) {
@@ -228,7 +248,7 @@ export function motivoNoEdificio(e: Economia, tipo: TipoEd, nivelCastillo = 99):
 
 /** Variación neta por minuto de cada recurso. */
 export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
-  const t: Record<Recurso, number> = { comida: 0, madera: 0, piedra: 0, hierro: 0, oro: 0 };
+  const t: Record<Recurso, number> = { comida: 0, madera: 0, piedra: 0, hierro: 0, carbon: 0, cobre: 0, laton: 0, oro: 0 };
   const ef = eficiencia(e), bono = bonoProduccion(e);
   let banco = 0, fundi = 0;
   for (const b of e.edificios) {
@@ -237,10 +257,13 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
     if (b.tipo === 'banco' && activo(b)) banco += b.nivel;
     if (b.tipo === 'fundicion' && activo(b)) fundi += b.nivel;
     if (b.tipo === 'puerto' && activo(b)) t.oro += 12 * b.nivel;
+    if (b.tipo === 'latoneria' && activo(b) && (e.rec.cobre ?? 0) > 0 && (e.rec.carbon ?? 0) > 0) { t.laton += 8 * b.nivel * ef; t.cobre -= 8 * b.nivel * ef; t.carbon -= 4 * b.nivel * ef; }
+    if (activo(b) && CARBON_MIN[b.tipo]) t.carbon -= CARBON_MIN[b.tipo]! * b.nivel;
   }
+  if ((e.rec.carbon ?? 0) <= 0) for (const b of e.edificios) if (b.tipo === 'fabrica' && activo(b)) t.hierro -= produccionEd(b) * ef * (bono + TC.bonoRecurso(e, 'hierro'));
   t.hierro *= 1 + 0.25 * fundi;
   t.comida -= e.poblacion * 0.5 + (e.soldados ?? 0) * 0.3 + (e.fieras ?? 0) * 0.4;
-  t.oro += e.poblacion * 0.6 * (1 + 0.3 * banco + TC.bonoImpuestos(e)) + ciudad.nivel * 5;
+  t.oro += e.poblacion * 0.6 * (1 + 0.3 * banco + TC.bonoImpuestos(e)) * factorFelicidad(e) + ciudad.nivel * 5;
   return t;
 }
 
@@ -258,9 +281,29 @@ export function factorTerreno(tipo: TipoEd, x: number, y: number, tipoEn: (x: nu
   return Math.min(1.5, Math.max(0.1, n / 14));
 }
 
+// ---------------- v0.23: vapor, contaminación y felicidad ----------------
+/** Carbón que quema cada edificio de vapor por minuto y nivel (sin carbón, la forja no da bono y la fábrica para). */
+export const CARBON_MIN: Partial<Record<TipoEd, number>> = { forja: 1, fabrica: 2 };
+/** Humo de cada edificio por nivel. */
+export const HUMO: Partial<Record<TipoEd, number>> = { forja: 4, fabrica: 6, latoneria: 5, mina_carbon: 4, canon: 1, hangar: 3 };
+/** Contaminación de la ciudad (0 o más): humo de los edificios menos los filtros del taller (−20 % por nivel). */
+export function contaminacion(e: Economia) {
+  let h = 0, filtros = 0;
+  for (const b of e.edificios) if (activo(b)) { h += (HUMO[b.tipo] ?? 0) * b.nivel; if (b.tipo === 'taller') filtros += b.nivel; }
+  return Math.round(h * Math.max(0, 1 - 0.2 * filtros));
+}
+/** Felicidad 0-100: baja con la contaminación; el Gran Reloj alegra. */
+export function felicidad(e: Economia) {
+  const reloj = e.edificios.some((b) => b.tipo === 'reloj' && activo(b)) ? 15 : 0;
+  return Math.max(0, Math.min(100, 100 - 2 * contaminacion(e) + reloj));
+}
+/** Los impuestos bajan si la gente está descontenta (por debajo de 60). */
+export const factorFelicidad = (e: Economia) => { const f = felicidad(e); return f >= 60 ? 1 : 0.5 + f / 120; };
+
 /** Avanza la simulación dt segundos. Devuelve mensajes para el jugador. */
 export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   const avisos: string[] = [];
+  for (const r of RECURSOS) if (!(e.rec[r] >= 0)) e.rec[r] = 0; // partidas antiguas: recursos nuevos a 0
   for (const b of e.edificios)
     if (b.obra > 0) {
       b.obra -= dt * TC.ritmoObras(e);
@@ -283,7 +326,7 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   e.crece += dt;
   if (e.rec.comida <= 0 && t.comida < 0) {
     if (e.crece >= 10) { e.crece = 0; e.poblacion = Math.max(1, e.poblacion - 1); avisos.push('¡Hambre! Un ciudadano abandona la ciudad'); }
-  } else if (e.poblacion < viv && e.rec.comida > 5) {
+  } else if (e.poblacion < viv && e.rec.comida > 5 && felicidad(e) >= 30) {
     if (e.crece >= 6) { e.crece = 0; e.poblacion++; }
   } else if (e.poblacion > viv) {
     if (e.crece >= 6) { e.crece = 0; e.poblacion--; }
@@ -292,7 +335,7 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
 }
 
 /** Precio en oro de 1 unidad en el mercado (comprar); vender da la mitad. */
-export const PRECIO: Record<Recurso, number> = { comida: 1, madera: 1, piedra: 1.5, hierro: 3, oro: 1 };
+export const PRECIO: Record<Recurso, number> = { comida: 1, madera: 1, piedra: 1.5, hierro: 3, carbon: 2, cobre: 3, laton: 6, oro: 1 };
 export function comerciar(e: Economia, ciudad: Ciudad, r: Recurso, cantidad: number, comprar: boolean) {
   if (r === 'oro') return false;
   const precio = Math.ceil(PRECIO[r] * cantidad * (comprar ? 1 : TC.ventaMercado(e)));

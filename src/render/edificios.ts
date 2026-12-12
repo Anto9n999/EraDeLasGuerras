@@ -166,6 +166,49 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     puerta(ctx, 15, 30, 4, 7);
   },
   // ---------------- Eras 2-5 ----------------
+  mina_carbon(ctx) {
+    sombra(ctx, 2, 36, 30);
+    R(ctx, O, 3, 20, 28, 17); R(ctx, '#4a4440', 4, 21, 26, 15); R(ctx, '#2a2622', 4, 21, 26, 2);
+    R(ctx, O, 10, 24, 12, 13); R(ctx, '#0e0c0a', 11, 25, 10, 12); // boca de la mina
+    R(ctx, '#7d5230', 10, 23, 12, 2); R(ctx, '#7d5230', 10, 23, 2, 14); R(ctx, '#7d5230', 20, 23, 2, 14);
+    R(ctx, O, 23, 4, 6, 18); R(ctx, '#5a5048', 24, 5, 4, 17); R(ctx, 'rgba(60,60,60,0.7)', 22, 0, 8, 4); // chimenea humeante
+    for (const [x, y] of [[4, 32], [7, 31], [26, 33]]) { R(ctx, O, x, y, 4, 4); R(ctx, '#2a2622', x + 1, y + 1, 2, 2); } // montones de carbón
+    R(ctx, O, 2, 14, 18, 7); R(ctx, '#6b4426', 3, 15, 16, 5); R(ctx, '#9a6b3c', 3, 15, 16, 1);
+  },
+  mina_cobre(ctx) {
+    sombra(ctx, 2, 36, 30);
+    R(ctx, O, 3, 20, 28, 17); R(ctx, '#9a6a48', 4, 21, 26, 15); for (let x = 5; x < 30; x += 5) R(ctx, '#d8783a', x, 23 + (x % 3), 2, 2);
+    R(ctx, O, 10, 24, 12, 13); R(ctx, '#1a120c', 11, 25, 10, 12);
+    R(ctx, '#7d5230', 10, 23, 12, 2); R(ctx, '#7d5230', 10, 23, 2, 14); R(ctx, '#7d5230', 20, 23, 2, 14);
+    R(ctx, O, 22, 9, 9, 8); R(ctx, '#d8783a', 23, 10, 7, 6); R(ctx, '#f4b07a', 23, 10, 7, 1); // vagoneta de mineral
+    R(ctx, O, 23, 17, 2, 2); R(ctx, O, 28, 17, 2, 2);
+    R(ctx, O, 2, 14, 18, 7); R(ctx, '#6b4426', 3, 15, 16, 5); R(ctx, '#9a6b3c', 3, 15, 16, 1);
+  },
+  latoneria(ctx) {
+    sombra(ctx, 2, 36, 30);
+    muro(ctx, 3, 19, 26, 18, '#8a6a48', '#6a4a32');
+    tejado(ctx, 1, 11, 30, 9, '#a8801c', '#d8b040', '#6a5010');
+    for (const x of [5, 22]) { R(ctx, O, x, 2, 5, 11); R(ctx, '#c8901c', x + 1, 3, 3, 10); R(ctx, '#f2c230', x + 1, 3, 1, 10); } // chimeneas de latón
+    R(ctx, O, 11, 24, 10, 10); R(ctx, '#2a1410', 12, 25, 8, 8); R(ctx, '#ff9a3a', 12, 29, 8, 4); R(ctx, '#fff0a0', 14, 31, 4, 1); // crisol
+    R(ctx, O, 23, 28, 7, 5); R(ctx, '#d8b040', 24, 29, 5, 3); R(ctx, '#fff0a0', 24, 29, 5, 1); // lingotes de latón
+  },
+  taller(ctx) {
+    sombra(ctx, 2, 36, 30);
+    muro(ctx, 3, 18, 28, 19, '#7e7264', '#5e554a');
+    tejado(ctx, 1, 9, 32, 10, '#5a5048', '#7a6e62', '#3a322b');
+    engranaje(ctx, 9, 13, 4, '#d8b040'); engranaje(ctx, 23, 14, 3, '#c8901c');
+    R(ctx, O, 8, 23, 18, 14); R(ctx, '#3a2e24', 9, 24, 16, 13); R(ctx, '#5a4a3a', 9, 24, 16, 1); // portón
+    R(ctx, O, 12, 28, 10, 6); R(ctx, '#7d5230', 13, 29, 8, 3); R(ctx, '#8a92a0', 20, 27, 2, 3); // catapulta dentro
+    R(ctx, O, 13, 33, 3, 3); R(ctx, O, 18, 33, 3, 3);
+  },
+  tesla(ctx) {
+    sombra(ctx, 8, 36, 18);
+    R(ctx, O, 11, 14, 12, 23); R(ctx, '#6a6e78', 12, 15, 10, 21); R(ctx, '#8a92a0', 12, 15, 2, 21);
+    for (let y = 18; y < 34; y += 4) R(ctx, '#c8901c', 11, y, 12, 1); // bobinas de latón
+    R(ctx, O, 9, 9, 16, 6); R(ctx, '#a8801c', 10, 10, 14, 4);
+    R(ctx, O, 13, 2, 8, 8); R(ctx, '#7fe0ff', 14, 3, 6, 6); R(ctx, '#ffffff', 15, 4, 2, 2); // esfera
+    R(ctx, '#7fe0ff', 8, 4, 3, 1); R(ctx, '#7fe0ff', 23, 6, 3, 1); R(ctx, '#7fe0ff', 7, 5, 1, 2); R(ctx, '#7fe0ff', 26, 7, 1, 2); // chispas
+  },
   puerto(ctx) {
     sombra(ctx, 1, 36, 32);
     // muelle de tablas sobre pilotes y caseta con grúa
@@ -333,6 +376,9 @@ export function crearEdificios() {
     madera: [['........', '.oooooo.', 'oBbbbbBo', 'oBbLLbBo', 'oBbbbbBo', '.oooooo.', '........', '........'], { o: '#3e2816', B: '#7d5230', b: '#a8743e', L: '#e0b47a' }],
     piedra: [['........', '..oooo..', '.oLLlLo.', 'oLLlllDo', 'olllllDo', 'oDlllDDo', '.oooooo.', '........'], { o: '#3a3229', L: '#d6ccbc', l: '#b3a796', D: '#7e7264' }],
     hierro: [['........', '........', '..oooooo', '.oLLLLlo', 'oLlllllo', 'oDDDDDDo', 'oooooooo', '........'], { o: '#2a2e36', L: '#e4e8ee', l: '#a9b0bb', D: '#6a7280' }],
+    carbon: [['........', '..oo....', '.oKKo.o.', 'oKkKKoKo', 'oKKkKKKo', '.oKKKko.', '..oooo..', '........'], { o: '#0e0c0a', K: '#2a2622', k: '#5a5450' }],
+    cobre: [['........', '...oo...', '..oCCo..', '.oCcCCo.', 'oCCCcCCo', 'oCCCCCDo', '.oooooo.', '........'], { o: '#4a2410', C: '#d8783a', c: '#f4b07a', D: '#9a4a22' }],
+    laton: [['........', '.oooooo.', 'oYYyyyyo', 'oyDyyDyo', 'oyyDDyyo', 'oDDDDDDo', '.oooooo.', '........'], { o: '#4a3410', Y: '#fff0a0', y: '#d8b040', D: '#a8801c' }],
     oro: [['..oooo..', '.oYYYyo.', 'oYYyyyCo', 'oYyCCyCo', 'oYyyyyCo', 'oyyyyCCo', '.oCCCCo.', '..oooo..'], { o: '#6a4a10', Y: '#fff0a0', y: '#f2c230', C: '#c8901c' }],
   };
   for (const r of Object.keys(ICONOS) as Recurso[]) iconoRecurso[r] = arte(...ICONOS[r]).toDataURL();

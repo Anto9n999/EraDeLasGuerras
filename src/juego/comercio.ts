@@ -25,12 +25,12 @@ export function posicionCaravana(k: Pick<Caravana, 'x0' | 'y0' | 'x1' | 'y1' | '
 /** Duración del viaje en segundos (igual que el servidor). */
 export const duracionViaje = (dist: number) => Math.max(60, dist * SEG_POR_CASILLA);
 /** ¿Se puede mandar esta carga? Devuelve el motivo si no. */
-export function motivoNoCarga(rec: Record<Recurso, number>, carga: Partial<Record<Recurso, number>>): string | null {
+export function motivoNoCarga(rec: Partial<Record<Recurso, number>>, carga: Partial<Record<Recurso, number>>): string | null {
   let tot = 0;
   for (const r of RECURSOS) {
     const v = carga[r] ?? 0;
     if (!Number.isFinite(v) || v < 0) return 'Cantidad no válida.';
-    if (v > rec[r]) return 'No tienes tanto.';
+    if (v > (rec[r] ?? 0)) return 'No tienes tanto.';
     tot += v;
   }
   if (tot <= 0) return 'La caravana va vacía.';

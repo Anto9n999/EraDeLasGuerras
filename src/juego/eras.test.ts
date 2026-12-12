@@ -52,6 +52,7 @@ describe('eras', () => {
     const e = rica(), c = ciudad();
     poner(e, 'granja');
     e.poblacion = 40;
+    e.rec.carbon = 500; // v0.23: la forja quema carbón
     const antes = E.tasas(e, c);
     poner(e, 'forja', 2); poner(e, 'banco', 1);
     const despues = E.tasas(e, c);
@@ -96,5 +97,51 @@ describe('hordas por era', () => {
   });
   it('todas las tropas entrenables tienen coste y era', () => {
     for (const t of C.ENTRENABLES) expect(C.DEFU[t].coste, t).toBeTruthy();
+  });
+});
+
+describe('era del Vapor (v0.23)', () => {
+  it('sin carbón la forja no da bono y la fábrica se para', () => {
+    const e = rica(), c = ciudad();
+    poner(e, 'granja'); poner(e, 'forja', 2); poner(e, 'fabrica', 1);
+    e.poblacion = 60;
+    e.rec.carbon = 100;
+    const con = E.tasas(e, c);
+    e.rec.carbon = 0;
+    const sin = E.tasas(e, c);
+    expect(sin.comida).toBeLessThan(con.comida);
+    expect(sin.hierro).toBeLessThan(con.hierro);
+    expect(con.carbon).toBeLessThan(0); // la queman
+  });
+  it('la latonería convierte cobre y carbón en latón', () => {
+    const e = rica(), c = ciudad();
+    poner(e, 'latoneria', 1);
+    e.poblacion = 60;
+    e.rec.cobre = 100; e.rec.carbon = 100;
+    const t = E.tasas(e, c);
+    expect(t.laton).toBeGreaterThan(0);
+    expect(t.cobre).toBeLessThan(0);
+    e.rec.cobre = 0;
+    expect(E.tasas(e, c).laton).toBe(0);
+  });
+  it('la contaminación baja la felicidad y los impuestos; el taller la filtra', () => {
+    const e = rica(), c = ciudad();
+    e.poblacion = 60;
+    const oro0 = E.tasas(e, c).oro;
+    expect(E.felicidad(e)).toBe(100);
+    poner(e, 'fabrica', 3); poner(e, 'latoneria', 3);
+    expect(E.contaminacion(e)).toBe(33);
+    expect(E.felicidad(e)).toBe(34);
+    expect(E.tasas(e, c).oro).toBeLessThan(oro0 + 1);
+    poner(e, 'taller', 2);
+    expect(E.contaminacion(e)).toBe(20);
+    expect(E.felicidad(e)).toBe(60);
+  });
+  it('partidas antiguas sin recursos nuevos no se rompen', () => {
+    const e = rica(), c = ciudad();
+    delete (e.rec as Partial<typeof e.rec>).carbon;
+    E.simular(e, c, 1);
+    expect(e.rec.carbon).toBe(0);
+    expect(Number.isFinite(e.rec.laton)).toBe(true);
   });
 });

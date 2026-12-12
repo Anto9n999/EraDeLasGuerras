@@ -8,7 +8,7 @@ import * as B from './bestias';
 import type { Especie, Nido } from './bestias';
 
 export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' | 'raptor' | 'jefe' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo'
-  | 'espadachin' | 'ballestero' | 'ariete' | 'mosquetero' | 'automata' | 'fusilero' | 'tanque' | 'dirigible' | 'dragon'
+  | 'espadachin' | 'ballestero' | 'ariete' | 'granadero' | 'anquilosaurio' | 'catapulta' | 'mosquetero' | 'automata' | 'fusilero' | 'tanque' | 'dirigible' | 'dragon'
   | 'bruto' | 'chaman' | 'varano' | 'wyvern' | 'pirata';
 export type Bando = 'rey' | 'horda' | 'salvaje';
 export interface DefU {
@@ -21,7 +21,7 @@ export interface DefU {
   /** v0.21: multiplica su fuerza al asaltar ciudades (arietes). */
   asedio?: number;
   /** Edificio donde se entrena (cuartel si no se dice). */
-  en?: 'cuartel' | 'hangar';
+  en?: 'cuartel' | 'hangar' | 'taller';
 }
 export const DEFU: Record<TipoU, DefU> = {
   lancero: { nombre: 'Lancero', desc: 'Infantería barata. Fuerte contra monturas.', vida: 45, ataque: 6, alcance: 1.1, vel: 4.2, cd: 1, coste: { comida: 30, madera: 20, oro: 5 }, entreno: 8, fuerte: ['jinete', 'raptor', 'triceratops'] },
@@ -40,6 +40,9 @@ export const DEFU: Record<TipoU, DefU> = {
   ballestero: { nombre: 'Ballestero', desc: 'Dispara virotes que atraviesan escamas. Lento recargando.', vida: 38, ataque: 11, alcance: 6, vel: 4, cd: 1.8, coste: { comida: 35, madera: 40, hierro: 15 }, entreno: 12, era: 2, distancia: true, fuerte: ['jinete', 'raptor', 'varano'] },
   ariete: { nombre: 'Ariete', desc: 'Tronco con cabeza de hierro bajo un tejadillo. Flojo en campo abierto, pero cuenta el TRIPLE al asaltar ciudades.', vida: 260, ataque: 4, alcance: 1.2, vel: 2.6, cd: 2, coste: { madera: 200, hierro: 60, oro: 60 }, entreno: 18, era: 2, tec: 'asedio', asedio: 3 },
   // --- Era 3 · Vapor ---
+  granadero: { nombre: 'Granadero', desc: 'Lanza granadas de pólvora: golpe muy fuerte a media distancia.', vida: 58, ataque: 20, alcance: 4.5, vel: 4, cd: 2.4, coste: { comida: 50, hierro: 30, carbon: 20, oro: 40 }, entreno: 14, era: 3, distancia: true, fuerte: ['bruto', 'jefe', 'iguana'] },
+  anquilosaurio: { nombre: 'Anquilosaurio acorazado', desc: 'Bestia de guerra con placas de latón: aguanta muchísimo y su cola rompe filas. Necesita un Criadero.', vida: 420, ataque: 11, alcance: 1.5, vel: 3, cd: 1.6, coste: { comida: 160, laton: 40, oro: 60 }, entreno: 22, era: 3, fuerte: ['raptor', 'jinete', 'varano'], montura: true },
+  catapulta: { nombre: 'Catapulta de vapor', desc: 'Lanza piedras enormes muy lejos. Cuenta el doble al asaltar ciudades. Se construye en el Taller mecánico.', vida: 120, ataque: 26, alcance: 9, vel: 2.6, cd: 3.6, coste: { madera: 200, hierro: 80, laton: 50 }, entreno: 22, era: 3, en: 'taller', distancia: true, asedio: 2 },
   mosquetero: { nombre: 'Mosquetero', desc: 'Pólvora y latón: dispara lejos y fuerte.', vida: 50, ataque: 16, alcance: 7, vel: 4.2, cd: 2, coste: { comida: 50, hierro: 40, oro: 40 }, entreno: 14, era: 3, distancia: true, fuerte: ['bruto', 'chaman', 'iguana'] },
   automata: { nombre: 'Autómata de vapor', desc: 'Soldado de engranajes: no come, no se cansa y tiene mucha vida.', vida: 220, ataque: 14, alcance: 1.3, vel: 3.2, cd: 1.3, coste: { hierro: 120, oro: 80 }, entreno: 20, era: 3, fuerte: ['saqueador', 'jefe', 'bruto'] },
   // --- Era 4 · Industrial ---
@@ -55,7 +58,7 @@ export const DEFU: Record<TipoU, DefU> = {
   pirata: { nombre: 'Barco pirata saurio', desc: '', vida: 90, ataque: 8, alcance: 4.5, vel: 4.2, cd: 1.6, distancia: true, vuela: true },
   wyvern: { nombre: 'Wyvern salvaje', desc: '', vida: 300, ataque: 26, alcance: 1.5, vel: 7, cd: 1.2, vuela: true, era: 5, fuerte: ['tanque', 'automata'] },
 };
-export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'jinete', 'espadachin', 'ballestero', 'ariete', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon'];
+export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'jinete', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon'];
 /** Enemigos posibles en una horda según la era del jugador (se van sumando). */
 export function tiposHorda(era: number): TipoU[] {
   return (['saqueador', 'lanzador', 'raptor', 'bruto', 'chaman', 'varano', 'wyvern'] as TipoU[]).filter((t) => (DEFU[t].era ?? 1) <= era);
@@ -107,7 +110,7 @@ export interface Unidad {
   agotada?: number; calma?: number;
   rumbo?: { x: number; y: number; t: number };
 }
-export interface Proyectil { x: number; y: number; tx: number; ty: number; t: number; dur: number; lanza: boolean; veneno?: boolean }
+export interface Proyectil { x: number; y: number; tx: number; ty: number; t: number; dur: number; lanza?: boolean; veneno?: boolean; rayo?: boolean }
 export interface Combate {
   unidades: Unidad[]; proyectiles: Proyectil[]; sigId: number; orden: 'seguir' | 'defender';
   cola: { tipo: TipoU; t: number }[];
@@ -179,7 +182,7 @@ export const BOTIN: Partial<Record<Recurso, number>>[] = [
 export interface Entorno {
   rey: { x: number; y: number };
   ciudad: { x: number; y: number; radio: number; nivel: number } | null;
-  torres: { x: number; y: number; nivel: number; canon?: boolean; id?: string }[];
+  torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; id?: string }[];
   /** Era del jugador (hordas más grandes y con enemigos nuevos) y bono de ataque de sus herrerías. */
   era?: number;
   bonoAtaque?: number;
@@ -468,7 +471,17 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (cd > 0) { torreCd.set(k, cd); continue; }
     let mejor: Unidad | null = null, dm = (t.canon ? 13 : 9) + t.nivel + (t.id === 'barco' ? 5 : 0);
     for (const e of c.unidades) { if (!hostiles('rey', e)) continue; const de = dist(e, t); if (de < dm) { mejor = e; dm = de; } }
-    if (mejor) {
+    if (mejor && t.tesla) {
+      // rayo que salta a los 3 enemigos más cercanos de la torre
+      const objetivos = c.unidades.filter((e) => hostiles('rey', e) && dist(e, t) < 11 + t.nivel).sort((a, b) => dist(a, t) - dist(b, t)).slice(0, 3);
+      let px = t.x, py = t.y - 2.6;
+      for (const o of objetivos) {
+        herir(o, 18 * (1 + 0.5 * (t.nivel - 1)) * bonoRey, sucesos);
+        c.proyectiles.push({ x: px, y: py, tx: o.x, ty: o.y - 0.5, t: 0, dur: 0.18, rayo: true });
+        px = o.x; py = o.y - 0.5;
+      }
+      torreCd.set(k, 1.8);
+    } else if (mejor) {
       herir(mejor, (t.canon ? 26 : 8) * (1 + 0.5 * (t.nivel - 1)) * bonoRey, sucesos);
       c.proyectiles.push({ x: t.x, y: t.y - 2.2, tx: mejor.x, ty: mejor.y - 0.5, t: 0, dur: dm / 14, lanza: !t.canon });
       torreCd.set(k, t.canon ? 2.6 : 1.2);

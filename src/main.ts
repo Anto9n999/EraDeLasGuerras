@@ -28,7 +28,7 @@ import * as MAR from './juego/mar';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
 
-export const VERSION = 'v0.22';
+export const VERSION = 'v0.23';
 
 const $ = <H extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as H;
 
@@ -509,7 +509,7 @@ let caravanasT = -1e9, tratadosT = -1e9;
 const avisadas = new Set<number>();
 const nombreDe = (uid: string) => vecinas.find((c) => c.uid === uid)?.jugador ?? red.lista().find((o) => o.uid === uid)?.nombre ?? 'un rey';
 const noAgresionCon = (uid: string) => tratados.some((t) => t.tipo === 'no-agresion' && t.estado === 'activo' && (t.a === uid || t.b === uid));
-const opcionesRecurso = () => E.RECURSOS.map((r) => `<option value="${r}">${E.NOMBRE_RECURSO[r]}</option>`).join('');
+const opcionesRecurso = () => E.RECURSOS_BASE.map((r) => `<option value="${r}">${E.NOMBRE_RECURSO[r]}</option>`).join('');
 /** Lee los tratados y paga los tributos que debo (una vez por hora, máx. 24 h atrasadas). */
 async function refrescarTratados() {
   tratadosT = performance.now();
@@ -706,7 +706,7 @@ function pintarReinos() {
   const firma = red.estado + lista.map((o) => o.id + relacionCon(o.uid) + (motivoNoAsaltar(o) ?? '') + (o.ciudad?.nombre ?? '')).join('|');
   if (firma === firmaReinos) return;
   firmaReinos = firma;
-  const opciones = E.RECURSOS.map((r) => `<option value="${r}">${E.NOMBRE_RECURSO[r]}</option>`).join('');
+  const opciones = E.RECURSOS_BASE.map((r) => `<option value="${r}">${E.NOMBRE_RECURSO[r]}</option>`).join('');
   $('reinos-lista').innerHTML = !red.enLinea
     ? `<p class="vacio">${red.estado === 'conectando' ? 'Conectando con el mundo…' : 'Sin conexión: no se ve a otros reyes ahora mismo.'}</p>`
     : !lista.length ? '<p class="vacio">Ahora mismo no hay más reyes conectados. Cuando entren, aparecerán aquí.</p>'
@@ -840,7 +840,7 @@ function miCiudadPublica(): N.MiCiudad | null {
     nombre: c.nombre, x: c.x, y: c.y, nivel: c.nivel, radio: c.radio, edificios: eco.edificios.filter((b) => b.obra <= 0 || b.nivel > 1).map((b) => ({ t: b.tipo, x: b.x, y: b.y, n: b.nivel })),
     // v0.19: lo que ven los demás para la clasificación y para asaltarte sin conexión (recursos redondeados a decenas)
     puntos: misPuntos(), defensa: miDefensa(), era: E.eraDe(eco),
-    riqueza: Object.fromEntries(E.RECURSOS.map((r) => [r, Math.floor(eco.rec[r] / 10) * 10])),
+    riqueza: Object.fromEntries(E.RECURSOS_BASE.map((r) => [r, Math.floor(eco.rec[r] / 10) * 10])),
   };
 }
 async function publicarMiCiudad(): Promise<N.ResultadoCiudad> {
@@ -1727,9 +1727,10 @@ let firmaMenu = '';
 let edDetalle: TipoEd | null = null;
 const GRUPOS_ED: [string, TipoEd[]][] = [
   ['Economía', ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'puerto', 'fabrica', 'banco']],
+  ['Vapor', ['mina_carbon', 'mina_cobre', 'latoneria', 'taller']],
   ['Ciencia y progreso', ['biblioteca', 'herreria', 'fundicion', 'forja', 'reloj']],
   ['Diplomacia', ['embajada']],
-  ['Defensa', ['cuartel', 'academia', 'torre', 'muralla', 'canon', 'hangar']],
+  ['Defensa', ['cuartel', 'academia', 'torre', 'muralla', 'canon', 'tesla', 'hangar']],
   ['Bestias', ['criadero', 'incubadora']],
 ];
 /** Lo que falta para poder pagar algo, en texto. */
@@ -1798,7 +1799,7 @@ function pintarPanel() {
     const d = E.DEF[b.tipo];
     const prod = E.produccionEd(b) * ef;
     const sigCoste = b.nivel < E.NIVEL_MAX ? E.costeMejora(b.tipo, b.nivel) : null;
-    firma = `${b.id}-${b.nivel}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}`;
+    firma = `${b.id}-${b.nivel}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}`;
     let cuerpo = '';
     if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div>`;
     else {
@@ -1814,6 +1815,7 @@ function pintarPanel() {
     }
     if (b.obra <= 0 && b.tipo === 'cuartel') cuerpo += panelCuartel('cuartel');
     if (b.obra <= 0 && b.tipo === 'hangar') cuerpo += panelCuartel('hangar');
+    if (b.obra <= 0 && b.tipo === 'taller') cuerpo += panelCuartel('taller');
     if (b.obra <= 0 && b.tipo === 'biblioteca') cuerpo += panelBiblioteca() + panelTecnologia();
     if (b.obra <= 0 && b.tipo === 'herreria') cuerpo += `<div class="dato">Tus tropas y torres pegan <b>+${Math.round((E.bonoAtaque(eco) - 1) * 100)} %</b></div>`;
     if (b.obra <= 0 && b.tipo === 'forja') cuerpo += `<div class="dato">Producción de la ciudad <b>+${Math.round((E.bonoProduccion(eco) - 1) * 100)} %</b></div>`;
@@ -1869,7 +1871,7 @@ $('panel-ed').addEventListener('click', (e) => {
       const t = el.dataset.u as TipoU;
       if ((C.DEFU[t].era ?? 1) > E.eraDe(eco)) break;
       if (C.DEFU[t].tec && !TC.tiene(eco, C.DEFU[t].tec!)) { avisar(`Antes hay que investigar «${TC.TEC[C.DEFU[t].tec!].nombre}» en la Biblioteca.`, 'mal'); break; }
-      if (t === 'jinete' && !eco.edificios.some((x) => x.tipo === 'criadero' && x.obra <= 0)) { avisar('Los jinetes de raptor necesitan un Criadero de reptiles.', 'mal'); break; }
+      if ((t === 'jinete' || t === 'anquilosaurio') && !eco.edificios.some((x) => x.tipo === 'criadero' && x.obra <= 0)) { avisar(`${C.DEFU[t].nombre}: necesitas un Criadero de reptiles.`, 'mal'); break; }
       if (!MAQUINAS.has(t) && eco.poblacion <= 2) { avisar('Necesitas más ciudadanos: cada soldado sale de tu población.'); break; }
       if (!E.pagar(eco, C.DEFU[t].coste!)) { avisar('No tienes recursos suficientes.'); break; }
       if (!MAQUINAS.has(t)) eco.poblacion--;
@@ -1910,13 +1912,15 @@ $('panel-ed').addEventListener('click', (e) => {
 // ---------------- Barra de recursos ----------------
 {
   $('recursos').innerHTML = E.RECURSOS.map((r) => `<div class="rec" title="${E.NOMBRE_RECURSO[r]}: lo que tienes / lo que cabe en tus almacenes, y lo que ganas por minuto"><img id="ico-${r}" alt=""><b id="r-${r}">0</b><small id="t-${r}"></small></div>`).join('') +
-    `<div class="rec" title="Población: ciudadanos / plazas de vivienda. Construye casas para que crezca"><img id="ico-pob" alt=""><b id="r-pob">0</b><small>habitantes</small></div>`;
+    `<div class="rec" title="Población: ciudadanos / plazas de vivienda. Construye casas para que crezca"><img id="ico-pob" alt=""><b id="r-pob">0</b><small id="t-pob">habitantes</small></div>`;
 }
 function pintarRecursos() {
   const c = estado.ciudad;
   if (!c) return;
   const eco = estado.eco, t = E.tasas(eco, c), cap = E.capacidad(eco, c);
+  const conVapor = E.eraDe(eco) >= 3 || E.RECURSOS_VAPOR.some((r) => eco.rec[r] >= 1);
   for (const r of E.RECURSOS) {
+    (($('r-' + r).parentElement) as HTMLElement).hidden = E.RECURSOS_VAPOR.includes(r) && !conVapor;
     const ico = $<HTMLImageElement>('ico-' + r);
     if (!ico.src) ico.src = iconoRecurso[r];
     const v = Math.floor(eco.rec[r]);
@@ -1929,6 +1933,11 @@ function pintarRecursos() {
   const ip = $<HTMLImageElement>('ico-pob');
   if (!ip.src) ip.src = iconoCorona;
   $('r-pob').textContent = `${eco.poblacion}/${E.vivienda(eco, c)}`;
+  const fel = E.felicidad(eco), cont = E.contaminacion(eco);
+  const tp = $('r-pob').parentElement as HTMLElement;
+  tp.title = `Habitantes / viviendas. Felicidad ${fel} %${cont ? ` (contaminación ${cont})` : ''}: por debajo del 60 % se pagan menos impuestos y por debajo del 30 % no llega gente nueva.`;
+  const tpob = $('t-pob');
+  if (tpob) { tpob.textContent = cont || fel < 100 ? `felicidad ${fel} %` : 'habitantes'; tpob.className = fel < 60 ? 'neg' : ''; }
 }
 
 // ---------------- Simulación ----------------
@@ -1968,7 +1977,7 @@ function actualizar(dt: number) {
   if (r.moviendo) {
     dx /= Math.max(1, m); dy /= Math.max(1, m);
     const ex = B.extrasRey(estado.establo), t = M.tipoEn(r.x, r.y), nav = !!estado.mil.navegando;
-    const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula')) : ex.sinFreno.includes(t) ? Math.max(1, M.VELOCIDAD[t]) : M.VELOCIDAD[t];
+    const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) : ex.sinFreno.includes(t) ? Math.max(1, M.VELOCIDAD[t]) : M.VELOCIDAD[t];
     const vel = (VEL_REY * (correr ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco);
     const nx = r.x + dx * vel * dt, ny = r.y + dy * vel * dt;
     const pisa = (x: number, y: number) => (nav ? MAR.navegable(M.tipoEn(x, y)) : M.VELOCIDAD[M.tipoEn(x, y)] > 0);
@@ -2011,8 +2020,19 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', reloj: '#f2c230' };
 
+/** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
+const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
+function decoEra(x: number, y: number, k: number, era: number) {
+  if (era < 3) return;
+  const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(h * k)); };
+  // tubería de latón por la fachada y un engranaje
+  px(28, 14, 3, 22, '#2f2418'); px(29, 15, 1, 21, '#d8b040'); px(24, 14, 6, 2, '#2f2418'); px(25, 14, 4, 1, '#d8b040');
+  px(1, 31, 5, 5, '#2f2418'); px(2, 32, 3, 3, '#c8901c'); px(3, 33, 1, 1, '#2f2418');
+  if (era >= 4) { px(1, 4, 5, 14, '#2f2418'); px(2, 5, 3, 13, '#8e4a36'); px(2, 7, 3, 1, '#6e3626'); px(2, 11, 3, 1, '#6e3626'); }
+  if (era >= 5) { px(14, 0, 4, 4, '#2f2418'); px(15, 1, 2, 2, '#7fe0ff'); }
+}
 function dibujarEdificio(b: Edificio, alfa = 1) {
   const s = cam.s;
   const [x, y] = aPantalla(cam, b.x, b.y);
@@ -2027,6 +2047,7 @@ function dibujarEdificio(b: Edificio, alfa = 1) {
   const spr = b.obra > 0 && b.nivel === 1 ? andamio : spriteEd[b.tipo];
   ctx.globalAlpha = alfa;
   ctx.drawImage(spr, Math.round(x), Math.round(y + 2 * s - ED_H * k), Math.round(32 * k), Math.round(ED_H * k));
+  if (spr !== andamio && ANTIGUOS.has(b.tipo)) decoEra(x, y + 2 * s - ED_H * k, k, E.eraDe(estado.eco));
   ctx.globalAlpha = 1;
   const ch = CHIMENEA[b.tipo];
   if (ch && alfa === 1 && b.obra <= 0) humo(x + ch[0] * k, y + 2 * s - ED_H * k + ch[1] * k, k, b.id, ch[2]);
@@ -2603,12 +2624,12 @@ function actualizarCombate(dt: number) {
   const eco = estado.eco, c = estado.ciudad;
   // las tropas salen del cuartel (o del hangar las que vuelan)
   const sig = estado.mil.cola[0];
-  const dondeSale = sig && C.DEFU[sig.tipo].en === 'hangar' ? 'hangar' : 'cuartel';
-  const cuartel = eco.edificios.find((b) => b.tipo === dondeSale && E.activo(b)) ?? eco.edificios.find((b) => (b.tipo === 'cuartel' || b.tipo === 'hangar') && E.activo(b));
+  const dondeSale = sig ? C.DEFU[sig.tipo].en ?? 'cuartel' : 'cuartel';
+  const cuartel = eco.edificios.find((b) => b.tipo === dondeSale && E.activo(b)) ?? eco.edificios.find((b) => (b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller') && E.activo(b));
   const sucesos = C.actualizarCombate(estado.mil, {
     rey: estado.rey,
     ciudad: c,
-    torres: eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'canon') && E.activo(b)).map((b): C.Entorno['torres'][number] => ({ x: b.x + 1, y: b.y + 1.5, nivel: b.nivel, canon: b.tipo === 'canon' }))
+    torres: eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'canon' || b.tipo === 'tesla') && E.activo(b)).map((b): C.Entorno['torres'][number] => ({ x: b.x + 1, y: b.y + 1.5, nivel: b.nivel, canon: b.tipo === 'canon', tesla: b.tipo === 'tesla' }))
       .concat(estado.mil.navegando ? [{ x: estado.rey.x, y: estado.rey.y - 0.5, nivel: Math.min(3, E.eraDe(eco)), canon: E.eraDe(eco) >= 3, id: 'barco' }] : []),
     era: E.eraDe(eco),
     bonoAtaque: E.bonoAtaque(eco),
@@ -2711,12 +2732,12 @@ function panelBiblioteca() {
     <p class="sub">Ojo: las hordas de cada era son más grandes y traen enemigos nuevos.</p>
     <div class="acciones"><button data-acc="avanzar-era" data-test="avanzar-era" class="primario" ${no ? `disabled title="${esc(no)}"` : ''}>Avanzar a la ${sig.nombre}</button><div class="costes">${costeHtml(sig.coste)}</div>${no ? `<div class="dato" style="color:#ffcf9a">${no}</div>` : ''}</div>`;
 }
-function panelCuartel(edificio: 'cuartel' | 'hangar' = 'cuartel') {
+function panelCuartel(edificio: 'cuartel' | 'hangar' | 'taller' = 'cuartel') {
   const m = estado.mil, era = E.eraDe(estado.eco);
   const cola = m.cola.length ? `<div class="dato">En cola: <b>${m.cola.map((q) => C.DEFU[q.tipo].nombre).join(', ')}</b></div><div class="progreso"><div style="width:${Math.round((1 - m.cola[0].t / (C.DEFU[m.cola[0].tipo].entreno ?? 8)) * 100)}%"></div></div>` : '';
   const lista = C.ENTRENABLES.filter((t) => (C.DEFU[t].en ?? 'cuartel') === edificio && (C.DEFU[t].era ?? 1) <= era + 1);
   return `<div class="tropas">${lista.map((t) => {
-    const d = C.DEFU[t], sinCriadero = t === 'jinete' && !estado.eco.edificios.some((b) => b.tipo === 'criadero' && b.obra <= 0), sinTec = !!d.tec && !TC.tiene(estado.eco, d.tec), bloq = (d.era ?? 1) > era || sinCriadero || sinTec;
+    const d = C.DEFU[t], sinCriadero = (t === 'jinete' || t === 'anquilosaurio') && !estado.eco.edificios.some((b) => b.tipo === 'criadero' && b.obra <= 0), sinTec = !!d.tec && !TC.tiene(estado.eco, d.tec), bloq = (d.era ?? 1) > era || sinCriadero || sinTec;
     return `<button class="tropa ${bloq ? 'bloq' : ''}" data-acc="entrenar" data-u="${t}" data-test="entrenar-${t}" title="${d.desc}" ${!bloq && E.puedePagar(estado.eco, d.coste!) ? '' : 'disabled'}>
       <img src="${spriteU[t][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>Vida ${d.vida} · Ataque ${d.ataque}${d.distancia ? ' · a distancia' : ''}${d.vuela ? ' · vuela' : ''}</small><small>${sinCriadero ? '🔒 Necesitas un criadero' : sinTec && (d.era ?? 1) <= era ? `🔒 Investiga «${TC.TEC[d.tec!].nombre}»` : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!)}</small></span></button>`;
   }).join('')}</div>${cola}`;
@@ -3002,6 +3023,16 @@ function dibujarProyectiles() {
     const wx = p.x + (p.tx - p.x) * f, wy = p.y + (p.ty - p.y) * f - Math.sin(f * Math.PI) * 0.8;
     const [x, y] = aPantalla(cam, wx, wy);
     const k = Math.max(1, cam.s / TS);
+    if (p.rayo) {
+      const [ax, ay] = aPantalla(cam, p.x, p.y), [bx, by] = aPantalla(cam, p.tx, p.ty);
+      ctx.save();
+      ctx.strokeStyle = '#bff4ff'; ctx.lineWidth = Math.max(1.5, cam.s / 8); ctx.shadowColor = '#7fe0ff'; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.moveTo(ax, ay);
+      for (let i = 1; i < 5; i++) ctx.lineTo(ax + ((bx - ax) * i) / 5 + (Math.random() - 0.5) * cam.s, ay + ((by - ay) * i) / 5 + (Math.random() - 0.5) * cam.s);
+      ctx.lineTo(bx, by); ctx.stroke();
+      ctx.restore();
+      continue;
+    }
     ctx.fillStyle = p.veneno ? '#7dff6a' : p.lanza ? '#5a3a22' : '#8a7f72';
     if (p.lanza) {
       const ang = Math.atan2(p.ty - p.y, p.tx - p.x);
