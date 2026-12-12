@@ -28,10 +28,11 @@ import * as MAR from './juego/mar';
 import * as ET from './juego/eter';
 import * as CL from './juego/clima';
 import * as LY from './juego/leyendas';
+import * as H from './juego/heroes';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
 
-export const VERSION = 'v0.26b';
+export const VERSION = 'v0.27';
 
 const $ = <H extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as H;
 
@@ -47,6 +48,8 @@ const estado = {
   logros: { hordas: 0, campamentos: 0, capturas: 0, crias: 0, nidoVisto: false },
   /** Diplomacia: relación con cada rey (por su uid), último asalto a cada uno y cuándo fundé. */
   dip: { rel: {} as Record<string, Relacion>, asaltos: {} as Record<string, number>, fundada: 0 },
+  /** v0.27: nivel, equipo, aspecto, héroes y linaje del Rey. */
+  reino: H.nuevoRey(),
 };
 /** true mientras se ve la pantalla de inicio (el mundo se dibuja detrás pero no avanza). */
 let enInicio = true;
@@ -107,6 +110,7 @@ function cargar(d: Datos | null) {
     sincronizarEstablo();
     if (d.logros) Object.assign(estado.logros, d.logros);
     if (d.dip) estado.dip = { rel: {}, asaltos: {}, fundada: 0, ...d.dip };
+    if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
     if (d.talados) M.cargarTalados(d.talados);
     if (d.guia) estado.guia = { ...G.nuevaGuia(), ...d.guia };
     else if (d.ciudad) G.comprobar(estado.guia, contextoGuia()); // partida de v0.3: saltar sin premio lo ya hecho
@@ -123,7 +127,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, talados: M.taladosLista() };
+  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, reino: estado.reino, talados: M.taladosLista() };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -989,6 +993,7 @@ addEventListener('keydown', (e) => {
     else if (e.code === 'Enter' && (document.activeElement as HTMLElement | null)?.id === 'al-chat') document.querySelector<HTMLButtonElement>('[data-al="chat"]')?.click();
     return;
   }
+  if (!$('dlg-rey').hidden) { if (e.code === 'Escape' || (e.code === 'KeyY' && !escribiendo())) cerrarRey(); return; }
   if (!$('dlg-trucos').hidden) { if (e.code === 'Escape' || e.code === 'F9') { e.preventDefault(); $('dlg-trucos').hidden = true; } return; }
   if (!$('dlg-ayuda').hidden) { if (['Escape', 'KeyH', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); cerrarAyuda(); } return; }
   if (enInicio) { if (e.code === 'Enter' || e.code === 'Space') jugar(); return; }
@@ -996,6 +1001,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyH' || e.code === 'F1') { e.preventDefault(); abrirAyuda(); }
   if (e.code === 'KeyQ') verCiudad();
   if (e.code === 'KeyR') abrirReinos();
+  if (e.code === 'KeyY') abrirRey();
+  if (e.code === 'KeyT') gritoDeGuerra();
   if (e.code === 'KeyK') alternarCaminos();
   if (e.code === 'F9') { e.preventDefault(); abrirTrucos(); }
   teclas.add(e.code);
@@ -1355,6 +1362,110 @@ function panelReliquias() {
   const l = estado.eco.reliquias ?? [];
   return `<h3 class="tec-titulo">🏺 Reliquias (${l.length}/${Object.keys(LY.RELIQUIA).length})</h3>${l.length ? `<div class="dato">${l.map((id) => `<b>${LY.RELIQUIA[id as LY.IdReliquia]?.nombre ?? id}</b>: ${LY.RELIQUIA[id as LY.IdReliquia]?.desc ?? ''}`).join('<br>')}</div>` : '<p class="sub">Explora ruinas antiguas (vence a sus guardianes) y derrota a los jefes del mundo para conseguirlas.</p>'}`;
 }
+// ---------------- v0.27: el Rey y sus héroes ----------------
+let gritoHasta = 0, firmaRey = '';
+function ganarXp(n: number) {
+  const r = estado.reino, antes = H.nivelDe(r.xp);
+  r.xp += n;
+  const ahora = H.nivelDe(r.xp);
+  if (ahora > antes) {
+    A.sonar('victoria', 0.8);
+    const t = H.tituloDe(ahora);
+    avisar(`👑 ¡Tu Rey sube a nivel ${ahora}!${t !== H.tituloDe(antes) ? ` Nuevo título: ${t}.` : ''} (+6 de vida y +1 de ataque)`, 'bien');
+    firmaRey = '';
+  }
+}
+function gritoDeGuerra() {
+  const r = estado.reino;
+  if (H.nivelDe(r.xp) < H.GRITO.nivel) return avisar(`El grito de guerra se aprende a nivel ${H.GRITO.nivel}.`, 'mal');
+  if (r.gritoCd > 0) return avisar(`Aún no puedes volver a gritar: ${Math.ceil(r.gritoCd)} s.`, '');
+  gritoHasta = Date.now() + H.GRITO.dur * 1000;
+  r.gritoCd = H.GRITO.cd;
+  A.sonar('horda', 0.8);
+  avisar(`📣 ¡GRITO DE GUERRA! +${Math.round(H.GRITO.bono * 100)} % de ataque durante ${H.GRITO.dur} s.`, 'bien');
+}
+/** Los héroes contratados siguen al Rey; si caen, vuelven a los 3 minutos. El inventor ayuda a la ciudad. */
+function actualizarHeroes(dt: number) {
+  const r = estado.reino, m = estado.mil, ahora = Date.now();
+  r.gritoCd = Math.max(0, r.gritoCd - dt);
+  for (const h of r.heroes) {
+    const tipo = ('heroe_' + h.tipo) as TipoU;
+    const vivo = m.unidades.some((u) => u.tipo === tipo) || (m.abordo ?? []).some((u) => u.tipo === tipo);
+    if (vivo) continue;
+    if (h.caido > ahora) continue;
+    if (h.caido === 0 || h.caido === -1) {
+      if (h.caido === -1) { h.caido = ahora + H.REVIVIR_HEROE; avisar(`${H.HEROE[h.tipo].nombre} ha caído. Volverá en 3 minutos.`, 'mal'); continue; }
+    }
+    // aparece (o vuelve) junto al Rey
+    m.unidades.push({ id: m.sigId++, tipo, bando: 'rey', x: estado.rey.x + 1, y: estado.rey.y + 1, vida: C.DEFU[tipo].vida, cd: 0, flip: false, paso: 0, golpe: 0 });
+    h.caido = -1; // -1 = en el campo
+  }
+  E.ponerInventor(H.heroeActivo(r, 'inventor', ahora) && m.unidades.some((u) => u.tipo === 'heroe_inventor'));
+}
+function abrirRey() { firmaRey = ''; pintarRey(); $('dlg-rey').hidden = false; A.sonar('menu-abrir'); }
+function cerrarRey() { $('dlg-rey').hidden = true; }
+const COLORES_REY = ['#b8322e', '#2f6fb0', '#2a8a4a', '#7a2a8a', '#c8901c', '#2a2a2a'];
+function pintarRey() {
+  const r = estado.reino, nv = H.nivelDe(r.xp), eco = estado.eco;
+  const firma = JSON.stringify([r.xp, r.equipo, r.aspecto, r.linaje, r.heroes.map((h) => h.tipo + (h.caido > Date.now())), E.RECURSOS.map((k) => Math.floor(eco.rec[k] / 50))]);
+  if (firma === firmaRey) return;
+  firmaRey = firma;
+  const sig = nv < H.NIVEL_MAX ? H.xpPara(nv + 1) : r.xp, ant = H.xpPara(nv);
+  $('rey-titulo').textContent = `${H.tituloDe(nv)} ${H.nombreRey(r.linaje)}`;
+  const colores = (campo: 'capa' | 'estandarte') => COLORES_REY.map((c) => `<button class="color ${r.aspecto[campo] === c ? 'activa' : ''}" data-rey="${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('');
+  const huecos = (['arma', 'armadura', 'amuleto'] as const).map((hu) => `<div class="rama"><div class="rama-t">${hu === 'arma' ? '⚔ Arma' : hu === 'armadura' ? '🛡 Armadura' : '✦ Amuleto'}</div>${H.ORDEN_EQUIPO.filter((id) => H.EQUIPO[id].hueco === hu).map((id) => {
+    const d = H.EQUIPO[id], puesto = r.equipo[hu] === id, no = nv < d.nivel ? `Nivel ${d.nivel}` : !E.puedePagar(eco, d.coste) ? 'Faltan recursos' : '';
+    return `<button class="tec ${puesto ? 'hecha' : no ? 'bloq' : ''}" data-rey="equipo" data-v="${id}" data-test="eq-${id}" ${puesto || no ? 'disabled' : ''}><b>${puesto ? '✓ ' : ''}${d.nombre}</b><small>${d.desc}</small><small>${puesto ? 'Puesto' : no || costeHtml(d.coste)}</small></button>`;
+  }).join('')}</div>`).join('');
+  const heroes = H.ORDEN_HEROES.map((id) => {
+    const d = H.HEROE[id], tiene = r.heroes.find((h) => h.tipo === id), no = nv < d.nivel ? `Nivel ${d.nivel}` : !E.puedePagar(eco, d.coste) ? 'Faltan recursos' : '';
+    return `<button class="tropa ${tiene ? '' : no ? 'bloq' : ''}" data-rey="heroe" data-v="${id}" data-test="heroe-${id}" ${tiene || no ? 'disabled' : ''}><img src="${spriteU[('heroe_' + id) as TipoU][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>${d.desc}</small><small>${tiene ? (tiene.caido > Date.now() ? `Herido: vuelve en ${Math.ceil((tiene.caido - Date.now()) / 1000)} s` : 'Te acompaña') : no || costeHtml(d.coste)}</small></span></button>`;
+  }).join('');
+  $('rey-cuerpo').innerHTML = `
+    <div class="dato">Nivel <b>${nv}</b> · ${r.xp} XP${nv < H.NIVEL_MAX ? ` (siguiente: ${sig})` : ''} · +${H.bonoNivel(nv).vida} vida, +${H.bonoNivel(nv).ataque} ataque</div>
+    <div class="progreso"><div style="width:${nv < H.NIVEL_MAX ? Math.round(((r.xp - ant) / Math.max(1, sig - ant)) * 100) : 100}%"></div></div>
+    <p class="sub">Ganas experiencia venciendo enemigos. ${nv >= H.GRITO.nivel ? 'Pulsa <kbd>T</kbd> para el grito de guerra (+30 % de ataque 12 s).' : `A nivel ${H.GRITO.nivel} aprendes el grito de guerra (T).`} Si el Rey cae, reina su heredero con el 80 % de la experiencia.</p>
+    <h3 class="tec-titulo">Linaje</h3>
+    <div class="regalo"><input type="text" maxlength="16" id="rey-nombre" value="${esc(r.linaje.nombre)}" placeholder="Nombre" data-test="rey-nombre" /><input type="text" maxlength="16" id="rey-dinastia" value="${esc(r.linaje.dinastia)}" placeholder="Dinastía" /><button class="mini" data-rey="linaje" data-test="rey-linaje">Cambiar</button></div>
+    <h3 class="tec-titulo">Aspecto</h3>
+    <div class="dato">Capa: ${colores('capa')}</div>
+    <div class="dato">Estandarte: ${colores('estandarte')}</div>
+    <div class="dato">Corona: ${(['oro', 'hierro', 'laton', 'eter'] as const).map((c) => `<button class="mini ${r.aspecto.corona === c ? 'primario' : ''}" data-rey="corona" data-v="${c}">${{ oro: 'Oro', hierro: 'Hierro', laton: 'Latón', eter: 'Éter' }[c]}</button>`).join('')}</div>
+    <h3 class="tec-titulo">Equipo</h3><div class="arbol-tec">${huecos}</div>
+    <h3 class="tec-titulo">Héroes</h3><div class="tropas">${heroes}</div>`;
+}
+$('b-corona').addEventListener('click', abrirRey);
+$('b-cerrar-rey').addEventListener('click', cerrarRey);
+$('dlg-rey').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-rey]');
+  if (!b || b.disabled) return;
+  const r = estado.reino, que = b.dataset.rey!, v = b.dataset.v ?? '';
+  if (que === 'capa' || que === 'estandarte') r.aspecto[que] = v;
+  else if (que === 'corona') r.aspecto.corona = v as H.Aspecto['corona'];
+  else if (que === 'linaje') {
+    const n = $<HTMLInputElement>('rey-nombre').value.trim(), d = $<HTMLInputElement>('rey-dinastia').value.trim();
+    if (n.length < 2 || d.length < 2) return avisar('Nombre y dinastía: al menos 2 letras.', 'mal');
+    if (nombreOfensivo(n) || nombreOfensivo(d)) return avisar('Ese nombre no está permitido.', 'mal');
+    r.linaje.nombre = n; r.linaje.dinastia = d;
+    avisar(`👑 Larga vida a ${H.nombreRey(r.linaje)}.`, 'bien');
+  } else if (que === 'equipo') {
+    const d = H.EQUIPO[v as H.IdEquipo];
+    if (!E.pagar(estado.eco, d.coste)) return avisar('No tienes recursos suficientes.', 'mal');
+    r.equipo[d.hueco] = v as H.IdEquipo;
+    A.sonar('entrenar');
+    avisar(`Tu Rey se equipa: ${d.nombre} (${d.desc}).`, 'bien');
+  } else if (que === 'heroe') {
+    const d = H.HEROE[v as H.IdHeroe];
+    if (r.heroes.some((h) => h.tipo === v)) return;
+    if (!E.pagar(estado.eco, d.coste)) return avisar('No tienes recursos suficientes.', 'mal');
+    r.heroes.push({ tipo: v as H.IdHeroe, caido: 0 });
+    A.sonar('victoria');
+    avisar(`🦸 ${d.nombre} se une a tu Rey.`, 'bien');
+  }
+  firmaRey = '';
+  pintarRey();
+  guardar();
+});
 function santuariosVisibles() {
   if (cam.s < 1.5) return [];
   const w = cam.W / 2 / cam.s + 4, h = cam.H / 2 / cam.s + 4;
@@ -1890,6 +2001,7 @@ function iconosAcciones() {
   pon('b-construir', spriteEd.casa.toDataURL());
   pon('b-orden', spriteU.lancero[0].toDataURL());
   pon('b-rey', spritesRey[0][0].toDataURL());
+  pon('b-corona', iconoCorona);
   pon('b-vista', ojo());
   pon('b-reinos', iconoCorona);
   pon('b-caminos', iconoCamino());
@@ -2277,7 +2389,7 @@ function actualizar(dt: number) {
     dx /= Math.max(1, m); dy /= Math.max(1, m);
     const ex = B.extrasRey(estado.establo), t = M.tipoEn(r.x, r.y), nav = !!estado.mil.navegando;
     const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.VELOCIDAD[t]) : M.VELOCIDAD[t];
-    const vel = (VEL_REY * (correr ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1);
+    const vel = (VEL_REY * (correr ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel);
     const nx = r.x + dx * vel * dt, ny = r.y + dy * vel * dt;
     const pisa = (x: number, y: number) => (nav ? MAR.navegable(M.tipoEn(x, y)) : M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y));
     if (pisa(nx, r.y)) r.x = nx; else cambiarAguaTierra(nx, r.y);
@@ -2303,7 +2415,8 @@ function actualizar(dt: number) {
   }
   estado.eco.fieras = estado.establo.lista.length;
   const ex = B.extrasRey(estado.establo);
-  estado.mil.reyExtra = { vida: ex.vida, ataque: ex.ataque };
+  { const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida, ataque: ex.ataque + nv.ataque + eq.ataque }; if (eq.oro) estado.eco.rec.oro += (eq.oro * dt) / 60; }
+  actualizarHeroes(dt);
   estado.mil.rey.vida = Math.min(estado.mil.rey.vida, C.vidaRey(estado.mil));
   actualizarCombate(dt);
   revisarGuia();
@@ -2508,6 +2621,7 @@ function dibujarCastillo(c: Ciudad) {
     const k = (s / TS) * esc;
     ctx.drawImage(castillo, Math.round(cx - 24 * k), Math.round(cy + 1.5 * s - 56 * k), Math.round(48 * k), Math.round(56 * k));
     humo(cx + 8 * k, cy + 1.5 * s - 54 * k, k, 7, '#eef2f4');
+    { const ond = Math.floor(performance.now() / 300) % 2; ctx.fillStyle = '#2a1c14'; ctx.fillRect(Math.round(cx + 26 * k), Math.round(cy + 1.5 * s - 40 * k), Math.max(1, Math.round(2 * k)), Math.round(40 * k)); ctx.fillStyle = estado.reino.aspecto.estandarte; ctx.fillRect(Math.round(cx + 28 * k), Math.round(cy + 1.5 * s - 40 * k + ond * k), Math.round(12 * k), Math.round(9 * k)); ctx.fillStyle = '#f2c230'; ctx.fillRect(Math.round(cx + 32 * k), Math.round(cy + 1.5 * s - 37 * k + ond * k), Math.round(4 * k), Math.round(3 * k)); }
     rotulo(c.nombre + (c.nivel > 1 ? ` · nv ${c.nivel}` : ''), cx, cy + 1.5 * s + 6 * dpr, 15, '#fff3c4');
     if (seleccion === 'castillo') marco(rectCastillo(c).x, rectCastillo(c).y, 3, 3, '#fff3c4');
   } else {
@@ -2674,7 +2788,10 @@ function dibujarRey() {
       ctx.restore();
       alto = Math.round((bs.height * ASIENTO[mont.especie] + sube) * k);
     }
+    { const a = estado.reino.aspecto; ctx.fillStyle = a.capa; ctx.fillRect(Math.round(rx - 5 * k), Math.round(ry - 9 * k - alto), Math.round(10 * k), Math.round(8 * k)); }
     ctx.drawImage(spr, Math.round(rx - 8 * k), Math.round(ry - 15 * k - alto), Math.round(16 * k), Math.round(16 * k));
+    { const col = { oro: '#f2c230', hierro: '#a9b0bb', laton: '#d8b040', eter: '#7fe0ff' }[estado.reino.aspecto.corona]; ctx.fillStyle = col; ctx.fillRect(Math.round(rx - 3 * k), Math.round(ry - 16 * k - alto), Math.round(6 * k), Math.round(2 * k)); ctx.fillRect(Math.round(rx - 3 * k), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); ctx.fillRect(Math.round(rx), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); ctx.fillRect(Math.round(rx + 2 * k), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); }
+    if (gritoHasta > Date.now()) { ctx.save(); ctx.strokeStyle = 'rgba(255,90,50,0.7)'; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.arc(rx, ry - 6 * k, (12 + Math.sin(performance.now() / 120) * 2) * k, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
     if (nav) dibujarBarco(rx, ry, k, true);
     dibujarEspada(rx, ry - alto, k);
     const vmax = C.vidaRey(estado.mil);
@@ -2941,7 +3058,7 @@ function actualizarCombate(dt: number) {
       .concat(estado.mil.navegando ? [{ x: estado.rey.x, y: estado.rey.y - 0.5, nivel: E.eraDe(eco) >= 4 ? 5 : Math.min(3, E.eraDe(eco)), canon: E.eraDe(eco) >= 3, id: 'barco' }] : [])
       .concat(estado.mil.navegando ? (estado.mil.abordo ?? []).filter((u) => u.tipo === 'submarino').map((u, i) => ({ x: estado.rey.x + (i % 2 ? 2 : -2), y: estado.rey.y + 1.5, nivel: 4, canon: true, id: 'sub' + u.id })) : []),
     era: E.eraDe(eco),
-    bonoAtaque: E.bonoAtaque(eco),
+    bonoAtaque: E.bonoAtaque(eco) * (H.heroeActivo(estado.reino, 'general', Date.now()) ? 1.15 : 1) * (gritoHasta > Date.now() ? 1 + H.GRITO.bono : 1),
     cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 1 } : null,
     transitable,
     tipoEn: M.tipoEn,
@@ -2960,6 +3077,7 @@ function actualizarCombate(dt: number) {
   }
   for (const s of sucesos) {
     if (s.tipo === 'paso-tomado') { pasoTomado(s.clave!); continue; }
+    if (s.tipo === 'xp') { ganarXp(s.xp ?? 0); continue; }
     if (s.tipo === 'jefe' || s.tipo === 'ruina') { premioLeyenda(s.tipo, s.clave!); continue; }
     if (s.tipo === 'golpe') {
       if (!s.desde) continue;
@@ -3003,6 +3121,8 @@ function actualizarCombate(dt: number) {
     } else if (s.tipo === 'rey-muere') {
       avisar(s.texto);
       if (c) { estado.rey.x = c.x; estado.rey.y = c.y + 2.6; }
+      avisar(`👑 El Rey ha caído en combate. Reina su heredero: ${H.heredar(estado.reino)}.`, 'mal');
+      firmaRey = '';
       if (estado.mil.navegando) desembarcar(estado.rey.x, estado.rey.y, true);
     } else if (s.tipo === 'horda') {
       avisar(s.texto);
@@ -3268,7 +3388,7 @@ function alistar(id: number) {
   if (estado.establo.montura === id) { estado.establo.montura = null; }
   const cr = estado.eco.edificios.find((e) => e.tipo === 'criadero' && E.activo(e));
   const p = cr ? { x: cr.x + 1, y: cr.y + 2.5 } : { x: estado.rey.x, y: estado.rey.y + 1.5 };
-  C.alistarBestia(estado.mil, b, p.x, p.y, TC.vidaBestias(estado.eco));
+  C.alistarBestia(estado.mil, b, p.x, p.y, TC.vidaBestias(estado.eco) * (H.heroeActivo(estado.reino, 'domadora', Date.now()) ? 1.25 : 1));
   b.lugar = 'ejercito';
   A.sonar('entrenar');
   avisar(`${b.nombre} se une al ejército`);

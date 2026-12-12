@@ -45,6 +45,7 @@
     <button id="b-caminos" class="acc" data-test="caminos" hidden><img alt="" /><span>Caminos</span><kbd>K</kbd></button>
     <button id="b-orden" class="acc" data-test="orden" hidden><img alt="" /><span>Tropas: te siguen</span><kbd>G</kbd></button>
     <button id="b-rey" class="acc" data-test="ir-rey"><img alt="" /><span>Ir al Rey</span><kbd>C</kbd></button>
+    <button id="b-corona" class="acc" data-test="mi-rey"><img alt="" /><span>Mi Rey</span><kbd>Y</kbd></button>
     <button id="b-reinos" class="acc" data-test="reinos"><img alt="" /><span>Reinos</span><kbd>R</kbd></button>
     <button id="b-vista" class="acc" data-test="vista"><img alt="" /><span>Cámara libre</span><kbd>V</kbd></button>
   </nav>
@@ -95,6 +96,13 @@
     </div>
   </div>
 
+  <div id="dlg-rey" class="dlg" hidden>
+    <div class="caja reinos">
+      <h2 id="rey-titulo">Mi Rey</h2>
+      <div id="rey-cuerpo"></div>
+      <div class="fila"><button id="b-cerrar-rey" class="primario">Cerrar · Y</button></div>
+    </div>
+  </div>
   <div id="dlg-trucos" class="dlg" hidden>
     <div class="caja trucos">
       <h2>🛠 Trucos de administrador</h2>
@@ -138,6 +146,7 @@
         <div><kbd>V</kbd><span>Cambiar entre modo Rey (cámara pegada al Rey) y vista aérea (cámara libre). Es la única forma de cambiar de vista</span></div>
         <div><kbd>E</kbd><span>Capturar bestia agotada · coger huevo del nido · asediar la fortaleza de un paso ajeno</span></div>
         <div><kbd>⛵</kbd><span>Con un Puerto, camina hacia el agua para embarcar (tus tropas suben contigo) y hacia tierra para desembarcar · E en un apeadero: volver en tren · Caminos (K) sobre agua o acantilado: puente o túnel (era Industrial) · E junto a un santuario de éter (con voladores): recoger cristales</span></div>
+        <div><kbd>Y</kbd><span>Mi Rey: nivel, equipo, héroes, aspecto y linaje · <b>T</b>: grito de guerra (desde nivel 3)</span></div>
         <div><kbd>M</kbd><span>Montar / desmontar tu bestia</span></div>
         <div><kbd>R</kbd><span>Reinos: alianzas, guerra, regalos, asaltos y mensajes</span></div>
         <div><kbd>Esc</kbd><span>Cancelar / cerrar</span></div>

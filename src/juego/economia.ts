@@ -83,6 +83,9 @@ export const reliq = (e: Economia, id: string) => !!e.reliquias?.includes(id);
 /** v0.26: clima (lo pone la partida cada fotograma; en los tests vale 1). */
 let climaComida = 1;
 export const ponerClima = (comida: number) => { climaComida = comida; };
+/** v0.27: el héroe inventor (producción extra y obras más rápidas); lo pone la partida. */
+let heroeProd = 0, heroeObras = 1;
+export const ponerInventor = (activo: boolean) => { heroeProd = activo ? 0.12 : 0; heroeObras = activo ? 1.2 : 1; };
 /** v0.21: defensa extra de la muralla (+60 por nivel). */
 export const defensaMuralla = (e: Economia) => e.edificios.filter((b) => b.tipo === 'muralla' && activo(b)).reduce((a, b) => a + 60 * b.nivel, 0);
 
@@ -270,7 +273,7 @@ export function motivoNoEdificio(e: Economia, tipo: TipoEd, nivelCastillo = 99):
 /** Variación neta por minuto de cada recurso. */
 export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
   const t: Record<Recurso, number> = { comida: 0, madera: 0, piedra: 0, hierro: 0, carbon: 0, cobre: 0, laton: 0, eter: 0, oro: 0 };
-  const ef = eficiencia(e), bono = bonoProduccion(e) + (reliq(e, 'engranaje_eterno') ? 0.1 : 0) + (reliq(e, 'corazon_leviatan') ? 0.2 : 0);
+  const ef = eficiencia(e), bono = bonoProduccion(e) + (reliq(e, 'engranaje_eterno') ? 0.1 : 0) + (reliq(e, 'corazon_leviatan') ? 0.2 : 0) + heroeProd;
   let banco = 0, fundi = 0;
   for (const b of e.edificios) {
     const p = DEF[b.tipo].produce;
@@ -329,7 +332,7 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   for (const r of RECURSOS) if (!(e.rec[r] >= 0)) e.rec[r] = 0; // partidas antiguas: recursos nuevos a 0
   for (const b of e.edificios)
     if (b.obra > 0) {
-      b.obra -= dt * TC.ritmoObras(e);
+      b.obra -= dt * TC.ritmoObras(e) * heroeObras;
       if (b.obra <= 0) {
         b.obra = 0;
         avisos.push(b.nivel > 1 ? `${DEF[b.tipo].nombre} mejorado a nivel ${b.nivel}` : `${DEF[b.tipo].nombre} terminado`);

@@ -9,7 +9,7 @@ import type { Especie, Nido } from './bestias';
 
 export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' | 'raptor' | 'jefe' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo'
   | 'espadachin' | 'ballestero' | 'ariete' | 'granadero' | 'anquilosaurio' | 'catapulta' | 'artilleria' | 'mecha' | 'jinete_wyvern' | 'ornitoptero' | 'coche_blindado' | 'submarino' | 'fortaleza' | 'mosquetero' | 'automata' | 'fusilero' | 'tanque' | 'dirigible' | 'dragon'
-  | 'bruto' | 'chaman' | 'varano' | 'wyvern' | 'pirata' | 'dragon_ancestral' | 'kraken' | 'leviatan';
+  | 'bruto' | 'chaman' | 'varano' | 'wyvern' | 'pirata' | 'dragon_ancestral' | 'kraken' | 'leviatan' | 'heroe_general' | 'heroe_domadora' | 'heroe_inventor';
 export type Bando = 'rey' | 'horda' | 'salvaje';
 export interface DefU {
   nombre: string; desc: string; vida: number; ataque: number; alcance: number; vel: number; cd: number;
@@ -62,6 +62,9 @@ export const DEFU: Record<TipoU, DefU> = {
   bruto: { nombre: 'Saurio bruto', desc: '', vida: 120, ataque: 11, alcance: 1.2, vel: 3.2, cd: 1.3, era: 2 },
   chaman: { nombre: 'Chamán saurio', desc: '', vida: 60, ataque: 12, alcance: 6, vel: 3.4, cd: 1.8, distancia: true, era: 3 },
   varano: { nombre: 'Jinete de varano', desc: '', vida: 140, ataque: 15, alcance: 1.2, vel: 6.4, cd: 1, era: 4, fuerte: ['fusilero', 'mosquetero', 'ballestero'] },
+  heroe_general: { nombre: 'General Varga', desc: 'Héroe', vida: 420, ataque: 16, alcance: 1.3, vel: 5, cd: 0.9 },
+  heroe_domadora: { nombre: 'Ixa la Domadora', desc: 'Héroe', vida: 360, ataque: 12, alcance: 4.5, vel: 5.4, cd: 1.1, distancia: true },
+  heroe_inventor: { nombre: 'Maese Tornillo', desc: 'Héroe', vida: 300, ataque: 18, alcance: 5, vel: 4.6, cd: 1.6, distancia: true },
   dragon_ancestral: { nombre: 'Dragón ancestral', desc: '', vida: 5000, ataque: 55, alcance: 3.5, vel: 4.2, cd: 1.6, vuela: true, distancia: true },
   kraken: { nombre: 'Kraken', desc: '', vida: 4000, ataque: 45, alcance: 4, vel: 3.2, cd: 1.8, vuela: true, distancia: true },
   leviatan: { nombre: 'Leviatán', desc: '', vida: 7000, ataque: 62, alcance: 4.5, vel: 3.6, cd: 2, vuela: true, distancia: true },
@@ -210,10 +213,10 @@ export interface Entorno {
   pasos?: Campamento[];
   ahora: number; // ms (Date.now)
 }
-export type TipoSuceso = 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'jefe' | 'ruina';
+export type TipoSuceso = 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'jefe' | 'ruina' | 'xp';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
-  especie?: Especie; rareza?: number; bestia?: number; clave?: string;
+  especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number;
 }
 
 function crear(c: Combate, tipo: TipoU, bando: Bando, x: number, y: number, extra: Partial<Unidad> = {}): Unidad {
@@ -521,6 +524,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   const muertos = c.unidades.filter((u) => u.vida <= 0);
   if (muertos.length) {
     c.unidades = c.unidades.filter((u) => u.vida > 0);
+    const xp = muertos.filter((u) => u.bando !== 'rey').reduce((a, u) => a + Math.max(1, Math.ceil(DEFU[u.tipo].vida / 30)), 0);
+    if (xp) sucesos.push({ tipo: 'xp', texto: '', xp });
     const caidos = muertos.filter((u) => u.bando === 'rey');
     for (const u of caidos.filter((x) => x.bestia)) sucesos.push({ tipo: 'bestia-muere', texto: '', bestia: u.bestia, especie: u.tipo as Especie });
     const soldados = caidos.filter((x) => !x.bestia);

@@ -413,3 +413,6 @@ table.clasif tr.yo td { background: rgba(232, 184, 78, 0.18); color: var(--lató
 /* v0.26: la línea de terreno lleva también estación, hora y tiempo */
 .info { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
 #i-altura { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+/* v0.27: diálogo Mi Rey */
+.color { width: 22px; height: 22px; border: 2px solid var(--borde); border-radius: 4px; margin: 0 3px; cursor: pointer; vertical-align: middle; }
+.color.activa { outline: 2px solid #fff3c4; outline-offset: 1px; }
