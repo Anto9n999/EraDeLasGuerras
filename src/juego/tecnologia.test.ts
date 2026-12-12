@@ -31,6 +31,13 @@ describe('árbol tecnológico (v0.21)', () => {
     expect(TC.motivoNoInvestigar(e, 'oficiales', 1, true)).toMatch(/era 2/);
     expect(TC.motivoNoInvestigar(e, 'oficiales', 2, true)).toBeNull();
   });
+  it('la universidad acelera la investigación', () => {
+    const e = rico(E.nuevaEconomia());
+    e.edificios.push(ed(1, 'biblioteca', 1), ed(2, 'universidad', 2));
+    TC.empezar(e, 'rotacion', 1, true, (c) => E.pagar(e, c));
+    E.simular(e, ciudad(), 23); // 23 s × (1 + 0,5·2) = 46 s ≥ 45
+    expect(TC.tiene(e, 'rotacion')).toBe(true);
+  });
   it('la biblioteca a más nivel investiga más rápido y simular() la avanza', () => {
     const e = rico(E.nuevaEconomia());
     e.edificios.push(ed(1, 'biblioteca', 3));

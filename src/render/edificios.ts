@@ -166,6 +166,24 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     puerta(ctx, 15, 30, 4, 7);
   },
   // ---------------- Eras 2-5 ----------------
+  universidad(ctx) {
+    sombra(ctx, 1, 36, 32);
+    muro(ctx, 2, 16, 30, 21, '#c8b088', '#a08868');
+    tejado(ctx, 0, 8, 34, 9, '#7a2a2a', '#a84a3a', '#4a1a1a');
+    R(ctx, O, 13, 0, 8, 9); R(ctx, '#c8b088', 14, 1, 6, 8); R(ctx, '#f2ead2', 15, 2, 4, 4); R(ctx, O, 16, 3, 1, 2); R(ctx, O, 16, 4, 2, 1); // torre del reloj
+    for (const x of [5, 11, 20, 26]) { R(ctx, O, x - 1, 19, 5, 7); R(ctx, '#9ad0f0', x, 20, 3, 5); R(ctx, O, x, 22, 3, 1); } // ventanales
+    puerta(ctx, 15, 29, 4, 8);
+    R(ctx, O, 6, 30, 6, 4); R(ctx, '#2f6fb0', 7, 31, 4, 2); R(ctx, '#f2ead2', 8, 31, 1, 2); // libro en el escudo
+  },
+  observatorio(ctx) {
+    sombra(ctx, 4, 36, 26);
+    muro(ctx, 6, 20, 22, 17, '#8c8984', '#6d6a66');
+    R(ctx, O, 4, 8, 26, 13); R(ctx, '#d8b040', 5, 9, 24, 11); R(ctx, '#fff0a0', 7, 10, 6, 2); // cúpula de latón
+    R(ctx, O, 15, 7, 4, 13); R(ctx, '#1a1410', 16, 8, 2, 12); // rendija
+    R(ctx, O, 17, 0, 12, 5); R(ctx, '#a8801c', 18, 1, 10, 3); R(ctx, '#7fe0ff', 27, 1, 1, 3); // telescopio
+    puerta(ctx, 15, 30, 4, 7);
+    R(ctx, '#f2c230', 3, 3, 1, 1); R(ctx, '#f2c230', 30, 10, 1, 1); R(ctx, '#fff0a0', 8, 2, 1, 1); // estrellas
+  },
   pesqueria(ctx) {
     sombra(ctx, 2, 36, 30);
     R(ctx, O, 1, 29, 32, 5); R(ctx, '#9a6b3c', 2, 30, 30, 3); for (const x of [3, 15, 28]) R(ctx, O, x, 33, 2, 4); // embarcadero

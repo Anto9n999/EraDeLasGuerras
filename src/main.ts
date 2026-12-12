@@ -33,7 +33,7 @@ import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
 
-export const VERSION = 'v1.0 candidata 2';
+export const VERSION = 'v1.0 candidata 3';
 
 const $ = <H extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as H;
 
@@ -1902,8 +1902,8 @@ function dibujarMinimapa() {
   for (const v of todasVecinas()) mctx.fillRect(v.x * kx - 2, v.y * ky - 2, 4, 4);
   mctx.fillStyle = '#9cd8ff';
   for (const o of red.lista()) mctx.fillRect(o.vx * kx - 2, o.vy * ky - 2, 5, 5);
-  if (E.eraDe(estado.eco) >= 5 || E.tiene(estado.eco, 'faro')) for (const z of ET.santuariosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if ((estado.mil.arrasados[z.clave] ?? 0) <= Date.now()) { mctx.fillStyle = '#1a2a4a'; mctx.fillRect(z.x * kx - 3, z.y * ky - 3, 6, 6); mctx.fillStyle = '#7fe0ff'; mctx.fillRect(z.x * kx - 2, z.y * ky - 2, 4, 4); }
-  if (TC.tiene(estado.eco, 'brujula') || E.tiene(estado.eco, 'faro')) for (const t of MAR.tesorosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if ((estado.mil.arrasados[t.clave] ?? 0) <= Date.now()) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(t.x * kx - 2, t.y * ky - 2, 5, 5); mctx.fillStyle = '#f2c230'; mctx.fillRect(t.x * kx - 1, t.y * ky - 1, 3, 3); }
+  if (E.eraDe(estado.eco) >= 5 || E.tiene(estado.eco, 'faro') || E.tiene(estado.eco, 'observatorio')) for (const z of ET.santuariosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if ((estado.mil.arrasados[z.clave] ?? 0) <= Date.now()) { mctx.fillStyle = '#1a2a4a'; mctx.fillRect(z.x * kx - 3, z.y * ky - 3, 6, 6); mctx.fillStyle = '#7fe0ff'; mctx.fillRect(z.x * kx - 2, z.y * ky - 2, 4, 4); }
+  if (TC.tiene(estado.eco, 'brujula') || E.tiene(estado.eco, 'faro') || E.tiene(estado.eco, 'observatorio')) for (const t of MAR.tesorosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if ((estado.mil.arrasados[t.clave] ?? 0) <= Date.now()) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(t.x * kx - 2, t.y * ky - 2, 5, 5); mctx.fillStyle = '#f2c230'; mctx.fillRect(t.x * kx - 1, t.y * ky - 1, 3, 3); }
   if (TC.tiene(estado.eco, 'brujula') || E.tiene(estado.eco, 'faro')) for (const p of pasosEnMundo(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.escaleraEn, transitable)) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(p.x * kx - 3, p.y * ky - 3, 6, 6); mctx.fillStyle = colorPaso(duenosPasos.get(p.clave)?.dueno); mctx.fillRect(p.x * kx - 2, p.y * ky - 2, 4, 4); }
   if (estado.ciudad) {
     mctx.fillStyle = '#b8322e';
@@ -2202,7 +2202,7 @@ const GRUPOS_ED: [string, TipoEd[]][] = [
   ['Vapor', ['mina_carbon', 'mina_cobre', 'latoneria', 'taller']],
   ['Industria', ['estacion']],
   ['Éter', ['pozo_eter', 'garaje']],
-  ['Ciencia y progreso', ['biblioteca', 'herreria', 'fundicion', 'forja']],
+  ['Ciencia y progreso', ['biblioteca', 'universidad', 'observatorio', 'herreria', 'fundicion', 'forja']],
   ['Maravillas', ['fosil', 'coloso', 'reloj', 'faro']],
   ['Diplomacia', ['embajada']],
   ['Defensa', ['cuartel', 'academia', 'torre', 'muralla', 'canon', 'tesla', 'hangar']],
@@ -2501,7 +2501,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
