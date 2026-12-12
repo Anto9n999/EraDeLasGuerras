@@ -1,0 +1,338 @@
+=====================================================================
+  ERA DE LAS GUERRAS — FASES Y PROMPTS
+  Juego:    https://anto9n999.github.io/EraDeLasGuerras/
+  Proyecto: Desktop\Jueguitos\EraDeLasGuerras
+  Mapa mental: Desktop\Mapa_Mental_Era_de_las_Guerras.html
+  Actualizado: 12-12-2026 noche (publicada la v0.20)
+=====================================================================
+
+CÓMO USARLO
+- Copia el prompt de la siguiente fase (todo lo que hay entre las líneas
+  de guiones) y pégamelo en una conversación nueva o en esta.
+- Cada prompt ya me dice dónde está el proyecto, que lea los apuntes,
+  que pruebe, que publique y que actualice apuntes, mapa mental y
+  ESTE bloc de notas.
+- Haz las fases en orden. Si algo no te gusta al probar una versión,
+  usa los "PROMPTS DE APOYO" del final antes de pasar a la siguiente.
+- Puedes añadir tus ideas al final de cualquier prompt.
+- Las fases pendientes solo llevan lo que FALTA: lo ya hecho de cada
+  una está en la lista de HECHO.
+
+
+=====================================================================
+  PREGUNTAS PENDIENTES (contéstalas cuando puedas)
+=====================================================================
+  1. COMBATE: ¿lo dejamos automático (las tropas siguen al Rey o
+     defienden) o añadimos órdenes tácticas (seleccionar tropas con el
+     ratón y mandarlas a un sitio)?
+  2. RELEVO DEL ANFITRIÓN: ahora lo sustituye el que más tiempo lleva
+     conectado (no el de mejor conexión). ¿Te vale así?
+
+
+=====================================================================
+  HECHO (todo publicado)
+=====================================================================
+  v0.1   Mapa mundial, zoom por niveles, Rey caminando
+  v0.2   Ciudad: recursos, 9 edificios, población, mercado
+  v0.3   Ejército, campamentos saurios, hordas, torres
+  v0.4   Pantalla de inicio, opciones, guía de primeros pasos,
+         sonido y música CC0, agua y humo animados, ritmo revisado
+  v0.5   Bestiario: nidos por bioma, capturar bestias, huevos,
+         Criadero, Incubadora, monturas del Rey, tropas de bestia
+  v0.6   Cuentas y partida en la nube (encendido en la v0.17)
+  v0.7   MAPA NUEVO procedural, 25 veces más grande, con alturas
+  v0.8   Interfaz nueva, más clara (recursos arriba, barra de
+         acciones abajo, ayuda, menú de construir por grupos)
+  v0.9   Tiempo real P2P: hasta 4 reyes, anfitrión con relevo
+  v0.10  PvP + diplomacia: alianzas, guerra, paz, regalos, chat,
+         asaltos a ciudades de reyes conectados (solo se pierden
+         recursos), protección de novato y espera entre asaltos
+  v0.11  Eras 1-5 (Tribal, Hierro, Vapor, Industrial, Éter) en la
+         Biblioteca. Herrería, forja de vapor, cañón de vapor,
+         fábrica, banco, hangar, Gran Reloj. Espadachín, ballestero,
+         mosquetero, autómata, fusilero, tanque, dirigible, dragón
+         mecánico. Hordas más duras por era. Las tropas rodean
+         acantilados.
+  v0.12  Relieve orgánico con rampas, ríos que bajan por los
+         desniveles, lagos, islas, suelos de un color por bioma,
+         filtro de nombres obscenos
+  v0.13  Espada del Rey (Espacio/J) y talar árboles
+  v0.14  Caminos con bonos y atascos, ciudadanos visibles,
+         valoración del sitio al fundar
+  v0.15  Todo se va desbloqueando poco a poco
+  v0.16  Administrador con trucos (F9), resetear el mapa, cuenta
+         obligatoria
+  v0.17  NUBE ENCENDIDA: proyecto propio de Supabase
+         "EraDeLasGuerras". Cuenta con correo obligatoria (sin
+         enlace de confirmación), partida y ciudades en la nube,
+         tu cuenta andreuplca@gmail.com con trucos y "Resetear el
+         mapa" para todos (contraseña en apuntes/ADMIN.md)
+  v0.18  Trucos: "EMPEZAR DE CERO" (eliges otra vez dónde va el
+         castillo). Mapa: los ríos nacen en montañas o lagos, nunca
+         suben (excavan su valle) y siempre acaban en el mar; menos
+         lagos y separados; nieve solo en los polos y en lo más
+         alto. Modo Rey tipo JRPG: clic izquierdo = espada hacia el
+         ratón, clic derecho / X = hacha para talar; la vista solo
+         cambia con la V. Habitantes con el mismo estilo que el Rey.
+         Rampas mucho más visibles.
+
+  v0.19  PvP COMPLETO: asaltar reinos aunque su rey NO esté
+         conectado (Reinos → "Todos los reinos": lleva tu ejército a
+         su territorio; lo resuelve el servidor con su defensa), 2 h
+         de tregua tras un saqueo, no se puede asaltar a quien tenga
+         menos de la mitad de tus puntos, BUZÓN con informes de
+         batalla y mensajes entre reyes, CLASIFICACIÓN por puntos.
+
+  v0.20  TRATADOS y CARAVANAS: no agresión (no os podéis asaltar)
+         y tributos por horas entre reyes (pestaña "Tratados");
+         caravanas de comercio que viajan por el mapa hasta otra
+         ciudad y que cualquier otro rey puede asaltar con E por el
+         camino (se lleva la mitad).
+
+  NOTA: como la v0.18 fue lo de arriba, las fases de abajo se han
+  corrido un número (PvP completo = v0.19, etc.).
+
+
+=====================================================================
+  FASE 19 · v0.20 — DIPLOMACIA Y COMERCIO
+=====================================================================
+---------------------------------------------------------------------
+Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
+primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
+
+Fase 19 (v0.20) — lo que falta de la diplomacia (sin facciones):
+- (HECHO en v0.20: tratados de no agresión y tributo, caravanas.)
+- Alianzas con rangos y chat de alianza (el general ya existe).
+- Embajadas.
+- Pasos estratégicos del mapa procedural (estrechos y desfiladeros):
+  fortalezas de paso y peajes para quien los controle.
+Al terminar: pruebas, publica y actualiza apuntes, mapa mental y el
+bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
+---------------------------------------------------------------------
+
+
+=====================================================================
+  FASE 20 · v0.21 — ÁRBOL TECNOLÓGICO Y ERA DEL HIERRO COMPLETA
+=====================================================================
+---------------------------------------------------------------------
+Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
+primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
+
+Fase 20 (v0.21) — tecnología:
+- Árbol tecnológico (Biblioteca/Universidad) con ramas Militar,
+  Economía, Ingeniería, Bestias y Navegación.
+- Edificios: fundición, academia de oficiales, murallas y puertas.
+- Tropa nueva: arietes.
+- Órdenes tácticas y formaciones, si he dicho que sí (pregunta 2).
+Al terminar: pruebas, publica y actualiza apuntes, mapa mental y el
+bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
+---------------------------------------------------------------------
+
+
+=====================================================================
+  FASE 21 · v0.22 — MAR: BARCOS, PUERTOS E ISLAS
+=====================================================================
+---------------------------------------------------------------------
+Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
+primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
+
+Fase 21 (v0.22) — el mar:
+- Astillero y puerto comercial (solo en costa).
+- Barcos: balsas, galeras; transporte de tropas entre continentes e
+  islas.
+- Navegar por mares, estrechos y ríos anchos.
+- Comercio marítimo y combate naval sencillo.
+- Islas con recursos especiales.
+Al terminar: pruebas, publica y actualiza apuntes, mapa mental y el
+bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
+---------------------------------------------------------------------
+
+
+=====================================================================
+  FASE 22 · v0.23 — ERA DEL VAPOR COMPLETA
+=====================================================================
+---------------------------------------------------------------------
+Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
+primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
+
+Fase 22 (v0.23) — lo que falta del steampunk:
+- Recursos nuevos: carbón, cobre, latón, vapor.
+- Edificios: mina de carbón, fábrica de engranajes, taller mecánico;
+  contaminación que afecta a la felicidad.
+- Tropas: granaderos, anquilosaurios acorazados, catapultas de vapor,
+  barcos de rueda.
+- Defensa: torres tesla.
+- Los edificios antiguos cambian de aspecto al subir de era.
+Al terminar: pruebas, publica y actualiza apuntes, mapa mental y el
+bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
+---------------------------------------------------------------------
+
+
+=====================================================================
+  FASE 23 · v0.24 — ERA INDUSTRIAL COMPLETA
+=====================================================================
+---------------------------------------------------------------------
+Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
+primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
+
+Fase 23 (v0.24) — lo que falta de la era industrial:
+- Ferrocarril: estaciones y vías entre ciudades (transporte rápido de
+  tropas y mercancías); trenes blindados.
+- Tropas: artillería, mechas, jinetes de wyvern (primeras tropas
+  aéreas de bestia).
+- Acorazados en el mar.
+- Puentes y túneles construibles.
+Al terminar: pruebas, publica y actualiza apuntes, mapa mental y el
+bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
+---------------------------------------------------------------------
+
+
+=====================================================================
+  FASE 24 · v0.25 — ERA DEL ÉTER COMPLETA
+=====================================================================
+---------------------------------------------------------------------
+Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
+primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
+
+Fase 24 (v0.25) — lo que falta del éter:
+- Recurso éter y cristales arcanos (pozo de éter).
+- Garaje de blindados.
+- Unidades: ornitópteros, coches blindados, submarinos, fortalezas
+  voladoras.
+- Zonas del mapa a las que solo se llega volando (valles rodeados de
+  cumbres, islas tras arrecifes) con recompensas únicas.
+Al terminar: pruebas, publica y actualiza apuntes, mapa mental y el
+bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
+---------------------------------------------------------------------
+
+
+=====================================================================
+  FASE 25 · v0.26 — MUNDO VIVO
+=====================================================================
+---------------------------------------------------------------------
+Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
+primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
+
+Fase 25 (v0.26) — mundo vivo:
+- Ciclo día/noche, clima y estaciones (afectan a la producción y al
+  movimiento).
+- Jefes de mundo (dragones ancestrales, kraken, leviatán) que
+  requieren cooperar.
+- Mazmorras y ruinas antiguas con reliquias y planos de inventos.
+- Migraciones de bestias e invasiones de temporada.
+- Maravillas que faltan: Coloso de Latón, Fósil Sagrado, Faro de Éter
+  (el Gran Reloj ya está).
+- Árboles talados compartidos por la red.
+Al terminar: pruebas, publica y actualiza apuntes, mapa mental y el
+bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
+---------------------------------------------------------------------
+
+
+=====================================================================
+  FASE 26 · v0.27 — EL REY Y LOS HÉROES
+=====================================================================
+---------------------------------------------------------------------
+Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
+primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
+
+Fase 26 (v0.27) — el Rey (la espada y las monturas ya están):
+- Personalización: aspecto, corona, capa, estandarte.
+- Equipo y habilidades del Rey; nivel y títulos.
+- Héroes: generales, domadores legendarios, inventores, con
+  habilidades propias que mejoran al ejército.
+- Linaje: herencia del reino.
+Al terminar: pruebas, publica y actualiza apuntes, mapa mental y el
+bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
+---------------------------------------------------------------------
+
+
+=====================================================================
+  FASE 27 · v0.28 — TEMPORADAS, LOGROS Y RANKINGS
+=====================================================================
+---------------------------------------------------------------------
+Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
+primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
+
+Fase 27 (v0.28) — larga duración:
+- Logros con recompensas.
+- Temporadas con objetivos y clasificación por alianzas y jugadores.
+- Estadísticas del reino.
+- Más música CC0 por bioma y por era.
+Al terminar: pruebas, publica y actualiza apuntes, mapa mental y el
+bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
+---------------------------------------------------------------------
+
+
+=====================================================================
+  FASE 28 · v1.0 — LANZAMIENTO
+=====================================================================
+---------------------------------------------------------------------
+Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
+primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
+
+Fase 28 (v1.0) — versión de lanzamiento:
+- Revisión completa de rendimiento (mapa inmenso, muchas unidades,
+  móviles de gama baja).
+- Móvil y tablet cómodos (controles táctiles, tamaños de botón).
+- Anti-trampas: el anfitrión valida todo lo importante.
+- Equilibrio general de todas las eras jugando de verdad (economía
+  con caminos y desbloqueos, hordas por era, capturas sin trucos).
+- Repaso de textos, tutorial completo y pantalla de créditos (con los
+  autores del sonido CC0).
+Al terminar: pruebas, publica y actualiza apuntes, mapa mental y el
+bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
+---------------------------------------------------------------------
+
+
+=====================================================================
+  PROMPTS DE APOYO (úsalos cuando quieras, entre fases)
+=====================================================================
+
+--- Hacer todas las fases que faltan, solo ---------------------------
+Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras), lee
+apuntes/LEEME_PRIMERO.md. Haz tú solo, en orden, todas las fases que
+faltan del bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
+Publica cada versión, apunta las dudas en apuntes/PREGUNTAS.md y
+actualiza el bloc de notas al acabar cada fase.
+-------------------------------------------------------------------
+
+--- Arreglar un fallo ---------------------------------------------
+Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras), lee
+apuntes/LEEME_PRIMERO.md. He encontrado este fallo: [describe qué
+hiciste, qué pasó y qué esperabas]. Arréglalo, añade una prueba para
+que no vuelva y publica.
+-------------------------------------------------------------------
+
+--- Ajustar el ritmo / equilibrio -----------------------------------
+Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras), lee
+apuntes/LEEME_PRIMERO.md. Al jugar noto que: [p. ej. las hordas llegan
+muy pronto / la madera sube muy lento / los jinetes son demasiado
+fuertes]. Ajusta los números, explícame qué cambias y publica.
+-------------------------------------------------------------------
+
+--- Cambiar el aspecto -----------------------------------------------
+Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras), lee
+apuntes/LEEME_PRIMERO.md. Quiero cambiar cómo se ve [edificio / tropa
+/ terreno / interfaz]: [cómo lo quieres]. Mantén el pixel art y
+publica.
+-------------------------------------------------------------------
+
+--- Cambiar el mapa ------------------------------------------------
+Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras), lee
+apuntes/LEEME_PRIMERO.md. En el mapa procedural (src/mundo/mundo.ts)
+quiero: [p. ej. más islas / ríos más anchos / montañas más altas].
+Comprueba con las capturas del mapa que sigue bien y publica.
+-------------------------------------------------------------------
+
+--- Idea nueva ---------------------------------------------------
+Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras), lee
+apuntes/LEEME_PRIMERO.md. Tengo esta idea: [tu idea]. Dime en qué fase
+encaja mejor, añádela al mapa mental y al bloc de notas y, si es
+pequeña, hazla ya y publica.
+-------------------------------------------------------------------
+
+--- Ver cómo va el proyecto --------------------------------------
+Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras), lee
+apuntes/LEEME_PRIMERO.md y dime en qué versión estamos, qué falta de
+la fase actual y qué fallos o pendientes conoces.
+-------------------------------------------------------------------

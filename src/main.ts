@@ -1,0 +1,3044 @@
+import * as M from './mundo/mundo';
+import { T } from './mundo/mundo';
+const INICIO = M.inicio();
+import { crearTodo, rey as spritesRey, castillo, TS, habitante, NUM_HABITANTES } from './render/sprites';
+import { crearEdificios, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H } from './render/edificios';
+import { generarVista, vista, dibujarMapa, aPantalla, stats, invalidar, type Camara } from './render/mapa';
+import * as E from './juego/economia';
+import type { TipoEd, Recurso, Coste, Edificio, Ciudad, Economia } from './juego/economia';
+import * as C from './juego/combate';
+import type { TipoU, Unidad } from './juego/combate';
+import { crearUnidades, spriteU, spriteB, tienda, nido as spriteNido, huevo as spriteHuevo, iconoHuevo } from './render/unidades';
+import * as B from './juego/bestias';
+import type { Especie, Nido } from './juego/bestias';
+import * as G from './juego/guia';
+import * as A from './audio';
+import * as N from './red/nube';
+import * as V from './juego/vecinos';
+import type { CiudadPublica } from './juego/vecinos';
+import { Red, MAX_JUGADORES, type EstadoRed, type Mensaje, type Jugador } from './red/p2p';
+import * as D from './juego/diplomacia';
+import * as K from './juego/caminos';
+import { nombreOfensivo, nombreSustituto } from './red/moderacion';
+import type { Relacion, AccionDip } from './juego/diplomacia';
+import * as CO from './juego/comercio';
+import type { Caravana, Tratado } from './juego/comercio';
+
+export const VERSION = 'v0.20';
+
+const $ = <H extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as H;
+
+// ---------------- Estado ----------------
+const estado = {
+  rey: { x: INICIO[0] + 0.5, y: INICIO[1] + 0.5, dir: 0, paso: 0, moviendo: false },
+  ciudad: null as Ciudad | null,
+  eco: E.nuevaEconomia() as Economia,
+  mil: C.nuevoCombate() as C.Combate,
+  modo: 'rey' as 'rey' | 'aerea',
+  guia: G.nuevaGuia(),
+  establo: B.nuevoEstablo(),
+  logros: { hordas: 0, campamentos: 0, capturas: 0, crias: 0, nidoVisto: false },
+  /** Diplomacia: relación con cada rey (por su uid), último asalto a cada uno y cuándo fundé. */
+  dip: { rel: {} as Record<string, Relacion>, asaltos: {} as Record<string, number>, fundada: 0 },
+};
+/** true mientras se ve la pantalla de inicio (el mundo se dibuja detrás pero no avanza). */
+let enInicio = true;
+const cam: Camara = { x: estado.rey.x, y: estado.rey.y, s: 32, W: 0, H: 0 };
+/** Cámara de la partida mientras la pantalla de inicio enseña el mundo. */
+let camGuardada = { x: cam.x, y: cam.y, s: 32 };
+let zoomObjetivo = 32;
+const S_MIN = 0.05, S_MAX = 64;
+
+// construcción / selección
+let colocando: TipoEd | null = null;
+let raton: { x: number; y: number } | null = null; // en casillas
+let seleccion: number | 'castillo' | null = null;
+let reyMiraIzq = false;
+
+// ---------------- Guardado local ----------------
+const CLAVE = 'era-de-las-guerras.v1';
+let resumenAusencia = '';
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Datos = { t?: number } & Record<string, any>;
+/** Clave del guardado local: la del invitado o una por cuenta (copia de la nube por si falla la red). */
+const claveLocal = () => (N.cuentaActual() ? `${CLAVE}.${N.cuentaActual()!.uid}` : CLAVE);
+function leerLocal(clave: string): Datos | null {
+  try { return JSON.parse(localStorage.getItem(clave) ?? 'null'); } catch { return null; }
+}
+/** Versión del mapa: si cambia, las posiciones guardadas ya no valen. */
+const MUNDO = 2;
+/**
+ * Partida de un mapa anterior: el Rey vuelve al inicio y la ciudad hay que refundarla.
+ * Se conservan recursos, bestias, ejército y logros; los edificios se devuelven en recursos.
+ */
+function mudanza(d: Datos) {
+  delete d.rey; delete d.cam;
+  if (d.eco?.edificios?.length) {
+    for (const b of d.eco.edificios as Edificio[]) {
+      const pago: Coste = { ...E.DEF[b.tipo].coste };
+      for (let n = 1; n < b.nivel; n++) for (const [r, v] of Object.entries(E.costeMejora(b.tipo, n))) pago[r as Recurso] = (pago[r as Recurso] ?? 0) + (v as number);
+      for (const [r, v] of Object.entries(pago)) d.eco.rec[r] = (d.eco.rec[r] ?? 0) + (v as number);
+    }
+    d.eco.edificios = [];
+  }
+  if (d.ciudad) resumenAusencia = `El mundo ha cambiado: ${d.ciudad.nombre} se ha disuelto. Funda tu ciudad de nuevo (te devolvemos lo que costaban los edificios).`;
+  delete d.ciudad;
+  for (const u of d.mil?.unidades ?? []) { u.x = INICIO[0] + 0.5 + (Math.random() - 0.5) * 3; u.y = INICIO[1] + 1.5 + Math.random() * 2; }
+  if (d.mil) { d.mil.arrasados = {}; d.mil.nidos = {}; }
+}
+function cargar(d: Datos | null) {
+  try {
+    if (!d) return;
+    if (d.mundo !== MUNDO) mudanza(d);
+    if (d.rey) Object.assign(estado.rey, { x: d.rey.x, y: d.rey.y });
+    if (d.ciudad) estado.ciudad = { nivel: 1, ...d.ciudad };
+    if (d.eco) estado.eco = d.eco;
+    if (d.cam) { cam.x = d.cam.x; cam.y = d.cam.y; zoomObjetivo = cam.s = d.cam.s; }
+    if (d.modo) estado.modo = d.modo;
+    if (d.mil) estado.mil = { ...C.nuevoCombate(), ...d.mil, proyectiles: [], captura: null };
+    if (d.establo) estado.establo = { ...B.nuevoEstablo(), ...d.establo };
+    sincronizarEstablo();
+    if (d.logros) Object.assign(estado.logros, d.logros);
+    if (d.dip) estado.dip = { rel: {}, asaltos: {}, fundada: 0, ...d.dip };
+    if (d.talados) M.cargarTalados(d.talados);
+    if (d.guia) estado.guia = { ...G.nuevaGuia(), ...d.guia };
+    else if (d.ciudad) G.comprobar(estado.guia, contextoGuia()); // partida de v0.3: saltar sin premio lo ya hecho
+    // producción mientras el jugador no estaba (máximo 8 horas)
+    if (d.t && estado.ciudad) {
+      const ausente = Math.min(8 * 3600, Math.max(0, (Date.now() - d.t) / 1000));
+      if (ausente > 30) {
+        const antes = { ...estado.eco.rec };
+        for (let t = 0; t < ausente; t += 30) E.simular(estado.eco, estado.ciudad, Math.min(30, ausente - t));
+        const gan = E.RECURSOS.map((r) => [r, Math.floor(estado.eco.rec[r] - antes[r])] as const).filter(([, v]) => v > 0);
+        if (gan.length) resumenAusencia = 'Mientras no estabas: ' + gan.map(([r, v]) => `+${v} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ');
+      }
+    }
+  } catch { /* sin almacenamiento */ }
+}
+function datosPartida() {
+  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, talados: M.taladosLista() };
+}
+/** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
+function guardar() {
+  guardarLocal();
+  guardarNubePronto();
+}
+/** Guardado local (cada 2 s; con cuenta es solo una copia de respaldo de la nube). */
+function guardarLocal() {
+  if (!listoParaGuardar) return;
+  try {
+    localStorage.setItem(claveLocal(), JSON.stringify(datosPartida()));
+  } catch { /* sin almacenamiento */ }
+}
+
+// ---------------- Tiempo real (P2P) ----------------
+/** Id estable del jugador: el de su cuenta o uno de invitado guardado en este navegador. */
+function miUid() {
+  const cu = N.cuentaActual();
+  if (cu) return cu.uid;
+  try {
+    let id = localStorage.getItem(CLAVE + '.id');
+    if (!id) { id = 'inv-' + Math.random().toString(36).slice(2, 10); localStorage.setItem(CLAVE + '.id', id); }
+    return id;
+  } catch { return 'inv-anon'; }
+}
+function miNombre() {
+  const cu = N.cuentaActual();
+  if (cu?.nombre) return nombreOfensivo(cu.nombre) ? nombreSustituto(() => 0.37) : cu.nombre;
+  try {
+    let n = localStorage.getItem(CLAVE + '.nombre');
+    if (!n || nombreOfensivo(n)) { n = 'Rey ' + M.nombreProcedural(Math.floor(Math.random() * 1e6), 7, 3); if (nombreOfensivo(n)) n = nombreSustituto(); localStorage.setItem(CLAVE + '.nombre', n); }
+    return n;
+  } catch { return 'Rey sin nombre'; }
+}
+const red = new Red(
+  () => {
+    const c = miCiudadPublica(), mont = B.montura(estado.establo);
+    return {
+      uid: miUid(), nombre: miNombre(), x: estado.rey.x, y: estado.rey.y, dir: estado.rey.dir, mov: estado.rey.moviendo,
+      montura: mont ? mont.especie : null,
+      ciudad: c ? { ...c, uid: miUid(), jugador: miNombre() } : null,
+      fuerza: miFuerza(), defensa: miDefensa(), fundada: estado.dip.fundada,
+    };
+  },
+  (m) => alMensajeRed(m),
+  (e, texto) => alCambioRed(e, texto),
+);
+function alCambioRed(e: EstadoRed, texto?: string) {
+  pintarRed();
+  if (texto) avisar(texto, e === 'conectando' ? '' : 'mal');
+}
+function alMensajeRed(m: Mensaje) {
+  if (!m.tipo || m.tipo === 'chat') { avisar(`💬 ${m.nombre}: ${m.texto}`, ''); A.sonar('clic', 0.7); return; }
+  if (m.tipo === 'dip') recibirDip(m.de, m.nombre, m.datos as AccionDip);
+}
+
+// ---------------- Diplomacia y guerra ----------------
+const relacionCon = (uid: string): Relacion => estado.dip.rel[uid] ?? 'paz';
+const jugadorPorPeer = (id: string) => red.lista().find((o) => o.id === id);
+/** Fuerza de asalto: el Rey (si está vivo) y las tropas que le acompañan. */
+function miFuerza() {
+  const r = estado.rey, m = estado.mil;
+  const cerca = m.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - r.x, u.y - r.y) < 14);
+  return D.fuerzaDe(cerca) + (m.rey.muerto > 0 ? 0 : D.fuerzaRey(m.rey.vida, C.REY.ataque + m.reyExtra.ataque));
+}
+/** Defensa de mi ciudad: castillo, torres y tropas que se quedan defendiendo. */
+function miDefensa() {
+  const c = estado.ciudad;
+  if (!c) return 0;
+  const torres = estado.eco.edificios.filter((b) => b.tipo === 'torre' && b.obra <= 0);
+  const guardia = estado.mil.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - c.x, u.y - c.y) < c.radio + 2);
+  const canones = estado.eco.edificios.filter((b) => b.tipo === 'canon' && b.obra <= 0).reduce((a, b) => a + 30 * b.nivel, 0);
+  const reloj = estado.eco.edificios.some((b) => b.tipo === 'reloj' && b.obra <= 0) ? 100 : 0;
+  return Math.round((D.defensaCiudad(c.nivel, torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + reloj) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
+}
+function enviarDip(o: Jugador, acc: AccionDip) {
+  red.enviar({ tipo: 'dip', para: o.id, texto: '', datos: acc });
+}
+function cambiarRelacion(uid: string, a: AccionDip['a']) {
+  estado.dip.rel[uid] = D.relacionTras(relacionCon(uid), a);
+  firmaReinos = '';
+  guardar();
+}
+let propuesta: { o: Jugador; tipo: 'alianza' | 'paz' } | null = null;
+function recibirDip(de: string, nombre: string, acc: AccionDip) {
+  const o = jugadorPorPeer(de);
+  if (!o || !acc) return;
+  switch (acc.a) {
+    case 'proponer-alianza':
+    case 'proponer-paz':
+      propuesta = { o, tipo: acc.a === 'proponer-alianza' ? 'alianza' : 'paz' };
+      $('prop-texto').textContent = acc.a === 'proponer-alianza'
+        ? `${nombre} te propone una ALIANZA: no podréis atacaros y os veréis en verde.`
+        : `${nombre} te propone FIRMAR LA PAZ y acabar la guerra.`;
+      $('dlg-propuesta').hidden = false;
+      A.sonar('objetivo');
+      break;
+    case 'aceptar-alianza': cambiarRelacion(o.uid, acc.a); avisar(`¡${nombre} acepta la alianza!`, 'bien'); A.sonar('victoria', 0.6); break;
+    case 'rechazar-alianza': avisar(`${nombre} rechaza tu alianza.`, ''); break;
+    case 'romper-alianza': cambiarRelacion(o.uid, acc.a); avisar(`${nombre} rompe vuestra alianza.`, 'mal'); break;
+    case 'declarar-guerra': cambiarRelacion(o.uid, acc.a); avisar(`⚔ ¡${nombre} te declara la GUERRA! Ten tu ciudad defendida.`, 'mal'); A.sonar('horda', 0.8); break;
+    case 'aceptar-paz': cambiarRelacion(o.uid, acc.a); avisar(`${nombre} firma la paz contigo.`, 'bien'); break;
+    case 'rechazar-paz': avisar(`${nombre} rechaza la paz: la guerra sigue.`, 'mal'); break;
+    case 'regalo': {
+      const cap = estado.ciudad ? E.capacidad(estado.eco, estado.ciudad) : Infinity;
+      for (const r of E.RECURSOS) { const v = Math.max(0, Math.floor(acc.rec[r] ?? 0)); if (v) estado.eco.rec[r] = r === 'oro' ? estado.eco.rec[r] + v : Math.min(Math.max(cap, estado.eco.rec[r]), estado.eco.rec[r] + v); }
+      avisar(`🎁 ${nombre} te regala ${textoRec(acc.rec)}`, 'bien');
+      A.sonar('monedas');
+      guardar();
+      break;
+    }
+    case 'asalto': defenderAsalto(o, acc.fuerza, acc.id); break;
+    case 'resultado-asalto': {
+      if (acc.exito) {
+        for (const r of E.RECURSOS) estado.eco.rec[r] += Math.max(0, Math.floor(acc.botin[r] ?? 0));
+        avisar(`⚔ ¡Asalto victorioso contra ${nombre}! Botín: ${textoRec(acc.botin) || 'nada'}`, 'bien');
+        A.sonar('victoria');
+      } else { avisar(`⚔ El asalto contra ${nombre} ha fracasado: ${acc.texto}`, 'mal'); A.sonar('derrota', 0.7); }
+      guardar();
+      break;
+    }
+  }
+}
+const textoRec = (r: Partial<Record<Recurso, number>>) => E.RECURSOS.filter((k) => r[k]).map((k) => `${r[k]} ${E.NOMBRE_RECURSO[k].toLowerCase()}`).join(', ');
+/** Soy el defensor: decido yo el resultado con mi defensa real y pago yo el botín. */
+function defenderAsalto(o: Jugador, fuerza: number, id: string) {
+  const c = estado.ciudad;
+  const responder = (exito: boolean, botin: Partial<Record<Recurso, number>>, texto: string) => enviarDip(o, { a: 'resultado-asalto', id, exito, botin, texto });
+  if (!c) return responder(false, {}, 'ese rey ya no tiene ciudad.');
+  if (relacionCon(o.uid) !== 'guerra') return responder(false, {}, 'no estáis en guerra.');
+  if (Date.now() - estado.dip.fundada < D.PROTECCION_NOVATO) return responder(false, {}, 'su ciudad aún está protegida.');
+  const def = miDefensa();
+  const r = D.resolverAsalto(Math.max(0, Math.min(5000, fuerza)), def);
+  if (!r.exito) {
+    avisar(`🛡 ¡Has rechazado el asalto de ${o.nombre}! (defensa ${def} contra ${fuerza})`, 'bien');
+    A.sonar('victoria', 0.7);
+    return responder(false, {}, `sus defensas (${def}) han aguantado tu ataque (${fuerza}).`);
+  }
+  const botin = D.botinDe(estado.eco.rec, r.fraccion);
+  for (const k of E.RECURSOS) estado.eco.rec[k] -= botin[k] ?? 0;
+  avisar(`⚔ ${o.nombre} ha saqueado tu ciudad: pierdes ${textoRec(botin)}. Refuerza tus defensas.`, 'mal');
+  A.sonar('derrota', 0.8);
+  guardar();
+  responder(true, botin, '');
+}
+function asaltar(o: Jugador) {
+  const no = motivoNoAsaltar(o);
+  if (no) return avisar(no, 'mal');
+  estado.dip.asaltos[o.uid] = Date.now();
+  enviarDip(o, { a: 'asalto', fuerza: miFuerza(), id: Math.random().toString(36).slice(2) });
+  avisar(`⚔ ¡Tus tropas asaltan la ciudad de ${o.nombre}!`, '');
+  A.sonar('horda', 0.6);
+  firmaReinos = '';
+  guardar();
+}
+function motivoNoAsaltar(o: Jugador) {
+  if (!o.ciudad) return `${o.nombre} aún no tiene ciudad.`;
+  return D.motivoNoAsalto({
+    relacion: relacionCon(o.uid), enLinea: red.lista().some((x) => x.id === o.id),
+    distancia: Math.hypot(o.ciudad.x - estado.rey.x, o.ciudad.y - estado.rey.y), radio: o.ciudad.radio,
+    ultimoAsalto: estado.dip.asaltos[o.uid] ?? 0, fundada: o.fundada ?? 0, ahora: Date.now(), fuerza: miFuerza(),
+  });
+}
+
+// ventana de reinos
+// ---------------- v0.19: PvP con reinos SIN CONEXIÓN, buzón y clasificación ----------------
+type Pestana = 'conectados' | 'mundo' | 'tratados' | 'ranking' | 'buzon';
+let pestanaReinos: Pestana = 'conectados';
+let buzon: N.Carta[] = [];
+let buzonT = -1e9, buzonLeyendo = false, asaltando = false;
+const ICONO_CARTA: Record<N.Carta['tipo'], string> = { mensaje: '✉', asalto: '⚔', defensa: '🛡', sistema: '📜' };
+function cambiarPestana(p: Pestana) {
+  pestanaReinos = p;
+  for (const b of document.querySelectorAll<HTMLElement>('#reinos-pestanas [data-pest]')) b.classList.toggle('activa', b.dataset.pest === p);
+  $('reinos-lista').hidden = p !== 'conectados';
+  $('reinos-mundo').hidden = p !== 'mundo';
+  $('reinos-ranking').hidden = p !== 'ranking';
+  $('reinos-buzon').hidden = p !== 'buzon';
+  $('reinos-tratados').hidden = p !== 'tratados';
+  if (p === 'tratados') void refrescarTratados();
+  $('reinos-intro').hidden = p !== 'conectados';
+  ($('dlg-reinos').querySelector('.chat') as HTMLElement).hidden = p !== 'conectados';
+  firmaReinos = '';
+  if (p === 'mundo' || p === 'ranking') void refrescarVecinas().then(() => { firmaReinos = ''; });
+  if (p === 'buzon') void refrescarBuzon().then(() => marcarLeidas());
+  pintarReinos();
+}
+$('reinos-pestanas').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-pest]');
+  if (b) cambiarPestana(b.dataset.pest as Pestana);
+});
+const haceCuanto = (t: number) => {
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 48 * 60 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`;
+};
+function motivoNoAsaltarLejano(c: CiudadPublica) {
+  if (red.lista().some((o) => o.uid === c.uid)) return 'Está conectado: asáltalo desde la pestaña «Conectados» (hay que declarar la guerra).';
+  return D.motivoNoAsaltoLejano({
+    aliado: relacionCon(c.uid) === 'alianza' || noAgresionCon(c.uid), distancia: Math.hypot(c.x - estado.rey.x, c.y - estado.rey.y), radio: c.radio,
+    fuerza: miFuerza(), misPuntos: misPuntos(), susPuntos: c.puntos ?? 0, tregua: c.tregua ?? 0, fundada: c.fundada ?? 0,
+    ultimoAsalto: estado.dip.asaltos[c.uid] ?? 0, ahora: Date.now(), tengoCiudad: !!estado.ciudad,
+  });
+}
+function firmaPestana() {
+  if (pestanaReinos === 'mundo') return 'm' + tratados.length + vecinas.map((c) => c.uid + (motivoNoAsaltarLejano(c) ?? '') + (c.puntos ?? 0)).join('|') + Math.round(estado.rey.x / 8) + Math.round(estado.rey.y / 8);
+  if (pestanaReinos === 'tratados') return 't' + tratados.map((t) => t.id + t.estado).join('|') + vecinas.length;
+  if (pestanaReinos === 'ranking') return 'r' + vecinas.map((c) => c.uid + (c.puntos ?? 0)).join('|') + misPuntos();
+  return 'b' + buzon.map((c) => c.id + (c.leido ? 'l' : '')).join('|') + buzonLeyendo;
+}
+function pintarPestanaExtra() {
+  if (!N.nubeConfigurada || !N.cuentaActual()) {
+    const el = $(pestanaReinos === 'mundo' ? 'reinos-mundo' : pestanaReinos === 'ranking' ? 'reinos-ranking' : pestanaReinos === 'tratados' ? 'reinos-tratados' : 'reinos-buzon');
+    el.innerHTML = '<p class="vacio">Necesitas una cuenta con la nube para ver los reinos del mundo, la clasificación y el buzón.</p>';
+    return;
+  }
+  if (pestanaReinos === 'mundo') {
+    const r = estado.rey;
+    const lista = [...vecinas].sort((a, b) => Math.hypot(a.x - r.x, a.y - r.y) - Math.hypot(b.x - r.x, b.y - r.y)).slice(0, 30);
+    $('reinos-mundo').innerHTML = !vecinasCargadas ? '<p class="vacio">Cargando los reinos del mundo…</p>'
+      : !lista.length ? '<p class="vacio">Todavía no hay más reinos en el mundo.</p>'
+      : `<p class="consejo">Puedes asaltar a reyes que NO estén conectados: lleva tu ejército a su territorio. Defienden su castillo, sus torres y las tropas que dejaron defendiendo. Tras un saqueo tienen 2 h de tregua, y no puedes asaltar a quien tenga menos de la mitad de tus puntos.</p>`
+      + lista.map((c) => {
+        const no = motivoNoAsaltarLejano(c), dist = Math.round(Math.hypot(c.x - r.x, c.y - r.y)), rel = relacionCon(c.uid);
+        const tregua = (c.tregua ?? 0) > Date.now() ? ` · 🕊 tregua ${Math.ceil(((c.tregua ?? 0) - Date.now()) / 60000)} min` : '';
+        const enLinea = red.lista().some((o) => o.uid === c.uid) ? ' · <span class="en-linea">conectado</span>' : '';
+        return `<div class="reino-fila rel-${rel}">
+          <div class="quien"><b>${esc(c.jugador)}</b><span class="rel">${D.NOMBRE_RELACION[rel]}</span></div>
+          <div class="datos">${esc(c.nombre)} · nv ${c.nivel} · era ${c.era ?? 1} · <b>${c.puntos ?? 0}</b> puntos · defensa ${c.defensa ?? 20} · a ${dist} casillas${tregua}${enLinea}</div>
+          ${no ? `<div class="motivo">${esc(no)}</div>` : ''}
+          <div class="acciones-dip">
+            <button class="mini primario" data-mundo="asaltar" data-uid="${c.uid}" data-test="mundo-asaltar" ${no || asaltando ? `disabled title="${esc(no ?? 'Asaltando…')}"` : ''}>⚔ Asaltar</button>
+            <button class="mini" data-mundo="ir" data-uid="${c.uid}">Ir a verlo</button>
+          </div>
+          <div class="regalo"><input type="text" maxlength="300" placeholder="Mensaje para ${esc(c.jugador)}…" data-msg="${c.uid}" /><button class="mini" data-mundo="mensaje" data-uid="${c.uid}" data-test="mundo-mensaje">✉ Enviar</button></div>
+          <div class="regalo"><select data-car-r>${opcionesRecurso()}</select><input type="number" min="1" step="50" value="200" data-car-v /><button class="mini" data-mundo="caravana" data-uid="${c.uid}" data-test="mundo-caravana">🐪 Enviar caravana</button></div>
+          <div class="regalo"><select data-trat><option value="no-agresion">📜 No agresión</option><option value="tributo-yo">💰 Ofrecer tributo</option><option value="tributo-el">💰 Pedir tributo</option></select><input type="number" min="1" max="500" value="20" title="Cantidad por hora (tributo)" data-trat-v /><select data-trat-r>${opcionesRecurso()}</select><button class="mini" data-mundo="tratado" data-uid="${c.uid}" data-test="mundo-tratado">Proponer</button></div>
+        </div>`;
+      }).join('');
+    return;
+  }
+  if (pestanaReinos === 'tratados') return pintarTratados();
+  if (pestanaReinos === 'ranking') {
+    const yo = N.cuentaActual()!;
+    const filas = [...vecinas.map((c) => ({ uid: c.uid, rey: c.jugador, ciudad: c.nombre, era: c.era ?? 1, puntos: c.puntos ?? 0 })),
+      ...(estado.ciudad ? [{ uid: yo.uid, rey: yo.nombre, ciudad: estado.ciudad.nombre, era: E.eraDe(estado.eco), puntos: misPuntos() }] : [])]
+      .sort((a, b) => b.puntos - a.puntos);
+    const pos = filas.findIndex((f) => f.uid === yo.uid);
+    $('reinos-ranking').innerHTML = `<p class="consejo">Puntos: 10 por nivel de cada edificio, 50 por nivel del castillo, 250 por era y 1 por habitante.${pos >= 0 ? ` Vas <b>${pos + 1}.º</b> de ${filas.length}.` : ''}</p>
+      <table class="clasif"><tr><th>#</th><th>Rey</th><th>Ciudad</th><th>Era</th><th>Puntos</th></tr>
+      ${filas.slice(0, 50).map((f, i) => `<tr class="${f.uid === yo.uid ? 'yo' : ''}"><td>${i + 1}</td><td>${esc(f.rey)}</td><td>${esc(f.ciudad)}</td><td>${f.era}</td><td><b>${f.puntos}</b></td></tr>`).join('')}</table>`;
+    return;
+  }
+  $('reinos-buzon').innerHTML = !buzon.length ? `<p class="vacio">${buzonLeyendo ? 'Abriendo el buzón…' : 'El buzón está vacío. Aquí llegan los informes de batalla y los mensajes de otros reyes.'}</p>`
+    : buzon.map((c) => {
+      const d = c.datos as { exito?: boolean; botin?: Record<string, number>; perdidas?: Record<string, number>; fuerza?: number; defensa?: number };
+      const rec = c.tipo === 'asalto' ? d.botin : c.tipo === 'defensa' ? d.perdidas : null;
+      const detalle = c.tipo === 'asalto' || c.tipo === 'defensa'
+        ? `<div class="datos">Fuerza ${d.fuerza ?? '?'} contra defensa ${d.defensa ?? '?'}${rec && Object.keys(rec).length ? ` · ${c.tipo === 'asalto' ? 'Botín' : 'Perdido'}: ${esc(textoRec(rec as Partial<Record<Recurso, number>>))}` : ''}</div>` : '';
+      return `<div class="carta ${c.leido ? '' : 'nueva'} tipo-${c.tipo}">
+        <div class="quien"><b>${ICONO_CARTA[c.tipo]} ${esc(c.titulo)}</b><span class="rel">${haceCuanto(c.creado)}</span></div>
+        <div class="texto">${c.tipo === 'mensaje' ? `<i>${esc(c.deNombre)}:</i> ` : ''}${esc(c.texto)}</div>${detalle}
+        <div class="acciones-dip">${c.de ? `<input type="text" maxlength="300" placeholder="Responder a ${esc(c.deNombre)}…" data-msg="${c.de}" /><button class="mini" data-mundo="mensaje" data-uid="${c.de}">✉ Responder</button>` : ''}<button class="mini" data-mundo="borrar" data-id="${c.id}">Borrar</button></div>
+      </div>`;
+    }).join('');
+}
+$('dlg-reinos').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-mundo]');
+  if (!b || b.disabled) return;
+  const a = b.dataset.mundo!, uid = b.dataset.uid ?? '';
+  if (a === 'asaltar') { const c = vecinas.find((v) => v.uid === uid); if (c) void asaltarLejano(c); return; }
+  if (a === 'ir') { const c = vecinas.find((v) => v.uid === uid); cerrarReinos(); if (!c || !camaraLibre()) return; cam.x = c.x; cam.y = c.y; if (zoomObjetivo < 10) zoomObjetivo = 24; return; }
+  if (a === 'mensaje') {
+    const inp = b.parentElement!.querySelector<HTMLInputElement>(`[data-msg="${uid}"]`);
+    const texto = (inp?.value ?? '').trim();
+    if (!texto) return avisar('Escribe el mensaje primero.');
+    if (nombreOfensivo(texto)) return avisar('Ese mensaje tiene palabras no permitidas.', 'mal');
+    void N.enviarMensaje(uid, 'Mensaje de ' + (N.cuentaActual()?.nombre ?? 'un rey'), texto).then((err) => {
+      if (err) return avisar(D.textoErrorAsalto(err), 'mal');
+      if (inp) inp.value = '';
+      avisar('✉ Mensaje enviado.', 'bien');
+    });
+    return;
+  }
+  if (a === 'borrar') { const id = Number(b.dataset.id); buzon = buzon.filter((c) => c.id !== id); firmaReinos = ''; void N.borrarCarta(id); }
+});
+/** Asalto a un reino sin conexión: el servidor decide con su defensa publicada y paga el botín. */
+async function asaltarLejano(c: CiudadPublica) {
+  const no = motivoNoAsaltarLejano(c);
+  if (no) return avisar(no, 'mal');
+  asaltando = true; firmaReinos = '';
+  avisar(`⚔ ¡Tus tropas asaltan ${c.nombre}!`);
+  A.sonar('horda', 0.6);
+  try {
+    const r = await N.asaltar(c.uid, miFuerza());
+    if (!r.ok) return avisar(D.textoErrorAsalto(r.error), 'mal');
+    estado.dip.asaltos[c.uid] = Date.now();
+    if (relacionCon(c.uid) !== 'guerra') cambiarRelacion(c.uid, 'declarar-guerra');
+    if (r.exito) {
+      for (const k of E.RECURSOS) estado.eco.rec[k] += Math.max(0, Math.floor(r.botin[k] ?? 0));
+      avisar(`⚔ ¡Victoria! Has saqueado ${c.nombre}: ${textoRec(r.botin as Partial<Record<Recurso, number>>) || 'no tenían nada'}`, 'bien');
+      A.sonar('victoria');
+    } else {
+      avisar(`✘ Las defensas de ${c.nombre} (${r.defensa}) han rechazado a tus tropas.`, 'mal');
+      A.sonar('derrota', 0.7);
+    }
+    guardar();
+    void refrescarVecinas();
+    void refrescarBuzon();
+  } finally { asaltando = false; firmaReinos = ''; }
+}
+/** Lee el buzón y cobra las pérdidas de los asaltos sufridos mientras no estaba (una sola vez cada uno). */
+let lecturaBuzon: Promise<void> | null = null;
+function refrescarBuzon(): Promise<void> {
+  if (lecturaBuzon) return lecturaBuzon;
+  lecturaBuzon = leerYCobrarBuzon().finally(() => { lecturaBuzon = null; });
+  return lecturaBuzon;
+}
+async function leerYCobrarBuzon() {
+  if (!N.cuentaActual() || nubeCaida) return;
+  buzonT = performance.now();
+  buzonLeyendo = true;
+  try {
+    const l = await N.leerBuzon();
+    if (!l) return;
+    buzon = l;
+    const pend = l.filter((c) => c.tipo === 'defensa' && !c.aplicado);
+    if (pend.length) {
+      let total: Partial<Record<Recurso, number>> = {};
+      for (const c of pend) {
+        const d = c.datos as { exito?: boolean; perdidas?: Record<string, number> };
+        if (c.de && relacionCon(c.de) !== 'guerra') estado.dip.rel[c.de] = 'guerra';
+        if (!d.exito) continue;
+        for (const k of E.RECURSOS) {
+          const v = Math.max(0, Math.floor(d.perdidas?.[k] ?? 0));
+          if (!v) continue;
+          const quita = Math.min(v, estado.eco.rec[k]);
+          estado.eco.rec[k] -= quita;
+          total = { ...total, [k]: (total[k] ?? 0) + quita };
+        }
+      }
+      await N.marcarCartas(pend.map((c) => c.id), { aplicado: true });
+      const ok = pend.filter((c) => (c.datos as { exito?: boolean }).exito).length;
+      avisar(ok ? `⚔ Mientras no estabas te asaltaron ${ok} ${ok === 1 ? 'vez' : 'veces'}: pierdes ${textoRec(total) || 'nada'}. Mira el buzón (R).` : '🛡 Mientras no estabas rechazaste asaltos. Mira el buzón (R).', ok ? 'mal' : 'bien');
+      guardar();
+    }
+    // v0.20: lo que llega por el buzón (caravanas, tributos): se cobra una sola vez
+    const gan = l.filter((c) => c.tipo === 'sistema' && !c.aplicado && c.datos.ganancia);
+    if (gan.length) {
+      let total: Partial<Record<Recurso, number>> = {};
+      for (const c of gan) {
+        const g = c.datos.ganancia as Partial<Record<Recurso, number>>;
+        for (const k of E.RECURSOS) { const v = Math.max(0, Math.floor(Number(g[k] ?? 0))); if (v) { estado.eco.rec[k] += v; total = { ...total, [k]: (total[k] ?? 0) + v }; } }
+      }
+      await N.marcarCartas(gan.map((c) => c.id), { aplicado: true });
+      avisar(`📦 Te ha llegado: ${textoRec(total) || 'nada'} (caravanas y tributos; mira el buzón).`, 'bien');
+      A.sonar('monedas');
+      guardar();
+    }
+    const nuevas = l.filter((c) => !c.leido).length;
+    const ins = $('buzon-nuevas');
+    ins.hidden = !nuevas;
+    ins.textContent = String(nuevas);
+    $('b-reinos').classList.toggle('con-aviso', nuevas > 0);
+  } finally { buzonLeyendo = false; firmaReinos = ''; }
+}
+async function marcarLeidas() {
+  const ids = buzon.filter((c) => !c.leido).map((c) => c.id);
+  if (!ids.length) return;
+  for (const c of buzon) c.leido = true;
+  $('buzon-nuevas').hidden = true;
+  $('b-reinos').classList.remove('con-aviso');
+  await N.marcarCartas(ids, { leido: true });
+}
+// ---------------- v0.20: tratados y caravanas de comercio ----------------
+let tratados: Tratado[] = [];
+let caravanas: Caravana[] = [];
+let caravanasT = -1e9, tratadosT = -1e9;
+const avisadas = new Set<number>();
+const nombreDe = (uid: string) => vecinas.find((c) => c.uid === uid)?.jugador ?? red.lista().find((o) => o.uid === uid)?.nombre ?? 'un rey';
+const noAgresionCon = (uid: string) => tratados.some((t) => t.tipo === 'no-agresion' && t.estado === 'activo' && (t.a === uid || t.b === uid));
+const opcionesRecurso = () => E.RECURSOS.map((r) => `<option value="${r}">${E.NOMBRE_RECURSO[r]}</option>`).join('');
+/** Lee los tratados y paga los tributos que debo (una vez por hora, máx. 24 h atrasadas). */
+async function refrescarTratados() {
+  tratadosT = performance.now();
+  const yo = N.cuentaActual()?.uid;
+  if (!yo || nubeCaida) return;
+  const l = await N.listarTratados();
+  if (!l) return;
+  tratados = l;
+  firmaReinos = '';
+  for (const t of l) {
+    if (t.tipo !== 'tributo' || t.estado !== 'activo' || t.datos.paga !== yo || Date.now() - (t.ultimoPago || t.creado) < 3600_000) continue;
+    const r = await N.pagarTributo(t.id);
+    if (!r.ok || !r.data) continue;
+    const pago = r.data as Partial<Record<Recurso, number>>;
+    for (const k of E.RECURSOS) if (pago[k]) estado.eco.rec[k] = Math.max(0, estado.eco.rec[k] - Number(pago[k]));
+    if (Object.keys(pago).length) { avisar(`💰 Pagas tu tributo a ${nombreDe(t.a === yo ? t.b : t.a)}: ${textoRec(pago)}`); guardar(); }
+  }
+}
+/** Entrega las caravanas que ya llegaron (lo hace el servidor) y trae las que viajan, para dibujarlas. */
+async function refrescarCaravanas() {
+  caravanasT = performance.now();
+  await N.entregarCaravanas();
+  const l = await N.listarCaravanas();
+  if (l) caravanas = l;
+}
+function caravanaAsaltable() {
+  const yo = N.cuentaActual()?.uid;
+  if (!yo) return null;
+  const ahora = Date.now();
+  return caravanas.find((k) => !CO.motivoNoAsaltarCaravana(k, yo, estado.rey, ahora, noAgresionCon)) ?? null;
+}
+/** Cada fotograma: avisar (una vez) cuando el Rey se acerca a una caravana ajena. */
+function avisoCaravanas() {
+  const k = caravanaAsaltable();
+  if (k && !avisadas.has(k.id)) { avisadas.add(k.id); avisar(`🐪 Caravana de ${k.deNombre} hacia ${k.paraNombre}: pulsa E para asaltarla (te llevas la mitad).`); }
+}
+async function asaltarCaravanaUI(k: Caravana) {
+  const r = await N.asaltarCaravana(k.id);
+  if (!r.ok) return avisar(D.textoErrorAsalto(r.error), 'mal');
+  const b = (r.data ?? {}) as Partial<Record<Recurso, number>>;
+  for (const x of E.RECURSOS) estado.eco.rec[x] += Math.max(0, Math.floor(b[x] ?? 0));
+  avisar(`🐪 ¡Has asaltado la caravana de ${k.deNombre}! ${textoRec(b) || 'Iba vacía'}`, 'bien');
+  A.sonar('botin');
+  k.asaltada = true;
+  guardar();
+}
+async function enviarCaravanaUI(uid: string, r: Recurso, v: number) {
+  const carga = { [r]: Math.floor(v) } as Partial<Record<Recurso, number>>;
+  const no = !estado.ciudad ? 'Funda tu ciudad antes de comerciar.' : CO.motivoNoCarga(estado.eco.rec, carga);
+  if (no) return avisar(no, 'mal');
+  const res = await N.enviarCaravana(uid, carga as Record<string, number>);
+  if (!res.ok) return avisar(/DEMASIADAS_CARAVANAS/.test(res.error) ? 'Ya tienes 3 caravanas en camino.' : D.textoErrorAsalto(res.error), 'mal');
+  estado.eco.rec[r] -= Math.floor(v);
+  avisar(`🐪 Caravana en camino hacia ${nombreDe(uid)} con ${textoRec(carga)}. ¡Cuidado con los asaltantes!`, 'bien');
+  guardar();
+  void refrescarCaravanas();
+}
+async function proponerTratadoUI(uid: string, clase: string, cantidad: number, recurso: Recurso) {
+  const tipo = clase === 'no-agresion' ? 'no-agresion' : 'tributo';
+  const r = await N.proponerTratado(uid, tipo, tipo === 'tributo' ? { recurso, cantidad: Math.floor(cantidad), paga: clase === 'tributo-el' ? 'el' : 'yo' } : {});
+  if (!r.ok) return avisar(/YA_HAY_TRATADO/.test(r.error) ? 'Ya tenéis (o habéis propuesto) un tratado así.' : D.textoErrorAsalto(r.error), 'mal');
+  avisar(`📜 Tratado propuesto a ${nombreDe(uid)}. Te llegará su respuesta al buzón.`, 'bien');
+  void refrescarTratados();
+}
+function pintarTratados() {
+  const yo = N.cuentaActual()?.uid ?? '';
+  const prop = tratados.filter((t) => t.estado === 'propuesto'), act = tratados.filter((t) => t.estado === 'activo');
+  const fila = (t: Tratado, botones: string, nota = '') => `<div class="carta tipo-mensaje"><div class="quien"><b>📜 ${esc(CO.textoTratado(t, yo, nombreDe))}</b><span class="rel">${nota}</span></div><div class="acciones-dip">${botones}</div></div>`;
+  $('reinos-tratados').innerHTML = `<p class="consejo">Tratados con otros reyes: la NO AGRESIÓN impide asaltaros (también vuestras caravanas); el TRIBUTO paga cada hora una cantidad de un recurso. Se proponen desde «Todos los reinos».</p>`
+    + (!tratados.length ? '<p class="vacio">No tienes tratados.</p>' : '')
+    + prop.map((t) => t.b === yo
+      ? fila(t, `<button class="mini primario" data-mundo="aceptar" data-id="${t.id}" data-test="trat-aceptar">Aceptar</button><button class="mini" data-mundo="rechazar" data-id="${t.id}">Rechazar</button>`, 'te lo proponen')
+      : fila(t, `<button class="mini" data-mundo="romper" data-id="${t.id}">Retirar</button>`, 'esperando respuesta')).join('')
+    + act.map((t) => fila(t, `<button class="mini peligro" data-mundo="romper" data-id="${t.id}">Romper</button>`, 'en vigor')).join('');
+}
+$('dlg-reinos').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-mundo]');
+  if (!b || b.disabled) return;
+  const a = b.dataset.mundo!, uid = b.dataset.uid ?? '', id = Number(b.dataset.id);
+  const val = (sel: string) => b.parentElement!.querySelector<HTMLInputElement | HTMLSelectElement>(sel)?.value ?? '';
+  if (a === 'caravana') void enviarCaravanaUI(uid, val('[data-car-r]') as Recurso, Number(val('[data-car-v]')));
+  else if (a === 'tratado') void proponerTratadoUI(uid, val('[data-trat]'), Number(val('[data-trat-v]')), val('[data-trat-r]') as Recurso);
+  else if (a === 'aceptar' || a === 'rechazar') void N.responderTratado(id, a === 'aceptar').then((r) => { if (!r.ok) avisar(D.textoErrorAsalto(r.error), 'mal'); else avisar(a === 'aceptar' ? '📜 Tratado en vigor.' : 'Tratado rechazado.', a === 'aceptar' ? 'bien' : ''); void refrescarTratados(); });
+  else if (a === 'romper') void N.romperTratado(id).then((r) => { if (!r.ok) avisar(D.textoErrorAsalto(r.error), 'mal'); else avisar('Tratado roto.'); void refrescarTratados(); });
+});
+/** Caravana en el mapa: un carro con cajas tirado por un raptor de carga, con banderín. */
+function dibujarCaravana(k: Caravana) {
+  const p = CO.posicionCaravana(k, Date.now());
+  const [sx, sy] = aPantalla(cam, p.x, p.y);
+  if (p.llegada || sx < -40 || sy < -40 || sx > cam.W + 40 || sy > cam.H + 40) return;
+  const s = cam.s;
+  if (s < 5) { ctx.fillStyle = k.asaltada ? '#8a8f98' : '#e8b84e'; ctx.fillRect(sx - 2 * dpr, sy - 2 * dpr, 4 * dpr, 4 * dpr); return; }
+  const kk = Math.max(1, s / TS) * 1.4, m = p.mira, paso = Math.floor(performance.now() / 180) % 2;
+  const R = (col: string, a: number, b: number, w: number, h: number) => { ctx.fillStyle = col; ctx.fillRect(Math.round(sx + (m > 0 ? a : -a - w) * kk), Math.round(sy + b * kk), Math.ceil(w * kk), Math.ceil(h * kk)); };
+  R('rgba(0,0,0,0.25)', -10, -1, 22, 3);
+  // carro
+  R('#2a1c14', -10, -9, 13, 6); R('#9a6b3c', -9, -8, 11, 4);
+  R(k.asaltada ? '#6e6a62' : '#c8901c', -8, -13, 4, 4); R(k.asaltada ? '#5e5a54' : '#b8322e', -4, -12, 4, 3); R('#2f6fb0', -7, -15, 3, 2);
+  R('#2a1c14', -9, -4, 4, 4); R('#2a1c14', -2, -4, 4, 4); R('#cdb994', -8, -3, 2, 2); R('#cdb994', -1, -3, 2, 2);
+  // banderín
+  R('#2a1c14', -10, -20, 1, 11); R('#e8b84e', -9, -20, 4, 3);
+  // raptor de carga
+  R('#2a1c14', 4, -9, 8, 5); R('#5e8a3c', 5, -8, 6, 3); R('#5e8a3c', 10, -12, 3, 4); R('#2a1c14', 12, -11, 2, 1);
+  R('#3f5e28', paso ? 5 : 7, -4, 1, 4); R('#3f5e28', paso ? 9 : 7, -4, 1, 4);
+  if (s >= 10) rotulo(`🐪 ${k.deNombre} → ${k.paraNombre}${k.asaltada ? ' (asaltada)' : ''}`, sx, sy - 24 * kk, 11, k.asaltada ? '#cdb994' : '#ffe6a8');
+}
+let firmaReinos = '';
+function abrirReinos() { $('dlg-reinos').hidden = false; firmaReinos = ''; pintarReinos(); A.sonar('menu-abrir'); }
+function cerrarReinos() { $('dlg-reinos').hidden = true; }
+function pintarReinos() {
+  const dlg = $('dlg-reinos');
+  if (dlg.hidden) return;
+  if (pestanaReinos !== 'conectados') { const fp = firmaPestana(); if (fp !== firmaReinos) { firmaReinos = fp; pintarPestanaExtra(); } return; }
+  const lista = red.lista();
+  const firma = red.estado + lista.map((o) => o.id + relacionCon(o.uid) + (motivoNoAsaltar(o) ?? '') + (o.ciudad?.nombre ?? '')).join('|');
+  if (firma === firmaReinos) return;
+  firmaReinos = firma;
+  const opciones = E.RECURSOS.map((r) => `<option value="${r}">${E.NOMBRE_RECURSO[r]}</option>`).join('');
+  $('reinos-lista').innerHTML = !red.enLinea
+    ? `<p class="vacio">${red.estado === 'conectando' ? 'Conectando con el mundo…' : 'Sin conexión: no se ve a otros reyes ahora mismo.'}</p>`
+    : !lista.length ? '<p class="vacio">Ahora mismo no hay más reyes conectados. Cuando entren, aparecerán aquí.</p>'
+    : lista.map((o) => {
+      const rel = relacionCon(o.uid), no = motivoNoAsaltar(o);
+      const dist = Math.round(Math.hypot(o.x - estado.rey.x, o.y - estado.rey.y));
+      const btn = (acc: string, txt: string, clase = '', extra = '') => `<button class="mini ${clase}" data-dip="${acc}" data-id="${o.id}" data-test="dip-${acc}" ${extra}>${txt}</button>`;
+      const acciones = rel === 'paz' ? btn('proponer-alianza', 'Proponer alianza') + btn('declarar-guerra', 'Declarar guerra', 'peligro')
+        : rel === 'alianza' ? btn('romper-alianza', 'Romper alianza')
+        : btn('proponer-paz', 'Proponer paz') + btn('asaltar', '⚔ Asaltar su ciudad', 'primario', no ? `disabled title="${esc(no)}"` : '');
+      return `<div class="reino-fila rel-${rel}">
+        <div class="quien"><b>${esc(o.nombre)}</b><span class="rel">${D.NOMBRE_RELACION[rel]}</span></div>
+        <div class="datos">${o.ciudad ? `Ciudad: ${esc(o.ciudad.nombre)} (nv ${o.ciudad.nivel})` : 'Sin ciudad'} · a ${dist} casillas · fuerza ${o.fuerza ?? 0} · defensa ${o.defensa ?? 0}</div>
+        ${rel === 'guerra' && no ? `<div class="motivo">${esc(no)}</div>` : ''}
+        <div class="acciones-dip">${acciones}${btn('ir', 'Ir a verlo')}</div>
+        <div class="regalo"><select data-reg="${o.id}">${opciones}</select><input type="number" min="1" step="10" value="100" data-regv="${o.id}" />${btn('regalo', '🎁 Regalar')}</div>
+      </div>`;
+    }).join('');
+}
+$('dlg-reinos').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-dip]');
+  if (!b || b.disabled) return;
+  const o = jugadorPorPeer(b.dataset.id!);
+  if (!o) return;
+  const a = b.dataset.dip!;
+  if (a === 'asaltar') return asaltar(o);
+  if (a === 'ir') { cerrarReinos(); if (!camaraLibre()) return; cam.x = o.vx; cam.y = o.vy; if (zoomObjetivo < 10) zoomObjetivo = 24; return; }
+  if (a === 'regalo') {
+    const r = ($(`dlg-reinos`).querySelector(`[data-reg="${o.id}"]`) as HTMLSelectElement).value as Recurso;
+    const v = Math.floor(+($(`dlg-reinos`).querySelector(`[data-regv="${o.id}"]`) as HTMLInputElement).value);
+    const regalo = { [r]: v } as Partial<Record<Recurso, number>>;
+    if (!D.regaloValido(estado.eco.rec, regalo)) return avisar('No tienes tanto para regalar.', 'mal');
+    estado.eco.rec[r] -= v;
+    enviarDip(o, { a: 'regalo', rec: regalo });
+    avisar(`🎁 Has regalado ${v} ${E.NOMBRE_RECURSO[r].toLowerCase()} a ${o.nombre}`, 'bien');
+    guardar();
+    return;
+  }
+  const acc = { a } as AccionDip;
+  enviarDip(o, acc);
+  if (a === 'declarar-guerra' || a === 'romper-alianza') cambiarRelacion(o.uid, acc.a);
+  avisar(a === 'declarar-guerra' ? `⚔ Declaras la guerra a ${o.nombre}` : a === 'romper-alianza' ? `Rompes la alianza con ${o.nombre}` : `Propuesta enviada a ${o.nombre}`, a === 'declarar-guerra' ? 'mal' : '');
+});
+function responderPropuesta(si: boolean) {
+  const p = propuesta;
+  $('dlg-propuesta').hidden = true;
+  propuesta = null;
+  if (!p) return;
+  const acc = (si ? `aceptar-${p.tipo}` : `rechazar-${p.tipo}`) as AccionDip['a'];
+  enviarDip(p.o, { a: acc } as AccionDip);
+  if (si) { cambiarRelacion(p.o.uid, acc); avisar(p.tipo === 'alianza' ? `Ahora sois aliados de ${p.o.nombre}` : `Paz firmada con ${p.o.nombre}`, 'bien'); }
+}
+$('b-prop-si').onclick = () => responderPropuesta(true);
+$('b-prop-no').onclick = () => responderPropuesta(false);
+$('b-cerrar-reinos').onclick = () => cerrarReinos();
+$('red').onclick = () => abrirReinos();
+$('b-reinos').onclick = () => abrirReinos();
+function enviarChat() {
+  const i = $<HTMLInputElement>('chat-texto');
+  const t = i.value.trim().slice(0, 140);
+  if (!t) return;
+  if (!red.enLinea) return avisar('No hay nadie conectado ahora mismo.', 'mal');
+  red.enviar({ texto: t });
+  avisar(`💬 Tú: ${t}`, '');
+  i.value = '';
+}
+$('b-chat').onclick = () => enviarChat();
+let firmaRed = '';
+function pintarRed() {
+  const el = $('red');
+  const n = red.lista().length + 1;
+  const firma = red.estado + n + red.lista().map((o) => o.nombre).join();
+  if (firma === firmaRed) return;
+  firmaRed = firma;
+  const txt: Record<EstadoRed, string> = {
+    apagada: 'Sin conexión', conectando: 'Conectando…', anfitrion: `En línea · ${n}/${MAX_JUGADORES}`, cliente: `En línea · ${n}/${MAX_JUGADORES}`,
+    lleno: 'Mundo lleno', 'sin-red': 'Sin conexión',
+  };
+  el.className = red.enLinea ? 'en-linea' : red.estado === 'conectando' ? 'conectando' : '';
+  el.innerHTML = `<i></i>${txt[red.estado]}`;
+  el.title = red.enLinea
+    ? `Reyes conectados ahora:\n· ${miNombre()} (tú${red.estado === 'anfitrion' ? ', anfitrión' : ''})\n${red.lista().map((o) => '· ' + o.nombre).join('\n')}`
+    : 'El mundo es compartido: cuando haya otros reyes conectados los verás aquí (máximo 4 a la vez).';
+}
+/** Ciudades ajenas: las de la nube y las de los reyes conectados ahora (estas mandan, son más recientes). */
+function todasVecinas(): CiudadPublica[] {
+  const m = new Map<string, CiudadPublica>();
+  for (const v of vecinas) m.set(v.uid, v);
+  for (const o of red.lista()) if (o.ciudad && o.uid !== miUid()) m.set(o.uid, o.ciudad);
+  return [...m.values()];
+}
+
+// ---------------- Nube: partida y mundo compartido ----------------
+let listoParaGuardar = false;
+let firmaNube = '', nubeEnCurso = false, nubePronto = 0, nubeT = 0;
+let firmaCiudadPub = '', ciudadRechazada = '';
+/** Ciudades de los demás jugadores (se ven aunque no estén conectados). */
+let vecinas: CiudadPublica[] = [];
+let vecinasT = -1e9, vecinasCargadas = false;
+const firmaDatos = (d: ReturnType<typeof datosPartida>) =>
+  JSON.stringify({ ...d, t: 0, cam: 0, rey: [Math.round(d.rey.x / 8), Math.round(d.rey.y / 8)], eco: { ...d.eco, rec: E.RECURSOS.map((r) => Math.round(d.eco.rec[r] / 25)) }, mil: { ...d.mil, unidades: d.mil.unidades.map((u) => [u.id, u.tipo]), horda: 0 } });
+/** Pide un guardado en la nube en breve (tras fundar, construir, mejorar…). */
+function guardarNubePronto() { nubePronto = performance.now() + 1500; }
+async function guardarNube(forzar = false) {
+  if (!N.cuentaActual() || !listoParaGuardar || nubeEnCurso || nubeCaida) return;
+  const d = datosPartida();
+  const f = firmaDatos(d);
+  nubeT = performance.now();
+  if (!forzar && f === firmaNube) return;
+  nubeEnCurso = true;
+  try {
+    if (await N.guardarPartida(d)) {
+      firmaNube = f;
+      // la partida de invitado ya está a salvo en la cuenta
+      try { if (localStorage.getItem(CLAVE + '.subir') === N.cuentaActual()?.uid) { localStorage.removeItem(CLAVE + '.subir'); localStorage.removeItem(CLAVE); } } catch { /* nada */ }
+    }
+    await publicarMiCiudad();
+  } catch { /* sin red: se reintenta en el siguiente ciclo */ } finally { nubeEnCurso = false; }
+}
+/** Puntos del reino (clasificación y límite de asaltos). */
+function misPuntos() {
+  const c = estado.ciudad;
+  return c ? D.puntosReino({ edificios: estado.eco.edificios, castillo: c.nivel, era: E.eraDe(estado.eco), poblacion: estado.eco.poblacion }) : 0;
+}
+function miCiudadPublica(): N.MiCiudad | null {
+  const c = estado.ciudad;
+  if (!c) return null;
+  const eco = estado.eco;
+  return {
+    nombre: c.nombre, x: c.x, y: c.y, nivel: c.nivel, radio: c.radio, edificios: eco.edificios.filter((b) => b.obra <= 0 || b.nivel > 1).map((b) => ({ t: b.tipo, x: b.x, y: b.y, n: b.nivel })),
+    // v0.19: lo que ven los demás para la clasificación y para asaltarte sin conexión (recursos redondeados a decenas)
+    puntos: misPuntos(), defensa: miDefensa(), era: E.eraDe(eco),
+    riqueza: Object.fromEntries(E.RECURSOS.map((r) => [r, Math.floor(eco.rec[r] / 10) * 10])),
+  };
+}
+async function publicarMiCiudad(): Promise<N.ResultadoCiudad> {
+  const m = miCiudadPublica();
+  if (!m || !N.cuentaActual() || nubeCaida) return { ok: true };
+  const f = JSON.stringify([m, N.cuentaActual()!.nombre]);
+  if (f === firmaCiudadPub) return { ok: true };
+  const r = await N.publicarCiudad(m);
+  if (r.ok) { firmaCiudadPub = f; ciudadRechazada = ''; }
+  else if (r.cerca && ciudadRechazada !== r.cerca) {
+    // p. ej. una partida de invitado subida a la cuenta que cae junto a otra ciudad
+    ciudadRechazada = r.cerca;
+    avisar(`Tu ciudad está demasiado cerca de ${r.cerca}: no aparecerá en el mapa de los demás.`);
+  }
+  return r;
+}
+async function refrescarVecinas() {
+  vecinasT = performance.now();
+  const l = await N.listarCiudades();
+  if (!l) return;
+  const yo = N.cuentaActual()?.uid;
+  vecinas = l.filter((c) => c.uid !== yo);
+  vecinasCargadas = true;
+  if (enInicio) pintarCuentaInicio();
+}
+/** Cada fotograma: guardados pendientes y lista de vecinas cada 30 s. */
+function cicloNube() {
+  const t = performance.now();
+  if (nubePronto && t >= nubePronto) { nubePronto = 0; void guardarNube(); }
+  else if (t - nubeT > 15000) void guardarNube();
+  if (N.nubeConfigurada && t - vecinasT > 30000) void refrescarVecinas();
+  if (N.nubeConfigurada && !enInicio && t - buzonT > 60000) void refrescarBuzon();
+  if (N.nubeConfigurada && !enInicio && t - tratadosT > 60000) void refrescarTratados();
+  if (N.nubeConfigurada && !enInicio && t - caravanasT > 20000) void refrescarCaravanas();
+  if (N.nubeConfigurada && !enInicio) avisoCaravanas();
+}
+function guardarAlCerrar() {
+  guardarLocal();
+  if (N.cuentaActual() && listoParaGuardar && !nubeCaida) N.guardarAlCerrar(datosPartida());
+}
+
+/** Si el Rey ha quedado en una casilla imposible, buscar la tierra transitable más cercana. */
+function asegurarSuelo() {
+  const { x, y } = estado.rey;
+  if (M.VELOCIDAD[M.tipoEn(x, y)] > 0) return;
+  for (let r = 1; r < 400; r++)
+    for (let a = 0; a < 32; a++) {
+      const nx = Math.floor(x + Math.cos((a / 32) * Math.PI * 2) * r), ny = Math.floor(y + Math.sin((a / 32) * Math.PI * 2) * r);
+      const t = M.tipoEn(nx, ny);
+      if (M.VELOCIDAD[t] > 0 && t !== T.RIO) { estado.rey.x = nx + 0.5; estado.rey.y = ny + 0.5; return; }
+    }
+}
+
+// ---------------- Lienzo ----------------
+const canvas = $<HTMLCanvasElement>('juego');
+const ctx = canvas.getContext('2d')!;
+let dpr = 1;
+function redimensionar() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.floor(innerWidth * dpr);
+  canvas.height = Math.floor(innerHeight * dpr);
+  cam.W = canvas.width;
+  cam.H = canvas.height;
+}
+addEventListener('resize', redimensionar);
+const aMundo = (px: number, py: number) => ({ x: cam.x + (px * dpr - cam.W / 2) / cam.s, y: cam.y + (py * dpr - cam.H / 2) / cam.s });
+
+// ---------------- Entrada ----------------
+const teclas = new Set<string>();
+const escribiendo = () => document.activeElement instanceof HTMLInputElement && ['text', 'email', 'password'].includes(document.activeElement.type);
+addEventListener('keydown', (e) => {
+  if (!$('dlg-cuenta').hidden) {
+    if (e.code === 'Escape') cerrarCuenta();
+    else if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); void enviarCuenta(); }
+    return;
+  }
+  if (escribiendo()) {
+    if (e.code === 'Enter') confirmarFundar();
+    if (e.code === 'Escape') cerrarFundar();
+    return;
+  }
+  if (!$('dlg-opciones').hidden) { if (e.code === 'Escape' || e.code === 'KeyO') cerrarOpciones(); return; }
+  if (!$('dlg-reinos').hidden) {
+    if (e.code === 'Escape' || (e.code === 'KeyR' && !escribiendo())) cerrarReinos();
+    else if (e.code === 'Enter' && document.activeElement === $('chat-texto')) enviarChat();
+    return;
+  }
+  if (!$('dlg-trucos').hidden) { if (e.code === 'Escape' || e.code === 'F9') { e.preventDefault(); $('dlg-trucos').hidden = true; } return; }
+  if (!$('dlg-ayuda').hidden) { if (['Escape', 'KeyH', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); cerrarAyuda(); } return; }
+  if (enInicio) { if (e.code === 'Enter' || e.code === 'Space') jugar(); return; }
+  if (e.code === 'KeyO') abrirOpciones();
+  if (e.code === 'KeyH' || e.code === 'F1') { e.preventDefault(); abrirAyuda(); }
+  if (e.code === 'KeyQ') verCiudad();
+  if (e.code === 'KeyR') abrirReinos();
+  if (e.code === 'KeyK') alternarCaminos();
+  if (e.code === 'F9') { e.preventDefault(); abrirTrucos(); }
+  teclas.add(e.code);
+  if (e.code === 'KeyV') cambiarModo();
+  if (e.code === 'KeyF') abrirFundar();
+  if (e.code === 'KeyB') alternarMenu();
+  if (e.code === 'KeyG') cambiarOrden();
+  if (e.code === 'KeyE') accion();
+  if ((e.code === 'Space' || e.code === 'KeyJ') && !e.repeat) atacarRey();
+  if (e.code === 'KeyX' && !e.repeat) hachazo();
+  if (e.code === 'KeyM') alternarMontura();
+  if (e.code === 'KeyC' || e.code === 'Home') irAlRey();
+  if (e.code === 'Escape' && pintandoCamino) { alternarCaminos(false); return; }
+  if (e.code === 'Escape') { if (colocando) colocando = null; else { seleccionar(null); cerrarMenu(); } }
+  if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomObjetivo = Math.min(S_MAX, zoomObjetivo * 1.4);
+  if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomObjetivo = Math.max(S_MIN, zoomObjetivo / 1.4);
+  const dig = /^Digit([0-9])$/.exec(e.code);
+  if (dig && !$('menu-construir').hidden) { const t = E.ORDEN_ED[(+dig[1] + 9) % 10 + (teclas.has('ShiftLeft') ? 10 : 0)]; if (t) elegirEdificio(t); }
+  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+});
+addEventListener('keyup', (e) => teclas.delete(e.code));
+addEventListener('blur', () => teclas.clear());
+
+// ---------------- Administrador y trucos (v0.16) ----------------
+const ADMIN_EMAIL = 'andreuplca@gmail.com';
+const HASH_ADMIN = 'cd2001593e13c43eb1b0f5e24ad04364d7953bdafe5a012cd1031d417c8b4730';
+const trucos = { libre: false, dios: false, rapido: false };
+function esAdmin() {
+  if (N.cuentaActual()?.email?.toLowerCase() === ADMIN_EMAIL) return true;
+  try { return localStorage.getItem(CLAVE + '.admin') === HASH_ADMIN; } catch { return false; }
+}
+async function probarCodigoAdmin(codigo: string) {
+  const datos = new TextEncoder().encode('era-admin:' + codigo.trim().toLowerCase());
+  const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', datos))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  if (h !== HASH_ADMIN) return false;
+  try { localStorage.setItem(CLAVE + '.admin', h); } catch { /* nada */ }
+  return true;
+}
+function abrirTrucos() {
+  if (!esAdmin()) return;
+  $('dlg-trucos').hidden = false;
+  pintarTrucos();
+}
+function pintarTrucos() {
+  const t = trucos;
+  $('trucos-estado').innerHTML = `Mundo: semilla <b>${M.SEMILLA}</b>${M.SEMILLA === M.SEMILLA_ORIGINAL ? ' (original)' : ''} · Era <b>${E.eraDe(estado.eco)}</b> · ${t.libre ? '🔓 todo desbloqueado' : ''} ${t.dios ? '🛡 invulnerable' : ''} ${t.rapido ? '⚡ rápido' : ''}`;
+}
+async function truco(accion: string) {
+  const eco = estado.eco, c = estado.ciudad;
+  switch (accion) {
+    case 'recursos': for (const r of E.RECURSOS) eco.rec[r] += 10000; eco.poblacion = Math.max(eco.poblacion, 40); avisar('+10.000 de todo', 'bien'); break;
+    case 'era': if (eco.era === 5) break; eco.era = E.eraDe(eco) + 1; firmaMenu = ''; avisar(`Ahora: ${E.ERAS[eco.era - 1].nombre}`, 'bien'); break;
+    case 'castillo': if (c) { c.nivel = 3; c.radio = E.CASTILLO[2].radio; avisar('Castillo a nivel 3', 'bien'); } break;
+    case 'obras': for (const b of eco.edificios) b.obra = 0; avisar('Obras terminadas', 'bien'); break;
+    case 'libre': trucos.libre = !trucos.libre; firmaMenu = ''; break;
+    case 'dios': trucos.dios = !trucos.dios; break;
+    case 'rapido': trucos.rapido = !trucos.rapido; break;
+    case 'horda': estado.mil.horda.proxima = 0; avisar('¡Horda ahora!', 'mal'); break;
+    case 'inicio': { const [x, y] = M.inicio(); estado.rey.x = x + 0.5; estado.rey.y = y + 0.5; irAlRey(); break; }
+    case 'lejos': { estado.rey.x = 1500 + Math.random() * (M.ANCHO - 3000); estado.rey.y = 1500 + Math.random() * (M.ALTO - 3000); asegurarSuelo(); irAlRey(); break; }
+    case 'borrar':
+    case 'cero': {
+      if (!confirm('¿EMPEZAR DE CERO? Se borra tu partida (también la de la nube) y tu ciudad desaparece del mapa. El Rey vuelve al inicio y podrás elegir otra vez dónde poner tu castillo.')) return;
+      listoParaGuardar = false;
+      $('dlg-trucos').hidden = true;
+      avisar('Borrando tu partida…');
+      if (N.cuentaActual() && N.nubeConfigurada) {
+        await N.borrarCiudad().catch(() => {});
+        if (!(await N.borrarPartida().catch(() => false))) { avisar('No se pudo borrar la partida de la nube. Inténtalo otra vez.', 'mal'); listoParaGuardar = true; return; }
+      }
+      try {
+        // la copia local de la cuenta y la de invitado (si no, una cuenta sin partida adoptaría la de invitado)
+        for (const k of [claveLocal(), CLAVE, CLAVE + '.subir']) localStorage.removeItem(k);
+      } catch { /* nada */ }
+      location.reload();
+      return;
+    }
+    case 'nuevo-mundo':
+    case 'mundo-original': {
+      const nueva = accion === 'nuevo-mundo' ? 1 + Math.floor(Math.random() * 2_000_000_000) : M.SEMILLA_ORIGINAL;
+      if (!confirm(accion === 'nuevo-mundo' ? '¿RESETEAR EL MAPA? Se genera un mundo nuevo y tu partida empieza de cero.' : '¿Volver al mundo original? Tu partida empieza de cero.')) return;
+      // con la nube, para todos; si no, en este navegador
+      if (N.cuentaActual() && N.nubeConfigurada) await N.nuevoMundoParaTodos(nueva);
+      listoParaGuardar = false;
+      try { localStorage.setItem(M.CLAVE_SEMILLA, String(nueva)); localStorage.removeItem(claveLocal()); } catch { /* nada */ }
+      location.reload();
+      return;
+    }
+  }
+  pintarTrucos();
+  guardar();
+}
+/** Cada fotograma: los trucos que duran. */
+function aplicarTrucos() {
+  if (trucos.dios) { estado.mil.rey.muerto = 0; estado.mil.rey.vida = C.vidaRey(estado.mil); }
+}
+$('dlg-trucos').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-truco]');
+  if (b) void truco(b.dataset.truco!);
+});
+$('b-cerrar-trucos').onclick = () => { $('dlg-trucos').hidden = true; };
+$('b-admin').onclick = async () => {
+  const ok = await probarCodigoAdmin($<HTMLInputElement>('codigo-admin').value);
+  $<HTMLInputElement>('codigo-admin').value = '';
+  if (!ok) return avisar('Código incorrecto.', 'mal');
+  avisar('Modo administrador activado: F9 abre los trucos.', 'bien');
+  pintarOpcionesAdmin();
+};
+$('b-abrir-trucos').onclick = () => { cerrarOpciones(); abrirTrucos(); };
+function pintarOpcionesAdmin() {
+  const a = esAdmin();
+  $('op-admin-codigo').hidden = a;
+  $('b-abrir-trucos').hidden = !a;
+}
+/** La nube manda en la semilla: si ha cambiado (el administrador reseteó el mapa), se adopta y se recarga. */
+async function sincronizarSemilla() {
+  const s = await N.leerSemillaMundo();
+  if (!s || s === M.SEMILLA) return;
+  try {
+    localStorage.setItem(M.CLAVE_SEMILLA, String(s));
+    localStorage.removeItem(claveLocal());
+  } catch { return; }
+  location.reload();
+}
+
+// ---------------- Caminos, tráfico y ciudadanos ----------------
+let pintandoCamino = false;
+let borrandoCamino = false;
+let analisisVial: K.Analisis = { vial: new Map(), rutas: new Map(), carga: new Map(), atascos: new Set() };
+let vialT = 0, firmaVial = '';
+const caminos = () => new Set(estado.eco.caminos ?? []);
+function hayCamino(x: number, y: number) { return (estado.eco.caminos ?? []).includes(K.clave(x, y)); }
+function motivoNoCamino(x: number, y: number): string | null {
+  const c = estado.ciudad;
+  if (!c) return 'Primero funda tu ciudad.';
+  if (Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) > c.radio + 6) return 'Demasiado lejos de tu territorio.';
+  const t = M.tipoEn(x, y);
+  if (M.VELOCIDAD[t] <= 0 || t === T.RIO) return 'Ahí no se puede hacer camino.';
+  const r = rectCastillo(c);
+  if (x >= r.x && x < r.x + 3 && y >= r.y - 1 && y < r.y + 3) return 'Ahí está el castillo.';
+  if (estado.eco.edificios.some((b) => x >= b.x && x < b.x + 2 && y >= b.y && y < b.y + 2)) return 'Ahí hay un edificio.';
+  return null;
+}
+function ponerCamino(x: number, y: number) {
+  if (hayCamino(x, y) || motivoNoCamino(x, y)) return false;
+  if (!E.pagar(estado.eco, K.COSTE_CAMINO)) { avisar('Te falta piedra para el camino (2 por casilla).', 'mal'); pintandoCamino = false; actualizarBotones(); return false; }
+  (estado.eco.caminos ??= []).push(K.clave(x, y));
+  firmaVial = '';
+  return true;
+}
+function quitarCamino(x: number, y: number) {
+  const l = estado.eco.caminos ?? [], i = l.indexOf(K.clave(x, y));
+  if (i < 0) return false;
+  l.splice(i, 1);
+  estado.eco.rec.piedra += K.COSTE_CAMINO.piedra;
+  firmaVial = '';
+  return true;
+}
+function alternarCaminos(si?: boolean) {
+  if (!estado.ciudad) return avisar('Primero funda tu ciudad.', 'mal');
+  pintandoCamino = si ?? !pintandoCamino;
+  colocando = null;
+  if (pintandoCamino) { cerrarMenu(); avisar('Caminos: haz clic y arrastra para pintar (2 de piedra por casilla). Clic sobre un camino lo quita. Esc para salir.', ''); if (zoomObjetivo < 12) zoomObjetivo = 24; }
+  actualizarBotones();
+}
+/** Recalcula conexiones y tráfico (cada 2 s o al cambiar algo) y lo aplica a la producción. */
+function actualizarVial(dt: number) {
+  const c = estado.ciudad;
+  vialT += dt;
+  if (!c) return;
+  const firma = (estado.eco.caminos ?? []).length + '|' + estado.eco.edificios.map((b) => b.id + ':' + b.nivel + ':' + (b.obra > 0)).join(',') + '|' + E.eraDe(estado.eco);
+  if (firma === firmaVial && vialT < 2) return;
+  vialT = 0;
+  firmaVial = firma;
+  analisisVial = K.analizar(caminos(), rectCastillo(c), estado.eco.edificios, E.eraDe(estado.eco));
+  for (const b of estado.eco.edificios) b.vial = analisisVial.vial.get(b.id) ?? 1;
+  repartirCiudadanos();
+}
+// ciudadanos que van y vienen por las rutas (solo se dibujan; el efecto está en vial)
+interface Ciudadano { ruta: [number, number][]; t: number; vel: number; ropa: number; vuelta: boolean }
+let ciudadanos: Ciudadano[] = [];
+function repartirCiudadanos() {
+  const c = estado.ciudad;
+  if (!c) { ciudadanos = []; return; }
+  const viejos = ciudadanos;
+  ciudadanos = [];
+  const tope = Math.min(60, Math.max(4, Math.floor(estado.eco.poblacion / 1.5)));
+  for (const b of estado.eco.edificios) {
+    if (b.obra > 0 || ciudadanos.length >= tope) continue;
+    const r = analisisVial.rutas.get(b.id);
+    const puerta: [number, number] = [b.x + 1, b.y + 2.2], casa: [number, number] = [c.x, c.y + 1.6];
+    // con camino van por él; sin camino, campo a través (y se nota en la producción)
+    const pts: [number, number][] = r && r.length ? [casa, ...r.map((k) => { const [x, y] = K.deClave(k); return [x + 0.5, y + 0.6] as [number, number]; }), puerta] : [casa, puerta];
+    const n = Math.min(3, Math.ceil(K.viajeros(b) / 3));
+    for (let i = 0; i < n && ciudadanos.length < tope; i++) ciudadanos.push({ ruta: pts, t: viejos[ciudadanos.length]?.t ?? Math.random(), vel: 0.9 + Math.random() * 0.4, ropa: Math.floor(Math.random() * NUM_HABITANTES), vuelta: Math.random() < 0.5 });
+  }
+}
+function moverCiudadanos(dt: number) {
+  for (const p of ciudadanos) {
+    const L = p.ruta.length - 1;
+    if (L <= 0) continue;
+    // en un tramo atascado andan mucho más despacio
+    const i = Math.min(L - 1, Math.floor(p.t * L));
+    const [x, y] = p.ruta[i];
+    const atasco = analisisVial.atascos.has(K.clave(Math.floor(x), Math.floor(y))) ? 0.25 : 1;
+    p.t += ((p.vuelta ? -1 : 1) * dt * 1.6 * p.vel * atasco) / Math.max(4, L);
+    if (p.t >= 1) { p.t = 1; p.vuelta = true; }
+    if (p.t <= 0) { p.t = 0; p.vuelta = false; }
+  }
+}
+const ROPA = ['#b8322e', '#2f6fb0', '#3f7a4a', '#c8901c', '#7a4a8a', '#e09a4c'];
+function dibujarCiudadano(p: Ciudadano) {
+  const L = p.ruta.length - 1, f = p.t * L, i = Math.min(L - 1, Math.floor(f)), u = f - i;
+  const [ax, ay] = p.ruta[i], [bx, by] = p.ruta[i + 1];
+  const x = ax + (bx - ax) * u, y = ay + (by - ay) * u;
+  const s = cam.s;
+  const [sx, sy] = aPantalla(cam, x, y);
+  if (sx < -20 || sy < -20 || sx > cam.W + 20 || sy > cam.H + 20) return;
+  if (s < 8) { ctx.fillStyle = ROPA[p.ropa % ROPA.length]; ctx.fillRect(sx - 1 * dpr, sy - 1 * dpr, 2 * dpr, 2 * dpr); return; }
+  // como el Rey: 16×16, mira hacia donde anda (de ida o de vuelta) y alterna los pies
+  let dx = bx - ax, dy = by - ay;
+  if (p.vuelta) { dx = -dx; dy = -dy; }
+  const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 3) : dy > 0 ? 0 : 1;
+  const k = Math.max(1, s / TS) * 0.85, paso = Math.floor(performance.now() / 170 + p.ropa) % 2;
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.beginPath(); ctx.ellipse(sx, sy, 4 * k, 1.6 * k, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.drawImage(habitante[p.ropa % NUM_HABITANTES][dir][paso], Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
+}
+/** Los caminos se dibujan encima del mapa (cambian a menudo): tierra o empedrado; rojo si hay atasco. */
+function dibujarCaminos() {
+  const l = estado.eco.caminos;
+  if (!l?.length || cam.s < 1.5) return;
+  const s = cam.s, piedra = E.eraDe(estado.eco) >= 2, set = new Set(l);
+  for (const k of l) {
+    const [x, y] = K.deClave(k);
+    const [px, py] = aPantalla(cam, x, y);
+    if (px < -s || py < -s || px > cam.W + s || py > cam.H + s) continue;
+    const m = Math.max(1, s * 0.14);
+    ctx.fillStyle = piedra ? '#a89e8e' : '#b8915c';
+    ctx.fillRect(px + m, py + m, s - 2 * m, s - 2 * m);
+    if (set.has(K.clave(x + 1, y))) ctx.fillRect(px + s - m - 1, py + m, 2 * m + 2, s - 2 * m);
+    if (set.has(K.clave(x, y + 1))) ctx.fillRect(px + m, py + s - m - 1, s - 2 * m, 2 * m + 2);
+    if (s >= 10) {
+      ctx.fillStyle = piedra ? '#8a8072' : '#9a7448';
+      for (let i = 0; i < 3; i++) ctx.fillRect(px + s * (0.25 + 0.25 * i) + ((x * 7 + i * 3) % 3), py + s * (0.3 + ((y + i) % 3) * 0.2), Math.max(1, s / 10), Math.max(1, s / 10));
+    }
+    const carga = analisisVial.carga.get(k) ?? 0, cap = K.capacidadCamino(E.eraDe(estado.eco));
+    if (carga > cap * 0.75) {
+      ctx.fillStyle = carga > cap ? `rgba(220,50,30,${Math.min(0.55, 0.25 + (carga / cap - 1) * 0.3)})` : 'rgba(240,180,40,0.28)';
+      ctx.fillRect(px + m, py + m, s - 2 * m, s - 2 * m);
+    }
+  }
+}
+
+// ---------------- Espada del Rey y talar ----------------
+const golpesArbol = new Map<string, number>();
+const GOLPES_ARBOL = 3, MADERA_ARBOL = 12;
+let avisoTala = false;
+/** Arma que lleva el Rey en la mano (la última que ha usado): espada para pelear, hacha para talar. */
+let armaRey: 'espada' | 'hacha' = 'espada';
+/** Dirección hacia el ratón (o el dedo) desde el Rey; null si no hay ratón sobre el mapa. */
+function haciaRaton(p = raton): [number, number] | null {
+  if (!p) return null;
+  const r = estado.rey, dx = p.x - r.x, dy = p.y - (r.y - 0.4);
+  return Math.hypot(dx, dy) > 0.05 ? [dx, dy] : null;
+}
+/** El Rey se gira hacia un vector (para que el sprite mire hacia donde golpea). */
+function mirarHacia(v: [number, number]) {
+  const r = estado.rey, [dx, dy] = v;
+  if (Math.abs(dx) > Math.abs(dy)) r.dir = dx > 0 ? 2 : 3; else r.dir = dy > 0 ? 0 : 1;
+  if (Math.abs(dx) > 0.2) reyMiraIzq = dx < 0;
+}
+/** ESPADA: golpea a los enemigos y bestias del arco de delante (hacia el ratón si se usa el ratón). */
+function atacarRey(hacia?: [number, number] | null) {
+  if (enInicio || estado.mil.rey.muerto > 0) return;
+  const r = estado.rey;
+  if (hacia) mirarHacia(hacia);
+  const n = C.espadazo(estado.mil, r, r.dir, hacia?.[0], hacia?.[1], (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0);
+  if (n < 0) return; // recargando
+  armaRey = 'espada';
+  A.sonar(n ? 'golpe' : 'clic', n ? 0.9 : 0.5);
+}
+/** HACHA: tala el árbol de delante (3 hachazos = +12 madera). Con la espada no se tala. */
+function hachazo(hacia?: [number, number] | null) {
+  if (enInicio || estado.mil.rey.muerto > 0) return;
+  const r = estado.rey, m = estado.mil.rey;
+  if (m.cd > 0) return;
+  if (hacia) mirarHacia(hacia);
+  m.cd = 0.4; m.tajo = 0.22;
+  armaRey = 'hacha';
+  let [vx, vy] = C.vectorDir(r.dir);
+  if (hacia) { const l = Math.hypot(hacia[0], hacia[1]); vx = hacia[0] / l; vy = hacia[1] / l; }
+  m.angulo = Math.atan2(vy, vx);
+  // el árbol: donde apunta el ratón si está al alcance, si no el que tenga delante
+  const objetivos: [number, number][] = [];
+  if (hacia && raton && Math.hypot(hacia[0], hacia[1]) < 2.6) objetivos.push([Math.floor(raton.x), Math.floor(raton.y)]);
+  for (const d of [0.9, 1.5, 2.1]) objetivos.push([Math.floor(r.x + vx * d), Math.floor(r.y - 0.2 + vy * d)]);
+  for (const [x, y] of objetivos) {
+    if (!M.esArbolado(M.tipoEn(x, y))) continue;
+    const k = x + ',' + y, g = (golpesArbol.get(k) ?? 0) + 1;
+    golpesArbol.set(k, g);
+    A.sonar('golpe', 0.7);
+    if (g >= GOLPES_ARBOL) {
+      golpesArbol.delete(k);
+      M.talar(x, y);
+      invalidar(x, y);
+      sumarMadera(MADERA_ARBOL);
+      if (!avisoTala) { avisoTala = true; avisar(`¡Árbol talado! +${MADERA_ARBOL} madera. Los bosques vuelven a crecer con el tiempo.`, 'bien'); }
+      guardar();
+    }
+    return;
+  }
+  A.sonar('clic', 0.4);
+}
+function sumarMadera(v: number) {
+  const cap = estado.ciudad ? E.capacidad(estado.eco, estado.ciudad) : 500;
+  estado.eco.rec.madera = Math.min(Math.max(cap, estado.eco.rec.madera), estado.eco.rec.madera + v);
+}
+/** Los aserraderos talan los árboles de alrededor (sus leñadores) y su rendimiento sigue al bosque que queda. */
+let talaT = 0;
+function talarAserraderos(dt: number) {
+  talaT += dt;
+  if (talaT < 5) return;
+  talaT = 0;
+  for (const [x, y] of M.rebrotar()) invalidar(x, y);
+  for (const b of estado.eco.edificios) {
+    if (b.tipo !== 'aserradero' || !E.activo(b)) continue;
+    // un árbol cada ~25 s por nivel (5 s × probabilidad)
+    if (Math.random() < 0.2 * b.nivel) {
+      for (let i = 0; i < 12; i++) {
+        const x = b.x + Math.floor((Math.random() - 0.4) * 10), y = b.y + Math.floor((Math.random() - 0.4) * 10);
+        if (M.talar(x, y)) { invalidar(x, y); break; }
+      }
+    }
+    b.factor = E.factorTerreno('aserradero', b.x, b.y, M.tipoEn);
+  }
+}
+
+function cambiarModo(m?: 'rey' | 'aerea') {
+  estado.modo = m ?? (estado.modo === 'rey' ? 'aerea' : 'rey');
+  actualizarBotones();
+}
+/** C / Inicio: lleva la cámara al Rey. La vista solo cambia con la V (v0.18). */
+function irAlRey() {
+  cam.x = estado.rey.x; cam.y = estado.rey.y;
+  if (zoomObjetivo < 16) zoomObjetivo = 32;
+}
+/** En el modo Rey la cámara va pegada a él: para moverla hay que pasar a la vista aérea con la V. */
+function camaraLibre() {
+  if (estado.modo === 'aerea') return true;
+  avisar('Estás en modo Rey: pulsa V para la vista aérea y mover la cámara.');
+  return false;
+}
+/** Botón del ratón pulsado en modo Rey (mantenerlo = seguir golpeando). */
+let botonRey = -1;
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  zoomAlrededor(Math.exp(-e.deltaY * 0.0016), e.clientX * dpr, e.clientY * dpr);
+}, { passive: false });
+
+function zoomAlrededor(f: number, px: number, py: number) {
+  const nuevo = Math.max(S_MIN, Math.min(S_MAX, zoomObjetivo * f));
+  if (estado.modo === 'aerea') {
+    const wx = cam.x + (px - cam.W / 2) / cam.s, wy = cam.y + (py - cam.H / 2) / cam.s;
+    cam.s = nuevo;
+    cam.x = wx - (px - cam.W / 2) / cam.s;
+    cam.y = wy - (py - cam.H / 2) / cam.s;
+  }
+  zoomObjetivo = nuevo;
+}
+
+const punteros = new Map<number, { x: number; y: number }>();
+let arrastre: { x: number; y: number; cx: number; cy: number; movido: boolean } | null = null;
+let pellizco: { d: number } | null = null;
+canvas.addEventListener('pointerdown', (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  raton = aMundo(e.clientX, e.clientY);
+  if (punteros.size === 1 && pintandoCamino && e.button === 0) {
+    const tx = Math.floor(raton.x), ty = Math.floor(raton.y);
+    borrandoCamino = hayCamino(tx, ty);
+    if (borrandoCamino) quitarCamino(tx, ty); else if (!ponerCamino(tx, ty)) { const no = motivoNoCamino(tx, ty); if (no && !hayCamino(tx, ty)) avisar(no, 'mal'); }
+    arrastre = null;
+    return;
+  }
+  // MODO REY = controles de JRPG: clic izquierdo espada, clic derecho hacha (en táctil, tocar un árbol = hacha)
+  if (estado.modo === 'rey' && punteros.size === 1 && !colocando && !enInicio) {
+    const v = haciaRaton(raton);
+    const arbol = !!raton && M.esArbolado(M.tipoEn(raton.x, raton.y)) && !!v && Math.hypot(v[0], v[1]) < 2.6;
+    if (e.button === 2 || (e.pointerType !== 'mouse' && arbol)) { botonRey = 2; hachazo(v); } else if (e.button === 0) { botonRey = 0; atacarRey(v); }
+    arrastre = null;
+    return;
+  }
+  if (punteros.size === 1) arrastre = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, movido: false };
+  if (punteros.size === 2) {
+    const [a, b] = [...punteros.values()];
+    pellizco = { d: Math.hypot(a.x - b.x, a.y - b.y) };
+    arrastre = null;
+  }
+});
+canvas.addEventListener('pointermove', (e) => {
+  raton = aMundo(e.clientX, e.clientY);
+  if (!punteros.has(e.pointerId)) return;
+  punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pintandoCamino && punteros.size === 1 && !arrastre) {
+    const tx = Math.floor(raton.x), ty = Math.floor(raton.y);
+    if (borrandoCamino) quitarCamino(tx, ty); else ponerCamino(tx, ty);
+    return;
+  }
+  if (pellizco && punteros.size === 2) {
+    const [a, b] = [...punteros.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    zoomAlrededor(d / pellizco.d, ((a.x + b.x) / 2) * dpr, ((a.y + b.y) / 2) * dpr);
+    pellizco.d = d;
+    return;
+  }
+  if (!arrastre) return;
+  const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
+  if (!arrastre.movido && Math.hypot(dx, dy) > 6) {
+    arrastre.movido = true;
+    canvas.classList.add('arrastrando');
+    arrastre.cx = cam.x; arrastre.cy = cam.y; arrastre.x = e.clientX; arrastre.y = e.clientY;
+  }
+  if (arrastre.movido) {
+    cam.x = arrastre.cx - ((e.clientX - arrastre.x) * dpr) / cam.s;
+    cam.y = arrastre.cy - ((e.clientY - arrastre.y) * dpr) / cam.s;
+  }
+});
+const soltar = (e: PointerEvent) => {
+  botonRey = -1;
+  const eraClic = arrastre && !arrastre.movido && punteros.size === 1;
+  punteros.delete(e.pointerId);
+  if (punteros.size < 2) pellizco = null;
+  if (punteros.size === 0) { arrastre = null; canvas.classList.remove('arrastrando'); }
+  if (eraClic && e.type === 'pointerup') clicEnMundo(aMundo(e.clientX, e.clientY));
+};
+canvas.addEventListener('pointerup', soltar);
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('pointercancel', soltar);
+canvas.addEventListener('pointerleave', () => { if (!punteros.size) raton = null; });
+
+// joystick táctil
+const joy = { x: 0, y: 0 };
+{
+  const base = $('joystick'), palanca = $('palanca');
+  const mover = (e: PointerEvent) => {
+    const r = base.getBoundingClientRect();
+    let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const m = Math.hypot(dx, dy), max = r.width / 2 - 10;
+    if (m > max) { dx = (dx / m) * max; dy = (dy / m) * max; }
+    joy.x = dx / max; joy.y = dy / max;
+    palanca.style.transform = `translate(${dx}px, ${dy}px)`;
+  };
+  base.addEventListener('pointerdown', (e) => { base.setPointerCapture(e.pointerId); mover(e); });
+  base.addEventListener('pointermove', (e) => { if (base.hasPointerCapture(e.pointerId)) mover(e); });
+  const fin = () => { joy.x = joy.y = 0; palanca.style.transform = ''; };
+  base.addEventListener('pointerup', fin);
+  base.addEventListener('pointercancel', fin);
+}
+
+// ---------------- Minimapa ----------------
+const mini = $<HTMLCanvasElement>('minimapa');
+const mctx = mini.getContext('2d')!;
+/** El minimapa enseña los alrededores de la cámara (el mundo entero no cabe: es enorme). */
+const MINI_LADO = 2400; // casillas que abarca
+function ventanaMini() {
+  const L = Math.min(MINI_LADO, M.ANCHO);
+  const x0 = Math.max(0, Math.min(M.ANCHO - L, cam.x - L / 2)), y0 = Math.max(0, Math.min(M.ALTO - L, cam.y - L / 2));
+  return { x0, y0, L };
+}
+mini.addEventListener('pointerdown', (e) => {
+  const r = mini.getBoundingClientRect(), v = ventanaMini();
+  e.stopPropagation();
+  if (!camaraLibre()) return;
+  cam.x = v.x0 + ((e.clientX - r.left) / r.width) * v.L;
+  cam.y = v.y0 + ((e.clientY - r.top) / r.height) * v.L;
+  e.stopPropagation();
+});
+function dibujarMinimapa() {
+  const v = ventanaMini(), P = M.ANCHO / vista.width;
+  mctx.imageSmoothingEnabled = false;
+  mctx.drawImage(vista, v.x0 / P, v.y0 / P, v.L / P, v.L / P, 0, 0, mini.width, mini.height);
+  const kx = mini.width / v.L, ky = mini.height / v.L;
+  mctx.save();
+  mctx.translate(-v.x0 * kx, -v.y0 * ky);
+  const w = (cam.W / cam.s) * kx, h = (cam.H / cam.s) * ky;
+  mctx.strokeStyle = '#fff3c4';
+  mctx.lineWidth = 1.5;
+  mctx.strokeRect(cam.x * kx - w / 2, cam.y * ky - h / 2, Math.max(3, w), Math.max(3, h));
+  mctx.fillStyle = '#6fb4f0';
+  for (const v of todasVecinas()) mctx.fillRect(v.x * kx - 2, v.y * ky - 2, 4, 4);
+  mctx.fillStyle = '#9cd8ff';
+  for (const o of red.lista()) mctx.fillRect(o.vx * kx - 2, o.vy * ky - 2, 5, 5);
+  if (estado.ciudad) {
+    mctx.fillStyle = '#b8322e';
+    mctx.fillRect(estado.ciudad.x * kx - 3, estado.ciudad.y * ky - 3, 6, 6);
+  }
+  for (const u of estado.mil.unidades) {
+    mctx.fillStyle = u.bando === 'rey' ? '#ffffff' : u.bando === 'salvaje' ? '#ffb347' : '#ff4a2a';
+    mctx.fillRect(u.x * kx - 1, u.y * ky - 1, 2, 2);
+  }
+  mctx.fillStyle = '#f2c230';
+  mctx.strokeStyle = '#2a1c14';
+  mctx.beginPath();
+  mctx.arc(estado.rey.x * kx, estado.rey.y * ky, 4, 0, Math.PI * 2);
+  mctx.fill();
+  mctx.stroke();
+  mctx.restore();
+}
+
+// ---------------- Fundar ciudad ----------------
+const FUNDABLE = new Set<number>([T.PRADERA, T.SABANA, T.BOSQUE, T.COLINA, T.DESIERTO, T.TUNDRA, T.SELVA, T.ARENA, T.VOLCAN]);
+function motivoNoFundable(): string | null {
+  if (estado.ciudad) return 'Ya eres rey de ' + estado.ciudad.nombre + '.';
+  const x = Math.floor(estado.rey.x), y = Math.floor(estado.rey.y);
+  for (let j = -3; j <= 0; j++)
+    for (let i = -1; i <= 1; i++)
+      if (!FUNDABLE.has(M.tipoEn(x + i, y + j))) return 'Aquí no se puede: busca terreno firme y llano, lejos del agua y las cumbres.';
+  const otra = V.ciudadDemasiadoCerca(x + 0.5, y - 1.5, todasVecinas(), miUid());
+  if (otra) {
+    const falta = Math.ceil(V.DIST_MIN - Math.hypot(otra.x - (x + 0.5), otra.y - (y - 1.5)));
+    return `Demasiado cerca de ${otra.nombre} (del Rey ${otra.jugador}): aléjate unas ${falta} casillas más.`;
+  }
+  return null;
+}
+/** Valoración de un sitio para fundar: lo que hay dentro del territorio inicial (radio 14). */
+function valorarSitio(cx: number, cy: number) {
+  let n = 0, cultivo = 0, bosque = 0, piedra = 0, hierro = 0, agua = false, llano = 0;
+  const R = E.CASTILLO[0].radio;
+  for (let j = -R - 4; j <= R + 4; j++)
+    for (let i = -R - 4; i <= R + 4; i++) {
+      const d = Math.hypot(i, j), t = M.tipoEn(cx + i, cy + j);
+      if (d <= R + 4 && M.esAgua(t) && t !== T.CASCADA) agua = true;
+      if (d > R) continue;
+      n++;
+      if (t === T.PRADERA || t === T.SABANA) cultivo++;
+      if (t === T.BOSQUE || t === T.SELVA) bosque++;
+      if (t === T.COLINA || t === T.MONTANA || t === T.CUMBRE) piedra++;
+      if (t === T.MONTANA || t === T.CUMBRE || t === T.VOLCAN) hierro++;
+      if (M.VELOCIDAD[t] > 0 && t !== T.ESCALERA && M.nivelEn(cx + i, cy + j) === M.nivelEn(cx, cy)) llano++;
+    }
+  const nota = (v: number, a: number, b: number, c: number) => (v >= c ? 3 : v >= b ? 2 : v >= a ? 1 : 0);
+  const r = { cultivo: nota(cultivo / n, 0.1, 0.3, 0.5), bosque: nota(bosque / n, 0.04, 0.12, 0.25), piedra: nota(piedra / n, 0.02, 0.08, 0.18), hierro: nota(hierro / n, 0.01, 0.05, 0.12), agua, llano: Math.round((llano / n) * 100), consejo: '' };
+  r.consejo = r.llano < 45 ? 'Mucho desnivel: te costará colocar edificios.' : !r.bosque ? 'Sin bosque cerca: la madera escaseará.' : !r.piedra ? 'Sin colinas cerca: la piedra escaseará.' : r.cultivo + r.bosque + r.piedra >= 6 ? '¡Un sitio excelente!' : 'Un buen sitio.';
+  return r;
+}
+async function abrirFundar() {
+  if (N.nubeConfigurada && performance.now() - vecinasT > 3000) await refrescarVecinas();
+  const no = motivoNoFundable();
+  if (no) return avisar(no);
+  const v = valorarSitio(estado.rey.x, estado.rey.y);
+  const est = (n: number) => `${'★'.repeat(n)}<span class="apagada">${'★'.repeat(3 - n)}</span>`;
+  $('dlg-lugar').innerHTML = `<span class="valoracion">
+    <span>Tierra de cultivo</span><b>${est(v.cultivo)}</b><span>Bosque (madera)</span><b>${est(v.bosque)}</b>
+    <span>Piedra</span><b>${est(v.piedra)}</b><span>Hierro</span><b>${est(v.hierro)}</b>
+    <span>Agua cerca</span><b>${v.agua ? '✔' : '✘'}</b><span>Terreno llano</span><b>${v.llano} %</b></span>
+    <span class="nota">${v.consejo}</span>`;
+  $('dlg-fundar').hidden = false;
+  const inp = $<HTMLInputElement>('nombre-ciudad');
+  inp.focus();
+  inp.select();
+}
+function cerrarFundar() {
+  $('dlg-fundar').hidden = true;
+  (document.activeElement as HTMLElement | null)?.blur();
+}
+let fundando = false;
+async function confirmarFundar(): Promise<boolean> {
+  if (fundando) return false;
+  if (motivoNoFundable()) { cerrarFundar(); return false; }
+  const nombre = $<HTMLInputElement>('nombre-ciudad').value.trim() || 'Nueva Corona';
+  if (nombreOfensivo(nombre)) { avisar('Ese nombre de ciudad no está permitido: elige otro.', 'mal'); return false; }
+  const antes = { ciudad: estado.ciudad, eco: estado.eco, mil: estado.mil, y: estado.rey.y };
+  estado.ciudad = { nombre, x: Math.floor(estado.rey.x) + 0.5, y: Math.floor(estado.rey.y) - 1.5, radio: E.CASTILLO[0].radio, nivel: 1 };
+  if (N.cuentaActual()) {
+    // el servidor tiene la última palabra: otro jugador puede haber fundado aquí hace un momento
+    fundando = true;
+    $<HTMLButtonElement>('b-confirmar').disabled = true;
+    const r = await publicarMiCiudad();
+    fundando = false;
+    $<HTMLButtonElement>('b-confirmar').disabled = false;
+    if (!r.ok) {
+      Object.assign(estado, { ciudad: antes.ciudad, eco: antes.eco, mil: antes.mil });
+      firmaCiudadPub = '';
+      cerrarFundar();
+      void refrescarVecinas();
+      avisar(r.cerca ? `Demasiado cerca de ${r.cerca}: busca otro sitio.` : `No se pudo fundar: ${r.error}`);
+      return false;
+    }
+  }
+  estado.eco = E.nuevaEconomia();
+  estado.mil = C.nuevoCombate();
+  sincronizarEstablo();
+  estado.rey.y = antes.y + 1;
+  cerrarFundar();
+  guardar();
+  guardarNubePronto();
+  actualizarBotones();
+  A.sonar('victoria');
+  estado.dip.fundada = Date.now();
+  avisar(`¡Larga vida al Rey de ${nombre}! Pulsa B para construir.`);
+  return true;
+}
+$('b-cancelar').onclick = cerrarFundar;
+$('b-confirmar').onclick = confirmarFundar;
+$('b-fundar').onclick = () => abrirFundar();
+$('b-rey').onclick = irAlRey;
+$('b-vista').onclick = () => cambiarModo();
+$('b-construir').onclick = alternarMenu;
+
+/** Aviso flotante. tipo: 'bien' (logro), 'mal' (problema) o normal; se deduce del texto si no se dice. */
+function avisar(t: string, tipo?: 'bien' | 'mal' | '') {
+  const caja = $('aviso');
+  if (tipo === undefined) {
+    if (/^[✓✔]/.test(t)) { tipo = 'bien'; t = t.replace(/^[✓✔]\s*/, ''); }
+    else if (/rechazad|arrasad|victori|capturad/i.test(t)) tipo = 'bien';
+    else if (/^¡/.test(t) && !/horda|ataca|caído|derrot/i.test(t)) tipo = 'bien';
+    else if (/^(No |Necesitas|Demasiado|Aquí no|Primero|Nada que)|horda|caído|cayó|saque/i.test(t)) tipo = 'mal';
+    else tipo = '';
+  }
+  // no repetir el mismo aviso si ya está en pantalla
+  for (const v of caja.children) if (v.textContent === t && !v.classList.contains('fuera')) return;
+  const el = document.createElement('div');
+  el.className = 'toast ' + tipo;
+  el.textContent = t;
+  caja.appendChild(el);
+  while (caja.children.length > 3) caja.firstElementChild!.remove();
+  const dura = Math.min(7000, 2600 + t.length * 45);
+  setTimeout(() => el.classList.add('fuera'), dura);
+  setTimeout(() => el.remove(), dura + 450);
+}
+function actualizarBotones() {
+  const c = estado.ciudad;
+  $('b-vista').querySelector('span')!.textContent = estado.modo === 'rey' ? 'Cámara libre' : 'Seguir al Rey';
+  $('b-vista').classList.toggle('activo', estado.modo === 'aerea');
+  $('b-fundar').hidden = !!c;
+  $('b-ciudad').hidden = !c;
+  $('b-construir').hidden = !c;
+  $('b-construir').classList.toggle('activo', !$('menu-construir').hidden);
+  $('b-caminos').hidden = !c;
+  $('b-caminos').classList.toggle('activo', pintandoCamino);
+  const tropas = estado.mil.unidades.some((u) => u.bando === 'rey');
+  $('b-orden').hidden = !c && !tropas;
+  $('b-orden').querySelector('span')!.textContent = estado.mil.orden === 'seguir' ? 'Tropas: te siguen' : 'Tropas: defienden';
+  $('recursos').hidden = !c;
+  $('horda').hidden = !c;
+  $('nombre-reino').innerHTML = c ? `${esc(c.nombre)}<small>nivel ${c.nivel} · ${E.ERAS[E.eraDe(estado.eco) - 1].nombre}</small>` : 'Sin reino';
+}
+/** Iconos pixel art de la barra de acciones (se hacen una vez, tras crear los sprites). */
+function iconosAcciones() {
+  const pon = (id: string, src: string) => { $(id).querySelector('img')!.src = src; };
+  pon('b-fundar', castillo.toDataURL());
+  pon('b-ciudad', castillo.toDataURL());
+  pon('b-construir', spriteEd.casa.toDataURL());
+  pon('b-orden', spriteU.lancero[0].toDataURL());
+  pon('b-rey', spritesRey[0][0].toDataURL());
+  pon('b-vista', ojo());
+  pon('b-reinos', iconoCorona);
+  pon('b-caminos', iconoCamino());
+  $<HTMLImageElement>('ico-reino').src = iconoCorona;
+}
+function iconoCamino() {
+  const c = document.createElement('canvas');
+  c.width = 16; c.height = 16;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#5a9a3a'; g.fillRect(0, 0, 16, 16);
+  g.fillStyle = '#b8915c'; g.fillRect(5, 0, 6, 16); g.fillRect(0, 9, 16, 5);
+  g.fillStyle = '#9a7448'; g.fillRect(7, 3, 1, 1); g.fillRect(9, 11, 1, 1); g.fillRect(3, 11, 1, 1);
+  return c.toDataURL();
+}
+function ojo() {
+  const c = document.createElement('canvas');
+  c.width = 16; c.height = 16;
+  const g = c.getContext('2d')!;
+  const f = (col: string, x: number, y: number, w: number, h: number) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  f('#2a1a08', 2, 5, 12, 6); f('#2a1a08', 4, 4, 8, 8); f('#f8efdc', 3, 6, 10, 4); f('#f8efdc', 5, 5, 6, 6);
+  f('#3a86c4', 6, 6, 4, 4); f('#10203a', 7, 7, 2, 2); f('#ffffff', 6, 6, 1, 1);
+  return c.toDataURL();
+}
+$('b-ciudad').onclick = () => verCiudad();
+$('b-caminos').onclick = () => alternarCaminos();
+$('b-espada').addEventListener('pointerdown', (e) => { e.preventDefault(); atacarRey(); });
+$('b-hacha').addEventListener('pointerdown', (e) => { e.preventDefault(); hachazo(); });
+$('b-orden').onclick = () => cambiarOrden();
+$('b-ayuda').onclick = () => abrirAyuda();
+$('b-cerrar-ayuda').onclick = () => cerrarAyuda();
+$('b-zoom-mas').onclick = () => { zoomObjetivo = Math.min(S_MAX, zoomObjetivo * 1.6); };
+$('b-zoom-menos').onclick = () => { zoomObjetivo = Math.max(S_MIN, zoomObjetivo / 1.6); };
+function verCiudad() {
+  const c = estado.ciudad;
+  if (!c) return;
+  // en modo Rey solo abre el panel del castillo (la cámara sigue al Rey)
+  if (estado.modo === 'aerea') {
+    cam.x = c.x; cam.y = c.y;
+    if (zoomObjetivo < 12) zoomObjetivo = 24;
+  }
+  seleccionar('castillo');
+}
+function abrirAyuda() { $('dlg-ayuda').hidden = false; A.sonar('menu-abrir'); }
+function cerrarAyuda() { $('dlg-ayuda').hidden = true; }
+
+// ---------------- Construcción ----------------
+interface Rect { x: number; y: number; w: number; h: number }
+const rectCastillo = (c: Ciudad): Rect => ({ x: Math.floor(c.x) - 1, y: Math.round(c.y + 1.5) - 3, w: 3, h: 3 });
+const rectEd = (b: { x: number; y: number }): Rect => ({ x: b.x, y: b.y, w: 2, h: 2 });
+const solapan = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const PROHIBIDO = new Set<number>([T.RIO, T.CUMBRE, T.ESCALERA]);
+
+function motivoNoColocar(tipo: TipoEd, x: number, y: number): string | null {
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) if (hayCamino(x + i, y + j)) return 'Ahí hay un camino (quítalo con la herramienta de caminos).';
+  const c = estado.ciudad;
+  if (!c) return 'Primero funda tu ciudad.';
+  const r = rectEd({ x, y });
+  for (let j = 0; j < 2; j++)
+    for (let i = 0; i < 2; i++) {
+      if (Math.hypot(x + i + 0.5 - c.x, y + j + 0.5 - c.y) > c.radio - 0.5) return 'Fuera de tu territorio.';
+      const t = M.tipoEn(x + i, y + j);
+      if (M.VELOCIDAD[t] <= 0 || PROHIBIDO.has(t)) return 'No se puede construir sobre ' + M.NOMBRE_TIPO[t].toLowerCase() + '.';
+    }
+  if (solapan(r, rectCastillo(c))) return 'Ocupado por el castillo.';
+  if (estado.eco.edificios.some((b) => solapan(r, rectEd(b)))) return 'Ya hay un edificio ahí.';
+  if (!E.puedePagar(estado.eco, E.DEF[tipo].coste)) return 'No tienes recursos suficientes.';
+  return null;
+}
+const casillaRaton = () => (raton ? { x: Math.round(raton.x) - 1, y: Math.round(raton.y) - 1 } : null);
+
+function construir(tipo: TipoEd, x: number, y: number) {
+  const no = motivoNoColocar(tipo, x, y);
+  if (no) { avisar(no); return false; }
+  const d = E.DEF[tipo];
+  E.pagar(estado.eco, d.coste);
+  estado.eco.edificios.push({ id: estado.eco.sigId++, tipo, x, y, nivel: 1, obra: d.obra, obraTotal: d.obra, factor: E.factorTerreno(tipo, x, y, M.tipoEn) });
+  A.sonar('construir');
+  guardar();
+  return true;
+}
+
+function clicEnMundo(p: { x: number; y: number }) {
+  if (colocando) {
+    const c = casillaRaton();
+    if (c && construir(colocando, c.x, c.y) && !teclas.has('ShiftLeft') && !E.puedePagar(estado.eco, E.DEF[colocando].coste)) colocando = null;
+    return;
+  }
+  const tx = Math.floor(p.x), ty = Math.floor(p.y);
+  const b = estado.eco.edificios.find((e) => tx >= e.x && tx < e.x + 2 && ty >= e.y && ty < e.y + 2);
+  if (b) return seleccionar(b.id);
+  const c = estado.ciudad;
+  if (c) { const r = rectCastillo(c); if (tx >= r.x && tx < r.x + 3 && ty >= r.y - 1 && ty < r.y + 3) return seleccionar('castillo'); }
+  seleccionar(null);
+}
+
+// ---------------- Paneles ----------------
+const costeHtml = (c: Coste) =>
+  E.RECURSOS.filter((r) => c[r]).map((r) => `<span class="coste ${estado.eco.rec[r] >= c[r]! ? '' : 'falta'}"><img src="${iconoRecurso[r]}" alt="">${c[r]}</span>`).join('') || '<span class="coste">gratis</span>';
+
+function alternarMenu() { if ($('menu-construir').hidden) abrirMenu(); else cerrarMenu(); }
+function abrirMenu() {
+  if (!estado.ciudad) return avisar('Primero funda tu ciudad (F).');
+  seleccionar(null);
+  $('menu-construir').hidden = false;
+  edDetalle = null;
+  actualizarBotones();
+  A.sonar('menu-abrir');
+  firmaMenu = '';
+  pintarMenu();
+}
+function cerrarMenu() {
+  if (!$('menu-construir').hidden) A.sonar('menu-cerrar');
+  $('menu-construir').hidden = true;
+  colocando = null;
+  actualizarBotones();
+}
+function elegirEdificio(t: TipoEd) {
+  const noEd = trucos.libre && !E.DEF[t].unico ? null : E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1);
+  if (noEd) return avisar(noEd, 'mal');
+  if (!E.puedePagar(estado.eco, E.DEF[t].coste)) return avisar(`No tienes recursos para ${E.DEF[t].nombre.toLowerCase()}: te falta ${falta(E.DEF[t].coste)}.`, 'mal');
+  colocando = t;
+  if (estado.modo === 'rey' && zoomObjetivo < 12) zoomObjetivo = 24;
+  avisar(`Coloca ${E.DEF[t].nombre.toLowerCase()} dentro de tu territorio · Esc para cancelar`);
+}
+let firmaMenu = '';
+let edDetalle: TipoEd | null = null;
+const GRUPOS_ED: [string, TipoEd[]][] = [
+  ['Economía', ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'fabrica', 'banco']],
+  ['Ciencia y progreso', ['biblioteca', 'herreria', 'forja', 'reloj']],
+  ['Defensa', ['cuartel', 'torre', 'canon', 'hangar']],
+  ['Bestias', ['criadero', 'incubadora']],
+];
+/** Lo que falta para poder pagar algo, en texto. */
+function falta(c: Coste) {
+  return E.RECURSOS.filter((r) => (c[r] ?? 0) > estado.eco.rec[r]).map((r) => `${Math.ceil(c[r]! - estado.eco.rec[r])} de ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ');
+}
+function pintarMenu() {
+  const m = $('menu-construir');
+  if (m.hidden) return;
+  const firma = E.ORDEN_ED.map((t) => +E.puedePagar(estado.eco, E.DEF[t].coste) + (E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1) ?? '')).join('') + colocando + edDetalle;
+  if (firma === firmaMenu) return;
+  firmaMenu = firma;
+  const tecla = (t: TipoEd) => { const i = E.ORDEN_ED.indexOf(t); return i < 10 ? String((i + 1) % 10) : '⇧' + (i - 9); };
+  const det = edDetalle ?? colocando;
+  const d = det ? E.DEF[det] : null;
+  const f = d ? falta(d.coste) : '';
+  m.innerHTML = `<div class="titulo">Construir <span>Elige un edificio y colócalo dentro de tu territorio (el círculo amarillo)</span><button data-cerrar>Cerrar · Esc</button></div>
+    ${GRUPOS_ED.map(([g, l]) => `<div class="grupo">${g}</div><div class="lista">${l.map((t) => {
+      const dd = E.DEF[t], bloq = trucos.libre && !dd.unico ? null : E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1), pronto = (dd.era ?? 1) > E.eraDe(estado.eco), puede = E.puedePagar(estado.eco, dd.coste);
+      return `<button class="ed ${colocando === t ? 'activo' : ''} ${puede ? '' : 'caro'}" data-ed="${t}" data-test="ed-${t}" ${bloq ? 'disabled' : ''} title="${bloq ?? ''}">
+        <kbd>${tecla(t)}</kbd><img src="${spriteEd[t].toDataURL()}" alt=""><b>${dd.nombre}</b><small>${pronto ? `🔒 Era ${dd.era}` : bloq?.startsWith('🔒') ? '🔒 Bloqueado' : bloq ? 'Ya construido' : costeHtml(dd.coste)}</small></button>`;
+    }).join('')}</div>`).join('')}
+    <div class="detalle">${d && det ? `<b>${d.nombre}.</b> ${d.desc}${E.motivoNoEdificio(estado.eco, det, estado.ciudad?.nivel ?? 1) ? ` <span class="falta">${E.motivoNoEdificio(estado.eco, det, estado.ciudad?.nivel ?? 1)}</span>` : f ? ` <span class="falta">Te falta: ${f}.</span>` : ''}` : 'Pasa el ratón por un edificio para ver para qué sirve. Los que tienen candado se desbloquean al construir otros.'}</div>`;
+}
+$('menu-construir').addEventListener('pointerover', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ed]');
+  const t = (b?.dataset.ed as TipoEd) ?? null;
+  if (t && t !== edDetalle) { edDetalle = t; pintarMenu(); }
+});
+$('menu-construir').addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).closest('[data-cerrar]')) return cerrarMenu();
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ed]');
+  if (b) elegirEdificio(b.dataset.ed as TipoEd);
+});
+
+function seleccionar(s: typeof seleccion) {
+  if (s !== null && s !== seleccion) A.sonar('menu-abrir');
+  seleccion = s;
+  firmaPanel = '';
+  if (s !== null) $('menu-construir').hidden = true, (colocando = null);
+  pintarPanel();
+}
+let firmaPanel = '';
+function pintarPanel() {
+  const p = $('panel-ed');
+  const c = estado.ciudad, eco = estado.eco;
+  if (seleccion === null || !c) { p.hidden = true; return; }
+  const b = seleccion === 'castillo' ? null : eco.edificios.find((x) => x.id === seleccion);
+  if (seleccion !== 'castillo' && !b) { p.hidden = true; seleccion = null; return; }
+  p.hidden = false;
+  // progreso de obra (sin repintar todo)
+  if (b && b.obra > 0) { const bar = document.getElementById('obra-barra'); if (bar) bar.style.width = `${Math.round((1 - b.obra / b.obraTotal) * 100)}%`; }
+  const ef = E.eficiencia(eco);
+  let firma: string;
+  let html: string;
+  if (!b) {
+    const sig = E.CASTILLO[c.nivel];
+    firma = `c${c.nivel}${sig ? +E.puedePagar(eco, sig.coste) : ''}${Math.floor(eco.poblacion)}${E.vivienda(eco, c)}${E.trabajadoresNecesarios(eco)}${B.tieneCriadero(eco) ? '' : firmaEstablo()}`;
+    html = `<h3>Castillo de ${c.nombre}</h3><p class="sub">Nivel ${c.nivel} · territorio de ${c.radio} casillas</p>
+      <div class="dato">Población <b>${eco.poblacion} / ${E.vivienda(eco, c)}</b></div>
+      <div class="dato">Trabajadores necesarios <b>${E.trabajadoresNecesarios(eco)}</b> · eficiencia <b>${Math.round(ef * 100)}%</b></div>
+      <div class="dato">Impuestos <b>+${(eco.poblacion * 0.6 + c.nivel * 5).toFixed(0)} oro/min</b></div>
+      <div class="dato">Almacenaje <b>${E.capacidad(eco, c)}</b> de cada recurso</div>
+      ${sig && E.faltaRequisito(eco, E.REQUISITO_CASTILLO[c.nivel + 1]) ? `<div class="dato" style="color:#ffcf9a">🔒 Para el nivel ${c.nivel + 1} necesitas: ${E.faltaRequisito(eco, E.REQUISITO_CASTILLO[c.nivel + 1])}</div>` : ''}${sig ? `<div class="acciones"><button data-acc="mejorar-castillo" data-test="mejorar-castillo" ${E.puedePagar(eco, sig.coste) && !E.faltaRequisito(eco, E.REQUISITO_CASTILLO[c.nivel + 1]) ? '' : 'disabled'}>Mejorar a nivel ${c.nivel + 1} (territorio ${sig.radio})</button><div class="costes">${costeHtml(sig.coste)}</div></div>` : '<p class="sub">Nivel máximo</p>'}${B.tieneCriadero(eco) ? '' : `<h3 style="margin-top:10px;font-size:17px">Corral del castillo</h3>${panelBestias()}`}`;
+  } else {
+    const d = E.DEF[b.tipo];
+    const prod = E.produccionEd(b) * ef;
+    const sigCoste = b.nivel < E.NIVEL_MAX ? E.costeMejora(b.tipo, b.nivel) : null;
+    firma = `${b.id}-${b.nivel}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}`;
+    let cuerpo = '';
+    if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div>`;
+    else {
+      if (d.produce) cuerpo += `<div class="dato">Produce <b>${prod.toFixed(1)} ${E.NOMBRE_RECURSO[d.produce.r].toLowerCase()}/min</b></div><div class="dato">Terreno <b>${Math.round(b.factor * 100)}%</b> · eficiencia <b>${Math.round(ef * 100)}%</b></div>`;
+      if (d.vivienda) cuerpo += `<div class="dato">Aloja <b>${d.vivienda * b.nivel}</b> ciudadanos</div>`;
+      if (d.almacen) cuerpo += `<div class="dato">Almacena <b>+${d.almacen * b.nivel}</b> de cada recurso</div>`;
+      if (b.vial !== undefined) cuerpo += `<div class="dato">Caminos <b style="color:${b.vial >= K.BONO_CONECTADO ? '#9fdc7a' : b.vial >= 1 ? '#ffcf9a' : '#ff8a70'}">${b.vial === K.CASTIGO_AISLADO ? 'sin conectar (−15 %)' : b.vial >= K.BONO_CONECTADO ? 'conectado (+25 %)' : `atascado (${Math.round((b.vial - 1) * 100)} %)`}</b></div>`;
+      if (d.trabajadores) cuerpo += `<div class="dato">Trabajadores <b>${Math.round(d.trabajadores * (1 + 0.5 * (b.nivel - 1)))}</b></div>`;
+      if (b.tipo === 'mercado')
+        cuerpo += `<div class="mercado">${E.RECURSOS.filter((r) => r !== 'oro').map((r) => `<div class="fila-m"><img src="${iconoRecurso[r]}" alt=""><span>${E.NOMBRE_RECURSO[r]}</span>
+          <button data-acc="comprar" data-r="${r}" title="${Math.ceil(E.PRECIO[r] * 50)} oro">+50</button><button data-acc="vender" data-r="${r}" title="${Math.ceil(E.PRECIO[r] * 25)} oro">−50</button></div>`).join('')}<p class="sub">Comprar 50 cuesta su precio en oro; vender da la mitad.</p></div>`;
+      if (sigCoste) cuerpo += `<div class="acciones"><button data-acc="mejorar" data-test="mejorar" ${E.puedePagar(eco, sigCoste) ? '' : 'disabled'}>Mejorar a nivel ${b.nivel + 1}</button><div class="costes">${costeHtml(sigCoste)}</div></div>`;
+    }
+    if (b.obra <= 0 && b.tipo === 'cuartel') cuerpo += panelCuartel('cuartel');
+    if (b.obra <= 0 && b.tipo === 'hangar') cuerpo += panelCuartel('hangar');
+    if (b.obra <= 0 && b.tipo === 'biblioteca') cuerpo += panelBiblioteca();
+    if (b.obra <= 0 && b.tipo === 'herreria') cuerpo += `<div class="dato">Tus tropas y torres pegan <b>+${Math.round((E.bonoAtaque(eco) - 1) * 100)} %</b></div>`;
+    if (b.obra <= 0 && b.tipo === 'forja') cuerpo += `<div class="dato">Producción de la ciudad <b>+${Math.round((E.bonoProduccion(eco) - 1) * 100)} %</b></div>`;
+    if (b.obra <= 0 && b.tipo === 'torre') cuerpo += `<div class="dato">Alcance <b>${9 + b.nivel} casillas</b> · daño <b>${(8 * (1 + 0.5 * (b.nivel - 1)) * E.bonoAtaque(eco)).toFixed(0)}</b> cada 1,2 s</div>`;
+    if (b.obra <= 0 && b.tipo === 'canon') cuerpo += `<div class="dato">Alcance <b>${13 + b.nivel} casillas</b> · daño <b>${(26 * (1 + 0.5 * (b.nivel - 1)) * E.bonoAtaque(eco)).toFixed(0)}</b> cada 2,6 s</div>`;
+    if (b.obra <= 0 && b.tipo === 'criadero') cuerpo += panelBestias();
+    if (b.obra <= 0 && b.tipo === 'incubadora') cuerpo += panelIncubadora();
+    cuerpo += `<div class="acciones"><button data-acc="derribar" class="peligro">Derribar (devuelve la mitad)</button></div>`;
+    html = `<h3>${d.nombre}</h3><p class="sub">Nivel ${b.nivel} · ${d.desc}</p>${cuerpo}`;
+  }
+  if (firma === firmaPanel) return;
+  firmaPanel = firma;
+  p.innerHTML = `<button class="cerrar" data-acc="cerrar">✕</button>${html}`;
+}
+$('panel-ed').addEventListener('click', (e) => {
+  const el = (e.target as HTMLElement).closest<HTMLElement>('[data-acc]');
+  if (!el) return;
+  const c = estado.ciudad!, eco = estado.eco;
+  const b = typeof seleccion === 'number' ? eco.edificios.find((x) => x.id === seleccion) : undefined;
+  switch (el.dataset.acc) {
+    case 'cerrar': seleccionar(null); return;
+    case 'avanzar-era':
+      if (E.avanzarEra(eco, c)) {
+        actualizarBotones();
+        A.sonar('victoria');
+        avisar(`¡Tu pueblo entra en la ${E.ERAS[E.eraDe(eco) - 1].nombre}! ${E.ERAS[E.eraDe(eco) - 1].lema}`, 'bien');
+        firmaMenu = '';
+      }
+      break;
+    case 'mejorar-castillo': {
+      const sig = E.CASTILLO[c.nivel];
+      const faltaC = E.faltaRequisito(eco, E.REQUISITO_CASTILLO[c.nivel + 1]);
+      if (faltaC) { avisar(`Para mejorar el castillo necesitas: ${faltaC}.`, 'mal'); break; }
+      if (sig && E.pagar(eco, sig.coste)) { c.nivel++; c.radio = sig.radio; A.sonar('victoria'); avisar(`¡${c.nombre} ahora es nivel ${c.nivel}! Tu territorio crece.`); }
+      break;
+    }
+    case 'mejorar':
+      if (b && b.nivel < E.NIVEL_MAX && E.pagar(eco, E.costeMejora(b.tipo, b.nivel))) { b.nivel++; b.obraTotal = b.obra = E.obraMejora(b.tipo, b.nivel); A.sonar('construir'); }
+      break;
+    case 'entrenar': {
+      const t = el.dataset.u as TipoU;
+      if ((C.DEFU[t].era ?? 1) > E.eraDe(eco)) break;
+      if (t === 'jinete' && !eco.edificios.some((x) => x.tipo === 'criadero' && x.obra <= 0)) { avisar('Los jinetes de raptor necesitan un Criadero de reptiles.', 'mal'); break; }
+      if (!MAQUINAS.has(t) && eco.poblacion <= 2) { avisar('Necesitas más ciudadanos: cada soldado sale de tu población.'); break; }
+      if (!E.pagar(eco, C.DEFU[t].coste!)) { avisar('No tienes recursos suficientes.'); break; }
+      if (!MAQUINAS.has(t)) eco.poblacion--;
+      C.entrenar(estado.mil, t);
+      A.sonar('entrenar');
+      break;
+    }
+    case 'montar': montar(+el.dataset.b!); break;
+    case 'desmontar': montar(null); break;
+    case 'alistar': alistar(+el.dataset.b!); break;
+    case 'retirar': retirar(+el.dataset.b!); break;
+    case 'soltar': liberarBestia(+el.dataset.b!); break;
+    case 'incubar': {
+      const no = B.incubar(estado.establo, eco, el.dataset.esp as Especie);
+      if (no) avisar(no);
+      else { A.sonar('construir'); avisar('Huevo en la incubadora: eclosionará en 90 s'); }
+      break;
+    }
+    case 'derribar':
+      A.sonar('obra');
+      if (b) {
+        for (const r of E.RECURSOS) eco.rec[r] += Math.floor((E.DEF[b.tipo].coste[r] ?? 0) / 2);
+        eco.edificios = eco.edificios.filter((x) => x !== b);
+        seleccionar(null);
+      }
+      break;
+    case 'comprar':
+    case 'vender':
+      if (E.comerciar(eco, c, el.dataset.r as Recurso, 50, el.dataset.acc === 'comprar')) A.sonar('monedas');
+      else avisar(el.dataset.acc === 'comprar' ? 'No te llega el oro (o el almacén está lleno).' : 'No tienes 50 para vender.');
+      break;
+  }
+  firmaPanel = '';
+  guardar();
+  pintarPanel();
+});
+
+// ---------------- Barra de recursos ----------------
+{
+  $('recursos').innerHTML = E.RECURSOS.map((r) => `<div class="rec" title="${E.NOMBRE_RECURSO[r]}: lo que tienes / lo que cabe en tus almacenes, y lo que ganas por minuto"><img id="ico-${r}" alt=""><b id="r-${r}">0</b><small id="t-${r}"></small></div>`).join('') +
+    `<div class="rec" title="Población: ciudadanos / plazas de vivienda. Construye casas para que crezca"><img id="ico-pob" alt=""><b id="r-pob">0</b><small>habitantes</small></div>`;
+}
+function pintarRecursos() {
+  const c = estado.ciudad;
+  if (!c) return;
+  const eco = estado.eco, t = E.tasas(eco, c), cap = E.capacidad(eco, c);
+  for (const r of E.RECURSOS) {
+    const ico = $<HTMLImageElement>('ico-' + r);
+    if (!ico.src) ico.src = iconoRecurso[r];
+    const v = Math.floor(eco.rec[r]);
+    $('r-' + r).innerHTML = r === 'oro' ? `${v}` : `${v}<span class="cap">/${cap}</span>`;
+    $('r-' + r).className = r !== 'oro' && v >= cap ? 'lleno' : '';
+    const tt = $('t-' + r);
+    tt.textContent = `${t[r] >= 0 ? '+' : ''}${t[r].toFixed(0)}/min`;
+    tt.className = t[r] < 0 ? 'neg' : '';
+  }
+  const ip = $<HTMLImageElement>('ico-pob');
+  if (!ip.src) ip.src = iconoCorona;
+  $('r-pob').textContent = `${eco.poblacion}/${E.vivienda(eco, c)}`;
+}
+
+// ---------------- Simulación ----------------
+const VEL_REY = 6;
+function actualizar(dt: number) {
+  A.pasoAudio(dt);
+  red.paso(dt);
+  if (!enInicio) { talarAserraderos(dt); actualizarVial(dt); moverCiudadanos(dt); aplicarTrucos(); }
+  if (enInicio) {
+    // la pantalla de inicio sobrevuela el mundo despacio
+    cam.x += dt * 6;
+    cam.y += Math.sin(performance.now() / 9000) * dt * 2;
+    return;
+  }
+  let dx = 0, dy = 0;
+  const k = teclas;
+  // modo Rey: con el botón del ratón pulsado se sigue golpeando (la recarga marca el ritmo)
+  if (estado.modo === 'rey' && botonRey >= 0 && estado.mil.rey.cd <= 0) { const v = haciaRaton(); if (botonRey === 2) hachazo(v); else atacarRey(v); }
+  if (k.has('KeyW') || k.has('ArrowUp')) dy -= 1;
+  if (k.has('KeyS') || k.has('ArrowDown')) dy += 1;
+  if (k.has('KeyA') || k.has('ArrowLeft')) dx -= 1;
+  if (k.has('KeyD') || k.has('ArrowRight')) dx += 1;
+  const correr = k.has('ShiftLeft') || k.has('ShiftRight');
+
+  if (estado.modo === 'aerea') {
+    const v = ((600 * dpr) / cam.s) * (correr ? 2.5 : 1);
+    cam.x += dx * v * dt;
+    cam.y += dy * v * dt;
+    dx = joy.x; dy = joy.y;
+  } else {
+    dx += joy.x; dy += joy.y;
+  }
+
+  const r = estado.rey;
+  const m = Math.hypot(dx, dy);
+  r.moviendo = m > 0.1 && estado.mil.rey.muerto <= 0;
+  if (r.moviendo) {
+    dx /= Math.max(1, m); dy /= Math.max(1, m);
+    const ex = B.extrasRey(estado.establo), t = M.tipoEn(r.x, r.y);
+    const terreno = ex.sinFreno.includes(t) ? Math.max(1, M.VELOCIDAD[t]) : M.VELOCIDAD[t];
+    const vel = (VEL_REY * (correr ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1);
+    const nx = r.x + dx * vel * dt, ny = r.y + dy * vel * dt;
+    if (M.VELOCIDAD[M.tipoEn(nx, r.y)] > 0) r.x = nx;
+    if (M.VELOCIDAD[M.tipoEn(r.x, ny)] > 0) r.y = ny;
+    r.paso += vel * dt;
+    if (Math.abs(dx) > Math.abs(dy)) r.dir = dx > 0 ? 2 : 3;
+    else r.dir = dy > 0 ? 0 : 1;
+    if (Math.abs(dx) > 0.2) reyMiraIzq = dx < 0;
+  }
+
+  if (estado.ciudad)
+    for (const a of E.simular(estado.eco, estado.ciudad, dt)) {
+      if (/terminad|mejorad/.test(a)) A.sonar('terminado', 0.8, 400);
+      avisar(a);
+    }
+  // establo: incubación, crías que crecen, parejas que ponen huevos
+  for (const a of B.simularEstablo(estado.establo, estado.eco, dt)) {
+    if (a.tipo === 'eclosion') { estado.logros.crias++; A.sonar('victoria', 0.8); }
+    else A.sonar('objetivo', 0.7, 400);
+    avisar(a.texto);
+    firmaPanel = '';
+  }
+  estado.eco.fieras = estado.establo.lista.length;
+  const ex = B.extrasRey(estado.establo);
+  estado.mil.reyExtra = { vida: ex.vida, ataque: ex.ataque };
+  estado.mil.rey.vida = Math.min(estado.mil.rey.vida, C.vidaRey(estado.mil));
+  actualizarCombate(dt);
+  revisarGuia();
+
+  const zs = Math.log(cam.s), zo = Math.log(zoomObjetivo);
+  cam.s = Math.exp(zs + (zo - zs) * (1 - Math.exp(-dt * 12)));
+  if (estado.modo === 'rey') {
+    const f = 1 - Math.exp(-dt * 8);
+    cam.x += (r.x - cam.x) * f;
+    cam.y += (r.y - 0.5 - cam.y) * f;
+  }
+  cam.x = Math.max(0, Math.min(M.ANCHO, cam.x));
+  cam.y = Math.max(0, Math.min(M.ALTO, cam.y));
+}
+
+// ---------------- Dibujo ----------------
+const COLOR_ED: Record<TipoEd, string> = { casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', reloj: '#f2c230' };
+
+function dibujarEdificio(b: Edificio, alfa = 1) {
+  const s = cam.s;
+  const [x, y] = aPantalla(cam, b.x, b.y);
+  if (s < 5) {
+    ctx.globalAlpha = alfa;
+    ctx.fillStyle = COLOR_ED[b.tipo];
+    ctx.fillRect(Math.round(x), Math.round(y), Math.max(2, 2 * s), Math.max(2, 2 * s));
+    ctx.globalAlpha = 1;
+    return;
+  }
+  const k = s / TS;
+  const spr = b.obra > 0 && b.nivel === 1 ? andamio : spriteEd[b.tipo];
+  ctx.globalAlpha = alfa;
+  ctx.drawImage(spr, Math.round(x), Math.round(y + 2 * s - ED_H * k), Math.round(32 * k), Math.round(ED_H * k));
+  ctx.globalAlpha = 1;
+  const ch = CHIMENEA[b.tipo];
+  if (ch && alfa === 1 && b.obra <= 0) humo(x + ch[0] * k, y + 2 * s - ED_H * k + ch[1] * k, k, b.id, ch[2]);
+  if (b.obra > 0 && alfa === 1) {
+    const w = 2 * s - 8 * k;
+    ctx.fillStyle = 'rgba(20,12,4,0.8)';
+    ctx.fillRect(x + 4 * k, y - 10 * k, w, 4 * k);
+    ctx.fillStyle = '#f2c230';
+    ctx.fillRect(x + 4 * k, y - 10 * k, w * (1 - b.obra / b.obraTotal), 4 * k);
+  }
+  if (b.nivel > 1 && b.obra <= 0) {
+    for (let i = 0; i < b.nivel - 1; i++) {
+      ctx.fillStyle = '#2f2418';
+      ctx.fillRect(x + (2 + i * 6) * k, y + (2 * s) - 7 * k, 5 * k, 5 * k);
+      ctx.fillStyle = '#f2c230';
+      ctx.fillRect(x + (3 + i * 6) * k, y + (2 * s) - 6 * k, 3 * k, 3 * k);
+    }
+  }
+  if (seleccion === b.id) marco(b.x, b.y, 2, 2, '#fff3c4');
+}
+function marco(x: number, y: number, w: number, h: number, color: string) {
+  const [sx, sy] = aPantalla(cam, x, y);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(2, cam.s / 12);
+  ctx.setLineDash([cam.s / 3, cam.s / 5]);
+  ctx.strokeRect(sx, sy, w * cam.s, h * cam.s);
+  ctx.setLineDash([]);
+}
+
+/** Destellos que se mueven sobre el agua (solo de cerca). Se pinta encima de los trozos ya generados. */
+function dibujarAgua() {
+  const s = cam.s;
+  if (s < 10) return;
+  const t = performance.now() / 1000, k = s / TS;
+  const x0 = Math.floor(cam.x - cam.W / 2 / s), x1 = Math.ceil(cam.x + cam.W / 2 / s);
+  const y0 = Math.floor(cam.y - cam.H / 2 / s), y1 = Math.ceil(cam.y + cam.H / 2 / s);
+  ctx.fillStyle = '#eef8ff';
+  const alto = Math.max(1, Math.round(k));
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      const h = M.azar(x, y, 41);
+      if (h > 0.35) continue;
+      if (!M.esAgua(M.tipoEn(x, y))) continue;
+      const fase = h / 0.35;
+      const a = Math.sin(t * 1.4 + fase * 25);
+      if (a < 0.25) continue;
+      ctx.globalAlpha = (a - 0.25) * 0.6;
+      const [sx, sy] = aPantalla(cam, x, y);
+      const deriva = Math.sin(t * 0.7 + fase * 9) * 2;
+      const largo = 3 + Math.floor(fase * 7) % 3;
+      ctx.fillRect(Math.round(sx + ((fase * 37) % 1 * 10 + deriva) * k), Math.round(sy + ((fase * 53) % 1 * 12 + 2) * k), Math.round(largo * k), alto);
+    }
+  ctx.globalAlpha = 1;
+}
+
+/** Bocanadas de humo (o vapor) que suben de una chimenea. (x, y) = boca de la chimenea en pantalla. */
+function humo(x: number, y: number, k: number, semilla: number, color = '#d9d3c9') {
+  const t = performance.now() / 1000;
+  ctx.fillStyle = color;
+  for (let i = 0; i < 4; i++) {
+    const f = (t / 2.6 + i / 4 + semilla * 0.137) % 1;
+    const tam = (2 + f * 3) * k;
+    const px = x + (Math.sin(f * 4 + semilla) * 1.5 + f * 5) * k, py = y - (1 + f * 16) * k;
+    ctx.globalAlpha = (1 - f) * 0.8 * Math.min(1, f * 6);
+    ctx.fillRect(Math.round(px - tam / 2), Math.round(py - tam / 2), Math.round(tam), Math.round(tam));
+  }
+  ctx.globalAlpha = 1;
+}
+/** Boca de la chimenea en el sprite de cada edificio (píxeles del sprite de 32x40). */
+const CHIMENEA: Partial<Record<TipoEd, [number, number, string]>> = { casa: [24.5, 6, '#d9d3c9'], aserradero: [26, 12, '#eef2f4'], incubadora: [27.5, 2, '#eef2f4'] };
+
+function dibujar() {
+  dibujarMapa(ctx, cam);
+  dibujarAgua();
+  const s = cam.s;
+  const c = estado.ciudad;
+  if (c && c.radio * s > 6) {
+    const [cx, cy] = aPantalla(cam, c.x, c.y);
+    ctx.save();
+    ctx.strokeStyle = colocando ? 'rgba(255,243,196,0.95)' : 'rgba(242,194,48,0.85)';
+    ctx.lineWidth = Math.max(1.5, s / 10);
+    ctx.setLineDash([s * 0.8 + 4, s * 0.5 + 3]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, c.radio * s, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = colocando ? 'rgba(242,194,48,0.12)' : 'rgba(242,194,48,0.06)';
+    ctx.fill();
+    ctx.restore();
+  }
+  if (!c && !enInicio && s >= 3) {
+    // dónde llegaría tu territorio si fundaras aquí
+    const [rx, ry] = aPantalla(cam, estado.rey.x, estado.rey.y - 1.5);
+    ctx.save();
+    ctx.strokeStyle = motivoNoFundable() ? 'rgba(255,140,110,0.5)' : 'rgba(255,243,196,0.55)';
+    ctx.lineWidth = Math.max(1, s / 14);
+    ctx.setLineDash([s * 0.5 + 3, s * 0.5 + 3]);
+    ctx.beginPath(); ctx.arc(rx, ry, E.CASTILLO[0].radio * s, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  dibujarCaminos();
+  const ajenas = vecinasEnVista();
+  for (const v of ajenas) territorioAjeno(v);
+  // objetos ordenados por su base (los de abajo tapan a los de arriba)
+  const objs: { y: number; f: () => void }[] = [];
+  for (const v of ajenas) {
+    if (s >= 2) v.edificios.forEach((e, i) => { if (e.t in E.DEF) objs.push({ y: e.y + 2, f: () => dibujarEdificio({ id: -100 - i, tipo: e.t as TipoEd, x: e.x, y: e.y, nivel: e.n, obra: 0, obraTotal: 1, factor: 1 }) }); });
+    objs.push({ y: v.y + 1.5, f: () => dibujarCastilloAjeno(v) });
+  }
+  for (const b of estado.eco.edificios) objs.push({ y: b.y + 2, f: () => dibujarEdificio(b) });
+  if (cam.s >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); objs.push({ y: p.ruta[i][1], f: () => dibujarCiudadano(p) }); } }
+  for (const u of estado.mil.unidades) objs.push({ y: u.y, f: () => dibujarUnidad(u) });
+  for (const k of campamentosVisibles()) objs.push({ y: k.y + 1, f: () => dibujarCampamento(k) });
+  for (const n of nidosVisibles()) objs.push({ y: n.y + 0.6, f: () => dibujarNido(n) });
+  for (const k of caravanas) { const p = CO.posicionCaravana(k, Date.now()); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
+  if (c) objs.push({ y: c.y + 1.5, f: () => dibujarCastillo(c) });
+  if (estado.mil.rey.muerto <= 0) objs.push({ y: estado.rey.y, f: dibujarRey });
+  for (const o of red.lista()) objs.push({ y: o.vy, f: () => dibujarOtroRey(o) });
+  objs.sort((a, b) => a.y - b.y);
+  for (const o of objs) o.f();
+  dibujarProyectiles();
+  dibujarMira();
+  flechasHorda();
+  // fantasma del edificio a colocar
+  const cr = colocando && casillaRaton();
+  if (colocando && cr) {
+    const no = motivoNoColocar(colocando, cr.x, cr.y);
+    const [x, y] = aPantalla(cam, cr.x, cr.y);
+    ctx.fillStyle = no ? 'rgba(220,60,40,0.35)' : 'rgba(120,220,90,0.35)';
+    ctx.fillRect(x, y, 2 * s, 2 * s);
+    dibujarEdificio({ id: -1, tipo: colocando, x: cr.x, y: cr.y, nivel: 1, obra: 0, obraTotal: 1, factor: 1 }, 0.7);
+    const d = E.DEF[colocando];
+    const txt = no ?? (d.produce ? `Rendimiento ${Math.round(E.factorTerreno(colocando, cr.x, cr.y, M.tipoEn) * 100)}%` : d.nombre);
+    rotulo(txt, x + s, y - 14 * dpr, 13, no ? '#ffb4a0' : '#d8ffc0');
+  }
+  if (s < 3) {
+    for (const n of M.nombres()) {
+      if (n.tipo === 'lugar' && s < 0.11) continue;
+      const [x, y] = aPantalla(cam, n.x, n.y);
+      if (x < -200 || y < -50 || x > cam.W + 200 || y > cam.H + 50) continue;
+      rotulo(n.texto, x, y, n.tipo === 'mar' ? 14 : 13, n.tipo === 'mar' ? '#cfe6ff' : '#f6ead2', n.tipo === 'mar');
+    }
+  }
+}
+
+function dibujarCastillo(c: Ciudad) {
+  const s = cam.s;
+  const [cx, cy] = aPantalla(cam, c.x, c.y);
+  const esc = 1 + (c.nivel - 1) * 0.15;
+  if (s >= 5) {
+    const k = (s / TS) * esc;
+    ctx.drawImage(castillo, Math.round(cx - 24 * k), Math.round(cy + 1.5 * s - 56 * k), Math.round(48 * k), Math.round(56 * k));
+    humo(cx + 8 * k, cy + 1.5 * s - 54 * k, k, 7, '#eef2f4');
+    rotulo(c.nombre + (c.nivel > 1 ? ` · nv ${c.nivel}` : ''), cx, cy + 1.5 * s + 6 * dpr, 15, '#fff3c4');
+    if (seleccion === 'castillo') marco(rectCastillo(c).x, rectCastillo(c).y, 3, 3, '#fff3c4');
+  } else {
+    const k = 0.5 * dpr;
+    ctx.drawImage(castillo, Math.round(cx - 24 * k), Math.round(cy - 28 * k), Math.round(48 * k), Math.round(56 * k));
+    rotulo(c.nombre, cx, cy + 18 * dpr, 13, '#fff3c4');
+  }
+}
+
+// ---------------- Ciudades de otros jugadores ----------------
+function vecinasEnVista(): CiudadPublica[] {
+  const m = 60 / cam.s + 30, w = cam.W / cam.s / 2 + m, h = cam.H / cam.s / 2 + m;
+  return todasVecinas().filter((v) => Math.abs(v.x - cam.x) < w && Math.abs(v.y - cam.y) < h);
+}
+function territorioAjeno(v: CiudadPublica) {
+  const s = cam.s;
+  if (v.radio * s <= 6) return;
+  const [cx, cy] = aPantalla(cam, v.x, v.y);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(120,190,255,0.8)';
+  ctx.lineWidth = Math.max(1.5, s / 10);
+  ctx.setLineDash([s * 0.8 + 4, s * 0.5 + 3]);
+  ctx.beginPath();
+  ctx.arc(cx, cy, v.radio * s, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(120,190,255,0.07)';
+  ctx.fill();
+  ctx.restore();
+}
+function dibujarCastilloAjeno(v: CiudadPublica) {
+  const s = cam.s;
+  const [cx, cy] = aPantalla(cam, v.x, v.y);
+  if (s >= 5) {
+    const k = (s / TS) * (1 + (Math.min(3, v.nivel) - 1) * 0.15);
+    ctx.drawImage(castillo, Math.round(cx - 24 * k), Math.round(cy + 1.5 * s - 56 * k), Math.round(48 * k), Math.round(56 * k));
+    humo(cx + 8 * k, cy + 1.5 * s - 54 * k, k, 11, '#eef2f4');
+    rotulo(`${v.nombre} · nv ${v.nivel}`, cx, cy + 1.5 * s + 6 * dpr, 15, '#cfe6ff');
+    rotulo(`Rey ${v.jugador}`, cx, cy + 1.5 * s + 22 * dpr, 12, '#9cc8f0');
+  } else if (s >= 0.6) {
+    const k = 0.4 * dpr;
+    ctx.drawImage(castillo, Math.round(cx - 24 * k), Math.round(cy - 28 * k), Math.round(48 * k), Math.round(56 * k));
+    rotulo(`${v.nombre} · nv ${v.nivel}`, cx, cy + 16 * dpr, 12, '#cfe6ff');
+    rotulo(v.jugador, cx, cy + 29 * dpr, 11, '#9cc8f0');
+  } else {
+    ctx.fillStyle = '#6fb4f0';
+    ctx.strokeStyle = '#10243a';
+    ctx.lineWidth = 1.5 * dpr;
+    ctx.fillRect(cx - 3 * dpr, cy - 3 * dpr, 6 * dpr, 6 * dpr);
+    ctx.strokeRect(cx - 3 * dpr, cy - 3 * dpr, 6 * dpr, 6 * dpr);
+    if (s >= 0.3) rotulo(v.nombre, cx, cy + 15 * dpr, 11, '#cfe6ff');
+  }
+}
+
+/** Altura del lomo (fracción del sprite) donde se sienta el Rey. */
+const ASIENTO: Record<Especie, number> = { raptor: 0.5, basilisco: 0.55, iguana: 0.6, triceratops: 0.5, pterodactilo: 0.45 };
+/** Otro rey conectado ahora mismo: su sprite con una capa azul y su nombre. */
+function dibujarOtroRey(o: ReturnType<typeof red.lista>[number]) {
+  const s = cam.s;
+  const [rx, ry] = aPantalla(cam, o.vx, o.vy);
+  if (rx < -60 || ry < -60 || rx > cam.W + 60 || ry > cam.H + 60) return;
+  if (s >= 5) {
+    const k = Math.max(1, s / TS);
+    const fr = o.mov ? Math.floor(performance.now() / 180) % 2 : 0;
+    let alto = 0;
+    if (o.montura && spriteB[o.montura]) {
+      const bs = spriteB[o.montura][0][fr];
+      ctx.drawImage(bs, Math.round(rx - (bs.width / 2) * k), Math.round(ry - bs.height * k + k), Math.round(bs.width * k), Math.round(bs.height * k));
+      alto = Math.round(bs.height * (ASIENTO[o.montura as Especie] ?? 0.5) * k);
+    }
+    ctx.save();
+    const rel = relacionCon(o.uid);
+    ctx.filter = rel === 'alianza' ? 'hue-rotate(110deg) saturate(1.2)' : rel === 'guerra' ? 'saturate(1.6) brightness(0.8)' : 'hue-rotate(200deg) saturate(1.3)';
+    ctx.drawImage(spritesRey[o.dir & 3][fr], Math.round(rx - 8 * k), Math.round(ry - 15 * k - alto), Math.round(16 * k), Math.round(16 * k));
+    ctx.restore();
+    rotulo(o.nombre + (rel === 'guerra' ? ' ⚔' : rel === 'alianza' ? ' ♥' : ''), rx, ry - 19 * k - alto, 13, rel === 'alianza' ? '#a8f0a0' : rel === 'guerra' ? '#ff9a80' : '#9cd8ff');
+  } else {
+    ctx.fillStyle = '#6fb4f0';
+    ctx.strokeStyle = '#10203a';
+    ctx.lineWidth = 2 * dpr;
+    ctx.beginPath();
+    ctx.arc(rx, ry, 5 * dpr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    rotulo(o.nombre, rx, ry - 16 * dpr, 13, '#9cd8ff');
+  }
+}
+/** El arma del Rey (espada o hacha) en la mano y, al golpear, un tajo en arco hacia donde apunta (el ratón en modo Rey). */
+function dibujarEspada(rx: number, ry: number, k: number) {
+  const r = estado.rey, tajo = estado.mil.rey.tajo ?? 0;
+  const [dvx, dvy] = C.vectorDir(r.dir);
+  const base = tajo > 0 && estado.mil.rey.angulo !== undefined ? estado.mil.rey.angulo : Math.atan2(dvy, dvx);
+  const vx = Math.cos(base), vy = Math.sin(base);
+  ctx.save();
+  ctx.translate(rx + vx * 4 * k, ry - 7 * k + vy * 2 * k);
+  if (tajo > 0) {
+    // arco del golpe: blanco con la espada, pardo (astillas) con el hacha
+    const p = 1 - tajo / 0.22;
+    ctx.strokeStyle = armaRey === 'espada' ? `rgba(255,250,230,${0.9 * (1 - p * 0.6)})` : `rgba(214,170,110,${0.8 * (1 - p * 0.6)})`;
+    ctx.lineWidth = (armaRey === 'espada' ? 4 : 3) * k;
+    ctx.beginPath();
+    ctx.arc(0, 0, (armaRey === 'espada' ? 16 : 11) * k, base - 1.2 + p * 0.3, base + 1.2 - (1 - p) * 0.3);
+    ctx.stroke();
+    ctx.rotate(base - 1.2 + p * 2.4);
+  } else ctx.rotate(r.dir === 1 ? -Math.PI / 2 - 0.4 : r.dir === 0 ? Math.PI / 2 + 0.6 : r.dir === 3 ? Math.PI + 0.5 : -0.5);
+  if (armaRey === 'hacha') {
+    // mango de madera y cabeza de hierro
+    ctx.fillStyle = '#2a1c14'; ctx.fillRect(-1 * k, -1.2 * k, 11 * k, 2.4 * k);
+    ctx.fillStyle = '#9a6b3c'; ctx.fillRect(-0.5 * k, -0.5 * k, 10 * k, 1 * k);
+    ctx.fillStyle = '#2a2a30'; ctx.fillRect(7 * k, -4.5 * k, 4 * k, 6 * k);
+    ctx.fillStyle = '#c9d0d8'; ctx.fillRect(7.5 * k, -4 * k, 3 * k, 5 * k);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(7.5 * k, -4 * k, 1 * k, 5 * k);
+  } else {
+    // hoja, guarda y pomo
+    ctx.fillStyle = '#2a1c14'; ctx.fillRect(1 * k, -1.5 * k, 11 * k, 3 * k);
+    ctx.fillStyle = '#e4e8ee'; ctx.fillRect(2 * k, -0.5 * k, 9.5 * k, 1 * k);
+    ctx.fillStyle = '#c8901c'; ctx.fillRect(0, -2.5 * k, 1.5 * k, 5 * k);
+    ctx.fillStyle = '#7d5230'; ctx.fillRect(-2.5 * k, -0.8 * k, 2.5 * k, 1.6 * k);
+  }
+  ctx.restore();
+}
+/** Modo Rey: una mira en el ratón para saber hacia dónde irá el golpe (roja con enemigos cerca, parda sobre un árbol). */
+function dibujarMira() {
+  if (estado.modo !== 'rey' || !raton || enInicio || colocando || pintandoCamino || cam.s < 5) return;
+  const v = haciaRaton();
+  if (!v) return;
+  const r = estado.rey, [rx, ry] = aPantalla(cam, r.x, r.y - 0.4);
+  const l = Math.hypot(v[0], v[1]), alc = C.ESPADA.alcance * cam.s;
+  const arbol = M.esArbolado(M.tipoEn(raton.x, raton.y)) && l < 2.6;
+  ctx.save();
+  ctx.strokeStyle = arbol ? 'rgba(214,170,110,0.75)' : 'rgba(255,240,200,0.55)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([4, 4]);
+  const a = Math.atan2(v[1], v[0]);
+  ctx.beginPath();
+  ctx.arc(rx, ry, alc, a - 0.6, a + 0.6);
+  ctx.stroke();
+  ctx.restore();
+}
+function dibujarRey() {
+  const r = estado.rey, s = cam.s;
+  const [rx, ry] = aPantalla(cam, r.x, r.y);
+  if (s >= 5) {
+    const fr = r.moviendo ? Math.floor(r.paso * 1.6) % 2 : 0;
+    const spr = spritesRey[r.dir][fr];
+    const k = Math.max(1, s / TS);
+    const mont = B.montura(estado.establo);
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.beginPath();
+    ctx.ellipse(rx, ry, (mont ? 9 : 5) * k, 2 * k, 0, 0, Math.PI * 2);
+    ctx.fill();
+    let alto = 0;
+    if (mont) {
+      // la bestia debajo, el Rey sentado encima
+      const vuela = mont.especie === 'pterodactilo';
+      const fb = vuela ? Math.floor(performance.now() / 160) % 2 : r.moviendo ? Math.floor(r.paso * 1.6) % 2 : 0;
+      const bs = spriteB[mont.especie][mont.rareza][fb];
+      const sube = vuela ? 6 + Math.sin(performance.now() / 300) * 1.5 : 0;
+      ctx.save();
+      ctx.translate(Math.round(rx), Math.round(ry - (bs.height + sube) * k + k));
+      if (reyMiraIzq) ctx.scale(-1, 1);
+      ctx.drawImage(bs, Math.round((-bs.width / 2) * k), 0, Math.round(bs.width * k), Math.round(bs.height * k));
+      ctx.restore();
+      alto = Math.round((bs.height * ASIENTO[mont.especie] + sube) * k);
+    }
+    ctx.drawImage(spr, Math.round(rx - 8 * k), Math.round(ry - 15 * k - alto), Math.round(16 * k), Math.round(16 * k));
+    dibujarEspada(rx, ry - alto, k);
+    const vmax = C.vidaRey(estado.mil);
+    if (estado.mil.rey.vida < vmax - 0.5) barraVida(rx, ry - 19 * k - alto, 14 * k, estado.mil.rey.vida / vmax, true);
+  } else {
+    ctx.fillStyle = '#f2c230';
+    ctx.strokeStyle = '#2a1c14';
+    ctx.lineWidth = 2 * dpr;
+    ctx.beginPath();
+    ctx.arc(rx, ry, 5 * dpr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    rotulo('Tú', rx, ry - 16 * dpr, 13, '#f2c230');
+  }
+}
+
+function rotulo(t: string, x: number, y: number, tam: number, color: string, cursiva = false) {
+  ctx.font = `${cursiva ? 'italic ' : ''}600 ${tam * dpr}px 'Pixelify Sans', monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3 * dpr;
+  ctx.strokeStyle = 'rgba(20,12,4,0.85)';
+  ctx.strokeText(t, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(t, x, y);
+}
+
+// ---------------- Ejército y hordas ----------------
+const transitable = (x: number, y: number) => M.VELOCIDAD[M.tipoEn(x, y)] > 0;
+let hordaVista: { x: number; y: number; hasta: number } | null = null;
+let hordaActiva = false;
+
+function actualizarCombate(dt: number) {
+  const eco = estado.eco, c = estado.ciudad;
+  // las tropas salen del cuartel (o del hangar las que vuelan)
+  const sig = estado.mil.cola[0];
+  const dondeSale = sig && C.DEFU[sig.tipo].en === 'hangar' ? 'hangar' : 'cuartel';
+  const cuartel = eco.edificios.find((b) => b.tipo === dondeSale && E.activo(b)) ?? eco.edificios.find((b) => (b.tipo === 'cuartel' || b.tipo === 'hangar') && E.activo(b));
+  const sucesos = C.actualizarCombate(estado.mil, {
+    rey: estado.rey,
+    ciudad: c,
+    torres: eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'canon') && E.activo(b)).map((b) => ({ x: b.x + 1, y: b.y + 1.5, nivel: b.nivel, canon: b.tipo === 'canon' })),
+    era: E.eraDe(eco),
+    bonoAtaque: E.bonoAtaque(eco),
+    cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 1 } : null,
+    transitable,
+    tipoEn: M.tipoEn,
+    ahora: Date.now(),
+  }, dt);
+  eco.soldados = estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia).length + estado.mil.cola.length;
+  // fin de la horda (rechazada o tras saquear): vuelve la música tranquila y cuenta para la guía
+  if (hordaActiva && !estado.mil.unidades.some((u) => u.horda)) {
+    hordaActiva = false;
+    estado.logros.hordas++;
+    A.musicaBatalla(false);
+  }
+  for (const s of sucesos) {
+    if (s.tipo === 'golpe') {
+      if (!s.desde) continue;
+      const [x, y] = aPantalla(cam, s.desde.x, s.desde.y);
+      if (x < -50 || y < -50 || x > cam.W + 50 || y > cam.H + 50) continue;
+      A.sonar('golpe', cam.s >= 5 ? 0.9 : 0.35, 110);
+      continue;
+    }
+    if (s.tipo === 'captura') {
+      const b = B.nuevaBestia(estado.establo, s.especie!, s.rareza ?? 0);
+      estado.logros.capturas++;
+      A.sonar('victoria');
+      avisar(`¡Has capturado ${s.rareza === 2 ? 'un ejemplar LEGENDARIO' : s.rareza === 1 ? 'un ejemplar raro' : 'un ejemplar'} de ${B.DEFE[b.especie].nombre.toLowerCase()}: ${b.nombre}! Pulsa M para montarlo.`);
+      firmaPanel = '';
+      guardar();
+      continue;
+    }
+    if (s.tipo === 'bestia-muere') {
+      const b = estado.establo.lista.find((x) => x.id === s.bestia);
+      estado.establo.lista = estado.establo.lista.filter((x) => x.id !== s.bestia);
+      if (b) { avisar(`Tu ${B.DEFE[b.especie].nombre.toLowerCase()} ${b.nombre} ha caído en combate`); A.sonar('derrota', 0.6, 1500); }
+      firmaPanel = '';
+      continue;
+    }
+    if (s.tipo === 'agotada') { A.sonar('objetivo', 0.6, 800); if (estado.logros.capturas < 2) avisar(s.texto); continue; }
+    if (s.tipo === 'escapa') A.sonar('derrota', 0.5, 800);
+    if (s.tipo === 'botin') { estado.logros.campamentos++; A.sonar('botin'); }
+    else if (s.tipo === 'saqueo') A.sonar('derrota', 0.7, 2500);
+    else if (s.tipo === 'rey-muere') A.sonar('derrota');
+    else if (s.tipo === 'rechazada') A.sonar('victoria');
+    else if (s.tipo === 'horda') { hordaActiva = true; A.sonar('horda'); A.musicaBatalla(true); }
+    if (s.tipo === 'botin' && s.botin && c) {
+      const cap = E.capacidad(eco, c);
+      for (const r of E.RECURSOS) if (s.botin[r]) eco.rec[r] = r === 'oro' ? eco.rec[r] + s.botin[r]! : Math.min(Math.max(cap, eco.rec[r]), eco.rec[r] + s.botin[r]!);
+      avisar(`${s.texto} ${E.RECURSOS.filter((r) => s.botin![r]).map((r) => `+${s.botin![r]} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ')}`);
+    } else if (s.tipo === 'botin') avisar('¡Campamento saurio arrasado!');
+    else if (s.tipo === 'saqueo') {
+      for (const r of E.RECURSOS) eco.rec[r] = Math.floor(eco.rec[r] * (1 - (s.fraccion ?? 0.05)));
+      avisar(s.texto);
+    } else if (s.tipo === 'rey-muere') {
+      avisar(s.texto);
+      if (c) { estado.rey.x = c.x; estado.rey.y = c.y + 2.6; }
+    } else if (s.tipo === 'horda') {
+      avisar(s.texto);
+      if (s.desde) hordaVista = { ...s.desde, hasta: performance.now() + 8000 };
+    } else avisar(s.texto);
+  }
+  pintarEjercito();
+}
+
+function cambiarOrden() {
+  if (!estado.ciudad && estado.mil.unidades.every((u) => u.bando !== 'rey')) return;
+  estado.mil.orden = estado.mil.orden === 'seguir' ? 'defender' : 'seguir';
+  avisar(estado.mil.orden === 'seguir' ? 'El ejército sigue al Rey' : 'El ejército defiende la ciudad');
+  pintarEjercito(true);
+}
+
+/** Biblioteca: la era actual y cómo pasar a la siguiente. */
+const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon']);
+function panelBiblioteca() {
+  const eco = estado.eco, c = estado.ciudad!, n = E.eraDe(eco), sig = E.ERAS[n];
+  const eras = E.ERAS.map((e, i) => `<div class="era-paso ${i + 1 < n ? 'hecha' : i + 1 === n ? 'actual' : ''}"><b>${i + 1}</b><span>${e.nombre}</span></div>`).join('');
+  if (!sig) return `<div class="eras">${eras}</div><p class="sub">Has llegado a la última era. ¡Construye el Gran Reloj!</p>`;
+  const no = E.motivoNoEra(eco, c);
+  const nuevos = E.ORDEN_ED.filter((t) => E.DEF[t].era === n + 1).map((t) => E.DEF[t].nombre).concat(C.ENTRENABLES.filter((t) => C.DEFU[t].era === n + 1).map((t) => C.DEFU[t].nombre));
+  return `<div class="eras">${eras}</div>
+    <div class="dato">Siguiente: <b>${sig.nombre}</b> — ${sig.lema}</div>
+    <div class="dato">Desbloquea: <b>${nuevos.join(', ')}</b></div>
+    <div class="dato">Requisitos: castillo nivel ${sig.castillo}${sig.requiere ? ` y ${E.DEF[sig.requiere].nombre.toLowerCase()}` : ''}</div>
+    <p class="sub">Ojo: las hordas de cada era son más grandes y traen enemigos nuevos.</p>
+    <div class="acciones"><button data-acc="avanzar-era" data-test="avanzar-era" class="primario" ${no ? `disabled title="${esc(no)}"` : ''}>Avanzar a la ${sig.nombre}</button><div class="costes">${costeHtml(sig.coste)}</div>${no ? `<div class="dato" style="color:#ffcf9a">${no}</div>` : ''}</div>`;
+}
+function panelCuartel(edificio: 'cuartel' | 'hangar' = 'cuartel') {
+  const m = estado.mil, era = E.eraDe(estado.eco);
+  const cola = m.cola.length ? `<div class="dato">En cola: <b>${m.cola.map((q) => C.DEFU[q.tipo].nombre).join(', ')}</b></div><div class="progreso"><div style="width:${Math.round((1 - m.cola[0].t / (C.DEFU[m.cola[0].tipo].entreno ?? 8)) * 100)}%"></div></div>` : '';
+  const lista = C.ENTRENABLES.filter((t) => (C.DEFU[t].en ?? 'cuartel') === edificio && (C.DEFU[t].era ?? 1) <= era + 1);
+  return `<div class="tropas">${lista.map((t) => {
+    const d = C.DEFU[t], sinCriadero = t === 'jinete' && !estado.eco.edificios.some((b) => b.tipo === 'criadero' && b.obra <= 0), bloq = (d.era ?? 1) > era || sinCriadero;
+    return `<button class="tropa ${bloq ? 'bloq' : ''}" data-acc="entrenar" data-u="${t}" data-test="entrenar-${t}" title="${d.desc}" ${!bloq && E.puedePagar(estado.eco, d.coste!) ? '' : 'disabled'}>
+      <img src="${spriteU[t][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>Vida ${d.vida} · Ataque ${d.ataque}${d.distancia ? ' · a distancia' : ''}${d.vuela ? ' · vuela' : ''}</small><small>${sinCriadero ? '🔒 Necesitas un criadero' : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!)}</small></span></button>`;
+  }).join('')}</div>${cola}`;
+}
+
+let firmaEj = '';
+function pintarEjercito(forzar = false) {
+  const m = estado.mil;
+  const n = m.unidades.filter((u) => u.bando === 'rey').length;
+  const vis = !!estado.ciudad || n > 0;
+  const box = $('ejercito');
+  box.hidden = !vis;
+  if (!vis) return;
+  const t = Math.max(0, Math.ceil(m.horda.proxima));
+  const atacando = m.unidades.some((u) => u.horda);
+  const mont = B.montura(estado.establo);
+  const fieras = m.unidades.filter((u) => u.bando === 'rey' && u.bestia).length;
+  const firma = `${n}${m.orden}${t}${atacando}${Math.ceil(m.rey.vida)}${m.rey.muerto > 0}${m.cola.length}${mont?.id}${fieras}`;
+  if (firma === firmaEj && !forzar) return;
+  firmaEj = firma;
+  const vida = m.rey.muerto > 0 ? `<span class="caido">Rey caído (${Math.ceil(m.rey.muerto)} s)</span>` : `<span class="barra-vida"><span style="width:${(m.rey.vida / C.vidaRey(m)) * 100}%"></span></span>`;
+  const sold = n - fieras;
+  box.innerHTML = `<div class="fila-e"><b>Rey</b>${vida}</div>
+    ${mont ? `<div class="fila-e"><b>Montura</b><span class="rareza-${mont.rareza}">${mont.nombre} (${B.DEFE[mont.especie].nombre.toLowerCase()}) · M</span></div>` : ''}
+    <div class="fila-e"><b>Ejército</b><span>${sold} soldado${sold === 1 ? '' : 's'}${m.cola.length ? ` (+${m.cola.length})` : ''}${fieras ? ` · ${fieras} bestia${fieras === 1 ? '' : 's'}` : ''}</span></div>
+    <div class="fila-e"><b>Órdenes</b><span>${m.orden === 'seguir' ? 'siguen al Rey' : 'defienden la ciudad'} · G</span></div>`;
+  pintarHorda(t, atacando);
+  actualizarBotones();
+}
+
+/** Cuenta atrás de la próxima horda, arriba junto a los recursos. */
+function pintarHorda(t: number, atacando: boolean) {
+  const h = $('horda');
+  if (!estado.ciudad) return;
+  h.className = atacando ? 'ataque' : t < 60 ? 'cerca' : '';
+  h.title = 'Cada pocos minutos llega una horda de saurios a saquear tu ciudad. Ten soldados y torres listos.';
+  h.innerHTML = atacando ? '⚔ <b>¡Horda atacando!</b>' : `⚔ Horda en <b>${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</b>`;
+}
+
+function campamentosVisibles() {
+  if (cam.s < 1.5) return [];
+  const w = cam.W / 2 / cam.s + 4, h = cam.H / 2 / cam.s + 4;
+  return C.campamentosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, transitable)
+    .filter((k) => !estado.ciudad || Math.hypot(k.x - estado.ciudad.x, k.y - estado.ciudad.y) > estado.ciudad.radio + 14)
+    .filter((k) => (estado.mil.arrasados[k.clave] ?? 0) <= Date.now());
+}
+function dibujarCampamento(k: C.Campamento) {
+  const s = cam.s;
+  const [x, y] = aPantalla(cam, k.x, k.y);
+  if (s < 5) {
+    ctx.fillStyle = '#2a1c14';
+    ctx.fillRect(x - 4 * dpr, y - 4 * dpr, 8 * dpr, 8 * dpr);
+    ctx.fillStyle = k.nivel === 3 ? '#ff4a2a' : k.nivel === 2 ? '#ff9a3a' : '#f2c230';
+    ctx.fillRect(x - 3 * dpr, y - 3 * dpr, 6 * dpr, 6 * dpr);
+    return;
+  }
+  const kk = s / TS;
+  ctx.drawImage(tienda, Math.round(x - 20 * kk), Math.round(y + 0.6 * s - 28 * kk), Math.round(40 * kk), Math.round(28 * kk));
+  const llama = Math.floor(performance.now() / 150) % 2;
+  ctx.fillStyle = '#5a3a22';
+  ctx.fillRect(x - 3 * kk, y + 1.4 * s - 2 * kk, 6 * kk, 2 * kk);
+  ctx.fillStyle = llama ? '#ffb347' : '#e0562a';
+  ctx.fillRect(x - 2 * kk, y + 1.4 * s - 6 * kk, 4 * kk, 4 * kk);
+  ctx.fillStyle = '#f2e45c';
+  ctx.fillRect(x - 1 * kk, y + 1.4 * s - (llama ? 7 : 5) * kk, 2 * kk, 2 * kk);
+  rotulo(`Campamento saurio · ${'I'.repeat(k.nivel)}`, x, y - 1.6 * s, 12, '#ffb4a0');
+}
+
+function dibujarUnidad(u: Unidad) {
+  const s = cam.s;
+  const [x, y] = aPantalla(cam, u.x, u.y);
+  if (x < -60 || y < -60 || x > cam.W + 60 || y > cam.H + 60) return;
+  const d = C.DEFU[u.tipo];
+  if (s < 5) {
+    ctx.fillStyle = u.bando === 'rey' ? '#ffffff' : u.bando === 'salvaje' ? '#ffb347' : '#ff4a2a';
+    ctx.fillRect(x - 2 * dpr, y - 2 * dpr, 4 * dpr, 4 * dpr);
+    return;
+  }
+  const esc = u.tipo === 'jefe' ? 1.5 : 1;
+  const k = (s / TS) * esc;
+  const agotada = u.agotada! > 0;
+  const vuela = d.vuela && !agotada;
+  const fr = vuela ? Math.floor(performance.now() / 160 + u.id) % 2 : agotada ? 0 : Math.floor(u.paso * 2) % 2;
+  const spr = u.rareza !== undefined && spriteB[u.tipo] ? spriteB[u.tipo][u.rareza][fr] : spriteU[u.tipo][fr];
+  const sube = vuela ? (5 + Math.sin(performance.now() / 300 + u.id) * 1.5) * k : 0;
+  const ancho = Math.max(5, spr.width / 3);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(x, y, ancho * k, 2 * k, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y - spr.height * k + 1 * k - sube));
+  if (u.flip) ctx.scale(-1, 1);
+  if (agotada) ctx.globalAlpha = 0.75 + Math.sin(performance.now() / 200) * 0.2;
+  const em = u.golpe > 0 ? 2 * k : 0;
+  ctx.drawImage(spr, Math.round((-spr.width / 2) * k + em), 0, Math.round(spr.width * k), Math.round(spr.height * k));
+  ctx.restore();
+  const arriba = y - spr.height * k - sube;
+  if (u.bando === 'salvaje') {
+    if (u.rareza) rotulo(u.rareza === 2 ? '★ Legendario' : '◆ Raro', x, arriba - 10 * k, 11, B.COLOR_RAREZA[u.rareza]);
+    if (agotada) {
+      // estrellitas girando sobre la cabeza
+      const t = performance.now() / 400;
+      ctx.fillStyle = '#f2e45c';
+      for (let i = 0; i < 3; i++) {
+        const a = t + (i * Math.PI * 2) / 3;
+        ctx.fillRect(Math.round(x + Math.cos(a) * 5 * k - k), Math.round(arriba - 3 * k + Math.sin(a) * 1.5 * k), Math.round(2 * k), Math.round(2 * k));
+      }
+      const cerca = Math.hypot(u.x - estado.rey.x, u.y - estado.rey.y) <= C.DIST_CAPTURA;
+      rotulo(cerca ? 'E: capturar' : 'Agotado', x, arriba - (u.rareza ? 20 : 10) * k, 12, cerca ? '#d8ffc0' : '#f2e45c');
+    }
+    return;
+  }
+  ctx.fillStyle = u.bando === 'rey' ? '#f2c230' : '#ff4a2a';
+  ctx.fillRect(x - 1.5 * k, y + 1 * k, 3 * k, 1.5 * k);
+  const vmax = C.vidaMax(u);
+  if (u.vida < vmax) barraVida(x, arriba - 2 * k, 12 * k, u.vida / vmax, u.bando === 'rey');
+}
+
+// ---------------- Nidos y bestias ----------------
+function nidosVisibles() {
+  if (cam.s < 1.5) return [];
+  const w = cam.W / 2 / cam.s + 4, h = cam.H / 2 / cam.s + 4;
+  return C.nidosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn, transitable)
+    .filter((n) => !estado.ciudad || Math.hypot(n.x - estado.ciudad.x, n.y - estado.ciudad.y) > estado.ciudad.radio + 10);
+}
+function dibujarNido(n: Nido) {
+  const s = cam.s;
+  const [x, y] = aPantalla(cam, n.x, n.y);
+  if (s < 5) {
+    ctx.fillStyle = '#2a1c14';
+    ctx.beginPath(); ctx.arc(x, y, 4 * dpr, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e8d4b0';
+    ctx.beginPath(); ctx.arc(x, y, 3 * dpr, 0, Math.PI * 2); ctx.fill();
+    return;
+  }
+  const kk = s / TS;
+  ctx.drawImage(spriteNido, Math.round(x - 20 * kk), Math.round(y - 13 * kk), Math.round(40 * kk), Math.round(22 * kk));
+  const hv = C.huevosEn(estado.mil, n, Date.now());
+  const sh = spriteHuevo[n.especie];
+  for (let i = 0; i < hv; i++) ctx.drawImage(sh, Math.round(x + (i - (hv - 1) / 2) * 7 * kk - 3 * kk), Math.round(y - 9 * kk + (i % 2) * kk), Math.round(6 * kk), Math.round(8 * kk));
+  const d = B.DEFE[n.especie];
+  rotulo(`Nido de ${d.plural} · ${'I'.repeat(n.nivel)}`, x, y - 1.7 * s, 12, '#d8ffc0');
+  if (hv && Math.hypot(n.x - estado.rey.x, n.y - estado.rey.y) <= C.DIST_HUEVO) rotulo('E: coger huevo', x, y + 1.2 * s, 12, '#fff3c4');
+}
+
+/** Bestias del establo con unidad en el ejército, sin unidad perdida (p. ej. tras cargar o refundar). */
+function sincronizarEstablo() {
+  const est = estado.establo;
+  for (const b of est.lista)
+    if (b.lugar === 'ejercito' && !estado.mil.unidades.some((u) => u.bestia === b.id)) b.lugar = 'criadero';
+  if (est.montura !== null && !est.lista.some((b) => b.id === est.montura)) est.montura = null;
+  for (const b of est.lista) if (b.lugar === 'montura' && b.id !== est.montura) b.lugar = 'criadero';
+}
+function nidosCercaDelRey() {
+  const r = estado.rey;
+  return C.nidosEn(r.x - 4, r.y - 4, r.x + 4, r.y + 4, M.tipoEn, transitable);
+}
+/** Tecla E: capturar la bestia agotada más cercana o coger un huevo del nido. */
+function accion() {
+  const m = estado.mil, r = estado.rey, est = estado.establo;
+  if (m.captura || m.rey.muerto > 0) return;
+  if (C.capturable(m, r)) {
+    if (!B.hayPlaza(est, estado.eco)) return avisar(`No queda sitio para más bestias (${B.capacidadEstablo(estado.eco)}). Construye o mejora un Criadero de reptiles.`);
+    const u = C.empezarCaptura(m, r);
+    if (u) { A.sonar('entrenar'); avisar(`Capturando ${C.DEFU[u.tipo].nombre.toLowerCase()}… no te alejes`); }
+    return;
+  }
+  const n = C.nidoCercano(nidosCercaDelRey(), r);
+  if (n) {
+    if (est.huevos.length >= B.MAX_HUEVOS * 2) return avisar('No puedes cargar con más huevos. Llévalos a una Incubadora.');
+    const no = C.cogerHuevo(m, n, r, Date.now());
+    if (no) return avisar(no);
+    est.huevos.push(n.especie);
+    A.sonar('botin');
+    avisar(`¡Huevo de ${B.DEFE[n.especie].nombre.toLowerCase()}! ${B.plazasIncubadora(estado.eco) ? 'Llévalo a tu Incubadora.' : 'Construye una Incubadora de vapor para empollarlo.'}`);
+    firmaPanel = '';
+    guardar();
+    return;
+  }
+  const kc = caravanaAsaltable();
+  if (kc) { void asaltarCaravanaUI(kc); return; }
+  avisar('Nada que capturar aquí. Debilita una bestia salvaje hasta dejarla agotada, o acércate a un nido.');
+}
+function montar(id: number | null) {
+  const est = estado.establo;
+  const prev = est.lista.find((b) => b.id === est.montura);
+  if (prev) prev.lugar = 'criadero';
+  est.montura = null;
+  const b = id === null ? null : est.lista.find((x) => x.id === id);
+  if (b) {
+    if (b.crece > 0) return avisar('Es una cría: espera a que crezca para montarla.');
+    if (b.lugar === 'ejercito') C.retirarBestia(estado.mil, b.id);
+    b.lugar = 'montura';
+    est.montura = b.id;
+    A.sonar('victoria', 0.6);
+    avisar(`El Rey monta a ${b.nombre} (${B.DEFE[b.especie].nombre.toLowerCase()}). ${B.DEFE[b.especie].montura.desc}`);
+  } else if (prev) avisar('El Rey desmonta');
+  firmaPanel = ''; firmaEj = '';
+  guardar();
+}
+/** Tecla M: desmontar o montar la mejor bestia adulta disponible. */
+function alternarMontura() {
+  const est = estado.establo;
+  if (est.montura !== null) return montar(null);
+  const libres = est.lista.filter((b) => b.crece <= 0).sort((a, b) => b.rareza - a.rareza || (a.lugar === 'criadero' ? -1 : 1));
+  if (!libres.length) return avisar(est.lista.length ? 'Tus bestias aún son crías.' : 'No tienes bestias. Debilita una salvaje y captúrala con E.');
+  montar(libres[0].id);
+}
+function alistar(id: number) {
+  const b = estado.establo.lista.find((x) => x.id === id);
+  if (!b || b.crece > 0) return;
+  if (estado.establo.montura === id) { estado.establo.montura = null; }
+  const cr = estado.eco.edificios.find((e) => e.tipo === 'criadero' && E.activo(e));
+  const p = cr ? { x: cr.x + 1, y: cr.y + 2.5 } : { x: estado.rey.x, y: estado.rey.y + 1.5 };
+  C.alistarBestia(estado.mil, b, p.x, p.y);
+  b.lugar = 'ejercito';
+  A.sonar('entrenar');
+  avisar(`${b.nombre} se une al ejército`);
+}
+function retirar(id: number) {
+  const b = estado.establo.lista.find((x) => x.id === id);
+  if (!b) return;
+  C.retirarBestia(estado.mil, id);
+  if (estado.establo.montura === id) estado.establo.montura = null;
+  b.lugar = 'criadero';
+}
+function liberarBestia(id: number) {
+  retirar(id);
+  const b = estado.establo.lista.find((x) => x.id === id);
+  estado.establo.lista = estado.establo.lista.filter((x) => x.id !== id);
+  if (b) avisar(`${b.nombre} vuelve a la naturaleza`);
+}
+
+const imgBestia = (esp: Especie, rareza: number) => spriteB[esp][rareza][0].toDataURL();
+function firmaEstablo() {
+  const e = estado.establo;
+  return `${e.lista.map((b) => `${b.id}${b.lugar}${b.crece > 0 ? Math.ceil(b.crece / 10) : ''}`).join()}|${e.huevos.join()}|${e.incubando.map((h) => Math.ceil(h.t / 3)).join()}|${e.montura}|${Math.floor(e.cria / 20)}|${B.capacidadEstablo(estado.eco)}`;
+}
+function panelBestias() {
+  const est = estado.establo;
+  const cap = B.capacidadEstablo(estado.eco);
+  const filas = est.lista.map((b) => {
+    const d = B.DEFE[b.especie], u = C.DEFU[b.especie], k = B.MULT_RAREZA[b.rareza];
+    const estado_ = b.crece > 0 ? `Cría · crece en ${Math.ceil(b.crece)} s` : b.lugar === 'montura' ? 'Montura del Rey' : b.lugar === 'ejercito' ? 'En el ejército' : 'En el criadero';
+    const botones = b.crece > 0 ? '' : [
+      b.lugar === 'montura' ? `<button data-acc="desmontar">Desmontar</button>` : `<button data-acc="montar" data-b="${b.id}" data-test="montar-${b.id}">Montar</button>`,
+      b.lugar === 'ejercito' ? `<button data-acc="retirar" data-b="${b.id}">Al criadero</button>` : `<button data-acc="alistar" data-b="${b.id}" data-test="alistar-${b.id}">Al ejército</button>`,
+      `<button data-acc="soltar" data-b="${b.id}" class="peligro">Soltar</button>`,
+    ].join('');
+    return `<div class="bestia ${b.lugar === 'montura' ? 'montada' : ''}"><img src="${imgBestia(b.especie, b.rareza)}" alt=""><div>
+      <b>${b.nombre}</b> <span class="rareza-${b.rareza}">${d.nombre}${b.rareza ? ' · ' + B.RAREZAS[b.rareza] : ''}</span>
+      <small>${estado_} · Vida ${Math.round(u.vida * k)} · Ataque ${Math.round(u.ataque * k)}</small>
+      <small>Montura: ${d.montura.desc}</small>${botones ? `<div class="botones-b">${botones}</div>` : ''}</div></div>`;
+  }).join('');
+  const pa = B.parejas(est);
+  const cria = B.tieneCriadero(estado.eco) && pa.length && est.huevos.length < B.MAX_HUEVOS
+    ? `<div class="dato">Parejas: <b>${pa.map((e) => B.DEFE[e].plural).join(', ')}</b> · próximo huevo en <b>${Math.ceil((B.CRIAR - est.cria) / 60)} min</b></div>` : '';
+  return `<div class="dato">Bestias <b>${B.ocupadas(est)} / ${cap}</b> plazas · comen <b>${(est.lista.length * B.COMEN).toFixed(1)} comida/min</b></div>${cria}
+    ${est.lista.length ? `<div class="bestias">${filas}</div>` : '<p class="sub">Aún no tienes bestias. Busca nidos por el mapa (raptores en pradera, basiliscos en desierto, iguanas en selva, triceratops en sabana, pterodáctilos en montaña), debilita una bestia y pulsa E junto a ella.</p>'}`;
+}
+function panelIncubadora() {
+  const est = estado.establo, eco = estado.eco;
+  const plazas = B.plazasIncubadora(eco), [, pr, pl] = B.probRareza(B.nivelIncubadora(eco));
+  const cuenta = new Map<Especie, number>();
+  for (const h of est.huevos) cuenta.set(h, (cuenta.get(h) ?? 0) + 1);
+  const huevos = [...cuenta].map(([e, n]) => `<button data-acc="incubar" data-esp="${e}" data-test="incubar-${e}" ${est.incubando.length >= plazas ? 'disabled' : ''}><img src="${iconoHuevo[e]}" alt="">${B.DEFE[e].nombre} ×${n}</button>`).join('');
+  const inc = est.incubando.map((h) => `<div class="incub"><img src="${iconoHuevo[h.especie]}" alt=""><div class="progreso"><div style="width:${Math.round((1 - h.t / h.total) * 100)}%"></div></div><span>${Math.ceil(h.t)} s</span></div>`).join('');
+  return `<div class="dato">Huecos <b>${est.incubando.length} / ${plazas}</b> · crías raras <b>${Math.round(pr * 100)}%</b> · legendarias <b>${Math.round(pl * 100)}%</b></div>${inc}
+    ${est.huevos.length ? `<div class="dato">Tus huevos (pulsa para incubar):</div><div class="huevos">${huevos}</div>` : '<p class="sub">No tienes huevos. Cógelos de los nidos salvajes (E) o deja que una pareja críe en el Criadero.</p>'}`;
+}
+function barraVida(x: number, y: number, w: number, f: number, propia: boolean) {
+  const h = Math.max(3, cam.s / 8);
+  ctx.fillStyle = 'rgba(20,12,4,0.85)';
+  ctx.fillRect(x - w / 2 - 1, y - 1, w + 2, h + 2);
+  ctx.fillStyle = propia ? '#7dd05a' : '#e0462a';
+  ctx.fillRect(x - w / 2, y, w * Math.max(0, f), h);
+}
+function dibujarProyectiles() {
+  for (const p of estado.mil.proyectiles) {
+    const f = Math.min(1, p.t / p.dur);
+    const wx = p.x + (p.tx - p.x) * f, wy = p.y + (p.ty - p.y) * f - Math.sin(f * Math.PI) * 0.8;
+    const [x, y] = aPantalla(cam, wx, wy);
+    const k = Math.max(1, cam.s / TS);
+    ctx.fillStyle = p.veneno ? '#7dff6a' : p.lanza ? '#5a3a22' : '#8a7f72';
+    if (p.lanza) {
+      const ang = Math.atan2(p.ty - p.y, p.tx - p.x);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+      ctx.fillRect(-4 * k, -0.5 * k, 8 * k, 1 * k);
+      ctx.fillStyle = '#c4c9d0'; ctx.fillRect(4 * k, -1 * k, 2 * k, 2 * k);
+      ctx.restore();
+    } else ctx.fillRect(x - 1 * k, y - 1 * k, 2 * k, 2 * k);
+  }
+}
+/** Flecha en el borde de la pantalla hacia la horda cuando no se ve. */
+function flechasHorda() {
+  const hordas = estado.mil.unidades.filter((u) => u.horda);
+  const objetivos = hordas.length ? [hordas[0]] : hordaVista && performance.now() < hordaVista.hasta ? [hordaVista] : [];
+  for (const o of objetivos) {
+    const [x, y] = aPantalla(cam, o.x, o.y);
+    const m = 40 * dpr;
+    if (x > m && y > m && x < cam.W - m && y < cam.H - m) continue;
+    const cx = cam.W / 2, cy = cam.H / 2, ang = Math.atan2(y - cy, x - cx);
+    const t = Math.min((cam.W / 2 - m) / Math.abs(Math.cos(ang) || 1e-6), (cam.H / 2 - m) / Math.abs(Math.sin(ang) || 1e-6));
+    const ax = cx + Math.cos(ang) * t, ay = cy + Math.sin(ang) * t;
+    ctx.save();
+    ctx.translate(ax, ay);
+    ctx.rotate(ang);
+    ctx.fillStyle = Math.floor(performance.now() / 300) % 2 ? '#ff4a2a' : '#ffb347';
+    ctx.strokeStyle = '#2a1c14';
+    ctx.lineWidth = 2 * dpr;
+    ctx.beginPath();
+    ctx.moveTo(14 * dpr, 0); ctx.lineTo(-8 * dpr, -10 * dpr); ctx.lineTo(-8 * dpr, 10 * dpr); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+    rotulo('Horda', ax - Math.cos(ang) * 26 * dpr, ay - Math.sin(ang) * 22 * dpr, 13, '#ffb4a0');
+  }
+}
+
+// ---------------- Guía de primeros pasos ----------------
+function contextoGuia(): G.Contexto {
+  return { ciudad: estado.ciudad, eco: estado.eco, soldados: estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia).length, hordasSuperadas: estado.logros.hordas, campamentos: estado.logros.campamentos, capturas: estado.logros.capturas, crias: estado.logros.crias };
+}
+function revisarGuia() {
+  const hechos = G.comprobar(estado.guia, contextoGuia());
+  if (!hechos.length) return;
+  for (const p of hechos) G.cobrar(estado.eco, p.recompensa);
+  const ultimo = hechos[hechos.length - 1];
+  const total: Coste = {};
+  for (const p of hechos) for (const r of E.RECURSOS) if (p.recompensa[r]) total[r] = (total[r] ?? 0) + p.recompensa[r]!;
+  const premio = E.RECURSOS.filter((r) => total[r]).map((r) => `+${total[r]} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ');
+  A.sonar('objetivo');
+  avisar(G.terminada(estado.guia) ? `¡Guía completada! ${premio}. El reino es tuyo.` : `✔ ${ultimo.titulo} · ${premio}`);
+  firmaGuia = '';
+  guardar();
+}
+let firmaGuia = '';
+function pintarGuia() {
+  const box = $('guia'), g = estado.guia;
+  const vis = !enInicio && !G.terminada(g);
+  box.hidden = !vis;
+  if (!vis) return;
+  const firma = `${g.paso}${g.oculta}`;
+  if (firma === firmaGuia) return;
+  firmaGuia = firma;
+  const p = G.PASOS[g.paso];
+  box.classList.toggle('plegada', g.oculta);
+  box.innerHTML = g.oculta
+    ? `<button data-guia="mostrar" data-test="guia-mostrar">Guía ${g.paso + 1}/${G.PASOS.length}: ${p.titulo}</button>`
+    : `<div class="cab"><b>Objetivo ${g.paso + 1} de ${G.PASOS.length}</b><button data-guia="ocultar" title="Plegar">–</button></div>
+       <div class="pasos"><div style="width:${(g.paso / G.PASOS.length) * 100}%"></div></div>
+       <div class="obj">${p.titulo}</div><p>${p.texto}</p>
+       <div class="premio">Recompensa ${costeHtml(p.recompensa)}</div>`;
+}
+$('guia').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-guia]');
+  if (!b) return;
+  estado.guia.oculta = b.dataset.guia === 'ocultar';
+  firmaGuia = '';
+  pintarGuia();
+  guardar();
+});
+
+// ---------------- Cuenta (Supabase) ----------------
+/** true si al arrancar no se pudo leer la nube: esta sesión no sube nada para no pisar una partida más nueva. */
+let nubeCaida = false;
+let modoCuenta: 'entrar' | 'crear' = 'entrar';
+const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** Partida con la que arrancar: la de la cuenta (nube o su copia local, la más reciente) o la del invitado. */
+async function elegirPartida(): Promise<Datos | null> {
+  const cu = await N.iniciarCuenta();
+  if (!cu) return leerLocal(CLAVE);
+  const local = leerLocal(claveLocal());
+  const nube = await N.cargarPartida();
+  if (nube === undefined) { nubeCaida = true; return local; }
+  if (nube) return local && (local.t ?? 0) > (nube.datos.t ?? 0) ? local : nube.datos;
+  if (local) return local;
+  // cuenta nueva: se lleva la partida que había en este navegador sin cuenta
+  const invitado = leerLocal(CLAVE);
+  if (invitado) { try { localStorage.setItem(CLAVE + '.subir', cu.uid); } catch { /* nada */ } }
+  return invitado;
+}
+
+function pintarCuentaInicio() {
+  const el = $('cuenta-inicio');
+  if (!el) return;
+  if (!N.nubeConfigurada) { el.hidden = true; return; }
+  const cu = N.cuentaActual();
+  const reinos = vecinas.length + (cu && estado.ciudad ? 1 : 0);
+  const mundo = vecinasCargadas ? `<p class="mundo-info">Reinos en el mundo: <b>${reinos}</b></p>` : '';
+  el.innerHTML = cu
+    ? `<p>Rey <b>${esc(cu.nombre)}</b> · ${nubeCaida ? '<span class="alerta">sin conexión con la nube: esta sesión se guarda solo aquí</span>' : 'partida guardada en la nube'}</p>
+       <button data-cuenta="salir" class="mini" data-test="cerrar-sesion">Cerrar sesión</button>${mundo}`
+    : `<p>Para jugar necesitas una cuenta (gratis): tu reino se guarda en la nube y tu ciudad aparece en el mundo de todos.</p>
+       <div class="fila-cuenta"><button data-cuenta="entrar" data-test="entrar">Entrar</button><button data-cuenta="crear" data-test="crear-cuenta">Crear cuenta</button></div>${mundo}`;
+}
+document.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-cuenta]');
+  if (!b) return;
+  const a = b.dataset.cuenta;
+  if (a === 'salir') void cerrarSesion();
+  else if (a === 'entrar' || a === 'crear') abrirCuenta(a);
+});
+
+function abrirCuenta(modo: 'entrar' | 'crear') {
+  $('dlg-opciones').hidden = true;
+  modoCuenta = modo;
+  const crear = modo === 'crear';
+  $('cuenta-titulo').textContent = crear ? 'Crear cuenta' : 'Entrar';
+  $('cuenta-texto').textContent = crear
+    ? 'Gratis y obligatoria para jugar. Tu partida se guardará en la nube y tu ciudad aparecerá en el mapa de los demás jugadores.'
+    : 'Con el correo y la contraseña de tu cuenta de Era de las Guerras.';
+  $('cu-nombre-l').hidden = !crear;
+  $<HTMLInputElement>('cu-clave').autocomplete = crear ? 'new-password' : 'current-password';
+  $('b-cu-ok').textContent = crear ? 'Crear cuenta' : 'Entrar';
+  $('b-cu-cambiar').textContent = crear ? 'Ya tengo cuenta' : 'Crear una cuenta nueva';
+  $('cu-error').hidden = true;
+  $('dlg-cuenta').hidden = false;
+  $<HTMLInputElement>('cu-email').focus();
+  A.sonar('menu-abrir');
+}
+function pintarCuentaOpciones() {
+  const el = $('op-cuenta');
+  if (!N.nubeConfigurada) { el.hidden = true; return; }
+  const cu = N.cuentaActual();
+  el.innerHTML = cu
+    ? `<span>Cuenta: Rey <b>${esc(cu.nombre)}</b> <small>${esc(cu.email)}</small></span><button data-cuenta="salir" class="mini">Cerrar sesión</button>`
+    : `<span>Sin cuenta: crea una o entra para poder jugar.</span><button data-cuenta="entrar" class="mini">Entrar</button><button data-cuenta="crear" class="mini">Crear cuenta</button>`;
+}
+function cerrarCuenta() {
+  $('dlg-cuenta').hidden = true;
+  (document.activeElement as HTMLElement | null)?.blur();
+}
+async function enviarCuenta() {
+  const ok = $<HTMLButtonElement>('b-cu-ok');
+  if (ok.disabled) return;
+  const email = $<HTMLInputElement>('cu-email').value, clave = $<HTMLInputElement>('cu-clave').value;
+  const err = (t: string) => { $('cu-error').textContent = t; $('cu-error').hidden = false; };
+  if (!email.includes('@')) return err('Escribe tu correo.');
+  if (clave.length < 6) return err('La contraseña debe tener al menos 6 caracteres.');
+  ok.disabled = true;
+  // la partida sin cuenta queda guardada; al recargar, la cuenta la adopta si aún no tiene ninguna.
+  // Desde aquí no se guarda nada: el estado en memoria es el del invitado, no el de la cuenta.
+  guardarLocal();
+  listoParaGuardar = false;
+  const r = modoCuenta === 'crear' ? await N.crearCuenta(email, clave, $<HTMLInputElement>('cu-nombre').value) : await N.entrar(email, clave);
+  ok.disabled = false;
+  if (!r.ok) { listoParaGuardar = true; return err(r.error); }
+  if (r.aviso) { listoParaGuardar = true; abrirCuenta('entrar'); err(r.aviso); return; }
+  location.reload();
+}
+async function cerrarSesion() {
+  listoParaGuardar = true;
+  if (!nubeCaida) await guardarNube(true);
+  guardarLocal();
+  listoParaGuardar = false; // que nada escriba la partida de la cuenta en la ranura del invitado
+  await N.salir();
+  location.reload();
+}
+$('b-cu-ok').onclick = () => void enviarCuenta();
+$('b-cu-cancelar').onclick = cerrarCuenta;
+$('b-cu-cambiar').onclick = () => abrirCuenta(modoCuenta === 'crear' ? 'entrar' : 'crear');
+
+// ---------------- Pantalla de inicio y opciones ----------------
+function jugar() {
+  if (!enInicio || $('inicio-menu').hidden) return;
+  const pruebas = new URLSearchParams(location.search);
+  // ?sinred y ?sala= solo saltan la cuenta en el ordenador de desarrollo (pruebas); en la web publicada, cuenta sí o sí
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+  if (N.nubeConfigurada && !N.cuentaActual() && !(local && (pruebas.has('sinred') || pruebas.has('sala')))) {
+    abrirCuenta('crear');
+    $('cuenta-texto').textContent = 'Para jugar necesitas una cuenta: así tu reino se guarda en la nube y los demás reyes te reconocen.';
+    return;
+  }
+  A.desbloquear();
+  A.sonar('clic');
+  enInicio = false;
+  document.body.classList.remove("en-inicio");
+  cam.x = camGuardada.x; cam.y = camGuardada.y; cam.s = zoomObjetivo = camGuardada.s;
+  if (estado.modo === 'rey') { cam.x = estado.rey.x; cam.y = estado.rey.y; }
+  $('inicio').classList.add('fuera');
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('sala')) red.usarSala('eradelasguerras-' + qs.get('sala'));
+  else if (M.SEMILLA !== M.SEMILLA_ORIGINAL) red.usarSala('eradelasguerras-mundo-s' + M.SEMILLA);
+  if (!qs.has('sinred')) red.conectar();
+  setTimeout(() => $('inicio').remove(), 600);
+  actualizarBotones();
+  if (resumenAusencia) avisar(resumenAusencia);
+  else if (!estado.ciudad) avisar('Explora y pulsa F (o "Fundar ciudad") donde quieras levantar tu reino.');
+  try { if (!localStorage.getItem(CLAVE + '.ayuda')) { localStorage.setItem(CLAVE + '.ayuda', '1'); setTimeout(() => avisar('¿Perdido? Pulsa H o el botón ? para ver los controles.', ''), 2500); } } catch { /* nada */ }
+}
+function abrirOpciones() {
+  pintarOpcionesAdmin();
+  A.desbloquear();
+  const d = $('dlg-opciones');
+  $<HTMLInputElement>('op-musica').value = String(Math.round(A.opciones.musica * 100));
+  $<HTMLInputElement>('op-efectos').value = String(Math.round(A.opciones.efectos * 100));
+  $<HTMLInputElement>('op-guia').checked = !estado.guia.oculta;
+  $<HTMLInputElement>('op-guia').disabled = G.terminada(estado.guia);
+  pintarCuentaOpciones();
+  d.hidden = false;
+  A.sonar('menu-abrir');
+}
+function cerrarOpciones() {
+  $('dlg-opciones').hidden = true;
+  (document.activeElement as HTMLElement | null)?.blur();
+  A.sonar('menu-cerrar');
+}
+$('b-jugar').onclick = jugar;
+$('b-opciones-inicio').onclick = abrirOpciones;
+$('b-opciones').onclick = abrirOpciones;
+$('b-cerrar-opciones').onclick = cerrarOpciones;
+$('op-musica').addEventListener('input', (e) => A.volumenMusica(+(e.target as HTMLInputElement).value / 100));
+$('op-efectos').addEventListener('input', (e) => A.volumenEfectos(+(e.target as HTMLInputElement).value / 100));
+$('op-efectos').addEventListener('change', () => A.sonar('golpe', 1, 0));
+$('op-guia').addEventListener('change', (e) => { estado.guia.oculta = !(e.target as HTMLInputElement).checked; firmaGuia = ''; guardar(); });
+// clic suave en cualquier botón
+document.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest('button');
+  if (b && !b.disabled && b.id !== 'b-jugar') A.sonar('clic', 0.8, 40);
+}, true);
+
+// ---------------- HUD ----------------
+/** Avisa cuando algo se desbloquea. */
+let desbloqueadosAntes: Set<string> | null = null;
+function revisarDesbloqueos() {
+  const c = estado.ciudad;
+  if (!c) return;
+  const ahora = new Set(E.ORDEN_ED.filter((t) => E.desbloqueado(estado.eco, t, c.nivel)));
+  if (desbloqueadosAntes) for (const t of ahora) if (!desbloqueadosAntes.has(t)) { avisar(`🔓 ¡Nuevo edificio desbloqueado: ${E.DEF[t].nombre}!`, 'bien'); A.sonar('objetivo', 0.7); firmaMenu = ''; }
+  desbloqueadosAntes = ahora;
+}
+function hud() {
+  revisarDesbloqueos();
+  pintarGuia();
+  const r = estado.rey;
+  $('i-terreno').textContent = M.NOMBRE_TIPO[M.tipoEn(r.x, r.y)];
+  $('i-altura').textContent = `· altura ${M.nivelEn(r.x, r.y)}`;
+  pintarRecursos();
+  pintarRed();
+  pintarReinos();
+  pintarMenu();
+  pintarPanel();
+  pintarAccion();
+}
+
+/** Botón contextual (E) y barra de captura. */
+let textoAccion = '';
+function pintarAccion() {
+  const m = estado.mil, r = estado.rey, btn = $('b-accion'), cap = $('captura');
+  if (m.captura) {
+    const u = m.unidades.find((x) => x.id === m.captura!.id);
+    cap.hidden = false;
+    $('captura-txt').textContent = `Capturando ${u ? C.DEFU[u.tipo].nombre.toLowerCase() : ''}…`;
+    $('captura-barra').style.width = `${Math.round((1 - m.captura.t / C.CAPTURA_S) * 100)}%`;
+    btn.hidden = true;
+    return;
+  }
+  cap.hidden = true;
+  let t = '';
+  if (m.rey.muerto <= 0) {
+    const u = C.capturable(m, r);
+    if (u) t = `Capturar ${C.DEFU[u.tipo].nombre.toLowerCase()} (E)`;
+    else {
+      const n = C.nidoCercano(nidosCercaDelRey(), r);
+      if (n && C.huevosEn(m, n, Date.now()) > 0) t = `Coger huevo de ${B.DEFE[n.especie].nombre.toLowerCase()} (E)`;
+    }
+  }
+  if (t !== textoAccion) { textoAccion = t; btn.textContent = t; btn.hidden = !t; }
+  // primera vez cerca de un nido: explicar la domesticación
+  if (!estado.logros.nidoVisto && !enInicio) {
+    const n = C.nidosEn(r.x - 14, r.y - 14, r.x + 14, r.y + 14, M.tipoEn, transitable)[0];
+    if (n) {
+      estado.logros.nidoVisto = true;
+      avisar(`¡Un nido de ${B.DEFE[n.especie].plural}! Debilita a una bestia hasta dejarla agotada y pulsa E junto a ella para capturarla.`);
+    }
+  }
+}
+$('b-accion').onclick = () => accion();
+
+// ---------------- Bucle ----------------
+let ultimo = performance.now(), hudT = 0;
+function bucle(ahora: number) {
+  const dt = Math.min(0.05, (ahora - ultimo) / 1000);
+  ultimo = ahora;
+  actualizar(dt);
+  dibujar();
+  dibujarMinimapa();
+  cicloNube();
+  hudT += dt;
+  if (hudT > 0.15) { hudT = 0; hud(); }
+  requestAnimationFrame(bucle);
+}
+
+// ---------------- Arranque ----------------
+async function iniciar() {
+  $('version').textContent = VERSION;
+  $('version-inicio').textContent = VERSION;
+  redimensionar();
+  crearTodo();
+  crearEdificios();
+  crearUnidades();
+  iconosAcciones();
+  // la cuenta y la partida de la nube se piden mientras se dibuja el mundo
+  const partida = elegirPartida().catch(() => leerLocal(CLAVE));
+  await generarVista((f) => { $('carga-barra').style.width = `${Math.round(f * 100)}%`; });
+  $('carga-texto').textContent = 'Abriendo tu reino…';
+  cargar(await partida);
+  listoParaGuardar = true;
+  if (N.nubeConfigurada) await Promise.race([refrescarVecinas(), new Promise((r) => setTimeout(r, 4000))]);
+  void sincronizarSemilla();
+  pintarCuentaInicio();
+  asegurarSuelo();
+  if (estado.modo === 'rey') { cam.x = estado.rey.x; cam.y = estado.rey.y; }
+  camGuardada = { x: cam.x, y: cam.y, s: zoomObjetivo };
+  // la pantalla de inicio sobrevuela la zona del jugador a vista de comarca
+  cam.s = zoomObjetivo = 6;
+  actualizarBotones();
+  document.body.classList.add('cargado');
+  $('inicio-carga').hidden = true;
+  $('inicio-menu').hidden = false;
+  $('b-jugar').textContent = estado.ciudad ? `Continuar · ${estado.ciudad.nombre}` : 'Jugar';
+  $('b-jugar').focus();
+  setInterval(guardarLocal, 2000);
+  try { if (N.cuentaActual() && localStorage.getItem(CLAVE + '.subir') === N.cuentaActual()!.uid) void guardarNube(true); } catch { /* nada */ }
+  addEventListener('pagehide', () => { guardarAlCerrar(); red.parar(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') guardarAlCerrar(); });
+  requestAnimationFrame(bucle);
+}
+
+// API de pruebas
+(window as unknown as Record<string, unknown>).era = {
+  estado, cam, M, E, stats, red, D,
+  abrirFundar: () => abrirFundar(), atacar: () => atacarRey(), hachazo: () => hachazo(),
+  pvp: {
+    buzon: () => refrescarBuzon().then(() => buzon), vecinas: () => refrescarVecinas().then(() => vecinas),
+    pestana: (p: Pestana) => cambiarPestana(p), puntos: () => misPuntos(),
+    caravanas: () => refrescarCaravanas().then(() => caravanas), tratados: () => refrescarTratados().then(() => tratados),
+    enviar: (uid: string, r: Recurso, v: number) => enviarCaravanaUI(uid, r, v),
+    proponer: (uid: string, clase: string, cant: number, r: Recurso) => proponerTratadoUI(uid, clase, cant, r),
+    responder: (id: number, si: boolean) => N.responderTratado(id, si), asaltable: () => caravanaAsaltable()?.id ?? null,
+    motivo: (uid: string) => { const c = vecinas.find((v) => v.uid === uid); return c ? motivoNoAsaltarLejano(c) : 'no está'; },
+  }, enPantalla: (x: number, y: number) => aPantalla(cam, x, y).map((v) => v / dpr), ponerCamino: (x: number, y: number) => ponerCamino(x, y), vial: () => { firmaVial = ''; actualizarVial(0); return analisisVial; }, ciudadanos: () => ciudadanos.length, talado: (x: number, y: number) => M.esTocon(x, y),
+  truco: (a: string) => truco(a), esAdmin, probarCodigoAdmin, abrirTrucos,
+  avanzarEra: () => E.avanzarEra(estado.eco, estado.ciudad!), abrirReinos, asaltar: (i = 0) => asaltar(red.lista()[i]), miFuerza, miDefensa,
+  ver: (x: number, y: number, s: number, modo: 'rey' | 'aerea' = 'aerea') => { cambiarModo(modo); cam.x = x; cam.y = y; cam.s = zoomObjetivo = s; },
+  fundar: async (nombre: string) => { await abrirFundar(); $<HTMLInputElement>('nombre-ciudad').value = nombre; await confirmarFundar(); return !!estado.ciudad; },
+  N, V,
+  vecinas: () => vecinas,
+  refrescarVecinas: () => refrescarVecinas(),
+  motivoFundar: () => motivoNoFundable(),
+  guardarNube: () => guardarNube(true),
+  cuenta: () => N.cuentaActual(),
+  construir: (t: TipoEd, x: number, y: number) => construir(t, x, y),
+  motivo: (t: TipoEd, x: number, y: number) => motivoNoColocar(t, x, y),
+  colocar: (t: TipoEd | null) => { if (t) { abrirMenu(); elegirEdificio(t); } else colocando = null; },
+  raton: (x: number, y: number) => { raton = { x, y }; },
+  seleccionar: (s: number | 'castillo' | null) => seleccionar(s),
+  simular: (seg: number) => { for (let t = 0; t < seg; t += 1) E.simular(estado.eco, estado.ciudad!, 1); },
+  mil: () => estado.mil,
+  C,
+  combatir: (seg: number) => { for (let t = 0; t < seg; t += 0.1) { actualizarCombate(0.1); if (estado.ciudad) E.simular(estado.eco, estado.ciudad, 0.1); } },
+  horda: () => { estado.mil.horda.proxima = 0; },
+  entrenarYa: (t: TipoU, n: number) => { const cu = estado.eco.edificios.find((b) => b.tipo === 'cuartel'); for (let i = 0; i < n; i++) estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'rey', x: (cu?.x ?? estado.rey.x) + i % 4, y: (cu?.y ?? estado.rey.y) + 3, vida: C.DEFU[t].vida, cd: 0, flip: false, paso: 0, golpe: 0 }); },
+  listo: () => !$('inicio-menu').hidden || !enInicio,
+  jugar: () => { jugar(); return !enInicio; },
+  guia: () => ({ ...estado.guia, titulo: G.PASOS[estado.guia.paso]?.titulo ?? null, logros: estado.logros }),
+  audio: () => ({ activo: A.audioActivo(), ...A.opciones }),
+  B,
+  establo: () => estado.establo,
+  accion: () => accion(),
+  montura: () => alternarMontura(),
+  alistar: (id: number) => alistar(id),
+  nidos: (radio = 300) => C.nidosEn(estado.rey.x - radio, estado.rey.y - radio, estado.rey.x + radio, estado.rey.y + radio, M.tipoEn, transitable),
+  hojaBestias: () => { const k = 5, filas = Object.keys(spriteB); const cv = document.createElement('canvas'); cv.width = 6 * 30 * k; cv.height = filas.length * 20 * k; const g = cv.getContext('2d')!; g.imageSmoothingEnabled = false; g.fillStyle = '#67a845'; g.fillRect(0, 0, cv.width, cv.height); filas.forEach((esp, j) => spriteB[esp].forEach((fr, r) => fr.forEach((s, f) => g.drawImage(s, (r * 2 + f) * 30 * k, j * 20 * k, s.width * k, s.height * k)))); return cv.toDataURL(); },
+};
+
+iniciar();

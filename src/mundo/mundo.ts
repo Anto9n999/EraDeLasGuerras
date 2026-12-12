@@ -1,0 +1,639 @@
+// EL MUNDO PROCEDURAL
+// Una semilla fija → el mismo mundo exacto para todos los jugadores (nada se guarda: se recalcula).
+// Relieve por TERRAZAS al estilo de los RPG clásicos: cada casilla tiene un nivel entero de altura.
+// Donde una terraza baja a otra hay un ACANTILADO (pared de roca si cae hacia el sur, borde de roca
+// si cae hacia los lados o el norte). Solo se cambia de nivel por las ESCALERAS. Los ríos que bajan
+// de nivel forman CASCADAS.
+
+export const SEMILLA_ORIGINAL = 20261212;
+export const CLAVE_SEMILLA = 'era-de-las-guerras.semilla';
+/** La semilla: la original, o la que diga la nube / el administrador (guardada en este navegador). */
+export const SEMILLA = (() => {
+  try { const v = Number(globalThis.localStorage?.getItem(CLAVE_SEMILLA)); return Number.isFinite(v) && v > 0 ? v : SEMILLA_ORIGINAL; } catch { return SEMILLA_ORIGINAL; }
+})();
+
+// ---------------- Tipos de casilla ----------------
+export const T = {
+  PROFUNDO: 0, COSTA: 1, LAGO: 2, RIO: 3, ARENA: 4, PRADERA: 5, BOSQUE: 6, SELVA: 7, COLINA: 8,
+  MONTANA: 9, CUMBRE: 10, DESIERTO: 11, SABANA: 12, TUNDRA: 13, CIENAGA: 14, VOLCAN: 15, GLACIAR: 16, ARRECIFE: 17,
+  ACANTILADO: 18, ESCALERA: 19, CASCADA: 20,
+} as const;
+export const NUM_TIPOS = 21;
+
+export const NOMBRE_TIPO = [
+  'Océano', 'Aguas costeras', 'Lago', 'Río', 'Playa', 'Pradera', 'Bosque', 'Selva', 'Colinas',
+  'Montaña', 'Cumbre', 'Desierto', 'Sabana', 'Tundra', 'Ciénaga', 'Tierra volcánica', 'Glaciar', 'Arrecife',
+  'Acantilado', 'Rampa', 'Cascada',
+];
+/** Multiplicador de velocidad a pie (0 = infranqueable). */
+export const VELOCIDAD = [0, 0, 0, 0.35, 0.9, 1, 0.75, 0.6, 0.85, 0.6, 0.45, 0.8, 0.95, 0.8, 0.5, 0.7, 0, 0, 0, 0.75, 0];
+export const esAgua = (t: number) => t <= 3 || t === T.ARRECIFE || t === T.CASCADA;
+
+// ---------------- Dimensiones ----------------
+export const ANCHO = 16384; // casillas (antes 4096 × 2560: ahora 25 veces más superficie)
+export const ALTO = 16384;
+export const CHUNK = 32;
+export const NIVEL_MAX = 10;
+
+// ---------------- Ruido determinista ----------------
+function hash(x: number, y: number, s: number) {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 982451653);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+export const azar = hash;
+function vnoise(x: number, y: number, s: number) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+export function fbm(x: number, y: number, s: number, oct: number) {
+  let sum = 0, amp = 0.5, f = 1, norm = 0;
+  for (let i = 0; i < oct; i++) {
+    sum += amp * vnoise(x * f + i * 31.7, y * f - i * 17.3, s + i * 17);
+    norm += amp;
+    amp *= 0.5;
+    f *= 2;
+  }
+  return sum / norm;
+}
+const S = SEMILLA % 100000;
+const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
+const suave = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+// ---------------- Geografía a gran escala ----------------
+/** "Continentalidad" de un punto: < 0.5 es mar. Lisa (sin detalle fino): sirve para niveles y vistas lejanas. */
+export function continente(x: number, y: number) {
+  const qx = fbm(x / 2600, y / 2600, S + 1, 3), qy = fbm(x / 2600, y / 2600, S + 2, 3);
+  const wx = x + (qx - 0.5) * 2600, wy = y + (qy - 0.5) * 2600;
+  let c = (fbm(wx / 3400, wy / 3400, S + 3, 6) - 0.5) * 2.7 + 0.53;
+  // archipiélagos: islas sueltas por los mares (no tocan el continente)
+  const isl = fbm(x / 520 + 9.3, y / 520 - 4.1, S + 12, 3) + (fbm(x / 140, y / 140, S + 13, 2) - 0.5) * 0.12;
+  if (c < 0.5 && isl > 0.68) c = Math.max(c, Math.min(0.62, 0.5 + (isl - 0.75) * 2.4));
+  // el borde del mundo es océano
+  const b = Math.min(x, ANCHO - x, y, ALTO - y) / 1500;
+  if (b < 1) c -= (1 - b) * (1 - b) * 0.7;
+  return c;
+}
+
+/** Altura continua (0 = nivel del mar) en un punto de tierra. */
+function altura(x: number, y: number, c: number) {
+  const tierra = Math.max(0, c - 0.5);
+  const wx = x + (fbm(x / 900, y / 900, S + 8, 2) - 0.5) * 700, wy = y + (fbm(x / 900, y / 900, S + 9, 2) - 0.5) * 700;
+  const cresta = 1 - Math.abs(fbm(wx / 1300, wy / 1300, S + 4, 4) * 2 - 1);
+  const zona = suave(0.42, 0.62, fbm(x / 2300, y / 2300, S + 5, 2));
+  const tierraAdentro = suave(0.0, 0.08, tierra);
+  const terrazas = (fbm(x / 110, y / 110, S + 10, 3) - 0.5) * 4.2 + (fbm(x / 420, y / 420, S + 6, 2) - 0.5) * 1.4;
+  return Math.max(0, tierra * 3 + Math.pow(cresta, 4) * zona * tierraAdentro * 4 + terrazas * tierraAdentro);
+}
+
+/** Altura en niveles del relieve «en bruto», antes de que los ríos excaven su valle (la usa la hidrografía). */
+function alturaBase(x: number, y: number, c = continente(x, y)) {
+  if (c < 0.5) return 0;
+  return Math.min(NIVEL_MAX + 0.99, altura(x, y, c) * 2.3);
+}
+/** Altura continua medida en niveles (la terraza de un punto es su parte entera). Bajo el mar, 0. Con los valles de los ríos. */
+export function alturaNiveles(x: number, y: number, c = continente(x, y)) {
+  const h = alturaBase(x, y, c);
+  return c < 0.5 ? h : Math.min(h, techoRio(x, y));
+}
+const nivelDe = (h: number) => clamp(Math.floor(h), 0, NIVEL_MAX);
+
+// ---------------- Hidrografía: ríos que bajan por la ladera y lagos en las hondonadas ----------------
+// Rejilla gruesa (1 celda = 32 casillas): cada celda vierte a una vecina y el agua siempre acaba en el mar.
+// Reglas (v0.18, pedidas por el usuario):
+//  · un río NACE en una zona montañosa (nivel ≥ FUENTE_MONTE), en un lago o en otro río (afluente);
+//  · su nivel NUNCA sube: si el terreno sube por delante, el río excava su valle (cañón) y sigue al mismo nivel;
+//  · siempre ACABA EN EL MAR (atravesando los lagos que encuentre);
+//  · lagos solo en hondonadas hondas, pocos y separados entre sí.
+const CR = 32, GW = ANCHO / CR, GH = ALTO / CR;
+/** Tramo de río: de A a B, ancho w; lv = nivel del agua en n+1 puntos repartidos de A a B (nunca sube). */
+interface SegRio { ax: number; ay: number; bx: number; by: number; w: number; lv: Int8Array }
+interface Lago { x: number; y: number; r: number; h: number; celdas: number }
+/** Cauce de una celda de río (para los tests): de qué celda a cuál vierte y a qué nivel entra y sale. */
+export interface Cauce { k: number; d: number; ini: number; fin: number; fuente: 'monte' | 'lago' | 'afluente' }
+let hidro: { porChunk: Map<number, SegRio[]>; superficie: Float32Array; lagos: Lago[]; cauces: Cauce[]; mar: Uint8Array } | null = null;
+export const FUENTE_MONTE = 5;
+const PROF_LAGO = 2.2, SEP_LAGOS = 12, UMBRAL_RIO = 30, PENDIENTE_VALLE = 0.25, BANDA_VALLE = 12;
+/**
+ * Relleno por prioridad desde el mar («priority-flood»): cada celda sabe a qué vecina vierte y el agua siempre acaba
+ * en el mar. Las hondonadas se llenan hasta su punto de desbordamiento: las hondas (y separadas) son LAGOS.
+ */
+function hidrografia() {
+  if (hidro) return hidro;
+  const n = GW * GH, hc = new Float32Array(n), mar = new Uint8Array(n);
+  for (let j = 0; j < GH; j++)
+    for (let i = 0; i < GW; i++) {
+      const x = i * CR + CR / 2, y = j * CR + CR / 2, c = continente(x, y);
+      mar[j * GW + i] = c < 0.5 ? 1 : 0;
+      hc[j * GW + i] = c < 0.5 ? -1 : alturaBase(x, y, c);
+    }
+  const lleno = new Float32Array(n).fill(Infinity), recibe = new Int32Array(n).fill(-1), hecho = new Uint8Array(n);
+  // montón binario por altura rellenada
+  const heap: number[] = [];
+  const menor = (p: number, q: number) => lleno[heap[p]] < lleno[heap[q]];
+  const push = (k: number) => { heap.push(k); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (!menor(i, p)) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const t = heap[0], l = heap.pop()!; if (heap.length) { heap[0] = l; let i = 0; for (;;) { const a = 2 * i + 1, b = a + 1; let m = i; if (a < heap.length && menor(a, m)) m = a; if (b < heap.length && menor(b, m)) m = b; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return t; };
+  for (let k = 0; k < n; k++) if (mar[k]) { lleno[k] = hc[k]; hecho[k] = 1; push(k); }
+  const orden: number[] = [];
+  while (heap.length) {
+    const k = pop();
+    orden.push(k);
+    const i = k % GW, j = (k / GW) | 0;
+    for (let dj = -1; dj <= 1; dj++)
+      for (let di = -1; di <= 1; di++) {
+        const a = i + di, b = j + dj;
+        if ((!di && !dj) || a < 0 || b < 0 || a >= GW || b >= GH) continue;
+        const kk = b * GW + a;
+        if (hecho[kk]) continue;
+        hecho[kk] = 1;
+        lleno[kk] = Math.max(hc[kk], lleno[k] + 0.0005);
+        recibe[kk] = k;
+        push(kk);
+      }
+  }
+  // LAGOS: hondonadas de más de PROF_LAGO niveles, agrupadas en cuencas; de las grandes a las pequeñas,
+  // solo se queda una cuenca si no hay otro lago a menos de SEP_LAGOS celdas (así no se amontonan).
+  const superficie = new Float32Array(n).fill(NaN), lagos: Lago[] = [];
+  {
+    const hondo = new Uint8Array(n), visto = new Uint8Array(n);
+    for (let k = 0; k < n; k++) if (!mar[k] && lleno[k] - hc[k] > PROF_LAGO) hondo[k] = 1;
+    const cuencas: number[][] = [];
+    for (let k = 0; k < n; k++) {
+      if (!hondo[k] || visto[k]) continue;
+      const cel: number[] = [k], pila = [k];
+      visto[k] = 1;
+      while (pila.length) {
+        const q = pila.pop()!, i = q % GW, j = (q / GW) | 0;
+        for (let dj = -1; dj <= 1; dj++)
+          for (let di = -1; di <= 1; di++) {
+            const a = i + di, b = j + dj, qq = b * GW + a;
+            if (a < 0 || b < 0 || a >= GW || b >= GH || visto[qq] || !hondo[qq]) continue;
+            visto[qq] = 1; cel.push(qq); pila.push(qq);
+          }
+      }
+      cuencas.push(cel);
+    }
+    cuencas.sort((a, b) => b.length - a.length || a[0] - b[0]);
+    for (const cel of cuencas) {
+      let sx = 0, sy = 0;
+      for (const q of cel) { sx += q % GW; sy += (q / GW) | 0; }
+      sx /= cel.length; sy /= cel.length;
+      if (lagos.some((l) => Math.hypot(l.x / CR - 0.5 - sx, l.y / CR - 0.5 - sy) < SEP_LAGOS + Math.sqrt(cel.length))) continue;
+      let h = 0;
+      for (const q of cel) { superficie[q] = lleno[q]; h = Math.max(h, lleno[q]); }
+      lagos.push({ x: sx * CR + CR / 2, y: sy * CR + CR / 2, r: Math.sqrt(cel.length) * CR * 0.6, h, celdas: cel.length });
+    }
+  }
+  const esLago = (k: number) => !Number.isNaN(superficie[k]);
+  // CAUDAL: lluvia de lo más alto a lo más bajo (orden inverso al de relleno). `fuente` = solo el agua que viene
+  // de la montaña o de un lago (decide si hay río); `total` = toda la lluvia (decide lo ancho que es).
+  const fuente = new Float32Array(n), total = new Float32Array(n), mayor = new Int32Array(n).fill(-1);
+  for (let o = orden.length - 1; o >= 0; o--) {
+    const k = orden[o];
+    if (mar[k]) continue;
+    const x = (k % GW) * CR + CR / 2, y = Math.floor(k / GW) * CR + CR / 2;
+    const lluvia = 0.5 + humedad(x, y);
+    total[k] += lluvia;
+    if (hc[k] >= FUENTE_MONTE) fuente[k] += lluvia;
+    if (esLago(k)) fuente[k] += UMBRAL_RIO; // un lago siempre desagua por un río
+    if (recibe[k] >= 0) {
+      const d = recibe[k];
+      total[d] += total[k]; fuente[d] += fuente[k];
+      if (fuente[k] > 0 && (mayor[d] < 0 || fuente[k] > fuente[mayor[d]])) mayor[d] = k; // su afluente principal
+    }
+  }
+  const rio = new Uint8Array(n), tieneArriba = new Uint8Array(n);
+  for (let k = 0; k < n; k++) if (!mar[k] && recibe[k] >= 0 && fuente[k] >= UMBRAL_RIO) { rio[k] = 1; tieneArriba[recibe[k]] = 1; }
+  // el agua se junta ladera abajo: cada río que empieza por debajo de la montaña se alarga hacia arriba por su
+  // afluente principal hasta la zona montañosa, para que se le vea nacer allí
+  for (let k = 0; k < n; k++) {
+    if (!rio[k] || tieneArriba[k] || esLago(k)) continue;
+    let q = k;
+    while (hc[q] < FUENTE_MONTE && mayor[q] >= 0) { q = mayor[q]; rio[q] = 1; }
+  }
+  const esRioCelda = (k: number) => rio[k] === 1;
+  // nivel del agua en un punto, para ir bajando el río: el del lago si está dentro, si no el del terreno en bruto
+  const nivelAgua = (x: number, y: number) => {
+    const c = continente(x, y);
+    if (c < 0.5) return 0;
+    const kk = clamp(Math.floor(y / CR), 0, GH - 1) * GW + clamp(Math.floor(x / CR), 0, GW - 1);
+    const hb = alturaBase(x, y, c);
+    return esLago(kk) && hb < superficie[kk] ? nivelDe(superficie[kk]) : nivelDe(hb);
+  };
+  const porChunk = new Map<number, SegRio[]>();
+  const indexar = (v: SegRio, x0: number, y0: number, x1: number, y1: number) => {
+    for (let cy = Math.floor(y0 / CHUNK); cy <= Math.floor(y1 / CHUNK); cy++)
+      for (let cx = Math.floor(x0 / CHUNK); cx <= Math.floor(x1 / CHUNK); cx++) {
+        const kk = cy * 4096 + cx;
+        if (!porChunk.has(kk)) porChunk.set(kk, []);
+        porChunk.get(kk)!.push(v);
+      }
+  };
+  const punto = (k: number): [number, number] => {
+    const i = k % GW, j = Math.floor(k / GW);
+    return [i * CR + CR / 2 + (hash(i, j, S + 71) - 0.5) * CR * 0.7, j * CR + CR / 2 + (hash(i, j, S + 72) - 0.5) * CR * 0.7];
+  };
+  /** Recorre un tramo de casilla en casilla bajando el nivel (mínimo acumulado): nunca sube. */
+  const tramo = (ax: number, ay: number, bx: number, by: number, w: number, desde: number): [SegRio, number] => {
+    const pasos = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay))), lv = new Int8Array(pasos + 1);
+    let r = desde;
+    for (let s = 0; s <= pasos; s++) {
+      r = Math.min(r, nivelAgua(ax + ((bx - ax) * s) / pasos, ay + ((by - ay) * s) / pasos));
+      lv[s] = r;
+    }
+    return [{ ax, ay, bx, by, w, lv }, r];
+  };
+  // de las fuentes hacia el mar: cada celda recibe el nivel más bajo con el que le llega el agua
+  const nivelEntra = new Float32Array(n).fill(Infinity), cauces: Cauce[] = [], llega = new Uint8Array(n);
+  for (let o = orden.length - 1; o >= 0; o--) {
+    const k = orden[o];
+    if (!esRioCelda(k)) continue;
+    const d = recibe[k];
+    const w = Math.min(7, 1.4 + Math.log(Math.max(1, total[k] / UMBRAL_RIO)) * 1.4);
+    const [ax, ay] = punto(k);
+    let [bx, by] = punto(d);
+    if (mar[d]) { bx += (bx - ax) * 0.6; by += (by - ay) * 0.6; }
+    const mx = (ax + bx) / 2 + (hash(k, d, S + 73) - 0.5) * CR * 0.6, my = (ay + by) / 2 + (hash(d, k, S + 74) - 0.5) * CR * 0.6;
+    const ini = Math.min(nivelEntra[k], nivelAgua(ax, ay));
+    const [s1, r1] = tramo(ax, ay, mx, my, w, ini);
+    const [s2, fin] = tramo(mx, my, bx, by, w, r1);
+    if (fin < nivelEntra[d]) nivelEntra[d] = fin;
+    cauces.push({ k, d, ini, fin, fuente: llega[k] ? 'afluente' : esLago(k) ? 'lago' : 'monte' });
+    llega[d] = 1;
+    // el lago tapa su propio río: solo se dibuja desde la orilla
+    if (esLago(k) && esLago(d)) continue;
+    for (const sg of [s1, s2]) {
+      const m = w / 2 + BANDA_VALLE + 2;
+      indexar(sg, Math.min(sg.ax, sg.bx) - m, Math.min(sg.ay, sg.by) - m, Math.max(sg.ax, sg.bx) + m, Math.max(sg.ay, sg.by) + m);
+    }
+  }
+  return (hidro = { porChunk, superficie, lagos, cauces, mar });
+}
+/** Para los tests y las vistas: los lagos del mundo. */
+export const lagosDelMundo = () => hidrografia().lagos;
+/** Para los tests: los cauces de río (celda a celda) y si una celda gruesa es mar. */
+export const caucesDelMundo = () => hidrografia().cauces;
+export const celdaEsMar = (k: number) => hidrografia().mar[k] === 1;
+/** Para los tests: todos los tramos de río (cada uno con su nivel de agua a lo largo). */
+export function tramosDeRio(): SegRio[] {
+  const set = new Set<SegRio>();
+  for (const l of hidrografia().porChunk.values()) for (const s of l) set.add(s);
+  return [...set];
+}
+
+/** Proyección de un punto sobre un tramo: distancia al eje y nivel del agua en ese punto del río. */
+function sobreTramo(sg: SegRio, px: number, py: number): [number, number] {
+  const dx = sg.bx - sg.ax, dy = sg.by - sg.ay, l = dx * dx + dy * dy;
+  const t = l ? Math.max(0, Math.min(1, ((px - sg.ax) * dx + (py - sg.ay) * dy) / l)) : 0;
+  const ex = sg.ax + t * dx - px, ey = sg.ay + t * dy - py;
+  return [Math.sqrt(ex * ex + ey * ey), sg.lv[Math.round(t * (sg.lv.length - 1))]];
+}
+/** Valle del río: el terreno cerca de un río no puede quedar muy por encima del agua (sube 1 nivel cada 4 casillas). */
+function techoRio(x: number, y: number) {
+  const segs = hidrografia().porChunk.get(Math.floor(y / CHUNK) * 4096 + Math.floor(x / CHUNK));
+  if (!segs) return Infinity;
+  let techo = Infinity;
+  for (const sg of segs) {
+    const [d, lv] = sobreTramo(sg, x, y);
+    const fuera = d - sg.w / 2 - 1.5;
+    if (fuera > BANDA_VALLE) continue;
+    const t = lv + 0.999 + Math.max(0, fuera) * PENDIENTE_VALLE;
+    if (t < techo) techo = t;
+  }
+  return techo;
+}
+
+/** Temperatura 0 (polo) – 1 (ecuador), contando la altura. */
+export function temperatura(x: number, y: number, nivel: number) {
+  const lat = Math.abs(y / ALTO - 0.5) * 2;
+  return 1.08 - lat * 1.15 + (fbm(x / 1500, y / 1500, S + 20, 3) - 0.5) * 0.55 - nivel * 0.032;
+}
+const humedad = (x: number, y: number) => clamp((fbm(x / 1300, y / 1300, S + 21, 4) - 0.5) * 2.4 + 0.5, 0, 1);
+
+/** Nivel del agua del río que pasa por esta casilla (-1 si no hay río). Si se cruzan dos, el más bajo. */
+function rioEn(x: number, y: number) {
+  const segs = hidrografia().porChunk.get(Math.floor(y / CHUNK) * 4096 + Math.floor(x / CHUNK));
+  if (!segs) return -1;
+  const px = x + 0.5 + (fbm(x / 18, y / 18, S + 32, 2) - 0.5) * 3, py = y + 0.5 + (fbm(x / 18, y / 18, S + 33, 2) - 0.5) * 3;
+  let nivel = -1;
+  for (const sg of segs) {
+    const [d, lv] = sobreTramo(sg, px, py);
+    if (d <= sg.w / 2 && (nivel < 0 || lv < nivel)) nivel = lv;
+  }
+  return nivel;
+}
+/** Nivel del último río encontrado por clasificar() (para no calcularlo dos veces). */
+let nivelRio = 0;
+/** Superficie del lago que cubre este punto (NaN si no hay lago): agua donde el suelo queda por debajo. */
+export function lagoEn(x: number, y: number, h: number) {
+  const sup = hidrografia().superficie;
+  const i = Math.floor(x / CR), j = Math.floor(y / CR);
+  let best = NaN;
+  for (let dj = -1; dj <= 1; dj++)
+    for (let di = -1; di <= 1; di++) {
+      const a = i + di, b = j + dj;
+      if (a < 0 || b < 0 || a >= GW || b >= GH) continue;
+      const v = sup[b * GW + a];
+      // las celdas vecinas cuentan si el punto está cerca de ellas (bordes redondeados)
+      if (!Number.isNaN(v) && (di === 0 && dj === 0 || Math.hypot(x - (a * CR + CR / 2), y - (b * CR + CR / 2)) < CR * 0.9) && (Number.isNaN(best) || v > best)) best = v;
+    }
+  return !Number.isNaN(best) && h < best - 0.05 + (fbm(x / 9, y / 9, S + 30, 2) - 0.5) * 0.2 ? best : NaN;
+}
+
+/** Bioma de una casilla de tierra. */
+// NIEVE (v0.18): solo en los POLOS (glaciar y tundra, por latitud) y en las cumbres MUY altas (nivel ≥ NIVEL_NIEVE).
+export const NIVEL_NIEVE = 10;
+function bioma(x: number, y: number, nivel: number, c: number): number {
+  const polar = temperatura(x, y, 0); // frío solo por latitud
+  if (polar < -0.06) return T.GLACIAR;
+  if (nivel >= NIVEL_NIEVE) return T.CUMBRE;
+  const n = fbm(x / 13, y / 13, S + 23, 2);
+  if (nivel >= 6) return n < 0.24 ? T.COLINA : T.MONTANA;
+  const temp = Math.max(temperatura(x, y, nivel), Math.min(polar, 0.4)); // la altura enfría, pero sin llegar a nevar
+  if (nivel >= 3 && temp > 0.7 && fbm(x / 260, y / 260, S + 22, 2) > 0.76) return T.VOLCAN;
+  if (nivel === 0 && temp > 0.22 && c < 0.512 + (fbm(x / 30, y / 30, S + 24, 2) - 0.5) * 0.01) return T.ARENA;
+  const hum = humedad(x, y);
+  if (polar < 0.16) return n > 0.74 ? T.BOSQUE : T.TUNDRA;
+  if (temp < 0.38) return hum > 0.5 ? (n < 0.45 ? T.COLINA : T.BOSQUE) : n > 0.76 ? T.BOSQUE : n < 0.3 ? T.COLINA : T.PRADERA;
+  if (temp < 0.68) {
+    if (nivel <= 1 && hum > 0.8) return n < 0.35 ? T.PRADERA : T.CIENAGA;
+    if (nivel >= 3 && hum < 0.6) return n < 0.3 ? T.PRADERA : n > 0.8 ? T.BOSQUE : T.COLINA;
+    if (hum > 0.64) return n < 0.48 ? T.PRADERA : T.BOSQUE;
+    return n > 0.7 ? T.BOSQUE : T.PRADERA;
+  }
+  if (hum < 0.34) return n > 0.85 ? T.SABANA : T.DESIERTO;
+  if (hum < 0.54) return n > 0.8 ? T.PRADERA : T.SABANA;
+  return n < 0.4 ? T.PRADERA : T.SELVA;
+}
+
+/** Agua de mar según la continentalidad. */
+function mar(x: number, y: number, c: number) {
+  if (c > 0.46 && temperatura(x, y, 0) > 0.72 && fbm(x / 40, y / 40, S + 40, 2) > 0.72) return T.ARRECIFE;
+  return c < 0.45 ? T.PROFUNDO : T.COSTA;
+}
+
+/** Tipo de suelo de una casilla sabiendo su altura continua h (en niveles). */
+function clasificar(x: number, y: number, h: number, c: number): number {
+  const cf = c + (fbm(x / 22, y / 22, S + 7, 3) - 0.5) * 0.045;
+  if (cf < 0.5) return mar(x, y, c);
+  const nivel = nivelDe(h);
+  if (!Number.isNaN(lagoEn(x, y, h))) return T.LAGO;
+  const r = rioEn(x, y);
+  if (r >= 0 && r <= nivel) { nivelRio = r; return T.RIO; }
+  return bioma(x, y, nivel, cf);
+}
+/** Nivel de una casilla ya clasificada (el agua del mar a 0, los lagos a su superficie, los ríos a su cauce). */
+function nivelClasificado(t: number, x: number, y: number, h: number) {
+  return t <= 1 || t === T.ARRECIFE ? 0 : t === T.LAGO ? nivelDe(lagoEn(x, y, h)) : t === T.RIO ? nivelRio : nivelDe(h);
+}
+/** Casilla "en bruto" (sin acantilados): tipo de suelo y nivel. Para vistas lejanas. */
+export function muestra(x: number, y: number): { tipo: number; nivel: number } {
+  if (x < 0 || y < 0 || x >= ANCHO || y >= ALTO) return { tipo: T.PROFUNDO, nivel: 0 };
+  const c = continente(x, y);
+  const h = alturaNiveles(x + 0.5, y + 0.5, c);
+  const tipo = clasificar(x, y, h, c);
+  return { tipo, nivel: nivelClasificado(tipo, x, y, h) };
+}
+
+// ---------------- Trozos (32×32) con acantilados y rampas ----------------
+// forma: bits de vecinos MÁS BAJOS: N 1, E 2, S 4, O 8, NE 16, SE 32, SO 64, NO 128.
+// S2 (256): fila de arriba de una pared sur (las paredes que miran al sur miden 2 casillas, como en los RPG).
+export const LADO = { N: 1, E: 2, S: 4, O: 8, NE: 16, SE: 32, SO: 64, NO: 128, S2: 256 } as const;
+/** esc (rampa): 0 ninguna, 1 baja al N, 2 al E, 3 al S, 4 al O */
+export interface Trozo {
+  cx: number; cy: number; tipos: Uint8Array; suelo: Uint8Array; nivel: Int8Array; forma: Uint16Array; esc: Uint8Array;
+  /** Para el dibujo orgánico: alturas en las esquinas de las casillas y suelo/nivel con un margen de PAD casillas. */
+  alt: Float32Array; sueP: Uint8Array; nivP: Int8Array;
+}
+export const PAD = 4, NP = CHUNK + PAD * 2;
+const VEC: [number, number, number][] = [[0, -1, 1], [1, 0, 2], [0, 1, 4], [-1, 0, 8], [1, -1, 16], [1, 1, 32], [-1, 1, 64], [-1, -1, 128]];
+const PERIODO_ESC = [18, 18, 14, 18]; // N, E, S, O (una rampa de 3 casillas por tramo)
+const ANCHO_RAMPA = 3;
+const DIAG = [16 | 128, 16 | 32, 32 | 64, 64 | 128];
+
+function calcularTrozo(cx: number, cy: number): Trozo {
+  const x0 = cx * CHUNK - PAD, y0 = cy * CHUNK - PAD;
+  const sue = new Uint8Array(NP * NP), niv = new Int8Array(NP * NP), frm = new Uint16Array(NP * NP);
+  // alturas en las esquinas: la de cada casilla es la media de sus 4 esquinas (así el dibujo y el juego coinciden)
+  const NA = NP + 1, alt = new Float32Array(NA * NA);
+  for (let j = 0; j < NA; j++) for (let i = 0; i < NA; i++) alt[j * NA + i] = alturaNiveles(x0 + i, y0 + j);
+  for (let j = 0; j < NP; j++)
+    for (let i = 0; i < NP; i++) {
+      const x = x0 + i, y = y0 + j, k = j * NP + i;
+      if (x < 0 || y < 0 || x >= ANCHO || y >= ALTO) { sue[k] = T.PROFUNDO; continue; }
+      const h = (alt[j * NA + i] + alt[j * NA + i + 1] + alt[(j + 1) * NA + i] + alt[(j + 1) * NA + i + 1]) / 4;
+      const t = clasificar(x, y, h, continente(x, y));
+      sue[k] = t;
+      niv[k] = nivelClasificado(t, x, y, h);
+    }
+  // bordes: vecinos más bajos (en el anillo exterior se mira solo lo que hay dentro)
+  for (let j = 0; j < NP; j++)
+    for (let i = 0; i < NP; i++) {
+      const k = j * NP + i, n = niv[k];
+      if (n === 0) continue;
+      let f = 0;
+      for (const [dx, dy, b] of VEC) {
+        const a = i + dx, c = j + dy;
+        if (a < 0 || c < 0 || a >= NP || c >= NP) continue;
+        if (niv[c * NP + a] < n) f |= b;
+      }
+      frm[k] = f;
+    }
+  // la fila de encima de cada pared sur también es pared
+  for (let j = 0; j < NP - 1; j++)
+    for (let i = 0; i < NP; i++) {
+      const k = j * NP + i;
+      if (frm[k + NP] & 4 && niv[k + NP] === niv[k] && !esAgua(sue[k]) && !esAgua(sue[k + NP])) frm[k] |= 256;
+    }
+  const agua = (k: number) => esAgua(sue[k]);
+  const llano = (k: number) => frm[k] === 0 && !agua(k);
+  /** ¿La casilla k (índice con margen) es el pie de una escalera? Devuelve 1-4 o 0. */
+  const escaleraEn = (k: number) => {
+    if (agua(k)) return 0;
+    const ort = frm[k] & 15;
+    const d = ort === 1 ? 0 : ort === 2 ? 1 : ort === 4 ? 2 : ort === 8 ? 3 : -1;
+    if (d < 0 || (frm[k] & 0xf0) !== DIAG[d] || frm[k] & 256) return 0;
+    const [dx, dy] = VEC[d];
+    const abajo = k + dy * NP + dx;
+    let arriba = k - dy * NP - dx;
+    if (d === 2 && frm[arriba] === 256) arriba -= NP; // pared de 2: la escalera sube 2 casillas
+    const l1 = k + dx * NP + dy, l2 = k - dx * NP - dy; // vecinos a lo largo del borde
+    const i = k % NP, j = (k / NP) | 0;
+    const u = dx === 0 ? x0 + i : y0 + j, v = dx === 0 ? y0 + j : x0 + i;
+    const P = PERIODO_ESC[d], bloque = Math.floor(u / P);
+    const off = Math.floor(hash(bloque, v * 4 + d, S + 50) * (P - ANCHO_RAMPA));
+    const pos = u - bloque * P;
+    if (pos >= off && pos < off + ANCHO_RAMPA && llano(abajo) && llano(arriba) && niv[arriba] === niv[k] &&
+      (frm[l1] & 15) === ort && (frm[l2] & 15) === ort) return d + 1;
+    return 0;
+  };
+  const tipos = new Uint8Array(CHUNK * CHUNK), suelo = new Uint8Array(CHUNK * CHUNK), nivel = new Int8Array(CHUNK * CHUNK);
+  const forma = new Uint16Array(CHUNK * CHUNK), esc = new Uint8Array(CHUNK * CHUNK);
+  for (let j = 0; j < CHUNK; j++)
+    for (let i = 0; i < CHUNK; i++) {
+      const k = (j + PAD) * NP + i + PAD, o = j * CHUNK + i;
+      suelo[o] = sue[k]; nivel[o] = niv[k]; forma[o] = frm[k];
+      let t = sue[k];
+      if (frm[k]) {
+        t = agua(k) ? T.CASCADA : T.ACANTILADO;
+        const e = frm[k] === 256 ? (escaleraEn(k + NP) === 3 ? 3 : 0) : escaleraEn(k);
+        if (e) { t = T.ESCALERA; esc[o] = e; }
+      }
+      tipos[o] = t;
+    }
+  return { cx, cy, tipos, suelo, nivel, forma, esc, alt, sueP: sue, nivP: niv };
+}
+
+const claveChunk = (cx: number, cy: number) => cy * 4096 + cx;
+const trozos = new Map<number, Trozo>();
+export function trozo(cx: number, cy: number): Trozo {
+  const k = claveChunk(cx, cy);
+  let t = trozos.get(k);
+  if (t) return t;
+  t = calcularTrozo(cx, cy);
+  if (trozos.size > 6000) trozos.delete(trozos.keys().next().value!);
+  trozos.set(k, t);
+  return t;
+}
+const fuera = (x: number, y: number) => x < 0 || y < 0 || x >= ANCHO || y >= ALTO;
+// ---------------- Talar ----------------
+/** Árboles talados: casilla → cuándo (ms). Un bosque talado es un claro hasta que rebrota. */
+export const REBROTE = 20 * 60 * 1000;
+const talados = new Map<number, number>();
+const claveCasilla = (x: number, y: number) => y * ANCHO + x;
+export const esArbolado = (t: number) => t === T.BOSQUE || t === T.SELVA;
+/** Tala la casilla (si es bosque o selva). Devuelve true si había árbol. */
+export function talar(x: number, y: number, ahora = Date.now()) {
+  x = Math.floor(x); y = Math.floor(y);
+  if (!esArbolado(tipoEn(x, y))) return false;
+  talados.set(claveCasilla(x, y), ahora);
+  return true;
+}
+/** Quita los talados que ya han rebrotado; devuelve sus casillas (para redibujarlas). */
+export function rebrotar(ahora = Date.now()): [number, number][] {
+  const out: [number, number][] = [];
+  for (const [k, t] of talados) if (ahora - t > REBROTE) { talados.delete(k); out.push([k % ANCHO, Math.floor(k / ANCHO)]); }
+  return out;
+}
+/** Para guardar y cargar la partida. */
+export const taladosLista = () => [...talados.entries()];
+export function cargarTalados(l: [number, number][]) { talados.clear(); for (const [k, t] of l ?? []) talados.set(k, t); }
+
+/** Tipo jugable de la casilla (acantilado, escalera y cascada incluidos). */
+export function tipoEn(x: number, y: number) {
+  x = Math.floor(x); y = Math.floor(y);
+  if (fuera(x, y)) return T.PROFUNDO;
+  const t = trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).tipos[(y % CHUNK) * CHUNK + (x % CHUNK)];
+  if (talados.size && esArbolado(t) && talados.has(claveCasilla(x, y))) return T.PRADERA;
+  return t;
+}
+/** ¿Es un tocón (bosque talado)? */
+export const esTocon = (x: number, y: number) => talados.size > 0 && talados.has(claveCasilla(Math.floor(x), Math.floor(y)));
+/** Tipo de suelo (el bioma, aunque la casilla sea un acantilado). */
+export function sueloEn(x: number, y: number) {
+  x = Math.floor(x); y = Math.floor(y);
+  if (fuera(x, y)) return T.PROFUNDO;
+  return trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).suelo[(y % CHUNK) * CHUNK + (x % CHUNK)];
+}
+export function nivelEn(x: number, y: number) {
+  x = Math.floor(x); y = Math.floor(y);
+  if (fuera(x, y)) return 0;
+  return trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).nivel[(y % CHUNK) * CHUNK + (x % CHUNK)];
+}
+/** Compatibilidad: la casilla calculada. */
+export const casilla = tipoEn;
+
+// ---------------- Nombres de lugares (también procedurales) ----------------
+const SIL_A = ['Ar', 'Bel', 'Cor', 'Dra', 'Es', 'Fal', 'Gor', 'Har', 'Ix', 'Kal', 'Lor', 'Mar', 'Nor', 'Or', 'Pyr', 'Quel', 'Ral', 'Ser', 'Tor', 'Ul', 'Var', 'Zel', 'Bra', 'Cal', 'Mel', 'Ven', 'Sau', 'Dur'];
+const SIL_B = ['a', 'e', 'i', 'o', 'u', 'ae', 'ia', 'eo', '', ''];
+const SIL_C = ['dor', 'mir', 'nas', 'ria', 'thal', 'gón', 'vel', 'sar', 'ka', 'lis', 'nor', 'dra', 'zul', 'mar', 'ten', 'quia', 'bar', 'lón'];
+export function nombreProcedural(a: number, b: number, s: number) {
+  const r = (k: number) => hash(a, b, s * 7 + k);
+  const pick = <V>(l: V[], k: number) => l[Math.floor(r(k) * l.length)];
+  return pick(SIL_A, 1) + pick(SIL_B, 2) + pick(SIL_C, 3);
+}
+const PREFIJO: Partial<Record<number, string>> = {
+  [T.PRADERA]: 'Llanos de', [T.BOSQUE]: 'Bosque de', [T.SELVA]: 'Selva de', [T.DESIERTO]: 'Desierto de', [T.SABANA]: 'Sabana de',
+  [T.TUNDRA]: 'Tundra de', [T.MONTANA]: 'Montes de', [T.CUMBRE]: 'Picos de', [T.COLINA]: 'Colinas de', [T.CIENAGA]: 'Ciénaga de',
+  [T.VOLCAN]: 'Volcanes de', [T.GLACIAR]: 'Hielos de', [T.ARENA]: 'Costa de', [T.LAGO]: 'Lago', [T.RIO]: 'Vega de',
+};
+export interface Nombre { texto: string; x: number; y: number; tipo: 'mar' | 'lugar' }
+let nombresCache: Nombre[] | null = null;
+/** Un nombre por cada región grande del mundo (rejilla de 1280 casillas con un punto al azar dentro). */
+export function nombres(): Nombre[] {
+  if (nombresCache) return nombresCache;
+  const out: Nombre[] = [];
+  const R = 1280;
+  for (let j = 0; j < ALTO / R; j++)
+    for (let i = 0; i < ANCHO / R; i++) {
+      const x = Math.floor((i + 0.2 + hash(i, j, S + 60) * 0.6) * R), y = Math.floor((j + 0.2 + hash(i, j, S + 61) * 0.6) * R);
+      const c = continente(x, y);
+      const m = muestra(x, y);
+      if (c < 0.4) {
+        if ((i + j) % 2 === 0) out.push({ texto: 'Mar de ' + nombreProcedural(i, j, 2), x, y, tipo: 'mar' });
+      } else if (c > 0.5) {
+        const p = PREFIJO[m.tipo];
+        if (p) out.push({ texto: `${p} ${nombreProcedural(i, j, 1)}`, x, y, tipo: 'lugar' });
+      }
+    }
+  return (nombresCache = out);
+}
+
+// ---------------- Punto de inicio ----------------
+let inicioCache: [number, number] | null = null;
+/** Casilla de inicio: pradera llana y bien comunicada, la más cercana al centro del mundo. Igual para todos. */
+export function inicio(): [number, number] {
+  if (inicioCache) return inicioCache;
+  const cx = ANCHO / 2, cy = ALTO / 2, PASO = 64;
+  for (let r = 0; r < 120; r++)
+    for (let a = 0; a < Math.max(1, r * 6); a++) {
+      const ang = (a / Math.max(1, r * 6)) * Math.PI * 2;
+      const x = Math.floor(cx + Math.cos(ang) * r * PASO), y = Math.floor(cy + Math.sin(ang) * r * PASO);
+      const m = muestra(x, y);
+      if (m.tipo !== T.PRADERA || m.nivel > 2) continue;
+      let ok = true;
+      for (let j = -5; j <= 5 && ok; j++) for (let i = -5; i <= 5 && ok; i++) ok = tipoEn(x + i, y + j) === T.PRADERA || tipoEn(x + i, y + j) === T.BOSQUE;
+      if (!ok || alcanzables(x, y, 90, 5000) < 5000) continue;
+      return (inicioCache = [x, y]);
+    }
+  return (inicioCache = [cx, cy]);
+}
+
+/** Casillas a las que se llega andando desde (x, y) sin salir de un radio (para elegir sitios y para los tests). */
+export function alcanzables(x: number, y: number, radio: number, tope = Infinity) {
+  const w = radio * 2 + 1, visto = new Uint8Array(w * w);
+  const ok = (t: number) => VELOCIDAD[t] > 0;
+  const cola = [radio * w + radio];
+  visto[cola[0]] = 1;
+  let n = 0;
+  while (cola.length && n < tope) {
+    const k = cola.pop()!;
+    n++;
+    const i = k % w, j = (k / w) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const a = i + dx, b = j + dy;
+      if (a < 0 || b < 0 || a >= w || b >= w) continue;
+      const nk = b * w + a;
+      if (visto[nk]) continue;
+      visto[nk] = 1;
+      if (ok(tipoEn(x - radio + a, y - radio + b))) cola.push(nk);
+    }
+  }
+  return n;
+}
+/** Bits de vecinos más bajos de la casilla (ver LADO). */
+export function formaEn(x: number, y: number) {
+  x = Math.floor(x); y = Math.floor(y);
+  if (fuera(x, y)) return 0;
+  return trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).forma[(y % CHUNK) * CHUNK + (x % CHUNK)];
+}
+/** Dirección de la escalera de la casilla (0 ninguna, 1 N, 2 E, 3 S, 4 O). */
+export function escaleraEn(x: number, y: number) {
+  x = Math.floor(x); y = Math.floor(y);
+  if (fuera(x, y)) return 0;
+  return trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).esc[(y % CHUNK) * CHUNK + (x % CHUNK)];
+}

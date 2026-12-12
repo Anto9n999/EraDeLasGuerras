@@ -1,0 +1,8 @@
+node_modules
+dist
+e2e-out
+*.tsbuildinfo
+.env.local
+e2e-dev.log
+apuntes/ADMIN.md
+.env*.local

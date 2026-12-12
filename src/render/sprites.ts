@@ -1,0 +1,291 @@
+// Pixel art hecho a mano: cada sprite es una lista de filas; cada letra es un color de su paleta.
+import { T, NUM_TIPOS, azar } from '../mundo/mundo';
+
+export const TS = 16; // píxeles por casilla
+
+export const COLOR_TIPO = [
+  '#245ca0', '#3a7cc4', '#3e86cc', '#4690d4', '#ecd99a', '#7cc456', '#4e9a40', '#3a8034', '#98bc5e',
+  '#a39684', '#eef3f8', '#e8cf86', '#c9c068', '#bccab4', '#6a8a4e', '#5e4a44', '#dcefff', '#58b4c8', '#a8744e', '#c9c2b4', '#bfe6ff',
+];
+
+export function lienzo(w: number, h: number) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  return { c, ctx };
+}
+
+export function arte(filas: string[], pal: Record<string, string>) {
+  const w = Math.max(...filas.map((f) => f.length));
+  const { c, ctx } = lienzo(w, filas.length);
+  filas.forEach((f, y) => {
+    for (let x = 0; x < f.length; x++) {
+      const col = pal[f[x]];
+      if (!col) continue;
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  });
+  return c;
+}
+const espejo = (filas: string[]) => filas.map((f) => [...f].reverse().join(''));
+
+// ---------------- Casillas de terreno (4 variantes cada una) ----------------
+type Motivo = (ctx: CanvasRenderingContext2D, r: (n: number) => number, v: number) => void;
+const px = (ctx: CanvasRenderingContext2D, c: string, x: number, y: number, w = 1, h = 1) => {
+  ctx.fillStyle = c;
+  ctx.fillRect(x, y, w, h);
+};
+const motas = (cols: string[], n: number): Motivo => (ctx, r) => {
+  for (let i = 0; i < n; i++) px(ctx, cols[i % cols.length], Math.floor(r(i * 2) * 16), Math.floor(r(i * 2 + 1) * 16));
+};
+const MOTIVOS: Record<number, Motivo> = {
+  [T.PROFUNDO]: (ctx, r) => { for (let i = 0; i < 2; i++) { const x = Math.floor(r(i) * 12), y = Math.floor(r(i + 9) * 14); px(ctx, '#2a5d9c', x, y, 3, 1); px(ctx, '#2a5d9c', x + 3, y + 1, 2, 1); } },
+  [T.COSTA]: (ctx, r) => { for (let i = 0; i < 2; i++) { const x = Math.floor(r(i) * 12), y = Math.floor(r(i + 9) * 14); px(ctx, '#5a99d6', x, y, 3, 1); px(ctx, '#5a99d6', x + 3, y + 1, 2, 1); } },
+  [T.LAGO]: (ctx, r) => { const x = Math.floor(r(1) * 11), y = Math.floor(r(2) * 14); px(ctx, '#62a4da', x, y, 4, 1); },
+  [T.RIO]: (ctx, r) => { const x = Math.floor(r(1) * 11), y = Math.floor(r(2) * 14); px(ctx, '#6cb0e2', x, y, 3, 1); px(ctx, '#6cb0e2', x + 6, (y + 7) % 15, 2, 1); },
+  [T.ARENA]: motas(['#d6c07a', '#f1e2a8'], 10),
+  [T.PRADERA]: (ctx, r, v) => {
+    for (let i = 0; i < 5; i++) { const x = Math.floor(r(i) * 14) + 1, y = Math.floor(r(i + 7) * 13) + 2; px(ctx, '#7dbd52', x, y); px(ctx, '#7dbd52', x - 1, y - 1); px(ctx, '#7dbd52', x + 1, y - 1); }
+    motas(['#5b973b'], 6)(ctx, (n) => r(n + 30), v);
+    if (v === 3) { px(ctx, '#f2e45c', 4, 5); px(ctx, '#ffffff', 11, 10); px(ctx, '#e8708a', 7, 12); }
+  },
+  [T.BOSQUE]: motas(['#356e2c', '#4a8a3a'], 14),
+  [T.SELVA]: motas(['#265c25', '#3a7a32'], 16),
+  [T.COLINA]: motas(['#6e9446', '#93b862'], 10),
+  [T.MONTANA]: motas(['#7a6e60', '#a09484'], 14),
+  [T.CUMBRE]: motas(['#d4dde8', '#ffffff'], 10),
+  [T.DESIERTO]: (ctx, r) => { for (let i = 0; i < 3; i++) { const y = Math.floor(r(i) * 14) + 1, x = Math.floor(r(i + 5) * 8); px(ctx, '#d1ad5e', x, y, 6, 1); px(ctx, '#efd394', x + 1, y - 1, 4, 1); } },
+  [T.SABANA]: (ctx, r) => { for (let i = 0; i < 6; i++) { const x = Math.floor(r(i) * 15), y = Math.floor(r(i + 6) * 13) + 2; px(ctx, '#d6cc72', x, y, 1, 2); px(ctx, '#9f9a48', x + 1, y + 1); } },
+  [T.TUNDRA]: (ctx, r) => { motas(['#9aa996', '#c3cfbf'], 10)(ctx, r, 0); const x = Math.floor(r(40) * 10), y = Math.floor(r(41) * 12); px(ctx, '#eef3f0', x, y, 4, 2); },
+  [T.CIENAGA]: (ctx, r) => { motas(['#3f5735', '#62804f'], 10)(ctx, r, 0); const x = Math.floor(r(40) * 9), y = Math.floor(r(41) * 11); px(ctx, '#4d7470', x, y, 6, 3); px(ctx, '#6a9590', x + 1, y, 3, 1); },
+  [T.VOLCAN]: (ctx, r, v) => { motas(['#433430', '#6a524b'], 12)(ctx, r, 0); if (v === 3) { px(ctx, '#e0562a', 4, 7, 5, 1); px(ctx, '#ffb347', 6, 7, 2, 1); px(ctx, '#e0562a', 8, 8, 3, 1); } },
+  [T.GLACIAR]: (ctx, r) => { motas(['#c3e0ee', '#f4fbff'], 8)(ctx, r, 0); const x = Math.floor(r(3) * 8); px(ctx, '#a9cddf', x, 8, 5, 1); px(ctx, '#a9cddf', x + 5, 9, 3, 1); },
+  [T.ARRECIFE]: (ctx, r) => { motas(['#e98a9a', '#f6f2e0', '#3e9bb0'], 12)(ctx, r, 0); },
+};
+
+/** tiles[tipo][variante] = canvas 16x16 */
+export const tiles: HTMLCanvasElement[][] = [];
+export function crearTiles() {
+  for (let t = 0; t < NUM_TIPOS; t++) {
+    tiles[t] = [];
+    for (let v = 0; v < 4; v++) {
+      const { c, ctx } = lienzo(TS, TS);
+      ctx.fillStyle = COLOR_TIPO[t];
+      ctx.fillRect(0, 0, TS, TS);
+      const r = (n: number) => azar(t * 31 + v, n, 4242);
+      MOTIVOS[t]?.(ctx, r, v);
+      tiles[t].push(c);
+    }
+  }
+}
+
+// ---------------- Decoración ----------------
+const P_ARBOL = { d: '#24521f', g: '#2f6b2a', G: '#3f8a34', H: '#6cb04e', t: '#5a3a22', T: '#7d5230', s: 'rgba(0,0,0,0.22)' };
+const P_SELVA = { d: '#173d18', g: '#1f5220', G: '#2c6e2a', H: '#4f9a3e', t: '#4a2f1c', T: '#6b4426', s: 'rgba(0,0,0,0.25)' };
+const P_PINO_NIEVE = { d: '#1f4a2a', g: '#2a5e36', G: '#3a7445', H: '#f4f8fb', t: '#5a3a22', T: '#7d5230', s: 'rgba(0,0,0,0.2)' };
+const P_ROCA = { k: '#3e362e', L: '#b3a796', D: '#7e7264', W: '#ffffff', w: '#cfd9e4' };
+const ARBOL = [
+  '.....dddddd.....', '...ddGGGGGGdd...', '..dGGGHHGGGGGd..', '.dGGHHHHGGGGGGd.', '.dGGHHGGGGGGGGd.',
+  'dGGGGGGGGGGGGGGd', 'dGGGGGGGGGGGGGgd', 'dGGGGGGGGGGGGggd', 'dgGGGGGGGGGGgggd', '.dgGGGGGGGGgggd.',
+  '.ddgggGGgggggdd.', '..ddggggggggdd..', '....dddttddd....', '......tTTt......', '......tTTt......', '....sstTTtss....',
+];
+const PINO = [
+  '.......dd.......', '......dGGd......', '.....dGHGGd.....', '......dGGd......', '.....dGHGGd.....',
+  '....dGHGGGGd....', '.....dGGGGd.....', '....dGHGGGGd....', '...dGHGGGGGGd...', '..dGGGGGGGGgGd..',
+  '...ddgggggggd...', '......tTTt......', '......tTTt......', '....sstTTtss....',
+];
+const MONTE = [
+  '.......kk.......', '......kLLk......', '.....kLLLDk.....', '....kLLLLDDk....', '....kLLLDDDk....',
+  '...kLLLLDDDDk...', '...kLLLDDDDDk...', '..kLLLLLDDDDDk..', '..kLLLLDDDDDDk..', '.kLLLLLDDDDDDDk.',
+  '.kLLLLDDDDDDDDk.', 'kLLLLLDDDDDDDDDk', 'kkkkkkkkkkkkkkkk',
+];
+const CUMBRE = MONTE.map((f, i) => (i < 6 ? f.replace(/L/g, 'W').replace(/D/g, 'w') : f));
+const COLINA = ['.....kkkkkk.....', '...kkHHHHGGkk...', '..kHHHHGGGGGGk..', '.kHHHGGGGGGGGGk.', 'kGGGGGGGGGGGGGgk'];
+const P_COLINA = { k: '#5b7a36', H: '#9cc46a', G: '#7fa451', g: '#6a8c42' };
+const CACTUS = ['...gg...', '...gG...', 'g..gG...', 'gG.gG..g', 'gGggG.gG', '.ggGGggG', '...gGg..', '...gG...', '..sgGs..'];
+const P_CACTUS = { g: '#3b7a3a', G: '#5fa654', s: 'rgba(0,0,0,0.2)' };
+const ACACIA = ['..dGGGGGGGGGd...', '.dGGHHGGGGGGGGd.', '..ddggggggggdd..', '......tt.t......', '.......tt.......', '.......tT.......', '.......tT.......', '.....sstTss.....'];
+const P_ACACIA = { d: '#4f5f22', g: '#5f7429', G: '#7a8f34', H: '#a3b64e', t: '#5a3a22', T: '#7d5230', s: 'rgba(0,0,0,0.2)' };
+const JUNCOS = ['.g...g..', '.g.g.g..', '.gGg.gG.', 'gGgGggG.', 'GgGgGgGg'];
+const P_JUNCOS = { g: '#5e7a32', G: '#8aa64a' };
+const ROCA = ['..kkk...', '.kLLDk..', 'kLLDDDk.', 'kkkkkkk.'];
+
+export const deco = {} as Record<'macizo' | 'macizoNieve' | 'arbol' | 'selva' | 'pino' | 'monte' | 'cumbre' | 'colina' | 'cactus' | 'acacia' | 'juncos' | 'roca' | 'mata' | 'flores' | 'hierba' | 'hierbaSeca' | 'piedras' | 'nieve' | 'helecho' | 'tocon', HTMLCanvasElement>;
+const MATA = ['...gGGg..', '..gGHHGg.', '.gGGGGGGg', 'gGGGGGGgg', '.gggggg..'];
+const P_MATA = { g: '#2f6b2a', G: '#3f8a34', H: '#6cb04e' };
+const FLORES = ['.y.....r.', 'yYy...rRr', '.y..w..r.', '.g.wWw.g.', '.g..w..g.', '..g.g.g..'];
+const P_FLORES = { y: '#f2e45c', Y: '#fff8c0', r: '#e8708a', R: '#ffd0dc', w: '#ffffff', W: '#f2c230', g: '#4e9a40' };
+const HIERBA = ['.g...g.', '.g.g.g.', 'gGgGgGg'];
+const P_HIERBA = { g: '#4e9a40', G: '#6cb04e' };
+const P_HIERBA_SECA = { g: '#9f9a48', G: '#d6cc72' };
+const PIEDRAS = ['.kk..kk.', 'kLDk.kLk', '.kk...k.'];
+const NIEVE = ['..ww..', '.wWWw.', 'wWWWWw'];
+const HELECHO = ['g.g.g.g', '.gGgGg.', '..gGg..', '...g...'];
+export function crearDeco() {
+  deco.macizo = montana(34, 24, false);
+  deco.macizoNieve = montana(34, 26, true);
+  deco.arbol = arte(ARBOL, P_ARBOL);
+  deco.selva = arte(ARBOL, P_SELVA);
+  deco.pino = arte(PINO, P_PINO_NIEVE);
+  deco.monte = arte(MONTE, P_ROCA);
+  deco.cumbre = arte(CUMBRE, P_ROCA);
+  deco.colina = arte(COLINA, P_COLINA);
+  deco.cactus = arte(CACTUS, P_CACTUS);
+  deco.acacia = arte(ACACIA, P_ACACIA);
+  deco.juncos = arte(JUNCOS, P_JUNCOS);
+  deco.roca = arte(ROCA, P_ROCA);
+  deco.mata = arte(MATA, P_MATA);
+  deco.flores = arte(FLORES, P_FLORES);
+  deco.hierba = arte(HIERBA, P_HIERBA);
+  deco.hierbaSeca = arte(HIERBA, P_HIERBA_SECA);
+  deco.piedras = arte(PIEDRAS, P_ROCA);
+  deco.nieve = arte(NIEVE, { w: '#c9d6e4', W: '#ffffff' });
+  deco.helecho = arte(HELECHO, { g: '#1f5220', G: '#4f9a3e' });
+  deco.tocon = arte(['..oooo..', '.oLlLlo.', '.oTTTTo.', 'ooTtTToo', 'sooooooss'], { o: '#3e2816', L: '#e0b47a', l: '#c8945a', T: '#7d5230', t: '#5a3a22', s: 'rgba(0,0,0,0.2)' });
+}
+
+/** Montaña grande pixel a pixel: ladera iluminada a la izquierda, sombra a la derecha, cresta y nieve opcional. */
+function montana(w: number, h: number, nieve: boolean) {
+  const { c, ctx } = lienzo(w, h);
+  const cx = Math.floor(w / 2);
+  for (let y = 0; y < h; y++) {
+    const half = Math.max(1, Math.round(((y + 1) / h) * (w / 2)));
+    for (let x = cx - half; x < cx + half; x++) {
+      const borde = x === cx - half || x === cx + half - 1 || y === h - 1;
+      const izq = x < cx - Math.round((y / h) * 2);
+      const r = azar(x, y, w * 7 + (nieve ? 1 : 0));
+      const alto = y < h * (nieve ? 0.42 : 0.18) + (r < 0.5 ? 1 : 0);
+      let col = izq ? (r < 0.15 ? '#c4b8a6' : '#a89c8a') : r < 0.15 ? '#5e554a' : '#776b5d';
+      if (alto) col = nieve ? (izq ? '#ffffff' : '#c9d6e4') : izq ? '#d2c7b5' : '#8a7e70';
+      if (borde) col = '#3a3229';
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  return c;
+}
+
+// ---------------- El Rey ----------------
+const P_REY = { o: '#2a1c14', s: '#f0c8a0', e: '#2a1c14', c: '#f2c230', C: '#c8901c', r: '#b8322e', R: '#82201e', w: '#f4efe6', b: '#4a3020', h: '#5a3a22' };
+const REY_ABAJO = [
+  '....c..cc..c....', '....cccccccc....', '....oCCCCCCo....', '...ohhhhhhhho...', '...ohssssssho...',
+  '...osesssseso...', '...osssssssso...', '....oooooooo....', '..owwrrrrrrwwo..', '..orRrrrrrrRro..',
+  '..osRrrccrrRso..', '...oRrrrrrrRo...', '...oRRrrrrRRo...', '....obbo.obbo...',
+];
+const PIES_A = ['....obbo..oo....', '.....oo.........'];
+const PIES_B = ['.....oo..obbo...', '..........oo....'];
+const REY_ARRIBA = REY_ABAJO.map((f, i) => {
+  if (i >= 4 && i <= 6) return '...ohhhhhhhho...';
+  if (i === 10) return '..orRrrrrrrRro..';
+  return f;
+});
+const REY_LADO = [
+  '.....c.c.c......', '.....ccccccc....', '.....oCCCCCo....', '....ohhhhhhho...', '....ohhhsssso...',
+  '....ohhssseso...', '....ohssssssso..', '.....ooooooo....', '....owwrrrrwo...', '....oRrrrrrro...',
+  '....oRrrrssro...', '....oRrrrrrro...', '....oRRrrrrRo...',
+];
+const LADO_A = ['....obbo.obbo...', '...obbo...obbo..', '...oo......oo...'];
+const LADO_B = ['.....obbbbo.....', '.....obbbbo.....', '.....oooooo.....'];
+
+/** rey[direccion][frame]: direccion 0 abajo, 1 arriba, 2 derecha, 3 izquierda */
+export const rey: HTMLCanvasElement[][] = [];
+export function crearRey() {
+  rey[0] = [arte([...REY_ABAJO, ...PIES_A], P_REY), arte([...REY_ABAJO, ...PIES_B], P_REY)];
+  rey[1] = [arte([...REY_ARRIBA, ...PIES_A], P_REY), arte([...REY_ARRIBA, ...PIES_B], P_REY)];
+  rey[2] = [arte([...REY_LADO, ...LADO_A], P_REY), arte([...REY_LADO, ...LADO_B], P_REY)];
+  rey[3] = [arte(espejo([...REY_LADO, ...LADO_A]), P_REY), arte(espejo([...REY_LADO, ...LADO_B]), P_REY)];
+}
+
+// ---------------- Habitantes (v0.18): la misma plantilla que el Rey, sin corona ni capa ----------------
+// Cabezas: 0 pelo, 1 sombrero de paja, 2 capucha. Ropa, piel y pelo varían.
+const ROPA_HAB: [string, string][] = [['#b8322e', '#82201e'], ['#2f6fb0', '#1f4a7a'], ['#3f7a4a', '#2a5232'], ['#c8901c', '#8f6514'], ['#7a4a8a', '#52305e'], ['#e09a4c', '#a86a2c'], ['#8a8f98', '#5e6268'], ['#d8c8a0', '#a8946a']];
+const PIEL_HAB = ['#f0c8a0', '#d9a477', '#a8724a'];
+const PELO_HAB = ['#5a3a22', '#2a1c14', '#c8901c', '#8a3a1c', '#d8d0c0'];
+const CABEZA_ABAJO = [
+  ['................', '.....hhhhhh.....', '....hhhhhhhh....'],
+  ['.....gggggg.....', '...gggggggggg...', '..oggggggggggo..'],
+  ['.....RRRRRR.....', '....RRRRRRRR....', '...oRRRRRRRRo...'],
+];
+const HAB_ABAJO = (cab: number) => [
+  ...CABEZA_ABAJO[cab],
+  cab === 2 ? '...oRhhhhhhRo...' : '...ohhhhhhhho...', cab === 2 ? '...oRssssssRo...' : '...ohssssssho...',
+  '...osesssseso...', '...osssssssso...', '....oooooooo....', '...orrrrrrrro...', '..osRrrrrrrRso..',
+  '..osRrbbbbrRso..', '...oRrrrrrrRo...', '...oRRrrrrRRo...', '....obbo.obbo...',
+];
+const HAB_ARRIBA = (cab: number) => HAB_ABAJO(cab).map((f, i) => {
+  const pelo = cab === 2 ? '...oRRRRRRRRo...' : '...ohhhhhhhho...';
+  if (i >= 4 && i <= 6) return pelo;
+  if (i === 10) return '..osRrrrrrrRso..';
+  return f;
+});
+const CABEZA_LADO = [
+  ['................', '.....hhhhhh.....', '....hhhhhhhh....'],
+  ['.....gggggg.....', '...ggggggggggg..', '...oggggggggg...'],
+  ['.....RRRRRR.....', '....RRRRRRRR....', '....oRRRRRRRo...'],
+];
+const HAB_LADO = (cab: number) => [
+  ...CABEZA_LADO[cab],
+  cab === 2 ? '....oRRRRRRRo...' : '....ohhhhhhho...', cab === 2 ? '....oRRhsssso...' : '....ohhhsssso...',
+  '....ohhssseso...', '....ohssssssso..', '.....ooooooo....', '....orrrrrrro...', '....oRrrrrsro...',
+  '....oRbbbbbro...', '....oRrrrrrro...', '....oRRrrrrRo...',
+];
+/** habitante[variante][direccion][frame] (mismas direcciones que el Rey). */
+export const habitante: HTMLCanvasElement[][][] = [];
+export const NUM_HABITANTES = 24;
+export function crearHabitantes() {
+  for (let v = 0; v < NUM_HABITANTES; v++) {
+    const [r, R] = ROPA_HAB[v % ROPA_HAB.length], cab = Math.floor(v / ROPA_HAB.length) % 3;
+    const pal = { o: '#2a1c14', s: PIEL_HAB[(v * 7) % 3], e: '#2a1c14', r, R, h: PELO_HAB[(v * 3) % PELO_HAB.length], g: '#e2c172', b: '#4a3020' };
+    habitante[v] = [
+      [arte([...HAB_ABAJO(cab), ...PIES_A], pal), arte([...HAB_ABAJO(cab), ...PIES_B], pal)],
+      [arte([...HAB_ARRIBA(cab), ...PIES_A], pal), arte([...HAB_ARRIBA(cab), ...PIES_B], pal)],
+      [arte([...HAB_LADO(cab), ...LADO_A], pal), arte([...HAB_LADO(cab), ...LADO_B], pal)],
+      [arte(espejo([...HAB_LADO(cab), ...LADO_A]), pal), arte(espejo([...HAB_LADO(cab), ...LADO_B]), pal)],
+    ];
+  }
+}
+
+// ---------------- Castillo (3x3 casillas) ----------------
+export let castillo: HTMLCanvasElement;
+export function crearCastillo() {
+  const { c, ctx } = lienzo(48, 56);
+  const R = (col: string, x: number, y: number, w: number, h: number) => px(ctx, col, x, y, w, h);
+  const piedra = '#9a8f80', piedraO = '#6f665a', piedraL = '#bfb4a3', borde = '#2f2820';
+  // sombra
+  R('rgba(0,0,0,0.25)', 3, 52, 44, 3);
+  // muralla
+  R(borde, 2, 30, 44, 23); R(piedra, 3, 31, 42, 21); R(piedraL, 3, 31, 42, 2);
+  for (let x = 3; x < 45; x += 6) { R(borde, x, 27, 4, 4); R(piedra, x + 1, 28, 2, 3); }
+  for (let y = 35; y < 52; y += 5) for (let x = 4 + ((y / 5) % 2) * 3; x < 44; x += 7) R(piedraO, x, y, 4, 1);
+  // puerta
+  R(borde, 19, 39, 10, 14); R('#4a3020', 20, 40, 8, 13); R('#6b4426', 21, 41, 2, 12); R('#c8901c', 26, 46, 1, 2);
+  R(borde, 18, 37, 12, 2);
+  // torreones
+  for (const tx of [0, 36]) {
+    R(borde, tx, 16, 12, 37); R(piedra, tx + 1, 17, 10, 35); R(piedraL, tx + 1, 17, 2, 35); R(piedraO, tx + 9, 17, 2, 35);
+    R(borde, tx + 5, 24, 2, 5); R('#f2c230', tx + 5, 25, 2, 3);
+    // tejado cónico de cobre
+    for (let i = 0; i < 9; i++) R(i < 3 ? '#e09a4c' : '#b8622e', tx + 6 - Math.ceil(i * 0.75), 6 + i, Math.ceil(i * 1.5) + 1, 1);
+    R('#7a3d1c', tx, 15, 12, 2);
+  }
+  // torre del homenaje con cúpula de latón y chimenea de vapor
+  R(borde, 15, 12, 18, 18); R(piedra, 16, 13, 16, 17); R(piedraL, 16, 13, 3, 17);
+  R(borde, 21, 18, 6, 7); R('#f2c230', 22, 19, 4, 5); R('#c8901c', 23, 19, 2, 5);
+  for (let i = 0; i < 7; i++) R(i < 2 ? '#f6dc7a' : '#c8901c', 24 - (i + 2), 5 + i, (i + 2) * 2, 1);
+  R('#8a6a1c', 15, 12, 18, 1);
+  R(borde, 30, 2, 4, 10); R('#5a5048', 31, 3, 2, 9); R('#c8901c', 30, 2, 4, 1);
+  // bandera
+  R(borde, 23, 0, 1, 6); R('#b8322e', 24, 0, 6, 3); R('#f2c230', 26, 1, 2, 1);
+  castillo = c;
+}
+
+export function crearTodo() {
+  crearTiles();
+  crearDeco();
+  crearRey();
+  crearHabitantes();
+  crearCastillo();
+}

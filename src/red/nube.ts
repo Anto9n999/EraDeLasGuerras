@@ -1,0 +1,296 @@
+// Conexión con Supabase (plan gratuito, proyecto propio EraDeLasGuerras: cuentas SOLO de este juego).
+// Configuración en .env.local (no se sube): VITE_SUPABASE_URL y VITE_SUPABASE_KEY (clave pública por diseño;
+// la protección son las políticas RLS de supabase/esquema.sql). Sin configuración, el juego va solo en local.
+import { nombreOfensivo } from './moderacion';
+import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
+import { deFila, nombreDeError, type CiudadPublica, type EdificioPublico } from '../juego/vecinos';
+import type { Caravana, Tratado } from '../juego/comercio';
+
+const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const KEY = import.meta.env.VITE_SUPABASE_KEY as string | undefined;
+export const nubeConfigurada = !!(URL_ && KEY);
+
+let cliente: SupabaseClient | null = null;
+let sesion: Session | null = null;
+function db(): SupabaseClient {
+  if (!nubeConfigurada) throw new Error('Supabase no está configurado');
+  cliente ??= createClient(URL_!, KEY!, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'era.auth' } });
+  return cliente;
+}
+
+export interface Cuenta { uid: string; email: string; nombre: string }
+let cuenta: Cuenta | null = null;
+export const cuentaActual = () => cuenta;
+
+function deSesion(s: Session | null): Cuenta | null {
+  if (!s) return null;
+  const meta = s.user.user_metadata ?? {};
+  const nombre = String(meta.era_nombre ?? meta.username ?? s.user.email?.split('@')[0] ?? 'Rey').slice(0, 20);
+  return { uid: s.user.id, email: s.user.email ?? '', nombre };
+}
+
+/** Espera como mucho `ms` a una promesa; si tarda más, devuelve `porDefecto`. */
+function conLimite<T>(p: PromiseLike<T>, ms: number, porDefecto: T): Promise<T> {
+  return Promise.race([Promise.resolve(p), new Promise<T>((r) => setTimeout(() => r(porDefecto), ms))]);
+}
+
+/** Recupera la sesión guardada en el navegador (sin pedir nada al usuario). */
+export async function iniciarCuenta(): Promise<Cuenta | null> {
+  if (!nubeConfigurada) return null;
+  const c = db();
+  c.auth.onAuthStateChange((_e, s) => { sesion = s; cuenta = deSesion(s); });
+  const { data } = await conLimite(c.auth.getSession(), 6000, { data: { session: null } } as Awaited<ReturnType<typeof c.auth.getSession>>);
+  sesion = data.session;
+  cuenta = deSesion(sesion);
+  return cuenta;
+}
+
+export function textoError(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes('invalid login credentials')) return 'Correo o contraseña incorrectos.';
+  if (m.includes('already registered') || m.includes('already been registered')) return 'Ya existe una cuenta de Era de las Guerras con ese correo. Si es tuya, pulsa «Ya tengo cuenta» y entra; si no, usa otro correo.';
+  if (m.includes('email not confirmed')) return 'Confirma tu correo con el enlace que te hemos enviado antes de entrar.';
+  if (m.includes('password should be') || m.includes('at least 6')) return 'La contraseña debe tener al menos 6 caracteres.';
+  if (m.includes('invalid') && m.includes('email')) return 'El correo no es válido.';
+  if (m.includes('rate limit') || m.includes('too many')) return 'Demasiados intentos. Espera un minuto y vuelve a probar.';
+  if (m.includes('failed to fetch') || m.includes('network') || m.includes('load failed')) return 'No se pudo conectar con el servidor de cuentas.';
+  return message;
+}
+
+export type Resultado = { ok: true; aviso?: string } | { ok: false; error: string };
+
+export async function crearCuenta(email: string, clave: string, nombre: string): Promise<Resultado> {
+  const n = nombre.trim().slice(0, 20);
+  if (!n) return { ok: false, error: 'Elige un nombre de Rey.' };
+  if (nombreOfensivo(n)) return { ok: false, error: 'Ese nombre no está permitido: elige otro.' };
+  try {
+    const { data, error } = await db().auth.signUp({ email: email.trim(), password: clave, options: { data: { username: n.slice(0, 16), era_nombre: n } } });
+    if (error) return { ok: false, error: textoError(error.message) };
+    if (!data.session) return { ok: true, aviso: 'Te hemos enviado un correo: confirma la cuenta y luego pulsa Entrar.' };
+    return { ok: true };
+  } catch (e) { return { ok: false, error: textoError(String((e as Error).message ?? e)) }; }
+}
+
+export async function entrar(email: string, clave: string): Promise<Resultado> {
+  try {
+    const { error } = await db().auth.signInWithPassword({ email: email.trim(), password: clave });
+    return error ? { ok: false, error: textoError(error.message) } : { ok: true };
+  } catch (e) { return { ok: false, error: textoError(String((e as Error).message ?? e)) }; }
+}
+
+export async function salir(): Promise<void> {
+  try { await db().auth.signOut(); } catch { /* sin red: se borra igualmente la sesión local */ }
+  cuenta = null;
+  sesion = null;
+}
+
+/** Cambia el nombre de Rey (se guarda en la cuenta). */
+export async function cambiarNombre(nombre: string): Promise<boolean> {
+  const n = nombre.trim().slice(0, 20);
+  if (!n || !cuenta || nombreOfensivo(n)) return false;
+  const { error } = await db().auth.updateUser({ data: { era_nombre: n } });
+  if (!error) cuenta = { ...cuenta, nombre: n };
+  return !error;
+}
+
+// ---------------- Partida en la nube ----------------
+export interface PartidaNube { datos: { t?: number } & Record<string, unknown>; actualizado: number }
+
+/** undefined = no se pudo consultar (sin red); null = la cuenta aún no tiene partida. */
+export async function cargarPartida(): Promise<PartidaNube | null | undefined> {
+  if (!cuenta) return undefined;
+  const r = await conLimite(db().from('era_partidas').select('datos,actualizado').eq('user_id', cuenta.uid).maybeSingle(), 8000, null);
+  if (!r || r.error) return undefined;
+  if (!r.data) return null;
+  return { datos: r.data.datos as PartidaNube['datos'], actualizado: Date.parse(r.data.actualizado as string) };
+}
+
+export async function guardarPartida(datos: object): Promise<boolean> {
+  if (!cuenta) return false;
+  const { error } = await db().from('era_partidas').upsert({ user_id: cuenta.uid, datos, actualizado: new Date().toISOString() });
+  return !error;
+}
+
+/** Guardado al cerrar la pestaña: fetch con keepalive (supabase-js no sobrevive al cierre). */
+export function guardarAlCerrar(datos: object): void {
+  if (!cuenta || !sesion || !URL_ || !KEY) return;
+  const cuerpo = JSON.stringify({ user_id: cuenta.uid, datos, actualizado: new Date().toISOString() });
+  if (cuerpo.length > 60000) return; // límite de keepalive: ya se guardó hace unos segundos
+  try {
+    void fetch(`${URL_}/rest/v1/era_partidas?on_conflict=user_id`, {
+      method: 'POST',
+      keepalive: true,
+      headers: { apikey: KEY, Authorization: `Bearer ${sesion.access_token}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: cuerpo,
+    }).catch(() => {});
+  } catch { /* nada */ }
+}
+
+// ---------------- Ciudades del mundo compartido ----------------
+export async function listarCiudades(): Promise<CiudadPublica[] | null> {
+  if (!nubeConfigurada) return null;
+  const r = await conLimite(db().from('era_ciudades').select('user_id,jugador,nombre,x,y,nivel,radio,edificios,puntos,defensa,riqueza,era,tregua_hasta,fundada').limit(2000), 8000, null);
+  if (!r || r.error || !r.data) return null;
+  return r.data.map((f) => deFila(f as Record<string, unknown>)).filter((c): c is CiudadPublica => !!c);
+}
+
+export interface MiCiudad { nombre: string; x: number; y: number; nivel: number; radio: number; edificios: EdificioPublico[]; puntos: number; defensa: number; riqueza: Record<string, number>; era: number }
+export type ResultadoCiudad = { ok: true } | { ok: false; cerca?: string; error: string };
+
+/** Publica (o actualiza) la ciudad del jugador en el mapa compartido. */
+export async function publicarCiudad(c: MiCiudad): Promise<ResultadoCiudad> {
+  if (!cuenta) return { ok: false, error: 'Sin cuenta' };
+  try {
+    const { error } = await db().from('era_ciudades').upsert({
+      user_id: cuenta.uid, jugador: cuenta.nombre, nombre: c.nombre.slice(0, 24), x: c.x, y: c.y,
+      nivel: c.nivel, radio: c.radio, edificios: c.edificios.slice(0, 400),
+      puntos: Math.round(c.puntos), defensa: Math.round(c.defensa), riqueza: c.riqueza, era: c.era,
+    });
+    if (!error) return { ok: true };
+    const cerca = nombreDeError(error.message);
+    return cerca ? { ok: false, cerca, error: `Demasiado cerca de ${cerca}.` } : { ok: false, error: textoError(error.message) };
+  } catch (e) { return { ok: false, error: textoError(String((e as Error).message ?? e)) }; }
+}
+
+/** Borra la partida de la cuenta en la nube (para empezar de cero). */
+export async function borrarPartida(): Promise<boolean> {
+  if (!cuenta) return false;
+  const { error } = await db().from('era_partidas').delete().eq('user_id', cuenta.uid);
+  return !error;
+}
+
+export async function borrarCiudad(): Promise<void> {
+  if (!cuenta) return;
+  await db().from('era_ciudades').delete().eq('user_id', cuenta.uid);
+}
+
+// ---------------- Semilla del mundo (v0.16) ----------------
+/** Semilla del mundo compartido (null si no hay nube o falla). */
+export async function leerSemillaMundo(): Promise<number | null> {
+  if (!nubeConfigurada) return null;
+  try {
+    const { data, error } = await db().from('era_mundo').select('semilla').eq('id', 1).maybeSingle();
+    if (error || !data) return null;
+    return Number(data.semilla);
+  } catch { return null; }
+}
+/** Solo el administrador: cambia la semilla para todos (y borra las ciudades publicadas). */
+export async function nuevoMundoParaTodos(semilla: number): Promise<boolean> {
+  if (!nubeConfigurada || !cuenta) return false;
+  try {
+    const { error } = await db().rpc('era_nuevo_mundo', { nueva: semilla });
+    return !error;
+  } catch { return false; }
+}
+
+// ---------------- v0.19: asaltos sin conexión, buzón y mensajes ----------------
+export type ResultadoAsalto = { ok: true; exito: boolean; botin: Record<string, number>; defensa: number } | { ok: false; error: string };
+/** Asalta la ciudad de otro rey (aunque no esté conectado): lo resuelve el servidor. */
+export async function asaltar(objetivo: string, fuerza: number): Promise<ResultadoAsalto> {
+  if (!cuenta) return { ok: false, error: 'ERA_SIN_CUENTA' };
+  const r = await conLimite(db().rpc('era_asaltar', { objetivo, fuerza: Math.round(fuerza) }), 10000, null);
+  if (!r) return { ok: false, error: 'Sin conexión con la nube.' };
+  if (r.error) return { ok: false, error: r.error.message };
+  const d = r.data as { exito: boolean; botin: Record<string, number>; defensa: number };
+  return { ok: true, exito: !!d.exito, botin: d.botin ?? {}, defensa: Number(d.defensa) || 0 };
+}
+export interface Carta { id: number; de: string | null; deNombre: string; tipo: 'mensaje' | 'asalto' | 'defensa' | 'sistema'; titulo: string; texto: string; datos: Record<string, unknown>; leido: boolean; aplicado: boolean; creado: number }
+/** Las últimas 60 cartas del buzón (null = no se pudo leer). */
+export async function leerBuzon(): Promise<Carta[] | null> {
+  if (!cuenta) return null;
+  const r = await conLimite(db().from('era_buzon').select('id,de,de_nombre,tipo,titulo,texto,datos,leido,aplicado,creado').eq('para', cuenta.uid).order('creado', { ascending: false }).limit(60), 8000, null);
+  if (!r || r.error || !r.data) return null;
+  return r.data.map((f) => ({
+    id: Number(f.id), de: (f.de as string) ?? null, deNombre: String(f.de_nombre ?? ''), tipo: f.tipo as Carta['tipo'], titulo: String(f.titulo ?? ''), texto: String(f.texto ?? ''),
+    datos: (f.datos as Record<string, unknown>) ?? {}, leido: !!f.leido, aplicado: !!f.aplicado, creado: Date.parse(String(f.creado)) || 0,
+  }));
+}
+export async function marcarCartas(ids: number[], cambios: { leido?: boolean; aplicado?: boolean }): Promise<boolean> {
+  if (!cuenta || !ids.length) return false;
+  const { error } = await db().from('era_buzon').update(cambios).in('id', ids);
+  return !error;
+}
+export async function borrarCarta(id: number): Promise<void> {
+  if (!cuenta) return;
+  await db().from('era_buzon').delete().eq('id', id);
+}
+export async function enviarMensaje(destino: string, titulo: string, texto: string): Promise<string | null> {
+  if (!cuenta) return 'Necesitas una cuenta.';
+  const { error } = await db().rpc('era_enviar_mensaje', { destino, titulo, texto });
+  return error ? error.message : null;
+}
+
+// ---------------- v0.20: tratados y caravanas ----------------
+type Rpc<T> = { ok: true; data: T } | { ok: false; error: string };
+async function rpc<T>(f: string, args: Record<string, unknown>): Promise<Rpc<T>> {
+  if (!cuenta) return { ok: false, error: 'ERA_SIN_CUENTA' };
+  const r = await conLimite(db().rpc(f, args), 10000, null);
+  if (!r) return { ok: false, error: 'Sin conexión con la nube.' };
+  return r.error ? { ok: false, error: r.error.message } : { ok: true, data: r.data as T };
+}
+export const proponerTratado = (destino: string, tipo: Tratado['tipo'], datos: Record<string, unknown>) => rpc<number>('era_proponer_tratado', { destino, tipo, datos });
+export const responderTratado = (tratado: number, acepta: boolean) => rpc<null>('era_responder_tratado', { tratado, acepta });
+export const romperTratado = (tratado: number) => rpc<null>('era_romper_tratado', { tratado });
+export const pagarTributo = (tratado: number) => rpc<Record<string, number>>('era_pagar_tributo', { tratado });
+export const enviarCaravana = (destino: string, carga: Record<string, number>) => rpc<{ id: number }>('era_enviar_caravana', { destino, carga });
+export const asaltarCaravana = (caravana: number) => rpc<Record<string, number>>('era_asaltar_caravana', { caravana });
+export async function listarTratados(): Promise<Tratado[] | null> {
+  if (!cuenta) return null;
+  const r = await conLimite(db().from('era_tratados').select('id,a,b,tipo,estado,datos,creado,ultimo_pago').limit(100), 8000, null);
+  if (!r || r.error || !r.data) return null;
+  return r.data.map((f) => ({
+    id: Number(f.id), a: String(f.a), b: String(f.b), tipo: f.tipo as Tratado['tipo'], estado: f.estado as Tratado['estado'],
+    datos: (f.datos as Tratado['datos']) ?? {}, creado: Date.parse(String(f.creado)) || 0, ultimoPago: Date.parse(String(f.ultimo_pago ?? '')) || 0,
+  }));
+}
+export async function entregarCaravanas(): Promise<void> {
+  if (!nubeConfigurada) return;
+  await conLimite(db().rpc('era_entregar_caravanas'), 8000, null);
+}
+export async function listarCaravanas(): Promise<Caravana[] | null> {
+  if (!nubeConfigurada) return null;
+  const r = await conLimite(db().from('era_caravanas').select('id,de,para,de_nombre,para_nombre,x0,y0,x1,y1,salida,llegada,carga,asaltada').limit(400), 8000, null);
+  if (!r || r.error || !r.data) return null;
+  return r.data.map((f) => ({
+    id: Number(f.id), de: String(f.de), para: String(f.para), deNombre: String(f.de_nombre ?? ''), paraNombre: String(f.para_nombre ?? ''),
+    x0: Number(f.x0), y0: Number(f.y0), x1: Number(f.x1), y1: Number(f.y1),
+    salida: Date.parse(String(f.salida)) || 0, llegada: Date.parse(String(f.llegada)) || 0,
+    carga: (f.carga as Caravana['carga']) ?? {}, asaltada: !!f.asaltada,
+  }));
+}
+
+// ---------------- v0.20b: alianzas ----------------
+export interface Alianza { id: number; nombre: string; etiqueta: string }
+export interface Miembro { uid: string; alianza: number; nombre: string; rango: 'lider' | 'oficial' | 'miembro'; unido: number }
+export interface MensajeAlianza { id: number; de: string | null; deNombre: string; texto: string; creado: number }
+export async function listarAlianzas(): Promise<{ alianzas: Alianza[]; miembros: Miembro[] } | null> {
+  if (!nubeConfigurada) return null;
+  const [a, m] = await Promise.all([
+    conLimite(db().from('era_alianzas').select('id,nombre,etiqueta').limit(500), 8000, null),
+    conLimite(db().from('era_miembros').select('user_id,alianza,nombre,rango,unido').limit(3000), 8000, null),
+  ]);
+  if (!a || a.error || !m || m.error) return null;
+  return {
+    alianzas: (a.data ?? []).map((f) => ({ id: Number(f.id), nombre: String(f.nombre), etiqueta: String(f.etiqueta) })),
+    miembros: (m.data ?? []).map((f) => ({ uid: String(f.user_id), alianza: Number(f.alianza), nombre: String(f.nombre), rango: f.rango as Miembro['rango'], unido: Date.parse(String(f.unido)) || 0 })),
+  };
+}
+export async function misInvitaciones(): Promise<number[]> {
+  if (!cuenta) return [];
+  const r = await conLimite(db().from('era_invitaciones').select('alianza').eq('para', cuenta.uid), 8000, null);
+  return r && !r.error && r.data ? r.data.map((f) => Number(f.alianza)) : [];
+}
+export async function chatAlianza(alianza: number): Promise<MensajeAlianza[] | null> {
+  if (!cuenta) return null;
+  const r = await conLimite(db().from('era_chat_alianza').select('id,de,de_nombre,texto,creado').eq('alianza', alianza).order('creado', { ascending: false }).limit(50), 8000, null);
+  if (!r || r.error || !r.data) return null;
+  return r.data.map((f) => ({ id: Number(f.id), de: (f.de as string) ?? null, deNombre: String(f.de_nombre ?? ''), texto: String(f.texto ?? ''), creado: Date.parse(String(f.creado)) || 0 })).reverse();
+}
+export const crearAlianza = (nombre: string, etiqueta: string) => rpc<number>('era_crear_alianza', { nombre, etiqueta });
+export const invitarAlianza = (destino: string) => rpc<null>('era_invitar_alianza', { destino });
+export const unirseAlianza = (alianza: number) => rpc<null>('era_unirse_alianza', { alianza });
+export const rechazarAlianza = (alianza: number) => rpc<null>('era_rechazar_alianza', { alianza });
+export const salirAlianza = () => rpc<null>('era_salir_alianza', {});
+export const rangoAlianza = (destino: string, rango: Miembro['rango']) => rpc<null>('era_rango_alianza', { destino, rango });
+export const expulsarAlianza = (destino: string) => rpc<null>('era_expulsar_alianza', { destino });
+export const enviarChatAlianza = (texto: string) => rpc<null>('era_chat_alianza_enviar', { texto });

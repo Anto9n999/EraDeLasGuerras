@@ -1,0 +1,73 @@
+import { describe, it, expect } from 'vitest';
+import * as E from './economia';
+
+const ciudad = (): E.Ciudad => ({ nombre: 'Prueba', x: 0, y: 0, radio: 14, nivel: 1 });
+const ed = (eco: E.Economia, tipo: E.TipoEd, factor = 1, obra = 0): E.Edificio => {
+  const b = { id: eco.sigId++, tipo, x: 0, y: 0, nivel: 1, obra, obraTotal: 1, factor };
+  eco.edificios.push(b);
+  return b;
+};
+const correr = (eco: E.Economia, c: E.Ciudad, seg: number) => { for (let t = 0; t < seg; t++) E.simular(eco, c, 1); };
+
+describe('economía de la ciudad', () => {
+  it('la granja da comida y los ciudadanos comen', () => {
+    const eco = E.nuevaEconomia(), c = ciudad();
+    const sin = E.tasas(eco, c).comida;
+    expect(sin).toBeLessThan(0);
+    ed(eco, 'granja');
+    expect(E.tasas(eco, c).comida).toBeGreaterThan(30);
+  });
+
+  it('las casas hacen crecer la población hasta llenarse', () => {
+    const eco = E.nuevaEconomia(), c = ciudad();
+    ed(eco, 'granja'); ed(eco, 'granja'); ed(eco, 'casa');
+    correr(eco, c, 300);
+    expect(eco.poblacion).toBe(E.vivienda(eco, c));
+  });
+
+  it('sin comida la gente se marcha', () => {
+    const eco = E.nuevaEconomia(), c = ciudad();
+    eco.poblacion = 10; eco.rec.comida = 0;
+    correr(eco, c, 60);
+    expect(eco.poblacion).toBeLessThan(10);
+  });
+
+  it('las obras tardan y no producen hasta terminar', () => {
+    const eco = E.nuevaEconomia(), c = ciudad();
+    const b = ed(eco, 'aserradero', 1, 10);
+    expect(E.produccionEd(b)).toBe(0);
+    correr(eco, c, 11);
+    expect(E.produccionEd(b)).toBeGreaterThan(0);
+  });
+
+  it('sin trabajadores suficientes baja la eficiencia', () => {
+    const eco = E.nuevaEconomia();
+    eco.poblacion = 4;
+    ed(eco, 'granja'); ed(eco, 'cantera');
+    expect(E.eficiencia(eco)).toBeCloseTo(4 / 9);
+  });
+
+  it('el almacén limita y amplía los recursos', () => {
+    const eco = E.nuevaEconomia(), c = ciudad();
+    eco.rec.madera = 10000;
+    correr(eco, c, 1);
+    expect(eco.rec.madera).toBe(10000); // lo que ya había no se pierde
+    const antes = E.capacidad(eco, c);
+    ed(eco, 'almacen');
+    expect(E.capacidad(eco, c)).toBe(antes + 600);
+  });
+
+  it('el mercado compra y vende', () => {
+    const eco = E.nuevaEconomia(), c = ciudad();
+    eco.rec.oro = 200;
+    expect(E.comerciar(eco, c, 'hierro', 50, true)).toBe(true);
+    expect(eco.rec.oro).toBe(50);
+    expect(E.comerciar(eco, c, 'hierro', 50, false)).toBe(true);
+    expect(eco.rec.oro).toBe(125);
+  });
+
+  it('mejorar cuesta más y produce más', () => {
+    expect(E.costeMejora('granja', 1).madera).toBe(72);
+    expect(E.multNivel(3)).toBeCloseTo(2.2);
+  });
+});

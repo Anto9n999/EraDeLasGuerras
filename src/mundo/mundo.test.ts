@@ -1,0 +1,127 @@
+// Comprueba el mundo procedural: que sea siempre el mismo, que el relieve por terrazas
+// tenga sentido (acantilados solo donde cambia el nivel) y que todo se pueda recorrer por escaleras.
+import { describe, it, expect } from 'vitest';
+import * as M from './mundo';
+import { T, LADO } from './mundo';
+
+const [IX, IY] = M.inicio();
+
+describe('mundo procedural', () => {
+  it('es determinista: la misma semilla da el mismo mundo a todos', () => {
+    const firma = () => {
+      let h = 0;
+      for (let i = 0; i < 400; i++) { const m = M.muestra((i * 7919) % M.ANCHO, (i * 104729) % M.ALTO); h = (h * 31 + m.tipo * 8 + m.nivel) | 0; }
+      return h;
+    };
+    expect(firma()).toBe(firma());
+  });
+
+  it('el Rey aparece en pradera llana, no en un acantilado', () => {
+    expect(M.tipoEn(IX, IY)).toBe(T.PRADERA);
+    for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) expect(M.VELOCIDAD[M.tipoEn(IX + i, IY + j)]).toBeGreaterThan(0);
+  });
+
+  it('hay mar, tierra y varios niveles de altura', () => {
+    let agua = 0, niveles = new Set<number>();
+    for (let y = 200; y < M.ALTO; y += 400) for (let x = 200; x < M.ANCHO; x += 400) {
+      const m = M.muestra(x, y);
+      if (M.esAgua(m.tipo)) agua++; else niveles.add(m.nivel);
+    }
+    expect(agua).toBeGreaterThan(300);
+    expect(agua).toBeLessThan(1300);
+    expect(niveles.size).toBeGreaterThanOrEqual(6);
+  });
+
+  it('los acantilados están justo donde la terraza baja y las escaleras unen niveles', () => {
+    let escaleras = 0;
+    for (let y = IY - 200; y < IY + 200; y++)
+      for (let x = IX - 200; x < IX + 200; x++) {
+        const t = M.tipoEn(x, y), n = M.nivelEn(x, y);
+        let baja = false;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) if (M.nivelEn(x + dx, y + dy) < n) baja = true;
+        // fila de arriba de una pared sur (las paredes sur miden 2 casillas)
+        if (!M.esAgua(M.sueloEn(x, y)) && !M.esAgua(M.sueloEn(x, y + 1)) && M.nivelEn(x, y + 1) === n && M.formaEn(x, y + 1) & LADO.S) baja = true;
+        expect(t === T.ACANTILADO || t === T.ESCALERA || t === T.CASCADA, `${x},${y}`).toBe(baja);
+        if (t === T.ESCALERA) {
+          escaleras++;
+          const e = M.escaleraEn(x, y);
+          const [dx, dy] = [[0, -1], [1, 0], [0, 1], [-1, 0]][e - 1];
+          // se baja por la escalera (en las paredes sur, 2 casillas) y arriba hay terreno pisable
+          let a = 1;
+          while (M.tipoEn(x + dx * a, y + dy * a) === T.ESCALERA) a++;
+          expect(M.nivelEn(x + dx * a, y + dy * a)).toBeLessThan(n);
+          expect(M.VELOCIDAD[M.tipoEn(x + dx * a, y + dy * a)]).toBeGreaterThan(0);
+          let b = 1;
+          while (M.tipoEn(x - dx * b, y - dy * b) === T.ESCALERA) b++;
+          expect(M.VELOCIDAD[M.tipoEn(x - dx * b, y - dy * b)]).toBeGreaterThan(0);
+        }
+      }
+    expect(escaleras).toBeGreaterThan(20);
+  });
+
+  it('no se cambia de nivel andando salvo por escaleras (y ríos)', () => {
+    for (let y = IY - 120; y < IY + 120; y++)
+      for (let x = IX - 120; x < IX + 120; x++) {
+        const a = M.tipoEn(x, y), b = M.tipoEn(x + 1, y), c = M.tipoEn(x, y + 1);
+        const pasa = (t: number) => M.VELOCIDAD[t] > 0 && t !== T.ESCALERA && t !== T.RIO;
+        if (pasa(a) && pasa(b)) expect(M.nivelEn(x, y)).toBe(M.nivelEn(x + 1, y));
+        if (pasa(a) && pasa(c)) expect(M.nivelEn(x, y)).toBe(M.nivelEn(x, y + 1));
+      }
+  });
+
+  it('desde el inicio se llega andando a casi toda la tierra cercana', () => {
+    const R = 220;
+    let pisables = 0;
+    for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (M.VELOCIDAD[M.tipoEn(IX + x, IY + y)] > 0) pisables++;
+    expect(M.alcanzables(IX, IY, R) / pisables).toBeGreaterThan(0.9);
+  });
+
+  it('cada región grande tiene nombre', () => {
+    const n = M.nombres();
+    expect(n.length).toBeGreaterThan(40);
+    expect(n.some((x) => x.tipo === 'mar')).toBe(true);
+  });
+});
+
+describe('ríos, lagos y nieve (v0.18)', () => {
+  it('el agua de un río nunca sube: cada tramo baja o se queda igual', () => {
+    const tramos = M.tramosDeRio();
+    expect(tramos.length).toBeGreaterThan(1000);
+    for (const t of tramos) for (let s = 1; s < t.lv.length; s++) expect(t.lv[s]).toBeLessThanOrEqual(t.lv[s - 1]);
+  });
+
+  it('cada río acaba en el mar y nunca sube de una celda a la siguiente', () => {
+    const cs = M.caucesDelMundo(), porCelda = new Map(cs.map((c) => [c.k, c]));
+    for (const c of cs) {
+      expect(c.fin).toBeLessThanOrEqual(c.ini);
+      let cur = c, pasos = 0;
+      while (!M.celdaEsMar(cur.d)) {
+        const sig = porCelda.get(cur.d);
+        expect(sig, `el río de la celda ${c.k} se corta en ${cur.d}`).toBeDefined();
+        expect(sig!.ini).toBeLessThanOrEqual(cur.fin);
+        cur = sig!;
+        expect(++pasos).toBeLessThan(5000);
+      }
+    }
+  });
+
+  it('los ríos nacen en la montaña o en un lago (o son afluentes)', () => {
+    const cs = M.caucesDelMundo();
+    expect(cs.some((c) => c.fuente === 'monte')).toBe(true);
+    for (const c of cs.filter((c) => c.fuente === 'monte')) expect(c.ini).toBeGreaterThanOrEqual(M.FUENTE_MONTE - 1);
+  });
+
+  it('pocos lagos y separados', () => {
+    const l = M.lagosDelMundo();
+    expect(l.length).toBeLessThan(200);
+    for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) expect(Math.hypot(l[i].x - l[j].x, l[i].y - l[j].y)).toBeGreaterThan(300);
+  });
+
+  it('la nieve solo en los polos o en lo más alto', () => {
+    for (let y = 300; y < M.ALTO; y += 160) for (let x = 300; x < M.ANCHO; x += 160) {
+      const m = M.muestra(x, y);
+      if (m.tipo === T.CUMBRE) expect(m.nivel).toBeGreaterThanOrEqual(M.NIVEL_NIEVE);
+      if (m.tipo === T.GLACIAR || m.tipo === T.TUNDRA) expect(Math.abs(y / M.ALTO - 0.5) * 2).toBeGreaterThan(0.6);
+    }
+  });
+});

@@ -1,0 +1,566 @@
+import { buscarRuta, lineaLibre } from './ruta';
+// Ejército, campamentos de saurios, hordas y bestias salvajes. Combate automático: cada unidad busca al enemigo más
+// cercano; el jugador decide dónde se lucha moviendo al Rey (el ejército le sigue) o dejándolo defender la ciudad.
+// Las bestias salvajes no mueren: al debilitarlas quedan agotadas y el Rey puede capturarlas.
+import { azar } from '../mundo/mundo';
+import type { Coste, Recurso } from './economia';
+import * as B from './bestias';
+import type { Especie, Nido } from './bestias';
+
+export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' | 'raptor' | 'jefe' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo'
+  | 'espadachin' | 'ballestero' | 'mosquetero' | 'automata' | 'fusilero' | 'tanque' | 'dirigible' | 'dragon'
+  | 'bruto' | 'chaman' | 'varano' | 'wyvern';
+export type Bando = 'rey' | 'horda' | 'salvaje';
+export interface DefU {
+  nombre: string; desc: string; vida: number; ataque: number; alcance: number; vel: number; cd: number;
+  coste?: Coste; entreno?: number; fuerte?: TipoU[]; distancia?: boolean; montura?: boolean; vuela?: boolean;
+  /** Era en la que se desbloquea (tropas del jugador) o a partir de la que aparece en las hordas (enemigos). */
+  era?: number;
+  /** Edificio donde se entrena (cuartel si no se dice). */
+  en?: 'cuartel' | 'hangar';
+}
+export const DEFU: Record<TipoU, DefU> = {
+  lancero: { nombre: 'Lancero', desc: 'Infantería barata. Fuerte contra monturas.', vida: 45, ataque: 6, alcance: 1.1, vel: 4.2, cd: 1, coste: { comida: 30, madera: 20, oro: 5 }, entreno: 8, fuerte: ['jinete', 'raptor', 'triceratops'] },
+  hondero: { nombre: 'Hondero', desc: 'Ataca a distancia. Frágil cuerpo a cuerpo.', vida: 26, ataque: 5, alcance: 5, vel: 4.2, cd: 1.3, coste: { comida: 25, madera: 15, piedra: 10 }, entreno: 10, distancia: true, fuerte: ['pterodactilo'] },
+  jinete: { nombre: 'Jinete de raptor', desc: 'Rápido y duro. Fuerte contra tropas a distancia. Necesita un Criadero de reptiles.', vida: 60, ataque: 8, alcance: 1.2, vel: 7, cd: 0.9, coste: { comida: 50, hierro: 10, oro: 15 }, entreno: 14, fuerte: ['hondero', 'lanzador', 'basilisco'], montura: true },
+  saqueador: { nombre: 'Saurio saqueador', desc: '', vida: 36, ataque: 5, alcance: 1.1, vel: 3.6, cd: 1.1 },
+  lanzador: { nombre: 'Saurio lanzador', desc: '', vida: 22, ataque: 4, alcance: 5, vel: 3.6, cd: 1.5, distancia: true },
+  raptor: { nombre: 'Raptor', desc: 'Rápido y mordedor.', vida: 30, ataque: 6, alcance: 1.1, vel: 6.5, cd: 0.8, montura: true, fuerte: ['hondero', 'lanzador'] },
+  jefe: { nombre: 'Jefe saurio', desc: '', vida: 160, ataque: 12, alcance: 1.3, vel: 3.4, cd: 1.2 },
+  basilisco: { nombre: 'Basilisco', desc: 'Escupe veneno a distancia.', vida: 55, ataque: 6, alcance: 4, vel: 4.6, cd: 1.5, distancia: true, fuerte: ['lancero', 'saqueador'] },
+  iguana: { nombre: 'Iguana gigante', desc: 'Escamas duras.', vida: 95, ataque: 8, alcance: 1.2, vel: 3.8, cd: 1.2, fuerte: ['saqueador', 'jefe'] },
+  triceratops: { nombre: 'Triceratops', desc: 'Embiste.', vida: 190, ataque: 13, alcance: 1.5, vel: 3.2, cd: 1.6, fuerte: ['lancero', 'saqueador', 'jinete'], montura: true },
+  pterodactilo: { nombre: 'Pterodáctilo', desc: 'Ataca desde el aire.', vida: 42, ataque: 7, alcance: 1.3, vel: 7.5, cd: 0.9, fuerte: ['hondero', 'lanzador'], vuela: true },
+  // --- Era 2 · Hierro ---
+  espadachin: { nombre: 'Espadachín', desc: 'Armadura de hierro y espada: aguanta en primera línea.', vida: 80, ataque: 10, alcance: 1.1, vel: 4, cd: 1, coste: { comida: 45, hierro: 25, oro: 15 }, entreno: 12, era: 2, fuerte: ['saqueador', 'bruto', 'lancero'] },
+  ballestero: { nombre: 'Ballestero', desc: 'Dispara virotes que atraviesan escamas. Lento recargando.', vida: 38, ataque: 11, alcance: 6, vel: 4, cd: 1.8, coste: { comida: 35, madera: 40, hierro: 15 }, entreno: 12, era: 2, distancia: true, fuerte: ['jinete', 'raptor', 'varano'] },
+  // --- Era 3 · Vapor ---
+  mosquetero: { nombre: 'Mosquetero', desc: 'Pólvora y latón: dispara lejos y fuerte.', vida: 50, ataque: 16, alcance: 7, vel: 4.2, cd: 2, coste: { comida: 50, hierro: 40, oro: 40 }, entreno: 14, era: 3, distancia: true, fuerte: ['bruto', 'chaman', 'iguana'] },
+  automata: { nombre: 'Autómata de vapor', desc: 'Soldado de engranajes: no come, no se cansa y tiene mucha vida.', vida: 220, ataque: 14, alcance: 1.3, vel: 3.2, cd: 1.3, coste: { hierro: 120, oro: 80 }, entreno: 20, era: 3, fuerte: ['saqueador', 'jefe', 'bruto'] },
+  // --- Era 4 · Industrial ---
+  fusilero: { nombre: 'Fusilero', desc: 'Fusil de repetición: dispara rápido a mucha distancia.', vida: 60, ataque: 15, alcance: 8, vel: 4.4, cd: 1.1, coste: { comida: 60, hierro: 60, oro: 60 }, entreno: 14, era: 4, distancia: true, fuerte: ['varano', 'chaman', 'jinete'] },
+  tanque: { nombre: 'Tanque de vapor', desc: 'Una caldera con orugas y un cañón. Lento pero casi indestructible.', vida: 520, ataque: 30, alcance: 5, vel: 2.8, cd: 2.4, coste: { hierro: 300, oro: 250 }, entreno: 30, era: 4, distancia: true, fuerte: ['jefe', 'bruto', 'triceratops'] },
+  // --- Era 5 · Éter ---
+  dirigible: { nombre: 'Dirigible de guerra', desc: 'Bombardea desde el cielo: vuela sobre acantilados, ríos y mares.', vida: 380, ataque: 34, alcance: 6, vel: 4.6, cd: 2.2, coste: { hierro: 400, oro: 600 }, entreno: 32, era: 5, en: 'hangar', distancia: true, vuela: true, fuerte: ['wyvern', 'jefe', 'tanque'] },
+  dragon: { nombre: 'Dragón mecánico', desc: 'Escupe fuego de éter. La unidad más poderosa del mundo.', vida: 700, ataque: 42, alcance: 3, vel: 6.5, cd: 1.4, coste: { hierro: 700, oro: 1200 }, entreno: 45, era: 5, en: 'hangar', vuela: true, fuerte: ['wyvern', 'bruto', 'varano'] },
+  // --- enemigos que traen las hordas según tu era ---
+  bruto: { nombre: 'Saurio bruto', desc: '', vida: 120, ataque: 11, alcance: 1.2, vel: 3.2, cd: 1.3, era: 2 },
+  chaman: { nombre: 'Chamán saurio', desc: '', vida: 60, ataque: 12, alcance: 6, vel: 3.4, cd: 1.8, distancia: true, era: 3 },
+  varano: { nombre: 'Jinete de varano', desc: '', vida: 140, ataque: 15, alcance: 1.2, vel: 6.4, cd: 1, era: 4, fuerte: ['fusilero', 'mosquetero', 'ballestero'] },
+  wyvern: { nombre: 'Wyvern salvaje', desc: '', vida: 300, ataque: 26, alcance: 1.5, vel: 7, cd: 1.2, vuela: true, era: 5, fuerte: ['tanque', 'automata'] },
+};
+export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'jinete', 'espadachin', 'ballestero', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon'];
+/** Enemigos posibles en una horda según la era del jugador (se van sumando). */
+export function tiposHorda(era: number): TipoU[] {
+  return (['saqueador', 'lanzador', 'raptor', 'bruto', 'chaman', 'varano', 'wyvern'] as TipoU[]).filter((t) => (DEFU[t].era ?? 1) <= era);
+}
+// ---------------- La espada del Rey (la maneja el jugador) ----------------
+export const ESPADA = { alcance: 2.2, angulo: 0.3, cd: 0.36, empuje: 0.45 }; // angulo = coseno mínimo (≈ 145° de arco)
+const pendientes: Suceso[] = [];
+/** Vector de la dirección del Rey: 0 abajo, 1 arriba, 2 derecha, 3 izquierda. */
+export const vectorDir = (dir: number): [number, number] => (dir === 0 ? [0, 1] : dir === 1 ? [0, -1] : dir === 2 ? [1, 0] : [-1, 0]);
+/**
+ * Espadazo del Rey hacia donde mira: golpea a todos los enemigos y bestias que haya en el arco de delante.
+ * Devuelve cuántos ha golpeado (0 = al aire: el juego mira entonces si hay un árbol que talar).
+ */
+export function espadazo(c: Combate, rey: { x: number; y: number }, dir: number, haciaX?: number, haciaY?: number, pisable?: (x: number, y: number) => boolean): number {
+  if (c.rey.muerto > 0 || c.rey.cd > 0) return -1;
+  c.rey.cd = ESPADA.cd;
+  c.rey.tajo = 0.22;
+  // hacia el ratón (modo JRPG) o hacia donde mira
+  let [vx, vy] = vectorDir(dir);
+  if (haciaX !== undefined && haciaY !== undefined) {
+    const l = Math.hypot(haciaX, haciaY);
+    if (l > 0.01) { vx = haciaX / l; vy = haciaY / l; }
+  }
+  c.rey.angulo = Math.atan2(vy, vx);
+  let n = 0;
+  for (const e of c.unidades) {
+    if (!hostiles('rey', e) && !(e.bando === 'salvaje' && !(e.agotada! > 0))) continue;
+    const dx = e.x - rey.x, dy = e.y - 0.3 - rey.y, d = Math.hypot(dx, dy);
+    if (d > ESPADA.alcance || (d > 0.45 && (dx * vx + dy * vy) / d < ESPADA.angulo)) continue;
+    herir(e, (REY.ataque + c.reyExtra.ataque) * bonoRey, pendientes);
+    // retroceso: el golpe lo aparta un poco (nunca contra un acantilado ni al agua)
+    if (d > 0.01) { const nx = e.x + (dx / d) * ESPADA.empuje, ny = e.y + (dy / d) * ESPADA.empuje; if (!pisable || pisable(nx, ny)) { e.x = nx; e.y = ny; } }
+    n++;
+  }
+  if (n) pendientes.push({ tipo: 'golpe', texto: '', desde: { x: rey.x, y: rey.y } });
+  return n;
+}
+/** Bono de ataque del bando del Rey (herrerías); lo fija el juego cada fotograma. */
+let bonoRey = 1;
+
+export interface Unidad {
+  id: number; tipo: TipoU; bando: Bando; x: number; y: number; vida: number; cd: number;
+  campamento?: string; horda?: boolean; flip: boolean; paso: number; golpe: number;
+  /** Bestias: nido de origen (salvajes), rareza y multiplicador de vida/ataque, id en el establo (domadas). */
+  nido?: string; rareza?: number; mult?: number; bestia?: number;
+  /** Camino que sigue para rodear acantilados (solo tropas a pie). */
+  ruta?: { tx: number; ty: number; pts: [number, number][]; i: number; t: number };
+  /** Segundos que le quedan agotada (capturable) y de calma tras recuperarse. */
+  agotada?: number; calma?: number;
+  rumbo?: { x: number; y: number; t: number };
+}
+export interface Proyectil { x: number; y: number; tx: number; ty: number; t: number; dur: number; lanza: boolean; veneno?: boolean }
+export interface Combate {
+  unidades: Unidad[]; proyectiles: Proyectil[]; sigId: number; orden: 'seguir' | 'defender';
+  cola: { tipo: TipoU; t: number }[];
+  horda: { proxima: number; oleada: number };
+  arrasados: Record<string, number>; // campamento o nido -> marca de tiempo en que vuelve a aparecer
+  rey: { vida: number; cd: number; muerto: number; tajo?: number; angulo?: number };
+  /** Nido -> marcas de tiempo en que se repone cada huevo cogido. */
+  nidos: Record<string, number[]>;
+  captura: { id: number; t: number } | null;
+  /** Extras del Rey por su montura (los pone la partida cada fotograma). */
+  reyExtra: { vida: number; ataque: number };
+}
+export const REY = { vida: 120, ataque: 10, alcance: 1.3, cd: 0.8 };
+export const vidaRey = (c: Combate) => REY.vida + (c.reyExtra?.vida ?? 0);
+export const PRIMERA_HORDA = 480, ENTRE_HORDAS = 360;
+/** Saurios de la oleada n (1, 2, 3…) según el nivel del castillo. */
+export const tamHorda = (oleada: number, nivelCastillo: number, era = 1) => 1 + Math.floor(oleada * 1.5) + (nivelCastillo - 1) * 2 + (era - 1) * 2;
+export const CAPTURA_S = 2.5, AGOTADA_S = 15, DIST_CAPTURA = 2.2, DIST_HUEVO = 2.6;
+
+export function nuevoCombate(): Combate {
+  return { unidades: [], proyectiles: [], sigId: 1, orden: 'seguir', cola: [], horda: { proxima: PRIMERA_HORDA, oleada: 0 }, arrasados: {}, rey: { vida: REY.vida, cd: 0, muerto: 0 }, nidos: {}, captura: null, reyExtra: { vida: 0, ataque: 0 } };
+}
+
+export const vidaMax = (u: Unidad) => DEFU[u.tipo].vida * (u.mult ?? 1);
+export const esBestia = (t: TipoU) => (B.ESPECIES as string[]).includes(t);
+
+// ---------------- Campamentos (deterministas, repartidos por el mundo) ----------------
+export const CELDA_CAMP = 44;
+export interface Campamento { clave: string; x: number; y: number; nivel: number }
+export function campamentosEn(x0: number, y0: number, x1: number, y1: number, transitable: (x: number, y: number) => boolean): Campamento[] {
+  const out: Campamento[] = [];
+  for (let j = Math.floor(y0 / CELDA_CAMP); j <= Math.floor(y1 / CELDA_CAMP); j++)
+    for (let i = Math.floor(x0 / CELDA_CAMP); i <= Math.floor(x1 / CELDA_CAMP); i++) {
+      if (azar(i, j, 991) > 0.2) continue;
+      const x = i * CELDA_CAMP + 8 + Math.floor(azar(i, j, 992) * (CELDA_CAMP - 16));
+      const y = j * CELDA_CAMP + 8 + Math.floor(azar(i, j, 993) * (CELDA_CAMP - 16));
+      let ok = true;
+      for (let dy = -2; dy <= 2 && ok; dy++) for (let dx = -2; dx <= 2 && ok; dx++) ok = transitable(x + dx, y + dy);
+      if (!ok) continue;
+      out.push({ clave: `${i},${j}`, x: x + 0.5, y: y + 0.5, nivel: 1 + Math.floor(azar(i, j, 994) * 3) });
+    }
+  return out;
+}
+/** Nidos de bestias en la zona, sin los que caen encima de un campamento saurio. */
+export function nidosEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number, transitable: (x: number, y: number) => boolean): Nido[] {
+  const camps = campamentosEn(x0 - 14, y0 - 14, x1 + 14, y1 + 14, transitable);
+  return B.nidosEn(x0, y0, x1, y1, tipoEn, transitable).filter((n) => camps.every((k) => dist(k, n) > 14));
+}
+export function huevosEn(c: Combate, n: Nido, ahora: number) {
+  return Math.max(0, B.huevosMax(n.nivel) - (c.nidos[n.clave] ?? []).filter((t) => t > ahora).length);
+}
+const GUARDIAS: TipoU[][] = [
+  ['saqueador', 'saqueador', 'saqueador'],
+  ['saqueador', 'saqueador', 'lanzador', 'lanzador', 'raptor'],
+  ['saqueador', 'saqueador', 'saqueador', 'lanzador', 'lanzador', 'raptor', 'raptor', 'jefe'],
+];
+export const BOTIN: Partial<Record<Recurso, number>>[] = [
+  { comida: 60, madera: 60, oro: 40 },
+  { comida: 120, madera: 100, piedra: 60, oro: 90 },
+  { comida: 200, madera: 160, piedra: 120, hierro: 40, oro: 200 },
+];
+
+// ---------------- Mundo del combate ----------------
+export interface Entorno {
+  rey: { x: number; y: number };
+  ciudad: { x: number; y: number; radio: number; nivel: number } | null;
+  torres: { x: number; y: number; nivel: number; canon?: boolean }[];
+  /** Era del jugador (hordas más grandes y con enemigos nuevos) y bono de ataque de sus herrerías. */
+  era?: number;
+  bonoAtaque?: number;
+  cuartel: { x: number; y: number } | null;
+  transitable: (x: number, y: number) => boolean;
+  /** Tipo de casilla (para saber qué bestia anida dónde). Sin él no hay nidos. */
+  tipoEn?: (x: number, y: number) => number;
+  ahora: number; // ms (Date.now)
+}
+export type TipoSuceso = 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere';
+export interface Suceso {
+  tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
+  especie?: Especie; rareza?: number; bestia?: number;
+}
+
+function crear(c: Combate, tipo: TipoU, bando: Bando, x: number, y: number, extra: Partial<Unidad> = {}): Unidad {
+  const u: Unidad = { id: c.sigId++, tipo, bando, x, y, vida: DEFU[tipo].vida * (extra.mult ?? 1), cd: Math.random(), flip: false, paso: 0, golpe: 0, ...extra };
+  c.unidades.push(u);
+  return u;
+}
+
+const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Búsquedas de camino permitidas por fotograma (para no tirar el rendimiento con muchas tropas). */
+let presupuestoRutas = 0;
+/**
+ * Mover hacia (tx, ty) rodeando acantilados: si hay línea recta libre se va directo; si no, se busca un camino
+ * (por las escaleras) y se sigue, recalculándolo si el objetivo se mueve mucho o caduca.
+ */
+function moverConRuta(u: Unidad, tx: number, ty: number, vel: number, dt: number, pisable: Entorno['transitable']) {
+  if (Math.hypot(tx - u.x, ty - u.y) < 0.05) return false;
+  if (lineaLibre(u.x, u.y, tx, ty, pisable)) { u.ruta = undefined; return mover(u, tx, ty, vel, dt, pisable); }
+  const r = u.ruta;
+  if (r) r.t -= dt;
+  if (!r || r.t <= 0 || Math.hypot(r.tx - tx, r.ty - ty) > 3 || r.i >= r.pts.length) {
+    if (presupuestoRutas <= 0) return mover(u, tx, ty, vel, dt, pisable);
+    presupuestoRutas--;
+    const pts = buscarRuta(u.x, u.y, tx, ty, pisable, 5000);
+    u.ruta = pts ? { tx, ty, pts, i: 0, t: 3 + Math.random() } : { tx, ty, pts: [], i: 0, t: 2 };
+  }
+  const ru = u.ruta!;
+  if (!ru.pts.length) return mover(u, tx, ty, vel, dt, pisable);
+  const [px, py] = ru.pts[ru.i];
+  if (Math.hypot(px - u.x, py - u.y) < 0.35) ru.i++;
+  return mover(u, px, py, vel, dt, pisable);
+}
+/** Las unidades voladoras del jugador pasan por encima de todo (menos fuera del mundo). */
+const vuelo = (x: number, y: number) => x > 0 && y > 0;
+function mover(u: { x: number; y: number }, tx: number, ty: number, vel: number, dt: number, transitable: Entorno['transitable']) {
+  const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy);
+  if (d < 0.05) return false;
+  const paso = Math.min(d, vel * dt);
+  const nx = u.x + (dx / d) * paso, ny = u.y + (dy / d) * paso;
+  let movio = false;
+  if (transitable(nx, ny)) { u.x = nx; u.y = ny; return true; }
+  if (transitable(nx, u.y)) { u.x = nx; movio = true; }
+  if (transitable(u.x, ny)) { u.y = ny; movio = true; }
+  return movio;
+}
+
+function danio(atac: Unidad, obj: TipoU | 'rey') {
+  const d = DEFU[atac.tipo];
+  return d.ataque * (atac.mult ?? 1) * (obj !== 'rey' && d.fuerte?.includes(obj) ? 1.6 : 1) * (atac.bando === 'rey' ? bonoRey : 1);
+}
+
+/** ¿Puede `a` elegir a `b` como objetivo? */
+function hostiles(a: Bando, b: Unidad) {
+  if (b.vida <= 0 || a === b.bando) return false;
+  if (b.bando === 'salvaje') return a === 'rey' && !(b.agotada! > 0);
+  if (a === 'salvaje') return b.bando === 'rey';
+  return true; // rey <-> horda
+}
+
+/** Aplica daño. Las bestias salvajes no mueren: al bajar del 25 % quedan agotadas. */
+function herir(u: Unidad, dmg: number, sucesos: Suceso[]) {
+  if (u.bando === 'salvaje') {
+    if (u.agotada! > 0) return;
+    const min = vidaMax(u) * 0.25;
+    if (u.vida - dmg <= min) {
+      u.vida = min;
+      u.agotada = AGOTADA_S;
+      u.rumbo = undefined;
+      sucesos.push({ tipo: 'agotada', texto: `¡${DEFU[u.tipo].nombre} agotado! Acércate con el Rey y pulsa E para capturarlo`, desde: { x: u.x, y: u.y }, especie: u.tipo as Especie });
+      return;
+    }
+  }
+  u.vida -= dmg;
+}
+
+/** Avanza el combate. Devuelve sucesos para la interfaz y la economía. */
+export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[] {
+  bonoRey = env.bonoAtaque ?? 1;
+  presupuestoRutas = 6;
+  const sucesos: Suceso[] = [];
+  const { rey, ciudad, transitable } = env;
+  c.nidos ??= {};
+  c.reyExtra ??= { vida: 0, ataque: 0 };
+  const reyVivo = c.rey.muerto <= 0;
+
+  // --- entrenamiento ---
+  if (c.cola.length && env.cuartel) {
+    c.cola[0].t -= dt;
+    if (c.cola[0].t <= 0) {
+      const { tipo } = c.cola.shift()!;
+      crear(c, tipo, 'rey', env.cuartel.x + (Math.random() - 0.5) * 2, env.cuartel.y + 2.5);
+      sucesos.push({ tipo: 'aviso', texto: `${DEFU[tipo].nombre} listo para luchar` });
+    }
+  }
+
+  // --- campamentos cercanos al Rey: aparecen y desaparecen ---
+  const fueraCiudad = (k: { x: number; y: number }, margen: number) => !ciudad || dist(k, ciudad) > ciudad.radio + margen;
+  const camps = campamentosEn(rey.x - 60, rey.y - 60, rey.x + 60, rey.y + 60, transitable).filter((k) => fueraCiudad(k, 14));
+  for (const k of camps) {
+    if ((c.arrasados[k.clave] ?? 0) > env.ahora) continue;
+    const vivos = c.unidades.some((u) => u.campamento === k.clave);
+    if (!vivos && dist(k, rey) < 45) {
+      GUARDIAS[k.nivel - 1].forEach((t, i) => {
+        const a = (i / GUARDIAS[k.nivel - 1].length) * Math.PI * 2;
+        crear(c, t, 'horda', k.x + Math.cos(a) * 2.2, k.y + Math.sin(a) * 1.6, { campamento: k.clave });
+      });
+    }
+  }
+  // --- nidos de bestias cercanos: sus guardianes deambulan alrededor ---
+  const nidos = env.tipoEn ? nidosEn(rey.x - 60, rey.y - 60, rey.x + 60, rey.y + 60, env.tipoEn, transitable).filter((n) => fueraCiudad(n, 10)) : [];
+  for (const n of nidos) {
+    if ((c.arrasados[n.clave] ?? 0) > env.ahora) continue;
+    if (dist(n, rey) >= 45 || c.unidades.some((u) => u.nido === n.clave)) continue;
+    const num = B.DEFE[n.especie].manada + n.nivel;
+    for (let i = 0; i < num; i++) {
+      const a = (i / num) * Math.PI * 2, rareza = B.rarezaSalvaje();
+      crear(c, n.especie, 'salvaje', n.x + Math.cos(a) * 2.5, n.y + Math.sin(a) * 2, { nido: n.clave, rareza, mult: B.MULT_RAREZA[rareza] });
+    }
+  }
+  // despawn de guardias lejanos (el campamento o el nido se quedan intactos)
+  c.unidades = c.unidades.filter((u) => (!u.campamento && !u.nido) || dist(u, rey) < 75 || (ciudad !== null && dist(u, ciudad) < ciudad.radio));
+
+  // --- hordas contra la ciudad ---
+  if (ciudad) {
+    c.horda.proxima -= dt;
+    if (c.horda.proxima <= 0) {
+      c.horda.proxima = ENTRE_HORDAS;
+      c.horda.oleada++;
+      const era = env.era ?? 1;
+      const n = tamHorda(c.horda.oleada, ciudad.nivel, era);
+      const tipos = tiposHorda(era);
+      let sx = ciudad.x, sy = ciudad.y;
+      for (let intento = 0; intento < 40; intento++) {
+        const a = Math.random() * Math.PI * 2, r = ciudad.radio + 16;
+        const x = ciudad.x + Math.cos(a) * r, y = ciudad.y + Math.sin(a) * r;
+        if (transitable(x, y) && (intento > 30 || buscarRuta(x, y, ciudad.x, ciudad.y + 1, transitable, 8000, false))) { sx = x; sy = y; break; }
+      }
+      for (let i = 0; i < n; i++) {
+        // los enemigos de tu era aparecen más a menudo; el jefe a partir de la 4.ª oleada
+        const nuevo = tipos.length > 3 && i % 3 === 1 ? tipos[3 + Math.floor(Math.random() * (tipos.length - 3))] : null;
+        const t: TipoU = c.horda.oleada >= 4 && i === 0 ? 'jefe' : nuevo ?? (i % 4 === 3 ? 'raptor' : i % 3 === 2 ? 'lanzador' : 'saqueador');
+        crear(c, t, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true });
+      }
+      sucesos.push({ tipo: 'horda', texto: `¡Una horda de ${n} saurios se acerca a la ciudad!`, desde: { x: sx, y: sy } });
+    }
+  }
+
+  // --- unidades ---
+  const deRey = c.unidades.filter((u) => u.bando === 'rey');
+  const slots = new Map<number, { x: number; y: number }>();
+  deRey.forEach((u, i) => {
+    const anillo = Math.floor(i / 8), a = (i % 8) / 8 * Math.PI * 2 + anillo * 0.4;
+    const r = 1.8 + anillo * 1.2;
+    const base = c.orden === 'defender' && ciudad ? { x: ciudad.x, y: ciudad.y + 2.5 } : rey;
+    slots.set(u.id, { x: base.x + Math.cos(a) * r, y: base.y + Math.sin(a) * r * 0.8 });
+  });
+  const nidoDe = (u: Unidad) => nidos.find((n) => n.clave === u.nido) ?? null;
+
+  for (const u of c.unidades) {
+    if (u.vida <= 0) continue;
+    const d = DEFU[u.tipo];
+    u.cd -= dt;
+    u.golpe = Math.max(0, u.golpe - dt);
+    // bestia agotada: quieta hasta que se recupera (o la capturan)
+    if (u.agotada! > 0) {
+      u.agotada! -= dt;
+      if (u.agotada! <= 0) { u.agotada = 0; u.vida = vidaMax(u) * 0.5; u.calma = 20; }
+      continue;
+    }
+    if (u.calma! > 0) u.calma! -= dt;
+    // objetivo
+    let obj: Unidad | 'rey' | null = null, dObj = Infinity;
+    const aggro = u.bando === 'rey' ? 8 : u.campamento ? 7 : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5;
+    for (const e of c.unidades) {
+      if (!hostiles(u.bando, e)) continue;
+      const de = dist(u, e);
+      if (de < dObj && de < aggro) { obj = e; dObj = de; }
+    }
+    if (u.bando !== 'rey' && reyVivo) {
+      const dr = dist(u, rey);
+      if (dr < aggro && dr < dObj) { obj = 'rey'; dObj = dr; }
+    }
+    // correa: no alejarse demasiado de su sitio
+    const ancla = u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad : rey) : u.campamento ? campAncla(u, camps) : u.nido ? nidoDe(u) : null;
+    const correa = u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad.radio + 2 : 14) : u.nido ? 11 : 16;
+    if (ancla && obj && dist(u, ancla) > correa) obj = null;
+    if (u.bando !== 'rey' && (u.campamento || u.nido) && !obj && ancla && dist(u, ancla) > 3) u.vida = Math.min(vidaMax(u), u.vida + dt * 4);
+
+    let tx: number, ty: number, lento = 1;
+    if (obj) {
+      const o = obj === 'rey' ? rey : obj;
+      // a las bestias grandes se las alcanza antes (son más anchas)
+      const alc = d.alcance + (obj !== 'rey' && (obj.tipo === 'triceratops' || obj.tipo === 'iguana') ? 0.45 : 0);
+      if (dObj <= alc) {
+        tx = u.x; ty = u.y;
+        if (u.cd <= 0) {
+          u.cd = d.cd;
+          u.golpe = 0.15;
+          const dmg = danio(u, obj === 'rey' ? 'rey' : obj.tipo);
+          if (d.distancia) c.proyectiles.push({ x: u.x, y: u.y - 0.5, tx: o.x, ty: o.y - 0.5, t: 0, dur: dObj / 12, lanza: u.tipo === 'lanzador', veneno: u.tipo === 'basilisco' });
+          else sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y } });
+          if (obj === 'rey') herirRey(c, dmg, sucesos);
+          else herir(obj, dmg, sucesos);
+        }
+      } else { tx = o.x; ty = o.y; }
+      u.flip = o.x < u.x;
+    } else if (u.bando === 'rey') {
+      const s = slots.get(u.id)!;
+      tx = s.x; ty = s.y;
+    } else if (u.horda && ciudad) {
+      tx = ciudad.x; ty = ciudad.y + 1;
+      if (dist(u, ciudad) < 2.5) {
+        // saquea y huye
+        sucesos.push({ tipo: 'saqueo', texto: '¡Los saurios saquean tus almacenes!', fraccion: 0.06 });
+        u.vida = 0;
+        continue;
+      }
+    } else if (u.nido && ancla) {
+      // deambular alrededor del nido
+      if (!u.rumbo || u.rumbo.t <= 0 || dist(u, u.rumbo) < 0.3 || dist(ancla, u) > 8) {
+        const a = Math.random() * Math.PI * 2, r = 1.5 + Math.random() * 4.5;
+        u.rumbo = { x: ancla.x + Math.cos(a) * r, y: ancla.y + Math.sin(a) * r * 0.8, t: 2 + Math.random() * 5 };
+      }
+      u.rumbo.t -= dt;
+      tx = u.rumbo.x; ty = u.rumbo.y; lento = 0.35;
+    } else if (ancla) { tx = ancla.x; ty = ancla.y; } else { tx = u.x; ty = u.y; }
+    const corriendo = !obj && u.bando === 'rey' && dist(u, { x: tx, y: ty }) > 6 ? 1.6 : 1;
+    const vuelaLibre = d.vuela && u.bando === 'rey';
+    const anda = vuelaLibre ? mover(u, tx, ty, d.vel * corriendo * lento, dt, vuelo) : moverConRuta(u, tx, ty, d.vel * corriendo * lento, dt, transitable);
+    if (anda) u.paso += dt * d.vel * lento;
+    if (Math.abs(tx - u.x) > 0.1 && !obj) u.flip = tx < u.x;
+  }
+
+  // --- el Rey: ataca solo cuando el jugador da el espadazo (espadazo()); aquí se recupera ---
+  if (reyVivo) {
+    c.rey.cd -= dt;
+    if (c.rey.tajo) c.rey.tajo = Math.max(0, c.rey.tajo - dt);
+    c.rey.vida = Math.min(vidaRey(c), c.rey.vida + dt * 1.2);
+  } else c.rey.muerto -= dt;
+  for (const s2 of pendientes) sucesos.push(s2);
+  pendientes.length = 0;
+
+  // --- captura en curso ---
+  if (c.captura) {
+    const u = c.unidades.find((x) => x.id === c.captura!.id);
+    if (!u || !(u.agotada! > 0) || !reyVivo || dist(u, rey) > DIST_CAPTURA + 0.6) {
+      c.captura = null;
+      sucesos.push({ tipo: 'aviso', texto: 'Captura interrumpida' });
+    } else {
+      c.captura.t -= dt;
+      if (c.captura.t <= 0) {
+        c.captura = null;
+        const prob = B.DEFE[u.tipo as Especie].captura * [1, 0.85, 0.7][u.rareza ?? 0];
+        if (Math.random() < prob) {
+          u.vida = 0;
+          u.nido = `capturada:${u.nido}`;
+          sucesos.push({ tipo: 'captura', texto: '', especie: u.tipo as Especie, rareza: u.rareza ?? 0 });
+        } else {
+          u.agotada = 0; u.calma = 0; u.vida = vidaMax(u) * 0.5;
+          sucesos.push({ tipo: 'escapa', texto: `¡El ${DEFU[u.tipo].nombre.toLowerCase()} se ha soltado! Vuelve a debilitarlo.` });
+        }
+      }
+    }
+  }
+
+  // --- torres ---
+  for (const t of env.torres) {
+    const k = `torre${t.x},${t.y}`;
+    const cd = (torreCd.get(k) ?? 0) - dt;
+    if (cd > 0) { torreCd.set(k, cd); continue; }
+    let mejor: Unidad | null = null, dm = (t.canon ? 13 : 9) + t.nivel;
+    for (const e of c.unidades) { if (!hostiles('rey', e)) continue; const de = dist(e, t); if (de < dm) { mejor = e; dm = de; } }
+    if (mejor) {
+      herir(mejor, (t.canon ? 26 : 8) * (1 + 0.5 * (t.nivel - 1)) * bonoRey, sucesos);
+      c.proyectiles.push({ x: t.x, y: t.y - 2.2, tx: mejor.x, ty: mejor.y - 0.5, t: 0, dur: dm / 14, lanza: !t.canon });
+      torreCd.set(k, t.canon ? 2.6 : 1.2);
+    } else torreCd.set(k, 0);
+  }
+
+  // --- separación para que no se apilen ---
+  for (let i = 0; i < c.unidades.length; i++)
+    for (let j = i + 1; j < c.unidades.length; j++) {
+      const a = c.unidades[i], b = c.unidades[j];
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+      const sep = a.tipo === 'triceratops' || b.tipo === 'triceratops' ? 1.1 : 0.75;
+      if (d > 0.001 && d < sep) {
+        const p = (sep - d) / 2 / d;
+        if (transitable(a.x - dx * p, a.y - dy * p)) { a.x -= dx * p; a.y -= dy * p; }
+        if (transitable(b.x + dx * p, b.y + dy * p)) { b.x += dx * p; b.y += dy * p; }
+      }
+    }
+
+  // --- bajas, capturas y campamentos arrasados ---
+  const muertos = c.unidades.filter((u) => u.vida <= 0);
+  if (muertos.length) {
+    c.unidades = c.unidades.filter((u) => u.vida > 0);
+    const caidos = muertos.filter((u) => u.bando === 'rey');
+    for (const u of caidos.filter((x) => x.bestia)) sucesos.push({ tipo: 'bestia-muere', texto: '', bestia: u.bestia, especie: u.tipo as Especie });
+    const soldados = caidos.filter((x) => !x.bestia);
+    if (soldados.length) sucesos.push({ tipo: 'aviso', texto: soldados.length === 1 ? `Ha caído un ${DEFU[soldados[0].tipo].nombre.toLowerCase()}` : `Han caído ${soldados.length} soldados` });
+    for (const clave of new Set(muertos.map((u) => u.campamento).filter(Boolean) as string[])) {
+      if (c.unidades.some((u) => u.campamento === clave)) continue;
+      const k = camps.find((x) => x.clave === clave);
+      const nivel = k?.nivel ?? 1;
+      c.arrasados[clave] = env.ahora + 12 * 60 * 1000;
+      const carga = 1 + 0.3 * Math.min(3, c.unidades.filter((u) => u.bando === 'rey' && u.tipo === 'triceratops').length);
+      const botin: Partial<Record<Recurso, number>> = {};
+      for (const [r, v] of Object.entries(BOTIN[nivel - 1]) as [Recurso, number][]) botin[r] = Math.round(v * carga);
+      sucesos.push({ tipo: 'botin', texto: carga > 1 ? `¡Campamento saurio arrasado! Tus triceratops cargan más botín:` : `¡Campamento saurio arrasado! Botín:`, botin });
+    }
+    // nido vaciado por capturas: tarda en volver a tener bestias
+    for (const clave of new Set(muertos.filter((u) => u.nido?.startsWith('capturada:')).map((u) => u.nido!.slice(10))))
+      if (!c.unidades.some((u) => u.nido === clave)) c.arrasados[clave] = env.ahora + B.REPONER_NIDO;
+    if (muertos.some((u) => u.horda) && !c.unidades.some((u) => u.horda)) sucesos.push({ tipo: 'rechazada', texto: '¡La horda ha sido rechazada!' });
+  }
+
+  // --- proyectiles (solo visuales) ---
+  for (const p of c.proyectiles) p.t += dt;
+  c.proyectiles = c.proyectiles.filter((p) => p.t < p.dur);
+  return sucesos;
+}
+
+const torreCd = new Map<string, number>();
+
+function campAncla(u: Unidad, camps: Campamento[]) {
+  return camps.find((k) => k.clave === u.campamento) ?? null;
+}
+
+function herirRey(c: Combate, dmg: number, sucesos: Suceso[]) {
+  if (c.rey.muerto > 0) return;
+  c.rey.vida -= dmg;
+  // los golpes retrasan la captura (no la cortan)
+  if (c.captura) c.captura.t = Math.min(CAPTURA_S, c.captura.t + 0.25);
+  if (c.rey.vida <= 0) {
+    c.rey.vida = vidaRey(c);
+    c.rey.muerto = 8;
+    sucesos.push({ tipo: 'rey-muere', texto: '¡El Rey ha caído! Despertará en su castillo.' });
+  }
+}
+
+export function entrenar(c: Combate, tipo: TipoU) {
+  c.cola.push({ tipo, t: DEFU[tipo].entreno ?? 8 });
+}
+
+// ---------------- Captura y huevos (los dispara el jugador con E) ----------------
+/** Bestia agotada al alcance del Rey (la más cercana). */
+export function capturable(c: Combate, rey: { x: number; y: number }): Unidad | null {
+  let mejor: Unidad | null = null, dm = DIST_CAPTURA;
+  for (const u of c.unidades) if (u.bando === 'salvaje' && u.agotada! > 0 && dist(u, rey) <= dm) { mejor = u; dm = dist(u, rey); }
+  return mejor;
+}
+export function empezarCaptura(c: Combate, rey: { x: number; y: number }): Unidad | null {
+  if (c.captura || c.rey.muerto > 0) return null;
+  const u = capturable(c, rey);
+  if (!u) return null;
+  u.agotada = Math.max(u.agotada!, CAPTURA_S + 1);
+  c.captura = { id: u.id, t: CAPTURA_S };
+  return u;
+}
+/** Nido al alcance del Rey para coger un huevo. */
+export function nidoCercano(nidos: Nido[], rey: { x: number; y: number }) {
+  return nidos.find((n) => dist(n, rey) <= DIST_HUEVO) ?? null;
+}
+/** Intenta coger un huevo. Devuelve null si sale bien o el motivo si no. */
+export function cogerHuevo(c: Combate, n: Nido, rey: { x: number; y: number }, ahora: number): string | null {
+  if (dist(n, rey) > DIST_HUEVO) return 'Acércate más al nido.';
+  if (huevosEn(c, n, ahora) <= 0) return 'Este nido no tiene huevos. Vuelve más tarde.';
+  const guardian = c.unidades.find((u) => u.nido === n.clave && !(u.agotada! > 0) && dist(u, n) < 6);
+  if (guardian) return `Un ${DEFU[guardian.tipo].nombre.toLowerCase()} guarda el nido: debilítalo antes.`;
+  (c.nidos[n.clave] ??= []).push(ahora + B.REPONER_HUEVO);
+  c.nidos[n.clave] = c.nidos[n.clave].filter((t) => t > ahora);
+  return null;
+}
+
+// ---------------- Bestias domadas en el ejército ----------------
+export function alistarBestia(c: Combate, b: { id: number; especie: Especie; rareza: number }, x: number, y: number) {
+  return crear(c, b.especie, 'rey', x, y, { bestia: b.id, rareza: b.rareza, mult: B.MULT_RAREZA[b.rareza] });
+}
+export function retirarBestia(c: Combate, id: number) {
+  c.unidades = c.unidades.filter((u) => u.bestia !== id);
+}

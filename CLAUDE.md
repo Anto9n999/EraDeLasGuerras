@@ -1,0 +1,27 @@
+# Era de las Guerras — instrucciones para Claude (PC o nube/móvil)
+
+Juego de navegador 2D (Vite + TypeScript + canvas, sin React): city builder online con ejército,
+fantasía (reptiles/dragones) + steampunk. Publicado en https://anto9n999.github.io/EraDeLasGuerras/
+
+## Antes de nada
+1. Lee `apuntes/LEEME_PRIMERO.md` entero, sobre todo la sección final **«EN CURSO / SIGUIENTE»**.
+2. Lee `apuntes/PREGUNTAS.md`: preguntas pendientes para el usuario. Házselas al principio de tu respuesta
+   si las hay, pero NO te pares: sigue trabajando con la opción más razonable y anótalo.
+3. Plan de fases: `apuntes/FASES.md` (copia del «bloc de notas» del escritorio del PC).
+
+## Cómo trabajar
+- Idioma: español, siempre. El usuario no programa: explica en palabras sencillas.
+- Modo autónomo: haz las fases en orden sin pedir permiso; deja las dudas en `apuntes/PREGUNTAS.md`.
+- Comprobar: `npm ci` (una vez), `npm test`, `npm run build` (incluye `tsc`). Los scripts `scripts/*.mjs`
+  de pruebas visuales usan Microsoft Edge de Windows: en la nube no funcionan, sáltalos.
+- **Publicar = hacer commit y push a la rama `main`.** GitHub Actions (`.github/workflows/publicar.yml`)
+  pasa los tests, compila y sube `dist/` a la rama `gh-pages` (la web). Si estás en otra rama, fusiona a `main`.
+  En el PC también vale `npm run publicar` (sube dist directamente).
+- Base de datos (Supabase, proyecto `lnhuvgfnlydddorzuvzm`): los cambios de esquema van en `supabase/*.sql` y se
+  aplican con `node scripts/sql.mjs supabase/archivo.sql`. Necesita la variable de entorno `SUPABASE_TOKEN`
+  (token `sbp_...`). Si no está, deja el .sql escrito, anótalo en «EN CURSO» y sigue con lo que no dependa de él.
+- No pongas nunca secretos en el repositorio (el código de administrador NO está aquí a propósito).
+- Al acabar cada versión: sube `version` en package.json, actualiza «EN CURSO / SIGUIENTE» en
+  `apuntes/LEEME_PRIMERO.md` y marca la fase en `apuntes/FASES.md`, commit + push a `main`.
+- Reglas fijas del usuario: el mapa es procedural (semilla en `src/mundo/mundo.ts`) y está aprobado: ampliarlo,
+  nunca rehacerlo. Sin monetización. Pixel art. Audio CC0.

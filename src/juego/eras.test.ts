@@ -1,0 +1,100 @@
+import { describe, it, expect } from 'vitest';
+import * as E from './economia';
+import * as C from './combate';
+
+const ciudad = (nivel = 3): E.Ciudad => ({ nombre: 'X', x: 0, y: 0, radio: 23, nivel });
+const rica = () => { const e = E.nuevaEconomia(); Object.assign(e.rec, { comida: 1e5, madera: 1e5, piedra: 1e5, hierro: 1e5, oro: 1e5 }); return e; };
+const poner = (e: E.Economia, t: E.TipoEd, nivel = 1) => e.edificios.push({ id: e.sigId++, tipo: t, x: 0, y: 0, nivel, obra: 0, obraTotal: 1, factor: 1 });
+
+describe('eras', () => {
+  it('se empieza en la era 1 y hace falta biblioteca para avanzar', () => {
+    const e = rica();
+    expect(E.eraDe(e)).toBe(1);
+    expect(E.motivoNoEra(e, ciudad())).toMatch(/Biblioteca/);
+    poner(e, 'biblioteca');
+    expect(E.avanzarEra(e, ciudad())).toBe(true);
+    expect(E.eraDe(e)).toBe(2);
+  });
+  it('cada era pide el edificio clave de la anterior y castillo suficiente', () => {
+    const e = rica();
+    poner(e, 'biblioteca');
+    E.avanzarEra(e, ciudad());
+    expect(E.motivoNoEra(e, ciudad())).toMatch(/herrería/);
+    poner(e, 'herreria');
+    expect(E.motivoNoEra(e, ciudad(1))).toMatch(/castillo/);
+    expect(E.avanzarEra(e, ciudad())).toBe(true);
+    poner(e, 'forja'); E.avanzarEra(e, ciudad());
+    poner(e, 'fabrica'); E.avanzarEra(e, ciudad());
+    expect(E.eraDe(e)).toBe(5);
+    expect(E.motivoNoEra(e, ciudad())).toMatch(/última/);
+  });
+  it('avanzar cuesta (es un sumidero de oro) y sin recursos no se puede', () => {
+    const e = E.nuevaEconomia();
+    poner(e, 'biblioteca');
+    expect(E.motivoNoEra(e, ciudad())).toMatch(/recursos/);
+    const r = rica(); poner(r, 'biblioteca');
+    const oro = r.rec.oro;
+    E.avanzarEra(r, ciudad());
+    expect(r.rec.oro).toBe(oro - E.ERAS[1].coste.oro!);
+  });
+  it('los edificios se desbloquean por era y las maravillas son únicas', () => {
+    const e = rica();
+    expect(E.motivoNoEdificio(e, 'herreria')).toMatch(/Hierro/);
+    expect(E.motivoNoEdificio(e, 'biblioteca')).toMatch(/mercado/);
+    poner(e, 'mercado');
+    expect(E.motivoNoEdificio(e, 'biblioteca')).toBeNull();
+    poner(e, 'biblioteca');
+    expect(E.motivoNoEdificio(e, 'biblioteca')).toMatch(/Solo/);
+    e.era = 5;
+    expect(E.motivoNoEdificio(e, 'reloj')).toBeNull();
+  });
+  it('forja, banco y herrería mejoran la ciudad', () => {
+    const e = rica(), c = ciudad();
+    poner(e, 'granja');
+    e.poblacion = 40;
+    const antes = E.tasas(e, c);
+    poner(e, 'forja', 2); poner(e, 'banco', 1);
+    const despues = E.tasas(e, c);
+    expect(despues.comida).toBeGreaterThan(antes.comida);
+    expect(despues.oro).toBeGreaterThan(antes.oro);
+    expect(E.bonoAtaque(e)).toBe(1);
+    poner(e, 'herreria', 3);
+    expect(E.bonoAtaque(e)).toBeCloseTo(1.36);
+  });
+  it('la fábrica produce hierro en cualquier terreno', () => {
+    expect(E.factorTerreno('fabrica', 0, 0, () => 0)).toBe(1);
+  });
+});
+
+describe('desbloqueos', () => {
+  it('al principio solo casa, granja y aserradero; luego se van abriendo', () => {
+    const e = E.nuevaEconomia();
+    const abiertos = () => E.ORDEN_ED.filter((t) => E.desbloqueado(e, t, 1));
+    expect(abiertos()).toEqual(['casa', 'granja', 'aserradero']);
+    poner(e, 'casa'); poner(e, 'granja');
+    expect(E.desbloqueado(e, 'cuartel')).toBe(false);
+    poner(e, 'aserradero');
+    expect(abiertos()).toEqual(expect.arrayContaining(['cuartel', 'cantera']));
+    expect(E.desbloqueado(e, 'torre')).toBe(false);
+    poner(e, 'cuartel');
+    expect(E.desbloqueado(e, 'torre')).toBe(true);
+  });
+  it('el castillo pide casas para crecer', () => {
+    const e = E.nuevaEconomia();
+    expect(E.faltaRequisito(e, E.REQUISITO_CASTILLO[2])).toMatch(/4 casas/);
+    for (let i = 0; i < 4; i++) poner(e, 'casa');
+    expect(E.faltaRequisito(e, E.REQUISITO_CASTILLO[2])).toBeNull();
+  });
+});
+
+describe('hordas por era', () => {
+  it('cada era añade un enemigo nuevo y más saurios', () => {
+    expect(C.tiposHorda(1)).not.toContain('bruto');
+    expect(C.tiposHorda(2)).toContain('bruto');
+    expect(C.tiposHorda(5)).toEqual(expect.arrayContaining(['bruto', 'chaman', 'varano', 'wyvern']));
+    expect(C.tamHorda(3, 2, 5)).toBeGreaterThan(C.tamHorda(3, 2, 1));
+  });
+  it('todas las tropas entrenables tienen coste y era', () => {
+    for (const t of C.ENTRENABLES) expect(C.DEFU[t].coste, t).toBeTruthy();
+  });
+});

@@ -1,0 +1,183 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import * as M from '../mundo/mundo';
+import { T } from '../mundo/mundo';
+import * as C from './combate';
+import * as B from './bestias';
+import * as E from './economia';
+
+const llano = () => true;
+const env = (extra: Partial<C.Entorno> = {}): C.Entorno => ({
+  rey: { x: 5000, y: 5000 }, ciudad: null, torres: [], cuartel: null, transitable: llano, ahora: 0, ...extra,
+});
+const poner = (c: C.Combate, tipo: C.TipoU, bando: C.Bando, x: number, y: number, extra: Partial<C.Unidad> = {}) => {
+  const u: C.Unidad = { id: c.sigId++, tipo, bando, x, y, vida: C.DEFU[tipo].vida * (extra.mult ?? 1), cd: 0, flip: false, paso: 0, golpe: 0, ...extra };
+  c.unidades.push(u);
+  return u;
+};
+const correr = (c: C.Combate, e: C.Entorno, seg: number) => {
+  const s: C.Suceso[] = [];
+  for (let t = 0; t < seg; t += 0.1) s.push(...C.actualizarCombate(c, e, 0.1));
+  return s;
+};
+const economia = (edificios: E.TipoEd[] = []) => {
+  const eco = E.nuevaEconomia();
+  for (const t of edificios) eco.edificios.push({ id: eco.sigId++, tipo: t, x: 0, y: 0, nivel: 1, obra: 0, obraTotal: 1, factor: 1 });
+  return eco;
+};
+afterEach(() => vi.restoreAllMocks());
+
+describe('nidos', () => {
+  it('cada especie anida en su bioma y hay nidos de todas en el mundo', () => {
+    const transitable = (x: number, y: number) => M.VELOCIDAD[M.tipoEn(x, y)] > 0;
+    const [ix, iy] = M.inicio(), R = 2600;
+    const nidos = B.nidosEn(ix - R, iy - R, ix + R, iy + R, M.tipoEn, transitable);
+    for (const n of nidos) expect(B.DEFE[n.especie].terreno).toContain(M.tipoEn(Math.floor(n.x), Math.floor(n.y)));
+    const por = new Map<string, number>();
+    for (const n of nidos) por.set(n.especie, (por.get(n.especie) ?? 0) + 1);
+    for (const e of B.ESPECIES) expect(por.get(e) ?? 0, e).toBeGreaterThan(5);
+  }, 60000);
+  it('la especie según el terreno', () => {
+    expect(B.especieDe(T.PRADERA)).toBe('raptor');
+    expect(B.especieDe(T.DESIERTO)).toBe('basilisco');
+    expect(B.especieDe(T.SELVA)).toBe('iguana');
+    expect(B.especieDe(T.SABANA)).toBe('triceratops');
+    expect(B.especieDe(T.MONTANA)).toBe('pterodactilo');
+    expect(B.especieDe(T.TUNDRA)).toBeNull();
+  });
+});
+
+describe('bestias salvajes', () => {
+  it('no mueren: quedan agotadas y no se las sigue atacando', () => {
+    const c = C.nuevoCombate();
+    for (let i = 0; i < 6; i++) poner(c, 'lancero', 'rey', 5000 + i * 0.4, 5001);
+    const b = poner(c, 'triceratops', 'salvaje', 5001, 5000, { rareza: 0, mult: 1 });
+    const s = correr(c, env(), 40);
+    expect(c.unidades).toContain(b);
+    expect(s.some((x) => x.tipo === 'agotada')).toBe(true);
+    expect(b.vida).toBeGreaterThan(0);
+  });
+  it('se recuperan si nadie las captura', () => {
+    const c = C.nuevoCombate();
+    const b = poner(c, 'raptor', 'salvaje', 100, 100, { agotada: 1, vida: 7.5 });
+    correr(c, env({ rey: { x: 0, y: 0 } }), 2);
+    expect(b.agotada).toBe(0);
+    expect(b.vida).toBeGreaterThan(14);
+  });
+  it('las salvajes y los saurios se ignoran', () => {
+    const c = C.nuevoCombate();
+    const b = poner(c, 'iguana', 'salvaje', 100, 100);
+    const s = poner(c, 'saqueador', 'horda', 100.8, 100);
+    correr(c, env({ rey: { x: 0, y: 0 } }), 5);
+    expect(b.vida).toBe(C.DEFU.iguana.vida);
+    expect(s.vida).toBe(C.DEFU.saqueador.vida);
+  });
+  it('capturar con el Rey (si sale bien) da la bestia', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.1);
+    const c = C.nuevoCombate();
+    const rey = { x: 100, y: 100 };
+    poner(c, 'basilisco', 'salvaje', 101, 100, { agotada: 10, nido: 'n1,1', rareza: 1, mult: 1.3 });
+    expect(C.empezarCaptura(c, rey)).toBeTruthy();
+    const s = correr(c, env({ rey }), C.CAPTURA_S + 0.3);
+    const cap = s.find((x) => x.tipo === 'captura');
+    expect(cap?.especie).toBe('basilisco');
+    expect(cap?.rareza).toBe(1);
+    expect(c.unidades).toHaveLength(0);
+    expect(c.arrasados['n1,1']).toBeGreaterThan(0);
+  });
+  it('la captura se interrumpe si el Rey se aleja', () => {
+    const c = C.nuevoCombate();
+    const rey = { x: 100, y: 100 };
+    poner(c, 'raptor', 'salvaje', 101, 100, { agotada: 10 });
+    C.empezarCaptura(c, rey);
+    rey.x = 90;
+    const s = correr(c, env({ rey }), 1);
+    expect(c.captura).toBeNull();
+    expect(s.some((x) => x.tipo === 'captura')).toBe(false);
+  });
+  it('coger huevos: el guardián lo impide hasta que está agotado', () => {
+    const c = C.nuevoCombate();
+    const n: B.Nido = { clave: 'n2,2', x: 100.5, y: 100.5, especie: 'raptor', nivel: 2 };
+    const g = poner(c, 'raptor', 'salvaje', 102, 100, { nido: n.clave });
+    expect(C.cogerHuevo(c, n, { x: 100, y: 101 }, 0)).toMatch(/guarda/);
+    g.agotada = 5;
+    expect(C.cogerHuevo(c, n, { x: 100, y: 101 }, 0)).toBeNull();
+    expect(C.cogerHuevo(c, n, { x: 100, y: 101 }, 0)).toBeNull();
+    expect(C.cogerHuevo(c, n, { x: 100, y: 101 }, 0)).toMatch(/no tiene huevos/);
+    expect(C.huevosEn(c, n, B.REPONER_HUEVO + 1)).toBe(2);
+  });
+  it('los triceratops de carga traen más botín', () => {
+    const c = C.nuevoCombate();
+    const k = C.campamentosEn(0, 0, 1500, 1500, llano)[0];
+    const e = env({ rey: { x: k.x, y: k.y + 6 } });
+    C.actualizarCombate(c, e, 0.01);
+    for (let i = 0; i < 2; i++) C.alistarBestia(c, { id: 50 + i, especie: 'triceratops', rareza: 0 }, k.x + i, k.y + 7);
+    for (const u of c.unidades) if (u.campamento) u.vida = 0;
+    const s = C.actualizarCombate(c, e, 0.01).find((x) => x.tipo === 'botin')!;
+    const nivel = k.nivel;
+    expect(s.botin!.oro).toBe(Math.round(C.BOTIN[nivel - 1].oro! * 1.6));
+  });
+  it('una bestia domada que muere avisa para quitarla del establo', () => {
+    const c = C.nuevoCombate();
+    const u = C.alistarBestia(c, { id: 7, especie: 'iguana', rareza: 2 }, 100, 100);
+    expect(u.vida).toBeCloseTo(C.DEFU.iguana.vida * 1.7);
+    u.vida = 0;
+    const s = C.actualizarCombate(c, env({ rey: { x: 100, y: 101 } }), 0.01);
+    expect(s.find((x) => x.tipo === 'bestia-muere')?.bestia).toBe(7);
+  });
+});
+
+describe('establo, incubadora y crías', () => {
+  it('incubar necesita incubadora y deja una cría que crece', () => {
+    const est = B.nuevoEstablo();
+    est.huevos.push('triceratops');
+    expect(B.incubar(est, economia(), 'triceratops')).toMatch(/llena/);
+    const eco = economia(['incubadora']);
+    expect(B.incubar(est, eco, 'triceratops')).toBeNull();
+    const av: B.AvisoEstablo[] = [];
+    for (let t = 0; t < B.INCUBAR + 1; t++) av.push(...B.simularEstablo(est, eco, 1));
+    expect(av.some((a) => a.tipo === 'eclosion')).toBe(true);
+    expect(est.lista[0].crece).toBeGreaterThan(0);
+    for (let t = 0; t < B.CRECER + 1; t++) av.push(...B.simularEstablo(est, eco, 1));
+    expect(est.lista[0].crece).toBe(0);
+    expect(av.some((a) => a.tipo === 'adulta')).toBe(true);
+  });
+  it('sin sitio en el criadero no se puede incubar', () => {
+    const est = B.nuevoEstablo();
+    B.nuevaBestia(est, 'raptor', 0); B.nuevaBestia(est, 'raptor', 0);
+    est.huevos.push('raptor');
+    expect(B.incubar(est, economia(['incubadora']), 'raptor')).toMatch(/sitio/);
+    expect(B.incubar(est, economia(['incubadora', 'criadero']), 'raptor')).toBeNull();
+  });
+  it('una pareja en el criadero pone huevos', () => {
+    const est = B.nuevoEstablo(), eco = economia(['criadero']);
+    B.nuevaBestia(est, 'iguana', 0); B.nuevaBestia(est, 'iguana', 1);
+    let av: B.AvisoEstablo[] = [];
+    for (let t = 0; t < B.CRIAR + 1; t++) av = av.concat(B.simularEstablo(est, eco, 1));
+    expect(est.huevos).toEqual(['iguana']);
+    expect(av.some((a) => a.tipo === 'huevo')).toBe(true);
+  });
+  it('mejor incubadora, más rarezas', () => {
+    expect(B.probRareza(3)[2]).toBeGreaterThan(B.probRareza(1)[2]);
+    expect(B.tirarRareza(1, 0.01)).toBe(2);
+    expect(B.tirarRareza(1, 0.99)).toBe(0);
+  });
+  it('la montura da velocidad, vida y ataque (más si es rara)', () => {
+    const est = B.nuevoEstablo();
+    const t = B.nuevaBestia(est, 'triceratops', 0);
+    expect(B.extrasRey(est).vida).toBe(0);
+    est.montura = t.id;
+    const comun = B.extrasRey(est);
+    expect(comun.vida).toBeGreaterThan(50);
+    t.rareza = 2;
+    expect(B.extrasRey(est).vida).toBeGreaterThan(comun.vida);
+    t.crece = 10;
+    expect(B.montura(est)).toBeNull();
+  });
+  it('las bestias comen', () => {
+    const eco = economia();
+    const ciudad: E.Ciudad = { nombre: 'x', x: 0, y: 0, radio: 14, nivel: 1 };
+    const antes = E.tasas(eco, ciudad).comida;
+    eco.fieras = 5;
+    expect(E.tasas(eco, ciudad).comida).toBeCloseTo(antes - 5 * B.COMEN);
+  });
+});

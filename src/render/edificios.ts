@@ -1,0 +1,285 @@
+// Pixel art de los edificios (2x2 casillas = 32x32 px de planta + 8 px de altura que asoman por arriba).
+import { lienzo, arte } from './sprites';
+import type { TipoEd, Recurso } from '../juego/economia';
+
+export const ED_W = 32, ED_H = 40;
+type Ctx = CanvasRenderingContext2D;
+const R = (ctx: Ctx, c: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+const O = '#2f2418';
+
+function sombra(ctx: Ctx, x: number, y: number, w: number) { R(ctx, 'rgba(0,0,0,0.22)', x + 2, y, w, 3); }
+function muro(ctx: Ctx, x: number, y: number, w: number, h: number, c: string, cOsc: string) {
+  R(ctx, O, x, y, w, h); R(ctx, c, x + 1, y + 1, w - 2, h - 2); R(ctx, cOsc, x + 1, y + h - 3, w - 2, 2);
+}
+/** Tejado a dos aguas visto desde arriba-delante. */
+function tejado(ctx: Ctx, x: number, y: number, w: number, h: number, c: string, cL: string, cO: string) {
+  R(ctx, O, x - 1, y, w + 2, h + 1);
+  R(ctx, c, x, y + 1, w, h - 1);
+  for (let i = y + 2; i < y + h; i += 3) R(ctx, cO, x, i, w, 1);
+  R(ctx, cL, x, y + 1, w, 1);
+  R(ctx, cO, x, y + h - 1, w, 1);
+}
+function puerta(ctx: Ctx, x: number, y: number, w = 4, h = 6) { R(ctx, O, x - 1, y - 1, w + 2, h + 1); R(ctx, '#6b4426', x, y, w, h); R(ctx, '#c8901c', x + w - 1, y + h / 2, 1, 1); }
+function ventana(ctx: Ctx, x: number, y: number) { R(ctx, O, x - 1, y - 1, 5, 5); R(ctx, '#f2d46a', x, y, 3, 3); R(ctx, '#c8901c', x + 1, y, 1, 3); }
+function engranaje(ctx: Ctx, cx: number, cy: number, r: number, c: string) {
+  ctx.fillStyle = O;
+  ctx.beginPath(); ctx.arc(cx, cy, r + 1, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = c;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  for (let a = 0; a < 8; a++) R(ctx, c, Math.round(cx + Math.cos((a * Math.PI) / 4) * (r + 1)) - 1, Math.round(cy + Math.sin((a * Math.PI) / 4) * (r + 1)) - 1, 2, 2);
+  R(ctx, O, cx - 1, cy - 1, 2, 2);
+}
+
+const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
+  casa(ctx) {
+    sombra(ctx, 4, 36, 26);
+    muro(ctx, 5, 22, 24, 15, '#efe2c4', '#cdbd99');
+    tejado(ctx, 3, 10, 28, 13, '#b8322e', '#e2614f', '#8e231f');
+    R(ctx, O, 22, 6, 5, 7); R(ctx, '#8a7f72', 23, 7, 3, 6);
+    puerta(ctx, 15, 30);
+    ventana(ctx, 8, 27); ventana(ctx, 23, 27);
+  },
+  granja(ctx) {
+    sombra(ctx, 2, 37, 30);
+    R(ctx, O, 1, 20, 30, 18); R(ctx, '#7a5a2c', 2, 21, 28, 16);
+    for (let y = 22; y < 36; y += 3) { R(ctx, '#d9c04a', 3, y, 26, 2); R(ctx, '#9fbf3c', 3 + ((y / 3) % 2) * 2, y, 22, 1); }
+    muro(ctx, 3, 8, 15, 12, '#a33a2a', '#7a2a1e');
+    tejado(ctx, 2, 3, 17, 7, '#5a3a22', '#7d5230', '#3e2816');
+    R(ctx, '#f6ead2', 9, 13, 3, 6); R(ctx, O, 10, 13, 1, 6);
+    R(ctx, O, 22, 8, 7, 12); R(ctx, '#c8901c', 23, 9, 5, 10); R(ctx, '#f2c230', 23, 9, 5, 2);
+  },
+  aserradero(ctx) {
+    sombra(ctx, 2, 37, 30);
+    muro(ctx, 3, 20, 18, 16, '#9a6b3c', '#734c28');
+    tejado(ctx, 1, 9, 22, 12, '#6b4426', '#8a5a34', '#4a2f1c');
+    puerta(ctx, 9, 29, 6, 7);
+    for (let i = 0; i < 3; i++) { R(ctx, O, 21, 26 + i * 3, 10, 3); R(ctx, '#b07a44', 22, 27 + i * 3, 8, 1); R(ctx, '#e0b47a', 22 + (i % 2) * 6, 27 + i * 3, 2, 1); }
+    engranaje(ctx, 26, 17, 4, '#c8901c');
+  },
+  cantera(ctx) {
+    sombra(ctx, 2, 37, 30);
+    const bloques: [number, number][] = [[3, 28], [11, 28], [19, 28], [7, 22], [15, 22], [11, 16]];
+    for (const [x, y] of bloques) { R(ctx, O, x, y, 9, 7); R(ctx, '#b3a796', x + 1, y + 1, 7, 5); R(ctx, '#d6ccbc', x + 1, y + 1, 7, 1); R(ctx, '#7e7264', x + 1, y + 5, 7, 1); }
+    R(ctx, O, 25, 6, 3, 31); R(ctx, '#c8901c', 26, 7, 1, 29);
+    R(ctx, O, 12, 5, 16, 3); R(ctx, '#c8901c', 13, 6, 14, 1);
+    R(ctx, O, 14, 8, 1, 6); R(ctx, '#5a5048', 13, 13, 3, 2);
+    engranaje(ctx, 26, 30, 3, '#e0b04a');
+  },
+  mina(ctx) {
+    sombra(ctx, 1, 37, 31);
+    ctx.fillStyle = O;
+    ctx.beginPath(); ctx.moveTo(0, 37); ctx.lineTo(10, 8); ctx.lineTo(22, 6); ctx.lineTo(32, 37); ctx.fill();
+    ctx.fillStyle = '#8d8070';
+    ctx.beginPath(); ctx.moveTo(2, 36); ctx.lineTo(11, 10); ctx.lineTo(21, 8); ctx.lineTo(30, 36); ctx.fill();
+    ctx.fillStyle = '#a89c8a';
+    ctx.beginPath(); ctx.moveTo(2, 36); ctx.lineTo(11, 10); ctx.lineTo(14, 10); ctx.lineTo(8, 36); ctx.fill();
+    R(ctx, '#5a3a22', 9, 20, 14, 3); R(ctx, '#5a3a22', 9, 20, 3, 17); R(ctx, '#5a3a22', 20, 20, 3, 17);
+    R(ctx, '#140e08', 12, 23, 8, 14);
+    R(ctx, '#6e655a', 12, 35, 8, 1); R(ctx, '#3a3229', 14, 33, 1, 4); R(ctx, '#3a3229', 17, 33, 1, 4);
+    R(ctx, O, 23, 30, 8, 6); R(ctx, '#6b4426', 24, 31, 6, 3); R(ctx, '#9aa0a8', 24, 30, 6, 2);
+  },
+  almacen(ctx) {
+    sombra(ctx, 1, 37, 31);
+    muro(ctx, 2, 18, 28, 19, '#a8805a', '#80603e');
+    tejado(ctx, 0, 6, 32, 13, '#b8622e', '#e09a4c', '#8a4620');
+    puerta(ctx, 12, 27, 8, 10);
+    R(ctx, O, 3, 29, 7, 7); R(ctx, '#c8955a', 4, 30, 5, 5); R(ctx, O, 6, 30, 1, 5);
+    R(ctx, O, 22, 29, 7, 7); R(ctx, '#c8955a', 23, 30, 5, 5); R(ctx, O, 23, 32, 5, 1);
+  },
+  mercado(ctx) {
+    sombra(ctx, 1, 37, 31);
+    for (const [x, c1, c2] of [[1, '#b8322e', '#f6ead2'], [17, '#2f6fb0', '#f6ead2']] as [number, string, string][]) {
+      R(ctx, O, x, 20, 14, 17); R(ctx, '#9a6b3c', x + 1, 27, 12, 9);
+      R(ctx, O, x - 1, 14, 16, 8);
+      for (let i = 0; i < 14; i += 2) { R(ctx, c1, x + i, 15, 2, 6); R(ctx, c2, x + i + 1, 15, 1, 6); }
+      R(ctx, '#d9c04a', x + 2, 25, 3, 2); R(ctx, '#e0562a', x + 6, 25, 2, 2); R(ctx, '#7dbd52', x + 9, 25, 3, 2);
+    }
+    R(ctx, O, 14, 4, 4, 33); R(ctx, '#c8901c', 15, 5, 2, 31);
+    R(ctx, '#f2c230', 12, 4, 8, 3);
+  },
+  cuartel(ctx) {
+    sombra(ctx, 1, 37, 31);
+    muro(ctx, 2, 16, 28, 21, '#9a8f80', '#6f665a');
+    for (let x = 2; x < 30; x += 5) { R(ctx, O, x, 13, 4, 4); R(ctx, '#9a8f80', x + 1, 14, 2, 3); }
+    puerta(ctx, 12, 26, 8, 11);
+    R(ctx, O, 26, 0, 1, 14); R(ctx, '#b8322e', 27, 1, 5, 4); R(ctx, '#f2c230', 28, 2, 2, 1);
+    for (const x of [4, 7]) { R(ctx, '#5a3a22', x, 22, 1, 12); R(ctx, '#c4c9d0', x - 1, 20, 3, 3); }
+  },
+  torre(ctx) {
+    sombra(ctx, 6, 37, 22);
+    muro(ctx, 9, 10, 14, 27, '#9a8f80', '#6f665a');
+    R(ctx, '#bfb4a3', 10, 11, 3, 25);
+    for (let x = 7; x < 25; x += 4) { R(ctx, O, x, 5, 3, 6); R(ctx, '#9a8f80', x + 1, 6, 1, 5); }
+    R(ctx, O, 7, 9, 18, 2);
+    R(ctx, O, 14, 17, 4, 6); R(ctx, '#140e08', 15, 18, 2, 4);
+    R(ctx, O, 12, 0, 8, 5); R(ctx, '#c8901c', 13, 1, 6, 3); R(ctx, '#f6dc7a', 13, 1, 2, 1);
+  },
+  criadero(ctx) {
+    sombra(ctx, 1, 37, 31);
+    // corral de paja con valla
+    R(ctx, O, 1, 18, 30, 19); R(ctx, '#c9a84a', 2, 19, 28, 17);
+    for (let i = 0; i < 9; i++) R(ctx, '#e0c86a', 3 + ((i * 7) % 25), 21 + ((i * 5) % 13), 3, 1);
+    for (let x = 1; x < 31; x += 4) { R(ctx, O, x, 15, 3, 9); R(ctx, '#a8743e', x + 1, 16, 1, 7); }
+    R(ctx, O, 1, 17, 30, 2); R(ctx, '#7d5230', 1, 17, 30, 1);
+    R(ctx, O, 1, 31, 30, 2); R(ctx, '#7d5230', 1, 31, 30, 1);
+    // cobertizo
+    muro(ctx, 2, 6, 13, 12, '#9a6b3c', '#734c28');
+    tejado(ctx, 0, 1, 17, 6, '#3f7a4a', '#5aa064', '#2b5a34');
+    R(ctx, '#140e08', 6, 11, 5, 7);
+    // abrevadero y una cría asomando
+    R(ctx, O, 18, 26, 11, 5); R(ctx, '#6b4426', 19, 27, 9, 3); R(ctx, '#5fa8d8', 19, 27, 9, 1);
+    R(ctx, O, 20, 19, 8, 6); R(ctx, '#6a8f3a', 21, 20, 6, 4); R(ctx, '#f2c230', 25, 21, 1, 1); R(ctx, O, 26, 23, 2, 1);
+    // huevo de muestra
+    R(ctx, O, 6, 25, 5, 7); R(ctx, '#e8d4b0', 7, 26, 3, 5); R(ctx, '#7a5c3a', 8, 27, 1, 1);
+  },
+  incubadora(ctx) {
+    sombra(ctx, 2, 37, 29);
+    // base de ladrillo
+    muro(ctx, 3, 26, 26, 11, '#9a5a3a', '#734028');
+    for (let y = 28; y < 35; y += 3) R(ctx, '#734028', 4, y, 24, 1);
+    // cúpula de latón con ventanuco encendido
+    ctx.fillStyle = O;
+    ctx.beginPath(); ctx.ellipse(16, 24, 12, 15, 0, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#c8901c';
+    ctx.beginPath(); ctx.ellipse(16, 24, 11, 14, 0, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#f2c230';
+    ctx.beginPath(); ctx.ellipse(13, 22, 5, 11, 0, Math.PI, 0); ctx.fill();
+    R(ctx, O, 9, 14, 14, 10); R(ctx, '#ff9a3a', 10, 15, 12, 8); R(ctx, '#ffd27a', 10, 15, 12, 2);
+    R(ctx, O, 12, 17, 4, 6); R(ctx, '#e8d4b0', 13, 18, 2, 4); R(ctx, O, 17, 18, 4, 5); R(ctx, '#b0e0c8', 18, 19, 2, 3);
+    R(ctx, O, 15, 15, 1, 8);
+    // manómetro y tubería con chimenea
+    engranaje(ctx, 25, 30, 3, '#e0b04a');
+    R(ctx, O, 5, 28, 6, 6); R(ctx, '#f6ead2', 6, 29, 4, 4); R(ctx, '#b8322e', 8, 30, 1, 2);
+    R(ctx, O, 25, 4, 5, 22); R(ctx, '#8a7f72', 26, 5, 3, 21); R(ctx, '#c4c9d0', 26, 5, 1, 21);
+    R(ctx, O, 24, 2, 7, 3); R(ctx, '#5a5048', 25, 3, 5, 1);
+  },
+  // ---------------- Eras 2-5 ----------------
+  biblioteca(ctx) {
+    sombra(ctx, 3, 36, 28);
+    muro(ctx, 4, 18, 26, 19, '#d8cdb4', '#b3a68a');
+    // frontón con columnas
+    R(ctx, O, 2, 12, 30, 7); R(ctx, '#e8dfc8', 3, 13, 28, 5); R(ctx, '#c4b896', 3, 17, 28, 1);
+    for (let i = 0; i < 6; i++) R(ctx, '#c4b896', 16 - i * 2, 13 - Math.min(i, 3), 2 + i * 4 > 28 ? 28 : 2 + i * 4, 1);
+    for (const x of [6, 12, 20, 26]) { R(ctx, O, x - 1, 19, 4, 18); R(ctx, '#f4efe0', x, 19, 2, 17); R(ctx, '#cdbf9f', x + 1, 19, 1, 17); }
+    puerta(ctx, 15, 29, 4, 7);
+    // libro abierto sobre la puerta
+    R(ctx, O, 12, 21, 10, 6); R(ctx, '#f6ead2', 13, 22, 4, 4); R(ctx, '#e8d8b0', 17, 22, 4, 4); R(ctx, '#b8322e', 16, 22, 2, 4);
+    R(ctx, '#7d6a4a', 14, 23, 2, 1); R(ctx, '#7d6a4a', 18, 24, 2, 1);
+  },
+  herreria(ctx) {
+    sombra(ctx, 3, 36, 28);
+    muro(ctx, 4, 20, 24, 17, '#7e7264', '#5e554a');
+    tejado(ctx, 2, 11, 28, 10, '#4a4040', '#6a5e58', '#2f2828');
+    R(ctx, O, 22, 2, 6, 11); R(ctx, '#8a7f72', 23, 3, 4, 10); // chimenea
+    R(ctx, O, 7, 25, 12, 11); R(ctx, '#2a1410', 8, 26, 10, 10); R(ctx, '#ff7a2a', 9, 30, 8, 5); R(ctx, '#ffd27a', 11, 32, 4, 2); // fragua
+    // yunque
+    R(ctx, O, 20, 30, 9, 4); R(ctx, '#5a6270', 21, 30, 7, 2); R(ctx, '#8a92a0', 21, 30, 7, 1); R(ctx, O, 23, 33, 3, 4); R(ctx, '#5a6270', 24, 33, 1, 3);
+    R(ctx, '#c4c9d0', 26, 26, 1, 4); R(ctx, '#7d5230', 26, 25, 3, 1); // martillo
+  },
+  forja(ctx) {
+    sombra(ctx, 2, 36, 30);
+    muro(ctx, 3, 19, 26, 18, '#9a6a48', '#6e4a32');
+    for (let y = 22; y < 35; y += 4) R(ctx, '#7d5238', 4, y, 24, 1);
+    // calderas de latón
+    for (const x of [5, 17]) { R(ctx, O, x, 13, 11, 14); R(ctx, '#c8901c', x + 1, 14, 9, 12); R(ctx, '#f2c230', x + 2, 14, 2, 12); R(ctx, '#8a6420', x + 1, 18, 9, 1); R(ctx, '#8a6420', x + 1, 22, 9, 1); }
+    R(ctx, O, 12, 1, 5, 13); R(ctx, '#5a5048', 13, 2, 3, 12); R(ctx, '#c4c9d0', 13, 2, 1, 12);
+    engranaje(ctx, 10, 31, 4, '#e0b04a'); engranaje(ctx, 21, 31, 3, '#b8622e');
+    R(ctx, O, 26, 25, 5, 5); R(ctx, '#f6ead2', 27, 26, 3, 3); R(ctx, '#b8322e', 28, 27, 1, 2);
+  },
+  canon(ctx) {
+    sombra(ctx, 4, 36, 26);
+    // bastión de piedra
+    R(ctx, O, 4, 22, 25, 15); R(ctx, '#9a8f80', 5, 23, 23, 13); R(ctx, '#bfb4a3', 5, 23, 23, 2);
+    for (let x = 5; x < 28; x += 5) R(ctx, O, x, 20, 3, 3);
+    for (let y = 27; y < 36; y += 4) R(ctx, '#7a6f62', 5, y, 23, 1);
+    // cañón de latón apuntando arriba a la derecha
+    ctx.save(); ctx.translate(16, 20); ctx.rotate(-0.55);
+    R(ctx, O, -3, -4, 18, 8); R(ctx, '#c8901c', -2, -3, 16, 6); R(ctx, '#f2c230', -2, -3, 16, 2); R(ctx, O, 13, -4, 3, 8); R(ctx, '#1a1410', 14, -2, 2, 4);
+    ctx.restore();
+    engranaje(ctx, 12, 23, 4, '#6b4426');
+    // balas
+    for (const [x, y] of [[22, 30], [25, 30], [23.5, 28]]) { R(ctx, O, x - 1, y - 1, 4, 4); R(ctx, '#3a3a42', x, y, 2, 2); }
+  },
+  fabrica(ctx) {
+    sombra(ctx, 2, 36, 30);
+    muro(ctx, 2, 16, 28, 21, '#8e4a36', '#6a3426');
+    // tejado de dientes de sierra
+    for (let i = 0; i < 4; i++) { R(ctx, O, 2 + i * 7, 10, 8, 7); R(ctx, '#5a5a62', 3 + i * 7, 12, 6, 4); R(ctx, '#a8c8d8', 3 + i * 7, 11, 2, 5); }
+    for (const x of [5, 13]) { R(ctx, O, x, 0, 5, 12); R(ctx, '#6a3426', x + 1, 1, 3, 11); R(ctx, '#e0e0e0', x + 1, 1, 3, 1); }
+    for (let x = 4; x < 28; x += 6) ventana(ctx, x + 1, 21);
+    puerta(ctx, 13, 29, 6, 7);
+    engranaje(ctx, 25, 31, 4, '#c8901c');
+  },
+  banco(ctx) {
+    sombra(ctx, 3, 36, 28);
+    muro(ctx, 4, 17, 26, 20, '#ece4d0', '#c8bea4');
+    // cúpula verde de cobre
+    ctx.fillStyle = O; ctx.beginPath(); ctx.ellipse(17, 17, 10, 9, 0, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#4f9a84'; ctx.beginPath(); ctx.ellipse(17, 17, 9, 8, 0, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#7fcab2'; ctx.beginPath(); ctx.ellipse(14, 16, 3, 6, 0, Math.PI, 0); ctx.fill();
+    R(ctx, O, 16, 4, 2, 6); R(ctx, '#f2c230', 15, 3, 4, 2);
+    for (const x of [7, 12, 21, 26]) { R(ctx, O, x - 1, 19, 3, 18); R(ctx, '#fffaf0', x, 19, 1, 17); }
+    puerta(ctx, 15, 28, 4, 8);
+    // moneda gigante
+    ctx.fillStyle = O; ctx.beginPath(); ctx.arc(17, 23, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f2c230'; ctx.beginPath(); ctx.arc(17, 23, 3, 0, Math.PI * 2); ctx.fill();
+    R(ctx, '#c8901c', 16, 21, 2, 4);
+  },
+  hangar(ctx) {
+    sombra(ctx, 1, 36, 31);
+    // arco del hangar
+    ctx.fillStyle = O; ctx.beginPath(); ctx.ellipse(16, 37, 16, 22, 0, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#8a8f98'; ctx.beginPath(); ctx.ellipse(16, 37, 15, 21, 0, Math.PI, 0); ctx.fill();
+    for (let x = 4; x < 30; x += 4) R(ctx, '#6a707a', x, 18, 1, 19);
+    ctx.fillStyle = '#20202a'; ctx.beginPath(); ctx.ellipse(16, 37, 9, 13, 0, Math.PI, 0); ctx.fill();
+    // dirigible asomando
+    R(ctx, O, 8, 25, 16, 7); R(ctx, '#d8c08a', 9, 26, 14, 5); R(ctx, '#f0dca8', 9, 26, 14, 1); R(ctx, '#b8322e', 14, 26, 2, 5);
+    R(ctx, O, 13, 31, 6, 3); R(ctx, '#6b4426', 14, 31, 4, 2);
+    R(ctx, '#f2c230', 15, 15, 2, 2);
+  },
+  reloj(ctx) {
+    sombra(ctx, 4, 37, 26);
+    // torre alta de latón
+    R(ctx, O, 9, 10, 15, 28); R(ctx, '#c8901c', 10, 11, 13, 26); R(ctx, '#f2c230', 10, 11, 3, 26); R(ctx, '#8a6420', 20, 11, 3, 26);
+    for (let y = 16; y < 36; y += 5) R(ctx, '#8a6420', 10, y, 13, 1);
+    // tejado puntiagudo
+    for (let i = 0; i < 9; i++) R(ctx, i < 3 ? '#e09a4c' : '#b8622e', 16 - Math.ceil(i * 0.9), 1 + i, Math.ceil(i * 1.8) + 1, 1);
+    // esfera del reloj
+    ctx.fillStyle = O; ctx.beginPath(); ctx.arc(16.5, 17, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.arc(16.5, 17, 5, 0, Math.PI * 2); ctx.fill();
+    R(ctx, O, 16, 13, 1, 4); R(ctx, O, 16, 17, 3, 1);
+    engranaje(ctx, 6, 31, 4, '#e0b04a'); engranaje(ctx, 27, 29, 3, '#e0b04a');
+    puerta(ctx, 14, 30, 5, 7);
+  },
+};
+
+export const spriteEd = {} as Record<TipoEd, HTMLCanvasElement>;
+export let andamio: HTMLCanvasElement;
+export const iconoRecurso = {} as Record<Recurso, string>;
+export let iconoCorona = '';
+
+export function crearEdificios() {
+  for (const t of Object.keys(DIBUJO) as TipoEd[]) {
+    const { c, ctx } = lienzo(ED_W, ED_H);
+    DIBUJO[t](ctx);
+    spriteEd[t] = c;
+  }
+  const { c, ctx } = lienzo(ED_W, ED_H);
+  sombra(ctx, 2, 37, 30);
+  R(ctx, '#c9a46a', 3, 30, 26, 6);
+  for (const x of [3, 15, 27]) R(ctx, '#7d5230', x, 12, 2, 25);
+  for (const y of [12, 21]) R(ctx, '#7d5230', 3, y, 26, 2);
+  for (let i = 0; i < 6; i++) R(ctx, '#5a3a22', 5 + i * 4, 14 + i * 1.2, 2, 2);
+  R(ctx, '#d6ccbc', 8, 31, 6, 4); R(ctx, '#b07a44', 18, 32, 8, 2);
+  andamio = c;
+
+  const ICONOS: Record<Recurso, [string[], Record<string, string>]> = {
+    comida: [['...gg...', '..gyyg..', '.gyyyyg.', '.gyyyyg.', '..gyyg..', '...gg...', '...gg...', '..g..g..'], { g: '#5a7a1e', y: '#e8c84a' }],
+    madera: [['........', '.oooooo.', 'oBbbbbBo', 'oBbLLbBo', 'oBbbbbBo', '.oooooo.', '........', '........'], { o: '#3e2816', B: '#7d5230', b: '#a8743e', L: '#e0b47a' }],
+    piedra: [['........', '..oooo..', '.oLLlLo.', 'oLLlllDo', 'olllllDo', 'oDlllDDo', '.oooooo.', '........'], { o: '#3a3229', L: '#d6ccbc', l: '#b3a796', D: '#7e7264' }],
+    hierro: [['........', '........', '..oooooo', '.oLLLLlo', 'oLlllllo', 'oDDDDDDo', 'oooooooo', '........'], { o: '#2a2e36', L: '#e4e8ee', l: '#a9b0bb', D: '#6a7280' }],
+    oro: [['..oooo..', '.oYYYyo.', 'oYYyyyCo', 'oYyCCyCo', 'oYyyyyCo', 'oyyyyCCo', '.oCCCCo.', '..oooo..'], { o: '#6a4a10', Y: '#fff0a0', y: '#f2c230', C: '#c8901c' }],
+  };
+  for (const r of Object.keys(ICONOS) as Recurso[]) iconoRecurso[r] = arte(...ICONOS[r]).toDataURL();
+  iconoCorona = arte(['........', 'o..o..o.', 'oYoYoYo.', 'oYYYYYo.', 'oYrYrYo.', 'oCCCCCo.', 'ooooooo.', '........'], { o: '#6a4a10', Y: '#f2c230', C: '#c8901c', r: '#b8322e' }).toDataURL();
+}

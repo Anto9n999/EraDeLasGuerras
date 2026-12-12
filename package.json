@@ -1,0 +1,26 @@
+{
+  "name": "era-de-las-guerras",
+  "private": true,
+  "version": "0.20.0",
+  "type": "module",
+  "description": "Era de las Guerras — city builder 2D online con ejército (fantasía + steampunk)",
+  "scripts": {
+    "dev": "vite --port 5200",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --port 5201",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "visual": "node scripts/visual.mjs",
+    "online": "node scripts/online.mjs",
+    "publicar": "node scripts/publicar.mjs https://github.com/Anto9n999/EraDeLasGuerras.git"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "peerjs": "^1.5.4"
+  }
+}

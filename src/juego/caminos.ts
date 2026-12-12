@@ -1,0 +1,97 @@
+// Caminos de la ciudad (reglas puras, sin DOM): conexión con el castillo, tráfico y atascos.
+// - Un edificio conectado por camino al castillo produce más; uno aislado, menos.
+// - Los trabajadores de cada edificio van y vienen por el camino más barato; cada casilla de camino
+//   aguanta un tráfico. Si se pasa, se ATASCA y los edificios que dependen de ella rinden menos.
+// - Al buscar ruta, las casillas cargadas cuestan más: con caminos alternativos el tráfico se reparte.
+import { DEF, type Edificio } from './economia';
+
+export const ANCHO_MUNDO = 16384;
+export const clave = (x: number, y: number) => y * ANCHO_MUNDO + x;
+export const deClave = (k: number): [number, number] => { const x = ((k % ANCHO_MUNDO) + ANCHO_MUNDO) % ANCHO_MUNDO; return [x, Math.round((k - x) / ANCHO_MUNDO)]; };
+
+export const BONO_CONECTADO = 1.25;
+export const CASTIGO_AISLADO = 0.85;
+/** Personas por casilla de camino antes de atascarse (tierra / piedra desde la Era del Hierro). */
+export const capacidadCamino = (era: number) => (era >= 2 ? 24 : 12);
+export const COSTE_CAMINO = { piedra: 2 } as const;
+
+export interface Analisis {
+  /** id del edificio → multiplicador de producción por los caminos (aislado, conectado, atascado). */
+  vial: Map<number, number>;
+  /** id del edificio → casillas de su ruta desde el castillo (para dibujar a los ciudadanos). */
+  rutas: Map<number, number[]>;
+  /** casilla de camino → personas que pasan por ella. */
+  carga: Map<number, number>;
+  /** casillas atascadas (carga > capacidad). */
+  atascos: Set<number>;
+}
+
+interface Rect { x: number; y: number; w: number; h: number }
+/** Casillas que tocan el borde de un rectángulo (sus 4 lados y las esquinas: un camino que llega en diagonal también vale). */
+function contorno(r: Rect): number[] {
+  const out: number[] = [];
+  for (let i = -1; i <= r.w; i++) { out.push(clave(r.x + i, r.y - 1), clave(r.x + i, r.y + r.h)); }
+  for (let j = 0; j < r.h; j++) { out.push(clave(r.x - 1, r.y + j), clave(r.x + r.w, r.y + j)); }
+  return out;
+}
+const toca = (a: Rect, b: Rect) => a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h;
+
+/** Personas que van y vienen a un edificio (sus trabajadores; las casas, sus vecinos al mercado). */
+export function viajeros(b: Edificio) {
+  const d = DEF[b.tipo];
+  if (d.vivienda) return Math.ceil((d.vivienda * b.nivel) / 4);
+  return Math.round(d.trabajadores * (1 + 0.5 * (b.nivel - 1)));
+}
+
+export function analizar(caminos: ReadonlySet<number>, castillo: Rect, edificios: readonly Edificio[], era: number): Analisis {
+  const cap = capacidadCamino(era);
+  const vial = new Map<number, number>(), rutas = new Map<number, number[]>(), carga = new Map<number, number>(), atascos = new Set<number>();
+  const fuentes = contorno(castillo).filter((k) => caminos.has(k));
+  // primero los que más gente mueven: se quedan las rutas buenas
+  const orden = [...edificios].filter((b) => b.obra <= 0).sort((a, b) => viajeros(b) - viajeros(a));
+  for (const b of orden) {
+    const r: Rect = { x: b.x, y: b.y, w: 2, h: 2 };
+    if (toca(r, castillo)) { vial.set(b.id, BONO_CONECTADO); rutas.set(b.id, []); continue; }
+    const metas = new Set(contorno(r).filter((k) => caminos.has(k)));
+    const ruta = metas.size && fuentes.length ? dijkstra(caminos, fuentes, metas, carga, cap) : null;
+    if (!ruta) { vial.set(b.id, CASTIGO_AISLADO); continue; }
+    const n = viajeros(b);
+    for (const k of ruta) carga.set(k, (carga.get(k) ?? 0) + n);
+    rutas.set(b.id, ruta);
+  }
+  for (const [k, v] of carga) if (v > cap) atascos.add(k);
+  // con todas las cargas puestas, el multiplicador de cada edificio conectado según el peor tramo de su ruta
+  for (const [id, ruta] of rutas) {
+    if (vial.has(id)) continue;
+    let peor = 0;
+    for (const k of ruta) peor = Math.max(peor, carga.get(k) ?? 0);
+    const fluidez = peor <= cap ? 1 : Math.max(0.45, cap / peor);
+    vial.set(id, BONO_CONECTADO * fluidez);
+  }
+  return { vial, rutas, carga, atascos };
+}
+
+/** Ruta más barata por los caminos: cada casilla cuesta 1 más lo cargada que vaya ya. */
+function dijkstra(caminos: ReadonlySet<number>, fuentes: number[], metas: Set<number>, carga: Map<number, number>, cap: number): number[] | null {
+  const dist = new Map<number, number>(), padre = new Map<number, number>();
+  const cola: [number, number][] = [];
+  const push = (d: number, k: number) => { cola.push([d, k]); let i = cola.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (cola[p][0] <= cola[i][0]) break; [cola[p], cola[i]] = [cola[i], cola[p]]; i = p; } };
+  const pop = () => { const t = cola[0], l = cola.pop()!; if (cola.length) { cola[0] = l; let i = 0; for (;;) { const a = 2 * i + 1, b = a + 1; let m = i; if (a < cola.length && cola[a][0] < cola[m][0]) m = a; if (b < cola.length && cola[b][0] < cola[m][0]) m = b; if (m === i) break; [cola[m], cola[i]] = [cola[i], cola[m]]; i = m; } } return t; };
+  for (const f of fuentes) { dist.set(f, 1); push(1, f); }
+  while (cola.length) {
+    const [d, k] = pop();
+    if (d > (dist.get(k) ?? Infinity)) continue;
+    if (metas.has(k)) {
+      const ruta = [k];
+      for (let p = padre.get(k); p !== undefined; p = padre.get(p)) ruta.push(p);
+      return ruta.reverse();
+    }
+    const [x, y] = deClave(k);
+    for (const n of [clave(x + 1, y), clave(x - 1, y), clave(x, y + 1), clave(x, y - 1)]) {
+      if (!caminos.has(n)) continue;
+      const nd = d + 1 + 3 * Math.max(0, (carga.get(n) ?? 0) / cap - 0.5);
+      if (nd < (dist.get(n) ?? Infinity)) { dist.set(n, nd); padre.set(n, k); push(nd, n); }
+    }
+  }
+  return null;
+}

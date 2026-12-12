@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Era de las Guerras</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./src/estilo.css" />
+</head>
+<body class="en-inicio">
+  <canvas id="juego"></canvas>
+
+  <!-- Arriba a la izquierda: tu reino y dónde está el Rey -->
+  <div id="hud-sup">
+    <div class="escudo"><img id="ico-reino" alt="" /></div>
+    <div class="reino">
+      <div class="nombre-reino" id="nombre-reino">Sin reino</div>
+      <div class="info"><span id="i-terreno">—</span><span id="i-altura"></span></div>
+    </div>
+  </div>
+
+  <!-- Arriba en el centro: recursos y amenaza -->
+  <div id="barra-sup">
+    <div id="recursos" hidden></div>
+    <div id="horda" hidden></div>
+  </div>
+  <div id="aviso" aria-live="polite"></div>
+
+  <!-- Arriba a la derecha -->
+  <div id="botones-sup">
+    <div id="red" data-test="red"><i></i>Sin conexión</div>
+    <button id="b-ayuda" class="redondo" data-test="ayuda" title="Controles (H)">?</button>
+    <button id="b-opciones" class="redondo" data-test="opciones-juego" title="Opciones (O)">⚙</button>
+  </div>
+
+  <!-- Abajo en el centro: acciones principales -->
+  <button id="b-accion" data-test="accion" hidden></button>
+  <div id="captura" hidden><span id="captura-txt"></span><div class="progreso"><div id="captura-barra"></div></div></div>
+  <nav id="acciones">
+    <button id="b-fundar" class="acc destacada" data-test="fundar"><img alt="" /><span>Fundar ciudad</span><kbd>F</kbd></button>
+    <button id="b-ciudad" class="acc" data-test="mi-ciudad" hidden><img alt="" /><span>Mi ciudad</span><kbd>Q</kbd></button>
+    <button id="b-construir" class="acc" data-test="construir" hidden><img alt="" /><span>Construir</span><kbd>B</kbd></button>
+    <button id="b-caminos" class="acc" data-test="caminos" hidden><img alt="" /><span>Caminos</span><kbd>K</kbd></button>
+    <button id="b-orden" class="acc" data-test="orden" hidden><img alt="" /><span>Tropas: te siguen</span><kbd>G</kbd></button>
+    <button id="b-rey" class="acc" data-test="ir-rey"><img alt="" /><span>Ir al Rey</span><kbd>C</kbd></button>
+    <button id="b-reinos" class="acc" data-test="reinos"><img alt="" /><span>Reinos</span><kbd>R</kbd></button>
+    <button id="b-vista" class="acc" data-test="vista"><img alt="" /><span>Cámara libre</span><kbd>V</kbd></button>
+  </nav>
+
+  <div id="menu-construir" hidden></div>
+  <div id="panel-ed" hidden></div>
+  <div id="col-izq">
+    <div id="guia" hidden></div>
+    <div id="ejercito" hidden></div>
+  </div>
+
+  <div id="mapa-caja">
+    <canvas id="minimapa" width="256" height="256" data-test="minimapa"></canvas>
+    <div class="zoom"><button id="b-zoom-mas" title="Acercar (+)">+</button><button id="b-zoom-menos" title="Alejar (−)">−</button></div>
+  </div>
+
+  <div id="joystick"><div id="palanca"></div></div>
+  <button id="b-espada" class="redondo" data-test="espada" title="Espadazo (Espacio / clic izquierdo)">⚔</button>
+  <button id="b-hacha" class="redondo" data-test="hacha" title="Hachazo para talar (X / clic derecho)">🪓</button>
+
+  <div id="dlg-reinos" class="dlg" hidden>
+    <div class="caja reinos">
+      <h2>Reinos</h2>
+      <div class="pestanas" id="reinos-pestanas">
+        <button data-pest="conectados" class="activa" data-test="pest-conectados">Conectados</button>
+        <button data-pest="mundo" data-test="pest-mundo">Todos los reinos</button>
+        <button data-pest="tratados" data-test="pest-tratados">Tratados</button>
+        <button data-pest="ranking" data-test="pest-ranking">Clasificación</button>
+        <button data-pest="buzon" data-test="pest-buzon">Buzón <span id="buzon-nuevas" class="insignia" hidden></span></button>
+      </div>
+      <p id="reinos-intro">Sin facciones: tú decides con quién vas en paz, en alianza o en guerra. Un asalto solo roba recursos, nunca edificios.</p>
+      <div id="reinos-lista"></div>
+      <div id="reinos-mundo" hidden></div>
+      <div id="reinos-tratados" hidden></div>
+      <div id="reinos-ranking" hidden></div>
+      <div id="reinos-buzon" hidden></div>
+      <div class="chat"><input id="chat-texto" type="text" maxlength="140" placeholder="Mensaje para todos los reyes…" data-test="chat-texto" /><button id="b-chat" data-test="chat-enviar">Enviar</button></div>
+      <div class="fila"><button id="b-cerrar-reinos" class="primario">Cerrar · R</button></div>
+    </div>
+  </div>
+  <div id="dlg-propuesta" class="dlg" hidden>
+    <div class="caja">
+      <h2>Propuesta diplomática</h2>
+      <p id="prop-texto"></p>
+      <div class="fila"><button id="b-prop-no" data-test="prop-no">Rechazar</button><button id="b-prop-si" class="primario" data-test="prop-si">Aceptar</button></div>
+    </div>
+  </div>
+
+  <div id="dlg-trucos" class="dlg" hidden>
+    <div class="caja trucos">
+      <h2>🛠 Trucos de administrador</h2>
+      <p id="trucos-estado"></p>
+      <div class="rejilla-trucos">
+        <button data-truco="recursos" data-test="t-recursos">+10.000 de todo</button>
+        <button data-truco="era" data-test="t-era">Siguiente era</button>
+        <button data-truco="castillo">Castillo nivel 3</button>
+        <button data-truco="obras">Terminar obras</button>
+        <button data-truco="libre" data-test="t-libre">Desbloquear todo (on/off)</button>
+        <button data-truco="dios" data-test="t-dios">Rey invulnerable (on/off)</button>
+        <button data-truco="rapido">Rey rápido (on/off)</button>
+        <button data-truco="horda">Horda ahora</button>
+        <button data-truco="inicio">Ir al inicio del mundo</button>
+        <button data-truco="lejos">Ir a un sitio al azar</button>
+        <button data-truco="cero" class="peligro" data-test="t-cero">EMPEZAR DE CERO (elegir otra vez dónde va mi castillo)</button>
+        <button data-truco="nuevo-mundo" class="peligro" data-test="t-nuevo-mundo">RESETEAR EL MAPA (mundo nuevo)</button>
+        <button data-truco="mundo-original" class="peligro">Volver al mundo original</button>
+      </div>
+      <p class="consejo">Con la nube activa, «Resetear el mapa» cambia el mundo para todos los jugadores (y borra las ciudades publicadas). Sin nube, solo en este navegador.</p>
+      <div class="fila"><button id="b-cerrar-trucos" class="primario">Cerrar · F9</button></div>
+    </div>
+  </div>
+
+  <div id="dlg-ayuda" class="dlg" hidden>
+    <div class="caja ayuda">
+      <h2>Cómo se juega</h2>
+      <div class="teclas">
+        <div><kbd>W A S D</kbd> / <kbd>flechas</kbd><span>Mover al Rey (con <kbd>Mayús</kbd> corre)</span></div>
+        <div><kbd>Rueda</kbd> / <kbd>+</kbd> <kbd>−</kbd><span>Acercar y alejar el mapa</span></div>
+        <div><kbd>Arrastrar</kbd><span>Mover la cámara</span></div>
+        <div><kbd>C</kbd><span>Llevar la cámara al Rey (sin cambiar de vista)</span></div>
+        <div><kbd>F</kbd><span>Fundar tu ciudad donde está el Rey</span></div>
+        <div><kbd>Q</kbd><span>Ver tu castillo</span></div>
+        <div><kbd>B</kbd><span>Menú de construir · <kbd>1</kbd>-<kbd>0</kbd> elige edificio</span></div>
+        <div><kbd>Clic</kbd><span>Ver un edificio (mejorar, entrenar, mercado…)</span></div>
+        <div><kbd>K</kbd><span>Caminos: pintar con clic y arrastrar. Los edificios conectados al castillo rinden +25 %; si un camino se atasca (rojo), haz otro alternativo</span></div>
+        <div><kbd>G</kbd><span>El ejército sigue al Rey / defiende la ciudad</span></div>
+        <div><kbd>Clic izq.</kbd> / <kbd>Espacio</kbd><span>Modo Rey: ESPADA hacia el ratón (mantén pulsado para seguir golpeando)</span></div>
+        <div><kbd>Clic dcho.</kbd> / <kbd>X</kbd><span>Modo Rey: HACHA para talar el árbol (3 hachazos = madera)</span></div>
+        <div><kbd>V</kbd><span>Cambiar entre modo Rey (cámara pegada al Rey) y vista aérea (cámara libre). Es la única forma de cambiar de vista</span></div>
+        <div><kbd>E</kbd><span>Capturar bestia agotada · coger huevo del nido</span></div>
+        <div><kbd>M</kbd><span>Montar / desmontar tu bestia</span></div>
+        <div><kbd>R</kbd><span>Reinos: alianzas, guerra, regalos, asaltos y mensajes</span></div>
+        <div><kbd>Esc</kbd><span>Cancelar / cerrar</span></div>
+        <div><kbd>O</kbd> · <kbd>H</kbd><span>Opciones · esta ayuda</span></div>
+      </div>
+      <p class="consejo">El relieve va por terrazas: solo se sube y se baja por las <b>escaleras</b> de piedra.</p>
+      <div class="fila"><button id="b-cerrar-ayuda" class="primario">Entendido</button></div>
+    </div>
+  </div>
+
+  <div id="dlg-fundar" class="dlg" hidden>
+    <div class="caja">
+      <h2>Fundar tu ciudad-estado</h2>
+      <p id="dlg-lugar"></p>
+      <label>Nombre de la ciudad <input id="nombre-ciudad" maxlength="24" value="Nueva Corona" data-test="nombre-ciudad" /></label>
+      <div class="fila">
+        <button id="b-cancelar">Cancelar</button>
+        <button id="b-confirmar" class="primario" data-test="confirmar-fundar">Fundar aquí</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="dlg-opciones" class="dlg" hidden>
+    <div class="caja opciones">
+      <h2>Opciones</h2>
+      <label class="deslizador">Música <input id="op-musica" type="range" min="0" max="100" step="1" data-test="vol-musica" /></label>
+      <label class="deslizador">Efectos <input id="op-efectos" type="range" min="0" max="100" step="1" data-test="vol-efectos" /></label>
+      <label class="casilla"><input id="op-guia" type="checkbox" /> Mostrar la guía de primeros pasos</label>
+      <div id="op-cuenta" class="op-cuenta" data-test="op-cuenta"></div>
+      <div id="op-admin-codigo" class="op-cuenta"><span>Código de administrador (solo para el creador del juego)</span><input id="codigo-admin" type="password" maxlength="40" autocomplete="off" data-test="codigo-admin" /><button id="b-admin" class="mini" data-test="b-admin">Activar</button></div>
+      <button id="b-abrir-trucos" hidden data-test="abrir-trucos">🛠 Trucos de administrador (F9)</button>
+      <p class="creditos">Era de las Guerras <span id="version"></span> · Música: RandomMind · Efectos: Kenney (kenney.nl) · todo CC0, gracias.</p>
+      <div class="fila"><button id="b-cerrar-opciones" class="primario">Cerrar</button></div>
+    </div>
+  </div>
+
+  <div id="dlg-cuenta" class="dlg" hidden>
+    <div class="caja cuenta">
+      <h2 id="cuenta-titulo">Entrar</h2>
+      <p id="cuenta-texto"></p>
+      <label>Correo <input id="cu-email" type="email" autocomplete="email" maxlength="120" data-test="cu-email" /></label>
+      <label>Contraseña <input id="cu-clave" type="password" autocomplete="current-password" maxlength="72" data-test="cu-clave" /></label>
+      <label id="cu-nombre-l">Nombre de Rey (lo verán los demás) <input id="cu-nombre" type="text" maxlength="20" data-test="cu-nombre" /></label>
+      <p id="cu-error" class="error" hidden data-test="cu-error"></p>
+      <div class="fila">
+        <button id="b-cu-cambiar" class="enlace" data-test="cu-cambiar"></button>
+        <button id="b-cu-cancelar">Cancelar</button>
+        <button id="b-cu-ok" class="primario" data-test="cu-ok">Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="inicio">
+    <div class="portada">
+      <h1>Era de las Guerras</h1>
+      <p class="lema">Escamas, vapor y coronas</p>
+      <div id="inicio-carga">
+        <p id="carga-texto">Dibujando el mundo…</p>
+        <div class="barra"><div id="carga-barra"></div></div>
+      </div>
+      <div id="inicio-menu" hidden>
+        <button id="b-jugar" class="primario grande" data-test="jugar">Jugar</button>
+        <div id="cuenta-inicio" data-test="cuenta-inicio"></div>
+        <button id="b-opciones-inicio" data-test="opciones">Opciones</button>
+      </div>
+      <p class="pie"><span id="version-inicio"></span> · Intro o clic en Jugar</p>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

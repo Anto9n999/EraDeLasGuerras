@@ -1,0 +1,379 @@
+// Dibujo del mapa con niveles de detalle según la cámara:
+//  - Mundo      (muy lejos): una imagen del mundo entero (1 píxel = 16 casillas)
+//  - Continente:             trozos de 256 casillas a 1 píxel = 4 casillas
+//  - Región:                 trozos de 32 casillas a 1 píxel por casilla (ya con acantilados)
+//  - Comarca:                4 píxeles por casilla
+//  - Detalle (cerca):        pixel art completo, 16 píxeles por casilla: terrazas, paredes de roca, escaleras, cascadas
+// Solo se genera lo que la cámara ve, por orden de cercanía y con un presupuesto por fotograma.
+import * as M from '../mundo/mundo';
+import { T, LADO } from '../mundo/mundo';
+import { deco, COLOR_TIPO, TS, lienzo } from './sprites';
+
+const RGB = COLOR_TIPO.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+const AGUA_PROFUNDA = [21, 58, 110];
+
+export const PASO_VISTA = 16;
+const CONT = 256, PASO_CONT = 4;
+export const NIVEL = { MUNDO: 0, CONTINENTE: 1, REGION: 2, COMARCA: 3, DETALLE: 4 } as const;
+export const NOMBRE_NIVEL = ['Mundo', 'Continente', 'Región', 'Comarca', 'Detalle'];
+export function nivelPara(s: number) {
+  return s < 0.22 ? NIVEL.MUNDO : s < 2 ? NIVEL.CONTINENTE : s < 5 ? NIVEL.REGION : s < 10 ? NIVEL.COMARCA : NIVEL.DETALLE;
+}
+
+/** Tono por altura: las terrazas altas, algo más claras (solo en las vistas lejanas). */
+const tonoNivel = (n: number) => 0.84 + n * 0.045;
+function colorSuelo(t: number, nivel: number): [number, number, number] {
+  const c = RGB[t];
+  const k = M.esAgua(t) ? 1 : tonoNivel(nivel);
+  return [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)];
+}
+
+// ---------------- Paletas de roca ----------------
+interface Roca { base: string; osc: string; cla: string; borde: string; rgb: number[] }
+const mk = (base: string, osc: string, cla: string, borde: string): Roca => ({ base, osc, cla, borde, rgb: [parseInt(base.slice(1, 3), 16), parseInt(base.slice(3, 5), 16), parseInt(base.slice(5, 7), 16)] });
+const ROCA_TIERRA = mk('#a8744e', '#6e4a32', '#cf9a6c', '#3b2a1f');
+const ROCA_ARENISCA = mk('#c4955a', '#8f6538', '#e2bb80', '#4a3420');
+const ROCA_GRIS = mk('#8f8579', '#5e554c', '#b9afa0', '#2f2a25');
+const ROCA_NIEVE = mk('#9aa6b4', '#66707e', '#e6eef6', '#2f343c');
+const ROCA_VOLCAN = mk('#5a4640', '#3a2c28', '#7d655c', '#1e1513');
+function rocaDe(suelo: number, nivel: number): Roca {
+  if (suelo === T.DESIERTO || suelo === T.ARENA || suelo === T.SABANA) return ROCA_ARENISCA;
+  if (suelo === T.CUMBRE || suelo === T.GLACIAR) return ROCA_NIEVE;
+  if (suelo === T.VOLCAN) return ROCA_VOLCAN;
+  if (suelo === T.MONTANA || suelo === T.TUNDRA || nivel >= 4) return ROCA_GRIS;
+  return ROCA_TIERRA;
+}
+
+// ---------------- Vista del mundo entero ----------------
+export let vista: HTMLCanvasElement;
+export async function generarVista(progreso: (f: number) => void) {
+  const w = M.ANCHO / PASO_VISTA, h = M.ALTO / PASO_VISTA;
+  const { c, ctx } = lienzo(w, h);
+  const img = ctx.createImageData(w, h);
+  let prev = new Int8Array(w), cur = new Int8Array(w);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const tx = x * PASO_VISTA + 8, ty = y * PASO_VISTA + 8;
+      const m = M.muestra(tx, ty);
+      cur[x] = M.esAgua(m.tipo) && m.tipo !== T.RIO && m.tipo !== T.LAGO ? -1 : m.nivel;
+      let [r, g, b] = colorSuelo(m.tipo, m.nivel);
+      if (m.tipo === T.PROFUNDO) {
+        const k = Math.min(1, Math.max(0, (0.45 - M.continente(tx, ty)) * 5));
+        r += (AGUA_PROFUNDA[0] - r) * k; g += (AGUA_PROFUNDA[1] - g) * k; b += (AGUA_PROFUNDA[2] - b) * k;
+      }
+      // línea de cortado donde sube la terraza (vista desde el sur)
+      if (y > 0 && cur[x] >= 0 && prev[x] > cur[x]) { r *= 0.72; g *= 0.68; b *= 0.62; }
+      const i = (y * w + x) * 4;
+      img.data[i] = r; img.data[i + 1] = g; img.data[i + 2] = b; img.data[i + 3] = 255;
+    }
+    [prev, cur] = [cur, prev];
+    if (y % 16 === 15) {
+      progreso(y / h);
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  vista = c;
+}
+
+// ---------------- Trozos por nivel ----------------
+const caches: Map<number, HTMLCanvasElement>[] = [new Map(), new Map(), new Map(), new Map(), new Map()];
+const LIMITE = [0, 900, 2500, 400, 90];
+const clave = (cx: number, cy: number) => cy * 4096 + cx;
+const TAM = [0, CONT, M.CHUNK, M.CHUNK, M.CHUNK];
+
+function crearContinente(cx: number, cy: number) {
+  const N = CONT / PASO_CONT;
+  const { c, ctx } = lienzo(N, N);
+  const img = ctx.createImageData(N, N);
+  let prev = new Int8Array(N), cur = new Int8Array(N);
+  for (let j = -1; j < N; j++) {
+    for (let i = 0; i < N; i++) {
+      const x = cx * CONT + i * PASO_CONT + 2, y = cy * CONT + j * PASO_CONT + 2;
+      const m = M.muestra(x, y);
+      cur[i] = M.esAgua(m.tipo) && m.tipo !== T.RIO && m.tipo !== T.LAGO ? -1 : m.nivel;
+      if (j < 0) continue;
+      let [r, g, b] = colorSuelo(m.tipo, m.nivel);
+      if (cur[i] >= 0 && prev[i] > cur[i]) { const k = rocaDe(m.tipo, prev[i]).rgb; r = k[0] * 0.8; g = k[1] * 0.8; b = k[2] * 0.8; }
+      const o = (j * N + i) * 4;
+      img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255;
+    }
+    [prev, cur] = [cur, prev];
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+/** Color de una casilla ya con acantilados (vistas Región y Comarca). */
+function colorCasilla(t: M.Trozo, k: number): [number, number, number] {
+  const tipo = t.tipos[k];
+  if (tipo === T.ACANTILADO) {
+    const r = rocaDe(t.suelo[k], t.nivel[k]).rgb, f = t.forma[k] & (LADO.S | LADO.S2) ? 0.78 : 1;
+    return [r[0] * f, r[1] * f, r[2] * f];
+  }
+  if (tipo === T.ESCALERA) return [205, 198, 182];
+  if (tipo === T.CASCADA) return [215, 238, 252];
+  return colorSuelo(tipo, t.nivel[k]);
+}
+
+function crearRegion(cx: number, cy: number) {
+  const t = M.trozo(cx, cy);
+  const { c, ctx } = lienzo(M.CHUNK, M.CHUNK);
+  const img = ctx.createImageData(M.CHUNK, M.CHUNK);
+  for (let k = 0; k < M.CHUNK * M.CHUNK; k++) {
+    const [r, g, b] = colorCasilla(t, k);
+    img.data[k * 4] = r; img.data[k * 4 + 1] = g; img.data[k * 4 + 2] = b; img.data[k * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+function crearComarca(cx: number, cy: number) { return crearOrganico(cx, cy, 4, 1, false); }
+// ---------------- Detalle orgánico (v0.12) ----------------
+// Cada casilla se pinta con N×N muestras. La altura se interpola entre las 4 esquinas de la casilla, así los
+// bordes de las terrazas son curvas. Donde el terreno baja hacia el sur se ve la cara de roca (por encima del
+// borde, en las casillas altas, que son las infranqueables); hacia los otros lados, un reborde de roca.
+// Las rampas se pintan con el color del propio suelo. Suelo de un color liso por bioma.
+const AGUA_COL: Record<number, number[]> = {
+  [T.PROFUNDO]: [36, 92, 160], [T.COSTA]: [58, 124, 196], [T.LAGO]: [62, 134, 204], [T.RIO]: [70, 144, 212], [T.ARRECIFE]: [80, 170, 196], [T.CASCADA]: [70, 144, 212],
+};
+const hashP = (x: number, y: number) => M.azar(x, y, 909);
+/** Material de las rampas según el suelo: tierra en la hierba, arena en el desierto, nieve arriba, grava en la roca. */
+function materialRampa(suelo: number): number[] {
+  if (suelo === T.DESIERTO || suelo === T.ARENA || suelo === T.SABANA) return [222, 190, 120];
+  if (suelo === T.CUMBRE || suelo === T.GLACIAR || suelo === T.TUNDRA) return [236, 240, 246];
+  if (suelo === T.MONTANA || suelo === T.VOLCAN) return [150, 138, 120];
+  return [176, 138, 90];
+}
+function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco: boolean) {
+  const t = M.trozo(cx, cy), N = M.CHUNK, NA = M.NP + 1, P = M.PAD;
+  const F = Math.max(2, Math.round(SPT * 1.25)); // alto de la cara de roca, en muestras
+  const MG = SPT * 2, W = N * SPT + MG * 2;
+  const lev = new Int8Array(W * W), agua = new Uint8Array(W * W), til = new Int32Array(W * W);
+  // agua en las esquinas = parte de las 4 casillas que la rodean que es agua (bordes redondeados)
+  const esA = (i: number, j: number) => { const ii = Math.max(0, Math.min(M.NP - 1, i)), jj = Math.max(0, Math.min(M.NP - 1, j)); return M.esAgua(t.sueP[jj * M.NP + ii]) ? 1 : 0; };
+  const cw = new Float32Array(NA * NA);
+  for (let j = 0; j < NA; j++) for (let i = 0; i < NA; i++) cw[j * NA + i] = (esA(i - 1, j - 1) + esA(i, j - 1) + esA(i - 1, j) + esA(i, j)) / 4;
+  for (let sy = 0; sy < W; sy++)
+    for (let sx = 0; sx < W; sx++) {
+      const gx = sx - MG, gy = sy - MG;
+      const ti = Math.floor(gx / SPT) + P, tj = Math.floor(gy / SPT) + P;
+      const fx = ((gx - (ti - P) * SPT) + 0.5) / SPT, fy = ((gy - (tj - P) * SPT) + 0.5) / SPT;
+      const a = tj * NA + ti;
+      const bil = (g: Float32Array) => (g[a] * (1 - fx) + g[a + 1] * fx) * (1 - fy) + (g[a + NA] * (1 - fx) + g[a + NA + 1] * fx) * fy;
+      const k = sy * W + sx, kt = tj * M.NP + ti;
+      til[k] = kt;
+      if (bil(cw) >= 0.5) {
+        // agua: tipo y nivel de la casilla de agua más cercana
+        let wt = kt;
+        if (!M.esAgua(t.sueP[kt])) {
+          const dx = fx < 0.5 ? -1 : 1, dy = fy < 0.5 ? -1 : 1;
+          for (const c of [kt + dx, kt + dy * M.NP, kt + dx + dy * M.NP]) if (c >= 0 && c < t.sueP.length && M.esAgua(t.sueP[c])) { wt = c; break; }
+        }
+        agua[k] = 1 + t.sueP[wt];
+        lev[k] = t.nivP[wt];
+      } else {
+        const sue = t.sueP[kt];
+        lev[k] = M.esAgua(sue) ? t.nivP[kt] : Math.max(0, Math.min(M.NIVEL_MAX, Math.floor(bil(t.alt))));
+      }
+    }
+  const { c, ctx } = lienzo(N * SPT * PX, N * SPT * PX);
+  const img = ctx.createImageData(N * SPT * PX, N * SPT * PX), dat = img.data, IW = N * SPT * PX;
+  const put = (sx: number, sy: number, r: number, g: number, b: number) => {
+    for (let yy = 0; yy < PX; yy++) for (let xx = 0; xx < PX; xx++) {
+      const o = ((sy * PX + yy) * IW + sx * PX + xx) * 4;
+      dat[o] = r; dat[o + 1] = g; dat[o + 2] = b; dat[o + 3] = 255;
+    }
+  };
+  const ox0 = cx * N * SPT, oy0 = cy * N * SPT; // coordenadas de muestra en el mundo (para el ruido)
+  /** Rampa de la casilla bajo la muestra kk (0 ninguna, 1-4 dirección, -1 fuera del trozo: no se sabe). */
+  const escK = (kk: number) => {
+    if (kk < 0 || kk >= til.length) return -1;
+    const q = til[kk] - (M.PAD * M.NP + M.PAD), i = q % M.NP, j = Math.floor(q / M.NP);
+    if (q < 0 || i < 0 || i >= N || j >= N) return -1;
+    return t.esc[j * N + i];
+  };
+  for (let sy = 0; sy < N * SPT; sy++)
+    for (let sx = 0; sx < N * SPT; sx++) {
+      const k = (sy + MG) * W + sx + MG, L = lev[k];
+      const wx = ox0 + sx, wy = oy0 + sy;
+      // ¿hay terreno más bajo justo debajo? → cara de roca (o rampa, o cascada)
+      let dF = 0;
+      for (let d = 1; d <= F; d++) if (lev[k + d * W] < L) { dF = d; break; }
+      if (agua[k]) {
+        const tipo = agua[k] - 1, col = AGUA_COL[tipo] ?? AGUA_COL[T.COSTA];
+        if (dF) { const blanco = hashP(wx, 7) < 0.4 ? 1 : 0.8; put(sx, sy, 200 * blanco + 40, 230 * blanco + 20, 255); continue; }
+        // espuma junto a la orilla y brillos sueltos
+        const orilla = !agua[k - 1] || !agua[k + 1] || !agua[k - W] || !agua[k + W];
+        if (orilla) { put(sx, sy, 214, 236, 248); continue; }
+        const brillo = hashP(wx >> 1, wy) < 0.012 ? 1.25 : 1;
+        put(sx, sy, col[0] * brillo, col[1] * brillo, col[2] * brillo);
+        continue;
+      }
+      // suelo: el bioma de la casilla, con el borde entre biomas algo irregular
+      const jx = Math.round((hashP(wx >> 2, wy >> 2) - 0.5) * SPT * 0.8), jy = Math.round((hashP(wy >> 2, wx >> 2) - 0.5) * SPT * 0.8);
+      const kb = Math.max(0, Math.min(W * W - 1, k + jx + jy * W));
+      let sueloT = t.sueP[til[kb]];
+      if (M.esAgua(sueloT) || lev[kb] !== L) sueloT = t.sueP[til[k]];
+      if (M.esAgua(sueloT)) sueloT = T.ARENA;
+      const base = RGB[sueloT];
+      const eR = escK(k);
+      if (eR > 0) {
+        // RAMPA (v0.18, más evidente): piedra clara con escalones marcados y bordillos oscuros a los lados
+        const vertical = eR === 1 || eR === 3, lat = Math.max(1, Math.round(SPT * 0.3));
+        const borde = vertical ? escK(k - lat) === 0 || escK(k + lat) === 0 : escK(k - lat * W) === 0 || escK(k + lat * W) === 0;
+        const mt = materialRampa(sueloT);
+        if (borde) { const rr = rocaDe(sueloT, L).rgb; put(sx, sy, rr[0] * 0.5, rr[1] * 0.5, rr[2] * 0.5); continue; }
+        const paso = Math.max(2, Math.round(SPT / 2)), fase = (vertical ? wy : wx) % paso;
+        let f = 1.12 - (dF ? 0.22 * (1 - dF / F) : 0);
+        if (fase === 0) f *= 0.62; else if (fase === 1) f *= 1.12;
+        put(sx, sy, Math.min(255, (mt[0] * 0.8 + 50) * f), Math.min(255, (mt[1] * 0.8 + 50) * f), Math.min(255, (mt[2] * 0.8 + 50) * f));
+        continue;
+      }
+      if (dF) {
+        {
+          const R = rocaDe(sueloT, L), rr = R.rgb;
+          const veta = hashP(wx, 3) < 0.28 ? 0.86 : 1, ruido = 0.92 + hashP(wx, wy) * 0.14;
+          let f = (0.62 + 0.36 * (dF / F)) * veta * ruido;
+          if (dF === F) f = 1.22; // labio iluminado
+          if (dF === 1) f *= 0.8; // pie en sombra
+          put(sx, sy, Math.min(255, rr[0] * f), Math.min(255, rr[1] * f), Math.min(255, rr[2] * f));
+        }
+        continue;
+      }
+      // reborde hacia el norte, el este o el oeste
+      const rb = SPT >= 6 ? 3 : 1;
+      let rim = 0;
+      for (let d = 1; d <= rb && !rim; d++) if (lev[k - d * W] < L || lev[k - d] < L || lev[k + d] < L) rim = d;
+      if (rim) {
+        const rr = rocaDe(sueloT, L).rgb, f = rim === 1 ? 0.55 : rim === 2 ? (0.85 + hashP(wx, wy) * 0.15) : 1.12;
+        put(sx, sy, rr[0] * f, rr[1] * f, rr[2] * f);
+        continue;
+      }
+      // sombra al pie de una pared
+      let sombra = 1;
+      for (let d = 1; d <= 3; d++) if (lev[k - d * W] > L) { sombra = 0.74 + d * 0.06; break; }
+      put(sx, sy, base[0] * sombra, base[1] * sombra, base[2] * sombra);
+    }
+  ctx.putImageData(img, 0, 0);
+  if (conDeco) decorar(ctx, cx, cy, (SPT * PX) / TS);
+  return c;
+}
+
+/** Árboles, rocas, matas y flores según el bioma (incluye la fila de abajo y las columnas vecinas, que asoman). */
+function decorar(ctx: CanvasRenderingContext2D, cx: number, cy: number, k: number) {
+  const N = M.CHUNK;
+  for (let j = 0; j <= N; j++)
+    for (let i = -1; i <= N; i++) {
+      const x = cx * N + i, y = cy * N + j;
+      const s = spriteDe(M.tipoEn(x, y), x, y);
+      if (!s) continue;
+      const jit = Math.round((M.azar(x, y, 78) - 0.5) * 4);
+      ctx.drawImage(s, Math.round((i * TS + 8 - Math.floor(s.width / 2) + jit) * k), Math.round(((j + 1) * TS - s.height + 1) * k), Math.round(s.width * k), Math.round(s.height * k));
+    }
+}
+
+function crearDetalle(cx: number, cy: number) { return crearOrganico(cx, cy, 8, 2, true); }
+
+function spriteDe(tipo: number, x: number, y: number): HTMLCanvasElement | null {
+  const h = M.azar(x, y, 77);
+  if (tipo === T.PRADERA && M.esTocon(x, y)) return deco.tocon;
+  switch (tipo) {
+    case T.BOSQUE: return h < 0.12 ? (h < 0.06 ? deco.helecho : null) : M.temperatura(x, y, 0) < 0.4 || h > 0.85 ? deco.pino : deco.arbol;
+    case T.SELVA: return h < 0.1 ? deco.helecho : deco.selva;
+    case T.TUNDRA: return h < 0.06 ? deco.pino : h < 0.12 ? deco.piedras : h < 0.2 ? deco.hierbaSeca : null;
+    case T.MONTANA: return h < 0.05 ? deco.monte : h < 0.14 ? deco.roca : h < 0.22 ? deco.piedras : null;
+    case T.CUMBRE: return h < 0.08 ? deco.cumbre : h < 0.2 ? deco.nieve : null;
+    case T.GLACIAR: return h < 0.1 ? deco.nieve : null;
+    case T.COLINA: return h < 0.04 ? deco.arbol : h < 0.1 ? deco.mata : h < 0.2 ? deco.hierba : h < 0.24 ? deco.flores : null;
+    case T.DESIERTO: return h < 0.025 ? deco.cactus : h < 0.05 ? deco.piedras : h < 0.07 ? deco.hierbaSeca : null;
+    case T.SABANA: return h < 0.04 ? deco.acacia : h < 0.22 ? deco.hierbaSeca : h < 0.25 ? deco.mata : null;
+    case T.CIENAGA: return h < 0.3 ? deco.juncos : h < 0.36 ? deco.mata : null;
+    case T.VOLCAN: return h < 0.06 ? deco.roca : h < 0.14 ? deco.piedras : null;
+    case T.PRADERA: return h < 0.012 ? deco.arbol : h < 0.04 ? deco.mata : h < 0.1 ? deco.flores : h < 0.24 ? deco.hierba : null;
+    case T.ARENA: return h < 0.03 ? deco.piedras : null;
+    default: return null;
+  }
+}
+
+const CREAR = [null, crearContinente, crearRegion, crearComarca, crearDetalle];
+
+function obtener(nivel: number, cx: number, cy: number) {
+  const m = caches[nivel], k = clave(cx, cy);
+  const c = m.get(k);
+  if (c) { m.delete(k); m.set(k, c); }
+  return c;
+}
+
+/** Borra los dibujos en caché del trozo de esa casilla (p. ej. al talar un árbol) para que se redibuje. */
+export function invalidar(x: number, y: number) {
+  const cx = Math.floor(x / M.CHUNK), cy = Math.floor(y / M.CHUNK);
+  for (let n = 2; n < caches.length; n++) caches[n].delete(clave(cx, cy));
+}
+export interface Camara { x: number; y: number; s: number; W: number; H: number }
+export const aPantalla = (cam: Camara, x: number, y: number): [number, number] => [(x - cam.x) * cam.s + cam.W / 2, (y - cam.y) * cam.s + cam.H / 2];
+
+export const stats = { generados: 0, pendientes: 0 };
+
+/** Busca un trozo ya hecho de un nivel menos detallado que cubra (cx, cy) del nivel dado. */
+function respaldo(nivel: number, cx: number, cy: number): [HTMLCanvasElement, number, number, number] | null {
+  for (let n = nivel - 1; n >= 1; n--) {
+    const r = TAM[n] / TAM[nivel];
+    const ax = Math.floor(cx / r), ay = Math.floor(cy / r);
+    const l = obtener(n, ax, ay);
+    if (l) return [l, ax, ay, TAM[n]];
+  }
+  return null;
+}
+
+export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupuestoMs = 7) {
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = `rgb(${AGUA_PROFUNDA.join(',')})`;
+  ctx.fillRect(0, 0, cam.W, cam.H);
+  // 1) el mundo entero, siempre debajo
+  const [vx, vy] = aPantalla(cam, 0, 0);
+  ctx.imageSmoothingEnabled = cam.s < 2 / PASO_VISTA;
+  ctx.drawImage(vista, vx, vy, M.ANCHO * cam.s, M.ALTO * cam.s);
+  ctx.imageSmoothingEnabled = false;
+  const nivel = nivelPara(cam.s);
+  stats.pendientes = 0;
+  if (nivel === NIVEL.MUNDO) return;
+  // 2) trozos visibles
+  const tam = TAM[nivel];
+  const x0 = Math.max(0, Math.floor((cam.x - cam.W / 2 / cam.s) / tam));
+  const x1 = Math.min(M.ANCHO / tam - 1, Math.floor((cam.x + cam.W / 2 / cam.s) / tam));
+  const y0 = Math.max(0, Math.floor((cam.y - cam.H / 2 / cam.s) / tam));
+  const y1 = Math.min(M.ALTO / tam - 1, Math.floor((cam.y + cam.H / 2 / cam.s) / tam));
+  const falta: [number, number, number][] = [];
+  const pintar = (l: HTMLCanvasElement, ax: number, ay: number, t: number, sx0 = 0, sy0 = 0, sw = l.width, sh = l.height, wx = ax * t, wy = ay * t, ww = t, wh = t) => {
+    const [sx, sy] = aPantalla(cam, wx, wy);
+    const [ex, ey] = aPantalla(cam, wx + ww, wy + wh);
+    const rx = Math.round(sx), ry = Math.round(sy);
+    ctx.drawImage(l, sx0, sy0, sw, sh, rx, ry, Math.round(ex) - rx, Math.round(ey) - ry);
+  };
+  for (let cy = y0; cy <= y1; cy++)
+    for (let cx = x0; cx <= x1; cx++) {
+      const lienzoT = obtener(nivel, cx, cy);
+      if (lienzoT) { pintar(lienzoT, cx, cy, tam); continue; }
+      const d = Math.hypot((cx + 0.5) * tam - cam.x, (cy + 0.5) * tam - cam.y);
+      falta.push([d, cx, cy]);
+      const r = respaldo(nivel, cx, cy);
+      if (r) {
+        // recortar del trozo grande solo la parte de este trozo
+        const [l, ax, ay, T2] = r, k = l.width / T2;
+        const ox = cx * tam - ax * T2, oy = cy * tam - ay * T2;
+        pintar(l, 0, 0, 0, ox * k, oy * k, tam * k, tam * k, cx * tam, cy * tam, tam, tam);
+      }
+    }
+  // 3) generar lo que falta, empezando por el centro
+  falta.sort((a, b) => a[0] - b[0]);
+  stats.pendientes = falta.length;
+  const t0 = performance.now();
+  for (const [, cx, cy] of falta) {
+    if (performance.now() - t0 > presupuestoMs) break;
+    const m = caches[nivel];
+    m.set(clave(cx, cy), CREAR[nivel]!(cx, cy));
+    stats.generados++;
+    if (m.size > LIMITE[nivel]) m.delete(m.keys().next().value!);
+  }
+}
