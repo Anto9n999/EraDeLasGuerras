@@ -157,6 +157,8 @@ const GUARDIAS: TipoU[][] = [
   ['saqueador', 'saqueador', 'saqueador'],
   ['saqueador', 'saqueador', 'lanzador', 'lanzador', 'raptor'],
   ['saqueador', 'saqueador', 'saqueador', 'lanzador', 'lanzador', 'raptor', 'raptor', 'jefe'],
+  // 4: guarnición de una fortaleza de paso
+  ['saqueador', 'saqueador', 'saqueador', 'saqueador', 'lanzador', 'lanzador', 'lanzador', 'raptor', 'raptor', 'raptor', 'jefe', 'jefe'],
 ];
 export const BOTIN: Partial<Record<Recurso, number>>[] = [
   { comida: 60, madera: 60, oro: 40 },
@@ -176,12 +178,14 @@ export interface Entorno {
   transitable: (x: number, y: number) => boolean;
   /** Tipo de casilla (para saber qué bestia anida dónde). Sin él no hay nidos. */
   tipoEn?: (x: number, y: number) => number;
+  /** v0.20c: fortalezas de paso cercanas (se defienden como campamentos de nivel 4; al vaciarlas se toma el paso). */
+  pasos?: Campamento[];
   ahora: number; // ms (Date.now)
 }
-export type TipoSuceso = 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere';
+export type TipoSuceso = 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
-  especie?: Especie; rareza?: number; bestia?: number;
+  especie?: Especie; rareza?: number; bestia?: number; clave?: string;
 }
 
 function crear(c: Combate, tipo: TipoU, bando: Bando, x: number, y: number, extra: Partial<Unidad> = {}): Unidad {
@@ -280,7 +284,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
 
   // --- campamentos cercanos al Rey: aparecen y desaparecen ---
   const fueraCiudad = (k: { x: number; y: number }, margen: number) => !ciudad || dist(k, ciudad) > ciudad.radio + margen;
-  const camps = campamentosEn(rey.x - 60, rey.y - 60, rey.x + 60, rey.y + 60, transitable).filter((k) => fueraCiudad(k, 14));
+  const camps = [...campamentosEn(rey.x - 60, rey.y - 60, rey.x + 60, rey.y + 60, transitable), ...(env.pasos ?? [])].filter((k) => fueraCiudad(k, 14));
   for (const k of camps) {
     if ((c.arrasados[k.clave] ?? 0) > env.ahora) continue;
     const vivos = c.unidades.some((u) => u.campamento === k.clave);
@@ -486,6 +490,11 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     for (const clave of new Set(muertos.map((u) => u.campamento).filter(Boolean) as string[])) {
       if (c.unidades.some((u) => u.campamento === clave)) continue;
       const k = camps.find((x) => x.clave === clave);
+      if (clave.startsWith('paso:')) {
+        c.arrasados[clave] = env.ahora + 30 * 60 * 1000;
+        sucesos.push({ tipo: 'paso-tomado', texto: '', clave });
+        continue;
+      }
       const nivel = k?.nivel ?? 1;
       c.arrasados[clave] = env.ahora + 12 * 60 * 1000;
       const carga = 1 + 0.3 * Math.min(3, c.unidades.filter((u) => u.bando === 'rey' && u.tipo === 'triceratops').length);

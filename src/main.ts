@@ -22,9 +22,10 @@ import * as K from './juego/caminos';
 import { nombreOfensivo, nombreSustituto } from './red/moderacion';
 import type { Relacion, AccionDip } from './juego/diplomacia';
 import * as CO from './juego/comercio';
+import * as P from './juego/pasos';
 import type { Caravana, Tratado } from './juego/comercio';
 
-export const VERSION = 'v0.20b';
+export const VERSION = 'v0.20c';
 
 const $ = <H extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as H;
 
@@ -317,6 +318,7 @@ const haceCuanto = (t: number) => {
 };
 function motivoNoAsaltarLejano(c: CiudadPublica) {
   if (mismaAlianza(c.uid)) return '🛡 Es de tu alianza: no podéis asaltaros (antes tendría que salir de ella).';
+  if (noAgresionCon(c.uid)) return 'Es tu aliado: tenéis un tratado de no agresión.';
   if (red.lista().some((o) => o.uid === c.uid)) return 'Está conectado: asáltalo desde la pestaña «Conectados» (hay que declarar la guerra).';
   return D.motivoNoAsaltoLejano({
     aliado: relacionCon(c.uid) === 'alianza' || noAgresionCon(c.uid) || mismaAlianza(c.uid), distancia: Math.hypot(c.x - estado.rey.x, c.y - estado.rey.y), radio: c.radio,
@@ -350,7 +352,7 @@ function pintarPestanaExtra() {
         const enLinea = red.lista().some((o) => o.uid === c.uid) ? ' · <span class="en-linea">conectado</span>' : '';
         return `<div class="reino-fila rel-${rel}">
           <div class="quien"><b>${esc(etiquetaDe(c.uid) + c.jugador)}</b><span class="rel">${mismaAlianza(c.uid) ? '🛡 Tu alianza' : D.NOMBRE_RELACION[rel]}</span></div>
-          <div class="datos">${esc(c.nombre)} · nv ${c.nivel} · era ${c.era ?? 1} · <b>${c.puntos ?? 0}</b> puntos · defensa ${c.defensa ?? 20} · a ${dist} casillas${tregua}${enLinea}</div>
+          <div class="datos">${esc(c.nombre)} · nv ${c.nivel} · era ${c.era ?? 1} · <b>${c.puntos ?? 0}</b> puntos · defensa ${E.defensaVista(estado.eco, c.defensa ?? 20)} · a ${dist} casillas${tregua}${enLinea}</div>
           ${no ? `<div class="motivo">${esc(no)}</div>` : ''}
           <div class="acciones-dip">
             <button class="mini primario" data-mundo="asaltar" data-uid="${c.uid}" data-test="mundo-asaltar" ${no || asaltando ? `disabled title="${esc(no ?? 'Asaltando…')}"` : ''}>⚔ Asaltar</button>
@@ -563,6 +565,7 @@ async function enviarCaravanaUI(uid: string, r: Recurso, v: number) {
 }
 async function proponerTratadoUI(uid: string, clase: string, cantidad: number, recurso: Recurso) {
   const tipo = clase === 'no-agresion' ? 'no-agresion' : 'tributo';
+  if (tratados.length >= E.maxTratados(estado.eco)) return avisar(`Ya tienes ${tratados.length} tratados: el máximo sin más embajada es ${E.maxTratados(estado.eco)}. Construye o mejora la Embajada.`, 'mal');
   const r = await N.proponerTratado(uid, tipo, tipo === 'tributo' ? { recurso, cantidad: Math.floor(cantidad), paga: clase === 'tributo-el' ? 'el' : 'yo' } : {});
   if (!r.ok) return avisar(/YA_HAY_TRATADO/.test(r.error) ? 'Ya tenéis (o habéis propuesto) un tratado así.' : D.textoErrorAsalto(r.error), 'mal');
   avisar(`📜 Tratado propuesto a ${nombreDe(uid)}. Te llegará su respuesta al buzón.`, 'bien');
@@ -586,6 +589,7 @@ $('dlg-reinos').addEventListener('click', (e) => {
   const val = (sel: string) => b.parentElement!.querySelector<HTMLInputElement | HTMLSelectElement>(sel)?.value ?? '';
   if (a === 'caravana') void enviarCaravanaUI(uid, val('[data-car-r]') as Recurso, Number(val('[data-car-v]')));
   else if (a === 'tratado') void proponerTratadoUI(uid, val('[data-trat]'), Number(val('[data-trat-v]')), val('[data-trat-r]') as Recurso);
+  else if (a === 'aceptar' && tratados.filter((t) => t.estado === 'activo').length >= E.maxTratados(estado.eco)) avisar(`No puedes tener más de ${E.maxTratados(estado.eco)} tratados a la vez: mejora la Embajada o rompe alguno.`, 'mal');
   else if (a === 'aceptar' || a === 'rechazar') void N.responderTratado(id, a === 'aceptar').then((r) => { if (!r.ok) avisar(D.textoErrorAsalto(r.error), 'mal'); else avisar(a === 'aceptar' ? '📜 Tratado en vigor.' : 'Tratado rechazado.', a === 'aceptar' ? 'bien' : ''); void refrescarTratados(); });
   else if (a === 'romper') void N.romperTratado(id).then((r) => { if (!r.ok) avisar(D.textoErrorAsalto(r.error), 'mal'); else avisar('Tratado roto.'); void refrescarTratados(); });
 });
@@ -1716,6 +1720,7 @@ let edDetalle: TipoEd | null = null;
 const GRUPOS_ED: [string, TipoEd[]][] = [
   ['Economía', ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'fabrica', 'banco']],
   ['Ciencia y progreso', ['biblioteca', 'herreria', 'forja', 'reloj']],
+  ['Diplomacia', ['embajada']],
   ['Defensa', ['cuartel', 'torre', 'canon', 'hangar']],
   ['Bestias', ['criadero', 'incubadora']],
 ];
@@ -1910,7 +1915,7 @@ const VEL_REY = 6;
 function actualizar(dt: number) {
   A.pasoAudio(dt);
   red.paso(dt);
-  if (!enInicio) { talarAserraderos(dt); actualizarVial(dt); moverCiudadanos(dt); aplicarTrucos(); }
+  if (!enInicio) { talarAserraderos(dt); actualizarVial(dt); moverCiudadanos(dt); aplicarTrucos(); actualizarPasos(dt); }
   if (enInicio) {
     // la pantalla de inicio sobrevuela el mundo despacio
     cam.x += dt * 6;
@@ -1984,7 +1989,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', reloj: '#f2c230' };
 
 function dibujarEdificio(b: Edificio, alfa = 1) {
   const s = cam.s;
@@ -2112,6 +2117,7 @@ function dibujar() {
   if (cam.s >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); objs.push({ y: p.ruta[i][1], f: () => dibujarCiudadano(p) }); } }
   for (const u of estado.mil.unidades) objs.push({ y: u.y, f: () => dibujarUnidad(u) });
   for (const k of campamentosVisibles()) objs.push({ y: k.y + 1, f: () => dibujarCampamento(k) });
+  for (const p of pasosVisibles()) objs.push({ y: p.y + 1, f: () => dibujarPaso(p) });
   for (const n of nidosVisibles()) objs.push({ y: n.y + 0.6, f: () => dibujarNido(n) });
   for (const k of caravanas) { const p = CO.posicionCaravana(k, Date.now()); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
   if (c) objs.push({ y: c.y + 1.5, f: () => dibujarCastillo(c) });
@@ -2348,6 +2354,101 @@ const transitable = (x: number, y: number) => M.VELOCIDAD[M.tipoEn(x, y)] > 0;
 let hordaVista: { x: number; y: number; hasta: number } | null = null;
 let hordaActiva = false;
 
+// ---------------- v0.20c: pasos estratégicos (fortalezas en los desfiladeros) ----------------
+let duenosPasos = new Map<string, N.DuenoPaso>();
+let pasosT = -1e9, peajeT = 0;
+const peajesPagados = new Map<string, number>(); // clave -> último intento (ms)
+async function refrescarPasos() {
+  pasosT = performance.now();
+  const l = await N.listarPasos();
+  if (l) duenosPasos = new Map(l.map((p) => [p.clave, p]));
+}
+const yoUid = () => N.cuentaActual()?.uid ?? 'local';
+const exentoPeaje = (uid: string) => mismaAlianza(uid) || noAgresionCon(uid) || relacionCon(uid) === 'alianza';
+const pasosCerca = (r = 60) => P.pasosEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.escaleraEn, transitable);
+/** Pasos cuya guarnición me ataca: los que no tienen dueño y los ajenos que estoy ASEDIANDO (E junto a la fortaleza). */
+const asedios = new Set<string>();
+const pasosHostiles = () => pasosCerca().filter((p) => { const d = duenosPasos.get(p.clave)?.dueno; return !d || (asedios.has(p.clave) && d !== yoUid() && !mismaAlianza(d)); });
+/** E junto a una fortaleza ajena: empieza (o abandona) el asedio. Devuelve true si había una. */
+function asediarPaso(): boolean {
+  const p = pasosCerca(12).find((x) => Math.hypot(x.x - estado.rey.x, x.y - estado.rey.y) < 6);
+  const d = p && duenosPasos.get(p.clave);
+  if (!p || !d?.dueno || d.dueno === yoUid()) return false;
+  if (mismaAlianza(d.dueno)) { avisar('🛡 Ese paso es de tu alianza.', ''); return true; }
+  if (asedios.delete(p.clave)) { avisar(`Levantas el asedio del ${p.nombre}.`, ''); return true; }
+  asedios.add(p.clave);
+  A.sonar('horda', 0.6);
+  avisar(`⚔ ¡Asedias el ${p.nombre} de ${d.duenoNombre}! Vence a su guarnición para quedártelo.`, 'mal');
+  return true;
+}
+function misPasos() { let n = 0; for (const p of duenosPasos.values()) if (p.dueno === yoUid()) n++; return n; }
+function pasoTomado(clave: string) {
+  const p = pasosCerca(80).find((x) => x.clave === clave);
+  if (!p) return;
+  duenosPasos.set(clave, { clave, dueno: yoUid(), duenoNombre: N.cuentaActual()?.nombre ?? 'Tú', tomado: Date.now() });
+  asedios.delete(clave);
+  A.sonar('victoria');
+  avisar(`🏰 ¡Has conquistado el ${p.nombre}! Quien lo cruce te paga ${P.PEAJE_ORO} de oro de peaje, y ganas ${P.RENTA_ORO_MIN} de oro por minuto.`, 'bien');
+  if (N.nubeConfigurada && N.cuentaActual()) void N.tomarPaso(clave, p.nombre).then((r) => { if (!r.ok) { avisar(D.textoErrorAsalto(r.error), 'mal'); void refrescarPasos(); } });
+}
+function actualizarPasos(dt: number) {
+  const n = misPasos();
+  if (n) estado.eco.rec.oro += n * P.RENTA_ORO_MIN * dt / 60;
+  const t = performance.now();
+  if (N.nubeConfigurada && N.cuentaActual() && t - pasosT > 60000) void refrescarPasos();
+  if (t - peajeT < 1500 || !N.cuentaActual()) return;
+  peajeT = t;
+  for (const p of pasosCerca(12)) {
+    const d = duenosPasos.get(p.clave)?.dueno ?? null;
+    if (!P.debePeaje(p, estado.rey, d, yoUid(), exentoPeaje)) continue;
+    if (Date.now() - (peajesPagados.get(p.clave) ?? 0) < 30 * 60 * 1000) continue;
+    peajesPagados.set(p.clave, Date.now());
+    void N.pagarPeaje(p.clave).then((r) => {
+      if (r.ok && (r.data ?? 0) > 0) {
+        estado.eco.rec.oro = Math.max(0, estado.eco.rec.oro - r.data);
+        avisar(`🏰 Cruzas el ${p.nombre} de ${duenosPasos.get(p.clave)?.duenoNombre ?? '?'}: pagas ${r.data} de oro de peaje.`, '');
+      }
+    });
+  }
+}
+function pasosVisibles() {
+  if (cam.s < 1.2) return [];
+  const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6;
+  return P.pasosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.escaleraEn, transitable);
+}
+function colorPaso(d: string | null | undefined) {
+  if (!d) return '#9a9a9a';
+  if (d === yoUid()) return '#5fd35a';
+  if (mismaAlianza(d) || exentoPeaje(d)) return '#5ab4f0';
+  return '#e0503a';
+}
+function dibujarPaso(p: P.Paso) {
+  const s = cam.s, [x, y] = aPantalla(cam, p.x, p.y);
+  const dp = duenosPasos.get(p.clave), col = colorPaso(dp?.dueno);
+  if (s < 5) {
+    ctx.fillStyle = '#1c1c22'; ctx.fillRect(x - 5 * dpr, y - 5 * dpr, 10 * dpr, 10 * dpr);
+    ctx.fillStyle = col; ctx.fillRect(x - 4 * dpr, y - 4 * dpr, 8 * dpr, 8 * dpr);
+    ctx.fillStyle = '#1c1c22'; ctx.fillRect(x - 1 * dpr, y - 4 * dpr, 2 * dpr, 4 * dpr);
+    if (s >= 2.5) rotulo(p.nombre, x, y - 9 * dpr, 11, '#e8dcc0');
+    return;
+  }
+  const k = s / 16; // 16 «píxeles» por casilla
+  const px = (ax: number, ay: number, w: number, hh: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(hh * k)); };
+  // muralla con almenas, dos torres y puerta
+  px(-22, -6, 44, 20, '#6d6a66'); px(-22, -6, 44, 3, '#8c8984');
+  for (let i = -22; i < 22; i += 6) px(i, -10, 4, 4, '#8c8984');
+  px(-28, -20, 12, 34, '#5e5b57'); px(16, -20, 12, 34, '#5e5b57');
+  px(-28, -20, 12, 3, '#9a968f'); px(16, -20, 12, 3, '#9a968f');
+  for (const tx of [-28, -22, 16, 22]) px(tx, -24, 4, 4, '#9a968f');
+  px(-6, 2, 12, 12, '#2b2118'); px(-5, 3, 10, 2, '#4a3524');
+  px(-25, -12, 3, 5, '#1d1712'); px(19, -12, 3, 5, '#1d1712');
+  // estandarte del dueño (ondea)
+  const ond = Math.floor(performance.now() / 300) % 2;
+  px(-1, -34, 2, 24, '#3a2a1c'); px(1, -34, 12, 7, col); px(1 + 12, -34 + ond, 3, 5, col);
+  rotulo(`🏰 ${p.nombre}`, x, y - 2.6 * s, 12, '#e8dcc0');
+  rotulo(dp?.dueno ? (dp.dueno === yoUid() ? 'Tuyo · cobras peaje' : `de ${dp.duenoNombre}${exentoPeaje(dp.dueno) ? ' · paso libre' : asedios.has(p.clave) ? ' · ⚔ ASEDIADO' : ` · peaje ${P.PEAJE_ORO} oro · E asediar`}`) : 'Sin dueño · vence a su guarnición', x, y - 2.6 * s + 15 * dpr, 11, col);
+}
+
 function actualizarCombate(dt: number) {
   const eco = estado.eco, c = estado.ciudad;
   // las tropas salen del cuartel (o del hangar las que vuelan)
@@ -2363,6 +2464,7 @@ function actualizarCombate(dt: number) {
     cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 1 } : null,
     transitable,
     tipoEn: M.tipoEn,
+    pasos: pasosHostiles(),
     ahora: Date.now(),
   }, dt);
   eco.soldados = estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia).length + estado.mil.cola.length;
@@ -2373,6 +2475,7 @@ function actualizarCombate(dt: number) {
     A.musicaBatalla(false);
   }
   for (const s of sucesos) {
+    if (s.tipo === 'paso-tomado') { pasoTomado(s.clave!); continue; }
     if (s.tipo === 'golpe') {
       if (!s.desde) continue;
       const [x, y] = aPantalla(cam, s.desde.x, s.desde.y);
@@ -2612,6 +2715,7 @@ function nidosCercaDelRey() {
 function accion() {
   const m = estado.mil, r = estado.rey, est = estado.establo;
   if (m.captura || m.rey.muerto > 0) return;
+  if (asediarPaso()) return;
   if (C.capturable(m, r)) {
     if (!B.hayPlaza(est, estado.eco)) return avisar(`No queda sitio para más bestias (${B.capacidadEstablo(estado.eco)}). Construye o mejora un Criadero de reptiles.`);
     const u = C.empezarCaptura(m, r);
@@ -3093,6 +3197,7 @@ async function iniciar() {
     proponer: (uid: string, clase: string, cant: number, r: Recurso) => proponerTratadoUI(uid, clase, cant, r),
     responder: (id: number, si: boolean) => N.responderTratado(id, si), asaltable: () => caravanaAsaltable()?.id ?? null,
     motivo: (uid: string) => { const c = vecinas.find((v) => v.uid === uid); return c ? motivoNoAsaltarLejano(c) : 'no está'; },
+    pasosCerca: (r = 60) => pasosCerca(r), duenosPasos: () => refrescarPasos().then(() => [...duenosPasos.values()]),
     alianza: () => refrescarAlianzas().then(refrescarChatAlianza).then(() => ({ alianzas, miembros, invitaciones, chat: chatAl })),
   }, enPantalla: (x: number, y: number) => aPantalla(cam, x, y).map((v) => v / dpr), ponerCamino: (x: number, y: number) => ponerCamino(x, y), vial: () => { firmaVial = ''; actualizarVial(0); return analisisVial; }, ciudadanos: () => ciudadanos.length, talado: (x: number, y: number) => M.esTocon(x, y),
   truco: (a: string) => truco(a), esAdmin, probarCodigoAdmin, abrirTrucos,

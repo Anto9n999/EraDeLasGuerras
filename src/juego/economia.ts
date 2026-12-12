@@ -8,7 +8,7 @@ export const NOMBRE_RECURSO: Record<Recurso, string> = { comida: 'Comida', mader
 export type Coste = Partial<Record<Recurso, number>>;
 
 export type TipoEd = 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'almacen' | 'mercado' | 'cuartel' | 'torre' | 'criadero' | 'incubadora'
-  | 'biblioteca' | 'herreria' | 'forja' | 'canon' | 'fabrica' | 'banco' | 'hangar' | 'reloj';
+  | 'biblioteca' | 'herreria' | 'forja' | 'canon' | 'fabrica' | 'banco' | 'hangar' | 'reloj' | 'embajada';
 
 export interface DefEd {
   nombre: string;
@@ -88,6 +88,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   torre: { nombre: 'Torre de vigía', desc: 'Dispara a los enemigos que entran en tu territorio.', coste: { madera: 40, piedra: 70 }, obra: 18, trabajadores: 2 },
   criadero: { nombre: 'Criadero de reptiles', desc: 'Corral para tus bestias: +4 plazas por nivel. Las parejas de la misma especie ponen huevos. Desde aquí se montan y se mandan al ejército.', coste: { madera: 120, piedra: 60, oro: 40 }, obra: 20, trabajadores: 3 },
   incubadora: { nombre: 'Incubadora de vapor', desc: 'Empolla huevos de bestia (90 s). Cada nivel añade un hueco y sube la probabilidad de crías raras y legendarias.', coste: { madera: 80, piedra: 100, hierro: 20 }, obra: 22, trabajadores: 2 },
+  embajada: { nombre: 'Embajada', desc: 'Diplomáticos y espías: +2 tratados a la vez por nivel (sin ella, 2) y ves la defensa exacta de los demás reinos (sin ella, aproximada).', coste: { madera: 120, piedra: 80, oro: 80 }, obra: 18, trabajadores: 2, unico: true },
   biblioteca: { nombre: 'Biblioteca', desc: 'Estudia los avances de tu pueblo: desde aquí se pasa a la siguiente era (nuevos edificios y tropas).', coste: { madera: 150, piedra: 100, oro: 60 }, obra: 20, trabajadores: 2, unico: true },
   herreria: { nombre: 'Herrería', desc: 'Forja mejores armas: tus tropas y torres pegan un 12 % más por cada nivel (máx. +60 %). Entrena espadachines y ballesteros en el cuartel.', coste: { madera: 200, piedra: 150, hierro: 60 }, obra: 24, trabajadores: 3, era: 2 },
   forja: { nombre: 'Forja de vapor', desc: 'Calderas y engranajes: toda la producción de la ciudad sube un 10 % por nivel.', coste: { piedra: 300, hierro: 200, oro: 200 }, obra: 30, trabajadores: 4, era: 3 },
@@ -100,7 +101,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   hangar: { nombre: 'Hangar de dirigibles', desc: 'Construye dirigibles de guerra y dragones mecánicos: vuelan por encima de acantilados y ríos.', coste: { hierro: 800, oro: 1500 }, obra: 40, trabajadores: 6, era: 5 },
   reloj: { nombre: 'Gran Reloj', desc: 'MARAVILLA del mundo (solo una por ciudad): +25 % de producción, +100 de defensa y todos los reyes conectados lo verán. La obra más cara del juego.', coste: { piedra: 3000, hierro: 2000, oro: 8000 }, obra: 120, trabajadores: 10, era: 5, unico: true },
 };
-export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj'];
+export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada'];
 export const NIVEL_MAX = 3;
 
 export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number }
@@ -176,7 +177,16 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   criadero: { ed: ['cuartel'] },
   incubadora: { ed: ['cuartel'] },
   biblioteca: { ed: ['mercado'], castillo: 2 },
+  embajada: { ed: ['mercado'] },
 };
+/** v0.20c: tratados que puedes tener a la vez (activos o propuestos): 2 + 2 por nivel de Embajada. */
+export function maxTratados(e: Economia) {
+  const b = e.edificios.find((x) => x.tipo === 'embajada' && x.obra <= 0);
+  return 2 + 2 * (b?.nivel ?? 0);
+}
+export const tieneEmbajada = (e: Economia) => e.edificios.some((x) => x.tipo === 'embajada' && x.obra <= 0);
+/** Defensa de otro reino tal como la ves: exacta con Embajada, redondeada a decenas («~40») sin ella. */
+export const defensaVista = (e: Economia, d: number) => (tieneEmbajada(e) ? String(d) : '~' + Math.max(10, Math.round(d / 10) * 10));
 /** Requisitos para mejorar el castillo a cada nivel (índice = nivel al que se sube). */
 export const REQUISITO_CASTILLO: Record<number, Requisito> = { 2: { casas: 4 }, 3: { casas: 7, ed: ['mercado', 'almacen'] } };
 const terminado = (e: Economia, t: TipoEd) => e.edificios.some((b) => b.tipo === t && b.obra <= 0);

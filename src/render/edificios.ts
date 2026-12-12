@@ -153,6 +153,18 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     R(ctx, O, 25, 4, 5, 22); R(ctx, '#8a7f72', 26, 5, 3, 21); R(ctx, '#c4c9d0', 26, 5, 1, 21);
     R(ctx, O, 24, 2, 7, 3); R(ctx, '#5a5048', 25, 3, 5, 1);
   },
+  embajada(ctx) {
+    sombra(ctx, 3, 36, 28);
+    muro(ctx, 5, 19, 24, 18, '#e6dcc4', '#c2b494');
+    tejado(ctx, 3, 11, 28, 9, '#3f6fa8', '#5d8fc8', '#2a4a74');
+    // dos mástiles con banderas de colores distintos (reinos amigos)
+    R(ctx, O, 6, 2, 2, 18); R(ctx, '#c4c9d0', 6, 3, 1, 16); R(ctx, O, 8, 2, 7, 6); R(ctx, '#d84a3a', 8, 3, 6, 4);
+    R(ctx, O, 26, 2, 2, 18); R(ctx, '#c4c9d0', 26, 3, 1, 16); R(ctx, O, 19, 2, 7, 6); R(ctx, '#4ab45a', 20, 3, 6, 4);
+    // ventanas y escudo con pergamino sobre la puerta
+    for (const x of [8, 23]) { R(ctx, O, x - 1, 22, 5, 6); R(ctx, '#9ad0f0', x, 23, 3, 4); }
+    R(ctx, O, 13, 20, 8, 7); R(ctx, '#f2c230', 14, 21, 6, 5); R(ctx, '#f6ead2', 15, 22, 4, 3); R(ctx, '#7d6a4a', 16, 23, 2, 1);
+    puerta(ctx, 15, 30, 4, 7);
+  },
   // ---------------- Eras 2-5 ----------------
   biblioteca(ctx) {
     sombra(ctx, 3, 36, 28);

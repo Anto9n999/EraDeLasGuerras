@@ -71,3 +71,20 @@ describe('economía de la ciudad', () => {
     expect(E.multNivel(3)).toBeCloseTo(2.2);
   });
 });
+
+describe('Embajada (v0.20c)', () => {
+  it('sube el máximo de tratados y da la defensa exacta', () => {
+    const eco = E.nuevaEconomia();
+    expect(E.maxTratados(eco)).toBe(2);
+    expect(E.defensaVista(eco, 47)).toBe('~50');
+    eco.edificios.push({ id: 99, tipo: 'embajada', x: 0, y: 0, nivel: 2, obra: 0, obraTotal: 18, factor: 1 });
+    expect(E.maxTratados(eco)).toBe(6);
+    expect(E.defensaVista(eco, 47)).toBe('47');
+  });
+  it('se desbloquea con el mercado', () => {
+    const eco = E.nuevaEconomia();
+    expect(E.desbloqueado(eco, 'embajada')).toBe(false);
+    eco.edificios.push({ id: 98, tipo: 'mercado', x: 0, y: 0, nivel: 1, obra: 0, obraTotal: 18, factor: 1 });
+    expect(E.desbloqueado(eco, 'embajada')).toBe(true);
+  });
+});

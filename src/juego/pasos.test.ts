@@ -1,0 +1,35 @@
+import { describe, it, expect } from 'vitest';
+import * as M from '../mundo/mundo';
+import * as P from './pasos';
+
+const transitable = (x: number, y: number) => M.VELOCIDAD[M.tipoEn(x, y)] > 0;
+
+describe('pasos estratégicos (v0.20c)', () => {
+  const [ix, iy] = M.inicio();
+  const R = 1500;
+  const lista = P.pasosEn(ix - R, iy - R, ix + R, iy + R, M.escaleraEn, transitable);
+
+  it('hay fortalezas de paso cerca del inicio y son deterministas', () => {
+    expect(lista.length).toBeGreaterThan(3);
+    const otra = P.pasosEn(ix - R, iy - R, ix + R, iy + R, M.escaleraEn, transitable);
+    expect(otra.map((p) => p.clave)).toEqual(lista.map((p) => p.clave));
+  });
+  it('cada fortaleza está junto a una rampa, en suelo firme', () => {
+    for (const p of lista) {
+      expect(M.escaleraEn(p.rampa.x, p.rampa.y)).toBeGreaterThan(0);
+      expect(Math.hypot(p.x - p.rampa.x, p.y - p.rampa.y)).toBeLessThan(6);
+      expect(transitable(p.x, p.y)).toBe(true);
+      expect(M.escaleraEn(p.x, p.y)).toBe(0);
+      expect(p.nombre).toMatch(/^Paso de /);
+    }
+  });
+  it('peaje: solo a pasos ajenos, de cerca y no exentos', () => {
+    const p = { x: 100, y: 100 };
+    const cerca = { x: 103, y: 102 }, lejos = { x: 130, y: 100 };
+    expect(P.debePeaje(p, cerca, 'otro', 'yo', () => false)).toBe(true);
+    expect(P.debePeaje(p, lejos, 'otro', 'yo', () => false)).toBe(false);
+    expect(P.debePeaje(p, cerca, 'yo', 'yo', () => false)).toBe(false);
+    expect(P.debePeaje(p, cerca, null, 'yo', () => false)).toBe(false);
+    expect(P.debePeaje(p, cerca, 'otro', 'yo', () => true)).toBe(false);
+  });
+});

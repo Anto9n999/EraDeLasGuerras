@@ -294,3 +294,14 @@ export const salirAlianza = () => rpc<null>('era_salir_alianza', {});
 export const rangoAlianza = (destino: string, rango: Miembro['rango']) => rpc<null>('era_rango_alianza', { destino, rango });
 export const expulsarAlianza = (destino: string) => rpc<null>('era_expulsar_alianza', { destino });
 export const enviarChatAlianza = (texto: string) => rpc<null>('era_chat_alianza_enviar', { texto });
+
+// ---------------- v0.20c: pasos estratégicos ----------------
+export interface DuenoPaso { clave: string; dueno: string | null; duenoNombre: string; tomado: number }
+export async function listarPasos(): Promise<DuenoPaso[] | null> {
+  if (!nubeConfigurada) return null;
+  const r = await conLimite(db().from('era_pasos').select('clave,dueno,dueno_nombre,tomado').limit(2000), 8000, null);
+  if (!r || r.error || !r.data) return null;
+  return r.data.map((f) => ({ clave: String(f.clave), dueno: f.dueno ? String(f.dueno) : null, duenoNombre: String(f.dueno_nombre ?? ''), tomado: Date.parse(String(f.tomado)) || 0 }));
+}
+export const tomarPaso = (clave: string, nombre: string) => rpc<null>('era_tomar_paso', { clave, nombre });
+export const pagarPeaje = (clave: string) => rpc<number>('era_peaje', { clave });
