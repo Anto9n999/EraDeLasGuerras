@@ -166,6 +166,33 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     puerta(ctx, 15, 30, 4, 7);
   },
   // ---------------- Eras 2-5 ----------------
+  fosil(ctx) {
+    sombra(ctx, 1, 36, 32);
+    R(ctx, O, 1, 30, 32, 7); R(ctx, '#d6ccbc', 2, 31, 30, 5); R(ctx, '#b3a796', 2, 34, 30, 2); // pedestal
+    // esqueleto de saurio: columna, costillas, cráneo
+    R(ctx, O, 4, 14, 24, 3); R(ctx, '#f4efe0', 5, 15, 22, 1);
+    for (let x = 8; x < 24; x += 3) { R(ctx, O, x, 16, 2, 9); R(ctx, '#f4efe0', x, 17, 1, 7); }
+    R(ctx, O, 24, 8, 9, 8); R(ctx, '#f4efe0', 25, 9, 7, 6); R(ctx, O, 27, 11, 2, 2); R(ctx, '#f4efe0', 31, 14, 1, 2); R(ctx, '#f4efe0', 29, 14, 1, 2); // cráneo
+    R(ctx, O, 0, 12, 5, 3); R(ctx, '#f4efe0', 1, 13, 3, 1); // cola
+    for (const x of [7, 21]) { R(ctx, O, x, 24, 3, 7); R(ctx, '#f4efe0', x + 1, 25, 1, 6); } // patas
+    R(ctx, '#f2c230', 14, 4, 4, 4); R(ctx, '#fff0a0', 15, 5, 1, 1); // ofrenda dorada
+  },
+  coloso(ctx) {
+    sombra(ctx, 4, 36, 26);
+    R(ctx, O, 6, 30, 22, 7); R(ctx, '#8c8984', 7, 31, 20, 5); // pedestal
+    R(ctx, O, 9, 18, 6, 13); R(ctx, '#c8901c', 10, 19, 4, 11); R(ctx, O, 19, 18, 6, 13); R(ctx, '#c8901c', 20, 19, 4, 11); // piernas
+    R(ctx, O, 8, 6, 18, 14); R(ctx, '#d8b040', 9, 7, 16, 12); R(ctx, '#fff0a0', 9, 7, 2, 12); engranaje(ctx, 17, 12, 3, '#a8801c'); // torso
+    R(ctx, O, 13, 0, 8, 7); R(ctx, '#d8b040', 14, 1, 6, 5); R(ctx, '#7fe0ff', 15, 3, 1, 1); R(ctx, '#7fe0ff', 18, 3, 1, 1); // cabeza
+    R(ctx, O, 3, 7, 6, 4); R(ctx, '#c8901c', 4, 8, 4, 2); R(ctx, O, 1, 0, 3, 11); R(ctx, '#d6dce4', 2, 1, 1, 9); // brazo con lanza
+    R(ctx, O, 25, 7, 6, 10); R(ctx, '#c8901c', 26, 8, 4, 8); R(ctx, O, 27, 16, 6, 6); R(ctx, '#b8322e', 28, 17, 4, 4); // escudo
+  },
+  faro(ctx) {
+    sombra(ctx, 6, 36, 22);
+    R(ctx, O, 9, 12, 16, 25); R(ctx, '#e8e0d0', 10, 13, 14, 23); for (let y = 16; y < 36; y += 6) R(ctx, '#3a8ad8', 10, y, 14, 3); // torre a rayas
+    R(ctx, O, 7, 8, 20, 5); R(ctx, '#a8801c', 8, 9, 18, 3);
+    R(ctx, O, 11, 0, 12, 9); R(ctx, '#1a2a4a', 12, 1, 10, 7); R(ctx, '#7fe0ff', 13, 2, 8, 5); R(ctx, '#ffffff', 15, 3, 4, 3); // linterna de éter
+    puerta(ctx, 15, 31, 4, 6);
+  },
   pozo_eter(ctx) {
     sombra(ctx, 3, 36, 28);
     R(ctx, O, 5, 24, 24, 13); R(ctx, '#5a6270', 6, 25, 22, 11); R(ctx, '#8a92a0', 6, 25, 22, 1);

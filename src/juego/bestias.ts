@@ -106,6 +106,7 @@ export const nombreAleatorio = (r = Math.random()) => NOMBRES[Math.floor(r * NOM
 export function capacidadEstablo(eco: Economia) {
   let c = 2;
   for (const b of eco.edificios) if (b.tipo === 'criadero' && activo(b)) c += 4 * b.nivel + TC.plazasExtraCriadero(eco);
+  if (eco.edificios.some((b) => b.tipo === 'fosil' && activo(b))) c += 6;
   return c;
 }
 /** Huevos a la vez en la incubadora: uno por nivel de cada incubadora terminada. */
@@ -155,7 +156,7 @@ export interface AvisoEstablo { texto: string; tipo: 'eclosion' | 'adulta' | 'hu
 export function simularEstablo(est: Establo, eco: Economia, dt: number): AvisoEstablo[] {
   const av: AvisoEstablo[] = [];
   const nInc = nivelIncubadora(eco);
-  for (const h of est.incubando) h.t -= nInc > 0 ? dt * TC.ritmoHuevos(eco) : 0;
+  for (const h of est.incubando) h.t -= nInc > 0 ? dt * TC.ritmoHuevos(eco) * (eco.edificios.some((b) => b.tipo === 'fosil' && activo(b)) ? 1.5 : 1) : 0;
   for (const h of est.incubando.filter((x) => x.t <= 0)) {
     const r = tirarRareza(nInc);
     const b = nuevaBestia(est, h.especie, r, CRECER);

@@ -410,3 +410,6 @@ table.clasif tr.yo td { background: rgba(232, 184, 78, 0.18); color: var(--lató
 .tec.hecha { background: #1e3a1c; border-color: #5fd35a; opacity: 1; }
 .tec.actual { background: #3a3210; border-color: #f2c230; }
 .tec.bloq { opacity: 0.55; }
+/* v0.26: la línea de terreno lleva también estación, hora y tiempo */
+.info { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+#i-altura { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }

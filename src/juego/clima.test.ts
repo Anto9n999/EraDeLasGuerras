@@ -1,0 +1,44 @@
+import { describe, it, expect } from 'vitest';
+import * as CL from './clima';
+import * as E from './economia';
+
+describe('mundo vivo: clima (v0.26)', () => {
+  it('día y noche', () => {
+    const h = (n: number) => (n / 24) * CL.DIA_MS;
+    expect(CL.luzDe(h(12))).toBe(1);
+    expect(CL.luzDe(h(2))).toBe(0);
+    expect(CL.luzDe(h(6.5))).toBeGreaterThan(0);
+    expect(CL.luzDe(h(6.5))).toBeLessThan(1);
+    expect(CL.esDeNoche(h(23))).toBe(true);
+  });
+  it('las cuatro estaciones en orden', () => {
+    expect([0, 1, 2, 3].map((i) => CL.estacionDe(i * CL.ESTACION_MS + 1))).toEqual(['primavera', 'verano', 'otono', 'invierno']);
+    expect(CL.estacionDe(4 * CL.ESTACION_MS + 1)).toBe('primavera');
+  });
+  it('el tiempo es igual para todos y cambia por zonas', () => {
+    const t = 123456789;
+    expect(CL.tiempoEn(5000, 5000, t)).toBe(CL.tiempoEn(5000, 5000, t));
+    const vistos = new Set<string>();
+    for (let i = 0; i < 200; i++) vistos.add(CL.tiempoEn(i * 600, 300, t + i * 400000));
+    expect(vistos.size).toBeGreaterThan(2);
+    // donde hace frío nieva en vez de llover
+    for (let i = 0; i < 200; i++) expect(CL.tiempoEn(i * 600, 0, t, true)).not.toBe('lluvia');
+  });
+  it('el invierno baja la comida de la ciudad', () => {
+    const e = E.nuevaEconomia(), c = { nombre: 'P', x: 0, y: 0, radio: 14, nivel: 1 };
+    e.edificios.push({ id: 1, tipo: 'granja', x: 0, y: 0, nivel: 3, obra: 0, obraTotal: 1, factor: 1 });
+    e.poblacion = 1;
+    E.ponerClima(1);
+    const normal = E.tasas(e, c).comida;
+    E.ponerClima(CL.factorComida(3 * CL.ESTACION_MS + 1, 'nieve'));
+    expect(E.tasas(e, c).comida).toBeLessThan(normal);
+    E.ponerClima(1);
+  });
+  it('maravillas: coloso (ataque y defensa) y fósil', () => {
+    const e = E.nuevaEconomia();
+    const a0 = E.bonoAtaque(e);
+    e.edificios.push({ id: 1, tipo: 'coloso', x: 0, y: 0, nivel: 1, obra: 0, obraTotal: 1, factor: 1 });
+    expect(E.bonoAtaque(e)).toBeCloseTo(a0 + 0.2);
+    expect(E.defensaMaravillas(e)).toBe(150);
+  });
+});

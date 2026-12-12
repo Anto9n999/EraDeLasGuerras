@@ -26,10 +26,11 @@ import * as P from './juego/pasos';
 import * as TC from './juego/tecnologia';
 import * as MAR from './juego/mar';
 import * as ET from './juego/eter';
+import * as CL from './juego/clima';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
 
-export const VERSION = 'v0.25';
+export const VERSION = 'v0.26';
 
 const $ = <H extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as H;
 
@@ -176,6 +177,51 @@ function alCambioRed(e: EstadoRed, texto?: string) {
 function alMensajeRed(m: Mensaje) {
   if (!m.tipo || m.tipo === 'chat') { avisar(`💬 ${m.nombre}: ${m.texto}`, ''); A.sonar('clic', 0.7); return; }
   if (m.tipo === 'dip') recibirDip(m.de, m.nombre, m.datos as AccionDip);
+  if (m.tipo === 'tala' && Array.isArray(m.datos)) { const [x, y] = m.datos as number[]; if (M.talar(x, y)) invalidar(x, y); }
+}
+/** v0.26: los árboles talados se comparten con los demás reyes conectados. */
+function avisarTala(x: number, y: number) { if (red.enLinea) red.enviar({ tipo: 'tala', texto: '', datos: [x, y] }); }
+// ---------------- v0.26: día y noche, estaciones y clima ----------------
+const opcionesClima = () => { try { return localStorage.getItem('era.clima') !== 'no'; } catch { return true; } };
+$<HTMLInputElement>('op-clima').checked = opcionesClima();
+$('op-clima').addEventListener('change', (e) => { try { localStorage.setItem('era.clima', (e.target as HTMLInputElement).checked ? 'si' : 'no'); } catch { /* sin almacenamiento */ } });
+let tiempoRey: CL.Tiempo = 'despejado', estacionVista = -1, climaT = 0;
+/** Para las pruebas: forzar el tiempo y la luz. */
+const climaForzado: { tiempo?: CL.Tiempo; luz?: number } = {};
+const FRIOS = new Set<number>([T.TUNDRA, T.GLACIAR, T.CUMBRE]);
+function actualizarClima() {
+  const t = Date.now();
+  if (t - climaT < 1000) return;
+  climaT = t;
+  const r = estado.rey, c = estado.ciudad;
+  tiempoRey = climaForzado.tiempo ?? CL.tiempoEn(r.x, r.y, t, FRIOS.has(M.tipoEn(r.x, r.y)));
+  E.ponerClima(c ? CL.factorComida(t, CL.tiempoEn(c.x, c.y, t, FRIOS.has(M.tipoEn(c.x, c.y)))) : 1);
+  const ie = CL.indiceEstacion(t);
+  if (estacionVista >= 0 && ie !== estacionVista) {
+    const est = CL.estacionDe(t);
+    avisar(`🍂 Llega ${est === 'otono' ? 'el otoño' : est === 'invierno' ? 'el invierno' : est === 'verano' ? 'el verano' : 'la primavera'}: ${est === 'invierno' ? 'las cosechas bajan un 25 %' : est === 'primavera' ? 'las cosechas suben un 15 %' : est === 'otono' ? 'cosechas +10 % y llueve más' : 'tiempo despejado'}.`, '');
+  }
+  estacionVista = ie;
+}
+const gotas: { x: number; y: number; v: number }[] = [];
+function dibujarClima() {
+  const t = Date.now(), luz = climaForzado.luz ?? CL.luzDe(t), W = cam.W, H = cam.H;
+  if (!opcionesClima()) return;
+  const tiempo = tiempoRey;
+  if (tiempo === 'lluvia' || tiempo === 'tormenta' || tiempo === 'nieve') {
+    const n = tiempo === 'nieve' ? 140 : tiempo === 'tormenta' ? 260 : 170;
+    while (gotas.length < n) gotas.push({ x: Math.random() * W, y: Math.random() * H, v: 0.6 + Math.random() * 0.8 });
+    gotas.length = n;
+    ctx.save();
+    if (tiempo === 'nieve') { ctx.fillStyle = 'rgba(255,255,255,0.85)'; for (const g of gotas) { g.y += 1.2 * g.v * dpr; g.x += Math.sin((g.y + g.v * 100) / 40) * 0.5; if (g.y > H) { g.y = -4; g.x = Math.random() * W; } ctx.fillRect(g.x, g.y, 3 * dpr, 3 * dpr); } }
+    else { ctx.strokeStyle = 'rgba(200,225,255,0.8)'; ctx.lineWidth = 1.6 * dpr; ctx.beginPath(); for (const g of gotas) { g.y += 9 * g.v * dpr; g.x -= 2 * g.v * dpr; if (g.y > H) { g.y = -10; g.x = Math.random() * W * 1.2; } ctx.moveTo(g.x, g.y); ctx.lineTo(g.x - 3 * dpr, g.y + 13 * dpr); } ctx.stroke(); }
+    ctx.restore();
+    if (tiempo === 'tormenta' && Math.random() < 0.004) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(0, 0, W, H); }
+  }
+  if (tiempo === 'niebla') { ctx.fillStyle = 'rgba(230,235,240,0.28)'; ctx.fillRect(0, 0, W, H); }
+  if (tiempo === 'lluvia' || tiempo === 'tormenta') { ctx.fillStyle = 'rgba(30,40,60,0.2)'; ctx.fillRect(0, 0, W, H); }
+  if (CL.estacionDe(t) === 'invierno') { ctx.fillStyle = 'rgba(200,220,255,0.07)'; ctx.fillRect(0, 0, W, H); }
+  if (luz < 1) { ctx.fillStyle = `rgba(12,18,48,${((1 - luz) * 0.5).toFixed(3)})`; ctx.fillRect(0, 0, W, H); }
 }
 
 // ---------------- Diplomacia y guerra ----------------
@@ -196,7 +242,7 @@ function miDefensa() {
   const guardia = estado.mil.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - c.x, u.y - c.y) < c.radio + 2);
   const canones = estado.eco.edificios.filter((b) => b.tipo === 'canon' && b.obra <= 0).reduce((a, b) => a + 30 * b.nivel, 0);
   const reloj = estado.eco.edificios.some((b) => b.tipo === 'reloj' && b.obra <= 0) ? 100 : 0;
-  return Math.round((D.defensaCiudad(c.nivel, torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + reloj + E.defensaMuralla(estado.eco)) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
+  return Math.round((D.defensaCiudad(c.nivel, torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + reloj + E.defensaMuralla(estado.eco) + E.defensaMaravillas(estado.eco)) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
 }
 function enviarDip(o: Jugador, acc: AccionDip) {
   red.enviar({ tipo: 'dip', para: o.id, texto: '', datos: acc });
@@ -1415,6 +1461,7 @@ function hachazo(hacia?: [number, number] | null) {
       golpesArbol.delete(k);
       M.talar(x, y);
       invalidar(x, y);
+      avisarTala(x, y);
       sumarMadera(MADERA_ARBOL);
       if (!avisoTala) { avisoTala = true; avisar(`¡Árbol talado! +${MADERA_ARBOL} madera. Los bosques vuelven a crecer con el tiempo.`, 'bien'); }
       guardar();
@@ -1440,7 +1487,7 @@ function talarAserraderos(dt: number) {
     if (Math.random() < 0.2 * b.nivel) {
       for (let i = 0; i < 12; i++) {
         const x = b.x + Math.floor((Math.random() - 0.4) * 10), y = b.y + Math.floor((Math.random() - 0.4) * 10);
-        if (M.talar(x, y)) { invalidar(x, y); break; }
+        if (M.talar(x, y)) { invalidar(x, y); avisarTala(x, y); break; }
       }
     }
     b.factor = E.factorTerreno('aserradero', b.x, b.y, M.tipoEn);
@@ -1603,9 +1650,9 @@ function dibujarMinimapa() {
   for (const v of todasVecinas()) mctx.fillRect(v.x * kx - 2, v.y * ky - 2, 4, 4);
   mctx.fillStyle = '#9cd8ff';
   for (const o of red.lista()) mctx.fillRect(o.vx * kx - 2, o.vy * ky - 2, 5, 5);
-  if (E.eraDe(estado.eco) >= 5) for (const z of ET.santuariosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if ((estado.mil.arrasados[z.clave] ?? 0) <= Date.now()) { mctx.fillStyle = '#1a2a4a'; mctx.fillRect(z.x * kx - 3, z.y * ky - 3, 6, 6); mctx.fillStyle = '#7fe0ff'; mctx.fillRect(z.x * kx - 2, z.y * ky - 2, 4, 4); }
-  if (TC.tiene(estado.eco, 'brujula')) for (const t of MAR.tesorosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if ((estado.mil.arrasados[t.clave] ?? 0) <= Date.now()) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(t.x * kx - 2, t.y * ky - 2, 5, 5); mctx.fillStyle = '#f2c230'; mctx.fillRect(t.x * kx - 1, t.y * ky - 1, 3, 3); }
-  if (TC.tiene(estado.eco, 'brujula')) for (const p of pasosEnMundo(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.escaleraEn, transitable)) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(p.x * kx - 3, p.y * ky - 3, 6, 6); mctx.fillStyle = colorPaso(duenosPasos.get(p.clave)?.dueno); mctx.fillRect(p.x * kx - 2, p.y * ky - 2, 4, 4); }
+  if (E.eraDe(estado.eco) >= 5 || E.tiene(estado.eco, 'faro')) for (const z of ET.santuariosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if ((estado.mil.arrasados[z.clave] ?? 0) <= Date.now()) { mctx.fillStyle = '#1a2a4a'; mctx.fillRect(z.x * kx - 3, z.y * ky - 3, 6, 6); mctx.fillStyle = '#7fe0ff'; mctx.fillRect(z.x * kx - 2, z.y * ky - 2, 4, 4); }
+  if (TC.tiene(estado.eco, 'brujula') || E.tiene(estado.eco, 'faro')) for (const t of MAR.tesorosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if ((estado.mil.arrasados[t.clave] ?? 0) <= Date.now()) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(t.x * kx - 2, t.y * ky - 2, 5, 5); mctx.fillStyle = '#f2c230'; mctx.fillRect(t.x * kx - 1, t.y * ky - 1, 3, 3); }
+  if (TC.tiene(estado.eco, 'brujula') || E.tiene(estado.eco, 'faro')) for (const p of pasosEnMundo(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.escaleraEn, transitable)) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(p.x * kx - 3, p.y * ky - 3, 6, 6); mctx.fillStyle = colorPaso(duenosPasos.get(p.clave)?.dueno); mctx.fillRect(p.x * kx - 2, p.y * ky - 2, 4, 4); }
   if (estado.ciudad) {
     mctx.fillStyle = '#b8322e';
     mctx.fillRect(estado.ciudad.x * kx - 3, estado.ciudad.y * ky - 3, 6, 6);
@@ -1901,7 +1948,8 @@ const GRUPOS_ED: [string, TipoEd[]][] = [
   ['Vapor', ['mina_carbon', 'mina_cobre', 'latoneria', 'taller']],
   ['Industria', ['estacion']],
   ['Éter', ['pozo_eter', 'garaje']],
-  ['Ciencia y progreso', ['biblioteca', 'herreria', 'fundicion', 'forja', 'reloj']],
+  ['Ciencia y progreso', ['biblioteca', 'herreria', 'fundicion', 'forja']],
+  ['Maravillas', ['fosil', 'coloso', 'reloj', 'faro']],
   ['Diplomacia', ['embajada']],
   ['Defensa', ['cuartel', 'academia', 'torre', 'muralla', 'canon', 'tesla', 'hangar']],
   ['Bestias', ['criadero', 'incubadora']],
@@ -2154,8 +2202,8 @@ function actualizar(dt: number) {
   if (r.moviendo) {
     dx /= Math.max(1, m); dy /= Math.max(1, m);
     const ex = B.extrasRey(estado.establo), t = M.tipoEn(r.x, r.y), nav = !!estado.mil.navegando;
-    const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.VELOCIDAD[t]) : M.VELOCIDAD[t];
-    const vel = (VEL_REY * (correr ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco);
+    const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.VELOCIDAD[t]) : M.VELOCIDAD[t];
+    const vel = (VEL_REY * (correr ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel);
     const nx = r.x + dx * vel * dt, ny = r.y + dy * vel * dt;
     const pisa = (x: number, y: number) => (nav ? MAR.navegable(M.tipoEn(x, y)) : M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y));
     if (pisa(nx, r.y)) r.x = nx; else cambiarAguaTierra(nx, r.y);
@@ -2166,6 +2214,7 @@ function actualizar(dt: number) {
     if (Math.abs(dx) > 0.2) reyMiraIzq = dx < 0;
   }
 
+  actualizarClima();
   if (estado.ciudad)
     for (const a of E.simular(estado.eco, estado.ciudad, dt)) {
       if (/terminad|mejorad/.test(a)) A.sonar('terminado', 0.8, 400);
@@ -2197,7 +2246,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -2353,6 +2402,7 @@ function dibujar() {
   dibujarProyectiles();
   dibujarMira();
   flechasHorda();
+  dibujarClima();
   // fantasma del edificio a colocar
   const cr = colocando && casillaRaton();
   if (colocando && cr) {
@@ -3473,7 +3523,8 @@ function hud() {
   pintarGuia();
   const r = estado.rey;
   $('i-terreno').textContent = M.NOMBRE_TIPO[M.tipoEn(r.x, r.y)];
-  $('i-altura').textContent = `· altura ${M.nivelEn(r.x, r.y)}`;
+  $('i-altura').textContent = `· alt. ${M.nivelEn(r.x, r.y)} · ${CL.NOMBRE_ESTACION[CL.estacionDe(Date.now())]} ${Math.floor(CL.horaDe(Date.now()))} h · ${CL.NOMBRE_TIEMPO[tiempoRey]}`;
+  $('i-altura').title = 'Altura, estación, hora del día y tiempo que hace donde está tu Rey (las estaciones cambian las cosechas; la lluvia y la nieve frenan al andar)';
   pintarRecursos();
   pintarRed();
   pintarReinos();
@@ -3579,6 +3630,7 @@ async function iniciar() {
     proponer: (uid: string, clase: string, cant: number, r: Recurso) => proponerTratadoUI(uid, clase, cant, r),
     responder: (id: number, si: boolean) => N.responderTratado(id, si), asaltable: () => caravanaAsaltable()?.id ?? null,
     motivo: (uid: string) => { const c = vecinas.find((v) => v.uid === uid); return c ? motivoNoAsaltarLejano(c) : 'no está'; },
+    clima: (tiempo?: CL.Tiempo, luz?: number) => { climaForzado.tiempo = tiempo; climaForzado.luz = luz; climaT = 0; },
     santuarios: (r: number) => ET.santuariosEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn),
     mar: { piratasYa: () => { piratasT = MAR.ESPERA_PIRATAS; }, tesoros: (r: number) => MAR.tesorosEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn) },
     pasosCerca: (r = 60) => pasosCerca(r), duenosPasos: () => refrescarPasos().then(() => [...duenosPasos.values()]),

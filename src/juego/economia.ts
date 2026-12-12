@@ -17,7 +17,8 @@ export type Coste = Partial<Record<Recurso, number>>;
 
 export type TipoEd = 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'almacen' | 'mercado' | 'cuartel' | 'torre' | 'criadero' | 'incubadora'
   | 'biblioteca' | 'herreria' | 'forja' | 'canon' | 'fabrica' | 'banco' | 'hangar' | 'reloj' | 'embajada' | 'fundicion' | 'academia' | 'muralla' | 'puerto'
-  | 'mina_carbon' | 'mina_cobre' | 'latoneria' | 'taller' | 'tesla' | 'estacion' | 'pozo_eter' | 'garaje';
+  | 'mina_carbon' | 'mina_cobre' | 'latoneria' | 'taller' | 'tesla' | 'estacion' | 'pozo_eter' | 'garaje'
+  | 'coloso' | 'fosil' | 'faro';
 
 export interface DefEd {
   nombre: string;
@@ -71,8 +72,15 @@ export function bonoProduccion(e: Economia) {
 export function bonoAtaque(e: Economia) {
   let n = 0, aca = 0;
   for (const b of e.edificios) if (activo(b)) { if (b.tipo === 'herreria') n += b.nivel; if (b.tipo === 'academia') aca += b.nivel; }
-  return 1 + Math.min(0.6, 0.12 * n) + 0.08 * aca + TC.bonoAtaqueTec(e);
+  return 1 + Math.min(0.6, 0.12 * n) + 0.08 * aca + TC.bonoAtaqueTec(e) + (tiene(e, 'coloso') ? 0.2 : 0);
 }
+/** v0.26: ¿tiene esta maravilla (u otro edificio) terminada? */
+export const tiene = (e: Economia, t: TipoEd) => e.edificios.some((b) => b.tipo === t && activo(b));
+/** v0.26: defensa de las maravillas. */
+export const defensaMaravillas = (e: Economia) => (tiene(e, 'coloso') ? 150 : 0) + (tiene(e, 'faro') ? 50 : 0);
+/** v0.26: clima (lo pone la partida cada fotograma; en los tests vale 1). */
+let climaComida = 1;
+export const ponerClima = (comida: number) => { climaComida = comida; };
 /** v0.21: defensa extra de la muralla (+60 por nivel). */
 export const defensaMuralla = (e: Economia) => e.edificios.filter((b) => b.tipo === 'muralla' && activo(b)).reduce((a, b) => a + 60 * b.nivel, 0);
 
@@ -120,6 +128,9 @@ export const DEF: Record<TipoEd, DefEd> = {
     produce: { r: 'eter', porMin: 6, terreno: [T.VOLCAN, T.CUMBRE, T.GLACIAR, T.TUNDRA], radio: 5, modo: 'cerca' },
   },
   garaje: { nombre: 'Garaje de blindados', desc: 'Construye coches blindados de vapor y éter: rápidos, duros y con ametralladora.', coste: { piedra: 500, hierro: 400, laton: 150, oro: 300 }, obra: 32, trabajadores: 4, era: 5 },
+  fosil: { nombre: 'Fósil Sagrado', desc: 'MARAVILLA: el esqueleto de la primera bestia, venerado por todos. +6 plazas para bestias y los huevos eclosionan un 50 % antes.', coste: { piedra: 1500, comida: 1500, oro: 2500 }, obra: 80, trabajadores: 6, era: 2, unico: true },
+  coloso: { nombre: 'Coloso de Latón', desc: 'MARAVILLA: un gigante de latón vigila tu ciudad. +150 de defensa y +20 % de ataque para todo tu ejército.', coste: { piedra: 2000, hierro: 1500, laton: 800, oro: 5000 }, obra: 100, trabajadores: 8, era: 3, unico: true },
+  faro: { nombre: 'Faro de Éter', desc: 'MARAVILLA: su luz azul se ve desde todo el mundo. En el minimapa ves tesoros, pasos y santuarios; tu barco va un 25 % más rápido y +50 de defensa.', coste: { piedra: 2500, laton: 1000, eter: 400, oro: 6000 }, obra: 110, trabajadores: 6, era: 5, unico: true },
   estacion: { nombre: 'Estación de tren', desc: 'Ferrocarril: el Rey y su ejército viajan en tren a cualquier reino del mundo (quema carbón) y vuelven con E desde el apeadero. Mercancías: +15 de oro/min por nivel. Desde el nivel 2, un tren blindado dispara a los enemigos.', coste: { madera: 400, piedra: 500, hierro: 300, carbon: 100 }, obra: 34, trabajadores: 5, era: 4 },
   puerto: { nombre: 'Puerto', desc: 'Muelles junto al agua: tu Rey se embarca al caminar hacia el mar (las tropas que le siguen suben a bordo) y el comercio marítimo da +12 de oro/min por nivel.', coste: { madera: 300, piedra: 150, oro: 120 }, obra: 24, trabajadores: 3, era: 2 },
   biblioteca: { nombre: 'Biblioteca', desc: 'Estudia los avances de tu pueblo: desde aquí se pasa a la siguiente era (nuevos edificios y tropas).', coste: { madera: 150, piedra: 100, oro: 60 }, obra: 20, trabajadores: 2, unico: true },
@@ -134,7 +145,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   hangar: { nombre: 'Hangar de dirigibles', desc: 'Construye dirigibles de guerra y dragones mecánicos: vuelan por encima de acantilados y ríos.', coste: { hierro: 800, oro: 1500 }, obra: 40, trabajadores: 6, era: 5 },
   reloj: { nombre: 'Gran Reloj', desc: 'MARAVILLA del mundo (solo una por ciudad): +25 % de producción, +100 de defensa y todos los reyes conectados lo verán. La obra más cara del juego.', coste: { piedra: 3000, hierro: 2000, oro: 8000 }, obra: 120, trabajadores: 10, era: 5, unico: true },
 };
-export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje'];
+export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'fosil', 'coloso', 'faro'];
 export const NIVEL_MAX = 3;
 
 export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number }
@@ -271,6 +282,7 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
   }
   if ((e.rec.carbon ?? 0) <= 0) for (const b of e.edificios) if (b.tipo === 'fabrica' && activo(b)) t.hierro -= produccionEd(b) * ef * (bono + TC.bonoRecurso(e, 'hierro'));
   t.hierro *= 1 + 0.25 * fundi;
+  if (t.comida > 0) t.comida *= climaComida;
   t.comida -= e.poblacion * 0.5 + (e.soldados ?? 0) * 0.3 + (e.fieras ?? 0) * 0.4;
   t.oro += e.poblacion * 0.6 * (1 + 0.3 * banco + TC.bonoImpuestos(e)) * factorFelicidad(e) + ciudad.nivel * 5;
   return t;
