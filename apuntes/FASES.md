@@ -3,7 +3,7 @@
   Juego:    https://anto9n999.github.io/EraDeLasGuerras/
   Proyecto: Desktop\Jueguitos\EraDeLasGuerras
   Mapa mental: Desktop\Mapa_Mental_Era_de_las_Guerras.html
-  Actualizado: 12-12-2026 noche (publicada la v0.22)
+  Actualizado: 12-12-2026 noche (publicada la v0.23)
 =====================================================================
 
 CÓMO USARLO
@@ -112,6 +112,14 @@ CÓMO USARLO
          alta mar (botín). Tesoros en las playas de las islas
          (vuelven a los 30 min). Comercio marítimo +12 oro/min.
 
+  v0.23  ERA DEL VAPOR: carbón, cobre y latón (se ven desde la era 3).
+         Forjas y fábricas queman carbón (sin él, se paran). Minas de
+         carbón y cobre, Latonería, Taller mecánico (catapultas y
+         filtros), Torre tesla (rayo a 3 enemigos). Contaminación y
+         felicidad (menos impuestos si la gente está triste).
+         Granaderos, anquilosaurios acorazados, catapultas de vapor,
+         barco de rueda. Las casas viejas se llenan de tuberías.
+
   NOTA: como la v0.18 fue lo de arriba, las fases de abajo se han
   corrido un número (PvP completo = v0.19, etc.).
 
@@ -186,6 +194,11 @@ Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
 primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
 
 Fase 22 (v0.23) — lo que falta del steampunk:
+- (HECHO en v0.23: carbón, cobre y latón; el vapor = carbón que queman
+  forjas y fábricas; minas de carbón y cobre, Latonería, Taller
+  mecánico, Torre tesla; contaminación y felicidad; granaderos,
+  anquilosaurios acorazados, catapultas de vapor, barco de rueda; los
+  edificios antiguos se modernizan al subir de era. FASE COMPLETA.)
 - Recursos nuevos: carbón, cobre, latón, vapor.
 - Edificios: mina de carbón, fábrica de engranajes, taller mecánico;
   contaminación que afecta a la felicidad.
