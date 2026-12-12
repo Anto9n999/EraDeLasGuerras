@@ -5,3 +5,10 @@ Cuando se respondan, pasar la respuesta a LEEME_PRIMERO.md y borrarla de aquí.
 1. **Combate:** ¿lo dejamos automático (como ahora: las tropas siguen al Rey o defienden) o añadimos órdenes tácticas
    (seleccionar tropas con el ratón y mandarlas a un sitio)?
 2. **Relevo del anfitrión:** ahora, si se va el anfitrión, le sustituye el jugador que más tiempo lleva conectado (no el de mejor conexión, que dijiste al principio). Así todos saben al instante quién es sin medir nada. ¿Te vale o prefieres medir la conexión?
+3. **Versión 1.0:** he publicado la «v1.0 candidata» (todas las fases del bloc hechas). ¿La damos por versión final 1.0
+   o quieres probarla antes y pedirme cambios?
+4. **Anti-trampas:** ahora cada jugador calcula su economía en su navegador (el servidor solo limita saqueos, puntos de
+   temporada, peajes…). Hacerlo «a prueba de trampas» de verdad obliga a mover la economía al servidor: es mucho trabajo.
+   ¿Lo hacemos o con 4 amigos no hace falta?
+5. **Jefes de mundo compartidos:** ahora cada jugador pelea su propia copia del dragón/kraken. ¿Quieres que la vida del
+   jefe se comparta por la red para que tengáis que ir juntos?

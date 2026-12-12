@@ -33,7 +33,7 @@ import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
 
-export const VERSION = 'v0.28';
+export const VERSION = 'v1.0 candidata';
 
 const $ = <H extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as H;
 
@@ -46,7 +46,7 @@ const estado = {
   modo: 'rey' as 'rey' | 'aerea',
   guia: G.nuevaGuia(),
   establo: B.nuevoEstablo(),
-  logros: { hordas: 0, campamentos: 0, capturas: 0, crias: 0, nidoVisto: false, abatidos: 0, jefes: 0, ruinas: 0, tesoros: 0, pasos: 0, viajes: 0, hechos: [] as string[], temporada: { n: 0, puntos: 0, subidos: 0 } },
+  logros: { hordas: 0, campamentos: 0, capturas: 0, crias: 0, nidoVisto: false, navegado: false, abatidos: 0, jefes: 0, ruinas: 0, tesoros: 0, pasos: 0, viajes: 0, hechos: [] as string[], temporada: { n: 0, puntos: 0, subidos: 0 } },
   /** Diplomacia: relación con cada rey (por su uid), último asalto a cada uno y cuándo fundé. */
   dip: { rel: {} as Record<string, Relacion>, asaltos: {} as Record<string, number>, fundada: 0 },
   /** v0.27: nivel, equipo, aspecto, héroes y linaje del Rey. */
@@ -2985,6 +2985,7 @@ function cambiarAguaTierra(x: number, y: number) {
     m.abordo = [...(m.abordo ?? []), ...sube];
     m.unidades = m.unidades.filter((u) => !sube.includes(u));
     m.navegando = true;
+    estado.logros.navegado = true;
     r.x = x; r.y = y;
     A.sonar('menu-abrir');
     avisar(`⛵ ¡Zarpas!${sube.length ? ` ${sube.length} tropa${sube.length === 1 ? '' : 's'} a bordo.` : ''} Camina hacia tierra para desembarcar.`, '');
@@ -3575,7 +3576,7 @@ function flechasHorda() {
 
 // ---------------- Guía de primeros pasos ----------------
 function contextoGuia(): G.Contexto {
-  return { ciudad: estado.ciudad, eco: estado.eco, soldados: estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia).length, hordasSuperadas: estado.logros.hordas, campamentos: estado.logros.campamentos, capturas: estado.logros.capturas, crias: estado.logros.crias };
+  return { ciudad: estado.ciudad, eco: estado.eco, soldados: estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia).length, hordasSuperadas: estado.logros.hordas, campamentos: estado.logros.campamentos, capturas: estado.logros.capturas, crias: estado.logros.crias, nivelRey: H.nivelDe(estado.reino.xp), navegado: !!estado.logros.navegado || !!estado.mil.navegando, reliquias: estado.eco.reliquias?.length ?? 0 };
 }
 function revisarGuia() {
   const hechos = G.comprobar(estado.guia, contextoGuia());
@@ -3765,6 +3766,12 @@ function cerrarOpciones() {
 }
 $('b-jugar').onclick = jugar;
 $('b-opciones-inicio').onclick = abrirOpciones;
+// v1.0: créditos (autores del sonido y la música CC0)
+$('b-creditos').onclick = async () => {
+  $('dlg-creditos').hidden = false;
+  try { $('creditos-texto').textContent = await (await fetch(`${import.meta.env.BASE_URL}CREDITOS.txt`)).text(); } catch { $('creditos-texto').textContent = 'Sonido: Kenney (CC0). Música: RandomMind (CC0). Programación y arte: Era de las Guerras.'; }
+};
+$('b-cerrar-creditos').onclick = () => { $('dlg-creditos').hidden = true; };
 $('b-opciones').onclick = abrirOpciones;
 $('b-cerrar-opciones').onclick = cerrarOpciones;
 $('op-musica').addEventListener('input', (e) => A.volumenMusica(+(e.target as HTMLInputElement).value / 100));
@@ -3823,7 +3830,17 @@ function pintarAccion() {
       const n = C.nidoCercano(nidosCercaDelRey(), r);
       if (n && C.huevosEn(m, n, Date.now()) > 0) t = `Coger huevo de ${B.DEFE[n.especie].nombre.toLowerCase()} (E)`;
     }
+    if (!t) {
+      // v1.0: también las acciones nuevas, para poder jugar sin teclado
+      const p = pasosCerca(12).find((x) => Math.hypot(x.x - r.x, x.y - r.y) < 6);
+      const d = p && duenosPasos.get(p.clave);
+      if (p && d?.dueno && d.dueno !== yoUid() && !mismaAlianza(d.dueno)) t = asedios.has(p.clave) ? 'Levantar el asedio (E)' : `Asediar ${p.nombre} (E)`;
+      else if (miEstacion() && (estado.eco.vias ?? []).some((q) => Math.hypot(q.x - r.x, q.y - r.y) <= 3)) t = 'Volver en tren (E)';
+      else if (santuariosCerca(ET.RADIO_SANTUARIO).length) t = 'Recoger cristales de éter (E)';
+    }
   }
+  $('b-grito').hidden = H.nivelDe(estado.reino.xp) < H.GRITO.nivel;
+  $('b-grito').classList.toggle('espera', estado.reino.gritoCd > 0);
   if (t !== textoAccion) { textoAccion = t; btn.textContent = t; btn.hidden = !t; }
   // primera vez cerca de un nido: explicar la domesticación
   if (!estado.logros.nidoVisto && !enInicio) {
@@ -3835,6 +3852,7 @@ function pintarAccion() {
   }
 }
 $('b-accion').onclick = () => accion();
+$('b-grito').onclick = () => gritoDeGuerra();
 
 // ---------------- Bucle ----------------
 let ultimo = performance.now(), hudT = 0;

@@ -2,7 +2,7 @@
 import type { Coste, Economia, Ciudad, TipoEd } from './economia';
 import { activo } from './economia';
 
-export interface Contexto { ciudad: Ciudad | null; eco: Economia; soldados: number; hordasSuperadas: number; campamentos: number; capturas?: number; crias?: number }
+export interface Contexto { ciudad: Ciudad | null; eco: Economia; soldados: number; hordasSuperadas: number; campamentos: number; capturas?: number; crias?: number; nivelRey?: number; navegado?: boolean; reliquias?: number }
 export interface Paso { id: string; titulo: string; texto: string; recompensa: Coste; hecho: (c: Contexto) => boolean }
 export interface EstadoGuia { paso: number; oculta: boolean }
 
@@ -19,6 +19,12 @@ export const PASOS: Paso[] = [
   { id: 'campamento', titulo: 'Arrasa un campamento saurio', texto: 'Sal a explorar con tu ejército (G: seguir al Rey). Los campamentos dan botín.', recompensa: { oro: 120, hierro: 30 }, hecho: (c) => c.campamentos >= 1 },
   { id: 'bestia', titulo: 'Captura una bestia salvaje', texto: 'Busca un nido (raptores en pradera, basiliscos en desierto…). Debilita a una bestia hasta que quede agotada y pulsa E junto a ella. Luego pulsa M para montarla.', recompensa: { comida: 120, oro: 80 }, hecho: (c) => (c.capturas ?? 0) >= 1 },
   { id: 'cria', titulo: 'Incuba un huevo', texto: 'Coge un huevo de un nido (E), construye una Incubadora de vapor y empóllalo. Las crías pueden salir raras o legendarias.', recompensa: { hierro: 40, oro: 150 }, hecho: (c) => (c.crias ?? 0) >= 1 },
+  // v1.0: el tutorial sigue con lo de las fases avanzadas
+  { id: 'investigar', titulo: 'Investiga un avance', texto: 'Construye la Biblioteca (pide mercado y castillo de nivel 2), ábrela y elige un avance del árbol tecnológico. Se investiga solo mientras juegas.', recompensa: { oro: 200, piedra: 100 }, hecho: (c) => (c.eco.tec?.hechas.length ?? 0) >= 1 },
+  { id: 'rey3', titulo: 'Sube a tu Rey a nivel 3', texto: 'Tu Rey gana experiencia con cada enemigo abatido. Pulsa Y para verle: equipo, héroes, aspecto y linaje. A nivel 3 aprende el grito de guerra (T o el botón 📣).', recompensa: { oro: 200 }, hecho: (c) => (c.nivelRey ?? 1) >= 3 },
+  { id: 'era2', titulo: 'Entra en la Era del Hierro', texto: 'En la Biblioteca, «Avanzar a la Era del Hierro»: herrerías, espadachines, murallas, el Puerto…', recompensa: { hierro: 100, oro: 200 }, hecho: (c) => (c.eco.era ?? 1) >= 2 },
+  { id: 'navegar', titulo: 'Hazte a la mar', texto: 'Investiga «Astilleros», construye un Puerto tocando el agua y camina con tu Rey hacia el mar: zarpa con las tropas que le siguen. En las islas hay tesoros.', recompensa: { madera: 300, oro: 200 }, hecho: (c) => !!c.navegado },
+  { id: 'reliquia', titulo: 'Encuentra una reliquia', texto: 'Busca ruinas antiguas por el mapa (columnas rotas), vence a sus guardianes y llévate su reliquia. Los jefes de mundo guardan las mejores.', recompensa: { oro: 500 }, hecho: (c) => (c.reliquias ?? 0) >= 1 },
 ];
 
 export const nuevaGuia = (): EstadoGuia => ({ paso: 0, oculta: false });

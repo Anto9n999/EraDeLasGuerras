@@ -64,6 +64,7 @@
 
   <div id="joystick"><div id="palanca"></div></div>
   <button id="b-espada" class="redondo" data-test="espada" title="Espadazo (Espacio / clic izquierdo)">⚔</button>
+  <button id="b-grito" class="redondo" data-test="grito" title="Grito de guerra (T)" hidden>📣</button>
   <button id="b-hacha" class="redondo" data-test="hacha" title="Hachazo para talar (X / clic derecho)">🪓</button>
 
   <div id="dlg-reinos" class="dlg" hidden>
@@ -98,6 +99,14 @@
     </div>
   </div>
 
+  <div id="dlg-creditos" class="dlg" hidden>
+    <div class="caja reinos">
+      <h2>Créditos</h2>
+      <p class="sub">Era de las Guerras — un juego hecho con cariño para jugar entre amigos. Sin anuncios ni compras.</p>
+      <pre id="creditos-texto" class="creditos">Cargando…</pre>
+      <div class="fila"><button id="b-cerrar-creditos" class="primario">Cerrar</button></div>
+    </div>
+  </div>
   <div id="dlg-rey" class="dlg" hidden>
     <div class="caja reinos">
       <h2 id="rey-titulo">Mi Rey</h2>
@@ -214,6 +223,7 @@
         <button id="b-jugar" class="primario grande" data-test="jugar">Jugar</button>
         <div id="cuenta-inicio" data-test="cuenta-inicio"></div>
         <button id="b-opciones-inicio" data-test="opciones">Opciones</button>
+        <button id="b-creditos" data-test="creditos">Créditos</button>
       </div>
       <p class="pie"><span id="version-inicio"></span> · Intro o clic en Jugar</p>
     </div>
