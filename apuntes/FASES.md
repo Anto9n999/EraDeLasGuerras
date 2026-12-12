@@ -3,7 +3,7 @@
   Juego:    https://anto9n999.github.io/EraDeLasGuerras/
   Proyecto: Desktop\Jueguitos\EraDeLasGuerras
   Mapa mental: Desktop\Mapa_Mental_Era_de_las_Guerras.html
-  Actualizado: 12-12-2026 noche (publicada la v0.20)
+  Actualizado: 12-12-2026 noche (publicada la v0.20c)
 =====================================================================
 
 CÓMO USARLO
@@ -89,6 +89,17 @@ CÓMO USARLO
          ciudad y que cualquier otro rey puede asaltar con E por el
          camino (se lleva la mitad).
 
+  v0.20b ALIANZAS con rangos (líder, oficiales, miembros), invitaciones
+         y chat de alianza (Reinos → pestaña "Alianza"). Los de la
+         misma alianza no se pueden asaltar.
+
+  v0.20c PASOS ESTRATÉGICOS: fortalezas en los desfiladeros (rampas
+         entre terrazas). Vence a su guarnición y el paso es tuyo:
+         cobras 25 de oro de peaje a quien lo cruce + 6 oro/min.
+         Para quitárselo a otro rey: E junto a la fortaleza (asedio).
+         EMBAJADA: más tratados a la vez y ves la defensa exacta de
+         los demás reinos.
+
   NOTA: como la v0.18 fue lo de arriba, las fases de abajo se han
   corrido un número (PvP completo = v0.19, etc.).
 
@@ -101,7 +112,7 @@ Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
 primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
 
 Fase 19 (v0.20) — lo que falta de la diplomacia (sin facciones):
-- (HECHO en v0.20: tratados de no agresión y tributo, caravanas.)
+- (HECHO: v0.20 tratados y caravanas · v0.20b alianzas con rangos y chat · v0.20c Embajada y pasos con fortalezas, peaje y asedio. FASE COMPLETA.)
 - Alianzas con rangos y chat de alianza (el general ya existe).
 - Embajadas.
 - Pasos estratégicos del mapa procedural (estrechos y desfiladeros):
