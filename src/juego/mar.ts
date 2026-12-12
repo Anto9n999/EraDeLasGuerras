@@ -1,0 +1,84 @@
+// v0.22: EL MAR. Con un Puerto terminado, el Rey se embarca al caminar hacia el agua: las tropas que le siguen suben
+// a bordo (salen del mapa) y bajan con él al pisar tierra. Por mares, lagos y ríos se navega más rápido que a pie.
+// En alta mar aparecen barcos piratas saurios; el barco del Rey dispara solo (como una torre). En las playas de las
+// islas hay tesoros que se recogen al pasar (vuelven a los 30 min).
+import { azar, T } from '../mundo/mundo';
+import type { Recurso } from './economia';
+
+/** Casillas por las que se navega (el arrecife y las cascadas no). */
+export const navegable = (t: number) => t === T.PROFUNDO || t === T.COSTA || t === T.LAGO || t === T.RIO;
+/** Velocidad del barco respecto al Rey a pie; la Brújula la sube. */
+export const VEL_BARCO = 1.35;
+export const velBarco = (brujula: boolean) => VEL_BARCO * (brujula ? 1.25 : 1);
+/** Tropas a esta distancia del Rey suben a bordo al embarcar. */
+export const RADIO_EMBARQUE = 10;
+/** Oro por minuto por nivel de Puerto (comercio marítimo). */
+export const ORO_PUERTO = 12;
+
+/** ¿Se puede poner un Puerto (2×2) en (x, y)? Hace falta agua navegable tocando el edificio (al menos 3 casillas). */
+export function orillaPuerto(x: number, y: number, tipoEn: (x: number, y: number) => number) {
+  let n = 0;
+  for (let j = -1; j <= 2; j++)
+    for (let i = -1; i <= 2; i++) {
+      if (i >= 0 && i <= 1 && j >= 0 && j <= 1) continue;
+      if (navegable(tipoEn(x + i, y + j))) n++;
+    }
+  return n >= 3;
+}
+
+/** ¿Está en alta mar? (ninguna casilla de tierra en un radio). Se mira en una cruz + diagonales para ir rápido. */
+export function altaMar(x: number, y: number, tipoEn: (x: number, y: number) => number, radio = 7) {
+  for (let r = 2; r <= radio; r += 2.5)
+    for (let a = 0; a < 8; a++) {
+      const t = tipoEn(x + Math.cos((a / 8) * Math.PI * 2) * r, y + Math.sin((a / 8) * Math.PI * 2) * r);
+      if (!navegable(t) && t !== T.ARRECIFE) return false;
+    }
+  return true;
+}
+
+// ---------------- tesoros de isla ----------------
+export const CELDA_TESORO = 150;
+export interface Tesoro { clave: string; x: number; y: number; botin: Partial<Record<Recurso, number>>; raro: boolean }
+const cacheT = new Map<string, Tesoro | null>();
+function tesoroDeCelda(i: number, j: number, tipoEn: (x: number, y: number) => number): Tesoro | null {
+  if (azar(i, j, 551) > 0.6) return null;
+  const cx = i * CELDA_TESORO + 20 + Math.floor(azar(i, j, 552) * (CELDA_TESORO - 40));
+  const cy = j * CELDA_TESORO + 20 + Math.floor(azar(i, j, 553) * (CELDA_TESORO - 40));
+  for (let r = 0; r <= 66; r += 3)
+    for (let a = 0; a < Math.max(1, r * 1.5); a++) {
+      const ang = (a / Math.max(1, r * 1.5)) * Math.PI * 2;
+      const x = Math.round(cx + Math.cos(ang) * r), y = Math.round(cy + Math.sin(ang) * r);
+      if (tipoEn(x, y) !== T.ARENA) continue;
+      // playa rodeada de mar: cuenta agua en dos anillos
+      let agua = 0, total = 0;
+      for (const rr of [6, 10]) for (let k = 0; k < 16; k++) {
+        total++;
+        if (navegable(tipoEn(x + Math.cos((k / 16) * Math.PI * 2) * rr, y + Math.sin((k / 16) * Math.PI * 2) * rr))) agua++;
+      }
+      if (agua / total < 0.55) continue;
+      const raro = azar(i, j, 554) < 0.25;
+      const botin: Partial<Record<Recurso, number>> = raro
+        ? { oro: 500 + Math.floor(azar(i, j, 555) * 500), hierro: 150 + Math.floor(azar(i, j, 556) * 150), piedra: 200 }
+        : { oro: 150 + Math.floor(azar(i, j, 555) * 200), madera: 150, comida: 100 };
+      return { clave: `tesoro:${i},${j}`, x: x + 0.5, y: y + 0.5, botin, raro };
+    }
+  return null;
+}
+export function tesorosEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number): Tesoro[] {
+  const out: Tesoro[] = [];
+  for (let j = Math.floor(y0 / CELDA_TESORO); j <= Math.floor(y1 / CELDA_TESORO); j++)
+    for (let i = Math.floor(x0 / CELDA_TESORO); i <= Math.floor(x1 / CELDA_TESORO); i++) {
+      const k = i + ',' + j;
+      if (!cacheT.has(k)) cacheT.set(k, tesoroDeCelda(i, j, tipoEn));
+      const t = cacheT.get(k);
+      if (t && t.x >= x0 && t.x <= x1 && t.y >= y0 && t.y <= y1) out.push(t);
+    }
+  return out;
+}
+
+// ---------------- piratas ----------------
+/** Segundos entre encuentros con piratas mientras se navega por alta mar. */
+export const ESPERA_PIRATAS = 70;
+/** Barcos piratas de un encuentro según la era. */
+export const numPiratas = (era: number) => 1 + Math.min(4, era);
+export const BOTIN_PIRATAS = (era: number): Partial<Record<Recurso, number>> => ({ oro: 120 * era, hierro: 30 * era, madera: 60 });

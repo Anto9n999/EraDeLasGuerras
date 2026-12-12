@@ -10,7 +10,7 @@ export const NOMBRE_RECURSO: Record<Recurso, string> = { comida: 'Comida', mader
 export type Coste = Partial<Record<Recurso, number>>;
 
 export type TipoEd = 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'almacen' | 'mercado' | 'cuartel' | 'torre' | 'criadero' | 'incubadora'
-  | 'biblioteca' | 'herreria' | 'forja' | 'canon' | 'fabrica' | 'banco' | 'hangar' | 'reloj' | 'embajada' | 'fundicion' | 'academia' | 'muralla';
+  | 'biblioteca' | 'herreria' | 'forja' | 'canon' | 'fabrica' | 'banco' | 'hangar' | 'reloj' | 'embajada' | 'fundicion' | 'academia' | 'muralla' | 'puerto';
 
 export interface DefEd {
   nombre: string;
@@ -96,6 +96,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   fundicion: { nombre: 'Fundición', desc: 'Altos hornos: +25 % del hierro de toda la ciudad por nivel.', coste: { madera: 200, piedra: 300, hierro: 50 }, obra: 26, trabajadores: 3, era: 2 },
   academia: { nombre: 'Academia de oficiales', desc: 'Forma oficiales: +8 % de ataque para todo tu ejército por nivel.', coste: { madera: 250, piedra: 250, hierro: 80, oro: 150 }, obra: 28, trabajadores: 3, era: 2, unico: true },
   muralla: { nombre: 'Muralla', desc: 'Rodea tu territorio con una muralla con puertas: +60 de defensa por nivel y las hordas saquean la mitad.', coste: { piedra: 800, madera: 200, hierro: 100 }, obra: 40, trabajadores: 2, era: 2, unico: true },
+  puerto: { nombre: 'Puerto', desc: 'Muelles junto al agua: tu Rey se embarca al caminar hacia el mar (las tropas que le siguen suben a bordo) y el comercio marítimo da +12 de oro/min por nivel.', coste: { madera: 300, piedra: 150, oro: 120 }, obra: 24, trabajadores: 3, era: 2 },
   biblioteca: { nombre: 'Biblioteca', desc: 'Estudia los avances de tu pueblo: desde aquí se pasa a la siguiente era (nuevos edificios y tropas).', coste: { madera: 150, piedra: 100, oro: 60 }, obra: 20, trabajadores: 2, unico: true },
   herreria: { nombre: 'Herrería', desc: 'Forja mejores armas: tus tropas y torres pegan un 12 % más por cada nivel (máx. +60 %). Entrena espadachines y ballesteros en el cuartel.', coste: { madera: 200, piedra: 150, hierro: 60 }, obra: 24, trabajadores: 3, era: 2 },
   forja: { nombre: 'Forja de vapor', desc: 'Calderas y engranajes: toda la producción de la ciudad sube un 10 % por nivel.', coste: { piedra: 300, hierro: 200, oro: 200 }, obra: 30, trabajadores: 4, era: 3 },
@@ -108,7 +109,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   hangar: { nombre: 'Hangar de dirigibles', desc: 'Construye dirigibles de guerra y dragones mecánicos: vuelan por encima de acantilados y ríos.', coste: { hierro: 800, oro: 1500 }, obra: 40, trabajadores: 6, era: 5 },
   reloj: { nombre: 'Gran Reloj', desc: 'MARAVILLA del mundo (solo una por ciudad): +25 % de producción, +100 de defensa y todos los reyes conectados lo verán. La obra más cara del juego.', coste: { piedra: 3000, hierro: 2000, oro: 8000 }, obra: 120, trabajadores: 10, era: 5, unico: true },
 };
-export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla'];
+export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto'];
 export const NIVEL_MAX = 3;
 
 export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number }
@@ -188,6 +189,7 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   fundicion: { tec: 'fundicion' },
   academia: { tec: 'oficiales', ed: ['cuartel'] },
   muralla: { tec: 'murallas' },
+  puerto: { tec: 'astilleros' },
 };
 /** v0.20c: tratados que puedes tener a la vez (activos o propuestos): 2 + 2 por nivel de Embajada. */
 export function maxTratados(e: Economia) {
@@ -234,6 +236,7 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
     if (p) t[p.r] += produccionEd(b) * ef * (bono + TC.bonoRecurso(e, p.r));
     if (b.tipo === 'banco' && activo(b)) banco += b.nivel;
     if (b.tipo === 'fundicion' && activo(b)) fundi += b.nivel;
+    if (b.tipo === 'puerto' && activo(b)) t.oro += 12 * b.nivel;
   }
   t.hierro *= 1 + 0.25 * fundi;
   t.comida -= e.poblacion * 0.5 + (e.soldados ?? 0) * 0.3 + (e.fieras ?? 0) * 0.4;

@@ -9,7 +9,7 @@ import type { Especie, Nido } from './bestias';
 
 export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' | 'raptor' | 'jefe' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo'
   | 'espadachin' | 'ballestero' | 'ariete' | 'mosquetero' | 'automata' | 'fusilero' | 'tanque' | 'dirigible' | 'dragon'
-  | 'bruto' | 'chaman' | 'varano' | 'wyvern';
+  | 'bruto' | 'chaman' | 'varano' | 'wyvern' | 'pirata';
 export type Bando = 'rey' | 'horda' | 'salvaje';
 export interface DefU {
   nombre: string; desc: string; vida: number; ataque: number; alcance: number; vel: number; cd: number;
@@ -52,6 +52,7 @@ export const DEFU: Record<TipoU, DefU> = {
   bruto: { nombre: 'Saurio bruto', desc: '', vida: 120, ataque: 11, alcance: 1.2, vel: 3.2, cd: 1.3, era: 2 },
   chaman: { nombre: 'Chamán saurio', desc: '', vida: 60, ataque: 12, alcance: 6, vel: 3.4, cd: 1.8, distancia: true, era: 3 },
   varano: { nombre: 'Jinete de varano', desc: '', vida: 140, ataque: 15, alcance: 1.2, vel: 6.4, cd: 1, era: 4, fuerte: ['fusilero', 'mosquetero', 'ballestero'] },
+  pirata: { nombre: 'Barco pirata saurio', desc: '', vida: 90, ataque: 8, alcance: 4.5, vel: 4.2, cd: 1.6, distancia: true, vuela: true },
   wyvern: { nombre: 'Wyvern salvaje', desc: '', vida: 300, ataque: 26, alcance: 1.5, vel: 7, cd: 1.2, vuela: true, era: 5, fuerte: ['tanque', 'automata'] },
 };
 export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'jinete', 'espadachin', 'ballestero', 'ariete', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon'];
@@ -116,6 +117,9 @@ export interface Combate {
   /** Nido -> marcas de tiempo en que se repone cada huevo cogido. */
   nidos: Record<string, number[]>;
   captura: { id: number; t: number } | null;
+  /** v0.22: el Rey va en barco y estas tropas van a bordo (fuera del mapa). */
+  navegando?: boolean;
+  abordo?: Unidad[];
   /** Extras del Rey por su montura (los pone la partida cada fotograma). */
   reyExtra: { vida: number; ataque: number };
 }
@@ -175,7 +179,7 @@ export const BOTIN: Partial<Record<Recurso, number>>[] = [
 export interface Entorno {
   rey: { x: number; y: number };
   ciudad: { x: number; y: number; radio: number; nivel: number } | null;
-  torres: { x: number; y: number; nivel: number; canon?: boolean }[];
+  torres: { x: number; y: number; nivel: number; canon?: boolean; id?: string }[];
   /** Era del jugador (hordas más grandes y con enemigos nuevos) y bono de ataque de sus herrerías. */
   era?: number;
   bonoAtaque?: number;
@@ -364,7 +368,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (u.calma! > 0) u.calma! -= dt;
     // objetivo
     let obj: Unidad | 'rey' | null = null, dObj = Infinity;
-    const aggro = u.bando === 'rey' ? 8 : u.campamento ? 7 : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5;
+    const aggro = u.bando === 'rey' ? 8 : u.tipo === 'pirata' ? 18 : u.campamento ? 7 : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5;
     for (const e of c.unidades) {
       if (!hostiles(u.bando, e)) continue;
       const de = dist(u, e);
@@ -459,10 +463,10 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
 
   // --- torres ---
   for (const t of env.torres) {
-    const k = `torre${t.x},${t.y}`;
+    const k = t.id ?? `torre${t.x},${t.y}`;
     const cd = (torreCd.get(k) ?? 0) - dt;
     if (cd > 0) { torreCd.set(k, cd); continue; }
-    let mejor: Unidad | null = null, dm = (t.canon ? 13 : 9) + t.nivel;
+    let mejor: Unidad | null = null, dm = (t.canon ? 13 : 9) + t.nivel + (t.id === 'barco' ? 5 : 0);
     for (const e of c.unidades) { if (!hostiles('rey', e)) continue; const de = dist(e, t); if (de < dm) { mejor = e; dm = de; } }
     if (mejor) {
       herir(mejor, (t.canon ? 26 : 8) * (1 + 0.5 * (t.nivel - 1)) * bonoRey, sucesos);
@@ -495,6 +499,11 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     for (const clave of new Set(muertos.map((u) => u.campamento).filter(Boolean) as string[])) {
       if (c.unidades.some((u) => u.campamento === clave)) continue;
       const k = camps.find((x) => x.clave === clave);
+      if (clave.startsWith('pirata:')) {
+        const era = env.era ?? 1;
+        sucesos.push({ tipo: 'botin', texto: '☠ ¡Barcos piratas hundidos! Botín:', botin: { oro: 120 * era, hierro: 30 * era, madera: 60 } });
+        continue;
+      }
       if (clave.startsWith('paso:')) {
         c.arrasados[clave] = env.ahora + 30 * 60 * 1000;
         sucesos.push({ tipo: 'paso-tomado', texto: '', clave });
@@ -569,6 +578,12 @@ export function cogerHuevo(c: Combate, n: Nido, rey: { x: number; y: number }, a
   (c.nidos[n.clave] ??= []).push(ahora + B.REPONER_HUEVO);
   c.nidos[n.clave] = c.nidos[n.clave].filter((t) => t > ahora);
   return null;
+}
+
+// ---------------- v0.22: piratas ----------------
+/** Barcos piratas que salen al encuentro del Rey en alta mar (se tratan como un campamento flotante). */
+export function crearPiratas(c: Combate, x: number, y: number, n: number, clave: string) {
+  for (let i = 0; i < n; i++) crear(c, 'pirata', 'horda', x + Math.cos(i * 2.1) * 2, y + Math.sin(i * 2.1) * 2, { campamento: clave });
 }
 
 // ---------------- Bestias domadas en el ejército ----------------

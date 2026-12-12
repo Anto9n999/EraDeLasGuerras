@@ -131,7 +131,16 @@ export function crearUnidades() {
     for (const x of [3, 15]) { R(ctx, o, x - 1, 11, 5, 5); R(ctx, '#5a3a22', x, 12, 3, 3); R(ctx, '#c8901c', x + 1, 13, 1, 1); } // ruedas
     return c;
   })();
-  for (const [t, sp] of [['ariete', ariete], ['espadachin', espadachin], ['ballestero', ballestero], ['mosquetero', mosquetero], ['automata', automata], ['fusilero', fusilero], ['tanque', tanque],
+  const pirata = (() => {
+    const { c, ctx } = lienzo(22, 18);
+    const o = '#1a1410';
+    R(ctx, o, 10, 0, 2, 12); R(ctx, o, 3, 1, 15, 9); R(ctx, '#2a2a2a', 4, 2, 13, 7); R(ctx, '#e8e0d0', 9, 3, 3, 3); R(ctx, '#e8e0d0', 9, 6, 1, 1); R(ctx, '#e8e0d0', 11, 6, 1, 1); // vela negra con calavera
+    R(ctx, '#b8322e', 12, 0, 4, 2);
+    R(ctx, o, 0, 11, 22, 5); R(ctx, '#4a6a2a', 1, 12, 20, 3); R(ctx, '#6a8a3a', 1, 12, 20, 1); R(ctx, o, 2, 16, 18, 2); // casco de escamas
+    R(ctx, '#e8f4ff', 0, 16, 3, 1); R(ctx, '#e8f4ff', 19, 16, 3, 1);
+    return c;
+  })();
+  for (const [t, sp] of [['pirata', pirata], ['ariete', ariete], ['espadachin', espadachin], ['ballestero', ballestero], ['mosquetero', mosquetero], ['automata', automata], ['fusilero', fusilero], ['tanque', tanque],
     ['dirigible', dirigible], ['dragon', dragon], ['bruto', bruto], ['chaman', chaman], ['varano', varano], ['wyvern', wyvern]] as [TipoU, HTMLCanvasElement][])
     spriteU[t] = [sp, subir(sp)];
 

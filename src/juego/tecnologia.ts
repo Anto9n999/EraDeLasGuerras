@@ -36,8 +36,8 @@ export const TEC: Record<IdTec, DefTec> = {
   cria: { rama: 'bestias', nombre: 'Cría selectiva', desc: 'Los huevos eclosionan un 30 % antes.', coste: { comida: 300, madera: 150, oro: 200 }, tiempo: 90, era: 2, requiere: 'doma' },
   bardas: { rama: 'bestias', nombre: 'Bardas de hierro', desc: 'Las bestias de tu ejército tienen +25 % de vida y de ataque.', coste: { comida: 200, hierro: 150, oro: 250 }, tiempo: 120, era: 2, requiere: 'cria' },
   cartografia: { rama: 'navegacion', nombre: 'Cartografía', desc: 'Tu Rey camina un 15 % más rápido.', coste: { madera: 100, piedra: 50, oro: 120 }, tiempo: 45, era: 1 },
-  astilleros: { rama: 'navegacion', nombre: 'Astilleros', desc: 'Prepara el Puerto y los barcos (llegan con el mar, v0.22). +10 % de madera.', coste: { madera: 400, piedra: 100, oro: 200 }, tiempo: 90, era: 2, requiere: 'cartografia' },
-  brujula: { rama: 'navegacion', nombre: 'Brújula', desc: 'Barcos más rápidos (v0.22). Ya ahora: ves en el minimapa las fortalezas de paso.', coste: { madera: 300, hierro: 100, oro: 300 }, tiempo: 120, era: 2, requiere: 'astilleros' },
+  astilleros: { rama: 'navegacion', nombre: 'Astilleros', desc: 'Desbloquea el Puerto: navegar, comercio marítimo e islas. +10 % de madera.', coste: { madera: 400, piedra: 100, oro: 200 }, tiempo: 90, era: 2, requiere: 'cartografia' },
+  brujula: { rama: 'navegacion', nombre: 'Brújula', desc: 'Tu barco navega un 25 % más rápido y ves en el minimapa las fortalezas de paso y los tesoros de isla.', coste: { madera: 300, hierro: 100, oro: 300 }, tiempo: 120, era: 2, requiere: 'astilleros' },
 };
 export const ORDEN_TEC: IdTec[] = Object.keys(TEC) as IdTec[];
 

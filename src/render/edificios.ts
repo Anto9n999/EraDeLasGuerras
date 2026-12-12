@@ -166,6 +166,18 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     puerta(ctx, 15, 30, 4, 7);
   },
   // ---------------- Eras 2-5 ----------------
+  puerto(ctx) {
+    sombra(ctx, 1, 36, 32);
+    // muelle de tablas sobre pilotes y caseta con grúa
+    R(ctx, O, 0, 28, 34, 6); R(ctx, '#9a6b3c', 1, 29, 32, 4); for (let x = 3; x < 33; x += 4) R(ctx, '#6b4426', x, 29, 1, 4);
+    for (const x of [2, 12, 22, 31]) { R(ctx, O, x, 33, 2, 4); R(ctx, '#5a3a22', x, 33, 1, 4); }
+    muro(ctx, 3, 16, 14, 13, '#c8b896', '#9a8a6a');
+    tejado(ctx, 1, 9, 18, 8, '#3f6fa8', '#5d8fc8', '#2a4a74');
+    puerta(ctx, 8, 22, 4, 6);
+    R(ctx, O, 23, 6, 2, 23); R(ctx, '#7d5230', 24, 7, 1, 22); R(ctx, O, 23, 6, 10, 2); R(ctx, '#7d5230', 24, 6, 9, 1); R(ctx, '#d6dce4', 31, 8, 1, 8); // grúa
+    R(ctx, O, 29, 16, 5, 4); R(ctx, '#c8901c', 30, 17, 3, 2); // carga colgando
+    for (const [x, y] of [[19, 25], [26, 25]]) { R(ctx, O, x - 1, y - 1, 5, 4); R(ctx, '#8a5a30', x, y, 3, 2); } // barriles
+  },
   fundicion(ctx) {
     sombra(ctx, 2, 36, 30);
     muro(ctx, 3, 20, 20, 17, '#6e6258', '#4e443c');
