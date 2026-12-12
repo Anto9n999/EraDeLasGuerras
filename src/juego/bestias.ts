@@ -107,6 +107,7 @@ export function capacidadEstablo(eco: Economia) {
   let c = 2;
   for (const b of eco.edificios) if (b.tipo === 'criadero' && activo(b)) c += 4 * b.nivel + TC.plazasExtraCriadero(eco);
   if (eco.edificios.some((b) => b.tipo === 'fosil' && activo(b))) c += 6;
+  if (eco.reliquias?.includes('huevo_ambar')) c += 3;
   return c;
 }
 /** Huevos a la vez en la incubadora: uno por nivel de cada incubadora terminada. */

@@ -9,7 +9,7 @@ import type { Especie, Nido } from './bestias';
 
 export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' | 'raptor' | 'jefe' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo'
   | 'espadachin' | 'ballestero' | 'ariete' | 'granadero' | 'anquilosaurio' | 'catapulta' | 'artilleria' | 'mecha' | 'jinete_wyvern' | 'ornitoptero' | 'coche_blindado' | 'submarino' | 'fortaleza' | 'mosquetero' | 'automata' | 'fusilero' | 'tanque' | 'dirigible' | 'dragon'
-  | 'bruto' | 'chaman' | 'varano' | 'wyvern' | 'pirata';
+  | 'bruto' | 'chaman' | 'varano' | 'wyvern' | 'pirata' | 'dragon_ancestral' | 'kraken' | 'leviatan';
 export type Bando = 'rey' | 'horda' | 'salvaje';
 export interface DefU {
   nombre: string; desc: string; vida: number; ataque: number; alcance: number; vel: number; cd: number;
@@ -62,6 +62,9 @@ export const DEFU: Record<TipoU, DefU> = {
   bruto: { nombre: 'Saurio bruto', desc: '', vida: 120, ataque: 11, alcance: 1.2, vel: 3.2, cd: 1.3, era: 2 },
   chaman: { nombre: 'Chamán saurio', desc: '', vida: 60, ataque: 12, alcance: 6, vel: 3.4, cd: 1.8, distancia: true, era: 3 },
   varano: { nombre: 'Jinete de varano', desc: '', vida: 140, ataque: 15, alcance: 1.2, vel: 6.4, cd: 1, era: 4, fuerte: ['fusilero', 'mosquetero', 'ballestero'] },
+  dragon_ancestral: { nombre: 'Dragón ancestral', desc: '', vida: 5000, ataque: 55, alcance: 3.5, vel: 4.2, cd: 1.6, vuela: true, distancia: true },
+  kraken: { nombre: 'Kraken', desc: '', vida: 4000, ataque: 45, alcance: 4, vel: 3.2, cd: 1.8, vuela: true, distancia: true },
+  leviatan: { nombre: 'Leviatán', desc: '', vida: 7000, ataque: 62, alcance: 4.5, vel: 3.6, cd: 2, vuela: true, distancia: true },
   pirata: { nombre: 'Barco pirata saurio', desc: '', vida: 90, ataque: 8, alcance: 4.5, vel: 4.2, cd: 1.6, distancia: true, vuela: true },
   wyvern: { nombre: 'Wyvern salvaje', desc: '', vida: 300, ataque: 26, alcance: 1.5, vel: 7, cd: 1.2, vuela: true, era: 5, fuerte: ['tanque', 'automata'] },
 };
@@ -178,6 +181,10 @@ const GUARDIAS: TipoU[][] = [
   ['saqueador', 'saqueador', 'saqueador', 'lanzador', 'lanzador', 'raptor', 'raptor', 'jefe'],
   // 4: guarnición de una fortaleza de paso
   ['saqueador', 'saqueador', 'saqueador', 'saqueador', 'lanzador', 'lanzador', 'lanzador', 'raptor', 'raptor', 'raptor', 'jefe', 'jefe'],
+  // 5-7: jefes de mundo (v0.26b)
+  ['dragon_ancestral', 'raptor', 'raptor', 'raptor'],
+  ['kraken'],
+  ['leviatan', 'pirata', 'pirata'],
 ];
 export const BOTIN: Partial<Record<Recurso, number>>[] = [
   { comida: 60, madera: 60, oro: 40 },
@@ -197,11 +204,13 @@ export interface Entorno {
   transitable: (x: number, y: number) => boolean;
   /** Tipo de casilla (para saber qué bestia anida dónde). Sin él no hay nidos. */
   tipoEn?: (x: number, y: number) => number;
+  /** v0.26b: migraciones (primavera y otoño): más bestias en cada nido. */
+  migracion?: boolean;
   /** v0.20c: fortalezas de paso cercanas (se defienden como campamentos de nivel 4; al vaciarlas se toma el paso). */
   pasos?: Campamento[];
   ahora: number; // ms (Date.now)
 }
-export type TipoSuceso = 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado';
+export type TipoSuceso = 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'jefe' | 'ruina';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
   especie?: Especie; rareza?: number; bestia?: number; clave?: string;
@@ -319,7 +328,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   for (const n of nidos) {
     if ((c.arrasados[n.clave] ?? 0) > env.ahora) continue;
     if (dist(n, rey) >= 45 || c.unidades.some((u) => u.nido === n.clave)) continue;
-    const num = B.DEFE[n.especie].manada + n.nivel;
+    const num = B.DEFE[n.especie].manada + n.nivel + (env.migracion ? 2 : 0);
     for (let i = 0; i < num; i++) {
       const a = (i / num) * Math.PI * 2, rareza = B.rarezaSalvaje();
       crear(c, n.especie, 'salvaje', n.x + Math.cos(a) * 2.5, n.y + Math.sin(a) * 2, { nido: n.clave, rareza, mult: B.MULT_RAREZA[rareza] });
@@ -378,7 +387,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (u.calma! > 0) u.calma! -= dt;
     // objetivo
     let obj: Unidad | 'rey' | null = null, dObj = Infinity;
-    const aggro = u.bando === 'rey' ? 8 : u.tipo === 'pirata' ? 18 : u.campamento ? 7 : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5;
+    const aggro = u.bando === 'rey' ? 8 : u.tipo === 'pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan' || u.tipo === 'dragon_ancestral' ? 18 : u.campamento ? 7 : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5;
     for (const e of c.unidades) {
       if (!hostiles(u.bando, e)) continue;
       const de = dist(u, e);
@@ -519,6 +528,11 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     for (const clave of new Set(muertos.map((u) => u.campamento).filter(Boolean) as string[])) {
       if (c.unidades.some((u) => u.campamento === clave)) continue;
       const k = camps.find((x) => x.clave === clave);
+      if (clave.startsWith('jefe:') || clave.startsWith('ruina:')) {
+        c.arrasados[clave] = env.ahora + (clave.startsWith('jefe:') ? 2 : 3) * 60 * 60 * 1000;
+        sucesos.push({ tipo: clave.startsWith('jefe:') ? 'jefe' : 'ruina', texto: '', clave });
+        continue;
+      }
       if (clave.startsWith('pirata:')) {
         const era = env.era ?? 1;
         sucesos.push({ tipo: 'botin', texto: '☠ ¡Barcos piratas hundidos! Botín:', botin: { oro: 120 * era, hierro: 30 * era, madera: 60 } });

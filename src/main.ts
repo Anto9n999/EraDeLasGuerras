@@ -27,10 +27,11 @@ import * as TC from './juego/tecnologia';
 import * as MAR from './juego/mar';
 import * as ET from './juego/eter';
 import * as CL from './juego/clima';
+import * as LY from './juego/leyendas';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
 
-export const VERSION = 'v0.26';
+export const VERSION = 'v0.26b';
 
 const $ = <H extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as H;
 
@@ -199,9 +200,18 @@ function actualizarClima() {
   const ie = CL.indiceEstacion(t);
   if (estacionVista >= 0 && ie !== estacionVista) {
     const est = CL.estacionDe(t);
+    invasionDeTemporada(est);
     avisar(`🍂 Llega ${est === 'otono' ? 'el otoño' : est === 'invierno' ? 'el invierno' : est === 'verano' ? 'el verano' : 'la primavera'}: ${est === 'invierno' ? 'las cosechas bajan un 25 %' : est === 'primavera' ? 'las cosechas suben un 15 %' : est === 'otono' ? 'cosechas +10 % y llueve más' : 'tiempo despejado'}.`, '');
   }
   estacionVista = ie;
+}
+/** v0.26b: al cambiar de estación llega una invasión (horda más grande, pronto). */
+function invasionDeTemporada(est: CL.Estacion) {
+  if (!estado.ciudad) return;
+  const h = estado.mil.horda;
+  h.proxima = Math.min(h.proxima, 25);
+  h.oleada += 2;
+  avisar(`⚔ ¡Invasión de ${CL.NOMBRE_ESTACION[est].toLowerCase()}! Una horda más grande de lo normal llega en 25 s.`, 'mal');
 }
 const gotas: { x: number; y: number; v: number }[] = [];
 function dibujarClima() {
@@ -1281,6 +1291,70 @@ function dibujarVias() {
 }
 // ---------------- v0.25: santuarios de éter (solo volando) ----------------
 const santuariosCerca = (r: number) => ET.santuariosEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn).filter((z) => (estado.mil.arrasados[z.clave] ?? 0) <= Date.now());
+// ---------------- v0.26b: jefes de mundo y ruinas ----------------
+/** Guaridas y ruinas cerca del Rey que se defienden (los jefes marinos solo si vas en barco). */
+function leyendasCerca(): C.Campamento[] {
+  const r = estado.rey, R = 60;
+  const jefes = LY.guaridasEn(r.x - R, r.y - R, r.x + R, r.y + R, M.tipoEn).filter((g) => !LY.jefeMarino(g.jefe) || estado.mil.navegando);
+  return [...jefes, ...LY.ruinasEn(r.x - R, r.y - R, r.x + R, r.y + R, M.tipoEn)];
+}
+function leyendasVisibles(): (LY.Guarida | LY.Ruina)[] {
+  if (cam.s < 1.2) return [];
+  const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6;
+  return [...LY.guaridasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn), ...LY.ruinasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn)];
+}
+function dibujarLeyenda(l: LY.Guarida | LY.Ruina) {
+  const s = cam.s, [x, y] = aPantalla(cam, l.x, l.y), k = Math.max(1, s / 16);
+  const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(h * k)); };
+  const vencida = (estado.mil.arrasados[l.clave] ?? 0) > Date.now();
+  if ('jefe' in l) {
+    if (LY.jefeMarino(l.jefe)) { // remolino en el mar
+      ctx.save(); ctx.strokeStyle = vencida ? 'rgba(200,230,255,0.25)' : 'rgba(30,20,60,0.6)'; ctx.lineWidth = 2 * k;
+      for (let i = 1; i <= 3; i++) { ctx.beginPath(); ctx.arc(x, y, i * 6 * k, performance.now() / 600 + i, performance.now() / 600 + i + 4.5); ctx.stroke(); }
+      ctx.restore();
+    } else { // roca negra con calavera
+      px(-14, -10, 28, 14, '#1a1410'); px(-12, -12, 24, 4, '#3a3229'); px(-13, -9, 26, 11, '#4a4440');
+      px(-4, -8, 8, 7, '#e8e0d0'); px(-3, -6, 2, 2, '#1a1410'); px(1, -6, 2, 2, '#1a1410'); px(-2, -2, 4, 1, '#1a1410');
+      if (!vencida) px(10, -16, 3, 3, '#ff7a2a');
+    }
+    if (s >= 2) rotulo(`${l.nombre}${vencida ? ' · vencido' : ''}`, x, y - 20 * k, 12, vencida ? '#9a9a9a' : '#ff9a80');
+    return;
+  }
+  // ruina: columnas rotas
+  for (const [ax, h] of [[-12, 14], [-5, 9], [2, 16], [9, 6]] as [number, number][]) { px(ax - 1, -h - 1, 6, h + 1, '#3a3229'); px(ax, -h, 4, h, '#c8bca8'); px(ax, -h, 1, h, '#e8dcc8'); }
+  px(-14, 0, 28, 3, '#3a3229'); px(-13, 0, 26, 2, '#a89c88');
+  if (s >= 2) rotulo(`${l.nombre}${vencida ? ' · explorada' : ' · ruinas'}`, x, y - 22 * k, 12, vencida ? '#9a9a9a' : '#e8d8a0');
+}
+function premioLeyenda(tipo: 'jefe' | 'ruina', clave: string) {
+  const eco = estado.eco, c = estado.ciudad, cap = c ? E.capacidad(eco, c) : 1e9, r = estado.rey;
+  const dar = (b: Partial<Record<E.Recurso, number>>) => { for (const k of E.RECURSOS) if (b[k]) eco.rec[k] = k === 'oro' ? eco.rec[k] + b[k]! : Math.min(Math.max(cap, eco.rec[k]), eco.rec[k] + b[k]!); };
+  const tengo = (eco.reliquias ??= []);
+  A.sonar('victoria');
+  if (tipo === 'jefe') {
+    const g = LY.guaridasEn(r.x - 120, r.y - 120, r.x + 120, r.y + 120, M.tipoEn).find((q) => q.clave === clave);
+    if (!g) return;
+    dar(LY.BOTIN_JEFE[g.jefe]);
+    const rel = LY.reliquiaDeJefe(g.jefe);
+    const nueva = !tengo.includes(rel);
+    if (nueva) tengo.push(rel);
+    avisar(`🐉 ¡Has vencido al ${LY.NOMBRE_JEFE[g.jefe]}! Botín: ${E.RECURSOS.filter((k) => LY.BOTIN_JEFE[g.jefe][k]).map((k) => `+${LY.BOTIN_JEFE[g.jefe][k]} ${E.NOMBRE_RECURSO[k].toLowerCase()}`).join(', ')}${nueva ? `. Reliquia: ${LY.RELIQUIA[rel].nombre} (${LY.RELIQUIA[rel].desc})` : ''}. Vuelve en 2 horas.`, 'bien');
+  } else {
+    const p = LY.premioRuina(clave, tengo);
+    if ('reliquia' in p) { tengo.push(p.reliquia); avisar(`🏺 ¡Ruinas exploradas! Encuentras una reliquia: ${LY.RELIQUIA[p.reliquia].nombre} (${LY.RELIQUIA[p.reliquia].desc}).`, 'bien'); }
+    else {
+      const s = TC.inv(eco);
+      const libre = TC.ORDEN_TEC.find((id) => !s.hechas.includes(id) && (!TC.TEC[id].requiere || s.hechas.includes(TC.TEC[id].requiere!)));
+      if (libre) { s.hechas.push(libre); if (s.actual?.id === libre) s.actual = null; avisar(`📜 ¡Ruinas exploradas! Encuentras los planos de «${TC.TEC[libre].nombre}»: ya lo sabes, sin investigar.`, 'bien'); }
+      else { dar({ oro: 1500 }); avisar('📜 ¡Ruinas exploradas! Planos que ya conocías: los vendes por 1500 de oro.', 'bien'); }
+    }
+  }
+  firmaPanel = '';
+  guardar();
+}
+function panelReliquias() {
+  const l = estado.eco.reliquias ?? [];
+  return `<h3 class="tec-titulo">🏺 Reliquias (${l.length}/${Object.keys(LY.RELIQUIA).length})</h3>${l.length ? `<div class="dato">${l.map((id) => `<b>${LY.RELIQUIA[id as LY.IdReliquia]?.nombre ?? id}</b>: ${LY.RELIQUIA[id as LY.IdReliquia]?.desc ?? ''}`).join('<br>')}</div>` : '<p class="sub">Explora ruinas antiguas (vence a sus guardianes) y derrota a los jefes del mundo para conseguirlas.</p>'}`;
+}
 function santuariosVisibles() {
   if (cam.s < 1.5) return [];
   const w = cam.W / 2 / cam.s + 4, h = cam.H / 2 / cam.s + 4;
@@ -2040,7 +2114,7 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'garaje') cuerpo += panelCuartel('garaje');
     if (b.obra <= 0 && b.tipo === 'puerto' && E.eraDe(estado.eco) >= 4) cuerpo += panelCuartel('puerto');
     if (b.obra <= 0 && b.tipo === 'estacion') cuerpo += panelEstacion(b);
-    if (b.obra <= 0 && b.tipo === 'biblioteca') cuerpo += panelBiblioteca() + panelTecnologia();
+    if (b.obra <= 0 && b.tipo === 'biblioteca') cuerpo += panelBiblioteca() + panelTecnologia() + panelReliquias();
     if (b.obra <= 0 && b.tipo === 'herreria') cuerpo += `<div class="dato">Tus tropas y torres pegan <b>+${Math.round((E.bonoAtaque(eco) - 1) * 100)} %</b></div>`;
     if (b.obra <= 0 && b.tipo === 'forja') cuerpo += `<div class="dato">Producción de la ciudad <b>+${Math.round((E.bonoProduccion(eco) - 1) * 100)} %</b></div>`;
     if (b.obra <= 0 && b.tipo === 'torre') cuerpo += `<div class="dato">Alcance <b>${9 + b.nivel} casillas</b> · daño <b>${(8 * (1 + 0.5 * (b.nivel - 1)) * E.bonoAtaque(eco)).toFixed(0)}</b> cada 1,2 s</div>`;
@@ -2203,7 +2277,7 @@ function actualizar(dt: number) {
     dx /= Math.max(1, m); dy /= Math.max(1, m);
     const ex = B.extrasRey(estado.establo), t = M.tipoEn(r.x, r.y), nav = !!estado.mil.navegando;
     const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.VELOCIDAD[t]) : M.VELOCIDAD[t];
-    const vel = (VEL_REY * (correr ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel);
+    const vel = (VEL_REY * (correr ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1);
     const nx = r.x + dx * vel * dt, ny = r.y + dy * vel * dt;
     const pisa = (x: number, y: number) => (nav ? MAR.navegable(M.tipoEn(x, y)) : M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y));
     if (pisa(nx, r.y)) r.x = nx; else cambiarAguaTierra(nx, r.y);
@@ -2392,6 +2466,7 @@ function dibujar() {
   for (const p of pasosVisibles()) objs.push({ y: p.y + 1, f: () => dibujarPaso(p) });
   for (const t of tesorosVisibles()) objs.push({ y: t.y + 0.5, f: () => dibujarTesoro(t) });
   for (const z of santuariosVisibles()) objs.push({ y: z.y + 0.5, f: () => dibujarSantuario(z) });
+  for (const l of leyendasVisibles()) objs.push({ y: l.y + 0.5, f: () => dibujarLeyenda(l) });
   for (const n of nidosVisibles()) objs.push({ y: n.y + 0.6, f: () => dibujarNido(n) });
   for (const k of caravanas) { const p = CO.posicionCaravana(k, Date.now()); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
   if (c) objs.push({ y: c.y + 1.5, f: () => dibujarCastillo(c) });
@@ -2756,8 +2831,9 @@ function desembarcar(x: number, y: number, silencio = false) {
 function actualizarMar(dt: number) {
   const m = estado.mil, r = estado.rey;
   // piratas: solo en el agua
-  if (m.unidades.some((u) => u.tipo === 'pirata')) m.unidades = m.unidades.filter((u) => u.tipo !== 'pirata' || MAR.navegable(M.tipoEn(u.x, u.y)) || !m.navegando);
-  if (!m.navegando) { m.unidades = m.unidades.filter((u) => u.tipo !== 'pirata'); piratasT = 0; }
+  const marino = (u: Unidad) => u.tipo === 'pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan';
+  if (m.unidades.some(marino)) m.unidades = m.unidades.filter((u) => !marino(u) || MAR.navegable(M.tipoEn(u.x, u.y)) || !m.navegando);
+  if (!m.navegando) { m.unidades = m.unidades.filter((u) => !marino(u)); piratasT = 0; }
   else if (!m.unidades.some((u) => u.tipo === 'pirata') && MAR.altaMar(r.x, r.y, M.tipoEn)) {
     piratasT += dt;
     if (piratasT >= MAR.ESPERA_PIRATAS) {
@@ -2869,7 +2945,8 @@ function actualizarCombate(dt: number) {
     cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 1 } : null,
     transitable,
     tipoEn: M.tipoEn,
-    pasos: pasosHostiles(),
+    pasos: [...pasosHostiles(), ...leyendasCerca()],
+    migracion: ['primavera', 'otono'].includes(CL.estacionDe(Date.now())),
     ahora: Date.now(),
   }, dt);
   actualizarMar(dt);
@@ -2883,6 +2960,7 @@ function actualizarCombate(dt: number) {
   }
   for (const s of sucesos) {
     if (s.tipo === 'paso-tomado') { pasoTomado(s.clave!); continue; }
+    if (s.tipo === 'jefe' || s.tipo === 'ruina') { premioLeyenda(s.tipo, s.clave!); continue; }
     if (s.tipo === 'golpe') {
       if (!s.desde) continue;
       const [x, y] = aPantalla(cam, s.desde.x, s.desde.y);
@@ -3631,6 +3709,7 @@ async function iniciar() {
     responder: (id: number, si: boolean) => N.responderTratado(id, si), asaltable: () => caravanaAsaltable()?.id ?? null,
     motivo: (uid: string) => { const c = vecinas.find((v) => v.uid === uid); return c ? motivoNoAsaltarLejano(c) : 'no está'; },
     clima: (tiempo?: CL.Tiempo, luz?: number) => { climaForzado.tiempo = tiempo; climaForzado.luz = luz; climaT = 0; },
+    leyendas: (r: number) => ({ jefes: LY.guaridasEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn), ruinas: LY.ruinasEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn) }),
     santuarios: (r: number) => ET.santuariosEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn),
     mar: { piratasYa: () => { piratasT = MAR.ESPERA_PIRATAS; }, tesoros: (r: number) => MAR.tesorosEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn) },
     pasosCerca: (r = 60) => pasosCerca(r), duenosPasos: () => refrescarPasos().then(() => [...duenosPasos.values()]),

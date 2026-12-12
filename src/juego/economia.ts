@@ -72,12 +72,14 @@ export function bonoProduccion(e: Economia) {
 export function bonoAtaque(e: Economia) {
   let n = 0, aca = 0;
   for (const b of e.edificios) if (activo(b)) { if (b.tipo === 'herreria') n += b.nivel; if (b.tipo === 'academia') aca += b.nivel; }
-  return 1 + Math.min(0.6, 0.12 * n) + 0.08 * aca + TC.bonoAtaqueTec(e) + (tiene(e, 'coloso') ? 0.2 : 0);
+  return 1 + Math.min(0.6, 0.12 * n) + 0.08 * aca + TC.bonoAtaqueTec(e) + (tiene(e, 'coloso') ? 0.2 : 0) + (reliq(e, 'corona_saurio') ? 0.1 : 0);
 }
 /** v0.26: ¿tiene esta maravilla (u otro edificio) terminada? */
 export const tiene = (e: Economia, t: TipoEd) => e.edificios.some((b) => b.tipo === t && activo(b));
 /** v0.26: defensa de las maravillas. */
-export const defensaMaravillas = (e: Economia) => (tiene(e, 'coloso') ? 150 : 0) + (tiene(e, 'faro') ? 50 : 0);
+export const defensaMaravillas = (e: Economia) => (tiene(e, 'coloso') ? 150 : 0) + (tiene(e, 'faro') ? 50 : 0) + (reliq(e, 'escama_dragon') ? 100 : 0);
+/** v0.26b: ¿tiene esta reliquia? */
+export const reliq = (e: Economia, id: string) => !!e.reliquias?.includes(id);
 /** v0.26: clima (lo pone la partida cada fotograma; en los tests vale 1). */
 let climaComida = 1;
 export const ponerClima = (comida: number) => { climaComida = comida; };
@@ -150,7 +152,7 @@ export const NIVEL_MAX = 3;
 
 export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number }
 export interface Ciudad { nombre: string; x: number; y: number; radio: number; nivel: number }
-export interface Economia { rec: Record<Recurso, number>; poblacion: number; edificios: Edificio[]; sigId: number; crece: number; soldados?: number; fieras?: number; era?: number; /** casillas de camino (claves de caminos.ts) */ caminos?: number[]; /** v0.24: puentes y túneles (claves) */ puentes?: number[]; /** v0.24: vías de tren a otras ciudades */ vias?: { x: number; y: number; nombre: string }[]; /** v0.21: árbol tecnológico */ tec?: Investigacion }
+export interface Economia { rec: Record<Recurso, number>; poblacion: number; edificios: Edificio[]; sigId: number; crece: number; soldados?: number; fieras?: number; era?: number; /** casillas de camino (claves de caminos.ts) */ caminos?: number[]; /** v0.24: puentes y túneles (claves) */ puentes?: number[]; /** v0.24: vías de tren a otras ciudades */ vias?: { x: number; y: number; nombre: string }[]; /** v0.21: árbol tecnológico */ tec?: Investigacion; /** v0.26b: reliquias conseguidas */ reliquias?: string[] }
 
 export const CASTILLO: { radio: number; vivienda: number; coste: Coste }[] = [
   { radio: 14, vivienda: 10, coste: {} },
@@ -268,11 +270,11 @@ export function motivoNoEdificio(e: Economia, tipo: TipoEd, nivelCastillo = 99):
 /** Variación neta por minuto de cada recurso. */
 export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
   const t: Record<Recurso, number> = { comida: 0, madera: 0, piedra: 0, hierro: 0, carbon: 0, cobre: 0, laton: 0, eter: 0, oro: 0 };
-  const ef = eficiencia(e), bono = bonoProduccion(e);
+  const ef = eficiencia(e), bono = bonoProduccion(e) + (reliq(e, 'engranaje_eterno') ? 0.1 : 0) + (reliq(e, 'corazon_leviatan') ? 0.2 : 0);
   let banco = 0, fundi = 0;
   for (const b of e.edificios) {
     const p = DEF[b.tipo].produce;
-    if (p) t[p.r] += produccionEd(b) * ef * (bono + TC.bonoRecurso(e, p.r));
+    if (p) t[p.r] += produccionEd(b) * ef * (bono + TC.bonoRecurso(e, p.r) + (p.r === 'comida' && reliq(e, 'cuerno_abundancia') ? 0.15 : 0));
     if (b.tipo === 'banco' && activo(b)) banco += b.nivel;
     if (b.tipo === 'fundicion' && activo(b)) fundi += b.nivel;
     if (b.tipo === 'puerto' && activo(b)) t.oro += 12 * b.nivel;
@@ -284,7 +286,7 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
   t.hierro *= 1 + 0.25 * fundi;
   if (t.comida > 0) t.comida *= climaComida;
   t.comida -= e.poblacion * 0.5 + (e.soldados ?? 0) * 0.3 + (e.fieras ?? 0) * 0.4;
-  t.oro += e.poblacion * 0.6 * (1 + 0.3 * banco + TC.bonoImpuestos(e)) * factorFelicidad(e) + ciudad.nivel * 5;
+  t.oro += e.poblacion * 0.6 * (1 + 0.3 * banco + TC.bonoImpuestos(e) + (reliq(e, 'tablilla_oro') ? 0.1 : 0)) * factorFelicidad(e) + ciudad.nivel * 5 + (reliq(e, 'perla_kraken') ? 20 : 0);
   return t;
 }
 
