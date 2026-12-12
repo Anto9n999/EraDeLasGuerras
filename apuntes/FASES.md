@@ -3,7 +3,7 @@
   Juego:    https://anto9n999.github.io/EraDeLasGuerras/
   Proyecto: Desktop\Jueguitos\EraDeLasGuerras
   Mapa mental: Desktop\Mapa_Mental_Era_de_las_Guerras.html
-  Actualizado: 12-12-2026 noche (publicada la v0.27)
+  Actualizado: 12-12-2026 noche (publicada la v0.28)
 =====================================================================
 
 CÓMO USARLO
@@ -151,6 +151,13 @@ CÓMO USARLO
          que le acompañan (General +15 % ataque, Domadora bestias
          +25 %, Inventor +12 % producción), grito de guerra (T) y
          linaje: si el Rey cae, reina su heredero (Aldric II…).
+
+  v0.28  TEMPORADAS: cada 14 días una temporada nueva; puntos por
+         enemigos, hordas, campamentos, capturas, tesoros, ruinas,
+         pasos, jefes y logros. Clasificación de reyes y de alianzas
+         en Reinos → Temporada. 20 logros con premio y estadísticas
+         del reino en «Mi Rey». Música nueva (mercado, exploración,
+         cosecha y olas del mar) según dónde esté tu Rey.
 
   NOTA: como la v0.18 fue lo de arriba, las fases de abajo se han
   corrido un número (PvP completo = v0.19, etc.).
@@ -347,6 +354,10 @@ Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
 primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
 
 Fase 27 (v0.28) — larga duración:
+- (HECHO en v0.28: 20 logros con premio, estadísticas del reino (en
+  «Mi Rey»), temporadas de 14 días con clasificación de reyes y de
+  alianzas (Reinos → Temporada) y música CC0 según dónde estás:
+  ciudad, campo, cosecha y mar. FASE COMPLETA.)
 - Logros con recompensas.
 - Temporadas con objetivos y clasificación por alianzas y jugadores.
 - Estadísticas del reino.
