@@ -8,7 +8,7 @@ import * as B from './bestias';
 import type { Especie, Nido } from './bestias';
 
 export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' | 'raptor' | 'jefe' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo'
-  | 'espadachin' | 'ballestero' | 'mosquetero' | 'automata' | 'fusilero' | 'tanque' | 'dirigible' | 'dragon'
+  | 'espadachin' | 'ballestero' | 'ariete' | 'mosquetero' | 'automata' | 'fusilero' | 'tanque' | 'dirigible' | 'dragon'
   | 'bruto' | 'chaman' | 'varano' | 'wyvern';
 export type Bando = 'rey' | 'horda' | 'salvaje';
 export interface DefU {
@@ -16,6 +16,10 @@ export interface DefU {
   coste?: Coste; entreno?: number; fuerte?: TipoU[]; distancia?: boolean; montura?: boolean; vuela?: boolean;
   /** Era en la que se desbloquea (tropas del jugador) o a partir de la que aparece en las hordas (enemigos). */
   era?: number;
+  /** v0.21: avance que hay que investigar para entrenarla. */
+  tec?: import('./tecnologia').IdTec;
+  /** v0.21: multiplica su fuerza al asaltar ciudades (arietes). */
+  asedio?: number;
   /** Edificio donde se entrena (cuartel si no se dice). */
   en?: 'cuartel' | 'hangar';
 }
@@ -34,6 +38,7 @@ export const DEFU: Record<TipoU, DefU> = {
   // --- Era 2 · Hierro ---
   espadachin: { nombre: 'Espadachín', desc: 'Armadura de hierro y espada: aguanta en primera línea.', vida: 80, ataque: 10, alcance: 1.1, vel: 4, cd: 1, coste: { comida: 45, hierro: 25, oro: 15 }, entreno: 12, era: 2, fuerte: ['saqueador', 'bruto', 'lancero'] },
   ballestero: { nombre: 'Ballestero', desc: 'Dispara virotes que atraviesan escamas. Lento recargando.', vida: 38, ataque: 11, alcance: 6, vel: 4, cd: 1.8, coste: { comida: 35, madera: 40, hierro: 15 }, entreno: 12, era: 2, distancia: true, fuerte: ['jinete', 'raptor', 'varano'] },
+  ariete: { nombre: 'Ariete', desc: 'Tronco con cabeza de hierro bajo un tejadillo. Flojo en campo abierto, pero cuenta el TRIPLE al asaltar ciudades.', vida: 260, ataque: 4, alcance: 1.2, vel: 2.6, cd: 2, coste: { madera: 200, hierro: 60, oro: 60 }, entreno: 18, era: 2, tec: 'asedio', asedio: 3 },
   // --- Era 3 · Vapor ---
   mosquetero: { nombre: 'Mosquetero', desc: 'Pólvora y latón: dispara lejos y fuerte.', vida: 50, ataque: 16, alcance: 7, vel: 4.2, cd: 2, coste: { comida: 50, hierro: 40, oro: 40 }, entreno: 14, era: 3, distancia: true, fuerte: ['bruto', 'chaman', 'iguana'] },
   automata: { nombre: 'Autómata de vapor', desc: 'Soldado de engranajes: no come, no se cansa y tiene mucha vida.', vida: 220, ataque: 14, alcance: 1.3, vel: 3.2, cd: 1.3, coste: { hierro: 120, oro: 80 }, entreno: 20, era: 3, fuerte: ['saqueador', 'jefe', 'bruto'] },
@@ -49,7 +54,7 @@ export const DEFU: Record<TipoU, DefU> = {
   varano: { nombre: 'Jinete de varano', desc: '', vida: 140, ataque: 15, alcance: 1.2, vel: 6.4, cd: 1, era: 4, fuerte: ['fusilero', 'mosquetero', 'ballestero'] },
   wyvern: { nombre: 'Wyvern salvaje', desc: '', vida: 300, ataque: 26, alcance: 1.5, vel: 7, cd: 1.2, vuela: true, era: 5, fuerte: ['tanque', 'automata'] },
 };
-export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'jinete', 'espadachin', 'ballestero', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon'];
+export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'jinete', 'espadachin', 'ballestero', 'ariete', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon'];
 /** Enemigos posibles en una horda según la era del jugador (se van sumando). */
 export function tiposHorda(era: number): TipoU[] {
   return (['saqueador', 'lanzador', 'raptor', 'bruto', 'chaman', 'varano', 'wyvern'] as TipoU[]).filter((t) => (DEFU[t].era ?? 1) <= era);
@@ -567,8 +572,8 @@ export function cogerHuevo(c: Combate, n: Nido, rey: { x: number; y: number }, a
 }
 
 // ---------------- Bestias domadas en el ejército ----------------
-export function alistarBestia(c: Combate, b: { id: number; especie: Especie; rareza: number }, x: number, y: number) {
-  return crear(c, b.especie, 'rey', x, y, { bestia: b.id, rareza: b.rareza, mult: B.MULT_RAREZA[b.rareza] });
+export function alistarBestia(c: Combate, b: { id: number; especie: Especie; rareza: number }, x: number, y: number, extra = 1) {
+  return crear(c, b.especie, 'rey', x, y, { bestia: b.id, rareza: b.rareza, mult: B.MULT_RAREZA[b.rareza] * extra });
 }
 export function retirarBestia(c: Combate, id: number) {
   c.unidades = c.unidades.filter((u) => u.bestia !== id);

@@ -1,6 +1,8 @@
 // Economía de la ciudad-estado: recursos, edificios, población. Funciones puras (sin DOM) para poder probarlas
 // y, más adelante, ejecutarlas en el host de la partida online.
 import { T } from '../mundo/mundo';
+import * as TC from './tecnologia';
+import type { Investigacion, IdTec } from './tecnologia';
 
 export type Recurso = 'comida' | 'madera' | 'piedra' | 'hierro' | 'oro';
 export const RECURSOS: Recurso[] = ['comida', 'madera', 'piedra', 'hierro', 'oro'];
@@ -8,7 +10,7 @@ export const NOMBRE_RECURSO: Record<Recurso, string> = { comida: 'Comida', mader
 export type Coste = Partial<Record<Recurso, number>>;
 
 export type TipoEd = 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'almacen' | 'mercado' | 'cuartel' | 'torre' | 'criadero' | 'incubadora'
-  | 'biblioteca' | 'herreria' | 'forja' | 'canon' | 'fabrica' | 'banco' | 'hangar' | 'reloj' | 'embajada';
+  | 'biblioteca' | 'herreria' | 'forja' | 'canon' | 'fabrica' | 'banco' | 'hangar' | 'reloj' | 'embajada' | 'fundicion' | 'academia' | 'muralla';
 
 export interface DefEd {
   nombre: string;
@@ -59,10 +61,12 @@ export function bonoProduccion(e: Economia) {
 }
 /** Multiplicador de ataque de tus tropas: herrerías (+12 % por nivel, sin pasar de +60 %). */
 export function bonoAtaque(e: Economia) {
-  let n = 0;
-  for (const b of e.edificios) if (activo(b) && b.tipo === 'herreria') n += b.nivel;
-  return 1 + Math.min(0.6, 0.12 * n);
+  let n = 0, aca = 0;
+  for (const b of e.edificios) if (activo(b)) { if (b.tipo === 'herreria') n += b.nivel; if (b.tipo === 'academia') aca += b.nivel; }
+  return 1 + Math.min(0.6, 0.12 * n) + 0.08 * aca + TC.bonoAtaqueTec(e);
 }
+/** v0.21: defensa extra de la muralla (+60 por nivel). */
+export const defensaMuralla = (e: Economia) => e.edificios.filter((b) => b.tipo === 'muralla' && activo(b)).reduce((a, b) => a + 60 * b.nivel, 0);
 
 export const DEF: Record<TipoEd, DefEd> = {
   casa: { nombre: 'Casa', desc: 'Aloja a 8 ciudadanos. Cada ciudadano paga impuestos en oro.', coste: { madera: 30 }, obra: 8, trabajadores: 0, vivienda: 8 },
@@ -89,6 +93,9 @@ export const DEF: Record<TipoEd, DefEd> = {
   criadero: { nombre: 'Criadero de reptiles', desc: 'Corral para tus bestias: +4 plazas por nivel. Las parejas de la misma especie ponen huevos. Desde aquí se montan y se mandan al ejército.', coste: { madera: 120, piedra: 60, oro: 40 }, obra: 20, trabajadores: 3 },
   incubadora: { nombre: 'Incubadora de vapor', desc: 'Empolla huevos de bestia (90 s). Cada nivel añade un hueco y sube la probabilidad de crías raras y legendarias.', coste: { madera: 80, piedra: 100, hierro: 20 }, obra: 22, trabajadores: 2 },
   embajada: { nombre: 'Embajada', desc: 'Diplomáticos y espías: +2 tratados a la vez por nivel (sin ella, 2) y ves la defensa exacta de los demás reinos (sin ella, aproximada).', coste: { madera: 120, piedra: 80, oro: 80 }, obra: 18, trabajadores: 2, unico: true },
+  fundicion: { nombre: 'Fundición', desc: 'Altos hornos: +25 % del hierro de toda la ciudad por nivel.', coste: { madera: 200, piedra: 300, hierro: 50 }, obra: 26, trabajadores: 3, era: 2 },
+  academia: { nombre: 'Academia de oficiales', desc: 'Forma oficiales: +8 % de ataque para todo tu ejército por nivel.', coste: { madera: 250, piedra: 250, hierro: 80, oro: 150 }, obra: 28, trabajadores: 3, era: 2, unico: true },
+  muralla: { nombre: 'Muralla', desc: 'Rodea tu territorio con una muralla con puertas: +60 de defensa por nivel y las hordas saquean la mitad.', coste: { piedra: 800, madera: 200, hierro: 100 }, obra: 40, trabajadores: 2, era: 2, unico: true },
   biblioteca: { nombre: 'Biblioteca', desc: 'Estudia los avances de tu pueblo: desde aquí se pasa a la siguiente era (nuevos edificios y tropas).', coste: { madera: 150, piedra: 100, oro: 60 }, obra: 20, trabajadores: 2, unico: true },
   herreria: { nombre: 'Herrería', desc: 'Forja mejores armas: tus tropas y torres pegan un 12 % más por cada nivel (máx. +60 %). Entrena espadachines y ballesteros en el cuartel.', coste: { madera: 200, piedra: 150, hierro: 60 }, obra: 24, trabajadores: 3, era: 2 },
   forja: { nombre: 'Forja de vapor', desc: 'Calderas y engranajes: toda la producción de la ciudad sube un 10 % por nivel.', coste: { piedra: 300, hierro: 200, oro: 200 }, obra: 30, trabajadores: 4, era: 3 },
@@ -101,12 +108,12 @@ export const DEF: Record<TipoEd, DefEd> = {
   hangar: { nombre: 'Hangar de dirigibles', desc: 'Construye dirigibles de guerra y dragones mecánicos: vuelan por encima de acantilados y ríos.', coste: { hierro: 800, oro: 1500 }, obra: 40, trabajadores: 6, era: 5 },
   reloj: { nombre: 'Gran Reloj', desc: 'MARAVILLA del mundo (solo una por ciudad): +25 % de producción, +100 de defensa y todos los reyes conectados lo verán. La obra más cara del juego.', coste: { piedra: 3000, hierro: 2000, oro: 8000 }, obra: 120, trabajadores: 10, era: 5, unico: true },
 };
-export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada'];
+export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla'];
 export const NIVEL_MAX = 3;
 
 export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number }
 export interface Ciudad { nombre: string; x: number; y: number; radio: number; nivel: number }
-export interface Economia { rec: Record<Recurso, number>; poblacion: number; edificios: Edificio[]; sigId: number; crece: number; soldados?: number; fieras?: number; era?: number; /** casillas de camino (claves de caminos.ts) */ caminos?: number[] }
+export interface Economia { rec: Record<Recurso, number>; poblacion: number; edificios: Edificio[]; sigId: number; crece: number; soldados?: number; fieras?: number; era?: number; /** casillas de camino (claves de caminos.ts) */ caminos?: number[]; /** v0.21: árbol tecnológico */ tec?: Investigacion }
 
 export const CASTILLO: { radio: number; vivienda: number; coste: Coste }[] = [
   { radio: 14, vivienda: 10, coste: {} },
@@ -165,7 +172,7 @@ export function produccionEd(b: Edificio) {
   return p.porMin * b.factor * multNivel(b.nivel) * (b.vial ?? 1);
 }
 // ---------------- Desbloqueos (todo se va abriendo poco a poco) ----------------
-export interface Requisito { ed?: TipoEd[]; casas?: number; castillo?: number }
+export interface Requisito { ed?: TipoEd[]; casas?: number; castillo?: number; tec?: IdTec }
 /** Qué hace falta (terminado) para poder construir cada edificio. Sigue el orden de la guía. */
 export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   cuartel: { ed: ['casa', 'granja', 'aserradero'] },
@@ -178,6 +185,9 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   incubadora: { ed: ['cuartel'] },
   biblioteca: { ed: ['mercado'], castillo: 2 },
   embajada: { ed: ['mercado'] },
+  fundicion: { tec: 'fundicion' },
+  academia: { tec: 'oficiales', ed: ['cuartel'] },
+  muralla: { tec: 'murallas' },
 };
 /** v0.20c: tratados que puedes tener a la vez (activos o propuestos): 2 + 2 por nivel de Embajada. */
 export function maxTratados(e: Economia) {
@@ -198,6 +208,7 @@ export function faltaRequisito(e: Economia, r: Requisito | undefined, nivelCasti
   const casas = e.edificios.filter((b) => b.tipo === 'casa' && b.obra <= 0).length;
   if (r.casas && casas < r.casas) f.push(`${r.casas - casas} casa${r.casas - casas === 1 ? '' : 's'} más`);
   if (r.castillo && nivelCastillo < r.castillo) f.push(`castillo de nivel ${r.castillo}`);
+  if (r.tec && !TC.tiene(e, r.tec)) f.push(`investigar «${TC.TEC[r.tec].nombre}» en la Biblioteca`);
   return f.length ? f.join(', ') : null;
 }
 /** ¿Está desbloqueado (aunque aún no se pueda pagar)? */
@@ -217,14 +228,16 @@ export function motivoNoEdificio(e: Economia, tipo: TipoEd, nivelCastillo = 99):
 export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
   const t: Record<Recurso, number> = { comida: 0, madera: 0, piedra: 0, hierro: 0, oro: 0 };
   const ef = eficiencia(e), bono = bonoProduccion(e);
-  let banco = 0;
+  let banco = 0, fundi = 0;
   for (const b of e.edificios) {
     const p = DEF[b.tipo].produce;
-    if (p) t[p.r] += produccionEd(b) * ef * bono;
+    if (p) t[p.r] += produccionEd(b) * ef * (bono + TC.bonoRecurso(e, p.r));
     if (b.tipo === 'banco' && activo(b)) banco += b.nivel;
+    if (b.tipo === 'fundicion' && activo(b)) fundi += b.nivel;
   }
+  t.hierro *= 1 + 0.25 * fundi;
   t.comida -= e.poblacion * 0.5 + (e.soldados ?? 0) * 0.3 + (e.fieras ?? 0) * 0.4;
-  t.oro += e.poblacion * 0.6 * (1 + 0.3 * banco) + ciudad.nivel * 5;
+  t.oro += e.poblacion * 0.6 * (1 + 0.3 * banco + TC.bonoImpuestos(e)) + ciudad.nivel * 5;
   return t;
 }
 
@@ -247,12 +260,16 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   const avisos: string[] = [];
   for (const b of e.edificios)
     if (b.obra > 0) {
-      b.obra -= dt;
+      b.obra -= dt * TC.ritmoObras(e);
       if (b.obra <= 0) {
         b.obra = 0;
         avisos.push(b.nivel > 1 ? `${DEF[b.tipo].nombre} mejorado a nivel ${b.nivel}` : `${DEF[b.tipo].nombre} terminado`);
       }
     }
+  // v0.21: investigación en la Biblioteca
+  const biblio = Math.max(0, ...e.edificios.filter((b) => b.tipo === 'biblioteca' && activo(b)).map((b) => b.nivel));
+  const hecha = TC.avanzar(e, dt, biblio);
+  if (hecha) avisos.push(`🔬 Investigación terminada: ${TC.TEC[hecha].nombre}. ${TC.TEC[hecha].desc}`);
   const t = tasas(e, ciudad), cap = capacidad(e, ciudad);
   for (const r of RECURSOS) {
     const v = e.rec[r] + (t[r] * dt) / 60;
@@ -275,7 +292,7 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
 export const PRECIO: Record<Recurso, number> = { comida: 1, madera: 1, piedra: 1.5, hierro: 3, oro: 1 };
 export function comerciar(e: Economia, ciudad: Ciudad, r: Recurso, cantidad: number, comprar: boolean) {
   if (r === 'oro') return false;
-  const precio = Math.ceil(PRECIO[r] * cantidad * (comprar ? 1 : 0.5));
+  const precio = Math.ceil(PRECIO[r] * cantidad * (comprar ? 1 : TC.ventaMercado(e)));
   if (comprar) {
     if (e.rec.oro < precio || e.rec[r] + cantidad > capacidad(e, ciudad)) return false;
     e.rec.oro -= precio;

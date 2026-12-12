@@ -8,6 +8,7 @@ try {
   await P.waitFor(`window.era && window.era.listo()`, 90000);
   await P.ev(`window.era.jugar()`);
   const esperar = async () => { await P.waitFor(`window.era.stats.pendientes === 0`, 30000); await sleep(300); };
+  await P.ev(`(() => { const e = window.era, r = e.estado.rey, x0 = r.x, y0 = r.y; for (let d = 0; d < 900; d += 3) for (let a = 0; a < 12; a++) { r.x = Math.round(x0 + Math.cos(a / 12 * 6.283) * d) + 0.5; r.y = Math.round(y0 + Math.sin(a / 12 * 6.283) * d) + 0.5; if (!e.motivoFundar()) return true; } return false; })()`);
   check('fundar', await P.ev(`window.era.fundar('Engranaje')`));
   await P.ev(`(() => { const e = window.era; Object.assign(e.estado.eco.rec, { comida: 90000, madera: 90000, piedra: 90000, hierro: 90000, oro: 90000 }); e.estado.ciudad.nivel = 3; e.estado.ciudad.radio = 23; e.estado.eco.poblacion = 60; })()`);
   // colocar edificios en una rejilla alrededor del castillo, donde se pueda

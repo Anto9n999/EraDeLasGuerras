@@ -399,3 +399,14 @@ table.clasif tr.yo td { background: rgba(232, 184, 78, 0.18); color: var(--lató
 .chat-alianza > div { margin-bottom: 3px; overflow-wrap: anywhere; }
 .chat-alianza .sistema { color: #b9a37f; font-style: italic; }
 #al-chat { flex: 1; min-width: 0; }
+/* v0.21: árbol tecnológico */
+.tec-titulo { margin: 10px 0 4px; font-size: 16px; color: var(--oro, #f2c230); }
+.arbol-tec { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin-top: 6px; }
+.rama { display: flex; flex-direction: column; gap: 4px; }
+.rama-t { font-weight: bold; text-align: center; padding: 2px; border-bottom: 2px solid var(--borde); }
+.tec { display: flex; flex-direction: column; gap: 2px; text-align: left; font: inherit; font-size: 13px; padding: 5px 6px; color: var(--tinta); background: #2a1e12; border: 2px solid var(--borde); border-radius: 4px; cursor: pointer; }
+.tec small { font-size: 11px; opacity: 0.85; }
+.tec:disabled { cursor: default; }
+.tec.hecha { background: #1e3a1c; border-color: #5fd35a; opacity: 1; }
+.tec.actual { background: #3a3210; border-color: #f2c230; }
+.tec.bloq { opacity: 0.55; }

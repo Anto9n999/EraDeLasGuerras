@@ -166,6 +166,37 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     puerta(ctx, 15, 30, 4, 7);
   },
   // ---------------- Eras 2-5 ----------------
+  fundicion(ctx) {
+    sombra(ctx, 2, 36, 30);
+    muro(ctx, 3, 20, 20, 17, '#6e6258', '#4e443c');
+    // alto horno de ladrillo con boca al rojo
+    R(ctx, O, 20, 6, 11, 31); R(ctx, '#8e4a36', 21, 7, 9, 29); for (let y = 9; y < 35; y += 3) R(ctx, '#6e3626', 21, y, 9, 1);
+    R(ctx, O, 22, 2, 7, 5); R(ctx, '#5a5048', 23, 3, 5, 4);
+    R(ctx, O, 22, 26, 7, 7); R(ctx, '#2a1410', 23, 27, 5, 5); R(ctx, '#ff7a2a', 23, 29, 5, 3); R(ctx, '#ffd27a', 24, 30, 3, 1);
+    // lingotes de hierro apilados y tejadillo
+    tejado(ctx, 1, 13, 22, 8, '#5a5048', '#7a6e62', '#3a322b');
+    for (const [x, y] of [[5, 31], [10, 31], [7, 28]]) { R(ctx, O, x - 1, y - 1, 6, 4); R(ctx, '#8a92a0', x, y, 4, 2); R(ctx, '#c4c9d0', x, y, 4, 1); }
+    puerta(ctx, 14, 30, 4, 7);
+  },
+  academia(ctx) {
+    sombra(ctx, 3, 36, 28);
+    muro(ctx, 4, 18, 26, 19, '#b8a888', '#8e7e62');
+    tejado(ctx, 2, 9, 30, 10, '#7a2a2a', '#a84a3a', '#4a1a1a');
+    // estandarte con espadas cruzadas
+    R(ctx, O, 13, 19, 8, 10); R(ctx, '#2f6fb0', 14, 20, 6, 8); R(ctx, '#d6dce4', 15, 21, 1, 6); R(ctx, '#d6dce4', 18, 21, 1, 6); R(ctx, '#f2c230', 14, 24, 6, 1);
+    for (const x of [7, 25]) { R(ctx, O, x - 1, 21, 5, 6); R(ctx, '#f6ead2', x, 22, 3, 4); }
+    // patio de armas: maniquí de prácticas
+    R(ctx, O, 6, 30, 3, 7); R(ctx, '#c8a870', 7, 31, 1, 6); R(ctx, '#c8a870', 5, 32, 5, 1);
+    puerta(ctx, 23, 30, 4, 7);
+  },
+  muralla(ctx) {
+    sombra(ctx, 1, 36, 32);
+    // puerta fortificada (la muralla en sí se dibuja alrededor del territorio)
+    R(ctx, O, 0, 14, 34, 23); R(ctx, '#8c8984', 1, 15, 32, 21); for (let y = 18; y < 36; y += 4) R(ctx, '#6d6a66', 1, y, 32, 1);
+    for (let x = 1; x < 33; x += 5) { R(ctx, O, x - 1, 9, 5, 6); R(ctx, '#9a968f', x, 10, 3, 5); }
+    R(ctx, O, 10, 21, 14, 16); R(ctx, '#2b2118', 11, 22, 12, 15); for (let x = 12; x < 23; x += 3) R(ctx, '#5a4a3a', x, 22, 1, 15); R(ctx, '#5a4a3a', 11, 28, 12, 1);
+    R(ctx, O, 15, 2, 2, 9); R(ctx, '#b8322e', 17, 2, 7, 5);
+  },
   biblioteca(ctx) {
     sombra(ctx, 3, 36, 28);
     muro(ctx, 4, 18, 26, 19, '#d8cdb4', '#b3a68a');

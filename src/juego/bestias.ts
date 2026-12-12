@@ -3,6 +3,7 @@
 import { azar, T } from '../mundo/mundo';
 import type { Economia } from './economia';
 import { activo } from './economia';
+import * as TC from './tecnologia';
 
 export type Especie = 'raptor' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo';
 export const ESPECIES: Especie[] = ['raptor', 'basilisco', 'iguana', 'triceratops', 'pterodactilo'];
@@ -104,7 +105,7 @@ export const nombreAleatorio = (r = Math.random()) => NOMBRES[Math.floor(r * NOM
 /** Plazas del criadero: 2 de base (el corral del castillo) + 4 por nivel de cada criadero terminado. */
 export function capacidadEstablo(eco: Economia) {
   let c = 2;
-  for (const b of eco.edificios) if (b.tipo === 'criadero' && activo(b)) c += 4 * b.nivel;
+  for (const b of eco.edificios) if (b.tipo === 'criadero' && activo(b)) c += 4 * b.nivel + TC.plazasExtraCriadero(eco);
   return c;
 }
 /** Huevos a la vez en la incubadora: uno por nivel de cada incubadora terminada. */
@@ -154,7 +155,7 @@ export interface AvisoEstablo { texto: string; tipo: 'eclosion' | 'adulta' | 'hu
 export function simularEstablo(est: Establo, eco: Economia, dt: number): AvisoEstablo[] {
   const av: AvisoEstablo[] = [];
   const nInc = nivelIncubadora(eco);
-  for (const h of est.incubando) h.t -= nInc > 0 ? dt : 0;
+  for (const h of est.incubando) h.t -= nInc > 0 ? dt * TC.ritmoHuevos(eco) : 0;
   for (const h of est.incubando.filter((x) => x.t <= 0)) {
     const r = tirarRareza(nInc);
     const b = nuevaBestia(est, h.especie, r, CRECER);

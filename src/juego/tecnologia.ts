@@ -1,0 +1,96 @@
+// v0.21: ÁRBOL TECNOLÓGICO. Se investiga en la Biblioteca, un avance cada vez, pagando recursos y esperando.
+// 5 ramas × 3 avances. Cada avance pide el anterior de su rama y una era mínima.
+// Los efectos los leen economia.ts (producción, obras, impuestos, ataque, defensa) y main.ts (bestias, Rey, tropas).
+import type { Coste, Economia, Recurso } from './economia';
+
+export type Rama = 'militar' | 'economia' | 'ingenieria' | 'bestias' | 'navegacion';
+export type IdTec =
+  | 'formacion' | 'oficiales' | 'asedio'
+  | 'rotacion' | 'contabilidad' | 'gremios'
+  | 'albanileria' | 'fundicion' | 'murallas'
+  | 'doma' | 'cria' | 'bardas'
+  | 'cartografia' | 'astilleros' | 'brujula';
+
+export interface DefTec { rama: Rama; nombre: string; desc: string; coste: Coste; tiempo: number; era: number; requiere?: IdTec }
+
+export const RAMAS: { id: Rama; nombre: string; icono: string }[] = [
+  { id: 'militar', nombre: 'Militar', icono: '⚔' },
+  { id: 'economia', nombre: 'Economía', icono: '💰' },
+  { id: 'ingenieria', nombre: 'Ingeniería', icono: '⚙' },
+  { id: 'bestias', nombre: 'Bestias', icono: '🦖' },
+  { id: 'navegacion', nombre: 'Navegación', icono: '⛵' },
+];
+
+const T1: Coste = { madera: 120, piedra: 60, oro: 80 };
+export const TEC: Record<IdTec, DefTec> = {
+  formacion: { rama: 'militar', nombre: 'Formación cerrada', desc: '+10 % de ataque para tus tropas y torres.', coste: T1, tiempo: 45, era: 1 },
+  oficiales: { rama: 'militar', nombre: 'Escuela de oficiales', desc: 'Desbloquea la Academia de oficiales (+8 % de ataque por nivel).', coste: { madera: 250, piedra: 200, hierro: 60, oro: 200 }, tiempo: 90, era: 2, requiere: 'formacion' },
+  asedio: { rama: 'militar', nombre: 'Máquinas de asedio', desc: 'Desbloquea el Ariete: cuenta el triple al asaltar ciudades.', coste: { madera: 400, piedra: 150, hierro: 120, oro: 250 }, tiempo: 120, era: 2, requiere: 'oficiales' },
+  rotacion: { rama: 'economia', nombre: 'Rotación de cultivos', desc: '+20 % de comida.', coste: T1, tiempo: 45, era: 1 },
+  contabilidad: { rama: 'economia', nombre: 'Contabilidad', desc: '+20 % de oro de los impuestos.', coste: { madera: 200, piedra: 150, oro: 250 }, tiempo: 90, era: 2, requiere: 'rotacion' },
+  gremios: { rama: 'economia', nombre: 'Gremios', desc: '+10 % de toda la producción y el mercado paga mejor al vender (65 % en vez de 50 %).', coste: { madera: 300, piedra: 300, hierro: 80, oro: 400 }, tiempo: 120, era: 2, requiere: 'contabilidad' },
+  albanileria: { rama: 'ingenieria', nombre: 'Albañilería', desc: 'Las obras y mejoras van un 25 % más rápido.', coste: T1, tiempo: 45, era: 1 },
+  fundicion: { rama: 'ingenieria', nombre: 'Altos hornos', desc: 'Desbloquea la Fundición (+25 % de hierro por nivel).', coste: { madera: 250, piedra: 250, hierro: 40, oro: 150 }, tiempo: 90, era: 2, requiere: 'albanileria' },
+  murallas: { rama: 'ingenieria', nombre: 'Murallas', desc: 'Desbloquea la Muralla con puertas alrededor de tu territorio (+defensa, las hordas saquean menos).', coste: { madera: 300, piedra: 500, hierro: 100, oro: 250 }, tiempo: 120, era: 2, requiere: 'fundicion' },
+  doma: { rama: 'bestias', nombre: 'Doma', desc: '+2 plazas en cada Criadero y capturas más fáciles.', coste: { madera: 100, comida: 150, oro: 80 }, tiempo: 45, era: 1 },
+  cria: { rama: 'bestias', nombre: 'Cría selectiva', desc: 'Los huevos eclosionan un 30 % antes.', coste: { comida: 300, madera: 150, oro: 200 }, tiempo: 90, era: 2, requiere: 'doma' },
+  bardas: { rama: 'bestias', nombre: 'Bardas de hierro', desc: 'Las bestias de tu ejército tienen +25 % de vida y de ataque.', coste: { comida: 200, hierro: 150, oro: 250 }, tiempo: 120, era: 2, requiere: 'cria' },
+  cartografia: { rama: 'navegacion', nombre: 'Cartografía', desc: 'Tu Rey camina un 15 % más rápido.', coste: { madera: 100, piedra: 50, oro: 120 }, tiempo: 45, era: 1 },
+  astilleros: { rama: 'navegacion', nombre: 'Astilleros', desc: 'Prepara el Puerto y los barcos (llegan con el mar, v0.22). +10 % de madera.', coste: { madera: 400, piedra: 100, oro: 200 }, tiempo: 90, era: 2, requiere: 'cartografia' },
+  brujula: { rama: 'navegacion', nombre: 'Brújula', desc: 'Barcos más rápidos (v0.22). Ya ahora: ves en el minimapa las fortalezas de paso.', coste: { madera: 300, hierro: 100, oro: 300 }, tiempo: 120, era: 2, requiere: 'astilleros' },
+};
+export const ORDEN_TEC: IdTec[] = Object.keys(TEC) as IdTec[];
+
+/** Estado de investigación guardado dentro de la economía. */
+export interface Investigacion { hechas: IdTec[]; actual: { id: IdTec; t: number } | null }
+export function inv(e: Economia): Investigacion {
+  e.tec ??= { hechas: [], actual: null };
+  return e.tec as Investigacion;
+}
+export const tiene = (e: Economia, id: IdTec) => !!e.tec?.hechas.includes(id);
+
+/** Motivo por el que no se puede investigar (o null). No mira si alcanza el dinero. */
+export function motivoNoInvestigar(e: Economia, id: IdTec, eraActual: number, hayBiblioteca: boolean): string | null {
+  const d = TEC[id], s = inv(e);
+  if (!hayBiblioteca) return 'Necesitas una Biblioteca terminada.';
+  if (s.hechas.includes(id)) return 'Ya lo has investigado.';
+  if (s.actual) return `Ya estás investigando ${TEC[s.actual.id].nombre}.`;
+  if (d.requiere && !s.hechas.includes(d.requiere)) return `Antes: ${TEC[d.requiere].nombre}.`;
+  if (d.era > eraActual) return `Llega en la era ${d.era}.`;
+  return null;
+}
+/** Empieza a investigar (cobra). Devuelve false si no se puede o no alcanza. */
+export function empezar(e: Economia, id: IdTec, eraActual: number, hayBiblioteca: boolean, pagar: (c: Coste) => boolean) {
+  if (motivoNoInvestigar(e, id, eraActual, hayBiblioteca)) return false;
+  if (!pagar(TEC[id].coste)) return false;
+  inv(e).actual = { id, t: TEC[id].tiempo };
+  return true;
+}
+/** Avanza la investigación; devuelve el avance terminado, si lo hay. Con más niveles de Biblioteca va más rápido. */
+export function avanzar(e: Economia, dt: number, nivelBiblioteca: number): IdTec | null {
+  const s = e.tec as Investigacion | undefined;
+  if (!s?.actual || nivelBiblioteca <= 0) return null;
+  s.actual.t -= dt * (1 + 0.25 * (nivelBiblioteca - 1));
+  if (s.actual.t > 0) return null;
+  const id = s.actual.id;
+  s.hechas.push(id);
+  s.actual = null;
+  return id;
+}
+
+// ---------------- efectos ----------------
+/** Multiplicador extra de producción de un recurso. */
+export function bonoRecurso(e: Economia, r: Recurso) {
+  let m = tiene(e, 'gremios') ? 0.1 : 0;
+  if (r === 'comida' && tiene(e, 'rotacion')) m += 0.2;
+  if (r === 'madera' && tiene(e, 'astilleros')) m += 0.1;
+  return m;
+}
+export const bonoImpuestos = (e: Economia) => (tiene(e, 'contabilidad') ? 0.2 : 0);
+export const ritmoObras = (e: Economia) => (tiene(e, 'albanileria') ? 1.25 : 1);
+export const bonoAtaqueTec = (e: Economia) => (tiene(e, 'formacion') ? 0.1 : 0);
+export const ventaMercado = (e: Economia) => (tiene(e, 'gremios') ? 0.65 : 0.5);
+export const plazasExtraCriadero = (e: Economia) => (tiene(e, 'doma') ? 2 : 0);
+export const ritmoHuevos = (e: Economia) => (tiene(e, 'cria') ? 1 / 0.7 : 1);
+export const vidaBestias = (e: Economia) => (tiene(e, 'bardas') ? 1.25 : 1);
+export const velocidadRey = (e: Economia) => (tiene(e, 'cartografia') ? 1.15 : 1);

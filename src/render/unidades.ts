@@ -123,7 +123,15 @@ export function crearUnidades() {
     R(ctx, o, 7, 11, 2, 3); R(ctx, o, 12, 11, 2, 3);
     return c;
   })();
-  for (const [t, sp] of [['espadachin', espadachin], ['ballestero', ballestero], ['mosquetero', mosquetero], ['automata', automata], ['fusilero', fusilero], ['tanque', tanque],
+  const ariete = (() => {
+    const { c, ctx } = lienzo(22, 16);
+    const o = '#2a1c14';
+    R(ctx, o, 2, 2, 18, 6); R(ctx, '#7d5a30', 3, 3, 16, 4); R(ctx, '#9a6b3c', 3, 3, 16, 1); // tejadillo
+    R(ctx, o, 0, 8, 22, 3); R(ctx, '#6b4426', 1, 9, 17, 1); R(ctx, '#5a6270', 18, 8, 4, 3); R(ctx, '#8a92a0', 19, 9, 2, 1); // tronco con cabeza de hierro
+    for (const x of [3, 15]) { R(ctx, o, x - 1, 11, 5, 5); R(ctx, '#5a3a22', x, 12, 3, 3); R(ctx, '#c8901c', x + 1, 13, 1, 1); } // ruedas
+    return c;
+  })();
+  for (const [t, sp] of [['ariete', ariete], ['espadachin', espadachin], ['ballestero', ballestero], ['mosquetero', mosquetero], ['automata', automata], ['fusilero', fusilero], ['tanque', tanque],
     ['dirigible', dirigible], ['dragon', dragon], ['bruto', bruto], ['chaman', chaman], ['varano', varano], ['wyvern', wyvern]] as [TipoU, HTMLCanvasElement][])
     spriteU[t] = [sp, subir(sp)];
 

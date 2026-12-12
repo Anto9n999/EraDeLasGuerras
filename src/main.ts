@@ -23,9 +23,11 @@ import { nombreOfensivo, nombreSustituto } from './red/moderacion';
 import type { Relacion, AccionDip } from './juego/diplomacia';
 import * as CO from './juego/comercio';
 import * as P from './juego/pasos';
+import * as TC from './juego/tecnologia';
+import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
 
-export const VERSION = 'v0.20c';
+export const VERSION = 'v0.21';
 
 const $ = <H extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as H;
 
@@ -181,7 +183,8 @@ const jugadorPorPeer = (id: string) => red.lista().find((o) => o.id === id);
 function miFuerza() {
   const r = estado.rey, m = estado.mil;
   const cerca = m.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - r.x, u.y - r.y) < 14);
-  return D.fuerzaDe(cerca) + (m.rey.muerto > 0 ? 0 : D.fuerzaRey(m.rey.vida, C.REY.ataque + m.reyExtra.ataque));
+  const asedio = cerca.filter((u) => C.DEFU[u.tipo].asedio).reduce((a, u) => a + D.fuerzaDe([u]) * (C.DEFU[u.tipo].asedio! - 1), 0);
+  return D.fuerzaDe(cerca) + asedio + (m.rey.muerto > 0 ? 0 : D.fuerzaRey(m.rey.vida, C.REY.ataque + m.reyExtra.ataque));
 }
 /** Defensa de mi ciudad: castillo, torres y tropas que se quedan defendiendo. */
 function miDefensa() {
@@ -191,7 +194,7 @@ function miDefensa() {
   const guardia = estado.mil.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - c.x, u.y - c.y) < c.radio + 2);
   const canones = estado.eco.edificios.filter((b) => b.tipo === 'canon' && b.obra <= 0).reduce((a, b) => a + 30 * b.nivel, 0);
   const reloj = estado.eco.edificios.some((b) => b.tipo === 'reloj' && b.obra <= 0) ? 100 : 0;
-  return Math.round((D.defensaCiudad(c.nivel, torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + reloj) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
+  return Math.round((D.defensaCiudad(c.nivel, torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + reloj + E.defensaMuralla(estado.eco)) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
 }
 function enviarDip(o: Jugador, acc: AccionDip) {
   red.enviar({ tipo: 'dip', para: o.id, texto: '', datos: acc });
@@ -1428,6 +1431,7 @@ function dibujarMinimapa() {
   for (const v of todasVecinas()) mctx.fillRect(v.x * kx - 2, v.y * ky - 2, 4, 4);
   mctx.fillStyle = '#9cd8ff';
   for (const o of red.lista()) mctx.fillRect(o.vx * kx - 2, o.vy * ky - 2, 5, 5);
+  if (TC.tiene(estado.eco, 'brujula')) for (const p of pasosEnMundo(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.escaleraEn, transitable)) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(p.x * kx - 3, p.y * ky - 3, 6, 6); mctx.fillStyle = colorPaso(duenosPasos.get(p.clave)?.dueno); mctx.fillRect(p.x * kx - 2, p.y * ky - 2, 4, 4); }
   if (estado.ciudad) {
     mctx.fillStyle = '#b8322e';
     mctx.fillRect(estado.ciudad.x * kx - 3, estado.ciudad.y * ky - 3, 6, 6);
@@ -1719,9 +1723,9 @@ let firmaMenu = '';
 let edDetalle: TipoEd | null = null;
 const GRUPOS_ED: [string, TipoEd[]][] = [
   ['Economía', ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'fabrica', 'banco']],
-  ['Ciencia y progreso', ['biblioteca', 'herreria', 'forja', 'reloj']],
+  ['Ciencia y progreso', ['biblioteca', 'herreria', 'fundicion', 'forja', 'reloj']],
   ['Diplomacia', ['embajada']],
-  ['Defensa', ['cuartel', 'torre', 'canon', 'hangar']],
+  ['Defensa', ['cuartel', 'academia', 'torre', 'muralla', 'canon', 'hangar']],
   ['Bestias', ['criadero', 'incubadora']],
 ];
 /** Lo que falta para poder pagar algo, en texto. */
@@ -1790,7 +1794,7 @@ function pintarPanel() {
     const d = E.DEF[b.tipo];
     const prod = E.produccionEd(b) * ef;
     const sigCoste = b.nivel < E.NIVEL_MAX ? E.costeMejora(b.tipo, b.nivel) : null;
-    firma = `${b.id}-${b.nivel}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}`;
+    firma = `${b.id}-${b.nivel}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}`;
     let cuerpo = '';
     if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div>`;
     else {
@@ -1806,7 +1810,7 @@ function pintarPanel() {
     }
     if (b.obra <= 0 && b.tipo === 'cuartel') cuerpo += panelCuartel('cuartel');
     if (b.obra <= 0 && b.tipo === 'hangar') cuerpo += panelCuartel('hangar');
-    if (b.obra <= 0 && b.tipo === 'biblioteca') cuerpo += panelBiblioteca();
+    if (b.obra <= 0 && b.tipo === 'biblioteca') cuerpo += panelBiblioteca() + panelTecnologia();
     if (b.obra <= 0 && b.tipo === 'herreria') cuerpo += `<div class="dato">Tus tropas y torres pegan <b>+${Math.round((E.bonoAtaque(eco) - 1) * 100)} %</b></div>`;
     if (b.obra <= 0 && b.tipo === 'forja') cuerpo += `<div class="dato">Producción de la ciudad <b>+${Math.round((E.bonoProduccion(eco) - 1) * 100)} %</b></div>`;
     if (b.obra <= 0 && b.tipo === 'torre') cuerpo += `<div class="dato">Alcance <b>${9 + b.nivel} casillas</b> · daño <b>${(8 * (1 + 0.5 * (b.nivel - 1)) * E.bonoAtaque(eco)).toFixed(0)}</b> cada 1,2 s</div>`;
@@ -1827,6 +1831,18 @@ $('panel-ed').addEventListener('click', (e) => {
   const b = typeof seleccion === 'number' ? eco.edificios.find((x) => x.id === seleccion) : undefined;
   switch (el.dataset.acc) {
     case 'cerrar': seleccionar(null); return;
+    case 'investigar': {
+      const id = el.dataset.tec as IdTec;
+      const hay = eco.edificios.some((x) => x.tipo === 'biblioteca' && x.obra <= 0);
+      const no = TC.motivoNoInvestigar(eco, id, E.eraDe(eco), hay);
+      if (no) { avisar(no, 'mal'); break; }
+      if (!TC.empezar(eco, id, E.eraDe(eco), hay, (c) => E.pagar(eco, c))) { avisar('No tienes recursos suficientes.', 'mal'); break; }
+      A.sonar('entrenar');
+      avisar(`🔬 Empiezas a investigar ${TC.TEC[id].nombre} (${TC.TEC[id].tiempo} s).`, '');
+      firmaMenu = '';
+      guardar();
+      break;
+    }
     case 'avanzar-era':
       if (E.avanzarEra(eco, c)) {
         actualizarBotones();
@@ -1848,6 +1864,7 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'entrenar': {
       const t = el.dataset.u as TipoU;
       if ((C.DEFU[t].era ?? 1) > E.eraDe(eco)) break;
+      if (C.DEFU[t].tec && !TC.tiene(eco, C.DEFU[t].tec!)) { avisar(`Antes hay que investigar «${TC.TEC[C.DEFU[t].tec!].nombre}» en la Biblioteca.`, 'mal'); break; }
       if (t === 'jinete' && !eco.edificios.some((x) => x.tipo === 'criadero' && x.obra <= 0)) { avisar('Los jinetes de raptor necesitan un Criadero de reptiles.', 'mal'); break; }
       if (!MAQUINAS.has(t) && eco.poblacion <= 2) { avisar('Necesitas más ciudadanos: cada soldado sale de tu población.'); break; }
       if (!E.pagar(eco, C.DEFU[t].coste!)) { avisar('No tienes recursos suficientes.'); break; }
@@ -1948,7 +1965,7 @@ function actualizar(dt: number) {
     dx /= Math.max(1, m); dy /= Math.max(1, m);
     const ex = B.extrasRey(estado.establo), t = M.tipoEn(r.x, r.y);
     const terreno = ex.sinFreno.includes(t) ? Math.max(1, M.VELOCIDAD[t]) : M.VELOCIDAD[t];
-    const vel = (VEL_REY * (correr ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1);
+    const vel = (VEL_REY * (correr ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco);
     const nx = r.x + dx * vel * dt, ny = r.y + dy * vel * dt;
     if (M.VELOCIDAD[M.tipoEn(nx, r.y)] > 0) r.x = nx;
     if (M.VELOCIDAD[M.tipoEn(r.x, ny)] > 0) r.y = ny;
@@ -1989,7 +2006,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', reloj: '#f2c230' };
 
 function dibujarEdificio(b: Edificio, alfa = 1) {
   const s = cam.s;
@@ -2093,6 +2110,7 @@ function dibujar() {
     ctx.fillStyle = colocando ? 'rgba(242,194,48,0.12)' : 'rgba(242,194,48,0.06)';
     ctx.fill();
     ctx.restore();
+    if (E.defensaMuralla(estado.eco) > 0) dibujarMuralla(cx, cy, c.radio * s);
   }
   if (!c && !enInicio && s >= 3) {
     // dónde llegaría tu territorio si fundaras aquí
@@ -2411,6 +2429,25 @@ function actualizarPasos(dt: number) {
     });
   }
 }
+/** v0.21: muralla de piedra con almenas y cuatro puertas siguiendo el borde del territorio. */
+function dibujarMuralla(cx: number, cy: number, r: number) {
+  const s = cam.s, w = Math.max(3, s * 0.55);
+  ctx.save();
+  ctx.lineCap = 'butt';
+  ctx.strokeStyle = '#3e3b37'; ctx.lineWidth = w + 3; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = '#8c8984'; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = '#b4b0a8'; ctx.lineWidth = Math.max(1, w * 0.35); ctx.setLineDash([Math.max(2, s * 0.35), Math.max(2, s * 0.3)]);
+  ctx.beginPath(); ctx.arc(cx, cy, r - w * 0.3, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4, gx = cx + Math.cos(a) * r, gy = cy + Math.sin(a) * r, g = Math.max(5, s * 1.1);
+    ctx.fillStyle = '#3e3b37'; ctx.fillRect(gx - g, gy - g, g * 2, g * 2);
+    ctx.fillStyle = '#9a968f'; ctx.fillRect(gx - g + 1, gy - g + 1, g * 2 - 2, g * 2 - 2);
+    ctx.fillStyle = '#2b2118'; ctx.fillRect(gx - g * 0.45, gy - g * 0.1, g * 0.9, g * 1.05);
+  }
+  ctx.restore();
+}
+const pasosEnMundo = P.pasosEn;
 function pasosVisibles() {
   if (cam.s < 1.2) return [];
   const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6;
@@ -2512,7 +2549,8 @@ function actualizarCombate(dt: number) {
       avisar(`${s.texto} ${E.RECURSOS.filter((r) => s.botin![r]).map((r) => `+${s.botin![r]} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ')}`);
     } else if (s.tipo === 'botin') avisar('¡Campamento saurio arrasado!');
     else if (s.tipo === 'saqueo') {
-      for (const r of E.RECURSOS) eco.rec[r] = Math.floor(eco.rec[r] * (1 - (s.fraccion ?? 0.05)));
+      const frac = (s.fraccion ?? 0.05) * (E.defensaMuralla(eco) > 0 ? 0.5 : 1);
+      for (const r of E.RECURSOS) eco.rec[r] = Math.floor(eco.rec[r] * (1 - frac));
       avisar(s.texto);
     } else if (s.tipo === 'rey-muere') {
       avisar(s.texto);
@@ -2534,6 +2572,16 @@ function cambiarOrden() {
 
 /** Biblioteca: la era actual y cómo pasar a la siguiente. */
 const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon']);
+function panelTecnologia() {
+  const eco = estado.eco, s = TC.inv(eco), era = E.eraDe(eco);
+  const act = s.actual ? `<div class="dato">Investigando <b>${TC.TEC[s.actual.id].nombre}</b> · faltan ${Math.ceil(s.actual.t)} s</div><div class="progreso"><div style="width:${Math.round((1 - s.actual.t / TC.TEC[s.actual.id].tiempo) * 100)}%"></div></div>` : '<div class="dato">Elige un avance para investigar (uno cada vez; con la Biblioteca a más nivel, más rápido).</div>';
+  const col = (r: TC.Rama) => TC.ORDEN_TEC.filter((id) => TC.TEC[id].rama === r).map((id) => {
+    const d = TC.TEC[id], hecho = s.hechas.includes(id), no = TC.motivoNoInvestigar(eco, id, era, true), puede = !no && E.puedePagar(eco, d.coste);
+    return `<button class="tec ${hecho ? 'hecha' : s.actual?.id === id ? 'actual' : no ? 'bloq' : ''}" data-acc="investigar" data-tec="${id}" data-test="tec-${id}" title="${esc(d.desc)}" ${puede ? '' : 'disabled'}>
+      <b>${hecho ? '✓ ' : ''}${d.nombre}</b><small>${esc(d.desc)}</small><small>${hecho ? 'Investigado' : s.actual?.id === id ? 'Investigando…' : no && !/Ya estás/.test(no) ? '🔒 ' + esc(no) : costeHtml(d.coste) + ` · ${d.tiempo} s`}</small></button>`;
+  }).join('');
+  return `<h3 class="tec-titulo">🔬 Árbol tecnológico</h3>${act}<div class="arbol-tec">${TC.RAMAS.map((r) => `<div class="rama"><div class="rama-t">${r.icono} ${r.nombre}</div>${col(r.id)}</div>`).join('')}</div>`;
+}
 function panelBiblioteca() {
   const eco = estado.eco, c = estado.ciudad!, n = E.eraDe(eco), sig = E.ERAS[n];
   const eras = E.ERAS.map((e, i) => `<div class="era-paso ${i + 1 < n ? 'hecha' : i + 1 === n ? 'actual' : ''}"><b>${i + 1}</b><span>${e.nombre}</span></div>`).join('');
@@ -2552,9 +2600,9 @@ function panelCuartel(edificio: 'cuartel' | 'hangar' = 'cuartel') {
   const cola = m.cola.length ? `<div class="dato">En cola: <b>${m.cola.map((q) => C.DEFU[q.tipo].nombre).join(', ')}</b></div><div class="progreso"><div style="width:${Math.round((1 - m.cola[0].t / (C.DEFU[m.cola[0].tipo].entreno ?? 8)) * 100)}%"></div></div>` : '';
   const lista = C.ENTRENABLES.filter((t) => (C.DEFU[t].en ?? 'cuartel') === edificio && (C.DEFU[t].era ?? 1) <= era + 1);
   return `<div class="tropas">${lista.map((t) => {
-    const d = C.DEFU[t], sinCriadero = t === 'jinete' && !estado.eco.edificios.some((b) => b.tipo === 'criadero' && b.obra <= 0), bloq = (d.era ?? 1) > era || sinCriadero;
+    const d = C.DEFU[t], sinCriadero = t === 'jinete' && !estado.eco.edificios.some((b) => b.tipo === 'criadero' && b.obra <= 0), sinTec = !!d.tec && !TC.tiene(estado.eco, d.tec), bloq = (d.era ?? 1) > era || sinCriadero || sinTec;
     return `<button class="tropa ${bloq ? 'bloq' : ''}" data-acc="entrenar" data-u="${t}" data-test="entrenar-${t}" title="${d.desc}" ${!bloq && E.puedePagar(estado.eco, d.coste!) ? '' : 'disabled'}>
-      <img src="${spriteU[t][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>Vida ${d.vida} · Ataque ${d.ataque}${d.distancia ? ' · a distancia' : ''}${d.vuela ? ' · vuela' : ''}</small><small>${sinCriadero ? '🔒 Necesitas un criadero' : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!)}</small></span></button>`;
+      <img src="${spriteU[t][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>Vida ${d.vida} · Ataque ${d.ataque}${d.distancia ? ' · a distancia' : ''}${d.vuela ? ' · vuela' : ''}</small><small>${sinCriadero ? '🔒 Necesitas un criadero' : sinTec && (d.era ?? 1) <= era ? `🔒 Investiga «${TC.TEC[d.tec!].nombre}»` : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!)}</small></span></button>`;
   }).join('')}</div>${cola}`;
 }
 
@@ -2769,7 +2817,7 @@ function alistar(id: number) {
   if (estado.establo.montura === id) { estado.establo.montura = null; }
   const cr = estado.eco.edificios.find((e) => e.tipo === 'criadero' && E.activo(e));
   const p = cr ? { x: cr.x + 1, y: cr.y + 2.5 } : { x: estado.rey.x, y: estado.rey.y + 1.5 };
-  C.alistarBestia(estado.mil, b, p.x, p.y);
+  C.alistarBestia(estado.mil, b, p.x, p.y, TC.vidaBestias(estado.eco));
   b.lugar = 'ejercito';
   A.sonar('entrenar');
   avisar(`${b.nombre} se une al ejército`);

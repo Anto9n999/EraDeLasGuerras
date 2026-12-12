@@ -1,0 +1,79 @@
+import { describe, it, expect } from 'vitest';
+import * as E from './economia';
+import * as TC from './tecnologia';
+import * as C from './combate';
+import * as D from './diplomacia';
+
+const ciudad = () => ({ x: 0, y: 0, nivel: 2, radio: 20, nombre: 'Prueba' }) as unknown as E.Ciudad;
+const ed = (id: number, tipo: E.TipoEd, nivel = 1) => ({ id, tipo, x: 0, y: 0, nivel, obra: 0, obraTotal: 10, factor: 1 });
+const rico = (e: E.Economia) => { for (const r of E.RECURSOS) e.rec[r] = 5000; return e; };
+
+describe('árbol tecnológico (v0.21)', () => {
+  it('5 ramas de 3 avances, cada uno pide el anterior', () => {
+    for (const r of TC.RAMAS) {
+      const l = TC.ORDEN_TEC.filter((id) => TC.TEC[id].rama === r.id);
+      expect(l.length).toBe(3);
+      expect(TC.TEC[l[0]].requiere).toBeUndefined();
+      expect(TC.TEC[l[1]].requiere).toBe(l[0]);
+      expect(TC.TEC[l[2]].requiere).toBe(l[1]);
+    }
+  });
+  it('investigar: biblioteca, requisitos, era, uno cada vez, tiempo', () => {
+    const e = rico(E.nuevaEconomia());
+    expect(TC.motivoNoInvestigar(e, 'formacion', 1, false)).toMatch(/Biblioteca/);
+    expect(TC.motivoNoInvestigar(e, 'oficiales', 2, true)).toMatch(/Antes/);
+    expect(TC.empezar(e, 'formacion', 1, true, (c) => E.pagar(e, c))).toBe(true);
+    expect(e.rec.oro).toBe(5000 - 80);
+    expect(TC.motivoNoInvestigar(e, 'rotacion', 1, true)).toMatch(/Ya estás/);
+    expect(TC.avanzar(e, 30, 1)).toBeNull();
+    expect(TC.avanzar(e, 20, 1)).toBe('formacion');
+    expect(TC.tiene(e, 'formacion')).toBe(true);
+    expect(TC.motivoNoInvestigar(e, 'oficiales', 1, true)).toMatch(/era 2/);
+    expect(TC.motivoNoInvestigar(e, 'oficiales', 2, true)).toBeNull();
+  });
+  it('la biblioteca a más nivel investiga más rápido y simular() la avanza', () => {
+    const e = rico(E.nuevaEconomia());
+    e.edificios.push(ed(1, 'biblioteca', 3));
+    TC.empezar(e, 'rotacion', 1, true, (c) => E.pagar(e, c));
+    const av = E.simular(e, ciudad(), 30); // 30 s × 1,5 = 45 s
+    expect(TC.tiene(e, 'rotacion')).toBe(true);
+    expect(av.some((a) => /Investigación terminada/.test(a))).toBe(true);
+  });
+  it('efectos: comida, impuestos, ataque, venta, obras, fundición, muralla', () => {
+    const e = E.nuevaEconomia(), c = ciudad();
+    e.edificios.push(ed(1, 'granja'), ed(2, 'mina'));
+    e.poblacion = 200; // que sobren trabajadores (la eficiencia no cambia al añadir edificios)
+    const antes = E.tasas(e, c);
+    const atq = E.bonoAtaque(e);
+    e.tec = { hechas: ['rotacion', 'contabilidad', 'formacion', 'gremios'], actual: null };
+    const despues = E.tasas(e, c);
+    expect(despues.comida).toBeGreaterThan(antes.comida);
+    expect(despues.oro).toBeGreaterThan(antes.oro);
+    expect(E.bonoAtaque(e)).toBeCloseTo(atq + 0.1);
+    e.edificios.push(ed(3, 'fundicion', 2));
+    expect(E.tasas(e, c).hierro).toBeCloseTo(despues.hierro * 1.5);
+    expect(TC.ventaMercado(e)).toBe(0.65);
+    e.edificios.push(ed(4, 'academia', 2));
+    expect(E.bonoAtaque(e)).toBeCloseTo(atq + 0.1 + 0.16);
+    expect(E.defensaMuralla(e)).toBe(0);
+    e.edificios.push(ed(5, 'muralla', 2));
+    expect(E.defensaMuralla(e)).toBe(120);
+  });
+  it('los nuevos edificios piden su avance', () => {
+    const e = E.nuevaEconomia();
+    e.era = 2;
+    e.edificios.push(ed(1, 'cuartel'));
+    expect(E.desbloqueado(e, 'fundicion')).toBe(false);
+    expect(E.faltaRequisito(e, E.REQUISITO.fundicion)).toMatch(/Altos hornos/);
+    e.tec = { hechas: ['albanileria', 'fundicion', 'formacion', 'oficiales'], actual: null };
+    expect(E.desbloqueado(e, 'fundicion')).toBe(true);
+    expect(E.desbloqueado(e, 'academia')).toBe(true);
+    expect(E.desbloqueado(e, 'muralla')).toBe(false);
+  });
+  it('el ariete pide «Máquinas de asedio» y vale el triple al asaltar', () => {
+    expect(C.DEFU.ariete.tec).toBe('asedio');
+    expect(C.ENTRENABLES).toContain('ariete');
+    const u = { tipo: 'ariete' as const, vida: 260, mult: 1 };
+    expect(D.fuerzaDe([u]) * C.DEFU.ariete.asedio!).toBeGreaterThan(D.fuerzaDe([{ tipo: 'espadachin', vida: 80, mult: 1 }]) * 3);
+  });
+});
