@@ -3,7 +3,7 @@
   Juego:    https://anto9n999.github.io/EraDeLasGuerras/
   Proyecto: Desktop\Jueguitos\EraDeLasGuerras
   Mapa mental: Desktop\Mapa_Mental_Era_de_las_Guerras.html
-  Actualizado: 12-12-2026 noche (publicada la v0.24)
+  Actualizado: 12-12-2026 noche (publicada la v0.25)
 =====================================================================
 
 CÓMO USARLO
@@ -127,6 +127,13 @@ CÓMO USARLO
          agua o acantilados. Artillería, mechas de vapor, jinetes de
          wyvern (vuelan). Tu barco pasa a ser un acorazado.
 
+  v0.25  ERA DEL ÉTER: recurso éter (Pozo de éter junto a volcanes,
+         cumbres o hielo). Garaje de blindados (coches blindados).
+         Ornitópteros y fortalezas voladoras en el hangar. Submarinos
+         en el puerto: acompañan a tu barco y lanzan torpedos.
+         Santuarios de éter en glaciares y arrecifes: solo se
+         recogen volando (E con voladores cerca). Se ven en el minimapa.
+
   NOTA: como la v0.18 fue lo de arriba, las fases de abajo se han
   corrido un número (PvP completo = v0.19, etc.).
 
@@ -249,6 +256,10 @@ Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
 primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
 
 Fase 24 (v0.25) — lo que falta del éter:
+- (HECHO en v0.25: recurso éter, Pozo de éter, Garaje de blindados,
+  ornitópteros, coches blindados, submarinos (van con tu barco),
+  fortalezas voladoras y santuarios de éter en glaciares y arrecifes
+  a los que solo se llega volando. FASE COMPLETA.)
 - Recurso éter y cristales arcanos (pozo de éter).
 - Garaje de blindados.
 - Unidades: ornitópteros, coches blindados, submarinos, fortalezas
