@@ -8,6 +8,10 @@ fantasía (reptiles/dragones) + steampunk. Publicado en https://anto9n999.github
 2. Lee `apuntes/PREGUNTAS.md`: preguntas pendientes para el usuario. Házselas al principio de tu respuesta
    si las hay, pero NO te pares: sigue trabajando con la opción más razonable y anótalo.
 3. Plan de fases: `apuntes/FASES.md` (copia del «bloc de notas» del escritorio del PC).
+4. Mapa mental de ideas: `apuntes/MAPA_MENTAL.html` (copia del escritorio del PC). Lo que tiene ✓ ya está hecho;
+   lo que no, son ideas pendientes. Al terminar algo, márcalo con ✓ ahí mismo y en la hoja de ruta del final.
+5. En la nube NO existen los archivos del escritorio del PC: actualiza siempre las copias de `apuntes/`
+   (FASES.md y MAPA_MENTAL.html). Al volver al PC se copiarán al escritorio.
 
 ## Cómo trabajar
 - Idioma: español, siempre. El usuario no programa: explica en palabras sencillas.
@@ -24,6 +28,6 @@ fantasía (reptiles/dragones) + steampunk. Publicado en https://anto9n999.github
   (token `sbp_...`). Si no está, deja el .sql escrito, anótalo en «EN CURSO» y sigue con lo que no dependa de él.
 - No pongas nunca secretos en el repositorio (el código de administrador NO está aquí a propósito).
 - Al acabar cada versión: sube `version` en package.json, actualiza «EN CURSO / SIGUIENTE» en
-  `apuntes/LEEME_PRIMERO.md` y marca la fase en `apuntes/FASES.md`, commit + push a `main`.
+  `apuntes/LEEME_PRIMERO.md` y marca la fase en `apuntes/FASES.md` y en `apuntes/MAPA_MENTAL.html`, commit + push a `main`.
 - Reglas fijas del usuario: el mapa es procedural (semilla en `src/mundo/mundo.ts`) y está aprobado: ampliarlo,
   nunca rehacerlo. Sin monetización. Pixel art. Audio CC0.

@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa mental · Era de las Guerras</title>
+<style>
+:root{
+  --bg:#f4efe4; --panel:#fffaf0; --ink:#2b2218; --muted:#7a6a55; --line:#c9b89a;
+  --root:#6b4a1f; --rootInk:#fff6e3; --shadow:rgba(60,40,10,.12);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#17130e; --panel:#221c15; --ink:#efe4cf; --muted:#a8977b; --line:#4a3d2c;
+    --root:#c08a3e; --rootInk:#1a130a; --shadow:rgba(0,0,0,.45);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#17130e; --panel:#221c15; --ink:#efe4cf; --muted:#a8977b; --line:#4a3d2c;
+  --root:#c08a3e; --rootInk:#1a130a; --shadow:rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden}
+header{position:fixed;top:0;left:0;right:0;display:flex;gap:8px;align-items:center;
+  flex-wrap:wrap;padding:10px 16px;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(6px);border-bottom:1px solid var(--line);z-index:2}
+h1{font-size:15px;margin:0 auto 0 0;font-weight:600;letter-spacing:.02em}
+button{font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);
+  background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+svg{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+svg.drag{cursor:grabbing}
+.node{cursor:pointer}
+.node rect{stroke-width:1.5}
+.node text{font-size:13px;dominant-baseline:middle;text-anchor:middle;fill:var(--ink);pointer-events:none}
+.node.d0 text{font-size:18px;font-weight:700;fill:var(--rootInk)}
+.node.d1 text{font-size:15px;font-weight:650}
+.badge text{font-size:10px;font-weight:700}
+.hint{position:fixed;bottom:10px;left:16px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Era de las Guerras · mapa mental</h1>
+  <button id="bOpen">Expandir todo</button>
+  <button id="bL1">Solo ramas</button>
+  <button id="bFit">Centrar</button>
+  <button id="bTheme">Tema</button>
+</header>
+<svg id="svg"><g id="vp"><g id="links"></g><g id="nodes"></g></g></svg>
+<div class="hint">Clic en un nodo: abrir/cerrar · Arrastrar: mover · Rueda: zoom</div>
+
+<script type="text/plain" id="outline">
+Era de las Guerras
+  Concepto
+    City builder + ejército
+    2D cenital estilo Pokémon clásico
+    Juego de navegador
+    Mundo online compartido
+    PvPvE
+    El jugador es el Rey
+    Ciudad-estado
+    Fantasía + steampunk
+    Tiempo real
+    Un único mundo para todos
+    Hasta ~4 jugadores a la vez
+    Sin facciones · todo diplomacia
+  Mundo y mapa
+    Procedural · misma semilla para todos
+    Alturas por terrazas (estilo Pokémon)
+    Rampas y cascadas
+    Bordes orgánicos
+    Ríos que bajan al mar · lagos · islas
+    Escala mundo real
+    Zoom libre
+    Relieve
+      Llanuras
+      Colinas
+      Mesetas
+      Montañas
+      Acantilados
+      Cañones
+      Volcanes
+    Agua
+      Océanos
+      Mares interiores
+      Lagos
+      Ríos
+      Deltas
+      Cascadas ✓
+      Pantanos
+      Arrecifes ✓
+    Biomas
+      Bosque templado
+      Selva jurásica
+      Desierto ✓
+      Sabana ✓
+      Tundra ✓
+      Ciénaga ✓
+      Tierras volcánicas ✓
+      Costas e islas ✓
+    Puntos estratégicos
+      Estrechos
+      Istmos
+      Desfiladeros ✓
+      Pasos de montaña ✓
+      Vados
+      Puentes ✓
+      Islas fortaleza
+    Zonas inaccesibles
+      Cumbres ✓
+      Islas tras arrecifes ✓
+      Glaciares ✓
+      Abismos
+      Solo acceso aéreo ✓
+    Contenido del mapa
+      Yacimientos
+      Ruinas antiguas ✓
+      Nidos de bestias ✓
+      Campamentos de hordas ✓
+      Ciudades NPC
+      Santuarios ✓
+    Sistemas
+      Niebla de guerra
+      Mapa por chunks ✓
+      Detalle según cámara ✓
+      Ciclo día/noche ✓
+      Clima ✓
+      Estaciones ✓
+  Ciudad-estado
+    Territorio
+      Parcela inicial ✓
+      Expansión de fronteras
+      Puestos avanzados
+      Colonias
+    Centro
+      Castillo del Rey ✓
+      Salón del Trono
+      Ayuntamiento
+    Recursos
+      Granja ✓
+      Aserradero ✓
+      Cantera ✓
+      Mina ✓
+      Pesquería ✓
+      Mina de carbón ✓
+      Pozo de éter ✓
+    Producción
+      Herrería ✓
+      Fundición ✓
+      Forja de vapor ✓
+      Fábrica de engranajes ✓
+      Taller mecánico ✓
+      Laboratorio alquímico
+    Bestias
+      Criadero de reptiles ✓
+      Incubadora ✓
+      Establo de raptores
+      Corral de dinosaurios
+      Nido de dragones
+      Casa del domador
+    Militar
+      Cuartel ✓
+      Campo de tiro
+      Arsenal
+      Astillero ✓
+      Hangar de dirigibles ✓
+      Garaje de blindados ✓
+      Academia de oficiales ✓
+    Defensa
+      Murallas ✓
+      Puertas ✓
+      Torres de arqueros
+      Ballestas pesadas
+      Cañones de vapor ✓
+      Torres tesla ✓
+      Fosos
+      Trampas
+    Economía
+      Mercado ✓
+      Almacén ✓
+      Banco ✓
+      Puerto comercial ✓
+      Estación de tren ✓
+      Gremio de mercaderes
+    Ciencia
+      Biblioteca ✓
+      Universidad
+      Observatorio
+      Gabinete de inventores
+    Vida
+      Viviendas ✓
+      Taberna
+      Templo ✓
+      Plaza ✓
+      Baños de vapor ✓
+    Maravillas
+      Gran Reloj
+      Coloso de Latón ✓
+      Fósil Sagrado ✓
+      Faro de Éter ✓
+    Ciudadanos
+      Campesinos
+      Obreros
+      Ingenieros
+      Domadores
+      Nobles
+    Sistemas
+      Felicidad ✓
+      Orden público
+      Mantenimiento
+      Contaminación ✓
+  Recursos
+    Básicos
+      Comida
+      Madera
+      Piedra
+      Hierro
+      Oro
+    Industriales
+      Carbón ✓
+      Cobre ✓
+      Latón ✓
+      Acero
+      Vapor ✓
+    Místicos
+      Éter ✓
+      Cristales arcanos ✓
+      Ámbar
+    De bestias
+      Huevos
+      Escamas
+      Fósiles
+      Colmillos
+    Especiales
+      Reliquias ✓
+      Planos de inventos ✓
+  Ejército
+    Tipos de unidad
+      Infantería
+      A distancia
+      Monturas
+      Bestias de guerra
+      Asedio
+      Naval
+      Aérea
+      Exploradores
+      Ingenieros
+    Era 1 · Tribal
+      Lanceros
+      Honderos
+      Arqueros
+      Jinetes de raptor
+      Lagartos exploradores
+    Era 2 · Hierro
+      Espadachines
+      Ballesteros
+      Caballería de raptor
+      Triceratops de carga
+      Arietes ✓
+      Galeras ✓
+    Era 3 · Vapor
+      Mosqueteros
+      Granaderos ✓
+      Autómatas
+      Anquilosaurios acorazados ✓
+      Catapultas de vapor ✓
+      Barcos de rueda ✓
+    Era 4 · Industrial
+      Fusileros
+      Artillería ✓
+      Tanques de vapor
+      Trenes blindados ✓
+      Mechas ✓
+      Acorazados ✓
+      Jinetes de wyvern ✓
+    Era 5 · Éter
+      Dirigibles de guerra
+      Ornitópteros ✓
+      Coches blindados ✓
+      Dragones mecánicos
+      Submarinos ✓
+      Fortalezas voladoras ✓
+    Héroes ✓
+      Generales ✓
+      Domadores legendarios ✓
+      Inventores ✓
+      Dragones ancestrales ✓
+    Combate
+      Ventajas por tipo
+      Formaciones
+      Moral
+      Suministros
+      Experiencia
+      Terreno y altura
+  Bestiario
+    Lagartos
+      Raptor
+      Basilisco
+      Iguana gigante
+      Camaleón
+      Varano
+    Dinosaurios
+      T-Rex
+      Triceratops
+      Anquilosaurio
+      Estegosaurio
+      Braquiosaurio
+      Espinosaurio
+      Pterodáctilo
+    Dragones
+      Wyvern
+      Dragón de fuego
+      Dragón de hielo
+      Dragón marino
+      Dragón de tormenta
+    Míticos
+      Grifo
+      Hidra
+      Fénix
+      Mantícora
+      Quimera
+      Kraken ✓
+      Leviatán ✓
+    Domesticación
+      Captura
+      Cría
+      Incubación
+      Entrenamiento
+      Rarezas
+  PvE · Hordas
+    Campamentos bárbaros
+    Hordas periódicas
+    Migraciones de bestias ✓
+    Jefes de mundo ✓
+    Mazmorras ✓
+    Ruinas ✓
+    Facciones NPC
+    Eventos globales
+    Invasiones de temporada ✓
+  PvP · Diplomacia
+    Ataque
+      Incursión
+      Saqueo ✓
+      Asedio
+      Derrota = pérdida de recursos ✓
+    Protección
+      Escudo de novato ✓
+      Tregua ✓
+      Límites por nivel ✓
+    Alianzas ✓
+      Gremios
+      Imperios
+      Rangos ✓
+      Capital de alianza
+    Diplomacia
+      Tratados ✓
+      Embajadas ✓
+      No agresión ✓
+      Tributos ✓
+    Control territorial
+      Peajes en pasos ✓
+      Fortalezas de paso ✓
+      Zonas en disputa
+      Maravillas del mundo
+    Espionaje
+      Espías
+      Sabotaje
+      Informes
+    Clasificaciones ✓
+    Buzón e informes de batalla ✓
+    Asaltos a reinos sin conexión ✓
+  El Rey
+    Vistas
+      Vista aérea
+      Tercera persona
+      Cambio de vista
+    Movimiento
+      A pie por la ciudad
+      Por el mundo
+      Montura personal
+    Rol
+      Liderar ejército
+      Combate personal
+      Diplomacia en persona
+      Comercio
+    Personalización ✓
+      Aspecto
+      Equipo ✓
+      Corona y títulos ✓
+      Montura
+      Estandarte ✓
+    Progresión
+      Nivel
+      Habilidades ✓
+      Linaje ✓
+  Progresión
+    Eras
+      Tribal
+      Hierro
+      Vapor
+      Industrial
+      Éter
+    Árbol tecnológico ✓
+      Militar ✓
+      Economía ✓
+      Ingeniería ✓
+      Arcano
+      Bestias ✓
+      Navegación ✓
+      Aviación
+    Logros ✓
+    Temporadas ✓
+  Comercio y transporte
+    Mercado global
+    Rutas comerciales
+    Caravanas ✓
+    Barcos mercantes ✓
+    Ferrocarril ✓
+    Dirigibles de carga
+    Asalto a caravanas ✓
+    Infraestructura
+      Caminos ✓
+      Puentes ✓
+      Túneles ✓
+      Vías de tren ✓
+      Puertos ✓
+  Interfaz
+    Vista ciudad
+    Vista mundo
+    Minimapa
+    Chat
+    Informes de batalla
+    Notificaciones
+    Correo
+    Panel de alianza
+  Tecnología
+    Cliente
+      Canvas / WebGL
+      Phaser o PixiJS
+      Tilemaps
+    Red P2P
+      WebRTC
+      Host = el más veterano conectado
+      Migración de host
+      Hereda la mejor conexión
+      Ticks en tiempo real
+    Datos
+      Mundo guardado en la nube ✓
+      Cuentas con correo ✓
+      Supabase propio · EraDeLasGuerras
+      Guardado persistente ✓
+    Mundo
+      Chunks
+      Interés por zona
+      Escalado
+    Anti-trampas
+    Hosting
+  Arte y sonido
+    Pixel art
+    Tiles 16/32 px
+    Sprites animados
+    Paleta steampunk
+    Música ✓
+      CC0 Cinematic Music · OpenGameArt
+      Fantasy Music Tracks CC0 · itch.io
+    Efectos de sonido
+      Kenney RPG Audio · CC0
+      Kenney UI Audio · CC0
+      Packs SFX CC0 · OpenGameArt
+  Decisiones pendientes
+    Combate automático o táctico
+  Hoja de ruta
+    1 · Mapa + movimiento · v0.1 ✓
+    2 · Ciudad básica · v0.2 ✓
+    3 · Recursos + edificios · v0.2 ✓
+    4 · Ejército Era 1 · v0.3 ✓
+    5 · Hordas PvE · v0.3 ✓
+    6 · Online multijugador · v0.9 ✓
+    7 · PvP + alianzas · v0.10 ✓
+    8 · Eras superiores · v0.11 ✓
+    9 · Nube encendida · v0.17 ✓
+    10 · Ríos al mar + Rey JRPG · v0.18 ✓
+    11 · PvP completo · v0.19 ✓
+    12 · Tratados + caravanas · v0.20 ✓
+    12b · Alianzas con rangos + peajes · v0.20b ✓
+    13 · Tecnología · v0.21 ✓
+    14 · Mar y barcos · v0.22 ✓
+    15 · Era del Vapor · v0.23 ✓
+    16 · Era Industrial · v0.24 ✓
+    17 · Era del Éter · v0.25 ✓
+    18 · Mundo vivo · v0.26 ✓
+    19 · Rey y héroes · v0.27 ✓
+    20 · Temporadas · v0.28 ✓
+    21 · Lanzamiento · v1.0 (candidata publicada)
+</script>
+
+<script>
+(function(){
+  // ---------- parse outline ----------
+  const lines = document.getElementById('outline').textContent.split('\n').filter(l=>l.trim());
+  const base = lines[0].match(/^ */)[0].length;
+  const root = {t:lines[0].trim(), c:[], d:0};
+  const stack=[root];
+  for(let i=1;i<lines.length;i++){
+    const ind=(lines[i].match(/^ */)[0].length-base)/2;
+    const n={t:lines[i].trim(), c:[], d:ind};
+    while(stack.length>ind) stack.pop();
+    stack[stack.length-1].c.push(n);
+    stack.push(n);
+  }
+  const HUES=[28,200,140,350,265,45,175,10,95,225,315,60,185,0,120,240,300,80,160];
+  root.c.forEach((b,i)=>{ (function paint(n){ n.h=HUES[i%HUES.length]; n.c.forEach(paint); })(b); });
+  function setOpen(n,lvl){ n.open = n.d < lvl; n.c.forEach(c=>setOpen(c,lvl)); }
+  setOpen(root,1);
+
+  // ---------- measure ----------
+  const ctx=document.createElement('canvas').getContext('2d');
+  function widthOf(n){
+    const fs = n.d===0?18:n.d===1?15:13, fw = n.d===0?700:n.d===1?650:400;
+    ctx.font = fw+' '+fs+'px "Segoe UI",system-ui,sans-serif';
+    return Math.ceil(ctx.measureText(n.t).width) + (n.d===0?44:n.d===1?30:22);
+  }
+  (function m(n){ n.w=widthOf(n); n.hh = n.d===0?48:n.d===1?36:28; n.c.forEach(m); })(root);
+
+  // ---------- layout ----------
+  const ROW=8, GAP=46;
+  function span(n){
+    const own = n.hh+ROW;
+    if(!n.open||!n.c.length) return n.s=own;
+    let s=0; n.c.forEach(c=>s+=span(c));
+    return n.s=Math.max(own,s);
+  }
+  function place(n, side, top){
+    n.y = top + n.s/2;
+    if(!n.open) return;
+    let t = top + (n.s - n.c.reduce((a,c)=>a+c.s,0))/2;
+    n.c.forEach(c=>{
+      c.side=side;
+      c.x = n.x + side*(n.w/2 + GAP + c.w/2);
+      place(c, side, t); t+=c.s;
+    });
+  }
+  function layout(){
+    root.x=0; root.y=0;
+    const right=[], left=[];
+    root.c.forEach(c=>span(c));
+    // balance sides by height
+    const total=root.c.reduce((a,c)=>a+c.s,0); let acc=0;
+    root.c.forEach(c=>{ (acc < total/2 ? right : left).push(c); acc+=c.s; });
+    [[right,1],[left,-1]].forEach(([arr,side])=>{
+      const H=arr.reduce((a,c)=>a+c.s,0); let t=-H/2;
+      arr.forEach(c=>{ c.side=side; c.x = side*(root.w/2 + GAP*1.6 + c.w/2); place(c,side,t); t+=c.s; });
+    });
+  }
+
+  // ---------- render ----------
+  const NS='http://www.w3.org/2000/svg';
+  const gL=document.getElementById('links'), gN=document.getElementById('nodes');
+  const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  function isDark(){ return css('--bg').toLowerCase()==='#17130e'; }
+  function col(n){
+    const dark=isDark();
+    if(n.d===1) return {fill:`hsl(${n.h} ${dark?45:60}% ${dark?30:82}%)`, stroke:`hsl(${n.h} ${dark?55:50}% ${dark?55:45}%)`};
+    return {fill:`hsl(${n.h} ${dark?25:55}% ${dark?18:94}%)`, stroke:`hsl(${n.h} ${dark?35:40}% ${dark?40:70}%)`};
+  }
+  function el(tag,attrs,parent){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); parent&&parent.appendChild(e); return e; }
+  function render(){
+    layout();
+    gL.innerHTML=''; gN.innerHTML='';
+    (function draw(n){
+      if(n.open) n.c.forEach(c=>{
+        const x1=n.x+c.side*n.w/2, x2=c.x-c.side*c.w/2, mx=(x1+x2)/2;
+        el('path',{d:`M${x1},${n.y} C${mx},${n.y} ${mx},${c.y} ${x2},${c.y}`,fill:'none',
+          stroke: n.d===0?`hsl(${c.h} 45% 55%)`:col(c).stroke,'stroke-width':n.d===0?3:1.6},gL);
+        draw(c);
+      });
+      const g=el('g',{class:'node d'+Math.min(n.d,2),transform:`translate(${n.x},${n.y})`},gN);
+      const c = n.d===0?{fill:css('--root'),stroke:css('--root')}:col(n);
+      el('rect',{x:-n.w/2,y:-n.hh/2,width:n.w,height:n.hh,rx:n.d===0?14:n.hh/2,fill:c.fill,stroke:c.stroke},g);
+      const tx=el('text',{y:1},g); tx.textContent=n.t;
+      if(n.c.length && !n.open){
+        const b=el('g',{class:'badge',transform:`translate(${(n.side||1)*(n.w/2+12)},0)`},g);
+        el('circle',{r:10,fill:c.stroke},b);
+        const bt=el('text',{y:1,style:'fill:'+(isDark()?'#17130e':'#fff')},b); bt.textContent=n.c.length;
+      }
+      if(n.c.length) g.addEventListener('click',e=>{ if(moved) return; n.open=!n.open; render(); });
+    })(root);
+  }
+
+  // ---------- pan / zoom ----------
+  const svg=document.getElementById('svg'), vp=document.getElementById('vp');
+  let tx=0, ty=0, k=1, moved=false;
+  function apply(){ vp.setAttribute('transform',`translate(${tx},${ty}) scale(${k})`); }
+  function fit(){
+    const b=vp.getBBox(), W=svg.clientWidth, H=svg.clientHeight-50;
+    k=Math.min(1.2, Math.min(W/(b.width+60), H/(b.height+60)));
+    tx=W/2-(b.x+b.width/2)*k; ty=50+H/2-(b.y+b.height/2)*k; apply();
+  }
+  let start=null;
+  svg.addEventListener('pointerdown',e=>{ start={x:e.clientX,y:e.clientY,tx,ty}; moved=false; });
+  window.addEventListener('pointermove',e=>{
+    if(!start) return;
+    const dx=e.clientX-start.x, dy=e.clientY-start.y;
+    if(Math.abs(dx)+Math.abs(dy)>4){ moved=true; svg.classList.add('drag'); }
+    if(moved){ tx=start.tx+dx; ty=start.ty+dy; apply(); }
+  });
+  window.addEventListener('pointerup',()=>{ start=null; svg.classList.remove('drag'); setTimeout(()=>moved=false,0); });
+  svg.addEventListener('wheel',e=>{
+    e.preventDefault();
+    const f=Math.exp(-e.deltaY*0.0015), nk=Math.max(.15,Math.min(3,k*f));
+    const r=svg.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top;
+    tx=px-(px-tx)*(nk/k); ty=py-(py-ty)*(nk/k); k=nk; apply();
+  },{passive:false});
+
+  document.getElementById('bOpen').onclick=()=>{ setOpen(root,99); render(); fit(); };
+  document.getElementById('bL1').onclick=()=>{ setOpen(root,1); render(); fit(); };
+  document.getElementById('bFit').onclick=fit;
+  document.getElementById('bTheme').onclick=()=>{
+    const d=document.documentElement; d.dataset.theme = isDark()?'light':'dark'; render();
+  };
+  window.addEventListener('resize',fit);
+  render(); fit();
+})();
+</script>
+</body>
+</html>
