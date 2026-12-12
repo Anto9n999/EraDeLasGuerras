@@ -3,7 +3,7 @@
   Juego:    https://anto9n999.github.io/EraDeLasGuerras/
   Proyecto: Desktop\Jueguitos\EraDeLasGuerras
   Mapa mental: Desktop\Mapa_Mental_Era_de_las_Guerras.html
-  Actualizado: 12-12-2026 noche (publicada la v0.23)
+  Actualizado: 12-12-2026 noche (publicada la v0.24)
 =====================================================================
 
 CÓMO USARLO
@@ -120,6 +120,13 @@ CÓMO USARLO
          Granaderos, anquilosaurios acorazados, catapultas de vapor,
          barco de rueda. Las casas viejas se llenan de tuberías.
 
+  v0.24  ERA INDUSTRIAL: Estación de tren (viaja con el Rey y sus
+         tropas a cualquier reino, vuelve con E en el apeadero; vías
+         en el mapa; tren blindado al nivel 2; +15 oro/min).
+         Puentes y túneles con la herramienta de caminos (K) sobre
+         agua o acantilados. Artillería, mechas de vapor, jinetes de
+         wyvern (vuelan). Tu barco pasa a ser un acorazado.
+
   NOTA: como la v0.18 fue lo de arriba, las fases de abajo se han
   corrido un número (PvP completo = v0.19, etc.).
 
@@ -219,6 +226,10 @@ Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
 primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
 
 Fase 23 (v0.24) — lo que falta de la era industrial:
+- (HECHO en v0.24: Estación de tren con viajes a otros reinos y vuelta
+  desde el apeadero, vías dibujadas, tren blindado de guardia, puentes
+  y túneles con la herramienta de caminos, artillería, mechas, jinetes
+  de wyvern y acorazado. FASE COMPLETA.)
 - Ferrocarril: estaciones y vías entre ciudades (transporte rápido de
   tropas y mercancías); trenes blindados.
 - Tropas: artillería, mechas, jinetes de wyvern (primeras tropas
