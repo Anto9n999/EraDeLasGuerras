@@ -204,10 +204,56 @@ const LADO_B = ['.....obbbbo.....', '.....obbbbo.....', '.....oooooo.....'];
 /** rey[direccion][frame]: direccion 0 abajo, 1 arriba, 2 derecha, 3 izquierda */
 export const rey: HTMLCanvasElement[][] = [];
 export function crearRey() {
+  crearReyPieles();
   rey[0] = [arte([...REY_ABAJO, ...PIES_A], P_REY), arte([...REY_ABAJO, ...PIES_B], P_REY)];
   rey[1] = [arte([...REY_ARRIBA, ...PIES_A], P_REY), arte([...REY_ARRIBA, ...PIES_B], P_REY)];
   rey[2] = [arte([...REY_LADO, ...LADO_A], P_REY), arte([...REY_LADO, ...LADO_B], P_REY)];
   rey[3] = [arte(espejo([...REY_LADO, ...LADO_A]), P_REY), arte(espejo([...REY_LADO, ...LADO_B]), P_REY)];
+}
+
+
+// ---------------- v1.8: aspectos del soberano (hidalgo → Rey según la era → Emperador) ----------------
+export interface PielRey { r: string; R: string; w: string; c: string; C: string; hebilla: string; cab: string[]; extra?: Record<string, string> }
+const CAB = {
+  gorro: ['.......f.f......', '....CCCCCCCC....', '....oCCCCCCo....'],
+  yelmo: ['.....CCCCCC.....', '....CCCCCCCC....', '....oCCCCCCo....'],
+  boina: ['................', '....CCCCCCCC....', '...oCCCCCCCCo...'],
+  coronilla: ['....c..c..c.....', '....cccccccc....', '....oCCCCCCo....'],
+  ducal: ['...c.c.cc.c.c...', '....cccccccc....', '....oCCCCCCo....'],
+  rey: ['....c..cc..c....', '....cccccccc....', '....oCCCCCCo....'],
+  gafas: ['....c..cc..c....', '....cccccccc....', '...oCCCCCCCCo...'],
+  copa: ['....CCCCCCCC....', '....cccccccc....', '...oCCCCCCCCo...'],
+  eter: ['...c..c..c..c...', '....cccccccc....', '....oCCCCCCo....'],
+  emperador: ['..c.c.cccc.c.c..', '...cccccccccc...', '...oCCCCCCCCo...'],
+};
+/** 0-4 nobleza, 5-8 Rey (eras 2-5), 9 Emperador. */
+export const PIELES_REY: PielRey[] = [
+  { r: '#7a6a3a', R: '#54482a', w: '#e8e0c8', c: '#a9b0bb', C: '#6a4a2a', hebilla: '#a9b0bb', cab: CAB.gorro, extra: { f: '#e04a3a' } },
+  { r: '#4a6a9a', R: '#2f4a6a', w: '#f4efe6', c: '#c8d0d8', C: '#8a94a0', hebilla: '#c8d0d8', cab: CAB.yelmo },
+  { r: '#6a3a8a', R: '#4a2462', w: '#e8d8f0', c: '#d8c8f0', C: '#3a1c52', hebilla: '#f2c230', cab: CAB.boina },
+  { r: '#2f7a4a', R: '#1f5232', w: '#f4efe6', c: '#dfe4ea', C: '#a9b0bb', hebilla: '#f2c230', cab: CAB.coronilla },
+  { r: '#2a4a8a', R: '#1a2f5a', w: '#fffaf0', c: '#f2c230', C: '#c8901c', hebilla: '#f2c230', cab: CAB.ducal },
+  { r: '#b8322e', R: '#82201e', w: '#f4efe6', c: '#f2c230', C: '#c8901c', hebilla: '#f2c230', cab: CAB.rey },
+  { r: '#8a1c2e', R: '#5a1020', w: '#e8d8a0', c: '#d8b040', C: '#8a6a1c', hebilla: '#d8b040', cab: CAB.gafas, extra: { l: '#7fd0e0' } },
+  { r: '#3a3e48', R: '#24262e', w: '#c8d0d8', c: '#a9b0bb', C: '#5a626c', hebilla: '#f0d890', cab: CAB.copa },
+  { r: '#5a2fa0', R: '#3a1c70', w: '#e8e0ff', c: '#7fe0ff', C: '#3a8ab0', hebilla: '#7fe0ff', cab: CAB.eter },
+  { r: '#6a1c8a', R: '#42105a', w: '#f2c230', c: '#f2c230', C: '#c8901c', hebilla: '#e04a3a', cab: CAB.emperador, extra: { w: '#f2c230' } },
+];
+export const reyPiel: HTMLCanvasElement[][][] = [];
+function crearReyPieles() {
+  PIELES_REY.forEach((k, i) => {
+    const pal = { ...P_REY, r: k.r, R: k.R, w: k.w, c: k.c, C: k.C, ...k.extra };
+    const abajo = [...k.cab, ...REY_ABAJO.slice(3)].map((f, j) => (j === 10 ? f.replace('cc', 'HH') : f));
+    const arriba = [...k.cab, ...REY_ARRIBA.slice(3)];
+    const lado = [...k.cab.map((f) => '.' + f.slice(0, 15)), ...REY_LADO.slice(3)];
+    const P = { ...pal, H: k.hebilla };
+    reyPiel[i] = [
+      [arte([...abajo, ...PIES_A], P), arte([...abajo, ...PIES_B], P)],
+      [arte([...arriba, ...PIES_A], P), arte([...arriba, ...PIES_B], P)],
+      [arte([...lado, ...LADO_A], P), arte([...lado, ...LADO_B], P)],
+      [arte(espejo([...lado, ...LADO_A]), P), arte(espejo([...lado, ...LADO_B]), P)],
+    ];
+  });
 }
 
 // ---------------- Habitantes (v0.18): la misma plantilla que el Rey, sin corona ni capa ----------------

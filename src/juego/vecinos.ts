@@ -1,7 +1,7 @@
 // Ciudades de otros jugadores en el mundo compartido: reglas puras (sin red ni DOM), para poder probarlas.
 
 /** Distancia mínima entre castillos, en casillas (la misma que el disparador de supabase/esquema.sql). */
-export const DIST_MIN = 60;
+export const DIST_MIN = 480;
 
 export interface EdificioPublico { t: string; x: number; y: number; n: number }
 export interface CiudadPublica {

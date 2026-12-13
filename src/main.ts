@@ -1,7 +1,7 @@
 import * as M from './mundo/mundo';
 import { T } from './mundo/mundo';
 const INICIO = M.inicio();
-import { crearTodo, rey as spritesRey, castillo, TS, habitante, NUM_HABITANTES } from './render/sprites';
+import { crearTodo, rey as spritesRey, reyPiel, PIELES_REY, TS, habitante, NUM_HABITANTES } from './render/sprites';
 import { crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H } from './render/edificios';
 import { generarVista, vista, dibujarMapa, aPantalla, stats, invalidar, type Camara } from './render/mapa';
 import * as E from './juego/economia';
@@ -53,6 +53,8 @@ import * as TU from './juego/tutorial';
 import { iniciarCueva } from './escenaCueva';
 import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
+import * as KS from './juego/castillo';
+import { crearCastillos, spriteCastillo } from './render/castillos';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
@@ -324,7 +326,7 @@ function miDefensa() {
   const trampas = estado.eco.edificios.filter((b) => b.tipo === 'trampa' && b.obra <= 0).reduce((a, b) => a + 8 * b.nivel, 0);
   const ganado = E.ganaderiaDe(estado.eco).defensa;
   const reloj = estado.eco.edificios.some((b) => b.tipo === 'reloj' && b.obra <= 0) ? 100 : 0;
-  return Math.round((D.defensaCiudad(c.nivel, torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + trampas + torresEra + ganado + IM.defensaAliados(estado.imperios, c.nivel) + reloj + E.defensaMuralla(estado.eco) + E.defensaMaravillas(estado.eco) + Math.round(SO.suma(estado.sociedad, 'defensa'))) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
+  return Math.round((D.defensaCiudad(E.tierCastillo(c.nivel), torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + trampas + torresEra + ganado + IM.defensaAliados(estado.imperios, c.nivel) + reloj + E.defensaMuralla(estado.eco) + E.defensaMaravillas(estado.eco) + Math.round(SO.suma(estado.sociedad, 'defensa'))) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
 }
 function enviarDip(o: Jugador, acc: AccionDip) {
   red.enviar({ tipo: 'dip', para: o.id, texto: '', datos: acc });
@@ -1011,7 +1013,7 @@ async function guardarNube(forzar = false) {
 /** Puntos del reino (clasificación y límite de asaltos). */
 function misPuntos() {
   const c = estado.ciudad;
-  return c ? D.puntosReino({ edificios: estado.eco.edificios, castillo: c.nivel, era: E.eraDe(estado.eco), poblacion: estado.eco.poblacion }) : 0;
+  return c ? D.puntosReino({ edificios: estado.eco.edificios, castillo: E.tierCastillo(c.nivel), era: E.eraDe(estado.eco), poblacion: estado.eco.poblacion }) : 0;
 }
 function miCiudadPublica(): N.MiCiudad | null {
   const c = estado.ciudad;
@@ -1137,7 +1139,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'F9') { e.preventDefault(); abrirTrucos(); }
   teclas.add(e.code);
   if (e.code === 'KeyV') cambiarModo();
-  if (e.code === 'KeyF') abrirFundar();
+  if (e.code === 'Enter' && eligiendoSitio && sitio?.fijo && !estado.ciudad) { void abrirFundar(); return; }
+  if (e.code === 'KeyF' && !estado.ciudad) { if (eligiendoSitio && sitio?.fijo) void abrirFundar(); else elegirSitio(true); }
   if (e.code === 'KeyX') elegirSitio();
   if (e.code === 'KeyB') alternarMenu();
   if (e.code === 'KeyG') cambiarOrden();
@@ -1148,7 +1151,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyL' && !escribiendo()) { abrirLibro(ctxLibro); return; }
   if (e.code === 'KeyC' || e.code === 'Home') irAlRey();
   if (e.code === 'Escape' && pintandoCamino) { alternarCaminos(false); return; }
-  if (e.code === 'Escape') { if (colocando) colocando = null; else { seleccionar(null); cerrarMenu(); } }
+  if (e.code === 'Escape') { if (eligiendoSitio) elegirSitio(false); else if (colocando) colocando = null; else { seleccionar(null); cerrarMenu(); } }
   if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomObjetivo = Math.min(S_MAX, zoomObjetivo * 1.4);
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomObjetivo = Math.max(S_MIN, zoomObjetivo / 1.4);
   const dig = /^Digit([0-9])$/.exec(e.code);
@@ -1188,7 +1191,7 @@ async function truco(accion: string) {
   switch (accion) {
     case 'recursos': for (const r of E.RECURSOS) eco.rec[r] += 10000; eco.poblacion = Math.max(eco.poblacion, 40); avisar('+10.000 de todo', 'bien'); break;
     case 'era': if (eco.era === 5) break; eco.era = E.eraDe(eco) + 1; firmaMenu = ''; avisar(`Ahora: ${E.ERAS[eco.era - 1].nombre}`, 'bien'); break;
-    case 'castillo': if (c) { c.nivel = 3; c.radio = E.CASTILLO[2].radio; avisar('Castillo a nivel 3', 'bien'); } break;
+    case 'castillo': if (c) { c.nivel = Math.min(E.NIVELES_CASTILLO, c.nivel + 1); c.radio = E.CASTILLO[c.nivel - 1].radio; avisar('Castillo a nivel ' + c.nivel, 'bien'); } break;
     case 'obras': for (const b of eco.edificios) b.obra = 0; avisar('Obras terminadas', 'bien'); break;
     case 'libre': trucos.libre = !trucos.libre; firmaMenu = ''; break;
     case 'dios': trucos.dios = !trucos.dios; break;
@@ -1560,8 +1563,7 @@ function ganarXp(n: number) {
   const ahora = H.nivelDe(r.xp);
   if (ahora > antes) {
     A.sonar('victoria', 0.8);
-    const t = H.tituloDe(ahora);
-    avisar(`👑 ¡Tu Rey sube a nivel ${ahora}!${t !== H.tituloDe(antes) ? ` Nuevo título: ${t}.` : ''} (+6 de vida y +1 de ataque)`, 'bien');
+    avisar(`👑 ¡Tu ${rangoRey().titulo} sube a nivel ${ahora}! (+6 de vida y +1 de ataque)`, 'bien');
     firmaRey = '';
   }
 }
@@ -1601,7 +1603,7 @@ function pintarRey() {
   if (firma === firmaRey) return;
   firmaRey = firma;
   const sig = nv < H.NIVEL_MAX ? H.xpPara(nv + 1) : r.xp, ant = H.xpPara(nv);
-  $('rey-titulo').textContent = `${H.tituloDe(nv)} ${H.nombreRey(r.linaje)}`;
+  $('rey-titulo').textContent = `${rangoRey().titulo} ${H.nombreRey(r.linaje)}`;
   const colores = (campo: 'capa' | 'estandarte') => COLORES_REY.map((c) => `<button class="color ${r.aspecto[campo] === c ? 'activa' : ''}" data-rey="${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('');
   const huecos = (['arma', 'armadura', 'amuleto'] as const).map((hu) => `<div class="rama"><div class="rama-t">${hu === 'arma' ? '⚔ Arma' : hu === 'armadura' ? '🛡 Armadura' : '✦ Amuleto'}</div>${H.ORDEN_EQUIPO.filter((id) => H.EQUIPO[id].hueco === hu).map((id) => {
     const d = H.EQUIPO[id], puesto = r.equipo[hu] === id, no = nv < d.nivel ? `Nivel ${d.nivel}` : !E.puedePagar(eco, d.coste) ? 'Faltan recursos' : '';
@@ -1931,6 +1933,7 @@ function talarAserraderos(dt: number) {
 }
 
 function cambiarModo(m?: 'rey' | 'aerea') {
+  if (!estado.ciudad) { estado.modo = 'aerea'; return; }
   if ((m ?? (estado.modo === 'rey' ? 'aerea' : 'rey')) === 'aerea' && bloqueada('vista')) return;
   estado.modo = m ?? (estado.modo === 'rey' ? 'aerea' : 'rey');
   if (estado.modo === 'rey') { irAlRey(); zoomObjetivo = Math.max(18, Math.min(40, zoomObjetivo)); } else if (zoomObjetivo > 14) zoomObjetivo = 12; // la vista libre empieza más abierta
@@ -1997,6 +2000,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 canvas.addEventListener('pointermove', (e) => {
   raton = aMundo(e.clientX, e.clientY);
+  if (eligiendoSitio && sitio && !sitio.fijo && e.pointerType === 'mouse') { sitio.tx = Math.floor(raton.x); sitio.ty = Math.floor(raton.y); }
   pintarCartel(e.clientX, e.clientY);
   if (!punteros.has(e.pointerId)) return;
   punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -2070,7 +2074,7 @@ mini.addEventListener('pointerdown', (e) => {
   const r = mini.getBoundingClientRect(), v = ventanaMini();
   e.stopPropagation();
   const mx = v.x0 + ((e.clientX - r.left) / r.width) * v.L, my = v.y0 + ((e.clientY - r.top) / r.height) * v.L;
-  if (eligiendoSitio && !estado.ciudad) { ponerSitio(mx, my); return; }
+  if (eligiendoSitio && !estado.ciudad) { ponerSitio(mx, my); cam.x = mx; cam.y = my; return; }
   if (!camaraLibre()) return;
   cam.x = mx;
   cam.y = my;
@@ -2115,50 +2119,92 @@ function dibujarMinimapa() {
   mctx.restore();
 }
 
+// ---------------- v1.8: rango del soberano y mejoras del castillo ----------------
+function controlActual() {
+  return KS.controlTerritorio({ poblados: Object.keys(estado.influencia).length, alianzas: IM.IMPERIOS.filter((d) => estado.imperios[d.id]?.pacto === 'alianza').length, colonias: estado.eco.edificios.filter((b) => b.tipo === 'colonia' && b.obra <= 0).length });
+}
+let skinT = 0, skinV = 5;
+/** Aspecto del soberano (se recalcula una vez por segundo). */
+function skinRey() { const t = performance.now(); if (t - skinT > 1000) { skinT = t; skinV = estado.ciudad ? rangoRey().skin : 0; } return skinV; }
+function rangoRey() { const c = estado.ciudad; return KS.rangoDe(c?.nivel ?? 1, E.eraDe(estado.eco), controlActual()); }
+/** Lista de lo que pide la siguiente mejora del castillo, con ✔ / ✘. */
+function requisitosCastilloHtml(c: Ciudad) {
+  const sig = E.CASTILLO[c.nivel], eco = estado.eco;
+  if (!sig) return '';
+  const items: [boolean, string][] = [];
+  if (sig.era > 1) items.push([sig.era <= E.eraDe(eco), `Estar en la ${E.ERAS[sig.era - 1].nombre}`]);
+  const casas = eco.edificios.filter((b) => b.tipo === 'casa' && b.obra <= 0).length;
+  if (sig.req?.casas) items.push([casas >= sig.req.casas, `${sig.req.casas} casas (tienes ${casas})`]);
+  for (const t of sig.req?.ed ?? []) items.push([eco.edificios.some((b) => b.tipo === t && b.obra <= 0), E.DEF[t].nombre]);
+  return `<div class="req-cast">${items.map(([ok, t]) => `<span class="${ok ? 'ok' : 'no'}">${ok ? '✔' : '✘'} ${t}</span>`).join('')}</div>`;
+}
+
 // ---------------- Fundar ciudad ----------------
-/** Modo «Elegir sitio»: sin ciudad, tocas/clic en CUALQUIER punto del mapa (o del minimapa) y el Rey se coloca ahí para valorar y fundar. */
+/** Modo «Elegir sitio»: sin ciudad no hay Rey. Se mira el mapa libremente y se coloca el castillo con una vista previa
+ *  (✔ verde = vale, ✖ rojo = no vale). Hasta confirmar, el Rey no existe en el mundo. */
 let eligiendoSitio = false;
+/** Casilla de abajo en el centro del castillo (como siempre) y si el jugador ya la fijó con un clic/toque. */
+let sitio: { tx: number; ty: number; fijo: boolean } | null = null;
 function elegirSitio(on?: boolean) {
-  if (estado.ciudad) { eligiendoSitio = false; actualizarBotones(); return; }
+  if (estado.ciudad) { eligiendoSitio = false; sitio = null; actualizarBotones(); return; }
   eligiendoSitio = on ?? !eligiendoSitio;
   if (eligiendoSitio) {
     estado.modo = 'aerea';
-    zoomObjetivo = Math.min(zoomObjetivo, 3);
-    avisar('Elegir sitio: toca el mapa donde quieras tu ciudad (aleja el zoom para ver continentes; el minimapa también vale).');
-  }
+    zoomObjetivo = 20;
+    sitio = { tx: Math.floor(cam.x), ty: Math.floor(cam.y), fijo: false };
+    avisar(TACTIL ? 'Toca el mapa donde quieras tu castillo. Verás una vista previa: ✔ verde vale, ✖ rojo no.' : 'Mueve el ratón y haz clic donde quieras tu castillo: ✔ verde vale, ✖ rojo no. Rueda para el zoom.');
+  } else sitio = null;
   actualizarBotones();
 }
+/** Fija el castillo en el punto tocado (sin saltar a otro sitio: la vista previa dice si vale). */
 function ponerSitio(x: number, y: number) {
-  const cx = Math.floor(x), cy = Math.floor(y);
-  estado.rey.x = cx + 0.5; estado.rey.y = cy + 1.5;
-  let ajustado = false;
-  if (motivoNoFundable()) {
-    // busca el sitio fundable más cercano al punto tocado (hasta 16 casillas) para que sea fácil elegir
-    buscar: for (let r = 1; r <= 16; r++)
-      for (let a = 0; a < Math.max(8, r * 6); a++) {
-        const ang = (a / Math.max(8, r * 6)) * Math.PI * 2;
-        estado.rey.x = Math.floor(cx + Math.cos(ang) * r) + 0.5; estado.rey.y = Math.floor(cy + Math.sin(ang) * r) + 1.5;
-        if (!motivoNoFundable()) { ajustado = true; break buscar; }
-      }
-    if (!ajustado) { estado.rey.x = cx + 0.5; estado.rey.y = cy + 1.5; const t = M.tipoEn(cx, cy); if (M.esAgua(t) || M.VELOCIDAD[t] <= 0) asegurarSuelo(); }
-    else avisar('Te he colocado en el sitio válido más cercano a donde tocaste.');
+  sitio = { tx: Math.floor(x), ty: Math.floor(y), fijo: true };
+  A.sonar('clic');
+  pintarColocarCastillo();
+}
+/** Busca el sitio válido más cercano a la cámara (en espiral) y lo deja fijado para confirmar. */
+function buscarSitioLibre() {
+  if (estado.ciudad) return;
+  const cx = Math.floor(cam.x), cy = Math.floor(cam.y), vec = todasVecinas();
+  for (let r = 0; r <= 1400; r += 12) {
+    const n = Math.max(1, Math.round((2 * Math.PI * r) / 12));
+    for (let a = 0; a < n; a++) {
+      const tx = Math.floor(cx + Math.cos((a / n) * Math.PI * 2) * r), ty = Math.floor(cy + Math.sin((a / n) * Math.PI * 2) * r);
+      if (tx < 40 || ty < 40 || tx > M.ANCHO - 40 || ty > M.ALTO - 40) continue;
+      if (V.ciudadDemasiadoCerca(tx + 0.5, ty - 0.5, vec, miUid())) continue;
+      if (motivoSitio(tx, ty)) continue;
+      sitio = { tx, ty, fijo: true }; cam.x = tx + 0.5; cam.y = ty; zoomObjetivo = Math.max(zoomObjetivo, 18); A.sonar('clic');
+      avisar(r > 40 ? `Sitio libre a unas ${Math.round(r)} casillas de donde mirabas. Puedes moverlo tocando otro punto.` : 'Sitio válido aquí mismo.');
+      pintarColocarCastillo();
+      return;
+    }
   }
-  cam.x = estado.rey.x; cam.y = estado.rey.y;
-  void abrirFundar();
+  avisar('No encuentro un sitio libre cerca: prueba a mover la cámara a otro continente.', 'mal');
 }
 const FUNDABLE = new Set<number>([T.PRADERA, T.SABANA, T.BOSQUE, T.COLINA, T.DESIERTO, T.TUNDRA, T.SELVA, T.ARENA, T.VOLCAN, T.TAIGA, T.ESTEPA, T.TIERRAS_ROJAS]);
-function motivoNoFundable(): string | null {
+/** ¿Se puede fundar con la casilla (tx, ty) como centro-abajo del castillo? */
+function motivoSitio(tx: number, ty: number): string | null {
   if (estado.ciudad) return 'Ya eres rey de ' + estado.ciudad.nombre + '.';
-  const x = Math.floor(estado.rey.x), y = Math.floor(estado.rey.y);
-  for (let j = -3; j <= 0; j++)
+  for (let j = -2; j <= 1; j++)
     for (let i = -1; i <= 1; i++)
-      if (!FUNDABLE.has(M.tipoEn(x + i, y + j))) return 'Aquí no se puede: busca terreno firme y llano, lejos del agua y las cumbres.';
-  const otra = V.ciudadDemasiadoCerca(x + 0.5, y - 1.5, todasVecinas(), miUid());
+      if (!FUNDABLE.has(M.tipoEn(tx + i, ty + j))) return 'Terreno no apto: busca suelo firme y llano, lejos del agua y las cumbres.';
+  const otra = V.ciudadDemasiadoCerca(tx + 0.5, ty - 0.5, todasVecinas(), miUid());
   if (otra) {
-    const falta = Math.ceil(V.DIST_MIN - Math.hypot(otra.x - (x + 0.5), otra.y - (y - 1.5)));
-    return `Demasiado cerca de ${otra.nombre} (del Rey ${otra.jugador}): aléjate unas ${falta} casillas más.`;
+    const falta = Math.ceil(V.DIST_MIN - Math.hypot(otra.x - (tx + 0.5), otra.y - (ty - 0.5)));
+    return `Demasiado cerca de ${otra.nombre} (Rey ${otra.jugador}): faltan ${falta} casillas.`;
   }
   return null;
+}
+const motivoNoFundable = (): string | null => (sitio ? motivoSitio(sitio.tx, sitio.ty) : 'Elige primero dónde colocar el castillo.');
+function pintarColocarCastillo() {
+  const el = $('colocar-castillo');
+  const on = eligiendoSitio && !estado.ciudad && !enInicio;
+  el.hidden = !on;
+  document.body.classList.toggle('colocando-castillo', on);
+  if (!on || !sitio) return;
+  const no = motivoSitio(sitio.tx, sitio.ty);
+  $('cc-texto').innerHTML = !sitio.fijo ? (TACTIL ? 'Toca el mapa para colocar el castillo' : 'Haz clic donde quieras tu castillo') : no ? `<b class="mal">✖ ${no}</b>` : '<b class="bien">✔ Sitio válido</b>. Pulsa ✔ para confirmar.';
+  $<HTMLButtonElement>('cc-ok').disabled = !sitio.fijo || !!no;
 }
 /** Valoración de un sitio para fundar: lo que hay dentro del territorio inicial (radio 14). */
 function valorarSitio(cx: number, cy: number) {
@@ -2185,7 +2231,7 @@ async function abrirFundar() {
   if (N.nubeConfigurada && performance.now() - vecinasT > 3000) await refrescarVecinas();
   const no = motivoNoFundable();
   if (no) return avisar(no);
-  const v = valorarSitio(estado.rey.x, estado.rey.y);
+  const v = valorarSitio(sitio!.tx + 0.5, sitio!.ty - 0.5);
   const est = (n: number) => `${'★'.repeat(n)}<span class="apagada">${'★'.repeat(3 - n)}</span>`;
   $('dlg-lugar').innerHTML = `<span class="valoracion">
     <span>Tierra de cultivo</span><b>${est(v.cultivo)}</b><span>Bosque (madera)</span><b>${est(v.bosque)}</b>
@@ -2207,8 +2253,9 @@ async function confirmarFundar(): Promise<boolean> {
   if (motivoNoFundable()) { cerrarFundar(); return false; }
   const nombre = $<HTMLInputElement>('nombre-ciudad').value.trim() || 'Nueva Corona';
   if (nombreOfensivo(nombre)) { avisar('Ese nombre de ciudad no está permitido: elige otro.', 'mal'); return false; }
-  const antes = { ciudad: estado.ciudad, eco: estado.eco, mil: estado.mil, y: estado.rey.y };
-  estado.ciudad = { nombre, x: Math.floor(estado.rey.x) + 0.5, y: Math.floor(estado.rey.y) - 1.5, radio: E.CASTILLO[0].radio, nivel: 1 };
+  const antes = { ciudad: estado.ciudad, eco: estado.eco, mil: estado.mil };
+  const fs = sitio!;
+  estado.ciudad = { nombre, x: fs.tx + 0.5, y: fs.ty - 0.5, radio: E.CASTILLO[0].radio, nivel: 1 };
   if (N.cuentaActual()) {
     // el servidor tiene la última palabra: otro jugador puede haber fundado aquí hace un momento
     fundando = true;
@@ -2228,7 +2275,11 @@ async function confirmarFundar(): Promise<boolean> {
   estado.eco = E.nuevaEconomia();
   estado.mil = C.nuevoCombate();
   sincronizarEstablo();
-  estado.rey.y = antes.y + 1;
+  // el Rey aparece por fin: a la puerta del castillo
+  estado.rey.x = fs.tx + 0.5; estado.rey.y = fs.ty + (M.VELOCIDAD[M.tipoEn(fs.tx, fs.ty + 2)] > 0 ? 2.5 : 1.5); estado.rey.dir = 0; estado.rey.moviendo = false;
+  sitio = null;
+  cam.x = estado.ciudad.x; cam.y = estado.ciudad.y + 1; zoomObjetivo = Math.max(zoomObjetivo, 7);
+  pintarColocarCastillo();
   cerrarFundar();
   guardar();
   guardarNubePronto();
@@ -2242,6 +2293,9 @@ async function confirmarFundar(): Promise<boolean> {
 $('b-cancelar').onclick = cerrarFundar;
 $('b-confirmar').onclick = confirmarFundar;
 $('b-fundar').onclick = () => abrirFundar();
+$('cc-ok').onclick = () => { void abrirFundar(); };
+$('cc-no').onclick = () => elegirSitio(false);
+$('cc-buscar').onclick = () => buscarSitioLibre();
 $('b-elegir').onclick = () => elegirSitio();
 $('b-rey').onclick = irAlRey;
 $('b-vista').onclick = () => cambiarModo();
@@ -2279,7 +2333,7 @@ function avisar(t: string, tipo?: 'bien' | 'mal' | '') {
 /** Progreso del jugador (lo que leen los desbloqueos de interfaz). */
 function progresoUI(): DB.Progreso {
   const eco = estado.eco, c = estado.ciudad;
-  return { ciudad: !!c, nivelCiudad: c?.nivel ?? 1, edificios: eco.edificios.filter((b) => b.obra <= 0).length, casas: eco.edificios.filter((b) => b.tipo === 'casa').length, poblacion: eco.poblacion, era: E.eraDe(eco), nivelRey: H.nivelDe(estado.reino.xp), soldados: estado.mil.unidades.filter((u) => u.bando === 'rey').length, imperiosVistos: Object.keys(estado.descubierto).filter((k) => k.startsWith('i:')).length, items: Object.values(estado.mochila).reduce((a, n) => a + (n ?? 0), 0), enLinea: red.enLinea, minerales: Object.keys(estado.equipo.vistos ?? {}).length };
+  return { ciudad: !!c, nivelCiudad: c ? E.tierCastillo(c.nivel) : 1, edificios: eco.edificios.filter((b) => b.obra <= 0).length, casas: eco.edificios.filter((b) => b.tipo === 'casa').length, poblacion: eco.poblacion, era: E.eraDe(eco), nivelRey: H.nivelDe(estado.reino.xp), soldados: estado.mil.unidades.filter((u) => u.bando === 'rey').length, imperiosVistos: Object.keys(estado.descubierto).filter((k) => k.startsWith('i:')).length, items: Object.values(estado.mochila).reduce((a, n) => a + (n ?? 0), 0), enLinea: red.enLinea, minerales: Object.keys(estado.equipo.vistos ?? {}).length };
 }
 const nuevoHasta: Record<string, number> = {};
 document.getElementById('acciones')?.addEventListener('click', (e) => {
@@ -2306,11 +2360,13 @@ function revisarPiezasUI(dt: number) {
 }
 function actualizarBotones() {
   const c = estado.ciudad;
+  document.body.classList.toggle('sin-castillo', !c);
   document.body.classList.toggle('m-rey', estado.modo === 'rey');
   document.body.classList.toggle('m-aerea', estado.modo === 'aerea');
   $('b-vista').querySelector('span')!.textContent = estado.modo === 'rey' ? 'Ciudad y defensa' : 'Modo Rey (RPG)';
   $('b-vista').classList.toggle('activo', estado.modo === 'aerea');
-  $('b-fundar').hidden = !!c;
+  $('b-fundar').hidden = true;
+  pintarColocarCastillo();
   $('b-elegir').hidden = !!c;
   $('b-elegir').classList.toggle('activo', eligiendoSitio);
   const ab = (id: string, p: DB.IdPieza) => { const b = $(id); b.hidden = !estado.desbloqueado[p]; b.classList.toggle('nuevo', !!estado.desbloqueado[p] && ahoraNuevo(p)); };
@@ -2327,14 +2383,14 @@ function actualizarBotones() {
 /** Iconos pixel art de la barra de acciones (se hacen una vez, tras crear los sprites). */
 function iconosAcciones() {
   const pon = (id: string, src: string) => { $(id).querySelector('img')!.src = src; };
-  pon('b-fundar', castillo.toDataURL());
-  pon('b-elegir', castillo.toDataURL());
-  pon('b-ciudad', castillo.toDataURL());
+  pon('b-fundar', spriteCastillo[4].toDataURL());
+  pon('b-elegir', spriteCastillo[0].toDataURL());
+  pon('b-ciudad', spriteCastillo[4].toDataURL());
   pon('b-construir', spriteEd.casa.toDataURL());
   pon('b-orden', spriteU.lancero[0].toDataURL());
   pon('b-rey', spritesRey[0][0].toDataURL());
   pon('b-corona', iconoCorona);
-  pon('b-imperios', castillo.toDataURL());
+  pon('b-imperios', spriteCastillo[7].toDataURL());
   pon('b-mochila', iconoCorona);
   pon('b-ciudadania', iconoCorona);
   pon('b-vista', ojo());
@@ -2557,12 +2613,13 @@ function pintarPanel() {
   if (!b) {
     const sig = E.CASTILLO[c.nivel];
     firma = `c${c.nivel}${sig ? +E.puedePagar(eco, sig.coste) : ''}${Math.floor(eco.poblacion)}${E.vivienda(eco, c)}${E.trabajadoresNecesarios(eco)}-${E.libres(eco)}${B.tieneCriadero(eco) ? '' : firmaEstablo()}`;
-    html = `<h3>Castillo de ${c.nombre}</h3><p class="sub">Nivel ${c.nivel} · territorio de ${c.radio} casillas</p>
+    html = `<h3>${KS.nombreCastillo(c.nivel)} de ${c.nombre}</h3><p class="sub">Nivel ${c.nivel} de ${E.NIVELES_CASTILLO} · territorio de ${c.radio} casillas</p>
+      <div class="dato">Soberano <b>${rangoRey().titulo}</b></div>${KS.proximoRango(c.nivel, controlActual()) ? `<p class="nota">${KS.proximoRango(c.nivel, controlActual())}</p>` : ''}
       <div class="dato">Población <b>${eco.poblacion} / ${E.vivienda(eco, c)}</b></div>
       <div class="dato">Ciudadanos <b>${Math.floor(eco.poblacion)}</b> · colocados <b>${E.asignados(eco)}</b> · <b style="color:${E.libres(eco) ? '#ffcf9a' : '#9fdc7a'}">${E.libres(eco)} sin trabajo</b> <button data-acc="repartir">Repartir solos</button></div>
       <div class="dato">Impuestos <b>+${(eco.poblacion * 0.6 + c.nivel * 5).toFixed(0)} oro/min</b></div>
       <div class="dato">Almacenaje <b>${E.capacidad(eco, c)}</b> de cada recurso</div>
-      ${sig && E.faltaRequisito(eco, E.REQUISITO_CASTILLO[c.nivel + 1]) ? `<div class="dato" style="color:#ffcf9a">🔒 Para el nivel ${c.nivel + 1} necesitas: ${E.faltaRequisito(eco, E.REQUISITO_CASTILLO[c.nivel + 1])}</div>` : ''}${sig ? `<div class="acciones"><button data-acc="mejorar-castillo" data-test="mejorar-castillo" ${E.puedePagar(eco, sig.coste) && !E.faltaRequisito(eco, E.REQUISITO_CASTILLO[c.nivel + 1]) ? '' : 'disabled'}>Mejorar a nivel ${c.nivel + 1} (territorio ${sig.radio})</button><div class="costes">${costeHtml(sig.coste)}</div></div>` : '<p class="sub">Nivel máximo</p>'}${B.tieneCriadero(eco) ? '' : `<h3 style="margin-top:10px;font-size:17px">Corral del castillo</h3>${panelBestias()}`}`;
+      ${sig ? `<div class="dato">Siguiente: <b>${KS.nombreCastillo(c.nivel + 1)}</b></div>${requisitosCastilloHtml(c)}<div class="acciones"><button data-acc="mejorar-castillo" data-test="mejorar-castillo" ${E.puedePagar(eco, sig.coste) && !E.motivoNoCastillo(eco, c) ? '' : 'disabled'}>Mejorar a nivel ${c.nivel + 1} (territorio ${sig.radio})</button><div class="costes">${costeHtml(sig.coste)}</div></div>` : '<p class="sub">Nivel máximo</p>'}${B.tieneCriadero(eco) ? '' : `<h3 style="margin-top:10px;font-size:17px">Corral del castillo</h3>${panelBestias()}`}`;
   } else {
     const d = E.DEF[b.tipo];
     const prod = E.produccionEd(b, E.eraDe(eco)) * ef;
@@ -2643,9 +2700,15 @@ $('panel-ed').addEventListener('click', (e) => {
       break;
     case 'mejorar-castillo': {
       const sig = E.CASTILLO[c.nivel];
-      const faltaC = E.faltaRequisito(eco, E.REQUISITO_CASTILLO[c.nivel + 1]);
+      const faltaC = E.motivoNoCastillo(eco, c);
       if (faltaC) { avisar(`Para mejorar el castillo necesitas: ${faltaC}.`, 'mal'); break; }
-      if (sig && E.pagar(eco, sig.coste)) { c.nivel++; c.radio = sig.radio; A.sonar('victoria'); avisar(`¡${c.nombre} ahora es nivel ${c.nivel}! Tu territorio crece.`); }
+      if (sig && E.pagar(eco, sig.coste)) {
+        const antes = rangoRey().titulo;
+        c.nivel++; c.radio = sig.radio; A.sonar('victoria'); avisar(`¡${c.nombre} ahora es ${KS.nombreCastillo(c.nivel)} (nivel ${c.nivel})! Tu territorio crece.`);
+        const ahora = rangoRey().titulo;
+        if (ahora !== antes) setTimeout(() => avisar(`👑 ¡Te nombran ${ahora}!`, 'bien'), 1200);
+        firmaPanel = '';
+      }
       break;
     }
     case 'mejorar':
@@ -2739,7 +2802,7 @@ function actualizar(dt: number) {
     vidaSocial(dt);
     if (!$('dlg-mochila').hidden) pintarMochila();
     if (estado.ciudad) {
-      estado.eco.rec.oro += (IM.ingresoComercio(estado.imperios, estado.ciudad.nivel) * dt) / 60;
+      estado.eco.rec.oro += (IM.ingresoComercio(estado.imperios, E.tierCastillo(estado.ciudad.nivel)) * dt) / 60;
       const tr = IM.tributoTotal(estado.influencia), cap = E.capacidad(estado.eco, estado.ciudad);
       estado.eco.rec.oro += (tr.oro * dt) / 60;
       estado.eco.rec.hierro = Math.min(cap, estado.eco.rec.hierro + (tr.hierro * dt) / 60);
@@ -2763,12 +2826,14 @@ function actualizar(dt: number) {
   if (k.has('KeyA') || k.has('ArrowLeft')) dx -= 1;
   if (k.has('KeyD') || k.has('ArrowRight')) dx += 1;
   const correr = k.has('ShiftLeft') || k.has('ShiftRight');
+  // sin castillo no hay Rey: solo se mira el mundo con la cámara libre
+  if (!estado.ciudad && estado.modo !== 'aerea') { estado.modo = 'aerea'; actualizarBotones(); }
 
   if (estado.modo === 'aerea') {
     const v = ((600 * dpr) / cam.s) * (correr ? 2.5 : 1);
     cam.x += dx * v * dt;
     cam.y += dy * v * dt;
-    dx = joy.x; dy = joy.y;
+    if (!estado.ciudad) { cam.x += joy.x * v * dt; cam.y += joy.y * v * dt; dx = 0; dy = 0; } else { dx = joy.x; dy = joy.y; }
   } else {
     dx += joy.x; dy += joy.y;
   }
@@ -2962,16 +3027,7 @@ function dibujar() {
     ctx.save(); ctx.strokeStyle = asent ? 'rgba(160,230,120,0.85)' : 'rgba(255,200,120,0.85)'; ctx.lineWidth = Math.max(1.5, s / 10); ctx.setLineDash([s * 0.6 + 3, s * 0.4 + 3]);
     ctx.beginPath(); ctx.arc(kx, ky, rc * s, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = asent ? 'rgba(160,230,120,0.06)' : 'rgba(255,200,120,0.05)'; ctx.fill(); ctx.restore();
   }
-  if (!c && !enInicio && s >= 3) {
-    // dónde llegaría tu territorio si fundaras aquí
-    const [rx, ry] = aPantalla(cam, estado.rey.x, estado.rey.y - 1.5);
-    ctx.save();
-    ctx.strokeStyle = motivoNoFundable() ? 'rgba(255,140,110,0.5)' : 'rgba(255,243,196,0.55)';
-    ctx.lineWidth = Math.max(1, s / 14);
-    ctx.setLineDash([s * 0.5 + 3, s * 0.5 + 3]);
-    ctx.beginPath(); ctx.arc(rx, ry, E.CASTILLO[0].radio * s, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-  }
+  if (!c && !enInicio && eligiendoSitio && sitio) dibujarSitioCastillo();
   dibujarCaminos();
   dibujarPuentes();
   dibujarVias();
@@ -3001,8 +3057,8 @@ function dibujar() {
   if (cam.s >= 5) for (const a of faunaViva()) objs.push({ y: a.y, f: () => dibujarAnimal(a) });
   for (const k of caravanas) { const p = CO.posicionCaravana(k, Date.now()); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
   if (c) objs.push({ y: c.y + 1.5, f: () => dibujarCastillo(c) });
-  if (estado.mil.rey.muerto <= 0) objs.push({ y: estado.rey.y, f: dibujarRey });
-  for (const o of red.lista()) objs.push({ y: o.vy, f: () => dibujarOtroRey(o) });
+  if (c && estado.mil.rey.muerto <= 0) objs.push({ y: estado.rey.y, f: dibujarRey });
+  for (const o of red.lista()) if (o.ciudad) objs.push({ y: o.vy, f: () => dibujarOtroRey(o) });
   objs.sort((a, b) => a.y - b.y);
   for (const o of objs) o.f();
   dibujarProyectiles();
@@ -3031,20 +3087,50 @@ function dibujar() {
   }
 }
 
+/** Vista previa del castillo al elegir sitio: sprite translúcido, huella verde/roja, territorio y ✔ / ✖. */
+function dibujarSitioCastillo() {
+  const st = sitio!, s = cam.s, no = motivoSitio(st.tx, st.ty), ok = !no;
+  // zonas prohibidas alrededor de las ciudades de otros reyes (480 casillas)
+  for (const v of todasVecinas()) {
+    const [vx, vy] = aPantalla(cam, v.x, v.y), R = V.DIST_MIN * s;
+    if (vx + R < 0 || vy + R < 0 || vx - R > cam.W || vy - R > cam.H) continue;
+    ctx.save(); ctx.fillStyle = 'rgba(220,60,40,0.10)'; ctx.strokeStyle = 'rgba(255,120,90,0.7)'; ctx.lineWidth = Math.max(1.5, 2 * dpr); ctx.setLineDash([10 * dpr, 8 * dpr]);
+    ctx.beginPath(); ctx.arc(vx, vy, R, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+  const cx = st.tx + 0.5, cy = st.ty - 0.5, [px, py] = aPantalla(cam, cx, cy);
+  const col = ok ? '120,220,90' : '230,70,50';
+  // territorio que tendrías
+  ctx.save(); ctx.strokeStyle = `rgba(${col},0.9)`; ctx.fillStyle = `rgba(${col},0.10)`; ctx.lineWidth = Math.max(1.5, s / 12); ctx.setLineDash([s * 0.5 + 3, s * 0.4 + 3]);
+  ctx.beginPath(); ctx.arc(px, py, E.CASTILLO[0].radio * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+  // huella 3×3 + puerta
+  const [fx, fy] = aPantalla(cam, st.tx - 1, st.ty - 2);
+  ctx.fillStyle = `rgba(${col},0.35)`; ctx.fillRect(fx, fy, 3 * s, 4 * s);
+  ctx.strokeStyle = `rgba(${col},1)`; ctx.lineWidth = Math.max(1, s / 10); ctx.setLineDash([]); ctx.strokeRect(fx, fy, 3 * s, 4 * s);
+  if (s >= 3) {
+    const k = (s / TS) * 0.9;
+    ctx.save(); ctx.globalAlpha = 0.72; ctx.drawImage(spriteCastillo[0], Math.round(px - 32 * k), Math.round(py + 1.5 * s - 62 * k), Math.round(64 * k), Math.round(64 * k)); ctx.restore();
+  }
+  // ✔ / ✖ sobre el castillo
+  const r = Math.max(14 * dpr, s * 0.9), bx = px, by = Math.max(r + 4, py - 1.8 * s - r * 0.2);
+  ctx.save(); ctx.fillStyle = ok ? '#3fae3a' : '#c8372a'; ctx.strokeStyle = '#1a1008'; ctx.lineWidth = 3 * dpr;
+  ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, r * 0.22); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+  if (ok) { ctx.moveTo(bx - r * 0.45, by + r * 0.02); ctx.lineTo(bx - r * 0.1, by + r * 0.38); ctx.lineTo(bx + r * 0.5, by - r * 0.35); }
+  else { ctx.moveTo(bx - r * 0.38, by - r * 0.38); ctx.lineTo(bx + r * 0.38, by + r * 0.38); ctx.moveTo(bx + r * 0.38, by - r * 0.38); ctx.lineTo(bx - r * 0.38, by + r * 0.38); }
+  ctx.stroke(); ctx.restore();
+}
 function dibujarCastillo(c: Ciudad) {
   const s = cam.s;
   const [cx, cy] = aPantalla(cam, c.x, c.y);
-  const esc = 1 + (c.nivel - 1) * 0.15;
+  const spr = spriteCastillo[Math.max(0, Math.min(14, c.nivel - 1))];
   if (s >= 5) {
-    const k = (s / TS) * esc;
-    ctx.drawImage(castillo, Math.round(cx - 24 * k), Math.round(cy + 1.5 * s - 56 * k), Math.round(48 * k), Math.round(56 * k));
-    humo(cx + 8 * k, cy + 1.5 * s - 54 * k, k, 7, '#eef2f4');
-    { const ond = Math.floor(performance.now() / 300) % 2; ctx.fillStyle = '#2a1c14'; ctx.fillRect(Math.round(cx + 26 * k), Math.round(cy + 1.5 * s - 40 * k), Math.max(1, Math.round(2 * k)), Math.round(40 * k)); ctx.fillStyle = estado.reino.aspecto.estandarte; ctx.fillRect(Math.round(cx + 28 * k), Math.round(cy + 1.5 * s - 40 * k + ond * k), Math.round(12 * k), Math.round(9 * k)); ctx.fillStyle = '#f2c230'; ctx.fillRect(Math.round(cx + 32 * k), Math.round(cy + 1.5 * s - 37 * k + ond * k), Math.round(4 * k), Math.round(3 * k)); }
-    rotulo(c.nombre + (c.nivel > 1 ? ` · nv ${c.nivel}` : ''), cx, cy + 1.5 * s + 6 * dpr, 15, '#fff3c4');
+    const k = (s / TS) * 0.9;
+    ctx.drawImage(spr, Math.round(cx - 32 * k), Math.round(cy + 1.5 * s - 62 * k), Math.round(64 * k), Math.round(64 * k));
+    rotulo(`${c.nombre} · ${KS.nombreCastillo(c.nivel)}`, cx, cy + 1.5 * s + 6 * dpr, 15, '#fff3c4');
     if (seleccion === 'castillo') marco(rectCastillo(c).x, rectCastillo(c).y, 3, 3, '#fff3c4');
   } else {
     const k = 0.5 * dpr;
-    ctx.drawImage(castillo, Math.round(cx - 24 * k), Math.round(cy - 28 * k), Math.round(48 * k), Math.round(56 * k));
+    ctx.drawImage(spr, Math.round(cx - 32 * k), Math.round(cy - 32 * k), Math.round(64 * k), Math.round(64 * k));
     rotulo(c.nombre, cx, cy + 18 * dpr, 13, '#fff3c4');
   }
 }
@@ -3073,14 +3159,13 @@ function dibujarCastilloAjeno(v: CiudadPublica) {
   const s = cam.s;
   const [cx, cy] = aPantalla(cam, v.x, v.y);
   if (s >= 5) {
-    const k = (s / TS) * (1 + (Math.min(3, v.nivel) - 1) * 0.15);
-    ctx.drawImage(castillo, Math.round(cx - 24 * k), Math.round(cy + 1.5 * s - 56 * k), Math.round(48 * k), Math.round(56 * k));
-    humo(cx + 8 * k, cy + 1.5 * s - 54 * k, k, 11, '#eef2f4');
+    const k = (s / TS) * 0.9, sp = spriteCastillo[Math.max(0, Math.min(14, v.nivel - 1))];
+    ctx.drawImage(sp, Math.round(cx - 32 * k), Math.round(cy + 1.5 * s - 62 * k), Math.round(64 * k), Math.round(64 * k));
     rotulo(`${v.nombre} · nv ${v.nivel}`, cx, cy + 1.5 * s + 6 * dpr, 15, '#cfe6ff');
     rotulo(`Rey ${v.jugador}`, cx, cy + 1.5 * s + 22 * dpr, 12, '#9cc8f0');
   } else if (s >= 0.6) {
     const k = 0.4 * dpr;
-    ctx.drawImage(castillo, Math.round(cx - 24 * k), Math.round(cy - 28 * k), Math.round(48 * k), Math.round(56 * k));
+    ctx.drawImage(spriteCastillo[Math.max(0, Math.min(14, v.nivel - 1))], Math.round(cx - 32 * k), Math.round(cy - 32 * k), Math.round(64 * k), Math.round(64 * k));
     rotulo(`${v.nombre} · nv ${v.nivel}`, cx, cy + 16 * dpr, 12, '#cfe6ff');
     rotulo(v.jugador, cx, cy + 29 * dpr, 11, '#9cc8f0');
   } else {
@@ -3183,7 +3268,7 @@ function dibujarRey() {
   const [rx, ry] = aPantalla(cam, r.x, r.y);
   if (s >= 5) {
     const fr = r.moviendo ? Math.floor(r.paso * 1.6) % 2 : 0;
-    const spr = spritesRey[r.dir][fr];
+    const sk = skinRey(), spr = reyPiel[sk][r.dir][fr];
     const k = Math.max(1, s / TS);
     const mont = B.montura(estado.establo);
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
@@ -3206,9 +3291,9 @@ function dibujarRey() {
       ctx.restore();
       alto = Math.round((bs.height * (ASIENTO[mont.especie] ?? 0.5) + sube) * k);
     }
-    { const a = estado.reino.aspecto; ctx.fillStyle = a.capa; ctx.fillRect(Math.round(rx - 5 * k), Math.round(ry - 9 * k - alto), Math.round(10 * k), Math.round(8 * k)); }
+    { const a = estado.reino.aspecto; ctx.fillStyle = sk >= 5 ? a.capa : PIELES_REY[sk].r; ctx.fillRect(Math.round(rx - 5 * k), Math.round(ry - 9 * k - alto), Math.round(10 * k), Math.round(8 * k)); }
     ctx.drawImage(spr, Math.round(rx - 8 * k), Math.round(ry - 15 * k - alto), Math.round(16 * k), Math.round(16 * k));
-    { const col = { oro: '#f2c230', hierro: '#a9b0bb', laton: '#d8b040', eter: '#7fe0ff' }[estado.reino.aspecto.corona]; ctx.fillStyle = col; ctx.fillRect(Math.round(rx - 3 * k), Math.round(ry - 16 * k - alto), Math.round(6 * k), Math.round(2 * k)); ctx.fillRect(Math.round(rx - 3 * k), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); ctx.fillRect(Math.round(rx), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); ctx.fillRect(Math.round(rx + 2 * k), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); }
+    if (sk >= 5) { const col = { oro: '#f2c230', hierro: '#a9b0bb', laton: '#d8b040', eter: '#7fe0ff' }[estado.reino.aspecto.corona]; ctx.fillStyle = col; ctx.fillRect(Math.round(rx - 3 * k), Math.round(ry - 16 * k - alto), Math.round(6 * k), Math.round(2 * k)); ctx.fillRect(Math.round(rx - 3 * k), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); ctx.fillRect(Math.round(rx), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); ctx.fillRect(Math.round(rx + 2 * k), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); }
     if (gritoHasta > Date.now()) { ctx.save(); ctx.strokeStyle = 'rgba(255,90,50,0.7)'; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.arc(rx, ry - 6 * k, (12 + Math.sin(performance.now() / 120) * 2) * k, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
     if (nav) dibujarBarco(rx, ry, k, true);
     dibujarEspada(rx, ry - alto, k);
@@ -3741,7 +3826,7 @@ function abrirImperios() { if (bloqueada('imperios')) return; firmaImperios = ''
 function cerrarImperios() { $('dlg-imperios').hidden = true; }
 const NOMBRE_ACCION: Record<IM.AccionImp, string> = { guerra: '⚔ Declarar guerra', regalo: '🎁 Regalo', paz: '🕊 Pedir paz', comercio: '🪙 Ruta comercial', alianza: '🛡 Alianza', tributo: '💰 Pagar tributo', romper: '✖ Romper tratado' };
 function pintarImperios() {
-  const nv = estado.ciudad?.nivel ?? 1, ahora = Date.now();
+  const nv = E.tierCastillo(estado.ciudad?.nivel ?? 1), ahora = Date.now();
   const firma = JSON.stringify([IM.IMPERIOS.map((d) => { const r = estado.imperios[d.id]; return [Math.round(r.rel), r.pacto, Math.round(r.poder), r.treguaHasta > ahora, Object.keys(r.ult).length]; }), Math.floor(estado.eco.rec.oro / 25), Math.floor(ahora / 5000)]);
   if (firma === firmaImperios) return;
   firmaImperios = firma;
@@ -3801,7 +3886,7 @@ $('dlg-imperios').addEventListener('click', (e) => {
   if (!estado.ciudad) return avisar('Funda tu ciudad primero.');
   const r = estado.imperios[d.id], no = IM.motivoNo(a, d, r, Date.now());
   if (no) return avisar(no, 'mal');
-  const coste = IM.costeAccion(a, d, estado.ciudad.nivel, r);
+  const coste = IM.costeAccion(a, d, E.tierCastillo(estado.ciudad.nivel), r);
   if (estado.eco.rec.oro < coste) return avisar('Te falta oro.', 'mal');
   estado.eco.rec.oro -= coste;
   A.sonar('botin');
@@ -3827,7 +3912,7 @@ function dibujarImperio(d: IM.ImperioDef, p: IM.Poblado) {
   const col = act === 'hostil' ? '#ff6a4a' : act === 'amistoso' ? '#8affb0' : '#ffe08a';
   if (s >= 5) {
     const k = (s / TS) * (p.capital ? 1.25 : 0.8);
-    const spr = p.capital ? castillo : casaEra[Math.min(4, Math.max(0, E.eraDe(estado.eco) - 1))];
+    const spr = p.capital ? spriteCastillo[4] : casaEra[Math.min(4, Math.max(0, E.eraDe(estado.eco) - 1))];
     const w = p.capital ? 48 : 22, h = p.capital ? 56 : 24;
     ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(cx, cy + 1.5 * s, w * 0.5 * k, 3 * k, 0, 0, Math.PI * 2); ctx.fill();
     ctx.drawImage(spr, Math.round(cx - (w / 2) * k), Math.round(cy + 1.5 * s - h * k), Math.round(w * k), Math.round(h * k));
@@ -4644,7 +4729,7 @@ function jugar() {
   setTimeout(() => $('inicio').remove(), 600);
   actualizarBotones();
   if (resumenAusencia) avisar(resumenAusencia);
-  else if (!estado.ciudad) avisar('Pulsa X (o «Elegir sitio») y toca en el mapa DONDE QUIERAS levantar tu reino; o camina y pulsa F.');
+  else if (!estado.ciudad) avisar('Aún no hay Rey: mira el mundo y elige dónde colocar tu castillo («Elegir sitio» o tecla X).');
   try { if (!localStorage.getItem(CLAVE + '.ayuda')) { localStorage.setItem(CLAVE + '.ayuda', '1'); setTimeout(() => avisar('¿Perdido? Pulsa H o el botón ? para ver los controles.', ''), 2500); } } catch { /* nada */ }
 }
 function abrirOpciones() {
@@ -4698,7 +4783,7 @@ function pintarRPG() {
   const m = estado.mil, r = estado.reino, vmax = C.vidaRey(m), nv = H.nivelDe(r.xp), ahora = Date.now();
   if (estado.modo === 'rey') {
     $('rpg-niv').textContent = `Nv ${nv}`;
-    $('rpg-titulo').textContent = `${H.tituloDe(nv)} ${H.nombreRey(r.linaje)}`;
+    $('rpg-titulo').textContent = `${rangoRey().titulo} ${H.nombreRey(r.linaje)}`;
     $<HTMLElement>('rpg-vida').style.width = `${Math.max(0, Math.min(100, (m.rey.vida / vmax) * 100))}%`;
     $('rpg-vida-t').textContent = m.rey.muerto > 0 ? 'Caído…' : `${Math.ceil(m.rey.vida)} / ${vmax}`;
     const sig = nv < H.NIVEL_MAX ? H.xpPara(nv + 1) : r.xp, ant = H.xpPara(nv);
@@ -4727,9 +4812,9 @@ function contextoTut(): TU.CtxTut {
   const eco = estado.eco, tipos: Record<string, boolean> = {};
   for (const b of eco.edificios) tipos[b.tipo] = true;
   const dlg = (id: string) => !$(id).hidden;
-  tutInicio ??= { x: estado.rey.x, y: estado.rey.y };
+  tutInicio ??= { x: cam.x, y: cam.y };
   return {
-    movido: Math.hypot(estado.rey.x - tutInicio.x, estado.rey.y - tutInicio.y), eligiendo: eligiendoSitio, ciudad: !!estado.ciudad, menuConstruir: !$('menu-construir').hidden, dlgFundar: dlg('dlg-fundar'),
+    movido: Math.hypot(cam.x - tutInicio.x, cam.y - tutInicio.y), eligiendo: eligiendoSitio, ciudad: !!estado.ciudad, menuConstruir: !$('menu-construir').hidden, dlgFundar: dlg('dlg-fundar'),
     colocando, tiene: tipos, panelAbierto: !$('panel-ed').hidden && seleccion !== null, asignados: eco.edificios.some((b) => b.asig !== undefined && b.asig > 0 && E.DEF[b.tipo].trabajadores > 0),
     dialogos: { mochila: dlg('dlg-mochila'), ciudadanos: dlg('dlg-ciudadania'), rey: dlg('dlg-rey'), imperios: dlg('dlg-imperios') }, caminos: pintandoCamino, modoAerea: estado.modo === 'aerea',
     piezas: estado.desbloqueado, movil: TACTIL,
@@ -4867,6 +4952,7 @@ async function iniciar() {
   $('version-inicio').textContent = VERSION;
   redimensionar();
   crearTodo();
+  crearCastillos();
   crearEdificios();
   crearUnidades();
   crearFauna();
@@ -4960,6 +5046,7 @@ iniciar();
 let descT = 0;
 /** El Rey descubre animales y plantas que tiene cerca (y se avisa la primera vez). */
 function descubrirCerca(dt: number) {
+  if (!estado.ciudad) return;
   descT += dt;
   if (descT < 0.4) return;
   descT = 0;

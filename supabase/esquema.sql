@@ -41,7 +41,7 @@ drop policy if exists "era ciudades: borrar la propia" on public.era_ciudades;
 create policy "era ciudades: borrar la propia" on public.era_ciudades for delete using (auth.uid() = user_id);
 
 -- ---------- Nadie funda encima ni demasiado cerca de otra ciudad ----------
--- Distancia mínima entre castillos: 60 casillas (= src/juego/vecinos.ts DIST_MIN). Con territorio máximo 23,
+-- Distancia mínima entre castillos: 480 casillas (v1.8; antes 60) (= src/juego/vecinos.ts DIST_MIN). Con territorio máximo 23,
 -- los territorios nunca se tocan. El candado evita que dos jugadores funden a la vez en el mismo sitio.
 create or replace function public.era_ciudad_lejos()
 returns trigger
@@ -56,7 +56,7 @@ begin
   select c.nombre into otra
     from public.era_ciudades c
    where c.user_id <> new.user_id
-     and (c.x - new.x) ^ 2 + (c.y - new.y) ^ 2 < 60 ^ 2
+     and (c.x - new.x) ^ 2 + (c.y - new.y) ^ 2 < 480 ^ 2
    limit 1;
   if otra is not null then
     raise exception 'ERA_DEMASIADO_CERCA:%', otra using errcode = 'P0001';

@@ -9,7 +9,7 @@ export interface EstadoGuia { paso: number; oculta: boolean }
 const tiene = (c: Contexto, t: TipoEd, terminado = true) => c.eco.edificios.some((b) => b.tipo === t && (!terminado || activo(b)));
 
 export const PASOS: Paso[] = [
-  { id: 'fundar', titulo: 'Funda tu ciudad', texto: 'Camina por un terreno llano (pradera, sabana o bosque) y pulsa F o «Fundar ciudad».', recompensa: { madera: 100 }, hecho: (c) => !!c.ciudad },
+  { id: 'fundar', titulo: 'Funda tu ciudad', texto: 'Aún no hay Rey: pulsa «Elegir sitio» (X) y coloca tu castillo en un terreno llano (pradera, sabana o bosque). El Rey aparecerá al confirmar.', recompensa: { madera: 100 }, hecho: (c) => !!c.ciudad },
   { id: 'casa', titulo: 'Construye una casa', texto: 'Pulsa B, elige la Casa y colócala dentro del círculo dorado. Más casas = más ciudadanos e impuestos.', recompensa: { oro: 40, comida: 40 }, hecho: (c) => tiene(c, 'casa') },
   { id: 'granja', titulo: 'Construye una granja', texto: 'Tu gente necesita comer. Ponla en pradera o sabana: el porcentaje verde indica el rendimiento.', recompensa: { madera: 60 }, hecho: (c) => tiene(c, 'granja') },
   { id: 'aserradero', titulo: 'Construye un aserradero', texto: 'La madera se acaba pronto. Colócalo junto al bosque.', recompensa: { piedra: 50 }, hecho: (c) => tiene(c, 'aserradero') },

@@ -41,10 +41,10 @@ export interface DefEra { nombre: string; lema: string; coste: Coste; castillo: 
 /** ERAS[n - 1] = la era n. Se avanza desde la Biblioteca. */
 export const ERAS: DefEra[] = [
   { nombre: 'Era Tribal', lema: 'Lanzas, hondas y raptores.', coste: {}, castillo: 1 },
-  { nombre: 'Era del Hierro', lema: 'Espadas, ballestas y herrerías.', coste: { madera: 600, piedra: 500, hierro: 150, oro: 500 }, castillo: 2, requiere: 'biblioteca' },
-  { nombre: 'Era del Vapor', lema: 'Mosquetes, autómatas y forjas de vapor.', coste: { madera: 800, piedra: 900, hierro: 400, oro: 1200 }, castillo: 2, requiere: 'herreria' },
-  { nombre: 'Era Industrial', lema: 'Fusiles, fábricas y tanques de vapor.', coste: { madera: 1200, piedra: 1400, hierro: 900, oro: 2500 }, castillo: 3, requiere: 'forja' },
-  { nombre: 'Era del Éter', lema: 'Dirigibles de guerra y dragones mecánicos.', coste: { piedra: 1500, hierro: 1600, oro: 5000 }, castillo: 3, requiere: 'fabrica' },
+  { nombre: 'Era del Hierro', lema: 'Espadas, ballestas y herrerías.', coste: { madera: 600, piedra: 500, hierro: 150, oro: 500 }, castillo: 3, requiere: 'biblioteca' },
+  { nombre: 'Era del Vapor', lema: 'Mosquetes, autómatas y forjas de vapor.', coste: { madera: 800, piedra: 900, hierro: 400, oro: 1200 }, castillo: 6, requiere: 'herreria' },
+  { nombre: 'Era Industrial', lema: 'Fusiles, fábricas y tanques de vapor.', coste: { madera: 1200, piedra: 1400, hierro: 900, oro: 2500 }, castillo: 9, requiere: 'forja' },
+  { nombre: 'Era del Éter', lema: 'Dirigibles de guerra y dragones mecánicos.', coste: { piedra: 1500, hierro: 1600, oro: 5000 }, castillo: 12, requiere: 'fabrica' },
 ];
 export const eraDe = (e: Economia) => e.era ?? 1;
 /** Motivo por el que aún no se puede pasar a la siguiente era (o null si se puede). */
@@ -54,7 +54,7 @@ export function motivoNoEra(e: Economia, ciudad: Ciudad): string | null {
   if (!sig) return 'Ya estás en la última era.';
   if (!e.edificios.some((b) => b.tipo === 'biblioteca' && activo(b))) return 'Necesitas una Biblioteca terminada.';
   if (sig.requiere && !e.edificios.some((b) => b.tipo === sig.requiere && activo(b))) return `Necesitas ${DEF[sig.requiere].nombre.toLowerCase()} (de la era actual).`;
-  if (ciudad.nivel < sig.castillo) return `Tu castillo debe ser de nivel ${sig.castillo}.`;
+  if (ciudad.nivel < sig.castillo) return `Tu castillo debe ser de nivel ${sig.castillo} (${ERAS[n - 1].nombre}: mejóralo hasta el final).`;
   if (!puedePagar(e, sig.coste)) return 'Te faltan recursos.';
   return null;
 }
@@ -181,11 +181,29 @@ export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nive
 export interface Ciudad { nombre: string; x: number; y: number; radio: number; nivel: number }
 export interface Economia { rec: Record<Recurso, number>; poblacion: number; edificios: Edificio[]; sigId: number; crece: number; soldados?: number; fieras?: number; era?: number; /** casillas de camino (claves de caminos.ts) */ caminos?: number[]; /** v0.24: puentes y túneles (claves) */ puentes?: number[]; /** v0.24: vías de tren a otras ciudades */ vias?: { x: number; y: number; nombre: string }[]; /** v0.21: árbol tecnológico */ tec?: Investigacion; /** v0.26b: reliquias conseguidas */ reliquias?: string[]; /** v1.4: ajuste de ánimo (horario, hambre, religión…) y multiplicador de producción; los pone main.ts */ ajusteAnimo?: number; carneMult?: number; /** dogmas: bonos de oro, comida y consumo (0 = sin cambio) */ oroMult?: number; /** v1.4: edificios en llamas (no producen) */ fuegos?: number[]; /** v1.5: mineros con pico adecuado por mina (lo pone main.ts); sin definir = sin límite */ picosMin?: Record<number, number>; ataqueMult?: number; comidaMult?: number; consumoMult?: number; prodMult?: number }
 
-export const CASTILLO: { radio: number; vivienda: number; coste: Coste }[] = [
-  { radio: 14, vivienda: 10, coste: {} },
-  { radio: 18, vivienda: 20, coste: { madera: 300, piedra: 200, oro: 150 } },
-  { radio: 23, vivienda: 32, coste: { madera: 700, piedra: 500, hierro: 120, oro: 400 } },
+/** v1.8: el castillo tiene 15 niveles: 3 por era, cada uno con su aspecto. Pedir materiales de varias cadenas (minas, fundición,
+ *  latonería, éter…) y edificios concretos obliga a desarrollar la ciudad entre mejora y mejora. */
+export interface NivelCastillo { radio: number; vivienda: number; coste: Coste; era: number; req?: Requisito }
+export const NIVELES_CASTILLO = 15;
+export const CASTILLO: NivelCastillo[] = [
+  { radio: 14, vivienda: 10, coste: {}, era: 1 },
+  { radio: 16, vivienda: 14, coste: { madera: 250, piedra: 150, comida: 100 }, era: 1, req: { casas: 3 } },
+  { radio: 18, vivienda: 20, coste: { madera: 450, piedra: 350, comida: 200, oro: 150 }, era: 1, req: { casas: 5, ed: ['aserradero', 'cantera'] } },
+  { radio: 20, vivienda: 26, coste: { madera: 600, piedra: 600, hierro: 120, oro: 300 }, era: 2, req: { casas: 7, ed: ['mercado', 'almacen', 'biblioteca'] } },
+  { radio: 22, vivienda: 32, coste: { piedra: 900, hierro: 280, comida: 300, oro: 500 }, era: 2, req: { casas: 9, ed: ['cuartel', 'torre', 'herreria'] } },
+  { radio: 24, vivienda: 40, coste: { piedra: 1300, hierro: 500, madera: 800, oro: 900 }, era: 2, req: { casas: 11, ed: ['fundicion', 'muralla', 'embajada'] } },
+  { radio: 26, vivienda: 48, coste: { hierro: 700, carbon: 300, cobre: 200, oro: 1400 }, era: 3, req: { casas: 13, ed: ['mina_carbon', 'mina_cobre', 'forja'] } },
+  { radio: 28, vivienda: 56, coste: { hierro: 800, carbon: 500, cobre: 400, laton: 100, oro: 1800 }, era: 3, req: { casas: 15, ed: ['latoneria', 'taller', 'banos'] } },
+  { radio: 30, vivienda: 66, coste: { piedra: 1500, carbon: 700, cobre: 600, laton: 300, oro: 2400 }, era: 3, req: { casas: 17, ed: ['tesla', 'universidad', 'canon'] } },
+  { radio: 32, vivienda: 76, coste: { hierro: 1500, carbon: 1000, laton: 500, oro: 3200 }, era: 4, req: { casas: 19, ed: ['fabrica', 'banco', 'estacion'] } },
+  { radio: 34, vivienda: 88, coste: { hierro: 2000, cobre: 1000, laton: 900, oro: 4200 }, era: 4, req: { casas: 21, ed: ['observatorio', 'hospital', 'teatro'] } },
+  { radio: 36, vivienda: 100, coste: { piedra: 3000, carbon: 1800, laton: 1400, oro: 5500 }, era: 4, req: { casas: 23, ed: ['comisaria', 'bomberos', 'plaza'] } },
+  { radio: 38, vivienda: 114, coste: { hierro: 2500, laton: 1600, eter: 200, oro: 5000 }, era: 5, req: { casas: 25, ed: ['pozo_eter', 'garaje', 'hangar'] } },
+  { radio: 40, vivienda: 128, coste: { piedra: 3500, laton: 2000, eter: 500, oro: 6500 }, era: 5, req: { casas: 27, ed: ['faro', 'observatorio', 'pozo_eter'] } },
+  { radio: 42, vivienda: 144, coste: { hierro: 3500, laton: 2500, eter: 900, oro: 8000 }, era: 5, req: { casas: 30, ed: ['hangar', 'faro', 'universidad', 'parque'] } },
 ];
+/** Escala antigua de 1 a 3 (para lo que se calibró con tres niveles: oleadas, defensa, comercio…). */
+export const tierCastillo = (nivel: number) => Math.min(3, 1 + Math.floor((nivel - 1) / 5));
 
 export function nuevaEconomia(): Economia {
   return { rec: { comida: 200, madera: 300, piedra: 150, hierro: 0, carbon: 0, cobre: 0, laton: 0, eter: 0, oro: 100 }, poblacion: 6, edificios: [], sigId: 1, crece: 0 };
@@ -211,7 +229,7 @@ export function pagar(e: Economia, c: Coste) {
 export const activo = (b: Edificio) => b.obra <= 0;
 
 export function capacidad(e: Economia, ciudad: Ciudad) {
-  let c = 500 + ciudad.nivel * 250;
+  let c = 500 + ciudad.nivel * 500;
   for (const b of e.edificios) if (activo(b) && DEF[b.tipo].almacen) c += DEF[b.tipo].almacen! * b.nivel * (b.tipo === 'almacen' ? multAlmacen(eraDe(e)) : 1);
   return Math.round(c);
 }
@@ -333,7 +351,17 @@ export const tieneEmbajada = (e: Economia) => e.edificios.some((x) => x.tipo ===
 /** Defensa de otro reino tal como la ves: exacta con Embajada, redondeada a decenas («~40») sin ella. */
 export const defensaVista = (e: Economia, d: number) => (tieneEmbajada(e) ? String(d) : '~' + Math.max(10, Math.round(d / 10) * 10));
 /** Requisitos para mejorar el castillo a cada nivel (índice = nivel al que se sube). */
-export const REQUISITO_CASTILLO: Record<number, Requisito> = { 2: { casas: 4 }, 3: { casas: 7, ed: ['mercado', 'almacen'] } };
+export const REQUISITO_CASTILLO: Record<number, Requisito> = Object.fromEntries(CASTILLO.map((n, i) => [i + 1, n.req ?? {}]).filter(([i]) => (i as number) > 1));
+/** Motivo por el que aún no se puede subir el castillo al siguiente nivel (o null si se puede, sin contar el pago). */
+export function motivoNoCastillo(e: Economia, c: Ciudad): string | null {
+  const sig = CASTILLO[c.nivel];
+  if (!sig) return 'Tu castillo ya está al máximo.';
+  const f: string[] = [];
+  if (sig.era > eraDe(e)) f.push(`estar en la ${ERAS[sig.era - 1].nombre}`);
+  const r = faltaRequisito(e, sig.req, c.nivel);
+  if (r) f.push(r);
+  return f.length ? f.join(', ') : null;
+}
 const terminado = (e: Economia, t: TipoEd) => e.edificios.some((b) => b.tipo === t && b.obra <= 0);
 /** Lo que falta de un requisito, en texto («2 casas más, un cuartel»), o null si se cumple. */
 export function faltaRequisito(e: Economia, r: Requisito | undefined, nivelCastillo = 1): string | null {

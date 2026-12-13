@@ -37,7 +37,7 @@ export function simularPrimeraHora(conGuia = true, minutos = 60): Informe {
         if (cu && eco.poblacion > 2 && E.pagar(eco, C.DEFU.lancero.coste!)) { eco.poblacion--; soldados++; hecho = true; }
       } else if (p === 'castillo') {
         const sig = E.CASTILLO[ciudad.nivel];
-        if (sig && E.pagar(eco, sig.coste)) { ciudad.nivel++; ciudad.radio = sig.radio; hecho = true; }
+        if (sig && !E.motivoNoCastillo(eco, ciudad) && E.pagar(eco, sig.coste)) { ciudad.nivel++; ciudad.radio = sig.radio; hecho = true; }
       } else if (p.startsWith('mejorar:')) {
         const tipo = p.slice(8) as TipoEd;
         const b = eco.edificios.filter((x) => x.tipo === tipo && E.activo(x) && x.nivel < E.NIVEL_MAX).sort((a, b) => a.nivel - b.nivel)[0];
@@ -57,7 +57,7 @@ export function simularPrimeraHora(conGuia = true, minutos = 60): Informe {
     if (proximaHorda <= 0) {
       oleada++;
       proximaHorda = C.ENTRE_HORDAS;
-      const saurios = C.tamHorda(oleada, ciudad.nivel), torres = eco.edificios.filter((b) => b.tipo === 'torre' && E.activo(b)).length;
+      const saurios = C.tamHorda(oleada, E.tierCastillo(ciudad.nivel)), torres = eco.edificios.filter((b) => b.tipo === 'torre' && E.activo(b)).length;
       const pasan = Math.max(0, Math.ceil(saurios - defensa(soldados, torres)));
       const saqueo = 1 - Math.pow(0.94, pasan);
       for (const r of E.RECURSOS) eco.rec[r] = Math.floor(eco.rec[r] * (1 - saqueo));

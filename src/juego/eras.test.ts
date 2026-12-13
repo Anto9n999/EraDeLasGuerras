@@ -3,7 +3,7 @@ import * as E from './economia';
 import * as C from './combate';
 import * as B from './bestias';
 
-const ciudad = (nivel = 3): E.Ciudad => ({ nombre: 'X', x: 0, y: 0, radio: 23, nivel });
+const ciudad = (nivel = 15): E.Ciudad => ({ nombre: 'X', x: 0, y: 0, radio: 23, nivel });
 const rica = () => { const e = E.nuevaEconomia(); Object.assign(e.rec, { comida: 1e5, madera: 1e5, piedra: 1e5, hierro: 1e5, oro: 1e5 }); return e; };
 const poner = (e: E.Economia, t: E.TipoEd, nivel = 1) => e.edificios.push({ id: e.sigId++, tipo: t, x: 0, y: 0, nivel, obra: 0, obraTotal: 1, factor: 1 });
 
@@ -28,6 +28,11 @@ describe('eras', () => {
     poner(e, 'fabrica'); E.avanzarEra(e, ciudad());
     expect(E.eraDe(e)).toBe(5);
     expect(E.motivoNoEra(e, ciudad())).toMatch(/última/);
+  });
+  it('cada era pide terminar los 3 niveles de castillo de la anterior', () => {
+    const e = rica(); poner(e, 'biblioteca'); e.era = 4; poner(e, 'fabrica');
+    expect(E.motivoNoEra(e, ciudad(11))).toMatch(/nivel 12/);
+    expect(E.motivoNoEra(e, ciudad(12))).toBeNull();
   });
   it('avanzar cuesta (es un sumidero de oro) y sin recursos no se puede', () => {
     const e = E.nuevaEconomia();
@@ -83,10 +88,36 @@ describe('desbloqueos', () => {
   });
   it('el castillo pide casas para crecer', () => {
     const e = E.nuevaEconomia();
-    expect(E.faltaRequisito(e, E.REQUISITO_CASTILLO[2])).toMatch(/4 casas/);
-    for (let i = 0; i < 4; i++) poner(e, 'casa');
+    expect(E.faltaRequisito(e, E.REQUISITO_CASTILLO[2])).toMatch(/3 casas/);
+    for (let i = 0; i < 3; i++) poner(e, 'casa');
     expect(E.faltaRequisito(e, E.REQUISITO_CASTILLO[2])).toBeNull();
   });
+});
+
+describe('castillo de 15 niveles', () => {
+  it('hay 3 niveles por era, con coste y territorio crecientes', () => {
+    expect(E.CASTILLO.length).toBe(15);
+    E.CASTILLO.forEach((n, i) => { expect(n.era).toBe(Math.floor(i / 3) + 1); if (i) { expect(n.radio).toBeGreaterThan(E.CASTILLO[i - 1].radio); expect(n.vivienda).toBeGreaterThan(E.CASTILLO[i - 1].vivienda); } });
+  });
+  it('cada era nueva pide materiales distintos (varias cadenas de producción)', () => {
+    const tipos = (i: number) => Object.keys(E.CASTILLO[i].coste);
+    expect(tipos(3)).toContain('hierro'); expect(tipos(6)).toContain('carbon'); expect(tipos(6)).toContain('cobre');
+    expect(tipos(7)).toContain('laton'); expect(tipos(12)).toContain('eter');
+    for (let i = 1; i < 15; i++) expect(Object.keys(E.CASTILLO[i].coste).length, 'nivel ' + (i + 1)).toBeGreaterThanOrEqual(3);
+  });
+  it('no se sube sin la era ni sin los edificios pedidos', () => {
+    const e = rica(), c = ciudad(3);
+    expect(E.motivoNoCastillo(e, c)).toMatch(/Era del Hierro/);
+    e.era = 2;
+    expect(E.motivoNoCastillo(e, c)).toMatch(/casas/);
+    for (let i = 0; i < 7; i++) poner(e, 'casa');
+    for (const t of ['mercado', 'almacen', 'biblioteca'] as E.TipoEd[]) poner(e, t);
+    expect(E.motivoNoCastillo(e, c)).toBeNull();
+  });
+  it('todos los edificios pedidos existen y se pueden tener en la era del nivel', () => {
+    for (const n of E.CASTILLO) for (const t of n.req?.ed ?? []) { expect(E.DEF[t], t).toBeDefined(); expect(E.DEF[t].era ?? 1, t).toBeLessThanOrEqual(n.era); }
+  });
+  it('la escala de 3 tramos cubre los 15 niveles', () => { expect(E.tierCastillo(1)).toBe(1); expect(E.tierCastillo(6)).toBe(2); expect(E.tierCastillo(15)).toBe(3); });
 });
 
 describe('hordas por era', () => {

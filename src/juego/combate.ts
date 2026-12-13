@@ -396,7 +396,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       c.horda.proxima = ENTRE_HORDAS;
       c.horda.oleada++;
       const era = env.era ?? 1;
-      const n = Math.max(2, Math.round(tamHorda(c.horda.oleada, ciudad.nivel, era) * (plan?.mult ?? 1)));
+      const n = Math.max(2, Math.round(tamHorda(c.horda.oleada, Math.min(3, 1 + Math.floor((ciudad.nivel - 1) / 5)), era) * (plan?.mult ?? 1)));
       const tipos = tiposHorda(era);
       let sx = ciudad.x, sy = ciudad.y;
       for (let intento = 0; intento < 40; intento++) {

@@ -53,6 +53,13 @@
   </div>
   <!-- Modo VISTA LIBRE (ciudad y defensa): próxima oleada, atacante y defensa -->
   <div id="defensa-hud"></div>
+  <!-- Al elegir sitio para el castillo: ✖ cancelar / ✔ confirmar -->
+  <div id="colocar-castillo" hidden>
+    <button id="cc-no" class="cc-boton no" title="Cancelar (Esc)">✖</button>
+    <div id="cc-texto"></div>
+    <button id="cc-buscar" class="cc-boton buscar" title="Buscar un sitio libre cercano">📍</button>
+    <button id="cc-ok" class="cc-boton ok" title="Confirmar (Enter)" disabled>✔</button>
+  </div>
   <nav id="acciones">
     <button id="b-elegir" class="acc" data-test="elegir-sitio"><img alt="" /><span>Elegir sitio</span><kbd>X</kbd></button>
     <button id="b-fundar" class="acc destacada" data-test="fundar"><img alt="" /><span>Fundar ciudad</span><kbd>F</kbd></button>
@@ -202,7 +209,7 @@
         <div><kbd>Rueda</kbd> / <kbd>+</kbd> <kbd>−</kbd><span>Acercar y alejar el mapa</span></div>
         <div><kbd>Arrastrar</kbd><span>Mover la cámara</span></div>
         <div><kbd>C</kbd><span>Llevar la cámara al Rey (sin cambiar de vista)</span></div>
-        <div><kbd>F</kbd><span>Fundar tu ciudad donde está el Rey</span></div>
+        <div><kbd>F</kbd><span>Colocar el castillo (sin Rey hasta confirmarlo); Enter confirma, Esc cancela</span></div>
         <div><kbd>Q</kbd><span>Ver tu castillo</span></div>
         <div><kbd>B</kbd><span>Menú de construir · <kbd>1</kbd>-<kbd>0</kbd> elige edificio</span></div>
         <div><kbd>Clic</kbd><span>Ver un edificio (mejorar, entrenar, mercado…)</span></div>
