@@ -106,7 +106,7 @@ const cam: Camara = { x: estado.rey.x, y: estado.rey.y, s: 32, W: 0, H: 0 };
 /** Cámara de la partida mientras la pantalla de inicio enseña el mundo. */
 let camGuardada = { x: cam.x, y: cam.y, s: 32 };
 let zoomObjetivo = 32;
-const S_MIN = 0.05, S_MAX = 64;
+const S_MIN = 0.05, S_MAX = 900; // v1.9.2: hasta 900 el Rey ocupa toda la pantalla
 
 // construcción / selección
 let colocando: TipoEd | null = null;
@@ -2834,7 +2834,7 @@ const VEL_REY = 6;
 function actualizar(dt: number) {
   A.pasoAudio(dt);
   red.paso(dt);
-  if (!enInicio && estado.modo === 'rey') zoomObjetivo = Math.max(14, Math.min(48, zoomObjetivo)); // RPG: cámara cercana
+  if (!enInicio && estado.modo === 'rey') zoomObjetivo = Math.max(14, Math.min(S_MAX, zoomObjetivo)); // RPG: cámara cercana (hasta primer plano del Rey)
   if (!enInicio) {
     IM.deriva(estado.imperios, dt);
     actualizarMochila(dt);
