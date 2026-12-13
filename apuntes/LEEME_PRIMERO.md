@@ -65,7 +65,9 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
-- v0.54 clases de ciudadanos: ingenieros (−desgaste), domadores (+crías), nobles (+impuestos), `E.efectosClases`, se ven con
+- v0.55 móvil: al elegir edificio se esconde el menú y sale la barra ✖/☰/✔ (`#colocar-ed`, `fijoEd`, `barraEd`); los obreros
+  despejan la vegetación del solar antes de la obra (`Edificio.despejar`, `M.malezaDe/despejar`, no rebrota; al cargar se limpian
+  los solares de los edificios ya hechos) · v0.54 clases de ciudadanos: ingenieros (−desgaste), domadores (+crías), nobles (+impuestos), `E.efectosClases`, se ven con
   gafas/sombrero/corona; texto en el título de la población · v0.53 mantenimiento (desgaste + reparaciones con obreros) · v0.52 trofeos de bestias + equipo del Rey (+ recetas ámbar/fósil) ·
   v0.51 barcos/trenes mercantes; niebla oculta vecinos/imperios · v0.50 puestos avanzados · v0.49 eventos globales ·
   v0.48 domador, establo, corral, nido de dragones, salón del trono · v0.47 vecinos con oficio, transportistas, A* para NPC,

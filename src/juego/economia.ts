@@ -1,6 +1,6 @@
 // Economía de la ciudad-estado: recursos, edificios, población. Funciones puras (sin DOM) para poder probarlas
 // y, más adelante, ejecutarlas en el host de la partida online.
-import { T } from '../mundo/mundo';
+import { T, despejar } from '../mundo/mundo';
 import * as TC from './tecnologia';
 import { multProduccion, multAlmacen, bonoVentaMercado, valorEra, bonoTeatro } from './mejorasEra';
 import { ganaderia } from './fauna';
@@ -249,7 +249,7 @@ export const DEF: Record<TipoEd, DefEd> = {
 export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio', 'domador', 'establo', 'corral', 'nido_dragones', 'trono', 'puesto'];
 export const NIVEL_MAX = 3;
 
-export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: veta que explota una mina de extracción */ yac?: { clave: string; kind: string; riq: number; x: number; y: number }; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number; /** v0.45: materiales que aún tienen que llevar los obreros (obras.ts) */ falta?: Partial<Record<Recurso, number>>; /** v0.51: s hasta el próximo barco/tren mercante (mercantes.ts) */ llegada?: number; /** v0.53: desgaste 0-100 (mantenimiento.ts) */ desgaste?: number; /** v0.53: reparación en marcha: materiales por llevar y s de trabajo */ repara?: { falta?: Partial<Record<Recurso, number>>; t: number }; /** v0.47: producción esperando en la puerta a un transportista */ stock?: number }
+export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: veta que explota una mina de extracción */ yac?: { clave: string; kind: string; riq: number; x: number; y: number }; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number; /** v0.45: materiales que aún tienen que llevar los obreros (obras.ts) */ falta?: Partial<Record<Recurso, number>>; /** v0.51: s hasta el próximo barco/tren mercante (mercantes.ts) */ llegada?: number; /** v0.53: desgaste 0-100 (mantenimiento.ts) */ desgaste?: number; /** v0.53: reparación en marcha: materiales por llevar y s de trabajo */ repara?: { falta?: Partial<Record<Recurso, number>>; t: number }; /** v0.47: producción esperando en la puerta a un transportista */ stock?: number; /** v0.55: casillas con vegetación que quedan por despejar antes de la obra, y s de trabajo acumulado */ despejar?: [number, number][]; limpia?: number }
 /** v0.47: un transportista: recoge lo producido en la puerta de los edificios y lo lleva al almacén. */
 export interface Transportista { id: number; x: number; y: number; estado: 'libre' | 'va' | 'vuelve'; obj?: number; carga?: { r: Recurso; n: number }; ruta?: [number, number][]; ri?: number; /** edificios a los que no sabe llegar (no hay camino por tierra) */ noLlega?: number[] }
 /** v0.45: un obrero de la ciudad (obras.ts): carga materiales, los lleva a la obra y construye. */
@@ -588,6 +588,8 @@ export function ritmoObra(e: Economia, id: number, falta?: Partial<Record<Recurs
   const n = Math.min(3, e.obreros.filter((o) => o.estado === 'obra' && o.obj === id).length);
   return n ? 1 + 0.5 * (n - 1) : 0;
 }
+/** v0.55: segundos de trabajo de un obrero para despejar una casilla de vegetación. */
+export const LIMPIAR_T = 1.5;
 /** v0.45: materiales que hay que llevar a una obra (copia del coste, sin ceros). */
 export function materiales(c: Coste): Partial<Record<Recurso, number>> | undefined {
   const o: Partial<Record<Recurso, number>> = {};
@@ -600,6 +602,13 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   for (const r of RECURSOS) if (!(e.rec[r] >= 0)) e.rec[r] = 0; // partidas antiguas: recursos nuevos a 0
   for (const b of e.edificios)
     if (b.obra > 0) {
+      // v0.55: antes de levantar el edificio, los obreros despejan árboles y matas del solar (una casilla cada LIMPIAR_T s)
+      if (b.despejar?.length) {
+        b.limpia = (b.limpia ?? 0) + dt * ritmoObra(e, b.id, b.falta);
+        while (b.limpia >= LIMPIAR_T && b.despejar.length) { const [x, y] = b.despejar.shift()!; despejar(x, y); b.limpia -= LIMPIAR_T; }
+        if (b.despejar.length) continue;
+        b.despejar = undefined; b.limpia = undefined;
+      }
       b.obra -= dt * TC.ritmoObras(e) * heroeObras * ritmoObra(e, b.id, b.falta);
       if (b.obra <= 0) {
         b.obra = 0;

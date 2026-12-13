@@ -140,6 +140,9 @@ const S_MIN = 0.05, S_MAX = 900; // v1.9.2: hasta 900 el Rey ocupa toda la panta
 
 // construcción / selección
 let colocando: TipoEd | null = null;
+/** v0.55: en móvil, la casilla elegida con el dedo (se confirma con ✔ en la barra de abajo). */
+let fijoEd: { x: number; y: number } | null = null;
+const colocaMovil = () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || innerWidth < 720;
 let raton: { x: number; y: number } | null = null; // en casillas
 let seleccion: number | 'castillo' | null = null;
 let reyMiraIzq = false;
@@ -212,6 +215,8 @@ function cargar(d: Datos | null) {
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
     if (d.talados) M.cargarTalados(d.talados);
+    // v0.55: el terreno de los edificios ya hechos (o en obra ya despejada) está limpio; lo que queda, lo despejan los obreros
+    for (const b of estado.eco.edificios) if (!b.despejar?.length) for (const [x, y] of M.malezaDe(b.x, b.y)) M.despejar(x, y);
     if (d.guia) estado.guia = { ...G.nuevaGuia(), ...d.guia };
     else if (d.ciudad) G.comprobar(estado.guia, contextoGuia()); // partida de v0.3: saltar sin premio lo ya hecho
     // producción mientras el jugador no estaba (máximo 8 horas)
@@ -1990,6 +1995,11 @@ function dibujarObrero(o: E.Obrero) {
     ctx.fillStyle = '#20180f'; ctx.fillRect(px(sx - 4 * k), px(sy - 22 * k), px(8 * k), px(6 * k));
     ctx.fillStyle = '#b8864a'; ctx.fillRect(px(sx - 3.3 * k), px(sy - 21.3 * k), px(6.6 * k), px(4.6 * k));
     ctx.fillStyle = '#7d5230'; ctx.fillRect(px(sx - 3.3 * k), px(sy - 19.4 * k), px(6.6 * k), Math.max(1, px(0.8 * k)));
+  } else if (o.estado === 'obra' && estado.eco.edificios.find((b) => b.id === o.obj)?.despejar?.length) { // v0.55: hacha para despejar
+    const g = Math.floor(t / 260 + o.id) % 2;
+    ctx.fillStyle = '#7d5230'; ctx.fillRect(px(sx - 5 * k), px(sy - (12 - g * 4) * k), Math.max(1, px(1.2 * k)), px(7 * k));
+    ctx.fillStyle = '#aab2bd'; ctx.fillRect(px(sx - 8 * k), px(sy - (12 - g * 4) * k), px(3 * k), px(3 * k));
+    if (g) { ctx.fillStyle = '#6a8a3a'; ctx.fillRect(px(sx - 9 * k), px(sy - 2 * k), px(2 * k), px(1 * k)); ctx.fillRect(px(sx - 6 * k), px(sy - 4 * k), px(1 * k), px(1 * k)); }
   } else if (o.estado === 'obra') { // martillo que sube y baja
     const g = Math.floor(t / 220 + o.id) % 2;
     ctx.fillStyle = '#7d5230'; ctx.fillRect(px(sx + 4 * k), px(sy - (10 + g * 3) * k), Math.max(1, px(1.2 * k)), px(6 * k));
@@ -2143,6 +2153,7 @@ function sumarMadera(v: number) {
 /** Los aserraderos talan los árboles de alrededor (sus leñadores) y su rendimiento sigue al bosque que queda. */
 let talaT = 0;
 function talarAserraderos(dt: number) {
+  for (const [x, y] of M.porRedibujar.splice(0)) invalidar(x, y); // v0.55: solares despejados
   talaT += dt;
   if (talaT < 5) return;
   talaT = 0;
@@ -2893,6 +2904,8 @@ function textoStock(b: E.Edificio) {
 function textoObra(id: number, falta?: Coste) {
   const n = OB.trabajando(estado.eco, id), lleva = (estado.eco.obreros ?? []).filter((o) => o.obj === id && o.estado === 'lleva').length;
   if (falta && !OB.vacia(falta)) return `🧱 Faltan por llevar: ${E.RECURSOS.filter((r) => falta[r]).map((r) => `${Math.ceil(falta[r]!)} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ')}${lleva ? ` · ${lleva} obrero${lleva > 1 ? 's' : ''} de camino` : ' · esperando obreros libres'}`;
+  const b = estado.eco.edificios.find((e) => e.id === id), mz = b?.despejar?.length ?? 0;
+  if (mz) return n ? `🪓 ${n} obrero${n > 1 ? 's' : ''} despejando el terreno: quedan ${mz} matas y árboles` : `🌳 Hay que despejar ${mz} matas y árboles: esperando obreros libres`;
   return n ? `🔨 ${n} obrero${n > 1 ? 's' : ''} construyendo` : '⏳ Materiales listos: esperando obreros libres';
 }
 function construir(tipo: TipoEd, x: number, y: number) {
@@ -2900,7 +2913,7 @@ function construir(tipo: TipoEd, x: number, y: number) {
   if (no) { avisar(no); return false; }
   const d = E.DEF[tipo];
   E.pagar(estado.eco, d.coste);
-  estado.eco.edificios.push({ id: estado.eco.sigId++, asig: 0, tipo, x, y, nivel: 1, obra: d.obra, obraTotal: d.obra, factor: E.factorTerreno(tipo, x, y, M.tipoEn), falta: E.materiales(d.coste) });
+  estado.eco.edificios.push({ id: estado.eco.sigId++, asig: 0, tipo, x, y, nivel: 1, obra: d.obra, obraTotal: d.obra, factor: E.factorTerreno(tipo, x, y, M.tipoEn), falta: E.materiales(d.coste), despejar: M.malezaDe(x, y) });
   if (tipo === 'mina_yac') { const q = vetaPara(x, y); const nb = estado.eco.edificios[estado.eco.edificios.length - 1]; if (typeof q !== 'string') { nb.yac = { clave: q.clave, kind: q.kind, riq: q.riq, x: q.x, y: q.y }; avisar(`⛏ Mina sobre ${MN.INFO[q.kind].nombre.toLowerCase()} (${MN.RIQUEZA[q.riq].toLowerCase()}). Asígnale mineros y ten madera para los puntales.`, 'bien'); } }
   { const m = SO.hecho(estado.sociedad, { t: 'construir', tipo }); if (m) avisar(m, 'mal'); }
   if (d.trabajadores && E.libres(estado.eco) > 0) avisar('👷 Asigna trabajadores al edificio (+ / −) o pulsa «Repartir solos» en el castillo.', '');
@@ -2909,8 +2922,30 @@ function construir(tipo: TipoEd, x: number, y: number) {
   return true;
 }
 
+/** v0.55: la barra de colocar en móvil (✖ cancelar · ☰ menú · ✔ construir). Se llama en cada fotograma. */
+let firmaBarraEd = '';
+function barraEd() {
+  const on = !!colocando && colocaMovil() && $('menu-construir').hidden;
+  const bar = $('colocar-ed');
+  if (bar.hidden === on) { bar.hidden = !on; document.body.classList.toggle('colocando-ed', on); firmaBarraEd = ''; }
+  if (!on || !colocando) return;
+  const no = fijoEd ? motivoNoColocar(colocando, fijoEd.x, fijoEd.y) : null;
+  const firma = colocando + (fijoEd ? fijoEd.x + ',' + fijoEd.y : '') + (no ?? '');
+  if (firma === firmaBarraEd) return;
+  firmaBarraEd = firma;
+  const nom = E.DEF[colocando].nombre;
+  $('ce-texto').innerHTML = !fijoEd ? `Toca el mapa donde quieras <b>${nom.toLowerCase()}</b>` : no ? `<b class="mal">✖ ${no}</b>` : `<b class="bien">✔ ${nom}</b>: pulsa ✔ para construir`;
+  $<HTMLButtonElement>('ce-ok').disabled = !fijoEd || !!no;
+}
+$('ce-no').onclick = () => { colocando = null; fijoEd = null; A.sonar('menu-cerrar'); };
+$('ce-menu').onclick = () => { fijoEd = null; abrirMenu(); };
+$('ce-ok').onclick = () => {
+  if (!colocando || !fijoEd) return;
+  if (construir(colocando, fijoEd.x, fijoEd.y)) { fijoEd = null; firmaBarraEd = ''; if (!E.puedePagar(estado.eco, E.DEF[colocando].coste)) colocando = null; }
+};
 function clicEnMundo(p: { x: number; y: number }) {
   if (eligiendoSitio && !estado.ciudad) { ponerSitio(p.x, p.y); return; }
+  if (colocando && colocaMovil()) { fijoEd = { x: Math.round(p.x) - 1, y: Math.round(p.y) - 1 }; firmaBarraEd = ''; return; } // v0.55: el dedo elige, ✔ construye
   if (colocando) {
     const c = casillaRaton();
     if (c && construir(colocando, c.x, c.y) && !teclas.has('ShiftLeft') && !E.puedePagar(estado.eco, E.DEF[colocando].coste)) colocando = null;
@@ -2949,8 +2984,9 @@ function elegirEdificio(t: TipoEd) {
   const noEd = trucos.libre && !E.DEF[t].unico ? null : E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1);
   if (noEd) return avisar(noEd, 'mal');
   if (!E.puedePagar(estado.eco, E.DEF[t].coste)) return avisar(`No tienes recursos para ${E.DEF[t].nombre.toLowerCase()}: te falta ${falta(E.DEF[t].coste)}.`, 'mal');
-  colocando = t;
+  colocando = t; fijoEd = null; firmaBarraEd = '';
   if (estado.modo === 'rey' && zoomObjetivo < 12) zoomObjetivo = 24;
+  if (colocaMovil()) { $('menu-construir').hidden = true; actualizarBotones(); return; } // v0.55: deja el mapa libre para colocar
   avisar(`Coloca ${E.DEF[t].nombre.toLowerCase()} dentro de tu territorio · Esc para cancelar`);
 }
 let firmaMenu = '';
@@ -3519,7 +3555,8 @@ function dibujar() {
   flechasHorda();
   dibujarClima();
   // fantasma del edificio a colocar
-  const cr = colocando && casillaRaton();
+  const cr = colocando && (colocaMovil() ? fijoEd : casillaRaton());
+  barraEd();
   if (colocando && cr) {
     const no = motivoNoColocar(colocando, cr.x, cr.y);
     const [x, y] = aPantalla(cam, cr.x, cr.y);

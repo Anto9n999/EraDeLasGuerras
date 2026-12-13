@@ -374,6 +374,7 @@ const FLORIDO = () => (EST === 'primavera' ? 0.2 : EST === 'verano' ? 0.12 : 0);
 
 function spriteDe(tipo: number, x: number, y: number): HTMLCanvasElement | null {
   const h = M.azar(x, y, 77);
+  if (M.estaDespejado(x, y)) return null; // v0.55: solar despejado por los obreros
   if (tipo === T.PRADERA && M.esTocon(x, y)) return deco.tocon;
   const seca = EST === 'otono' || EST === 'invierno';
   const especie = especieEn(tipo, x, y, h); // v1.10: 100 especies de árbol según bioma, en arboledas

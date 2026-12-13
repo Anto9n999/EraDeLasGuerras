@@ -588,12 +588,40 @@ export function rebrotar(ahora = Date.now()): [number, number][] {
 export const taladosLista = () => [...talados.entries()];
 export function cargarTalados(l: [number, number][]) { talados.clear(); for (const [k, t] of l ?? []) talados.set(k, t); }
 
+// ---------------- Despejar (v0.55) ----------------
+/** Casillas que los obreros han despejado para construir: sin árboles, matas ni flores y no rebrotan. */
+const despejados = new Set<number>();
+/** Casillas despejadas que hay que volver a dibujar (main.ts las vacía). */
+export const porRedibujar: [number, number][] = [];
+export const estaDespejado = (x: number, y: number) => despejados.size > 0 && despejados.has(claveCasilla(Math.floor(x), Math.floor(y)));
+export function despejar(x: number, y: number) {
+  x = Math.floor(x); y = Math.floor(y);
+  if (fuera(x, y) || despejados.has(claveCasilla(x, y))) return;
+  despejados.add(claveCasilla(x, y)); talados.delete(claveCasilla(x, y)); porRedibujar.push([x, y]);
+}
+/** ¿Tiene vegetación esta casilla? (árbol de bosque, o el azar de decoración que da matas, flores, hierba o arbolitos) */
+export function tieneMaleza(x: number, y: number) {
+  x = Math.floor(x); y = Math.floor(y);
+  if (estaDespejado(x, y)) return false;
+  const t = tipoEn(x, y);
+  if (t === T.PROFUNDO || t === T.COSTA || t === T.LAGO || t === T.RIO) return false;
+  return hayArbol(t, x, y) || azar(x, y, 77) < 0.3;
+}
+/** Casillas con vegetación que hay que limpiar para un edificio de 2×2 en (x, y): el solar y un margen alrededor
+ *  (también las dos filas de abajo, porque los árboles crecen hacia arriba y taparían el edificio). */
+export function malezaDe(x: number, y: number): [number, number][] {
+  const l: [number, number][] = [];
+  for (let yy = y - 1; yy <= y + 3; yy++) for (let xx = x - 1; xx <= x + 2; xx++) if (tieneMaleza(xx, yy)) l.push([xx, yy]);
+  return l;
+}
+
 /** Tipo jugable de la casilla (acantilado, escalera y cascada incluidos). */
 export function tipoEn(x: number, y: number) {
   x = Math.floor(x); y = Math.floor(y);
   if (fuera(x, y)) return T.PROFUNDO;
   const t = trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).tipos[(y % CHUNK) * CHUNK + (x % CHUNK)];
   if (talados.size && esArbolado(t) && talados.has(claveCasilla(x, y))) return T.PRADERA;
+  if (despejados.size && esArbolado(t) && despejados.has(claveCasilla(x, y))) return T.PRADERA;
   return t;
 }
 /** ¿Es un tocón (bosque talado)? */
