@@ -1,5 +1,5 @@
 import * as M from './mundo/mundo';
-import { LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H } from './juego/escalas';
+import { LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H, ESCALA_BESTIA, escalaMontura, ESCALA_FLORA } from './juego/escalas';
 import { T } from './mundo/mundo';
 await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de calcular el punto de inicio
 const INICIO = M.inicio();
@@ -3233,9 +3233,9 @@ function dibujarOtroRey(o: ReturnType<typeof red.lista>[number]) {
     const fr = o.mov ? Math.floor(performance.now() / 180) % 2 : 0;
     let alto = 0;
     if (o.montura && spriteB[o.montura]) {
-      const bs = spriteB[o.montura][0][fr];
-      ctx.drawImage(bs, Math.round(rx - (bs.width / 2) * k), Math.round(ry - bs.height * k + k), Math.round(bs.width * k), Math.round(bs.height * k));
-      alto = Math.round(bs.height * (ASIENTO[o.montura as Especie] ?? 0.5) * k);
+      const bs = spriteB[o.montura][0][fr], km = k * escalaMontura(o.montura);
+      ctx.drawImage(bs, Math.round(rx - (bs.width / 2) * km), Math.round(ry - bs.height * km + k), Math.round(bs.width * km), Math.round(bs.height * km));
+      alto = Math.round(bs.height * (ASIENTO[o.montura as Especie] ?? 0.5) * km);
     }
     ctx.save();
     const rel = relacionCon(o.uid);
@@ -3328,11 +3328,12 @@ function dibujarRey() {
       const bs = spriteB[mont.especie][mont.rareza][fb];
       const sube = vuela ? 6 + Math.sin(performance.now() / 300) * 1.5 : 0;
       ctx.save();
-      ctx.translate(Math.round(rx), Math.round(ry - (bs.height + sube) * k + k));
+      const km = k * escalaMontura(mont.especie);
+      ctx.translate(Math.round(rx), Math.round(ry - (bs.height + sube) * km + k));
       if (reyMiraIzq) ctx.scale(-1, 1);
-      ctx.drawImage(bs, Math.round((-bs.width / 2) * k), 0, Math.round(bs.width * k), Math.round(bs.height * k));
+      ctx.drawImage(bs, Math.round((-bs.width / 2) * km), 0, Math.round(bs.width * km), Math.round(bs.height * km));
       ctx.restore();
-      alto = Math.round((bs.height * (ASIENTO[mont.especie] ?? 0.5) + sube) * k);
+      alto = Math.round((bs.height * (ASIENTO[mont.especie] ?? 0.5) + sube) * km);
     }
     { const a = estado.reino.aspecto; ctx.fillStyle = sk >= 5 ? a.capa : PIELES_REY[sk].r; ctx.fillRect(Math.round(rx - 5 * k), Math.round(ry - 9 * k - alto), Math.round(10 * k), Math.round(8 * k)); }
     ctx.drawImage(spr, Math.round(rx - 8 * k), Math.round(ry - 15 * k - alto), Math.round(16 * k), Math.round(16 * k));
@@ -3814,7 +3815,7 @@ function dibujarUnidad(u: Unidad) {
     ctx.fillRect(x - 2 * dpr, y - 2 * dpr, 4 * dpr, 4 * dpr);
     return;
   }
-  const esc = u.tipo === 'jefe' ? 1.5 : 1;
+  const esc = u.tipo === 'jefe' ? 1.5 : (ESCALA_BESTIA[u.tipo] ?? 1);
   const k = (s / TS) * esc;
   const agotada = u.agotada! > 0;
   const vuela = d.vuela && !agotada;
@@ -4024,7 +4025,7 @@ function dibujarPlanta(p: PlantaViva) {
   if (s < 5) return;
   const [x, y] = aPantalla(cam, p.x, p.y);
   if (x < -60 || y < -80 || x > cam.W + 60 || y > cam.H + 60) return;
-  const spr = spriteP[p.id], k = s / TS;
+  const spr = spriteP[p.id], k = (s / TS) * (ESCALA_FLORA[FL.PLANTAS[p.id].forma] ?? 1);
   const mece = Math.sin(performance.now() / 700 + p.x * 3) * 0.6 * k;
   ctx.drawImage(spr, Math.round(x - (spr.width * k) / 2 + mece), Math.round(y - spr.height * k + k), Math.round(spr.width * k), Math.round(spr.height * k));
 }

@@ -34,3 +34,17 @@ export const ESCALA_DECO: Record<string, number> = {
 /** Castillo: se dibuja a este factor (4,7 casillas de ancho ≈ 8 m) y ocupa CASTILLO_W × CASTILLO_H casillas. */
 export const CASTILLO_K = 1.3;
 export const CASTILLO_W = 5, CASTILLO_H = 4;
+
+/** Dinosaurios, dragones y monstruos: factor sobre su dibujo base cuando son tropas/criaturas (a la montura se le aplica `escalaMontura`). */
+export const ESCALA_BESTIA: Record<string, number> = {
+  trex: 2.4, braquiosaurio: 3.2, estegosaurio: 1.8, espinosaurio: 2.2, triceratops: 2, anquilosaurio: 1.8, pterodactilo: 1.5,
+  dragon: 1.8, dragon_fuego: 2.2, dragon_hielo: 2.2, dragon_marino: 2.2, dragon_tormenta: 2.2, dragon_ancestral: 3,
+  wyvern: 1.4, wyvern_cresta: 1.6, jinete_wyvern: 1.2, hidra: 1.4, fenix: 1.4, kraken: 3, leviatan: 3,
+};
+/** Como montura el Rey tiene que seguir viéndose: el factor se limita. */
+export const escalaMontura = (id: string) => Math.min(1.5, ESCALA_BESTIA[id] ?? 1);
+
+/** Plantas recolectables: factor sobre su dibujo base según la forma (una flor no mide 1,5 m; un árbol frutal sí varios). */
+export const ESCALA_FLORA: Record<string, number> = {
+  flor: 0.5, seta: 0.45, hierba: 0.6, junco: 0.85, arbusto: 0.9, cultivo: 0.7, acuatica: 0.8, cactus: 1.1, arbol: 1.6, palmera: 1.7,
+};

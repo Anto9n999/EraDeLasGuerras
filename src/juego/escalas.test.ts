@@ -23,3 +23,22 @@ describe('escalas reales (v1.9.4)', () => {
     expect(64 * CASTILLO_K).toBeGreaterThan(32 * 2);
   });
 });
+
+import { ESCALA_BESTIA, escalaMontura } from './escalas';
+describe('escalas de bestias (v1.9.4b)', () => {
+  it('los gigantes crecen y la montura se limita', () => {
+    expect(ESCALA_BESTIA.braquiosaurio).toBeGreaterThan(ESCALA_BESTIA.trex);
+    expect(escalaMontura('braquiosaurio')).toBe(1.5);
+    expect(escalaMontura('raptor')).toBe(1);
+  });
+});
+
+import { ESCALA_FLORA } from './escalas';
+import { PLANTAS } from './flora';
+describe('escalas de plantas (v1.9.4b)', () => {
+  it('toda forma de planta tiene escala y las pequeñas son menores que las árboles', () => {
+    for (const d of Object.values(PLANTAS)) expect(ESCALA_FLORA[d.forma], d.forma).toBeGreaterThan(0);
+    expect(ESCALA_FLORA.flor).toBeLessThan(ESCALA_FLORA.arbusto);
+    expect(ESCALA_FLORA.arbol).toBeGreaterThan(1);
+  });
+});
