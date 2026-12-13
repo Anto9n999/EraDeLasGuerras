@@ -37,6 +37,7 @@ import * as ET from './juego/eter';
 import * as CL from './juego/clima';
 import * as LY from './juego/leyendas';
 import * as H from './juego/heroes';
+import * as DS from './juego/descubrimiento';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
@@ -59,6 +60,8 @@ const estado = {
   dip: { rel: {} as Record<string, Relacion>, asaltos: {} as Record<string, number>, fundada: 0 },
   /** v1.3: mochila (plantas, restos de animales, platos y pociones) y efectos activos. */
   mochila: {} as FL.Mochila,
+  /** v1.4: lo que ya has descubierto (animales, plantas, imperios…). */
+  descubierto: {} as DS.Descubierto,
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
   imperios: IM.nuevosImperios(),
@@ -129,6 +132,7 @@ function cargar(d: Datos | null) {
     estado.imperios = IM.normalizar(d.imperios);
     estado.influencia = d.influencia ?? {};
     estado.mochila = d.mochila ?? {};
+    estado.descubierto = d.descubierto ?? {};
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
     if (d.talados) M.cargarTalados(d.talados);
@@ -147,7 +151,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista() };
+  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista() };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -1891,6 +1895,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 canvas.addEventListener('pointermove', (e) => {
   raton = aMundo(e.clientX, e.clientY);
+  pintarCartel(e.clientX, e.clientY);
   if (!punteros.has(e.pointerId)) return;
   punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pintandoCamino && punteros.size === 1 && !arrastre) {
@@ -1982,7 +1987,7 @@ function dibujarMinimapa() {
   mctx.strokeRect(cam.x * kx - w / 2, cam.y * ky - h / 2, Math.max(3, w), Math.max(3, h));
   mctx.fillStyle = '#6fb4f0';
   for (const v of todasVecinas()) mctx.fillRect(v.x * kx - 2, v.y * ky - 2, 4, 4);
-  for (const d of IM.IMPERIOS) { const cp = IM.capital(d); if (cp.x > v.x0 && cp.x < v.x0 + v.L && cp.y > v.y0 && cp.y < v.y0 + v.L) { mctx.fillStyle = '#10141a'; mctx.fillRect(cp.x * kx - 4, cp.y * ky - 4, 8, 8); mctx.fillStyle = d.color; mctx.fillRect(cp.x * kx - 3, cp.y * ky - 3, 6, 6); } }
+  for (const d of imperiosConocidos()) { const cp = IM.capital(d); if (cp.x > v.x0 && cp.x < v.x0 + v.L && cp.y > v.y0 && cp.y < v.y0 + v.L) { mctx.fillStyle = '#10141a'; mctx.fillRect(cp.x * kx - 4, cp.y * ky - 4, 8, 8); mctx.fillStyle = d.color; mctx.fillRect(cp.x * kx - 3, cp.y * ky - 3, 6, 6); } }
   mctx.fillStyle = '#9cd8ff';
   for (const o of red.lista()) mctx.fillRect(o.vx * kx - 2, o.vy * ky - 2, 5, 5);
   if (E.eraDe(estado.eco) >= 5 || E.tiene(estado.eco, 'faro') || E.tiene(estado.eco, 'observatorio')) for (const z of ET.santuariosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if ((estado.mil.arrasados[z.clave] ?? 0) <= Date.now()) { mctx.fillStyle = '#1a2a4a'; mctx.fillRect(z.x * kx - 3, z.y * ky - 3, 6, 6); mctx.fillStyle = '#7fe0ff'; mctx.fillRect(z.x * kx - 2, z.y * ky - 2, 4, 4); }
@@ -2559,6 +2564,7 @@ function actualizar(dt: number) {
   if (!enInicio) {
     IM.deriva(estado.imperios, dt);
     actualizarMochila(dt);
+    descubrirCerca(dt);
     if (!$('dlg-mochila').hidden) pintarMochila();
     if (estado.ciudad) {
       estado.eco.rec.oro += (IM.ingresoComercio(estado.imperios, estado.ciudad.nivel) * dt) / 60;
@@ -2779,7 +2785,7 @@ function dibujar() {
   dibujarVias();
   const ajenas = vecinasEnVista();
   for (const v of ajenas) territorioAjeno(v);
-  for (const d of IM.IMPERIOS) territorioImperio(d);
+  for (const d of imperiosConocidos()) territorioImperio(d);
   influenciaVista();
   // objetos ordenados por su base (los de abajo tapan a los de arriba)
   const objs: { y: number; f: () => void }[] = [];
@@ -3562,7 +3568,7 @@ function pintarImperios() {
       <div class="regalo" style="flex-wrap:wrap;gap:4px">${acciones}<button class="mini" data-imp="${d.id}" data-acc="ver">📍 Ver en el mapa</button></div></div>`;
   };
   const tt = IM.tributoTotal(estado.influencia), ing = IM.ingresoComercio(estado.imperios, nv), def = IM.defensaAliados(estado.imperios, nv);
-  $('imperios-cuerpo').innerHTML = `<p class="nota">${estado.ciudad ? '' : 'Funda tu ciudad primero para poder hacer tratos. '}Ingresos por comercio: <b>+${ing.toFixed(1)} oro/min</b> · Defensa de aliados: <b>+${def}</b> · Tributo de poblados: <b>+${tt.oro} oro, +${tt.hierro} hierro, +${tt.comida} comida /min</b> · Oro: <b>${Math.floor(estado.eco.rec.oro)}</b></p>` + IM.IMPERIOS.map(tarjeta).join('');
+  $('imperios-cuerpo').innerHTML = `<p class="nota">${estado.ciudad ? '' : 'Funda tu ciudad primero para poder hacer tratos. '}Ingresos por comercio: <b>+${ing.toFixed(1)} oro/min</b> · Defensa de aliados: <b>+${def}</b> · Tributo de poblados: <b>+${tt.oro} oro, +${tt.hierro} hierro, +${tt.comida} comida /min</b> · Oro: <b>${Math.floor(estado.eco.rec.oro)}</b></p>` + (imperiosConocidos().map(tarjeta).join('') || '<p class="nota">Aún no conoces ningún imperio. Explora lejos de tu ciudad (o compra mapas a mercaderes) para descubrirlos.</p>');
 }
 $('b-imperios').onclick = abrirImperios;
 $('b-cerrar-imperios').onclick = cerrarImperios;
@@ -3586,7 +3592,7 @@ $('dlg-imperios').addEventListener('click', (e) => {
 /** Imperios cuyos poblados caen en la vista. */
 function poblacionesVisibles() {
   const w = cam.W / 2 / cam.s + 12, h = cam.H / 2 / cam.s + 12, out: { d: IM.ImperioDef; p: IM.Poblado }[] = [];
-  for (const d of IM.IMPERIOS) for (const p of IM.poblados(d)) if (Math.abs(p.x - cam.x) < w + (p.capital ? 20 : 0) && Math.abs(p.y - cam.y) < h + (p.capital ? 20 : 0)) out.push({ d, p });
+  for (const d of imperiosConocidos()) for (const p of IM.poblados(d)) if (Math.abs(p.x - cam.x) < w + (p.capital ? 20 : 0) && Math.abs(p.y - cam.y) < h + (p.capital ? 20 : 0)) out.push({ d, p });
   return out;
 }
 function dibujarImperio(d: IM.ImperioDef, p: IM.Poblado) {
@@ -4310,7 +4316,7 @@ function pintarRPG() {
     const s = Math.max(0, Math.ceil(m.horda.proxima)), mm = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     const torres = estado.eco.edificios.filter((b) => b.tipo === 'torre' && b.obra <= 0).length, tropas = m.unidades.filter((u) => u.bando === 'rey' && !u.bestia).length;
     const activa = m.unidades.some((u) => u.horda);
-    const quien = IM.IMPERIOS.filter((d) => d.oleadas || IM.actitud(d, estado.imperios[d.id]) === 'hostil').filter((d) => { const q = estado.imperios[d.id]; return q.pacto === 'ninguno' && q.treguaHasta <= ahora && !IM.sometido(estado.influencia, d.id); }).map((d) => d.nombre);
+    const quien = IM.IMPERIOS.filter((d) => d.oleadas || IM.actitud(d, estado.imperios[d.id]) === 'hostil').filter((d) => { const q = estado.imperios[d.id]; return q.pacto === 'ninguno' && q.treguaHasta <= ahora && !IM.sometido(estado.influencia, d.id); }).map((d) => (DS.sabe(estado.descubierto, DS.claveImperio(d.id)) ? d.nombre : 'un enemigo desconocido'));
     $('defensa-hud').innerHTML = `${activa ? '<span class="peligro">⚔ ¡Oleada en curso!</span>' : `Próxima oleada en <b>${mm}</b>${quien.length ? '' : ' (todos apaciguados: pospuesta)'}`} · Defensa <b>${miDefensa()}</b> · 🗼 ${torres} torres · 🛡 ${tropas} tropas${quien.length ? `<br><small>Amenaza: ${quien.join(', ')}</small>` : ''}`;
   }
 }
@@ -4487,3 +4493,51 @@ async function iniciar() {
 };
 
 iniciar();
+
+// ---------------- v1.4: descubrimiento y carteles al pasar el cursor ----------------
+let descT = 0;
+/** El Rey descubre animales y plantas que tiene cerca (y se avisa la primera vez). */
+function descubrirCerca(dt: number) {
+  descT += dt;
+  if (descT < 0.4) return;
+  descT = 0;
+  const r = estado.rey;
+  for (const a of faunaViva()) {
+    if (Math.hypot(a.x - r.x, a.y - r.y) > DS.DIST_VISTA) continue;
+    if (DS.descubrir(estado.descubierto, DS.claveFauna(a.id))) avisar(`🔍 Descubierto: ${FA.FAUNA[a.id].nombre} (${DS.rarezaDe(FA.FAUNA[a.id].peso)})`, 'bien');
+  }
+  for (const u of estado.mil.unidades) if (u.imperio && DS.descubrir(estado.descubierto, DS.claveImperio(u.imperio))) avisar('🏰 ¡Descubres quién te ataca!', 'mal');
+  for (const d of IM.IMPERIOS) {
+    if (DS.sabe(estado.descubierto, DS.claveImperio(d.id))) continue;
+    if (IM.poblados(d).some((p) => Math.hypot(p.x - r.x, p.y - r.y) < 70)) { DS.descubrir(estado.descubierto, DS.claveImperio(d.id)); avisar(`🏰 Has descubierto un imperio: ${d.nombre}`, 'bien'); }
+  }
+  for (const p of floraViva()) {
+    if (Math.hypot(p.x - r.x, p.y - r.y) > DS.DIST_VISTA) continue;
+    if (DS.descubrir(estado.descubierto, DS.clavePlanta(p.id))) avisar(`🌿 Descubierta: ${FL.PLANTAS[p.id].nombre} (${DS.rarezaDe(FL.PLANTAS[p.id].peso)})`, 'bien');
+  }
+}
+function pintarCartel(cx: number, cy: number) {
+  const el = $('cartel');
+  if (!raton || enInicio || cam.s < 5) { el.hidden = true; return; }
+  let c: ReturnType<typeof DS.cartel> | null = null, md = 1.1;
+  for (const a of faunaViva()) {
+    const d = Math.hypot(a.x - raton.x, a.y - raton.y);
+    if (d < md) { md = d; const f = FA.FAUNA[a.id]; c = DS.cartel(f.nombre, DS.rarezaDe(f.peso), DS.sabe(estado.descubierto, DS.claveFauna(a.id)), f.desc); }
+  }
+  for (const p of floraViva()) {
+    const d = Math.hypot(p.x - raton.x, p.y - raton.y);
+    if (d < Math.min(md, 0.9)) { md = d; const f = FL.PLANTAS[p.id]; c = DS.cartel(f.nombre, DS.rarezaDe(f.peso), DS.sabe(estado.descubierto, DS.clavePlanta(p.id)), f.desc); }
+  }
+  if (!c && M.esArbolado(M.tipoEn(raton.x, raton.y))) {
+    const t = M.tipoEn(raton.x, raton.y);
+    c = { titulo: t === T.SELVA ? 'Árbol de selva' : 'Árbol', sub: 'Común — Da madera (clic derecho con el Rey para talar).', color: DS.COLOR_RAREZA['Común'] };
+  }
+  if (!c) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `<b style="color:${c.color}">${c.titulo}</b><br>${c.sub}`;
+  el.style.left = Math.min(cx + 14, innerWidth - 240) + 'px';
+  el.style.top = (cy + 14) + 'px';
+}
+
+/** Imperios que el jugador ya conoce (descubiertos explorando, o con los que ya trató). */
+function imperiosConocidos() { return IM.IMPERIOS.filter((d) => DS.sabe(estado.descubierto, DS.claveImperio(d.id)) || estado.imperios[d.id]?.pacto !== 'ninguno'); }

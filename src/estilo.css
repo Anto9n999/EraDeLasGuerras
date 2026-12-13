@@ -446,3 +446,6 @@ body.en-inicio #rpg, body.en-inicio #defensa-hud { display: none !important; }
 #defensa-hud b { color: var(--oro, #f2c230); }
 #defensa-hud .peligro { color: #ff8a70; }
 @media (max-width: 700px) { #rpg { bottom: 160px; } }
+
+#cartel{position:fixed;z-index:60;max-width:230px;padding:6px 9px;background:#141a16ee;border:1px solid #6a7a60;border-radius:6px;font-size:12px;color:#e8eadf;pointer-events:none}
+#cartel[hidden]{display:none}
