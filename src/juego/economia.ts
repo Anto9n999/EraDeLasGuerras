@@ -369,7 +369,7 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
     if (p && !e.fuegos?.includes(b.id)) t[p.r] += produccionEd(b, eraDe(e)) * (b.asig === undefined ? ef : efEd(e, b) * logistica(e, ciudad, b)) * (bono + TC.bonoRecurso(e, p.r) + (p.r === 'comida' && reliq(e, 'cuerno_abundancia') ? 0.15 : 0));
     if (b.yac && activo(b) && !e.fuegos?.includes(b.id)) { // v1.4: mina de extracción
       const v = b.yac as unknown as MN.VetaMina, pm = MN.produccionMina(b.nivel, v, eraDe(e)) * (e.rec.madera > 0 ? 1 : 0.5);
-      t[MN.recursoDe(v.kind)] += MN.multDe(v.kind) * pm * (b.asig === undefined ? ef : efEd(e, b) * logistica(e, ciudad, b)) * (bono + TC.bonoRecurso(e, MN.recursoDe(v.kind)));
+      t[MN.recursoDe(v.kind)] += MN.multDe(v.kind) * pm * (b.asig === undefined ? ef : efEd(e, b) * logistica(e, ciudad, b)) * (bono + TC.bonoRecurso(e, MN.recursoDe(v.kind))) * (TC.tiene(e, 'taladros') ? 1.25 : 1);
       t.madera -= MN.puntales(b.nivel);
     }
     if (b.tipo === 'banco' && activo(b)) banco += b.nivel;

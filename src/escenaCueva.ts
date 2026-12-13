@@ -1,0 +1,173 @@
+/** v1.5: escena de cueva (cambio de escena). Pantalla propia con su mapa de casillas, el Rey, vetas, peligros y criaturas. */
+import * as CU from './juego/cuevas';
+import * as MI from './juego/minerales';
+
+export interface ContextoCueva {
+  cueva: CU.Cueva; equipo: MI.Equipo;
+  vida(): number; vidaMax(): number; danar(n: number): void; curar(n: number): void; danoRey(): number; soldados: number;
+  avisar(t: string, tipo?: 'bien' | 'mal' | ''): void; sonar(n: string, v?: number): void;
+  /** Si se defiende la boca de una mina: criaturas que han salido. */
+  defensa?: CU.Amenaza[];
+  salir(r: { botin: Record<string, number>; muerto: boolean; bajas: number; victoria: boolean }): void;
+}
+const TS = 36;
+const COL: Record<number, [string, string]> = { 0: ['#4a4038', '#403830'], 1: ['#26211e', '#1e1a18'], 2: ['#26211e', '#1e1a18'], 3: ['#e0501c', '#f08a2a'], 4: ['#24506a', '#2e6a8a'], 5: ['#5a6a2a', '#6a7a32'], 6: ['#c8b87a', '#d8c88a'], 7: ['#3a3a4a', '#40405a'], 8: ['#3a3a30', '#403a30'], 9: ['#4a4038', '#403830'] };
+const sprites: Record<string, HTMLCanvasElement> = {};
+function sprite(tipo: string) {
+  if (sprites[tipo]) return sprites[tipo];
+  const cr = CU.CRIATURAS[tipo], c = document.createElement('canvas'); c.width = c.height = 16;
+  const g = c.getContext('2d')!, R = (col: string, x: number, y: number, w: number, h: number) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const col = cr.color, osc = '#00000066', ojo = cr.clase === 'monstruo' ? '#ff4a3a' : '#ffffff';
+  switch (cr.forma) {
+    case 'murcielago': R(osc, 1, 5, 14, 6); R(col, 0, 4, 5, 5); R(col, 11, 4, 5, 5); R(col, 5, 5, 6, 6); R('#fff', 6, 6, 1, 1); R('#fff', 9, 6, 1, 1); break;
+    case 'arana': for (let i = 0; i < 4; i++) { R(col, 0, 3 + i * 3, 16, 1); } R(osc, 3, 5, 10, 8); R(col, 4, 4, 8, 8); R(ojo, 6, 6, 1, 1); R(ojo, 9, 6, 1, 1); break;
+    case 'gusano': for (let i = 0; i < 5; i++) R(col, 2 + i * 2, 6 + (i % 2) * 2, 4, 5); R(ojo, 12, 7, 1, 1); break;
+    case 'bicho': R(osc, 2, 10, 12, 3); R(col, 3, 5, 10, 7); R(col, 11, 4, 3, 4); R(ojo, 12, 5, 1, 1); R('#00000055', 5, 7, 5, 2); break;
+    case 'bestia': R(osc, 1, 11, 14, 3); R(col, 2, 4, 11, 8); R(col, 10, 2, 5, 5); R(ojo, 13, 3, 1, 1); R(col, 3, 11, 2, 3); R(col, 10, 11, 2, 3); break;
+    case 'golem': R(col, 3, 2, 10, 5); R(col, 2, 7, 12, 6); R('#00000055', 4, 8, 8, 1); R(ojo, 5, 4, 2, 1); R(ojo, 9, 4, 2, 1); R(col, 1, 8, 2, 5); R(col, 13, 8, 2, 5); break;
+    case 'fantasma': R(col + 'cc', 3, 2, 10, 11); R(col + 'cc', 3, 13, 2, 2); R(col + 'cc', 7, 13, 2, 2); R(col + 'cc', 11, 13, 2, 2); R('#000', 5, 5, 2, 3); R('#000', 9, 5, 2, 3); break;
+    case 'ojo': R('#e8e0d0', 3, 3, 10, 10); R(col, 5, 5, 6, 6); R('#000', 7, 7, 2, 2); R('#a02a2a', 3, 3, 10, 1); break;
+    case 'seta': R('#e8dcc0', 6, 8, 4, 6); R(col, 2, 3, 12, 6); R('#fff', 4, 5, 2, 2); R('#fff', 9, 4, 2, 2); break;
+    case 'serpiente': R(col, 2, 9, 10, 3); R(col, 10, 5, 3, 6); R(col, 9, 3, 5, 3); R(ojo, 12, 4, 1, 1); R('#c82a2a', 14, 5, 2, 1); break;
+    case 'humanoide': R(col, 5, 2, 6, 5); R(col, 4, 7, 8, 5); R(col, 4, 12, 3, 3); R(col, 9, 12, 3, 3); R(ojo, 6, 4, 1, 1); R(ojo, 9, 4, 1, 1); R('#aaa', 12, 6, 1, 6); break;
+    case 'cristal': R(col, 6, 1, 4, 14); R(col, 3, 5, 3, 8); R(col, 10, 6, 3, 7); R('#ffffff99', 7, 2, 1, 8); break;
+    case 'blob': R(osc, 2, 11, 12, 3); R(col + 'dd', 2, 5, 12, 7); R(col + 'dd', 4, 3, 8, 3); R('#fff', 5, 7, 2, 2); R('#fff', 9, 7, 2, 2); break;
+    case 'dragon': R(col, 2, 6, 10, 6); R(col, 10, 3, 5, 4); R(ojo, 13, 4, 1, 1); R(col, 0, 8, 3, 2); R('#00000055', 4, 9, 6, 1); R(col, 4, 2, 4, 4); R(col, 8, 1, 3, 4); break;
+  }
+  return (sprites[tipo] = c);
+}
+interface Proy { x: number; y: number; vx: number; vy: number; d: number; t: number; col: string }
+export function iniciarCueva(cx: ContextoCueva) {
+  const mapa = cx.defensa ? CU.arena(cx.defensa, cx.cueva.prof, cx.cueva.semilla) : CU.generar(cx.cueva), W = mapa.w, H = mapa.h;
+  const cv = document.createElement('canvas');
+  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:50;background:#000;cursor:crosshair';
+  cv.width = innerWidth; cv.height = innerHeight; document.body.appendChild(cv);
+  const g = cv.getContext('2d')!; g.imageSmoothingEnabled = false;
+  const r = { x: mapa.ini.x, y: mapa.ini.y }, teclas = new Set<string>();
+  const botin: Record<string, number> = {}; let bajas = 0, minando: { i: number; t: number; total: number } | null = null, golpeT = 0, invul = 0, fin = false, ult = performance.now(), aviso = '', avisoT = 0, anim = 0, lastDir = { x: 1, y: 0 };
+  const proys: Proy[] = []; const flashes: { x: number; y: number; t: number; r: number }[] = [];
+  const dice = (t: string) => { aviso = t; avisoT = 3.5; };
+  const kd = (e: KeyboardEvent) => { if (fin) return; e.stopImmediatePropagation(); if (e.code === 'Escape') return salir(false); teclas.add(e.code); if (e.code === 'Space') atacar(); if (e.code === 'KeyE') empezarMina(); e.preventDefault(); };
+  const ku = (e: KeyboardEvent) => { teclas.delete(e.code); if (fin) return; e.stopImmediatePropagation(); };
+  const click = () => atacar();
+  addEventListener('keydown', kd, true); addEventListener('keyup', ku, true); cv.addEventListener('mousedown', click);
+  const rs = () => { cv.width = innerWidth; cv.height = innerHeight; g.imageSmoothingEnabled = false; }; addEventListener('resize', rs);
+  function salir(muerto: boolean, victoria = false) {
+    if (fin) return; fin = true;
+    removeEventListener('keydown', kd, true); removeEventListener('keyup', ku, true); removeEventListener('resize', rs); cv.remove();
+    cx.salir({ botin, muerto, bajas, victoria });
+  }
+  function dar(id: string, n: number) { const nuevo = MI.dar(cx.equipo, id, n); botin[id] = (botin[id] ?? 0) + n; if (nuevo) cx.avisar(`✨ ¡Mineral nuevo: ${MI.MINERALES[id].nombre}!`, 'bien'); }
+  function atacar() {
+    if (golpeT > 0 || fin) return; golpeT = 0.35; cx.sonar('golpe', 0.5);
+    const dano = cx.danoRey() * (1 + Math.min(1, cx.soldados * 0.08)); let acierto = false;
+    for (const b of mapa.bichos) { if (b.vida <= 0) continue; const d = Math.hypot(b.x - r.x, b.y - r.y); if (d < 1.9) { b.vida -= dano; b.estado = 'activo'; acierto = true; flashes.push({ x: b.x, y: b.y, t: 0.15, r: 0.5 }); if (b.vida <= 0) matar(b); } }
+    flashes.push({ x: r.x + lastDir.x * 0.9, y: r.y + lastDir.y * 0.9, t: 0.12, r: acierto ? 0.9 : 0.5 });
+  }
+  function matar(b: CU.Bicho) {
+    const cr = CU.CRIATURAS[b.tipo]; bajas++;
+    const p = cr.clase === 'fantasia' ? 0.6 : 0.4;
+    if (Math.random() < p) { const ms = CU.mineralesDeCueva(mapa.prof); dar(ms[Math.floor(Math.random() * ms.length)], 1 + Math.floor(Math.random() * 2)); }
+    cx.sonar('botin', 0.4);
+    if (cr.id === 'hada_de_las_setas') { cx.curar(40); dice('El hada te bendice… (+vida)'); }
+  }
+  function empezarMina() {
+    const px = Math.floor(r.x), py = Math.floor(r.y);
+    let mejor = -1, md = 9;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const i = (py + dy) * W + px + dx; if (mapa.t[i] === CU.Mena) { const d = Math.hypot(px + dx + 0.5 - r.x, py + dy + 0.5 - r.y); if (d < md) { md = d; mejor = i; } } }
+    if (mejor < 0) return dice('No hay veta al alcance.');
+    const id = mapa.mena[mejor];
+    if (!MI.puedeMinar(cx.equipo, id)) return dice(`Necesitas ${MI.PICOS[MI.MINERALES[id].tier].nombre} (nivel ${MI.MINERALES[id].tier}) para ${MI.MINERALES[id].nombre.toLowerCase()}.`);
+    minando = { i: mejor, t: 0, total: MI.tiempoMinado(id, MI.mejorPico(cx.equipo)) };
+  }
+  function pasos(dt: number) {
+    let vx = (teclas.has('KeyD') || teclas.has('ArrowRight') ? 1 : 0) - (teclas.has('KeyA') || teclas.has('ArrowLeft') ? 1 : 0), vy = (teclas.has('KeyS') || teclas.has('ArrowDown') ? 1 : 0) - (teclas.has('KeyW') || teclas.has('ArrowUp') ? 1 : 0);
+    const cc = mapa.t[Math.floor(r.y) * W + Math.floor(r.x)];
+    let v = 5 * (cc === CU.Agua ? 0.5 : cc === CU.Gas ? 0.7 : 1);
+    if (vx || vy) { const l = Math.hypot(vx, vy); vx /= l; vy /= l; lastDir = { x: vx, y: vy }; if (!CU.solido(mapa, r.x + vx * v * dt, r.y)) r.x += vx * v * dt; if (!CU.solido(mapa, r.x, r.y + vy * v * dt)) r.y += vy * v * dt; if (minando) minando = null; }
+    if (cc === CU.Lava) dano(7 * dt, 'lava');
+    if (cc === CU.Gas) dano(3 * dt, 'gas');
+    if (cc === CU.Trampa) { mapa.t[Math.floor(r.y) * W + Math.floor(r.x)] = CU.Suelo; dano(14, 'piedras'); dice('¡Trampa de piedras!'); }
+    if (cc === CU.Seta) { mapa.t[Math.floor(r.y) * W + Math.floor(r.x)] = CU.Suelo; cx.curar(15); dice('Hongo comestible: +vida'); }
+    if (cc === CU.Salida || (r.x < 2.2 && !mapa.superficie)) salir(false);
+  }
+  function dano(n: number, causa: string) { if (invul > 0 && causa !== 'lava' && causa !== 'gas') return; cx.danar(n); if (causa !== 'lava' && causa !== 'gas') invul = 0.5; if (cx.vida() <= 0) salir(true); }
+  function criaturas(dt: number) {
+    for (const b of mapa.bichos) {
+      if (b.vida <= 0) continue; const cr = CU.CRIATURAS[b.tipo], dx = r.x - b.x, dy = r.y - b.y, d = Math.hypot(dx, dy) || 1;
+      b.recarga -= dt;
+      if (b.estado === 'dormido') { if (d < (cr.conducta === 'guardian' ? 3.2 : 4.5)) b.estado = 'activo'; continue; }
+      let m = 0; const sv = cr.vel * 0.8;
+      switch (cr.conducta) {
+        case 'pasiva': if (d < 5) m = -sv; break;
+        case 'escupe': if (d > 6) m = sv; else if (d < 3.5) m = -sv * 0.6; if (d < 8 && b.recarga <= 0) { b.recarga = 2.2; proys.push({ x: b.x, y: b.y, vx: dx / d * 5, vy: dy / d * 5, d: cr.dano, t: 2, col: cr.color }); } break;
+        case 'guardian': if (d < 9) m = sv; break;
+        case 'vuela': if (d < 12) { m = sv; const w = Math.sin(performance.now() / 200 + b.id) * 0.6; b.x += -dy / d * w * dt * 2; b.y += dx / d * w * dt * 2; } break;
+        case 'enjambre': if (d < 13) m = sv; break;
+        default: if (d < (cr.conducta === 'embosca' ? 8 : 10)) m = sv;
+      }
+      if (m) { const nx = b.x + dx / d * m * dt, ny = b.y + dy / d * m * dt; if (cr.conducta === 'vuela' || !CU.solido(mapa, nx, b.y)) b.x = nx; if (cr.conducta === 'vuela' || !CU.solido(mapa, b.x, ny)) b.y = ny; }
+      if (cr.dano > 0 && d < 0.85 && b.recarga <= 0 && cr.conducta !== 'pasiva') {
+        if (cr.conducta === 'explota') { dano(cr.dano, 'explosion'); flashes.push({ x: b.x, y: b.y, t: 0.3, r: 1.6 }); b.vida = 0; bajas++; continue; }
+        b.recarga = 1; dano(cr.dano * 0.5, cr.id);
+      }
+    }
+    for (let i = proys.length - 1; i >= 0; i--) { const p = proys[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.t -= dt; if (CU.solido(mapa, p.x, p.y) || p.t <= 0) { proys.splice(i, 1); continue; } if (Math.hypot(p.x - r.x, p.y - r.y) < 0.6) { dano(p.d * 0.6, 'proyectil'); proys.splice(i, 1); } }
+  }
+  function mina(dt: number) {
+    if (!minando) return; minando.t += dt; if (minando.t < minando.total) return;
+    const id = mapa.mena[minando.i], mi = MI.MINERALES[id], pico = MI.mejorPico(cx.equipo);
+    const n = 1 + Math.floor(Math.random() * 2) + (cx.soldados >= 3 ? 1 : 0);
+    dar(id, n); mapa.t[minando.i] = CU.Suelo; delete mapa.mena[minando.i]; minando = null;
+    cx.sonar('botin', 0.4); dice(`${mi.icono} +${n} ${mi.nombre.toLowerCase()}`);
+    if (MI.gastar(cx.equipo, pico)) dice(`¡Se ha roto tu ${pico.nombre.toLowerCase()}!`);
+  }
+  function dibujar() {
+    const w = cv.width, h = cv.height; g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    const ox = Math.round(w / 2 - r.x * TS), oy = Math.round(h / 2 - r.y * TS);
+    const x0 = Math.max(0, Math.floor(-ox / TS)), x1 = Math.min(W - 1, Math.ceil((w - ox) / TS)), y0 = Math.max(0, Math.floor(-oy / TS)), y1 = Math.min(H - 1, Math.ceil((h - oy) / TS));
+    const tt = performance.now() / 1000;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const t = mapa.t[y * W + x], c = COL[t] ?? COL[0], px = ox + x * TS, py = oy + y * TS;
+      g.fillStyle = ((x * 7 + y * 13) & 3) === 0 ? c[1] : c[0]; g.fillRect(px, py, TS, TS);
+      if (t === CU.Mena) { const m = MI.MINERALES[mapa.mena[y * W + x]]; g.fillStyle = m.color; for (const [a, b] of [[6, 7], [18, 5], [12, 18], [24, 22], [8, 25]]) { g.fillRect(px + a, py + b, 7, 6); g.fillStyle = '#ffffff88'; g.fillRect(px + a, py + b, 3, 2); g.fillStyle = m.color; } if (m.tier >= 7) { g.globalAlpha = 0.4 + Math.sin(tt * 3 + x) * 0.3; g.fillStyle = '#fff'; g.fillRect(px + 14, py + 10, 4, 4); g.globalAlpha = 1; } }
+      else if (t === CU.Lava) { g.fillStyle = '#ffd05a'; g.globalAlpha = 0.5 + Math.sin(tt * 2 + x + y) * 0.3; g.fillRect(px + 6, py + 8, 10, 4); g.globalAlpha = 1; }
+      else if (t === CU.Agua) { g.fillStyle = '#9ad0f0'; g.globalAlpha = 0.3; g.fillRect(px + 4 + Math.sin(tt + y) * 4, py + 14, 14, 2); g.globalAlpha = 1; }
+      else if (t === CU.Gas) { g.fillStyle = '#c8e87a'; g.globalAlpha = 0.25 + Math.sin(tt * 1.5 + x * y) * 0.12; g.beginPath(); g.arc(px + 18, py + 18, 14, 0, 7); g.fill(); g.globalAlpha = 1; }
+      else if (t === CU.Cristal) { g.fillStyle = '#9ad8f0'; g.fillRect(px + 14, py + 6, 8, 22); g.fillStyle = '#ffffffaa'; g.fillRect(px + 16, py + 8, 2, 12); }
+      else if (t === CU.Seta) { g.fillStyle = '#e8dcc0'; g.fillRect(px + 15, py + 18, 6, 10); g.fillStyle = '#c85a8a'; g.fillRect(px + 8, py + 10, 20, 9); }
+      else if (t === CU.Salida) { g.fillStyle = '#fff6c8'; g.fillRect(px + 4, py + 4, TS - 8, TS - 8); }
+      else if (t === CU.Trampa && ((x + y) & 1) === 0) { g.fillStyle = '#00000022'; g.fillRect(px + 10, py + 10, 14, 14); }
+      if ((t === CU.Pared) && y + 1 < H && mapa.t[(y + 1) * W + x] === CU.Suelo) { g.fillStyle = '#00000055'; g.fillRect(px, py + TS - 5, TS, 5); }
+    }
+    for (const b of mapa.bichos) { if (b.vida <= 0) continue; const s = CU.CRIATURAS[b.tipo], sz = TS * (s.vida > 300 ? 2.4 : s.vida > 120 ? 1.5 : 1); g.globalAlpha = b.estado === 'dormido' ? 0.55 : 1; g.drawImage(sprite(b.tipo), ox + b.x * TS - sz / 2, oy + b.y * TS - sz / 2 - Math.sin(tt * 4 + b.id) * 1.5, sz, sz); g.globalAlpha = 1; if (b.vida < s.vida) { g.fillStyle = '#000a'; g.fillRect(ox + b.x * TS - 14, oy + b.y * TS - sz / 2 - 6, 28, 4); g.fillStyle = '#e04a3a'; g.fillRect(ox + b.x * TS - 14, oy + b.y * TS - sz / 2 - 6, 28 * Math.max(0, b.vida / (s.vida * (1 + mapa.prof * 0.1))), 4); } }
+    for (const p of proys) { g.fillStyle = p.col; g.beginPath(); g.arc(ox + p.x * TS, oy + p.y * TS, 6, 0, 7); g.fill(); }
+    for (const f of flashes) { g.globalAlpha = Math.min(1, f.t * 6); g.fillStyle = '#fff'; g.beginPath(); g.arc(ox + f.x * TS, oy + f.y * TS, f.r * TS * 0.6, 0, 7); g.fill(); g.globalAlpha = 1; }
+    // el Rey
+    g.fillStyle = '#00000066'; g.fillRect(w / 2 - 10, h / 2 + 10, 20, 6); g.fillStyle = invul > 0 && ((tt * 20) | 0) % 2 ? '#fff' : '#d8b848'; g.fillRect(w / 2 - 8, h / 2 - 16, 16, 24); g.fillStyle = '#7a2a2a'; g.fillRect(w / 2 - 9, h / 2 - 4, 18, 10); g.fillStyle = '#f0d8b0'; g.fillRect(w / 2 - 5, h / 2 - 22, 10, 8); g.fillStyle = '#ffd84a'; g.fillRect(w / 2 - 5, h / 2 - 25, 10, 4);
+    g.fillStyle = '#b8c0c8'; g.fillRect(w / 2 + lastDir.x * 12 - 2, h / 2 - 4 + lastDir.y * 12, 4, 14);
+    // oscuridad con luz alrededor (más luz cerca de cristales)
+    let luz = 6.2; for (let y = Math.max(0, Math.floor(r.y) - 5); y <= Math.min(H - 1, Math.floor(r.y) + 5); y++) for (let x = Math.max(0, Math.floor(r.x) - 5); x <= Math.min(W - 1, Math.floor(r.x) + 5); x++) if (mapa.t[y * W + x] === CU.Cristal || mapa.t[y * W + x] === CU.Lava) luz = Math.max(luz, 7.2);
+    if (mapa.superficie) { g.fillStyle = 'rgba(255,240,200,0.06)'; g.fillRect(0, 0, w, h); } else {
+    const rad = luz * TS, gr = g.createRadialGradient(w / 2, h / 2, rad * 0.25, w / 2, h / 2, rad); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.94)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+    // barra de minado
+    if (minando) { g.fillStyle = '#000a'; g.fillRect(w / 2 - 40, h / 2 + 24, 80, 8); g.fillStyle = '#e0b848'; g.fillRect(w / 2 - 40, h / 2 + 24, 80 * (minando.t / minando.total), 8); }
+    // HUD
+    g.font = '14px sans-serif'; g.textAlign = 'left'; g.fillStyle = '#000b'; g.fillRect(8, 8, 330, 58);
+    const vid = Math.max(0, cx.vida()), vmax = cx.vidaMax(); g.fillStyle = '#400'; g.fillRect(14, 14, 200, 10); g.fillStyle = '#e04a4a'; g.fillRect(14, 14, 200 * Math.min(1, vid / vmax), 10);
+    g.fillStyle = '#fff'; g.fillText(`${mapa.superficie ? 'Defensa de la mina' : 'Cueva (profundidad ' + mapa.prof + ')'} · ${MI.mejorPico(cx.equipo).nombre} ${cx.equipo.picos[MI.mejorPico(cx.equipo).nivel] ?? 0}`, 14, 42);
+    g.fillStyle = '#ccc'; g.fillText('WASD mover · Espacio/clic atacar · E picar veta · Esc salir', 14, 58);
+    const bs = Object.keys(botin); if (bs.length) { g.fillStyle = '#000b'; g.fillRect(w - 250, 8, 242, 18 + bs.length * 18); g.fillStyle = '#ffe8a0'; g.fillText('Botín de la cueva', w - 242, 24); g.fillStyle = '#fff'; bs.slice(0, 12).forEach((k, i) => g.fillText(`${MI.MINERALES[k].icono} ${MI.MINERALES[k].nombre} ×${botin[k]}`, w - 242, 42 + i * 18)); }
+    if (avisoT > 0) { g.textAlign = 'center'; g.fillStyle = '#000b'; g.fillRect(w / 2 - 230, h - 70, 460, 30); g.fillStyle = '#ffe8a0'; g.fillText(aviso, w / 2, h - 50); g.textAlign = 'left'; }
+    anim += 0;
+  }
+  const bucle = (ahora: number) => {
+    if (fin) return; const dt = Math.min(0.05, (ahora - ult) / 1000); ult = ahora;
+    golpeT -= dt; invul -= dt; avisoT -= dt; for (let i = flashes.length - 1; i >= 0; i--) { flashes[i].t -= dt; if (flashes[i].t <= 0) flashes.splice(i, 1); }
+    pasos(dt); if (fin) return; criaturas(dt); if (fin) return;
+    if (mapa.superficie && mapa.bichos.every((b) => b.vida <= 0)) { dice('¡Amenaza eliminada!'); setTimeout(() => salir(false, true), 900); mapa.bichos.push({ id: 999, tipo: 'cangrejo_roca', x: -5, y: -5, vida: 1, recarga: 0, estado: 'dormido' }); } if (fin) return; mina(dt); dibujar(); requestAnimationFrame(bucle);
+  };
+  dice(`Entras en la cueva (${mapa.bichos.length} criaturas acechan). Cuidado con la lava y el gas.`);
+  requestAnimationFrame(bucle);
+}

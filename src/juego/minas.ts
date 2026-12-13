@@ -46,9 +46,12 @@ export const yacimientoPorClave = (clave: string, tipoEn: (x: number, y: number)
 
 /** Información de una mina guardada en el edificio. */
 export interface VetaMina { clave: string; kind: KindMina; riq: number; x: number; y: number }
-export interface EstadoMinas { extraido: Record<string, number>; cerradas: Record<number, number>; derrumbes: number }
-export const nuevasMinas = (): EstadoMinas => ({ extraido: {}, cerradas: {}, derrumbes: 0 });
-export function normalizar(m: Partial<EstadoMinas> | undefined): EstadoMinas { return { ...nuevasMinas(), ...(m ?? {}), extraido: m?.extraido ?? {}, cerradas: m?.cerradas ?? {} }; }
+import * as CU from './cuevas';
+/** Alerta: lo que ha salido de una cueva junto a una mina. `t` = segundos que quedan antes de que los mineros caigan. */
+export interface AlertaMina { prof: number; amenaza: CU.Amenaza[]; t: number }
+export interface EstadoMinas { extraido: Record<string, number>; cerradas: Record<number, number>; derrumbes: number; alertas: Record<number, AlertaMina>; choques: number }
+export const nuevasMinas = (): EstadoMinas => ({ extraido: {}, cerradas: {}, derrumbes: 0, alertas: {}, choques: 0 });
+export function normalizar(m: Partial<EstadoMinas> | undefined): EstadoMinas { return { ...nuevasMinas(), ...(m ?? {}), extraido: m?.extraido ?? {}, cerradas: m?.cerradas ?? {}, alertas: m?.alertas ?? {} }; }
 export const quedan = (m: EstadoMinas, y: { clave: string; riq: number }) => Math.max(0, reservaDe(y.riq) - (m.extraido[y.clave] ?? 0));
 /** Producción por minuto de una mina (sin trabajadores ni logística). */
 export function produccionMina(nivel: number, v: VetaMina, era: number) {
@@ -77,3 +80,21 @@ export function tick(m: EstadoMinas, minas: EdMina[], madera: number, dt: number
 }
 /** Ids de minas que no producen (agotadas o cerradas). */
 export const inactivas = (m: EstadoMinas, minas: EdMina[]) => minas.filter((b) => b.yac && (m.cerradas[b.id] || quedan(m, b.yac) <= 0)).map((b) => b.id);
+
+/** Profundidad de la cueva con la que puede chocar una mina (según el mineral que se extrae). */
+export const profChoque = (kind: KindMina) => Math.max(1, Math.min(5, 1 + Math.floor(INFO[kind].tier / 1.5)));
+/** Tira los dados de choque con cuevas para cada mina activa. Devuelve los ids de minas que han chocado (sin alerta previa). */
+export function tirarChoques(m: EstadoMinas, eds: EdMina[], paso: number, seguridad: number, rnd: () => number = Math.random): number[] {
+  const out: number[] = [];
+  for (const b of eds) {
+    if (!b.yac || b.obra > 0 || m.alertas[b.id] || (m.cerradas[b.id] ?? 0) > 0 || quedan(m, b.yac) <= 0) continue;
+    if (rnd() < CU.probChoque(b.nivel, profChoque(b.yac.kind), seguridad) * paso / 60) out.push(b.id);
+  }
+  return out;
+}
+/** Hace pasar el tiempo de las alertas. Devuelve las minas cuyos mineros han caído por falta de defensa. */
+export function tickAlertas(m: EstadoMinas, paso: number): number[] {
+  const caidas: number[] = [];
+  for (const k of Object.keys(m.alertas)) { const a = m.alertas[+k]; a.t -= paso; if (a.t <= 0) { caidas.push(+k); delete m.alertas[+k]; } }
+  return caidas;
+}

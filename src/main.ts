@@ -46,6 +46,8 @@ import * as OF from './juego/ofertas';
 import * as EM from './juego/emergencias';
 import * as MN from './juego/minas';
 import * as MI from './juego/minerales';
+import * as CU from './juego/cuevas';
+import { iniciarCueva } from './escenaCueva';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
@@ -2070,6 +2072,8 @@ function dibujarMinimapa() {
   mctx.strokeRect(cam.x * kx - w / 2, cam.y * ky - h / 2, Math.max(3, w), Math.max(3, h));
   mctx.fillStyle = '#6fb4f0';
   for (const v of todasVecinas()) mctx.fillRect(v.x * kx - 2, v.y * ky - 2, 4, 4);
+  for (const k of Object.keys(estado.minas.alertas)) { const b = estado.eco.edificios.find((x) => x.id === +k); if (b) { mctx.fillStyle = Math.floor(performance.now() / 400) % 2 ? '#ff2a2a' : '#ffd0d0'; mctx.beginPath(); mctx.arc(b.x * kx, b.y * ky, 5, 0, 7); mctx.fill(); } }
+  for (const c of cuevasConocidasLista()) if (c.x > v.x0 && c.x < v.x0 + v.L && c.y > v.y0 && c.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = '#111'; mctx.fillRect(c.x * kx - 2, c.y * ky - 2, 4, 4); mctx.fillStyle = '#c8b8f0'; mctx.fillRect(c.x * kx - 1, c.y * ky - 1, 2, 2); }
   for (const y of yacimientosConocidos()) if (y.x > v.x0 && y.x < v.x0 + v.L && y.y > v.y0 && y.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = MN.INFO[y.kind].color; mctx.fillRect(y.x * kx - 1.5, y.y * ky - 1.5, 3, 3); }
   for (const d of imperiosConocidos()) { const cp = IM.capital(d); if (cp.x > v.x0 && cp.x < v.x0 + v.L && cp.y > v.y0 && cp.y < v.y0 + v.L) { mctx.fillStyle = '#10141a'; mctx.fillRect(cp.x * kx - 4, cp.y * ky - 4, 8, 8); mctx.fillStyle = d.color; mctx.fillRect(cp.x * kx - 3, cp.y * ky - 3, 6, 6); } }
   mctx.fillStyle = '#9cd8ff';
@@ -2914,6 +2918,7 @@ function dibujar() {
   for (const l of leyendasVisibles()) objs.push({ y: l.y + 0.5, f: () => dibujarLeyenda(l) });
   for (const n of nidosVisibles()) objs.push({ y: n.y + 0.6, f: () => dibujarNido(n) });
   if (cam.s >= 5) for (const p of floraViva()) objs.push({ y: p.y, f: () => dibujarPlanta(p) });
+  if (cam.s >= 3) for (const c of cuevasVisibles()) objs.push({ y: c.y + 0.5, f: () => dibujarCueva(c) });
   if (cam.s >= 3) for (const y of yacimientosVisibles()) objs.push({ y: y.y + 0.5, f: () => dibujarYacimiento(y) });
   if (cam.s >= 5) for (const a of faunaViva()) objs.push({ y: a.y, f: () => dibujarAnimal(a) });
   for (const k of caravanas) { const p = CO.posicionCaravana(k, Date.now()); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
@@ -4049,6 +4054,114 @@ function nidosCercaDelRey() {
   return C.nidosEn(r.x - 4, r.y - 4, r.x + 4, r.y + 4, M.tipoEn, transitable);
 }
 /** Tecla E: capturar la bestia agotada más cercana o coger un huevo del nido. */
+// ---------------- v1.5: cuevas ----------------
+let enCueva = false, cuevaCache: CU.Cueva[] = [], cuevaT = 0, cuevasConocidasN = -1, cuevasConocidas: CU.Cueva[] = [];
+function cuevasVisibles(rey = false): CU.Cueva[] {
+  const ahora = performance.now();
+  if (rey) { const r = estado.rey; return CU.cuevasEn(r.x - 14, r.y - 14, r.x + 14, r.y + 14, M.tipoEn, M.BASE / 2); }
+  if (ahora - cuevaT < 300) return cuevaCache;
+  cuevaT = ahora;
+  const w = cam.W / 2 / cam.s + 2, h = cam.H / 2 / cam.s + 2;
+  cuevaCache = cam.s >= 3 && w < 400 ? CU.cuevasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn, M.BASE / 2) : [];
+  return cuevaCache;
+}
+function cuevasConocidasLista(): CU.Cueva[] {
+  const n = Object.keys(estado.descubierto).filter((k) => k.startsWith('c:')).length;
+  if (n !== cuevasConocidasN) { cuevasConocidasN = n; cuevasConocidas = Object.keys(estado.descubierto).filter((k) => k.startsWith('c:')).map((k) => CU.cuevaPorClave(k, M.tipoEn, M.BASE / 2)).filter((c): c is CU.Cueva => !!c); }
+  return cuevasConocidas;
+}
+function cuevaCercaRey(): CU.Cueva | null {
+  const r = estado.rey;
+  return cuevasVisibles(true).filter((c) => DS.sabe(estado.descubierto, c.clave) && Math.hypot(c.x + 0.5 - r.x, c.y + 0.5 - r.y) <= 2.6)[0] ?? null;
+}
+function dibujarCueva(c: CU.Cueva) {
+  if (!DS.sabe(estado.descubierto, c.clave)) return;
+  const [sx, sy] = aPantalla(cam, c.x + 0.5, c.y + 1), s = cam.s;
+  if (sx < -s * 2 || sy < -s * 2 || sx > cam.W + s * 2 || sy > cam.H + s * 2) return;
+  const x0 = Math.round(sx - s * 0.9), y0 = Math.round(sy - s * 1.3), w = Math.round(s * 1.8), h = Math.round(s * 1.4);
+  ctx.fillStyle = '#4a4540'; ctx.fillRect(x0, y0 + h * 0.2, w, h * 0.8); ctx.fillStyle = '#6a645c'; ctx.fillRect(x0 + w * 0.05, y0 + h * 0.1, w * 0.9, h * 0.25); ctx.fillStyle = '#8a8478'; ctx.fillRect(x0 + w * 0.2, y0, w * 0.6, h * 0.2);
+  ctx.fillStyle = '#050407'; ctx.beginPath(); ctx.ellipse(sx, y0 + h * 0.95, w * 0.28, h * 0.55, 0, Math.PI, 0); ctx.lineTo(sx + w * 0.28, y0 + h); ctx.lineTo(sx - w * 0.28, y0 + h); ctx.fill();
+  if (s >= 12) { ctx.fillStyle = '#fff'; ctx.font = `${Math.round(s * 0.35)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(`🕳 ${'★'.repeat(c.prof)}`, sx, y0 - 4); ctx.textAlign = 'left'; }
+}
+function entrarCueva(c: CU.Cueva) {
+  const m = estado.mil;
+  if (m.rey.muerto > 0 || m.captura) return;
+  enCueva = true; minando = null; teclas.clear();
+  A.sonar('menu-abrir');
+  const info = C.REY;
+  iniciarCueva({
+    cueva: c, equipo: estado.equipo, soldados: estado.mil.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - estado.rey.x, u.y - estado.rey.y) < 8).length,
+    vida: () => m.rey.vida, vidaMax: () => C.vidaRey(m), danar: (n) => { m.rey.vida -= n; }, curar: (n) => { m.rey.vida = Math.min(C.vidaRey(m), m.rey.vida + n); },
+    danoRey: () => (info.ataque + (m.reyExtra?.ataque ?? 0)) * 1.8 + MI.mejorPico(estado.equipo).nivel * 2,
+    avisar, sonar: (n, v) => A.sonar(n as never, v),
+    salir: (res) => {
+      enCueva = false; teclas.clear(); firmaMochila = '';
+      if (res.muerto) {
+        m.rey.vida = C.vidaRey(m) * 0.3;
+        for (const [k, n] of Object.entries(res.botin)) { const q = Math.ceil(n / 2); estado.equipo.minerales[k] = Math.max(0, (estado.equipo.minerales[k] ?? 0) - q); }
+        avisar('☠ Caes en la cueva… te sacan a rastras y pierdes la mitad del botín.', 'mal');
+      } else {
+        const tot = Object.values(res.botin).reduce((a, b) => a + b, 0);
+        avisar(tot ? `🕳 Sales de la cueva con ${tot} minerales (${Object.keys(res.botin).length} tipos) y ${res.bajas} criaturas abatidas.` : '🕳 Sales de la cueva.', tot ? 'bien' : '');
+      }
+      if (res.bajas) DS.descubrir(estado.descubierto, 'cuevaCriaturas');
+      guardar();
+    },
+  });
+}
+// choques mina-cueva, alertas y defensa
+let mineralAcum = 0;
+function soldadosCerca(b: E.Edificio, radio = 12) { return estado.mil.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - b.x, u.y - b.y) < radio); }
+function minasYCuevas(paso: number, era: number) {
+  const eco = estado.eco, seg = TC.seguridadMinera(eco), ms = estado.minas;
+  // las minas automáticas también aportan algo de mineral al equipo del Rey (para fabricar picos)
+  mineralAcum += paso;
+  if (mineralAcum >= 60) {
+    mineralAcum = 0;
+    for (const b of eco.edificios) if (b.yac && b.obra <= 0 && b.asig && !(eco.fuegos ?? []).includes(b.id) && MN.quedan(ms, b.yac) > 0 && Math.random() < 0.5) MI.dar(estado.equipo, b.yac.kind, 1 + Math.floor(b.nivel / 2));
+  }
+  for (const id of MN.tirarChoques(ms, eco.edificios as unknown as MN.EdMina[], paso, seg)) {
+    const b = eco.edificios.find((x) => x.id === id)!, prof = MN.profChoque(b.yac!.kind), am = CU.amenazaDe(prof, Math.random, seg);
+    const guard = soldadosCerca(b), nombre = MN.INFO[b.yac!.kind].nombre.toLowerCase();
+    ms.choques++;
+    if (guard.length) {
+      const res = CU.resolverAuto(guard.length, TC.tiene(eco, 'guardia_minera') ? 4 : 1, am, Math.random);
+      for (const u of guard.slice(0, res.bajasGuardias)) { const k = estado.mil.unidades.indexOf(u); if (k >= 0) estado.mil.unidades.splice(k, 1); }
+      if (res.gana) avisar(`⛏🛡 Tus soldados repelen lo que salió de una cueva junto a la mina de ${nombre}${res.bajasGuardias ? ` (${res.bajasGuardias} bajas)` : ''}.`, 'bien');
+      else { ms.cerradas[b.id] = 180; b.asig = Math.max(0, (b.asig ?? 0) - res.bajasMineros); avisar(`⛏☠ Las criaturas de una cueva arrasan la mina de ${nombre}: ${res.bajasMineros} mineros perdidos y ${res.bajasGuardias} soldados caídos.`, 'mal'); }
+    } else {
+      ms.alertas[id] = { prof, amenaza: am, t: 240 };
+      avisar(`🚨 ¡Una mina de ${nombre} ha chocado con una cueva! No hay soldados cerca: ve con el Rey y pulsa E junto a la mina para defender a los mineros (te quedan 4 min).`, 'mal'); A.sonar('horda', 0.7);
+    }
+    firmaPanel = ''; guardar();
+  }
+  for (const id of MN.tickAlertas(ms, paso)) {
+    const b = eco.edificios.find((x) => x.id === id); if (!b) continue;
+    const perdidos = 2 + Math.floor(Math.random() * 3); b.asig = Math.max(0, (b.asig ?? 0) - perdidos); ms.cerradas[id] = 300;
+    avisar(`⛏☠ Nadie defendió la mina: han muerto ${perdidos} mineros y la galería queda cerrada.`, 'mal'); firmaPanel = ''; guardar();
+  }
+}
+function alertaCercaRey(): { b: E.Edificio; a: MN.AlertaMina } | null {
+  const r = estado.rey;
+  for (const k of Object.keys(estado.minas.alertas)) { const b = estado.eco.edificios.find((x) => x.id === +k); if (b && Math.hypot(b.x + 1 - r.x, b.y + 1 - r.y) < 6) return { b, a: estado.minas.alertas[+k] }; }
+  return null;
+}
+function defenderMina(q: { b: E.Edificio; a: MN.AlertaMina }) {
+  const m = estado.mil; if (m.rey.muerto > 0 || m.captura) return;
+  enCueva = true; minando = null; teclas.clear(); A.sonar('horda', 0.5);
+  iniciarCueva({
+    cueva: { clave: 'defensa', x: 0, y: 0, prof: q.a.prof, semilla: q.b.id * 977 + 13 }, defensa: q.a.amenaza, equipo: estado.equipo,
+    soldados: soldadosCerca(q.b, 14).length, vida: () => m.rey.vida, vidaMax: () => C.vidaRey(m), danar: (n) => { m.rey.vida -= n; }, curar: (n) => { m.rey.vida = Math.min(C.vidaRey(m), m.rey.vida + n); },
+    danoRey: () => (C.REY.ataque + (m.reyExtra?.ataque ?? 0)) * 1.8 + MI.mejorPico(estado.equipo).nivel * 2 + (TC.tiene(estado.eco, 'guardia_minera') ? 6 : 0),
+    avisar, sonar: (n, v) => A.sonar(n as never, v),
+    salir: (res) => {
+      enCueva = false; teclas.clear();
+      if (res.muerto) { m.rey.vida = C.vidaRey(m) * 0.3; avisar('☠ Caes defendiendo la mina. La alerta sigue en pie.', 'mal'); }
+      else if (res.victoria) { delete estado.minas.alertas[q.b.id]; estado.eco.rec.oro += 40 * q.a.prof; avisar(`🛡 ¡Has salvado a los mineros! (+${40 * q.a.prof} de oro de recompensa)`, 'bien'); }
+      firmaPanel = ''; firmaMochila = ''; guardar();
+    },
+  });
+}
 /** Minería manual del Rey: E junto a un yacimiento descubierto. */
 let minando: { clave: string; kind: string; t: number; total: number } | null = null;
 function yacimientoCercaRey(): MN.Yacimiento | null {
@@ -4109,6 +4222,10 @@ function accion() {
   }
   const kc = caravanaAsaltable();
   if (kc) { void asaltarCaravanaUI(kc); return; }
+  const al = alertaCercaRey();
+  if (al) return defenderMina(al);
+  const cu = cuevaCercaRey();
+  if (cu) return entrarCueva(cu);
   const ya = yacimientoCercaRey();
   if (ya) return empezarMinado(ya);
   const pl = plantaCerca();
@@ -4576,6 +4693,7 @@ let ultimo = performance.now(), hudT = 0;
 function bucle(ahora: number) {
   const dt = Math.min(0.05, (ahora - ultimo) / 1000);
   ultimo = ahora;
+  if (enCueva) { requestAnimationFrame(bucle); return; }
   actualizar(dt);
   sonarFauna(dt);
   dibujar();
@@ -4694,6 +4812,11 @@ function descubrirCerca(dt: number) {
     if (DS.descubrir(estado.descubierto, DS.claveFauna(a.id))) avisar(`🔍 Descubierto: ${FA.FAUNA[a.id].nombre} (${DS.rarezaDe(FA.FAUNA[a.id].peso)})`, 'bien');
   }
   for (const u of estado.mil.unidades) if (u.imperio && DS.descubrir(estado.descubierto, DS.claveImperio(u.imperio))) avisar('🏰 ¡Descubres quién te ataca!', 'mal');
+  for (const c of cuevasVisibles(true)) {
+    if (Math.hypot(c.x - r.x, c.y - r.y) > 12 || DS.sabe(estado.descubierto, c.clave)) continue;
+    DS.descubrir(estado.descubierto, c.clave); cuevasConocidasN = -1;
+    avisar(`🕳 Descubres la entrada de una cueva (profundidad ${c.prof}). Pulsa E junto a ella para entrar. Lleva un buen pico y soldados.`, 'bien');
+  }
   for (const y of yacimientosVisibles(true)) {
     if (Math.hypot(y.x - r.x, y.y - r.y) > 12 || DS.sabe(estado.descubierto, y.clave)) continue;
     DS.descubrir(estado.descubierto, y.clave); yacConocidosN = -1;
@@ -4720,6 +4843,7 @@ function pintarCartel(cx: number, cy: number) {
     const d = Math.hypot(p.x - raton.x, p.y - raton.y);
     if (d < Math.min(md, 0.9)) { md = d; const f = FL.PLANTAS[p.id]; c = DS.cartel(f.nombre, DS.rarezaDe(f.peso), DS.sabe(estado.descubierto, DS.clavePlanta(p.id)), f.desc); }
   }
+  for (const cu of cuevasVisibles()) if (Math.hypot(cu.x - raton.x, cu.y - raton.y) < 1.6 && DS.sabe(estado.descubierto, cu.clave)) c = { titulo: `🕳 Cueva (profundidad ${cu.prof})`, sub: `Criaturas de cueva y minerales raros. Pulsa E a su lado para entrar. ${cu.prof >= 4 ? 'Muy peligrosa.' : ''}`, color: '#c8b8f0' };
   for (const y of yacimientosVisibles()) {
     if (Math.hypot(y.x - raton.x, y.y - raton.y) < 1.3 && DS.sabe(estado.descubierto, y.clave)) {
       c = { titulo: `${MN.INFO[y.kind].icono} ${MN.INFO[y.kind].nombre}`, sub: `${MN.RIQUEZA[y.riq]} — quedan ${Math.floor(MN.quedan(estado.minas, y))} de ${MN.reservaDe(y.riq)}.`, color: MN.INFO[y.kind].color };
@@ -4770,7 +4894,8 @@ function vidaSocial(dt: number) {
     const av = MN.tick(estado.minas, eco.edificios as unknown as MN.EdMina[], eco.rec.madera, paso, (b) => { const e2 = eco.edificios.find((x) => x.id === b.id)!; return (MN.produccionMina(b.nivel, b.yac!, era) * E.efEd(eco, e2) * E.logistica(eco, c, e2)) / 60; }, Math.random);
     for (const m of av) avisar(m, /agotado|Derrumbe/.test(m) ? 'mal' : 'bien');
     if (av.length) { firmaPanel = ''; guardar(); }
-    eco.fuegos = [...(eco.fuegos ?? []), ...MN.inactivas(estado.minas, eco.edificios as unknown as MN.EdMina[])];
+    eco.fuegos = [...(eco.fuegos ?? []), ...MN.inactivas(estado.minas, eco.edificios as unknown as MN.EdMina[]), ...Object.keys(estado.minas.alertas).map(Number)];
+    minasYCuevas(paso, era);
   }
   const msg = SO.tickRevuelta(so, eco, E.felicidad(eco), paso, Math.random());
   if (msg) { avisar(msg, 'mal'); A.sonar('golpe', 0.6, 100); guardar(); }

@@ -3,13 +3,14 @@
 // Los efectos los leen economia.ts (producción, obras, impuestos, ataque, defensa) y main.ts (bestias, Rey, tropas).
 import type { Coste, Economia, Recurso } from './economia';
 
-export type Rama = 'militar' | 'economia' | 'ingenieria' | 'bestias' | 'navegacion';
+export type Rama = 'militar' | 'economia' | 'ingenieria' | 'bestias' | 'navegacion' | 'mineria';
 export type IdTec =
   | 'formacion' | 'oficiales' | 'asedio'
   | 'rotacion' | 'contabilidad' | 'gremios'
   | 'albanileria' | 'fundicion' | 'murallas'
   | 'doma' | 'cria' | 'bardas'
-  | 'cartografia' | 'astilleros' | 'brujula';
+  | 'cartografia' | 'astilleros' | 'brujula'
+  | 'apuntalado' | 'sondeo' | 'ventilacion' | 'guardia_minera' | 'taladros';
 
 export interface DefTec { rama: Rama; nombre: string; desc: string; coste: Coste; tiempo: number; era: number; requiere?: IdTec }
 
@@ -19,6 +20,7 @@ export const RAMAS: { id: Rama; nombre: string; icono: string }[] = [
   { id: 'ingenieria', nombre: 'Ingeniería', icono: '⚙' },
   { id: 'bestias', nombre: 'Bestias', icono: '🦖' },
   { id: 'navegacion', nombre: 'Navegación', icono: '⛵' },
+  { id: 'mineria', nombre: 'Minería', icono: '⛏' },
 ];
 
 const T1: Coste = { madera: 120, piedra: 60, oro: 80 };
@@ -38,6 +40,11 @@ export const TEC: Record<IdTec, DefTec> = {
   cartografia: { rama: 'navegacion', nombre: 'Cartografía', desc: 'Tu Rey camina un 15 % más rápido.', coste: { madera: 100, piedra: 50, oro: 120 }, tiempo: 45, era: 1 },
   astilleros: { rama: 'navegacion', nombre: 'Astilleros', desc: 'Desbloquea el Puerto: navegar, comercio marítimo e islas. +10 % de madera.', coste: { madera: 400, piedra: 100, oro: 200 }, tiempo: 90, era: 2, requiere: 'cartografia' },
   brujula: { rama: 'navegacion', nombre: 'Brújula', desc: 'Tu barco navega un 25 % más rápido y ves en el minimapa las fortalezas de paso y los tesoros de isla.', coste: { madera: 300, hierro: 100, oro: 300 }, tiempo: 120, era: 2, requiere: 'astilleros' },
+  apuntalado: { rama: 'mineria', nombre: 'Apuntalado reforzado', desc: 'Menos derrumbes en las minas y los choques con cuevas son un 28 % menos frecuentes.', coste: { madera: 150, piedra: 80, oro: 100 }, tiempo: 45, era: 1 },
+  sondeo: { rama: 'mineria', nombre: 'Sondeo del subsuelo', desc: 'Detectas las cuevas antes de picar: otro 28 % menos de choques con cuevas.', coste: { madera: 200, hierro: 60, oro: 180 }, tiempo: 90, era: 2, requiere: 'apuntalado' },
+  ventilacion: { rama: 'mineria', nombre: 'Ventilación', desc: 'Las amenazas que salen de una cueva son menos numerosas y otro 28 % menos de choques.', coste: { madera: 250, hierro: 100, oro: 250 }, tiempo: 120, era: 2, requiere: 'sondeo' },
+  guardia_minera: { rama: 'mineria', nombre: 'Guardia minera', desc: 'Los soldados cerca de una mina luchan mejor contra lo que sale de las cuevas (+50 %).', coste: { hierro: 120, oro: 250, comida: 100 }, tiempo: 90, era: 2, requiere: 'apuntalado' },
+  taladros: { rama: 'mineria', nombre: 'Taladros de vapor', desc: '+25 % de extracción en todas las minas.', coste: { madera: 300, hierro: 200, oro: 350 }, tiempo: 120, era: 3, requiere: 'ventilacion' },
 };
 export const ORDEN_TEC: IdTec[] = Object.keys(TEC) as IdTec[];
 
@@ -94,3 +101,6 @@ export const plazasExtraCriadero = (e: Economia) => (tiene(e, 'doma') ? 2 : 0);
 export const ritmoHuevos = (e: Economia) => (tiene(e, 'cria') ? 1 / 0.7 : 1);
 export const vidaBestias = (e: Economia) => (tiene(e, 'bardas') ? 1.25 : 1);
 export const velocidadRey = (e: Economia) => (tiene(e, 'cartografia') ? 1.15 : 1);
+
+/** Mejoras de seguridad minera hechas (0-3): reducen los choques con cuevas. */
+export const seguridadMinera = (e: Economia) => (['apuntalado', 'sondeo', 'ventilacion'] as IdTec[]).filter((t) => tiene(e, t)).length;

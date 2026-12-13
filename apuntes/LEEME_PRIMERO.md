@@ -271,3 +271,11 @@ WASD/flechas mover (Mayús correr) · Espacio/J espadazo y talar · E capturar/c
 - El Rey pica con **E** junto a un yacimiento descubierto; los soldados cercanos (≥3) aumentan lo que saca. Para construir una mina automática (mina_yac) hay que haber minado a mano ese mineral antes.
 - Pendiente (siguientes etapas): cuevas con cambio de escena, ~50 criaturas de cueva, choques mina-cueva con alerta y defensa, árbol de mejoras de minería, modo expedición/colonia.
 - Duda anotada en PREGUNTAS.md: «las minas sean como una vez hecho el edificio» (lo he leído como: la colonia se construye una vez y funciona sola).
+
+### v1.5.0-rc.3 — Cuevas, 50 criaturas, choques mina-cueva y árbol de minería
+- `juego/cuevas.ts` + `escenaCueva.ts`: **cuevas** repartidas por el mapa (se descubren al acercarte; aparecen en el minimapa). Con **E** junto a la entrada se **cambia de escena**: mapa de casillas propio, a oscuras (luz alrededor del Rey), con vetas de mineral (incl. niveles 7-9, solo aquí), lava, gas, agua, trampas de piedras, hongos que curan y cristales que iluminan. WASD moverse, Espacio/clic atacar, E picar veta (hace falta el pico adecuado), Esc salir. Si caes pierdes la mitad del botín.
+- **50 criaturas de cueva** (animales, monstruos y seres fantásticos) con 8 conductas (acechan, emboscan, vuelan, explotan, escupen, enjambre, guardianes, pasivas) y dibujo procedimental por forma. Más profundidad = más peligrosas.
+- **Choque mina-cueva**: cada mina de extracción puede abrirse a una cueva. Si hay soldados a ≤12 casillas se resuelve sola (con bajas posibles); si no, alerta 🚨 (minimapa parpadeando) y tienes 4 min para ir con el Rey y pulsar **E** junto a la mina: arena a cielo abierto donde matas a lo que salió. Si nadie defiende, mueren mineros y se cierra la galería.
+- **Árbol de Minería** (5º rama en la Biblioteca): apuntalado, sondeo, ventilación (cada uno −28 % choques), guardia minera (+soldados) y taladros de vapor (+25 % extracción).
+- Las minas automáticas dan un poco de mineral al equipo (para fabricar picos).
+- Pendiente: probar visualmente en un navegador real; ajustar equilibrio.

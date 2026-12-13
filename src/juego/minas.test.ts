@@ -60,4 +60,12 @@ describe('minas', () => {
     e.edificios.push({ id: 9, tipo: 'cochera', x: 0, y: 0, nivel: 1, obra: 0, obraTotal: 1, factor: 1 });
     expect(E.logistica(e, ciudad, b)).toBeGreaterThan(lejos);
   });
+  it('choques con cuevas: tiran dados, dejan alerta y vencen', () => {
+    const { e, b } = nueva('hierro'), m = MN.nuevasMinas();
+    expect(MN.tirarChoques(m, e.edificios as never, 60, 0, () => 0)).toEqual([1]);
+    expect(MN.tirarChoques(m, e.edificios as never, 60, 0, () => 0.99)).toEqual([]);
+    m.alertas[b.id] = { prof: 2, amenaza: [], t: 10 };
+    expect(MN.tirarChoques(m, e.edificios as never, 60, 0, () => 0)).toEqual([]);
+    expect(MN.tickAlertas(m, 4)).toEqual([]); expect(MN.tickAlertas(m, 7)).toEqual([1]); expect(m.alertas[b.id]).toBeUndefined();
+  });
 });
