@@ -22,10 +22,35 @@ export function nivelPara(s: number) {
 
 /** Tono por altura: las terrazas altas, algo más claras (solo en las vistas lejanas). */
 const tonoNivel = (n: number) => 0.84 + n * 0.045;
+// ---------------- v1.9: estaciones ----------------
+export type EstMapa = 'primavera' | 'verano' | 'otono' | 'invierno';
+let EST: EstMapa = 'verano';
+export const estacionMapa = () => EST;
+/** Cambia la estación del paisaje: se vacían los trozos dibujados para que se rehagan con los colores nuevos. */
+export function ponerEstacion(e: EstMapa) { if (e === EST) return; EST = e; for (let n = 1; n < caches.length; n++) caches[n].clear(); }
+const VERDES = new Set<number>([T.PRADERA, T.BOSQUE, T.COLINA, T.ESTEPA, T.TAIGA]);
+const CALIDOS = new Set<number>([T.DESIERTO, T.ARENA, T.VOLCAN, T.TIERRAS_ROJAS, T.SABANA, T.SELVA, T.MANGLAR]);
+const mezcla = (c: [number, number, number], d: number[], k: number): [number, number, number] => [c[0] + (d[0] - c[0]) * k, c[1] + (d[1] - c[1]) * k, c[2] + (d[2] - c[2]) * k];
+/** Tinte estacional del suelo: primavera fresca, otoño dorado, invierno con escarcha y nieve en las alturas. */
+function estacional(t: number, nivel: number, c: [number, number, number]): [number, number, number] {
+  if (M.esAgua(t) || EST === 'verano') return c;
+  if (EST === 'primavera') return VERDES.has(t) ? mezcla(c, [126, 208, 88], 0.2) : c;
+  if (EST === 'otono') {
+    if (t === T.PRADERA || t === T.COLINA || t === T.ESTEPA) return mezcla(c, [200, 160, 66], 0.5);
+    if (t === T.BOSQUE || t === T.TAIGA) return mezcla(c, [168, 112, 48], 0.38);
+    if (t === T.SABANA) return mezcla(c, [190, 130, 60], 0.2);
+    return c;
+  }
+  // invierno
+  if (CALIDOS.has(t)) return nivel >= 4 && t !== T.VOLCAN ? mezcla(c, [236, 243, 250], 0.55) : c;
+  if (nivel >= 2) return mezcla(c, [238, 244, 250], Math.min(0.92, 0.7 + nivel * 0.06));
+  if (t === T.TUNDRA || t === T.TAIGA) return mezcla(c, [238, 244, 250], 0.6);
+  return mezcla(c, [214, 228, 240], nivel >= 1 ? 0.3 : 0.16);
+}
 function colorSuelo(t: number, nivel: number): [number, number, number] {
   const c = RGB[t];
   const k = M.esAgua(t) ? 1 : tonoNivel(nivel);
-  return [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)];
+  return estacional(t, nivel, [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)]);
 }
 
 // ---------------- Paletas de roca ----------------
@@ -216,7 +241,7 @@ function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco:
       let sueloT = t.sueP[til[kb]];
       if (M.esAgua(sueloT) || lev[kb] !== L) sueloT = t.sueP[til[k]];
       if (M.esAgua(sueloT)) sueloT = T.ARENA;
-      const base = RGB[sueloT];
+      const base = estacional(sueloT, L, RGB[sueloT] as [number, number, number]);
       const eR = escK(k);
       if (eR > 0) {
         // RAMPA (v0.18, más evidente): piedra clara con escalones marcados y bordillos oscuros a los lados
@@ -275,26 +300,49 @@ function decorar(ctx: CanvasRenderingContext2D, cx: number, cy: number, k: numbe
 
 function crearDetalle(cx: number, cy: number) { return crearOrganico(cx, cy, 8, 2, true); }
 
+/** Árbol de hoja caduca según la estación (y la altura: arriba nieva en invierno). */
+function arbolEst(h: number, x: number, y: number): HTMLCanvasElement {
+  const r = M.azar(x, y, 91);
+  switch (EST) {
+    case 'primavera': return r < 0.35 ? deco.arbolCerezo : r < 0.55 ? deco.arbolBlanco : r < 0.8 ? deco.arbolFlorido : deco.arbol;
+    case 'otono': return r < 0.3 ? deco.arbolOtonoN : r < 0.55 ? deco.arbolOtonoA : r < 0.72 ? deco.arbolOtonoR : r < 0.85 ? deco.arbolOtonoV : deco.arbol;
+    case 'invierno': return M.nivelEn(x, y) >= 2 ? (r < 0.5 ? deco.arbolEscarcha : deco.arbolDesnudo) : deco.arbolDesnudo;
+    default: return deco.arbol;
+  }
+}
+const pinoEst = () => (EST === 'invierno' ? deco.pino : deco.pinoVerde);
+/** Flores del suelo según la estación (primavera y verano, más y de otros colores; otoño, hojas y setas; invierno, nada). */
+function floresEst(h: number, x: number, y: number): HTMLCanvasElement | null {
+  const r = M.azar(x, y, 92);
+  if (EST === 'primavera') return r < 0.4 ? deco.floresRosa : r < 0.7 ? deco.flores : deco.floresAzul;
+  if (EST === 'verano') return r < 0.5 ? deco.floresVerano : r < 0.8 ? deco.flores : deco.floresRosa;
+  if (EST === 'otono') return r < 0.6 ? deco.hojas : r < 0.8 ? deco.setasSuelo : null;
+  return null;
+}
+/** Probabilidad extra de flores del suelo en la estación florida. */
+const FLORIDO = () => (EST === 'primavera' ? 0.2 : EST === 'verano' ? 0.12 : 0);
+
 function spriteDe(tipo: number, x: number, y: number): HTMLCanvasElement | null {
   const h = M.azar(x, y, 77);
   if (tipo === T.PRADERA && M.esTocon(x, y)) return deco.tocon;
+  const seca = EST === 'otono' || EST === 'invierno';
   switch (tipo) {
-    case T.BOSQUE: return h < 0.12 ? (h < 0.06 ? deco.helecho : null) : M.temperatura(x, y, 0) < 0.4 || h > 0.85 ? deco.pino : deco.arbol;
+    case T.BOSQUE: return h < 0.12 ? (h < 0.06 ? (EST === 'invierno' ? null : deco.helecho) : null) : M.temperatura(x, y, 0) < 0.4 || h > 0.85 ? pinoEst() : arbolEst(h, x, y);
     case T.SELVA: return h < 0.1 ? deco.helecho : deco.selva;
     case T.TUNDRA: return h < 0.06 ? deco.pino : h < 0.12 ? deco.piedras : h < 0.2 ? deco.hierbaSeca : null;
     case T.MONTANA: return h < 0.05 ? deco.monte : h < 0.14 ? deco.roca : h < 0.22 ? deco.piedras : null;
     case T.CUMBRE: return h < 0.08 ? deco.cumbre : h < 0.2 ? deco.nieve : null;
     case T.GLACIAR: return h < 0.1 ? deco.nieve : null;
-    case T.COLINA: return h < 0.04 ? deco.arbol : h < 0.1 ? deco.mata : h < 0.2 ? deco.hierba : h < 0.24 ? deco.flores : null;
+    case T.COLINA: return h < 0.04 ? arbolEst(h, x, y) : h < 0.1 ? deco.mata : h < 0.2 ? (seca ? deco.hierbaSeca : deco.hierba) : h < 0.24 + FLORIDO() ? floresEst(h, x, y) : null;
     case T.DESIERTO: return h < 0.025 ? deco.cactus : h < 0.05 ? deco.piedras : h < 0.07 ? deco.hierbaSeca : null;
-    case T.TAIGA: return h < 0.1 ? deco.pino : h < 0.16 ? deco.helecho : h < 0.22 ? deco.piedras : null;
-    case T.ESTEPA: return h < 0.015 ? deco.arbol : h < 0.25 ? deco.hierbaSeca : h < 0.28 ? deco.mata : null;
+    case T.TAIGA: return h < 0.1 ? pinoEst() : h < 0.16 ? (EST === 'invierno' ? null : deco.helecho) : h < 0.22 ? deco.piedras : null;
+    case T.ESTEPA: return h < 0.015 ? arbolEst(h, x, y) : h < 0.25 ? deco.hierbaSeca : h < 0.28 ? deco.mata : null;
     case T.MANGLAR: return h < 0.18 ? deco.manglar : h < 0.4 ? deco.juncos : null;
     case T.TIERRAS_ROJAS: return h < 0.03 ? deco.cactus : h < 0.1 ? deco.roca : h < 0.16 ? deco.piedras : null;
     case T.SABANA: return h < 0.04 ? deco.acacia : h < 0.22 ? deco.hierbaSeca : h < 0.25 ? deco.mata : null;
     case T.CIENAGA: return h < 0.3 ? deco.juncos : h < 0.36 ? deco.mata : null;
     case T.VOLCAN: return h < 0.06 ? deco.roca : h < 0.14 ? deco.piedras : null;
-    case T.PRADERA: return h < 0.012 ? deco.arbol : h < 0.04 ? deco.mata : h < 0.1 ? deco.flores : h < 0.24 ? deco.hierba : null;
+    case T.PRADERA: return h < 0.012 ? arbolEst(h, x, y) : h < 0.04 ? deco.mata : h < 0.1 + FLORIDO() ? floresEst(h, x, y) : h < 0.24 + FLORIDO() ? (seca ? deco.hierbaSeca : deco.hierba) : null;
     case T.ARENA: return h < 0.03 ? deco.piedras : null;
     default: return null;
   }

@@ -88,3 +88,23 @@ describe('Embajada (v0.20c)', () => {
     expect(E.desbloqueado(eco, 'embajada')).toBe(true);
   });
 });
+
+describe('invierno: las casas piden madera (v1.9)', () => {
+  it('en invierno las casas gastan leña y sin ella cae el ánimo', () => {
+    const eco = E.nuevaEconomia(), c = ciudad();
+    ed(eco, 'casa'); ed(eco, 'casa');
+    E.ponerEstacion(0);
+    const sinFrio = E.tasas(eco, c).madera, feliz = E.felicidad(eco);
+    E.ponerEstacion(1);
+    try {
+      expect(E.lenaInvierno(eco)).toBeCloseTo(0.7, 5);
+      expect(E.tasas(eco, c).madera).toBeLessThan(sinFrio);
+      eco.rec.madera = 0;
+      expect(E.sinLena(eco)).toBe(true);
+      expect(E.felicidad(eco)).toBeLessThan(feliz);
+      eco.rec.madera = 50;
+      expect(E.sinLena(eco)).toBe(false);
+    } finally { E.ponerEstacion(0); }
+    expect(E.lenaInvierno(eco)).toBe(0);
+  });
+});

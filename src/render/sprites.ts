@@ -123,7 +123,7 @@ const JUNCOS = ['.g...g..', '.g.g.g..', '.gGg.gG.', 'gGgGggG.', 'GgGgGgGg'];
 const P_JUNCOS = { g: '#5e7a32', G: '#8aa64a' };
 const ROCA = ['..kkk...', '.kLLDk..', 'kLLDDDk.', 'kkkkkkk.'];
 
-export const deco = {} as Record<'macizo' | 'macizoNieve' | 'arbol' | 'selva' | 'pino' | 'monte' | 'cumbre' | 'colina' | 'cactus' | 'acacia' | 'juncos' | 'roca' | 'mata' | 'flores' | 'hierba' | 'hierbaSeca' | 'piedras' | 'nieve' | 'helecho' | 'tocon' | 'manglar', HTMLCanvasElement>;
+export const deco = {} as Record<'macizo' | 'pinoVerde' | 'arbolDesnudo' | 'arbolEscarcha' | 'arbolCerezo' | 'arbolBlanco' | 'arbolFlorido' | 'arbolOtonoN' | 'arbolOtonoA' | 'arbolOtonoR' | 'arbolOtonoV' | 'floresRosa' | 'floresAzul' | 'floresVerano' | 'hojas' | 'setasSuelo' | 'macizoNieve' | 'arbol' | 'selva' | 'pino' | 'monte' | 'cumbre' | 'colina' | 'cactus' | 'acacia' | 'juncos' | 'roca' | 'mata' | 'flores' | 'hierba' | 'hierbaSeca' | 'piedras' | 'nieve' | 'helecho' | 'tocon' | 'manglar', HTMLCanvasElement>;
 const MATA = ['...gGGg..', '..gGHHGg.', '.gGGGGGGg', 'gGGGGGGgg', '.gggggg..'];
 const P_MATA = { g: '#2f6b2a', G: '#3f8a34', H: '#6cb04e' };
 const FLORES = ['.y.....r.', 'yYy...rRr', '.y..w..r.', '.g.wWw.g.', '.g..w..g.', '..g.g.g..'];
@@ -134,6 +134,13 @@ const P_HIERBA_SECA = { g: '#9f9a48', G: '#d6cc72' };
 const PIEDRAS = ['.kk..kk.', 'kLDk.kLk', '.kk...k.'];
 const NIEVE = ['..ww..', '.wWWw.', 'wWWWWw'];
 const HELECHO = ['g.g.g.g', '.gGgGg.', '..gGg..', '...g...'];
+const ARBOL_DESNUDO = [
+  '................', '...T.....T......', '....T...T.T.....', '.T...T.T.T......', '..T..TTT.T..T...', '...T.TTT.T.T....',
+  '....TTTTTT......', '.....TTT........', '.....TTT........', '......TT........', '......TT........', '.....tTTt.......', '....sstTTtss....',
+].map((f) => f.padEnd(16, '.'));
+const P_DESNUDO = { T: '#6a4a34', t: '#3e2a1c', s: 'rgba(0,0,0,0.2)' };
+const SETAS_SUELO = ['..r.....o.', '.rRr...oOo', '..w.....w.', '.g.w.g..g.', '..g.g.g...'];
+const HOJAS = ['..o...y...', '.oOo.yYy.r', 'oOoOyYyYrR', '.o.o.y.y.r'];
 export function crearDeco() {
   deco.macizo = montana(34, 24, false);
   deco.macizoNieve = montana(34, 26, true);
@@ -141,6 +148,21 @@ export function crearDeco() {
   deco.selva = arte(ARBOL, P_SELVA);
   deco.manglar = arte(MANGLAR, { ...P_SELVA, g: '#2a6a3a', G: '#3a8a4a', H: '#7ac060' });
   deco.pino = arte(PINO, P_PINO_NIEVE);
+  deco.pinoVerde = arte(PINO, { ...P_PINO_NIEVE, H: '#5ea854' });
+  deco.arbolDesnudo = arte(ARBOL_DESNUDO, P_DESNUDO);
+  deco.arbolEscarcha = arte(ARBOL, { ...P_ARBOL, d: '#4a5a6a', g: '#8aa0b0', G: '#d8e4ee', H: '#ffffff' });
+  deco.arbolCerezo = arte(ARBOL, { ...P_ARBOL, d: '#7a3a5a', g: '#d87aa0', G: '#f0a0c0', H: '#ffe0ec' });
+  deco.arbolBlanco = arte(ARBOL, { ...P_ARBOL, d: '#5a6a5a', g: '#cfd8c8', G: '#f0f4ee', H: '#ffffff' });
+  deco.arbolFlorido = arte(ARBOL, { ...P_ARBOL, g: '#3f8a34', G: '#6cb04e', H: '#f8c8e0' });
+  deco.arbolOtonoN = arte(ARBOL, { ...P_ARBOL, d: '#7a3a14', g: '#c8641e', G: '#e8802a', H: '#f8b050' });
+  deco.arbolOtonoA = arte(ARBOL, { ...P_ARBOL, d: '#8a6a14', g: '#d8a820', G: '#f0c830', H: '#fff0a0' });
+  deco.arbolOtonoR = arte(ARBOL, { ...P_ARBOL, d: '#6a1e16', g: '#a82a1e', G: '#c83a22', H: '#f07a50' });
+  deco.arbolOtonoV = arte(ARBOL, { ...P_ARBOL, d: '#4a5a1a', g: '#8a8a2a', G: '#a8a838', H: '#d8d070' });
+  deco.floresRosa = arte(FLORES, { ...P_FLORES, y: '#f070a0', Y: '#ffd0e4', r: '#c050e0', R: '#f0c8ff' });
+  deco.floresAzul = arte(FLORES, { ...P_FLORES, y: '#6a8af0', Y: '#d0dcff', r: '#f0f0ff', R: '#ffffff' });
+  deco.floresVerano = arte(FLORES, { ...P_FLORES, y: '#f8a020', Y: '#ffe090', r: '#e8423e', R: '#ffb0a0' });
+  deco.hojas = arte(HOJAS, { o: '#d8641e', O: '#f09040', y: '#e8b82a', Y: '#fff0a0', r: '#a82a1e', R: '#e8604a' });
+  deco.setasSuelo = arte(SETAS_SUELO, { r: '#d8322e', R: '#f8f4e8', o: '#d8902a', O: '#f8d070', w: '#efe4cc', g: '#4e7a3a' });
   deco.monte = arte(MONTE, P_ROCA);
   deco.cumbre = arte(CUMBRE, P_ROCA);
   deco.colina = arte(COLINA, P_COLINA);

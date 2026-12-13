@@ -86,6 +86,19 @@ export const reliq = (e: Economia, id: string) => !!e.reliquias?.includes(id);
 /** v0.26: clima (lo pone la partida cada fotograma; en los tests vale 1). */
 let climaComida = 1;
 export const ponerClima = (comida: number) => { climaComida = comida; };
+/** v1.9: invierno y eventos de temporada. `frio` = multiplicador de la leña que gastan las casas (0 = no es invierno). */
+let frio = 0, evOro = 1, evAnimo = 0;
+export const ponerEstacion = (leña: number, oro = 1, animo = 0) => { frio = leña; evOro = oro; evAnimo = animo; };
+/** Madera por minuto que gastan las casas en invierno para calentarse. */
+export const LENA_POR_CASA = 0.35;
+export function lenaInvierno(e: Economia): number {
+  if (!frio) return 0;
+  let n = 0;
+  for (const b of e.edificios) if (b.tipo === 'casa' && b.obra <= 0) n += b.nivel;
+  return n * LENA_POR_CASA * frio;
+}
+export const lenaCasa = (b: Edificio) => (frio && b.tipo === 'casa' ? b.nivel * LENA_POR_CASA * frio : 0);
+export const sinLena = (e: Economia) => frio > 0 && lenaInvierno(e) > 0 && e.rec.madera < 1;
 /** v0.27: el héroe inventor (producción extra y obras más rápidas); lo pone la partida. */
 let heroeProd = 0, heroeObras = 1;
 export const ponerInventor = (activo: boolean) => { heroeProd = activo ? 0.12 : 0; heroeObras = activo ? 1.2 : 1; };
@@ -419,8 +432,9 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
     if (dn && e.rec.comida < 60 && e.rec.oro > 80) { const k = valorEra('despensa', eraDe(e)); t.comida += 30 * dn * k; t.oro -= 60 * dn * k; } }
   t.hierro *= 1 + 0.25 * fundi;
   if (t.comida > 0) t.comida *= climaComida * (1 + (e.comidaMult ?? 0));
+  t.madera -= lenaInvierno(e);
   t.comida -= e.poblacion * 0.5 * (1 + (e.consumoMult ?? 0)) + (e.soldados ?? 0) * 0.3 + (e.fieras ?? 0) * 0.4;
-  t.oro += (1 + (e.oroMult ?? 0)) * e.poblacion * 0.6 * (1 + 0.3 * banco + TC.bonoImpuestos(e) + (reliq(e, 'tablilla_oro') ? 0.1 : 0)) * factorFelicidad(e) + ciudad.nivel * 5 + (reliq(e, 'perla_kraken') ? 20 : 0);
+  t.oro += (1 + (e.oroMult ?? 0)) * e.poblacion * 0.6 * (1 + 0.3 * banco + TC.bonoImpuestos(e) + (reliq(e, 'tablilla_oro') ? 0.1 : 0)) * factorFelicidad(e) * evOro + ciudad.nivel * 5 + (reliq(e, 'perla_kraken') ? 20 : 0);
   return t;
 }
 
@@ -455,7 +469,7 @@ export const ALEGRIA: Partial<Record<TipoEd, number>> = { fuente: 2, parque: 7, 
 export function felicidad(e: Economia) {
   let f = 80 - 2 * contaminacion(e);
   for (const b of e.edificios) if (activo(b)) { f += b.tipo === 'teatro' ? 6 * bonoTeatro(eraDe(e)) * b.nivel : b.tipo === 'parque' ? 7 * valorEra('parque', eraDe(e)) * b.nivel : (b.tipo === 'plaza' || b.tipo === 'templo' || b.tipo === 'taberna' || b.tipo === 'banos') ? (ALEGRIA[b.tipo] ?? 0) * valorEra(b.tipo, eraDe(e)) * b.nivel : (ALEGRIA[b.tipo] ?? 0) * b.nivel; if (b.tipo === 'reloj') f += 15; if (b.tipo === 'banos' && (e.rec.carbon ?? 0) <= 0) f -= ALEGRIA.banos! * b.nivel; }
-  f += e.ajusteAnimo ?? 0;
+  f += (e.ajusteAnimo ?? 0) + evAnimo - (sinLena(e) ? 22 : 0);
   return Math.max(0, Math.min(100, Math.round(f)));
 }
 /** Impuestos: menos si la gente está descontenta (por debajo de 60); hasta +10 % si está muy contenta (90-100). */

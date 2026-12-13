@@ -3,7 +3,7 @@ import { T } from './mundo/mundo';
 const INICIO = M.inicio();
 import { crearTodo, rey as spritesRey, reyPiel, PIELES_REY, TS, habitante, NUM_HABITANTES } from './render/sprites';
 import { crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H } from './render/edificios';
-import { generarVista, vista, dibujarMapa, aPantalla, stats, invalidar, type Camara } from './render/mapa';
+import { generarVista, vista, dibujarMapa, aPantalla, stats, invalidar, ponerEstacion as ponerEstacionMapa, type Camara } from './render/mapa';
 import * as E from './juego/economia';
 import type { TipoEd, Recurso, Coste, Edificio, Ciudad, Economia } from './juego/economia';
 import * as C from './juego/combate';
@@ -54,6 +54,7 @@ import { iniciarCueva } from './escenaCueva';
 import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
 import * as KS from './juego/castillo';
+import * as EV from './juego/eventosEstacion';
 import { crearCastillos, spriteCastillo } from './render/castillos';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
@@ -254,8 +255,12 @@ const opcionesClima = () => { try { return localStorage.getItem('era.clima') !==
 $<HTMLInputElement>('op-clima').checked = opcionesClima();
 $('op-clima').addEventListener('change', (e) => { try { localStorage.setItem('era.clima', (e.target as HTMLInputElement).checked ? 'si' : 'no'); } catch { /* sin almacenamiento */ } });
 let tiempoRey: CL.Tiempo = 'despejado', estacionVista = -1, climaT = 0;
+/** v1.9: evento de temporada en curso (null = ninguno). */
+let avisoLenaT = 0;
+let evActual: { ev: EV.EventoEst; hasta: number } | null = null;
 /** Para las pruebas: forzar el tiempo y la luz. */
-const climaForzado: { tiempo?: CL.Tiempo; luz?: number } = {};
+const climaForzado: { tiempo?: CL.Tiempo; luz?: number; estacion?: CL.Estacion } = {};
+const estAhora = (): CL.Estacion => climaForzado.estacion ?? CL.estacionDe(Date.now());
 const FRIOS = new Set<number>([T.TUNDRA, T.GLACIAR, T.CUMBRE]);
 function actualizarClima() {
   const t = Date.now();
@@ -263,12 +268,26 @@ function actualizarClima() {
   climaT = t;
   const r = estado.rey, c = estado.ciudad;
   tiempoRey = climaForzado.tiempo ?? CL.tiempoEn(r.x, r.y, t, FRIOS.has(M.tipoEn(r.x, r.y)));
-  E.ponerClima((c ? CL.factorComida(t, CL.tiempoEn(c.x, c.y, t, FRIOS.has(M.tipoEn(c.x, c.y)))) : 1) * FL.bonoComida(estado.efectos, t));
+  { // eventos de temporada
+    const nuevo = EV.eventoEn(t);
+    if (nuevo?.ev.id !== evActual?.ev.id) {
+      if (nuevo && !enInicio) avisar(`${nuevo.ev.icono} ${nuevo.ev.nombre}: ${nuevo.ev.texto} (10 min)`, 'bien');
+      else if (evActual && !enInicio) avisar(`${evActual.ev.icono} Termina: ${evActual.ev.nombre}.`);
+    }
+    evActual = nuevo;
+  }
+  ponerEstacionMapa(estAhora());
+  if (c && !enInicio && E.sinLena(estado.eco) && t - avisoLenaT > 90000) { avisoLenaT = t; avisar('🥶 ¡Sin madera! Las casas pasan frío y el ánimo cae. Pon más aserraderos o talar leña.', 'mal'); }
+  const efe = EV.efectosDe(evActual?.ev ?? null);
+  E.ponerEstacion(estAhora() === 'invierno' ? efe.lena : 0, efe.oro, efe.felicidad);
+  E.ponerClima((c ? CL.factorComida(t, CL.tiempoEn(c.x, c.y, t, FRIOS.has(M.tipoEn(c.x, c.y)))) : 1) * FL.bonoComida(estado.efectos, t) * efe.comida);
   const ie = CL.indiceEstacion(t);
   if (estacionVista >= 0 && ie !== estacionVista) {
     const est = CL.estacionDe(t);
     invasionDeTemporada(est);
-    avisar(`🍂 Llega ${est === 'otono' ? 'el otoño' : est === 'invierno' ? 'el invierno' : est === 'verano' ? 'el verano' : 'la primavera'}: ${est === 'invierno' ? 'las cosechas bajan un 25 %' : est === 'primavera' ? 'las cosechas suben un 15 %' : est === 'otono' ? 'cosechas +10 % y llueve más' : 'tiempo despejado'}.`, '');
+    const EXTRA = { primavera: 'los árboles florecen, brotan flores nuevas y las cosechas suben un 15 %', verano: 'flores de verano, noches de luciérnagas y tiempo despejado', otono: 'las hojas se vuelven naranjas, salen 50 especies de setas y las cosechas suben un 10 %', invierno: 'nieve en las alturas, las cosechas bajan un 25 % y las casas gastan madera para calentarse' }[est];
+    avisar(`${est === 'otono' ? '🍂' : est === 'invierno' ? '❄' : est === 'verano' ? '☀' : '🌸'} Llega ${est === 'otono' ? 'el otoño' : est === 'invierno' ? 'el invierno' : est === 'verano' ? 'el verano' : 'la primavera'}: ${EXTRA}.`, '');
+
   }
   estacionVista = ie;
   comprobarLogros();
@@ -285,6 +304,26 @@ function invasionDeTemporada(est: CL.Estacion) {
   avisar(`⚔ ¡Invasión de ${CL.NOMBRE_ESTACION[est].toLowerCase()}! Una horda más grande de lo normal llega en 25 s.`, 'mal');
 }
 const gotas: { x: number; y: number; v: number }[] = [];
+/** v1.9: partículas de temporada: hojas en otoño, pétalos en primavera, luciérnagas en las noches de verano. */
+const partes: { x: number; y: number; v: number; f: number; c: string }[] = [];
+const COL_HOJA = ['#e8802a', '#f0c830', '#c83a22', '#d8641e', '#a8a838'], COL_PETALO = ['#f8c8d8', '#ffffff', '#f0a0c0'];
+function dibujarParticulasEstacion(luz: number) {
+  const est = estAhora(), W = cam.W, H = cam.H;
+  const luci = est === 'verano' && (luz < 0.7 || !!evActual?.ev.luciernagas);
+  const n = est === 'otono' ? 38 : est === 'primavera' ? 34 : luci ? 32 : 0;
+  partes.length = Math.min(partes.length, n);
+  if (!n) return;
+  while (partes.length < n) partes.push({ x: Math.random() * W, y: Math.random() * H, v: 0.5 + Math.random(), f: Math.random() * 6.28, c: est === 'otono' ? COL_HOJA[(Math.random() * COL_HOJA.length) | 0] : est === 'primavera' ? COL_PETALO[(Math.random() * COL_PETALO.length) | 0] : '#e8ff80' });
+  const t = performance.now() / 1000;
+  ctx.save();
+  for (const q of partes) {
+    if (luci) { q.x += Math.sin(t * 0.7 + q.f) * 0.6 * dpr; q.y += Math.cos(t * 0.5 + q.f * 2) * 0.4 * dpr; ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.6 + q.f)); ctx.fillStyle = q.c; ctx.fillRect(q.x, q.y, 3 * dpr, 3 * dpr); ctx.globalAlpha = 0.18; ctx.fillRect(q.x - dpr, q.y - dpr, 5 * dpr, 5 * dpr); }
+    else { q.y += (est === 'otono' ? 1.0 : 0.7) * q.v * dpr; q.x += (Math.sin(t * 1.3 + q.f) * 0.9 + 0.5) * q.v * dpr; ctx.globalAlpha = 0.9; ctx.fillStyle = q.c; const z = (est === 'otono' ? 4 : 3) * dpr; ctx.fillRect(q.x, q.y, z, z * 0.7); }
+    if (q.y > H + 8) { q.y = -8; q.x = Math.random() * W; }
+    if (q.x > W + 8) q.x = -8; else if (q.x < -8) q.x = W + 8;
+  }
+  ctx.restore();
+}
 function dibujarClima() {
   const t = Date.now(), luz = climaForzado.luz ?? CL.luzDe(t), W = cam.W, H = cam.H;
   if (!opcionesClima()) return;
@@ -299,6 +338,7 @@ function dibujarClima() {
     ctx.restore();
     if (tiempo === 'tormenta' && Math.random() < 0.004) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(0, 0, W, H); }
   }
+  if (tiempo === 'despejado' || tiempo === 'niebla') dibujarParticulasEstacion(luz);
   if (tiempo === 'niebla') { ctx.fillStyle = 'rgba(230,235,240,0.28)'; ctx.fillRect(0, 0, W, H); }
   if (tiempo === 'lluvia' || tiempo === 'tormenta') { ctx.fillStyle = 'rgba(30,40,60,0.2)'; ctx.fillRect(0, 0, W, H); }
   if (CL.estacionDe(t) === 'invierno') { ctx.fillStyle = 'rgba(200,220,255,0.07)'; ctx.fillRect(0, 0, W, H); }
@@ -2631,6 +2671,7 @@ function pintarPanel() {
       if (b.yac) { const v = b.yac as unknown as MN.VetaMina, rest = MN.quedan(estado.minas, v), cer = estado.minas.cerradas[b.id]; cuerpo += `<div class="dato">${MN.INFO[v.kind].icono} <b>${MN.INFO[v.kind].nombre}</b> · ${MN.RIQUEZA[v.riq]} · profundidad ${MN.PROFUNDIDAD(b.nivel)} m</div><div class="dato" style="color:${(eco.picosMin?.[b.id] ?? 0) >= (b.asig ?? 0) ? '#9fdc7a' : '#ffcf9a'}">⛏ Picos de minero <b>${eco.picosMin?.[b.id] ?? 0} / ${b.asig ?? 0}</b> · cada minero necesita un ${MI.PICOS[MI.MINERALES[v.kind].tier].nombre.toLowerCase()} o mejor (se fabrican en la Mochila, U)</div><div class="dato">Reserva <b>${Math.floor(rest)} / ${MN.reservaDe(v.riq)}</b> · extrae <b>${(MN.produccionMina(b.nivel, v, E.eraDe(eco)) * E.efEd(eco, b) * E.logistica(eco, c, b)).toFixed(1)}/min</b> · puntales <b>${MN.puntales(b.nivel).toFixed(1)} madera/min</b></div>${cer ? `<div class="dato" style="color:#ff8a70">💥 Galería cerrada ${Math.ceil(cer)} s</div>` : rest <= 0 ? '<div class="dato" style="color:#ff8a70">⛏ Yacimiento agotado: puedes demolerla.</div>' : ''}`; }
       if (d.produce) cuerpo += `<div class="dato">Produce <b>${prod.toFixed(1)} ${E.NOMBRE_RECURSO[d.produce.r].toLowerCase()}/min</b></div><div class="dato">Terreno <b>${Math.round(b.factor * 100)}%</b> · eficiencia <b>${Math.round(ef * 100)}%</b></div>`;
       if (d.vivienda) cuerpo += `<div class="dato">Aloja <b>${d.vivienda * b.nivel}</b> ciudadanos</div>`;
+      if (E.lenaCasa(b) > 0) cuerpo += `<div class="dato" style="color:${E.sinLena(eco) ? '#ff9a80' : '#9cd8ff'}">❄ Invierno: gasta <b>${E.lenaCasa(b).toFixed(2)} madera/min</b> en leña${E.sinLena(eco) ? ' — ¡sin madera pasan frío!' : ''}</div>`;
       if (d.almacen) cuerpo += `<div class="dato">Almacena <b>+${d.almacen * b.nivel}</b> de cada recurso</div>`;
       if (b.vial !== undefined) cuerpo += `<div class="dato">Caminos <b style="color:${b.vial >= K.BONO_CONECTADO ? '#9fdc7a' : b.vial >= 1 ? '#ffcf9a' : '#ff8a70'}">${b.vial === K.CASTIGO_AISLADO ? 'sin conectar (−15 %)' : b.vial >= K.BONO_CONECTADO ? 'conectado (+25 %)' : `atascado (${Math.round((b.vial - 1) * 100)} %)`}</b></div>`;
       { const me = ME.textoMejoraEra(b.tipo, E.eraDe(eco)); if (me) cuerpo += `<div class="dato">⚙ <b>${esc(me)}</b> <small>(mejora al subir de era)</small></div>`; }
@@ -2845,7 +2886,7 @@ function actualizar(dt: number) {
     dx /= Math.max(1, m); dy /= Math.max(1, m);
     const ex = B.extrasRey(estado.establo), t = M.tipoEn(r.x, r.y), nav = !!estado.mil.navegando;
     const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.VELOCIDAD[t]) : M.VELOCIDAD[t];
-    const vel = (VEL_REY * (correr ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1);
+    const vel = (VEL_REY * (correr ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1);
     const nx = r.x + dx * vel * dt, ny = r.y + dy * vel * dt;
     const pisa = (x: number, y: number) => (nav ? MAR.navegable(M.tipoEn(x, y)) : M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y));
     if (pisa(nx, r.y)) r.x = nx; else cambiarAguaTierra(nx, r.y);
@@ -3966,7 +4007,7 @@ function floraViva(): PlantaViva[] {
   const ms = Date.now(), r = estado.rey, out: PlantaViva[] = [], vistos = new Set<string>();
   const w = cam.s >= 5 ? cam.W / 2 / cam.s + 3 : 0, h = cam.s >= 5 ? cam.H / 2 / cam.s + 3 : 0;
   const zonas = w ? [[cam.x - w, cam.y - h, cam.x + w, cam.y + h], [r.x - 6, r.y - 6, r.x + 6, r.y + 6]] : [[r.x - 6, r.y - 6, r.x + 6, r.y + 6]];
-  for (const [a, b, c, d] of zonas) for (const p of FL.plantasEn(a, b, c, d, M.tipoEn, cogidasMapa, ms)) {
+  for (const [a, b, c, d] of zonas) for (const p of FL.plantasEn(a, b, c, d, M.tipoEn, cogidasMapa, ms, CL.estacionDe(ms))) {
     if (vistos.has(p.clave)) continue;
     vistos.add(p.clave);
     // sin plantas dentro de edificios/ciudad ni sobre caminos
@@ -3992,7 +4033,8 @@ function plantaCerca(): PlantaViva | null {
   return mejor;
 }
 function recogerPlanta(p: PlantaViva): boolean {
-  const botin = FL.recoger(p.id);
+  const botin = FL.recoger(p.id), efv = EV.efectosDe(evActual?.ev ?? null), dbl = (efv.setasX2 && FL.PLANTAS[p.id].forma === 'seta') || (efv.floresX2 && FL.PLANTAS[p.id].forma === 'flor');
+  if (dbl) for (const b of botin) b[1] *= 2;
   for (const [it, n] of botin) FL.dar(estado.mochila, it, n);
   estado.mil.arrasados[p.clave] = Date.now() + FL.PLANTAS[p.id].regrow * 60_000;
   floraT = 0; firmaMochila = '';
@@ -5008,6 +5050,7 @@ async function iniciar() {
   }, enPantalla: (x: number, y: number) => aPantalla(cam, x, y).map((v) => v / dpr), ponerCamino: (x: number, y: number) => ponerCamino(x, y), vial: () => { firmaVial = ''; actualizarVial(0); return analisisVial; }, ciudadanos: () => ciudadanos.length, talado: (x: number, y: number) => M.esTocon(x, y),
   truco: (a: string) => truco(a), esAdmin, probarCodigoAdmin, abrirTrucos,
   avanzarEra: () => E.avanzarEra(estado.eco, estado.ciudad!), abrirReinos, asaltar: (i = 0) => asaltar(red.lista()[i]), miFuerza, miDefensa,
+  estacion: (e: CL.Estacion | null) => { climaForzado.estacion = e ?? undefined; climaT = 0; },
   ver: (x: number, y: number, s: number, modo: 'rey' | 'aerea' = 'aerea') => { cambiarModo(modo); cam.x = x; cam.y = y; cam.s = zoomObjetivo = s; },
   fundar: async (nombre: string) => { await abrirFundar(); $<HTMLInputElement>('nombre-ciudad').value = nombre; await confirmarFundar(); return !!estado.ciudad; },
   N, V,
@@ -5073,7 +5116,7 @@ function descubrirCerca(dt: number) {
   descubrirLibro();
   for (const p of floraViva()) {
     if (Math.hypot(p.x - r.x, p.y - r.y) > DS.DIST_VISTA) continue;
-    if (DS.descubrir(estado.descubierto, DS.clavePlanta(p.id))) avisar(`🌿 Descubierta: ${FL.PLANTAS[p.id].nombre} (${DS.rarezaDe(FL.PLANTAS[p.id].peso)})`, 'bien');
+    if (DS.descubrir(estado.descubierto, DS.clavePlanta(p.id))) avisar(`🌿 Descubierta: ${FL.PLANTAS[p.id].nombre} (${FL.rarezaPlanta(p.id)})`, 'bien');
   }
 }
 /** v1.7: anota en el Libro del mundo lo que el Rey ve, entrena, construye, forja o extrae. */
@@ -5103,7 +5146,7 @@ function pintarCartel(cx: number, cy: number) {
   }
   for (const p of floraViva()) {
     const d = Math.hypot(p.x - raton.x, p.y - raton.y);
-    if (d < Math.min(md, 0.9)) { md = d; const f = FL.PLANTAS[p.id]; c = DS.cartel(f.nombre, DS.rarezaDe(f.peso), DS.sabe(estado.descubierto, DS.clavePlanta(p.id)), f.desc); }
+    if (d < Math.min(md, 0.9)) { md = d; const f = FL.PLANTAS[p.id]; c = DS.cartel(f.nombre, FL.rarezaPlanta(p.id), DS.sabe(estado.descubierto, DS.clavePlanta(p.id)), f.desc); }
   }
   for (const cu of cuevasVisibles()) if (Math.hypot(cu.x - raton.x, cu.y - raton.y) < 1.6 && DS.sabe(estado.descubierto, cu.clave)) c = { titulo: `🕳 Cueva (profundidad ${cu.prof})`, sub: `Criaturas de cueva y minerales raros. Pulsa E a su lado para entrar. ${cu.prof >= 4 ? 'Muy peligrosa.' : ''}`, color: '#c8b8f0' };
   for (const y of yacimientosVisibles()) {

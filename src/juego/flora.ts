@@ -4,6 +4,9 @@
 // La fauna también da objetos (caza y granja). Funciones puras (sin DOM): el dibujo está en render/flora.ts.
 import { azar, T, ampliarTerreno, heredarDensidad } from '../mundo/mundo';
 import { FAUNA, type IdFauna } from './fauna';
+import type { Estacion } from './clima';
+import { rarezaDe } from './descubrimiento';
+import { SETAS_REALES, SETAS_FANTASIA, FLORES_PRIMAVERA, FLORES_VERANO } from './plantasEstacion';
 
 // ---------------- Objetos ----------------
 export type TipoItem = 'ingrediente' | 'comida' | 'pocion' | 'mejora';
@@ -40,6 +43,11 @@ export const ITEMS = {
   platano: I('Plátanos', '🍌', 'ingrediente', 'Energía rápida: celeridad.'),
   uva: I('Uvas', '🍇', 'ingrediente', 'Vino y pasteles.'),
   miel: I('Miel', '🍯', 'ingrediente', 'Endulza y cura: la usan muchas recetas.'),
+  // ---- v1.9: setas de otoño ----
+  seta_comestible: I('Seta comestible', '🍄', 'ingrediente', 'De bosque y prado: guisos de setas.'),
+  trufa: I('Trufa', '🟤', 'ingrediente', 'Rara y sabrosa: da distinción a los guisos.'),
+  seta_venenosa: I('Seta venenosa', '☠', 'ingrediente', 'Peligrosa: en manos de un alquimista, útil.'),
+  seta_magica: I('Seta mágica', '🔮', 'ingrediente', 'De fantasía: brilla y vibra con magia.'),
   // ---- de animales ----
   carne: I('Carne', '🍖', 'ingrediente', 'Para guisos y brochetas.'),
   huevo: I('Huevos', '🥚', 'ingrediente', 'Para tortillas y pasteles.'),
@@ -60,6 +68,7 @@ export const ITEMS = {
   brocheta: I('Brocheta', '🍢', 'comida', 'Fuerza 60 s.'),
   sopa: I('Sopa de pescado', '🍜', 'comida', 'Cura un 20 % y piel de piedra 60 s.'),
   banquete: I('Banquete real', '🍽', 'comida', 'Cura del todo y +20 % de comida en la ciudad durante 10 min.'),
+  guiso_setas: I('Guiso de setas', '🍲', 'comida', 'Cura un 35 % y regenera 40 s. Plato de otoño.'),
   // ---- pociones ----
   pocion_vida: I('Poción de vida', '🧪', 'pocion', 'Cura un 60 % de la vida del Rey.'),
   pocion_vida_mayor: I('Poción de vida mayor', '⚗', 'pocion', 'Cura toda la vida del Rey.'),
@@ -69,6 +78,7 @@ export const ITEMS = {
   pocion_piedra: I('Piel de piedra', '🛡', 'pocion', 'Recibes un 40 % menos de daño 90 s.'),
   pocion_calma: I('Poción de calma', '🪷', 'pocion', 'Cura un 40 % y regenera 30 s.'),
   pocion_cazador: I('Poción de cazador', '🎯', 'pocion', 'Caza a más distancia y con doble botín 5 min.'),
+  pocion_setas: I('Elixir de setas', '🍶', 'pocion', '+35 % de ataque y celeridad 60 s. Sabe fatal.'),
   // ---- mejoras de comida para la ciudad ----
   abono: I('Abono', '💩', 'mejora', '+30 % de comida en la ciudad durante 10 min.'),
   conserva: I('Conserva', '🫙', 'mejora', '+15 % de comida en la ciudad durante 30 min.'),
@@ -98,6 +108,8 @@ export const USO: Partial<Record<IdItem, { cura?: number; efectos?: Partial<Reco
   brocheta: { efectos: { fuerza: 60 } },
   sopa: { cura: 0.2, efectos: { piedra: 60 } },
   banquete: { cura: 1, efectos: { banquete: 600 } },
+  guiso_setas: { cura: 0.35, efectos: { regeneracion: 40 } },
+  pocion_setas: { efectos: { fuerza: 60, celeridad: 60 } },
   pocion_vida: { cura: 0.6 },
   pocion_vida_mayor: { cura: 1 },
   pocion_vigor: { efectos: { regeneracion: 60 } },
@@ -131,6 +143,8 @@ export const RECETAS: Receta[] = [
   R('brocheta', { carne: 2, seta_roja: 1 }, 0, 'cocina'),
   R('sopa', { pescado: 2, junco: 1, leche: 1 }, 0, 'cocina'),
   R('banquete', { carne: 2, manzana: 2, uva: 1, coco: 1, miel: 1 }, 60, 'cocina'),
+  R('guiso_setas', { seta_comestible: 2, trufa: 1 }, 0, 'cocina'),
+  R('pocion_setas', { seta_magica: 2, seta_venenosa: 1 }, 25),
   R('pocion_vida', { hierba_curativa: 2, baya_roja: 1, miel: 1 }, 20),
   R('pocion_vida_mayor', { hierba_curativa: 3, flor_luna: 1, cuerno: 1, miel: 1 }, 80),
   R('pocion_vigor', { amapola: 2, aloe: 1, flor_blanca: 1 }, 15),
@@ -162,12 +176,14 @@ export interface DefPlanta {
   regrow: number; // minutos
   c1: string; c2: string; // colores del dibujo (hojas/flor/fruto)
   desc: string;
+  /** v1.9: solo existe en estas estaciones; `rar` = peso para la rareza (si no, `peso`); `fantasia` = especie imaginaria. */
+  est?: readonly Estacion[]; rar?: number; fantasia?: boolean;
 }
 const { PRADERA: PR, BOSQUE: BO, SELVA: SE, COLINA: CO, MONTANA: MO, CUMBRE: CU, DESIERTO: DE, SABANA: SA, TUNDRA: TU, CIENAGA: CI, VOLCAN: VO, ARENA: AR, LAGO: LA, RIO: RI } = T;
 const P = (nombre: string, forma: Forma, terreno: number[], peso: number, da: [IdItem, number], regrow: number, c1: string, c2: string, desc: string, extra?: DefPlanta['extra']): DefPlanta =>
   ({ nombre, forma, terreno: ampliarTerreno(terreno), peso, da, regrow, c1, c2, desc, extra });
 
-export const PLANTAS = {
+export const PLANTAS: Record<string, DefPlanta> = {
   // v1.4: plantas propias de los biomas nuevos
   liquen_taiga: P('Líquen de taiga', 'hierba', [T.TAIGA], 7, ['cardo', 1], 8, '#9ab88a', '#d8e8c8', 'Cubre los troncos fríos.'),
   baya_escarcha: P('Baya de escarcha', 'arbusto', [T.TAIGA], 3, ['flor_hielo', 1], 14, '#4a6ab8', '#e8f0ff', 'Dulce y helada: pociones de hielo.'),
@@ -206,16 +222,21 @@ export const PLANTAS = {
   palmera_coco: P('Cocotero', 'palmera', [AR, SE, SA], 6, ['coco', 2], 12, '#3a9a4a', '#8a5a2a', 'Cocos en la playa.'),
   platanero: P('Platanero', 'palmera', [SE, CI], 5, ['platano', 3], 12, '#4aa84a', '#f2d23a', 'Energía rápida.'),
   colmena: P('Árbol con colmena', 'arbol', [BO, SE, PR], 3, ['miel', 2], 16, '#3a7a3a', '#f2c230', 'Las abejas guardan miel.'),
-} as const satisfies Record<string, DefPlanta>;
-export type IdPlanta = keyof typeof PLANTAS;
+  ...SETAS_REALES, ...SETAS_FANTASIA, ...FLORES_PRIMAVERA, ...FLORES_VERANO,
+};
+export type IdPlanta = string;
+/** Peso que decide la rareza (las plantas de temporada tienen un peso de aparición bajo aparte). */
+export const rarezaPlanta = (id: string) => rarezaDe(PLANTAS[id].rar ?? PLANTAS[id].peso);
+/** Plantas que existen en una estación (las de temporada solo en la suya). */
+export const enEstacion = (id: string, est?: Estacion) => { const e = PLANTAS[id].est; return !e || (!!est && e.includes(est)); };
 export const IDS_PLANTAS = Object.keys(PLANTAS) as IdPlanta[];
 
 export const CELDA_FLORA = 6;
 export interface PlantaMapa { clave: string; id: IdPlanta; x: number; y: number }
 const DENSIDAD: Record<number, number> = { [PR]: 0.5, [BO]: 0.5, [SE]: 0.55, [CO]: 0.4, [MO]: 0.22, [CU]: 0.08, [DE]: 0.22, [SA]: 0.45, [TU]: 0.22, [CI]: 0.5, [VO]: 0.12, [AR]: 0.2, [LA]: 0.35, [RI]: 0.3 };
 heredarDensidad(DENSIDAD);
-export function plantaEn(tipo: number, r: number): IdPlanta | null {
-  const c = IDS_PLANTAS.filter((id) => (PLANTAS[id].terreno as number[]).includes(tipo));
+export function plantaEn(tipo: number, r: number, est?: Estacion): IdPlanta | null {
+  const c = IDS_PLANTAS.filter((id) => (PLANTAS[id].terreno as number[]).includes(tipo) && enEstacion(id, est));
   const total = c.reduce((a, id) => a + PLANTAS[id].peso, 0);
   if (!total) return null;
   let u = r * total;
@@ -223,14 +244,14 @@ export function plantaEn(tipo: number, r: number): IdPlanta | null {
   return c[c.length - 1];
 }
 /** Plantas de una zona: una posible por celda de 6×6 casillas, siempre las mismas. `cogidas` = claves recogidas y hasta cuándo rebrotan. */
-export function plantasEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number, cogidas?: { get(clave: string): number | undefined }, ahora = 0): PlantaMapa[] {
+export function plantasEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number, cogidas?: { get(clave: string): number | undefined }, ahora = 0, est?: Estacion): PlantaMapa[] {
   const out: PlantaMapa[] = [];
   for (let j = Math.floor(y0 / CELDA_FLORA); j <= Math.floor(y1 / CELDA_FLORA); j++)
     for (let i = Math.floor(x0 / CELDA_FLORA); i <= Math.floor(x1 / CELDA_FLORA); i++) {
       const x = i * CELDA_FLORA + 0.5 + azar(i, j, 9201) * (CELDA_FLORA - 1), y = j * CELDA_FLORA + 0.5 + azar(i, j, 9202) * (CELDA_FLORA - 1);
       const t = tipoEn(Math.floor(x), Math.floor(y));
       if (azar(i, j, 9203) > (DENSIDAD[t] ?? 0) * 0.5) continue;
-      const id = plantaEn(t, azar(i, j, 9204));
+      const id = plantaEn(t, azar(i, j, 9204), est);
       if (!id) continue;
       const clave = `p${i},${j}`;
       if (cogidas && (cogidas.get(clave) ?? 0) > ahora) continue;

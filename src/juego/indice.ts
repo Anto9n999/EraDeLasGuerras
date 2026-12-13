@@ -57,7 +57,7 @@ export function todas(): Entrada[] {
   if (cache) return cache;
   const L: Entrada[] = [];
   for (const [id, f] of Object.entries(FA.FAUNA)) L.push({ id, cap: 'fauna', nombre: f.nombre, desc: f.desc, clave: DS.claveFauna(id), rareza: DS.rarezaDe(f.peso), subtitulo: f.cat, datos: [`🏞 Hábitat: ${f.hab}`, f.huye ? '💨 Huye al verte' : '🛡 No huye', f.caza ? '🥩 Se puede cazar' : '🚫 No se caza'] });
-  for (const [id, p] of Object.entries(FL.PLANTAS)) L.push({ id, cap: 'flora', nombre: p.nombre, desc: p.desc, clave: DS.clavePlanta(id), rareza: DS.rarezaDe(p.peso), subtitulo: p.forma, color: p.c1, datos: [`🎁 Da: ${p.da[1]} × ${FL.ITEMS[p.da[0]]?.nombre ?? p.da[0]}`, `🌱 Rebrota en ${p.regrow} min`] });
+  for (const [id, p] of Object.entries(FL.PLANTAS)) L.push({ id, cap: 'flora', nombre: p.nombre, desc: p.desc, clave: DS.clavePlanta(id), rareza: FL.rarezaPlanta(id), subtitulo: p.fantasia ? `${p.forma} · de fantasía` : p.forma, color: p.c1, datos: [`🎁 Da: ${p.da[1]} × ${FL.ITEMS[p.da[0]]?.nombre ?? p.da[0]}`, `🌱 Rebrota en ${p.regrow} min`, ...(p.est ? [`🗓 Solo en ${p.est.map((e) => ({ primavera: 'primavera', verano: 'verano', otono: 'otoño', invierno: 'invierno' }[e])).join(' y ')}`] : [])] });
   for (const [id, e] of Object.entries(B.DEFE)) {
     const u = C.DEFU[id as C.TipoU];
     L.push({ id, cap: 'bestias', nombre: e.nombre, desc: e.montura?.desc ?? u?.desc ?? '', clave: DS.claveBestia(id), rareza: DS.rarezaDe(e.peso), subtitulo: `Familia ${e.familia} · ${e.bioma}`, datos: [...(u ? datosU(u) : []), `🪢 Captura: ${Math.round(e.captura * 100)} %`, `👥 Manada de ${e.manada}`] });

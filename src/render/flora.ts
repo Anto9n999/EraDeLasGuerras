@@ -15,8 +15,21 @@ const hierba: Pincel = (g, c1, c2) => {
   for (const [x, h] of [[1, 5], [3, 8], [4, 6], [6, 7], [7, 4]] as const) g.r(x, 10 - h, 1, h, x % 2 ? c1 : tono(c1, -0.2));
   g.p(3, 2, c2); g.p(6, 3, c2); g.p(4, 4, c2);
 };
-const seta: Pincel = (g, c1, c2) => {
-  g.r(3, 6, 2, 4, '#efe4cc'); g.elipse(4, 5, 4, 2, c1); g.p(2, 4, c2); g.p(5, 5, c2); g.p(4, 3, c2); g.p(6, 4, c2);
+const seta: Pincel = (g, c1, c2, v) => {
+  const pie = '#efe4cc';
+  switch (v % 5) {
+    case 1: // parasol alto
+      g.r(4, 4, 1, 7, pie); g.elipse(4, 3, 4, 2, c1); g.p(2, 2, c2); g.p(5, 2, c2); g.p(4, 1, c2); g.r(3, 5, 3, 1, tono(pie, -0.15)); break;
+    case 2: // racimo
+      g.r(2, 7, 1, 3, pie); g.r(5, 6, 1, 4, pie); g.r(7, 8, 1, 2, pie);
+      g.elipse(2, 6, 2, 1, c1); g.elipse(5, 5, 3, 2, c1); g.elipse(7, 7, 2, 1, c1); g.p(5, 4, c2); g.p(2, 6, c2); break;
+    case 3: // plana y ancha con motas
+      g.r(3, 7, 2, 3, pie); g.elipse(4, 6, 5, 2, c1); g.p(1, 6, c2); g.p(3, 5, c2); g.p(6, 6, c2); g.p(4, 7, tono(c1, -0.3)); break;
+    case 4: // campana con pie curvo
+      g.r(4, 6, 1, 4, pie); g.p(3, 9, pie); g.elipse(4, 4, 3, 3, c1); g.p(4, 1, c2); g.p(2, 3, c2); g.p(6, 4, c2); g.r(2, 6, 5, 1, tono(c1, -0.25)); break;
+    default: // clásica
+      g.r(3, 6, 2, 4, pie); g.elipse(4, 5, 4, 2, c1); g.p(2, 4, c2); g.p(5, 5, c2); g.p(4, 3, c2); g.p(6, 4, c2);
+  }
 };
 const arbusto: Pincel = (g, c1, c2) => {
   g.elipse(7, 7, 6, 4, c1); g.elipse(4, 6, 3, 3, tono(c1, 0.15)); g.elipse(10, 6, 3, 3, tono(c1, -0.1));

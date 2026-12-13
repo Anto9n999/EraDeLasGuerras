@@ -68,3 +68,31 @@ describe('flora, objetos y pociones', () => {
     expect(FAUNA.gallina.cat).toBe('granja');
   });
 });
+
+describe('plantas de temporada (v1.9)', () => {
+  const ids = F.IDS_PLANTAS;
+  it('hay 50 setas de otoño: 25 reales y 25 de fantasía', () => {
+    const nuevas = ids.filter((id) => F.PLANTAS[id].est?.includes('otono') && F.PLANTAS[id].forma === 'seta');
+    expect(nuevas.length).toBe(50);
+    expect(nuevas.filter((id) => F.PLANTAS[id].fantasia).length).toBe(25);
+    expect(nuevas.filter((id) => !F.PLANTAS[id].fantasia).length).toBe(25);
+    expect(new Set(nuevas.map((id) => F.PLANTAS[id].nombre)).size).toBe(50);
+  });
+  it('10 flores de primavera y 10 de verano', () => {
+    expect(ids.filter((id) => F.PLANTAS[id].est?.includes('primavera')).length).toBe(10);
+    expect(ids.filter((id) => F.PLANTAS[id].est?.includes('verano')).length).toBe(10);
+  });
+  it('cada planta de temporada solo aparece en su estación', () => {
+    const [ix, iy] = M.inicio();
+    const en = (e?: 'primavera' | 'verano' | 'otono' | 'invierno') => F.plantasEn(ix - 150, iy - 150, ix + 150, iy + 150, M.tipoEn, undefined, 0, e);
+    for (const e of ['primavera', 'verano', 'otono', 'invierno'] as const)
+      for (const p of en(e)) expect(F.enEstacion(p.id, e), `${p.id} en ${e}`).toBe(true);
+    expect(en('otono').some((p) => F.PLANTAS[p.id].forma === 'seta' && F.PLANTAS[p.id].est)).toBe(true);
+    expect(en('invierno').some((p) => F.PLANTAS[p.id].est)).toBe(false);
+    expect(en().some((p) => F.PLANTAS[p.id].est)).toBe(false);
+  });
+  it('las setas de temporada tienen rareza variada, incluidas legendarias', () => {
+    const r = new Set(ids.filter((id) => F.PLANTAS[id].est?.includes('otono')).map((id) => F.rarezaPlanta(id)));
+    expect(r.size).toBeGreaterThanOrEqual(4); expect(r.has('Legendario')).toBe(true);
+  });
+});
