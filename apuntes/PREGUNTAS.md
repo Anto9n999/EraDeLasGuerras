@@ -2,8 +2,6 @@
 
 Cuando se respondan, pasar la respuesta a LEEME_PRIMERO.md y borrarla de aquí.
 
-2. **Caravanas del mercado (v0.45):** lo que compras en el mercado lo trae una caravana desde el pueblo mercader más cercano. Desde el centro del mapa el más cercano está a ~14.500 casillas: en la Era Tribal tarda ~12 min (cada era es más rápido). ¿Te parece bien o quieres mercaderes más cerca (p. ej. un puesto comercial NPC cerca de cada zona de inicio)?
-3. **Ingresos que quedan (v0.45):** el Puerto (+12 oro/min) y la Estación (+15 oro/min) siguen dando oro «por tasas del tráfico», y los impuestos (incluido +5 por nivel del castillo) salen de tus vecinos. ¿Quieres que el puerto/estación solo cobren cuando llegue de verdad un barco/tren con mercancías?
 
 1. **Código privado (13-12):** cuando vuelvas al PC (a partir del 20-12) te pregunto si paso ya el código a privado.
 

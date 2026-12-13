@@ -168,6 +168,11 @@ CÓMO USARLO
          del grito, «Créditos» en la pantalla de inicio. Todas las
          fases del bloc están hechas.
 
+  v0.51: BARCOS Y TRENES DE VERDAD. El puerto y la estación ya no dan oro
+         solos: cada 3 min atraca un barco mercante (navegando desde alta
+         mar) o llega un tren de mercancías con el oro. La niebla esconde
+         también a los reinos vecinos y a los imperios que no has explorado.
+
   v0.50: PUESTOS AVANZADOS. Atalayas que se construyen fuera del
          territorio (los obreros llevan allí los materiales): despejan la
          niebla en un radio que crece con la era y el Rey se cura muy deprisa

@@ -6,6 +6,7 @@ import * as AN from './juego/andar';
 import * as HB from './juego/habitantes';
 import * as TP from './juego/transportistas';
 import * as TR from './juego/transporte';
+import * as MC from './juego/mercantes';
 import { LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H, ESCALA_BESTIA, escalaMontura, ESCALA_FLORA } from './juego/escalas';
 import { T } from './mundo/mundo';
 await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de calcular el punto de inicio
@@ -2296,6 +2297,8 @@ const joy = { x: 0, y: 0 };
 // ---------------- v0.43: niebla de guerra ----------------
 let nieblaT = 0;
 /** Cada medio segundo: lo que ven el Rey, tus tropas y tu ciudad se descubre. Solo con ciudad (antes miras el mundo libre). */
+/** v0.51: ¿esa casilla ya la has explorado? (sin ciudad aún, todo se ve). Lo que no, la niebla lo esconde: vecinos e imperios incluidos. */
+const visto = (x: number, y: number) => !estado.ciudad || NB.descubierta(niebla, x, y);
 function actualizarNiebla(dt: number) {
   if (!estado.ciudad || (nieblaT -= dt) > 0) return;
   nieblaT = 0.5;
@@ -2358,9 +2361,9 @@ function dibujarMinimapa() {
   for (const k of Object.keys(estado.minas.alertas)) { const b = estado.eco.edificios.find((x) => x.id === +k); if (b) { mctx.fillStyle = Math.floor(performance.now() / 400) % 2 ? '#ff2a2a' : '#ffd0d0'; mctx.beginPath(); mctx.arc(b.x * kx, b.y * ky, 5, 0, 7); mctx.fill(); } }
   for (const c of cuevasConocidasLista()) if (c.x > v.x0 && c.x < v.x0 + v.L && c.y > v.y0 && c.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = '#111'; mctx.fillRect(c.x * kx - 2, c.y * ky - 2, 4, 4); mctx.fillStyle = '#c8b8f0'; mctx.fillRect(c.x * kx - 1, c.y * ky - 1, 2, 2); }
   for (const y of yacimientosConocidos()) if (y.x > v.x0 && y.x < v.x0 + v.L && y.y > v.y0 && y.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = MN.INFO[y.kind].color; mctx.fillRect(y.x * kx - 1.5, y.y * ky - 1.5, 3, 3); }
-  for (const d of imperiosConocidos()) { const cp = IM.capital(d); if (cp.x > v.x0 && cp.x < v.x0 + v.L && cp.y > v.y0 && cp.y < v.y0 + v.L) { mctx.fillStyle = '#10141a'; mctx.fillRect(cp.x * kx - 4, cp.y * ky - 4, 8, 8); mctx.fillStyle = d.color; mctx.fillRect(cp.x * kx - 3, cp.y * ky - 3, 6, 6); } }
+  for (const d of imperiosConocidos()) { const cp = IM.capital(d); if (visto(cp.x, cp.y) && cp.x > v.x0 && cp.x < v.x0 + v.L && cp.y > v.y0 && cp.y < v.y0 + v.L) { mctx.fillStyle = '#10141a'; mctx.fillRect(cp.x * kx - 4, cp.y * ky - 4, 8, 8); mctx.fillStyle = d.color; mctx.fillRect(cp.x * kx - 3, cp.y * ky - 3, 6, 6); } }
   mctx.fillStyle = '#9cd8ff';
-  for (const o of red.lista()) mctx.fillRect(o.vx * kx - 2, o.vy * ky - 2, 5, 5);
+  for (const o of red.lista()) if (visto(o.vx, o.vy)) mctx.fillRect(o.vx * kx - 2, o.vy * ky - 2, 5, 5);
   mctx.fillStyle = '#f2c230'; // v0.45: caravanas que vienen a tu ciudad
   for (const v of estado.transporte.envios) { const p = TR.posicion(v); mctx.fillRect(p.x * kx - 1.5, p.y * ky - 1.5, 3, 3); }
   if (E.eraDe(estado.eco) >= 5 || E.tiene(estado.eco, 'faro') || E.tiene(estado.eco, 'observatorio')) for (const z of ET.santuariosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if ((estado.mil.arrasados[z.clave] ?? 0) <= Date.now()) { mctx.fillStyle = '#1a2a4a'; mctx.fillRect(z.x * kx - 3, z.y * ky - 3, 6, 6); mctx.fillStyle = '#7fe0ff'; mctx.fillRect(z.x * kx - 2, z.y * ky - 2, 4, 4); }
@@ -2801,6 +2804,11 @@ function comerciarConCaravana(r: Recurso, cantidad: number, comprar: boolean) {
 function actualizarCaravanas(dt: number) {
   if (!estado.ciudad) return;
   TR.despachar(estado.transporte, dt, destinoCaravana, TR.CADA_CARAVANA, velCaravanas());
+  // v0.51: barcos mercantes al puerto y trenes de mercancías a la estación
+  for (const l of MC.actualizarMercantes(estado.eco.edificios, dt, M.tipoEn, (id) => estado.transporte.envios.some((v) => v.ed === id))) {
+    const v = TR.enviar(estado.transporte, l.medio === 'barco' ? 'un barco mercante' : 'un tren de mercancías', l.desde, l.hasta, { oro: l.oro }, l.medio === 'barco' ? 4 : 9);
+    v.medio = l.medio; v.ed = l.ed.id;
+  }
   const cap = E.capacidad(estado.eco, estado.ciudad);
   for (const v of TR.avanzar(estado.transporte, dt)) {
     let perdido = 0;
@@ -2810,6 +2818,7 @@ function actualizarCaravanas(dt: number) {
       const cabe = r === 'oro' ? q : Math.max(0, Math.min(q, cap - estado.eco.rec[r]));
       estado.eco.rec[r] += cabe; perdido += q - cabe;
     }
+    if (v.medio) { if (cam.s >= 2 && Math.hypot(v.hasta.x - cam.x, v.hasta.y - cam.y) < 40) avisar(`${v.medio === 'barco' ? '⛵ Atraca' : '🚂 Llega'} ${v.de}: ${textoRec(v.carga)}.`, 'bien'); continue; }
     avisar(`🐪 Llega la caravana de ${v.de}: ${textoRec(v.carga)}${perdido > 0 ? ` (no cabían ${Math.round(perdido)} en el almacén)` : ''}.`, 'bien');
   }
 }
@@ -2819,6 +2828,20 @@ function dibujarEnvio(v: TR.Envio) {
   if (sx < -30 || sy < -30 || sx > cam.W + 30 || sy > cam.H + 30) return;
   const k = Math.max(1, cam.s / TS) * 0.9, izq = v.hasta.x < v.desde.x, pasoA = Math.floor(performance.now() / 200 + v.id) % 2;
   const R2 = (c: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + (izq ? -x - w : x) * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); };
+  if (v.medio === 'barco') { // v0.51: barco mercante
+    const ola = Math.sin(performance.now() / 300 + v.id) > 0 ? 1 : 0;
+    R2('rgba(255,255,255,0.5)', -12, -1, 24, 1);
+    R2('#20180f', -11, -6 + ola, 22, 6); R2('#8a5a2a', -10, -5 + ola, 20, 4); R2('#c8901c', -10, -5 + ola, 20, 1); // casco
+    R2('#20180f', -1, -22 + ola, 2, 17); R2('#20180f', -8, -20 + ola, 14, 12); R2('#f4efe0', -7, -19 + ola, 12, 10); R2('#d8432e', -7, -15 + ola, 12, 2); // mástil y vela
+    R2('#f2c230', 4, -9 + ola, 4, 3); return;
+  }
+  if (v.medio === 'tren') { // v0.51: tren de mercancías
+    R2('#20180f', -18, -2, 36, 2); // vía
+    R2('#20180f', 4, -12, 14, 10); R2('#3a3a42', 5, -11, 12, 8); R2('#20180f', 13, -17, 4, 6); R2('#6a727e', 14, -16, 2, 5); R2('#ffe08a', 16, -9, 2, 2); // locomotora
+    R2('#eef2f4', 12, -21, 5, 3); R2('#20180f', -16, -10, 18, 8); R2('#8a5a2a', -15, -9, 16, 6); R2('#f2c230', -12, -11, 9, 2); // vagón con oro
+    for (const x of [-13, -3, 6, 14]) R2('#20180f', x, -3, 3, 3);
+    return;
+  }
   ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(sx, sy, 8 * k, 2 * k, 0, 0, Math.PI * 2); ctx.fill();
   R2('#20180f', -8, -12, 15, 8); R2('#c8a060', -7, -11, 13, 6); // cuerpo del saurio de carga
   R2('#20180f', 6, -16, 5, 6); R2('#c8a060', 7, -15, 3, 4); R2('#20180f', 9, -14, 1, 1); // cabeza
@@ -3418,9 +3441,9 @@ function dibujar() {
   dibujarCaminos();
   dibujarPuentes();
   dibujarVias();
-  const ajenas = vecinasEnVista();
+  const ajenas = vecinasEnVista().filter((v) => visto(v.x, v.y)); // v0.51: la niebla esconde a los vecinos
   for (const v of ajenas) territorioAjeno(v);
-  for (const d of imperiosConocidos()) territorioImperio(d);
+  for (const d of imperiosConocidos()) if (visto(IM.capital(d).x, IM.capital(d).y)) territorioImperio(d);
   influenciaVista();
   // objetos ordenados por su base (los de abajo tapan a los de arriba)
   const objs: { y: number; f: () => void }[] = [];
@@ -3451,7 +3474,7 @@ function dibujar() {
   for (const k of caravanas) { const p = CO.posicionCaravana(k, Date.now()); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
   if (c) objs.push({ y: c.y + 1.5, f: () => dibujarCastillo(c) });
   if (c && estado.mil.rey.muerto <= 0) objs.push({ y: estado.rey.y, f: dibujarRey });
-  for (const o of red.lista()) if (o.ciudad) objs.push({ y: o.vy, f: () => dibujarOtroRey(o) });
+  for (const o of red.lista()) if (o.ciudad && visto(o.vx, o.vy)) objs.push({ y: o.vy, f: () => dibujarOtroRey(o) });
   objs.sort((a, b) => a.y - b.y);
   for (const o of objs) o.f();
   pintarNiebla(ctx, cam.x - cam.W / 2 / cam.s, cam.y - cam.H / 2 / cam.s, cam.W / cam.s, cam.H / cam.s, cam.W, cam.H, 0.86);
@@ -4411,7 +4434,7 @@ $('dlg-imperios').addEventListener('click', (e) => {
 /** Imperios cuyos poblados caen en la vista. */
 function poblacionesVisibles() {
   const w = cam.W / 2 / cam.s + 12, h = cam.H / 2 / cam.s + 12, out: { d: IM.ImperioDef; p: IM.Poblado }[] = [];
-  for (const d of imperiosConocidos()) for (const p of IM.poblados(d)) if (Math.abs(p.x - cam.x) < w + (p.capital ? 20 : 0) && Math.abs(p.y - cam.y) < h + (p.capital ? 20 : 0)) out.push({ d, p });
+  for (const d of imperiosConocidos()) for (const p of IM.poblados(d)) if (visto(p.x, p.y) && Math.abs(p.x - cam.x) < w + (p.capital ? 20 : 0) && Math.abs(p.y - cam.y) < h + (p.capital ? 20 : 0)) out.push({ d, p });
   return out;
 }
 function dibujarImperio(d: IM.ImperioDef, p: IM.Poblado) {
