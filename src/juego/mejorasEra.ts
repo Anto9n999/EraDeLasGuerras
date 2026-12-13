@@ -73,6 +73,8 @@ export const MEJORAS = {
     valores: [1.1, 1.18, 1.27, 1.38, 1.5], texto: (v) => `dragones y míticos ×${x(v)} de vida y ataque` },
   trono: { nombres: ['Trono de pieles', 'Salón del Trono', 'Salón del Trono de vapor', 'Salón de audiencias', 'Trono de éter'],
     valores: [20, 35, 55, 80, 120], texto: (v) => `el Rey +${v} de vida · +2 tratados` },
+  puesto: { nombres: ['Atalaya de troncos', 'Torre vigía de piedra', 'Puesto con catalejo de vapor', 'Puesto con reflector', 'Faro de éter'],
+    valores: [20, 24, 29, 35, 44], texto: (v) => `ve ${v} casillas a la redonda` },
   taberna: { nombres: ['Cabaña de hidromiel', 'Taberna de piedra', 'Taberna de vapor', 'Bar eléctrico', 'Taberna de éter'],
     valores: [1, 1.15, 1.3, 1.5, 1.8], texto: (v) => `ánimo ×${x(v)}` },
   banos: { nombres: ['Pozas calientes', 'Termas', 'Baños de vapor', 'Balneario', 'Spa de éter'],

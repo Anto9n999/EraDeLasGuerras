@@ -168,6 +168,11 @@ CÓMO USARLO
          del grito, «Créditos» en la pantalla de inicio. Todas las
          fases del bloc están hechas.
 
+  v0.50: PUESTOS AVANZADOS. Atalayas que se construyen fuera del
+         territorio (los obreros llevan allí los materiales): despejan la
+         niebla en un radio que crece con la era y el Rey se cura muy deprisa
+         a su lado. Máximo 2 + la era.
+
   v0.49: EVENTOS GLOBALES. Cada 2 horas puede pasar algo en todo el mundo
          a la vez (20 min): Gran invasión saurio (hordas más grandes y más
          botín), Luna de sangre (bestias más fieras pero muchas más raras),

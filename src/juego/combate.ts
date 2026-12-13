@@ -277,6 +277,8 @@ export interface Entorno {
   rey: { x: number; y: number };
   ciudad: { x: number; y: number; radio: number; nivel: number } | null;
   torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; trampa?: boolean; ballesta?: boolean; foso?: boolean; era?: number; id?: string }[];
+  /** v0.50: puestos avanzados: cerca de ellos el Rey se cura deprisa. */
+  refugios?: { x: number; y: number }[];
   /** v0.49: evento global activo (eventosGlobales.ts). */
   global?: EfectosGlobal;
   /** v0.48: suma a la probabilidad de captura (Casa del domador). */
@@ -606,7 +608,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   if (reyVivo) {
     c.rey.cd -= dt;
     if (c.rey.tajo) c.rey.tajo = Math.max(0, c.rey.tajo - dt);
-    c.rey.vida = Math.min(vidaRey(c), c.rey.vida + dt * 1.2);
+    const refugio = env.refugios?.some((r) => dist(r, rey) < 4); // v0.50: puestos avanzados
+    c.rey.vida = Math.min(vidaRey(c), c.rey.vida + dt * (refugio ? 8 : 1.2));
   } else c.rey.muerto -= dt;
   for (const s2 of pendientes) sucesos.push(s2);
   pendientes.length = 0;

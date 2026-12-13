@@ -22,7 +22,7 @@ export type TipoEd = 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'al
   | 'biblioteca' | 'herreria' | 'forja' | 'canon' | 'fabrica' | 'banco' | 'hangar' | 'reloj' | 'embajada' | 'fundicion' | 'academia' | 'muralla' | 'puerto'
   | 'mina_carbon' | 'mina_cobre' | 'latoneria' | 'taller' | 'tesla' | 'estacion' | 'pozo_eter' | 'garaje' | 'trampa' | 'taberna'
   | 'ayuntamiento' | 'campo_tiro' | 'arsenal' | 'ballesta' | 'foso' | 'gremio' | 'gabinete' | 'laboratorio'
-  | 'domador' | 'establo' | 'corral' | 'nido_dragones' | 'trono'
+  | 'domador' | 'establo' | 'corral' | 'nido_dragones' | 'trono' | 'puesto'
   | 'coloso' | 'fosil' | 'faro' | 'templo' | 'plaza' | 'banos' | 'pesqueria' | 'universidad' | 'observatorio' | 'fuente' | 'parque' | 'despensa' | 'cochera' | 'teatro' | 'bomberos' | 'comisaria' | 'hospital' | 'mina_yac' | 'colonia';
 
 export interface DefEd {
@@ -174,6 +174,8 @@ export const DEF: Record<TipoEd, DefEd> = {
   corral: { nombre: 'Corral de dinosaurios', desc: 'Cercado enorme de troncos: +3 plazas de bestia por nivel y tus dinosaurios son más fuertes como montura y en el ejército. Uno por ciudad.', coste: { madera: 260, piedra: 160, comida: 120 }, obra: 24, trabajadores: 3, unico: true },
   nido_dragones: { nombre: 'Nido de dragones', desc: 'Peñasco con nidos de piedra caliente: +3 plazas de bestia por nivel y tus dragones y bestias míticas son más fuertes. Uno por ciudad.', coste: { piedra: 400, hierro: 150, oro: 250 }, obra: 32, trabajadores: 3, unico: true, era: 2 },
   trono: { nombre: 'Salón del Trono', desc: 'Donde el Rey recibe a embajadores y súbditos: el Rey tiene más vida y puedes tener 2 tratados más a la vez. Uno por ciudad.', coste: { madera: 200, piedra: 300, oro: 250 }, obra: 28, trabajadores: 2, unico: true },
+  // v0.50: puesto avanzado (mapa mental: territorio)
+  puesto: { nombre: 'Puesto avanzado', desc: 'Atalaya fuera de tu territorio (a más de 10 casillas del círculo del castillo): despeja la niebla a su alrededor y el Rey se cura muy deprisa a su lado. Los obreros tienen que llevar allí los materiales. Máximo 2 + tu era.', coste: { madera: 120, piedra: 80 }, obra: 14, trabajadores: 0 },
   trampa: { nombre: 'Trampa de pinchos', desc: 'Pinchos ocultos: hieren a los enemigos que pisan cerca y se rearman solos. Barata y buena contra hordas.', coste: { madera: 40, piedra: 30 }, obra: 8, trabajadores: 0 },
   tesla: { nombre: 'Torre tesla', desc: 'Lanza un rayo que salta entre 3 enemigos a la vez. Defensa de la era del Vapor.', coste: { piedra: 250, hierro: 150, laton: 120 }, obra: 26, trabajadores: 1, era: 3 },
   pozo_eter: {
@@ -217,7 +219,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   hangar: { nombre: 'Hangar de dirigibles', desc: 'Construye dirigibles de guerra y dragones mecánicos: vuelan por encima de acantilados y ríos.', coste: { hierro: 800, oro: 1500 }, obra: 40, trabajadores: 6, era: 5 },
   reloj: { nombre: 'Gran Reloj', desc: 'MARAVILLA del mundo (solo una por ciudad): +25 % de producción, +100 de defensa y todos los reyes conectados lo verán. La obra más cara del juego.', coste: { piedra: 3000, hierro: 2000, oro: 8000 }, obra: 120, trabajadores: 10, era: 5, unico: true },
 };
-export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio', 'domador', 'establo', 'corral', 'nido_dragones', 'trono'];
+export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio', 'domador', 'establo', 'corral', 'nido_dragones', 'trono', 'puesto'];
 export const NIVEL_MAX = 3;
 
 export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: veta que explota una mina de extracción */ yac?: { clave: string; kind: string; riq: number; x: number; y: number }; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number; /** v0.45: materiales que aún tienen que llevar los obreros (obras.ts) */ falta?: Partial<Record<Recurso, number>>; /** v0.47: producción esperando en la puerta a un transportista */ stock?: number }
@@ -402,6 +404,7 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   corral: { ed: ['criadero'] },
   nido_dragones: { ed: ['criadero', 'incubadora'] },
   trono: { ed: ['ayuntamiento'] },
+  puesto: { ed: ['torre'] },
 };
 /** v0.20c: tratados que puedes tener a la vez (activos o propuestos): 2 + 2 por nivel de Embajada. */
 export function maxTratados(e: Economia) {

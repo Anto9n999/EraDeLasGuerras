@@ -2303,6 +2303,7 @@ function actualizarNiebla(dt: number) {
   const c = estado.ciudad;
   nuevas.push(...NB.descubrir(niebla, c.x, c.y, c.radio + NB.VISTA.ciudad));
   if (estado.mil.rey.muerto <= 0) nuevas.push(...NB.descubrir(niebla, estado.rey.x, estado.rey.y, NB.VISTA.rey * (estado.mil.navegando ? 1.4 : 1)));
+  for (const b of estado.eco.edificios) if (b.tipo === 'puesto' && E.activo(b)) nuevas.push(...NB.descubrir(niebla, b.x + 1, b.y + 1, valorEra('puesto', E.eraDe(estado.eco)))); // v0.50
   for (const u of estado.mil.unidades) if (u.bando === 'rey') nuevas.push(...NB.descubrir(niebla, u.x, u.y, u.tipo === 'lagarto_explorador' || C.DEFU[u.tipo].vuela ? NB.VISTA.explorador : NB.VISTA.tropa));
   for (const k of nuevas) mkctx.clearRect(k % NB.CW, Math.floor(k / NB.CW), 1, 1);
 }
@@ -2733,7 +2734,7 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number): string | null {
   const r = rectEd({ x, y });
   for (let j = 0; j < 2; j++)
     for (let i = 0; i < 2; i++) {
-      if (tipo !== 'colonia' && !dentroTerritorio(x + i + 0.5, y + j + 0.5, tipo)) return 'Fuera de tu territorio (el círculo amarillo del castillo o el de una colonia).';
+      if (tipo !== 'colonia' && tipo !== 'puesto' && !dentroTerritorio(x + i + 0.5, y + j + 0.5, tipo)) return 'Fuera de tu territorio (el círculo amarillo del castillo o el de una colonia).';
       const t = M.tipoEn(x + i, y + j);
       if (M.VELOCIDAD[t] <= 0 || PROHIBIDO.has(t)) return 'No se puede construir sobre ' + M.NOMBRE_TIPO[t].toLowerCase() + '.';
     }
@@ -2742,6 +2743,13 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number): string | null {
     if (Math.hypot(x + 1 - c.x, y + 1 - c.y) < c.radio + 25) return 'Una colonia se funda lejos de tu ciudad (a más de 25 casillas de tu territorio).';
     if (Math.hypot(x - c.x, y - c.y) > 400) return 'Demasiado lejos de tu ciudad (máx. 400 casillas).';
     if (estado.eco.edificios.some((b) => b.tipo === 'colonia' && Math.hypot(b.x - x, b.y - y) < 16)) return 'Ya hay una colonia muy cerca.';
+  }
+  if (tipo === 'puesto') { // v0.50
+    if (Math.hypot(x + 1 - c.x, y + 1 - c.y) < c.radio + 10) return 'El puesto avanzado va fuera de tu territorio (a más de 10 casillas del círculo).';
+    if (Math.hypot(x - c.x, y - c.y) > 300) return 'Demasiado lejos de tu ciudad (máx. 300 casillas).';
+    const n = estado.eco.edificios.filter((b) => b.tipo === 'puesto').length;
+    if (n >= 2 + E.eraDe(estado.eco)) return `Ya tienes ${n} puestos avanzados: el máximo en tu era es ${2 + E.eraDe(estado.eco)}.`;
+    if (estado.eco.edificios.some((b) => b.tipo === 'puesto' && Math.hypot(b.x - x, b.y - y) < 20)) return 'Ya hay un puesto avanzado muy cerca.';
   }
   if (tipo === 'mina_yac') { const q = vetaPara(x, y); if (typeof q === 'string') return q; }
   if (solapan(r, rectCastillo(c))) return 'Ocupado por el castillo.';
@@ -2913,7 +2921,7 @@ const GRUPOS_ED: [string, TipoEd[]][] = [
   ['Ciencia y progreso', ['biblioteca', 'universidad', 'observatorio', 'gabinete', 'laboratorio', 'herreria', 'fundicion', 'forja']],
   ['Maravillas', ['fosil', 'coloso', 'reloj', 'faro']],
   ['Diplomacia', ['trono', 'embajada', 'gremio']],
-  ['Defensa', ['cuartel', 'academia', 'campo_tiro', 'arsenal', 'torre', 'trampa', 'ballesta', 'foso', 'muralla', 'canon', 'tesla', 'hangar']],
+  ['Defensa', ['cuartel', 'academia', 'campo_tiro', 'arsenal', 'torre', 'trampa', 'ballesta', 'foso', 'muralla', 'puesto', 'canon', 'tesla', 'hangar']],
   ['Bestias', ['criadero', 'incubadora', 'domador', 'establo', 'corral', 'nido_dragones']],
 ];
 /** Lo que falta para poder pagar algo, en texto. */
@@ -3268,7 +3276,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -3965,6 +3973,7 @@ function actualizarCombate(dt: number) {
     pasos: [...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60)],
     migracion: ['primavera', 'otono'].includes(CL.estacionDe(Date.now())),
     global: EG.efectosGlobal(gActual?.ev),
+    refugios: eco.edificios.filter((b) => b.tipo === 'puesto' && E.activo(b)).map((b) => ({ x: b.x + 1, y: b.y + 1.5 })),
     ahora: Date.now(),
   }, dt);
   actualizarMar(dt);

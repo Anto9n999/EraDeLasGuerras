@@ -463,6 +463,15 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     for (const x of [4, 26]) { R(ctx, O, x, 18, 4, 18); R(ctx, '#e8dfc8', x + 1, 19, 2, 17); } // columnas
     R(ctx, O, 13, 1, 8, 7); R(ctx, '#f2c230', 14, 3, 6, 4); R(ctx, '#f2c230', 14, 1, 1, 2); R(ctx, '#f2c230', 16, 1, 2, 2); R(ctx, '#f2c230', 19, 1, 1, 2); R(ctx, '#d8432e', 16, 4, 2, 2); // corona
   },
+  // v0.50: puesto avanzado
+  puesto(ctx) {
+    sombra(ctx, 6, 36, 22);
+    for (const x of [9, 22]) { R(ctx, O, x, 14, 3, 22); R(ctx, '#8a8078', x + 1, 15, 1, 21); } // patas de piedra
+    R(ctx, O, 8, 24, 17, 3); R(ctx, '#6a6058', 9, 25, 15, 1); // travesaño
+    R(ctx, O, 6, 8, 21, 8); R(ctx, '#b8aa96', 7, 9, 19, 6); for (let x = 7; x < 26; x += 4) R(ctx, O, x, 8, 2, 2); // garita almenada
+    R(ctx, O, 15, 0, 2, 9); R(ctx, '#7d5230', 15, 1, 1, 8); R(ctx, O, 17, 1, 7, 5); R(ctx, '#d8432e', 17, 2, 6, 3); // bandera
+    R(ctx, O, 12, 11, 4, 3); R(ctx, '#f2d46a', 13, 12, 2, 1); // tronera con luz
+  },
   trampa(ctx) {
     // foso de tierra con pinchos de madera afilados asomando
     sombra(ctx, 4, 36, 26);
@@ -837,6 +846,15 @@ const COLONIA_DIB: Dib[] = [
   (ctx) => { sombra(ctx, 2, 31, 30); R(ctx, O, 7, 14, 20, 17); R(ctx, '#8e96a4', 8, 15, 18, 15); R(ctx, O, 12, 4, 10, 12); R(ctx, '#aab2bd', 13, 5, 8, 10); R(ctx, O, 16, -1, 2, 6); R(ctx, '#7fe0ff', 16, -1, 2, 3); R(ctx, '#7fe0ff', 10, 20, 3, 6); R(ctx, '#7fe0ff', 21, 20, 3, 6); R(ctx, '#c47aff', 14, 9, 6, 2); puerta(ctx, 15, 25, 4, 6); },
 ];
 const ERA_DIB: Record<TipoMejorable, Dib[]> = {
+  // v0.50
+  puesto: [
+    (ctx) => { sombra(ctx, 6, 36, 22); for (const x of [9, 22]) { R(ctx, O, x, 12, 3, 24); R(ctx, '#7d5230', x + 1, 13, 1, 23); } R(ctx, O, 9, 22, 16, 2); R(ctx, '#9a6b3c', 10, 22, 14, 1);
+      R(ctx, O, 6, 8, 21, 6); R(ctx, '#9a6b3c', 7, 9, 19, 4); tejado(ctx, 5, 2, 23, 7, '#c8a050', '#e0c070', O); }, // atalaya de troncos con techo de paja
+    (ctx) => DIBUJO.puesto(ctx),
+    sobre('puesto', (ctx) => { R(ctx, O, 23, 10, 8, 3); R(ctx, '#d8b040', 24, 11, 6, 1); R(ctx, '#7fe0ff', 30, 11, 1, 1); chim(ctx, 6, 2, 7, '#6a727e'); }), // catalejo de latón
+    sobre('puesto', (ctx) => { R(ctx, O, 10, 3, 6, 5); R(ctx, '#e8f0ff', 11, 4, 4, 3); R(ctx, 'rgba(255,240,160,0.55)', 0, 4, 11, 3); R(ctx, '#6a727e', 25, 0, 1, 9); }), // reflector y antena
+    sobre('puesto', (ctx) => { crist(ctx, 14, 1); R(ctx, '#7fe0ff', 9, 15, 1, 21); R(ctx, '#7fe0ff', 23, 15, 1, 21); R(ctx, '#c47aff', 7, 14, 19, 1); }),
+  ],
   // v0.48
   domador: [
     (ctx) => { sombra(ctx, 2, 36, 30); R(ctx, O, 4, 20, 20, 16); R(ctx, '#8a6a48', 5, 21, 18, 15); tejado(ctx, 2, 12, 24, 9, '#9a7a4a', '#c8a060', O); puerta(ctx, 11, 29, 4, 7);
