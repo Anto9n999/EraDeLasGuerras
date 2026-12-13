@@ -531,6 +531,146 @@ const CASAS_ERA: ((ctx: Ctx) => void)[] = [
     puerta(ctx, 14, 29, 5, 7);
   },
 ];
+
+/** v1.0.0-rc.9: granja, cuartel y torre también cambian con la era (cada dibujo = una mejora real, ver juego/mejorasEra.ts). */
+type Dib = (ctx: Ctx) => void;
+const surcos = (ctx: Ctx, x: number, y: number, w: number, h: number, base: string, fila: string, brote: string) => {
+  R(ctx, O, x - 1, y - 1, w + 2, h + 2); R(ctx, base, x, y, w, h);
+  for (let yy = y + 1; yy < y + h; yy += 3) { R(ctx, fila, x, yy, w, 1); for (let xx = x + 1; xx < x + w; xx += 4) R(ctx, brote, xx, yy - 1, 2, 1); }
+};
+const ERA_DIB: Record<'granja' | 'cuartel' | 'torre', Dib[]> = {
+  granja: [
+    // Tribal: parcela con surcos, choza de paja y una azada de hueso clavada
+    (ctx) => {
+      sombra(ctx, 2, 37, 30);
+      surcos(ctx, 2, 20, 28, 16, '#7a5a2c', '#5a4020', '#9fbf3c');
+      R(ctx, O, 4, 8, 14, 12); R(ctx, '#8a5a30', 5, 11, 12, 8); R(ctx, '#e0c04a', 5, 8, 12, 4); R(ctx, '#c8a838', 6, 10, 10, 1);
+      R(ctx, O, 9, 14, 4, 5); R(ctx, '#3e2816', 10, 15, 2, 4);
+      R(ctx, O, 24, 10, 2, 12); R(ctx, '#f0e8d0', 24, 11, 1, 10); R(ctx, O, 21, 10, 6, 2); R(ctx, '#f0e8d0', 22, 10, 4, 1);
+    },
+    (ctx) => DIBUJO.granja(ctx),
+    // Vapor: establo y una segadora de vapor con caldera y chimenea
+    (ctx) => {
+      sombra(ctx, 2, 37, 30);
+      surcos(ctx, 1, 22, 20, 14, '#7a5a2c', '#5a4020', '#c8d84a');
+      muro(ctx, 2, 10, 14, 12, '#a33a2a', '#7a2a1e'); tejado(ctx, 1, 5, 16, 7, '#4a525c', '#6a727e', '#343a42');
+      R(ctx, '#f6ead2', 8, 14, 3, 7); R(ctx, O, 9, 14, 1, 7);
+      R(ctx, O, 21, 22, 11, 12); R(ctx, '#8a92a0', 22, 23, 9, 10); R(ctx, '#d8b040', 22, 27, 9, 1);
+      R(ctx, O, 25, 12, 4, 11); R(ctx, '#6a6e78', 26, 13, 2, 10); R(ctx, '#eef2f4', 24, 9, 5, 3);
+      engranaje(ctx, 26, 31, 3, '#c8901c');
+    },
+    // Industrial: silo de chapa y un tractor de carbón
+    (ctx) => {
+      sombra(ctx, 2, 37, 30);
+      surcos(ctx, 1, 25, 18, 11, '#7a5a2c', '#5a4020', '#d8e060');
+      R(ctx, O, 21, 3, 10, 34); R(ctx, '#aab2bd', 22, 4, 8, 32); R(ctx, '#d6dce4', 22, 4, 2, 32);
+      for (let y = 8; y < 34; y += 5) R(ctx, '#6a7280', 22, y, 8, 1);
+      R(ctx, O, 20, 0, 12, 5); R(ctx, '#8e4a36', 21, 1, 10, 3);
+      R(ctx, O, 2, 14, 14, 8); R(ctx, '#b8322e', 3, 15, 12, 6); R(ctx, '#e2614f', 3, 15, 12, 1);
+      R(ctx, O, 12, 9, 3, 6); R(ctx, '#2a2622', 13, 10, 1, 5);
+      for (const x of [4, 12]) { R(ctx, O, x - 1, 20, 6, 6); R(ctx, '#2a2e36', x, 21, 4, 4); R(ctx, '#8a92a0', x + 1, 22, 2, 2); }
+    },
+    // Éter: invernadero de cristal con cultivos que brillan
+    (ctx) => {
+      sombra(ctx, 2, 37, 30);
+      R(ctx, O, 2, 18, 28, 19); R(ctx, '#3a2a4a', 3, 19, 26, 17);
+      R(ctx, O, 4, 8, 24, 12); R(ctx, '#9fe8ff', 5, 9, 22, 10); R(ctx, '#d4f6ff', 6, 10, 8, 3); R(ctx, '#ffffff', 7, 10, 3, 1);
+      for (const x of [11, 17, 23]) R(ctx, '#7fe0ff', x, 9, 1, 10);
+      for (let x = 6; x < 26; x += 4) { R(ctx, '#2a6a3a', x, 14, 2, 5); R(ctx, '#b8ff9a', x, 13, 2, 2); }
+      for (let y = 22; y < 35; y += 4) { R(ctx, '#2a6a3a', 4, y, 24, 1); for (let x = 5; x < 28; x += 5) R(ctx, '#b8ff9a', x, y - 1, 2, 2); }
+      R(ctx, O, 14, 2, 4, 6); R(ctx, '#7fe0ff', 15, 3, 2, 4);
+    },
+  ],
+  cuartel: [
+    // Tribal: empalizada de estacas con tienda y estandarte
+    (ctx) => {
+      sombra(ctx, 1, 37, 31);
+      R(ctx, O, 2, 16, 28, 21); R(ctx, '#8a7040', 3, 17, 26, 19);
+      for (let x = 2; x < 30; x += 3) { R(ctx, O, x, 11, 3, 9); R(ctx, '#a8743e', x + 1, 12, 1, 8); R(ctx, '#d9c8a0', x + 1, 11, 1, 1); }
+      for (let i = 0; i < 9; i++) { const w = 2 + i * 2; R(ctx, O, 16 - w / 2 - 1, 20 + i, w + 2, 1); R(ctx, i % 2 ? '#c9a46a' : '#b88a4a', 16 - w / 2, 21 + i, w, 1); }
+      R(ctx, O, 14, 30, 5, 7); R(ctx, '#3e2816', 15, 31, 3, 6);
+      R(ctx, O, 26, 0, 1, 12); R(ctx, '#b8322e', 27, 1, 5, 4); R(ctx, '#f2c230', 28, 2, 2, 1);
+    },
+    (ctx) => DIBUJO.cuartel(ctx),
+    // Vapor: cuartel de piedra con chimenea, tubería y engranaje de latón
+    (ctx) => {
+      sombra(ctx, 1, 37, 31);
+      muro(ctx, 2, 16, 28, 21, '#9a8f80', '#6f665a');
+      for (let x = 2; x < 30; x += 5) { R(ctx, O, x, 13, 4, 4); R(ctx, '#9a8f80', x + 1, 14, 2, 3); }
+      puerta(ctx, 12, 26, 8, 11);
+      R(ctx, O, 4, 2, 5, 12); R(ctx, '#8e4a36', 5, 3, 3, 11); R(ctx, '#eef2f4', 3, 0, 6, 3);
+      R(ctx, O, 25, 17, 4, 18); R(ctx, '#d8b040', 26, 18, 2, 17);
+      engranaje(ctx, 8, 28, 3, '#c8901c');
+      R(ctx, O, 26, 0, 1, 14); R(ctx, '#b8322e', 27, 1, 5, 4); R(ctx, '#f2c230', 28, 2, 2, 1);
+    },
+    // Industrial: nave de ladrillo con tejado en dientes de sierra y gran chimenea
+    (ctx) => {
+      sombra(ctx, 1, 37, 31);
+      muro(ctx, 2, 18, 28, 19, '#9a4a36', '#7a3626');
+      for (let y = 20; y < 36; y += 3) R(ctx, '#7a3626', 3, y, 26, 1);
+      for (let i = 0; i < 4; i++) { const x = 3 + i * 7; R(ctx, O, x, 9, 8, 10); R(ctx, '#3e4650', x + 1, 12, 6, 6); R(ctx, '#9fe0ff', x + 1, 10, 1, 8); R(ctx, '#3e4650', x + 2, 10, 5, 2); }
+      R(ctx, O, 26, 0, 5, 12); R(ctx, '#8e4a36', 27, 1, 3, 11);
+      puerta(ctx, 12, 27, 8, 10);
+      R(ctx, '#b8322e', 4, 22, 5, 4); R(ctx, '#f2c230', 5, 23, 3, 1);
+    },
+    // Éter: cuartel metálico con antena y cristal de éter
+    (ctx) => {
+      sombra(ctx, 1, 37, 31);
+      muro(ctx, 2, 16, 28, 21, '#c2cad6', '#8a94a4');
+      R(ctx, '#7fe0ff', 3, 20, 26, 1); R(ctx, '#7fe0ff', 3, 33, 26, 1);
+      R(ctx, O, 4, 11, 24, 6); R(ctx, '#6a7488', 5, 12, 22, 4);
+      puerta(ctx, 12, 26, 8, 11); R(ctx, '#7fe0ff', 13, 27, 6, 1);
+      R(ctx, O, 15, 0, 2, 12); R(ctx, '#8a94a4', 15, 1, 1, 11);
+      R(ctx, O, 12, 3, 8, 6); R(ctx, '#7fe0ff', 13, 4, 6, 4); R(ctx, '#ffffff', 14, 4, 2, 2);
+      R(ctx, '#b8322e', 4, 22, 4, 5); R(ctx, '#f2c230', 5, 23, 2, 1);
+    },
+  ],
+  torre: [
+    // Tribal: atalaya de troncos con plataforma de arqueros
+    (ctx) => {
+      sombra(ctx, 6, 37, 22);
+      for (const x of [9, 21]) { R(ctx, O, x - 1, 14, 5, 23); R(ctx, '#8a5a30', x, 14, 3, 22); }
+      R(ctx, O, 10, 22, 14, 3); R(ctx, '#a8743e', 11, 23, 12, 1); R(ctx, O, 10, 30, 14, 3); R(ctx, '#a8743e', 11, 31, 12, 1);
+      R(ctx, O, 7, 8, 18, 8); R(ctx, '#8a5a30', 8, 9, 16, 6); R(ctx, '#6b4426', 8, 13, 16, 2);
+      for (let x = 8; x < 24; x += 4) R(ctx, '#a8743e', x, 9, 1, 5);
+      R(ctx, O, 12, 3, 8, 6); R(ctx, '#e0c04a', 13, 4, 6, 4);
+      R(ctx, O, 14, 10, 4, 4); R(ctx, '#140e08', 15, 11, 2, 2);
+    },
+    (ctx) => DIBUJO.torre(ctx),
+    // Mosquetes: torre de piedra con aros de latón y bocas de mosquete
+    (ctx) => {
+      sombra(ctx, 6, 37, 22);
+      muro(ctx, 9, 10, 14, 27, '#9a8f80', '#6f665a');
+      R(ctx, '#bfb4a3', 10, 11, 3, 25);
+      for (const y of [16, 26]) { R(ctx, O, 8, y, 16, 3); R(ctx, '#d8b040', 9, y + 1, 14, 1); }
+      for (let x = 7; x < 25; x += 4) { R(ctx, O, x, 5, 3, 6); R(ctx, '#9a8f80', x + 1, 6, 1, 5); }
+      R(ctx, O, 7, 9, 18, 2);
+      for (const x of [12, 18]) { R(ctx, O, x, 19, 3, 5); R(ctx, '#140e08', x + 1, 20, 1, 3); }
+      R(ctx, O, 21, 0, 4, 10); R(ctx, '#8a92a0', 22, 1, 2, 9); R(ctx, '#eef2f4', 20, 0, 5, 2);
+    },
+    // Fusiles de repetición: torre de ladrillo con casamata de hierro y foco
+    (ctx) => {
+      sombra(ctx, 6, 37, 22);
+      muro(ctx, 9, 12, 14, 25, '#9a4a36', '#7a3626');
+      for (let y = 14; y < 36; y += 3) R(ctx, '#7a3626', 10, y, 12, 1);
+      R(ctx, O, 6, 5, 20, 9); R(ctx, '#4a525c', 7, 6, 18, 7); R(ctx, '#6a727e', 7, 6, 18, 1);
+      for (const x of [9, 14, 19]) { R(ctx, O, x, 8, 4, 3); R(ctx, '#140e08', x + 1, 9, 2, 1); }
+      for (const x of [8, 23]) R(ctx, '#c8d0d8', x, 7, 1, 1);
+      R(ctx, O, 13, 0, 6, 6); R(ctx, '#fff0a0', 14, 1, 4, 4); R(ctx, '#ffffff', 14, 1, 2, 1);
+      R(ctx, O, 14, 24, 4, 8); R(ctx, '#140e08', 15, 25, 2, 6);
+    },
+    // Éter: aguja metálica con cristal flotante que lanza rayos
+    (ctx) => {
+      sombra(ctx, 8, 37, 18);
+      R(ctx, O, 11, 14, 10, 23); R(ctx, '#c2cad6', 12, 15, 8, 21); R(ctx, '#e6ecf2', 12, 15, 2, 21);
+      for (let y = 18; y < 34; y += 5) R(ctx, '#7fe0ff', 12, y, 8, 1);
+      R(ctx, O, 9, 12, 14, 4); R(ctx, '#8a94a4', 10, 13, 12, 2);
+      R(ctx, O, 12, 1, 8, 9); R(ctx, '#3a8ad8', 13, 2, 6, 7); R(ctx, '#7fe0ff', 14, 3, 4, 5); R(ctx, '#ffffff', 15, 3, 2, 2);
+      R(ctx, '#7fe0ff', 8, 5, 3, 1); R(ctx, '#7fe0ff', 21, 5, 3, 1); R(ctx, '#7fe0ff', 7, 7, 2, 1); R(ctx, '#7fe0ff', 23, 7, 2, 1);
+    },
+  ],
+};
+export const spriteEra = {} as Record<'granja' | 'cuartel' | 'torre', HTMLCanvasElement[]>;
 export const casaEra: HTMLCanvasElement[] = [];
 export const spriteEd = {} as Record<TipoEd, HTMLCanvasElement>;
 export let andamio: HTMLCanvasElement;
@@ -543,6 +683,7 @@ export function crearEdificios() {
     DIBUJO[t](ctx);
     spriteEd[t] = c;
   }
+  for (const t of Object.keys(ERA_DIB) as (keyof typeof ERA_DIB)[]) spriteEra[t] = ERA_DIB[t].map((f) => { const l = lienzo(ED_W, ED_H); f(l.ctx); return l.c; });
   for (const f of CASAS_ERA) { const l = lienzo(ED_W, ED_H); f(l.ctx); casaEra.push(l.c); }
   const { c, ctx } = lienzo(ED_W, ED_H);
   sombra(ctx, 2, 37, 30);

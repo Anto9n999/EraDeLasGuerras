@@ -124,6 +124,13 @@ describe('era del Vapor (v0.23)', () => {
     e.rec.cobre = 0;
     expect(E.tasas(e, c).laton).toBe(0);
   });
+  it('la granja produce más comida con la era', () => {
+    const e = E.nuevaEconomia();
+    poner(e, 'granja');
+    const g = e.edificios[0];
+    expect(E.produccionEd(g, 1)).toBeCloseTo(E.produccionEd(g));
+    expect(E.produccionEd(g, 5) / E.produccionEd(g, 1)).toBeCloseTo(1.6);
+  });
   it('la taberna alegra a la ciudad (+8 por nivel) y la trampa pide cuartel', () => {
     const e = E.nuevaEconomia();
     const base = E.felicidad(e);

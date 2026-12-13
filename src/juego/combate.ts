@@ -5,6 +5,7 @@ import { buscarRuta, lineaLibre } from './ruta';
 import { azar } from '../mundo/mundo';
 import type { Coste, Recurso } from './economia';
 import * as B from './bestias';
+import { danoTorre, alcanceTorre } from './mejorasEra';
 import type { Especie, Nido } from './bestias';
 
 export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' | 'raptor' | 'jefe' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo'
@@ -199,9 +200,11 @@ export const BOTIN: Partial<Record<Recurso, number>>[] = [
 export interface Entorno {
   rey: { x: number; y: number };
   ciudad: { x: number; y: number; radio: number; nivel: number } | null;
-  torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; trampa?: boolean; id?: string }[];
+  torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; trampa?: boolean; era?: number; id?: string }[];
   /** Era del jugador (hordas más grandes y con enemigos nuevos) y bono de ataque de sus herrerías. */
   era?: number;
+  /** v1.0.0-rc.9: velocidad de entrenamiento del cuartel según la era (1 = normal). */
+  velEntreno?: number;
   bonoAtaque?: number;
   cuartel: { x: number; y: number } | null;
   transitable: (x: number, y: number) => boolean;
@@ -305,7 +308,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
 
   // --- entrenamiento ---
   if (c.cola.length && env.cuartel) {
-    c.cola[0].t -= dt;
+    c.cola[0].t -= dt * (env.velEntreno ?? 1);
     if (c.cola[0].t <= 0) {
       const { tipo } = c.cola.shift()!;
       crear(c, tipo, 'rey', env.cuartel.x + (Math.random() - 0.5) * 2, env.cuartel.y + 2.5);
@@ -497,7 +500,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       } else torreCd.set(k, 0);
       continue;
     }
-    let mejor: Unidad | null = null, dm = (t.canon ? 13 : 9) + t.nivel + (t.id === 'barco' ? 5 : 0);
+    const eraT = !t.canon && !t.tesla && !t.id ? t.era ?? 1 : 1; // v1.0.0-rc.9: solo la torre de vigía mejora con la era
+    let mejor: Unidad | null = null, dm = (t.canon ? 13 : 9) + t.nivel + (t.id === 'barco' ? 5 : 0) + alcanceTorre(eraT);
     for (const e of c.unidades) { if (!hostiles('rey', e)) continue; const de = dist(e, t); if (de < dm) { mejor = e; dm = de; } }
     if (mejor && t.tesla) {
       // rayo que salta a los 3 enemigos más cercanos de la torre
@@ -510,7 +514,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       }
       torreCd.set(k, 1.8);
     } else if (mejor) {
-      herir(mejor, (t.canon ? 26 : 8) * (1 + 0.5 * (t.nivel - 1)) * bonoRey, sucesos);
+      herir(mejor, (t.canon ? 26 : 8) * (1 + 0.5 * (t.nivel - 1)) * bonoRey * danoTorre(eraT), sucesos);
       c.proyectiles.push({ x: t.x, y: t.y - 2.2, tx: mejor.x, ty: mejor.y - 0.5, t: 0, dur: dm / 14, lanza: !t.canon });
       torreCd.set(k, t.canon ? 2.6 : 1.2);
     } else torreCd.set(k, 0);

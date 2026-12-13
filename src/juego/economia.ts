@@ -2,6 +2,7 @@
 // y, más adelante, ejecutarlas en el host de la partida online.
 import { T } from '../mundo/mundo';
 import * as TC from './tecnologia';
+import { multGranja } from './mejorasEra';
 import type { Investigacion, IdTec } from './tecnologia';
 
 export type Recurso = 'comida' | 'madera' | 'piedra' | 'hierro' | 'carbon' | 'cobre' | 'laton' | 'eter' | 'oro';
@@ -219,10 +220,10 @@ export function eficiencia(e: Economia) {
 }
 
 /** Producción del edificio por minuto, sin contar la eficiencia. */
-export function produccionEd(b: Edificio) {
+export function produccionEd(b: Edificio, era = 1) {
   const p = DEF[b.tipo].produce;
   if (!p || !activo(b)) return 0;
-  return p.porMin * b.factor * multNivel(b.nivel) * (b.vial ?? 1);
+  return p.porMin * b.factor * multNivel(b.nivel) * (b.vial ?? 1) * (b.tipo === 'granja' ? multGranja(era) : 1);
 }
 // ---------------- Desbloqueos (todo se va abriendo poco a poco) ----------------
 export interface Requisito { ed?: TipoEd[]; casas?: number; castillo?: number; tec?: IdTec }
@@ -294,7 +295,7 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
   let banco = 0, fundi = 0;
   for (const b of e.edificios) {
     const p = DEF[b.tipo].produce;
-    if (p) t[p.r] += produccionEd(b) * ef * (bono + TC.bonoRecurso(e, p.r) + (p.r === 'comida' && reliq(e, 'cuerno_abundancia') ? 0.15 : 0));
+    if (p) t[p.r] += produccionEd(b, eraDe(e)) * ef * (bono + TC.bonoRecurso(e, p.r) + (p.r === 'comida' && reliq(e, 'cuerno_abundancia') ? 0.15 : 0));
     if (b.tipo === 'banco' && activo(b)) banco += b.nivel;
     if (b.tipo === 'fundicion' && activo(b)) fundi += b.nivel;
     if (b.tipo === 'puerto' && activo(b)) t.oro += 12 * b.nivel;

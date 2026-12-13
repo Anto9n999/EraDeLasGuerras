@@ -64,6 +64,32 @@ describe('combate', () => {
     expect(cerca.vida).toBeCloseTo(max - 45);
   });
 
+  it('la torre de vigía pega más fuerte y llega más lejos con la era', () => {
+    let sitio = 7000; // la espera de cada torre se guarda por posición: una distinta en cada prueba
+    const golpe = (era: number, dist: number) => {
+      const c = C.nuevoCombate();
+      sitio += 100;
+      poner(c, 'bruto', 'horda', sitio + dist, sitio);
+      C.actualizarCombate(c, env({ rey: { x: 0, y: 0 }, torres: [{ x: sitio, y: sitio, nivel: 1, era }] }), 0.01);
+      return C.DEFU.bruto.vida - c.unidades[0].vida;
+    };
+    expect(golpe(1, 6)).toBeCloseTo(8);
+    expect(golpe(5, 6)).toBeCloseTo(32);
+    expect(golpe(1, 12)).toBe(0); // fuera de alcance en la era 1 (10)
+    expect(golpe(5, 12)).toBeCloseTo(32); // la era 5 llega a 14
+  });
+
+  it('el cuartel entrena más rápido con la era', () => {
+    const tiempo = (vel: number) => {
+      const c = C.nuevoCombate();
+      c.cola.push({ tipo: 'lancero', t: 10 });
+      C.actualizarCombate(c, env({ cuartel: { x: 5000, y: 5000 }, velEntreno: vel, rey: { x: 0, y: 0 } }), 1);
+      return c.cola.length ? c.cola[0].t : 0;
+    };
+    expect(tiempo(1)).toBeCloseTo(9);
+    expect(tiempo(1 / 0.6)).toBeCloseTo(10 - 1 / 0.6);
+  });
+
   it('arrasar un campamento da botín', () => {
     const c = C.nuevoCombate();
     const k = C.campamentosEn(0, 0, 1500, 1500, llano)[0];

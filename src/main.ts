@@ -2,7 +2,7 @@ import * as M from './mundo/mundo';
 import { T } from './mundo/mundo';
 const INICIO = M.inicio();
 import { crearTodo, rey as spritesRey, castillo, TS, habitante, NUM_HABITANTES } from './render/sprites';
-import { crearEdificios, casaEra, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H } from './render/edificios';
+import { crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H } from './render/edificios';
 import { generarVista, vista, dibujarMapa, aPantalla, stats, invalidar, type Camara } from './render/mapa';
 import * as E from './juego/economia';
 import type { TipoEd, Recurso, Coste, Edificio, Ciudad, Economia } from './juego/economia';
@@ -16,6 +16,7 @@ import * as A from './audio';
 import * as N from './red/nube';
 import * as V from './juego/vecinos';
 import * as SP from './juego/espionaje';
+import * as ME from './juego/mejorasEra';
 import type { CiudadPublica } from './juego/vecinos';
 import { Red, MAX_JUGADORES, type EstadoRed, type Mensaje, type Jugador } from './red/p2p';
 import * as D from './juego/diplomacia';
@@ -262,9 +263,10 @@ function miDefensa() {
   const torres = estado.eco.edificios.filter((b) => b.tipo === 'torre' && b.obra <= 0);
   const guardia = estado.mil.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - c.x, u.y - c.y) < c.radio + 2);
   const canones = estado.eco.edificios.filter((b) => b.tipo === 'canon' && b.obra <= 0).reduce((a, b) => a + 30 * b.nivel, 0);
+  const torresEra = torres.length * ME.defensaTorreEra(E.eraDe(estado.eco));
   const trampas = estado.eco.edificios.filter((b) => b.tipo === 'trampa' && b.obra <= 0).reduce((a, b) => a + 8 * b.nivel, 0);
   const reloj = estado.eco.edificios.some((b) => b.tipo === 'reloj' && b.obra <= 0) ? 100 : 0;
-  return Math.round((D.defensaCiudad(c.nivel, torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + trampas + reloj + E.defensaMuralla(estado.eco) + E.defensaMaravillas(estado.eco)) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
+  return Math.round((D.defensaCiudad(c.nivel, torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + trampas + torresEra + reloj + E.defensaMuralla(estado.eco) + E.defensaMaravillas(estado.eco)) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
 }
 function enviarDip(o: Jugador, acc: AccionDip) {
   red.enviar({ tipo: 'dip', para: o.id, texto: '', datos: acc });
@@ -2323,7 +2325,7 @@ function pintarPanel() {
       ${sig && E.faltaRequisito(eco, E.REQUISITO_CASTILLO[c.nivel + 1]) ? `<div class="dato" style="color:#ffcf9a">🔒 Para el nivel ${c.nivel + 1} necesitas: ${E.faltaRequisito(eco, E.REQUISITO_CASTILLO[c.nivel + 1])}</div>` : ''}${sig ? `<div class="acciones"><button data-acc="mejorar-castillo" data-test="mejorar-castillo" ${E.puedePagar(eco, sig.coste) && !E.faltaRequisito(eco, E.REQUISITO_CASTILLO[c.nivel + 1]) ? '' : 'disabled'}>Mejorar a nivel ${c.nivel + 1} (territorio ${sig.radio})</button><div class="costes">${costeHtml(sig.coste)}</div></div>` : '<p class="sub">Nivel máximo</p>'}${B.tieneCriadero(eco) ? '' : `<h3 style="margin-top:10px;font-size:17px">Corral del castillo</h3>${panelBestias()}`}`;
   } else {
     const d = E.DEF[b.tipo];
-    const prod = E.produccionEd(b) * ef;
+    const prod = E.produccionEd(b, E.eraDe(eco)) * ef;
     const sigCoste = b.nivel < E.NIVEL_MAX ? E.costeMejora(b.tipo, b.nivel) : null;
     firma = `${b.id}-${b.nivel}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}`;
     let cuerpo = '';
@@ -2333,6 +2335,7 @@ function pintarPanel() {
       if (d.vivienda) cuerpo += `<div class="dato">Aloja <b>${d.vivienda * b.nivel}</b> ciudadanos</div>`;
       if (d.almacen) cuerpo += `<div class="dato">Almacena <b>+${d.almacen * b.nivel}</b> de cada recurso</div>`;
       if (b.vial !== undefined) cuerpo += `<div class="dato">Caminos <b style="color:${b.vial >= K.BONO_CONECTADO ? '#9fdc7a' : b.vial >= 1 ? '#ffcf9a' : '#ff8a70'}">${b.vial === K.CASTIGO_AISLADO ? 'sin conectar (−15 %)' : b.vial >= K.BONO_CONECTADO ? 'conectado (+25 %)' : `atascado (${Math.round((b.vial - 1) * 100)} %)`}</b></div>`;
+      { const me = ME.textoMejoraEra(b.tipo, E.eraDe(eco)); if (me) cuerpo += `<div class="dato">⚙ <b>${esc(me)}</b> <small>(mejora al subir de era)</small></div>`; }
       if (d.trabajadores) cuerpo += `<div class="dato">Trabajadores <b>${Math.round(d.trabajadores * (1 + 0.5 * (b.nivel - 1)))}</b></div>`;
       if (b.tipo === 'mercado')
         cuerpo += (() => {
@@ -2583,10 +2586,10 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
     return;
   }
   const k = s / TS;
-  const spr = b.obra > 0 && b.nivel === 1 ? andamio : b.tipo === 'casa' ? casaEra[Math.min(4, Math.max(0, era - 1))] : spriteEd[b.tipo];
+  const spr = b.obra > 0 && b.nivel === 1 ? andamio : b.tipo === 'casa' ? casaEra[Math.min(4, Math.max(0, era - 1))] : spriteEra[b.tipo as 'granja']?.[Math.min(4, Math.max(0, era - 1))] ?? spriteEd[b.tipo];
   ctx.globalAlpha = alfa;
   ctx.drawImage(spr, Math.round(x), Math.round(y + 2 * s - ED_H * k), Math.round(32 * k), Math.round(ED_H * k));
-  if (spr !== andamio && b.tipo !== 'casa' && ANTIGUOS.has(b.tipo)) decoEra(x, y + 2 * s - ED_H * k, k, era);
+  if (spr !== andamio && b.tipo !== 'casa' && !(b.tipo in ME.NOMBRES_ERA) && ANTIGUOS.has(b.tipo)) decoEra(x, y + 2 * s - ED_H * k, k, era);
   ctx.globalAlpha = 1;
   const ch = CHIMENEA[b.tipo];
   if (ch && alfa === 1 && b.obra <= 0) humo(x + ch[0] * k, y + 2 * s - ED_H * k + ch[1] * k, k, b.id, ch[2]);
@@ -3183,10 +3186,11 @@ function actualizarCombate(dt: number) {
   const sucesos = C.actualizarCombate(estado.mil, {
     rey: estado.rey,
     ciudad: c,
-    torres: eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'canon' || b.tipo === 'tesla' || b.tipo === 'trampa' || (b.tipo === 'estacion' && b.nivel >= 2)) && E.activo(b)).map((b): C.Entorno['torres'][number] => ({ x: b.x + 1, y: b.y + 1.5, nivel: b.nivel, canon: b.tipo === 'canon' || b.tipo === 'estacion', tesla: b.tipo === 'tesla', trampa: b.tipo === 'trampa' }))
+    torres: eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'canon' || b.tipo === 'tesla' || b.tipo === 'trampa' || (b.tipo === 'estacion' && b.nivel >= 2)) && E.activo(b)).map((b): C.Entorno['torres'][number] => ({ x: b.x + 1, y: b.y + 1.5, nivel: b.nivel, canon: b.tipo === 'canon' || b.tipo === 'estacion', tesla: b.tipo === 'tesla', trampa: b.tipo === 'trampa', era: b.tipo === 'torre' ? E.eraDe(eco) : undefined }))
       .concat(estado.mil.navegando ? [{ x: estado.rey.x, y: estado.rey.y - 0.5, nivel: E.eraDe(eco) >= 4 ? 5 : Math.min(3, E.eraDe(eco)), canon: E.eraDe(eco) >= 3, id: 'barco' }] : [])
       .concat(estado.mil.navegando ? (estado.mil.abordo ?? []).filter((u) => u.tipo === 'submarino').map((u, i) => ({ x: estado.rey.x + (i % 2 ? 2 : -2), y: estado.rey.y + 1.5, nivel: 4, canon: true, id: 'sub' + u.id })) : []),
     era: E.eraDe(eco),
+    velEntreno: ME.velEntreno(E.eraDe(eco)),
     bonoAtaque: E.bonoAtaque(eco) * (H.heroeActivo(estado.reino, 'general', Date.now()) ? 1.15 : 1) * (gritoHasta > Date.now() ? 1 + H.GRITO.bono : 1),
     cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 1 } : null,
     transitable,
