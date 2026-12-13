@@ -4694,7 +4694,11 @@ function pintarAccion() {
   let t = '';
   if (m.rey.muerto <= 0) {
     const u = C.capturable(m, r);
-    if (u) t = `Capturar ${C.DEFU[u.tipo].nombre.toLowerCase()} (E)`;
+    const al = alertaCercaRey(), cuv = cuevaCercaRey(), yac = yacimientoCercaRey();
+    if (al) t = '🚨 Defender la mina (E)';
+    else if (cuv) t = `🕳 Entrar en la cueva (E)`;
+    else if (yac) t = `⛏ Picar ${MI.MINERALES[yac.kind].nombre.toLowerCase()} (E)`;
+    else if (u) t = `Capturar ${C.DEFU[u.tipo].nombre.toLowerCase()} (E)`;
     else {
       const n = C.nidoCercano(nidosCercaDelRey(), r);
       if (n && C.huevosEn(m, n, Date.now()) > 0) t = `Coger huevo de ${B.DEFE[n.especie].nombre.toLowerCase()} (E)`;
@@ -4722,6 +4726,12 @@ function pintarAccion() {
   }
 }
 $('b-accion').onclick = () => accion();
+{
+  const bp = $('b-pantalla'), doc = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
+  const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
+  if (!(el.requestFullscreen || el.webkitRequestFullscreen)) bp.hidden = true;
+  bp.onclick = () => { try { if (doc.fullscreenElement || doc.webkitFullscreenElement) (doc.exitFullscreen ?? doc.webkitExitFullscreen)?.call(doc); else (el.requestFullscreen ?? el.webkitRequestFullscreen)?.call(el); } catch { /* no disponible */ } };
+}
 $('b-grito').onclick = () => gritoDeGuerra();
 
 // ---------------- Bucle ----------------

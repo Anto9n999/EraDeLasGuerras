@@ -45,6 +45,24 @@ export function iniciarCueva(cx: ContextoCueva) {
   const g = cv.getContext('2d')!; g.imageSmoothingEnabled = false;
   const r = { x: mapa.ini.x, y: mapa.ini.y }, teclas = new Set<string>();
   const botin: Record<string, number> = {}; let bajas = 0, minando: { i: number; t: number; total: number } | null = null, golpeT = 0, invul = 0, fin = false, ult = performance.now(), aviso = '', avisoT = 0, anim = 0, lastDir = { x: 1, y: 0 };
+  // controles táctiles: joystick a la izquierda y botones a la derecha
+  const tactil = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+  const ui = document.createElement('div'); ui.style.cssText = 'position:fixed;inset:0;z-index:51;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none';
+  let joy = { x: 0, y: 0 };
+  if (tactil) {
+    const base = document.createElement('div'), knob = document.createElement('div');
+    base.style.cssText = 'position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,0.10);border:2px solid rgba(255,255,255,0.3);pointer-events:auto;touch-action:none';
+    knob.style.cssText = 'position:absolute;left:45px;top:45px;width:50px;height:50px;border-radius:50%;background:rgba(255,232,160,0.55);border:2px solid #fff6';
+    base.appendChild(knob); ui.appendChild(base);
+    const mover = (e: PointerEvent) => { const b = base.getBoundingClientRect(); let dx = e.clientX - (b.left + 70), dy = e.clientY - (b.top + 70); const l = Math.hypot(dx, dy), m = 55; if (l > m) { dx = dx / l * m; dy = dy / l * m; } knob.style.left = 45 + dx + 'px'; knob.style.top = 45 + dy + 'px'; joy = Math.hypot(dx, dy) > 12 ? { x: dx / m, y: dy / m } : { x: 0, y: 0 }; };
+    base.addEventListener('pointerdown', (e) => { base.setPointerCapture(e.pointerId); mover(e); });
+    base.addEventListener('pointermove', (e) => { if (base.hasPointerCapture(e.pointerId)) mover(e); });
+    const suelta = () => { joy = { x: 0, y: 0 }; knob.style.left = knob.style.top = '45px'; };
+    base.addEventListener('pointerup', suelta); base.addEventListener('pointercancel', suelta);
+    const boton = (txt: string, bottom: number, right: number, size: number, f: () => void) => { const b = document.createElement('button'); b.textContent = txt; b.style.cssText = `position:absolute;right:calc(${right}px + env(safe-area-inset-right));bottom:calc(${bottom}px + env(safe-area-inset-bottom));width:${size}px;height:${size}px;border-radius:50%;font-size:${size * 0.42}px;background:rgba(40,28,16,0.8);color:#fff;border:3px solid #c8a24a;pointer-events:auto;touch-action:none`; b.addEventListener('pointerdown', (e) => { e.preventDefault(); f(); }); ui.appendChild(b); };
+    boton('⚔', 30, 24, 84, () => atacar()); boton('⛏', 130, 110, 68, () => empezarMina()); boton('🚪', 24, 130, 56, () => salir(false));
+  }
+  document.body.appendChild(ui);
   const proys: Proy[] = []; const flashes: { x: number; y: number; t: number; r: number }[] = [];
   const dice = (t: string) => { aviso = t; avisoT = 3.5; };
   const kd = (e: KeyboardEvent) => { if (fin) return; e.stopImmediatePropagation(); if (e.code === 'Escape') return salir(false); teclas.add(e.code); if (e.code === 'Space') atacar(); if (e.code === 'KeyE') empezarMina(); e.preventDefault(); };
@@ -54,7 +72,7 @@ export function iniciarCueva(cx: ContextoCueva) {
   const rs = () => { cv.width = innerWidth; cv.height = innerHeight; g.imageSmoothingEnabled = false; }; addEventListener('resize', rs);
   function salir(muerto: boolean, victoria = false) {
     if (fin) return; fin = true;
-    removeEventListener('keydown', kd, true); removeEventListener('keyup', ku, true); removeEventListener('resize', rs); cv.remove();
+    removeEventListener('keydown', kd, true); removeEventListener('keyup', ku, true); removeEventListener('resize', rs); cv.remove(); ui.remove();
     cx.salir({ botin, muerto, bajas, victoria });
   }
   function dar(id: string, n: number) { const nuevo = MI.dar(cx.equipo, id, n); botin[id] = (botin[id] ?? 0) + n; if (nuevo) cx.avisar(`✨ ¡Mineral nuevo: ${MI.MINERALES[id].nombre}!`, 'bien'); }
@@ -81,7 +99,7 @@ export function iniciarCueva(cx: ContextoCueva) {
     minando = { i: mejor, t: 0, total: MI.tiempoMinado(id, MI.mejorPico(cx.equipo)) };
   }
   function pasos(dt: number) {
-    let vx = (teclas.has('KeyD') || teclas.has('ArrowRight') ? 1 : 0) - (teclas.has('KeyA') || teclas.has('ArrowLeft') ? 1 : 0), vy = (teclas.has('KeyS') || teclas.has('ArrowDown') ? 1 : 0) - (teclas.has('KeyW') || teclas.has('ArrowUp') ? 1 : 0);
+    let vx = joy.x + (teclas.has('KeyD') || teclas.has('ArrowRight') ? 1 : 0) - (teclas.has('KeyA') || teclas.has('ArrowLeft') ? 1 : 0), vy = joy.y + (teclas.has('KeyS') || teclas.has('ArrowDown') ? 1 : 0) - (teclas.has('KeyW') || teclas.has('ArrowUp') ? 1 : 0);
     const cc = mapa.t[Math.floor(r.y) * W + Math.floor(r.x)];
     let v = 5 * (cc === CU.Agua ? 0.5 : cc === CU.Gas ? 0.7 : 1);
     if (vx || vy) { const l = Math.hypot(vx, vy); vx /= l; vy /= l; lastDir = { x: vx, y: vy }; if (!CU.solido(mapa, r.x + vx * v * dt, r.y)) r.x += vx * v * dt; if (!CU.solido(mapa, r.x, r.y + vy * v * dt)) r.y += vy * v * dt; if (minando) minando = null; }
@@ -157,7 +175,7 @@ export function iniciarCueva(cx: ContextoCueva) {
     g.font = '14px sans-serif'; g.textAlign = 'left'; g.fillStyle = '#000b'; g.fillRect(8, 8, 330, 58);
     const vid = Math.max(0, cx.vida()), vmax = cx.vidaMax(); g.fillStyle = '#400'; g.fillRect(14, 14, 200, 10); g.fillStyle = '#e04a4a'; g.fillRect(14, 14, 200 * Math.min(1, vid / vmax), 10);
     g.fillStyle = '#fff'; g.fillText(`${mapa.superficie ? 'Defensa de la mina' : 'Cueva (profundidad ' + mapa.prof + ')'} · ${MI.mejorPico(cx.equipo).nombre} ${cx.equipo.picos[MI.mejorPico(cx.equipo).nivel] ?? 0}`, 14, 42);
-    g.fillStyle = '#ccc'; g.fillText('WASD mover · Espacio/clic atacar · E picar veta · Esc salir', 14, 58);
+    g.fillStyle = '#ccc'; g.fillText(tactil ? 'Joystick mover · ⚔ atacar · ⛏ picar · 🚪 salir' : 'WASD mover · Espacio/clic atacar · E picar veta · Esc salir', 14, 58);
     const bs = Object.keys(botin); if (bs.length) { g.fillStyle = '#000b'; g.fillRect(w - 250, 8, 242, 18 + bs.length * 18); g.fillStyle = '#ffe8a0'; g.fillText('Botín de la cueva', w - 242, 24); g.fillStyle = '#fff'; bs.slice(0, 12).forEach((k, i) => g.fillText(`${MI.MINERALES[k].icono} ${MI.MINERALES[k].nombre} ×${botin[k]}`, w - 242, 42 + i * 18)); }
     if (avisoT > 0) { g.textAlign = 'center'; g.fillStyle = '#000b'; g.fillRect(w / 2 - 230, h - 70, 460, 30); g.fillStyle = '#ffe8a0'; g.fillText(aviso, w / 2, h - 50); g.textAlign = 'left'; }
     anim += 0;

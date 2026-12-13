@@ -284,3 +284,9 @@ WASD/flechas mover (Mayús correr) · Espacio/J espadazo y talar · E capturar/c
 - **Minas (edificio sobre una veta):** cada minero asignado necesita su propio pico de nivel ≥ el del mineral. Los «picos de minero» se fabrican en serie en la Mochila (U, botones +1/+5, misma receta que el pico del Rey) y se reparten solos entre las minas; si faltan, la mina rinde proporcionalmente menos. Se desgastan (cada 5 min se rompen algunos). El panel de la mina muestra picos/mineros.
 - **Colonias (nuevo edificio, con 5 dibujos por era y territorio 9→20 casillas):** mini pueblo a >25 casillas del castillo (≤400). Crea un territorio propio (círculo naranja; verde cuando está «asentada» = ≥3 casas dentro) donde se pueden poner casas, almacén, granjas, etc. **Una mina fuera del territorio del castillo exige una colonia asentada cuyo territorio cubra la mina.**
 - Esto sustituye al modo «expedición/colonia» anterior: el Rey sigue pudiendo picar a mano con soldados (E).
+
+### v1.5.0-rc.5 — Mejoras de interfaz (sobre todo móvil)
+- Cuevas y defensa de minas: **controles táctiles** propios (joystick, ⚔ atacar, ⛏ picar, 🚪 salir). Antes solo funcionaban con teclado.
+- El botón de acción contextual (E) ahora también aparece para **entrar en cueva, picar yacimiento y defender mina**.
+- Botón de **pantalla completa** (⛶), meta tags para modo app (theme-color, safe-area/notch), sin zoom por doble toque ni «tirar para refrescar».
+- CSS móvil: zonas táctiles ≥44 px, diálogos a pantalla completa con cabecera/pie fijos, HUD compacto (indicador de red solo con punto, nombre recortado), panel del Rey bajo el HUD para no tapar el joystick, avisos más pequeños, barra inferior con etiquetas en 2 líneas, modo horizontal compacto, sin cartel de ratón en táctil.
