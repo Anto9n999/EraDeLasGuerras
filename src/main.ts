@@ -15,6 +15,7 @@ import * as G from './juego/guia';
 import * as A from './audio';
 import * as N from './red/nube';
 import * as V from './juego/vecinos';
+import * as SP from './juego/espionaje';
 import type { CiudadPublica } from './juego/vecinos';
 import { Red, MAX_JUGADORES, type EstadoRed, type Mensaje, type Jugador } from './red/p2p';
 import * as D from './juego/diplomacia';
@@ -429,9 +430,11 @@ function pintarPestanaExtra() {
           <div class="quien"><b>${esc(etiquetaDe(c.uid) + c.jugador)}</b><span class="rel">${mismaAlianza(c.uid) ? '🛡 Tu alianza' : D.NOMBRE_RELACION[rel]}</span></div>
           <div class="datos">${esc(c.nombre)} · nv ${c.nivel} · era ${c.era ?? 1} · <b>${c.puntos ?? 0}</b> puntos · defensa ${E.defensaVista(estado.eco, c.defensa ?? 20)} · a ${dist} casillas${tregua}${enLinea}</div>
           ${no ? `<div class="motivo">${esc(no)}</div>` : ''}
+          ${informeEspiaHtml(c.uid)}
           <div class="acciones-dip">
             <button class="mini primario" data-mundo="asaltar" data-uid="${c.uid}" data-test="mundo-asaltar" ${no || asaltando ? `disabled title="${esc(no ?? 'Asaltando…')}"` : ''}>⚔ Asaltar</button>
             <button class="mini" data-mundo="ir" data-uid="${c.uid}">Ir a verlo</button>
+            <button class="mini" data-mundo="espiar" data-uid="${c.uid}" data-test="mundo-espiar">🕵 Espiar (${SP.COSTE_ESPIA} oro)</button>
           </div>
           <div class="regalo"><input type="text" maxlength="300" placeholder="Mensaje para ${esc(c.jugador)}…" data-msg="${c.uid}" /><button class="mini" data-mundo="mensaje" data-uid="${c.uid}" data-test="mundo-mensaje">✉ Enviar</button></div>
           <div class="regalo"><select data-car-r>${opcionesRecurso()}</select><input type="number" min="1" step="50" value="200" data-car-v /><button class="mini" data-mundo="caravana" data-uid="${c.uid}" data-test="mundo-caravana">🐪 Enviar caravana</button></div>
@@ -471,6 +474,7 @@ $('dlg-reinos').addEventListener('click', (e) => {
   const a = b.dataset.mundo!, uid = b.dataset.uid ?? '';
   if (a === 'asaltar') { const c = vecinas.find((v) => v.uid === uid); if (c) void asaltarLejano(c); return; }
   if (a === 'ir') { const c = vecinas.find((v) => v.uid === uid); cerrarReinos(); if (!c || !camaraLibre()) return; cam.x = c.x; cam.y = c.y; if (zoomObjetivo < 10) zoomObjetivo = 24; return; }
+  if (a === 'espiar') { const c = vecinas.find((v) => v.uid === uid); if (c) enviarEspia(c); return; }
   if (a === 'mensaje') {
     const inp = b.parentElement!.querySelector<HTMLInputElement>(`[data-msg="${uid}"]`);
     const texto = (inp?.value ?? '').trim();
@@ -485,6 +489,25 @@ $('dlg-reinos').addEventListener('click', (e) => {
   }
   if (a === 'borrar') { const id = Number(b.dataset.id); buzon = buzon.filter((c) => c.id !== id); firmaReinos = ''; void N.borrarCarta(id); }
 });
+/** v1.0.0-rc.5: espionaje. Cuesta oro; si sale bien, enseña el reino con detalle durante 10 min. */
+function informeEspiaHtml(uid: string) {
+  const i = informesEspia.get(uid);
+  if (!SP.informeVigente(i, Date.now())) return '';
+  const nombres = Object.entries(i!.edificios).map(([t, n]) => `${n}× ${esc(E.DEF[t as E.TipoEd]?.nombre ?? t)}`).join(', ');
+  return `<div class="datos">🕵 <b>Informe del espía</b> (${Math.ceil((i!.hasta - Date.now()) / 60000)} min): defensa <b>${i!.defensa}</b> · era ${i!.era} · nv ${i!.nivel} · a la vista: ${esc(textoRec(i!.riqueza as Partial<Record<Recurso, number>>) || 'nada')} · edificios: ${nombres || 'ninguno'}</div>`;
+}
+function enviarEspia(c: CiudadPublica) {
+  const ahora = Date.now();
+  const espera = SP.esperaRestante(espiadoT.get(c.uid), ahora);
+  if (espera > 0) return avisar(`Tu espía aún descansa: ${Math.ceil(espera / 60)} min.`, 'mal');
+  if (!E.pagar(estado.eco, { oro: SP.COSTE_ESPIA })) return avisar(`Un espía cuesta ${SP.COSTE_ESPIA} de oro.`, 'mal');
+  espiadoT.set(c.uid, ahora);
+  const inf = SP.espiar(c, E.tieneEmbajada(estado.eco), ahora, Math.random());
+  firmaReinos = '';
+  if (!inf) return avisar(`🕵 Tu espía fue descubierto en ${c.nombre}. Pierdes el oro.`, 'mal');
+  informesEspia.set(c.uid, inf);
+  avisar(`🕵 Tu espía vuelve de ${c.nombre} con un informe.`, 'bien');
+}
 /** Asalto a un reino sin conexión: el servidor decide con su defensa publicada y paga el botín. */
 async function asaltarLejano(c: CiudadPublica) {
   const no = motivoNoAsaltarLejano(c);
@@ -690,6 +713,8 @@ function dibujarCaravana(k: Caravana) {
   if (s >= 10) rotulo(`🐪 ${k.deNombre} → ${k.paraNombre}${k.asaltada ? ' (asaltada)' : ''}`, sx, sy - 24 * kk, 11, k.asaltada ? '#cdb994' : '#ffe6a8');
 }
 let firmaReinos = '';
+const informesEspia = new Map<string, SP.Informe>();
+const espiadoT = new Map<string, number>();
 // ---------------- v0.20b: alianzas con rangos y chat ----------------
 let alianzas: N.Alianza[] = [], miembros: N.Miembro[] = [], invitaciones: number[] = [], chatAl: N.MensajeAlianza[] = [];
 let alianzasT = -1e9, chatAlT = -1e9;
