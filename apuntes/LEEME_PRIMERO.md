@@ -304,3 +304,8 @@ WASD/flechas mover (Mayús correr) · Espacio/J espadazo y talar · E capturar/c
 
 ### v1.5.1 — Móvil menos saturado
 - En pantallas ≤720 px: objetivo, ejército y defensa pasan a una **hoja que se abre con el botón 🎯** (y se queda una píldora con el objetivo actual). La barra del Rey se reduce a vida + objetos rápidos; recursos en una sola fila deslizable; máximo 2 avisos; la defensa es una etiqueta pequeña; al abrir el menú de construir o un panel se esconden el joystick, botones de ataque y paneles; barra inferior más baja y joystick más pequeño.
+
+### v1.5.2 — Pulido estético de menús (solo CSS, al final de `estilo.css`)
+- Paneles y diálogos con madera en degradado, filo de latón interior y remaches; títulos centrados con filete dorado; velo oscuro con desenfoque y animación de apertura.
+- Botones con relieve, campos con foco dorado, tarjetas, pestañas tipo solapa, casillas de construir con efecto de elevación, barras con brillo y barras de scroll discretas. Respeta `prefers-reduced-motion`.
+- Ayuda en móvil: atajos en tarjetas con separadores (antes las teclas se estiraban a todo el ancho).

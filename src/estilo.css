@@ -560,3 +560,98 @@ button.acc { position: relative; }
   #b-espada, #b-hacha { transform: scale(0.85); }
 }
 @media (max-width: 720px) { #rpg { min-width: 0; bottom: auto; left: 8px; transform: none; max-width: 170px; } }
+
+/* ================= v1.5.2: pulido estético de menús y paneles ================= */
+:root {
+  --madera-1: #3a2a1a; --madera-2: #241a10;
+  --brillo: rgba(255, 226, 150, 0.16);
+  --remache: radial-gradient(circle, #f0cf7a 0 1.6px, #8a6420 2.2px, transparent 3px);
+}
+/* paneles: madera con degradado, filo de latón por dentro y remaches en las esquinas */
+.panel, #hud-sup, #recursos, #horda, #ejercito, #guia, #menu-construir, #panel-ed, #acciones, #mapa-caja, .caja, #defensa-hud, #rpg {
+  background-image: linear-gradient(180deg, rgba(255, 226, 150, 0.07), rgba(0, 0, 0, 0) 38%), linear-gradient(180deg, var(--madera-1), var(--madera-2));
+  box-shadow: var(--sombra), inset 0 0 0 1px rgba(255, 226, 150, 0.12), inset 0 1px 0 rgba(255, 240, 200, 0.22);
+}
+.caja { position: relative; border-color: #a77a2c; border-radius: 12px; animation: abrirCaja 0.18s ease-out; }
+.caja::before, .caja::after { content: ''; position: absolute; top: 5px; width: 10px; height: 10px; background: var(--remache); pointer-events: none; }
+.caja::before { left: 5px; } .caja::after { right: 5px; }
+@keyframes abrirCaja { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }
+.dlg { background: radial-gradient(ellipse at center, rgba(20, 12, 4, 0.45), rgba(6, 3, 1, 0.82)); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); animation: velo 0.18s ease-out; }
+@keyframes velo { from { opacity: 0; } to { opacity: 1; } }
+
+/* títulos con filete dorado */
+.caja h2 { font-size: 26px; letter-spacing: 0.5px; text-shadow: 2px 2px 0 #2a1a08; padding: 2px 26px 8px; margin: 0 -4px 12px; text-align: center; position: relative; }
+.caja h2::after { content: ''; position: absolute; left: 6%; right: 6%; bottom: 0; height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, #c8a24a 20%, #f0cf7a 50%, #c8a24a 80%, transparent); }
+.caja h3, #panel-ed h3 { text-shadow: 1px 1px 0 #2a1a08; }
+.caja h3 { color: var(--latón); font-size: 17px; margin: 14px 0 6px; padding-bottom: 3px; border-bottom: 1px solid rgba(200, 162, 74, 0.35); letter-spacing: 0.4px; }
+#menu-construir .grupo { color: var(--latón); border-bottom: 1px solid rgba(200, 162, 74, 0.3); padding-bottom: 2px; margin: 10px 0 6px; }
+
+/* botones: relieve de latón */
+button { background-image: linear-gradient(180deg, rgba(255, 226, 150, 0.16), rgba(0, 0, 0, 0.12)); transition: filter 0.12s, transform 0.08s, background-color 0.12s, border-color 0.12s; box-shadow: 0 3px 0 #1a1008, inset 0 1px 0 rgba(255, 240, 200, 0.28); }
+button:hover { filter: brightness(1.12); }
+button.primario, button.acc.destacada { background-image: linear-gradient(180deg, rgba(255, 220, 150, 0.35), rgba(0, 0, 0, 0.1)); }
+button:disabled { filter: grayscale(0.5) brightness(0.8); }
+button.peligro { background-image: linear-gradient(180deg, rgba(255, 150, 120, 0.2), rgba(0, 0, 0, 0.12)); }
+button.redondo { box-shadow: 0 3px 0 #1a1008, inset 0 1px 0 rgba(255, 240, 200, 0.3), 0 0 0 2px rgba(0, 0, 0, 0.25); }
+
+/* campos */
+.caja input, .caja select, .caja textarea { background: linear-gradient(180deg, #160e07, #20160c); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5); transition: border-color 0.12s, box-shadow 0.12s; }
+.caja input:focus, .caja select:focus, .caja textarea:focus { outline: none; border-color: var(--latón); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(232, 184, 78, 0.25); }
+input[type=range] { accent-color: var(--latón); }
+input[type=checkbox] { accent-color: var(--cobre); width: 18px; height: 18px; }
+
+/* tarjetas y filas */
+.carta, .reino-fila, .tec { background-image: linear-gradient(180deg, rgba(255, 226, 150, 0.06), rgba(0, 0, 0, 0.1)); box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.1), 0 2px 0 rgba(0, 0, 0, 0.35); transition: border-color 0.12s, transform 0.12s; }
+.carta:hover, .reino-fila:hover { border-color: #8a6a32; }
+.tec:not(:disabled):hover { border-color: var(--latón); transform: translateY(-1px); }
+.carta .quien b, .reino-fila .quien b { color: var(--tinta); }
+
+/* pestañas tipo solapa */
+.pestanas { border-bottom: 3px solid #a77a2c; gap: 3px; }
+.pestanas button { box-shadow: none; background-image: none; border-radius: 8px 8px 0 0; transition: background 0.12s, color 0.12s; }
+.pestanas button:hover { background: rgba(255, 226, 150, 0.1); filter: none; }
+.pestanas button.activa { background: linear-gradient(180deg, #6b4a24, #4a3520); border-color: #a77a2c; color: #ffe49a; position: relative; top: 1px; }
+
+/* menú de construir: casillas de edificio como cartas */
+button.ed { background-image: linear-gradient(180deg, rgba(255, 226, 150, 0.1), rgba(0, 0, 0, 0.2)); border-radius: 8px; }
+button.ed:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 5px 0 #1a1008, 0 0 12px rgba(232, 184, 78, 0.25); }
+button.ed:disabled { filter: grayscale(0.7) brightness(0.7); }
+button.ed.activo { box-shadow: 0 0 0 2px var(--latón), 0 3px 0 #1a1008; }
+#menu-construir .titulo { padding-bottom: 6px; border-bottom: 2px solid #a77a2c; }
+#menu-construir .detalle, #panel-ed .dato { border-radius: 6px; }
+
+/* barra de acciones y HUD */
+#acciones { border-radius: 14px; border-color: #a77a2c; }
+button.acc { border-radius: 10px; }
+button.acc.activo { box-shadow: 0 0 0 2px var(--latón), 0 3px 0 #1a1008; }
+#hud-sup { border-radius: 14px; border-color: #a77a2c; }
+#recursos, #horda { border-radius: 12px; }
+.rec { transition: background 0.12s; }
+.toast { border-radius: 10px; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5), 0 6px 14px rgba(0, 0, 0, 0.35); backdrop-filter: blur(2px); }
+
+/* barras (vida, progreso) con brillo */
+.progreso { border-radius: 5px; overflow: hidden; box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.5); }
+.progreso div { background: linear-gradient(180deg, #f6d36a, #c8902c); }
+.barra-vida { box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.5); }
+.barra-vida span { background: linear-gradient(180deg, #9be672, #5fb03e); }
+
+/* barras de desplazamiento discretas */
+* { scrollbar-width: thin; scrollbar-color: #8a6420 rgba(0, 0, 0, 0.25); }
+*::-webkit-scrollbar { width: 9px; height: 9px; }
+*::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.25); border-radius: 5px; }
+*::-webkit-scrollbar-thumb { background: #8a6420; border-radius: 5px; border: 2px solid rgba(0, 0, 0, 0.25); }
+*::-webkit-scrollbar-thumb:hover { background: #c8a24a; }
+
+@media (max-width: 720px) {
+  .caja h2 { font-size: 22px; padding: 2px 22px 8px; }
+  .caja::before, .caja::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .caja, .dlg, button { animation: none !important; transition: none !important; } }
+@media (max-width: 720px) {
+  .teclas { gap: 10px; }
+  .teclas > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding-bottom: 8px; border-bottom: 1px solid rgba(200, 162, 74, 0.18); }
+  .teclas > div > span { flex-basis: 100%; }
+  .teclas kbd { display: inline-block; width: auto; }
+  .dlg > .caja h2 { background: var(--madera-1); }
+  .dlg > .caja > .fila:last-child { background: linear-gradient(180deg, transparent, var(--madera-2) 30%); padding-top: 14px; }
+}
