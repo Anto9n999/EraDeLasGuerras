@@ -168,6 +168,14 @@ CÓMO USARLO
          del grito, «Créditos» en la pantalla de inicio. Todas las
          fases del bloc están hechas.
 
+  v0.45: NADA SALE DE LA NADA. La guía y los logros ya no regalan
+         recursos. Las obras las hacen obreros: llevan los materiales a pie
+         desde el castillo o el almacén y luego construyen (sin ellos no
+         avanza). El castillo también se amplía con obreros. Lo que compras
+         en el mercado, el comercio y tributos de los imperios, la renta de
+         los pasos y los regalos de otros jugadores llegan en CARAVANA por
+         el mapa hasta tu almacén.
+
   v0.44: EDIFICIOS NUEVOS. Ayuntamiento (más impuestos), Campo de tiro
          (tropas a distancia pegan más), Arsenal (tus tropas reciben menos
          daño) y Ballesta pesada (defensa de mucho alcance contra el enemigo

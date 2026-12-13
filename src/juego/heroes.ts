@@ -36,7 +36,7 @@ export const EQUIPO: Record<IdEquipo, DefEquipo> = {
   coraza_laton: { hueco: 'armadura', nombre: 'Coraza de latón', desc: '+100 de vida', nivel: 6, coste: { hierro: 200, laton: 80, oro: 300 }, vida: 100 },
   armadura_eter: { hueco: 'armadura', nombre: 'Armadura de éter', desc: '+220 de vida', nivel: 12, coste: { laton: 200, eter: 80, oro: 900 }, vida: 220 },
   amuleto_viento: { hueco: 'amuleto', nombre: 'Amuleto del viento', desc: 'camina un 12 % más rápido', nivel: 3, coste: { oro: 250 }, vel: 0.12 },
-  amuleto_oro: { hueco: 'amuleto', nombre: 'Amuleto del mercader', desc: '+10 de oro por minuto', nivel: 4, coste: { oro: 400 }, oro: 10 },
+  amuleto_oro: { hueco: 'amuleto', nombre: 'Amuleto del mercader', desc: 'Tus vecinos pagan +10 % de impuestos', nivel: 4, coste: { oro: 400 }, oro: 0.1 },
   amuleto_vida: { hueco: 'amuleto', nombre: 'Amuleto de escama', desc: '+60 de vida', nivel: 8, coste: { oro: 600, comida: 300 }, vida: 60 },
 };
 export const ORDEN_EQUIPO = Object.keys(EQUIPO) as IdEquipo[];

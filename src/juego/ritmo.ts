@@ -66,7 +66,6 @@ export function simularPrimeraHora(conGuia = true, minutos = 60): Informe {
     }
     if (conGuia)
       for (const s of G.comprobar(guia, { ciudad, eco, soldados, hordasSuperadas: oleada, campamentos: 0 })) {
-        G.cobrar(eco, s.recompensa);
         inf.hitos.push({ t, texto: `  ✔ guía: ${s.titulo}` });
       }
     if (t % 300 === 299) inf.muestras.push({ min: Math.round((t + 1) / 60), pob: eco.poblacion, viv: E.vivienda(eco, ciudad), soldados, rec: Object.fromEntries(E.RECURSOS.map((r) => [r, Math.floor(eco.rec[r])])) as Record<E.Recurso, number> });

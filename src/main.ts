@@ -1,6 +1,8 @@
 import * as M from './mundo/mundo';
 import * as AR from './mundo/arboles';
 import * as NB from './juego/niebla';
+import * as OB from './juego/obras';
+import * as TR from './juego/transporte';
 import { LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H, ESCALA_BESTIA, escalaMontura, ESCALA_FLORA } from './juego/escalas';
 import { T } from './mundo/mundo';
 await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de calcular el punto de inicio
@@ -116,6 +118,8 @@ const estado = {
   imperios: IM.nuevosImperios(),
   /** v1.2: poblados NPC vencidos que están en tu área de influencia (dan tributo; no son tuyos). */
   influencia: {} as IM.Influencia,
+  /** v0.45: caravanas de camino a tu ciudad (nada llega de la nada). */
+  transporte: TR.nuevoTransporte(),
   /** v0.27: nivel, equipo, aspecto, héroes y linaje del Rey. */
   reino: H.nuevoRey(),
 };
@@ -183,6 +187,7 @@ function cargar(d: Datos | null) {
     if (d.dip) estado.dip = { rel: {}, asaltos: {}, fundada: 0, ...d.dip };
     estado.imperios = IM.normalizar(d.imperios);
     estado.influencia = d.influencia ?? {};
+    estado.transporte = d.transporte ?? TR.nuevoTransporte();
     estado.mochila = d.mochila ?? {};
     estado.descubierto = d.descubierto ?? {};
     niebla = NB.decodificar(d.niebla);
@@ -207,7 +212,7 @@ function cargar(d: Datos | null) {
       const ausente = Math.min(8 * 3600, Math.max(0, (Date.now() - d.t) / 1000));
       if (ausente > 30) {
         const antes = { ...estado.eco.rec };
-        for (let t = 0; t < ausente; t += 30) E.simular(estado.eco, estado.ciudad, Math.min(30, ausente - t));
+        for (let t = 0; t < ausente; t += 30) { OB.actualizarObreros(estado.eco, estado.ciudad, Math.min(30, ausente - t)); avanzarCastillo(Math.min(30, ausente - t)); E.simular(estado.eco, estado.ciudad, Math.min(30, ausente - t)); }
         const gan = E.RECURSOS.map((r) => [r, Math.floor(estado.eco.rec[r] - antes[r])] as const).filter(([, v]) => v > 0);
         if (gan.length) resumenAusencia = 'Mientras no estabas: ' + gan.map(([r, v]) => `+${v} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ');
       }
@@ -215,7 +220,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla) };
+  return { v: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -453,9 +458,12 @@ function recibirDip(de: string, nombre: string, acc: AccionDip) {
     case 'aceptar-paz': cambiarRelacion(o.uid, acc.a); avisar(`${nombre} firma la paz contigo.`, 'bien'); break;
     case 'rechazar-paz': avisar(`${nombre} rechaza la paz: la guerra sigue.`, 'mal'); break;
     case 'regalo': {
-      const cap = estado.ciudad ? E.capacidad(estado.eco, estado.ciudad) : Infinity;
-      for (const r of E.RECURSOS) { const v = Math.max(0, Math.floor(acc.rec[r] ?? 0)); if (v) estado.eco.rec[r] = r === 'oro' ? estado.eco.rec[r] + v : Math.min(Math.max(cap, estado.eco.rec[r]), estado.eco.rec[r] + v); }
-      avisar(`🎁 ${nombre} te regala ${textoRec(acc.rec)}`, 'bien');
+      // v0.45: el regalo viaja en caravana desde la ciudad de quien lo manda
+      const carga: TR.Carga = {};
+      for (const r of E.RECURSOS) { const v = Math.max(0, Math.floor(acc.rec[r] ?? 0)); if (v) carga[r] = v; }
+      const viaje = estado.ciudad ? caravanaHacia(nombre, o.ciudad ?? { x: o.vx, y: o.vy }, carga) : null;
+      if (!viaje) { for (const r of E.RECURSOS) estado.eco.rec[r] += carga[r] ?? 0; }
+      avisar(`🎁 ${nombre} te regala ${textoRec(acc.rec)}${viaje ? ` · la caravana llega en ${tiempoTexto(viaje.dur)}` : ''}`, 'bien');
       A.sonar('monedas');
       guardar();
       break;
@@ -1292,7 +1300,7 @@ async function truco(accion: string) {
     case 'recursos': for (const r of E.RECURSOS) eco.rec[r] += 10000; eco.poblacion = Math.max(eco.poblacion, 40); avisar('+10.000 de todo', 'bien'); break;
     case 'era': if (eco.era === 5) break; eco.era = E.eraDe(eco) + 1; firmaMenu = ''; avisar(`Ahora: ${E.ERAS[eco.era - 1].nombre}`, 'bien'); break;
     case 'castillo': if (c) { c.nivel = Math.min(E.NIVELES_CASTILLO, c.nivel + 1); c.radio = E.CASTILLO[c.nivel - 1].radio; avisar('Castillo a nivel ' + c.nivel, 'bien'); } break;
-    case 'obras': for (const b of eco.edificios) b.obra = 0; avisar('Obras terminadas', 'bien'); break;
+    case 'obras': for (const b of eco.edificios) { b.obra = 0; b.falta = undefined; } if (estado.ciudad?.mejora) { estado.ciudad.mejora.falta = undefined; estado.ciudad.mejora.obra = 0.01; } avisar('Obras terminadas', 'bien'); break;
     case 'libre': trucos.libre = !trucos.libre; firmaMenu = ''; break;
     case 'dios': trucos.dios = !trucos.dios; break;
     case 'rapido': trucos.rapido = !trucos.rapido; break;
@@ -1621,11 +1629,10 @@ function comprobarLogros() {
   const l = estado.logros, hechos = (l.hechos ??= []);
   for (const id of LG.nuevosLogros(estadisticas(), hechos)) {
     hechos.push(id);
-    const d = LG.LOGROS[id], eco = estado.eco, cap = E.capacidad(eco, estado.ciudad);
-    for (const k of E.RECURSOS) if (d.premio[k]) eco.rec[k] = k === 'oro' ? eco.rec[k] + d.premio[k]! : Math.min(Math.max(cap, eco.rec[k]), eco.rec[k] + d.premio[k]!);
+    const d = LG.LOGROS[id];
     hazana('logro');
     A.sonar('objetivo');
-    avisar(`🏆 Logro: ${d.nombre} (${d.desc}). Premio: ${E.RECURSOS.filter((k) => d.premio[k]).map((k) => `+${d.premio[k]} ${E.NOMBRE_RECURSO[k].toLowerCase()}`).join(', ')}`, 'bien');
+    avisar(`🏆 Logro: ${d.nombre} (${d.desc}).`, 'bien');
     firmaRey = '';
   }
   const t = l.temporada;
@@ -1653,7 +1660,7 @@ function panelLogros() {
   const s = estadisticas(), hechos = estado.logros.hechos ?? [];
   const filas: [string, number][] = [['Enemigos abatidos', s.abatidos], ['Hordas rechazadas', s.hordas], ['Campamentos arrasados', s.campamentos], ['Bestias capturadas', s.capturas], ['Crías nacidas', s.crias], ['Jefes de mundo', s.jefes], ['Ruinas exploradas', s.ruinas], ['Tesoros de isla', s.tesoros], ['Pasos conquistados', s.pasos], ['Viajes en tren', s.viajes], ['Edificios', s.edificios], ['Reliquias', s.reliquias]];
   return `<h3 class="tec-titulo">📊 Estadísticas del reino</h3><div class="miembros">${filas.map(([n, v]) => `<div class="miembro"><span>${n}</span><span><b>${v}</b></span></div>`).join('')}</div>
-    <h3 class="tec-titulo">🏆 Logros (${hechos.length}/${LG.ORDEN_LOGROS.length})</h3><div class="arbol-tec">${LG.ORDEN_LOGROS.map((id) => { const d = LG.LOGROS[id], h = hechos.includes(id); return `<div class="tec ${h ? 'hecha' : 'bloq'}"><b>${h ? '✓ ' : ''}${d.nombre}</b><small>${d.desc}</small><small>${costeHtml(d.premio)}</small></div>`; }).join('')}</div>`;
+    <h3 class="tec-titulo">🏆 Logros (${hechos.length}/${LG.ORDEN_LOGROS.length})</h3><div class="arbol-tec">${LG.ORDEN_LOGROS.map((id) => { const d = LG.LOGROS[id], h = hechos.includes(id); return `<div class="tec ${h ? 'hecha' : 'bloq'}"><b>${h ? '✓ ' : ''}${d.nombre}</b><small>${d.desc}</small></div>`; }).join('')}</div>`;
 }
 // ---------------- v0.27: el Rey y sus héroes ----------------
 let gritoHasta = 0, firmaRey = '';
@@ -1868,6 +1875,34 @@ function moverCiudadanos(dt: number) {
     p.t += ((p.vuelta ? -1 : 1) * dt * 1.6 * p.vel * atasco) / Math.max(4, L);
     if (p.t >= 1) { p.t = 1; p.vuelta = true; }
     if (p.t <= 0) { p.t = 0; p.vuelta = false; }
+  }
+}
+/** v0.45: obreros (casco amarillo; caja al hombro si llevan material, martillo si construyen). */
+const ultimaPos = new Map<number, { x: number; y: number; dir: number }>();
+function dibujarObrero(o: E.Obrero) {
+  if (o.estado === 'libre') return; // descansan en el castillo o el almacén
+  const [sx, sy] = aPantalla(cam, o.x, o.y);
+  if (sx < -20 || sy < -20 || sx > cam.W + 20 || sy > cam.H + 20) return;
+  const u = ultimaPos.get(o.id) ?? { x: o.x, y: o.y, dir: 0 };
+  const dx = o.x - u.x, dy = o.y - u.y, anda = Math.abs(dx) + Math.abs(dy) > 0.001;
+  if (anda) u.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 3) : dy > 0 ? 0 : 1;
+  u.x = o.x; u.y = o.y; ultimaPos.set(o.id, u);
+  const k = Math.max(1, cam.s / TS) * 0.85, t = performance.now();
+  const paso = anda ? Math.floor(t / 170 + o.id) % 2 : 0;
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.beginPath(); ctx.ellipse(sx, sy, 4 * k, 1.6 * k, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.drawImage(habitante[(o.id * 3) % NUM_HABITANTES][u.dir][paso], Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
+  const px = (v: number) => Math.round(v);
+  ctx.fillStyle = '#20180f'; ctx.fillRect(px(sx - 3.5 * k), px(sy - 16 * k), px(7 * k), px(2.6 * k));
+  ctx.fillStyle = '#f2c230'; ctx.fillRect(px(sx - 3 * k), px(sy - 15.6 * k), px(6 * k), px(1.8 * k)); // casco
+  if (o.estado === 'lleva') { // caja de materiales al hombro
+    ctx.fillStyle = '#20180f'; ctx.fillRect(px(sx - 4 * k), px(sy - 22 * k), px(8 * k), px(6 * k));
+    ctx.fillStyle = '#b8864a'; ctx.fillRect(px(sx - 3.3 * k), px(sy - 21.3 * k), px(6.6 * k), px(4.6 * k));
+    ctx.fillStyle = '#7d5230'; ctx.fillRect(px(sx - 3.3 * k), px(sy - 19.4 * k), px(6.6 * k), Math.max(1, px(0.8 * k)));
+  } else if (o.estado === 'obra') { // martillo que sube y baja
+    const g = Math.floor(t / 220 + o.id) % 2;
+    ctx.fillStyle = '#7d5230'; ctx.fillRect(px(sx + 4 * k), px(sy - (10 + g * 3) * k), Math.max(1, px(1.2 * k)), px(6 * k));
+    ctx.fillStyle = '#8a92a0'; ctx.fillRect(px(sx + 2.5 * k), px(sy - (11 + g * 3) * k), px(4 * k), px(2 * k));
   }
 }
 const ROPA = ['#b8322e', '#2f6fb0', '#3f7a4a', '#c8901c', '#7a4a8a', '#e09a4c'];
@@ -2250,6 +2285,8 @@ function dibujarMinimapa() {
   for (const d of imperiosConocidos()) { const cp = IM.capital(d); if (cp.x > v.x0 && cp.x < v.x0 + v.L && cp.y > v.y0 && cp.y < v.y0 + v.L) { mctx.fillStyle = '#10141a'; mctx.fillRect(cp.x * kx - 4, cp.y * ky - 4, 8, 8); mctx.fillStyle = d.color; mctx.fillRect(cp.x * kx - 3, cp.y * ky - 3, 6, 6); } }
   mctx.fillStyle = '#9cd8ff';
   for (const o of red.lista()) mctx.fillRect(o.vx * kx - 2, o.vy * ky - 2, 5, 5);
+  mctx.fillStyle = '#f2c230'; // v0.45: caravanas que vienen a tu ciudad
+  for (const v of estado.transporte.envios) { const p = TR.posicion(v); mctx.fillRect(p.x * kx - 1.5, p.y * ky - 1.5, 3, 3); }
   if (E.eraDe(estado.eco) >= 5 || E.tiene(estado.eco, 'faro') || E.tiene(estado.eco, 'observatorio')) for (const z of ET.santuariosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if ((estado.mil.arrasados[z.clave] ?? 0) <= Date.now()) { mctx.fillStyle = '#1a2a4a'; mctx.fillRect(z.x * kx - 3, z.y * ky - 3, 6, 6); mctx.fillStyle = '#7fe0ff'; mctx.fillRect(z.x * kx - 2, z.y * ky - 2, 4, 4); }
   if (TC.tiene(estado.eco, 'brujula') || E.tiene(estado.eco, 'faro') || E.tiene(estado.eco, 'observatorio')) for (const t of MAR.tesorosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if ((estado.mil.arrasados[t.clave] ?? 0) <= Date.now()) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(t.x * kx - 2, t.y * ky - 2, 5, 5); mctx.fillStyle = '#f2c230'; mctx.fillRect(t.x * kx - 1, t.y * ky - 1, 3, 3); }
   if (TC.tiene(estado.eco, 'brujula') || E.tiene(estado.eco, 'faro')) for (const p of pasosEnMundo(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.escaleraEn, transitable)) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(p.x * kx - 3, p.y * ky - 3, 6, 6); mctx.fillStyle = colorPaso(duenosPasos.get(p.clave)?.dueno); mctx.fillRect(p.x * kx - 2, p.y * ky - 2, 4, 4); }
@@ -2639,12 +2676,98 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number): string | null {
 }
 const casillaRaton = () => (raton ? { x: Math.round(raton.x) - 1, y: Math.round(raton.y) - 1 } : null);
 
+/** v0.45: caravanas. Llegan al almacén (o castillo) más cercano a su origen. */
+const destinoCaravana = (desde: TR.Punto) => TR.masCercano(OB.bases(estado.eco, estado.ciudad!), desde);
+function caravanaHacia(de: string, desde: TR.Punto, carga: TR.Carga) {
+  if (!estado.ciudad || TR.vacia(carga)) return null;
+  return TR.enviar(estado.transporte, de, desde, destinoCaravana(desde), carga, TR.velCaravana(E.eraDe(estado.eco)));
+}
+const tiempoTexto = (s: number) => (s < 90 ? `${Math.ceil(s)} s` : `${Math.round(s / 60)} min`);
+/** El pueblo comercial más cercano (de un imperio que no esté en guerra contigo): de ahí sale el mercader. */
+function puebloMercader(): { nombre: string; x: number; y: number } | null {
+  const c = estado.ciudad;
+  if (!c) return null;
+  let m: { nombre: string; x: number; y: number } | null = null, dm = Infinity;
+  for (const d of IM.IMPERIOS) {
+    if (d.vocacion !== 'comercial' || IM.actitud(d, estado.imperios[d.id]) === 'hostil') continue;
+    for (const p of IM.poblados(d)) { const dd = Math.hypot(p.x - c.x, p.y - c.y); if (dd < dm) { dm = dd; m = p; } }
+  }
+  return m;
+}
+/** v0.45: el mercado ya no crea nada: lo que compras (o el oro de lo que vendes) lo trae una caravana del pueblo mercader más cercano. */
+function comerciarConCaravana(r: Recurso, cantidad: number, comprar: boolean) {
+  const eco = estado.eco, c = estado.ciudad!;
+  if (r === 'oro') return false;
+  const precio = E.precioMercado(eco, r, cantidad, comprar, MG.factorGlobal(r, Date.now()));
+  const pueblo = puebloMercader();
+  if (!pueblo) return E.comerciar(eco, c, r, cantidad, comprar, MG.factorGlobal(r, Date.now()));
+  const viene = TR.enCamino(estado.transporte)[r] ?? 0;
+  if (comprar) {
+    if (eco.rec.oro < precio || eco.rec[r] + viene + cantidad > E.capacidad(eco, c)) return false;
+    eco.rec.oro -= precio;
+  } else {
+    if (eco.rec[r] < cantidad) return false;
+    eco.rec[r] -= cantidad;
+  }
+  const v = caravanaHacia(`Mercader de ${pueblo.nombre}`, pueblo, comprar ? { [r]: cantidad } : { oro: precio });
+  if (v) avisar(`🐪 Trato hecho con ${pueblo.nombre}: la caravana con ${comprar ? `${cantidad} ${E.NOMBRE_RECURSO[r].toLowerCase()}` : `${precio} de oro`} llega en ${tiempoTexto(v.dur)}.`);
+  return true;
+}
+/** Mueve las caravanas, manda las de las fuentes que pagan poco a poco y descarga las que llegan. */
+function actualizarCaravanas(dt: number) {
+  if (!estado.ciudad) return;
+  TR.despachar(estado.transporte, dt, destinoCaravana, TR.CADA_CARAVANA, TR.velCaravana(E.eraDe(estado.eco)));
+  const cap = E.capacidad(estado.eco, estado.ciudad);
+  for (const v of TR.avanzar(estado.transporte, dt)) {
+    let perdido = 0;
+    for (const r of E.RECURSOS) {
+      const q = v.carga[r] ?? 0;
+      if (!q) continue;
+      const cabe = r === 'oro' ? q : Math.max(0, Math.min(q, cap - estado.eco.rec[r]));
+      estado.eco.rec[r] += cabe; perdido += q - cabe;
+    }
+    avisar(`🐪 Llega la caravana de ${v.de}: ${textoRec(v.carga)}${perdido > 0 ? ` (no cabían ${Math.round(perdido)} en el almacén)` : ''}.`, 'bien');
+  }
+}
+/** v0.45: dibujo de una caravana (animal de carga con fardos). */
+function dibujarEnvio(v: TR.Envio) {
+  const p = TR.posicion(v), [sx, sy] = aPantalla(cam, p.x, p.y);
+  if (sx < -30 || sy < -30 || sx > cam.W + 30 || sy > cam.H + 30) return;
+  const k = Math.max(1, cam.s / TS) * 0.9, izq = v.hasta.x < v.desde.x, pasoA = Math.floor(performance.now() / 200 + v.id) % 2;
+  const R2 = (c: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + (izq ? -x - w : x) * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); };
+  ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(sx, sy, 8 * k, 2 * k, 0, 0, Math.PI * 2); ctx.fill();
+  R2('#20180f', -8, -12, 15, 8); R2('#c8a060', -7, -11, 13, 6); // cuerpo del saurio de carga
+  R2('#20180f', 6, -16, 5, 6); R2('#c8a060', 7, -15, 3, 4); R2('#20180f', 9, -14, 1, 1); // cabeza
+  R2('#20180f', -6, -5, 2, 5 - pasoA); R2('#20180f', 3, -5, 2, 4 + pasoA); // patas
+  R2('#20180f', -7, -19, 12, 8); R2('#8a5a2a', -6, -18, 5, 6); R2('#b8322e', -1, -18, 5, 6); R2('#f2c230', -5, -16, 3, 1); // fardos
+}
+/** v0.45: avanza la mejora del castillo (solo con los materiales llevados y obreros trabajando en ella). */
+function avanzarCastillo(dt: number) {
+  const c = estado.ciudad, m = c?.mejora;
+  if (!c || !m) return;
+  m.obra -= dt * TC.ritmoObras(estado.eco) * E.ritmoObra(estado.eco, OB.ID_CASTILLO, m.falta);
+  if (m.obra > 0) return;
+  c.mejora = undefined;
+  const sig = E.CASTILLO[c.nivel];
+  if (!sig) return;
+  const antes = rangoRey().titulo;
+  c.nivel++; c.radio = sig.radio; A.sonar('victoria'); avisar(`¡${c.nombre} ahora es ${KS.nombreCastillo(c.nivel)} (nivel ${c.nivel})! Tu territorio crece.`);
+  const ahora = rangoRey().titulo;
+  if (ahora !== antes) setTimeout(() => avisar(`👑 ¡Te nombran ${ahora}!`, 'bien'), 1200);
+  firmaPanel = '';
+}
+/** v0.45: texto del estado de una obra (materiales por llevar y obreros trabajando). */
+function textoObra(id: number, falta?: Coste) {
+  const n = OB.trabajando(estado.eco, id), lleva = (estado.eco.obreros ?? []).filter((o) => o.obj === id && o.estado === 'lleva').length;
+  if (falta && !OB.vacia(falta)) return `🧱 Faltan por llevar: ${E.RECURSOS.filter((r) => falta[r]).map((r) => `${Math.ceil(falta[r]!)} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ')}${lleva ? ` · ${lleva} obrero${lleva > 1 ? 's' : ''} de camino` : ' · esperando obreros libres'}`;
+  return n ? `🔨 ${n} obrero${n > 1 ? 's' : ''} construyendo` : '⏳ Materiales listos: esperando obreros libres';
+}
 function construir(tipo: TipoEd, x: number, y: number) {
   const no = motivoNoColocar(tipo, x, y);
   if (no) { avisar(no); return false; }
   const d = E.DEF[tipo];
   E.pagar(estado.eco, d.coste);
-  estado.eco.edificios.push({ id: estado.eco.sigId++, asig: 0, tipo, x, y, nivel: 1, obra: d.obra, obraTotal: d.obra, factor: E.factorTerreno(tipo, x, y, M.tipoEn) });
+  estado.eco.edificios.push({ id: estado.eco.sigId++, asig: 0, tipo, x, y, nivel: 1, obra: d.obra, obraTotal: d.obra, factor: E.factorTerreno(tipo, x, y, M.tipoEn), falta: E.materiales(d.coste) });
   if (tipo === 'mina_yac') { const q = vetaPara(x, y); const nb = estado.eco.edificios[estado.eco.edificios.length - 1]; if (typeof q !== 'string') { nb.yac = { clave: q.clave, kind: q.kind, riq: q.riq, x: q.x, y: q.y }; avisar(`⛏ Mina sobre ${MN.INFO[q.kind].nombre.toLowerCase()} (${MN.RIQUEZA[q.riq].toLowerCase()}). Asígnale mineros y ten madera para los puntales.`, 'bien'); } }
   { const m = SO.hecho(estado.sociedad, { t: 'construir', tipo }); if (m) avisar(m, 'mal'); }
   if (d.trabajadores && E.libres(estado.eco) > 0) avisar('👷 Asigna trabajadores al edificio (+ / −) o pulsa «Repartir solos» en el castillo.', '');
@@ -2761,27 +2884,29 @@ function pintarPanel() {
   if (seleccion !== 'castillo' && !b) { p.hidden = true; seleccion = null; return; }
   p.hidden = false;
   // progreso de obra (sin repintar todo)
-  if (b && b.obra > 0) { const bar = document.getElementById('obra-barra'); if (bar) bar.style.width = `${Math.round((1 - b.obra / b.obraTotal) * 100)}%`; }
+  if (estado.ciudad?.mejora) { const m = estado.ciudad.mejora, bar = document.getElementById('obra-barra-c'), oe = document.getElementById('obra-estado-c'); if (bar) bar.style.width = `${Math.round((1 - m.obra / m.obraTotal) * 100)}%`; if (oe) oe.textContent = textoObra(OB.ID_CASTILLO, m.falta); }
+  if (b && b.obra > 0) { const bar = document.getElementById('obra-barra'); if (bar) bar.style.width = `${Math.round((1 - b.obra / b.obraTotal) * 100)}%`; const oe = document.getElementById('obra-estado'); if (oe) oe.textContent = textoObra(b.id, b.falta); }
   const ef = E.eficiencia(eco);
   let firma: string;
   let html: string;
   if (!b) {
     const sig = E.CASTILLO[c.nivel];
-    firma = `c${c.nivel}${sig ? +E.puedePagar(eco, sig.coste) : ''}${Math.floor(eco.poblacion)}${E.vivienda(eco, c)}${E.trabajadoresNecesarios(eco)}-${E.libres(eco)}${B.tieneCriadero(eco) ? '' : firmaEstablo()}`;
+    firma = `c${c.nivel}${c.mejora ? 'm' : ''}${sig ? +E.puedePagar(eco, sig.coste) : ''}${Math.floor(eco.poblacion)}${E.vivienda(eco, c)}${E.trabajadoresNecesarios(eco)}-${E.libres(eco)}${B.tieneCriadero(eco) ? '' : firmaEstablo()}`;
     html = `<h3>${KS.nombreCastillo(c.nivel)} de ${c.nombre}</h3><p class="sub">Nivel ${c.nivel} de ${E.NIVELES_CASTILLO} · territorio de ${c.radio} casillas</p>
       <div class="dato">Soberano <b>${rangoRey().titulo}</b></div>${KS.proximoRango(c.nivel, controlActual()) ? `<p class="nota">${KS.proximoRango(c.nivel, controlActual())}</p>` : ''}
       <div class="dato">Población <b>${eco.poblacion} / ${E.vivienda(eco, c)}</b></div>
       <div class="dato">Ciudadanos <b>${Math.floor(eco.poblacion)}</b> · colocados <b>${E.asignados(eco)}</b> · <b style="color:${E.libres(eco) ? '#ffcf9a' : '#9fdc7a'}">${E.libres(eco)} sin trabajo</b> <button data-acc="repartir">Repartir solos</button></div>
       <div class="dato">Impuestos <b>+${(eco.poblacion * 0.6 + c.nivel * 5).toFixed(0)} oro/min</b></div>
       <div class="dato">Almacenaje <b>${E.capacidad(eco, c)}</b> de cada recurso</div>
-      ${sig ? `<div class="dato">Siguiente: <b>${KS.nombreCastillo(c.nivel + 1)}</b></div>${requisitosCastilloHtml(c)}<div class="acciones"><button data-acc="mejorar-castillo" data-test="mejorar-castillo" ${E.puedePagar(eco, sig.coste) && !E.motivoNoCastillo(eco, c) ? '' : 'disabled'}>Mejorar a nivel ${c.nivel + 1} (territorio ${sig.radio})</button><div class="costes">${costeHtml(sig.coste)}</div></div>` : '<p class="sub">Nivel máximo</p>'}${B.tieneCriadero(eco) ? '' : `<h3 style="margin-top:10px;font-size:17px">Corral del castillo</h3>${panelBestias()}`}`;
+      <div class="dato">👷 Obreros <b>${(eco.obreros ?? []).length}</b> · ${(eco.obreros ?? []).filter((o) => o.estado !== 'libre').length} ocupados</div>
+      ${c.mejora ? `<div class="dato">🏗 <b>Ampliando el castillo…</b></div><div class="progreso"><div id="obra-barra-c" style="width:${Math.round((1 - c.mejora.obra / c.mejora.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado-c">${textoObra(OB.ID_CASTILLO, c.mejora.falta)}</div>` : sig ? `<div class="dato">Siguiente: <b>${KS.nombreCastillo(c.nivel + 1)}</b></div>${requisitosCastilloHtml(c)}<div class="acciones"><button data-acc="mejorar-castillo" data-test="mejorar-castillo" ${E.puedePagar(eco, sig.coste) && !E.motivoNoCastillo(eco, c) ? '' : 'disabled'}>Mejorar a nivel ${c.nivel + 1} (territorio ${sig.radio})</button><div class="costes">${costeHtml(sig.coste)}</div></div>` : '<p class="sub">Nivel máximo</p>'}${B.tieneCriadero(eco) ? '' : `<h3 style="margin-top:10px;font-size:17px">Corral del castillo</h3>${panelBestias()}`}`;
   } else {
     const d = E.DEF[b.tipo];
     const prod = E.produccionEd(b, E.eraDe(eco)) * ef;
     const sigCoste = b.nivel < E.NIVEL_MAX ? E.costeMejora(b.tipo, b.nivel) : null;
     firma = `${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}`;
     let cuerpo = '';
-    if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div>`;
+    if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado">${textoObra(b.id, b.falta)}</div>`;
     else {
       if (b.yac) { const v = b.yac as unknown as MN.VetaMina, rest = MN.quedan(estado.minas, v), cer = estado.minas.cerradas[b.id]; cuerpo += `<div class="dato">${MN.INFO[v.kind].icono} <b>${MN.INFO[v.kind].nombre}</b> · ${MN.RIQUEZA[v.riq]} · profundidad ${MN.PROFUNDIDAD(b.nivel)} m</div><div class="dato" style="color:${(eco.picosMin?.[b.id] ?? 0) >= (b.asig ?? 0) ? '#9fdc7a' : '#ffcf9a'}">⛏ Picos de minero <b>${eco.picosMin?.[b.id] ?? 0} / ${b.asig ?? 0}</b> · cada minero necesita un ${MI.PICOS[MI.MINERALES[v.kind].tier].nombre.toLowerCase()} o mejor (se fabrican en la Mochila, U)</div><div class="dato">Reserva <b>${Math.floor(rest)} / ${MN.reservaDe(v.riq)}</b> · extrae <b>${(MN.produccionMina(b.nivel, v, E.eraDe(eco)) * E.efEd(eco, b) * E.logistica(eco, c, b)).toFixed(1)}/min</b> · puntales <b>${MN.puntales(b.nivel).toFixed(1)} madera/min</b></div>${cer ? `<div class="dato" style="color:#ff8a70">💥 Galería cerrada ${Math.ceil(cer)} s</div>` : rest <= 0 ? '<div class="dato" style="color:#ff8a70">⛏ Yacimiento agotado: puedes demolerla.</div>' : ''}`; }
       if (d.produce) cuerpo += `<div class="dato">Produce <b>${prod.toFixed(1)} ${E.NOMBRE_RECURSO[d.produce.r].toLowerCase()}/min</b></div><div class="dato">Terreno <b>${Math.round(b.factor * 100)}%</b> · eficiencia <b>${Math.round(ef * 100)}%</b></div>`;
@@ -2800,7 +2925,7 @@ function pintarPanel() {
             const col = et === 'barato' ? '#9fdc7a' : et === 'caro' ? '#ff8a70' : '#e8dfc8';
             return `<div class="fila-m"><img src="${iconoRecurso[r]}" alt=""><span>${E.NOMBRE_RECURSO[r]} <b class="cot" style="color:${col}" title="${et}">${tend} ×${f.toFixed(2)}</b></span>
           <button data-acc="comprar" data-r="${r}" title="Pagas ${E.precioMercado(eco, r, 50, true, f)} oro">+50</button><button data-acc="vender" data-r="${r}" title="Te dan ${E.precioMercado(eco, r, 50, false, f)} oro">−50</button></div>`;
-          }).join('')}<p class="sub">Los precios cambian cada 10 min y son los mismos para todos los reinos: compra cuando esté verde (barato) y vende cuando esté rojo (caro). Vender da la mitad.</p></div>`;
+          }).join('')}<p class="sub">Los precios cambian cada 10 min y son los mismos para todos los reinos: compra cuando esté verde (barato) y vende cuando esté rojo (caro). Vender da la mitad.</p>${(() => { const pm = puebloMercader(); if (!pm || !estado.ciudad) return ''; const d = Math.hypot(pm.x - estado.ciudad.x, pm.y - estado.ciudad.y); return `<p class="nota">🐪 Nada llega por arte de magia: lo que compras (o el oro de lo que vendes) lo trae una caravana desde <b>${pm.nombre}</b>, a unos <b>${tiempoTexto(Math.max(TR.DUR_MIN, d / TR.velCaravana(E.eraDe(eco))))}</b> de viaje.</p>`; })()}</div>`;
         })();
       if (sigCoste) cuerpo += `<div class="acciones"><button data-acc="mejorar" data-test="mejorar" ${E.puedePagar(eco, sigCoste) ? '' : 'disabled'}>Mejorar a nivel ${b.nivel + 1}</button><div class="costes">${costeHtml(sigCoste)}</div></div>`;
     }
@@ -2858,17 +2983,18 @@ $('panel-ed').addEventListener('click', (e) => {
       const sig = E.CASTILLO[c.nivel];
       const faltaC = E.motivoNoCastillo(eco, c);
       if (faltaC) { avisar(`Para mejorar el castillo necesitas: ${faltaC}.`, 'mal'); break; }
+      if (c.mejora) { avisar('El castillo ya está en obras: espera a que los obreros terminen.', 'mal'); break; }
       if (sig && E.pagar(eco, sig.coste)) {
-        const antes = rangoRey().titulo;
-        c.nivel++; c.radio = sig.radio; A.sonar('victoria'); avisar(`¡${c.nombre} ahora es ${KS.nombreCastillo(c.nivel)} (nivel ${c.nivel})! Tu territorio crece.`);
-        const ahora = rangoRey().titulo;
-        if (ahora !== antes) setTimeout(() => avisar(`👑 ¡Te nombran ${ahora}!`, 'bien'), 1200);
+        // v0.45: la mejora la hacen los obreros (llevan los materiales y construyen); al terminar sube de nivel
+        const t = 20 + 8 * c.nivel;
+        c.mejora = { falta: E.materiales(sig.coste), obra: t, obraTotal: t };
+        A.sonar('construir'); avisar('🏗 Obras en el castillo: los obreros llevarán los materiales y lo ampliarán.');
         firmaPanel = '';
       }
       break;
     }
     case 'mejorar':
-      if (b && b.nivel < E.NIVEL_MAX && E.pagar(eco, E.costeMejora(b.tipo, b.nivel))) { b.nivel++; b.obraTotal = b.obra = E.obraMejora(b.tipo, b.nivel); A.sonar('construir'); }
+      if (b && b.nivel < E.NIVEL_MAX && E.pagar(eco, E.costeMejora(b.tipo, b.nivel))) { b.falta = E.materiales(E.costeMejora(b.tipo, b.nivel)); b.nivel++; b.obraTotal = b.obra = E.obraMejora(b.tipo, b.nivel); A.sonar('construir'); }
       break;
     case 'entrenar': {
       const t = el.dataset.u as TipoU;
@@ -2903,7 +3029,7 @@ $('panel-ed').addEventListener('click', (e) => {
       break;
     case 'comprar':
     case 'vender':
-      if (E.comerciar(eco, c, el.dataset.r as Recurso, 50, el.dataset.acc === 'comprar', MG.factorGlobal(el.dataset.r as Recurso, Date.now()))) A.sonar('monedas');
+      if (comerciarConCaravana(el.dataset.r as Recurso, 50, el.dataset.acc === 'comprar')) A.sonar('monedas');
       else avisar(el.dataset.acc === 'comprar' ? 'No te llega el oro (o el almacén está lleno).' : 'No tienes 50 para vender.');
       break;
   }
@@ -2958,11 +3084,15 @@ function actualizar(dt: number) {
     vidaSocial(dt);
     if (!$('dlg-mochila').hidden) pintarMochila();
     if (estado.ciudad) {
-      estado.eco.rec.oro += (IM.ingresoComercio(estado.imperios, E.tierCastillo(estado.ciudad.nivel)) * dt) / 60;
-      const tr = IM.tributoTotal(estado.influencia), cap = E.capacidad(estado.eco, estado.ciudad);
-      estado.eco.rec.oro += (tr.oro * dt) / 60;
-      estado.eco.rec.hierro = Math.min(cap, estado.eco.rec.hierro + (tr.hierro * dt) / 60);
-      estado.eco.rec.comida = Math.min(cap, estado.eco.rec.comida + (tr.comida * dt) / 60);
+      // v0.45: el comercio y los tributos se juntan en su origen y llegan en caravana (ver actualizarCaravanas)
+      const nv = E.tierCastillo(estado.ciudad.nivel);
+      for (const d of IM.IMPERIOS) { const o = IM.ingresoDe(d, estado.imperios[d.id], nv); if (o > 0) TR.acumular(estado.transporte, 'comercio:' + d.id, d.nombre, IM.capital(d), { oro: (o * dt) / 60 }); }
+      for (const clave of Object.keys(estado.influencia)) {
+        const q = IM.plazaDe(clave);
+        if (!q) continue;
+        const x = IM.tributoPlaza(q.d, q.p.capital);
+        TR.acumular(estado.transporte, 'tributo:' + clave, q.p.nombre, q.p, { oro: (x.oro * dt) / 60, hierro: ((x.hierro ?? 0) * dt) / 60, comida: ((x.comida ?? 0) * dt) / 60 });
+      }
     }
     if (!$('dlg-imperios').hidden) pintarImperios();
   }
@@ -3013,6 +3143,7 @@ function actualizar(dt: number) {
   }
 
   actualizarClima();
+  if (estado.ciudad) { OB.actualizarObreros(estado.eco, estado.ciudad, dt); avanzarCastillo(dt); actualizarCaravanas(dt); }
   if (estado.ciudad)
     for (const a of E.simular(estado.eco, estado.ciudad, dt)) {
       if (/terminad|mejorad/.test(a)) A.sonar('terminado', 0.8, 400);
@@ -3027,7 +3158,7 @@ function actualizar(dt: number) {
   }
   estado.eco.fieras = estado.establo.lista.length;
   const ex = B.extrasRey(estado.establo);
-  { const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida, ataque: ex.ataque + nv.ataque + eq.ataque }; if (eq.oro) estado.eco.rec.oro += (eq.oro * dt) / 60; }
+  { const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida, ataque: ex.ataque + nv.ataque + eq.ataque };  }
   actualizarHeroes(dt);
   estado.mil.rey.vida = Math.min(estado.mil.rey.vida, C.vidaRey(estado.mil));
   actualizarCombate(dt);
@@ -3198,6 +3329,8 @@ function dibujar() {
     objs.push({ y: v.y + 1.5, f: () => dibujarCastilloAjeno(v) });
   }
   for (const b of estado.eco.edificios) objs.push({ y: b.y + 2, f: () => { dibujarEdificio(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
+  if (cam.s >= 4 && estado.ciudad) for (const o of estado.eco.obreros ?? []) objs.push({ y: o.y, f: () => dibujarObrero(o) });
+  if (cam.s >= 2) for (const v of estado.transporte.envios) objs.push({ y: TR.posicion(v).y, f: () => dibujarEnvio(v) });
   if (cam.s >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); objs.push({ y: p.ruta[i][1], f: () => dibujarCiudadano(p) }); } }
   for (const u of estado.mil.unidades) objs.push({ y: u.y, f: () => dibujarUnidad(u) });
   for (const { d, p } of poblacionesVisibles()) objs.push({ y: p.y + 1.5, f: () => dibujarImperio(d, p) });
@@ -3526,7 +3659,8 @@ function pasoTomado(clave: string) {
 }
 function actualizarPasos(dt: number) {
   const n = misPasos();
-  if (n) estado.eco.rec.oro += n * P.RENTA_ORO_MIN * dt / 60;
+  // v0.45: la renta de cada paso viaja en caravana desde el paso
+  if (n) for (const p of duenosPasos.values()) if (p.dueno === yoUid()) { const [i, j] = p.clave.slice(5).split(',').map(Number); TR.acumular(estado.transporte, 'paso:' + p.clave, 'tu paso', { x: (i + 0.5) * P.CELDA_PASO, y: (j + 0.5) * P.CELDA_PASO }, { oro: (P.RENTA_ORO_MIN * dt) / 60 }); }
   const t = performance.now();
   if (N.nubeConfigurada && N.cuentaActual() && t - pasosT > 60000) void refrescarPasos();
   if (t - peajeT < 1500 || !N.cuentaActual()) return;
@@ -4626,7 +4760,7 @@ function defenderMina(q: { b: E.Edificio; a: MN.AlertaMina }) {
     salir: (res) => {
       enCueva = false; teclas.clear();
       if (res.muerto) { m.rey.vida = C.vidaRey(m) * 0.3; avisar('☠ Caes defendiendo la mina. La alerta sigue en pie.', 'mal'); }
-      else if (res.victoria) { delete estado.minas.alertas[q.b.id]; estado.eco.rec.oro += 40 * q.a.prof; avisar(`🛡 ¡Has salvado a los mineros! (+${40 * q.a.prof} de oro de recompensa)`, 'bien'); }
+      else if (res.victoria) { delete estado.minas.alertas[q.b.id]; avisar('🛡 ¡Has salvado a los mineros! La mina vuelve a trabajar.', 'bien'); }
       firmaPanel = ''; firmaMochila = ''; guardar();
     },
   });
@@ -4855,13 +4989,9 @@ function contextoGuia(): G.Contexto {
 function revisarGuia() {
   const hechos = G.comprobar(estado.guia, contextoGuia());
   if (!hechos.length) return;
-  for (const p of hechos) G.cobrar(estado.eco, p.recompensa);
   const ultimo = hechos[hechos.length - 1];
-  const total: Coste = {};
-  for (const p of hechos) for (const r of E.RECURSOS) if (p.recompensa[r]) total[r] = (total[r] ?? 0) + p.recompensa[r]!;
-  const premio = E.RECURSOS.filter((r) => total[r]).map((r) => `+${total[r]} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ');
   A.sonar('objetivo');
-  avisar(G.terminada(estado.guia) ? `¡Guía completada! ${premio}. El reino es tuyo.` : `✔ ${ultimo.titulo} · ${premio}`);
+  avisar(G.terminada(estado.guia) ? '¡Guía completada! El reino es tuyo.' : `✔ ${ultimo.titulo}`);
   firmaGuia = '';
   guardar();
 }
@@ -4882,8 +5012,7 @@ function pintarGuia() {
     ? `<button data-guia="mostrar" data-test="guia-mostrar">Guía ${g.paso + 1}/${G.PASOS.length}: ${p.titulo}</button>`
     : `<div class="cab"><b>Objetivo ${g.paso + 1} de ${G.PASOS.length}</b><button data-guia="ocultar" title="Plegar">–</button></div>
        <div class="pasos"><div style="width:${(g.paso / G.PASOS.length) * 100}%"></div></div>
-       <div class="obj">${p.titulo}</div><p>${p.texto}</p>
-       <div class="premio">Recompensa ${costeHtml(p.recompensa)}</div>`;
+       <div class="obj">${p.titulo}</div><p>${p.texto}</p>`;
 }
 $('guia').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-guia]');
@@ -5313,11 +5442,12 @@ async function iniciar() {
   guardarNube: () => guardarNube(true),
   cuenta: () => N.cuentaActual(),
   construir: (t: TipoEd, x: number, y: number) => construir(t, x, y),
+  comerciar: (r: Recurso, n: number, comprar: boolean) => comerciarConCaravana(r, n, comprar),
   motivo: (t: TipoEd, x: number, y: number) => motivoNoColocar(t, x, y),
   colocar: (t: TipoEd | null) => { if (t) { abrirMenu(); elegirEdificio(t); } else colocando = null; },
   raton: (x: number, y: number) => { raton = { x, y }; },
   seleccionar: (s: number | 'castillo' | null) => seleccionar(s),
-  simular: (seg: number) => { for (let t = 0; t < seg; t += 1) E.simular(estado.eco, estado.ciudad!, 1); },
+  simular: (seg: number) => { for (let t = 0; t < seg; t += 1) { OB.actualizarObreros(estado.eco, estado.ciudad!, 1); avanzarCastillo(1); E.simular(estado.eco, estado.ciudad!, 1); } },
   mil: () => estado.mil,
   C,
   combatir: (seg: number) => { for (let t = 0; t < seg; t += 0.1) { actualizarCombate(0.1); if (estado.ciudad) E.simular(estado.eco, estado.ciudad, 0.1); } },
@@ -5434,7 +5564,7 @@ function vidaSocial(dt: number) {
   eco.ajusteAnimo = SO.causas(so, eco).reduce((a, x) => a + x.valor, 0);
   eco.prodMult = SO.factorTrabajo(so) * (so.disturbios > 0 ? 0.5 : 1);
   eco.carneMult = SO.factorCarne(so);
-  eco.oroMult = SO.suma(so, 'oro');
+  eco.oroMult = SO.suma(so, 'oro') + H.bonoEquipo(estado.reino).oro; // v0.45: el amuleto del mercader sube los impuestos (no crea oro)
   eco.comidaMult = SO.suma(so, 'comida');
   eco.consumoMult = SO.suma(so, 'consumo');
   eco.ataqueMult = SO.suma(so, 'ataque');

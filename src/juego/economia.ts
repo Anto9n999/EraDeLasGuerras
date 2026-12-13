@@ -202,9 +202,11 @@ export const DEF: Record<TipoEd, DefEd> = {
 export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta'];
 export const NIVEL_MAX = 3;
 
-export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: veta que explota una mina de extracción */ yac?: { clave: string; kind: string; riq: number; x: number; y: number }; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number }
-export interface Ciudad { nombre: string; x: number; y: number; radio: number; nivel: number }
-export interface Economia { rec: Record<Recurso, number>; poblacion: number; edificios: Edificio[]; sigId: number; crece: number; soldados?: number; fieras?: number; era?: number; /** casillas de camino (claves de caminos.ts) */ caminos?: number[]; /** v0.24: puentes y túneles (claves) */ puentes?: number[]; /** v0.24: vías de tren a otras ciudades */ vias?: { x: number; y: number; nombre: string }[]; /** v0.21: árbol tecnológico */ tec?: Investigacion; /** v0.26b: reliquias conseguidas */ reliquias?: string[]; /** v1.4: ajuste de ánimo (horario, hambre, religión…) y multiplicador de producción; los pone main.ts */ ajusteAnimo?: number; carneMult?: number; /** dogmas: bonos de oro, comida y consumo (0 = sin cambio) */ oroMult?: number; /** v1.4: edificios en llamas (no producen) */ fuegos?: number[]; /** v1.5: mineros con pico adecuado por mina (lo pone main.ts); sin definir = sin límite */ picosMin?: Record<number, number>; ataqueMult?: number; comidaMult?: number; consumoMult?: number; prodMult?: number }
+export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: veta que explota una mina de extracción */ yac?: { clave: string; kind: string; riq: number; x: number; y: number }; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number; /** v0.45: materiales que aún tienen que llevar los obreros (obras.ts) */ falta?: Partial<Record<Recurso, number>> }
+/** v0.45: un obrero de la ciudad (obras.ts): carga materiales, los lleva a la obra y construye. */
+export interface Obrero { id: number; x: number; y: number; estado: 'libre' | 'lleva' | 'va' | 'obra' | 'vuelve'; obj?: number; carga?: Partial<Record<Recurso, number>> }
+export interface Ciudad { nombre: string; x: number; y: number; radio: number; nivel: number; /** v0.45: mejora del castillo en obras (materiales por llevar y tiempo) */ mejora?: { falta?: Partial<Record<Recurso, number>>; obra: number; obraTotal: number } }
+export interface Economia { rec: Record<Recurso, number>; poblacion: number; edificios: Edificio[]; sigId: number; crece: number; soldados?: number; fieras?: number; era?: number; /** casillas de camino (claves de caminos.ts) */ caminos?: number[]; /** v0.24: puentes y túneles (claves) */ puentes?: number[]; /** v0.24: vías de tren a otras ciudades */ vias?: { x: number; y: number; nombre: string }[]; /** v0.21: árbol tecnológico */ tec?: Investigacion; /** v0.26b: reliquias conseguidas */ reliquias?: string[]; /** v1.4: ajuste de ánimo (horario, hambre, religión…) y multiplicador de producción; los pone main.ts */ ajusteAnimo?: number; carneMult?: number; /** dogmas: bonos de oro, comida y consumo (0 = sin cambio) */ oroMult?: number; /** v1.4: edificios en llamas (no producen) */ fuegos?: number[]; /** v1.5: mineros con pico adecuado por mina (lo pone main.ts); sin definir = sin límite */ picosMin?: Record<number, number>; ataqueMult?: number; comidaMult?: number; consumoMult?: number; prodMult?: number; /** v0.45: obreros (sin definir = las obras avanzan solas, como antes: tests y simulaciones) */ obreros?: Obrero[] }
 
 /** v1.8: el castillo tiene 15 niveles: 3 por era, cada uno con su aspecto. Pedir materiales de varias cadenas (minas, fundición,
  *  latonería, éter…) y edificios concretos obliga a desarrollar la ciudad entre mejora y mejora. */
@@ -491,13 +493,27 @@ export function felicidad(e: Economia) {
 /** Impuestos: menos si la gente está descontenta (por debajo de 60); hasta +10 % si está muy contenta (90-100). */
 export const factorFelicidad = (e: Economia) => { const f = felicidad(e); return f >= 60 ? 1 + Math.max(0, f - 90) / 100 : 0.5 + f / 120; };
 
+/** v0.45: a qué ritmo avanza una obra: 0 si faltan materiales o no hay obreros en ella; 1 con uno, +50 % por cada otro (máx. 3).
+ *  Sin obreros definidos (tests antiguos, simulaciones) avanza sola como antes. */
+export function ritmoObra(e: Economia, id: number, falta?: Partial<Record<Recurso, number>>) {
+  if (!e.obreros) return 1;
+  if (falta && Object.values(falta).some((v) => (v ?? 0) > 0)) return 0;
+  const n = Math.min(3, e.obreros.filter((o) => o.estado === 'obra' && o.obj === id).length);
+  return n ? 1 + 0.5 * (n - 1) : 0;
+}
+/** v0.45: materiales que hay que llevar a una obra (copia del coste, sin ceros). */
+export function materiales(c: Coste): Partial<Record<Recurso, number>> | undefined {
+  const o: Partial<Record<Recurso, number>> = {};
+  for (const r of RECURSOS) if ((c[r] ?? 0) > 0 && r !== 'oro') o[r] = c[r];
+  return Object.keys(o).length ? o : undefined;
+}
 /** Avanza la simulación dt segundos. Devuelve mensajes para el jugador. */
 export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   const avisos: string[] = [];
   for (const r of RECURSOS) if (!(e.rec[r] >= 0)) e.rec[r] = 0; // partidas antiguas: recursos nuevos a 0
   for (const b of e.edificios)
     if (b.obra > 0) {
-      b.obra -= dt * TC.ritmoObras(e) * heroeObras;
+      b.obra -= dt * TC.ritmoObras(e) * heroeObras * ritmoObra(e, b.id, b.falta);
       if (b.obra <= 0) {
         b.obra = 0;
         avisos.push(b.nivel > 1 ? `${DEF[b.tipo].nombre} mejorado a nivel ${b.nivel}` : `${DEF[b.tipo].nombre} terminado`);

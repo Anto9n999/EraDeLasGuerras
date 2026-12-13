@@ -172,12 +172,13 @@ export function hacer(a: AccionImp, d: ImperioDef, r: RelImperio, ahora: number)
 /** Oro por minuto de las rutas comerciales abiertas. */
 export function ingresoComercio(e: EstadoImperios, nivelCiudad: number): number {
   let o = 0;
-  for (const d of IMPERIOS) {
-    const r = e[d.id];
-    if (!r || !sirve(r)) continue;
-    o += (d.vocacion === 'comercial' ? 10 : 4) * (1 + 0.15 * (nivelCiudad - 1)) * (r.pacto === 'alianza' ? 1.5 : 1);
-  }
+  for (const d of IMPERIOS) o += ingresoDe(d, e[d.id], nivelCiudad);
   return o;
+}
+/** v0.45: oro por minuto que te paga UN imperio por el tratado (viaja en caravana desde su capital). */
+export function ingresoDe(d: ImperioDef, r: RelImperio | undefined, nivelCiudad: number): number {
+  if (!r || !sirve(r)) return 0;
+  return (d.vocacion === 'comercial' ? 10 : 4) * (1 + 0.15 * (nivelCiudad - 1)) * (r.pacto === 'alianza' ? 1.5 : 1);
 }
 /** Defensa extra que aportan los aliados (los militares, mucho más). */
 export function defensaAliados(e: EstadoImperios, nivelCiudad: number): number {
