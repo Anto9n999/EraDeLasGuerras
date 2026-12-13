@@ -1,5 +1,6 @@
 import * as M from './mundo/mundo';
 import { T } from './mundo/mundo';
+await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de calcular el punto de inicio
 const INICIO = M.inicio();
 import { crearTodo, rey as spritesRey, reyPiel, PIELES_REY, TS, habitante, NUM_HABITANTES } from './render/sprites';
 import { crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H } from './render/edificios';

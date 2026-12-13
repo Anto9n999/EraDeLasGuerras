@@ -124,21 +124,47 @@ interface SegRio { ax: number; ay: number; bx: number; by: number; w: number; lv
 interface Lago { x: number; y: number; r: number; h: number; celdas: number }
 /** Cauce de una celda de río (para los tests): de qué celda a cuál vierte y a qué nivel entra y sale. */
 export interface Cauce { k: number; d: number; ini: number; fin: number; fuente: 'monte' | 'lago' | 'afluente' }
-let hidro: { porChunk: Map<number, SegRio[]>; superficie: Float32Array; lagos: Lago[]; cauces: Cauce[]; mar: Uint8Array } | null = null;
+type Hidro = { porChunk: Map<number, SegRio[]>; superficie: Float32Array; lagos: Lago[]; cauces: Cauce[]; mar: Uint8Array };
+let hidro: Hidro | null = null;
 export const FUENTE_MONTE = 5;
 const PROF_LAGO = 2.2, SEP_LAGOS = 12, UMBRAL_RIO = 30, PENDIENTE_VALLE = 0.25, BANDA_VALLE = 12;
+// v1.9.1: toda la hidrografía (ríos y lagos: lo más caro del arranque) se guarda en el navegador (IndexedDB, que
+// admite Map y arrays tal cual) y se recupera con `precargarHidrografia()` antes de generar el mundo. Subir HID_V si cambia el relieve.
+const HID_V = 1;
+const claveHid = () => `hidro:${HID_V}:${SEMILLA}:${ANCHO}:${ALTO}`;
+function abrirBD(): Promise<IDBDatabase> {
+  return new Promise((ok, mal) => {
+    const rq = indexedDB.open('era-cache', 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore('v');
+    rq.onsuccess = () => ok(rq.result); rq.onerror = () => mal(rq.error);
+  });
+}
+export async function precargarHidrografia() {
+  if (hidro || typeof indexedDB === 'undefined') return;
+  try {
+    const db = await abrirBD();
+    const r = await new Promise<unknown>((ok) => { const g = db.transaction('v').objectStore('v').get(claveHid()); g.onsuccess = () => ok(g.result); g.onerror = () => ok(null); });
+    const o = r as Hidro | null;
+    if (!hidro && o && o.porChunk instanceof Map && o.superficie instanceof Float32Array && Array.isArray(o.lagos) && Array.isArray(o.cauces) && o.mar instanceof Uint8Array) hidro = o;
+  } catch { /* sin almacenamiento: se calcula */ }
+}
+async function guardarHidro(h: Hidro) {
+  if (typeof indexedDB === 'undefined') return;
+  try { (await abrirBD()).transaction('v', 'readwrite').objectStore('v').put(h, claveHid()); } catch { /* nada */ }
+}
 /**
  * Relleno por prioridad desde el mar («priority-flood»): cada celda sabe a qué vecina vierte y el agua siempre acaba
  * en el mar. Las hondonadas se llenan hasta su punto de desbordamiento: las hondas (y separadas) son LAGOS.
  */
 function hidrografia() {
   if (hidro) return hidro;
-  const n = GW * GH, hc = new Float32Array(n), mar = new Uint8Array(n);
+  const n = GW * GH, hc = new Float32Array(n), mar = new Uint8Array(n), hum = new Float32Array(n);
   for (let j = 0; j < GH; j++)
     for (let i = 0; i < GW; i++) {
       const x = i * CR + CR / 2, y = j * CR + CR / 2, c = continente(x, y);
       mar[j * GW + i] = c < 0.5 ? 1 : 0;
       hc[j * GW + i] = c < 0.5 ? -1 : alturaBase(x, y, c);
+      if (c >= 0.5) hum[j * GW + i] = humedad(x, y);
     }
   const lleno = new Float32Array(n).fill(Infinity), recibe = new Int32Array(n).fill(-1), hecho = new Uint8Array(n);
   // montón binario por altura rellenada
@@ -204,8 +230,7 @@ function hidrografia() {
   for (let o = orden.length - 1; o >= 0; o--) {
     const k = orden[o];
     if (mar[k]) continue;
-    const x = (k % GW) * CR + CR / 2, y = Math.floor(k / GW) * CR + CR / 2;
-    const lluvia = 0.5 + humedad(x, y);
+    const lluvia = 0.5 + hum[k];
     total[k] += lluvia;
     if (hc[k] >= FUENTE_MONTE) fuente[k] += lluvia;
     if (esLago(k)) fuente[k] += UMBRAL_RIO; // un lago siempre desagua por un río
@@ -280,7 +305,9 @@ function hidrografia() {
       indexar(sg, Math.min(sg.ax, sg.bx) - m, Math.min(sg.ay, sg.by) - m, Math.max(sg.ax, sg.bx) + m, Math.max(sg.ay, sg.by) + m);
     }
   }
-  return (hidro = { porChunk, superficie, lagos, cauces, mar });
+  hidro = { porChunk, superficie, lagos, cauces, mar };
+  void guardarHidro(hidro);
+  return hidro;
 }
 /** Para los tests y las vistas: los lagos del mundo. */
 export const lagosDelMundo = () => hidrografia().lagos;

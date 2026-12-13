@@ -71,10 +71,42 @@ function rocaDe(suelo: number, nivel: number): Roca {
 
 // ---------------- Vista del mundo entero ----------------
 export let vista: HTMLCanvasElement;
+// v1.9.1: la imagen del mundo entero tarda unos segundos en calcularse; se guarda en el navegador (IndexedDB)
+// y las siguientes veces se abre al instante. La clave incluye la semilla, la paleta y VISTA_V (súbela si cambia el generador).
+const VISTA_V = 1;
+const claveVista = () => `vista:${VISTA_V}:${M.SEMILLA}:${M.ANCHO}:${PASO_VISTA}:${COLOR_TIPO.join('')}`;
+function bd(): Promise<IDBDatabase> {
+  return new Promise((ok, mal) => {
+    const rq = indexedDB.open('era-cache', 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore('v');
+    rq.onsuccess = () => ok(rq.result); rq.onerror = () => mal(rq.error);
+  });
+}
+async function leerVista(): Promise<Uint8ClampedArray | null> {
+  try {
+    const db = await bd();
+    return await new Promise((ok) => {
+      const g = db.transaction('v').objectStore('v').get(claveVista());
+      g.onsuccess = () => ok(g.result instanceof ArrayBuffer ? new Uint8ClampedArray(g.result) : null); g.onerror = () => ok(null);
+    });
+  } catch { return null; }
+}
+async function guardarVista(datos: Uint8ClampedArray) {
+  try {
+    const db = await bd(), tx = db.transaction('v', 'readwrite'), st = tx.objectStore('v');
+    st.put(datos.buffer.slice(0), claveVista());
+  } catch { /* sin almacenamiento: se recalcula cada vez */ }
+}
+
 export async function generarVista(progreso: (f: number) => void) {
   const w = M.ANCHO / PASO_VISTA, h = M.ALTO / PASO_VISTA;
   const { c, ctx } = lienzo(w, h);
   const img = ctx.createImageData(w, h);
+  const guardada = await leerVista();
+  if (guardada && guardada.length === img.data.length) {
+    img.data.set(guardada); ctx.putImageData(img, 0, 0); vista = c; progreso(1);
+    return;
+  }
   let prev = new Int8Array(w), cur = new Int8Array(w);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
@@ -99,6 +131,7 @@ export async function generarVista(progreso: (f: number) => void) {
   }
   ctx.putImageData(img, 0, 0);
   vista = c;
+  void guardarVista(img.data);
 }
 
 // ---------------- Trozos por nivel ----------------
