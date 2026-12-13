@@ -136,7 +136,7 @@ export interface Unidad {
   id: number; tipo: TipoU; bando: Bando; x: number; y: number; vida: number; cd: number;
   campamento?: string; horda?: boolean; flip: boolean; paso: number; golpe: number;
   /** Bestias: nido de origen (salvajes), rareza y multiplicador de vida/ataque, id en el establo (domadas). */
-  nido?: string; rareza?: number; mult?: number; bestia?: number;
+  nido?: string; zona?: string; casa?: { x: number; y: number }; rareza?: number; mult?: number; bestia?: number;
   /** Camino que sigue para rodear acantilados (solo tropas a pie). */
   ruta?: { tx: number; ty: number; pts: [number, number][]; i: number; t: number };
   /** Segundos que le quedan agotada (capturable) y de calma tras recuperarse. */
@@ -359,8 +359,27 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       crear(c, n.especie, 'salvaje', n.x + Math.cos(a) * 2.5, n.y + Math.sin(a) * 2, { nido: n.clave, rareza, mult: B.MULT_RAREZA[rareza] });
     }
   }
+  // --- zonas de aparición: bestias errantes que van saliendo al azar (sin nido) ---
+  if (env.tipoEn) {
+    for (const z of B.zonasEn(rey.x - 50, rey.y - 50, rey.x + 50, rey.y + 50, env.tipoEn, transitable)) {
+      if (!fueraCiudad(z, 12) || dist(z, rey) > 45 || dist(z, rey) < 10) continue;
+      const clave = 'z' + z.clave;
+      if ((c.arrasados[clave] ?? 0) > env.ahora) continue;
+      if (c.unidades.filter((u) => u.zona === z.clave).length >= z.max) continue;
+      for (let intento = 0; intento < 8; intento++) {
+        const x = z.x + (Math.random() - 0.5) * 12, y = z.y + (Math.random() - 0.5) * 9;
+        if (!transitable(x, y)) continue;
+        const esp = B.especieDe(z.tipo, Math.random());
+        if (!esp) break;
+        const rareza = B.rarezaSalvaje();
+        crear(c, esp, 'salvaje', x, y, { zona: z.clave, casa: { x: z.x, y: z.y }, rareza, mult: B.MULT_RAREZA[rareza] });
+        break;
+      }
+      c.arrasados[clave] = env.ahora + (40 + Math.random() * 110) * 1000; // la siguiente, al cabo de 40-150 s
+    }
+  }
   // despawn de guardias lejanos (el campamento o el nido se quedan intactos)
-  c.unidades = c.unidades.filter((u) => (!u.campamento && !u.nido) || dist(u, rey) < 75 || (ciudad !== null && dist(u, ciudad) < ciudad.radio));
+  c.unidades = c.unidades.filter((u) => (!u.campamento && !u.nido && !u.zona) || dist(u, rey) < 75 || (ciudad !== null && dist(u, ciudad) < ciudad.radio));
 
   // --- hordas contra la ciudad ---
   if (ciudad) {
@@ -423,10 +442,10 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (dr < aggro && dr < dObj) { obj = 'rey'; dObj = dr; }
     }
     // correa: no alejarse demasiado de su sitio
-    const ancla = u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad : rey) : u.campamento ? campAncla(u, camps) : u.nido ? nidoDe(u) : null;
-    const correa = u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad.radio + 2 : 14) : u.nido ? 11 : 16;
+    const ancla = u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad : rey) : u.campamento ? campAncla(u, camps) : u.nido ? nidoDe(u) : u.zona ? u.casa ?? null : null;
+    const correa = u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad.radio + 2 : 14) : u.nido || u.zona ? 11 : 16;
     if (ancla && obj && dist(u, ancla) > correa) obj = null;
-    if (u.bando !== 'rey' && (u.campamento || u.nido) && !obj && ancla && dist(u, ancla) > 3) u.vida = Math.min(vidaMax(u), u.vida + dt * 4);
+    if (u.bando !== 'rey' && (u.campamento || u.nido || u.zona) && !obj && ancla && dist(u, ancla) > 3) u.vida = Math.min(vidaMax(u), u.vida + dt * 4);
 
     let tx: number, ty: number, lento = 1;
     if (obj) {
@@ -457,7 +476,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         u.vida = 0;
         continue;
       }
-    } else if (u.nido && ancla) {
+    } else if ((u.nido || u.zona) && ancla) {
       // deambular alrededor del nido
       if (!u.rumbo || u.rumbo.t <= 0 || dist(u, u.rumbo) < 0.3 || dist(ancla, u) > 8) {
         const a = Math.random() * Math.PI * 2, r = 1.5 + Math.random() * 4.5;
@@ -495,7 +514,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         const prob = B.DEFE[u.tipo as Especie].captura * [1, 0.85, 0.7][u.rareza ?? 0];
         if (Math.random() < prob) {
           u.vida = 0;
-          u.nido = `capturada:${u.nido}`;
+          if (u.nido) u.nido = `capturada:${u.nido}`;
           sucesos.push({ tipo: 'captura', texto: '', especie: u.tipo as Especie, rareza: u.rareza ?? 0 });
         } else {
           u.agotada = 0; u.calma = 0; u.vida = vidaMax(u) * 0.5;

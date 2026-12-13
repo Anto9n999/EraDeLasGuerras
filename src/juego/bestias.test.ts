@@ -221,3 +221,26 @@ describe('bestias nuevas (v1.1)', () => {
     expect(c.unidades.filter((u) => u.nido === nido.clave).length).toBeLessThanOrEqual(1);
   });
 });
+
+describe('zonas de aparición (bestias errantes sin nido)', () => {
+  it('hay zonas por todo el mapa, fijas y con especie posible', () => {
+    const a = B.zonasEn(7000, 9000, 8200, 10200, M.tipoEn, llano), b = B.zonasEn(7000, 9000, 8200, 10200, M.tipoEn, llano);
+    expect(a.length).toBeGreaterThan(10);
+    expect(a).toEqual(b);
+    for (const z of a) expect(B.especieDe(z.tipo, 0.5)).toBeTruthy();
+  });
+  it('las zonas hacen aparecer bestias sueltas al azar, sin nido, y con el tiempo salen más', () => {
+    const c = C.nuevoCombate();
+    const rey = { x: 7700, y: 9400 };
+    const e = (ahora: number) => ({ rey, ciudad: null, torres: [], cuartel: null, transitable: llano, ahora, tipoEn: () => T.PRADERA }) as C.Entorno;
+    C.actualizarCombate(c, e(1000), 0.01);
+    const primeras = c.unidades.filter((u) => u.zona);
+    expect(primeras.length).toBeGreaterThan(0);
+    for (const u of primeras) { expect(u.nido).toBeUndefined(); expect(u.bando).toBe('salvaje'); }
+    C.actualizarCombate(c, e(1000 + 200_000), 0.01);
+    expect(c.unidades.filter((u) => u.zona).length).toBeGreaterThan(primeras.length);
+    const maxPorZona = new Map<string, number>();
+    for (const u of c.unidades) if (u.zona) maxPorZona.set(u.zona, (maxPorZona.get(u.zona) ?? 0) + 1);
+    for (const n of maxPorZona.values()) expect(n).toBeLessThanOrEqual(3);
+  });
+});

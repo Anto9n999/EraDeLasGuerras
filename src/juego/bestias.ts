@@ -188,6 +188,23 @@ export function nidosEn(x0: number, y0: number, x1: number, y1: number, tipoEn: 
     }
   return out;
 }
+// ---------------- Zonas de aparición (v1.1): bestias errantes sin nido ----------------
+export const CELDA_ZONA = 36;
+export interface Zona { clave: string; x: number; y: number; tipo: number; max: number }
+/** Zonas donde van apareciendo bestias salvajes al azar (cada zona, 1-3 a la vez) aunque no haya nido. Fijas por semilla. */
+export function zonasEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number, transitable: (x: number, y: number) => boolean): Zona[] {
+  const out: Zona[] = [];
+  for (let j = Math.floor(y0 / CELDA_ZONA); j <= Math.floor(y1 / CELDA_ZONA); j++)
+    for (let i = Math.floor(x0 / CELDA_ZONA); i <= Math.floor(x1 / CELDA_ZONA); i++) {
+      if (azar(i, j, 781) > 0.7) continue;
+      const x = i * CELDA_ZONA + 6 + Math.floor(azar(i, j, 782) * (CELDA_ZONA - 12));
+      const y = j * CELDA_ZONA + 6 + Math.floor(azar(i, j, 783) * (CELDA_ZONA - 12));
+      const tipo = tipoEn(x, y);
+      if (!especieDe(tipo, 0) || !transitable(x, y)) continue;
+      out.push({ clave: `z${i},${j}`, x: x + 0.5, y: y + 0.5, tipo, max: 1 + Math.floor(azar(i, j, 784) * 3) });
+    }
+  return out;
+}
 /** Huevos que tiene un nido de nivel n cuando está lleno. */
 export const huevosMax = (nivel: number) => nivel;
 export const REPONER_HUEVO = 10 * 60 * 1000; // ms
