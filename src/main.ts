@@ -22,6 +22,7 @@ import * as K from './juego/caminos';
 import { nombreOfensivo, nombreSustituto } from './red/moderacion';
 import type { Relacion, AccionDip } from './juego/diplomacia';
 import * as CO from './juego/comercio';
+import * as MG from './juego/mercado';
 import * as P from './juego/pasos';
 import * as TC from './juego/tecnologia';
 import * as MAR from './juego/mar';
@@ -2274,7 +2275,7 @@ function pintarPanel() {
     const d = E.DEF[b.tipo];
     const prod = E.produccionEd(b) * ef;
     const sigCoste = b.nivel < E.NIVEL_MAX ? E.costeMejora(b.tipo, b.nivel) : null;
-    firma = `${b.id}-${b.nivel}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}`;
+    firma = `${b.id}-${b.nivel}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}`;
     let cuerpo = '';
     if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div>`;
     else {
@@ -2284,8 +2285,15 @@ function pintarPanel() {
       if (b.vial !== undefined) cuerpo += `<div class="dato">Caminos <b style="color:${b.vial >= K.BONO_CONECTADO ? '#9fdc7a' : b.vial >= 1 ? '#ffcf9a' : '#ff8a70'}">${b.vial === K.CASTIGO_AISLADO ? 'sin conectar (−15 %)' : b.vial >= K.BONO_CONECTADO ? 'conectado (+25 %)' : `atascado (${Math.round((b.vial - 1) * 100)} %)`}</b></div>`;
       if (d.trabajadores) cuerpo += `<div class="dato">Trabajadores <b>${Math.round(d.trabajadores * (1 + 0.5 * (b.nivel - 1)))}</b></div>`;
       if (b.tipo === 'mercado')
-        cuerpo += `<div class="mercado">${E.RECURSOS.filter((r) => r !== 'oro').map((r) => `<div class="fila-m"><img src="${iconoRecurso[r]}" alt=""><span>${E.NOMBRE_RECURSO[r]}</span>
-          <button data-acc="comprar" data-r="${r}" title="${Math.ceil(E.PRECIO[r] * 50)} oro">+50</button><button data-acc="vender" data-r="${r}" title="${Math.ceil(E.PRECIO[r] * 25)} oro">−50</button></div>`).join('')}<p class="sub">Comprar 50 cuesta su precio en oro; vender da la mitad.</p></div>`;
+        cuerpo += (() => {
+          const ahora = Date.now();
+          return `<div class="mercado"><div class="dato">🌍 Mercado global · nueva cotización en <b>${MG.minutosParaCambio(ahora)} min</b></div>${E.RECURSOS.filter((r) => r !== 'oro').map((r) => {
+            const f = MG.factorGlobal(r, ahora), tend = MG.tendencia(r, ahora), et = MG.etiqueta(f);
+            const col = et === 'barato' ? '#9fdc7a' : et === 'caro' ? '#ff8a70' : '#e8dfc8';
+            return `<div class="fila-m"><img src="${iconoRecurso[r]}" alt=""><span>${E.NOMBRE_RECURSO[r]} <b class="cot" style="color:${col}" title="${et}">${tend} ×${f.toFixed(2)}</b></span>
+          <button data-acc="comprar" data-r="${r}" title="Pagas ${E.precioMercado(eco, r, 50, true, f)} oro">+50</button><button data-acc="vender" data-r="${r}" title="Te dan ${E.precioMercado(eco, r, 50, false, f)} oro">−50</button></div>`;
+          }).join('')}<p class="sub">Los precios cambian cada 10 min y son los mismos para todos los reinos: compra cuando esté verde (barato) y vende cuando esté rojo (caro). Vender da la mitad.</p></div>`;
+        })();
       if (sigCoste) cuerpo += `<div class="acciones"><button data-acc="mejorar" data-test="mejorar" ${E.puedePagar(eco, sigCoste) ? '' : 'disabled'}>Mejorar a nivel ${b.nivel + 1}</button><div class="costes">${costeHtml(sigCoste)}</div></div>`;
     }
     if (b.obra <= 0 && b.tipo === 'cuartel') cuerpo += panelCuartel('cuartel');
@@ -2379,7 +2387,7 @@ $('panel-ed').addEventListener('click', (e) => {
       break;
     case 'comprar':
     case 'vender':
-      if (E.comerciar(eco, c, el.dataset.r as Recurso, 50, el.dataset.acc === 'comprar')) A.sonar('monedas');
+      if (E.comerciar(eco, c, el.dataset.r as Recurso, 50, el.dataset.acc === 'comprar', MG.factorGlobal(el.dataset.r as Recurso, Date.now()))) A.sonar('monedas');
       else avisar(el.dataset.acc === 'comprar' ? 'No te llega el oro (o el almacén está lleno).' : 'No tienes 50 para vender.');
       break;
   }

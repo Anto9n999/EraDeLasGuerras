@@ -380,9 +380,13 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
 
 /** Precio en oro de 1 unidad en el mercado (comprar); vender da la mitad. */
 export const PRECIO: Record<Recurso, number> = { comida: 1, madera: 1, piedra: 1.5, hierro: 3, carbon: 2, cobre: 3, laton: 6, eter: 12, oro: 1 };
-export function comerciar(e: Economia, ciudad: Ciudad, r: Recurso, cantidad: number, comprar: boolean) {
+/** Oro que cuesta (comprar) o que da (vender) `cantidad` de `r` con la cotización `factor` (mercado global). */
+export const precioMercado = (e: Economia, r: Recurso, cantidad: number, comprar: boolean, factor = 1) =>
+  Math.max(1, Math.ceil(PRECIO[r] * factor * cantidad * (comprar ? 1 : TC.ventaMercado(e))));
+/** `factor` = cotización del mercado global (src/juego/mercado.ts); 1 = precio base. */
+export function comerciar(e: Economia, ciudad: Ciudad, r: Recurso, cantidad: number, comprar: boolean, factor = 1) {
   if (r === 'oro') return false;
-  const precio = Math.ceil(PRECIO[r] * cantidad * (comprar ? 1 : TC.ventaMercado(e)));
+  const precio = precioMercado(e, r, cantidad, comprar, factor);
   if (comprar) {
     if (e.rec.oro < precio || e.rec[r] + cantidad > capacidad(e, ciudad)) return false;
     e.rec.oro -= precio;
