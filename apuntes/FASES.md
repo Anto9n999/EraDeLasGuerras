@@ -168,6 +168,14 @@ CÓMO USARLO
          del grito, «Créditos» en la pantalla de inicio. Todas las
          fases del bloc están hechas.
 
+  v0.47: VECINOS CON CABEZA. Cada vecino tiene su oficio y su puesto: el
+         campesino está en su granja con la azada, el leñador con el hacha,
+         el pescador con la caña... y se ve lo que hacen. La producción se
+         queda en la puerta del edificio y los transportistas la llevan al
+         almacén. Todos (vecinos, obreros, transportistas) andan con las
+         mismas reglas que el Rey: rodean acantilados y agua. En el móvil,
+         el menú de construir y el panel del edificio caben enteros.
+
   v0.46: MÁS EDIFICIOS. Foso (los enemigos lo cruzan despacio), Gremio
          de mercaderes (caravanas más rápidas), Gabinete de inventores
          (investigación más rápida, era del Vapor) y Laboratorio alquímico

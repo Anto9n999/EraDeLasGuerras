@@ -2,6 +2,9 @@ import * as M from './mundo/mundo';
 import * as AR from './mundo/arboles';
 import * as NB from './juego/niebla';
 import * as OB from './juego/obras';
+import * as AN from './juego/andar';
+import * as HB from './juego/habitantes';
+import * as TP from './juego/transportistas';
 import * as TR from './juego/transporte';
 import { LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H, ESCALA_BESTIA, escalaMontura, ESCALA_FLORA } from './juego/escalas';
 import { T } from './mundo/mundo';
@@ -212,7 +215,10 @@ function cargar(d: Datos | null) {
       const ausente = Math.min(8 * 3600, Math.max(0, (Date.now() - d.t) / 1000));
       if (ausente > 30) {
         const antes = { ...estado.eco.rec };
+        // mientras no estabas los transportistas siguieron trabajando: lo producido va directo al almacén
+        const porteo = estado.eco.porteo; estado.eco.porteo = false;
         for (let t = 0; t < ausente; t += 30) { OB.actualizarObreros(estado.eco, estado.ciudad, Math.min(30, ausente - t)); avanzarCastillo(Math.min(30, ausente - t)); E.simular(estado.eco, estado.ciudad, Math.min(30, ausente - t)); }
+        estado.eco.porteo = porteo;
         const gan = E.RECURSOS.map((r) => [r, Math.floor(estado.eco.rec[r] - antes[r])] as const).filter(([, v]) => v > 0);
         if (gan.length) resumenAusencia = 'Mientras no estabas: ' + gan.map(([r, v]) => `+${v} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ');
       }
@@ -1822,21 +1828,15 @@ function actualizarVial(dt: number) {
 // ciudadanos que van y vienen por las rutas (solo se dibujan; el efecto está en vial)
 interface Ciudadano { ruta: [number, number][]; t: number; vel: number; ropa: number; vuelta: boolean; trab?: [number, number][]; fiesta?: [number, number][] }
 let ciudadanos: Ciudadano[] = [];
+/** v0.47: vecinos con oficio (habitantes.ts): uno por trabajador, con casa y puesto. */
+let habitantes: HB.Habitante[] = [];
 function repartirCiudadanos() {
   const c = estado.ciudad;
-  if (!c) { ciudadanos = []; return; }
-  const viejos = ciudadanos;
-  ciudadanos = [];
-  const tope = Math.min(60, Math.max(4, Math.floor(estado.eco.poblacion / 1.5)));
-  for (const b of estado.eco.edificios) {
-    if (b.obra > 0 || ciudadanos.length >= tope) continue;
-    const r = analisisVial.rutas.get(b.id);
-    const puerta: [number, number] = [b.x + 1, b.y + 2.2], casa: [number, number] = [c.x, c.y + 1.6];
-    // con camino van por él; sin camino, campo a través (y se nota en la producción)
-    const pts: [number, number][] = r && r.length ? [casa, ...r.map((k) => { const [x, y] = K.deClave(k); return [x + 0.5, y + 0.6] as [number, number]; }), puerta] : [casa, puerta];
-    const n = Math.min(3, Math.ceil(K.viajeros(b) / 3));
-    for (let i = 0; i < n && ciudadanos.length < tope; i++) ciudadanos.push({ ruta: pts, trab: pts, fiesta: sitioFiesta(c, ciudadanos.length), t: viejos[ciudadanos.length]?.t ?? Math.random(), vel: 0.9 + Math.random() * 0.4, ropa: Math.floor(Math.random() * NUM_HABITANTES), vuelta: Math.random() < 0.5 });
-  }
+  if (!c) { ciudadanos = []; habitantes = []; return; }
+  const fiestas: { x: number; y: number }[] = [];
+  for (let i = 0; i < 12; i++) { const f = sitioFiesta(c, i); if (f) fiestas.push({ x: f[1][0], y: f[1][1] }); }
+  habitantes = HB.repartir(estado.eco, c, habitantes, 80, fiestas);
+  ciudadanos = []; // los antiguos paseantes sin rumbo ya no existen
 }
 /** Donde se hace la fiesta: la plaza (o taberna / templo), con un hueco distinto para cada vecino. */
 function sitioFiesta(c: E.Ciudad, n: number): [number, number][] | undefined {
@@ -1857,6 +1857,7 @@ function moverCiudadanos(dt: number) {
     faseVida = fase;
     if (fase === 'fiesta') repartirCiudadanos();
   }
+  HB.actualizar(habitantes, fase, dt, transitable);
   for (const p of ciudadanos) {
     const quiere = fase === 'fiesta' && p.fiesta ? p.fiesta : p.trab ?? p.ruta;
     if (p.ruta !== quiere) { if (p.t <= 0.02) { p.ruta = quiere; p.t = 0; p.vuelta = false; } else p.vuelta = true; }
@@ -1876,6 +1877,58 @@ function moverCiudadanos(dt: number) {
     if (p.t >= 1) { p.t = 1; p.vuelta = true; }
     if (p.t <= 0) { p.t = 0; p.vuelta = false; }
   }
+}
+/** v0.47: una persona del pueblo (mismo dibujo que los vecinos de siempre), mirando a `dir`. */
+function dibujarPersona(x: number, y: number, dir: number, paso: number, ropa: number) {
+  const [sx, sy] = aPantalla(cam, x, y);
+  if (sx < -20 || sy < -30 || sx > cam.W + 20 || sy > cam.H + 20) return null;
+  const k = Math.max(1, cam.s / TS) * 0.85;
+  if (cam.s < 8) { ctx.fillStyle = ROPA[ropa % ROPA.length]; ctx.fillRect(sx - 1 * dpr, sy - 1 * dpr, 2 * dpr, 2 * dpr); return null; }
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.beginPath(); ctx.ellipse(sx, sy, 4 * k, 1.6 * k, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.drawImage(habitante[ropa % NUM_HABITANTES][dir][paso], Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
+  const asp = SO.aspecto(estado.sociedad);
+  if (asp && (ropa % 10) / 10 < asp.cuota) { // ropa del color de su religión
+    if (asp.ropa) { ctx.fillStyle = asp.ropa; ctx.fillRect(Math.round(sx - 3 * k), Math.round(sy - 7 * k), Math.round(6 * k), Math.max(1, Math.round(3 * k))); }
+    if (asp.adorno) { ctx.fillStyle = asp.adorno; ctx.fillRect(Math.round(sx - 1 * k), Math.round(sy - 11 * k), Math.max(1, Math.round(2 * k)), Math.max(1, Math.round(1.5 * k))); }
+  }
+  return { sx, sy, k };
+}
+/** v0.47: un vecino con oficio: anda por los caminos de tierra o trabaja EN SU PUESTO, y se ve qué hace. */
+function dibujarHabitante(h: HB.Habitante) {
+  if (h.estado === 'casa') return; // dentro de casa
+  const t = performance.now(), anda = h.estado === 'anda';
+  const dir = anda ? AN.direccion(h) ?? 0 : h.oficio === 'lena' ? 3 : h.oficio === 'pico' ? 3 : 0;
+  const p = dibujarPersona(h.x, h.y, dir, anda ? Math.floor(t / 170 + h.id) % 2 : 0, h.ropa);
+  if (!p) return;
+  const { sx, sy, k } = p, R2 = (c: string, x: number, y: number, w: number, hh: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(hh * k))); };
+  if (h.estado === 'fiesta') { const b = Math.floor(t / 260 + h.id) % 2; R2('#f2c230', -1, -21 - b * 2, 2, 2); R2('#d8432e', 3, -20 + b, 2, 2); return; } // confeti y saltos
+  if (h.estado !== 'trabaja') return;
+  const g = Math.floor(t / 300 + h.id) % 2; // golpe arriba / abajo
+  switch (h.oficio) {
+    case 'campo': R2('#7d5230', 3, -12 + g * 4, 1, 9); R2('#8a92a0', 1, -3 + g * 4 - 4 * (1 - g), 4, 1); if (g) R2('#6a8a3a', 2, -1, 3, 1); break; // azada en los surcos
+    case 'lena': R2('#7d5230', -5, -13 + g * 5, 1, 8); R2('#aab2bd', -8, -13 + g * 5, 3, 3); if (g) R2('#e0b47a', -9, -2, 2, 1); break; // hacha y astillas
+    case 'pico': R2('#7d5230', -5, -13 + g * 5, 1, 8); R2('#8a92a0', -8, -13 + g * 5, 6, 1); if (g) { R2('#d6ccbc', -9, -4, 1, 1); R2('#d6ccbc', -7, -6, 1, 1); } break; // pico y chispas de roca
+    case 'pesca': R2('#7d5230', 3, -16, 1, 10); R2('#e8e8e8', 4, -16, 1, 14 + g); break; // caña con sedal
+    case 'forja': R2('#7d5230', 4, -11 + g * 3, 1, 6); R2('#5a5e6a', 3, -12 + g * 3, 3, 2); if (g) R2('#ff9a3a', 5, -4, 2, 1); break; // martillo y chispas
+    case 'tienda': R2('#20180f', -4, -9, 8, 5); R2('#b8864a', -3, -8, 6, 3); break; // caja en brazos
+    case 'sabio': R2('#20180f', -3, -10, 7, 5); R2('#e8dcc0', -2, -9, 5, 3); R2('#7a2a2a', 0, -9, 1, 3); break; // libro abierto
+    case 'guardia': R2('#7d5230', 4, -22, 1, 18); R2('#aab2bd', 3, -24, 3, 3); break; // lanza en guardia
+    case 'cura': R2('#ffffff', -1, -21 - g, 2, 2); break; // destello
+    default: R2('#7d5230', 4, -11 + g * 3, 1, 6); R2('#5a5e6a', 3, -12 + g * 3, 3, 2);
+  }
+}
+/** v0.47: un transportista: con fardo del color del recurso si va cargado; con cochera, en el vehículo de su era. */
+const COLOR_CARGA: Record<Recurso, string> = { comida: '#d9c04a', madera: '#9a6b3c', piedra: '#b3a796', hierro: '#6a7280', carbon: '#2a2622', cobre: '#d8783a', laton: '#d8b040', eter: '#7fe0ff', oro: '#f2c230' };
+function dibujarTransportista(t: E.Transportista) {
+  if (t.estado === 'libre') return;
+  const dir = AN.direccion(t) ?? 0, tiempo = performance.now();
+  const p = dibujarPersona(t.x, t.y, dir, Math.floor(tiempo / 160 + t.id) % 2, t.id * 5 + 2);
+  if (!p) return;
+  const { sx, sy, k } = p, R2 = (c: string, x: number, y: number, w: number, hh: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(hh * k))); };
+  R2('#3a2a1a', -4, -15.5, 8, 1.5); // cinta de porteador
+  if (t.carga) { R2('#20180f', -5, -23, 10, 7); R2(COLOR_CARGA[t.carga.r], -4, -22, 8, 5); R2('rgba(255,255,255,0.35)', -4, -22, 8, 1); } // fardo a la espalda
+  else R2('#7d5230', -4, -9, 1, 6); // vuelve con el saco vacío
 }
 /** v0.45: obreros (casco amarillo; caja al hombro si llevan material, martillo si construyen). */
 const ultimaPos = new Map<number, { x: number; y: number; dir: number }>();
@@ -2757,6 +2810,11 @@ function avanzarCastillo(dt: number) {
   if (ahora !== antes) setTimeout(() => avisar(`👑 ¡Te nombran ${ahora}!`, 'bien'), 1200);
   firmaPanel = '';
 }
+/** v0.47: lo que espera en la puerta del edificio a que se lo lleve un transportista. */
+function textoStock(b: E.Edificio) {
+  const r = TP.recursoEd(b)!, n = Math.floor(b.stock ?? 0), va = (estado.eco.transportistas ?? []).some((t) => t.obj === b.id && t.estado === 'va');
+  return `📦 En la puerta: ${n} / ${E.stockMax(b)} de ${E.NOMBRE_RECURSO[r].toLowerCase()}${va ? ' · 🚶 un transportista viene a por ello' : n >= E.stockMax(b) ? ' · ⚠ lleno: no produce hasta que lo recojan' : ''}`;
+}
 /** v0.45: texto del estado de una obra (materiales por llevar y obreros trabajando). */
 function textoObra(id: number, falta?: Coste) {
   const n = OB.trabajando(estado.eco, id), lleva = (estado.eco.obreros ?? []).filter((o) => o.obj === id && o.estado === 'lleva').length;
@@ -2886,6 +2944,7 @@ function pintarPanel() {
   p.hidden = false;
   // progreso de obra (sin repintar todo)
   if (estado.ciudad?.mejora) { const m = estado.ciudad.mejora, bar = document.getElementById('obra-barra-c'), oe = document.getElementById('obra-estado-c'); if (bar) bar.style.width = `${Math.round((1 - m.obra / m.obraTotal) * 100)}%`; if (oe) oe.textContent = textoObra(OB.ID_CASTILLO, m.falta); }
+  if (b && b.obra <= 0) { const st = document.getElementById('ed-stock'); if (st) st.textContent = textoStock(b); }
   if (b && b.obra > 0) { const bar = document.getElementById('obra-barra'); if (bar) bar.style.width = `${Math.round((1 - b.obra / b.obraTotal) * 100)}%`; const oe = document.getElementById('obra-estado'); if (oe) oe.textContent = textoObra(b.id, b.falta); }
   const ef = E.eficiencia(eco);
   let firma: string;
@@ -2910,6 +2969,7 @@ function pintarPanel() {
     if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado">${textoObra(b.id, b.falta)}</div>`;
     else {
       if (b.yac) { const v = b.yac as unknown as MN.VetaMina, rest = MN.quedan(estado.minas, v), cer = estado.minas.cerradas[b.id]; cuerpo += `<div class="dato">${MN.INFO[v.kind].icono} <b>${MN.INFO[v.kind].nombre}</b> · ${MN.RIQUEZA[v.riq]} · profundidad ${MN.PROFUNDIDAD(b.nivel)} m</div><div class="dato" style="color:${(eco.picosMin?.[b.id] ?? 0) >= (b.asig ?? 0) ? '#9fdc7a' : '#ffcf9a'}">⛏ Picos de minero <b>${eco.picosMin?.[b.id] ?? 0} / ${b.asig ?? 0}</b> · cada minero necesita un ${MI.PICOS[MI.MINERALES[v.kind].tier].nombre.toLowerCase()} o mejor (se fabrican en la Mochila, U)</div><div class="dato">Reserva <b>${Math.floor(rest)} / ${MN.reservaDe(v.riq)}</b> · extrae <b>${(MN.produccionMina(b.nivel, v, E.eraDe(eco)) * E.efEd(eco, b) * E.logistica(eco, c, b)).toFixed(1)}/min</b> · puntales <b>${MN.puntales(b.nivel).toFixed(1)} madera/min</b></div>${cer ? `<div class="dato" style="color:#ff8a70">💥 Galería cerrada ${Math.ceil(cer)} s</div>` : rest <= 0 ? '<div class="dato" style="color:#ff8a70">⛏ Yacimiento agotado: puedes demolerla.</div>' : ''}`; }
+      if (TP.recursoEd(b)) cuerpo += `<div class="dato" id="ed-stock">${textoStock(b)}</div>`;
       if (d.produce) cuerpo += `<div class="dato">Produce <b>${prod.toFixed(1)} ${E.NOMBRE_RECURSO[d.produce.r].toLowerCase()}/min</b></div><div class="dato">Terreno <b>${Math.round(b.factor * 100)}%</b> · eficiencia <b>${Math.round(ef * 100)}%</b></div>`;
       if (d.vivienda) cuerpo += `<div class="dato">Aloja <b>${d.vivienda * b.nivel}</b> ciudadanos</div>`;
       if (E.lenaCasa(b) > 0) cuerpo += `<div class="dato" style="color:${E.sinLena(eco) ? '#ff9a80' : '#9cd8ff'}">❄ Invierno: gasta <b>${E.lenaCasa(b).toFixed(2)} madera/min</b> en leña${E.sinLena(eco) ? ' — ¡sin madera pasan frío!' : ''}</div>`;
@@ -3144,7 +3204,16 @@ function actualizar(dt: number) {
   }
 
   actualizarClima();
-  if (estado.ciudad) { OB.actualizarObreros(estado.eco, estado.ciudad, dt); avanzarCastillo(dt); actualizarCaravanas(dt); }
+  if (estado.ciudad) {
+    // v0.47: obreros, transportistas y vecinos andan por tierra con las reglas del Rey (A* con presupuesto por fotograma)
+    AN.reponer(8);
+    estado.eco.porteo = true;
+    OB.actualizarObreros(estado.eco, estado.ciudad, dt, OB.VEL_OBRERO, transitable);
+    const co = estado.eco.edificios.filter((b) => b.tipo === 'cochera' && E.activo(b)).reduce((m, b) => Math.max(m, b.nivel), 0);
+    const veh = co ? ME.valorEra('cochera', E.eraDe(estado.eco)) * (1 + 0.25 * (co - 1)) : 1;
+    TP.actualizarTransportistas(estado.eco, estado.ciudad, dt, transitable, Math.round(TP.CARGA_T * veh), TP.VEL_T * Math.min(2.5, Math.sqrt(veh)));
+    avanzarCastillo(dt); actualizarCaravanas(dt);
+  }
   if (estado.ciudad)
     for (const a of E.simular(estado.eco, estado.ciudad, dt)) {
       if (/terminad|mejorad/.test(a)) A.sonar('terminado', 0.8, 400);
@@ -3332,6 +3401,10 @@ function dibujar() {
   for (const b of estado.eco.edificios) objs.push({ y: b.y + 2, f: () => { dibujarEdificio(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
   if (cam.s >= 4 && estado.ciudad) for (const o of estado.eco.obreros ?? []) objs.push({ y: o.y, f: () => dibujarObrero(o) });
   if (cam.s >= 2) for (const v of estado.transporte.envios) objs.push({ y: TR.posicion(v).y, f: () => dibujarEnvio(v) });
+  if (cam.s >= 4 && estado.ciudad) {
+    for (const h of habitantes) if (h.estado !== 'casa') objs.push({ y: h.y, f: () => dibujarHabitante(h) });
+    for (const t of estado.eco.transportistas ?? []) if (t.estado !== 'libre') objs.push({ y: t.y, f: () => dibujarTransportista(t) });
+  }
   if (cam.s >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); objs.push({ y: p.ruta[i][1], f: () => dibujarCiudadano(p) }); } }
   for (const u of estado.mil.unidades) objs.push({ y: u.y, f: () => dibujarUnidad(u) });
   for (const { d, p } of poblacionesVisibles()) objs.push({ y: p.y + 1.5, f: () => dibujarImperio(d, p) });

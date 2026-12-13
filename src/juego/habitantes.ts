@@ -1,0 +1,90 @@
+// v0.47 — VECINOS CON OFICIO (regla del usuario: «nada de pollos sin cabeza»). Cada trabajador colocado en un
+// edificio (Edificio.asig) es una persona con CASA (la casa terminada más cercana a su trabajo, o el castillo) y
+// PUESTO (un sitio concreto: el campo de la granja, junto a la pila de troncos, la boca de la mina…). Sigue el
+// horario de la ciudad (vida.ts): de día va a su puesto y TRABAJA allí; de noche vuelve a casa y duerme; en las
+// fiestas va a la plaza. Anda con las reglas del Rey (andar.ts). Los recursos los mueven los transportistas
+// (transportistas.ts) y las obras los obreros (obras.ts): cada uno hace lo suyo. Sin DOM.
+import type { Economia, Ciudad, Edificio, TipoEd } from './economia';
+import { DEF, activo } from './economia';
+import * as AN from './andar';
+import type { Pisable } from './ruta';
+import type { Fase } from './vida';
+
+export type Oficio = 'campo' | 'lena' | 'pico' | 'pesca' | 'forja' | 'tienda' | 'sabio' | 'guardia' | 'cura' | 'otro';
+interface Punto { x: number; y: number }
+export interface Habitante extends AN.Andante {
+  id: number; ed: number; oficio: Oficio; ropa: number; casa: Punto; puesto: Punto; fiesta?: Punto;
+  /** 'casa' = dentro (no se dibuja), 'anda', 'trabaja', 'fiesta' */
+  estado: 'casa' | 'anda' | 'trabaja' | 'fiesta';
+  dest?: string; vel: number; /** destino al que no hay camino (no se reintenta hasta que cambie) */ bloq?: string;
+}
+
+const OFICIO: Partial<Record<TipoEd, Oficio>> = {
+  granja: 'campo', aserradero: 'lena', cantera: 'pico', mina: 'pico', mina_carbon: 'pico', mina_cobre: 'pico', mina_yac: 'pico', pozo_eter: 'pico',
+  pesqueria: 'pesca', herreria: 'forja', forja: 'forja', fundicion: 'forja', latoneria: 'forja', taller: 'forja', fabrica: 'forja', garaje: 'forja',
+  mercado: 'tienda', almacen: 'tienda', despensa: 'tienda', taberna: 'tienda', banco: 'tienda', gremio: 'tienda', cochera: 'tienda', puerto: 'tienda', estacion: 'tienda',
+  biblioteca: 'sabio', universidad: 'sabio', observatorio: 'sabio', academia: 'sabio', gabinete: 'sabio', laboratorio: 'sabio', embajada: 'sabio', ayuntamiento: 'sabio',
+  cuartel: 'guardia', torre: 'guardia', canon: 'guardia', tesla: 'guardia', muralla: 'guardia', comisaria: 'guardia', arsenal: 'guardia', campo_tiro: 'guardia', ballesta: 'guardia', bomberos: 'guardia',
+  hospital: 'cura', templo: 'cura', banos: 'cura',
+};
+export const oficioDe = (t: TipoEd): Oficio => OFICIO[t] ?? 'otro';
+
+/** El sitio concreto donde trabaja el i-ésimo trabajador de un edificio (los edificios ocupan 2×2 casillas). */
+export function puestoEn(b: Edificio, i: number): Punto {
+  const o = oficioDe(b.tipo);
+  if (o === 'campo') return { x: b.x - 0.4 + (i % 3) * 1.4, y: b.y + 2.9 + Math.floor(i / 3) * 0.8 }; // en los surcos, delante
+  if (o === 'lena') return { x: b.x + 2.7, y: b.y + 1.2 + (i % 4) * 0.6 }; // junto a la pila de troncos
+  if (o === 'pico') return { x: b.x - 0.6, y: b.y + 1.0 + (i % 4) * 0.6 }; // en la pared de roca / boca de la mina
+  if (o === 'pesca') return { x: b.x + 0.3 + (i % 3) * 0.7, y: b.y + 2.8 };
+  return { x: b.x + 0.3 + (i % 4) * 0.5, y: b.y + 2.6 + Math.floor(i / 4) * 0.5 }; // a la puerta
+}
+/** Cuántos trabajan en un edificio (la cifra de verdad: Edificio.asig; partidas antiguas: lo que pide). */
+export const trabajadoresDe = (b: Edificio) => (b.asig !== undefined ? b.asig : Math.round(DEF[b.tipo].trabajadores * (1 + 0.5 * (b.nivel - 1))));
+
+const dist = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
+/**
+ * Pone una persona por cada trabajador (hasta `tope`, para el rendimiento), conservando a las que ya había en su
+ * sitio. `fiestas` = puntos de la plaza/taberna/templo (o vacío si no hay).
+ */
+export function repartir(e: Economia, ciudad: Ciudad, viejos: Habitante[], tope: number, fiestas: Punto[]): Habitante[] {
+  const casas = e.edificios.filter((b) => b.tipo === 'casa' && activo(b)).map((b) => ({ x: b.x + 1, y: b.y + 2.3 }));
+  const castillo = { x: ciudad.x + 0.5, y: ciudad.y + 1.6 };
+  const porClave = new Map(viejos.map((h) => [`${h.ed}:${h.id % 1000}`, h]));
+  const out: Habitante[] = [];
+  for (const b of e.edificios) {
+    if (!activo(b) || b.tipo === 'casa') continue;
+    const n = trabajadoresDe(b);
+    for (let i = 0; i < n && out.length < tope; i++) {
+      const puesto = puestoEn(b, i);
+      const casa = casas.length ? casas.reduce((m, c) => (dist(c, puesto) < dist(m, puesto) ? c : m), casas[0]) : castillo;
+      const viejo = porClave.get(`${b.id}:${i}`);
+      const fiesta = fiestas.length ? fiestas[out.length % fiestas.length] : undefined;
+      if (viejo) { viejo.puesto = puesto; viejo.casa = casa; viejo.fiesta = fiesta; viejo.oficio = oficioDe(b.tipo); out.push(viejo); continue; }
+      out.push({ id: b.id * 1000 + i, ed: b.id, oficio: oficioDe(b.tipo), ropa: (b.id * 7 + i * 3) % 97, casa, puesto, fiesta, x: casa.x, y: casa.y, estado: 'casa', vel: 2.4 + ((b.id + i) % 5) * 0.15 });
+    }
+  }
+  return out;
+}
+/** A dónde tiene que ir según la hora del día. */
+export const destinoDe = (h: Habitante, fase: Fase): Punto => (fase === 'trabajo' ? h.puesto : fase === 'fiesta' ? h.fiesta ?? h.casa : h.casa);
+
+/** Mueve a todos según la fase del día. Un vecino al que no hay camino espera en casa (no atraviesa acantilados). */
+export function actualizar(hab: Habitante[], fase: Fase, dt: number, pisable: Pisable) {
+  for (const h of hab) {
+    const d = destinoDe(h, fase), k = `${d.x.toFixed(2)},${d.y.toFixed(2)}`;
+    if (dist(h, d) < 0.15) {
+      h.x = d.x; h.y = d.y; h.ruta = undefined; h.dest = k;
+      h.estado = d === h.casa ? 'casa' : d === h.puesto ? 'trabaja' : 'fiesta';
+      continue;
+    }
+    if (h.bloq === k) continue;
+    if (h.dest !== k || !h.ruta) {
+      const r = AN.rumbo(h, d.x, d.y, pisable);
+      if (r === 'espera') continue;
+      if (r === 'no') { h.bloq = k; if (h.estado === 'casa') continue; h.x = h.casa.x; h.y = h.casa.y; h.estado = 'casa'; continue; } // sin camino: se queda en casa
+      h.dest = k;
+    }
+    h.estado = 'anda';
+    if (AN.avanzar(h, h.vel * dt)) { h.x = d.x; h.y = d.y; }
+  }
+}

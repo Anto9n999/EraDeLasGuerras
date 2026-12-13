@@ -211,11 +211,13 @@ export const DEF: Record<TipoEd, DefEd> = {
 export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio'];
 export const NIVEL_MAX = 3;
 
-export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: veta que explota una mina de extracción */ yac?: { clave: string; kind: string; riq: number; x: number; y: number }; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number; /** v0.45: materiales que aún tienen que llevar los obreros (obras.ts) */ falta?: Partial<Record<Recurso, number>> }
+export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: veta que explota una mina de extracción */ yac?: { clave: string; kind: string; riq: number; x: number; y: number }; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number; /** v0.45: materiales que aún tienen que llevar los obreros (obras.ts) */ falta?: Partial<Record<Recurso, number>>; /** v0.47: producción esperando en la puerta a un transportista */ stock?: number }
+/** v0.47: un transportista: recoge lo producido en la puerta de los edificios y lo lleva al almacén. */
+export interface Transportista { id: number; x: number; y: number; estado: 'libre' | 'va' | 'vuelve'; obj?: number; carga?: { r: Recurso; n: number }; ruta?: [number, number][]; ri?: number; /** edificios a los que no sabe llegar (no hay camino por tierra) */ noLlega?: number[] }
 /** v0.45: un obrero de la ciudad (obras.ts): carga materiales, los lleva a la obra y construye. */
-export interface Obrero { id: number; x: number; y: number; estado: 'libre' | 'lleva' | 'va' | 'obra' | 'vuelve'; obj?: number; carga?: Partial<Record<Recurso, number>> }
+export interface Obrero { id: number; x: number; y: number; estado: 'libre' | 'lleva' | 'va' | 'obra' | 'vuelve'; obj?: number; carga?: Partial<Record<Recurso, number>>; /** v0.47: camino por tierra (andar.ts) */ ruta?: [number, number][]; ri?: number; dest?: string; noLlega?: number[] }
 export interface Ciudad { nombre: string; x: number; y: number; radio: number; nivel: number; /** v0.45: mejora del castillo en obras (materiales por llevar y tiempo) */ mejora?: { falta?: Partial<Record<Recurso, number>>; obra: number; obraTotal: number } }
-export interface Economia { rec: Record<Recurso, number>; poblacion: number; edificios: Edificio[]; sigId: number; crece: number; soldados?: number; fieras?: number; era?: number; /** casillas de camino (claves de caminos.ts) */ caminos?: number[]; /** v0.24: puentes y túneles (claves) */ puentes?: number[]; /** v0.24: vías de tren a otras ciudades */ vias?: { x: number; y: number; nombre: string }[]; /** v0.21: árbol tecnológico */ tec?: Investigacion; /** v0.26b: reliquias conseguidas */ reliquias?: string[]; /** v1.4: ajuste de ánimo (horario, hambre, religión…) y multiplicador de producción; los pone main.ts */ ajusteAnimo?: number; carneMult?: number; /** dogmas: bonos de oro, comida y consumo (0 = sin cambio) */ oroMult?: number; /** v1.4: edificios en llamas (no producen) */ fuegos?: number[]; /** v1.5: mineros con pico adecuado por mina (lo pone main.ts); sin definir = sin límite */ picosMin?: Record<number, number>; ataqueMult?: number; comidaMult?: number; consumoMult?: number; prodMult?: number; /** v0.45: obreros (sin definir = las obras avanzan solas, como antes: tests y simulaciones) */ obreros?: Obrero[] }
+export interface Economia { rec: Record<Recurso, number>; poblacion: number; edificios: Edificio[]; sigId: number; crece: number; soldados?: number; fieras?: number; era?: number; /** casillas de camino (claves de caminos.ts) */ caminos?: number[]; /** v0.24: puentes y túneles (claves) */ puentes?: number[]; /** v0.24: vías de tren a otras ciudades */ vias?: { x: number; y: number; nombre: string }[]; /** v0.21: árbol tecnológico */ tec?: Investigacion; /** v0.26b: reliquias conseguidas */ reliquias?: string[]; /** v1.4: ajuste de ánimo (horario, hambre, religión…) y multiplicador de producción; los pone main.ts */ ajusteAnimo?: number; carneMult?: number; /** dogmas: bonos de oro, comida y consumo (0 = sin cambio) */ oroMult?: number; /** v1.4: edificios en llamas (no producen) */ fuegos?: number[]; /** v1.5: mineros con pico adecuado por mina (lo pone main.ts); sin definir = sin límite */ picosMin?: Record<number, number>; ataqueMult?: number; comidaMult?: number; consumoMult?: number; prodMult?: number; /** v0.45: obreros (sin definir = las obras avanzan solas, como antes: tests y simulaciones) */ obreros?: Obrero[]; /** v0.47: la producción la llevan transportistas (sin definir = va directa al almacén, como antes) */ porteo?: boolean; transportistas?: Transportista[] }
 
 /** v1.8: el castillo tiene 15 niveles: 3 por era, cada uno con su aspecto. Pedir materiales de varias cadenas (minas, fundición,
  *  latonería, éter…) y edificios concretos obliga a desarrollar la ciudad entre mejora y mejora. */
@@ -327,6 +329,7 @@ export function distAlmacen(e: Economia, ciudad: Ciudad, b: Edificio) {
 /** Los porteadores tardan más si el almacén queda lejos (los caminos conectados alargan el alcance). Entre 0.5 y 1. */
 export function logistica(e: Economia, ciudad: Ciudad, b: Edificio) {
   if (b.asig === undefined || !(DEF[b.tipo].produce || b.yac)) return 1;
+  if (e.porteo) return 1; // v0.47: con transportistas de verdad la distancia ya se nota en el viaje
   // v1.4: la cochera (carretas, vapor, camiones…) alarga el alcance según la era y su nivel
   const co = e.edificios.filter((o) => o.tipo === 'cochera' && activo(o)).reduce((m, o) => Math.max(m, o.nivel), 0);
   const veh = co ? valorEra('cochera', eraDe(e)) * (1 + 0.25 * (co - 1)) : 1;
@@ -433,19 +436,46 @@ export function motivoNoEdificio(e: Economia, tipo: TipoEd, nivelCastillo = 99):
 
 /** Lo que dan los animales de tus granjas (comida y oro por minuto, defensa fija). */
 export const ganaderiaDe = (e: Economia) => ganaderia(e.edificios.filter((b) => b.tipo === 'granja' && activo(b)).map((b) => ({ id: b.id, nivel: b.nivel })), eraDe(e));
+/** v0.47: lo que produce UN edificio por minuto antes de los multiplicadores generales (el mismo cálculo que siempre). */
+function prodBruta(e: Economia, ciudad: Ciudad, b: Edificio, ef: number, bono: number): { r: Recurso; v: number } | null {
+  if (e.fuegos?.includes(b.id)) return null;
+  const p = DEF[b.tipo].produce;
+  if (p) return { r: p.r, v: produccionEd(b, eraDe(e)) * (b.asig === undefined ? ef : efEd(e, b) * logistica(e, ciudad, b)) * (bono + TC.bonoRecurso(e, p.r) + (p.r === 'comida' && reliq(e, 'cuerno_abundancia') ? 0.15 : 0)) };
+  if (b.yac && activo(b)) {
+    const v = b.yac as unknown as MN.VetaMina, pm = MN.produccionMina(b.nivel, v, eraDe(e)) * (e.rec.madera > 0 ? 1 : 0.5);
+    return { r: MN.recursoDe(v.kind), v: MN.multDe(v.kind) * pm * (b.asig === undefined ? ef : efEd(e, b) * logistica(e, ciudad, b)) * (bono + TC.bonoRecurso(e, MN.recursoDe(v.kind))) * (TC.tiene(e, 'taladros') ? 1.25 : 1) * MN.fraccionPicos(e.picosMin, b.id, b.asig) };
+  }
+  return null;
+}
+const bonoBase = (e: Economia) => bonoProduccion(e) + (reliq(e, 'engranaje_eterno') ? 0.1 : 0) + (reliq(e, 'corazon_leviatan') ? 0.2 : 0) + heroeProd;
+/** v0.47: lo que cada edificio productor deja por minuto EN SU PUERTA (con los multiplicadores generales). Los transportistas lo llevan al almacén. */
+export function produccionPorEdificio(e: Economia, ciudad: Ciudad): Map<number, { r: Recurso; v: number }> {
+  const m = new Map<number, { r: Recurso; v: number }>(), ef = eficiencia(e), bono = bonoBase(e);
+  let fundi = 0;
+  for (const b of e.edificios) if (b.tipo === 'fundicion' && activo(b)) fundi += b.nivel;
+  const pm = e.prodMult ?? 1;
+  for (const b of e.edificios) {
+    if (b.tipo === 'fabrica') continue; // la fábrica transforma (sin carbón gasta hierro): se queda en el cálculo general
+    const pr = prodBruta(e, ciudad, b, ef, bono);
+    if (!pr || pr.v <= 0) continue;
+    let v = pr.v * (pr.r !== 'oro' ? pm : 1);
+    if (pr.r === 'hierro') v *= 1 + 0.25 * fundi;
+    if (pr.r === 'comida') v *= climaComida * (1 + (e.comidaMult ?? 0));
+    m.set(b.id, { r: pr.r, v });
+  }
+  return m;
+}
+/** v0.47: cuánto cabe en la puerta de un edificio antes de que deje de producir (si nadie lo recoge). */
+export const stockMax = (b: Edificio) => 60 * b.nivel;
 /** Variación neta por minuto de cada recurso. */
 export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
   const t: Record<Recurso, number> = { comida: 0, madera: 0, piedra: 0, hierro: 0, carbon: 0, cobre: 0, laton: 0, eter: 0, oro: 0 };
-  const ef = eficiencia(e), bono = bonoProduccion(e) + (reliq(e, 'engranaje_eterno') ? 0.1 : 0) + (reliq(e, 'corazon_leviatan') ? 0.2 : 0) + heroeProd;
+  const ef = eficiencia(e), bono = bonoBase(e);
   let banco = 0, fundi = 0;
   for (const b of e.edificios) {
-    const p = DEF[b.tipo].produce;
-    if (p && !e.fuegos?.includes(b.id)) t[p.r] += produccionEd(b, eraDe(e)) * (b.asig === undefined ? ef : efEd(e, b) * logistica(e, ciudad, b)) * (bono + TC.bonoRecurso(e, p.r) + (p.r === 'comida' && reliq(e, 'cuerno_abundancia') ? 0.15 : 0));
-    if (b.yac && activo(b) && !e.fuegos?.includes(b.id)) { // v1.4: mina de extracción
-      const v = b.yac as unknown as MN.VetaMina, pm = MN.produccionMina(b.nivel, v, eraDe(e)) * (e.rec.madera > 0 ? 1 : 0.5);
-      t[MN.recursoDe(v.kind)] += MN.multDe(v.kind) * pm * (b.asig === undefined ? ef : efEd(e, b) * logistica(e, ciudad, b)) * (bono + TC.bonoRecurso(e, MN.recursoDe(v.kind))) * (TC.tiene(e, 'taladros') ? 1.25 : 1) * MN.fraccionPicos(e.picosMin, b.id, b.asig);
-      t.madera -= MN.puntales(b.nivel);
-    }
+    const pr = prodBruta(e, ciudad, b, ef, bono);
+    if (pr) t[pr.r] += pr.v;
+    if (b.yac && activo(b) && !e.fuegos?.includes(b.id)) t.madera -= MN.puntales(b.nivel); // v1.4: mina de extracción
     if (b.tipo === 'banco' && activo(b)) banco += b.nivel;
     if (b.tipo === 'fundicion' && activo(b)) fundi += b.nivel;
     if (b.tipo === 'puerto' && activo(b)) t.oro += 12 * b.nivel;
@@ -539,6 +569,14 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   const hecha = TC.avanzar(e, dt * sabios, biblio);
   if (hecha) avisos.push(`🔬 Investigación terminada: ${TC.TEC[hecha].nombre}. ${TC.TEC[hecha].desc}`);
   const t = tasas(e, ciudad), cap = capacidad(e, ciudad);
+  if (e.porteo) {
+    // v0.47: lo producido se queda en la puerta del edificio hasta que un transportista lo lleve (transportistas.ts)
+    for (const [id, p] of produccionPorEdificio(e, ciudad)) {
+      t[p.r] -= p.v;
+      const b = e.edificios.find((x) => x.id === id)!;
+      b.stock = Math.min(stockMax(b), (b.stock ?? 0) + (p.v * dt) / 60);
+    }
+  }
   for (const r of RECURSOS) {
     const v = e.rec[r] + (t[r] * dt) / 60;
     e.rec[r] = r === 'oro' ? Math.max(0, v) : Math.max(0, Math.min(Math.max(cap, e.rec[r]), v));
