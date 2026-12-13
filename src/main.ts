@@ -45,6 +45,7 @@ import { NOMBRE_CAT } from './juego/dogmas';
 import * as OF from './juego/ofertas';
 import * as EM from './juego/emergencias';
 import * as MN from './juego/minas';
+import * as MI from './juego/minerales';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
@@ -77,6 +78,7 @@ const estado = {
   emerg: EM.nuevasEmergencias(),
   /** v1.4: minería (lo extraído de cada yacimiento y galerías cerradas). */
   minas: MN.nuevasMinas(),
+  equipo: MI.nuevoEquipo(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
   imperios: IM.nuevosImperios(),
@@ -152,6 +154,7 @@ function cargar(d: Datos | null) {
     estado.ofertas = d.ofertas ?? {};
     estado.emerg = EM.normalizar(d.emerg);
     estado.minas = MN.normalizar(d.minas);
+    estado.equipo = MI.normalizarEquipo(d.equipo);
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
     if (d.talados) M.cargarTalados(d.talados);
@@ -170,7 +173,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista() };
+  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, equipo: estado.equipo, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista() };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -3834,6 +3837,7 @@ function recogerPlanta(p: PlantaViva): boolean {
 const acumGranja: Partial<Record<FL.IdItem, number>> = {};
 let granjaT = 0, granjaRate: Partial<Record<FL.IdItem, number>> = {};
 function actualizarMochila(dt: number) {
+  actualizarMinado(dt);
   const ahora = Date.now(), m = estado.mil;
   if (FL.activo(estado.efectos, 'regeneracion', ahora) && m.rey.muerto <= 0) m.rey.vida = Math.min(C.vidaRey(m), m.rey.vida + C.vidaRey(m) * FL.MULT.regeneracionPorSeg * dt);
   if (!estado.ciudad) return;
@@ -3870,7 +3874,7 @@ function cerrarMochila() { $('dlg-mochila').hidden = true; }
 function pintarMochila() {
   const ahora = Date.now();
   const ef = (Object.keys(FL.NOMBRE_EFECTO) as FL.IdEfecto[]).filter((k) => FL.activo(estado.efectos, k, ahora)).map((k) => `${FL.NOMBRE_EFECTO[k]} ${Math.ceil(((estado.efectos[k] ?? 0) - ahora) / 1000)} s`);
-  const firma = JSON.stringify([estado.mochila, ef.length, Math.floor(estado.eco.rec.oro / 10), Math.floor(ahora / 1000)]);
+  const firma = JSON.stringify([estado.mochila, estado.equipo, Math.floor(estado.eco.rec.madera / 5), ef.length, Math.floor(estado.eco.rec.oro / 10), Math.floor(ahora / 1000)]);
   if (firma === firmaMochila) return;
   firmaMochila = firma;
   const inv = (t: FL.TipoItem[]) => FL.IDS_ITEMS.filter((id) => t.includes(FL.ITEMS[id].tipo) && FL.cuantos(estado.mochila, id) > 0);
@@ -3880,16 +3884,22 @@ function pintarMochila() {
     const ing = Object.entries(r.ingredientes).map(([k, n]) => `${FL.ITEMS[k as FL.IdItem].icono}${FL.cuantos(estado.mochila, k as FL.IdItem)}/${n}`).join(' ');
     return `<div class="carta"><div class="quien">${d.icono} <b>${d.nombre}</b> <span class="nota">${FL.NOMBRE_LUGAR[r.lugar]}</span> <button class="mini ${no ? '' : 'primario'}" data-hacer="${r.id}" ${no ? 'disabled' : ''} title="${no ?? ''}">Preparar${r.oro ? ` (${r.oro} oro)` : ''}</button></div><div class="nota">${ing} · ${d.desc}</div></div>`;
   }).join('');
+  const eq = estado.equipo, pico = MI.mejorPico(eq), madera = estado.eco.rec.madera;
+  const picosHtml = MI.PICOS.map((p) => { const dur = eq.picos[p.nivel] ?? 0, no = MI.motivoNoCraftear(eq, madera, p); const rec = p.receta.map((r) => `${MI.MINERALES[r.mineral!].nombre} ${MI.tiene(eq, r.mineral!)}/${r.n}`).join(', '); return `<div class="carta"><div class="quien"><span style="color:${p.color}">⛏</span> <b>${p.nombre}</b> (mina hasta nivel ${p.nivel}: ${MI.NOMBRE_TIER[p.nivel]}) ${dur > 0 ? `<span class="nota">durabilidad ${dur}/${p.durabilidad}</span>` : p.nivel === 0 ? '' : `<button class="mini ${no ? '' : 'primario'}" data-pico="${p.nivel}" ${no ? 'disabled' : ''} title="${no ?? ''}">Fabricar</button>`}</div>${dur > 0 || p.nivel === 0 ? '' : `<div class="nota">${p.madera ? p.madera + ' madera, ' : ''}${rec || 'sin minerales'}</div>`}</div>`; }).join('');
+  const mins = Object.keys(eq.minerales).filter((k) => eq.minerales[k] > 0).map((k) => `${MI.MINERALES[k].icono} ${MI.MINERALES[k].nombre} ×${eq.minerales[k]}`).join(' · ');
   const ing = inv(['ingrediente']), usables = inv(['comida', 'pocion', 'mejora']);
   $('mochila-cuerpo').innerHTML = `<p class="nota">${ef.length ? 'Efectos activos: ' + ef.join(' · ') : 'Sin efectos activos.'} · Oro ${Math.floor(estado.eco.rec.oro)}. Recoge plantas con E y caza animales; después cocina y prepara pociones.</p>
     <h3>Platos, pociones y mejoras</h3>${usables.length ? usables.map(fila).join('') : '<p class="vacio">Nada todavía: prepara algo abajo.</p>'}
     <h3>Ingredientes</h3>${ing.length ? `<p class="nota">${ing.map((id) => `${FL.ITEMS[id].icono} ${FL.ITEMS[id].nombre} ×${FL.cuantos(estado.mochila, id)}`).join(' · ')}</p>` : '<p class="vacio">Vacía: recoge plantas (E) y caza animales.</p>'}
+    <h3>Minería</h3><p class="nota">Pico en uso: <b>${pico.nombre}</b>. Pulsa E junto a un yacimiento descubierto para picar (necesitas un pico de nivel igual o mayor que el mineral). ${Object.keys(eq.vistos ?? {}).length}/${MI.IDS_MINERALES.length} minerales conocidos.</p>${mins ? `<p class="nota">${mins}</p>` : '<p class="vacio">Sin minerales: busca yacimientos y cuevas.</p>'}${picosHtml}
     <h3>Recetas</h3>${rec}`;
 }
 $('b-cerrar-mochila').onclick = cerrarMochila;
 $('b-mochila').onclick = abrirMochila;
 $('dlg-mochila').addEventListener('click', (e) => {
   const t = e.target as HTMLElement;
+  const pk = t.closest<HTMLElement>('[data-pico]');
+  if (pk) { const p = MI.PICOS[+pk.dataset.pico!]; if (!MI.motivoNoCraftear(estado.equipo, estado.eco.rec.madera, p)) { estado.eco.rec.madera -= p.madera; MI.craftear(estado.equipo, p); A.sonar('entrenar', 0.7); avisar(`⛏ Has fabricado: ${p.nombre}.`, 'bien'); firmaMochila = ''; pintarMochila(); guardar(); } return; }
   const u = t.closest<HTMLElement>('[data-uso]'), h = t.closest<HTMLElement>('[data-hacer]');
   if (u) usarObjeto(u.dataset.uso as FL.IdItem);
   if (h) {
@@ -4039,6 +4049,39 @@ function nidosCercaDelRey() {
   return C.nidosEn(r.x - 4, r.y - 4, r.x + 4, r.y + 4, M.tipoEn, transitable);
 }
 /** Tecla E: capturar la bestia agotada más cercana o coger un huevo del nido. */
+/** Minería manual del Rey: E junto a un yacimiento descubierto. */
+let minando: { clave: string; kind: string; t: number; total: number } | null = null;
+function yacimientoCercaRey(): MN.Yacimiento | null {
+  const r = estado.rey;
+  return yacimientosVisibles(true).filter((y) => DS.sabe(estado.descubierto, y.clave) && Math.hypot(y.x + 0.5 - r.x, y.y + 0.5 - r.y) <= 2.2)[0] ?? null;
+}
+function empezarMinado(y: MN.Yacimiento) {
+  const eq = estado.equipo, mi = MI.MINERALES[y.kind];
+  if (MN.quedan(estado.minas, y) <= 0) return avisar('Este yacimiento está agotado.');
+  if (!MI.puedeMinar(eq, y.kind)) return avisar(`⛏ Necesitas un pico de nivel ${mi.tier} (${MI.PICOS[mi.tier].nombre}) para minar ${mi.nombre.toLowerCase()}. Fabrícalo en la Mochila (U).`);
+  minando = { clave: y.clave, kind: y.kind, t: 0, total: MI.tiempoMinado(y.kind, MI.mejorPico(eq)) };
+  A.sonar('golpe', 0.4);
+}
+function actualizarMinado(dt: number) {
+  if (!minando) return;
+  const y = yacimientoCercaRey();
+  if (!y || y.clave !== minando.clave || estado.mil.rey.muerto > 0) { minando = null; return; }
+  minando.t += dt;
+  if (minando.t < minando.total) return;
+  const eq = estado.equipo, mi = MI.MINERALES[y.kind], pico = MI.mejorPico(eq);
+  // soldados cerca del Rey ayudan a picar (expedición minera)
+  const r = estado.rey, ayuda = estado.mil.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - r.x, u.y - r.y) < 6).length;
+  const n = 1 + Math.min(4, Math.floor(ayuda / 3));
+  const nuevo = MI.dar(eq, y.kind, n);
+  estado.minas.extraido[y.clave] = (estado.minas.extraido[y.clave] ?? 0) + n * 3;
+  estado.eco.rec[mi.rec] += n * mi.mult * 2;
+  const rota = MI.gastar(eq, pico);
+  A.sonar('botin', 0.5, 120);
+  avisar(`${mi.icono} +${n} ${mi.nombre.toLowerCase()}${ayuda >= 3 ? ` (con ${ayuda} soldados)` : ''}${nuevo ? ' — ¡mineral nuevo! Ya puedes automatizarlo con una mina.' : ''}${rota ? ` · ¡Se ha roto tu ${pico.nombre.toLowerCase()}!` : ''}`, 'bien');
+  firmaMochila = ''; guardar();
+  minando = null;
+  if (!rota && MN.quedan(estado.minas, y) > 0 && MI.puedeMinar(eq, y.kind)) empezarMinado(y);
+}
 function accion() {
   const m = estado.mil, r = estado.rey, est = estado.establo;
   if (m.captura || m.rey.muerto > 0) return;
@@ -4066,6 +4109,8 @@ function accion() {
   }
   const kc = caravanaAsaltable();
   if (kc) { void asaltarCaravanaUI(kc); return; }
+  const ya = yacimientoCercaRey();
+  if (ya) return empezarMinado(ya);
   const pl = plantaCerca();
   if (pl && recogerPlanta(pl)) return;
   const presa = presaCerca();
@@ -4836,6 +4881,7 @@ function vetaPara(x: number, y: number): MN.Yacimiento | string {
   const q = ys.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
   if (!DS.sabe(estado.descubierto, q.clave)) return 'Aún no has descubierto ese yacimiento: acércate con el Rey.';
   if (MN.quedan(estado.minas, q) <= 0) return 'Ese yacimiento está agotado.';
+  if (!estado.equipo.vistos?.[q.kind]) return `Antes de automatizarla, extrae tú mismo ${MI.MINERALES[q.kind].nombre.toLowerCase()} con tu pico (tecla E junto al yacimiento).`;
   if (estado.eco.edificios.some((b) => b.yac?.clave === q.clave)) return 'Ya hay una mina en ese yacimiento.';
   return q;
 }

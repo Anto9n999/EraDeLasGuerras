@@ -1,20 +1,16 @@
 /** v1.4: minería. Yacimientos repartidos de forma procedimental por el mapa; se descubren, se explotan con minas de extracción y se agotan. */
-import { azar, T } from '../mundo/mundo';
+import { azar, BASE } from '../mundo/mundo';
 import { valorEra } from './mejorasEra';
 import type { Recurso } from './economia';
 
-export type KindMina = 'hierro' | 'carbon' | 'cobre' | 'piedra' | 'oro' | 'eter';
-export const KINDS: KindMina[] = ['hierro', 'carbon', 'cobre', 'piedra', 'oro', 'eter'];
-export interface InfoKind { nombre: string; icono: string; color: string; peso: number; base: number; terreno: number[] }
-export const INFO: Record<KindMina, InfoKind> = {
-  hierro: { nombre: 'Veta de hierro', icono: '⛏', color: '#b86a4a', peso: 10, base: 16, terreno: [T.COLINA, T.MONTANA, T.TIERRAS_ROJAS, T.TAIGA] },
-  carbon: { nombre: 'Filón de carbón', icono: '⚫', color: '#2a2a30', peso: 8, base: 14, terreno: [T.COLINA, T.MONTANA, T.CIENAGA, T.VOLCAN, T.TAIGA, T.MANGLAR] },
-  cobre: { nombre: 'Veta de cobre', icono: '🟠', color: '#d8803a', peso: 7, base: 12, terreno: [T.DESIERTO, T.MONTANA, T.TIERRAS_ROJAS, T.SABANA, T.COLINA] },
-  piedra: { nombre: 'Cantera de piedra', icono: '🪨', color: '#b3a796', peso: 8, base: 18, terreno: [T.COLINA, T.MONTANA, T.CUMBRE, T.ESTEPA, T.PRADERA] },
-  oro: { nombre: 'Filón de oro', icono: '🟡', color: '#f2c230', peso: 3, base: 5, terreno: [T.MONTANA, T.DESIERTO, T.TIERRAS_ROJAS, T.CUMBRE] },
-  eter: { nombre: 'Cristales de éter', icono: '🔷', color: '#7fe0ff', peso: 1.4, base: 3, terreno: [T.VOLCAN, T.CUMBRE, T.MONTANA] },
-};
-export const RECURSO_DE: Record<KindMina, Recurso> = { hierro: 'hierro', carbon: 'carbon', cobre: 'cobre', piedra: 'piedra', oro: 'oro', eter: 'eter' };
+import * as MI from './minerales';
+export type KindMina = string;
+export const KINDS: KindMina[] = MI.IDS_MINERALES.filter((i) => MI.MINERALES[i].tier <= 6);
+export interface InfoKind { nombre: string; icono: string; color: string; peso: number; base: number; terreno: number[]; tier: number }
+/** Información de cada mineral que puede aparecer en superficie (niveles 0-6; del 7 al 9 solo en cuevas). */
+export const INFO: Record<string, InfoKind> = Object.fromEntries(MI.IDS_MINERALES.map((id) => { const m = MI.MINERALES[id]; return [id, { nombre: (m.tier <= 1 ? 'Filón de ' : 'Veta de ') + m.nombre.toLowerCase(), icono: m.icono, color: m.color, peso: m.peso, base: Math.max(3, 18 - m.tier * 1.7), terreno: MI.terrenoDe(m), tier: m.tier }]; }));
+export const recursoDe = (k: KindMina): Recurso => MI.MINERALES[k].rec;
+export const multDe = (k: KindMina) => MI.MINERALES[k].mult;
 export interface Yacimiento { clave: string; x: number; y: number; kind: KindMina; riq: number; reserva: number }
 export const RIQUEZA = ['', 'Pobre', 'Rico', 'Riquísimo'];
 export const CELDA = 40;
@@ -27,13 +23,14 @@ export function yacimientoDe(ci: number, cj: number, tipoEn: (x: number, y: numb
   if (azar(ci, cj, 7101) > DENSIDAD) return null;
   const x = ci * CELDA + Math.floor(azar(ci, cj, 7102) * (CELDA - 4)) + 2, y = cj * CELDA + Math.floor(azar(ci, cj, 7103) * (CELDA - 4)) + 2;
   const t = tipoEn(x, y);
-  const c = KINDS.filter((k) => INFO[k].terreno.includes(t));
+  const tierMax = Math.min(6, Math.floor(Math.hypot(x - BASE / 2, y - BASE / 2) / 1100));
+  const c = KINDS.filter((k) => INFO[k].terreno.includes(t) && INFO[k].tier <= tierMax);
   if (!c.length) return null;
-  const total = c.reduce((a, k) => a + INFO[k].peso, 0);
+  const total = c.reduce((a2, k) => a2 + INFO[k].peso, 0);
   let u = azar(ci, cj, 7105) * total, kind = c[c.length - 1];
   for (const k of c) { u -= INFO[k].peso; if (u <= 0) { kind = k; break; } }
   const r = azar(ci, cj, 7104);
-  const riq = kind === 'eter' ? (r < 0.7 ? 1 : 2) : r < 0.55 ? 1 : r < 0.87 ? 2 : 3;
+  const riq = INFO[kind].tier >= 5 ? (r < 0.7 ? 1 : 2) : r < 0.55 ? 1 : r < 0.87 ? 2 : 3;
   return { clave: claveYac(ci, cj), x, y, kind, riq, reserva: reservaDe(riq) };
 }
 export function yacimientosEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number): Yacimiento[] {

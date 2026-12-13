@@ -21,7 +21,7 @@ describe('yacimientos procedimentales', () => {
 });
 describe('minas', () => {
   const ciudad: E.Ciudad = { nombre: 'x', x: 0, y: 0, radio: 14, nivel: 1 };
-  const nueva = (kind: MN.KindMina, riq = 2, nivel = 1) => {
+  const nueva = (kind: string, riq = 2, nivel = 1) => {
     const e = E.nuevaEconomia(); e.poblacion = 30; e.rec.madera = 200;
     const b: E.Edificio = { id: 1, tipo: 'mina_yac', x: 5, y: 5, nivel, obra: 0, obraTotal: 1, factor: 1, asig: 5, yac: { clave: 'y:1:1', kind, riq, x: 6, y: 6 } };
     e.edificios.push(b); return { e, b };
@@ -29,18 +29,18 @@ describe('minas', () => {
   it('produce el mineral de su veta y gasta madera en puntales', () => {
     const { e } = nueva('hierro'), sin = E.tasas({ ...E.nuevaEconomia(), poblacion: 30 }, ciudad);
     const t = E.tasas(e, ciudad);
-    expect(t.hierro).toBeGreaterThan(sin.hierro + 15);
+    expect(t.hierro).toBeGreaterThan(sin.hierro + 8);
     expect(t.madera).toBeLessThan(sin.madera);
   });
   it('sin mineros no extrae; más riqueza y más nivel, más producción', () => {
-    const a = nueva('oro', 1), b = nueva('oro', 3, 3);
+    const a = nueva('plata', 1), b = nueva('plata', 3, 3);
     a.b.asig = 0;
     expect(E.tasas(a.e, ciudad).oro).toBeLessThan(E.tasas(b.e, ciudad).oro);
     expect(MN.produccionMina(3, b.b.yac as never, 1)).toBeGreaterThan(MN.produccionMina(1, b.b.yac as never, 1));
   });
   it('la era mejora la extracción', () => { const { b } = nueva('carbon'); expect(MN.produccionMina(1, b.yac as never, 4)).toBeGreaterThan(MN.produccionMina(1, b.yac as never, 1)); });
   it('se agota la reserva y deja de producir', () => {
-    const { e, b } = nueva('cobre', 1), m = MN.nuevasMinas(); const av: string[] = [];
+    const { e, b } = nueva('cobre_nativo', 1), m = MN.nuevasMinas(); const av: string[] = [];
     for (let t = 0; t < 400; t++) av.push(...MN.tick(m, e.edificios as never, 200, 10, () => 5, () => 0.999));
     expect(MN.quedan(m, b.yac!)).toBe(0); expect(av.join()).toContain('agotado');
     expect(MN.inactivas(m, e.edificios as never)).toEqual([1]);
@@ -48,7 +48,7 @@ describe('minas', () => {
     expect(E.tasas(e, ciudad).cobre).toBeLessThanOrEqual(E.tasas({ ...E.nuevaEconomia(), poblacion: 30 }, ciudad).cobre);
   });
   it('derrumbes cierran la galería un rato', () => {
-    const { e, b } = nueva('piedra'), m = MN.nuevasMinas();
+    const { e, b } = nueva('granito'), m = MN.nuevasMinas();
     const av = MN.tick(m, e.edificios as never, 0, 60, () => 1, () => 0);
     expect(av.join()).toContain('Derrumbe'); expect(m.cerradas[b.id]).toBe(MN.CIERRE);
     for (let t = 0; t < 10; t++) MN.tick(m, e.edificios as never, 100, 10, () => 1, () => 0.999);
