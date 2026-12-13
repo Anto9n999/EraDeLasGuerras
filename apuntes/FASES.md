@@ -1,7 +1,7 @@
 # Era de las Guerras — FASES (resumen)
 Una línea por versión, de la más vieja a la más nueva. El detalle de cada versión está en el código y en git
 (`git log`); lo pendiente está en `LEEME_PRIMERO.md` (SIGUIENTE) y en `MAPA_MENTAL.html` (lo que no tiene ✓).
-Actualizado: 13-12-2026 (v0.55).
+Actualizado: 13-12-2026 (v0.56).
 
 ## HECHO (todo publicado)
 - v0.1: Mapa mundial, zoom por niveles, Rey caminando
@@ -54,6 +54,7 @@ Actualizado: 13-12-2026 (v0.55).
 - v0.53: MANTENIMIENTO. Granjas, aserraderos, canteras y minas se gastan con el uso; pasada la mitad producen menos (hasta −40 %). Al 60 % se encarga la…
 - v0.54: CLASES DE CIUDADANOS. Ingenieros (talleres, fábricas…: los edificios se gastan menos), domadores (criadero, establo…: las crías crecen antes) y nobles (trono, banco…: más impuestos). Se ven distintos por la calle.
 - v0.55: MÓVIL Y SOLARES. En el móvil, al elegir un edificio el menú se esconde y sale una barra (✖ cancelar, ☰ menú, ✔ construir). Antes de cada obra los obreros despejan árboles y matas del solar.
+- v0.56: ENTRENAMIENTO DE BESTIAS. Con la Casa del domador, las bestias adultas que descansan en el criadero suben de rango (adiestrada, veterana, maestra): +10 % de vida y ataque por rango, en el ejército y como montura.
 
 ## PROMPTS DE APOYO (cópialos en una conversación nueva)
 Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), lee apuntes/LEEME_PRIMERO.md.»

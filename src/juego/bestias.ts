@@ -217,7 +217,7 @@ export const rarezaSalvaje = (r = Math.random(), x = 1) => (r < 0.04 * x ? 2 : r
 
 // ---------------- Establo del jugador ----------------
 export type Lugar = 'criadero' | 'ejercito' | 'montura';
-export interface Bestia { id: number; especie: Especie; rareza: number; nombre: string; crece: number; lugar: Lugar }
+export interface Bestia { id: number; especie: Especie; rareza: number; nombre: string; crece: number; lugar: Lugar; /** v0.56: s de adiestramiento con los domadores */ entreno?: number }
 export interface Incubando { especie: Especie; t: number; total: number }
 export interface Establo { lista: Bestia[]; huevos: Especie[]; incubando: Incubando[]; sigId: number; cria: number; montura: number | null }
 
@@ -243,6 +243,7 @@ export function capacidadEstablo(eco: Economia) {
 }
 // ---------------- v0.48: casa del domador, establo, corral y nido de dragones ----------------
 const tieneEd = (eco: Economia, t: string) => eco.edificios.some((b) => b.tipo === t && activo(b));
+export const tieneEdDomador = (eco: Economia) => tieneEd(eco, 'domador');
 /** Edificio que cuida de cada familia de bestias. */
 export const CASA_FAMILIA: Record<Familia, 'establo' | 'corral' | 'nido_dragones'> = { lagarto: 'establo', dinosaurio: 'corral', dragon: 'nido_dragones', mitico: 'nido_dragones' };
 /** Multiplicador de vida y ataque de una especie por su establo/corral/nido (1 si no lo tienes). */
@@ -254,6 +255,19 @@ export function multFamilia(eco: Economia, especie: Especie) {
 export const bonoDomador = (eco: Economia) => (tieneEd(eco, 'domador') ? valorEra('domador', eraDe(eco)) : 0);
 /** Probabilidad final de capturar una bestia debilitada. */
 export const probCaptura = (especie: Especie, rareza: number, bono = 0) => Math.min(0.97, DEFE[especie].captura * [1, 0.85, 0.7][rareza] + bono);
+
+// ---------------- v0.56: entrenamiento de bestias ----------------
+/** Segundos de adiestramiento por rango (con 1 domador de base; más domadores, antes). */
+export const ENTRENO_NIVEL = 300;
+export const RANGOS_BESTIA = ['Sin adiestrar', 'Adiestrada', 'Veterana', 'Maestra'] as const;
+/** Rango 0-3 de una bestia según su adiestramiento. */
+export const rangoBestia = (b: Bestia) => Math.min(3, Math.floor((b.entreno ?? 0) / ENTRENO_NIVEL));
+/** Multiplicador de vida y ataque por el adiestramiento: +10 % por rango. */
+export const multEntreno = (b: Bestia) => 1 + 0.1 * rangoBestia(b);
+/** Todo lo que hace más fuerte a una bestia tuya: su establo/corral/nido y su adiestramiento. */
+export const multBestia = (eco: Economia, b: Bestia) => multFamilia(eco, b.especie) * multEntreno(b);
+/** ¿Se puede adiestrar? (hace falta la Casa del domador; solo adultas que descansan en el criadero) */
+export const entrenable = (eco: Economia, b: Bestia) => tieneEd(eco, 'domador') && b.crece <= 0 && b.lugar === 'criadero' && rangoBestia(b) < 3;
 
 /** Huevos a la vez en la incubadora: uno por nivel de cada incubadora terminada. */
 export function plazasIncubadora(eco: Economia) {
@@ -297,7 +311,7 @@ export function parejas(est: Establo): Especie[] {
   return ESPECIES.filter((e) => est.lista.filter((b) => b.especie === e && b.lugar === 'criadero' && b.crece <= 0).length >= 2);
 }
 
-export interface AvisoEstablo { texto: string; tipo: 'eclosion' | 'adulta' | 'huevo' }
+export interface AvisoEstablo { texto: string; tipo: 'eclosion' | 'adulta' | 'huevo' | 'entreno' }
 /** Avanza incubación, crecimiento y cría. */
 export function simularEstablo(est: Establo, eco: Economia, dt: number): AvisoEstablo[] {
   const av: AvisoEstablo[] = [];
@@ -313,6 +327,14 @@ export function simularEstablo(est: Establo, eco: Economia, dt: number): AvisoEs
     if (b.crece > 0) {
       b.crece -= dt * (1 + bonoDomador(eco) + efectosClases(eco).crias); // v0.54: + domadores
       if (b.crece <= 0) { b.crece = 0; av.push({ tipo: 'adulta', texto: `${b.nombre} (${DEFE[b.especie].nombre.toLowerCase()}) ya es adulto: puede montarse o ir al ejército` }); }
+    }
+  // v0.56: las adultas que descansan en el criadero se adiestran con los domadores
+  const ritmoEnt = 1 + bonoDomador(eco) + efectosClases(eco).crias;
+  for (const b of est.lista)
+    if (entrenable(eco, b)) {
+      const antes = rangoBestia(b);
+      b.entreno = Math.min(3 * ENTRENO_NIVEL, (b.entreno ?? 0) + dt * ritmoEnt);
+      if (rangoBestia(b) > antes) av.push({ tipo: 'entreno', texto: `🎖 ${b.nombre} (${DEFE[b.especie].nombre.toLowerCase()}) sube a ${RANGOS_BESTIA[rangoBestia(b)].toLowerCase()}: +${rangoBestia(b) * 10} % de vida y ataque` });
     }
   const pa = tieneCriadero(eco) ? parejas(est) : [];
   if (pa.length && est.huevos.length < MAX_HUEVOS) {
@@ -336,6 +358,6 @@ export function montura(est: Establo): Bestia | null {
 export function extrasRey(est: Establo, eco?: Economia) {
   const b = montura(est);
   if (!b) return { vel: 1, vida: 0, ataque: 0, sinFreno: [] as number[] };
-  const m = DEFE[b.especie].montura, k = MULT_RAREZA[b.rareza] * (eco ? multFamilia(eco, b.especie) : 1);
+  const m = DEFE[b.especie].montura, k = MULT_RAREZA[b.rareza] * (eco ? multFamilia(eco, b.especie) : 1) * multEntreno(b);
   return { vel: m.vel * (1 + 0.08 * b.rareza), vida: Math.round(m.vida * k), ataque: Math.round(m.ataque * k), sinFreno: m.sinFreno };
 }

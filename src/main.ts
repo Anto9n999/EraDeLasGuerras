@@ -5075,7 +5075,7 @@ function alistar(id: number) {
   if (estado.establo.montura === id) { estado.establo.montura = null; }
   const cr = estado.eco.edificios.find((e) => e.tipo === 'criadero' && E.activo(e));
   const p = cr ? { x: cr.x + 1, y: cr.y + 2.5 } : { x: estado.rey.x, y: estado.rey.y + 1.5 };
-  C.alistarBestia(estado.mil, b, p.x, p.y, B.multFamilia(estado.eco, b.especie) * TC.vidaBestias(estado.eco) * (H.heroeActivo(estado.reino, 'domadora', Date.now()) ? 1.25 : 1));
+  C.alistarBestia(estado.mil, b, p.x, p.y, B.multBestia(estado.eco, b) * TC.vidaBestias(estado.eco) * (H.heroeActivo(estado.reino, 'domadora', Date.now()) ? 1.25 : 1));
   b.lugar = 'ejercito';
   A.sonar('entrenar');
   avisar(`${b.nombre} se une al ejército`);
@@ -5097,13 +5097,13 @@ function liberarBestia(id: number) {
 const imgBestia = (esp: Especie, rareza: number) => spriteB[esp][rareza][0].toDataURL();
 function firmaEstablo() {
   const e = estado.establo;
-  return `${e.lista.map((b) => `${b.id}${b.lugar}${b.crece > 0 ? Math.ceil(b.crece / 10) : ''}`).join()}|${e.huevos.join()}|${e.incubando.map((h) => Math.ceil(h.t / 3)).join()}|${e.montura}|${Math.floor(e.cria / 20)}|${B.capacidadEstablo(estado.eco)}`;
+  return `${e.lista.map((b) => `${b.id}${b.lugar}${b.crece > 0 ? Math.ceil(b.crece / 10) : ''}:${Math.floor((b.entreno ?? 0) / 15)}`).join()}|${e.huevos.join()}|${e.incubando.map((h) => Math.ceil(h.t / 3)).join()}|${e.montura}|${Math.floor(e.cria / 20)}|${B.capacidadEstablo(estado.eco)}`;
 }
 function panelBestias() {
   const est = estado.establo;
   const cap = B.capacidadEstablo(estado.eco);
   const filas = est.lista.map((b) => {
-    const d = B.DEFE[b.especie], u = C.DEFU[b.especie], k = B.MULT_RAREZA[b.rareza] * B.multFamilia(estado.eco, b.especie);
+    const d = B.DEFE[b.especie], u = C.DEFU[b.especie], k = B.MULT_RAREZA[b.rareza] * B.multBestia(estado.eco, b), rg = B.rangoBestia(b);
     const estado_ = b.crece > 0 ? `Cría · crece en ${Math.ceil(b.crece)} s` : b.lugar === 'montura' ? 'Montura del Rey' : b.lugar === 'ejercito' ? 'En el ejército' : 'En el criadero';
     const botones = b.crece > 0 ? '' : [
       b.lugar === 'montura' ? `<button data-acc="desmontar">Desmontar</button>` : `<button data-acc="montar" data-b="${b.id}" data-test="montar-${b.id}">Montar</button>`,
@@ -5113,6 +5113,7 @@ function panelBestias() {
     return `<div class="bestia ${b.lugar === 'montura' ? 'montada' : ''}"><img src="${imgBestia(b.especie, b.rareza)}" alt=""><div>
       <b>${b.nombre}</b> <span class="rareza-${b.rareza}">${d.nombre}${b.rareza ? ' · ' + B.RAREZAS[b.rareza] : ''}</span>
       <small>${estado_} · Vida ${Math.round(u.vida * k)} · Ataque ${Math.round(u.ataque * k)}</small>
+      ${b.crece > 0 ? '' : `<small>🎖 ${B.RANGOS_BESTIA[rg]}${rg < 3 ? ` · adiestramiento ${Math.floor(((b.entreno ?? 0) % B.ENTRENO_NIVEL) / B.ENTRENO_NIVEL * 100)} %${B.entrenable(estado.eco, b) ? '' : B.tieneEdDomador(estado.eco) ? ' (se adiestra descansando en el criadero)' : ' (necesita la Casa del domador)'}` : ''}</small>`}
       <small>Montura: ${d.montura.desc}</small>${botones ? `<div class="botones-b">${botones}</div>` : ''}</div></div>`;
   }).join('');
   const pa = B.parejas(est);
