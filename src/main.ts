@@ -44,6 +44,7 @@ import * as DG from './juego/dogmas';
 import { NOMBRE_CAT } from './juego/dogmas';
 import * as OF from './juego/ofertas';
 import * as EM from './juego/emergencias';
+import * as MN from './juego/minas';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
@@ -74,6 +75,8 @@ const estado = {
   ofertas: {} as OF.Hechas,
   /** v1.4: incendios, delincuencia y salud. */
   emerg: EM.nuevasEmergencias(),
+  /** v1.4: minería (lo extraído de cada yacimiento y galerías cerradas). */
+  minas: MN.nuevasMinas(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
   imperios: IM.nuevosImperios(),
@@ -148,6 +151,7 @@ function cargar(d: Datos | null) {
     estado.sociedad = SO.normalizar(d.sociedad);
     estado.ofertas = d.ofertas ?? {};
     estado.emerg = EM.normalizar(d.emerg);
+    estado.minas = MN.normalizar(d.minas);
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
     if (d.talados) M.cargarTalados(d.talados);
@@ -166,7 +170,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista() };
+  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista() };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -2063,6 +2067,7 @@ function dibujarMinimapa() {
   mctx.strokeRect(cam.x * kx - w / 2, cam.y * ky - h / 2, Math.max(3, w), Math.max(3, h));
   mctx.fillStyle = '#6fb4f0';
   for (const v of todasVecinas()) mctx.fillRect(v.x * kx - 2, v.y * ky - 2, 4, 4);
+  for (const y of yacimientosConocidos()) if (y.x > v.x0 && y.x < v.x0 + v.L && y.y > v.y0 && y.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = MN.INFO[y.kind].color; mctx.fillRect(y.x * kx - 1.5, y.y * ky - 1.5, 3, 3); }
   for (const d of imperiosConocidos()) { const cp = IM.capital(d); if (cp.x > v.x0 && cp.x < v.x0 + v.L && cp.y > v.y0 && cp.y < v.y0 + v.L) { mctx.fillStyle = '#10141a'; mctx.fillRect(cp.x * kx - 4, cp.y * ky - 4, 8, 8); mctx.fillStyle = d.color; mctx.fillRect(cp.x * kx - 3, cp.y * ky - 3, 6, 6); } }
   mctx.fillStyle = '#9cd8ff';
   for (const o of red.lista()) mctx.fillRect(o.vx * kx - 2, o.vy * ky - 2, 5, 5);
@@ -2333,11 +2338,12 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number): string | null {
   const r = rectEd({ x, y });
   for (let j = 0; j < 2; j++)
     for (let i = 0; i < 2; i++) {
-      if (Math.hypot(x + i + 0.5 - c.x, y + j + 0.5 - c.y) > c.radio - 0.5) return 'Fuera de tu territorio.';
+      if (tipo !== 'mina_yac' && Math.hypot(x + i + 0.5 - c.x, y + j + 0.5 - c.y) > c.radio - 0.5) return 'Fuera de tu territorio.';
       const t = M.tipoEn(x + i, y + j);
       if (M.VELOCIDAD[t] <= 0 || PROHIBIDO.has(t)) return 'No se puede construir sobre ' + M.NOMBRE_TIPO[t].toLowerCase() + '.';
     }
   if ((tipo === 'puerto' || tipo === 'pesqueria') && !MAR.orillaPuerto(x, y, M.tipoEn)) return `${tipo === 'puerto' ? 'El puerto' : 'La pesquería'} tiene que tocar el agua (mar, lago o río).`;
+  if (tipo === 'mina_yac') { const q = vetaPara(x, y); if (typeof q === 'string') return q; }
   if (solapan(r, rectCastillo(c))) return 'Ocupado por el castillo.';
   if (estado.eco.edificios.some((b) => solapan(r, rectEd(b)))) return 'Ya hay un edificio ahí.';
   if (!E.puedePagar(estado.eco, E.DEF[tipo].coste)) return 'No tienes recursos suficientes.';
@@ -2351,6 +2357,7 @@ function construir(tipo: TipoEd, x: number, y: number) {
   const d = E.DEF[tipo];
   E.pagar(estado.eco, d.coste);
   estado.eco.edificios.push({ id: estado.eco.sigId++, asig: 0, tipo, x, y, nivel: 1, obra: d.obra, obraTotal: d.obra, factor: E.factorTerreno(tipo, x, y, M.tipoEn) });
+  if (tipo === 'mina_yac') { const q = vetaPara(x, y); const nb = estado.eco.edificios[estado.eco.edificios.length - 1]; if (typeof q !== 'string') { nb.yac = { clave: q.clave, kind: q.kind, riq: q.riq, x: q.x, y: q.y }; avisar(`⛏ Mina sobre ${MN.INFO[q.kind].nombre.toLowerCase()} (${MN.RIQUEZA[q.riq].toLowerCase()}). Asígnale mineros y ten madera para los puntales.`, 'bien'); } }
   { const m = SO.hecho(estado.sociedad, { t: 'construir', tipo }); if (m) avisar(m, 'mal'); }
   if (d.trabajadores && E.libres(estado.eco) > 0) avisar('👷 Asigna trabajadores al edificio (+ / −) o pulsa «Repartir solos» en el castillo.', '');
   A.sonar('construir');
@@ -2406,7 +2413,7 @@ let firmaMenu = '';
 let edDetalle: TipoEd | null = null;
 const GRUPOS_ED: [string, TipoEd[]][] = [
   ['Economía', ['casa', 'granja', 'pesqueria', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'puerto', 'fabrica', 'banco']],
-  ['Transporte y servicios', ['cochera', 'bomberos', 'comisaria', 'hospital']],
+  ['Transporte y servicios', ['cochera', 'mina_yac', 'bomberos', 'comisaria', 'hospital']],
   ['Vida en la ciudad', ['plaza', 'teatro', 'fuente', 'parque', 'despensa', 'taberna', 'templo', 'banos']],
   ['Vapor', ['mina_carbon', 'mina_cobre', 'latoneria', 'taller']],
   ['Industria', ['estacion']],
@@ -2483,10 +2490,11 @@ function pintarPanel() {
     const d = E.DEF[b.tipo];
     const prod = E.produccionEd(b, E.eraDe(eco)) * ef;
     const sigCoste = b.nivel < E.NIVEL_MAX ? E.costeMejora(b.tipo, b.nivel) : null;
-    firma = `${b.id}-${b.nivel}-${b.asig}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}`;
+    firma = `${b.id}-${b.nivel}-${b.asig}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}`;
     let cuerpo = '';
     if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div>`;
     else {
+      if (b.yac) { const v = b.yac as unknown as MN.VetaMina, rest = MN.quedan(estado.minas, v), cer = estado.minas.cerradas[b.id]; cuerpo += `<div class="dato">${MN.INFO[v.kind].icono} <b>${MN.INFO[v.kind].nombre}</b> · ${MN.RIQUEZA[v.riq]} · profundidad ${MN.PROFUNDIDAD(b.nivel)} m</div><div class="dato">Reserva <b>${Math.floor(rest)} / ${MN.reservaDe(v.riq)}</b> · extrae <b>${(MN.produccionMina(b.nivel, v, E.eraDe(eco)) * E.efEd(eco, b) * E.logistica(eco, c, b)).toFixed(1)}/min</b> · puntales <b>${MN.puntales(b.nivel).toFixed(1)} madera/min</b></div>${cer ? `<div class="dato" style="color:#ff8a70">💥 Galería cerrada ${Math.ceil(cer)} s</div>` : rest <= 0 ? '<div class="dato" style="color:#ff8a70">⛏ Yacimiento agotado: puedes demolerla.</div>' : ''}`; }
       if (d.produce) cuerpo += `<div class="dato">Produce <b>${prod.toFixed(1)} ${E.NOMBRE_RECURSO[d.produce.r].toLowerCase()}/min</b></div><div class="dato">Terreno <b>${Math.round(b.factor * 100)}%</b> · eficiencia <b>${Math.round(ef * 100)}%</b></div>`;
       if (d.vivienda) cuerpo += `<div class="dato">Aloja <b>${d.vivienda * b.nivel}</b> ciudadanos</div>`;
       if (d.almacen) cuerpo += `<div class="dato">Almacena <b>+${d.almacen * b.nivel}</b> de cada recurso</div>`;
@@ -2738,7 +2746,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -2903,6 +2911,7 @@ function dibujar() {
   for (const l of leyendasVisibles()) objs.push({ y: l.y + 0.5, f: () => dibujarLeyenda(l) });
   for (const n of nidosVisibles()) objs.push({ y: n.y + 0.6, f: () => dibujarNido(n) });
   if (cam.s >= 5) for (const p of floraViva()) objs.push({ y: p.y, f: () => dibujarPlanta(p) });
+  if (cam.s >= 3) for (const y of yacimientosVisibles()) objs.push({ y: y.y + 0.5, f: () => dibujarYacimiento(y) });
   if (cam.s >= 5) for (const a of faunaViva()) objs.push({ y: a.y, f: () => dibujarAnimal(a) });
   for (const k of caravanas) { const p = CO.posicionCaravana(k, Date.now()); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
   if (c) objs.push({ y: c.y + 1.5, f: () => dibujarCastillo(c) });
@@ -4640,6 +4649,11 @@ function descubrirCerca(dt: number) {
     if (DS.descubrir(estado.descubierto, DS.claveFauna(a.id))) avisar(`🔍 Descubierto: ${FA.FAUNA[a.id].nombre} (${DS.rarezaDe(FA.FAUNA[a.id].peso)})`, 'bien');
   }
   for (const u of estado.mil.unidades) if (u.imperio && DS.descubrir(estado.descubierto, DS.claveImperio(u.imperio))) avisar('🏰 ¡Descubres quién te ataca!', 'mal');
+  for (const y of yacimientosVisibles(true)) {
+    if (Math.hypot(y.x - r.x, y.y - r.y) > 12 || DS.sabe(estado.descubierto, y.clave)) continue;
+    DS.descubrir(estado.descubierto, y.clave); yacConocidosN = -1;
+    avisar(`⛏ Descubres ${MN.INFO[y.kind].nombre.toLowerCase()} (${MN.RIQUEZA[y.riq].toLowerCase()}). Construye una Mina de extracción junto a ella.`, 'bien');
+  }
   for (const d of IM.IMPERIOS) {
     if (DS.sabe(estado.descubierto, DS.claveImperio(d.id))) continue;
     if (IM.poblados(d).some((p) => Math.hypot(p.x - r.x, p.y - r.y) < 70)) { DS.descubrir(estado.descubierto, DS.claveImperio(d.id)); avisar(`🏰 Has descubierto un imperio: ${d.nombre}`, 'bien'); }
@@ -4660,6 +4674,11 @@ function pintarCartel(cx: number, cy: number) {
   for (const p of floraViva()) {
     const d = Math.hypot(p.x - raton.x, p.y - raton.y);
     if (d < Math.min(md, 0.9)) { md = d; const f = FL.PLANTAS[p.id]; c = DS.cartel(f.nombre, DS.rarezaDe(f.peso), DS.sabe(estado.descubierto, DS.clavePlanta(p.id)), f.desc); }
+  }
+  for (const y of yacimientosVisibles()) {
+    if (Math.hypot(y.x - raton.x, y.y - raton.y) < 1.3 && DS.sabe(estado.descubierto, y.clave)) {
+      c = { titulo: `${MN.INFO[y.kind].icono} ${MN.INFO[y.kind].nombre}`, sub: `${MN.RIQUEZA[y.riq]} — quedan ${Math.floor(MN.quedan(estado.minas, y))} de ${MN.reservaDe(y.riq)}.`, color: MN.INFO[y.kind].color };
+    }
   }
   if (!c && M.esArbolado(M.tipoEn(raton.x, raton.y))) {
     const t = M.tipoEn(raton.x, raton.y);
@@ -4700,6 +4719,13 @@ function vidaSocial(dt: number) {
     if (av.length) { firmaPanel = ''; guardar(); }
     const ef = EM.efectos(estado.emerg);
     eco.fuegos = ef.fuegos; eco.prodMult = (eco.prodMult ?? 1) * ef.prod; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ef.animo;
+  }
+  {
+    const era = E.eraDe(eco);
+    const av = MN.tick(estado.minas, eco.edificios as unknown as MN.EdMina[], eco.rec.madera, paso, (b) => { const e2 = eco.edificios.find((x) => x.id === b.id)!; return (MN.produccionMina(b.nivel, b.yac!, era) * E.efEd(eco, e2) * E.logistica(eco, c, e2)) / 60; }, Math.random);
+    for (const m of av) avisar(m, /agotado|Derrumbe/.test(m) ? 'mal' : 'bien');
+    if (av.length) { firmaPanel = ''; guardar(); }
+    eco.fuegos = [...(eco.fuegos ?? []), ...MN.inactivas(estado.minas, eco.edificios as unknown as MN.EdMina[])];
   }
   const msg = SO.tickRevuelta(so, eco, E.felicidad(eco), paso, Math.random());
   if (msg) { avisar(msg, 'mal'); A.sonar('golpe', 0.6, 100); guardar(); }
@@ -4759,3 +4785,57 @@ $('dlg-ciudadania').addEventListener('click', (e) => {
     A.sonar('victoria'); avisar(`✨ Has fundado ${so.propia!.nombre}.`, 'bien'); firmaCiu = ''; pintarCiudadania(); guardar();
   }
 });
+
+// ---------------- v1.4: yacimientos y minería ----------------
+let yacCache: MN.Yacimiento[] = [], yacT = 0, yacConocidosN = -1, yacConocidos: MN.Yacimiento[] = [];
+/** Yacimientos a la vista (o, con `rey`, cerca del Rey). */
+function yacimientosVisibles(rey = false): MN.Yacimiento[] {
+  const ahora = performance.now();
+  if (!rey && ahora - yacT < 300) return yacCache;
+  if (rey) { const r = estado.rey; return MN.yacimientosEn(r.x - 14, r.y - 14, r.x + 14, r.y + 14, M.tipoEn); }
+  yacT = ahora;
+  const w = cam.W / 2 / cam.s + 2, h = cam.H / 2 / cam.s + 2;
+  yacCache = cam.s >= 3 && w < 400 ? MN.yacimientosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn) : [];
+  return yacCache;
+}
+function yacimientosConocidos(): MN.Yacimiento[] {
+  const n = Object.keys(estado.descubierto).filter((k) => k.startsWith('y:')).length;
+  if (n !== yacConocidosN) {
+    yacConocidosN = n;
+    yacConocidos = Object.keys(estado.descubierto).filter((k) => k.startsWith('y:')).map((k) => MN.yacimientoPorClave(k, M.tipoEn)).filter((y): y is MN.Yacimiento => !!y);
+  }
+  return yacConocidos;
+}
+const spriteYac: Partial<Record<MN.KindMina, HTMLCanvasElement>> = {};
+function yacSprite(kind: MN.KindMina) {
+  if (spriteYac[kind]) return spriteYac[kind]!;
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const x = c.getContext('2d')!, col = MN.INFO[kind].color;
+  const R = (cc: string, a: number, b: number, w: number, h: number) => { x.fillStyle = cc; x.fillRect(a, b, w, h); };
+  R('#2f2a25', 2, 6, 12, 9); R('#8f8579', 3, 7, 10, 7); R('#b9afa0', 4, 7, 5, 2); R('#6e655a', 9, 10, 4, 4);
+  for (const [a, b] of [[4, 9], [7, 11], [10, 8], [6, 7], [11, 12]]) { R(col, a, b, 2, 2); R('#ffffff', a, b, 1, 1); }
+  return (spriteYac[kind] = c);
+}
+function dibujarYacimiento(y: MN.Yacimiento) {
+  const sab = DS.sabe(estado.descubierto, y.clave);
+  const [sx, sy] = aPantalla(cam, y.x + 0.5, y.y + 1), s = cam.s;
+  if (sx < -s || sy < -s || sx > cam.W + s || sy > cam.H + s) return;
+  const agot = MN.quedan(estado.minas, y) <= 0;
+  if (!sab) return; // sin descubrir no se ve
+  ctx.globalAlpha = agot ? 0.45 : 1;
+  ctx.drawImage(yacSprite(y.kind), Math.round(sx - s * 0.6), Math.round(sy - s * 1.1), Math.round(s * 1.2), Math.round(s * 1.2));
+  ctx.globalAlpha = 1;
+  if (s >= 12) { ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.font = `${Math.round(s * 0.3)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(MN.INFO[y.kind].icono, sx, sy - s * 1.15); ctx.textAlign = 'left'; }
+}
+/** Yacimiento descubierto y libre junto a la casilla (x, y); o un motivo de error. */
+function vetaPara(x: number, y: number): MN.Yacimiento | string {
+  const ys = MN.yacimientosEn(x - 5, y - 5, x + 6, y + 6, M.tipoEn).filter((q) => Math.hypot(q.x - (x + 1), q.y - (y + 1)) <= 3.8);
+  if (!ys.length) return 'Una mina de extracción se construye junto a un yacimiento (a menos de 3 casillas).';
+  const c = estado.ciudad;
+  if (c && Math.hypot(x - c.x, y - c.y) > 400) return 'Demasiado lejos de tu ciudad (máx. 400 casillas).';
+  const q = ys.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+  if (!DS.sabe(estado.descubierto, q.clave)) return 'Aún no has descubierto ese yacimiento: acércate con el Rey.';
+  if (MN.quedan(estado.minas, q) <= 0) return 'Ese yacimiento está agotado.';
+  if (estado.eco.edificios.some((b) => b.yac?.clave === q.clave)) return 'Ya hay una mina en ese yacimiento.';
+  return q;
+}

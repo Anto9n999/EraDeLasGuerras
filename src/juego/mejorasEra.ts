@@ -57,6 +57,8 @@ export const MEJORAS = {
     valores: [1, 1.3, 1.8, 2.5, 3.5], texto: (v) => `frena el crimen ×${x(v)}` },
   hospital: { nombres: ['Curandero', 'Casa de sanación', 'Hospital de vapor', 'Hospital moderno', 'Clínica de éter'],
     valores: [1, 1.4, 2, 3, 4.5], texto: (v) => `cura ×${x(v)} más enfermos` },
+  mina_yac: { nombres: ['Pozo de mano', 'Galería entibada', 'Mina de vapor', 'Mina con dinamita', 'Taladro de éter'],
+    valores: [1, 1.25, 1.6, 2.2, 3.2], texto: (v) => `extrae ×${x(v)}` },
 } satisfies Record<string, Mejora>;
 export type TipoMejorable = keyof typeof MEJORAS;
 export const TIPOS_MEJORABLES = Object.keys(MEJORAS) as TipoMejorable[];

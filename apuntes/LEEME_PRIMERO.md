@@ -259,3 +259,8 @@ WASD/flechas mover (Mayús correr) · Espacio/J espadazo y talar · E capturar/c
 - Delincuencia 0-100 (riesgo = 8 + pob·0.8 + (50−ánimo)·1.2 − 18·policía): delincuentes roban oro, asaltos con crimen ≥60, la policía detiene y cobra multas; ciudadanos con antifaz y policías con gorra en el mapa.
 - Salud: enfermos 0-1 por contaminación, hambre, falta de agua y hacinamiento; brotes de peste; bajan producción (hasta −60 %) y ánimo; hospitales curan; con >35 % mueren vecinos.
 - Panel «Seguridad y salud» en el diálogo Ciudadanos (N). Sin probar en partida real: ajustar balance (frecuencia de incendios/robos).
+
+### v1.5.0-rc.1 — Minería (`juego/minas.ts`)
+- Yacimientos procedimentales: celdas de 40×40 casillas (60 % con yacimiento), tipo según terreno y pesos (hierro, carbón, cobre, piedra, oro, éter), riqueza 1-3, reserva 1500×riqueza. Se DESCUBREN con el Rey a ≤12 casillas (`estado.descubierto` 'y:i:j'), salen en el mapa (sprite de veta), minimapa y cartel al pasar el cursor.
+- Edificio `mina_yac` (Mina de extracción, con MEJORAS por era ×1…3.2 y 5 dibujos): se construye a ≤3 casillas de un yacimiento descubierto, incluso FUERA del territorio (hasta 400 casillas del castillo: colonia minera; usa logística/caminos/cochera). Guarda `b.yac`. Produce el mineral, gasta madera en puntales (sin madera rinde ½), reserva se agota (`estado.minas.extraido`), derrumbes (0.4 %/min por nivel; con >30 madera ×0.4) cierran la galería 90 s. Inactivas = `Economia.fuegos`.
+- Pendiente: geólogo/prospección activa, rutas de transporte visibles hasta la mina, defensa de minas lejanas contra bestias/bandidos, dibujar las minas lejanas fuera del territorio en el minimapa. Visual sin probar (menú pedía cuenta en la prueba automática).

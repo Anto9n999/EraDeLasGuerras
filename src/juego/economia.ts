@@ -4,6 +4,7 @@ import { T } from '../mundo/mundo';
 import * as TC from './tecnologia';
 import { multProduccion, multAlmacen, bonoVentaMercado, valorEra, bonoTeatro } from './mejorasEra';
 import { ganaderia } from './fauna';
+import * as MN from './minas';
 import type { Investigacion, IdTec } from './tecnologia';
 
 export type Recurso = 'comida' | 'madera' | 'piedra' | 'hierro' | 'carbon' | 'cobre' | 'laton' | 'eter' | 'oro';
@@ -20,7 +21,7 @@ export type Coste = Partial<Record<Recurso, number>>;
 export type TipoEd = 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'almacen' | 'mercado' | 'cuartel' | 'torre' | 'criadero' | 'incubadora'
   | 'biblioteca' | 'herreria' | 'forja' | 'canon' | 'fabrica' | 'banco' | 'hangar' | 'reloj' | 'embajada' | 'fundicion' | 'academia' | 'muralla' | 'puerto'
   | 'mina_carbon' | 'mina_cobre' | 'latoneria' | 'taller' | 'tesla' | 'estacion' | 'pozo_eter' | 'garaje' | 'trampa' | 'taberna'
-  | 'coloso' | 'fosil' | 'faro' | 'templo' | 'plaza' | 'banos' | 'pesqueria' | 'universidad' | 'observatorio' | 'fuente' | 'parque' | 'despensa' | 'cochera' | 'teatro' | 'bomberos' | 'comisaria' | 'hospital';
+  | 'coloso' | 'fosil' | 'faro' | 'templo' | 'plaza' | 'banos' | 'pesqueria' | 'universidad' | 'observatorio' | 'fuente' | 'parque' | 'despensa' | 'cochera' | 'teatro' | 'bomberos' | 'comisaria' | 'hospital' | 'mina_yac';
 
 export interface DefEd {
   nombre: string;
@@ -145,6 +146,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   observatorio: { nombre: 'Observatorio', desc: 'Telescopio de latón: investigación +25 % por nivel y en el minimapa ves tesoros de isla y santuarios de éter.', coste: { piedra: 400, hierro: 200, laton: 120, oro: 600 }, obra: 30, trabajadores: 2, era: 4, unico: true },
   cochera: { nombre: 'Cochera de transporte', desc: 'Lleva lo producido a los almacenes. Según la era usa porteadores, carretas con animales, carros de vapor, camiones o drones: los edificios lejanos rinden más. Con más niveles, aún más lejos.', coste: { madera: 120, piedra: 60, oro: 60 }, obra: 16, trabajadores: 2 },
   teatro: { nombre: 'Teatro', desc: 'Escenario para las fiestas de la tarde: alegra a los vecinos y las fiestas dan más oro. Cambia con cada era.', coste: { piedra: 200, madera: 120, oro: 150 }, obra: 22, trabajadores: 2, unico: true },
+  mina_yac: { nombre: 'Mina de extracción', desc: 'Se construye junto a un yacimiento descubierto (¡puede estar lejos de tu ciudad!). Extrae su mineral hasta agotarlo. Gasta madera en puntales, y puede haber derrumbes. Cuanto más lejos del almacén, más necesitas caminos y cochera.', coste: { madera: 150, piedra: 60, oro: 80 }, obra: 18, trabajadores: 5 },
   bomberos: { nombre: 'Parque de bomberos', desc: 'Apaga los incendios de los edificios a su alrededor. Sin bomberos, el fuego puede destruir tu ciudad. Cambia con cada era.', coste: { madera: 100, piedra: 80, oro: 60 }, obra: 14, trabajadores: 3 },
   comisaria: { nombre: 'Comisaría', desc: 'Policías que patrullan y detienen delincuentes: baja la delincuencia y cobran multas. Cambia con cada era.', coste: { madera: 80, piedra: 100, oro: 100 }, obra: 16, trabajadores: 3 },
   hospital: { nombre: 'Hospital', desc: 'Cura a los enfermos y frena las epidemias; sin él la peste baja la producción. Cambia con cada era.', coste: { piedra: 150, madera: 100, oro: 150 }, obra: 20, trabajadores: 4 },
@@ -171,10 +173,10 @@ export const DEF: Record<TipoEd, DefEd> = {
   hangar: { nombre: 'Hangar de dirigibles', desc: 'Construye dirigibles de guerra y dragones mecánicos: vuelan por encima de acantilados y ríos.', coste: { hierro: 800, oro: 1500 }, obra: 40, trabajadores: 6, era: 5 },
   reloj: { nombre: 'Gran Reloj', desc: 'MARAVILLA del mundo (solo una por ciudad): +25 % de producción, +100 de defensa y todos los reyes conectados lo verán. La obra más cara del juego.', coste: { piedra: 3000, hierro: 2000, oro: 8000 }, obra: 120, trabajadores: 10, era: 5, unico: true },
 };
-export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'bomberos', 'comisaria', 'hospital', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna'];
+export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna'];
 export const NIVEL_MAX = 3;
 
-export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number }
+export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: veta que explota una mina de extracción */ yac?: { clave: string; kind: string; riq: number; x: number; y: number }; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number }
 export interface Ciudad { nombre: string; x: number; y: number; radio: number; nivel: number }
 export interface Economia { rec: Record<Recurso, number>; poblacion: number; edificios: Edificio[]; sigId: number; crece: number; soldados?: number; fieras?: number; era?: number; /** casillas de camino (claves de caminos.ts) */ caminos?: number[]; /** v0.24: puentes y túneles (claves) */ puentes?: number[]; /** v0.24: vías de tren a otras ciudades */ vias?: { x: number; y: number; nombre: string }[]; /** v0.21: árbol tecnológico */ tec?: Investigacion; /** v0.26b: reliquias conseguidas */ reliquias?: string[]; /** v1.4: ajuste de ánimo (horario, hambre, religión…) y multiplicador de producción; los pone main.ts */ ajusteAnimo?: number; carneMult?: number; /** dogmas: bonos de oro, comida y consumo (0 = sin cambio) */ oroMult?: number; /** v1.4: edificios en llamas (no producen) */ fuegos?: number[]; ataqueMult?: number; comidaMult?: number; consumoMult?: number; prodMult?: number }
 
@@ -269,7 +271,7 @@ export function distAlmacen(e: Economia, ciudad: Ciudad, b: Edificio) {
 }
 /** Los porteadores tardan más si el almacén queda lejos (los caminos conectados alargan el alcance). Entre 0.5 y 1. */
 export function logistica(e: Economia, ciudad: Ciudad, b: Edificio) {
-  if (b.asig === undefined || !DEF[b.tipo].produce) return 1;
+  if (b.asig === undefined || !(DEF[b.tipo].produce || b.yac)) return 1;
   // v1.4: la cochera (carretas, vapor, camiones…) alarga el alcance según la era y su nivel
   const co = e.edificios.filter((o) => o.tipo === 'cochera' && activo(o)).reduce((m, o) => Math.max(m, o.nivel), 0);
   const veh = co ? valorEra('cochera', eraDe(e)) * (1 + 0.25 * (co - 1)) : 1;
@@ -310,6 +312,7 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   observatorio: { ed: ['universidad'] },
   plaza: { casas: 3 },
   fuente: { casas: 2 },
+  mina_yac: { ed: ['mina', 'almacen'] },
   bomberos: { casas: 6 },
   comisaria: { casas: 8 },
   hospital: { casas: 10, ed: ['fuente'] },
@@ -364,6 +367,11 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
   for (const b of e.edificios) {
     const p = DEF[b.tipo].produce;
     if (p && !e.fuegos?.includes(b.id)) t[p.r] += produccionEd(b, eraDe(e)) * (b.asig === undefined ? ef : efEd(e, b) * logistica(e, ciudad, b)) * (bono + TC.bonoRecurso(e, p.r) + (p.r === 'comida' && reliq(e, 'cuerno_abundancia') ? 0.15 : 0));
+    if (b.yac && activo(b) && !e.fuegos?.includes(b.id)) { // v1.4: mina de extracción
+      const v = b.yac as unknown as MN.VetaMina, pm = MN.produccionMina(b.nivel, v, eraDe(e)) * (e.rec.madera > 0 ? 1 : 0.5);
+      t[MN.RECURSO_DE[v.kind]] += pm * (b.asig === undefined ? ef : efEd(e, b) * logistica(e, ciudad, b)) * (bono + TC.bonoRecurso(e, MN.RECURSO_DE[v.kind]));
+      t.madera -= MN.puntales(b.nivel);
+    }
     if (b.tipo === 'banco' && activo(b)) banco += b.nivel;
     if (b.tipo === 'fundicion' && activo(b)) fundi += b.nivel;
     if (b.tipo === 'puerto' && activo(b)) t.oro += 12 * b.nivel;

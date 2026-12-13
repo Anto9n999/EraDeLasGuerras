@@ -196,6 +196,7 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
   },
   cochera(ctx) { COCHERA_DIB[0](ctx); },
   bomberos(ctx) { BOMBEROS_DIB[0](ctx); },
+  mina_yac(ctx) { MINAYAC_DIB[0](ctx); },
   comisaria(ctx) { COMISARIA_DIB[0](ctx); },
   hospital(ctx) { HOSPITAL_DIB[0](ctx); },
   teatro(ctx) { TEATRO_DIB[0](ctx); },
@@ -702,7 +703,22 @@ const HOSPITAL_DIB: Dib[] = [
   (ctx) => servicio(ctx, '#f0f4f8', '#aab4c0', '#d8dce4', '#ffffff', (c) => { puerta(c, 13, 24, 8, 12); cruz(c, 15, 15, 2); R(c, '#7fb0e0', 5, 19, 4, 3); R(c, '#7fb0e0', 25, 19, 4, 3); R(c, '#7fb0e0', 5, 25, 4, 3); R(c, '#7fb0e0', 25, 25, 4, 3); }, 3),
   (ctx) => servicio(ctx, '#e8f0ff', '#8aa0c8', '#7fe0ff', '#c8f4ff', (c) => { puerta(c, 13, 24, 8, 12); cruz(c, 15, 15, 2); R(c, '#c47aff', 6, 20, 3, 6); R(c, '#c47aff', 25, 20, 3, 6); R(c, '#7fe0ff', 15, 0, 4, 5); }, 3),
 ];
+/** v1.4: mina de extracción, una por era. */
+const boca = (ctx: Ctx, marco: string) => {
+  sombra(ctx, 1, 37, 31);
+  R(ctx, O, 1, 12, 32, 25); R(ctx, '#8f8579', 2, 13, 30, 23); R(ctx, '#b9afa0', 3, 14, 12, 5); R(ctx, '#6e655a', 20, 22, 11, 12); // ladera de roca
+  R(ctx, O, 9, 19, 16, 18); R(ctx, '#1a1410', 10, 20, 14, 17); // boca
+  R(ctx, O, 8, 17, 18, 4); R(ctx, marco, 9, 18, 16, 2); R(ctx, O, 8, 19, 3, 18); R(ctx, marco, 9, 20, 1, 16); R(ctx, O, 23, 19, 3, 18); R(ctx, marco, 24, 20, 1, 16); // entibado
+};
+const MINAYAC_DIB: Dib[] = [
+  (ctx) => { boca(ctx, '#7d5230'); R(ctx, O, 14, 4, 2, 14); R(ctx, '#7d5230', 14, 5, 1, 12); R(ctx, O, 19, 4, 2, 14); R(ctx, '#7d5230', 19, 5, 1, 12); R(ctx, O, 13, 3, 9, 3); R(ctx, '#c8955a', 14, 4, 7, 1); R(ctx, '#c8b890', 17, 6, 1, 10); R(ctx, O, 15, 15, 5, 4); R(ctx, '#8a6a3a', 16, 16, 3, 2); }, // cuerda y cubo
+  (ctx) => { boca(ctx, '#9a6b3c'); R(ctx, O, 3, 30, 28, 3); R(ctx, '#7a7a82', 4, 31, 26, 1); R(ctx, O, 12, 25, 10, 6); R(ctx, '#8a6a3a', 13, 26, 8, 4); R(ctx, '#d8b040', 14, 26, 6, 1); R(ctx, O, 13, 31, 3, 3); R(ctx, '#2a2a30', 14, 32, 1, 1); R(ctx, O, 19, 31, 3, 3); R(ctx, '#2a2a30', 20, 32, 1, 1); }, // vagoneta
+  (ctx) => { boca(ctx, '#8e96a4'); R(ctx, O, 22, 0, 6, 14); R(ctx, '#6a727e', 23, 1, 4, 12); R(ctx, 'rgba(240,240,240,0.7)', 22, 0, 6, 3); R(ctx, O, 2, 8, 12, 9); R(ctx, '#aab2bd', 3, 9, 10, 7); R(ctx, '#d8b040', 4, 11, 8, 1); R(ctx, O, 3, 30, 28, 3); R(ctx, '#7a7a82', 4, 31, 26, 1); }, // caldera y chimenea
+  (ctx) => { boca(ctx, '#aab2bd'); R(ctx, O, 2, 26, 8, 8); R(ctx, '#c8452e', 3, 27, 6, 6); R(ctx, '#f2c230', 4, 29, 4, 1); R(ctx, O, 3, 30, 28, 3); R(ctx, '#7a7a82', 4, 31, 26, 1); R(ctx, O, 13, 22, 10, 8); R(ctx, '#4a5a7a', 14, 23, 8, 6); R(ctx, '#e8e8e8', 15, 24, 3, 2); R(ctx, O, 10, 6, 14, 5); R(ctx, '#d8b040', 11, 7, 12, 3); }, // dinamita y cinta
+  (ctx) => { boca(ctx, '#7fe0ff'); R(ctx, '#7fe0ff', 12, 24, 2, 8); R(ctx, '#c47aff', 20, 26, 2, 6); R(ctx, '#ffffff', 12, 24, 1, 2); R(ctx, O, 12, 2, 10, 10); R(ctx, '#4a5a7a', 13, 3, 8, 8); R(ctx, '#7fe0ff', 15, 5, 4, 4); R(ctx, '#ffffff', 16, 6, 1, 1); R(ctx, O, 3, 30, 28, 3); R(ctx, '#7a7a82', 4, 31, 26, 1); }, // taladro de éter
+];
 const ERA_DIB: Record<TipoMejorable, Dib[]> = {
+  mina_yac: MINAYAC_DIB,
   bomberos: BOMBEROS_DIB, comisaria: COMISARIA_DIB, hospital: HOSPITAL_DIB,
   plaza: ERA4_DIB.plaza, templo: ERA4_DIB.templo, taberna: ERA4_DIB.taberna, banos: ERA4_DIB.banos,
   fuente: FUENTE_DIB, parque: PARQUE_DIB, despensa: DESPENSA_DIB,
