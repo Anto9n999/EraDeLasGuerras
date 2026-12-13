@@ -49,6 +49,7 @@ import * as MN from './juego/minas';
 import * as MI from './juego/minerales';
 import * as CU from './juego/cuevas';
 import * as DB from './juego/desbloqueos';
+import * as TU from './juego/tutorial';
 import { iniciarCueva } from './escenaCueva';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
@@ -83,6 +84,7 @@ const estado = {
   /** v1.4: minería (lo extraído de cada yacimiento y galerías cerradas). */
   minas: MN.nuevasMinas(),
   desbloqueado: {} as Record<string, 1>,
+  tutorial: TU.nuevoTut(),
   equipo: MI.nuevoEquipo(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
@@ -137,8 +139,11 @@ function mudanza(d: Datos) {
   for (const u of d.mil?.unidades ?? []) { u.x = INICIO[0] + 0.5 + (Math.random() - 0.5) * 3; u.y = INICIO[1] + 1.5 + Math.random() * 2; }
   if (d.mil) { d.mil.arrasados = {}; d.mil.nidos = {}; }
 }
+/** Cada vez que se sube este número, todas las partidas vuelven al momento de fundar el castillo (se conservan las cuentas). */
+const EPOCA = 2;
 function cargar(d: Datos | null) {
   try {
+    if (d && (d.epoca ?? 1) < EPOCA) { resumenAusencia = '🔄 Reinicio del mundo: todos los reinos vuelven al principio. Elige de nuevo dónde fundar tu castillo.'; d = null; }
     if (!d) return;
     if (d.mundo !== MUNDO) mudanza(d);
     if (d.rey) Object.assign(estado.rey, { x: d.rey.x, y: d.rey.y });
@@ -160,6 +165,7 @@ function cargar(d: Datos | null) {
     estado.emerg = EM.normalizar(d.emerg);
     estado.minas = MN.normalizar(d.minas);
     estado.desbloqueado = d.desbloqueado ?? {};
+    estado.tutorial = d.tutorial ? { ...TU.nuevoTut(), ...d.tutorial } : (d.ciudad ? { paso: TU.NUCLEO.length, saltado: false, vistos: Object.fromEntries(TU.ORDEN_INTROS.map((i) => [i, 1])) as Record<string, 1> } : TU.nuevoTut());
     migrarDesb = !d.desbloqueado; // partida antigua: se desbloquea lo ya conseguido sin anunciarlo
     estado.equipo = MI.normalizarEquipo(d.equipo);
     estado.efectos = d.efectos ?? {};
@@ -180,7 +186,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista() };
+  return { v: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista() };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -4706,7 +4712,57 @@ function pintarRPG() {
 }
 let firmaRapido = '';
 $('rpg-rapido').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-rapido]'); if (b) usarObjeto(b.dataset.rapido as FL.IdItem); });
+// ---------------- v1.5.2: tutorial guiado ----------------
+let tutInicio: { x: number; y: number } | null = null, tutPasoMostrado = '';
+function contextoTut(): TU.CtxTut {
+  const eco = estado.eco, tipos: Record<string, boolean> = {};
+  for (const b of eco.edificios) tipos[b.tipo] = true;
+  const dlg = (id: string) => !$(id).hidden;
+  tutInicio ??= { x: estado.rey.x, y: estado.rey.y };
+  return {
+    movido: Math.hypot(estado.rey.x - tutInicio.x, estado.rey.y - tutInicio.y), eligiendo: eligiendoSitio, ciudad: !!estado.ciudad, menuConstruir: !$('menu-construir').hidden, dlgFundar: dlg('dlg-fundar'),
+    colocando, tiene: tipos, panelAbierto: !$('panel-ed').hidden && seleccion !== null, asignados: eco.edificios.some((b) => b.asig !== undefined && b.asig > 0 && E.DEF[b.tipo].trabajadores > 0),
+    dialogos: { mochila: dlg('dlg-mochila'), ciudadanos: dlg('dlg-ciudadania'), rey: dlg('dlg-rey'), imperios: dlg('dlg-imperios') }, caminos: pintandoCamino, modoAerea: estado.modo === 'aerea',
+    piezas: estado.desbloqueado, movil: TACTIL,
+  };
+}
+function actualizarTutorial() {
+  const caja = $('tut');
+  if (enInicio || !$('dlg-cuenta').hidden || !$('dlg-opciones').hidden || !$('dlg-ayuda').hidden) { caja.hidden = true; return; }
+  const tu = estado.tutorial, c = contextoTut();
+  if (TU.avanzar(tu, c)) { guardar(); tutPasoMostrado = ''; }
+  const p = TU.actual(tu, c);
+  document.body.classList.toggle('tut-nucleo', !tu.saltado && !TU.nucleoTerminado(tu));
+  if (!p || enCueva) { caja.hidden = true; return; }
+  caja.hidden = false;
+  if (p.id !== tutPasoMostrado) {
+    tutPasoMostrado = p.id; A.sonar('clic', 0.4);
+    const n = TU.nucleoTerminado(tu) ? '' : `Paso ${tu.paso + 1} de ${TU.NUCLEO.length}`;
+    $('tut-titulo').textContent = p.titulo; $('tut-n').textContent = n; $('tut-ok').hidden = !p.manual;
+    $('tut-ok').textContent = p.id === 'fin' ? '¡A jugar!' : 'Entendido';
+    $('tut-saltar').textContent = TU.nucleoTerminado(tu) ? 'Ocultar consejos' : 'Saltar tutorial';
+  }
+  $('tut-texto').textContent = p.texto(TACTIL);
+  // señalar el elemento
+  const sel = p.foco?.(c) ?? null, el = sel ? document.querySelector<HTMLElement>(sel) : null, r = el && !el.hidden ? el.getBoundingClientRect() : null;
+  const foco = $('tut-foco'), cj = $('tut-caja');
+  if (r && r.width > 0 && r.height > 0) {
+    foco.hidden = false;
+    Object.assign(foco.style, { left: r.left - 6 + 'px', top: r.top - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px' });
+    const w = cj.offsetWidth, h = cj.offsetHeight, abajo = r.top + r.height / 2 < innerHeight / 2;
+    cj.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+    cj.style.top = Math.max(8, Math.min(innerHeight - h - 8, abajo ? r.bottom + 16 : r.top - h - 16)) + 'px';
+    cj.style.bottom = 'auto';
+  } else {
+    foco.hidden = true;
+    cj.style.left = Math.max(8, innerWidth / 2 - cj.offsetWidth / 2) + 'px'; cj.style.top = 'auto'; cj.style.bottom = (TACTIL || innerWidth < 720 ? 170 : 110) + 'px';
+  }
+}
+$('tut-ok').onclick = () => { TU.siguiente(estado.tutorial, TU.actual(estado.tutorial, contextoTut())); tutPasoMostrado = ''; guardar(); A.sonar('clic', 0.5); };
+$('tut-saltar').onclick = () => { TU.saltar(estado.tutorial); $('tut').hidden = true; document.body.classList.remove('tut-nucleo'); guardar(); avisar('Tutorial oculto. Puedes repetirlo en Opciones.'); };
+$('b-repetir-tut').onclick = () => { TU.repetir(estado.tutorial); tutPasoMostrado = ''; tutInicio = null; $('dlg-opciones').hidden = true; guardar(); };
 function hud() {
+  actualizarTutorial();
   revisarDesbloqueos();
   pintarRPG();
   pintarGuia();
