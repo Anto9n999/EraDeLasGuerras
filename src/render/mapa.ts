@@ -8,6 +8,7 @@
 import * as M from '../mundo/mundo';
 import { T, LADO } from '../mundo/mundo';
 import { deco, COLOR_TIPO, TS, lienzo } from './sprites';
+import { ESCALA_DECO } from '../juego/escalas';
 
 const RGB = COLOR_TIPO.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
 const AGUA_PROFUNDA = [21, 58, 110];
@@ -318,16 +319,30 @@ function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco:
   return c;
 }
 
+const escalaCache = new Map<HTMLCanvasElement, number>();
+/** Factor de escala de un dibujo del suelo: los árboles y cactus se agrandan (ESCALA_DECO), lo demás no. */
+function escalaDe(s: HTMLCanvasElement) {
+  let e = escalaCache.get(s);
+  if (e === undefined) {
+    e = 1;
+    for (const k in ESCALA_DECO) if ((deco as Record<string, HTMLCanvasElement>)[k] === s) { e = ESCALA_DECO[k]; break; }
+    escalaCache.set(s, e);
+  }
+  return e;
+}
+
 /** Árboles, rocas, matas y flores según el bioma (incluye la fila de abajo y las columnas vecinas, que asoman). */
 function decorar(ctx: CanvasRenderingContext2D, cx: number, cy: number, k: number) {
   const N = M.CHUNK;
-  for (let j = 0; j <= N; j++)
-    for (let i = -1; i <= N; i++) {
+  for (let j = 0; j <= N + 2; j++) // +2 filas: los árboles (v1.9.4, varias veces más altos que el Rey) asoman hacia arriba
+    for (let i = -2; i <= N + 1; i++) {
       const x = cx * N + i, y = cy * N + j;
       const s = spriteDe(M.tipoEn(x, y), x, y);
       if (!s) continue;
+      const e = escalaDe(s), w = s.width * e, h = s.height * e;
+      if (j > N && h <= TS) continue; // fuera del trozo y sin altura para asomar
       const jit = Math.round((M.azar(x, y, 78) - 0.5) * 4);
-      ctx.drawImage(s, Math.round((i * TS + 8 - Math.floor(s.width / 2) + jit) * k), Math.round(((j + 1) * TS - s.height + 1) * k), Math.round(s.width * k), Math.round(s.height * k));
+      ctx.drawImage(s, Math.round((i * TS + 8 - w / 2 + jit) * k), Math.round(((j + 1) * TS - h + 1) * k), Math.round(w * k), Math.round(h * k));
     }
 }
 

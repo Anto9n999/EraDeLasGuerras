@@ -1,4 +1,5 @@
 import * as M from './mundo/mundo';
+import { LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H } from './juego/escalas';
 import { T } from './mundo/mundo';
 await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de calcular el punto de inicio
 const INICIO = M.inicio();
@@ -2484,7 +2485,7 @@ function cerrarAyuda() { $('dlg-ayuda').hidden = true; }
 
 // ---------------- Construcción ----------------
 interface Rect { x: number; y: number; w: number; h: number }
-const rectCastillo = (c: Ciudad): Rect => ({ x: Math.floor(c.x) - 1, y: Math.round(c.y + 1.5) - 3, w: 3, h: 3 });
+const rectCastillo = (c: Ciudad): Rect => ({ x: Math.floor(c.x) - 2, y: Math.round(c.y + 1.5) - CASTILLO_H, w: CASTILLO_W, h: CASTILLO_H });
 const rectEd = (b: { x: number; y: number }): Rect => ({ x: b.x, y: b.y, w: 2, h: 2 });
 const solapan = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const PROHIBIDO = new Set<number>([T.RIO, T.CUMBRE, T.ESCALERA]);
@@ -2550,7 +2551,7 @@ function clicEnMundo(p: { x: number; y: number }) {
   const b = estado.eco.edificios.find((e) => tx >= e.x && tx < e.x + 2 && ty >= e.y && ty < e.y + 2);
   if (b) return seleccionar(b.id);
   const c = estado.ciudad;
-  if (c) { const r = rectCastillo(c); if (tx >= r.x && tx < r.x + 3 && ty >= r.y - 1 && ty < r.y + 3) return seleccionar('castillo'); }
+  if (c) { const r = rectCastillo(c); if (tx >= r.x && tx < r.x + r.w && ty >= r.y - 1 && ty < r.y + r.h) return seleccionar('castillo'); }
   seleccionar(null);
 }
 
@@ -3144,12 +3145,12 @@ function dibujarSitioCastillo() {
   // territorio que tendrías
   ctx.save(); ctx.strokeStyle = `rgba(${col},0.9)`; ctx.fillStyle = `rgba(${col},0.10)`; ctx.lineWidth = Math.max(1.5, s / 12); ctx.setLineDash([s * 0.5 + 3, s * 0.4 + 3]);
   ctx.beginPath(); ctx.arc(px, py, E.CASTILLO[0].radio * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
-  // huella 3×3 + puerta
-  const [fx, fy] = aPantalla(cam, st.tx - 1, st.ty - 2);
-  ctx.fillStyle = `rgba(${col},0.35)`; ctx.fillRect(fx, fy, 3 * s, 4 * s);
-  ctx.strokeStyle = `rgba(${col},1)`; ctx.lineWidth = Math.max(1, s / 10); ctx.setLineDash([]); ctx.strokeRect(fx, fy, 3 * s, 4 * s);
+  // huella + puerta
+  const [fx, fy] = aPantalla(cam, st.tx - 2, st.ty - 3);
+  ctx.fillStyle = `rgba(${col},0.35)`; ctx.fillRect(fx, fy, CASTILLO_W * s, CASTILLO_H * s);
+  ctx.strokeStyle = `rgba(${col},1)`; ctx.lineWidth = Math.max(1, s / 10); ctx.setLineDash([]); ctx.strokeRect(fx, fy, CASTILLO_W * s, CASTILLO_H * s);
   if (s >= 3) {
-    const k = (s / TS) * 0.9;
+    const k = (s / TS) * CASTILLO_K;
     ctx.save(); ctx.globalAlpha = 0.72; ctx.drawImage(spriteCastillo[0], Math.round(px - 32 * k), Math.round(py + 1.5 * s - 62 * k), Math.round(64 * k), Math.round(64 * k)); ctx.restore();
   }
   // ✔ / ✖ sobre el castillo
@@ -3166,10 +3167,10 @@ function dibujarCastillo(c: Ciudad) {
   const [cx, cy] = aPantalla(cam, c.x, c.y);
   const spr = spriteCastillo[Math.max(0, Math.min(14, c.nivel - 1))];
   if (s >= 5) {
-    const k = (s / TS) * 0.9;
+    const k = (s / TS) * CASTILLO_K;
     ctx.drawImage(spr, Math.round(cx - 32 * k), Math.round(cy + 1.5 * s - 62 * k), Math.round(64 * k), Math.round(64 * k));
     rotulo(`${c.nombre} · ${KS.nombreCastillo(c.nivel)}`, cx, cy + 1.5 * s + 6 * dpr, 15, '#fff3c4');
-    if (seleccion === 'castillo') marco(rectCastillo(c).x, rectCastillo(c).y, 3, 3, '#fff3c4');
+    if (seleccion === 'castillo') marco(rectCastillo(c).x, rectCastillo(c).y, CASTILLO_W, CASTILLO_H, '#fff3c4');
   } else {
     const k = 0.5 * dpr;
     ctx.drawImage(spr, Math.round(cx - 32 * k), Math.round(cy - 32 * k), Math.round(64 * k), Math.round(64 * k));
@@ -3201,7 +3202,7 @@ function dibujarCastilloAjeno(v: CiudadPublica) {
   const s = cam.s;
   const [cx, cy] = aPantalla(cam, v.x, v.y);
   if (s >= 5) {
-    const k = (s / TS) * 0.9, sp = spriteCastillo[Math.max(0, Math.min(14, v.nivel - 1))];
+    const k = (s / TS) * CASTILLO_K, sp = spriteCastillo[Math.max(0, Math.min(14, v.nivel - 1))];
     ctx.drawImage(sp, Math.round(cx - 32 * k), Math.round(cy + 1.5 * s - 62 * k), Math.round(64 * k), Math.round(64 * k));
     rotulo(`${v.nombre} · nv ${v.nivel}`, cx, cy + 1.5 * s + 6 * dpr, 15, '#cfe6ff');
     rotulo(`Rey ${v.jugador}`, cx, cy + 1.5 * s + 22 * dpr, 12, '#9cc8f0');
@@ -3354,7 +3355,7 @@ function dibujarRey() {
 }
 
 function rotulo(t: string, x: number, y: number, tam: number, color: string, cursiva = false) {
-  ctx.font = `${cursiva ? 'italic ' : ''}600 ${tam * dpr}px 'Pixelify Sans', monospace`;
+  ctx.font = `${cursiva ? 'italic ' : ''}700 ${Math.round((tam + 1) * dpr)}px 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineWidth = 3 * dpr;
@@ -4163,6 +4164,19 @@ function faunaViva(): AnimalVivo[] {
   faunaCache = out;
   return out;
 }
+/** v1.9.4: escala real de cada animal respecto al Rey (se calcula una vez con el tamaño visible de su dibujo). */
+const escalaFaunaC = new Map<string, number>();
+function escalaFauna(id: string, spr: HTMLCanvasElement) {
+  let e = escalaFaunaC.get(id);
+  if (e === undefined) {
+    const d = spr.getContext('2d')!.getImageData(0, 0, spr.width, spr.height).data;
+    let x0 = spr.width, x1 = -1, y0 = spr.height, y1 = -1;
+    for (let y = 0; y < spr.height; y++) for (let x = 0; x < spr.width; x++) if (d[(y * spr.width + x) * 4 + 3] > 20) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    e = escalaPara(LARGO_M[id] ?? 1, Math.max(x1 - x0 + 1, y1 - y0 + 1));
+    escalaFaunaC.set(id, e);
+  }
+  return e;
+}
 function dibujarAnimal(a: AnimalVivo) {
   const s = cam.s;
   if (s < 5) return;
@@ -4172,7 +4186,7 @@ function dibujarAnimal(a: AnimalVivo) {
   const t = performance.now() / 1000;
   const fr = a.mueve ? Math.floor(t * 5 + a.semilla) % 2 : 0;
   const spr = spriteF[a.id][fr];
-  const k = (s / TS) * d.tam;
+  const k = (s / TS) * escalaFauna(a.id, spr);
   const vuela = d.hab === 'aire';
   const sube = vuela ? (7 + Math.sin(t * 2 + a.semilla) * 1.5) * k : 0;
   ctx.fillStyle = d.hab === 'agua' ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.22)';
