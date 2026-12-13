@@ -8,6 +8,7 @@ import * as TP from './juego/transportistas';
 import * as TR from './juego/transporte';
 import * as MC from './juego/mercantes';
 import * as TF from './juego/trofeos';
+import * as SU from './juego/suministros';
 import * as MT from './juego/mantenimiento';
 import { LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H, ESCALA_BESTIA, escalaMontura, ESCALA_FLORA } from './juego/escalas';
 import { T } from './mundo/mundo';
@@ -4049,6 +4050,7 @@ function actualizarCombate(dt: number) {
   const sig = estado.mil.cola[0];
   const dondeSale = sig ? C.DEFU[sig.tipo].en ?? 'cuartel' : 'cuartel';
   const cuartel = eco.edificios.find((b) => b.tipo === dondeSale && E.activo(b)) ?? eco.edificios.find((b) => (b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje') && E.activo(b));
+  suministrar(dt);
   const sucesos = C.actualizarCombate(estado.mil, {
     rey: estado.rey,
     nivelEn: M.nivelEn,
@@ -4288,7 +4290,7 @@ function pintarEjercito(forzar = false) {
   const mont = B.montura(estado.establo);
   const fieras = m.unidades.filter((u) => u.bando === 'rey' && u.bestia).length;
   const vets = m.unidades.filter((u) => u.bando === 'rey' && C.rangoDe(u) > 0).length;
-  const firma = `${n}${m.orden}${t}${atacando}${Math.ceil(m.rey.vida)}${m.rey.muerto > 0}${m.cola.length}${mont?.id}${fieras}${vets}${Math.round((m.moral ?? 0.6) * 20)}${m.informes?.length}${m.informes?.[0]?.fin}${m.unidades.some((u) => u.orden)}`;
+  const firma = `${n}${m.orden}${t}${atacando}${Math.ceil(m.rey.vida)}${m.rey.muerto > 0}${m.cola.length}${mont?.id}${fieras}${vets}${Math.round((m.moral ?? 0.6) * 20)}${Math.round((m.suministro ?? 1) * 20)}${m.informes?.length}${m.informes?.[0]?.fin}${m.unidades.some((u) => u.orden)}`;
   if (firma === firmaEj && !forzar) return;
   firmaEj = firma;
   const vida = m.rey.muerto > 0 ? `<span class="caido">Rey caído (${Math.ceil(m.rey.muerto)} s)</span>` : `<span class="barra-vida"><span style="width:${(m.rey.vida / C.vidaRey(m)) * 100}%"></span></span>`;
@@ -4298,6 +4300,7 @@ function pintarEjercito(forzar = false) {
     <div class="fila-e"><b>Ejército</b><span>${sold} soldado${sold === 1 ? '' : 's'}${m.cola.length ? ` (+${m.cola.length})` : ''}${fieras ? ` · ${fieras} bestia${fieras === 1 ? '' : 's'}` : ''}</span></div>
     <div class="fila-e"><b>Órdenes</b><span>${m.unidades.some((u) => u.orden) ? 'tácticas' : m.orden === 'seguir' ? 'siguen al Rey' : 'defienden la ciudad'} · G</span></div>
     ${sold ? `<div class="fila-e" title="La moral sube al vencer y baja cuando caen soldados. Alta: pegan más fuerte. Muy baja: los heridos se retiran. Cerca del Rey luchan mejor."><b>Moral</b><span class="barra-vida moral"><span style="width:${Math.round((m.moral ?? C.MORAL_INICIAL) * 100)}%;background:${(m.moral ?? C.MORAL_INICIAL) < 0.3 ? '#d8502a' : (m.moral ?? C.MORAL_INICIAL) > 0.8 ? '#f0c030' : '#7ac850'}"></span></span></div>` : ''}
+    ${sold ? `<div class="fila-e" title="Provisiones: se gastan lejos de tu territorio y de tus puestos avanzados (duran ${SU.DURA / 60} min). Sin ellas las tropas pegan menos. En casa se reponen con comida del almacén."><b>Provisiones</b><span class="barra-vida moral"><span style="width:${Math.round((m.suministro ?? 1) * 100)}%;background:${(m.suministro ?? 1) < SU.ESCASEZ ? '#d8502a' : '#c8a050'}"></span></span></div>` : ''}
     ${vets ? `<div class="fila-e" title="Las tropas suben de rango al vencer enemigos: +12 % de ataque y +10 % de vida por rango"><b>Veteranos</b><span>${C.RANGOS.slice(1).map((r, i) => { const k = m.unidades.filter((u) => u.bando === 'rey' && C.rangoDe(u) === i + 1).length; return k ? `${'⭐'.repeat(i + 1)} ${k}` : ''; }).filter(Boolean).join(' · ')}</span></div>` : ''}
     ${m.informes?.length ? `<div class="fila-e"><b>Informes</b><span><a href="#" id="ver-informes">📜 ${m.informes.length} · P</a></span></div>` : ''}`;
   $('ver-informes')?.addEventListener('click', (e) => { e.preventDefault(); abrirInformes(); });
@@ -5095,6 +5098,19 @@ function liberarBestia(id: number) {
 }
 
 const imgBestia = (esp: Especie, rareza: number) => spriteB[esp][rareza][0].toDataURL();
+/** v0.56b: provisiones del ejército: se gastan lejos de casa y se reponen (con comida) en el territorio o en un puesto. */
+function suministrar(dt: number) {
+  const c = estado.ciudad, m = estado.mil;
+  if (!c) return;
+  const tropas = m.unidades.filter((u) => u.bando === 'rey').length;
+  const puestos = estado.eco.edificios.filter((b) => b.tipo === 'puesto' && E.activo(b)).map((b) => ({ x: b.x + 1, y: b.y + 1.5 }));
+  const antes = m.suministro ?? 1;
+  const enCasa = m.orden === 'defender' || SU.abastecido(estado.rey, c, puestos); // si defienden la ciudad, comen en casa
+  const r = SU.actualizar(antes, dt, enCasa, tropas, estado.eco.rec.comida);
+  m.suministro = r.s; estado.eco.rec.comida -= r.gasto;
+  if (antes >= SU.ESCASEZ && r.s < SU.ESCASEZ) avisar('🍖 A tus tropas les quedan pocas provisiones: pegan más flojo. Vuelve a tu territorio o a un puesto avanzado para reabastecerte.', 'mal');
+  else if (antes < 1 && r.s >= 1 && tropas) avisar('🍖 Ejército reabastecido.');
+}
 function firmaEstablo() {
   const e = estado.establo;
   return `${e.lista.map((b) => `${b.id}${b.lugar}${b.crece > 0 ? Math.ceil(b.crece / 10) : ''}:${Math.floor((b.entreno ?? 0) / 15)}`).join()}|${e.huevos.join()}|${e.incubando.map((h) => Math.ceil(h.t / 3)).join()}|${e.montura}|${Math.floor(e.cria / 20)}|${B.capacidadEstablo(estado.eco)}`;

@@ -2,6 +2,7 @@ import { buscarRuta, lineaLibre } from './ruta';
 // Ejército, campamentos de saurios, hordas y bestias salvajes. Combate automático: cada unidad busca al enemigo más
 // cercano; el jugador decide dónde se lucha moviendo al Rey (el ejército le sigue) o dejándolo defender la ciudad.
 // Las bestias salvajes no mueren: al debilitarlas quedan agotadas y el Rey puede capturarlas.
+import { factorSuministro } from './suministros';
 import { azar } from '../mundo/mundo';
 import type { Coste, Recurso } from './economia';
 import * as B from './bestias';
@@ -177,6 +178,8 @@ export interface Combate {
   reyExtra: { vida: number; ataque: number };
   /** v0.41: moral del ejército del Rey (0–1): sube al vencer, baja al perder soldados; cambia el daño y si huyen. */
   moral?: number;
+  /** v0.56b: provisiones del ejército del Rey (0–1, suministros.ts); sin ellas pegan menos */
+  suministro?: number;
   /** v0.41: batalla en curso y últimos informes de batalla (el más reciente primero). */
   batalla?: Batalla | null;
   informes?: Informe[];
@@ -554,7 +557,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
           u.golpe = 0.15;
           let dmg = danio(u, obj === 'rey' ? 'rey' : obj.tipo);
           if (env.nivelEn) dmg *= factorTerreno(env.nivelEn(u.x, u.y), env.nivelEn(o.x, o.y), !!d.distancia, env.tipoEn?.(Math.floor(o.x), Math.floor(o.y)));
-          if (u.bando === 'rey') dmg *= factorMoral(moral) * (reyVivo && dist(u, rey) < DIST_MANDO ? 1.08 : 1);
+          if (u.bando === 'rey') dmg *= factorMoral(moral) * factorSuministro(c.suministro) * (reyVivo && dist(u, rey) < DIST_MANDO ? 1.08 : 1);
           if (u.bando === 'rey' || obj === 'rey' || obj.bando === 'rey') enCombate = true;
           if (d.distancia) c.proyectiles.push({ x: u.x, y: u.y - 0.5, tx: o.x, ty: o.y - 0.5, t: 0, dur: dObj / 12, lanza: u.tipo === 'lanzador', veneno: u.tipo === 'basilisco' });
           else sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y } });

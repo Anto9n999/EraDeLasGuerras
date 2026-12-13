@@ -65,7 +65,8 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
-- v0.56 entrenamiento de bestias: adultas en el criadero + Casa del domador suben de rango (0-3, +10 % c/u; `Bestia.entreno`,
+- v0.57 suministros (`suministros.ts`, `mil.suministro`): fuera del territorio/puestos se gastan en 5 min, sin ellos −40 % daño;
+  en casa (u orden «defender») se reponen pagando 2 comida/soldado · v0.56 entrenamiento de bestias: adultas en el criadero + Casa del domador suben de rango (0-3, +10 % c/u; `Bestia.entreno`,
   `B.multBestia` en alistar, panel y montura) · v0.55 móvil: al elegir edificio se esconde el menú y sale la barra ✖/☰/✔ (`#colocar-ed`, `fijoEd`, `barraEd`); los obreros
   despejan la vegetación del solar antes de la obra (`Edificio.despejar`, `M.malezaDe/despejar`, no rebrota; al cargar se limpian
   los solares de los edificios ya hechos) · v0.54 clases de ciudadanos: ingenieros (−desgaste), domadores (+crías), nobles (+impuestos), `E.efectosClases`, se ven con
@@ -75,7 +76,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   menús enteros en móvil · v0.46 foso, gremio, gabinete, laboratorio · v0.45 nada sale de la nada · v0.43 niebla de guerra.
 
 ## SIGUIENTE (mapa mental sin ✓)
-Mapa: vados, istmos, islas fortaleza, deltas, mesetas, cañones, abismos · Recursos: acero · Ejército: suministros, PvP: incursión, gremios, capital de alianza, zonas en
+Mapa: vados, istmos, islas fortaleza, deltas, mesetas, cañones, abismos · Recursos: acero · PvP: incursión, gremios, capital de alianza, zonas en
 disputa, maravillas del mundo · Rey: tercera persona, diplomacia en persona · Eras: Arcano, Aviación · Dirigibles de carga ·
 Expedición minera con tropas · Técnico: interés por zona, escalado · (Anti-trampas y lanzamiento v1.0: solo cuando lo diga el usuario.)
 Sin probar en navegador: viaje completo de transportistas al almacén, vecinos rodeando un acantilado real, horas de sueño/fiesta.
