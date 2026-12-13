@@ -63,7 +63,9 @@ import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
 
-export const VERSION = 'v1.0 candidata 3';
+import { version as VERSION_PKG } from '../package.json';
+/** Versión visible (sale de package.json). Regla del usuario: hasta que diga que el juego está acabado, todo es 0.x (inferior a la v1). */
+export const VERSION = 'v' + VERSION_PKG;
 
 const $ = <H extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as H;
 

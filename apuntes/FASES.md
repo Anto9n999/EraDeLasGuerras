@@ -168,7 +168,11 @@ CÓMO USARLO
          del grito, «Créditos» en la pantalla de inicio. Todas las
          fases del bloc están hechas.
 
-  v1.10: 100 especies de árbol (pino, roble, cerezo, baobab,
+  v0.39: 100 animales nuevos (tigre, okapi, capibara, cobra, ajolote,
+         halcón, casuario, orca, narval, mantis, unicornio, grifillo…).
+         Las versiones vuelven a 0.x: la 1.0 será cuando digas que está acabado.
+
+  v1.10 (=0.38): 100 especies de árbol (pino, roble, cerezo, baobab,
          palmera, sauce, mangle, setas gigantes, árbol de cristal,
          de engranajes…) repartidas por biomas en arboledas, que
          cambian con las estaciones. Solo decoran: el mapa no cambia.

@@ -16,6 +16,20 @@ export const LARGO_M: Record<string, number> = {
   lemur: 0.6, suricata: 0.4, armadillo: 0.6, perezoso: 0.7, tucan: 0.55, colibri: 0.1, pavo: 1.0, mapache: 0.7, alce: 3.0, yak: 2.4,
   llama: 2.0, luciernaga: 0.02, abeja: 0.015, escarabajo: 0.03, gloton: 0.9, saiga: 1.4, perro_pradera: 0.35, ibis: 0.8, pez_fango: 0.15,
   lagarto_cornudo: 0.12, chacal: 1.2, caracol: 0.06,
+  // v1.11
+  gamo: 1.5, liebre: 0.6, topo: 0.15, armino: 0.3, raton: 0.1, oso_negro: 1.8, lobo_blanco: 1.6, dingo: 1.2,
+  licaon: 1.1, tigre: 2.8, leopardo: 1.9, guepardo: 2.0, leopardo_nieves: 2.0, ocelote: 1.0, caracal: 1.0, gacela: 1.2,
+  kudu: 2.2, bufalo: 3.0, bufalo_agua: 2.8, buey_almizclero: 2.3, oryx: 1.9, dromedario: 3.0, vicuna: 1.5, rebeco: 1.2,
+  okapi: 2.2, jabali_verrugoso: 1.4, hormiguero: 2.0, capibara: 1.2, puercoespin: 0.8, koala: 0.75, ornitorrinco: 0.5, chimpance: 1.2,
+  orangutan: 1.4, mandril: 0.9, murcielago_frutero: 0.4, iguana: 1.4, camaleon: 0.3, dragon_komodo: 3.0, monstruo_gila: 0.5, caiman: 2.5,
+  tortuga_gigante: 1.5, cobra: 2.0, cascabel: 1.4, piton: 5.0, anaconda: 6.0, vibora_nieve: 0.7, sapo: 0.15, rana_dardo: 0.04,
+  ajolote: 0.25, petirrojo: 0.14, cuervo: 0.6, pajaro_carpintero: 0.25, martin_pescador: 0.17, halcon: 0.5, quebrantahuesos: 1.1, lechuza: 0.35,
+  buho_nival: 0.6, grulla: 1.2, ciguena: 1.0, pelicano: 1.6, marabu: 1.4, avutarda: 1.0, faisan: 0.8, kiwi: 0.45,
+  emu: 1.8, casuario: 1.7, pinguino_emperador: 1.2, frailecillo: 0.3, pato_mandarin: 0.45, albatros: 1.2, salmon: 0.8, pirana: 0.3,
+  pez_globo: 0.3, pez_espada: 3.0, manta: 5.0, pulpo: 0.9, calamar_gigante: 10.0, orca: 7.0, narval: 4.5, morsa: 3.0,
+  nutria_marina: 1.2, caballito_mar: 0.15, langosta: 0.5, mariposa_monarca: 0.1, mariposa_azul: 0.15, polilla_luna: 0.1, avispa: 0.02, mantis: 0.08,
+  saltamontes: 0.05, hormiga_roja: 0.05, tarantula: 0.15, grifo_menor: 1.6, salamandra_hielo: 0.6, escarabajo_vapor: 0.2, polilla_eter: 0.2, lagarto_cristal: 0.6,
+  fenix_menor: 0.6, basilisco: 1.5, unicornio: 2.3, sapo_trueno: 0.3,
 };
 
 /**
