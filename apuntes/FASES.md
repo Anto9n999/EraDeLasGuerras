@@ -168,6 +168,11 @@ CÓMO USARLO
          del grito, «Créditos» en la pantalla de inicio. Todas las
          fases del bloc están hechas.
 
+  v0.44: EDIFICIOS NUEVOS. Ayuntamiento (más impuestos), Campo de tiro
+         (tropas a distancia pegan más), Arsenal (tus tropas reciben menos
+         daño) y Ballesta pesada (defensa de mucho alcance contra el enemigo
+         más fuerte). Los cuatro cambian de dibujo y mejoran en cada era.
+
   v0.43: NIEBLA DE GUERRA. El mapa empieza oscuro: solo se ve lo que
          han visto tu ciudad, tu Rey y tus tropas (los exploradores y las
          unidades que vuelan ven más lejos). Lo descubierto se guarda con

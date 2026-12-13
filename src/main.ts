@@ -419,7 +419,7 @@ function miDefensa() {
   const guardia = estado.mil.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - c.x, u.y - c.y) < c.radio + 2);
   const canones = estado.eco.edificios.filter((b) => b.tipo === 'canon' && b.obra <= 0).reduce((a, b) => a + 30 * b.nivel, 0);
   const torresEra = torres.length * ME.defensaTorreEra(E.eraDe(estado.eco));
-  const trampas = estado.eco.edificios.filter((b) => b.tipo === 'trampa' && b.obra <= 0).reduce((a, b) => a + 8 * b.nivel, 0);
+  const trampas = estado.eco.edificios.filter((b) => (b.tipo === 'trampa' || b.tipo === 'ballesta') && b.obra <= 0).reduce((a, b) => a + (b.tipo === 'ballesta' ? 20 : 8) * b.nivel, 0);
   const ganado = E.ganaderiaDe(estado.eco).defensa;
   const reloj = estado.eco.edificios.some((b) => b.tipo === 'reloj' && b.obra <= 0) ? 100 : 0;
   return Math.round((D.defensaCiudad(E.tierCastillo(c.nivel), torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + trampas + torresEra + ganado + IM.defensaAliados(estado.imperios, c.nivel) + reloj + E.defensaMuralla(estado.eco) + E.defensaMaravillas(estado.eco) + Math.round(SO.suma(estado.sociedad, 'defensa'))) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
@@ -2702,14 +2702,14 @@ let edDetalle: TipoEd | null = null;
 const GRUPOS_ED: [string, TipoEd[]][] = [
   ['Economía', ['casa', 'granja', 'pesqueria', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'puerto', 'fabrica', 'banco']],
   ['Transporte y servicios', ['cochera', 'mina_yac', 'bomberos', 'comisaria', 'hospital']],
-  ['Vida en la ciudad', ['plaza', 'teatro', 'fuente', 'parque', 'despensa', 'taberna', 'templo', 'banos']],
+  ['Vida en la ciudad', ['ayuntamiento', 'plaza', 'teatro', 'fuente', 'parque', 'despensa', 'taberna', 'templo', 'banos']],
   ['Vapor', ['mina_carbon', 'mina_cobre', 'latoneria', 'taller']],
   ['Industria', ['estacion']],
   ['Éter', ['pozo_eter', 'garaje']],
   ['Ciencia y progreso', ['biblioteca', 'universidad', 'observatorio', 'herreria', 'fundicion', 'forja']],
   ['Maravillas', ['fosil', 'coloso', 'reloj', 'faro']],
   ['Diplomacia', ['embajada']],
-  ['Defensa', ['cuartel', 'academia', 'torre', 'trampa', 'muralla', 'canon', 'tesla', 'hangar']],
+  ['Defensa', ['cuartel', 'academia', 'campo_tiro', 'arsenal', 'torre', 'trampa', 'ballesta', 'muralla', 'canon', 'tesla', 'hangar']],
   ['Bestias', ['criadero', 'incubadora']],
 ];
 /** Lo que falta para poder pagar algo, en texto. */
@@ -3045,7 +3045,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -3720,12 +3720,13 @@ function actualizarCombate(dt: number) {
     rey: estado.rey,
     nivelEn: M.nivelEn,
     ciudad: c,
-    torres: eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'canon' || b.tipo === 'tesla' || b.tipo === 'trampa' || (b.tipo === 'estacion' && b.nivel >= 2)) && E.activo(b)).map((b): C.Entorno['torres'][number] => ({ x: b.x + 1, y: b.y + 1.5, nivel: b.nivel, canon: b.tipo === 'canon' || b.tipo === 'estacion', tesla: b.tipo === 'tesla', trampa: b.tipo === 'trampa', era: b.tipo === 'torre' ? E.eraDe(eco) : undefined }))
+    torres: eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'canon' || b.tipo === 'tesla' || b.tipo === 'trampa' || b.tipo === 'ballesta' || (b.tipo === 'estacion' && b.nivel >= 2)) && E.activo(b)).map((b): C.Entorno['torres'][number] => ({ x: b.x + 1, y: b.y + 1.5, nivel: b.nivel, canon: b.tipo === 'canon' || b.tipo === 'estacion', tesla: b.tipo === 'tesla', trampa: b.tipo === 'trampa', ballesta: b.tipo === 'ballesta', era: b.tipo === 'torre' || b.tipo === 'ballesta' ? E.eraDe(eco) : undefined }))
       .concat(estado.mil.navegando ? [{ x: estado.rey.x, y: estado.rey.y - 0.5, nivel: E.eraDe(eco) >= 4 ? 5 : Math.min(3, E.eraDe(eco)), canon: E.eraDe(eco) >= 3, id: 'barco' }] : [])
       .concat(estado.mil.navegando ? (estado.mil.abordo ?? []).filter((u) => u.tipo === 'submarino').map((u, i) => ({ x: estado.rey.x + (i % 2 ? 2 : -2), y: estado.rey.y + 1.5, nivel: 4, canon: true, id: 'sub' + u.id })) : []),
     era: E.eraDe(eco),
     velEntreno: ME.velEntreno(E.eraDe(eco)),
     reduccionRey: FL.activo(estado.efectos, 'piedra', Date.now()) ? FL.MULT.piedra : 1,
+    bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco),
     bonoAtaque: E.bonoAtaque(eco) * (FL.activo(estado.efectos, 'fuerza', Date.now()) ? FL.MULT.fuerza : 1) * (H.heroeActivo(estado.reino, 'general', Date.now()) ? 1.15 : 1) * (gritoHasta > Date.now() ? 1 + H.GRITO.bono : 1),
     cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 1 } : null,
     transitable,

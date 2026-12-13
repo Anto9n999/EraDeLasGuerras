@@ -5,7 +5,7 @@ import { buscarRuta, lineaLibre } from './ruta';
 import { azar } from '../mundo/mundo';
 import type { Coste, Recurso } from './economia';
 import * as B from './bestias';
-import { danoTorre, alcanceTorre } from './mejorasEra';
+import { danoTorre, alcanceTorre, valorEra } from './mejorasEra';
 import type { Especie, Nido } from './bestias';
 
 export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' | 'raptor' | 'jefe' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo'
@@ -139,6 +139,7 @@ export function espadazo(c: Combate, rey: { x: number; y: number }, dir: number,
 /** Bono de ataque del bando del Rey (herrerías); lo fija el juego cada fotograma. */
 let bonoRey = 1;
 let reduccionRey = 1;
+let bonoDist = 1, armadura = 1;
 
 export interface Unidad {
   id: number; tipo: TipoU; bando: Bando; x: number; y: number; vida: number; cd: number;
@@ -274,12 +275,15 @@ export const BOTIN: Partial<Record<Recurso, number>>[] = [
 export interface Entorno {
   rey: { x: number; y: number };
   ciudad: { x: number; y: number; radio: number; nivel: number } | null;
-  torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; trampa?: boolean; era?: number; id?: string }[];
+  torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; trampa?: boolean; ballesta?: boolean; era?: number; id?: string }[];
   /** Era del jugador (hordas más grandes y con enemigos nuevos) y bono de ataque de sus herrerías. */
   era?: number;
   /** v1.0.0-rc.9: velocidad de entrenamiento del cuartel según la era (1 = normal). */
   velEntreno?: number;
   bonoAtaque?: number;
+  /** v0.44: Campo de tiro (×daño de tus tropas a distancia) y Arsenal (×daño que reciben tus tropas). */
+  bonoDistancia?: number;
+  armadura?: number;
   cuartel: { x: number; y: number } | null;
   transitable: (x: number, y: number) => boolean;
   /** Tipo de casilla (para saber qué bestia anida dónde). Sin él no hay nidos. */
@@ -349,7 +353,7 @@ function mover(u: { x: number; y: number }, tx: number, ty: number, vel: number,
 
 function danio(atac: Unidad, obj: TipoU | 'rey') {
   const d = DEFU[atac.tipo];
-  return d.ataque * (atac.mult ?? 1) * (obj !== 'rey' && d.fuerte?.includes(obj) ? 1.6 : 1) * (atac.bando === 'rey' ? bonoRey * bonoRango(atac).ataque : 1);
+  return d.ataque * (atac.mult ?? 1) * (obj !== 'rey' && d.fuerte?.includes(obj) ? 1.6 : 1) * (atac.bando === 'rey' ? bonoRey * bonoRango(atac).ataque * (d.distancia ? bonoDist : 1) : 1);
 }
 
 /** ¿Puede `a` elegir a `b` como objetivo? */
@@ -373,13 +377,14 @@ function herir(u: Unidad, dmg: number, sucesos: Suceso[]) {
       return;
     }
   }
-  u.vida -= dmg;
+  u.vida -= u.bando === 'rey' ? dmg * armadura : dmg;
 }
 
 /** Avanza el combate. Devuelve sucesos para la interfaz y la economía. */
 export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[] {
   bonoRey = env.bonoAtaque ?? 1;
   reduccionRey = env.reduccionRey ?? 1;
+  bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1;
   presupuestoRutas = 6;
   const sucesos: Suceso[] = [];
   const { rey, ciudad, transitable } = env;
@@ -633,6 +638,17 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (pisan.length) {
         for (const o of pisan) herir(o, 45 * (1 + 0.5 * (t.nivel - 1)) * bonoRey, sucesos);
         torreCd.set(k, 7);
+      } else torreCd.set(k, 0);
+      continue;
+    }
+    if (t.ballesta) {
+      // v0.44: ballesta pesada: mucho alcance y daño a un solo enemigo (el más fuerte a tiro), recarga lenta; mejora con la era
+      let obj: Unidad | null = null;
+      for (const e of c.unidades) if (hostiles('rey', e) && dist(e, t) < 16 + t.nivel && (!obj || vidaMax(e) > vidaMax(obj))) obj = e;
+      if (obj) {
+        herir(obj, 40 * (1 + 0.5 * (t.nivel - 1)) * bonoRey * valorEra('ballesta', t.era ?? 1), sucesos);
+        c.proyectiles.push({ x: t.x, y: t.y - 1.6, tx: obj.x, ty: obj.y - 0.5, t: 0, dur: dist(obj, t) / 20, lanza: true });
+        torreCd.set(k, 3.5);
       } else torreCd.set(k, 0);
       continue;
     }
