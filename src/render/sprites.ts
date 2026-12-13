@@ -97,6 +97,11 @@ const ARBOL = [
   'dGGGGGGGGGGGGGGd', 'dGGGGGGGGGGGGGgd', 'dGGGGGGGGGGGGggd', 'dgGGGGGGGGGGgggd', '.dgGGGGGGGGgggd.',
   '.ddgggGGgggggdd.', '..ddggggggggdd..', '....dddttddd....', '......tTTt......', '......tTTt......', '....sstTTtss....',
 ];
+const MANGLAR = [
+  '................', '....dddddd......', '..ddGGGGGGdd....', '.dGGHHGGGGGGd...', 'dGGGHHGGGGGGGd..',
+  'dGGGGGGGGGGGGd..', '.dgGGGGGGGGgd...', '..ddgggggggdd...', '.....dtTTtd.....', '....tTtTTtTt....',
+  '...tT.tTTt.Tt...', '..tT..tTTt..Tt..', '.tT...tTTt...Tt.', '.t....t..t....t.', 'sss..ssssss..ss.', '................',
+];
 const PINO = [
   '.......dd.......', '......dGGd......', '.....dGHGGd.....', '......dGGd......', '.....dGHGGd.....',
   '....dGHGGGGd....', '.....dGGGGd.....', '....dGHGGGGd....', '...dGHGGGGGGd...', '..dGGGGGGGGgGd..',
@@ -118,7 +123,7 @@ const JUNCOS = ['.g...g..', '.g.g.g..', '.gGg.gG.', 'gGgGggG.', 'GgGgGgGg'];
 const P_JUNCOS = { g: '#5e7a32', G: '#8aa64a' };
 const ROCA = ['..kkk...', '.kLLDk..', 'kLLDDDk.', 'kkkkkkk.'];
 
-export const deco = {} as Record<'macizo' | 'macizoNieve' | 'arbol' | 'selva' | 'pino' | 'monte' | 'cumbre' | 'colina' | 'cactus' | 'acacia' | 'juncos' | 'roca' | 'mata' | 'flores' | 'hierba' | 'hierbaSeca' | 'piedras' | 'nieve' | 'helecho' | 'tocon', HTMLCanvasElement>;
+export const deco = {} as Record<'macizo' | 'macizoNieve' | 'arbol' | 'selva' | 'pino' | 'monte' | 'cumbre' | 'colina' | 'cactus' | 'acacia' | 'juncos' | 'roca' | 'mata' | 'flores' | 'hierba' | 'hierbaSeca' | 'piedras' | 'nieve' | 'helecho' | 'tocon' | 'manglar', HTMLCanvasElement>;
 const MATA = ['...gGGg..', '..gGHHGg.', '.gGGGGGGg', 'gGGGGGGgg', '.gggggg..'];
 const P_MATA = { g: '#2f6b2a', G: '#3f8a34', H: '#6cb04e' };
 const FLORES = ['.y.....r.', 'yYy...rRr', '.y..w..r.', '.g.wWw.g.', '.g..w..g.', '..g.g.g..'];
@@ -134,6 +139,7 @@ export function crearDeco() {
   deco.macizoNieve = montana(34, 26, true);
   deco.arbol = arte(ARBOL, P_ARBOL);
   deco.selva = arte(ARBOL, P_SELVA);
+  deco.manglar = arte(MANGLAR, { ...P_SELVA, g: '#2a6a3a', G: '#3a8a4a', H: '#7ac060' });
   deco.pino = arte(PINO, P_PINO_NIEVE);
   deco.monte = arte(MONTE, P_ROCA);
   deco.cumbre = arte(CUMBRE, P_ROCA);

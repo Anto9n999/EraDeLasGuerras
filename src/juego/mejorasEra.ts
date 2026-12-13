@@ -43,6 +43,14 @@ export const MEJORAS = {
     valores: [1, 1.2, 1.5, 1.8, 2.2], texto: (v) => `+${x(Math.round(7 * v * 10) / 10)} de ánimo por nivel` },
   despensa: { nombres: ['Puesto de comida', 'Tienda de ultramarinos', 'Almacén de vapor', 'Supermercado', 'Mercado de éter'],
     valores: [1, 1.3, 1.7, 2.2, 3], texto: (v) => `compra hasta ${Math.round(30 * v)} comida/min por nivel` },
+  plaza: { nombres: ['Plaza de tierra', 'Plaza con estandartes', 'Plaza de farolas de gas', 'Plaza con quioscos', 'Plaza de cristal flotante'],
+    valores: [1, 1.15, 1.3, 1.5, 1.8], texto: (v) => `ánimo ×${x(v)}` },
+  templo: { nombres: ['Altar de escamas', 'Templo de la Escama', 'Templo de vapor', 'Catedral industrial', 'Santuario de éter'],
+    valores: [1, 1.15, 1.3, 1.5, 1.8], texto: (v) => `ánimo ×${x(v)}` },
+  taberna: { nombres: ['Cabaña de hidromiel', 'Taberna de piedra', 'Taberna de vapor', 'Bar eléctrico', 'Taberna de éter'],
+    valores: [1, 1.15, 1.3, 1.5, 1.8], texto: (v) => `ánimo ×${x(v)}` },
+  banos: { nombres: ['Pozas calientes', 'Termas', 'Baños de vapor', 'Balneario', 'Spa de éter'],
+    valores: [1, 1.15, 1.3, 1.5, 1.8], texto: (v) => `ánimo ×${x(v)}` },
 } satisfies Record<string, Mejora>;
 export type TipoMejorable = keyof typeof MEJORAS;
 export const TIPOS_MEJORABLES = Object.keys(MEJORAS) as TipoMejorable[];

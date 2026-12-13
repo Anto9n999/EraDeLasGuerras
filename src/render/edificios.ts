@@ -638,7 +638,40 @@ const DESPENSA_DIB: Dib[] = [
   (ctx) => despensaEra(ctx, '#d8dce4', '#9aa4b0', '#d8432e', (c) => { R(c, '#7fb0e0', 8, 23, 18, 4); R(c, '#ffffff', 9, 24, 3, 2); R(c, '#d94a3a', 15, 24, 3, 2); R(c, '#2a2a30', 6, 29, 22, 1); }),
   (ctx) => despensaEra(ctx, '#2a3a5a', '#4a5a7a', '#4a5a7a', (c) => { R(c, '#7fe0ff', 8, 23, 18, 4); R(c, '#c47aff', 10, 24, 3, 2); R(c, '#ffffff', 16, 24, 3, 2); R(c, '#7fe0ff', 15, 4, 4, 6); }),
 ];
+/** v1.4: plaza, templo, taberna y baños cambian con la era (dibujo base + detalles de cada época). */
+const farola = (ctx: Ctx, x: number, c: string) => { R(ctx, O, x, 6, 3, 22); R(ctx, '#2a2a30', x + 1, 7, 1, 20); R(ctx, c, x - 1, 3, 5, 4); };
+const ERA4_DIB = {
+  plaza: [
+    (ctx: Ctx) => DIBUJO.plaza(ctx),
+    sobre('plaza', (ctx) => { for (const x of [2, 29]) { R(ctx, O, x, 4, 2, 16); R(ctx, '#7d5230', x, 5, 1, 14); R(ctx, '#c8452e', x + 1, 5, 5, 6); R(ctx, '#f2c230', x + 2, 7, 3, 1); } }),
+    sobre('plaza', (ctx) => { farola(ctx, 4, '#ffe08a'); farola(ctx, 27, '#ffe08a'); }),
+    sobre('plaza', (ctx) => { farola(ctx, 4, '#ffffff'); R(ctx, O, 23, 12, 9, 8); R(ctx, '#d8432e', 24, 13, 7, 6); R(ctx, '#ffffff', 25, 15, 5, 1); }),
+    sobre('plaza', (ctx) => { R(ctx, '#7fe0ff', 14, 0, 6, 8); R(ctx, '#ffffff', 16, 1, 2, 3); R(ctx, '#c47aff', 4, 6, 3, 3); R(ctx, '#c47aff', 27, 8, 3, 3); }),
+  ] as Dib[],
+  templo: [
+    (ctx: Ctx) => DIBUJO.templo(ctx),
+    (ctx: Ctx) => DIBUJO.templo(ctx),
+    sobre('templo', (ctx) => { R(ctx, O, 27, 0, 4, 12); R(ctx, '#aab2bd', 28, 1, 2, 10); R(ctx, 'rgba(240,240,240,0.7)', 27, 0, 4, 2); }),
+    sobre('templo', (ctx) => { R(ctx, O, 2, 0, 3, 12); R(ctx, '#8e96a4', 3, 1, 1, 10); R(ctx, O, 29, 0, 3, 12); R(ctx, '#8e96a4', 30, 1, 1, 10); R(ctx, '#7fb0e0', 15, 12, 4, 4); }),
+    sobre('templo', (ctx) => { R(ctx, '#7fe0ff', 15, 0, 4, 6); R(ctx, '#c47aff', 7, 5, 2, 8); R(ctx, '#c47aff', 25, 5, 2, 8); R(ctx, '#ffffff', 16, 1, 2, 2); }),
+  ] as Dib[],
+  taberna: [
+    (ctx: Ctx) => DIBUJO.taberna(ctx),
+    sobre('taberna', (ctx) => { rotulo(ctx, 22, 12, 9, '#c8901c', '#f2c230'); }),
+    sobre('taberna', (ctx) => { R(ctx, O, 25, 0, 4, 11); R(ctx, '#aab2bd', 26, 1, 2, 9); R(ctx, 'rgba(240,240,240,0.7)', 25, 0, 4, 2); }),
+    sobre('taberna', (ctx) => { rotulo(ctx, 22, 12, 9, '#d8432e', '#ffffff'); R(ctx, '#ffe08a', 23, 14, 7, 1); }),
+    sobre('taberna', (ctx) => { rotulo(ctx, 22, 12, 9, '#4a5a7a', '#7fe0ff'); R(ctx, '#c47aff', 23, 14, 7, 1); }),
+  ] as Dib[],
+  banos: [
+    (ctx: Ctx) => DIBUJO.banos(ctx),
+    (ctx: Ctx) => DIBUJO.banos(ctx),
+    (ctx: Ctx) => DIBUJO.banos(ctx),
+    sobre('banos', (ctx) => { R(ctx, O, 3, 2, 8, 8); R(ctx, '#d8dce4', 4, 3, 6, 6); R(ctx, '#7fb0e0', 5, 4, 4, 2); }),
+    sobre('banos', (ctx) => { R(ctx, '#7fe0ff', 7, 28, 6, 2); R(ctx, '#c47aff', 20, 29, 6, 2); R(ctx, '#ffffff', 15, 1, 3, 3); }),
+  ] as Dib[],
+};
 const ERA_DIB: Record<TipoMejorable, Dib[]> = {
+  plaza: ERA4_DIB.plaza, templo: ERA4_DIB.templo, taberna: ERA4_DIB.taberna, banos: ERA4_DIB.banos,
   fuente: FUENTE_DIB, parque: PARQUE_DIB, despensa: DESPENSA_DIB,
   teatro: TEATRO_DIB,
   cochera: COCHERA_DIB,

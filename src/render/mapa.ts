@@ -289,7 +289,7 @@ function spriteDe(tipo: number, x: number, y: number): HTMLCanvasElement | null 
     case T.DESIERTO: return h < 0.025 ? deco.cactus : h < 0.05 ? deco.piedras : h < 0.07 ? deco.hierbaSeca : null;
     case T.TAIGA: return h < 0.1 ? deco.pino : h < 0.16 ? deco.helecho : h < 0.22 ? deco.piedras : null;
     case T.ESTEPA: return h < 0.015 ? deco.arbol : h < 0.25 ? deco.hierbaSeca : h < 0.28 ? deco.mata : null;
-    case T.MANGLAR: return h < 0.18 ? deco.selva : h < 0.4 ? deco.juncos : null;
+    case T.MANGLAR: return h < 0.18 ? deco.manglar : h < 0.4 ? deco.juncos : null;
     case T.TIERRAS_ROJAS: return h < 0.03 ? deco.cactus : h < 0.1 ? deco.roca : h < 0.16 ? deco.piedras : null;
     case T.SABANA: return h < 0.04 ? deco.acacia : h < 0.22 ? deco.hierbaSeca : h < 0.25 ? deco.mata : null;
     case T.CIENAGA: return h < 0.3 ? deco.juncos : h < 0.36 ? deco.mata : null;

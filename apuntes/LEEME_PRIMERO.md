@@ -238,3 +238,6 @@ WASD/flechas mover (Mayús correr) · Espacio/J espadazo y talar · E capturar/c
 - Fauna exclusiva de biomas nuevos: glotón (taiga), saiga y perro de la pradera (estepa), ibis escarlata y pez del fango (manglar), lagarto cornudo y chacal (tierras rojas). Plantas exclusivas: líquen y baya de escarcha, pasto dorado y tulipán salvaje, raíz de manglar y nenúfar rojo, cacto escarlata y flor de ocre.
 - Fuente, parque y despensa ya tienen mejora por era (MEJORAS + 5 dibujos): fuente ×agua, parque ×ánimo, despensa ×compra de comida.
 - Pendiente: plaza, templo, taberna y baños siguen sin mejora por era (regla CLAUDE.md); árboles propios de taiga/manglar.
+
+### v1.4.0-rc.9
+- Plaza, templo, taberna y baños ya cambian con la era (MEJORAS + 5 dibujos) y su ánimo se multiplica ×1/1.15/1.3/1.5/1.8. Manglar con árbol propio (raíces en zancos); la taiga usa el pino nevado. Con esto se cumple la regla de edificios por era para todos los edificios de «Vida en la ciudad».
