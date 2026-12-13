@@ -128,6 +128,7 @@ export function textoErrorAsalto(msg: string): string {
     case 'SIN_EJERCITO': return 'Necesitas un ejército para asaltar.';
     case 'SIN_CIUDAD': return 'Tu ciudad aún no está en el mapa compartido (espera unos segundos).';
     case 'MISMA_ALIANZA': return 'Sois de la misma alianza: no podéis asaltaros.';
+    case 'NO_AGRESION': return 'Tienes un pacto de no agresión con ese rey.';
     case 'SIN_ALIANZA': return 'No estás en ninguna alianza.';
     case 'NO_EXISTE': return 'Esa ciudad ya no existe.';
     case 'DEMASIADOS_MENSAJES': return 'Demasiados mensajes seguidos: espera un minuto.';

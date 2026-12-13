@@ -435,6 +435,7 @@ function pintarPestanaExtra() {
             <button class="mini primario" data-mundo="asaltar" data-uid="${c.uid}" data-test="mundo-asaltar" ${no || asaltando ? `disabled title="${esc(no ?? 'Asaltando…')}"` : ''}>⚔ Asaltar</button>
             <button class="mini" data-mundo="ir" data-uid="${c.uid}">Ir a verlo</button>
             <button class="mini" data-mundo="espiar" data-uid="${c.uid}" data-test="mundo-espiar">🕵 Espiar (${SP.COSTE_ESPIA} oro)</button>
+            <button class="mini" data-mundo="sabotear" data-uid="${c.uid}" data-test="mundo-sabotear">💣 Sabotear (${SP.COSTE_SABOTAJE} oro)</button>
           </div>
           <div class="regalo"><input type="text" maxlength="300" placeholder="Mensaje para ${esc(c.jugador)}…" data-msg="${c.uid}" /><button class="mini" data-mundo="mensaje" data-uid="${c.uid}" data-test="mundo-mensaje">✉ Enviar</button></div>
           <div class="regalo"><select data-car-r>${opcionesRecurso()}</select><input type="number" min="1" step="50" value="200" data-car-v /><button class="mini" data-mundo="caravana" data-uid="${c.uid}" data-test="mundo-caravana">🐪 Enviar caravana</button></div>
@@ -474,6 +475,7 @@ $('dlg-reinos').addEventListener('click', (e) => {
   const a = b.dataset.mundo!, uid = b.dataset.uid ?? '';
   if (a === 'asaltar') { const c = vecinas.find((v) => v.uid === uid); if (c) void asaltarLejano(c); return; }
   if (a === 'ir') { const c = vecinas.find((v) => v.uid === uid); cerrarReinos(); if (!c || !camaraLibre()) return; cam.x = c.x; cam.y = c.y; if (zoomObjetivo < 10) zoomObjetivo = 24; return; }
+  if (a === 'sabotear') { const c = vecinas.find((v) => v.uid === uid); if (c) void enviarSaboteador(c); return; }
   if (a === 'espiar') { const c = vecinas.find((v) => v.uid === uid); if (c) enviarEspia(c); return; }
   if (a === 'mensaje') {
     const inp = b.parentElement!.querySelector<HTMLInputElement>(`[data-msg="${uid}"]`);
@@ -495,6 +497,16 @@ function informeEspiaHtml(uid: string) {
   if (!SP.informeVigente(i, Date.now())) return '';
   const nombres = Object.entries(i!.edificios).map(([t, n]) => `${n}× ${esc(E.DEF[t as E.TipoEd]?.nombre ?? t)}`).join(', ');
   return `<div class="datos">🕵 <b>Informe del espía</b> (${Math.ceil((i!.hasta - Date.now()) / 60000)} min): defensa <b>${i!.defensa}</b> · era ${i!.era} · nv ${i!.nivel} · a la vista: ${esc(textoRec(i!.riqueza as Partial<Record<Recurso, number>>) || 'nada')} · edificios: ${nombres || 'ninguno'}</div>`;
+}
+async function enviarSaboteador(c: CiudadPublica) {
+  if (mismaAlianza(c.uid)) return avisar('Sois de la misma alianza: no puedes sabotearle.', 'mal');
+  if (!E.puedePagar(estado.eco, { oro: SP.COSTE_SABOTAJE })) return avisar(`Un saboteador cuesta ${SP.COSTE_SABOTAJE} de oro.`, 'mal');
+  const r = await N.sabotear(c.uid);
+  if (!r.ok) return avisar(D.textoErrorAsalto(r.error), 'mal');
+  E.pagar(estado.eco, { oro: SP.COSTE_SABOTAJE });
+  if (relacionCon(c.uid) !== 'guerra') cambiarRelacion(c.uid, 'declarar-guerra');
+  guardar();
+  avisar(`💣 Tu saboteador ha golpeado los almacenes de ${c.nombre}: pierde hasta ${r.data} de oro.`, 'bien');
 }
 function enviarEspia(c: CiudadPublica) {
   const ahora = Date.now();
@@ -579,6 +591,18 @@ async function leerYCobrarBuzon() {
       await N.marcarCartas(gan.map((c) => c.id), { aplicado: true });
       avisar(`📦 Te ha llegado: ${textoRec(total) || 'nada'} (caravanas y tributos; mira el buzón).`, 'bien');
       A.sonar('monedas');
+      guardar();
+    }
+    // v1.0.0-rc.6: sabotajes recibidos: se descuenta una sola vez
+    const per = l.filter((c) => c.tipo === 'sistema' && !c.aplicado && c.datos.perdida);
+    if (per.length) {
+      let total: Partial<Record<Recurso, number>> = {};
+      for (const c of per) {
+        const g = c.datos.perdida as Partial<Record<Recurso, number>>;
+        for (const k of E.RECURSOS) { const v = Math.max(0, Math.floor(Number(g[k] ?? 0))); const q = Math.min(v, estado.eco.rec[k]); if (q) { estado.eco.rec[k] -= q; total = { ...total, [k]: (total[k] ?? 0) + q }; } }
+      }
+      await N.marcarCartas(per.map((c) => c.id), { aplicado: true });
+      avisar(`💣 ¡Sabotaje! Pierdes ${textoRec(total) || 'nada'}. Mira el buzón para ver quién fue.`, 'mal');
       guardar();
     }
     const nuevas = l.filter((c) => !c.leido).length;

@@ -232,6 +232,7 @@ export const proponerTratado = (destino: string, tipo: Tratado['tipo'], datos: R
 export const responderTratado = (tratado: number, acepta: boolean) => rpc<null>('era_responder_tratado', { tratado, acepta });
 export const romperTratado = (tratado: number) => rpc<null>('era_romper_tratado', { tratado });
 export const pagarTributo = (tratado: number) => rpc<Record<string, number>>('era_pagar_tributo', { tratado });
+export const sabotear = (destino: string) => rpc<number>('era_sabotear', { destino });
 export const enviarCaravana = (destino: string, carga: Record<string, number>) => rpc<{ id: number }>('era_enviar_caravana', { destino, carga });
 export const asaltarCaravana = (caravana: number) => rpc<Record<string, number>>('era_asaltar_caravana', { caravana });
 export async function listarTratados(): Promise<Tratado[] | null> {

@@ -3,6 +3,7 @@
 import type { CiudadPublica } from './vecinos';
 
 export const COSTE_ESPIA = 150; // oro
+export const COSTE_SABOTAJE = 100; // oro (el rival pierde hasta 150; lo decide el servidor)
 export const ESPERA_ESPIA_MS = 5 * 60_000; // por reino espiado
 export const VIGENCIA_INFORME_MS = 10 * 60_000;
 export const PROB_BASE = 0.7;
