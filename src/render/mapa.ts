@@ -9,6 +9,8 @@ import * as M from '../mundo/mundo';
 import { T, LADO } from '../mundo/mundo';
 import { deco, COLOR_TIPO, TS, lienzo } from './sprites';
 import { ESCALA_DECO } from '../juego/escalas';
+import { spriteArbol, escalaArbol } from './arboles';
+import { especieEn } from '../mundo/arboles';
 
 const RGB = COLOR_TIPO.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
 const AGUA_PROFUNDA = [21, 58, 110];
@@ -324,8 +326,8 @@ const escalaCache = new Map<HTMLCanvasElement, number>();
 function escalaDe(s: HTMLCanvasElement) {
   let e = escalaCache.get(s);
   if (e === undefined) {
-    e = 1;
-    for (const k in ESCALA_DECO) if ((deco as Record<string, HTMLCanvasElement>)[k] === s) { e = ESCALA_DECO[k]; break; }
+    e = escalaArbol(s) ?? 1;
+    if (e === 1) for (const k in ESCALA_DECO) if ((deco as Record<string, HTMLCanvasElement>)[k] === s) { e = ESCALA_DECO[k]; break; }
     escalaCache.set(s, e);
   }
   return e;
@@ -374,6 +376,8 @@ function spriteDe(tipo: number, x: number, y: number): HTMLCanvasElement | null 
   const h = M.azar(x, y, 77);
   if (tipo === T.PRADERA && M.esTocon(x, y)) return deco.tocon;
   const seca = EST === 'otono' || EST === 'invierno';
+  const especie = especieEn(tipo, x, y, h); // v1.10: 100 especies de árbol según bioma, en arboledas
+  if (especie >= 0) return spriteArbol(especie, EST);
   switch (tipo) {
     case T.BOSQUE: { // v1.9.6: ~17 % de casillas con árbol (grande), el resto sotobosque o claro
       if (M.hayArbol(tipo, x, y)) { const hh = (h - 0.83) / 0.17; return M.temperatura(x, y, 0) < 0.4 || hh > 0.85 ? pinoEst() : arbolEst(hh, x, y); }

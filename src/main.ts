@@ -1,4 +1,5 @@
 import * as M from './mundo/mundo';
+import * as AR from './mundo/arboles';
 import { LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H, ESCALA_BESTIA, escalaMontura, ESCALA_FLORA } from './juego/escalas';
 import { T } from './mundo/mundo';
 await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de calcular el punto de inicio
@@ -4930,7 +4931,8 @@ function hud() {
   pintarRPG();
   pintarGuia();
   const r = estado.rey;
-  $('i-terreno').textContent = M.NOMBRE_TIPO[M.tipoEn(r.x, r.y)];
+  const tRey = M.tipoEn(r.x, r.y), arbolRey = AR.especieEn(tRey, Math.floor(r.x), Math.floor(r.y));
+  $('i-terreno').textContent = M.NOMBRE_TIPO[tRey] + (arbolRey >= 0 ? ' · 🌳 ' + AR.ESPECIES[arbolRey].nombre : '');
   $('i-altura').textContent = `· alt. ${M.nivelEn(r.x, r.y)} · ${CL.NOMBRE_ESTACION[CL.estacionDe(Date.now())]} ${Math.floor(CL.horaDe(Date.now()))} h · ${CL.NOMBRE_TIEMPO[tiempoRey]}`;
   $('i-altura').title = 'Altura, estación, hora del día y tiempo que hace donde está tu Rey (las estaciones cambian las cosechas; la lluvia y la nieve frenan al andar)';
   pintarRecursos();

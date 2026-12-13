@@ -1,0 +1,131 @@
+// Dibujos pixel art de las 100 especies de árbol: 17 siluetas × colores de cada especie.
+// Letras: d/g/G/H = copa (sombra, oscuro, base, brillo), t/T = tronco, a/A = frutos/flores, s = sombra en el suelo.
+import { ESPECIES, esCaduco, type Especie, type Forma } from '../mundo/arboles';
+import { arte } from './sprites';
+
+const FORMAS: Record<Forma, string[]> = {
+  redondo: [
+    '.....dddddd.....', '...ddGGGGGGdd...', '..dGGGHHGGGGGd..', '.dGGHHHHGGGaGGd.', '.dGGHHGGGGGGGGd.',
+    'dGGGGGGGGGGGGGGd', 'dGGaGGGGGGGGGGgd', 'dGGGGGGGGGGaGggd', 'dgGGGGGGGGGGgggd', '.dgGGGGGGGGgggd.',
+    '.ddgggGGgggggdd.', '..ddggggggggdd..', '....dddttddd....', '......tTTt......', '......tTTt......', '....sstTTtss....',
+  ],
+  pino: [
+    '.......dd.......', '......dGGd......', '.....dGHGGd.....', '......dGGd......', '.....dGHGGd.....',
+    '....dGHGGGGd....', '.....dGGGGd.....', '....dGHGGGGd....', '...dGHGGGGGGd...', '..dGGGGGGGGgGd..',
+    '...ddgggggggd...', '......tTTt......', '......tTTt......', '....sstTTtss....',
+  ],
+  abeto: [
+    '.....dd.....', '....dGGd....', '....dGHd....', '...dGGGGd...', '....dGHd....', '...dGHGGd...',
+    '..dGGGGGGd..', '...dGHGGd...', '..dGHGGGGd..', '.dGGGGGGGGd.', '..dGHGGGGd..', '.dGHGGGGGGd.',
+    'dGGGGGGGGGgd', '.ddgggggggd.', '.....tT.....', '.....tT.....', '...sstTss...',
+  ],
+  acacia: [
+    '..dGGGGGGGGGd...', '.dGGHHGGGaGGGGd.', '..ddggggggggdd..', '......tt.t......', '.......tt.......',
+    '.......tT.......', '.......tT.......', '.....sstTss.....',
+  ],
+  paraguas: [
+    '...dddddddddd...', '.ddGGHHGGGaGGdd.', 'dGGHHGGGGGGGGGGd', 'dgGGGGGGGGGGGggd', '.ddggggggggggdd.',
+    '......t..t......', '.......tt.......', '.......tT.......', '.......tT.......', '.......tT.......', '.....sstTss.....',
+  ],
+  palmera: [
+    '..dd......dd..', '.dGGd....dGGd.', 'dG..Gd..dG..Gd', '.....dGGd.....', '...ddGHHGdd...', '..dG..aa..Gd..',
+    '.d....tT....d.', '......tT......', '.......tT.....', '.......tT.....', '.......tT.....', '......tT......',
+    '......tT......', '....sstTss....',
+  ],
+  sauce: [
+    '....dddddd....', '..ddGGHHGGdd..', '.dGGHHGGGGGGd.', 'dGGGGGGGGGGGGd', 'dGgGgGGgGgGgGd', 'dg.g.gtTg.g.gd',
+    'dg.g.gtTg.g.gd', '.g.g..tT..g.g.', '.g....tT....g.', '......tT......', '....sstTss....',
+  ],
+  cipres: [
+    '...dd...', '..dGGd..', '..dGHd..', '.dGGHGd.', '.dGHGGd.', '.dGHGad.', '.dGGGGd.', 'dGHGGGgd',
+    'dGGaGGgd', 'dGGGGggd', '.dGGggd.', '.dggggd.', '..dddd..', '...tT...', '..stTs..',
+  ],
+  alamo: [
+    '...dddd...', '..dGGHGd..', '.dGGHHGGd.', '.dGHHGGGd.', 'dGGHGGaGGd', 'dGGGGGGGGd', 'dGaGGGGGgd',
+    'dGGGGGGggd', '.dGGGGggd.', '.dgggggd..', '..ddddd...', '....tT....', '....Tt....', '....tT....', '...stTs...',
+  ],
+  baobab: [
+    '..dGd.dGGd.dGd..', '.dGHGdGHGGdGGGd.', '..ddtd.dd.dtdd..', '.....t.tt.t.....', '.....tTTTTt.....',
+    '.....tTTTTt.....', '.....tTaTTt.....', '....tTTTTTTt....', '....tTTTTTTt....', '...sstTTTTtss...',
+  ],
+  frutal: [
+    '...dddddd...', '.ddGGHHGGdd.', 'dGGaHHGGGaGd', 'dGGGGGaGGGGd', 'dGaGGGGGGagd', 'dgGGGaGGgggd',
+    '.ddgggggggd.', '...dddtTd...', '.....tT.....', '.....tT.....', '...sstTss...',
+  ],
+  seco: [
+    '..a...t..a..', '...t.t..t...', 'a..tt..t...a', '.t..t.tt..t.', '..t.tTt..t..', '...ttTt.t...',
+    '....tTtt....', '.....tT.....', '.....tT.....', '.....tT.....', '...sstTss...',
+  ],
+  hongo: [
+    '...dddddd...', '.ddGaGGaGdd.', 'dGGGGHHGGaGd', 'dGaGHHGGGGGd', 'dggggggggggd', '.dddttTTddd.',
+    '....tTTT....', '....tTTT....', '....tTTT....', '...ttTTTt...', '..sstTTTtss.',
+  ],
+  cristal: [
+    '.....dH.....', '....dGHd....', '..d.dGHd.d..', '.dHddGGddHd.', '.dGHdGGdGGd.', '..dGGdGdGd..',
+    '...dGGGGd...', '....dGGd....', '.....tT.....', '.....tT.....', '...sstTss...',
+  ],
+  engranaje: [
+    '....d..d....', '..dGGddGGd..', '.dGHHGGGGGd.', 'ddGHaaaaGGdd', '.dGHa..aGGd.', '.dGGa..aGgd.',
+    'ddGGaaaaggdd', '.dGGGGGgggd.', '..dggddggd..', '....d..d....', '.....tT.....', '.....tT.....', '...sstTss...',
+  ],
+  helecho: [
+    '.dG......Gd.', 'dGGd....dGGd', 'G..dG..Gd..G', '....dGGd....', '..dGGHHGGd..', '.dG..HH..Gd.',
+    'dG...tT...Gd', '.....tT.....', '.....tT.....', '.....tT.....', '...sstTss...',
+  ],
+  mangle: [
+    '...dddddd...', '.ddGGHHGGdd.', 'dGGGHHGGGaGd', 'dgGGGGGGGggd', '.ddggggggdd.', '....tTTt....',
+    '...t.tT.t...', '..t.t..t.t..', '.t..t..t..t.', 'sss.s..s.sss',
+  ],
+};
+
+/** Aclara (f > 0) u oscurece (f < 0) un color #rrggbb. */
+function tono(hex: string, f: number) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f)));
+  return '#' + c.map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+}
+
+function paleta(e: Especie): Record<string, string> {
+  const p: Record<string, string> = {
+    d: tono(e.hoja, -0.42), g: tono(e.hoja, -0.22), G: e.hoja, H: e.nieve ? '#f4f8fb' : tono(e.hoja, 0.3),
+    t: tono(e.tronco, -0.25), T: e.tronco, s: 'rgba(0,0,0,0.22)',
+  };
+  // Sin acento, los frutos se ven como copa (o como rama en los árboles secos).
+  p.a = e.acento ?? (e.forma === 'seco' ? p.t : e.hoja);
+  p.A = e.acento ? tono(e.acento, 0.4) : p.a;
+  return p;
+}
+
+export type Estacion = 'primavera' | 'verano' | 'otono' | 'invierno';
+const OTONO = ['#c8702a', '#d8a030', '#b8402a', '#a85a2a', '#e0b840'];
+
+/** Cómo es la especie en esa estación: en otoño las caducas amarillean/enrojecen; en invierno se quedan sin hoja
+ *  y las coníferas y perennes de sitios fríos llevan nieve. */
+function enEstacion(e: Especie, est: Estacion, i: number): Especie {
+  if (est === 'otono' && esCaduco(e)) return { ...e, hoja: OTONO[i % OTONO.length], acento: e.acento && e.forma === 'frutal' ? e.acento : undefined };
+  if (est === 'invierno') {
+    if (esCaduco(e)) return { ...e, forma: 'seco', acento: '#f4f8fb' };
+    if (e.zona === 'frio' || e.zona === 'montana') return { ...e, nieve: true };
+  }
+  return e;
+}
+
+/** Tamaño respecto a su dibujo (los árboles miden varias veces lo que el Rey, como en ESCALA_DECO). */
+const ESCALA_FORMA: Partial<Record<Forma, number>> = { acacia: 2.0, paraguas: 2.1, mangle: 2.0, hongo: 2.0, cristal: 2.0, helecho: 2.0, seco: 2.2, baobab: 2.4, cipres: 2.2, alamo: 2.2, frutal: 2.1 };
+const escalas = new WeakMap<HTMLCanvasElement, number>();
+/** Escala con la que se dibuja un sprite de árbol (undefined si no es uno de estos). */
+export const escalaArbol = (s: HTMLCanvasElement) => escalas.get(s);
+
+const cache = new Map<string, HTMLCanvasElement>();
+/** Sprite de la especie i en la estación dada (se dibuja la primera vez que hace falta). */
+export function spriteArbol(i: number, est: Estacion = 'verano'): HTMLCanvasElement {
+  const clave = i + est;
+  let c = cache.get(clave);
+  if (!c) {
+    const e = enEstacion(ESPECIES[i], est, i);
+    c = arte(FORMAS[e.forma], paleta(e));
+    escalas.set(c, ESCALA_FORMA[ESPECIES[i].forma] ?? 2.3);
+    cache.set(clave, c);
+  }
+  return c;
+}

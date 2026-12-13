@@ -168,6 +168,11 @@ CÓMO USARLO
          del grito, «Créditos» en la pantalla de inicio. Todas las
          fases del bloc están hechas.
 
+  v1.10: 100 especies de árbol (pino, roble, cerezo, baobab,
+         palmera, sauce, mangle, setas gigantes, árbol de cristal,
+         de engranajes…) repartidas por biomas en arboledas, que
+         cambian con las estaciones. Solo decoran: el mapa no cambia.
+
   NOTA: como la v0.18 fue lo de arriba, las fases de abajo se han
   corrido un número (PvP completo = v0.19, etc.).
 
