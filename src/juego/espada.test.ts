@@ -36,13 +36,13 @@ describe('talar', () => {
   it('un bosque talado es un claro hasta que rebrota', () => {
     let x = -1, y = -1;
     const [ix, iy] = M.inicio();
-    for (let r = 0; r < 400 && x < 0; r++) for (let i = -r; i <= r && x < 0; i++) if (M.esArbolado(M.tipoEn(ix + i, iy + r))) { x = ix + i; y = iy + r; }
+    for (let r = 0; r < 400 && x < 0; r++) for (let i = -r; i <= r && x < 0; i++) if (M.hayArbol(M.tipoEn(ix + i, iy + r), ix + i, iy + r)) { x = ix + i; y = iy + r; }
     expect(x).toBeGreaterThan(0);
     expect(M.talar(x, y, 1000)).toBe(true);
     expect(M.tipoEn(x, y)).toBe(M.T.PRADERA);
     expect(M.esTocon(x, y)).toBe(true);
     expect(M.talar(x, y, 1000)).toBe(false);
     expect(M.rebrotar(1000 + M.REBROTE + 1)).toEqual([[x, y]]);
-    expect(M.esArbolado(M.tipoEn(x, y))).toBe(true);
+    expect(M.hayArbol(M.tipoEn(x, y), x, y)).toBe(true);
   });
 });

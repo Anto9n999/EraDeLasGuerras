@@ -1931,8 +1931,10 @@ function hachazo(hacia?: [number, number] | null) {
   const objetivos: [number, number][] = [];
   if (hacia && raton && Math.hypot(hacia[0], hacia[1]) < 2.6) objetivos.push([Math.floor(raton.x), Math.floor(raton.y)]);
   for (const d of [0.9, 1.5, 2.1]) objetivos.push([Math.floor(r.x + vx * d), Math.floor(r.y - 0.2 + vy * d)]);
-  for (const [x, y] of objetivos) {
-    if (!M.esArbolado(M.tipoEn(x, y))) continue;
+  for (const [ox, oy] of objetivos) {
+    const ar = arbolCerca(ox, oy);
+    if (!ar) continue;
+    const [x, y] = ar;
     const k = x + ',' + y, g = (golpesArbol.get(k) ?? 0) + 1;
     golpesArbol.set(k, g);
     A.sonar('golpe', 0.7);
@@ -2028,7 +2030,7 @@ canvas.addEventListener('pointerdown', (e) => {
   // MODO REY = controles de JRPG: clic izquierdo espada, clic derecho hacha (en táctil, tocar un árbol = hacha)
   if (estado.modo === 'rey' && punteros.size === 1 && !colocando && !enInicio) {
     const v = haciaRaton(raton);
-    const arbol = !!raton && M.esArbolado(M.tipoEn(raton.x, raton.y)) && !!v && Math.hypot(v[0], v[1]) < 2.6;
+    const arbol = !!raton && !!arbolCerca(raton.x, raton.y) && !!v && Math.hypot(v[0], v[1]) < 2.6;
     if (e.button === 2 || (e.pointerType !== 'mouse' && arbol)) { botonRey = 2; hachazo(v); } else if (e.button === 0) { botonRey = 0; atacarRey(v); }
     arrastre = null;
     return;
@@ -3295,7 +3297,7 @@ function dibujarMira() {
   if (!v) return;
   const r = estado.rey, [rx, ry] = aPantalla(cam, r.x, r.y - 0.4);
   const l = Math.hypot(v[0], v[1]), alc = C.ESPADA.alcance * cam.s;
-  const arbol = M.esArbolado(M.tipoEn(raton.x, raton.y)) && l < 2.6;
+  const arbol = !!arbolCerca(raton.x, raton.y) && l < 2.6;
   ctx.save();
   ctx.strokeStyle = arbol ? 'rgba(214,170,110,0.75)' : 'rgba(255,240,200,0.55)';
   ctx.lineWidth = 2;
@@ -4003,6 +4005,15 @@ interface PlantaViva extends FL.PlantaMapa { }
 let floraCache: PlantaViva[] = [], floraT = 0, firmaMochila = '';
 const cogidasMapa = { get: (k: string) => estado.mil.arrasados[k] };
 /** Plantas a la vista (cámara) y cerca del Rey (para recogerlas). */
+/** v1.9.6: el árbol (grande: la copa asoma por encima del tronco) más cercano a esa posición: el tronco está en la casilla o 1–2 más abajo. */
+function arbolCerca(px: number, py: number): [number, number] | null {
+  const x0 = Math.floor(px), y0 = Math.floor(py);
+  for (const [dx, dy] of [[0, 0], [0, 1], [-1, 0], [1, 0], [0, 2], [-1, 1], [1, 1]]) {
+    const x = x0 + dx, y = y0 + dy;
+    if (M.hayArbol(M.tipoEn(x, y), x, y)) return [x, y];
+  }
+  return null;
+}
 function floraViva(): PlantaViva[] {
   const ahora = performance.now();
   if (ahora - floraT < 250) return floraCache;
@@ -5170,8 +5181,8 @@ function pintarCartel(cx: number, cy: number) {
       c = { titulo: `${MN.INFO[y.kind].icono} ${MN.INFO[y.kind].nombre}`, sub: `${MN.RIQUEZA[y.riq]} — quedan ${Math.floor(MN.quedan(estado.minas, y))} de ${MN.reservaDe(y.riq)}.`, color: MN.INFO[y.kind].color };
     }
   }
-  if (!c && M.esArbolado(M.tipoEn(raton.x, raton.y))) {
-    const t = M.tipoEn(raton.x, raton.y);
+  if (!c && arbolCerca(raton.x, raton.y)) {
+    const t = M.tipoEn(...arbolCerca(raton.x, raton.y)!);
     c = { titulo: t === T.SELVA ? 'Árbol de selva' : 'Árbol', sub: 'Común — Da madera (clic derecho con el Rey para talar).', color: DS.COLOR_RAREZA['Común'] };
   }
   if (!c) { el.hidden = true; return; }

@@ -375,22 +375,25 @@ function spriteDe(tipo: number, x: number, y: number): HTMLCanvasElement | null 
   if (tipo === T.PRADERA && M.esTocon(x, y)) return deco.tocon;
   const seca = EST === 'otono' || EST === 'invierno';
   switch (tipo) {
-    case T.BOSQUE: return h < 0.12 ? (h < 0.06 ? (EST === 'invierno' ? null : deco.helecho) : null) : M.temperatura(x, y, 0) < 0.4 || h > 0.85 ? pinoEst() : arbolEst(h, x, y);
-    case T.SELVA: return h < 0.1 ? deco.helecho : deco.selva;
-    case T.TUNDRA: return h < 0.06 ? deco.pino : h < 0.12 ? deco.piedras : h < 0.2 ? deco.hierbaSeca : null;
+    case T.BOSQUE: { // v1.9.6: ~17 % de casillas con árbol (grande), el resto sotobosque o claro
+      if (M.hayArbol(tipo, x, y)) { const hh = (h - 0.83) / 0.17; return M.temperatura(x, y, 0) < 0.4 || hh > 0.85 ? pinoEst() : arbolEst(hh, x, y); }
+      return h < 0.06 ? (EST === 'invierno' ? null : deco.helecho) : h < 0.14 ? deco.mata : null;
+    }
+    case T.SELVA: return M.hayArbol(tipo, x, y) ? deco.selva : h < 0.09 ? deco.helecho : h < 0.17 ? deco.mata : null;
+    case T.TUNDRA: return h < 0.03 ? deco.pino : h < 0.12 ? deco.piedras : h < 0.2 ? deco.hierbaSeca : null;
     case T.MONTANA: return h < 0.05 ? deco.monte : h < 0.14 ? deco.roca : h < 0.22 ? deco.piedras : null;
     case T.CUMBRE: return h < 0.08 ? deco.cumbre : h < 0.2 ? deco.nieve : null;
     case T.GLACIAR: return h < 0.1 ? deco.nieve : null;
-    case T.COLINA: return h < 0.04 ? arbolEst(h, x, y) : h < 0.1 ? deco.mata : h < 0.2 ? (seca ? deco.hierbaSeca : deco.hierba) : h < 0.24 + FLORIDO() ? floresEst(h, x, y) : null;
-    case T.DESIERTO: return h < 0.025 ? deco.cactus : h < 0.05 ? deco.piedras : h < 0.07 ? deco.hierbaSeca : null;
-    case T.TAIGA: return h < 0.1 ? pinoEst() : h < 0.16 ? (EST === 'invierno' ? null : deco.helecho) : h < 0.22 ? deco.piedras : null;
-    case T.ESTEPA: return h < 0.015 ? arbolEst(h, x, y) : h < 0.25 ? deco.hierbaSeca : h < 0.28 ? deco.mata : null;
-    case T.MANGLAR: return h < 0.18 ? deco.manglar : h < 0.4 ? deco.juncos : null;
+    case T.COLINA: return h < 0.02 ? arbolEst(h * 2, x, y) : h < 0.1 ? deco.mata : h < 0.2 ? (seca ? deco.hierbaSeca : deco.hierba) : h < 0.24 + FLORIDO() ? floresEst(h, x, y) : null;
+    case T.DESIERTO: return h < 0.015 ? deco.cactus : h < 0.05 ? deco.piedras : h < 0.07 ? deco.hierbaSeca : null;
+    case T.TAIGA: return M.hayArbol(tipo, x, y) ? pinoEst() : h < 0.1 ? (EST === 'invierno' ? null : deco.helecho) : h < 0.16 ? (EST === 'invierno' ? null : deco.helecho) : h < 0.22 ? deco.piedras : null;
+    case T.ESTEPA: return h < 0.008 ? arbolEst(h * 2, x, y) : h < 0.25 ? deco.hierbaSeca : h < 0.28 ? deco.mata : null;
+    case T.MANGLAR: return M.hayArbol(tipo, x, y) ? deco.manglar : h < 0.3 ? deco.juncos : null;
     case T.TIERRAS_ROJAS: return h < 0.03 ? deco.cactus : h < 0.1 ? deco.roca : h < 0.16 ? deco.piedras : null;
-    case T.SABANA: return h < 0.04 ? deco.acacia : h < 0.22 ? deco.hierbaSeca : h < 0.25 ? deco.mata : null;
+    case T.SABANA: return h < 0.025 ? deco.acacia : h < 0.22 ? deco.hierbaSeca : h < 0.25 ? deco.mata : null;
     case T.CIENAGA: return h < 0.3 ? deco.juncos : h < 0.36 ? deco.mata : null;
     case T.VOLCAN: return h < 0.06 ? deco.roca : h < 0.14 ? deco.piedras : null;
-    case T.PRADERA: return h < 0.012 ? arbolEst(h, x, y) : h < 0.04 ? deco.mata : h < 0.1 + FLORIDO() ? floresEst(h, x, y) : h < 0.24 + FLORIDO() ? (seca ? deco.hierbaSeca : deco.hierba) : null;
+    case T.PRADERA: return h < 0.006 ? arbolEst(h * 2, x, y) : h < 0.04 ? deco.mata : h < 0.1 + FLORIDO() ? floresEst(h, x, y) : h < 0.24 + FLORIDO() ? (seca ? deco.hierbaSeca : deco.hierba) : null;
     case T.ARENA: return h < 0.03 ? deco.piedras : null;
     default: return null;
   }
