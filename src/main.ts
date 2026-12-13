@@ -1,5 +1,6 @@
 import * as M from './mundo/mundo';
 import * as AR from './mundo/arboles';
+import * as NB from './juego/niebla';
 import { LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H, ESCALA_BESTIA, escalaMontura, ESCALA_FLORA } from './juego/escalas';
 import { T } from './mundo/mundo';
 await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de calcular el punto de inicio
@@ -64,6 +65,20 @@ import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
 
 import { version as VERSION_PKG } from '../package.json';
+
+// v0.43: niebla de guerra (estado y máscara; se declaran aquí arriba porque cargar() los usa al arrancar)
+let niebla = new Set<number>();
+/** 1 píxel por zona: opaco = sin descubrir. Se dibuja ampliado y suavizado (bordes difuminados) sobre el mapa. */
+const mascara = document.createElement('canvas');
+mascara.width = NB.CW; mascara.height = NB.CH;
+const mkctx = mascara.getContext('2d')!;
+const COLOR_NIEBLA = '#0c0f18';
+function rehacerMascara() {
+  mkctx.globalCompositeOperation = 'source-over';
+  mkctx.fillStyle = COLOR_NIEBLA; mkctx.fillRect(0, 0, NB.CW, NB.CH);
+  for (const k of niebla) mkctx.clearRect(k % NB.CW, Math.floor(k / NB.CW), 1, 1);
+}
+rehacerMascara();
 /** Versión visible (sale de package.json). Regla del usuario: hasta que diga que el juego está acabado, todo es 0.x (inferior a la v1). */
 export const VERSION = 'v' + VERSION_PKG;
 
@@ -170,6 +185,10 @@ function cargar(d: Datos | null) {
     estado.influencia = d.influencia ?? {};
     estado.mochila = d.mochila ?? {};
     estado.descubierto = d.descubierto ?? {};
+    niebla = NB.decodificar(d.niebla);
+    // partidas de antes de la niebla: lo de alrededor de tu ciudad ya lo conocías
+    if (d.niebla === undefined && d.ciudad) NB.descubrir(niebla, d.ciudad.x, d.ciudad.y, 320);
+    rehacerMascara();
     estado.sociedad = SO.normalizar(d.sociedad);
     estado.ofertas = d.ofertas ?? {};
     estado.emerg = EM.normalizar(d.emerg);
@@ -196,7 +215,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista() };
+  return { v: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla) };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -2164,6 +2183,33 @@ const joy = { x: 0, y: 0 };
   base.addEventListener('pointercancel', fin);
 }
 
+// ---------------- v0.43: niebla de guerra ----------------
+let nieblaT = 0;
+/** Cada medio segundo: lo que ven el Rey, tus tropas y tu ciudad se descubre. Solo con ciudad (antes miras el mundo libre). */
+function actualizarNiebla(dt: number) {
+  if (!estado.ciudad || (nieblaT -= dt) > 0) return;
+  nieblaT = 0.5;
+  const nuevas: number[] = [];
+  const c = estado.ciudad;
+  nuevas.push(...NB.descubrir(niebla, c.x, c.y, c.radio + NB.VISTA.ciudad));
+  if (estado.mil.rey.muerto <= 0) nuevas.push(...NB.descubrir(niebla, estado.rey.x, estado.rey.y, NB.VISTA.rey * (estado.mil.navegando ? 1.4 : 1)));
+  for (const u of estado.mil.unidades) if (u.bando === 'rey') nuevas.push(...NB.descubrir(niebla, u.x, u.y, u.tipo === 'lagarto_explorador' || C.DEFU[u.tipo].vuela ? NB.VISTA.explorador : NB.VISTA.tropa));
+  for (const k of nuevas) mkctx.clearRect(k % NB.CW, Math.floor(k / NB.CW), 1, 1);
+}
+/** Pinta la niebla sobre el rectángulo de mundo (x0, y0, ancho, alto) en casillas, en el lienzo dado. */
+function pintarNiebla(g: CanvasRenderingContext2D, x0: number, y0: number, w: number, h: number, W: number, H: number, alfa: number) {
+  if (!estado.ciudad) return;
+  g.save();
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.globalAlpha = alfa;
+  // un borde de una zona más, para que el suavizado no deje costuras al llegar al filo de la máscara
+  const sx = x0 / NB.CELDA, sy = y0 / NB.CELDA, sw = w / NB.CELDA, sh = h / NB.CELDA;
+  const ax = Math.max(0, sx), ay = Math.max(0, sy), bx = Math.min(NB.CW, sx + sw), by = Math.min(NB.CH, sy + sh);
+  if (bx > ax && by > ay) g.drawImage(mascara, ax, ay, bx - ax, by - ay, ((ax - sx) / sw) * W, ((ay - sy) / sh) * H, ((bx - ax) / sw) * W, ((by - ay) / sh) * H);
+  g.restore();
+}
+
 // ---------------- Minimapa ----------------
 const mini = $<HTMLCanvasElement>('minimapa');
 const mctx = mini.getContext('2d')!;
@@ -2188,6 +2234,7 @@ function dibujarMinimapa() {
   const v = ventanaMini(), P = M.ANCHO / vista.width;
   mctx.imageSmoothingEnabled = false;
   mctx.drawImage(vista, v.x0 / P, v.y0 / P, v.L / P, v.L / P, 0, 0, mini.width, mini.height);
+  pintarNiebla(mctx, v.x0, v.y0, v.L, v.L, mini.width, mini.height, 0.82);
   const kx = mini.width / v.L, ky = mini.height / v.L;
   mctx.save();
   mctx.translate(-v.x0 * kx, -v.y0 * ky);
@@ -3170,6 +3217,7 @@ function dibujar() {
   for (const o of red.lista()) if (o.ciudad) objs.push({ y: o.vy, f: () => dibujarOtroRey(o) });
   objs.sort((a, b) => a.y - b.y);
   for (const o of objs) o.f();
+  pintarNiebla(ctx, cam.x - cam.W / 2 / cam.s, cam.y - cam.H / 2 / cam.s, cam.W / cam.s, cam.H / cam.s, cam.W, cam.H, 0.86);
   dibujarProyectiles();
   dibujarTactica();
   dibujarMira();
@@ -5180,6 +5228,7 @@ function bucle(ahora: number) {
   ultimo = ahora;
   if (enCueva) { requestAnimationFrame(bucle); return; }
   actualizar(dt);
+  actualizarNiebla(dt);
   sonarFauna(dt);
   dibujar();
   dibujarMinimapa();
@@ -5258,6 +5307,8 @@ async function iniciar() {
   vecinas: () => vecinas,
   refrescarVecinas: () => refrescarVecinas(),
   motivoFundar: () => motivoNoFundable(),
+  ponerSitio: (x: number, y: number) => ponerSitio(x, y),
+  buscarSitio: () => { cam.x = estado.rey.x; cam.y = estado.rey.y; buscarSitioLibre(); return sitio; },
   guardarNube: () => guardarNube(true),
   cuenta: () => N.cuentaActual(),
   construir: (t: TipoEd, x: number, y: number) => construir(t, x, y),

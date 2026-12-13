@@ -168,6 +168,11 @@ CÓMO USARLO
          del grito, «Créditos» en la pantalla de inicio. Todas las
          fases del bloc están hechas.
 
+  v0.43: NIEBLA DE GUERRA. El mapa empieza oscuro: solo se ve lo que
+         han visto tu ciudad, tu Rey y tus tropas (los exploradores y las
+         unidades que vuelan ven más lejos). Lo descubierto se guarda con
+         la partida. También en el minimapa.
+
   v0.42: TROPAS NUEVAS: Arquero y Lagarto explorador (Era 1; el
          explorador es rapidísimo y ve más lejos), Caballería de raptor y
          Triceratops de carga (Era 2, necesitan Criadero) e Ingeniero
