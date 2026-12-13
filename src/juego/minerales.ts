@@ -53,9 +53,9 @@ export const PICOS: Pico[] = [
   { nivel: 8, id: 'pico_eter', nombre: 'Pico de éter', color: '#7fe0ff', durabilidad: 2600, velocidad: 6, receta: [{ mineral: 'eter_cristalizado', n: 4 }, { mineral: 'cristal_arcano', n: 3 }], madera: 1 },
   { nivel: 9, id: 'pico_draconita', nombre: 'Pico de draconita', color: '#ff4a2a', durabilidad: 4000, velocidad: 7.5, receta: [{ mineral: 'draconita', n: 4 }, { mineral: 'fragmento_estelar', n: 3 }], madera: 1 },
 ];
-export interface Equipo { minerales: Record<string, number>; picos: Record<number, number>; /** minerales ya vistos alguna vez (aunque se gasten) */ vistos?: Record<string, 1> }
+export interface Equipo { /** picos de minero (para los edificios de mina) por nivel */ reserva?: Record<number, number>; minerales: Record<string, number>; picos: Record<number, number>; /** minerales ya vistos alguna vez (aunque se gasten) */ vistos?: Record<string, 1> }
 export const nuevoEquipo = (): Equipo => ({ minerales: {}, picos: { 0: PICOS[0].durabilidad }, });
-export function normalizarEquipo(e: Partial<Equipo> | undefined): Equipo { return { minerales: e?.minerales ?? {}, vistos: e?.vistos ?? {}, picos: e?.picos && Object.keys(e.picos).length ? e.picos : { 0: PICOS[0].durabilidad } }; }
+export function normalizarEquipo(e: Partial<Equipo> | undefined): Equipo { return { reserva: e?.reserva ?? {}, minerales: e?.minerales ?? {}, vistos: e?.vistos ?? {}, picos: e?.picos && Object.keys(e.picos).length ? e.picos : { 0: PICOS[0].durabilidad } }; }
 export const tiene = (q: Equipo, id: string) => q.minerales[id] ?? 0;
 export const mejorPico = (q: Equipo): Pico => PICOS.filter((p) => (q.picos[p.nivel] ?? 0) > 0).sort((a, b) => b.nivel - a.nivel)[0] ?? PICOS[0];
 /** ¿Puede minar este mineral con su mejor pico? */
@@ -77,3 +77,13 @@ export function gastar(q: Equipo, p: Pico, n = 1): boolean {
   if (q.picos[p.nivel] <= 0) { if (p.nivel > 0) delete q.picos[p.nivel]; else q.picos[0] = 0; return true; }
   return false;
 }
+
+/** Picos de minero para las minas (uno por minero). Misma receta que el pico del Rey, pero se hacen en serie. */
+export const motivoNoCrearMineros = (q: Equipo, madera: number, p: Pico, n = 1): string | null => {
+  if (madera < p.madera * n) return `Te falta madera (${p.madera * n}).`;
+  for (const r of p.receta) if (tiene(q, r.mineral!) < r.n * n) return `Te falta ${MINERALES[r.mineral!].nombre.toLowerCase()} (${tiene(q, r.mineral!)}/${r.n * n}).`;
+  return null;
+};
+export function craftearMineros(q: Equipo, p: Pico, n = 1) { for (const r of p.receta) q.minerales[r.mineral!] -= r.n * n; (q.reserva ??= {})[p.nivel] = (q.reserva[p.nivel] ?? 0) + n; }
+/** Desgaste: se rompe un pico de minero del nivel dado (si queda alguno). */
+export function romperMinero(q: Equipo, nivel: number): boolean { if ((q.reserva?.[nivel] ?? 0) <= 0) return false; q.reserva![nivel]--; return true; }

@@ -197,6 +197,7 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
   cochera(ctx) { COCHERA_DIB[0](ctx); },
   bomberos(ctx) { BOMBEROS_DIB[0](ctx); },
   mina_yac(ctx) { MINAYAC_DIB[0](ctx); },
+  colonia(ctx) { COLONIA_DIB[0](ctx); },
   comisaria(ctx) { COMISARIA_DIB[0](ctx); },
   hospital(ctx) { HOSPITAL_DIB[0](ctx); },
   teatro(ctx) { TEATRO_DIB[0](ctx); },
@@ -717,7 +718,15 @@ const MINAYAC_DIB: Dib[] = [
   (ctx) => { boca(ctx, '#aab2bd'); R(ctx, O, 2, 26, 8, 8); R(ctx, '#c8452e', 3, 27, 6, 6); R(ctx, '#f2c230', 4, 29, 4, 1); R(ctx, O, 3, 30, 28, 3); R(ctx, '#7a7a82', 4, 31, 26, 1); R(ctx, O, 13, 22, 10, 8); R(ctx, '#4a5a7a', 14, 23, 8, 6); R(ctx, '#e8e8e8', 15, 24, 3, 2); R(ctx, O, 10, 6, 14, 5); R(ctx, '#d8b040', 11, 7, 12, 3); }, // dinamita y cinta
   (ctx) => { boca(ctx, '#7fe0ff'); R(ctx, '#7fe0ff', 12, 24, 2, 8); R(ctx, '#c47aff', 20, 26, 2, 6); R(ctx, '#ffffff', 12, 24, 1, 2); R(ctx, O, 12, 2, 10, 10); R(ctx, '#4a5a7a', 13, 3, 8, 8); R(ctx, '#7fe0ff', 15, 5, 4, 4); R(ctx, '#ffffff', 16, 6, 1, 1); R(ctx, O, 3, 30, 28, 3); R(ctx, '#7a7a82', 4, 31, 26, 1); }, // taladro de éter
 ];
+const COLONIA_DIB: Dib[] = [
+  (ctx) => { sombra(ctx, 3, 31, 28); R(ctx, O, 6, 12, 22, 19); R(ctx, '#d8c8a0', 7, 13, 20, 17); R(ctx, O, 14, 4, 6, 10); R(ctx, '#b84a3a', 15, 5, 4, 8); R(ctx, O, 12, 20, 10, 11); R(ctx, '#3a2a1a', 13, 21, 8, 10); R(ctx, O, 16, 1, 1, 6); R(ctx, '#e8d048', 17, 1, 4, 3); },
+  (ctx) => { sombra(ctx, 2, 31, 30); for (let i = 0; i < 7; i++) { R(ctx, O, 2 + i * 4, 22, 4, 10); R(ctx, '#8a6a3a', 3 + i * 4, 23, 2, 8); } muro(ctx, 8, 12, 18, 14, '#a8824e', '#7a5a34'); tejado(ctx, 6, 5, 22, 8, '#c8a050', '#e0c070', O); puerta(ctx, 15, 18, 4, 8); R(ctx, '#e8d048', 26, 2, 5, 3); R(ctx, O, 26, 2, 1, 12); },
+  (ctx) => { sombra(ctx, 2, 31, 30); muro(ctx, 5, 12, 24, 19, '#b08a5a', '#7e5e3a'); tejado(ctx, 3, 4, 28, 9, '#8a4a3a', '#b46a50', O); puerta(ctx, 15, 24, 4, 7); R(ctx, '#f2e08a', 8, 17, 4, 4); R(ctx, '#f2e08a', 22, 17, 4, 4); R(ctx, O, 28, 0, 1, 9); R(ctx, '#3a7ac8', 29, 0, 5, 4); },
+  (ctx) => { sombra(ctx, 2, 31, 30); muro(ctx, 4, 10, 26, 21, '#b05a3a', '#7e3a24'); tejado(ctx, 2, 4, 30, 7, '#4a4e5a', '#6a6e7a', O); R(ctx, O, 23, 0, 5, 9); R(ctx, '#5a5e6a', 24, 0, 3, 8); R(ctx, 'rgba(240,240,240,0.6)', 23, -1, 5, 3); puerta(ctx, 15, 24, 4, 7); R(ctx, '#f2c230', 7, 16, 4, 4); R(ctx, '#f2c230', 23, 16, 4, 4); },
+  (ctx) => { sombra(ctx, 2, 31, 30); R(ctx, O, 7, 14, 20, 17); R(ctx, '#8e96a4', 8, 15, 18, 15); R(ctx, O, 12, 4, 10, 12); R(ctx, '#aab2bd', 13, 5, 8, 10); R(ctx, O, 16, -1, 2, 6); R(ctx, '#7fe0ff', 16, -1, 2, 3); R(ctx, '#7fe0ff', 10, 20, 3, 6); R(ctx, '#7fe0ff', 21, 20, 3, 6); R(ctx, '#c47aff', 14, 9, 6, 2); puerta(ctx, 15, 25, 4, 6); },
+];
 const ERA_DIB: Record<TipoMejorable, Dib[]> = {
+  colonia: COLONIA_DIB,
   mina_yac: MINAYAC_DIB,
   bomberos: BOMBEROS_DIB, comisaria: COMISARIA_DIB, hospital: HOSPITAL_DIB,
   plaza: ERA4_DIB.plaza, templo: ERA4_DIB.templo, taberna: ERA4_DIB.taberna, banos: ERA4_DIB.banos,

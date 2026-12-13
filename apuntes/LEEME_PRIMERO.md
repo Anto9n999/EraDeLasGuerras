@@ -279,3 +279,8 @@ WASD/flechas mover (Mayús correr) · Espacio/J espadazo y talar · E capturar/c
 - **Árbol de Minería** (5º rama en la Biblioteca): apuntalado, sondeo, ventilación (cada uno −28 % choques), guardia minera (+soldados) y taladros de vapor (+25 % extracción).
 - Las minas automáticas dan un poco de mineral al equipo (para fabricar picos).
 - Pendiente: probar visualmente en un navegador real; ajustar equilibrio.
+
+### v1.5.0-rc.4 — Picos por minero y colonias
+- **Minas (edificio sobre una veta):** cada minero asignado necesita su propio pico de nivel ≥ el del mineral. Los «picos de minero» se fabrican en serie en la Mochila (U, botones +1/+5, misma receta que el pico del Rey) y se reparten solos entre las minas; si faltan, la mina rinde proporcionalmente menos. Se desgastan (cada 5 min se rompen algunos). El panel de la mina muestra picos/mineros.
+- **Colonias (nuevo edificio, con 5 dibujos por era y territorio 9→20 casillas):** mini pueblo a >25 casillas del castillo (≤400). Crea un territorio propio (círculo naranja; verde cuando está «asentada» = ≥3 casas dentro) donde se pueden poner casas, almacén, granjas, etc. **Una mina fuera del territorio del castillo exige una colonia asentada cuyo territorio cubra la mina.**
+- Esto sustituye al modo «expedición/colonia» anterior: el Rey sigue pudiendo picar a mano con soldados (E).

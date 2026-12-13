@@ -98,3 +98,21 @@ export function tickAlertas(m: EstadoMinas, paso: number): number[] {
   for (const k of Object.keys(m.alertas)) { const a = m.alertas[+k]; a.t -= paso; if (a.t <= 0) { caidas.push(+k); delete m.alertas[+k]; } }
   return caidas;
 }
+
+/** Qué parte de los mineros de una mina tiene pico de nivel suficiente (1 si no se controla). */
+export const fraccionPicos = (picos: Record<number, number> | undefined, id: number, asig: number | undefined) => !picos || asig === undefined ? 1 : asig <= 0 ? 0 : Math.min(1, (picos[id] ?? 0) / asig);
+/** Reparte los picos de mineros (stock por nivel) entre las minas: a cada mina, los más baratos que sirvan. */
+export function repartirPicos(reserva: Record<number, number>, minas: { id: number; tier: number; asig: number }[]): Record<number, number> {
+  const quedan = { ...reserva }, out: Record<number, number> = {};
+  for (const m of [...minas].sort((a, b) => b.tier - a.tier)) {
+    let falta = m.asig, got = 0;
+    for (let n = m.tier; n <= 9 && falta > 0; n++) { const t = Math.min(falta, quedan[n] ?? 0); if (t > 0) { quedan[n] -= t; falta -= t; got += t; } }
+    out[m.id] = got;
+  }
+  return out;
+}
+/** Colonias: núcleo + territorio propio. Radio por era (mejorasEra) y asentada con ≥3 casas dentro. */
+export interface EdPos { tipo: string; x: number; y: number; obra: number }
+export const MIN_CASAS_COLONIA = 3;
+export const colonias = (eds: EdPos[]) => eds.filter((b) => b.tipo === 'colonia');
+export function coloniaAsentada(eds: EdPos[], c: EdPos, radio: number) { return c.obra <= 0 && eds.filter((b) => b.tipo === 'casa' && b.obra <= 0 && Math.hypot(b.x - c.x, b.y - c.y) <= radio).length >= MIN_CASAS_COLONIA; }

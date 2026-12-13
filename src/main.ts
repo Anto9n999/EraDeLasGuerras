@@ -22,6 +22,7 @@ import * as N from './red/nube';
 import * as V from './juego/vecinos';
 import * as SP from './juego/espionaje';
 import * as ME from './juego/mejorasEra';
+import { valorEra } from './juego/mejorasEra';
 import type { CiudadPublica } from './juego/vecinos';
 import { Red, MAX_JUGADORES, type EstadoRed, type Mensaje, type Jugador } from './red/p2p';
 import * as D from './juego/diplomacia';
@@ -2337,6 +2338,16 @@ const rectEd = (b: { x: number; y: number }): Rect => ({ x: b.x, y: b.y, w: 2, h
 const solapan = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const PROHIBIDO = new Set<number>([T.RIO, T.CUMBRE, T.ESCALERA]);
 
+const EN_COLONIA = new Set<string>(['casa', 'almacen', 'granja', 'aserradero', 'cantera', 'pesqueria', 'plaza', 'fuente', 'parque', 'taberna', 'templo', 'despensa', 'torre', 'mina_yac', 'cochera', 'hospital', 'comisaria', 'bomberos', 'cuartel', 'trampa', 'teatro', 'banos']);
+const radioColonia = () => valorEra('colonia', E.eraDe(estado.eco));
+/** ¿Está el punto dentro del castillo o (para edificios permitidos) de una colonia? */
+function dentroTerritorio(px: number, py: number, tipo: string): boolean {
+  const c = estado.ciudad;
+  if (c && Math.hypot(px - c.x, py - c.y) <= c.radio - 0.5) return true;
+  if (!EN_COLONIA.has(tipo)) return false;
+  const rc = radioColonia();
+  return estado.eco.edificios.some((b) => b.tipo === 'colonia' && b.obra <= 0 && Math.hypot(px - (b.x + 1), py - (b.y + 1)) <= rc);
+}
 function motivoNoColocar(tipo: TipoEd, x: number, y: number): string | null {
   for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) if (hayCamino(x + i, y + j)) return 'Ahí hay un camino (quítalo con la herramienta de caminos).';
   const c = estado.ciudad;
@@ -2345,11 +2356,16 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number): string | null {
   const r = rectEd({ x, y });
   for (let j = 0; j < 2; j++)
     for (let i = 0; i < 2; i++) {
-      if (tipo !== 'mina_yac' && Math.hypot(x + i + 0.5 - c.x, y + j + 0.5 - c.y) > c.radio - 0.5) return 'Fuera de tu territorio.';
+      if (tipo !== 'colonia' && !dentroTerritorio(x + i + 0.5, y + j + 0.5, tipo)) return 'Fuera de tu territorio (el círculo amarillo del castillo o el de una colonia).';
       const t = M.tipoEn(x + i, y + j);
       if (M.VELOCIDAD[t] <= 0 || PROHIBIDO.has(t)) return 'No se puede construir sobre ' + M.NOMBRE_TIPO[t].toLowerCase() + '.';
     }
   if ((tipo === 'puerto' || tipo === 'pesqueria') && !MAR.orillaPuerto(x, y, M.tipoEn)) return `${tipo === 'puerto' ? 'El puerto' : 'La pesquería'} tiene que tocar el agua (mar, lago o río).`;
+  if (tipo === 'colonia') {
+    if (Math.hypot(x + 1 - c.x, y + 1 - c.y) < c.radio + 25) return 'Una colonia se funda lejos de tu ciudad (a más de 25 casillas de tu territorio).';
+    if (Math.hypot(x - c.x, y - c.y) > 400) return 'Demasiado lejos de tu ciudad (máx. 400 casillas).';
+    if (estado.eco.edificios.some((b) => b.tipo === 'colonia' && Math.hypot(b.x - x, b.y - y) < 16)) return 'Ya hay una colonia muy cerca.';
+  }
   if (tipo === 'mina_yac') { const q = vetaPara(x, y); if (typeof q === 'string') return q; }
   if (solapan(r, rectCastillo(c))) return 'Ocupado por el castillo.';
   if (estado.eco.edificios.some((b) => solapan(r, rectEd(b)))) return 'Ya hay un edificio ahí.';
@@ -2497,11 +2513,11 @@ function pintarPanel() {
     const d = E.DEF[b.tipo];
     const prod = E.produccionEd(b, E.eraDe(eco)) * ef;
     const sigCoste = b.nivel < E.NIVEL_MAX ? E.costeMejora(b.tipo, b.nivel) : null;
-    firma = `${b.id}-${b.nivel}-${b.asig}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}`;
+    firma = `${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}`;
     let cuerpo = '';
     if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div>`;
     else {
-      if (b.yac) { const v = b.yac as unknown as MN.VetaMina, rest = MN.quedan(estado.minas, v), cer = estado.minas.cerradas[b.id]; cuerpo += `<div class="dato">${MN.INFO[v.kind].icono} <b>${MN.INFO[v.kind].nombre}</b> · ${MN.RIQUEZA[v.riq]} · profundidad ${MN.PROFUNDIDAD(b.nivel)} m</div><div class="dato">Reserva <b>${Math.floor(rest)} / ${MN.reservaDe(v.riq)}</b> · extrae <b>${(MN.produccionMina(b.nivel, v, E.eraDe(eco)) * E.efEd(eco, b) * E.logistica(eco, c, b)).toFixed(1)}/min</b> · puntales <b>${MN.puntales(b.nivel).toFixed(1)} madera/min</b></div>${cer ? `<div class="dato" style="color:#ff8a70">💥 Galería cerrada ${Math.ceil(cer)} s</div>` : rest <= 0 ? '<div class="dato" style="color:#ff8a70">⛏ Yacimiento agotado: puedes demolerla.</div>' : ''}`; }
+      if (b.yac) { const v = b.yac as unknown as MN.VetaMina, rest = MN.quedan(estado.minas, v), cer = estado.minas.cerradas[b.id]; cuerpo += `<div class="dato">${MN.INFO[v.kind].icono} <b>${MN.INFO[v.kind].nombre}</b> · ${MN.RIQUEZA[v.riq]} · profundidad ${MN.PROFUNDIDAD(b.nivel)} m</div><div class="dato" style="color:${(eco.picosMin?.[b.id] ?? 0) >= (b.asig ?? 0) ? '#9fdc7a' : '#ffcf9a'}">⛏ Picos de minero <b>${eco.picosMin?.[b.id] ?? 0} / ${b.asig ?? 0}</b> · cada minero necesita un ${MI.PICOS[MI.MINERALES[v.kind].tier].nombre.toLowerCase()} o mejor (se fabrican en la Mochila, U)</div><div class="dato">Reserva <b>${Math.floor(rest)} / ${MN.reservaDe(v.riq)}</b> · extrae <b>${(MN.produccionMina(b.nivel, v, E.eraDe(eco)) * E.efEd(eco, b) * E.logistica(eco, c, b)).toFixed(1)}/min</b> · puntales <b>${MN.puntales(b.nivel).toFixed(1)} madera/min</b></div>${cer ? `<div class="dato" style="color:#ff8a70">💥 Galería cerrada ${Math.ceil(cer)} s</div>` : rest <= 0 ? '<div class="dato" style="color:#ff8a70">⛏ Yacimiento agotado: puedes demolerla.</div>' : ''}`; }
       if (d.produce) cuerpo += `<div class="dato">Produce <b>${prod.toFixed(1)} ${E.NOMBRE_RECURSO[d.produce.r].toLowerCase()}/min</b></div><div class="dato">Terreno <b>${Math.round(b.factor * 100)}%</b> · eficiencia <b>${Math.round(ef * 100)}%</b></div>`;
       if (d.vivienda) cuerpo += `<div class="dato">Aloja <b>${d.vivienda * b.nivel}</b> ciudadanos</div>`;
       if (d.almacen) cuerpo += `<div class="dato">Almacena <b>+${d.almacen * b.nivel}</b> de cada recurso</div>`;
@@ -2753,7 +2769,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -2883,6 +2899,13 @@ function dibujar() {
     ctx.fill();
     ctx.restore();
     if (E.defensaMuralla(estado.eco) > 0) dibujarMuralla(cx, cy, c.radio * s);
+  }
+  if (c && s > 1) for (const b of estado.eco.edificios) if (b.tipo === 'colonia' && b.obra <= 0) {
+    const rc = radioColonia(), [kx, ky] = aPantalla(cam, b.x + 1, b.y + 1);
+    if (kx < -rc * s || ky < -rc * s || kx > cam.W + rc * s || ky > cam.H + rc * s) continue;
+    const asent = MN.coloniaAsentada(estado.eco.edificios, b, rc);
+    ctx.save(); ctx.strokeStyle = asent ? 'rgba(160,230,120,0.85)' : 'rgba(255,200,120,0.85)'; ctx.lineWidth = Math.max(1.5, s / 10); ctx.setLineDash([s * 0.6 + 3, s * 0.4 + 3]);
+    ctx.beginPath(); ctx.arc(kx, ky, rc * s, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = asent ? 'rgba(160,230,120,0.06)' : 'rgba(255,200,120,0.05)'; ctx.fill(); ctx.restore();
   }
   if (!c && !enInicio && s >= 3) {
     // dónde llegaría tu territorio si fundaras aquí
@@ -3890,7 +3913,7 @@ function pintarMochila() {
     return `<div class="carta"><div class="quien">${d.icono} <b>${d.nombre}</b> <span class="nota">${FL.NOMBRE_LUGAR[r.lugar]}</span> <button class="mini ${no ? '' : 'primario'}" data-hacer="${r.id}" ${no ? 'disabled' : ''} title="${no ?? ''}">Preparar${r.oro ? ` (${r.oro} oro)` : ''}</button></div><div class="nota">${ing} · ${d.desc}</div></div>`;
   }).join('');
   const eq = estado.equipo, pico = MI.mejorPico(eq), madera = estado.eco.rec.madera;
-  const picosHtml = MI.PICOS.map((p) => { const dur = eq.picos[p.nivel] ?? 0, no = MI.motivoNoCraftear(eq, madera, p); const rec = p.receta.map((r) => `${MI.MINERALES[r.mineral!].nombre} ${MI.tiene(eq, r.mineral!)}/${r.n}`).join(', '); return `<div class="carta"><div class="quien"><span style="color:${p.color}">⛏</span> <b>${p.nombre}</b> (mina hasta nivel ${p.nivel}: ${MI.NOMBRE_TIER[p.nivel]}) ${dur > 0 ? `<span class="nota">durabilidad ${dur}/${p.durabilidad}</span>` : p.nivel === 0 ? '' : `<button class="mini ${no ? '' : 'primario'}" data-pico="${p.nivel}" ${no ? 'disabled' : ''} title="${no ?? ''}">Fabricar</button>`}</div>${dur > 0 || p.nivel === 0 ? '' : `<div class="nota">${p.madera ? p.madera + ' madera, ' : ''}${rec || 'sin minerales'}</div>`}</div>`; }).join('');
+  const picosHtml = MI.PICOS.map((p) => { const dur = eq.picos[p.nivel] ?? 0, no = MI.motivoNoCraftear(eq, madera, p); const rec = p.receta.map((r) => `${MI.MINERALES[r.mineral!].nombre} ${MI.tiene(eq, r.mineral!)}/${r.n}`).join(', '); return `<div class="carta"><div class="quien"><span style="color:${p.color}">⛏</span> <b>${p.nombre}</b> (mina hasta nivel ${p.nivel}: ${MI.NOMBRE_TIER[p.nivel]}) ${dur > 0 ? `<span class="nota">durabilidad ${dur}/${p.durabilidad}</span>` : p.nivel === 0 ? '' : `<button class="mini ${no ? '' : 'primario'}" data-pico="${p.nivel}" ${no ? 'disabled' : ''} title="${no ?? ''}">Fabricar</button>`}</div>${dur > 0 || p.nivel === 0 ? '' : `<div class="nota">${p.madera ? p.madera + ' madera, ' : ''}${rec || 'sin minerales'}</div>`}${true ? `<div class="nota">Picos de minero (uno por minero de tus edificios de mina): <b>${eq.reserva?.[p.nivel] ?? 0}</b> <button class="mini" data-minero="${p.nivel}" data-n="1" ${MI.motivoNoCrearMineros(eq, madera, p, 1) ? 'disabled' : ''}>+1</button> <button class="mini" data-minero="${p.nivel}" data-n="5" ${MI.motivoNoCrearMineros(eq, madera, p, 5) ? 'disabled' : ''}>+5</button></div>` : ''}</div>`; }).join('');
   const mins = Object.keys(eq.minerales).filter((k) => eq.minerales[k] > 0).map((k) => `${MI.MINERALES[k].icono} ${MI.MINERALES[k].nombre} ×${eq.minerales[k]}`).join(' · ');
   const ing = inv(['ingrediente']), usables = inv(['comida', 'pocion', 'mejora']);
   $('mochila-cuerpo').innerHTML = `<p class="nota">${ef.length ? 'Efectos activos: ' + ef.join(' · ') : 'Sin efectos activos.'} · Oro ${Math.floor(estado.eco.rec.oro)}. Recoge plantas con E y caza animales; después cocina y prepara pociones.</p>
@@ -3903,6 +3926,8 @@ $('b-cerrar-mochila').onclick = cerrarMochila;
 $('b-mochila').onclick = abrirMochila;
 $('dlg-mochila').addEventListener('click', (e) => {
   const t = e.target as HTMLElement;
+  const mn = t.closest<HTMLElement>('[data-minero]');
+  if (mn) { const p = MI.PICOS[+mn.dataset.minero!], n = +mn.dataset.n!; if (!MI.motivoNoCrearMineros(estado.equipo, estado.eco.rec.madera, p, n)) { estado.eco.rec.madera -= p.madera * n; MI.craftearMineros(estado.equipo, p, n); A.sonar('entrenar', 0.6); avisar(`⛏ ${n} × ${p.nombre} para mineros.`, 'bien'); firmaMochila = ''; pintarMochila(); guardar(); } return; }
   const pk = t.closest<HTMLElement>('[data-pico]');
   if (pk) { const p = MI.PICOS[+pk.dataset.pico!]; if (!MI.motivoNoCraftear(estado.equipo, estado.eco.rec.madera, p)) { estado.eco.rec.madera -= p.madera; MI.craftear(estado.equipo, p); A.sonar('entrenar', 0.7); avisar(`⛏ Has fabricado: ${p.nombre}.`, 'bien'); firmaMochila = ''; pintarMochila(); guardar(); } return; }
   const u = t.closest<HTMLElement>('[data-uso]'), h = t.closest<HTMLElement>('[data-hacer]');
@@ -4110,7 +4135,7 @@ function entrarCueva(c: CU.Cueva) {
   });
 }
 // choques mina-cueva, alertas y defensa
-let mineralAcum = 0;
+let mineralAcum = 0, desgasteT = 0;
 function soldadosCerca(b: E.Edificio, radio = 12) { return estado.mil.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - b.x, u.y - b.y) < radio); }
 function minasYCuevas(paso: number, era: number) {
   const eco = estado.eco, seg = TC.seguridadMinera(eco), ms = estado.minas;
@@ -4119,6 +4144,17 @@ function minasYCuevas(paso: number, era: number) {
   if (mineralAcum >= 60) {
     mineralAcum = 0;
     for (const b of eco.edificios) if (b.yac && b.obra <= 0 && b.asig && !(eco.fuegos ?? []).includes(b.id) && MN.quedan(ms, b.yac) > 0 && Math.random() < 0.5) MI.dar(estado.equipo, b.yac.kind, 1 + Math.floor(b.nivel / 2));
+  }
+  // picos de minero: uno por minero y de nivel suficiente
+  {
+    const minas = eco.edificios.filter((b) => b.yac && b.obra <= 0).map((b) => ({ id: b.id, tier: MI.MINERALES[b.yac!.kind].tier, asig: b.asig ?? 0 }));
+    eco.picosMin = MN.repartirPicos(estado.equipo.reserva ?? {}, minas);
+    desgasteT += paso;
+    if (desgasteT >= 300) {
+      desgasteT = 0; let rotos = 0;
+      for (const m of minas) for (let k = 0; k < (eco.picosMin[m.id] ?? 0); k++) if (Math.random() < 0.12) { for (let n = m.tier; n <= 9; n++) if (MI.romperMinero(estado.equipo, n)) { rotos++; break; } }
+      if (rotos) { avisar(`⛏ Se han roto ${rotos} picos de tus mineros. Fabrica más en la Mochila (U).`, 'mal'); firmaMochila = ''; guardar(); }
+    }
   }
   for (const id of MN.tirarChoques(ms, eco.edificios as unknown as MN.EdMina[], paso, seg)) {
     const b = eco.edificios.find((x) => x.id === id)!, prof = MN.profChoque(b.yac!.kind), am = CU.amenazaDe(prof, Math.random, seg);
@@ -5006,6 +5042,11 @@ function vetaPara(x: number, y: number): MN.Yacimiento | string {
   const q = ys.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
   if (!DS.sabe(estado.descubierto, q.clave)) return 'Aún no has descubierto ese yacimiento: acércate con el Rey.';
   if (MN.quedan(estado.minas, q) <= 0) return 'Ese yacimiento está agotado.';
+  if (c && Math.hypot(x + 1 - c.x, y + 1 - c.y) > c.radio - 0.5) {
+    const rc = radioColonia(), col = estado.eco.edificios.find((b) => b.tipo === 'colonia' && b.obra <= 0 && Math.hypot(x + 1 - (b.x + 1), y + 1 - (b.y + 1)) <= rc);
+    if (!col) return 'Fuera de tu territorio hace falta una Colonia (un mini pueblo) cuyo territorio cubra la mina. Funda una junto al yacimiento.';
+    if (!MN.coloniaAsentada(estado.eco.edificios, col, rc)) return `Esa colonia aún no es un pueblo: necesita al menos ${MN.MIN_CASAS_COLONIA} casas dentro de su territorio.`;
+  }
   if (!estado.equipo.vistos?.[q.kind]) return `Antes de automatizarla, extrae tú mismo ${MI.MINERALES[q.kind].nombre.toLowerCase()} con tu pico (tecla E junto al yacimiento).`;
   if (estado.eco.edificios.some((b) => b.yac?.clave === q.clave)) return 'Ya hay una mina en ese yacimiento.';
   return q;

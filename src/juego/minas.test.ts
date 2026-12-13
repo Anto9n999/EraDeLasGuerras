@@ -68,4 +68,22 @@ describe('minas', () => {
     expect(MN.tirarChoques(m, e.edificios as never, 60, 0, () => 0)).toEqual([]);
     expect(MN.tickAlertas(m, 4)).toEqual([]); expect(MN.tickAlertas(m, 7)).toEqual([1]); expect(m.alertas[b.id]).toBeUndefined();
   });
+  it('cada minero necesita un pico de nivel suficiente', () => {
+    const { e, b } = nueva('hierro', 2, 1); // hierro = nivel 2
+    const base = E.tasas(e, ciudad).hierro;
+    e.picosMin = { [b.id]: 0 }; expect(E.tasas(e, ciudad).hierro).toBeLessThan(base - 5);
+    e.picosMin = { [b.id]: 5 }; expect(E.tasas(e, ciudad).hierro).toBeCloseTo(base, 5);
+    e.picosMin = { [b.id]: 2 }; const medio = E.tasas(e, ciudad).hierro; expect(medio).toBeLessThan(base); expect(medio).toBeGreaterThan(E.tasas({ ...e, picosMin: { [b.id]: 0 } }, ciudad).hierro);
+  });
+  it('el reparto de picos respeta el nivel mínimo', () => {
+    const r = MN.repartirPicos({ 1: 3, 3: 4 }, [{ id: 1, tier: 3, asig: 5 }, { id: 2, tier: 1, asig: 5 }]);
+    expect(r[1]).toBe(4); expect(r[2]).toBe(3);
+    expect(MN.fraccionPicos(undefined, 1, 5)).toBe(1); expect(MN.fraccionPicos({ 1: 2 }, 1, 4)).toBe(0.5); expect(MN.fraccionPicos({}, 1, 4)).toBe(0);
+  });
+  it('una colonia solo es pueblo con 3 casas dentro', () => {
+    const col = { tipo: 'colonia', x: 100, y: 100, obra: 0 }, casa = (x: number) => ({ tipo: 'casa', x, y: 100, obra: 0 });
+    expect(MN.coloniaAsentada([col, casa(101), casa(102)], col, 9)).toBe(false);
+    expect(MN.coloniaAsentada([col, casa(101), casa(102), casa(103)], col, 9)).toBe(true);
+    expect(MN.coloniaAsentada([col, casa(101), casa(102), casa(140)], col, 9)).toBe(false);
+  });
 });
