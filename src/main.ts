@@ -2589,7 +2589,7 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
   const spr = b.obra > 0 && b.nivel === 1 ? andamio : b.tipo === 'casa' ? casaEra[Math.min(4, Math.max(0, era - 1))] : spriteEra[b.tipo as 'granja']?.[Math.min(4, Math.max(0, era - 1))] ?? spriteEd[b.tipo];
   ctx.globalAlpha = alfa;
   ctx.drawImage(spr, Math.round(x), Math.round(y + 2 * s - ED_H * k), Math.round(32 * k), Math.round(ED_H * k));
-  if (spr !== andamio && b.tipo !== 'casa' && !(b.tipo in ME.NOMBRES_ERA) && ANTIGUOS.has(b.tipo)) decoEra(x, y + 2 * s - ED_H * k, k, era);
+  if (spr !== andamio && b.tipo !== 'casa' && !(ME.tieneMejoraEra(b.tipo)) && ANTIGUOS.has(b.tipo)) decoEra(x, y + 2 * s - ED_H * k, k, era);
   ctx.globalAlpha = 1;
   const ch = CHIMENEA[b.tipo];
   if (ch && alfa === 1 && b.obra <= 0) humo(x + ch[0] * k, y + 2 * s - ED_H * k + ch[1] * k, k, b.id, ch[2]);

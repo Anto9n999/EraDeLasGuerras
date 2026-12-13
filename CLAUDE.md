@@ -29,5 +29,10 @@ fantasía (reptiles/dragones) + steampunk. Publicado en https://anto9n999.github
 - No pongas nunca secretos en el repositorio (el código de administrador NO está aquí a propósito).
 - Al acabar cada versión: sube `version` en package.json, actualiza «EN CURSO / SIGUIENTE» en
   `apuntes/LEEME_PRIMERO.md` y marca la fase en `apuntes/FASES.md` y en `apuntes/MAPA_MENTAL.html`, commit + push a `main`.
+- **Edificios y eras (regla del usuario):** todo edificio que siga siendo útil al cambiar de era debe verse distinto en
+  cada era Y mejorar de verdad: el cambio de dibujo tiene que corresponder a un cambio jugable. Se apunta en
+  `src/juego/mejorasEra.ts` (5 nombres + 5 valores + texto del panel, con test) y se dibuja en `src/render/edificios.ts`
+  (`ERA_DIB`, tipado con ese registro: si falta un dibujo, `tsc` falla). Aplicar el efecto donde toque (economia.ts,
+  combate.ts, bestias.ts…). Los edificios que solo existen en una era no lo necesitan. Casas: `CASAS_ERA` (solo aspecto).
 - Reglas fijas del usuario: el mapa es procedural (semilla en `src/mundo/mundo.ts`) y está aprobado: ampliarlo,
   nunca rehacerlo. Sin monetización. Pixel art. Audio CC0.

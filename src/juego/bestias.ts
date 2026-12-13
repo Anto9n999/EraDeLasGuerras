@@ -2,7 +2,8 @@
 // Funciones puras (sin DOM). El combate contra las bestias salvajes y la captura viven en combate.ts.
 import { azar, T } from '../mundo/mundo';
 import type { Economia } from './economia';
-import { activo } from './economia';
+import { activo, eraDe } from './economia';
+import { plazasExtraCriaderoEra, ritmoIncubadoraEra } from './mejorasEra';
 import * as TC from './tecnologia';
 
 export type Especie = 'raptor' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo';
@@ -105,7 +106,7 @@ export const nombreAleatorio = (r = Math.random()) => NOMBRES[Math.floor(r * NOM
 /** Plazas del criadero: 2 de base (el corral del castillo) + 4 por nivel de cada criadero terminado. */
 export function capacidadEstablo(eco: Economia) {
   let c = 2;
-  for (const b of eco.edificios) if (b.tipo === 'criadero' && activo(b)) c += 4 * b.nivel + TC.plazasExtraCriadero(eco);
+  for (const b of eco.edificios) if (b.tipo === 'criadero' && activo(b)) c += (4 + plazasExtraCriaderoEra(eraDe(eco))) * b.nivel + TC.plazasExtraCriadero(eco);
   if (eco.edificios.some((b) => b.tipo === 'fosil' && activo(b))) c += 6;
   if (eco.reliquias?.includes('huevo_ambar')) c += 3;
   return c;
@@ -157,7 +158,7 @@ export interface AvisoEstablo { texto: string; tipo: 'eclosion' | 'adulta' | 'hu
 export function simularEstablo(est: Establo, eco: Economia, dt: number): AvisoEstablo[] {
   const av: AvisoEstablo[] = [];
   const nInc = nivelIncubadora(eco);
-  for (const h of est.incubando) h.t -= nInc > 0 ? dt * TC.ritmoHuevos(eco) * (eco.edificios.some((b) => b.tipo === 'fosil' && activo(b)) ? 1.5 : 1) : 0;
+  for (const h of est.incubando) h.t -= nInc > 0 ? dt * TC.ritmoHuevos(eco) * ritmoIncubadoraEra(eraDe(eco)) * (eco.edificios.some((b) => b.tipo === 'fosil' && activo(b)) ? 1.5 : 1) : 0;
   for (const h of est.incubando.filter((x) => x.t <= 0)) {
     const r = tirarRareza(nInc);
     const b = nuevaBestia(est, h.especie, r, CRECER);

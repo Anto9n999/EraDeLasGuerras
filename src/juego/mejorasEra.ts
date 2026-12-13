@@ -1,36 +1,63 @@
-// v1.0.0-rc.9 — Los edificios antiguos cambian de aspecto con la era Y mejoran de verdad.
-// Todo lo que se ve en el dibujo (render/edificios.ts) corresponde a una mejora de aquí.
-// El índice es la era - 1 (0 = Tribal ... 4 = Éter).
-export type TipoMejorable = 'granja' | 'torre' | 'cuartel';
+// v1.0.0-rc.9/10 — Los edificios antiguos cambian de aspecto con la era Y mejoran de verdad.
+// REGLA (CLAUDE.md): todo edificio que siga siendo útil al cambiar de era se apunta AQUÍ con sus 5 nombres y
+// sus 5 valores, y su dibujo de cada era va en render/edificios.ts (ERA_DIB está tipado con este registro:
+// si falta el dibujo, `tsc` avisa). El índice es la era - 1 (0 = Tribal ... 4 = Éter).
+interface Mejora {
+  nombres: string[]; // nombre de la mejora en cada era (lo que se ve en el dibujo)
+  valores: number[]; // el número que cambia la jugabilidad (multiplicador, plazas…)
+  texto: (v: number, i: number) => string; // frase para el panel del edificio
+}
+const x = (v: number) => String(v).replace('.', ',');
 
-export const NOMBRES_ERA: Record<TipoMejorable, string[]> = {
-  granja: ['Azada de hueso', 'Arado de hierro', 'Segadora de vapor', 'Tractor de carbón', 'Cultivo de éter'],
-  torre: ['Arqueros de madera', 'Ballesta de torre', 'Mosquetes', 'Fusiles de repetición', 'Rayo de éter'],
-  cuartel: ['Empalizada', 'Cuartel de piedra', 'Cuartel de vapor', 'Cuartel industrial', 'Cuartel de éter'],
-};
-/** Granja: multiplicador de comida. */
-export const GRANJA_ERA = [1, 1.1, 1.25, 1.4, 1.6];
-/** Torre de vigía: multiplicador de daño y casillas extra de alcance. */
-export const TORRE_DANO = [1, 1.4, 2, 2.8, 4];
 export const TORRE_ALCANCE = [0, 1, 2, 3, 4];
-/** Cuartel: multiplicador del tiempo de entrenamiento (menos = más rápido). */
 export const CUARTEL_TIEMPO = [1, 0.9, 0.8, 0.7, 0.6];
 
+export const MEJORAS = {
+  granja: { nombres: ['Azada de hueso', 'Arado de hierro', 'Segadora de vapor', 'Tractor de carbón', 'Cultivo de éter'],
+    valores: [1, 1.1, 1.25, 1.4, 1.6], texto: (v) => `comida ×${x(v)}` },
+  aserradero: { nombres: ['Sierra de mano', 'Sierra hidráulica', 'Aserradero de vapor', 'Sierra mecánica', 'Sierra de éter'],
+    valores: [1, 1.1, 1.25, 1.4, 1.6], texto: (v) => `madera ×${x(v)}` },
+  cantera: { nombres: ['Pico de piedra', 'Pico de hierro', 'Perforadora de vapor', 'Dinamita', 'Láser de éter'],
+    valores: [1, 1.1, 1.25, 1.4, 1.6], texto: (v) => `piedra ×${x(v)}` },
+  mina: { nombres: ['Pozo de mano', 'Mina entibada', 'Vagonetas de vapor', 'Minería industrial', 'Taladro de éter'],
+    valores: [1, 1.1, 1.3, 1.5, 1.8], texto: (v) => `hierro ×${x(v)}` },
+  almacen: { nombres: ['Cobertizo', 'Granero de piedra', 'Silos de vapor', 'Silos industriales', 'Almacén de éter'],
+    valores: [1, 1.25, 1.5, 2, 3], texto: (v) => `capacidad ×${x(v)}` },
+  mercado: { nombres: ['Trueque', 'Puesto con balanza', 'Lonja de vapor', 'Bolsa', 'Mercado de éter'],
+    valores: [0, 0.03, 0.06, 0.1, 0.15], texto: (v) => `vendes a +${Math.round(v * 100)} % del precio base` },
+  criadero: { nombres: ['Corral de paja', 'Corral de piedra', 'Establo de vapor', 'Establo industrial', 'Biodomo de éter'],
+    valores: [0, 1, 1, 2, 3], texto: (v) => `+${v} plazas por nivel` },
+  incubadora: { nombres: ['Nido de brasas', 'Horno de arcilla', 'Incubadora de vapor', 'Incubadora eléctrica', 'Matriz de éter'],
+    valores: [1, 1.1, 1.2, 1.35, 1.5], texto: (v) => `los huevos eclosionan ×${x(v)} más rápido` },
+  torre: { nombres: ['Arqueros de madera', 'Ballesta de torre', 'Mosquetes', 'Fusiles de repetición', 'Rayo de éter'],
+    valores: [1, 1.4, 2, 2.8, 4], texto: (v, i) => `daño ×${x(v)}, alcance +${TORRE_ALCANCE[i]}` },
+  cuartel: { nombres: ['Empalizada', 'Cuartel de piedra', 'Cuartel de vapor', 'Cuartel industrial', 'Cuartel de éter'],
+    valores: CUARTEL_TIEMPO.map((t) => 1 / t), texto: (v) => `entrena ${Math.round((v - 1) * 100)} % más rápido` },
+} satisfies Record<string, Mejora>;
+export type TipoMejorable = keyof typeof MEJORAS;
+export const TIPOS_MEJORABLES = Object.keys(MEJORAS) as TipoMejorable[];
+export const NOMBRES_ERA: Record<TipoMejorable, string[]> = Object.fromEntries(TIPOS_MEJORABLES.map((t) => [t, MEJORAS[t].nombres])) as Record<TipoMejorable, string[]>;
+
 const idx = (era: number) => Math.min(4, Math.max(0, Math.floor(era) - 1));
-export const multGranja = (era: number) => GRANJA_ERA[idx(era)];
-export const danoTorre = (era: number) => TORRE_DANO[idx(era)];
+export const tieneMejoraEra = (tipo: string): tipo is TipoMejorable => tipo in MEJORAS;
+export const valorEra = (tipo: TipoMejorable, era: number) => MEJORAS[tipo].valores[idx(era)];
+
+/** Producción (comida, madera, piedra, hierro): multiplicador de los edificios que producen. */
+export const multProduccion = (tipo: string, era: number) => (tipo === 'granja' || tipo === 'aserradero' || tipo === 'cantera' || tipo === 'mina' ? valorEra(tipo, era) : 1);
+export const multGranja = (era: number) => valorEra('granja', era);
+export const multAlmacen = (era: number) => valorEra('almacen', era);
+export const bonoVentaMercado = (era: number) => valorEra('mercado', era);
+export const plazasExtraCriaderoEra = (era: number) => valorEra('criadero', era);
+export const ritmoIncubadoraEra = (era: number) => valorEra('incubadora', era);
+export const danoTorre = (era: number) => valorEra('torre', era);
 export const alcanceTorre = (era: number) => TORRE_ALCANCE[idx(era)];
-export const velEntreno = (era: number) => 1 / CUARTEL_TIEMPO[idx(era)];
+export const velEntreno = (era: number) => valorEra('cuartel', era);
 /** Defensa extra que aporta cada torre contra asaltos de otros reyes. */
 export const defensaTorreEra = (era: number) => 10 * idx(era);
 
 /** Texto para el panel del edificio (null si no se mejora con la era). */
 export function textoMejoraEra(tipo: string, era: number): string | null {
+  if (!tieneMejoraEra(tipo)) return null;
   const i = idx(era);
-  switch (tipo) {
-    case 'granja': return `${NOMBRES_ERA.granja[i]}: comida ×${GRANJA_ERA[i]}`;
-    case 'torre': return `${NOMBRES_ERA.torre[i]}: daño ×${TORRE_DANO[i]}, alcance +${TORRE_ALCANCE[i]}`;
-    case 'cuartel': return `${NOMBRES_ERA.cuartel[i]}: entrena ${Math.round((1 / CUARTEL_TIEMPO[i] - 1) * 100)} % más rápido`;
-    default: return null;
-  }
+  return `${MEJORAS[tipo].nombres[i]}: ${MEJORAS[tipo].texto(MEJORAS[tipo].valores[i], i)}`;
 }

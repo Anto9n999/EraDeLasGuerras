@@ -1,6 +1,7 @@
 // Pixel art de los edificios (2x2 casillas = 32x32 px de planta + 8 px de altura que asoman por arriba).
 import { lienzo, arte } from './sprites';
 import type { TipoEd, Recurso } from '../juego/economia';
+import { TIPOS_MEJORABLES, type TipoMejorable } from '../juego/mejorasEra';
 
 export const ED_W = 32, ED_H = 40;
 type Ctx = CanvasRenderingContext2D;
@@ -538,7 +539,79 @@ const surcos = (ctx: Ctx, x: number, y: number, w: number, h: number, base: stri
   R(ctx, O, x - 1, y - 1, w + 2, h + 2); R(ctx, base, x, y, w, h);
   for (let yy = y + 1; yy < y + h; yy += 3) { R(ctx, fila, x, yy, w, 1); for (let xx = x + 1; xx < x + w; xx += 4) R(ctx, brote, xx, yy - 1, 2, 1); }
 };
-const ERA_DIB: Record<'granja' | 'cuartel' | 'torre', Dib[]> = {
+
+// ----- piezas reutilizables para las etapas de era (rc.10) -----
+const chim = (ctx: Ctx, x: number, y: number, h: number, c = '#8e4a36', humo = true) => { R(ctx, O, x - 1, y, 5, h); R(ctx, c, x, y + 1, 3, h - 1); R(ctx, 'rgba(0,0,0,0.18)', x + 2, y + 1, 1, h - 1); if (humo) { R(ctx, '#eef2f4', x - 1, y - 3, 5, 3); R(ctx, '#d9e0e6', x, y - 4, 3, 2); } };
+const crist = (ctx: Ctx, x: number, y: number) => { R(ctx, O, x - 1, y - 1, 6, 8); R(ctx, '#3a8ad8', x, y, 4, 6); R(ctx, '#7fe0ff', x + 1, y + 1, 2, 4); R(ctx, '#ffffff', x + 1, y + 1, 1, 1); R(ctx, '#7fe0ff', x - 3, y + 2, 2, 1); R(ctx, '#7fe0ff', x + 5, y + 2, 2, 1); };
+const caldera = (ctx: Ctx, x: number, y: number) => { R(ctx, O, x, y, 9, 9); R(ctx, '#8a92a0', x + 1, y + 1, 7, 7); R(ctx, '#d6dce4', x + 1, y + 1, 2, 7); R(ctx, '#d8b040', x + 1, y + 4, 7, 1); };
+const sobre = (t: keyof typeof DIBUJO, f: Dib): Dib => (ctx) => { DIBUJO[t](ctx); f(ctx); };
+const rotulo = (ctx: Ctx, x: number, y: number, w: number, c: string, c2: string) => { R(ctx, O, x - 1, y - 1, w + 2, 7); R(ctx, c, x, y, w, 5); R(ctx, c2, x + 1, y + 1, w - 2, 1); };
+const ERA_DIB: Record<TipoMejorable, Dib[]> = {
+  aserradero: [
+    (ctx) => { sombra(ctx, 2, 37, 30); R(ctx, O, 3, 30, 24, 7); R(ctx, '#a8743e', 4, 31, 22, 5); for (let x = 5; x < 26; x += 5) R(ctx, '#e0b47a', x, 32, 3, 3);
+      R(ctx, O, 4, 22, 16, 3); R(ctx, '#7d5230', 5, 23, 14, 1); R(ctx, O, 6, 22, 2, 9); R(ctx, O, 16, 22, 2, 9); R(ctx, '#7d5230', 6, 25, 1, 5); R(ctx, '#7d5230', 16, 25, 1, 5);
+      R(ctx, O, 21, 10, 8, 20); R(ctx, '#7d5230', 22, 11, 6, 18); R(ctx, '#2f7a3a', 19, 4, 12, 9); R(ctx, '#4a9a52', 21, 5, 8, 4); R(ctx, '#e0b47a', 23, 18, 2, 1); },
+    (ctx) => DIBUJO.aserradero(ctx),
+    sobre('aserradero', (ctx) => { chim(ctx, 15, 2, 9, '#6a727e'); caldera(ctx, 22, 3); }),
+    sobre('aserradero', (ctx) => { chim(ctx, 14, 0, 11); R(ctx, O, 3, 33, 28, 4); R(ctx, '#4a525c', 4, 34, 26, 2); for (const x of [6, 14, 22]) R(ctx, '#c8d0d8', x, 33, 2, 1); }),
+    sobre('aserradero', (ctx) => { crist(ctx, 14, 0); R(ctx, '#7fe0ff', 2, 20, 20, 1); R(ctx, O, 23, 12, 9, 9); R(ctx, '#d6dce4', 24, 13, 7, 7); R(ctx, '#7fe0ff', 26, 15, 3, 3); }),
+  ],
+  cantera: [
+    (ctx) => { sombra(ctx, 2, 37, 30); for (const [x, y] of [[3, 29], [12, 29], [21, 29], [8, 22], [17, 22]] as const) { R(ctx, O, x, y, 8, 7); R(ctx, '#b3a796', x + 1, y + 1, 6, 5); R(ctx, '#d6ccbc', x + 1, y + 1, 6, 1); }
+      R(ctx, O, 25, 14, 2, 18); R(ctx, '#7d5230', 25, 15, 1, 17); R(ctx, O, 21, 12, 9, 3); R(ctx, '#9aa0a8', 22, 13, 7, 1); },
+    (ctx) => DIBUJO.cantera(ctx),
+    sobre('cantera', (ctx) => { caldera(ctx, 1, 4); chim(ctx, 5, 0, 4, '#6a727e'); R(ctx, O, 10, 8, 1, 6); }),
+    sobre('cantera', (ctx) => { R(ctx, O, 1, 8, 9, 8); R(ctx, '#7a3626', 2, 9, 7, 6); for (const x of [3, 5, 7]) { R(ctx, '#e2614f', x, 9, 1, 6); R(ctx, '#f2c230', x, 9, 1, 1); } R(ctx, O, 1, 35, 31, 2); R(ctx, '#7a7a82', 2, 35, 29, 1); }),
+    sobre('cantera', (ctx) => { crist(ctx, 3, 4); R(ctx, '#ff6a8a', 8, 14, 1, 14); R(ctx, '#ffd0da', 8, 14, 1, 2); R(ctx, '#7fe0ff', 12, 3, 1, 3); }),
+  ],
+  mina: [
+    (ctx) => { sombra(ctx, 1, 37, 31); ctx.fillStyle = O; ctx.beginPath(); ctx.moveTo(1, 37); ctx.lineTo(10, 16); ctx.lineTo(22, 14); ctx.lineTo(31, 37); ctx.fill();
+      ctx.fillStyle = '#8d8070'; ctx.beginPath(); ctx.moveTo(3, 36); ctx.lineTo(11, 18); ctx.lineTo(21, 16); ctx.lineTo(29, 36); ctx.fill();
+      R(ctx, '#140e08', 12, 26, 8, 11); R(ctx, '#7d5230', 11, 25, 10, 2); R(ctx, '#7d5230', 11, 25, 2, 12); R(ctx, '#7d5230', 19, 25, 2, 12);
+      R(ctx, O, 23, 31, 7, 5); R(ctx, '#7a5a2c', 24, 32, 5, 3); R(ctx, '#2a2622', 24, 31, 5, 1); },
+    (ctx) => DIBUJO.mina(ctx),
+    sobre('mina', (ctx) => { caldera(ctx, 1, 26); chim(ctx, 4, 14, 12, '#6a727e'); R(ctx, O, 10, 4, 1, 6); R(ctx, '#d8b040', 6, 3, 9, 2); }),
+    sobre('mina', (ctx) => { R(ctx, O, 1, 4, 5, 32); R(ctx, '#6a7280', 2, 5, 3, 31); R(ctx, O, 1, 4, 14, 3); R(ctx, '#6a7280', 2, 5, 12, 1); engranaje(ctx, 12, 12, 3, '#c8901c'); R(ctx, O, 1, 35, 31, 2); R(ctx, '#7a7a82', 2, 35, 29, 1); }),
+    sobre('mina', (ctx) => { crist(ctx, 14, 12); R(ctx, '#7fe0ff', 13, 24, 7, 1); R(ctx, '#b0f0ff', 14, 28, 5, 1); }),
+  ],
+  almacen: [
+    (ctx) => { sombra(ctx, 2, 37, 28); R(ctx, O, 3, 20, 26, 17); R(ctx, '#8a6a3a', 4, 21, 24, 15); for (let x = 6; x < 28; x += 4) R(ctx, '#a8803c', x, 21, 1, 15);
+      for (let i = 0; i < 8; i++) { const w = 4 + i * 3; R(ctx, O, 16 - w / 2 - 1, 11 + i, w + 2, 1); R(ctx, i % 2 ? '#c8a838' : '#e0c04a', 16 - w / 2, 12 + i, w, 1); }
+      R(ctx, O, 12, 27, 8, 10); R(ctx, '#3e2816', 13, 28, 6, 9); for (const x of [4, 22]) { R(ctx, O, x, 31, 6, 6); R(ctx, '#d9c8a0', x + 1, 32, 4, 4); R(ctx, O, x + 2, 32, 1, 4); } },
+    (ctx) => DIBUJO.almacen(ctx),
+    sobre('almacen', (ctx) => { R(ctx, O, 21, 2, 10, 20); R(ctx, '#aab2bd', 22, 3, 8, 18); R(ctx, '#d6dce4', 22, 3, 2, 18); for (const y of [8, 14]) R(ctx, '#d8b040', 22, y, 8, 1); R(ctx, O, 20, 0, 12, 4); R(ctx, '#8e4a36', 21, 1, 10, 2); }),
+    sobre('almacen', (ctx) => { R(ctx, O, 20, 0, 11, 28); R(ctx, '#c2cad6', 21, 1, 9, 26); R(ctx, '#e6ecf2', 21, 1, 2, 26); for (let y = 5; y < 26; y += 5) R(ctx, '#6a7280', 21, y, 9, 1); R(ctx, O, 19, 0, 13, 3); R(ctx, '#b8322e', 20, 0, 11, 1); R(ctx, O, 3, 2, 5, 16); R(ctx, '#8e4a36', 4, 3, 3, 15); }),
+    sobre('almacen', (ctx) => { R(ctx, O, 19, 4, 12, 18); R(ctx, '#e6ecf2', 20, 5, 10, 16); R(ctx, '#7fe0ff', 20, 10, 10, 1); R(ctx, '#7fe0ff', 20, 16, 10, 1); R(ctx, O, 21, 0, 8, 6); R(ctx, '#c2cad6', 22, 1, 6, 4); crist(ctx, 3, 0); }),
+  ],
+  mercado: [
+    (ctx) => { sombra(ctx, 1, 37, 31); R(ctx, O, 2, 28, 28, 9); R(ctx, '#b8322e', 3, 29, 26, 7); R(ctx, '#f6ead2', 3, 32, 26, 1);
+      for (const [x, c] of [[5, '#d9c04a'], [11, '#e0562a'], [17, '#7dbd52'], [23, '#9a6b3c']] as const) { R(ctx, O, x - 1, 22, 7, 7); R(ctx, c, x, 23, 5, 5); R(ctx, '#ffffff', x, 23, 2, 1); }
+      R(ctx, O, 4, 10, 2, 14); R(ctx, '#7d5230', 4, 11, 1, 13); R(ctx, O, 26, 10, 2, 14); R(ctx, '#7d5230', 26, 11, 1, 13);
+      R(ctx, O, 3, 7, 26, 6); for (let i = 0; i < 26; i += 4) { R(ctx, '#e0c04a', 4 + i, 8, 2, 4); R(ctx, '#c8a838', 6 + i, 8, 2, 4); } },
+    (ctx) => DIBUJO.mercado(ctx),
+    sobre('mercado', (ctx) => { R(ctx, O, 11, 0, 10, 10); R(ctx, '#f6ead2', 12, 1, 8, 8); R(ctx, O, 15, 2, 1, 4); R(ctx, O, 15, 5, 3, 1); R(ctx, '#d8b040', 11, 0, 10, 1); chim(ctx, 0, 6, 8, '#6a727e'); }),
+    sobre('mercado', (ctx) => { rotulo(ctx, 8, 0, 16, '#0e1a2a', '#3a8ad8'); for (let i = 0; i < 6; i++) R(ctx, i % 2 ? '#7dbd52' : '#e0562a', 9 + i * 2, 4 - (i * 5 % 3), 1, 1 + (i * 5 % 3)); R(ctx, O, 14, 5, 4, 3); }),
+    sobre('mercado', (ctx) => { R(ctx, '#7fe0ff', 7, 1, 18, 1); R(ctx, '#7fe0ff', 7, 9, 18, 1); R(ctx, 'rgba(127,224,255,0.35)', 8, 2, 16, 7); for (let i = 0; i < 5; i++) R(ctx, '#b0f0ff', 9 + i * 3, 7 - i, 2, 1 + i); R(ctx, '#ffffff', 21, 3, 2, 2); }),
+  ],
+  criadero: [
+    (ctx) => { sombra(ctx, 1, 37, 31); R(ctx, O, 1, 20, 30, 17); R(ctx, '#b89a4a', 2, 21, 28, 15); for (let i = 0; i < 9; i++) R(ctx, '#d8c070', 3 + ((i * 7) % 25), 23 + ((i * 5) % 11), 3, 1);
+      for (let x = 1; x < 31; x += 3) { R(ctx, O, x, 14, 3, 9); R(ctx, '#a8743e', x + 1, 15, 1, 7); R(ctx, '#e8d8b0', x + 1, 14, 1, 1); }
+      R(ctx, O, 12, 26, 7, 6); R(ctx, '#e8d4b0', 13, 27, 5, 4); R(ctx, '#7a5c3a', 15, 28, 1, 1); R(ctx, O, 21, 25, 7, 4); R(ctx, '#6b4426', 22, 26, 5, 2); },
+    (ctx) => DIBUJO.criadero(ctx),
+    sobre('criadero', (ctx) => { chim(ctx, 11, 0, 9, '#6a727e'); R(ctx, O, 15, 6, 12, 2); R(ctx, '#d8b040', 16, 7, 10, 1); }),
+    sobre('criadero', (ctx) => { R(ctx, O, 0, 12, 32, 3); R(ctx, '#aab2bd', 1, 13, 30, 1); for (let x = 2; x < 31; x += 5) { R(ctx, O, x, 14, 2, 5); R(ctx, '#6a7280', x, 15, 1, 4); } chim(ctx, 19, 2, 9); }),
+    sobre('criadero', (ctx) => { R(ctx, 'rgba(158,232,255,0.30)', 0, 6, 32, 30); R(ctx, '#7fe0ff', 0, 6, 32, 1); R(ctx, '#7fe0ff', 0, 35, 32, 1); R(ctx, '#7fe0ff', 0, 6, 1, 30); R(ctx, '#7fe0ff', 31, 6, 1, 30); crist(ctx, 26, 0); }),
+  ],
+  incubadora: [
+    (ctx) => { sombra(ctx, 2, 37, 29); ctx.fillStyle = O; ctx.beginPath(); ctx.ellipse(16, 36, 14, 12, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#7e7264'; ctx.beginPath(); ctx.ellipse(16, 36, 13, 11, 0, Math.PI, 0); ctx.fill();
+      for (const [x, y] of [[6, 30], [11, 27], [18, 27], [23, 30], [14, 31]] as const) { R(ctx, O, x - 1, y - 1, 6, 6); R(ctx, '#e8d4b0', x, y, 4, 4); R(ctx, '#ff9a3a', x, y + 3, 4, 1); }
+      R(ctx, '#ff9a3a', 8, 35, 16, 1); R(ctx, '#ffd27a', 10, 36, 12, 1); },
+    (ctx) => DIBUJO.incubadora(ctx),
+    sobre('incubadora', (ctx) => { R(ctx, O, 1, 12, 7, 22); R(ctx, '#8a92a0', 2, 13, 5, 20); R(ctx, '#d6dce4', 2, 13, 1, 20); R(ctx, '#d8b040', 2, 20, 5, 1); }),
+    sobre('incubadora', (ctx) => { R(ctx, O, 2, 0, 1, 34); R(ctx, '#5a3a22', 2, 1, 1, 33); R(ctx, O, 0, 4, 5, 2); R(ctx, '#d8b040', 1, 4, 3, 1); R(ctx, '#fff0a0', 3, 8, 1, 4); R(ctx, '#fff0a0', 2, 12, 1, 3); R(ctx, '#fff0a0', 4, 15, 1, 3); }),
+    sobre('incubadora', (ctx) => { crist(ctx, 2, 4); R(ctx, '#7fe0ff', 0, 30, 3, 1); R(ctx, '#7fe0ff', 29, 30, 3, 1); R(ctx, '#b0f0ff', 8, 12, 16, 1); }),
+  ],
+
   granja: [
     // Tribal: parcela con surcos, choza de paja y una azada de hueso clavada
     (ctx) => {
@@ -670,7 +743,7 @@ const ERA_DIB: Record<'granja' | 'cuartel' | 'torre', Dib[]> = {
     },
   ],
 };
-export const spriteEra = {} as Record<'granja' | 'cuartel' | 'torre', HTMLCanvasElement[]>;
+export const spriteEra = {} as Record<TipoMejorable, HTMLCanvasElement[]>;
 export const casaEra: HTMLCanvasElement[] = [];
 export const spriteEd = {} as Record<TipoEd, HTMLCanvasElement>;
 export let andamio: HTMLCanvasElement;
@@ -683,7 +756,7 @@ export function crearEdificios() {
     DIBUJO[t](ctx);
     spriteEd[t] = c;
   }
-  for (const t of Object.keys(ERA_DIB) as (keyof typeof ERA_DIB)[]) spriteEra[t] = ERA_DIB[t].map((f) => { const l = lienzo(ED_W, ED_H); f(l.ctx); return l.c; });
+  for (const t of TIPOS_MEJORABLES) spriteEra[t] = ERA_DIB[t].map((f) => { const l = lienzo(ED_W, ED_H); f(l.ctx); return l.c; });
   for (const f of CASAS_ERA) { const l = lienzo(ED_W, ED_H); f(l.ctx); casaEra.push(l.c); }
   const { c, ctx } = lienzo(ED_W, ED_H);
   sombra(ctx, 2, 37, 30);

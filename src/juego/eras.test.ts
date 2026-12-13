@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as E from './economia';
 import * as C from './combate';
+import * as B from './bestias';
 
 const ciudad = (nivel = 3): E.Ciudad => ({ nombre: 'X', x: 0, y: 0, radio: 23, nivel });
 const rica = () => { const e = E.nuevaEconomia(); Object.assign(e.rec, { comida: 1e5, madera: 1e5, piedra: 1e5, hierro: 1e5, oro: 1e5 }); return e; };
@@ -130,6 +131,27 @@ describe('era del Vapor (v0.23)', () => {
     const g = e.edificios[0];
     expect(E.produccionEd(g, 1)).toBeCloseTo(E.produccionEd(g));
     expect(E.produccionEd(g, 5) / E.produccionEd(g, 1)).toBeCloseTo(1.6);
+  });
+  it('almacén, mercado, criadero y minas mejoran con la era', () => {
+    const e = rica();
+    poner(e, 'almacen'); poner(e, 'cantera'); poner(e, 'criadero');
+    const c = ciudad(1);
+    const cap1 = E.capacidad(e, c);
+    e.era = 5;
+    expect(E.capacidad(e, c) - cap1).toBe(600 * 2); // el almacén pasa de 600 a 1800
+    e.era = 1;
+    const v1 = E.precioMercado(e, 'hierro', 100, false);
+    e.era = 5;
+    expect(E.precioMercado(e, 'hierro', 100, false)).toBeGreaterThan(v1); // vendes mejor (+15 %)
+    const cant = e.edificios.find((b) => b.tipo === 'cantera')!;
+    expect(E.produccionEd(cant, 5) / E.produccionEd(cant, 1)).toBeCloseTo(1.6);
+  });
+  it('el criadero da más plazas por nivel con la era', () => {
+    const e = rica();
+    poner(e, 'criadero', 2);
+    const p1 = B.capacidadEstablo(e);
+    e.era = 5;
+    expect(B.capacidadEstablo(e) - p1).toBe(3 * 2);
   });
   it('la taberna alegra a la ciudad (+8 por nivel) y la trampa pide cuartel', () => {
     const e = E.nuevaEconomia();

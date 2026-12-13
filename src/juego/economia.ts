@@ -2,7 +2,7 @@
 // y, más adelante, ejecutarlas en el host de la partida online.
 import { T } from '../mundo/mundo';
 import * as TC from './tecnologia';
-import { multGranja } from './mejorasEra';
+import { multProduccion, multAlmacen, bonoVentaMercado } from './mejorasEra';
 import type { Investigacion, IdTec } from './tecnologia';
 
 export type Recurso = 'comida' | 'madera' | 'piedra' | 'hierro' | 'carbon' | 'cobre' | 'laton' | 'eter' | 'oro';
@@ -200,8 +200,8 @@ export const activo = (b: Edificio) => b.obra <= 0;
 
 export function capacidad(e: Economia, ciudad: Ciudad) {
   let c = 500 + ciudad.nivel * 250;
-  for (const b of e.edificios) if (activo(b) && DEF[b.tipo].almacen) c += DEF[b.tipo].almacen! * b.nivel;
-  return c;
+  for (const b of e.edificios) if (activo(b) && DEF[b.tipo].almacen) c += DEF[b.tipo].almacen! * b.nivel * (b.tipo === 'almacen' ? multAlmacen(eraDe(e)) : 1);
+  return Math.round(c);
 }
 export function vivienda(e: Economia, ciudad: Ciudad) {
   let v = CASTILLO[ciudad.nivel - 1].vivienda;
@@ -223,7 +223,7 @@ export function eficiencia(e: Economia) {
 export function produccionEd(b: Edificio, era = 1) {
   const p = DEF[b.tipo].produce;
   if (!p || !activo(b)) return 0;
-  return p.porMin * b.factor * multNivel(b.nivel) * (b.vial ?? 1) * (b.tipo === 'granja' ? multGranja(era) : 1);
+  return p.porMin * b.factor * multNivel(b.nivel) * (b.vial ?? 1) * multProduccion(b.tipo, era);
 }
 // ---------------- Desbloqueos (todo se va abriendo poco a poco) ----------------
 export interface Requisito { ed?: TipoEd[]; casas?: number; castillo?: number; tec?: IdTec }
@@ -387,7 +387,7 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
 export const PRECIO: Record<Recurso, number> = { comida: 1, madera: 1, piedra: 1.5, hierro: 3, carbon: 2, cobre: 3, laton: 6, eter: 12, oro: 1 };
 /** Oro que cuesta (comprar) o que da (vender) `cantidad` de `r` con la cotización `factor` (mercado global). */
 export const precioMercado = (e: Economia, r: Recurso, cantidad: number, comprar: boolean, factor = 1) =>
-  Math.max(1, Math.ceil(PRECIO[r] * factor * cantidad * (comprar ? 1 : TC.ventaMercado(e))));
+  Math.max(1, Math.ceil(PRECIO[r] * factor * cantidad * (comprar ? 1 : TC.ventaMercado(e) + bonoVentaMercado(eraDe(e)))));
 /** `factor` = cotización del mercado global (src/juego/mercado.ts); 1 = precio base. */
 export function comerciar(e: Economia, ciudad: Ciudad, r: Recurso, cantidad: number, comprar: boolean, factor = 1) {
   if (r === 'oro') return false;
