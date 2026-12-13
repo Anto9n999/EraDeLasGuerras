@@ -34,4 +34,14 @@ describe('trabajadores asignados y logística', () => {
     ed(eco, 'almacen', 58, 0);
     expect(E.logistica(eco, c, g)).toBe(1);
   });
+  it('la cochera alarga el alcance y mejora con la era', () => {
+    const eco = E.nuevaEconomia(); eco.poblacion = 50;
+    const g = ed(eco, 'granja', 70, 3);
+    const sin = E.logistica(eco, c, g);
+    ed(eco, 'cochera', 0, 0);
+    const era1 = E.logistica(eco, c, g);
+    expect(era1).toBeGreaterThan(sin);
+    eco.era = 3;
+    expect(E.logistica(eco, c, g)).toBeGreaterThanOrEqual(era1);
+  });
 });

@@ -2,7 +2,7 @@
 // y, más adelante, ejecutarlas en el host de la partida online.
 import { T } from '../mundo/mundo';
 import * as TC from './tecnologia';
-import { multProduccion, multAlmacen, bonoVentaMercado } from './mejorasEra';
+import { multProduccion, multAlmacen, bonoVentaMercado, valorEra } from './mejorasEra';
 import { ganaderia } from './fauna';
 import type { Investigacion, IdTec } from './tecnologia';
 
@@ -20,7 +20,7 @@ export type Coste = Partial<Record<Recurso, number>>;
 export type TipoEd = 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'almacen' | 'mercado' | 'cuartel' | 'torre' | 'criadero' | 'incubadora'
   | 'biblioteca' | 'herreria' | 'forja' | 'canon' | 'fabrica' | 'banco' | 'hangar' | 'reloj' | 'embajada' | 'fundicion' | 'academia' | 'muralla' | 'puerto'
   | 'mina_carbon' | 'mina_cobre' | 'latoneria' | 'taller' | 'tesla' | 'estacion' | 'pozo_eter' | 'garaje' | 'trampa' | 'taberna'
-  | 'coloso' | 'fosil' | 'faro' | 'templo' | 'plaza' | 'banos' | 'pesqueria' | 'universidad' | 'observatorio' | 'fuente' | 'parque' | 'despensa';
+  | 'coloso' | 'fosil' | 'faro' | 'templo' | 'plaza' | 'banos' | 'pesqueria' | 'universidad' | 'observatorio' | 'fuente' | 'parque' | 'despensa' | 'cochera';
 
 export interface DefEd {
   nombre: string;
@@ -143,6 +143,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   },
   universidad: { nombre: 'Universidad', desc: 'Sabios de todo el reino: la investigación va un 50 % más rápido por nivel.', coste: { piedra: 500, madera: 300, laton: 80, oro: 500 }, obra: 30, trabajadores: 4, era: 3, unico: true },
   observatorio: { nombre: 'Observatorio', desc: 'Telescopio de latón: investigación +25 % por nivel y en el minimapa ves tesoros de isla y santuarios de éter.', coste: { piedra: 400, hierro: 200, laton: 120, oro: 600 }, obra: 30, trabajadores: 2, era: 4, unico: true },
+  cochera: { nombre: 'Cochera de transporte', desc: 'Lleva lo producido a los almacenes. Según la era usa porteadores, carretas con animales, carros de vapor, camiones o drones: los edificios lejanos rinden más. Con más niveles, aún más lejos.', coste: { madera: 120, piedra: 60, oro: 60 }, obra: 16, trabajadores: 2 },
   fuente: { nombre: 'Fuente', desc: 'Agua limpia a mano: abastece a 25 vecinos por nivel (sin agua se enfadan) y alegra un poco.', coste: { piedra: 60, madera: 10 }, obra: 8, trabajadores: 0 },
   parque: { nombre: 'Parque', desc: 'Árboles, bancos y paseos: +7 de ánimo por nivel. Los vecinos pasean aquí en su tiempo libre.', coste: { madera: 60, piedra: 30 }, obra: 10, trabajadores: 1 },
   despensa: { nombre: 'Despensa', desc: 'Tienda de comida: si te falta comida, los vecinos la compran aquí (2 oro cada una, hasta 30 por minuto y nivel).', coste: { madera: 80, piedra: 40, oro: 40 }, obra: 12, trabajadores: 2 },
@@ -166,7 +167,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   hangar: { nombre: 'Hangar de dirigibles', desc: 'Construye dirigibles de guerra y dragones mecánicos: vuelan por encima de acantilados y ríos.', coste: { hierro: 800, oro: 1500 }, obra: 40, trabajadores: 6, era: 5 },
   reloj: { nombre: 'Gran Reloj', desc: 'MARAVILLA del mundo (solo una por ciudad): +25 % de producción, +100 de defensa y todos los reyes conectados lo verán. La obra más cara del juego.', coste: { piedra: 3000, hierro: 2000, oro: 8000 }, obra: 120, trabajadores: 10, era: 5, unico: true },
 };
-export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna'];
+export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna'];
 export const NIVEL_MAX = 3;
 
 export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number }
@@ -265,8 +266,11 @@ export function distAlmacen(e: Economia, ciudad: Ciudad, b: Edificio) {
 /** Los porteadores tardan más si el almacén queda lejos (los caminos conectados alargan el alcance). Entre 0.5 y 1. */
 export function logistica(e: Economia, ciudad: Ciudad, b: Edificio) {
   if (b.asig === undefined || !DEF[b.tipo].produce) return 1;
-  const alcance = 16 * ((b.vial ?? 1) > 1 ? 1.8 : 1);
-  return Math.max(0.5, Math.min(1, 1 - (distAlmacen(e, ciudad, b) - alcance) / (alcance * 2)));
+  // v1.4: la cochera (carretas, vapor, camiones…) alarga el alcance según la era y su nivel
+  const co = e.edificios.filter((o) => o.tipo === 'cochera' && activo(o)).reduce((m, o) => Math.max(m, o.nivel), 0);
+  const veh = co ? valorEra('cochera', eraDe(e)) * (1 + 0.25 * (co - 1)) : 1;
+  const alcance = 16 * ((b.vial ?? 1) > 1 ? 1.8 : 1) * veh;
+  return Math.max(co ? 0.7 : 0.5, Math.min(1, 1 - (distAlmacen(e, ciudad, b) - alcance) / (alcance * 2)));
 }
 
 /** Producción del edificio por minuto, sin contar la eficiencia. */
@@ -302,6 +306,7 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   observatorio: { ed: ['universidad'] },
   plaza: { casas: 3 },
   fuente: { casas: 2 },
+  cochera: { ed: ['almacen', 'casa'] },
   parque: { casas: 4 },
   despensa: { casas: 4, ed: ['granja'] },
   taberna: { casas: 5 },

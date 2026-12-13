@@ -194,6 +194,7 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     R(ctx, O, 22, 14, 10, 12); for (let y = 15; y < 26; y += 2) R(ctx, '#d6ccbc', 23, y, 8, 1); for (let x = 23; x < 31; x += 2) R(ctx, '#d6ccbc', x, 15, 1, 10); // red tendida
     R(ctx, O, 24, 26, 7, 3); R(ctx, '#7fb0c8', 25, 27, 5, 1); R(ctx, '#c4c9d0', 29, 26, 2, 1); // pescado
   },
+  cochera(ctx) { COCHERA_DIB[0](ctx); },
   fuente(ctx) {
     sombra(ctx, 4, 36, 26);
     R(ctx, O, 4, 24, 26, 12); R(ctx, '#8c8984', 5, 25, 24, 10); R(ctx, '#5d8fc8', 7, 27, 20, 6); R(ctx, '#9ad0f0', 9, 28, 8, 2); // pilón
@@ -568,7 +569,22 @@ const crist = (ctx: Ctx, x: number, y: number) => { R(ctx, O, x - 1, y - 1, 6, 8
 const caldera = (ctx: Ctx, x: number, y: number) => { R(ctx, O, x, y, 9, 9); R(ctx, '#8a92a0', x + 1, y + 1, 7, 7); R(ctx, '#d6dce4', x + 1, y + 1, 2, 7); R(ctx, '#d8b040', x + 1, y + 4, 7, 1); };
 const sobre = (t: keyof typeof DIBUJO, f: Dib): Dib => (ctx) => { DIBUJO[t](ctx); f(ctx); };
 const rotulo = (ctx: Ctx, x: number, y: number, w: number, c: string, c2: string) => { R(ctx, O, x - 1, y - 1, w + 2, 7); R(ctx, c, x, y, w, 5); R(ctx, c2, x + 1, y + 1, w - 2, 1); };
+/** v1.4: cochera de transporte, una por era (el vehículo cambia: porteadores → carreta de bueyes → carro de vapor → camión → dron de éter). */
+const cobertizo = (ctx: Ctx, tejado1: string, tejado2: string) => {
+  sombra(ctx, 1, 37, 31);
+  muro(ctx, 2, 14, 30, 23, '#a8805a', '#80603e');
+  tejado(ctx, 0, 5, 34, 10, tejado1, tejado2, '#5a3a22');
+  R(ctx, O, 5, 17, 24, 19); R(ctx, '#3a2a22', 6, 18, 22, 17); // portón abierto
+};
+const COCHERA_DIB: Dib[] = [
+  (ctx) => { cobertizo(ctx, '#9a7a4a', '#c8a468'); R(ctx, O, 9, 28, 8, 6); R(ctx, '#c8955a', 10, 29, 6, 4); R(ctx, O, 19, 28, 8, 6); R(ctx, '#c8955a', 20, 29, 6, 4); R(ctx, '#e8d0a8', 12, 22, 2, 4); R(ctx, '#e8d0a8', 22, 22, 2, 4); }, // sacos y porteadores
+  (ctx) => { cobertizo(ctx, '#b8622e', '#e09a4c'); R(ctx, O, 8, 28, 14, 6); R(ctx, '#9a6b3c', 9, 29, 12, 4); R(ctx, O, 9, 33, 5, 5); R(ctx, '#5a3a22', 10, 34, 3, 3); R(ctx, O, 18, 33, 5, 5); R(ctx, '#5a3a22', 19, 34, 3, 3); R(ctx, O, 23, 26, 8, 6); R(ctx, '#6a4a32', 24, 27, 6, 4); R(ctx, '#e8dcc0', 29, 25, 2, 2); }, // carreta con buey
+  (ctx) => { cobertizo(ctx, '#6a727e', '#8e96a4'); R(ctx, O, 8, 24, 16, 10); R(ctx, '#4a5a7a', 9, 25, 14, 8); R(ctx, O, 22, 18, 4, 8); R(ctx, '#aab2bd', 23, 19, 2, 6); R(ctx, '#e8e8e8', 22, 15, 4, 3); R(ctx, O, 9, 33, 6, 5); R(ctx, '#2a2a30', 10, 34, 4, 3); R(ctx, O, 18, 33, 6, 5); R(ctx, '#2a2a30', 19, 34, 4, 3); }, // carro de vapor
+  (ctx) => { cobertizo(ctx, '#4a4a52', '#7a7a86'); R(ctx, O, 7, 26, 20, 8); R(ctx, '#d8b040', 8, 27, 18, 6); R(ctx, '#7fb0e0', 9, 28, 5, 3); R(ctx, O, 9, 33, 5, 5); R(ctx, '#2a2a30', 10, 34, 3, 3); R(ctx, O, 20, 33, 5, 5); R(ctx, '#2a2a30', 21, 34, 3, 3); R(ctx, '#f2f2d0', 25, 29, 2, 2); }, // camión
+  (ctx) => { cobertizo(ctx, '#4a5a7a', '#7a8aaa'); R(ctx, O, 11, 24, 12, 7); R(ctx, '#7fe0ff', 12, 25, 10, 5); R(ctx, '#ffffff', 13, 25, 4, 1); R(ctx, O, 6, 21, 8, 3); R(ctx, '#9aa4b0', 7, 22, 6, 1); R(ctx, O, 20, 21, 8, 3); R(ctx, '#9aa4b0', 21, 22, 6, 1); R(ctx, '#7fe0ff', 15, 32, 4, 2); }, // dron de éter
+];
 const ERA_DIB: Record<TipoMejorable, Dib[]> = {
+  cochera: COCHERA_DIB,
   aserradero: [
     (ctx) => { sombra(ctx, 2, 37, 30); R(ctx, O, 3, 30, 24, 7); R(ctx, '#a8743e', 4, 31, 22, 5); for (let x = 5; x < 26; x += 5) R(ctx, '#e0b47a', x, 32, 3, 3);
       R(ctx, O, 4, 22, 16, 3); R(ctx, '#7d5230', 5, 23, 14, 1); R(ctx, O, 6, 22, 2, 9); R(ctx, O, 16, 22, 2, 9); R(ctx, '#7d5230', 6, 25, 1, 5); R(ctx, '#7d5230', 16, 25, 1, 5);

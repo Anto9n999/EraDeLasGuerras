@@ -221,3 +221,6 @@ WASD/flechas mover (Mayús correr) · Espacio/J espadazo y talar · E capturar/c
 - Nuevos edificios: fuente (agua 25 vecinos/nivel), parque (+7 ánimo), despensa (compra comida a 2 oro si falta). OJO: aún SIN mejora por era ni dibujos por era (regla de CLAUDE.md pendiente para fuente/parque/despensa; plaza/templo/taberna tampoco la tienen).
 - HUD: el indicador de población muestra 😊/😐/😠/🔥 + ánimo %. Sin probar visualmente en el navegador (el menú pedía cuenta en la prueba automática).
 - Pendiente aún: ver el ánimo/religión en los sprites de ciudadanos (p. ej. manifestantes), dogmas de comida más finos, misioneros de otros imperios, mapa/biomas/ofertas encubiertas (ver arriba).
+
+### v1.4.0-rc.4 — Transporte
+- Edificio `cochera` (categoría «Transporte»), con mejora por era registrada (MEJORAS.cochera + 5 dibujos): porteadores → carretas de bueyes → carros de vapor → camiones → drones de éter. Alarga el alcance de los almacenes (×1.2/1.8/2.6/3.6/5, +25 % por nivel extra) y sube el mínimo de rendimiento lejano a 70 %. Con cochera, parte de los ciudadanos del mapa se dibujan como vehículos de su era.

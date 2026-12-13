@@ -33,6 +33,8 @@ export const MEJORAS = {
     valores: [1, 1.4, 2, 2.8, 4], texto: (v, i) => `daño ×${x(v)}, alcance +${TORRE_ALCANCE[i]}` },
   cuartel: { nombres: ['Empalizada', 'Cuartel de piedra', 'Cuartel de vapor', 'Cuartel industrial', 'Cuartel de éter'],
     valores: CUARTEL_TIEMPO.map((t) => 1 / t), texto: (v) => `entrena ${Math.round((v - 1) * 100)} % más rápido` },
+  cochera: { nombres: ['Porteadores a pie', 'Carretas de bueyes', 'Carros de vapor', 'Camiones', 'Drones de éter'],
+    valores: [1.2, 1.8, 2.6, 3.6, 5], texto: (v) => `los almacenes llegan ×${x(v)} más lejos` },
 } satisfies Record<string, Mejora>;
 export type TipoMejorable = keyof typeof MEJORAS;
 export const TIPOS_MEJORABLES = Object.keys(MEJORAS) as TipoMejorable[];

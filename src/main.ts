@@ -1743,6 +1743,18 @@ function dibujarCiudadano(p: Ciudadano) {
   const [sx, sy] = aPantalla(cam, x, y);
   if (sx < -20 || sy < -20 || sx > cam.W + 20 || sy > cam.H + 20) return;
   if (s < 8) { ctx.fillStyle = ROPA[p.ropa % ROPA.length]; ctx.fillRect(sx - 1 * dpr, sy - 1 * dpr, 2 * dpr, 2 * dpr); return; }
+  // v1.4: con una cochera, parte de los porteadores van en vehículo (según la era)
+  if (p.ropa % 3 === 0 && s >= 8 && estado.eco.edificios.some((b) => b.tipo === 'cochera' && b.obra <= 0)) {
+    const era = E.eraDe(estado.eco), k2 = Math.max(1, s / TS) * 0.85;
+    const col = ['#c8955a', '#9a6b3c', '#8e96a4', '#d8b040', '#7fe0ff'][Math.min(4, era - 1)];
+    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(sx - 7 * k2, sy - 1 * k2, 14 * k2, 2.4 * k2);
+    ctx.fillStyle = '#20180f'; ctx.fillRect(sx - 8 * k2, sy - 8 * k2, 16 * k2, 7 * k2);
+    ctx.fillStyle = col; ctx.fillRect(sx - 7 * k2, sy - 7 * k2, 14 * k2, 5 * k2);
+    ctx.fillStyle = '#2a2a30'; ctx.fillRect(sx - 6 * k2, sy - 2 * k2, 3 * k2, 3 * k2); ctx.fillRect(sx + 3 * k2, sy - 2 * k2, 3 * k2, 3 * k2);
+    if (era === 2) { ctx.fillStyle = '#e8dcc0'; ctx.fillRect(sx + 7 * k2, sy - 9 * k2, 5 * k2, 5 * k2); } // buey
+    if (era === 3) { ctx.fillStyle = 'rgba(240,240,240,0.7)'; ctx.fillRect(sx - 6 * k2, sy - 12 * k2, 3 * k2, 3 * k2); } // humo
+    return;
+  }
   // como el Rey: 16×16, mira hacia donde anda (de ida o de vuelta) y alterna los pies
   let dx = bx - ax, dy = by - ay;
   if (p.vuelta) { dx = -dx; dy = -dy; }
@@ -2362,6 +2374,7 @@ let firmaMenu = '';
 let edDetalle: TipoEd | null = null;
 const GRUPOS_ED: [string, TipoEd[]][] = [
   ['Economía', ['casa', 'granja', 'pesqueria', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'puerto', 'fabrica', 'banco']],
+  ['Transporte', ['cochera']],
   ['Vida en la ciudad', ['plaza', 'fuente', 'parque', 'despensa', 'taberna', 'templo', 'banos']],
   ['Vapor', ['mina_carbon', 'mina_cobre', 'latoneria', 'taller']],
   ['Industria', ['estacion']],
@@ -2693,7 +2706,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
