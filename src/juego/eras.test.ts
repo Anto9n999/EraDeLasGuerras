@@ -124,6 +124,16 @@ describe('era del Vapor (v0.23)', () => {
     e.rec.cobre = 0;
     expect(E.tasas(e, c).laton).toBe(0);
   });
+  it('la taberna alegra a la ciudad (+8 por nivel) y la trampa pide cuartel', () => {
+    const e = E.nuevaEconomia();
+    const base = E.felicidad(e);
+    poner(e, 'taberna', 2);
+    expect(E.felicidad(e)).toBe(Math.min(100, base + 16));
+    const f = E.nuevaEconomia();
+    expect(E.desbloqueado(f, 'trampa')).toBe(false);
+    poner(f, 'cuartel');
+    expect(E.desbloqueado(f, 'trampa')).toBe(true);
+  });
   it('la contaminación baja la felicidad y los impuestos; el taller la filtra', () => {
     const e = rica(), c = ciudad();
     e.poblacion = 60;

@@ -50,6 +50,20 @@ describe('combate', () => {
     expect(s.filter((x) => x.tipo === 'saqueo').length).toBeLessThan(2);
   });
 
+  it('la trampa hiere a los enemigos que la pisan y tarda en rearmarse', () => {
+    const c = C.nuevoCombate();
+    poner(c, 'bruto', 'horda', 5000.5, 5000);
+    poner(c, 'bruto', 'horda', 5030, 5000); // lejos: no le afecta
+    const e = env({ rey: { x: 0, y: 0 }, torres: [{ x: 5000, y: 5000, nivel: 1, trampa: true }] });
+    C.actualizarCombate(c, e, 0.01);
+    const [cerca, lejos] = c.unidades;
+    const max = C.DEFU.bruto.vida;
+    expect(cerca.vida).toBeCloseTo(max - 45);
+    expect(lejos.vida).toBe(max);
+    C.actualizarCombate(c, e, 1); // aún rearmándose (7 s): no repite el golpe
+    expect(cerca.vida).toBeCloseTo(max - 45);
+  });
+
   it('arrasar un campamento da botín', () => {
     const c = C.nuevoCombate();
     const k = C.campamentosEn(0, 0, 1500, 1500, llano)[0];

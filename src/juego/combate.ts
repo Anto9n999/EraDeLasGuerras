@@ -199,7 +199,7 @@ export const BOTIN: Partial<Record<Recurso, number>>[] = [
 export interface Entorno {
   rey: { x: number; y: number };
   ciudad: { x: number; y: number; radio: number; nivel: number } | null;
-  torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; id?: string }[];
+  torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; trampa?: boolean; id?: string }[];
   /** Era del jugador (hordas más grandes y con enemigos nuevos) y bono de ataque de sus herrerías. */
   era?: number;
   bonoAtaque?: number;
@@ -488,6 +488,15 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     const k = t.id ?? `torre${t.x},${t.y}`;
     const cd = (torreCd.get(k) ?? 0) - dt;
     if (cd > 0) { torreCd.set(k, cd); continue; }
+    if (t.trampa) {
+      // v1.0.0-rc.7: pinchos ocultos: hieren a todos los enemigos a ≤1,8 casillas y tardan 7 s en rearmarse
+      const pisan = c.unidades.filter((e) => hostiles('rey', e) && !DEFU[e.tipo].vuela && dist(e, t) < 1.8);
+      if (pisan.length) {
+        for (const o of pisan) herir(o, 45 * (1 + 0.5 * (t.nivel - 1)) * bonoRey, sucesos);
+        torreCd.set(k, 7);
+      } else torreCd.set(k, 0);
+      continue;
+    }
     let mejor: Unidad | null = null, dm = (t.canon ? 13 : 9) + t.nivel + (t.id === 'barco' ? 5 : 0);
     for (const e of c.unidades) { if (!hostiles('rey', e)) continue; const de = dist(e, t); if (de < dm) { mejor = e; dm = de; } }
     if (mejor && t.tesla) {

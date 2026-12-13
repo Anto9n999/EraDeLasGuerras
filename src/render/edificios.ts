@@ -313,6 +313,23 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     R(ctx, O, 12, 28, 10, 6); R(ctx, '#7d5230', 13, 29, 8, 3); R(ctx, '#8a92a0', 20, 27, 2, 3); // catapulta dentro
     R(ctx, O, 13, 33, 3, 3); R(ctx, O, 18, 33, 3, 3);
   },
+  taberna(ctx) {
+    sombra(ctx, 3, 36, 28);
+    muro(ctx, 4, 20, 26, 16, '#c9a06a', '#9a7444');
+    tejado(ctx, 2, 8, 30, 13, '#7a3a22', '#a8502e', '#5a2a18');
+    puerta(ctx, 14, 28, 5, 8);
+    ventana(ctx, 7, 25); ventana(ctx, 24, 25);
+    // cartel colgado con una jarra
+    R(ctx, O, 26, 12, 6, 7); R(ctx, '#e8c880', 27, 13, 4, 5); R(ctx, '#c8901c', 28, 14, 2, 3); R(ctx, '#ffffff', 28, 14, 2, 1);
+  },
+  trampa(ctx) {
+    // foso de tierra con pinchos de madera afilados asomando
+    sombra(ctx, 4, 36, 26);
+    R(ctx, O, 3, 20, 28, 16); R(ctx, '#5a4430', 4, 21, 26, 14); R(ctx, '#3e2e1e', 4, 31, 26, 4);
+    for (const [x, y] of [[7, 24], [13, 22], [19, 25], [25, 23], [10, 29], [16, 28], [22, 30], [27, 28]] as const) {
+      R(ctx, O, x - 1, y - 6, 4, 9); R(ctx, '#d9c8a0', x, y - 5, 2, 7); R(ctx, '#ffffff', x, y - 5, 1, 2);
+    }
+  },
   tesla(ctx) {
     sombra(ctx, 8, 36, 18);
     R(ctx, O, 11, 14, 12, 23); R(ctx, '#6a6e78', 12, 15, 10, 21); R(ctx, '#8a92a0', 12, 15, 2, 21);
