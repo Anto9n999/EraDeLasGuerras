@@ -7,6 +7,7 @@ import * as HB from './juego/habitantes';
 import * as TP from './juego/transportistas';
 import * as TR from './juego/transporte';
 import * as MC from './juego/mercantes';
+import * as TF from './juego/trofeos';
 import { LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H, ESCALA_BESTIA, escalaMontura, ESCALA_FLORA } from './juego/escalas';
 import { T } from './mundo/mundo';
 await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de calcular el punto de inicio
@@ -1742,8 +1743,8 @@ function pintarRey() {
   $('rey-titulo').textContent = `${rangoRey().titulo} ${H.nombreRey(r.linaje)}`;
   const colores = (campo: 'capa' | 'estandarte') => COLORES_REY.map((c) => `<button class="color ${r.aspecto[campo] === c ? 'activa' : ''}" data-rey="${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('');
   const huecos = (['arma', 'armadura', 'amuleto'] as const).map((hu) => `<div class="rama"><div class="rama-t">${hu === 'arma' ? '⚔ Arma' : hu === 'armadura' ? '🛡 Armadura' : '✦ Amuleto'}</div>${H.ORDEN_EQUIPO.filter((id) => H.EQUIPO[id].hueco === hu).map((id) => {
-    const d = H.EQUIPO[id], puesto = r.equipo[hu] === id, no = nv < d.nivel ? `Nivel ${d.nivel}` : !E.puedePagar(eco, d.coste) ? 'Faltan recursos' : '';
-    return `<button class="tec ${puesto ? 'hecha' : no ? 'bloq' : ''}" data-rey="equipo" data-v="${id}" data-test="eq-${id}" ${puesto || no ? 'disabled' : ''}><b>${puesto ? '✓ ' : ''}${d.nombre}</b><small>${d.desc}</small><small>${puesto ? 'Puesto' : no || costeHtml(d.coste)}</small></button>`;
+    const d = H.EQUIPO[id], puesto = r.equipo[hu] === id, no = nv < d.nivel ? `Nivel ${d.nivel}` : !E.puedePagar(eco, d.coste) ? 'Faltan recursos' : !tieneTrofeos(d) ? 'Faltan trofeos' : '';
+    return `<button class="tec ${puesto ? 'hecha' : no ? 'bloq' : ''}" data-rey="equipo" data-v="${id}" data-test="eq-${id}" ${puesto || no ? 'disabled' : ''}><b>${puesto ? '✓ ' : ''}${d.nombre}</b><small>${d.desc}</small><small>${puesto ? 'Puesto' : no || costeHtml(d.coste)}</small>${d.trofeos && !puesto ? `<small>${textoTrofeos(d)}</small>` : ''}</button>`;
   }).join('')}</div>`).join('');
   const heroes = H.ORDEN_HEROES.map((id) => {
     const d = H.HEROE[id], tiene = r.heroes.find((h) => h.tipo === id), no = nv < d.nivel ? `Nivel ${d.nivel}` : !E.puedePagar(eco, d.coste) ? 'Faltan recursos' : '';
@@ -1762,6 +1763,9 @@ function pintarRey() {
     <h3 class="tec-titulo">Equipo</h3><div class="arbol-tec">${huecos}</div>
     <h3 class="tec-titulo">Héroes</h3><div class="tropas">${heroes}</div>${panelLogros()}`;
 }
+/** v0.52: ¿tiene en la mochila los trofeos que pide esta pieza de equipo? */
+const tieneTrofeos = (d: H.DefEquipo) => (Object.entries(d.trofeos ?? {}) as [FL.IdItem, number][]).every(([id, n]) => FL.cuantos(estado.mochila, id) >= n);
+const textoTrofeos = (d: H.DefEquipo) => (Object.entries(d.trofeos ?? {}) as [FL.IdItem, number][]).map(([id, n]) => `${FL.ITEMS[id].icono} ${Math.min(n, FL.cuantos(estado.mochila, id))}/${n}`).join(' · ');
 $('b-corona').addEventListener('click', abrirRey);
 $('b-cerrar-rey').addEventListener('click', cerrarRey);
 $('dlg-rey').addEventListener('click', (e) => {
@@ -1778,7 +1782,10 @@ $('dlg-rey').addEventListener('click', (e) => {
     avisar(`👑 Larga vida a ${H.nombreRey(r.linaje)}.`, 'bien');
   } else if (que === 'equipo') {
     const d = H.EQUIPO[v as H.IdEquipo];
+    if (!tieneTrofeos(d)) return avisar(`Faltan trofeos de bestias: ${textoTrofeos(d)}. Se consiguen derrotando bestias salvajes.`, 'mal');
     if (!E.pagar(estado.eco, d.coste)) return avisar('No tienes recursos suficientes.', 'mal');
+    for (const [id, n] of Object.entries(d.trofeos ?? {}) as [FL.IdItem, number][]) FL.quitar(estado.mochila, id, n);
+    firmaMochila = '';
     r.equipo[d.hueco] = v as H.IdEquipo;
     A.sonar('entrenar');
     avisar(`Tu Rey se equipa: ${d.nombre} (${d.desc}).`, 'bien');
@@ -4025,6 +4032,12 @@ function actualizarCombate(dt: number) {
       { const q = IM.plazaDe(s.clave!); if (q) { const m = SO.hecho(estado.sociedad, { t: 'guerra', imperio: q.d.id }); if (m) avisar(m, 'mal'); } }
       const msg = IM.tomarPlaza(estado.imperios, estado.influencia, s.clave!, Date.now());
       if (msg) { A.sonar('victoria'); avisar(msg, 'bien'); firmaImperios = ''; guardar(); }
+      continue;
+    }
+    if (s.tipo === 'trofeo' && s.especie) { // v0.52
+      const t = TF.trofeosDe(s.especie, s.rareza ?? 0, Math.random);
+      for (const [id, n] of Object.entries(t) as [FL.IdItem, number][]) FL.dar(estado.mochila, id, n);
+      if (Object.keys(t).length) { avisar(`🦴 Trofeos de ${C.DEFU[s.especie].nombre.toLowerCase()}: ${(Object.entries(t) as [FL.IdItem, number][]).map(([id, n]) => `${n} ${FL.ITEMS[id].icono} ${FL.ITEMS[id].nombre.toLowerCase()}`).join(', ')}.`); firmaMochila = ''; }
       continue;
     }
     if (s.tipo === 'xp') { if ((s.bajas ?? 0) > 0) SO.hecho(estado.sociedad, { t: 'matar' }); ganarXp(s.xp ?? 0); estado.logros.abatidos += s.bajas ?? 0; hazana('abatido', s.bajas ?? 0); continue; }

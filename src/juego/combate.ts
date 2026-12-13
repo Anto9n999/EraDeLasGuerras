@@ -145,6 +145,8 @@ let bonoDist = 1, armadura = 1;
 export interface Unidad {
   id: number; tipo: TipoU; bando: Bando; x: number; y: number; vida: number; cd: number;
   campamento?: string; horda?: boolean; flip: boolean; paso: number; golpe: number;
+  /** v0.52: capturada por el Rey (no deja trofeos) */
+  capturada?: boolean;
   /** Bestias: nido de origen (salvajes), rareza y multiplicador de vida/ataque, id en el establo (domadas). */
   imperio?: string; nido?: string; zona?: string; casa?: { x: number; y: number }; rareza?: number; mult?: number; bestia?: number;
   /** Camino que sigue para rodear acantilados (solo tropas a pie). */
@@ -307,7 +309,7 @@ export interface Entorno {
   pasos?: Campamento[];
   ahora: number; // ms (Date.now)
 }
-export type TipoSuceso = 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral';
+export type TipoSuceso = 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
   especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; imperio?: string;
@@ -626,7 +628,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         c.captura = null;
         const prob = B.probCaptura(u.tipo as Especie, u.rareza ?? 0, env.bonoCaptura ?? 0); // v0.48: casa del domador
         if (Math.random() < prob) {
-          u.vida = 0;
+          u.vida = 0; u.capturada = true;
           if (u.nido) u.nido = `capturada:${u.nido}`;
           sucesos.push({ tipo: 'captura', texto: '', especie: u.tipo as Especie, rareza: u.rareza ?? 0 });
         } else {
@@ -718,6 +720,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     c.unidades = c.unidades.filter((u) => u.vida > 0);
     const xp = muertos.filter((u) => u.bando !== 'rey').reduce((a, u) => a + Math.max(1, Math.ceil(DEFU[u.tipo].vida / 30)), 0);
     if (xp) sucesos.push({ tipo: 'xp', texto: '', xp, bajas: muertos.filter((u) => u.bando !== 'rey').length });
+    // v0.52: bestias salvajes derrotadas (no las capturadas): dejan trofeos
+    for (const u of muertos) if (u.bando === 'salvaje' && !u.capturada && u.tipo in B.DEFE) sucesos.push({ tipo: 'trofeo', texto: '', especie: u.tipo as Especie, rareza: u.rareza ?? 0, desde: { x: u.x, y: u.y } });
     const caidos = muertos.filter((u) => u.bando === 'rey');
     for (const u of caidos.filter((x) => x.bestia)) sucesos.push({ tipo: 'bestia-muere', texto: '', bestia: u.bestia, especie: u.tipo as Especie });
     const soldados = caidos.filter((x) => !x.bestia);

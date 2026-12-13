@@ -1,6 +1,7 @@
 // v0.27: EL REY Y SUS HÉROES. Experiencia y nivel del Rey (con títulos), equipo, aspecto (corona, capa, estandarte),
 // héroes que le acompañan con auras que mejoran al ejército, y el linaje: si el Rey cae, reina su heredero.
 import type { Coste } from './economia';
+import type { Mochila } from './flora';
 
 export interface Aspecto { capa: string; corona: 'oro' | 'hierro' | 'laton' | 'eter'; estandarte: string }
 export interface Linaje { dinastia: string; nombre: string; generacion: number }
@@ -26,9 +27,14 @@ export const bonoNivel = (n: number) => ({ vida: 6 * (n - 1), ataque: n - 1 });
 export const xpDe = (vidaEnemigo: number) => Math.max(1, Math.ceil(vidaEnemigo / 30));
 
 // ---------------- equipo ----------------
-export type IdEquipo = 'espada_hierro' | 'espada_laton' | 'hoja_eter' | 'cota' | 'coraza_laton' | 'armadura_eter' | 'amuleto_viento' | 'amuleto_oro' | 'amuleto_vida';
-export interface DefEquipo { hueco: 'arma' | 'armadura' | 'amuleto'; nombre: string; desc: string; nivel: number; coste: Coste; ataque?: number; vida?: number; vel?: number; oro?: number }
+export type IdEquipo = 'lanza_colmillo' | 'armadura_escamas' | 'coraza_fosil' | 'amuleto_ambar' | 'espada_hierro' | 'espada_laton' | 'hoja_eter' | 'cota' | 'coraza_laton' | 'armadura_eter' | 'amuleto_viento' | 'amuleto_oro' | 'amuleto_vida';
+export interface DefEquipo { hueco: 'arma' | 'armadura' | 'amuleto'; nombre: string; desc: string; nivel: number; coste: Coste; ataque?: number; vida?: number; vel?: number; oro?: number; /** v0.52: trofeos de bestias que hacen falta (de la mochila) */ trofeos?: Mochila }
 export const EQUIPO: Record<IdEquipo, DefEquipo> = {
+  // v0.52: equipo de trofeos de bestias (escamas, colmillos, fósiles, ámbar)
+  lanza_colmillo: { hueco: 'arma', nombre: 'Lanza de colmillos', desc: '+6 de ataque', nivel: 3, coste: { madera: 40, oro: 60 }, trofeos: { colmillo: 6 }, ataque: 6 },
+  armadura_escamas: { hueco: 'armadura', nombre: 'Armadura de escamas', desc: '+70 de vida', nivel: 3, coste: { oro: 80 }, trofeos: { escama: 8, cuero: 2 }, vida: 70 },
+  coraza_fosil: { hueco: 'armadura', nombre: 'Coraza de fósil', desc: '+160 de vida', nivel: 9, coste: { hierro: 100, oro: 300 }, trofeos: { fosil: 4, escama: 10 }, vida: 160 },
+  amuleto_ambar: { hueco: 'amuleto', nombre: 'Amuleto de ámbar', desc: '+40 de vida y camina un 8 % más rápido', nivel: 5, coste: { oro: 150 }, trofeos: { ambar: 3 }, vida: 40, vel: 0.08 },
   espada_hierro: { hueco: 'arma', nombre: 'Espada de hierro', desc: '+4 de ataque', nivel: 1, coste: { hierro: 60, oro: 80 }, ataque: 4 },
   espada_laton: { hueco: 'arma', nombre: 'Espada de latón', desc: '+9 de ataque', nivel: 6, coste: { hierro: 150, laton: 60, oro: 300 }, ataque: 9 },
   hoja_eter: { hueco: 'arma', nombre: 'Hoja de éter', desc: '+18 de ataque', nivel: 12, coste: { laton: 150, eter: 60, oro: 900 }, ataque: 18 },

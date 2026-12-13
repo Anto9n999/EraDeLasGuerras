@@ -59,6 +59,9 @@ export const ITEMS = {
   colmillo: I('Colmillo', '🦷', 'ingrediente', 'Fuerza: pociones de ataque.'),
   cuerno: I('Cuerno', '🦌', 'ingrediente', 'Polvo de cuerno: vida mayor.'),
   escama: I('Escama', '🐉', 'ingrediente', 'Dura: piel de piedra.'),
+  // v0.52: trofeos de las bestias grandes
+  ambar: I('Ámbar', '🟠', 'ingrediente', 'Resina fósil con brillo de miel. Lo sueltan a veces dragones y bestias míticas: amuletos.'),
+  fosil: I('Fósil', '🦴', 'ingrediente', 'Hueso petrificado de dinosaurio antiguo: corazas muy duras.'),
   perla: I('Perla', '⚪', 'ingrediente', 'Rara: pociones mayores.'),
   grasa: I('Grasa', '🧈', 'ingrediente', 'Para guisos y abono.'),
   // ---- platos ----

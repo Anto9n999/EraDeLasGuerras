@@ -168,6 +168,11 @@ CÓMO USARLO
          del grito, «Créditos» en la pantalla de inicio. Todas las
          fases del bloc están hechas.
 
+  v0.52: TROFEOS DE BESTIAS. Las bestias salvajes derrotadas dejan
+         escamas, colmillos, cuero y a veces ámbar o fósiles (las capturadas
+         no). Con ellos se fabrica equipo del Rey: lanza de colmillos,
+         armadura de escamas, coraza de fósil y amuleto de ámbar.
+
   v0.51: BARCOS Y TRENES DE VERDAD. El puerto y la estación ya no dan oro
          solos: cada 3 min atraca un barco mercante (navegando desde alta
          mar) o llega un tren de mercancías con el oro. La niebla esconde
