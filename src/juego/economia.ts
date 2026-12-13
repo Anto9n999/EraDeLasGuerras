@@ -2,7 +2,7 @@
 // y, más adelante, ejecutarlas en el host de la partida online.
 import { T } from '../mundo/mundo';
 import * as TC from './tecnologia';
-import { multProduccion, multAlmacen, bonoVentaMercado, valorEra } from './mejorasEra';
+import { multProduccion, multAlmacen, bonoVentaMercado, valorEra, bonoTeatro } from './mejorasEra';
 import { ganaderia } from './fauna';
 import type { Investigacion, IdTec } from './tecnologia';
 
@@ -20,7 +20,7 @@ export type Coste = Partial<Record<Recurso, number>>;
 export type TipoEd = 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'almacen' | 'mercado' | 'cuartel' | 'torre' | 'criadero' | 'incubadora'
   | 'biblioteca' | 'herreria' | 'forja' | 'canon' | 'fabrica' | 'banco' | 'hangar' | 'reloj' | 'embajada' | 'fundicion' | 'academia' | 'muralla' | 'puerto'
   | 'mina_carbon' | 'mina_cobre' | 'latoneria' | 'taller' | 'tesla' | 'estacion' | 'pozo_eter' | 'garaje' | 'trampa' | 'taberna'
-  | 'coloso' | 'fosil' | 'faro' | 'templo' | 'plaza' | 'banos' | 'pesqueria' | 'universidad' | 'observatorio' | 'fuente' | 'parque' | 'despensa' | 'cochera';
+  | 'coloso' | 'fosil' | 'faro' | 'templo' | 'plaza' | 'banos' | 'pesqueria' | 'universidad' | 'observatorio' | 'fuente' | 'parque' | 'despensa' | 'cochera' | 'teatro';
 
 export interface DefEd {
   nombre: string;
@@ -144,6 +144,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   universidad: { nombre: 'Universidad', desc: 'Sabios de todo el reino: la investigación va un 50 % más rápido por nivel.', coste: { piedra: 500, madera: 300, laton: 80, oro: 500 }, obra: 30, trabajadores: 4, era: 3, unico: true },
   observatorio: { nombre: 'Observatorio', desc: 'Telescopio de latón: investigación +25 % por nivel y en el minimapa ves tesoros de isla y santuarios de éter.', coste: { piedra: 400, hierro: 200, laton: 120, oro: 600 }, obra: 30, trabajadores: 2, era: 4, unico: true },
   cochera: { nombre: 'Cochera de transporte', desc: 'Lleva lo producido a los almacenes. Según la era usa porteadores, carretas con animales, carros de vapor, camiones o drones: los edificios lejanos rinden más. Con más niveles, aún más lejos.', coste: { madera: 120, piedra: 60, oro: 60 }, obra: 16, trabajadores: 2 },
+  teatro: { nombre: 'Teatro', desc: 'Escenario para las fiestas de la tarde: alegra a los vecinos y las fiestas dan más oro. Cambia con cada era.', coste: { piedra: 200, madera: 120, oro: 150 }, obra: 22, trabajadores: 2, unico: true },
   fuente: { nombre: 'Fuente', desc: 'Agua limpia a mano: abastece a 25 vecinos por nivel (sin agua se enfadan) y alegra un poco.', coste: { piedra: 60, madera: 10 }, obra: 8, trabajadores: 0 },
   parque: { nombre: 'Parque', desc: 'Árboles, bancos y paseos: +7 de ánimo por nivel. Los vecinos pasean aquí en su tiempo libre.', coste: { madera: 60, piedra: 30 }, obra: 10, trabajadores: 1 },
   despensa: { nombre: 'Despensa', desc: 'Tienda de comida: si te falta comida, los vecinos la compran aquí (2 oro cada una, hasta 30 por minuto y nivel).', coste: { madera: 80, piedra: 40, oro: 40 }, obra: 12, trabajadores: 2 },
@@ -167,7 +168,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   hangar: { nombre: 'Hangar de dirigibles', desc: 'Construye dirigibles de guerra y dragones mecánicos: vuelan por encima de acantilados y ríos.', coste: { hierro: 800, oro: 1500 }, obra: 40, trabajadores: 6, era: 5 },
   reloj: { nombre: 'Gran Reloj', desc: 'MARAVILLA del mundo (solo una por ciudad): +25 % de producción, +100 de defensa y todos los reyes conectados lo verán. La obra más cara del juego.', coste: { piedra: 3000, hierro: 2000, oro: 8000 }, obra: 120, trabajadores: 10, era: 5, unico: true },
 };
-export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna'];
+export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna'];
 export const NIVEL_MAX = 3;
 
 export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number }
@@ -306,6 +307,7 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   observatorio: { ed: ['universidad'] },
   plaza: { casas: 3 },
   fuente: { casas: 2 },
+  teatro: { casas: 6, ed: ['plaza'] },
   cochera: { ed: ['almacen', 'casa'] },
   parque: { casas: 4 },
   despensa: { casas: 4, ed: ['granja'] },
@@ -408,7 +410,7 @@ export const ALEGRIA: Partial<Record<TipoEd, number>> = { fuente: 2, parque: 7, 
 /** Felicidad 0-100: parte de 80, baja con la contaminación y sube con plazas, templos, baños y el Gran Reloj. */
 export function felicidad(e: Economia) {
   let f = 80 - 2 * contaminacion(e);
-  for (const b of e.edificios) if (activo(b)) { f += (ALEGRIA[b.tipo] ?? 0) * b.nivel; if (b.tipo === 'reloj') f += 15; if (b.tipo === 'banos' && (e.rec.carbon ?? 0) <= 0) f -= ALEGRIA.banos! * b.nivel; }
+  for (const b of e.edificios) if (activo(b)) { f += b.tipo === 'teatro' ? 6 * bonoTeatro(eraDe(e)) * b.nivel : (ALEGRIA[b.tipo] ?? 0) * b.nivel; if (b.tipo === 'reloj') f += 15; if (b.tipo === 'banos' && (e.rec.carbon ?? 0) <= 0) f -= ALEGRIA.banos! * b.nivel; }
   f += e.ajusteAnimo ?? 0;
   return Math.max(0, Math.min(100, Math.round(f)));
 }

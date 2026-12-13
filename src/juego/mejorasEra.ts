@@ -35,6 +35,8 @@ export const MEJORAS = {
     valores: CUARTEL_TIEMPO.map((t) => 1 / t), texto: (v) => `entrena ${Math.round((v - 1) * 100)} % más rápido` },
   cochera: { nombres: ['Porteadores a pie', 'Carretas de bueyes', 'Carros de vapor', 'Camiones', 'Drones de éter'],
     valores: [1.2, 1.8, 2.6, 3.6, 5], texto: (v) => `los almacenes llegan ×${x(v)} más lejos` },
+  teatro: { nombres: ['Anfiteatro de piedra', 'Teatro de ópera', 'Teatro de vapor', 'Cine', 'Holoteatro de éter'],
+    valores: [1, 1.4, 1.9, 2.6, 3.5], texto: (v) => `fiestas ×${x(v)} más generosas y +${Math.round(v * 6)} de ánimo` },
 } satisfies Record<string, Mejora>;
 export type TipoMejorable = keyof typeof MEJORAS;
 export const TIPOS_MEJORABLES = Object.keys(MEJORAS) as TipoMejorable[];
@@ -53,6 +55,7 @@ export const plazasExtraCriaderoEra = (era: number) => valorEra('criadero', era)
 export const ritmoIncubadoraEra = (era: number) => valorEra('incubadora', era);
 export const danoTorre = (era: number) => valorEra('torre', era);
 export const alcanceTorre = (era: number) => TORRE_ALCANCE[idx(era)];
+export const bonoTeatro = (era: number) => valorEra('teatro', era);
 export const velEntreno = (era: number) => valorEra('cuartel', era);
 /** Defensa extra que aporta cada torre contra asaltos de otros reyes. */
 export const defensaTorreEra = (era: number) => 10 * idx(era);

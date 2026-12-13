@@ -12,7 +12,7 @@ export function faseDe(hora: number, hor: Horario = HORARIO_INI): Fase {
   return 'trabajo';
 }
 /** Oro que deja una noche de fiesta: depende de la gente y de los sitios donde celebrar. */
-export function oroFiesta(poblacion: number, plazas: number, tabernas: number, templos: number) {
-  if (plazas + tabernas + templos === 0) return 0;
-  return Math.round(poblacion * 0.4 * (1 + 0.5 * plazas + 0.3 * tabernas + 0.2 * templos));
+export function oroFiesta(poblacion: number, plazas: number, tabernas: number, templos: number, teatro = 0) {
+  if (plazas + tabernas + templos + (teatro > 0 ? 1 : 0) === 0) return 0;
+  return Math.round(poblacion * 0.4 * (1 + 0.5 * plazas + 0.3 * tabernas + 0.2 * templos + teatro));
 }

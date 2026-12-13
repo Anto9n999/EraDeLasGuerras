@@ -224,3 +224,7 @@ WASD/flechas mover (Mayús correr) · Espacio/J espadazo y talar · E capturar/c
 
 ### v1.4.0-rc.4 — Transporte
 - Edificio `cochera` (categoría «Transporte»), con mejora por era registrada (MEJORAS.cochera + 5 dibujos): porteadores → carretas de bueyes → carros de vapor → camiones → drones de éter. Alarga el alcance de los almacenes (×1.2/1.8/2.6/3.6/5, +25 % por nivel extra) y sube el mínimo de rendimiento lejano a 70 %. Con cochera, parte de los ciudadanos del mapa se dibujan como vehículos de su era.
+
+### v1.4.0-rc.5 — Contactos encubiertos y teatro
+- `juego/ofertas.ts` (+test): imperios NO hostiles con relación ≥25 o pacto ofrecen en secreto (en el diálogo Imperios): comprar ingredientes (contrabando), encargos (entregas ingredientes → oro + relación) y un mapa secreto que descubre otro imperio. Enfriamiento 10 min (mapa: una vez).
+- Edificio `teatro` (único, con MEJORAS.teatro + 5 dibujos): ánimo +6×valor y las fiestas de la tarde dan más oro; los vecinos lo usan como sitio de fiesta preferido.

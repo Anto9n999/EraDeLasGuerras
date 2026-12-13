@@ -195,6 +195,7 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     R(ctx, O, 24, 26, 7, 3); R(ctx, '#7fb0c8', 25, 27, 5, 1); R(ctx, '#c4c9d0', 29, 26, 2, 1); // pescado
   },
   cochera(ctx) { COCHERA_DIB[0](ctx); },
+  teatro(ctx) { TEATRO_DIB[0](ctx); },
   fuente(ctx) {
     sombra(ctx, 4, 36, 26);
     R(ctx, O, 4, 24, 26, 12); R(ctx, '#8c8984', 5, 25, 24, 10); R(ctx, '#5d8fc8', 7, 27, 20, 6); R(ctx, '#9ad0f0', 9, 28, 8, 2); // pilón
@@ -583,7 +584,23 @@ const COCHERA_DIB: Dib[] = [
   (ctx) => { cobertizo(ctx, '#4a4a52', '#7a7a86'); R(ctx, O, 7, 26, 20, 8); R(ctx, '#d8b040', 8, 27, 18, 6); R(ctx, '#7fb0e0', 9, 28, 5, 3); R(ctx, O, 9, 33, 5, 5); R(ctx, '#2a2a30', 10, 34, 3, 3); R(ctx, O, 20, 33, 5, 5); R(ctx, '#2a2a30', 21, 34, 3, 3); R(ctx, '#f2f2d0', 25, 29, 2, 2); }, // camión
   (ctx) => { cobertizo(ctx, '#4a5a7a', '#7a8aaa'); R(ctx, O, 11, 24, 12, 7); R(ctx, '#7fe0ff', 12, 25, 10, 5); R(ctx, '#ffffff', 13, 25, 4, 1); R(ctx, O, 6, 21, 8, 3); R(ctx, '#9aa4b0', 7, 22, 6, 1); R(ctx, O, 20, 21, 8, 3); R(ctx, '#9aa4b0', 21, 22, 6, 1); R(ctx, '#7fe0ff', 15, 32, 4, 2); }, // dron de éter
 ];
+/** v1.4: teatro, uno por era (anfiteatro → teatro de ópera → cine de vapor → cine → holoteatro de éter). */
+const escenario = (ctx: Ctx, fachada: string, borde: string, cartel: string) => {
+  sombra(ctx, 1, 37, 31);
+  muro(ctx, 2, 16, 30, 21, fachada, borde);
+  R(ctx, O, 0, 8, 34, 9); R(ctx, borde, 1, 9, 32, 7); R(ctx, cartel, 2, 10, 30, 2);
+  puerta(ctx, 13, 26, 8, 11);
+  R(ctx, O, 5, 19, 5, 6); R(ctx, cartel, 6, 20, 3, 4); R(ctx, O, 24, 19, 5, 6); R(ctx, cartel, 25, 20, 3, 4);
+};
+const TEATRO_DIB: Dib[] = [
+  (ctx) => { sombra(ctx, 1, 37, 31); R(ctx, O, 1, 14, 32, 22); R(ctx, '#b8a888', 2, 15, 30, 20); for (const y of [18, 22, 26]) R(ctx, '#a89878', 3, y, 28, 2); R(ctx, O, 8, 28, 18, 8); R(ctx, '#7d5230', 9, 29, 16, 6); R(ctx, '#e8d0a8', 11, 24, 2, 4); R(ctx, '#e2614f', 20, 24, 2, 4); },
+  (ctx) => escenario(ctx, '#d8c8a8', '#9a2e2e', '#f2c230'),
+  (ctx) => { escenario(ctx, '#8e96a4', '#4a5a7a', '#ffe08a'); R(ctx, O, 26, 0, 4, 9); R(ctx, '#aab2bd', 27, 1, 2, 8); R(ctx, 'rgba(240,240,240,0.7)', 26, 0, 4, 2); },
+  (ctx) => { escenario(ctx, '#3a3a44', '#d8432e', '#ffffff'); R(ctx, '#ffe08a', 4, 3, 26, 3); },
+  (ctx) => { escenario(ctx, '#2a3a5a', '#7fe0ff', '#ffffff'); R(ctx, '#7fe0ff', 8, 2, 18, 2); R(ctx, '#c47aff', 12, 0, 10, 2); },
+];
 const ERA_DIB: Record<TipoMejorable, Dib[]> = {
+  teatro: TEATRO_DIB,
   cochera: COCHERA_DIB,
   aserradero: [
     (ctx) => { sombra(ctx, 2, 37, 30); R(ctx, O, 3, 30, 24, 7); R(ctx, '#a8743e', 4, 31, 22, 5); for (let x = 5; x < 26; x += 5) R(ctx, '#e0b47a', x, 32, 3, 3);

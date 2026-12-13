@@ -40,6 +40,7 @@ import * as H from './juego/heroes';
 import * as DS from './juego/descubrimiento';
 import * as VD from './juego/vida';
 import * as SO from './juego/sociedad';
+import * as OF from './juego/ofertas';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
@@ -66,6 +67,8 @@ const estado = {
   descubierto: {} as DS.Descubierto,
   /** v1.4: horario, ánimo, religiones. */
   sociedad: SO.nuevaSociedad(),
+  /** v1.4: contactos encubiertos ya usados (id → hora). */
+  ofertas: {} as OF.Hechas,
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
   imperios: IM.nuevosImperios(),
@@ -138,6 +141,7 @@ function cargar(d: Datos | null) {
     estado.mochila = d.mochila ?? {};
     estado.descubierto = d.descubierto ?? {};
     estado.sociedad = SO.normalizar(d.sociedad);
+    estado.ofertas = d.ofertas ?? {};
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
     if (d.talados) M.cargarTalados(d.talados);
@@ -156,7 +160,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista() };
+  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista() };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -1696,7 +1700,7 @@ function repartirCiudadanos() {
 }
 /** Donde se hace la fiesta: la plaza (o taberna / templo), con un hueco distinto para cada vecino. */
 function sitioFiesta(c: E.Ciudad, n: number): [number, number][] | undefined {
-  const lugar = ['plaza', 'taberna', 'templo'].map((t) => estado.eco.edificios.find((b) => b.tipo === t && b.obra <= 0)).find((b) => b);
+  const lugar = ['teatro', 'plaza', 'taberna', 'templo'].map((t) => estado.eco.edificios.find((b) => b.tipo === t && b.obra <= 0)).find((b) => b);
   if (!lugar) return undefined;
   const a = n * 2.4, r = 0.8 + (n % 4) * 0.45;
   return [[c.x, c.y + 1.6], [lugar.x + 1 + Math.cos(a) * r, lugar.y + 1.5 + Math.sin(a) * r * 0.7]];
@@ -1707,7 +1711,7 @@ function moverCiudadanos(dt: number) {
   if (fase !== faseVida) {
     if (faseVida === 'fiesta' && !enInicio) {
       const n = (t: string) => estado.eco.edificios.filter((b) => b.tipo === t && b.obra <= 0).length;
-      const oro = VD.oroFiesta(estado.eco.poblacion, n('plaza'), n('taberna'), n('templo'));
+      const oro = VD.oroFiesta(estado.eco.poblacion, n('plaza'), n('taberna'), n('templo'), n('teatro') ? ME.bonoTeatro(E.eraDe(estado.eco)) : 0);
       if (oro > 0) { estado.eco.rec.oro += oro; avisar(`🎉 Los vecinos celebraron una fiesta en la plaza: +${oro} oro.`, 'bien'); }
     }
     faseVida = fase;
@@ -2375,7 +2379,7 @@ let edDetalle: TipoEd | null = null;
 const GRUPOS_ED: [string, TipoEd[]][] = [
   ['Economía', ['casa', 'granja', 'pesqueria', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'puerto', 'fabrica', 'banco']],
   ['Transporte', ['cochera']],
-  ['Vida en la ciudad', ['plaza', 'fuente', 'parque', 'despensa', 'taberna', 'templo', 'banos']],
+  ['Vida en la ciudad', ['plaza', 'teatro', 'fuente', 'parque', 'despensa', 'taberna', 'templo', 'banos']],
   ['Vapor', ['mina_carbon', 'mina_cobre', 'latoneria', 'taller']],
   ['Industria', ['estacion']],
   ['Éter', ['pozo_eter', 'garaje']],
@@ -2706,7 +2710,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -3606,6 +3610,14 @@ function pintarImperios() {
   if (firma === firmaImperios) return;
   firmaImperios = firma;
   const r0 = estado.rey;
+  const porDescubrir = OF.imperiosPorDescubrir((id) => DS.sabe(estado.descubierto, DS.claveImperio(id))).length > 0;
+  const contactos = (d: IM.ImperioDef, r: IM.RelImperio) => {
+    if (!OF.hayContacto(d, r)) return d.actitud === 'hostil' ? '' : '<div class="nota">🕵 Gánate su confianza (relación 25+ o un pacto) para que te ofrezcan tratos en secreto.</div>';
+    return '<div class="nota"><b>🕵 Contactos encubiertos</b></div>' + OF.ofertasDe(d).map((o) => {
+      const no = OF.motivoNo(o, estado.ofertas, ahora, estado.mochila, estado.eco.rec.oro, porDescubrir);
+      return `<div class="regalo"><span class="nota">${esc(o.texto)} ${o.tipo === 'encargo' ? `→ +${o.oro} oro, +${o.rel} rel.` : `(${o.oro} oro)`}</span> <button class="mini ${no ? '' : 'primario'}" data-of="${o.id}" ${no ? 'disabled' : ''} title="${no ?? ''}">${o.tipo === 'encargo' ? 'Entregar' : 'Comprar'}</button></div>`;
+    }).join('');
+  };
   const tarjeta = (d: IM.ImperioDef) => {
     const r = estado.imperios[d.id], cap = IM.capital(d), dist = Math.round(Math.hypot(cap.x - r0.x, cap.y - r0.y));
     const act = IM.actitud(d, r), tregua = r.treguaHasta > ahora ? ` · 🕊 tregua ${Math.ceil((r.treguaHasta - ahora) / 60000)} min` : '';
@@ -3620,7 +3632,7 @@ function pintarImperios() {
     return `<div class="carta" style="border-left:4px solid ${d.color}"><div class="quien"><b style="color:${d.color}">${d.nombre}</b> · ${d.vocacion === 'militar' ? '⚔ Militar' : '🪙 Comercial'} · ${EMOJI_ACTITUD[act]}</div>
       <div class="nota">${d.lema} Capital: ${d.capital} (a ${dist} casillas).</div>
       <div class="nota">${d.actitud === 'hostil' ? 'Siempre hostil' : `Relación <b>${Math.round(r.rel)}</b>`} · ${IM.NOMBRE_PACTO[r.pacto]}${tregua} · Poblados en tu influencia: <b>${IM.poblados_en_influencia(estado.influencia, d.id)}/${IM.poblados(d).length}</b></div>${resp}
-      <div class="regalo" style="flex-wrap:wrap;gap:4px">${acciones}<button class="mini" data-imp="${d.id}" data-acc="ver">📍 Ver en el mapa</button></div></div>`;
+      <div class="regalo" style="flex-wrap:wrap;gap:4px">${acciones}<button class="mini" data-imp="${d.id}" data-acc="ver">📍 Ver en el mapa</button></div>${contactos(d, r)}</div>`;
   };
   const tt = IM.tributoTotal(estado.influencia), ing = IM.ingresoComercio(estado.imperios, nv), def = IM.defensaAliados(estado.imperios, nv);
   $('imperios-cuerpo').innerHTML = `<p class="nota">${estado.ciudad ? '' : 'Funda tu ciudad primero para poder hacer tratos. '}Ingresos por comercio: <b>+${ing.toFixed(1)} oro/min</b> · Defensa de aliados: <b>+${def}</b> · Tributo de poblados: <b>+${tt.oro} oro, +${tt.hierro} hierro, +${tt.comida} comida /min</b> · Oro: <b>${Math.floor(estado.eco.rec.oro)}</b></p>` + (imperiosConocidos().map(tarjeta).join('') || '<p class="nota">Aún no conoces ningún imperio. Explora lejos de tu ciudad (o compra mapas a mercaderes) para descubrirlos.</p>');
@@ -3628,6 +3640,24 @@ function pintarImperios() {
 $('b-imperios').onclick = abrirImperios;
 $('b-cerrar-imperios').onclick = cerrarImperios;
 $('dlg-imperios').addEventListener('click', (e) => {
+  const ob = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-of]');
+  if (ob) {
+    const [iid] = ob.dataset.of!.split(':'), d = IM.imperio(iid), r = estado.imperios[iid];
+    const o = OF.ofertasDe(d).find((x) => x.id === ob.dataset.of);
+    const por = OF.imperiosPorDescubrir((id) => DS.sabe(estado.descubierto, DS.claveImperio(id)));
+    if (!o || !OF.hayContacto(d, r)) return;
+    const no = OF.motivoNo(o, estado.ofertas, Date.now(), estado.mochila, estado.eco.rec.oro, por.length > 0);
+    if (no) return avisar(no, 'mal');
+    A.sonar('monedas');
+    avisar(OF.aceptar(o, estado.ofertas, Date.now(), estado.mochila, estado.eco.rec, r, () => {
+      const n = por.find((x) => x.id !== iid) ?? por[0];
+      if (!n) return null;
+      DS.descubrir(estado.descubierto, DS.claveImperio(n.id));
+      return `Descubres un imperio lejano: ${n.nombre}.`;
+    }), 'bien');
+    firmaImperios = ''; firmaMochila = ''; pintarImperios(); guardar();
+    return;
+  }
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-imp]');
   if (!b) return;
   const d = IM.imperio(b.dataset.imp!), a = b.dataset.acc as IM.AccionImp | 'ver';
