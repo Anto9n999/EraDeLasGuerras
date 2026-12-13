@@ -2,7 +2,7 @@
 // (decoración viva: pasta, huye del Rey y se puede cazar con E). Todo es determinista (misma semilla = mismos animales
 // para todos) y sin estado: la posición sale de la hora, así no hace falta guardar ni sincronizar nada.
 // Funciones puras (sin DOM). Los dibujos están en render/criaturas.ts y los sonidos en audio.ts (voz).
-import { azar, T } from '../mundo/mundo';
+import { azar, T, ampliarTerreno, heredarDensidad } from '../mundo/mundo';
 
 export type Voz =
   | 'rugido' | 'chillido' | 'siseo' | 'mugido' | 'balido' | 'cloqueo' | 'oink' | 'relincho' | 'aullido' | 'gruñido'
@@ -27,7 +27,7 @@ export interface DefFauna {
 }
 
 const A = (nombre: string, plural: string, cat: Categoria, voz: Voz, hab: Habitat, terreno: number[], peso: number, huye: boolean, caza: DefFauna['caza'], tam: number, desc: string): DefFauna =>
-  ({ nombre, plural, cat, voz, hab, terreno, peso, huye, caza, tam, desc });
+  ({ nombre, plural, cat, voz, hab, terreno: hab === 'agua' ? terreno : ampliarTerreno(terreno), peso, huye, caza, tam, desc });
 const { PRADERA: PR, BOSQUE: BO, SELVA: SE, COLINA: CO, MONTANA: MO, CUMBRE: CU, DESIERTO: DE, SABANA: SA, TUNDRA: TU, CIENAGA: CI, VOLCAN: VO, ARENA: AR, COSTA: CT, LAGO: LA, RIO: RI, PROFUNDO: PF } = T;
 
 /** Todos los animales (de granja y salvajes). La clave es el id del sprite (render/criaturas.ts). */
@@ -208,6 +208,7 @@ export function especieSalvaje(tipo: number, r: number): IdFauna | null {
 }
 /** Densidad por terreno (probabilidad de que una celda tenga animales). */
 const DENSIDAD: Record<number, number> = { [PR]: 0.55, [BO]: 0.55, [SE]: 0.6, [SA]: 0.6, [DE]: 0.3, [CO]: 0.4, [MO]: 0.3, [CU]: 0.15, [TU]: 0.35, [CI]: 0.5, [VO]: 0.2, [AR]: 0.45, [LA]: 0.5, [RI]: 0.4, [CT]: 0.4, [PF]: 0.22 };
+heredarDensidad(DENSIDAD);
 /** Animales salvajes de la zona: 1 o 2 por celda, siempre los mismos. `cazados` = claves cazadas (y hasta cuándo). */
 export function salvajesEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number, cazados?: { get(clave: string): number | undefined }, ahora = 0): Salvaje[] {
   const out: Salvaje[] = [];

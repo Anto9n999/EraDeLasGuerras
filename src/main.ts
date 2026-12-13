@@ -2091,7 +2091,7 @@ function ponerSitio(x: number, y: number) {
   cam.x = estado.rey.x; cam.y = estado.rey.y;
   void abrirFundar();
 }
-const FUNDABLE = new Set<number>([T.PRADERA, T.SABANA, T.BOSQUE, T.COLINA, T.DESIERTO, T.TUNDRA, T.SELVA, T.ARENA, T.VOLCAN]);
+const FUNDABLE = new Set<number>([T.PRADERA, T.SABANA, T.BOSQUE, T.COLINA, T.DESIERTO, T.TUNDRA, T.SELVA, T.ARENA, T.VOLCAN, T.TAIGA, T.ESTEPA, T.TIERRAS_ROJAS]);
 function motivoNoFundable(): string | null {
   if (estado.ciudad) return 'Ya eres rey de ' + estado.ciudad.nombre + '.';
   const x = Math.floor(estado.rey.x), y = Math.floor(estado.rey.y);
@@ -2115,7 +2115,7 @@ function valorarSitio(cx: number, cy: number) {
       if (d <= R + 4 && M.esAgua(t) && t !== T.CASCADA) agua = true;
       if (d > R) continue;
       n++;
-      if (t === T.PRADERA || t === T.SABANA) cultivo++;
+      if (t === T.PRADERA || t === T.SABANA || t === T.ESTEPA) cultivo++;
       if (t === T.BOSQUE || t === T.SELVA) bosque++;
       if (t === T.COLINA || t === T.MONTANA || t === T.CUMBRE) piedra++;
       if (t === T.MONTANA || t === T.CUMBRE || t === T.VOLCAN) hierro++;

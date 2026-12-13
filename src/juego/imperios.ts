@@ -34,7 +34,7 @@ export const RESPONSABLE = IMPERIOS.find((i) => i.oleadas)!;
 
 // ---------------- Ubicación en el mundo ----------------
 export interface Poblado { nombre: string; x: number; y: number; capital: boolean }
-const FUNDABLE = new Set<number>([T.PRADERA, T.SABANA, T.BOSQUE, T.COLINA, T.DESIERTO, T.TUNDRA, T.SELVA, T.ARENA]);
+const FUNDABLE = new Set<number>([T.PRADERA, T.SABANA, T.BOSQUE, T.COLINA, T.DESIERTO, T.TUNDRA, T.SELVA, T.ARENA, T.TAIGA, T.ESTEPA, T.TIERRAS_ROJAS]);
 const sitioBueno = (x: number, y: number, r: number) => {
   for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (!FUNDABLE.has(M.tipoEn(x + i, y + j))) return false;
   return true;

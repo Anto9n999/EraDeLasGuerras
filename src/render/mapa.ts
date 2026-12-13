@@ -37,7 +37,7 @@ const ROCA_GRIS = mk('#8f8579', '#5e554c', '#b9afa0', '#2f2a25');
 const ROCA_NIEVE = mk('#9aa6b4', '#66707e', '#e6eef6', '#2f343c');
 const ROCA_VOLCAN = mk('#5a4640', '#3a2c28', '#7d655c', '#1e1513');
 function rocaDe(suelo: number, nivel: number): Roca {
-  if (suelo === T.DESIERTO || suelo === T.ARENA || suelo === T.SABANA) return ROCA_ARENISCA;
+  if (suelo === T.DESIERTO || suelo === T.ARENA || suelo === T.SABANA || suelo === T.TIERRAS_ROJAS) return ROCA_ARENISCA;
   if (suelo === T.CUMBRE || suelo === T.GLACIAR) return ROCA_NIEVE;
   if (suelo === T.VOLCAN) return ROCA_VOLCAN;
   if (suelo === T.MONTANA || suelo === T.TUNDRA || nivel >= 4) return ROCA_GRIS;
@@ -287,6 +287,10 @@ function spriteDe(tipo: number, x: number, y: number): HTMLCanvasElement | null 
     case T.GLACIAR: return h < 0.1 ? deco.nieve : null;
     case T.COLINA: return h < 0.04 ? deco.arbol : h < 0.1 ? deco.mata : h < 0.2 ? deco.hierba : h < 0.24 ? deco.flores : null;
     case T.DESIERTO: return h < 0.025 ? deco.cactus : h < 0.05 ? deco.piedras : h < 0.07 ? deco.hierbaSeca : null;
+    case T.TAIGA: return h < 0.1 ? deco.pino : h < 0.16 ? deco.helecho : h < 0.22 ? deco.piedras : null;
+    case T.ESTEPA: return h < 0.015 ? deco.arbol : h < 0.25 ? deco.hierbaSeca : h < 0.28 ? deco.mata : null;
+    case T.MANGLAR: return h < 0.18 ? deco.selva : h < 0.4 ? deco.juncos : null;
+    case T.TIERRAS_ROJAS: return h < 0.03 ? deco.cactus : h < 0.1 ? deco.roca : h < 0.16 ? deco.piedras : null;
     case T.SABANA: return h < 0.04 ? deco.acacia : h < 0.22 ? deco.hierbaSeca : h < 0.25 ? deco.mata : null;
     case T.CIENAGA: return h < 0.3 ? deco.juncos : h < 0.36 ? deco.mata : null;
     case T.VOLCAN: return h < 0.06 ? deco.roca : h < 0.14 ? deco.piedras : null;

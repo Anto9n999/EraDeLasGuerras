@@ -125,3 +125,17 @@ describe('ríos, lagos y nieve (v0.18)', () => {
     }
   });
 });
+
+describe('biomas nuevos (v1.4)', () => {
+  it('aparecen lejos del inicio y nunca cerca de él', () => {
+    const nuevos: number[] = [M.T.TAIGA, M.T.ESTEPA, M.T.MANGLAR, M.T.TIERRAS_ROJAS];
+    const vistos = new Set<number>();
+    const [ix, iy] = M.inicio();
+    for (let j = 0; j < 100; j++) for (let i = 0; i < 100; i++) {
+      const x = 400 + i * 320, y = 400 + j * 320, t = M.tipoEn(x, y);
+      if (nuevos.includes(t)) { vistos.add(t); if (Math.hypot(x - M.BASE / 2, y - M.BASE / 2) < 5200) throw new Error(`bioma nuevo cerca del inicio ${x},${y} ini ${ix},${iy}`); }
+    }
+    for (const t of nuevos) expect(vistos.has(t), M.NOMBRE_TIPO[t]).toBe(true);
+  });
+  it('heredan terreno de sus hermanos', () => { expect(M.ampliarTerreno([M.T.BOSQUE])).toContain(M.T.TAIGA); expect(M.ampliarTerreno([M.T.LAGO])).toEqual([M.T.LAGO]); });
+});

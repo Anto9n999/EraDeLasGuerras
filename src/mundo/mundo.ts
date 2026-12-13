@@ -17,16 +17,18 @@ export const T = {
   PROFUNDO: 0, COSTA: 1, LAGO: 2, RIO: 3, ARENA: 4, PRADERA: 5, BOSQUE: 6, SELVA: 7, COLINA: 8,
   MONTANA: 9, CUMBRE: 10, DESIERTO: 11, SABANA: 12, TUNDRA: 13, CIENAGA: 14, VOLCAN: 15, GLACIAR: 16, ARRECIFE: 17,
   ACANTILADO: 18, ESCALERA: 19, CASCADA: 20,
+  // v1.4: biomas nuevos (solo lejos del inicio del jugador)
+  TAIGA: 21, ESTEPA: 22, MANGLAR: 23, TIERRAS_ROJAS: 24,
 } as const;
-export const NUM_TIPOS = 21;
+export const NUM_TIPOS = 25;
 
 export const NOMBRE_TIPO = [
   'Océano', 'Aguas costeras', 'Lago', 'Río', 'Playa', 'Pradera', 'Bosque', 'Selva', 'Colinas',
   'Montaña', 'Cumbre', 'Desierto', 'Sabana', 'Tundra', 'Ciénaga', 'Tierra volcánica', 'Glaciar', 'Arrecife',
-  'Acantilado', 'Rampa', 'Cascada',
+  'Acantilado', 'Rampa', 'Cascada', 'Taiga', 'Estepa', 'Manglar', 'Tierras rojas',
 ];
 /** Multiplicador de velocidad a pie (0 = infranqueable). */
-export const VELOCIDAD = [0, 0, 0, 0.35, 0.9, 1, 0.75, 0.6, 0.85, 0.6, 0.45, 0.8, 0.95, 0.8, 0.5, 0.7, 0, 0, 0, 0.75, 0];
+export const VELOCIDAD = [0, 0, 0, 0.35, 0.9, 1, 0.75, 0.6, 0.85, 0.6, 0.45, 0.8, 0.95, 0.8, 0.5, 0.7, 0, 0, 0, 0.75, 0, 0.7, 0.95, 0.55, 0.8];
 export const esAgua = (t: number) => t <= 3 || t === T.ARRECIFE || t === T.CASCADA;
 
 // ---------------- Dimensiones ----------------
@@ -352,10 +354,34 @@ export function lagoEn(x: number, y: number, h: number) {
   return !Number.isNaN(best) && h < best - 0.05 + (fbm(x / 9, y / 9, S + 30, 2) - 0.5) * 0.2 ? best : NaN;
 }
 
+/** v1.4: cada bioma nuevo hereda la vida (fauna, flora, nidos) de sus biomas «hermanos». */
+export const HERMANOS: Record<number, number[]> = {
+  [T.TAIGA]: [T.BOSQUE, T.TUNDRA], [T.ESTEPA]: [T.PRADERA, T.SABANA], [T.MANGLAR]: [T.CIENAGA, T.SELVA], [T.TIERRAS_ROJAS]: [T.DESIERTO, T.COLINA],
+};
+export function ampliarTerreno(l: number[]): number[] {
+  const out = [...l];
+  for (const [nuevo, base] of Object.entries(HERMANOS)) if (!out.includes(+nuevo) && base.some((b) => l.includes(b))) out.push(+nuevo);
+  return out;
+}
+export function heredarDensidad(d: Record<number, number>) {
+  for (const [nuevo, base] of Object.entries(HERMANOS)) { const v = base.map((b) => d[b]).filter((x) => x !== undefined); if (v.length) d[+nuevo] = v.reduce((a, b) => a + b, 0) / v.length; }
+}
 /** Bioma de una casilla de tierra. */
 // NIEVE (v0.18): solo en los POLOS (glaciar y tundra, por latitud) y en las cumbres MUY altas (nivel ≥ NIVEL_NIEVE).
 export const NIVEL_NIEVE = 10;
+/** v1.4: biomas nuevos, solo a más de 5200 casillas del inicio (el mapa aprobado del jugador no cambia). */
 function bioma(x: number, y: number, nivel: number, c: number): number {
+  const b = biomaBase(x, y, nivel, c);
+  if (Math.hypot(x - BASE / 2, y - BASE / 2) < 5200) return b;
+  const t = temperatura(x, y, nivel), h = humedad(x, y), n2 = fbm(x / 90, y / 90, S + 50, 2);
+  if (b === T.BOSQUE && t < 0.42) return T.TAIGA;
+  if (b === T.TUNDRA && n2 > 0.62) return T.TAIGA;
+  if (b === T.PRADERA && h < 0.5 && t > 0.3 && t < 0.7) return T.ESTEPA;
+  if (b === T.CIENAGA || (nivel <= 1 && b === T.SELVA && n2 > 0.45)) return T.MANGLAR;
+  if ((b === T.DESIERTO && n2 > 0.5) || (b === T.COLINA && t > 0.6 && h < 0.4)) return T.TIERRAS_ROJAS;
+  return b;
+}
+function biomaBase(x: number, y: number, nivel: number, c: number): number {
   const polar = temperatura(x, y, 0); // frío solo por latitud
   if (polar < -0.06) return T.GLACIAR;
   if (nivel >= NIVEL_NIEVE) return T.CUMBRE;
@@ -513,7 +539,7 @@ const fuera = (x: number, y: number) => x < 0 || y < 0 || x >= ANCHO || y >= ALT
 export const REBROTE = 20 * 60 * 1000;
 const talados = new Map<number, number>();
 const claveCasilla = (x: number, y: number) => y * ANCHO + x;
-export const esArbolado = (t: number) => t === T.BOSQUE || t === T.SELVA;
+export const esArbolado = (t: number) => t === T.BOSQUE || t === T.SELVA || t === T.TAIGA || t === T.MANGLAR;
 /** Tala la casilla (si es bosque o selva). Devuelve true si había árbol. */
 export function talar(x: number, y: number, ahora = Date.now()) {
   x = Math.floor(x); y = Math.floor(y);
@@ -568,6 +594,7 @@ const PREFIJO: Partial<Record<number, string>> = {
   [T.PRADERA]: 'Llanos de', [T.BOSQUE]: 'Bosque de', [T.SELVA]: 'Selva de', [T.DESIERTO]: 'Desierto de', [T.SABANA]: 'Sabana de',
   [T.TUNDRA]: 'Tundra de', [T.MONTANA]: 'Montes de', [T.CUMBRE]: 'Picos de', [T.COLINA]: 'Colinas de', [T.CIENAGA]: 'Ciénaga de',
   [T.VOLCAN]: 'Volcanes de', [T.GLACIAR]: 'Hielos de', [T.ARENA]: 'Costa de', [T.LAGO]: 'Lago', [T.RIO]: 'Vega de',
+  [T.TAIGA]: 'Taiga de', [T.ESTEPA]: 'Estepa de', [T.MANGLAR]: 'Manglar de', [T.TIERRAS_ROJAS]: 'Tierras rojas de',
 };
 export interface Nombre { texto: string; x: number; y: number; tipo: 'mar' | 'lugar' }
 let nombresCache: Nombre[] | null = null;

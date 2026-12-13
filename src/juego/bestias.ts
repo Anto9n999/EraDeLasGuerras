@@ -1,6 +1,6 @@
 // Bestiario y domesticación: especies, nidos por bioma, el establo del jugador (criadero), la incubadora y las crías.
 // Funciones puras (sin DOM). El combate contra las bestias salvajes y la captura viven en combate.ts.
-import { azar, T } from '../mundo/mundo';
+import { azar, T, ampliarTerreno } from '../mundo/mundo';
 import type { Economia } from './economia';
 import { activo, eraDe } from './economia';
 import { plazasExtraCriaderoEra, ritmoIncubadoraEra } from './mejorasEra';
@@ -156,6 +156,7 @@ export const MULT_RAREZA = [1, 1.3, 1.7];
 export const COLOR_RAREZA = ['#e8e0cc', '#7fc4ff', '#f2c230'];
 
 /** Especies que pueden anidar en un tipo de casilla. */
+for (const e of Object.keys(DEFE) as Especie[]) DEFE[e].terreno = ampliarTerreno(DEFE[e].terreno);
 export const especiesDe = (tipo: number): Especie[] => ESPECIES.filter((e) => DEFE[e].terreno.includes(tipo));
 /** Peso total de un terreno: con poco peso (solo dragones, por ejemplo) hay muy pocos nidos. */
 export const pesoTerreno = (tipo: number) => especiesDe(tipo).reduce((a, e) => a + DEFE[e].peso, 0);

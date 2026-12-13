@@ -228,3 +228,8 @@ WASD/flechas mover (Mayús correr) · Espacio/J espadazo y talar · E capturar/c
 ### v1.4.0-rc.5 — Contactos encubiertos y teatro
 - `juego/ofertas.ts` (+test): imperios NO hostiles con relación ≥25 o pacto ofrecen en secreto (en el diálogo Imperios): comprar ingredientes (contrabando), encargos (entregas ingredientes → oro + relación) y un mapa secreto que descubre otro imperio. Enfriamiento 10 min (mapa: una vez).
 - Edificio `teatro` (único, con MEJORAS.teatro + 5 dibujos): ánimo +6×valor y las fiestas de la tarde dan más oro; los vecinos lo usan como sitio de fiesta preferido.
+
+### v1.4.0-rc.6/rc.7 — Mapa con más agua y 4 biomas nuevos
+- `continente()` resta canales/estrechos (ruido en cresta, `wI`) a más de 3500-7500 casillas del inicio: ~48 % tierra (antes ~57 %), continentes más separados. Zona del inicio intacta. POSICIONES de imperios.ts REGENERADAS dos veces (cada vez que cambia el mapa o los biomas fundables: temp. test que escribe pos.json con `buscarPoblados`).
+- Biomas nuevos (solo a >5200 casillas de BASE/2): Taiga (21), Estepa (22), Manglar (23), Tierras rojas (24). `M.HERMANOS/ampliarTerreno/heredarDensidad`: fauna, flora y nidos de bestias heredan de los biomas «hermanos» (taiga←bosque/tundra, estepa←pradera/sabana, manglar←ciénaga/selva, tierras rojas←desierto/colina). Dibujo: tiles + decoraciones reutilizadas (sin sprites propios aún). Taiga y manglar cuentan como arbolado (talar).
+- Pendiente: animales y plantas EXCLUSIVOS de los biomas nuevos (ahora solo heredan), sprites propios de árbol de taiga/manglar, ver los biomas en la minimapa con colores propios (ya usan COLOR_TIPO).

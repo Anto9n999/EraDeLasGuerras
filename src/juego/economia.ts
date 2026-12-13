@@ -95,7 +95,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   casa: { nombre: 'Casa', desc: 'Aloja a 8 ciudadanos. Cada ciudadano paga impuestos en oro.', coste: { madera: 30 }, obra: 8, trabajadores: 0, vivienda: 8 },
   granja: {
     nombre: 'Granja', desc: 'Produce comida. Rinde más en pradera y sabana.', coste: { madera: 40 }, obra: 12, trabajadores: 4,
-    produce: { r: 'comida', porMin: 42, terreno: [T.PRADERA, T.SABANA], radio: 3, modo: 'fertil' },
+    produce: { r: 'comida', porMin: 42, terreno: [T.PRADERA, T.SABANA, T.ESTEPA], radio: 3, modo: 'fertil' },
   },
   aserradero: {
     nombre: 'Aserradero', desc: 'Corta madera. Necesita bosque o selva cerca.', coste: { madera: 50, piedra: 15 }, obra: 14, trabajadores: 4,
@@ -121,11 +121,11 @@ export const DEF: Record<TipoEd, DefEd> = {
   muralla: { nombre: 'Muralla', desc: 'Rodea tu territorio con una muralla con puertas: +60 de defensa por nivel y las hordas saquean la mitad.', coste: { piedra: 800, madera: 200, hierro: 100 }, obra: 40, trabajadores: 2, era: 2, unico: true },
   mina_carbon: {
     nombre: 'Mina de carbón', desc: 'Saca carbón: lo queman las máquinas de vapor (forjas, fábricas, latonerías). Mejor junto a colinas, montañas o ciénagas. Contamina.', coste: { madera: 300, piedra: 200, hierro: 80 }, obra: 26, trabajadores: 5, era: 3,
-    produce: { r: 'carbon', porMin: 14, terreno: [T.COLINA, T.MONTANA, T.CIENAGA, T.VOLCAN], radio: 4, modo: 'cerca' },
+    produce: { r: 'carbon', porMin: 14, terreno: [T.COLINA, T.MONTANA, T.CIENAGA, T.VOLCAN, T.MANGLAR], radio: 4, modo: 'cerca' },
   },
   mina_cobre: {
     nombre: 'Mina de cobre', desc: 'Saca cobre (para el latón). Mejor junto a desiertos, sabanas, colinas o montañas.', coste: { madera: 300, piedra: 200, hierro: 80 }, obra: 26, trabajadores: 5, era: 3,
-    produce: { r: 'cobre', porMin: 12, terreno: [T.DESIERTO, T.SABANA, T.COLINA, T.MONTANA], radio: 4, modo: 'cerca' },
+    produce: { r: 'cobre', porMin: 12, terreno: [T.DESIERTO, T.SABANA, T.COLINA, T.MONTANA, T.TIERRAS_ROJAS], radio: 4, modo: 'cerca' },
   },
   latoneria: { nombre: 'Latonería', desc: 'Funde cobre con carbón: 8 de latón por minuto y nivel (gasta 8 de cobre y 4 de carbón). Contamina.', coste: { piedra: 400, hierro: 200, cobre: 60 }, obra: 30, trabajadores: 5, era: 3 },
   taller: { nombre: 'Taller mecánico', desc: 'Construye catapultas de vapor y pone filtros: −20 % de contaminación por nivel.', coste: { madera: 300, piedra: 300, hierro: 150, laton: 40 }, obra: 30, trabajadores: 4, era: 3 },

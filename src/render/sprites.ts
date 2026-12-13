@@ -6,6 +6,7 @@ export const TS = 16; // píxeles por casilla
 export const COLOR_TIPO = [
   '#245ca0', '#3a7cc4', '#3e86cc', '#4690d4', '#ecd99a', '#7cc456', '#4e9a40', '#3a8034', '#98bc5e',
   '#a39684', '#eef3f8', '#e8cf86', '#c9c068', '#bccab4', '#6a8a4e', '#5e4a44', '#dcefff', '#58b4c8', '#a8744e', '#c9c2b4', '#bfe6ff',
+  '#2f5f45', '#b8b070', '#4a6a3a', '#b8623a',
 ];
 
 export function lienzo(w: number, h: number) {
@@ -63,6 +64,10 @@ const MOTIVOS: Record<number, Motivo> = {
   [T.CIENAGA]: (ctx, r) => { motas(['#3f5735', '#62804f'], 10)(ctx, r, 0); const x = Math.floor(r(40) * 9), y = Math.floor(r(41) * 11); px(ctx, '#4d7470', x, y, 6, 3); px(ctx, '#6a9590', x + 1, y, 3, 1); },
   [T.VOLCAN]: (ctx, r, v) => { motas(['#433430', '#6a524b'], 12)(ctx, r, 0); if (v === 3) { px(ctx, '#e0562a', 4, 7, 5, 1); px(ctx, '#ffb347', 6, 7, 2, 1); px(ctx, '#e0562a', 8, 8, 3, 1); } },
   [T.GLACIAR]: (ctx, r) => { motas(['#c3e0ee', '#f4fbff'], 8)(ctx, r, 0); const x = Math.floor(r(3) * 8); px(ctx, '#a9cddf', x, 8, 5, 1); px(ctx, '#a9cddf', x + 5, 9, 3, 1); },
+  [T.TAIGA]: (ctx, r) => { motas(['#27503a', '#3a6e50'], 10)(ctx, r, 0); const x = Math.floor(r(40) * 10), y = Math.floor(r(41) * 12); px(ctx, '#e8f0ee', x, y, 3, 1); },
+  [T.ESTEPA]: (ctx, r) => { motas(['#a8a45a', '#c8c27a'], 10)(ctx, r, 0); for (let i = 0; i < 4; i++) { const x = Math.floor(r(i) * 15), y = Math.floor(r(i + 6) * 13) + 2; px(ctx, '#8a8640', x, y, 1, 2); } },
+  [T.MANGLAR]: (ctx, r) => { motas(['#3a5a34', '#58784a'], 10)(ctx, r, 0); const x = Math.floor(r(40) * 9), y = Math.floor(r(41) * 11); px(ctx, '#3f6a60', x, y, 6, 3); px(ctx, '#5a8a78', x + 1, y, 3, 1); },
+  [T.TIERRAS_ROJAS]: (ctx, r) => { motas(['#a8522e', '#c8724a'], 10)(ctx, r, 0); const y = Math.floor(r(40) * 12) + 2; px(ctx, '#d89a6a', 0, y, 16, 1); px(ctx, '#8a3e22', 0, y + 1, 16, 1); },
   [T.ARRECIFE]: (ctx, r) => { motas(['#e98a9a', '#f6f2e0', '#3e9bb0'], 12)(ctx, r, 0); },
 };
 

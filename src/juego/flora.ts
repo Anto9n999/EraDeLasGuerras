@@ -2,7 +2,7 @@
 // por semilla, como la fauna). Cada uno da algo con sentido: se recoge con E, va a la mochila y sirve para cocinar platos y
 // preparar pociones que usa el Rey (curar, correr, golpear más fuerte…) o mejoras de comida para toda la ciudad.
 // La fauna también da objetos (caza y granja). Funciones puras (sin DOM): el dibujo está en render/flora.ts.
-import { azar, T } from '../mundo/mundo';
+import { azar, T, ampliarTerreno, heredarDensidad } from '../mundo/mundo';
 import { FAUNA, type IdFauna } from './fauna';
 
 // ---------------- Objetos ----------------
@@ -165,7 +165,7 @@ export interface DefPlanta {
 }
 const { PRADERA: PR, BOSQUE: BO, SELVA: SE, COLINA: CO, MONTANA: MO, CUMBRE: CU, DESIERTO: DE, SABANA: SA, TUNDRA: TU, CIENAGA: CI, VOLCAN: VO, ARENA: AR, LAGO: LA, RIO: RI } = T;
 const P = (nombre: string, forma: Forma, terreno: number[], peso: number, da: [IdItem, number], regrow: number, c1: string, c2: string, desc: string, extra?: DefPlanta['extra']): DefPlanta =>
-  ({ nombre, forma, terreno, peso, da, regrow, c1, c2, desc, extra });
+  ({ nombre, forma, terreno: ampliarTerreno(terreno), peso, da, regrow, c1, c2, desc, extra });
 
 export const PLANTAS = {
   margarita: P('Margarita', 'flor', [PR, BO, CO], 10, ['flor_blanca', 1], 5, '#ffffff', '#f2c230', 'Flor común: base de infusiones.'),
@@ -204,6 +204,7 @@ export const IDS_PLANTAS = Object.keys(PLANTAS) as IdPlanta[];
 export const CELDA_FLORA = 6;
 export interface PlantaMapa { clave: string; id: IdPlanta; x: number; y: number }
 const DENSIDAD: Record<number, number> = { [PR]: 0.5, [BO]: 0.5, [SE]: 0.55, [CO]: 0.4, [MO]: 0.22, [CU]: 0.08, [DE]: 0.22, [SA]: 0.45, [TU]: 0.22, [CI]: 0.5, [VO]: 0.12, [AR]: 0.2, [LA]: 0.35, [RI]: 0.3 };
+heredarDensidad(DENSIDAD);
 export function plantaEn(tipo: number, r: number): IdPlanta | null {
   const c = IDS_PLANTAS.filter((id) => (PLANTAS[id].terreno as number[]).includes(tipo));
   const total = c.reduce((a, id) => a + PLANTAS[id].peso, 0);
