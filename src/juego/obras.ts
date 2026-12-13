@@ -32,6 +32,8 @@ export function limpiar(c?: Carga): Carga | undefined {
 }
 export function sitios(e: Economia, ciudad: Ciudad): Sitio[] {
   const l: Sitio[] = e.edificios.filter((b) => b.obra > 0).map((b) => ({ id: b.id, x: b.x + 1, y: b.y + 2.2, falta: b.falta, obra: b.obra }));
+  // v0.53: reparaciones (mantenimiento.ts): como una obra pequeña, sin parar el edificio
+  for (const b of e.edificios) if (b.obra <= 0 && b.repara) l.push({ id: b.id, x: b.x + 1, y: b.y + 2.2, falta: b.repara.falta, obra: Math.max(0.01, b.repara.t) });
   if (ciudad.mejora) l.push({ id: ID_CASTILLO, x: ciudad.x + 0.5, y: ciudad.y + 1.5, falta: ciudad.mejora.falta, obra: ciudad.mejora.obra });
   return l;
 }
@@ -68,7 +70,7 @@ export function actualizarObreros(e: Economia, ciudad: Ciudad, dt: number, vel =
     const f = { ...(s.falta ?? {}) };
     for (const r of RECURSOS) if (c[r]) f[r] = (f[r] ?? 0) - c[r]!;
     const lim = limpiar(f);
-    if (s.id === ID_CASTILLO) { if (ciudad.mejora) ciudad.mejora.falta = lim; } else { const b = e.edificios.find((x) => x.id === s.id); if (b) b.falta = lim; }
+    if (s.id === ID_CASTILLO) { if (ciudad.mejora) ciudad.mejora.falta = lim; } else { const b = e.edificios.find((x) => x.id === s.id); if (b) { if (b.obra > 0 || !b.repara) b.falta = lim; else b.repara.falta = lim; } }
     s.falta = lim;
   };
   const paso = vel * dt;

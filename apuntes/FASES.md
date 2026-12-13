@@ -168,6 +168,11 @@ CÓMO USARLO
          del grito, «Créditos» en la pantalla de inicio. Todas las
          fases del bloc están hechas.
 
+  v0.53: MANTENIMIENTO. Granjas, aserraderos, canteras y minas se gastan
+         con el uso; pasada la mitad producen menos (hasta −40 %). Al 60 % se
+         encarga la reparación: los materiales salen del almacén, los obreros
+         los llevan y lo arreglan allí (se ven grietas y una llave inglesa).
+
   v0.52: TROFEOS DE BESTIAS. Las bestias salvajes derrotadas dejan
          escamas, colmillos, cuero y a veces ámbar o fósiles (las capturadas
          no). Con ellos se fabrica equipo del Rey: lanza de colmillos,

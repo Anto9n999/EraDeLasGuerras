@@ -8,6 +8,7 @@ import * as TP from './juego/transportistas';
 import * as TR from './juego/transporte';
 import * as MC from './juego/mercantes';
 import * as TF from './juego/trofeos';
+import * as MT from './juego/mantenimiento';
 import { LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H, ESCALA_BESTIA, escalaMontura, ESCALA_FLORA } from './juego/escalas';
 import { T } from './mundo/mundo';
 await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de calcular el punto de inicio
@@ -2870,6 +2871,12 @@ function avanzarCastillo(dt: number) {
   if (ahora !== antes) setTimeout(() => avisar(`👑 ¡Te nombran ${ahora}!`, 'bien'), 1200);
   firmaPanel = '';
 }
+/** v0.53: estado de mantenimiento de un edificio. */
+function textoDesgaste(b: E.Edificio) {
+  const d = Math.round(b.desgaste ?? 0), f = Math.round((1 - MT.factorDesgaste(b)) * 100);
+  if (b.repara) { const falta = b.repara.falta && OB.limpiar(b.repara.falta); return `🔧 En reparación: ${falta ? `los obreros traen ${textoRec(falta)}` : OB.trabajando(estado.eco, b.id) ? 'los obreros lo están arreglando' : 'esperando a los obreros'}`; }
+  return `🔧 Desgaste: ${d} %${f > 0 ? ` · produce un ${f} % menos` : ''}${d >= MT.UMBRAL_REPARAR ? ' · ⚠ faltan materiales para repararlo' : d >= 40 ? ' · pronto habrá que repararlo' : ''}`;
+}
 /** v0.47: lo que espera en la puerta del edificio a que se lo lleve un transportista. */
 function textoStock(b: E.Edificio) {
   const r = TP.recursoEd(b)!, n = Math.floor(b.stock ?? 0), va = (estado.eco.transportistas ?? []).some((t) => t.obj === b.id && t.estado === 'va');
@@ -3004,7 +3011,7 @@ function pintarPanel() {
   p.hidden = false;
   // progreso de obra (sin repintar todo)
   if (estado.ciudad?.mejora) { const m = estado.ciudad.mejora, bar = document.getElementById('obra-barra-c'), oe = document.getElementById('obra-estado-c'); if (bar) bar.style.width = `${Math.round((1 - m.obra / m.obraTotal) * 100)}%`; if (oe) oe.textContent = textoObra(OB.ID_CASTILLO, m.falta); }
-  if (b && b.obra <= 0) { const st = document.getElementById('ed-stock'); if (st) st.textContent = textoStock(b); }
+  if (b && b.obra <= 0) { const st = document.getElementById('ed-stock'); if (st) st.textContent = textoStock(b); const dg = document.getElementById('ed-desgaste'); if (dg) dg.textContent = textoDesgaste(b); }
   if (b && b.obra > 0) { const bar = document.getElementById('obra-barra'); if (bar) bar.style.width = `${Math.round((1 - b.obra / b.obraTotal) * 100)}%`; const oe = document.getElementById('obra-estado'); if (oe) oe.textContent = textoObra(b.id, b.falta); }
   const ef = E.eficiencia(eco);
   let firma: string;
@@ -3030,6 +3037,7 @@ function pintarPanel() {
     else {
       if (b.yac) { const v = b.yac as unknown as MN.VetaMina, rest = MN.quedan(estado.minas, v), cer = estado.minas.cerradas[b.id]; cuerpo += `<div class="dato">${MN.INFO[v.kind].icono} <b>${MN.INFO[v.kind].nombre}</b> · ${MN.RIQUEZA[v.riq]} · profundidad ${MN.PROFUNDIDAD(b.nivel)} m</div><div class="dato" style="color:${(eco.picosMin?.[b.id] ?? 0) >= (b.asig ?? 0) ? '#9fdc7a' : '#ffcf9a'}">⛏ Picos de minero <b>${eco.picosMin?.[b.id] ?? 0} / ${b.asig ?? 0}</b> · cada minero necesita un ${MI.PICOS[MI.MINERALES[v.kind].tier].nombre.toLowerCase()} o mejor (se fabrican en la Mochila, U)</div><div class="dato">Reserva <b>${Math.floor(rest)} / ${MN.reservaDe(v.riq)}</b> · extrae <b>${(MN.produccionMina(b.nivel, v, E.eraDe(eco)) * E.efEd(eco, b) * E.logistica(eco, c, b)).toFixed(1)}/min</b> · puntales <b>${MN.puntales(b.nivel).toFixed(1)} madera/min</b></div>${cer ? `<div class="dato" style="color:#ff8a70">💥 Galería cerrada ${Math.ceil(cer)} s</div>` : rest <= 0 ? '<div class="dato" style="color:#ff8a70">⛏ Yacimiento agotado: puedes demolerla.</div>' : ''}`; }
       if (TP.recursoEd(b)) cuerpo += `<div class="dato" id="ed-stock">${textoStock(b)}</div>`;
+      if (MT.seGasta(b)) cuerpo += `<div class="dato" id="ed-desgaste">${textoDesgaste(b)}</div>`;
       if (d.produce) cuerpo += `<div class="dato">Produce <b>${prod.toFixed(1)} ${E.NOMBRE_RECURSO[d.produce.r].toLowerCase()}/min</b></div><div class="dato">Terreno <b>${Math.round(b.factor * 100)}%</b> · eficiencia <b>${Math.round(ef * 100)}%</b></div>`;
       if (d.vivienda) cuerpo += `<div class="dato">Aloja <b>${d.vivienda * b.nivel}</b> ciudadanos</div>`;
       if (E.lenaCasa(b) > 0) cuerpo += `<div class="dato" style="color:${E.sinLena(eco) ? '#ff9a80' : '#9cd8ff'}">❄ Invierno: gasta <b>${E.lenaCasa(b).toFixed(2)} madera/min</b> en leña${E.sinLena(eco) ? ' — ¡sin madera pasan frío!' : ''}</div>`;
@@ -3273,6 +3281,7 @@ function actualizar(dt: number) {
     const veh = co ? ME.valorEra('cochera', E.eraDe(estado.eco)) * (1 + 0.25 * (co - 1)) : 1;
     TP.actualizarTransportistas(estado.eco, estado.ciudad, dt, transitable, Math.round(TP.CARGA_T * veh), TP.VEL_T * Math.min(2.5, Math.sqrt(veh)));
     avanzarCastillo(dt); actualizarCaravanas(dt);
+    for (const m of MT.mantener(estado.eco, dt)) avisar(m, 'bien'); // v0.53: desgaste y reparaciones
   }
   if (estado.ciudad)
     for (const a of E.simular(estado.eco, estado.ciudad, dt)) {
@@ -3356,6 +3365,16 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
     ctx.fillRect(x + 4 * k, y - 10 * k, w, 4 * k);
     ctx.fillStyle = '#f2c230';
     ctx.fillRect(x + 4 * k, y - 10 * k, w * (1 - b.obra / b.obraTotal), 4 * k);
+  }
+  if (alfa === 1 && b.obra <= 0 && (b.desgaste ?? 0) >= 50) { // v0.53: grietas y tablones sueltos en edificios gastados
+    const t = Math.min(1, ((b.desgaste ?? 0) - 50) / 50), oy = y + 2 * s - ED_H * k;
+    ctx.fillStyle = `rgba(30,20,10,${0.35 + 0.4 * t})`;
+    ctx.fillRect(x + 8 * k, oy + 20 * k, k, 5 * k); ctx.fillRect(x + 9 * k, oy + 24 * k, 2 * k, k); ctx.fillRect(x + 22 * k, oy + 16 * k, k, 4 * k); ctx.fillRect(x + 21 * k, oy + 19 * k, k, 3 * k);
+  }
+  if (alfa === 1 && b.obra <= 0 && b.repara) { // llave inglesa encima mientras se repara
+    const oy = y + 2 * s - ED_H * k - 6 * k, bote = Math.sin(performance.now() / 250) > 0 ? k : 0;
+    ctx.fillStyle = '#2f2418'; ctx.fillRect(x + 13 * k, oy - bote, 7 * k, 7 * k);
+    ctx.fillStyle = '#aab2bd'; ctx.fillRect(x + 14 * k, oy + k - bote, 5 * k, 5 * k); ctx.fillStyle = '#2f2418'; ctx.fillRect(x + 15 * k, oy + 2 * k - bote, 3 * k, 3 * k);
   }
   if (b.nivel > 1 && b.obra <= 0) {
     for (let i = 0; i < b.nivel - 1; i++) {
