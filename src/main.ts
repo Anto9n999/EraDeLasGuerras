@@ -2,7 +2,7 @@ import * as M from './mundo/mundo';
 import { T } from './mundo/mundo';
 const INICIO = M.inicio();
 import { crearTodo, rey as spritesRey, castillo, TS, habitante, NUM_HABITANTES } from './render/sprites';
-import { crearEdificios, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H } from './render/edificios';
+import { crearEdificios, casaEra, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H } from './render/edificios';
 import { generarVista, vista, dibujarMapa, aPantalla, stats, invalidar, type Camara } from './render/mapa';
 import * as E from './juego/economia';
 import type { TipoEd, Recurso, Coste, Edificio, Ciudad, Economia } from './juego/economia';
@@ -2572,7 +2572,7 @@ function decoEra(x: number, y: number, k: number, era: number) {
   if (era >= 4) { px(1, 4, 5, 14, '#2f2418'); px(2, 5, 3, 13, '#8e4a36'); px(2, 7, 3, 1, '#6e3626'); px(2, 11, 3, 1, '#6e3626'); }
   if (era >= 5) { px(14, 0, 4, 4, '#2f2418'); px(15, 1, 2, 2, '#7fe0ff'); }
 }
-function dibujarEdificio(b: Edificio, alfa = 1) {
+function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
   const s = cam.s;
   const [x, y] = aPantalla(cam, b.x, b.y);
   if (s < 5) {
@@ -2583,10 +2583,10 @@ function dibujarEdificio(b: Edificio, alfa = 1) {
     return;
   }
   const k = s / TS;
-  const spr = b.obra > 0 && b.nivel === 1 ? andamio : spriteEd[b.tipo];
+  const spr = b.obra > 0 && b.nivel === 1 ? andamio : b.tipo === 'casa' ? casaEra[Math.min(4, Math.max(0, era - 1))] : spriteEd[b.tipo];
   ctx.globalAlpha = alfa;
   ctx.drawImage(spr, Math.round(x), Math.round(y + 2 * s - ED_H * k), Math.round(32 * k), Math.round(ED_H * k));
-  if (spr !== andamio && ANTIGUOS.has(b.tipo)) decoEra(x, y + 2 * s - ED_H * k, k, E.eraDe(estado.eco));
+  if (spr !== andamio && b.tipo !== 'casa' && ANTIGUOS.has(b.tipo)) decoEra(x, y + 2 * s - ED_H * k, k, era);
   ctx.globalAlpha = 1;
   const ch = CHIMENEA[b.tipo];
   if (ch && alfa === 1 && b.obra <= 0) humo(x + ch[0] * k, y + 2 * s - ED_H * k + ch[1] * k, k, b.id, ch[2]);
@@ -2695,7 +2695,7 @@ function dibujar() {
   // objetos ordenados por su base (los de abajo tapan a los de arriba)
   const objs: { y: number; f: () => void }[] = [];
   for (const v of ajenas) {
-    if (s >= 2) v.edificios.forEach((e, i) => { if (e.t in E.DEF) objs.push({ y: e.y + 2, f: () => dibujarEdificio({ id: -100 - i, tipo: e.t as TipoEd, x: e.x, y: e.y, nivel: e.n, obra: 0, obraTotal: 1, factor: 1 }) }); });
+    if (s >= 2) v.edificios.forEach((e, i) => { if (e.t in E.DEF) objs.push({ y: e.y + 2, f: () => dibujarEdificio({ id: -100 - i, tipo: e.t as TipoEd, x: e.x, y: e.y, nivel: e.n, obra: 0, obraTotal: 1, factor: 1 }, 1, v.era ?? 1) }); });
     objs.push({ y: v.y + 1.5, f: () => dibujarCastilloAjeno(v) });
   }
   for (const b of estado.eco.edificios) objs.push({ y: b.y + 2, f: () => dibujarEdificio(b) });

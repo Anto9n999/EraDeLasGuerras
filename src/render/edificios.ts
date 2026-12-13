@@ -480,6 +480,58 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
   },
 };
 
+
+/** v1.0.0-rc.8: la casa cambia con la era (0 = Tribal ... 4 = Éter). */
+const CASAS_ERA: ((ctx: Ctx) => void)[] = [
+  // Era Tribal: choza de troncos con tejado de paja y un cráneo de reptil sobre la puerta
+  (ctx) => {
+    sombra(ctx, 5, 36, 24);
+    R(ctx, O, 6, 24, 22, 12); R(ctx, '#8a5a30', 7, 25, 20, 10); R(ctx, '#6b4426', 7, 32, 20, 3);
+    for (let x = 9; x < 27; x += 4) R(ctx, '#a8743e', x, 25, 1, 10);
+    for (let i = 0; i < 16; i++) { const w = Math.round(4 + i * 1.6); R(ctx, O, 17 - w / 2 - 1, 7 + i, w + 2, 1); }
+    for (let i = 0; i < 16; i++) { const w = Math.round(4 + i * 1.6); R(ctx, i % 3 === 0 ? '#c8a838' : '#e0c04a', 17 - w / 2, 8 + i, w, 1); }
+    R(ctx, O, 3, 23, 28, 1);
+    R(ctx, O, 16, 2, 2, 6); R(ctx, '#7d5230', 16, 3, 1, 5);
+    puerta(ctx, 14, 29, 5, 7);
+    R(ctx, O, 13, 25, 7, 4); R(ctx, '#efe2c4', 14, 26, 5, 2); R(ctx, O, 15, 26, 1, 1); R(ctx, O, 17, 26, 1, 1);
+  },
+  // Era del Hierro: la casa de siempre (cal y teja)
+  (ctx) => DIBUJO.casa(ctx),
+  // Era del Vapor: ladrillo, chimenea de humo y tubería de latón
+  (ctx) => {
+    sombra(ctx, 3, 36, 28);
+    muro(ctx, 4, 20, 26, 16, '#b0583c', '#8a3e28');
+    for (let y = 22; y < 34; y += 3) R(ctx, '#8a3e28', 5, y, 24, 1);
+    tejado(ctx, 2, 9, 30, 12, '#4a525c', '#6a727e', '#343a42');
+    R(ctx, O, 22, 1, 6, 11); R(ctx, '#8e4a36', 23, 2, 4, 10); R(ctx, '#6e3626', 23, 5, 4, 1);
+    puerta(ctx, 14, 29, 5, 7);
+    ventana(ctx, 7, 26); ventana(ctx, 24, 26);
+    R(ctx, O, 29, 22, 3, 14); R(ctx, '#d8b040', 30, 23, 1, 13);
+  },
+  // Era Industrial: bloque de dos pisos con balcones y chimenea alta
+  (ctx) => {
+    sombra(ctx, 2, 36, 30);
+    muro(ctx, 3, 14, 28, 22, '#9a4a36', '#7a3626');
+    for (let y = 16; y < 34; y += 3) R(ctx, '#7a3626', 4, y, 26, 1);
+    tejado(ctx, 2, 6, 30, 9, '#3e4650', '#5a6470', '#2a3038');
+    R(ctx, O, 5, 0, 5, 9); R(ctx, '#8e4a36', 6, 1, 3, 8);
+    for (const x of [6, 14, 23]) { ventana(ctx, x, 18); ventana(ctx, x, 26); }
+    R(ctx, O, 5, 23, 7, 2); R(ctx, '#2a2e36', 6, 23, 5, 1); R(ctx, O, 21, 23, 7, 2); R(ctx, '#2a2e36', 22, 23, 5, 1);
+    puerta(ctx, 14, 30, 5, 6);
+  },
+  // Era del Éter: casa blanca con cúpula, cristal flotante y luces azules
+  (ctx) => {
+    sombra(ctx, 3, 36, 28);
+    muro(ctx, 4, 18, 26, 18, '#e6ecf2', '#b4c0cc');
+    R(ctx, '#7fe0ff', 5, 21, 24, 1); R(ctx, '#7fe0ff', 5, 33, 24, 1);
+    R(ctx, O, 7, 8, 20, 11); R(ctx, '#4a5a7a', 8, 9, 18, 9); R(ctx, '#7a8aaa', 9, 9, 16, 2);
+    R(ctx, O, 12, 4, 10, 6); R(ctx, '#4a5a7a', 13, 5, 8, 4); R(ctx, '#7a8aaa', 14, 5, 6, 1);
+    R(ctx, O, 15, 0, 4, 5); R(ctx, '#7fe0ff', 16, 1, 2, 3); R(ctx, '#ffffff', 16, 1, 1, 1);
+    for (const x of [8, 22]) { R(ctx, O, x - 1, 24, 5, 7); R(ctx, '#3a8ad8', x, 25, 3, 5); R(ctx, '#7fe0ff', x, 25, 1, 5); }
+    puerta(ctx, 14, 29, 5, 7);
+  },
+];
+export const casaEra: HTMLCanvasElement[] = [];
 export const spriteEd = {} as Record<TipoEd, HTMLCanvasElement>;
 export let andamio: HTMLCanvasElement;
 export const iconoRecurso = {} as Record<Recurso, string>;
@@ -491,6 +543,7 @@ export function crearEdificios() {
     DIBUJO[t](ctx);
     spriteEd[t] = c;
   }
+  for (const f of CASAS_ERA) { const l = lienzo(ED_W, ED_H); f(l.ctx); casaEra.push(l.c); }
   const { c, ctx } = lienzo(ED_W, ED_H);
   sombra(ctx, 2, 37, 30);
   R(ctx, '#c9a46a', 3, 30, 26, 6);
