@@ -143,6 +143,9 @@ export interface Unidad {
   /** Segundos que le quedan agotada (capturable) y de calma tras recuperarse. */
   agotada?: number; calma?: number;
   rumbo?: { x: number; y: number; t: number };
+  /** v0.40 órdenes tácticas (solo tropas del Rey): punto que defienden y enemigo al que van a por él. */
+  orden?: { x: number; y: number };
+  foco?: number;
 }
 export interface Proyectil { x: number; y: number; tx: number; ty: number; t: number; dur: number; lanza?: boolean; veneno?: boolean; rayo?: boolean }
 export interface Combate {
@@ -416,7 +419,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   }
 
   // --- unidades ---
-  const deRey = c.unidades.filter((u) => u.bando === 'rey');
+  const deRey = c.unidades.filter((u) => u.bando === 'rey' && !u.orden);
   const slots = new Map<number, { x: number; y: number }>();
   deRey.forEach((u, i) => {
     const anillo = Math.floor(i / 8), a = (i % 8) / 8 * Math.PI * 2 + anillo * 0.4;
@@ -440,20 +443,24 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (u.calma! > 0) u.calma! -= dt;
     // objetivo
     let obj: Unidad | 'rey' | null = null, dObj = Infinity;
+    // orden táctica de ataque: va a por ese enemigo esté donde esté (si ya no existe, se olvida la orden)
+    const foco = u.foco !== undefined ? c.unidades.find((e) => e.id === u.foco && e.vida > 0) : undefined;
+    if (u.foco !== undefined && !foco) { delete u.foco; if (u.orden) u.orden = { x: u.x, y: u.y }; }
     const aggro = u.bando === 'rey' ? 8 : u.tipo === 'pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan' || u.tipo === 'dragon_ancestral' ? 18 : u.campamento ? 7 : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5;
     for (const e of c.unidades) {
       if (!hostiles(u.bando, e)) continue;
       const de = dist(u, e);
       if (de < dObj && de < aggro) { obj = e; dObj = de; }
     }
+    if (foco) { obj = foco; dObj = dist(u, foco); }
     if (u.bando !== 'rey' && reyVivo) {
       const dr = dist(u, rey);
       if (dr < aggro && dr < dObj) { obj = 'rey'; dObj = dr; }
     }
     // correa: no alejarse demasiado de su sitio
-    const ancla = u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad : rey) : u.campamento ? campAncla(u, camps) : u.nido ? nidoDe(u) : u.zona ? u.casa ?? null : null;
-    const correa = u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad.radio + 2 : 14) : u.nido || u.zona ? 11 : 16;
-    if (ancla && obj && dist(u, ancla) > correa) obj = null;
+    const ancla = u.bando === 'rey' && u.orden ? u.orden : u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad : rey) : u.campamento ? campAncla(u, camps) : u.nido ? nidoDe(u) : u.zona ? u.casa ?? null : null;
+    const correa = u.bando === 'rey' && u.orden ? 5 : u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad.radio + 2 : 14) : u.nido || u.zona ? 11 : 16;
+    if (ancla && obj && !foco && dist(u, ancla) > correa) obj = null;
     if (u.bando !== 'rey' && (u.campamento || u.nido || u.zona) && !obj && ancla && dist(u, ancla) > 3) u.vida = Math.min(vidaMax(u), u.vida + dt * 4);
 
     let tx: number, ty: number, lento = 1;
@@ -474,6 +481,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         }
       } else { tx = o.x; ty = o.y; }
       u.flip = o.x < u.x;
+    } else if (u.bando === 'rey' && u.orden) {
+      tx = u.orden.x; ty = u.orden.y;
     } else if (u.bando === 'rey') {
       const s = slots.get(u.id)!;
       tx = s.x; ty = s.y;
@@ -696,4 +705,51 @@ export function alistarBestia(c: Combate, b: { id: number; especie: Especie; rar
 }
 export function retirarBestia(c: Combate, id: number) {
   c.unidades = c.unidades.filter((u) => u.bestia !== id);
+}
+
+// ---------------- v0.40: órdenes tácticas ----------------
+const tropaViva = (u: Unidad) => u.bando === 'rey' && u.vida > 0 && !(u.agotada! > 0);
+/** Ids de tus tropas dentro del recuadro (coordenadas del mundo, en cualquier orden). */
+export function tropasEnCaja(c: Combate, x0: number, y0: number, x1: number, y1: number): number[] {
+  const [ax, bx] = x0 < x1 ? [x0, x1] : [x1, x0], [ay, by] = y0 < y1 ? [y0, y1] : [y1, y0];
+  return c.unidades.filter((u) => tropaViva(u) && u.x >= ax && u.x <= bx && u.y >= ay - 0.6 && u.y <= by + 0.6).map((u) => u.id);
+}
+/** La unidad (tuya o enemiga) más cercana al punto, dentro del radio. */
+function masCercana(c: Combate, x: number, y: number, radio: number, vale: (u: Unidad) => boolean): Unidad | null {
+  let mejor: Unidad | null = null, dm = radio;
+  for (const u of c.unidades) {
+    if (!vale(u)) continue;
+    const d = Math.hypot(u.x - x, u.y - 0.5 - y); // el punto de clic suele caer en el cuerpo, medio palmo por encima de los pies
+    if (d < dm) { dm = d; mejor = u; }
+  }
+  return mejor;
+}
+export const tropaEn = (c: Combate, x: number, y: number, radio = 1) => masCercana(c, x, y, radio, tropaViva);
+export const enemigoEn = (c: Combate, x: number, y: number, radio = 1.2) => masCercana(c, x, y, radio, (u) => u.vida > 0 && u.bando !== 'rey');
+/** Manda esas tropas a un punto: se colocan en formación (filas de hasta 5, separadas 1,2 casillas) y lo defienden. */
+export function ordenarMover(c: Combate, ids: number[], x: number, y: number) {
+  const tropas = ids.map((id) => c.unidades.find((u) => u.id === id)).filter((u): u is Unidad => !!u && tropaViva(u));
+  const porFila = Math.min(5, Math.max(1, Math.ceil(Math.sqrt(tropas.length * 1.6))));
+  tropas.forEach((u, i) => {
+    const fila = Math.floor(i / porFila), col = i % porFila, enFila = Math.min(porFila, tropas.length - fila * porFila);
+    u.orden = { x: x + (col - (enFila - 1) / 2) * 1.2, y: y + fila * 1.2 };
+    delete u.foco; delete u.ruta;
+  });
+  return tropas.length;
+}
+/** Manda esas tropas a por un enemigo concreto (lo persiguen; al caer, se quedan donde estén). */
+export function ordenarAtacar(c: Combate, ids: number[], idEnemigo: number) {
+  const e = c.unidades.find((u) => u.id === idEnemigo && u.vida > 0 && u.bando !== 'rey');
+  if (!e) return 0;
+  let n = 0;
+  for (const id of ids) {
+    const u = c.unidades.find((t) => t.id === id);
+    if (!u || !tropaViva(u)) continue;
+    u.foco = e.id; u.orden = { x: e.x, y: e.y }; n++;
+  }
+  return n;
+}
+/** Quita las órdenes tácticas (a esas tropas o a todas): vuelven a seguir al Rey o a defender la ciudad. */
+export function quitarOrdenes(c: Combate, ids?: number[]) {
+  for (const u of c.unidades) if (u.bando === 'rey' && (!ids || ids.includes(u.id))) { delete u.orden; delete u.foco; }
 }

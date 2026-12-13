@@ -252,6 +252,38 @@ function alMensajeRed(m: Mensaje) {
   if (!m.tipo || m.tipo === 'chat') { avisar(`💬 ${m.nombre}: ${m.texto}`, ''); A.sonar('clic', 0.7); return; }
   if (m.tipo === 'dip') recibirDip(m.de, m.nombre, m.datos as AccionDip);
   if (m.tipo === 'tala' && Array.isArray(m.datos)) { const [x, y] = m.datos as number[]; if (M.talar(x, y)) invalidar(x, y); }
+  if (m.tipo === 'jefe-vida' && Array.isArray(m.datos)) {
+    const [clave, frac] = m.datos as [string, number];
+    if (typeof clave === 'string' && LY.aplicarVidaJefe(estado.mil.unidades, clave, frac, C.vidaMax) && !jefeCompartido.has(clave)) {
+      jefeCompartido.add(clave);
+      const j = LY.jefeEn(estado.mil.unidades, clave);
+      avisar(`⚔ ${m.nombre} también lucha contra el ${j ? LY.NOMBRE_JEFE[j.tipo as LY.Jefe] : 'jefe'}: su vida es compartida, ¡entre los dos!`, 'bien');
+    }
+  }
+  if (m.tipo === 'jefe-muerto' && Array.isArray(m.datos)) {
+    const [clave] = m.datos as [string];
+    if (typeof clave !== 'string' || !clave.startsWith('jefe:')) return;
+    if (!LY.jefeVencidoFuera(estado.mil.unidades, clave) && (estado.mil.arrasados[clave] ?? 0) <= Date.now()) {
+      // no estaba peleando: el jefe ha caído igualmente en el mundo compartido (vuelve a la vez para todos)
+      estado.mil.arrasados[clave] = Date.now() + LY.REPONER_JEFE;
+      avisar(`🐉 ${m.nombre} ha vencido a un jefe del mundo.`);
+    }
+  }
+}
+/** v0.40 jefes compartidos: guaridas en las que otro rey también pelea, y lo último que avisé de cada jefe. */
+const jefeCompartido = new Set<string>();
+const vidaJefeAvisada = new Map<string, number>();
+let avisoJefeT = 0;
+function compartirJefes(dt: number) {
+  if (!red.enLinea) return;
+  avisoJefeT -= dt;
+  if (avisoJefeT > 0) return;
+  avisoJefeT = 0.4;
+  for (const u of estado.mil.unidades) {
+    if (!u.campamento?.startsWith('jefe:') || !LY.esJefe(u.tipo)) continue;
+    const frac = Math.max(0, u.vida / C.vidaMax(u));
+    if (LY.avisarVidaJefe(vidaJefeAvisada.get(u.campamento), frac)) { vidaJefeAvisada.set(u.campamento, frac); red.enviar({ tipo: 'jefe-vida', texto: '', datos: [u.campamento, frac] }); }
+  }
 }
 /** v0.26: los árboles talados se comparten con los demás reyes conectados. */
 function avisarTala(x: number, y: number) { if (red.enLinea) red.enviar({ tipo: 'tala', texto: '', datos: [x, y] }); }
@@ -1189,6 +1221,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyX') elegirSitio();
   if (e.code === 'KeyB') alternarMenu();
   if (e.code === 'KeyG') cambiarOrden();
+  if (e.code === 'KeyZ' && !e.repeat) alternarTactico();
   if (e.code === 'KeyE') accion();
   if ((e.code === 'Space' || e.code === 'KeyJ') && !e.repeat) atacarRey();
   if (e.code === 'KeyX' && !e.repeat) hachazo();
@@ -1196,6 +1229,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyL' && !escribiendo()) { abrirLibro(ctxLibro); return; }
   if (e.code === 'KeyC' || e.code === 'Home') irAlRey();
   if (e.code === 'Escape' && pintandoCamino) { alternarCaminos(false); return; }
+  if (e.code === 'Escape' && tactico) { if (selTropas.size) { selTropas.clear(); avisar('Selección vacía. Esc otra vez para salir del modo táctico.'); } else alternarTactico(false); return; }
   if (e.code === 'Escape') { if (eligiendoSitio) elegirSitio(false); else if (colocando) colocando = null; else { seleccionar(null); cerrarMenu(); } }
   if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomObjetivo = Math.min(S_MAX, zoomObjetivo * 1.4);
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomObjetivo = Math.max(S_MIN, zoomObjetivo / 1.4);
@@ -2030,6 +2064,11 @@ canvas.addEventListener('pointerdown', (e) => {
     arrastre = null;
     return;
   }
+  // v0.40 MODO TÁCTICO: clic/recuadro selecciona tropas; clic en el suelo o en un enemigo da la orden (derecho = orden directa)
+  if (tactico && punteros.size === 1 && !colocando && !enInicio && !pintandoCamino) {
+    if (e.button === 2) { ordenTactica(raton, false); arrastre = null; return; }
+    if (e.button === 0) { cajaSel = { x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY }; arrastre = null; return; }
+  }
   // MODO REY = controles de JRPG: clic izquierdo espada, clic derecho hacha (en táctil, tocar un árbol = hacha)
   if (estado.modo === 'rey' && punteros.size === 1 && !colocando && !enInicio) {
     const v = haciaRaton(raton);
@@ -2051,6 +2090,8 @@ canvas.addEventListener('pointermove', (e) => {
   pintarCartel(e.clientX, e.clientY);
   if (!punteros.has(e.pointerId)) return;
   punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (cajaSel && punteros.size === 1) { cajaSel.x1 = e.clientX; cajaSel.y1 = e.clientY; return; }
+  if (punteros.size > 1) cajaSel = null;
   if (pintandoCamino && punteros.size === 1 && !arrastre) {
     const tx = Math.floor(raton.x), ty = Math.floor(raton.y);
     if (borrandoCamino) quitarCamino(tx, ty); else ponerCamino(tx, ty);
@@ -2077,6 +2118,20 @@ canvas.addEventListener('pointermove', (e) => {
 });
 const soltar = (e: PointerEvent) => {
   botonRey = -1;
+  if (cajaSel) {
+    const k = cajaSel; cajaSel = null;
+    punteros.delete(e.pointerId);
+    if (e.type !== 'pointerup') return;
+    if (Math.hypot(k.x1 - k.x0, k.y1 - k.y0) < 8) ordenTactica(aMundo(e.clientX, e.clientY), true, e.shiftKey);
+    else {
+      const a = aMundo(k.x0, k.y0), b = aMundo(k.x1, k.y1);
+      const ids = C.tropasEnCaja(estado.mil, a.x, a.y, b.x, b.y);
+      if (!e.shiftKey) selTropas.clear();
+      for (const id of ids) selTropas.add(id);
+      avisar(selTropas.size ? `⚔ ${selTropas.size} tropa${selTropas.size > 1 ? 's' : ''} seleccionada${selTropas.size > 1 ? 's' : ''}: clic en el suelo para ir, o en un enemigo para atacarlo` : 'No hay tropas tuyas en el recuadro.');
+    }
+    return;
+  }
   const eraClic = arrastre && !arrastre.movido && punteros.size === 1;
   punteros.delete(e.pointerId);
   if (punteros.size < 2) pellizco = null;
@@ -2422,7 +2477,9 @@ function actualizarBotones() {
   $('mapa-caja').classList.toggle('oculto-prog', !estado.desbloqueado.minimapa);
   $('b-construir').classList.toggle('activo', !$('menu-construir').hidden);
   $('b-caminos').classList.toggle('activo', pintandoCamino);
-  $('b-orden').querySelector('span')!.textContent = estado.mil.orden === 'seguir' ? 'Tropas: te siguen' : 'Tropas: defienden';
+  $('b-orden').querySelector('span')!.textContent = estado.mil.unidades.some((u) => u.orden) ? 'Tropas: con órdenes' : estado.mil.orden === 'seguir' ? 'Tropas: te siguen' : 'Tropas: defienden';
+  $('b-tactico').hidden = $('b-orden').hidden;
+  $('b-tactico').classList.toggle('activo', tactico);
   $('recursos').hidden = !c;
   $('horda').hidden = !c;
   $('nombre-reino').innerHTML = c ? `${esc(c.nombre)}<small>nivel ${c.nivel} · ${E.ERAS[E.eraDe(estado.eco) - 1].nombre}</small>` : 'Sin reino';
@@ -2435,6 +2492,7 @@ function iconosAcciones() {
   pon('b-ciudad', spriteCastillo[4].toDataURL());
   pon('b-construir', spriteEd.casa.toDataURL());
   pon('b-orden', spriteU.lancero[0].toDataURL());
+  pon('b-tactico', spriteU.espadachin[0].toDataURL());
   pon('b-rey', spritesRey[0][0].toDataURL());
   pon('b-corona', iconoCorona);
   pon('b-imperios', spriteCastillo[7].toDataURL());
@@ -2468,6 +2526,7 @@ $('b-caminos').onclick = () => alternarCaminos();
 $('b-espada').addEventListener('pointerdown', (e) => { e.preventDefault(); atacarRey(); });
 $('b-hacha').addEventListener('pointerdown', (e) => { e.preventDefault(); hachazo(); });
 $('b-orden').onclick = () => cambiarOrden();
+$('b-tactico').onclick = () => alternarTactico();
 $('b-ayuda').onclick = () => abrirAyuda();
 const ctxLibro = { descubierto: () => estado.descubierto, sonar: (n: string) => A.sonar(n as never) };
 iniciarLibro(ctxLibro);
@@ -3110,6 +3169,7 @@ function dibujar() {
   objs.sort((a, b) => a.y - b.y);
   for (const o of objs) o.f();
   dibujarProyectiles();
+  dibujarTactica();
   dibujarMira();
   flechasHorda();
   dibujarClima();
@@ -3640,6 +3700,7 @@ function actualizarCombate(dt: number) {
     hazana('horda');
     A.musicaBatalla(false);
   }
+  compartirJefes(dt);
   for (const s of sucesos) {
     if (s.tipo === 'paso-tomado') { pasoTomado(s.clave!); continue; }
     if (s.tipo === 'plaza-tomada') {
@@ -3649,7 +3710,11 @@ function actualizarCombate(dt: number) {
       continue;
     }
     if (s.tipo === 'xp') { if ((s.bajas ?? 0) > 0) SO.hecho(estado.sociedad, { t: 'matar' }); ganarXp(s.xp ?? 0); estado.logros.abatidos += s.bajas ?? 0; hazana('abatido', s.bajas ?? 0); continue; }
-    if (s.tipo === 'jefe' || s.tipo === 'ruina') { premioLeyenda(s.tipo, s.clave!); continue; }
+    if (s.tipo === 'jefe' || s.tipo === 'ruina') {
+      if (s.tipo === 'jefe' && red.enLinea) { red.enviar({ tipo: 'jefe-muerto', texto: '', datos: [s.clave] }); vidaJefeAvisada.delete(s.clave!); jefeCompartido.delete(s.clave!); }
+      premioLeyenda(s.tipo, s.clave!);
+      continue;
+    }
     if (s.tipo === 'golpe') {
       if (!s.desde) continue;
       const [x, y] = aPantalla(cam, s.desde.x, s.desde.y);
@@ -3704,8 +3769,75 @@ function actualizarCombate(dt: number) {
   pintarEjercito();
 }
 
+// ---------------- v0.40: modo táctico ----------------
+let tactico = false;
+const selTropas = new Set<number>();
+let cajaSel: { x0: number; y0: number; x1: number; y1: number } | null = null;
+let marcaOrden: { x: number; y: number; hasta: number; ataque: boolean } | null = null;
+function alternarTactico(si = !tactico) {
+  if (si && !estado.mil.unidades.some((u) => u.bando === 'rey' && u.vida > 0)) { avisar('No tienes tropas a las que dar órdenes.'); return; }
+  tactico = si;
+  if (!si) { selTropas.clear(); cajaSel = null; }
+  avisar(si ? '⚔ Modo táctico: clic en tus tropas o arrastra un recuadro para elegirlas; luego clic donde ir o en un enemigo. G = que vuelvan contigo. Z/Esc = salir.' : 'Modo táctico desactivado');
+  pintarEjercito(true);
+}
+/** Clic del modo táctico: elige tropas (con Mayús. añade) o, si ya hay elegidas, les manda ir o atacar. */
+function ordenTactica(p: { x: number; y: number } | null, puedeElegir: boolean, anadir = false) {
+  if (!p) return;
+  const m = estado.mil;
+  for (const id of [...selTropas]) if (!m.unidades.some((u) => u.id === id && u.vida > 0)) selTropas.delete(id);
+  const propia = puedeElegir ? C.tropaEn(m, p.x, p.y) : null;
+  if (propia) {
+    if (!anadir && !selTropas.has(propia.id)) selTropas.clear();
+    if (anadir && selTropas.has(propia.id)) selTropas.delete(propia.id); else selTropas.add(propia.id);
+    A.sonar('clic', 0.5);
+    return;
+  }
+  if (!selTropas.size) { avisar('Primero elige tropas: clic sobre ellas o arrastra un recuadro.'); return; }
+  const ids = [...selTropas], malo = C.enemigoEn(m, p.x, p.y);
+  if (malo) { C.ordenarAtacar(m, ids, malo.id); avisar(`⚔ ¡A por él! ${ids.length} tropa${ids.length > 1 ? 's' : ''} atacan`); }
+  else { C.ordenarMover(m, ids, p.x, p.y); avisar(`🚩 ${ids.length} tropa${ids.length > 1 ? 's' : ''} van a esa posición y la defienden`); }
+  marcaOrden = { x: malo ? malo.x : p.x, y: malo ? malo.y : p.y, hasta: performance.now() + 1200, ataque: !!malo };
+  A.sonar('objetivo', 0.4);
+  pintarEjercito(true);
+}
+/** Recuadro de selección, marca de la última orden y banderines de las posiciones ordenadas. */
+function dibujarTactica() {
+  if (!tactico && !marcaOrden) return;
+  const s = cam.s;
+  if (tactico) for (const u of estado.mil.unidades) {
+    if (!u.orden || !selTropas.has(u.id)) continue;
+    const [x, y] = aPantalla(cam, u.orden.x, u.orden.y);
+    ctx.strokeStyle = 'rgba(255,230,120,0.55)'; ctx.lineWidth = Math.max(1, dpr);
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - s * 0.6); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,214,90,0.8)'; ctx.fillRect(x, y - s * 0.6, s * 0.3, s * 0.18);
+  }
+  if (marcaOrden) {
+    const t = (marcaOrden.hasta - performance.now()) / 1200;
+    if (t <= 0) marcaOrden = null;
+    else {
+      const [x, y] = aPantalla(cam, marcaOrden.x, marcaOrden.y);
+      ctx.strokeStyle = marcaOrden.ataque ? `rgba(255,70,50,${t})` : `rgba(120,230,110,${t})`;
+      ctx.lineWidth = 2 * dpr;
+      ctx.beginPath(); ctx.ellipse(x, y, s * (0.4 + (1 - t) * 0.6), s * (0.2 + (1 - t) * 0.3), 0, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+  if (cajaSel) {
+    const x = Math.min(cajaSel.x0, cajaSel.x1) * dpr, y = Math.min(cajaSel.y0, cajaSel.y1) * dpr;
+    const w = Math.abs(cajaSel.x1 - cajaSel.x0) * dpr, h = Math.abs(cajaSel.y1 - cajaSel.y0) * dpr;
+    ctx.fillStyle = 'rgba(255,230,120,0.12)'; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(255,230,120,0.9)'; ctx.lineWidth = dpr; ctx.strokeRect(x + 0.5, y + 0.5, w, h);
+  }
+}
+
 function cambiarOrden() {
   if (!estado.ciudad && estado.mil.unidades.every((u) => u.bando !== 'rey')) return;
+  if (estado.mil.unidades.some((u) => u.orden)) {
+    C.quitarOrdenes(estado.mil);
+    avisar(estado.mil.orden === 'seguir' ? 'Órdenes anuladas: el ejército vuelve a seguir al Rey' : 'Órdenes anuladas: el ejército vuelve a defender la ciudad');
+    pintarEjercito(true);
+    return;
+  }
   estado.mil.orden = estado.mil.orden === 'seguir' ? 'defender' : 'seguir';
   avisar(estado.mil.orden === 'seguir' ? 'El ejército sigue al Rey' : 'El ejército defiende la ciudad');
   pintarEjercito(true);
@@ -3828,6 +3960,10 @@ function dibujarUnidad(u: Unidad) {
   const spr = u.rareza !== undefined && spriteB[u.tipo] ? spriteB[u.tipo][u.rareza][fr] : spriteU[u.tipo][fr];
   const sube = vuela ? (5 + Math.sin(performance.now() / 300 + u.id) * 1.5) * k : 0;
   const ancho = Math.max(5, spr.width / 3);
+  if (tactico && selTropas.has(u.id)) {
+    ctx.strokeStyle = '#ffe066'; ctx.lineWidth = Math.max(1.5, k * 0.9);
+    ctx.beginPath(); ctx.ellipse(x, y, (ancho + 2) * k, 3 * k, 0, 0, Math.PI * 2); ctx.stroke();
+  }
   ctx.fillStyle = 'rgba(0,0,0,0.25)';
   ctx.beginPath();
   ctx.ellipse(x, y, ancho * k, 2 * k, 0, 0, Math.PI * 2);

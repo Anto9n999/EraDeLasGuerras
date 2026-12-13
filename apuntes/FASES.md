@@ -168,6 +168,13 @@ CÓMO USARLO
          del grito, «Créditos» en la pantalla de inicio. Todas las
          fases del bloc están hechas.
 
+  v0.40: COMBATE TÁCTICO (tecla Z o botón «Táctico»): clic en tus
+         tropas o recuadro para elegirlas; clic en el suelo = van allí en
+         formación y lo defienden; clic en un enemigo = todas a por él;
+         G = vuelven contigo. Si se va el anfitrión, le sustituye el de
+         mejor conexión (menor ping). Jefes de mundo compartidos: la vida
+         es la misma para todos los conectados (y solo también se puede).
+
   v0.39: 100 animales nuevos (tigre, okapi, capibara, cobra, ajolote,
          halcón, casuario, orca, narval, mantis, unicornio, grifillo…).
          Las versiones vuelven a 0.x: la 1.0 será cuando digas que está acabado.

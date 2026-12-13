@@ -99,3 +99,28 @@ export const BOTIN_JEFE: Record<Jefe, Partial<Record<Recurso, number>>> = {
   kraken: { oro: 2500, madera: 1500, eter: 100 },
   leviatan: { oro: 5000, laton: 600, eter: 250 },
 };
+
+// ---------------- v0.40: jefes de mundo compartidos ----------------
+// Si hay varios reyes conectados, la vida del jefe es la MISMA para todos: cada uno lleva su copia, pero el daño de
+// cualquiera baja la de todos (se avisa por la red de lo que le queda) y, si cae, cae para todos. Solo también se puede.
+interface UnidadJefe { tipo: string; campamento?: string; vida: number }
+export const esJefe = (tipo: string): tipo is Jefe => tipo in NOMBRE_JEFE;
+/** El jefe (no sus escoltas) de esa guarida, si está peleando aquí. */
+export const jefeEn = <U extends UnidadJefe>(unidades: readonly U[], clave: string) => unidades.find((u) => u.campamento === clave && esJefe(u.tipo) && u.vida > 0);
+/** Llega por la red lo que le queda al jefe a otro rey (fracción 0–1): la mía baja hasta ahí (nunca sube). */
+export function aplicarVidaJefe<U extends UnidadJefe>(unidades: U[], clave: string, frac: number, vidaMax: (u: U) => number): boolean {
+  const j = jefeEn(unidades, clave);
+  if (!j || !(frac >= 0)) return false;
+  const v = Math.max(0, Math.min(1, frac)) * vidaMax(j);
+  if (v >= j.vida - 0.01) return false;
+  j.vida = v;
+  return true;
+}
+/** Otro rey lo ha vencido: si yo también estaba peleando, caen él y sus escoltas aquí (y me llevo el botín). */
+export function jefeVencidoFuera<U extends UnidadJefe>(unidades: U[], clave: string): boolean {
+  const aqui = unidades.filter((u) => u.campamento === clave && u.vida > 0);
+  for (const u of aqui) u.vida = 0;
+  return aqui.length > 0;
+}
+/** ¿Toca avisar a los demás? Solo si ha bajado al menos un 1 % desde el último aviso (o ha caído). */
+export const avisarVidaJefe = (anterior: number | undefined, frac: number) => anterior === undefined ? frac < 0.999 : frac <= anterior - 0.01 || (frac <= 0 && anterior > 0);
