@@ -24,6 +24,9 @@ describe('cuevas', () => {
       expect(CU.generar({ clave: 'c:1:1', x: 0, y: 0, prof, semilla: 1234 + prof }).t).toEqual(m.t);
     }
   });
+  it('ninguna cueva sale diminuta', () => {
+    for (let sem = 1; sem < 40; sem++) { const m = CU.generar({ clave: 'c', x: 0, y: 0, prof: 1 + (sem % 5), semilla: sem * 31 }); expect(m.t.filter((v) => v === CU.Suelo).length).toBeGreaterThan(m.w * m.h * 0.2); expect(m.bichos.length).toBeGreaterThan(5); }
+  });
   it('los minerales 7-9 solo salen en cuevas hondas', () => {
     expect(CU.mineralesDeCueva(1).some((i) => MI.MINERALES[i].tier >= 7)).toBe(false);
     expect(CU.mineralesDeCueva(5).some((i) => MI.MINERALES[i].tier === 9)).toBe(true);

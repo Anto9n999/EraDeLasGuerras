@@ -112,7 +112,12 @@ export function criaturasDeCueva(prof: number): Criatura[] { return IDS_CRIATURA
 
 /** Genera el mapa de una cueva (siempre igual para la misma semilla). */
 export function generar(cu: Cueva): MapaCueva {
-  const r = rng(cu.semilla), w = 60 + cu.prof * 6, h = 44 + cu.prof * 4, n = w * h, t = new Uint8Array(n);
+  let m = generarUno(cu, cu.semilla);
+  for (let k = 1; k < 14 && m.t.filter((v) => v === Suelo).length < m.w * m.h * 0.28; k++) m = generarUno(cu, cu.semilla + k * 7919);
+  return m;
+}
+function generarUno(cu: Cueva, semilla: number): MapaCueva {
+  const r = rng(semilla), w = 60 + cu.prof * 6, h = 44 + cu.prof * 4, n = w * h, t = new Uint8Array(n);
   for (let i = 0; i < n; i++) t[i] = r() < 0.46 ? Pared : Suelo;
   for (let x = 0; x < w; x++) { t[x] = Pared; t[(h - 1) * w + x] = Pared; }
   for (let y = 0; y < h; y++) { t[y * w] = Pared; t[y * w + w - 1] = Pared; }
