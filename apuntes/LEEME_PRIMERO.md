@@ -295,3 +295,9 @@ WASD/flechas mover (Mayús correr) · Espacio/J espadazo y talar · E capturar/c
 - `juego/desbloqueos.ts` (+test): 11 piezas de interfaz con condición (construir/cámara libre/minimapa al fundar; caminos con 3 edificios; mochila con un objeto o 4 edificios; ciudadanos con 12 habitantes; Mi Rey nivel 2; imperios al descubrir uno; reinos al conectarse; órdenes con un soldado). Se guardan en `estado.desbloqueado` (una vez abiertas, siguen); las partidas antiguas se migran sin avisos.
 - Al empezar solo se ven «Elegir sitio» y «Fundar ciudad». Al desbloquear: aviso 🔓 con explicación, sonido y botón con etiqueta NUEVO parpadeando 45 s. Las teclas de atajo de piezas bloqueadas dicen qué falta.
 - Menú de construir: solo muestra edificios de la era actual y la siguiente; grupos vacíos ocultos.
+
+### v1.5.0 — Pulido final de la tanda de minería e interfaz
+- Textos adaptados a móvil: «Pulsa E», «(E)», «Pulsa H…» se convierten en «toca el botón de acción / botón ?» cuando el dispositivo es táctil.
+- El destello NUEVO de un botón desaparece al tocarlo.
+- Mapa mental actualizado (interfaz móvil/desbloqueos).
+- Pendiente para la siguiente tanda: probar a mano en un teléfono real (cuevas, picos, colonias), equilibrar números de minería, expedición minera organizada con tropas.

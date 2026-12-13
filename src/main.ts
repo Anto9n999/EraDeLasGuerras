@@ -2238,7 +2238,15 @@ $('b-vista').onclick = () => cambiarModo();
 $('b-construir').onclick = alternarMenu;
 
 /** Aviso flotante. tipo: 'bien' (logro), 'mal' (problema) o normal; se deduce del texto si no se dice. */
+const TACTIL = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+/** En móvil no hay teclado: cambia «pulsa E» por «toca el botón de acción», etc. */
+const paraTactil = (t: string) => !TACTIL ? t : t
+  .replace(/¿Perdido\? Pulsa H o el botón \?/, '¿Perdido? Toca el botón ?')
+  .replace(/\s*\((?:E|Espacio|[A-Z])\)(?=\W|$)/g, '')
+  .replace(/[Pp]ulsa(?:r)? (?:la tecla )?E\b/g, 'toca el botón de acción')
+  .replace(/[Pp]ulsa(?:r)? (?:la tecla )?([A-Z])\b(?! de)/g, 'usa su botón en pantalla');
 function avisar(t: string, tipo?: 'bien' | 'mal' | '') {
+  t = paraTactil(t);
   const caja = $('aviso');
   if (tipo === undefined) {
     if (/^[✓✔]/.test(t)) { tipo = 'bien'; t = t.replace(/^[✓✔]\s*/, ''); }
@@ -2264,6 +2272,10 @@ function progresoUI(): DB.Progreso {
   return { ciudad: !!c, nivelCiudad: c?.nivel ?? 1, edificios: eco.edificios.filter((b) => b.obra <= 0).length, casas: eco.edificios.filter((b) => b.tipo === 'casa').length, poblacion: eco.poblacion, era: E.eraDe(eco), nivelRey: H.nivelDe(estado.reino.xp), soldados: estado.mil.unidades.filter((u) => u.bando === 'rey').length, imperiosVistos: Object.keys(estado.descubierto).filter((k) => k.startsWith('i:')).length, items: Object.values(estado.mochila).reduce((a, n) => a + (n ?? 0), 0), enLinea: red.enLinea, minerales: Object.keys(estado.equipo.vistos ?? {}).length };
 }
 const nuevoHasta: Record<string, number> = {};
+document.getElementById('acciones')?.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest('button.nuevo'); if (!b) return;
+  b.classList.remove('nuevo'); for (const k of Object.keys(nuevoHasta)) delete nuevoHasta[k];
+});
 const ahoraNuevo = (p: string) => (nuevoHasta[p] ?? 0) > Date.now();
 function bloqueada(p: DB.IdPieza): boolean {
   if (estado.desbloqueado[p]) return false;
@@ -4745,7 +4757,7 @@ function pintarAccion() {
   }
   $('b-grito').hidden = H.nivelDe(estado.reino.xp) < H.GRITO.nivel;
   $('b-grito').classList.toggle('espera', estado.reino.gritoCd > 0);
-  if (t !== textoAccion) { textoAccion = t; btn.textContent = t; btn.hidden = !t; }
+  if (t !== textoAccion) { textoAccion = t; btn.textContent = paraTactil(t); btn.hidden = !t; }
   // primera vez cerca de un nido: explicar la domesticación
   if (!estado.logros.nidoVisto && !enInicio) {
     const n = C.nidosEn(r.x - 14, r.y - 14, r.x + 14, r.y + 14, M.tipoEn, transitable)[0];
