@@ -131,6 +131,7 @@ export function espadazo(c: Combate, rey: { x: number; y: number }, dir: number,
 }
 /** Bono de ataque del bando del Rey (herrerías); lo fija el juego cada fotograma. */
 let bonoRey = 1;
+let reduccionRey = 1;
 
 export interface Unidad {
   id: number; tipo: TipoU; bando: Bando; x: number; y: number; vida: number; cd: number;
@@ -233,11 +234,13 @@ export interface Entorno {
   /** v1.2: el imperio que ataca decide la oleada (fuerza, de dónde viene) o la pospone (segundos). */
   planOleada?: (oleada: number) => { pospone?: number; mult: number; origen: { x: number; y: number }; imperio: string; texto: string };
   migracion?: boolean;
+  /** v1.3: multiplicador del daño que recibe el Rey (poción de piel de piedra: 0,6). */
+  reduccionRey?: number;
   /** v0.20c: fortalezas de paso cercanas (se defienden como campamentos de nivel 4; al vaciarlas se toma el paso). */
   pasos?: Campamento[];
   ahora: number; // ms (Date.now)
 }
-export type TipoSuceso = 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'jefe' | 'ruina' | 'xp';
+export type TipoSuceso = 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'jefe' | 'ruina' | 'xp';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
   especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; imperio?: string;
@@ -320,6 +323,7 @@ function herir(u: Unidad, dmg: number, sucesos: Suceso[]) {
 /** Avanza el combate. Devuelve sucesos para la interfaz y la economía. */
 export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[] {
   bonoRey = env.bonoAtaque ?? 1;
+  reduccionRey = env.reduccionRey ?? 1;
   presupuestoRutas = 6;
   const sucesos: Suceso[] = [];
   const { rey, ciudad, transitable } = env;
@@ -599,6 +603,11 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         sucesos.push({ tipo: 'botin', texto: '☠ ¡Barcos piratas hundidos! Botín:', botin: { oro: 120 * era, hierro: 30 * era, madera: 60 } });
         continue;
       }
+      if (clave.startsWith('plaza:')) {
+        c.arrasados[clave] = env.ahora + 60 * 60 * 1000;
+        sucesos.push({ tipo: 'plaza-tomada', texto: '', clave });
+        continue;
+      }
       if (clave.startsWith('paso:')) {
         c.arrasados[clave] = env.ahora + 30 * 60 * 1000;
         sucesos.push({ tipo: 'paso-tomado', texto: '', clave });
@@ -631,7 +640,7 @@ function campAncla(u: Unidad, camps: Campamento[]) {
 
 function herirRey(c: Combate, dmg: number, sucesos: Suceso[]) {
   if (c.rey.muerto > 0) return;
-  c.rey.vida -= dmg;
+  c.rey.vida -= dmg * reduccionRey;
   // los golpes retrasan la captura (no la cortan)
   if (c.captura) c.captura.t = Math.min(CAPTURA_S, c.captura.t + 0.25);
   if (c.rey.vida <= 0) {

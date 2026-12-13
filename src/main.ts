@@ -12,6 +12,8 @@ import { crearUnidades, spriteU, spriteB, tienda, nido as spriteNido, huevo as s
 import * as B from './juego/bestias';
 import * as FA from './juego/fauna';
 import * as IM from './juego/imperios';
+import * as FL from './juego/flora';
+import { crearFlora, spriteP } from './render/flora';
 import { crearFauna, spriteF } from './render/criaturas';
 import type { Especie, Nido } from './juego/bestias';
 import * as G from './juego/guia';
@@ -55,8 +57,13 @@ const estado = {
   logros: { hordas: 0, campamentos: 0, capturas: 0, crias: 0, nidoVisto: false, navegado: false, abatidos: 0, jefes: 0, ruinas: 0, tesoros: 0, pasos: 0, viajes: 0, hechos: [] as string[], temporada: { n: 0, puntos: 0, subidos: 0 } },
   /** Diplomacia: relación con cada rey (por su uid), último asalto a cada uno y cuándo fundé. */
   dip: { rel: {} as Record<string, Relacion>, asaltos: {} as Record<string, number>, fundada: 0 },
+  /** v1.3: mochila (plantas, restos de animales, platos y pociones) y efectos activos. */
+  mochila: {} as FL.Mochila,
+  efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
   imperios: IM.nuevosImperios(),
+  /** v1.2: poblados NPC vencidos que están en tu área de influencia (dan tributo; no son tuyos). */
+  influencia: {} as IM.Influencia,
   /** v0.27: nivel, equipo, aspecto, héroes y linaje del Rey. */
   reino: H.nuevoRey(),
 };
@@ -120,6 +127,9 @@ function cargar(d: Datos | null) {
     if (d.logros) Object.assign(estado.logros, d.logros);
     if (d.dip) estado.dip = { rel: {}, asaltos: {}, fundada: 0, ...d.dip };
     estado.imperios = IM.normalizar(d.imperios);
+    estado.influencia = d.influencia ?? {};
+    estado.mochila = d.mochila ?? {};
+    estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
     if (d.talados) M.cargarTalados(d.talados);
     if (d.guia) estado.guia = { ...G.nuevaGuia(), ...d.guia };
@@ -137,7 +147,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, reino: estado.reino, talados: M.taladosLista() };
+  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista() };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -210,7 +220,7 @@ function actualizarClima() {
   climaT = t;
   const r = estado.rey, c = estado.ciudad;
   tiempoRey = climaForzado.tiempo ?? CL.tiempoEn(r.x, r.y, t, FRIOS.has(M.tipoEn(r.x, r.y)));
-  E.ponerClima(c ? CL.factorComida(t, CL.tiempoEn(c.x, c.y, t, FRIOS.has(M.tipoEn(c.x, c.y)))) : 1);
+  E.ponerClima((c ? CL.factorComida(t, CL.tiempoEn(c.x, c.y, t, FRIOS.has(M.tipoEn(c.x, c.y)))) : 1) * FL.bonoComida(estado.efectos, t));
   const ie = CL.indiceEstacion(t);
   if (estacionVista >= 0 && ie !== estacionVista) {
     const est = CL.estacionDe(t);
@@ -1063,6 +1073,7 @@ addEventListener('keydown', (e) => {
     else if (e.code === 'Enter' && (document.activeElement as HTMLElement | null)?.id === 'al-chat') document.querySelector<HTMLButtonElement>('[data-al="chat"]')?.click();
     return;
   }
+  if (!$('dlg-mochila').hidden) { if (e.code === 'Escape' || (e.code === 'KeyU' && !escribiendo())) cerrarMochila(); return; }
   if (!$('dlg-imperios').hidden) { if (e.code === 'Escape' || (e.code === 'KeyI' && !escribiendo())) cerrarImperios(); return; }
   if (!$('dlg-rey').hidden) { if (e.code === 'Escape' || (e.code === 'KeyY' && !escribiendo())) cerrarRey(); return; }
   if (!$('dlg-trucos').hidden) { if (e.code === 'Escape' || e.code === 'F9') { e.preventDefault(); $('dlg-trucos').hidden = true; } return; }
@@ -1074,6 +1085,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyR') abrirReinos();
   if (e.code === 'KeyY') abrirRey();
   if (e.code === 'KeyI') abrirImperios();
+  if (e.code === 'KeyU') abrirMochila();
   if (e.code === 'KeyT') gritoDeGuerra();
   if (e.code === 'KeyK') alternarCaminos();
   if (e.code === 'F9') { e.preventDefault(); abrirTrucos(); }
@@ -1093,6 +1105,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomObjetivo = Math.min(S_MAX, zoomObjetivo * 1.4);
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomObjetivo = Math.max(S_MIN, zoomObjetivo / 1.4);
   const dig = /^Digit([0-9])$/.exec(e.code);
+  if (dig && $('menu-construir').hidden && estado.modo === 'rey' && !escribiendo()) { const c = consumibles()[(+dig[1] + 9) % 10]; if (c) usarObjeto(c); }
   if (dig && !$('menu-construir').hidden) { const t = E.ORDEN_ED[(+dig[1] + 9) % 10 + (teclas.has('ShiftLeft') ? 10 : 0)]; if (t) elegirEdificio(t); }
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
 });
@@ -2172,6 +2185,7 @@ function iconosAcciones() {
   pon('b-rey', spritesRey[0][0].toDataURL());
   pon('b-corona', iconoCorona);
   pon('b-imperios', castillo.toDataURL());
+  pon('b-mochila', iconoCorona);
   pon('b-vista', ojo());
   pon('b-reinos', iconoCorona);
   pon('b-caminos', iconoCamino());
@@ -2538,7 +2552,15 @@ function actualizar(dt: number) {
   red.paso(dt);
   if (!enInicio) {
     IM.deriva(estado.imperios, dt);
-    if (estado.ciudad) estado.eco.rec.oro += (IM.ingresoComercio(estado.imperios, estado.ciudad.nivel) * dt) / 60;
+    actualizarMochila(dt);
+    if (!$('dlg-mochila').hidden) pintarMochila();
+    if (estado.ciudad) {
+      estado.eco.rec.oro += (IM.ingresoComercio(estado.imperios, estado.ciudad.nivel) * dt) / 60;
+      const tr = IM.tributoTotal(estado.influencia), cap = E.capacidad(estado.eco, estado.ciudad);
+      estado.eco.rec.oro += (tr.oro * dt) / 60;
+      estado.eco.rec.hierro = Math.min(cap, estado.eco.rec.hierro + (tr.hierro * dt) / 60);
+      estado.eco.rec.comida = Math.min(cap, estado.eco.rec.comida + (tr.comida * dt) / 60);
+    }
     if (!$('dlg-imperios').hidden) pintarImperios();
   }
   if (!enInicio) { talarAserraderos(dt); actualizarVial(dt); moverCiudadanos(dt); aplicarTrucos(); actualizarPasos(dt); }
@@ -2574,7 +2596,7 @@ function actualizar(dt: number) {
     dx /= Math.max(1, m); dy /= Math.max(1, m);
     const ex = B.extrasRey(estado.establo), t = M.tipoEn(r.x, r.y), nav = !!estado.mil.navegando;
     const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.VELOCIDAD[t]) : M.VELOCIDAD[t];
-    const vel = (VEL_REY * (correr ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel);
+    const vel = (VEL_REY * (correr ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1);
     const nx = r.x + dx * vel * dt, ny = r.y + dy * vel * dt;
     const pisa = (x: number, y: number) => (nav ? MAR.navegable(M.tipoEn(x, y)) : M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y));
     if (pisa(nx, r.y)) r.x = nx; else cambiarAguaTierra(nx, r.y);
@@ -2752,6 +2774,7 @@ function dibujar() {
   const ajenas = vecinasEnVista();
   for (const v of ajenas) territorioAjeno(v);
   for (const d of IM.IMPERIOS) territorioImperio(d);
+  influenciaVista();
   // objetos ordenados por su base (los de abajo tapan a los de arriba)
   const objs: { y: number; f: () => void }[] = [];
   for (const v of ajenas) {
@@ -2768,6 +2791,7 @@ function dibujar() {
   for (const z of santuariosVisibles()) objs.push({ y: z.y + 0.5, f: () => dibujarSantuario(z) });
   for (const l of leyendasVisibles()) objs.push({ y: l.y + 0.5, f: () => dibujarLeyenda(l) });
   for (const n of nidosVisibles()) objs.push({ y: n.y + 0.6, f: () => dibujarNido(n) });
+  if (cam.s >= 5) for (const p of floraViva()) objs.push({ y: p.y, f: () => dibujarPlanta(p) });
   if (cam.s >= 5) for (const a of faunaViva()) objs.push({ y: a.y, f: () => dibujarAnimal(a) });
   for (const k of caravanas) { const p = CO.posicionCaravana(k, Date.now()); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
   if (c) objs.push({ y: c.y + 1.5, f: () => dibujarCastillo(c) });
@@ -3250,12 +3274,13 @@ function actualizarCombate(dt: number) {
       .concat(estado.mil.navegando ? (estado.mil.abordo ?? []).filter((u) => u.tipo === 'submarino').map((u, i) => ({ x: estado.rey.x + (i % 2 ? 2 : -2), y: estado.rey.y + 1.5, nivel: 4, canon: true, id: 'sub' + u.id })) : []),
     era: E.eraDe(eco),
     velEntreno: ME.velEntreno(E.eraDe(eco)),
-    bonoAtaque: E.bonoAtaque(eco) * (H.heroeActivo(estado.reino, 'general', Date.now()) ? 1.15 : 1) * (gritoHasta > Date.now() ? 1 + H.GRITO.bono : 1),
+    reduccionRey: FL.activo(estado.efectos, 'piedra', Date.now()) ? FL.MULT.piedra : 1,
+    bonoAtaque: E.bonoAtaque(eco) * (FL.activo(estado.efectos, 'fuerza', Date.now()) ? FL.MULT.fuerza : 1) * (H.heroeActivo(estado.reino, 'general', Date.now()) ? 1.15 : 1) * (gritoHasta > Date.now() ? 1 + H.GRITO.bono : 1),
     cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 1 } : null,
     transitable,
     tipoEn: M.tipoEn,
-    planOleada: (o) => IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o),
-    pasos: [...pasosHostiles(), ...leyendasCerca()],
+    planOleada: (o) => IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o, Math.random(), estado.influencia),
+    pasos: [...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60)],
     migracion: ['primavera', 'otono'].includes(CL.estacionDe(Date.now())),
     ahora: Date.now(),
   }, dt);
@@ -3277,6 +3302,11 @@ function actualizarCombate(dt: number) {
   }
   for (const s of sucesos) {
     if (s.tipo === 'paso-tomado') { pasoTomado(s.clave!); continue; }
+    if (s.tipo === 'plaza-tomada') {
+      const msg = IM.tomarPlaza(estado.imperios, estado.influencia, s.clave!, Date.now());
+      if (msg) { A.sonar('victoria'); avisar(msg, 'bien'); firmaImperios = ''; guardar(); }
+      continue;
+    }
     if (s.tipo === 'xp') { ganarXp(s.xp ?? 0); estado.logros.abatidos += s.bajas ?? 0; hazana('abatido', s.bajas ?? 0); continue; }
     if (s.tipo === 'jefe' || s.tipo === 'ruina') { premioLeyenda(s.tipo, s.clave!); continue; }
     if (s.tipo === 'golpe') {
@@ -3502,7 +3532,7 @@ let hordaImperio: string | null = null, hordaSaqueada = false, firmaImperios = '
 const EMOJI_ACTITUD: Record<IM.Actitud, string> = { hostil: '⚔ Hostil', neutral: '😐 Neutral', amistoso: '🤝 Amistoso' };
 function abrirImperios() { firmaImperios = ''; pintarImperios(); $('dlg-imperios').hidden = false; A.sonar('menu-abrir'); }
 function cerrarImperios() { $('dlg-imperios').hidden = true; }
-const NOMBRE_ACCION: Record<IM.AccionImp, string> = { regalo: '🎁 Regalo', paz: '🕊 Pedir paz', comercio: '🪙 Ruta comercial', alianza: '🛡 Alianza', tributo: '💰 Pagar tributo', romper: '✖ Romper tratado' };
+const NOMBRE_ACCION: Record<IM.AccionImp, string> = { guerra: '⚔ Declarar guerra', regalo: '🎁 Regalo', paz: '🕊 Pedir paz', comercio: '🪙 Ruta comercial', alianza: '🛡 Alianza', tributo: '💰 Pagar tributo', romper: '✖ Romper tratado' };
 function pintarImperios() {
   const nv = estado.ciudad?.nivel ?? 1, ahora = Date.now();
   const firma = JSON.stringify([IM.IMPERIOS.map((d) => { const r = estado.imperios[d.id]; return [Math.round(r.rel), r.pacto, Math.round(r.poder), r.treguaHasta > ahora, Object.keys(r.ult).length]; }), Math.floor(estado.eco.rec.oro / 25), Math.floor(ahora / 5000)]);
@@ -3511,21 +3541,22 @@ function pintarImperios() {
   const r0 = estado.rey;
   const tarjeta = (d: IM.ImperioDef) => {
     const r = estado.imperios[d.id], cap = IM.capital(d), dist = Math.round(Math.hypot(cap.x - r0.x, cap.y - r0.y));
-    const act = IM.actitudActual(r), tregua = r.treguaHasta > ahora ? ` · 🕊 tregua ${Math.ceil((r.treguaHasta - ahora) / 60000)} min` : '';
-    const acciones = (['regalo', 'paz', 'comercio', 'alianza', 'tributo', 'romper'] as IM.AccionImp[]).map((a) => {
+    const act = IM.actitud(d, r), tregua = r.treguaHasta > ahora ? ` · 🕊 tregua ${Math.ceil((r.treguaHasta - ahora) / 60000)} min` : '';
+    const acciones = (['regalo', 'paz', 'comercio', 'alianza', 'tributo', 'romper', 'guerra'] as IM.AccionImp[]).map((a) => {
       const no = IM.motivoNo(a, d, r, ahora);
-      if (no && (a === 'romper' || a === 'tributo' || (a === 'alianza' && r.pacto === 'ninguno') || (a === 'comercio' && r.pacto === 'ninguno'))) return '';
+      if (d.actitud === 'hostil' && a !== 'tributo') return '';
+      if (no && (a === 'guerra' || a === 'romper' || a === 'tributo' || (a === 'alianza' && r.pacto === 'ninguno') || (a === 'comercio' && r.pacto === 'ninguno'))) return '';
       const coste = IM.costeAccion(a, d, nv, r), falta = !no && estado.eco.rec.oro < coste ? 'Te falta oro.' : '';
       return `<button class="mini ${no || falta ? '' : 'primario'}" data-imp="${d.id}" data-acc="${a}" ${no || falta ? 'disabled' : ''} title="${no || falta || ''}">${NOMBRE_ACCION[a]}${coste ? ` (${coste} oro)` : ''}</button>`;
     }).join(' ');
     const resp = d.oleadas ? `<div class="nota" style="color:#ff8a70">☠ Responsable de las oleadas que atacan tu ciudad · poder ${Math.round(r.poder)} %. Recházalas para debilitarlo; o págale tributo / pide la paz.</div>` : '';
     return `<div class="carta" style="border-left:4px solid ${d.color}"><div class="quien"><b style="color:${d.color}">${d.nombre}</b> · ${d.vocacion === 'militar' ? '⚔ Militar' : '🪙 Comercial'} · ${EMOJI_ACTITUD[act]}</div>
       <div class="nota">${d.lema} Capital: ${d.capital} (a ${dist} casillas).</div>
-      <div class="nota">Relación <b>${Math.round(r.rel)}</b> · ${IM.NOMBRE_PACTO[r.pacto]}${tregua}</div>${resp}
+      <div class="nota">${d.actitud === 'hostil' ? 'Siempre hostil' : `Relación <b>${Math.round(r.rel)}</b>`} · ${IM.NOMBRE_PACTO[r.pacto]}${tregua} · Poblados en tu influencia: <b>${IM.poblados_en_influencia(estado.influencia, d.id)}/${IM.poblados(d).length}</b></div>${resp}
       <div class="regalo" style="flex-wrap:wrap;gap:4px">${acciones}<button class="mini" data-imp="${d.id}" data-acc="ver">📍 Ver en el mapa</button></div></div>`;
   };
-  const ing = IM.ingresoComercio(estado.imperios, nv), def = IM.defensaAliados(estado.imperios, nv);
-  $('imperios-cuerpo').innerHTML = `<p class="nota">${estado.ciudad ? '' : 'Funda tu ciudad primero para poder hacer tratos. '}Ingresos por comercio: <b>+${ing.toFixed(1)} oro/min</b> · Defensa de aliados: <b>+${def}</b> · Oro: <b>${Math.floor(estado.eco.rec.oro)}</b></p>` + IM.IMPERIOS.map(tarjeta).join('');
+  const tt = IM.tributoTotal(estado.influencia), ing = IM.ingresoComercio(estado.imperios, nv), def = IM.defensaAliados(estado.imperios, nv);
+  $('imperios-cuerpo').innerHTML = `<p class="nota">${estado.ciudad ? '' : 'Funda tu ciudad primero para poder hacer tratos. '}Ingresos por comercio: <b>+${ing.toFixed(1)} oro/min</b> · Defensa de aliados: <b>+${def}</b> · Tributo de poblados: <b>+${tt.oro} oro, +${tt.hierro} hierro, +${tt.comida} comida /min</b> · Oro: <b>${Math.floor(estado.eco.rec.oro)}</b></p>` + IM.IMPERIOS.map(tarjeta).join('');
 }
 $('b-imperios').onclick = abrirImperios;
 $('b-cerrar-imperios').onclick = cerrarImperios;
@@ -3554,7 +3585,7 @@ function poblacionesVisibles() {
 }
 function dibujarImperio(d: IM.ImperioDef, p: IM.Poblado) {
   const s = cam.s, [cx, cy] = aPantalla(cam, p.x, p.y);
-  const r = estado.imperios[d.id], act = IM.actitudActual(r);
+  const r = estado.imperios[d.id], act = IM.actitud(d, r);
   const col = act === 'hostil' ? '#ff6a4a' : act === 'amistoso' ? '#8affb0' : '#ffe08a';
   if (s >= 5) {
     const k = (s / TS) * (p.capital ? 1.25 : 0.8);
@@ -3568,12 +3599,25 @@ function dibujarImperio(d: IM.ImperioDef, p: IM.Poblado) {
     if (p.capital) humo(cx - 8 * k, cy + 1.5 * s - (h - 2) * k, k, 11, '#8a8a8a');
     rotulo(p.nombre, cx, cy + 1.5 * s + 6 * dpr, p.capital ? 15 : 12, d.color === '#6a625c' ? '#d8d0c8' : d.color);
     if (p.capital) rotulo(`${d.nombre} · ${EMOJI_ACTITUD[act]}`, cx, cy + 1.5 * s + 22 * dpr, 12, col);
+    if (estado.influencia[IM.claveP(d, IM.poblados(d).indexOf(p))]) rotulo('⚑ En tu influencia', cx, cy + 1.5 * s + (p.capital ? 38 : 22) * dpr, 12, '#8affb0');
   } else {
     const t = (p.capital ? 7 : 4) * dpr;
     ctx.fillStyle = '#10141a'; ctx.fillRect(cx - t - dpr, cy - t - dpr, t * 2 + 2 * dpr, t * 2 + 2 * dpr);
     ctx.fillStyle = d.color; ctx.fillRect(cx - t, cy - t, t * 2, t * 2);
     if (p.capital && s >= 0.05) { ctx.strokeStyle = col; ctx.lineWidth = 2 * dpr; ctx.strokeRect(cx - t, cy - t, t * 2, t * 2); }
     if (p.capital && s >= 0.03) rotulo(d.nombre, cx, cy + t + 14 * dpr, 12, col);
+  }
+}
+function influenciaVista() {
+  if (cam.s > 1.5) return;
+  for (const [clave] of Object.entries(estado.influencia)) {
+    const q = IM.plazaDe(clave);
+    if (!q) continue;
+    const [cx, cy] = aPantalla(cam, q.p.x, q.p.y), r = (q.p.capital ? IM.RADIO_INFLUENCIA.capital : IM.RADIO_INFLUENCIA.aldea) * cam.s;
+    if (cx < -r || cy < -r || cx > cam.W + r || cy > cam.H + r) continue;
+    ctx.save(); ctx.strokeStyle = '#8affb0'; ctx.fillStyle = '#8affb0'; ctx.lineWidth = Math.max(1, 2 * dpr);
+    ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 0.08; ctx.fill(); ctx.restore();
   }
 }
 function territorioImperio(d: IM.ImperioDef) {
@@ -3587,6 +3631,124 @@ function territorioImperio(d: IM.ImperioDef) {
   ctx.globalAlpha = 0.07; ctx.fill();
   ctx.restore();
 }
+// ---------------- v1.3: plantas, mochila, pociones ----------------
+interface PlantaViva extends FL.PlantaMapa { }
+let floraCache: PlantaViva[] = [], floraT = 0, firmaMochila = '';
+const cogidasMapa = { get: (k: string) => estado.mil.arrasados[k] };
+/** Plantas a la vista (cámara) y cerca del Rey (para recogerlas). */
+function floraViva(): PlantaViva[] {
+  const ahora = performance.now();
+  if (ahora - floraT < 250) return floraCache;
+  floraT = ahora;
+  const ms = Date.now(), r = estado.rey, out: PlantaViva[] = [], vistos = new Set<string>();
+  const w = cam.s >= 5 ? cam.W / 2 / cam.s + 3 : 0, h = cam.s >= 5 ? cam.H / 2 / cam.s + 3 : 0;
+  const zonas = w ? [[cam.x - w, cam.y - h, cam.x + w, cam.y + h], [r.x - 6, r.y - 6, r.x + 6, r.y + 6]] : [[r.x - 6, r.y - 6, r.x + 6, r.y + 6]];
+  for (const [a, b, c, d] of zonas) for (const p of FL.plantasEn(a, b, c, d, M.tipoEn, cogidasMapa, ms)) {
+    if (vistos.has(p.clave)) continue;
+    vistos.add(p.clave);
+    // sin plantas dentro de edificios/ciudad ni sobre caminos
+    if (estado.ciudad && Math.hypot(p.x - estado.ciudad.x, p.y - estado.ciudad.y) < estado.ciudad.radio * 0.55) continue;
+    out.push(p);
+  }
+  floraCache = out;
+  return out;
+}
+function dibujarPlanta(p: PlantaViva) {
+  const s = cam.s;
+  if (s < 5) return;
+  const [x, y] = aPantalla(cam, p.x, p.y);
+  if (x < -60 || y < -80 || x > cam.W + 60 || y > cam.H + 60) return;
+  const spr = spriteP[p.id], k = s / TS;
+  const mece = Math.sin(performance.now() / 700 + p.x * 3) * 0.6 * k;
+  ctx.drawImage(spr, Math.round(x - (spr.width * k) / 2 + mece), Math.round(y - spr.height * k + k), Math.round(spr.width * k), Math.round(spr.height * k));
+}
+function plantaCerca(): PlantaViva | null {
+  const r = estado.rey;
+  let mejor: PlantaViva | null = null, md = FL.DIST_RECOGER;
+  for (const p of floraViva()) { const d = Math.hypot(p.x - r.x, p.y - r.y); if (d < md) { md = d; mejor = p; } }
+  return mejor;
+}
+function recogerPlanta(p: PlantaViva): boolean {
+  const botin = FL.recoger(p.id);
+  for (const [it, n] of botin) FL.dar(estado.mochila, it, n);
+  estado.mil.arrasados[p.clave] = Date.now() + FL.PLANTAS[p.id].regrow * 60_000;
+  floraT = 0; firmaMochila = '';
+  A.sonar('botin', 0.5, 150);
+  avisar(`${FL.PLANTAS[p.id].nombre}: ${botin.map(([it, n]) => `+${n} ${FL.ITEMS[it].nombre.toLowerCase()}`).join(', ')}`, 'bien');
+  guardar();
+  return true;
+}
+/** Efectos de pociones y comida en el Rey (regeneración) y producción de objetos de las granjas. */
+const acumGranja: Partial<Record<FL.IdItem, number>> = {};
+let granjaT = 0, granjaRate: Partial<Record<FL.IdItem, number>> = {};
+function actualizarMochila(dt: number) {
+  const ahora = Date.now(), m = estado.mil;
+  if (FL.activo(estado.efectos, 'regeneracion', ahora) && m.rey.muerto <= 0) m.rey.vida = Math.min(C.vidaRey(m), m.rey.vida + C.vidaRey(m) * FL.MULT.regeneracionPorSeg * dt);
+  if (!estado.ciudad) return;
+  granjaT -= dt;
+  if (granjaT <= 0) {
+    granjaT = 5;
+    const era = E.eraDe(estado.eco), todos = estado.eco.edificios.filter((b) => b.tipo === 'granja' && b.obra <= 0).flatMap((b) => FA.animalesDe(b.id, b.nivel, era));
+    granjaRate = FL.produccionGranja(todos);
+  }
+  for (const [it, r] of Object.entries(granjaRate) as [FL.IdItem, number][]) {
+    const a = (acumGranja[it] ?? 0) + (r * dt) / 60;
+    if (a >= 1) { FL.dar(estado.mochila, it, Math.floor(a)); acumGranja[it] = a - Math.floor(a); firmaMochila = ''; } else acumGranja[it] = a;
+  }
+}
+function usarObjeto(id: FL.IdItem) {
+  if (estado.mil.rey.muerto > 0) return;
+  const u = FL.USO[id];
+  const vmax = C.vidaRey(estado.mil);
+  if (u?.cura && !u.efectos && estado.mil.rey.vida >= vmax) return avisar('El Rey ya tiene toda la vida.');
+  const r = FL.usar(estado.mochila, estado.efectos, id, Date.now());
+  if (!r) return;
+  if (r.cura) estado.mil.rey.vida = Math.min(vmax, estado.mil.rey.vida + vmax * r.cura);
+  A.sonar('botin', 0.7, 100);
+  avisar(`Usas ${FL.ITEMS[id].nombre.toLowerCase()}: ${FL.ITEMS[id].desc}`, 'bien');
+  firmaMochila = '';
+  pintarMochila();
+  guardar();
+}
+/** Consumibles que lleva el Rey, en orden fijo (las teclas 1-9 los usan en modo Rey). */
+const consumibles = () => FL.IDS_ITEMS.filter((id) => FL.USO[id] && FL.ITEMS[id].tipo !== 'mejora' && FL.cuantos(estado.mochila, id) > 0);
+function abrirMochila() { firmaMochila = ''; pintarMochila(); $('dlg-mochila').hidden = false; A.sonar('menu-abrir'); }
+function cerrarMochila() { $('dlg-mochila').hidden = true; }
+function pintarMochila() {
+  const ahora = Date.now();
+  const ef = (Object.keys(FL.NOMBRE_EFECTO) as FL.IdEfecto[]).filter((k) => FL.activo(estado.efectos, k, ahora)).map((k) => `${FL.NOMBRE_EFECTO[k]} ${Math.ceil(((estado.efectos[k] ?? 0) - ahora) / 1000)} s`);
+  const firma = JSON.stringify([estado.mochila, ef.length, Math.floor(estado.eco.rec.oro / 10), Math.floor(ahora / 1000)]);
+  if (firma === firmaMochila) return;
+  firmaMochila = firma;
+  const inv = (t: FL.TipoItem[]) => FL.IDS_ITEMS.filter((id) => t.includes(FL.ITEMS[id].tipo) && FL.cuantos(estado.mochila, id) > 0);
+  const fila = (id: FL.IdItem) => { const d = FL.ITEMS[id], u = FL.USO[id]; return `<div class="carta"><div class="quien">${d.icono} <b>${d.nombre}</b> ×${FL.cuantos(estado.mochila, id)} ${u ? `<button class="mini primario" data-uso="${id}">Usar</button>` : ''}</div><div class="nota">${d.desc}</div></div>`; };
+  const rec = FL.RECETAS.map((r) => {
+    const d = FL.ITEMS[r.id], no = FL.puedeHacer(estado.mochila, estado.eco.rec.oro, r);
+    const ing = Object.entries(r.ingredientes).map(([k, n]) => `${FL.ITEMS[k as FL.IdItem].icono}${FL.cuantos(estado.mochila, k as FL.IdItem)}/${n}`).join(' ');
+    return `<div class="carta"><div class="quien">${d.icono} <b>${d.nombre}</b> <span class="nota">${FL.NOMBRE_LUGAR[r.lugar]}</span> <button class="mini ${no ? '' : 'primario'}" data-hacer="${r.id}" ${no ? 'disabled' : ''} title="${no ?? ''}">Preparar${r.oro ? ` (${r.oro} oro)` : ''}</button></div><div class="nota">${ing} · ${d.desc}</div></div>`;
+  }).join('');
+  const ing = inv(['ingrediente']), usables = inv(['comida', 'pocion', 'mejora']);
+  $('mochila-cuerpo').innerHTML = `<p class="nota">${ef.length ? 'Efectos activos: ' + ef.join(' · ') : 'Sin efectos activos.'} · Oro ${Math.floor(estado.eco.rec.oro)}. Recoge plantas con E y caza animales; después cocina y prepara pociones.</p>
+    <h3>Platos, pociones y mejoras</h3>${usables.length ? usables.map(fila).join('') : '<p class="vacio">Nada todavía: prepara algo abajo.</p>'}
+    <h3>Ingredientes</h3>${ing.length ? `<p class="nota">${ing.map((id) => `${FL.ITEMS[id].icono} ${FL.ITEMS[id].nombre} ×${FL.cuantos(estado.mochila, id)}`).join(' · ')}</p>` : '<p class="vacio">Vacía: recoge plantas (E) y caza animales.</p>'}
+    <h3>Recetas</h3>${rec}`;
+}
+$('b-cerrar-mochila').onclick = cerrarMochila;
+$('b-mochila').onclick = abrirMochila;
+$('dlg-mochila').addEventListener('click', (e) => {
+  const t = e.target as HTMLElement;
+  const u = t.closest<HTMLElement>('[data-uso]'), h = t.closest<HTMLElement>('[data-hacer]');
+  if (u) usarObjeto(u.dataset.uso as FL.IdItem);
+  if (h) {
+    const r = FL.RECETAS.find((x) => x.id === h.dataset.hacer)!;
+    if (FL.puedeHacer(estado.mochila, estado.eco.rec.oro, r)) return;
+    estado.eco.rec.oro -= r.oro ?? 0;
+    FL.hacer(estado.mochila, 1e9, r);
+    A.sonar('entrenar', 0.6);
+    avisar(`Preparado: ${FL.ITEMS[r.id].nombre}.`, 'bien');
+    firmaMochila = ''; pintarMochila(); guardar();
+  }
+});
 // ---------------- v1.1: fauna (animales de granja y salvajes) ----------------
 interface AnimalVivo { clave: string; id: FA.IdFauna; x: number; y: number; flip: boolean; mueve: boolean; semilla: number; dom: boolean }
 const TIPOS_AGUA = new Set<number>([T.PROFUNDO, T.COSTA, T.LAGO, T.RIO, T.ARRECIFE]);
@@ -3661,7 +3823,7 @@ function sonarFauna(dt: number) {
 /** Animal que se puede cazar ahora mismo con E (el más cercano al Rey). */
 function presaCerca(): AnimalVivo | null {
   const r = estado.rey;
-  let mejor: AnimalVivo | null = null, md = FA.DIST_CAZA;
+  let mejor: AnimalVivo | null = null, md = FA.DIST_CAZA * (FL.activo(estado.efectos, 'cazador', Date.now()) ? FL.MULT.cazadorDist : 1);
   for (const a of faunaViva()) {
     if (a.dom || !FA.FAUNA[a.id].caza) continue;
     const d = Math.hypot(a.x - r.x, a.y - r.y);
@@ -3671,15 +3833,22 @@ function presaCerca(): AnimalVivo | null {
 }
 function cazar(a: AnimalVivo): boolean {
   const c = FA.FAUNA[a.id].caza;
-  if (!c || !estado.ciudad) return false;
-  const cap = E.capacidad(estado.eco, estado.ciudad);
-  estado.eco.rec.comida = Math.min(cap, estado.eco.rec.comida + c.comida);
-  estado.eco.rec.oro = Math.min(cap, estado.eco.rec.oro + (c.oro ?? 0));
+  if (!c) return false;
+  const doble = FL.activo(estado.efectos, 'cazador', Date.now());
+  const k = doble ? 2 : 1;
+  if (estado.ciudad) {
+    const cap = E.capacidad(estado.eco, estado.ciudad);
+    estado.eco.rec.comida = Math.min(cap, estado.eco.rec.comida + c.comida * k);
+    estado.eco.rec.oro = Math.min(cap, estado.eco.rec.oro + (c.oro ?? 0) * k);
+  }
+  const botin = FL.botinFauna(a.id, doble);
+  for (const [it, n] of botin) FL.dar(estado.mochila, it, n);
   estado.mil.arrasados[a.clave] = Date.now() + FA.REAPARECE_MS;
   faunaT = 0;
   A.voz(FA.FAUNA[a.id].voz, 0.9, 0);
   A.sonar('botin');
-  avisar(`Has cazado ${FA.FAUNA[a.id].nombre.toLowerCase()}: +${FA.textoCaza(a.id)}. Volverá en unos minutos.`, 'bien');
+  avisar(`Has cazado ${FA.FAUNA[a.id].nombre.toLowerCase()}: ${estado.ciudad ? `+${FA.textoCaza(a.id)} · ` : ''}${botin.map(([it, n]) => `+${n} ${FL.ITEMS[it].nombre.toLowerCase()}`).join(', ')}. Volverá en unos minutos.`, 'bien');
+  firmaMochila = '';
   guardar();
   return true;
 }
@@ -3743,6 +3912,8 @@ function accion() {
   }
   const kc = caravanaAsaltable();
   if (kc) { void asaltarCaravanaUI(kc); return; }
+  const pl = plantaCerca();
+  if (pl && recogerPlanta(pl)) return;
   const presa = presaCerca();
   if (presa && cazar(presa)) return;
   avisar('Nada que capturar aquí. Debilita una bestia salvaje hasta dejarla agotada, o acércate a un nido.');
@@ -4147,7 +4318,7 @@ function pintarAccion() {
     else {
       const n = C.nidoCercano(nidosCercaDelRey(), r);
       if (n && C.huevosEn(m, n, Date.now()) > 0) t = `Coger huevo de ${B.DEFE[n.especie].nombre.toLowerCase()} (E)`;
-      else { const pr = presaCerca(); if (pr) t = `Cazar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (E)`; }
+      else { const pl = plantaCerca(), pr = presaCerca(); if (pl) t = `Recoger ${FL.PLANTAS[pl.id].nombre.toLowerCase()} (E)`; else if (pr) t = `Cazar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (E)`; }
     }
     if (!t) {
       // v1.0: también las acciones nuevas, para poder jugar sin teclado
@@ -4197,6 +4368,7 @@ async function iniciar() {
   crearEdificios();
   crearUnidades();
   crearFauna();
+  crearFlora();
   iconosAcciones();
   // la cuenta y la partida de la nube se piden mientras se dibuja el mundo
   const partida = elegirPartida().catch(() => leerLocal(CLAVE));

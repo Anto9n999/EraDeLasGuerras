@@ -18,8 +18,8 @@ export interface Dib {
   r?: Rasgo[];
 }
 
-const OL = '#241810';
-const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+export const OL = '#241810';
+export const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 const aHex = (r: number, g: number, b: number) => '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 /** Oscurece (k<0) o aclara (k>0) un color. */
 export const tono = (c: string, k: number) => { const [r, g, b] = hex(c); return k < 0 ? aHex(r * (1 + k), g * (1 + k), b * (1 + k)) : aHex(r + (255 - r) * k, g + (255 - g) * k, b + (255 - b) * k); };
@@ -45,7 +45,7 @@ export function variante(c: string, rareza: number) {
 }
 export const variar = (d: Dib, rareza: number): Dib => rareza ? { ...d, c1: variante(d.c1, rareza), c2: variante(d.c2, rareza), c3: d.c3 ? variante(d.c3, rareza) : d.c3 } : d;
 
-class G {
+export class G {
   c: HTMLCanvasElement; ctx: CanvasRenderingContext2D;
   constructor(public w: number, public h: number) { const l = lienzo(w + 2, h + 2); this.c = l.c; this.ctx = l.ctx; this.ctx.translate(1, 1); }
   r(x: number, y: number, w: number, h: number, col: string) { this.ctx.fillStyle = col; this.ctx.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); }

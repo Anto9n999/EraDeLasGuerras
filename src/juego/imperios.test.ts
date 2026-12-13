@@ -6,7 +6,7 @@ describe('imperios NPC', () => {
   it('hay imperios de todos los tipos y uno solo responsable de las oleadas', () => {
     expect(I.IMPERIOS.length).toBeGreaterThanOrEqual(8);
     for (const v of ['militar', 'comercial'] as const) for (const a of ['hostil', 'neutral', 'amistoso'] as const) {
-      if (v === 'comercial' && a === 'hostil') continue;
+      if ((v === 'comercial' && a === 'hostil') || (v === 'militar' && a === 'amistoso')) continue; // los comerciales nunca atacan; los militares como mucho son neutrales
       expect(I.IMPERIOS.some((d) => d.vocacion === v && d.actitud === a), `${v} ${a}`).toBe(true);
     }
     expect(I.IMPERIOS.filter((d) => d.oleadas)).toHaveLength(1);
@@ -48,7 +48,9 @@ describe('imperios NPC', () => {
   });
   it('un hostil no acepta la paz hasta que se le aplaca con regalos; el tributo da tregua', () => {
     const e = I.nuevosImperios(), d = I.RESPONSABLE, r = e[d.id];
-    expect(I.motivoNo('paz', d, r, 0)).toMatch(/desprecian/);
+    expect(I.motivoNo('paz', d, r, 0)).toMatch(/hostil por naturaleza/);
+    expect(I.motivoNo('regalo', d, r, 0)).toBeTruthy();
+    expect(I.actitud(d, { ...r, rel: 90 })).toBe('hostil'); // los hostiles siempre hostiles
     expect(I.motivoNo('tributo', d, r, 0)).toBeNull();
     expect(I.costeAccion('tributo', d, 3, r)).toBeGreaterThan(I.costeAccion('regalo', d, 3, r));
     I.hacer('tributo', d, r, 1000);
@@ -86,5 +88,41 @@ describe('imperios NPC', () => {
     const n = I.normalizar(undefined);
     expect(Object.keys(n)).toHaveLength(I.IMPERIOS.length);
     expect(I.normalizar({ draconis: { ...n.draconis, rel: 5 } } as I.EstadoImperios).draconis.rel).toBe(5);
+  });
+  it('un neutral o amistoso se puede convertir en enemigo (guerra) y volver a neutral con regalos y paz; un militar nunca llega a amistoso', () => {
+    const e = I.nuevosImperios(), d = I.imperio('marfil'), r = e.marfil;
+    expect(I.actitud(d, r)).toBe('neutral');
+    r.rel = 90;
+    expect(I.actitud(d, r)).toBe('neutral'); // militar: como mucho neutral
+    expect(I.actitud(I.imperio('jade'), { ...e.jade, rel: 90 })).toBe('amistoso');
+    I.hacer('guerra', d, r, 0);
+    expect(I.actitud(d, r)).toBe('hostil');
+    expect(I.motivoNo('guerra', d, r, 1)).toBeTruthy();
+    let t = 0;
+    while (I.motivoNo('paz', d, r, t)) { if (r.rel < 100) I.hacer('regalo', d, r, t); t += 1e6; if (t > 5e7) break; }
+    expect(I.motivoNo('paz', d, r, t)).toBeNull();
+    I.hacer('paz', d, r, t);
+    expect(I.actitud(d, r)).toBe('neutral');
+  });
+  it('conquista: la plaza entra en tu influencia (no es tuya), da tributo y debilita al imperio; la capital frena sus oleadas', () => {
+    const e = I.nuevosImperios(), inf: I.Influencia = {};
+    const d = I.RESPONSABLE;
+    const cerca = I.capital(d);
+    const pl = I.plazasHostiles(e, inf, cerca, 100);
+    expect(pl.length).toBeGreaterThan(0);
+    expect(pl.find((q) => q.clave === I.claveP(d, 0))!.nivel).toBe(4);
+    // un imperio que no está en guerra contigo no defiende sus poblados
+    expect(I.plazasHostiles(e, inf, I.capital(I.imperio('jade')), 100)).toHaveLength(0);
+    const antes = e.draconis.poder;
+    expect(I.tomarPlaza(e, inf, I.claveP(d, 1), 0)).toContain('influencia');
+    expect(e.draconis.poder).toBeLessThan(antes);
+    expect(I.tributoTotal(inf).oro).toBeGreaterThan(0);
+    expect(I.plazasHostiles(e, inf, cerca, 100).some((q) => q.clave === I.claveP(d, 1))).toBe(false);
+    expect(I.tomarPlaza(e, inf, I.claveP(d, 1), 0)).toBeNull(); // no se toma dos veces
+    expect(I.sometido(inf, d.id)).toBe(false);
+    I.tomarPlaza(e, inf, I.claveP(d, 0), 0);
+    expect(I.sometido(inf, d.id)).toBe(true);
+    const p = I.planOleada(e, { x: 8000, y: 8000 }, 0, 1, 0.1, inf);
+    expect(p.imperio).not.toBe('draconis');
   });
 });

@@ -23,7 +23,7 @@ export const IMPERIOS: ImperioDef[] = [
   { id: 'ceniza', nombre: 'Clanes de la Ceniza', gentilicio: 'cenizo', vocacion: 'militar', actitud: 'hostil', color: '#6a625c', lema: 'Lo que no es nuestro, se quema.', celda: [3, 0], capital: 'Fortaleza de Ceniza', aldeas: ['Campo Negro', 'Hoguera Alta', 'Paso del Humo', 'Cráter Gris'] },
   { id: 'tormenta', nombre: 'Pacto de la Tormenta', gentilicio: 'tormentoso', vocacion: 'militar', actitud: 'hostil', color: '#4b6cc8', lema: 'El rayo no pide permiso.', celda: [0, 2], capital: 'Ciudadela del Trueno', aldeas: ['Faro Eléctrico', 'Muelle Gris', 'Colina del Rayo', 'Arrecife Bravo'] },
   { id: 'marfil', nombre: 'Reino de Marfil', gentilicio: 'marfileño', vocacion: 'militar', actitud: 'neutral', color: '#e8dfc8', lema: 'Defendemos lo nuestro; no molestes.', celda: [3, 2], capital: 'Marfilia', aldeas: ['Torre Blanca', 'Muralla Vieja', 'Paso del Elefante', 'Campamento Real'] },
-  { id: 'escudo', nombre: 'Orden del Escudo', gentilicio: 'escudero', vocacion: 'militar', actitud: 'amistoso', color: '#3a7ab8', lema: 'Protegemos a quien nos respeta.', celda: [2, 2], capital: 'Baluarte Azul', aldeas: ['Puesto del Escudo', 'Cuartel Norte', 'Torre del Juramento', 'Vado Seguro'] },
+  { id: 'escudo', nombre: 'Orden del Escudo', gentilicio: 'escudero', vocacion: 'militar', actitud: 'neutral', color: '#3a7ab8', lema: 'Protegemos a quien nos respeta.', celda: [2, 2], capital: 'Baluarte Azul', aldeas: ['Puesto del Escudo', 'Cuartel Norte', 'Torre del Juramento', 'Vado Seguro'] },
   { id: 'ambar', nombre: 'Liga Mercante del Ámbar', gentilicio: 'ambarino', vocacion: 'comercial', actitud: 'neutral', color: '#d99a2b', lema: 'Todo tiene un precio, incluso la paz.', celda: [2, 0], capital: 'Puerto Ámbar', aldeas: ['Mercado Dorado', 'Almacén del Sol', 'Posada del Camino', 'Lonja Alta'] },
   { id: 'vapor', nombre: 'República del Vapor', gentilicio: 'vaporista', vocacion: 'comercial', actitud: 'amistoso', color: '#8a9aa8', lema: 'Progreso para quien comercia.', celda: [1, 3], capital: 'Nueva Caldera', aldeas: ['Estación Norte', 'Fábrica de Cobre', 'Muelle de Bronce', 'Depósito Siete'] },
   { id: 'sal', nombre: 'Gremio de la Sal', gentilicio: 'salino', vocacion: 'comercial', actitud: 'neutral', color: '#a8d4e0', lema: 'La sal mueve el mundo.', celda: [2, 3], capital: 'Salinas Grandes', aldeas: ['Faro de Cristal', 'Caravana Blanca', 'Pozo Salobre', 'Dique Azul'] },
@@ -111,12 +111,13 @@ export function normalizar(e: EstadoImperios | undefined): EstadoImperios {
   for (const id of Object.keys(n)) if (e?.[id]) n[id] = { ...n[id], ...e[id], ult: { ...(e[id].ult ?? {}) } };
   return n;
 }
-export const actitudActual = (r: RelImperio): Actitud => (r.rel <= -40 ? 'hostil' : r.rel >= 40 ? 'amistoso' : 'neutral');
+/** Actitud actual: los imperios HOSTILES lo son siempre; los demás cambian con la relación (enemigo si ≤ -40, amistoso si ≥ 40). */
+export const actitud = (d: ImperioDef, r: RelImperio): Actitud => (d.actitud === 'hostil' || r.rel <= -40 ? 'hostil' : r.rel >= 40 && d.vocacion === 'comercial' ? 'amistoso' : 'neutral');
 export const NOMBRE_PACTO: Record<Pacto, string> = { ninguno: 'Sin tratado', paz: 'Tratado de paz', comercio: 'Ruta comercial', alianza: 'Alianza' };
 
 // ---------------- Diplomacia ----------------
-export type AccionImp = 'regalo' | 'paz' | 'comercio' | 'alianza' | 'tributo' | 'romper';
-export const ESPERA: Record<AccionImp, number> = { regalo: 90_000, paz: 300_000, comercio: 120_000, alianza: 300_000, tributo: 60_000, romper: 0 };
+export type AccionImp = 'regalo' | 'paz' | 'comercio' | 'alianza' | 'tributo' | 'romper' | 'guerra';
+export const ESPERA: Record<AccionImp, number> = { regalo: 90_000, paz: 300_000, comercio: 120_000, alianza: 300_000, tributo: 60_000, romper: 0, guerra: 0 };
 export const TREGUA_TRIBUTO = 20 * 60_000;
 export function costeAccion(a: AccionImp, d: ImperioDef, nivel: number, r: RelImperio): number {
   switch (a) {
@@ -133,7 +134,10 @@ const sirve = (r: RelImperio) => r.pacto === 'comercio' || r.pacto === 'alianza'
 export function motivoNo(a: AccionImp, d: ImperioDef, r: RelImperio, ahora: number): string | null {
   const falta = r.ult[a] === undefined ? 0 : r.ult[a] + ESPERA[a] - ahora;
   if (falta > 0 && a !== 'romper') return `Espera ${Math.ceil(falta / 1000)} s para repetirlo.`;
+  const siempreHostil = d.actitud === 'hostil' && a !== 'tributo' && a !== 'guerra';
+  if (siempreHostil) return `${d.nombre} es hostil por naturaleza: no acepta regalos ni tratados. Solo tributo (o vencerlo).`;
   switch (a) {
+    case 'guerra': return actitud(d, r) === 'hostil' ? 'Ya estáis en guerra.' : null;
     case 'regalo': return r.rel >= 100 ? 'Ya os queréis todo lo que se puede.' : null;
     case 'paz':
       if (r.pacto !== 'ninguno') return 'Ya tenéis un tratado.';
@@ -147,7 +151,7 @@ export function motivoNo(a: AccionImp, d: ImperioDef, r: RelImperio, ahora: numb
       if (!sirve(r)) return 'Primero abrid una ruta comercial.';
       return r.rel >= 70 ? null : 'Necesitáis más confianza (relación 70).';
     case 'tributo':
-      return actitudActual(r) === 'hostil' || d.actitud === 'hostil' ? null : 'No te amenazan: no hace falta pagar tributo.';
+      return actitud(d, r) === 'hostil' ? null : 'No te amenazan: no hace falta pagar tributo.';
     case 'romper': return r.pacto === 'ninguno' ? 'No hay ningún tratado.' : null;
   }
 }
@@ -162,6 +166,7 @@ export function hacer(a: AccionImp, d: ImperioDef, r: RelImperio, ahora: number)
     case 'alianza': r.pacto = 'alianza'; return `¡Alianza con ${n}! Refuerzan tu defensa y el comercio rinde más.`;
     case 'tributo': r.treguaHasta = ahora + TREGUA_TRIBUTO; r.rel = Math.min(100, r.rel + 3); return `${n} acepta el tributo: ${Math.round(TREGUA_TRIBUTO / 60000)} minutos sin ataques.`;
     case 'romper': r.pacto = 'ninguno'; r.rel = Math.max(-100, r.rel - 30); return `Has roto el tratado con ${n}. Su relación empeora.`;
+    case 'guerra': r.pacto = 'ninguno'; r.rel = -100; r.treguaHasta = 0; return `Has declarado la guerra a ${n}: ahora es tu enemigo (sus poblados se defienden y puede atacarte).`;
   }
 }
 /** Oro por minuto de las rutas comerciales abiertas. */
@@ -195,10 +200,10 @@ export function deriva(e: EstadoImperios, dtSeg: number) {
 export interface PlanOleada { pospone?: number; mult: number; origen: { x: number; y: number }; imperio: string; texto: string }
 const apaciguado = (r: RelImperio, ahora: number) => r.pacto !== 'ninguno' || r.treguaHasta > ahora;
 /** Decide qué imperio envía la siguiente oleada (o la pospone si todos los hostiles están apaciguados). */
-export function planOleada(e: EstadoImperios, ciudad: { x: number; y: number }, ahora: number, oleada: number, azar = Math.random()): PlanOleada {
+export function planOleada(e: EstadoImperios, ciudad: { x: number; y: number }, ahora: number, oleada: number, azar = Math.random(), influencia: Influencia = {}): PlanOleada {
   const hostiles = IMPERIOS.filter((d) => {
     const r = e[d.id];
-    return r && (d.oleadas || actitudActual(r) === 'hostil') && !apaciguado(r, ahora);
+    return r && (d.oleadas || actitud(d, r) === 'hostil') && !apaciguado(r, ahora) && !sometido(influencia, d.id);
   });
   if (!hostiles.length) return { pospone: 180, mult: 1, origen: ciudad, imperio: RESPONSABLE.id, texto: '' };
   // el responsable manda casi siempre; los otros hostiles se suman de vez en cuando
@@ -230,3 +235,63 @@ export function oleadaTriunfa(e: EstadoImperios, id: string) {
   const r = e[id];
   if (r) r.poder = Math.min(140, r.poder + 3);
 }
+
+// ---------------- Conquista: ÁREA DE INFLUENCIA (los poblados NO pasan a ser tuyos) ----------------
+// Vences a la guarnición de un poblado de un imperio en guerra contigo y entra en tu área de influencia: te paga tributo
+// cada minuto y su imperio se debilita; pero sigue siendo suyo (no se puede construir ahí ni es una ciudad tuya).
+// Si tomas su capital, ese imperio deja de enviarte oleadas mientras dure tu influencia.
+export interface Dominada { imperio: string; t: number }
+export type Influencia = Record<string, Dominada>;
+export const claveP = (d: ImperioDef, i: number) => `plaza:${d.id}:${i}`;
+export function plazaDe(clave: string): { d: ImperioDef; p: Poblado; i: number } | null {
+  const [, id, n] = clave.split(':');
+  const d = IMPERIOS.find((x) => x.id === id);
+  const i = Number(n);
+  const p = d && poblados(d)[i];
+  return d && p ? { d, p, i } : null;
+}
+export const RADIO_INFLUENCIA = { capital: 160, aldea: 60 };
+export const sometido = (inf: Influencia, id: string) => !!inf[`plaza:${id}:0`];
+/** Poblados de imperios EN GUERRA contigo cuya guarnición debes vencer, cerca de un punto (se pasan al combate como campamentos). */
+export function plazasHostiles(e: EstadoImperios, inf: Influencia, cerca: { x: number; y: number }, radio: number): { clave: string; x: number; y: number; nivel: number }[] {
+  const out: { clave: string; x: number; y: number; nivel: number }[] = [];
+  for (const d of IMPERIOS) {
+    const r = e[d.id];
+    if (!r || actitud(d, r) !== 'hostil') continue;
+    poblados(d).forEach((p, i) => {
+      const clave = claveP(d, i);
+      if (inf[clave] || Math.hypot(p.x - cerca.x, p.y - cerca.y) > radio) return;
+      out.push({ clave, x: p.x, y: p.y, nivel: p.capital ? 4 : d.vocacion === 'militar' ? 3 : 2 });
+    });
+  }
+  return out;
+}
+/** El Rey ha vencido a la guarnición: el poblado entra en tu influencia. Devuelve el aviso. */
+export function tomarPlaza(e: EstadoImperios, inf: Influencia, clave: string, ahora: number): string | null {
+  const q = plazaDe(clave);
+  if (!q || inf[clave]) return null;
+  inf[clave] = { imperio: q.d.id, t: ahora };
+  const r = e[q.d.id];
+  if (r) { r.poder = Math.max(20, r.poder - (q.p.capital ? 30 : 8)); r.rel = Math.max(-100, r.rel - 10); }
+  const t = tributoPlaza(q.d, q.p.capital);
+  const tx = `Tributo: ${Object.entries(t).map(([k, v]) => `+${v} ${k}/min`).join(', ')}.`;
+  return q.p.capital
+    ? `¡${q.p.nombre}, capital de ${q.d.nombre}, entra en tu área de influencia! Ya no podrán enviarte oleadas mientras la mantengas. ${tx}`
+    : `¡${q.p.nombre} (${q.d.nombre}) entra en tu área de influencia! ${tx}`;
+}
+/** Recursos por minuto que da un poblado bajo tu influencia. */
+export function tributoPlaza(d: ImperioDef, capital: boolean): { oro: number; hierro?: number; comida?: number } {
+  const k = capital ? 4 : 1;
+  return d.vocacion === 'comercial' ? { oro: 8 * k, comida: 2 * k } : { oro: 4 * k, hierro: 2 * k };
+}
+export function tributoTotal(inf: Influencia): { oro: number; hierro: number; comida: number } {
+  const t = { oro: 0, hierro: 0, comida: 0 };
+  for (const [clave] of Object.entries(inf)) {
+    const q = plazaDe(clave);
+    if (!q) continue;
+    const x = tributoPlaza(q.d, q.p.capital);
+    t.oro += x.oro; t.hierro += x.hierro ?? 0; t.comida += x.comida ?? 0;
+  }
+  return t;
+}
+export const poblados_en_influencia = (inf: Influencia, id: string) => Object.keys(inf).filter((k) => k.startsWith(`plaza:${id}:`)).length;

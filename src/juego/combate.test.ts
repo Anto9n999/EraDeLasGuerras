@@ -102,4 +102,15 @@ describe('combate', () => {
     expect(s.some((x) => x.tipo === 'botin')).toBe(true);
     expect(c.arrasados[k.clave]).toBeGreaterThan(0);
   });
+
+  it('al vencer a la guarnición de una plaza NPC se avisa de que ha sido tomada', () => {
+    const c = C.nuevoCombate();
+    const plaza = { clave: 'plaza:draconis:1', x: 5010, y: 5000, nivel: 2 };
+    C.actualizarCombate(c, env({ pasos: [plaza] }), 0.01);
+    const guardias = c.unidades.filter((u) => u.campamento === plaza.clave);
+    expect(guardias.length).toBeGreaterThan(0);
+    for (const g of guardias) g.vida = 0;
+    const s = C.actualizarCombate(c, env({ pasos: [plaza] }), 0.01);
+    expect(s.some((x) => x.tipo === 'plaza-tomada' && x.clave === plaza.clave)).toBe(true);
+  });
 });
