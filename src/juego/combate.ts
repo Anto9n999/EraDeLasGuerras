@@ -136,7 +136,7 @@ export interface Unidad {
   id: number; tipo: TipoU; bando: Bando; x: number; y: number; vida: number; cd: number;
   campamento?: string; horda?: boolean; flip: boolean; paso: number; golpe: number;
   /** Bestias: nido de origen (salvajes), rareza y multiplicador de vida/ataque, id en el establo (domadas). */
-  nido?: string; zona?: string; casa?: { x: number; y: number }; rareza?: number; mult?: number; bestia?: number;
+  imperio?: string; nido?: string; zona?: string; casa?: { x: number; y: number }; rareza?: number; mult?: number; bestia?: number;
   /** Camino que sigue para rodear acantilados (solo tropas a pie). */
   ruta?: { tx: number; ty: number; pts: [number, number][]; i: number; t: number };
   /** Segundos que le quedan agotada (capturable) y de calma tras recuperarse. */
@@ -230,6 +230,8 @@ export interface Entorno {
   /** Tipo de casilla (para saber qué bestia anida dónde). Sin él no hay nidos. */
   tipoEn?: (x: number, y: number) => number;
   /** v0.26b: migraciones (primavera y otoño): más bestias en cada nido. */
+  /** v1.2: el imperio que ataca decide la oleada (fuerza, de dónde viene) o la pospone (segundos). */
+  planOleada?: (oleada: number) => { pospone?: number; mult: number; origen: { x: number; y: number }; imperio: string; texto: string };
   migracion?: boolean;
   /** v0.20c: fortalezas de paso cercanas (se defienden como campamentos de nivel 4; al vaciarlas se toma el paso). */
   pasos?: Campamento[];
@@ -238,7 +240,7 @@ export interface Entorno {
 export type TipoSuceso = 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'jefe' | 'ruina' | 'xp';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
-  especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number;
+  especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; imperio?: string;
 }
 
 function crear(c: Combate, tipo: TipoU, bando: Bando, x: number, y: number, extra: Partial<Unidad> = {}): Unidad {
@@ -384,15 +386,18 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   // --- hordas contra la ciudad ---
   if (ciudad) {
     c.horda.proxima -= dt;
-    if (c.horda.proxima <= 0) {
+    const plan = c.horda.proxima <= 0 ? env.planOleada?.(c.horda.oleada + 1) : undefined;
+    if (plan?.pospone) c.horda.proxima = plan.pospone;
+    else if (c.horda.proxima <= 0) {
       c.horda.proxima = ENTRE_HORDAS;
       c.horda.oleada++;
       const era = env.era ?? 1;
-      const n = tamHorda(c.horda.oleada, ciudad.nivel, era);
+      const n = Math.max(2, Math.round(tamHorda(c.horda.oleada, ciudad.nivel, era) * (plan?.mult ?? 1)));
       const tipos = tiposHorda(era);
       let sx = ciudad.x, sy = ciudad.y;
       for (let intento = 0; intento < 40; intento++) {
-        const a = Math.random() * Math.PI * 2, r = ciudad.radio + 16;
+        // si ataca un imperio, la horda llega por el lado donde está su capital
+        const a = plan ? Math.atan2(plan.origen.y - ciudad.y, plan.origen.x - ciudad.x) + (Math.random() - 0.5) * (intento > 20 ? 6 : 1.2) : Math.random() * Math.PI * 2, r = ciudad.radio + 16;
         const x = ciudad.x + Math.cos(a) * r, y = ciudad.y + Math.sin(a) * r;
         if (transitable(x, y) && (intento > 30 || buscarRuta(x, y, ciudad.x, ciudad.y + 1, transitable, 8000, false))) { sx = x; sy = y; break; }
       }
@@ -400,9 +405,9 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         // los enemigos de tu era aparecen más a menudo; el jefe a partir de la 4.ª oleada
         const nuevo = tipos.length > 3 && i % 3 === 1 ? tipos[3 + Math.floor(Math.random() * (tipos.length - 3))] : null;
         const t: TipoU = c.horda.oleada >= 4 && i === 0 ? 'jefe' : nuevo ?? (i % 4 === 3 ? 'raptor' : i % 3 === 2 ? 'lanzador' : 'saqueador');
-        crear(c, t, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true });
+        crear(c, t, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, imperio: plan?.imperio });
       }
-      sucesos.push({ tipo: 'horda', texto: `¡Una horda de ${n} saurios se acerca a la ciudad!`, desde: { x: sx, y: sy } });
+      sucesos.push({ tipo: 'horda', texto: plan?.texto ? `¡${plan.texto} envía una horda de ${n} soldados contra tu ciudad!` : `¡Una horda de ${n} saurios se acerca a la ciudad!`, desde: { x: sx, y: sy }, imperio: plan?.imperio });
     }
   }
 
@@ -472,7 +477,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       tx = ciudad.x; ty = ciudad.y + 1;
       if (dist(u, ciudad) < 2.5) {
         // saquea y huye
-        sucesos.push({ tipo: 'saqueo', texto: '¡Los saurios saquean tus almacenes!', fraccion: 0.06 });
+        sucesos.push({ tipo: 'saqueo', texto: '¡Los saurios saquean tus almacenes!', fraccion: 0.06, imperio: u.imperio });
         u.vida = 0;
         continue;
       }

@@ -30,8 +30,9 @@ export const VELOCIDAD = [0, 0, 0, 0.35, 0.9, 1, 0.75, 0.6, 0.85, 0.6, 0.45, 0.8
 export const esAgua = (t: number) => t <= 3 || t === T.ARRECIFE || t === T.CASCADA;
 
 // ---------------- Dimensiones ----------------
-export const ANCHO = 16384; // casillas (antes 4096 × 2560: ahora 25 veces más superficie)
-export const ALTO = 16384;
+export const BASE = 16384; // el mundo original (aprobado): el cuadrante noroeste de hoy, SIN CAMBIOS
+export const ANCHO = 32768; // v1.2: el mundo se amplía al doble por cada lado (4× la superficie) con tierras nuevas al este y al sur
+export const ALTO = 32768;
 export const CHUNK = 32;
 export const NIVEL_MAX = 10;
 
@@ -309,7 +310,8 @@ function techoRio(x: number, y: number) {
 
 /** Temperatura 0 (polo) – 1 (ecuador), contando la altura. */
 export function temperatura(x: number, y: number, nivel: number) {
-  const lat = Math.abs(y / ALTO - 0.5) * 2;
+  const yy = y > BASE ? ALTO - y : y; // las bandas de clima se repiten (espejo) en la parte nueva
+  const lat = Math.abs(yy / BASE - 0.5) * 2;
   return 1.08 - lat * 1.15 + (fbm(x / 1500, y / 1500, S + 20, 3) - 0.5) * 0.55 - nivel * 0.032;
 }
 const humedad = (x: number, y: number) => clamp((fbm(x / 1300, y / 1300, S + 21, 4) - 0.5) * 2.4 + 0.5, 0, 1);
@@ -588,7 +590,7 @@ let inicioCache: [number, number] | null = null;
 /** Casilla de inicio: pradera llana y bien comunicada, la más cercana al centro del mundo. Igual para todos. */
 export function inicio(): [number, number] {
   if (inicioCache) return inicioCache;
-  const cx = ANCHO / 2, cy = ALTO / 2, PASO = 64;
+  const cx = BASE / 2, cy = BASE / 2, PASO = 64;
   for (let r = 0; r < 120; r++)
     for (let a = 0; a < Math.max(1, r * 6); a++) {
       const ang = (a / Math.max(1, r * 6)) * Math.PI * 2;

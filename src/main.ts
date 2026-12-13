@@ -11,6 +11,7 @@ import type { TipoU, Unidad } from './juego/combate';
 import { crearUnidades, spriteU, spriteB, tienda, nido as spriteNido, huevo as spriteHuevo, iconoHuevo } from './render/unidades';
 import * as B from './juego/bestias';
 import * as FA from './juego/fauna';
+import * as IM from './juego/imperios';
 import { crearFauna, spriteF } from './render/criaturas';
 import type { Especie, Nido } from './juego/bestias';
 import * as G from './juego/guia';
@@ -54,6 +55,8 @@ const estado = {
   logros: { hordas: 0, campamentos: 0, capturas: 0, crias: 0, nidoVisto: false, navegado: false, abatidos: 0, jefes: 0, ruinas: 0, tesoros: 0, pasos: 0, viajes: 0, hechos: [] as string[], temporada: { n: 0, puntos: 0, subidos: 0 } },
   /** Diplomacia: relación con cada rey (por su uid), último asalto a cada uno y cuándo fundé. */
   dip: { rel: {} as Record<string, Relacion>, asaltos: {} as Record<string, number>, fundada: 0 },
+  /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
+  imperios: IM.nuevosImperios(),
   /** v0.27: nivel, equipo, aspecto, héroes y linaje del Rey. */
   reino: H.nuevoRey(),
 };
@@ -116,6 +119,7 @@ function cargar(d: Datos | null) {
     sincronizarEstablo();
     if (d.logros) Object.assign(estado.logros, d.logros);
     if (d.dip) estado.dip = { rel: {}, asaltos: {}, fundada: 0, ...d.dip };
+    estado.imperios = IM.normalizar(d.imperios);
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
     if (d.talados) M.cargarTalados(d.talados);
     if (d.guia) estado.guia = { ...G.nuevaGuia(), ...d.guia };
@@ -133,7 +137,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, reino: estado.reino, talados: M.taladosLista() };
+  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, reino: estado.reino, talados: M.taladosLista() };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -269,7 +273,7 @@ function miDefensa() {
   const trampas = estado.eco.edificios.filter((b) => b.tipo === 'trampa' && b.obra <= 0).reduce((a, b) => a + 8 * b.nivel, 0);
   const ganado = E.ganaderiaDe(estado.eco).defensa;
   const reloj = estado.eco.edificios.some((b) => b.tipo === 'reloj' && b.obra <= 0) ? 100 : 0;
-  return Math.round((D.defensaCiudad(c.nivel, torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + trampas + torresEra + ganado + reloj + E.defensaMuralla(estado.eco) + E.defensaMaravillas(estado.eco)) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
+  return Math.round((D.defensaCiudad(c.nivel, torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + trampas + torresEra + ganado + IM.defensaAliados(estado.imperios, c.nivel) + reloj + E.defensaMuralla(estado.eco) + E.defensaMaravillas(estado.eco)) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
 }
 function enviarDip(o: Jugador, acc: AccionDip) {
   red.enviar({ tipo: 'dip', para: o.id, texto: '', datos: acc });
@@ -1059,6 +1063,7 @@ addEventListener('keydown', (e) => {
     else if (e.code === 'Enter' && (document.activeElement as HTMLElement | null)?.id === 'al-chat') document.querySelector<HTMLButtonElement>('[data-al="chat"]')?.click();
     return;
   }
+  if (!$('dlg-imperios').hidden) { if (e.code === 'Escape' || (e.code === 'KeyI' && !escribiendo())) cerrarImperios(); return; }
   if (!$('dlg-rey').hidden) { if (e.code === 'Escape' || (e.code === 'KeyY' && !escribiendo())) cerrarRey(); return; }
   if (!$('dlg-trucos').hidden) { if (e.code === 'Escape' || e.code === 'F9') { e.preventDefault(); $('dlg-trucos').hidden = true; } return; }
   if (!$('dlg-ayuda').hidden) { if (['Escape', 'KeyH', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); cerrarAyuda(); } return; }
@@ -1068,12 +1073,14 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyQ') verCiudad();
   if (e.code === 'KeyR') abrirReinos();
   if (e.code === 'KeyY') abrirRey();
+  if (e.code === 'KeyI') abrirImperios();
   if (e.code === 'KeyT') gritoDeGuerra();
   if (e.code === 'KeyK') alternarCaminos();
   if (e.code === 'F9') { e.preventDefault(); abrirTrucos(); }
   teclas.add(e.code);
   if (e.code === 'KeyV') cambiarModo();
   if (e.code === 'KeyF') abrirFundar();
+  if (e.code === 'KeyX') elegirSitio();
   if (e.code === 'KeyB') alternarMenu();
   if (e.code === 'KeyG') cambiarOrden();
   if (e.code === 'KeyE') accion();
@@ -1939,9 +1946,11 @@ function ventanaMini() {
 mini.addEventListener('pointerdown', (e) => {
   const r = mini.getBoundingClientRect(), v = ventanaMini();
   e.stopPropagation();
+  const mx = v.x0 + ((e.clientX - r.left) / r.width) * v.L, my = v.y0 + ((e.clientY - r.top) / r.height) * v.L;
+  if (eligiendoSitio && !estado.ciudad) { ponerSitio(mx, my); return; }
   if (!camaraLibre()) return;
-  cam.x = v.x0 + ((e.clientX - r.left) / r.width) * v.L;
-  cam.y = v.y0 + ((e.clientY - r.top) / r.height) * v.L;
+  cam.x = mx;
+  cam.y = my;
   e.stopPropagation();
 });
 function dibujarMinimapa() {
@@ -1957,6 +1966,7 @@ function dibujarMinimapa() {
   mctx.strokeRect(cam.x * kx - w / 2, cam.y * ky - h / 2, Math.max(3, w), Math.max(3, h));
   mctx.fillStyle = '#6fb4f0';
   for (const v of todasVecinas()) mctx.fillRect(v.x * kx - 2, v.y * ky - 2, 4, 4);
+  for (const d of IM.IMPERIOS) { const cp = IM.capital(d); if (cp.x > v.x0 && cp.x < v.x0 + v.L && cp.y > v.y0 && cp.y < v.y0 + v.L) { mctx.fillStyle = '#10141a'; mctx.fillRect(cp.x * kx - 4, cp.y * ky - 4, 8, 8); mctx.fillStyle = d.color; mctx.fillRect(cp.x * kx - 3, cp.y * ky - 3, 6, 6); } }
   mctx.fillStyle = '#9cd8ff';
   for (const o of red.lista()) mctx.fillRect(o.vx * kx - 2, o.vy * ky - 2, 5, 5);
   if (E.eraDe(estado.eco) >= 5 || E.tiene(estado.eco, 'faro') || E.tiene(estado.eco, 'observatorio')) for (const z of ET.santuariosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if ((estado.mil.arrasados[z.clave] ?? 0) <= Date.now()) { mctx.fillStyle = '#1a2a4a'; mctx.fillRect(z.x * kx - 3, z.y * ky - 3, 6, 6); mctx.fillStyle = '#7fe0ff'; mctx.fillRect(z.x * kx - 2, z.y * ky - 2, 4, 4); }
@@ -1980,6 +1990,36 @@ function dibujarMinimapa() {
 }
 
 // ---------------- Fundar ciudad ----------------
+/** Modo «Elegir sitio»: sin ciudad, tocas/clic en CUALQUIER punto del mapa (o del minimapa) y el Rey se coloca ahí para valorar y fundar. */
+let eligiendoSitio = false;
+function elegirSitio(on?: boolean) {
+  if (estado.ciudad) { eligiendoSitio = false; actualizarBotones(); return; }
+  eligiendoSitio = on ?? !eligiendoSitio;
+  if (eligiendoSitio) {
+    estado.modo = 'aerea';
+    zoomObjetivo = Math.min(zoomObjetivo, 3);
+    avisar('Elegir sitio: toca el mapa donde quieras tu ciudad (aleja el zoom para ver continentes; el minimapa también vale).');
+  }
+  actualizarBotones();
+}
+function ponerSitio(x: number, y: number) {
+  const cx = Math.floor(x), cy = Math.floor(y);
+  estado.rey.x = cx + 0.5; estado.rey.y = cy + 1.5;
+  let ajustado = false;
+  if (motivoNoFundable()) {
+    // busca el sitio fundable más cercano al punto tocado (hasta 16 casillas) para que sea fácil elegir
+    buscar: for (let r = 1; r <= 16; r++)
+      for (let a = 0; a < Math.max(8, r * 6); a++) {
+        const ang = (a / Math.max(8, r * 6)) * Math.PI * 2;
+        estado.rey.x = Math.floor(cx + Math.cos(ang) * r) + 0.5; estado.rey.y = Math.floor(cy + Math.sin(ang) * r) + 1.5;
+        if (!motivoNoFundable()) { ajustado = true; break buscar; }
+      }
+    if (!ajustado) { estado.rey.x = cx + 0.5; estado.rey.y = cy + 1.5; const t = M.tipoEn(cx, cy); if (M.esAgua(t) || M.VELOCIDAD[t] <= 0) asegurarSuelo(); }
+    else avisar('Te he colocado en el sitio válido más cercano a donde tocaste.');
+  }
+  cam.x = estado.rey.x; cam.y = estado.rey.y;
+  void abrirFundar();
+}
 const FUNDABLE = new Set<number>([T.PRADERA, T.SABANA, T.BOSQUE, T.COLINA, T.DESIERTO, T.TUNDRA, T.SELVA, T.ARENA, T.VOLCAN]);
 function motivoNoFundable(): string | null {
   if (estado.ciudad) return 'Ya eres rey de ' + estado.ciudad.nombre + '.';
@@ -2068,6 +2108,7 @@ async function confirmarFundar(): Promise<boolean> {
   guardarNubePronto();
   actualizarBotones();
   A.sonar('victoria');
+  eligiendoSitio = false;
   estado.dip.fundada = Date.now();
   avisar(`¡Larga vida al Rey de ${nombre}! Pulsa B para construir.`);
   return true;
@@ -2075,6 +2116,7 @@ async function confirmarFundar(): Promise<boolean> {
 $('b-cancelar').onclick = cerrarFundar;
 $('b-confirmar').onclick = confirmarFundar;
 $('b-fundar').onclick = () => abrirFundar();
+$('b-elegir').onclick = () => elegirSitio();
 $('b-rey').onclick = irAlRey;
 $('b-vista').onclick = () => cambiarModo();
 $('b-construir').onclick = alternarMenu;
@@ -2105,6 +2147,8 @@ function actualizarBotones() {
   $('b-vista').querySelector('span')!.textContent = estado.modo === 'rey' ? 'Cámara libre' : 'Seguir al Rey';
   $('b-vista').classList.toggle('activo', estado.modo === 'aerea');
   $('b-fundar').hidden = !!c;
+  $('b-elegir').hidden = !!c;
+  $('b-elegir').classList.toggle('activo', eligiendoSitio);
   $('b-ciudad').hidden = !c;
   $('b-construir').hidden = !c;
   $('b-construir').classList.toggle('activo', !$('menu-construir').hidden);
@@ -2121,11 +2165,13 @@ function actualizarBotones() {
 function iconosAcciones() {
   const pon = (id: string, src: string) => { $(id).querySelector('img')!.src = src; };
   pon('b-fundar', castillo.toDataURL());
+  pon('b-elegir', castillo.toDataURL());
   pon('b-ciudad', castillo.toDataURL());
   pon('b-construir', spriteEd.casa.toDataURL());
   pon('b-orden', spriteU.lancero[0].toDataURL());
   pon('b-rey', spritesRey[0][0].toDataURL());
   pon('b-corona', iconoCorona);
+  pon('b-imperios', castillo.toDataURL());
   pon('b-vista', ojo());
   pon('b-reinos', iconoCorona);
   pon('b-caminos', iconoCamino());
@@ -2209,6 +2255,7 @@ function construir(tipo: TipoEd, x: number, y: number) {
 }
 
 function clicEnMundo(p: { x: number; y: number }) {
+  if (eligiendoSitio && !estado.ciudad) { ponerSitio(p.x, p.y); return; }
   if (colocando) {
     const c = casillaRaton();
     if (c && construir(colocando, c.x, c.y) && !teclas.has('ShiftLeft') && !E.puedePagar(estado.eco, E.DEF[colocando].coste)) colocando = null;
@@ -2489,6 +2536,11 @@ const VEL_REY = 6;
 function actualizar(dt: number) {
   A.pasoAudio(dt);
   red.paso(dt);
+  if (!enInicio) {
+    IM.deriva(estado.imperios, dt);
+    if (estado.ciudad) estado.eco.rec.oro += (IM.ingresoComercio(estado.imperios, estado.ciudad.nivel) * dt) / 60;
+    if (!$('dlg-imperios').hidden) pintarImperios();
+  }
   if (!enInicio) { talarAserraderos(dt); actualizarVial(dt); moverCiudadanos(dt); aplicarTrucos(); actualizarPasos(dt); }
   if (enInicio) {
     // la pantalla de inicio sobrevuela el mundo despacio
@@ -2699,6 +2751,7 @@ function dibujar() {
   dibujarVias();
   const ajenas = vecinasEnVista();
   for (const v of ajenas) territorioAjeno(v);
+  for (const d of IM.IMPERIOS) territorioImperio(d);
   // objetos ordenados por su base (los de abajo tapan a los de arriba)
   const objs: { y: number; f: () => void }[] = [];
   for (const v of ajenas) {
@@ -2708,6 +2761,7 @@ function dibujar() {
   for (const b of estado.eco.edificios) objs.push({ y: b.y + 2, f: () => dibujarEdificio(b) });
   if (cam.s >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); objs.push({ y: p.ruta[i][1], f: () => dibujarCiudadano(p) }); } }
   for (const u of estado.mil.unidades) objs.push({ y: u.y, f: () => dibujarUnidad(u) });
+  for (const { d, p } of poblacionesVisibles()) objs.push({ y: p.y + 1.5, f: () => dibujarImperio(d, p) });
   for (const k of campamentosVisibles()) objs.push({ y: k.y + 1, f: () => dibujarCampamento(k) });
   for (const p of pasosVisibles()) objs.push({ y: p.y + 1, f: () => dibujarPaso(p) });
   for (const t of tesorosVisibles()) objs.push({ y: t.y + 0.5, f: () => dibujarTesoro(t) });
@@ -3200,6 +3254,7 @@ function actualizarCombate(dt: number) {
     cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 1 } : null,
     transitable,
     tipoEn: M.tipoEn,
+    planOleada: (o) => IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o),
     pasos: [...pasosHostiles(), ...leyendasCerca()],
     migracion: ['primavera', 'otono'].includes(CL.estacionDe(Date.now())),
     ahora: Date.now(),
@@ -3210,6 +3265,12 @@ function actualizarCombate(dt: number) {
   // fin de la horda (rechazada o tras saquear): vuelve la música tranquila y cuenta para la guía
   if (hordaActiva && !estado.mil.unidades.some((u) => u.horda)) {
     hordaActiva = false;
+    if (hordaImperio) {
+      const msg = hordaSaqueada ? (IM.oleadaTriunfa(estado.imperios, hordaImperio), `${IM.imperio(hordaImperio).nombre} se crece tras saquearte.`) : IM.oleadaRepelida(estado.imperios, hordaImperio, Date.now());
+      if (msg) avisar(msg, hordaSaqueada ? 'mal' : 'bien');
+      hordaImperio = null; hordaSaqueada = false;
+      firmaImperios = '';
+    }
     estado.logros.hordas++;
     hazana('horda');
     A.musicaBatalla(false);
@@ -3245,10 +3306,10 @@ function actualizarCombate(dt: number) {
     if (s.tipo === 'agotada') { A.sonar('objetivo', 0.6, 800); if (estado.logros.capturas < 2) avisar(s.texto); continue; }
     if (s.tipo === 'escapa') A.sonar('derrota', 0.5, 800);
     if (s.tipo === 'botin') { estado.logros.campamentos++; hazana('campamento'); A.sonar('botin'); }
-    else if (s.tipo === 'saqueo') A.sonar('derrota', 0.7, 2500);
+    else if (s.tipo === 'saqueo') { A.sonar('derrota', 0.7, 2500); hordaSaqueada = true; }
     else if (s.tipo === 'rey-muere') A.sonar('derrota');
     else if (s.tipo === 'rechazada') A.sonar('victoria');
-    else if (s.tipo === 'horda') { hordaActiva = true; A.sonar('horda'); A.musicaBatalla(true); }
+    else if (s.tipo === 'horda') { hordaActiva = true; hordaImperio = s.imperio ?? null; hordaSaqueada = false; A.sonar('horda'); A.musicaBatalla(true); }
     if (s.tipo === 'botin' && s.botin && c) {
       const cap = E.capacidad(eco, c);
       for (const r of E.RECURSOS) if (s.botin[r]) eco.rec[r] = r === 'oro' ? eco.rec[r] + s.botin[r]! : Math.min(Math.max(cap, eco.rec[r]), eco.rec[r] + s.botin[r]!);
@@ -3436,6 +3497,96 @@ function nidosVisibles() {
   return C.nidosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn, transitable)
     .filter((n) => !estado.ciudad || Math.hypot(n.x - estado.ciudad.x, n.y - estado.ciudad.y) > estado.ciudad.radio + 10);
 }
+// ---------------- v1.2: imperios NPC (diplomacia, oleadas, mapa) ----------------
+let hordaImperio: string | null = null, hordaSaqueada = false, firmaImperios = '';
+const EMOJI_ACTITUD: Record<IM.Actitud, string> = { hostil: '⚔ Hostil', neutral: '😐 Neutral', amistoso: '🤝 Amistoso' };
+function abrirImperios() { firmaImperios = ''; pintarImperios(); $('dlg-imperios').hidden = false; A.sonar('menu-abrir'); }
+function cerrarImperios() { $('dlg-imperios').hidden = true; }
+const NOMBRE_ACCION: Record<IM.AccionImp, string> = { regalo: '🎁 Regalo', paz: '🕊 Pedir paz', comercio: '🪙 Ruta comercial', alianza: '🛡 Alianza', tributo: '💰 Pagar tributo', romper: '✖ Romper tratado' };
+function pintarImperios() {
+  const nv = estado.ciudad?.nivel ?? 1, ahora = Date.now();
+  const firma = JSON.stringify([IM.IMPERIOS.map((d) => { const r = estado.imperios[d.id]; return [Math.round(r.rel), r.pacto, Math.round(r.poder), r.treguaHasta > ahora, Object.keys(r.ult).length]; }), Math.floor(estado.eco.rec.oro / 25), Math.floor(ahora / 5000)]);
+  if (firma === firmaImperios) return;
+  firmaImperios = firma;
+  const r0 = estado.rey;
+  const tarjeta = (d: IM.ImperioDef) => {
+    const r = estado.imperios[d.id], cap = IM.capital(d), dist = Math.round(Math.hypot(cap.x - r0.x, cap.y - r0.y));
+    const act = IM.actitudActual(r), tregua = r.treguaHasta > ahora ? ` · 🕊 tregua ${Math.ceil((r.treguaHasta - ahora) / 60000)} min` : '';
+    const acciones = (['regalo', 'paz', 'comercio', 'alianza', 'tributo', 'romper'] as IM.AccionImp[]).map((a) => {
+      const no = IM.motivoNo(a, d, r, ahora);
+      if (no && (a === 'romper' || a === 'tributo' || (a === 'alianza' && r.pacto === 'ninguno') || (a === 'comercio' && r.pacto === 'ninguno'))) return '';
+      const coste = IM.costeAccion(a, d, nv, r), falta = !no && estado.eco.rec.oro < coste ? 'Te falta oro.' : '';
+      return `<button class="mini ${no || falta ? '' : 'primario'}" data-imp="${d.id}" data-acc="${a}" ${no || falta ? 'disabled' : ''} title="${no || falta || ''}">${NOMBRE_ACCION[a]}${coste ? ` (${coste} oro)` : ''}</button>`;
+    }).join(' ');
+    const resp = d.oleadas ? `<div class="nota" style="color:#ff8a70">☠ Responsable de las oleadas que atacan tu ciudad · poder ${Math.round(r.poder)} %. Recházalas para debilitarlo; o págale tributo / pide la paz.</div>` : '';
+    return `<div class="carta" style="border-left:4px solid ${d.color}"><div class="quien"><b style="color:${d.color}">${d.nombre}</b> · ${d.vocacion === 'militar' ? '⚔ Militar' : '🪙 Comercial'} · ${EMOJI_ACTITUD[act]}</div>
+      <div class="nota">${d.lema} Capital: ${d.capital} (a ${dist} casillas).</div>
+      <div class="nota">Relación <b>${Math.round(r.rel)}</b> · ${IM.NOMBRE_PACTO[r.pacto]}${tregua}</div>${resp}
+      <div class="regalo" style="flex-wrap:wrap;gap:4px">${acciones}<button class="mini" data-imp="${d.id}" data-acc="ver">📍 Ver en el mapa</button></div></div>`;
+  };
+  const ing = IM.ingresoComercio(estado.imperios, nv), def = IM.defensaAliados(estado.imperios, nv);
+  $('imperios-cuerpo').innerHTML = `<p class="nota">${estado.ciudad ? '' : 'Funda tu ciudad primero para poder hacer tratos. '}Ingresos por comercio: <b>+${ing.toFixed(1)} oro/min</b> · Defensa de aliados: <b>+${def}</b> · Oro: <b>${Math.floor(estado.eco.rec.oro)}</b></p>` + IM.IMPERIOS.map(tarjeta).join('');
+}
+$('b-imperios').onclick = abrirImperios;
+$('b-cerrar-imperios').onclick = cerrarImperios;
+$('dlg-imperios').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-imp]');
+  if (!b) return;
+  const d = IM.imperio(b.dataset.imp!), a = b.dataset.acc as IM.AccionImp | 'ver';
+  if (a === 'ver') { const cp = IM.capital(d); cerrarImperios(); estado.modo = 'aerea'; cam.x = cp.x; cam.y = cp.y; zoomObjetivo = 1.2; actualizarBotones(); return; }
+  if (!estado.ciudad) return avisar('Funda tu ciudad primero.');
+  const r = estado.imperios[d.id], no = IM.motivoNo(a, d, r, Date.now());
+  if (no) return avisar(no, 'mal');
+  const coste = IM.costeAccion(a, d, estado.ciudad.nivel, r);
+  if (estado.eco.rec.oro < coste) return avisar('Te falta oro.', 'mal');
+  estado.eco.rec.oro -= coste;
+  A.sonar('botin');
+  avisar(IM.hacer(a, d, r, Date.now()), a === 'romper' ? 'mal' : 'bien');
+  firmaImperios = '';
+  pintarImperios();
+  guardar();
+});
+/** Imperios cuyos poblados caen en la vista. */
+function poblacionesVisibles() {
+  const w = cam.W / 2 / cam.s + 12, h = cam.H / 2 / cam.s + 12, out: { d: IM.ImperioDef; p: IM.Poblado }[] = [];
+  for (const d of IM.IMPERIOS) for (const p of IM.poblados(d)) if (Math.abs(p.x - cam.x) < w + (p.capital ? 20 : 0) && Math.abs(p.y - cam.y) < h + (p.capital ? 20 : 0)) out.push({ d, p });
+  return out;
+}
+function dibujarImperio(d: IM.ImperioDef, p: IM.Poblado) {
+  const s = cam.s, [cx, cy] = aPantalla(cam, p.x, p.y);
+  const r = estado.imperios[d.id], act = IM.actitudActual(r);
+  const col = act === 'hostil' ? '#ff6a4a' : act === 'amistoso' ? '#8affb0' : '#ffe08a';
+  if (s >= 5) {
+    const k = (s / TS) * (p.capital ? 1.25 : 0.8);
+    const spr = p.capital ? castillo : casaEra[Math.min(4, Math.max(0, E.eraDe(estado.eco) - 1))];
+    const w = p.capital ? 48 : 22, h = p.capital ? 56 : 24;
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(cx, cy + 1.5 * s, w * 0.5 * k, 3 * k, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.drawImage(spr, Math.round(cx - (w / 2) * k), Math.round(cy + 1.5 * s - h * k), Math.round(w * k), Math.round(h * k));
+    // estandarte del imperio
+    ctx.fillStyle = d.color; ctx.fillRect(Math.round(cx + (w / 2 - 2) * k), Math.round(cy + 1.5 * s - (h + 8) * k), Math.max(2, 2 * k), Math.round(10 * k));
+    ctx.fillRect(Math.round(cx + (w / 2) * k), Math.round(cy + 1.5 * s - (h + 8) * k), Math.round(7 * k), Math.round(5 * k));
+    if (p.capital) humo(cx - 8 * k, cy + 1.5 * s - (h - 2) * k, k, 11, '#8a8a8a');
+    rotulo(p.nombre, cx, cy + 1.5 * s + 6 * dpr, p.capital ? 15 : 12, d.color === '#6a625c' ? '#d8d0c8' : d.color);
+    if (p.capital) rotulo(`${d.nombre} · ${EMOJI_ACTITUD[act]}`, cx, cy + 1.5 * s + 22 * dpr, 12, col);
+  } else {
+    const t = (p.capital ? 7 : 4) * dpr;
+    ctx.fillStyle = '#10141a'; ctx.fillRect(cx - t - dpr, cy - t - dpr, t * 2 + 2 * dpr, t * 2 + 2 * dpr);
+    ctx.fillStyle = d.color; ctx.fillRect(cx - t, cy - t, t * 2, t * 2);
+    if (p.capital && s >= 0.05) { ctx.strokeStyle = col; ctx.lineWidth = 2 * dpr; ctx.strokeRect(cx - t, cy - t, t * 2, t * 2); }
+    if (p.capital && s >= 0.03) rotulo(d.nombre, cx, cy + t + 14 * dpr, 12, col);
+  }
+}
+function territorioImperio(d: IM.ImperioDef) {
+  const s = cam.s, cp = IM.capital(d);
+  if (s > 1.5) return; // solo en la vista estratégica (a más zoom serían arcos enormes)
+  if (Math.abs(cp.x - cam.x) > cam.W / s + IM.RADIO_TERRITORIO * 2 || Math.abs(cp.y - cam.y) > cam.H / s + IM.RADIO_TERRITORIO * 2) return;
+  const [cx, cy] = aPantalla(cam, cp.x, cp.y);
+  ctx.save();
+  ctx.strokeStyle = d.color; ctx.fillStyle = d.color; ctx.lineWidth = Math.max(1, 2 * dpr); ctx.setLineDash([10 * dpr, 8 * dpr]);
+  ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(cx, cy, IM.RADIO_TERRITORIO * s, 0, Math.PI * 2); ctx.stroke();
+  ctx.globalAlpha = 0.07; ctx.fill();
+  ctx.restore();
+}
 // ---------------- v1.1: fauna (animales de granja y salvajes) ----------------
 interface AnimalVivo { clave: string; id: FA.IdFauna; x: number; y: number; flip: boolean; mueve: boolean; semilla: number; dom: boolean }
 const TIPOS_AGUA = new Set<number>([T.PROFUNDO, T.COSTA, T.LAGO, T.RIO, T.ARRECIFE]);
@@ -3447,9 +3598,14 @@ function faunaViva(): AnimalVivo[] {
   faunaT = ahora;
   const ms = Date.now(), r = estado.rey, out: AnimalVivo[] = [];
   const w = cam.s >= 5 ? cam.W / 2 / cam.s + 4 : 0, h = cam.s >= 5 ? cam.H / 2 / cam.s + 4 : 0;
-  const x0 = Math.min(cam.x - w, r.x - 14), x1 = Math.max(cam.x + w, r.x + 14), y0 = Math.min(cam.y - h, r.y - 14), y1 = Math.max(cam.y + h, r.y + 14);
+  const x0 = cam.x - w, x1 = cam.x + w, y0 = cam.y - h, y1 = cam.y + h;
   const cazados = { get: (k: string) => estado.mil.arrasados[k] };
-  for (const a of FA.salvajesEn(x0, y0, x1, y1, M.tipoEn, cazados, ms)) {
+  // dos zonas (lo que se ve y los alrededores del Rey, que pueden estar lejos si la cámara va libre), sin repetir animales
+  const vistos = new Set<string>();
+  const zonas = w ? [[x0, y0, x1, y1], [r.x - 14, r.y - 14, r.x + 14, r.y + 14]] : [[r.x - 14, r.y - 14, r.x + 14, r.y + 14]];
+  for (const [ax, ay, bx, by] of zonas) for (const a of FA.salvajesEn(ax, ay, bx, by, M.tipoEn, cazados, ms)) {
+    if (vistos.has(a.clave)) continue;
+    vistos.add(a.clave);
     const d = FA.FAUNA[a.id];
     const p = FA.paseo(a.x, a.y, a.semilla, ms, FA.radioPaseo(a.id), d.hab === 'aire' ? 1.6 : 1);
     const hu = FA.huida(p.x, p.y, r.x, r.y, d.huye);
@@ -3906,7 +4062,7 @@ function jugar() {
   setTimeout(() => $('inicio').remove(), 600);
   actualizarBotones();
   if (resumenAusencia) avisar(resumenAusencia);
-  else if (!estado.ciudad) avisar('Explora y pulsa F (o "Fundar ciudad") donde quieras levantar tu reino.');
+  else if (!estado.ciudad) avisar('Pulsa X (o «Elegir sitio») y toca en el mapa DONDE QUIERAS levantar tu reino; o camina y pulsa F.');
   try { if (!localStorage.getItem(CLAVE + '.ayuda')) { localStorage.setItem(CLAVE + '.ayuda', '1'); setTimeout(() => avisar('¿Perdido? Pulsa H o el botón ? para ver los controles.', ''), 2500); } } catch { /* nada */ }
 }
 function abrirOpciones() {

@@ -12,7 +12,7 @@ import { deco, COLOR_TIPO, TS, lienzo } from './sprites';
 const RGB = COLOR_TIPO.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
 const AGUA_PROFUNDA = [21, 58, 110];
 
-export const PASO_VISTA = 16;
+export const PASO_VISTA = 32;
 const CONT = 256, PASO_CONT = 4;
 export const NIVEL = { MUNDO: 0, CONTINENTE: 1, REGION: 2, COMARCA: 3, DETALLE: 4 } as const;
 export const NOMBRE_NIVEL = ['Mundo', 'Continente', 'Región', 'Comarca', 'Detalle'];

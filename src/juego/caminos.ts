@@ -5,7 +5,7 @@
 // - Al buscar ruta, las casillas cargadas cuestan más: con caminos alternativos el tráfico se reparte.
 import { DEF, type Edificio } from './economia';
 
-export const ANCHO_MUNDO = 16384;
+export const ANCHO_MUNDO = 32768;
 export const clave = (x: number, y: number) => y * ANCHO_MUNDO + x;
 export const deClave = (k: number): [number, number] => { const x = ((k % ANCHO_MUNDO) + ANCHO_MUNDO) % ANCHO_MUNDO; return [x, Math.round((k - x) / ANCHO_MUNDO)]; };
 

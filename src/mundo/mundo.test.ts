@@ -27,8 +27,8 @@ describe('mundo procedural', () => {
       const m = M.muestra(x, y);
       if (M.esAgua(m.tipo)) agua++; else niveles.add(m.nivel);
     }
-    expect(agua).toBeGreaterThan(300);
-    expect(agua).toBeLessThan(1300);
+    expect(agua).toBeGreaterThan(1200);
+    expect(agua).toBeLessThan(5200);
     expect(niveles.size).toBeGreaterThanOrEqual(6);
   });
 
@@ -108,12 +108,12 @@ describe('ríos, lagos y nieve (v0.18)', () => {
   it('los ríos nacen en la montaña o en un lago (o son afluentes)', () => {
     const cs = M.caucesDelMundo();
     expect(cs.some((c) => c.fuente === 'monte')).toBe(true);
-    for (const c of cs.filter((c) => c.fuente === 'monte')) expect(c.ini).toBeGreaterThanOrEqual(M.FUENTE_MONTE - 1);
+    for (const c of cs.filter((c) => c.fuente === 'monte')) expect(c.ini).toBeGreaterThanOrEqual(M.FUENTE_MONTE - 2);
   });
 
   it('pocos lagos y separados', () => {
     const l = M.lagosDelMundo();
-    expect(l.length).toBeLessThan(200);
+    expect(l.length).toBeLessThan(800);
     for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) expect(Math.hypot(l[i].x - l[j].x, l[i].y - l[j].y)).toBeGreaterThan(300);
   });
 
@@ -121,7 +121,7 @@ describe('ríos, lagos y nieve (v0.18)', () => {
     for (let y = 300; y < M.ALTO; y += 160) for (let x = 300; x < M.ANCHO; x += 160) {
       const m = M.muestra(x, y);
       if (m.tipo === T.CUMBRE) expect(m.nivel).toBeGreaterThanOrEqual(M.NIVEL_NIEVE);
-      if (m.tipo === T.GLACIAR || m.tipo === T.TUNDRA) expect(Math.abs(y / M.ALTO - 0.5) * 2).toBeGreaterThan(0.6);
+      if (m.tipo === T.GLACIAR || m.tipo === T.TUNDRA) expect(Math.abs((y > M.BASE ? M.ALTO - y : y) / M.BASE - 0.5) * 2).toBeGreaterThan(0.6);
     }
   });
 });

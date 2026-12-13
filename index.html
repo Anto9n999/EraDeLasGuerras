@@ -39,12 +39,14 @@
   <button id="b-accion" data-test="accion" hidden></button>
   <div id="captura" hidden><span id="captura-txt"></span><div class="progreso"><div id="captura-barra"></div></div></div>
   <nav id="acciones">
+    <button id="b-elegir" class="acc" data-test="elegir-sitio"><img alt="" /><span>Elegir sitio</span><kbd>X</kbd></button>
     <button id="b-fundar" class="acc destacada" data-test="fundar"><img alt="" /><span>Fundar ciudad</span><kbd>F</kbd></button>
     <button id="b-ciudad" class="acc" data-test="mi-ciudad" hidden><img alt="" /><span>Mi ciudad</span><kbd>Q</kbd></button>
     <button id="b-construir" class="acc" data-test="construir" hidden><img alt="" /><span>Construir</span><kbd>B</kbd></button>
     <button id="b-caminos" class="acc" data-test="caminos" hidden><img alt="" /><span>Caminos</span><kbd>K</kbd></button>
     <button id="b-orden" class="acc" data-test="orden" hidden><img alt="" /><span>Tropas: te siguen</span><kbd>G</kbd></button>
     <button id="b-rey" class="acc" data-test="ir-rey"><img alt="" /><span>Ir al Rey</span><kbd>C</kbd></button>
+    <button id="b-imperios" class="acc" data-test="imperios"><img alt="" /><span>Imperios</span><kbd>I</kbd></button>
     <button id="b-corona" class="acc" data-test="mi-rey"><img alt="" /><span>Mi Rey</span><kbd>Y</kbd></button>
     <button id="b-reinos" class="acc" data-test="reinos"><img alt="" /><span>Reinos</span><kbd>R</kbd></button>
     <button id="b-vista" class="acc" data-test="vista"><img alt="" /><span>Cámara libre</span><kbd>V</kbd></button>
@@ -112,6 +114,13 @@
       <h2 id="rey-titulo">Mi Rey</h2>
       <div id="rey-cuerpo"></div>
       <div class="fila"><button id="b-cerrar-rey" class="primario">Cerrar · Y</button></div>
+    </div>
+  </div>
+  <div id="dlg-imperios" class="dlg" hidden>
+    <div class="caja reinos">
+      <h2>Imperios del mundo</h2>
+      <div id="imperios-cuerpo"></div>
+      <div class="fila"><button id="b-cerrar-imperios" class="primario">Cerrar · I</button></div>
     </div>
   </div>
   <div id="dlg-trucos" class="dlg" hidden>
