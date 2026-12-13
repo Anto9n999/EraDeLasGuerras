@@ -43,6 +43,7 @@ import * as SO from './juego/sociedad';
 import * as DG from './juego/dogmas';
 import { NOMBRE_CAT } from './juego/dogmas';
 import * as OF from './juego/ofertas';
+import * as EM from './juego/emergencias';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
@@ -71,6 +72,8 @@ const estado = {
   sociedad: SO.nuevaSociedad(),
   /** v1.4: contactos encubiertos ya usados (id → hora). */
   ofertas: {} as OF.Hechas,
+  /** v1.4: incendios, delincuencia y salud. */
+  emerg: EM.nuevasEmergencias(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
   imperios: IM.nuevosImperios(),
@@ -144,6 +147,7 @@ function cargar(d: Datos | null) {
     estado.descubierto = d.descubierto ?? {};
     estado.sociedad = SO.normalizar(d.sociedad);
     estado.ofertas = d.ofertas ?? {};
+    estado.emerg = EM.normalizar(d.emerg);
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
     if (d.talados) M.cargarTalados(d.talados);
@@ -162,7 +166,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista() };
+  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista() };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -1771,6 +1775,13 @@ function dibujarCiudadano(p: Ciudadano) {
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   ctx.beginPath(); ctx.ellipse(sx, sy, 4 * k, 1.6 * k, 0, 0, Math.PI * 2); ctx.fill();
   ctx.drawImage(habitante[p.ropa % NUM_HABITANTES][dir][paso], Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
+  if (s >= 8 && estado.emerg.crimen >= 20 && p.ropa % 7 === 0) { // delincuente con antifaz y saco
+    ctx.fillStyle = '#16161c'; ctx.fillRect(Math.round(sx - 3 * k), Math.round(sy - 14 * k), Math.round(6 * k), Math.max(1, Math.round(1.6 * k)));
+    ctx.fillStyle = '#8a6a3a'; ctx.fillRect(Math.round(sx + 3 * k), Math.round(sy - 6 * k), Math.round(3 * k), Math.round(3 * k));
+  } else if (s >= 8 && p.ropa % 9 === 1 && estado.eco.edificios.some((b) => b.tipo === 'comisaria' && b.obra <= 0)) { // policía con gorra azul
+    ctx.fillStyle = '#2a4a9a'; ctx.fillRect(Math.round(sx - 3 * k), Math.round(sy - 15.5 * k), Math.round(6 * k), Math.max(1, Math.round(2 * k)));
+    ctx.fillStyle = '#f2c230'; ctx.fillRect(Math.round(sx - 0.5 * k), Math.round(sy - 14.8 * k), Math.max(1, Math.round(k)), Math.max(1, Math.round(k)));
+  }
   if (protesta && p.ropa % 2 === 0 && s >= 8) { // manifestantes con pancarta
     const t = Math.floor(performance.now() / 300 + p.ropa) % 2;
     ctx.fillStyle = '#5a3a22'; ctx.fillRect(Math.round(sx + 4 * k), Math.round(sy - 20 * k - t * k), Math.max(1, Math.round(1 * k)), Math.round(10 * k));
@@ -2395,7 +2406,7 @@ let firmaMenu = '';
 let edDetalle: TipoEd | null = null;
 const GRUPOS_ED: [string, TipoEd[]][] = [
   ['Economía', ['casa', 'granja', 'pesqueria', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'puerto', 'fabrica', 'banco']],
-  ['Transporte', ['cochera']],
+  ['Transporte y servicios', ['cochera', 'bomberos', 'comisaria', 'hospital']],
   ['Vida en la ciudad', ['plaza', 'teatro', 'fuente', 'parque', 'despensa', 'taberna', 'templo', 'banos']],
   ['Vapor', ['mina_carbon', 'mina_cobre', 'latoneria', 'taller']],
   ['Industria', ['estacion']],
@@ -2727,7 +2738,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -2739,6 +2750,19 @@ function decoEra(x: number, y: number, k: number, era: number) {
   px(1, 31, 5, 5, '#2f2418'); px(2, 32, 3, 3, '#c8901c'); px(3, 33, 1, 1, '#2f2418');
   if (era >= 4) { px(1, 4, 5, 14, '#2f2418'); px(2, 5, 3, 13, '#8e4a36'); px(2, 7, 3, 1, '#6e3626'); px(2, 11, 3, 1, '#6e3626'); }
   if (era >= 5) { px(14, 0, 4, 4, '#2f2418'); px(15, 1, 2, 2, '#7fe0ff'); }
+}
+/** Llamas animadas sobre un edificio incendiado. */
+function dibujarLlamas(b: Edificio) {
+  const inc = estado.emerg.incendios.find((i) => i.ed === b.id);
+  if (!inc) return;
+  const [px, py] = aPantalla(cam, b.x, b.y), s = cam.s, t = performance.now() / 120;
+  const n = 3 + Math.floor(inc.f / 25);
+  for (let i = 0; i < n; i++) {
+    const fx = px + (0.3 + ((i * 0.37) % 1.4)) * s, h = (0.5 + 0.3 * Math.sin(t + i * 2.1) + inc.f / 200) * s, fy = py + 1.6 * s;
+    ctx.fillStyle = '#e0562a'; ctx.fillRect(fx, fy - h, s * 0.28, h);
+    ctx.fillStyle = '#ffb347'; ctx.fillRect(fx + s * 0.06, fy - h * 0.65, s * 0.16, h * 0.65);
+    ctx.fillStyle = '#fff2a0'; ctx.fillRect(fx + s * 0.1, fy - h * 0.3, s * 0.08, h * 0.3);
+  }
 }
 function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
   const s = cam.s;
@@ -2868,7 +2892,7 @@ function dibujar() {
     if (s >= 2) v.edificios.forEach((e, i) => { if (e.t in E.DEF) objs.push({ y: e.y + 2, f: () => dibujarEdificio({ id: -100 - i, tipo: e.t as TipoEd, x: e.x, y: e.y, nivel: e.n, obra: 0, obraTotal: 1, factor: 1 }, 1, v.era ?? 1) }); });
     objs.push({ y: v.y + 1.5, f: () => dibujarCastilloAjeno(v) });
   }
-  for (const b of estado.eco.edificios) objs.push({ y: b.y + 2, f: () => dibujarEdificio(b) });
+  for (const b of estado.eco.edificios) objs.push({ y: b.y + 2, f: () => { dibujarEdificio(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
   if (cam.s >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); objs.push({ y: p.ruta[i][1], f: () => dibujarCiudadano(p) }); } }
   for (const u of estado.mil.unidades) objs.push({ y: u.y, f: () => dibujarUnidad(u) });
   for (const { d, p } of poblacionesVisibles()) objs.push({ y: p.y + 1.5, f: () => dibujarImperio(d, p) });
@@ -4670,6 +4694,13 @@ function vidaSocial(dt: number) {
   eco.ataqueMult = SO.suma(so, 'ataque');
   eco.prodMult = (eco.prodMult ?? 1) * (1 + SO.suma(so, 'prod'));
   { const m = SO.tickMisioneros(so, estado.imperios, paso, Math.random); if (m) avisar(m, ''); }
+  {
+    const av = EM.tick(estado.emerg, eco, SO.animoTotal(so, eco), SO.capacidadAgua(eco) >= Math.floor(eco.poblacion), paso, Math.random);
+    for (const m of av) avisar(m, /apaga|detiene|Un hospital/.test(m) ? 'bien' : 'mal');
+    if (av.length) { firmaPanel = ''; guardar(); }
+    const ef = EM.efectos(estado.emerg);
+    eco.fuegos = ef.fuegos; eco.prodMult = (eco.prodMult ?? 1) * ef.prod; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ef.animo;
+  }
   const msg = SO.tickRevuelta(so, eco, E.felicidad(eco), paso, Math.random());
   if (msg) { avisar(msg, 'mal'); A.sonar('golpe', 0.6, 100); guardar(); }
   if (!$('dlg-ciudadania').hidden) pintarCiudadania();
@@ -4680,7 +4711,7 @@ function cerrarCiudadania() { $('dlg-ciudadania').hidden = true; }
 function pintarCiudadania() {
   const so = estado.sociedad, eco = estado.eco, h = so.horario;
   const fel = E.felicidad(eco), cs = SO.causas(so, eco);
-  const firma = JSON.stringify([h, fel, so.fieles, so.ira, so.propia, so.disturbios > 0, Math.floor(eco.poblacion)]);
+  const firma = JSON.stringify([h, fel, so.fieles, so.ira, so.propia, so.disturbios > 0, Math.floor(eco.poblacion), estado.emerg.incendios.length, Math.round(estado.emerg.crimen), Math.round(estado.emerg.enfermos * 100), estado.emerg.detenidos]);
   if (firma === firmaCiu) return;
   if (firmaCiu && document.activeElement?.tagName === 'INPUT') return; // no borres lo que escribe
   firmaCiu = firma;
@@ -4697,6 +4728,11 @@ function pintarCiudadania() {
     <p class="nota">${so.disturbios > 0 ? '🔥 ¡Disturbios en curso! ' : ''}Riesgo de revuelta: <b>${Math.round(prob * 100)} % por minuto</b>${prob ? ' (suben con el descontento; cuarteles y torres lo reducen)' : ' — están tranquilos'}. Revueltas sufridas: ${so.revueltas}. Agua para <b>${SO.capacidadAgua(eco)}</b> vecinos.</p>
     ${cs.map((x) => `<div class="dato" style="color:${x.valor < 0 ? '#ff8a70' : '#9fdc7a'}">${x.valor > 0 ? '+' : ''}${x.valor} · ${esc(x.texto)}</div>`).join('') || '<p class="nota">Nada que destacar.</p>'}
     <p class="nota">Edificios que alegran: plaza, fuente, parque, templo, taberna, baños, reloj. Y que no pasen hambre.</p>
+    <h3>Seguridad y salud</h3>
+    <div class="dato">🔥 Incendios activos <b>${estado.emerg.incendios.length}</b> · edificios quemados ${estado.emerg.quemados} · 🚒 potencia de bomberos <b>${EM.potencia(eco, 'bomberos').toFixed(1)}</b></div>
+    <div class="dato">🦹 Delincuencia <b>${Math.round(estado.emerg.crimen)} %</b> (${EM.delincuentes(estado.emerg, eco.poblacion)} delincuentes) · robado ${Math.round(estado.emerg.robado)} oro · 👮 policía <b>${EM.potencia(eco, 'comisaria').toFixed(1)}</b> · detenidos ${estado.emerg.detenidos}</div>
+    <div class="dato">🤒 Enfermos <b>${Math.round(estado.emerg.enfermos * 100)} %</b> · 🏥 hospitales <b>${EM.potencia(eco, 'hospital').toFixed(1)}</b></div>
+    <p class="nota">Construye Parque de bomberos, Comisaría y Hospital (menú «Transporte y servicios»): cada uno mejora con la era.</p>
     <h3>Horarios</h3>
     ${slider('sueno', '😴 Dormir')}${slider('ocio', '🎉 Tiempo libre y fiestas')}
     <div class="dato">⚒ Trabajo <b>${VD.horasTrabajo(h)} h</b> → producción <b>×${SO.factorTrabajo(so).toFixed(2)}</b></div>

@@ -252,3 +252,10 @@ WASD/flechas mover (Mayús correr) · Espacio/J espadazo y talar · E capturar/c
 - Misioneros (`SO.tickMisioneros`): imperios con ruta comercial o alianza convierten ~1.5-3.5 % de vecinos cada ~4 min de media.
 - Manifestantes: con disturbios o ánimo <25, la mitad de los ciudadanos (zoom cercano) llevan pancarta.
 - Pendiente: probar todo en partida real; que durante revueltas los ciudadanos se concentren ante el castillo.
+
+### v1.4.0-rc.12 — Bomberos, policía, delincuentes y hospitales (`juego/emergencias.ts`)
+- Edificios (menú «Transporte y servicios», cada uno con MEJORAS por era + 5 dibujos): Parque de bomberos (alcance 14+3·valor+2·nivel casillas; apaga ×1/1.4/2/2.8/4), Comisaría (frena crimen ×1…3.5), Hospital (cura ×1…4.5).
+- Incendios: prenden al azar (más en edificios con humo y con contaminación); intensidad crece 1.3/s y la baja 3/s por potencia de bomberos cercanos; a 100 el edificio pierde un nivel o se quema; salta a vecinos; edificio en llamas no produce (`Economia.fuegos`) y se dibujan llamas.
+- Delincuencia 0-100 (riesgo = 8 + pob·0.8 + (50−ánimo)·1.2 − 18·policía): delincuentes roban oro, asaltos con crimen ≥60, la policía detiene y cobra multas; ciudadanos con antifaz y policías con gorra en el mapa.
+- Salud: enfermos 0-1 por contaminación, hambre, falta de agua y hacinamiento; brotes de peste; bajan producción (hasta −60 %) y ánimo; hospitales curan; con >35 % mueren vecinos.
+- Panel «Seguridad y salud» en el diálogo Ciudadanos (N). Sin probar en partida real: ajustar balance (frecuencia de incendios/robos).
