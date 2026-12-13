@@ -301,3 +301,6 @@ WASD/flechas mover (Mayús correr) · Espacio/J espadazo y talar · E capturar/c
 - El destello NUEVO de un botón desaparece al tocarlo.
 - Mapa mental actualizado (interfaz móvil/desbloqueos).
 - Pendiente para la siguiente tanda: probar a mano en un teléfono real (cuevas, picos, colonias), equilibrar números de minería, expedición minera organizada con tropas.
+
+### v1.5.1 — Móvil menos saturado
+- En pantallas ≤720 px: objetivo, ejército y defensa pasan a una **hoja que se abre con el botón 🎯** (y se queda una píldora con el objetivo actual). La barra del Rey se reduce a vida + objetos rápidos; recursos en una sola fila deslizable; máximo 2 avisos; la defensa es una etiqueta pequeña; al abrir el menú de construir o un panel se esconden el joystick, botones de ataque y paneles; barra inferior más baja y joystick más pequeño.

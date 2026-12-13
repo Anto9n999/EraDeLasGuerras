@@ -519,3 +519,44 @@ button.acc.nuevo { animation: nuevoPulso 1.2s ease-in-out infinite; border-color
 button.acc.nuevo::after { content: 'NUEVO'; position: absolute; top: 2px; right: 2px; background: #3fae3a; color: #fff; font-size: 9px; padding: 1px 5px; border-radius: 8px; }
 button.acc { position: relative; }
 @keyframes nuevoPulso { 0%, 100% { box-shadow: 0 3px 0 #1a1008, 0 0 0 0 rgba(142,240,138,0.0); } 50% { box-shadow: 0 3px 0 #1a1008, 0 0 14px 4px rgba(142,240,138,0.8); } }
+
+/* ---------- v1.5: móvil menos saturado ---------- */
+#b-info, #mini-obj { display: none; }
+@media (max-width: 720px) {
+  /* Objetivo, ejército y defensa pasan a una «hoja» que se abre con 🎯 */
+  #b-info { display: grid; }
+  #col-izq { display: none; }
+  body.ver-info #col-izq { display: grid; position: fixed; left: 8px; right: 8px; top: calc(70px + env(safe-area-inset-top)); bottom: auto; width: auto; max-height: 60vh; overflow-y: auto; z-index: 9; background: var(--panel); border: 3px solid var(--latón-osc); border-radius: 10px; padding: 10px; box-shadow: var(--sombra); }
+  body.ver-info #col-izq::before { content: 'Toca 🎯 para cerrar'; font-size: 11px; color: var(--tenue); text-align: right; }
+  body.ver-info #defensa-hud { display: block; position: static; transform: none; margin: 0; }
+  #mini-obj { display: block; position: fixed; left: 8px; top: calc(122px + env(safe-area-inset-top)); max-width: 62vw; padding: 4px 10px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(32, 24, 16, 0.78); border: 2px solid var(--latón-osc); border-radius: 14px; color: var(--tinta); z-index: 4; }
+  #mini-obj[hidden] { display: none; }
+  /* barra del Rey: solo vida y objetos rápidos, sin cuadro grande */
+  #rpg { top: calc(64px + env(safe-area-inset-top)); width: 170px; padding: 3px 6px; gap: 2px; background: rgba(32, 24, 16, 0.7); }
+  #rpg .rpg-cab, #rpg .rpg-barra.xp { display: none; }
+  #rpg-rapido button { min-width: 38px; height: 38px; font-size: 18px; }
+  #rpg-rapido kbd { display: none; }
+  /* recursos: una sola fila que se desliza */
+  #barra-sup { overflow-x: auto; max-width: calc(100vw - 16px); top: calc(64px + env(safe-area-inset-top)); scrollbar-width: none; }
+  #barra-sup::-webkit-scrollbar { display: none; }
+  #recursos { flex: none; }
+  /* defensa en una línea (solo la oleada); lo demás en la hoja 🎯 */
+  #defensa-hud { top: auto; bottom: calc(150px + env(safe-area-inset-bottom)); left: auto; right: 8px; transform: none; padding: 3px 8px; font-size: 11px; max-width: 46vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #defensa-hud small { display: none; }
+  /* avisos: máximo 2, más pequeños y arriba */
+  #aviso { top: calc(150px + env(safe-area-inset-top)); }
+  #aviso > :nth-last-child(n+3) { display: none; }
+  /* con un menú o panel abierto, lo demás se esconde */
+  body:has(#menu-construir:not([hidden])) #rpg, body:has(#menu-construir:not([hidden])) #mini-obj, body:has(#menu-construir:not([hidden])) #defensa-hud,
+  body:has(#panel-ed:not([hidden])) #rpg, body:has(#panel-ed:not([hidden])) #mini-obj, body:has(#panel-ed:not([hidden])) #defensa-hud,
+  body:has(#menu-construir:not([hidden])) #joystick, body:has(#menu-construir:not([hidden])) #b-espada, body:has(#menu-construir:not([hidden])) #b-hacha { display: none !important; }
+  #panel-ed { max-height: 42vh; }
+  #menu-construir { max-height: 48vh; }
+  /* barra inferior más baja */
+  button.acc { height: 54px; min-width: 60px; }
+  button.acc img { width: 22px; height: 22px; }
+  #b-accion { bottom: calc(92px + env(safe-area-inset-bottom)); }
+  #joystick { width: 104px; height: 104px; bottom: calc(86px + env(safe-area-inset-bottom)); }
+  #b-espada, #b-hacha { transform: scale(0.85); }
+}
+@media (max-width: 720px) { #rpg { min-width: 0; bottom: auto; left: 8px; transform: none; max-width: 170px; } }

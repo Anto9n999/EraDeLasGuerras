@@ -4479,12 +4479,14 @@ function pintarGuia() {
   const box = $('guia'), g = estado.guia;
   const vis = !enInicio && !G.terminada(g);
   box.hidden = !vis;
+  $('mini-obj').hidden = !vis;
   if (!vis) return;
   const firma = `${g.paso}${g.oculta}`;
   if (firma === firmaGuia) return;
   firmaGuia = firma;
   const p = G.PASOS[g.paso];
   box.classList.toggle('plegada', g.oculta);
+  { const mo = $('mini-obj'); mo.textContent = `🎯 ${g.paso + 1}/${G.PASOS.length} · ${p.titulo}`; }
   box.innerHTML = g.oculta
     ? `<button data-guia="mostrar" data-test="guia-mostrar">Guía ${g.paso + 1}/${G.PASOS.length}: ${p.titulo}</button>`
     : `<div class="cab"><b>Objetivo ${g.paso + 1} de ${G.PASOS.length}</b><button data-guia="ocultar" title="Plegar">–</button></div>
@@ -4768,6 +4770,8 @@ function pintarAccion() {
   }
 }
 $('b-accion').onclick = () => accion();
+$('b-info').onclick = $('mini-obj').onclick = () => document.body.classList.toggle('ver-info');
+$('col-izq').addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-cerrar-info]')) document.body.classList.remove('ver-info'); });
 {
   const bp = $('b-pantalla'), doc = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
   const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
