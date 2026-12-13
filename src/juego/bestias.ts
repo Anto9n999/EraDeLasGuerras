@@ -3,7 +3,7 @@
 import { azar, T, ampliarTerreno } from '../mundo/mundo';
 import type { Economia } from './economia';
 import { activo, eraDe } from './economia';
-import { plazasExtraCriaderoEra, ritmoIncubadoraEra } from './mejorasEra';
+import { plazasExtraCriaderoEra, ritmoIncubadoraEra, valorEra } from './mejorasEra';
 import * as TC from './tecnologia';
 import type { Voz } from './fauna';
 
@@ -235,10 +235,25 @@ export const nombreAleatorio = (r = Math.random()) => NOMBRES[Math.floor(r * NOM
 export function capacidadEstablo(eco: Economia) {
   let c = 2;
   for (const b of eco.edificios) if (b.tipo === 'criadero' && activo(b)) c += (4 + plazasExtraCriaderoEra(eraDe(eco))) * b.nivel + TC.plazasExtraCriadero(eco);
+  for (const b of eco.edificios) if ((b.tipo === 'establo' || b.tipo === 'corral' || b.tipo === 'nido_dragones') && activo(b)) c += 3 * b.nivel; // v0.48
   if (eco.edificios.some((b) => b.tipo === 'fosil' && activo(b))) c += 6;
   if (eco.reliquias?.includes('huevo_ambar')) c += 3;
   return c;
 }
+// ---------------- v0.48: casa del domador, establo, corral y nido de dragones ----------------
+const tieneEd = (eco: Economia, t: string) => eco.edificios.some((b) => b.tipo === t && activo(b));
+/** Edificio que cuida de cada familia de bestias. */
+export const CASA_FAMILIA: Record<Familia, 'establo' | 'corral' | 'nido_dragones'> = { lagarto: 'establo', dinosaurio: 'corral', dragon: 'nido_dragones', mitico: 'nido_dragones' };
+/** Multiplicador de vida y ataque de una especie por su establo/corral/nido (1 si no lo tienes). */
+export function multFamilia(eco: Economia, especie: Especie) {
+  const t = CASA_FAMILIA[DEFE[especie].familia];
+  return tieneEd(eco, t) ? valorEra(t, eraDe(eco)) : 1;
+}
+/** Bono de la Casa del domador (0 sin ella): suma a la probabilidad de captura y acelera el crecimiento de las crías. */
+export const bonoDomador = (eco: Economia) => (tieneEd(eco, 'domador') ? valorEra('domador', eraDe(eco)) : 0);
+/** Probabilidad final de capturar una bestia debilitada. */
+export const probCaptura = (especie: Especie, rareza: number, bono = 0) => Math.min(0.97, DEFE[especie].captura * [1, 0.85, 0.7][rareza] + bono);
+
 /** Huevos a la vez en la incubadora: uno por nivel de cada incubadora terminada. */
 export function plazasIncubadora(eco: Economia) {
   let n = 0;
@@ -295,7 +310,7 @@ export function simularEstablo(est: Establo, eco: Economia, dt: number): AvisoEs
   est.incubando = est.incubando.filter((x) => x.t > 0);
   for (const b of est.lista)
     if (b.crece > 0) {
-      b.crece -= dt;
+      b.crece -= dt * (1 + bonoDomador(eco));
       if (b.crece <= 0) { b.crece = 0; av.push({ tipo: 'adulta', texto: `${b.nombre} (${DEFE[b.especie].nombre.toLowerCase()}) ya es adulto: puede montarse o ir al ejército` }); }
     }
   const pa = tieneCriadero(eco) ? parejas(est) : [];
@@ -317,9 +332,9 @@ export function montura(est: Establo): Bestia | null {
   return b && b.crece <= 0 ? b : null;
 }
 /** Extras del Rey por su montura (vida y ataque escalan con la rareza). */
-export function extrasRey(est: Establo) {
+export function extrasRey(est: Establo, eco?: Economia) {
   const b = montura(est);
   if (!b) return { vel: 1, vida: 0, ataque: 0, sinFreno: [] as number[] };
-  const m = DEFE[b.especie].montura, k = MULT_RAREZA[b.rareza];
+  const m = DEFE[b.especie].montura, k = MULT_RAREZA[b.rareza] * (eco ? multFamilia(eco, b.especie) : 1);
   return { vel: m.vel * (1 + 0.08 * b.rareza), vida: Math.round(m.vida * k), ataque: Math.round(m.ataque * k), sinFreno: m.sinFreno };
 }

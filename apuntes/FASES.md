@@ -168,6 +168,12 @@ CÓMO USARLO
          del grito, «Créditos» en la pantalla de inicio. Todas las
          fases del bloc están hechas.
 
+  v0.48: BESTIAS Y TRONO. Casa del domador (capturas mejores y crías que
+         crecen antes), Establo de raptores (lagartos), Corral de dinosaurios
+         y Nido de dragones (dragones y míticos): más plazas y bestias de su
+         familia más fuertes. Salón del Trono: más vida para el Rey y 2
+         tratados más. Todos cambian y mejoran con la era.
+
   v0.47: VECINOS CON CABEZA. Cada vecino tiene su oficio y su puesto: el
          campesino está en su granja con la azada, el leñador con el hacha,
          el pescador con la caña... y se ve lo que hacen. La producción se

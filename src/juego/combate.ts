@@ -276,6 +276,8 @@ export interface Entorno {
   rey: { x: number; y: number };
   ciudad: { x: number; y: number; radio: number; nivel: number } | null;
   torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; trampa?: boolean; ballesta?: boolean; foso?: boolean; era?: number; id?: string }[];
+  /** v0.48: suma a la probabilidad de captura (Casa del domador). */
+  bonoCaptura?: number;
   /** Era del jugador (hordas más grandes y con enemigos nuevos) y bono de ataque de sus herrerías. */
   era?: number;
   /** v1.0.0-rc.9: velocidad de entrenamiento del cuartel según la era (1 = normal). */
@@ -615,7 +617,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       c.captura.t -= dt;
       if (c.captura.t <= 0) {
         c.captura = null;
-        const prob = B.DEFE[u.tipo as Especie].captura * [1, 0.85, 0.7][u.rareza ?? 0];
+        const prob = B.probCaptura(u.tipo as Especie, u.rareza ?? 0, env.bonoCaptura ?? 0); // v0.48: casa del domador
         if (Math.random() < prob) {
           u.vida = 0;
           if (u.nido) u.nido = `capturada:${u.nido}`;

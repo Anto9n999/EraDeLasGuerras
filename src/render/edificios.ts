@@ -423,6 +423,46 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     for (const [x, c] of [[18, '#6ab84a'], [22, '#c47aff'], [25, '#d8432e']] as const) { R(ctx, O, x - 1, 26, 3, 6); R(ctx, c, x, 27, 1, 4); } // redomas
     R(ctx, O, 23, 2, 5, 9); R(ctx, '#aab2bd', 24, 3, 3, 7); R(ctx, '#6ab84a', 22, 0, 4, 3); R(ctx, '#9fdc7a', 26, -1, 3, 3); // chimenea con humo verde
   },
+  // v0.48: bestias y salón del trono
+  domador(ctx) {
+    sombra(ctx, 1, 36, 32);
+    muro(ctx, 4, 18, 18, 18, '#a8824e', '#7a5a34');
+    tejado(ctx, 2, 10, 22, 9, '#8a5a2a', '#b07a3a', '#5a3a1a');
+    puerta(ctx, 10, 28, 5, 8);
+    R(ctx, O, 24, 22, 2, 14); R(ctx, '#7d5230', 24, 23, 1, 13); // poste
+    R(ctx, '#e8dcc0', 25, 23, 5, 1); R(ctx, '#e8dcc0', 29, 24, 1, 6); R(ctx, '#e8dcc0', 27, 29, 3, 1); // lazo
+    R(ctx, O, 6, 12, 4, 3); R(ctx, '#d8c8a0', 7, 13, 2, 1); R(ctx, O, 16, 12, 4, 3); R(ctx, '#d8c8a0', 17, 13, 2, 1); // cráneos colgados
+  },
+  establo(ctx) {
+    sombra(ctx, 1, 36, 32);
+    muro(ctx, 2, 18, 30, 18, '#9a6b3c', '#6b4426');
+    tejado(ctx, 0, 10, 34, 9, '#c8a050', '#e0c070', '#8a6a30'); // paja
+    for (const x of [5, 15, 25]) { R(ctx, O, x - 1, 23, 7, 13); R(ctx, '#3a2a1a', x, 24, 5, 12); R(ctx, '#7d5230', x, 29, 5, 1); } // cuadras
+    R(ctx, O, 6, 24, 4, 3); R(ctx, '#6ab84a', 7, 25, 3, 2); R(ctx, '#f2c230', 9, 25, 1, 1); // cabeza de raptor asomando
+    R(ctx, O, 26, 25, 4, 3); R(ctx, '#d8a050', 27, 26, 3, 2);
+  },
+  corral(ctx) {
+    sombra(ctx, 0, 36, 34);
+    R(ctx, O, 0, 24, 34, 12); R(ctx, '#8a7a4a', 1, 25, 32, 10); // tierra pisada
+    for (let x = 0; x < 34; x += 4) { R(ctx, O, x, 16, 3, 20); R(ctx, '#7d5230', x + 1, 17, 1, 18); R(ctx, '#a8824e', x + 1, 16, 1, 2); } // empalizada
+    R(ctx, O, 8, 20, 18, 10); R(ctx, '#7a9a5a', 9, 21, 16, 8); R(ctx, O, 23, 17, 6, 6); R(ctx, '#7a9a5a', 24, 18, 4, 4); R(ctx, '#e8e0cc', 27, 16, 1, 3); R(ctx, '#e8e0cc', 25, 15, 1, 3); // triceratops
+    R(ctx, O, 10, 29, 3, 4); R(ctx, O, 20, 29, 3, 4);
+  },
+  nido_dragones(ctx) {
+    sombra(ctx, 1, 36, 32);
+    R(ctx, O, 3, 14, 28, 22); R(ctx, '#6a6058', 4, 15, 26, 21); R(ctx, '#8a8078', 6, 16, 10, 8); R(ctx, '#4a423c', 18, 26, 10, 9); // peñasco
+    R(ctx, O, 7, 9, 20, 7); R(ctx, '#8a5a2a', 8, 10, 18, 5); R(ctx, '#c8901c', 9, 10, 16, 1); // nido de ramas
+    for (const [x, c] of [[11, '#d8432e'], [16, '#7fc4ff'], [21, '#f2c230']] as const) { R(ctx, O, x - 1, 6, 5, 6); R(ctx, c, x, 7, 3, 4); R(ctx, '#ffffff', x, 7, 1, 1); } // huevos
+    R(ctx, '#ff8a3a', 4, 30, 3, 3); R(ctx, '#f2c230', 5, 31, 1, 1); // brasas
+  },
+  trono(ctx) {
+    sombra(ctx, 0, 36, 34);
+    muro(ctx, 2, 16, 30, 20, '#b8aa96', '#8a7c68');
+    tejado(ctx, 0, 7, 34, 10, '#c8322e', '#e05a4a', '#7a1a16');
+    R(ctx, O, 12, 22, 10, 14); R(ctx, '#7a1a16', 13, 23, 8, 13); R(ctx, '#c8322e', 15, 24, 4, 12); // puerta grande con alfombra
+    for (const x of [4, 26]) { R(ctx, O, x, 18, 4, 18); R(ctx, '#e8dfc8', x + 1, 19, 2, 17); } // columnas
+    R(ctx, O, 13, 1, 8, 7); R(ctx, '#f2c230', 14, 3, 6, 4); R(ctx, '#f2c230', 14, 1, 1, 2); R(ctx, '#f2c230', 16, 1, 2, 2); R(ctx, '#f2c230', 19, 1, 1, 2); R(ctx, '#d8432e', 16, 4, 2, 2); // corona
+  },
   trampa(ctx) {
     // foso de tierra con pinchos de madera afilados asomando
     sombra(ctx, 4, 36, 26);
@@ -797,6 +837,45 @@ const COLONIA_DIB: Dib[] = [
   (ctx) => { sombra(ctx, 2, 31, 30); R(ctx, O, 7, 14, 20, 17); R(ctx, '#8e96a4', 8, 15, 18, 15); R(ctx, O, 12, 4, 10, 12); R(ctx, '#aab2bd', 13, 5, 8, 10); R(ctx, O, 16, -1, 2, 6); R(ctx, '#7fe0ff', 16, -1, 2, 3); R(ctx, '#7fe0ff', 10, 20, 3, 6); R(ctx, '#7fe0ff', 21, 20, 3, 6); R(ctx, '#c47aff', 14, 9, 6, 2); puerta(ctx, 15, 25, 4, 6); },
 ];
 const ERA_DIB: Record<TipoMejorable, Dib[]> = {
+  // v0.48
+  domador: [
+    (ctx) => { sombra(ctx, 2, 36, 30); R(ctx, O, 4, 20, 20, 16); R(ctx, '#8a6a48', 5, 21, 18, 15); tejado(ctx, 2, 12, 24, 9, '#9a7a4a', '#c8a060', O); puerta(ctx, 11, 29, 4, 7);
+      R(ctx, O, 25, 24, 2, 12); R(ctx, '#7d5230', 25, 25, 1, 11); R(ctx, '#d8c8a0', 26, 24, 4, 1); R(ctx, O, 7, 14, 4, 3); R(ctx, '#d8c8a0', 8, 15, 2, 1); }, // choza con cráneo
+    (ctx) => DIBUJO.domador(ctx),
+    sobre('domador', (ctx) => { chim(ctx, 17, 3, 8, '#6a727e'); engranaje(ctx, 28, 20, 3, '#d8b040'); }),
+    sobre('domador', (ctx) => { R(ctx, O, 2, 2, 22, 6); R(ctx, '#3a5a9a', 3, 3, 20, 4); R(ctx, '#ffffff', 5, 4, 16, 1); R(ctx, '#ffe08a', 6, 24, 3, 3); R(ctx, '#7fe0ff', 29, 23, 1, 7); }), // rótulo y látigo eléctrico
+    sobre('domador', (ctx) => { crist(ctx, 12, 2); R(ctx, '#c47aff', 25, 23, 5, 1); R(ctx, '#7fe0ff', 4, 35, 18, 1); }),
+  ],
+  establo: [
+    (ctx) => { sombra(ctx, 1, 36, 32); for (let x = 1; x < 33; x += 4) { R(ctx, O, x, 20, 3, 16); R(ctx, '#7d5230', x + 1, 21, 1, 15); } R(ctx, O, 1, 24, 32, 2); R(ctx, '#a8824e', 1, 24, 32, 1);
+      R(ctx, O, 10, 26, 10, 6); R(ctx, '#6ab84a', 11, 27, 8, 4); R(ctx, O, 18, 23, 5, 4); R(ctx, '#6ab84a', 19, 24, 3, 2); R(ctx, '#f2c230', 21, 24, 1, 1); }, // cercado de estacas con un raptor
+    (ctx) => DIBUJO.establo(ctx),
+    sobre('establo', (ctx) => { chim(ctx, 28, 2, 8, '#6a727e'); R(ctx, O, 2, 6, 8, 5); R(ctx, '#8a92a0', 3, 7, 6, 3); R(ctx, '#d8b040', 3, 8, 6, 1); }), // abrevadero de vapor
+    sobre('establo', (ctx) => { for (const x of [5, 15, 25]) R(ctx, '#ffe08a', x + 1, 21, 3, 1); R(ctx, '#6a727e', 0, 18, 34, 1); R(ctx, '#7fe0ff', 1, 17, 1, 1); R(ctx, '#7fe0ff', 32, 17, 1, 1); }), // farolas y cable
+    sobre('establo', (ctx) => { crist(ctx, 15, 2); R(ctx, '#7fe0ff', 2, 35, 30, 1); R(ctx, '#c47aff', 7, 25, 1, 1); }),
+  ],
+  corral: [
+    (ctx) => DIBUJO.corral(ctx),
+    sobre('corral', (ctx) => { for (const x of [0, 30]) { R(ctx, O, x, 10, 4, 26); R(ctx, '#8c8984', x + 1, 11, 2, 25); R(ctx, '#b8b4ac', x + 1, 11, 2, 2); } }), // torres de piedra en las esquinas
+    sobre('corral', (ctx) => { R(ctx, O, 29, 0, 3, 18); R(ctx, '#6a727e', 30, 1, 1, 17); R(ctx, O, 18, 0, 14, 2); R(ctx, '#d8b040', 19, 0, 12, 1); R(ctx, '#aab2bd', 19, 2, 1, 6); chim(ctx, 2, 6, 10, '#6a727e'); }), // grúa de vapor
+    sobre('corral', (ctx) => { R(ctx, '#aab2bd', 0, 15, 34, 1); R(ctx, '#7fe0ff', 4, 15, 1, 1); R(ctx, '#7fe0ff', 16, 15, 1, 1); R(ctx, '#7fe0ff', 28, 15, 1, 1); R(ctx, '#ffe08a', 2, 12, 2, 2); R(ctx, '#ffe08a', 30, 12, 2, 2); }), // valla eléctrica
+    sobre('corral', (ctx) => { crist(ctx, 2, 4); crist(ctx, 28, 4); R(ctx, '#c47aff', 9, 21, 16, 1); }),
+  ],
+  nido_dragones: [
+    (ctx) => { sombra(ctx, 1, 36, 32); R(ctx, O, 4, 18, 26, 18); R(ctx, '#6a6058', 5, 19, 24, 17); R(ctx, O, 9, 13, 16, 6); R(ctx, '#8a5a2a', 10, 14, 14, 4); R(ctx, O, 14, 10, 5, 6); R(ctx, '#d8432e', 15, 11, 3, 4); }, // peñasco con un huevo
+    (ctx) => DIBUJO.nido_dragones(ctx),
+    sobre('nido_dragones', (ctx) => { caldera(ctx, 22, 24); R(ctx, O, 26, 18, 2, 7); R(ctx, '#aab2bd', 26, 19, 1, 5); }), // calderas que dan calor a los huevos
+    sobre('nido_dragones', (ctx) => { R(ctx, O, 2, 4, 30, 2); R(ctx, '#aab2bd', 3, 4, 28, 1); for (const x of [2, 31]) { R(ctx, O, x, 4, 2, 12); R(ctx, '#6a727e', x, 5, 1, 11); } }), // jaula de acero
+    sobre('nido_dragones', (ctx) => { crist(ctx, 26, 18); R(ctx, '#c47aff', 7, 9, 20, 1); R(ctx, '#7fe0ff', 4, 34, 26, 1); }),
+  ],
+  trono: [
+    (ctx) => { sombra(ctx, 1, 36, 32); R(ctx, O, 3, 18, 28, 18); R(ctx, '#8a6a48', 4, 19, 26, 17); tejado(ctx, 1, 10, 32, 9, '#8a5a2a', '#b07a3a', O); R(ctx, O, 13, 25, 8, 11); R(ctx, '#3a2a1a', 14, 26, 6, 10);
+      R(ctx, '#c8a050', 6, 22, 4, 3); R(ctx, '#e8dcc0', 24, 22, 4, 3); R(ctx, O, 15, 4, 4, 6); R(ctx, '#f2c230', 16, 5, 2, 4); }, // gran cabaña con pieles
+    (ctx) => DIBUJO.trono(ctx),
+    sobre('trono', (ctx) => { chim(ctx, 28, 0, 8, '#6a727e'); engranaje(ctx, 6, 12, 3, '#d8b040'); }),
+    sobre('trono', (ctx) => { R(ctx, '#ffe08a', 4, 18, 4, 1); R(ctx, '#ffe08a', 26, 18, 4, 1); R(ctx, O, 1, 32, 32, 4); R(ctx, '#e8dfc8', 2, 33, 30, 2); R(ctx, '#d8432e', 14, 33, 6, 2); }), // escalinata y focos
+    sobre('trono', (ctx) => { crist(ctx, 15, 9); R(ctx, '#7fe0ff', 4, 17, 4, 1); R(ctx, '#7fe0ff', 26, 17, 4, 1); R(ctx, '#c47aff', 13, 0, 8, 1); }),
+  ],
   // v0.46
   foso: [
     (ctx) => { sombra(ctx, 1, 36, 32); R(ctx, O, 1, 24, 32, 12); R(ctx, '#5a4430', 2, 25, 30, 10); R(ctx, '#3e2e1e', 4, 28, 26, 5); for (const x of [4, 10, 16, 22, 28]) { R(ctx, O, x - 1, 20, 3, 8); R(ctx, '#d9c8a0', x, 21, 1, 6); } }, // zanja seca con estacas
