@@ -1,10 +1,14 @@
 /** v1.4: vida de los ciudadanos según la hora del día (lógica pura). */
 export type Fase = 'trabajo' | 'fiesta' | 'sueno';
-/** Hora 0-24: de 6 a 19 trabajan, de 19 a 22 hay fiesta en la plaza, de 22 a 6 duermen. */
-export function faseDe(hora: number): Fase {
+/** Horario de la ciudad (horas al día): duermen `sueno` horas desde las 22 h, antes tienen `ocio` horas libres; el resto trabajan. */
+export interface Horario { sueno: number; ocio: number }
+export const HORARIO_INI: Horario = { sueno: 8, ocio: 3 };
+export const horasTrabajo = (h: Horario) => 24 - h.sueno - h.ocio;
+/** Hora 0-24: con el horario por defecto, 6-19 trabajan, 19-22 fiesta en la plaza, 22-6 duermen. */
+export function faseDe(hora: number, hor: Horario = HORARIO_INI): Fase {
   const h = ((hora % 24) + 24) % 24;
-  if (h >= 22 || h < 6) return 'sueno';
-  if (h >= 19) return 'fiesta';
+  if ((h - 22 + 24) % 24 < hor.sueno) return 'sueno';
+  if (hor.ocio > 0 && h >= 22 - hor.ocio && h < 22) return 'fiesta';
   return 'trabajo';
 }
 /** Oro que deja una noche de fiesta: depende de la gente y de los sitios donde celebrar. */

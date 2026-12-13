@@ -449,3 +449,6 @@ body.en-inicio #rpg, body.en-inicio #defensa-hud { display: none !important; }
 
 #cartel{position:fixed;z-index:60;max-width:230px;padding:6px 9px;background:#141a16ee;border:1px solid #6a7a60;border-radius:6px;font-size:12px;color:#e8eadf;pointer-events:none}
 #cartel[hidden]{display:none}
+
+.barra-animo{height:10px;background:#2a2a2a;border-radius:5px;overflow:hidden;margin:4px 0}
+.barra-animo i{display:block;height:100%;background:linear-gradient(90deg,#d8432e,#e8c040,#6ac84a)}

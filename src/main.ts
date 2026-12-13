@@ -39,6 +39,7 @@ import * as LY from './juego/leyendas';
 import * as H from './juego/heroes';
 import * as DS from './juego/descubrimiento';
 import * as VD from './juego/vida';
+import * as SO from './juego/sociedad';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
@@ -63,6 +64,8 @@ const estado = {
   mochila: {} as FL.Mochila,
   /** v1.4: lo que ya has descubierto (animales, plantas, imperios…). */
   descubierto: {} as DS.Descubierto,
+  /** v1.4: horario, ánimo, religiones. */
+  sociedad: SO.nuevaSociedad(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
   imperios: IM.nuevosImperios(),
@@ -134,6 +137,7 @@ function cargar(d: Datos | null) {
     estado.influencia = d.influencia ?? {};
     estado.mochila = d.mochila ?? {};
     estado.descubierto = d.descubierto ?? {};
+    estado.sociedad = SO.normalizar(d.sociedad);
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
     if (d.talados) M.cargarTalados(d.talados);
@@ -152,7 +156,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista() };
+  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista() };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -1078,6 +1082,7 @@ addEventListener('keydown', (e) => {
     else if (e.code === 'Enter' && (document.activeElement as HTMLElement | null)?.id === 'al-chat') document.querySelector<HTMLButtonElement>('[data-al="chat"]')?.click();
     return;
   }
+  if (!$('dlg-ciudadania').hidden) { if (e.code === 'Escape' || (e.code === 'KeyN' && !escribiendo())) cerrarCiudadania(); return; }
   if (!$('dlg-mochila').hidden) { if (e.code === 'Escape' || (e.code === 'KeyU' && !escribiendo())) cerrarMochila(); return; }
   if (!$('dlg-imperios').hidden) { if (e.code === 'Escape' || (e.code === 'KeyI' && !escribiendo())) cerrarImperios(); return; }
   if (!$('dlg-rey').hidden) { if (e.code === 'Escape' || (e.code === 'KeyY' && !escribiendo())) cerrarRey(); return; }
@@ -1085,6 +1090,7 @@ addEventListener('keydown', (e) => {
   if (!$('dlg-ayuda').hidden) { if (['Escape', 'KeyH', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); cerrarAyuda(); } return; }
   if (enInicio) { if (e.code === 'Enter' || e.code === 'Space') jugar(); return; }
   if (e.code === 'KeyO') abrirOpciones();
+  if (e.code === 'KeyN') abrirCiudadania();
   if (e.code === 'KeyH' || e.code === 'F1') { e.preventDefault(); abrirAyuda(); }
   if (['KeyQ', 'KeyB', 'KeyK', 'KeyG'].includes(e.code) && estado.modo === 'rey' && estado.ciudad && !escribiendo()) { cambiarModo('aerea'); avisar('Vista libre: construye y organiza la defensa. Pulsa V para volver al Rey.'); }
   if (['KeyU', 'KeyY'].includes(e.code) && estado.modo === 'aerea' && !escribiendo()) cambiarModo('rey');
@@ -1697,7 +1703,7 @@ function sitioFiesta(c: E.Ciudad, n: number): [number, number][] | undefined {
 }
 let faseVida: VD.Fase = 'trabajo';
 function moverCiudadanos(dt: number) {
-  const fase = VD.faseDe(CL.horaDe(Date.now()));
+  const fase = VD.faseDe(CL.horaDe(Date.now()), estado.sociedad.horario);
   if (fase !== faseVida) {
     if (faseVida === 'fiesta' && !enInicio) {
       const n = (t: string) => estado.eco.edificios.filter((b) => b.tipo === t && b.obra <= 0).length;
@@ -2224,6 +2230,7 @@ function iconosAcciones() {
   pon('b-corona', iconoCorona);
   pon('b-imperios', castillo.toDataURL());
   pon('b-mochila', iconoCorona);
+  pon('b-ciudadania', iconoCorona);
   pon('b-vista', ojo());
   pon('b-reinos', iconoCorona);
   pon('b-caminos', iconoCamino());
@@ -2355,7 +2362,7 @@ let firmaMenu = '';
 let edDetalle: TipoEd | null = null;
 const GRUPOS_ED: [string, TipoEd[]][] = [
   ['Economía', ['casa', 'granja', 'pesqueria', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'puerto', 'fabrica', 'banco']],
-  ['Vida en la ciudad', ['plaza', 'taberna', 'templo', 'banos']],
+  ['Vida en la ciudad', ['plaza', 'fuente', 'parque', 'despensa', 'taberna', 'templo', 'banos']],
   ['Vapor', ['mina_carbon', 'mina_cobre', 'latoneria', 'taller']],
   ['Industria', ['estacion']],
   ['Éter', ['pozo_eter', 'garaje']],
@@ -2584,7 +2591,7 @@ function pintarRecursos() {
   const tp = $('r-pob').parentElement as HTMLElement;
   tp.title = `Habitantes / viviendas. Felicidad ${fel} %${cont ? ` (contaminación ${cont})` : ''}: por debajo del 60 % se pagan menos impuestos y por debajo del 30 % no llega gente nueva.`;
   const tpob = $('t-pob');
-  if (tpob) { tpob.textContent = cont || fel < 100 ? `felicidad ${fel} %` : 'habitantes'; tpob.className = fel < 60 ? 'neg' : ''; }
+  if (tpob) { tpob.textContent = `${fel >= 70 ? '😊' : fel >= 45 ? '😐' : fel >= 25 ? '😠' : '🔥'} ${fel} %`; tpob.className = fel < 45 ? 'neg' : ''; }
 }
 
 // ---------------- Simulación ----------------
@@ -2598,6 +2605,7 @@ function actualizar(dt: number) {
     actualizarMochila(dt);
     E.ajustarAsignacion(estado.eco);
     descubrirCerca(dt);
+    vidaSocial(dt);
     if (!$('dlg-mochila').hidden) pintarMochila();
     if (estado.ciudad) {
       estado.eco.rec.oro += (IM.ingresoComercio(estado.imperios, estado.ciudad.nivel) * dt) / 60;
@@ -2685,7 +2693,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -3348,6 +3356,7 @@ function actualizarCombate(dt: number) {
   for (const s of sucesos) {
     if (s.tipo === 'paso-tomado') { pasoTomado(s.clave!); continue; }
     if (s.tipo === 'plaza-tomada') {
+      { const q = IM.plazaDe(s.clave!); if (q) { const m = SO.hecho(estado.sociedad, { t: 'guerra', imperio: q.d.id }); if (m) avisar(m, 'mal'); } }
       const msg = IM.tomarPlaza(estado.imperios, estado.influencia, s.clave!, Date.now());
       if (msg) { A.sonar('victoria'); avisar(msg, 'bien'); firmaImperios = ''; guardar(); }
       continue;
@@ -3618,6 +3627,9 @@ $('dlg-imperios').addEventListener('click', (e) => {
   estado.eco.rec.oro -= coste;
   A.sonar('botin');
   avisar(IM.hacer(a, d, r, Date.now()), a === 'romper' ? 'mal' : 'bien');
+  if (a === 'regalo' || a === 'comercio') SO.tratar(estado.sociedad, d.id, a === 'comercio' ? 0.04 : 0.02);
+  if (a === 'alianza' || a === 'paz') SO.tratar(estado.sociedad, d.id, 0.06);
+  if (a === 'guerra') { const m = SO.hecho(estado.sociedad, { t: 'guerra', imperio: d.id }); if (m) avisar(m, 'mal'); }
   firmaImperios = '';
   pintarImperios();
   guardar();
@@ -3749,6 +3761,7 @@ function usarObjeto(id: FL.IdItem) {
   const r = FL.usar(estado.mochila, estado.efectos, id, Date.now());
   if (!r) return;
   if (r.cura) estado.mil.rey.vida = Math.min(vmax, estado.mil.rey.vida + vmax * r.cura);
+  if (['estofado', 'brocheta', 'banquete'].includes(id)) { const m = SO.hecho(estado.sociedad, { t: 'comer', carne: true }); if (m) avisar(m, 'mal'); }
   A.sonar('botin', 0.7, 100);
   avisar(`Usas ${FL.ITEMS[id].nombre.toLowerCase()}: ${FL.ITEMS[id].desc}`, 'bien');
   firmaMochila = '';
@@ -3886,6 +3899,7 @@ function cazar(a: AnimalVivo): boolean {
     estado.eco.rec.comida = Math.min(cap, estado.eco.rec.comida + c.comida * k);
     estado.eco.rec.oro = Math.min(cap, estado.eco.rec.oro + (c.oro ?? 0) * k);
   }
+  { const m = SO.hecho(estado.sociedad, { t: 'cazar', peso: FA.FAUNA[a.id].peso }); if (m) avisar(m, 'mal'); }
   const botin = FL.botinFauna(a.id, doble);
   for (const [it, n] of botin) FL.dar(estado.mochila, it, n);
   estado.mil.arrasados[a.clave] = Date.now() + FA.REAPARECE_MS;
@@ -4574,3 +4588,70 @@ function pintarCartel(cx: number, cy: number) {
 
 /** Imperios que el jugador ya conoce (descubiertos explorando, o con los que ya trató). */
 function imperiosConocidos() { return IM.IMPERIOS.filter((d) => DS.sabe(estado.descubierto, DS.claveImperio(d.id)) || estado.imperios[d.id]?.pacto !== 'ninguno'); }
+
+// ---------------- v1.4: ánimo, horarios, revueltas y religiones ----------------
+let socT = 0;
+function vidaSocial(dt: number) {
+  const c = estado.ciudad;
+  if (!c) return;
+  const so = estado.sociedad, eco = estado.eco;
+  SO.evolucionar(so, eco, dt);
+  socT += dt;
+  if (socT < 1) return;
+  const paso = socT; socT = 0;
+  eco.ajusteAnimo = SO.causas(so, eco).reduce((a, x) => a + x.valor, 0);
+  eco.prodMult = SO.factorTrabajo(so) * (so.disturbios > 0 ? 0.5 : 1);
+  eco.carneMult = SO.factorCarne(so);
+  const msg = SO.tickRevuelta(so, eco, E.felicidad(eco), paso, Math.random());
+  if (msg) { avisar(msg, 'mal'); A.sonar('golpe', 0.6, 100); guardar(); }
+  if (!$('dlg-ciudadania').hidden) pintarCiudadania();
+}
+let firmaCiu = '';
+function abrirCiudadania() { firmaCiu = ''; pintarCiudadania(); $('dlg-ciudadania').hidden = false; A.sonar('menu-abrir'); }
+function cerrarCiudadania() { $('dlg-ciudadania').hidden = true; }
+function pintarCiudadania() {
+  const so = estado.sociedad, eco = estado.eco, h = so.horario;
+  const fel = E.felicidad(eco), cs = SO.causas(so, eco);
+  const firma = JSON.stringify([h, fel, so.fieles, so.ira, so.propia, so.disturbios > 0, Math.floor(eco.poblacion)]);
+  if (firma === firmaCiu) return;
+  if (firmaCiu && document.activeElement?.tagName === 'INPUT') return; // no borres lo que escribe
+  firmaCiu = firma;
+  const aviso = (document.getElementById('rel-nombre') as HTMLInputElement | null)?.value ?? '';
+  const prob = SO.probRevuelta(fel, eco.edificios.filter((b) => (b.tipo === 'cuartel' || b.tipo === 'torre') && b.obra <= 0).length);
+  const slider = (k: 'sueno' | 'ocio', nombre: string) => `<div class="dato">${nombre} <button class="mini" data-hor="${k}" data-d="-1">−</button> <b>${h[k]} h</b> <button class="mini" data-hor="${k}" data-d="1">+</button></div>`;
+  const rels = SO.religiones(so).filter((r) => SO.fe(so, r.id) > 0.005).map((r) => `<div class="carta"><div class="quien"><b>${esc(r.nombre)}</b> ${r.propia ? '(tuya)' : ''} · <b>${Math.round(SO.fe(so, r.id) * 100)} %</b> de los vecinos${so.ira[r.id] ? ` · <span class="neg">enfado ${Math.round(so.ira[r.id])}</span>` : ''}</div><p class="nota">${r.dogmas.map((d) => SO.DOGMAS[d].nombre).join(' · ')}</p></div>`).join('');
+  const fundar = so.propia ? '' : `<h3>Fundar tu religión</h3><p class="nota">Necesitas un Templo. Tus vecinos la irán siguiendo con tus templos y puede enfrentarse a otros credos.</p>
+    <input id="rel-nombre" maxlength="28" placeholder="Nombre de tu religión" value="${esc(aviso)}">
+    <div>${(Object.keys(SO.DOGMAS) as SO.Dogma[]).map((d) => `<label class="nota" title="${esc(SO.DOGMAS[d].desc)}"><input type="checkbox" data-dogma="${d}"> ${SO.DOGMAS[d].nombre}</label>`).join(' · ')}</div>
+    <button class="mini primario" data-fundar="1">Fundar religión</button>`;
+  $('ciudadania-cuerpo').innerHTML = `<h3>Ánimo de la ciudad: ${fel >= 70 ? '😊' : fel >= 45 ? '😐' : fel >= 25 ? '😠' : '🔥'} ${fel} %</h3>
+    <div class="barra-animo"><i style="width:${fel}%"></i></div>
+    <p class="nota">${so.disturbios > 0 ? '🔥 ¡Disturbios en curso! ' : ''}Riesgo de revuelta: <b>${Math.round(prob * 100)} % por minuto</b>${prob ? ' (suben con el descontento; cuarteles y torres lo reducen)' : ' — están tranquilos'}. Revueltas sufridas: ${so.revueltas}. Agua para <b>${SO.capacidadAgua(eco)}</b> vecinos.</p>
+    ${cs.map((x) => `<div class="dato" style="color:${x.valor < 0 ? '#ff8a70' : '#9fdc7a'}">${x.valor > 0 ? '+' : ''}${x.valor} · ${esc(x.texto)}</div>`).join('') || '<p class="nota">Nada que destacar.</p>'}
+    <p class="nota">Edificios que alegran: plaza, fuente, parque, templo, taberna, baños, reloj. Y que no pasen hambre.</p>
+    <h3>Horarios</h3>
+    ${slider('sueno', '😴 Dormir')}${slider('ocio', '🎉 Tiempo libre y fiestas')}
+    <div class="dato">⚒ Trabajo <b>${VD.horasTrabajo(h)} h</b> → producción <b>×${SO.factorTrabajo(so).toFixed(2)}</b></div>
+    <p class="nota">Duermen desde las 22 h; antes tienen su tiempo libre. Menos de 7 h de sueño o 2 h libres los pone de mal humor; trabajar más de 14 h también.</p>
+    <h3>Religiones</h3>${rels || '<p class="nota">Tus vecinos aún no siguen ninguna religión. Trata con otros imperios (regalos, comercio, alianzas) o funda la tuya.</p>'}
+    <p class="nota">Sin religión: ${Math.round(SO.sinReligion(so) * 100)} %</p>${fundar}`;
+}
+$('b-cerrar-ciudadania').onclick = cerrarCiudadania;
+$('b-ciudadania').onclick = abrirCiudadania;
+$('dlg-ciudadania').addEventListener('click', (e) => {
+  const t = e.target as HTMLElement, so = estado.sociedad;
+  const hb = t.closest<HTMLElement>('[data-hor]');
+  if (hb) {
+    const k = hb.dataset.hor as 'sueno' | 'ocio', d = +hb.dataset.d!, h = so.horario;
+    const n = h[k] + d;
+    if (n >= 0 && n <= 14 && VD.horasTrabajo({ ...h, [k]: n }) >= 4) { h[k] = n; firmaCiu = ''; pintarCiudadania(); guardar(); }
+    return;
+  }
+  if (t.closest('[data-fundar]')) {
+    const nombre = (document.getElementById('rel-nombre') as HTMLInputElement).value;
+    const dog = [...document.querySelectorAll<HTMLInputElement>('[data-dogma]:checked')].map((x) => x.dataset.dogma as SO.Dogma);
+    const no = SO.fundar(so, nombre, dog, estado.eco);
+    if (no) return avisar(no, 'mal');
+    A.sonar('victoria'); avisar(`✨ Has fundado ${so.propia!.nombre}.`, 'bien'); firmaCiu = ''; pintarCiudadania(); guardar();
+  }
+});

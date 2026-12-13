@@ -194,6 +194,28 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     R(ctx, O, 22, 14, 10, 12); for (let y = 15; y < 26; y += 2) R(ctx, '#d6ccbc', 23, y, 8, 1); for (let x = 23; x < 31; x += 2) R(ctx, '#d6ccbc', x, 15, 1, 10); // red tendida
     R(ctx, O, 24, 26, 7, 3); R(ctx, '#7fb0c8', 25, 27, 5, 1); R(ctx, '#c4c9d0', 29, 26, 2, 1); // pescado
   },
+  fuente(ctx) {
+    sombra(ctx, 4, 36, 26);
+    R(ctx, O, 4, 24, 26, 12); R(ctx, '#8c8984', 5, 25, 24, 10); R(ctx, '#5d8fc8', 7, 27, 20, 6); R(ctx, '#9ad0f0', 9, 28, 8, 2); // pilón
+    R(ctx, O, 14, 12, 6, 14); R(ctx, '#a8a49e', 15, 13, 4, 12); // columna
+    R(ctx, O, 10, 8, 14, 6); R(ctx, '#8c8984', 11, 9, 12, 4); R(ctx, '#9ad0f0', 15, 3, 4, 6); R(ctx, '#e8f4ff', 16, 2, 2, 3); // chorro
+    R(ctx, '#e8f4ff', 8, 24, 2, 2); R(ctx, '#e8f4ff', 25, 24, 2, 2);
+  },
+  parque(ctx) {
+    sombra(ctx, 1, 36, 32);
+    R(ctx, O, 1, 22, 32, 15); R(ctx, '#4a9a3a', 2, 23, 30, 13); for (let x = 4; x < 30; x += 5) R(ctx, '#6ab84a', x, 25 + (x % 3) * 3, 2, 2);
+    R(ctx, '#c9b89a', 14, 23, 5, 13); // senda
+    for (const [x, y] of [[4, 8], [24, 10]]) { R(ctx, O, x + 4, y + 12, 3, 8); R(ctx, '#7d5230', x + 5, y + 13, 1, 7); R(ctx, O, x, y, 11, 14); R(ctx, '#2f7a2a', x + 1, y + 1, 9, 12); R(ctx, '#4aa83a', x + 2, y + 2, 4, 4); } // árboles
+    R(ctx, O, 8, 28, 6, 3); R(ctx, '#7d5230', 9, 29, 4, 1); R(ctx, '#e2614f', 20, 30, 2, 2); R(ctx, '#f2c230', 24, 28, 2, 2); // banco, flores
+  },
+  despensa(ctx) {
+    sombra(ctx, 2, 36, 30);
+    muro(ctx, 4, 18, 26, 18, '#c9a46a', '#8e6a3a');
+    tejado(ctx, 2, 10, 30, 9, '#c8452e', '#e0654a', '#8e2e1e');
+    R(ctx, O, 6, 22, 22, 7); R(ctx, '#e8dcc0', 7, 23, 20, 5); // mostrador
+    R(ctx, '#d94a3a', 9, 24, 3, 3); R(ctx, '#f2c230', 14, 24, 3, 3); R(ctx, '#6ab84a', 19, 24, 3, 3); R(ctx, '#c8901c', 23, 24, 2, 3); // fruta y pan
+    R(ctx, '#f4efe0', 6, 18, 3, 4); R(ctx, '#c8452e', 9, 18, 3, 4); R(ctx, '#f4efe0', 12, 18, 3, 4); R(ctx, '#c8452e', 15, 18, 3, 4); R(ctx, '#f4efe0', 18, 18, 3, 4); R(ctx, '#c8452e', 21, 18, 3, 4); R(ctx, '#f4efe0', 24, 18, 3, 4); // toldo
+  },
   plaza(ctx) {
     sombra(ctx, 1, 36, 32);
     R(ctx, O, 1, 22, 32, 15); R(ctx, '#c9b89a', 2, 23, 30, 13); for (let x = 3; x < 32; x += 4) for (let y = 24; y < 36; y += 4) R(ctx, '#b3a382', x, y, 2, 2); // adoquines

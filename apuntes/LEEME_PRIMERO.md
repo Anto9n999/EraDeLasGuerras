@@ -215,3 +215,9 @@ WASD/flechas mover (Mayús correr) · Espacio/J espadazo y talar · E capturar/c
 - Más biomas + adecuar spawns de fauna/flora/bestias.
 - Ofertas encubiertas de los imperios (mapas, recetas, encargos).
 - Teatro (edificio de fiestas con sprite y mejora por era); almacenaje con porteadores visibles (ahora solo es un factor de rendimiento por distancia).
+
+### v1.4.0-rc.3 — Ciudadanos: horarios, ánimo, revueltas y religiones (tecla N)
+- `juego/sociedad.ts` (+test): horario editable (dormir/tiempo libre; trabajo = resto; ×producción), ánimo = felicidad de edificios + causas (hambre, agua, despensa, horario, religión), revueltas (prob/min según ánimo; cuarteles/torres la bajan; disturbios 90 s = producción ½, saqueo de oro/comida), 9 religiones de imperios + religión propia (fundar con templo, 1-2 dogmas: vegetariana, protectora, pacifista, devota, austera). Tratar con imperios (regalo/comercio/paz/alianza) convierte vecinos; cazar, comer carne y guerras/plazas tomadas enfadan según dogma o si atacas al imperio de su fe.
+- Nuevos edificios: fuente (agua 25 vecinos/nivel), parque (+7 ánimo), despensa (compra comida a 2 oro si falta). OJO: aún SIN mejora por era ni dibujos por era (regla de CLAUDE.md pendiente para fuente/parque/despensa; plaza/templo/taberna tampoco la tienen).
+- HUD: el indicador de población muestra 😊/😐/😠/🔥 + ánimo %. Sin probar visualmente en el navegador (el menú pedía cuenta en la prueba automática).
+- Pendiente aún: ver el ánimo/religión en los sprites de ciudadanos (p. ej. manifestantes), dogmas de comida más finos, misioneros de otros imperios, mapa/biomas/ofertas encubiertas (ver arriba).
