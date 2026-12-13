@@ -146,6 +146,8 @@ export interface Unidad {
   /** v0.40 órdenes tácticas (solo tropas del Rey): punto que defienden y enemigo al que van a por él. */
   orden?: { x: number; y: number };
   foco?: number;
+  /** v0.41: enemigos vencidos por esta tropa (sube de rango: Recluta → Veterana → Élite → Heroica). */
+  xp?: number;
 }
 export interface Proyectil { x: number; y: number; tx: number; ty: number; t: number; dur: number; lanza?: boolean; veneno?: boolean; rayo?: boolean }
 export interface Combate {
@@ -162,6 +164,43 @@ export interface Combate {
   abordo?: Unidad[];
   /** Extras del Rey por su montura (los pone la partida cada fotograma). */
   reyExtra: { vida: number; ataque: number };
+  /** v0.41: moral del ejército del Rey (0–1): sube al vencer, baja al perder soldados; cambia el daño y si huyen. */
+  moral?: number;
+  /** v0.41: batalla en curso y últimos informes de batalla (el más reciente primero). */
+  batalla?: Batalla | null;
+  informes?: Informe[];
+}
+export interface Batalla { inicio: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; calma: number; ascensos: number; moralMin: number }
+export interface Informe { inicio: number; fin: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; ascensos: number; moralMin: number; resultado: 'victoria' | 'derrota' | 'tablas' }
+
+// ---------------- v0.41: experiencia, moral, terreno y altura ----------------
+export const RANGOS = ['Recluta', 'Veterana', 'Élite', 'Heroica'] as const;
+export const XP_RANGO = [0, 3, 8, 15];
+export const rangoDe = (u: { xp?: number }) => (u.xp ?? 0) >= XP_RANGO[3] ? 3 : (u.xp ?? 0) >= XP_RANGO[2] ? 2 : (u.xp ?? 0) >= XP_RANGO[1] ? 1 : 0;
+/** Cada rango: +12 % de ataque y +10 % de vida. */
+export const bonoRango = (u: { xp?: number }) => ({ ataque: 1 + 0.12 * rangoDe(u), vida: 1 + 0.1 * rangoDe(u) });
+export const MORAL_INICIAL = 0.6, MORAL_HUIDA = 0.2, DIST_MANDO = 9;
+/** Multiplicador de daño por la moral: 0,85 por los suelos, 1 con la moral normal (0,6), 1,15 por las nubes. */
+export const factorMoral = (moral: number) => { const m = Math.max(0, Math.min(1, moral)); return m < MORAL_INICIAL ? 0.85 + (0.15 * m) / MORAL_INICIAL : 1 + (0.15 * (m - MORAL_INICIAL)) / (1 - MORAL_INICIAL); };
+export const TERRENO_CUBIERTO = new Set<number>([6, 7, 21, 23]); // bosque, selva, taiga, manglar
+/** Altura y terreno: desde más arriba se pega un 20 % más (un 10 % menos desde abajo); los disparos contra quien está
+ *  a cubierto entre árboles hacen un 20 % menos. */
+export function factorTerreno(nivelAtac: number, nivelObj: number, aDistancia: boolean, tipoObj?: number) {
+  const alto = nivelAtac > nivelObj ? 1.2 : nivelAtac < nivelObj ? 0.9 : 1;
+  return alto * (aDistancia && tipoObj !== undefined && TERRENO_CUBIERTO.has(tipoObj) ? 0.8 : 1);
+}
+const sumar = (r: Record<string, number>, k: string) => { r[k] = (r[k] ?? 0) + 1; };
+/** Cierra la batalla en curso y la guarda en los informes (máximo 10). */
+function cerrarBatalla(c: Combate, ahora: number, reyMuerto: boolean, sucesos: Suceso[]) {
+  const b = c.batalla;
+  if (!b) return;
+  c.batalla = null;
+  const nv = Object.values(b.vencidos).reduce((a, n) => a + n, 0), nc = Object.values(b.caidos).reduce((a, n) => a + n, 0);
+  if (!nv && !nc) return;
+  const resultado: Informe['resultado'] = reyMuerto ? 'derrota' : nv > 0 && nv >= nc ? 'victoria' : nc > nv ? 'derrota' : 'tablas';
+  (c.informes ??= []).unshift({ inicio: b.inicio, fin: ahora, x: b.x, y: b.y, vencidos: b.vencidos, caidos: b.caidos, ascensos: b.ascensos, moralMin: b.moralMin, resultado });
+  c.informes.length = Math.min(c.informes.length, 10);
+  sucesos.push({ tipo: 'informe', texto: '' });
 }
 export const REY = { vida: 120, ataque: 10, alcance: 1.3, cd: 0.8 };
 export const vidaRey = (c: Combate) => REY.vida + (c.reyExtra?.vida ?? 0);
@@ -174,7 +213,7 @@ export function nuevoCombate(): Combate {
   return { unidades: [], proyectiles: [], sigId: 1, orden: 'seguir', cola: [], horda: { proxima: PRIMERA_HORDA, oleada: 0 }, arrasados: {}, rey: { vida: REY.vida, cd: 0, muerto: 0 }, nidos: {}, captura: null, reyExtra: { vida: 0, ataque: 0 } };
 }
 
-export const vidaMax = (u: Unidad) => DEFU[u.tipo].vida * (u.mult ?? 1);
+export const vidaMax = (u: Unidad) => DEFU[u.tipo].vida * (u.mult ?? 1) * (u.bando === 'rey' ? bonoRango(u).vida : 1);
 export const esBestia = (t: TipoU) => (B.ESPECIES as string[]).includes(t);
 
 // ---------------- Campamentos (deterministas, repartidos por el mundo) ----------------
@@ -239,11 +278,13 @@ export interface Entorno {
   migracion?: boolean;
   /** v1.3: multiplicador del daño que recibe el Rey (poción de piel de piedra: 0,6). */
   reduccionRey?: number;
+  /** v0.41: nivel de altura de una casilla (terrazas): desde arriba se pega más fuerte. */
+  nivelEn?: (x: number, y: number) => number;
   /** v0.20c: fortalezas de paso cercanas (se defienden como campamentos de nivel 4; al vaciarlas se toma el paso). */
   pasos?: Campamento[];
   ahora: number; // ms (Date.now)
 }
-export type TipoSuceso = 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'jefe' | 'ruina' | 'xp';
+export type TipoSuceso = 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
   especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; imperio?: string;
@@ -296,7 +337,7 @@ function mover(u: { x: number; y: number }, tx: number, ty: number, vel: number,
 
 function danio(atac: Unidad, obj: TipoU | 'rey') {
   const d = DEFU[atac.tipo];
-  return d.ataque * (atac.mult ?? 1) * (obj !== 'rey' && d.fuerte?.includes(obj) ? 1.6 : 1) * (atac.bando === 'rey' ? bonoRey : 1);
+  return d.ataque * (atac.mult ?? 1) * (obj !== 'rey' && d.fuerte?.includes(obj) ? 1.6 : 1) * (atac.bando === 'rey' ? bonoRey * bonoRango(atac).ataque : 1);
 }
 
 /** ¿Puede `a` elegir a `b` como objetivo? */
@@ -333,6 +374,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   c.nidos ??= {};
   c.reyExtra ??= { vida: 0, ataque: 0 };
   const reyVivo = c.rey.muerto <= 0;
+  const moral0 = c.moral ?? MORAL_INICIAL;
+  let moral = moral0, enCombate = false;
 
   // --- entrenamiento ---
   if (c.cola.length && env.cuartel) {
@@ -461,6 +504,9 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     const ancla = u.bando === 'rey' && u.orden ? u.orden : u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad : rey) : u.campamento ? campAncla(u, camps) : u.nido ? nidoDe(u) : u.zona ? u.casa ?? null : null;
     const correa = u.bando === 'rey' && u.orden ? 5 : u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad.radio + 2 : 14) : u.nido || u.zona ? 11 : 16;
     if (ancla && obj && !foco && dist(u, ancla) > correa) obj = null;
+    // moral por los suelos: los heridos se retiran junto al Rey
+    const retirada = u.bando === 'rey' && reyVivo && moral < MORAL_HUIDA && u.vida < vidaMax(u) * 0.5;
+    if (retirada) obj = null;
     if (u.bando !== 'rey' && (u.campamento || u.nido || u.zona) && !obj && ancla && dist(u, ancla) > 3) u.vida = Math.min(vidaMax(u), u.vida + dt * 4);
 
     let tx: number, ty: number, lento = 1;
@@ -473,14 +519,30 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         if (u.cd <= 0) {
           u.cd = d.cd;
           u.golpe = 0.15;
-          const dmg = danio(u, obj === 'rey' ? 'rey' : obj.tipo);
+          let dmg = danio(u, obj === 'rey' ? 'rey' : obj.tipo);
+          if (env.nivelEn) dmg *= factorTerreno(env.nivelEn(u.x, u.y), env.nivelEn(o.x, o.y), !!d.distancia, env.tipoEn?.(Math.floor(o.x), Math.floor(o.y)));
+          if (u.bando === 'rey') dmg *= factorMoral(moral) * (reyVivo && dist(u, rey) < DIST_MANDO ? 1.08 : 1);
+          if (u.bando === 'rey' || obj === 'rey' || obj.bando === 'rey') enCombate = true;
           if (d.distancia) c.proyectiles.push({ x: u.x, y: u.y - 0.5, tx: o.x, ty: o.y - 0.5, t: 0, dur: dObj / 12, lanza: u.tipo === 'lanzador', veneno: u.tipo === 'basilisco' });
           else sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y } });
           if (obj === 'rey') herirRey(c, dmg, sucesos);
-          else herir(obj, dmg, sucesos);
+          else {
+            herir(obj, dmg, sucesos);
+            if (obj.vida <= 0 && u.bando === 'rey' && obj.bando !== 'rey') {
+              const r0 = rangoDe(u);
+              u.xp = (u.xp ?? 0) + 1;
+              if (rangoDe(u) > r0) {
+                u.vida = Math.min(vidaMax(u), u.vida + vidaMax(u) * 0.25);
+                if (c.batalla) c.batalla.ascensos++;
+                sucesos.push({ tipo: 'ascenso', texto: `⭐ Tu ${DEFU[u.tipo].nombre.toLowerCase()} asciende a ${RANGOS[rangoDe(u)]}`, desde: { x: u.x, y: u.y } });
+              }
+            }
+          }
         }
       } else { tx = o.x; ty = o.y; }
       u.flip = o.x < u.x;
+    } else if (retirada) {
+      tx = rey.x; ty = rey.y + 1;
     } else if (u.bando === 'rey' && u.orden) {
       tx = u.orden.x; ty = u.orden.y;
     } else if (u.bando === 'rey') {
@@ -591,6 +653,22 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
 
   // --- bajas, capturas y campamentos arrasados ---
   const muertos = c.unidades.filter((u) => u.vida <= 0);
+  // v0.41: moral e informe de la batalla
+  if (enCombate && !c.batalla) c.batalla = { inicio: env.ahora, x: rey.x, y: rey.y, vencidos: {}, caidos: {}, calma: 0, ascensos: 0, moralMin: moral };
+  for (const u of muertos) {
+    if (u.bando === 'rey') { moral -= u.bestia ? 0.05 : 0.07; if (c.batalla) sumar(c.batalla.caidos, u.tipo); }
+    else if (u.bando === 'horda') { moral += 0.03; if (c.batalla) sumar(c.batalla.vencidos, u.tipo); }
+  }
+  if (!enCombate && !muertos.length) moral += Math.sign(MORAL_INICIAL - moral) * Math.min(Math.abs(MORAL_INICIAL - moral), 0.02 * dt);
+  moral = Math.max(0, Math.min(1, moral));
+  if (moral < 0.25 && moral0 >= 0.25) sucesos.push({ tipo: 'moral', texto: '😟 ¡Tus tropas flaquean! Con la moral tan baja, los heridos se retiran. Lleva al Rey cerca o gana una pelea para animarlas.' });
+  else if (moral >= 0.85 && moral0 < 0.85) sucesos.push({ tipo: 'moral', texto: '🔥 ¡La moral de tus tropas está por las nubes! Pegan más fuerte.' });
+  c.moral = moral;
+  if (c.batalla) {
+    c.batalla.moralMin = Math.min(c.batalla.moralMin, moral);
+    c.batalla.calma = enCombate || muertos.length ? 0 : c.batalla.calma + dt;
+    if (c.batalla.calma > 6 || !reyVivo) cerrarBatalla(c, env.ahora, !reyVivo, sucesos);
+  }
   if (muertos.length) {
     c.unidades = c.unidades.filter((u) => u.vida > 0);
     const xp = muertos.filter((u) => u.bando !== 'rey').reduce((a, u) => a + Math.max(1, Math.ceil(DEFU[u.tipo].vida / 30)), 0);

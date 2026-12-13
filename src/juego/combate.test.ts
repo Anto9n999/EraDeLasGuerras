@@ -27,7 +27,7 @@ describe('combate', () => {
     const c = C.nuevoCombate();
     poner(c, 'lancero', 'rey', 100, 100);
     poner(c, 'raptor', 'horda', 100.8, 100);
-    C.actualizarCombate(c, env({ rey: { x: 99, y: 100 } }), 0.01);
+    C.actualizarCombate(c, env({ rey: { x: 90, y: 100 } }), 0.01); // Rey lejos: sin bono de mando
     const raptor = c.unidades.find((u) => u.tipo === 'raptor')!;
     expect(C.DEFU.raptor.vida - raptor.vida).toBeCloseTo(6 * 1.6);
   });

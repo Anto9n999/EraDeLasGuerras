@@ -1196,6 +1196,7 @@ addEventListener('keydown', (e) => {
   if (!$('dlg-ciudadania').hidden) { if (e.code === 'Escape' || (e.code === 'KeyN' && !escribiendo())) cerrarCiudadania(); return; }
   if (!$('dlg-mochila').hidden) { if (e.code === 'Escape' || (e.code === 'KeyU' && !escribiendo())) cerrarMochila(); return; }
   if (!$('dlg-imperios').hidden) { if (e.code === 'Escape' || (e.code === 'KeyI' && !escribiendo())) cerrarImperios(); return; }
+  if (!$('dlg-informes').hidden) { if (e.code === 'Escape' || (e.code === 'KeyP' && !escribiendo())) $('dlg-informes').hidden = true; return; }
   if (!$('dlg-rey').hidden) { if (e.code === 'Escape' || (e.code === 'KeyY' && !escribiendo())) cerrarRey(); return; }
   if (!$('dlg-trucos').hidden) { if (e.code === 'Escape' || e.code === 'F9') { e.preventDefault(); $('dlg-trucos').hidden = true; } return; }
   if (libroAbierto()) { if (e.code === 'Escape' || (e.code === 'KeyL' && !escribiendo())) { e.preventDefault(); cerrarLibro(); A.sonar('menu-cerrar'); } return; }
@@ -1222,6 +1223,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyB') alternarMenu();
   if (e.code === 'KeyG') cambiarOrden();
   if (e.code === 'KeyZ' && !e.repeat) alternarTactico();
+  if (e.code === 'KeyP' && !e.repeat) abrirInformes();
   if (e.code === 'KeyE') accion();
   if ((e.code === 'Space' || e.code === 'KeyJ') && !e.repeat) atacarRey();
   if (e.code === 'KeyX' && !e.repeat) hachazo();
@@ -3668,6 +3670,7 @@ function actualizarCombate(dt: number) {
   const cuartel = eco.edificios.find((b) => b.tipo === dondeSale && E.activo(b)) ?? eco.edificios.find((b) => (b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje') && E.activo(b));
   const sucesos = C.actualizarCombate(estado.mil, {
     rey: estado.rey,
+    nivelEn: M.nivelEn,
     ciudad: c,
     torres: eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'canon' || b.tipo === 'tesla' || b.tipo === 'trampa' || (b.tipo === 'estacion' && b.nivel >= 2)) && E.activo(b)).map((b): C.Entorno['torres'][number] => ({ x: b.x + 1, y: b.y + 1.5, nivel: b.nivel, canon: b.tipo === 'canon' || b.tipo === 'estacion', tesla: b.tipo === 'tesla', trampa: b.tipo === 'trampa', era: b.tipo === 'torre' ? E.eraDe(eco) : undefined }))
       .concat(estado.mil.navegando ? [{ x: estado.rey.x, y: estado.rey.y - 0.5, nivel: E.eraDe(eco) >= 4 ? 5 : Math.min(3, E.eraDe(eco)), canon: E.eraDe(eco) >= 3, id: 'barco' }] : [])
@@ -3702,6 +3705,9 @@ function actualizarCombate(dt: number) {
   }
   compartirJefes(dt);
   for (const s of sucesos) {
+    if (s.tipo === 'ascenso') { avisar(s.texto, 'bien'); A.sonar('objetivo', 0.5); firmaEj = ''; continue; }
+    if (s.tipo === 'moral') { avisar(s.texto, estado.mil.moral! < 0.5 ? 'mal' : 'bien'); firmaEj = ''; continue; }
+    if (s.tipo === 'informe') { const i = estado.mil.informes?.[0]; if (i) avisar(`📜 ${resumenInforme(i)} · P = informes`, i.resultado === 'victoria' ? 'bien' : i.resultado === 'derrota' ? 'mal' : ''); continue; }
     if (s.tipo === 'paso-tomado') { pasoTomado(s.clave!); continue; }
     if (s.tipo === 'plaza-tomada') {
       { const q = IM.plazaDe(s.clave!); if (q) { const m = SO.hecho(estado.sociedad, { t: 'guerra', imperio: q.d.id }); if (m) avisar(m, 'mal'); } }
@@ -3891,7 +3897,8 @@ function pintarEjercito(forzar = false) {
   const atacando = m.unidades.some((u) => u.horda);
   const mont = B.montura(estado.establo);
   const fieras = m.unidades.filter((u) => u.bando === 'rey' && u.bestia).length;
-  const firma = `${n}${m.orden}${t}${atacando}${Math.ceil(m.rey.vida)}${m.rey.muerto > 0}${m.cola.length}${mont?.id}${fieras}`;
+  const vets = m.unidades.filter((u) => u.bando === 'rey' && C.rangoDe(u) > 0).length;
+  const firma = `${n}${m.orden}${t}${atacando}${Math.ceil(m.rey.vida)}${m.rey.muerto > 0}${m.cola.length}${mont?.id}${fieras}${vets}${Math.round((m.moral ?? 0.6) * 20)}${m.informes?.length}${m.informes?.[0]?.fin}${m.unidades.some((u) => u.orden)}`;
   if (firma === firmaEj && !forzar) return;
   firmaEj = firma;
   const vida = m.rey.muerto > 0 ? `<span class="caido">Rey caído (${Math.ceil(m.rey.muerto)} s)</span>` : `<span class="barra-vida"><span style="width:${(m.rey.vida / C.vidaRey(m)) * 100}%"></span></span>`;
@@ -3899,10 +3906,33 @@ function pintarEjercito(forzar = false) {
   box.innerHTML = `<div class="fila-e"><b>Rey</b>${vida}</div>
     ${mont ? `<div class="fila-e"><b>Montura</b><span class="rareza-${mont.rareza}">${mont.nombre} (${B.DEFE[mont.especie].nombre.toLowerCase()}) · M</span></div>` : ''}
     <div class="fila-e"><b>Ejército</b><span>${sold} soldado${sold === 1 ? '' : 's'}${m.cola.length ? ` (+${m.cola.length})` : ''}${fieras ? ` · ${fieras} bestia${fieras === 1 ? '' : 's'}` : ''}</span></div>
-    <div class="fila-e"><b>Órdenes</b><span>${m.orden === 'seguir' ? 'siguen al Rey' : 'defienden la ciudad'} · G</span></div>`;
+    <div class="fila-e"><b>Órdenes</b><span>${m.unidades.some((u) => u.orden) ? 'tácticas' : m.orden === 'seguir' ? 'siguen al Rey' : 'defienden la ciudad'} · G</span></div>
+    ${sold ? `<div class="fila-e" title="La moral sube al vencer y baja cuando caen soldados. Alta: pegan más fuerte. Muy baja: los heridos se retiran. Cerca del Rey luchan mejor."><b>Moral</b><span class="barra-vida moral"><span style="width:${Math.round((m.moral ?? C.MORAL_INICIAL) * 100)}%;background:${(m.moral ?? C.MORAL_INICIAL) < 0.3 ? '#d8502a' : (m.moral ?? C.MORAL_INICIAL) > 0.8 ? '#f0c030' : '#7ac850'}"></span></span></div>` : ''}
+    ${vets ? `<div class="fila-e" title="Las tropas suben de rango al vencer enemigos: +12 % de ataque y +10 % de vida por rango"><b>Veteranos</b><span>${C.RANGOS.slice(1).map((r, i) => { const k = m.unidades.filter((u) => u.bando === 'rey' && C.rangoDe(u) === i + 1).length; return k ? `${'⭐'.repeat(i + 1)} ${k}` : ''; }).filter(Boolean).join(' · ')}</span></div>` : ''}
+    ${m.informes?.length ? `<div class="fila-e"><b>Informes</b><span><a href="#" id="ver-informes">📜 ${m.informes.length} · P</a></span></div>` : ''}`;
+  $('ver-informes')?.addEventListener('click', (e) => { e.preventDefault(); abrirInformes(); });
   pintarHorda(t, atacando);
   actualizarBotones();
 }
+
+// ---------------- v0.41: informes de batalla ----------------
+const listaBajas = (r: Record<string, number>) => Object.entries(r).map(([t, k]) => `${k} ${(C.DEFU[t as TipoU]?.nombre ?? t).toLowerCase()}`).join(', ');
+function resumenInforme(i: C.Informe) {
+  const nv = Object.values(i.vencidos).reduce((a, k) => a + k, 0), nc = Object.values(i.caidos).reduce((a, k) => a + k, 0);
+  const t = i.resultado === 'victoria' ? '¡Victoria!' : i.resultado === 'derrota' ? 'Derrota' : 'Escaramuza';
+  return `${t} ${nv} enemigo${nv === 1 ? '' : 's'} vencido${nv === 1 ? '' : 's'}, ${nc} baja${nc === 1 ? '' : 's'} propia${nc === 1 ? '' : 's'}${i.ascensos ? `, ${i.ascensos} ascenso${i.ascensos === 1 ? '' : 's'}` : ''}`;
+}
+function abrirInformes() {
+  const l = estado.mil.informes ?? [];
+  const hace = (ms: number) => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'ahora mismo' : m < 60 ? `hace ${m} min` : `hace ${Math.round(m / 60)} h`; };
+  $('informes-cuerpo').innerHTML = l.length ? l.map((i) => `<div class="dato"><b>${i.resultado === 'victoria' ? '🏆' : i.resultado === 'derrota' ? '💀' : '⚔'} ${resumenInforme(i)}</b><br>
+    <small>${hace(i.fin)} · duró ${Math.max(1, Math.round((i.fin - i.inicio) / 1000))} s · cerca de (${Math.round(i.x)}, ${Math.round(i.y)}) · moral más baja: ${Math.round(i.moralMin * 100)} %</small>
+    ${Object.keys(i.vencidos).length ? `<br>⚔ Vencidos: ${esc(listaBajas(i.vencidos))}` : ''}${Object.keys(i.caidos).length ? `<br>✝ Caídos: ${esc(listaBajas(i.caidos))}` : ''}</div>`).join('')
+    : '<p class="sub">Todavía no has librado ninguna batalla. Cuando tus tropas peleen, aquí quedará lo que pasó.</p>';
+  $('dlg-informes').hidden = false;
+  A.sonar('menu-abrir');
+}
+$('b-cerrar-informes').onclick = () => { $('dlg-informes').hidden = true; };
 
 /** Cuenta atrás de la próxima horda, arriba junto a los recursos. */
 function pintarHorda(t: number, atacando: boolean) {
@@ -3976,6 +4006,10 @@ function dibujarUnidad(u: Unidad) {
   ctx.drawImage(spr, Math.round((-spr.width / 2) * k + em), 0, Math.round(spr.width * k), Math.round(spr.height * k));
   ctx.restore();
   const arriba = y - spr.height * k - sube;
+  if (u.bando === 'rey' && s >= 10) { // v0.41: estrellas de rango de las tropas veteranas
+    const r = C.rangoDe(u);
+    if (r) { ctx.fillStyle = '#ffd84a'; ctx.strokeStyle = '#5a3a10'; ctx.lineWidth = Math.max(1, dpr); const t = Math.max(3, k * 2.2); for (let i = 0; i < r; i++) { const sx = x + (i - (r - 1) / 2) * t * 1.6, sy = arriba - t * 2.2; ctx.beginPath(); for (let j = 0; j < 10; j++) { const a = -Math.PI / 2 + j * Math.PI / 5, rr = j % 2 ? t * 0.45 : t; ctx.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); } }
+  }
   if (u.bando === 'salvaje') {
     if (u.rareza) rotulo(u.rareza === 2 ? '★ Legendario' : '◆ Raro', x, arriba - 10 * k, 11, B.COLOR_RAREZA[u.rareza]);
     if (agotada) {

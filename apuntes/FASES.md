@@ -168,6 +168,13 @@ CÓMO USARLO
          del grito, «Créditos» en la pantalla de inicio. Todas las
          fases del bloc están hechas.
 
+  v0.41: COMBATE MÁS PROFUNDO. Experiencia: las tropas suben de rango
+         al vencer (⭐ Veterana, ⭐⭐ Élite, ⭐⭐⭐ Heroica: más ataque y vida).
+         Moral: sube al ganar, baja al perder soldados; muy baja = los
+         heridos se retiran; cerca del Rey luchan mejor. Altura: desde
+         arriba se pega +20 %; entre árboles los disparos hacen -20 %.
+         Informes de batalla (tecla P).
+
   v0.40: COMBATE TÁCTICO (tecla Z o botón «Táctico»): clic en tus
          tropas o recuadro para elegirlas; clic en el suelo = van allí en
          formación y lo defienden; clic en un enemigo = todas a por él;
