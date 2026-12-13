@@ -512,3 +512,10 @@ button, .acc, .redondo, .mini, .tec { touch-action: manipulation; }
   #hud-sup .info { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; font-size: 12px; }
   #i-altura { display: none; }
 }
+
+/* ---------- v1.5: partes que se desbloquean ---------- */
+#mapa-caja.oculto-prog { display: none; }
+button.acc.nuevo { animation: nuevoPulso 1.2s ease-in-out infinite; border-color: #8ef08a; }
+button.acc.nuevo::after { content: 'NUEVO'; position: absolute; top: 2px; right: 2px; background: #3fae3a; color: #fff; font-size: 9px; padding: 1px 5px; border-radius: 8px; }
+button.acc { position: relative; }
+@keyframes nuevoPulso { 0%, 100% { box-shadow: 0 3px 0 #1a1008, 0 0 0 0 rgba(142,240,138,0.0); } 50% { box-shadow: 0 3px 0 #1a1008, 0 0 14px 4px rgba(142,240,138,0.8); } }

@@ -48,6 +48,7 @@ import * as EM from './juego/emergencias';
 import * as MN from './juego/minas';
 import * as MI from './juego/minerales';
 import * as CU from './juego/cuevas';
+import * as DB from './juego/desbloqueos';
 import { iniciarCueva } from './escenaCueva';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
@@ -81,6 +82,7 @@ const estado = {
   emerg: EM.nuevasEmergencias(),
   /** v1.4: minería (lo extraído de cada yacimiento y galerías cerradas). */
   minas: MN.nuevasMinas(),
+  desbloqueado: {} as Record<string, 1>,
   equipo: MI.nuevoEquipo(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
@@ -157,6 +159,8 @@ function cargar(d: Datos | null) {
     estado.ofertas = d.ofertas ?? {};
     estado.emerg = EM.normalizar(d.emerg);
     estado.minas = MN.normalizar(d.minas);
+    estado.desbloqueado = d.desbloqueado ?? {};
+    migrarDesb = !d.desbloqueado; // partida antigua: se desbloquea lo ya conseguido sin anunciarlo
     estado.equipo = MI.normalizarEquipo(d.equipo);
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
@@ -176,7 +180,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, equipo: estado.equipo, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista() };
+  return { v: 2, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista() };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -865,7 +869,7 @@ $('dlg-reinos').addEventListener('click', (e) => {
   }
 });
 
-function abrirReinos() { $('dlg-reinos').hidden = false; firmaReinos = ''; pintarReinos(); A.sonar('menu-abrir'); }
+function abrirReinos() { if (bloqueada('reinos')) return; $('dlg-reinos').hidden = false; firmaReinos = ''; pintarReinos(); A.sonar('menu-abrir'); }
 function cerrarReinos() { $('dlg-reinos').hidden = true; }
 function pintarReinos() {
   const dlg = $('dlg-reinos');
@@ -1578,7 +1582,7 @@ function actualizarHeroes(dt: number) {
   }
   E.ponerInventor(H.heroeActivo(r, 'inventor', ahora) && m.unidades.some((u) => u.tipo === 'heroe_inventor'));
 }
-function abrirRey() { firmaRey = ''; pintarRey(); $('dlg-rey').hidden = false; A.sonar('menu-abrir'); }
+function abrirRey() { if (bloqueada('rey')) return; firmaRey = ''; pintarRey(); $('dlg-rey').hidden = false; A.sonar('menu-abrir'); }
 function cerrarRey() { $('dlg-rey').hidden = true; }
 const COLORES_REY = ['#b8322e', '#2f6fb0', '#2a8a4a', '#7a2a8a', '#c8901c', '#2a2a2a'];
 function pintarRey() {
@@ -1676,6 +1680,7 @@ function dibujarSantuario(z: ET.Santuario) {
   if (s >= 3) rotulo('Santuario de éter · solo volando', x, y - 30 * k, 11, '#7fe0ff');
 }
 function alternarCaminos(si?: boolean) {
+  if (si !== false && bloqueada('caminos')) return;
   if (!estado.ciudad) return avisar('Primero funda tu ciudad.', 'mal');
   pintandoCamino = si ?? !pintandoCamino;
   colocando = null;
@@ -1916,6 +1921,7 @@ function talarAserraderos(dt: number) {
 }
 
 function cambiarModo(m?: 'rey' | 'aerea') {
+  if ((m ?? (estado.modo === 'rey' ? 'aerea' : 'rey')) === 'aerea' && bloqueada('vista')) return;
   estado.modo = m ?? (estado.modo === 'rey' ? 'aerea' : 'rey');
   if (estado.modo === 'rey') { irAlRey(); zoomObjetivo = Math.max(18, Math.min(40, zoomObjetivo)); } else if (zoomObjetivo > 14) zoomObjetivo = 12; // la vista libre empieza más abierta
   actualizarBotones();
@@ -2252,6 +2258,30 @@ function avisar(t: string, tipo?: 'bien' | 'mal' | '') {
   setTimeout(() => el.classList.add('fuera'), dura);
   setTimeout(() => el.remove(), dura + 450);
 }
+/** Progreso del jugador (lo que leen los desbloqueos de interfaz). */
+function progresoUI(): DB.Progreso {
+  const eco = estado.eco, c = estado.ciudad;
+  return { ciudad: !!c, nivelCiudad: c?.nivel ?? 1, edificios: eco.edificios.filter((b) => b.obra <= 0).length, casas: eco.edificios.filter((b) => b.tipo === 'casa').length, poblacion: eco.poblacion, era: E.eraDe(eco), nivelRey: H.nivelDe(estado.reino.xp), soldados: estado.mil.unidades.filter((u) => u.bando === 'rey').length, imperiosVistos: Object.keys(estado.descubierto).filter((k) => k.startsWith('i:')).length, items: Object.values(estado.mochila).reduce((a, n) => a + (n ?? 0), 0), enLinea: red.enLinea, minerales: Object.keys(estado.equipo.vistos ?? {}).length };
+}
+const nuevoHasta: Record<string, number> = {};
+const ahoraNuevo = (p: string) => (nuevoHasta[p] ?? 0) > Date.now();
+function bloqueada(p: DB.IdPieza): boolean {
+  if (estado.desbloqueado[p]) return false;
+  avisar(`🔒 ${DB.PIEZAS[p].nombre}: ${DB.PIEZAS[p].falta}.`, '');
+  return true;
+}
+let desbT = 0, migrarDesb = false;
+function revisarPiezasUI(dt: number) {
+  desbT -= dt; if (desbT > 0) return; desbT = 1;
+  const nv = DB.nuevas(estado.desbloqueado, progresoUI());
+  if (migrarDesb) { migrarDesb = false; for (const i of nv) estado.desbloqueado[i] = 1; actualizarBotones(); return; }
+  const ya = Date.now(), cad = Object.keys(nuevoHasta).filter((k) => nuevoHasta[k] <= ya);
+  if (cad.length) { for (const k of cad) delete nuevoHasta[k]; actualizarBotones(); }
+  if (!nv.length) return;
+  for (const i of nv) { estado.desbloqueado[i] = 1; nuevoHasta[i] = Date.now() + 45000; if (i !== 'minimapa' && i !== 'guia_mina') avisar(`🔓 Nuevo: ${DB.PIEZAS[i].icono} ${DB.PIEZAS[i].nombre} — ${DB.PIEZAS[i].pista}`, 'bien'); }
+  if (nv.length) A.sonar('terminado', 0.6);
+  actualizarBotones(); guardar();
+}
 function actualizarBotones() {
   const c = estado.ciudad;
   document.body.classList.toggle('m-rey', estado.modo === 'rey');
@@ -2261,13 +2291,12 @@ function actualizarBotones() {
   $('b-fundar').hidden = !!c;
   $('b-elegir').hidden = !!c;
   $('b-elegir').classList.toggle('activo', eligiendoSitio);
+  const ab = (id: string, p: DB.IdPieza) => { const b = $(id); b.hidden = !estado.desbloqueado[p]; b.classList.toggle('nuevo', !!estado.desbloqueado[p] && ahoraNuevo(p)); };
   $('b-ciudad').hidden = !c;
-  $('b-construir').hidden = !c;
+  ab('b-construir', 'construir'); ab('b-caminos', 'caminos'); ab('b-orden', 'orden'); ab('b-mochila', 'mochila'); ab('b-ciudadania', 'ciudadanos'); ab('b-corona', 'rey'); ab('b-imperios', 'imperios'); ab('b-reinos', 'reinos'); ab('b-vista', 'vista');
+  $('mapa-caja').classList.toggle('oculto-prog', !estado.desbloqueado.minimapa);
   $('b-construir').classList.toggle('activo', !$('menu-construir').hidden);
-  $('b-caminos').hidden = !c;
   $('b-caminos').classList.toggle('activo', pintandoCamino);
-  const tropas = estado.mil.unidades.some((u) => u.bando === 'rey');
-  $('b-orden').hidden = !c && !tropas;
   $('b-orden').querySelector('span')!.textContent = estado.mil.orden === 'seguir' ? 'Tropas: te siguen' : 'Tropas: defienden';
   $('recursos').hidden = !c;
   $('horda').hidden = !c;
@@ -2462,7 +2491,7 @@ function pintarMenu() {
   const d = det ? E.DEF[det] : null;
   const f = d ? falta(d.coste) : '';
   m.innerHTML = `<div class="titulo">Construir <span>Elige un edificio y colócalo dentro de tu territorio (el círculo amarillo)</span><button data-cerrar>Cerrar · Esc</button></div>
-    ${GRUPOS_ED.map(([g, l]) => `<div class="grupo">${g}</div><div class="lista">${l.map((t) => {
+    ${GRUPOS_ED.map(([g, l]) => [g, l.filter((t) => trucos.libre || (E.DEF[t].era ?? 1) <= E.eraDe(estado.eco) + 1)] as [string, TipoEd[]]).filter(([, l]) => l.length).map(([g, l]) => `<div class="grupo">${g}</div><div class="lista">${l.map((t) => {
       const dd = E.DEF[t], bloq = trucos.libre && !dd.unico ? null : E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1), pronto = (dd.era ?? 1) > E.eraDe(estado.eco), puede = E.puedePagar(estado.eco, dd.coste);
       return `<button class="ed ${colocando === t ? 'activo' : ''} ${puede ? '' : 'caro'}" data-ed="${t}" data-test="ed-${t}" ${bloq ? 'disabled' : ''} title="${bloq ?? ''}">
         <kbd>${tecla(t)}</kbd><img src="${spriteEd[t].toDataURL()}" alt=""><b>${dd.nombre}</b><small>${pronto ? `🔒 Era ${dd.era}` : bloq?.startsWith('🔒') ? '🔒 Bloqueado' : bloq ? 'Ya construido' : costeHtml(dd.coste)}</small></button>`;
@@ -2679,6 +2708,7 @@ function actualizar(dt: number) {
   if (!enInicio) {
     IM.deriva(estado.imperios, dt);
     actualizarMochila(dt);
+    revisarPiezasUI(dt);
     E.ajustarAsignacion(estado.eco);
     descubrirCerca(dt);
     vidaSocial(dt);
@@ -3682,7 +3712,7 @@ function nidosVisibles() {
 // ---------------- v1.2: imperios NPC (diplomacia, oleadas, mapa) ----------------
 let hordaImperio: string | null = null, hordaSaqueada = false, firmaImperios = '';
 const EMOJI_ACTITUD: Record<IM.Actitud, string> = { hostil: '⚔ Hostil', neutral: '😐 Neutral', amistoso: '🤝 Amistoso' };
-function abrirImperios() { firmaImperios = ''; pintarImperios(); $('dlg-imperios').hidden = false; A.sonar('menu-abrir'); }
+function abrirImperios() { if (bloqueada('imperios')) return; firmaImperios = ''; pintarImperios(); $('dlg-imperios').hidden = false; A.sonar('menu-abrir'); }
 function cerrarImperios() { $('dlg-imperios').hidden = true; }
 const NOMBRE_ACCION: Record<IM.AccionImp, string> = { guerra: '⚔ Declarar guerra', regalo: '🎁 Regalo', paz: '🕊 Pedir paz', comercio: '🪙 Ruta comercial', alianza: '🛡 Alianza', tributo: '💰 Pagar tributo', romper: '✖ Romper tratado' };
 function pintarImperios() {
@@ -3897,7 +3927,7 @@ function usarObjeto(id: FL.IdItem) {
 }
 /** Consumibles que lleva el Rey, en orden fijo (las teclas 1-9 los usan en modo Rey). */
 const consumibles = () => FL.IDS_ITEMS.filter((id) => FL.USO[id] && FL.ITEMS[id].tipo !== 'mejora' && FL.cuantos(estado.mochila, id) > 0);
-function abrirMochila() { firmaMochila = ''; pintarMochila(); $('dlg-mochila').hidden = false; A.sonar('menu-abrir'); }
+function abrirMochila() { if (bloqueada('mochila')) return; firmaMochila = ''; pintarMochila(); $('dlg-mochila').hidden = false; A.sonar('menu-abrir'); }
 function cerrarMochila() { $('dlg-mochila').hidden = true; }
 function pintarMochila() {
   const ahora = Date.now();
@@ -4948,7 +4978,7 @@ function vidaSocial(dt: number) {
   if (!$('dlg-ciudadania').hidden) pintarCiudadania();
 }
 let firmaCiu = '';
-function abrirCiudadania() { firmaCiu = ''; pintarCiudadania(); $('dlg-ciudadania').hidden = false; A.sonar('menu-abrir'); }
+function abrirCiudadania() { if (bloqueada('ciudadanos')) return; firmaCiu = ''; pintarCiudadania(); $('dlg-ciudadania').hidden = false; A.sonar('menu-abrir'); }
 function cerrarCiudadania() { $('dlg-ciudadania').hidden = true; }
 function pintarCiudadania() {
   const so = estado.sociedad, eco = estado.eco, h = so.horario;

@@ -290,3 +290,8 @@ WASD/flechas mover (Mayús correr) · Espacio/J espadazo y talar · E capturar/c
 - El botón de acción contextual (E) ahora también aparece para **entrar en cueva, picar yacimiento y defender mina**.
 - Botón de **pantalla completa** (⛶), meta tags para modo app (theme-color, safe-area/notch), sin zoom por doble toque ni «tirar para refrescar».
 - CSS móvil: zonas táctiles ≥44 px, diálogos a pantalla completa con cabecera/pie fijos, HUD compacto (indicador de red solo con punto, nombre recortado), panel del Rey bajo el HUD para no tapar el joystick, avisos más pequeños, barra inferior con etiquetas en 2 líneas, modo horizontal compacto, sin cartel de ratón en táctil.
+
+### v1.5.0-rc.6 — Interfaz que se desbloquea
+- `juego/desbloqueos.ts` (+test): 11 piezas de interfaz con condición (construir/cámara libre/minimapa al fundar; caminos con 3 edificios; mochila con un objeto o 4 edificios; ciudadanos con 12 habitantes; Mi Rey nivel 2; imperios al descubrir uno; reinos al conectarse; órdenes con un soldado). Se guardan en `estado.desbloqueado` (una vez abiertas, siguen); las partidas antiguas se migran sin avisos.
+- Al empezar solo se ven «Elegir sitio» y «Fundar ciudad». Al desbloquear: aviso 🔓 con explicación, sonido y botón con etiqueta NUEVO parpadeando 45 s. Las teclas de atajo de piezas bloqueadas dicen qué falta.
+- Menú de construir: solo muestra edificios de la era actual y la siguiente; grupos vacíos ocultos.
