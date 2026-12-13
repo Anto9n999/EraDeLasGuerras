@@ -13,6 +13,12 @@ fantasía (reptiles/dragones) + steampunk. Publicado en https://anto9n999.github
 5. En la nube NO existen los archivos del escritorio del PC: actualiza siempre las copias de `apuntes/`
    (FASES.md y MAPA_MENTAL.html). Al volver al PC se copiarán al escritorio.
 
+## Ahorrar tokens
+- LEEME_PRIMERO.md es corto y basta para empezar; no leas FASES.md ni MAPA_MENTAL.html enteros
+  (en el mapa mental busca con grep las líneas sin ✓; para marcar, edita la línea exacta).
+- `src/main.ts` es enorme (~6000 líneas): busca con grep y lee solo el trozo que necesites.
+- Tests y build: mira solo el resumen final (`npm test 2>&1 | tail -5`).
+
 ## Cómo trabajar
 - Idioma: español, siempre. El usuario no programa: explica en palabras sencillas.
 - Modo autónomo: haz las fases en orden sin pedir permiso; deja las dudas en `apuntes/PREGUNTAS.md`.
