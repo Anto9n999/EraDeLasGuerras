@@ -212,7 +212,8 @@ export const REPONER_HUEVO = 10 * 60 * 1000; // ms
 export const REPONER_NIDO = 8 * 60 * 1000; // ms hasta que un nido vaciado vuelve a tener bestias
 
 /** Rareza de una bestia salvaje recién aparecida. */
-export const rarezaSalvaje = (r = Math.random()) => (r < 0.04 ? 2 : r < 0.2 ? 1 : 0);
+/** v0.49: `x` multiplica la probabilidad de raras y legendarias (Luna de sangre). */
+export const rarezaSalvaje = (r = Math.random(), x = 1) => (r < 0.04 * x ? 2 : r < 0.2 * x ? 1 : 0);
 
 // ---------------- Establo del jugador ----------------
 export type Lugar = 'criadero' | 'ejercito' | 'montura';

@@ -5,6 +5,7 @@ import { buscarRuta, lineaLibre } from './ruta';
 import { azar } from '../mundo/mundo';
 import type { Coste, Recurso } from './economia';
 import * as B from './bestias';
+import type { EfectosGlobal } from './eventosGlobales';
 import { danoTorre, alcanceTorre, valorEra } from './mejorasEra';
 import type { Especie, Nido } from './bestias';
 
@@ -276,6 +277,8 @@ export interface Entorno {
   rey: { x: number; y: number };
   ciudad: { x: number; y: number; radio: number; nivel: number } | null;
   torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; trampa?: boolean; ballesta?: boolean; foso?: boolean; era?: number; id?: string }[];
+  /** v0.49: evento global activo (eventosGlobales.ts). */
+  global?: EfectosGlobal;
   /** v0.48: suma a la probabilidad de captura (Casa del domador). */
   bonoCaptura?: number;
   /** Era del jugador (hordas más grandes y con enemigos nuevos) y bono de ataque de sus herrerías. */
@@ -420,14 +423,15 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     }
   }
   // --- nidos de bestias cercanos: sus guardianes deambulan alrededor ---
+  const g = env.global;
   const nidos = env.tipoEn ? nidosEn(rey.x - 60, rey.y - 60, rey.x + 60, rey.y + 60, env.tipoEn, transitable).filter((n) => fueraCiudad(n, 10)) : [];
   for (const n of nidos) {
     if ((c.arrasados[n.clave] ?? 0) > env.ahora) continue;
     if (dist(n, rey) >= 45 || c.unidades.some((u) => u.nido === n.clave)) continue;
-    const num = Math.min(B.DEFE[n.especie].guardianes ?? 99, B.DEFE[n.especie].manada + n.nivel + (env.migracion ? 2 : 0));
+    const num = Math.min((B.DEFE[n.especie].guardianes ?? 99) + (g?.manada ?? 0), B.DEFE[n.especie].manada + n.nivel + (env.migracion ? 2 : 0) + (g?.manada ?? 0));
     for (let i = 0; i < num; i++) {
-      const a = (i / num) * Math.PI * 2, rareza = B.rarezaSalvaje();
-      crear(c, n.especie, 'salvaje', n.x + Math.cos(a) * 2.5, n.y + Math.sin(a) * 2, { nido: n.clave, rareza, mult: B.MULT_RAREZA[rareza] });
+      const a = (i / num) * Math.PI * 2, rareza = B.rarezaSalvaje(Math.random(), g?.rareza ?? 1);
+      crear(c, n.especie, 'salvaje', n.x + Math.cos(a) * 2.5, n.y + Math.sin(a) * 2, { nido: n.clave, rareza, mult: B.MULT_RAREZA[rareza] * (g?.fiereza ?? 1) });
     }
   }
   // --- zonas de aparición: bestias errantes que van saliendo al azar (sin nido) ---
@@ -436,14 +440,14 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (!fueraCiudad(z, 12) || dist(z, rey) > 45 || dist(z, rey) < 10) continue;
       const clave = 'z' + z.clave;
       if ((c.arrasados[clave] ?? 0) > env.ahora) continue;
-      if (c.unidades.filter((u) => u.zona === z.clave).length >= z.max) continue;
+      if (c.unidades.filter((u) => u.zona === z.clave).length >= z.max + (g?.manada ?? 0)) continue;
       for (let intento = 0; intento < 8; intento++) {
         const x = z.x + (Math.random() - 0.5) * 12, y = z.y + (Math.random() - 0.5) * 9;
         if (!transitable(x, y)) continue;
         const esp = B.especieDe(z.tipo, Math.random());
         if (!esp) break;
-        const rareza = B.rarezaSalvaje();
-        crear(c, esp, 'salvaje', x, y, { zona: z.clave, casa: { x: z.x, y: z.y }, rareza, mult: B.MULT_RAREZA[rareza] });
+        const rareza = B.rarezaSalvaje(Math.random(), g?.rareza ?? 1);
+        crear(c, esp, 'salvaje', x, y, { zona: z.clave, casa: { x: z.x, y: z.y }, rareza, mult: B.MULT_RAREZA[rareza] * (g?.fiereza ?? 1) });
         break;
       }
       c.arrasados[clave] = env.ahora + (40 + Math.random() * 110) * 1000; // la siguiente, al cabo de 40-150 s
@@ -461,7 +465,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       c.horda.proxima = ENTRE_HORDAS;
       c.horda.oleada++;
       const era = env.era ?? 1;
-      const n = Math.max(2, Math.round(tamHorda(c.horda.oleada, Math.min(3, 1 + Math.floor((ciudad.nivel - 1) / 5)), era) * (plan?.mult ?? 1)));
+      const n = Math.max(2, Math.round(tamHorda(c.horda.oleada, Math.min(3, 1 + Math.floor((ciudad.nivel - 1) / 5)), era) * (plan?.mult ?? 1) * (env.global?.horda ?? 1)));
       const tipos = tiposHorda(era);
       let sx = ciudad.x, sy = ciudad.y;
       for (let intento = 0; intento < 40; intento++) {
@@ -739,11 +743,11 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         continue;
       }
       const nivel = k?.nivel ?? 1;
-      c.arrasados[clave] = env.ahora + 12 * 60 * 1000;
-      const carga = 1 + 0.3 * Math.min(3, c.unidades.filter((u) => u.bando === 'rey' && u.tipo === 'triceratops').length);
+      c.arrasados[clave] = env.ahora + 12 * 60 * 1000 * (env.global?.repoblar ?? 1);
+      const carga = (1 + 0.3 * Math.min(3, c.unidades.filter((u) => u.bando === 'rey' && u.tipo === 'triceratops').length)) * (env.global?.botin ?? 1);
       const botin: Partial<Record<Recurso, number>> = {};
       for (const [r, v] of Object.entries(BOTIN[nivel - 1]) as [Recurso, number][]) botin[r] = Math.round(v * carga);
-      sucesos.push({ tipo: 'botin', texto: carga > 1 ? `¡Campamento saurio arrasado! Tus triceratops cargan más botín:` : `¡Campamento saurio arrasado! Botín:`, botin });
+      sucesos.push({ tipo: 'botin', texto: carga > (env.global?.botin ?? 1) ? `¡Campamento saurio arrasado! Tus triceratops cargan más botín:` : `¡Campamento saurio arrasado! Botín:`, botin });
     }
     // nido vaciado por capturas: tarda en volver a tener bestias
     for (const clave of new Set(muertos.filter((u) => u.nido?.startsWith('capturada:')).map((u) => u.nido!.slice(10))))

@@ -168,6 +168,12 @@ CÓMO USARLO
          del grito, «Créditos» en la pantalla de inicio. Todas las
          fases del bloc están hechas.
 
+  v0.49: EVENTOS GLOBALES. Cada 2 horas puede pasar algo en todo el mundo
+         a la vez (20 min): Gran invasión saurio (hordas más grandes y más
+         botín), Luna de sangre (bestias más fieras pero muchas más raras),
+         Gran estampida (más bestias que capturar) y Marea de saurios (los
+         campamentos se rellenan antes). Aviso 5 min antes y cartel arriba.
+
   v0.48: BESTIAS Y TRONO. Casa del domador (capturas mejores y crías que
          crecen antes), Establo de raptores (lagartos), Corral de dinosaurios
          y Nido de dragones (dragones y míticos): más plazas y bestias de su

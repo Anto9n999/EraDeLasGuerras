@@ -64,6 +64,7 @@ import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
 import * as KS from './juego/castillo';
 import * as EV from './juego/eventosEstacion';
+import * as EG from './juego/eventosGlobales';
 import { crearCastillos, spriteCastillo } from './render/castillos';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
@@ -325,6 +326,9 @@ let tiempoRey: CL.Tiempo = 'despejado', estacionVista = -1, climaT = 0;
 /** v1.9: evento de temporada en curso (null = ninguno). */
 let avisoLenaT = 0;
 let evActual: { ev: EV.EventoEst; hasta: number } | null = null;
+/** v0.49: evento global (PvE) activo para todo el mundo. */
+let gActual: ReturnType<typeof EG.globalEn> = null;
+let gAvisadoProx = 0, gAnunciado = 0;
 /** Para las pruebas: forzar el tiempo y la luz. */
 const climaForzado: { tiempo?: CL.Tiempo; luz?: number; estacion?: CL.Estacion } = {};
 const estAhora = (): CL.Estacion => climaForzado.estacion ?? CL.estacionDe(Date.now());
@@ -342,6 +346,23 @@ function actualizarClima() {
       else if (evActual && !enInicio) avisar(`${evActual.ev.icono} Termina: ${evActual.ev.nombre}.`);
     }
     evActual = nuevo;
+  }
+  { // v0.49: eventos globales
+    const g = EG.globalEn(t);
+    if (!enInicio && (g?.desde ?? 0) !== gAnunciado) {
+      gAnunciado = g?.desde ?? 0;
+      if (g) {
+        avisar(`${g.ev.icono} EVENTO GLOBAL · ${g.ev.nombre}: ${g.ev.texto} (todo el mundo, ${Math.round(EG.DURACION_G / 60000)} min)`, g.ev.id === 'gran_invasion' || g.ev.id === 'luna_sangre' ? 'mal' : 'bien');
+        if (g.ev.id === 'gran_invasion' && estado.ciudad) estado.mil.horda.proxima = Math.min(estado.mil.horda.proxima, 40);
+        A.sonar('horda');
+      } else if (gActual) avisar(`${gActual.ev.icono} Termina el evento global: ${gActual.ev.nombre}.`);
+    }
+    gActual = g;
+    const eg = $('evento-global');
+    eg.hidden = !g || enInicio;
+    if (g) { eg.className = g.ev.id === 'gran_invasion' || g.ev.id === 'luna_sangre' ? 'malo' : ''; eg.innerHTML = `${g.ev.icono} <b>${g.ev.nombre}</b> · ${Math.ceil((g.hasta - t) / 60000)} min`; eg.title = `Evento global (todo el mundo a la vez): ${g.ev.texto}`; }
+    const px = g ? null : EG.proximoGlobal(t, 2);
+    if (px && px.desde - t < 5 * 60 * 1000 && gAvisadoProx !== px.desde && !enInicio) { gAvisadoProx = px.desde; avisar(`${px.ev.icono} Dentro de ${Math.ceil((px.desde - t) / 60000)} min empieza un evento global: ${px.ev.nombre}. ¡Prepárate!`); }
   }
   ponerEstacionMapa(estAhora());
   if (c && !enInicio && E.sinLena(estado.eco) && t - avisoLenaT > 90000) { avisoLenaT = t; avisar('🥶 ¡Sin madera! Las casas pasan frío y el ánimo cae. Pon más aserraderos o talar leña.', 'mal'); }
@@ -393,6 +414,7 @@ function dibujarParticulasEstacion(luz: number) {
 }
 function dibujarClima() {
   const t = Date.now(), luz = climaForzado.luz ?? CL.luzDe(t), W = cam.W, H = cam.H;
+  if (gActual?.ev.tinte) { ctx.fillStyle = gActual.ev.tinte; ctx.fillRect(0, 0, W, H); } // v0.49: tinte del evento global
   if (!opcionesClima()) return;
   const tiempo = tiempoRey;
   if (tiempo === 'lluvia' || tiempo === 'tormenta' || tiempo === 'nieve') {
@@ -3942,6 +3964,7 @@ function actualizarCombate(dt: number) {
     planOleada: (o) => IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o, Math.random(), estado.influencia),
     pasos: [...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60)],
     migracion: ['primavera', 'otono'].includes(CL.estacionDe(Date.now())),
+    global: EG.efectosGlobal(gActual?.ev),
     ahora: Date.now(),
   }, dt);
   actualizarMar(dt);
@@ -5357,7 +5380,7 @@ function hud() {
   const r = estado.rey;
   const tRey = M.tipoEn(r.x, r.y), arbolRey = AR.especieEn(tRey, Math.floor(r.x), Math.floor(r.y));
   $('i-terreno').textContent = M.NOMBRE_TIPO[tRey] + (arbolRey >= 0 ? ' · 🌳 ' + AR.ESPECIES[arbolRey].nombre : '');
-  $('i-altura').textContent = `· alt. ${M.nivelEn(r.x, r.y)} · ${CL.NOMBRE_ESTACION[CL.estacionDe(Date.now())]} ${Math.floor(CL.horaDe(Date.now()))} h · ${CL.NOMBRE_TIEMPO[tiempoRey]}`;
+  $('i-altura').textContent = `· alt. ${M.nivelEn(r.x, r.y)} · ${CL.NOMBRE_ESTACION[CL.estacionDe(Date.now())]} ${Math.floor(CL.horaDe(Date.now()))} h · ${CL.NOMBRE_TIEMPO[tiempoRey]}${gActual ? ` · ${gActual.ev.icono} ${gActual.ev.nombre} (${Math.ceil((gActual.hasta - Date.now()) / 60000)} min)` : ''}`;
   $('i-altura').title = 'Altura, estación, hora del día y tiempo que hace donde está tu Rey (las estaciones cambian las cosechas; la lluvia y la nieve frenan al andar)';
   pintarRecursos();
   pintarRed();
