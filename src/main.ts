@@ -38,6 +38,7 @@ import * as CL from './juego/clima';
 import * as LY from './juego/leyendas';
 import * as H from './juego/heroes';
 import * as DS from './juego/descubrimiento';
+import * as VD from './juego/vida';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
@@ -1669,7 +1670,7 @@ function actualizarVial(dt: number) {
   repartirCiudadanos();
 }
 // ciudadanos que van y vienen por las rutas (solo se dibujan; el efecto está en vial)
-interface Ciudadano { ruta: [number, number][]; t: number; vel: number; ropa: number; vuelta: boolean }
+interface Ciudadano { ruta: [number, number][]; t: number; vel: number; ropa: number; vuelta: boolean; trab?: [number, number][]; fiesta?: [number, number][] }
 let ciudadanos: Ciudadano[] = [];
 function repartirCiudadanos() {
   const c = estado.ciudad;
@@ -1684,11 +1685,37 @@ function repartirCiudadanos() {
     // con camino van por él; sin camino, campo a través (y se nota en la producción)
     const pts: [number, number][] = r && r.length ? [casa, ...r.map((k) => { const [x, y] = K.deClave(k); return [x + 0.5, y + 0.6] as [number, number]; }), puerta] : [casa, puerta];
     const n = Math.min(3, Math.ceil(K.viajeros(b) / 3));
-    for (let i = 0; i < n && ciudadanos.length < tope; i++) ciudadanos.push({ ruta: pts, t: viejos[ciudadanos.length]?.t ?? Math.random(), vel: 0.9 + Math.random() * 0.4, ropa: Math.floor(Math.random() * NUM_HABITANTES), vuelta: Math.random() < 0.5 });
+    for (let i = 0; i < n && ciudadanos.length < tope; i++) ciudadanos.push({ ruta: pts, trab: pts, fiesta: sitioFiesta(c, ciudadanos.length), t: viejos[ciudadanos.length]?.t ?? Math.random(), vel: 0.9 + Math.random() * 0.4, ropa: Math.floor(Math.random() * NUM_HABITANTES), vuelta: Math.random() < 0.5 });
   }
 }
+/** Donde se hace la fiesta: la plaza (o taberna / templo), con un hueco distinto para cada vecino. */
+function sitioFiesta(c: E.Ciudad, n: number): [number, number][] | undefined {
+  const lugar = ['plaza', 'taberna', 'templo'].map((t) => estado.eco.edificios.find((b) => b.tipo === t && b.obra <= 0)).find((b) => b);
+  if (!lugar) return undefined;
+  const a = n * 2.4, r = 0.8 + (n % 4) * 0.45;
+  return [[c.x, c.y + 1.6], [lugar.x + 1 + Math.cos(a) * r, lugar.y + 1.5 + Math.sin(a) * r * 0.7]];
+}
+let faseVida: VD.Fase = 'trabajo';
 function moverCiudadanos(dt: number) {
+  const fase = VD.faseDe(CL.horaDe(Date.now()));
+  if (fase !== faseVida) {
+    if (faseVida === 'fiesta' && !enInicio) {
+      const n = (t: string) => estado.eco.edificios.filter((b) => b.tipo === t && b.obra <= 0).length;
+      const oro = VD.oroFiesta(estado.eco.poblacion, n('plaza'), n('taberna'), n('templo'));
+      if (oro > 0) { estado.eco.rec.oro += oro; avisar(`🎉 Los vecinos celebraron una fiesta en la plaza: +${oro} oro.`, 'bien'); }
+    }
+    faseVida = fase;
+    if (fase === 'fiesta') repartirCiudadanos();
+  }
   for (const p of ciudadanos) {
+    const quiere = fase === 'fiesta' && p.fiesta ? p.fiesta : p.trab ?? p.ruta;
+    if (p.ruta !== quiere) { if (p.t <= 0.02) { p.ruta = quiere; p.t = 0; p.vuelta = false; } else p.vuelta = true; }
+    const L0 = p.ruta.length - 1;
+    if (L0 > 0 && (fase === 'sueno' || (fase === 'fiesta' && p.ruta === p.fiesta))) {
+      p.t = Math.max(0, Math.min(1, p.t + ((fase === 'sueno' ? -1 : 1) * dt * 1.6 * p.vel) / Math.max(4, L0)));
+      p.vuelta = fase === 'sueno';
+      continue;
+    }
     const L = p.ruta.length - 1;
     if (L <= 0) continue;
     // en un tramo atascado andan mucho más despacio
@@ -1702,6 +1729,7 @@ function moverCiudadanos(dt: number) {
 }
 const ROPA = ['#b8322e', '#2f6fb0', '#3f7a4a', '#c8901c', '#7a4a8a', '#e09a4c'];
 function dibujarCiudadano(p: Ciudadano) {
+  if (p.t < 0.03 && faseVida === 'sueno') return; // duermen en casa
   const L = p.ruta.length - 1, f = p.t * L, i = Math.min(L - 1, Math.floor(f)), u = f - i;
   const [ax, ay] = p.ruta[i], [bx, by] = p.ruta[i + 1];
   const x = ax + (bx - ax) * u, y = ay + (by - ay) * u;
@@ -2272,7 +2300,8 @@ function construir(tipo: TipoEd, x: number, y: number) {
   if (no) { avisar(no); return false; }
   const d = E.DEF[tipo];
   E.pagar(estado.eco, d.coste);
-  estado.eco.edificios.push({ id: estado.eco.sigId++, tipo, x, y, nivel: 1, obra: d.obra, obraTotal: d.obra, factor: E.factorTerreno(tipo, x, y, M.tipoEn) });
+  estado.eco.edificios.push({ id: estado.eco.sigId++, asig: 0, tipo, x, y, nivel: 1, obra: d.obra, obraTotal: d.obra, factor: E.factorTerreno(tipo, x, y, M.tipoEn) });
+  if (d.trabajadores && E.libres(estado.eco) > 0) avisar('👷 Asigna trabajadores al edificio (+ / −) o pulsa «Repartir solos» en el castillo.', '');
   A.sonar('construir');
   guardar();
   return true;
@@ -2391,10 +2420,10 @@ function pintarPanel() {
   let html: string;
   if (!b) {
     const sig = E.CASTILLO[c.nivel];
-    firma = `c${c.nivel}${sig ? +E.puedePagar(eco, sig.coste) : ''}${Math.floor(eco.poblacion)}${E.vivienda(eco, c)}${E.trabajadoresNecesarios(eco)}${B.tieneCriadero(eco) ? '' : firmaEstablo()}`;
+    firma = `c${c.nivel}${sig ? +E.puedePagar(eco, sig.coste) : ''}${Math.floor(eco.poblacion)}${E.vivienda(eco, c)}${E.trabajadoresNecesarios(eco)}-${E.libres(eco)}${B.tieneCriadero(eco) ? '' : firmaEstablo()}`;
     html = `<h3>Castillo de ${c.nombre}</h3><p class="sub">Nivel ${c.nivel} · territorio de ${c.radio} casillas</p>
       <div class="dato">Población <b>${eco.poblacion} / ${E.vivienda(eco, c)}</b></div>
-      <div class="dato">Trabajadores necesarios <b>${E.trabajadoresNecesarios(eco)}</b> · eficiencia <b>${Math.round(ef * 100)}%</b></div>
+      <div class="dato">Ciudadanos <b>${Math.floor(eco.poblacion)}</b> · colocados <b>${E.asignados(eco)}</b> · <b style="color:${E.libres(eco) ? '#ffcf9a' : '#9fdc7a'}">${E.libres(eco)} sin trabajo</b> <button data-acc="repartir">Repartir solos</button></div>
       <div class="dato">Impuestos <b>+${(eco.poblacion * 0.6 + c.nivel * 5).toFixed(0)} oro/min</b></div>
       <div class="dato">Almacenaje <b>${E.capacidad(eco, c)}</b> de cada recurso</div>
       ${sig && E.faltaRequisito(eco, E.REQUISITO_CASTILLO[c.nivel + 1]) ? `<div class="dato" style="color:#ffcf9a">🔒 Para el nivel ${c.nivel + 1} necesitas: ${E.faltaRequisito(eco, E.REQUISITO_CASTILLO[c.nivel + 1])}</div>` : ''}${sig ? `<div class="acciones"><button data-acc="mejorar-castillo" data-test="mejorar-castillo" ${E.puedePagar(eco, sig.coste) && !E.faltaRequisito(eco, E.REQUISITO_CASTILLO[c.nivel + 1]) ? '' : 'disabled'}>Mejorar a nivel ${c.nivel + 1} (territorio ${sig.radio})</button><div class="costes">${costeHtml(sig.coste)}</div></div>` : '<p class="sub">Nivel máximo</p>'}${B.tieneCriadero(eco) ? '' : `<h3 style="margin-top:10px;font-size:17px">Corral del castillo</h3>${panelBestias()}`}`;
@@ -2402,7 +2431,7 @@ function pintarPanel() {
     const d = E.DEF[b.tipo];
     const prod = E.produccionEd(b, E.eraDe(eco)) * ef;
     const sigCoste = b.nivel < E.NIVEL_MAX ? E.costeMejora(b.tipo, b.nivel) : null;
-    firma = `${b.id}-${b.nivel}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}`;
+    firma = `${b.id}-${b.nivel}-${b.asig}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}`;
     let cuerpo = '';
     if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div>`;
     else {
@@ -2411,7 +2440,8 @@ function pintarPanel() {
       if (d.almacen) cuerpo += `<div class="dato">Almacena <b>+${d.almacen * b.nivel}</b> de cada recurso</div>`;
       if (b.vial !== undefined) cuerpo += `<div class="dato">Caminos <b style="color:${b.vial >= K.BONO_CONECTADO ? '#9fdc7a' : b.vial >= 1 ? '#ffcf9a' : '#ff8a70'}">${b.vial === K.CASTIGO_AISLADO ? 'sin conectar (−15 %)' : b.vial >= K.BONO_CONECTADO ? 'conectado (+25 %)' : `atascado (${Math.round((b.vial - 1) * 100)} %)`}</b></div>`;
       { const me = ME.textoMejoraEra(b.tipo, E.eraDe(eco)); if (me) cuerpo += `<div class="dato">⚙ <b>${esc(me)}</b> <small>(mejora al subir de era)</small></div>`; }
-      if (d.trabajadores) cuerpo += `<div class="dato">Trabajadores <b>${Math.round(d.trabajadores * (1 + 0.5 * (b.nivel - 1)))}</b></div>`;
+      if (d.trabajadores && b.asig !== undefined) cuerpo += `<div class="dato">Trabajadores <button data-acc="trab-" ${b.asig ? '' : 'disabled'}>−</button> <b style="color:${b.asig >= E.puestos(b) ? '#9fdc7a' : '#ffcf9a'}">${b.asig} / ${E.puestos(b)}</b> <button data-acc="trab+" ${b.asig < E.puestos(b) && E.libres(eco) ? '' : 'disabled'}>+</button> <small>(${E.libres(eco)} libres)</small></div>${d.produce && E.logistica(eco, c, b) < 1 ? `<div class="dato" style="color:#ff8a70">📦 Lejos del almacén: los porteadores rinden ${Math.round(E.logistica(eco, c, b) * 100)}%. Construye un almacén cerca o une con caminos.</div>` : ''}`;
+      else if (d.trabajadores) cuerpo += `<div class="dato">Trabajadores <b>${E.puestos(b)}</b></div>`;
       if (b.tipo === 'mercado')
         cuerpo += (() => {
           const ahora = Date.now();
@@ -2451,6 +2481,8 @@ $('panel-ed').addEventListener('click', (e) => {
   const b = typeof seleccion === 'number' ? eco.edificios.find((x) => x.id === seleccion) : undefined;
   switch (el.dataset.acc) {
     case 'cerrar': seleccionar(null); return;
+    case 'trab+': case 'trab-': { if (b) E.asignar(eco, b.id, el.dataset.acc === 'trab+' ? 1 : -1); break; }
+    case 'repartir': { E.repartirAuto(eco); break; }
     case 'tren': { if (b) viajarEnTren(b, +el.dataset.x!, +el.dataset.y!, el.dataset.n ?? '?'); break; }
     case 'investigar': {
       const id = el.dataset.tec as IdTec;
@@ -2564,6 +2596,7 @@ function actualizar(dt: number) {
   if (!enInicio) {
     IM.deriva(estado.imperios, dt);
     actualizarMochila(dt);
+    E.ajustarAsignacion(estado.eco);
     descubrirCerca(dt);
     if (!$('dlg-mochila').hidden) pintarMochila();
     if (estado.ciudad) {

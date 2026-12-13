@@ -205,3 +205,13 @@ WASD/flechas mover (Mayús correr) · Espacio/J espadazo y talar · E capturar/c
   · DOS MODOS (V): REY = RPG (cámara cercana 14-48, barra de vida/nivel/XP, atajos de pociones, recoger/cazar/capturar con E; sin menús de construir) · VISTA LIBRE = ciudad y defensa (construir, caminos, tropas, y un panel de DEFENSA con próxima oleada, amenaza, torres y tropas). Pulsar B/Q/K/G en modo Rey pasa solo a la vista libre; U/Y en vista libre vuelve al Rey. `body.m-rey`/`m-aerea` en estilo.css.
   · +28 animales (tejón, erizo, pavo real, flamenco, cisne, lince, puma, coyote, ñu, rinoceronte, hipopótamo, gorila, panda, canguro, lémur, suricata, armadillo, perezoso, tucán, colibrí, pavo, mapache, alce, yak, llama, luciérnaga, abeja, escarabajo, caracol) → 94 especies.
   · Pendiente: probar equilibrio (recetas, efectos, tributos), conquista en una partida real, árboles que se talan con su fruta, cultivar plantas en la granja (huerto), tienda/comprar ingredientes, misiones de los imperios, ataques de bestias con sonido, bestiario y herbario (pantalla con lo descubierto).
+
+### v1.4.0-rc.1/rc.2 (petición del 13-12) — HECHO
+- Descubrimiento (`juego/descubrimiento.ts`, `estado.descubierto`): animales/plantas/imperios salen como «Desconocido» hasta que el Rey se acerca (9 casillas) o, en imperios, a 70 casillas de un poblado (o si te atacan/tratas). Carteles al pasar el cursor (`#cartel`) con nombre, rareza (por peso de aparición) y descripción; árboles también.
+- Trabajadores asignados (`Edificio.asig`, `E.asignar/repartirAuto/libres/logistica`): edificios nuevos empiezan con 0; botones +/− en su panel y «Repartir solos» en el castillo. Lejos de un almacén/castillo (>16 casillas, >29 con caminos) los porteadores rinden hasta 50 %. Edificios antiguos sin `asig` siguen con el reparto global.
+- Vida ciudadana (`juego/vida.ts`): 6-19 h trabajan, 19-22 h fiesta en plaza/taberna/templo (+oro al acabar), 22-6 h duermen (no se dibujan).
+### PENDIENTE de esa petición
+- Mapa: más agua entre continentes (hay que regenerar `POSICIONES` de imperios.ts).
+- Más biomas + adecuar spawns de fauna/flora/bestias.
+- Ofertas encubiertas de los imperios (mapas, recetas, encargos).
+- Teatro (edificio de fiestas con sprite y mejora por era); almacenaje con porteadores visibles (ahora solo es un factor de rendimiento por distancia).

@@ -166,7 +166,7 @@ export const DEF: Record<TipoEd, DefEd> = {
 export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna'];
 export const NIVEL_MAX = 3;
 
-export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number }
+export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number }
 export interface Ciudad { nombre: string; x: number; y: number; radio: number; nivel: number }
 export interface Economia { rec: Record<Recurso, number>; poblacion: number; edificios: Edificio[]; sigId: number; crece: number; soldados?: number; fieras?: number; era?: number; /** casillas de camino (claves de caminos.ts) */ caminos?: number[]; /** v0.24: puentes y túneles (claves) */ puentes?: number[]; /** v0.24: vías de tren a otras ciudades */ vias?: { x: number; y: number; nombre: string }[]; /** v0.21: árbol tecnológico */ tec?: Investigacion; /** v0.26b: reliquias conseguidas */ reliquias?: string[] }
 
@@ -218,6 +218,52 @@ export function trabajadoresNecesarios(e: Economia) {
 export function eficiencia(e: Economia) {
   const n = trabajadoresNecesarios(e);
   return n === 0 ? 1 : Math.min(1, e.poblacion / n);
+}
+
+// ---------------- v1.4: trabajadores asignados y logística ----------------
+/** Puestos de trabajo de un edificio. */
+export const puestos = (b: Edificio) => Math.round(DEF[b.tipo].trabajadores * (1 + 0.5 * (b.nivel - 1)));
+/** Ciudadanos ya colocados en edificios. */
+export const asignados = (e: Economia) => e.edificios.reduce((a, b) => a + (b.asig ?? 0), 0);
+/** Ciudadanos disponibles para trabajar (los soldados no cuentan). */
+export const trabajadoresTotales = (e: Economia) => Math.max(0, Math.floor(e.poblacion));
+export const libres = (e: Economia) => Math.max(0, trabajadoresTotales(e) - asignados(e));
+/** Rendimiento por mano de obra de un edificio: con asignación manual, sus propios trabajadores; si no, el reparto global antiguo. */
+export function efEd(e: Economia, b: Edificio) {
+  if (b.asig === undefined) return eficiencia(e);
+  const n = puestos(b);
+  return n === 0 ? 1 : Math.min(1, b.asig / n);
+}
+/** Cambia los trabajadores de un edificio (sin pasarse de sus puestos ni de los ciudadanos libres). Devuelve true si cambió. */
+export function asignar(e: Economia, id: number, delta: number) {
+  const b = e.edificios.find((x) => x.id === id);
+  if (!b) return false;
+  const a = b.asig ?? 0, n = Math.max(0, Math.min(puestos(b), a + delta, a + libres(e)));
+  if (n === a) return false;
+  b.asig = n;
+  return true;
+}
+/** Recorta asignaciones si la población baja. */
+export function ajustarAsignacion(e: Economia) {
+  let sobra = asignados(e) - trabajadoresTotales(e);
+  for (let i = e.edificios.length - 1; i >= 0 && sobra > 0; i--) { const b = e.edificios[i]; const q = Math.min(b.asig ?? 0, sobra); if (q) { b.asig = (b.asig ?? 0) - q; sobra -= q; } }
+}
+/** Reparte a los ciudadanos libres entre los edificios: primero comida, luego lo demás. */
+export function repartirAuto(e: Economia) {
+  const orden = e.edificios.filter((b) => activo(b) && puestos(b) > 0).sort((a, b) => (DEF[b.tipo].produce?.r === 'comida' ? 1 : 0) - (DEF[a.tipo].produce?.r === 'comida' ? 1 : 0));
+  for (const b of orden) { b.asig = b.asig ?? 0; const q = Math.min(libres(e), puestos(b) - b.asig); if (q > 0) b.asig += q; }
+}
+/** Casillas hasta el almacén (o castillo) más cercano. */
+export function distAlmacen(e: Economia, ciudad: Ciudad, b: Edificio) {
+  let d = Math.hypot(b.x - ciudad.x, b.y - ciudad.y);
+  for (const o of e.edificios) if (o.tipo === 'almacen' && activo(o)) d = Math.min(d, Math.hypot(b.x - o.x, b.y - o.y));
+  return d;
+}
+/** Los porteadores tardan más si el almacén queda lejos (los caminos conectados alargan el alcance). Entre 0.5 y 1. */
+export function logistica(e: Economia, ciudad: Ciudad, b: Edificio) {
+  if (b.asig === undefined || !DEF[b.tipo].produce) return 1;
+  const alcance = 16 * ((b.vial ?? 1) > 1 ? 1.8 : 1);
+  return Math.max(0.5, Math.min(1, 1 - (distAlmacen(e, ciudad, b) - alcance) / (alcance * 2)));
 }
 
 /** Producción del edificio por minuto, sin contar la eficiencia. */
@@ -298,7 +344,7 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
   let banco = 0, fundi = 0;
   for (const b of e.edificios) {
     const p = DEF[b.tipo].produce;
-    if (p) t[p.r] += produccionEd(b, eraDe(e)) * ef * (bono + TC.bonoRecurso(e, p.r) + (p.r === 'comida' && reliq(e, 'cuerno_abundancia') ? 0.15 : 0));
+    if (p) t[p.r] += produccionEd(b, eraDe(e)) * (b.asig === undefined ? ef : efEd(e, b) * logistica(e, ciudad, b)) * (bono + TC.bonoRecurso(e, p.r) + (p.r === 'comida' && reliq(e, 'cuerno_abundancia') ? 0.15 : 0));
     if (b.tipo === 'banco' && activo(b)) banco += b.nivel;
     if (b.tipo === 'fundicion' && activo(b)) fundi += b.nivel;
     if (b.tipo === 'puerto' && activo(b)) t.oro += 12 * b.nivel;
