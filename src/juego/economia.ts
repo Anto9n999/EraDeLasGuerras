@@ -372,7 +372,7 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
   { const pm = e.prodMult ?? 1; if (pm !== 1) for (const r of RECURSOS) if (r !== 'oro' && t[r] > 0) t[r] *= pm; }
   // v1.4: la despensa vende comida cuando escasea
   { const dn = e.edificios.filter((b) => b.tipo === 'despensa' && activo(b)).reduce((a, b) => a + b.nivel, 0);
-    if (dn && e.rec.comida < 60 && e.rec.oro > 80) { t.comida += 30 * dn; t.oro -= 60 * dn; } }
+    if (dn && e.rec.comida < 60 && e.rec.oro > 80) { const k = valorEra('despensa', eraDe(e)); t.comida += 30 * dn * k; t.oro -= 60 * dn * k; } }
   t.hierro *= 1 + 0.25 * fundi;
   if (t.comida > 0) t.comida *= climaComida;
   t.comida -= e.poblacion * 0.5 + (e.soldados ?? 0) * 0.3 + (e.fieras ?? 0) * 0.4;
@@ -410,7 +410,7 @@ export const ALEGRIA: Partial<Record<TipoEd, number>> = { fuente: 2, parque: 7, 
 /** Felicidad 0-100: parte de 80, baja con la contaminación y sube con plazas, templos, baños y el Gran Reloj. */
 export function felicidad(e: Economia) {
   let f = 80 - 2 * contaminacion(e);
-  for (const b of e.edificios) if (activo(b)) { f += b.tipo === 'teatro' ? 6 * bonoTeatro(eraDe(e)) * b.nivel : (ALEGRIA[b.tipo] ?? 0) * b.nivel; if (b.tipo === 'reloj') f += 15; if (b.tipo === 'banos' && (e.rec.carbon ?? 0) <= 0) f -= ALEGRIA.banos! * b.nivel; }
+  for (const b of e.edificios) if (activo(b)) { f += b.tipo === 'teatro' ? 6 * bonoTeatro(eraDe(e)) * b.nivel : b.tipo === 'parque' ? 7 * valorEra('parque', eraDe(e)) * b.nivel : (ALEGRIA[b.tipo] ?? 0) * b.nivel; if (b.tipo === 'reloj') f += 15; if (b.tipo === 'banos' && (e.rec.carbon ?? 0) <= 0) f -= ALEGRIA.banos! * b.nivel; }
   f += e.ajusteAnimo ?? 0;
   return Math.max(0, Math.min(100, Math.round(f)));
 }

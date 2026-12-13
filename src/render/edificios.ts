@@ -599,7 +599,47 @@ const TEATRO_DIB: Dib[] = [
   (ctx) => { escenario(ctx, '#3a3a44', '#d8432e', '#ffffff'); R(ctx, '#ffe08a', 4, 3, 26, 3); },
   (ctx) => { escenario(ctx, '#2a3a5a', '#7fe0ff', '#ffffff'); R(ctx, '#7fe0ff', 8, 2, 18, 2); R(ctx, '#c47aff', 12, 0, 10, 2); },
 ];
+/** v1.4: fuente, parque y despensa por era. */
+const fuenteEra = (ctx: Ctx, piedra: string, agua: string, extra: (c: Ctx) => void) => {
+  sombra(ctx, 4, 36, 26);
+  R(ctx, O, 4, 24, 26, 12); R(ctx, piedra, 5, 25, 24, 10); R(ctx, agua, 7, 27, 20, 6); R(ctx, '#e8f4ff', 9, 28, 8, 2);
+  R(ctx, O, 14, 12, 6, 14); R(ctx, piedra, 15, 13, 4, 12); extra(ctx);
+};
+const FUENTE_DIB: Dib[] = [
+  (ctx) => { sombra(ctx, 6, 36, 22); R(ctx, O, 8, 20, 18, 16); R(ctx, '#8c8984', 9, 21, 16, 14); R(ctx, '#3a5a8a', 11, 24, 12, 8); R(ctx, O, 6, 10, 3, 14); R(ctx, '#7d5230', 7, 11, 1, 12); R(ctx, O, 25, 10, 3, 14); R(ctx, '#7d5230', 26, 11, 1, 12); R(ctx, O, 6, 8, 22, 3); R(ctx, '#7d5230', 7, 9, 20, 1); R(ctx, '#c8955a', 16, 12, 1, 9); },
+  (ctx) => fuenteEra(ctx, '#e8e4dc', '#5d8fc8', (c) => { R(c, O, 10, 8, 14, 6); R(c, '#e8e4dc', 11, 9, 12, 4); R(c, '#9ad0f0', 15, 3, 4, 6); R(c, '#ffffff', 16, 2, 2, 3); }),
+  (ctx) => fuenteEra(ctx, '#8e96a4', '#4a7aa8', (c) => { R(c, O, 10, 8, 14, 6); R(c, '#aab2bd', 11, 9, 12, 4); R(c, O, 21, 2, 5, 10); R(c, '#d8b040', 22, 3, 3, 8); R(c, 'rgba(240,240,240,0.7)', 14, 2, 5, 4); }),
+  (ctx) => fuenteEra(ctx, '#6a727e', '#3a8ad8', (c) => { R(c, O, 12, 4, 10, 10); R(c, '#9aa4b0', 13, 5, 8, 8); R(c, '#7fb0e0', 15, 6, 4, 2); R(c, '#2a2a30', 15, 10, 4, 1); }),
+  (ctx) => fuenteEra(ctx, '#2a3a5a', '#7fe0ff', (c) => { R(c, O, 10, 8, 14, 6); R(c, '#4a5a7a', 11, 9, 12, 4); R(c, '#c47aff', 15, 1, 4, 8); R(c, '#ffffff', 16, 2, 2, 3); R(c, '#7fe0ff', 8, 4, 2, 2); R(c, '#7fe0ff', 24, 5, 2, 2); }),
+];
+const parqueEra = (ctx: Ctx, cesped: string, extra: (c: Ctx) => void) => {
+  sombra(ctx, 1, 36, 32);
+  R(ctx, O, 1, 22, 32, 15); R(ctx, cesped, 2, 23, 30, 13); R(ctx, '#c9b89a', 14, 23, 5, 13);
+  for (const [x, y] of [[4, 8], [24, 10]]) { R(ctx, O, x + 4, y + 12, 3, 8); R(ctx, '#7d5230', x + 5, y + 13, 1, 7); R(ctx, O, x, y, 11, 14); R(ctx, '#2f7a2a', x + 1, y + 1, 9, 12); R(ctx, '#4aa83a', x + 2, y + 2, 4, 4); }
+  extra(ctx);
+};
+const PARQUE_DIB: Dib[] = [
+  (ctx) => parqueEra(ctx, '#4a9a3a', () => {}),
+  (ctx) => parqueEra(ctx, '#5ab04a', (c) => { R(c, O, 8, 28, 6, 3); R(c, '#7d5230', 9, 29, 4, 1); R(c, '#e2614f', 20, 30, 2, 2); R(c, '#f2c230', 24, 28, 2, 2); R(c, '#e86ad8', 4, 31, 2, 2); }),
+  (ctx) => parqueEra(ctx, '#4a9a3a', (c) => { R(c, O, 15, 14, 3, 14); R(c, '#2a2a30', 16, 15, 1, 12); R(c, '#ffe08a', 14, 12, 5, 3); R(c, O, 8, 28, 6, 3); R(c, '#7d5230', 9, 29, 4, 1); }),
+  (ctx) => parqueEra(ctx, '#3f8a3a', (c) => { R(c, O, 6, 28, 8, 3); R(c, '#9aa4b0', 7, 29, 6, 1); R(c, O, 20, 26, 8, 8); R(c, '#7fb0e0', 21, 27, 6, 6); R(c, '#2a2a30', 15, 15, 3, 12); R(c, '#fff0b0', 14, 13, 5, 3); }),
+  (ctx) => parqueEra(ctx, '#2f6a5a', (c) => { R(c, '#7fe0ff', 6, 28, 4, 4); R(c, '#c47aff', 22, 28, 4, 4); R(c, '#ffffff', 8, 27, 1, 1); R(c, '#7fe0ff', 15, 6, 3, 3); R(c, '#c47aff', 14, 12, 5, 8); }),
+];
+const despensaEra = (ctx: Ctx, muroC: string, muroB: string, toldo: string, extra: (c: Ctx) => void) => {
+  sombra(ctx, 2, 36, 30);
+  muro(ctx, 4, 18, 26, 18, muroC, muroB);
+  tejado(ctx, 2, 10, 30, 9, toldo, '#e0654a', '#5a2a1e');
+  R(ctx, O, 6, 22, 22, 7); R(ctx, '#e8dcc0', 7, 23, 20, 5); extra(ctx);
+};
+const DESPENSA_DIB: Dib[] = [
+  (ctx) => { sombra(ctx, 4, 36, 26); R(ctx, O, 5, 24, 24, 12); R(ctx, '#9a7a4a', 6, 25, 22, 10); R(ctx, '#d94a3a', 9, 26, 3, 3); R(ctx, '#f2c230', 14, 26, 3, 3); R(ctx, '#6ab84a', 19, 26, 3, 3); R(ctx, O, 3, 12, 28, 4); R(ctx, '#e8dcc0', 4, 13, 26, 2); R(ctx, O, 3, 12, 2, 24); R(ctx, O, 29, 12, 2, 24); },
+  (ctx) => despensaEra(ctx, '#c9a46a', '#8e6a3a', '#c8452e', (c) => { R(c, '#d94a3a', 9, 24, 3, 3); R(c, '#f2c230', 14, 24, 3, 3); R(c, '#6ab84a', 19, 24, 3, 3); R(c, '#c8901c', 23, 24, 2, 3); }),
+  (ctx) => despensaEra(ctx, '#8e96a4', '#5a6270', '#6a727e', (c) => { R(c, '#d94a3a', 9, 24, 3, 3); R(c, '#aab2bd', 14, 24, 4, 3); R(c, O, 24, 4, 4, 8); R(c, '#aab2bd', 25, 5, 2, 6); }),
+  (ctx) => despensaEra(ctx, '#d8dce4', '#9aa4b0', '#d8432e', (c) => { R(c, '#7fb0e0', 8, 23, 18, 4); R(c, '#ffffff', 9, 24, 3, 2); R(c, '#d94a3a', 15, 24, 3, 2); R(c, '#2a2a30', 6, 29, 22, 1); }),
+  (ctx) => despensaEra(ctx, '#2a3a5a', '#4a5a7a', '#4a5a7a', (c) => { R(c, '#7fe0ff', 8, 23, 18, 4); R(c, '#c47aff', 10, 24, 3, 2); R(c, '#ffffff', 16, 24, 3, 2); R(c, '#7fe0ff', 15, 4, 4, 6); }),
+];
 const ERA_DIB: Record<TipoMejorable, Dib[]> = {
+  fuente: FUENTE_DIB, parque: PARQUE_DIB, despensa: DESPENSA_DIB,
   teatro: TEATRO_DIB,
   cochera: COCHERA_DIB,
   aserradero: [

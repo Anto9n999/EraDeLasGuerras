@@ -37,6 +37,12 @@ export const MEJORAS = {
     valores: [1.2, 1.8, 2.6, 3.6, 5], texto: (v) => `los almacenes llegan ×${x(v)} más lejos` },
   teatro: { nombres: ['Anfiteatro de piedra', 'Teatro de ópera', 'Teatro de vapor', 'Cine', 'Holoteatro de éter'],
     valores: [1, 1.4, 1.9, 2.6, 3.5], texto: (v) => `fiestas ×${x(v)} más generosas y +${Math.round(v * 6)} de ánimo` },
+  fuente: { nombres: ['Pozo de piedra', 'Fuente de mármol', 'Fuente de vapor', 'Depósito de agua', 'Fuente de éter'],
+    valores: [1, 1.4, 2, 2.8, 4], texto: (v) => `abastece a ${Math.round(25 * v)} vecinos por nivel` },
+  parque: { nombres: ['Arboleda', 'Jardín con senderos', 'Parque de farolas de gas', 'Parque urbano', 'Jardín de éter'],
+    valores: [1, 1.2, 1.5, 1.8, 2.2], texto: (v) => `+${x(Math.round(7 * v * 10) / 10)} de ánimo por nivel` },
+  despensa: { nombres: ['Puesto de comida', 'Tienda de ultramarinos', 'Almacén de vapor', 'Supermercado', 'Mercado de éter'],
+    valores: [1, 1.3, 1.7, 2.2, 3], texto: (v) => `compra hasta ${Math.round(30 * v)} comida/min por nivel` },
 } satisfies Record<string, Mejora>;
 export type TipoMejorable = keyof typeof MEJORAS;
 export const TIPOS_MEJORABLES = Object.keys(MEJORAS) as TipoMejorable[];

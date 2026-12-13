@@ -137,6 +137,14 @@ export const FAUNA = {
   luciernaga: A('Luciérnaga', 'luciérnagas', 'insecto', 'zumbido', 'aire', [BO, CI, SE], 4, false, null, 0.2, 'Lucecitas en la noche.'),
   abeja: A('Abeja', 'abejas', 'insecto', 'zumbido', 'aire', [PR, BO, SA], 4, false, null, 0.2, 'Fabrica miel.'),
   escarabajo: A('Escarabajo', 'escarabajos', 'insecto', 'chasquido', 'tierra', [DE, SA, CO], 4, true, { comida: 3 }, 0.3, 'Rueda bolas más grandes que él.'),
+  // v1.4: fauna propia de los biomas nuevos
+  gloton: A('Glotón', 'glotones', 'mamifero', 'gruñido', 'tierra', [T.TAIGA], 1.4, true, { comida: 25, oro: 18 }, 0.8, 'Esquivo y feroz: su piel vale oro.'),
+  saiga: A('Saiga', 'saigas', 'mamifero', 'balido', 'tierra', [T.ESTEPA], 5, true, { comida: 35 }, 1.0, 'Nariz hinchada, patas veloces: corre por la estepa.'),
+  perro_pradera: A('Perro de la pradera', 'perros de la pradera', 'mamifero', 'chillido', 'tierra', [T.ESTEPA], 6, true, { comida: 8 }, 0.4, 'Vigía de su madriguera: ladra al peligro.'),
+  ibis: A('Ibis escarlata', 'ibis escarlatas', 'ave', 'graznido', 'tierra', [T.MANGLAR], 4, true, { comida: 10, oro: 4 }, 0.8, 'Rojo como una llama entre las raíces.'),
+  pez_fango: A('Pez del fango', 'peces del fango', 'marino', 'chasquido', 'tierra', [T.MANGLAR], 5, true, { comida: 6 }, 0.3, 'Sale del agua y trepa a las raíces.'),
+  lagarto_cornudo: A('Lagarto cornudo', 'lagartos cornudos', 'reptil', 'siseo', 'tierra', [T.TIERRAS_ROJAS], 4, true, { comida: 12, oro: 6 }, 0.4, 'Se camufla entre la roca roja.'),
+  chacal: A('Chacal', 'chacales', 'mamifero', 'aullido', 'tierra', [T.TIERRAS_ROJAS], 3, true, { comida: 28, oro: 8 }, 0.9, 'Merodea por las tierras rojas al anochecer.'),
   caracol: A('Caracol', 'caracoles', 'insecto', 'chasquido', 'tierra', [BO, CI, PR], 4, false, { comida: 4 }, 0.3, 'Despacito.'),
 } satisfies Record<string, DefFauna>;
 export type IdFauna = keyof typeof FAUNA;

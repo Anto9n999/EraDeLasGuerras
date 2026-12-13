@@ -415,7 +415,6 @@ export const FICHAS: Record<IdFauna, Dib> = {
   marmota: gr('#9a7a54', '#d8c4a0', '#6a4a30', { f: 'cuad', w: 16, h: 12, largo: 9, alto: 5, patas: 2, cab: 4, hocico: 1, cuello: 0, cola: 3, r: ['orejas'] }),
   condor: gr('#2a2a30', '#f4f0e8', '#d8b0a0', { f: 'ave', w: 34, h: 26, largo: 12, alto: 7, cab: 4, cuello: 2, cola: 5, r: ['vuela'] }),
   // ---- frío ----
-  reno: gr('#9a7a5a', '#f0e8dc', '#d8d0b8', { f: 'cuad', w: 30, h: 28, largo: 15, alto: 7, patas: 9, cab: 5, hocico: 3, cuello: 4, cola: 2, r: ['astas', 'orejas', 'pelaje'] }),
   zorro_artico: gr('#f4f4f8', '#dcdce8', '#b0b0c0', { f: 'cuad', w: 22, h: 15, largo: 11, alto: 5, patas: 4, cab: 5, hocico: 3, cuello: 1, cola: 8, r: ['orejas'] }),
   mamut: gr('#6a4a30', '#8a6a48', '#f0ece0', { f: 'cuad', w: 44, h: 36, largo: 24, alto: 15, patas: 9, cab: 11, hocico: 2, cuello: 1, cola: 3, r: ['trompa', 'colmillos', 'pelaje', 'joroba'], n: 1 }),
   oso_polar: gr('#f4f4f8', '#dcdce8', '#b8b8c8', { f: 'cuad', w: 32, h: 22, largo: 18, alto: 10, patas: 5, cab: 7, hocico: 4, cuello: 1, cola: 1, r: ['orejas'] }),
@@ -468,6 +467,14 @@ export const FICHAS: Record<IdFauna, Dib> = {
   luciernaga: gr('#3a3a40', '#f4f860', '#fffca0', { f: 'bicho', w: 12, h: 10, r: ['abeja'] }),
   abeja: gr('#f2c230', '#2a2420', '#d8e8f0', { f: 'bicho', w: 12, h: 10, r: ['abeja'] }),
   escarabajo: gr('#2a4a8a', '#1a2a5a', '#6a8ad8', { f: 'bicho', w: 14, h: 9, r: ['cangrejo'] }),
+  reno: gr('#9a7a5a', '#e8e0d0', '#5a4a38', { f: 'cuad', w: 30, h: 28, largo: 15, alto: 7, patas: 8, cab: 5, hocico: 3, cuello: 4, cola: 2, r: ['astas', 'orejas'] }),
+  gloton: gr('#4a3a2a', '#c8b890', '#2a2018', { f: 'cuad', w: 22, h: 14, largo: 12, alto: 5, patas: 4, cab: 5, hocico: 3, cuello: 1, cola: 6, r: ['orejas', 'pelaje'] }),
+  saiga: gr('#c8a870', '#f0e4c8', '#6a5a40', { f: 'cuad', w: 26, h: 22, largo: 13, alto: 6, patas: 8, cab: 5, hocico: 4, cuello: 3, cola: 2, r: ['cuernos'] }),
+  perro_pradera: gr('#b8884a', '#e8d4a8', '#5a3a20', { f: 'cuad', w: 14, h: 12, largo: 8, alto: 4, patas: 3, cab: 4, hocico: 2, cuello: 0, cola: 3, r: ['orejas'] }),
+  ibis: gr('#e8442e', '#f8a090', '#c8301e', { f: 'ave', w: 16, h: 24, largo: 8, alto: 5, cab: 4, cuello: 6, patas: 8, cola: 3, r: ['cabeza-ave'] }),
+  pez_fango: gr('#6a7a4a', '#b8c890', '#3a4a2a', { f: 'cuad', w: 12, h: 8, largo: 7, alto: 3, patas: 2, cab: 4, hocico: 1, cuello: 0, cola: 3, r: ['ojo-grande'] }),
+  lagarto_cornudo: gr('#c8784a', '#e8c090', '#7a3e22', { f: 'cuad', w: 16, h: 9, largo: 9, alto: 3, patas: 2, cab: 4, hocico: 2, cuello: 0, cola: 6, r: ['cuernos'] }),
+  chacal: gr('#c8904a', '#f0d8a8', '#5a3e20', { f: 'cuad', w: 24, h: 17, largo: 13, alto: 6, patas: 7, cab: 5, hocico: 4, cuello: 1, cola: 6, r: ['orejas'] }),
   caracol: gr('#c8a868', '#8a6a3a', '#e8d4a8', { f: 'bicho', w: 14, h: 10, r: ['caparazon'] }),
 };
 

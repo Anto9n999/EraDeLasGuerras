@@ -168,6 +168,15 @@ const P = (nombre: string, forma: Forma, terreno: number[], peso: number, da: [I
   ({ nombre, forma, terreno: ampliarTerreno(terreno), peso, da, regrow, c1, c2, desc, extra });
 
 export const PLANTAS = {
+  // v1.4: plantas propias de los biomas nuevos
+  liquen_taiga: P('Líquen de taiga', 'hierba', [T.TAIGA], 7, ['cardo', 1], 8, '#9ab88a', '#d8e8c8', 'Cubre los troncos fríos.'),
+  baya_escarcha: P('Baya de escarcha', 'arbusto', [T.TAIGA], 3, ['flor_hielo', 1], 14, '#4a6ab8', '#e8f0ff', 'Dulce y helada: pociones de hielo.'),
+  pasto_estepa: P('Pasto dorado', 'hierba', [T.ESTEPA], 8, ['trigo', 1], 8, '#c8b860', '#e8d890', 'Grano silvestre de la estepa.'),
+  tulipan_salvaje: P('Tulipán salvaje', 'flor', [T.ESTEPA], 3, ['amapola', 1], 10, '#e8422e', '#f8d040', 'Tiñe de rojo la estepa en primavera.'),
+  raiz_manglar: P('Raíz de manglar', 'junco', [T.MANGLAR], 8, ['junco', 2], 7, '#7a5a3a', '#4a7a4a', 'Raíces que beben del mar.'),
+  nenufar_rojo: P('Nenúfar rojo', 'acuatica', [T.MANGLAR], 2.5, ['loto', 1], 14, '#d8322e', '#3a8a5a', 'Calma y vida en aguas salobres.'),
+  cactus_rojo: P('Cacto escarlata', 'cactus', [T.TIERRAS_ROJAS], 5, ['aloe', 1], 10, '#c8503a', '#f8a070', 'Jugoso: cura quemaduras.'),
+  flor_ocre: P('Flor de ocre', 'flor', [T.TIERRAS_ROJAS], 2, ['flor_fuego', 1], 16, '#e8a030', '#8a3e22', 'Rara: resiste el calor de la roca.'),
   margarita: P('Margarita', 'flor', [PR, BO, CO], 10, ['flor_blanca', 1], 5, '#ffffff', '#f2c230', 'Flor común: base de infusiones.'),
   amapola: P('Amapola', 'flor', [PR, SA, CO], 8, ['amapola', 1], 6, '#d8322e', '#3a2a2a', 'Da vigor.'),
   lavanda: P('Lavanda', 'flor', [CO, PR, MO], 7, ['lavanda', 1], 6, '#9a6ad8', '#6a8a4a', 'Calma y fortalece.'),

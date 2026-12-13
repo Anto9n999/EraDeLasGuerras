@@ -233,3 +233,8 @@ WASD/flechas mover (Mayús correr) · Espacio/J espadazo y talar · E capturar/c
 - `continente()` resta canales/estrechos (ruido en cresta, `wI`) a más de 3500-7500 casillas del inicio: ~48 % tierra (antes ~57 %), continentes más separados. Zona del inicio intacta. POSICIONES de imperios.ts REGENERADAS dos veces (cada vez que cambia el mapa o los biomas fundables: temp. test que escribe pos.json con `buscarPoblados`).
 - Biomas nuevos (solo a >5200 casillas de BASE/2): Taiga (21), Estepa (22), Manglar (23), Tierras rojas (24). `M.HERMANOS/ampliarTerreno/heredarDensidad`: fauna, flora y nidos de bestias heredan de los biomas «hermanos» (taiga←bosque/tundra, estepa←pradera/sabana, manglar←ciénaga/selva, tierras rojas←desierto/colina). Dibujo: tiles + decoraciones reutilizadas (sin sprites propios aún). Taiga y manglar cuentan como arbolado (talar).
 - Pendiente: animales y plantas EXCLUSIVOS de los biomas nuevos (ahora solo heredan), sprites propios de árbol de taiga/manglar, ver los biomas en la minimapa con colores propios (ya usan COLOR_TIPO).
+
+### v1.4.0-rc.8
+- Fauna exclusiva de biomas nuevos: glotón (taiga), saiga y perro de la pradera (estepa), ibis escarlata y pez del fango (manglar), lagarto cornudo y chacal (tierras rojas). Plantas exclusivas: líquen y baya de escarcha, pasto dorado y tulipán salvaje, raíz de manglar y nenúfar rojo, cacto escarlata y flor de ocre.
+- Fuente, parque y despensa ya tienen mejora por era (MEJORAS + 5 dibujos): fuente ×agua, parque ×ánimo, despensa ×compra de comida.
+- Pendiente: plaza, templo, taberna y baños siguen sin mejora por era (regla CLAUDE.md); árboles propios de taiga/manglar.
