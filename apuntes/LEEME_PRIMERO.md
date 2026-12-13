@@ -241,3 +241,8 @@ WASD/flechas mover (Mayús correr) · Espacio/J espadazo y talar · E capturar/c
 
 ### v1.4.0-rc.9
 - Plaza, templo, taberna y baños ya cambian con la era (MEJORAS + 5 dibujos) y su ánimo se multiplica ×1/1.15/1.3/1.5/1.8. Manglar con árbol propio (raíces en zancos); la taiga usa el pino nevado. Con esto se cumple la regla de edificios por era para todos los edificios de «Vida en la ciudad».
+
+### v1.4.0-rc.10 — 44 dogmas (`juego/dogmas.ts`)
+- 7 categorías (comida, animales, atuendo y amuletos, ideología, economía, guerra, culto). Cada dogma son datos: efectos pasivos ponderados por fieles (`animo, oro, prod, comida, consumo, defensa, ataque, fe, fiesta`), `gusta/molesta` por edificio, `ira` por hecho (`cazar, cazar_raro/ave/reptil/cerdo, carne, guerra, paz, talar, comerciar, matar, construir_industria`) y `ropa/adorno` (los ciudadanos del mapa visten el color de la religión mayoritaria y llevan collar). Máximo 3 dogmas al fundar la tuya; los 9 imperios tienen 3 cada uno.
+- Hechos conectados en main.ts: cazar, comer carne, guerra, plaza tomada, talar, construir, comerciar/alianza, paz, matar. Efectos aplicados vía `Economia.oroMult/comidaMult/consumoMult/ataqueMult/prodMult`, defensa y fiestas.
+- Pendiente: manifestantes visibles, misioneros, dogmas que bloqueen edificios concretos.

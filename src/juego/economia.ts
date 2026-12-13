@@ -74,7 +74,7 @@ export function bonoProduccion(e: Economia) {
 export function bonoAtaque(e: Economia) {
   let n = 0, aca = 0;
   for (const b of e.edificios) if (activo(b)) { if (b.tipo === 'herreria') n += b.nivel; if (b.tipo === 'academia') aca += b.nivel; }
-  return 1 + Math.min(0.6, 0.12 * n) + 0.08 * aca + TC.bonoAtaqueTec(e) + (tiene(e, 'coloso') ? 0.2 : 0) + (reliq(e, 'corona_saurio') ? 0.1 : 0);
+  return 1 + Math.min(0.6, 0.12 * n) + 0.08 * aca + TC.bonoAtaqueTec(e) + (tiene(e, 'coloso') ? 0.2 : 0) + (reliq(e, 'corona_saurio') ? 0.1 : 0) + (e.ataqueMult ?? 0);
 }
 /** v0.26: ¿tiene esta maravilla (u otro edificio) terminada? */
 export const tiene = (e: Economia, t: TipoEd) => e.edificios.some((b) => b.tipo === t && activo(b));
@@ -173,7 +173,7 @@ export const NIVEL_MAX = 3;
 
 export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number }
 export interface Ciudad { nombre: string; x: number; y: number; radio: number; nivel: number }
-export interface Economia { rec: Record<Recurso, number>; poblacion: number; edificios: Edificio[]; sigId: number; crece: number; soldados?: number; fieras?: number; era?: number; /** casillas de camino (claves de caminos.ts) */ caminos?: number[]; /** v0.24: puentes y túneles (claves) */ puentes?: number[]; /** v0.24: vías de tren a otras ciudades */ vias?: { x: number; y: number; nombre: string }[]; /** v0.21: árbol tecnológico */ tec?: Investigacion; /** v0.26b: reliquias conseguidas */ reliquias?: string[]; /** v1.4: ajuste de ánimo (horario, hambre, religión…) y multiplicador de producción; los pone main.ts */ ajusteAnimo?: number; carneMult?: number; prodMult?: number }
+export interface Economia { rec: Record<Recurso, number>; poblacion: number; edificios: Edificio[]; sigId: number; crece: number; soldados?: number; fieras?: number; era?: number; /** casillas de camino (claves de caminos.ts) */ caminos?: number[]; /** v0.24: puentes y túneles (claves) */ puentes?: number[]; /** v0.24: vías de tren a otras ciudades */ vias?: { x: number; y: number; nombre: string }[]; /** v0.21: árbol tecnológico */ tec?: Investigacion; /** v0.26b: reliquias conseguidas */ reliquias?: string[]; /** v1.4: ajuste de ánimo (horario, hambre, religión…) y multiplicador de producción; los pone main.ts */ ajusteAnimo?: number; carneMult?: number; /** dogmas: bonos de oro, comida y consumo (0 = sin cambio) */ oroMult?: number; ataqueMult?: number; comidaMult?: number; consumoMult?: number; prodMult?: number }
 
 export const CASTILLO: { radio: number; vivienda: number; coste: Coste }[] = [
   { radio: 14, vivienda: 10, coste: {} },
@@ -374,9 +374,9 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
   { const dn = e.edificios.filter((b) => b.tipo === 'despensa' && activo(b)).reduce((a, b) => a + b.nivel, 0);
     if (dn && e.rec.comida < 60 && e.rec.oro > 80) { const k = valorEra('despensa', eraDe(e)); t.comida += 30 * dn * k; t.oro -= 60 * dn * k; } }
   t.hierro *= 1 + 0.25 * fundi;
-  if (t.comida > 0) t.comida *= climaComida;
-  t.comida -= e.poblacion * 0.5 + (e.soldados ?? 0) * 0.3 + (e.fieras ?? 0) * 0.4;
-  t.oro += e.poblacion * 0.6 * (1 + 0.3 * banco + TC.bonoImpuestos(e) + (reliq(e, 'tablilla_oro') ? 0.1 : 0)) * factorFelicidad(e) + ciudad.nivel * 5 + (reliq(e, 'perla_kraken') ? 20 : 0);
+  if (t.comida > 0) t.comida *= climaComida * (1 + (e.comidaMult ?? 0));
+  t.comida -= e.poblacion * 0.5 * (1 + (e.consumoMult ?? 0)) + (e.soldados ?? 0) * 0.3 + (e.fieras ?? 0) * 0.4;
+  t.oro += (1 + (e.oroMult ?? 0)) * e.poblacion * 0.6 * (1 + 0.3 * banco + TC.bonoImpuestos(e) + (reliq(e, 'tablilla_oro') ? 0.1 : 0)) * factorFelicidad(e) + ciudad.nivel * 5 + (reliq(e, 'perla_kraken') ? 20 : 0);
   return t;
 }
 

@@ -3,26 +3,20 @@ import * as E from './economia';
 import { valorEra } from './mejorasEra';
 import { horasTrabajo, type Horario, HORARIO_INI } from './vida';
 
-export type Dogma = 'vegetariana' | 'protectora' | 'pacifista' | 'devota' | 'austera';
-export const DOGMAS: Record<Dogma, { nombre: string; desc: string }> = {
-  vegetariana: { nombre: 'No comer carne', desc: 'Sus fieles no comen carne: tus granjas de animales rinden menos y se enfadan si cazas o cocinas carne.' },
-  protectora: { nombre: 'Proteger a los animales', desc: 'Se enfadan cuando cazas, sobre todo animales raros.' },
-  pacifista: { nombre: 'Paz', desc: 'Se revuelven si declaras guerras o tomas poblados.' },
-  devota: { nombre: 'Muy devota', desc: 'Los templos alegran más a sus fieles y la fe crece más rápido.' },
-  austera: { nombre: 'Austeridad', desc: 'Les molestan las tabernas y los bancos (lujos).' },
-};
+import { DOGMAS, IDS_DOGMAS, MAX_DOGMAS, clavesHecho, type Dogma, type Efectos } from './dogmas';
+export { DOGMAS, IDS_DOGMAS, MAX_DOGMAS, type Dogma };
 export interface Religion { id: string; nombre: string; dogmas: Dogma[]; imperio?: string; propia?: boolean }
 /** Cada imperio tiene su religión. */
 export const RELIGIONES_IMP: Religion[] = [
-  { id: 'r_draconis', nombre: 'Culto de la Llama Madre', dogmas: ['devota'], imperio: 'draconis' },
-  { id: 'r_ceniza', nombre: 'Hijos de la Ceniza', dogmas: ['austera'], imperio: 'ceniza' },
-  { id: 'r_tormenta', nombre: 'Señores del Trueno', dogmas: ['devota'], imperio: 'tormenta' },
-  { id: 'r_marfil', nombre: 'Camino del Colmillo', dogmas: ['protectora', 'vegetariana'], imperio: 'marfil' },
-  { id: 'r_escudo', nombre: 'Orden del Escudo Sagrado', dogmas: ['pacifista'], imperio: 'escudo' },
-  { id: 'r_ambar', nombre: 'Fe del Ámbar Eterno', dogmas: ['austera', 'protectora'], imperio: 'ambar' },
-  { id: 'r_sal', nombre: 'Mareas de la Sal', dogmas: ['pacifista', 'devota'], imperio: 'sal' },
-  { id: 'r_vapor', nombre: 'Engranaje Divino', dogmas: ['austera'], imperio: 'vapor' },
-  { id: 'r_jade', nombre: 'Jardín de Jade', dogmas: ['vegetariana', 'pacifista'], imperio: 'jade' },
+  { id: 'r_draconis', nombre: 'Culto de la Llama Madre', dogmas: ['devota', 'color_rojo', 'reptil_sagrado'], imperio: 'draconis' },
+  { id: 'r_ceniza', nombre: 'Hijos de la Ceniza', dogmas: ['austera', 'color_negro', 'martir'], imperio: 'ceniza' },
+  { id: 'r_tormenta', nombre: 'Señores del Trueno', dogmas: ['militarista', 'tatuajes', 'cazadora'], imperio: 'tormenta' },
+  { id: 'r_marfil', nombre: 'Camino del Colmillo', dogmas: ['protectora', 'vegetariana', 'color_blanco'], imperio: 'marfil' },
+  { id: 'r_escudo', nombre: 'Orden del Escudo Sagrado', dogmas: ['pacifista', 'amuletos', 'jerarquica'], imperio: 'escudo' },
+  { id: 'r_ambar', nombre: 'Fe del Ámbar Eterno', dogmas: ['sin_joyas', 'ave_sagrada', 'tradicionalista'], imperio: 'ambar' },
+  { id: 'r_sal', nombre: 'Mareas de la Sal', dogmas: ['universalista', 'color_azul', 'gran_banquete'], imperio: 'sal' },
+  { id: 'r_vapor', nombre: 'Engranaje Divino', dogmas: ['progresista', 'artesana', 'sin_alcohol'], imperio: 'vapor' },
+  { id: 'r_jade', nombre: 'Jardín de Jade', dogmas: ['ecologista', 'vegetariana', 'color_verde'], imperio: 'jade' },
 ];
 export interface Sociedad {
   horario: Horario;
@@ -49,7 +43,7 @@ export function fundar(s: Sociedad, nombre: string, dogmas: Dogma[], e: E.Econom
   if (!e.edificios.some((b) => b.tipo === 'templo' && E.activo(b))) return 'Necesitas un Templo para fundar tu religión.';
   const n = nombre.trim();
   if (n.length < 3) return 'Ponle un nombre (mínimo 3 letras).';
-  if (dogmas.length < 1 || dogmas.length > 2) return 'Elige uno o dos dogmas.';
+  if (dogmas.length < 1 || dogmas.length > MAX_DOGMAS) return `Elige de 1 a ${MAX_DOGMAS} dogmas.`;
   s.propia = { id: 'r_propia', nombre: n.slice(0, 28), dogmas: [...dogmas], propia: true };
   convertir(s, 'r_propia', 0.15);
   return null;
@@ -73,25 +67,40 @@ const templos = (e: E.Economia) => e.edificios.filter((b) => b.tipo === 'templo'
 export function evolucionar(s: Sociedad, e: E.Economia, dt: number) {
   for (const k of Object.keys(s.ira)) { s.ira[k] = Math.max(0, s.ira[k] - 0.05 * dt); if (!s.ira[k]) delete s.ira[k]; }
   if (s.propia && templos(e) > 0) {
-    const dev = s.propia.dogmas.includes('devota') ? 1.6 : 1;
+    const dev = 1 + s.propia.dogmas.reduce((a, d) => a + ((DOGMAS[d] as Efectos).fe ?? 0), 0);
     convertir(s, 'r_propia', (templos(e) * 0.004 * dev * dt) / 60);
   }
   if (s.disturbios > 0) s.disturbios = Math.max(0, s.disturbios - dt);
 }
 /** Cosas que haces y que pueden enfadar a algún credo. Devuelve un aviso si alguien se enfada. */
-export type Hecho = { t: 'cazar'; peso: number } | { t: 'comer'; carne: boolean } | { t: 'guerra'; imperio: string };
+export type Hecho =
+  | { t: 'cazar'; peso: number; cat?: string; id?: string } | { t: 'comer'; carne: boolean } | { t: 'guerra'; imperio: string }
+  | { t: 'talar' } | { t: 'comerciar' } | { t: 'paz' } | { t: 'matar' } | { t: 'construir'; tipo: string };
 export function hecho(s: Sociedad, h: Hecho): string | null {
-  const quien: string[] = [];
+  const quien: string[] = [], claves = clavesHecho(h as never);
   for (const r of religiones(s)) {
     const share = fe(s, r.id);
     if (share < 0.05) continue;
     let ira = 0;
-    if (h.t === 'cazar') { if (r.dogmas.includes('vegetariana')) ira += 6; if (r.dogmas.includes('protectora')) ira += h.peso < 3 ? 14 : 4; }
-    if (h.t === 'comer' && h.carne && r.dogmas.includes('vegetariana')) ira += 8;
-    if (h.t === 'guerra') { if (r.dogmas.includes('pacifista')) ira += 22; if (r.imperio === h.imperio) ira += 30; }
+    for (const d of r.dogmas) for (const k of claves) ira += (DOGMAS[d] as Efectos).ira?.[k] ?? 0;
+    if (h.t === 'guerra' && r.imperio === h.imperio) ira += 30;
     if (ira > 0) { s.ira[r.id] = Math.min(100, (s.ira[r.id] ?? 0) + ira); if (ira * share >= 1.5) quien.push(r.nombre); }
   }
   return quien.length ? `😠 Los fieles de ${quien.join(', ')} están molestos por lo que has hecho.` : null;
+}
+/** Suma de un efecto pasivo de todas las religiones, ponderado por sus fieles. */
+export function suma(s: Sociedad, k: 'animo' | 'oro' | 'prod' | 'comida' | 'consumo' | 'defensa' | 'ataque' | 'fiesta'): number {
+  let v = 0;
+  for (const r of religiones(s)) { const share = fe(s, r.id); if (share > 0) for (const d of r.dogmas) v += ((DOGMAS[d] as Efectos)[k] ?? 0) * share; }
+  return v;
+}
+/** Color de ropa y adorno de la religión mayoritaria (o null si menos del 15 % la sigue). */
+export function aspecto(s: Sociedad): { ropa?: string; adorno?: string; cuota: number } | null {
+  let mejor: Religion | null = null, m = 0.15;
+  for (const r of religiones(s)) if (fe(s, r.id) >= m) { m = fe(s, r.id); mejor = r; }
+  if (!mejor) return null;
+  const ropa = mejor.dogmas.map((d) => (DOGMAS[d] as Efectos).ropa).find((x) => x), adorno = mejor.dogmas.map((d) => (DOGMAS[d] as Efectos).adorno).find((x) => x);
+  return ropa || adorno ? { ropa, adorno, cuota: m } : null;
 }
 /** Factor de comida de tus animales de granja si hay vegetarianos (1 = sin cambio). */
 export function factorCarne(s: Sociedad) {
@@ -115,13 +124,18 @@ export function causas(s: Sociedad, e: E.Economia): Causa[] {
   if (pob > agua) c.push({ texto: `Falta agua (${agua}/${pob}): construye fuentes`, valor: -Math.min(20, Math.round(((pob - agua) / pob) * 25)) });
   else if (pob > 0) c.push({ texto: 'Tienen agua cerca', valor: 3 });
   if (pob > 15 && !e.edificios.some((b) => (b.tipo === 'despensa' || b.tipo === 'mercado') && E.activo(b))) c.push({ texto: 'No hay dónde comprar comida (despensa)', valor: -8 });
-  const lujo = e.edificios.some((b) => (b.tipo === 'taberna' || b.tipo === 'banco') && E.activo(b));
+  const tiene = (t: string) => e.edificios.filter((b) => b.tipo === t && E.activo(b)).length;
   for (const r of religiones(s)) {
     const share = fe(s, r.id);
     if (share < 0.02) continue;
     if ((s.ira[r.id] ?? 0) > 1) c.push({ texto: `Enfado de ${r.nombre}`, valor: -Math.round(share * s.ira[r.id] * 0.5) });
-    if (templos(e) > 0) c.push({ texto: `Fe en ${r.nombre}`, valor: Math.round(share * (r.dogmas.includes('devota') ? 12 : 8)) });
-    if (r.dogmas.includes('austera') && lujo) c.push({ texto: `${r.nombre}: lujos mal vistos`, valor: -Math.round(share * 10) });
+    if (templos(e) > 0) c.push({ texto: `Fe en ${r.nombre}`, valor: Math.round(share * 8) });
+    for (const d of r.dogmas) {
+      const f = DOGMAS[d] as Efectos;
+      if (f.animo) c.push({ texto: `${r.nombre}: ${DOGMAS[d].nombre}`, valor: Math.round(share * f.animo) });
+      for (const [t, v] of Object.entries(f.molesta ?? {})) if (tiene(t)) c.push({ texto: `${r.nombre}: les molesta ${E.DEF[t as E.TipoEd].nombre.toLowerCase()}`, valor: -Math.round(share * (v as number)) });
+      for (const [t, v] of Object.entries(f.gusta ?? {})) if (tiene(t)) c.push({ texto: `${r.nombre}: les gusta ${E.DEF[t as E.TipoEd].nombre.toLowerCase()}`, valor: Math.round(share * (v as number)) });
+    }
   }
   return c.filter((x) => x.valor !== 0);
 }

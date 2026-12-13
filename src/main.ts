@@ -40,6 +40,8 @@ import * as H from './juego/heroes';
 import * as DS from './juego/descubrimiento';
 import * as VD from './juego/vida';
 import * as SO from './juego/sociedad';
+import * as DG from './juego/dogmas';
+import { NOMBRE_CAT } from './juego/dogmas';
 import * as OF from './juego/ofertas';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
@@ -296,7 +298,7 @@ function miDefensa() {
   const trampas = estado.eco.edificios.filter((b) => b.tipo === 'trampa' && b.obra <= 0).reduce((a, b) => a + 8 * b.nivel, 0);
   const ganado = E.ganaderiaDe(estado.eco).defensa;
   const reloj = estado.eco.edificios.some((b) => b.tipo === 'reloj' && b.obra <= 0) ? 100 : 0;
-  return Math.round((D.defensaCiudad(c.nivel, torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + trampas + torresEra + ganado + IM.defensaAliados(estado.imperios, c.nivel) + reloj + E.defensaMuralla(estado.eco) + E.defensaMaravillas(estado.eco)) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
+  return Math.round((D.defensaCiudad(c.nivel, torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + trampas + torresEra + ganado + IM.defensaAliados(estado.imperios, c.nivel) + reloj + E.defensaMuralla(estado.eco) + E.defensaMaravillas(estado.eco) + Math.round(SO.suma(estado.sociedad, 'defensa'))) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
 }
 function enviarDip(o: Jugador, acc: AccionDip) {
   red.enviar({ tipo: 'dip', para: o.id, texto: '', datos: acc });
@@ -1711,7 +1713,7 @@ function moverCiudadanos(dt: number) {
   if (fase !== faseVida) {
     if (faseVida === 'fiesta' && !enInicio) {
       const n = (t: string) => estado.eco.edificios.filter((b) => b.tipo === t && b.obra <= 0).length;
-      const oro = VD.oroFiesta(estado.eco.poblacion, n('plaza'), n('taberna'), n('templo'), n('teatro') ? ME.bonoTeatro(E.eraDe(estado.eco)) : 0);
+      const oro = Math.round((1 + SO.suma(estado.sociedad, 'fiesta')) * VD.oroFiesta(estado.eco.poblacion, n('plaza'), n('taberna'), n('templo'), n('teatro') ? ME.bonoTeatro(E.eraDe(estado.eco)) : 0));
       if (oro > 0) { estado.eco.rec.oro += oro; avisar(`🎉 Los vecinos celebraron una fiesta en la plaza: +${oro} oro.`, 'bien'); }
     }
     faseVida = fase;
@@ -1746,7 +1748,8 @@ function dibujarCiudadano(p: Ciudadano) {
   const s = cam.s;
   const [sx, sy] = aPantalla(cam, x, y);
   if (sx < -20 || sy < -20 || sx > cam.W + 20 || sy > cam.H + 20) return;
-  if (s < 8) { ctx.fillStyle = ROPA[p.ropa % ROPA.length]; ctx.fillRect(sx - 1 * dpr, sy - 1 * dpr, 2 * dpr, 2 * dpr); return; }
+  const asp = SO.aspecto(estado.sociedad), fiel = !!asp && (p.ropa % 10) / 10 < asp.cuota;
+  if (s < 8) { ctx.fillStyle = fiel && asp!.ropa ? asp!.ropa : ROPA[p.ropa % ROPA.length]; ctx.fillRect(sx - 1 * dpr, sy - 1 * dpr, 2 * dpr, 2 * dpr); return; }
   // v1.4: con una cochera, parte de los porteadores van en vehículo (según la era)
   if (p.ropa % 3 === 0 && s >= 8 && estado.eco.edificios.some((b) => b.tipo === 'cochera' && b.obra <= 0)) {
     const era = E.eraDe(estado.eco), k2 = Math.max(1, s / TS) * 0.85;
@@ -1767,6 +1770,10 @@ function dibujarCiudadano(p: Ciudadano) {
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   ctx.beginPath(); ctx.ellipse(sx, sy, 4 * k, 1.6 * k, 0, 0, Math.PI * 2); ctx.fill();
   ctx.drawImage(habitante[p.ropa % NUM_HABITANTES][dir][paso], Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
+  if (fiel) { // ropa del color de su religión (faja) y adorno (collar)
+    if (asp!.ropa) { ctx.fillStyle = asp!.ropa; ctx.fillRect(Math.round(sx - 3 * k), Math.round(sy - 7 * k), Math.round(6 * k), Math.max(1, Math.round(3 * k))); }
+    if (asp!.adorno) { ctx.fillStyle = asp!.adorno; ctx.fillRect(Math.round(sx - 1 * k), Math.round(sy - 11 * k), Math.max(1, Math.round(2 * k)), Math.max(1, Math.round(1.5 * k))); }
+  }
 }
 /** Los caminos se dibujan encima del mapa (cambian a menudo): tierra o empedrado; rojo si hay atasco. */
 function dibujarCaminos() {
@@ -1845,6 +1852,7 @@ function hachazo(hacia?: [number, number] | null) {
     if (g >= GOLPES_ARBOL) {
       golpesArbol.delete(k);
       M.talar(x, y);
+      { const m = SO.hecho(estado.sociedad, { t: 'talar' }); if (m && Math.random() < 0.25) avisar(m, 'mal'); }
       invalidar(x, y);
       avisarTala(x, y);
       sumarMadera(MADERA_ARBOL);
@@ -2324,6 +2332,7 @@ function construir(tipo: TipoEd, x: number, y: number) {
   const d = E.DEF[tipo];
   E.pagar(estado.eco, d.coste);
   estado.eco.edificios.push({ id: estado.eco.sigId++, asig: 0, tipo, x, y, nivel: 1, obra: d.obra, obraTotal: d.obra, factor: E.factorTerreno(tipo, x, y, M.tipoEn) });
+  { const m = SO.hecho(estado.sociedad, { t: 'construir', tipo }); if (m) avisar(m, 'mal'); }
   if (d.trabajadores && E.libres(estado.eco) > 0) avisar('👷 Asigna trabajadores al edificio (+ / −) o pulsa «Repartir solos» en el castillo.', '');
   A.sonar('construir');
   guardar();
@@ -3378,7 +3387,7 @@ function actualizarCombate(dt: number) {
       if (msg) { A.sonar('victoria'); avisar(msg, 'bien'); firmaImperios = ''; guardar(); }
       continue;
     }
-    if (s.tipo === 'xp') { ganarXp(s.xp ?? 0); estado.logros.abatidos += s.bajas ?? 0; hazana('abatido', s.bajas ?? 0); continue; }
+    if (s.tipo === 'xp') { if ((s.bajas ?? 0) > 0) SO.hecho(estado.sociedad, { t: 'matar' }); ganarXp(s.xp ?? 0); estado.logros.abatidos += s.bajas ?? 0; hazana('abatido', s.bajas ?? 0); continue; }
     if (s.tipo === 'jefe' || s.tipo === 'ruina') { premioLeyenda(s.tipo, s.clave!); continue; }
     if (s.tipo === 'golpe') {
       if (!s.desde) continue;
@@ -3670,6 +3679,8 @@ $('dlg-imperios').addEventListener('click', (e) => {
   estado.eco.rec.oro -= coste;
   A.sonar('botin');
   avisar(IM.hacer(a, d, r, Date.now()), a === 'romper' ? 'mal' : 'bien');
+  if (a === 'comercio' || a === 'alianza') { const m = SO.hecho(estado.sociedad, { t: 'comerciar' }); if (m) avisar(m, 'mal'); }
+  if (a === 'paz') { const m = SO.hecho(estado.sociedad, { t: 'paz' }); if (m) avisar(m, 'mal'); }
   if (a === 'regalo' || a === 'comercio') SO.tratar(estado.sociedad, d.id, a === 'comercio' ? 0.04 : 0.02);
   if (a === 'alianza' || a === 'paz') SO.tratar(estado.sociedad, d.id, 0.06);
   if (a === 'guerra') { const m = SO.hecho(estado.sociedad, { t: 'guerra', imperio: d.id }); if (m) avisar(m, 'mal'); }
@@ -3942,7 +3953,7 @@ function cazar(a: AnimalVivo): boolean {
     estado.eco.rec.comida = Math.min(cap, estado.eco.rec.comida + c.comida * k);
     estado.eco.rec.oro = Math.min(cap, estado.eco.rec.oro + (c.oro ?? 0) * k);
   }
-  { const m = SO.hecho(estado.sociedad, { t: 'cazar', peso: FA.FAUNA[a.id].peso }); if (m) avisar(m, 'mal'); }
+  { const m = SO.hecho(estado.sociedad, { t: 'cazar', peso: FA.FAUNA[a.id].peso, cat: FA.FAUNA[a.id].cat, id: a.id }); if (m) avisar(m, 'mal'); }
   const botin = FL.botinFauna(a.id, doble);
   for (const [it, n] of botin) FL.dar(estado.mochila, it, n);
   estado.mil.arrasados[a.clave] = Date.now() + FA.REAPARECE_MS;
@@ -4645,6 +4656,11 @@ function vidaSocial(dt: number) {
   eco.ajusteAnimo = SO.causas(so, eco).reduce((a, x) => a + x.valor, 0);
   eco.prodMult = SO.factorTrabajo(so) * (so.disturbios > 0 ? 0.5 : 1);
   eco.carneMult = SO.factorCarne(so);
+  eco.oroMult = SO.suma(so, 'oro');
+  eco.comidaMult = SO.suma(so, 'comida');
+  eco.consumoMult = SO.suma(so, 'consumo');
+  eco.ataqueMult = SO.suma(so, 'ataque');
+  eco.prodMult = (eco.prodMult ?? 1) * (1 + SO.suma(so, 'prod'));
   const msg = SO.tickRevuelta(so, eco, E.felicidad(eco), paso, Math.random());
   if (msg) { avisar(msg, 'mal'); A.sonar('golpe', 0.6, 100); guardar(); }
   if (!$('dlg-ciudadania').hidden) pintarCiudadania();
@@ -4662,10 +4678,10 @@ function pintarCiudadania() {
   const aviso = (document.getElementById('rel-nombre') as HTMLInputElement | null)?.value ?? '';
   const prob = SO.probRevuelta(fel, eco.edificios.filter((b) => (b.tipo === 'cuartel' || b.tipo === 'torre') && b.obra <= 0).length);
   const slider = (k: 'sueno' | 'ocio', nombre: string) => `<div class="dato">${nombre} <button class="mini" data-hor="${k}" data-d="-1">−</button> <b>${h[k]} h</b> <button class="mini" data-hor="${k}" data-d="1">+</button></div>`;
-  const rels = SO.religiones(so).filter((r) => SO.fe(so, r.id) > 0.005).map((r) => `<div class="carta"><div class="quien"><b>${esc(r.nombre)}</b> ${r.propia ? '(tuya)' : ''} · <b>${Math.round(SO.fe(so, r.id) * 100)} %</b> de los vecinos${so.ira[r.id] ? ` · <span class="neg">enfado ${Math.round(so.ira[r.id])}</span>` : ''}</div><p class="nota">${r.dogmas.map((d) => SO.DOGMAS[d].nombre).join(' · ')}</p></div>`).join('');
-  const fundar = so.propia ? '' : `<h3>Fundar tu religión</h3><p class="nota">Necesitas un Templo. Tus vecinos la irán siguiendo con tus templos y puede enfrentarse a otros credos.</p>
+  const rels = SO.religiones(so).filter((r) => SO.fe(so, r.id) > 0.005).map((r) => `<div class="carta"><div class="quien"><b>${esc(r.nombre)}</b> ${r.propia ? '(tuya)' : ''} · <b>${Math.round(SO.fe(so, r.id) * 100)} %</b> de los vecinos${so.ira[r.id] ? ` · <span class="neg">enfado ${Math.round(so.ira[r.id])}</span>` : ''}</div><p class="nota">${r.dogmas.map((d) => `<span title="${esc(SO.DOGMAS[d].desc)}">${SO.DOGMAS[d].nombre}</span>`).join(' · ')}</p></div>`).join('');
+  const fundar = so.propia ? '' : `<h3>Fundar tu religión</h3><p class="nota">Necesitas un Templo. Elige de 1 a ${SO.MAX_DOGMAS} dogmas. Tus vecinos la irán siguiendo con tus templos y puede enfrentarse a otros credos.</p>
     <input id="rel-nombre" maxlength="28" placeholder="Nombre de tu religión" value="${esc(aviso)}">
-    <div>${(Object.keys(SO.DOGMAS) as SO.Dogma[]).map((d) => `<label class="nota" title="${esc(SO.DOGMAS[d].desc)}"><input type="checkbox" data-dogma="${d}"> ${SO.DOGMAS[d].nombre}</label>`).join(' · ')}</div>
+    <div>${(Object.keys(NOMBRE_CAT) as DG.Cat[]).map((cat) => `<details><summary class="nota"><b>${NOMBRE_CAT[cat]}</b></summary>${SO.IDS_DOGMAS.filter((d) => SO.DOGMAS[d].cat === cat).map((d) => `<label class="nota" style="display:block"><input type="checkbox" data-dogma="${d}"> <b>${SO.DOGMAS[d].nombre}</b> — ${esc(SO.DOGMAS[d].desc)}</label>`).join('')}</details>`).join('')}</div>
     <button class="mini primario" data-fundar="1">Fundar religión</button>`;
   $('ciudadania-cuerpo').innerHTML = `<h3>Ánimo de la ciudad: ${fel >= 70 ? '😊' : fel >= 45 ? '😐' : fel >= 25 ? '😠' : '🔥'} ${fel} %</h3>
     <div class="barra-animo"><i style="width:${fel}%"></i></div>

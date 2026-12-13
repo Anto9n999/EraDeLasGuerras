@@ -66,7 +66,7 @@ describe('religiones', () => {
     expect(S.hecho(s, { t: 'cazar', peso: 10 })).not.toBeNull();
     expect(s.ira.r_jade).toBeGreaterThan(0);
     const antes = s.ira.r_jade;
-    S.hecho(s, { t: 'guerra', imperio: 'draconis' });
+    S.hecho(s, { t: 'guerra', imperio: 'jade' });
     expect(s.ira.r_jade).toBeGreaterThan(antes);
     expect(S.factorCarne(s)).toBeLessThan(1);
     const e = eco(); ed(e, 'templo');
