@@ -3,7 +3,7 @@
 // reparación: los materiales salen del almacén y los obreros los llevan andando y lo arreglan allí (como una obra).
 // Nada sale de la nada: si no hay materiales, no se repara. Sin DOM.
 import type { Economia, Edificio, Recurso } from './economia';
-import { DEF, activo, RECURSOS, ritmoObra, desgasteF } from './economia';
+import { DEF, activo, RECURSOS, ritmoObra, desgasteF, efectosClases } from './economia';
 
 /** % de desgaste por minuto de trabajo (≈ 100 min hasta romperse del todo). */
 export const DESGASTE_MIN = 1;
@@ -31,9 +31,10 @@ const puede = (e: Economia, c: Partial<Record<Recurso, number>>) => (Object.entr
  */
 export function mantener(e: Economia, dt: number): string[] {
   const av: string[] = [];
+  const ing = efectosClases(e).desgaste; // v0.54: los ingenieros cuidan las máquinas
   for (const b of e.edificios) {
     if (!activo(b) || !seGasta(b)) continue;
-    if (!b.repara) b.desgaste = Math.min(100, (b.desgaste ?? 0) + (DESGASTE_MIN * dt) / 60);
+    if (!b.repara) b.desgaste = Math.min(100, (b.desgaste ?? 0) + (DESGASTE_MIN * ing * dt) / 60);
     if (!b.repara && (b.desgaste ?? 0) >= UMBRAL_REPARAR) {
       const c = costeReparar(b);
       if (puede(e, c)) {

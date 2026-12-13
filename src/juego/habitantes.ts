@@ -5,12 +5,12 @@
 // fiestas va a la plaza. Anda con las reglas del Rey (andar.ts). Los recursos los mueven los transportistas
 // (transportistas.ts) y las obras los obreros (obras.ts): cada uno hace lo suyo. Sin DOM.
 import type { Economia, Ciudad, Edificio, TipoEd } from './economia';
-import { DEF, activo } from './economia';
+import { DEF, activo, CLASE } from './economia';
 import * as AN from './andar';
 import type { Pisable } from './ruta';
 import type { Fase } from './vida';
 
-export type Oficio = 'campo' | 'lena' | 'pico' | 'pesca' | 'forja' | 'tienda' | 'sabio' | 'guardia' | 'cura' | 'otro';
+export type Oficio = 'campo' | 'lena' | 'pico' | 'pesca' | 'forja' | 'tienda' | 'sabio' | 'guardia' | 'cura' | 'ingeniero' | 'domador' | 'noble' | 'otro';
 interface Punto { x: number; y: number }
 export interface Habitante extends AN.Andante {
   id: number; ed: number; oficio: Oficio; ropa: number; casa: Punto; puesto: Punto; fiesta?: Punto;
@@ -27,7 +27,7 @@ const OFICIO: Partial<Record<TipoEd, Oficio>> = {
   cuartel: 'guardia', torre: 'guardia', canon: 'guardia', tesla: 'guardia', muralla: 'guardia', comisaria: 'guardia', arsenal: 'guardia', campo_tiro: 'guardia', ballesta: 'guardia', bomberos: 'guardia',
   hospital: 'cura', templo: 'cura', banos: 'cura',
 };
-export const oficioDe = (t: TipoEd): Oficio => OFICIO[t] ?? 'otro';
+export const oficioDe = (t: TipoEd): Oficio => CLASE[t] ?? OFICIO[t] ?? 'otro';
 
 /** El sitio concreto donde trabaja el i-ésimo trabajador de un edificio (los edificios ocupan 2×2 casillas). */
 export function puestoEn(b: Edificio, i: number): Punto {

@@ -1933,6 +1933,10 @@ function dibujarHabitante(h: HB.Habitante) {
   const p = dibujarPersona(h.x, h.y, dir, anda ? Math.floor(t / 170 + h.id) % 2 : 0, h.ropa);
   if (!p) return;
   const { sx, sy, k } = p, R2 = (c: string, x: number, y: number, w: number, hh: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(hh * k))); };
+  // v0.54: las clases se distinguen también andando: gafas de ingeniero, sombrero de domador, corona y capa de noble
+  if (h.oficio === 'ingeniero') { R2('#20180f', -3, -13, 6, 2); R2('#7fd0e0', -2.5, -12.6, 2, 1.2); R2('#7fd0e0', 0.5, -12.6, 2, 1.2); }
+  else if (h.oficio === 'domador') { R2('#5a3a1e', -4.5, -16, 9, 1.5); R2('#7a5228', -2.5, -18, 5, 2); }
+  else if (h.oficio === 'noble') { R2('#7a2a8a', -4, -10, 1.5, 9); R2('#7a2a8a', 2.5, -10, 1.5, 9); R2('#f2c230', -2.5, -17.5, 5, 1.5); R2('#f2c230', -2.5, -19, 1, 1.5); R2('#f2c230', -0.5, -19.5, 1, 2); R2('#f2c230', 1.5, -19, 1, 1.5); }
   if (h.estado === 'fiesta') { const b = Math.floor(t / 260 + h.id) % 2; R2('#f2c230', -1, -21 - b * 2, 2, 2); R2('#d8432e', 3, -20 + b, 2, 2); return; } // confeti y saltos
   if (h.estado !== 'trabaja') return;
   const g = Math.floor(t / 300 + h.id) % 2; // golpe arriba / abajo
@@ -1946,6 +1950,9 @@ function dibujarHabitante(h: HB.Habitante) {
     case 'sabio': R2('#20180f', -3, -10, 7, 5); R2('#e8dcc0', -2, -9, 5, 3); R2('#7a2a2a', 0, -9, 1, 3); break; // libro abierto
     case 'guardia': R2('#7d5230', 4, -22, 1, 18); R2('#aab2bd', 3, -24, 3, 3); break; // lanza en guardia
     case 'cura': R2('#ffffff', -1, -21 - g, 2, 2); break; // destello
+    case 'ingeniero': R2('#8a92a0', 3, -11 + g * 2, 1, 6); R2('#8a92a0', 2, -12 + g * 2, 3, 1); if (g) { R2('#ffe08a', 5, -5, 1, 1); R2('#ffe08a', 6, -7, 1, 1); } break; // llave inglesa y chispas
+    case 'domador': R2('#5a3a1e', 4, -11, 1, 5); R2('#5a3a1e', 5, -12 + g, 4, 1); R2('#4a8a3a', -8 + g, -2, 4, 2); R2('#4a8a3a', -9 + g, -3, 2, 1); break; // látigo y una cría de lagarto
+    case 'noble': R2('#e8dcc0', 3, -12, 4, 5); R2('#7a2a2a', 4, -8 + g, 1, 2); break; // pergamino con sello
     default: R2('#7d5230', 4, -11 + g * 3, 1, 6); R2('#5a5e6a', 3, -12 + g * 3, 3, 2);
   }
 }
@@ -3193,7 +3200,9 @@ function pintarRecursos() {
   $('r-pob').textContent = `${eco.poblacion}/${E.vivienda(eco, c)}`;
   const fel = E.felicidad(eco), cont = E.contaminacion(eco);
   const tp = $('r-pob').parentElement as HTMLElement;
-  tp.title = `Habitantes / viviendas. Felicidad ${fel} %${cont ? ` (contaminación ${cont})` : ''}: por debajo del 60 % se pagan menos impuestos y por debajo del 30 % no llega gente nueva.`;
+  const cl = E.efectosClases(eco);
+  tp.title = `Habitantes / viviendas. Felicidad ${fel} %${cont ? ` (contaminación ${cont})` : ''}: por debajo del 60 % se pagan menos impuestos y por debajo del 30 % no llega gente nueva.` +
+    `\nClases: 🔧 ${cl.n.ingeniero} ingenieros (desgaste −${Math.round((1 - cl.desgaste) * 100)} %) · 🦎 ${cl.n.domador} domadores (crías +${Math.round(cl.crias * 100)} %) · 👑 ${cl.n.noble} nobles (impuestos +${Math.round(cl.oro * 100)} %)`;
   const tpob = $('t-pob');
   if (tpob) { tpob.textContent = `${fel >= 70 ? '😊' : fel >= 45 ? '😐' : fel >= 25 ? '😠' : '🔥'} ${fel} %`; tpob.className = fel < 45 ? 'neg' : ''; }
 }

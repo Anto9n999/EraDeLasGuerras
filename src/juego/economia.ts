@@ -79,6 +79,33 @@ export function bonoAtaque(e: Economia) {
   for (const b of e.edificios) if (activo(b)) { if (b.tipo === 'herreria') n += b.nivel; if (b.tipo === 'academia') aca += b.nivel; }
   return 1 + Math.min(0.6, 0.12 * n) + 0.08 * aca + TC.bonoAtaqueTec(e) + (tiene(e, 'coloso') ? 0.2 : 0) + (reliq(e, 'corona_saurio') ? 0.1 : 0) + (e.ataqueMult ?? 0);
 }
+/**
+ * v0.54: CLASES DE CIUDADANOS. Además de campesinos y obreros, la ciudad tiene ingenieros (talleres, fábricas,
+ * garajes, laboratorio, cochera), domadores (criadero, incubadora, domador, establo, corral, nido) y nobles (trono,
+ * ayuntamiento, embajada, banco). Cuantos más trabajan, más se nota: los ingenieros cuidan las máquinas (los
+ * edificios se gastan menos), los domadores crían (las crías crecen antes) y los nobles administran (más impuestos).
+ */
+export type Clase = 'ingeniero' | 'domador' | 'noble';
+export const CLASE: Partial<Record<TipoEd, Clase>> = {
+  taller: 'ingeniero', fabrica: 'ingeniero', garaje: 'ingeniero', laboratorio: 'ingeniero', cochera: 'ingeniero',
+  criadero: 'domador', incubadora: 'domador', domador: 'domador', establo: 'domador', corral: 'domador', nido_dragones: 'domador',
+  trono: 'noble', ayuntamiento: 'noble', embajada: 'noble', banco: 'noble',
+};
+/** Cuántos ingenieros, domadores y nobles trabajan ahora (edificios terminados). */
+export function contarClases(e: Economia): Record<Clase, number> {
+  const n: Record<Clase, number> = { ingeniero: 0, domador: 0, noble: 0 };
+  for (const b of e.edificios) {
+    const c = CLASE[b.tipo];
+    if (!c || !activo(b)) continue;
+    n[c] += b.asig !== undefined ? b.asig : Math.round(DEF[b.tipo].trabajadores * (1 + 0.5 * (b.nivel - 1)));
+  }
+  return n;
+}
+/** Efectos de las clases: desgaste (multiplicador, ≥0,5), crías (+fracción, ≤0,5) y oro (+fracción, ≤0,25). */
+export function efectosClases(e: Economia) {
+  const n = contarClases(e);
+  return { n, desgaste: 1 - Math.min(0.5, 0.05 * n.ingeniero), crias: Math.min(0.5, 0.05 * n.domador), oro: Math.min(0.25, 0.03 * n.noble) };
+}
 /** v0.44: impuestos extra del Ayuntamiento (fracción: 0,1 = +10 %). */
 export const bonoAyuntamiento = (e: Economia) => (tiene(e, 'ayuntamiento') ? valorEra('ayuntamiento', eraDe(e)) : 0);
 /** v0.44: multiplicador de daño de tus tropas a distancia (Campo de tiro). */
@@ -512,7 +539,7 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
   if (t.comida > 0) t.comida *= climaComida * (1 + (e.comidaMult ?? 0));
   t.madera -= lenaInvierno(e);
   t.comida -= e.poblacion * 0.5 * (1 + (e.consumoMult ?? 0)) + (e.soldados ?? 0) * 0.3 + (e.fieras ?? 0) * 0.4;
-  t.oro += (1 + (e.oroMult ?? 0)) * e.poblacion * 0.6 * (1 + 0.3 * banco + bonoAyuntamiento(e) + TC.bonoImpuestos(e) + (reliq(e, 'tablilla_oro') ? 0.1 : 0)) * factorFelicidad(e) * evOro + ciudad.nivel * 5 + (reliq(e, 'perla_kraken') ? 20 : 0);
+  t.oro += (1 + (e.oroMult ?? 0)) * e.poblacion * 0.6 * (1 + 0.3 * banco + bonoAyuntamiento(e) + efectosClases(e).oro + TC.bonoImpuestos(e) + (reliq(e, 'tablilla_oro') ? 0.1 : 0)) * factorFelicidad(e) * evOro + ciudad.nivel * 5 + (reliq(e, 'perla_kraken') ? 20 : 0);
   return t;
 }
 

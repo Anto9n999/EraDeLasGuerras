@@ -34,7 +34,7 @@ describe('bestias y salón del trono (v0.48)', () => {
     expect(B.probCaptura('raptor', 0, 0.9)).toBeLessThan(1);
     const c = B.nuevaBestia(est, 'raptor', 0, 100);
     B.simularEstablo(est, e, 10);
-    expect(c.crece).toBeCloseTo(100 - 10 * (1 + valorEra('domador', 1)));
+    expect(c.crece).toBeCloseTo(100 - 10 * (1 + E.efectosClases(e).crias + valorEra('domador', 1)));
   });
   it('el salón del trono da vida al Rey y 2 tratados más', () => {
     const e = E.nuevaEconomia();
