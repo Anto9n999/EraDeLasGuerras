@@ -34,15 +34,24 @@ describe('nidos', () => {
     for (const n of nidos) expect(B.DEFE[n.especie].terreno).toContain(M.tipoEn(Math.floor(n.x), Math.floor(n.y)));
     const por = new Map<string, number>();
     for (const n of nidos) por.set(n.especie, (por.get(n.especie) ?? 0) + 1);
-    for (const e of B.ESPECIES) expect(por.get(e) ?? 0, e).toBeGreaterThan(5);
+    // todas las especies tienen nidos en el mundo; las comunes muchísimos y los dragones y míticos pocos
+    for (const e of B.ESPECIES) expect(por.get(e) ?? 0, e).toBeGreaterThanOrEqual(1);
+    for (const e of B.ESPECIES_BASE) expect(por.get(e) ?? 0, e).toBeGreaterThan(50);
+    expect(por.get('estegosaurio')).toBeGreaterThan(por.get('dragon_fuego') ?? 0);
   }, 60000);
   it('la especie según el terreno', () => {
-    expect(B.especieDe(T.PRADERA)).toBe('raptor');
-    expect(B.especieDe(T.DESIERTO)).toBe('basilisco');
-    expect(B.especieDe(T.SELVA)).toBe('iguana');
-    expect(B.especieDe(T.SABANA)).toBe('triceratops');
-    expect(B.especieDe(T.MONTANA)).toBe('pterodactilo');
-    expect(B.especieDe(T.TUNDRA)).toBeNull();
+    // con un 0 se elige la primera de la lista: siempre la común del bioma
+    expect(B.especieDe(T.PRADERA, 0)).toBe('raptor');
+    expect(B.especieDe(T.DESIERTO, 0)).toBe('basilisco');
+    expect(B.especieDe(T.SELVA, 0)).toBe('iguana');
+    expect(B.especieDe(T.SABANA, 0)).toBe('triceratops');
+    expect(B.especieDe(T.MONTANA, 0)).toBe('pterodactilo');
+    expect(B.especieDe(T.ARRECIFE, 0)).toBeNull();
+    // y varias especies por bioma según el azar
+    const pradera = new Set([0, 0.5, 0.72, 0.9, 0.999].map((r) => B.especieDe(T.PRADERA, r)));
+    expect(pradera.size).toBeGreaterThanOrEqual(2);
+    // los terrenos con solo bestias raras tienen pocos nidos
+    expect(B.pesoTerreno(T.PRADERA)).toBeGreaterThan(B.pesoTerreno(T.ARENA));
   });
 });
 
@@ -179,5 +188,36 @@ describe('establo, incubadora y crías', () => {
     const antes = E.tasas(eco, ciudad).comida;
     eco.fieras = 5;
     expect(E.tasas(eco, ciudad).comida).toBeCloseTo(antes - 5 * B.COMEN);
+  });
+});
+
+describe('bestias nuevas (v1.1)', () => {
+  it('todas las especies tienen ficha de combate, montura, voz y familia', () => {
+    expect(B.ESPECIES.length).toBe(21);
+    for (const e of B.ESPECIES) {
+      const d = B.DEFE[e], u = C.DEFU[e];
+      expect(u, e).toBeTruthy();
+      expect(d.voz, e).toBeTruthy();
+      expect(d.terreno.length, e).toBeGreaterThan(0);
+      expect(d.montura.vel, e).toBeGreaterThan(0.9);
+      expect(['lagarto', 'dinosaurio', 'dragon', 'mitico']).toContain(d.familia);
+      expect(C.esBestia(e as C.TipoU)).toBe(true);
+    }
+  });
+  it('las cuatro familias están representadas y los dragones vuelan o escupen a distancia', () => {
+    for (const f of ['lagarto', 'dinosaurio', 'dragon', 'mitico']) expect(B.ESPECIES.filter((e) => B.DEFE[e].familia === f).length).toBeGreaterThanOrEqual(2);
+    for (const e of ['dragon_fuego', 'dragon_hielo', 'dragon_marino', 'dragon_tormenta'] as const) expect(C.DEFU[e].distancia).toBe(true);
+    expect(B.DEFE.dragon_fuego.montura.vuela).toBe(true);
+  });
+  it('los dragones y míticos son más difíciles de capturar y de encontrar que los comunes', () => {
+    for (const e of ['dragon_fuego', 'dragon_hielo', 'fenix', 'hidra', 'quimera'] as const) expect(B.DEFE[e].captura).toBeLessThan(B.DEFE.raptor.captura);
+    for (const e of ['dragon_fuego', 'dragon_tormenta'] as const) expect(B.DEFE[e].guardianes).toBe(1);
+  });
+  it('un nido de dragón tiene un único guardián aunque el nido sea de nivel alto', () => {
+    const c = C.nuevoCombate();
+    const nido = B.nidosEn(0, 0, 5000, 5000, () => T.VOLCAN, () => true)[0];
+    expect(nido).toBeTruthy();
+    C.actualizarCombate(c, env({ rey: { x: nido.x, y: nido.y + 8 }, tipoEn: () => T.VOLCAN }), 0.01);
+    expect(c.unidades.filter((u) => u.nido === nido.clave).length).toBeLessThanOrEqual(1);
   });
 });

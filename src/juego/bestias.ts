@@ -5,9 +5,20 @@ import type { Economia } from './economia';
 import { activo, eraDe } from './economia';
 import { plazasExtraCriaderoEra, ritmoIncubadoraEra } from './mejorasEra';
 import * as TC from './tecnologia';
+import type { Voz } from './fauna';
 
-export type Especie = 'raptor' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo';
-export const ESPECIES: Especie[] = ['raptor', 'basilisco', 'iguana', 'triceratops', 'pterodactilo'];
+export type EspecieBase = 'raptor' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo';
+/** v1.1: dinosaurios, lagartos, dragones y míticos nuevos (el mapa mental ya no tiene bestias sin hacer). */
+export type EspecieNueva = 'trex' | 'estegosaurio' | 'braquiosaurio' | 'espinosaurio' | 'camaleon' | 'varano_gigante'
+  | 'wyvern_cresta' | 'dragon_fuego' | 'dragon_hielo' | 'dragon_marino' | 'dragon_tormenta'
+  | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera';
+export type Especie = EspecieBase | EspecieNueva;
+export const ESPECIES_BASE: EspecieBase[] = ['raptor', 'basilisco', 'iguana', 'triceratops', 'pterodactilo'];
+export const ESPECIES_NUEVAS: EspecieNueva[] = ['trex', 'estegosaurio', 'braquiosaurio', 'espinosaurio', 'camaleon', 'varano_gigante',
+  'wyvern_cresta', 'dragon_fuego', 'dragon_hielo', 'dragon_marino', 'dragon_tormenta', 'grifo', 'hidra', 'fenix', 'manticora', 'quimera'];
+export const ESPECIES: Especie[] = [...ESPECIES_BASE, ...ESPECIES_NUEVAS];
+export type Familia = 'lagarto' | 'dinosaurio' | 'dragon' | 'mitico';
+
 
 export interface DefEsp {
   nombre: string; plural: string; bioma: string; terreno: number[];
@@ -15,36 +26,127 @@ export interface DefEsp {
   captura: number;
   /** Cuántas bestias guardan un nido de nivel n: base + n. */
   manada: number;
+  /** v1.1: peso al elegir qué especie anida en un terreno (las comunes 10; dragones y míticos casi 1). */
+  peso: number;
+  /** Máximo de bestias que guardan un nido (por defecto, manada + nivel del nido). */
+  guardianes?: number;
+  familia: Familia;
+  /** Voz (sonido) de la especie. */
+  voz: Voz;
   /** Como montura del Rey: multiplicador de velocidad, vida y ataque extra, y terrenos donde no se frena. */
-  montura: { vel: number; vida: number; ataque: number; sinFreno: number[]; desc: string };
+  montura: { vel: number; vida: number; ataque: number; sinFreno: number[]; desc: string; vuela?: boolean };
   tropa: string;
 }
 const TODO_TERRENO = [T.ARENA, T.PRADERA, T.BOSQUE, T.SELVA, T.COLINA, T.MONTANA, T.DESIERTO, T.SABANA, T.TUNDRA, T.CIENAGA, T.VOLCAN, T.RIO];
 export const DEFE: Record<Especie, DefEsp> = {
   raptor: {
-    nombre: 'Raptor', plural: 'raptores', bioma: 'pradera', terreno: [T.PRADERA], captura: 0.8, manada: 1,
+    nombre: 'Raptor', plural: 'raptores', bioma: 'pradera', terreno: [T.PRADERA], captura: 0.8, manada: 1, peso: 10, familia: 'lagarto', voz: 'chillido',
     montura: { vel: 1.6, vida: 20, ataque: 2, sinFreno: [], desc: 'La montura más rápida en llano.' },
     tropa: 'Rápido y mordedor. Va bien contra tropas a distancia.',
   },
   basilisco: {
-    nombre: 'Basilisco', plural: 'basiliscos', bioma: 'desierto', terreno: [T.DESIERTO], captura: 0.65, manada: 1,
+    nombre: 'Basilisco', plural: 'basiliscos', bioma: 'desierto', terreno: [T.DESIERTO], captura: 0.65, manada: 1, peso: 10, familia: 'lagarto', voz: 'siseo',
     montura: { vel: 1.3, vida: 30, ataque: 5, sinFreno: [T.DESIERTO, T.ARENA, T.VOLCAN], desc: 'Veneno: el Rey pega más fuerte. No se frena en arena ni tierra volcánica.' },
     tropa: 'Escupe veneno a distancia.',
   },
   iguana: {
-    nombre: 'Iguana gigante', plural: 'iguanas gigantes', bioma: 'selva', terreno: [T.SELVA], captura: 0.7, manada: 1,
+    nombre: 'Iguana gigante', plural: 'iguanas gigantes', bioma: 'selva', terreno: [T.SELVA], captura: 0.7, manada: 1, peso: 10, familia: 'lagarto', voz: 'siseo',
     montura: { vel: 1.25, vida: 55, ataque: 3, sinFreno: [T.SELVA, T.CIENAGA, T.BOSQUE, T.RIO], desc: 'Cruza selva, ciénaga, bosque y ríos sin frenarse.' },
     tropa: 'Escamas duras: aguanta mucho cuerpo a cuerpo.',
   },
   triceratops: {
-    nombre: 'Triceratops', plural: 'triceratops', bioma: 'sabana', terreno: [T.SABANA], captura: 0.5, manada: 0,
+    nombre: 'Triceratops', plural: 'triceratops', bioma: 'sabana', terreno: [T.SABANA], captura: 0.5, manada: 0, peso: 10, familia: 'dinosaurio', voz: 'bramido',
     montura: { vel: 1.15, vida: 110, ataque: 6, sinFreno: [], desc: 'Un muro con cuernos: mucha vida y embestida.' },
     tropa: 'Triceratops de carga: cada uno en tu ejército trae +30 % de botín de los campamentos (máx. 3).',
   },
   pterodactilo: {
-    nombre: 'Pterodáctilo', plural: 'pterodáctilos', bioma: 'montaña', terreno: [T.MONTANA, T.COLINA], captura: 0.55, manada: 1,
+    nombre: 'Pterodáctilo', plural: 'pterodáctilos', bioma: 'montaña', terreno: [T.MONTANA, T.COLINA], captura: 0.55, manada: 1, peso: 10, familia: 'dinosaurio', voz: 'chillido',
     montura: { vel: 1.75, vida: 10, ataque: 2, sinFreno: TODO_TERRENO, desc: 'Vuela bajo: ningún terreno lo frena (pero no cruza el mar ni las cumbres).' },
     tropa: 'Ataca desde el aire. Fuerte contra honderos y lanzadores.',
+  },
+  // ---------- v1.1: dinosaurios ----------
+  trex: {
+    nombre: 'Tiranosaurio', plural: 'tiranosaurios', bioma: 'sabana y selva', terreno: [T.SABANA, T.SELVA], captura: 0.35, manada: 0, peso: 1.5, guardianes: 1, familia: 'dinosaurio', voz: 'rugido',
+    montura: { vel: 1.2, vida: 140, ataque: 10, sinFreno: [], desc: 'Pisotea: el Rey pega mucho más fuerte.' },
+    tropa: 'Mandíbulas que parten huesos: mucho ataque cuerpo a cuerpo.',
+  },
+  estegosaurio: {
+    nombre: 'Estegosaurio', plural: 'estegosaurios', bioma: 'pradera y bosque', terreno: [T.PRADERA, T.BOSQUE], captura: 0.5, manada: 0, peso: 4, familia: 'dinosaurio', voz: 'bramido',
+    montura: { vel: 1.05, vida: 120, ataque: 5, sinFreno: [T.BOSQUE], desc: 'Placas y púas en la cola: aguanta muchísimo.' },
+    tropa: 'Cola de púas que castiga a quien se acerca.',
+  },
+  braquiosaurio: {
+    nombre: 'Braquiosaurio', plural: 'braquiosaurios', bioma: 'selva y sabana', terreno: [T.SELVA, T.SABANA], captura: 0.4, manada: 0, peso: 1.5, guardianes: 1, familia: 'dinosaurio', voz: 'bramido',
+    montura: { vel: 0.95, vida: 220, ataque: 2, sinFreno: [T.RIO, T.CIENAGA, T.SELVA], desc: 'Gigante de cuello largo: cruza ríos y ciénagas y aguanta una barbaridad.' },
+    tropa: 'La bestia más grande del ejército: una muralla viva.',
+  },
+  espinosaurio: {
+    nombre: 'Espinosaurio', plural: 'espinosaurios', bioma: 'ciénaga y selva', terreno: [T.CIENAGA, T.SELVA], captura: 0.35, manada: 0, peso: 2, guardianes: 1, familia: 'dinosaurio', voz: 'rugido',
+    montura: { vel: 1.3, vida: 90, ataque: 9, sinFreno: [T.CIENAGA, T.RIO, T.SELVA], desc: 'Cazador de pantanos: rápido en ciénaga, río y selva.' },
+    tropa: 'Vela en el lomo y hocico de cocodrilo: rápido y feroz.',
+  },
+  // ---------- v1.1: lagartos ----------
+  camaleon: {
+    nombre: 'Camaleón', plural: 'camaleones', bioma: 'selva y bosque', terreno: [T.SELVA, T.BOSQUE], captura: 0.75, manada: 1, peso: 4, familia: 'lagarto', voz: 'chasquido',
+    montura: { vel: 1.1, vida: 15, ataque: 2, sinFreno: [T.SELVA, T.BOSQUE], desc: 'Ágil entre árboles: no se frena en selva ni bosque.' },
+    tropa: 'Dispara la lengua desde lejos y se camufla.',
+  },
+  varano_gigante: {
+    nombre: 'Varano gigante', plural: 'varanos gigantes', bioma: 'desierto, sabana y ciénaga', terreno: [T.DESIERTO, T.SABANA, T.CIENAGA], captura: 0.6, manada: 0, peso: 3, familia: 'lagarto', voz: 'siseo',
+    montura: { vel: 1.4, vida: 45, ataque: 4, sinFreno: [T.DESIERTO, T.ARENA, T.CIENAGA], desc: 'Veloz sobre arena y barro.' },
+    tropa: 'Mordisco venenoso: el daño sigue doliendo.',
+  },
+  // ---------- v1.1: dragones ----------
+  wyvern_cresta: {
+    nombre: 'Wyvern de cresta', plural: 'wyverns de cresta', bioma: 'montaña y colinas', terreno: [T.MONTANA, T.COLINA], captura: 0.3, manada: 0, peso: 1, guardianes: 1, familia: 'dragon', voz: 'chillido',
+    montura: { vel: 1.85, vida: 40, ataque: 6, sinFreno: TODO_TERRENO, desc: 'Vuela bajo y rápido: ningún terreno lo frena.', vuela: true },
+    tropa: 'Dragón menor alado: ataca desde el aire.',
+  },
+  dragon_fuego: {
+    nombre: 'Dragón de fuego', plural: 'dragones de fuego', bioma: 'volcanes', terreno: [T.VOLCAN], captura: 0.2, manada: 0, peso: 2, guardianes: 1, familia: 'dragon', voz: 'llama',
+    montura: { vel: 1.9, vida: 180, ataque: 16, sinFreno: TODO_TERRENO, desc: 'Escupe fuego: el Rey arrasa. Vuela sobre todo.', vuela: true },
+    tropa: 'Aliento de fuego a distancia: quema a todo un grupo.',
+  },
+  dragon_hielo: {
+    nombre: 'Dragón de hielo', plural: 'dragones de hielo', bioma: 'tundra, cumbres y montañas', terreno: [T.TUNDRA, T.CUMBRE, T.MONTANA], captura: 0.2, manada: 0, peso: 3, guardianes: 1, familia: 'dragon', voz: 'cristal',
+    montura: { vel: 1.8, vida: 200, ataque: 13, sinFreno: TODO_TERRENO, desc: 'Aliento helado y escamas de escarcha. Vuela sobre todo.', vuela: true },
+    tropa: 'Aliento helado a distancia.',
+  },
+  dragon_marino: {
+    nombre: 'Dragón marino', plural: 'dragones marinos', bioma: 'playas y ciénagas', terreno: [T.ARENA, T.CIENAGA], captura: 0.22, manada: 0, peso: 2, guardianes: 1, familia: 'dragon', voz: 'chapoteo',
+    montura: { vel: 1.6, vida: 160, ataque: 12, sinFreno: [T.ARENA, T.CIENAGA, T.RIO], desc: 'Serpiente de mar con patas: veloz en playa, ciénaga y río.' },
+    tropa: 'Chorro de agua a presión a distancia.',
+  },
+  dragon_tormenta: {
+    nombre: 'Dragón de tormenta', plural: 'dragones de tormenta', bioma: 'cumbres y montañas', terreno: [T.CUMBRE, T.MONTANA], captura: 0.18, manada: 0, peso: 1, guardianes: 1, familia: 'dragon', voz: 'trueno',
+    montura: { vel: 2.0, vida: 150, ataque: 15, sinFreno: TODO_TERRENO, desc: 'Rayos y truenos: el más rápido de los dragones.', vuela: true },
+    tropa: 'Lanza rayos a distancia.',
+  },
+  // ---------- v1.1: míticos ----------
+  grifo: {
+    nombre: 'Grifo', plural: 'grifos', bioma: 'colinas y montañas', terreno: [T.COLINA, T.MONTANA], captura: 0.3, manada: 0, peso: 1.5, guardianes: 1, familia: 'mitico', voz: 'chillido',
+    montura: { vel: 1.8, vida: 60, ataque: 8, sinFreno: TODO_TERRENO, desc: 'Mitad águila, mitad león: vuela sobre cualquier terreno.', vuela: true },
+    tropa: 'Garras de águila desde el aire.',
+  },
+  hidra: {
+    nombre: 'Hidra', plural: 'hidras', bioma: 'ciénagas y selva', terreno: [T.CIENAGA, T.SELVA], captura: 0.25, manada: 0, peso: 3, guardianes: 1, familia: 'mitico', voz: 'siseo',
+    montura: { vel: 1.0, vida: 170, ataque: 11, sinFreno: [T.CIENAGA, T.RIO], desc: 'Tres cabezas muerden a la vez. Anda por ciénagas y ríos.' },
+    tropa: 'Tres cabezas: tres mordiscos en cada ataque.',
+  },
+  fenix: {
+    nombre: 'Fénix', plural: 'fénix', bioma: 'volcanes y desierto', terreno: [T.VOLCAN, T.DESIERTO], captura: 0.2, manada: 0, peso: 1, guardianes: 1, familia: 'mitico', voz: 'canto',
+    montura: { vel: 1.9, vida: 70, ataque: 9, sinFreno: TODO_TERRENO, desc: 'Ave de fuego: vuela sobre todo y deja brasas.', vuela: true },
+    tropa: 'Plumas de fuego a distancia.',
+  },
+  manticora: {
+    nombre: 'Mantícora', plural: 'mantícoras', bioma: 'desierto y sabana', terreno: [T.DESIERTO, T.SABANA], captura: 0.25, manada: 0, peso: 1, guardianes: 1, familia: 'mitico', voz: 'rugido',
+    montura: { vel: 1.55, vida: 90, ataque: 11, sinFreno: [T.DESIERTO, T.SABANA, T.COLINA], desc: 'Cuerpo de león, alas y cola de escorpión.' },
+    tropa: 'Aguijón en la cola: el veneno hace el resto.',
+  },
+  quimera: {
+    nombre: 'Quimera', plural: 'quimeras', bioma: 'volcanes y colinas', terreno: [T.VOLCAN, T.COLINA], captura: 0.22, manada: 0, peso: 0.8, guardianes: 1, familia: 'mitico', voz: 'rugido',
+    montura: { vel: 1.4, vida: 120, ataque: 10, sinFreno: [T.COLINA, T.VOLCAN, T.MONTANA], desc: 'León, cabra y serpiente en un solo cuerpo.' },
+    tropa: 'Tres ataques distintos a la vez.',
   },
 };
 
@@ -53,10 +155,16 @@ export const RAREZAS = ['Común', 'Rara', 'Legendaria'];
 export const MULT_RAREZA = [1, 1.3, 1.7];
 export const COLOR_RAREZA = ['#e8e0cc', '#7fc4ff', '#f2c230'];
 
-/** Especie que anida en una casilla de cierto tipo (o null). */
-export function especieDe(tipo: number): Especie | null {
-  for (const e of ESPECIES) if (DEFE[e].terreno.includes(tipo)) return e;
-  return null;
+/** Especies que pueden anidar en un tipo de casilla. */
+export const especiesDe = (tipo: number): Especie[] => ESPECIES.filter((e) => DEFE[e].terreno.includes(tipo));
+/** Peso total de un terreno: con poco peso (solo dragones, por ejemplo) hay muy pocos nidos. */
+export const pesoTerreno = (tipo: number) => especiesDe(tipo).reduce((a, e) => a + DEFE[e].peso, 0);
+/** Especie que anida en una casilla de cierto tipo según un número al azar en [0,1) (o null). */
+export function especieDe(tipo: number, r = 0): Especie | null {
+  const c = especiesDe(tipo);
+  let u = r * pesoTerreno(tipo);
+  for (const e of c) { u -= DEFE[e].peso; if (u <= 0) return e; }
+  return c.length ? c[c.length - 1] : null;
 }
 
 // ---------------- Nidos (deterministas, como los campamentos) ----------------
@@ -69,7 +177,9 @@ export function nidosEn(x0: number, y0: number, x1: number, y1: number, tipoEn: 
       if (azar(i, j, 771) > 0.42) continue;
       const x = i * CELDA_NIDO + 8 + Math.floor(azar(i, j, 772) * (CELDA_NIDO - 16));
       const y = j * CELDA_NIDO + 8 + Math.floor(azar(i, j, 773) * (CELDA_NIDO - 16));
-      const especie = especieDe(tipoEn(x, y));
+      const tipo = tipoEn(x, y);
+      if (azar(i, j, 775) > Math.min(1, pesoTerreno(tipo) / 6)) continue; // terrenos con solo bestias raras: pocos nidos
+      const especie = especieDe(tipo, azar(i, j, 776));
       if (!especie) continue;
       let ok = true;
       for (let dy = -2; dy <= 2 && ok; dy++) for (let dx = -2; dx <= 2 && ok; dx++) ok = transitable(x + dx, y + dy);

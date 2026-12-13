@@ -1,6 +1,8 @@
 // Pixel art de tropas, saurios y campamentos.
 import { arte, lienzo } from './sprites';
 import type { TipoU } from '../juego/combate';
+import { ESPECIES_NUEVAS } from '../juego/bestias';
+import { FICHAS_BESTIAS, dosFotogramas, variar, colorHuevoNuevo } from './criaturas';
 
 const SOLDADO = [
   '................', '.....oooooo.....', '....oHHHHHHo....', '....oHhhhhHo....', '....osssssso....',
@@ -443,6 +445,16 @@ function crearBestias() {
     });
     if (esp !== 'raptor') spriteU[esp as TipoU] = spriteB[esp][0];
     const [cl, mancha] = COLOR_HUEVO[esp];
+    huevo[esp] = arte(['..oo..', '.oLLo.', 'oLLMLo', 'oLMLLo', 'oLLLMo', 'oMLLLo', '.oLLo.', '..oo..'], { o: '#2a1c14', L: cl, M: mancha });
+    const { c, ctx } = lienzo(16, 16);
+    ctx.drawImage(huevo[esp], 0, 0, 6, 8, 2, 0, 12, 16);
+    iconoHuevo[esp] = c.toDataURL();
+  }
+  // v1.1: bestias nuevas (dinosaurios, lagartos, dragones y míticos), dibujadas con el generador de criaturas
+  for (const esp of ESPECIES_NUEVAS) {
+    spriteB[esp] = [0, 1, 2].map((r) => dosFotogramas(variar(FICHAS_BESTIAS[esp], r)));
+    spriteU[esp as TipoU] = spriteB[esp][0];
+    const [cl, mancha] = colorHuevoNuevo(esp);
     huevo[esp] = arte(['..oo..', '.oLLo.', 'oLLMLo', 'oLMLLo', 'oLLLMo', 'oMLLLo', '.oLLo.', '..oo..'], { o: '#2a1c14', L: cl, M: mancha });
     const { c, ctx } = lienzo(16, 16);
     ctx.drawImage(huevo[esp], 0, 0, 6, 8, 2, 0, 12, 16);

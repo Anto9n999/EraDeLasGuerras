@@ -1,0 +1,216 @@
+// v1.1 — FAUNA: animales de granja (viven junto a tus granjas y dan algo de comida/oro) y fauna salvaje del mapa
+// (decoración viva: pasta, huye del Rey y se puede cazar con E). Todo es determinista (misma semilla = mismos animales
+// para todos) y sin estado: la posición sale de la hora, así no hace falta guardar ni sincronizar nada.
+// Funciones puras (sin DOM). Los dibujos están en render/criaturas.ts y los sonidos en audio.ts (voz).
+import { azar, T } from '../mundo/mundo';
+
+export type Voz =
+  | 'rugido' | 'chillido' | 'siseo' | 'mugido' | 'balido' | 'cloqueo' | 'oink' | 'relincho' | 'aullido' | 'gruñido'
+  | 'trino' | 'graznido' | 'bramido' | 'croar' | 'chapoteo' | 'llama' | 'cristal' | 'trueno' | 'zumbido' | 'canto' | 'ladrido' | 'maullido' | 'cacareo' | 'cuac' | 'ulular' | 'chasquido';
+
+export type Habitat = 'tierra' | 'agua' | 'aire';
+export type Categoria = 'granja' | 'mamifero' | 'ave' | 'reptil' | 'marino' | 'insecto';
+export interface DefFauna {
+  nombre: string; plural: string; cat: Categoria; voz: Voz;
+  hab: Habitat;
+  /** Terrenos donde vive de forma salvaje (vacío = solo de granja). */
+  terreno: number[];
+  /** Peso al elegir especie en un terreno (más = más común). */
+  peso: number;
+  /** Se aleja del Rey cuando se acerca. */
+  huye: boolean;
+  /** Botín al cazarlo con E (null = no se puede cazar). */
+  caza: { comida: number; oro?: number } | null;
+  /** Tamaño aproximado en casillas (para la sombra y la distancia de caza). */
+  tam: number;
+  desc: string;
+}
+
+const A = (nombre: string, plural: string, cat: Categoria, voz: Voz, hab: Habitat, terreno: number[], peso: number, huye: boolean, caza: DefFauna['caza'], tam: number, desc: string): DefFauna =>
+  ({ nombre, plural, cat, voz, hab, terreno, peso, huye, caza, tam, desc });
+const { PRADERA: PR, BOSQUE: BO, SELVA: SE, COLINA: CO, MONTANA: MO, CUMBRE: CU, DESIERTO: DE, SABANA: SA, TUNDRA: TU, CIENAGA: CI, VOLCAN: VO, ARENA: AR, COSTA: CT, LAGO: LA, RIO: RI, PROFUNDO: PF } = T;
+
+/** Todos los animales (de granja y salvajes). La clave es el id del sprite (render/criaturas.ts). */
+export const FAUNA = {
+  // ---- granja ----
+  gallina: A('Gallina', 'gallinas', 'granja', 'cloqueo', 'tierra', [], 0, false, null, 0.6, 'Pone huevos todo el día.'),
+  gallo: A('Gallo', 'gallos', 'granja', 'cacareo', 'tierra', [], 0, false, null, 0.7, 'Despierta a toda la granja.'),
+  pato: A('Pato', 'patos', 'granja', 'cuac', 'tierra', [], 0, false, null, 0.6, 'Siempre va en fila.'),
+  ganso: A('Ganso', 'gansos', 'granja', 'graznido', 'tierra', [], 0, false, null, 0.8, 'Mejor vigilante que un perro.'),
+  oveja: A('Oveja', 'ovejas', 'granja', 'balido', 'tierra', [], 0, false, null, 0.9, 'Lana para vender.'),
+  cabra: A('Cabra', 'cabras', 'granja', 'balido', 'tierra', [], 0, false, null, 0.9, 'Sube a todas partes.'),
+  cerdo: A('Cerdo', 'cerdos', 'granja', 'oink', 'tierra', [], 0, false, null, 0.9, 'Se come lo que sobra.'),
+  vaca: A('Vaca', 'vacas', 'granja', 'mugido', 'tierra', [], 0, false, null, 1.4, 'Leche y queso para todos.'),
+  caballo: A('Caballo', 'caballos', 'granja', 'relincho', 'tierra', [], 0, false, null, 1.5, 'Tira de los carros.'),
+  burro: A('Burro', 'burros', 'granja', 'relincho', 'tierra', [], 0, false, null, 1.1, 'Terco pero fiel.'),
+  perro: A('Perro', 'perros', 'granja', 'ladrido', 'tierra', [], 0, false, null, 0.8, 'Guarda la granja de los saqueadores.'),
+  gato: A('Gato', 'gatos', 'granja', 'maullido', 'tierra', [], 0, false, null, 0.6, 'Caza a los ratones del almacén.'),
+  // ---- pradera y bosque ----
+  conejo: A('Conejo', 'conejos', 'mamifero', 'chasquido', 'tierra', [PR, BO, CO], 5, true, { comida: 12 }, 0.5, 'Rápido y asustadizo.'),
+  ciervo: A('Ciervo', 'ciervos', 'mamifero', 'bramido', 'tierra', [PR, BO], 3, true, { comida: 45, oro: 5 }, 1.4, 'Elegante, con grandes astas.'),
+  lobo: A('Lobo', 'lobos', 'mamifero', 'aullido', 'tierra', [PR, BO, TU], 2, true, { comida: 30, oro: 12 }, 1.0, 'Caza en manada y aúlla a la luna.'),
+  zorro: A('Zorro', 'zorros', 'mamifero', 'chasquido', 'tierra', [PR, BO, CO], 3, true, { comida: 15, oro: 10 }, 0.7, 'Listo y de cola frondosa.'),
+  caballo_salvaje: A('Caballo salvaje', 'caballos salvajes', 'mamifero', 'relincho', 'tierra', [PR, SA], 2, true, { comida: 50 }, 1.5, 'Libre como el viento.'),
+  bisonte: A('Bisonte', 'bisontes', 'mamifero', 'bramido', 'tierra', [PR], 2, true, { comida: 90, oro: 10 }, 1.6, 'Una mole peluda.'),
+  jabali: A('Jabalí', 'jabalíes', 'mamifero', 'gruñido', 'tierra', [BO, SE], 3, true, { comida: 50, oro: 5 }, 1.0, 'Embiste si se le molesta.'),
+  oso: A('Oso pardo', 'osos pardos', 'mamifero', 'gruñido', 'tierra', [BO, CO, MO], 1, true, { comida: 100, oro: 30 }, 1.6, 'Fuerte y hambriento.'),
+  ardilla: A('Ardilla', 'ardillas', 'mamifero', 'chasquido', 'tierra', [BO], 4, true, { comida: 8 }, 0.4, 'Guarda bellotas para el invierno.'),
+  buho: A('Búho', 'búhos', 'ave', 'ulular', 'aire', [BO, TU], 2, true, { comida: 10 }, 0.6, 'Vigila de noche.'),
+  mariposa: A('Mariposa', 'mariposas', 'insecto', 'zumbido', 'aire', [PR, SE, BO], 4, false, null, 0.3, 'Colores sobre las flores.'),
+  // ---- selva ----
+  jaguar: A('Jaguar', 'jaguares', 'mamifero', 'gruñido', 'tierra', [SE], 1, true, { comida: 70, oro: 40 }, 1.2, 'Cazador silencioso de manchas.'),
+  mono: A('Mono', 'monos', 'mamifero', 'chillido', 'tierra', [SE], 4, true, { comida: 20 }, 0.7, 'Salta de rama en rama.'),
+  loro: A('Loro', 'loros', 'ave', 'trino', 'aire', [SE], 4, true, { comida: 8, oro: 8 }, 0.5, 'Repite lo que oye.'),
+  tapir: A('Tapir', 'tapires', 'mamifero', 'chillido', 'tierra', [SE], 2, true, { comida: 60 }, 1.2, 'Tímido, con trompa corta.'),
+  serpiente: A('Serpiente', 'serpientes', 'reptil', 'siseo', 'tierra', [SE, DE, CI], 3, true, { comida: 14 }, 0.9, 'Silba entre la maleza.'),
+  rana: A('Rana', 'ranas', 'reptil', 'croar', 'tierra', [SE, CI], 4, true, { comida: 6 }, 0.3, 'Croa al caer la tarde.'),
+  // ---- sabana ----
+  cebra: A('Cebra', 'cebras', 'mamifero', 'relincho', 'tierra', [SA], 4, true, { comida: 60 }, 1.4, 'Rayas que confunden al enemigo.'),
+  jirafa: A('Jirafa', 'jirafas', 'mamifero', 'bramido', 'tierra', [SA], 2, true, { comida: 90, oro: 15 }, 2.0, 'La más alta del mundo.'),
+  leon: A('León', 'leones', 'mamifero', 'rugido', 'tierra', [SA], 1, true, { comida: 90, oro: 60 }, 1.5, 'El rey de la sabana.'),
+  elefante: A('Elefante', 'elefantes', 'mamifero', 'bramido', 'tierra', [SA], 1, true, { comida: 150, oro: 80 }, 2.2, 'Colmillos de marfil.'),
+  avestruz: A('Avestruz', 'avestruces', 'ave', 'graznido', 'tierra', [SA, DE], 2, true, { comida: 40, oro: 10 }, 1.3, 'No vuela, pero corre mucho.'),
+  hiena: A('Hiena', 'hienas', 'mamifero', 'aullido', 'tierra', [SA], 2, true, { comida: 30 }, 1.0, 'Su risa pone los pelos de punta.'),
+  antilope: A('Antílope', 'antílopes', 'mamifero', 'bramido', 'tierra', [SA], 4, true, { comida: 40 }, 1.2, 'Salta como un resorte.'),
+  // ---- desierto ----
+  camello: A('Camello', 'camellos', 'mamifero', 'bramido', 'tierra', [DE], 3, true, { comida: 70, oro: 20 }, 1.5, 'Cruza el desierto sin beber.'),
+  escorpion: A('Escorpión', 'escorpiones', 'insecto', 'chasquido', 'tierra', [DE], 3, true, { comida: 6, oro: 6 }, 0.4, 'Cola con aguijón.'),
+  buitre: A('Buitre', 'buitres', 'ave', 'graznido', 'aire', [DE, SA], 2, true, { comida: 15 }, 0.9, 'Da vueltas esperando.'),
+  lagartija: A('Lagartija', 'lagartijas', 'reptil', 'chasquido', 'tierra', [DE, CO], 4, true, { comida: 4 }, 0.3, 'Toma el sol sobre las rocas.'),
+  fenec: A('Zorro del desierto', 'zorros del desierto', 'mamifero', 'chasquido', 'tierra', [DE], 2, true, { comida: 12, oro: 10 }, 0.6, 'Orejas enormes.'),
+  // ---- montaña ----
+  cabra_montes: A('Cabra montés', 'cabras monteses', 'mamifero', 'balido', 'tierra', [CO, MO, CU], 4, true, { comida: 50 }, 1.0, 'Trepa por riscos imposibles.'),
+  aguila: A('Águila', 'águilas', 'ave', 'chillido', 'aire', [MO, CU, CO], 3, true, { comida: 15, oro: 20 }, 1.0, 'Domina las cumbres.'),
+  marmota: A('Marmota', 'marmotas', 'mamifero', 'chillido', 'tierra', [CO, MO], 3, true, { comida: 14 }, 0.5, 'Silba si ve peligro.'),
+  condor: A('Cóndor', 'cóndores', 'ave', 'graznido', 'aire', [MO, CU], 1, true, { comida: 20, oro: 30 }, 1.3, 'Alas de tres metros.'),
+  // ---- frío ----
+  reno: A('Reno', 'renos', 'mamifero', 'bramido', 'tierra', [TU], 4, true, { comida: 55, oro: 5 }, 1.3, 'Astas enormes sobre la nieve.'),
+  zorro_artico: A('Zorro ártico', 'zorros árticos', 'mamifero', 'chasquido', 'tierra', [TU], 3, true, { comida: 12, oro: 15 }, 0.6, 'Blanco como la nieve.'),
+  mamut: A('Mamut', 'mamuts', 'mamifero', 'bramido', 'tierra', [TU], 1, true, { comida: 160, oro: 100 }, 2.3, 'Gigante peludo de la era del hielo.'),
+  oso_polar: A('Oso polar', 'osos polares', 'mamifero', 'gruñido', 'tierra', [TU], 1, true, { comida: 110, oro: 40 }, 1.7, 'Rey del hielo.'),
+  pinguino: A('Pingüino', 'pingüinos', 'ave', 'graznido', 'tierra', [TU, AR], 3, true, { comida: 10 }, 0.6, 'Camina como un caballero.'),
+  // ---- ciénaga, costa y agua dulce ----
+  cocodrilo: A('Cocodrilo', 'cocodrilos', 'reptil', 'siseo', 'tierra', [CI], 2, true, { comida: 80, oro: 50 }, 1.8, 'Acecha medio sumergido.'),
+  garza: A('Garza', 'garzas', 'ave', 'graznido', 'tierra', [CI, AR], 3, true, { comida: 10 }, 0.9, 'Inmóvil en la orilla.'),
+  libelula: A('Libélula', 'libélulas', 'insecto', 'zumbido', 'aire', [CI, SE], 4, false, null, 0.3, 'Destellos sobre el agua.'),
+  cangrejo: A('Cangrejo', 'cangrejos', 'marino', 'chasquido', 'tierra', [AR], 5, true, { comida: 10 }, 0.4, 'Camina de lado.'),
+  gaviota: A('Gaviota', 'gaviotas', 'ave', 'graznido', 'aire', [AR], 5, true, { comida: 6 }, 0.6, 'Siempre quiere tu comida.'),
+  tortuga: A('Tortuga', 'tortugas', 'reptil', 'siseo', 'tierra', [AR], 2, true, { comida: 40, oro: 15 }, 0.8, 'Lenta y longeva.'),
+  foca: A('Foca', 'focas', 'marino', 'bramido', 'tierra', [AR, TU], 2, true, { comida: 50, oro: 10 }, 1.1, 'Aplaude con las aletas.'),
+  nutria: A('Nutria', 'nutrias', 'mamifero', 'chillido', 'agua', [LA, RI], 3, true, { comida: 14, oro: 12 }, 0.6, 'Juega con una piedra.'),
+  castor: A('Castor', 'castores', 'mamifero', 'chapoteo', 'agua', [RI, LA], 2, true, { comida: 25, oro: 12 }, 0.7, 'Construye diques.'),
+  pez: A('Pez', 'peces', 'marino', 'chapoteo', 'agua', [LA, RI, CT, PF], 6, true, { comida: 10 }, 0.5, 'Brilla bajo el agua.'),
+  // ---- mar ----
+  delfin: A('Delfín', 'delfines', 'marino', 'chillido', 'agua', [CT, PF], 3, false, null, 1.2, 'Salta junto a los barcos.'),
+  ballena: A('Ballena', 'ballenas', 'marino', 'bramido', 'agua', [PF], 1, false, null, 3.0, 'Su canto se oye a leguas.'),
+  tiburon: A('Tiburón', 'tiburones', 'marino', 'chapoteo', 'agua', [PF, CT], 2, true, { comida: 60, oro: 40 }, 1.6, 'Su aleta corta el agua.'),
+  medusa: A('Medusa', 'medusas', 'marino', 'chapoteo', 'agua', [CT, PF], 3, false, null, 0.6, 'Flota y brilla.'),
+  // ---- volcán y cuevas ----
+  salamandra: A('Salamandra de fuego', 'salamandras de fuego', 'reptil', 'llama', 'tierra', [VO], 4, true, { comida: 10, oro: 25 }, 0.6, 'Vive sobre la lava.'),
+  murcielago: A('Murciélago', 'murciélagos', 'mamifero', 'chillido', 'aire', [VO, CO, MO], 3, true, { comida: 5 }, 0.5, 'Sale al caer la noche.'),
+} satisfies Record<string, DefFauna>;
+export type IdFauna = keyof typeof FAUNA;
+export const IDS_FAUNA = Object.keys(FAUNA) as IdFauna[];
+/** Animales de granja, en el orden en que van llegando a tus granjas. */
+export const ANIMALES_GRANJA: IdFauna[] = ['gallina', 'oveja', 'vaca', 'cerdo', 'cabra', 'pato', 'caballo', 'gallo', 'burro', 'ganso', 'perro', 'gato'];
+export const SALVAJES = IDS_FAUNA.filter((id) => FAUNA[id].terreno.length > 0);
+
+// ---------------- Granja: cuántos animales y qué dan ----------------
+/** Lo que da cada animal de granja por minuto (la eficiencia del edificio ya cuenta aparte). */
+export const PRODUCE_GRANJA: Partial<Record<IdFauna, { comida?: number; oro?: number; defensa?: number }>> = {
+  gallina: { comida: 0.5 }, gallo: { comida: 0.2 }, pato: { comida: 0.5 }, ganso: { comida: 0.5, defensa: 1 },
+  oveja: { comida: 0.5, oro: 0.4 }, cabra: { comida: 0.8 }, cerdo: { comida: 1 }, vaca: { comida: 1.4 },
+  caballo: { oro: 0.5 }, burro: { oro: 0.3, comida: 0.2 }, perro: { defensa: 3 }, gato: { oro: 0.3 },
+};
+export const MAX_ANIMALES_GRANJA = 12;
+/** Animales que tiene una granja de ese nivel y era: 2 de base, +2 por nivel y +1 por era. */
+export const numAnimales = (nivel: number, era: number) => Math.min(MAX_ANIMALES_GRANJA, 2 + 2 * (nivel - 1) + (era - 1));
+/** Los animales de una granja (siempre los mismos para la misma granja: id estable). */
+export function animalesDe(idEdificio: number, nivel: number, era: number): IdFauna[] {
+  const n = numAnimales(nivel, era);
+  // se baraja el orden de llegada un poco por granja para que no todas tengan lo mismo
+  const lista = ANIMALES_GRANJA.slice(0, Math.min(ANIMALES_GRANJA.length, 3 + n));
+  return lista
+    .map((id, i) => ({ id, k: azar(idEdificio, i, 8801) + (i < 3 ? -1 : 0) }))
+    .sort((a, b) => a.k - b.k)
+    .slice(0, n)
+    .map((a) => a.id);
+}
+export interface Ganaderia { comida: number; oro: number; defensa: number; animales: number }
+/** Lo que dan todos los animales de tus granjas terminadas (por minuto; la defensa es fija). */
+export function ganaderia(granjas: { id: number; nivel: number }[], era: number): Ganaderia {
+  const g: Ganaderia = { comida: 0, oro: 0, defensa: 0, animales: 0 };
+  for (const b of granjas) for (const id of animalesDe(b.id, b.nivel, era)) {
+    const p = PRODUCE_GRANJA[id];
+    g.animales++;
+    if (!p) continue;
+    g.comida += p.comida ?? 0; g.oro += p.oro ?? 0; g.defensa += p.defensa ?? 0;
+  }
+  return g;
+}
+
+// ---------------- Paseo (posición a partir de la hora) ----------------
+export interface Paseo { x: number; y: number; flip: boolean; mueve: boolean }
+/** Posición de un animal que pasea alrededor de (hx, hy) con un radio: sin estado, solo hora + semilla. */
+export function paseo(hx: number, hy: number, semilla: number, ms: number, radio: number, ritmo = 1): Paseo {
+  const t = (ms / 1000) * 0.18 * ritmo;
+  const f1 = 0.6 + azar(semilla, 1, 8811) * 0.9, f2 = 0.6 + azar(semilla, 2, 8812) * 0.9;
+  const p1 = azar(semilla, 3, 8813) * 6.28, p2 = azar(semilla, 4, 8814) * 6.28;
+  const pos = (u: number) => [hx + Math.sin(u * f1 + p1) * radio, hy + Math.sin(u * f2 + p2) * radio * 0.75] as const;
+  const [x, y] = pos(t), [x2, y2] = pos(t + 0.05);
+  const dx = x2 - x, dy = y2 - y;
+  // se para a ratos: mientras el seno de otra onda es alto, se queda quieto un momento (el tiempo no avanza)
+  const parado = Math.sin(t * 0.9 + semilla) > 0.55;
+  return { x, y, flip: dx < 0, mueve: !parado && Math.hypot(dx, dy) > 0.0004 };
+}
+
+// ---------------- Fauna salvaje por el mapa ----------------
+export const CELDA_FAUNA = 11;
+export interface Salvaje { clave: string; id: IdFauna; x: number; y: number; semilla: number }
+/** Elige especie para un terreno según pesos (null si ninguna vive ahí). */
+export function especieSalvaje(tipo: number, r: number): IdFauna | null {
+  const c = SALVAJES.filter((id) => FAUNA[id].terreno.includes(tipo));
+  const total = c.reduce((a, id) => a + FAUNA[id].peso, 0);
+  if (!total) return null;
+  let u = r * total;
+  for (const id of c) { u -= FAUNA[id].peso; if (u <= 0) return id; }
+  return c[c.length - 1];
+}
+/** Densidad por terreno (probabilidad de que una celda tenga animales). */
+const DENSIDAD: Record<number, number> = { [PR]: 0.55, [BO]: 0.55, [SE]: 0.6, [SA]: 0.6, [DE]: 0.3, [CO]: 0.4, [MO]: 0.3, [CU]: 0.15, [TU]: 0.35, [CI]: 0.5, [VO]: 0.2, [AR]: 0.45, [LA]: 0.5, [RI]: 0.4, [CT]: 0.4, [PF]: 0.22 };
+/** Animales salvajes de la zona: 1 o 2 por celda, siempre los mismos. `cazados` = claves cazadas (y hasta cuándo). */
+export function salvajesEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number, cazados?: { get(clave: string): number | undefined }, ahora = 0): Salvaje[] {
+  const out: Salvaje[] = [];
+  for (let j = Math.floor(y0 / CELDA_FAUNA); j <= Math.floor(y1 / CELDA_FAUNA); j++)
+    for (let i = Math.floor(x0 / CELDA_FAUNA); i <= Math.floor(x1 / CELDA_FAUNA); i++) {
+      const n = azar(i, j, 8821) > 0.78 ? 2 : 1;
+      for (let k = 0; k < n; k++) {
+        const hx = i * CELDA_FAUNA + 1 + azar(i, j, 8822 + k) * (CELDA_FAUNA - 2), hy = j * CELDA_FAUNA + 1 + azar(i, j, 8830 + k) * (CELDA_FAUNA - 2);
+        const t = tipoEn(Math.floor(hx), Math.floor(hy));
+        if (azar(i, j, 8840 + k) > (DENSIDAD[t] ?? 0)) continue;
+        const id = especieSalvaje(t, azar(i, j, 8850 + k));
+        if (!id) continue;
+        const clave = `f${i},${j},${k}`;
+        if (cazados && (cazados.get(clave) ?? 0) > ahora) continue;
+        out.push({ clave, id, x: hx, y: hy, semilla: i * 131 + j * 17 + k });
+      }
+    }
+  return out;
+}
+/** Radio del paseo de un animal salvaje según su hábitat. */
+export const radioPaseo = (id: IdFauna) => (FAUNA[id].hab === 'aire' ? 4.5 : FAUNA[id].hab === 'agua' ? 3 : 2.2);
+/** Hasta dónde se aparta del Rey un animal asustadizo: devuelve el desplazamiento (en casillas) a sumar a su posición. */
+export function huida(ax: number, ay: number, rx: number, ry: number, huye: boolean): { dx: number; dy: number } {
+  if (!huye) return { dx: 0, dy: 0 };
+  const d = Math.hypot(ax - rx, ay - ry);
+  const ALCANCE = 7;
+  if (d >= ALCANCE || d < 0.001) return { dx: 0, dy: 0 };
+  const f = ((ALCANCE - d) / ALCANCE) * 5; // hasta 5 casillas de empuje
+  return { dx: ((ax - rx) / d) * f, dy: ((ay - ry) / d) * f };
+}
+export const DIST_CAZA = 3.6; // casillas: el Rey caza a distancia (los asustadizos nunca se dejan acercar más de ~2,5)
+export const REAPARECE_MS = 10 * 60 * 1000;
+export const textoCaza = (id: IdFauna) => {
+  const c = FAUNA[id].caza;
+  return c ? `${c.comida} de comida${c.oro ? ` y ${c.oro} de oro` : ''}` : '';
+};

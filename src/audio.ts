@@ -1,3 +1,4 @@
+import type { Voz } from './juego/fauna';
 // Sonido: efectos con Web Audio (Kenney, CC0) y música en streaming (RandomMind, CC0). Créditos en public/CREDITOS.txt.
 // Los navegadores no dejan sonar nada hasta el primer clic: desbloquear() se llama al pulsar «Jugar».
 const BASE = './'; // vite base './': rutas relativas a la página
@@ -73,6 +74,85 @@ export function sonar(e: Efecto, vol = 1, minMs = 60) {
   g.gain.value = vol * (GANANCIA[e] ?? 1);
   src.connect(g).connect(salida);
   src.start();
+}
+
+
+// ---------------- v1.1: voces de criaturas (sintetizadas con Web Audio: sin archivos, sin licencias) ----------------
+interface DefVoz {
+  tipo?: OscillatorType; f0: number; f1?: number; f2?: number; dur: number;
+  vib?: [number, number]; // [Hz, profundidad en Hz]
+  trem?: [number, number]; // [Hz, profundidad 0-1]
+  ruido?: number; // 0 = solo tono, 1 = solo ruido
+  filtro?: [BiquadFilterType, number, number?];
+  pulsos?: number; sep?: number; ataque?: number; vol?: number;
+}
+const VOCES: Record<Voz, DefVoz> = {
+  rugido: { tipo: 'sawtooth', f0: 110, f1: 45, dur: 0.95, vib: [9, 6], ruido: 0.35, filtro: ['lowpass', 700], ataque: 0.05, vol: 0.9 },
+  chillido: { tipo: 'sawtooth', f0: 1800, f1: 900, dur: 0.35, vib: [30, 60], ruido: 0.1, filtro: ['bandpass', 1800, 2], vol: 0.5 },
+  siseo: { f0: 100, dur: 0.7, ruido: 1, filtro: ['highpass', 3500], ataque: 0.12, vol: 0.45 },
+  mugido: { tipo: 'sawtooth', f0: 140, f1: 105, dur: 1, vib: [5, 4], filtro: ['lowpass', 520], ataque: 0.1, vol: 0.8 },
+  balido: { tipo: 'sawtooth', f0: 380, f1: 320, dur: 0.6, trem: [28, 0.5], filtro: ['bandpass', 900, 1.5], vol: 0.6 },
+  cloqueo: { tipo: 'square', f0: 520, f1: 700, dur: 0.07, pulsos: 3, sep: 0.11, filtro: ['bandpass', 900, 1.5], vol: 0.35 },
+  cacareo: { tipo: 'sawtooth', f0: 600, f1: 1200, dur: 0.5, vib: [20, 80], filtro: ['bandpass', 1400, 1.2], vol: 0.5 },
+  cuac: { tipo: 'square', f0: 380, f1: 300, dur: 0.12, pulsos: 2, sep: 0.15, ruido: 0.2, filtro: ['bandpass', 800, 1.5], vol: 0.45 },
+  oink: { tipo: 'square', f0: 220, f1: 140, dur: 0.25, pulsos: 2, sep: 0.2, ruido: 0.25, filtro: ['lowpass', 900], vol: 0.55 },
+  relincho: { tipo: 'sawtooth', f0: 450, f1: 420, f2: 950, dur: 0.9, vib: [12, 25], filtro: ['bandpass', 1100, 1.2], vol: 0.55 },
+  aullido: { tipo: 'sine', f0: 330, f1: 380, f2: 620, dur: 1.4, vib: [6, 10], ataque: 0.2, vol: 0.55 },
+  gruñido: { tipo: 'sawtooth', f0: 75, f1: 55, dur: 0.6, ruido: 0.4, trem: [22, 0.4], filtro: ['lowpass', 500], vol: 0.8 },
+  trino: { tipo: 'sine', f0: 2400, f1: 3400, dur: 0.07, pulsos: 4, sep: 0.09, vol: 0.3 },
+  graznido: { tipo: 'square', f0: 330, f1: 250, dur: 0.14, pulsos: 2, sep: 0.18, ruido: 0.3, filtro: ['bandpass', 700, 1.2], vol: 0.45 },
+  bramido: { tipo: 'sawtooth', f0: 260, f1: 170, dur: 1, vib: [4, 6], ruido: 0.25, filtro: ['lowpass', 900], ataque: 0.08, vol: 0.7 },
+  croar: { tipo: 'square', f0: 140, f1: 110, dur: 0.08, pulsos: 3, sep: 0.1, filtro: ['lowpass', 600], vol: 0.4 },
+  chapoteo: { f0: 100, dur: 0.35, ruido: 1, filtro: ['bandpass', 1200, 1], vol: 0.5 },
+  llama: { tipo: 'sawtooth', f0: 60, f1: 45, dur: 0.9, ruido: 0.85, filtro: ['lowpass', 500], ataque: 0.1, vol: 0.9 },
+  cristal: { tipo: 'sine', f0: 2093, f1: 3136, dur: 0.5, pulsos: 2, sep: 0.14, vol: 0.3 },
+  trueno: { tipo: 'sawtooth', f0: 45, f1: 30, dur: 1.2, ruido: 0.8, filtro: ['lowpass', 250], ataque: 0.04, vol: 1 },
+  zumbido: { tipo: 'sawtooth', f0: 220, f1: 240, dur: 0.5, trem: [40, 0.8], filtro: ['bandpass', 800, 1], vol: 0.2 },
+  canto: { tipo: 'sine', f0: 700, f1: 1500, dur: 0.9, vib: [8, 40], ataque: 0.05, vol: 0.45 },
+  ladrido: { tipo: 'sawtooth', f0: 300, f1: 180, dur: 0.1, pulsos: 2, sep: 0.16, ruido: 0.2, filtro: ['bandpass', 800, 1.2], vol: 0.6 },
+  maullido: { tipo: 'sine', f0: 500, f1: 600, f2: 900, dur: 0.6, vib: [7, 15], filtro: ['bandpass', 1200, 1], vol: 0.45 },
+  ulular: { tipo: 'sine', f0: 400, f1: 330, dur: 0.3, pulsos: 2, sep: 0.35, vol: 0.4 },
+  chasquido: { f0: 100, dur: 0.08, pulsos: 2, sep: 0.08, ruido: 1, filtro: ['highpass', 3000], vol: 0.35 },
+};
+let ruidoBuf: AudioBuffer | null = null;
+const ultimaVoz = new Map<Voz, number>();
+/** Voz de una criatura. `vol` baja con la distancia; `minMs` evita que la misma voz se amontone. */
+export function voz(v: Voz, vol = 1, minMs = 500) {
+  if (!ac || !salida || opciones.efectos <= 0 || vol <= 0.02) return;
+  const ahora = performance.now();
+  if (ahora - (ultimaVoz.get(v) ?? 0) < minMs) return;
+  ultimaVoz.set(v, ahora);
+  const d = VOCES[v];
+  if (!ruidoBuf) { ruidoBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const dat = ruidoBuf.getChannelData(0); for (let i = 0; i < dat.length; i++) dat[i] = Math.random() * 2 - 1; }
+  const afin = 0.94 + Math.random() * 0.12; // cada animal suena un poco distinto
+  for (let k = 0; k < (d.pulsos ?? 1); k++) {
+    const t0 = ac.currentTime + k * (d.sep ?? 0), dur = d.dur, ata = Math.min(d.ataque ?? 0.01, dur * 0.4);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * (d.vol ?? 0.5)), t0 + ata);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    let ultimo: AudioNode = g;
+    if (d.trem) { const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = d.trem[0]; lg.gain.value = d.trem[1] * 0.5; const base = ac.createGain(); base.gain.value = 1 - d.trem[1] * 0.5; lfo.connect(lg).connect(base.gain); g.connect(base); ultimo = base; lfo.start(t0); lfo.stop(t0 + dur + 0.05); }
+    ultimo.connect(salida);
+    let entrada: AudioNode = g;
+    if (d.filtro) { const f = ac.createBiquadFilter(); f.type = d.filtro[0]; f.frequency.value = d.filtro[1]; f.Q.value = d.filtro[2] ?? 0.7; f.connect(g); entrada = f; }
+    const tono = (d.ruido ?? 0) < 1, mezcla = d.ruido ?? 0;
+    if (tono) {
+      const o = ac.createOscillator(); o.type = d.tipo ?? 'sine';
+      const f0 = d.f0 * afin, f1 = (d.f1 ?? d.f0) * afin;
+      o.frequency.setValueAtTime(f0, t0);
+      if (d.f2) { o.frequency.exponentialRampToValueAtTime(d.f2 * afin, t0 + dur * 0.5); o.frequency.exponentialRampToValueAtTime(f1, t0 + dur); }
+      else o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+      if (d.vib) { const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = d.vib[0]; lg.gain.value = d.vib[1]; lfo.connect(lg).connect(o.frequency); lfo.start(t0); lfo.stop(t0 + dur + 0.05); }
+      const og = ac.createGain(); og.gain.value = 1 - mezcla * 0.6; o.connect(og).connect(entrada);
+      o.start(t0); o.stop(t0 + dur + 0.05);
+    }
+    if (mezcla > 0) {
+      const n = ac.createBufferSource(); n.buffer = ruidoBuf; n.loop = true;
+      const ng = ac.createGain(); ng.gain.value = mezcla; n.connect(ng).connect(entrada);
+      n.start(t0); n.stop(t0 + dur + 0.05);
+    }
+  }
 }
 
 export function volumenEfectos(v: number) {

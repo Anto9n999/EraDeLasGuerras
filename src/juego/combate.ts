@@ -10,7 +10,9 @@ import type { Especie, Nido } from './bestias';
 
 export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' | 'raptor' | 'jefe' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo'
   | 'espadachin' | 'ballestero' | 'ariete' | 'granadero' | 'anquilosaurio' | 'catapulta' | 'artilleria' | 'mecha' | 'jinete_wyvern' | 'ornitoptero' | 'coche_blindado' | 'submarino' | 'fortaleza' | 'mosquetero' | 'automata' | 'fusilero' | 'tanque' | 'dirigible' | 'dragon'
-  | 'bruto' | 'chaman' | 'varano' | 'wyvern' | 'pirata' | 'dragon_ancestral' | 'kraken' | 'leviatan' | 'heroe_general' | 'heroe_domadora' | 'heroe_inventor';
+  | 'bruto' | 'chaman' | 'varano' | 'wyvern' | 'pirata' | 'dragon_ancestral' | 'kraken' | 'leviatan' | 'heroe_general' | 'heroe_domadora' | 'heroe_inventor'
+  | 'trex' | 'estegosaurio' | 'braquiosaurio' | 'espinosaurio' | 'camaleon' | 'varano_gigante' | 'wyvern_cresta' | 'dragon_fuego' | 'dragon_hielo'
+  | 'dragon_marino' | 'dragon_tormenta' | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera';
 export type Bando = 'rey' | 'horda' | 'salvaje';
 export interface DefU {
   nombre: string; desc: string; vida: number; ataque: number; alcance: number; vel: number; cd: number;
@@ -36,6 +38,23 @@ export const DEFU: Record<TipoU, DefU> = {
   iguana: { nombre: 'Iguana gigante', desc: 'Escamas duras.', vida: 95, ataque: 8, alcance: 1.2, vel: 3.8, cd: 1.2, fuerte: ['saqueador', 'jefe'] },
   triceratops: { nombre: 'Triceratops', desc: 'Embiste.', vida: 190, ataque: 13, alcance: 1.5, vel: 3.2, cd: 1.6, fuerte: ['lancero', 'saqueador', 'jinete'], montura: true },
   pterodactilo: { nombre: 'Pterodáctilo', desc: 'Ataca desde el aire.', vida: 42, ataque: 7, alcance: 1.3, vel: 7.5, cd: 0.9, fuerte: ['hondero', 'lanzador'], vuela: true },
+  // --- v1.1: bestias nuevas (salvajes y domesticables) ---
+  trex: { nombre: 'Tiranosaurio', desc: 'Mandíbulas que parten huesos.', vida: 520, ataque: 34, alcance: 1.8, vel: 3.6, cd: 1.5, fuerte: ['jinete', 'lancero', 'espadachin'] },
+  estegosaurio: { nombre: 'Estegosaurio', desc: 'Cola de púas.', vida: 380, ataque: 17, alcance: 1.6, vel: 2.8, cd: 1.5, fuerte: ['saqueador', 'jinete', 'raptor'] },
+  braquiosaurio: { nombre: 'Braquiosaurio', desc: 'Un gigante de cuello largo.', vida: 900, ataque: 12, alcance: 2.4, vel: 2.2, cd: 2, fuerte: ['saqueador', 'bruto'] },
+  espinosaurio: { nombre: 'Espinosaurio', desc: 'Cazador de pantanos.', vida: 450, ataque: 28, alcance: 1.7, vel: 4.2, cd: 1.2, fuerte: ['lancero', 'hondero'] },
+  camaleon: { nombre: 'Camaleón', desc: 'Dispara la lengua desde lejos.', vida: 40, ataque: 8, alcance: 3.5, vel: 4.4, cd: 1.4, distancia: true, fuerte: ['lanzador', 'hondero'] },
+  varano_gigante: { nombre: 'Varano gigante', desc: 'Mordisco venenoso.', vida: 130, ataque: 15, alcance: 1.3, vel: 4.8, cd: 1, fuerte: ['hondero', 'ballestero'] },
+  wyvern_cresta: { nombre: 'Wyvern de cresta', desc: 'Dragón menor alado.', vida: 320, ataque: 28, alcance: 1.5, vel: 7, cd: 1.2, vuela: true, fuerte: ['mosquetero', 'tanque'] },
+  dragon_fuego: { nombre: 'Dragón de fuego', desc: 'Aliento de fuego.', vida: 1400, ataque: 55, alcance: 5, vel: 5.5, cd: 1.8, distancia: true, vuela: true },
+  dragon_hielo: { nombre: 'Dragón de hielo', desc: 'Aliento helado.', vida: 1300, ataque: 46, alcance: 5, vel: 5.2, cd: 1.8, distancia: true, vuela: true },
+  dragon_marino: { nombre: 'Dragón marino', desc: 'Chorro de agua a presión.', vida: 1500, ataque: 44, alcance: 4.5, vel: 4.8, cd: 1.8, distancia: true },
+  dragon_tormenta: { nombre: 'Dragón de tormenta', desc: 'Lanza rayos.', vida: 1200, ataque: 52, alcance: 5, vel: 6.2, cd: 1.6, distancia: true, vuela: true },
+  grifo: { nombre: 'Grifo', desc: 'Garras de águila desde el aire.', vida: 260, ataque: 21, alcance: 1.4, vel: 7.2, cd: 1, vuela: true, fuerte: ['hondero', 'lanzador'] },
+  hidra: { nombre: 'Hidra', desc: 'Tres cabezas, tres mordiscos.', vida: 700, ataque: 30, alcance: 2.2, vel: 3.2, cd: 1, fuerte: ['lancero', 'espadachin'] },
+  fenix: { nombre: 'Fénix', desc: 'Plumas de fuego.', vida: 300, ataque: 24, alcance: 4, vel: 7, cd: 1.4, distancia: true, vuela: true },
+  manticora: { nombre: 'Mantícora', desc: 'Aguijón envenenado.', vida: 420, ataque: 29, alcance: 1.6, vel: 5.4, cd: 1.1, fuerte: ['jinete', 'raptor'] },
+  quimera: { nombre: 'Quimera', desc: 'León, cabra y serpiente.', vida: 520, ataque: 33, alcance: 1.8, vel: 4.8, cd: 1.2, fuerte: ['saqueador', 'lancero'] },
   // --- Era 2 · Hierro ---
   espadachin: { nombre: 'Espadachín', desc: 'Armadura de hierro y espada: aguanta en primera línea.', vida: 80, ataque: 10, alcance: 1.1, vel: 4, cd: 1, coste: { comida: 45, hierro: 25, oro: 15 }, entreno: 12, era: 2, fuerte: ['saqueador', 'bruto', 'lancero'] },
   ballestero: { nombre: 'Ballestero', desc: 'Dispara virotes que atraviesan escamas. Lento recargando.', vida: 38, ataque: 11, alcance: 6, vel: 4, cd: 1.8, coste: { comida: 35, madera: 40, hierro: 15 }, entreno: 12, era: 2, distancia: true, fuerte: ['jinete', 'raptor', 'varano'] },
@@ -334,7 +353,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   for (const n of nidos) {
     if ((c.arrasados[n.clave] ?? 0) > env.ahora) continue;
     if (dist(n, rey) >= 45 || c.unidades.some((u) => u.nido === n.clave)) continue;
-    const num = B.DEFE[n.especie].manada + n.nivel + (env.migracion ? 2 : 0);
+    const num = Math.min(B.DEFE[n.especie].guardianes ?? 99, B.DEFE[n.especie].manada + n.nivel + (env.migracion ? 2 : 0));
     for (let i = 0; i < num; i++) {
       const a = (i / num) * Math.PI * 2, rareza = B.rarezaSalvaje();
       crear(c, n.especie, 'salvaje', n.x + Math.cos(a) * 2.5, n.y + Math.sin(a) * 2, { nido: n.clave, rareza, mult: B.MULT_RAREZA[rareza] });

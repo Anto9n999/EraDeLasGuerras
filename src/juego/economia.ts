@@ -3,6 +3,7 @@
 import { T } from '../mundo/mundo';
 import * as TC from './tecnologia';
 import { multProduccion, multAlmacen, bonoVentaMercado } from './mejorasEra';
+import { ganaderia } from './fauna';
 import type { Investigacion, IdTec } from './tecnologia';
 
 export type Recurso = 'comida' | 'madera' | 'piedra' | 'hierro' | 'carbon' | 'cobre' | 'laton' | 'eter' | 'oro';
@@ -288,6 +289,8 @@ export function motivoNoEdificio(e: Economia, tipo: TipoEd, nivelCastillo = 99):
   return null;
 }
 
+/** Lo que dan los animales de tus granjas (comida y oro por minuto, defensa fija). */
+export const ganaderiaDe = (e: Economia) => ganaderia(e.edificios.filter((b) => b.tipo === 'granja' && activo(b)).map((b) => ({ id: b.id, nivel: b.nivel })), eraDe(e));
 /** Variación neta por minuto de cada recurso. */
 export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
   const t: Record<Recurso, number> = { comida: 0, madera: 0, piedra: 0, hierro: 0, carbon: 0, cobre: 0, laton: 0, eter: 0, oro: 0 };
@@ -304,6 +307,9 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
     if (activo(b) && CARBON_MIN[b.tipo]) t.carbon -= CARBON_MIN[b.tipo]! * b.nivel;
   }
   if ((e.rec.carbon ?? 0) <= 0) for (const b of e.edificios) if (b.tipo === 'fabrica' && activo(b)) t.hierro -= produccionEd(b) * ef * (bono + TC.bonoRecurso(e, 'hierro'));
+  // v1.1: los animales de las granjas dan comida y oro (cada granja terminada tiene los suyos)
+  const gan = ganaderiaDe(e);
+  t.comida += gan.comida * ef; t.oro += gan.oro * ef;
   t.hierro *= 1 + 0.25 * fundi;
   if (t.comida > 0) t.comida *= climaComida;
   t.comida -= e.poblacion * 0.5 + (e.soldados ?? 0) * 0.3 + (e.fieras ?? 0) * 0.4;

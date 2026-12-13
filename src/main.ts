@@ -10,6 +10,8 @@ import * as C from './juego/combate';
 import type { TipoU, Unidad } from './juego/combate';
 import { crearUnidades, spriteU, spriteB, tienda, nido as spriteNido, huevo as spriteHuevo, iconoHuevo } from './render/unidades';
 import * as B from './juego/bestias';
+import * as FA from './juego/fauna';
+import { crearFauna, spriteF } from './render/criaturas';
 import type { Especie, Nido } from './juego/bestias';
 import * as G from './juego/guia';
 import * as A from './audio';
@@ -265,8 +267,9 @@ function miDefensa() {
   const canones = estado.eco.edificios.filter((b) => b.tipo === 'canon' && b.obra <= 0).reduce((a, b) => a + 30 * b.nivel, 0);
   const torresEra = torres.length * ME.defensaTorreEra(E.eraDe(estado.eco));
   const trampas = estado.eco.edificios.filter((b) => b.tipo === 'trampa' && b.obra <= 0).reduce((a, b) => a + 8 * b.nivel, 0);
+  const ganado = E.ganaderiaDe(estado.eco).defensa;
   const reloj = estado.eco.edificios.some((b) => b.tipo === 'reloj' && b.obra <= 0) ? 100 : 0;
-  return Math.round((D.defensaCiudad(c.nivel, torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + trampas + torresEra + reloj + E.defensaMuralla(estado.eco) + E.defensaMaravillas(estado.eco)) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
+  return Math.round((D.defensaCiudad(c.nivel, torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + trampas + torresEra + ganado + reloj + E.defensaMuralla(estado.eco) + E.defensaMaravillas(estado.eco)) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
 }
 function enviarDip(o: Jugador, acc: AccionDip) {
   red.enviar({ tipo: 'dip', para: o.id, texto: '', datos: acc });
@@ -1592,7 +1595,8 @@ function santuariosVisibles() {
   return ET.santuariosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn).filter((z) => (estado.mil.arrasados[z.clave] ?? 0) <= Date.now());
 }
 function voladoresCerca() { const r = estado.rey; return estado.mil.unidades.filter((u) => u.bando === 'rey' && C.DEFU[u.tipo].vuela && Math.hypot(u.x - r.x, u.y - r.y) < 16).length; }
-const monturaVuela = () => B.montura(estado.establo)?.especie === 'pterodactilo';
+const volador = (e: Especie) => e === 'pterodactilo' || !!B.DEFE[e].montura.vuela;
+const monturaVuela = () => { const m = B.montura(estado.establo); return !!m && volador(m.especie); };
 function recogerSantuario() {
   const r = estado.rey;
   const z = santuariosCerca(ET.RADIO_SANTUARIO + 1).sort((a, b) => Math.hypot(a.x - r.x, a.y - r.y) - Math.hypot(b.x - r.x, b.y - r.y))[0];
@@ -2710,6 +2714,7 @@ function dibujar() {
   for (const z of santuariosVisibles()) objs.push({ y: z.y + 0.5, f: () => dibujarSantuario(z) });
   for (const l of leyendasVisibles()) objs.push({ y: l.y + 0.5, f: () => dibujarLeyenda(l) });
   for (const n of nidosVisibles()) objs.push({ y: n.y + 0.6, f: () => dibujarNido(n) });
+  if (cam.s >= 5) for (const a of faunaViva()) objs.push({ y: a.y, f: () => dibujarAnimal(a) });
   for (const k of caravanas) { const p = CO.posicionCaravana(k, Date.now()); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
   if (c) objs.push({ y: c.y + 1.5, f: () => dibujarCastillo(c) });
   if (estado.mil.rey.muerto <= 0) objs.push({ y: estado.rey.y, f: dibujarRey });
@@ -2805,7 +2810,7 @@ function dibujarCastilloAjeno(v: CiudadPublica) {
 }
 
 /** Altura del lomo (fracción del sprite) donde se sienta el Rey. */
-const ASIENTO: Record<Especie, number> = { raptor: 0.5, basilisco: 0.55, iguana: 0.6, triceratops: 0.5, pterodactilo: 0.45 };
+const ASIENTO: Partial<Record<Especie, number>> = { raptor: 0.5, basilisco: 0.55, iguana: 0.6, triceratops: 0.5, pterodactilo: 0.45, trex: 0.62, estegosaurio: 0.5, braquiosaurio: 0.4, espinosaurio: 0.55, camaleon: 0.55, varano_gigante: 0.5, wyvern_cresta: 0.55, dragon_fuego: 0.55, dragon_hielo: 0.55, dragon_marino: 0.55, dragon_tormenta: 0.55, grifo: 0.5, hidra: 0.5, fenix: 0.5, manticora: 0.55, quimera: 0.55 };
 /** Otro rey conectado ahora mismo: su sprite con una capa azul y su nombre. */
 function dibujarOtroRey(o: ReturnType<typeof red.lista>[number]) {
   const s = cam.s;
@@ -2906,7 +2911,7 @@ function dibujarRey() {
     if (nav) { dibujarBarco(rx, ry, k, false); alto = Math.round(3 * k); }
     if (mont && !nav) {
       // la bestia debajo, el Rey sentado encima
-      const vuela = mont.especie === 'pterodactilo';
+      const vuela = volador(mont.especie);
       const fb = vuela ? Math.floor(performance.now() / 160) % 2 : r.moviendo ? Math.floor(r.paso * 1.6) % 2 : 0;
       const bs = spriteB[mont.especie][mont.rareza][fb];
       const sube = vuela ? 6 + Math.sin(performance.now() / 300) * 1.5 : 0;
@@ -2915,7 +2920,7 @@ function dibujarRey() {
       if (reyMiraIzq) ctx.scale(-1, 1);
       ctx.drawImage(bs, Math.round((-bs.width / 2) * k), 0, Math.round(bs.width * k), Math.round(bs.height * k));
       ctx.restore();
-      alto = Math.round((bs.height * ASIENTO[mont.especie] + sube) * k);
+      alto = Math.round((bs.height * (ASIENTO[mont.especie] ?? 0.5) + sube) * k);
     }
     { const a = estado.reino.aspecto; ctx.fillStyle = a.capa; ctx.fillRect(Math.round(rx - 5 * k), Math.round(ry - 9 * k - alto), Math.round(10 * k), Math.round(8 * k)); }
     ctx.drawImage(spr, Math.round(rx - 8 * k), Math.round(ry - 15 * k - alto), Math.round(16 * k), Math.round(16 * k));
@@ -3431,6 +3436,97 @@ function nidosVisibles() {
   return C.nidosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn, transitable)
     .filter((n) => !estado.ciudad || Math.hypot(n.x - estado.ciudad.x, n.y - estado.ciudad.y) > estado.ciudad.radio + 10);
 }
+// ---------------- v1.1: fauna (animales de granja y salvajes) ----------------
+interface AnimalVivo { clave: string; id: FA.IdFauna; x: number; y: number; flip: boolean; mueve: boolean; semilla: number; dom: boolean }
+const TIPOS_AGUA = new Set<number>([T.PROFUNDO, T.COSTA, T.LAGO, T.RIO, T.ARRECIFE]);
+let faunaCache: AnimalVivo[] = [], faunaT = 0;
+/** Animales visibles (o cerca del Rey): salvajes y los de tus granjas. Se recalcula unas 8 veces por segundo. */
+function faunaViva(): AnimalVivo[] {
+  const ahora = performance.now();
+  if (ahora - faunaT < 120) return faunaCache;
+  faunaT = ahora;
+  const ms = Date.now(), r = estado.rey, out: AnimalVivo[] = [];
+  const w = cam.s >= 5 ? cam.W / 2 / cam.s + 4 : 0, h = cam.s >= 5 ? cam.H / 2 / cam.s + 4 : 0;
+  const x0 = Math.min(cam.x - w, r.x - 14), x1 = Math.max(cam.x + w, r.x + 14), y0 = Math.min(cam.y - h, r.y - 14), y1 = Math.max(cam.y + h, r.y + 14);
+  const cazados = { get: (k: string) => estado.mil.arrasados[k] };
+  for (const a of FA.salvajesEn(x0, y0, x1, y1, M.tipoEn, cazados, ms)) {
+    const d = FA.FAUNA[a.id];
+    const p = FA.paseo(a.x, a.y, a.semilla, ms, FA.radioPaseo(a.id), d.hab === 'aire' ? 1.6 : 1);
+    const hu = FA.huida(p.x, p.y, r.x, r.y, d.huye);
+    let x = p.x + hu.dx, y = p.y + hu.dy;
+    const agua = TIPOS_AGUA.has(M.tipoEn(Math.floor(x), Math.floor(y)));
+    if (d.hab !== 'aire' && agua !== (d.hab === 'agua')) { x = a.x; y = a.y; }
+    out.push({ clave: a.clave, id: a.id, x, y, flip: hu.dx || hu.dy ? hu.dx < 0 : p.flip, mueve: p.mueve || Math.hypot(hu.dx, hu.dy) > 0.2, semilla: a.semilla, dom: false });
+  }
+  const era = E.eraDe(estado.eco);
+  for (const b of estado.eco.edificios) {
+    if (b.tipo !== 'granja' || b.obra > 0 || b.x < x0 - 4 || b.x > x1 + 4 || b.y < y0 - 4 || b.y > y1 + 4) continue;
+    FA.animalesDe(b.id, b.nivel, era).forEach((id, i) => {
+      const p = FA.paseo(b.x + 1, b.y + 1.5, b.id * 31 + i, ms, 2.4 + (i % 3) * 0.3, 0.8);
+      out.push({ clave: `g${b.id}.${i}`, id, x: p.x, y: p.y, flip: p.flip, mueve: p.mueve, semilla: b.id * 31 + i, dom: true });
+    });
+  }
+  faunaCache = out;
+  return out;
+}
+function dibujarAnimal(a: AnimalVivo) {
+  const s = cam.s;
+  if (s < 5) return;
+  const [x, y] = aPantalla(cam, a.x, a.y);
+  if (x < -60 || y < -60 || x > cam.W + 60 || y > cam.H + 60) return;
+  const d = FA.FAUNA[a.id];
+  const t = performance.now() / 1000;
+  const fr = a.mueve ? Math.floor(t * 5 + a.semilla) % 2 : 0;
+  const spr = spriteF[a.id][fr];
+  const k = (s / TS) * d.tam;
+  const vuela = d.hab === 'aire';
+  const sube = vuela ? (7 + Math.sin(t * 2 + a.semilla) * 1.5) * k : 0;
+  ctx.fillStyle = d.hab === 'agua' ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.22)';
+  ctx.beginPath(); ctx.ellipse(x, y, Math.max(3, spr.width / 3) * k, 1.6 * k, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y - spr.height * k + 1 * k - sube));
+  if (a.flip) ctx.scale(-1, 1);
+  ctx.drawImage(spr, Math.round(-spr.width * k / 2), 0, Math.round(spr.width * k), Math.round(spr.height * k));
+  ctx.restore();
+}
+let faunaVozT = 0;
+/** Sonidos ambientales: de vez en cuando algún animal cercano hace su ruido (más flojo cuanto más lejos). */
+function sonarFauna(dt: number) {
+  faunaVozT -= dt;
+  if (faunaVozT > 0 || cam.s < 3) return;
+  faunaVozT = 0.9 + Math.random() * 1.6;
+  const r = estado.rey;
+  const cerca = faunaViva().filter((a) => Math.hypot(a.x - r.x, a.y - r.y) < 13);
+  if (!cerca.length) return;
+  const a = cerca[Math.floor(Math.random() * cerca.length)];
+  const d = Math.hypot(a.x - r.x, a.y - r.y);
+  A.voz(FA.FAUNA[a.id].voz, Math.max(0.12, 0.8 * (1 - d / 13)) * (a.dom ? 0.8 : 1), 1500);
+}
+/** Animal que se puede cazar ahora mismo con E (el más cercano al Rey). */
+function presaCerca(): AnimalVivo | null {
+  const r = estado.rey;
+  let mejor: AnimalVivo | null = null, md = FA.DIST_CAZA;
+  for (const a of faunaViva()) {
+    if (a.dom || !FA.FAUNA[a.id].caza) continue;
+    const d = Math.hypot(a.x - r.x, a.y - r.y);
+    if (d < md) { md = d; mejor = a; }
+  }
+  return mejor;
+}
+function cazar(a: AnimalVivo): boolean {
+  const c = FA.FAUNA[a.id].caza;
+  if (!c || !estado.ciudad) return false;
+  const cap = E.capacidad(estado.eco, estado.ciudad);
+  estado.eco.rec.comida = Math.min(cap, estado.eco.rec.comida + c.comida);
+  estado.eco.rec.oro = Math.min(cap, estado.eco.rec.oro + (c.oro ?? 0));
+  estado.mil.arrasados[a.clave] = Date.now() + FA.REAPARECE_MS;
+  faunaT = 0;
+  A.voz(FA.FAUNA[a.id].voz, 0.9, 0);
+  A.sonar('botin');
+  avisar(`Has cazado ${FA.FAUNA[a.id].nombre.toLowerCase()}: +${FA.textoCaza(a.id)}. Volverá en unos minutos.`, 'bien');
+  guardar();
+  return true;
+}
 function dibujarNido(n: Nido) {
   const s = cam.s;
   const [x, y] = aPantalla(cam, n.x, n.y);
@@ -3473,7 +3569,7 @@ function accion() {
   if (C.capturable(m, r)) {
     if (!B.hayPlaza(est, estado.eco)) return avisar(`No queda sitio para más bestias (${B.capacidadEstablo(estado.eco)}). Construye o mejora un Criadero de reptiles.`);
     const u = C.empezarCaptura(m, r);
-    if (u) { A.sonar('entrenar'); avisar(`Capturando ${C.DEFU[u.tipo].nombre.toLowerCase()}… no te alejes`); }
+    if (u) { A.sonar('entrenar'); if (u.tipo in B.DEFE) A.voz(B.DEFE[u.tipo as Especie].voz, 0.9, 0); avisar(`Capturando ${C.DEFU[u.tipo].nombre.toLowerCase()}… no te alejes`); }
     return;
   }
   const n = C.nidoCercano(nidosCercaDelRey(), r);
@@ -3483,6 +3579,7 @@ function accion() {
     if (no) return avisar(no);
     est.huevos.push(n.especie);
     A.sonar('botin');
+    A.voz(B.DEFE[n.especie].voz, 0.6, 0);
     avisar(`¡Huevo de ${B.DEFE[n.especie].nombre.toLowerCase()}! ${B.plazasIncubadora(estado.eco) ? 'Llévalo a tu Incubadora.' : 'Construye una Incubadora de vapor para empollarlo.'}`);
     firmaPanel = '';
     guardar();
@@ -3490,6 +3587,8 @@ function accion() {
   }
   const kc = caravanaAsaltable();
   if (kc) { void asaltarCaravanaUI(kc); return; }
+  const presa = presaCerca();
+  if (presa && cazar(presa)) return;
   avisar('Nada que capturar aquí. Debilita una bestia salvaje hasta dejarla agotada, o acércate a un nido.');
 }
 function montar(id: number | null) {
@@ -3892,6 +3991,7 @@ function pintarAccion() {
     else {
       const n = C.nidoCercano(nidosCercaDelRey(), r);
       if (n && C.huevosEn(m, n, Date.now()) > 0) t = `Coger huevo de ${B.DEFE[n.especie].nombre.toLowerCase()} (E)`;
+      else { const pr = presaCerca(); if (pr) t = `Cazar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (E)`; }
     }
     if (!t) {
       // v1.0: también las acciones nuevas, para poder jugar sin teclado
@@ -3923,6 +4023,7 @@ function bucle(ahora: number) {
   const dt = Math.min(0.05, (ahora - ultimo) / 1000);
   ultimo = ahora;
   actualizar(dt);
+  sonarFauna(dt);
   dibujar();
   dibujarMinimapa();
   cicloNube();
@@ -3939,6 +4040,7 @@ async function iniciar() {
   crearTodo();
   crearEdificios();
   crearUnidades();
+  crearFauna();
   iconosAcciones();
   // la cuenta y la partida de la nube se piden mientras se dibuja el mundo
   const partida = elegirPartida().catch(() => leerLocal(CLAVE));
