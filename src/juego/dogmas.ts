@@ -6,6 +6,8 @@ export const NOMBRE_CAT: Record<Cat, string> = { comida: '🍽 Comida', animales
 export interface Efectos {
   animo?: number; oro?: number; prod?: number; comida?: number; consumo?: number; defensa?: number; ataque?: number; fe?: number; fiesta?: number;
   ropa?: string; adorno?: string;
+  /** edificios que prohíbe construir si la sigue la mayoría (50 %) */
+  prohibe?: TipoEd[];
   molesta?: Partial<Record<TipoEd, number>>; gusta?: Partial<Record<TipoEd, number>>;
   /** enfado que provoca cada hecho (claves en `clavesHecho`) */
   ira?: Record<string, number>;
@@ -19,8 +21,8 @@ export const DOGMAS = {
   // ---- comida ----
   vegetariana: D('comida', 'No comer carne', 'No comen carne: tus granjas de animales rinden menos y se enfadan si cazas o cocinas carne.', { ira: { cazar: 6, carne: 8 } }),
   sin_cerdo: D('comida', 'Sin cerdo ni jabalí', 'Les repugna el cerdo: se enfadan si cazas jabalíes o cerdos.', { ira: { cazar_cerdo: 18 }, comida: 0.04 }),
-  ayuno: D('comida', 'Ayuno frecuente', 'Comen un 10 % menos, pero no soportan que compres comida en la despensa.', { consumo: -0.1, animo: -2, molesta: { despensa: 4 } }),
-  sin_alcohol: D('comida', 'Sin alcohol', 'Detestan las tabernas, pero trabajan más serenos.', { prod: 0.05, molesta: { taberna: 12 } }),
+  ayuno: D('comida', 'Ayuno frecuente', 'Comen un 10 % menos; si son mayoría no te dejan abrir despensas.', { prohibe: ['despensa'], consumo: -0.1, animo: -2, molesta: { despensa: 4 } }),
+  sin_alcohol: D('comida', 'Sin alcohol', 'Detestan las tabernas (y si son mayoría no te dejan construir más), pero trabajan más serenos.', { prohibe: ['taberna'], prod: 0.05, molesta: { taberna: 12 } }),
   pan_bendito: D('comida', 'Pan bendito', 'Las cosechas de sus campos rinden un 10 % más; no quieren que cacen.', { comida: 0.1, ira: { cazar: 3 } }),
   gran_banquete: D('comida', 'Banquetes sagrados', 'Sus fiestas dan un 60 % más de oro, pero comen un 8 % más.', { fiesta: 0.6, consumo: 0.08, gusta: { plaza: 4 } }),
   // ---- animales ----
@@ -31,7 +33,7 @@ export const DOGMAS = {
   domadora: D('animales', 'Hermandad de las bestias', 'Los criaderos les alegran y sus fieles dan +6 de defensa.', { defensa: 6, gusta: { criadero: 6 } }),
   // ---- atuendo y amuletos ----
   joyas: D('atuendo', 'Joyas y oro', 'Adornan a todos con joyas: pagan un 12 % más de impuestos, pero no se fían de quien no tiene banco.', { oro: 0.12, adorno: '#f2c230', gusta: { banco: 8 } }),
-  sin_joyas: D('atuendo', 'Sin joyas', 'Rechazan el lujo: bancos y tabernas les molestan, pero están más contentos.', { animo: 4, molesta: { banco: 10, taberna: 6 } }),
+  sin_joyas: D('atuendo', 'Sin joyas', 'Rechazan el lujo: si son mayoría no te dejan construir bancos; están más contentos.', { prohibe: ['banco'], animo: 4, molesta: { banco: 10, taberna: 6 } }),
   amuletos: D('atuendo', 'Amuletos protectores', 'Llevan amuletos al cuello: +12 de defensa y menos miedo.', { defensa: 12, animo: 2, adorno: '#7fe0ff' }),
   tatuajes: D('atuendo', 'Tatuajes rituales', 'Sus guerreros se tatúan: +6 % de ataque.', { ataque: 0.06, adorno: '#3a4a8a' }),
   color_rojo: D('atuendo', 'Vestir de rojo', 'Visten de rojo fuego: +5 % de ataque y las fiestas son más animadas.', { ropa: '#c8322e', ataque: 0.05, fiesta: 0.15 }),
@@ -44,10 +46,10 @@ export const DOGMAS = {
   igualitaria: D('ideologia', 'Igualdad', 'Rechazan los lujos y los bancos, pero se ayudan: +5 de ánimo.', { animo: 5, molesta: { banco: 8 } }),
   jerarquica: D('ideologia', 'Jerarquía', 'Cada cual en su sitio: +8 % de producción, -3 de ánimo.', { prod: 0.08, animo: -3 }),
   comunal: D('ideologia', 'Vida comunal', 'Comparten todo: la plaza y el parque los alegran mucho.', { gusta: { plaza: 8, parque: 6 }, animo: 2 }),
-  tradicionalista: D('ideologia', 'Tradición', 'Odian las fábricas y las máquinas de vapor.', { ira: { construir_industria: 14 }, molesta: { fabrica: 8, forja: 4 }, animo: 3 }),
+  tradicionalista: D('ideologia', 'Tradición', 'Odian las fábricas: si son mayoría no te dejan construirlas.', { prohibe: ['fabrica', 'tesla'], ira: { construir_industria: 14 }, molesta: { fabrica: 8, forja: 4 }, animo: 3 }),
   progresista: D('ideologia', 'Progreso', 'Aman las máquinas: +10 % de producción con fábricas, no soportan que talen sin parar.', { prod: 0.07, gusta: { fabrica: 6, taller: 6 }, ira: { talar: 2 } }),
-  ecologista: D('ideologia', 'Respeto a la naturaleza', 'Se enfadan si talas árboles; les encantan los parques.', { ira: { talar: 10 }, gusta: { parque: 8 } }),
-  aislacionista: D('ideologia', 'Aislamiento', 'Rechazan el comercio con otros imperios; trabajan un 6 % más.', { prod: 0.06, ira: { comerciar: 14 } }),
+  ecologista: D('ideologia', 'Respeto a la naturaleza', 'Se enfadan si talas árboles y, si son mayoría, no te dejan construir minas de carbón; aman los parques.', { prohibe: ['mina_carbon'], ira: { talar: 10 }, gusta: { parque: 8 } }),
+  aislacionista: D('ideologia', 'Aislamiento', 'Rechazan el comercio: si son mayoría no te dejan construir puertos ni embajadas; trabajan un 6 % más.', { prohibe: ['puerto', 'embajada'], prod: 0.06, ira: { comerciar: 14 } }),
   universalista: D('ideologia', 'Hermandad universal', 'Aman el comercio y la paz: +10 % de oro por tratos, odian la guerra.', { oro: 0.1, ira: { guerra: 16 } }),
   // ---- economía ----
   diezmo: D('economia', 'Diezmo', 'Entregan una parte de sus ganancias: +15 % de oro, -2 de ánimo.', { oro: 0.15, animo: -2 }),
@@ -57,7 +59,7 @@ export const DOGMAS = {
   // ---- guerra ----
   pacifista: D('guerra', 'Paz', 'Se revuelven si declaras guerras o tomas poblados.', { ira: { guerra: 22 } }),
   militarista: D('guerra', 'Militarismo', 'Aman al ejército: +10 de defensa y +6 % de ataque, pero odian los pactos de paz.', { defensa: 10, ataque: 0.06, ira: { paz: 14 }, gusta: { cuartel: 6 } }),
-  sin_sangre: D('guerra', 'Sin derramar sangre', 'Se enfadan cada vez que tus soldados matan.', { ira: { matar: 1.2 } }),
+  sin_sangre: D('guerra', 'Sin derramar sangre', 'Se enfadan cada vez que tus soldados matan; si son mayoría no permiten cañones.', { prohibe: ['canon'], ira: { matar: 1.2 } }),
   martir: D('guerra', 'Culto al mártir', 'Mueren con honor: +8 de defensa, pero el ánimo baja un poco.', { defensa: 8, animo: -2 }),
   // ---- culto ----
   devota: D('culto', 'Muy devota', 'Los templos alegran más a sus fieles y la fe crece más rápido.', { fe: 0.6, gusta: { templo: 6 } }),

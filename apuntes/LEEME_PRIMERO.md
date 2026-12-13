@@ -246,3 +246,9 @@ WASD/flechas mover (Mayús correr) · Espacio/J espadazo y talar · E capturar/c
 - 7 categorías (comida, animales, atuendo y amuletos, ideología, economía, guerra, culto). Cada dogma son datos: efectos pasivos ponderados por fieles (`animo, oro, prod, comida, consumo, defensa, ataque, fe, fiesta`), `gusta/molesta` por edificio, `ira` por hecho (`cazar, cazar_raro/ave/reptil/cerdo, carne, guerra, paz, talar, comerciar, matar, construir_industria`) y `ropa/adorno` (los ciudadanos del mapa visten el color de la religión mayoritaria y llevan collar). Máximo 3 dogmas al fundar la tuya; los 9 imperios tienen 3 cada uno.
 - Hechos conectados en main.ts: cazar, comer carne, guerra, plaza tomada, talar, construir, comerciar/alianza, paz, matar. Efectos aplicados vía `Economia.oroMult/comidaMult/consumoMult/ataqueMult/prodMult`, defensa y fiestas.
 - Pendiente: manifestantes visibles, misioneros, dogmas que bloqueen edificios concretos.
+
+### v1.4.0-rc.11
+- Dogmas que prohíben construir (`prohibe`: taberna, banco, puerto/embajada, fábrica/tesla, mina de carbón, cañón, despensa) cuando una religión con ese dogma tiene 50 %+ de fieles (`SO.prohibido`, comprobado en `motivoNoColocar`).
+- Misioneros (`SO.tickMisioneros`): imperios con ruta comercial o alianza convierten ~1.5-3.5 % de vecinos cada ~4 min de media.
+- Manifestantes: con disturbios o ánimo <25, la mitad de los ciudadanos (zoom cercano) llevan pancarta.
+- Pendiente: probar todo en partida real; que durante revueltas los ciudadanos se concentren ante el castillo.

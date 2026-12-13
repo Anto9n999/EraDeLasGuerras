@@ -1748,6 +1748,7 @@ function dibujarCiudadano(p: Ciudadano) {
   const s = cam.s;
   const [sx, sy] = aPantalla(cam, x, y);
   if (sx < -20 || sy < -20 || sx > cam.W + 20 || sy > cam.H + 20) return;
+  const protesta = estado.sociedad.disturbios > 0 || E.felicidad(estado.eco) < 25;
   const asp = SO.aspecto(estado.sociedad), fiel = !!asp && (p.ropa % 10) / 10 < asp.cuota;
   if (s < 8) { ctx.fillStyle = fiel && asp!.ropa ? asp!.ropa : ROPA[p.ropa % ROPA.length]; ctx.fillRect(sx - 1 * dpr, sy - 1 * dpr, 2 * dpr, 2 * dpr); return; }
   // v1.4: con una cochera, parte de los porteadores van en vehículo (según la era)
@@ -1770,6 +1771,12 @@ function dibujarCiudadano(p: Ciudadano) {
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   ctx.beginPath(); ctx.ellipse(sx, sy, 4 * k, 1.6 * k, 0, 0, Math.PI * 2); ctx.fill();
   ctx.drawImage(habitante[p.ropa % NUM_HABITANTES][dir][paso], Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
+  if (protesta && p.ropa % 2 === 0 && s >= 8) { // manifestantes con pancarta
+    const t = Math.floor(performance.now() / 300 + p.ropa) % 2;
+    ctx.fillStyle = '#5a3a22'; ctx.fillRect(Math.round(sx + 4 * k), Math.round(sy - 20 * k - t * k), Math.max(1, Math.round(1 * k)), Math.round(10 * k));
+    ctx.fillStyle = '#f4efe0'; ctx.fillRect(Math.round(sx + 1 * k), Math.round(sy - 22 * k - t * k), Math.round(7 * k), Math.round(5 * k));
+    ctx.fillStyle = '#c8322e'; ctx.fillRect(Math.round(sx + 2 * k), Math.round(sy - 20.5 * k - t * k), Math.round(5 * k), Math.max(1, Math.round(1.2 * k)));
+  }
   if (fiel) { // ropa del color de su religión (faja) y adorno (collar)
     if (asp!.ropa) { ctx.fillStyle = asp!.ropa; ctx.fillRect(Math.round(sx - 3 * k), Math.round(sy - 7 * k), Math.round(6 * k), Math.max(1, Math.round(3 * k))); }
     if (asp!.adorno) { ctx.fillStyle = asp!.adorno; ctx.fillRect(Math.round(sx - 1 * k), Math.round(sy - 11 * k), Math.max(1, Math.round(2 * k)), Math.max(1, Math.round(1.5 * k))); }
@@ -2311,6 +2318,7 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number): string | null {
   for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) if (hayCamino(x + i, y + j)) return 'Ahí hay un camino (quítalo con la herramienta de caminos).';
   const c = estado.ciudad;
   if (!c) return 'Primero funda tu ciudad.';
+  { const pr = SO.prohibido(estado.sociedad, tipo); if (pr) return pr; }
   const r = rectEd({ x, y });
   for (let j = 0; j < 2; j++)
     for (let i = 0; i < 2; i++) {
@@ -4661,6 +4669,7 @@ function vidaSocial(dt: number) {
   eco.consumoMult = SO.suma(so, 'consumo');
   eco.ataqueMult = SO.suma(so, 'ataque');
   eco.prodMult = (eco.prodMult ?? 1) * (1 + SO.suma(so, 'prod'));
+  { const m = SO.tickMisioneros(so, estado.imperios, paso, Math.random); if (m) avisar(m, ''); }
   const msg = SO.tickRevuelta(so, eco, E.felicidad(eco), paso, Math.random());
   if (msg) { avisar(msg, 'mal'); A.sonar('golpe', 0.6, 100); guardar(); }
   if (!$('dlg-ciudadania').hidden) pintarCiudadania();

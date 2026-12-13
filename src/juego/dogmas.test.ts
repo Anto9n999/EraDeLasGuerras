@@ -45,4 +45,18 @@ describe('dogmas', () => {
     expect(S.causas(s, e).some((c) => c.texto.includes('les gusta'))).toBe(true);
     expect(S.animoTotal(s, e)).toBeGreaterThan(a);
   });
+  it('si una religión mayoritaria prohíbe un edificio, no se puede construir', () => {
+    const s = S.nuevaSociedad(); S.tratar(s, 'vapor', 0.3); // sin alcohol, pero minoría
+    expect(S.prohibido(s, 'taberna')).toBeNull();
+    S.tratar(s, 'vapor', 0.4);
+    expect(S.prohibido(s, 'taberna')).toContain('no permite');
+    expect(S.prohibido(s, 'casa')).toBeNull();
+  });
+  it('los misioneros solo llegan de imperios con comercio o alianza', () => {
+    const s = S.nuevaSociedad(), imp = { jade: { pacto: 'ninguno', rel: 50 }, sal: { pacto: 'comercio', rel: 60 } };
+    const m = S.tickMisioneros(s, imp, 60, () => 0);
+    expect(m).toContain('Mareas de la Sal');
+    expect(S.fe(s, 'r_sal')).toBeGreaterThan(0.02); expect(S.fe(s, 'r_jade')).toBe(0);
+    expect(S.tickMisioneros(S.nuevaSociedad(), { jade: { pacto: 'ninguno', rel: 90 } }, 60, () => 0)).toBeNull();
+  });
 });

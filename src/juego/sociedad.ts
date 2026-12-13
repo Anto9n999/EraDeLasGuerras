@@ -159,3 +159,21 @@ export function tickRevuelta(s: Sociedad, e: E.Economia, animo: number, dt: numb
   e.poblacion = Math.max(1, e.poblacion - Math.max(1, Math.round(e.poblacion * 0.05)));
   return `🔥 ¡REVUELTA! Los vecinos descontentos saquean (−${oro} oro, −${com} comida) y la producción cae a la mitad 90 s. Sube su ánimo.`;
 }
+
+/** Si una religión mayoritaria (50 %+) prohíbe este edificio, devuelve el motivo. */
+export function prohibido(s: Sociedad, tipo: string): string | null {
+  for (const r of religiones(s)) if (fe(s, r.id) >= 0.5) for (const d of r.dogmas) if ((DOGMAS[d] as Efectos).prohibe?.includes(tipo as never)) return `🚫 ${r.nombre} (${DOGMAS[d].nombre}) no permite construir eso.`;
+  return null;
+}
+/** Misioneros: los imperios con comercio o alianza predican entre tus vecinos de vez en cuando. Devuelve aviso si hay conversión. */
+export function tickMisioneros(s: Sociedad, imperios: Record<string, { pacto: string; rel: number }>, dt: number, azar: () => number): string | null {
+  for (const r of RELIGIONES_IMP) {
+    const q = imperios[r.imperio!];
+    if (!q || (q.pacto !== 'comercio' && q.pacto !== 'alianza')) continue;
+    if (azar() >= (0.25 * dt) / 60) continue;
+    const cant = 0.015 + 0.02 * Math.max(0, q.rel) / 100;
+    convertir(s, r.id, cant);
+    return `🕊 Un misionero de ${r.nombre} predica en tu ciudad: ${Math.round(cant * 100)} % más de fieles.`;
+  }
+  return null;
+}
