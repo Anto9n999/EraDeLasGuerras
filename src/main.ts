@@ -51,6 +51,8 @@ import * as CU from './juego/cuevas';
 import * as DB from './juego/desbloqueos';
 import * as TU from './juego/tutorial';
 import { iniciarCueva } from './escenaCueva';
+import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
+import * as IX from './juego/indice';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
@@ -1117,6 +1119,7 @@ addEventListener('keydown', (e) => {
   if (!$('dlg-imperios').hidden) { if (e.code === 'Escape' || (e.code === 'KeyI' && !escribiendo())) cerrarImperios(); return; }
   if (!$('dlg-rey').hidden) { if (e.code === 'Escape' || (e.code === 'KeyY' && !escribiendo())) cerrarRey(); return; }
   if (!$('dlg-trucos').hidden) { if (e.code === 'Escape' || e.code === 'F9') { e.preventDefault(); $('dlg-trucos').hidden = true; } return; }
+  if (libroAbierto()) { if (e.code === 'Escape' || (e.code === 'KeyL' && !escribiendo())) { e.preventDefault(); cerrarLibro(); A.sonar('menu-cerrar'); } return; }
   if (!$('dlg-ayuda').hidden) { if (['Escape', 'KeyH', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); cerrarAyuda(); } return; }
   if (enInicio) { if (e.code === 'Enter' || e.code === 'Space') jugar(); return; }
   if (e.code === 'KeyO') abrirOpciones();
@@ -1142,6 +1145,7 @@ addEventListener('keydown', (e) => {
   if ((e.code === 'Space' || e.code === 'KeyJ') && !e.repeat) atacarRey();
   if (e.code === 'KeyX' && !e.repeat) hachazo();
   if (e.code === 'KeyM') alternarMontura();
+  if (e.code === 'KeyL' && !escribiendo()) { abrirLibro(ctxLibro); return; }
   if (e.code === 'KeyC' || e.code === 'Home') irAlRey();
   if (e.code === 'Escape' && pintandoCamino) { alternarCaminos(false); return; }
   if (e.code === 'Escape') { if (colocando) colocando = null; else { seleccionar(null); cerrarMenu(); } }
@@ -2362,6 +2366,9 @@ $('b-espada').addEventListener('pointerdown', (e) => { e.preventDefault(); ataca
 $('b-hacha').addEventListener('pointerdown', (e) => { e.preventDefault(); hachazo(); });
 $('b-orden').onclick = () => cambiarOrden();
 $('b-ayuda').onclick = () => abrirAyuda();
+const ctxLibro = { descubierto: () => estado.descubierto, sonar: (n: string) => A.sonar(n as never) };
+iniciarLibro(ctxLibro);
+$('b-libro').onclick = () => abrirLibro(ctxLibro);
 $('b-cerrar-ayuda').onclick = () => cerrarAyuda();
 $('b-zoom-mas').onclick = () => { zoomObjetivo = Math.min(S_MAX, zoomObjetivo * 1.6); };
 $('b-zoom-menos').onclick = () => { zoomObjetivo = Math.max(S_MIN, zoomObjetivo / 1.6); };
@@ -4163,6 +4170,7 @@ function entrarCueva(c: CU.Cueva) {
   A.sonar('menu-abrir');
   const info = C.REY;
   iniciarCueva({
+    visto: (t) => { if (DS.descubrir(estado.descubierto, IX.claveCriatura(t))) avisar(`📖 Anotado en el Libro: ${CU.CRIATURAS[t].nombre}`, 'bien'); },
     cueva: c, equipo: estado.equipo, soldados: estado.mil.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - estado.rey.x, u.y - estado.rey.y) < 8).length,
     vida: () => m.rey.vida, vidaMax: () => C.vidaRey(m), danar: (n) => { m.rey.vida -= n; }, curar: (n) => { m.rey.vida = Math.min(C.vidaRey(m), m.rey.vida + n); },
     danoRey: () => (info.ataque + (m.reyExtra?.ataque ?? 0)) * 1.8 + MI.mejorPico(estado.equipo).nivel * 2,
@@ -4234,6 +4242,7 @@ function defenderMina(q: { b: E.Edificio; a: MN.AlertaMina }) {
   const m = estado.mil; if (m.rey.muerto > 0 || m.captura) return;
   enCueva = true; minando = null; teclas.clear(); A.sonar('horda', 0.5);
   iniciarCueva({
+    visto: (t) => { DS.descubrir(estado.descubierto, IX.claveCriatura(t)); },
     cueva: { clave: 'defensa', x: 0, y: 0, prof: q.a.prof, semilla: q.b.id * 977 + 13 }, defensa: q.a.amenaza, equipo: estado.equipo,
     soldados: soldadosCerca(q.b, 14).length, vida: () => m.rey.vida, vidaMax: () => C.vidaRey(m), danar: (n) => { m.rey.vida -= n; }, curar: (n) => { m.rey.vida = Math.min(C.vidaRey(m), m.rey.vida + n); },
     danoRey: () => (C.REY.ataque + (m.reyExtra?.ataque ?? 0)) * 1.8 + MI.mejorPico(estado.equipo).nivel * 2 + (TC.tiene(estado.eco, 'guardia_minera') ? 6 : 0),
@@ -4974,10 +4983,28 @@ function descubrirCerca(dt: number) {
     if (DS.sabe(estado.descubierto, DS.claveImperio(d.id))) continue;
     if (IM.poblados(d).some((p) => Math.hypot(p.x - r.x, p.y - r.y) < 70)) { DS.descubrir(estado.descubierto, DS.claveImperio(d.id)); avisar(`🏰 Has descubierto un imperio: ${d.nombre}`, 'bien'); }
   }
+  descubrirLibro();
   for (const p of floraViva()) {
     if (Math.hypot(p.x - r.x, p.y - r.y) > DS.DIST_VISTA) continue;
     if (DS.descubrir(estado.descubierto, DS.clavePlanta(p.id))) avisar(`🌿 Descubierta: ${FL.PLANTAS[p.id].nombre} (${DS.rarezaDe(FL.PLANTAS[p.id].peso)})`, 'bien');
   }
+}
+/** v1.7: anota en el Libro del mundo lo que el Rey ve, entrena, construye, forja o extrae. */
+function descubrirLibro() {
+  const d = estado.descubierto, r = estado.rey;
+  let nuevo = 0;
+  const marca = (k: string) => { if (DS.descubrir(d, k)) nuevo++; };
+  for (const u of estado.mil.unidades) {
+    if (u.bando === 'rey') { if (IX.esTropa(u.tipo)) marca(IX.claveTropa(u.tipo)); continue; }
+    if (Math.hypot(u.x - r.x, u.y - r.y) > DS.DIST_VISTA + 3) continue;
+    marca(IX.claveEnemigo(u.tipo)); marca(DS.claveBestia(u.tipo));
+  }
+  for (const b of estado.eco.edificios) if (b.obra <= 0) marca(IX.claveEdificio(b.tipo));
+  const nv = H.nivelDe(estado.reino.xp), eq = estado.reino.equipo;
+  for (const [id, q] of Object.entries(H.EQUIPO)) if (nv >= q.nivel || eq.arma === id || eq.armadura === id || eq.amuleto === id) marca(IX.claveEquipo(id));
+  for (const p of MI.PICOS) if ((estado.equipo.picos[p.nivel] ?? 0) > 0) marca(IX.clavePico(p.id));
+  for (const k of Object.keys(estado.equipo.vistos ?? {})) marca(IX.claveMineral(k));
+  if (nuevo) { $('b-libro').classList.add('pulso'); setTimeout(() => $('b-libro').classList.remove('pulso'), 2500); }
 }
 function pintarCartel(cx: number, cy: number) {
   const el = $('cartel');

@@ -8,11 +8,14 @@ export interface ContextoCueva {
   avisar(t: string, tipo?: 'bien' | 'mal' | ''): void; sonar(n: string, v?: number): void;
   /** Si se defiende la boca de una mina: criaturas que han salido. */
   defensa?: CU.Amenaza[];
+  /** v1.7: avisa al Libro del mundo de que se ha visto una criatura. */
+  visto?(tipo: string): void;
   salir(r: { botin: Record<string, number>; muerto: boolean; bajas: number; victoria: boolean }): void;
 }
 const TS = 36;
 const COL: Record<number, [string, string]> = { 0: ['#4a4038', '#403830'], 1: ['#26211e', '#1e1a18'], 2: ['#26211e', '#1e1a18'], 3: ['#e0501c', '#f08a2a'], 4: ['#24506a', '#2e6a8a'], 5: ['#5a6a2a', '#6a7a32'], 6: ['#c8b87a', '#d8c88a'], 7: ['#3a3a4a', '#40405a'], 8: ['#3a3a30', '#403a30'], 9: ['#4a4038', '#403830'] };
 const sprites: Record<string, HTMLCanvasElement> = {};
+export function spriteCriatura(tipo: string) { return sprite(tipo); }
 function sprite(tipo: string) {
   if (sprites[tipo]) return sprites[tipo];
   const cr = CU.CRIATURAS[tipo], c = document.createElement('canvas'); c.width = c.height = 16;
@@ -110,9 +113,11 @@ export function iniciarCueva(cx: ContextoCueva) {
     if (cc === CU.Salida || (r.x < 2.2 && !mapa.superficie)) salir(false);
   }
   function dano(n: number, causa: string) { if (invul > 0 && causa !== 'lava' && causa !== 'gas') return; cx.danar(n); if (causa !== 'lava' && causa !== 'gas') invul = 0.5; if (cx.vida() <= 0) salir(true); }
+  const vistas = new Set<string>();
   function criaturas(dt: number) {
     for (const b of mapa.bichos) {
       if (b.vida <= 0) continue; const cr = CU.CRIATURAS[b.tipo], dx = r.x - b.x, dy = r.y - b.y, d = Math.hypot(dx, dy) || 1;
+      if (d < 9 && !vistas.has(b.tipo)) { vistas.add(b.tipo); cx.visto?.(b.tipo); }
       b.recarga -= dt;
       if (b.estado === 'dormido') { if (d < (cr.conducta === 'guardian' ? 3.2 : 4.5)) b.estado = 'activo'; continue; }
       let m = 0; const sv = cr.vel * 0.8;

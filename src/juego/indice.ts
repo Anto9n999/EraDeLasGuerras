@@ -1,0 +1,95 @@
+// v1.7: EL LIBRO DEL MUNDO (índice/bestiario). Lógica pura: arma las entradas de cada capítulo a partir de los datos del juego.
+// Cada entrada tiene una clave de descubrimiento: si el jugador la conoce se ve entera; si no, solo la silueta y «???».
+import * as DS from './descubrimiento';
+import * as FA from './fauna';
+import * as FL from './flora';
+import * as B from './bestias';
+import * as C from './combate';
+import * as H from './heroes';
+import * as MI from './minerales';
+import * as CU from './cuevas';
+import * as E from './economia';
+import * as IM from './imperios';
+
+export type Capitulo = 'fauna' | 'flora' | 'bestias' | 'enemigos' | 'cuevas' | 'tropas' | 'armas' | 'minerales' | 'edificios' | 'imperios';
+export interface Entrada {
+  id: string; cap: Capitulo; nombre: string; desc: string; clave: string; rareza: DS.Rareza;
+  /** Líneas de datos (se muestran solo si está descubierta). */
+  datos: string[]; subtitulo?: string; color?: string;
+}
+export const CAPITULOS: { id: Capitulo; nombre: string; icono: string; vacio: string }[] = [
+  { id: 'fauna', nombre: 'Fauna', icono: '🦌', vacio: 'Acércate a los animales con el Rey para anotarlos.' },
+  { id: 'flora', nombre: 'Plantas', icono: '🌿', vacio: 'Pasea por los biomas: cada planta nueva se anota sola.' },
+  { id: 'bestias', nombre: 'Bestias', icono: '🐲', vacio: 'Busca nidos: las bestias se pueden debilitar y capturar.' },
+  { id: 'enemigos', nombre: 'Enemigos', icono: '☠', vacio: 'Los enemigos se anotan al verlos o al defenderte de ellos.' },
+  { id: 'cuevas', nombre: 'Cuevas', icono: '🦇', vacio: 'Baja a las cuevas para ver sus criaturas.' },
+  { id: 'tropas', nombre: 'Tropas', icono: '⚔', vacio: 'Entrena soldados y se anotarán aquí.' },
+  { id: 'armas', nombre: 'Armas y picos', icono: '🗡', vacio: 'Sube de nivel y forja equipo; fabrica picos.' },
+  { id: 'minerales', nombre: 'Minerales', icono: '💎', vacio: 'Pica yacimientos y cuevas para conocer cada mineral.' },
+  { id: 'edificios', nombre: 'Edificios', icono: '🏛', vacio: 'Construye para anotar cada edificio.' },
+  { id: 'imperios', nombre: 'Imperios', icono: '🏰', vacio: 'Explora otros continentes para encontrarlos.' },
+];
+export const claveEnemigo = (t: string) => 'e:' + t;
+export const claveTropa = (t: string) => 'u:' + t;
+export const claveEquipo = (t: string) => 'q:' + t;
+export const clavePico = (t: string) => 'pc:' + t;
+export const claveMineral = (t: string) => 'm:' + t;
+export const claveCriatura = (t: string) => 'cc:' + t;
+export const claveEdificio = (t: string) => 'ed:' + t;
+
+/** Tropas del jugador / enemigos: se separan por tener coste de entrenamiento. */
+export const esTropa = (t: string) => !!C.DEFU[t as C.TipoU]?.coste;
+const rarezaPorTier = (tier: number): DS.Rareza => (['Común', 'Común', 'Poco común', 'Poco común', 'Raro', 'Raro', 'Muy raro', 'Muy raro', 'Legendario', 'Legendario'] as DS.Rareza[])[Math.max(0, Math.min(9, tier))];
+const rarezaPorNivel = (n: number): DS.Rareza => (n <= 1 ? 'Común' : n <= 4 ? 'Poco común' : n <= 8 ? 'Raro' : n <= 12 ? 'Muy raro' : 'Legendario');
+const rarezaPorPoder = (v: number): DS.Rareza => (v < 40 ? 'Común' : v < 90 ? 'Poco común' : v < 200 ? 'Raro' : v < 500 ? 'Muy raro' : 'Legendario');
+const num = (n: number) => String(Math.round(n * 10) / 10);
+
+function datosU(d: C.DefU): string[] {
+  const o = [`❤ Vida ${d.vida}`, `⚔ Ataque ${d.ataque}`, `📏 Alcance ${num(d.alcance)}`, `👟 Velocidad ${num(d.vel)}`];
+  if (d.distancia) o.push('🏹 Ataca a distancia');
+  if (d.vuela) o.push('🪽 Vuela');
+  if (d.fuerte?.length) o.push('💪 Fuerte contra: ' + d.fuerte.map((t) => C.DEFU[t]?.nombre ?? t).join(', '));
+  return o;
+}
+
+let cache: Entrada[] | null = null;
+export function todas(): Entrada[] {
+  if (cache) return cache;
+  const L: Entrada[] = [];
+  for (const [id, f] of Object.entries(FA.FAUNA)) L.push({ id, cap: 'fauna', nombre: f.nombre, desc: f.desc, clave: DS.claveFauna(id), rareza: DS.rarezaDe(f.peso), subtitulo: f.cat, datos: [`🏞 Hábitat: ${f.hab}`, f.huye ? '💨 Huye al verte' : '🛡 No huye', f.caza ? '🥩 Se puede cazar' : '🚫 No se caza'] });
+  for (const [id, p] of Object.entries(FL.PLANTAS)) L.push({ id, cap: 'flora', nombre: p.nombre, desc: p.desc, clave: DS.clavePlanta(id), rareza: DS.rarezaDe(p.peso), subtitulo: p.forma, color: p.c1, datos: [`🎁 Da: ${p.da[1]} × ${FL.ITEMS[p.da[0]]?.nombre ?? p.da[0]}`, `🌱 Rebrota en ${p.regrow} min`] });
+  for (const [id, e] of Object.entries(B.DEFE)) {
+    const u = C.DEFU[id as C.TipoU];
+    L.push({ id, cap: 'bestias', nombre: e.nombre, desc: e.montura?.desc ?? u?.desc ?? '', clave: DS.claveBestia(id), rareza: DS.rarezaDe(e.peso), subtitulo: `Familia ${e.familia} · ${e.bioma}`, datos: [...(u ? datosU(u) : []), `🪢 Captura: ${Math.round(e.captura * 100)} %`, `👥 Manada de ${e.manada}`] });
+  }
+  for (const [id, u] of Object.entries(C.DEFU)) {
+    if (u.coste || B.DEFE[id as keyof typeof B.DEFE] || id.startsWith('heroe')) continue;
+    const vida = u.vida;
+    L.push({ id, cap: 'enemigos', nombre: u.nombre, desc: u.desc || 'Un enemigo de las hordas y los imperios. Apréndete sus puntos débiles.', clave: claveEnemigo(id), rareza: rarezaPorPoder(vida), datos: datosU(u) });
+  }
+  for (const [id, c] of Object.entries(CU.CRIATURAS)) L.push({ id, cap: 'cuevas', nombre: c.nombre, desc: c.desc, clave: claveCriatura(id), rareza: rarezaPorTier(c.minProf - 1), subtitulo: `${c.clase} · desde profundidad ${c.minProf}`, color: c.color, datos: [`❤ Vida ${c.vida}`, `⚔ Daño ${c.dano}`, `👟 Velocidad ${num(c.vel)}`, `🧠 Conducta: ${c.conducta}`] });
+  for (const [id, u] of Object.entries(C.DEFU)) {
+    if (!u.coste || id.startsWith('heroe')) continue;
+    const coste = Object.entries(u.coste).map(([k, v]) => `${v} ${k}`).join(', ');
+    L.push({ id, cap: 'tropas', nombre: u.nombre, desc: u.desc, clave: claveTropa(id), rareza: rarezaPorNivel((u.era ?? 0) * 3 + 1), subtitulo: u.en ? `Se entrena en: ${u.en}` : 'Se entrena en: cuartel', datos: [...datosU(u), `💰 Coste: ${coste}`] });
+  }
+  for (const [id, q] of Object.entries(H.EQUIPO)) {
+    const b = [q.ataque ? `⚔ +${q.ataque} ataque` : '', q.vida ? `❤ +${q.vida} vida` : '', q.vel ? `👟 +${q.vel} velocidad` : '', q.oro ? `🪙 +${q.oro} oro` : ''].filter(Boolean);
+    L.push({ id, cap: 'armas', nombre: q.nombre, desc: q.desc, clave: claveEquipo(id), rareza: rarezaPorNivel(q.nivel), subtitulo: `${q.hueco} · nivel ${q.nivel}`, datos: [...b, `🔨 Se forja con: ${Object.entries(q.coste).map(([k, v]) => `${v} ${k}`).join(', ')}`] });
+  }
+  for (const p of MI.PICOS) L.push({ id: p.id, cap: 'armas', nombre: p.nombre, desc: `Abre los minerales de dureza ${p.nivel}.`, clave: clavePico(p.id), rareza: rarezaPorTier(p.nivel), subtitulo: `pico · nivel ${p.nivel}`, color: p.color, datos: [`⛏ Dureza que rompe: ${p.nivel}`, `🛠 Aguanta ${p.durabilidad} golpes`, `⚡ Velocidad ×${p.velocidad}`] });
+  for (const m of Object.values(MI.MINERALES)) L.push({ id: m.id, cap: 'minerales', nombre: m.nombre, desc: `Mineral de dureza ${m.tier}. Da ${m.rec}.`, clave: claveMineral(m.id), rareza: rarezaPorTier(m.tier), subtitulo: `${m.icono} nivel ${m.tier}`, color: m.color, datos: [`⛏ Pico mínimo: nivel ${m.tier}`, `📦 Se convierte en: ${m.rec} (×${m.mult})`, `🌍 Aparece en: ${m.amb.join(', ')}`] });
+  for (const [id, d] of Object.entries(E.DEF)) L.push({ id, cap: 'edificios', nombre: d.nombre, desc: d.desc, clave: claveEdificio(id), rareza: rarezaPorPoder(Object.values(d.coste).reduce((a, n) => a + (n ?? 0), 0) / 4), datos: [`🔨 Coste: ${Object.entries(d.coste).map(([k, v]) => `${v} ${k}`).join(', ') || 'gratis'}`, `👷 Trabajadores: ${d.trabajadores}`, `⏱ Obra: ${d.obra} s`] });
+  for (const i of IM.IMPERIOS) L.push({ id: i.id, cap: 'imperios', nombre: i.nombre, desc: i.lema, clave: DS.claveImperio(i.id), rareza: i.actitud === 'hostil' ? 'Raro' : i.actitud === 'neutral' ? 'Poco común' : 'Común', subtitulo: `${i.vocacion} · ${i.actitud}`, color: i.color, datos: [`🏛 Capital: ${i.capital}`, `🏘 Aldeas: ${i.aldeas.join(', ')}`] });
+  cache = L;
+  return L;
+}
+export const deCapitulo = (c: Capitulo) => todas().filter((e) => e.cap === c);
+export function progreso(d: DS.Descubierto, c?: Capitulo): { conocidas: number; total: number } {
+  const l = c ? deCapitulo(c) : todas();
+  return { conocidas: l.filter((e) => DS.sabe(d, e.clave)).length, total: l.length };
+}
+/** Texto que se ve de una entrada: entera si se conoce, «???» si no. */
+export function vista(e: Entrada, conocida: boolean) {
+  return conocida ? { titulo: e.nombre, sub: e.subtitulo ?? '', desc: e.desc, datos: e.datos, rareza: e.rareza } : { titulo: '???', sub: '', desc: 'Aún no has descubierto esto.', datos: [], rareza: e.rareza };
+}
