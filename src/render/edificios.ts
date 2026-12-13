@@ -390,6 +390,39 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     R(ctx, '#e8dcc0', 6, 19, 22, 1); // cuerda
     R(ctx, O, 15, 8, 4, 12); R(ctx, '#7d5230', 16, 9, 2, 10); R(ctx, O, 14, 5, 6, 4); R(ctx, '#aab2bd', 15, 6, 4, 2); // virote
   },
+  // v0.46: foso, gremio de mercaderes, gabinete de inventores y laboratorio alquímico
+  foso(ctx) {
+    sombra(ctx, 1, 36, 32);
+    R(ctx, O, 1, 22, 32, 15); R(ctx, '#6a5038', 2, 23, 30, 13); // tierra removida
+    R(ctx, O, 3, 26, 28, 8); R(ctx, '#2f5f9a', 4, 27, 26, 6); R(ctx, '#5d8fc8', 5, 28, 8, 1); R(ctx, '#5d8fc8', 18, 30, 9, 1); // agua
+    for (const x of [3, 9, 15, 21, 27]) { R(ctx, O, x, 18, 3, 6); R(ctx, '#c8b890', x + 1, 19, 1, 4); } // estacas en el borde
+  },
+  gremio(ctx) {
+    sombra(ctx, 1, 36, 32);
+    muro(ctx, 3, 18, 28, 18, '#c8a468', '#9a7a4a');
+    tejado(ctx, 1, 9, 32, 10, '#2f6fb0', '#4a8ad0', '#1f4a80');
+    puerta(ctx, 14, 28, 5, 8); ventana(ctx, 6, 24); ventana(ctx, 25, 24);
+    R(ctx, O, 12, 11, 10, 7); R(ctx, '#f2c230', 13, 12, 8, 5); R(ctx, '#c8901c', 16, 13, 2, 3); // escudo con moneda
+    for (const x of [4, 26]) { R(ctx, O, x, 30, 5, 6); R(ctx, '#8a5a2a', x + 1, 31, 3, 4); R(ctx, '#e8d48a', x + 1, 31, 3, 1); } // fardos
+  },
+  gabinete(ctx) {
+    sombra(ctx, 1, 36, 32);
+    muro(ctx, 3, 16, 28, 20, '#8e7a68', '#6a5a4a');
+    tejado(ctx, 1, 8, 32, 9, '#5a5048', '#7a6e62', '#3a322b');
+    engranaje(ctx, 9, 22, 4, '#d8b040'); engranaje(ctx, 17, 25, 3, '#c8901c'); // engranajes en la fachada
+    puerta(ctx, 23, 28, 5, 8);
+    R(ctx, O, 24, 0, 4, 10); R(ctx, '#aab2bd', 25, 1, 2, 8); R(ctx, O, 22, 0, 8, 2); R(ctx, '#d8b040', 23, 0, 6, 1); // pararrayos
+    R(ctx, '#7fe0ff', 21, 3, 2, 1); R(ctx, '#7fe0ff', 29, 4, 2, 1);
+  },
+  laboratorio(ctx) {
+    sombra(ctx, 1, 36, 32);
+    muro(ctx, 3, 18, 28, 18, '#8a9a78', '#6a7a58');
+    tejado(ctx, 1, 10, 32, 9, '#4a6a3a', '#6a9a4a', '#2a4a22');
+    puerta(ctx, 6, 28, 5, 8);
+    R(ctx, O, 16, 22, 12, 12); R(ctx, '#3a2e24', 17, 23, 10, 10); // ventanal
+    for (const [x, c] of [[18, '#6ab84a'], [22, '#c47aff'], [25, '#d8432e']] as const) { R(ctx, O, x - 1, 26, 3, 6); R(ctx, c, x, 27, 1, 4); } // redomas
+    R(ctx, O, 23, 2, 5, 9); R(ctx, '#aab2bd', 24, 3, 3, 7); R(ctx, '#6ab84a', 22, 0, 4, 3); R(ctx, '#9fdc7a', 26, -1, 3, 3); // chimenea con humo verde
+  },
   trampa(ctx) {
     // foso de tierra con pinchos de madera afilados asomando
     sombra(ctx, 4, 36, 26);
@@ -764,6 +797,37 @@ const COLONIA_DIB: Dib[] = [
   (ctx) => { sombra(ctx, 2, 31, 30); R(ctx, O, 7, 14, 20, 17); R(ctx, '#8e96a4', 8, 15, 18, 15); R(ctx, O, 12, 4, 10, 12); R(ctx, '#aab2bd', 13, 5, 8, 10); R(ctx, O, 16, -1, 2, 6); R(ctx, '#7fe0ff', 16, -1, 2, 3); R(ctx, '#7fe0ff', 10, 20, 3, 6); R(ctx, '#7fe0ff', 21, 20, 3, 6); R(ctx, '#c47aff', 14, 9, 6, 2); puerta(ctx, 15, 25, 4, 6); },
 ];
 const ERA_DIB: Record<TipoMejorable, Dib[]> = {
+  // v0.46
+  foso: [
+    (ctx) => { sombra(ctx, 1, 36, 32); R(ctx, O, 1, 24, 32, 12); R(ctx, '#5a4430', 2, 25, 30, 10); R(ctx, '#3e2e1e', 4, 28, 26, 5); for (const x of [4, 10, 16, 22, 28]) { R(ctx, O, x - 1, 20, 3, 8); R(ctx, '#d9c8a0', x, 21, 1, 6); } }, // zanja seca con estacas
+    (ctx) => DIBUJO.foso(ctx),
+    sobre('foso', (ctx) => { R(ctx, O, 14, 17, 6, 8); R(ctx, '#8a92a0', 15, 18, 4, 6); R(ctx, '#d8b040', 15, 20, 4, 1); R(ctx, O, 16, 12, 2, 6); R(ctx, '#6a727e', 16, 13, 1, 4); }), // compuerta de vapor
+    sobre('foso', (ctx) => { for (let x = 2; x < 31; x += 2) { R(ctx, '#aab2bd', x, 21, 1, 1); R(ctx, '#aab2bd', x + 1, 22, 1, 1); } R(ctx, '#6a727e', 2, 21, 29, 1); }), // alambre de espino
+    sobre('foso', (ctx) => { R(ctx, '#7fe0ff', 4, 27, 26, 6); R(ctx, '#ffffff', 6, 28, 4, 1); R(ctx, '#c47aff', 18, 30, 6, 1); R(ctx, '#7fe0ff', 1, 20, 1, 5); R(ctx, '#7fe0ff', 32, 20, 1, 5); }), // éter
+  ],
+  gremio: [
+    (ctx) => { sombra(ctx, 2, 36, 30); muro(ctx, 4, 20, 26, 16, '#a8824e', '#7a5a34'); tejado(ctx, 2, 11, 30, 10, '#c8a050', '#e0c070', O); puerta(ctx, 15, 28, 4, 8);
+      for (const x of [3, 26]) { R(ctx, O, x, 29, 6, 7); R(ctx, '#8a5a2a', x + 1, 30, 4, 5); R(ctx, '#e8d48a', x + 1, 30, 4, 1); } R(ctx, O, 15, 13, 5, 5); R(ctx, '#f2c230', 16, 14, 3, 3); }, // lonja de porteadores
+    (ctx) => DIBUJO.gremio(ctx),
+    sobre('gremio', (ctx) => { chim(ctx, 27, 2, 8, '#6a727e'); R(ctx, O, 2, 3, 8, 6); R(ctx, '#aab2bd', 3, 4, 6, 4); R(ctx, '#d8b040', 4, 5, 4, 1); }),
+    sobre('gremio', (ctx) => { R(ctx, O, 2, 2, 30, 6); R(ctx, '#d8432e', 3, 3, 28, 4); R(ctx, '#ffffff', 5, 4, 24, 1); R(ctx, '#ffe08a', 6, 24, 3, 3); R(ctx, '#ffe08a', 25, 24, 3, 3); }), // rótulo luminoso
+    sobre('gremio', (ctx) => { crist(ctx, 15, 1); R(ctx, '#7fe0ff', 3, 17, 28, 1); R(ctx, '#c47aff', 5, 31, 3, 3); R(ctx, '#c47aff', 27, 31, 3, 3); }),
+  ],
+  gabinete: [
+    (ctx) => { sombra(ctx, 2, 36, 30); muro(ctx, 5, 20, 24, 16, '#8a6a48', '#6a4a32'); tejado(ctx, 3, 11, 28, 10, '#9a7a4a', '#c8a060', O); puerta(ctx, 15, 28, 4, 8); R(ctx, O, 7, 24, 5, 5); R(ctx, '#e8dcc0', 8, 25, 3, 3); R(ctx, '#2a2a30', 9, 26, 1, 1); }, // choza del sabio (pergaminos)
+    (ctx) => { sombra(ctx, 2, 36, 30); muro(ctx, 4, 18, 26, 18, '#b0a08a', '#8a7a64'); tejado(ctx, 2, 9, 30, 10, '#7a3a22', '#a8502e', O); puerta(ctx, 15, 28, 4, 8); R(ctx, O, 12, 11, 10, 8); R(ctx, '#ffffff', 13, 12, 8, 6); R(ctx, O, 17, 13, 1, 3); R(ctx, O, 17, 15, 2, 1); engranaje(ctx, 7, 24, 2, '#c8901c'); }, // relojeros
+    (ctx) => DIBUJO.gabinete(ctx),
+    sobre('gabinete', (ctx) => { R(ctx, '#ffe08a', 4, 18, 4, 3); R(ctx, '#ffe08a', 12, 18, 4, 3); R(ctx, '#7fe0ff', 22, 1, 1, 8); R(ctx, '#7fe0ff', 30, 2, 1, 6); R(ctx, O, 2, 32, 8, 4); R(ctx, '#4a5a7a', 3, 33, 6, 2); }), // bombillas y dinamo
+    sobre('gabinete', (ctx) => { crist(ctx, 10, 10); R(ctx, '#c47aff', 20, 0, 12, 1); R(ctx, '#7fe0ff', 4, 34, 26, 1); }),
+  ],
+  laboratorio: [
+    (ctx) => { sombra(ctx, 2, 36, 30); R(ctx, O, 5, 18, 24, 18); R(ctx, '#7a6a48', 6, 19, 22, 17); tejado(ctx, 3, 9, 28, 10, '#4a6a3a', '#6a9a4a', O); puerta(ctx, 15, 28, 4, 8);
+      R(ctx, O, 7, 30, 6, 6); R(ctx, '#2a2622', 8, 31, 4, 4); R(ctx, '#6ab84a', 9, 31, 2, 1); R(ctx, '#d8c8a0', 22, 22, 2, 6); R(ctx, '#d8c8a0', 25, 23, 2, 5); }, // cabaña con caldero y huesos
+    (ctx) => DIBUJO.laboratorio(ctx),
+    sobre('laboratorio', (ctx) => { caldera(ctx, 2, 6); R(ctx, O, 10, 9, 13, 2); R(ctx, '#d8b040', 11, 9, 11, 1); }), // destilería
+    sobre('laboratorio', (ctx) => { R(ctx, O, 3, 20, 10, 6); R(ctx, '#e8f0ff', 4, 21, 8, 4); R(ctx, '#4a8ad0', 5, 22, 6, 2); R(ctx, '#ffffff', 17, 23, 10, 1); }), // ventanas de cristal y bata blanca
+    sobre('laboratorio', (ctx) => { crist(ctx, 10, 2); R(ctx, '#7fe0ff', 17, 23, 10, 10); R(ctx, '#c47aff', 19, 26, 2, 5); R(ctx, '#ffffff', 23, 25, 2, 2); }),
+  ],
   // v0.44
   ayuntamiento: [
     (ctx) => { sombra(ctx, 2, 36, 30); muro(ctx, 4, 20, 26, 16, '#a8824e', '#7a5a34'); tejado(ctx, 2, 10, 30, 11, '#c8a050', '#e0c070', O); puerta(ctx, 15, 28, 4, 8);

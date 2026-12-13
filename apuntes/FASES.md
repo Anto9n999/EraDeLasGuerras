@@ -168,6 +168,11 @@ CÓMO USARLO
          del grito, «Créditos» en la pantalla de inicio. Todas las
          fases del bloc están hechas.
 
+  v0.46: MÁS EDIFICIOS. Foso (los enemigos lo cruzan despacio), Gremio
+         de mercaderes (caravanas más rápidas), Gabinete de inventores
+         (investigación más rápida, era del Vapor) y Laboratorio alquímico
+         (pociones y platos duran más). Mejoran y cambian en cada era.
+
   v0.45: NADA SALE DE LA NADA. La guía y los logros ya no regalan
          recursos. Las obras las hacen obreros: llevan los materiales a pie
          desde el castillo o el almacén y luego construyen (sin ellos no

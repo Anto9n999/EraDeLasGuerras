@@ -424,7 +424,7 @@ function miDefensa() {
   const guardia = estado.mil.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - c.x, u.y - c.y) < c.radio + 2);
   const canones = estado.eco.edificios.filter((b) => b.tipo === 'canon' && b.obra <= 0).reduce((a, b) => a + 30 * b.nivel, 0);
   const torresEra = torres.length * ME.defensaTorreEra(E.eraDe(estado.eco));
-  const trampas = estado.eco.edificios.filter((b) => (b.tipo === 'trampa' || b.tipo === 'ballesta') && b.obra <= 0).reduce((a, b) => a + (b.tipo === 'ballesta' ? 20 : 8) * b.nivel, 0);
+  const trampas = estado.eco.edificios.filter((b) => (b.tipo === 'trampa' || b.tipo === 'ballesta' || b.tipo === 'foso') && b.obra <= 0).reduce((a, b) => a + (b.tipo === 'ballesta' ? 20 : b.tipo === 'foso' ? 6 : 8) * b.nivel, 0);
   const ganado = E.ganaderiaDe(estado.eco).defensa;
   const reloj = estado.eco.edificios.some((b) => b.tipo === 'reloj' && b.obra <= 0) ? 100 : 0;
   return Math.round((D.defensaCiudad(E.tierCastillo(c.nivel), torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + trampas + torresEra + ganado + IM.defensaAliados(estado.imperios, c.nivel) + reloj + E.defensaMuralla(estado.eco) + E.defensaMaravillas(estado.eco) + Math.round(SO.suma(estado.sociedad, 'defensa'))) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
@@ -2680,8 +2680,9 @@ const casillaRaton = () => (raton ? { x: Math.round(raton.x) - 1, y: Math.round(
 const destinoCaravana = (desde: TR.Punto) => TR.masCercano(OB.bases(estado.eco, estado.ciudad!), desde);
 function caravanaHacia(de: string, desde: TR.Punto, carga: TR.Carga) {
   if (!estado.ciudad || TR.vacia(carga)) return null;
-  return TR.enviar(estado.transporte, de, desde, destinoCaravana(desde), carga, TR.velCaravana(E.eraDe(estado.eco)));
+  return TR.enviar(estado.transporte, de, desde, destinoCaravana(desde), carga, velCaravanas());
 }
+const velCaravanas = () => TR.velCaravana(E.eraDe(estado.eco)) * E.velGremio(estado.eco);
 const tiempoTexto = (s: number) => (s < 90 ? `${Math.ceil(s)} s` : `${Math.round(s / 60)} min`);
 /** El pueblo comercial más cercano (de un imperio que no esté en guerra contigo): de ahí sale el mercader. */
 function puebloMercader(): { nombre: string; x: number; y: number } | null {
@@ -2716,7 +2717,7 @@ function comerciarConCaravana(r: Recurso, cantidad: number, comprar: boolean) {
 /** Mueve las caravanas, manda las de las fuentes que pagan poco a poco y descarga las que llegan. */
 function actualizarCaravanas(dt: number) {
   if (!estado.ciudad) return;
-  TR.despachar(estado.transporte, dt, destinoCaravana, TR.CADA_CARAVANA, TR.velCaravana(E.eraDe(estado.eco)));
+  TR.despachar(estado.transporte, dt, destinoCaravana, TR.CADA_CARAVANA, velCaravanas());
   const cap = E.capacidad(estado.eco, estado.ciudad);
   for (const v of TR.avanzar(estado.transporte, dt)) {
     let perdido = 0;
@@ -2829,10 +2830,10 @@ const GRUPOS_ED: [string, TipoEd[]][] = [
   ['Vapor', ['mina_carbon', 'mina_cobre', 'latoneria', 'taller']],
   ['Industria', ['estacion']],
   ['Éter', ['pozo_eter', 'garaje']],
-  ['Ciencia y progreso', ['biblioteca', 'universidad', 'observatorio', 'herreria', 'fundicion', 'forja']],
+  ['Ciencia y progreso', ['biblioteca', 'universidad', 'observatorio', 'gabinete', 'laboratorio', 'herreria', 'fundicion', 'forja']],
   ['Maravillas', ['fosil', 'coloso', 'reloj', 'faro']],
-  ['Diplomacia', ['embajada']],
-  ['Defensa', ['cuartel', 'academia', 'campo_tiro', 'arsenal', 'torre', 'trampa', 'ballesta', 'muralla', 'canon', 'tesla', 'hangar']],
+  ['Diplomacia', ['embajada', 'gremio']],
+  ['Defensa', ['cuartel', 'academia', 'campo_tiro', 'arsenal', 'torre', 'trampa', 'ballesta', 'foso', 'muralla', 'canon', 'tesla', 'hangar']],
   ['Bestias', ['criadero', 'incubadora']],
 ];
 /** Lo que falta para poder pagar algo, en texto. */
@@ -2925,7 +2926,7 @@ function pintarPanel() {
             const col = et === 'barato' ? '#9fdc7a' : et === 'caro' ? '#ff8a70' : '#e8dfc8';
             return `<div class="fila-m"><img src="${iconoRecurso[r]}" alt=""><span>${E.NOMBRE_RECURSO[r]} <b class="cot" style="color:${col}" title="${et}">${tend} ×${f.toFixed(2)}</b></span>
           <button data-acc="comprar" data-r="${r}" title="Pagas ${E.precioMercado(eco, r, 50, true, f)} oro">+50</button><button data-acc="vender" data-r="${r}" title="Te dan ${E.precioMercado(eco, r, 50, false, f)} oro">−50</button></div>`;
-          }).join('')}<p class="sub">Los precios cambian cada 10 min y son los mismos para todos los reinos: compra cuando esté verde (barato) y vende cuando esté rojo (caro). Vender da la mitad.</p>${(() => { const pm = puebloMercader(); if (!pm || !estado.ciudad) return ''; const d = Math.hypot(pm.x - estado.ciudad.x, pm.y - estado.ciudad.y); return `<p class="nota">🐪 Nada llega por arte de magia: lo que compras (o el oro de lo que vendes) lo trae una caravana desde <b>${pm.nombre}</b>, a unos <b>${tiempoTexto(Math.max(TR.DUR_MIN, d / TR.velCaravana(E.eraDe(eco))))}</b> de viaje.</p>`; })()}</div>`;
+          }).join('')}<p class="sub">Los precios cambian cada 10 min y son los mismos para todos los reinos: compra cuando esté verde (barato) y vende cuando esté rojo (caro). Vender da la mitad.</p>${(() => { const pm = puebloMercader(); if (!pm || !estado.ciudad) return ''; const d = Math.hypot(pm.x - estado.ciudad.x, pm.y - estado.ciudad.y); return `<p class="nota">🐪 Nada llega por arte de magia: lo que compras (o el oro de lo que vendes) lo trae una caravana desde <b>${pm.nombre}</b>, a unos <b>${tiempoTexto(Math.max(TR.DUR_MIN, d / velCaravanas()))}</b> de viaje.</p>`; })()}</div>`;
         })();
       if (sigCoste) cuerpo += `<div class="acciones"><button data-acc="mejorar" data-test="mejorar" ${E.puedePagar(eco, sigCoste) ? '' : 'disabled'}>Mejorar a nivel ${b.nivel + 1}</button><div class="costes">${costeHtml(sigCoste)}</div></div>`;
     }
@@ -3176,7 +3177,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -3854,7 +3855,7 @@ function actualizarCombate(dt: number) {
     rey: estado.rey,
     nivelEn: M.nivelEn,
     ciudad: c,
-    torres: eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'canon' || b.tipo === 'tesla' || b.tipo === 'trampa' || b.tipo === 'ballesta' || (b.tipo === 'estacion' && b.nivel >= 2)) && E.activo(b)).map((b): C.Entorno['torres'][number] => ({ x: b.x + 1, y: b.y + 1.5, nivel: b.nivel, canon: b.tipo === 'canon' || b.tipo === 'estacion', tesla: b.tipo === 'tesla', trampa: b.tipo === 'trampa', ballesta: b.tipo === 'ballesta', era: b.tipo === 'torre' || b.tipo === 'ballesta' ? E.eraDe(eco) : undefined }))
+    torres: eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'canon' || b.tipo === 'tesla' || b.tipo === 'trampa' || b.tipo === 'ballesta' || b.tipo === 'foso' || (b.tipo === 'estacion' && b.nivel >= 2)) && E.activo(b)).map((b): C.Entorno['torres'][number] => ({ x: b.x + 1, y: b.y + 1.5, nivel: b.nivel, canon: b.tipo === 'canon' || b.tipo === 'estacion', tesla: b.tipo === 'tesla', trampa: b.tipo === 'trampa', ballesta: b.tipo === 'ballesta', foso: b.tipo === 'foso', era: b.tipo === 'torre' || b.tipo === 'ballesta' || b.tipo === 'foso' ? E.eraDe(eco) : undefined }))
       .concat(estado.mil.navegando ? [{ x: estado.rey.x, y: estado.rey.y - 0.5, nivel: E.eraDe(eco) >= 4 ? 5 : Math.min(3, E.eraDe(eco)), canon: E.eraDe(eco) >= 3, id: 'barco' }] : [])
       .concat(estado.mil.navegando ? (estado.mil.abordo ?? []).filter((u) => u.tipo === 'submarino').map((u, i) => ({ x: estado.rey.x + (i % 2 ? 2 : -2), y: estado.rey.y + 1.5, nivel: 4, canon: true, id: 'sub' + u.id })) : []),
     era: E.eraDe(eco),
@@ -4437,7 +4438,7 @@ function usarObjeto(id: FL.IdItem) {
   const u = FL.USO[id];
   const vmax = C.vidaRey(estado.mil);
   if (u?.cura && !u.efectos && estado.mil.rey.vida >= vmax) return avisar('El Rey ya tiene toda la vida.');
-  const r = FL.usar(estado.mochila, estado.efectos, id, Date.now());
+  const r = FL.usar(estado.mochila, estado.efectos, id, Date.now(), E.duracionPociones(estado.eco));
   if (!r) return;
   if (r.cura) estado.mil.rey.vida = Math.min(vmax, estado.mil.rey.vida + vmax * r.cura);
   if (['estofado', 'brocheta', 'banquete'].includes(id)) { const m = SO.hecho(estado.sociedad, { t: 'comer', carne: true }); if (m) avisar(m, 'mal'); }

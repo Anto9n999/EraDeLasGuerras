@@ -21,7 +21,7 @@ export type Coste = Partial<Record<Recurso, number>>;
 export type TipoEd = 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'almacen' | 'mercado' | 'cuartel' | 'torre' | 'criadero' | 'incubadora'
   | 'biblioteca' | 'herreria' | 'forja' | 'canon' | 'fabrica' | 'banco' | 'hangar' | 'reloj' | 'embajada' | 'fundicion' | 'academia' | 'muralla' | 'puerto'
   | 'mina_carbon' | 'mina_cobre' | 'latoneria' | 'taller' | 'tesla' | 'estacion' | 'pozo_eter' | 'garaje' | 'trampa' | 'taberna'
-  | 'ayuntamiento' | 'campo_tiro' | 'arsenal' | 'ballesta'
+  | 'ayuntamiento' | 'campo_tiro' | 'arsenal' | 'ballesta' | 'foso' | 'gremio' | 'gabinete' | 'laboratorio'
   | 'coloso' | 'fosil' | 'faro' | 'templo' | 'plaza' | 'banos' | 'pesqueria' | 'universidad' | 'observatorio' | 'fuente' | 'parque' | 'despensa' | 'cochera' | 'teatro' | 'bomberos' | 'comisaria' | 'hospital' | 'mina_yac' | 'colonia';
 
 export interface DefEd {
@@ -84,6 +84,10 @@ export const bonoAyuntamiento = (e: Economia) => (tiene(e, 'ayuntamiento') ? val
 export const bonoDistancia = (e: Economia) => 1 + (tiene(e, 'campo_tiro') ? valorEra('campo_tiro', eraDe(e)) : 0);
 /** v0.44: multiplicador del daño que reciben tus tropas (Arsenal: 0,9 = −10 %). */
 export const armaduraTropas = (e: Economia) => 1 - (tiene(e, 'arsenal') ? valorEra('arsenal', eraDe(e)) : 0);
+/** v0.46: multiplicador de velocidad de tus caravanas (Gremio de mercaderes). */
+export const velGremio = (e: Economia) => (tiene(e, 'gremio') ? valorEra('gremio', eraDe(e)) : 1);
+/** v0.46: multiplicador de la duración de pociones y platos (Laboratorio alquímico). */
+export const duracionPociones = (e: Economia) => (tiene(e, 'laboratorio') ? valorEra('laboratorio', eraDe(e)) : 1);
 /** v0.26: ¿tiene esta maravilla (u otro edificio) terminada? */
 export const tiene = (e: Economia, t: TipoEd) => e.edificios.some((b) => b.tipo === t && activo(b));
 /** v0.26: defensa de las maravillas. */
@@ -156,6 +160,11 @@ export const DEF: Record<TipoEd, DefEd> = {
   campo_tiro: { nombre: 'Campo de tiro', desc: 'Dianas y prácticas: tus tropas a distancia (honderos, arqueros, ballesteros, mosqueteros…) pegan más. Uno por ciudad.', coste: { madera: 120, piedra: 60, oro: 40 }, obra: 14, trabajadores: 1, unico: true },
   arsenal: { nombre: 'Arsenal', desc: 'Guarda armaduras y escudos para todo el ejército: tus tropas reciben menos daño. Uno por ciudad.', coste: { piedra: 250, hierro: 120, oro: 100 }, obra: 24, trabajadores: 2, unico: true, era: 2 },
   ballesta: { nombre: 'Ballesta pesada', desc: 'Dispara virotes enormes muy lejos: mucho daño a un solo enemigo, pero recarga despacio.', coste: { madera: 150, piedra: 80, hierro: 40 }, obra: 16, trabajadores: 1, era: 2 },
+  // v0.46: más edificios del mapa mental
+  foso: { nombre: 'Foso', desc: 'Zanja ancha y profunda: los enemigos que la cruzan van mucho más despacio (las torres tienen más tiempo para disparar).', coste: { madera: 30, piedra: 60 }, obra: 10, trabajadores: 0 },
+  gremio: { nombre: 'Gremio de mercaderes', desc: 'Organiza las rutas: tus caravanas (mercado, comercio, tributos, regalos) viajan más rápido. Uno por ciudad.', coste: { madera: 180, piedra: 120, oro: 200 }, obra: 22, trabajadores: 2, unico: true },
+  gabinete: { nombre: 'Gabinete de inventores', desc: 'Inventores con planos y engranajes: la investigación avanza más rápido. Uno por ciudad.', coste: { madera: 200, piedra: 250, hierro: 120, laton: 40 }, obra: 26, trabajadores: 3, unico: true, era: 3 },
+  laboratorio: { nombre: 'Laboratorio alquímico', desc: 'Alambiques y redomas: los efectos de tus pociones y platos duran más. Uno por ciudad.', coste: { madera: 120, piedra: 160, hierro: 40, oro: 120 }, obra: 20, trabajadores: 2, unico: true, era: 2 },
   trampa: { nombre: 'Trampa de pinchos', desc: 'Pinchos ocultos: hieren a los enemigos que pisan cerca y se rearman solos. Barata y buena contra hordas.', coste: { madera: 40, piedra: 30 }, obra: 8, trabajadores: 0 },
   tesla: { nombre: 'Torre tesla', desc: 'Lanza un rayo que salta entre 3 enemigos a la vez. Defensa de la era del Vapor.', coste: { piedra: 250, hierro: 150, laton: 120 }, obra: 26, trabajadores: 1, era: 3 },
   pozo_eter: {
@@ -199,7 +208,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   hangar: { nombre: 'Hangar de dirigibles', desc: 'Construye dirigibles de guerra y dragones mecánicos: vuelan por encima de acantilados y ríos.', coste: { hierro: 800, oro: 1500 }, obra: 40, trabajadores: 6, era: 5 },
   reloj: { nombre: 'Gran Reloj', desc: 'MARAVILLA del mundo (solo una por ciudad): +25 % de producción, +100 de defensa y todos los reyes conectados lo verán. La obra más cara del juego.', coste: { piedra: 3000, hierro: 2000, oro: 8000 }, obra: 120, trabajadores: 10, era: 5, unico: true },
 };
-export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta'];
+export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio'];
 export const NIVEL_MAX = 3;
 
 export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: veta que explota una mina de extracción */ yac?: { clave: string; kind: string; riq: number; x: number; y: number }; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number; /** v0.45: materiales que aún tienen que llevar los obreros (obras.ts) */ falta?: Partial<Record<Recurso, number>> }
@@ -372,6 +381,10 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   campo_tiro: { ed: ['cuartel'] },
   arsenal: { ed: ['herreria'] },
   ballesta: { ed: ['torre'] },
+  foso: { ed: ['cuartel'] },
+  gremio: { ed: ['mercado'], casas: 6 },
+  gabinete: { ed: ['taller', 'biblioteca'] },
+  laboratorio: { ed: ['biblioteca'] },
 };
 /** v0.20c: tratados que puedes tener a la vez (activos o propuestos): 2 + 2 por nivel de Embajada. */
 export function maxTratados(e: Economia) {
@@ -521,7 +534,7 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
     }
   // v0.21: investigación en la Biblioteca
   const biblio = Math.max(0, ...e.edificios.filter((b) => b.tipo === 'biblioteca' && activo(b)).map((b) => b.nivel));
-  let sabios = 1;
+  let sabios = 1 + (tiene(e, 'gabinete') ? valorEra('gabinete', eraDe(e)) : 0); // v0.46: gabinete de inventores
   for (const b of e.edificios) if (activo(b)) { if (b.tipo === 'universidad') sabios += 0.5 * b.nivel; if (b.tipo === 'observatorio') sabios += 0.25 * b.nivel; }
   const hecha = TC.avanzar(e, dt * sabios, biblio);
   if (hecha) avisos.push(`🔬 Investigación terminada: ${TC.TEC[hecha].nombre}. ${TC.TEC[hecha].desc}`);

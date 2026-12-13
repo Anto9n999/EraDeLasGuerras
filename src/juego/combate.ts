@@ -275,7 +275,7 @@ export const BOTIN: Partial<Record<Recurso, number>>[] = [
 export interface Entorno {
   rey: { x: number; y: number };
   ciudad: { x: number; y: number; radio: number; nivel: number } | null;
-  torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; trampa?: boolean; ballesta?: boolean; era?: number; id?: string }[];
+  torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; trampa?: boolean; ballesta?: boolean; foso?: boolean; era?: number; id?: string }[];
   /** Era del jugador (hordas más grandes y con enemigos nuevos) y bono de ataque de sus herrerías. */
   era?: number;
   /** v1.0.0-rc.9: velocidad de entrenamiento del cuartel según la era (1 = normal). */
@@ -590,6 +590,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     } else if (ancla) { tx = ancla.x; ty = ancla.y; } else { tx = u.x; ty = u.y; }
     const corriendo = !obj && u.bando === 'rey' && dist(u, { x: tx, y: ty }) > 6 ? 1.6 : 1;
     const vuelaLibre = d.vuela && u.bando === 'rey';
+    if (u.bando === 'horda' && !d.vuela) for (const f of env.torres) if (f.foso && Math.abs(u.x - f.x) < 2.2 && Math.abs(u.y - f.y) < 2.2) { lento *= 1 - valorEra('foso', f.era ?? 1); break; }
     const anda = vuelaLibre ? mover(u, tx, ty, d.vel * corriendo * lento, dt, vuelo) : moverConRuta(u, tx, ty, d.vel * corriendo * lento, dt, transitable);
     if (anda) u.paso += dt * d.vel * lento;
     if (Math.abs(tx - u.x) > 0.1 && !obj) u.flip = tx < u.x;
@@ -641,6 +642,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       } else torreCd.set(k, 0);
       continue;
     }
+    if (t.foso) continue; // v0.46: el foso no dispara: frena (ver el movimiento)
     if (t.ballesta) {
       // v0.44: ballesta pesada: mucho alcance y daño a un solo enemigo (el más fuerte a tiro), recarga lenta; mejora con la era
       let obj: Unidad | null = null;

@@ -125,11 +125,11 @@ export const MULT = { celeridad: 1.4, fuerza: 1.35, piedra: 0.6, regeneracionPor
 /** Multiplicador de producción de comida de la ciudad según los efectos activos (el mayor, sin sumarlos). */
 export const bonoComida = (e: Efectos, ahora: number) => Math.max(activo(e, 'abono', ahora) ? MULT.abono : 1, activo(e, 'banquete', ahora) ? MULT.banquete : 1, activo(e, 'conserva', ahora) ? MULT.conserva : 1);
 /** Usa un objeto: devuelve lo que cura (fracción) y aplica efectos. null si no se puede usar. */
-export function usar(m: Mochila, e: Efectos, id: IdItem, ahora: number): { cura: number } | null {
+export function usar(m: Mochila, e: Efectos, id: IdItem, ahora: number, duracion = 1): { cura: number } | null {
   const u = USO[id];
   if (!u || cuantos(m, id) < 1) return null;
   quitar(m, id);
-  for (const [k, seg] of Object.entries(u.efectos ?? {}) as [IdEfecto, number][]) e[k] = Math.max(e[k] ?? 0, ahora) + seg * 1000;
+  for (const [k, seg] of Object.entries(u.efectos ?? {}) as [IdEfecto, number][]) e[k] = Math.max(e[k] ?? 0, ahora) + seg * 1000 * duracion;
   return { cura: u.cura ?? 0 };
 }
 
