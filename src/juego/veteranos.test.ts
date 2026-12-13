@@ -94,3 +94,31 @@ describe('informes de batalla (v0.41)', () => {
     expect(c.batalla).toBeNull();
   });
 });
+
+describe('tropas nuevas (v0.42)', () => {
+  it('se pueden entrenar y las de bestia piden Criadero', () => {
+    for (const t of ['arquero', 'lagarto_explorador', 'caballeria_raptor', 'triceratops_carga', 'ingeniero'] as C.TipoU[]) {
+      expect(C.ENTRENABLES).toContain(t);
+      expect(C.DEFU[t].coste).toBeTruthy();
+    }
+    expect(C.NECESITA_CRIADERO.has('caballeria_raptor')).toBe(true);
+    expect(C.NECESITA_CRIADERO.has('arquero')).toBe(false);
+  });
+  it('el ingeniero repara las máquinas cercanas', () => {
+    const c = C.nuevoCombate();
+    const t = poner(c, 'tanque', 'rey', 5000, 5000, { vida: 100 });
+    poner(c, 'ingeniero', 'rey', 5001, 5000);
+    correr(c, env({ rey: { x: 5000, y: 5002 } }), 5);
+    expect(t.vida).toBeGreaterThan(100 + C.REPARA_POR_S * 4);
+  });
+  it('el lagarto explorador ve a los enemigos desde más lejos que un lancero', () => {
+    const avanza = (tipo: C.TipoU) => {
+      const c = C.nuevoCombate();
+      const u = poner(c, tipo, 'rey', 5000, 5000);
+      poner(c, 'saqueador', 'horda', 5010.5, 5000, { cd: 99 });
+      C.actualizarCombate(c, env({ rey: { x: 5000, y: 5000 } }), 0.2);
+      return u.x - 5000;
+    };
+    expect(avanza('lagarto_explorador')).toBeGreaterThan(avanza('lancero') + 0.5);
+  });
+});

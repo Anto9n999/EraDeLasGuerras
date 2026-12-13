@@ -2827,7 +2827,7 @@ $('panel-ed').addEventListener('click', (e) => {
       const t = el.dataset.u as TipoU;
       if ((C.DEFU[t].era ?? 1) > E.eraDe(eco)) break;
       if (C.DEFU[t].tec && !TC.tiene(eco, C.DEFU[t].tec!)) { avisar(`Antes hay que investigar «${TC.TEC[C.DEFU[t].tec!].nombre}» en la Biblioteca.`, 'mal'); break; }
-      if ((t === 'jinete' || t === 'anquilosaurio' || t === 'jinete_wyvern') && !eco.edificios.some((x) => x.tipo === 'criadero' && x.obra <= 0)) { avisar(`${C.DEFU[t].nombre}: necesitas un Criadero de reptiles.`, 'mal'); break; }
+      if (C.NECESITA_CRIADERO.has(t) && !eco.edificios.some((x) => x.tipo === 'criadero' && x.obra <= 0)) { avisar(`${C.DEFU[t].nombre}: necesitas un Criadero de reptiles.`, 'mal'); break; }
       if (!MAQUINAS.has(t) && eco.poblacion <= 2) { avisar('Necesitas más ciudadanos: cada soldado sale de tu población.'); break; }
       if (!E.pagar(eco, C.DEFU[t].coste!)) { avisar('No tienes recursos suficientes.'); break; }
       if (!MAQUINAS.has(t)) eco.poblacion--;
@@ -3879,7 +3879,7 @@ function panelCuartel(edificio: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'pu
   const cola = m.cola.length ? `<div class="dato">En cola: <b>${m.cola.map((q) => C.DEFU[q.tipo].nombre).join(', ')}</b></div><div class="progreso"><div style="width:${Math.round((1 - m.cola[0].t / (C.DEFU[m.cola[0].tipo].entreno ?? 8)) * 100)}%"></div></div>` : '';
   const lista = C.ENTRENABLES.filter((t) => (C.DEFU[t].en ?? 'cuartel') === edificio && (C.DEFU[t].era ?? 1) <= era + 1);
   return `<div class="tropas">${lista.map((t) => {
-    const d = C.DEFU[t], sinCriadero = (t === 'jinete' || t === 'anquilosaurio' || t === 'jinete_wyvern') && !estado.eco.edificios.some((b) => b.tipo === 'criadero' && b.obra <= 0), sinTec = !!d.tec && !TC.tiene(estado.eco, d.tec), bloq = (d.era ?? 1) > era || sinCriadero || sinTec;
+    const d = C.DEFU[t], sinCriadero = C.NECESITA_CRIADERO.has(t) && !estado.eco.edificios.some((b) => b.tipo === 'criadero' && b.obra <= 0), sinTec = !!d.tec && !TC.tiene(estado.eco, d.tec), bloq = (d.era ?? 1) > era || sinCriadero || sinTec;
     return `<button class="tropa ${bloq ? 'bloq' : ''}" data-acc="entrenar" data-u="${t}" data-test="entrenar-${t}" title="${d.desc}" ${!bloq && E.puedePagar(estado.eco, d.coste!) ? '' : 'disabled'}>
       <img src="${spriteU[t][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>Vida ${d.vida} · Ataque ${d.ataque}${d.distancia ? ' · a distancia' : ''}${d.vuela ? ' · vuela' : ''}</small><small>${sinCriadero ? '🔒 Necesitas un criadero' : sinTec && (d.era ?? 1) <= era ? `🔒 Investiga «${TC.TEC[d.tec!].nombre}»` : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!)}</small></span></button>`;
   }).join('')}</div>${cola}`;

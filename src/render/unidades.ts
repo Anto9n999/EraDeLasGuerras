@@ -257,6 +257,47 @@ export function crearUnidades() {
     ['dirigible', dirigible], ['dragon', dragon], ['bruto', bruto], ['chaman', chaman], ['varano', varano], ['wyvern', wyvern]] as [TipoU, HTMLCanvasElement][])
     spriteU[t] = [sp, subir(sp)];
 
+  // ---------------- v0.42: tropas nuevas ----------------
+  const P_ARQUERO = { ...P_BASE, H: '#3f6a2a', h: '#5a8a3a', C: '#4a6a2a', c: '#33501e' };
+  const arquero = conArma(arte(SOLDADO, P_ARQUERO), (ctx) => {
+    R(ctx, '#7d5230', 13, 3, 1, 1); R(ctx, '#7d5230', 14, 4, 1, 6); R(ctx, '#7d5230', 13, 10, 1, 1); R(ctx, '#e8e0cc', 13, 4, 1, 6); // arco y cuerda
+    R(ctx, '#6b4426', 2, 7, 2, 5); R(ctx, '#d6dce4', 2, 6, 1, 1); R(ctx, '#d6dce4', 3, 5, 1, 1); // carcaj con flechas
+  });
+  const explorador = (() => {
+    const base = arte(RAPTOR, { o: '#1f2a12', G: '#8ab84a', e: '#2a1c14' });
+    const { c, ctx } = lienzo(16, 17);
+    ctx.drawImage(base, 0, 3);
+    R(ctx, '#2a1c14', 5, 0, 4, 8); R(ctx, '#f0c8a0', 6, 1, 2, 2); R(ctx, '#3f6a2a', 6, 3, 2, 4); R(ctx, '#c8901c', 5, 0, 4, 1); // jinete ligero con capucha
+    R(ctx, '#e8e0cc', 9, 3, 3, 1); // catalejo
+    return c;
+  })();
+  const caballeriaRaptor = (() => {
+    const base = arte(RAPTOR, { o: '#1a1410', G: '#8a5a30', e: '#ff4a2a' });
+    const { c, ctx } = lienzo(16, 18);
+    ctx.drawImage(base, 0, 4);
+    R(ctx, '#5a6270', 7, 9, 6, 2); R(ctx, '#8a92a0', 7, 9, 6, 1); // barda de hierro
+    R(ctx, '#2a1c14', 5, 0, 5, 9); R(ctx, '#8f969f', 6, 0, 3, 3); R(ctx, '#d6dce4', 6, 1, 3, 1); R(ctx, '#6a7280', 6, 3, 3, 5); // jinete con yelmo y cota
+    R(ctx, '#5a3a22', 10, 0, 1, 9); R(ctx, '#d6dce4', 10, 0, 1, 2); R(ctx, '#b8322e', 11, 1, 2, 2); // lanza con banderola
+    return c;
+  })();
+  const triceratopsCarga = (() => {
+    const base = arte(TRICERATOPS, PALETAS.triceratops[0]);
+    const { c, ctx } = lienzo(28, 24);
+    ctx.drawImage(base, 0, 8);
+    R(ctx, '#2a1c14', 5, 11, 12, 3); R(ctx, '#b8322e', 6, 12, 10, 1); R(ctx, '#c8901c', 6, 13, 10, 1); // manta
+    R(ctx, '#2a1c14', 6, 2, 10, 10); R(ctx, '#7d5230', 7, 3, 8, 8); R(ctx, '#9a6b3c', 7, 3, 8, 1); for (let x = 7; x < 15; x += 2) R(ctx, '#2a1c14', x, 2, 1, 1); // torre de madera
+    R(ctx, '#f0c8a0', 9, 0, 2, 2); R(ctx, '#8f969f', 9, 0, 2, 1); R(ctx, '#5a3a22', 12, 0, 1, 4); R(ctx, '#d6dce4', 12, 0, 1, 1); // guerrero en la torre
+    return c;
+  })();
+  const P_INGENIERO = { ...P_BASE, H: '#c8901c', h: '#f2c230', C: '#8a5a2a', c: '#6a4420', B: '#3a3229' };
+  const ingeniero = conArma(arte(SOLDADO, P_INGENIERO), (ctx) => {
+    R(ctx, '#7fe0ff', 5, 4, 2, 1); R(ctx, '#7fe0ff', 9, 4, 2, 1); // gafas
+    R(ctx, '#8a92a0', 13, 6, 1, 6); R(ctx, '#8a92a0', 12, 5, 3, 1); R(ctx, '#8a92a0', 12, 5, 1, 2); // llave inglesa
+    R(ctx, '#2a1c14', 0, 10, 4, 4); R(ctx, '#b8322e', 1, 11, 2, 2); // caja de herramientas
+  });
+  for (const [t, sp] of [['arquero', arquero], ['lagarto_explorador', explorador], ['caballeria_raptor', caballeriaRaptor], ['triceratops_carga', triceratopsCarga], ['ingeniero', ingeniero]] as [TipoU, HTMLCanvasElement][])
+    spriteU[t] = [sp, subir(sp)];
+
   // tienda del campamento saurio (32x26)
   const { c, ctx } = lienzo(40, 28);
   R(ctx, 'rgba(0,0,0,0.25)', 3, 24, 34, 3);

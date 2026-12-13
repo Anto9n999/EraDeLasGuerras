@@ -168,6 +168,11 @@ CÓMO USARLO
          del grito, «Créditos» en la pantalla de inicio. Todas las
          fases del bloc están hechas.
 
+  v0.42: TROPAS NUEVAS: Arquero y Lagarto explorador (Era 1; el
+         explorador es rapidísimo y ve más lejos), Caballería de raptor y
+         Triceratops de carga (Era 2, necesitan Criadero) e Ingeniero
+         (Era 3: repara autómatas, tanques, catapultas, dirigibles…).
+
   v0.41: COMBATE MÁS PROFUNDO. Experiencia: las tropas suben de rango
          al vencer (⭐ Veterana, ⭐⭐ Élite, ⭐⭐⭐ Heroica: más ataque y vida).
          Moral: sube al ganar, baja al perder soldados; muy baja = los

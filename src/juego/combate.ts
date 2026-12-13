@@ -12,7 +12,8 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | 'espadachin' | 'ballestero' | 'ariete' | 'granadero' | 'anquilosaurio' | 'catapulta' | 'artilleria' | 'mecha' | 'jinete_wyvern' | 'ornitoptero' | 'coche_blindado' | 'submarino' | 'fortaleza' | 'mosquetero' | 'automata' | 'fusilero' | 'tanque' | 'dirigible' | 'dragon'
   | 'bruto' | 'chaman' | 'varano' | 'wyvern' | 'pirata' | 'dragon_ancestral' | 'kraken' | 'leviatan' | 'heroe_general' | 'heroe_domadora' | 'heroe_inventor'
   | 'trex' | 'estegosaurio' | 'braquiosaurio' | 'espinosaurio' | 'camaleon' | 'varano_gigante' | 'wyvern_cresta' | 'dragon_fuego' | 'dragon_hielo'
-  | 'dragon_marino' | 'dragon_tormenta' | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera';
+  | 'dragon_marino' | 'dragon_tormenta' | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera'
+  | 'arquero' | 'lagarto_explorador' | 'caballeria_raptor' | 'triceratops_carga' | 'ingeniero';
 export type Bando = 'rey' | 'horda' | 'salvaje';
 export interface DefU {
   nombre: string; desc: string; vida: number; ataque: number; alcance: number; vel: number; cd: number;
@@ -55,6 +56,12 @@ export const DEFU: Record<TipoU, DefU> = {
   fenix: { nombre: 'Fénix', desc: 'Plumas de fuego.', vida: 300, ataque: 24, alcance: 4, vel: 7, cd: 1.4, distancia: true, vuela: true },
   manticora: { nombre: 'Mantícora', desc: 'Aguijón envenenado.', vida: 420, ataque: 29, alcance: 1.6, vel: 5.4, cd: 1.1, fuerte: ['jinete', 'raptor'] },
   quimera: { nombre: 'Quimera', desc: 'León, cabra y serpiente.', vida: 520, ataque: 33, alcance: 1.8, vel: 4.8, cd: 1.2, fuerte: ['saqueador', 'lancero'] },
+  // --- v0.42: tropas del mapa mental que faltaban ---
+  arquero: { nombre: 'Arquero', desc: 'Arco largo de tejo: dispara más lejos que el hondero y hace más daño, pero es frágil.', vida: 30, ataque: 6, alcance: 6, vel: 4.2, cd: 1.4, coste: { comida: 25, madera: 35, oro: 5 }, entreno: 10, distancia: true, fuerte: ['pterodactilo', 'lanzador', 'raptor'] },
+  lagarto_explorador: { nombre: 'Lagarto explorador', desc: 'Jinete ligero sobre un lagarto veloz: el más rápido de la Era 1 y ve a los enemigos desde muy lejos. Poco aguante.', vida: 34, ataque: 4, alcance: 1.1, vel: 8.2, cd: 0.8, coste: { comida: 35, madera: 10, oro: 10 }, entreno: 8, fuerte: ['lanzador', 'hondero'] },
+  caballeria_raptor: { nombre: 'Caballería de raptor', desc: 'Raptores acorazados con jinetes de hierro: carga demoledora contra tiradores. Necesita un Criadero de reptiles.', vida: 120, ataque: 13, alcance: 1.3, vel: 7.2, cd: 0.9, coste: { comida: 80, hierro: 40, oro: 40 }, entreno: 16, era: 2, fuerte: ['hondero', 'arquero', 'ballestero', 'lanzador', 'chaman'] },
+  triceratops_carga: { nombre: 'Triceratops de carga', desc: 'Un triceratops con armadura y torre: embiste filas enteras y cuenta un 50 % más al asaltar ciudades. Necesita un Criadero de reptiles.', vida: 340, ataque: 16, alcance: 1.6, vel: 3.3, cd: 1.6, coste: { comida: 200, madera: 60, hierro: 40, oro: 60 }, entreno: 24, era: 2, asedio: 1.5, fuerte: ['lancero', 'espadachin', 'saqueador', 'bruto'] },
+  ingeniero: { nombre: 'Ingeniero', desc: 'Llave inglesa y caja de herramientas: repara las máquinas de tu ejército que tenga cerca (autómatas, tanques, catapultas, dirigibles…). Casi no pelea.', vida: 45, ataque: 3, alcance: 1.1, vel: 4.2, cd: 1.2, coste: { comida: 40, hierro: 20, oro: 30 }, entreno: 12, era: 3 },
   // --- Era 2 · Hierro ---
   espadachin: { nombre: 'Espadachín', desc: 'Armadura de hierro y espada: aguanta en primera línea.', vida: 80, ataque: 10, alcance: 1.1, vel: 4, cd: 1, coste: { comida: 45, hierro: 25, oro: 15 }, entreno: 12, era: 2, fuerte: ['saqueador', 'bruto', 'lancero'] },
   ballestero: { nombre: 'Ballestero', desc: 'Dispara virotes que atraviesan escamas. Lento recargando.', vida: 38, ataque: 11, alcance: 6, vel: 4, cd: 1.8, coste: { comida: 35, madera: 40, hierro: 15 }, entreno: 12, era: 2, distancia: true, fuerte: ['jinete', 'raptor', 'varano'] },
@@ -91,7 +98,7 @@ export const DEFU: Record<TipoU, DefU> = {
   pirata: { nombre: 'Barco pirata saurio', desc: '', vida: 90, ataque: 8, alcance: 4.5, vel: 4.2, cd: 1.6, distancia: true, vuela: true },
   wyvern: { nombre: 'Wyvern salvaje', desc: '', vida: 300, ataque: 26, alcance: 1.5, vel: 7, cd: 1.2, vuela: true, era: 5, fuerte: ['tanque', 'automata'] },
 };
-export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'jinete', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon'];
+export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'arquero', 'lagarto_explorador', 'jinete', 'caballeria_raptor', 'triceratops_carga', 'ingeniero', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon'];
 /** Enemigos posibles en una horda según la era del jugador (se van sumando). */
 export function tiposHorda(era: number): TipoU[] {
   return (['saqueador', 'lanzador', 'raptor', 'bruto', 'chaman', 'varano', 'wyvern'] as TipoU[]).filter((t) => (DEFU[t].era ?? 1) <= era);
@@ -173,6 +180,11 @@ export interface Combate {
 export interface Batalla { inicio: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; calma: number; ascensos: number; moralMin: number }
 export interface Informe { inicio: number; fin: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; ascensos: number; moralMin: number; resultado: 'victoria' | 'derrota' | 'tablas' }
 
+/** v0.42: máquinas que los ingenieros pueden reparar, y cuánto por segundo. */
+export const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'ariete', 'catapulta', 'artilleria', 'mecha', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza']);
+export const REPARA_POR_S = 10;
+/** Tropas de bestia que solo se entrenan con un Criadero de reptiles terminado. */
+export const NECESITA_CRIADERO = new Set<TipoU>(['jinete', 'anquilosaurio', 'jinete_wyvern', 'caballeria_raptor', 'triceratops_carga']);
 // ---------------- v0.41: experiencia, moral, terreno y altura ----------------
 export const RANGOS = ['Recluta', 'Veterana', 'Élite', 'Heroica'] as const;
 export const XP_RANGO = [0, 3, 8, 15];
@@ -484,12 +496,18 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       continue;
     }
     if (u.calma! > 0) u.calma! -= dt;
+    // v0.42: el ingeniero repara la máquina más dañada que tenga cerca (y mientras repara no pelea)
+    if (u.tipo === 'ingeniero' && u.bando === 'rey') {
+      let peor: Unidad | null = null;
+      for (const m of c.unidades) if (m.bando === 'rey' && MAQUINAS.has(m.tipo) && m.vida > 0 && m.vida < vidaMax(m) && dist(u, m) < 3.5 && (!peor || m.vida / vidaMax(m) < peor.vida / vidaMax(peor))) peor = m;
+      if (peor) { peor.vida = Math.min(vidaMax(peor), peor.vida + REPARA_POR_S * dt); u.golpe = 0.1; u.flip = peor.x < u.x; continue; }
+    }
     // objetivo
     let obj: Unidad | 'rey' | null = null, dObj = Infinity;
     // orden táctica de ataque: va a por ese enemigo esté donde esté (si ya no existe, se olvida la orden)
     const foco = u.foco !== undefined ? c.unidades.find((e) => e.id === u.foco && e.vida > 0) : undefined;
     if (u.foco !== undefined && !foco) { delete u.foco; if (u.orden) u.orden = { x: u.x, y: u.y }; }
-    const aggro = u.bando === 'rey' ? 8 : u.tipo === 'pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan' || u.tipo === 'dragon_ancestral' ? 18 : u.campamento ? 7 : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5;
+    const aggro = u.bando === 'rey' ? (u.tipo === 'lagarto_explorador' ? 12 : 8) : u.tipo === 'pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan' || u.tipo === 'dragon_ancestral' ? 18 : u.campamento ? 7 : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5;
     for (const e of c.unidades) {
       if (!hostiles(u.bando, e)) continue;
       const de = dist(u, e);
