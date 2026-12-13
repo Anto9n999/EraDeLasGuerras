@@ -1081,6 +1081,8 @@ addEventListener('keydown', (e) => {
   if (enInicio) { if (e.code === 'Enter' || e.code === 'Space') jugar(); return; }
   if (e.code === 'KeyO') abrirOpciones();
   if (e.code === 'KeyH' || e.code === 'F1') { e.preventDefault(); abrirAyuda(); }
+  if (['KeyQ', 'KeyB', 'KeyK', 'KeyG'].includes(e.code) && estado.modo === 'rey' && estado.ciudad && !escribiendo()) { cambiarModo('aerea'); avisar('Vista libre: construye y organiza la defensa. Pulsa V para volver al Rey.'); }
+  if (['KeyU', 'KeyY'].includes(e.code) && estado.modo === 'aerea' && !escribiendo()) cambiarModo('rey');
   if (e.code === 'KeyQ') verCiudad();
   if (e.code === 'KeyR') abrirReinos();
   if (e.code === 'KeyY') abrirRey();
@@ -1825,6 +1827,7 @@ function talarAserraderos(dt: number) {
 
 function cambiarModo(m?: 'rey' | 'aerea') {
   estado.modo = m ?? (estado.modo === 'rey' ? 'aerea' : 'rey');
+  if (estado.modo === 'rey') { irAlRey(); zoomObjetivo = Math.max(18, Math.min(40, zoomObjetivo)); } else if (zoomObjetivo > 14) zoomObjetivo = 12; // la vista libre empieza más abierta
   actualizarBotones();
 }
 /** C / Inicio: lleva la cámara al Rey. La vista solo cambia con la V (v0.18). */
@@ -2157,7 +2160,9 @@ function avisar(t: string, tipo?: 'bien' | 'mal' | '') {
 }
 function actualizarBotones() {
   const c = estado.ciudad;
-  $('b-vista').querySelector('span')!.textContent = estado.modo === 'rey' ? 'Cámara libre' : 'Seguir al Rey';
+  document.body.classList.toggle('m-rey', estado.modo === 'rey');
+  document.body.classList.toggle('m-aerea', estado.modo === 'aerea');
+  $('b-vista').querySelector('span')!.textContent = estado.modo === 'rey' ? 'Ciudad y defensa' : 'Modo Rey (RPG)';
   $('b-vista').classList.toggle('activo', estado.modo === 'aerea');
   $('b-fundar').hidden = !!c;
   $('b-elegir').hidden = !!c;
@@ -2550,6 +2555,7 @@ const VEL_REY = 6;
 function actualizar(dt: number) {
   A.pasoAudio(dt);
   red.paso(dt);
+  if (!enInicio && estado.modo === 'rey') zoomObjetivo = Math.max(14, Math.min(48, zoomObjetivo)); // RPG: cámara cercana
   if (!enInicio) {
     IM.deriva(estado.imperios, dt);
     actualizarMochila(dt);
@@ -4283,8 +4289,36 @@ function revisarDesbloqueos() {
   if (desbloqueadosAntes) for (const t of ahora) if (!desbloqueadosAntes.has(t)) { avisar(`🔓 ¡Nuevo edificio desbloqueado: ${E.DEF[t].nombre}!`, 'bien'); A.sonar('objetivo', 0.7); firmaMenu = ''; }
   desbloqueadosAntes = ahora;
 }
+function pintarRPG() {
+  const m = estado.mil, r = estado.reino, vmax = C.vidaRey(m), nv = H.nivelDe(r.xp), ahora = Date.now();
+  if (estado.modo === 'rey') {
+    $('rpg-niv').textContent = `Nv ${nv}`;
+    $('rpg-titulo').textContent = `${H.tituloDe(nv)} ${H.nombreRey(r.linaje)}`;
+    $<HTMLElement>('rpg-vida').style.width = `${Math.max(0, Math.min(100, (m.rey.vida / vmax) * 100))}%`;
+    $('rpg-vida-t').textContent = m.rey.muerto > 0 ? 'Caído…' : `${Math.ceil(m.rey.vida)} / ${vmax}`;
+    const sig = nv < H.NIVEL_MAX ? H.xpPara(nv + 1) : r.xp, ant = H.xpPara(nv);
+    $<HTMLElement>('rpg-xp').style.width = `${nv >= H.NIVEL_MAX ? 100 : Math.max(0, Math.min(100, ((r.xp - ant) / Math.max(1, sig - ant)) * 100))}%`;
+    $('rpg-efectos').textContent = (Object.keys(FL.NOMBRE_EFECTO) as FL.IdEfecto[]).filter((k) => FL.activo(estado.efectos, k, ahora)).map((k) => FL.NOMBRE_EFECTO[k].split(' ')[0]).join(' ');
+    const cs = consumibles().slice(0, 9), firma = cs.map((id) => id + FL.cuantos(estado.mochila, id)).join();
+    if (firma !== firmaRapido) {
+      firmaRapido = firma;
+      $('rpg-rapido').innerHTML = cs.map((id, i) => `<button data-rapido="${id}" title="${FL.ITEMS[id].nombre}: ${FL.ITEMS[id].desc}"><kbd>${i + 1}</kbd>${FL.ITEMS[id].icono}<small>${FL.cuantos(estado.mochila, id)}</small></button>`).join('');
+    }
+  } else {
+    const c = estado.ciudad;
+    if (!c) { $('defensa-hud').textContent = 'Funda tu ciudad para organizar su defensa.'; return; }
+    const s = Math.max(0, Math.ceil(m.horda.proxima)), mm = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    const torres = estado.eco.edificios.filter((b) => b.tipo === 'torre' && b.obra <= 0).length, tropas = m.unidades.filter((u) => u.bando === 'rey' && !u.bestia).length;
+    const activa = m.unidades.some((u) => u.horda);
+    const quien = IM.IMPERIOS.filter((d) => d.oleadas || IM.actitud(d, estado.imperios[d.id]) === 'hostil').filter((d) => { const q = estado.imperios[d.id]; return q.pacto === 'ninguno' && q.treguaHasta <= ahora && !IM.sometido(estado.influencia, d.id); }).map((d) => d.nombre);
+    $('defensa-hud').innerHTML = `${activa ? '<span class="peligro">⚔ ¡Oleada en curso!</span>' : `Próxima oleada en <b>${mm}</b>${quien.length ? '' : ' (todos apaciguados: pospuesta)'}`} · Defensa <b>${miDefensa()}</b> · 🗼 ${torres} torres · 🛡 ${tropas} tropas${quien.length ? `<br><small>Amenaza: ${quien.join(', ')}</small>` : ''}`;
+  }
+}
+let firmaRapido = '';
+$('rpg-rapido').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-rapido]'); if (b) usarObjeto(b.dataset.rapido as FL.IdItem); });
 function hud() {
   revisarDesbloqueos();
+  pintarRPG();
   pintarGuia();
   const r = estado.rey;
   $('i-terreno').textContent = M.NOMBRE_TIPO[M.tipoEn(r.x, r.y)];

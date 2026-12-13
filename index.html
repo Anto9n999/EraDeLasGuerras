@@ -38,6 +38,15 @@
   <!-- Abajo en el centro: acciones principales -->
   <button id="b-accion" data-test="accion" hidden></button>
   <div id="captura" hidden><span id="captura-txt"></span><div class="progreso"><div id="captura-barra"></div></div></div>
+  <!-- Modo REY (RPG): vida, nivel y atajos de pociones/comida -->
+  <div id="rpg">
+    <div class="rpg-cab"><b id="rpg-niv">Nv 1</b><span id="rpg-titulo"></span><span id="rpg-efectos"></span></div>
+    <div class="rpg-barra vida"><i id="rpg-vida"></i><span id="rpg-vida-t"></span></div>
+    <div class="rpg-barra xp"><i id="rpg-xp"></i></div>
+    <div id="rpg-rapido"></div>
+  </div>
+  <!-- Modo VISTA LIBRE (ciudad y defensa): próxima oleada, atacante y defensa -->
+  <div id="defensa-hud"></div>
   <nav id="acciones">
     <button id="b-elegir" class="acc" data-test="elegir-sitio"><img alt="" /><span>Elegir sitio</span><kbd>X</kbd></button>
     <button id="b-fundar" class="acc destacada" data-test="fundar"><img alt="" /><span>Fundar ciudad</span><kbd>F</kbd></button>

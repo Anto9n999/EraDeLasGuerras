@@ -422,3 +422,27 @@ table.clasif tr.yo td { background: rgba(232, 184, 78, 0.18); color: var(--lató
 @media (pointer: fine) { #b-grito { right: 24px; bottom: 110px; } }
 body.en-inicio #b-grito { visibility: hidden; }
 .creditos { max-height: 50vh; overflow: auto; white-space: pre-wrap; font: inherit; font-size: 13px; background: #1a120a; border: 2px solid var(--borde); border-radius: 4px; padding: 8px; -webkit-user-select: text; user-select: text; }
+
+/* ---------- v1.3: dos modos. REY = RPG · VISTA LIBRE = ciudad y defensa ---------- */
+body.m-rey #b-construir, body.m-rey #b-caminos, body.m-rey #b-ciudad, body.m-rey #b-orden, body.m-rey #b-rey { display: none !important; }
+body.m-aerea #b-mochila, body.m-aerea #b-corona { display: none !important; }
+#rpg, #defensa-hud { position: fixed; z-index: 4; display: none; background: var(--panel); border: 2px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra); }
+body.m-rey #rpg { display: grid; }
+body.m-aerea #defensa-hud { display: block; }
+body.en-inicio #rpg, body.en-inicio #defensa-hud { display: none !important; }
+#rpg { left: 50%; bottom: 92px; transform: translateX(-50%); gap: 4px; padding: 8px 12px; min-width: 300px; max-width: min(520px, calc(100vw - 24px)); }
+.rpg-cab { display: flex; gap: 10px; align-items: baseline; font-size: 13px; }
+.rpg-cab b { color: var(--oro, #f2c230); font-size: 15px; }
+#rpg-efectos { margin-left: auto; font-size: 12px; opacity: 0.9; }
+.rpg-barra { position: relative; height: 14px; background: #1c130a; border: 1px solid var(--borde); border-radius: 3px; overflow: hidden; }
+.rpg-barra i { display: block; height: 100%; width: 0; background: linear-gradient(#e0483a, #a82a22); transition: width 0.2s; }
+.rpg-barra.xp { height: 6px; } .rpg-barra.xp i { background: linear-gradient(#6ab4f0, #3a7ab8); }
+.rpg-barra span { position: absolute; inset: 0; text-align: center; font-size: 11px; line-height: 13px; text-shadow: 0 1px 0 #000; }
+#rpg-rapido { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; min-height: 0; }
+#rpg-rapido button { position: relative; min-width: 44px; height: 44px; padding: 2px 4px; font-size: 20px; line-height: 1; background: #3c2a18; }
+#rpg-rapido button small { position: absolute; right: 3px; bottom: 1px; font-size: 11px; }
+#rpg-rapido button kbd { position: absolute; left: 3px; top: 1px; font-size: 10px; opacity: 0.8; }
+#defensa-hud { left: 50%; top: 56px; transform: translateX(-50%); padding: 6px 14px; font-size: 13px; text-align: center; max-width: calc(100vw - 24px); }
+#defensa-hud b { color: var(--oro, #f2c230); }
+#defensa-hud .peligro { color: #ff8a70; }
+@media (max-width: 700px) { #rpg { bottom: 160px; } }
