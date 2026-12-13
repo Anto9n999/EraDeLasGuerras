@@ -755,3 +755,41 @@ body.en-inicio #colocar-castillo { display: none; }
 body.colocando-castillo #acciones, body.colocando-castillo #joystick, body.colocando-castillo #b-info, body.colocando-castillo #mini-obj { display: none !important; }
 body.sin-castillo #b-espada, body.sin-castillo #b-hacha, body.sin-castillo #b-grito { display: none !important; }
 .cc-boton.buscar { width: 46px; height: 46px; font-size: 22px; background: #8a6420; }
+
+/* ---------- v1.9.3: pantalla despejada — menús y barras en los laterales (ordenador / pantallas anchas) ---------- */
+#lado-izq, #lado-der { display: contents; } /* en el móvil no hacen nada: cada pieza sigue con su sitio */
+@media (min-width: 1000px) {
+  #lado-izq, #lado-der { position: fixed; top: 10px; bottom: 12px; display: flex; flex-direction: column; gap: 8px; z-index: 4; pointer-events: none; scrollbar-width: none; }
+  #lado-izq > *, #lado-der > * { pointer-events: auto; }
+  #lado-izq { left: 12px; width: 262px; overflow-y: auto; overflow-x: hidden; }
+  #lado-der { right: 12px; width: 200px; align-items: flex-end; }
+  #lado-izq > #hud-sup, #lado-izq > #barra-sup, #lado-izq > #col-izq, #lado-izq > #rpg,
+  #lado-der > #botones-sup, #lado-der > #acciones, #lado-der > #mapa-caja { position: static; transform: none; left: auto; right: auto; top: auto; bottom: auto; }
+  #hud-sup { max-width: none; width: 100%; box-sizing: border-box; flex: none; }
+  #barra-sup { flex-direction: column; max-width: none; width: 100%; flex: none; }
+  #recursos { flex-direction: column; gap: 0; padding: 4px; }
+  #recursos .rec { grid-template-columns: 20px 1fr auto; grid-template-rows: auto; padding: 3px 8px; }
+  #recursos .rec img { grid-row: auto; }
+  #recursos .rec small { text-align: right; }
+  #horda { justify-content: center; }
+  #col-izq { width: 100%; flex: none; }
+  #lado-izq > #rpg { margin-top: auto; min-width: 0; max-width: none; width: 100%; box-sizing: border-box; flex: none; }
+  #rpg-rapido { justify-content: flex-start; }
+  #botones-sup { flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex: none; }
+  #acciones { display: grid; grid-template-columns: repeat(3, 58px); gap: 5px; padding: 6px; flex: none; }
+  button.acc { min-width: 0; width: 58px; height: 54px; padding: 3px; }
+  button.acc img { width: 30px; height: 30px; }
+  button.acc span { display: none; }
+  button.acc:hover span, button.acc:focus-visible span {
+    display: block; position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); z-index: 30; padding: 4px 10px;
+    background: var(--panel); border: 2px solid var(--borde); border-radius: 8px; font-size: 14px; pointer-events: none; box-shadow: var(--sombra);
+  }
+  #mapa-caja { position: relative; margin-top: auto; flex: none; }
+  /* ventanas que se abren: al lado de la columna derecha, sin tapar el centro */
+  #menu-construir { left: auto; right: 278px; top: 12px; bottom: 12px; transform: none; width: min(470px, calc(100vw - 620px)); overflow: auto; }
+  #panel-ed { right: 278px; top: 12px; max-height: calc(100vh - 24px); }
+  #aviso { top: 14px; }
+  #defensa-hud { top: 12px; }
+  #b-accion { bottom: 28px; }
+  #captura { bottom: 84px; }
+}

@@ -15,6 +15,9 @@
 <body class="en-inicio">
   <canvas id="juego"></canvas>
 
+
+  <!-- v1.9.3: lado izquierdo (reino, recursos, guía, Rey) -->
+  <div id="lado-izq">
   <!-- Arriba a la izquierda: tu reino y dónde está el Rey -->
   <div id="hud-sup">
     <div class="escudo"><img id="ico-reino" alt="" /></div>
@@ -23,14 +26,25 @@
       <div class="info"><span id="i-terreno">—</span><span id="i-altura"></span></div>
     </div>
   </div>
-
   <!-- Arriba en el centro: recursos y amenaza -->
   <div id="barra-sup">
     <div id="recursos" hidden></div>
     <div id="horda" hidden></div>
   </div>
-  <div id="aviso" aria-live="polite"></div>
-
+  <div id="col-izq">
+    <div id="guia" hidden></div>
+    <div id="ejercito" hidden></div>
+  </div>
+  <!-- Modo REY (RPG): vida, nivel y atajos de pociones/comida -->
+  <div id="rpg">
+    <div class="rpg-cab"><b id="rpg-niv">Nv 1</b><span id="rpg-titulo"></span><span id="rpg-efectos"></span></div>
+    <div class="rpg-barra vida"><i id="rpg-vida"></i><span id="rpg-vida-t"></span></div>
+    <div class="rpg-barra xp"><i id="rpg-xp"></i></div>
+    <div id="rpg-rapido"></div>
+  </div>
+  </div>
+  <!-- v1.9.3: lado derecho (botones, acciones, minimapa) -->
+  <div id="lado-der">
   <!-- Arriba a la derecha -->
   <div id="botones-sup">
     <div id="red" data-test="red"><i></i>Sin conexión</div>
@@ -39,26 +53,6 @@
     <button id="b-libro" class="redondo" data-test="libro" title="Libro del mundo (L)">📖</button>
     <button id="b-ayuda" class="redondo" data-test="ayuda" title="Controles (H)">?</button>
     <button id="b-opciones" class="redondo" data-test="opciones-juego" title="Opciones (O)">⚙</button>
-  </div>
-
-  <!-- Abajo en el centro: acciones principales -->
-  <button id="b-accion" data-test="accion" hidden></button>
-  <div id="captura" hidden><span id="captura-txt"></span><div class="progreso"><div id="captura-barra"></div></div></div>
-  <!-- Modo REY (RPG): vida, nivel y atajos de pociones/comida -->
-  <div id="rpg">
-    <div class="rpg-cab"><b id="rpg-niv">Nv 1</b><span id="rpg-titulo"></span><span id="rpg-efectos"></span></div>
-    <div class="rpg-barra vida"><i id="rpg-vida"></i><span id="rpg-vida-t"></span></div>
-    <div class="rpg-barra xp"><i id="rpg-xp"></i></div>
-    <div id="rpg-rapido"></div>
-  </div>
-  <!-- Modo VISTA LIBRE (ciudad y defensa): próxima oleada, atacante y defensa -->
-  <div id="defensa-hud"></div>
-  <!-- Al elegir sitio para el castillo: ✖ cancelar / ✔ confirmar -->
-  <div id="colocar-castillo" hidden>
-    <button id="cc-no" class="cc-boton no" title="Cancelar (Esc)">✖</button>
-    <div id="cc-texto"></div>
-    <button id="cc-buscar" class="cc-boton buscar" title="Buscar un sitio libre cercano">📍</button>
-    <button id="cc-ok" class="cc-boton ok" title="Confirmar (Enter)" disabled>✔</button>
   </div>
   <nav id="acciones">
     <button id="b-elegir" class="acc" data-test="elegir-sitio"><img alt="" /><span>Elegir sitio</span><kbd>X</kbd></button>
@@ -75,6 +69,26 @@
     <button id="b-reinos" class="acc" data-test="reinos"><img alt="" /><span>Reinos</span><kbd>R</kbd></button>
     <button id="b-vista" class="acc" data-test="vista"><img alt="" /><span>Cámara libre</span><kbd>V</kbd></button>
   </nav>
+  <div id="mapa-caja">
+    <canvas id="minimapa" width="256" height="256" data-test="minimapa"></canvas>
+    <div class="zoom"><button id="b-zoom-mas" title="Acercar (+)">+</button><button id="b-zoom-menos" title="Alejar (−)">−</button></div>
+  </div>
+  </div>
+  <div id="aviso" aria-live="polite"></div>
+
+
+  <!-- Abajo en el centro: acciones principales -->
+  <button id="b-accion" data-test="accion" hidden></button>
+  <div id="captura" hidden><span id="captura-txt"></span><div class="progreso"><div id="captura-barra"></div></div></div>
+  <!-- Modo VISTA LIBRE (ciudad y defensa): próxima oleada, atacante y defensa -->
+  <div id="defensa-hud"></div>
+  <!-- Al elegir sitio para el castillo: ✖ cancelar / ✔ confirmar -->
+  <div id="colocar-castillo" hidden>
+    <button id="cc-no" class="cc-boton no" title="Cancelar (Esc)">✖</button>
+    <div id="cc-texto"></div>
+    <button id="cc-buscar" class="cc-boton buscar" title="Buscar un sitio libre cercano">📍</button>
+    <button id="cc-ok" class="cc-boton ok" title="Confirmar (Enter)" disabled>✔</button>
+  </div>
 
   <div id="menu-construir" hidden></div>
   <div id="panel-ed" hidden></div>
@@ -87,15 +101,7 @@
     </div>
   </div>
   <div id="mini-obj" hidden></div>
-  <div id="col-izq">
-    <div id="guia" hidden></div>
-    <div id="ejercito" hidden></div>
-  </div>
 
-  <div id="mapa-caja">
-    <canvas id="minimapa" width="256" height="256" data-test="minimapa"></canvas>
-    <div class="zoom"><button id="b-zoom-mas" title="Acercar (+)">+</button><button id="b-zoom-menos" title="Alejar (−)">−</button></div>
-  </div>
 
   <div id="joystick"><div id="palanca"></div></div>
   <button id="b-espada" class="redondo" data-test="espada" title="Espadazo (Espacio / clic izquierdo)">⚔</button>
