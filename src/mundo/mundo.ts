@@ -71,6 +71,12 @@ export function continente(x: number, y: number) {
   const qx = fbm(x / 2600, y / 2600, S + 1, 3), qy = fbm(x / 2600, y / 2600, S + 2, 3);
   const wx = x + (qx - 0.5) * 2600, wy = y + (qy - 0.5) * 2600;
   let c = (fbm(wx / 3400, wy / 3400, S + 3, 6) - 0.5) * 2.7 + 0.53;
+  // v1.4: canales y estrechos que separan los continentes (no tocan el entorno del inicio del jugador)
+  const dI = Math.hypot(x - BASE / 2, y - BASE / 2), wI = suave(3500, 7500, dI);
+  if (wI > 0) {
+    const rr = Math.abs(fbm(wx / 2100, wy / 2100, S + 40, 3) * 2 - 1);
+    c -= wI * 0.8 * Math.max(0, 1 - rr / 0.13);
+  }
   // archipiélagos: islas sueltas por los mares (no tocan el continente)
   const isl = fbm(x / 520 + 9.3, y / 520 - 4.1, S + 12, 3) + (fbm(x / 140, y / 140, S + 13, 2) - 0.5) * 0.12;
   if (c < 0.5 && isl > 0.68) c = Math.max(c, Math.min(0.62, 0.5 + (isl - 0.75) * 2.4));
