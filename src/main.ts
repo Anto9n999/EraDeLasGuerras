@@ -4510,7 +4510,7 @@ function dibujarConfort(b: Edificio, x: number, oy: number, k: number) {
   else if (f.n === 'fe') { R2(26, -8 - bote, 1, 5, os); R2(25, -7 - bote, 3, 1, os); } // símbolo del templo
   else { R2(25, -8 - bote, 1, 4, os); R2(26, -8 - bote, 2, 1, os); R2(24, -5 - bote, 2, 2, cl); } // nota musical
 }
-const rebotesEd = new Map<number, number>();
+const rebotesEd = new Map<number, number>(), obraFx = new Map<number, number>();
 function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
   const s = cam.s;
   const [x, y] = aPantalla(cam, b.x, b.y);
@@ -4522,7 +4522,28 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
     return;
   }
   const k = s / TS;
-  const spr = b.obra > 0 && b.nivel === 1 ? andamio : b.tipo === 'casa' ? casaEra[Math.min(4, Math.max(0, era - 1))] : spriteEra[b.tipo as 'granja']?.[Math.min(4, Math.max(0, era - 1))] ?? spriteEd[b.tipo];
+  const final = b.tipo === 'casa' ? casaEra[Math.min(4, Math.max(0, era - 1))] : spriteEra[b.tipo as 'granja']?.[Math.min(4, Math.max(0, era - 1))] ?? spriteEd[b.tipo];
+  const spr = b.obra > 0 && b.nivel === 1 ? andamio : final;
+  if (spr === andamio && b.id >= 0 && alfa === 1) { // v0.99.1: el edificio se levanta desde el suelo por tramos, con el andamio delante
+    const prog = b.despejar?.length ? 0 : Math.max(0, Math.min(1, 1 - b.obra / b.obraTotal)), tramos = Math.floor(prog * 8) / 8;
+    const top = y + 2 * s - ED_H * k, hVis = ED_H * k * tramos;
+    if (hVis > 0) { ctx.save(); ctx.beginPath(); ctx.rect(x - k, top + ED_H * k - hVis, 34 * k, hVis + k); ctx.clip(); ctx.drawImage(final, Math.round(x), Math.round(top), Math.round(32 * k), Math.round(ED_H * k)); ctx.restore(); }
+    ctx.globalAlpha = tramos >= 0.75 ? 0.55 : 0.9;
+    ctx.drawImage(andamio, Math.round(x), Math.round(top), Math.round(32 * k), Math.round(ED_H * k));
+    ctx.globalAlpha = 1;
+    if (OB.trabajando(estado.eco, b.id) > 0) { // polvo y martillazos mientras trabajan
+      const ahora = performance.now(), u = obraFx.get(b.id) ?? 0;
+      if (ahora - u > 450) {
+        obraFx.set(b.id, ahora + Math.random() * 300);
+        JG.estallido(b.x + 0.3 + Math.random() * 1.4, b.y + 2 - tramos * 1.6 - Math.random() * 0.4, 3, b.despejar?.length ? JG.COLOR.hojas : [...JG.COLOR.polvo, ...JG.COLOR.madera], 1.8, { g: 2, vida: 0.5, t: 0.13 });
+        const [cx, cy] = [cam.W / 2, cam.H / 2], dd = Math.hypot(x + s - cx, y + s - cy) / Math.max(cam.W, cam.H);
+        if (s >= 10 && dd < 0.45) A.sonar(b.despejar?.length ? 'golpe' : 'obra', 0.25 * (1 - dd * 2), 700);
+      }
+    }
+    if (b.obra > 0) { const w = 2 * s - 8 * k; ctx.fillStyle = 'rgba(20,12,4,0.8)'; ctx.fillRect(x + 4 * k, y - 10 * k, w, 4 * k); ctx.fillStyle = '#f2c230'; ctx.fillRect(x + 4 * k, y - 10 * k, w * prog, 4 * k); }
+    if (seleccion === b.id) marco(b.x, b.y, 2, 2, '#fff3c4');
+    return;
+  }
   ctx.globalAlpha = alfa;
   const rb = rebotesEd.get(b.id); // v0.94: al colocarse o terminarse, el edificio «bota» como gelatina
   if (rb !== undefined && alfa === 1) {
