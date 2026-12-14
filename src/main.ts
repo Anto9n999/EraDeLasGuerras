@@ -2332,7 +2332,7 @@ function actualizarNiebla(dt: number) {
   const nuevas: number[] = [];
   const c = estado.ciudad;
   nuevas.push(...NB.descubrir(niebla, c.x, c.y, c.radio + NB.VISTA.ciudad));
-  if (estado.mil.rey.muerto <= 0) nuevas.push(...NB.descubrir(niebla, estado.rey.x, estado.rey.y, NB.VISTA.rey * (estado.mil.navegando ? 1.4 : 1)));
+  if (estado.mil.rey.muerto <= 0) nuevas.push(...NB.descubrir(niebla, estado.rey.x, estado.rey.y, NB.VISTA.rey * (estado.mil.navegando ? 1.4 : 1) * (M.esMeseta(estado.rey.x, estado.rey.y) ? M.VISTA_MESETA : 1)));
   for (const b of estado.eco.edificios) if (b.tipo === 'puesto' && E.activo(b)) nuevas.push(...NB.descubrir(niebla, b.x + 1, b.y + 1, valorEra('puesto', E.eraDe(estado.eco)))); // v0.50
   for (const u of estado.mil.unidades) if (u.bando === 'rey') nuevas.push(...NB.descubrir(niebla, u.x, u.y, u.tipo === 'lagarto_explorador' || C.DEFU[u.tipo].vuela ? NB.VISTA.explorador : NB.VISTA.tropa));
   for (const k of nuevas) mkctx.clearRect(k % NB.CW, Math.floor(k / NB.CW), 1, 1);
@@ -3569,7 +3569,7 @@ function dibujar() {
     ctx.fillRect(x, y, 2 * s, 2 * s);
     dibujarEdificio({ id: -1, tipo: colocando, x: cr.x, y: cr.y, nivel: 1, obra: 0, obraTotal: 1, factor: 1 }, 0.7);
     const d = E.DEF[colocando];
-    const txt = no ?? (d.produce ? `Rendimiento ${Math.round(E.factorTerreno(colocando, cr.x, cr.y, M.tipoEn) * 100)}%${d.produce.r === 'comida' && M.esDelta(cr.x + 1, cr.y + 1) ? ' · delta fértil' : ''}` : d.nombre);
+    const txt = no ?? (d.produce ? `Rendimiento ${Math.round(E.factorTerreno(colocando, cr.x, cr.y, M.tipoEn) * 100)}%${d.produce.r === 'comida' && M.esDelta(cr.x + 1, cr.y + 1) ? ' · delta fértil' : ''}` : ['torre', 'canon', 'tesla', 'ballesta'].includes(colocando) && M.esMeseta(cr.x + 1, cr.y + 1) ? `${d.nombre} · meseta: +${M.ALCANCE_MESETA} de alcance` : d.nombre);
     rotulo(txt, x + s, y - 14 * dpr, 13, no ? '#ffb4a0' : '#d8ffc0');
   }
   if (s < 3) {
@@ -4059,7 +4059,7 @@ function actualizarCombate(dt: number) {
     rey: estado.rey,
     nivelEn: M.nivelEn,
     ciudad: c,
-    torres: eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'canon' || b.tipo === 'tesla' || b.tipo === 'trampa' || b.tipo === 'ballesta' || b.tipo === 'foso' || (b.tipo === 'estacion' && b.nivel >= 2)) && E.activo(b)).map((b): C.Entorno['torres'][number] => ({ x: b.x + 1, y: b.y + 1.5, nivel: b.nivel, canon: b.tipo === 'canon' || b.tipo === 'estacion', tesla: b.tipo === 'tesla', trampa: b.tipo === 'trampa', ballesta: b.tipo === 'ballesta', foso: b.tipo === 'foso', era: b.tipo === 'torre' || b.tipo === 'ballesta' || b.tipo === 'foso' ? E.eraDe(eco) : undefined }))
+    torres: eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'canon' || b.tipo === 'tesla' || b.tipo === 'trampa' || b.tipo === 'ballesta' || b.tipo === 'foso' || (b.tipo === 'estacion' && b.nivel >= 2)) && E.activo(b)).map((b): C.Entorno['torres'][number] => ({ x: b.x + 1, y: b.y + 1.5, nivel: b.nivel, canon: b.tipo === 'canon' || b.tipo === 'estacion', tesla: b.tipo === 'tesla', trampa: b.tipo === 'trampa', ballesta: b.tipo === 'ballesta', foso: b.tipo === 'foso', alto: M.esMeseta(b.x + 1, b.y + 1), era: b.tipo === 'torre' || b.tipo === 'ballesta' || b.tipo === 'foso' ? E.eraDe(eco) : undefined }))
       .concat(estado.mil.navegando ? [{ x: estado.rey.x, y: estado.rey.y - 0.5, nivel: E.eraDe(eco) >= 4 ? 5 : Math.min(3, E.eraDe(eco)), canon: E.eraDe(eco) >= 3, id: 'barco' }] : [])
       .concat(estado.mil.navegando ? (estado.mil.abordo ?? []).filter((u) => u.tipo === 'submarino').map((u, i) => ({ x: estado.rey.x + (i % 2 ? 2 : -2), y: estado.rey.y + 1.5, nivel: 4, canon: true, id: 'sub' + u.id })) : []),
     era: E.eraDe(eco),
@@ -5512,7 +5512,7 @@ function hud() {
   const r = estado.rey;
   const tRey = M.tipoEn(r.x, r.y), arbolRey = AR.especieEn(tRey, Math.floor(r.x), Math.floor(r.y));
   $('i-terreno').textContent = M.NOMBRE_TIPO[tRey] + (arbolRey >= 0 ? ' · 🌳 ' + AR.ESPECIES[arbolRey].nombre : '');
-  $('i-altura').textContent = `· alt. ${M.nivelEn(r.x, r.y)} · ${CL.NOMBRE_ESTACION[CL.estacionDe(Date.now())]} ${Math.floor(CL.horaDe(Date.now()))} h · ${CL.NOMBRE_TIEMPO[tiempoRey]}${gActual ? ` · ${gActual.ev.icono} ${gActual.ev.nombre} (${Math.ceil((gActual.hasta - Date.now()) / 60000)} min)` : ''}`;
+  $('i-altura').textContent = `· alt. ${M.nivelEn(r.x, r.y)}${M.esMeseta(r.x, r.y) ? ' · meseta' : ''} · ${CL.NOMBRE_ESTACION[CL.estacionDe(Date.now())]} ${Math.floor(CL.horaDe(Date.now()))} h · ${CL.NOMBRE_TIEMPO[tiempoRey]}${gActual ? ` · ${gActual.ev.icono} ${gActual.ev.nombre} (${Math.ceil((gActual.hasta - Date.now()) / 60000)} min)` : ''}`;
   $('i-altura').title = 'Altura, estación, hora del día y tiempo que hace donde está tu Rey (las estaciones cambian las cosechas; la lluvia y la nieve frenan al andar)';
   pintarRecursos();
   pintarRed();

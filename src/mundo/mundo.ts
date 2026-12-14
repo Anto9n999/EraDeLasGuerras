@@ -640,6 +640,27 @@ export function esDelta(x: number, y: number) {
   return false;
 }
 
+// ---------------- Mesetas (v0.64) ----------------
+const mesetas = new Map<number, boolean>();
+/** ¿Meseta? Terreno alto (nivel ≥ 2), firme y llano: todo lo de alrededor (hasta 5 casillas) está a la misma altura.
+ *  Desde arriba se ve más lejos y las torres disparan más lejos. */
+export function esMeseta(x: number, y: number) {
+  x = Math.floor(x); y = Math.floor(y);
+  const k = y * ANCHO + x, c = mesetas.get(k);
+  if (c !== undefined) return c;
+  const n = nivelEn(x, y), t = tipoEn(x, y);
+  let ok = n >= 2 && VELOCIDAD[t] > 0 && !esAgua(t);
+  for (const r of [3, 5]) for (let q = 0; q < 16 && ok; q++) {
+    const xx = Math.round(x + Math.cos((q / 16) * Math.PI * 2) * r), yy = Math.round(y + Math.sin((q / 16) * Math.PI * 2) * r), tt = tipoEn(xx, yy);
+    ok = nivelEn(xx, yy) === n && VELOCIDAD[tt] > 0 && !esAgua(tt) && tt !== T.ESCALERA;
+  }
+  if (mesetas.size > 50000) mesetas.delete(mesetas.keys().next().value!);
+  mesetas.set(k, ok);
+  return ok;
+}
+/** Alcance extra de una torre en una meseta y multiplicador de vista del Rey. */
+export const ALCANCE_MESETA = 3, VISTA_MESETA = 1.5;
+
 // ---------------- Despejar (v0.55) ----------------
 /** Casillas que los obreros han despejado para construir: sin árboles, matas ni flores y no rebrotan. */
 const despejados = new Set<number>();
