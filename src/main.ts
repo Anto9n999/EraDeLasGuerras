@@ -3864,7 +3864,7 @@ function pasoTomado(clave: string) {
 function actualizarPasos(dt: number) {
   const n = misPasos();
   // v0.45: la renta de cada paso viaja en caravana desde el paso
-  if (n) for (const p of duenosPasos.values()) if (p.dueno === yoUid()) { const [i, j] = p.clave.slice(5).split(',').map(Number); TR.acumular(estado.transporte, 'paso:' + p.clave, 'tu paso', { x: (i + 0.5) * P.CELDA_PASO, y: (j + 0.5) * P.CELDA_PASO }, { oro: (P.RENTA_ORO_MIN * dt) / 60 }); }
+  if (n) for (const p of duenosPasos.values()) if (p.dueno === yoUid()) { const [i, j] = p.clave.slice(5).split(',').map(Number); TR.acumular(estado.transporte, 'paso:' + p.clave, 'tu paso', { x: (i + 0.5) * P.CELDA_PASO, y: (j + 0.5) * P.CELDA_PASO }, { oro: (P.rentaDe(p.clave) * dt) / 60 }); }
   const t = performance.now();
   if (N.nubeConfigurada && N.cuentaActual() && t - pasosT > 60000) void refrescarPasos();
   if (t - peajeT < 1500 || !N.cuentaActual()) return;

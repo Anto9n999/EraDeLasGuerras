@@ -73,6 +73,35 @@ function istmoDeCelda(i: number, j: number, transitable: (x: number, y: number) 
 }
 const cacheIstmo = new Map<string, Paso | null>();
 
+// ---------------- v0.62: ISLAS FORTALEZA ----------------
+/** Nivel de la guarnición de una isla fortaleza (más dura que la de un paso). */
+export const NIVEL_ISLA = 8; // fila 8 de GUARDIAS (combate.ts); 5-7 son jefes de mundo
+/** ¿Es (x, y) el centro de una isla pequeña? Tierra firme 3×3 y casi todo agua abierta en dos anillos alrededor. */
+export function esIslaFortaleza(x: number, y: number, transitable: (x: number, y: number) => boolean) {
+  for (let yy = -1; yy <= 1; yy++) for (let xx = -1; xx <= 1; xx++) if (!transitable(x + xx, y + yy) || aguaAbierta(x + xx, y + yy) || tipoEn(x + xx, y + yy) === T.RIO) return false;
+  let agua = 0, total = 0;
+  for (const rr of [14, 22]) for (let k = 0; k < 16; k++) {
+    total++;
+    if (aguaAbierta(Math.round(x + Math.cos((k / 16) * Math.PI * 2) * rr), Math.round(y + Math.sin((k / 16) * Math.PI * 2) * rr))) agua++;
+  }
+  return agua / total >= 0.85;
+}
+function islaDeCelda(i: number, j: number, transitable: (x: number, y: number) => boolean): Paso | null {
+  if (azar(i, j, 791) > 0.5) return null;
+  const cx = i * CELDA_PASO + 30 + Math.floor(azar(i, j, 792) * (CELDA_PASO - 60));
+  const cy = j * CELDA_PASO + 30 + Math.floor(azar(i, j, 793) * (CELDA_PASO - 60));
+  for (let r = 0; r <= 60; r += 3)
+    for (let a = 0; a < Math.max(1, r * 1.5); a++) {
+      const ang = (a / Math.max(1, r * 1.5)) * Math.PI * 2;
+      const x = Math.round(cx + Math.cos(ang) * r), y = Math.round(cy + Math.sin(ang) * r);
+      if (esIslaFortaleza(x, y, transitable)) return { clave: `paso:${i},${j},isla`, x: x + 0.5, y: y + 0.5, nivel: NIVEL_ISLA, nombre: 'Isla fortaleza de ' + nombreProcedural(i, j, 81), rampa: { x: x + 0.5, y: y + 0.5 } };
+    }
+  return null;
+}
+const cacheIsla = new Map<string, Paso | null>();
+/** Renta de oro por minuto de un paso: las islas fortaleza dan el doble (cuestan más de tomar y de llegar). */
+export const rentaDe = (clave: string) => (clave.endsWith(',isla') ? 2 * RENTA_ORO_MIN : RENTA_ORO_MIN);
+
 /** Pasos con fortaleza dentro del rectángulo (deterministas y cacheados). */
 export function pasosEn(x0: number, y0: number, x1: number, y1: number, escalera: (x: number, y: number) => number, transitable: (x: number, y: number) => boolean): Paso[] {
   const out: Paso[] = [];
@@ -86,6 +115,9 @@ export function pasosEn(x0: number, y0: number, x1: number, y1: number, escalera
       if (!cacheIstmo.has(k)) cacheIstmo.set(k, istmoDeCelda(i, j, transitable)); // v0.61
       const q = cacheIstmo.get(k);
       if (q && q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1 && (!p || Math.hypot(p.x - q.x, p.y - q.y) > 30)) out.push(q);
+      if (!cacheIsla.has(k)) cacheIsla.set(k, islaDeCelda(i, j, transitable)); // v0.62
+      const z = cacheIsla.get(k);
+      if (z && z.x >= x0 && z.x <= x1 && z.y >= y0 && z.y <= y1 && [p, q].every((o) => !o || Math.hypot(o.x - z.x, o.y - z.y) > 30)) out.push(z);
     }
   return out;
 }

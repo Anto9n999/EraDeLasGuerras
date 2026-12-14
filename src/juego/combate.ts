@@ -270,6 +270,8 @@ const GUARDIAS: TipoU[][] = [
   ['dragon_ancestral', 'raptor', 'raptor', 'raptor'],
   ['kraken'],
   ['leviatan', 'pirata', 'pirata'],
+  // 8: guarnición de una isla fortaleza (v0.62): más numerosa que la de un paso, con piratas y tres jefes
+  ['saqueador', 'saqueador', 'saqueador', 'saqueador', 'lanzador', 'lanzador', 'lanzador', 'lanzador', 'raptor', 'raptor', 'raptor', 'pirata', 'pirata', 'jefe', 'jefe', 'jefe'],
 ];
 export const BOTIN: Partial<Record<Recurso, number>>[] = [
   { comida: 60, madera: 60, oro: 40 },
