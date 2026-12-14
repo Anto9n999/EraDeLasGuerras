@@ -54,3 +54,21 @@ describe('colonias como miniciudades (v0.78)', () => {
     expect(CO.duracion(100, 1, true)).toBeLessThan(CO.duracion(100, 1));
   });
 });
+
+describe('dirigibles de carga (v0.79)', () => {
+  it('el convoy aéreo carga más, tarda menos, no lo asaltan y quema carbón', () => {
+    expect(CO.cargaConvoy(4, true)).toBeGreaterThan(CO.cargaConvoy(4));
+    expect(CO.duracion(100, 4, true, true)).toBeLessThan(CO.duracion(100, 4, true));
+    const d = CO.nueva(0); d.alm = { hierro: 40 };
+    const cap = { ...E.nuevaEconomia().rec, hierro: 0, carbon: 10 };
+    CO.paso(d, 'x', {}, 0, 10, 10, 100, cap, 9999, {}, () => 0, true);
+    expect(cap.hierro).toBe(40); expect(d.ult!.asalto).toBe(false); expect(cap.carbon).toBe(10 - CO.DIRIGIBLE.carbon);
+  });
+  it('hace falta la tecnología y carbón', () => {
+    const e = E.nuevaEconomia(); e.rec.carbon = 50;
+    expect(E.convoyAereo(e)).toBe(false);
+    e.tec = { hechas: ['dirigibles'] } as unknown as E.Economia['tec'];
+    expect(E.convoyAereo(e)).toBe(true); expect(E.multCaravanaAerea(e)).toBe(2);
+    e.rec.carbon = 0; expect(E.convoyAereo(e)).toBe(false);
+  });
+});

@@ -575,16 +575,20 @@ export function moverColonos(e: Economia, id: number, n: number) {
   if (q > 0) ajustarAsignacion(e);
   return q;
 }
+/** v0.79: ¿vuelan los convoyes? (tecnología «Dirigibles de carga» y carbón para el viaje) */
+export const convoyAereo = (e: Economia) => TC.tiene(e, 'dirigibles') && e.rec.carbon >= CO.DIRIGIBLE.carbon;
+/** v0.79: las caravanas vuelan en dirigible (el doble de rápido) con la tecnología. */
+export const multCaravanaAerea = (e: Economia) => (TC.tiene(e, 'dirigibles') ? CO.DIRIGIBLE.vel : 1);
 /** v0.78: avanza las colonias: producción, consumo, hambre y convoy con la capital. */
 export function simularColonias(e: Economia, ciudad: Ciudad, dt: number, azar: () => number = Math.random): string[] {
   if (!e.colonias) return [];
-  const av: string[] = [], pc = produccionColonias(e, ciudad), cap = capacidad(e, ciudad), era = eraDe(e), cv = CO.convoyDe(era);
+  const av: string[] = [], pc = produccionColonias(e, ciudad), cap = capacidad(e, ciudad), era = eraDe(e), aereo = convoyAereo(e);
   nucleosColonia(e).forEach((c, i) => {
     const col = e.colonias![c.id];
     if (!col) return;
     const p = pc.get(c.id) ?? { prod: {}, puntales: 0 };
-    const dur = CO.duracion(Math.hypot(c.x + 1 - ciudad.x, c.y + 1 - ciudad.y), era, col.camino);
-    const r = CO.paso(col, `la colonia ${i + 1}`, p.prod, p.puntales, dt, dur, cv.carga, e.rec, cap, PRECIO, azar);
+    const dur = CO.duracion(Math.hypot(c.x + 1 - ciudad.x, c.y + 1 - ciudad.y), era, col.camino, aereo);
+    const r = CO.paso(col, `la colonia ${i + 1}`, p.prod, p.puntales, dt, dur, CO.cargaConvoy(era, aereo), e.rec, cap, PRECIO, azar, aereo);
     e.poblacion += r.vuelven;
     av.push(...r.avisos);
   });

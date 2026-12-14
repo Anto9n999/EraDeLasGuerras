@@ -71,6 +71,9 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.79 dirigibles de carga (tecnología `dirigibles`, rama navegación, era 4, pide brújula): `E.convoyAereo` (tec + carbón),
+  `COL.DIRIGIBLE` (×1,5 carga, ×2 vel, 2 carbón/viaje, sin bandidos), `E.multCaravanaAerea` en `velCaravanas`;
+  main `dibujarDirigible` (convoyes en `dibujarConvoyes(true)` tras los objetos; caravanas sin `medio`) ·
 - v0.78 colonias = miniciudades (`src/juego/colonias.ts`: `Economia.colonias[idNúcleo]` {colonos, tropas, tipos, alm, viaje, ult};
   `E.marcarColonias` pone `b.colonia` (fuera del radio del castillo); efEd/prodBruta/tasas/vivienda/repartir separan la colonia;
   `E.simularColonias` (producción al almacén propio, consumo, hambre, convoy `CO.paso` con reserva justa e intercambio por valor;
@@ -117,6 +120,6 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 ## SIGUIENTE (mapa mental sin ✓)
 Minas: hecho en v0.78 (ideas para más adelante: varias colonias que se abastecen entre sí, ataques de bandidos a la propia colonia) · PvP: incursión, gremios, capital de alianza, zonas en
-disputa, maravillas del mundo · Rey: tercera persona, diplomacia en persona · Eras: Arcano, Aviación · Dirigibles de carga ·
+disputa, maravillas del mundo · Rey: tercera persona, diplomacia en persona · Eras: Arcano, Aviación ·
 Expedición minera con tropas · Técnico: interés por zona, escalado · (Anti-trampas y lanzamiento v1.0: solo cuando lo diga el usuario.)
 Sin probar en navegador: viaje completo de transportistas al almacén, vecinos rodeando un acantilado real, horas de sueño/fiesta.

@@ -13,7 +13,7 @@ export interface Colonia {
   /** segundos desde que salió el convoy de la capital */
   viaje: number;
   /** lo que trajo y llevó el último convoy */
-  ult?: { aCiudad: Almacen; aColonia: Almacen; asalto?: boolean };
+  ult?: { aCiudad: Almacen; aColonia: Almacen; asalto?: boolean; aereo?: boolean };
   /** segundos acumulados de hambre (cada HAMBRE_T se va un colono o deserta un soldado) */
   hambre?: number;
   /** rendimiento de su mano de obra (lo calcula economia.ts) */
@@ -50,13 +50,17 @@ export const CONVOYES: Convoy[] = [
   { nombre: 'Tren de latón y éter', carga: 360, vel: 5.5 },
 ];
 export const convoyDe = (era: number) => CONVOYES[Math.max(0, Math.min(CONVOYES.length - 1, era - 1))];
+/** v0.79: con la tecnología «Dirigibles de carga» el convoy vuela: en línea recta, más rápido, más carga y sin bandidos. */
+export const DIRIGIBLE = { nombre: 'Dirigible de carga', nombreEter: 'Dirigible de carga de éter', carga: 1.5, vel: 2, carbon: 2 };
+export const nombreConvoy = (era: number, aereo = false) => (aereo ? (era >= 5 ? DIRIGIBLE.nombreEter : DIRIGIBLE.nombre) : convoyDe(era).nombre);
+export const cargaConvoy = (era: number, aereo = false) => Math.round(convoyDe(era).carga * (aereo ? DIRIGIBLE.carga : 1));
 /** Por camino el convoy va más rápido. */
 export const BONO_CAMINO = 1.6;
 
 export const nueva = (colonos = 0): Colonia => ({ colonos, tropas: 0, alm: {}, viaje: 0 });
 
 /** Duración de un viaje completo (ida, vuelta y carga) en segundos. */
-export const duracion = (dist: number, era: number, camino = false) => (2 * dist) / (convoyDe(era).vel * (camino ? BONO_CAMINO : 1)) + 2 * CARGA_T;
+export const duracion = (dist: number, era: number, camino = false, aereo = false) => (2 * dist) / (convoyDe(era).vel * (aereo ? DIRIGIBLE.vel : camino ? BONO_CAMINO : 1)) + 2 * CARGA_T;
 
 /** Lo que consume la colonia por minuto: comida de colonos y tropas, y madera de puntales de sus minas. */
 export function consumo(c: Colonia, puntales: number): Almacen {
@@ -96,7 +100,7 @@ export function intercambio(c: Colonia, res: Almacen, capital: Partial<Record<Re
  *  `prod` = unidades por minuto que producen sus edificios. `capital` = recursos de la capital (se modifican).
  *  Devuelve avisos y los colonos que vuelven a la capital (por hambre). */
 export function paso(c: Colonia, nombre: string, prod: Almacen, puntales: number, dt: number, durSeg: number, carga: number,
-  capital: Record<Recurso, number>, capMax: number, valor: Partial<Record<Recurso, number>>, azar: () => number) {
+  capital: Record<Recurso, number>, capMax: number, valor: Partial<Record<Recurso, number>>, azar: () => number, aereo = false) {
   const avisos: string[] = [];
   let vuelven = 0;
   for (const r of Object.keys(prod) as Recurso[]) c.alm[r] = (c.alm[r] ?? 0) + ((prod[r] ?? 0) * dt) / 60;
@@ -118,14 +122,15 @@ export function paso(c: Colonia, nombre: string, prod: Almacen, puntales: number
     const res = reserva(c, puntales, durSeg), x = intercambio(c, res, capital, carga, valor);
     // la carga sale del almacén de la colonia; si no hay escolta suficiente, los bandidos pueden robar parte por el camino
     for (const r of Object.keys(x.aCiudad) as Recurso[]) c.alm[r] = (c.alm[r] ?? 0) - (x.aCiudad[r] ?? 0);
-    const asalto = c.tropas < ESCOLTA && suma(x.aCiudad) > 0 && azar() < 0.4 * (1 - c.tropas / ESCOLTA);
+    const asalto = !aereo && c.tropas < ESCOLTA && suma(x.aCiudad) > 0 && azar() < 0.4 * (1 - c.tropas / ESCOLTA);
     if (asalto) {
       for (const r of Object.keys(x.aCiudad) as Recurso[]) x.aCiudad[r] = Math.floor((x.aCiudad[r] ?? 0) * (1 - ROBO));
       avisos.push(`🗡 ¡Bandidos asaltan el convoy de ${nombre}! Roban la mitad de la carga. Deja al menos ${ESCOLTA} soldados de escolta.`);
     }
     for (const r of Object.keys(x.aColonia) as Recurso[]) { capital[r] -= x.aColonia[r] ?? 0; c.alm[r] = (c.alm[r] ?? 0) + (x.aColonia[r] ?? 0); }
     for (const r of Object.keys(x.aCiudad) as Recurso[]) capital[r] = r === 'oro' ? capital[r] + (x.aCiudad[r] ?? 0) : Math.min(Math.max(capMax, capital[r]), capital[r] + (x.aCiudad[r] ?? 0));
-    c.ult = { ...x, asalto };
+    if (aereo) capital.carbon = Math.max(0, capital.carbon - DIRIGIBLE.carbon); // el dirigible quema carbón en cada viaje
+    c.ult = { ...x, asalto, aereo };
   }
   return { avisos, vuelven };
 }

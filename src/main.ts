@@ -2288,40 +2288,41 @@ const firmaColonia = (id: number) => { const col = estado.eco.colonias?.[id]; re
 function panelColonia(b: E.Edificio) {
   const eco = estado.eco, col = eco.colonias?.[b.id], c = estado.ciudad!;
   if (!col) return '';
-  const era = E.eraDe(eco), cv = COL.convoyDe(era), pl = E.plazasColonia(eco, b.id), pu = E.puestosColonia(eco, b.id);
+  const era = E.eraDe(eco), aereo = E.convoyAereo(eco), pl = E.plazasColonia(eco, b.id), pu = E.puestosColonia(eco, b.id);
   const pc = E.produccionColonias(eco, c).get(b.id) ?? { prod: {}, puntales: 0 };
-  const dur = COL.duracion(Math.hypot(b.x + 1 - c.x, b.y + 1 - c.y), era, col.camino), res = COL.reserva(col, pc.puntales, dur), k = COL.consumo(col, pc.puntales);
+  const dur = COL.duracion(Math.hypot(b.x + 1 - c.x, b.y + 1 - c.y), era, col.camino, aereo), res = COL.reserva(col, pc.puntales, dur), k = COL.consumo(col, pc.puntales);
   const ic = (r: string) => E.NOMBRE_RECURSO[r as Recurso] ?? r, lista = (a: COL.Almacen) => (Object.keys(a) as Recurso[]).filter((r) => (a[r] ?? 0) >= 1).map((r) => `${ic(r)} ${Math.floor(a[r]!)}`).join(' · ') || '—';
   const ida = col.viaje < dur / 2, falta = Math.ceil(ida ? dur / 2 - col.viaje : dur - col.viaje);
   return `<h4>🏕 Miniciudad minera</h4>
     <div class="dato">👷 Colonos: <b>${col.colonos}</b> de ${pl} plazas · ${pu} puestos de trabajo · rinden al <b>${Math.round((col.ef ?? 0) * 100)} %</b></div>
     <div class="dato"><button class="mini" data-acc="colonos" data-n="1">＋1</button> <button class="mini" data-acc="colonos" data-n="5">＋5</button> <button class="mini primario" data-acc="colonos" data-n="justos" title="Manda los colonos justos para cubrir los puestos">Los justos</button> <button class="mini" data-acc="colonos" data-n="-1">－1</button></div>
-    <div class="dato">🛡 Guarnición: <b>${col.tropas}</b> soldados${col.tropas < COL.ESCOLTA ? ` <span style="color:#ffb48a">(con menos de ${COL.ESCOLTA}, los bandidos pueden asaltar el convoy)</span>` : ' · el convoy va escoltado'}</div>
+    <div class="dato">🛡 Guarnición: <b>${col.tropas}</b> soldados${aereo ? ' · el convoy vuela: los bandidos no lo alcanzan' : col.tropas < COL.ESCOLTA ? ` <span style="color:#ffb48a">(con menos de ${COL.ESCOLTA}, los bandidos pueden asaltar el convoy)</span>` : ' · el convoy va escoltado'}</div>
     <div class="dato"><button class="mini" data-acc="guarnicion" data-n="1">Mandar 1</button> <button class="mini" data-acc="guarnicion" data-n="3">Mandar 3</button> <button class="mini" data-acc="guarnicion" data-n="-1">Traer 1</button></div>
     <div class="dato">📦 Almacén: ${lista(col.alm)}</div>
     <div class="dato">⛏ Produce por minuto: ${lista(pc.prod)}</div>
     <div class="dato">🍞 Gasta por minuto: ${lista(k)} · reserva justa: ${lista(res)}</div>
-    <div class="dato">🚂 ${cv.nombre} (carga ${cv.carga})${col.camino ? ' · por camino, más rápido' : ' · campo a través (un camino hasta el castillo lo acelera)'} · ${ida ? 'va a la colonia' : 'vuelve a la capital'}, llega en ${falta} s</div>
+    <div class="dato">${aereo ? '🎈' : '🚂'} ${COL.nombreConvoy(era, aereo)} (carga ${COL.cargaConvoy(era, aereo)})${aereo ? ` · en línea recta, quema ${COL.DIRIGIBLE.carbon} de carbón por viaje` : col.camino ? ' · por camino, más rápido' : ' · campo a través (un camino hasta el castillo lo acelera)'}${!aereo && TC.tiene(eco, 'dirigibles') ? ' <span style="color:#ffb48a">(sin carbón, el dirigible no sale)</span>' : ''} · ${ida ? 'va a la colonia' : 'vuelve a la capital'}, llega en ${falta} s</div>
     ${col.ult ? `<div class="dato">Último viaje → capital: ${lista(col.ult.aCiudad)}${col.ult.asalto ? ' <span style="color:#ff8a7a">(¡asaltado!)</span>' : ''} · → colonia: ${lista(col.ult.aColonia)}</div>` : ''}
     <p class="nota">Los edificios dentro del círculo de la colonia trabajan con sus colonos y guardan en su almacén. El convoy le deja la comida y la madera justas hasta el siguiente viaje y trae todo lo demás a la capital.</p>`;
 }
 /** v0.78: ruta por camino del convoy de cada colonia (si la hay); si no, va campo a través en línea recta. */
 const rutaConvoy = new Map<number, number[]>();
 /** v0.78: el convoy de cada colonia va y viene a la capital. A la ida lleva sacos de comida y madera; a la vuelta, mineral. */
-function dibujarConvoyes() {
+function dibujarConvoyes(cielo = false) {
   const c = estado.ciudad, cols = estado.eco.colonias;
   if (!c || !cols || cam.s < 0.5) return;
   const s = cam.s, era = E.eraDe(estado.eco), ie = Math.max(0, Math.min(4, era - 1));
   for (const b of E.nucleosColonia(estado.eco)) {
     const col = cols[b.id];
     if (!col) continue;
-    const ruta = rutaConvoy.get(b.id);
+    const aereo = E.convoyAereo(estado.eco), ruta = aereo ? undefined : rutaConvoy.get(b.id);
+    if (cielo !== aereo) continue; // por tierra: con el suelo; en dirigible: encima de los edificios
     const pts: [number, number][] = ruta?.length ? [[c.x, c.y], ...ruta.map((k) => { const [x, y] = K.deClave(k); return [x + 0.5, y + 0.5] as [number, number]; }), [b.x + 1, b.y + 1]] : [[c.x, c.y], [b.x + 1, b.y + 1]];
     // camino del convoy: línea de puntos suave
-    ctx.save(); ctx.strokeStyle = col.camino ? 'rgba(240,210,140,0.45)' : 'rgba(240,210,140,0.3)'; ctx.lineWidth = Math.max(1, s / 8); ctx.setLineDash([s * 0.3 + 2, s * 0.5 + 3]);
-    ctx.beginPath(); pts.forEach(([x, y], i) => { const [px, py] = aPantalla(cam, x, y); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }); ctx.stroke(); ctx.restore();
+    if (!cielo) { ctx.save(); ctx.strokeStyle = col.camino ? 'rgba(240,210,140,0.45)' : 'rgba(240,210,140,0.3)'; ctx.lineWidth = Math.max(1, s / 8); ctx.setLineDash([s * 0.3 + 2, s * 0.5 + 3]);
+    ctx.beginPath(); pts.forEach(([x, y], i) => { const [px, py] = aPantalla(cam, x, y); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }); ctx.stroke(); ctx.restore(); }
     if (s < 3) continue;
-    const dur = COL.duracion(Math.hypot(b.x + 1 - c.x, b.y + 1 - c.y), era, col.camino), f = Math.min(1, col.viaje / dur);
+    const dur = COL.duracion(Math.hypot(b.x + 1 - c.x, b.y + 1 - c.y), era, col.camino, aereo), f = Math.min(1, col.viaje / dur);
     const ida = f < 0.5, g = ida ? f * 2 : 2 - f * 2; // 0 = capital, 1 = colonia
     // largo del recorrido y punto a esa fracción
     const L: number[] = [0];
@@ -2333,8 +2334,30 @@ function dibujarConvoyes() {
     const [px, py] = aPantalla(cam, ax + (bx - ax) * t, ay + (by - ay) * t);
     if (px < -2 * s || py < -2 * s || px > cam.W + 2 * s || py > cam.H + 2 * s) continue;
     const dx = (bx - ax) * (ida ? 1 : -1);
-    dibujarCarga(px, py + 6 * s / 16, (s / 16) * ESCALA_VEHICULO, ie, dx < 0, b.id, !ida);
+    if (aereo) dibujarDirigible(px, py, (s / 16) * ESCALA_VEHICULO, dx < 0, b.id, era >= 5);
+    else dibujarCarga(px, py + 6 * s / 16, (s / 16) * ESCALA_VEHICULO, ie, dx < 0, b.id, !ida);
   }
+}
+/** v0.79: dirigible de carga (globo de lona con costillas de latón, barquilla de madera con cajas, hélice y caldera).
+ *  (cx, cy) = punto del suelo bajo él: ahí va su sombra; el dirigible flota encima. `eter` = Era del Éter (latón y farol azul). */
+function dibujarDirigible(cx: number, cy: number, q: number, izq: boolean, id: number, eter: boolean) {
+  const ahora = performance.now(), sube = Math.sin(ahora / 600 + id) * 1.2, oy = cy - 26 * q + sube * q, ox = cx - 16 * q;
+  ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(cx, cy, 12 * q, 3 * q, 0, 0, Math.PI * 2); ctx.fill(); // sombra en el suelo
+  const R = (dx: number, dy: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(ox + (izq ? 32 - dx - w : dx) * q, oy + dy * q, w * q, h * q); };
+  const lona = eter ? '#c8962c' : '#d8ccb0', sombra = eter ? '#8a6018' : '#a89878', costilla = eter ? '#f2d250' : '#b8862c';
+  // globo: filas de píxeles en forma de huso
+  const filas = [[6, 20], [3, 26], [1, 30], [0, 32], [0, 32], [1, 30], [3, 26], [6, 20]];
+  filas.forEach(([x, w], j) => R(x, j - 10, w, 1, j >= 5 ? sombra : lona));
+  for (const x of [8, 14, 20, 26]) R(x, -9, 1, 7, costilla); // costillas
+  R(1, -12, 3, 3, sombra); R(0, -6, 3, 3, sombra); // timones de cola (detrás: la proa mira hacia donde va)
+  // cuerdas y barquilla
+  R(10, -2, 1, 4, '#3a2a1a'); R(23, -2, 1, 4, '#3a2a1a');
+  R(7, 2, 18, 5, '#6a4424'); R(7, 2, 18, 1, '#a06a3a'); R(12, 3, 3, 3, '#c8a060'); R(16, 3, 3, 3, '#b07a44'); R(20, 3, 3, 3, '#c8a060'); // cajas
+  R(8, 3, 3, 3, '#3a3c42'); R(9, 0, 1, 3, '#2a2c32'); // caldera y chimenea
+  if (eter) R(25, 3, 1, 2, '#5fc8f0'); // farol de éter en la proa
+  const h = Math.floor(ahora / 80 + id) % 2; // hélice, detrás
+  R(5, 3 + h, 1, 3 - h, '#2a2c32'); R(6, 4, 1, 1, '#8a8072');
+  humo(ox + (izq ? 32 - 9.5 : 9.5) * q, oy - 1 * q, q * 16 / TS, id * 3 + 4, '#f4f1ea');
 }
 /** v0.78: vehículo de carga del convoy (24×~16 «píxeles» de q, base en (cx, by)). `mineral` = vuelve cargado a la capital. */
 function dibujarCarga(cx: number, by: number, q: number, ie: number, izq: boolean, id: number, mineral: boolean) {
@@ -3225,7 +3248,7 @@ function caravanaHacia(de: string, desde: TR.Punto, carga: TR.Carga) {
   if (!estado.ciudad || TR.vacia(carga)) return null;
   return TR.enviar(estado.transporte, de, desde, destinoCaravana(desde), carga, velCaravanas());
 }
-const velCaravanas = () => TR.velCaravana(E.eraDe(estado.eco)) * E.velGremio(estado.eco);
+const velCaravanas = () => TR.velCaravana(E.eraDe(estado.eco)) * E.velGremio(estado.eco) * E.multCaravanaAerea(estado.eco); // v0.79: dirigibles de carga
 const tiempoTexto = (s: number) => (s < 90 ? `${Math.ceil(s)} s` : `${Math.round(s / 60)} min`);
 /** El pueblo comercial más cercano (de un imperio que no esté en guerra contigo): de ahí sale el mercader. */
 function puebloMercader(): { nombre: string; x: number; y: number } | null {
@@ -3285,6 +3308,7 @@ function dibujarEnvio(v: TR.Envio) {
   if (sx < -30 || sy < -30 || sx > cam.W + 30 || sy > cam.H + 30) return;
   const k = Math.max(1, cam.s / TS) * 0.9, izq = v.hasta.x < v.desde.x, pasoA = Math.floor(performance.now() / 200 + v.id) % 2;
   const R2 = (c: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + (izq ? -x - w : x) * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); };
+  if (!v.medio && TC.tiene(estado.eco, 'dirigibles')) { dibujarDirigible(sx, sy, Math.max(1, cam.s / TS) * 0.75, izq, v.id, E.eraDe(estado.eco) >= 5); return; } // v0.79
   if (v.medio === 'barco') { // v0.51: barco mercante
     const ola = Math.sin(performance.now() / 300 + v.id) > 0 ? 1 : 0;
     R2('rgba(255,255,255,0.5)', -12, -1, 24, 1);
@@ -4003,7 +4027,7 @@ function dibujar() {
   }
   for (const b of estado.eco.edificios) objs.push({ y: b.y + 2, f: () => { dibujarEdificio(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
   if (cam.s >= 4 && estado.ciudad) for (const o of estado.eco.obreros ?? []) objs.push({ y: o.y, f: () => dibujarObrero(o) });
-  if (cam.s >= 2) for (const v of estado.transporte.envios) objs.push({ y: TR.posicion(v).y, f: () => dibujarEnvio(v) });
+  if (cam.s >= 2) { const aire = TC.tiene(estado.eco, 'dirigibles'); for (const v of estado.transporte.envios) objs.push({ y: TR.posicion(v).y + (aire && !v.medio ? 4 : 0), f: () => dibujarEnvio(v) }); } // v0.79: el dirigible va por encima
   if (cam.s >= 4 && estado.ciudad) {
     for (const h of habitantes) if (h.estado !== 'casa') objs.push({ y: h.y, f: () => dibujarHabitante(h) });
     for (const t of estado.eco.transportistas ?? []) if (t.estado !== 'libre') objs.push({ y: t.y, f: () => dibujarTransportista(t) });
@@ -4027,6 +4051,7 @@ function dibujar() {
   for (const o of red.lista()) if (o.ciudad && visto(o.vx, o.vy)) objs.push({ y: o.vy, f: () => dibujarOtroRey(o) });
   objs.sort((a, b) => a.y - b.y);
   for (const o of objs) o.f();
+  dibujarConvoyes(true); // v0.79: los dirigibles de carga vuelan por encima de todo
   dibujarDistritos(true); // v0.77: los nombres de los barrios, por encima de los edificios
   pintarNiebla(ctx, cam.x - cam.W / 2 / cam.s, cam.y - cam.H / 2 / cam.s, cam.W / cam.s, cam.H / cam.s, cam.W, cam.H, 0.86);
   dibujarProyectiles();

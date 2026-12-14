@@ -9,7 +9,7 @@ export type IdTec =
   | 'rotacion' | 'contabilidad' | 'gremios'
   | 'albanileria' | 'fundicion' | 'murallas'
   | 'doma' | 'cria' | 'bardas'
-  | 'cartografia' | 'astilleros' | 'brujula'
+  | 'cartografia' | 'astilleros' | 'brujula' | 'dirigibles'
   | 'apuntalado' | 'sondeo' | 'ventilacion' | 'guardia_minera' | 'taladros';
 
 export interface DefTec { rama: Rama; nombre: string; desc: string; coste: Coste; tiempo: number; era: number; requiere?: IdTec }
@@ -40,6 +40,7 @@ export const TEC: Record<IdTec, DefTec> = {
   cartografia: { rama: 'navegacion', nombre: 'Cartografía', desc: 'Tu Rey camina un 15 % más rápido.', coste: { madera: 100, piedra: 50, oro: 120 }, tiempo: 45, era: 1 },
   astilleros: { rama: 'navegacion', nombre: 'Astilleros', desc: 'Desbloquea el Puerto: navegar, comercio marítimo e islas. +10 % de madera.', coste: { madera: 400, piedra: 100, oro: 200 }, tiempo: 90, era: 2, requiere: 'cartografia' },
   brujula: { rama: 'navegacion', nombre: 'Brújula', desc: 'Tu barco navega un 25 % más rápido y ves en el minimapa las fortalezas de paso y los tesoros de isla.', coste: { madera: 300, hierro: 100, oro: 300 }, tiempo: 120, era: 2, requiere: 'astilleros' },
+  dirigibles: { rama: 'navegacion', nombre: 'Dirigibles de carga', desc: 'Las caravanas y los convoyes de tus colonias vuelan en dirigibles de vapor: en línea recta, el doble de rápido, con un 50 % más de carga y sin que los bandidos los alcancen. Cada viaje de convoy quema 2 de carbón (sin carbón, vuelve el convoy por tierra).', coste: { madera: 400, hierro: 250, carbon: 150, oro: 500 }, tiempo: 150, era: 4, requiere: 'brujula' },
   apuntalado: { rama: 'mineria', nombre: 'Apuntalado reforzado', desc: 'Menos derrumbes en las minas y los choques con cuevas son un 28 % menos frecuentes.', coste: { madera: 150, piedra: 80, oro: 100 }, tiempo: 45, era: 1 },
   sondeo: { rama: 'mineria', nombre: 'Sondeo del subsuelo', desc: 'Detectas las cuevas antes de picar: otro 28 % menos de choques con cuevas.', coste: { madera: 200, hierro: 60, oro: 180 }, tiempo: 90, era: 2, requiere: 'apuntalado' },
   ventilacion: { rama: 'mineria', nombre: 'Ventilación', desc: 'Las amenazas que salen de una cueva son menos numerosas y otro 28 % menos de choques.', coste: { madera: 250, hierro: 100, oro: 250 }, tiempo: 120, era: 2, requiere: 'sondeo' },

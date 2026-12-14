@@ -9,13 +9,12 @@ const ed = (id: number, tipo: E.TipoEd, nivel = 1) => ({ id, tipo, x: 0, y: 0, n
 const rico = (e: E.Economia) => { for (const r of E.RECURSOS) e.rec[r] = 5000; return e; };
 
 describe('árbol tecnológico (v0.21)', () => {
-  it('ramas de 3 avances (la de minería tiene 5, en árbol), cada uno pide el anterior', () => {
+  it('ramas de 3 avances (minería 5, en árbol; navegación 4 con los dirigibles de carga), cada uno pide el anterior', () => {
     for (const r of TC.RAMAS.filter((x) => x.id !== 'mineria')) {
       const l = TC.ORDEN_TEC.filter((id) => TC.TEC[id].rama === r.id);
-      expect(l.length).toBe(3);
+      expect(l.length).toBe(r.id === 'navegacion' ? 4 : 3);
       expect(TC.TEC[l[0]].requiere).toBeUndefined();
-      expect(TC.TEC[l[1]].requiere).toBe(l[0]);
-      expect(TC.TEC[l[2]].requiere).toBe(l[1]);
+      for (let i = 1; i < l.length; i++) expect(TC.TEC[l[i]].requiere).toBe(l[i - 1]);
     }
   });
   it('la rama de minería tiene 5 avances y cada uno pide uno anterior salvo el primero', () => {
