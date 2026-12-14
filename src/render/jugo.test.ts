@@ -25,4 +25,11 @@ describe('v0.94 jugo', () => {
     expect(JG.racha.n).toBe(0);
     expect(JG.racha.mejor).toBeGreaterThanOrEqual(6);
   });
+  it('los ajustes apagan cada efecto', () => {
+    JG.ponerAjuste('sacudida', false); JG.ponerAjuste('particulas', false); JG.ponerAjuste('textos', false); JG.ponerAjuste('paron', false);
+    JG.estado.trauma = 0; JG.sacudir(1); JG.confeti(0, 0, 20); JG.flotar(0, 0, 'x'); JG.paron(1);
+    expect(JG.estado.trauma).toBe(0); expect(JG.estado.particulas.length).toBe(0); expect(JG.estado.textos.length).toBe(0); expect(JG.escalaTiempo()).toBe(1);
+    for (const a of ['sacudida', 'particulas', 'textos', 'paron'] as const) JG.ponerAjuste(a, true);
+    JG.confeti(0, 0, 5); expect(JG.estado.particulas.length).toBe(5);
+  });
 });

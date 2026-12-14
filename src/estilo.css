@@ -898,3 +898,13 @@ button.grande { font-size: 18px; padding: 10px 22px; }
 .caja-cofre li img { width: 18px; height: 18px; image-rendering: pixelated; vertical-align: -3px; }
 @keyframes premio-sale { 0% { opacity: 0; transform: translateY(16px) scale(0.5); } 100% { opacity: 1; transform: none; } }
 .caja-cofre small { display: block; letter-spacing: 3px; color: var(--rc, #c8b48a); margin-bottom: 10px; }
+
+/* v0.96: ajustes de efectos visuales */
+.op-visuales { margin: 6px 0; padding: 6px 10px; background: rgba(0,0,0,0.2); border-radius: 8px; text-align: left; }
+.op-visuales summary { cursor: pointer; font-weight: bold; padding: 2px 0; }
+.op-visuales .fila { margin-top: 6px; gap: 6px; }
+body.sin-anim .toast, body.sin-anim .rec, body.sin-anim #racha b, body.sin-anim #b-diario, body.sin-anim .dia-cofre.hoy,
+body.sin-anim .cofre-zona img.cofre, body.sin-anim .caja-cofre, body.sin-anim .rayos, body.sin-anim .rec-flota { animation: none !important; }
+body.sin-anim .caja-cofre li { animation: none !important; opacity: 1; }
+body.sin-anim .rec-flota { display: none; }
+body.sin-anim button:active { transform: none; }

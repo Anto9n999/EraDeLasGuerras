@@ -18,11 +18,35 @@ export const estado = {
 };
 const MAX_P = 700, MAX_T = 60;
 
+// ---------------- v0.96: ajustes para quitar efectos (se guardan en el navegador) ----------------
+export type Ajuste = 'sacudida' | 'paron' | 'particulas' | 'textos' | 'destellos' | 'interfaz';
+export const NOMBRE_AJUSTE: Record<Ajuste, string> = {
+  sacudida: 'Temblor de pantalla en golpes y celebraciones',
+  paron: 'Parón de impacto (el juego se frena un instante al golpear)',
+  particulas: 'Partículas (polvo, chispas, hojas, confeti, anillos)',
+  textos: 'Textos flotantes (números de daño, «+12 🪵», «¡NIVEL 4!»)',
+  destellos: 'Destellos (blanco al golpear, bordes rojos al herir al Rey, edificios que botan)',
+  interfaz: 'Animaciones de la interfaz (avisos que rebotan, recursos que laten, botones que tiemblan)',
+};
+const CLAVE_AJ = 'era.efectosVisuales';
+const reducir = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; // el sistema pide menos movimiento
+export const ajustes: Record<Ajuste, boolean> = { sacudida: !reducir, paron: !reducir, particulas: true, textos: true, destellos: !reducir, interfaz: !reducir };
+try { Object.assign(ajustes, JSON.parse(localStorage.getItem(CLAVE_AJ) ?? '{}')); } catch { /* sin almacenamiento */ }
+export function ponerAjuste(a: Ajuste, v: boolean) {
+  ajustes[a] = v;
+  try { localStorage.setItem(CLAVE_AJ, JSON.stringify(ajustes)); } catch { /* sin almacenamiento */ }
+  if (!v && a === 'particulas') { estado.particulas.length = 0; estado.anillos.length = 0; }
+  if (!v && a === 'textos') estado.textos.length = 0;
+}
+
 /** Sacude la cámara: suma trauma (se acumula hasta 1). */
-export function sacudir(cuanto: number) { estado.trauma = Math.min(1, estado.trauma + cuanto); }
+export function sacudir(cuanto: number) {
+  if (!ajustes.sacudida) return; estado.trauma = Math.min(1, estado.trauma + cuanto); }
 /** Congela un instante el juego para que el golpe pese. */
-export function paron(seg: number) { estado.paron = Math.max(estado.paron, seg); }
-export function destello(f: number) { estado.destello = Math.max(estado.destello, f); }
+export function paron(seg: number) {
+  if (!ajustes.paron) return; estado.paron = Math.max(estado.paron, seg); }
+export function destello(f: number) {
+  if (!ajustes.destellos) return; estado.destello = Math.max(estado.destello, f); }
 
 /** Multiplicador de tiempo del juego (0.05 durante el parón). */
 export function escalaTiempo() { return estado.paron > 0 ? 0.05 : 1; }
@@ -36,6 +60,7 @@ function ruido(t: number, sem: number) { return Math.sin(t * 1.7 + sem) * 0.6 + 
 
 /** Puñado de partículas que salen disparadas desde (x, y). */
 export function estallido(x: number, y: number, n: number, colores: string[], fuerza = 4, opc: { g?: number; vida?: number; t?: number; arriba?: number; giro?: boolean } = {}) {
+  if (!ajustes.particulas) return;
   for (let i = 0; i < n && estado.particulas.length < MAX_P; i++) {
     const a = Math.random() * Math.PI * 2, v = fuerza * (0.35 + Math.random() * 0.65), vida = (opc.vida ?? 0.6) * (0.6 + Math.random() * 0.6);
     estado.particulas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (opc.arriba ?? 0), g: opc.g ?? 9, vida, max: vida, color: colores[i % colores.length], t: opc.t ?? 0.18, giro: opc.giro });
@@ -43,6 +68,7 @@ export function estallido(x: number, y: number, n: number, colores: string[], fu
 }
 /** Texto que sube y se desvanece («+5 🪵», «-12», «¡NIVEL 4!»). */
 export function flotar(x: number, y: number, texto: string, color = '#fff3c4', grande = false) {
+  if (!ajustes.textos) return;
   if (estado.textos.length >= MAX_T) estado.textos.shift();
   // si hay otro texto justo ahí, se apila encima para que no se tapen
   let yy = y;
@@ -51,6 +77,7 @@ export function flotar(x: number, y: number, texto: string, color = '#fff3c4', g
   estado.textos.push({ x: x + (Math.random() - 0.5) * 0.3, y: yy, vy: grande ? -0.6 : -1.6, vida: max, max, texto, color, t: 0, grande });
 }
 export function anillo(x: number, y: number, color = '#f2c230', radio = 3, dur = 0.5) {
+  if (!ajustes.particulas) return;
   estado.anillos.push({ x, y, r: 0.2, v: radio / dur, vida: dur, max: dur, color });
 }
 

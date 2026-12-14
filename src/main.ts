@@ -354,6 +354,16 @@ $<HTMLInputElement>('op-clima').checked = opcionesClima();
 $('op-clima').addEventListener('change', (e) => { try { localStorage.setItem('era.clima', (e.target as HTMLInputElement).checked ? 'si' : 'no'); } catch { /* sin almacenamiento */ } });
 $<HTMLInputElement>('op-tercera').checked = (() => { try { return localStorage.getItem('era.tercera') === 'si'; } catch { return false; } })();
 $('op-tercera').addEventListener('change', (e) => ponerTercera((e.target as HTMLInputElement).checked)); // v0.83
+// v0.96: efectos visuales que se pueden quitar uno a uno
+function pintarAjustesVisuales() {
+  const caja = $('op-visuales');
+  caja.innerHTML = (Object.keys(JG.NOMBRE_AJUSTE) as JG.Ajuste[]).map((a) => `<label class="casilla"><input type="checkbox" data-aj="${a}"${JG.ajustes[a] ? ' checked' : ''} /> ${JG.NOMBRE_AJUSTE[a]}</label>`).join('') +
+    '<div class="fila"><button class="mini" data-aj-todo="1">Activar todo</button><button class="mini" data-aj-todo="0">Quitar todo</button></div>';
+  document.body.classList.toggle('sin-anim', !JG.ajustes.interfaz);
+}
+$('op-visuales').addEventListener('change', (e) => { const i = e.target as HTMLInputElement; if (i.dataset.aj) { JG.ponerAjuste(i.dataset.aj as JG.Ajuste, i.checked); pintarAjustesVisuales(); } });
+$('op-visuales').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('[data-aj-todo]') as HTMLElement | null; if (!b) return; for (const a of Object.keys(JG.NOMBRE_AJUSTE) as JG.Ajuste[]) JG.ponerAjuste(a, b.dataset.ajTodo === '1'); pintarAjustesVisuales(); });
+pintarAjustesVisuales();
 let tiempoRey: CL.Tiempo = 'despejado', estacionVista = -1, climaT = 0;
 /** v1.9: evento de temporada en curso (null = ninguno). */
 let avisoLenaT = 0;
@@ -2774,7 +2784,7 @@ function jugoCombate(antes: Map<number, Unidad>, reyAntes: number, delRey = fals
     const d = a.vida - u.vida;
     if (d < 0.5) continue;
     if (!visto(u.x, u.y)) continue;
-    destelloU.set(u.id, 0.12);
+    if (JG.ajustes.destellos) destelloU.set(u.id, 0.12);
     const enemigo = u.bando !== 'rey', grande = delRey && enemigo;
     JG.flotar(u.x, u.y - 1.2, `-${Math.round(d)}`, enemigo ? (grande ? '#ffe680' : '#ffffff') : '#ff8a7a', false);
     JG.estallido(u.x, u.y - 0.5, grande ? 7 : 3, (u.nido || u.bestia !== undefined || u.tipo in B.DEFE) ? JG.COLOR.sangre : JG.COLOR.chispas, grande ? 5 : 3, { vida: 0.35, t: 0.14 });
@@ -2801,7 +2811,7 @@ function jugoCombate(antes: Map<number, Unidad>, reyAntes: number, delRey = fals
     JG.sacudir(Math.min(0.5, 0.12 + dr / 40));
     JG.flotar(estado.rey.x, estado.rey.y - 1.6, `-${Math.round(dr)}`, '#ff5a48');
     JG.estallido(estado.rey.x, estado.rey.y - 0.6, 5, JG.COLOR.sangre, 3, { vida: 0.4, t: 0.15 });
-    reyHerido = 0.35;
+    if (JG.ajustes.destellos) reyHerido = 0.35;
   }
 }
 let reyHerido = 0;
@@ -3866,7 +3876,7 @@ function pintarDiario() {
 function abrirDiario() { if (!estado.ciudad) return avisar('Funda tu ciudad para recibir cofres y encargos.'); firmaDiario = ''; pintarDiario(); $('dlg-diario').hidden = false; A.sonar('menu-abrir'); }
 /** v0.94: fiesta al acabar una obra: confeti, anillo dorado, rebote y una campanita. */
 function obraTerminada(b: Edificio) {
-  rebotesEd.set(b.id, performance.now());
+  if (JG.ajustes.destellos) rebotesEd.set(b.id, performance.now());
   encargo('construir');
   if (!visto(b.x, b.y)) return;
   const cx = b.x + 1, cy = b.y + 1;
@@ -3884,7 +3894,7 @@ function construir(tipo: TipoEd, x: number, y: number) {
   { const m = SO.hecho(estado.sociedad, { t: 'construir', tipo }); if (m) avisar(m, 'mal'); }
   if (d.trabajadores && E.libres(estado.eco) > 0) avisar('👷 Asigna trabajadores al edificio (+ / −) o pulsa «Repartir solos» en el castillo.', '');
   A.sonar('construir');
-  { const nb = estado.eco.edificios[estado.eco.edificios.length - 1]; rebotesEd.set(nb.id, performance.now()); JG.polvo(x + 1, y + 2, 18); JG.estallido(x + 1, y + 2, 10, JG.COLOR.polvo, 4, { g: 6, vida: 0.5, t: 0.2 }); JG.sacudir(0.1); }
+  { const nb = estado.eco.edificios[estado.eco.edificios.length - 1]; if (JG.ajustes.destellos) rebotesEd.set(nb.id, performance.now()); JG.polvo(x + 1, y + 2, 18); JG.estallido(x + 1, y + 2, 10, JG.COLOR.polvo, 4, { g: 6, vida: 0.5, t: 0.2 }); JG.sacudir(0.1); }
   guardar();
   return true;
 }
