@@ -972,3 +972,5 @@ body.sin-anim #rec-pac.peligro { animation: none; }
 .mando-caja .form.activa { outline: 2px solid #ffd479; background: rgba(255, 212, 121, 0.15); }
 .mando-caja .form:disabled { opacity: 0.35; }
 .mando-caja .cp-acc { flex-wrap: wrap; gap: 4px; justify-content: flex-start; }
+/* v0.99.6: iconos pixel art propios en lugar de emojis */
+.px-ico { width: 1.2em; height: 1.2em; image-rendering: pixelated; vertical-align: -0.22em; display: inline-block; }

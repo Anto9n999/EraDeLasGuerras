@@ -2,6 +2,7 @@
 // Sacudida de cámara (por «trauma»), parón de impacto, partículas de píxel, textos flotantes y anillos.
 // Todo vive en coordenadas del mundo (casillas) para que se mueva con la cámara.
 import type { Camara } from './mapa';
+import * as IC from './iconos';
 
 export interface Particula { x: number; y: number; vx: number; vy: number; g: number; vida: number; max: number; color: string; t: number; giro?: boolean }
 export interface Texto { x: number; y: number; vy: number; vida: number; max: number; texto: string; color: string; t: number; grande?: boolean }
@@ -148,7 +149,15 @@ export function dibujar(ctx: CanvasRenderingContext2D, cam: Camara, aPantalla: (
     const base = (t.grande ? 26 : Math.max(11, Math.min(18, 8 + s * 0.35))) * dpr, k = rebote(t.t);
     ctx.globalAlpha = Math.min(1, t.vida / 0.35);
     ctx.font = `bold ${Math.round(base * k)}px monospace`;
-    ctx.lineWidth = (t.grande ? 5 : 3) * dpr; ctx.strokeStyle = '#1a1208'; ctx.strokeText(t.texto, x, y);
+    ctx.lineWidth = (t.grande ? 5 : 3) * dpr; ctx.strokeStyle = '#1a1208';
+    const ie = IC.emojiInicial(t.texto);
+    if (ie && IC.iconoDeEmoji(ie[0])) { // v0.99.6: el emoji del principio se dibuja con su icono pixel art
+      const tam = Math.round(base * k * 1.1), w = ctx.measureText(ie[1]).width, x0 = x - (tam + 2 * dpr + w) / 2;
+      IC.pintarEmoji(ctx, ie[0], x0 + tam / 2, y, tam);
+      ctx.textAlign = 'left'; ctx.strokeText(ie[1], x0 + tam + 2 * dpr, y); ctx.fillStyle = t.color; ctx.fillText(ie[1], x0 + tam + 2 * dpr, y); ctx.textAlign = 'center';
+      continue;
+    }
+    ctx.strokeText(t.texto, x, y);
     ctx.fillStyle = t.color; ctx.fillText(t.texto, x, y);
   }
   ctx.restore();

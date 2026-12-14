@@ -87,6 +87,7 @@ import * as PB from './juego/pueblo';
 import * as HO from './juego/hordas';
 import * as MD from './juego/mando';
 import * as IN from './render/insignias';
+import * as IC from './render/iconos';
 import * as BL from './juego/balance';
 import * as RC from './juego/recados';
 import * as VC from './juego/vecindario';
@@ -2195,7 +2196,7 @@ function dibujarBocadillo(k: string, sx: number, sy: number, kk: number) {
   ctx.fillStyle = b.p.malo ? '#ffe4dc' : '#ffffff'; ctx.strokeStyle = b.p.malo ? '#c0482a' : '#2a1c14'; ctx.lineWidth = Math.max(1, kk * 0.6);
   ctx.beginPath(); ctx.roundRect(sx - w / 2, y - w / 2, w, w, 3 * kk); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(sx - 2 * kk, y + w / 2 - 0.5); ctx.lineTo(sx, y + w / 2 + 3 * kk); ctx.lineTo(sx + 2 * kk, y + w / 2 - 0.5); ctx.fill();
-  ctx.font = `${Math.round(9 * kk)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.p.icono, sx, y + 0.5 * kk);
+  ctx.fillStyle = '#2a1c14'; IC.pintarEmoji(ctx, b.p.icono, sx, y + 0.5 * kk, 10 * kk);
   ctx.restore();
 }
 /** v0.99: un vecino de recados; a la vuelta lleva lo que fue a buscar (cubo de agua, cesta, jarra…). */
@@ -4920,7 +4921,7 @@ function dibujarSinTecho(i: number, x: number, y: number) {
     R2('#6a4a2a', 4 + g * 0.2, -22, 1, 12); // palo
     R2('#f2ead8', -1 + g * 0.2, -27, 11, 6); R2('#2a1c14', -1 + g * 0.2, -27, 11, 0.6);
     R2('#c0302a', 0.5 + g * 0.2, -25.5, 8, 1); R2('#c0302a', 0.5 + g * 0.2, -23.5, 5, 1); // «¡CASAS YA!» en garabatos
-    if (i % 3 === 0 && Math.floor(t / 1600 + i) % 3 === 0) { ctx.font = `${Math.round(9 * k)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('✊', sx - 5 * k, sy - 20 * k); }
+    if (i % 3 === 0 && Math.floor(t / 1600 + i) % 3 === 0) IC.pintarEmoji(ctx, '✊', sx - 5 * k, sy - 20 * k, 9 * k);
     return;
   }
   // sentado en el suelo, tapado con una manta; de vez en cuando tirita
@@ -4935,7 +4936,7 @@ function dibujarSinTecho(i: number, x: number, y: number) {
   R('#e0b088', -2, -10, 4, 4); R(['#3a2a1a', '#8a5a2a', '#c8b070', '#1a1a1a'][i % 4], -2, -10.5, 4, 1.5); // cabeza
   R('#2a1c14', -1, -8, 1, 0.8); R('#2a1c14', 1, -8, 1, 0.8);
   if (i % 4 === 1) { R('#6a5a4a', 5, -3, 3, 3); R('#9a8a7a', 5, -3, 3, 0.8); } // hatillo
-  if (i % 5 === 2 && Math.floor(t / 2000 + i) % 4 === 0) { ctx.font = `${Math.round(8 * k)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('💤', sx + 4 * k, sy - 13 * k); }
+  if (i % 5 === 2 && Math.floor(t / 2000 + i) % 4 === 0) IC.pintarEmoji(ctx, '💤', sx + 4 * k, sy - 13 * k, 8 * k);
 }
 function dibujarCastillo(c: Ciudad) {
   const s = cam.s;
@@ -6103,7 +6104,7 @@ function dibujarUnidad(u: Unidad) {
   }
   ctx.fillStyle = u.bando === 'rey' ? '#f2c230' : vh ? vh.clan.adorno : '#ff4a2a';
   ctx.fillRect(x - 1.5 * k, y + 1 * k, 3 * k, 1.5 * k);
-  if (u.frio && s >= 8) { ctx.font = `${Math.round(7 * k)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('❄', x + 5 * k, arriba); }
+  if (u.frio && s >= 8) IC.pintarEmoji(ctx, '❄', x + 5 * k, arriba, 7 * k);
   if (vh?.papel.id === 'caudillo' && s >= 8) { // estandarte del clan y su nombre
     const ondea = Math.sin(performance.now() / 220 + u.id) * 1.2 * k, bx = x + (u.flip ? 6 : -6) * k;
     ctx.fillStyle = '#3a2a1a'; ctx.fillRect(Math.round(bx), Math.round(arriba - 10 * k), Math.max(1, Math.round(k)), Math.round(16 * k));
@@ -7563,6 +7564,7 @@ async function iniciar() {
   crearFauna();
   crearFlora();
   iconosAcciones();
+  IC.vigilar(); // v0.99.6: los emojis de la interfaz se cambian por iconos pixel art propios
   // la cuenta y la partida de la nube se piden mientras se dibuja el mundo
   const partida = elegirPartida().catch(() => leerLocal(CLAVE));
   await generarVista((f) => { $('carga-barra').style.width = `${Math.round(f * 100)}%`; });
