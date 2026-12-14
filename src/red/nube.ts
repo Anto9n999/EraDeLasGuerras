@@ -309,6 +309,16 @@ export async function listarPasos(): Promise<DuenoPaso[] | null> {
 export const tomarPaso = (clave: string, nombre: string) => rpc<null>('era_tomar_paso', { clave, nombre });
 export const pagarPeaje = (clave: string) => rpc<number>('era_peaje', { clave });
 
+// ---------------- v0.88: maravillas del mundo ----------------
+export interface EstadoMaravilla { clave: string; nombre: string; progreso: Record<string, number>; duenoBando: string | null; duenoNombre: string }
+export async function listarMaravillas(): Promise<EstadoMaravilla[] | null> {
+  if (!nubeConfigurada) return null;
+  const r = await conLimite(db().from('era_maravillas').select('clave,nombre,progreso,dueno_bando,dueno_nombre').limit(500), 8000, null);
+  if (!r || r.error || !r.data) return null;
+  return r.data.map((f) => ({ clave: String(f.clave), nombre: String(f.nombre ?? ''), progreso: (f.progreso ?? {}) as Record<string, number>, duenoBando: f.dueno_bando ? String(f.dueno_bando) : null, duenoNombre: String(f.dueno_nombre ?? '') }));
+}
+export const aportarMaravilla = (clave: string, nombre: string, puntos: number) => rpc<string | null>('era_maravilla_aportar', { clave, nombre, puntos });
+
 // ---------------- v0.28: temporadas ----------------
 export interface PuntosTemporada { uid: string; nombre: string; puntos: number }
 export async function rankingTemporada(temporada: number): Promise<PuntosTemporada[] | null> {

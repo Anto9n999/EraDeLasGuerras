@@ -54,6 +54,7 @@ import * as CO from './juego/comercio';
 import * as MG from './juego/mercado';
 import * as P from './juego/pasos';
 import * as ZN from './juego/zonas';
+import * as MV from './juego/maravillas';
 import * as TC from './juego/tecnologia';
 import * as MAR from './juego/mar';
 import * as ET from './juego/eter';
@@ -114,7 +115,7 @@ const estado = {
   establo: B.nuevoEstablo(),
   logros: { hordas: 0, campamentos: 0, capturas: 0, crias: 0, nidoVisto: false, navegado: false, abatidos: 0, jefes: 0, ruinas: 0, tesoros: 0, pasos: 0, viajes: 0, hechos: [] as string[], temporada: { n: 0, puntos: 0, subidos: 0 } },
   /** Diplomacia: relación con cada rey (por su uid), último asalto a cada uno y cuándo fundé. */
-  dip: { rel: {} as Record<string, Relacion>, asaltos: {} as Record<string, number>, fundada: 0, incursiones: {} as Record<string, number> | undefined },
+  dip: { rel: {} as Record<string, Relacion>, asaltos: {} as Record<string, number>, fundada: 0, incursiones: {} as Record<string, number> | undefined, maravillas: {} as Record<string, number> | undefined },
   /** v1.3: mochila (plantas, restos de animales, platos y pociones) y efectos activos. */
   mochila: {} as FL.Mochila,
   /** v1.4: lo que ya has descubierto (animales, plantas, imperios…). */
@@ -477,7 +478,7 @@ function miDefensa() {
   const trampas = estado.eco.edificios.filter((b) => (b.tipo === 'trampa' || b.tipo === 'ballesta' || b.tipo === 'foso') && b.obra <= 0).reduce((a, b) => a + (b.tipo === 'ballesta' ? 20 : b.tipo === 'foso' ? 6 : 8) * b.nivel, 0);
   const ganado = E.ganaderiaDe(estado.eco).defensa;
   const reloj = estado.eco.edificios.some((b) => b.tipo === 'reloj' && b.obra <= 0) ? 100 : 0;
-  return Math.round((D.defensaCiudad(E.tierCastillo(c.nivel), torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + trampas + torresEra + ganado + IM.defensaAliados(estado.imperios, c.nivel) + reloj + E.defensaMuralla(estado.eco) + E.defensaMaravillas(estado.eco) + defensaCapitalMia() + Math.round(SO.suma(estado.sociedad, 'defensa'))) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
+  return Math.round((D.defensaCiudad(E.tierCastillo(c.nivel), torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + trampas + torresEra + ganado + IM.defensaAliados(estado.imperios, c.nivel) + reloj + E.defensaMuralla(estado.eco) + E.defensaMaravillas(estado.eco) + MV.defensaExtra(estado.eco) + defensaCapitalMia() + Math.round(SO.suma(estado.sociedad, 'defensa'))) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
 }
 function enviarDip(o: Jugador, acc: AccionDip) {
   red.enviar({ tipo: 'dip', para: o.id, texto: '', datos: acc });
@@ -3002,6 +3003,7 @@ function dibujarMinimapa() {
     mctx.fillStyle = z.disputa ? 'rgba(240,200,60,0.18)' : z.bando === 'mio' ? 'rgba(95,211,90,0.16)' : 'rgba(224,80,58,0.16)';
     mctx.fillRect(a * L * kx, b * L * ky, L * kx, L * ky);
   }
+  for (const m of MV.sitiosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, transitable, M.escaleraEn)) if (visto(m.x, m.y)) { const em = estadoMaravilla(m.clave); mctx.fillStyle = '#10141a'; mctx.fillRect(m.x * kx - 4, m.y * ky - 4, 8, 8); mctx.fillStyle = em.dueno ? (em.dueno === miBando() ? '#5fd35a' : '#e0503a') : MV.TIPOS[m.tipo].color; mctx.fillRect(m.x * kx - 3, m.y * ky - 3, 6, 6); } // v0.88
   if (TC.tiene(estado.eco, 'brujula') || E.tiene(estado.eco, 'faro')) for (const p of pasosEnMundo(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.escaleraEn, transitable)) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(p.x * kx - 3, p.y * ky - 3, 6, 6); mctx.fillStyle = colorPaso(duenosPasos.get(p.clave)?.dueno); mctx.fillRect(p.x * kx - 2, p.y * ky - 2, 4, 4); }
   if (estado.ciudad) {
     mctx.fillStyle = '#b8322e';
@@ -3910,7 +3912,7 @@ function actualizar(dt: number) {
     }
     if (!$('dlg-imperios').hidden) pintarImperios();
   }
-  if (!enInicio) { talarAserraderos(dt); actualizarVial(dt); moverCiudadanos(dt); aplicarTrucos(); actualizarPasos(dt); }
+  if (!enInicio) { talarAserraderos(dt); actualizarVial(dt); moverCiudadanos(dt); aplicarTrucos(); actualizarPasos(dt); actualizarMaravillas(); }
   if (enInicio) {
     // la pantalla de inicio sobrevuela el mundo despacio
     cam.x += dt * 6;
@@ -4208,6 +4210,7 @@ function dibujar() {
   for (const { d, p } of poblacionesVisibles()) objs.push({ y: p.y + 1.5, f: () => dibujarImperio(d, p) });
   for (const k of campamentosVisibles()) objs.push({ y: k.y + 1, f: () => dibujarCampamento(k) });
   for (const p of pasosVisibles()) objs.push({ y: p.y + 1, f: () => dibujarPaso(p) });
+  for (const m of maravillasVisibles()) objs.push({ y: m.y + 3, f: () => dibujarMaravilla(m) });
   for (const t of tesorosVisibles()) objs.push({ y: t.y + 0.5, f: () => dibujarTesoro(t) });
   for (const z of santuariosVisibles()) objs.push({ y: z.y + 0.5, f: () => dibujarSantuario(z) });
   for (const l of leyendasVisibles()) objs.push({ y: l.y + 0.5, f: () => dibujarLeyenda(l) });
@@ -4732,8 +4735,124 @@ function dibujarPaso(p: P.Paso) {
   const ond = Math.floor(performance.now() / 300) % 2;
   px(-1, -34, 2, 24, '#3a2a1c'); px(1, -34, 12, 7, col); px(1 + 12, -34 + ond, 3, 5, col);
   rotulo(`🏰 ${p.nombre}`, x, y - 2.6 * s, 12, '#e8dcc0');
-  { const z = zonasCtrl.get(ZN.zonaDe(p.clave)); if (z && (z.bando || z.disputa)) rotulo(`${ZN.nombreZona(z.zona)}: ${z.disputa ? '⚔ en disputa' : z.bando === 'mio' ? 'tu bando manda' : 'manda otro bando'}`, x, y - 2.6 * s + 14 * dpr, 10, z.disputa ? '#f0c83c' : z.bando === 'mio' ? '#8fe08a' : '#f08a70'); }
+  { const z = zonasCtrl.get(ZN.zonaDe(p.clave)); if (z && (z.bando || z.disputa)) rotulo(`${ZN.nombreZona(z.zona)}: ${z.disputa ? '⚔ en disputa' : z.bando === 'mio' ? 'tu bando manda' : 'manda otro bando'}`, x, y - 2.6 * s + 29 * dpr, 10, z.disputa ? '#f0c83c' : z.bando === 'mio' ? '#8fe08a' : '#f08a70'); }
   rotulo(dp?.dueno ? (dp.dueno === yoUid() ? 'Tuyo · cobras peaje' : `de ${dp.duenoNombre}${exentoPeaje(dp.dueno) ? ' · paso libre' : asedios.has(p.clave) ? ' · ⚔ ASEDIADO' : ` · peaje ${P.PEAJE_ORO} oro · E asediar`}`) : 'Sin dueño · vence a su guarnición', x, y - 2.6 * s + 15 * dpr, 11, col);
+}
+
+// ---------------- v0.88: MARAVILLAS DEL MUNDO ----------------
+let maravillasNube = new Map<string, N.EstadoMaravilla>(), maravillasT = -1e9, aporteEnVuelo = false;
+const miBando = () => { const yo = miMiembro(); return yo ? 'a:' + yo.alianza : 'u:' + yoUid(); };
+async function refrescarMaravillas() {
+  maravillasT = performance.now();
+  const l = await N.listarMaravillas();
+  if (l) maravillasNube = new Map(l.map((m) => [m.clave, m]));
+  aplicarMaravillas();
+}
+/** Progreso de una maravilla: mis puntos, los del bando que va primero y su dueño (si está terminada). */
+function estadoMaravilla(clave: string) {
+  const n = maravillasNube.get(clave), yo = miBando();
+  if (n) {
+    const pr = Object.entries(n.progreso), mio = Number(n.progreso[yo] ?? 0);
+    const lider = pr.reduce((a, [, v]) => Math.max(a, Number(v) || 0), 0);
+    return { mio, lider, dueno: n.duenoBando, duenoNombre: n.duenoNombre, rivales: pr.filter(([b]) => b !== yo).length };
+  }
+  const local = estado.dip.maravillas?.[clave] ?? 0;
+  return { mio: local, lider: local, dueno: local >= MV.META ? yo : null, duenoNombre: 'tu reino', rivales: 0 };
+}
+function aplicarMaravillas() {
+  const yo = miBando(), tipos: string[] = [];
+  for (const m of maravillasNube.values()) if (m.duenoBando === yo) tipos.push(MV.tipoDe(m.clave));
+  for (const [k, v] of Object.entries(estado.dip.maravillas ?? {})) if (v >= MV.META && !maravillasNube.has(k)) tipos.push(MV.tipoDe(k));
+  estado.eco.maravillas = tipos;
+}
+function actualizarMaravillas() {
+  if (N.nubeConfigurada && performance.now() - maravillasT > 60000) void refrescarMaravillas();
+  else if (!N.nubeConfigurada && performance.now() - maravillasT > 5000) { maravillasT = performance.now(); aplicarMaravillas(); }
+}
+const maravillaCerca = () => MV.sitiosEn(estado.rey.x - 10, estado.rey.y - 10, estado.rey.x + 10, estado.rey.y + 10, transitable, M.escaleraEn).find((m) => Math.hypot(m.x - estado.rey.x, m.y - estado.rey.y) <= MV.RADIO);
+function maravillasVisibles() {
+  if (cam.s < 1.2) return [];
+  const w = cam.W / 2 / cam.s + 8, h = cam.H / 2 / cam.s + 8;
+  return MV.sitiosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, transitable, M.escaleraEn);
+}
+/** E junto a un solar de maravilla: aporta oro, piedra y hierro a tu bando. */
+function aportarMaravilla(): boolean {
+  const m = maravillaCerca();
+  if (!m) return false;
+  const em = estadoMaravilla(m.clave), ti = MV.TIPOS[m.tipo];
+  if (em.dueno) { avisar(`${ti.icono} La ${m.nombre} ya está terminada: es de ${em.dueno === miBando() ? 'tu bando' : em.duenoNombre}.`, ''); return true; }
+  if (aporteEnVuelo) return true;
+  const no = MV.motivoNoAportar(estado.eco.rec);
+  const coste = MV.costeAporte();
+  if (no) { avisar(`${ti.icono} ${no}: cada aporte cuesta ${Object.entries(coste).map(([r, v]) => `${v} de ${r}`).join(', ')}.`, 'mal'); return true; }
+  const pagar = (signo: number) => { for (const [r, v] of Object.entries(coste)) estado.eco.rec[r as E.Recurso] -= signo * v!; };
+  pagar(1);
+  const fin = () => { A.sonar('victoria'); avisar(`${ti.icono} ¡Tu bando ha terminado la ${m.nombre}! ${ti.desc} (para todos sus miembros)`, 'bien'); hazana('logro'); };
+  if (N.nubeConfigurada && N.cuentaActual()) {
+    aporteEnVuelo = true;
+    void N.aportarMaravilla(m.clave, m.nombre, MV.APORTE).then(async (r) => {
+      aporteEnVuelo = false;
+      if (!r.ok) { pagar(-1); avisar(/ESPERA/.test(String(r.error)) ? 'Espera unos segundos entre aportes.' : /TERMINADA/.test(String(r.error)) ? 'Esa maravilla ya la ha terminado otro bando.' : D.textoErrorAsalto(r.error), 'mal'); }
+      await refrescarMaravillas();
+      if (r.ok && r.data === miBando()) fin();
+      else if (r.ok) { const e2 = estadoMaravilla(m.clave); avisar(`${ti.icono} Aportas a la ${m.nombre}: ${e2.mio}/${MV.META} puntos para tu bando${e2.lider > e2.mio ? ` (otro bando va por ${e2.lider})` : ''}.`, ''); }
+    });
+  } else {
+    const d = (estado.dip.maravillas ??= {});
+    d[m.clave] = Math.min(MV.META, (d[m.clave] ?? 0) + MV.APORTE);
+    aplicarMaravillas();
+    if (d[m.clave] >= MV.META) fin(); else avisar(`${ti.icono} Aportas a la ${m.nombre}: ${d[m.clave]}/${MV.META} puntos.`, '');
+  }
+  A.sonar('obra', 0.5); guardar();
+  return true;
+}
+function dibujarMaravilla(m: MV.Sitio) {
+  const s = cam.s, [x, y] = aPantalla(cam, m.x, m.y), ti = MV.TIPOS[m.tipo], em = estadoMaravilla(m.clave);
+  const hecho = em.dueno ? 1 : Math.min(1, em.lider / MV.META);
+  if (s < 5) {
+    ctx.fillStyle = '#10141a'; ctx.fillRect(x - 6 * dpr, y - 6 * dpr, 12 * dpr, 12 * dpr);
+    ctx.fillStyle = ti.color; ctx.fillRect(x - 5 * dpr, y - 5 * dpr, 10 * dpr, 10 * dpr);
+    if (s >= 2.5) rotulo(`${ti.icono} ${m.nombre}`, x, y - 10 * dpr, 11, '#e8dcc0');
+    return;
+  }
+  const k = s / 16;
+  const px = (ax: number, ay: number, w: number, hh: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(hh * k)); };
+  // basamento de piedra (siempre)
+  px(-44, 10, 88, 12, '#6f6a62'); px(-44, 10, 88, 3, '#958f85'); px(-40, 22, 80, 4, '#57534c');
+  // la obra sube de abajo arriba con el progreso: se recorta lo que aún no está hecho y se dibuja andamio encima
+  const alto = 140, corte = 10 - alto * hecho;
+  ctx.save(); ctx.beginPath(); ctx.rect(x - 60 * k, y + corte * k, 120 * k, (alto + 20) * k); ctx.clip();
+  const t = performance.now() / 1000;
+  if (m.tipo === 'biblioteca') {
+    px(-36, -64, 72, 10, '#d8cfbf'); for (let i = -32; i <= 28; i += 12) { px(i, -54, 6, 64, '#e6ddcc'); px(i + 4, -54, 2, 64, '#b9b0a0'); }
+    px(-40, -70, 80, 6, '#c2b8a6'); for (let i = 0; i < 18; i++) px(-36 + i * 2, -72 - i, 72 - i * 4, 2, i % 2 ? '#d8cfbf' : '#cbc1af');
+    px(-6, -10, 12, 20, '#4a3a5a'); px(-3, -6, 6, 2, '#c8a2e8');
+  } else if (m.tipo === 'jardines') {
+    for (let n = 0; n < 4; n++) { const w = 80 - n * 18, yy = -n * 20; px(-w / 2, yy - 10, w, 20, '#a8946c'); px(-w / 2, yy - 12, w, 4, '#5aa84a'); for (let i = -w / 2 + 3; i < w / 2 - 3; i += 7) px(i, yy - 2, 3, 8 + ((i + n) % 3) * 2, '#3f8a3a'); }
+    px(-4, -92, 8, 12, '#7fd06a'); px(-1, -100, 2, 8, '#3f8a3a');
+  } else if (m.tipo === 'forja') {
+    px(-38, -40, 76, 50, '#4e4640'); px(-38, -40, 76, 4, '#6a615a'); px(18, -86, 12, 46, '#3a3430'); px(16, -90, 16, 5, '#5a514a');
+    const fl = Math.floor(t * 6) % 3; px(-14, -16, 28, 26, '#1d1712'); px(-11, -10 + fl, 22, 20 - fl, '#f08a3c'); px(-7, -4, 14, 12, '#ffd24a');
+    px(20, -96 - fl * 3, 8, 6, 'rgba(90,90,90,0.6)');
+  } else if (m.tipo === 'puerta') {
+    px(-40, -70, 22, 80, '#7a2e26'); px(18, -70, 22, 80, '#7a2e26'); px(-40, -78, 80, 12, '#9a3a2e'); px(-18, -66, 36, 8, '#9a3a2e');
+    px(-14, -58, 28, 68, '#1a1210'); px(-44, -84, 10, 8, '#d8a23a'); px(34, -84, 10, 8, '#d8a23a');
+    px(-8, -94, 16, 14, '#b04030'); px(-12, -90, 4, 4, '#ffd24a'); px(8, -90, 4, 4, '#ffd24a'); px(-4, -84, 8, 3, '#2a1210');
+  } else {
+    px(-14, -80, 28, 90, '#8f8a80'); px(-14, -80, 28, 4, '#aaa59a'); for (let yy = -70; yy < 0; yy += 18) px(-4, yy, 8, 10, '#2a2620');
+    px(-18, -86, 36, 8, '#6a5a48');
+    const a = t * 1.5; for (let b = 0; b < 4; b++) { const ang = a + (b * Math.PI) / 2; for (let r = 4; r < 34; r += 3) px(Math.cos(ang) * r - 2, -96 + Math.sin(ang) * r - 2, 4, 4, '#d8d0c0'); }
+    px(-3, -99, 6, 6, '#4a3a2a');
+  }
+  ctx.restore();
+  if (!em.dueno && hecho < 1) { // andamio de madera en la parte que falta
+    const yA = corte;
+    for (let i = -40; i <= 40; i += 16) px(i, yA - 8, 2, 18, '#8a6a3c');
+    px(-42, yA - 8, 84, 2, '#a07a44'); px(-42, yA + 4, 84, 2, '#a07a44');
+  }
+  const col = em.dueno ? (em.dueno === miBando() ? '#5fd35a' : '#e0503a') : ti.color;
+  rotulo(`${ti.icono} ${m.nombre}`, x, y - (em.dueno ? 9.5 : 2 + 7.5 * hecho) * s, 12, '#e8dcc0');
+  rotulo(em.dueno ? (em.dueno === miBando() ? `Tuya · ${ti.desc}` : `de ${em.duenoNombre}`) : `En obras · tu bando ${em.mio}/${MV.META}${em.lider > em.mio ? ` · el que va primero ${em.lider}` : ''} · E aportar`, x, y - (em.dueno ? 9.5 : 2 + 7.5 * hecho) * s + 15 * dpr, 11, col);
 }
 
 function actualizarCombate(dt: number) {
@@ -5712,6 +5831,7 @@ function accion() {
   const m = estado.mil, r = estado.rey, est = estado.establo;
   if (m.captura || m.rey.muerto > 0) return;
   if (asediarPaso()) return;
+  if (aportarMaravilla()) return;
   if (volverEnTren()) return;
   if (recogerSantuario()) return;
   if (C.capturable(m, r)) {
@@ -6248,6 +6368,7 @@ function pintarAccion() {
       const p = pasosCerca(12).find((x) => Math.hypot(x.x - r.x, x.y - r.y) < 6);
       const d = p && duenosPasos.get(p.clave);
       if (p && d?.dueno && d.dueno !== yoUid() && !mismaAlianza(d.dueno)) t = asedios.has(p.clave) ? 'Levantar el asedio (E)' : `Asediar ${p.nombre} (E)`;
+      else if (maravillaCerca()) { const mc = maravillaCerca()!; t = estadoMaravilla(mc.clave).dueno ? '' : `Aportar a la ${MV.TIPOS[mc.tipo].nombre} (E)`; }
       else if (miEstacion() && (estado.eco.vias ?? []).some((q) => Math.hypot(q.x - r.x, q.y - r.y) <= 3)) t = 'Volver en tren (E)';
       else if (santuariosCerca(ET.RADIO_SANTUARIO).length) t = 'Recoger cristales de éter (E)';
     }
@@ -6350,7 +6471,7 @@ async function iniciar() {
     leyendas: (r: number) => ({ jefes: LY.guaridasEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn), ruinas: LY.ruinasEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn) }),
     santuarios: (r: number) => ET.santuariosEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn),
     mar: { piratasYa: () => { piratasT = MAR.ESPERA_PIRATAS; }, tesoros: (r: number) => MAR.tesorosEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn) },
-    pasosCerca: (r = 60) => pasosCerca(r), duenosPasos: () => refrescarPasos().then(() => [...duenosPasos.values()]),
+    pasosCerca: (r = 60) => pasosCerca(r), maravillas: (x0: number, y0: number, x1: number, y1: number) => MV.sitiosEn(x0, y0, x1, y1, transitable, M.escaleraEn), accion: () => accion(), duenosPasos: () => refrescarPasos().then(() => [...duenosPasos.values()]),
     alianza: () => refrescarAlianzas().then(refrescarChatAlianza).then(() => ({ alianzas, miembros, invitaciones, chat: chatAl })),
   }, enPantalla: (x: number, y: number) => aPantalla(cam, x, y).map((v) => v / dpr), ponerCamino: (x: number, y: number) => ponerCamino(x, y), vial: () => { firmaVial = ''; actualizarVial(0); return analisisVial; }, ciudadanos: () => ciudadanos.length, talado: (x: number, y: number) => M.esTocon(x, y),
   truco: (a: string) => truco(a), esAdmin, probarCodigoAdmin, abrirTrucos,
