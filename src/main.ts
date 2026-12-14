@@ -42,6 +42,7 @@ import * as D from './juego/diplomacia';
 import * as K from './juego/caminos';
 import * as MU from './juego/muros';
 import * as CF from './juego/confort';
+import * as ZN from './juego/zonas';
 import { nombreOfensivo, nombreSustituto } from './red/moderacion';
 import type { Relacion, AccionDip } from './juego/diplomacia';
 import * as CO from './juego/comercio';
@@ -1414,14 +1415,14 @@ async function sincronizarSemilla() {
 // ---------------- Caminos, tráfico y ciudadanos ----------------
 let pintandoCamino = false;
 /** v0.68: qué pinta la herramienta: camino, tramo de muro o puerta. */
-let trazo: 'camino' | MU.Clase = 'camino';
+let trazo: 'camino' | 'zona' | MU.Clase = 'camino';
 function barraTrazo() {
   const b = $('barra-trazo');
   b.hidden = !pintandoCamino;
   document.body.classList.toggle('trazando', pintandoCamino);
   if (!pintandoCamino) return;
   const era = E.eraDe(estado.eco), cs = (c: E.Coste) => textoRec(c);
-  const txt = trazo === 'camino' ? `Camino · ${cs(K.COSTE_CAMINO)} por casilla` : `${MU.nombreMuro(era, trazo)} · ${cs(MU.costeMuro(era, trazo))} · aguanta ${MU.vidaMax(era, trazo)}`;
+  const txt = trazo === 'zona' ? 'Zona de viviendas · gratis · cuando falte sitio, la ciudad hará casas aquí (pagando su madera)' : trazo === 'camino' ? `Camino · ${cs(K.COSTE_CAMINO)} por casilla` : `${MU.nombreMuro(era, trazo)} · ${cs(MU.costeMuro(era, trazo))} · aguanta ${MU.vidaMax(era, trazo)}`;
   const firma = trazo + '|' + txt;
   if (b.dataset.f === firma) return;
   b.dataset.f = firma;
@@ -1452,6 +1453,42 @@ function motivoNoMuro(x: number, y: number, clase: MU.Clase): string | null {
   if (clase !== 'puerta' && hayCamino(x, y)) return 'Ahí hay un camino: pon una puerta o quita el camino.';
   if (Math.hypot(x + 0.5 - estado.rey.x, y + 0.5 - estado.rey.y) < 0.9) return 'El Rey está ahí.';
   return null;
+}
+/** v0.72: pinta una casilla de zona de viviendas (dentro del territorio, en tierra firme). */
+function pintarZona(x: number, y: number, avisa: boolean) {
+  const c = estado.ciudad;
+  const no = !c ? 'Primero funda tu ciudad.' : Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) > c.radio ? 'Las zonas van dentro de tu territorio.' : M.VELOCIDAD[M.tipoEn(x, y)] <= 0 || MAR.navegable(M.tipoEn(x, y)) ? 'Ahí no se puede vivir.' : null;
+  if (no) { if (avisa) avisar(no, 'mal'); return false; }
+  return ZN.pintar(estado.eco, x, y);
+}
+let zonaT = 0;
+/** v0.72 (Cities Skylines): si falta sitio para vivir, levanta una casa en la zona de viviendas más cercana al castillo. */
+function crecerZonas(dt: number) {
+  const c = estado.ciudad;
+  if (!c || (zonaT += dt) < ZN.ESPERA_ZONA) return;
+  zonaT = 0;
+  if (!ZN.faltanCasas(estado.eco, E.vivienda(estado.eco, c))) return;
+  if (!E.puedePagar(estado.eco, E.DEF.casa.coste)) return;
+  for (const [x, y] of ZN.huecos(estado.eco, c.x, c.y).slice(0, 200)) {
+    if (motivoNoColocar('casa', x, y)) continue;
+    if (construir('casa', x, y)) avisar('🏘 Falta sitio para vivir: se levanta una casa nueva en la zona de viviendas.', '');
+    return;
+  }
+}
+/** v0.72: las zonas se ven como casillas verdes (más marcadas con la herramienta abierta). */
+function dibujarZonas() {
+  const l = estado.eco.zonas;
+  if (!l?.length || cam.s < 3) return;
+  const s = cam.s, fuerte = pintandoCamino;
+  ctx.fillStyle = fuerte ? 'rgba(90,200,90,0.32)' : 'rgba(90,200,90,0.14)';
+  ctx.strokeStyle = fuerte ? 'rgba(160,255,150,0.75)' : 'rgba(160,255,150,0.3)';
+  ctx.lineWidth = 1;
+  for (const k of l) {
+    const [x, y] = K.deClave(k), [px, py] = aPantalla(cam, x, y);
+    if (px < -s || py < -s || px > cam.W + s || py > cam.H + s) continue;
+    ctx.fillRect(px + 1, py + 1, s - 2, s - 2);
+    if (s >= 8) ctx.strokeRect(px + 2.5, py + 2.5, s - 5, s - 5);
+  }
 }
 function ponerMuro(x: number, y: number, clase: MU.Clase, avisa: boolean) {
   const no = motivoNoMuro(x, y, clase) ?? MU.poner(estado.eco, x, y, clase);
@@ -2322,6 +2359,12 @@ canvas.addEventListener('pointerdown', (e) => {
   raton = aMundo(e.clientX, e.clientY);
   if (punteros.size === 1 && pintandoCamino && e.button === 0) {
     const tx = Math.floor(raton.x), ty = Math.floor(raton.y);
+    if (trazo === 'zona') { // v0.72: zonas de viviendas
+      borrandoCamino = ZN.enZona(estado.eco, tx, ty);
+      if (borrandoCamino) ZN.borrar(estado.eco, tx, ty); else pintarZona(tx, ty, true);
+      arrastre = null;
+      return;
+    }
     if (trazo !== 'camino') { // v0.68: muros y puertas
       const m = MU.muroEn(estado.eco, tx, ty);
       borrandoCamino = !!m && MU.claseDe(m) === trazo;
@@ -2364,6 +2407,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (punteros.size > 1) cajaSel = null;
   if (pintandoCamino && punteros.size === 1 && !arrastre) {
     const tx = Math.floor(raton.x), ty = Math.floor(raton.y);
+    if (trazo === 'zona') { if (borrandoCamino) ZN.borrar(estado.eco, tx, ty); else pintarZona(tx, ty, false); return; }
     if (trazo !== 'camino') { if (borrandoCamino) MU.quitar(estado.eco, tx, ty); else if (!MU.muroEn(estado.eco, tx, ty) || trazo !== 'muro') ponerMuro(tx, ty, trazo, false); return; }
     if (borrandoCamino) quitarCamino(tx, ty); else ponerCamino(tx, ty);
     return;
@@ -3670,6 +3714,7 @@ function dibujar() {
     ctx.beginPath(); ctx.arc(kx, ky, rc * s, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = asent ? 'rgba(160,230,120,0.06)' : 'rgba(255,200,120,0.05)'; ctx.fill(); ctx.restore();
   }
   if (!c && !enInicio && eligiendoSitio && sitio) dibujarSitioCastillo();
+  dibujarZonas();
   dibujarCaminos();
   dibujarMuros();
   dibujarPuentes();
@@ -4212,6 +4257,7 @@ function actualizarCombate(dt: number) {
   const dondeSale = sig ? C.DEFU[sig.tipo].en ?? 'cuartel' : 'cuartel';
   const cuartel = eco.edificios.find((b) => b.tipo === dondeSale && E.activo(b)) ?? eco.edificios.find((b) => (b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje') && E.activo(b));
   suministrar(dt);
+  crecerZonas(dt);
   MU.reparar(estado.eco, dt); // v0.68: los albañiles arreglan los muros que nadie golpea
   const sucesos = C.actualizarCombate(estado.mil, {
     rey: estado.rey,
