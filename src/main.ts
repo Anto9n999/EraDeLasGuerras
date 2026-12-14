@@ -84,6 +84,7 @@ import * as JG from './render/jugo';
 import * as DR from './juego/diario';
 import * as BL from './juego/balance';
 import * as RC from './juego/recados';
+import * as VC from './juego/vecindario';
 import * as KS from './juego/castillo';
 import * as EV from './juego/eventosEstacion';
 import * as EG from './juego/eventosGlobales';
@@ -2125,6 +2126,49 @@ let ciudadanos: Ciudadano[] = [];
 /** v0.47: vecinos con oficio (habitantes.ts): uno por trabajador, con casa y puesto. */
 let habitantes: HB.Habitante[] = [];
 let recados: RC.Recado[] = [], sigRecado = 1, recadoT = 0, trabajoT = 0;
+// v0.99.2: vecinos con nombre y pensamientos (bocadillos)
+const bocadillos = new Map<string, { p: VC.Pensamiento; hasta: number }>();
+let bocadilloT = 0;
+function casaDe(p: { x: number; y: number }) {
+  let mejor: Edificio | null = null, md = 3;
+  for (const b of estado.eco.edificios) if (b.tipo === 'casa' && b.obra <= 0) { const d = Math.hypot(b.x + 1 - p.x, b.y + 2 - p.y); if (d < md) { md = d; mejor = b; } }
+  return mejor;
+}
+const NOMBRE_OFICIO: Partial<Record<HB.Oficio, string>> = { campo: 'campesino', lena: 'leñador', pico: 'cantero', pesca: 'pescador', forja: 'herrero', tienda: 'tendero', sabio: 'sabio', guardia: 'guardia', cura: 'sanador', ingeniero: 'ingeniero', domador: 'domador', noble: 'noble' };
+function contextoVecino(casa: { x: number; y: number }, parado: boolean, oficio?: HB.Oficio): VC.Contexto {
+  const b = casaDe(casa), eco = estado.eco, cu = b ? CF.cubiertas(eco, b) : null;
+  return {
+    faltan: cu ? CF.NECESIDADES.filter((n) => !cu[n.id]).map((n) => n.id) : [], categoria: b ? CF.CATEGORIAS[CF.categoria(b)] : 'Choza',
+    felicidad: E.felicidad(eco), hambre: eco.rec.comida < 1, frio: E.sinLena(eco), humo: E.contaminacion(eco), horda: hordaActiva,
+    parado, fiesta: faseVida === 'fiesta', oficio: oficio ? NOMBRE_OFICIO[oficio] : undefined, trabajoBueno: !!oficio,
+  };
+}
+/** Cada poco, alguien de los que se ven dice lo que piensa (lo malo sale más a menudo: así se ve qué falla). */
+function repartirBocadillos(dt: number) {
+  bocadilloT -= dt;
+  const ahora = performance.now();
+  for (const [k, v] of bocadillos) if (v.hasta < ahora) bocadillos.delete(k);
+  if (bocadilloT > 0 || cam.s < 10 || !JG.ajustes.textos) return;
+  bocadilloT = 1.8 + Math.random() * 1.5;
+  const vis = (x: number, y: number) => { const [px, py] = aPantalla(cam, x, y); return px > 0 && py > 0 && px < cam.W && py < cam.H; };
+  const cand: [string, { x: number; y: number }, boolean, HB.Oficio | undefined][] = [];
+  for (const h of habitantes) if (h.estado !== 'casa' && vis(h.x, h.y)) cand.push(['h' + h.id, h.casa, false, h.oficio]);
+  for (const r of recados) if (r.nec !== 'ronda' && vis(r.x, r.y)) cand.push(['r' + r.id, r.casa, !r.nino && E.libres(estado.eco) > 0 && Math.random() < 0.3, undefined]);
+  if (!cand.length) return;
+  const [k, casa, parado, of] = cand[Math.floor(Math.random() * cand.length)];
+  bocadillos.set(k, { p: VC.pensar(contextoVecino(casa, parado, of), Math.random()), hasta: ahora + 4000 });
+}
+function dibujarBocadillo(k: string, sx: number, sy: number, kk: number) {
+  const b = bocadillos.get(k);
+  if (!b) return;
+  const t = (b.hasta - performance.now()) / 4000, a = Math.min(1, t * 6, (1 - t) * 8), w = 14 * kk, y = sy - 26 * kk - (1 - t) * 4 * kk;
+  ctx.save(); ctx.globalAlpha = Math.max(0, a);
+  ctx.fillStyle = b.p.malo ? '#ffe4dc' : '#ffffff'; ctx.strokeStyle = b.p.malo ? '#c0482a' : '#2a1c14'; ctx.lineWidth = Math.max(1, kk * 0.6);
+  ctx.beginPath(); ctx.roundRect(sx - w / 2, y - w / 2, w, w, 3 * kk); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(sx - 2 * kk, y + w / 2 - 0.5); ctx.lineTo(sx, y + w / 2 + 3 * kk); ctx.lineTo(sx + 2 * kk, y + w / 2 - 0.5); ctx.fill();
+  ctx.font = `${Math.round(9 * kk)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.p.icono, sx, y + 0.5 * kk);
+  ctx.restore();
+}
 /** v0.99: un vecino de recados; a la vuelta lleva lo que fue a buscar (cubo de agua, cesta, jarra…). */
 function dibujarRecado(r: RC.Recado) {
   const t = performance.now(), anda = r.fase !== 'alli';
@@ -2132,6 +2176,7 @@ function dibujarRecado(r: RC.Recado) {
   const p = dibujarPersona(r.x, r.y, dir, anda ? Math.floor(t / (r.nino ? 130 : 170) + r.id) % 2 : 0, r.ropa);
   if (!p) return;
   const { sx, sy, k } = p, R2 = (c: string, x: number, y: number, w: number, hh: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(hh * k))); };
+  dibujarBocadillo('r' + r.id, sx, sy, k);
   if (r.nec === 'ronda') { // sereno: farol que se balancea y su luz
     const g = Math.sin(t / 250 + r.id) * 1.2;
     R2('#3a2a1a', 3, -12, 1, 5); R2('#f2c230', 2.5 + g * 0.3, -8, 2, 3); R2('#fff3c4', 3 + g * 0.3, -7.5, 1, 1.5);
@@ -2195,6 +2240,7 @@ function moverCiudadanos(dt: number) {
     recadoT = 0; const r = RC.ronda(estado.eco, { x: estado.ciudad.x, y: estado.ciudad.y + 1.6 }, sigRecado++, Math.random); if (r) recados.push(r);
   }
   recados = RC.actualizar(recados, dt, transitable);
+  repartirBocadillos(dt);
   for (const p of ciudadanos) {
     const quiere = fase === 'fiesta' && p.fiesta ? p.fiesta : p.trab ?? p.ruta;
     if (p.ruta !== quiere) { if (p.t <= 0.02) { p.ruta = quiere; p.t = 0; p.vuelta = false; } else p.vuelta = true; }
@@ -2239,6 +2285,7 @@ function dibujarHabitante(h: HB.Habitante) {
   const p = dibujarPersona(h.x, h.y, dir, anda ? Math.floor(t / 170 + h.id) % 2 : 0, h.ropa);
   if (!p) return;
   const { sx, sy, k } = p, R2 = (c: string, x: number, y: number, w: number, hh: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(hh * k))); };
+  dibujarBocadillo('h' + h.id, sx, sy, k); // v0.99.2
   // v0.54: las clases se distinguen también andando: gafas de ingeniero, sombrero de domador, corona y capa de noble
   if (h.oficio === 'ingeniero') { R2('#20180f', -3, -13, 6, 2); R2('#7fd0e0', -2.5, -12.6, 2, 1.2); R2('#7fd0e0', 0.5, -12.6, 2, 1.2); }
   else if (h.oficio === 'domador') { R2('#5a3a1e', -4.5, -16, 9, 1.5); R2('#7a5228', -2.5, -18, 5, 2); }
@@ -7209,6 +7256,7 @@ async function iniciar() {
   fauna: () => faunaViva(),
   balance: () => estado.ciudad ? BL.diagnostico(estado.eco, estado.ciudad) : [],
   vida: () => ({ fase: faseVida, hora: CL.horaDe(Date.now()), recados: recados.map((r) => r.fase), hab: habitantes.map((h) => h.estado) }),
+  personas: () => [...recados, ...habitantes.filter((h) => h.estado !== 'casa')].map((q) => aPantalla(cam, q.x, q.y - 0.5)).filter(([x, y]) => x > 300 && y > 300 && x < cam.W - 300 && y < cam.H - 200).map(([x, y]) => [x / dpr, y / dpr]),
   terminarObra: (id: number) => { const b = estado.eco.edificios.find((e) => e.id === id); if (b) { b.obra = 0; b.falta = {}; obraTerminada(b); } },
   comerciar: (r: Recurso, n: number, comprar: boolean) => comerciarConCaravana(r, n, comprar),
   motivo: (t: TipoEd, x: number, y: number) => motivoNoColocar(t, x, y),
@@ -7303,6 +7351,16 @@ function pintarCartel(cx: number, cy: number) {
   for (const y of yacimientosVisibles()) {
     if (Math.hypot(y.x - raton.x, y.y - raton.y) < 1.3 && DS.sabe(estado.descubierto, y.clave)) {
       c = { titulo: `${MN.INFO[y.kind].icono} ${MN.INFO[y.kind].nombre}`, sub: `${MN.RIQUEZA[y.riq]} — quedan ${Math.floor(MN.quedan(estado.minas, y))} de ${MN.reservaDe(y.riq)}.`, color: MN.INFO[y.kind].color };
+    }
+  }
+  { // v0.99.2: ficha del vecino (nombre, qué hace, dónde vive y qué piensa)
+    let mh = 0.7, quien: { k: string; id: number; casa: { x: number; y: number }; que: string; of?: HB.Oficio; nino?: boolean } | null = null;
+    for (const h of habitantes) { if (h.estado === 'casa') continue; const d = Math.hypot(h.x - raton.x, h.y - 0.5 - raton.y); if (d < mh) { mh = d; const ed = estado.eco.edificios.find((b) => b.id === h.ed); quien = { k: 'h' + h.id, id: h.id * 7 + 1, casa: h.casa, of: h.oficio, que: `${NOMBRE_OFICIO[h.oficio] ?? 'trabajador'}${ed ? ` en ${E.DEF[ed.tipo].nombre.toLowerCase()}` : ''} · ${h.estado === 'trabaja' ? 'trabajando' : h.estado === 'fiesta' ? 'de fiesta' : 'de camino'}` }; } }
+    const QUE: Record<string, string> = { agua: 'va a por agua', comida: 'va a comprar', fe: 'va a rezar', ocio: 'sale a tomar algo', ronda: 'sereno: hace la ronda' };
+    for (const r of recados) { const d = Math.hypot(r.x - raton.x, r.y - 0.5 - raton.y); if (d < mh) { mh = d; quien = { k: 'r' + r.id, id: r.id * 7 + 2, casa: r.casa, nino: r.nino, que: r.fase === 'vuelta' ? 'vuelve a casa' : QUE[r.nec] }; } }
+    if (quien) {
+      const cx2 = contextoVecino(quien.casa, false, quien.of), b = bocadillos.get(quien.k)?.p ?? VC.pensar(cx2, (quien.id * 0.6180339) % 1);
+      c = { titulo: `👤 ${VC.nombre(quien.id)}`, sub: `${VC.edadDe(quien.id, quien.nino)} · ${quien.que}<br>🏠 vive en una ${cx2.categoria.toLowerCase()}${cx2.faltan.length ? ` (sin ${cx2.faltan.join(', ')})` : ''}<br>💭 «${b.texto}»`, color: b.malo ? '#ffb4a0' : '#d8ffc0' };
     }
   }
   if (!c && arbolCerca(raton.x, raton.y)) {
