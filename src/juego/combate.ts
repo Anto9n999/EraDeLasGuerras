@@ -2,6 +2,7 @@ import { buscarRuta, lineaLibre } from './ruta';
 // Ejército, campamentos de saurios, hordas y bestias salvajes. Combate automático: cada unidad busca al enemigo más
 // cercano; el jugador decide dónde se lucha moviendo al Rey (el ejército le sigue) o dejándolo defender la ciudad.
 // Las bestias salvajes no mueren: al debilitarlas quedan agotadas y el Rey puede capturarlas.
+import * as NC from './nocturnos';
 import { factorSuministro } from './suministros';
 import { azar, T, esVado, ALCANCE_MESETA } from '../mundo/mundo';
 import type { Coste, Recurso } from './economia';
@@ -18,7 +19,8 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | 'trex' | 'estegosaurio' | 'braquiosaurio' | 'espinosaurio' | 'camaleon' | 'varano_gigante' | 'wyvern_cresta' | 'dragon_fuego' | 'dragon_hielo'
   | 'dragon_marino' | 'dragon_tormenta' | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera'
   | 'arquero' | 'lagarto_explorador' | 'caballeria_raptor' | 'triceratops_carga' | 'ingeniero'
-  | 'escalador' | 'globo_saurio' | 'aeronave_saurio';
+  | 'escalador' | 'globo_saurio' | 'aeronave_saurio'
+  | 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'guardia';
 export type Bando = 'rey' | 'horda' | 'salvaje';
 export interface DefU {
   nombre: string; desc: string; vida: number; ataque: number; alcance: number; vel: number; cd: number;
@@ -103,6 +105,12 @@ export const DEFU: Record<TipoU, DefU> = {
   pirata: { nombre: 'Barco pirata saurio', desc: '', vida: 90, ataque: 8, alcance: 4.5, vel: 4.2, cd: 1.6, distancia: true, vuela: true },
   wyvern: { nombre: 'Wyvern salvaje', desc: '', vida: 300, ataque: 26, alcance: 1.5, vel: 7, cd: 1.2, vuela: true, era: 5, fuerte: ['tanque', 'automata'] },
   // v0.99.8: especialistas de asedio (asedio.ts)
+  // v0.99.12: bestiario nocturno (nocturnos.ts) y la guardia de la ciudad
+  lamesombras: { nombre: 'Lamesombras', desc: 'Sombra con ojos que roba en las calles a oscuras. Huye de la luz.', vida: 26, ataque: 4, alcance: 1, vel: 4.2, cd: 1 },
+  trepatejados: { nombre: 'Trepatejados', desc: 'Lagarto negro que sube murallas enseguida. Teme la luz.', vida: 48, ataque: 7, alcance: 1.1, vel: 4.6, cd: 1 },
+  cambiapiel: { nombre: 'Cambiapiel', desc: 'Impostor desenmascarado: ya no parece un colono.', vida: 90, ataque: 12, alcance: 1.2, vel: 4.4, cd: 1 },
+  acechador: { nombre: 'Acechador del pantano', desc: 'Bestia enorme de las ciénagas. No teme la luz.', vida: 900, ataque: 28, alcance: 1.6, vel: 2.6, cd: 1.6 },
+  guardia: { nombre: 'Guardia de la ciudad', desc: 'Vigila su barrio con un farol. Fuerte contra los monstruos de la noche.', vida: 80, ataque: 8, alcance: 1.2, vel: 4.6, cd: 1, fuerte: ['lamesombras', 'trepatejados', 'cambiapiel', 'acechador'] },
   escalador: { nombre: 'Escalador saurio', desc: 'Carga una escala: trepa acantilados y salta murallas (un foso cerca lo frena mucho).', vida: 34, ataque: 5, alcance: 1.1, vel: 3.5, cd: 1.1 },
   globo_saurio: { nombre: 'Globo saurio', desc: 'Globo de piel de saurio: cruza murallas y fosos y suelta tropas dentro de la ciudad. Derríbalo antes.', vida: 70, ataque: 0, alcance: 0, vel: 2.4, cd: 9, vuela: true },
   aeronave_saurio: { nombre: 'Aeronave saurio', desc: 'Transporte de vapor con seis guerreros dentro. Derríbala con torres y tiradores antes de que aterrice.', vida: 180, ataque: 0, alcance: 0, vel: 2.9, cd: 9, vuela: true, era: 3 },
@@ -169,6 +177,8 @@ export interface Unidad {
   rumbo?: { x: number; y: number; t: number };
   /** v0.40 órdenes tácticas (solo tropas del Rey): punto que defienden y enemigo al que van a por él. */
   orden?: { x: number; y: number };
+  /** v0.99.12: monstruo de la noche (se esconde al amanecer) y guardia de un Cuerpo de guardia (id del edificio) */
+  nocturno?: boolean; guardiaDe?: number;
   foco?: number;
   /** v0.41: enemigos vencidos por esta tropa (sube de rango: Recluta → Veterana → Élite → Heroica). */
   xp?: number;
@@ -349,7 +359,7 @@ export interface Entorno {
   pasos?: Campamento[];
   ahora: number; // ms (Date.now)
 }
-export type TipoSuceso = 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo';
+export type TipoSuceso = 'espantado' | 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
   especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; imperio?: string;
@@ -696,7 +706,9 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (u.frio) lento *= 0.55; // congelado por la Escarcha
     if (u.fv) lento *= u.fv; // formación
     const enemigoAPie = u.bando !== 'rey' && !d.vuela && !!env.cerrado, d0 = Math.hypot(tx - u.x, ty - u.y);
-    const escala = u.tipo === 'escalador';
+    const escala = u.tipo === 'escalador' || u.tipo === 'trepatejados';
+    // v0.99.12: los monstruos que temen la luz huyen en cuanto entran en ella (de noche)
+    if (u.nocturno && env.noche && env.iluminado?.(u.x, u.y) && NC.TEMEN_LUZ.has(u.tipo)) { u.vida = 0; u.fuera = true; sucesos.push({ tipo: 'espantado', texto: '', desde: { x: u.x, y: u.y } }); continue; }
     if (escala && env.tipoEn?.(Math.floor(u.x), Math.floor(u.y)) === T.ACANTILADO) lento *= AS.VEL_ACANTILADO; // trepando por la roca
     const anda = vuelaLibre ? mover(u, tx, ty, d.vel * corriendo * lento, dt, vuelo) : moverConRuta(u, tx, ty, d.vel * corriendo * lento, dt, escala ? pisaEscala : enemigoAPie ? pisaEnemigo : transitable);
     if (anda) u.paso += dt * d.vel * lento;
@@ -708,7 +720,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (m && escala) { // v0.99.8: apoya la escala y salta el muro (si al otro lado hay sitio)
         const al = AS.otroLado(u.x, u.y, m[0], m[1], pisaEnemigo);
         const foso = env.torres.some((f) => f.foso && Math.abs(f.x - m[0]) < 3.5 && Math.abs(f.y - m[1]) < 3.5);
-        if (al) { u.trepa = AS.tiempoTrepa(foso, env.era ?? 1) * (env.trepaExtra ?? 1); u.trepaA = al; u.flip = m[0] + 0.5 < u.x; }
+        if (al) { u.trepa = AS.tiempoTrepa(foso, env.era ?? 1) * (env.trepaExtra ?? 1) * (u.tipo === 'trepatejados' ? (foso ? 0.6 : 0.25) : 1); u.trepaA = al; u.flip = m[0] + 0.5 < u.x; }
         else env.golpearMuro(m[0], m[1], d.ataque * (u.mult ?? 1) * dt);
       } else if (m) { env.golpearMuro(m[0], m[1], d.ataque * (u.mult ?? 1) * dt); u.flip = m[0] + 0.5 < u.x; u.paso += dt * 3; }
     }

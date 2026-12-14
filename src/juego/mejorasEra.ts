@@ -39,6 +39,8 @@ export const MEJORAS = {
     valores: [1, 1.4, 1.9, 2.6, 3.5], texto: (v) => `fiestas ×${x(v)} más generosas y +${Math.round(v * 6)} de ánimo` },
   fuente: { nombres: ['Pozo de piedra', 'Fuente de mármol', 'Fuente de vapor', 'Depósito de agua', 'Fuente de éter'],
     valores: [1, 1.4, 2, 2.8, 4], texto: (v) => `abastece a ${Math.round(25 * v)} vecinos por nivel` },
+  cuerpo_guardia: { nombres: ['Hoguera de vigías', 'Cuerpo de guardia', 'Guardia de faroles de gas', 'Gendarmería de vapor', 'Vigilancia del éter'],
+    valores: [2, 2, 3, 3, 4], texto: (v) => `${v} guardias por nivel` },
   farola: { nombres: ['Antorcha de brea', 'Farol de aceite', 'Farola de gas', 'Farola de arco de carbón', 'Farol de éter'],
     valores: [4, 5, 6, 7, 8], texto: (v) => `ilumina ${v} casillas a la redonda (+0,5 por nivel)` },
   estatua: { nombres: ['Tótem de piedra', 'Estatua de mármol', 'Estatua de bronce con caldera', 'Monumento de hierro', 'Coloso de latón y éter'],

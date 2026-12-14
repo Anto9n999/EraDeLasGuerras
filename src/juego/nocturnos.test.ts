@@ -1,0 +1,43 @@
+import { describe, it, expect } from 'vitest';
+import * as NC from './nocturnos';
+import * as C from './combate';
+import { DIA_MS } from './clima';
+
+describe('v0.99.12 bestiario nocturno', () => {
+  it('cada noche vienen más, según los días desde la fundación', () => {
+    expect(NC.diaDe(1000, 1000)).toBe(1);
+    expect(NC.diaDe(1000, 1000 + 3 * DIA_MS + 5)).toBe(4);
+    expect(NC.incursion(1)).toEqual({});
+    expect(NC.incursion(2).lamesombras).toBe(3);
+    expect(NC.incursion(10).lamesombras!).toBeGreaterThan(NC.incursion(3).lamesombras!);
+    expect(NC.incursion(5).trepatejados).toBeUndefined();
+    expect(NC.incursion(12).acechador).toBe(1);
+    expect(NC.incursion(13).acechador).toBeUndefined();
+  });
+  it('impostores: sin guardias se llevan vecinos; con guardias y elixir se cazan', () => {
+    const n = NC.nuevaNoche(); n.impostores = 3;
+    const sin = NC.nocheImpostores(n, 0, () => 0.1);
+    expect(sin).toMatchObject({ desenmascarados: 0, victimas: 3 });
+    n.elixir = 1;
+    const con = NC.nocheImpostores(n, 4, () => 0.1);
+    expect(con.desenmascarados).toBe(3);
+    expect(n.impostores).toBe(0);
+    expect(n.elixir).toBe(0);
+    expect(NC.llegaImpostor(2, 10, () => 0)).toBe(0); // antes del día 4, no
+    expect(NC.llegaImpostor(8, 10, () => 0)).toBe(10);
+  });
+  it('los que temen la luz huyen al entrar en ella de noche', () => {
+    const mk = (tipo: C.TipoU) => ({ id: 1, tipo, bando: 'horda', horda: true, nocturno: true, x: 5000, y: 5000, vida: 100, cd: 0, flip: false, paso: 0, golpe: 0 } as C.Unidad);
+    const env = (luz: boolean) => ({ rey: { x: 0, y: 0 }, ciudad: { x: 5010, y: 5000, radio: 5, nivel: 1 }, torres: [], cuartel: null, transitable: () => true, ahora: 0, noche: true, iluminado: () => luz } as unknown as C.Entorno);
+    const c = C.nuevoCombate(); c.unidades.push(mk('lamesombras'));
+    const s = C.actualizarCombate(c, env(true), 0.1);
+    expect(s.some((x) => x.tipo === 'espantado')).toBe(true);
+    const c2 = C.nuevoCombate(); c2.unidades.push(mk('acechador'));
+    expect(C.actualizarCombate(c2, env(true), 0.1).some((x) => x.tipo === 'espantado')).toBe(false);
+    const c3 = C.nuevoCombate(); c3.unidades.push(mk('lamesombras'));
+    expect(C.actualizarCombate(c3, env(false), 0.1).some((x) => x.tipo === 'espantado')).toBe(false);
+  });
+  it('el guardia es fuerte contra todos los monstruos de la noche', () => {
+    for (const t of NC.ORDEN_NOC) expect(C.DEFU.guardia.fuerte).toContain(t);
+  });
+});

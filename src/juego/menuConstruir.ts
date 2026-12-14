@@ -46,6 +46,7 @@ export const APARTADOS: Apartado[] = [
     { id: 'murallas', nombre: 'Murallas por tramos', desc: 'Traza muros, puertas y torreones en línea y confírmalos.', eds: [], herramienta: 'muros' },
     { id: 'fosos', nombre: 'Fosos y trampas', desc: 'Frenan a los enemigos a pie y a los escaladores.', eds: ['foso', 'trampa', 'muralla'] },
     { id: 'torres', nombre: 'Torres', desc: 'Disparan a lo que se acerca y derriban globos.', eds: ['torre', 'ballesta', 'canon', 'tesla'] },
+    { id: 'noche', nombre: 'Guardia de noche', desc: 'Guardias que vigilan las calles y cazan a los monstruos nocturnos y a los impostores.', eds: ['cuerpo_guardia'] },
   ] },
   { id: 'bestias', nombre: 'Bestias', icono: '🐉', desc: 'Criar, domar y montar bestias.', subs: [
     { id: 'cria', nombre: 'Cría', desc: 'Criaderos, incubadoras y nidos.', eds: ['criadero', 'incubadora', 'nido_dragones'] },

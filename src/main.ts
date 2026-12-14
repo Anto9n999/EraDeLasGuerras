@@ -62,6 +62,7 @@ import * as MV from './juego/maravillas';
 import * as TC from './juego/tecnologia';
 import * as HL from './juego/habilidades';
 import * as LU from './juego/luces';
+import * as NC from './juego/nocturnos';
 import * as MAR from './juego/mar';
 import * as ET from './juego/eter';
 import * as CL from './juego/clima';
@@ -158,6 +159,8 @@ const estado = {
   peticiones: PT.nuevo(),
   pueblo: PB.nuevo(),
   cronica: HO.nuevaCronica(),
+  /** v0.99.12: noches, impostores y elixir */
+  noche: NC.nuevaNoche(),
   mando: MD.nuevo(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
@@ -258,6 +261,7 @@ function cargar(d: Datos | null) {
     estado.peticiones = PT.normalizar(d.peticiones);
     estado.pueblo = PB.normalizar(d.pueblo);
     estado.cronica = HO.normalizarCronica(d.cronica);
+    estado.noche = NC.normalizar(d.noche);
     estado.mando = MD.normalizar(d.mando);
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
@@ -282,7 +286,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
+  return { v: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -2198,9 +2202,84 @@ function actualizarHeroes(dt: number) {
 }
 function abrirRey() { if (bloqueada('rey')) return; firmaRey = ''; pintarRey(); $('dlg-rey').hidden = false; A.sonar('menu-abrir'); }
 function cerrarRey() { $('dlg-rey').hidden = true; }
+// ---------------- v0.99.12: LA NOCHE (monstruos nocturnos, impostores y guardia de la ciudad) ----------------
+let eraNoche = false, guardiaT = 0;
+const esNocheAhora = () => (climaForzado.luz ?? CL.luzDe(Date.now())) < 0.35;
+const diaReino = () => NC.diaDe(estado.dip.fundada ?? 0, Date.now());
+/** Guardias que debería tener cada Cuerpo de guardia (por nivel y era). */
+const guardiasDe = (b: Edificio) => ME.valorEra('cuerpo_guardia', E.eraDe(estado.eco)) * b.nivel;
+function cicloNoche(dt: number) {
+  const c = estado.ciudad, eco = estado.eco;
+  if (!c) return;
+  // los guardias: se reponen poco a poco y vigilan la puerta de su cuerpo de guardia
+  if ((guardiaT -= dt) <= 0) {
+    guardiaT = 4;
+    const casas = eco.edificios.filter((b) => b.tipo === 'cuerpo_guardia' && b.obra <= 0);
+    const vivos = estado.mil.unidades.filter((u) => u.tipo === 'guardia' && u.vida > 0);
+    for (const u of vivos) if (!casas.some((b) => b.id === u.guardiaDe)) u.vida = 0; // su cuartel ya no existe
+    for (const b of casas) {
+      const mios = vivos.filter((u) => u.guardiaDe === b.id);
+      if (mios.length < guardiasDe(b)) estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: 'guardia', bando: 'rey', x: b.x + 1, y: b.y + 2.5, vida: C.DEFU.guardia.vida, cd: 0, flip: false, paso: 0, golpe: 0, guardiaDe: b.id, orden: { x: b.x + 1 + (mios.length % 3) - 1, y: b.y + 3 } } as C.Unidad);
+    }
+  }
+  const noche = esNocheAhora();
+  if (noche === eraNoche) return;
+  eraNoche = noche;
+  const n = estado.noche, dia = diaReino();
+  if (noche) {
+    if (n.ultimaNoche === dia) return; // ya pasó esta noche (recargar la página no repite la incursión)
+    n.ultimaNoche = dia;
+    // impostores entre los vecinos nuevos
+    const nuevos = n.pobAyer ? Math.max(0, Math.floor(eco.poblacion) - n.pobAyer) : 0; // la primera noche no cuenta a los que ya vivían
+    n.pobAyer = Math.floor(eco.poblacion);
+    n.impostores += NC.llegaImpostor(dia, nuevos, Math.random);
+    const guardias = estado.mil.unidades.filter((u) => u.tipo === 'guardia' && u.vida > 0).length;
+    const r = NC.nocheImpostores(n, guardias, Math.random);
+    const casas = eco.edificios.filter((b) => b.tipo === 'casa' && b.obra <= 0);
+    for (let i = 0; i < r.desenmascarados; i++) {
+      const b = casas[Math.floor(Math.random() * casas.length)] ?? { x: c.x, y: c.y + 3 };
+      estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: 'cambiapiel', bando: 'horda', horda: true, nocturno: true, x: b.x + 1, y: b.y + 2.5, vida: C.DEFU.cambiapiel.vida, cd: 0, flip: false, paso: 0, golpe: 0 } as C.Unidad);
+      verNoc('cambiapiel');
+    }
+    if (r.desenmascarados) { n.cazados += r.desenmascarados; avisar(`🧪 ¡Tus guardias beben el Elixir de la verdad y desenmascaran ${r.desenmascarados === 1 ? 'a un cambiapiel' : `a ${r.desenmascarados} cambiapieles`} entre los vecinos! ¡A por él!`, 'bien'); }
+    if (r.victimas) {
+      eco.poblacion = Math.max(0, eco.poblacion - r.victimas); verNoc('cambiapiel');
+      avisar(`🩸 Esta noche desaparece${r.victimas > 1 ? 'n' : ''} ${r.victimas} vecino${r.victimas > 1 ? 's' : ''}… Hay un cambiapiel entre los colonos. ${guardias ? (n.elixir > 0 ? '' : 'Prepara Elixir de la verdad en el Cuerpo de guardia.') : 'Construye un Cuerpo de guardia y prepara Elixir de la verdad.'}`, 'mal');
+    }
+    // la incursión de esta noche
+    const inc = NC.incursion(dia), lista = Object.entries(inc) as [NC.TipoNoc, number][];
+    let total = 0;
+    for (const [t, k] of lista) for (let i = 0; i < k; i++) {
+      const a = Math.random() * Math.PI * 2, R0 = c.radio + 10 + Math.random() * 6;
+      let x = c.x + Math.cos(a) * R0, y = c.y + Math.sin(a) * R0;
+      for (let p = 0; p < 12 && !transitable(x, y); p++) { x += Math.cos(a); y += Math.sin(a); }
+      estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'horda', horda: true, nocturno: true, x, y, vida: C.DEFU[t].vida, cd: 0, flip: false, paso: 0, golpe: 0 } as C.Unidad);
+      verNoc(t); total++;
+    }
+    if (total) avisar(`🌙 Cae la noche del día ${dia}: se acercan ${lista.map(([t, k]) => `${k} ${NC.NOCTURNOS[t].nombre.toLowerCase()}`).join(', ')}. ${inc.lamesombras ? '💡 Las farolas los espantan.' : ''} (Bestiario: ⇧Y)`, 'mal');
+    else if (dia < NC.NOCTURNOS.lamesombras.dia) avisar(`🌙 Primera noche tranquila. A partir de mañana, criaturas de la noche rondarán la ciudad: pon farolas.`, '');
+  } else {
+    let n2 = 0;
+    for (const u of estado.mil.unidades) if (u.nocturno && u.vida > 0) { u.vida = 0; u.fuera = true; n2++; }
+    if (n2) avisar(`🌅 Amanece: ${n2} criatura${n2 > 1 ? 's' : ''} de la noche vuelve${n2 > 1 ? 'n' : ''} a esconderse.`, '');
+  }
+}
+function verNoc(t: NC.TipoNoc) { if (!estado.noche.vistos.includes(t)) { estado.noche.vistos.push(t); firmaArbol = ''; } }
+function prepararElixir() {
+  if (!E.pagar(estado.eco, NC.COSTE_ELIXIR)) return avisar('No tienes comida y oro suficientes para el elixir.', 'mal');
+  estado.noche.elixir += NC.DOSIS_ELIXIR; A.sonar('construir');
+  avisar(`🧪 Preparas ${NC.DOSIS_ELIXIR} dosis de Elixir de la verdad (tienes ${estado.noche.elixir}). Cada noche con impostores, tus guardias beben una.`, 'bien'); guardar();
+}
+function bestiarioHtml() {
+  const n = estado.noche, dia = diaReino();
+  return `<div class="dato">🌙 Día <b>${dia}</b> de tu reino · 🧪 elixir: <b>${n.elixir}</b> dosis · 🎭 cambiapieles cazados: ${n.cazados} · vecinos perdidos: ${n.victimas}</div><div class="arb-hab">${NC.ORDEN_NOC.map((t) => {
+    const d = NC.NOCTURNOS[t], visto = n.vistos.includes(t);
+    return `<div class="arb-hrama"><div class="rama-t">${visto ? d.icono + ' ' + d.nombre : '❓ ???'}</div><small>Aparece desde el día ${d.dia}${dia >= d.dia ? ' · <b>ya ronda</b>' : ''}</small>${visto ? `<p>${d.desc}</p><p class="arb-abre">Contra: ${d.contra}</p>` : '<p>Aún no lo has visto. Sobrevive a más noches.</p>'}</div>`;
+  }).join('')}</div>`;
+}
 // ---------------- v0.99.10: ÁRBOLES (tecnologías + habilidades del Rey) ----------------
-let arbolPest: 'tec' | 'hab' = 'tec', arbolRama: TC.Rama = 'militar', arbolSel = '', firmaArbol = '';
-function abrirArbol(p?: 'tec' | 'hab') { if (p) arbolPest = p; firmaArbol = ''; pintarArbol(); $('dlg-arbol').hidden = false; A.sonar('menu-abrir'); }
+let arbolPest: 'tec' | 'hab' | 'bes' = 'tec', arbolRama: TC.Rama = 'militar', arbolSel = '', firmaArbol = '';
+function abrirArbol(p?: 'tec' | 'hab' | 'bes') { if (p) arbolPest = p; firmaArbol = ''; pintarArbol(); $('dlg-arbol').hidden = false; A.sonar('menu-abrir'); }
 function cerrarArbol() { $('dlg-arbol').hidden = true; }
 /** Qué abre un avance: edificios y tropas que lo piden. */
 function abreTec(id: IdTec) {
@@ -2228,12 +2307,13 @@ function nodosTec(r: TC.Rama) {
 function pintarArbol() {
   const eco = estado.eco, s = TC.inv(eco), era = E.eraDe(eco), nivel = H.nivelDe(estado.reino.xp);
   const hayBib = eco.edificios.some((x) => x.tipo === 'biblioteca' && x.obra <= 0);
-  const firma = [arbolPest, arbolRama, arbolSel, s.hechas.length, s.actual?.id ?? '', Math.ceil(s.actual?.t ?? 0), (eco.habil ?? []).length, nivel, era, hayBib].join('|');
+  const firma = [estado.noche.vistos.length, estado.noche.elixir, arbolPest, arbolRama, arbolSel, s.hechas.length, s.actual?.id ?? '', Math.ceil(s.actual?.t ?? 0), (eco.habil ?? []).length, nivel, era, hayBib].join('|');
   if (firma === firmaArbol) return;
   firmaArbol = firma;
   const libres = HL.puntosLibres(eco, nivel);
-  let h = `<div class="arb-pest"><button data-arb="pest" data-v="tec" class="${arbolPest === 'tec' ? 'activo' : ''}">🔬 Tecnologías <small>${s.hechas.length}/${TC.ORDEN_TEC.length}</small></button><button data-arb="pest" data-v="hab" class="${arbolPest === 'hab' ? 'activo' : ''}">⭐ Habilidades del Rey ${libres > 0 ? `<i class="arb-pts">${libres}</i>` : ''}</button></div>`;
-  if (arbolPest === 'tec') {
+  let h = `<div class="arb-pest"><button data-arb="pest" data-v="tec" class="${arbolPest === 'tec' ? 'activo' : ''}">🔬 Tecnologías <small>${s.hechas.length}/${TC.ORDEN_TEC.length}</small></button><button data-arb="pest" data-v="hab" class="${arbolPest === 'hab' ? 'activo' : ''}">⭐ Habilidades del Rey ${libres > 0 ? `<i class="arb-pts">${libres}</i>` : ''}</button><button data-arb="pest" data-v="bes" data-test="bestiario" class="${arbolPest === 'bes' ? 'activo' : ''}">📖 Bestiario nocturno</button></div>`;
+  if (arbolPest === 'bes') h += bestiarioHtml();
+  else if (arbolPest === 'tec') {
     h += `<div class="arb-ramas">${TC.RAMAS.map((r) => { const t = TC.ORDEN_TEC.filter((id) => TC.TEC[id].rama === r.id); return `<button data-arb="rama" data-v="${r.id}" class="${arbolRama === r.id ? 'activo' : ''}">${r.icono} ${r.nombre}<small>${t.filter((id) => s.hechas.includes(id)).length}/${t.length}</small></button>`; }).join('')}</div>`;
     h += s.actual ? `<div class="dato">Investigando <b>${TC.TEC[s.actual.id].nombre}</b> · faltan ${Math.ceil(s.actual.t)} s</div><div class="progreso"><div style="width:${Math.round((1 - s.actual.t / TC.TEC[s.actual.id].tiempo) * 100)}%"></div></div>` : hayBib ? '<div class="dato">Elige un avance y pulsa «Investigar» (uno cada vez).</div>' : '<div class="dato">🔒 Para investigar necesitas una <b>Biblioteca</b> terminada.</div>';
     const ns = nodosTec(arbolRama), pos = new Map(ns.map((n) => [n.id, n]));
@@ -2265,7 +2345,7 @@ $('dlg-arbol').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-arb]');
   if (!b || b.disabled) return;
   const que = b.dataset.arb!, v = b.dataset.v ?? '', eco = estado.eco;
-  if (que === 'pest') arbolPest = v as 'tec' | 'hab';
+  if (que === 'pest') arbolPest = v as 'tec' | 'hab' | 'bes';
   else if (que === 'rama') { arbolRama = v as TC.Rama; arbolSel = ''; }
   else if (que === 'sel') arbolSel = arbolSel === v ? '' : v;
   else if (que === 'investigar') investigarTec(v as IdTec);
@@ -4558,6 +4638,7 @@ function pintarPanel() {
       if (d.almacen) cuerpo += `<div class="dato">Almacena <b>+${d.almacen * b.nivel}</b> de cada recurso</div>`;
       if (b.vial !== undefined) cuerpo += `<div class="dato">Caminos <b style="color:${b.vial >= K.BONO_CONECTADO ? '#9fdc7a' : b.vial >= 1 ? '#ffcf9a' : '#ff8a70'}">${b.vial === K.CASTIGO_AISLADO ? 'sin calle al castillo (−50 %)' : b.vial >= K.BONO_CONECTADO ? 'conectado (+25 %)' : `atascado (${Math.round((b.vial - 1) * 100)} %)`}</b></div>`;
       { const me = ME.textoMejoraEra(b.tipo, E.eraDe(eco)); if (me) cuerpo += `<div class="dato">⚙ <b>${esc(me)}</b> <small>(mejora al subir de era)</small></div>`; }
+      if (b.tipo === 'cuerpo_guardia') cuerpo += `<div class="dato">💂 ${estado.mil.unidades.filter((u) => u.guardiaDe === b.id && u.vida > 0).length}/${guardiasDe(b)} guardias · 🧪 elixir: <b>${estado.noche.elixir}</b> dosis · día ${diaReino()}</div><div class="fila"><button class="primario" data-acc="elixir">🧪 Preparar Elixir de la verdad (${costeHtml(NC.COSTE_ELIXIR)}) → ${NC.DOSIS_ELIXIR} dosis</button></div><p class="sub">Con elixir, tus guardias desenmascaran a los cambiapieles (${Math.round(NC.probCaza(estado.mil.unidades.filter((u) => u.tipo === 'guardia' && u.vida > 0).length) * 100)} % cada noche). Bestiario: ⇧Y.</p>`;
       if (b.tipo === 'farola' || b.tipo === 'casa') cuerpo += `<div class="dato">${LU.textoLuces(eco)}${b.tipo === 'casa' ? (LU.iluminado(lucesCiudad().l, b.x + 1, b.y + 1) ? ' · <b>esta casa tiene luz</b>' : ' · <b>esta casa está a oscuras</b>: pon una farola cerca') : ''}</div>`; // v0.99.11
       if (d.trabajadores && b.asig !== undefined) cuerpo += `<div class="dato">Trabajadores <button data-acc="trab-" ${b.asig ? '' : 'disabled'}>−</button> <b style="color:${b.asig >= E.puestos(b) ? '#9fdc7a' : '#ffcf9a'}">${b.asig} / ${E.puestos(b)}</b> <button data-acc="trab+" ${b.asig < E.puestos(b) && E.libres(eco) ? '' : 'disabled'}>+</button> <small>(${E.libres(eco)} libres)</small></div>${d.produce && E.logistica(eco, c, b) < 1 ? `<div class="dato" style="color:#ff8a70">📦 Lejos del almacén: los porteadores rinden ${Math.round(E.logistica(eco, c, b) * 100)}%. Construye un almacén cerca o une con caminos.</div>` : ''}`;
       else if (d.trabajadores) cuerpo += `<div class="dato">Trabajadores <b>${E.puestos(b)}</b></div>`;
@@ -4614,6 +4695,7 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'exp-s': { expSold = Math.max(EX.MIN_TROPAS, Math.min(30, expSold + +el.dataset.d!)); firmaPanel = ''; break; } // v0.80
     case 'exp-m': { expMin = Math.max(EX.MIN_MINEROS, Math.min(EX.MAX_MINEROS, expMin + +el.dataset.d!)); firmaPanel = ''; break; }
     case 'expedicion': { lanzarExpedicion(el.dataset.clave!); break; }
+    case 'elixir': { prepararElixir(); firmaPanel = ''; break; }
     case 'guarnicion': { if (b) moverTropas(b.id, +el.dataset.n!); break; }
     case 'tren': { if (b) viajarEnTren(b, +el.dataset.x!, +el.dataset.y!, el.dataset.n ?? '?'); break; }
     case 'arbol': { abrirArbol('tec'); break; }
@@ -4750,6 +4832,7 @@ function actualizar(dt: number) {
   red.paso(dt);
   if (finPartida) return; // v0.99.4: el reino ha caído
   actualizarSolidos();
+  if (!enInicio) cicloNoche(dt); // v0.99.12
   if (!enInicio && estado.modo === 'rey') zoomObjetivo = Math.max(14, Math.min(S_MAX, zoomObjetivo)); // RPG: cámara cercana (hasta primer plano del Rey)
   if (!enInicio) {
     IM.deriva(estado.imperios, dt);
@@ -4881,7 +4964,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { farola: '#e8c060', estatua: '#c8c0b0', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -5907,6 +5990,7 @@ function actualizarCombate(dt: number) {
   }
   compartirJefes(dt);
   for (const s of sucesos) {
+    if (s.tipo === 'espantado') { if (s.desde) JG.flotar(s.desde.x, s.desde.y - 1, '💡 ¡huye de la luz!', '#ffe680'); continue; }
     if (s.tipo === 'ascenso') { avisar(s.texto, 'bien'); A.sonar('objetivo', 0.5); firmaEj = ''; continue; }
     if (s.tipo === 'moral') { avisar(s.texto, estado.mil.moral! < 0.5 ? 'mal' : 'bien'); firmaEj = ''; continue; }
     if (s.tipo === 'informe') { const i = estado.mil.informes?.[0]; if (i) avisar(`📜 ${resumenInforme(i)} · P = informes`, i.resultado === 'victoria' ? 'bien' : i.resultado === 'derrota' ? 'mal' : ''); continue; }

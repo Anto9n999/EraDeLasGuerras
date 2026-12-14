@@ -206,6 +206,7 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
   },
   cochera(ctx) { COCHERA_DIB[0](ctx); },
   farola(ctx) { FAROLA_DIB[0](ctx); },
+  cuerpo_guardia(ctx) { DIBUJO.comisaria(ctx); },
   estatua(ctx) { ESTATUA_DIB[0](ctx); },
   bomberos(ctx) { BOMBEROS_DIB[0](ctx); },
   mina_yac(ctx) { MINAYAC_DIB[0](ctx); },
@@ -946,6 +947,15 @@ const ESTATUA_DIB: Dib[] = [
 ];
 const ERA_DIB: Record<TipoMejorable, Dib[]> = {
   farola: FAROLA_DIB, estatua: ESTATUA_DIB,
+  cuerpo_guardia: [ // v0.99.12: de la hoguera de vigías a la vigilancia del éter
+    (ctx) => { sombra(ctx, 2, 36, 30); R(ctx, O, 4, 22, 12, 14); R(ctx, '#a8743e', 5, 23, 10, 12); R(ctx, O, 2, 16, 16, 7); R(ctx, '#c8a060', 3, 17, 14, 5); puerta(ctx, 8, 29, 4, 6);
+      R(ctx, O, 20, 28, 10, 6); R(ctx, '#7d5230', 21, 29, 8, 4); R(ctx, '#e2614f', 22, 22, 6, 7); R(ctx, '#f2a03a', 23, 21, 4, 7); R(ctx, '#ffe08a', 24, 24, 2, 3);
+      R(ctx, O, 26, 6, 2, 22); R(ctx, '#2f4a7a', 28, 6, 4, 4); },
+    sobre('comisaria', (ctx) => { R(ctx, O, 26, 2, 6, 7); R(ctx, '#ffe08a', 27, 3, 4, 5); R(ctx, '#2f4a7a', 2, 2, 5, 4); }),
+    sobre('comisaria', (ctx) => { R(ctx, O, 27, 6, 2, 26); R(ctx, '#3a3a44', 28, 7, 1, 25); R(ctx, O, 25, 1, 6, 6); R(ctx, '#ffe8a0', 26, 2, 4, 4); R(ctx, '#2f4a7a', 2, 2, 5, 4); }),
+    sobre('comisaria', (ctx) => { chim(ctx, 3, 0, 8, '#6a727e'); R(ctx, O, 25, 1, 7, 7); R(ctx, '#fff6e0', 26, 2, 5, 5); R(ctx, '#c8901c', 26, 2, 5, 1); R(ctx, '#d8432e', 14, 2, 4, 3); }),
+    sobre('comisaria', (ctx) => { R(ctx, O, 25, 0, 7, 8); R(ctx, '#c8901c', 26, 1, 5, 6); R(ctx, '#3ab0e8', 27, 2, 3, 4); engranaje(ctx, 5, 5, 3, '#c8901c'); }),
+  ],
   // v0.50
   puesto: [
     (ctx) => { sombra(ctx, 6, 36, 22); for (const x of [9, 22]) { R(ctx, O, x, 12, 3, 24); R(ctx, '#7d5230', x + 1, 13, 1, 23); } R(ctx, O, 9, 22, 16, 2); R(ctx, '#9a6b3c', 10, 22, 14, 1);

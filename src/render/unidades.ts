@@ -91,6 +91,31 @@ export function crearUnidades() {
     return c;
   })();
   for (const [t, sp] of [['escalador', escalador], ['globo_saurio', globo], ['aeronave_saurio', aeronave]] as [TipoU, HTMLCanvasElement][]) spriteU[t] = [sp, subir(sp)];
+  // v0.99.12: bestiario nocturno y guardia de la ciudad
+  const lamesombras = (() => { const { c, ctx } = lienzo(14, 10);
+    ctx.fillStyle = '#0c0a14'; ctx.beginPath(); ctx.ellipse(7, 6, 7, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#241c34'; ctx.beginPath(); ctx.ellipse(7, 5, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
+    R(ctx, '#0c0a14', 1, 8, 2, 2); R(ctx, '#0c0a14', 11, 8, 2, 2); R(ctx, '#0c0a14', 6, 9, 2, 1);
+    R(ctx, '#f2f06a', 4, 4, 2, 1); R(ctx, '#f2f06a', 8, 4, 2, 1); R(ctx, '#ffffff', 4, 4, 1, 1); R(ctx, '#ffffff', 8, 4, 1, 1); return c; })();
+  const trepatejados = (() => { const { c, ctx } = lienzo(16, 12);
+    R(ctx, '#0e0c10', 3, 4, 10, 4); R(ctx, '#2a2632', 4, 5, 8, 2); R(ctx, '#0e0c10', 12, 3, 4, 3); R(ctx, '#ff3a2a', 14, 4, 1, 1);
+    R(ctx, '#0e0c10', 0, 6, 4, 1); R(ctx, '#0e0c10', 1, 7, 2, 1); // cola
+    for (const x of [3, 6, 9, 11]) { R(ctx, '#0e0c10', x, 8, 1, 3); R(ctx, '#d8d0c0', x, 11, 1, 1); } // garras
+    R(ctx, '#4a4058', 5, 4, 1, 1); R(ctx, '#4a4058', 8, 4, 1, 1); return c; })();
+  const cambiapiel = (() => { const { c, ctx } = lienzo(12, 16);
+    R(ctx, '#2a1c14', 3, 0, 6, 6); R(ctx, '#d8d0b8', 4, 1, 4, 4); R(ctx, '#9a1a1a', 4, 3, 1, 1); R(ctx, '#9a1a1a', 7, 3, 1, 1); R(ctx, '#2a1c14', 5, 5, 2, 1);
+    R(ctx, '#2a1c14', 2, 6, 8, 7); R(ctx, '#7a6a5a', 3, 7, 6, 5); R(ctx, '#c8b89a', 3, 7, 2, 2); // piel de colono a medio quitar
+    R(ctx, '#5a8a4a', 7, 8, 2, 4); R(ctx, '#2a1c14', 0, 7, 2, 5); R(ctx, '#2a1c14', 10, 7, 2, 5); R(ctx, '#d8d0c0', 0, 12, 1, 1); R(ctx, '#d8d0c0', 11, 12, 1, 1);
+    R(ctx, '#2a1c14', 3, 13, 2, 3); R(ctx, '#2a1c14', 7, 13, 2, 3); return c; })();
+  const acechador = (() => { const { c, ctx } = lienzo(26, 18);
+    ctx.fillStyle = '#1a2014'; ctx.beginPath(); ctx.ellipse(12, 10, 12, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#3a4a2a'; ctx.beginPath(); ctx.ellipse(12, 9, 10, 5, 0, 0, Math.PI * 2); ctx.fill();
+    R(ctx, '#1a2014', 18, 5, 8, 6); R(ctx, '#3a4a2a', 19, 6, 6, 4); R(ctx, '#f2c230', 22, 6, 1, 1); R(ctx, '#e8e0d0', 20, 10, 1, 2); R(ctx, '#e8e0d0', 23, 10, 1, 2);
+    for (const x of [5, 9, 13, 17]) R(ctx, '#5a6a3a', x, 4, 2, 2); // escamas del lomo
+    for (const x of [4, 9, 14, 18]) R(ctx, '#1a2014', x, 14, 3, 4);
+    R(ctx, '#2a4a3a', 2, 8, 3, 1); R(ctx, '#2a4a3a', 0, 9, 2, 1); return c; })();
+  const guardia = conArma(arte(SOLDADO, { ...P_BASE, H: '#2a3a5a', h: '#4a5a8a', C: '#2f4a7a', c: '#1f3a66' }), (ctx) => { R(ctx, '#5a3a22', 12, 4, 1, 8); R(ctx, '#2a1c14', 11, 9, 3, 4); R(ctx, '#ffe08a', 12, 10, 1, 2); });
+  for (const [t, sp] of [['lamesombras', lamesombras], ['trepatejados', trepatejados], ['cambiapiel', cambiapiel], ['acechador', acechador], ['guardia', guardia]] as [TipoU, HTMLCanvasElement][]) spriteU[t] = [sp, subir(sp)];
   for (const [t, s] of [['lancero', lancero], ['hondero', hondero], ['jinete', jinete], ['saqueador', saqueador], ['lanzador', lanzador], ['raptor', raptor], ['jefe', jefe]] as [TipoU, HTMLCanvasElement][])
     spriteU[t] = [s, subir(s)];
 
