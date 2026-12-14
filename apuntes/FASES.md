@@ -1,7 +1,7 @@
 # Era de las Guerras — FASES (resumen)
 Una línea por versión, de la más vieja a la más nueva. El detalle de cada versión está en el código y en git
 (`git log`); lo pendiente está en `LEEME_PRIMERO.md` (SIGUIENTE) y en `MAPA_MENTAL.html` (lo que no tiene ✓).
-Actualizado: 14-12-2026 (v0.69).
+Actualizado: 14-12-2026 (v0.70).
 
 ## HECHO (todo publicado)
 - v0.1: Mapa mundial, zoom por niveles, Rey caminando
@@ -65,6 +65,7 @@ Actualizado: 14-12-2026 (v0.69).
 - v0.64: MESETAS. Zonas altas y llanas: el Rey ve un 50 % más lejos desde ellas y las torres, cañones y ballestas construidas encima disparan 3 casillas más lejos.
 - v0.66: ABISMOS. Grietas negras sin fondo en la tierra volcánica: nadie las cruza a pie (hay que rodearlas o volar).
 - v0.67: HORARIO POR HORAS (Prison Architect). Rejilla de 24 horas que se pinta con un pincel (Dormir, Comida, Trabajo, Ocio) y plantillas; hora de comida y dormir de un tirón afectan al ánimo.
+- v0.70: PRIORIDAD DE OBRAS (Going Medieval). En el panel de cada obra (y la del castillo): ⏸ En pausa, Baja, Normal, Alta. Los obreros eligen primero por prioridad y luego por cercanía; a las pausadas no van.
 - v0.69: TORREONES. Cuarta opción de la herramienta (🏰): un tramo alto que dispara como una torre de vigía de su era con +3 de alcance; cuesta como 6 tramos y aguanta el doble.
 - v0.68: MUROS A TRAMOS (Going Medieval). En la herramienta de caminos: Camino / Muro / Puerta. Nadie cruza un muro; tus vecinos pasan por las puertas y el enemigo no: rodea buscando un hueco o golpea el muro hasta romperlo. Se reparan solos si nadie les pega. Cada era: empalizada, piedra, contrafuertes, ladrillo y hierro, latón de vapor (y aguantan más).
 - v0.65: CAÑONES. Gargantas secas entre paredes altas, con rocas en el fondo: las minas y canteras construidas dentro rinden un 25 % más.

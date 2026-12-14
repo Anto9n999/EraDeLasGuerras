@@ -10,9 +10,15 @@ import type { Pisable } from './ruta';
 export type Carga = Partial<Record<Recurso, number>>;
 interface Punto { x: number; y: number }
 /** Una obra en marcha: un edificio con obra > 0 o la mejora del castillo (id ID_CASTILLO). */
-export interface Sitio { id: number; x: number; y: number; falta?: Carga; obra: number }
+export interface Sitio { id: number; x: number; y: number; falta?: Carga; obra: number; /** v0.70: 0 pausa · 1 baja · 2 normal · 3 alta */ prio: number }
+/** v0.70 (Going Medieval): prioridad de cada obra. En pausa, los obreros no van; con más prioridad, van antes. */
+export const PRIORIDADES = ['En pausa', 'Baja', 'Normal', 'Alta'];
+export const PRIO_NORMAL = 2;
+/** Orden de las obras para un obrero: primero la prioridad, luego la cercanía. */
+const orden = (o: Punto) => (a: Sitio, b: Sitio) => b.prio - a.prio || dist(a, o) - dist(b, o);
 
 export const ID_CASTILLO = -1;
+const dist = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
 /** Unidades que lleva un obrero en cada viaje. */
 export const CARGA = 40;
 /** Casillas por segundo andando. */
@@ -31,17 +37,16 @@ export function limpiar(c?: Carga): Carga | undefined {
   return vacia(o) ? undefined : o;
 }
 export function sitios(e: Economia, ciudad: Ciudad): Sitio[] {
-  const l: Sitio[] = e.edificios.filter((b) => b.obra > 0).map((b) => ({ id: b.id, x: b.x + 1, y: b.y + 2.2, falta: b.falta, obra: b.obra }));
+  const l: Sitio[] = e.edificios.filter((b) => b.obra > 0).map((b) => ({ id: b.id, x: b.x + 1, y: b.y + 2.2, falta: b.falta, obra: b.obra, prio: b.prioridad ?? PRIO_NORMAL }));
   // v0.53: reparaciones (mantenimiento.ts): como una obra pequeña, sin parar el edificio
-  for (const b of e.edificios) if (b.obra <= 0 && b.repara) l.push({ id: b.id, x: b.x + 1, y: b.y + 2.2, falta: b.repara.falta, obra: Math.max(0.01, b.repara.t) });
-  if (ciudad.mejora) l.push({ id: ID_CASTILLO, x: ciudad.x + 0.5, y: ciudad.y + 1.5, falta: ciudad.mejora.falta, obra: ciudad.mejora.obra });
-  return l;
+  for (const b of e.edificios) if (b.obra <= 0 && b.repara) l.push({ id: b.id, x: b.x + 1, y: b.y + 2.2, falta: b.repara.falta, obra: Math.max(0.01, b.repara.t), prio: b.prioridad ?? PRIO_NORMAL });
+  if (ciudad.mejora) l.push({ id: ID_CASTILLO, x: ciudad.x + 0.5, y: ciudad.y + 1.5, falta: ciudad.mejora.falta, obra: ciudad.mejora.obra, prio: ciudad.mejora.prioridad ?? PRIO_NORMAL });
+  return l.filter((s) => s.prio > 0);
 }
 /** Donde se cargan los materiales y descansan los obreros: el castillo y los almacenes terminados. */
 export function bases(e: Economia, ciudad: Ciudad): Punto[] {
   return [{ x: ciudad.x + 0.5, y: ciudad.y + 1 }, ...e.edificios.filter((b) => b.tipo === 'almacen' && activo(b)).map((b) => ({ x: b.x + 1, y: b.y + 2 }))];
 }
-const dist = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
 const cercana = (l: Punto[], p: Punto) => l.reduce((m, b) => (dist(b, p) < dist(m, p) ? b : m), l[0]);
 /** Lo que ya va de camino a una obra. */
 function enRuta(ob: Obrero[], id: number): Carga {
@@ -93,7 +98,7 @@ export function actualizarObreros(e: Economia, ciudad: Ciudad, dt: number, vel =
     if (o.estado === 'libre') {
       // 1) llevar material a una obra a la que aún le falte algo que nadie lleva (la más cercana)
       let mejor: Sitio | null = null, carga: Carga = {};
-      for (const s of [...lista].sort((a, b) => dist(a, o) - dist(b, o))) {
+      for (const s of [...lista].sort(orden(o))) {
         if (vacia(s.falta) || o.noLlega?.includes(s.id)) continue;
         const ya = enRuta(ob, s.id), c: Carga = {};
         let hueco = CARGA;
@@ -107,7 +112,7 @@ export function actualizarObreros(e: Economia, ciudad: Ciudad, dt: number, vel =
         continue;
       }
       // 2) ir a trabajar a una obra que ya tiene todo y le faltan manos
-      const sit = lista.filter((s) => vacia(s.falta) && ob.filter((x) => (x.estado === 'obra' || x.estado === 'va') && x.obj === s.id).length < MAX_POR_OBRA).sort((a, b) => dist(a, o) - dist(b, o))[0];
+      const sit = lista.filter((s) => vacia(s.falta) && ob.filter((x) => (x.estado === 'obra' || x.estado === 'va') && x.obj === s.id).length < MAX_POR_OBRA).sort(orden(o))[0];
       if (sit) { o.estado = 'va'; o.obj = sit.id; }
       continue;
     }
