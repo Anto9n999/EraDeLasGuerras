@@ -82,6 +82,7 @@ import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
 import * as JG from './render/jugo';
 import * as DR from './juego/diario';
+import * as PT from './juego/peticiones';
 import * as BL from './juego/balance';
 import * as RC from './juego/recados';
 import * as VC from './juego/vecindario';
@@ -143,6 +144,7 @@ const estado = {
   /** v0.92: registro de animales cazados y plantas recogidas (para las ofrendas del castillo) */
   registro: RG.nuevo(),
   diario: DR.nuevo(),
+  peticiones: PT.nuevo(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
   imperios: IM.nuevosImperios(),
@@ -237,6 +239,7 @@ function cargar(d: Datos | null) {
     estado.equipo = MI.normalizarEquipo(d.equipo);
     estado.registro = RG.normalizar(d.registro);
     estado.diario = DR.normalizar(d.diario);
+    estado.peticiones = PT.normalizar(d.peticiones);
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
     if (d.talados) M.cargarTalados(d.talados);
@@ -260,7 +263,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
+  return { v: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -6751,6 +6754,40 @@ function sugerenciaPosible(d: BL.Diagnostico): TipoEd | null {
   for (const t of d.sugiere) if (t in E.DEF && !E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1)) return t;
   return null;
 }
+// v0.99.3 «Peticiones del pueblo»: un vecino viene a pedir algo concreto que la ciudad necesita, con plazo y premio
+function tickPeticiones(dt: number) {
+  const st = estado.peticiones, c = estado.ciudad;
+  if (!c || enInicio || !estado.desbloqueado['construir' as DB.IdPieza]) return;
+  const r = PT.tick(st, estado.eco, dt);
+  if (r === 'cumplida') {
+    const p = st.previa!;
+    const pr = darPremio({ rec: { oro: p.oro }, items: [], xp: p.xp, rareza: 0 });
+    A.tintineo('mision'); JG.flotar(estado.rey.x, estado.rey.y - 2.4, '¡PETICIÓN CUMPLIDA!', '#9bd25a', true); JG.confeti(estado.rey.x, estado.rey.y - 1, 40);
+    avisar(`📜 ${p.quien}: «¡Gracias, Majestad!» El pueblo está contento (+${PT.ANIMO_BIEN} ánimo un rato). ${pr.map((t) => t.replace(/<img[^>]*>/, '')).join(', ')}`, 'bien');
+    firmaBalance = ''; guardar();
+  } else if (r === 'fallada') {
+    avisar(`📜 Se acabó el plazo de la petición de ${st.previa!.quien}. El pueblo está decepcionado (${PT.ANIMO_MAL} ánimo un rato).`, 'mal');
+    firmaBalance = ''; guardar();
+  }
+  if (PT.toca(st) && (TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado)) {
+    const ds = BL.diagnostico(estado.eco, c), idq = 1 + Math.floor(Math.random() * 9999);
+    const posible = (t: TipoEd) => t in E.DEF && !E.motivoNoEdificio(estado.eco, t, c.nivel);
+    const p = PT.crear(st, ds, estado.eco, posible, VC.nombre(idq), tierAhora(), Math.random());
+    if (!p) { st.espera = 120; return; } // la ciudad va bien: nadie se queja… de momento
+    st.actual = p;
+    A.sonar('menu-abrir', 0.7); JG.flotar(estado.rey.x, estado.rey.y - 2.4, '📜 ¡Una petición del pueblo!', '#ffd479', true);
+    avisar(`📜 ${p.quien} se acerca: «${p.texto}» Tienes ${Math.round(p.plazo / 60)} min.`, 'bien');
+    firmaBalance = ''; balanceT = 0; guardar();
+  }
+}
+function htmlPeticion(): string {
+  const p = estado.peticiones.actual;
+  if (!p) return '';
+  const ed = p.tipos.find((t) => !E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1)) ?? p.tipos[0], prisa = p.t < 120;
+  return `<div class="peticion${prisa ? ' prisa' : ''}${p.t >= p.plazo - 0.5 ? ' nueva' : ''}"><div class="pt-cab"><b>📜 ${p.quien} pide</b><span>⏳ ${PT.reloj(p.t)}</span></div><p>«${p.texto}»</p>` +
+    `<div class="pt-pie"><span>💰 +${p.oro} · ⭐ +${p.xp} · 😊 +${PT.ANIMO_BIEN}</span><button class="mini primario" data-bal-ed="${ed}">🏗 ${E.DEF[ed].nombre}</button></div>` +
+    `<i class="barra"><i style="width:${Math.round((p.t / p.plazo) * 100)}%"></i></i></div>`;
+}
 function pintarBalance() {
   const box = $('balance'), c = estado.ciudad;
   if (!c || enInicio || !estado.desbloqueado['construir' as DB.IdPieza]) { box.hidden = true; return; }
@@ -6766,7 +6803,8 @@ function pintarBalance() {
     nivelPrevio.set(d.id, d.nivel);
   }
   const malos = ds.filter((d) => d.nivel !== 'bien'), buenos = ds.filter((d) => d.nivel === 'bien');
-  const f = ds.map((d) => d.id + d.nivel + d.texto).join('|') + balanceAbierto;
+  const pet = htmlPeticion();
+  const f = ds.map((d) => d.id + d.nivel + d.texto).join('|') + balanceAbierto + pet;
   if (f === firmaBalance) return;
   firmaBalance = f;
   box.hidden = false;
@@ -6775,7 +6813,7 @@ function pintarBalance() {
     return `<div class="bal ${d.nivel}${abierta ? ' abierta' : ''}" data-bal="${d.id}"><span class="ico">${d.icono}</span><span class="txt">${d.texto}</span><i class="barra"><i style="width:${Math.round(d.barra * 100)}%"></i></i>` +
       (abierta ? `<p>${d.consejo}</p>${sug ? `<button class="mini primario" data-bal-ed="${sug}">🏗 ${E.DEF[sug].nombre}</button>` : ''}` : '') + '</div>';
   };
-  box.innerHTML = `<div class="cab"><b>Tu ciudad pide</b><span>${malos.length ? `${malos.length} ${malos.length > 1 ? 'cosas' : 'cosa'}` : '✔ en equilibrio'}</span></div>` +
+  box.innerHTML = `<div class="cab"><b>Tu ciudad pide</b><span>${malos.length ? `${malos.length} ${malos.length > 1 ? 'cosas' : 'cosa'}` : '✔ en equilibrio'}</span></div>` + pet +
     malos.map(linea).join('') + `<div class="bal-bien">${buenos.map((d) => `<span title="${d.texto}: ${d.consejo}" data-bal="${d.id}">${d.icono}</span>`).join('')}</div>`;
 }
 $('balance').addEventListener('click', (e) => {
@@ -7256,6 +7294,8 @@ async function iniciar() {
   fauna: () => faunaViva(),
   balance: () => estado.ciudad ? BL.diagnostico(estado.eco, estado.ciudad) : [],
   vida: () => ({ fase: faseVida, hora: CL.horaDe(Date.now()), recados: recados.map((r) => r.fase), hab: habitantes.map((h) => h.estado) }),
+  peticion: () => { const st = estado.peticiones; st.actual = null; st.espera = 0; tickPeticiones(0.1); return st.actual; },
+  tickPeticion: (s: number) => { tickPeticiones(s); return estado.peticiones; },
   personas: () => [...recados, ...habitantes.filter((h) => h.estado !== 'casa')].map((q) => aPantalla(cam, q.x, q.y - 0.5)).filter(([x, y]) => x > 300 && y > 300 && x < cam.W - 300 && y < cam.H - 200).map(([x, y]) => [x / dpr, y / dpr]),
   terminarObra: (id: number) => { const b = estado.eco.edificios.find((e) => e.id === id); if (b) { b.obra = 0; b.falta = {}; obraTerminada(b); } },
   comerciar: (r: Recurso, n: number, comprar: boolean) => comerciarConCaravana(r, n, comprar),
@@ -7387,7 +7427,8 @@ function vidaSocial(dt: number) {
   socT += dt;
   if (socT < 1) return;
   const paso = socT; socT = 0;
-  eco.ajusteAnimo = SO.causas(so, eco).reduce((a, x) => a + x.valor, 0);
+  eco.ajusteAnimo = SO.causas(so, eco).reduce((a, x) => a + x.valor, 0) + PT.animoExtra(estado.peticiones);
+  tickPeticiones(paso);
   eco.prodMult = SO.factorTrabajo(so) * (so.disturbios > 0 ? 0.5 : 1);
   eco.carneMult = SO.factorCarne(so);
   eco.oroMult = SO.suma(so, 'oro') + H.bonoEquipo(estado.reino).oro; // v0.45: el amuleto del mercader sube los impuestos (no crea oro)
@@ -7434,7 +7475,8 @@ function cerrarCiudadania() { $('dlg-ciudadania').hidden = true; }
 function pintarCiudadania() {
   const so = estado.sociedad, eco = estado.eco, h = so.horario;
   const fel = E.felicidad(eco), cs = SO.causas(so, eco);
-  const firma = JSON.stringify([h, fel, so.fieles, so.ira, so.propia, so.disturbios > 0, Math.floor(eco.poblacion), estado.emerg.incendios.length, Math.round(estado.emerg.crimen), Math.round(estado.emerg.enfermos * 100), estado.emerg.detenidos]);
+  { const pa = PT.animoExtra(estado.peticiones); if (pa) cs.push({ texto: pa > 0 ? 'Les cumpliste su petición' : 'No atendiste su petición', valor: pa }); }
+  const firma = JSON.stringify([h, PT.animoExtra(estado.peticiones), fel, so.fieles, so.ira, so.propia, so.disturbios > 0, Math.floor(eco.poblacion), estado.emerg.incendios.length, Math.round(estado.emerg.crimen), Math.round(estado.emerg.enfermos * 100), estado.emerg.detenidos]);
   if (firma === firmaCiu) return;
   if (firmaCiu && document.activeElement?.tagName === 'INPUT') return; // no borres lo que escribe
   firmaCiu = firma;
