@@ -1,0 +1,56 @@
+import { describe, it, expect } from 'vitest';
+import * as E from './economia';
+import * as CO from './colonias';
+
+const ed = (id: number, tipo: E.TipoEd, x: number, y = 100): E.Edificio => ({ id, tipo, x, y, nivel: 1, obra: 0, obraTotal: 1, factor: 1 });
+const ciudad: E.Ciudad = { nombre: 'x', x: 0, y: 100, radio: 14, nivel: 1 };
+
+describe('colonias como miniciudades (v0.78)', () => {
+  it('reserva justa: lo que se come hasta el siguiente convoy, con margen', () => {
+    const c = CO.nueva(10); c.tropas = 2;
+    // 10·0,5 + 2·0,3 = 5,6 de comida/min; viaje de 60 s → 1,5 min de reserva
+    expect(CO.reserva(c, 1.2, 60)).toEqual({ comida: Math.ceil(5.6 * 1.5), madera: Math.ceil(1.2 * 1.5) });
+  });
+  it('el convoy lleva lo que falta y trae a la capital lo que sobra (primero lo más valioso)', () => {
+    const c = CO.nueva(10); c.alm = { comida: 2, hierro: 50, piedra: 300 };
+    const x = CO.intercambio(c, { comida: 9, madera: 2 }, { comida: 100, madera: 0 }, 100, { hierro: 3, piedra: 1.5 });
+    expect(x.aColonia).toEqual({ comida: 7 }); // no hay madera en la capital
+    expect(x.aCiudad).toEqual({ hierro: 50, piedra: 50 }); // el convoy se llena: hierro primero
+  });
+  it('los edificios del territorio de la colonia trabajan con sus colonos y guardan en su almacén', () => {
+    const e = E.nuevaEconomia(); e.poblacion = 30;
+    e.edificios.push(ed(1, 'colonia', 100), ed(2, 'granja', 103), ed(3, 'casa', 100, 103), ed(4, 'granja', 2));
+    E.marcarColonias(e, ciudad);
+    expect(e.edificios.find((b) => b.id === 2)!.colonia).toBe(1);
+    expect(e.edificios.find((b) => b.id === 4)!.colonia).toBeUndefined();
+    // partida antigua: la colonia ya existente recibe colonos para sus puestos
+    expect(e.colonias![1].colonos).toBe(Math.min(E.plazasColonia(e, 1), E.puestosColonia(e, 1)));
+    e.colonias![1].colonos = 0; E.marcarColonias(e, ciudad);
+    expect(E.efEd(e, e.edificios[1])).toBe(0); // sin colonos no se trabaja
+    const antes = E.tasas(e, ciudad).comida;
+    const q = E.moverColonos(e, 1, 99);
+    expect(q).toBe(Math.min(E.plazasColonia(e, 1), 29));
+    expect(E.tasas(e, ciudad).comida).toBeCloseTo(antes + q * 0.5); // la granja de la colonia no suma a la capital; sus colonos ya no comen aquí
+    const pc = E.produccionColonias(e, ciudad).get(1)!;
+    expect(pc.prod.comida).toBeGreaterThan(0);
+    E.simularColonias(e, ciudad, 10, () => 1);
+    expect(e.colonias![1].alm.comida).toBeGreaterThan(0);
+  });
+  it('sin comida los colonos vuelven a la capital; sin escolta los bandidos roban', () => {
+    const c = CO.nueva(2), cap = { ...E.nuevaEconomia().rec, comida: 0 };
+    const r = CO.paso(c, 'x', {}, 0, 11, 999, 60, cap, 9999, {}, () => 1);
+    expect(r.vuelven).toBe(1); expect(c.colonos).toBe(1);
+    const d = CO.nueva(0); d.alm = { hierro: 40 };
+    const cap2 = { ...E.nuevaEconomia().rec, hierro: 0 };
+    CO.paso(d, 'x', {}, 0, 10, 10, 100, cap2, 9999, {}, () => 0);
+    expect(cap2.hierro).toBe(20); expect(d.ult!.asalto).toBe(true);
+    const f = CO.nueva(0); f.tropas = CO.ESCOLTA; f.alm = { hierro: 40 };
+    const cap3 = { ...E.nuevaEconomia().rec, hierro: 0 };
+    CO.paso(f, 'x', {}, 0, 5, 5, 100, cap3, 9999, {}, () => 0);
+    expect(cap3.hierro).toBe(40); // con escolta llega todo
+  });
+  it('el convoy de cada era carga más y va más rápido; por camino tarda menos', () => {
+    expect(CO.convoyDe(5).carga).toBeGreaterThan(CO.convoyDe(1).carga);
+    expect(CO.duracion(100, 1, true)).toBeLessThan(CO.duracion(100, 1));
+  });
+});

@@ -44,6 +44,7 @@ import * as MU from './juego/muros';
 import * as LN from './juego/lineas';
 import * as DI from './juego/distritos';
 import * as CF from './juego/confort';
+import * as COL from './juego/colonias';
 import { nombreOfensivo, nombreSustituto } from './red/moderacion';
 import type { Relacion, AccionDip } from './juego/diplomacia';
 import * as CO from './juego/comercio';
@@ -1976,6 +1977,9 @@ function actualizarVial(dt: number) {
   servicioLinea = LN.servicio(estado.eco, cs, { x: c.x, y: c.y }); // v0.74: transporte público
   analisisVial = K.analizar(cs, rectCastillo(c), estado.eco.edificios, E.eraDe(estado.eco), new Set(estado.eco.calzadas ?? []), sinCocheTotal(servicioLinea));
   for (const b of estado.eco.edificios) { b.vial = analisisVial.vial.get(b.id) ?? 1; const n = servicioLinea.viajeros.get(b.id); if (servicioLinea.activa && n) b.vial = LN.vialConLinea(b.vial, b, n); }
+  for (const b of estado.eco.edificios) if (b.colonia !== undefined) b.vial = 1; // v0.78: en la colonia se trabaja a pie de mina
+  rutaConvoy.clear();
+  for (const [id, col] of Object.entries(estado.eco.colonias ?? {})) { const r = analisisVial.rutas.get(+id); col.camino = !!r?.length; if (r?.length) rutaConvoy.set(+id, r); } // v0.78: con camino, el convoy va más rápido
   barraTrazo();
   repartirCiudadanos();
 }
@@ -2261,6 +2265,107 @@ function dibujarLinea() {
       dibujarVehiculo(cx, cy + 6 * q, q * ESCALA_VEHICULO, ie, dir < 0, i + 1 + li * 10, LN.COLORES_LINEA[li]); // v0.75: a escala de las personas y los edificios
     }
   });
+}
+/** v0.78: soldados que van a la guarnición de una colonia (dejan el ejército) o vuelven al castillo. */
+function moverTropas(id: number, n: number) {
+  const col = estado.eco.colonias?.[id], c = estado.ciudad;
+  if (!col || !c) return;
+  if (n > 0) {
+    const libres = estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia && !C.DEFU[u.tipo].vuela && u.tipo !== 'submarino');
+    if (!libres.length) { avisar('No tienes soldados a pie para mandar (entrénalos en el cuartel).'); return; }
+    for (const u of libres.slice(0, n)) { estado.mil.unidades = estado.mil.unidades.filter((x) => x !== u); col.tropas++; (col.tipos ??= []).push(u.tipo); }
+    A.sonar('menu-abrir');
+  } else {
+    for (let i = 0; i < -n && col.tropas > 0; i++) {
+      col.tropas--;
+      const t0 = col.tipos?.pop() as TipoU | undefined, t: TipoU = t0 && C.DEFU[t0] ? t0 : 'lancero';
+      estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'rey', x: c.x + (i % 4) - 1.5, y: c.y + 3, vida: C.DEFU[t].vida, cd: 0, flip: false, paso: 0, golpe: 0 });
+    }
+  }
+}
+const firmaColonia = (id: number) => { const col = estado.eco.colonias?.[id]; return col ? `${col.colonos}:${col.tropas}:${Math.floor(col.viaje)}:${Object.values(col.alm).map((v) => Math.floor(v ?? 0)).join()}:${col.camino}:${E.plazasColonia(estado.eco, id)}` : ''; };
+/** v0.78: panel de la colonia: colonos, guarnición, almacén y convoy. */
+function panelColonia(b: E.Edificio) {
+  const eco = estado.eco, col = eco.colonias?.[b.id], c = estado.ciudad!;
+  if (!col) return '';
+  const era = E.eraDe(eco), cv = COL.convoyDe(era), pl = E.plazasColonia(eco, b.id), pu = E.puestosColonia(eco, b.id);
+  const pc = E.produccionColonias(eco, c).get(b.id) ?? { prod: {}, puntales: 0 };
+  const dur = COL.duracion(Math.hypot(b.x + 1 - c.x, b.y + 1 - c.y), era, col.camino), res = COL.reserva(col, pc.puntales, dur), k = COL.consumo(col, pc.puntales);
+  const ic = (r: string) => E.NOMBRE_RECURSO[r as Recurso] ?? r, lista = (a: COL.Almacen) => (Object.keys(a) as Recurso[]).filter((r) => (a[r] ?? 0) >= 1).map((r) => `${ic(r)} ${Math.floor(a[r]!)}`).join(' · ') || '—';
+  const ida = col.viaje < dur / 2, falta = Math.ceil(ida ? dur / 2 - col.viaje : dur - col.viaje);
+  return `<h4>🏕 Miniciudad minera</h4>
+    <div class="dato">👷 Colonos: <b>${col.colonos}</b> de ${pl} plazas · ${pu} puestos de trabajo · rinden al <b>${Math.round((col.ef ?? 0) * 100)} %</b></div>
+    <div class="dato"><button class="mini" data-acc="colonos" data-n="1">＋1</button> <button class="mini" data-acc="colonos" data-n="5">＋5</button> <button class="mini primario" data-acc="colonos" data-n="justos" title="Manda los colonos justos para cubrir los puestos">Los justos</button> <button class="mini" data-acc="colonos" data-n="-1">－1</button></div>
+    <div class="dato">🛡 Guarnición: <b>${col.tropas}</b> soldados${col.tropas < COL.ESCOLTA ? ` <span style="color:#ffb48a">(con menos de ${COL.ESCOLTA}, los bandidos pueden asaltar el convoy)</span>` : ' · el convoy va escoltado'}</div>
+    <div class="dato"><button class="mini" data-acc="guarnicion" data-n="1">Mandar 1</button> <button class="mini" data-acc="guarnicion" data-n="3">Mandar 3</button> <button class="mini" data-acc="guarnicion" data-n="-1">Traer 1</button></div>
+    <div class="dato">📦 Almacén: ${lista(col.alm)}</div>
+    <div class="dato">⛏ Produce por minuto: ${lista(pc.prod)}</div>
+    <div class="dato">🍞 Gasta por minuto: ${lista(k)} · reserva justa: ${lista(res)}</div>
+    <div class="dato">🚂 ${cv.nombre} (carga ${cv.carga})${col.camino ? ' · por camino, más rápido' : ' · campo a través (un camino hasta el castillo lo acelera)'} · ${ida ? 'va a la colonia' : 'vuelve a la capital'}, llega en ${falta} s</div>
+    ${col.ult ? `<div class="dato">Último viaje → capital: ${lista(col.ult.aCiudad)}${col.ult.asalto ? ' <span style="color:#ff8a7a">(¡asaltado!)</span>' : ''} · → colonia: ${lista(col.ult.aColonia)}</div>` : ''}
+    <p class="nota">Los edificios dentro del círculo de la colonia trabajan con sus colonos y guardan en su almacén. El convoy le deja la comida y la madera justas hasta el siguiente viaje y trae todo lo demás a la capital.</p>`;
+}
+/** v0.78: ruta por camino del convoy de cada colonia (si la hay); si no, va campo a través en línea recta. */
+const rutaConvoy = new Map<number, number[]>();
+/** v0.78: el convoy de cada colonia va y viene a la capital. A la ida lleva sacos de comida y madera; a la vuelta, mineral. */
+function dibujarConvoyes() {
+  const c = estado.ciudad, cols = estado.eco.colonias;
+  if (!c || !cols || cam.s < 0.5) return;
+  const s = cam.s, era = E.eraDe(estado.eco), ie = Math.max(0, Math.min(4, era - 1));
+  for (const b of E.nucleosColonia(estado.eco)) {
+    const col = cols[b.id];
+    if (!col) continue;
+    const ruta = rutaConvoy.get(b.id);
+    const pts: [number, number][] = ruta?.length ? [[c.x, c.y], ...ruta.map((k) => { const [x, y] = K.deClave(k); return [x + 0.5, y + 0.5] as [number, number]; }), [b.x + 1, b.y + 1]] : [[c.x, c.y], [b.x + 1, b.y + 1]];
+    // camino del convoy: línea de puntos suave
+    ctx.save(); ctx.strokeStyle = col.camino ? 'rgba(240,210,140,0.45)' : 'rgba(240,210,140,0.3)'; ctx.lineWidth = Math.max(1, s / 8); ctx.setLineDash([s * 0.3 + 2, s * 0.5 + 3]);
+    ctx.beginPath(); pts.forEach(([x, y], i) => { const [px, py] = aPantalla(cam, x, y); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }); ctx.stroke(); ctx.restore();
+    if (s < 3) continue;
+    const dur = COL.duracion(Math.hypot(b.x + 1 - c.x, b.y + 1 - c.y), era, col.camino), f = Math.min(1, col.viaje / dur);
+    const ida = f < 0.5, g = ida ? f * 2 : 2 - f * 2; // 0 = capital, 1 = colonia
+    // largo del recorrido y punto a esa fracción
+    const L: number[] = [0];
+    for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const d = g * L[L.length - 1];
+    let i = 1;
+    while (i < pts.length - 1 && L[i] < d) i++;
+    const [ax, ay] = pts[i - 1], [bx, by] = pts[i], t = L[i] > L[i - 1] ? (d - L[i - 1]) / (L[i] - L[i - 1]) : 0;
+    const [px, py] = aPantalla(cam, ax + (bx - ax) * t, ay + (by - ay) * t);
+    if (px < -2 * s || py < -2 * s || px > cam.W + 2 * s || py > cam.H + 2 * s) continue;
+    const dx = (bx - ax) * (ida ? 1 : -1);
+    dibujarCarga(px, py + 6 * s / 16, (s / 16) * ESCALA_VEHICULO, ie, dx < 0, b.id, !ida);
+  }
+}
+/** v0.78: vehículo de carga del convoy (24×~16 «píxeles» de q, base en (cx, by)). `mineral` = vuelve cargado a la capital. */
+function dibujarCarga(cx: number, by: number, q: number, ie: number, izq: boolean, id: number, mineral: boolean) {
+  const ox = cx - 13 * q, R = (dx: number, dy: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(ox + (izq ? 26 - dx - w : dx) * q, by + dy * q, w * q, h * q); };
+  const paso = Math.floor(performance.now() / 180 + id) % 2;
+  const ruedas = (xs: number[]) => { for (const x of xs) { R(x, -3, 3, 3, '#2a1a10'); R(x + 1, -2, 1, 1, '#8a8072'); } };
+  const carga = (x: number, w: number, y: number) => { // montón de mineral o sacos de grano y troncos
+    if (mineral) { R(x, y - 3, w, 3, '#6a6460'); R(x + 1, y - 4, w - 3, 1, '#8a8480'); R(x + 2, y - 3, 1, 1, '#c8902c'); R(x + w - 3, y - 2, 1, 1, '#b0b8c0'); }
+    else { R(x, y - 3, 3, 3, '#d8c08a'); R(x + 3, y - 3, 3, 3, '#c8b07a'); R(x + 6, y - 2, w - 6, 2, '#8a5a30'); R(x + 6, y - 3, w - 6, 1, '#b07a44'); }
+  };
+  if (ie === 0) { // carro de lagartos
+    R(17, -5, 7, 3, '#5a9a3a'); R(23, -6, 3, 3, '#6fb04a'); R(25, -6, 1, 1, '#1a1a10'); R(14, -4, 3, 1, '#4a8a2a');
+    R(18 + paso, -2, 1, 2, '#3a6a2a'); R(22 - paso, -2, 1, 2, '#3a6a2a'); R(18, -6, 5, 1, '#8ac860');
+    R(0, -7, 13, 4, '#7a4a24'); R(0, -7, 13, 1, '#a06a3a'); carga(1, 11, -7); ruedas([2, 9]);
+  } else if (ie === 1) { // carromato de caballos (toldo)
+    R(18, -7, 6, 4, '#7a4a28'); R(23, -10, 2, 4, '#7a4a28'); R(24, -10, 2, 2, '#6a3a1e'); R(22, -10, 1, 3, '#2a1a10');
+    R(19 + paso, -3, 1, 3, '#5a3418'); R(23 - paso, -3, 1, 3, '#5a3418');
+    R(0, -7, 16, 4, '#6a4424'); R(1, -14, 14, 7, '#e8dcc0'); R(1, -14, 14, 1, '#c8b896'); for (let x = 3; x < 15; x += 4) R(x, -13, 1, 6, '#c8b896');
+    if (mineral) R(13, -9, 3, 2, '#6a6460'); ruedas([1, 11]);
+  } else if (ie === 2) { // tractor de vapor con remolque
+    R(15, -11, 9, 7, '#3a3c42'); R(16, -10, 6, 3, '#5a5e6a'); R(22, -17, 2, 6, '#2a2c32'); R(21, -18, 4, 1, '#3a3c42'); R(15, -13, 4, 2, '#6a4424');
+    R(17, -5, 5, 5, '#2a1a10'); R(18, -4, 3, 3, '#8a8072'); R(23, -3, 3, 3, '#2a1a10');
+    R(0, -7, 13, 4, '#5a4a3a'); R(13, -5, 2, 1, '#2a2c32'); carga(1, 11, -7); ruedas([2, 9]);
+    humo(ox + (izq ? 26 - 23 : 23) * q, by - 18 * q, q * 16 / TS, id * 5 + 2, '#f4f1ea');
+  } else { // tren minero de vapor / de latón y éter
+    const base = ie === 3 ? '#2a2c32' : '#c8962c', det = ie === 3 ? '#a8322a' : '#d8b040';
+    R(14, -12, 11, 9, base); R(14, -12, 11, 1, det); R(14, -16, 4, 4, base); R(15, -15, 2, 2, '#f0e0a0'); R(22, -18, 2, 6, '#2a2c32'); R(21, -19, 4, 1, '#3a3c42');
+    if (ie === 4) { R(25, -10, 1, 3, '#5fc8f0'); R(18, -8, 2, 2, '#7a5418'); }
+    R(0, -8, 13, 5, ie === 3 ? '#5a4a3a' : '#a87a30'); R(0, -8, 13, 1, det); R(13, -5, 1, 1, '#2a2c32'); carga(1, 11, -8); ruedas([1, 8, 15, 21]);
+    humo(ox + (izq ? 26 - 23 : 23) * q, by - 19 * q, q * 16 / TS, id * 5 + 3, '#f4f1ea');
+  }
 }
 /** Un vehículo de línea mirando a la derecha (o espejado): 24×~16 «píxeles» de q, con la base en (cx, by). */
 function dibujarVehiculo(cx: number, by: number, q: number, ie: number, izq: boolean, id: number, color = '#d8432e') {
@@ -3405,7 +3510,7 @@ function pintarPanel() {
     const d = E.DEF[b.tipo];
     const prod = E.produccionEd(b, E.eraDe(eco)) * ef;
     const sigCoste = b.nivel < E.NIVEL_MAX ? E.costeMejora(b.tipo, b.nivel) : null;
-    firma = `${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}-${b.tipo === 'casa' ? CF.categoria(b) + ':' + CF.objetivo(eco, b) : ''}`;
+    firma = `${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}-${b.tipo === 'casa' ? CF.categoria(b) + ':' + CF.objetivo(eco, b) : ''}-${b.tipo === 'colonia' ? firmaColonia(b.id) : ''}`;
     let cuerpo = '';
     if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado">${textoObra(b.id, b.falta)}</div>${botonesPrioridad(b.prioridad)}`;
     else {
@@ -3445,6 +3550,7 @@ function pintarPanel() {
         ${CF.NECESIDADES.map((n) => `<div class="dato" style="color:${cub[n.id] ? '#9fdc7a' : '#ffb48a'}">${cub[n.id] ? '✔' : '✖'} ${n.nombre} a ${n.radio} casillas</div>`).join('')}
         <p class="nota">Con más necesidades cubiertas cerca, la casa mejora sola poco a poco (hasta Mansión).</p>`;
     }
+    if (b.obra <= 0 && b.tipo === 'colonia') cuerpo += panelColonia(b); // v0.78: miniciudad
     if (b.obra <= 0 && b.tipo === 'herreria') cuerpo += `<div class="dato">Tus tropas y torres pegan <b>+${Math.round((E.bonoAtaque(eco) - 1) * 100)} %</b></div>`;
     if (b.obra <= 0 && b.tipo === 'forja') cuerpo += `<div class="dato">Producción de la ciudad <b>+${Math.round((E.bonoProduccion(eco) - 1) * 100)} %</b></div>`;
     if (b.obra <= 0 && b.tipo === 'torre') cuerpo += `<div class="dato">Alcance <b>${9 + b.nivel} casillas</b> · daño <b>${(8 * (1 + 0.5 * (b.nivel - 1)) * E.bonoAtaque(eco)).toFixed(0)}</b> cada 1,2 s</div>`;
@@ -3468,6 +3574,8 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'trab+': case 'trab-': { if (b) E.asignar(eco, b.id, el.dataset.acc === 'trab+' ? 1 : -1); break; }
     case 'prio': { const p = +el.dataset.p!; if (b) b.prioridad = p === OB.PRIO_NORMAL ? undefined : p; else if (c.mejora) c.mejora.prioridad = p === OB.PRIO_NORMAL ? undefined : p; break; } // v0.70
     case 'repartir': { E.repartirAuto(eco); break; }
+    case 'colonos': { if (b) { const n = el.dataset.n === 'justos' ? COL.colonosJustos(eco.colonias![b.id], E.puestosColonia(eco, b.id), E.plazasColonia(eco, b.id)) : +el.dataset.n!; const q = E.moverColonos(eco, b.id, n); if (!q && n > 0) avisar('No caben más colonos (construye casas en la colonia) o no te quedan ciudadanos.'); } break; } // v0.78
+    case 'guarnicion': { if (b) moverTropas(b.id, +el.dataset.n!); break; }
     case 'tren': { if (b) viajarEnTren(b, +el.dataset.x!, +el.dataset.y!, el.dataset.n ?? '?'); break; }
     case 'investigar': {
       const id = el.dataset.tec as IdTec;
@@ -3879,6 +3987,7 @@ function dibujar() {
   dibujarDistritos();
   dibujarCaminos();
   dibujarLinea();
+  dibujarConvoyes();
   dibujarMuros();
   dibujarPuentes();
   dibujarVias();

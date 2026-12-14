@@ -1,7 +1,7 @@
 # Era de las Guerras — FASES (resumen)
 Una línea por versión, de la más vieja a la más nueva. El detalle de cada versión está en el código y en git
 (`git log`); lo pendiente está en `LEEME_PRIMERO.md` (SIGUIENTE) y en `MAPA_MENTAL.html` (lo que no tiene ✓).
-Actualizado: 14-12-2026 (v0.77).
+Actualizado: 14-12-2026 (v0.78).
 
 ## HECHO (todo publicado)
 - v0.1: Mapa mundial, zoom por niveles, Rey caminando
@@ -66,6 +66,7 @@ Actualizado: 14-12-2026 (v0.77).
 - v0.66: ABISMOS. Grietas negras sin fondo en la tierra volcánica: nadie las cruza a pie (hay que rodearlas o volar).
 - v0.67: HORARIO POR HORAS (Prison Architect). Rejilla de 24 horas que se pinta con un pincel (Dormir, Comida, Trabajo, Ocio) y plantillas; hora de comida y dormir de un tirón afectan al ánimo.
 - v0.72: zonas de viviendas automáticas — DESHECHA: al usuario no le gustó (de Cities Skylines quería transporte y carreteras).
+- v0.78: COLONIA MINERA = MINICIUDAD. Cada colonia tiene sus colonos (se mandan desde la capital; caben 4 + lo que den sus casas), su guarnición de soldados y su almacén. Sus edificios trabajan con sus colonos y guardan allí. Un convoy por era (carro de lagartos, carromato de caballos, tractor de vapor, tren minero de vapor, tren de latón y éter) va y viene: le deja a la colonia la comida y la madera justas hasta el siguiente viaje (con margen) y trae a la capital todo lo que sobra, primero lo más valioso. Con camino hasta el castillo va más rápido. Sin 3 soldados de escolta, los bandidos pueden robar media carga. Si se acaba la comida, los colonos vuelven a la capital.
 - v0.77: DISTRITOS (Cities Skylines). Opción 🗺 Distritos: se pintan barrios (hasta 6, con nombre y color; el nombre se ve en el mapa) y cada uno lleva hasta 2 normas: Gremio de artesanos (+15 % producción, +30 % desgaste), Barrio tranquilo (casas +1 categoría, +2 ánimo, −10 % producción), Impuesto de barrio (+15 % impuestos, −3 ánimo), Calles peatonales (mitad de la gente a pie: menos tráfico, −5 %), Brigada de mantenimiento (−40 % desgaste, −5 %).
 - v0.76: VARIAS LÍNEAS de transporte (hasta 6, cada una con su color en letreros, banderines y recorrido). Con la herramienta de paradas: botones de línea y «＋ Nueva línea». Una línea funciona si para cerca del castillo o comparte parada (a 1 casilla) con otra que funcione: transbordo. Una parada compartida no se paga dos veces.
 - v0.75: transportes A ESCALA (petición del usuario): vehículos ×1,75 (caballos y lagartos como los del mapa, diligencia ≈ ancho de una casa, tranvía algo más) y postes de parada ×1,25.

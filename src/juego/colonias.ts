@@ -1,0 +1,134 @@
+/** v0.78: la colonia minera como miniciudad.
+ *  Cada colonia tiene sus propios colonos (salen de la capital), su guarnición de tropas y su almacén.
+ *  Los edificios dentro de su territorio trabajan con SUS colonos y guardan lo producido en SU almacén.
+ *  Un convoy va y viene a la capital: lleva a la colonia la comida y la madera justas para aguantar hasta
+ *  el siguiente viaje (con un pequeño margen) y trae a la capital todo lo que sobra. */
+import type { Recurso } from './economia';
+
+export type Almacen = Partial<Record<Recurso, number>>;
+export interface Colonia {
+  colonos: number;
+  tropas: number;
+  alm: Almacen;
+  /** segundos desde que salió el convoy de la capital */
+  viaje: number;
+  /** lo que trajo y llevó el último convoy */
+  ult?: { aCiudad: Almacen; aColonia: Almacen; asalto?: boolean };
+  /** segundos acumulados de hambre (cada HAMBRE_T se va un colono o deserta un soldado) */
+  hambre?: number;
+  /** rendimiento de su mano de obra (lo calcula economia.ts) */
+  ef?: number;
+  /** hay camino de la colonia al castillo: el convoy va más rápido (lo pone main.ts) */
+  camino?: boolean;
+  /** tipos de los soldados de la guarnición, para devolverlos a la capital (main.ts) */
+  tipos?: string[];
+}
+
+/** Comida por minuto de cada colono y de cada soldado (igual que en la capital). */
+export const COME_COLONO = 0.5, COME_TROPA = 0.3;
+/** Plazas para colonos que da el núcleo de la colonia (más las casas de su territorio). */
+export const PLAZAS_NUCLEO = 4;
+/** Soldados de escolta para que los bandidos no asalten el convoy. */
+export const ESCOLTA = 3;
+/** Parte de la carga que roban los bandidos en un asalto. */
+export const ROBO = 0.5;
+/** La reserva cubre el viaje de ida y vuelta por este factor (margen para no pasar hambre). */
+export const MARGEN = 1.5;
+/** Mínimo de reserva en minutos (para viajes muy cortos). */
+export const RESERVA_MIN = 1;
+export const HAMBRE_T = 10;
+/** Segundos que tarda en cargar y descargar el convoy. */
+export const CARGA_T = 4;
+
+export interface Convoy { nombre: string; carga: number; vel: number }
+/** Convoy de cada era (siempre steampunk, nunca futurista). `vel` en casillas por segundo. */
+export const CONVOYES: Convoy[] = [
+  { nombre: 'Carro de lagartos', carga: 60, vel: 2 },
+  { nombre: 'Carromato de caballos', carga: 100, vel: 2.8 },
+  { nombre: 'Tractor de vapor con remolques', carga: 160, vel: 3.5 },
+  { nombre: 'Tren minero de vapor', carga: 250, vel: 4.5 },
+  { nombre: 'Tren de latón y éter', carga: 360, vel: 5.5 },
+];
+export const convoyDe = (era: number) => CONVOYES[Math.max(0, Math.min(CONVOYES.length - 1, era - 1))];
+/** Por camino el convoy va más rápido. */
+export const BONO_CAMINO = 1.6;
+
+export const nueva = (colonos = 0): Colonia => ({ colonos, tropas: 0, alm: {}, viaje: 0 });
+
+/** Duración de un viaje completo (ida, vuelta y carga) en segundos. */
+export const duracion = (dist: number, era: number, camino = false) => (2 * dist) / (convoyDe(era).vel * (camino ? BONO_CAMINO : 1)) + 2 * CARGA_T;
+
+/** Lo que consume la colonia por minuto: comida de colonos y tropas, y madera de puntales de sus minas. */
+export function consumo(c: Colonia, puntales: number): Almacen {
+  return { comida: c.colonos * COME_COLONO + c.tropas * COME_TROPA, madera: puntales };
+}
+
+/** Reserva justa: lo que se come hasta que vuelva el convoy, con margen. */
+export function reserva(c: Colonia, puntales: number, durSeg: number): Almacen {
+  const min = Math.max(RESERVA_MIN, (durSeg / 60) * MARGEN), k = consumo(c, puntales), o: Almacen = {};
+  for (const r of Object.keys(k) as Recurso[]) if ((k[r] ?? 0) > 0) o[r] = Math.ceil((k[r] ?? 0) * min);
+  return o;
+}
+
+/** Rendimiento de la mano de obra de la colonia: colonos / puestos de sus edificios. */
+export const manoObra = (colonos: number, puestos: number) => (puestos <= 0 ? 1 : Math.max(0, Math.min(1, colonos / puestos)));
+
+const suma = (a: Almacen) => Object.values(a).reduce((s, v) => s + (v ?? 0), 0);
+
+/** Calcula el intercambio de un convoy.
+ *  - A la colonia: lo que le falta para tener la reserva justa (si la capital lo tiene).
+ *  - A la capital: todo lo que pase de la reserva. Primero lo más valioso (`valor`), hasta llenar el convoy. */
+export function intercambio(c: Colonia, res: Almacen, capital: Partial<Record<Recurso, number>>, carga: number, valor: Partial<Record<Recurso, number>> = {}) {
+  const aColonia: Almacen = {}, aCiudad: Almacen = {};
+  let hueco = carga;
+  for (const r of Object.keys(res) as Recurso[]) {
+    const falta = Math.max(0, (res[r] ?? 0) - (c.alm[r] ?? 0)), q = Math.floor(Math.min(falta, capital[r] ?? 0, hueco));
+    if (q > 0) { aColonia[r] = q; hueco -= q; }
+  }
+  hueco = carga;
+  const sobras = (Object.keys(c.alm) as Recurso[]).map((r) => [r, Math.floor((c.alm[r] ?? 0) - (res[r] ?? 0))] as const).filter(([, v]) => v > 0)
+    .sort((a, b) => (valor[b[0]] ?? 1) - (valor[a[0]] ?? 1));
+  for (const [r, v] of sobras) { const q = Math.min(v, hueco); if (q > 0) { aCiudad[r] = q; hueco -= q; } }
+  return { aColonia, aCiudad };
+}
+
+/** Avanza la colonia dt segundos: guarda lo producido, consume, pasa hambre y mueve el convoy.
+ *  `prod` = unidades por minuto que producen sus edificios. `capital` = recursos de la capital (se modifican).
+ *  Devuelve avisos y los colonos que vuelven a la capital (por hambre). */
+export function paso(c: Colonia, nombre: string, prod: Almacen, puntales: number, dt: number, durSeg: number, carga: number,
+  capital: Record<Recurso, number>, capMax: number, valor: Partial<Record<Recurso, number>>, azar: () => number) {
+  const avisos: string[] = [];
+  let vuelven = 0;
+  for (const r of Object.keys(prod) as Recurso[]) c.alm[r] = (c.alm[r] ?? 0) + ((prod[r] ?? 0) * dt) / 60;
+  const k = consumo(c, puntales);
+  for (const r of Object.keys(k) as Recurso[]) c.alm[r] = Math.max(0, (c.alm[r] ?? 0) - ((k[r] ?? 0) * dt) / 60);
+  // hambre: si no queda comida, cada HAMBRE_T segundos vuelve un colono a la capital (o deserta un soldado)
+  if ((k.comida ?? 0) > 0 && (c.alm.comida ?? 0) <= 0) {
+    c.hambre = (c.hambre ?? 0) + dt;
+    if (c.hambre >= HAMBRE_T) {
+      c.hambre = 0;
+      if (c.colonos > 0) { c.colonos--; vuelven++; avisos.push(`🍞 ¡Hambre en ${nombre}! Un colono vuelve a la capital.`); }
+      else if (c.tropas > 0) { c.tropas--; c.tipos?.pop(); avisos.push(`🍞 ¡Hambre en ${nombre}! Un soldado de la guarnición deserta.`); }
+    }
+  } else c.hambre = 0;
+  // convoy: al completar el viaje se hace el intercambio
+  c.viaje += dt;
+  if (c.viaje >= durSeg) {
+    c.viaje = 0;
+    const res = reserva(c, puntales, durSeg), x = intercambio(c, res, capital, carga, valor);
+    // la carga sale del almacén de la colonia; si no hay escolta suficiente, los bandidos pueden robar parte por el camino
+    for (const r of Object.keys(x.aCiudad) as Recurso[]) c.alm[r] = (c.alm[r] ?? 0) - (x.aCiudad[r] ?? 0);
+    const asalto = c.tropas < ESCOLTA && suma(x.aCiudad) > 0 && azar() < 0.4 * (1 - c.tropas / ESCOLTA);
+    if (asalto) {
+      for (const r of Object.keys(x.aCiudad) as Recurso[]) x.aCiudad[r] = Math.floor((x.aCiudad[r] ?? 0) * (1 - ROBO));
+      avisos.push(`🗡 ¡Bandidos asaltan el convoy de ${nombre}! Roban la mitad de la carga. Deja al menos ${ESCOLTA} soldados de escolta.`);
+    }
+    for (const r of Object.keys(x.aColonia) as Recurso[]) { capital[r] -= x.aColonia[r] ?? 0; c.alm[r] = (c.alm[r] ?? 0) + (x.aColonia[r] ?? 0); }
+    for (const r of Object.keys(x.aCiudad) as Recurso[]) capital[r] = r === 'oro' ? capital[r] + (x.aCiudad[r] ?? 0) : Math.min(Math.max(capMax, capital[r]), capital[r] + (x.aCiudad[r] ?? 0));
+    c.ult = { ...x, asalto };
+  }
+  return { avisos, vuelven };
+}
+
+/** Colonos que hay que enviar para cubrir justo los puestos de trabajo (sin pasarse de las plazas). */
+export const colonosJustos = (c: Colonia, puestos: number, plazas: number) => Math.max(0, Math.min(plazas, puestos) - c.colonos);

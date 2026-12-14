@@ -7,6 +7,7 @@ import { ganaderia } from './fauna';
 import * as MN from './minas';
 import * as CF from './confort';
 import * as DI from './distritos';
+import * as CO from './colonias';
 import type { Investigacion, IdTec } from './tecnologia';
 
 export type Recurso = 'comida' | 'madera' | 'piedra' | 'hierro' | 'carbon' | 'cobre' | 'laton' | 'acero' | 'eter' | 'oro';
@@ -223,7 +224,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   observatorio: { nombre: 'Observatorio', desc: 'Telescopio de latón: investigación +25 % por nivel y en el minimapa ves tesoros de isla y santuarios de éter.', coste: { piedra: 400, hierro: 200, laton: 120, oro: 600 }, obra: 30, trabajadores: 2, era: 4, unico: true },
   cochera: { nombre: 'Cochera de transporte', desc: 'Lleva lo producido a los almacenes. Según la era usa porteadores, carretas con animales, carros de vapor, camiones o carruajes de vapor de latón: los edificios lejanos rinden más. Con más niveles, aún más lejos.', coste: { madera: 120, piedra: 60, oro: 60 }, obra: 16, trabajadores: 2 },
   teatro: { nombre: 'Teatro', desc: 'Escenario para las fiestas de la tarde: alegra a los vecinos y las fiestas dan más oro. Cambia con cada era.', coste: { piedra: 200, madera: 120, oro: 150 }, obra: 22, trabajadores: 2, unico: true },
-  colonia: { nombre: 'Colonia', desc: 'Núcleo de un mini pueblo lejos de tu ciudad (a más de 25 casillas del castillo). Crea un pequeño territorio propio donde puedes poner casas, almacén, granjas… Sin una colonia con al menos 3 casas no puedes poner minas fuera de tu territorio.', coste: { madera: 200, piedra: 100, oro: 120 }, obra: 20, trabajadores: 0 },
+  colonia: { nombre: 'Colonia', desc: 'Núcleo de una miniciudad lejos de tu ciudad (a más de 25 casillas del castillo). Crea un pequeño territorio propio donde puedes poner casas, almacén, granjas, minas… Sus edificios trabajan con los colonos que mandes y guardan en su propio almacén; un convoy le lleva la comida y la madera justas y trae lo demás a la capital. Sin una colonia con al menos 3 casas no puedes poner minas fuera de tu territorio.', coste: { madera: 200, piedra: 100, oro: 120 }, obra: 20, trabajadores: 0 },
   mina_yac: { nombre: 'Mina de extracción', desc: 'Se construye junto a un yacimiento descubierto (¡puede estar lejos de tu ciudad!). Extrae su mineral hasta agotarlo. Gasta madera en puntales, y puede haber derrumbes. Cuanto más lejos del almacén, más necesitas caminos y cochera.', coste: { madera: 150, piedra: 60, oro: 80 }, obra: 18, trabajadores: 5 },
   bomberos: { nombre: 'Parque de bomberos', desc: 'Apaga los incendios de los edificios a su alrededor. Sin bomberos, el fuego puede destruir tu ciudad. Cambia con cada era.', coste: { madera: 100, piedra: 80, oro: 60 }, obra: 14, trabajadores: 3 },
   comisaria: { nombre: 'Comisaría', desc: 'Policías que patrullan y detienen delincuentes: baja la delincuencia y cobran multas. Cambia con cada era.', coste: { madera: 80, piedra: 100, oro: 100 }, obra: 16, trabajadores: 3 },
@@ -254,13 +255,13 @@ export const DEF: Record<TipoEd, DefEd> = {
 export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio', 'domador', 'establo', 'corral', 'nido_dragones', 'trono', 'puesto'];
 export const NIVEL_MAX = 3;
 
-export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: veta que explota una mina de extracción */ yac?: { clave: string; kind: string; riq: number; x: number; y: number }; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number; /** v0.45: materiales que aún tienen que llevar los obreros (obras.ts) */ falta?: Partial<Record<Recurso, number>>; /** v0.51: s hasta el próximo barco/tren mercante (mercantes.ts) */ llegada?: number; /** v0.53: desgaste 0-100 (mantenimiento.ts) */ desgaste?: number; /** v0.53: reparación en marcha: materiales por llevar y s de trabajo */ repara?: { falta?: Partial<Record<Recurso, number>>; t: number }; /** v0.47: producción esperando en la puerta a un transportista */ stock?: number; /** v0.55: casillas con vegetación que quedan por despejar antes de la obra, y s de trabajo acumulado */ despejar?: [number, number][]; limpia?: number; /** v0.70: prioridad de la obra (obras.ts): 0 pausa · 1 baja · 2 normal · 3 alta */ prioridad?: number; /** v0.71: categoría de la casa, 0-4 con decimales (confort.ts) */ confort?: number; /** v0.77: multiplicador de producción por las normas de su distrito (lo pone simular) */ normaProd?: number }
+export interface Edificio { /** v0.78: id de la colonia a la que pertenece (lo pone `marcarColonias`; sin definir = capital) */ colonia?: number; id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: veta que explota una mina de extracción */ yac?: { clave: string; kind: string; riq: number; x: number; y: number }; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number; /** v0.45: materiales que aún tienen que llevar los obreros (obras.ts) */ falta?: Partial<Record<Recurso, number>>; /** v0.51: s hasta el próximo barco/tren mercante (mercantes.ts) */ llegada?: number; /** v0.53: desgaste 0-100 (mantenimiento.ts) */ desgaste?: number; /** v0.53: reparación en marcha: materiales por llevar y s de trabajo */ repara?: { falta?: Partial<Record<Recurso, number>>; t: number }; /** v0.47: producción esperando en la puerta a un transportista */ stock?: number; /** v0.55: casillas con vegetación que quedan por despejar antes de la obra, y s de trabajo acumulado */ despejar?: [number, number][]; limpia?: number; /** v0.70: prioridad de la obra (obras.ts): 0 pausa · 1 baja · 2 normal · 3 alta */ prioridad?: number; /** v0.71: categoría de la casa, 0-4 con decimales (confort.ts) */ confort?: number; /** v0.77: multiplicador de producción por las normas de su distrito (lo pone simular) */ normaProd?: number }
 /** v0.47: un transportista: recoge lo producido en la puerta de los edificios y lo lleva al almacén. */
 export interface Transportista { id: number; x: number; y: number; estado: 'libre' | 'va' | 'vuelve'; obj?: number; carga?: { r: Recurso; n: number }; ruta?: [number, number][]; ri?: number; /** edificios a los que no sabe llegar (no hay camino por tierra) */ noLlega?: number[] }
 /** v0.45: un obrero de la ciudad (obras.ts): carga materiales, los lleva a la obra y construye. */
 export interface Obrero { id: number; x: number; y: number; estado: 'libre' | 'lleva' | 'va' | 'obra' | 'vuelve'; obj?: number; carga?: Partial<Record<Recurso, number>>; /** v0.47: camino por tierra (andar.ts) */ ruta?: [number, number][]; ri?: number; dest?: string; noLlega?: number[] }
 export interface Ciudad { nombre: string; x: number; y: number; radio: number; nivel: number; /** v0.45: mejora del castillo en obras (materiales por llevar y tiempo) */ mejora?: { falta?: Partial<Record<Recurso, number>>; obra: number; obraTotal: number; prioridad?: number } }
-export interface Economia { rec: Record<Recurso, number>; poblacion: number; edificios: Edificio[]; sigId: number; crece: number; soldados?: number; fieras?: number; era?: number; /** casillas de camino (claves de caminos.ts) */ caminos?: number[]; /** v0.24: puentes y túneles (claves) */ puentes?: number[]; /** v0.24: vías de tren a otras ciudades */ vias?: { x: number; y: number; nombre: string }[]; /** v0.21: árbol tecnológico */ tec?: Investigacion; /** v0.26b: reliquias conseguidas */ reliquias?: string[]; /** v1.4: ajuste de ánimo (horario, hambre, religión…) y multiplicador de producción; los pone main.ts */ ajusteAnimo?: number; carneMult?: number; /** dogmas: bonos de oro, comida y consumo (0 = sin cambio) */ oroMult?: number; /** v1.4: edificios en llamas (no producen) */ fuegos?: number[]; /** v1.5: mineros con pico adecuado por mina (lo pone main.ts); sin definir = sin límite */ picosMin?: Record<number, number>; ataqueMult?: number; comidaMult?: number; consumoMult?: number; prodMult?: number; /** v0.45: obreros (sin definir = las obras avanzan solas, como antes: tests y simulaciones) */ obreros?: Obrero[]; /** v0.47: la producción la llevan transportistas (sin definir = va directa al almacén, como antes) */ porteo?: boolean; transportistas?: Transportista[]; /** v0.68: muros a tramos y puertas (muros.ts) */ muros?: import('./muros').Muro[]; /** v0.73: casillas de camino que son calzada principal (caminos.ts) */ calzadas?: number[]; /** v0.74: paradas de la línea de transporte público, en orden (lineas.ts) */ paradas?: number[]; /** v0.76: líneas de transporte (cada una, sus paradas en orden) */ lineas?: number[][]; /** v0.77: distritos con normas (distritos.ts) */ distritos?: import('./distritos').Distrito[] }
+export interface Economia { rec: Record<Recurso, number>; poblacion: number; edificios: Edificio[]; sigId: number; crece: number; soldados?: number; fieras?: number; era?: number; /** casillas de camino (claves de caminos.ts) */ caminos?: number[]; /** v0.24: puentes y túneles (claves) */ puentes?: number[]; /** v0.24: vías de tren a otras ciudades */ vias?: { x: number; y: number; nombre: string }[]; /** v0.21: árbol tecnológico */ tec?: Investigacion; /** v0.26b: reliquias conseguidas */ reliquias?: string[]; /** v1.4: ajuste de ánimo (horario, hambre, religión…) y multiplicador de producción; los pone main.ts */ ajusteAnimo?: number; carneMult?: number; /** dogmas: bonos de oro, comida y consumo (0 = sin cambio) */ oroMult?: number; /** v1.4: edificios en llamas (no producen) */ fuegos?: number[]; /** v1.5: mineros con pico adecuado por mina (lo pone main.ts); sin definir = sin límite */ picosMin?: Record<number, number>; ataqueMult?: number; comidaMult?: number; consumoMult?: number; prodMult?: number; /** v0.45: obreros (sin definir = las obras avanzan solas, como antes: tests y simulaciones) */ obreros?: Obrero[]; /** v0.47: la producción la llevan transportistas (sin definir = va directa al almacén, como antes) */ porteo?: boolean; transportistas?: Transportista[]; /** v0.68: muros a tramos y puertas (muros.ts) */ muros?: import('./muros').Muro[]; /** v0.73: casillas de camino que son calzada principal (caminos.ts) */ calzadas?: number[]; /** v0.74: paradas de la línea de transporte público, en orden (lineas.ts) */ paradas?: number[]; /** v0.76: líneas de transporte (cada una, sus paradas en orden) */ lineas?: number[][]; /** v0.77: distritos con normas (distritos.ts) */ distritos?: import('./distritos').Distrito[]; /** v0.78: colonias mineras como miniciudades, por id del núcleo (colonias.ts) */ colonias?: Record<number, CO.Colonia> }
 
 /** v1.8: el castillo tiene 15 niveles: 3 por era, cada uno con su aspecto. Pedir materiales de varias cadenas (minas, fundición,
  *  latonería, éter…) y edificios concretos obliga a desarrollar la ciudad entre mejora y mejora. */
@@ -316,12 +317,12 @@ export function capacidad(e: Economia, ciudad: Ciudad) {
 }
 export function vivienda(e: Economia, ciudad: Ciudad) {
   let v = CASTILLO[ciudad.nivel - 1].vivienda;
-  for (const b of e.edificios) if (activo(b) && DEF[b.tipo].vivienda) v += DEF[b.tipo].vivienda! * b.nivel;
+  for (const b of e.edificios) if (activo(b) && DEF[b.tipo].vivienda && b.colonia === undefined) v += DEF[b.tipo].vivienda! * b.nivel; // v0.78: las casas de las colonias son de los colonos
   return v + CF.viviendaExtra(e); // v0.71: casas acomodadas y mansiones
 }
 export function trabajadoresNecesarios(e: Economia) {
   let n = 0;
-  for (const b of e.edificios) if (activo(b)) n += Math.round(DEF[b.tipo].trabajadores * (1 + 0.5 * (b.nivel - 1)));
+  for (const b of e.edificios) if (activo(b) && b.colonia === undefined) n += Math.round(DEF[b.tipo].trabajadores * (1 + 0.5 * (b.nivel - 1)));
   return n;
 }
 /** Fracción de los puestos de trabajo cubiertos (todos los edificios comparten la mano de obra). */
@@ -340,6 +341,7 @@ export const trabajadoresTotales = (e: Economia) => Math.max(0, Math.floor(e.pob
 export const libres = (e: Economia) => Math.max(0, trabajadoresTotales(e) - asignados(e));
 /** Rendimiento por mano de obra de un edificio: con asignación manual, sus propios trabajadores; si no, el reparto global antiguo. */
 export function efEd(e: Economia, b: Edificio) {
+  if (b.colonia !== undefined) return e.colonias?.[b.colonia]?.ef ?? 0; // v0.78: en la colonia trabajan sus colonos
   if (b.asig === undefined) return eficiencia(e);
   const n = puestos(b);
   return n === 0 ? 1 : Math.min(1, b.asig / n);
@@ -347,7 +349,7 @@ export function efEd(e: Economia, b: Edificio) {
 /** Cambia los trabajadores de un edificio (sin pasarse de sus puestos ni de los ciudadanos libres). Devuelve true si cambió. */
 export function asignar(e: Economia, id: number, delta: number) {
   const b = e.edificios.find((x) => x.id === id);
-  if (!b) return false;
+  if (!b || b.colonia !== undefined) return false;
   const a = b.asig ?? 0, n = Math.max(0, Math.min(puestos(b), a + delta, a + libres(e)));
   if (n === a) return false;
   b.asig = n;
@@ -360,7 +362,7 @@ export function ajustarAsignacion(e: Economia) {
 }
 /** Reparte a los ciudadanos libres entre los edificios: primero comida, luego lo demás. */
 export function repartirAuto(e: Economia) {
-  const orden = e.edificios.filter((b) => activo(b) && puestos(b) > 0).sort((a, b) => (DEF[b.tipo].produce?.r === 'comida' ? 1 : 0) - (DEF[a.tipo].produce?.r === 'comida' ? 1 : 0));
+  const orden = e.edificios.filter((b) => activo(b) && puestos(b) > 0 && b.colonia === undefined).sort((a, b) => (DEF[b.tipo].produce?.r === 'comida' ? 1 : 0) - (DEF[a.tipo].produce?.r === 'comida' ? 1 : 0));
   for (const b of orden) { b.asig = b.asig ?? 0; const q = Math.min(libres(e), puestos(b) - b.asig); if (q > 0) b.asig += q; }
 }
 /** Casillas hasta el almacén (o castillo) más cercano. */
@@ -371,7 +373,7 @@ export function distAlmacen(e: Economia, ciudad: Ciudad, b: Edificio) {
 }
 /** Los porteadores tardan más si el almacén queda lejos (los caminos conectados alargan el alcance). Entre 0.5 y 1. */
 export function logistica(e: Economia, ciudad: Ciudad, b: Edificio) {
-  if (b.asig === undefined || !(DEF[b.tipo].produce || b.yac)) return 1;
+  if (b.asig === undefined || b.colonia !== undefined || !(DEF[b.tipo].produce || b.yac)) return 1;
   if (e.porteo) return 1; // v0.47: con transportistas de verdad la distancia ya se nota en el viaje
   // v1.4: la cochera (carretas, vapor, camiones…) alarga el alcance según la era y su nivel
   const co = e.edificios.filter((o) => o.tipo === 'cochera' && activo(o)).reduce((m, o) => Math.max(m, o.nivel), 0);
@@ -492,10 +494,10 @@ export const desgasteF = (b: Edificio) => 1 - 0.4 * Math.max(0, Math.min(1, ((b.
 function prodBruta(e: Economia, ciudad: Ciudad, b: Edificio, ef: number, bono: number): { r: Recurso; v: number } | null {
   if (e.fuegos?.includes(b.id)) return null;
   const p = DEF[b.tipo].produce;
-  if (p) return { r: p.r, v: desgasteF(b) * produccionEd(b, eraDe(e)) * (b.asig === undefined ? ef : efEd(e, b) * logistica(e, ciudad, b)) * (bono + TC.bonoRecurso(e, p.r) + (p.r === 'comida' && reliq(e, 'cuerno_abundancia') ? 0.15 : 0)) };
+  if (p) return { r: p.r, v: desgasteF(b) * produccionEd(b, eraDe(e)) * (b.colonia !== undefined ? efEd(e, b) : b.asig === undefined ? ef : efEd(e, b) * logistica(e, ciudad, b)) * (bono + TC.bonoRecurso(e, p.r) + (p.r === 'comida' && reliq(e, 'cuerno_abundancia') ? 0.15 : 0)) };
   if (b.yac && activo(b)) {
-    const v = b.yac as unknown as MN.VetaMina, pm = MN.produccionMina(b.nivel, v, eraDe(e)) * (e.rec.madera > 0 ? 1 : 0.5);
-    return { r: MN.recursoDe(v.kind), v: desgasteF(b) * MN.multDe(v.kind) * pm * (b.asig === undefined ? ef : efEd(e, b) * logistica(e, ciudad, b)) * (bono + TC.bonoRecurso(e, MN.recursoDe(v.kind))) * (TC.tiene(e, 'taladros') ? 1.25 : 1) * MN.fraccionPicos(e.picosMin, b.id, b.asig) };
+    const v = b.yac as unknown as MN.VetaMina, pm = MN.produccionMina(b.nivel, v, eraDe(e)) * ((b.colonia !== undefined ? e.colonias?.[b.colonia]?.alm.madera ?? 0 : e.rec.madera) > 0 ? 1 : 0.5);
+    return { r: MN.recursoDe(v.kind), v: desgasteF(b) * MN.multDe(v.kind) * pm * (b.colonia !== undefined ? efEd(e, b) : b.asig === undefined ? ef : efEd(e, b) * logistica(e, ciudad, b)) * (bono + TC.bonoRecurso(e, MN.recursoDe(v.kind))) * (TC.tiene(e, 'taladros') ? 1.25 : 1) * MN.fraccionPicos(e.picosMin, b.id, b.asig) };
   }
   return null;
 }
@@ -507,7 +509,7 @@ export function produccionPorEdificio(e: Economia, ciudad: Ciudad): Map<number, 
   for (const b of e.edificios) if (b.tipo === 'fundicion' && activo(b)) fundi += b.nivel;
   const pm = e.prodMult ?? 1;
   for (const b of e.edificios) {
-    if (b.tipo === 'fabrica') continue; // la fábrica transforma (sin carbón gasta hierro): se queda en el cálculo general
+    if (b.tipo === 'fabrica' || b.colonia !== undefined) continue; // la fábrica transforma (sin carbón gasta hierro): se queda en el cálculo general
     const pr = prodBruta(e, ciudad, b, ef, bono);
     if (!pr || pr.v <= 0) continue;
     let v = pr.v * (pr.r !== 'oro' ? pm : 1);
@@ -517,6 +519,77 @@ export function produccionPorEdificio(e: Economia, ciudad: Ciudad): Map<number, 
   }
   return m;
 }
+/** v0.78: lo que produce cada colonia por minuto (va a su almacén) y la madera de puntales que gastan sus minas. */
+export function produccionColonias(e: Economia, ciudad: Ciudad): Map<number, { prod: CO.Almacen; puntales: number }> {
+  const m = new Map<number, { prod: CO.Almacen; puntales: number }>();
+  if (!e.colonias) return m;
+  const ef = eficiencia(e), bono = bonoBase(e), pm = e.prodMult ?? 1;
+  for (const b of e.edificios) {
+    if (b.colonia === undefined) continue;
+    let o = m.get(b.colonia);
+    if (!o) m.set(b.colonia, (o = { prod: {}, puntales: 0 }));
+    if (b.yac && activo(b) && !e.fuegos?.includes(b.id)) o.puntales += MN.puntales(b.nivel);
+    const pr = prodBruta(e, ciudad, b, ef, bono);
+    if (!pr || pr.v <= 0) continue;
+    let v = pr.v * (pr.r !== 'oro' ? pm : 1);
+    if (pr.r === 'comida') v *= climaComida * (1 + (e.comidaMult ?? 0));
+    o.prod[pr.r] = (o.prod[pr.r] ?? 0) + v;
+  }
+  return m;
+}
+/** v0.78: radio del territorio de una colonia (crece con la era). */
+export const radioColonia = (e: Economia) => valorEra('colonia', eraDe(e));
+/** v0.78: núcleos de colonia terminados. */
+export const nucleosColonia = (e: Economia) => e.edificios.filter((b) => b.tipo === 'colonia' && b.obra <= 0);
+/** v0.78: plazas para colonos (núcleo + casas de su territorio) y puestos de trabajo de una colonia. */
+export function plazasColonia(e: Economia, id: number) {
+  let v = CO.PLAZAS_NUCLEO;
+  for (const b of e.edificios) if (b.colonia === id && activo(b) && DEF[b.tipo].vivienda) v += DEF[b.tipo].vivienda! * b.nivel;
+  return v;
+}
+export const puestosColonia = (e: Economia, id: number) => e.edificios.reduce((a, b) => a + (b.colonia === id && activo(b) ? puestos(b) : 0), 0);
+/** v0.78: marca qué edificios pertenecen a cada colonia y crea su estado. En partidas antiguas, las colonias que ya
+ *  existían reciben gratis los colonos justos para sus puestos (para que sus minas no se paren de golpe). */
+export function marcarColonias(e: Economia, ciudad?: Ciudad) {
+  const cols = nucleosColonia(e);
+  if (!cols.length && !e.colonias) { for (const b of e.edificios) b.colonia = undefined; return; }
+  const rc = radioColonia(e);
+  for (const b of e.edificios) {
+    b.colonia = undefined;
+    if (b.tipo === 'colonia' || (ciudad && Math.hypot(b.x - ciudad.x, b.y - ciudad.y) <= ciudad.radio)) continue; // lo que está en el territorio del castillo es de la capital
+    for (const c of cols) if (Math.hypot(b.x - c.x, b.y - c.y) <= rc) { b.colonia = c.id; break; }
+  }
+  const primera = !e.colonias;
+  e.colonias ??= {};
+  for (const c of cols) if (!e.colonias[c.id]) e.colonias[c.id] = CO.nueva(primera ? Math.min(plazasColonia(e, c.id), puestosColonia(e, c.id)) : 0);
+  for (const id of Object.keys(e.colonias)) if (!cols.some((c) => c.id === +id)) { e.poblacion += e.colonias[+id].colonos; delete e.colonias[+id]; } // colonia derribada: vuelven a casa
+  for (const c of cols) { const col = e.colonias[c.id]; col.ef = CO.manoObra(col.colonos, puestosColonia(e, c.id)); }
+}
+/** v0.78: manda colonos de la capital a una colonia (n < 0 los hace volver). Devuelve cuántos se han movido. */
+export function moverColonos(e: Economia, id: number, n: number) {
+  const col = e.colonias?.[id];
+  if (!col) return 0;
+  const q = n > 0 ? Math.max(0, Math.min(n, Math.floor(e.poblacion) - 1, plazasColonia(e, id) - col.colonos)) : -Math.min(-n, col.colonos);
+  col.colonos += q; e.poblacion -= q;
+  col.ef = CO.manoObra(col.colonos, puestosColonia(e, id));
+  if (q > 0) ajustarAsignacion(e);
+  return q;
+}
+/** v0.78: avanza las colonias: producción, consumo, hambre y convoy con la capital. */
+export function simularColonias(e: Economia, ciudad: Ciudad, dt: number, azar: () => number = Math.random): string[] {
+  if (!e.colonias) return [];
+  const av: string[] = [], pc = produccionColonias(e, ciudad), cap = capacidad(e, ciudad), era = eraDe(e), cv = CO.convoyDe(era);
+  nucleosColonia(e).forEach((c, i) => {
+    const col = e.colonias![c.id];
+    if (!col) return;
+    const p = pc.get(c.id) ?? { prod: {}, puntales: 0 };
+    const dur = CO.duracion(Math.hypot(c.x + 1 - ciudad.x, c.y + 1 - ciudad.y), era, col.camino);
+    const r = CO.paso(col, `la colonia ${i + 1}`, p.prod, p.puntales, dt, dur, cv.carga, e.rec, cap, PRECIO, azar);
+    e.poblacion += r.vuelven;
+    av.push(...r.avisos);
+  });
+  return av;
+}
 /** v0.47: cuánto cabe en la puerta de un edificio antes de que deje de producir (si nadie lo recoge). */
 export const stockMax = (b: Edificio) => 60 * b.nivel;
 /** Variación neta por minuto de cada recurso. */
@@ -525,6 +598,7 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
   const ef = eficiencia(e), bono = bonoBase(e);
   let banco = 0, fundi = 0;
   for (const b of e.edificios) {
+    if (b.colonia !== undefined) continue; // v0.78: lo de las colonias va a su propio almacén
     const pr = prodBruta(e, ciudad, b, ef, bono);
     if (pr) t[pr.r] += pr.v;
     if (b.yac && activo(b) && !e.fuegos?.includes(b.id)) t.madera -= MN.puntales(b.nivel); // v1.4: mina de extracción
@@ -611,6 +685,7 @@ export function materiales(c: Coste): Partial<Record<Recurso, number>> | undefin
 export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   const avisos: string[] = CF.actualizar(e, dt); // v0.71: las casas suben o bajan de categoría
   for (const b of e.edificios) b.normaProd = e.distritos?.length ? DI.multProd(e, b) : undefined; // v0.77: normas de distrito
+  marcarColonias(e, ciudad); // v0.78: qué edificios son de cada colonia
   for (const r of RECURSOS) if (!(e.rec[r] >= 0)) e.rec[r] = 0; // partidas antiguas: recursos nuevos a 0
   for (const b of e.edificios) if (b.obra <= 0 && b.despejar) { for (const [x, y] of b.despejar) despejar(x, y); b.despejar = undefined; b.limpia = undefined; } // terminado de golpe (trucos)
   for (const b of e.edificios)
@@ -647,6 +722,7 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
     const v = e.rec[r] + (t[r] * dt) / 60;
     e.rec[r] = r === 'oro' ? Math.max(0, v) : Math.max(0, Math.min(Math.max(cap, e.rec[r]), v));
   }
+  avisos.push(...simularColonias(e, ciudad, dt)); // v0.78: colonias y convoyes
   // población: crece si hay casa y comida; se marcha si hay hambre
   const viv = vivienda(e, ciudad);
   e.crece += dt;
