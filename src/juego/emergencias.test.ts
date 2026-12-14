@@ -5,6 +5,13 @@ const eco = () => { const e = E.nuevaEconomia(); e.poblacion = 30; e.rec.comida 
 const ed = (e: E.Economia, tipo: E.TipoEd, x = 0, y = 0, nivel = 1) => { const b: E.Edificio = { id: e.sigId++, tipo, x, y, nivel, obra: 0, obraTotal: 1, factor: 1 }; e.edificios.push(b); return b; };
 const nunca = () => 0.999, siempre = () => 0;
 describe('incendios', () => {
+  it('v0.99.4: sin poder construir bomberos no prende ningún incendio', () => {
+    const e = eco(), em = EM.nuevasEmergencias(); ed(e, 'casa'); ed(e, 'herreria', 3, 0);
+    EM.tick(em, e, 80, true, 600, siempre, false);
+    expect(em.incendios.length).toBe(0);
+    EM.tick(em, e, 80, true, 1, siempre, true);
+    expect(em.incendios.length).toBeGreaterThan(0);
+  });
   it('sin bomberos el fuego crece hasta quemar el edificio', () => {
     const e = eco(), em = EM.nuevasEmergencias(), c = ed(e, 'casa');
     em.incendios.push({ ed: c.id, f: 20 });

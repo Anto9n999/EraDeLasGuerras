@@ -37,7 +37,9 @@ export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
   {
     const lleno = pob >= viv;
     out.push(lleno
-      ? { id: 'vivienda', icono: '🏠', nivel: 'aviso', barra: 0.3, texto: `Casas llenas (${pob}/${viv})`, consejo: 'No cabe nadie más: construye casas para que lleguen vecinos (más impuestos y más trabajadores).', sugiere: ['casa'] }
+      ? pob > viv
+        ? { id: 'vivienda', icono: '🏠', nivel: pob - viv >= 3 ? 'mal' : 'aviso', barra: 0.15, texto: `${Math.floor(pob) - viv} vecinos sin casa`, consejo: 'Duermen con una manta a la puerta del castillo. Si en 2 días no tienen casa, se manifestarán. ¡Construye casas!', sugiere: ['casa'] }
+        : { id: 'vivienda', icono: '🏠', nivel: 'aviso', barra: 0.3, texto: `Casas llenas (${pob}/${viv})`, consejo: 'No cabe nadie más: construye casas para que lleguen vecinos (más impuestos y más trabajadores).', sugiere: ['casa'] }
       : { id: 'vivienda', icono: '🏠', nivel: 'bien', barra: Math.min(1, 0.5 + (viv - pob) / Math.max(4, viv)), texto: `Vecinos ${pob}/${viv}`, consejo: 'Hay sitio: llegará gente nueva mientras haya comida y estén contentos.', sugiere: [] });
   }
   // 👷 trabajo: puestos frente a vecinos

@@ -6,6 +6,7 @@ import { factorSuministro } from './suministros';
 import { azar, T, esVado, ALCANCE_MESETA } from '../mundo/mundo';
 import type { Coste, Recurso } from './economia';
 import * as B from './bestias';
+import * as HO from './hordas';
 import type { EfectosGlobal } from './eventosGlobales';
 import { danoTorre, alcanceTorre, valorEra } from './mejorasEra';
 import type { Especie, Nido } from './bestias';
@@ -162,12 +163,15 @@ export interface Unidad {
   foco?: number;
   /** v0.41: enemigos vencidos por esta tropa (sube de rango: Recluta → Veterana → Élite → Heroica). */
   xp?: number;
+  /** v0.99.4: enemigo de horda con clan (hordas.ts) y segundos congelado (clan de la Escarcha) */
+  var?: number; frio?: number;
 }
 export interface Proyectil { x: number; y: number; tx: number; ty: number; t: number; dur: number; lanza?: boolean; veneno?: boolean; rayo?: boolean }
 export interface Combate {
   unidades: Unidad[]; proyectiles: Proyectil[]; sigId: number; orden: 'seguir' | 'defender';
   cola: { tipo: TipoU; t: number }[];
-  horda: { proxima: number; oleada: number };
+  /** v0.99.4: `clan` = el clan que traerá la próxima horda (se sabe de antemano para prepararse) */
+  horda: { proxima: number; oleada: number; clan?: string };
   arrasados: Record<string, number>; // campamento o nido -> marca de tiempo en que vuelve a aparecer
   rey: { vida: number; cd: number; muerto: number; tajo?: number; angulo?: number };
   /** Nido -> marcas de tiempo en que se repone cada huevo cogido. */
@@ -324,10 +328,12 @@ export interface Entorno {
   pasos?: Campamento[];
   ahora: number; // ms (Date.now)
 }
-export type TipoSuceso = 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo';
+export type TipoSuceso = 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
   especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; imperio?: string;
+  /** v0.99.4: horda de un clan (aviso) y saqueo que prende fuego */
+  clan?: string; fuego?: boolean;
 }
 
 function crear(c: Combate, tipo: TipoU, bando: Bando, x: number, y: number, extra: Partial<Unidad> = {}): Unidad {
@@ -377,7 +383,7 @@ function mover(u: { x: number; y: number }, tx: number, ty: number, vel: number,
 
 function danio(atac: Unidad, obj: TipoU | 'rey') {
   const d = DEFU[atac.tipo];
-  return d.ataque * (atac.mult ?? 1) * (obj !== 'rey' && d.fuerte?.includes(obj) ? 1.6 : 1) * (atac.bando === 'rey' ? bonoRey * bonoRango(atac).ataque * (d.distancia ? bonoDist : 1) * (d.vuela ? aire.ataque : 1) : 1);
+  return d.ataque * (atac.var !== undefined ? HO.factorAtaque(HO.variante(atac.var), atac.vida / vidaMax(atac)) : atac.mult ?? 1) * (obj !== 'rey' && d.fuerte?.includes(obj) ? 1.6 : 1) * (atac.bando === 'rey' ? bonoRey * bonoRango(atac).ataque * (d.distancia ? bonoDist : 1) * (d.vuela ? aire.ataque : 1) : 1);
 }
 
 /** ¿Puede `a` elegir a `b` como objetivo? */
@@ -389,7 +395,8 @@ function hostiles(a: Bando, b: Unidad) {
 }
 
 /** Aplica daño. Las bestias salvajes no mueren: al bajar del 25 % quedan agotadas. */
-function herir(u: Unidad, dmg: number, sucesos: Suceso[]) {
+function herir(u: Unidad, dmg: number, sucesos: Suceso[], distancia = false) {
+  if (u.var !== undefined) dmg *= HO.factorDanoRecibido(HO.variante(u.var), distancia);
   if (u.bando === 'salvaje') {
     if (u.agotada! > 0) return;
     const min = vidaMax(u) * 0.25;
@@ -486,7 +493,6 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       c.horda.oleada++;
       const era = env.era ?? 1;
       const n = Math.max(2, Math.round(tamHorda(c.horda.oleada, Math.min(3, 1 + Math.floor((ciudad.nivel - 1) / 5)), era) * (plan?.mult ?? 1) * (env.global?.horda ?? 1)));
-      const tipos = tiposHorda(era);
       let sx = ciudad.x, sy = ciudad.y;
       for (let intento = 0; intento < 40; intento++) {
         // si ataca un imperio, la horda llega por el lado donde está su capital
@@ -494,13 +500,18 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         const x = ciudad.x + Math.cos(a) * r, y = ciudad.y + Math.sin(a) * r;
         if (transitable(x, y) && (intento > 30 || buscarRuta(x, y, ciudad.x, ciudad.y + 1, transitable, 8000, false))) { sx = x; sy = y; break; }
       }
-      for (let i = 0; i < n; i++) {
-        // los enemigos de tu era aparecen más a menudo; el jefe a partir de la 4.ª oleada
-        const nuevo = tipos.length > 3 && i % 3 === 1 ? tipos[3 + Math.floor(Math.random() * (tipos.length - 3))] : null;
-        const t: TipoU = c.horda.oleada >= 4 && i === 0 ? 'jefe' : nuevo ?? (i % 4 === 3 ? 'raptor' : i % 3 === 2 ? 'lanzador' : 'saqueador');
-        crear(c, t, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, imperio: plan?.imperio });
+      {
+        // v0.99.4: cada horda la trae un clan (hordas.ts), con su caudillo y su habilidad; si la manda un imperio, lo contrata él
+        const ph = HO.planHorda(c.horda.oleada, era, n, Math.random, c.horda.clan);
+        c.horda.clan = HO.siguienteClan(era, Math.random);
+        for (const vi of ph.variantes) {
+          const v = HO.VARIANTES[vi];
+          crear(c, v.papel.base, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: vi, imperio: plan?.imperio, mult: v.papel.vida * (1 + 0.04 * Math.max(0, c.horda.oleada - 5)) });
+        }
+        const jefe = HO.VARIANTES[ph.variantes[0]].papel.id === 'caudillo';
+        const quien = plan?.texto ? `¡${plan.texto} envía al clan ${ph.clan.nombre} contra tu ciudad!` : `¡El clan ${ph.clan.nombre} ataca!`;
+        sucesos.push({ tipo: 'horda', clan: ph.clan.id, imperio: plan?.imperio, texto: `${quien}${jefe ? ` Los guía ${ph.caudillo}.` : ''} Vienen ${HO.resumen(ph)}. ⚠ ${ph.clan.texto.charAt(0).toUpperCase() + ph.clan.texto.slice(1)}. 💡 Contra ellos: ${ph.clan.contra}.`, desde: { x: sx, y: sy } });
       }
-      sucesos.push({ tipo: 'horda', texto: plan?.texto ? `¡${plan.texto} envía una horda de ${n} soldados contra tu ciudad!` : `¡Una horda de ${n} saurios se acerca a la ciudad!`, desde: { x: sx, y: sy }, imperio: plan?.imperio });
     }
   }
 
@@ -520,6 +531,12 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     const d = DEFU[u.tipo];
     u.cd -= dt;
     u.golpe = Math.max(0, u.golpe - dt);
+    if (u.frio) u.frio = Math.max(0, u.frio - dt);
+    if (u.var !== undefined) { // v0.99.4: habilidades de los clanes de la horda
+      const v = HO.variante(u.var), rg = HO.regeneracion(v, vidaMax(u)), cu = HO.curaAliados(v);
+      if (rg) u.vida = Math.min(vidaMax(u), u.vida + rg * dt);
+      if (cu) for (const o of c.unidades) if (o !== u && o.horda && o.vida > 0 && o.vida < vidaMax(o) && dist(o, u) < 3) o.vida = Math.min(vidaMax(o), o.vida + cu * dt);
+    }
     // bestia agotada: quieta hasta que se recupera (o la capturan)
     if (u.agotada! > 0) {
       u.agotada! -= dt;
@@ -576,7 +593,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
           else sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y } });
           if (obj === 'rey') herirRey(c, dmg, sucesos);
           else {
-            herir(obj, dmg, sucesos);
+            herir(obj, dmg, sucesos, !!d.distancia);
+            if (obj.bando === 'rey' && u.var !== undefined) { const fr = HO.helada(HO.variante(u.var)); if (fr) obj.frio = fr; }
             if (obj.vida <= 0 && u.bando === 'rey' && obj.bando !== 'rey') {
               const r0 = rangoDe(u);
               u.xp = (u.xp ?? 0) + 1;
@@ -601,7 +619,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       tx = ciudad.x; ty = ciudad.y + 1;
       if (dist(u, ciudad) < 2.5) {
         // saquea y huye
-        sucesos.push({ tipo: 'saqueo', texto: '¡Los saurios saquean tus almacenes!', fraccion: 0.06, imperio: u.imperio });
+        const vh = HO.variante(u.var);
+        sucesos.push({ tipo: 'saqueo', texto: vh?.clan.hab === 'incendia' ? '🔥 ¡Los saurios de la Ceniza saquean y prenden fuego a la ciudad!' : '¡Los saurios saquean tus almacenes!', fraccion: 0.06, imperio: u.imperio, fuego: vh?.clan.hab === 'incendia' });
         u.vida = 0;
         continue;
       }
@@ -619,6 +638,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (u.bando === 'horda' && !d.vuela) for (const f of env.torres) if (f.foso && Math.abs(u.x - f.x) < 2.2 && Math.abs(u.y - f.y) < 2.2) { lento *= 1 - valorEra('foso', f.era ?? 1); break; }
     // v0.60: vadear un río frena mucho (salvo por un vado o un puente)
     if (!d.vuela && env.tipoEn && env.tipoEn(u.x, u.y) === T.RIO && !esVado(u.x, u.y) && !env.puente?.(u.x, u.y)) lento *= 0.4;
+    if (u.var !== undefined) lento *= HO.factorVel(HO.variante(u.var));
+    if (u.frio) lento *= 0.55; // congelado por la Escarcha
     const enemigoAPie = u.bando !== 'rey' && !d.vuela && !!env.cerrado, d0 = Math.hypot(tx - u.x, ty - u.y);
     const anda = vuelaLibre ? mover(u, tx, ty, d.vel * corriendo * lento, dt, vuelo) : moverConRuta(u, tx, ty, d.vel * corriendo * lento, dt, enemigoAPie ? pisaEnemigo : transitable);
     if (anda) u.paso += dt * d.vel * lento;
@@ -685,7 +706,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       let obj: Unidad | null = null;
       for (const e of c.unidades) if (hostiles('rey', e) && dist(e, t) < 16 + t.nivel && (!obj || vidaMax(e) > vidaMax(obj))) obj = e;
       if (obj) {
-        herir(obj, 40 * (1 + 0.5 * (t.nivel - 1)) * bonoRey * valorEra('ballesta', t.era ?? 1), sucesos);
+        herir(obj, 40 * (1 + 0.5 * (t.nivel - 1)) * bonoRey * valorEra('ballesta', t.era ?? 1), sucesos, true);
         c.proyectiles.push({ x: t.x, y: t.y - 1.6, tx: obj.x, ty: obj.y - 0.5, t: 0, dur: dist(obj, t) / 20, lanza: true });
         torreCd.set(k, 3.5);
       } else torreCd.set(k, 0);
@@ -699,13 +720,13 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       const objetivos = c.unidades.filter((e) => hostiles('rey', e) && dist(e, t) < 11 + t.nivel).sort((a, b) => dist(a, t) - dist(b, t)).slice(0, 3);
       let px = t.x, py = t.y - 2.6;
       for (const o of objetivos) {
-        herir(o, 18 * (1 + 0.5 * (t.nivel - 1)) * bonoRey, sucesos);
+        herir(o, 18 * (1 + 0.5 * (t.nivel - 1)) * bonoRey, sucesos, true);
         c.proyectiles.push({ x: px, y: py, tx: o.x, ty: o.y - 0.5, t: 0, dur: 0.18, rayo: true });
         px = o.x; py = o.y - 0.5;
       }
       torreCd.set(k, 1.8);
     } else if (mejor) {
-      herir(mejor, (t.canon ? 26 : 8) * (1 + 0.5 * (t.nivel - 1)) * bonoRey * danoTorre(eraT), sucesos);
+      herir(mejor, (t.canon ? 26 : 8) * (1 + 0.5 * (t.nivel - 1)) * bonoRey * danoTorre(eraT), sucesos, true);
       c.proyectiles.push({ x: t.x, y: t.y - 2.2, tx: mejor.x, ty: mejor.y - 0.5, t: 0, dur: dm / 14, lanza: !t.canon });
       torreCd.set(k, t.canon ? 2.6 : 1.2);
     } else torreCd.set(k, 0);
@@ -741,6 +762,14 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     c.batalla.moralMin = Math.min(c.batalla.moralMin, moral);
     c.batalla.calma = enCombate || muertos.length ? 0 : c.batalla.calma + dt;
     if (c.batalla.calma > 6 || !reyVivo) cerrarBatalla(c, env.ahora, !reyVivo, sucesos);
+  }
+  // v0.99.4: los del clan del Humo revientan al morir
+  for (const u of muertos) {
+    const ex = HO.explosion(HO.variante(u.var), env.era ?? 1);
+    if (!ex) continue;
+    for (const o of c.unidades) if (o.bando === 'rey' && o.vida > 0 && dist(o, u) < 1.8) o.vida -= ex;
+    if (reyVivo && dist(rey, u) < 1.8) herirRey(c, ex, sucesos);
+    sucesos.push({ tipo: 'explosion', texto: '', desde: { x: u.x, y: u.y } });
   }
   if (muertos.length) {
     c.unidades = c.unidades.filter((u) => u.vida > 0);

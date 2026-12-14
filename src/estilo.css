@@ -942,3 +942,12 @@ body.sin-anim .bal.mal .ico { animation: none; }
 @keyframes pt-entra { from { transform: scale(0.9); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes pt-prisa { 50% { box-shadow: 0 0 8px #e0603a; } }
 body.sin-anim #balance .peticion { animation: none; }
+/* v0.99.4 casas, sin techo y paciencia del pueblo */
+.rec .ico-emo { width: 20px; grid-row: span 2; font-size: 16px; text-align: center; line-height: 1; }
+#rec-pac.peligro { animation: pt-prisa 1.2s ease-in-out infinite; border-radius: 6px; }
+body.sin-anim #rec-pac.peligro { animation: none; }
+#dlg-fin { z-index: 200; background: rgba(20, 0, 0, 0.75); }
+.fin-partida h2 { color: #ff8a6a; text-align: center; font-size: 26px; }
+.fin-partida .fin-motivo { color: #ffb4a0; font-weight: 600; text-align: center; }
+#horda .clan-sig { font-size: 12px; white-space: nowrap; }
+#horda .clan-sig { color: #ffcf9a; }

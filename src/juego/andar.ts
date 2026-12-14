@@ -1,22 +1,24 @@
 // v0.47 — Los NPC andan con LAS MISMAS REGLAS que el Rey: solo por casillas pisables (nada de cruzar acantilados,
 // agua o paredes de roca; los niveles se cambian por las escaleras). Usan el mismo A* que las tropas (ruta.ts).
 import { buscarRuta, lineaLibre } from './ruta';
-import type { Pisable } from './ruta';
+import type { Pisable, Coste } from './ruta';
 
 export interface Andante { x: number; y: number; ruta?: [number, number][]; ri?: number }
 /** Búsquedas de camino que quedan en este fotograma (para no congelar el juego con muchos vecinos). */
 export const presupuesto = { n: 6 };
 export const reponer = (n = 6) => { presupuesto.n = n; };
+/** v0.99.4: coste de las casillas para la gente de la ciudad (main.ts pone los caminos más baratos). */
+export const preferencia: { coste?: Coste } = {};
 
 /**
  * Prepara el camino hasta (bx, by). Devuelve 'ok', 'espera' (sin presupuesto este fotograma: probar luego) o 'no' (no se puede llegar).
  * Si el destino no es pisable (la puerta pegada a una roca) vale llegar a la casilla pisable más cercana.
  */
-export function rumbo(a: Andante, bx: number, by: number, pisable: Pisable): 'ok' | 'espera' | 'no' {
-  if (lineaLibre(a.x, a.y, bx, by, pisable) && pisable(bx, by)) { a.ruta = [[bx, by]]; a.ri = 0; return 'ok'; }
+export function rumbo(a: Andante, bx: number, by: number, pisable: Pisable, coste: Coste | undefined = preferencia.coste): 'ok' | 'espera' | 'no' {
+  if ((!coste || Math.hypot(bx - a.x, by - a.y) < 4) && lineaLibre(a.x, a.y, bx, by, pisable) && pisable(bx, by)) { a.ruta = [[bx, by]]; a.ri = 0; return 'ok'; }
   if (presupuesto.n <= 0) return 'espera';
   presupuesto.n--;
-  const r = buscarRuta(a.x, a.y, bx, by, pisable, 5000, true);
+  const r = buscarRuta(a.x, a.y, bx, by, pisable, 5000, true, coste);
   if (!r || !r.length) return 'no';
   const [ex, ey] = r[r.length - 1];
   if (Math.hypot(ex - bx, ey - by) > 1.5) return 'no'; // solo se acerca (p. ej. al otro lado de un acantilado): no vale

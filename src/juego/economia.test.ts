@@ -22,7 +22,10 @@ describe('economía de la ciudad', () => {
     const eco = E.nuevaEconomia(), c = ciudad();
     ed(eco, 'granja'); ed(eco, 'granja'); ed(eco, 'casa');
     correr(eco, c, 300);
-    expect(eco.poblacion).toBe(E.vivienda(eco, c));
+    // v0.99.4: se llena y, si la ciudad atrae, llegan unos pocos más sin casa (a la puerta del castillo)
+    const viv = E.vivienda(eco, c);
+    expect(eco.poblacion).toBeGreaterThanOrEqual(viv);
+    expect(eco.poblacion).toBeLessThanOrEqual(viv + Math.max(2, Math.ceil(viv * 0.15)));
   });
 
   it('sin comida la gente se marcha', () => {

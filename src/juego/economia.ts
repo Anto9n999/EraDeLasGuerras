@@ -766,7 +766,10 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
     if (e.crece >= 10) { e.crece = 0; e.poblacion = Math.max(1, e.poblacion - 1); avisos.push('¡Hambre! Un ciudadano abandona la ciudad'); }
   } else if (e.poblacion < viv && e.rec.comida > 5 && felicidad(e) >= 30) {
     if (e.crece >= 6) { e.crece = 0; e.poblacion++; }
-  } else if (e.poblacion > viv) {
+  } else if (e.poblacion >= viv && e.poblacion < viv + Math.max(2, Math.ceil(viv * 0.15)) && e.rec.comida > 20 && felicidad(e) >= 50) {
+    // v0.99.4: si la ciudad atrae, llega gente aunque no haya casa (duerme a la puerta del castillo: pueblo.ts)
+    if (e.crece >= 25) { e.crece = 0; e.poblacion++; avisos.push('🧳 Ha llegado una familia nueva pero no tiene casa: duerme a la puerta del castillo.'); }
+  } else if (e.poblacion > viv + Math.max(2, Math.ceil(viv * 0.15))) {
     if (e.crece >= 6) { e.crece = 0; e.poblacion--; }
   } else e.crece = 0;
   return avisos;

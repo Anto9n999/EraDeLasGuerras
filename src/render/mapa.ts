@@ -30,7 +30,9 @@ export type EstMapa = 'primavera' | 'verano' | 'otono' | 'invierno';
 let EST: EstMapa = 'verano';
 export const estacionMapa = () => EST;
 /** Cambia la estación del paisaje: se vacían los trozos dibujados para que se rehagan con los colores nuevos. */
-export function ponerEstacion(e: EstMapa) { if (e === EST) return; EST = e; for (let n = 1; n < caches.length; n++) caches[n].clear(); }
+// v0.99.4: ya no se vacían (se veía el mapa borroso un momento y luego «saltaba»): se marcan como viejos y se rehacen
+// mientras se sigue viendo el dibujo anterior
+export function ponerEstacion(e: EstMapa) { if (e === EST) return; EST = e; verEst++; }
 const VERDES = new Set<number>([T.PRADERA, T.BOSQUE, T.COLINA, T.ESTEPA, T.TAIGA]);
 const CALIDOS = new Set<number>([T.ABISMO, T.DESIERTO, T.ARENA, T.VOLCAN, T.TIERRAS_ROJAS, T.SABANA, T.SELVA, T.MANGLAR]);
 const mezcla = (c: [number, number, number], d: number[], k: number): [number, number, number] => [c[0] + (d[0] - c[0]) * k, c[1] + (d[1] - c[1]) * k, c[2] + (d[2] - c[2]) * k];
@@ -139,6 +141,11 @@ export async function generarVista(progreso: (f: number) => void) {
 
 // ---------------- Trozos por nivel ----------------
 const caches: Map<number, HTMLCanvasElement>[] = [new Map(), new Map(), new Map(), new Map(), new Map()];
+/** v0.99.4: trozos que hay que rehacer (se sigue pintando el viejo hasta tener el nuevo) */
+const sucios: Set<number>[] = [new Set(), new Set(), new Set(), new Set(), new Set()];
+let verEst = 0;
+const verDe = new WeakMap<HTMLCanvasElement, number>();
+const viejo = (nivel: number, k: number, c: HTMLCanvasElement) => sucios[nivel].has(k) || (verDe.get(c) ?? 0) !== verEst;
 const LIMITE = [0, 900, 2500, 400, 90];
 const clave = (cx: number, cy: number) => cy * 4096 + cx;
 const TAM = [0, CONT, M.CHUNK, M.CHUNK, M.CHUNK];
@@ -419,8 +426,12 @@ function obtener(nivel: number, cx: number, cy: number) {
 
 /** Borra los dibujos en caché del trozo de esa casilla (p. ej. al talar un árbol) para que se redibuje. */
 export function invalidar(x: number, y: number) {
-  const cx = Math.floor(x / M.CHUNK), cy = Math.floor(y / M.CHUNK);
-  for (let n = 2; n < caches.length; n++) caches[n].delete(clave(cx, cy));
+  // v0.99.4: una casilla se dibuja también en los trozos vecinos (las copas de los árboles asoman hacia arriba y a
+  // los lados: ver decorar). Hay que rehacerlos todos o queda medio árbol «fantasma» en el trozo de al lado.
+  const N = M.CHUNK;
+  for (let cy = Math.floor((y - N - 2) / N); cy <= Math.floor(y / N); cy++)
+    for (let cx = Math.floor((x - N - 1) / N); cx <= Math.floor((x + 2) / N); cx++)
+      for (let n = 2; n < caches.length; n++) if (caches[n].has(clave(cx, cy))) sucios[n].add(clave(cx, cy));
 }
 export interface Camara { x: number; y: number; s: number; W: number; H: number }
 export const aPantalla = (cam: Camara, x: number, y: number): [number, number] => [(x - cam.x) * cam.s + cam.W / 2, (y - cam.y) * cam.s + cam.H / 2];
@@ -466,7 +477,7 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
   for (let cy = y0; cy <= y1; cy++)
     for (let cx = x0; cx <= x1; cx++) {
       const lienzoT = obtener(nivel, cx, cy);
-      if (lienzoT) { pintar(lienzoT, cx, cy, tam); continue; }
+      if (lienzoT) { pintar(lienzoT, cx, cy, tam); if (viejo(nivel, clave(cx, cy), lienzoT)) falta.push([-1, cx, cy]); continue; }
       const d = Math.hypot((cx + 0.5) * tam - cam.x, (cy + 0.5) * tam - cam.y);
       falta.push([d, cx, cy]);
       const r = respaldo(nivel, cx, cy);
@@ -483,9 +494,12 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
   const t0 = performance.now();
   for (const [, cx, cy] of falta) {
     if (performance.now() - t0 > presupuestoMs) break;
-    const m = caches[nivel];
-    m.set(clave(cx, cy), CREAR[nivel]!(cx, cy));
+    const m = caches[nivel], k = clave(cx, cy), nuevo = CREAR[nivel]!(cx, cy);
+    verDe.set(nuevo, verEst); sucios[nivel].delete(k);
+    m.delete(k); m.set(k, nuevo);
     stats.generados++;
-    if (m.size > LIMITE[nivel]) m.delete(m.keys().next().value!);
+    // nunca se tiran trozos que están a la vista (en pantallas grandes se rehacían sin parar y el mapa parpadeaba)
+    const tope = Math.max(LIMITE[nivel], Math.ceil((x1 - x0 + 1) * (y1 - y0 + 1) * 1.5));
+    while (m.size > tope) { const viejoK = m.keys().next().value!; m.delete(viejoK); sucios[nivel].delete(viejoK); }
   }
 }

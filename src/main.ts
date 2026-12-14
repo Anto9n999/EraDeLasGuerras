@@ -83,6 +83,8 @@ import * as IX from './juego/indice';
 import * as JG from './render/jugo';
 import * as DR from './juego/diario';
 import * as PT from './juego/peticiones';
+import * as PB from './juego/pueblo';
+import * as HO from './juego/hordas';
 import * as BL from './juego/balance';
 import * as RC from './juego/recados';
 import * as VC from './juego/vecindario';
@@ -145,6 +147,8 @@ const estado = {
   registro: RG.nuevo(),
   diario: DR.nuevo(),
   peticiones: PT.nuevo(),
+  pueblo: PB.nuevo(),
+  cronica: HO.nuevaCronica(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
   imperios: IM.nuevosImperios(),
@@ -240,6 +244,8 @@ function cargar(d: Datos | null) {
     estado.registro = RG.normalizar(d.registro);
     estado.diario = DR.normalizar(d.diario);
     estado.peticiones = PT.normalizar(d.peticiones);
+    estado.pueblo = PB.normalizar(d.pueblo);
+    estado.cronica = HO.normalizarCronica(d.cronica);
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
     if (d.talados) M.cargarTalados(d.talados);
@@ -263,7 +269,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
+  return { v: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -1378,6 +1384,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (!$('dlg-ciudadania').hidden) { if (e.code === 'Escape' || (e.code === 'KeyN' && !escribiendo())) cerrarCiudadania(); return; }
+  if (!$('dlg-fin').hidden) return; // fin de la partida: solo vale el botón
   if (!$('dlg-diario').hidden) { if (e.code === 'Escape') $('dlg-diario').hidden = true; return; }
   if (!document.getElementById('cofre-abrir')?.hidden && document.getElementById('cofre-abrir')) { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); (document.querySelector('#cofre-abrir button') as HTMLButtonElement | null)?.click(); } return; }
   if (!$('dlg-mochila').hidden) { if (e.code === 'Escape' || (e.code === 'KeyU' && !escribiendo())) cerrarMochila(); return; }
@@ -1572,7 +1579,20 @@ let borrandoCamino = false;
 let analisisVial: K.Analisis = { vial: new Map(), rutas: new Map(), carga: new Map(), atascos: new Set() };
 let vialT = 0, firmaVial = '';
 const caminos = () => new Set(estado.eco.caminos ?? []);
-function hayCamino(x: number, y: number) { return (estado.eco.caminos ?? []).includes(K.clave(x, y)); }
+// v0.99.4: los caminos en un Set (antes se buscaba en la lista entera cada vez) y la gente los PREFIERE al andar
+let setCaminos = new Set<number>(), refCaminos: number[] | undefined, lenCaminos = -1;
+function caminosSet() {
+  const l = estado.eco.caminos;
+  if (l !== refCaminos || (l?.length ?? 0) !== lenCaminos) {
+    refCaminos = l; lenCaminos = l?.length ?? 0; setCaminos = new Set(l ?? []);
+    // camino nuevo o quitado: todos recalculan su ruta para aprovecharlo
+    for (const h of habitantes) { h.ruta = undefined; h.bloq = undefined; }
+    for (const r of recados) r.ruta = undefined;
+  }
+  return setCaminos;
+}
+function hayCamino(x: number, y: number) { return caminosSet().has(K.clave(x, y)); }
+AN.preferencia.coste = (x, y) => (caminosSet().has(K.clave(x, y)) ? 0.35 : 1);
 function motivoNoCamino(x: number, y: number): string | null {
   const c = estado.ciudad;
   if (!c) return 'Primero funda tu ciudad.';
@@ -2899,6 +2919,22 @@ function atacarRey(hacia?: [number, number] | null) {
 /** v0.94 «Jugo»: compara las tropas antes y después de un paso de combate y lo hace SENTIR:
  *  números de daño, destello, sacudida, parón en los golpes del Rey, estallido al morir y racha de bajas. */
 const destelloU = new Map<number, number>(); // id -> segundos de destello blanco
+/** v0.99.4: un enemigo de clan vencido: bestiario de hordas y, si es el caudillo, su cofre. */
+function vencidoDeClan(a: Unidad) {
+  const c = estado.ciudad, v = HO.variante(a.var);
+  if (!v || (c && Math.hypot(a.x - c.x, a.y - c.y - 1) < 2.6)) return; // los que llegan a saquear no cuentan
+  if (HO.anotar(estado.cronica, v.i)) {
+    const n = HO.conocidos(estado.cronica);
+    avisar(`📖 Nuevo en tu bestiario de hordas: ${v.nombre} (${n}/100).${n % 10 === 0 ? ' ¡Sigue así!' : ''}`, 'bien');
+    if (HO.clanesCompletos(estado.cronica) && PAPELES_DE_CLAN_COMPLETO(v)) { avisar(`🏆 Has vencido a los 10 guerreros del clan ${v.clan.nombre}. Te llevas un cofre épico.`, 'bien'); abrirCofreAnim(DR.premioCofre(2, tierAhora(), Math.random), `Clan ${v.clan.nombre} vencido`); }
+  }
+  if (v.papel.id === 'caudillo') {
+    soltarCofre(a.x, a.y, HO.rarezaCaudillo(estado.mil.horda.oleada, estado.cronica.racha) as DR.Rareza, 'caudillo');
+    avisar(`👑 ¡Has derrotado al caudillo del clan ${v.clan.nombre}! Ha soltado un cofre: recógelo.`, 'bien');
+    JG.flotar(a.x, a.y - 2.2, '¡CAUDILLO DERROTADO!', '#ffe680', true); JG.sacudir(0.35);
+  }
+}
+const PAPELES_DE_CLAN_COMPLETO = (v: HO.Variante) => HO.PAPELES.every((_, pi) => estado.cronica.vencidos[HO.CLANES.indexOf(v.clan) * HO.PAPELES.length + pi]) && estado.cronica.vencidos[v.i] === 1;
 function jugoCombate(antes: Map<number, Unidad>, reyAntes: number, delRey = false) {
   const vivos = new Set<number>();
   let golpeado = 0;
@@ -2918,6 +2954,7 @@ function jugoCombate(antes: Map<number, Unidad>, reyAntes: number, delRey = fals
   let bajas = 0;
   for (const [id, a] of antes) {
     if (vivos.has(id)) continue;
+    if (a.var !== undefined && a.bando === 'horda') vencidoDeClan(a);
     if (!visto(a.x, a.y)) continue;
     const enemigo = a.bando !== 'rey';
     JG.estallido(a.x, a.y - 0.4, 16, enemigo ? [...JG.COLOR.polvo, ...JG.COLOR.sangre] : JG.COLOR.polvo, 4.5, { g: 4, vida: 0.7, t: 0.2 });
@@ -3421,38 +3458,24 @@ function pintarColocarCastillo() {
   $('cc-texto').innerHTML = !sitio.fijo ? (TACTIL ? 'Toca el mapa para colocar el castillo' : 'Haz clic donde quieras tu castillo') : no ? `<b class="mal">✖ ${no}</b>` : '<b class="bien">✔ Sitio válido</b>. Pulsa ✔ para confirmar.';
   $<HTMLButtonElement>('cc-ok').disabled = !sitio.fijo || !!no;
 }
-/** Valoración de un sitio para fundar: lo que hay dentro del territorio inicial (radio 14). */
-function valorarSitio(cx: number, cy: number) {
-  let n = 0, cultivo = 0, bosque = 0, piedra = 0, hierro = 0, agua = false, llano = 0;
-  const R = E.CASTILLO[0].radio;
-  for (let j = -R - 4; j <= R + 4; j++)
-    for (let i = -R - 4; i <= R + 4; i++) {
-      const d = Math.hypot(i, j), t = M.tipoEn(cx + i, cy + j);
-      if (d <= R + 4 && M.esAgua(t) && t !== T.CASCADA) agua = true;
-      if (d > R) continue;
-      n++;
-      if (t === T.PRADERA || t === T.SABANA || t === T.ESTEPA) cultivo++;
-      if (t === T.BOSQUE || t === T.SELVA) bosque++;
-      if (t === T.COLINA || t === T.MONTANA || t === T.CUMBRE) piedra++;
-      if (t === T.MONTANA || t === T.CUMBRE || t === T.VOLCAN) hierro++;
-      if (M.VELOCIDAD[t] > 0 && t !== T.ESCALERA && M.nivelEn(cx + i, cy + j) === M.nivelEn(cx, cy)) llano++;
-    }
-  const nota = (v: number, a: number, b: number, c: number) => (v >= c ? 3 : v >= b ? 2 : v >= a ? 1 : 0);
-  const r = { cultivo: nota(cultivo / n, 0.1, 0.3, 0.5), bosque: nota(bosque / n, 0.04, 0.12, 0.25), piedra: nota(piedra / n, 0.02, 0.08, 0.18), hierro: nota(hierro / n, 0.01, 0.05, 0.12), agua, llano: Math.round((llano / n) * 100), consejo: '' };
-  r.consejo = r.llano < 45 ? 'Mucho desnivel: te costará colocar edificios.' : !r.bosque ? 'Sin bosque cerca: la madera escaseará.' : !r.piedra ? 'Sin colinas cerca: la piedra escaseará.' : r.cultivo + r.bosque + r.piedra >= 6 ? '¡Un sitio excelente!' : 'Un buen sitio.';
-  return r;
+/** El bioma principal (el terreno de tierra firme más abundante) alrededor del sitio. */
+function biomaSitio(cx: number, cy: number): string {
+  const cuenta = new Map<number, number>(), R = E.CASTILLO[0].radio;
+  for (let j = -R; j <= R; j += 2) for (let i = -R; i <= R; i += 2) {
+    if (Math.hypot(i, j) > R) continue;
+    const t = M.tipoEn(cx + i, cy + j);
+    if (M.esAgua(t) || t === T.ACANTILADO || t === T.ESCALERA) continue;
+    cuenta.set(t, (cuenta.get(t) ?? 0) + 1);
+  }
+  const t = [...cuenta.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? M.tipoEn(cx, cy);
+  return M.NOMBRE_TIPO[t] ?? '—';
 }
 async function abrirFundar() {
   if (N.nubeConfigurada && performance.now() - vecinasT > 3000) await refrescarVecinas();
   const no = motivoNoFundable();
   if (no) return avisar(no);
-  const v = valorarSitio(sitio!.tx + 0.5, sitio!.ty - 0.5);
-  const est = (n: number) => `${'★'.repeat(n)}<span class="apagada">${'★'.repeat(3 - n)}</span>`;
-  $('dlg-lugar').innerHTML = `<span class="valoracion">
-    <span>Tierra de cultivo</span><b>${est(v.cultivo)}</b><span>Bosque (madera)</span><b>${est(v.bosque)}</b>
-    <span>Piedra</span><b>${est(v.piedra)}</b><span>Hierro</span><b>${est(v.hierro)}</b>
-    <span>Agua cerca</span><b>${v.agua ? '✔' : '✘'}</b><span>Terreno llano</span><b>${v.llano} %</b></span>
-    <span class="nota">${v.consejo}</span>`;
+  // v0.99.4: al elegir dónde vivir solo se ve el bioma: descubrir lo que hay alrededor es parte del juego
+  $('dlg-lugar').innerHTML = `<span class="valoracion"><span>Bioma</span><b>${biomaSitio(sitio!.tx, sitio!.ty)}</b></span>`;
   $('dlg-fundar').hidden = false;
   const inp = $<HTMLInputElement>('nombre-ciudad');
   inp.focus();
@@ -4331,7 +4354,9 @@ $('panel-ed').addEventListener('click', (e) => {
 // ---------------- Barra de recursos ----------------
 {
   $('recursos').innerHTML = E.RECURSOS.map((r) => `<div class="rec" title="${E.NOMBRE_RECURSO[r]}: lo que tienes / lo que cabe en tus almacenes, y lo que ganas por minuto"><img id="ico-${r}" alt=""><b id="r-${r}">0</b><small id="t-${r}"></small></div>`).join('') +
-    `<div class="rec" title="Población: ciudadanos / plazas de vivienda. Construye casas para que crezca"><img id="ico-pob" alt=""><b id="r-pob">0</b><small id="t-pob">habitantes</small></div>`;
+    `<div class="rec" title="Población: ciudadanos / plazas de vivienda. Construye casas para que crezca"><img id="ico-pob" alt=""><b id="r-pob">0</b><small id="t-pob">habitantes</small></div>` +
+    `<div class="rec" id="rec-casa" title="Casas: vecinos con casa / plazas de vivienda. Los que no tienen casa duermen a la puerta del castillo; si en 2 días no les das casa, se manifiestan."><span class="ico-emo">🏠</span><b id="r-casa">0</b><small id="t-casa"></small></div>` +
+    `<div class="rec" id="rec-pac" hidden title="Paciencia del pueblo: baja si la ciudad se vacía, si están muy descontentos, si se manifiestan o si el Rey muere una y otra vez. Si llega a 0, te destronan y se acaba la partida."><span class="ico-emo">⚖️</span><b id="r-pac">100 %</b><small id="t-pac" class="neg">paciencia</small></div>`;
 }
 /** v0.94: cuando un recurso da un salto (caravana, botín, cosecha), su casilla late y suelta un «+N». */
 const recPrevio = new Map<string, number>();
@@ -4367,7 +4392,11 @@ function pintarRecursos() {
   }
   const ip = $<HTMLImageElement>('ico-pob');
   if (!ip.src) ip.src = iconoCorona;
-  $('r-pob').textContent = `${eco.poblacion}/${E.vivienda(eco, c)}`;
+  const viv = E.vivienda(eco, c), pobN = Math.floor(eco.poblacion), sinCasa = PB.sinTecho(pobN, viv);
+  $('r-pob').textContent = `${pobN}`;
+  $('r-casa').textContent = `${Math.min(pobN, viv)}/${viv}`;
+  { const tc = $('t-casa'); tc.textContent = sinCasa ? `🛏 ${sinCasa} sin casa${estado.pueblo.manif ? ' ✊' : ''}` : `${viv - pobN} libres`; tc.className = sinCasa ? 'neg' : ''; }
+  { const pc = Math.round(estado.pueblo.paciencia), rp = $('rec-pac'); rp.hidden = pc >= 100; $('r-pac').textContent = `${pc} %`; rp.classList.toggle('peligro', pc <= 25); }
   const fel = E.felicidad(eco), cont = E.contaminacion(eco);
   const tp = $('r-pob').parentElement as HTMLElement;
   const cl = E.efectosClases(eco);
@@ -4382,6 +4411,7 @@ const VEL_REY = 6;
 function actualizar(dt: number) {
   A.pasoAudio(dt);
   red.paso(dt);
+  if (finPartida) return; // v0.99.4: el reino ha caído
   if (!enInicio && estado.modo === 'rey') zoomObjetivo = Math.max(14, Math.min(S_MAX, zoomObjetivo)); // RPG: cámara cercana (hasta primer plano del Rey)
   if (!enInicio) {
     IM.deriva(estado.imperios, dt);
@@ -4764,6 +4794,10 @@ function dibujar() {
   if (cam.s >= 5) for (const a of faunaViva()) objs.push({ y: a.y, f: () => dibujarAnimal(a) });
   for (const k of caravanas) { const p = CO.posicionCaravana(k, Date.now()); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
   if (c) objs.push({ y: c.y + 1.5, f: () => dibujarCastillo(c) });
+  if (c && cam.s >= 4) { // v0.99.4: los sin techo, a la puerta del castillo
+    const n = Math.min(14, PB.sinTecho(estado.eco.poblacion, E.vivienda(estado.eco, c)));
+    for (let i = 0; i < n; i++) { const [x, y] = sitioSinTecho(c, i); objs.push({ y, f: () => dibujarSinTecho(i, x, y) }); }
+  }
   if (c && estado.mil.rey.muerto <= 0) objs.push({ y: estado.rey.y, f: dibujarRey });
   for (const o of red.lista()) if (o.ciudad && visto(o.vx, o.vy)) objs.push({ y: o.vy, f: () => dibujarOtroRey(o) });
   objs.sort((a, b) => a.y - b.y);
@@ -4850,6 +4884,40 @@ function dibujarSitioCastillo() {
   if (ok) { ctx.moveTo(bx - r * 0.45, by + r * 0.02); ctx.lineTo(bx - r * 0.1, by + r * 0.38); ctx.lineTo(bx + r * 0.5, by - r * 0.35); }
   else { ctx.moveTo(bx - r * 0.38, by - r * 0.38); ctx.lineTo(bx + r * 0.38, by + r * 0.38); ctx.moveTo(bx + r * 0.38, by - r * 0.38); ctx.lineTo(bx - r * 0.38, by + r * 0.38); }
   ctx.stroke(); ctx.restore();
+}
+/** Dónde se sienta el i-ésimo vecino sin casa: a los lados del camino de la puerta, en filas. */
+function sitioSinTecho(c: Ciudad, i: number): [number, number] {
+  const lado = i % 2 ? 1 : -1, j = Math.floor(i / 2);
+  return [c.x + lado * (1.7 + (j % 4) * 0.75), c.y + 2.1 + Math.floor(j / 4) * 0.7];
+}
+const MANTAS = ['#8a4a3a', '#5a6a8a', '#7a6a3a', '#6a3a5a', '#3a6a5a'];
+function dibujarSinTecho(i: number, x: number, y: number) {
+  const t = performance.now(), manif = estado.pueblo.manif;
+  if (manif) { // de pie, con pancarta, dando saltitos
+    const brinco = Math.abs(Math.sin(t / 260 + i * 1.7)) * 0.12;
+    const p = dibujarPersona(x, y - brinco, 0, Math.floor(t / 300 + i) % 2, 1000 + i * 7);
+    if (!p) return;
+    const { sx, sy, k } = p, R2 = (col: string, a: number, b: number, w: number, h: number) => { ctx.fillStyle = col; ctx.fillRect(Math.round(sx + a * k), Math.round(sy + b * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); };
+    const g = Math.sin(t / 200 + i) * 0.6;
+    R2('#6a4a2a', 4 + g * 0.2, -22, 1, 12); // palo
+    R2('#f2ead8', -1 + g * 0.2, -27, 11, 6); R2('#2a1c14', -1 + g * 0.2, -27, 11, 0.6);
+    R2('#c0302a', 0.5 + g * 0.2, -25.5, 8, 1); R2('#c0302a', 0.5 + g * 0.2, -23.5, 5, 1); // «¡CASAS YA!» en garabatos
+    if (i % 3 === 0 && Math.floor(t / 1600 + i) % 3 === 0) { ctx.font = `${Math.round(9 * k)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('✊', sx - 5 * k, sy - 20 * k); }
+    return;
+  }
+  // sentado en el suelo, tapado con una manta; de vez en cuando tirita
+  const [sx, sy] = aPantalla(cam, x, y);
+  if (sx < -20 || sy < -30 || sx > cam.W + 20 || sy > cam.H + 20) return;
+  const k = Math.max(1, cam.s / TS) * 0.85, tirita = Math.floor(t / 90 + i * 3) % 23 === 0 ? 1 : 0;
+  const R = (col: string, a: number, b: number, w: number, h: number) => { ctx.fillStyle = col; ctx.fillRect(Math.round(sx + (a + tirita * 0.5) * k), Math.round(sy + b * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); };
+  ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(sx, sy, 5 * k, 1.8 * k, 0, 0, Math.PI * 2); ctx.fill();
+  const m = MANTAS[i % MANTAS.length];
+  R(m, -5, -6, 10, 6); R('rgba(255,255,255,0.18)', -5, -6, 10, 1); R('rgba(0,0,0,0.25)', -5, -1, 10, 1); // manta
+  R('#2a1c14', -1, -6, 1, 5); R('#2a1c14', 2, -6, 1, 5); // cuadros de la manta
+  R('#e0b088', -2, -10, 4, 4); R(['#3a2a1a', '#8a5a2a', '#c8b070', '#1a1a1a'][i % 4], -2, -10.5, 4, 1.5); // cabeza
+  R('#2a1c14', -1, -8, 1, 0.8); R('#2a1c14', 1, -8, 1, 0.8);
+  if (i % 4 === 1) { R('#6a5a4a', 5, -3, 3, 3); R('#9a8a7a', 5, -3, 3, 0.8); } // hatillo
+  if (i % 5 === 2 && Math.floor(t / 2000 + i) % 4 === 0) { ctx.font = `${Math.round(8 * k)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('💤', sx + 4 * k, sy - 13 * k); }
 }
 function dibujarCastillo(c: Ciudad) {
   const s = cam.s;
@@ -5472,6 +5540,11 @@ function actualizarCombate(dt: number) {
     }
     estado.logros.hordas++;
     hazana('horda');
+    { // v0.99.4: premio por defender y racha de defensas perfectas
+      const oro = HO.finHorda(estado.cronica, saqueoJ, estado.mil.horda.oleada, E.eraDe(estado.eco));
+      if (oro) { estado.eco.rec.oro += oro; avisar(`🛡 ¡Defensa perfecta! El pueblo te paga ${oro} de oro${estado.cronica.racha > 1 ? ` (racha de ${estado.cronica.racha} defensas: ×${(1 + 0.25 * Math.min(8, estado.cronica.racha - 1)).toFixed(2)})` : ''}.`, 'bien'); }
+      else if (saqueoJ) avisar('💔 Te han saqueado: se pierde tu racha de defensas perfectas.', 'mal');
+    }
     if (!saqueoJ && estado.ciudad) { const c = estado.ciudad; JG.confeti(c.x, c.y - 2, 70); JG.flotar(c.x, c.y - 3, '¡HORDA REPELIDA!', '#ffe680', true); JG.sacudir(0.3); A.tintineo('subir'); }
     A.musicaBatalla(false);
   }
@@ -5528,6 +5601,7 @@ function actualizarCombate(dt: number) {
     if (s.tipo === 'escapa') A.sonar('derrota', 0.5, 800);
     if (s.tipo === 'botin') { estado.logros.campamentos++; hazana('campamento'); A.sonar('botin'); encargo('campamento'); if (s.desde) soltarCofre(s.desde.x, s.desde.y, DR.rarezaCofre('campamento', s.rareza ?? 1, Math.random()), 'campamento'); }
     else if (s.tipo === 'saqueo') { A.sonar('derrota', 0.7, 2500); hordaSaqueada = true; }
+    else if (s.tipo === 'explosion' && s.desde) { A.sonar('golpe', 1.2); if (visto(s.desde.x, s.desde.y)) { JG.estallido(s.desde.x, s.desde.y - 0.4, 24, JG.COLOR.chispas, 6, { g: 3, vida: 0.6, t: 0.2 }); JG.anillo(s.desde.x, s.desde.y, '#ff9a3c', 2, 0.4); JG.sacudir(0.3); } continue; }
     else if (s.tipo === 'rey-muere') A.sonar('derrota');
     else if (s.tipo === 'rechazada') A.sonar('victoria');
     else if (s.tipo === 'horda') { hordaActiva = true; hordaImperio = s.imperio ?? null; hordaSaqueada = false; A.sonar('horda'); A.musicaBatalla(true); }
@@ -5540,14 +5614,21 @@ function actualizarCombate(dt: number) {
       const frac = (s.fraccion ?? 0.05) * (E.defensaMuralla(eco) > 0 ? 0.5 : 1);
       for (const r of E.RECURSOS) eco.rec[r] = Math.floor(eco.rec[r] * (1 - frac));
       avisar(s.texto);
+      if (s.fuego && c && E.desbloqueado(eco, 'bomberos', c.nivel)) { // v0.99.4: clan de la Ceniza
+        const cand = eco.edificios.filter((b) => E.activo(b) && !estado.emerg.incendios.some((i) => i.ed === b.id) && Math.hypot(b.x - c.x, b.y - c.y) < 12);
+        const b = cand[Math.floor(Math.random() * cand.length)];
+        if (b) { estado.emerg.incendios.push({ ed: b.id, f: 30 }); avisar(`🔥 ¡Han prendido fuego a ${E.DEF[b.tipo].nombre.toLowerCase()}!`, 'mal'); }
+      }
     } else if (s.tipo === 'rey-muere') {
       avisar(s.texto);
       if (c) { estado.rey.x = c.x; estado.rey.y = c.y + 2.6; }
       avisar(`👑 El Rey ha caído en combate. Reina su heredero: ${H.heredar(estado.reino)}.`, 'mal');
+      { const g = PB.reyMuere(estado.pueblo); if (g >= 20) avisar(`⚖️ El pueblo duda de la corona: el Rey ha caído ${PB.muertesRecientes(estado.pueblo)} veces en poco tiempo (paciencia −${g}). ¡Cuidado o te destronarán!`, 'mal'); }
       firmaRey = '';
       if (estado.mil.navegando) desembarcar(estado.rey.x, estado.rey.y, true);
     } else if (s.tipo === 'horda') {
-      avisar(s.texto);
+      avisar(s.texto, s.clan ? 'mal' : '');
+      if (s.clan) { const cl = HO.CLANES.find((x) => x.id === s.clan)!; JG.flotar(estado.rey.x, estado.rey.y - 2.6, `⚔ CLAN ${cl.nombre.toUpperCase()}`, cl.adorno, true); JG.sacudir(0.25); }
       if (s.desde) hordaVista = { ...s.desde, hasta: performance.now() + 8000 };
     } else avisar(s.texto);
   }
@@ -5719,8 +5800,12 @@ function pintarHorda(t: number, atacando: boolean) {
   const h = $('horda');
   if (!estado.ciudad) return;
   h.className = atacando ? 'ataque' : t < 60 ? 'cerca' : '';
-  h.title = 'Cada pocos minutos llega una horda de saurios a saquear tu ciudad. Ten soldados y torres listos.';
-  h.innerHTML = atacando ? '⚔ <b>¡Horda atacando!</b>' : `⚔ Horda en <b>${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</b>`;
+  // v0.99.4: se sabe qué clan viene: así se puede preparar el ejército adecuado
+  const era = E.eraDe(estado.eco);
+  if (!estado.mil.horda.clan || !HO.CLANES.some((x) => x.id === estado.mil.horda.clan && x.era <= era)) estado.mil.horda.clan = HO.siguienteClan(era, Math.random);
+  const cl = HO.CLANES.find((x) => x.id === estado.mil.horda.clan)!;
+  h.title = `Cada pocos minutos llega una horda de saurios a saquear tu ciudad.\nPróxima: clan ${cl.nombre}. ${cl.texto.charAt(0).toUpperCase() + cl.texto.slice(1)}.\n💡 Contra ellos: ${cl.contra}.\n📖 Bestiario de hordas: ${HO.conocidos(estado.cronica)}/100 · racha de defensas perfectas: ${estado.cronica.racha}`;
+  h.innerHTML = atacando ? '⚔ <b>¡Horda atacando!</b>' : `⚔ Horda en <b>${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</b> <span class="clan-sig">· clan ${cl.nombre}</span>`;
 }
 
 function campamentosVisibles() {
@@ -5752,6 +5837,23 @@ function dibujarCampamento(k: C.Campamento) {
   rotulo(`Campamento saurio · ${'I'.repeat(k.nivel)}`, x, y - 1.6 * s, 12, '#ffb4a0');
 }
 
+/** v0.99.4: dibujo de un enemigo de clan = el saurio base teñido con el color del clan y su pintura de guerra. */
+const cacheClan = new Map<string, HTMLCanvasElement>();
+function spriteClan(tipo: C.TipoU, v: HO.Variante, fr: number): HTMLCanvasElement {
+  const key = `${tipo}:${v.clan.id}:${fr}`;
+  let c = cacheClan.get(key);
+  if (c) return c;
+  const base = spriteU[tipo][fr];
+  c = document.createElement('canvas'); c.width = base.width; c.height = base.height;
+  const g = c.getContext('2d')!;
+  g.drawImage(base, 0, 0);
+  g.globalCompositeOperation = 'source-atop';
+  g.globalAlpha = 0.5; g.fillStyle = v.clan.color; g.fillRect(0, 0, c.width, c.height);
+  // pintura de guerra: una franja del color de adorno a la altura de la cabeza
+  g.globalAlpha = 0.85; g.fillStyle = v.clan.adorno; g.fillRect(0, Math.round(c.height * 0.3), c.width, Math.max(1, Math.round(c.height * 0.06)));
+  cacheClan.set(key, c);
+  return c;
+}
 function dibujarUnidad(u: Unidad) {
   const s = cam.s;
   const [x, y] = aPantalla(cam, u.x, u.y);
@@ -5762,12 +5864,13 @@ function dibujarUnidad(u: Unidad) {
     ctx.fillRect(x - 2 * dpr, y - 2 * dpr, 4 * dpr, 4 * dpr);
     return;
   }
-  const esc = u.tipo === 'jefe' ? 1.5 : (ESCALA_BESTIA[u.tipo] ?? 1);
+  const vh = HO.variante(u.var); // v0.99.4: enemigo de un clan de la horda
+  const esc = (u.tipo === 'jefe' ? 1.5 : (ESCALA_BESTIA[u.tipo] ?? 1)) * (vh?.papel.escala ?? 1);
   const k = (s / TS) * esc;
   const agotada = u.agotada! > 0;
   const vuela = d.vuela && !agotada;
   const fr = vuela ? Math.floor(performance.now() / 160 + u.id) % 2 : agotada ? 0 : Math.floor(u.paso * 2) % 2;
-  const spr = u.rareza !== undefined && spriteB[u.tipo] ? spriteB[u.tipo][u.rareza][fr] : spriteU[u.tipo][fr];
+  const spr = vh ? spriteClan(u.tipo, vh, fr) : u.rareza !== undefined && spriteB[u.tipo] ? spriteB[u.tipo][u.rareza][fr] : spriteU[u.tipo][fr];
   const sube = vuela ? (5 + Math.sin(performance.now() / 300 + u.id) * 1.5) * k : 0;
   const ancho = Math.max(5, spr.width / 3);
   if (tactico && selTropas.has(u.id)) {
@@ -5808,8 +5911,16 @@ function dibujarUnidad(u: Unidad) {
     }
     return;
   }
-  ctx.fillStyle = u.bando === 'rey' ? '#f2c230' : '#ff4a2a';
+  ctx.fillStyle = u.bando === 'rey' ? '#f2c230' : vh ? vh.clan.adorno : '#ff4a2a';
   ctx.fillRect(x - 1.5 * k, y + 1 * k, 3 * k, 1.5 * k);
+  if (u.frio && s >= 8) { ctx.font = `${Math.round(7 * k)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('❄', x + 5 * k, arriba); }
+  if (vh?.papel.id === 'caudillo' && s >= 8) { // estandarte del clan y su nombre
+    const ondea = Math.sin(performance.now() / 220 + u.id) * 1.2 * k, bx = x + (u.flip ? 6 : -6) * k;
+    ctx.fillStyle = '#3a2a1a'; ctx.fillRect(Math.round(bx), Math.round(arriba - 10 * k), Math.max(1, Math.round(k)), Math.round(16 * k));
+    ctx.fillStyle = vh.clan.color; ctx.fillRect(Math.round(bx + k), Math.round(arriba - 10 * k + ondea * 0.3), Math.round(6 * k), Math.round(5 * k));
+    ctx.fillStyle = vh.clan.adorno; ctx.fillRect(Math.round(bx + 2.5 * k), Math.round(arriba - 8.8 * k + ondea * 0.3), Math.round(3 * k), Math.round(2 * k));
+    rotulo(`👑 ${vh.nombre}`, x, arriba - 13 * k, 11, '#ffb4a0');
+  }
   const vmax = C.vidaMax(u);
   if (u.vida < vmax) barraVida(x, arriba - 2 * k, 12 * k, u.vida / vmax, u.bando === 'rey');
 }
@@ -6754,6 +6865,43 @@ function sugerenciaPosible(d: BL.Diagnostico): TipoEd | null {
   for (const t of d.sugiere) if (t in E.DEF && !E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1)) return t;
   return null;
 }
+// v0.99.4 «El pueblo»: sin techo a la puerta del castillo, manifestaciones y fin de la partida
+function tickPueblo(dt: number) {
+  const c = estado.ciudad, eco = estado.eco, pb = estado.pueblo;
+  if (!c || enInicio || finPartida) return;
+  const viv = E.vivienda(eco, c), animo = SO.animoTotal(estado.sociedad, eco) + PB.animo(pb, PB.sinTecho(eco.poblacion, viv));
+  // en el tutorial no se puede perder
+  const tutorial = !(TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado);
+  for (const ev of PB.tick(pb, { pop: eco.poblacion, viv, animo, dt, diaS: CL.DIA_MS / 1000 })) {
+    if (ev === 'manif-empieza') { avisar('✊ ¡MANIFESTACIÓN! Los vecinos sin casa llevan 2 días durmiendo a la puerta del castillo. Hasta que no les des casa, trabajan menos y están enfadados.', 'mal'); A.sonar('horda', 0.5); JG.sacudir(0.3); }
+    else if (ev === 'manif-acaba') { avisar('🏠 Todos tienen casa: la manifestación se disuelve. ¡Vivan el Rey!', 'bien'); A.tintineo('mision'); }
+    else if (ev === 'aviso') avisar(`⚖️ La paciencia del pueblo baja al ${Math.round(pb.paciencia)} %: ${PB.motivoFin(pb, { pop: eco.poblacion, animo })}. Si llega a 0, te destronan.`, 'mal');
+    else if (ev === 'fin') { if (tutorial) pb.paciencia = 30; else gameOver(PB.motivoFin(pb, { pop: eco.poblacion, animo })); }
+  }
+}
+let finPartida = false;
+function gameOver(motivo: string) {
+  if (finPartida) return;
+  finPartida = true;
+  A.sonar('derrota'); A.musicaBatalla(false);
+  const c = estado.ciudad, pb = estado.pueblo, min = Math.round(pb.reloj / 60);
+  $('fin-cuerpo').innerHTML = `<p class="fin-motivo">${motivo}</p>
+    <p>El pueblo de <b>${c?.nombre ?? 'tu ciudad'}</b> se ha levantado y ha destronado a su Rey.</p>
+    <p class="dato">👥 Récord de vecinos: <b>${pb.popMax}</b> · 🏰 Castillo nivel <b>${c?.nivel ?? 1}</b> · ⏳ Reinado: <b>${min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`}</b></p>
+    <p class="nota">Para que no vuelva a pasar: da casa a todos, que no pasen hambre, que estén contentos y no dejes que el Rey muera una y otra vez.</p>`;
+  $('dlg-fin').hidden = false;
+}
+async function empezarDeCero() {
+  listoParaGuardar = false;
+  if (N.cuentaActual() && N.nubeConfigurada) {
+    await N.borrarCiudad().catch(() => {});
+    if (!(await N.borrarPartida().catch(() => false))) { avisar('No se pudo borrar la partida de la nube. Inténtalo otra vez.', 'mal'); listoParaGuardar = true; return false; }
+  }
+  try { for (const k of [claveLocal(), CLAVE, CLAVE + '.subir']) localStorage.removeItem(k); } catch { /* nada */ }
+  location.reload();
+  return true;
+}
+$('b-fin-nueva').addEventListener('click', () => { ($('b-fin-nueva') as HTMLButtonElement).disabled = true; void empezarDeCero().then((ok) => { if (!ok) ($('b-fin-nueva') as HTMLButtonElement).disabled = false; }); });
 // v0.99.3 «Peticiones del pueblo»: un vecino viene a pedir algo concreto que la ciudad necesita, con plazo y premio
 function tickPeticiones(dt: number) {
   const st = estado.peticiones, c = estado.ciudad;
@@ -7427,9 +7575,9 @@ function vidaSocial(dt: number) {
   socT += dt;
   if (socT < 1) return;
   const paso = socT; socT = 0;
-  eco.ajusteAnimo = SO.causas(so, eco).reduce((a, x) => a + x.valor, 0) + PT.animoExtra(estado.peticiones);
+  eco.ajusteAnimo = SO.causas(so, eco).reduce((a, x) => a + x.valor, 0) + PT.animoExtra(estado.peticiones) + PB.animo(estado.pueblo, PB.sinTecho(eco.poblacion, E.vivienda(eco, c)));
   tickPeticiones(paso);
-  eco.prodMult = SO.factorTrabajo(so) * (so.disturbios > 0 ? 0.5 : 1);
+  eco.prodMult = SO.factorTrabajo(so) * (so.disturbios > 0 ? 0.5 : 1) * PB.factorTrabajo(estado.pueblo);
   eco.carneMult = SO.factorCarne(so);
   eco.oroMult = SO.suma(so, 'oro') + H.bonoEquipo(estado.reino).oro; // v0.45: el amuleto del mercader sube los impuestos (no crea oro)
   eco.comidaMult = SO.suma(so, 'comida');
@@ -7437,8 +7585,9 @@ function vidaSocial(dt: number) {
   eco.ataqueMult = SO.suma(so, 'ataque');
   eco.prodMult = (eco.prodMult ?? 1) * (1 + SO.suma(so, 'prod'));
   { const m = SO.tickMisioneros(so, estado.imperios, paso, Math.random); if (m) avisar(m, ''); }
+  tickPueblo(paso);
   {
-    const av = EM.tick(estado.emerg, eco, SO.animoTotal(so, eco), SO.capacidadAgua(eco) >= Math.floor(eco.poblacion), paso, Math.random);
+    const av = EM.tick(estado.emerg, eco, SO.animoTotal(so, eco), SO.capacidadAgua(eco) >= Math.floor(eco.poblacion), paso, Math.random, E.desbloqueado(eco, 'bomberos', estado.ciudad!.nivel));
     for (const m of av) avisar(m, /apaga|detiene|Un hospital/.test(m) ? 'bien' : 'mal');
     if (av.length) { firmaPanel = ''; guardar(); }
     const ef = EM.efectos(estado.emerg);

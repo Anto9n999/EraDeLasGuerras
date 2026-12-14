@@ -50,11 +50,12 @@ export function efectos(em: Emergencias) {
 }
 
 /** Avanza dt segundos. Devuelve avisos para el jugador. `azar()` debe dar valores en [0,1). */
-export function tick(em: Emergencias, e: E.Economia, animo: number, aguaOk: boolean, dt: number, azar: () => number): string[] {
+export function tick(em: Emergencias, e: E.Economia, animo: number, aguaOk: boolean, dt: number, azar: () => number, fuegoPosible = true): string[] {
   const av: string[] = [];
   const min = dt / 60;
   // ---- incendios
-  for (const b of e.edificios) {
+  // v0.99.4: hasta que no se puede construir el parque de bomberos no prende nada (sería injusto)
+  if (fuegoPosible) for (const b of e.edificios) {
     if (!E.activo(b) || em.incendios.some((i) => i.ed === b.id)) continue;
     if (azar() < riesgoIncendio(e, b) * min) { em.incendios.push({ ed: b.id, f: 20 }); av.push(`🔥 ¡Incendio en ${E.DEF[b.tipo].nombre.toLowerCase()}! Construye un parque de bomberos cerca.`); }
   }
