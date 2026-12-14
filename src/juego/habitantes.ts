@@ -46,7 +46,7 @@ const dist = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
  * Pone una persona por cada trabajador (hasta `tope`, para el rendimiento), conservando a las que ya había en su
  * sitio. `fiestas` = puntos de la plaza/taberna/templo (o vacío si no hay).
  */
-export function repartir(e: Economia, ciudad: Ciudad, viejos: Habitante[], tope: number, fiestas: Punto[]): Habitante[] {
+export function repartir(e: Economia, ciudad: Ciudad, viejos: Habitante[], tope: number, fiestas: Punto[], nivel?: (x: number, y: number) => number): Habitante[] {
   const casas = e.edificios.filter((b) => b.tipo === 'casa' && activo(b)).map((b) => ({ x: b.x + 1, y: b.y + 2.3 }));
   const castillo = { x: ciudad.x + 0.5, y: ciudad.y + 1.6 };
   const porClave = new Map(viejos.map((h) => [`${h.ed}:${h.id % 1000}`, h]));
@@ -56,7 +56,9 @@ export function repartir(e: Economia, ciudad: Ciudad, viejos: Habitante[], tope:
     const n = trabajadoresDe(b);
     for (let i = 0; i < n && out.length < tope; i++) {
       const puesto = puestoEn(b, i);
-      const casa = casas.length ? casas.reduce((m, c) => (dist(c, puesto) < dist(m, puesto) ? c : m), casas[0]) : castillo;
+      // v0.91: mejor una casa en su mismo nivel del terreno (así no rodean un acantilado cada día); si no hay, la más cercana
+      const np = nivel?.(Math.floor(puesto.x), Math.floor(puesto.y)), coste = (c: Punto) => dist(c, puesto) + (nivel && nivel(Math.floor(c.x), Math.floor(c.y)) !== np ? 1000 : 0);
+      const casa = casas.length ? casas.reduce((m, c) => (coste(c) < coste(m) ? c : m), casas[0]) : castillo;
       const viejo = porClave.get(`${b.id}:${i}`);
       const fiesta = fiestas.length ? fiestas[out.length % fiestas.length] : undefined;
       if (viejo) { viejo.puesto = puesto; viejo.casa = casa; viejo.fiesta = fiesta; viejo.oficio = oficioDe(b.tipo); out.push(viejo); continue; }

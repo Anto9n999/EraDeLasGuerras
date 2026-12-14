@@ -2052,7 +2052,7 @@ function repartirCiudadanos() {
   if (!c) { ciudadanos = []; habitantes = []; return; }
   const fiestas: { x: number; y: number }[] = [];
   for (let i = 0; i < 12; i++) { const f = sitioFiesta(c, i); if (f) fiestas.push({ x: f[1][0], y: f[1][1] }); }
-  habitantes = HB.repartir(estado.eco, c, habitantes, 80, fiestas);
+  habitantes = HB.repartir(estado.eco, c, habitantes, 80, fiestas, M.nivelEn);
   ciudadanos = []; // los antiguos paseantes sin rumbo ya no existen
 }
 /** Donde se hace la fiesta: la plaza (o taberna / templo), con un hueco distinto para cada vecino. */
@@ -6506,6 +6506,7 @@ async function iniciar() {
 
 // API de pruebas
 (window as unknown as Record<string, unknown>).era = {
+  vecinos: (det = false) => habitantes.map((h) => (det ? [h.estado, h.oficio, +h.x.toFixed(1), +h.y.toFixed(1), h.puesto, h.ruta?.length, h.ri] : h.estado)), // pruebas: estado de cada vecino (casa, anda, trabaja, fiesta)
   estado, cam, M, E, stats, red, D,
   abrirFundar: () => abrirFundar(), atacar: () => atacarRey(), hachazo: () => hachazo(),
   pvp: {

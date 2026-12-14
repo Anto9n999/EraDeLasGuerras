@@ -37,6 +37,14 @@ describe('vecinos con oficio (v0.47)', () => {
     expect(h.every((x) => x.oficio === 'campo' && x.ed === 2)).toBe(true);
     expect(h[0].casa).toEqual({ x: 97, y: 102.3 });
   });
+  it('v0.91: prefiere una casa en su mismo nivel del terreno aunque quede más lejos', () => {
+    const e = eco();
+    e.edificios.push({ id: 3, tipo: 'casa', x: 112, y: 104, nivel: 1, obra: 0, obraTotal: 1, factor: 1 });
+    const nivel = (x: number) => (x >= 100 ? 2 : 1); // acantilado en x = 100: la casa 1 queda abajo, la granja y la casa 3 arriba
+    expect(HB.repartir(e, ciudad, [], 50, [])[0].casa).toEqual({ x: 97, y: 102.3 }); // sin niveles: la más cercana, al otro lado
+    const h = HB.repartir(e, ciudad, [], 50, [], nivel);
+    expect(h[0].casa).toEqual({ x: 113, y: 106.3 });
+  });
   it('de día va a trabajar a su puesto y de noche vuelve a casa', () => {
     const h = HB.repartir(eco(), ciudad, [], 50, []);
     for (let t = 0; t < 30; t += 0.1) { AN.reponer(); HB.actualizar(h, 'trabajo', 0.1, () => true); }
