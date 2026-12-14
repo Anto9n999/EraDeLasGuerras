@@ -67,8 +67,6 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
-- v0.72 zonas de viviendas (`src/juego/zonas.ts`: `Economia.zonas` claves; `huecos`, `faltanCasas`; main: trazo 'zona', `pintarZona`,
-  `crecerZonas` cada 8 s junto a `MU.reparar`, `dibujarZonas`) ·
 - v0.71 casas que mejoran solas (`src/juego/confort.ts`: `Edificio.confort` 0-4 con decimales, `CF.actualizar` al principio de
   `E.simular` (avisos), `viviendaExtra` en `E.vivienda`, `impuestosExtra` en la línea del oro; main: `dibujarConfort` + panel de la casa) ·
 - v0.70 prioridad de obras (`Edificio.prioridad` / `Ciudad.mejora.prioridad`, sin definir = 2 normal, 0 = pausa; `OB.sitios` filtra
@@ -102,7 +100,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 ## SIGUIENTE (mapa mental sin ✓)
 Ciudad (pedido 14-12, Going Medieval / Kingdoms Reborn / Cities Skylines):
-zonas de trabajo y comercio, distritos · PvP: incursión, gremios, capital de alianza, zonas en
+zonas pintadas, distritos · PvP: incursión, gremios, capital de alianza, zonas en
 disputa, maravillas del mundo · Rey: tercera persona, diplomacia en persona · Eras: Arcano, Aviación · Dirigibles de carga ·
 Expedición minera con tropas · Técnico: interés por zona, escalado · (Anti-trampas y lanzamiento v1.0: solo cuando lo diga el usuario.)
 Sin probar en navegador: viaje completo de transportistas al almacén, vecinos rodeando un acantilado real, horas de sueño/fiesta.
