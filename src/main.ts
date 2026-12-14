@@ -82,6 +82,7 @@ import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
 import * as JG from './render/jugo';
 import * as DR from './juego/diario';
+import * as BL from './juego/balance';
 import * as KS from './juego/castillo';
 import * as EV from './juego/eventosEstacion';
 import * as EG from './juego/eventosGlobales';
@@ -4629,6 +4630,7 @@ function dibujar() {
     const d = E.DEF[colocando];
     const txt = no ?? (d.produce ? `Rendimiento ${Math.round(E.factorTerreno(colocando, cr.x, cr.y, M.tipoEn) * 100)}%${d.produce.r === 'comida' && M.esDelta(cr.x + 1, cr.y + 1) ? ' · delta fértil' : (d.produce.r === 'piedra' || d.produce.r === 'hierro') && M.esCanon(cr.x + 1, cr.y + 1) ? ' · cañón: roca a la vista' : ''}` : ['torre', 'canon', 'tesla', 'ballesta'].includes(colocando) && M.esMeseta(cr.x + 1, cr.y + 1) ? `${d.nombre} · meseta: +${M.ALCANCE_MESETA} de alcance` : d.nombre);
     rotulo(txt, x + s, y - 14 * dpr, 13, no ? '#ffb4a0' : '#d8ffc0');
+    if (!no && estado.ciudad) dibujarEfectoColocar(colocando, cr.x, cr.y, x + s, y - 14 * dpr); // v0.98
   }
   if (s < 3) {
     for (const n of M.nombres()) {
@@ -4640,6 +4642,25 @@ function dibujar() {
   }
 }
 
+/** v0.98: al colocar, se ve QUÉ va a cambiar: lo bueno en verde, lo malo en rojo; los servicios marcan su alcance y las casas que ganan. */
+let efectoCache: { k: string; r: ReturnType<typeof BL.efectoColocar> } | null = null;
+function dibujarEfectoColocar(tipo: TipoEd, tx: number, ty: number, px: number, py: number) {
+  const k = `${tipo}|${tx}|${ty}|${estado.eco.edificios.length}|${estado.eco.poblacion}`;
+  if (efectoCache?.k !== k) efectoCache = { k, r: BL.efectoColocar(estado.eco, estado.ciudad!, tipo, tx, ty, E.factorTerreno(tipo, tx, ty, M.tipoEn)) };
+  const r = efectoCache.r, s = cam.s;
+  const nec = CF.NECESIDADES.find((n) => n.tipos.includes(tipo));
+  if (nec) { // alcance del servicio y casas que lo ganarían
+    const [cx, cy] = aPantalla(cam, tx + 1, ty + 1);
+    ctx.save(); ctx.strokeStyle = 'rgba(120,220,255,0.8)'; ctx.fillStyle = 'rgba(120,220,255,0.08)'; ctx.lineWidth = Math.max(1.5, 2 * dpr); ctx.setLineDash([8 * dpr, 6 * dpr]);
+    ctx.beginPath(); ctx.arc(cx, cy, nec.radio * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+    const t = performance.now() / 300;
+    for (const id of r.servidas) { const b = estado.eco.edificios.find((q) => q.id === id); if (!b) continue; const [bx, by] = aPantalla(cam, b.x, b.y); ctx.strokeStyle = '#9bff7a'; ctx.lineWidth = Math.max(2, 3 * dpr); ctx.strokeRect(bx, by, 2 * s, 2 * s); rotulo('⬆', bx + s, by - 4 * dpr + Math.sin(t + id) * 3 * dpr, 14, '#9bff7a'); }
+  } else if (tipo === 'casa') {
+    for (const n of CF.NECESIDADES) for (const b of estado.eco.edificios) if (b.obra <= 0 && n.tipos.includes(b.tipo) && Math.hypot(b.x - tx, b.y - ty) <= n.radio) { const [bx, by] = aPantalla(cam, b.x + 1, b.y + 1), [hx, hy] = aPantalla(cam, tx + 1, ty + 1); ctx.save(); ctx.strokeStyle = 'rgba(155,255,122,0.6)'; ctx.setLineDash([4 * dpr, 4 * dpr]); ctx.lineWidth = 1.5 * dpr; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(bx, by); ctx.stroke(); ctx.restore(); }
+  }
+  const lineas = [...r.bien.map((t) => ['✔ ' + t, '#d8ffc0'] as const), ...r.mal.map((t) => ['✖ ' + t, '#ffb4a0'] as const)];
+  lineas.forEach(([t, c], i) => rotulo(t, px, py - (lineas.length - i) * 17 * dpr, 12, c));
+}
 /** Vista previa del castillo al elegir sitio: sprite translúcido, huella verde/roja, territorio y ✔ / ✖. */
 function dibujarSitioCastillo() {
   const st = sitio!, s = cam.s, no = motivoSitio(st.tx, st.ty), ok = !no;
@@ -6567,6 +6588,48 @@ function revisarGuia() {
   guardar();
 }
 let firmaGuia = '';
+// ---------------- v0.98 «Tu ciudad pide»: el equilibrio de la ciudad, a la vista ----------------
+let firmaBalance = '', balanceT = 0, balanceAbierto: string | null = null;
+const nivelPrevio = new Map<string, BL.Nivel>();
+/** El primer edificio sugerido que ya se puede construir (desbloqueado). */
+function sugerenciaPosible(d: BL.Diagnostico): TipoEd | null {
+  for (const t of d.sugiere) if (t in E.DEF && !E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1)) return t;
+  return null;
+}
+function pintarBalance() {
+  const box = $('balance'), c = estado.ciudad;
+  if (!c || enInicio || !estado.desbloqueado['construir' as DB.IdPieza]) { box.hidden = true; return; }
+  const ahora = performance.now();
+  if (ahora - balanceT < 900 && firmaBalance) return;
+  balanceT = ahora;
+  const ds = BL.diagnostico(estado.eco, c);
+  // cuando un problema se arregla, se celebra: así se entiende qué ha hecho cada edificio
+  for (const d of ds) {
+    const antes = nivelPrevio.get(d.id);
+    if (antes && antes !== 'bien' && d.nivel === 'bien') { avisar(`✔ ${d.icono} ${d.texto}: ¡arreglado!`, 'bien'); A.tintineo('mision', 1.1, 800); }
+    else if (antes === 'bien' && d.nivel === 'mal') A.sonar('menu-abrir', 0.5, 2000);
+    nivelPrevio.set(d.id, d.nivel);
+  }
+  const malos = ds.filter((d) => d.nivel !== 'bien'), buenos = ds.filter((d) => d.nivel === 'bien');
+  const f = ds.map((d) => d.id + d.nivel + d.texto).join('|') + balanceAbierto;
+  if (f === firmaBalance) return;
+  firmaBalance = f;
+  box.hidden = false;
+  const linea = (d: BL.Diagnostico, i: number) => {
+    const sug = sugerenciaPosible(d), abierta = balanceAbierto ? balanceAbierto === d.id : i === 0 && d.nivel !== 'bien';
+    return `<div class="bal ${d.nivel}${abierta ? ' abierta' : ''}" data-bal="${d.id}"><span class="ico">${d.icono}</span><span class="txt">${d.texto}</span><i class="barra"><i style="width:${Math.round(d.barra * 100)}%"></i></i>` +
+      (abierta ? `<p>${d.consejo}</p>${sug ? `<button class="mini primario" data-bal-ed="${sug}">🏗 ${E.DEF[sug].nombre}</button>` : ''}` : '') + '</div>';
+  };
+  box.innerHTML = `<div class="cab"><b>Tu ciudad pide</b><span>${malos.length ? `${malos.length} ${malos.length > 1 ? 'cosas' : 'cosa'}` : '✔ en equilibrio'}</span></div>` +
+    malos.map(linea).join('') + `<div class="bal-bien">${buenos.map((d) => `<span title="${d.texto}: ${d.consejo}" data-bal="${d.id}">${d.icono}</span>`).join('')}</div>`;
+}
+$('balance').addEventListener('click', (e) => {
+  const t = e.target as HTMLElement;
+  const b = t.closest<HTMLElement>('[data-bal-ed]');
+  if (b) { abrirMenu(); elegirEdificio(b.dataset.balEd as TipoEd); return; }
+  const l = t.closest<HTMLElement>('[data-bal]');
+  if (l) { balanceAbierto = balanceAbierto === l.dataset.bal ? null : l.dataset.bal!; firmaBalance = ''; balanceT = 0; pintarBalance(); }
+});
 function pintarGuia() {
   const box = $('guia'), g = estado.guia;
   const vis = !enInicio && !G.terminada(g);
@@ -6851,6 +6914,7 @@ function hud() {
   revisarDesbloqueos();
   pintarRPG();
   pintarGuia();
+  pintarBalance();
   const r = estado.rey;
   const tRey = M.tipoEn(r.x, r.y), arbolRey = AR.especieEn(tRey, Math.floor(r.x), Math.floor(r.y));
   $('i-terreno').textContent = M.NOMBRE_TIPO[tRey] + (arbolRey >= 0 ? ' · 🌳 ' + AR.ESPECIES[arbolRey].nombre : '');
@@ -7035,6 +7099,7 @@ async function iniciar() {
   cofre: (x: number, y: number, r: number) => soltarCofre(x, y, r as DR.Rareza, 'prueba'),
   encargo: (t: DR.TipoEncargo, n = 1) => encargo(t, n),
   fauna: () => faunaViva(),
+  balance: () => estado.ciudad ? BL.diagnostico(estado.eco, estado.ciudad) : [],
   terminarObra: (id: number) => { const b = estado.eco.edificios.find((e) => e.id === id); if (b) { b.obra = 0; b.falta = {}; obraTerminada(b); } },
   comerciar: (r: Recurso, n: number, comprar: boolean) => comerciarConCaravana(r, n, comprar),
   motivo: (t: TipoEd, x: number, y: number) => motivoNoColocar(t, x, y),
