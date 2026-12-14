@@ -658,6 +658,32 @@ export function esMeseta(x: number, y: number) {
   mesetas.set(k, ok);
   return ok;
 }
+// ---------------- Cañones (v0.65) ----------------
+const canones = new Map<number, boolean>();
+const ARIDO = new Set<number>([T.DESIERTO, T.SABANA, T.COLINA, T.TIERRAS_ROJAS, T.ESTEPA]);
+/** ¿Fondo de cañón? Suelo firme y seco con paredes a los dos lados (2-5 casillas): terreno 2 niveles más alto o
+ *  acantilado. La roca queda a la vista: minas y canteras rinden más. */
+export function esCanon(x: number, y: number) {
+  x = Math.floor(x); y = Math.floor(y);
+  const k = y * ANCHO + x, c = canones.get(k);
+  if (c !== undefined) return c;
+  const t = tipoEn(x, y), n = nivelEn(x, y);
+  let ok = false;
+  if (ARIDO.has(t)) {
+    const pared = (xx: number, yy: number) => tipoEn(xx, yy) === T.ACANTILADO || nivelEn(xx, yy) >= n + 2;
+    for (const [ax, ay] of [[1, 0], [0, 1]]) {
+      let a = false, b = false;
+      for (let d = 2; d <= 5; d++) { a ||= pared(x + ax * d, y + ay * d); b ||= pared(x - ax * d, y - ay * d); }
+      if (a && b) { ok = true; break; }
+    }
+  }
+  if (canones.size > 50000) canones.delete(canones.keys().next().value!);
+  canones.set(k, ok);
+  return ok;
+}
+/** Bono de minas y canteras en el fondo de un cañón. */
+export const BONO_CANON = 1.25;
+
 /** Alcance extra de una torre en una meseta y multiplicador de vista del Rey. */
 export const ALCANCE_MESETA = 3, VISTA_MESETA = 1.5;
 
