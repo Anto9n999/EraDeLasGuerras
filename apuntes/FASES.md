@@ -1,7 +1,7 @@
 # Era de las Guerras — FASES (resumen)
 Una línea por versión, de la más vieja a la más nueva. El detalle de cada versión está en el código y en git
 (`git log`); lo pendiente está en `LEEME_PRIMERO.md` (SIGUIENTE) y en `MAPA_MENTAL.html` (lo que no tiene ✓).
-Actualizado: 14-12-2026 (v0.96).
+Actualizado: 14-12-2026 (v0.97).
 
 ## HECHO (todo publicado)
 - v0.1: Mapa mundial, zoom por niveles, Rey caminando
@@ -66,6 +66,7 @@ Actualizado: 14-12-2026 (v0.96).
 - v0.66: ABISMOS. Grietas negras sin fondo en la tierra volcánica: nadie las cruza a pie (hay que rodearlas o volar).
 - v0.67: HORARIO POR HORAS (Prison Architect). Rejilla de 24 horas que se pinta con un pincel (Dormir, Comida, Trabajo, Ocio) y plantillas; hora de comida y dormir de un tirón afectan al ánimo.
 - v0.72: zonas de viviendas automáticas — DESHECHA: al usuario no le gustó (de Cities Skylines quería transporte y carreteras).
+- v0.97: Caza a espadazos con animales que se mueven y huyen de verdad; fieras que atacan.
 - v0.96: Ajustes para desactivar los efectos visuales uno a uno.
 - v0.95: Enganche: cofre diario con racha, encargos del día y cofres de botín.
 - v0.94: Jugo: efectos de impacto, partículas, textos flotantes y racha de combate.

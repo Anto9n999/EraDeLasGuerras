@@ -1,5 +1,5 @@
 // v1.1 — FAUNA: animales de granja (viven junto a tus granjas y dan algo de comida/oro) y fauna salvaje del mapa
-// (decoración viva: pasta, huye del Rey y se puede cazar con E). Todo es determinista (misma semilla = mismos animales
+// (decoración viva: pasta, huye del Rey y se caza a espadazos desde v0.97). Todo es determinista (misma semilla = mismos animales
 // para todos) y sin estado: la posición sale de la hora, así no hace falta guardar ni sincronizar nada.
 // Funciones puras (sin DOM). Los dibujos están en render/criaturas.ts y los sonidos en audio.ts (voz).
 import { azar, T, ampliarTerreno, heredarDensidad } from '../mundo/mundo';
@@ -354,3 +354,29 @@ export const textoCaza = (id: IdFauna) => {
   const c = FAUNA[id].caza;
   return c ? `${c.comida} de comida${c.oro ? ` y ${c.oro} de oro` : ''}` : '';
 };
+
+// ---------------- v0.97: caza a espadazos con animales que se mueven de verdad ----------------
+/** Fieras: si las hieres, se dan la vuelta y atacan al Rey. */
+export const FIERAS = new Set<IdFauna>((Object.keys(FAUNA) as IdFauna[]).filter((id) => FAUNA[id].hab === 'tierra' && (FAUNA[id].voz === 'rugido' || (FAUNA[id].voz === 'gruñido' && FAUNA[id].tam >= 1))));
+/** Vida de un animal salvaje (el espadazo base quita 10): conejos de un golpe, elefantes de 6-7. */
+export function vidaFauna(id: IdFauna): number {
+  const c = FAUNA[id].caza;
+  return Math.round(6 + (c?.comida ?? 10) * 0.35 + FAUNA[id].tam * 6);
+}
+/** Velocidad al huir (casillas/s). Siempre algo menos que el Rey a pie (6), para que se les pueda dar alcance. */
+export function velHuida(id: IdFauna): number {
+  const d = FAUNA[id];
+  if (d.hab === 'aire') return 4.6;
+  if (d.hab === 'agua') return 3;
+  return d.tam >= 1.8 ? 3.2 : d.tam <= 0.5 ? 3.6 : 4.4;
+}
+export const DIST_SUSTO = 5.5; // a esta distancia del Rey se ponen nerviosos y se alejan
+export const SUSTO_GOLPE = 4; // segundos huyendo a toda prisa tras recibir un golpe
+/** Daño de un zarpazo de fiera al Rey. */
+export const danoFiera = (id: IdFauna) => Math.round(5 + FAUNA[id].tam * 5);
+/** Un paso hacia (tx, ty) sin pasar de `max` casillas. */
+export function acercar(x: number, y: number, tx: number, ty: number, max: number): [number, number] {
+  const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy);
+  if (d <= max || d < 1e-6) return [tx, ty];
+  return [x + (dx / d) * max, y + (dy / d) * max];
+}

@@ -2765,8 +2765,9 @@ function atacarRey(hacia?: [number, number] | null) {
   const r = estado.rey;
   if (hacia) mirarHacia(hacia);
   const antesJ = new Map<number, Unidad>(); for (const u of estado.mil.unidades) antesJ.set(u.id, { ...u });
-  const n = C.espadazo(estado.mil, r, r.dir, hacia?.[0], hacia?.[1], (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0);
-  if (n < 0) return; // recargando
+  const n0 = C.espadazo(estado.mil, r, r.dir, hacia?.[0], hacia?.[1], (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0);
+  if (n0 < 0) return; // recargando
+  const ang = estado.mil.rey.angulo ?? 0, n = n0 + espadazoFauna(Math.cos(ang), Math.sin(ang)); // v0.97: también caza
   armaRey = 'espada';
   A.sonar(n ? 'golpe' : 'clic', n ? 0.9 : 0.5);
   if (n) jugoCombate(antesJ, estado.mil.rey.vida, true);
@@ -4263,6 +4264,7 @@ function actualizar(dt: number) {
     revisarPiezasUI(dt);
     E.ajustarAsignacion(estado.eco);
     descubrirCerca(dt);
+    moverFauna(dt); // v0.97
     recogerCofres(); // v0.95
     vidaSocial(dt);
     if (!$('dlg-mochila').hidden) pintarMochila();
@@ -5948,10 +5950,16 @@ $('dlg-mochila').addEventListener('click', (e) => {
   }
 });
 // ---------------- v1.1: fauna (animales de granja y salvajes) ----------------
-interface AnimalVivo { clave: string; id: FA.IdFauna; x: number; y: number; flip: boolean; mueve: boolean; semilla: number; dom: boolean }
+interface AnimalVivo {
+  clave: string; id: FA.IdFauna; x: number; y: number; flip: boolean; mueve: boolean; semilla: number; dom: boolean;
+  /** v0.97: casa (donde nació), vida, segundos de pánico, de carga (fieras) y de destello al recibir un golpe */
+  hx: number; hy: number; vida: number; vmax: number; susto: number; carga: number; golpe: number; cd: number;
+}
 const TIPOS_AGUA = new Set<number>([T.PROFUNDO, T.COSTA, T.LAGO, T.RIO, T.ARRECIFE]);
 let faunaCache: AnimalVivo[] = [], faunaT = 0;
-/** Animales visibles (o cerca del Rey): salvajes y los de tus granjas. Se recalcula unas 8 veces por segundo. */
+const faunaPorClave = new Map<string, AnimalVivo>();
+/** Animales visibles (o cerca del Rey): salvajes y los de tus granjas. La LISTA se recalcula unas 8 veces por segundo;
+ *  el movimiento va fotograma a fotograma en moverFauna (v0.97: ya no «saltan» al acercarte). */
 function faunaViva(): AnimalVivo[] {
   const ahora = performance.now();
   if (ahora - faunaT < 120) return faunaCache;
@@ -5960,30 +5968,113 @@ function faunaViva(): AnimalVivo[] {
   const w = cam.s >= 5 ? cam.W / 2 / cam.s + 4 : 0, h = cam.s >= 5 ? cam.H / 2 / cam.s + 4 : 0;
   const x0 = cam.x - w, x1 = cam.x + w, y0 = cam.y - h, y1 = cam.y + h;
   const cazados = { get: (k: string) => estado.mil.arrasados[k] };
-  // dos zonas (lo que se ve y los alrededores del Rey, que pueden estar lejos si la cámara va libre), sin repetir animales
   const vistos = new Set<string>();
   const zonas = w ? [[x0, y0, x1, y1], [r.x - 14, r.y - 14, r.x + 14, r.y + 14]] : [[r.x - 14, r.y - 14, r.x + 14, r.y + 14]];
   for (const [ax, ay, bx, by] of zonas) for (const a of FA.salvajesEn(ax, ay, bx, by, M.tipoEn, cazados, ms)) {
     if (vistos.has(a.clave)) continue;
     vistos.add(a.clave);
-    const d = FA.FAUNA[a.id];
-    const p = FA.paseo(a.x, a.y, a.semilla, ms, FA.radioPaseo(a.id), d.hab === 'aire' ? 1.6 : 1);
-    const hu = FA.huida(p.x, p.y, r.x, r.y, d.huye);
-    let x = p.x + hu.dx, y = p.y + hu.dy;
-    const agua = TIPOS_AGUA.has(M.tipoEn(Math.floor(x), Math.floor(y)));
-    if (d.hab !== 'aire' && agua !== (d.hab === 'agua')) { x = a.x; y = a.y; }
-    out.push({ clave: a.clave, id: a.id, x, y, flip: hu.dx || hu.dy ? hu.dx < 0 : p.flip, mueve: p.mueve || Math.hypot(hu.dx, hu.dy) > 0.2, semilla: a.semilla, dom: false });
+    let v = faunaPorClave.get(a.clave);
+    if (!v) {
+      const p = FA.paseo(a.x, a.y, a.semilla, ms, FA.radioPaseo(a.id), FA.FAUNA[a.id].hab === 'aire' ? 1.6 : 1), vm = FA.vidaFauna(a.id);
+      const ok = pisableAnimal(a.id, p.x, p.y);
+      v = { clave: a.clave, id: a.id, x: ok ? p.x : a.x, y: ok ? p.y : a.y, flip: p.flip, mueve: false, semilla: a.semilla, dom: false, hx: a.x, hy: a.y, vida: vm, vmax: vm, susto: 0, carga: 0, golpe: 0, cd: 0 };
+    }
+    out.push(v);
   }
+  // los que siguen huyendo fuera de la zona no desaparecen de golpe
+  for (const v of faunaCache) if (!v.dom && !vistos.has(v.clave) && v.susto > 0 && !estado.mil.arrasados[v.clave]) { vistos.add(v.clave); out.push(v); }
   const era = E.eraDe(estado.eco);
   for (const b of estado.eco.edificios) {
     if (b.tipo !== 'granja' || b.obra > 0 || b.x < x0 - 4 || b.x > x1 + 4 || b.y < y0 - 4 || b.y > y1 + 4) continue;
     FA.animalesDe(b.id, b.nivel, era).forEach((id, i) => {
-      const p = FA.paseo(b.x + 1, b.y + 1.5, b.id * 31 + i, ms, 2.4 + (i % 3) * 0.3, 0.8);
-      out.push({ clave: `g${b.id}.${i}`, id, x: p.x, y: p.y, flip: p.flip, mueve: p.mueve, semilla: b.id * 31 + i, dom: true });
+      const k = `g${b.id}.${i}`;
+      const v = faunaPorClave.get(k) ?? { clave: k, id, x: b.x + 1, y: b.y + 1.5, flip: false, mueve: false, semilla: b.id * 31 + i, dom: true, hx: b.x + 1, hy: b.y + 1.5, vida: 1, vmax: 1, susto: 0, carga: 0, golpe: 0, cd: 0 };
+      out.push(v);
     });
   }
+  faunaPorClave.clear();
+  for (const v of out) faunaPorClave.set(v.clave, v);
   faunaCache = out;
   return out;
+}
+function pisableAnimal(id: FA.IdFauna, x: number, y: number) {
+  const d = FA.FAUNA[id];
+  if (d.hab === 'aire') return true;
+  const t = M.tipoEn(Math.floor(x), Math.floor(y)), agua = TIPOS_AGUA.has(t);
+  if (agua !== (d.hab === 'agua')) return false;
+  return d.hab === 'agua' || M.VELOCIDAD[t] > 0;
+}
+/** v0.97: cada animal anda de verdad: pasea por su casa, se aparta si el Rey se acerca, huye a la carrera si le hieres
+ *  (más despacio que el Rey: se le puede alcanzar) y las fieras se revuelven y cargan. */
+function moverFauna(dt: number) {
+  const r = estado.rey, ms = Date.now(), reyVivo = estado.mil.rey.muerto <= 0;
+  for (const a of faunaViva()) {
+    const d = FA.FAUNA[a.id];
+    a.golpe = Math.max(0, a.golpe - dt); a.cd = Math.max(0, a.cd - dt);
+    let tx: number, ty: number, vel: number;
+    if (a.dom) {
+      const p = FA.paseo(a.hx, a.hy, a.semilla, ms, 2.4 + (a.semilla % 3) * 0.3, 0.8);
+      a.flip = p.flip; a.mueve = p.mueve; a.x = p.x; a.y = p.y;
+      continue;
+    }
+    const dr = Math.hypot(a.x - r.x, a.y - r.y);
+    if (a.carga > 0 && reyVivo) { // fiera herida: va a por el Rey
+      a.carga -= dt;
+      tx = r.x; ty = r.y; vel = FA.velHuida(a.id) * 1.15;
+      if (dr < 1.1 && a.cd <= 0) {
+        a.cd = 1.3;
+        const dano = FA.danoFiera(a.id) * (FL.activo(estado.efectos, 'piedra', ms) ? FL.MULT.piedra : 1);
+        estado.mil.rey.vida -= dano;
+        A.voz(d.voz, 0.9, 300); A.sonar('golpe', 0.9);
+        JG.flotar(r.x, r.y - 1.6, `-${Math.round(dano)}`, '#ff5a48'); JG.estallido(r.x, r.y - 0.6, 6, JG.COLOR.sangre, 3, { vida: 0.4, t: 0.15 }); JG.sacudir(0.3);
+        if (JG.ajustes.destellos) reyHerido = 0.35;
+        if (estado.mil.rey.vida <= 0) { estado.mil.rey.vida = 1; avisar(`¡${d.nombre} te ha dejado malherido! Retírate y cúrate.`, 'mal'); a.carga = 0; a.susto = 3; }
+      }
+    } else if (d.huye && (a.susto > 0 || dr < FA.DIST_SUSTO) && reyVivo) {
+      a.susto = Math.max(0, a.susto - dt);
+      const ux = dr > 0.01 ? (a.x - r.x) / dr : 1, uy = dr > 0.01 ? (a.y - r.y) / dr : 0;
+      tx = a.x + ux * 3; ty = a.y + uy * 3;
+      vel = a.susto > 0 ? FA.velHuida(a.id) : FA.velHuida(a.id) * 0.45 * (1 - dr / FA.DIST_SUSTO) + 0.6; // de paseo se aparta sin prisa
+      if (Math.hypot(a.x - a.hx, a.y - a.hy) > 16 && a.susto <= 0) { tx = a.hx; ty = a.hy; vel = 1.5; } // no se aleja demasiado de su casa
+    } else {
+      const p = FA.paseo(a.hx, a.hy, a.semilla, ms, FA.radioPaseo(a.id), d.hab === 'aire' ? 1.6 : 1);
+      tx = p.x; ty = p.y; vel = Math.hypot(a.x - p.x, a.y - p.y) > 1.5 ? 1.8 : 3; // vuelve andando a su paseo
+    }
+    let [nx, ny] = FA.acercar(a.x, a.y, tx, ty, vel * dt);
+    if (!pisableAnimal(a.id, nx, ny)) { // rodea: prueba a deslizarse por un lado
+      const dx = nx - a.x, dy = ny - a.y;
+      if (pisableAnimal(a.id, a.x + dx, a.y)) ny = a.y; else if (pisableAnimal(a.id, a.x, a.y + dy)) nx = a.x;
+      else if (pisableAnimal(a.id, a.x - dy, a.y + dx)) { nx = a.x - dy; ny = a.y + dx; } else { nx = a.x; ny = a.y; }
+    }
+    const mov = Math.hypot(nx - a.x, ny - a.y);
+    a.mueve = mov > 0.2 * dt;
+    if (Math.abs(nx - a.x) > 0.002) a.flip = nx < a.x;
+    a.x = nx; a.y = ny;
+    if (a.susto > 0 && mov > 0 && Math.random() < dt * 8 && d.hab === 'tierra') JG.estallido(a.x, a.y, 1, JG.COLOR.polvo, 0.8, { g: -0.5, vida: 0.4, t: 0.12 });
+  }
+}
+/** v0.97: el espadazo también alcanza a los animales del arco de delante. Devuelve cuántos tocó. */
+function espadazoFauna(vx: number, vy: number): number {
+  const r = estado.rey, ataque = (C.REY.ataque + (estado.mil.reyExtra?.ataque ?? 0)) * (FL.activo(estado.efectos, 'fuerza', Date.now()) ? FL.MULT.fuerza : 1);
+  const alcance = C.ESPADA.alcance * (FL.activo(estado.efectos, 'cazador', Date.now()) ? 1.25 : 1);
+  let n = 0;
+  for (const a of faunaViva()) {
+    if (a.dom || !FA.FAUNA[a.id].caza) continue;
+    const dx = a.x - r.x, dy = a.y - 0.3 - r.y, d = Math.hypot(dx, dy);
+    if (d > alcance + FA.FAUNA[a.id].tam * 0.3 || (d > 0.45 && (dx * vx + dy * vy) / d < C.ESPADA.angulo)) continue;
+    n++;
+    a.vida -= ataque; a.golpe = 0.14;
+    const k = d > 0.01 ? 0.5 / d : 0, ex = a.x + dx * k, ey = a.y + dy * k;
+    if (pisableAnimal(a.id, ex, ey)) { a.x = ex; a.y = ey; }
+    JG.flotar(a.x, a.y - 1.2, `-${Math.round(ataque)}`, '#ffe680');
+    JG.estallido(a.x, a.y - 0.4, 7, JG.COLOR.sangre, 4, { vida: 0.4, t: 0.15 });
+    if (a.vida <= 0) { cazar(a); continue; }
+    A.voz(FA.FAUNA[a.id].voz, 0.8, 200);
+    if (FA.FIERAS.has(a.id)) { a.carga = 6; a.susto = 0; if (a.vida > a.vmax * 0.7) avisar(`¡Cuidado! ${FA.FAUNA[a.id].nombre} se revuelve y te ataca.`, 'mal'); }
+    else a.susto = FA.SUSTO_GOLPE;
+  }
+  if (n) { JG.paron(0.06); JG.sacudir(0.15); }
+  return n;
 }
 /** v1.9.4: escala real de cada animal respecto al Rey (se calcula una vez con el tamaño visible de su dibujo). */
 const escalaFaunaC = new Map<string, number>();
@@ -6015,8 +6106,12 @@ function dibujarAnimal(a: AnimalVivo) {
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y - spr.height * k + 1 * k - sube));
   if (a.flip) ctx.scale(-1, 1);
+  if (a.golpe > 0 && JG.ajustes.destellos) { ctx.translate(0, spr.height * k); ctx.scale(1.15, 0.86); ctx.translate(0, -spr.height * k); }
   ctx.drawImage(spr, Math.round(-spr.width * k / 2), 0, Math.round(spr.width * k), Math.round(spr.height * k));
+  if (a.golpe > 0 && JG.ajustes.destellos) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.8; ctx.drawImage(spr, Math.round(-spr.width * k / 2), 0, Math.round(spr.width * k), Math.round(spr.height * k)); }
   ctx.restore();
+  if (!a.dom && a.vida < a.vmax) barraVida(x, y - spr.height * k - sube - 3 * k, Math.max(10, spr.width * 0.6) * k, Math.max(0, a.vida / a.vmax), false);
+  if (a.carga > 0) rotulo('❗', x, y - spr.height * k - sube - 10 * k, 13, '#ff5a48');
 }
 let faunaVozT = 0;
 /** Sonidos ambientales: de vez en cuando algún animal cercano hace su ruido (más flojo cuanto más lejos). */
@@ -6034,7 +6129,7 @@ function sonarFauna(dt: number) {
 /** Animal que se puede cazar ahora mismo con E (el más cercano al Rey). */
 function presaCerca(): AnimalVivo | null {
   const r = estado.rey;
-  let mejor: AnimalVivo | null = null, md = FA.DIST_CAZA * (FL.activo(estado.efectos, 'cazador', Date.now()) ? FL.MULT.cazadorDist : 1);
+  let mejor: AnimalVivo | null = null, md = C.ESPADA.alcance * (FL.activo(estado.efectos, 'cazador', Date.now()) ? 1.25 : 1) + 0.4;
   for (const a of faunaViva()) {
     if (a.dom || !FA.FAUNA[a.id].caza) continue;
     const d = Math.hypot(a.x - r.x, a.y - r.y);
@@ -6296,7 +6391,7 @@ function accion() {
   const pl = plantaCerca();
   if (pl && recogerPlanta(pl)) return;
   const presa = presaCerca();
-  if (presa && cazar(presa)) return;
+  if (presa) { atacarRey([presa.x - r.x, presa.y - 0.3 - r.y]); return; } // v0.97: se caza a espadazos
   avisar('Nada que capturar aquí. Debilita una bestia salvaje hasta dejarla agotada, o acércate a un nido.');
 }
 function montar(id: number | null) {
@@ -6794,7 +6889,7 @@ function pintarAccion() {
     else {
       const n = C.nidoCercano(nidosCercaDelRey(), r);
       if (n && C.huevosEn(m, n, Date.now()) > 0) t = `Coger huevo de ${B.DEFE[n.especie].nombre.toLowerCase()} (E)`;
-      else { const pl = plantaCerca(), pr = presaCerca(); if (pl) t = `Recoger ${FL.PLANTAS[pl.id].nombre.toLowerCase()} (E)`; else if (pr) t = `Cazar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (E)`; }
+      else { const pl = plantaCerca(), pr = presaCerca(); if (pl) t = `Recoger ${FL.PLANTAS[pl.id].nombre.toLowerCase()} (E)`; else if (pr) t = `🗡 Cazar ${FA.FAUNA[pr.id].nombre.toLowerCase()} (Espacio)`; }
     }
     if (!t) {
       // v1.0: también las acciones nuevas, para poder jugar sin teclado
@@ -6939,6 +7034,7 @@ async function iniciar() {
   construir: (t: TipoEd, x: number, y: number) => construir(t, x, y),
   cofre: (x: number, y: number, r: number) => soltarCofre(x, y, r as DR.Rareza, 'prueba'),
   encargo: (t: DR.TipoEncargo, n = 1) => encargo(t, n),
+  fauna: () => faunaViva(),
   terminarObra: (id: number) => { const b = estado.eco.edificios.find((e) => e.id === id); if (b) { b.obra = 0; b.falta = {}; obraTerminada(b); } },
   comerciar: (r: Recurso, n: number, comprar: boolean) => comerciarConCaravana(r, n, comprar),
   motivo: (t: TipoEd, x: number, y: number) => motivoNoColocar(t, x, y),
