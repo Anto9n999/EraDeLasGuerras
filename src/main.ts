@@ -24,6 +24,9 @@ import type { TipoU, Unidad } from './juego/combate';
 import { crearUnidades, spriteU, spriteB, tienda, nido as spriteNido, huevo as spriteHuevo, iconoHuevo } from './render/unidades';
 import * as B from './juego/bestias';
 import * as FA from './juego/fauna';
+import * as OFR from './juego/ofrendas';
+import * as RG from './juego/registro';
+import * as ARM from './juego/armeria';
 import * as IM from './juego/imperios';
 import * as FL from './juego/flora';
 import { crearFlora, spriteP } from './render/flora';
@@ -131,6 +134,8 @@ const estado = {
   desbloqueado: {} as Record<string, 1>,
   tutorial: TU.nuevoTut(),
   equipo: MI.nuevoEquipo(),
+  /** v0.92: registro de animales cazados y plantas recogidas (para las ofrendas del castillo) */
+  registro: RG.nuevo(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
   imperios: IM.nuevosImperios(),
@@ -223,6 +228,7 @@ function cargar(d: Datos | null) {
     estado.tutorial = d.tutorial ? { ...TU.nuevoTut(), ...d.tutorial } : (d.ciudad ? { paso: TU.NUCLEO.length, saltado: false, vistos: Object.fromEntries(TU.ORDEN_INTROS.map((i) => [i, 1])) as Record<string, 1> } : TU.nuevoTut());
     migrarDesb = !d.desbloqueado; // partida antigua: se desbloquea lo ya conseguido sin anunciarlo
     estado.equipo = MI.normalizarEquipo(d.equipo);
+    estado.registro = RG.normalizar(d.registro);
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
     if (d.talados) M.cargarTalados(d.talados);
@@ -246,7 +252,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
+  return { v: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -1916,9 +1922,12 @@ function pintarRey() {
   const sig = nv < H.NIVEL_MAX ? H.xpPara(nv + 1) : r.xp, ant = H.xpPara(nv);
   $('rey-titulo').textContent = `${rangoRey().titulo} ${H.nombreRey(r.linaje)}`;
   const colores = (campo: 'capa' | 'estandarte') => COLORES_REY.map((c) => `<button class="color ${r.aspecto[campo] === c ? 'activa' : ''}" data-rey="${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('');
-  const huecos = (['arma', 'armadura', 'amuleto'] as const).map((hu) => `<div class="rama"><div class="rama-t">${hu === 'arma' ? '⚔ Arma' : hu === 'armadura' ? '🛡 Armadura' : '✦ Amuleto'}</div>${H.ORDEN_EQUIPO.filter((id) => H.EQUIPO[id].hueco === hu).map((id) => {
-    const d = H.EQUIPO[id], puesto = r.equipo[hu] === id, no = nv < d.nivel ? `Nivel ${d.nivel}` : !E.puedePagar(eco, d.coste) ? 'Faltan recursos' : !tieneTrofeos(d) ? 'Faltan trofeos' : '';
-    return `<button class="tec ${puesto ? 'hecha' : no ? 'bloq' : ''}" data-rey="equipo" data-v="${id}" data-test="eq-${id}" ${puesto || no ? 'disabled' : ''}><b>${puesto ? '✓ ' : ''}${d.nombre}</b><small>${d.desc}</small><small>${puesto ? 'Puesto' : no || costeHtml(d.coste)}</small>${d.trofeos && !puesto ? `<small>${textoTrofeos(d)}</small>` : ''}</button>`;
+  const forj = new Set(r.forjadas ?? []);
+  // v0.92: de la armería de trofeos se ven las forjadas y las 3 siguientes de cada hueco
+  const visibles = (hu: string) => { let sig = 0; return H.ORDEN_EQUIPO.filter((id) => H.EQUIPO[id].hueco === hu && (!ARM.PIEZA[id] || forj.has(id) || r.equipo[hu as 'arma'] === id || sig++ < 3)); };
+  const huecos = (['arma', 'armadura', 'amuleto'] as const).map((hu) => `<div class="rama"><div class="rama-t">${hu === 'arma' ? '⚔ Arma' : hu === 'armadura' ? '🛡 Armadura' : '✦ Amuleto'}</div>${visibles(hu).map((id) => {
+    const d = H.EQUIPO[id], puesto = r.equipo[hu] === id, hecha = forj.has(id), no = hecha ? '' : nv < d.nivel ? `Nivel ${d.nivel}` : !E.puedePagar(eco, d.coste) ? 'Faltan recursos' : !tieneTrofeos(id) ? 'Faltan trofeos' : '';
+    return `<button class="tec ${puesto ? 'hecha' : no ? 'bloq' : ''}" data-rey="equipo" data-v="${id}" data-test="eq-${id}" ${puesto || no ? 'disabled' : ''}><b>${puesto ? '✓ ' : ''}${ARM.PIEZA[id] ? '🗡 ' : ''}${d.nombre}</b><small>${d.desc}</small><small>${puesto ? 'Puesto' : hecha ? 'Forjada: póntela gratis' : no || costeHtml(d.coste)}</small>${!puesto && !hecha && (d.trofeos || ARM.PIEZA[id]) ? `<small>${textoTrofeos(id)}</small>` : ''}</button>`;
   }).join('')}</div>`).join('');
   const heroes = H.ORDEN_HEROES.map((id) => {
     const d = H.HEROE[id], tiene = r.heroes.find((h) => h.tipo === id), no = nv < d.nivel ? `Nivel ${d.nivel}` : !E.puedePagar(eco, d.coste) ? 'Faltan recursos' : '';
@@ -1938,8 +1947,22 @@ function pintarRey() {
     <h3 class="tec-titulo">Héroes</h3><div class="tropas">${heroes}</div>${panelLogros()}`;
 }
 /** v0.52: ¿tiene en la mochila los trofeos que pide esta pieza de equipo? */
-const tieneTrofeos = (d: H.DefEquipo) => (Object.entries(d.trofeos ?? {}) as [FL.IdItem, number][]).every(([id, n]) => FL.cuantos(estado.mochila, id) >= n);
-const textoTrofeos = (d: H.DefEquipo) => (Object.entries(d.trofeos ?? {}) as [FL.IdItem, number][]).map(([id, n]) => `${FL.ITEMS[id].icono} ${Math.min(n, FL.cuantos(estado.mochila, id))}/${n}`).join(' · ');
+const ctxArmeria = (): ARM.Contexto => ({ trofeos: estado.registro.fauna, avistados: (id) => DS.sabe(estado.descubierto, DS.claveFauna(id)), granjas: especiesGranja(), minerales: (id) => MI.tiene(estado.equipo, id) });
+const tieneTrofeos = (id: string) => { const d = H.EQUIPO[id], p = ARM.PIEZA[id]; return (Object.entries(d.trofeos ?? {}) as [FL.IdItem, number][]).every(([t, n]) => FL.cuantos(estado.mochila, t) >= n) && (!p || ARM.completa(ARM.falta(p, ctxArmeria()))); };
+/** v0.92: lo que pide la pieza, con lo que tienes (los animales que aún no conoces salen como ❓ con su rareza y dónde viven). */
+function textoTrofeos(id: string) {
+  const d = H.EQUIPO[id], p = ARM.PIEZA[id], c = ctxArmeria(), sabe = (f: FA.IdFauna) => DS.sabe(estado.descubierto, DS.claveFauna(f)) || (c.trofeos[f] ?? 0) > 0;
+  const nom = (f: FA.IdFauna) => (sabe(f) ? FA.FAUNA[f].nombre : `❓ ${DS.rarezaDe(FA.FAUNA[f].peso).toLowerCase()} de ${donde(FA.FAUNA[f].terreno)}`);
+  const ok = (b: boolean) => `<span style="color:${b ? '#8fe08a' : '#ffb48a'}">`;
+  const partes = (Object.entries(d.trofeos ?? {}) as [FL.IdItem, number][]).map(([t, n]) => `${FL.ITEMS[t].icono} ${Math.min(n, FL.cuantos(estado.mochila, t))}/${n}`);
+  if (p) {
+    for (const [f, n] of Object.entries(p.especies) as [FA.IdFauna, number][]) partes.push(`${ok((c.trofeos[f] ?? 0) >= n)}${nom(f)} ${Math.min(n, c.trofeos[f] ?? 0)}/${n}</span>`);
+    for (const f of p.avistar) partes.push(`${ok(c.avistados(f))}👁 ${nom(f)}</span>`);
+    for (const f of p.granja) partes.push(`${ok(c.granjas.has(f))}🐄 ${FA.FAUNA[f].nombre} en tus granjas</span>`);
+    for (const [m, n] of p.minerales) partes.push(`${ok(MI.tiene(estado.equipo, m) >= n)}${MI.MINERALES[m].icono} ${MI.MINERALES[m].nombre} ${Math.min(n, MI.tiene(estado.equipo, m))}/${n}</span>`);
+  }
+  return partes.join(' · ');
+}
 $('b-corona').addEventListener('click', abrirRey);
 $('b-cerrar-rey').addEventListener('click', cerrarRey);
 $('dlg-rey').addEventListener('click', (e) => {
@@ -1955,10 +1978,14 @@ $('dlg-rey').addEventListener('click', (e) => {
     r.linaje.nombre = n; r.linaje.dinastia = d;
     avisar(`👑 Larga vida a ${H.nombreRey(r.linaje)}.`, 'bien');
   } else if (que === 'equipo') {
-    const d = H.EQUIPO[v as H.IdEquipo];
-    if (!tieneTrofeos(d)) return avisar(`Faltan trofeos de bestias: ${textoTrofeos(d)}. Se consiguen derrotando bestias salvajes.`, 'mal');
+    const d = H.EQUIPO[v], p = ARM.PIEZA[v];
+    if ((r.forjadas ?? []).includes(v)) { r.equipo[d.hueco] = v; A.sonar('entrenar'); avisar(`Tu Rey se pone: ${d.nombre}.`, 'bien'); firmaRey = ''; return; }
+    if (H.nivelDe(r.xp) < d.nivel) return avisar(`Tu Rey necesita nivel ${d.nivel}.`, 'mal');
+    if (!tieneTrofeos(v)) return avisar(`Faltan trofeos: ${textoTrofeos(v).replace(/<[^>]+>/g, '')}. Caza, avista y mira tus granjas.`, 'mal');
     if (!E.pagar(estado.eco, d.coste)) return avisar('No tienes recursos suficientes.', 'mal');
     for (const [id, n] of Object.entries(d.trofeos ?? {}) as [FL.IdItem, number][]) FL.quitar(estado.mochila, id, n);
+    if (p) { for (const [f, n] of Object.entries(p.especies) as [string, number][]) RG.gastar(estado.registro, 'fauna', f, n); for (const [m, n] of p.minerales) estado.equipo.minerales[m] -= n; }
+    (r.forjadas ??= []).push(v);
     firmaMochila = '';
     r.equipo[d.hueco] = v as H.IdEquipo;
     A.sonar('entrenar');
@@ -3089,6 +3116,32 @@ function requisitosCastilloHtml(c: Ciudad) {
   for (const t of sig.req?.ed ?? []) items.push([eco.edificios.some((b) => b.tipo === t && b.obra <= 0), E.DEF[t].nombre]);
   return `<div class="req-cast">${items.map(([ok, t]) => `<span class="${ok ? 'ok' : 'no'}">${ok ? '✔' : '✘'} ${t}</span>`).join('')}</div>`;
 }
+// ---------------- v0.92: OFRENDAS DEL CASTILLO ----------------
+/** Especies que hay ahora en tus granjas terminadas. */
+function especiesGranja(): Set<string> {
+  const era = E.eraDe(estado.eco), s = new Set<string>();
+  for (const b of estado.eco.edificios) if (b.tipo === 'granja' && E.activo(b) && b.colonia === undefined) for (const id of FA.animalesDe(b.id, b.nivel, era)) s.add(id);
+  return s;
+}
+const faltaOfrenda = (c: Ciudad) => OFR.falta(c.nivel + 1, estado.equipo);
+/** Al cazar o recoger: suma piezas de esa especie al registro del reino (para la armería y el recetario). */
+function registrar(tipo: 'fauna' | 'plantas', id: string, nombre: string, n = 1) {
+  const primera = RG.sumar(estado.registro, tipo, id, n);
+  if (tipo === 'fauna') { const p = ARM.piezasQuePiden(id as FA.IdFauna).find((x) => !(estado.reino.forjadas ?? []).includes(x.id)); if (p && primera) avisar(`🗡 Trofeo de ${nombre.toLowerCase()}: lo pide «${p.nombre}» de la armería del Rey (Y).`, 'bien'); }
+  else if (primera) avisar(`📜 Primera muestra de ${nombre.toLowerCase()} en el registro del reino.`, 'bien');
+  firmaPanel = ''; firmaRey = '';
+}
+const donde = (ts: number[]) => [...new Set(ts.map((t) => M.NOMBRE_TIPO[t]).filter(Boolean))].slice(0, 3).join(', ').toLowerCase();
+/** Los minerales que pide la ofrenda del siguiente nivel, con lo que ya tienes. */
+function ofrendaHtml(c: Ciudad) {
+  const nivel = c.nivel + 1, o = OFR.OFRENDAS[nivel];
+  if (!o) return '';
+  const eq = estado.equipo, n = OFR.cuentaFalta(faltaOfrenda(c));
+  const mins = o.minerales.map(([id, q]) => { const t = MI.tiene(eq, id), ok = t >= q, m = MI.MINERALES[id]; return `<span class="${ok ? 'ok' : 'no'}" title="${MI.NOMBRE_TIER[m.tier]} · se pica con ${MI.PICOS[m.tier].nombre.toLowerCase()}${m.tier >= 7 ? ' · solo en cuevas' : ''}">${ok ? '✔' : '✘'} ${m.icono} ${m.nombre} ${Math.min(t, q)}/${q}</span>`; }).join('');
+  return `<div class="dato" style="margin-top:6px">📜 <b>Ofrenda de minerales para el nivel ${nivel}</b> ${n ? `<span style="color:#ffb48a">(faltan ${n})</span>` : '<span style="color:#8fe08a">(¡completa!)</span>'}</div>
+    <p class="nota">Pícalos con el Rey (E junto a una veta) o sácalos con minas y expediciones. Se entregan al mejorar el castillo.</p>
+    <div class="req-cast">${mins}</div>`;
+}
 
 // ---------------- Fundar ciudad ----------------
 /** Modo «Elegir sitio»: sin ciudad no hay Rey. Se mira el mapa libremente y se coloca el castillo con una vista previa
@@ -3738,7 +3791,7 @@ function pintarPanel() {
   let html: string;
   if (!b) {
     const sig = E.CASTILLO[c.nivel];
-    firma = `c${c.nivel}${c.mejora ? 'm' : ''}${sig ? +E.puedePagar(eco, sig.coste) : ''}${Math.floor(eco.poblacion)}${E.vivienda(eco, c)}${E.trabajadoresNecesarios(eco)}-${E.libres(eco)}${B.tieneCriadero(eco) ? '' : firmaEstablo()}`;
+    firma = `c${c.nivel}o${OFR.cuentaFalta(faltaOfrenda(c))}${c.mejora ? 'm' : ''}${sig ? +E.puedePagar(eco, sig.coste) : ''}${Math.floor(eco.poblacion)}${E.vivienda(eco, c)}${E.trabajadoresNecesarios(eco)}-${E.libres(eco)}${B.tieneCriadero(eco) ? '' : firmaEstablo()}`;
     html = `<h3>${KS.nombreCastillo(c.nivel)} de ${c.nombre}</h3><p class="sub">Nivel ${c.nivel} de ${E.NIVELES_CASTILLO} · territorio de ${c.radio} casillas</p>
       <div class="dato">Soberano <b>${rangoRey().titulo}</b></div>${KS.proximoRango(c.nivel, controlActual()) ? `<p class="nota">${KS.proximoRango(c.nivel, controlActual())}</p>` : ''}
       <div class="dato">Población <b>${eco.poblacion} / ${E.vivienda(eco, c)}</b></div>
@@ -3746,7 +3799,7 @@ function pintarPanel() {
       <div class="dato">Impuestos <b>+${(eco.poblacion * 0.6 + c.nivel * 5).toFixed(0)} oro/min</b></div>
       <div class="dato">Almacenaje <b>${E.capacidad(eco, c)}</b> de cada recurso</div>
       <div class="dato">👷 Obreros <b>${(eco.obreros ?? []).length}</b> · ${(eco.obreros ?? []).filter((o) => o.estado !== 'libre').length} ocupados</div>
-      ${c.mejora ? `<div class="dato">🏗 <b>Ampliando el castillo…</b></div><div class="progreso"><div id="obra-barra-c" style="width:${Math.round((1 - c.mejora.obra / c.mejora.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado-c">${textoObra(OB.ID_CASTILLO, c.mejora.falta)}</div>${botonesPrioridad(c.mejora.prioridad)}` : sig ? `<div class="dato">Siguiente: <b>${KS.nombreCastillo(c.nivel + 1)}</b></div>${requisitosCastilloHtml(c)}<div class="acciones"><button data-acc="mejorar-castillo" data-test="mejorar-castillo" ${E.puedePagar(eco, sig.coste) && !E.motivoNoCastillo(eco, c) ? '' : 'disabled'}>Mejorar a nivel ${c.nivel + 1} (territorio ${sig.radio})</button><div class="costes">${costeHtml(sig.coste)}</div></div>` : '<p class="sub">Nivel máximo</p>'}${B.tieneCriadero(eco) ? '' : `<h3 style="margin-top:10px;font-size:17px">Corral del castillo</h3>${panelBestias()}`}`;
+      ${c.mejora ? `<div class="dato">🏗 <b>Ampliando el castillo…</b></div><div class="progreso"><div id="obra-barra-c" style="width:${Math.round((1 - c.mejora.obra / c.mejora.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado-c">${textoObra(OB.ID_CASTILLO, c.mejora.falta)}</div>${botonesPrioridad(c.mejora.prioridad)}` : sig ? `<div class="dato">Siguiente: <b>${KS.nombreCastillo(c.nivel + 1)}</b></div>${requisitosCastilloHtml(c)}${ofrendaHtml(c)}<div class="acciones"><button data-acc="mejorar-castillo" data-test="mejorar-castillo" ${E.puedePagar(eco, sig.coste) && !E.motivoNoCastillo(eco, c) && OFR.completa(faltaOfrenda(c)) ? '' : 'disabled'}>Mejorar a nivel ${c.nivel + 1} (territorio ${sig.radio})</button><div class="costes">${costeHtml(sig.coste)}</div></div>` : '<p class="sub">Nivel máximo</p>'}${B.tieneCriadero(eco) ? '' : `<h3 style="margin-top:10px;font-size:17px">Corral del castillo</h3>${panelBestias()}`}`;
   } else {
     const d = E.DEF[b.tipo];
     const prod = E.produccionEd(b, E.eraDe(eco)) * ef;
@@ -3846,7 +3899,9 @@ $('panel-ed').addEventListener('click', (e) => {
       const faltaC = E.motivoNoCastillo(eco, c);
       if (faltaC) { avisar(`Para mejorar el castillo necesitas: ${faltaC}.`, 'mal'); break; }
       if (c.mejora) { avisar('El castillo ya está en obras: espera a que los obreros terminen.', 'mal'); break; }
+      { const fo = OFR.cuentaFalta(faltaOfrenda(c)); if (fo) { avisar(`📜 Falta la ofrenda de minerales: ${fo} (mira la lista en el panel del castillo).`, 'mal'); break; } }
       if (sig && E.pagar(eco, sig.coste)) {
+        OFR.entregar(c.nivel + 1, estado.equipo); // v0.92: los minerales de la ofrenda se gastan
         // v0.45: la mejora la hacen los obreros (llevan los materiales y construyen); al terminar sube de nivel
         const t = 20 + 8 * c.nivel;
         c.mejora = { falta: E.materiales(sig.coste), obra: t, obraTotal: t };
@@ -5485,6 +5540,7 @@ function recogerPlanta(p: PlantaViva): boolean {
   const botin = FL.recoger(p.id), efv = EV.efectosDe(evActual?.ev ?? null), dbl = (efv.setasX2 && FL.PLANTAS[p.id].forma === 'seta') || (efv.floresX2 && FL.PLANTAS[p.id].forma === 'flor');
   if (dbl) for (const b of botin) b[1] *= 2;
   for (const [it, n] of botin) FL.dar(estado.mochila, it, n);
+  registrar('plantas', p.id, FL.PLANTAS[p.id].nombre, dbl ? 2 : 1);
   estado.mil.arrasados[p.clave] = Date.now() + FL.PLANTAS[p.id].regrow * 60_000;
   floraT = 0; firmaMochila = '';
   A.sonar('botin', 0.5, 150);
@@ -5545,7 +5601,7 @@ function pintarMochila() {
   }).join('');
   const eq = estado.equipo, pico = MI.mejorPico(eq), madera = estado.eco.rec.madera;
   const picosHtml = MI.PICOS.map((p) => { const dur = eq.picos[p.nivel] ?? 0, no = MI.motivoNoCraftear(eq, madera, p); const rec = p.receta.map((r) => `${MI.MINERALES[r.mineral!].nombre} ${MI.tiene(eq, r.mineral!)}/${r.n}`).join(', '); return `<div class="carta"><div class="quien"><span style="color:${p.color}">⛏</span> <b>${p.nombre}</b> (mina hasta nivel ${p.nivel}: ${MI.NOMBRE_TIER[p.nivel]}) ${dur > 0 ? `<span class="nota">durabilidad ${dur}/${p.durabilidad}</span>` : p.nivel === 0 ? '' : `<button class="mini ${no ? '' : 'primario'}" data-pico="${p.nivel}" ${no ? 'disabled' : ''} title="${no ?? ''}">Fabricar</button>`}</div>${dur > 0 || p.nivel === 0 ? '' : `<div class="nota">${p.madera ? p.madera + ' madera, ' : ''}${rec || 'sin minerales'}</div>`}${true ? `<div class="nota">Picos de minero (uno por minero de tus edificios de mina): <b>${eq.reserva?.[p.nivel] ?? 0}</b> <button class="mini" data-minero="${p.nivel}" data-n="1" ${MI.motivoNoCrearMineros(eq, madera, p, 1) ? 'disabled' : ''}>+1</button> <button class="mini" data-minero="${p.nivel}" data-n="5" ${MI.motivoNoCrearMineros(eq, madera, p, 5) ? 'disabled' : ''}>+5</button></div>` : ''}</div>`; }).join('');
-  const mins = Object.keys(eq.minerales).filter((k) => eq.minerales[k] > 0).map((k) => `${MI.MINERALES[k].icono} ${MI.MINERALES[k].nombre} ×${eq.minerales[k]}`).join(' · ');
+  const mins = Object.keys(eq.minerales).filter((k) => eq.minerales[k] > 0).map((k) => { const n = OFR.nivelQuePideMineral(k, estado.ciudad?.nivel ?? 1); return `${MI.MINERALES[k].icono} ${MI.MINERALES[k].nombre} ×${eq.minerales[k]}${n ? ` <small title="Lo pide la ofrenda del castillo de nivel ${n}">📜${n}</small>` : ''}`; }).join(' · ');
   const ing = inv(['ingrediente']), usables = inv(['comida', 'pocion', 'mejora']);
   $('mochila-cuerpo').innerHTML = `<p class="nota">${ef.length ? 'Efectos activos: ' + ef.join(' · ') : 'Sin efectos activos.'} · Oro ${Math.floor(estado.eco.rec.oro)}. Recoge plantas con E y caza animales; después cocina y prepara pociones.</p>
     <h3>Platos, pociones y mejoras</h3>${usables.length ? usables.map(fila).join('') : '<p class="vacio">Nada todavía: prepara algo abajo.</p>'}
@@ -5680,6 +5736,7 @@ function cazar(a: AnimalVivo): boolean {
   }
   { const m = SO.hecho(estado.sociedad, { t: 'cazar', peso: FA.FAUNA[a.id].peso, cat: FA.FAUNA[a.id].cat, id: a.id }); if (m) avisar(m, 'mal'); }
   const botin = FL.botinFauna(a.id, doble);
+  registrar('fauna', a.id, FA.FAUNA[a.id].nombre, k);
   for (const [it, n] of botin) FL.dar(estado.mochila, it, n);
   estado.mil.arrasados[a.clave] = Date.now() + FA.REAPARECE_MS;
   faunaT = 0;

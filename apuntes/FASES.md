@@ -1,7 +1,7 @@
 # Era de las Guerras — FASES (resumen)
 Una línea por versión, de la más vieja a la más nueva. El detalle de cada versión está en el código y en git
 (`git log`); lo pendiente está en `LEEME_PRIMERO.md` (SIGUIENTE) y en `MAPA_MENTAL.html` (lo que no tiene ✓).
-Actualizado: 14-12-2026 (v0.91).
+Actualizado: 14-12-2026 (v0.92).
 
 ## HECHO (todo publicado)
 - v0.1: Mapa mundial, zoom por niveles, Rey caminando
@@ -66,6 +66,7 @@ Actualizado: 14-12-2026 (v0.91).
 - v0.66: ABISMOS. Grietas negras sin fondo en la tierra volcánica: nadie las cruza a pie (hay que rodearlas o volar).
 - v0.67: HORARIO POR HORAS (Prison Architect). Rejilla de 24 horas que se pinta con un pincel (Dormir, Comida, Trabajo, Ocio) y plantillas; hora de comida y dormir de un tirón afectan al ánimo.
 - v0.72: zonas de viviendas automáticas — DESHECHA: al usuario no le gustó (de Cities Skylines quería transporte y carreteras).
+- v0.92: LOS MINERALES Y LOS ANIMALES SIRVEN PARA AVANZAR. Cada mejora del castillo pide ahora una ofrenda de minerales concretos: entre todas piden los 100 minerales, de los comunes (nivel 2) a los de las cuevas (nivel 15). Y la armería del Rey (Y) tiene 36 piezas nuevas (armas, armaduras y amuletos), cada una hecha con trofeos de animales concretos: entre todas piden los 202 animales. Cazar un animal deja su trofeo; los que no se cazan basta con avistarlos y los de granja, tenerlos en tus granjas. Lo forjado se guarda y te lo puedes volver a poner gratis.
 - v0.91: VECINOS MÁS LISTOS. He comprobado en el navegador que los transportistas llevan la producción al almacén, que los vecinos trabajan, van a la plaza en su rato de ocio y vuelven a casa a dormir, y que rodean los acantilados por las rampas. Mejora: ahora cada vecino prefiere vivir en una casa de su mismo nivel del terreno, para no dar un rodeo enorme cada día.
 - v0.90: COLONIAS HERMANAS. Si dos colonias mineras están a menos de 120 casillas, se hacen hermanas: un carro va y viene entre ellas y, a la que le falta comida o madera, se la lleva la que tiene de sobra (sin bajar de lo que ella misma necesita). Así una colonia con granjas puede mantener a otra que solo tiene minas.
 - v0.89: BANDIDOS CONTRA LAS COLONIAS. Cada pocos minutos una banda de bandidos ataca cada colonia minera; cuanto más rico es su almacén, más vienen. 45 segundos antes se ven acercarse y te avisa. Si los soldados de la guarnición más las torres (3 cada una) bastan, los echan; si no, se llevan el 40 % del almacén y cae un soldado. El panel de la colonia dice cuántos vendrían y tu defensa.

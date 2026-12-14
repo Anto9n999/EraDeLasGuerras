@@ -2,12 +2,14 @@
 // héroes que le acompañan con auras que mejoran al ejército, y el linaje: si el Rey cae, reina su heredero.
 import type { Coste } from './economia';
 import type { Mochila } from './flora';
+import { PIEZAS } from './armeria';
 
 export interface Aspecto { capa: string; corona: 'oro' | 'hierro' | 'laton' | 'eter'; estandarte: string }
 export interface Linaje { dinastia: string; nombre: string; generacion: number }
 export interface DatosRey {
   xp: number; aspecto: Aspecto; equipo: { arma: IdEquipo | null; armadura: IdEquipo | null; amuleto: IdEquipo | null };
   linaje: Linaje; heroes: { tipo: IdHeroe; caido: number }[]; gritoCd: number;
+  /** v0.92: piezas ya forjadas (se puede volver a ponerlas gratis) */ forjadas?: string[];
 }
 export const nuevoRey = (): DatosRey => ({
   xp: 0, aspecto: { capa: '#b8322e', corona: 'oro', estandarte: '#b8322e' }, equipo: { arma: null, armadura: null, amuleto: null },
@@ -27,9 +29,10 @@ export const bonoNivel = (n: number) => ({ vida: 6 * (n - 1), ataque: n - 1 });
 export const xpDe = (vidaEnemigo: number) => Math.max(1, Math.ceil(vidaEnemigo / 30));
 
 // ---------------- equipo ----------------
-export type IdEquipo = 'lanza_colmillo' | 'armadura_escamas' | 'coraza_fosil' | 'amuleto_ambar' | 'espada_hierro' | 'espada_laton' | 'hoja_eter' | 'cota' | 'coraza_laton' | 'armadura_eter' | 'amuleto_viento' | 'amuleto_oro' | 'amuleto_vida';
+/** Las piezas de siempre más las de la armería de trofeos (v0.92: armeria.ts). */
+export type IdEquipo = string;
 export interface DefEquipo { hueco: 'arma' | 'armadura' | 'amuleto'; nombre: string; desc: string; nivel: number; coste: Coste; ataque?: number; vida?: number; vel?: number; oro?: number; /** v0.52: trofeos de bestias que hacen falta (de la mochila) */ trofeos?: Mochila }
-export const EQUIPO: Record<IdEquipo, DefEquipo> = {
+const EQUIPO_BASE: Record<string, DefEquipo> = {
   // v0.52: equipo de trofeos de bestias (escamas, colmillos, fósiles, ámbar)
   lanza_colmillo: { hueco: 'arma', nombre: 'Lanza de colmillos', desc: '+6 de ataque', nivel: 3, coste: { madera: 40, oro: 60 }, trofeos: { colmillo: 6 }, ataque: 6 },
   armadura_escamas: { hueco: 'armadura', nombre: 'Armadura de escamas', desc: '+70 de vida', nivel: 3, coste: { oro: 80 }, trofeos: { escama: 8, cuero: 2 }, vida: 70 },
@@ -45,7 +48,8 @@ export const EQUIPO: Record<IdEquipo, DefEquipo> = {
   amuleto_oro: { hueco: 'amuleto', nombre: 'Amuleto del mercader', desc: 'Tus vecinos pagan +10 % de impuestos', nivel: 4, coste: { oro: 400 }, oro: 0.1 },
   amuleto_vida: { hueco: 'amuleto', nombre: 'Amuleto de escama', desc: '+60 de vida', nivel: 8, coste: { oro: 600, comida: 300 }, vida: 60 },
 };
-export const ORDEN_EQUIPO = Object.keys(EQUIPO) as IdEquipo[];
+export const EQUIPO: Record<IdEquipo, DefEquipo> = { ...EQUIPO_BASE, ...Object.fromEntries(PIEZAS.map((p) => [p.id, p])) };
+export const ORDEN_EQUIPO = Object.keys(EQUIPO).sort((a, b) => EQUIPO[a].nivel - EQUIPO[b].nivel) as IdEquipo[];
 /** Suma de bonos del equipo puesto. */
 export function bonoEquipo(r: DatosRey) {
   const b = { ataque: 0, vida: 0, vel: 0, oro: 0 };
