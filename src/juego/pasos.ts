@@ -2,7 +2,7 @@
 // donde se sube o se baja) hay una fortaleza con guarnición de saurios. Quien la vence se queda el paso: los demás
 // reyes que lo crucen le pagan peaje (lo cobra el servidor), y su dueño gana una renta de oro.
 // Las fortalezas salen de la semilla del mapa (iguales para todos); en la nube solo se guarda quién manda.
-import { azar, nombreProcedural } from '../mundo/mundo';
+import { azar, nombreProcedural, tipoEn, T } from '../mundo/mundo';
 
 export const CELDA_PASO = 240;
 /** Radio (casillas) alrededor de la fortaleza en el que se paga peaje y se cuenta que cruzas. */
@@ -39,6 +39,40 @@ function pasoDeCelda(i: number, j: number, escalera: (x: number, y: number) => n
   return null;
 }
 
+// ---------------- v0.61: ISTMOS ----------------
+/** Agua de verdad a los lados de un istmo (mar o lago; los ríos no cuentan). */
+const aguaAbierta = (x: number, y: number) => { const t = tipoEn(x, y); return t === T.PROFUNDO || t === T.COSTA || t === T.LAGO; };
+/** ¿Es (x, y) el centro de un istmo? Tierra con agua abierta a los dos lados (a ≤ 4 casillas) en un eje, y tierra
+ *  que sigue al menos 8 casillas por los dos lados en el otro eje: un puente de tierra entre dos masas. */
+export function esIstmo(x: number, y: number, transitable: (x: number, y: number) => boolean) {
+  if (!transitable(x, y) || aguaAbierta(x, y)) return false;
+  for (const [ax, ay, bx, by] of [[1, 0, 0, 1], [0, 1, 1, 0]]) {
+    let a = 0, b = 0;
+    for (let d = 1; d <= 4 && !a; d++) if (aguaAbierta(x + ax * d, y + ay * d)) a = d;
+    for (let d = 1; d <= 4 && !b; d++) if (aguaAbierta(x - ax * d, y - ay * d)) b = d;
+    if (!a || !b) continue;
+    let tierra = true;
+    for (let d = 1; d <= 8 && tierra; d++) tierra = transitable(x + bx * d, y + by * d) && transitable(x - bx * d, y - by * d) && !aguaAbierta(x + bx * d, y + by * d) && !aguaAbierta(x - bx * d, y - by * d);
+    if (tierra) return true;
+  }
+  return false;
+}
+/** Fortaleza de istmo de una celda (otra semilla que la de los desfiladeros): busca un istmo cerca de un punto al azar. */
+function istmoDeCelda(i: number, j: number, transitable: (x: number, y: number) => boolean): Paso | null {
+  if (azar(i, j, 781) > 0.6) return null;
+  const cx = i * CELDA_PASO + 30 + Math.floor(azar(i, j, 782) * (CELDA_PASO - 60));
+  const cy = j * CELDA_PASO + 30 + Math.floor(azar(i, j, 783) * (CELDA_PASO - 60));
+  if (tipoEn(cx, cy) === T.PROFUNDO && azar(i, j, 784) < 0.5) return null; // en alta mar: casi nunca hay nada
+  for (let r = 0; r <= 44; r += 2)
+    for (let a = 0; a < Math.max(1, r * 2); a++) {
+      const ang = (a / Math.max(1, r * 2)) * Math.PI * 2;
+      const x = Math.round(cx + Math.cos(ang) * r), y = Math.round(cy + Math.sin(ang) * r);
+      if (esIstmo(x, y, transitable)) return { clave: `paso:${i},${j},istmo`, x: x + 0.5, y: y + 0.5, nivel: NIVEL_PASO, nombre: 'Istmo de ' + nombreProcedural(i, j, 79), rampa: { x: x + 0.5, y: y + 0.5 } };
+    }
+  return null;
+}
+const cacheIstmo = new Map<string, Paso | null>();
+
 /** Pasos con fortaleza dentro del rectángulo (deterministas y cacheados). */
 export function pasosEn(x0: number, y0: number, x1: number, y1: number, escalera: (x: number, y: number) => number, transitable: (x: number, y: number) => boolean): Paso[] {
   const out: Paso[] = [];
@@ -49,6 +83,9 @@ export function pasosEn(x0: number, y0: number, x1: number, y1: number, escalera
       if (!cache.has(k)) cache.set(k, pasoDeCelda(i, j, escalera, transitable));
       const p = cache.get(k);
       if (p && p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1) out.push(p);
+      if (!cacheIstmo.has(k)) cacheIstmo.set(k, istmoDeCelda(i, j, transitable)); // v0.61
+      const q = cacheIstmo.get(k);
+      if (q && q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1 && (!p || Math.hypot(p.x - q.x, p.y - q.y) > 30)) out.push(q);
     }
   return out;
 }

@@ -15,13 +15,18 @@ describe('pasos estratégicos (v0.20c)', () => {
     expect(otra.map((p) => p.clave)).toEqual(lista.map((p) => p.clave));
   });
   it('cada fortaleza está junto a una rampa, en suelo firme', () => {
-    for (const p of lista) {
+    for (const p of lista.filter((q) => !q.clave.endsWith('istmo'))) {
       expect(M.escaleraEn(p.rampa.x, p.rampa.y)).toBeGreaterThan(0);
       expect(Math.hypot(p.x - p.rampa.x, p.y - p.rampa.y)).toBeLessThan(6);
       expect(transitable(p.x, p.y)).toBe(true);
       expect(M.escaleraEn(p.x, p.y)).toBe(0);
       expect(p.nombre).toMatch(/^Paso de /);
     }
+  });
+  it('istmos (v0.61): fortalezas en franjas de tierra entre dos aguas', () => {
+    const istmos = lista.filter((q) => q.clave.endsWith('istmo'));
+    expect(istmos.length).toBeGreaterThan(0);
+    for (const q of istmos) { expect(P.esIstmo(Math.floor(q.x), Math.floor(q.y), transitable)).toBe(true); expect(q.nombre).toMatch(/^Istmo de /); }
   });
   it('peaje: solo a pasos ajenos, de cerca y no exentos', () => {
     const p = { x: 100, y: 100 };
