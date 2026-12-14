@@ -1888,7 +1888,8 @@ function moverCiudadanos(dt: number) {
   if (fase !== faseVida) {
     if (faseVida === 'fiesta' && !enInicio) {
       const n = (t: string) => estado.eco.edificios.filter((b) => b.tipo === t && b.obra <= 0).length;
-      const oro = Math.round((1 + SO.suma(estado.sociedad, 'fiesta')) * VD.oroFiesta(estado.eco.poblacion, n('plaza'), n('taberna'), n('templo'), n('teatro') ? ME.bonoTeatro(E.eraDe(estado.eco)) : 0));
+      const hor = estado.sociedad.horario, partes = Math.max(1, VD.bloques(hor, 'fiesta')); // v0.67: el oro de un día se reparte entre sus ratos de ocio
+      const oro = Math.round((Math.min(1.5, VD.cuenta(hor, 'fiesta') / 3) / partes) * (1 + SO.suma(estado.sociedad, 'fiesta')) * VD.oroFiesta(estado.eco.poblacion, n('plaza'), n('taberna'), n('templo'), n('teatro') ? ME.bonoTeatro(E.eraDe(estado.eco)) : 0));
       if (oro > 0) { estado.eco.rec.oro += oro; avisar(`🎉 Los vecinos celebraron una fiesta en la plaza: +${oro} oro.`, 'bien'); }
     }
     faseVida = fase;
@@ -5819,6 +5820,19 @@ function vidaSocial(dt: number) {
   if (!$('dlg-ciudadania').hidden) pintarCiudadania();
 }
 let firmaCiu = '';
+/** v0.67: horario por horas (estilo Prison Architect): actividad con la que se pinta y si se está arrastrando. */
+let pincelHora: VD.Fase = 'trabajo', pintandoHoras = false;
+function pintarCasillaHora(el: HTMLElement | null) {
+  const b = el?.closest<HTMLElement>('[data-hora]');
+  if (!b) return;
+  const h = estado.sociedad.horario, i = +b.dataset.hora!;
+  if (VD.horasDe(h)[i] === pincelHora) return;
+  const prueba = { ...h, horas: [...VD.horasDe(h)] }; prueba.horas[i] = pincelHora;
+  if (VD.horasTrabajo(prueba) < 4) { avisar('Necesitan al menos 4 horas de trabajo al día.', 'mal'); pintandoHoras = false; return; }
+  VD.pintarHora(h, i, pincelHora);
+  b.style.background = VD.COLOR_FASE[pincelHora];
+  firmaCiu = '';
+}
 function abrirCiudadania() { if (bloqueada('ciudadanos')) return; firmaCiu = ''; pintarCiudadania(); $('dlg-ciudadania').hidden = false; A.sonar('menu-abrir'); }
 function cerrarCiudadania() { $('dlg-ciudadania').hidden = true; }
 function pintarCiudadania() {
@@ -5830,7 +5844,10 @@ function pintarCiudadania() {
   firmaCiu = firma;
   const aviso = (document.getElementById('rel-nombre') as HTMLInputElement | null)?.value ?? '';
   const prob = SO.probRevuelta(fel, eco.edificios.filter((b) => (b.tipo === 'cuartel' || b.tipo === 'torre') && b.obra <= 0).length);
-  const slider = (k: 'sueno' | 'ocio', nombre: string) => `<div class="dato">${nombre} <button class="mini" data-hor="${k}" data-d="-1">−</button> <b>${h[k]} h</b> <button class="mini" data-hor="${k}" data-d="1">+</button></div>`;
+  const hs = VD.horasDe(h), ahora = Math.floor(CL.horaDe(Date.now()));
+  const rejilla = `<div class="horario">${hs.map((f, i) => `<button class="hora${i === ahora ? ' ahora' : ''}" data-hora="${i}" style="background:${VD.COLOR_FASE[f]}" title="${i} h · ${VD.NOMBRE_FASE[f]}">${i}</button>`).join('')}</div>
+    <div class="pinceles">${VD.FASES.map((f) => `<button class="mini${f === pincelHora ? ' primario' : ''}" data-pincel="${f}"><i style="background:${VD.COLOR_FASE[f]}"></i>${VD.NOMBRE_FASE[f]} <b>${VD.cuenta(h, f)} h</b></button>`).join('')}</div>
+    <div class="pinceles">Plantillas: ${Object.entries(VD.PLANTILLAS).map(([k, p]) => `<button class="mini" data-plantilla="${k}">${p.nombre}</button>`).join('')}</div>`;
   const rels = SO.religiones(so).filter((r) => SO.fe(so, r.id) > 0.005).map((r) => `<div class="carta"><div class="quien"><b>${esc(r.nombre)}</b> ${r.propia ? '(tuya)' : ''} · <b>${Math.round(SO.fe(so, r.id) * 100)} %</b> de los vecinos${so.ira[r.id] ? ` · <span class="neg">enfado ${Math.round(so.ira[r.id])}</span>` : ''}</div><p class="nota">${r.dogmas.map((d) => `<span title="${esc(SO.DOGMAS[d].desc)}">${SO.DOGMAS[d].nombre}</span>`).join(' · ')}</p></div>`).join('');
   const fundar = so.propia ? '' : `<h3>Fundar tu religión</h3><p class="nota">Necesitas un Templo. Elige de 1 a ${SO.MAX_DOGMAS} dogmas. Tus vecinos la irán siguiendo con tus templos y puede enfrentarse a otros credos.</p>
     <input id="rel-nombre" maxlength="28" placeholder="Nombre de tu religión" value="${esc(aviso)}">
@@ -5847,23 +5864,23 @@ function pintarCiudadania() {
     <div class="dato">🤒 Enfermos <b>${Math.round(estado.emerg.enfermos * 100)} %</b> · 🏥 hospitales <b>${EM.potencia(eco, 'hospital').toFixed(1)}</b></div>
     <p class="nota">Construye Parque de bomberos, Comisaría y Hospital (menú «Transporte y servicios»): cada uno mejora con la era.</p>
     <h3>Horarios</h3>
-    ${slider('sueno', '😴 Dormir')}${slider('ocio', '🎉 Tiempo libre y fiestas')}
+    ${rejilla}
     <div class="dato">⚒ Trabajo <b>${VD.horasTrabajo(h)} h</b> → producción <b>×${SO.factorTrabajo(so).toFixed(2)}</b></div>
-    <p class="nota">Duermen desde las 22 h; antes tienen su tiempo libre. Menos de 7 h de sueño o 2 h libres los pone de mal humor; trabajar más de 14 h también.</p>
+    <p class="nota">Elige una actividad y toca (o arrastra por) las horas para pintarlas. <b>Dormir</b>: en casa, mejor de un tirón y al menos 7 h. <b>Comida</b>: comen en casa; sin ninguna hora de comida se enfadan. <b>Ocio</b>: fiesta en la plaza, taberna o templo (da oro; al menos 2 h). <b>Trabajo</b>: más horas = más producción, pero más de 14 h los agota.</p>
     <h3>Religiones</h3>${rels || '<p class="nota">Tus vecinos aún no siguen ninguna religión. Trata con otros imperios (regalos, comercio, alianzas) o funda la tuya.</p>'}
     <p class="nota">Sin religión: ${Math.round(SO.sinReligion(so) * 100)} %</p>${fundar}`;
 }
 $('b-cerrar-ciudadania').onclick = cerrarCiudadania;
 $('b-ciudadania').onclick = abrirCiudadania;
+$('dlg-ciudadania').addEventListener('pointerdown', (e) => { const t = e.target as HTMLElement; if (!t.closest('[data-hora]')) return; e.preventDefault(); pintandoHoras = true; pintarCasillaHora(t); });
+$('dlg-ciudadania').addEventListener('pointermove', (e) => { if (pintandoHoras) pintarCasillaHora(document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null); });
+window.addEventListener('pointerup', () => { if (!pintandoHoras) return; pintandoHoras = false; pintarCiudadania(); guardar(); });
 $('dlg-ciudadania').addEventListener('click', (e) => {
   const t = e.target as HTMLElement, so = estado.sociedad;
-  const hb = t.closest<HTMLElement>('[data-hor]');
-  if (hb) {
-    const k = hb.dataset.hor as 'sueno' | 'ocio', d = +hb.dataset.d!, h = so.horario;
-    const n = h[k] + d;
-    if (n >= 0 && n <= 14 && VD.horasTrabajo({ ...h, [k]: n }) >= 4) { h[k] = n; firmaCiu = ''; pintarCiudadania(); guardar(); }
-    return;
-  }
+  const pc = t.closest<HTMLElement>('[data-pincel]');
+  if (pc) { pincelHora = pc.dataset.pincel as VD.Fase; firmaCiu = ''; pintarCiudadania(); return; }
+  const pl = t.closest<HTMLElement>('[data-plantilla]');
+  if (pl) { const hs = VD.PLANTILLAS[pl.dataset.plantilla!].horas; hs.forEach((f, i) => VD.pintarHora(so.horario, i, f)); firmaCiu = ''; pintarCiudadania(); guardar(); A.sonar('menu-abrir'); return; }
   if (t.closest('[data-fundar]')) {
     const nombre = (document.getElementById('rel-nombre') as HTMLInputElement).value;
     const dog = [...document.querySelectorAll<HTMLInputElement>('[data-dogma]:checked')].map((x) => x.dataset.dogma as SO.Dogma);

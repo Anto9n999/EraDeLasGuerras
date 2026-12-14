@@ -1,7 +1,7 @@
 /** v1.4: ánimo de los vecinos, horarios, revueltas y religiones (lógica pura). */
 import * as E from './economia';
 import { valorEra } from './mejorasEra';
-import { horasTrabajo, type Horario, HORARIO_INI } from './vida';
+import { horasTrabajo, type Horario, HORARIO_INI, cuenta, bloques } from './vida';
 
 import { DOGMAS, IDS_DOGMAS, MAX_DOGMAS, clavesHecho, type Dogma, type Efectos } from './dogmas';
 export { DOGMAS, IDS_DOGMAS, MAX_DOGMAS, type Dogma };
@@ -30,7 +30,7 @@ export interface Sociedad {
   revueltas: number;
 }
 export const nuevaSociedad = (): Sociedad => ({ horario: { ...HORARIO_INI }, fieles: {}, ira: {}, disturbios: 0, revueltas: 0 });
-export function normalizar(s: Partial<Sociedad> | undefined): Sociedad { return { ...nuevaSociedad(), ...(s ?? {}), horario: { ...HORARIO_INI, ...(s?.horario ?? {}) } }; }
+export function normalizar(s: Partial<Sociedad> | undefined): Sociedad { return { ...nuevaSociedad(), ...(s ?? {}), horario: { ...HORARIO_INI, ...(s?.horario ?? {}), ...(s?.horario?.horas ? { horas: [...s.horario.horas] } : {}) } }; }
 export const religiones = (s: Sociedad): Religion[] => (s.propia ? [s.propia, ...RELIGIONES_IMP] : RELIGIONES_IMP);
 export const religion = (s: Sociedad, id: string) => religiones(s).find((r) => r.id === id);
 export const religionDe = (imperio: string) => RELIGIONES_IMP.find((r) => r.imperio === imperio)!;
@@ -119,6 +119,13 @@ export function causas(s: Sociedad, e: E.Economia): Causa[] {
   if (h.ocio < 2) c.push({ texto: `Casi sin tiempo libre (${h.ocio} h)`, valor: -(2 - h.ocio) * 7 });
   if (horasTrabajo(h) > 14) c.push({ texto: `Trabajan demasiado (${horasTrabajo(h)} h)`, valor: -(horasTrabajo(h) - 14) * 3 });
   if (h.ocio >= 4) c.push({ texto: 'Mucho tiempo libre', valor: 4 });
+  if (h.horas) { // v0.67: horario por horas
+    const com = cuenta(h, 'comida');
+    if (com === 0) c.push({ texto: 'Comen a deshoras (sin hora de comida)', valor: -6 });
+    else c.push({ texto: `Comen a su hora (${com} h)`, valor: com >= 2 ? 5 : 3 });
+    const tz = bloques(h, 'sueno');
+    if (tz > 1) c.push({ texto: `Duermen a trozos (${tz} veces)`, valor: -(tz - 1) * 5 });
+  }
   if ((e.rec.comida ?? 0) <= 0 && pob > 0) c.push({ texto: '¡Pasan hambre!', valor: -30 });
   const agua = capacidadAgua(e);
   if (pob > agua) c.push({ texto: `Falta agua (${agua}/${pob}): construye fuentes`, valor: -Math.min(20, Math.round(((pob - agua) / pob) * 25)) });

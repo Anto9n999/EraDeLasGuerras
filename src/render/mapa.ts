@@ -32,7 +32,7 @@ export const estacionMapa = () => EST;
 /** Cambia la estación del paisaje: se vacían los trozos dibujados para que se rehagan con los colores nuevos. */
 export function ponerEstacion(e: EstMapa) { if (e === EST) return; EST = e; for (let n = 1; n < caches.length; n++) caches[n].clear(); }
 const VERDES = new Set<number>([T.PRADERA, T.BOSQUE, T.COLINA, T.ESTEPA, T.TAIGA]);
-const CALIDOS = new Set<number>([T.DESIERTO, T.ARENA, T.VOLCAN, T.TIERRAS_ROJAS, T.SABANA, T.SELVA, T.MANGLAR]);
+const CALIDOS = new Set<number>([T.ABISMO, T.DESIERTO, T.ARENA, T.VOLCAN, T.TIERRAS_ROJAS, T.SABANA, T.SELVA, T.MANGLAR]);
 const mezcla = (c: [number, number, number], d: number[], k: number): [number, number, number] => [c[0] + (d[0] - c[0]) * k, c[1] + (d[1] - c[1]) * k, c[2] + (d[2] - c[2]) * k];
 /** Tinte estacional del suelo: primavera fresca, otoño dorado, invierno con escarcha y nieve en las alturas. */
 function estacional(t: number, nivel: number, c: [number, number, number]): [number, number, number] {
@@ -45,7 +45,7 @@ function estacional(t: number, nivel: number, c: [number, number, number]): [num
     return c;
   }
   // invierno
-  if (CALIDOS.has(t)) return nivel >= 4 && t !== T.VOLCAN ? mezcla(c, [236, 243, 250], 0.55) : c;
+  if (CALIDOS.has(t)) return nivel >= 4 && t !== T.VOLCAN && t !== T.ABISMO ? mezcla(c, [236, 243, 250], 0.55) : c;
   if (nivel >= 2) return mezcla(c, [238, 244, 250], Math.min(0.92, 0.7 + nivel * 0.06));
   if (t === T.TUNDRA || t === T.TAIGA) return mezcla(c, [238, 244, 250], 0.6);
   return mezcla(c, [214, 228, 240], nivel >= 1 ? 0.3 : 0.16);

@@ -67,6 +67,10 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.67 horario por horas (`VD.horasDe/pintarHora/bloques/PLANTILLAS`, `Horario.horas` opcional: sin él se calcula de sueno/ocio;
+  fase nueva 'comida' = en casa; ánimo: sin comida −6, dormir a trozos −5 por trozo; el oro de fiesta se reparte entre ratos de ocio).
+  Diálogo Ciudadanos: rejilla 12×2 con pincel arrastrable · v0.66 abismos (`T.ABISMO` = 25, `enAbismo` en `clasificar`, solo en VOLCAN,
+  VELOCIDAD 0) ·
 - v0.65 cañones (`M.esCanon`: suelo árido con paredes ≥+2 niveles o acantilado a ambos lados): minas/canteras ×1,25,
   rocas en el fondo, «· cañón» · v0.64 mesetas (`M.esMeseta`: nivel ≥2 llano r≤5, cacheado): torres +3 alcance (`torres[].alto`), Rey ve ×1,5, «· meseta»
   en la barra de lugar · v0.63 deltas (`M.esDelta`: tierra a ≤7 de una boca de río al mar; granjas ×1,3 en `factorTerreno`; juncos y charcas) ·
@@ -86,7 +90,8 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   menús enteros en móvil · v0.46 foso, gremio, gabinete, laboratorio · v0.45 nada sale de la nada · v0.43 niebla de guerra.
 
 ## SIGUIENTE (mapa mental sin ✓)
-Mapa: abismos · PvP: incursión, gremios, capital de alianza, zonas en
+Ciudad (pedido 14-12, Going Medieval / Kingdoms Reborn / Cities Skylines): muros a tramos con puertas, torreones,
+zonas pintadas, casas que mejoran solas, prioridad de obras, distritos · PvP: incursión, gremios, capital de alianza, zonas en
 disputa, maravillas del mundo · Rey: tercera persona, diplomacia en persona · Eras: Arcano, Aviación · Dirigibles de carga ·
 Expedición minera con tropas · Técnico: interés por zona, escalado · (Anti-trampas y lanzamiento v1.0: solo cuando lo diga el usuario.)
 Sin probar en navegador: viaje completo de transportistas al almacén, vecinos rodeando un acantilado real, horas de sueño/fiesta.

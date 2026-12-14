@@ -821,3 +821,9 @@ input, select, textarea { font-weight: 400; }
 body.colocando-ed #acciones, body.colocando-ed #joystick, body.colocando-ed #b-info, body.colocando-ed #mini-obj, body.colocando-ed #panel-ed,
 body.colocando-ed #b-espada, body.colocando-ed #b-hacha, body.colocando-ed #b-grito, body.colocando-ed #rpg, body.colocando-ed #tut { display: none !important; }
 #ce-menu { background: #8a6a2a; font-size: 26px; }
+/* v0.67: horario por horas (estilo Prison Architect) */
+.horario { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; margin: 6px 0; touch-action: none; user-select: none; }
+.horario .hora { min-width: 0; padding: 6px 0; border: 1px solid rgba(0,0,0,.5); border-radius: 3px; color: #fff; font-size: 11px; text-shadow: 1px 1px 0 #000; cursor: pointer; }
+.horario .hora.ahora { outline: 2px solid #fff4c0; outline-offset: -2px; }
+.pinceles { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 4px 0; font-size: 12px; }
+.pinceles i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; border: 1px solid #000; vertical-align: -1px; }

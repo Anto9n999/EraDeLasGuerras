@@ -19,16 +19,18 @@ export const T = {
   ACANTILADO: 18, ESCALERA: 19, CASCADA: 20,
   // v1.4: biomas nuevos (solo lejos del inicio del jugador)
   TAIGA: 21, ESTEPA: 22, MANGLAR: 23, TIERRAS_ROJAS: 24,
+  // v0.66: grietas sin fondo en la tierra volcánica (solo se cruzan volando)
+  ABISMO: 25,
 } as const;
-export const NUM_TIPOS = 25;
+export const NUM_TIPOS = 26;
 
 export const NOMBRE_TIPO = [
   'Océano', 'Aguas costeras', 'Lago', 'Río', 'Playa', 'Pradera', 'Bosque', 'Selva', 'Colinas',
   'Montaña', 'Cumbre', 'Desierto', 'Sabana', 'Tundra', 'Ciénaga', 'Tierra volcánica', 'Glaciar', 'Arrecife',
-  'Acantilado', 'Rampa', 'Cascada', 'Taiga', 'Estepa', 'Manglar', 'Tierras rojas',
+  'Acantilado', 'Rampa', 'Cascada', 'Taiga', 'Estepa', 'Manglar', 'Tierras rojas', 'Abismo',
 ];
 /** Multiplicador de velocidad a pie (0 = infranqueable). */
-export const VELOCIDAD = [0, 0, 0, 0.35, 0.9, 1, 0.75, 0.6, 0.85, 0.6, 0.45, 0.8, 0.95, 0.8, 0.5, 0.7, 0, 0, 0, 0.75, 0, 0.7, 0.95, 0.55, 0.8];
+export const VELOCIDAD = [0, 0, 0, 0.35, 0.9, 1, 0.75, 0.6, 0.85, 0.6, 0.45, 0.8, 0.95, 0.8, 0.5, 0.7, 0, 0, 0, 0.75, 0, 0.7, 0.95, 0.55, 0.8, 0];
 export const esAgua = (t: number) => t <= 3 || t === T.ARRECIFE || t === T.CASCADA;
 
 // ---------------- Dimensiones ----------------
@@ -445,7 +447,21 @@ function clasificar(x: number, y: number, h: number, c: number): number {
   if (!Number.isNaN(lagoEn(x, y, h))) return T.LAGO;
   const r = rioEn(x, y);
   if (r >= 0 && r <= nivel) { nivelRio = r; return T.RIO; }
-  return bioma(x, y, nivel, cf);
+  const b = bioma(x, y, nivel, cf);
+  return b === T.VOLCAN && enAbismo(x, y) ? T.ABISMO : b;
+}
+/** v0.66: ¿cae en una grieta de abismo? En celdas de 36×36, a veces, una grieta recta de ~2 casillas de ancho. */
+const CELDA_ABISMO = 36;
+function enAbismo(x: number, y: number) {
+  const cx = Math.floor(x / CELDA_ABISMO), cy = Math.floor(y / CELDA_ABISMO);
+  if (azar(cx, cy, 201) >= 0.35) return false;
+  const ox = cx * CELDA_ABISMO, oy = cy * CELDA_ABISMO, L = CELDA_ABISMO;
+  const ax = ox + 4 + azar(cx, cy, 202) * (L - 8), ay = oy + 4 + azar(cx, cy, 203) * (L - 8);
+  const bx = ox + 4 + azar(cx, cy, 204) * (L - 8), by = oy + 4 + azar(cx, cy, 205) * (L - 8);
+  const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((x + 0.5 - ax) * dx + (y + 0.5 - ay) * dy) / l2));
+  const ancho = 0.8 + azar(Math.floor(x / 4), Math.floor(y / 4), 206) * 0.7; // la grieta se ensancha y estrecha
+  return Math.hypot(x + 0.5 - ax - t * dx, y + 0.5 - ay - t * dy) < ancho;
 }
 /** Nivel de una casilla ya clasificada (el agua del mar a 0, los lagos a su superficie, los ríos a su cauce). */
 function nivelClasificado(t: number, x: number, y: number, h: number) {
