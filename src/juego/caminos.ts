@@ -10,7 +10,7 @@ export const clave = (x: number, y: number) => y * ANCHO_MUNDO + x;
 export const deClave = (k: number): [number, number] => { const x = ((k % ANCHO_MUNDO) + ANCHO_MUNDO) % ANCHO_MUNDO; return [x, Math.round((k - x) / ANCHO_MUNDO)]; };
 
 export const BONO_CONECTADO = 1.25;
-export const CASTIGO_AISLADO = 0.85;
+export const CASTIGO_AISLADO = 0.5; // v0.99.7: sin calle al castillo rinde la mitad (antes 0,85)
 /** Personas por casilla de camino antes de atascarse (tierra / piedra desde la Era del Hierro). */
 export const capacidadCamino = (era: number) => (era >= 2 ? 24 : 12);
 export const COSTE_CAMINO = { piedra: 2 } as const;

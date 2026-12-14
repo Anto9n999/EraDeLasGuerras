@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as TU from './tutorial';
-const base = (): TU.CtxTut => ({ movido: 0, eligiendo: false, ciudad: false, menuConstruir: false, dlgFundar: false, colocando: null, tiene: {}, panelAbierto: false, asignados: false, dialogos: {}, caminos: false, modoAerea: false, piezas: {}, movil: false });
+const base = (): TU.CtxTut => ({ movido: 0, eligiendo: false, ciudad: false, menuConstruir: false, dlgFundar: false, colocando: null, tiene: {}, panelAbierto: false, asignados: false, dialogos: {}, caminos: false, modoAerea: false, calle: false, piezas: {}, movil: false });
 describe('tutorial guiado', () => {
   it('empieza por mover al Rey y avanza al caminar', () => {
     const e = TU.nuevoTut(), c = base();
@@ -10,7 +10,8 @@ describe('tutorial guiado', () => {
   it('salta pasos ya cumplidos y se detiene en los manuales', () => {
     const e = TU.nuevoTut(), c = { ...base(), movido: 9, ciudad: true };
     TU.avanzar(e, c); expect(TU.actual(e, c)?.id).toBe('recursos'); // manual
-    TU.siguiente(e); TU.avanzar(e, c); expect(TU.actual(e, c)?.id).toBe('construir');
+    TU.siguiente(e); TU.avanzar(e, c); expect(TU.actual(e, c)?.id).toBe('calle'); // v0.99.7: primero una calle
+    TU.avanzar(e, { ...c, calle: true }); expect(TU.actual(e, { ...c, calle: true })?.id).toBe('construir');
   });
   it('el foco de los edificios depende de si el menú está abierto', () => {
     const casa = TU.NUCLEO.find((p) => p.id === 'casa')!;

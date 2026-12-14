@@ -377,7 +377,7 @@ function mover(u: { x: number; y: number }, tx: number, ty: number, vel: number,
   const paso = Math.min(d, vel * dt);
   const nx = u.x + (dx / d) * paso, ny = u.y + (dy / d) * paso;
   let movio = false;
-  if (transitable(nx, ny)) { u.x = nx; u.y = ny; return true; }
+  if (transitable(nx, ny) || !transitable(u.x, u.y)) { u.x = nx; u.y = ny; return true; } // v0.99.7: quien está dentro de algo sólido (un edificio recién puesto) puede salir
   if (transitable(nx, u.y)) { u.x = nx; movio = true; }
   if (transitable(u.x, ny)) { u.y = ny; movio = true; }
   return movio;

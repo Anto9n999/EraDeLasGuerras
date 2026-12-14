@@ -88,6 +88,7 @@ import * as HO from './juego/hordas';
 import * as MD from './juego/mando';
 import * as IN from './render/insignias';
 import * as IC from './render/iconos';
+import * as CA from './juego/calles';
 import * as BL from './juego/balance';
 import * as RC from './juego/recados';
 import * as VC from './juego/vecindario';
@@ -1430,7 +1431,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') alternarMontura();
   if (e.code === 'KeyL' && !escribiendo()) { abrirLibro(ctxLibro); return; }
   if (e.code === 'KeyC' || e.code === 'Home') irAlRey();
-  if (e.code === 'Escape' && pintandoCamino) { alternarCaminos(false); return; }
+  if (e.code === 'Escape' && pintandoCamino) { if (!cancelarPlan()) alternarCaminos(false); return; }
+  if ((e.code === 'Enter' || e.code === 'NumpadEnter') && pintandoCamino && plan) { confirmarPlan(); return; }
   if (e.code === 'Escape' && moviendoCompania !== null) { moviendoCompania = null; avisar('Orden cancelada.'); return; }
   if (e.code === 'Escape' && tactico) { if (selTropas.size) { selTropas.clear(); avisar('Selección vacía. Esc otra vez para salir del modo táctico.'); } else alternarTactico(false); return; }
   if (e.code === 'Escape') { if (eligiendoSitio) elegirSitio(false); else if (colocando) colocando = null; else { seleccionar(null); cerrarMenu(); } }
@@ -1582,10 +1584,8 @@ function barraTrazo() {
   b.querySelectorAll<HTMLElement>('[data-trazo]').forEach((x) => x.classList.toggle('activo', x.dataset.trazo === trazo));
   $('bt-texto').innerHTML = txt + (trazo === 'puerta' ? ' · tus vecinos pasan, el enemigo no' : trazo === 'muro' ? ' · arrastra para trazar' : trazo === 'torreon' ? ' · dispara desde lo alto, en la línea del muro' : '');
 }
-let borrandoCamino = false;
 let analisisVial: K.Analisis = { vial: new Map(), rutas: new Map(), carga: new Map(), atascos: new Set() };
 let vialT = 0, firmaVial = '';
-const caminos = () => new Set(estado.eco.caminos ?? []);
 // v0.99.4: los caminos en un Set (antes se buscaba en la lista entera cada vez) y la gente los PREFIERE al andar
 let setCaminos = new Set<number>(), refCaminos: number[] | undefined, lenCaminos = -1;
 function caminosSet() {
@@ -1599,6 +1599,39 @@ function caminosSet() {
   return setCaminos;
 }
 function hayCamino(x: number, y: number) { return caminosSet().has(K.clave(x, y)); }
+// v0.99.7: las calles unidas al castillo (todo edificio tiene que tocar una) y las casillas sólidas de los edificios
+let unidasSet = new Set<number>(), todasCalles = new Set<number>(), firmaUnidas = '';
+function callesUnidas() {
+  const c = estado.ciudad;
+  if (!c) return unidasSet;
+  const l = estado.eco.caminos ?? [], pl = estado.eco.puentes ?? [];
+  let h = 0;
+  for (const k of l) h = (h + k * 7) % 1e12;
+  for (const k of pl) h = (h + k * 13) % 1e12;
+  const f = `${l.length}/${pl.length}/${h}/${c.x},${c.y}`;
+  if (f !== firmaUnidas) { firmaUnidas = f; todasCalles = new Set([...l, ...pl]); unidasSet = CA.conectadas(todasCalles, rectCastillo(c)); }
+  return unidasSet;
+}
+let solidoSet = new Set<number>(), firmaSolido = '';
+/** Rehace (si cambió algo) las casillas que nadie puede atravesar: los edificios y el castillo. Una vez por fotograma. */
+function actualizarSolidos() {
+  const c = estado.ciudad, eds = estado.eco.edificios;
+  let h = 0;
+  for (const b of eds) h += b.id * 31 + b.x * 7 + b.y;
+  const f = `${eds.length}/${h}/${c ? c.x + ',' + c.y : ''}`;
+  if (f === firmaSolido) return;
+  firmaSolido = f;
+  solidoSet = CA.solidos(eds, c ? rectCastillo(c) : undefined);
+  for (const v of habitantes) { v.ruta = undefined; v.bloq = undefined; } // con un edificio nuevo en medio, cada uno busca otro camino
+  for (const r of recados) r.ruta = undefined;
+}
+/** v0.99.7: un edificio de la ciudad que no toca ninguna calle unida al castillo. */
+function sinCalle(b: Edificio) {
+  const c = estado.ciudad;
+  if (!c || CA.SIN_CALLE.has(b.tipo) || b.colonia !== undefined || !dentroCiudad(b.x + 1, b.y + 1)) return false;
+  return !CA.tieneCalle(rectEd(b), callesUnidas(), rectCastillo(c));
+}
+const solido = (x: number, y: number) => solidoSet.has(K.clave(Math.floor(x), Math.floor(y)));
 AN.preferencia.coste = (x, y) => (caminosSet().has(K.clave(x, y)) ? 0.35 : 1);
 function motivoNoCamino(x: number, y: number): string | null {
   const c = estado.ciudad;
@@ -1696,6 +1729,162 @@ function quitarCamino(x: number, y: number) {
   estado.eco.rec.piedra += K.COSTE_CAMINO.piedra;
   firmaVial = '';
   return true;
+}
+
+// ---------------- v0.99.7: trazar en línea y confirmar ----------------
+// Arrastrar ya no construye al momento: dibuja una línea recta (un rectángulo para los distritos) que se queda «en
+// plano». Se pueden trazar varios tramos; luego ✔ Construir (o Enter) lo hace todo de una vez y ✖ (o Esc) lo borra.
+type TrazoPlan = 'camino' | 'calzada' | 'distrito' | MU.Clase;
+let plan: { trazo: TrazoPlan; quitar: boolean; casillas: number[] } | null = null;
+let tramo: { x0: number; y0: number; x1: number; y1: number; quitar: boolean } | null = null;
+const casillasTramo = (t: NonNullable<typeof tramo>) => (trazo === 'distrito' ? CA.rectangulo(t.x0, t.y0, t.x1, t.y1) : CA.lineaRecta(t.x0, t.y0, t.x1, t.y1));
+/** Todas las casillas en plano (las confirmadas a medias y el tramo que se arrastra), sin repetir. */
+function casillasPlan(): number[] {
+  const l = [...(plan?.casillas ?? [])], vistas = new Set(l);
+  if (tramo) for (const [x, y] of casillasTramo(tramo)) { const k = K.clave(x, y); if (!vistas.has(k)) { vistas.add(k); l.push(k); } }
+  return l;
+}
+/** ¿Hay algo que quitar en esa casilla con la herramienta elegida? (al empezar a arrastrar sobre algo, se borra). */
+function hayAlgoParaQuitar(x: number, y: number, tz = trazo) {
+  if (tz === 'distrito') return DI.distritoEn(estado.eco, x, y) === distritoSel;
+  if (tz === 'calzada') return hayCalzada(x, y);
+  if (tz === 'camino') return hayCamino(x, y) || hayPuente(x, y);
+  const m = MU.muroEn(estado.eco, x, y);
+  return !!m && MU.claseDe(m) === tz;
+}
+/** Qué pasaría en esa casilla: 'ok' se hace, 'puente' (o túnel) sobre agua o roca, 'no' no se puede, 'ya' ya está hecho. */
+function veredicto(x: number, y: number, quitar: boolean, tz: TrazoPlan = trazo as TrazoPlan): 'ok' | 'puente' | 'no' | 'ya' {
+  if (quitar) return hayAlgoParaQuitar(x, y, tz) ? 'ok' : 'ya';
+  const c = estado.ciudad;
+  switch (tz) {
+    case 'distrito': return !c || Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) > c.radio + 2 ? 'no' : DI.distritoEn(estado.eco, x, y) === distritoSel ? 'ya' : 'ok';
+    case 'camino': {
+      if (hayCamino(x, y) || hayPuente(x, y)) return 'ya';
+      const t = M.tipoEn(x, y);
+      if (MAR.navegable(t) || t === T.ACANTILADO) return E.eraDe(estado.eco) >= 4 ? 'puente' : 'no';
+      return motivoNoCamino(x, y) || MU.bloquea(estado.eco, x, y, false) ? 'no' : 'ok';
+    }
+    case 'calzada': return hayCalzada(x, y) ? 'ya' : hayCamino(x, y) || (!motivoNoCamino(x, y) && !MU.bloquea(estado.eco, x, y, false) && !hayPuente(x, y)) ? 'ok' : 'no';
+    default: {
+      const m = MU.muroEn(estado.eco, x, y);
+      if (m && MU.claseDe(m) === tz) return 'ya';
+      return motivoNoMuro(x, y, tz) ? 'no' : 'ok';
+    }
+  }
+}
+/** Lo que costaría construir el plano entero (y cuántas casillas se harían). */
+function costePlan(): { coste: Coste; n: number; malas: number } {
+  const coste: Coste = {}, sumar = (c: Coste) => { for (const [r, v] of Object.entries(c)) coste[r as Recurso] = (coste[r as Recurso] ?? 0) + (v as number); };
+  let n = 0, malas = 0;
+  const quitar = plan?.quitar ?? tramo?.quitar ?? false, era = E.eraDe(estado.eco);
+  for (const k of casillasPlan()) {
+    const [x, y] = K.deClave(k), v = veredicto(x, y, quitar);
+    if (v === 'no') { malas++; continue; }
+    if (v === 'ya') continue;
+    n++;
+    if (quitar || trazo === 'distrito') continue;
+    if (v === 'puente') sumar(M.tipoEn(x, y) === T.ACANTILADO ? COSTE_TUNEL : COSTE_PUENTE);
+    else if (trazo === 'camino') sumar(K.COSTE_CAMINO);
+    else if (trazo === 'calzada') { sumar(K.COSTE_CALZADA); if (!hayCamino(x, y)) sumar(K.COSTE_CAMINO); }
+    else sumar(MU.costeMuro(era, trazo as MU.Clase));
+  }
+  return { coste, n, malas };
+}
+function empezarTramo(x: number, y: number) {
+  if (trazo === 'parada') return;
+  if (trazo === 'distrito' && !estado.eco.distritos?.length) { DI.nuevo(estado.eco); distritoSel = 0; }
+  const quitar = hayAlgoParaQuitar(x, y);
+  if (plan && (plan.trazo !== trazo || plan.quitar !== quitar)) plan = null; // otra herramienta u otro modo: empieza de cero
+  tramo = { x0: x, y0: y, x1: x, y1: y, quitar };
+  pintarPlan();
+}
+function cerrarTramo() {
+  if (!tramo) return;
+  const cs = casillasPlan(), quitar = tramo.quitar;
+  tramo = null;
+  plan = { trazo: trazo as TrazoPlan, quitar, casillas: cs };
+  A.sonar('menu-abrir');
+  pintarPlan();
+}
+function cancelarPlan(silencio = false) {
+  if (!plan && !tramo) return false;
+  plan = null; tramo = null;
+  if (!silencio) A.sonar('menu-cerrar');
+  pintarPlan();
+  return true;
+}
+/** Construye (o quita) todo lo que hay en plano, en orden, hasta donde lleguen los materiales. */
+function confirmarPlan() {
+  if (!plan) return;
+  const p = plan, tz = p.trazo;
+  plan = null;
+  let hechas = 0;
+  for (const k of p.casillas) {
+    const [x, y] = K.deClave(k), v = veredicto(x, y, p.quitar, tz);
+    if (v === 'no' || v === 'ya') continue;
+    let ok = false;
+    if (p.quitar) ok = tz === 'distrito' ? (DI.borrar(estado.eco, x, y), true) : tz === 'calzada' ? quitarCalzada(x, y) : tz === 'camino' ? quitarCamino(x, y) : (MU.quitar(estado.eco, x, y), true);
+    else ok = tz === 'distrito' ? !!pintarDistrito(x, y) : tz === 'camino' ? !!ponerCamino(x, y) : tz === 'calzada' ? ponerCalzada(x, y, false) : ponerMuro(x, y, tz, false);
+    if (ok) hechas++;
+    if (!pintandoCamino) break; // se acabó el material (ya avisaron)
+  }
+  firmaVial = '';
+  if (hechas) {
+    A.sonar('construir');
+    const [x, y] = K.deClave(p.casillas[Math.floor(p.casillas.length / 2)]);
+    if (!p.quitar && tz !== 'distrito') { JG.polvo(x + 0.5, y + 0.5, 10); JG.sacudir(0.05); }
+    avisar(`${p.quitar ? 'Quitadas' : tz === 'distrito' ? 'Pintadas' : 'Construidas'} ${hechas} casilla${hechas === 1 ? '' : 's'}.`, 'bien');
+    guardar();
+  }
+  pintarPlan();
+  barraTrazo();
+}
+/** La parte de la barra con el plano: coste y los botones ✔ / ✖. */
+function pintarPlan() {
+  const caja = document.getElementById('bt-plan');
+  if (!caja) return;
+  const hay = (!!plan || !!tramo) && pintandoCamino;
+  caja.hidden = !hay;
+  if (!hay) return;
+  const { coste, n, malas } = costePlan(), puede = E.puedePagar(estado.eco, coste);
+  const que = (plan?.quitar ?? tramo?.quitar) ? 'Quitar' : (plan?.trazo ?? trazo) === 'distrito' ? 'Pintar' : 'Construir';
+  $('bt-plan-txt').innerHTML = `<b>${n}</b> casilla${n === 1 ? '' : 's'}${Object.keys(coste).length ? ` · ${textoRec(coste)}` : ''}${malas ? ` · <span class="neg">${malas} no se pueden</span>` : ''}${!puede ? ' · <span class="neg">te falta material</span>' : ''}`;
+  const ok = $('bt-ok') as HTMLButtonElement;
+  ok.textContent = `✔ ${que}`;
+  ok.disabled = n === 0 || !!tramo;
+}
+/** Al colocar un edificio: las calles que llegan al castillo en verde y las sueltas en rojo, para saber dónde se puede. */
+function dibujarCallesColocar() {
+  if (!colocando || CA.SIN_CALLE.has(colocando) || !estado.ciudad || cam.s < 4) return;
+  const s = cam.s, u = callesUnidas(), w = Math.max(1, s / 8), t = performance.now() / 1000;
+  ctx.save();
+  for (const k of todasCalles) {
+    const [x, y] = K.deClave(k), [px, py] = aPantalla(cam, x, y);
+    if (px < -s || py < -s || px > cam.W + s || py > cam.H + s) continue;
+    const bien = u.has(k);
+    ctx.fillStyle = bien ? `rgba(130,230,100,${0.16 + 0.08 * Math.sin(t * 4)})` : 'rgba(230,80,60,0.22)';
+    ctx.fillRect(px, py, s, s);
+    ctx.strokeStyle = bien ? 'rgba(150,240,110,0.8)' : 'rgba(240,90,70,0.8)'; ctx.lineWidth = w;
+    ctx.strokeRect(px + w / 2, py + w / 2, s - w, s - w);
+  }
+  ctx.restore();
+}
+/** Las casillas en plano sobre el mapa: verdes (se hacen), azules (puente), rojas (no se puede); al quitar, naranjas. */
+function dibujarPlan() {
+  if (!pintandoCamino || (!plan && !tramo)) return;
+  const s = cam.s, quitar = plan?.quitar ?? tramo?.quitar ?? false, t = performance.now() / 1000;
+  ctx.save();
+  for (const k of casillasPlan()) {
+    const [x, y] = K.deClave(k), [px, py] = aPantalla(cam, x, y);
+    if (px < -s || py < -s || px > cam.W + s || py > cam.H + s) continue;
+    const v = veredicto(x, y, quitar);
+    const col = v === 'no' ? '224,70,50' : quitar ? '255,150,60' : v === 'puente' ? '90,170,240' : v === 'ya' ? '200,200,200' : '120,220,90';
+    ctx.fillStyle = `rgba(${col},${v === 'ya' ? 0.15 : 0.32 + 0.1 * Math.sin(t * 5)})`;
+    ctx.fillRect(px, py, s, s);
+    ctx.strokeStyle = `rgba(${col},0.95)`; ctx.lineWidth = Math.max(1, s / 12);
+    ctx.strokeRect(px + ctx.lineWidth / 2, py + ctx.lineWidth / 2, s - ctx.lineWidth, s - ctx.lineWidth);
+  }
+  ctx.restore();
 }
 // ---------------- v0.24: puentes, túneles y ferrocarril ----------------
 let setPuentes = new Set<number>(), firmaPuentes = -1;
@@ -2121,7 +2310,8 @@ function alternarCaminos(si?: boolean) {
   if (!estado.ciudad) return avisar('Primero funda tu ciudad.', 'mal');
   pintandoCamino = si ?? !pintandoCamino;
   colocando = null;
-  if (pintandoCamino) { cerrarMenu(); avisar('Caminos y muros: elige abajo qué pintar, haz clic y arrastra. Clic sobre uno lo quita. Esc para salir.', ''); if (zoomObjetivo < 12) zoomObjetivo = 24; }
+  if (!pintandoCamino) cancelarPlan(true);
+  if (pintandoCamino) { cerrarMenu(); avisar('Caminos y muros: elige abajo qué hacer y arrastra para trazar una línea. Luego pulsa ✔ para construir (o Enter). Empezar sobre uno lo quita. Esc para salir.', ''); if (zoomObjetivo < 12) zoomObjetivo = 24; }
   barraTrazo();
   actualizarBotones();
 }
@@ -2136,11 +2326,11 @@ function actualizarVial(dt: number) {
   const c = estado.ciudad;
   vialT += dt;
   if (!c) return;
-  const firma = (estado.eco.caminos ?? []).length + '/' + (estado.eco.calzadas ?? []).length + '/' + LN.lineasDe(estado.eco).map((l) => l.join(',')).join(';') + '/' + (estado.eco.distritos ?? []).map((d) => d.casillas.length + d.normas.join('')).join(';') + '|' + estado.eco.edificios.map((b) => b.id + ':' + b.nivel + ':' + (b.obra > 0)).join(',') + '|' + E.eraDe(estado.eco);
+  const firma = (estado.eco.caminos ?? []).length + '/' + (estado.eco.puentes ?? []).length + '/' + (estado.eco.calzadas ?? []).length + '/' + LN.lineasDe(estado.eco).map((l) => l.join(',')).join(';') + '/' + (estado.eco.distritos ?? []).map((d) => d.casillas.length + d.normas.join('')).join(';') + '|' + estado.eco.edificios.map((b) => b.id + ':' + b.nivel + ':' + (b.obra > 0)).join(',') + '|' + E.eraDe(estado.eco);
   if (firma === firmaVial && vialT < 2) return;
   vialT = 0;
   firmaVial = firma;
-  const cs = caminos();
+  const cs = new Set([...(estado.eco.caminos ?? []), ...(estado.eco.puentes ?? [])]); // v0.99.7: los puentes también unen
   servicioLinea = LN.servicio(estado.eco, cs, { x: c.x, y: c.y }); // v0.74: transporte público
   analisisVial = K.analizar(cs, rectCastillo(c), estado.eco.edificios, E.eraDe(estado.eco), new Set(estado.eco.calzadas ?? []), sinCocheTotal(servicioLinea));
   for (const b of estado.eco.edificios) { b.vial = analisisVial.vial.get(b.id) ?? 1; const n = servicioLinea.viajeros.get(b.id); if (servicioLinea.activa && n) b.vial = LN.vialConLinea(b.vial, b, n); }
@@ -3112,13 +3302,7 @@ canvas.addEventListener('pointerdown', (e) => {
   raton = aMundo(e.clientX, e.clientY);
   if (punteros.size === 1 && pintandoCamino && e.button === 0) {
     const tx = Math.floor(raton.x), ty = Math.floor(raton.y);
-    if (trazo === 'distrito') { // v0.77: pintar distritos
-      if (!estado.eco.distritos?.length) { DI.nuevo(estado.eco); distritoSel = 0; }
-      borrandoCamino = DI.distritoEn(estado.eco, tx, ty) === distritoSel;
-      if (borrandoCamino) DI.borrar(estado.eco, tx, ty); else pintarDistrito(tx, ty);
-      arrastre = null; firmaVial = ''; barraTrazo();
-      return;
-    }
+    if (trazo !== 'parada') { empezarTramo(tx, ty); arrastre = null; return; } // v0.99.7: se traza en línea y luego se confirma
     if (trazo === 'parada') { // v0.74: paradas del transporte público (una por clic)
       const ls = LN.lineasDe(estado.eco), k = K.clave(tx, ty);
       if (!ls.length) ls.push([]);
@@ -3128,24 +3312,9 @@ canvas.addEventListener('pointerdown', (e) => {
       else if (hayParada(tx, ty)) { l.push(k); A.sonar('construir'); } // parada compartida con otra línea: transbordo, sin pagar otra vez
       else if (!E.pagar(estado.eco, LN.COSTE_PARADA)) avisar('Te falta material para la parada.', 'mal');
       else { l.push(k); A.sonar('construir'); }
-      firmaVial = ''; arrastre = null; borrandoCamino = false;
+      firmaVial = ''; arrastre = null;
       return;
     }
-    if (trazo === 'calzada') { // v0.73: calzada principal
-      borrandoCamino = hayCalzada(tx, ty);
-      if (borrandoCamino) quitarCalzada(tx, ty); else ponerCalzada(tx, ty, true);
-      arrastre = null;
-      return;
-    }
-    if (trazo !== 'camino') { // v0.68: muros y puertas
-      const m = MU.muroEn(estado.eco, tx, ty);
-      borrandoCamino = !!m && MU.claseDe(m) === trazo;
-      if (borrandoCamino) MU.quitar(estado.eco, tx, ty); else ponerMuro(tx, ty, trazo, true);
-      arrastre = null;
-      return;
-    }
-    borrandoCamino = hayCamino(tx, ty);
-    if (borrandoCamino) quitarCamino(tx, ty); else if (!ponerCamino(tx, ty)) { const no = MU.bloquea(estado.eco, tx, ty, false) ? 'Ahí hay un muro.' : motivoNoCamino(tx, ty); if (no && !hayCamino(tx, ty)) avisar(no, 'mal'); }
     arrastre = null;
     return;
   }
@@ -3171,6 +3340,7 @@ canvas.addEventListener('pointerdown', (e) => {
   }
   if (punteros.size === 1) arrastre = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, movido: false };
   if (punteros.size === 2) {
+    tramo = null; // v0.99.7: con dos dedos se mueve el mapa, no se traza
     const [a, b] = [...punteros.values()];
     pellizco = { d: Math.hypot(a.x - b.x, a.y - b.y) };
     arrastre = null;
@@ -3186,11 +3356,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (punteros.size > 1) cajaSel = null;
   if (pintandoCamino && punteros.size === 1 && !arrastre) {
     const tx = Math.floor(raton.x), ty = Math.floor(raton.y);
-    if (trazo === 'parada') return;
-    if (trazo === 'distrito') { if (borrandoCamino) { if (DI.distritoEn(estado.eco, tx, ty) === distritoSel) DI.borrar(estado.eco, tx, ty); } else pintarDistrito(tx, ty); firmaVial = ''; return; }
-    if (trazo === 'calzada') { if (borrandoCamino) quitarCalzada(tx, ty); else ponerCalzada(tx, ty, false); return; }
-    if (trazo !== 'camino') { if (borrandoCamino) MU.quitar(estado.eco, tx, ty); else if (!MU.muroEn(estado.eco, tx, ty) || trazo !== 'muro') ponerMuro(tx, ty, trazo, false); return; }
-    if (borrandoCamino) quitarCamino(tx, ty); else ponerCamino(tx, ty);
+    if (tramo && (tramo.x1 !== tx || tramo.y1 !== ty)) { tramo.x1 = tx; tramo.y1 = ty; pintarPlan(); }
     return;
   }
   if (pellizco && punteros.size === 2) {
@@ -3214,6 +3380,7 @@ canvas.addEventListener('pointermove', (e) => {
 });
 const soltar = (e: PointerEvent) => {
   botonRey = -1;
+  if (tramo) { punteros.delete(e.pointerId); if (e.type === 'pointerup') cerrarTramo(); else tramo = null; return; } // v0.99.7
   if (cajaSel) {
     const k = cajaSel; cajaSel = null;
     punteros.delete(e.pointerId);
@@ -3679,7 +3846,9 @@ $('b-ciudad').onclick = () => verCiudad();
 $('b-caminos').onclick = () => alternarCaminos();
 $('barra-trazo').addEventListener('click', (e) => {
   const t = (e.target as HTMLElement).closest<HTMLElement>('[data-trazo]');
-  if (t) { trazo = t.dataset.trazo as typeof trazo; barraTrazo(); A.sonar('menu-abrir'); return; }
+  if (t) { trazo = t.dataset.trazo as typeof trazo; cancelarPlan(true); barraTrazo(); A.sonar('menu-abrir'); return; }
+  if ((e.target as HTMLElement).closest('#bt-ok')) { confirmarPlan(); return; } // v0.99.7
+  if ((e.target as HTMLElement).closest('#bt-no')) { cancelarPlan(); return; }
   const di = (e.target as HTMLElement).closest<HTMLElement>('[data-distrito]'); // v0.77: elegir o crear distrito
   if (di) { if (di.dataset.distrito === 'nuevo') { const i = DI.nuevo(estado.eco); if (i >= 0) distritoSel = i; } else distritoSel = +di.dataset.distrito!; barraTrazo(); A.sonar('menu-abrir'); return; }
   const no = (e.target as HTMLElement).closest<HTMLElement>('[data-norma]');
@@ -3724,6 +3893,8 @@ const PROHIBIDO = new Set<number>([T.RIO, T.CUMBRE, T.ESCALERA]);
 const EN_COLONIA = new Set<string>(['casa', 'almacen', 'granja', 'aserradero', 'cantera', 'pesqueria', 'plaza', 'fuente', 'parque', 'taberna', 'templo', 'despensa', 'torre', 'mina_yac', 'cochera', 'hospital', 'comisaria', 'bomberos', 'cuartel', 'trampa', 'teatro', 'banos']);
 const radioColonia = () => valorEra('colonia', E.eraDe(estado.eco));
 /** ¿Está el punto dentro del castillo o (para edificios permitidos) de una colonia? */
+/** v0.99.7: ¿en la ciudad principal (donde llegan las calles)? Las colonias y puestos lejanos no necesitan calle. */
+const dentroCiudad = (px: number, py: number) => { const c = estado.ciudad; return !!c && Math.hypot(px - c.x, py - c.y) <= c.radio + 2; };
 function dentroTerritorio(px: number, py: number, tipo: string): boolean {
   const c = estado.ciudad;
   if (c && Math.hypot(px - c.x, py - c.y) <= c.radio - 0.5) return true;
@@ -3760,6 +3931,14 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number): string | null {
   if (tipo === 'mina_yac') { const q = vetaPara(x, y); if (typeof q === 'string') return q; }
   if (solapan(r, rectCastillo(c))) return 'Ocupado por el castillo.';
   if (estado.eco.edificios.some((b) => solapan(r, rectEd(b)))) return 'Ya hay un edificio ahí.';
+  { const rc = rectCastillo(c); if (solapan(r, { x: rc.x, y: rc.y + rc.h, w: rc.w, h: 2 })) return 'Delante de la puerta del castillo hay que dejar paso.'; } // v0.99.7
+  if (!CA.PISABLES.has(tipo)) { // v0.99.7: los edificios son sólidos: ninguna puerta puede quedar tapada
+    const puerta = { x, y: y + 2, w: 2, h: 1 };
+    if (estado.eco.edificios.some((b) => !CA.PISABLES.has(b.tipo) && solapan(puerta, rectEd(b)))) return 'La puerta quedaría tapada por otro edificio (deja una casilla libre delante).';
+    const tapa = estado.eco.edificios.find((b) => !CA.PISABLES.has(b.tipo) && solapan(r, { x: b.x, y: b.y + 2, w: 2, h: 1 }));
+    if (tapa) return `Taparías la puerta de ${E.DEF[tapa.tipo].nombre.toLowerCase()} (deja una casilla libre delante).`;
+  }
+  if (dentroCiudad(x + 1, y + 1)) { const no = CA.motivoSinCalle(tipo, r, callesUnidas(), rectCastillo(c), todasCalles); if (no) return no; } // v0.99.7: todo edificio, con calle al castillo
   if (!E.puedePagar(estado.eco, E.DEF[tipo].coste)) return 'No tienes recursos suficientes.';
   return null;
 }
@@ -4129,6 +4308,7 @@ function elegirEdificio(t: TipoEd) {
   const noEd = trucos.libre && !E.DEF[t].unico ? null : E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1);
   if (noEd) return avisar(noEd, 'mal');
   if (!E.puedePagar(estado.eco, E.DEF[t].coste)) return avisar(`No tienes recursos para ${E.DEF[t].nombre.toLowerCase()}: te falta ${falta(E.DEF[t].coste)}.`, 'mal');
+  if (pintandoCamino) alternarCaminos(false); // v0.99.7: o se traza o se coloca
   colocando = t; fijoEd = null; firmaBarraEd = '';
   if (estado.modo === 'rey' && zoomObjetivo < 12) zoomObjetivo = 24;
   if (colocaMovil()) { $('menu-construir').hidden = true; actualizarBotones(); return; } // v0.55: deja el mapa libre para colocar
@@ -4230,7 +4410,7 @@ function pintarPanel() {
       if (d.vivienda) cuerpo += `<div class="dato">Aloja <b>${d.vivienda * b.nivel}</b> ciudadanos</div>`;
       if (E.lenaCasa(b) > 0) cuerpo += `<div class="dato" style="color:${E.sinLena(eco) ? '#ff9a80' : '#9cd8ff'}">❄ Invierno: gasta <b>${E.lenaCasa(b).toFixed(2)} madera/min</b> en leña${E.sinLena(eco) ? ' — ¡sin madera pasan frío!' : ''}</div>`;
       if (d.almacen) cuerpo += `<div class="dato">Almacena <b>+${d.almacen * b.nivel}</b> de cada recurso</div>`;
-      if (b.vial !== undefined) cuerpo += `<div class="dato">Caminos <b style="color:${b.vial >= K.BONO_CONECTADO ? '#9fdc7a' : b.vial >= 1 ? '#ffcf9a' : '#ff8a70'}">${b.vial === K.CASTIGO_AISLADO ? 'sin conectar (−15 %)' : b.vial >= K.BONO_CONECTADO ? 'conectado (+25 %)' : `atascado (${Math.round((b.vial - 1) * 100)} %)`}</b></div>`;
+      if (b.vial !== undefined) cuerpo += `<div class="dato">Caminos <b style="color:${b.vial >= K.BONO_CONECTADO ? '#9fdc7a' : b.vial >= 1 ? '#ffcf9a' : '#ff8a70'}">${b.vial === K.CASTIGO_AISLADO ? 'sin calle al castillo (−50 %)' : b.vial >= K.BONO_CONECTADO ? 'conectado (+25 %)' : `atascado (${Math.round((b.vial - 1) * 100)} %)`}</b></div>`;
       { const me = ME.textoMejoraEra(b.tipo, E.eraDe(eco)); if (me) cuerpo += `<div class="dato">⚙ <b>${esc(me)}</b> <small>(mejora al subir de era)</small></div>`; }
       if (d.trabajadores && b.asig !== undefined) cuerpo += `<div class="dato">Trabajadores <button data-acc="trab-" ${b.asig ? '' : 'disabled'}>−</button> <b style="color:${b.asig >= E.puestos(b) ? '#9fdc7a' : '#ffcf9a'}">${b.asig} / ${E.puestos(b)}</b> <button data-acc="trab+" ${b.asig < E.puestos(b) && E.libres(eco) ? '' : 'disabled'}>+</button> <small>(${E.libres(eco)} libres)</small></div>${d.produce && E.logistica(eco, c, b) < 1 ? `<div class="dato" style="color:#ff8a70">📦 Lejos del almacén: los porteadores rinden ${Math.round(E.logistica(eco, c, b) * 100)}%. Construye un almacén cerca o une con caminos.</div>` : ''}`;
       else if (d.trabajadores) cuerpo += `<div class="dato">Trabajadores <b>${E.puestos(b)}</b></div>`;
@@ -4431,6 +4611,7 @@ function actualizar(dt: number) {
   A.pasoAudio(dt);
   red.paso(dt);
   if (finPartida) return; // v0.99.4: el reino ha caído
+  actualizarSolidos();
   if (!enInicio && estado.modo === 'rey') zoomObjetivo = Math.max(14, Math.min(S_MAX, zoomObjetivo)); // RPG: cámara cercana (hasta primer plano del Rey)
   if (!enInicio) {
     IM.deriva(estado.imperios, dt);
@@ -4493,8 +4674,11 @@ function actualizar(dt: number) {
     const vel = (VEL_REY * (correr ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1);
     const nx = r.x + dx * vel * dt, ny = r.y + dy * vel * dt;
     const pisa = (x: number, y: number) => (nav ? MAR.navegable(M.tipoEn(x, y)) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y)) && !MU.bloquea(estado.eco, x, y, false));
-    if (pisa(nx, r.y)) r.x = nx; else cambiarAguaTierra(nx, r.y);
-    if (pisa(r.x, ny)) r.y = ny; else cambiarAguaTierra(r.x, ny);
+    // v0.99.7: los edificios tienen paredes (si el Rey ha quedado dentro de uno, puede salir)
+    const toca = (x: number, y: number) => solido(x + 0.22, y) || solido(x - 0.22, y) || solido(x, y + 0.12) || solido(x, y - 0.25);
+    const atascado = nav || toca(r.x, r.y), choca = (x: number, y: number) => !atascado && toca(x, y);
+    if (pisa(nx, r.y) && !choca(nx, r.y)) r.x = nx; else if (!pisa(nx, r.y)) cambiarAguaTierra(nx, r.y);
+    if (pisa(r.x, ny) && !choca(r.x, ny)) r.y = ny; else if (!pisa(r.x, ny)) cambiarAguaTierra(r.x, ny);
     r.paso += vel * dt;
     if (Math.abs(dx) > Math.abs(dy)) r.dir = dx > 0 ? 2 : 3;
     else r.dir = dy > 0 ? 0 : 1;
@@ -4680,6 +4864,13 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
     ctx.fillStyle = '#aab2bd'; ctx.fillRect(x + 14 * k, oy + k - bote, 5 * k, 5 * k); ctx.fillStyle = '#2f2418'; ctx.fillRect(x + 15 * k, oy + 2 * k - bote, 3 * k, 3 * k);
   }
   if (alfa === 1 && b.obra <= 0 && b.tipo === 'casa' && b.id > 0) dibujarConfort(b, x, y + 2 * s - ED_H * k, k);
+  if (alfa === 1 && b.id > 0 && sinCalle(b) && Math.floor(performance.now() / 600) % 3 !== 0) { // v0.99.7: cartel «sin calle»
+    const oy = y + 2 * s - ED_H * k - 9 * k, ox = x + 10 * k;
+    ctx.fillStyle = '#2a1c14'; ctx.fillRect(ox, oy, 12 * k, 9 * k); ctx.fillRect(ox + 5.5 * k, oy + 9 * k, k, 4 * k);
+    ctx.fillStyle = '#e8d8b0'; ctx.fillRect(ox + k, oy + k, 10 * k, 7 * k);
+    ctx.fillStyle = '#8a8478'; ctx.fillRect(ox + 4 * k, oy + k, 4 * k, 7 * k); ctx.fillStyle = '#e8d8b0'; ctx.fillRect(ox + 5.5 * k, oy + 2 * k, k, 2 * k); ctx.fillRect(ox + 5.5 * k, oy + 5 * k, k, 2 * k);
+    ctx.fillStyle = '#c0302a'; for (let i = 0; i < 7; i++) { ctx.fillRect(ox + (2.5 + i) * k, oy + (1 + i) * k, 1.4 * k, k); ctx.fillRect(ox + (8.5 - i) * k, oy + (1 + i) * k, 1.4 * k, k); }
+  }
   if (b.nivel > 1 && b.obra <= 0) {
     for (let i = 0; i < b.nivel - 1; i++) {
       ctx.fillStyle = '#2f2418';
@@ -4778,6 +4969,8 @@ function dibujar() {
   dibujarCofres(); // v0.95
   dibujarMuros();
   dibujarPuentes();
+  dibujarPlan(); // v0.99.7
+  dibujarCallesColocar();
   dibujarVias();
   const ajenas = vecinasEnVista().filter((v) => visto(v.x, v.y)); // v0.51: la niebla esconde a los vecinos
   for (const v of ajenas) territorioAjeno(v);
@@ -5145,7 +5338,7 @@ function rotulo(t: string, x: number, y: number, tam: number, color: string, cur
 }
 
 // ---------------- Ejército y hordas ----------------
-const transitable = (x: number, y: number) => (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y)) && !MU.bloquea(estado.eco, x, y, false); // v0.68: los muros no se cruzan (las puertas sí)
+const transitable = (x: number, y: number) => (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y)) && !MU.bloquea(estado.eco, x, y, false) && !solido(x, y); // v0.68: los muros no se cruzan (las puertas sí); v0.99.7: los edificios tampoco
 let hordaVista: { x: number; y: number; hasta: number } | null = null;
 let hordaActiva = false;
 
@@ -5530,7 +5723,7 @@ function actualizarCombate(dt: number) {
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
     bonoCaptura: B.bonoDomador(eco),
     bonoAtaque: E.bonoAtaque(eco) * (FL.activo(estado.efectos, 'fuerza', Date.now()) ? FL.MULT.fuerza : 1) * (H.heroeActivo(estado.reino, 'general', Date.now()) ? 1.15 : 1) * (gritoHasta > Date.now() ? 1 + H.GRITO.bono : 1),
-    cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 1 } : null,
+    cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 2.5 } : null, // v0.99.7: salen por la puerta (el cuartel es sólido)
     transitable,
     tipoEn: M.tipoEn,
     planOleada: (o) => IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o, Math.random(), estado.influencia),
@@ -6483,7 +6676,7 @@ function pisableAnimal(id: FA.IdFauna, x: number, y: number) {
   if (d.hab === 'aire') return true;
   const t = M.tipoEn(Math.floor(x), Math.floor(y)), agua = TIPOS_AGUA.has(t);
   if (agua !== (d.hab === 'agua')) return false;
-  return d.hab === 'agua' || M.VELOCIDAD[t] > 0;
+  return d.hab === 'agua' || (M.VELOCIDAD[t] > 0 && !solido(x, y));
 }
 /** v0.97: cada animal anda de verdad: pasea por su casa, se aparta si el Rey se acerca, huye a la carrera si le hieres
  *  (más despacio que el Rey: se le puede alcanzar) y las fieras se revuelven y cargan. */
@@ -7402,7 +7595,7 @@ function contextoTut(): TU.CtxTut {
   return {
     movido: Math.hypot(cam.x - tutInicio.x, cam.y - tutInicio.y), eligiendo: eligiendoSitio, ciudad: !!estado.ciudad, menuConstruir: !$('menu-construir').hidden, dlgFundar: dlg('dlg-fundar'),
     colocando, tiene: tipos, panelAbierto: !$('panel-ed').hidden && seleccion !== null, asignados: eco.edificios.some((b) => b.asig !== undefined && b.asig > 0 && E.DEF[b.tipo].trabajadores > 0),
-    dialogos: { mochila: dlg('dlg-mochila'), ciudadanos: dlg('dlg-ciudadania'), rey: dlg('dlg-rey'), imperios: dlg('dlg-imperios') }, caminos: pintandoCamino, modoAerea: estado.modo === 'aerea',
+    dialogos: { mochila: dlg('dlg-mochila'), ciudadanos: dlg('dlg-ciudadania'), rey: dlg('dlg-rey'), imperios: dlg('dlg-imperios') }, caminos: pintandoCamino, modoAerea: estado.modo === 'aerea', calle: callesUnidas().size > 0,
     piezas: estado.desbloqueado, movil: TACTIL,
   };
 }
@@ -7640,6 +7833,11 @@ async function iniciar() {
   terminarObra: (id: number) => { const b = estado.eco.edificios.find((e) => e.id === id); if (b) { b.obra = 0; b.falta = {}; obraTerminada(b); } },
   comerciar: (r: Recurso, n: number, comprar: boolean) => comerciarConCaravana(r, n, comprar),
   motivo: (t: TipoEd, x: number, y: number) => motivoNoColocar(t, x, y),
+  /** v0.99.7: traza una línea con la herramienta de caminos (camino, calzada, muro…) y la confirma. */
+  trazar: (x0: number, y0: number, x1: number, y1: number, tz: TrazoPlan = 'camino') => { if (!pintandoCamino) alternarCaminos(true); trazo = tz; empezarTramo(x0, y0); tramo!.x1 = x1; tramo!.y1 = y1; cerrarTramo(); const n = casillasPlan().length; confirmarPlan(); return n; },
+  plan: () => ({ plan, coste: costePlan() }),
+  sinCalle: () => estado.eco.edificios.filter(sinCalle).map((b) => b.id),
+  solido: (x: number, y: number) => solido(x, y),
   colocar: (t: TipoEd | null) => { if (t) { abrirMenu(); elegirEdificio(t); } else colocando = null; },
   raton: (x: number, y: number) => { raton = { x, y }; },
   seleccionar: (s: number | 'castillo' | null) => seleccionar(s),
