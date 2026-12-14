@@ -5,6 +5,7 @@ import * as TC from './tecnologia';
 import { multProduccion, multAlmacen, bonoVentaMercado, valorEra, bonoTeatro } from './mejorasEra';
 import { ganaderia } from './fauna';
 import * as MN from './minas';
+import * as CF from './confort';
 import type { Investigacion, IdTec } from './tecnologia';
 
 export type Recurso = 'comida' | 'madera' | 'piedra' | 'hierro' | 'carbon' | 'cobre' | 'laton' | 'acero' | 'eter' | 'oro';
@@ -252,7 +253,7 @@ export const DEF: Record<TipoEd, DefEd> = {
 export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio', 'domador', 'establo', 'corral', 'nido_dragones', 'trono', 'puesto'];
 export const NIVEL_MAX = 3;
 
-export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: veta que explota una mina de extracción */ yac?: { clave: string; kind: string; riq: number; x: number; y: number }; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number; /** v0.45: materiales que aún tienen que llevar los obreros (obras.ts) */ falta?: Partial<Record<Recurso, number>>; /** v0.51: s hasta el próximo barco/tren mercante (mercantes.ts) */ llegada?: number; /** v0.53: desgaste 0-100 (mantenimiento.ts) */ desgaste?: number; /** v0.53: reparación en marcha: materiales por llevar y s de trabajo */ repara?: { falta?: Partial<Record<Recurso, number>>; t: number }; /** v0.47: producción esperando en la puerta a un transportista */ stock?: number; /** v0.55: casillas con vegetación que quedan por despejar antes de la obra, y s de trabajo acumulado */ despejar?: [number, number][]; limpia?: number; /** v0.70: prioridad de la obra (obras.ts): 0 pausa · 1 baja · 2 normal · 3 alta */ prioridad?: number }
+export interface Edificio { id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: veta que explota una mina de extracción */ yac?: { clave: string; kind: string; riq: number; x: number; y: number }; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number; /** v0.45: materiales que aún tienen que llevar los obreros (obras.ts) */ falta?: Partial<Record<Recurso, number>>; /** v0.51: s hasta el próximo barco/tren mercante (mercantes.ts) */ llegada?: number; /** v0.53: desgaste 0-100 (mantenimiento.ts) */ desgaste?: number; /** v0.53: reparación en marcha: materiales por llevar y s de trabajo */ repara?: { falta?: Partial<Record<Recurso, number>>; t: number }; /** v0.47: producción esperando en la puerta a un transportista */ stock?: number; /** v0.55: casillas con vegetación que quedan por despejar antes de la obra, y s de trabajo acumulado */ despejar?: [number, number][]; limpia?: number; /** v0.70: prioridad de la obra (obras.ts): 0 pausa · 1 baja · 2 normal · 3 alta */ prioridad?: number; /** v0.71: categoría de la casa, 0-4 con decimales (confort.ts) */ confort?: number }
 /** v0.47: un transportista: recoge lo producido en la puerta de los edificios y lo lleva al almacén. */
 export interface Transportista { id: number; x: number; y: number; estado: 'libre' | 'va' | 'vuelve'; obj?: number; carga?: { r: Recurso; n: number }; ruta?: [number, number][]; ri?: number; /** edificios a los que no sabe llegar (no hay camino por tierra) */ noLlega?: number[] }
 /** v0.45: un obrero de la ciudad (obras.ts): carga materiales, los lleva a la obra y construye. */
@@ -315,7 +316,7 @@ export function capacidad(e: Economia, ciudad: Ciudad) {
 export function vivienda(e: Economia, ciudad: Ciudad) {
   let v = CASTILLO[ciudad.nivel - 1].vivienda;
   for (const b of e.edificios) if (activo(b) && DEF[b.tipo].vivienda) v += DEF[b.tipo].vivienda! * b.nivel;
-  return v;
+  return v + CF.viviendaExtra(e); // v0.71: casas acomodadas y mansiones
 }
 export function trabajadoresNecesarios(e: Economia) {
   let n = 0;
@@ -545,7 +546,7 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
   if (t.comida > 0) t.comida *= climaComida * (1 + (e.comidaMult ?? 0));
   t.madera -= lenaInvierno(e);
   t.comida -= e.poblacion * 0.5 * (1 + (e.consumoMult ?? 0)) + (e.soldados ?? 0) * 0.3 + (e.fieras ?? 0) * 0.4;
-  t.oro += (1 + (e.oroMult ?? 0)) * e.poblacion * 0.6 * (1 + 0.3 * banco + bonoAyuntamiento(e) + efectosClases(e).oro + TC.bonoImpuestos(e) + (reliq(e, 'tablilla_oro') ? 0.1 : 0)) * factorFelicidad(e) * evOro + ciudad.nivel * 5 + (reliq(e, 'perla_kraken') ? 20 : 0);
+  t.oro += (1 + (e.oroMult ?? 0)) * e.poblacion * 0.6 * (1 + 0.3 * banco + bonoAyuntamiento(e) + efectosClases(e).oro + CF.impuestosExtra(e) + TC.bonoImpuestos(e) + (reliq(e, 'tablilla_oro') ? 0.1 : 0)) * factorFelicidad(e) * evOro + ciudad.nivel * 5 + (reliq(e, 'perla_kraken') ? 20 : 0);
   return t;
 }
 
@@ -607,7 +608,7 @@ export function materiales(c: Coste): Partial<Record<Recurso, number>> | undefin
 }
 /** Avanza la simulación dt segundos. Devuelve mensajes para el jugador. */
 export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
-  const avisos: string[] = [];
+  const avisos: string[] = CF.actualizar(e, dt); // v0.71: las casas suben o bajan de categoría
   for (const r of RECURSOS) if (!(e.rec[r] >= 0)) e.rec[r] = 0; // partidas antiguas: recursos nuevos a 0
   for (const b of e.edificios) if (b.obra <= 0 && b.despejar) { for (const [x, y] of b.despejar) despejar(x, y); b.despejar = undefined; b.limpia = undefined; } // terminado de golpe (trucos)
   for (const b of e.edificios)

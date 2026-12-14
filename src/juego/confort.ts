@@ -1,0 +1,53 @@
+// v0.71 — CASAS QUE MEJORAN SOLAS (idea del usuario: Kingdoms Reborn). Cada casa mira qué tiene cerca: comida
+// (despensa o mercado), agua (fuente o baños), fe (templo) y ocio (taberna, plaza, teatro o parque). Con más
+// necesidades cubiertas sube de categoría poco a poco (Choza → Mansión): caben más vecinos y pagan más impuestos.
+// Si pierde servicios, baja. Lógica pura (sin DOM).
+import type { Economia, Edificio, TipoEd } from './economia';
+
+export type Necesidad = 'comida' | 'agua' | 'fe' | 'ocio';
+export const NECESIDADES: { id: Necesidad; nombre: string; tipos: TipoEd[]; radio: number }[] = [
+  { id: 'comida', nombre: 'Comida (despensa o mercado)', tipos: ['despensa', 'mercado'], radio: 12 },
+  { id: 'agua', nombre: 'Agua (fuente o baños)', tipos: ['fuente', 'banos'], radio: 10 },
+  { id: 'fe', nombre: 'Fe (templo)', tipos: ['templo'], radio: 16 },
+  { id: 'ocio', nombre: 'Ocio (taberna, plaza, teatro o parque)', tipos: ['taberna', 'plaza', 'teatro', 'parque'], radio: 14 },
+];
+/** Categoría según las necesidades cubiertas (0-4). */
+export const CATEGORIAS = ['Choza', 'Casa humilde', 'Casa', 'Casa acomodada', 'Mansión'];
+/** Vecinos de más por nivel de casa en cada categoría. */
+export const EXTRA_VECINOS = [0, 0, 1, 2, 4];
+/** Impuestos de más que pagan sus vecinos (fracción). */
+export const EXTRA_IMPUESTOS = [0, 0, 0.05, 0.12, 0.25];
+/** s que tarda en subir (o bajar) una categoría. */
+export const T_CAMBIO = 30;
+
+const listo = (b: Edificio) => b.obra <= 0;
+/** Qué necesidades tiene cubiertas una casa (por los servicios terminados a su alcance). */
+export function cubiertas(e: Economia, b: Edificio): Record<Necesidad, boolean> {
+  const r = {} as Record<Necesidad, boolean>;
+  for (const n of NECESIDADES) r[n.id] = e.edificios.some((s) => listo(s) && n.tipos.includes(s.tipo) && Math.hypot(s.x - b.x, s.y - b.y) <= n.radio);
+  return r;
+}
+export const objetivo = (e: Economia, b: Edificio) => Object.values(cubiertas(e, b)).filter(Boolean).length;
+/** Categoría actual (entera) de una casa. Las casas antiguas sin dato empiezan como Casa humilde. */
+export const categoria = (b: Edificio) => Math.max(0, Math.min(4, Math.floor(b.confort ?? 1)));
+
+/** Cada casa se acerca a su categoría objetivo poco a poco. Devuelve avisos cuando una casa sube a acomodada o mansión. */
+export function actualizar(e: Economia, dt: number): string[] {
+  const avisos: string[] = [];
+  for (const b of e.edificios) {
+    if (b.tipo !== 'casa' || !listo(b)) continue;
+    const antes = categoria(b), obj = objetivo(e, b), c = b.confort ?? 1;
+    b.confort = obj > c ? Math.min(obj, c + dt / T_CAMBIO) : obj < Math.floor(c) ? Math.max(obj, c - dt / T_CAMBIO) : c;
+    const ahora = categoria(b);
+    if (ahora > antes && ahora >= 3) avisos.push(`🏡 Una casa ha mejorado a ${CATEGORIAS[ahora]}: tiene ${ahora === 4 ? 'de todo' : 'casi de todo'} cerca.`);
+  }
+  return avisos;
+}
+/** Vecinos de más por las categorías de las casas. */
+export const viviendaExtra = (e: Economia) => e.edificios.reduce((a, b) => a + (b.tipo === 'casa' && listo(b) ? EXTRA_VECINOS[categoria(b)] * b.nivel : 0), 0);
+/** Impuestos de más (fracción), media ponderada por nivel de las casas. */
+export function impuestosExtra(e: Economia) {
+  let n = 0, s = 0;
+  for (const b of e.edificios) if (b.tipo === 'casa' && listo(b)) { n += b.nivel; s += EXTRA_IMPUESTOS[categoria(b)] * b.nivel; }
+  return n ? s / n : 0;
+}

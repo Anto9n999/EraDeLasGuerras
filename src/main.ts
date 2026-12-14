@@ -41,6 +41,7 @@ import { Red, MAX_JUGADORES, type EstadoRed, type Mensaje, type Jugador } from '
 import * as D from './juego/diplomacia';
 import * as K from './juego/caminos';
 import * as MU from './juego/muros';
+import * as CF from './juego/confort';
 import { nombreOfensivo, nombreSustituto } from './red/moderacion';
 import type { Relacion, AccionDip } from './juego/diplomacia';
 import * as CO from './juego/comercio';
@@ -3198,7 +3199,7 @@ function pintarPanel() {
     const d = E.DEF[b.tipo];
     const prod = E.produccionEd(b, E.eraDe(eco)) * ef;
     const sigCoste = b.nivel < E.NIVEL_MAX ? E.costeMejora(b.tipo, b.nivel) : null;
-    firma = `${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}`;
+    firma = `${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}-${b.tipo === 'casa' ? CF.categoria(b) + ':' + CF.objetivo(eco, b) : ''}`;
     let cuerpo = '';
     if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado">${textoObra(b.id, b.falta)}</div>${botonesPrioridad(b.prioridad)}`;
     else {
@@ -3232,6 +3233,12 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'puerto' && E.eraDe(estado.eco) >= 4) cuerpo += panelCuartel('puerto');
     if (b.obra <= 0 && b.tipo === 'estacion') cuerpo += panelEstacion(b);
     if (b.obra <= 0 && b.tipo === 'biblioteca') cuerpo += panelBiblioteca() + panelTecnologia() + panelReliquias();
+    if (b.obra <= 0 && b.tipo === 'casa') { // v0.71: categoría y necesidades (Kingdoms Reborn)
+      const cat = CF.categoria(b), cub = CF.cubiertas(eco, b), obj = CF.objetivo(eco, b);
+      cuerpo += `<div class="dato">🏡 <b>${CF.CATEGORIAS[cat]}</b>${obj > cat ? ` · mejorando a ${CF.CATEGORIAS[obj]}…` : obj < cat ? ` · empeorando a ${CF.CATEGORIAS[obj]}…` : ''}${CF.EXTRA_VECINOS[cat] ? ` · +${CF.EXTRA_VECINOS[cat] * b.nivel} vecinos` : ''}${CF.EXTRA_IMPUESTOS[cat] ? ` · +${Math.round(CF.EXTRA_IMPUESTOS[cat] * 100)} % impuestos` : ''}</div>
+        ${CF.NECESIDADES.map((n) => `<div class="dato" style="color:${cub[n.id] ? '#9fdc7a' : '#ffb48a'}">${cub[n.id] ? '✔' : '✖'} ${n.nombre} a ${n.radio} casillas</div>`).join('')}
+        <p class="nota">Con más necesidades cubiertas cerca, la casa mejora sola poco a poco (hasta Mansión).</p>`;
+    }
     if (b.obra <= 0 && b.tipo === 'herreria') cuerpo += `<div class="dato">Tus tropas y torres pegan <b>+${Math.round((E.bonoAtaque(eco) - 1) * 100)} %</b></div>`;
     if (b.obra <= 0 && b.tipo === 'forja') cuerpo += `<div class="dato">Producción de la ciudad <b>+${Math.round((E.bonoProduccion(eco) - 1) * 100)} %</b></div>`;
     if (b.obra <= 0 && b.tipo === 'torre') cuerpo += `<div class="dato">Alcance <b>${9 + b.nivel} casillas</b> · daño <b>${(8 * (1 + 0.5 * (b.nivel - 1)) * E.bonoAtaque(eco)).toFixed(0)}</b> cada 1,2 s</div>`;
@@ -3511,6 +3518,30 @@ function dibujarLlamas(b: Edificio) {
     ctx.fillStyle = '#fff2a0'; ctx.fillRect(fx + s * 0.1, fy - h * 0.3, s * 0.08, h * 0.3);
   }
 }
+/** v0.71: lo que le falta a cada casa (se mira una vez por segundo). */
+const faltaCasa = new Map<number, { t: number; n: CF.Necesidad | null }>();
+const COLOR_NEC: Record<CF.Necesidad, [string, string]> = { comida: ['#c8902c', '#7a4a1a'], agua: ['#5d9fe0', '#1f4f8a'], fe: ['#f2d250', '#8a6a10'], ocio: ['#d070d0', '#6a2a6a'] };
+/** v0.71 (Kingdoms Reborn): adornos de las casas acomodadas y mansiones, y burbuja con lo que le falta a una casa. */
+function dibujarConfort(b: Edificio, x: number, oy: number, k: number) {
+  const cat = CF.categoria(b), R2 = (dx: number, dy: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(x + dx * k, oy + dy * k, w * k, h * k); };
+  if (cat >= 3) { // jardincito con valla y flores
+    for (let i = 0; i < 8; i++) R2(1 + i * 4, ED_H - 3, 1, 3, '#e8dcc0');
+    R2(1, ED_H - 2, 30, 1, '#e8dcc0');
+    for (let i = 0; i < 6; i++) R2(3 + i * 5, ED_H - 4, 2, 2, i % 2 ? '#d8432e' : '#f2c230');
+  }
+  if (cat >= 4) { R2(24, 0, 1, 9, '#3a2a1a'); R2(25, 0, 5, 3, '#f2c230'); R2(25, 1, 5, 1, '#c8901c'); } // banderín de mansión
+  if (cam.s < 10) return;
+  const ahora = performance.now();
+  let f = faltaCasa.get(b.id);
+  if (!f || ahora - f.t > 1000) { const c = CF.cubiertas(estado.eco, b); f = { t: ahora, n: CF.NECESIDADES.find((n) => !c[n.id])?.id ?? null }; faltaCasa.set(b.id, f); }
+  if (!f.n) return;
+  const [cl, os] = COLOR_NEC[f.n], bote = Math.sin(ahora / 400 + b.id) > 0 ? 1 : 0;
+  R2(22, -9 - bote, 9, 8, '#2f2418'); R2(23, -8 - bote, 7, 6, '#f4efe0'); R2(25, -2 - bote, 2, 2, '#2f2418');
+  if (f.n === 'comida') { R2(24, -7 - bote, 5, 3, cl); R2(24, -5 - bote, 5, 1, os); } // pan
+  else if (f.n === 'agua') { R2(26, -8 - bote, 1, 1, cl); R2(25, -7 - bote, 3, 2, cl); R2(25, -5 - bote, 3, 1, os); } // gota
+  else if (f.n === 'fe') { R2(26, -8 - bote, 1, 5, os); R2(25, -7 - bote, 3, 1, os); } // símbolo del templo
+  else { R2(25, -8 - bote, 1, 4, os); R2(26, -8 - bote, 2, 1, os); R2(24, -5 - bote, 2, 2, cl); } // nota musical
+}
 function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
   const s = cam.s;
   const [x, y] = aPantalla(cam, b.x, b.y);
@@ -3550,6 +3581,7 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
     ctx.fillStyle = '#2f2418'; ctx.fillRect(x + 13 * k, oy - bote, 7 * k, 7 * k);
     ctx.fillStyle = '#aab2bd'; ctx.fillRect(x + 14 * k, oy + k - bote, 5 * k, 5 * k); ctx.fillStyle = '#2f2418'; ctx.fillRect(x + 15 * k, oy + 2 * k - bote, 3 * k, 3 * k);
   }
+  if (alfa === 1 && b.obra <= 0 && b.tipo === 'casa' && b.id > 0) dibujarConfort(b, x, y + 2 * s - ED_H * k, k);
   if (b.nivel > 1 && b.obra <= 0) {
     for (let i = 0; i < b.nivel - 1; i++) {
       ctx.fillStyle = '#2f2418';
