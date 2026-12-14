@@ -4,6 +4,7 @@
 import type { Coste, Economia, Recurso } from './economia';
 import * as GR from './gremios';
 import * as MV from './maravillas';
+import * as RR from './recetario';
 
 export type Rama = 'militar' | 'economia' | 'ingenieria' | 'bestias' | 'navegacion' | 'mineria' | 'arcano' | 'aviacion';
 export type IdTec =
@@ -108,6 +109,7 @@ export function bonoRecurso(e: Economia, r: Recurso) {
   if (r === 'madera' && tiene(e, 'astilleros')) m += 0.1;
   if (r === 'comida') m += GR.comidaExtra(e) + MV.comidaExtra(e); // v0.86: gremio de granjeros; v0.88: jardines
   if ((r === 'cobre' || r === 'laton' || r === 'acero') && tiene(e, 'alquimia')) m += 0.15; // v0.81
+  if (r === 'comida' || r === 'madera' || r === 'piedra') m += RR.bono(e.recetario, r); // v0.93: recetario del reino
   return m;
 }
 /** v0.82: rama Aviación: multiplicadores para tus unidades voladoras (combate.ts) */
@@ -116,7 +118,7 @@ export const aire = (e: Economia) => ({ ataque: tiene(e, 'globos') ? 1.25 : 1, e
 export const ritmoInvestigacion = (e: Economia) => (tiene(e, 'eter_arcano') ? 1.3 : 1) * MV.investigacionExtra(e);
 export const reparaRunas = (e: Economia) => (tiene(e, 'runas') ? { calma: 4, mult: 3 } : { calma: 8, mult: 1 });
 export const bonoImpuestos = (e: Economia) => (tiene(e, 'contabilidad') ? 0.2 : 0);
-export const ritmoObras = (e: Economia) => (tiene(e, 'albanileria') ? 1.25 : 1) * GR.ritmoObras(e);
+export const ritmoObras = (e: Economia) => (tiene(e, 'albanileria') ? 1.25 : 1) * GR.ritmoObras(e) * (1 + RR.bono(e.recetario, 'obras'));
 export const bonoAtaqueTec = (e: Economia) => (tiene(e, 'formacion') ? 0.1 : 0) + GR.ataqueExtra(e) + MV.ataqueExtra(e);
 export const ventaMercado = (e: Economia) => (tiene(e, 'gremios') ? 0.65 : 0.5) + GR.ventaExtra(e) + MV.ventaExtra(e);
 export const plazasExtraCriadero = (e: Economia) => (tiene(e, 'doma') ? 2 : 0);

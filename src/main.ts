@@ -27,6 +27,7 @@ import * as FA from './juego/fauna';
 import * as OFR from './juego/ofrendas';
 import * as RG from './juego/registro';
 import * as ARM from './juego/armeria';
+import * as RR from './juego/recetario';
 import * as IM from './juego/imperios';
 import * as FL from './juego/flora';
 import { crearFlora, spriteP } from './render/flora';
@@ -3128,7 +3129,8 @@ const faltaOfrenda = (c: Ciudad) => OFR.falta(c.nivel + 1, estado.equipo);
 function registrar(tipo: 'fauna' | 'plantas', id: string, nombre: string, n = 1) {
   const primera = RG.sumar(estado.registro, tipo, id, n);
   if (tipo === 'fauna') { const p = ARM.piezasQuePiden(id as FA.IdFauna).find((x) => !(estado.reino.forjadas ?? []).includes(x.id)); if (p && primera) avisar(`🗡 Trofeo de ${nombre.toLowerCase()}: lo pide «${p.nombre}» de la armería del Rey (Y).`, 'bien'); }
-  else if (primera) avisar(`📜 Primera muestra de ${nombre.toLowerCase()} en el registro del reino.`, 'bien');
+  else { const r = RR.recetasQuePiden(id).find((x) => !(estado.eco.recetario ?? []).includes(x.id)); if (primera && r) avisar(`📖 Muestra de ${nombre.toLowerCase()}: la pide «${r.nombre}» del recetario (mochila).`, 'bien'); }
+  firmaMochila = '';
   firmaPanel = ''; firmaRey = '';
 }
 const donde = (ts: number[]) => [...new Set(ts.map((t) => M.NOMBRE_TIPO[t]).filter(Boolean))].slice(0, 3).join(', ').toLowerCase();
@@ -4087,7 +4089,7 @@ function actualizar(dt: number) {
   }
   estado.eco.fieras = estado.establo.lista.length;
   const ex = B.extrasRey(estado.establo, estado.eco);
-  { const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco), ataque: ex.ataque + nv.ataque + eq.ataque };  }
+  { const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida'), ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') };  }
   actualizarHeroes(dt);
   estado.mil.rey.vida = Math.min(estado.mil.rey.vida, C.vidaRey(estado.mil));
   actualizarCombate(dt);
@@ -5589,7 +5591,7 @@ function cerrarMochila() { $('dlg-mochila').hidden = true; }
 function pintarMochila() {
   const ahora = Date.now();
   const ef = (Object.keys(FL.NOMBRE_EFECTO) as FL.IdEfecto[]).filter((k) => FL.activo(estado.efectos, k, ahora)).map((k) => `${FL.NOMBRE_EFECTO[k]} ${Math.ceil(((estado.efectos[k] ?? 0) - ahora) / 1000)} s`);
-  const firma = JSON.stringify([estado.mochila, estado.equipo, Math.floor(estado.eco.rec.madera / 5), ef.length, Math.floor(estado.eco.rec.oro / 10), Math.floor(ahora / 1000)]);
+  const firma = JSON.stringify([estado.mochila, estado.equipo, estado.registro.plantas, estado.eco.recetario, Math.floor(estado.eco.rec.madera / 5), ef.length, Math.floor(estado.eco.rec.oro / 10), Math.floor(ahora / 1000)]);
   if (firma === firmaMochila) return;
   firmaMochila = firma;
   const inv = (t: FL.TipoItem[]) => FL.IDS_ITEMS.filter((id) => t.includes(FL.ITEMS[id].tipo) && FL.cuantos(estado.mochila, id) > 0);
@@ -5606,8 +5608,23 @@ function pintarMochila() {
   $('mochila-cuerpo').innerHTML = `<p class="nota">${ef.length ? 'Efectos activos: ' + ef.join(' · ') : 'Sin efectos activos.'} · Oro ${Math.floor(estado.eco.rec.oro)}. Recoge plantas con E y caza animales; después cocina y prepara pociones.</p>
     <h3>Platos, pociones y mejoras</h3>${usables.length ? usables.map(fila).join('') : '<p class="vacio">Nada todavía: prepara algo abajo.</p>'}
     <h3>Ingredientes</h3>${ing.length ? `<p class="nota">${ing.map((id) => `${FL.ITEMS[id].icono} ${FL.ITEMS[id].nombre} ×${FL.cuantos(estado.mochila, id)}`).join(' · ')}</p>` : '<p class="vacio">Vacía: recoge plantas (E) y caza animales.</p>'}
+    ${recetarioHtml()}
     <h3>Minería</h3><p class="nota">Pico en uso: <b>${pico.nombre}</b>. Pulsa E junto a un yacimiento descubierto para picar (necesitas un pico de nivel igual o mayor que el mineral). ${Object.keys(eq.vistos ?? {}).length}/${MI.IDS_MINERALES.length} minerales conocidos.</p>${mins ? `<p class="nota">${mins}</p>` : '<p class="vacio">Sin minerales: busca yacimientos y cuevas.</p>'}${picosHtml}
     <h3>Recetas</h3>${rec}`;
+}
+/** v0.93: recetario del reino: las hechas y las 4 siguientes, con lo que piden. */
+function recetarioHtml() {
+  const hechas = new Set(estado.eco.recetario ?? []), reg = estado.registro.plantas;
+  const ok = (b: boolean) => `<span style="color:${b ? '#8fe08a' : '#ffb48a'}">`;
+  const nom = (p: string) => (DS.sabe(estado.descubierto, DS.clavePlanta(p)) || (reg[p] ?? 0) > 0 ? FL.PLANTAS[p].nombre : `❓ ${FL.rarezaPlanta(p).toLowerCase()} de ${donde(FL.PLANTAS[p].terreno)}`);
+  let sig = 0;
+  const filas = RR.RECETAS_REINO.filter((r) => hechas.has(r.id) || sig++ < 4).map((r) => {
+    if (hechas.has(r.id)) return `<span class="ok">✔ ${RR.ICONO[r.mejora]} ${r.nombre}: ${r.desc}</span>`;
+    const f = RR.falta(r, reg, estado.mochila, estado.eco.rec.oro), puede = RR.completa(f), it = FL.ITEMS[r.extra[0]];
+    const pide = [...Object.entries(r.plantas).map(([p, n]) => `${ok((reg[p] ?? 0) >= n)}${nom(p)}${FL.PLANTAS[p].est ? ' (' + FL.PLANTAS[p].est!.map((e) => CL.NOMBRE_ESTACION[e].toLowerCase()).join('/') + ')' : ''} ${Math.min(n, reg[p] ?? 0)}/${n}</span>`), `${ok(!f.extra)}${it.icono} ${it.nombre} ${Math.min(r.extra[1], FL.cuantos(estado.mochila, r.extra[0]))}/${r.extra[1]}</span>`];
+    return `<div class="carta"><div class="quien">${RR.ICONO[r.mejora]} <b>${r.nombre}</b> <span class="nota">${r.desc} para siempre</span> <button class="mini ${puede ? 'primario' : ''}" data-rr="${r.id}" ${puede ? '' : 'disabled'}>Preparar (${r.oro} oro)</button></div><div class="nota">${pide.join(' · ')}</div></div>`;
+  }).join('');
+  return `<h3>📖 Recetario del reino <small>(${hechas.size}/${RR.NUM_RECETAS})</small></h3><p class="nota">Cada receta se prepara una vez y su mejora dura para siempre. Las plantas salen del registro: cada planta que recoges con E deja una muestra.</p><div class="req-cast">${filas}</div>`;
 }
 $('b-cerrar-mochila').onclick = cerrarMochila;
 $('b-mochila').onclick = abrirMochila;
@@ -5617,6 +5634,18 @@ $('dlg-mochila').addEventListener('click', (e) => {
   if (mn) { const p = MI.PICOS[+mn.dataset.minero!], n = +mn.dataset.n!; if (!MI.motivoNoCrearMineros(estado.equipo, estado.eco.rec.madera, p, n)) { estado.eco.rec.madera -= p.madera * n; MI.craftearMineros(estado.equipo, p, n); A.sonar('entrenar', 0.6); avisar(`⛏ ${n} × ${p.nombre} para mineros.`, 'bien'); firmaMochila = ''; pintarMochila(); guardar(); } return; }
   const pk = t.closest<HTMLElement>('[data-pico]');
   if (pk) { const p = MI.PICOS[+pk.dataset.pico!]; if (!MI.motivoNoCraftear(estado.equipo, estado.eco.rec.madera, p)) { estado.eco.rec.madera -= p.madera; MI.craftear(estado.equipo, p); A.sonar('entrenar', 0.7); avisar(`⛏ Has fabricado: ${p.nombre}.`, 'bien'); firmaMochila = ''; pintarMochila(); guardar(); } return; }
+  const rr = t.closest<HTMLElement>('[data-rr]');
+  if (rr) { // v0.93: recetario del reino
+    const r = RR.RECETA[rr.dataset.rr!];
+    if (!r || (estado.eco.recetario ?? []).includes(r.id) || !RR.completa(RR.falta(r, estado.registro.plantas, estado.mochila, estado.eco.rec.oro))) return;
+    for (const [p, n] of Object.entries(r.plantas)) RG.gastar(estado.registro, 'plantas', p, n);
+    FL.quitar(estado.mochila, r.extra[0], r.extra[1]); estado.eco.rec.oro -= r.oro;
+    (estado.eco.recetario ??= []).push(r.id);
+    A.sonar('victoria', 0.7);
+    avisar(`📖 ${r.nombre}: ${r.desc}, para siempre.`, 'bien');
+    firmaMochila = ''; pintarMochila(); guardar();
+    return;
+  }
   const u = t.closest<HTMLElement>('[data-uso]'), h = t.closest<HTMLElement>('[data-hacer]');
   if (u) usarObjeto(u.dataset.uso as FL.IdItem);
   if (h) {
@@ -6564,6 +6593,7 @@ async function iniciar() {
 // API de pruebas
 (window as unknown as Record<string, unknown>).era = {
   vecinos: (det = false) => habitantes.map((h) => (det ? [h.estado, h.oficio, +h.x.toFixed(1), +h.y.toFixed(1), h.puesto, h.ruta?.length, h.ri] : h.estado)), // pruebas: estado de cada vecino (casa, anda, trabaja, fiesta)
+  recetario: () => RR.RECETAS_REINO, // pruebas
   estado, cam, M, E, stats, red, D,
   abrirFundar: () => abrirFundar(), atacar: () => atacarRey(), hachazo: () => hachazo(),
   pvp: {
