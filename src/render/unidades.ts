@@ -116,6 +116,58 @@ export function crearUnidades() {
     R(ctx, '#2a4a3a', 2, 8, 3, 1); R(ctx, '#2a4a3a', 0, 9, 2, 1); return c; })();
   const guardia = conArma(arte(SOLDADO, { ...P_BASE, H: '#2a3a5a', h: '#4a5a8a', C: '#2f4a7a', c: '#1f3a66' }), (ctx) => { R(ctx, '#5a3a22', 12, 4, 1, 8); R(ctx, '#2a1c14', 11, 9, 3, 4); R(ctx, '#ffe08a', 12, 10, 1, 2); });
   for (const [t, sp] of [['lamesombras', lamesombras], ['trepatejados', trepatejados], ['cambiapiel', cambiapiel], ['acechador', acechador], ['guardia', guardia]] as [TipoU, HTMLCanvasElement][]) spriteU[t] = [sp, subir(sp)];
+  // v0.99.14: Reinos del Confín (vapor y éter) y fauna de las Tierras Reinadas
+  const fusVapor = conArma(arte(SOLDADO, { ...P_BASE, H: '#6a4a2a', h: '#c8963a', C: '#5a4a3a', c: '#3a2e24' }), (ctx) => { R(ctx, '#3a3229', 9, 8, 7, 2); R(ctx, '#c8963a', 13, 7, 2, 1); R(ctx, '#d9d3c9', 15, 8, 1, 1); R(ctx, '#8a8a92', 5, 1, 6, 1); });
+  const golemL = (() => { const { c, ctx } = lienzo(20, 22);
+    R(ctx, '#2a1c14', 4, 2, 12, 18); R(ctx, '#b07a2a', 5, 3, 10, 16); R(ctx, '#d8a84a', 6, 4, 8, 3); R(ctx, '#2a1c14', 7, 5, 2, 1); R(ctx, '#2a1c14', 11, 5, 2, 1);
+    R(ctx, '#ff9a3c', 7, 10, 6, 4); R(ctx, '#ffe08a', 9, 11, 2, 2); // caldera
+    R(ctx, '#2a1c14', 0, 7, 5, 9); R(ctx, '#8a5a20', 1, 8, 3, 7); R(ctx, '#2a1c14', 15, 7, 5, 9); R(ctx, '#8a5a20', 16, 8, 3, 7);
+    R(ctx, '#4a4a52', 13, 0, 2, 3); R(ctx, '#d9d3c9', 13, 0, 1, 1); R(ctx, '#2a1c14', 6, 19, 3, 3); R(ctx, '#2a1c14', 11, 19, 3, 3); engranajePeq(ctx, 10, 16); return c; })();
+  const cabVapor = (() => { const { c, ctx } = lienzo(20, 20);
+    R(ctx, '#2a1c14', 2, 9, 15, 6); R(ctx, '#5a5a62', 3, 10, 13, 4); R(ctx, '#2a1c14', 15, 6, 5, 5); R(ctx, '#7a7a82', 16, 7, 3, 3); R(ctx, '#ff6a2a', 18, 8, 1, 1);
+    for (const x of [3, 7, 11, 14]) R(ctx, '#2a1c14', x, 15, 2, 5); R(ctx, '#d9d3c9', 0, 8, 2, 1); R(ctx, '#2a1c14', 2, 10, 1, 2);
+    R(ctx, '#2a1c14', 7, 0, 6, 10); R(ctx, '#b8452e', 8, 4, 4, 5); R(ctx, '#8a8a92', 8, 1, 4, 3); R(ctx, '#2a1c14', 9, 2, 3, 1);
+    R(ctx, '#5a3a22', 13, 0, 1, 9); R(ctx, '#d6dce4', 13, 0, 1, 2); return c; })();
+  const arcanista = conArma(arte(SOLDADO, { ...P_BASE, H: '#3a2a6a', h: '#6a4aba', C: '#4a3a8a', c: '#2a1e5a', s: '#d8c8e8' }), (ctx) => { R(ctx, '#5a3a22', 13, 3, 1, 12); R(ctx, '#bfa8ff', 12, 0, 3, 3); R(ctx, '#ffffff', 13, 1, 1, 1); R(ctx, '#8a6aff', 3, 10, 1, 1); });
+  const golemC = (() => { const { c, ctx } = lienzo(20, 22);
+    ctx.fillStyle = '#1e2a3a'; ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(18, 7); ctx.lineTo(16, 19); ctx.lineTo(4, 19); ctx.lineTo(2, 7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#7ac8e8'; ctx.beginPath(); ctx.moveTo(10, 2); ctx.lineTo(16, 7); ctx.lineTo(14, 17); ctx.lineTo(6, 17); ctx.lineTo(4, 7); ctx.closePath(); ctx.fill();
+    R(ctx, '#d8f4ff', 7, 4, 2, 6); R(ctx, '#bfa8ff', 9, 9, 3, 3); R(ctx, '#ffffff', 10, 10, 1, 1);
+    R(ctx, '#1e2a3a', 0, 8, 3, 8); R(ctx, '#7ac8e8', 0, 9, 2, 6); R(ctx, '#1e2a3a', 17, 8, 3, 8); R(ctx, '#7ac8e8', 18, 9, 2, 6);
+    R(ctx, '#1e2a3a', 5, 19, 3, 3); R(ctx, '#1e2a3a', 12, 19, 3, 3); return c; })();
+  const bombBrea = conArma(arte(SOLDADO, { ...P_BASE, H: '#2a2a22', h: '#4a4a3a', C: '#3a3a2a', c: '#22221a' }), (ctx) => { R(ctx, '#2a1c14', 10, 6, 6, 6); R(ctx, '#5a3a22', 11, 7, 4, 4); R(ctx, '#1a1a14', 11, 8, 4, 1); R(ctx, '#ff9a3c', 13, 4, 1, 2); R(ctx, '#ffe08a', 13, 3, 1, 1); });
+  const legCeniza = conArma(arte(SOLDADO, { ...P_BASE, H: '#2a2422', h: '#4a3e3a', C: '#5a2a22', c: '#3a1a16', s: '#c8a890' }), (ctx) => { R(ctx, '#2a1c14', 0, 7, 4, 7); R(ctx, '#b8452e', 1, 8, 2, 5); R(ctx, '#5a3a22', 13, 2, 1, 12); R(ctx, '#c4c9d0', 12, 1, 3, 2); R(ctx, '#ff6a2a', 7, 0, 2, 1); });
+  const dirigibleR = (() => { const { c, ctx } = lienzo(32, 22);
+    ctx.fillStyle = '#1a1410'; ctx.beginPath(); ctx.ellipse(16, 7, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#8a7a5a'; ctx.beginPath(); ctx.ellipse(16, 7, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
+    R(ctx, '#c8b88a', 5, 4, 22, 1); for (let x = 6; x < 28; x += 4) R(ctx, '#2a1c14', x, 2, 1, 10);
+    R(ctx, '#e8d080', 14, 1, 4, 12); R(ctx, '#2a1c14', 0, 3, 3, 8); R(ctx, '#e8d080', 0, 4, 2, 6);
+    R(ctx, '#2a1c14', 8, 14, 16, 7); R(ctx, '#5a5a62', 9, 14, 14, 6); for (const x of [10, 14, 18]) R(ctx, '#ff9a3c', x, 15, 1, 1);
+    R(ctx, '#2a1c14', 22, 17, 6, 2); R(ctx, '#2a1c14', 4, 17, 5, 2); R(ctx, '#2a1c14', 10, 12, 1, 2); R(ctx, '#2a1c14', 21, 12, 1, 2); return c; })();
+  const archimago = (() => { const { c, ctx } = lienzo(18, 22);
+    R(ctx, '#1a1030', 5, 0, 8, 7); R(ctx, '#3a2a6a', 6, 1, 6, 5); R(ctx, '#d8c8e8', 7, 4, 4, 3); R(ctx, '#bfa8ff', 7, 5, 1, 1); R(ctx, '#bfa8ff', 10, 5, 1, 1); R(ctx, '#e8e0f0', 7, 7, 4, 3);
+    R(ctx, '#1a1030', 3, 7, 12, 14); R(ctx, '#4a3a8a', 4, 8, 10, 12); R(ctx, '#e8d080', 8, 8, 2, 12); R(ctx, '#2a1e5a', 4, 17, 10, 3);
+    R(ctx, '#5a3a22', 15, 2, 1, 18); R(ctx, '#bfa8ff', 14, 0, 3, 3); R(ctx, '#ffffff', 15, 1, 1, 1); R(ctx, '#8a6aff', 0, 9, 2, 2); R(ctx, '#bfa8ff', 1, 6, 1, 1); return c; })();
+  const salamandra = (() => { const { c, ctx } = lienzo(18, 10);
+    R(ctx, '#2a1410', 3, 3, 11, 5); R(ctx, '#b8452e', 4, 4, 9, 3); R(ctx, '#ffb347', 5, 4, 1, 1); R(ctx, '#ffb347', 8, 4, 1, 1); R(ctx, '#ffb347', 11, 4, 1, 1);
+    R(ctx, '#2a1410', 13, 2, 5, 4); R(ctx, '#d8652e', 14, 3, 3, 2); R(ctx, '#ffe08a', 16, 3, 1, 1); R(ctx, '#2a1410', 0, 5, 4, 1); R(ctx, '#ff6a2a', 0, 4, 1, 1);
+    for (const x of [4, 7, 10, 12]) R(ctx, '#2a1410', x, 8, 1, 2); return c; })();
+  const polilla = (() => { const { c, ctx } = lienzo(16, 12);
+    ctx.fillStyle = '#2a1e5a'; ctx.beginPath(); ctx.ellipse(4, 5, 4, 5, -0.4, 0, Math.PI * 2); ctx.ellipse(12, 5, 4, 5, 0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#8a6aff'; ctx.beginPath(); ctx.ellipse(4, 5, 3, 4, -0.4, 0, Math.PI * 2); ctx.ellipse(12, 5, 3, 4, 0.4, 0, Math.PI * 2); ctx.fill();
+    R(ctx, '#d8f4ff', 3, 4, 2, 2); R(ctx, '#d8f4ff', 11, 4, 2, 2); R(ctx, '#1a1030', 7, 2, 2, 9); R(ctx, '#bfa8ff', 6, 0, 1, 2); R(ctx, '#bfa8ff', 9, 0, 1, 2); return c; })();
+  const cangrejo = (() => { const { c, ctx } = lienzo(18, 12);
+    R(ctx, '#1e2a3a', 3, 3, 12, 6); R(ctx, '#7ac8e8', 4, 4, 10, 4); R(ctx, '#d8f4ff', 6, 3, 2, 2); R(ctx, '#d8f4ff', 10, 3, 2, 2);
+    R(ctx, '#1e2a3a', 0, 1, 4, 4); R(ctx, '#7ac8e8', 1, 2, 2, 2); R(ctx, '#1e2a3a', 14, 1, 4, 4); R(ctx, '#7ac8e8', 15, 2, 2, 2);
+    for (const x of [3, 6, 11, 14]) R(ctx, '#1e2a3a', x, 9, 1, 3); R(ctx, '#2a1c14', 7, 6, 1, 1); R(ctx, '#2a1c14', 10, 6, 1, 1); return c; })();
+  const cieno = (() => { const { c, ctx } = lienzo(20, 14);
+    ctx.fillStyle = '#0e0e0a'; ctx.beginPath(); ctx.ellipse(10, 9, 10, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(10, 6, 6, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2a2a1e'; ctx.beginPath(); ctx.ellipse(10, 7, 5, 4, 0, 0, Math.PI * 2); ctx.fill();
+    R(ctx, '#5a5a3a', 7, 4, 2, 1); R(ctx, '#ff9a3c', 8, 6, 1, 1); R(ctx, '#ff9a3c', 12, 6, 1, 1); R(ctx, '#4a4a32', 14, 9, 2, 2); R(ctx, '#4a4a32', 3, 10, 2, 1); return c; })();
+  const rataC = (() => { const { c, ctx } = lienzo(14, 8);
+    R(ctx, '#2a2422', 2, 2, 8, 4); R(ctx, '#8a8a92', 3, 3, 6, 2); R(ctx, '#c8963a', 5, 3, 2, 1); R(ctx, '#2a2422', 9, 2, 4, 3); R(ctx, '#8a8a92', 10, 3, 2, 1); R(ctx, '#ff3a2a', 12, 2, 1, 1);
+    R(ctx, '#2a2422', 0, 4, 3, 1); R(ctx, '#c8963a', 0, 5, 1, 1); for (const x of [3, 5, 8, 10]) R(ctx, '#2a2422', x, 6, 1, 2); return c; })();
+  for (const [t, sp] of [['fusilero_vapor', fusVapor], ['golem_laton', golemL], ['caballero_vapor', cabVapor], ['arcanista', arcanista], ['golem_cristal', golemC], ['bombardero_brea', bombBrea], ['legionario_ceniza', legCeniza], ['dirigible_guerra', dirigibleR], ['archimago', archimago], ['salamandra_ceniza', salamandra], ['polilla_arcana', polilla], ['cangrejo_cristal', cangrejo], ['cieno_brea', cieno], ['rata_chatarra', rataC]] as [TipoU, HTMLCanvasElement][]) spriteU[t] = [sp, subir(sp)];
   for (const [t, s] of [['lancero', lancero], ['hondero', hondero], ['jinete', jinete], ['saqueador', saqueador], ['lanzador', lanzador], ['raptor', raptor], ['jefe', jefe]] as [TipoU, HTMLCanvasElement][])
     spriteU[t] = [s, subir(s)];
 

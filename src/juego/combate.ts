@@ -4,7 +4,7 @@ import { buscarRuta, lineaLibre } from './ruta';
 // Las bestias salvajes no mueren: al debilitarlas quedan agotadas y el Rey puede capturarlas.
 import * as NC from './nocturnos';
 import { factorSuministro } from './suministros';
-import { azar, T, esVado, ALCANCE_MESETA } from '../mundo/mundo';
+import { azar, T, esVado, ALCANCE_MESETA, ANCHO_VIEJO } from '../mundo/mundo';
 import type { Coste, Recurso } from './economia';
 import * as B from './bestias';
 import * as HO from './hordas';
@@ -20,7 +20,9 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | 'dragon_marino' | 'dragon_tormenta' | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera'
   | 'arquero' | 'lagarto_explorador' | 'caballeria_raptor' | 'triceratops_carga' | 'ingeniero'
   | 'escalador' | 'globo_saurio' | 'aeronave_saurio'
-  | 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'guardia';
+  | 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'guardia'
+  | 'fusilero_vapor' | 'golem_laton' | 'caballero_vapor' | 'arcanista' | 'golem_cristal' | 'bombardero_brea' | 'legionario_ceniza' | 'dirigible_guerra' | 'archimago'
+  | 'salamandra_ceniza' | 'polilla_arcana' | 'cangrejo_cristal' | 'cieno_brea' | 'rata_chatarra';
 export type Bando = 'rey' | 'horda' | 'salvaje';
 export interface DefU {
   nombre: string; desc: string; vida: number; ataque: number; alcance: number; vel: number; cd: number;
@@ -111,6 +113,21 @@ export const DEFU: Record<TipoU, DefU> = {
   cambiapiel: { nombre: 'Cambiapiel', desc: 'Impostor desenmascarado: ya no parece un colono.', vida: 90, ataque: 12, alcance: 1.2, vel: 4.4, cd: 1 },
   acechador: { nombre: 'Acechador del pantano', desc: 'Bestia enorme de las ciénagas. No teme la luz.', vida: 900, ataque: 28, alcance: 1.6, vel: 2.6, cd: 1.6 },
   guardia: { nombre: 'Guardia de la ciudad', desc: 'Vigila su barrio con un farol. Fuerte contra los monstruos de la noche.', vida: 80, ataque: 8, alcance: 1.2, vel: 4.6, cd: 1, fuerte: ['lamesombras', 'trepatejados', 'cambiapiel', 'acechador'] },
+  // v0.99.14: Reinos del Confín (Tierras Reinadas): vapor y éter
+  fusilero_vapor: { nombre: 'Fusilero de vapor', desc: 'Fusil de aire a presión de largo alcance.', vida: 70, ataque: 11, alcance: 6.5, vel: 3.8, cd: 1.6, distancia: true, fuerte: ['lancero', 'espadachin'] },
+  golem_laton: { nombre: 'Gólem de latón', desc: 'Mole de latón con una caldera en el pecho.', vida: 320, ataque: 16, alcance: 1.4, vel: 2.6, cd: 1.5 },
+  caballero_vapor: { nombre: 'Caballero de vapor', desc: 'Jinete sobre un caballo de hierro.', vida: 200, ataque: 17, alcance: 1.3, vel: 6.2, cd: 1, montura: true, fuerte: ['arquero', 'hondero', 'ballestero', 'mosquetero', 'fusilero', 'granadero'] },
+  arcanista: { nombre: 'Arcanista del Éter', desc: 'Lanza rayos de éter.', vida: 60, ataque: 20, alcance: 7, vel: 3.6, cd: 2.2, distancia: true },
+  golem_cristal: { nombre: 'Gólem de cristal', desc: 'Cristal vivo: los disparos rebotan.', vida: 380, ataque: 18, alcance: 1.4, vel: 2.8, cd: 1.5, fuerte: ['arquero', 'hondero', 'ballestero', 'mosquetero', 'fusilero', 'granadero'] },
+  bombardero_brea: { nombre: 'Bombardero de brea', desc: 'Lanza barriles de brea encendida.', vida: 80, ataque: 26, alcance: 6, vel: 3.2, cd: 2.8, distancia: true, asedio: 2 },
+  legionario_ceniza: { nombre: 'Legionario de ceniza', desc: 'Infantería veterana de armadura ennegrecida.', vida: 130, ataque: 13, alcance: 1.2, vel: 4, cd: 1, fuerte: ['lancero', 'arquero', 'hondero'] },
+  dirigible_guerra: { nombre: 'Dirigible de guerra', desc: 'Dirigible artillado del reino.', vida: 420, ataque: 22, alcance: 6, vel: 2.6, cd: 2.4, vuela: true, distancia: true },
+  archimago: { nombre: 'Archimago del Confín', desc: 'Señor del éter.', vida: 1500, ataque: 38, alcance: 7, vel: 3.2, cd: 2, distancia: true },
+  salamandra_ceniza: { nombre: 'Salamandra de ceniza', desc: 'Lagarto incandescente.', vida: 70, ataque: 10, alcance: 1.1, vel: 5, cd: 1 },
+  polilla_arcana: { nombre: 'Polilla arcana', desc: 'Polilla gigante que brilla con éter.', vida: 34, ataque: 7, alcance: 1.2, vel: 6, cd: 0.9, vuela: true },
+  cangrejo_cristal: { nombre: 'Cangrejo de cristal', desc: 'Caparazón de cristal.', vida: 140, ataque: 11, alcance: 1.1, vel: 3.4, cd: 1.2, fuerte: ['arquero', 'hondero', 'ballestero', 'mosquetero', 'fusilero', 'granadero'] },
+  cieno_brea: { nombre: 'Cieno de brea', desc: 'Brea viva que engulle.', vida: 300, ataque: 14, alcance: 1.2, vel: 2, cd: 1.6 },
+  rata_chatarra: { nombre: 'Rata de chatarra', desc: 'Rata mecánica.', vida: 22, ataque: 5, alcance: 1, vel: 6.5, cd: 0.7 },
   escalador: { nombre: 'Escalador saurio', desc: 'Carga una escala: trepa acantilados y salta murallas (un foso cerca lo frena mucho).', vida: 34, ataque: 5, alcance: 1.1, vel: 3.5, cd: 1.1 },
   globo_saurio: { nombre: 'Globo saurio', desc: 'Globo de piel de saurio: cruza murallas y fosos y suelta tropas dentro de la ciudad. Derríbalo antes.', vida: 70, ataque: 0, alcance: 0, vel: 2.4, cd: 9, vuela: true },
   aeronave_saurio: { nombre: 'Aeronave saurio', desc: 'Transporte de vapor con seis guerreros dentro. Derríbala con torres y tiradores antes de que aterrice.', vida: 180, ataque: 0, alcance: 0, vel: 2.9, cd: 9, vuela: true, era: 3 },
@@ -268,7 +285,7 @@ export const esBestia = (t: TipoU) => (B.ESPECIES as string[]).includes(t);
 
 // ---------------- Campamentos (deterministas, repartidos por el mundo) ----------------
 export const CELDA_CAMP = 44;
-export interface Campamento { clave: string; x: number; y: number; nivel: number }
+export interface Campamento { clave: string; x: number; y: number; nivel: number; /** v0.99.14: guarnición propia (ciudades de los reinos, fauna) y su fuerza. */ guardia?: TipoU[]; mult?: number }
 export function campamentosEn(x0: number, y0: number, x1: number, y1: number, transitable: (x: number, y: number) => boolean): Campamento[] {
   const out: Campamento[] = [];
   for (let j = Math.floor(y0 / CELDA_CAMP); j <= Math.floor(y1 / CELDA_CAMP); j++)
@@ -276,6 +293,7 @@ export function campamentosEn(x0: number, y0: number, x1: number, y1: number, tr
       if (azar(i, j, 991) > 0.2) continue;
       const x = i * CELDA_CAMP + 8 + Math.floor(azar(i, j, 992) * (CELDA_CAMP - 16));
       const y = j * CELDA_CAMP + 8 + Math.floor(azar(i, j, 993) * (CELDA_CAMP - 16));
+      if (x >= ANCHO_VIEJO) continue; // v0.99.14: en las Tierras Reinadas no hay saurios: mandan los reinos
       let ok = true;
       for (let dy = -2; dy <= 2 && ok; dy++) for (let dx = -2; dx <= 2 && ok; dx++) ok = transitable(x + dx, y + dy);
       if (!ok) continue;
@@ -359,7 +377,7 @@ export interface Entorno {
   pasos?: Campamento[];
   ahora: number; // ms (Date.now)
 }
-export type TipoSuceso = 'espantado' | 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo';
+export type TipoSuceso = 'espantado' | 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'reino-saqueado' | 'fauna-vencida' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
   especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; imperio?: string;
@@ -477,9 +495,10 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if ((c.arrasados[k.clave] ?? 0) > env.ahora) continue;
     const vivos = c.unidades.some((u) => u.campamento === k.clave);
     if (!vivos && dist(k, rey) < 45) {
-      GUARDIAS[k.nivel - 1].forEach((t, i) => {
-        const a = (i / GUARDIAS[k.nivel - 1].length) * Math.PI * 2;
-        crear(c, t, 'horda', k.x + Math.cos(a) * 2.2, k.y + Math.sin(a) * 1.6, { campamento: k.clave });
+      const lista = k.guardia ?? GUARDIAS[k.nivel - 1], rad = lista.length > 8 ? 3.2 : 2.2;
+      lista.forEach((t, i) => {
+        const a = (i / lista.length) * Math.PI * 2;
+        crear(c, t, 'horda', k.x + Math.cos(a) * rad, k.y + Math.sin(a) * rad * 0.75, { campamento: k.clave, ...(k.mult ? { mult: k.mult } : {}) });
       });
     }
   }
@@ -870,6 +889,16 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (clave.startsWith('pirata:')) {
         const era = env.era ?? 1;
         sucesos.push({ tipo: 'botin', texto: '☠ ¡Barcos piratas hundidos! Botín:', botin: { oro: 120 * era, hierro: 30 * era, madera: 60 } });
+        continue;
+      }
+      if (clave.startsWith('reino:')) {
+        c.arrasados[clave] = env.ahora + 20 * 60 * 1000;
+        sucesos.push({ tipo: 'reino-saqueado', texto: '', clave, desde });
+        continue;
+      }
+      if (clave.startsWith('fauna:')) {
+        c.arrasados[clave] = env.ahora + 10 * 60 * 1000;
+        sucesos.push({ tipo: 'fauna-vencida', texto: '', clave, desde });
         continue;
       }
       if (clave.startsWith('plaza:')) {

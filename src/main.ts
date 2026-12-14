@@ -63,6 +63,7 @@ import * as TC from './juego/tecnologia';
 import * as HL from './juego/habilidades';
 import * as LU from './juego/luces';
 import * as NC from './juego/nocturnos';
+import * as RN from './juego/reinos';
 import * as MAR from './juego/mar';
 import * as ET from './juego/eter';
 import * as CL from './juego/clima';
@@ -161,6 +162,8 @@ const estado = {
   cronica: HO.nuevaCronica(),
   /** v0.99.12: noches, impostores y elixir */
   noche: NC.nuevaNoche(),
+  /** v0.99.14: ciudades de los Reinos del Confín saqueadas y reinos descubiertos */
+  reinos: RN.nuevoEstado(),
   mando: MD.nuevo(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
@@ -274,6 +277,7 @@ function cargar(d: Datos | null) {
     estado.pueblo = PB.normalizar(d.pueblo);
     estado.cronica = HO.normalizarCronica(d.cronica);
     estado.noche = NC.normalizar(d.noche);
+    estado.reinos = RN.normalizar(d.reinos);
     estado.mando = MD.normalizar(d.mando);
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
@@ -298,7 +302,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, mapaV: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
+  return { v: 2, mapaV: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -2282,12 +2286,42 @@ function prepararElixir() {
   estado.noche.elixir += NC.DOSIS_ELIXIR; A.sonar('construir');
   avisar(`🧪 Preparas ${NC.DOSIS_ELIXIR} dosis de Elixir de la verdad (tienes ${estado.noche.elixir}). Cada noche con impostores, tus guardias beben una.`, 'bien'); guardar();
 }
+/** v0.99.14: una ciudad de los Reinos del Confín saqueada o un grupo de su fauna vencido: botín y aviso. */
+function reinoVencido(tipo: string, clave: string, desde?: { x: number; y: number }) {
+  const c = estado.ciudad, eco = estado.eco;
+  let botin: Partial<Record<E.Recurso, number>>, texto: string;
+  if (tipo === 'reino-saqueado') {
+    const q = RN.ciudadDe(clave);
+    if (!q) return;
+    texto = RN.saquear(estado.reinos, q, Date.now()) + ' Botín:';
+    botin = RN.botinCiudad(q);
+    A.sonar('victoria'); JG.confeti(q.x, q.y - 2, q.rango === 'capital' ? 120 : 50); JG.flotar(q.x, q.y - 3, q.rango === 'capital' ? '¡CAPITAL SAQUEADA!' : '¡SAQUEADA!', '#ffe680', true);
+    if (desde) soltarCofre(desde.x, desde.y, DR.rarezaCofre('campamento', q.rango === 'capital' ? 3 : q.rango === 'ciudad' ? 2 : 1, Math.random()), 'campamento');
+    estado.logros.campamentos++; hazana('campamento');
+  } else {
+    texto = '🦎 Criaturas de las Tierras Reinadas vencidas. Botín:';
+    botin = RN.botinFauna(clave);
+    A.sonar('botin');
+  }
+  if (!c) { avisar(texto.replace(' Botín:', ''), 'bien'); guardar(); return; }
+  const cap = E.capacidad(eco, c);
+  for (const r of E.RECURSOS) if (botin[r]) eco.rec[r] = r === 'oro' ? eco.rec[r] + botin[r]! : Math.min(Math.max(cap, eco.rec[r]), eco.rec[r] + botin[r]!);
+  avisar(`${texto} ${E.RECURSOS.filter((r) => botin[r]).map((r) => `+${botin[r]} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ')}`, 'bien');
+  guardar();
+}
+function bestiarioReinosHtml() {
+  const vistos = new Set(estado.reinos.conocidos);
+  return `<h3 style="margin:12px 0 4px">⚙✦ Tierras Reinadas</h3><div class="dato">Reinos descubiertos: <b>${vistos.size}/${RN.REINOS.length}</b> · capitales saqueadas: <b>${estado.reinos.capitales.length}</b></div><div class="arb-hab">${RN.REINOS.map((r) => vistos.has(r.id)
+    ? `<div class="arb-hrama"><div class="rama-t" style="color:${r.color}">${r.icono} ${r.nombre}</div><small>«${r.lema}» · ciudades saqueadas: ${estado.reinos.victorias[r.id] ?? 0}</small><p>${r.desc}</p></div>`
+    : `<div class="arb-hrama"><div class="rama-t">❓ Reino desconocido</div><p>Cruza el Estrecho del Confín, al este del mundo, para descubrirlo.</p></div>`).join('')}</div>
+  <div class="arb-hab">${RN.BESTIARIO_REINOS.map((b) => vistos.size ? `<div class="arb-hrama"><div class="rama-t">${b.icono} ${C.DEFU[b.tipo].nombre}</div><small>${b.donde} · ❤ ${C.DEFU[b.tipo].vida} · ⚔ ${C.DEFU[b.tipo].ataque}</small><p>${b.texto}</p></div>` : '').join('')}</div>`;
+}
 function bestiarioHtml() {
   const n = estado.noche, dia = diaReino();
   return `<div class="dato">🌙 Día <b>${dia}</b> de tu reino · 🧪 elixir: <b>${n.elixir}</b> dosis · 🎭 cambiapieles cazados: ${n.cazados} · vecinos perdidos: ${n.victimas}</div><div class="arb-hab">${NC.ORDEN_NOC.map((t) => {
     const d = NC.NOCTURNOS[t], visto = n.vistos.includes(t);
     return `<div class="arb-hrama"><div class="rama-t">${visto ? d.icono + ' ' + d.nombre : '❓ ???'}</div><small>Aparece desde el día ${d.dia}${dia >= d.dia ? ' · <b>ya ronda</b>' : ''}</small>${visto ? `<p>${d.desc}</p><p class="arb-abre">Contra: ${d.contra}</p>` : '<p>Aún no lo has visto. Sobrevive a más noches.</p>'}</div>`;
-  }).join('')}</div>`;
+  }).join('')}</div>${bestiarioReinosHtml()}`;
 }
 // ---------------- v0.99.10: ÁRBOLES (tecnologías + habilidades del Rey) ----------------
 let arbolPest: 'tec' | 'hab' | 'bes' = 'tec', arbolRama: TC.Rama = 'militar', arbolSel = '', firmaArbol = '';
@@ -5228,6 +5262,7 @@ function dibujar() {
   for (const u of estado.mil.unidades) objs.push({ y: u.y, f: () => dibujarUnidad(u) });
   for (const { d, p } of poblacionesVisibles()) objs.push({ y: p.y + 1.5, f: () => dibujarImperio(d, p) });
   for (const k of campamentosVisibles()) objs.push({ y: k.y + 1, f: () => dibujarCampamento(k) });
+  for (const q of reinosVisibles()) objs.push({ y: q.y + 1.5, f: () => dibujarCiudadReino(q) });
   for (const p of pasosVisibles()) objs.push({ y: p.y + 1, f: () => dibujarPaso(p) });
   for (const m of maravillasVisibles()) objs.push({ y: m.y + 3, f: () => dibujarMaravilla(m) });
   for (const t of tesorosVisibles()) objs.push({ y: t.y + 0.5, f: () => dibujarTesoro(t) });
@@ -5967,7 +6002,7 @@ function actualizarCombate(dt: number) {
     transitable,
     tipoEn: M.tipoEn,
     planOleada: (o) => IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o, Math.random(), estado.influencia),
-    pasos: [...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60)],
+    pasos: [...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)],
     migracion: ['primavera', 'otono'].includes(CL.estacionDe(Date.now())),
     global: EG.efectosGlobal(gActual?.ev),
     puente: hayPuente,
@@ -6008,6 +6043,7 @@ function actualizarCombate(dt: number) {
     if (s.tipo === 'moral') { avisar(s.texto, estado.mil.moral! < 0.5 ? 'mal' : 'bien'); firmaEj = ''; continue; }
     if (s.tipo === 'informe') { const i = estado.mil.informes?.[0]; if (i) avisar(`📜 ${resumenInforme(i)} · P = informes`, i.resultado === 'victoria' ? 'bien' : i.resultado === 'derrota' ? 'mal' : ''); continue; }
     if (s.tipo === 'paso-tomado') { pasoTomado(s.clave!); continue; }
+    if (s.tipo === 'reino-saqueado' || s.tipo === 'fauna-vencida') { reinoVencido(s.tipo, s.clave!, s.desde); continue; }
     if (s.tipo === 'plaza-tomada') {
       { const q = IM.plazaDe(s.clave!); if (q) { const m = SO.hecho(estado.sociedad, { t: 'guerra', imperio: q.d.id }); if (m) avisar(m, 'mal'); } }
       const msg = IM.tomarPlaza(estado.imperios, estado.influencia, s.clave!, Date.now());
@@ -6675,6 +6711,42 @@ $('dlg-imperios').addEventListener('click', (e) => {
   pintarImperios();
   guardar();
 });
+/** v0.99.14: ciudades de los Reinos del Confín en la vista (las ya vistas en la niebla). */
+function reinosVisibles() {
+  if (cam.x + cam.W / 2 / cam.s < M.ANCHO_VIEJO) return [];
+  const w = cam.W / 2 / cam.s + 20, h = cam.H / 2 / cam.s + 20;
+  if (w > 6000) return [];
+  return RN.ciudadesEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h).filter((q) => visto(q.x, q.y));
+}
+function dibujarCiudadReino(q: RN.CiudadReino) {
+  const s = cam.s, [cx, cy] = aPantalla(cam, q.x, q.y), d = RN.DEF_REINO[q.reino];
+  const saqueada = RN.arrasada(estado.reinos, q.clave, Date.now());
+  if (s >= 5) {
+    const k = s / TS, base = cy + 1.5 * s;
+    const casas = q.rango === 'capital' ? 6 : q.rango === 'ciudad' ? 4 : 2, rad = q.rango === 'capital' ? 52 : q.rango === 'ciudad' ? 38 : 22;
+    for (let i = 0; i < casas; i++) { // casas de vapor alrededor
+      const a = (i / casas) * Math.PI * 2 + 0.4, hx = cx + Math.cos(a) * rad * k, hy = base + Math.sin(a) * rad * 0.45 * k;
+      ctx.drawImage(casaEra[4], Math.round(hx - 11 * k), Math.round(hy - 24 * k), Math.round(22 * k), Math.round(24 * k));
+    }
+    if (q.rango !== 'puesto') {
+      const spr = spriteCastillo[q.rango === 'capital' ? 4 : 2], w = q.rango === 'capital' ? 56 : 40, hh = q.rango === 'capital' ? 64 : 46;
+      ctx.drawImage(spr, Math.round(cx - (w / 2) * k), Math.round(base - hh * k), Math.round(w * k), Math.round(hh * k));
+    } else { ctx.fillStyle = '#2a1c14'; ctx.fillRect(Math.round(cx - 5 * k), Math.round(base - 30 * k), Math.round(10 * k), Math.round(30 * k)); ctx.fillStyle = '#6a625c'; ctx.fillRect(Math.round(cx - 4 * k), Math.round(base - 29 * k), Math.round(8 * k), Math.round(28 * k)); }
+    const top = base - (q.rango === 'capital' ? 64 : q.rango === 'ciudad' ? 46 : 30) * k;
+    ctx.fillStyle = saqueada ? '#555' : d.color; ctx.fillRect(Math.round(cx), Math.round(top - 12 * k), Math.max(2, 2 * k), Math.round(12 * k)); ctx.fillRect(Math.round(cx + 2 * k), Math.round(top - 12 * k), Math.round(9 * k), Math.round(6 * k));
+    if (!saqueada) {
+      humo(cx - 10 * k, top + 6 * k, k, 9, q.reino === 'eter' ? '#bfa8ff' : q.reino === 'brea' ? '#3a3a30' : '#8a8a8a');
+      if (q.reino === 'eter') { const t = performance.now() / 400; ctx.fillStyle = `rgba(191,168,255,${0.35 + 0.25 * Math.sin(t)})`; ctx.beginPath(); ctx.arc(cx, top - 16 * k, 4 * k, 0, Math.PI * 2); ctx.fill(); }
+    } else humo(cx + 6 * k, base - 10 * k, k, 9, '#3a3a3a');
+    rotulo(`${d.icono} ${q.nombre}`, cx, base + 6 * dpr, q.rango === 'capital' ? 15 : 12, d.color);
+    rotulo(saqueada ? 'Saqueada · se rearma' : `${q.rango === 'capital' ? 'Capital' : q.rango === 'ciudad' ? 'Ciudad' : 'Puesto'} de la ${d.nombre} · ${'☠'.repeat(q.tier)}`, cx, base + (q.rango === 'capital' ? 22 : 20) * dpr, 11, saqueada ? '#aaa' : '#ff9a80');
+  } else {
+    const t = (q.rango === 'capital' ? 7 : q.rango === 'ciudad' ? 5 : 3) * dpr;
+    ctx.fillStyle = '#10141a'; ctx.fillRect(cx - t - dpr, cy - t - dpr, t * 2 + 2 * dpr, t * 2 + 2 * dpr);
+    ctx.fillStyle = saqueada ? '#555' : d.color; ctx.fillRect(cx - t, cy - t, t * 2, t * 2);
+    if (q.rango === 'capital') { ctx.strokeStyle = '#ff6a4a'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(cx - t, cy - t, t * 2, t * 2); if (s < 1) rotulo(`${d.icono} ${q.nombre}`, cx, cy + t + 12 * dpr, 12, d.color); }
+  }
+}
 /** Imperios cuyos poblados caen en la vista. */
 function poblacionesVisibles() {
   const w = cam.W / 2 / cam.s + 12, h = cam.H / 2 / cam.s + 12, out: { d: IM.ImperioDef; p: IM.Poblado }[] = [];
@@ -8167,6 +8239,7 @@ function descubrirCerca(dt: number) {
     if (DS.sabe(estado.descubierto, DS.claveImperio(d.id))) continue;
     if (IM.poblados(d).some((p) => Math.hypot(p.x - r.x, p.y - r.y) < 70)) { DS.descubrir(estado.descubierto, DS.claveImperio(d.id)); avisar(`🏰 Has descubierto un imperio: ${d.nombre}`, 'bien'); }
   }
+  { const m = RN.pisar(estado.reinos, r.x, r.y); if (m) { avisar(m, 'mal'); A.sonar('horda', 0.6); guardar(); } }
   descubrirLibro();
   for (const p of floraViva()) {
     if (Math.hypot(p.x - r.x, p.y - r.y) > DS.DIST_VISTA) continue;
