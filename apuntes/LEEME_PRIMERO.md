@@ -133,4 +133,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 ## SIGUIENTE (mapa mental sin ✓)
 Minas: hecho en v0.78 (colonias hermanas v0.90, bandidos contra la colonia v0.89) · PvP: hecho en v0.88 ·
 Técnico: hecho en v0.84 · (Anti-trampas y lanzamiento v1.0: solo cuando lo diga el usuario.)
-Probado en navegador (v0.91): transportistas al almacén, vecinos rodeando un acantilado, horas de sueño/fiesta. Sin probar: lo que necesita cuenta en la nube (gremios, capital, maravillas e incursiones entre jugadores).
+Probado en navegador (v0.91): transportistas al almacén, vecinos rodeando un acantilado, horas de sueño/fiesta. Servidor probado con transacciones que se deshacen (v0.91): maravillas (aporte, espera de 5 s, meta 400, terminada, tope 50) y gremio/capital de alianza. Sin probar: incursión entre dos jugadores (solo hay 1 ciudad en la nube) y todo ello desde la web con cuenta.
