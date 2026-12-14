@@ -4,7 +4,7 @@ import * as C from './combate';
 import * as B from './bestias';
 
 const ciudad = (nivel = 15): E.Ciudad => ({ nombre: 'X', x: 0, y: 0, radio: 23, nivel });
-const rica = () => { const e = E.nuevaEconomia(); Object.assign(e.rec, { comida: 1e5, madera: 1e5, piedra: 1e5, hierro: 1e5, oro: 1e5 }); return e; };
+const rica = () => { const e = E.nuevaEconomia(); Object.assign(e.rec, { comida: 1e5, madera: 1e5, piedra: 1e5, hierro: 1e5, acero: 1e5, oro: 1e5 }); return e; };
 const poner = (e: E.Economia, t: E.TipoEd, nivel = 1) => e.edificios.push({ id: e.sigId++, tipo: t, x: 0, y: 0, nivel, obra: 0, obraTotal: 1, factor: 1 });
 
 describe('eras', () => {

@@ -21,7 +21,7 @@ export interface Habitante extends AN.Andante {
 
 const OFICIO: Partial<Record<TipoEd, Oficio>> = {
   granja: 'campo', aserradero: 'lena', cantera: 'pico', mina: 'pico', mina_carbon: 'pico', mina_cobre: 'pico', mina_yac: 'pico', pozo_eter: 'pico',
-  pesqueria: 'pesca', herreria: 'forja', forja: 'forja', fundicion: 'forja', latoneria: 'forja', taller: 'forja', fabrica: 'forja', garaje: 'forja',
+  pesqueria: 'pesca', herreria: 'forja', forja: 'forja', fundicion: 'forja', latoneria: 'forja', aceria: 'forja', taller: 'forja', fabrica: 'forja', garaje: 'forja',
   mercado: 'tienda', almacen: 'tienda', despensa: 'tienda', taberna: 'tienda', banco: 'tienda', gremio: 'tienda', cochera: 'tienda', puerto: 'tienda', estacion: 'tienda',
   biblioteca: 'sabio', universidad: 'sabio', observatorio: 'sabio', academia: 'sabio', gabinete: 'sabio', laboratorio: 'sabio', embajada: 'sabio', ayuntamiento: 'sabio',
   cuartel: 'guardia', torre: 'guardia', canon: 'guardia', tesla: 'guardia', muralla: 'guardia', comisaria: 'guardia', arsenal: 'guardia', campo_tiro: 'guardia', ballesta: 'guardia', bomberos: 'guardia',

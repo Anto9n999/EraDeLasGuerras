@@ -344,6 +344,16 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     R(ctx, O, 11, 24, 10, 10); R(ctx, '#2a1410', 12, 25, 8, 8); R(ctx, '#ff9a3a', 12, 29, 8, 4); R(ctx, '#fff0a0', 14, 31, 4, 1); // crisol
     R(ctx, O, 23, 28, 7, 5); R(ctx, '#d8b040', 24, 29, 5, 3); R(ctx, '#fff0a0', 24, 29, 5, 1); // lingotes de latón
   },
+  aceria(ctx) { // v0.59: acería con convertidor que escupe chispas y chimenea alta
+    sombra(ctx, 2, 36, 30);
+    muro(ctx, 3, 18, 26, 19, '#5a5e6a', '#3e424c');
+    for (let y = 20; y < 35; y += 4) R(ctx, '#4a4e58', 4, y, 24, 1);
+    tejado(ctx, 1, 10, 30, 9, '#3e4650', '#5a6470', '#2a3038');
+    R(ctx, O, 22, 0, 6, 12); R(ctx, '#6a727e', 23, 1, 4, 11); R(ctx, '#2a2e36', 23, 1, 4, 1); R(ctx, '#8a92a0', 23, 5, 4, 1); // chimenea
+    R(ctx, O, 7, 22, 12, 12); R(ctx, '#3a3e48', 8, 23, 10, 10); R(ctx, '#ff9a3a', 9, 24, 8, 4); R(ctx, '#fff0a0', 11, 25, 4, 2); // convertidor al rojo
+    R(ctx, '#ffd060', 6, 20, 1, 1); R(ctx, '#ffd060', 19, 21, 1, 1); R(ctx, '#ff9a3a', 9, 19, 1, 1); R(ctx, '#ff9a3a', 16, 18, 1, 1); // chispas
+    R(ctx, O, 21, 28, 8, 6); R(ctx, '#8a9aac', 22, 29, 6, 4); R(ctx, '#c8d4e0', 22, 29, 6, 1); R(ctx, '#5a6676', 22, 32, 6, 1); // vigas de acero
+  },
   taller(ctx) {
     sombra(ctx, 2, 36, 30);
     muro(ctx, 3, 18, 28, 19, '#7e7264', '#5e554a');
@@ -1221,6 +1231,7 @@ export function crearEdificios() {
     carbon: [['........', '..oo....', '.oKKo.o.', 'oKkKKoKo', 'oKKkKKKo', '.oKKKko.', '..oooo..', '........'], { o: '#0e0c0a', K: '#2a2622', k: '#5a5450' }],
     cobre: [['........', '...oo...', '..oCCo..', '.oCcCCo.', 'oCCCcCCo', 'oCCCCCDo', '.oooooo.', '........'], { o: '#4a2410', C: '#d8783a', c: '#f4b07a', D: '#9a4a22' }],
     laton: [['........', '.oooooo.', 'oYYyyyyo', 'oyDyyDyo', 'oyyDDyyo', 'oDDDDDDo', '.oooooo.', '........'], { o: '#4a3410', Y: '#fff0a0', y: '#d8b040', D: '#a8801c' }],
+    acero: [['........', '........', 'oooooooo', 'oLLLLLLo', 'olllllDo', 'oooooooo', '.oLLLLo.', '.oooooo.'], { o: '#1e242c', L: '#c8d4e0', l: '#8a9aac', D: '#5a6676' }],
     eter: [['...oo...', '..oAAo..', '.oAaaAo.', 'oAaWaaAo', 'oAaaaaAo', '.oAaaAo.', '..oAAo..', '...oo...'], { o: '#1a2a4a', A: '#3a8ad8', a: '#7fe0ff', W: '#ffffff' }],
     oro: [['..oooo..', '.oYYYyo.', 'oYYyyyCo', 'oYyCCyCo', 'oYyyyyCo', 'oyyyyCCo', '.oCCCCo.', '..oooo..'], { o: '#6a4a10', Y: '#fff0a0', y: '#f2c230', C: '#c8901c' }],
   };

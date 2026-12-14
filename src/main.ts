@@ -1963,7 +1963,7 @@ function dibujarHabitante(h: HB.Habitante) {
   }
 }
 /** v0.47: un transportista: con fardo del color del recurso si va cargado; con cochera, en el vehículo de su era. */
-const COLOR_CARGA: Record<Recurso, string> = { comida: '#d9c04a', madera: '#9a6b3c', piedra: '#b3a796', hierro: '#6a7280', carbon: '#2a2622', cobre: '#d8783a', laton: '#d8b040', eter: '#7fe0ff', oro: '#f2c230' };
+const COLOR_CARGA: Record<Recurso, string> = { acero: '#8a9aac', comida: '#d9c04a', madera: '#9a6b3c', piedra: '#b3a796', hierro: '#6a7280', carbon: '#2a2622', cobre: '#d8783a', laton: '#d8b040', eter: '#7fe0ff', oro: '#f2c230' };
 function dibujarTransportista(t: E.Transportista) {
   if (t.estado === 'libre') return;
   const dir = AN.direccion(t) ?? 0, tiempo = performance.now();
@@ -2997,7 +2997,7 @@ const GRUPOS_ED: [string, TipoEd[]][] = [
   ['Transporte y servicios', ['cochera', 'mina_yac', 'bomberos', 'comisaria', 'hospital']],
   ['Vida en la ciudad', ['ayuntamiento', 'plaza', 'teatro', 'fuente', 'parque', 'despensa', 'taberna', 'templo', 'banos']],
   ['Vapor', ['mina_carbon', 'mina_cobre', 'latoneria', 'taller']],
-  ['Industria', ['estacion']],
+  ['Industria', ['estacion', 'aceria']],
   ['Éter', ['pozo_eter', 'garaje']],
   ['Ciencia y progreso', ['biblioteca', 'universidad', 'observatorio', 'gabinete', 'laboratorio', 'herreria', 'fundicion', 'forja']],
   ['Maravillas', ['fosil', 'coloso', 'reloj', 'faro']],
@@ -3222,7 +3222,7 @@ function pintarRecursos() {
   const eco = estado.eco, t = E.tasas(eco, c), cap = E.capacidad(eco, c);
   const conVapor = E.eraDe(eco) >= 3 || E.RECURSOS_VAPOR.some((r) => eco.rec[r] >= 1);
   for (const r of E.RECURSOS) {
-    (($('r-' + r).parentElement) as HTMLElement).hidden = (E.RECURSOS_VAPOR.includes(r) && !conVapor) || (E.RECURSOS_ETER.includes(r) && E.eraDe(eco) < 5 && eco.rec[r] < 1);
+    (($('r-' + r).parentElement) as HTMLElement).hidden = (E.RECURSOS_VAPOR.includes(r) && !conVapor) || (E.RECURSOS_ETER.includes(r) && E.eraDe(eco) < 5 && eco.rec[r] < 1) || (E.RECURSOS_INDUSTRIA.includes(r) && E.eraDe(eco) < 4 && eco.rec[r] < 1);
     const ico = $<HTMLImageElement>('ico-' + r);
     if (!ico.src) ico.src = iconoRecurso[r];
     const v = Math.floor(eco.rec[r]);
@@ -3361,7 +3361,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -3485,7 +3485,7 @@ function humo(x: number, y: number, k: number, semilla: number, color = '#d9d3c9
   ctx.globalAlpha = 1;
 }
 /** Boca de la chimenea en el sprite de cada edificio (píxeles del sprite de 32x40). */
-const CHIMENEA: Partial<Record<TipoEd, [number, number, string]>> = { casa: [24.5, 6, '#d9d3c9'], aserradero: [26, 12, '#eef2f4'], incubadora: [27.5, 2, '#eef2f4'] };
+const CHIMENEA: Partial<Record<TipoEd, [number, number, string]>> = { casa: [24.5, 6, '#d9d3c9'], aserradero: [26, 12, '#eef2f4'], incubadora: [27.5, 2, '#eef2f4'], aceria: [24.5, 0, '#8a8680'] };
 
 function dibujar() {
   dibujarMapa(ctx, cam);
