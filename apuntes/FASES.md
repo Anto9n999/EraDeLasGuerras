@@ -1,7 +1,7 @@
 # Era de las Guerras — FASES (resumen)
 Una línea por versión, de la más vieja a la más nueva. El detalle de cada versión está en el código y en git
 (`git log`); lo pendiente está en `LEEME_PRIMERO.md` (SIGUIENTE) y en `MAPA_MENTAL.html` (lo que no tiene ✓).
-Actualizado: 14-12-2026 (v0.75).
+Actualizado: 14-12-2026 (v0.76).
 
 ## HECHO (todo publicado)
 - v0.1: Mapa mundial, zoom por niveles, Rey caminando
@@ -66,6 +66,7 @@ Actualizado: 14-12-2026 (v0.75).
 - v0.66: ABISMOS. Grietas negras sin fondo en la tierra volcánica: nadie las cruza a pie (hay que rodearlas o volar).
 - v0.67: HORARIO POR HORAS (Prison Architect). Rejilla de 24 horas que se pinta con un pincel (Dormir, Comida, Trabajo, Ocio) y plantillas; hora de comida y dormir de un tirón afectan al ánimo.
 - v0.72: zonas de viviendas automáticas — DESHECHA: al usuario no le gustó (de Cities Skylines quería transporte y carreteras).
+- v0.76: VARIAS LÍNEAS de transporte (hasta 6, cada una con su color en letreros, banderines y recorrido). Con la herramienta de paradas: botones de línea y «＋ Nueva línea». Una línea funciona si para cerca del castillo o comparte parada (a 1 casilla) con otra que funcione: transbordo. Una parada compartida no se paga dos veces.
 - v0.75: transportes A ESCALA (petición del usuario): vehículos ×1,75 (caballos y lagartos como los del mapa, diligencia ≈ ancho de una casa, tranvía algo más) y postes de parada ×1,25.
 - v0.74: TRANSPORTE PÚBLICO (Cities Skylines, tematizado). Opción 🚏 Parada: paradas sobre los caminos que forman una línea circular; un vehículo por cada 2 paradas: carreta de lagarto, diligencia de caballos, ómnibus de vapor, tranvía de vapor, tranvía de latón (más plazas y más rápidos con la era). Si hay una parada junto al castillo, los vecinos que trabajan o viven cerca de una parada la usan: no llenan los caminos y su edificio rinde como bien conectado.
 - v0.73: CARRETERAS (Cities Skylines). Opción 🛣 Calzada en la herramienta: camino ancho con 2,5× de capacidad y más rápido (las rutas lo prefieren). Las rutas largas (más de 15 pasos) rinden menos (hasta −25 %). Con la herramienta abierta, vista de tráfico (verde/amarillo/rojo) y resumen: tramos atascados, edificios frenados y aislados, rendimiento medio.

@@ -23,10 +23,20 @@ export const PARTE_MAX = 0.75;
 /** Viajes que hace al día cada plaza: una plaza sirve a varias personas. */
 export const ROTACION = 3;
 
-/** Vehículos de la línea: uno por cada 2 paradas (hacen falta al menos 2). */
+/** Vehículos de una línea: uno por cada 2 paradas (hacen falta al menos 2). */
 export const numVehiculos = (paradas: number) => (paradas < 2 ? 0 : Math.max(1, Math.floor(paradas / 2)));
-/** Plazas de la línea entera. */
-export const capacidad = (e: Economia) => numVehiculos(e.paradas?.length ?? 0) * vehiculoDe(e.era ?? 1).plazas * ROTACION;
+/** v0.76: varias líneas, cada una con su color (el de su letrero y su banderín). */
+export const COLORES_LINEA = ['#d8432e', '#3a8ad8', '#f2c230', '#4aae4a', '#c060c0', '#e08a30'];
+export const MAX_LINEAS = COLORES_LINEA.length;
+/** Las líneas de la ciudad (las partidas de la v0.74 tenían una sola en `paradas`). */
+export function lineasDe(e: Economia): number[][] {
+  if (!e.lineas && e.paradas?.length) { e.lineas = [e.paradas]; delete e.paradas; }
+  return (e.lineas ??= []);
+}
+/** Plazas de una línea. */
+export const capacidadLinea = (era: number, paradas: number) => numVehiculos(paradas) * vehiculoDe(era).plazas * ROTACION;
+/** Plazas de todas las líneas. */
+export const capacidad = (e: Economia) => lineasDe(e).reduce((a, l) => a + capacidadLinea(e.era ?? 1, l.length), 0);
 
 /** Recorrido por los caminos de parada en parada y vuelta a la primera; null si algún tramo no está unido por camino. */
 export function recorrido(caminos: ReadonlySet<number>, paradas: readonly number[]): number[] | null {
@@ -51,22 +61,35 @@ function bfs(caminos: ReadonlySet<number>, a: number, b: number): number[] | nul
 }
 
 const cerca = (paradas: readonly number[], x: number, y: number) => paradas.some((k) => { const [px, py] = deClave(k); return Math.hypot(px + 0.5 - x, py + 0.5 - y) <= RADIO_PARADA; });
-export interface Servicio { activa: boolean; motivo?: string; viajeros: Map<number, number>; total: number; capacidad: number }
-/** Quién coge la línea: viajeros por edificio (para quitarlos de los caminos) y si la línea funciona. */
+export interface Servicio { activa: boolean; motivo?: string; viajeros: Map<number, number>; total: number; capacidad: number; /** v0.76: por línea: si funciona y por qué no */ lineas: { activa: boolean; motivo?: string; ruta: number[] | null }[] }
+/** Motivo por el que una línea suelta no puede funcionar (sin contar el castillo). */
+function motivoLinea(caminos: ReadonlySet<number>, p: readonly number[]) {
+  if (p.length < 2) return 'necesita al menos 2 paradas';
+  return recorrido(caminos, p) ? null : 'sus paradas no están unidas por camino';
+}
+/** Dos líneas con paradas a 1 casilla o menos: se puede hacer transbordo. */
+const enlazan = (a: readonly number[], b: readonly number[]) => a.some((k) => { const [x, y] = deClave(k); return b.some((j) => { const [u, v] = deClave(j); return Math.abs(u - x) <= 1 && Math.abs(v - y) <= 1; }); });
+/** Quién coge el transporte: viajeros por edificio (para quitarlos de los caminos) y qué líneas funcionan. Una línea
+ *  funciona si para cerca del castillo o si enlaza (transbordo) con otra que funcione. */
 export function servicio(e: Economia, caminos: ReadonlySet<number>, castillo: { x: number; y: number }): Servicio {
-  const p = e.paradas ?? [], cap = capacidad(e), viajes = new Map<number, number>();
-  const nada = (motivo: string): Servicio => ({ activa: false, motivo, viajeros: viajes, total: 0, capacidad: cap });
-  if (p.length < 2) return nada('Pon al menos 2 paradas en los caminos.');
-  if (!cerca(p, castillo.x, castillo.y)) return nada('Pon una parada cerca del castillo: la gente va y viene de allí.');
-  if (!recorrido(caminos, p)) return nada('Las paradas no están unidas por camino.');
+  const ls = lineasDe(e), viajes = new Map<number, number>();
+  const est = ls.map((p) => { const m = motivoLinea(caminos, p); return { activa: false, motivo: m ?? undefined, ruta: m ? null : recorrido(caminos, p) }; });
+  ls.forEach((p, i) => { if (!est[i].motivo && cerca(p, castillo.x, castillo.y)) est[i].activa = true; });
+  for (let cambio = true; cambio;) { cambio = false; ls.forEach((p, i) => { if (!est[i].activa && !est[i].motivo && ls.some((q, j) => est[j].activa && enlazan(p, q))) { est[i].activa = true; cambio = true; } }); }
+  est.forEach((x) => { if (!x.activa && !x.motivo) x.motivo = 'no pasa cerca del castillo ni enlaza con otra línea que lo haga'; });
+  const activas = ls.filter((_, i) => est[i].activa), cap = activas.reduce((a, l) => a + capacidadLinea(e.era ?? 1, l.length), 0);
+  const nada = (motivo: string): Servicio => ({ activa: false, motivo, viajeros: viajes, total: 0, capacidad: cap, lineas: est });
+  if (!ls.some((l) => l.length)) return nada('Pon al menos 2 paradas en los caminos.');
+  if (!activas.length) return nada(ls.length === 1 && est[0].motivo?.startsWith('no pasa') ? 'Pon una parada cerca del castillo: la gente va y viene de allí.' : ls.length === 1 && est[0].motivo?.startsWith('sus') ? 'Las paradas no están unidas por camino.' : 'Ninguna línea funciona: ' + est.map((x, i) => `línea ${i + 1} ${x.motivo}`).join('; ') + '.');
   let queda = cap, total = 0;
-  const servidos = e.edificios.filter((b) => b.obra <= 0 && cerca(p, b.x + 1, b.y + 1)).sort((a, b) => viajeros(b) - viajeros(a));
+  const todas = activas.flat();
+  const servidos = e.edificios.filter((b) => b.obra <= 0 && cerca(todas, b.x + 1, b.y + 1)).sort((a, b) => viajeros(b) - viajeros(a));
   for (const b of servidos) {
     const n = Math.min(queda, Math.floor(viajeros(b) * PARTE_MAX));
     if (n <= 0) continue;
     viajes.set(b.id, n); queda -= n; total += n;
   }
-  return { activa: true, viajeros: viajes, total, capacidad: cap };
+  return { activa: true, viajeros: viajes, total, capacidad: cap, lineas: est };
 }
 /** El rendimiento por caminos de un edificio servido: la parte que va en la línea llega como por un camino fluido. */
 export function vialConLinea(vial: number, b: Edificio, enLinea: number) {

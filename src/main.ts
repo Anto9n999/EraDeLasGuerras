@@ -1416,8 +1416,10 @@ async function sincronizarSemilla() {
 let pintandoCamino = false;
 /** v0.68: qué pinta la herramienta: camino, tramo de muro o puerta. */
 let trazo: 'camino' | 'calzada' | 'parada' | MU.Clase = 'camino';
-const hayParada = (x: number, y: number) => (estado.eco.paradas ?? []).includes(K.clave(x, y));
-let servicioLinea: LN.Servicio | null = null, recorridoLinea: number[] | null = null;
+const hayParada = (x: number, y: number) => LN.lineasDe(estado.eco).some((l) => l.includes(K.clave(x, y)));
+let servicioLinea: LN.Servicio | null = null;
+/** v0.76: línea en la que se ponen las paradas. */
+let lineaSel = 0;
 const hayCalzada = (x: number, y: number) => (estado.eco.calzadas ?? []).includes(K.clave(x, y));
 function barraTrazo() {
   const b = $('barra-trazo');
@@ -1426,10 +1428,14 @@ function barraTrazo() {
   if (!pintandoCamino) return;
   const era = E.eraDe(estado.eco), cs = (c: E.Coste) => textoRec(c);
   const r = K.resumen(analisisVial, estado.eco.edificios), trafico = ` · 🚦 ${r.atascos ? `<b class="neg">${r.atascos} tramos atascados</b>` : 'sin atascos'} · frenados ${r.frenados} · aislados ${r.aislados} · rendimiento ${Math.round(r.media * 100)} %`;
-  const vh = LN.vehiculoDe(era), np = estado.eco.paradas?.length ?? 0, sl = servicioLinea;
-  const linea = `Línea: ${np} paradas · ${LN.numVehiculos(np)} × ${vh.nombre} (${vh.plazas} plazas) · ${sl?.activa ? `<b>${sl.total}</b> viajeros de ${sl.capacidad} posibles · ${sl.viajeros.size} edificios servidos` : `<b class="neg">${sl?.motivo ?? 'sin paradas'}</b>`}`;
+  const vh = LN.vehiculoDe(era), ls = LN.lineasDe(estado.eco), sl = servicioLinea;
+  lineaSel = Math.min(lineaSel, Math.max(0, ls.length - 1));
+  const np = ls[lineaSel]?.length ?? 0, el = sl?.lineas[lineaSel];
+  const botones = ls.map((l, i) => `<button class="bt mini${i === lineaSel ? ' activo' : ''}" data-linea="${i}" style="border-color:${LN.COLORES_LINEA[i]}"><i style="display:inline-block;width:9px;height:9px;background:${LN.COLORES_LINEA[i]};margin-right:3px"></i>${i + 1}</button>`).join('')
+    + (ls.length < LN.MAX_LINEAS && (!ls.length || ls[ls.length - 1].length) ? '<button class="bt mini" data-linea="nueva">＋ Nueva línea</button>' : '');
+  const linea = `${botones}<br>Línea ${lineaSel + 1}: ${np} paradas · ${LN.numVehiculos(np)} × ${vh.nombre} (${vh.plazas} plazas)${el ? (el.activa ? ' · funciona' : ` · <b class="neg">${el.motivo}</b>`) : ''} · Todas: ${sl?.activa ? `<b>${sl.total}</b> viajeros de ${sl.capacidad} posibles · ${sl.viajeros.size} edificios servidos` : `<b class="neg">${sl?.motivo ?? 'sin paradas'}</b>`}`;
   const txt = trazo === 'parada' ? `🚏 Parada · ${cs(LN.COSTE_PARADA)} · toca un camino (o una parada para quitarla) · ${linea}` : trazo === 'calzada' ? `Calzada principal · ${cs(K.COSTE_CALZADA)} sobre un camino · ${String(K.CAP_CALZADA).replace(".", ",")}× tráfico y más rápida${trafico}` : trazo === 'camino' ? `Camino · ${cs(K.COSTE_CAMINO)} por casilla${trafico}` : `${MU.nombreMuro(era, trazo)} · ${cs(MU.costeMuro(era, trazo))} · aguanta ${MU.vidaMax(era, trazo)}`;
-  const firma = trazo + '|' + txt;
+  const firma = trazo + '|' + lineaSel + '|' + txt;
   if (b.dataset.f === firma) return;
   b.dataset.f = firma;
   b.querySelectorAll<HTMLElement>('[data-trazo]').forEach((x) => x.classList.toggle('activo', x.dataset.trazo === trazo));
@@ -1498,7 +1504,7 @@ function quitarCalzada(x: number, y: number) {
 }
 function quitarCamino(x: number, y: number) {
   quitarCalzada(x, y);
-  if (hayParada(x, y)) { const l = estado.eco.paradas!; l.splice(l.indexOf(K.clave(x, y)), 1); }
+  for (const l of LN.lineasDe(estado.eco)) { const i = l.indexOf(K.clave(x, y)); if (i >= 0) l.splice(i, 1); }
   if (quitarPuente(x, y)) return true;
   const l = estado.eco.caminos ?? [], i = l.indexOf(K.clave(x, y));
   if (i < 0) return false;
@@ -1918,13 +1924,12 @@ function actualizarVial(dt: number) {
   const c = estado.ciudad;
   vialT += dt;
   if (!c) return;
-  const firma = (estado.eco.caminos ?? []).length + '/' + (estado.eco.calzadas ?? []).length + '/' + (estado.eco.paradas ?? []).join(',') + '|' + estado.eco.edificios.map((b) => b.id + ':' + b.nivel + ':' + (b.obra > 0)).join(',') + '|' + E.eraDe(estado.eco);
+  const firma = (estado.eco.caminos ?? []).length + '/' + (estado.eco.calzadas ?? []).length + '/' + LN.lineasDe(estado.eco).map((l) => l.join(',')).join(';') + '|' + estado.eco.edificios.map((b) => b.id + ':' + b.nivel + ':' + (b.obra > 0)).join(',') + '|' + E.eraDe(estado.eco);
   if (firma === firmaVial && vialT < 2) return;
   vialT = 0;
   firmaVial = firma;
   const cs = caminos();
   servicioLinea = LN.servicio(estado.eco, cs, { x: c.x, y: c.y }); // v0.74: transporte público
-  recorridoLinea = (estado.eco.paradas?.length ?? 0) >= 2 ? LN.recorrido(cs, estado.eco.paradas!) : null;
   analisisVial = K.analizar(cs, rectCastillo(c), estado.eco.edificios, E.eraDe(estado.eco), new Set(estado.eco.calzadas ?? []), servicioLinea.activa ? servicioLinea.viajeros : new Map());
   for (const b of estado.eco.edificios) { b.vial = analisisVial.vial.get(b.id) ?? 1; const n = servicioLinea.viajeros.get(b.id); if (servicioLinea.activa && n) b.vial = LN.vialConLinea(b.vial, b, n); }
   barraTrazo();
@@ -2167,13 +2172,25 @@ function dibujarCaminos() {
 
 /** v0.75: a escala: caballos y lagartos del tamaño de los del mapa; una diligencia ≈ una casa de ancho; un tranvía, algo más. */
 const ESCALA_VEHICULO = 1.75;
-/** v0.74: paradas y vehículos de la línea de transporte público (el vehículo cambia con la era: VEHICULOS). */
+/** v0.74: paradas y vehículos de las líneas de transporte público (el vehículo cambia con la era: VEHICULOS).
+ *  v0.76: varias líneas: letrero y banderín del color de la línea; con la herramienta abierta se ve su recorrido. */
 function dibujarLinea() {
-  const ps = estado.eco.paradas;
-  if (!ps?.length || cam.s < 4) return;
-  const s = cam.s, q0 = s / 16, ie = Math.max(0, Math.min(4, E.eraDe(estado.eco) - 1));
+  const ls = LN.lineasDe(estado.eco);
+  if (!ls.some((l) => l.length) || cam.s < 4) return;
+  const s = cam.s, q0 = s / 16, ie = Math.max(0, Math.min(4, E.eraDe(estado.eco) - 1)), sv = servicioLinea;
   const R = (x: number, y: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
-  for (const k of ps) {
+  if (pintandoCamino && trazo === 'parada' && sv) ls.forEach((_, i) => { // recorrido de cada línea
+    const ruta = sv.lineas[i]?.ruta;
+    if (!ruta?.length) return;
+    ctx.strokeStyle = LN.COLORES_LINEA[i]; ctx.lineWidth = Math.max(2, s * (i === lineaSel ? 0.22 : 0.12)); ctx.globalAlpha = 0.75;
+    ctx.beginPath();
+    ruta.forEach((k, j) => { const [x, y] = K.deClave(k), [px, py] = aPantalla(cam, x + 0.5 + (i - 1) * 0.08, y + 0.5 + (i - 1) * 0.08); if (j) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
+    ctx.closePath(); ctx.stroke(); ctx.globalAlpha = 1;
+  });
+  const hechas = new Set<number>();
+  ls.forEach((ps, li) => { for (const k of ps) {
+    if (hechas.has(k)) continue;
+    hechas.add(k);
     const q = q0 * 1.25; // v0.75: poste a escala de las personas // poste con letrero (madera) o farola (hierro; en la Era del Éter, farol de éter)
     const [x, y] = K.deClave(k), [px, py] = aPantalla(cam, x, y);
     if (px < -s || py < -2 * s || px > cam.W + s || py > cam.H + s) continue;
@@ -2181,23 +2198,30 @@ function dibujarLinea() {
     R(px + 11 * q, py - 6 * q, q * 1.5, 20 * q, ie >= 2 ? '#2a2c32' : '#4a321a');
     if (ie < 2) { R(px + 8 * q, py - 8 * q, 8 * q, 5 * q, '#b07a44'); R(px + 9 * q, py - 7 * q, 6 * q, q, '#3a2414'); R(px + 9 * q, py - 5 * q, 4 * q, q, '#3a2414'); }
     else { R(px + 9.5 * q, py - 9 * q, 4.5 * q, 4 * q, '#2a2c32'); R(px + 10.5 * q, py - 8 * q, 2.5 * q, 2 * q, ie === 4 ? '#5fc8f0' : '#f2d250'); R(px + 13 * q, py - 3 * q, 4 * q, 3 * q, '#c8902c'); }
-  }
-  const q = q0, ruta = recorridoLinea, n = LN.numVehiculos(ps.length);
-  if (!ruta?.length || !n) return;
-  const L = ruta.length, vel = LN.vehiculoDe(E.eraDe(estado.eco)).vel, t = (performance.now() / 1000) * vel;
-  for (let i = 0; i < n; i++) {
-    const d = (t + (i * L) / n) % L, j = Math.floor(d), f = d - j;
-    const [ax, ay] = K.deClave(ruta[j]), [bx, by] = K.deClave(ruta[(j + 1) % L]);
-    const wx = ax + (bx - ax) * f + 0.5, wy = ay + (by - ay) * f + 0.5, [cx, cy] = aPantalla(cam, wx, wy);
-    if (cx < -2 * s || cy < -2 * s || cx > cam.W + 2 * s || cy > cam.H + 2 * s) continue;
-    let dir = bx - ax;
-    if (!dir) for (let m = 1; m < L && !dir; m++) { const [x1] = K.deClave(ruta[(j + m) % L]), [x0] = K.deClave(ruta[(j + m - 1 + L) % L]); dir = x1 - x0; }
-    dibujarVehiculo(cx, cy + 6 * q, q * ESCALA_VEHICULO, ie, dir < 0, i + 1); // v0.75: a escala de las personas y los edificios
-  }
+    // franjas de color: una por cada línea que para aquí
+    const de = ls.map((l, i) => (l.includes(k) ? i : -1)).filter((i) => i >= 0);
+    de.forEach((i, n) => R(px + (8 + n * 2.7) * q, py - 12 * q, 2.5 * q, 3 * q, LN.COLORES_LINEA[i]));
+  } void li; });
+  const q = q0, vel = LN.vehiculoDe(E.eraDe(estado.eco)).vel, t = (performance.now() / 1000) * vel;
+  ls.forEach((ps, li) => {
+    const ruta = sv?.lineas[li]?.ruta, n = LN.numVehiculos(ps.length);
+    if (!ruta?.length || !n) return;
+    const L = ruta.length;
+    for (let i = 0; i < n; i++) {
+      const d = (t + (i * L) / n + li * 3.7) % L, j = Math.floor(d), f = d - j;
+      const [ax, ay] = K.deClave(ruta[j]), [bx, by] = K.deClave(ruta[(j + 1) % L]);
+      const wx = ax + (bx - ax) * f + 0.5, wy = ay + (by - ay) * f + 0.5, [cx, cy] = aPantalla(cam, wx, wy);
+      if (cx < -2 * s || cy < -2 * s || cx > cam.W + 2 * s || cy > cam.H + 2 * s) continue;
+      let dir = bx - ax;
+      if (!dir) for (let m = 1; m < L && !dir; m++) { const [x1] = K.deClave(ruta[(j + m) % L]), [x0] = K.deClave(ruta[(j + m - 1 + L) % L]); dir = x1 - x0; }
+      dibujarVehiculo(cx, cy + 6 * q, q * ESCALA_VEHICULO, ie, dir < 0, i + 1 + li * 10, LN.COLORES_LINEA[li]); // v0.75: a escala de las personas y los edificios
+    }
+  });
 }
 /** Un vehículo de línea mirando a la derecha (o espejado): 24×~16 «píxeles» de q, con la base en (cx, by). */
-function dibujarVehiculo(cx: number, by: number, q: number, ie: number, izq: boolean, id: number) {
+function dibujarVehiculo(cx: number, by: number, q: number, ie: number, izq: boolean, id: number, color = '#d8432e') {
   const ox = cx - 12 * q, R = (dx: number, dy: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(ox + (izq ? 24 - dx - w : dx) * q, by + dy * q, w * q, h * q); };
+  R(1, -19, 1, 6, '#3a2a1a'); R(2, -19, 4, 3, color); // v0.76: banderín con el color de su línea
   const paso = Math.floor(performance.now() / 180 + id) % 2;
   const ruedas = (xs: number[]) => { for (const x of xs) { R(x, -3, 3, 3, '#2a1a10'); R(x + 1, -2, 1, 1, '#8a8072'); } };
   if (ie === 0) { // carreta tirada por un lagarto
@@ -2427,10 +2451,14 @@ canvas.addEventListener('pointerdown', (e) => {
   if (punteros.size === 1 && pintandoCamino && e.button === 0) {
     const tx = Math.floor(raton.x), ty = Math.floor(raton.y);
     if (trazo === 'parada') { // v0.74: paradas del transporte público (una por clic)
-      if (hayParada(tx, ty)) { const l = estado.eco.paradas!; l.splice(l.indexOf(K.clave(tx, ty)), 1); estado.eco.rec.madera += LN.COSTE_PARADA.madera / 2; estado.eco.rec.piedra += Math.floor(LN.COSTE_PARADA.piedra / 2); }
+      const ls = LN.lineasDe(estado.eco), k = K.clave(tx, ty);
+      if (!ls.length) ls.push([]);
+      const l = ls[Math.min(lineaSel, ls.length - 1)];
+      if (l.includes(k)) { l.splice(l.indexOf(k), 1); if (!hayParada(tx, ty)) { estado.eco.rec.madera += LN.COSTE_PARADA.madera / 2; estado.eco.rec.piedra += Math.floor(LN.COSTE_PARADA.piedra / 2); } }
       else if (!hayCamino(tx, ty)) avisar('Las paradas van sobre un camino.', 'mal');
+      else if (hayParada(tx, ty)) { l.push(k); A.sonar('construir'); } // parada compartida con otra línea: transbordo, sin pagar otra vez
       else if (!E.pagar(estado.eco, LN.COSTE_PARADA)) avisar('Te falta material para la parada.', 'mal');
-      else { (estado.eco.paradas ??= []).push(K.clave(tx, ty)); A.sonar('construir'); }
+      else { l.push(k); A.sonar('construir'); }
       firmaVial = ''; arrastre = null; borrandoCamino = false;
       return;
     }
@@ -2951,6 +2979,8 @@ $('b-caminos').onclick = () => alternarCaminos();
 $('barra-trazo').addEventListener('click', (e) => {
   const t = (e.target as HTMLElement).closest<HTMLElement>('[data-trazo]');
   if (t) { trazo = t.dataset.trazo as typeof trazo; barraTrazo(); A.sonar('menu-abrir'); return; }
+  const li = (e.target as HTMLElement).closest<HTMLElement>('[data-linea]'); // v0.76: elegir o crear línea
+  if (li) { const ls = LN.lineasDe(estado.eco); if (li.dataset.linea === 'nueva') { ls.push([]); lineaSel = ls.length - 1; } else lineaSel = +li.dataset.linea!; firmaVial = ''; barraTrazo(); A.sonar('menu-abrir'); return; }
   if ((e.target as HTMLElement).closest('#bt-salir')) alternarCaminos(false);
 });
 $('b-espada').addEventListener('pointerdown', (e) => { e.preventDefault(); atacarRey(); });

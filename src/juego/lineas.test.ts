@@ -22,16 +22,35 @@ describe('transporte público (v0.74)', () => {
     const s = new Set<number>(); linea(s, 0, 30, 0);
     const e = E.nuevaEconomia();
     e.edificios.push(ed(1, 'mina', 28, 1, 3), ed(2, 'granja', 14, 8));
-    e.paradas = [K.clave(29, 0)];
+    e.lineas = [[K.clave(29, 0)]];
     expect(LN.servicio(e, s, { x: 1, y: 1 }).activa).toBe(false);
-    e.paradas.push(K.clave(25, 0));
+    e.lineas[0].push(K.clave(25, 0));
     expect(LN.servicio(e, s, { x: 1, y: 1 }).motivo).toMatch(/castillo/);
-    e.paradas.push(K.clave(2, 0));
+    e.lineas[0].push(K.clave(2, 0));
     const sv = LN.servicio(e, s, { x: 1, y: 1 });
     expect(sv.activa).toBe(true);
     expect(sv.viajeros.get(1)).toBeGreaterThan(0);
     expect(sv.viajeros.has(2)).toBe(false); // la granja queda lejos de las paradas
     // un edificio atascado que va en la línea rinde más
     expect(LN.vialConLinea(0.6, e.edificios[0], sv.viajeros.get(1)!)).toBeGreaterThan(0.6);
+  });
+  it('las partidas antiguas pasan su única línea a la lista de líneas', () => {
+    const e = E.nuevaEconomia(); e.paradas = [1, 2];
+    expect(LN.lineasDe(e)).toEqual([[1, 2]]);
+    expect(e.paradas).toBeUndefined();
+  });
+  it('una línea lejos del castillo funciona si enlaza con otra que sí pasa por él (transbordo)', () => {
+    const s = new Set<number>(); linea(s, 0, 60, 0);
+    const e = E.nuevaEconomia();
+    e.edificios.push(ed(1, 'mina', 55, 1, 3));
+    e.lineas = [[K.clave(2, 0), K.clave(30, 0)], [K.clave(50, 0), K.clave(57, 0)]];
+    let sv = LN.servicio(e, s, { x: 1, y: 1 });
+    expect(sv.lineas.map((l) => l.activa)).toEqual([true, false]);
+    expect(sv.viajeros.has(1)).toBe(false);
+    e.lineas[1].push(K.clave(31, 0)); // ahora para junto a la línea 1
+    sv = LN.servicio(e, s, { x: 1, y: 1 });
+    expect(sv.lineas.map((l) => l.activa)).toEqual([true, true]);
+    expect(sv.viajeros.get(1)).toBeGreaterThan(0);
+    expect(sv.capacidad).toBe(LN.capacidadLinea(1, 2) + LN.capacidadLinea(1, 3));
   });
 });
