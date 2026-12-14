@@ -28,3 +28,14 @@ describe('despejar el solar antes de construir (v0.55)', () => {
     expect(b.obra).toBe(0);
   });
 });
+describe('despejar si el edificio se termina de golpe', () => {
+  it('limpia el solar aunque la obra ya esté acabada', () => {
+    let p = { x: 0, y: 0 };
+    for (let y = 9100; y < 11000 && !p.x; y += 11) for (let x = 3000; x < 9000; x += 11) if (M.malezaDe(x, y).length) { p = { x, y }; break; }
+    const e = E.nuevaEconomia(), b: E.Edificio = { id: 1, tipo: 'casa', x: p.x, y: p.y, nivel: 1, obra: 0, obraTotal: 8, factor: 1, despejar: M.malezaDe(p.x, p.y) };
+    e.edificios.push(b);
+    E.simular(e, { x: p.x, y: p.y, radio: 10, nivel: 1, nombre: 'x' } as E.Ciudad, 1);
+    expect(b.despejar).toBeUndefined();
+    expect(M.malezaDe(p.x, p.y)).toEqual([]);
+  });
+});

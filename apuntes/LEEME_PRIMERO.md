@@ -21,6 +21,8 @@ El historial completo de versiones está en `git log` y en `apuntes/FASES.md`: a
 - Nunca secretos en el repo. El código/cuenta de admin está en `apuntes/ADMIN.md` **solo en el PC** (no en git).
 
 ## Decisiones ya tomadas (no volver a preguntar)
+**Era del Éter = steampunk mejorado, NUNCA futurista** (nada de neón, hologramas, drones ni cristales flotantes): más latón,
+cobre, engranajes, vapor; el éter solo como líquido azul en faroles/depósitos (`PAL_ETER`, `mejoraEter`, `crist` = farol) ·
 Combate con órdenes tácticas (Z) · relevo del anfitrión al de mejor ping · jefes de mundo compartidos por la red y también
 en solitario · caravana del mercado de ~12 min en Era 1: bien · puerto/estación solo cobran cuando llega el barco/tren ·
 la niebla esconde vecinos e imperios · tiempo real, un mundo, máx. 4 reyes · sin facciones (diplomacia) · ser conquistado
@@ -65,7 +67,8 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
-- v0.57 suministros (`suministros.ts`, `mil.suministro`): fuera del territorio/puestos se gastan en 5 min, sin ellos −40 % daño;
+- v0.58 Era del Éter steampunk: paleta latón/cobre, tubería+engranaje+manómetro, vapor animado (`BOCA_VAPOR`), casa y
+  cochera nuevas; obra terminada de golpe limpia el solar · v0.57 suministros (`suministros.ts`, `mil.suministro`): fuera del territorio/puestos se gastan en 5 min, sin ellos −40 % daño;
   en casa (u orden «defender») se reponen pagando 2 comida/soldado · v0.56 entrenamiento de bestias: adultas en el criadero + Casa del domador suben de rango (0-3, +10 % c/u; `Bestia.entreno`,
   `B.multBestia` en alistar, panel y montura) · v0.55 móvil: al elegir edificio se esconde el menú y sale la barra ✖/☰/✔ (`#colocar-ed`, `fijoEd`, `barraEd`); los obreros
   despejan la vegetación del solar antes de la obra (`Edificio.despejar`, `M.malezaDe/despejar`, no rebrota; al cargar se limpian

@@ -600,6 +600,7 @@ export function materiales(c: Coste): Partial<Record<Recurso, number>> | undefin
 export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   const avisos: string[] = [];
   for (const r of RECURSOS) if (!(e.rec[r] >= 0)) e.rec[r] = 0; // partidas antiguas: recursos nuevos a 0
+  for (const b of e.edificios) if (b.obra <= 0 && b.despejar) { for (const [x, y] of b.despejar) despejar(x, y); b.despejar = undefined; b.limpia = undefined; } // terminado de golpe (trucos)
   for (const b of e.edificios)
     if (b.obra > 0) {
       // v0.55: antes de levantar el edificio, los obreros despejan árboles y matas del solar (una casilla cada LIMPIAR_T s)

@@ -15,7 +15,7 @@ import { T } from './mundo/mundo';
 await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de calcular el punto de inicio
 const INICIO = M.inicio();
 import { crearTodo, rey as spritesRey, reyPiel, PIELES_REY, TS, habitante, NUM_HABITANTES } from './render/sprites';
-import { crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H } from './render/edificios';
+import { crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H, BOCA_VAPOR } from './render/edificios';
 import { generarVista, vista, dibujarMapa, aPantalla, stats, invalidar, ponerEstacion as ponerEstacionMapa, type Camara } from './render/mapa';
 import * as E from './juego/economia';
 import type { TipoEd, Recurso, Coste, Edificio, Ciudad, Economia } from './juego/economia';
@@ -3372,7 +3372,7 @@ function decoEra(x: number, y: number, k: number, era: number) {
   px(28, 14, 3, 22, '#2f2418'); px(29, 15, 1, 21, '#d8b040'); px(24, 14, 6, 2, '#2f2418'); px(25, 14, 4, 1, '#d8b040');
   px(1, 31, 5, 5, '#2f2418'); px(2, 32, 3, 3, '#c8901c'); px(3, 33, 1, 1, '#2f2418');
   if (era >= 4) { px(1, 4, 5, 14, '#2f2418'); px(2, 5, 3, 13, '#8e4a36'); px(2, 7, 3, 1, '#6e3626'); px(2, 11, 3, 1, '#6e3626'); }
-  if (era >= 5) { px(14, 0, 4, 4, '#2f2418'); px(15, 1, 2, 2, '#7fe0ff'); }
+  if (era >= 5) { px(26, 12, 6, 3, '#2f2418'); px(27, 13, 4, 1, '#8a5a28'); px(13, 0, 6, 5, '#2f2418'); px(14, 1, 4, 3, '#b8862a'); px(15, 2, 2, 2, '#5fc8f0'); px(15, 2, 1, 1, '#a8ecff'); } // boca de vapor y farol de éter
 }
 /** Llamas animadas sobre un edificio incendiado. */
 function dibujarLlamas(b: Edificio) {
@@ -3405,6 +3405,10 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
   ctx.globalAlpha = 1;
   const ch = CHIMENEA[b.tipo];
   if (ch && alfa === 1 && b.obra <= 0) humo(x + ch[0] * k, y + 2 * s - ED_H * k + ch[1] * k, k, b.id, ch[2]);
+  if (era >= 5 && alfa === 1 && b.obra <= 0 && spr !== andamio) { // v0.58: en la Era del Éter todo suelta vapor por su tubería de cobre
+    const conTubo = b.tipo === 'casa' || ME.tieneMejoraEra(b.tipo), [vx, vy] = conTubo ? BOCA_VAPOR : [29, 13];
+    if (conTubo || ANTIGUOS.has(b.tipo)) humo(x + vx * k, y + 2 * s - ED_H * k + vy * k, k, b.id + 3, '#f4f1ea');
+  }
   if (b.obra > 0 && alfa === 1) {
     const w = 2 * s - 8 * k;
     ctx.fillStyle = 'rgba(20,12,4,0.8)';

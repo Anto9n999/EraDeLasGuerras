@@ -5,7 +5,17 @@ import { TIPOS_MEJORABLES, type TipoMejorable } from '../juego/mejorasEra';
 
 export const ED_W = 32, ED_H = 40;
 type Ctx = CanvasRenderingContext2D;
-const R = (ctx: Ctx, c: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+/** v0.58: paleta de la Era del Éter. No es futurista: es steampunk mejorado. El neón y el morado pasan a latón y
+ *  cobre, el blanco y el plata a bronce; el éter solo se ve como líquido azul dentro de faroles y depósitos de latón. */
+let PAL: Record<string, string> | null = null;
+const PAL_ETER: Record<string, string> = {
+  '#7fe0ff': '#e6c35a', '#b0f0ff': '#f0dc9a', '#c8f4ff': '#f0dca0', '#c47aff': '#c8783a', '#ff6a8a': '#ff9a3a', '#ffd0da': '#ffd8a0',
+  '#e6ecf2': '#c9b48a', '#e8f0ff': '#d8c49a', '#d6dce4': '#e0c070', '#c2cad6': '#c09048', '#aab2d8': '#d0a050', '#8aa0c8': '#9a6a38',
+  '#4a5a7a': '#5a4636', '#2a3a5a': '#3a2e24', '#1a2a4a': '#2a2018', '#7a8aaa': '#8a7458', '#4a5a9a': '#6a4a30', '#7a8aca': '#a07a48',
+  '#3a8ad8': '#2f7aa8', '#9aa4b0': '#b08a50', '#aab2bd': '#c8a060', '#8e96a4': '#9a7a50', 'rgba(127,224,255,0.35)': 'rgba(230,195,90,0.25)',
+  'rgba(158,232,255,0.30)': 'rgba(200,150,80,0.22)',
+};
+const R = (ctx: Ctx, c: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = (PAL && PAL[c]) || c; ctx.fillRect(x, y, w, h); };
 const O = '#2f2418';
 
 function sombra(ctx: Ctx, x: number, y: number, w: number) { R(ctx, 'rgba(0,0,0,0.22)', x + 2, y, w, 3); }
@@ -669,15 +679,17 @@ const CASAS_ERA: ((ctx: Ctx) => void)[] = [
     R(ctx, O, 5, 23, 7, 2); R(ctx, '#2a2e36', 6, 23, 5, 1); R(ctx, O, 21, 23, 7, 2); R(ctx, '#2a2e36', 22, 23, 5, 1);
     puerta(ctx, 14, 30, 5, 6);
   },
-  // Era del Éter: casa blanca con cúpula, cristal flotante y luces azules
+  // Era del Éter (v0.58): casa de ladrillo fino con cúpula de cobre, remaches, engranajes y farol de éter
   (ctx) => {
     sombra(ctx, 3, 36, 28);
-    muro(ctx, 4, 18, 26, 18, '#e6ecf2', '#b4c0cc');
-    R(ctx, '#7fe0ff', 5, 21, 24, 1); R(ctx, '#7fe0ff', 5, 33, 24, 1);
-    R(ctx, O, 7, 8, 20, 11); R(ctx, '#4a5a7a', 8, 9, 18, 9); R(ctx, '#7a8aaa', 9, 9, 16, 2);
-    R(ctx, O, 12, 4, 10, 6); R(ctx, '#4a5a7a', 13, 5, 8, 4); R(ctx, '#7a8aaa', 14, 5, 6, 1);
-    R(ctx, O, 15, 0, 4, 5); R(ctx, '#7fe0ff', 16, 1, 2, 3); R(ctx, '#ffffff', 16, 1, 1, 1);
-    for (const x of [8, 22]) { R(ctx, O, x - 1, 24, 5, 7); R(ctx, '#3a8ad8', x, 25, 3, 5); R(ctx, '#7fe0ff', x, 25, 1, 5); }
+    muro(ctx, 4, 18, 26, 18, '#a8583a', '#7e3e28');
+    for (let y = 20; y < 34; y += 3) R(ctx, '#8a4630', 5, y, 24, 1);
+    R(ctx, O, 4, 21, 26, 2); R(ctx, '#d8b040', 5, 21, 24, 1); // friso de latón
+    R(ctx, O, 7, 8, 20, 11); R(ctx, '#b0642c', 8, 9, 18, 9); R(ctx, '#e0904a', 9, 9, 16, 2); R(ctx, '#7a3e1a', 8, 16, 18, 2); // cúpula de cobre
+    for (let x = 9; x < 26; x += 4) R(ctx, '#f0c070', x, 12, 1, 1); // remaches
+    R(ctx, O, 12, 4, 10, 6); R(ctx, '#b0642c', 13, 5, 8, 4); R(ctx, '#e0904a', 14, 5, 6, 1);
+    engranaje(ctx, 17, 3, 2, '#d8b040');
+    crist(ctx, 8, 25); crist(ctx, 22, 25); // faroles de éter
     puerta(ctx, 14, 29, 5, 7);
   },
 ];
@@ -691,11 +703,26 @@ const surcos = (ctx: Ctx, x: number, y: number, w: number, h: number, base: stri
 
 // ----- piezas reutilizables para las etapas de era (rc.10) -----
 const chim = (ctx: Ctx, x: number, y: number, h: number, c = '#8e4a36', humo = true) => { R(ctx, O, x - 1, y, 5, h); R(ctx, c, x, y + 1, 3, h - 1); R(ctx, 'rgba(0,0,0,0.18)', x + 2, y + 1, 1, h - 1); if (humo) { R(ctx, '#eef2f4', x - 1, y - 3, 5, 3); R(ctx, '#d9e0e6', x, y - 4, 3, 2); } };
-const crist = (ctx: Ctx, x: number, y: number) => { R(ctx, O, x - 1, y - 1, 6, 8); R(ctx, '#3a8ad8', x, y, 4, 6); R(ctx, '#7fe0ff', x + 1, y + 1, 2, 4); R(ctx, '#ffffff', x + 1, y + 1, 1, 1); R(ctx, '#7fe0ff', x - 3, y + 2, 2, 1); R(ctx, '#7fe0ff', x + 5, y + 2, 2, 1); };
+/** v0.58: farol de éter: jaula de latón remachada con el líquido azul dentro (antes, un cristal flotante). */
+const crist = (ctx: Ctx, x: number, y: number) => {
+  R(ctx, O, x - 1, y - 2, 6, 10); R(ctx, '#b8862a', x, y - 1, 4, 8); R(ctx, '#5fc8f0', x + 1, y + 1, 2, 4); R(ctx, '#a8ecff', x + 1, y + 1, 1, 2);
+  R(ctx, '#f0d070', x, y - 1, 4, 1); R(ctx, '#7a5418', x, y + 6, 4, 1); R(ctx, O, x + 1, y - 3, 2, 1);
+};
 const caldera = (ctx: Ctx, x: number, y: number) => { R(ctx, O, x, y, 9, 9); R(ctx, '#8a92a0', x + 1, y + 1, 7, 7); R(ctx, '#d6dce4', x + 1, y + 1, 2, 7); R(ctx, '#d8b040', x + 1, y + 4, 7, 1); };
+/** v0.58: lo que gana todo edificio en la Era del Éter: tubería de cobre con válvula, engranaje grande de latón y
+ *  manómetro (el vapor animado sale de la boca de la tubería: ver BOCA_VAPOR y main.ts). */
+export const BOCA_VAPOR: [number, number] = [29, 6];
+function mejoraEter(ctx: Ctx) {
+  R(ctx, O, 27, 6, 4, 26); R(ctx, '#b0642c', 28, 7, 2, 25); R(ctx, '#e0904a', 28, 7, 1, 25); // tubería de cobre
+  for (const y of [14, 26]) R(ctx, '#d8b040', 27, y, 4, 1); // abrazaderas de latón
+  R(ctx, O, 26, 4, 6, 3); R(ctx, '#8a5a28', 27, 5, 4, 1); // boca
+  engranaje(ctx, 5, 12, 3, '#d8b040'); R(ctx, O, 4, 11, 2, 2); R(ctx, '#f0d878', 4, 11, 1, 1); // engranaje grande
+  engranaje(ctx, 9, 9, 2, '#c8783a');
+  R(ctx, O, 22, 22, 5, 5); R(ctx, '#efe6cc', 23, 23, 3, 3); R(ctx, '#c8372a', 24, 23, 1, 2); // manómetro
+}
 const sobre = (t: keyof typeof DIBUJO, f: Dib): Dib => (ctx) => { DIBUJO[t](ctx); f(ctx); };
 const rotulo = (ctx: Ctx, x: number, y: number, w: number, c: string, c2: string) => { R(ctx, O, x - 1, y - 1, w + 2, 7); R(ctx, c, x, y, w, 5); R(ctx, c2, x + 1, y + 1, w - 2, 1); };
-/** v1.4: cochera de transporte, una por era (el vehículo cambia: porteadores → carreta de bueyes → carro de vapor → camión → dron de éter). */
+/** v1.4: cochera de transporte, una por era (el vehículo cambia: porteadores → carreta de bueyes → carro de vapor → camión → carruaje de vapor con caldera de éter). */
 const cobertizo = (ctx: Ctx, tejado1: string, tejado2: string) => {
   sombra(ctx, 1, 37, 31);
   muro(ctx, 2, 14, 30, 23, '#a8805a', '#80603e');
@@ -707,7 +734,7 @@ const COCHERA_DIB: Dib[] = [
   (ctx) => { cobertizo(ctx, '#b8622e', '#e09a4c'); R(ctx, O, 8, 28, 14, 6); R(ctx, '#9a6b3c', 9, 29, 12, 4); R(ctx, O, 9, 33, 5, 5); R(ctx, '#5a3a22', 10, 34, 3, 3); R(ctx, O, 18, 33, 5, 5); R(ctx, '#5a3a22', 19, 34, 3, 3); R(ctx, O, 23, 26, 8, 6); R(ctx, '#6a4a32', 24, 27, 6, 4); R(ctx, '#e8dcc0', 29, 25, 2, 2); }, // carreta con buey
   (ctx) => { cobertizo(ctx, '#6a727e', '#8e96a4'); R(ctx, O, 8, 24, 16, 10); R(ctx, '#4a5a7a', 9, 25, 14, 8); R(ctx, O, 22, 18, 4, 8); R(ctx, '#aab2bd', 23, 19, 2, 6); R(ctx, '#e8e8e8', 22, 15, 4, 3); R(ctx, O, 9, 33, 6, 5); R(ctx, '#2a2a30', 10, 34, 4, 3); R(ctx, O, 18, 33, 6, 5); R(ctx, '#2a2a30', 19, 34, 4, 3); }, // carro de vapor
   (ctx) => { cobertizo(ctx, '#4a4a52', '#7a7a86'); R(ctx, O, 7, 26, 20, 8); R(ctx, '#d8b040', 8, 27, 18, 6); R(ctx, '#7fb0e0', 9, 28, 5, 3); R(ctx, O, 9, 33, 5, 5); R(ctx, '#2a2a30', 10, 34, 3, 3); R(ctx, O, 20, 33, 5, 5); R(ctx, '#2a2a30', 21, 34, 3, 3); R(ctx, '#f2f2d0', 25, 29, 2, 2); }, // camión
-  (ctx) => { cobertizo(ctx, '#4a5a7a', '#7a8aaa'); R(ctx, O, 11, 24, 12, 7); R(ctx, '#7fe0ff', 12, 25, 10, 5); R(ctx, '#ffffff', 13, 25, 4, 1); R(ctx, O, 6, 21, 8, 3); R(ctx, '#9aa4b0', 7, 22, 6, 1); R(ctx, O, 20, 21, 8, 3); R(ctx, '#9aa4b0', 21, 22, 6, 1); R(ctx, '#7fe0ff', 15, 32, 4, 2); }, // dron de éter
+  (ctx) => { cobertizo(ctx, '#5a4636', '#8a7458'); R(ctx, O, 7, 24, 20, 10); R(ctx, '#b0642c', 8, 25, 18, 8); R(ctx, '#e0904a', 8, 25, 18, 1); R(ctx, O, 21, 16, 5, 9); R(ctx, '#d8b040', 22, 17, 3, 8); crist(ctx, 10, 27); R(ctx, O, 8, 33, 6, 5); R(ctx, '#2a2a30', 9, 34, 4, 3); R(ctx, '#d8b040', 10, 35, 2, 1); R(ctx, O, 19, 33, 6, 5); R(ctx, '#2a2a30', 20, 34, 4, 3); R(ctx, '#d8b040', 21, 35, 2, 1); }, // carruaje de vapor con caldera de éter
 ];
 /** v1.4: teatro, uno por era (anfiteatro → teatro de ópera → cine de vapor → cine → holoteatro de éter). */
 const escenario = (ctx: Ctx, fachada: string, borde: string, cartel: string) => {
@@ -1173,8 +1200,10 @@ export function crearEdificios() {
     DIBUJO[t](ctx);
     spriteEd[t] = c;
   }
-  for (const t of TIPOS_MEJORABLES) spriteEra[t] = ERA_DIB[t].map((f) => { const l = lienzo(ED_W, ED_H); f(l.ctx); return l.c; });
-  for (const f of CASAS_ERA) { const l = lienzo(ED_W, ED_H); f(l.ctx); casaEra.push(l.c); }
+  // v0.58: la quinta etapa (Éter) se pinta con la paleta steampunk y lleva tubería, engranajes y manómetro
+  const etapa = (f: Dib, i: number) => { const l = lienzo(ED_W, ED_H); if (i === 4) { PAL = PAL_ETER; f(l.ctx); PAL = null; mejoraEter(l.ctx); } else f(l.ctx); return l.c; };
+  for (const t of TIPOS_MEJORABLES) spriteEra[t] = ERA_DIB[t].map(etapa);
+  CASAS_ERA.forEach((f, i) => casaEra.push(etapa(f, i)));
   const { c, ctx } = lienzo(ED_W, ED_H);
   sombra(ctx, 2, 37, 30);
   R(ctx, '#c9a46a', 3, 30, 26, 6);
