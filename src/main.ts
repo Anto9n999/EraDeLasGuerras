@@ -2459,6 +2459,8 @@ function panelColonia(b: E.Edificio) {
     <div class="dato"><button class="mini" data-acc="colonos" data-n="1">＋1</button> <button class="mini" data-acc="colonos" data-n="5">＋5</button> <button class="mini primario" data-acc="colonos" data-n="justos" title="Manda los colonos justos para cubrir los puestos">Los justos</button> <button class="mini" data-acc="colonos" data-n="-1">－1</button></div>
     <div class="dato">🛡 Guarnición: <b>${col.tropas}</b> soldados${aereo ? ' · el convoy vuela: los bandidos no lo alcanzan' : col.tropas < COL.ESCOLTA ? ` <span style="color:#ffb48a">(con menos de ${COL.ESCOLTA}, los bandidos pueden asaltar el convoy)</span>` : ' · el convoy va escoltado'}</div>
     <div class="dato"><button class="mini" data-acc="guarnicion" data-n="1">Mandar 1</button> <button class="mini" data-acc="guarnicion" data-n="3">Mandar 3</button> <button class="mini" data-acc="guarnicion" data-n="-1">Traer 1</button></div>
+    ${(() => { const tor = eco.edificios.filter((x) => x.colonia === b.id && (x.tipo === 'torre' || x.tipo === 'ballesta') && E.activo(x)).length, f = COL.fuerzaBandidos(col), d = COL.defensaColonia(col, tor), cerca = (col.bandidos ?? 1e9) <= COL.AVISO_BANDIDOS; // v0.89
+      return `<div class="dato">🗡 Bandidos: vendrían unos <b>${f}</b> · defensa <b style="color:${d >= f ? '#8fe08a' : '#ff8a7a'}">${d}</b> (soldados + ${COL.DEF_TORRE} por torre: ${tor}) · ${cerca ? '<b style="color:#ff8a7a">¡ya vienen!</b>' : `próximo ataque en ~${Math.max(1, Math.round((col.bandidos ?? COL.BANDIDOS_T) / 60))} min`}</div>${col.ultAtaque ? `<div class="dato">Último ataque: ${col.ultAtaque.rechazado ? '<span style="color:#8fe08a">rechazado</span>' : `<span style="color:#ff8a7a">saqueo</span> (se llevaron ${lista(col.ultAtaque.robado)})`}${col.ultAtaque.caidos ? ' · cayó un soldado' : ''}</div>` : ''}`; })()}
     <div class="dato">📦 Almacén: ${lista(col.alm)}</div>
     <div class="dato">⛏ Produce por minuto: ${lista(pc.prod)}</div>
     <div class="dato">🍞 Gasta por minuto: ${lista(k)} · reserva justa: ${lista(res)}</div>
@@ -2497,6 +2499,31 @@ function dibujarConvoyes(cielo = false) {
     const dx = (bx - ax) * (ida ? 1 : -1);
     if (aereo) dibujarDirigible(px, py, (s / 16) * ESCALA_VEHICULO, dx < 0, b.id, era >= 5);
     else dibujarCarga(px, py + 6 * s / 16, (s / 16) * ESCALA_VEHICULO, ie, dx < 0, b.id, !ida);
+  }
+}
+/** v0.89: la banda de bandidos se acerca a la colonia durante el aviso (de lejos a la puerta). */
+function dibujarBandidosColonias() {
+  const cols = estado.eco.colonias, s = cam.s;
+  if (!cols || s < 3) return;
+  const q = s / 16, ahora = performance.now();
+  for (const b of E.nucleosColonia(estado.eco)) {
+    const col = cols[b.id], t = col?.bandidos;
+    if (!col || t === undefined || t > COL.AVISO_BANDIDOS || t <= 0) continue;
+    const ang = (b.id * 2.399) % (Math.PI * 2), lejos = 4 + 26 * (t / COL.AVISO_BANDIDOS);
+    const n = Math.min(8, COL.fuerzaBandidos(col)), izq = Math.cos(ang) > 0;
+    for (let i = 0; i < n; i++) {
+      const fx = b.x + 1 + Math.cos(ang) * lejos + ((i % 3) - 1) * 1.1, fy = b.y + 1 + Math.sin(ang) * lejos + Math.floor(i / 3) * 0.9;
+      const [px, py] = aPantalla(cam, fx, fy);
+      if (px < -20 || py < -20 || px > cam.W + 20 || py > cam.H + 20) continue;
+      const pas = Math.floor(ahora / 160 + i) % 2, R = (dx: number, dy: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(px + (izq ? -dx - w : dx) * q, py + dy * q, w * q, h * q); };
+      ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(px - 3 * q, py - 0.5 * q, 6 * q, 1.5 * q);
+      R(-2, -3 + pas, 1, 3 - pas, '#3a2a1a'); R(1, -2 - pas, 1, 2 + pas, '#3a2a1a'); // piernas
+      R(-2, -8, 4, 5, '#6a3a2a'); R(-2, -5, 4, 1, '#2a1a10'); // jubón y cinturón
+      R(-2, -11, 4, 3, '#d8a878'); R(-2, -12, 4, 2, '#7a1a1a'); R(-2, -10, 4, 1, '#7a1a1a'); // cara con pañuelo y capucha roja
+      R(2, -10, 1, 6, '#c8ccd0'); R(1, -5, 3, 1, '#6a4a2a'); // espada en alto
+    }
+    const [lx, ly] = aPantalla(cam, b.x + 1 + Math.cos(ang) * lejos, b.y + 1 + Math.sin(ang) * lejos);
+    rotulo(`🗡 Bandidos (${COL.fuerzaBandidos(col)})`, lx, ly - 16 * q, 11, '#ff8a7a');
   }
 }
 /** v0.79: dirigible de carga (globo de lona con costillas de latón, barquilla de madera con cajas, hélice y caldera).
@@ -4184,6 +4211,7 @@ function dibujar() {
   dibujarCaminos();
   dibujarLinea();
   dibujarConvoyes();
+  dibujarBandidosColonias(); // v0.89
   dibujarExpediciones();
   dibujarMuros();
   dibujarPuentes();

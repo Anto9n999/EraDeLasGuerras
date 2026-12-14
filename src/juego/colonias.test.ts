@@ -72,3 +72,26 @@ describe('dirigibles de carga (v0.79)', () => {
     e.rec.carbon = 0; expect(E.convoyAereo(e)).toBe(false);
   });
 });
+
+describe('v0.89 bandidos contra la colonia', () => {
+  it('avisa antes y, si la defensa no basta, roban parte del almacén', () => {
+    const c = CO.nueva(3); c.alm = { hierro: 300, comida: 50 };
+    c.bandidos = CO.AVISO_BANDIDOS + 1;
+    const a1 = CO.bandidos(c, 'la colonia 1', 0, 2, () => 0.5);
+    expect(a1[0]).toMatch(/Se ven bandidos/);
+    const a2 = CO.bandidos(c, 'la colonia 1', 0, CO.AVISO_BANDIDOS, () => 0.5);
+    expect(a2[0]).toMatch(/saquean/);
+    expect(c.alm.hierro).toBe(300 - Math.floor(300 * CO.ROBO_COLONIA));
+    expect(c.ultAtaque?.rechazado).toBe(false);
+    expect(c.bandidos).toBeGreaterThan(CO.AVISO_BANDIDOS);
+  });
+  it('con tropas y torres la colonia los rechaza', () => {
+    const c = CO.nueva(3); c.alm = { hierro: 300 }; c.tropas = 2; c.bandidos = 1;
+    const f = CO.fuerzaBandidos(c);
+    const a = CO.bandidos(c, 'la colonia 1', 1, 2, () => 0.99);
+    expect(CO.defensaColonia(c, 1)).toBeGreaterThanOrEqual(f);
+    expect(a[0]).toMatch(/rechaza/);
+    expect(c.alm.hierro).toBe(300);
+    expect(c.tropas).toBe(2);
+  });
+});

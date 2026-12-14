@@ -591,6 +591,8 @@ export function simularColonias(e: Economia, ciudad: Ciudad, dt: number, azar: (
     const r = CO.paso(col, `la colonia ${i + 1}`, p.prod, p.puntales, dt, dur, CO.cargaConvoy(era, aereo), e.rec, cap, PRECIO, azar, aereo);
     e.poblacion += r.vuelven;
     av.push(...r.avisos);
+    const torres = e.edificios.filter((b) => b.colonia === c.id && (b.tipo === 'torre' || b.tipo === 'ballesta') && activo(b)).length; // v0.89
+    av.push(...CO.bandidos(col, `la colonia ${i + 1}`, torres, dt, azar));
   });
   return av;
 }

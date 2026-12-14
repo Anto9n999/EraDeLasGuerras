@@ -22,6 +22,10 @@ export interface Colonia {
   camino?: boolean;
   /** tipos de los soldados de la guarnición, para devolverlos a la capital (main.ts) */
   tipos?: string[];
+  /** v0.89: segundos hasta el próximo ataque de bandidos a la colonia */
+  bandidos?: number;
+  /** v0.89: resultado del último ataque */
+  ultAtaque?: { rechazado: boolean; fuerza: number; defensa: number; robado: Almacen; caidos: number };
 }
 
 /** Comida por minuto de cada colono y de cada soldado (igual que en la capital). */
@@ -137,3 +141,44 @@ export function paso(c: Colonia, nombre: string, prod: Almacen, puntales: number
 
 /** Colonos que hay que enviar para cubrir justo los puestos de trabajo (sin pasarse de las plazas). */
 export const colonosJustos = (c: Colonia, puestos: number, plazas: number) => Math.max(0, Math.min(plazas, puestos) - c.colonos);
+
+// ---------------- v0.89: BANDIDOS CONTRA LA COLONIA ----------------
+/** Segundos (de media) entre ataques de bandidos a una colonia. */
+export const BANDIDOS_T = 420;
+/** Segundos de aviso antes del ataque (para mandar tropas). */
+export const AVISO_BANDIDOS = 45;
+/** Parte del almacén que se llevan si ganan. */
+export const ROBO_COLONIA = 0.4;
+/** Defensa de cada torre (o ballesta) dentro de la colonia. */
+export const DEF_TORRE = 3;
+/** Cuanto más rica es la colonia, más bandidos vienen. */
+export const fuerzaBandidos = (c: Colonia) => 2 + Math.floor(suma(c.alm) / 150);
+export const defensaColonia = (c: Colonia, torres: number) => c.tropas + DEF_TORRE * torres;
+const nuevoPlazo = (azar: () => number) => BANDIDOS_T * (0.7 + 0.6 * azar());
+
+/** Avanza el reloj de los bandidos. Avisa AVISO_BANDIDOS segundos antes; al llegar, se mide fuerza contra defensa:
+ *  si la colonia aguanta, los echa (quizá cae un soldado); si no, roban ROBO_COLONIA del almacén y cae un soldado. */
+export function bandidos(c: Colonia, nombre: string, torres: number, dt: number, azar: () => number): string[] {
+  const av: string[] = [];
+  if (c.bandidos === undefined) c.bandidos = nuevoPlazo(azar);
+  const antes = c.bandidos;
+  c.bandidos -= dt;
+  const f = fuerzaBandidos(c), d = defensaColonia(c, torres);
+  if (antes > AVISO_BANDIDOS && c.bandidos <= AVISO_BANDIDOS)
+    av.push(`🗡 Se ven bandidos cerca de ${nombre}: unos ${f}. Su defensa es ${d}${d >= f ? ' (debería aguantar)' : ': ¡manda soldados o levanta torres!'}.`);
+  if (c.bandidos > 0) return av;
+  c.bandidos = nuevoPlazo(azar);
+  if (suma(c.alm) < 20 && c.colonos === 0 && c.tropas === 0) return av; // nada que robar: pasan de largo
+  const robado: Almacen = {};
+  let caidos = 0;
+  if (d >= f) {
+    if (c.tropas > 0 && azar() < f / (2 * Math.max(1, d))) { c.tropas--; c.tipos?.pop(); caidos = 1; }
+    av.push(`🛡 ${nombre[0].toUpperCase() + nombre.slice(1)} rechaza a ${f} bandidos${caidos ? ' (cae un soldado)' : ''}.`);
+  } else {
+    for (const r of Object.keys(c.alm) as Recurso[]) { const q = Math.floor((c.alm[r] ?? 0) * ROBO_COLONIA); if (q > 0) { robado[r] = q; c.alm[r] = (c.alm[r] ?? 0) - q; } }
+    if (c.tropas > 0) { c.tropas--; c.tipos?.pop(); caidos = 1; }
+    av.push(`🔥 ¡${f} bandidos saquean ${nombre}! Se llevan el ${Math.round(ROBO_COLONIA * 100)} % de su almacén. Defensa: ${d}.`);
+  }
+  c.ultAtaque = { rechazado: d >= f, fuerza: f, defensa: d, robado, caidos };
+  return av;
+}
