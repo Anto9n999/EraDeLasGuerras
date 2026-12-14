@@ -1,7 +1,7 @@
 # Era de las Guerras — FASES (resumen)
 Una línea por versión, de la más vieja a la más nueva. El detalle de cada versión está en el código y en git
 (`git log`); lo pendiente está en `LEEME_PRIMERO.md` (SIGUIENTE) y en `MAPA_MENTAL.html` (lo que no tiene ✓).
-Actualizado: 14-12-2026 (v0.94).
+Actualizado: 14-12-2026 (v0.95).
 
 ## HECHO (todo publicado)
 - v0.1: Mapa mundial, zoom por niveles, Rey caminando
@@ -66,6 +66,7 @@ Actualizado: 14-12-2026 (v0.94).
 - v0.66: ABISMOS. Grietas negras sin fondo en la tierra volcánica: nadie las cruza a pie (hay que rodearlas o volar).
 - v0.67: HORARIO POR HORAS (Prison Architect). Rejilla de 24 horas que se pinta con un pincel (Dormir, Comida, Trabajo, Ocio) y plantillas; hora de comida y dormir de un tirón afectan al ánimo.
 - v0.72: zonas de viviendas automáticas — DESHECHA: al usuario no le gustó (de Cities Skylines quería transporte y carreteras).
+- v0.95: Enganche: cofre diario con racha, encargos del día y cofres de botín.
 - v0.94: Jugo: efectos de impacto, partículas, textos flotantes y racha de combate.
 - v0.93: RECETARIO DEL REINO. En la mochila hay 30 recetas nuevas que se preparan una sola vez y dan una mejora para siempre: más vida o ataque para el Rey, más comida, madera o piedra, u obras más rápidas. Cada una pide plantas concretas (cada planta que recoges deja una muestra), un ingrediente de animal (miel, leche, carne, plumas…) y oro. Entre todas piden las 107 plantas del juego, las de temporada incluidas.
 - v0.92: LOS MINERALES Y LOS ANIMALES SIRVEN PARA AVANZAR. Cada mejora del castillo pide ahora una ofrenda de minerales concretos: entre todas piden los 100 minerales, de los comunes (nivel 2) a los de las cuevas (nivel 15). Y la armería del Rey (Y) tiene 36 piezas nuevas (armas, armaduras y amuletos), cada una hecha con trofeos de animales concretos: entre todas piden los 202 animales. Cazar un animal deja su trofeo; los que no se cazan basta con avistarlos y los de granja, tenerlos en tus granjas. Lo forjado se guarda y te lo puedes volver a poner gratis.

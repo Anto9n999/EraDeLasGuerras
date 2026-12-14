@@ -755,9 +755,10 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     for (const clave of new Set(muertos.map((u) => u.campamento).filter(Boolean) as string[])) {
       if (c.unidades.some((u) => u.campamento === clave)) continue;
       const k = camps.find((x) => x.clave === clave);
+      const ult = muertos.find((u) => u.campamento === clave), desde = ult ? { x: ult.x, y: ult.y } : undefined; // v0.95: ahí cae el cofre
       if (clave.startsWith('jefe:') || clave.startsWith('ruina:')) {
         c.arrasados[clave] = env.ahora + (clave.startsWith('jefe:') ? 2 : 3) * 60 * 60 * 1000;
-        sucesos.push({ tipo: clave.startsWith('jefe:') ? 'jefe' : 'ruina', texto: '', clave });
+        sucesos.push({ tipo: clave.startsWith('jefe:') ? 'jefe' : 'ruina', texto: '', clave, desde });
         continue;
       }
       if (clave.startsWith('pirata:')) {
@@ -780,7 +781,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       const carga = (1 + 0.3 * Math.min(3, c.unidades.filter((u) => u.bando === 'rey' && u.tipo === 'triceratops').length)) * (env.global?.botin ?? 1);
       const botin: Partial<Record<Recurso, number>> = {};
       for (const [r, v] of Object.entries(BOTIN[nivel - 1]) as [Recurso, number][]) botin[r] = Math.round(v * carga);
-      sucesos.push({ tipo: 'botin', texto: carga > (env.global?.botin ?? 1) ? `¡Campamento saurio arrasado! Tus triceratops cargan más botín:` : `¡Campamento saurio arrasado! Botín:`, botin });
+      sucesos.push({ tipo: 'botin', texto: carga > (env.global?.botin ?? 1) ? `¡Campamento saurio arrasado! Tus triceratops cargan más botín:` : `¡Campamento saurio arrasado! Botín:`, botin, desde, rareza: nivel });
     }
     // nido vaciado por capturas: tarda en volver a tener bestias
     for (const clave of new Set(muertos.filter((u) => u.nido?.startsWith('capturada:')).map((u) => u.nido!.slice(10))))

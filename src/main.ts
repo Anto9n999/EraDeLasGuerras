@@ -81,6 +81,7 @@ import { iniciarCueva } from './escenaCueva';
 import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
 import * as JG from './render/jugo';
+import * as DR from './juego/diario';
 import * as KS from './juego/castillo';
 import * as EV from './juego/eventosEstacion';
 import * as EG from './juego/eventosGlobales';
@@ -138,6 +139,7 @@ const estado = {
   equipo: MI.nuevoEquipo(),
   /** v0.92: registro de animales cazados y plantas recogidas (para las ofrendas del castillo) */
   registro: RG.nuevo(),
+  diario: DR.nuevo(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
   imperios: IM.nuevosImperios(),
@@ -231,6 +233,7 @@ function cargar(d: Datos | null) {
     migrarDesb = !d.desbloqueado; // partida antigua: se desbloquea lo ya conseguido sin anunciarlo
     estado.equipo = MI.normalizarEquipo(d.equipo);
     estado.registro = RG.normalizar(d.registro);
+    estado.diario = DR.normalizar(d.diario);
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
     if (d.talados) M.cargarTalados(d.talados);
@@ -254,7 +257,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
+  return { v: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -1329,6 +1332,8 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (!$('dlg-ciudadania').hidden) { if (e.code === 'Escape' || (e.code === 'KeyN' && !escribiendo())) cerrarCiudadania(); return; }
+  if (!$('dlg-diario').hidden) { if (e.code === 'Escape') $('dlg-diario').hidden = true; return; }
+  if (!document.getElementById('cofre-abrir')?.hidden && document.getElementById('cofre-abrir')) { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); (document.querySelector('#cofre-abrir button') as HTMLButtonElement | null)?.click(); } return; }
   if (!$('dlg-mochila').hidden) { if (e.code === 'Escape' || (e.code === 'KeyU' && !escribiendo())) cerrarMochila(); return; }
   if (!$('dlg-imperios').hidden) { if (e.code === 'Escape' || (e.code === 'KeyI' && !escribiendo())) cerrarImperios(); return; }
   if (!$('dlg-informes').hidden) { if (e.code === 'Escape' || (e.code === 'KeyP' && !escribiendo())) $('dlg-informes').hidden = true; return; }
@@ -2848,6 +2853,7 @@ function hachazo(hacia?: [number, number] | null) {
       invalidar(x, y);
       avisarTala(x, y);
       sumarMadera(MADERA_ARBOL);
+      encargo('talar');
       JG.estallido(x + 0.5, y, 22, [...JG.COLOR.hojas, ...JG.COLOR.madera], 4, { g: 3, vida: 1, t: 0.2, giro: true }); JG.polvo(x + 0.5, y + 0.6, 10); JG.flotar(x + 0.5, y - 1, `+${MADERA_ARBOL} 🪵`, '#e0b070'); JG.sacudir(0.18); A.tintineo('recoger');
       if (!avisoTala) { avisoTala = true; avisar(`¡Árbol talado! +${MADERA_ARBOL} madera. Los bosques vuelven a crecer con el tiempo.`, 'bien'); }
       guardar();
@@ -3709,9 +3715,159 @@ function textoObra(id: number, falta?: Coste) {
   if (mz) return n ? `🪓 ${n} obrero${n > 1 ? 's' : ''} despejando el terreno: quedan ${mz} matas y árboles` : `🌳 Hay que despejar ${mz} matas y árboles: esperando obreros libres`;
   return n ? `🔨 ${n} obrero${n > 1 ? 's' : ''} construyendo` : '⏳ Materiales listos: esperando obreros libres';
 }
+// ---------------- v0.95 «Enganche»: cofre diario, encargos del día y cofres de botín ----------------
+const tierAhora = () => (estado.ciudad ? E.tierCastillo(estado.ciudad.nivel) : 1);
+/** Da un premio (recursos, objetos y experiencia) y devuelve la lista para enseñarla. */
+function darPremio(p: DR.Premio): string[] {
+  const eco = estado.eco, c = estado.ciudad, cap = c ? E.capacidad(eco, c) : 1e9, out: string[] = [];
+  for (const k of E.RECURSOS) { const v = p.rec[k]; if (!v) continue; eco.rec[k] = k === 'oro' ? eco.rec[k] + v : Math.min(Math.max(cap, eco.rec[k]), eco.rec[k] + v); out.push(`<img src="${iconoRecurso[k]}" alt=""> +${v} ${E.NOMBRE_RECURSO[k].toLowerCase()}`); }
+  for (const [id, n] of p.items) if (id in FL.ITEMS) { FL.dar(estado.mochila, id as FL.IdItem, n); out.push(`${FL.ITEMS[id as FL.IdItem].icono} +${n} ${FL.ITEMS[id as FL.IdItem].nombre.toLowerCase()}`); }
+  if (p.xp) { ganarXp(p.xp); out.push(`⭐ +${p.xp} de experiencia`); }
+  firmaMochila = '';
+  return out;
+}
+/** Suma progreso a los encargos del día y celebra los que se completan. */
+function encargo(tipo: DR.TipoEncargo, n = 1) {
+  const d = estado.diario;
+  if (!estado.ciudad) return;
+  DR.alDia(d, Date.now(), tierAhora());
+  const antes = d.encargos.filter((e) => e.tipo === tipo && e.hecho < e.meta);
+  if (!antes.length) return;
+  const hechos = DR.progreso(d, tipo, n);
+  for (const e of antes) if (!hechos.includes(e)) JG.flotar(estado.rey.x, estado.rey.y - 2, `${DR.ENCARGOS[e.tipo].icono} ${e.hecho}/${e.meta}`, '#d8ffc0');
+  for (const e of hechos) {
+    e.cobrado = true;
+    const pr = darPremio(DR.premioEncargo(tierAhora()));
+    A.tintineo('mision');
+    JG.flotar(estado.rey.x, estado.rey.y - 2.4, '¡ENCARGO CUMPLIDO!', '#9bd25a', true); JG.confeti(estado.rey.x, estado.rey.y - 1, 30);
+    avisar(`📋 Encargo cumplido: ${DR.ENCARGOS[e.tipo].texto(e.meta)}. ${pr.map((t) => t.replace(/<img[^>]*>/, '')).join(', ')}`, 'bien');
+  }
+  if (hechos.length && DR.todosHechos(d) && !d.bono) {
+    d.bono = true;
+    setTimeout(() => { avisar('🏆 ¡Has cumplido los 3 encargos de hoy! Te llevas un cofre épico.', 'bien'); abrirCofreAnim(DR.premioCofre(2, tierAhora(), Math.random), 'Cofre de los encargos'); }, 1400);
+  }
+  firmaDiario = ''; marcarBotonDiario();
+  guardar();
+}
+let cofresMapa: DR.CofreMapa[] = [], sigCofre = 1;
+function soltarCofre(x: number, y: number, rareza: DR.Rareza, origen: string) {
+  cofresMapa.push({ id: sigCofre++, x, y, rareza, hasta: Date.now() + DR.DURA_COFRE, origen });
+  JG.anillo(x, y, DR.COLOR_RAREZA[rareza], 2.5, 0.6); JG.estallido(x, y - 0.5, 18, [DR.COLOR_RAREZA[rareza], '#fff3c4'], 5, { g: 6, vida: 0.8, t: 0.18, arriba: 2 });
+  JG.flotar(x, y - 1.8, `¡Cofre ${DR.NOMBRE_RAREZA[rareza]}!`, DR.COLOR_RAREZA[rareza]);
+  A.tintineo('moneda', 0.8);
+}
+function recogerCofres() {
+  const r = estado.rey, ahora = Date.now();
+  cofresMapa = cofresMapa.filter((c) => c.hasta > ahora);
+  if (estado.mil.rey.muerto > 0 || abriendoCofre) return;
+  const c = cofresMapa.find((q) => Math.hypot(q.x - r.x, q.y - r.y) < 1.4);
+  if (!c) return;
+  cofresMapa = cofresMapa.filter((q) => q !== c);
+  abrirCofreAnim(DR.premioCofre(c.rareza, tierAhora(), Math.random), `Cofre ${DR.NOMBRE_RAREZA[c.rareza]}`);
+}
+/** Dibujo de un cofre de píxeles (16×13) del color de su rareza. */
+const spritesCofre = new Map<string, HTMLCanvasElement>();
+function spriteCofre(rareza: DR.Rareza, abierto = false) {
+  const k = rareza + (abierto ? 'a' : 'c');
+  let cv = spritesCofre.get(k);
+  if (cv) return cv;
+  cv = document.createElement('canvas'); cv.width = 16; cv.height = 14;
+  const g = cv.getContext('2d')!, f = (c: string, x: number, y: number, w: number, h: number) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const madera = ['#7a4a22', '#8a5a2e', '#5a6a8a', '#6a3a8a'][rareza], metal = DR.COLOR_RAREZA[rareza];
+  f('#2a1608', 1, 5, 14, 9); f(madera, 2, 6, 12, 7); f('#00000033', 2, 11, 12, 2);
+  if (abierto) { f('#2a1608', 1, 1, 14, 4); f(madera, 2, 2, 12, 2); f('#fff3c4', 3, 5, 10, 2); f('#ffe680', 4, 4, 8, 1); }
+  else { f('#2a1608', 1, 2, 14, 4); f(madera, 2, 3, 12, 3); f('#ffffff33', 2, 3, 12, 1); }
+  f(metal, 1, abierto ? 5 : 5, 14, 1); f(metal, 3, 6, 2, 7); f(metal, 11, 6, 2, 7); f('#2a1608', 7, 6, 2, 3); f(metal, 7, 7, 2, 1);
+  spritesCofre.set(k, cv);
+  return cv;
+}
+function dibujarCofres() {
+  if (!cofresMapa.length) return;
+  const s = cam.s, t = performance.now() / 1000;
+  for (const c of cofresMapa) {
+    const [x, y] = aPantalla(cam, c.x, c.y);
+    if (x < -60 || y < -80 || x > cam.W + 60 || y > cam.H + 60) continue;
+    const k = Math.max(1.5, s / TS) * 1.2, spr = spriteCofre(c.rareza), bote = Math.abs(Math.sin(t * 3 + c.id)) * 3 * k;
+    const col = DR.COLOR_RAREZA[c.rareza];
+    ctx.save();
+    const gr = ctx.createRadialGradient(x, y - 6 * k, 1, x, y - 6 * k, 18 * k);
+    gr.addColorStop(0, col + 'aa'); gr.addColorStop(1, col + '00');
+    ctx.globalAlpha = 0.6 + 0.3 * Math.sin(t * 4 + c.id); ctx.fillStyle = gr; ctx.fillRect(x - 18 * k, y - 24 * k, 36 * k, 36 * k);
+    if (c.rareza >= 2) { ctx.globalAlpha = 0.25 + 0.15 * Math.sin(t * 2); ctx.fillStyle = col; ctx.fillRect(x - 2 * k, y - 60 * k, 4 * k, 54 * k); } // haz de luz
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(x, y, 8 * k, 2 * k, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(spr, Math.round(x - 8 * k), Math.round(y - 13 * k - bote), Math.round(16 * k), Math.round(14 * k));
+    ctx.restore();
+    if (Math.random() < 0.08) JG.estallido(c.x + (Math.random() - 0.5) * 0.6, c.y - 0.6, 1, [col, '#fff3c4'], 0.6, { g: -1.5, vida: 0.8, t: 0.1 });
+    if ((c.hasta - Date.now()) < 60_000 && Math.floor(t * 4) % 2) continue;
+    if (s >= 10) rotulo(`Cofre ${DR.NOMBRE_RAREZA[c.rareza]}`, x, y - 20 * k - bote, 11, col);
+  }
+}
+/** La gran apertura: el cofre tiembla, revienta en luz y salen los premios uno a uno. */
+let abriendoCofre = false;
+function abrirCofreAnim(p: DR.Premio, titulo: string, alCerrar?: () => void) {
+  if (abriendoCofre) { setTimeout(() => abrirCofreAnim(p, titulo, alCerrar), 800); return; } // uno detrás de otro
+  abriendoCofre = true;
+  const lista = darPremio(p);
+  guardar();
+  let el = document.getElementById('cofre-abrir');
+  if (!el) { el = document.createElement('div'); el.id = 'cofre-abrir'; document.body.appendChild(el); }
+  const cerrado = spriteCofre(p.rareza).toDataURL(), abierto = spriteCofre(p.rareza, true).toDataURL();
+  el.className = 'r' + p.rareza;
+  el.innerHTML = `<div class="caja-cofre"><h3>${p.texto ?? titulo}</h3><div class="cofre-zona"><div class="rayos"></div><img class="cofre" src="${cerrado}" alt=""></div><ul>${lista.map((t, i) => `<li style="animation-delay:${1.05 + i * 0.18}s">${t}</li>`).join('')}</ul><small>${DR.NOMBRE_RAREZA[p.rareza].toUpperCase()}</small><button class="primario">¡Genial!</button></div>`;
+  el.hidden = false;
+  A.sonar('menu-abrir');
+  const img = el.querySelector('img.cofre') as HTMLImageElement;
+  setTimeout(() => { img.src = abierto; el!.classList.add('abierto'); A.tintineo('cofre', 1 + p.rareza * 0.06); JG.sacudir(0.2 + p.rareza * 0.08); }, 900);
+  lista.forEach((_, i) => setTimeout(() => A.tintineo('recoger', 1 + i * 0.12), 1050 + i * 180));
+  const cerrar = () => { el!.hidden = true; abriendoCofre = false; alCerrar?.(); };
+  (el.querySelector('button') as HTMLButtonElement).onclick = cerrar;
+}
+// Cofre diario y encargos (ventana 🎁)
+let firmaDiario = '', avisoCofreDado = false;
+function marcarBotonDiario() {
+  const b = document.getElementById('b-diario'); if (!b) return;
+  const d = estado.diario, hay = !!estado.ciudad && DR.cofreDisponible(d, Date.now());
+  b.classList.toggle('aviso-cofre', hay);
+  if (hay && !avisoCofreDado && !enInicio) { avisoCofreDado = true; setTimeout(() => avisar(`🎁 ¡Tu cofre diario te espera! Pulsa el botón 🎁 de arriba.${estado.diario.racha && DR.diaRacha(estado.diario, Date.now()) > 1 ? ` Llevas ${estado.diario.racha} días seguidos.` : ''}`, 'bien'), 3000); }
+  b.hidden = !estado.ciudad;
+  const pend = d.encargos.filter((e) => e.hecho < e.meta).length;
+  b.title = hay ? '¡Tu cofre diario está listo!' : `Cofre diario y encargos (${pend ? `${pend} pendientes` : 'todo hecho hoy'})`;
+}
+function pintarDiario() {
+  const d = estado.diario, ahora = Date.now(), tier = tierAhora();
+  DR.alDia(d, ahora, tier);
+  const disp = DR.cofreDisponible(d, ahora), toca = DR.diaRacha(d, ahora), pos = DR.posCiclo(toca);
+  const f = `${d.dia}|${disp}|${toca}|${d.encargos.map((e) => e.hecho).join(',')}|${d.bono}`;
+  if (f === firmaDiario) return;
+  firmaDiario = f;
+  const dias = [1, 2, 3, 4, 5, 6, 7].map((i) => {
+    const pr = DR.premioDiario(toca - pos + i, tier), cl = i < pos || (i === pos && !disp) ? 'hecho' : i === pos ? 'hoy' : '';
+    return `<div class="dia-cofre ${cl} r${pr.rareza}" title="${E.RECURSOS.filter((k) => pr.rec[k]).map((k) => `+${pr.rec[k]} ${E.NOMBRE_RECURSO[k].toLowerCase()}`).join(', ')}${pr.items.length ? ' y pociones' : ''}"><small>Día ${i}</small><img src="${spriteCofre(pr.rareza, cl === 'hecho').toDataURL()}" alt="">${cl === 'hecho' ? '<b>✔</b>' : ''}</div>`;
+  }).join('');
+  const resto = new Date(); resto.setHours(24, 0, 0, 0);
+  const h = Math.floor((resto.getTime() - ahora) / 3_600_000), m = Math.floor(((resto.getTime() - ahora) % 3_600_000) / 60_000);
+  $('diario-cuerpo').innerHTML = `<p class="dato">🔥 Racha: <b>${disp ? toca - 1 : d.racha} día(s)</b>${d.mejorRacha ? ` · récord ${d.mejorRacha}` : ''}. Vuelve cada día: si fallas uno, la racha empieza de cero.</p>
+    <div class="fila-dias">${dias}</div>
+    <div class="fila">${disp ? `<button id="b-abrir-diario" class="primario grande">🎁 Abrir el cofre del día ${pos}</button>` : `<span class="dato">Próximo cofre en ${h} h ${m} min</span>`}</div>
+    <h3>📋 Encargos de hoy</h3>
+    ${d.encargos.map((e) => `<div class="encargo ${e.hecho >= e.meta ? 'hecho' : ''}"><span>${DR.ENCARGOS[e.tipo].icono} ${DR.ENCARGOS[e.tipo].texto(e.meta)}</span><b>${e.hecho}/${e.meta}</b><div class="barra"><i style="width:${(e.hecho / e.meta) * 100}%"></i></div></div>`).join('')}
+    <p class="dato">${d.bono ? '🏆 ¡Los 3 hechos! Ya tienes el cofre épico de hoy.' : `Cada encargo da +${DR.premioEncargo(tier).rec.oro} oro y experiencia. Si haces los 3: <b>cofre épico</b>. Mañana habrá otros.`}</p>`;
+  const bt = document.getElementById('b-abrir-diario');
+  if (bt) bt.onclick = () => {
+    const p = DR.abrirDiario(d, Date.now(), tierAhora());
+    if (!p) return;
+    $('dlg-diario').hidden = true;
+    firmaDiario = ''; marcarBotonDiario();
+    abrirCofreAnim(p, `Cofre diario · día ${DR.posCiclo(d.racha)}`, () => { if (d.racha > 1) avisar(`🔥 ¡${d.racha} días seguidos! Mañana te espera el cofre del día ${DR.posCiclo(d.racha + 1)}.`, 'bien'); });
+  };
+}
+function abrirDiario() { if (!estado.ciudad) return avisar('Funda tu ciudad para recibir cofres y encargos.'); firmaDiario = ''; pintarDiario(); $('dlg-diario').hidden = false; A.sonar('menu-abrir'); }
 /** v0.94: fiesta al acabar una obra: confeti, anillo dorado, rebote y una campanita. */
 function obraTerminada(b: Edificio) {
   rebotesEd.set(b.id, performance.now());
+  encargo('construir');
   if (!visto(b.x, b.y)) return;
   const cx = b.x + 1, cy = b.y + 1;
   JG.confeti(cx, cy - 1, b.nivel > 1 ? 50 : 35); JG.anillo(cx, cy + 0.6, '#f2c230', 3.2, 0.55); JG.polvo(cx, cy + 1, 12);
@@ -4097,6 +4253,7 @@ function actualizar(dt: number) {
     revisarPiezasUI(dt);
     E.ajustarAsignacion(estado.eco);
     descubrirCerca(dt);
+    recogerCofres(); // v0.95
     vidaSocial(dt);
     if (!$('dlg-mochila').hidden) pintarMochila();
     if (estado.ciudad) {
@@ -4399,6 +4556,7 @@ function dibujar() {
   dibujarBandidosColonias(); // v0.89
   dibujarCarrosHermanas(); // v0.90
   dibujarExpediciones();
+  dibujarCofres(); // v0.95
   dibujarMuros();
   dibujarPuentes();
   dibujarVias();
@@ -5144,8 +5302,9 @@ function actualizarCombate(dt: number) {
       if (Object.keys(t).length) { avisar(`🦴 Trofeos de ${C.DEFU[s.especie].nombre.toLowerCase()}: ${(Object.entries(t) as [FL.IdItem, number][]).map(([id, n]) => `${n} ${FL.ITEMS[id].icono} ${FL.ITEMS[id].nombre.toLowerCase()}`).join(', ')}.`); firmaMochila = ''; }
       continue;
     }
-    if (s.tipo === 'xp') { if ((s.bajas ?? 0) > 0) SO.hecho(estado.sociedad, { t: 'matar' }); ganarXp(Math.round((s.xp ?? 0) * JG.multRacha(JG.racha.n))); estado.logros.abatidos += s.bajas ?? 0; hazana('abatido', s.bajas ?? 0); continue; }
+    if (s.tipo === 'xp') { if ((s.bajas ?? 0) > 0) { SO.hecho(estado.sociedad, { t: 'matar' }); encargo('abatir', s.bajas ?? 0); } ganarXp(Math.round((s.xp ?? 0) * JG.multRacha(JG.racha.n))); estado.logros.abatidos += s.bajas ?? 0; hazana('abatido', s.bajas ?? 0); continue; }
     if (s.tipo === 'jefe' || s.tipo === 'ruina') {
+      if (s.desde) soltarCofre(s.desde.x, s.desde.y, DR.rarezaCofre(s.tipo, 1, Math.random()), s.tipo);
       if (s.tipo === 'jefe' && red.enLinea) { red.enviar({ tipo: 'jefe-muerto', texto: '', datos: [s.clave] }); vidaJefeAvisada.delete(s.clave!); jefeCompartido.delete(s.clave!); }
       premioLeyenda(s.tipo, s.clave!);
       continue;
@@ -5176,7 +5335,7 @@ function actualizarCombate(dt: number) {
     }
     if (s.tipo === 'agotada') { A.sonar('objetivo', 0.6, 800); if (estado.logros.capturas < 2) avisar(s.texto); continue; }
     if (s.tipo === 'escapa') A.sonar('derrota', 0.5, 800);
-    if (s.tipo === 'botin') { estado.logros.campamentos++; hazana('campamento'); A.sonar('botin'); }
+    if (s.tipo === 'botin') { estado.logros.campamentos++; hazana('campamento'); A.sonar('botin'); encargo('campamento'); if (s.desde) soltarCofre(s.desde.x, s.desde.y, DR.rarezaCofre('campamento', s.rareza ?? 1, Math.random()), 'campamento'); }
     else if (s.tipo === 'saqueo') { A.sonar('derrota', 0.7, 2500); hordaSaqueada = true; }
     else if (s.tipo === 'rey-muere') A.sonar('derrota');
     else if (s.tipo === 'rechazada') A.sonar('victoria');
@@ -5658,6 +5817,7 @@ function recogerPlanta(p: PlantaViva): boolean {
   if (dbl) for (const b of botin) b[1] *= 2;
   for (const [it, n] of botin) FL.dar(estado.mochila, it, n);
   registrar('plantas', p.id, FL.PLANTAS[p.id].nombre, dbl ? 2 : 1);
+  encargo('recoger');
   estado.mil.arrasados[p.clave] = Date.now() + FL.PLANTAS[p.id].regrow * 60_000;
   floraT = 0; firmaMochila = '';
   A.sonar('botin', 0.5, 150); A.tintineo('recoger', dbl ? 1.25 : 1);
@@ -5745,6 +5905,8 @@ function recetarioHtml() {
 }
 $('b-cerrar-mochila').onclick = cerrarMochila;
 $('b-mochila').onclick = abrirMochila;
+$('b-diario').addEventListener('click', () => abrirDiario());
+$('b-cerrar-diario').addEventListener('click', () => { $('dlg-diario').hidden = true; A.sonar('menu-cerrar'); });
 $('dlg-mochila').addEventListener('click', (e) => {
   const t = e.target as HTMLElement;
   const mn = t.closest<HTMLElement>('[data-minero]');
@@ -5883,6 +6045,7 @@ function cazar(a: AnimalVivo): boolean {
   { const m = SO.hecho(estado.sociedad, { t: 'cazar', peso: FA.FAUNA[a.id].peso, cat: FA.FAUNA[a.id].cat, id: a.id }); if (m) avisar(m, 'mal'); }
   const botin = FL.botinFauna(a.id, doble);
   registrar('fauna', a.id, FA.FAUNA[a.id].nombre, k);
+  encargo('cazar');
   for (const [it, n] of botin) FL.dar(estado.mochila, it, n);
   estado.mil.arrasados[a.clave] = Date.now() + FA.REAPARECE_MS;
   faunaT = 0;
@@ -6077,6 +6240,7 @@ function actualizarMinado(dt: number) {
   estado.minas.extraido[y.clave] = (estado.minas.extraido[y.clave] ?? 0) + n * 3;
   estado.eco.rec[mi.rec] += n * mi.mult * 2;
   const rota = MI.gastar(eq, pico);
+  encargo('picar');
   A.sonar('botin', 0.5, 120); A.tintineo(nuevo ? 'cofre' : 'recoger', nuevo ? 1 : 1.1);
   JG.estallido(y.x + 0.5, y.y + 0.2, 16, [...JG.COLOR.piedra, ...JG.COLOR.chispas], 4.5, { vida: 0.6, t: 0.18 }); JG.flotar(y.x + 0.5, y.y - 0.8, `+${n} ${mi.icono}`, nuevo ? '#ffe680' : '#e8e8ff', nuevo);
   if (nuevo) { JG.anillo(y.x + 0.5, y.y + 0.5, '#ffe680', 3, 0.6); JG.confeti(y.x + 0.5, y.y, 25); }
@@ -6588,6 +6752,7 @@ function hud() {
   $('i-altura').textContent = `· alt. ${M.nivelEn(r.x, r.y)}${M.esMeseta(r.x, r.y) ? ' · meseta' : M.esCanon(r.x, r.y) ? ' · cañón' : ''} · ${CL.NOMBRE_ESTACION[CL.estacionDe(Date.now())]} ${Math.floor(CL.horaDe(Date.now()))} h · ${CL.NOMBRE_TIEMPO[tiempoRey]}${gActual ? ` · ${gActual.ev.icono} ${gActual.ev.nombre} (${Math.ceil((gActual.hasta - Date.now()) / 60000)} min)` : ''}`;
   $('i-altura').title = 'Altura, estación, hora del día y tiempo que hace donde está tu Rey (las estaciones cambian las cosechas; la lluvia y la nieve frenan al andar)';
   pintarRecursos();
+  marcarBotonDiario(); if (!$('dlg-diario').hidden) pintarDiario();
   pintarRed();
   pintarReinos();
   pintarMenu();
@@ -6762,6 +6927,8 @@ async function iniciar() {
   guardarNube: () => guardarNube(true),
   cuenta: () => N.cuentaActual(),
   construir: (t: TipoEd, x: number, y: number) => construir(t, x, y),
+  cofre: (x: number, y: number, r: number) => soltarCofre(x, y, r as DR.Rareza, 'prueba'),
+  encargo: (t: DR.TipoEncargo, n = 1) => encargo(t, n),
   terminarObra: (id: number) => { const b = estado.eco.edificios.find((e) => e.id === id); if (b) { b.obra = 0; b.falta = {}; obraTerminada(b); } },
   comerciar: (r: Recurso, n: number, comprar: boolean) => comerciarConCaravana(r, n, comprar),
   motivo: (t: TipoEd, x: number, y: number) => motivoNoColocar(t, x, y),

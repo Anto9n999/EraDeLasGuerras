@@ -859,3 +859,42 @@ button:not(:disabled):active { transform: translateY(1px) scale(0.97); }
 #racha.sube b { animation: racha-sube 0.3s cubic-bezier(.2,1.8,.4,1); }
 #racha.fuego b { color: #ff9a3c; }
 @keyframes racha-sube { 0% { transform: scale(1.8) rotate(-8deg); } 100% { transform: none; } }
+
+/* ---------------- v0.95 «Enganche»: cofres y encargos ---------------- */
+#b-diario.aviso-cofre { animation: cofre-llama 1.2s ease-in-out infinite; box-shadow: 0 0 0 3px #f2c230, 0 0 16px #f2c230; position: relative; }
+#b-diario.aviso-cofre::after { content: '!'; position: absolute; top: -4px; right: -4px; background: #e85a48; color: #fff; font: bold 12px monospace; border-radius: 50%; width: 17px; height: 17px; display: grid; place-items: center; }
+@keyframes cofre-llama { 0%,100% { transform: rotate(0) scale(1); } 10% { transform: rotate(-12deg) scale(1.1); } 20% { transform: rotate(12deg) scale(1.1); } 30% { transform: rotate(0) scale(1); } }
+.fila-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 10px 0; }
+.dia-cofre { position: relative; text-align: center; padding: 6px 2px; border-radius: 8px; background: rgba(0,0,0,0.25); border: 2px solid transparent; }
+.dia-cofre img { width: 40px; height: 35px; image-rendering: pixelated; display: block; margin: 2px auto 0; }
+.dia-cofre small { font-size: 11px; opacity: 0.8; }
+.dia-cofre.hecho { opacity: 0.5; }
+.dia-cofre.hecho b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 26px; color: #9bd25a; text-shadow: 0 0 3px #000; }
+.dia-cofre.hoy { border-color: #f2c230; background: rgba(242,194,48,0.18); animation: dia-hoy 1s ease-in-out infinite; }
+@keyframes dia-hoy { 50% { transform: translateY(-3px); } }
+.dia-cofre.r2 small { color: #d87ae8; } .dia-cofre.r3 small { color: #ffb020; font-weight: bold; }
+button.grande { font-size: 18px; padding: 10px 22px; }
+.encargo { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 6px 8px; margin: 4px 0; background: rgba(0,0,0,0.2); border-radius: 6px; }
+.encargo .barra { grid-column: 1 / 3; height: 6px; background: rgba(0,0,0,0.45); border-radius: 3px; overflow: hidden; }
+.encargo .barra i { display: block; height: 100%; background: linear-gradient(90deg, #6fae3c, #9bd25a); transition: width 0.4s; }
+.encargo.hecho { opacity: 0.7; } .encargo.hecho span::after { content: ' ✔'; color: #9bd25a; }
+#cofre-abrir { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(20,12,4,0.55), rgba(6,3,1,0.9)); animation: velo 0.2s ease-out; }
+#cofre-abrir[hidden] { display: none; }
+.caja-cofre { text-align: center; min-width: 300px; max-width: 92vw; padding: 18px 26px; background: var(--panel-2); border: 3px solid var(--latón); border-radius: 14px; box-shadow: var(--sombra); animation: toast-entra 0.35s cubic-bezier(.2,1.6,.4,1) both; }
+.caja-cofre h3 { margin: 0 0 6px; font-size: 22px; }
+.cofre-zona { position: relative; height: 150px; display: grid; place-items: center; }
+.cofre-zona img.cofre { width: 128px; height: 112px; image-rendering: pixelated; position: relative; z-index: 1; animation: cofre-tiembla 0.9s ease-in both; }
+@keyframes cofre-tiembla { 0% { transform: scale(0.3) translateY(-60px); } 25% { transform: scale(1.05); } 40%,60%,80% { transform: rotate(-6deg) scale(1.02); } 50%,70%,90% { transform: rotate(6deg) scale(1.06); } 100% { transform: scale(1.12); } }
+#cofre-abrir.abierto img.cofre { animation: cofre-pop 0.4s cubic-bezier(.2,1.8,.4,1) both; }
+@keyframes cofre-pop { 0% { transform: scale(1.4, 0.7); } 100% { transform: scale(1); } }
+.rayos { position: absolute; width: 260px; height: 260px; border-radius: 50%; opacity: 0; background: repeating-conic-gradient(from 0deg, var(--rc, #fff3c4) 0deg 10deg, transparent 10deg 30deg); -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%); }
+#cofre-abrir.abierto .rayos { animation: rayos 6s linear infinite, aparece 0.3s forwards; }
+@keyframes rayos { to { transform: rotate(360deg); } }
+@keyframes aparece { to { opacity: 0.85; } }
+#cofre-abrir.r1 { --rc: #5ab4e8; } #cofre-abrir.r2 { --rc: #d87ae8; } #cofre-abrir.r3 { --rc: #ffb020; }
+#cofre-abrir.r1 .caja-cofre { border-color: #5ab4e8; } #cofre-abrir.r2 .caja-cofre { border-color: #d87ae8; box-shadow: 0 0 30px #d87ae8; } #cofre-abrir.r3 .caja-cofre { border-color: #ffb020; box-shadow: 0 0 40px #ffb020; }
+.caja-cofre ul { list-style: none; padding: 0; margin: 8px 0; min-height: 30px; }
+.caja-cofre li { font-size: 17px; margin: 4px 0; opacity: 0; animation: premio-sale 0.4s cubic-bezier(.2,1.8,.4,1) forwards; }
+.caja-cofre li img { width: 18px; height: 18px; image-rendering: pixelated; vertical-align: -3px; }
+@keyframes premio-sale { 0% { opacity: 0; transform: translateY(16px) scale(0.5); } 100% { opacity: 1; transform: none; } }
+.caja-cofre small { display: block; letter-spacing: 3px; color: var(--rc, #c8b48a); margin-bottom: 10px; }
