@@ -7,7 +7,7 @@ describe('muros a tramos (v0.68)', () => {
   it('cada era tiene su nombre y aguanta más', () => {
     expect(MU.NOMBRE_MURO.length).toBe(5);
     for (let i = 1; i < 5; i++) expect(MU.VIDA_MURO[i]).toBeGreaterThan(MU.VIDA_MURO[i - 1]);
-    expect(MU.vidaMax(1, true)).toBe(MU.VIDA_MURO[0] * 1.5);
+    expect(MU.vidaMax(1, 'puerta')).toBe(MU.VIDA_MURO[0] * 1.5);
   });
   it('se paga, bloquea a todos salvo las puertas a los tuyos, y se quita devolviendo la mitad', () => {
     const e = eco();
@@ -15,7 +15,7 @@ describe('muros a tramos (v0.68)', () => {
     expect(e.rec.madera).toBe(994);
     expect(MU.poner(e, 10, 10)).not.toBeNull();
     expect(MU.bloquea(e, 10.4, 10.7, false)).toBe(true);
-    expect(MU.poner(e, 11, 10, true)).toBeNull();
+    expect(MU.poner(e, 11, 10, 'puerta')).toBeNull();
     expect(e.rec.madera).toBe(994 - 18);
     expect(MU.bloquea(e, 11.5, 10.5, false)).toBe(false);
     expect(MU.bloquea(e, 11.5, 10.5, true)).toBe(true);
@@ -42,5 +42,15 @@ describe('muros a tramos (v0.68)', () => {
     expect(e.muros![0].vida).toBeGreaterThan(MU.VIDA_MURO[0] * 0.5);
     expect(MU.golpear(e, 5, 5, 1000)).toBe(true);
     expect(MU.muroEn(e, 5, 5)).toBeUndefined();
+  });
+  it('torreón: cuesta como 6 tramos, aguanta el doble y cierra el paso a todos (v0.69)', () => {
+    const e = eco();
+    expect(MU.poner(e, 3, 3, 'torreon')).toBeNull();
+    expect(e.rec.madera).toBe(1000 - 36);
+    expect(MU.bloquea(e, 3.5, 3.5, false)).toBe(true);
+    expect(MU.torreones(e).length).toBe(1);
+    expect(MU.muroEn(e, 3, 3)!.vida).toBe(MU.VIDA_MURO[0] * 2);
+    expect(MU.poner(e, 3, 3, 'muro')).toBeNull(); // se puede cambiar de clase
+    expect(MU.torreones(e).length).toBe(0);
   });
 });

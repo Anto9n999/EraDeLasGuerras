@@ -1413,19 +1413,19 @@ async function sincronizarSemilla() {
 // ---------------- Caminos, tráfico y ciudadanos ----------------
 let pintandoCamino = false;
 /** v0.68: qué pinta la herramienta: camino, tramo de muro o puerta. */
-let trazo: 'camino' | 'muro' | 'puerta' = 'camino';
+let trazo: 'camino' | MU.Clase = 'camino';
 function barraTrazo() {
   const b = $('barra-trazo');
   b.hidden = !pintandoCamino;
   document.body.classList.toggle('trazando', pintandoCamino);
   if (!pintandoCamino) return;
   const era = E.eraDe(estado.eco), cs = (c: E.Coste) => textoRec(c);
-  const txt = trazo === 'camino' ? `Camino · ${cs(K.COSTE_CAMINO)} por casilla` : `${MU.nombreMuro(era, trazo === 'puerta')} · ${cs(MU.costeMuro(era, trazo === 'puerta'))} · aguanta ${MU.vidaMax(era, trazo === 'puerta')}`;
+  const txt = trazo === 'camino' ? `Camino · ${cs(K.COSTE_CAMINO)} por casilla` : `${MU.nombreMuro(era, trazo)} · ${cs(MU.costeMuro(era, trazo))} · aguanta ${MU.vidaMax(era, trazo)}`;
   const firma = trazo + '|' + txt;
   if (b.dataset.f === firma) return;
   b.dataset.f = firma;
   b.querySelectorAll<HTMLElement>('[data-trazo]').forEach((x) => x.classList.toggle('activo', x.dataset.trazo === trazo));
-  $('bt-texto').textContent = txt + (trazo === 'puerta' ? ' · tus vecinos pasan, el enemigo no' : trazo === 'muro' ? ' · arrastra para trazar' : '');
+  $('bt-texto').textContent = txt + (trazo === 'puerta' ? ' · tus vecinos pasan, el enemigo no' : trazo === 'muro' ? ' · arrastra para trazar' : trazo === 'torreon' ? ' · dispara desde lo alto, en la línea del muro' : '');
 }
 let borrandoCamino = false;
 let analisisVial: K.Analisis = { vial: new Map(), rutas: new Map(), carga: new Map(), atascos: new Set() };
@@ -1444,16 +1444,16 @@ function motivoNoCamino(x: number, y: number): string | null {
   return null;
 }
 /** v0.68: dónde se puede levantar un tramo de muro o una puerta (las puertas sí van sobre un camino). */
-function motivoNoMuro(x: number, y: number, puerta: boolean): string | null {
+function motivoNoMuro(x: number, y: number, clase: MU.Clase): string | null {
   const no = motivoNoCamino(x, y);
   if (no) return no.replace('hacer camino', 'levantar un muro');
   if (hayPuente(x, y)) return 'No se puede levantar un muro sobre un puente.';
-  if (!puerta && hayCamino(x, y)) return 'Ahí hay un camino: pon una puerta o quita el camino.';
+  if (clase !== 'puerta' && hayCamino(x, y)) return 'Ahí hay un camino: pon una puerta o quita el camino.';
   if (Math.hypot(x + 0.5 - estado.rey.x, y + 0.5 - estado.rey.y) < 0.9) return 'El Rey está ahí.';
   return null;
 }
-function ponerMuro(x: number, y: number, puerta: boolean, avisa: boolean) {
-  const no = motivoNoMuro(x, y, puerta) ?? MU.poner(estado.eco, x, y, puerta);
+function ponerMuro(x: number, y: number, clase: MU.Clase, avisa: boolean) {
+  const no = motivoNoMuro(x, y, clase) ?? MU.poner(estado.eco, x, y, clase);
   if (no) { if (avisa || no.startsWith('Te falta')) avisar(no, 'mal'); if (no.startsWith('Te falta')) { pintandoCamino = false; actualizarBotones(); } return false; }
   return true;
 }
@@ -2134,8 +2134,13 @@ function dibujarMuros() {
   for (const m of [...l].sort((a, b) => a.k - b.k)) {
     const [x, y] = K.deClave(m.k), [px, py] = aPantalla(cam, x, y);
     if (px < -s || py < -2 * s || px > cam.W + s || py > cam.H + s) continue;
-    const sur = hay(x, y + 1), top = py - h;
-    if (!sur) { // cara de delante
+    const sur = hay(x, y + 1), alto = m.torreon ? h * 1.9 : h, top = py - alto;
+    if (m.torreon) { // v0.69: el torreón sobresale del muro: su cara de delante se ve aunque haya muro al sur
+      const baja = sur ? h : 0;
+      R(px, py + s - alto, s, alto - baja, sombra);
+      R(px + q, py + s - alto, s - 2 * q, alto - baja - q, cara);
+      if (s >= 6) { R(px + 6 * q, py + s - alto + 3 * q, 4 * q, 5 * q, junta); R(px + 7 * q, py + s - alto + 4 * q, 2 * q, 3 * q, '#e8b050'); } // saetera con luz
+    } else if (!sur) { // cara de delante
       R(px, py + s - h, s, h, cara);
       if (s >= 6) {
         if (ie === 0) for (let k = 0; k < 4; k++) R(px + k * 4 * q, py + s - h, q, h, junta); // estacas
@@ -2153,10 +2158,16 @@ function dibujarMuros() {
       if (!hay(x + 1, y)) R(px + s - q, top, q, s, sombra);
       if (ie === 0) { // puntas de las estacas
         for (let k = 0; k < 4; k++) { R(px + (k * 4 + 1) * q, top + q, 2 * q, 2 * q, det); R(px + (k * 4 + 1) * q, top + 9 * q, 2 * q, 2 * q, det); }
-      } else { // almenas
+      } else if (!m.torreon) { // almenas
         for (let k = 0; k < 4; k++) if (k % 2 === 0) { R(px + k * 4 * q, top - 2 * q, 4 * q, 3 * q, det); R(px + k * 4 * q, top + s - 3 * q, 4 * q, 3 * q, det); R(px + k * 4 * q, top + s, 4 * q, q, junta); }
         if (ie === 4) { R(px + 6 * q, top + 6 * q, 4 * q, 4 * q, det); R(px + 7 * q, top + 7 * q, 2 * q, 2 * q, '#5fc8f0'); } // farol de éter
       }
+    }
+    if (m.torreon && s >= 6) { // almenas alrededor y banderín
+      for (let k = 0; k < 4; k++) { R(px + k * 4 * q, top - 2 * q, 3 * q, 3 * q, det); R(px + k * 4 * q, top + s - 3 * q, 3 * q, 3 * q, det); }
+      for (let k = 1; k < 3; k++) { R(px, top + k * 4 * q, 3 * q, 3 * q, det); R(px + s - 3 * q, top + k * 4 * q, 3 * q, 3 * q, det); }
+      R(px + 7 * q, top - 10 * q, q, 10 * q, '#3a2a1a');
+      R(px + 8 * q, top - 10 * q, 5 * q, 3 * q, ie === 4 ? '#c87a3a' : '#c8322e');
     }
     if (m.puerta) { // puerta: hueco con hoja de madera y herrajes
       const dw = s * 0.62, dx = px + (s - dw) / 2, dy = sur ? top + s * 0.25 : py + s - h * 0.92, dh = sur ? s * 0.5 : h * 0.92;
@@ -2164,7 +2175,7 @@ function dibujarMuros() {
       R(dx, dy, dw, dh, '#6a4426');
       if (s >= 6) { R(dx + dw / 2 - q / 2, dy, q, dh, '#3a2414'); R(dx, dy + dh * 0.3, dw, q, '#2a2c32'); R(dx, dy + dh * 0.7, dw, q, '#2a2c32'); }
     }
-    const max = MU.vidaMax(era, !!m.puerta), f = m.vida / max;
+    const max = MU.vidaMax(era, MU.claseDe(m)), f = m.vida / max;
     if (f < 0.6 && s >= 6) { // grietas
       ctx.strokeStyle = '#1a120c'; ctx.lineWidth = Math.max(1, q); ctx.beginPath();
       ctx.moveTo(px + 4 * q, top + 2 * q); ctx.lineTo(px + 7 * q, top + 7 * q); ctx.lineTo(px + 5 * q, top + 12 * q);
@@ -2312,8 +2323,8 @@ canvas.addEventListener('pointerdown', (e) => {
     const tx = Math.floor(raton.x), ty = Math.floor(raton.y);
     if (trazo !== 'camino') { // v0.68: muros y puertas
       const m = MU.muroEn(estado.eco, tx, ty);
-      borrandoCamino = !!m && !!m.puerta === (trazo === 'puerta');
-      if (borrandoCamino) MU.quitar(estado.eco, tx, ty); else ponerMuro(tx, ty, trazo === 'puerta', true);
+      borrandoCamino = !!m && MU.claseDe(m) === trazo;
+      if (borrandoCamino) MU.quitar(estado.eco, tx, ty); else ponerMuro(tx, ty, trazo, true);
       arrastre = null;
       return;
     }
@@ -2352,7 +2363,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (punteros.size > 1) cajaSel = null;
   if (pintandoCamino && punteros.size === 1 && !arrastre) {
     const tx = Math.floor(raton.x), ty = Math.floor(raton.y);
-    if (trazo !== 'camino') { if (borrandoCamino) MU.quitar(estado.eco, tx, ty); else if (!MU.muroEn(estado.eco, tx, ty) || trazo === 'puerta') ponerMuro(tx, ty, trazo === 'puerta', false); return; }
+    if (trazo !== 'camino') { if (borrandoCamino) MU.quitar(estado.eco, tx, ty); else if (!MU.muroEn(estado.eco, tx, ty) || trazo !== 'muro') ponerMuro(tx, ty, trazo, false); return; }
     if (borrandoCamino) quitarCamino(tx, ty); else ponerCamino(tx, ty);
     return;
   }
@@ -4169,6 +4180,7 @@ function actualizarCombate(dt: number) {
     nivelEn: M.nivelEn,
     ciudad: c,
     torres: eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'canon' || b.tipo === 'tesla' || b.tipo === 'trampa' || b.tipo === 'ballesta' || b.tipo === 'foso' || (b.tipo === 'estacion' && b.nivel >= 2)) && E.activo(b)).map((b): C.Entorno['torres'][number] => ({ x: b.x + 1, y: b.y + 1.5, nivel: b.nivel, canon: b.tipo === 'canon' || b.tipo === 'estacion', tesla: b.tipo === 'tesla', trampa: b.tipo === 'trampa', ballesta: b.tipo === 'ballesta', foso: b.tipo === 'foso', alto: M.esMeseta(b.x + 1, b.y + 1), era: b.tipo === 'torre' || b.tipo === 'ballesta' || b.tipo === 'foso' ? E.eraDe(eco) : undefined }))
+      .concat(MU.torreones(eco).map((m) => { const [x, y] = K.deClave(m.k); return { x: x + 0.5, y: y + 0.5, nivel: 1, alto: true, era: E.eraDe(eco) }; })) // v0.69: torreones de la muralla
       .concat(estado.mil.navegando ? [{ x: estado.rey.x, y: estado.rey.y - 0.5, nivel: E.eraDe(eco) >= 4 ? 5 : Math.min(3, E.eraDe(eco)), canon: E.eraDe(eco) >= 3, id: 'barco' }] : [])
       .concat(estado.mil.navegando ? (estado.mil.abordo ?? []).filter((u) => u.tipo === 'submarino').map((u, i) => ({ x: estado.rey.x + (i % 2 ? 2 : -2), y: estado.rey.y + 1.5, nivel: 4, canon: true, id: 'sub' + u.id })) : []),
     era: E.eraDe(eco),

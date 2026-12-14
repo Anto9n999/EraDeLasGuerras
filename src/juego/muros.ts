@@ -6,25 +6,29 @@ import type { Economia, Coste } from './economia';
 import { eraDe, pagar, puedePagar } from './economia';
 import { clave } from './caminos';
 
-export interface Muro { k: number; vida: number; puerta?: boolean; /** era con la que se calculó su vida (al subir de era mejora solo) */ era?: number; /** s desde el último golpe (no se repara mientras le pegan) */ golpe?: number }
+/** v0.69: clase de tramo: muro, puerta (los tuyos pasan) o torreón (dispara desde lo alto). */
+export type Clase = 'muro' | 'puerta' | 'torreon';
+export interface Muro { k: number; vida: number; puerta?: boolean; torreon?: boolean; /** era con la que se calculó su vida (al subir de era mejora solo) */ era?: number; /** s desde el último golpe (no se repara mientras le pegan) */ golpe?: number }
 /** Nombre del tramo en cada era (lo que se ve en el dibujo). */
 export const NOMBRE_MURO = ['Empalizada', 'Muro de piedra', 'Muro con contrafuertes', 'Muro de ladrillo y hierro', 'Muro blindado de vapor'];
 /** Vida de un tramo en cada era: lo que cambia de verdad al mejorar. */
 export const VIDA_MURO = [150, 400, 600, 850, 1200];
 export const COSTE_MURO: Coste[] = [{ madera: 6 }, { piedra: 8 }, { piedra: 10, hierro: 1 }, { piedra: 8, hierro: 2 }, { piedra: 8, acero: 2 }];
-/** Una puerta cuesta como 3 tramos y aguanta un 50 % más. */
-export const PUERTA_X = 3;
+/** Una puerta cuesta como 3 tramos y aguanta un 50 % más; un torreón, como 6 y el doble (y dispara). */
+export const PUERTA_X = 3, TORREON_X = 6;
+const MULT_VIDA: Record<Clase, number> = { muro: 1, puerta: 1.5, torreon: 2 }, MULT_COSTE: Record<Clase, number> = { muro: 1, puerta: PUERTA_X, torreon: TORREON_X };
+export const claseDe = (m: Muro): Clase => (m.torreon ? 'torreon' : m.puerta ? 'puerta' : 'muro');
 /** Vida que recupera un tramo por segundo (los albañiles lo arreglan) si nadie le ha pegado en `CALMA` s. */
 export const REPARA = 0.02, CALMA = 8;
 
 const idx = (era: number) => Math.max(0, Math.min(4, era - 1));
-export const vidaMax = (era: number, puerta = false) => VIDA_MURO[idx(era)] * (puerta ? 1.5 : 1);
-export function costeMuro(era: number, puerta = false): Coste {
+export const vidaMax = (era: number, clase: Clase = 'muro') => VIDA_MURO[idx(era)] * MULT_VIDA[clase];
+export function costeMuro(era: number, clase: Clase = 'muro'): Coste {
   const c: Coste = {};
-  for (const [r, v] of Object.entries(COSTE_MURO[idx(era)])) (c as Record<string, number>)[r] = (v as number) * (puerta ? PUERTA_X : 1);
+  for (const [r, v] of Object.entries(COSTE_MURO[idx(era)])) (c as Record<string, number>)[r] = (v as number) * MULT_COSTE[clase];
   return c;
 }
-export const nombreMuro = (era: number, puerta = false) => (puerta ? `Puerta (${NOMBRE_MURO[idx(era)].toLowerCase()})` : NOMBRE_MURO[idx(era)]);
+export const nombreMuro = (era: number, clase: Clase = 'muro') => (clase === 'puerta' ? `Puerta (${NOMBRE_MURO[idx(era)].toLowerCase()})` : clase === 'torreon' ? `Torreón (${NOMBRE_MURO[idx(era)].toLowerCase()})` : NOMBRE_MURO[idx(era)]);
 
 // índice por casilla: se rehace solo si cambia la lista
 const cache = new WeakMap<Muro[], { n: number; m: Map<number, Muro> }>();
@@ -42,14 +46,14 @@ export function bloquea(e: Economia, x: number, y: number, enemigo: boolean) {
 }
 
 /** Pone un tramo (o puerta) pagándolo. Devuelve un motivo si no se puede. Si ya hay un muro y se pide puerta, lo cambia. */
-export function poner(e: Economia, x: number, y: number, puerta = false): string | null {
-  const era = eraDe(e), viejo = muroEn(e, x, y);
-  if (viejo && !!viejo.puerta === puerta) return 'Ya hay uno ahí.';
-  const coste = costeMuro(era, puerta);
+export function poner(e: Economia, x: number, y: number, clase: Clase = 'muro'): string | null {
+  const era = eraDe(e), viejo = muroEn(e, x, y), puerta = clase === 'puerta' || undefined, torreon = clase === 'torreon' || undefined;
+  if (viejo && claseDe(viejo) === clase) return 'Ya hay uno ahí.';
+  const coste = costeMuro(era, clase);
   if (!puedePagar(e, coste)) return `Te falta material: ${Object.entries(coste).map(([r, v]) => `${v} de ${r}`).join(' y ')}.`;
   pagar(e, coste);
-  if (viejo) { viejo.puerta = puerta; viejo.vida = vidaMax(era, puerta); viejo.era = era; return null; }
-  (e.muros ??= []).push({ k: clave(Math.floor(x), Math.floor(y)), vida: vidaMax(era, puerta), puerta: puerta || undefined, era });
+  if (viejo) { viejo.puerta = puerta; viejo.torreon = torreon; viejo.vida = vidaMax(era, clase); viejo.era = era; return null; }
+  (e.muros ??= []).push({ k: clave(Math.floor(x), Math.floor(y)), vida: vidaMax(era, clase), puerta, torreon, era });
   return null;
 }
 /** Quita un tramo y devuelve la mitad del material. */
@@ -57,7 +61,7 @@ export function quitar(e: Economia, x: number, y: number) {
   const m = muroEn(e, x, y);
   if (!m) return false;
   e.muros!.splice(e.muros!.indexOf(m), 1);
-  for (const [r, v] of Object.entries(costeMuro(eraDe(e), !!m.puerta))) (e.rec as Record<string, number>)[r] += Math.floor((v as number) / 2);
+  for (const [r, v] of Object.entries(costeMuro(eraDe(e), claseDe(m)))) (e.rec as Record<string, number>)[r] += Math.floor((v as number) / 2);
   return true;
 }
 /** Un enemigo golpea el tramo. Devuelve true si lo derriba. */
@@ -74,8 +78,8 @@ export function reparar(e: Economia, dt: number) {
   const era = eraDe(e);
   for (const m of e.muros ?? []) {
     m.golpe = (m.golpe ?? CALMA) + dt;
-    const max = vidaMax(era, !!m.puerta);
-    if (m.era !== era) { m.vida *= max / vidaMax(m.era ?? era, !!m.puerta); m.era = era; } // la nueva era lo refuerza
+    const max = vidaMax(era, claseDe(m));
+    if (m.era !== era) { m.vida *= max / vidaMax(m.era ?? era, claseDe(m)); m.era = era; } // la nueva era lo refuerza
     if (m.golpe >= CALMA && m.vida < max) m.vida = Math.min(max, m.vida + max * REPARA * dt);
   }
 }
@@ -90,3 +94,5 @@ export function muroCerca(e: Economia, x: number, y: number, r = 1.3): [number, 
   }
   return mejor;
 }
+/** v0.69: los torreones disparan como una torre de vigía de su era, desde lo alto (más alcance). */
+export const torreones = (e: Economia) => (e.muros ?? []).filter((m) => m.torreon);
