@@ -5,6 +5,7 @@
 import type { Economia, Coste } from './economia';
 import { eraDe, pagar, puedePagar } from './economia';
 import { clave } from './caminos';
+import { reparaRunas } from './tecnologia';
 
 /** v0.69: clase de tramo: muro, puerta (los tuyos pasan) o torreón (dispara desde lo alto). */
 export type Clase = 'muro' | 'puerta' | 'torreon';
@@ -75,12 +76,12 @@ export function golpear(e: Economia, x: number, y: number, d: number) {
 }
 /** Los tramos que nadie golpea se reparan poco a poco (y al subir de era aguantan más). */
 export function reparar(e: Economia, dt: number) {
-  const era = eraDe(e);
+  const era = eraDe(e), ru = reparaRunas(e); // v0.81: runas de escamas
   for (const m of e.muros ?? []) {
     m.golpe = (m.golpe ?? CALMA) + dt;
     const max = vidaMax(era, claseDe(m));
     if (m.era !== era) { m.vida *= max / vidaMax(m.era ?? era, claseDe(m)); m.era = era; } // la nueva era lo refuerza
-    if (m.golpe >= CALMA && m.vida < max) m.vida = Math.min(max, m.vida + max * REPARA * dt);
+    if (m.golpe >= ru.calma && m.vida < max) m.vida = Math.min(max, m.vida + max * REPARA * ru.mult * dt);
   }
 }
 /** El tramo con enemigo más cercano a (x, y) a menos de `r` casillas que cierra el paso (para golpearlo). */

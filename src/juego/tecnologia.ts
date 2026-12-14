@@ -3,14 +3,16 @@
 // Los efectos los leen economia.ts (producción, obras, impuestos, ataque, defensa) y main.ts (bestias, Rey, tropas).
 import type { Coste, Economia, Recurso } from './economia';
 
-export type Rama = 'militar' | 'economia' | 'ingenieria' | 'bestias' | 'navegacion' | 'mineria';
+export type Rama = 'militar' | 'economia' | 'ingenieria' | 'bestias' | 'navegacion' | 'mineria' | 'arcano' | 'aviacion';
 export type IdTec =
   | 'formacion' | 'oficiales' | 'asedio'
   | 'rotacion' | 'contabilidad' | 'gremios'
   | 'albanileria' | 'fundicion' | 'murallas'
   | 'doma' | 'cria' | 'bardas'
   | 'cartografia' | 'astilleros' | 'brujula' | 'dirigibles'
-  | 'apuntalado' | 'sondeo' | 'ventilacion' | 'guardia_minera' | 'taladros';
+  | 'apuntalado' | 'sondeo' | 'ventilacion' | 'guardia_minera' | 'taladros'
+  | 'runas' | 'alquimia' | 'eter_arcano'
+  | 'globos' | 'aerodromos' | 'escuadrillas';
 
 export interface DefTec { rama: Rama; nombre: string; desc: string; coste: Coste; tiempo: number; era: number; requiere?: IdTec }
 
@@ -21,6 +23,8 @@ export const RAMAS: { id: Rama; nombre: string; icono: string }[] = [
   { id: 'bestias', nombre: 'Bestias', icono: '🦖' },
   { id: 'navegacion', nombre: 'Navegación', icono: '⛵' },
   { id: 'mineria', nombre: 'Minería', icono: '⛏' },
+  { id: 'arcano', nombre: 'Arcano', icono: '🔮' },
+  { id: 'aviacion', nombre: 'Aviación', icono: '🎈' },
 ];
 
 const T1: Coste = { madera: 120, piedra: 60, oro: 80 };
@@ -46,6 +50,14 @@ export const TEC: Record<IdTec, DefTec> = {
   ventilacion: { rama: 'mineria', nombre: 'Ventilación', desc: 'Las amenazas que salen de una cueva son menos numerosas y otro 28 % menos de choques.', coste: { madera: 250, hierro: 100, oro: 250 }, tiempo: 120, era: 2, requiere: 'sondeo' },
   guardia_minera: { rama: 'mineria', nombre: 'Guardia minera', desc: 'Los soldados cerca de una mina luchan mejor contra lo que sale de las cuevas (+50 %).', coste: { hierro: 120, oro: 250, comida: 100 }, tiempo: 90, era: 2, requiere: 'apuntalado' },
   taladros: { rama: 'mineria', nombre: 'Taladros de vapor', desc: '+25 % de extracción en todas las minas.', coste: { madera: 300, hierro: 200, oro: 350 }, tiempo: 120, era: 3, requiere: 'ventilacion' },
+  // v0.81: rama Arcano (la magia de los reptiles y el éter, con aparatos steampunk)
+  runas: { rama: 'arcano', nombre: 'Runas de escamas', desc: 'Runas grabadas en tus murallas: los tramos dañados empiezan a repararse a los 4 s (en vez de 8) y el triple de rápido.', coste: { piedra: 300, oro: 250, comida: 100 }, tiempo: 75, era: 2 },
+  alquimia: { rama: 'arcano', nombre: 'Alquimia', desc: 'Alambiques y crisoles: +15 % de cobre, latón y acero.', coste: { madera: 300, cobre: 100, oro: 400 }, tiempo: 110, era: 3, requiere: 'runas' },
+  eter_arcano: { rama: 'arcano', nombre: 'Sabiduría del éter', desc: 'Lentes de éter en las bibliotecas: la investigación avanza un 30 % más rápido.', coste: { laton: 200, carbon: 200, oro: 700 }, tiempo: 150, era: 4, requiere: 'alquimia' },
+  // v0.82: rama Aviación (globos, ornitópteros y dirigibles: steampunk, nunca futurista)
+  globos: { rama: 'aviacion', nombre: 'Globos de observación', desc: 'Observadores en globo guían a tus voladores: ornitópteros, jinetes de wyvern, dirigibles y dragones pegan un 25 % más.', coste: { madera: 300, hierro: 120, oro: 300 }, tiempo: 90, era: 3 },
+  aerodromos: { rama: 'aviacion', nombre: 'Aeródromos', desc: 'Pistas y mástiles de amarre: tus unidades voladoras se entrenan un 50 % más rápido.', coste: { madera: 400, hierro: 250, carbon: 150, oro: 500 }, tiempo: 120, era: 4, requiere: 'globos' },
+  escuadrillas: { rama: 'aviacion', nombre: 'Escuadrillas de latón', desc: 'Blindaje de latón y formación en escuadrilla: tus unidades voladoras reciben un 30 % menos de daño.', coste: { laton: 300, acero: 150, oro: 800 }, tiempo: 160, era: 5, requiere: 'aerodromos' },
 };
 export const ORDEN_TEC: IdTec[] = Object.keys(TEC) as IdTec[];
 
@@ -92,8 +104,14 @@ export function bonoRecurso(e: Economia, r: Recurso) {
   let m = tiene(e, 'gremios') ? 0.1 : 0;
   if (r === 'comida' && tiene(e, 'rotacion')) m += 0.2;
   if (r === 'madera' && tiene(e, 'astilleros')) m += 0.1;
+  if ((r === 'cobre' || r === 'laton' || r === 'acero') && tiene(e, 'alquimia')) m += 0.15; // v0.81
   return m;
 }
+/** v0.82: rama Aviación: multiplicadores para tus unidades voladoras (combate.ts) */
+export const aire = (e: Economia) => ({ ataque: tiene(e, 'globos') ? 1.25 : 1, entreno: tiene(e, 'aerodromos') ? 1.5 : 1, armadura: tiene(e, 'escuadrillas') ? 0.7 : 1 });
+/** v0.81: rama Arcano */
+export const ritmoInvestigacion = (e: Economia) => (tiene(e, 'eter_arcano') ? 1.3 : 1);
+export const reparaRunas = (e: Economia) => (tiene(e, 'runas') ? { calma: 4, mult: 3 } : { calma: 8, mult: 1 });
 export const bonoImpuestos = (e: Economia) => (tiene(e, 'contabilidad') ? 0.2 : 0);
 export const ritmoObras = (e: Economia) => (tiene(e, 'albanileria') ? 1.25 : 1);
 export const bonoAtaqueTec = (e: Economia) => (tiene(e, 'formacion') ? 0.1 : 0);

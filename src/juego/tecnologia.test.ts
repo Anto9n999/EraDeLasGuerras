@@ -87,3 +87,32 @@ describe('árbol tecnológico (v0.21)', () => {
     expect(D.fuerzaDe([u]) * C.DEFU.ariete.asedio!).toBeGreaterThan(D.fuerzaDe([{ tipo: 'espadachin', vida: 80, mult: 1 }]) * 3);
   });
 });
+
+import * as MU from './muros';
+describe('rama Arcano (v0.81)', () => {
+  it('runas: los muros se reparan antes y más rápido', () => {
+    const a = E.nuevaEconomia(), b = E.nuevaEconomia();
+    b.tec = { hechas: ['runas'], actual: null };
+    for (const e of [a, b]) { e.muros = [{ k: 1, vida: 10, era: 1, golpe: 0 }]; MU.reparar(e, 5); }
+    expect(a.muros![0].vida).toBe(10); // sin runas aún no empieza (8 s)
+    expect(b.muros![0].vida).toBeGreaterThan(10);
+  });
+  it('alquimia sube cobre, latón y acero; sabiduría del éter acelera la investigación', () => {
+    const e = E.nuevaEconomia();
+    expect(TC.bonoRecurso(e, 'cobre')).toBe(0);
+    e.tec = { hechas: ['runas', 'alquimia', 'eter_arcano'], actual: null };
+    expect(TC.bonoRecurso(e, 'laton')).toBeCloseTo(0.15);
+    expect(TC.bonoRecurso(e, 'comida')).toBe(0);
+    expect(TC.ritmoInvestigacion(e)).toBe(1.3);
+  });
+});
+
+describe('rama Aviación (v0.82)', () => {
+  it('los voladores pegan más, se entrenan antes y reciben menos daño', () => {
+    const e = E.nuevaEconomia();
+    expect(TC.aire(e)).toEqual({ ataque: 1, entreno: 1, armadura: 1 });
+    e.tec = { hechas: ['globos', 'aerodromos', 'escuadrillas'], actual: null };
+    expect(TC.aire(e)).toEqual({ ataque: 1.25, entreno: 1.5, armadura: 0.7 });
+    expect(TC.TEC.escuadrillas.requiere).toBe('aerodromos');
+  });
+});

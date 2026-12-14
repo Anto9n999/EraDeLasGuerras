@@ -711,7 +711,7 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   const biblio = Math.max(0, ...e.edificios.filter((b) => b.tipo === 'biblioteca' && activo(b)).map((b) => b.nivel));
   let sabios = 1 + (tiene(e, 'gabinete') ? valorEra('gabinete', eraDe(e)) : 0); // v0.46: gabinete de inventores
   for (const b of e.edificios) if (activo(b)) { if (b.tipo === 'universidad') sabios += 0.5 * b.nivel; if (b.tipo === 'observatorio') sabios += 0.25 * b.nivel; }
-  const hecha = TC.avanzar(e, dt * sabios, biblio);
+  const hecha = TC.avanzar(e, dt * sabios * TC.ritmoInvestigacion(e), biblio); // v0.81: sabiduría del éter
   if (hecha) avisos.push(`🔬 Investigación terminada: ${TC.TEC[hecha].nombre}. ${TC.TEC[hecha].desc}`);
   const t = tasas(e, ciudad), cap = capacidad(e, ciudad);
   if (e.porteo) {

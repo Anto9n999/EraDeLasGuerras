@@ -141,7 +141,7 @@ export function espadazo(c: Combate, rey: { x: number; y: number }, dir: number,
 /** Bono de ataque del bando del Rey (herrerías); lo fija el juego cada fotograma. */
 let bonoRey = 1;
 let reduccionRey = 1;
-let bonoDist = 1, armadura = 1;
+let bonoDist = 1, armadura = 1, aire = { ataque: 1, armadura: 1, entreno: 1 };
 
 export interface Unidad {
   /** v0.68: s que lleva sin acercarse a su objetivo (un muro le cierra el paso) */
@@ -302,6 +302,8 @@ export interface Entorno {
   /** v0.44: Campo de tiro (×daño de tus tropas a distancia) y Arsenal (×daño que reciben tus tropas). */
   bonoDistancia?: number;
   armadura?: number;
+  /** v0.82: rama Aviación: ×ataque, ×daño recibido y ×ritmo de entreno de tus unidades voladoras */
+  aire?: { ataque: number; armadura: number; entreno: number };
   cuartel: { x: number; y: number } | null;
   transitable: (x: number, y: number) => boolean;
   /** v0.68: muros a tramos: ¿cierra el paso al enemigo? (muros y puertas) y golpe de un enemigo atascado contra él */
@@ -375,7 +377,7 @@ function mover(u: { x: number; y: number }, tx: number, ty: number, vel: number,
 
 function danio(atac: Unidad, obj: TipoU | 'rey') {
   const d = DEFU[atac.tipo];
-  return d.ataque * (atac.mult ?? 1) * (obj !== 'rey' && d.fuerte?.includes(obj) ? 1.6 : 1) * (atac.bando === 'rey' ? bonoRey * bonoRango(atac).ataque * (d.distancia ? bonoDist : 1) : 1);
+  return d.ataque * (atac.mult ?? 1) * (obj !== 'rey' && d.fuerte?.includes(obj) ? 1.6 : 1) * (atac.bando === 'rey' ? bonoRey * bonoRango(atac).ataque * (d.distancia ? bonoDist : 1) * (d.vuela ? aire.ataque : 1) : 1);
 }
 
 /** ¿Puede `a` elegir a `b` como objetivo? */
@@ -399,14 +401,14 @@ function herir(u: Unidad, dmg: number, sucesos: Suceso[]) {
       return;
     }
   }
-  u.vida -= u.bando === 'rey' ? dmg * armadura : dmg;
+  u.vida -= u.bando === 'rey' ? dmg * armadura * (DEFU[u.tipo].vuela ? aire.armadura : 1) : dmg;
 }
 
 /** Avanza el combate. Devuelve sucesos para la interfaz y la economía. */
 export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[] {
   bonoRey = env.bonoAtaque ?? 1;
   reduccionRey = env.reduccionRey ?? 1;
-  bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1;
+  bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1; aire = env.aire ?? { ataque: 1, armadura: 1, entreno: 1 };
   presupuestoRutas = 6;
   const sucesos: Suceso[] = [];
   const { rey, ciudad, transitable } = env;
@@ -419,7 +421,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
 
   // --- entrenamiento ---
   if (c.cola.length && env.cuartel) {
-    c.cola[0].t -= dt * (env.velEntreno ?? 1);
+    c.cola[0].t -= dt * (env.velEntreno ?? 1) * (DEFU[c.cola[0].tipo].vuela ? env.aire?.entreno ?? 1 : 1);
     if (c.cola[0].t <= 0) {
       const { tipo } = c.cola.shift()!;
       crear(c, tipo, 'rey', env.cuartel.x + (Math.random() - 0.5) * 2, env.cuartel.y + 2.5);
