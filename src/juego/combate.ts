@@ -165,6 +165,8 @@ export interface Unidad {
   xp?: number;
   /** v0.99.4: enemigo de horda con clan (hordas.ts) y segundos congelado (clan de la Escarcha) */
   var?: number; frio?: number;
+  /** v0.99.5: efecto de su oficial y su formación (mando.ts): ataque, defensa y velocidad */
+  fa?: number; fd?: number; fv?: number;
 }
 export interface Proyectil { x: number; y: number; tx: number; ty: number; t: number; dur: number; lanza?: boolean; veneno?: boolean; rayo?: boolean }
 export interface Combate {
@@ -383,7 +385,7 @@ function mover(u: { x: number; y: number }, tx: number, ty: number, vel: number,
 
 function danio(atac: Unidad, obj: TipoU | 'rey') {
   const d = DEFU[atac.tipo];
-  return d.ataque * (atac.var !== undefined ? HO.factorAtaque(HO.variante(atac.var), atac.vida / vidaMax(atac)) : atac.mult ?? 1) * (obj !== 'rey' && d.fuerte?.includes(obj) ? 1.6 : 1) * (atac.bando === 'rey' ? bonoRey * bonoRango(atac).ataque * (d.distancia ? bonoDist : 1) * (d.vuela ? aire.ataque : 1) : 1);
+  return (atac.fa ?? 1) * d.ataque * (atac.var !== undefined ? HO.factorAtaque(HO.variante(atac.var), atac.vida / vidaMax(atac)) : atac.mult ?? 1) * (obj !== 'rey' && d.fuerte?.includes(obj) ? 1.6 : 1) * (atac.bando === 'rey' ? bonoRey * bonoRango(atac).ataque * (d.distancia ? bonoDist : 1) * (d.vuela ? aire.ataque : 1) : 1);
 }
 
 /** ¿Puede `a` elegir a `b` como objetivo? */
@@ -397,6 +399,7 @@ function hostiles(a: Bando, b: Unidad) {
 /** Aplica daño. Las bestias salvajes no mueren: al bajar del 25 % quedan agotadas. */
 function herir(u: Unidad, dmg: number, sucesos: Suceso[], distancia = false) {
   if (u.var !== undefined) dmg *= HO.factorDanoRecibido(HO.variante(u.var), distancia);
+  if (u.fd) dmg /= u.fd;
   if (u.bando === 'salvaje') {
     if (u.agotada! > 0) return;
     const min = vidaMax(u) * 0.25;
@@ -640,6 +643,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (!d.vuela && env.tipoEn && env.tipoEn(u.x, u.y) === T.RIO && !esVado(u.x, u.y) && !env.puente?.(u.x, u.y)) lento *= 0.4;
     if (u.var !== undefined) lento *= HO.factorVel(HO.variante(u.var));
     if (u.frio) lento *= 0.55; // congelado por la Escarcha
+    if (u.fv) lento *= u.fv; // formación
     const enemigoAPie = u.bando !== 'rey' && !d.vuela && !!env.cerrado, d0 = Math.hypot(tx - u.x, ty - u.y);
     const anda = vuelaLibre ? mover(u, tx, ty, d.vel * corriendo * lento, dt, vuelo) : moverConRuta(u, tx, ty, d.vel * corriendo * lento, dt, enemigoAPie ? pisaEnemigo : transitable);
     if (anda) u.paso += dt * d.vel * lento;

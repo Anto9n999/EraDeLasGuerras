@@ -65,6 +65,7 @@
     <button id="b-caminos" class="acc" data-test="caminos" hidden><img alt="" /><span>Caminos</span><kbd>K</kbd></button>
     <button id="b-orden" class="acc" data-test="orden" hidden><img alt="" /><span>Tropas: te siguen</span><kbd>G</kbd></button>
     <button id="b-tactico" class="acc" data-test="tactico" hidden title="Modo táctico: selecciona tropas (clic o recuadro) y haz clic donde ir o en un enemigo para atacarlo"><img alt="" /><span>Táctico</span><kbd>Z</kbd></button>
+    <button id="b-mando" class="acc" data-test="mando" hidden title="Cadena de mando: nombra oficiales, forma compañías, elige formación y mándalas a un punto del mapa"><img alt="" /><span>Mando</span></button>
     <button id="b-rey" class="acc" data-test="ir-rey"><img alt="" /><span>Ir al Rey</span><kbd>C</kbd></button>
     <button id="b-ciudadania" class="acc" data-test="ciudadania"><img alt="" /><span>Ciudadanos</span><kbd>N</kbd></button>
     <button id="b-mochila" class="acc" data-test="mochila"><img alt="" /><span>Mochila</span><kbd>U</kbd></button>
@@ -203,6 +204,13 @@
       <h2>Mochila del Rey</h2>
       <div id="mochila-cuerpo"></div>
       <div class="fila"><button id="b-cerrar-mochila" class="primario">Cerrar · U</button></div>
+    </div>
+  </div>
+  <div id="dlg-mando" class="dlg" hidden>
+    <div class="caja reinos mando-caja">
+      <h2>Cadena de mando</h2>
+      <div id="mando-cuerpo"></div>
+      <div class="fila"><button id="b-cerrar-mando" class="primario">Cerrar</button></div>
     </div>
   </div>
   <div id="dlg-fin" class="dlg" hidden>

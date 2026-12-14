@@ -52,6 +52,8 @@ export interface Compania {
   miembros: number[]; formacion: IdFormacion;
   /** a dónde va (centro de la formación) y hacia dónde mira (radianes) */
   destino?: { x: number; y: number }; ang: number;
+  /** escolta al Rey: la formación le sigue a donde vaya */
+  escolta?: boolean;
 }
 export interface Mando { companias: Compania[]; sig: number }
 export const nuevo = (): Mando => ({ companias: [], sig: 1 });
@@ -88,6 +90,12 @@ export function limpiar(m: Mando, vivo: (id: number) => boolean) {
   for (const c of m.companias) c.miembros = c.miembros.filter(vivo);
 }
 export const companiaDe = (m: Mando, id: number) => m.companias.find((c) => c.miembros.includes(id)) ?? null;
+/** El rango siguiente (para ascender); el almirante no asciende. */
+export function siguiente(r: IdRango): Rango | null {
+  if (r === 'almirante' || r === 'mariscal') return null;
+  const i = RANGOS.findIndex((x) => x.id === r);
+  return RANGOS[i + 1]?.id === 'almirante' ? null : RANGOS[i + 1] ?? null;
+}
 /** Ascender: cambia el rango (más tropas, más formaciones). */
 export function ascender(c: Compania, a: IdRango) { c.rango = a; if (!rango(a).formaciones.includes(c.formacion)) c.formacion = rango(a).formaciones[0]; }
 
@@ -128,6 +136,9 @@ export function posiciones(f: IdFormacion, n: number, cx: number, cy: number, an
       break;
     }
   }
+  // el centro de la formación queda en el punto marcado (no la punta)
+  const ma = loc.reduce((a, q) => a + q[0], 0) / Math.max(1, loc.length), ml = loc.reduce((a, q) => a + q[1], 0) / Math.max(1, loc.length);
+  for (const q of loc) { q[0] -= ma; q[1] -= ml; }
   // de (adelante, lado) a coordenadas del mundo
   const fx = Math.cos(ang), fy = Math.sin(ang), lx = -fy, ly = fx;
   return loc.map(([a, l]) => [cx + (a * fx + l * lx) * sep, cy + (a * fy + l * ly) * sep]);

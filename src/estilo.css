@@ -951,3 +951,24 @@ body.sin-anim #rec-pac.peligro { animation: none; }
 .fin-partida .fin-motivo { color: #ffb4a0; font-weight: 600; text-align: center; }
 #horda .clan-sig { font-size: 12px; white-space: nowrap; }
 #horda .clan-sig { color: #ffcf9a; }
+/* v0.99.5 cadena de mando */
+.mando-caja { width: min(860px, 94vw); max-height: 88vh; overflow-y: auto; }
+.mando-caja h3 { color: var(--latón); margin: 10px 0 6px; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
+.mando-caja img { image-rendering: pixelated; }
+.mando-caja .rangos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.mando-caja .rango { display: grid; grid-template-columns: 48px 1fr; grid-template-rows: auto auto; column-gap: 6px; text-align: left; align-items: center; padding: 6px; }
+.mando-caja .rango .ins { grid-row: span 3; width: 48px; height: 48px; }
+.mando-caja .rango small { font-size: 11px; color: var(--tenue); line-height: 1.25; }
+.mando-caja .rango small.mal { color: #ff9a7a; grid-column: 2; }
+.mando-caja .rango:disabled { opacity: 0.6; }
+.mando-caja .compania { border: 1px solid var(--col); border-left: 6px solid var(--col); border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; background: rgba(0, 0, 0, 0.18); }
+.mando-caja .cp-cab { display: flex; gap: 8px; align-items: center; }
+.mando-caja .cp-cab .ins { width: 48px; height: 48px; }
+.mando-caja .cp-cab small { color: var(--tenue); }
+.mando-caja .formas { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.mando-caja .form { display: flex; flex-direction: column; align-items: center; padding: 3px; width: 64px; }
+.mando-caja .form img { width: 48px; height: 48px; }
+.mando-caja .form small { font-size: 10px; line-height: 1.1; text-align: center; }
+.mando-caja .form.activa { outline: 2px solid #ffd479; background: rgba(255, 212, 121, 0.15); }
+.mando-caja .form:disabled { opacity: 0.35; }
+.mando-caja .cp-acc { flex-wrap: wrap; gap: 4px; justify-content: flex-start; }

@@ -85,6 +85,8 @@ import * as DR from './juego/diario';
 import * as PT from './juego/peticiones';
 import * as PB from './juego/pueblo';
 import * as HO from './juego/hordas';
+import * as MD from './juego/mando';
+import * as IN from './render/insignias';
 import * as BL from './juego/balance';
 import * as RC from './juego/recados';
 import * as VC from './juego/vecindario';
@@ -149,6 +151,7 @@ const estado = {
   peticiones: PT.nuevo(),
   pueblo: PB.nuevo(),
   cronica: HO.nuevaCronica(),
+  mando: MD.nuevo(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
   imperios: IM.nuevosImperios(),
@@ -246,6 +249,7 @@ function cargar(d: Datos | null) {
     estado.peticiones = PT.normalizar(d.peticiones);
     estado.pueblo = PB.normalizar(d.pueblo);
     estado.cronica = HO.normalizarCronica(d.cronica);
+    estado.mando = MD.normalizar(d.mando);
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
     if (d.talados) M.cargarTalados(d.talados);
@@ -269,7 +273,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
+  return { v: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -1385,6 +1389,7 @@ addEventListener('keydown', (e) => {
   }
   if (!$('dlg-ciudadania').hidden) { if (e.code === 'Escape' || (e.code === 'KeyN' && !escribiendo())) cerrarCiudadania(); return; }
   if (!$('dlg-fin').hidden) return; // fin de la partida: solo vale el botón
+  if (!$('dlg-mando').hidden) { if (e.code === 'Escape') $('dlg-mando').hidden = true; return; }
   if (!$('dlg-diario').hidden) { if (e.code === 'Escape') $('dlg-diario').hidden = true; return; }
   if (!document.getElementById('cofre-abrir')?.hidden && document.getElementById('cofre-abrir')) { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); (document.querySelector('#cofre-abrir button') as HTMLButtonElement | null)?.click(); } return; }
   if (!$('dlg-mochila').hidden) { if (e.code === 'Escape' || (e.code === 'KeyU' && !escribiendo())) cerrarMochila(); return; }
@@ -1425,6 +1430,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyL' && !escribiendo()) { abrirLibro(ctxLibro); return; }
   if (e.code === 'KeyC' || e.code === 'Home') irAlRey();
   if (e.code === 'Escape' && pintandoCamino) { alternarCaminos(false); return; }
+  if (e.code === 'Escape' && moviendoCompania !== null) { moviendoCompania = null; avisar('Orden cancelada.'); return; }
   if (e.code === 'Escape' && tactico) { if (selTropas.size) { selTropas.clear(); avisar('Selección vacía. Esc otra vez para salir del modo táctico.'); } else alternarTactico(false); return; }
   if (e.code === 'Escape') { if (eligiendoSitio) elegirSitio(false); else if (colocando) colocando = null; else { seleccionar(null); cerrarMenu(); } }
   if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomObjetivo = Math.min(S_MAX, zoomObjetivo * 1.4);
@@ -3142,6 +3148,13 @@ canvas.addEventListener('pointerdown', (e) => {
     arrastre = null;
     return;
   }
+  // v0.99.5: eligiendo a dónde va una compañía (clic = ir ahí en formación; derecho = cancelar)
+  if (moviendoCompania !== null && punteros.size === 1 && !colocando && !enInicio) {
+    if (e.button === 2) { moviendoCompania = null; avisar('Orden cancelada.'); }
+    else if (raton) destinoCompania(raton);
+    arrastre = null;
+    return;
+  }
   // v0.40 MODO TÁCTICO: clic/recuadro selecciona tropas; clic en el suelo o en un enemigo da la orden (derecho = orden directa)
   if (tactico && punteros.size === 1 && !colocando && !enInicio && !pintandoCamino) {
     if (e.button === 2) { ordenTactica(raton, false); arrastre = null; return; }
@@ -3616,6 +3629,8 @@ function actualizarBotones() {
   $('b-caminos').classList.toggle('activo', pintandoCamino);
   $('b-orden').querySelector('span')!.textContent = estado.mil.unidades.some((u) => u.orden) ? 'Tropas: con órdenes' : estado.mil.orden === 'seguir' ? 'Tropas: te siguen' : 'Tropas: defienden';
   $('b-tactico').hidden = $('b-orden').hidden;
+  $('b-mando').hidden = $('b-orden').hidden;
+  $('b-mando').classList.toggle('activo', moviendoCompania !== null);
   $('b-tactico').classList.toggle('activo', tactico);
   $('recursos').hidden = !c;
   $('horda').hidden = !c;
@@ -3630,6 +3645,7 @@ function iconosAcciones() {
   pon('b-construir', spriteEd.casa.toDataURL());
   pon('b-orden', spriteU.lancero[0].toDataURL());
   pon('b-tactico', spriteU.espadachin[0].toDataURL());
+  pon('b-mando', IN.insignia('capitan', 2).toDataURL());
   pon('b-rey', spritesRey[0][0].toDataURL());
   pon('b-corona', iconoCorona);
   pon('b-imperios', spriteCastillo[7].toDataURL());
@@ -3675,6 +3691,8 @@ $('b-espada').addEventListener('pointerdown', (e) => { e.preventDefault(); ataca
 $('b-hacha').addEventListener('pointerdown', (e) => { e.preventDefault(); hachazo(); });
 $('b-orden').onclick = () => cambiarOrden();
 $('b-tactico').onclick = () => alternarTactico();
+$('b-mando').onclick = () => abrirMando();
+$('b-cerrar-mando').onclick = () => { $('dlg-mando').hidden = true; A.sonar('menu-cerrar'); };
 $('b-ayuda').onclick = () => abrirAyuda();
 const ctxLibro = { descubierto: () => estado.descubierto, sonar: (n: string) => A.sonar(n as never) };
 iniciarLibro(ctxLibro);
@@ -5494,6 +5512,7 @@ function actualizarCombate(dt: number) {
   const cuartel = eco.edificios.find((b) => b.tipo === dondeSale && E.activo(b)) ?? eco.edificios.find((b) => (b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje') && E.activo(b));
   suministrar(dt);
   MU.reparar(estado.eco, dt); // v0.68: los albañiles arreglan los muros que nadie golpea
+  aplicarMando(dt);
   const antesJ = new Map<number, Unidad>(); for (const u of estado.mil.unidades) antesJ.set(u.id, { ...u }); // v0.94: para ver golpes y bajas
   const reyAntesJ = estado.mil.rey.vida;
   const sucesos = C.actualizarCombate(estado.mil, {
@@ -5635,6 +5654,176 @@ function actualizarCombate(dt: number) {
   pintarEjercito();
 }
 
+// ---------------- v0.99.5: cadena de mando (oficiales, compañías y formaciones) ----------------
+let moviendoCompania: number | null = null, escoltaT = 0, firmaMando = '';
+const tropaPropia = (u: Unidad) => u.bando === 'rey' && u.vida > 0 && !u.capturada;
+const miembrosDe = (c: MD.Compania) => c.miembros.map((id) => estado.mil.unidades.find((u) => u.id === id)).filter((u): u is Unidad => !!u && tropaPropia(u));
+const centroDe = (us: Unidad[]) => ({ x: us.reduce((a, u) => a + u.x, 0) / Math.max(1, us.length), y: us.reduce((a, u) => a + u.y, 0) / Math.max(1, us.length) });
+/** Cada fotograma: quita los caídos, pone a cada soldado el efecto de su oficial y mueve las escoltas con el Rey. */
+function aplicarMando(dt: number) {
+  const md = estado.mando, vivos = new Set(estado.mil.unidades.filter(tropaPropia).map((u) => u.id));
+  MD.limpiar(md, (id) => vivos.has(id));
+  for (const u of estado.mil.unidades) if (u.bando === 'rey') { delete u.fa; delete u.fd; delete u.fv; }
+  for (const c of md.companias) {
+    const ef = MD.efecto(c);
+    for (const u of miembrosDe(c)) { u.fa = ef.ataque; u.fd = ef.defensa; u.fv = ef.vel; }
+  }
+  escoltaT -= dt;
+  if (escoltaT <= 0) {
+    escoltaT = 0.8;
+    const r = estado.rey;
+    for (const c of md.companias) if (c.escolta && c.miembros.length) {
+      // la escolta forma detrás del Rey, mirando hacia donde va
+      const us = miembrosDe(c), ce = centroDe(us), ang = MD.rumbo(ce, r, c.ang), d = 2 + Math.sqrt(us.length) * 0.6;
+      if (!c.destino || Math.hypot(c.destino.x - (r.x - Math.cos(ang) * d), c.destino.y - (r.y - Math.sin(ang) * d)) > 1.5) formar(c, r.x - Math.cos(ang) * d, r.y - Math.sin(ang) * d, ang);
+    }
+  }
+}
+/** Pone a la compañía en formación con el centro en (x, y): a cada puesto va el soldado libre más cercano. */
+function formar(c: MD.Compania, x: number, y: number, ang?: number) {
+  const us = miembrosDe(c);
+  if (!us.length) return 0;
+  const ce = centroDe(us);
+  c.ang = ang ?? MD.rumbo(ce, { x, y }, c.ang);
+  c.destino = { x, y };
+  // los de cuerpo a cuerpo delante y los tiradores detrás: en la lista, primero los que no disparan
+  const orden = [...us].sort((a, b) => +!!C.DEFU[a.tipo].distancia - +!!C.DEFU[b.tipo].distancia);
+  const puestos = MD.posiciones(c.formacion, orden.length, x, y, c.ang, c.formacion === 'dispersa' ? 1.2 : 1.15);
+  const libres = new Set(orden);
+  for (let i = 0; i < puestos.length; i++) {
+    const [px, py] = puestos[i];
+    // primero se respeta «delante los de cuerpo a cuerpo»; entre los del mismo tipo, el más cercano
+    const quiere = !!C.DEFU[orden[i].tipo].distancia;
+    let mejor: Unidad | null = null, md = Infinity;
+    for (const u of libres) { if (!!C.DEFU[u.tipo].distancia !== quiere) continue; const d = Math.hypot(u.x - px, u.y - py); if (d < md) { md = d; mejor = u; } }
+    if (!mejor) mejor = [...libres][0];
+    libres.delete(mejor);
+    mejor.orden = transitable(px, py) ? { x: px, y: py } : { x, y };
+    delete mejor.foco; delete mejor.ruta;
+  }
+  return us.length;
+}
+function destinoCompania(p: { x: number; y: number }) {
+  const c = estado.mando.companias.find((x) => x.id === moviendoCompania);
+  moviendoCompania = null;
+  if (!c) return;
+  const malo = C.enemigoEn(estado.mil, p.x, p.y);
+  c.escolta = false;
+  if (malo) { C.ordenarAtacar(estado.mil, c.miembros, malo.id); avisar(`⚔ ${c.nombre}: ¡a por él!`, 'bien'); }
+  else { const n = formar(c, p.x, p.y); avisar(`🚩 ${MD.rango(c.rango).nombre} ${c.oficial}: «¡${c.nombre}, en ${MD.FORMACIONES[c.formacion].nombre.toLowerCase()}, adelante!» (${n} soldados)`, 'bien'); }
+  marcaOrden = { x: p.x, y: p.y, hasta: performance.now() + 1200, ataque: !!malo };
+  A.sonar('objetivo', 0.5); firmaMando = ''; guardar();
+}
+/** Banderín de cada compañía sobre su oficial, destino marcado y, al elegir destino, la formación fantasma bajo el ratón. */
+function dibujarMando() {
+  const s = cam.s;
+  if (s < 5) return;
+  estado.mando.companias.forEach((c, ci) => {
+    const us = miembrosDe(c);
+    if (!us.length) return;
+    const of = us[0], [x, y] = aPantalla(cam, of.x, of.y), col = IN.COLOR_COMPANIA[ci % IN.COLOR_COMPANIA.length];
+    const k = s / TS, ondea = Math.sin(performance.now() / 250 + ci) * k;
+    ctx.fillStyle = '#3a2a1a'; ctx.fillRect(Math.round(x + 5 * k), Math.round(y - 24 * k), Math.max(1, Math.round(k)), Math.round(20 * k));
+    ctx.fillStyle = col; ctx.fillRect(Math.round(x + 6 * k), Math.round(y - 24 * k + ondea * 0.3), Math.round(8 * k), Math.round(5 * k));
+    const ins = IN.insignia(c.rango, 1);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(ins, Math.round(x + 6 * k), Math.round(y - 32 * k), Math.round(8 * k), Math.round(8 * k));
+    if (c.destino && !c.escolta && us.some((u) => u.orden && Math.hypot(u.x - u.orden.x, u.y - u.orden.y) > 1)) {
+      const [dx, dy] = aPantalla(cam, c.destino.x, c.destino.y);
+      ctx.strokeStyle = col; ctx.globalAlpha = 0.5; ctx.setLineDash([4 * dpr, 4 * dpr]); ctx.lineWidth = Math.max(1, dpr);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(dx, dy); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      ctx.fillStyle = col; ctx.fillRect(Math.round(dx), Math.round(dy - 12 * k), Math.round(6 * k), Math.round(4 * k));
+      ctx.fillStyle = '#3a2a1a'; ctx.fillRect(Math.round(dx), Math.round(dy - 12 * k), Math.max(1, Math.round(k)), Math.round(12 * k));
+    }
+  });
+  const c = estado.mando.companias.find((x) => x.id === moviendoCompania), r = casillaRaton();
+  if (c && r) {
+    const us = miembrosDe(c), ce = centroDe(us), p = { x: r.x + 0.5, y: r.y + 0.5 };
+    const pts = MD.posiciones(c.formacion, us.length, p.x, p.y, MD.rumbo(ce, p, c.ang), 1.15);
+    ctx.fillStyle = 'rgba(255,230,120,0.55)';
+    for (const [px, py] of pts) { const [sx, sy] = aPantalla(cam, px, py); ctx.beginPath(); ctx.ellipse(sx, sy, s * 0.28, s * 0.14, 0, 0, Math.PI * 2); ctx.fill(); }
+  }
+}
+function abrirMando() { if (!estado.ciudad) return avisar('Funda tu ciudad para tener un ejército con oficiales.'); firmaMando = ''; pintarMando(); $('dlg-mando').hidden = false; A.sonar('menu-abrir'); }
+const tieneEd = (t: 'cuartel' | 'academia' | 'puerto') => estado.eco.edificios.some((b) => b.tipo === t && E.activo(b));
+function pintarMando() {
+  const md = estado.mando, c = estado.ciudad, oro = estado.eco.rec.oro;
+  const libres = estado.mil.unidades.filter((u) => tropaPropia(u) && !MD.companiaDe(md, u.id)).length;
+  const firma = JSON.stringify([md, libres, Math.floor(oro / 20), selTropas.size, c?.nivel]);
+  if (firma === firmaMando) return;
+  firmaMando = firma;
+  const img = (cv: HTMLCanvasElement, cls = '') => `<img class="${cls}" src="${cv.toDataURL()}" alt="">`;
+  const comps = md.companias.map((cp, ci) => {
+    const r = MD.rango(cp.rango), ef = MD.efecto(cp), n = miembrosDe(cp).length, sig = MD.siguiente(cp.rango);
+    const forms = MD.ORDEN_FORMACIONES.map((f) => {
+      const ok = r.formaciones.includes(f), fm = MD.FORMACIONES[f];
+      return `<button class="form${cp.formacion === f ? ' activa' : ''}" ${ok ? '' : 'disabled'} data-form="${f}" data-comp="${cp.id}" title="${fm.nombre}: ${fm.desc}${ok ? '' : ' (un oficial de más rango la conoce)'}">${img(IN.diagrama(f, 2))}<small>${fm.nombre}</small></button>`;
+    }).join('');
+    return `<div class="compania" style="--col:${IN.COLOR_COMPANIA[ci % IN.COLOR_COMPANIA.length]}">
+      <div class="cp-cab">${img(IN.insignia(cp.rango, 3), 'ins')}<div><b>${cp.nombre}</b><br><small>${r.nombre} ${cp.oficial} · ${n}/${r.mando} soldados · ataque ×${ef.ataque.toFixed(2)} · defensa ×${ef.defensa.toFixed(2)}${ef.vel !== 1 ? ` · marcha ×${ef.vel.toFixed(2)}` : ''}${cp.escolta ? ' · <i>escolta al Rey</i>' : ''}</small></div></div>
+      <div class="formas">${forms}</div>
+      <div class="fila cp-acc">
+        <button class="mini primario" data-mover="${cp.id}" ${n ? '' : 'disabled'}>Mover a…</button>
+        <button class="mini" data-escolta="${cp.id}" ${n ? '' : 'disabled'}>${cp.escolta ? 'Dejar de escoltar' : 'Escoltar al Rey'}</button>
+        <button class="mini" data-libre="${cp.id}">Romper filas</button>
+        <button class="mini" data-reclutar="${cp.id}" ${libres && n < r.mando ? '' : 'disabled'} title="Suma tropas sin compañía hasta llenarla">Reclutar (+${Math.min(libres, r.mando - n)})</button>
+        ${sig ? `<button class="mini" data-ascender="${cp.id}" ${MD.motivoNoNombrar({ ...sig, coste: { oro: sig.coste.oro - r.coste.oro } }, c?.nivel ?? 1, tieneEd, oro) ? 'disabled' : ''} title="${sig.nombre}: manda ${sig.mando}, +${Math.round(sig.bono * 100)} %, ${sig.formaciones.length} formaciones">Ascender a ${sig.nombre} (${sig.coste.oro - r.coste.oro} oro)</button>` : ''}
+        <button class="mini" data-disolver="${cp.id}">Disolver</button>
+      </div></div>`;
+  }).join('');
+  const rangos = MD.RANGOS.map((r) => {
+    const no = MD.motivoNoNombrar(r, c?.nivel ?? 1, tieneEd, oro);
+    const coste = `${r.coste.oro} oro${r.coste.comida ? ` · ${r.coste.comida} comida` : ''}${r.coste.hierro ? ` · ${r.coste.hierro} hierro` : ''}`;
+    return `<button class="rango" data-nombrar="${r.id}" ${no ? 'disabled' : ''} title="${r.desc}${no ? `\n🔒 ${no}` : ''}">${img(IN.insignia(r.id, 3), 'ins')}<b>${r.nombre}</b><small>manda ${r.mando} · +${Math.round(r.bono * 100)} %<br>${coste}</small>${no ? `<small class="mal">${no}</small>` : ''}</button>`;
+  }).join('');
+  $('mando-cuerpo').innerHTML = `<p class="dato">Tropas sin compañía: <b>${libres}</b>${selTropas.size ? ` · seleccionadas en modo táctico: <b>${selTropas.size}</b> (el nuevo oficial manda a esas)` : ''}. Elige un oficial: se queda con las tropas más cercanas al Rey que no tengan compañía.</p>
+    <h3>Nombrar oficial</h3><div class="rangos">${rangos}</div>
+    <h3>Compañías</h3>${comps || '<p class="nota">Aún no tienes compañías. Nombra un sargento para empezar.</p>'}`;
+}
+$('dlg-mando').addEventListener('click', (e) => {
+  const t = (e.target as HTMLElement).closest<HTMLElement>('button');
+  if (!t || (t as HTMLButtonElement).disabled) return;
+  const md = estado.mando, cp = (k: string) => md.companias.find((x) => x.id === +t.dataset[k]!)!;
+  if (t.dataset.nombrar) {
+    const r = MD.rango(t.dataset.nombrar as MD.IdRango), no = MD.motivoNoNombrar(r, estado.ciudad?.nivel ?? 1, tieneEd, estado.eco.rec.oro);
+    if (no) return avisar(no, 'mal');
+    if ((r.coste.comida ?? 0) > estado.eco.rec.comida || (r.coste.hierro ?? 0) > estado.eco.rec.hierro) return avisar(`Te falta ${(r.coste.comida ?? 0) > estado.eco.rec.comida ? 'comida' : 'hierro'}.`, 'mal');
+    const rey = estado.rey;
+    const ids = selTropas.size ? [...selTropas] : estado.mil.unidades.filter((u) => tropaPropia(u) && !MD.companiaDe(md, u.id)).sort((a, b) => Math.hypot(a.x - rey.x, a.y - rey.y) - Math.hypot(b.x - rey.x, b.y - rey.y)).map((u) => u.id);
+    if (!ids.length) return avisar('No hay tropas libres: entrena soldados en el cuartel o rompe filas de otra compañía.', 'mal');
+    estado.eco.rec.oro -= r.coste.oro; estado.eco.rec.comida -= r.coste.comida ?? 0; estado.eco.rec.hierro -= r.coste.hierro ?? 0;
+    const nueva = MD.crear(md, r.id, ids);
+    const ce = centroDe(miembrosDe(nueva)); formar(nueva, ce.x, ce.y, -Math.PI / 2);
+    avisar(`⚜ ${r.nombre} ${nueva.oficial} toma el mando de ${nueva.nombre} (${nueva.miembros.length} soldados).`, 'bien');
+    A.tintineo('subir'); JG.confeti(ce.x, ce.y - 1, 20);
+  } else if (t.dataset.form) {
+    const c = cp('comp'); c.formacion = t.dataset.form as MD.IdFormacion;
+    if (c.destino) formar(c, c.destino.x, c.destino.y, c.ang);
+    A.sonar('clic', 0.6);
+  } else if (t.dataset.mover) {
+    moviendoCompania = +t.dataset.mover; $('dlg-mando').hidden = true;
+    avisar('🚩 Haz clic en el mapa donde quieras a la compañía (sobre un enemigo = atacarlo). Clic derecho o Esc = cancelar.');
+  } else if (t.dataset.escolta) {
+    const c = cp('escolta'); c.escolta = !c.escolta; if (!c.escolta) { C.quitarOrdenes(estado.mil, c.miembros); delete c.destino; } escoltaT = 0;
+  } else if (t.dataset.libre) {
+    const c = cp('libre'); c.escolta = false; delete c.destino; C.quitarOrdenes(estado.mil, c.miembros); avisar(`${c.nombre} rompe filas: vuelven a seguir al Rey.`);
+  } else if (t.dataset.reclutar) {
+    const c = cp('reclutar'), r = MD.rango(c.rango), rey = estado.rey;
+    const nuevos = estado.mil.unidades.filter((u) => tropaPropia(u) && !MD.companiaDe(md, u.id)).sort((a, b) => Math.hypot(a.x - rey.x, a.y - rey.y) - Math.hypot(b.x - rey.x, b.y - rey.y)).slice(0, r.mando - c.miembros.length);
+    c.miembros.push(...nuevos.map((u) => u.id));
+    if (c.destino) formar(c, c.destino.x, c.destino.y, c.ang);
+  } else if (t.dataset.ascender) {
+    const c = cp('ascender'), sig = MD.siguiente(c.rango)!, r = MD.rango(c.rango), precio = sig.coste.oro - r.coste.oro;
+    const no = MD.motivoNoNombrar({ ...sig, coste: { oro: precio } }, estado.ciudad?.nivel ?? 1, tieneEd, estado.eco.rec.oro);
+    if (no) return avisar(no, 'mal');
+    estado.eco.rec.oro -= precio; MD.ascender(c, sig.id);
+    avisar(`⭐ ${c.oficial} asciende a ${sig.nombre}: ya manda ${sig.mando} soldados y conoce ${sig.formaciones.length} formaciones.`, 'bien'); A.tintineo('subir');
+  } else if (t.dataset.disolver) {
+    const c = cp('disolver'); C.quitarOrdenes(estado.mil, c.miembros); md.companias = md.companias.filter((x) => x !== c);
+    avisar(`${c.nombre} se disuelve. ${c.oficial} vuelve a casa.`);
+  } else return;
+  firmaMando = ''; pintarMando(); guardar();
+});
+
 // ---------------- v0.40: modo táctico ----------------
 let tactico = false;
 const selTropas = new Set<number>();
@@ -5669,6 +5858,7 @@ function ordenTactica(p: { x: number; y: number } | null, puedeElegir: boolean, 
 }
 /** Recuadro de selección, marca de la última orden y banderines de las posiciones ordenadas. */
 function dibujarTactica() {
+  dibujarMando();
   if (!tactico && !marcaOrden) return;
   const s = cam.s;
   if (tactico) for (const u of estado.mil.unidades) {
@@ -7262,7 +7452,7 @@ function hud() {
   $('i-altura').textContent = `· alt. ${M.nivelEn(r.x, r.y)}${M.esMeseta(r.x, r.y) ? ' · meseta' : M.esCanon(r.x, r.y) ? ' · cañón' : ''} · ${CL.NOMBRE_ESTACION[CL.estacionDe(Date.now())]} ${Math.floor(CL.horaDe(Date.now()))} h · ${CL.NOMBRE_TIEMPO[tiempoRey]}${gActual ? ` · ${gActual.ev.icono} ${gActual.ev.nombre} (${Math.ceil((gActual.hasta - Date.now()) / 60000)} min)` : ''}`;
   $('i-altura').title = 'Altura, estación, hora del día y tiempo que hace donde está tu Rey (las estaciones cambian las cosechas; la lluvia y la nieve frenan al andar)';
   pintarRecursos();
-  marcarBotonDiario(); if (!$('dlg-diario').hidden) pintarDiario();
+  marcarBotonDiario(); if (!$('dlg-diario').hidden) pintarDiario(); if (!$('dlg-mando').hidden) pintarMando();
   pintarRed();
   pintarReinos();
   pintarMenu();
