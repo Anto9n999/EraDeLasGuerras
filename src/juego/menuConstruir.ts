@@ -12,6 +12,7 @@ export const APARTADOS: Apartado[] = [
     { id: 'gobierno', nombre: 'Gobierno', desc: 'Leyes, trono y relaciones con otros reinos.', eds: ['ayuntamiento', 'trono', 'embajada', 'gremio'] },
     { id: 'ocio', nombre: 'Ocio', desc: 'Plazas, teatros y tabernas: ánimo y menos revueltas.', eds: ['plaza', 'parque', 'fuente', 'taberna', 'teatro', 'banos'] },
     { id: 'fe', nombre: 'Fe y comida', desc: 'Templos y despensas.', eds: ['templo', 'despensa'] },
+    { id: 'luces', nombre: 'Luces y adornos', desc: 'Farolas y estatuas: calles seguras de noche y vecinos orgullosos.', eds: ['farola', 'estatua'] },
   ] },
   { id: 'recursos', nombre: 'Recursos', icono: '🌾', desc: 'Comida, madera, piedra y minerales.', subs: [
     { id: 'comida', nombre: 'Comida', desc: 'Granjas y pesca.', eds: ['granja', 'pesqueria'] },

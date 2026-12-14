@@ -1,4 +1,5 @@
 /** v1.4: incendios, delincuencia y salud de la ciudad (lógica pura). Bomberos, policía y hospitales mejoran con la era. */
+import * as LU from './luces';
 import * as E from './economia';
 import { valorEra } from './mejorasEra';
 
@@ -42,7 +43,7 @@ export function riesgoSalud(e: E.Economia, aguaOk: boolean) {
 }
 /** Descontento: sube el riesgo de delincuencia. `animo` 0-100. */
 export function riesgoCrimen(e: E.Economia, animo: number) {
-  return Math.max(0, Math.min(100, 8 + e.poblacion * 0.8 + (50 - animo) * 1.2 - 18 * potencia(e, 'comisaria')));
+  return Math.max(0, Math.min(100, 8 + e.poblacion * 0.8 + (50 - animo) * 1.2 - 18 * potencia(e, 'comisaria') - LU.menosCrimen(e))); // v0.99.11: calles iluminadas
 }
 /** Efectos para la economía: producción (enfermos, fuegos), ánimo (delitos, enfermos, fuegos). */
 export function efectos(em: Emergencias) {

@@ -149,6 +149,9 @@ export function espadazo(c: Combate, rey: { x: number; y: number }, dir: number,
 let bonoRey = 1;
 let reduccionRey = 1;
 let bonoDist = 1, armadura = 1, aire = { ataque: 1, armadura: 1, entreno: 1 }, antiaereo = 1;
+/** v0.99.11: daño de las torres contra un enemigo a oscuras de noche (= luces.ts OSCURIDAD_TORRES). */
+export const OSCURIDAD = 0.7;
+let aOscuras: (u: Unidad) => number = () => 1;
 
 export interface Unidad {
   /** v0.68: s que lleva sin acercarse a su objetivo (un muro le cierra el paso) */
@@ -322,6 +325,9 @@ export interface Entorno {
   aire?: { ataque: number; armadura: number; entreno: number };
   /** v0.99.10: tecnología Defensa antiaérea (×daño de torres y ballestas a los que vuelan) y Fosos hondos (×tiempo de trepa) */
   antiaereo?: number;
+  /** v0.99.11: de noche las torres apuntan mal a los enemigos a oscuras (fuera de la luz de farolas y edificios) */
+  noche?: boolean;
+  iluminado?: (x: number, y: number) => boolean;
   trepaExtra?: number;
   cuartel: { x: number; y: number } | null;
   transitable: (x: number, y: number) => boolean;
@@ -431,7 +437,7 @@ function herir(u: Unidad, dmg: number, sucesos: Suceso[], distancia = false) {
 export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[] {
   bonoRey = env.bonoAtaque ?? 1;
   reduccionRey = env.reduccionRey ?? 1;
-  bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1; aire = env.aire ?? { ataque: 1, armadura: 1, entreno: 1 }; antiaereo = env.antiaereo ?? 1;
+  bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1; aire = env.aire ?? { ataque: 1, armadura: 1, entreno: 1 }; antiaereo = env.antiaereo ?? 1; { const il = env.iluminado; aOscuras = env.noche && il ? (u) => (il(u.x, u.y) ? 1 : OSCURIDAD) : () => 1; }
   presupuestoRutas = 6;
   const sucesos: Suceso[] = [];
   const { rey, ciudad, transitable } = env;
@@ -762,7 +768,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       let obj: Unidad | null = null;
       for (const e of c.unidades) if (hostiles('rey', e) && dist(e, t) < 16 + t.nivel && (!obj || vidaMax(e) > vidaMax(obj))) obj = e;
       if (obj) {
-        herir(obj, 40 * (1 + 0.5 * (t.nivel - 1)) * bonoRey * valorEra('ballesta', t.era ?? 1) * (DEFU[obj.tipo].vuela ? antiaereo : 1), sucesos, true);
+        herir(obj, 40 * (1 + 0.5 * (t.nivel - 1)) * bonoRey * valorEra('ballesta', t.era ?? 1) * (DEFU[obj.tipo].vuela ? antiaereo : 1) * aOscuras(obj), sucesos, true);
         c.proyectiles.push({ x: t.x, y: t.y - 1.6, tx: obj.x, ty: obj.y - 0.5, t: 0, dur: dist(obj, t) / 20, lanza: true });
         torreCd.set(k, 3.5);
       } else torreCd.set(k, 0);
@@ -782,7 +788,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       }
       torreCd.set(k, 1.8);
     } else if (mejor) {
-      herir(mejor, (t.canon ? 26 : 8) * (1 + 0.5 * (t.nivel - 1)) * bonoRey * danoTorre(eraT) * (DEFU[mejor.tipo].vuela ? antiaereo : 1), sucesos, true);
+      herir(mejor, (t.canon ? 26 : 8) * (1 + 0.5 * (t.nivel - 1)) * bonoRey * danoTorre(eraT) * (DEFU[mejor.tipo].vuela ? antiaereo : 1) * aOscuras(mejor), sucesos, true);
       c.proyectiles.push({ x: t.x, y: t.y - 2.2, tx: mejor.x, ty: mejor.y - 0.5, t: 0, dur: dm / 14, lanza: !t.canon });
       torreCd.set(k, t.canon ? 2.6 : 1.2);
     } else torreCd.set(k, 0);

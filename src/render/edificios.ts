@@ -205,6 +205,8 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     R(ctx, O, 24, 26, 7, 3); R(ctx, '#7fb0c8', 25, 27, 5, 1); R(ctx, '#c4c9d0', 29, 26, 2, 1); // pescado
   },
   cochera(ctx) { COCHERA_DIB[0](ctx); },
+  farola(ctx) { FAROLA_DIB[0](ctx); },
+  estatua(ctx) { ESTATUA_DIB[0](ctx); },
   bomberos(ctx) { BOMBEROS_DIB[0](ctx); },
   mina_yac(ctx) { MINAYAC_DIB[0](ctx); },
   colonia(ctx) { COLONIA_DIB[0](ctx); },
@@ -882,7 +884,68 @@ const COLONIA_DIB: Dib[] = [
   (ctx) => { sombra(ctx, 2, 31, 30); muro(ctx, 4, 10, 26, 21, '#b05a3a', '#7e3a24'); tejado(ctx, 2, 4, 30, 7, '#4a4e5a', '#6a6e7a', O); R(ctx, O, 23, 0, 5, 9); R(ctx, '#5a5e6a', 24, 0, 3, 8); R(ctx, 'rgba(240,240,240,0.6)', 23, -1, 5, 3); puerta(ctx, 15, 24, 4, 7); R(ctx, '#f2c230', 7, 16, 4, 4); R(ctx, '#f2c230', 23, 16, 4, 4); },
   (ctx) => { sombra(ctx, 2, 31, 30); R(ctx, O, 7, 14, 20, 17); R(ctx, '#8e96a4', 8, 15, 18, 15); R(ctx, O, 12, 4, 10, 12); R(ctx, '#aab2bd', 13, 5, 8, 10); R(ctx, O, 16, -1, 2, 6); R(ctx, '#7fe0ff', 16, -1, 2, 3); R(ctx, '#7fe0ff', 10, 20, 3, 6); R(ctx, '#7fe0ff', 21, 20, 3, 6); R(ctx, '#c47aff', 14, 9, 6, 2); puerta(ctx, 15, 25, 4, 6); },
 ];
+/** v0.99.11: farola y estatua, distintas en cada era (alumbran y alegran más). Base: un trozo de empedrado pisable. */
+const losa = (ctx: Ctx, c: string, cL: string) => { sombra(ctx, 6, 36, 22); R(ctx, O, 6, 30, 22, 7); R(ctx, c, 7, 31, 20, 5); for (const x of [9, 14, 19, 24]) R(ctx, cL, x, 32, 3, 1); };
+const FAROLA_DIB: Dib[] = [
+  (ctx) => { // antorcha de brea
+    losa(ctx, '#8a7a62', '#a8977a');
+    for (const [x, y] of [[10, 31], [20, 32]] as const) { R(ctx, O, x, y, 5, 4); R(ctx, '#9a9088', x + 1, y + 1, 3, 2); }
+    R(ctx, O, 15, 12, 4, 22); R(ctx, '#7d5230', 16, 13, 2, 21); R(ctx, '#5a3a22', 16, 20, 2, 1); R(ctx, '#5a3a22', 16, 27, 2, 1);
+    R(ctx, O, 14, 9, 6, 5); R(ctx, '#3a2a1a', 15, 10, 4, 3); // brea
+    R(ctx, '#e2614f', 14, 3, 6, 7); R(ctx, '#f2a03a', 15, 2, 4, 7); R(ctx, '#ffe08a', 16, 4, 2, 4); R(ctx, '#ffffff', 16, 6, 1, 1);
+  },
+  (ctx) => { // farol de aceite
+    losa(ctx, '#9a8f80', '#b8ad9a');
+    R(ctx, O, 15, 10, 4, 24); R(ctx, '#7d5230', 16, 11, 2, 23); R(ctx, O, 13, 32, 8, 3); R(ctx, '#5a3a22', 14, 33, 6, 1);
+    R(ctx, O, 17, 8, 8, 2); R(ctx, '#4a4a52', 18, 8, 6, 1); // brazo de hierro
+    R(ctx, O, 20, 9, 7, 9); R(ctx, '#f2d46a', 21, 11, 5, 6); R(ctx, '#c8901c', 23, 11, 1, 6); R(ctx, O, 19, 8, 9, 2); R(ctx, '#4a4a52', 22, 6, 3, 2);
+  },
+  (ctx) => { // farola de gas
+    losa(ctx, '#7e7a76', '#a09a92');
+    R(ctx, O, 13, 30, 8, 5); R(ctx, '#3a3a44', 14, 31, 6, 3);
+    R(ctx, O, 15, 12, 4, 19); R(ctx, '#3a3a44', 16, 13, 2, 18); R(ctx, '#5a5a66', 16, 18, 1, 8);
+    R(ctx, O, 12, 4, 10, 10); R(ctx, '#ffe8a0', 13, 6, 8, 7); R(ctx, '#fff6d0', 15, 7, 3, 4); R(ctx, '#3a3a44', 16, 6, 1, 7);
+    R(ctx, O, 11, 2, 12, 3); R(ctx, '#3a3a44', 12, 3, 10, 1); R(ctx, O, 16, 0, 2, 2);
+  },
+  (ctx) => { // farola de arco de carbón: dos globos, latón
+    losa(ctx, '#6a6a70', '#8e8e96');
+    R(ctx, O, 12, 29, 10, 6); R(ctx, '#2a2a30', 13, 30, 8, 4); R(ctx, '#c8901c', 13, 30, 8, 1);
+    R(ctx, O, 15, 8, 4, 22); R(ctx, '#2a2a30', 16, 9, 2, 21); R(ctx, '#c8901c', 16, 16, 2, 1); R(ctx, '#c8901c', 16, 23, 2, 1);
+    R(ctx, O, 7, 7, 20, 2); R(ctx, '#2a2a30', 8, 7, 18, 1);
+    for (const x of [5, 22]) { R(ctx, O, x, 8, 7, 8); R(ctx, '#fff6e0', x + 1, 9, 5, 6); R(ctx, '#ffffff', x + 2, 10, 2, 2); R(ctx, '#c8901c', x + 1, 8, 5, 1); }
+    R(ctx, O, 15, 3, 4, 5); R(ctx, '#c8901c', 16, 4, 2, 3);
+  },
+  (ctx) => { // farol de éter: latón con el éter azul dentro del cristal
+    losa(ctx, '#5a4636', '#7a6450');
+    R(ctx, O, 12, 29, 10, 6); R(ctx, '#c8901c', 13, 30, 8, 4); R(ctx, '#f0c050', 13, 30, 8, 1);
+    R(ctx, O, 15, 11, 4, 19); R(ctx, '#c8901c', 16, 12, 2, 18); R(ctx, '#8a5a24', 17, 12, 1, 18);
+    R(ctx, O, 11, 2, 12, 11); R(ctx, '#c8901c', 12, 3, 10, 9); R(ctx, '#3ab0e8', 13, 4, 8, 7); R(ctx, '#9ae8ff', 15, 5, 3, 4); R(ctx, '#c8901c', 16, 4, 1, 7);
+    R(ctx, O, 10, 1, 14, 2); R(ctx, '#f0c050', 11, 1, 12, 1); engranaje(ctx, 21, 20, 2, '#c8901c');
+  },
+];
+const pedestal = (ctx: Ctx, c: string, cL: string, cO: string) => { losa(ctx, '#8a7f70', '#a89c8a'); R(ctx, O, 10, 24, 14, 11); R(ctx, c, 11, 25, 12, 9); R(ctx, cL, 11, 25, 12, 1); R(ctx, cO, 11, 32, 12, 2); };
+/** Figura del Rey: corona, cabeza, capa y espada. */
+const reyFigura = (ctx: Ctx, cuerpo: string, luz: string, corona: string) => {
+  R(ctx, O, 12, 9, 10, 16); R(ctx, cuerpo, 13, 10, 8, 14); R(ctx, luz, 13, 10, 2, 14);
+  R(ctx, O, 14, 3, 6, 7); R(ctx, cuerpo, 15, 4, 4, 5); R(ctx, luz, 15, 4, 1, 5);
+  R(ctx, corona, 14, 1, 6, 2); R(ctx, corona, 14, 0, 1, 1); R(ctx, corona, 16, 0, 2, 1); R(ctx, corona, 19, 0, 1, 1);
+  R(ctx, O, 22, 6, 3, 15); R(ctx, luz, 23, 7, 1, 13); R(ctx, O, 21, 18, 5, 2);
+};
+const ESTATUA_DIB: Dib[] = [
+  (ctx) => { // tótem de piedra tallada
+    losa(ctx, '#8a7a62', '#a8977a');
+    R(ctx, O, 11, 4, 12, 31); R(ctx, '#9a9088', 12, 5, 10, 29); R(ctx, '#b8ad9a', 12, 5, 2, 29);
+    R(ctx, O, 14, 8, 2, 2); R(ctx, O, 18, 8, 2, 2); R(ctx, O, 15, 12, 4, 1); R(ctx, '#d94a3a', 14, 16, 6, 2); R(ctx, O, 14, 21, 2, 2); R(ctx, O, 18, 21, 2, 2); R(ctx, O, 15, 25, 4, 1);
+    R(ctx, O, 7, 6, 5, 3); R(ctx, '#7d5230', 8, 7, 3, 1); R(ctx, O, 22, 6, 5, 3); R(ctx, '#7d5230', 23, 7, 3, 1); // alas de escamas
+    R(ctx, '#f2c230', 15, 2, 4, 2);
+  },
+  (ctx) => { pedestal(ctx, '#c8c0b0', '#e8e4dc', '#9a9288'); reyFigura(ctx, '#e8e4dc', '#ffffff', '#f2c230'); },
+  (ctx) => { pedestal(ctx, '#8e96a4', '#aab2bd', '#6a727e'); reyFigura(ctx, '#a8743e', '#d8a060', '#f2c230'); R(ctx, O, 3, 26, 7, 9); R(ctx, '#6a727e', 4, 27, 5, 7); R(ctx, O, 5, 20, 3, 7); R(ctx, '#4a4a52', 6, 21, 1, 6); R(ctx, 'rgba(240,240,240,0.7)', 4, 16, 5, 4); },
+  (ctx) => { pedestal(ctx, '#5a5e6a', '#7a8090', '#3a3e48'); R(ctx, '#c8901c', 13, 28, 8, 3); reyFigura(ctx, '#4a5058', '#8a929e', '#d8b040'); R(ctx, O, 6, 12, 3, 20); R(ctx, '#d8432e', 7, 13, 6, 6); R(ctx, '#2a2a30', 7, 12, 1, 20); },
+  (ctx) => { pedestal(ctx, '#c8901c', '#f0c050', '#8a5a24'); reyFigura(ctx, '#d8a040', '#ffe08a', '#3ab0e8'); R(ctx, '#3ab0e8', 13, 27, 8, 4); R(ctx, '#9ae8ff', 15, 28, 3, 2); engranaje(ctx, 8, 30, 2, '#c8901c'); engranaje(ctx, 26, 30, 2, '#c8901c'); },
+];
 const ERA_DIB: Record<TipoMejorable, Dib[]> = {
+  farola: FAROLA_DIB, estatua: ESTATUA_DIB,
   // v0.50
   puesto: [
     (ctx) => { sombra(ctx, 6, 36, 22); for (const x of [9, 22]) { R(ctx, O, x, 12, 3, 24); R(ctx, '#7d5230', x + 1, 13, 1, 23); } R(ctx, O, 9, 22, 16, 2); R(ctx, '#9a6b3c', 10, 22, 14, 1);
