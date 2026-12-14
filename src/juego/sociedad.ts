@@ -1,4 +1,5 @@
 /** v1.4: ánimo de los vecinos, horarios, revueltas y religiones (lógica pura). */
+import { animo as animoDistritos } from './distritos';
 import * as E from './economia';
 import { valorEra } from './mejorasEra';
 import { horasTrabajo, type Horario, HORARIO_INI, cuenta, bloques } from './vida';
@@ -127,6 +128,7 @@ export function causas(s: Sociedad, e: E.Economia): Causa[] {
     if (tz > 1) c.push({ texto: `Duermen a trozos (${tz} veces)`, valor: -(tz - 1) * 5 });
   }
   if ((e.rec.comida ?? 0) <= 0 && pob > 0) c.push({ texto: '¡Pasan hambre!', valor: -30 });
+  if (e.distritos?.length) c.push(...animoDistritos(e)); // v0.77
   const agua = capacidadAgua(e);
   if (pob > agua) c.push({ texto: `Falta agua (${agua}/${pob}): construye fuentes`, valor: -Math.min(20, Math.round(((pob - agua) / pob) * 25)) });
   else if (pob > 0) c.push({ texto: 'Tienen agua cerca', valor: 3 });

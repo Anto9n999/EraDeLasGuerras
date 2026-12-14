@@ -3,6 +3,7 @@
 // necesidades cubiertas sube de categoría poco a poco (Choza → Mansión): caben más vecinos y pagan más impuestos.
 // Si pierde servicios, baja. Lógica pura (sin DOM).
 import type { Economia, Edificio, TipoEd } from './economia';
+import { extraConfort, extraImpuesto } from './distritos';
 
 export type Necesidad = 'comida' | 'agua' | 'fe' | 'ocio';
 export const NECESIDADES: { id: Necesidad; nombre: string; tipos: TipoEd[]; radio: number }[] = [
@@ -27,7 +28,7 @@ export function cubiertas(e: Economia, b: Edificio): Record<Necesidad, boolean> 
   for (const n of NECESIDADES) r[n.id] = e.edificios.some((s) => listo(s) && n.tipos.includes(s.tipo) && Math.hypot(s.x - b.x, s.y - b.y) <= n.radio);
   return r;
 }
-export const objetivo = (e: Economia, b: Edificio) => Object.values(cubiertas(e, b)).filter(Boolean).length;
+export const objetivo = (e: Economia, b: Edificio) => Math.min(4, Object.values(cubiertas(e, b)).filter(Boolean).length + (e.distritos?.length ? extraConfort(e, b) : 0)); // v0.77: barrio tranquilo
 /** Categoría actual (entera) de una casa. Las casas antiguas sin dato empiezan como Casa humilde. */
 export const categoria = (b: Edificio) => Math.max(0, Math.min(4, Math.floor(b.confort ?? 1)));
 
@@ -48,6 +49,6 @@ export const viviendaExtra = (e: Economia) => e.edificios.reduce((a, b) => a + (
 /** Impuestos de más (fracción), media ponderada por nivel de las casas. */
 export function impuestosExtra(e: Economia) {
   let n = 0, s = 0;
-  for (const b of e.edificios) if (b.tipo === 'casa' && listo(b)) { n += b.nivel; s += EXTRA_IMPUESTOS[categoria(b)] * b.nivel; }
+  for (const b of e.edificios) if (b.tipo === 'casa' && listo(b)) { n += b.nivel; s += (EXTRA_IMPUESTOS[categoria(b)] + (e.distritos?.length ? extraImpuesto(e, b) : 0)) * b.nivel; }
   return n ? s / n : 0;
 }

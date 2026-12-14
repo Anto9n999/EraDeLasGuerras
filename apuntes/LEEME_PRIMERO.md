@@ -21,6 +21,8 @@ El historial completo de versiones está en `git log` y en `apuntes/FASES.md`: a
 - Nunca secretos en el repo. El código/cuenta de admin está en `apuntes/ADMIN.md` **solo en el PC** (no en git).
 
 ## Decisiones ya tomadas (no volver a preguntar)
+- Minas (respuesta 14-12): la colonia minera funciona como una MINICIUDAD: hay que llevar colonos, tropas y recursos; y una
+  línea de transporte colonia↔metrópoli, optimizada: la colonia sobrevive con lo justo y lo demás va a la metrópoli.
 - De Cities Skylines NO quiere zonas que construyen solas (v0.72 deshecha): quiere transporte público tematizado (caballos, reptiles,
   vapor) y que la gestión eficiente de carreteras importe.
 **Era del Éter = steampunk mejorado, NUNCA futurista** (nada de neón, hologramas, drones ni cristales flotantes): más latón,
@@ -69,6 +71,8 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.77 distritos (`src/juego/distritos.ts`: `Economia.distritos` {nombre, normas, casillas}; `b.normaProd` lo pone `E.simular`;
+  ganchos en mantenimiento (desgaste), confort (objetivo e impuestos), sociedad (ánimo) y main `sinCocheTotal` (peatonal); trazo 'distrito') ·
 - v0.76 varias líneas (`Economia.lineas: number[][]`, `LN.lineasDe` migra `paradas`; `servicio().lineas[i]` {activa, motivo, ruta};
   transbordo = paradas a ≤1 casilla; main: `lineaSel`, botones `data-linea`, `dibujarLinea` por línea con `COLORES_LINEA`) ·
 - v0.75 transportes a escala (`ESCALA_VEHICULO = 1.75` en main; regla: todo vehículo nuevo a escala de personas, animales y casas) ·
@@ -108,8 +112,8 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   menús enteros en móvil · v0.46 foso, gremio, gabinete, laboratorio · v0.45 nada sale de la nada · v0.43 niebla de guerra.
 
 ## SIGUIENTE (mapa mental sin ✓)
-Ciudad (pedido 14-12, Going Medieval / Kingdoms Reborn / Cities Skylines):
-distritos con normas propias · PvP: incursión, gremios, capital de alianza, zonas en
+MINAS (pedido 14-12, PRIORITARIO): colonia minera = miniciudad (llevar colonos, tropas y recursos) + línea de transporte
+colonia↔metrópoli que se abastecen mutuamente: la colonia se queda lo justo para sobrevivir y el resto va a la metrópoli · PvP: incursión, gremios, capital de alianza, zonas en
 disputa, maravillas del mundo · Rey: tercera persona, diplomacia en persona · Eras: Arcano, Aviación · Dirigibles de carga ·
 Expedición minera con tropas · Técnico: interés por zona, escalado · (Anti-trampas y lanzamiento v1.0: solo cuando lo diga el usuario.)
 Sin probar en navegador: viaje completo de transportistas al almacén, vecinos rodeando un acantilado real, horas de sueño/fiesta.

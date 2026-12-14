@@ -42,6 +42,7 @@ import * as D from './juego/diplomacia';
 import * as K from './juego/caminos';
 import * as MU from './juego/muros';
 import * as LN from './juego/lineas';
+import * as DI from './juego/distritos';
 import * as CF from './juego/confort';
 import { nombreOfensivo, nombreSustituto } from './red/moderacion';
 import type { Relacion, AccionDip } from './juego/diplomacia';
@@ -1415,7 +1416,9 @@ async function sincronizarSemilla() {
 // ---------------- Caminos, tráfico y ciudadanos ----------------
 let pintandoCamino = false;
 /** v0.68: qué pinta la herramienta: camino, tramo de muro o puerta. */
-let trazo: 'camino' | 'calzada' | 'parada' | MU.Clase = 'camino';
+let trazo: 'camino' | 'calzada' | 'parada' | 'distrito' | MU.Clase = 'camino';
+/** v0.77: distrito que se pinta. */
+let distritoSel = 0;
 const hayParada = (x: number, y: number) => LN.lineasDe(estado.eco).some((l) => l.includes(K.clave(x, y)));
 let servicioLinea: LN.Servicio | null = null;
 /** v0.76: línea en la que se ponen las paradas. */
@@ -1434,8 +1437,13 @@ function barraTrazo() {
   const botones = ls.map((l, i) => `<button class="bt mini${i === lineaSel ? ' activo' : ''}" data-linea="${i}" style="border-color:${LN.COLORES_LINEA[i]}"><i style="display:inline-block;width:9px;height:9px;background:${LN.COLORES_LINEA[i]};margin-right:3px"></i>${i + 1}</button>`).join('')
     + (ls.length < LN.MAX_LINEAS && (!ls.length || ls[ls.length - 1].length) ? '<button class="bt mini" data-linea="nueva">＋ Nueva línea</button>' : '');
   const linea = `${botones}<br>Línea ${lineaSel + 1}: ${np} paradas · ${LN.numVehiculos(np)} × ${vh.nombre} (${vh.plazas} plazas)${el ? (el.activa ? ' · funciona' : ` · <b class="neg">${el.motivo}</b>`) : ''} · Todas: ${sl?.activa ? `<b>${sl.total}</b> viajeros de ${sl.capacidad} posibles · ${sl.viajeros.size} edificios servidos` : `<b class="neg">${sl?.motivo ?? 'sin paradas'}</b>`}`;
-  const txt = trazo === 'parada' ? `🚏 Parada · ${cs(LN.COSTE_PARADA)} · toca un camino (o una parada para quitarla) · ${linea}` : trazo === 'calzada' ? `Calzada principal · ${cs(K.COSTE_CALZADA)} sobre un camino · ${String(K.CAP_CALZADA).replace(".", ",")}× tráfico y más rápida${trafico}` : trazo === 'camino' ? `Camino · ${cs(K.COSTE_CAMINO)} por casilla${trafico}` : `${MU.nombreMuro(era, trazo)} · ${cs(MU.costeMuro(era, trazo))} · aguanta ${MU.vidaMax(era, trazo)}`;
-  const firma = trazo + '|' + lineaSel + '|' + txt;
+  const ds = estado.eco.distritos ?? [];
+  distritoSel = Math.min(distritoSel, Math.max(0, ds.length - 1));
+  const dsel = ds[distritoSel];
+  const distrito = `${ds.map((d, i) => `<button class="bt mini${i === distritoSel ? ' activo' : ''}" data-distrito="${i}" style="border-color:${DI.COLORES_DISTRITO[i]}"><i style="display:inline-block;width:9px;height:9px;background:${DI.COLORES_DISTRITO[i]};margin-right:3px"></i>${esc(d.nombre)}</button>`).join('')}${ds.length < DI.MAX_DISTRITOS ? '<button class="bt mini" data-distrito="nuevo">＋ Nuevo distrito</button>' : ''}`
+    + (dsel ? `<br><b>${esc(dsel.nombre)}</b> · ${dsel.casillas.length} casillas · normas (máx. ${DI.MAX_NORMAS}): ${DI.IDS_NORMAS.map((n) => `<button class="bt mini${dsel.normas.includes(n) ? ' activo' : ''}" data-norma="${n}" title="${esc(DI.NORMAS[n].desc)}">${DI.NORMAS[n].nombre}</button>`).join('')}<br><small>${dsel.normas.map((n) => `${DI.NORMAS[n].nombre}: ${DI.NORMAS[n].desc}`).join(' · ') || 'Sin normas: elige hasta 2 (pasa el ratón por encima para ver qué hacen).'}</small>` : '<br>Crea un distrito y píntalo arrastrando sobre el mapa.');
+  const txt = trazo === 'distrito' ? `🗺 Distritos · gratis · arrastra para pintar el distrito elegido (sobre él, lo borra) · ${distrito}` : trazo === 'parada' ? `🚏 Parada · ${cs(LN.COSTE_PARADA)} · toca un camino (o una parada para quitarla) · ${linea}` : trazo === 'calzada' ? `Calzada principal · ${cs(K.COSTE_CALZADA)} sobre un camino · ${String(K.CAP_CALZADA).replace(".", ",")}× tráfico y más rápida${trafico}` : trazo === 'camino' ? `Camino · ${cs(K.COSTE_CAMINO)} por casilla${trafico}` : `${MU.nombreMuro(era, trazo)} · ${cs(MU.costeMuro(era, trazo))} · aguanta ${MU.vidaMax(era, trazo)}`;
+  const firma = trazo + '|' + lineaSel + '|' + distritoSel + '|' + txt;
   if (b.dataset.f === firma) return;
   b.dataset.f = firma;
   b.querySelectorAll<HTMLElement>('[data-trazo]').forEach((x) => x.classList.toggle('activo', x.dataset.trazo === trazo));
@@ -1481,6 +1489,36 @@ function ponerCamino(x: number, y: number) {
   return true;
 }
 /** v0.73: convierte un camino en calzada principal (si no hay camino, lo pone primero). */
+/** v0.77: pinta una casilla del distrito elegido (dentro del territorio, con un margen). */
+function pintarDistrito(x: number, y: number) {
+  const c = estado.ciudad;
+  if (!c || Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) > c.radio + 2) return false;
+  return DI.pintar(estado.eco, distritoSel, x, y);
+}
+/** v0.77: los distritos: casillas teñidas con su color (con la herramienta abierta) y su nombre en el centro. */
+function dibujarDistritos(nombres = false) {
+  const ds = estado.eco.distritos;
+  if (!ds?.length || cam.s < 3) return;
+  const s = cam.s, ver = pintandoCamino && trazo === 'distrito';
+  ds.forEach((d, i) => {
+    if (!d.casillas.length) return;
+    let sx = 0, sy = 0;
+    const col = DI.COLORES_DISTRITO[i], set = new Set(d.casillas);
+    for (const k of d.casillas) {
+      const [x, y] = K.deClave(k); sx += x; sy += y;
+      if (nombres || (!ver && s < 6)) continue;
+      const [px, py] = aPantalla(cam, x, y);
+      if (px < -s || py < -s || px > cam.W + s || py > cam.H + s) continue;
+      if (ver) { ctx.globalAlpha = 0.28; ctx.fillStyle = col; ctx.fillRect(px, py, s, s); ctx.globalAlpha = 1; }
+      ctx.fillStyle = col; const w = Math.max(1, s / 10); // borde del distrito
+      if (!set.has(K.clave(x, y - 1))) ctx.fillRect(px, py, s, w);
+      if (!set.has(K.clave(x, y + 1))) ctx.fillRect(px, py + s - w, s, w);
+      if (!set.has(K.clave(x - 1, y))) ctx.fillRect(px, py, w, s);
+      if (!set.has(K.clave(x + 1, y))) ctx.fillRect(px + s - w, py, w, s);
+    }
+    if (nombres && s <= 40) rotulo(d.nombre, ...aPantalla(cam, sx / d.casillas.length + 0.5, sy / d.casillas.length + 0.5), Math.max(11, Math.min(16, s * 0.6)), col);
+  });
+}
 function ponerCalzada(x: number, y: number, avisa: boolean) {
   if (hayCalzada(x, y)) return false;
   if (!hayCamino(x, y)) {
@@ -1920,17 +1958,23 @@ function alternarCaminos(si?: boolean) {
   actualizarBotones();
 }
 /** Recalcula conexiones y tráfico (cada 2 s o al cambiar algo) y lo aplica a la producción. */
+/** v0.74/v0.77: viajeros que no usan los caminos: los del transporte público y los de las calles peatonales. */
+function sinCocheTotal(sl: LN.Servicio) {
+  const m = new Map<number, number>(sl.activa ? sl.viajeros : []);
+  if (estado.eco.distritos?.length) for (const b of estado.eco.edificios) { const v = K.viajeros(b), n = DI.aPie(estado.eco, b, v); if (n) m.set(b.id, Math.min(v, (m.get(b.id) ?? 0) + n)); }
+  return m;
+}
 function actualizarVial(dt: number) {
   const c = estado.ciudad;
   vialT += dt;
   if (!c) return;
-  const firma = (estado.eco.caminos ?? []).length + '/' + (estado.eco.calzadas ?? []).length + '/' + LN.lineasDe(estado.eco).map((l) => l.join(',')).join(';') + '|' + estado.eco.edificios.map((b) => b.id + ':' + b.nivel + ':' + (b.obra > 0)).join(',') + '|' + E.eraDe(estado.eco);
+  const firma = (estado.eco.caminos ?? []).length + '/' + (estado.eco.calzadas ?? []).length + '/' + LN.lineasDe(estado.eco).map((l) => l.join(',')).join(';') + '/' + (estado.eco.distritos ?? []).map((d) => d.casillas.length + d.normas.join('')).join(';') + '|' + estado.eco.edificios.map((b) => b.id + ':' + b.nivel + ':' + (b.obra > 0)).join(',') + '|' + E.eraDe(estado.eco);
   if (firma === firmaVial && vialT < 2) return;
   vialT = 0;
   firmaVial = firma;
   const cs = caminos();
   servicioLinea = LN.servicio(estado.eco, cs, { x: c.x, y: c.y }); // v0.74: transporte público
-  analisisVial = K.analizar(cs, rectCastillo(c), estado.eco.edificios, E.eraDe(estado.eco), new Set(estado.eco.calzadas ?? []), servicioLinea.activa ? servicioLinea.viajeros : new Map());
+  analisisVial = K.analizar(cs, rectCastillo(c), estado.eco.edificios, E.eraDe(estado.eco), new Set(estado.eco.calzadas ?? []), sinCocheTotal(servicioLinea));
   for (const b of estado.eco.edificios) { b.vial = analisisVial.vial.get(b.id) ?? 1; const n = servicioLinea.viajeros.get(b.id); if (servicioLinea.activa && n) b.vial = LN.vialConLinea(b.vial, b, n); }
   barraTrazo();
   repartirCiudadanos();
@@ -2450,6 +2494,13 @@ canvas.addEventListener('pointerdown', (e) => {
   raton = aMundo(e.clientX, e.clientY);
   if (punteros.size === 1 && pintandoCamino && e.button === 0) {
     const tx = Math.floor(raton.x), ty = Math.floor(raton.y);
+    if (trazo === 'distrito') { // v0.77: pintar distritos
+      if (!estado.eco.distritos?.length) { DI.nuevo(estado.eco); distritoSel = 0; }
+      borrandoCamino = DI.distritoEn(estado.eco, tx, ty) === distritoSel;
+      if (borrandoCamino) DI.borrar(estado.eco, tx, ty); else pintarDistrito(tx, ty);
+      arrastre = null; firmaVial = ''; barraTrazo();
+      return;
+    }
     if (trazo === 'parada') { // v0.74: paradas del transporte público (una por clic)
       const ls = LN.lineasDe(estado.eco), k = K.clave(tx, ty);
       if (!ls.length) ls.push([]);
@@ -2511,6 +2562,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (pintandoCamino && punteros.size === 1 && !arrastre) {
     const tx = Math.floor(raton.x), ty = Math.floor(raton.y);
     if (trazo === 'parada') return;
+    if (trazo === 'distrito') { if (borrandoCamino) { if (DI.distritoEn(estado.eco, tx, ty) === distritoSel) DI.borrar(estado.eco, tx, ty); } else pintarDistrito(tx, ty); firmaVial = ''; return; }
     if (trazo === 'calzada') { if (borrandoCamino) quitarCalzada(tx, ty); else ponerCalzada(tx, ty, false); return; }
     if (trazo !== 'camino') { if (borrandoCamino) MU.quitar(estado.eco, tx, ty); else if (!MU.muroEn(estado.eco, tx, ty) || trazo !== 'muro') ponerMuro(tx, ty, trazo, false); return; }
     if (borrandoCamino) quitarCamino(tx, ty); else ponerCamino(tx, ty);
@@ -2979,6 +3031,10 @@ $('b-caminos').onclick = () => alternarCaminos();
 $('barra-trazo').addEventListener('click', (e) => {
   const t = (e.target as HTMLElement).closest<HTMLElement>('[data-trazo]');
   if (t) { trazo = t.dataset.trazo as typeof trazo; barraTrazo(); A.sonar('menu-abrir'); return; }
+  const di = (e.target as HTMLElement).closest<HTMLElement>('[data-distrito]'); // v0.77: elegir o crear distrito
+  if (di) { if (di.dataset.distrito === 'nuevo') { const i = DI.nuevo(estado.eco); if (i >= 0) distritoSel = i; } else distritoSel = +di.dataset.distrito!; barraTrazo(); A.sonar('menu-abrir'); return; }
+  const no = (e.target as HTMLElement).closest<HTMLElement>('[data-norma]');
+  if (no) { const m = DI.alternarNorma(estado.eco, distritoSel, no.dataset.norma as DI.Norma); if (m) avisar(m, 'mal'); else { A.sonar('menu-abrir'); firmaVial = ''; guardar(); } barraTrazo(); return; }
   const li = (e.target as HTMLElement).closest<HTMLElement>('[data-linea]'); // v0.76: elegir o crear línea
   if (li) { const ls = LN.lineasDe(estado.eco); if (li.dataset.linea === 'nueva') { ls.push([]); lineaSel = ls.length - 1; } else lineaSel = +li.dataset.linea!; firmaVial = ''; barraTrazo(); A.sonar('menu-abrir'); return; }
   if ((e.target as HTMLElement).closest('#bt-salir')) alternarCaminos(false);
@@ -3820,6 +3876,7 @@ function dibujar() {
     ctx.beginPath(); ctx.arc(kx, ky, rc * s, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = asent ? 'rgba(160,230,120,0.06)' : 'rgba(255,200,120,0.05)'; ctx.fill(); ctx.restore();
   }
   if (!c && !enInicio && eligiendoSitio && sitio) dibujarSitioCastillo();
+  dibujarDistritos();
   dibujarCaminos();
   dibujarLinea();
   dibujarMuros();
@@ -3861,6 +3918,7 @@ function dibujar() {
   for (const o of red.lista()) if (o.ciudad && visto(o.vx, o.vy)) objs.push({ y: o.vy, f: () => dibujarOtroRey(o) });
   objs.sort((a, b) => a.y - b.y);
   for (const o of objs) o.f();
+  dibujarDistritos(true); // v0.77: los nombres de los barrios, por encima de los edificios
   pintarNiebla(ctx, cam.x - cam.W / 2 / cam.s, cam.y - cam.H / 2 / cam.s, cam.W / cam.s, cam.H / cam.s, cam.W, cam.H, 0.86);
   dibujarProyectiles();
   dibujarTactica();
