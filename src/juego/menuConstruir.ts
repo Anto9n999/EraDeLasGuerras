@@ -1,0 +1,68 @@
+// v0.99.9 «Menú por apartados». El menú de construir ya no es una lista larguísima: primero se elige un apartado
+// (Ciudad, Recursos, Industria…), dentro un subapartado (Viviendas, Ocio, Minas…) y de ahí salen los edificios.
+// Este árbol es lógica pura (los iconos y el dibujo, en main.ts); el test comprueba que no falta ni sobra ninguno.
+import type { TipoEd } from './economia';
+
+export interface Sub { id: string; nombre: string; desc: string; eds: TipoEd[]; /** acción especial en vez de edificios */ herramienta?: 'muros' | 'caminos' }
+export interface Apartado { id: string; nombre: string; icono: string; desc: string; subs: Sub[] }
+
+export const APARTADOS: Apartado[] = [
+  { id: 'ciudad', nombre: 'Ciudad', icono: '🏠', desc: 'Casas, gobierno, ocio y fe: lo que hace feliz a tu gente.', subs: [
+    { id: 'vivienda', nombre: 'Viviendas', desc: 'Donde viven tus vecinos.', eds: ['casa'] },
+    { id: 'gobierno', nombre: 'Gobierno', desc: 'Leyes, trono y relaciones con otros reinos.', eds: ['ayuntamiento', 'trono', 'embajada', 'gremio'] },
+    { id: 'ocio', nombre: 'Ocio', desc: 'Plazas, teatros y tabernas: ánimo y menos revueltas.', eds: ['plaza', 'parque', 'fuente', 'taberna', 'teatro', 'banos'] },
+    { id: 'fe', nombre: 'Fe y comida', desc: 'Templos y despensas.', eds: ['templo', 'despensa'] },
+  ] },
+  { id: 'recursos', nombre: 'Recursos', icono: '🌾', desc: 'Comida, madera, piedra y minerales.', subs: [
+    { id: 'comida', nombre: 'Comida', desc: 'Granjas y pesca.', eds: ['granja', 'pesqueria'] },
+    { id: 'madera', nombre: 'Madera y piedra', desc: 'Aserraderos y canteras.', eds: ['aserradero', 'cantera'] },
+    { id: 'minas', nombre: 'Minas', desc: 'Hierro, carbón, cobre y vetas.', eds: ['mina', 'mina_carbon', 'mina_cobre', 'mina_yac'] },
+    { id: 'almacen', nombre: 'Almacenes', desc: 'Guardan más y acercan los materiales a las obras.', eds: ['almacen'] },
+  ] },
+  { id: 'industria', nombre: 'Industria', icono: '⚙', desc: 'Talleres, fábricas y éter.', subs: [
+    { id: 'talleres', nombre: 'Talleres', desc: 'Herrerías y fundiciones: armas y metales.', eds: ['herreria', 'forja', 'fundicion', 'latoneria', 'taller'] },
+    { id: 'fabricas', nombre: 'Fábricas', desc: 'Producción a gran escala.', eds: ['fabrica', 'aceria'] },
+    { id: 'eter', nombre: 'Éter', desc: 'La energía de la última era.', eds: ['pozo_eter', 'garaje'] },
+  ] },
+  { id: 'comercio', nombre: 'Comercio y transporte', icono: '💰', desc: 'Mercados, bancos, puertos, trenes y colonias.', subs: [
+    { id: 'comercio', nombre: 'Comercio', desc: 'Compra, venta y oro.', eds: ['mercado', 'banco', 'puerto'] },
+    { id: 'transporte', nombre: 'Transporte', desc: 'Carros, trenes y estaciones.', eds: ['cochera', 'estacion'] },
+    { id: 'caminos', nombre: 'Calles y caminos', desc: 'Todo edificio necesita una calle que llegue al castillo.', eds: [], herramienta: 'caminos' },
+    { id: 'colonias', nombre: 'Colonias', desc: 'Ciudades hijas y puestos lejos de tu territorio.', eds: ['colonia', 'puesto'] },
+  ] },
+  { id: 'servicios', nombre: 'Servicios', icono: '🚒', desc: 'Bomberos, guardia y hospital.', subs: [
+    { id: 'emergencias', nombre: 'Emergencias', desc: 'Incendios, crímenes y enfermedades.', eds: ['bomberos', 'comisaria', 'hospital'] },
+  ] },
+  { id: 'ciencia', nombre: 'Ciencia', icono: '📜', desc: 'Investigar tecnologías y entender el mundo.', subs: [
+    { id: 'saber', nombre: 'Saber', desc: 'Bibliotecas y universidades: investigan tecnologías.', eds: ['biblioteca', 'universidad'] },
+    { id: 'investigacion', nombre: 'Investigación', desc: 'Observatorios, gabinetes y laboratorios.', eds: ['observatorio', 'gabinete', 'laboratorio'] },
+  ] },
+  { id: 'ejercito', nombre: 'Ejército', icono: '⚔', desc: 'Donde se entrenan y arman tus tropas.', subs: [
+    { id: 'cuarteles', nombre: 'Cuarteles', desc: 'Entrenan soldados.', eds: ['cuartel', 'academia', 'campo_tiro', 'hangar'] },
+    { id: 'armeria', nombre: 'Armería', desc: 'Guarda armas y trofeos.', eds: ['arsenal'] },
+  ] },
+  { id: 'defensa', nombre: 'Defensa', icono: '🧱', desc: 'Murallas, fosos y torres: sin ellas, las hordas entran sin freno.', subs: [
+    { id: 'murallas', nombre: 'Murallas por tramos', desc: 'Traza muros, puertas y torreones en línea y confírmalos.', eds: [], herramienta: 'muros' },
+    { id: 'fosos', nombre: 'Fosos y trampas', desc: 'Frenan a los enemigos a pie y a los escaladores.', eds: ['foso', 'trampa', 'muralla'] },
+    { id: 'torres', nombre: 'Torres', desc: 'Disparan a lo que se acerca y derriban globos.', eds: ['torre', 'ballesta', 'canon', 'tesla'] },
+  ] },
+  { id: 'bestias', nombre: 'Bestias', icono: '🐉', desc: 'Criar, domar y montar bestias.', subs: [
+    { id: 'cria', nombre: 'Cría', desc: 'Criaderos, incubadoras y nidos.', eds: ['criadero', 'incubadora', 'nido_dragones'] },
+    { id: 'doma', nombre: 'Doma', desc: 'Domadores, establos y corrales.', eds: ['domador', 'establo', 'corral'] },
+  ] },
+  { id: 'maravillas', nombre: 'Maravillas', icono: '⭐', desc: 'Obras únicas que dan fama a tu reino.', subs: [
+    { id: 'maravillas', nombre: 'Maravillas', desc: 'Fósil gigante, coloso, gran reloj y faro.', eds: ['fosil', 'coloso', 'reloj', 'faro'] },
+  ] },
+];
+
+/** Apartado y subapartado donde está un edificio. */
+export function dondeEsta(t: TipoEd): { ap: Apartado; sub: Sub } | null {
+  for (const ap of APARTADOS) for (const sub of ap.subs) if (sub.eds.includes(t)) return { ap, sub };
+  return null;
+}
+export const apartado = (id: string | null) => APARTADOS.find((a) => a.id === id) ?? null;
+export const sub = (ap: Apartado | null, id: string | null) => ap?.subs.find((s) => s.id === id) ?? null;
+/** Todos los edificios de un apartado. */
+export const edificiosDe = (ap: Apartado) => ap.subs.flatMap((s) => s.eds);
+/** Para el buscador: ¿el nombre (sin tildes ni mayúsculas) contiene el texto? */
+export const normal = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
