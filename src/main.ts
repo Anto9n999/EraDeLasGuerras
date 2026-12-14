@@ -2307,6 +2307,23 @@ function dibujarLinea() {
     }
   });
 }
+// ---------------- v0.84: diplomacia en persona ----------------
+/** ¿Está el Rey (vivo) en la capital de este imperio? */
+const enPersona = (d: IM.ImperioDef) => { const cp = IM.capital(d); return estado.mil.rey.muerto <= 0 && Math.hypot(estado.rey.x - cp.x, estado.rey.y - cp.y) <= IM.DIST_PERSONA; };
+let visitaT = 0, enCapital = '';
+/** Al llegar el Rey a la capital de un imperio conocido: visita de Estado (sube la relación) y aviso para negociar. */
+function visitasDiplomaticas(dt: number) {
+  visitaT += dt;
+  if (visitaT < 1) return;
+  visitaT = 0;
+  const d = imperiosConocidos().find((x) => enPersona(x));
+  if (!d) { enCapital = ''; return; }
+  if (enCapital === d.id) return;
+  enCapital = d.id;
+  const t = IM.visita(d, estado.imperios[d.id], Date.now());
+  avisar(t ?? (d.actitud === 'hostil' ? `⚠ Estás en ${d.capital}, capital de ${d.nombre}: aquí no eres bienvenido.` : `👑 Estás en ${d.capital}: abre Imperios para negociar en persona con ${d.nombre}.`), t ? 'bien' : '');
+  firmaImperios = '';
+}
 // ---------------- v0.80: expediciones mineras con tropas ----------------
 let expSold = 3, expMin = 5;
 /** Soldados a pie que pueden ir de escolta (los más fuertes primero). */
@@ -3925,7 +3942,7 @@ function actualizar(dt: number) {
     const co = estado.eco.edificios.filter((b) => b.tipo === 'cochera' && E.activo(b)).reduce((m, b) => Math.max(m, b.nivel), 0);
     const veh = co ? ME.valorEra('cochera', E.eraDe(estado.eco)) * (1 + 0.25 * (co - 1)) : 1;
     TP.actualizarTransportistas(estado.eco, estado.ciudad, dt, transitable, Math.round(TP.CARGA_T * veh), TP.VEL_T * Math.min(2.5, Math.sqrt(veh)));
-    avanzarCastillo(dt); actualizarCaravanas(dt); actualizarExpediciones(dt);
+    avanzarCastillo(dt); actualizarCaravanas(dt); actualizarExpediciones(dt); visitasDiplomaticas(dt);
     for (const m of MT.mantener(estado.eco, dt)) avisar(m, 'bien'); // v0.53: desgaste y reparaciones
   }
   if (estado.ciudad)
@@ -5094,18 +5111,19 @@ function pintarImperios() {
     }).join('');
   };
   const tarjeta = (d: IM.ImperioDef) => {
-    const r = estado.imperios[d.id], cap = IM.capital(d), dist = Math.round(Math.hypot(cap.x - r0.x, cap.y - r0.y));
+    const r = estado.imperios[d.id], cap = IM.capital(d), dist = Math.round(Math.hypot(cap.x - r0.x, cap.y - r0.y)), pers = enPersona(d);
     const act = IM.actitud(d, r), tregua = r.treguaHasta > ahora ? ` · 🕊 tregua ${Math.ceil((r.treguaHasta - ahora) / 60000)} min` : '';
     const acciones = (['regalo', 'paz', 'comercio', 'alianza', 'tributo', 'romper', 'guerra'] as IM.AccionImp[]).map((a) => {
-      const no = IM.motivoNo(a, d, r, ahora);
+      const no = IM.motivoNo(a, d, r, ahora, pers);
       if (d.actitud === 'hostil' && a !== 'tributo') return '';
       if (no && (a === 'guerra' || a === 'romper' || a === 'tributo' || (a === 'alianza' && r.pacto === 'ninguno') || (a === 'comercio' && r.pacto === 'ninguno'))) return '';
-      const coste = IM.costeAccion(a, d, nv, r), falta = !no && estado.eco.rec.oro < coste ? 'Te falta oro.' : '';
+      const coste = IM.costeAccion(a, d, nv, r, pers), falta = !no && estado.eco.rec.oro < coste ? 'Te falta oro.' : '';
       return `<button class="mini ${no || falta ? '' : 'primario'}" data-imp="${d.id}" data-acc="${a}" ${no || falta ? 'disabled' : ''} title="${no || falta || ''}">${NOMBRE_ACCION[a]}${coste ? ` (${coste} oro)` : ''}</button>`;
     }).join(' ');
     const resp = d.oleadas ? `<div class="nota" style="color:#ff8a70">☠ Responsable de las oleadas que atacan tu ciudad · poder ${Math.round(r.poder)} %. Recházalas para debilitarlo; o págale tributo / pide la paz.</div>` : '';
     return `<div class="carta" style="border-left:4px solid ${d.color}"><div class="quien"><b style="color:${d.color}">${d.nombre}</b> · ${d.vocacion === 'militar' ? '⚔ Militar' : '🪙 Comercial'} · ${EMOJI_ACTITUD[act]}</div>
       <div class="nota">${d.lema} Capital: ${d.capital} (a ${dist} casillas).</div>
+      <div class="nota" style="color:${pers ? '#9fdc7a' : '#c8b896'}">${pers ? '👑 Tu Rey está en su capital: negocias en persona (−40 % de coste, menos espera, piden menos confianza y los regalos cuentan el doble).' : `👑 Ve con el Rey a ${d.capital} (a menos de ${IM.DIST_PERSONA} casillas) para negociar en persona: sale más barato y piden menos confianza.`}</div>
       <div class="nota">${d.actitud === 'hostil' ? 'Siempre hostil' : `Relación <b>${Math.round(r.rel)}</b>`} · ${IM.NOMBRE_PACTO[r.pacto]}${tregua} · Poblados en tu influencia: <b>${IM.poblados_en_influencia(estado.influencia, d.id)}/${IM.poblados(d).length}</b></div>${resp}
       <div class="regalo" style="flex-wrap:wrap;gap:4px">${acciones}<button class="mini" data-imp="${d.id}" data-acc="ver">📍 Ver en el mapa</button></div>${contactos(d, r)}</div>`;
   };
@@ -5138,13 +5156,13 @@ $('dlg-imperios').addEventListener('click', (e) => {
   const d = IM.imperio(b.dataset.imp!), a = b.dataset.acc as IM.AccionImp | 'ver';
   if (a === 'ver') { const cp = IM.capital(d); cerrarImperios(); estado.modo = 'aerea'; cam.x = cp.x; cam.y = cp.y; zoomObjetivo = 1.2; actualizarBotones(); return; }
   if (!estado.ciudad) return avisar('Funda tu ciudad primero.');
-  const r = estado.imperios[d.id], no = IM.motivoNo(a, d, r, Date.now());
+  const pers = enPersona(d), r = estado.imperios[d.id], no = IM.motivoNo(a, d, r, Date.now(), pers);
   if (no) return avisar(no, 'mal');
-  const coste = IM.costeAccion(a, d, E.tierCastillo(estado.ciudad.nivel), r);
+  const coste = IM.costeAccion(a, d, E.tierCastillo(estado.ciudad.nivel), r, pers);
   if (estado.eco.rec.oro < coste) return avisar('Te falta oro.', 'mal');
   estado.eco.rec.oro -= coste;
   A.sonar('botin');
-  avisar(IM.hacer(a, d, r, Date.now()), a === 'romper' ? 'mal' : 'bien');
+  avisar(IM.hacer(a, d, r, Date.now(), pers), a === 'romper' ? 'mal' : 'bien');
   if (a === 'comercio' || a === 'alianza') { const m = SO.hecho(estado.sociedad, { t: 'comerciar' }); if (m) avisar(m, 'mal'); }
   if (a === 'paz') { const m = SO.hecho(estado.sociedad, { t: 'paz' }); if (m) avisar(m, 'mal'); }
   if (a === 'regalo' || a === 'comercio') SO.tratar(estado.sociedad, d.id, a === 'comercio' ? 0.04 : 0.02);

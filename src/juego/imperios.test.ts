@@ -126,3 +126,27 @@ describe('imperios NPC', () => {
     expect(p.imperio).not.toBe('draconis');
   });
 });
+
+describe('diplomacia en persona (v0.84)', () => {
+  const d = I.IMPERIOS.find((x) => x.actitud !== 'hostil' && x.vocacion === 'comercial')!;
+  it('en persona: más barato, menos espera, menos confianza y regalos dobles', () => {
+    const r = I.nuevosImperios()[d.id];
+    expect(I.costeAccion('regalo', d, 1, r, true)).toBe(Math.round(I.costeAccion('regalo', d, 1, r) * I.REBAJA_PERSONA));
+    r.rel = -30;
+    expect(I.motivoNo('paz', d, r, 0)).toMatch(/desprecian/);
+    expect(I.motivoNo('paz', d, r, 0, true)).toBeNull();
+    r.rel = 0; I.hacer('regalo', d, r, 1000, true);
+    expect(r.rel).toBe(24);
+    expect(I.motivoNo('regalo', d, r, 1000 + I.ESPERA.regalo / 2 + 1, true)).toBeNull();
+    expect(I.motivoNo('regalo', d, r, 1000 + I.ESPERA.regalo / 2 + 1)).toMatch(/Espera/);
+  });
+  it('visita de Estado: sube la relación una vez cada media hora; los hostiles no te reciben', () => {
+    const r = I.nuevosImperios()[d.id], antes = r.rel;
+    expect(I.visita(d, r, 1000)).toMatch(/Visita/);
+    expect(r.rel).toBeGreaterThan(antes);
+    expect(I.visita(d, r, 2000)).toBeNull();
+    expect(I.visita(d, r, 1000 + I.VISITA_ESPERA)).toMatch(/Visita/);
+    const h = I.IMPERIOS.find((x) => x.actitud === 'hostil')!;
+    expect(I.visita(h, I.nuevosImperios()[h.id], 0)).toBeNull();
+  });
+});

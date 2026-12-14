@@ -119,7 +119,24 @@ export const NOMBRE_PACTO: Record<Pacto, string> = { ninguno: 'Sin tratado', paz
 export type AccionImp = 'regalo' | 'paz' | 'comercio' | 'alianza' | 'tributo' | 'romper' | 'guerra';
 export const ESPERA: Record<AccionImp, number> = { regalo: 90_000, paz: 300_000, comercio: 120_000, alianza: 300_000, tributo: 60_000, romper: 0, guerra: 0 };
 export const TREGUA_TRIBUTO = 20 * 60_000;
-export function costeAccion(a: AccionImp, d: ImperioDef, nivel: number, r: RelImperio): number {
+/** v0.84: DIPLOMACIA EN PERSONA. Con el Rey a menos de estas casillas de la capital de un imperio, los tratos salen
+ *  más baratos (−40 %), se repiten antes (mitad de espera), piden menos confianza y los regalos cuentan el doble. */
+export const DIST_PERSONA = 12;
+export const REBAJA_PERSONA = 0.6;
+/** Una visita de Estado mejora la relación (una vez cada VISITA_ESPERA). */
+export const VISITA_ESPERA = 30 * 60_000;
+export function visita(d: ImperioDef, r: RelImperio, ahora: number): string | null {
+  if (d.actitud === 'hostil') return null;
+  if (r.ult.visita !== undefined && ahora - r.ult.visita < VISITA_ESPERA) return null;
+  r.ult.visita = ahora;
+  const g = d.vocacion === 'comercial' ? 8 : 6;
+  r.rel = Math.min(100, r.rel + g);
+  return `👑 Visita de Estado a ${d.capital}: ${d.nombre} te recibe en persona (relación +${g}). Aquí los tratos te salen más baratos.`;
+}
+export function costeAccion(a: AccionImp, d: ImperioDef, nivel: number, r: RelImperio, persona = false): number {
+  return Math.round(costeBase(a, d, nivel, r) * (persona ? REBAJA_PERSONA : 1));
+}
+function costeBase(a: AccionImp, d: ImperioDef, nivel: number, r: RelImperio): number {
   switch (a) {
     case 'regalo': return 100 + 60 * nivel;
     case 'paz': return 150 + 50 * nivel;
@@ -131,8 +148,8 @@ export function costeAccion(a: AccionImp, d: ImperioDef, nivel: number, r: RelIm
 }
 const sirve = (r: RelImperio) => r.pacto === 'comercio' || r.pacto === 'alianza';
 /** Por qué no se puede hacer una acción (null = se puede). */
-export function motivoNo(a: AccionImp, d: ImperioDef, r: RelImperio, ahora: number): string | null {
-  const falta = r.ult[a] === undefined ? 0 : r.ult[a] + ESPERA[a] - ahora;
+export function motivoNo(a: AccionImp, d: ImperioDef, r: RelImperio, ahora: number, persona = false): string | null {
+  const falta = r.ult[a] === undefined ? 0 : r.ult[a] + ESPERA[a] * (persona ? 0.5 : 1) - ahora, rebaja = persona ? 15 : 0;
   if (falta > 0 && a !== 'romper') return `Espera ${Math.ceil(falta / 1000)} s para repetirlo.`;
   const siempreHostil = d.actitud === 'hostil' && a !== 'tributo' && a !== 'guerra';
   if (siempreHostil) return `${d.nombre} es hostil por naturaleza: no acepta regalos ni tratados. Solo tributo (o vencerlo).`;
@@ -141,26 +158,26 @@ export function motivoNo(a: AccionImp, d: ImperioDef, r: RelImperio, ahora: numb
     case 'regalo': return r.rel >= 100 ? 'Ya os queréis todo lo que se puede.' : null;
     case 'paz':
       if (r.pacto !== 'ninguno') return 'Ya tenéis un tratado.';
-      return r.rel >= -20 ? null : `Aún os desprecian (relación ${Math.round(r.rel)}): necesitas llegar a -20. Prueba con regalos.`;
+      return r.rel >= -20 - rebaja ? null : `Aún os desprecian (relación ${Math.round(r.rel)}): necesitas llegar a ${-20 - rebaja}. Prueba con regalos${persona ? '' : ' o ve en persona con el Rey'}.`;
     case 'comercio':
       if (sirve(r)) return 'Ya comerciáis.';
       if (r.pacto === 'ninguno') return 'Primero firmad la paz.';
-      return r.rel >= 25 ? null : 'Necesitáis más confianza (relación 25).';
+      return r.rel >= 25 - rebaja ? null : `Necesitáis más confianza (relación ${25 - rebaja}).`;
     case 'alianza':
       if (r.pacto === 'alianza') return 'Ya sois aliados.';
       if (!sirve(r)) return 'Primero abrid una ruta comercial.';
-      return r.rel >= 70 ? null : 'Necesitáis más confianza (relación 70).';
+      return r.rel >= 70 - rebaja ? null : `Necesitáis más confianza (relación ${70 - rebaja}).`;
     case 'tributo':
       return actitud(d, r) === 'hostil' ? null : 'No te amenazan: no hace falta pagar tributo.';
     case 'romper': return r.pacto === 'ninguno' ? 'No hay ningún tratado.' : null;
   }
 }
 /** Aplica una acción (ya pagada). Devuelve el texto del resultado. */
-export function hacer(a: AccionImp, d: ImperioDef, r: RelImperio, ahora: number): string {
+export function hacer(a: AccionImp, d: ImperioDef, r: RelImperio, ahora: number, persona = false): string {
   r.ult[a] = ahora;
   const n = d.nombre;
   switch (a) {
-    case 'regalo': { const g = d.vocacion === 'comercial' ? 12 : 9; r.rel = Math.min(100, r.rel + g); return `${n} acepta tu regalo (relación +${g}).`; }
+    case 'regalo': { const g = (d.vocacion === 'comercial' ? 12 : 9) * (persona ? 2 : 1); r.rel = Math.min(100, r.rel + g); return `${n} acepta tu regalo (relación +${g}).`; }
     case 'paz': r.pacto = 'paz'; r.rel = Math.min(100, r.rel + 5); return `Tratado de paz con ${n}: sus hordas no te atacarán mientras dure.`;
     case 'comercio': r.pacto = 'comercio'; return `Ruta comercial abierta con ${n}: ganarás oro cada minuto.`;
     case 'alianza': r.pacto = 'alianza'; return `¡Alianza con ${n}! Refuerzan tu defensa y el comercio rinde más.`;
