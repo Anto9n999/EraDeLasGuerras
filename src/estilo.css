@@ -827,3 +827,10 @@ body.colocando-ed #b-espada, body.colocando-ed #b-hacha, body.colocando-ed #b-gr
 .horario .hora.ahora { outline: 2px solid #fff4c0; outline-offset: -2px; }
 .pinceles { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 4px 0; font-size: 12px; }
 .pinceles i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; border: 1px solid #000; vertical-align: -1px; }
+/* v0.68: barra de caminos y muros */
+#barra-trazo { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 9; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; padding: 6px 10px; max-width: 94vw; background: linear-gradient(#3a2a1a, #241a10); border: 2px solid #a77a2c; border-radius: 12px; box-shadow: 0 6px 18px #000a; color: var(--tinta); }
+#barra-trazo[hidden] { display: none; }
+#barra-trazo .bt { padding: 6px 10px; border: 2px solid #1a1008; border-radius: 8px; background: #5a4428; color: #fff; font-size: 14px; cursor: pointer; }
+#barra-trazo .bt.activo { background: #c8901c; box-shadow: 0 0 0 2px #fff4c0; }
+#bt-texto { font-size: 13px; min-width: 160px; text-align: center; }
+body.trazando #acciones, body.trazando #joystick, body.trazando #mini-obj { display: none !important; }

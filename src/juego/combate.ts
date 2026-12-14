@@ -144,6 +144,8 @@ let reduccionRey = 1;
 let bonoDist = 1, armadura = 1;
 
 export interface Unidad {
+  /** v0.68: s que lleva sin acercarse a su objetivo (un muro le cierra el paso) */
+  atasco?: number;
   id: number; tipo: TipoU; bando: Bando; x: number; y: number; vida: number; cd: number;
   campamento?: string; horda?: boolean; flip: boolean; paso: number; golpe: number;
   /** v0.52: capturada por el Rey (no deja trofeos) */
@@ -302,6 +304,10 @@ export interface Entorno {
   armadura?: number;
   cuartel: { x: number; y: number } | null;
   transitable: (x: number, y: number) => boolean;
+  /** v0.68: muros a tramos: ¿cierra el paso al enemigo? (muros y puertas) y golpe de un enemigo atascado contra él */
+  cerrado?: (x: number, y: number) => boolean;
+  golpearMuro?: (x: number, y: number, d: number) => void;
+  muroCerca?: (x: number, y: number) => [number, number] | null;
   /** Tipo de casilla (para saber qué bestia anida dónde). Sin él no hay nidos. */
   tipoEn?: (x: number, y: number) => number;
   /** v0.26b: migraciones (primavera y otoño): más bestias en cada nido. */
@@ -404,6 +410,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   presupuestoRutas = 6;
   const sucesos: Suceso[] = [];
   const { rey, ciudad, transitable } = env;
+  const cerrado = env.cerrado, pisaEnemigo = cerrado ? (x: number, y: number) => transitable(x, y) && !cerrado(x, y) : transitable;
   c.nidos ??= {};
   c.reyExtra ??= { vida: 0, ataque: 0 };
   const reyVivo = c.rey.muerto <= 0;
@@ -610,8 +617,16 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (u.bando === 'horda' && !d.vuela) for (const f of env.torres) if (f.foso && Math.abs(u.x - f.x) < 2.2 && Math.abs(u.y - f.y) < 2.2) { lento *= 1 - valorEra('foso', f.era ?? 1); break; }
     // v0.60: vadear un río frena mucho (salvo por un vado o un puente)
     if (!d.vuela && env.tipoEn && env.tipoEn(u.x, u.y) === T.RIO && !esVado(u.x, u.y) && !env.puente?.(u.x, u.y)) lento *= 0.4;
-    const anda = vuelaLibre ? mover(u, tx, ty, d.vel * corriendo * lento, dt, vuelo) : moverConRuta(u, tx, ty, d.vel * corriendo * lento, dt, transitable);
+    const enemigoAPie = u.bando !== 'rey' && !d.vuela && !!env.cerrado, d0 = Math.hypot(tx - u.x, ty - u.y);
+    const anda = vuelaLibre ? mover(u, tx, ty, d.vel * corriendo * lento, dt, vuelo) : moverConRuta(u, tx, ty, d.vel * corriendo * lento, dt, enemigoAPie ? pisaEnemigo : transitable);
     if (anda) u.paso += dt * d.vel * lento;
+    // v0.68: un enemigo que no se acerca a su objetivo porque un muro le cierra el paso, lo golpea hasta romperlo
+    if (enemigoAPie && env.golpearMuro && env.muroCerca && d0 > 1.5) {
+      const avance = d0 - Math.hypot(tx - u.x, ty - u.y);
+      u.atasco = avance < d.vel * lento * dt * 0.25 ? (u.atasco ?? 0) + dt : Math.max(0, (u.atasco ?? 0) - dt * 0.5);
+      const m = u.atasco > 0.8 ? env.muroCerca(u.x, u.y) : null;
+      if (m) { env.golpearMuro(m[0], m[1], d.ataque * (u.mult ?? 1) * dt); u.flip = m[0] + 0.5 < u.x; u.paso += dt * 3; }
+    }
     if (Math.abs(tx - u.x) > 0.1 && !obj) u.flip = tx < u.x;
   }
 

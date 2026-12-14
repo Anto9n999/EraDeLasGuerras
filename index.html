@@ -85,6 +85,14 @@
   <!-- Modo VISTA LIBRE (ciudad y defensa): próxima oleada, atacante y defensa -->
   <div id="defensa-hud"></div>
   <!-- Al elegir sitio para el castillo: ✖ cancelar / ✔ confirmar -->
+  <!-- v0.68: herramienta de caminos y muros -->
+  <div id="barra-trazo" hidden>
+    <button class="bt" data-trazo="camino">🛤 Camino</button>
+    <button class="bt" data-trazo="muro">🧱 Muro</button>
+    <button class="bt" data-trazo="puerta">🚪 Puerta</button>
+    <span id="bt-texto"></span>
+    <button id="bt-salir" class="bt" title="Salir (Esc)">✖</button>
+  </div>
   <div id="colocar-ed" hidden>
     <button id="ce-no" class="cc-boton no" title="Cancelar">✖</button>
     <div id="ce-texto"></div>

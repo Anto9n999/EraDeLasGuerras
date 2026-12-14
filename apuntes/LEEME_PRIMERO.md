@@ -67,6 +67,10 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.68 muros a tramos (`src/juego/muros.ts`: `Economia.muros` {k, vida, puerta, era}; VIDA_MURO/COSTE_MURO/NOMBRE_MURO por era;
+  `bloquea(e,x,y,enemigo)` entra en `transitable` de main (puertas abiertas a los tuyos); combate: `env.cerrado/golpearMuro/muroCerca`,
+  `Unidad.atasco` = s sin acercarse → golpea el muro; `MU.reparar` en el bucle). Barra `#barra-trazo` en la herramienta de caminos (K).
+  Dibujo `dibujarMuros` (PAL_MURO por era) ·
 - v0.67 horario por horas (`VD.horasDe/pintarHora/bloques/PLANTILLAS`, `Horario.horas` opcional: sin él se calcula de sueno/ocio;
   fase nueva 'comida' = en casa; ánimo: sin comida −6, dormir a trozos −5 por trozo; el oro de fiesta se reparte entre ratos de ocio).
   Diálogo Ciudadanos: rejilla 12×2 con pincel arrastrable · v0.66 abismos (`T.ABISMO` = 25, `enAbismo` en `clasificar`, solo en VOLCAN,
@@ -90,7 +94,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   menús enteros en móvil · v0.46 foso, gremio, gabinete, laboratorio · v0.45 nada sale de la nada · v0.43 niebla de guerra.
 
 ## SIGUIENTE (mapa mental sin ✓)
-Ciudad (pedido 14-12, Going Medieval / Kingdoms Reborn / Cities Skylines): muros a tramos con puertas, torreones,
+Ciudad (pedido 14-12, Going Medieval / Kingdoms Reborn / Cities Skylines): torreones sobre la muralla,
 zonas pintadas, casas que mejoran solas, prioridad de obras, distritos · PvP: incursión, gremios, capital de alianza, zonas en
 disputa, maravillas del mundo · Rey: tercera persona, diplomacia en persona · Eras: Arcano, Aviación · Dirigibles de carga ·
 Expedición minera con tropas · Técnico: interés por zona, escalado · (Anti-trampas y lanzamiento v1.0: solo cuando lo diga el usuario.)
