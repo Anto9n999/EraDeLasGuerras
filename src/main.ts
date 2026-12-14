@@ -64,6 +64,7 @@ import * as HL from './juego/habilidades';
 import * as LU from './juego/luces';
 import * as NC from './juego/nocturnos';
 import * as RN from './juego/reinos';
+import * as IG from './juego/confin';
 import * as MAR from './juego/mar';
 import * as ET from './juego/eter';
 import * as CL from './juego/clima';
@@ -2295,11 +2296,14 @@ function reinoVencido(tipo: string, clave: string, desde?: { x: number; y: numbe
     if (!q) return;
     texto = RN.saquear(estado.reinos, q, Date.now()) + ' Botín:';
     botin = RN.botinCiudad(q);
+    const mt = IG.botinCiudad(q.reino, q.rango, q.tier); IG.dar(eco, mt); texto = texto.replace(' Botín:', ` Materiales: ${IG.textoMat(mt)}. Botín:`);
     A.sonar('victoria'); JG.confeti(q.x, q.y - 2, q.rango === 'capital' ? 120 : 50); JG.flotar(q.x, q.y - 3, q.rango === 'capital' ? '¡CAPITAL SAQUEADA!' : '¡SAQUEADA!', '#ffe680', true);
     if (desde) soltarCofre(desde.x, desde.y, DR.rarezaCofre('campamento', q.rango === 'capital' ? 3 : q.rango === 'ciudad' ? 2 : 1, Math.random()), 'campamento');
     estado.logros.campamentos++; hazana('campamento');
   } else {
     texto = '🦎 Criaturas de las Tierras Reinadas vencidas. Botín:';
+    const f = RN.faunaDe(clave), mt = f ? IG.botinFauna(f.tipo, f.tier) : {};
+    if (Object.keys(mt).length) { IG.dar(eco, mt); texto = texto.replace(' Botín:', ` Materiales: ${IG.textoMat(mt)}. Botín:`); }
     botin = RN.botinFauna(clave);
     A.sonar('botin');
   }
@@ -2308,6 +2312,16 @@ function reinoVencido(tipo: string, clave: string, desde?: { x: number; y: numbe
   for (const r of E.RECURSOS) if (botin[r]) eco.rec[r] = r === 'oro' ? eco.rec[r] + botin[r]! : Math.min(Math.max(cap, eco.rec[r]), eco.rec[r] + botin[r]!);
   avisar(`${texto} ${E.RECURSOS.filter((r) => botin[r]).map((r) => `+${botin[r]} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ')}`, 'bien');
   guardar();
+}
+function ingeniosHtml() {
+  const eco = estado.eco;
+  let h = `<div class="dato">Materiales que solo hay en las <b>Tierras Reinadas</b> (al este del Estrecho del Confín): saquea las ciudades de sus reinos y vence a sus criaturas.</div>`;
+  h += `<div class="req-cast">${IG.ORDEN_MAT.map((m) => `<span class="${IG.cuantos(eco, m) ? 'ok' : 'no'}" title="${esc(IG.MATERIALES[m].desc)} · ${IG.MATERIALES[m].de}">${IG.MATERIALES[m].icono} ${IG.MATERIALES[m].nombre}: <b>${IG.cuantos(eco, m)}</b></span>`).join('')}</div>`;
+  h += `<div class="arb-hab">${IG.RAMAS_ING.map((r) => `<div class="arb-hrama"><div class="rama-t">${r.icono} ${r.nombre}</div>${[0, 1, 2].map((f) => `<div class="arb-hfila">${IG.ORDEN_ING.filter((k) => IG.ING[k].rama === r.id && IG.ING[k].fila === f).map((k) => {
+    const d = IG.ING[k], tiene = IG.tiene(eco, k), no = IG.motivoNo(eco, k);
+    return `<button class="arb-nodo hab ${tiene ? 'hecha' : no ? 'bloq' : 'lista'}" data-arb="ingenio" data-v="${k}" data-test="ing-${k}" title="${esc(no ?? '')}" ${tiene || no ? 'disabled' : ''}><b>${d.icono} ${d.nombre}</b><small>${esc(d.desc)}</small><small>${tiene ? '✓ Construido' : esc(IG.textoMat(d.coste))}</small></button>`;
+  }).join('')}</div>`).join('')}</div>`).join('')}</div>`;
+  return h + `<p class="nota">Los niveles 13, 14 y 15 del castillo también piden estos materiales.</p>`;
 }
 function bestiarioReinosHtml() {
   const vistos = new Set(estado.reinos.conocidos);
@@ -2324,8 +2338,8 @@ function bestiarioHtml() {
   }).join('')}</div>${bestiarioReinosHtml()}`;
 }
 // ---------------- v0.99.10: ÁRBOLES (tecnologías + habilidades del Rey) ----------------
-let arbolPest: 'tec' | 'hab' | 'bes' = 'tec', arbolRama: TC.Rama = 'militar', arbolSel = '', firmaArbol = '';
-function abrirArbol(p?: 'tec' | 'hab' | 'bes') { if (p) arbolPest = p; firmaArbol = ''; pintarArbol(); $('dlg-arbol').hidden = false; A.sonar('menu-abrir'); }
+let arbolPest: 'tec' | 'hab' | 'bes' | 'ing' = 'tec', arbolRama: TC.Rama = 'militar', arbolSel = '', firmaArbol = '';
+function abrirArbol(p?: 'tec' | 'hab' | 'bes' | 'ing') { if (p) arbolPest = p; firmaArbol = ''; pintarArbol(); $('dlg-arbol').hidden = false; A.sonar('menu-abrir'); }
 function cerrarArbol() { $('dlg-arbol').hidden = true; }
 /** Qué abre un avance: edificios y tropas que lo piden. */
 function abreTec(id: IdTec) {
@@ -2353,12 +2367,13 @@ function nodosTec(r: TC.Rama) {
 function pintarArbol() {
   const eco = estado.eco, s = TC.inv(eco), era = E.eraDe(eco), nivel = H.nivelDe(estado.reino.xp);
   const hayBib = eco.edificios.some((x) => x.tipo === 'biblioteca' && x.obra <= 0);
-  const firma = [estado.noche.vistos.length, estado.noche.elixir, arbolPest, arbolRama, arbolSel, s.hechas.length, s.actual?.id ?? '', Math.ceil(s.actual?.t ?? 0), (eco.habil ?? []).length, nivel, era, hayBib].join('|');
+  const firma = [JSON.stringify(eco.confin ?? {}), estado.reinos.conocidos.length, estado.noche.vistos.length, estado.noche.elixir, arbolPest, arbolRama, arbolSel, s.hechas.length, s.actual?.id ?? '', Math.ceil(s.actual?.t ?? 0), (eco.habil ?? []).length, nivel, era, hayBib].join('|');
   if (firma === firmaArbol) return;
   firmaArbol = firma;
   const libres = HL.puntosLibres(eco, nivel);
-  let h = `<div class="arb-pest"><button data-arb="pest" data-v="tec" class="${arbolPest === 'tec' ? 'activo' : ''}">🔬 Tecnologías <small>${s.hechas.length}/${TC.ORDEN_TEC.length}</small></button><button data-arb="pest" data-v="hab" class="${arbolPest === 'hab' ? 'activo' : ''}">⭐ Habilidades del Rey ${libres > 0 ? `<i class="arb-pts">${libres}</i>` : ''}</button><button data-arb="pest" data-v="bes" data-test="bestiario" class="${arbolPest === 'bes' ? 'activo' : ''}">📖 Bestiario nocturno</button></div>`;
+  let h = `<div class="arb-pest"><button data-arb="pest" data-v="tec" class="${arbolPest === 'tec' ? 'activo' : ''}">🔬 Tecnologías <small>${s.hechas.length}/${TC.ORDEN_TEC.length}</small></button><button data-arb="pest" data-v="hab" class="${arbolPest === 'hab' ? 'activo' : ''}">⭐ Habilidades del Rey ${libres > 0 ? `<i class="arb-pts">${libres}</i>` : ''}</button><button data-arb="pest" data-v="ing" data-test="ingenios" class="${arbolPest === 'ing' ? 'activo' : ''}">⚙ Ingenios del Confín <small>${eco.confin?.ingenios.length ?? 0}/${IG.ORDEN_ING.length}</small></button><button data-arb="pest" data-v="bes" data-test="bestiario" class="${arbolPest === 'bes' ? 'activo' : ''}">📖 Bestiario</button></div>`;
   if (arbolPest === 'bes') h += bestiarioHtml();
+  else if (arbolPest === 'ing') h += ingeniosHtml();
   else if (arbolPest === 'tec') {
     h += `<div class="arb-ramas">${TC.RAMAS.map((r) => { const t = TC.ORDEN_TEC.filter((id) => TC.TEC[id].rama === r.id); return `<button data-arb="rama" data-v="${r.id}" class="${arbolRama === r.id ? 'activo' : ''}">${r.icono} ${r.nombre}<small>${t.filter((id) => s.hechas.includes(id)).length}/${t.length}</small></button>`; }).join('')}</div>`;
     h += s.actual ? `<div class="dato">Investigando <b>${TC.TEC[s.actual.id].nombre}</b> · faltan ${Math.ceil(s.actual.t)} s</div><div class="progreso"><div style="width:${Math.round((1 - s.actual.t / TC.TEC[s.actual.id].tiempo) * 100)}%"></div></div>` : hayBib ? '<div class="dato">Elige un avance y pulsa «Investigar» (uno cada vez).</div>' : '<div class="dato">🔒 Para investigar necesitas una <b>Biblioteca</b> terminada.</div>';
@@ -2391,7 +2406,11 @@ $('dlg-arbol').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-arb]');
   if (!b || b.disabled) return;
   const que = b.dataset.arb!, v = b.dataset.v ?? '', eco = estado.eco;
-  if (que === 'pest') arbolPest = v as 'tec' | 'hab' | 'bes';
+  if (que === 'pest') arbolPest = v as 'tec' | 'hab' | 'bes' | 'ing';
+  else if (que === 'ingenio') {
+    if (!IG.construir(eco, v as IG.IdIng)) return;
+    const d = IG.ING[v as IG.IdIng]; A.tintineo('subir'); avisar(`${d.icono} Ingenio del Confín: «${d.nombre}». ${d.desc}`, 'bien'); guardar();
+  }
   else if (que === 'rama') { arbolRama = v as TC.Rama; arbolSel = ''; }
   else if (que === 'sel') arbolSel = arbolSel === v ? '' : v;
   else if (que === 'investigar') investigarTec(v as IdTec);
@@ -3795,7 +3814,13 @@ function ofrendaHtml(c: Ciudad) {
   const mins = o.minerales.map(([id, q]) => { const t = MI.tiene(eq, id), ok = t >= q, m = MI.MINERALES[id]; return `<span class="${ok ? 'ok' : 'no'}" title="${MI.NOMBRE_TIER[m.tier]} · se pica con ${MI.PICOS[m.tier].nombre.toLowerCase()}${m.tier >= 7 ? ' · solo en cuevas' : ''}">${ok ? '✔' : '✘'} ${m.icono} ${m.nombre} ${Math.min(t, q)}/${q}</span>`; }).join('');
   return `<div class="dato" style="margin-top:6px">📜 <b>Ofrenda de minerales para el nivel ${nivel}</b> ${n ? `<span style="color:#ffb48a">(faltan ${n})</span>` : '<span style="color:#8fe08a">(¡completa!)</span>'}</div>
     <p class="nota">Pícalos con el Rey (E junto a una veta) o sácalos con minas y expediciones. Se entregan al mejorar el castillo.</p>
-    <div class="req-cast">${mins}</div>`;
+    <div class="req-cast">${mins}</div>${confinCastilloHtml(nivel)}`;
+}
+/** v0.99.15: los niveles 13-15 del castillo piden materiales de las Tierras Reinadas. */
+function confinCastilloHtml(nivel: number) {
+  const pc = IG.pideCastillo(nivel), eco = estado.eco;
+  if (!Object.keys(pc).length) return '';
+  return `<div class="dato" style="margin-top:6px">⚙ <b>Materiales del Confín</b> <span class="nota">(saqueando los Reinos del Confín, al este)</span></div><div class="req-cast">${(Object.entries(pc) as [IG.IdMat, number][]).map(([m, n]) => { const t = IG.cuantos(eco, m), ok = t >= n; return `<span class="${ok ? 'ok' : 'no'}" title="${IG.MATERIALES[m].de}">${ok ? '✔' : '✘'} ${IG.MATERIALES[m].icono} ${IG.MATERIALES[m].nombre} ${Math.min(t, n)}/${n}</span>`; }).join('')}</div>`;
 }
 
 // ---------------- Fundar ciudad ----------------
@@ -4659,7 +4684,7 @@ function pintarPanel() {
   let html: string;
   if (!b) {
     const sig = E.CASTILLO[c.nivel];
-    firma = `c${c.nivel}o${OFR.cuentaFalta(faltaOfrenda(c))}${c.mejora ? 'm' : ''}${sig ? +E.puedePagar(eco, sig.coste) : ''}${Math.floor(eco.poblacion)}${E.vivienda(eco, c)}${E.trabajadoresNecesarios(eco)}-${E.libres(eco)}${B.tieneCriadero(eco) ? '' : firmaEstablo()}`;
+    firma = `c${c.nivel}o${OFR.cuentaFalta(faltaOfrenda(c))}m${JSON.stringify(eco.confin?.mat ?? {})}${c.mejora ? 'm' : ''}${sig ? +E.puedePagar(eco, sig.coste) : ''}${Math.floor(eco.poblacion)}${E.vivienda(eco, c)}${E.trabajadoresNecesarios(eco)}-${E.libres(eco)}${B.tieneCriadero(eco) ? '' : firmaEstablo()}`;
     html = `<h3>${KS.nombreCastillo(c.nivel)} de ${c.nombre}</h3><p class="sub">Nivel ${c.nivel} de ${E.NIVELES_CASTILLO} · territorio de ${c.radio} casillas</p>
       <div class="dato">Soberano <b>${rangoRey().titulo}</b></div>${KS.proximoRango(c.nivel, controlActual()) ? `<p class="nota">${KS.proximoRango(c.nivel, controlActual())}</p>` : ''}
       <div class="dato">Población <b>${eco.poblacion} / ${E.vivienda(eco, c)}</b></div>
@@ -4667,7 +4692,7 @@ function pintarPanel() {
       <div class="dato">Impuestos <b>+${(eco.poblacion * 0.6 + c.nivel * 5).toFixed(0)} oro/min</b></div>
       <div class="dato">Almacenaje <b>${E.capacidad(eco, c)}</b> de cada recurso</div>
       <div class="dato">👷 Obreros <b>${(eco.obreros ?? []).length}</b> · ${(eco.obreros ?? []).filter((o) => o.estado !== 'libre').length} ocupados</div>
-      ${c.mejora ? `<div class="dato">🏗 <b>Ampliando el castillo…</b></div><div class="progreso"><div id="obra-barra-c" style="width:${Math.round((1 - c.mejora.obra / c.mejora.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado-c">${textoObra(OB.ID_CASTILLO, c.mejora.falta)}</div>${botonesPrioridad(c.mejora.prioridad)}` : sig ? `<div class="dato">Siguiente: <b>${KS.nombreCastillo(c.nivel + 1)}</b></div>${requisitosCastilloHtml(c)}${ofrendaHtml(c)}<div class="acciones"><button data-acc="mejorar-castillo" data-test="mejorar-castillo" ${E.puedePagar(eco, sig.coste) && !E.motivoNoCastillo(eco, c) && OFR.completa(faltaOfrenda(c)) ? '' : 'disabled'}>Mejorar a nivel ${c.nivel + 1} (territorio ${sig.radio})</button><div class="costes">${costeHtml(sig.coste)}</div></div>` : '<p class="sub">Nivel máximo</p>'}${B.tieneCriadero(eco) ? '' : `<h3 style="margin-top:10px;font-size:17px">Corral del castillo</h3>${panelBestias()}`}`;
+      ${c.mejora ? `<div class="dato">🏗 <b>Ampliando el castillo…</b></div><div class="progreso"><div id="obra-barra-c" style="width:${Math.round((1 - c.mejora.obra / c.mejora.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado-c">${textoObra(OB.ID_CASTILLO, c.mejora.falta)}</div>${botonesPrioridad(c.mejora.prioridad)}` : sig ? `<div class="dato">Siguiente: <b>${KS.nombreCastillo(c.nivel + 1)}</b></div>${requisitosCastilloHtml(c)}${ofrendaHtml(c)}<div class="acciones"><button data-acc="mejorar-castillo" data-test="mejorar-castillo" ${E.puedePagar(eco, sig.coste) && !E.motivoNoCastillo(eco, c) && OFR.completa(faltaOfrenda(c)) && IG.tienePara(eco, IG.pideCastillo(c.nivel + 1)) ? '' : 'disabled'}>Mejorar a nivel ${c.nivel + 1} (territorio ${sig.radio})</button><div class="costes">${costeHtml(sig.coste)}</div></div>` : '<p class="sub">Nivel máximo</p>'}${B.tieneCriadero(eco) ? '' : `<h3 style="margin-top:10px;font-size:17px">Corral del castillo</h3>${panelBestias()}`}`;
   } else {
     const d = E.DEF[b.tipo];
     const prod = E.produccionEd(b, E.eraDe(eco)) * ef;
@@ -4762,8 +4787,10 @@ $('panel-ed').addEventListener('click', (e) => {
       if (faltaC) { avisar(`Para mejorar el castillo necesitas: ${faltaC}.`, 'mal'); break; }
       if (c.mejora) { avisar('El castillo ya está en obras: espera a que los obreros terminen.', 'mal'); break; }
       { const fo = OFR.cuentaFalta(faltaOfrenda(c)); if (fo) { avisar(`📜 Falta la ofrenda de minerales: ${fo} (mira la lista en el panel del castillo).`, 'mal'); break; } }
+      { const pc = IG.pideCastillo(c.nivel + 1); if (!IG.tienePara(eco, pc)) { avisar(`⚙ Este nivel pide materiales de las Tierras Reinadas: ${IG.textoMat(pc)}. Saquea las ciudades de los Reinos del Confín (al este del Estrecho).`, 'mal'); break; } }
       if (sig && E.pagar(eco, sig.coste)) {
         OFR.entregar(c.nivel + 1, estado.equipo); // v0.92: los minerales de la ofrenda se gastan
+        IG.gastar(eco, IG.pideCastillo(c.nivel + 1)); // v0.99.15: y los materiales del Confín
         // v0.45: la mejora la hacen los obreros (llevan los materiales y construyen); al terminar sube de nivel
         const t = 20 + 8 * c.nivel;
         c.mejora = { falta: E.materiales(sig.coste), obra: t, obraTotal: t };
@@ -4993,7 +5020,7 @@ function actualizar(dt: number) {
   }
   estado.eco.fieras = estado.establo.lista.length;
   const ex = B.extrasRey(estado.establo, estado.eco);
-  { const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); const hb = HL.reyExtra(estado.eco); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida') + hb.vida, ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') + hb.ataque };  }
+  { const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); const hb = HL.reyExtra(estado.eco); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida') + hb.vida + IG.reyExtra(estado.eco).vida, ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') + hb.ataque + IG.reyExtra(estado.eco).ataque };  }
   actualizarHeroes(dt);
   estado.mil.rey.vida = Math.min(estado.mil.rey.vida, C.vidaRey(estado.mil));
   actualizarCombate(dt);

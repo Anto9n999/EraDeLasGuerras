@@ -1,0 +1,107 @@
+// v0.99.15: MATERIALES E INGENIOS DEL CONFÍN. Las Tierras Reinadas dan materiales que no hay en ningún otro sitio:
+// se consiguen saqueando las ciudades de los Reinos del Confín y venciendo a su fauna. Hacen falta para los tres
+// últimos niveles del castillo (13, 14 y 15) y para los Ingenios del Confín: mejoras permanentes de la ciudad,
+// el ejército y el Rey (un árbol propio, en la pestaña ⚙ de los Árboles).
+import type { IdReino } from './reinos';
+import type { TipoU } from './combate';
+
+export type IdMat = 'laton' | 'eter' | 'brea' | 'cristal' | 'ascua' | 'sello';
+export const MATERIALES: Record<IdMat, { nombre: string; icono: string; desc: string; de: string }> = {
+  laton: { nombre: 'Latón templado', icono: '⚙', desc: 'Aleación de las fundiciones de la Hegemonía. Engranajes que no se gastan.', de: 'Hegemonía de Latón · ratas de chatarra' },
+  eter: { nombre: 'Esencia de éter', icono: '✦', desc: 'Éter destilado en válvulas de vidrio. Brilla en la oscuridad.', de: 'Cónclave del Éter Velado · polillas arcanas' },
+  brea: { nombre: 'Brea destilada', icono: '🛢', desc: 'Aceite negro refinado: arde días enteros.', de: 'Señorío de la Brea · cienos de brea' },
+  cristal: { nombre: 'Cristal arcano', icono: '💎', desc: 'Cristal que guarda la magia. Afila, protege y calcula.', de: 'Cónclave y Corona · cangrejos de cristal' },
+  ascua: { nombre: 'Ascua eterna', icono: '🔥', desc: 'Brasa de la Legión que nunca se apaga.', de: 'Legión de Ceniza · salamandras de ceniza' },
+  sello: { nombre: 'Sello de la Corona', icono: '♛', desc: 'El sello de un gobernador del Confín. Solo lo tienen las capitales.', de: 'Capitales de los cinco reinos' },
+};
+export const ORDEN_MAT = Object.keys(MATERIALES) as IdMat[];
+export type Materiales = Partial<Record<IdMat, number>>;
+
+export interface ConConfin { confin?: { mat: Materiales; ingenios: string[] } }
+export function datos(e: ConConfin) { return (e.confin ??= { mat: {}, ingenios: [] }); }
+export const cuantos = (e: ConConfin, m: IdMat) => e.confin?.mat[m] ?? 0;
+export function dar(e: ConConfin, botin: Materiales) { const d = datos(e); for (const [m, n] of Object.entries(botin) as [IdMat, number][]) d.mat[m] = (d.mat[m] ?? 0) + n; }
+export const tienePara = (e: ConConfin, coste: Materiales) => (Object.entries(coste) as [IdMat, number][]).every(([m, n]) => cuantos(e, m) >= n);
+export function gastar(e: ConConfin, coste: Materiales) {
+  if (!tienePara(e, coste)) return false;
+  const d = datos(e);
+  for (const [m, n] of Object.entries(coste) as [IdMat, number][]) d.mat[m] = (d.mat[m] ?? 0) - n;
+  return true;
+}
+export const textoMat = (b: Materiales) => (Object.entries(b) as [IdMat, number][]).filter(([, n]) => n > 0).map(([m, n]) => `${n} ${MATERIALES[m].icono} ${MATERIALES[m].nombre.toLowerCase()}`).join(', ');
+
+// ---------------- De dónde salen ----------------
+const MAT_REINO: Record<IdReino, IdMat[]> = { laton: ['laton'], eter: ['eter', 'cristal'], brea: ['brea'], ceniza: ['ascua'], corona: ['cristal', 'laton', 'eter'] };
+/** Materiales del saqueo de una ciudad: más en las grandes y en las del este; las capitales dan el sello. */
+export function botinCiudad(reino: IdReino, rango: 'puesto' | 'ciudad' | 'capital', tier: number): Materiales {
+  const base = { puesto: 2, ciudad: 5, capital: 12 }[rango] + (tier - 1) * 2, mats = MAT_REINO[reino], b: Materiales = {};
+  mats.forEach((m, i) => { b[m] = Math.max(1, Math.round(base / (i + 1))); });
+  if (rango === 'capital') b.sello = 1;
+  return b;
+}
+const MAT_FAUNA: Partial<Record<TipoU, IdMat>> = { rata_chatarra: 'laton', polilla_arcana: 'eter', cieno_brea: 'brea', cangrejo_cristal: 'cristal', salamandra_ceniza: 'ascua' };
+export function botinFauna(tipo: TipoU | undefined, tier: number): Materiales {
+  const m = tipo && MAT_FAUNA[tipo];
+  return m ? { [m]: tier } : {};
+}
+
+// ---------------- Castillo: los tres últimos niveles ----------------
+export const CASTILLO_CONFIN: Record<number, Materiales> = {
+  13: { laton: 12, brea: 8 },
+  14: { eter: 12, cristal: 10, ascua: 8 },
+  15: { laton: 20, eter: 20, cristal: 15, brea: 15, ascua: 15, sello: 1 },
+};
+export const pideCastillo = (nivel: number): Materiales => CASTILLO_CONFIN[nivel] ?? {};
+
+// ---------------- Ingenios del Confín (árbol) ----------------
+export type RamaIng = 'laton' | 'eter' | 'brea' | 'ceniza' | 'corona';
+export type IdIng = 'engranajes' | 'blindaje' | 'golems_obreros' | 'lentes' | 'rayo' | 'velo' | 'alumbrado' | 'calafate' | 'fuego_griego'
+  | 'disciplina' | 'forja_ascuas' | 'estandarte' | 'relojero' | 'ingeniero_real' | 'corona';
+export interface DefIng { nombre: string; icono: string; rama: RamaIng; fila: number; desc: string; coste: Materiales; requiere?: IdIng[] }
+export const RAMAS_ING: { id: RamaIng; nombre: string; icono: string }[] = [
+  { id: 'laton', nombre: 'Latón', icono: '⚙' }, { id: 'eter', nombre: 'Éter', icono: '✦' }, { id: 'brea', nombre: 'Brea', icono: '🛢' },
+  { id: 'ceniza', nombre: 'Ceniza', icono: '🔥' }, { id: 'corona', nombre: 'Corona', icono: '♛' },
+];
+export const ING: Record<IdIng, DefIng> = {
+  engranajes: { nombre: 'Engranajes de latón', icono: '⚙', rama: 'laton', fila: 0, desc: 'Las obras avanzan un 15 % más rápido.', coste: { laton: 6 } },
+  golems_obreros: { nombre: 'Gólems obreros', icono: '🤖', rama: 'laton', fila: 1, desc: '+8 % de comida, madera, piedra y hierro.', coste: { laton: 12, brea: 4 }, requiere: ['engranajes'] },
+  blindaje: { nombre: 'Blindaje de latón', icono: '🛡', rama: 'laton', fila: 2, desc: 'El Rey tiene +80 de vida.', coste: { laton: 20, cristal: 6 }, requiere: ['golems_obreros'] },
+  lentes: { nombre: 'Lentes de éter', icono: '🔭', rama: 'eter', fila: 0, desc: 'Se investiga un 20 % más rápido.', coste: { eter: 6 } },
+  velo: { nombre: 'Velo de éter', icono: '🌫', rama: 'eter', fila: 1, desc: 'El Rey camina un 10 % más rápido.', coste: { eter: 10, cristal: 4 }, requiere: ['lentes'] },
+  rayo: { nombre: 'Rayo encauzado', icono: '⚡', rama: 'eter', fila: 2, desc: '+10 % de ataque de tus tropas.', coste: { eter: 18, cristal: 10 }, requiere: ['velo'] },
+  alumbrado: { nombre: 'Alumbrado de brea', icono: '🏮', rama: 'brea', fila: 0, desc: '+4 de felicidad: calles con luz toda la noche.', coste: { brea: 6 } },
+  calafate: { nombre: 'Calafate de brea', icono: '🪣', rama: 'brea', fila: 1, desc: '+10 % de impuestos (los mercaderes confían en tu puerto).', coste: { brea: 12, laton: 4 }, requiere: ['alumbrado'] },
+  fuego_griego: { nombre: 'Fuego de brea', icono: '🔥', rama: 'brea', fila: 2, desc: 'El Rey pega +8.', coste: { brea: 18, ascua: 8 }, requiere: ['calafate'] },
+  disciplina: { nombre: 'Disciplina de la Legión', icono: '🎖', rama: 'ceniza', fila: 0, desc: '+6 % de ataque de tus tropas.', coste: { ascua: 6 } },
+  estandarte: { nombre: 'Estandarte de ceniza', icono: '🚩', rama: 'ceniza', fila: 1, desc: '+3 de felicidad y +5 % de impuestos.', coste: { ascua: 10, brea: 4 }, requiere: ['disciplina'] },
+  forja_ascuas: { nombre: 'Forja de ascuas', icono: '⚒', rama: 'ceniza', fila: 2, desc: 'El Rey tiene +50 de vida y pega +5.', coste: { ascua: 18, laton: 8 }, requiere: ['estandarte'] },
+  relojero: { nombre: 'Escuela del Relojero', icono: '🕰', rama: 'corona', fila: 0, desc: 'Las obras un 10 % y la investigación un 10 % más rápidas.', coste: { cristal: 8, laton: 8, eter: 8 } },
+  ingeniero_real: { nombre: 'Ingeniero real', icono: '📐', rama: 'corona', fila: 1, desc: '+6 % de todos los recursos.', coste: { cristal: 14, brea: 10, ascua: 10 }, requiere: ['relojero'] },
+  corona: { nombre: 'Corona del Confín', icono: '♛', rama: 'corona', fila: 2, desc: 'La cima: +10 % de ataque de tus tropas, +100 de vida del Rey y +5 de felicidad.', coste: { sello: 3, cristal: 20, eter: 20 }, requiere: ['ingeniero_real', 'blindaje', 'rayo', 'fuego_griego', 'forja_ascuas'] },
+};
+export const ORDEN_ING = Object.keys(ING) as IdIng[];
+export const tiene = (e: ConConfin, id: IdIng) => !!e.confin?.ingenios.includes(id);
+export function motivoNo(e: ConConfin, id: IdIng): string | null {
+  const d = ING[id];
+  if (tiene(e, id)) return 'Ya lo tienes.';
+  const falta = (d.requiere ?? []).filter((r) => !tiene(e, r));
+  if (falta.length) return `Antes: ${falta.map((r) => ING[r].nombre).join(', ')}.`;
+  if (!tienePara(e, d.coste)) return `Faltan materiales: ${textoMat(d.coste)}.`;
+  return null;
+}
+export function construir(e: ConConfin, id: IdIng) {
+  if (motivoNo(e, id)) return false;
+  gastar(e, ING[id].coste);
+  datos(e).ingenios.push(id);
+  return true;
+}
+// Efectos (los suman tecnologia.ts, economia.ts y main.ts, como las habilidades del Rey)
+const si = (e: ConConfin, id: IdIng, v: number) => (tiene(e, id) ? v : 0);
+export const obras = (e: ConConfin) => 1 + si(e, 'engranajes', 0.15) + si(e, 'relojero', 0.1);
+export const investigacion = (e: ConConfin) => 1 + si(e, 'lentes', 0.2) + si(e, 'relojero', 0.1);
+export const recurso = (e: ConConfin, r: string) => (['comida', 'madera', 'piedra', 'hierro'].includes(r) ? si(e, 'golems_obreros', 0.08) : 0) + si(e, 'ingeniero_real', 0.06);
+export const ataqueTropas = (e: ConConfin) => si(e, 'rayo', 0.1) + si(e, 'disciplina', 0.06) + si(e, 'corona', 0.1);
+export const impuestos = (e: ConConfin) => si(e, 'calafate', 0.1) + si(e, 'estandarte', 0.05);
+export const felicidad = (e: ConConfin) => si(e, 'alumbrado', 4) + si(e, 'estandarte', 3) + si(e, 'corona', 5);
+export const velocidad = (e: ConConfin) => 1 + si(e, 'velo', 0.1);
+export const reyExtra = (e: ConConfin) => ({ vida: si(e, 'blindaje', 80) + si(e, 'forja_ascuas', 50) + si(e, 'corona', 100), ataque: si(e, 'fuego_griego', 8) + si(e, 'forja_ascuas', 5) });

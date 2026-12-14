@@ -48,6 +48,8 @@ describe('Reinos del Confín (v0.99.14)', () => {
     let n = 0;
     for (const c of todas.slice(0, 30)) n += RN.faunaEn(c.x - 200, c.y - 200, c.x + 200, c.y + 200, () => true).length;
     expect(n).toBeGreaterThan(0);
+    const c = todas.map((q) => RN.faunaEn(q.x - 200, q.y - 200, q.x + 200, q.y + 200, () => true)).find((l) => l.length)![0];
+    expect(RN.faunaDe(c.clave)?.tipo).toBe(c.guardia[0]);
     expect(RN.faunaEn(100, 100, 400, 400, () => true)).toEqual([]);
   });
 });

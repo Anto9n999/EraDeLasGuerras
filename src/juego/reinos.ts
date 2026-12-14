@@ -208,3 +208,12 @@ export function pisar(e: EstadoReinos, x: number, y: number): string | null {
   const d = DEF_REINO[id];
   return `${d.icono} Entras en tierras de la ${d.nombre}: «${d.lema}» ${d.desc} Aquí no puedes fundar: solo asaltar sus ciudades.`;
 }
+/** Qué criatura y con qué dureza había en un grupo de fauna (por su clave). */
+export function faunaDe(clave: string): { tipo: TipoU; tier: number } | null {
+  const m = /^fauna:(\d+),(\d+)$/.exec(clave);
+  if (!m) return null;
+  const i = Number(m[1]), j = Number(m[2]);
+  const x = i * CELDA_FAUNA + 6 + Math.floor(azar(i, j, 7802) * (CELDA_FAUNA - 12)), y = j * CELDA_FAUNA + 6 + Math.floor(azar(i, j, 7803) * (CELDA_FAUNA - 12));
+  const f = FAUNA[tipoEn(x, y)];
+  return f ? { tipo: f[Math.floor(azar(i, j, 7804) * f.length)].tipo, tier: tierEn(x) } : null;
+}
