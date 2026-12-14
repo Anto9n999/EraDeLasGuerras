@@ -229,3 +229,32 @@ export const pasoAudio = (dt: number) => musica.paso(dt);
 export const audioActivo = () => !!ac;
 /** v0.28: dónde está el Rey (cambia la música de calma). */
 export function contextoMusica(c: Contexto) { musica.contexto(c); }
+
+// ---------------- v0.94 «Jugo»: tintineos sintetizados (sin archivos) para recompensas ----------------
+export type Tintineo = 'recoger' | 'moneda' | 'subir' | 'racha' | 'cofre' | 'mision' | 'critico';
+const NOTAS: Record<Tintineo, { f: number[]; sep: number; dur: number; tipo: OscillatorType; vol: number }> = {
+  recoger: { f: [880, 1320], sep: 0.05, dur: 0.09, tipo: 'square', vol: 0.12 },
+  moneda: { f: [1568, 2093], sep: 0.06, dur: 0.12, tipo: 'square', vol: 0.1 },
+  subir: { f: [523, 659, 784, 1047, 1319], sep: 0.08, dur: 0.22, tipo: 'triangle', vol: 0.28 },
+  racha: { f: [660, 990], sep: 0.04, dur: 0.08, tipo: 'sawtooth', vol: 0.08 },
+  cofre: { f: [392, 523, 659, 784, 1047, 1568], sep: 0.07, dur: 0.3, tipo: 'triangle', vol: 0.3 },
+  mision: { f: [784, 988, 1175, 1568], sep: 0.09, dur: 0.25, tipo: 'square', vol: 0.12 },
+  critico: { f: [220, 110], sep: 0.03, dur: 0.12, tipo: 'sawtooth', vol: 0.18 },
+};
+const ultimoTin = new Map<Tintineo, number>();
+/** Arpegio corto. `tono` sube la afinación (rachas que suben de nota en nota). */
+export function tintineo(t: Tintineo, tono = 1, minMs = 50) {
+  if (!ac || !salida || opciones.efectos <= 0) return;
+  const ahora = performance.now();
+  if (ahora - (ultimoTin.get(t) ?? 0) < minMs) return;
+  ultimoTin.set(t, ahora);
+  const d = NOTAS[t];
+  d.f.forEach((f, i) => {
+    const t0 = ac!.currentTime + i * d.sep, o = ac!.createOscillator(), g = ac!.createGain();
+    o.type = d.tipo; o.frequency.value = f * tono;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(d.vol, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + d.dur);
+    o.connect(g).connect(salida!); o.start(t0); o.stop(t0 + d.dur + 0.02);
+  });
+}

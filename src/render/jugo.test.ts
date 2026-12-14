@@ -1,0 +1,28 @@
+import { describe, it, expect } from 'vitest';
+import * as JG from './jugo';
+
+describe('v0.94 jugo', () => {
+  it('la sacudida y el parón se apagan solos', () => {
+    JG.sacudir(0.8); JG.paron(0.1);
+    expect(JG.escalaTiempo()).toBeLessThan(1);
+    for (let i = 0; i < 60; i++) JG.actualizar(1 / 60);
+    expect(JG.estado.trauma).toBeLessThan(0.1);
+    expect(JG.escalaTiempo()).toBe(1);
+  });
+  it('las partículas y los textos desaparecen y no pasan del tope', () => {
+    for (let i = 0; i < 100; i++) JG.confeti(0, 0, 40);
+    expect(JG.estado.particulas.length).toBeLessThanOrEqual(700);
+    JG.flotar(0, 0, '+5');
+    for (let i = 0; i < 200; i++) JG.actualizar(1 / 30);
+    expect(JG.estado.particulas.length).toBe(0);
+    expect(JG.estado.textos.length).toBe(0);
+  });
+  it('la racha multiplica la experiencia y se corta si dejas de matar', () => {
+    for (let i = 0; i < 6; i++) JG.sumarBaja();
+    expect(JG.multRacha(JG.racha.n)).toBe(1.5);
+    expect(JG.multRacha(10)).toBe(2);
+    JG.actualizarRacha(JG.RACHA_T + 0.1);
+    expect(JG.racha.n).toBe(0);
+    expect(JG.racha.mejor).toBeGreaterThanOrEqual(6);
+  });
+});
