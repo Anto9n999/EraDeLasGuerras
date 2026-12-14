@@ -57,6 +57,40 @@ export function crearUnidades() {
   const lanzador = conArma(arte(SAURIO, P_LANZADOR), (ctx) => { R(ctx, '#5a3a22', 11, 3, 1, 9); R(ctx, '#c4c9d0', 11, 1, 1, 2); });
   const raptor = arte(RAPTOR, P_RAPTOR_SALVAJE);
   const jefe = conArma(arte(SAURIO, P_JEFE), (ctx) => { R(ctx, '#f2c230', 6, 0, 1, 2); R(ctx, '#f2c230', 9, 0, 1, 2); R(ctx, '#3a3229', 12, 3, 3, 9); R(ctx, '#c4c9d0', 11, 2, 5, 3); });
+  // v0.99.8: especialistas de asedio de la horda
+  const escalador = (() => { // saurio con una escala de madera a la espalda
+    const base = arte(SAURIO, P_SAURIO), { c, ctx } = lienzo(base.width + 3, base.height + 3);
+    R(ctx, '#4a2e18', 0, 0, 1, base.height + 3); R(ctx, '#4a2e18', 3, 0, 1, base.height + 3);
+    for (let y = 1; y < base.height + 2; y += 3) R(ctx, '#b08850', 1, y, 2, 1);
+    ctx.drawImage(base, 3, 3);
+    R(ctx, '#3a3229', 15, 8, 2, 5); R(ctx, '#8a7f72', 14, 7, 3, 2); // garfio
+    return c;
+  })();
+  const globo = (() => { // globo de pieles cosidas con un cesto de mimbre y dos saurios dentro
+    const { c, ctx } = lienzo(20, 26);
+    ctx.fillStyle = '#2a1c14'; ctx.beginPath(); ctx.ellipse(10, 8, 9, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#9a6a3a'; ctx.beginPath(); ctx.ellipse(10, 8, 8, 7, 0, 0, Math.PI * 2); ctx.fill();
+    R(ctx, '#c89a5a', 4, 3, 3, 9); R(ctx, '#7a4a24', 9, 1, 2, 14); R(ctx, '#c89a5a', 13, 3, 2, 9); // gajos de piel
+    R(ctx, '#e0c08a', 5, 4, 1, 3); R(ctx, '#2a1c14', 6, 9, 1, 1); R(ctx, '#2a1c14', 13, 6, 1, 1); // costuras
+    R(ctx, '#b8322e', 7, 14, 6, 1); // banda del clan
+    R(ctx, '#2a1c14', 5, 15, 1, 5); R(ctx, '#2a1c14', 14, 15, 1, 5); // cuerdas
+    R(ctx, '#2a1c14', 5, 19, 10, 6); R(ctx, '#a8804a', 6, 20, 8, 4); R(ctx, '#7a5a2a', 6, 22, 8, 1); // cesto
+    R(ctx, '#4f7a3a', 7, 17, 2, 3); R(ctx, '#4f7a3a', 11, 17, 2, 3); R(ctx, '#ff4a2a', 7, 17, 1, 1); R(ctx, '#ff4a2a', 12, 17, 1, 1); // saurios asomando
+    R(ctx, '#ff9a3c', 9, 15, 2, 2); R(ctx, '#fff0a0', 9, 16, 1, 1); // brasero que lo hincha
+    return c;
+  })();
+  const aeronave = (() => { // aeronave de vapor de la horda: tela engrasada, cuadernas y una góndola de hierro
+    const { c, ctx } = lienzo(28, 20);
+    ctx.fillStyle = '#1a1410'; ctx.beginPath(); ctx.ellipse(14, 6, 13, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#5a4a3a'; ctx.beginPath(); ctx.ellipse(14, 6, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+    R(ctx, '#7a6a52', 4, 3, 20, 1); for (let x = 5; x < 24; x += 4) R(ctx, '#2a1c14', x, 2, 1, 8); // cuadernas
+    R(ctx, '#b8322e', 12, 1, 3, 10); R(ctx, '#2a1c14', 0, 3, 3, 6); R(ctx, '#b8322e', 0, 4, 2, 4); // banda y timón
+    R(ctx, '#2a1c14', 8, 12, 12, 6); R(ctx, '#4a4a52', 9, 12, 10, 5); R(ctx, '#ff9a3c', 10, 13, 1, 1); R(ctx, '#ff9a3c', 13, 13, 1, 1); R(ctx, '#ff9a3c', 16, 13, 1, 1); // góndola con ojos de buey
+    R(ctx, '#8a7f72', 20, 13, 4, 2); R(ctx, '#d9d3c9', 23, 12, 1, 1); // chimenea
+    R(ctx, '#2a1c14', 9, 11, 1, 2); R(ctx, '#2a1c14', 18, 11, 1, 2);
+    return c;
+  })();
+  for (const [t, sp] of [['escalador', escalador], ['globo_saurio', globo], ['aeronave_saurio', aeronave]] as [TipoU, HTMLCanvasElement][]) spriteU[t] = [sp, subir(sp)];
   for (const [t, s] of [['lancero', lancero], ['hondero', hondero], ['jinete', jinete], ['saqueador', saqueador], ['lanzador', lanzador], ['raptor', raptor], ['jefe', jefe]] as [TipoU, HTMLCanvasElement][])
     spriteU[t] = [s, subir(s)];
 

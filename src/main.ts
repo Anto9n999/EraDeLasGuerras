@@ -89,6 +89,8 @@ import * as MD from './juego/mando';
 import * as IN from './render/insignias';
 import * as IC from './render/iconos';
 import * as CA from './juego/calles';
+import * as AS from './juego/asedio';
+import { buscarRuta } from './juego/ruta';
 import * as BL from './juego/balance';
 import * as RC from './juego/recados';
 import * as VC from './juego/vecindario';
@@ -1793,14 +1795,15 @@ function costePlan(): { coste: Coste; n: number; malas: number } {
 function empezarTramo(x: number, y: number) {
   if (trazo === 'parada') return;
   if (trazo === 'distrito' && !estado.eco.distritos?.length) { DI.nuevo(estado.eco); distritoSel = 0; }
-  const quitar = hayAlgoParaQuitar(x, y);
-  if (plan && (plan.trazo !== trazo || plan.quitar !== quitar)) plan = null; // otra herramienta u otro modo: empieza de cero
-  tramo = { x0: x, y0: y, x1: x, y1: y, quitar };
+  if (plan && plan.trazo !== trazo) plan = null; // otra herramienta: empieza de cero
+  tramo = { x0: x, y0: y, x1: x, y1: y, quitar: hayAlgoParaQuitar(x, y) };
   pintarPlan();
 }
 function cerrarTramo() {
   if (!tramo) return;
-  const cs = casillasPlan(), quitar = tramo.quitar;
+  const quitar = tramo.quitar;
+  if (plan && plan.quitar !== quitar) plan = null; // de construir a quitar (o al revés): el plano anterior se descarta
+  const cs = casillasPlan();
   tramo = null;
   plan = { trazo: trazo as TrazoPlan, quitar, casillas: cs };
   A.sonar('menu-abrir');
@@ -3151,6 +3154,7 @@ function jugoCombate(antes: Map<number, Unidad>, reyAntes: number, delRey = fals
   let bajas = 0;
   for (const [id, a] of antes) {
     if (vivos.has(id)) continue;
+    if (a.fuera) continue; // v0.99.8: no murió: saqueó y huyó, o aterrizó su transporte
     if (a.var !== undefined && a.bando === 'horda') vencidoDeClan(a);
     if (!visto(a.x, a.y)) continue;
     const enemigo = a.bando !== 'rey';
@@ -3356,7 +3360,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (punteros.size > 1) cajaSel = null;
   if (pintandoCamino && punteros.size === 1 && !arrastre) {
     const tx = Math.floor(raton.x), ty = Math.floor(raton.y);
-    if (tramo && (tramo.x1 !== tx || tramo.y1 !== ty)) { tramo.x1 = tx; tramo.y1 = ty; pintarPlan(); }
+    if (tramo && (tramo.x1 !== tx || tramo.y1 !== ty)) { tramo.x1 = tx; tramo.y1 = ty; tramo.quitar = casillasTramo(tramo).every(([x, y]) => hayAlgoParaQuitar(x, y)); pintarPlan(); } // quitar solo si TODA la línea ya existe (si no, se alarga)
     return;
   }
   if (pellizco && punteros.size === 2) {
@@ -5825,6 +5829,7 @@ function actualizarCombate(dt: number) {
     } else if (s.tipo === 'botin') avisar('¡Campamento saurio arrasado!');
     else if (s.tipo === 'saqueo') {
       const frac = (s.fraccion ?? 0.05) * (E.defensaMuralla(eco) > 0 ? 0.5 : 1);
+      if (eco.poblacion > 1) { eco.poblacion--; avisar(`💀 Los saqueadores se han llevado a un vecino. ${estadoDefensa().cerrada ? 'Pon fosos junto a la muralla (frenan a los escaladores) y torres (derriban los globos).' : '¡Cierra la ciudad con murallas y fosos!'}`, 'mal'); } // v0.99.8: sin defensas, la ciudad se vacía
       for (const r of E.RECURSOS) eco.rec[r] = Math.floor(eco.rec[r] * (1 - frac));
       avisar(s.texto);
       if (s.fuego && c && E.desbloqueado(eco, 'bomberos', c.nivel)) { // v0.99.4: clan de la Ceniza
@@ -6179,6 +6184,23 @@ function abrirInformes() {
 }
 $('b-cerrar-informes').onclick = () => { $('dlg-informes').hidden = true; };
 
+/** v0.99.8: ¿llega un enemigo a pie desde fuera hasta el castillo sin cruzar murallas? Se mira cada pocos segundos. */
+let defensaT = 0, defensaCache = { cerrada: false, fosos: 0, torres: 0, nivel: 0 };
+function estadoDefensa() {
+  const c = estado.ciudad;
+  if (!c || performance.now() - defensaT < 6000) return defensaCache;
+  defensaT = performance.now();
+  const eco = estado.eco, pisa = (x: number, y: number) => transitable(x, y) && !MU.bloquea(eco, x, y, true);
+  let cerrada = !!eco.muros?.length;
+  if (cerrada) for (let i = 0; i < 8 && cerrada; i++) {
+    const a = (i / 8) * Math.PI * 2, x = c.x + Math.cos(a) * (c.radio + 8), y = c.y + Math.sin(a) * (c.radio + 8);
+    if (pisa(x, y) && buscarRuta(x, y, c.x, c.y + 1, pisa, 9000, false)) cerrada = false;
+  }
+  const fosos = eco.edificios.filter((b) => b.tipo === 'foso' && E.activo(b)).length;
+  const torres = eco.edificios.filter((b) => ['torre', 'canon', 'tesla', 'ballesta'].includes(b.tipo) && E.activo(b)).length + (eco.muros ?? []).filter((m) => m.torreon).length;
+  defensaCache = { cerrada, fosos, torres, nivel: AS.nivelDefensa(cerrada, fosos, torres) };
+  return defensaCache;
+}
 /** Cuenta atrás de la próxima horda, arriba junto a los recursos. */
 function pintarHorda(t: number, atacando: boolean) {
   const h = $('horda');
@@ -6189,7 +6211,10 @@ function pintarHorda(t: number, atacando: boolean) {
   if (!estado.mil.horda.clan || !HO.CLANES.some((x) => x.id === estado.mil.horda.clan && x.era <= era)) estado.mil.horda.clan = HO.siguienteClan(era, Math.random);
   const cl = HO.CLANES.find((x) => x.id === estado.mil.horda.clan)!;
   h.title = `Cada pocos minutos llega una horda de saurios a saquear tu ciudad.\nPróxima: clan ${cl.nombre}. ${cl.texto.charAt(0).toUpperCase() + cl.texto.slice(1)}.\n💡 Contra ellos: ${cl.contra}.\n📖 Bestiario de hordas: ${HO.conocidos(estado.cronica)}/100 · racha de defensas perfectas: ${estado.cronica.racha}`;
-  h.innerHTML = atacando ? '⚔ <b>¡Horda atacando!</b>' : `⚔ Horda en <b>${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</b> <span class="clan-sig">· clan ${cl.nombre}</span>`;
+  const df = estadoDefensa(), colDef = ['#ff8a70', '#ffcf9a', '#d8f0a0', '#9fdc7a'][df.nivel];
+  h.title += `\n\n🧱 Defensa: ${AS.TEXTO_DEFENSA[df.nivel]}.\nMuralla ${df.cerrada ? 'cerrada' : 'ABIERTA (entran por el hueco)'} · ${df.fosos} fosos · ${df.torres} torres.\nLos escaladores saltan las murallas (un foso al lado los frena mucho); los globos las cruzan por el aire: derríbalos con torres.`;
+  h.innerHTML = (atacando ? '⚔ <b>¡Horda atacando!</b>' : `⚔ Horda en <b>${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</b> <span class="clan-sig">· clan ${cl.nombre}</span>`)
+    + ` <span class="def-sig" style="color:${colDef}">🧱 ${AS.CORTO_DEFENSA[df.nivel]}</span>`;
 }
 
 function campamentosVisibles() {
@@ -6255,7 +6280,12 @@ function dibujarUnidad(u: Unidad) {
   const vuela = d.vuela && !agotada;
   const fr = vuela ? Math.floor(performance.now() / 160 + u.id) % 2 : agotada ? 0 : Math.floor(u.paso * 2) % 2;
   const spr = vh ? spriteClan(u.tipo, vh, fr) : u.rareza !== undefined && spriteB[u.tipo] ? spriteB[u.tipo][u.rareza][fr] : spriteU[u.tipo][fr];
-  const sube = vuela ? (5 + Math.sin(performance.now() / 300 + u.id) * 1.5) * k : 0;
+  const trepando = (u.trepa ?? 0) > 0; // v0.99.8: escalador subiendo por su escala
+  const sube = vuela ? ((u.pasaje ? 16 : 5) + Math.sin(performance.now() / 300 + u.id) * 1.5) * k : trepando ? (6 + Math.sin(performance.now() / 120) * 1.5) * k : 0;
+  if (trepando) { // la escala apoyada en el muro
+    ctx.fillStyle = '#4a2e18'; ctx.fillRect(Math.round(x - 4 * k), Math.round(y - 22 * k), Math.max(1, Math.round(k)), Math.round(22 * k)); ctx.fillRect(Math.round(x + 3 * k), Math.round(y - 22 * k), Math.max(1, Math.round(k)), Math.round(22 * k));
+    ctx.fillStyle = '#b08850'; for (let i = 0; i < 7; i++) ctx.fillRect(Math.round(x - 3 * k), Math.round(y - (2 + i * 3) * k), Math.round(6 * k), Math.max(1, Math.round(k)));
+  }
   const ancho = Math.max(5, spr.width / 3);
   if (tactico && selTropas.has(u.id)) {
     ctx.strokeStyle = '#ffe066'; ctx.lineWidth = Math.max(1.5, k * 0.9);
@@ -7834,7 +7864,7 @@ async function iniciar() {
   comerciar: (r: Recurso, n: number, comprar: boolean) => comerciarConCaravana(r, n, comprar),
   motivo: (t: TipoEd, x: number, y: number) => motivoNoColocar(t, x, y),
   /** v0.99.7: traza una línea con la herramienta de caminos (camino, calzada, muro…) y la confirma. */
-  trazar: (x0: number, y0: number, x1: number, y1: number, tz: TrazoPlan = 'camino') => { if (!pintandoCamino) alternarCaminos(true); trazo = tz; empezarTramo(x0, y0); tramo!.x1 = x1; tramo!.y1 = y1; cerrarTramo(); const n = casillasPlan().length; confirmarPlan(); return n; },
+  trazar: (x0: number, y0: number, x1: number, y1: number, tz: TrazoPlan = 'camino') => { if (!pintandoCamino) alternarCaminos(true); trazo = tz; empezarTramo(x0, y0); tramo!.x1 = x1; tramo!.y1 = y1; tramo!.quitar = casillasTramo(tramo!).every(([x, y]) => hayAlgoParaQuitar(x, y)); cerrarTramo(); const n = casillasPlan().length; confirmarPlan(); return n; },
   plan: () => ({ plan, coste: costePlan() }),
   sinCalle: () => estado.eco.edificios.filter(sinCalle).map((b) => b.id),
   solido: (x: number, y: number) => solido(x, y),
