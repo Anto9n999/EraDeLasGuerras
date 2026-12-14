@@ -31,7 +31,7 @@ describe('v0.99.11 luces de la ciudad', () => {
     const golpe = (noche: boolean, luz: boolean) => {
       const c = C.nuevoCombate();
       c.unidades.push({ id: 1, tipo: 'bruto', bando: 'horda', x: 5005, y: 5000, vida: 1000, cd: 0, flip: false, paso: 0, golpe: 0, horda: true } as C.Unidad);
-      C.actualizarCombate(c, { rey: { x: 0, y: 0 }, ciudad: null, torres: [{ x: 5000, y: 5000 + 0.001 * ++n, nivel: 1 }], cuartel: null, transitable: () => true, noche, iluminado: () => luz } as C.Entorno, 0.01);
+      C.actualizarCombate(c, { rey: { x: 0, y: 0 }, ciudad: null, torres: [{ x: 5000, y: 5000 + 0.001 * ++n, nivel: 1 }], cuartel: null, transitable: () => true, ahora: 0, noche, iluminado: () => luz } as C.Entorno, 0.01);
       return 1000 - c.unidades[0].vida;
     };
     expect(golpe(true, false)).toBeCloseTo(golpe(false, false) * C.OSCURIDAD);
