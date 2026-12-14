@@ -609,6 +609,37 @@ export function esVado(x: number, y: number) {
 export const VEL_VADO = 0.85;
 export const velEn = (x: number, y: number) => { const t = tipoEn(x, y); return t === T.RIO && esVado(x, y) ? VEL_VADO : VELOCIDAD[t]; };
 
+// ---------------- Deltas (v0.63) ----------------
+/** Celdas de 24×24 en las que se buscan desembocaduras (casillas de río pegadas al mar). */
+const CELDA_DELTA = 24;
+/** Radio de la tierra de delta alrededor de una desembocadura. */
+export const RADIO_DELTA = 7;
+const bocas = new Map<number, [number, number][]>();
+const esMar = (t: number) => t === T.PROFUNDO || t === T.COSTA;
+function bocasDe(cx: number, cy: number): [number, number][] {
+  const k = cy * 4096 + cx;
+  let l = bocas.get(k);
+  if (l) return l;
+  l = [];
+  for (let y = cy * CELDA_DELTA; y < (cy + 1) * CELDA_DELTA; y += 2)
+    for (let x = cx * CELDA_DELTA; x < (cx + 1) * CELDA_DELTA; x += 2)
+      if (tipoEn(x, y) === T.RIO && (esMar(tipoEn(x + 2, y)) || esMar(tipoEn(x - 2, y)) || esMar(tipoEn(x, y + 2)) || esMar(tipoEn(x, y - 2)))) {
+        if (!l.some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) < 6)) l.push([x, y]);
+      }
+  if (bocas.size > 20000) bocas.delete(bocas.keys().next().value!);
+  bocas.set(k, l);
+  return l;
+}
+/** ¿Tierra de delta? Tierra firme (no agua) a ≤ RADIO_DELTA de donde un río llega al mar: muy fértil. */
+export function esDelta(x: number, y: number) {
+  x = Math.floor(x); y = Math.floor(y);
+  if (esAgua(tipoEn(x, y))) return false;
+  const cx = Math.floor(x / CELDA_DELTA), cy = Math.floor(y / CELDA_DELTA);
+  for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++)
+    for (const [a, b] of bocasDe(i, j)) if ((a - x) ** 2 + (b - y) ** 2 <= RADIO_DELTA * RADIO_DELTA) return true;
+  return false;
+}
+
 // ---------------- Despejar (v0.55) ----------------
 /** Casillas que los obreros han despejado para construir: sin árboles, matas ni flores y no rebrotan. */
 const despejados = new Set<number>();

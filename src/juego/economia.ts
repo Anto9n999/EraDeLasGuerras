@@ -1,6 +1,6 @@
 // Economía de la ciudad-estado: recursos, edificios, población. Funciones puras (sin DOM) para poder probarlas
 // y, más adelante, ejecutarlas en el host de la partida online.
-import { T, despejar } from '../mundo/mundo';
+import { T, despejar, esDelta } from '../mundo/mundo';
 import * as TC from './tecnologia';
 import { multProduccion, multAlmacen, bonoVentaMercado, valorEra, bonoTeatro } from './mejorasEra';
 import { ganaderia } from './fauna';
@@ -559,7 +559,8 @@ export function factorTerreno(tipo: TipoEd, x: number, y: number, tipoEn: (x: nu
       total++;
       if (p.terreno.includes(tipoEn(x + i, y + j))) n++;
     }
-  if (p.modo === 'fertil') return 0.4 + 0.8 * (n / total);
+  // v0.63: en tierra de delta los campos rinden un 30 % más (limo del río)
+  if (p.modo === 'fertil') return (0.4 + 0.8 * (n / total)) * (p.r === 'comida' && esDelta(x + 1, y + 1) ? 1.3 : 1);
   return Math.min(1.5, Math.max(0.1, n / 14));
 }
 

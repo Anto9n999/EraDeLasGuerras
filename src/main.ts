@@ -3569,7 +3569,7 @@ function dibujar() {
     ctx.fillRect(x, y, 2 * s, 2 * s);
     dibujarEdificio({ id: -1, tipo: colocando, x: cr.x, y: cr.y, nivel: 1, obra: 0, obraTotal: 1, factor: 1 }, 0.7);
     const d = E.DEF[colocando];
-    const txt = no ?? (d.produce ? `Rendimiento ${Math.round(E.factorTerreno(colocando, cr.x, cr.y, M.tipoEn) * 100)}%` : d.nombre);
+    const txt = no ?? (d.produce ? `Rendimiento ${Math.round(E.factorTerreno(colocando, cr.x, cr.y, M.tipoEn) * 100)}%${d.produce.r === 'comida' && M.esDelta(cr.x + 1, cr.y + 1) ? ' · delta fértil' : ''}` : d.nombre);
     rotulo(txt, x + s, y - 14 * dpr, 13, no ? '#ffb4a0' : '#d8ffc0');
   }
   if (s < 3) {

@@ -375,7 +375,9 @@ const FLORIDO = () => (EST === 'primavera' ? 0.2 : EST === 'verano' ? 0.12 : 0);
 function spriteDe(tipo: number, x: number, y: number): HTMLCanvasElement | null {
   const h = M.azar(x, y, 77);
   if (tipo === T.RIO) return M.esVado(x, y) ? deco.vado : null; // v0.60: vados
-  if (M.estaDespejado(x, y)) return null; // v0.55: solar despejado por los obreros
+  if (M.estaDespejado(x, y)) return null; // v0.55
+  if (tipo !== T.BOSQUE && tipo !== T.SELVA && tipo !== T.MANGLAR && tipo !== T.TAIGA && M.azar(x, y, 79) < 0.5 && M.esDelta(x, y)) return M.azar(x, y, 80) < 0.3 ? deco.charca : deco.juncos; // v0.63: juncos del delta
+  // (fin delta): solar despejado por los obreros
   if (tipo === T.PRADERA && M.esTocon(x, y)) return deco.tocon;
   const seca = EST === 'otono' || EST === 'invierno';
   const especie = especieEn(tipo, x, y, h); // v1.10: 100 especies de árbol según bioma, en arboledas

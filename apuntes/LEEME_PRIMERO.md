@@ -67,7 +67,8 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
-- v0.62 islas fortaleza (`P.esIslaFortaleza`, clave `paso:i,j,isla`, guarnición fila 8 de GUARDIAS —5-7 son jefes—,
+- v0.63 deltas (`M.esDelta`: tierra a ≤7 de una boca de río al mar; granjas ×1,3 en `factorTerreno`; juncos y charcas) ·
+  v0.62 islas fortaleza (`P.esIslaFortaleza`, clave `paso:i,j,isla`, guarnición fila 8 de GUARDIAS —5-7 son jefes—,
   renta doble `P.rentaDe`) · v0.61 istmos: fortalezas de paso en franjas de tierra entre mar/lago (`P.esIstmo`, clave `paso:i,j,istmo`, misma
   conquista/peaje/renta que los desfiladeros) · v0.60 vados (`M.esVado/velEn`, celda 28, tramo 6×6 en ríos estrechos): Rey a 0,85 (río 0,35), tropas ×0,4 en río salvo
   vado/puente (`Entorno.puente`), caminos sin puente por el vado · v0.59 acero (recurso nuevo, `RECURSOS_INDUSTRIA`, se ve desde era 4): Acería (era 4, hierro+carbón→acero); lo piden tanque,
@@ -83,7 +84,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   menús enteros en móvil · v0.46 foso, gremio, gabinete, laboratorio · v0.45 nada sale de la nada · v0.43 niebla de guerra.
 
 ## SIGUIENTE (mapa mental sin ✓)
-Mapa: deltas, mesetas, cañones, abismos · PvP: incursión, gremios, capital de alianza, zonas en
+Mapa: mesetas, cañones, abismos · PvP: incursión, gremios, capital de alianza, zonas en
 disputa, maravillas del mundo · Rey: tercera persona, diplomacia en persona · Eras: Arcano, Aviación · Dirigibles de carga ·
 Expedición minera con tropas · Técnico: interés por zona, escalado · (Anti-trampas y lanzamiento v1.0: solo cuando lo diga el usuario.)
 Sin probar en navegador: viaje completo de transportistas al almacén, vecinos rodeando un acantilado real, horas de sueño/fiesta.

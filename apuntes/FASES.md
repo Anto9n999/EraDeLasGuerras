@@ -1,7 +1,7 @@
 # Era de las Guerras — FASES (resumen)
 Una línea por versión, de la más vieja a la más nueva. El detalle de cada versión está en el código y en git
 (`git log`); lo pendiente está en `LEEME_PRIMERO.md` (SIGUIENTE) y en `MAPA_MENTAL.html` (lo que no tiene ✓).
-Actualizado: 13-12-2026 (v0.62).
+Actualizado: 13-12-2026 (v0.63).
 
 ## HECHO (todo publicado)
 - v0.1: Mapa mundial, zoom por niveles, Rey caminando
@@ -61,6 +61,7 @@ Actualizado: 13-12-2026 (v0.62).
 - v0.60: VADOS. Algunos tramos de los ríos estrechos son poco hondos (agua clara con piedras): se cruzan casi a paso normal y se puede hacer camino sin puente; fuera de ellos, cruzar un río frena mucho a las tropas.
 - v0.61: ISTMOS. En algunas franjas estrechas de tierra entre dos mares o lagos hay una fortaleza con guarnición: quien la vence se queda el paso, cobra peaje y gana renta (como los desfiladeros).
 - v0.62: ISLAS FORTALEZA. Algunas islas pequeñas tienen una fortaleza con una guarnición más dura (con piratas y tres jefes). Solo se llega en barco; quien la conquista gana el doble de renta que en un paso.
+- v0.63: DELTAS. Donde un río llega al mar, la tierra de alrededor es de delta: juncos, charcas y granjas que rinden un 30 % más.
 
 ## PROMPTS DE APOYO (cópialos en una conversación nueva)
 Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), lee apuntes/LEEME_PRIMERO.md.»
