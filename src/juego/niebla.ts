@@ -7,6 +7,8 @@ export const CW = Math.ceil(ANCHO / CELDA), CH = Math.ceil(ALTO / CELDA);
 /** Cuánto ve cada cosa (en casillas). */
 export const VISTA = { rey: 26, tropa: 14, explorador: 32, ciudad: 28 } as const;
 export const clave = (cx: number, cy: number) => cy * CW + cx;
+/** v0.99.13: zonas guardadas con el mundo de antes (1024 zonas de ancho) → claves con el ancho de ahora. */
+export const migrar = (vistas: Set<number>, cwViejo = 1024) => new Set([...vistas].map((k) => clave(k % cwViejo, Math.floor(k / cwViejo))));
 
 /** Descubre las zonas a menos de `radio` casillas de (x, y). Devuelve las claves nuevas (para borrar su niebla). */
 export function descubrir(vistas: Set<number>, x: number, y: number, radio: number): number[] {

@@ -222,6 +222,16 @@ function mudanza(d: Datos) {
 }
 /** Cada vez que se sube este número, todas las partidas vuelven al momento de fundar el castillo (se conservan las cuentas). */
 const EPOCA = 2;
+/** v0.99.13: las partidas de antes guardaban las casillas con el ancho viejo (32768): se pasan al nuevo. */
+function migrarClaves(d: Datos) {
+  const e = estado.eco, m = (l?: number[]) => l?.map(K.claveVieja);
+  e.caminos = m(e.caminos); e.puentes = m(e.puentes); e.calzadas = m(e.calzadas); e.paradas = m(e.paradas);
+  e.lineas = e.lineas?.map((l) => l.map(K.claveVieja));
+  for (const di of e.distritos ?? []) di.casillas = di.casillas.map(K.claveVieja);
+  for (const mu of e.muros ?? []) mu.k = K.claveVieja(mu.k);
+  if (Array.isArray(d.talados)) d.talados = (d.talados as [number, number][]).map(([k, t]) => [Math.floor(k / 32768) * M.ANCHO + (k % 32768), t]);
+  d.nieblaVieja = true;
+}
 function cargar(d: Datos | null) {
   try {
     if (d && (d.epoca ?? 1) < EPOCA) { resumenAusencia = '🔄 Reinicio del mundo: todos los reinos vuelven al principio. Elige de nuevo dónde fundar tu castillo.'; d = null; }
@@ -230,6 +240,7 @@ function cargar(d: Datos | null) {
     if (d.rey) Object.assign(estado.rey, { x: d.rey.x, y: d.rey.y });
     if (d.ciudad) estado.ciudad = { nivel: 1, ...d.ciudad };
     if (d.eco) estado.eco = d.eco;
+    if (d.eco && (d.mapaV ?? 1) < 2) migrarClaves(d); // v0.99.13: el mundo es el doble de ancho
     if (d.cam) { cam.x = d.cam.x; cam.y = d.cam.y; zoomObjetivo = cam.s = d.cam.s; }
     if (d.modo) estado.modo = d.modo;
     if (d.mil) estado.mil = { ...C.nuevoCombate(), ...d.mil, proyectiles: [], captura: null };
@@ -243,6 +254,7 @@ function cargar(d: Datos | null) {
     estado.mochila = d.mochila ?? {};
     estado.descubierto = d.descubierto ?? {};
     niebla = NB.decodificar(d.niebla);
+    if (d.nieblaVieja) niebla = NB.migrar(niebla);
     // partidas de antes de la niebla: lo de alrededor de tu ciudad ya lo conocías
     if (d.niebla === undefined && d.ciudad) NB.descubrir(niebla, d.ciudad.x, d.ciudad.y, 320);
     rehacerMascara();
@@ -286,7 +298,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
+  return { v: 2, mapaV: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -3798,6 +3810,7 @@ const FUNDABLE = new Set<number>([T.PRADERA, T.SABANA, T.BOSQUE, T.COLINA, T.DES
 /** ¿Se puede fundar con la casilla (tx, ty) como centro-abajo del castillo? */
 function motivoSitio(tx: number, ty: number): string | null {
   if (estado.ciudad) return 'Ya eres rey de ' + estado.ciudad.nombre + '.';
+  if (M.enReinadas(tx)) return 'Estas son las Tierras Reinadas: ya tienen dueño. Tu ciudad principal tiene que estar al oeste del Estrecho del Confín.'; // v0.99.13
   for (let j = -2; j <= 1; j++)
     for (let i = -1; i <= 1; i++)
       if (!FUNDABLE.has(M.tipoEn(tx + i, ty + j))) return 'Terreno no apto: busca suelo firme y llano, lejos del agua y las cumbres.';

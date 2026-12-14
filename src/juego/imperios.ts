@@ -36,6 +36,7 @@ export const RESPONSABLE = IMPERIOS.find((i) => i.oleadas)!;
 export interface Poblado { nombre: string; x: number; y: number; capital: boolean }
 const FUNDABLE = new Set<number>([T.PRADERA, T.SABANA, T.BOSQUE, T.COLINA, T.DESIERTO, T.TUNDRA, T.SELVA, T.ARENA, T.TAIGA, T.ESTEPA, T.TIERRAS_ROJAS]);
 const sitioBueno = (x: number, y: number, r: number) => {
+  if (M.enReinadas(x)) return false; // v0.99.13: las Tierras Reinadas tienen sus propios reinos
   for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (!FUNDABLE.has(M.tipoEn(x + i, y + j))) return false;
   return true;
 };

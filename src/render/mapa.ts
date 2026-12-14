@@ -411,6 +411,11 @@ function spriteDe(tipo: number, x: number, y: number): HTMLCanvasElement | null 
     case T.VOLCAN: return h < 0.06 ? deco.roca : h < 0.14 ? deco.piedras : null;
     case T.PRADERA: return h < 0.006 ? arbolEst(h * 2, x, y) : h < 0.04 ? deco.mata : h < 0.1 + FLORIDO() ? floresEst(h, x, y) : h < 0.24 + FLORIDO() ? (seca ? deco.hierbaSeca : deco.hierba) : null;
     case T.ARENA: return h < 0.03 ? deco.piedras : null;
+    case T.CENIZA: return h < 0.03 ? deco.tocoCeniza : h < 0.08 ? deco.roca : h < 0.14 ? deco.piedras : null;
+    case T.BOSQUE_ARCANO: return h < 0.16 ? deco.arbolArcano : h < 0.2 ? deco.cristal : null;
+    case T.CRISTALES: return h < 0.09 ? deco.cristal : h < 0.13 ? deco.piedras : null;
+    case T.BREA: return h < 0.06 ? deco.burbujaBrea : h < 0.1 ? deco.tuberia : null;
+    case T.CHATARRAL: return h < 0.06 ? deco.chatarra : h < 0.1 ? deco.tuberia : h < 0.14 ? deco.piedras : null;
     default: return null;
   }
 }

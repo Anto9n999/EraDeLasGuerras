@@ -5,7 +5,9 @@
 // - Al buscar ruta, las casillas cargadas cuestan más: con caminos alternativos el tráfico se reparte.
 import { DEF, type Edificio } from './economia';
 
-export const ANCHO_MUNDO = 32768;
+export const ANCHO_MUNDO = 65536; // v0.99.13: el mundo llega hasta x = 65535 (Tierras Reinadas)
+/** v0.99.13: clave guardada con el ancho de antes (32768) → clave nueva. */
+export const claveVieja = (k: number) => { const x = ((k % 32768) + 32768) % 32768; return clave(x, Math.round((k - x) / 32768)); };
 export const clave = (x: number, y: number) => y * ANCHO_MUNDO + x;
 export const deClave = (k: number): [number, number] => { const x = ((k % ANCHO_MUNDO) + ANCHO_MUNDO) % ANCHO_MUNDO; return [x, Math.round((k - x) / ANCHO_MUNDO)]; };
 
