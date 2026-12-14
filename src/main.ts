@@ -112,7 +112,7 @@ const estado = {
   establo: B.nuevoEstablo(),
   logros: { hordas: 0, campamentos: 0, capturas: 0, crias: 0, nidoVisto: false, navegado: false, abatidos: 0, jefes: 0, ruinas: 0, tesoros: 0, pasos: 0, viajes: 0, hechos: [] as string[], temporada: { n: 0, puntos: 0, subidos: 0 } },
   /** Diplomacia: relación con cada rey (por su uid), último asalto a cada uno y cuándo fundé. */
-  dip: { rel: {} as Record<string, Relacion>, asaltos: {} as Record<string, number>, fundada: 0 },
+  dip: { rel: {} as Record<string, Relacion>, asaltos: {} as Record<string, number>, fundada: 0, incursiones: {} as Record<string, number> | undefined },
   /** v1.3: mochila (plantas, restos de animales, platos y pociones) y efectos activos. */
   mochila: {} as FL.Mochila,
   /** v1.4: lo que ya has descubierto (animales, plantas, imperios…). */
@@ -603,18 +603,18 @@ const haceCuanto = (t: number) => {
   const m = Math.round((Date.now() - t) / 60000);
   return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 48 * 60 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`;
 };
-function motivoNoAsaltarLejano(c: CiudadPublica) {
+function motivoNoAsaltarLejano(c: CiudadPublica, incursion = false) {
   if (mismaAlianza(c.uid)) return '🛡 Es de tu alianza: no podéis asaltaros (antes tendría que salir de ella).';
   if (noAgresionCon(c.uid)) return 'Es tu aliado: tenéis un tratado de no agresión.';
   if (red.lista().some((o) => o.uid === c.uid)) return 'Está conectado: asáltalo desde la pestaña «Conectados» (hay que declarar la guerra).';
   return D.motivoNoAsaltoLejano({
     aliado: relacionCon(c.uid) === 'alianza' || noAgresionCon(c.uid) || mismaAlianza(c.uid), distancia: Math.hypot(c.x - estado.rey.x, c.y - estado.rey.y), radio: c.radio,
     fuerza: miFuerza(), misPuntos: misPuntos(), susPuntos: c.puntos ?? 0, tregua: c.tregua ?? 0, fundada: c.fundada ?? 0,
-    ultimoAsalto: estado.dip.asaltos[c.uid] ?? 0, ahora: Date.now(), tengoCiudad: !!estado.ciudad,
+    ultimoAsalto: (incursion ? estado.dip.incursiones?.[c.uid] : estado.dip.asaltos[c.uid]) ?? 0, ahora: Date.now(), tengoCiudad: !!estado.ciudad, incursion,
   });
 }
 function firmaPestana() {
-  if (pestanaReinos === 'mundo') return 'm' + tratados.length + vecinas.map((c) => c.uid + (motivoNoAsaltarLejano(c) ?? '') + (c.puntos ?? 0)).join('|') + Math.round(estado.rey.x / 8) + Math.round(estado.rey.y / 8);
+  if (pestanaReinos === 'mundo') return 'm' + tratados.length + vecinas.map((c) => c.uid + (motivoNoAsaltarLejano(c) ?? '') + (motivoNoAsaltarLejano(c, true) ?? '') + (c.puntos ?? 0)).join('|') + Math.round(estado.rey.x / 8) + Math.round(estado.rey.y / 8);
   if (pestanaReinos === 'tratados') return 't' + tratados.map((t) => t.id + t.estado).join('|') + vecinas.length;
   if (pestanaReinos === 'alianza') return firmaAlianza();
   if (pestanaReinos === 'temporada') return 'tp' + rankingT.map((j) => j.uid + j.puntos).join('|') + (estado.logros.temporada?.puntos ?? 0) + miembros.length;
@@ -634,7 +634,7 @@ function pintarPestanaExtra() {
     const lista = [...vecinas].sort((a, b) => Math.hypot(a.x - r.x, a.y - r.y) - Math.hypot(b.x - r.x, b.y - r.y)).slice(0, 30);
     $('reinos-mundo').innerHTML = !vecinasCargadas ? '<p class="vacio">Cargando los reinos del mundo…</p>'
       : !lista.length ? '<p class="vacio">Todavía no hay más reinos en el mundo.</p>'
-      : `<p class="consejo">Puedes asaltar a reyes que NO estén conectados: lleva tu ejército a su territorio. Defienden su castillo, sus torres y las tropas que dejaron defendiendo. Tras un saqueo tienen 2 h de tregua, y no puedes asaltar a quien tenga menos de la mitad de tus puntos.</p>`
+      : `<p class="consejo">Puedes asaltar a reyes que NO estén conectados: lleva tu ejército a su territorio. Defienden su castillo, sus torres y las tropas que dejaron defendiendo. Tras un saqueo tienen 2 h de tregua, y no puedes asaltar a quien tenga menos de la mitad de tus puntos. La 🏹 incursión es un golpe rápido a sus afueras: basta un puñado de soldados, solo pelea contra la mitad de sus defensas y se lleva poco, pero no le da tregua y puedes repetirla cada 3 min.</p>`
       + lista.map((c) => {
         const no = motivoNoAsaltarLejano(c), dist = Math.round(Math.hypot(c.x - r.x, c.y - r.y)), rel = relacionCon(c.uid);
         const tregua = (c.tregua ?? 0) > Date.now() ? ` · 🕊 tregua ${Math.ceil(((c.tregua ?? 0) - Date.now()) / 60000)} min` : '';
@@ -646,6 +646,7 @@ function pintarPestanaExtra() {
           ${informeEspiaHtml(c.uid)}
           <div class="acciones-dip">
             <button class="mini primario" data-mundo="asaltar" data-uid="${c.uid}" data-test="mundo-asaltar" ${no || asaltando ? `disabled title="${esc(no ?? 'Asaltando…')}"` : ''}>⚔ Asaltar</button>
+            ${(() => { const ni = motivoNoAsaltarLejano(c, true); return `<button class="mini" data-mundo="incursion" data-uid="${c.uid}" title="${esc(ni ?? 'Golpe rápido: poco ejército, poco botín (4-8 %), sin tregua para él. Cada 3 min.')}" ${ni || asaltando ? 'disabled' : ''}>🏹 Incursión</button>`; })()}
             <button class="mini" data-mundo="ir" data-uid="${c.uid}">Ir a verlo</button>
             <button class="mini" data-mundo="espiar" data-uid="${c.uid}" data-test="mundo-espiar">🕵 Espiar (${SP.COSTE_ESPIA} oro)</button>
             <button class="mini" data-mundo="sabotear" data-uid="${c.uid}" data-test="mundo-sabotear">💣 Sabotear (${SP.COSTE_SABOTAJE} oro)</button>
@@ -686,7 +687,7 @@ $('dlg-reinos').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-mundo]');
   if (!b || b.disabled) return;
   const a = b.dataset.mundo!, uid = b.dataset.uid ?? '';
-  if (a === 'asaltar') { const c = vecinas.find((v) => v.uid === uid); if (c) void asaltarLejano(c); return; }
+  if (a === 'asaltar' || a === 'incursion') { const c = vecinas.find((v) => v.uid === uid); if (c) void asaltarLejano(c, a === 'incursion'); return; }
   if (a === 'ir') { const c = vecinas.find((v) => v.uid === uid); cerrarReinos(); if (!c || !camaraLibre()) return; cam.x = c.x; cam.y = c.y; if (zoomObjetivo < 10) zoomObjetivo = 24; return; }
   if (a === 'sabotear') { const c = vecinas.find((v) => v.uid === uid); if (c) void enviarSaboteador(c); return; }
   if (a === 'espiar') { const c = vecinas.find((v) => v.uid === uid); if (c) enviarEspia(c); return; }
@@ -734,16 +735,16 @@ function enviarEspia(c: CiudadPublica) {
   avisar(`🕵 Tu espía vuelve de ${c.nombre} con un informe.`, 'bien');
 }
 /** Asalto a un reino sin conexión: el servidor decide con su defensa publicada y paga el botín. */
-async function asaltarLejano(c: CiudadPublica) {
-  const no = motivoNoAsaltarLejano(c);
+async function asaltarLejano(c: CiudadPublica, incursion = false) {
+  const no = motivoNoAsaltarLejano(c, incursion);
   if (no) return avisar(no, 'mal');
   asaltando = true; firmaReinos = '';
-  avisar(`⚔ ¡Tus tropas asaltan ${c.nombre}!`);
+  avisar(incursion ? `🏹 ¡Incursión rápida en las afueras de ${c.nombre}!` : `⚔ ¡Tus tropas asaltan ${c.nombre}!`);
   A.sonar('horda', 0.6);
   try {
-    const r = await N.asaltar(c.uid, miFuerza());
+    const r = await N.asaltar(c.uid, miFuerza(), incursion);
     if (!r.ok) return avisar(D.textoErrorAsalto(r.error), 'mal');
-    estado.dip.asaltos[c.uid] = Date.now();
+    if (incursion) (estado.dip.incursiones ??= {})[c.uid] = Date.now(); else estado.dip.asaltos[c.uid] = Date.now();
     if (relacionCon(c.uid) !== 'guerra') cambiarRelacion(c.uid, 'declarar-guerra');
     if (r.exito) {
       for (const k of E.RECURSOS) estado.eco.rec[k] += Math.max(0, Math.floor(r.botin[k] ?? 0));

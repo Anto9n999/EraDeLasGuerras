@@ -30,3 +30,14 @@ describe('PvP con reinos sin conexión (v0.19)', () => {
     expect(D.textoErrorAsalto('ERA_ESPERA:4')).toMatch(/4 min/);
   });
 });
+
+describe('incursión (v0.85)', () => {
+  it('pide menos ejército y descansa menos que un asalto', () => {
+    expect(D.motivoNoAsaltoLejano({ ...base, fuerza: 6 })).toMatch(/ejército/);
+    expect(D.motivoNoAsaltoLejano({ ...base, fuerza: 6, incursion: true })).toBeNull();
+    const reciente = { ...base, ultimoAsalto: base.ahora - 4 * 60 * 1000 };
+    expect(D.motivoNoAsaltoLejano(reciente)).toMatch(/descansan/);
+    expect(D.motivoNoAsaltoLejano({ ...reciente, incursion: true })).toBeNull();
+    expect(D.motivoNoAsaltoLejano({ ...base, fuerza: 2, incursion: true })).toMatch(/soldados/);
+  });
+});

@@ -186,9 +186,9 @@ export async function nuevoMundoParaTodos(semilla: number): Promise<boolean> {
 // ---------------- v0.19: asaltos sin conexión, buzón y mensajes ----------------
 export type ResultadoAsalto = { ok: true; exito: boolean; botin: Record<string, number>; defensa: number } | { ok: false; error: string };
 /** Asalta la ciudad de otro rey (aunque no esté conectado): lo resuelve el servidor. */
-export async function asaltar(objetivo: string, fuerza: number): Promise<ResultadoAsalto> {
+export async function asaltar(objetivo: string, fuerza: number, incursion = false): Promise<ResultadoAsalto> {
   if (!cuenta) return { ok: false, error: 'ERA_SIN_CUENTA' };
-  const r = await conLimite(db().rpc('era_asaltar', { objetivo, fuerza: Math.round(fuerza) }), 10000, null);
+  const r = await conLimite(db().rpc(incursion ? 'era_incursion' : 'era_asaltar', { objetivo, fuerza: Math.round(fuerza) }), 10000, null); // v0.85: incursión
   if (!r) return { ok: false, error: 'Sin conexión con la nube.' };
   if (r.error) return { ok: false, error: r.error.message };
   const d = r.data as { exito: boolean; botin: Record<string, number>; defensa: number };
