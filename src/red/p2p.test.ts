@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rangoRelevo, MARGEN_PING } from './p2p';
+import { rangoRelevo, MARGEN_PING, interes, idSala, CADA_LEJOS, RADIO_INTERES } from './p2p';
 
 describe('relevo del anfitrión (v0.40: el de mejor conexión)', () => {
   const lista = [
@@ -29,5 +29,20 @@ describe('relevo del anfitrión (v0.40: el de mejor conexión)', () => {
     const l = [{ id: 'z', desde: 5, ping: 20 }, { id: 'y', desde: 5, ping: 20 }];
     expect(rangoRelevo(l, 'x', 'y')).toBe(0);
     expect(rangoRelevo(l, 'x', 'z')).toBe(1);
+  });
+});
+
+describe('interés por zona y escalado (v0.84)', () => {
+  const lista = [{ id: 'a', x: 0, y: 0 }, { id: 'b', x: 100, y: 0 }, { id: 'c', x: RADIO_INTERES + 500, y: 0 }];
+  it('los cercanos llegan siempre; los lejanos solo cada CADA_LEJOS envíos; la lista de ids va completa', () => {
+    const f = interes(lista, { x: 0, y: 0 }, 1);
+    expect(f.lista.map((j) => j.id)).toEqual(['a', 'b']);
+    expect(f.ids).toEqual(['a', 'b', 'c']);
+    expect(interes(lista, { x: 0, y: 0 }, CADA_LEJOS).lista.length).toBe(3);
+  });
+  it('salas de desbordamiento con nombres distintos', () => {
+    expect(idSala('mundo', 0)).toBe('mundo-anfitrion');
+    expect(idSala('mundo', 1)).toBe('mundo-2-anfitrion');
+    expect(new Set([0, 1, 2, 3].map((n) => idSala('m', n))).size).toBe(4);
   });
 });

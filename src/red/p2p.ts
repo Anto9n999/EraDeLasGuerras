@@ -20,6 +20,17 @@ export const SALA = 'eradelasguerras-mundo-v1';
 export const ID_ANFITRION = SALA + '-anfitrion';
 export const MAX_JUGADORES = 4;
 const RITMO_MS = 200;
+/** v0.84 INTERÉS POR ZONA: a cada rey el anfitrión le manda al momento (cada RITMO_MS) los reyes que tiene cerca;
+ *  los lejanos solo cada CADA_LEJOS envíos (2 s), con la lista de quién sigue conectado para no borrarlos. */
+export const RADIO_INTERES = 250, CADA_LEJOS = 10;
+/** v0.84 ESCALADO: si una sala está llena (MAX_JUGADORES), se prueba la siguiente (hasta MAX_SALAS). */
+export const MAX_SALAS = 8;
+export const idSala = (base: string, n: number) => (n === 0 ? base : `${base}-${n + 1}`) + '-anfitrion';
+/** Lo que el anfitrión manda a un rey en este envío: los cercanos siempre; los lejanos, de vez en cuando. Pura, con tests. */
+export function interes<J extends Pick<Jugador, 'id' | 'x' | 'y'>>(lista: readonly J[], para: Pick<Jugador, 'x' | 'y'>, tick: number): { lista: J[]; ids: string[] } {
+  const todo = tick % CADA_LEJOS === 0;
+  return { lista: lista.filter((j) => todo || Math.hypot(j.x - para.x, j.y - para.y) <= RADIO_INTERES), ids: lista.map((j) => j.id) };
+}
 
 export interface Jugador {
   id: string; // id de PeerJS de esta sesión
@@ -38,7 +49,7 @@ export interface Mensaje { de: string; nombre: string; texto: string; para?: str
 type Msg =
   | { t: 'hola'; yo: Jugador }
   | { t: 'yo'; yo: Jugador }
-  | { t: 'todos'; lista: Jugador[]; ahora: number }
+  | { t: 'todos'; lista: Jugador[]; ahora: number; ids?: string[] }
   | { t: 'lleno' }
   | { t: 'msg'; m: Mensaje }
   | { t: 'ping'; ts: number }
@@ -77,9 +88,13 @@ export class Red {
   private tictac = 0;
   private oidoCliente = new Map<string, number>();
   private idAnfitrion = ID_ANFITRION;
+  private base = SALA;
+  /** v0.84: número de sala (0 = la principal; si está llena se pasa a la siguiente) */
+  salaN = 0;
+  private envios = 0;
   constructor(private yo: () => Omit<Jugador, 'id' | 'desde'>, private alMensaje: (m: Mensaje) => void, private alCambio: (e: EstadoRed, texto?: string) => void) {}
   /** Otra sala (para pruebas): así no se mezclan con los jugadores de verdad. */
-  usarSala(sala: string) { this.idAnfitrion = sala + '-anfitrion'; }
+  usarSala(sala: string) { this.base = sala; this.salaN = 0; this.idAnfitrion = idSala(sala, 0); }
 
   get miId() { return this.peer?.id ?? ''; }
   get enLinea() { return this.estado === 'anfitrion' || this.estado === 'cliente'; }
@@ -198,6 +213,13 @@ export class Red {
   private deAnfitrion(m: Msg) {
     this.oido = performance.now();
     if (m.t === 'lleno') {
+      if (this.salaN < MAX_SALAS - 1) { // v0.84: escalado: probar la sala siguiente
+        this.salaN++; this.idAnfitrion = idSala(this.base, this.salaN);
+        this.peer?.destroy(); this.peer = null; this.otros.clear();
+        this.cambiar('conectando', `Sala llena: entrando en la sala ${this.salaN + 1} del mundo…`);
+        setTimeout(() => this.intentarAnfitrion(), 300);
+        return;
+      }
       this.parado = true;
       this.peer?.destroy();
       this.otros.clear();
@@ -206,10 +228,12 @@ export class Red {
     }
     if (m.t === 'todos') {
       if (this.estado !== 'cliente') { this.cambiar('cliente'); }
-      this.ultimaLista = m.lista;
+      // v0.84: con interés por zona la lista puede venir incompleta: se completa con lo último que se supo de los demás (en el orden del anfitrión)
+      if (m.ids) { const ant = new Map(this.ultimaLista.map((j) => [j.id, j])), nue = new Map(m.lista.map((j) => [j.id, j])); this.ultimaLista = m.ids.map((id) => nue.get(id) ?? ant.get(id)).filter((j): j is Jugador => !!j); }
+      else this.ultimaLista = m.lista;
       const me = m.lista.find((j) => j.id === this.miId);
       if (me) this.desde = me.desde;
-      this.actualizarOtros(m.lista.filter((j) => j.id !== this.miId));
+      this.actualizarOtros(m.lista.filter((j) => j.id !== this.miId), m.ids);
       return;
     }
     if (m.t === 'pong') {
@@ -256,13 +280,17 @@ export class Red {
   private difundir() {
     const lista = [this.miJugador(), ...this.jugadores.values()];
     this.ultimaLista = lista;
-    const msg: Msg = { t: 'todos', lista, ahora: Date.now() - this.reloj };
-    for (const c of this.clientes.values()) if (c.open) c.send(msg);
+    const ahora = Date.now() - this.reloj, tick = this.envios++;
+    for (const [id, c] of this.clientes) {
+      if (!c.open) continue;
+      const para = this.jugadores.get(id), f = para ? interes(lista, para, tick) : { lista, ids: undefined };
+      c.send({ t: 'todos', lista: f.lista, ahora, ids: f.ids } satisfies Msg); // v0.84: interés por zona
+    }
     this.actualizarOtros([...this.jugadores.values()]);
   }
 
-  private actualizarOtros(lista: Jugador[]) {
-    const vistos = new Set<string>();
+  private actualizarOtros(lista: Jugador[], ids?: string[]) {
+    const vistos = new Set<string>(ids ?? []);
     for (const j0 of lista) {
       const j = limpiarJugador(j0);
       vistos.add(j.id);
