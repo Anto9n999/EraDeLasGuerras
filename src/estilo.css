@@ -998,3 +998,36 @@ body.sin-anim #rec-pac.peligro { animation: none; }
 .mc-tarjeta small { font-size: 11.5px; color: var(--tenue); line-height: 1.25; }
 .mc-tarjeta i { font-style: normal; font-size: 11px; color: #9fdc7a; margin-top: 2px; }
 .mc-vacio { padding: 14px; color: var(--apagado); text-align: center; }
+/* v0.99.10: árboles de tecnologías y habilidades */
+.caja.arbol { max-width: min(980px, 96vw); width: 96vw; }
+.arb-pest { display: flex; gap: 6px; margin-bottom: 8px; }
+.arb-pest button, .arb-ramas button { font: inherit; color: var(--tinta); background: #2a1e12; border: 2px solid var(--borde); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+.arb-pest button.activo, .arb-ramas button.activo { border-color: var(--oro, #f2c230); background: #3a2c14; }
+.arb-pest small, .arb-ramas small { margin-left: 6px; opacity: 0.75; font-size: 12px; }
+.arb-pts { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: #c0392b; color: #fff; font-style: normal; font-size: 12px; }
+.arb-ramas { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+.arb-lienzo { overflow: auto; max-height: 44vh; padding: 8px; margin: 6px 0; background: #1a120a; border: 2px solid #3a2a18; border-radius: 8px; }
+.arb-mapa { position: relative; }
+.arb-mapa svg { position: absolute; left: 0; top: 0; pointer-events: none; }
+.arb-mapa path { fill: none; stroke: #6b5536; stroke-width: 3; stroke-dasharray: 6 4; }
+.arb-mapa path.hecha { stroke: #5fd35a; stroke-dasharray: none; }
+.arb-nodo { font: inherit; text-align: left; color: var(--tinta); background: #2a1e12; border: 2px solid var(--borde); border-radius: 8px; padding: 5px 7px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.arb-mapa .arb-nodo { position: absolute; width: 168px; height: 64px; overflow: hidden; }
+.arb-nodo b { font-size: 14px; }
+.arb-nodo small { font-size: 12px; opacity: 0.85; }
+.arb-nodo.hecha { background: #1e3a1c; border-color: #5fd35a; }
+.arb-nodo.actual { background: #3a3210; border-color: #f2c230; }
+.arb-nodo.lista { border-color: #c8a060; box-shadow: 0 0 6px #f2c23055; }
+.arb-nodo.bloq { opacity: 0.55; }
+.arb-nodo.sel { outline: 3px solid #fff3c4; }
+.arb-nodo:not(:disabled):hover { transform: translateY(-1px); border-color: var(--latón, #c8a060); }
+.arb-det { padding: 8px 10px; background: #2a1e12; border: 2px solid var(--borde); border-radius: 8px; }
+.arb-det p { margin: 4px 0; }
+.arb-abre { color: #ffe680; }
+.arb-hab { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 6px; }
+.arb-hrama { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: #1a120a; border: 2px solid #3a2a18; border-radius: 8px; }
+.arb-hfila { display: flex; gap: 6px; justify-content: center; }
+.arb-hfila .arb-nodo { flex: 1; }
+.arb-hfila + .arb-hfila { position: relative; padding-top: 10px; }
+.arb-hfila + .arb-hfila::before { content: ''; position: absolute; left: 50%; top: 0; height: 10px; border-left: 3px dashed #6b5536; }
+.arb-nodo.hecha:disabled { opacity: 1; cursor: default; }

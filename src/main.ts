@@ -60,6 +60,7 @@ import * as P from './juego/pasos';
 import * as ZN from './juego/zonas';
 import * as MV from './juego/maravillas';
 import * as TC from './juego/tecnologia';
+import * as HL from './juego/habilidades';
 import * as MAR from './juego/mar';
 import * as ET from './juego/eter';
 import * as CL from './juego/clima';
@@ -248,6 +249,8 @@ function cargar(d: Datos | null) {
     estado.desbloqueado = d.desbloqueado ?? {};
     estado.tutorial = d.tutorial ? { ...TU.nuevoTut(), ...d.tutorial } : (d.ciudad ? { paso: TU.NUCLEO.length, saltado: false, vistos: Object.fromEntries(TU.ORDEN_INTROS.map((i) => [i, 1])) as Record<string, 1> } : TU.nuevoTut());
     migrarDesb = !d.desbloqueado; // partida antigua: se desbloquea lo ya conseguido sin anunciarlo
+    // v0.99.10: los avances nuevos que cierran edificios y tropas se regalan si ya los tenías o tu era ya los pasó
+    if (d.eco) TC.migrar(estado.eco, E.eraDe(estado.eco), (t) => estado.eco.edificios.some((b) => b.tipo === t) || estado.mil.unidades.some((u) => u.bando === 'rey' && u.tipo === t));
     estado.equipo = MI.normalizarEquipo(d.equipo);
     estado.registro = RG.normalizar(d.registro);
     estado.diario = DR.normalizar(d.diario);
@@ -1401,6 +1404,7 @@ addEventListener('keydown', (e) => {
   if (!$('dlg-imperios').hidden) { if (e.code === 'Escape' || (e.code === 'KeyI' && !escribiendo())) cerrarImperios(); return; }
   if (!$('dlg-informes').hidden) { if (e.code === 'Escape' || (e.code === 'KeyP' && !escribiendo())) $('dlg-informes').hidden = true; return; }
   if (!$('dlg-rey').hidden) { if (e.code === 'Escape' || (e.code === 'KeyY' && !escribiendo())) cerrarRey(); return; }
+  if (!$('dlg-arbol').hidden) { if (e.code === 'Escape' || (e.code === 'KeyY' && e.shiftKey && !escribiendo())) cerrarArbol(); return; }
   if (!$('dlg-trucos').hidden) { if (e.code === 'Escape' || e.code === 'F9') { e.preventDefault(); $('dlg-trucos').hidden = true; } return; }
   if (libroAbierto()) { if (e.code === 'Escape' || (e.code === 'KeyL' && !escribiendo())) { e.preventDefault(); cerrarLibro(); A.sonar('menu-cerrar'); } return; }
   if (!$('dlg-ayuda').hidden) { if (['Escape', 'KeyH', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); cerrarAyuda(); } return; }
@@ -1412,7 +1416,8 @@ addEventListener('keydown', (e) => {
   if (['KeyU', 'KeyY'].includes(e.code) && estado.modo === 'aerea' && !escribiendo()) cambiarModo('rey');
   if (e.code === 'KeyQ') verCiudad();
   if (e.code === 'KeyR') abrirReinos();
-  if (e.code === 'KeyY') abrirRey();
+  if (e.code === 'KeyY' && e.shiftKey) abrirArbol();
+  else if (e.code === 'KeyY') abrirRey();
   if (e.code === 'KeyI') abrirImperios();
   if (e.code === 'KeyU') abrirMochila();
   if (e.code === 'KeyT') gritoDeGuerra();
@@ -2154,7 +2159,7 @@ function ganarXp(n: number) {
   if (ahora > antes) {
     A.sonar('victoria', 0.8); A.tintineo('subir');
     { const x = estado.rey.x, y = estado.rey.y; JG.confeti(x, y - 1, 60); JG.estallido(x, y - 0.8, 30, JG.COLOR.oro, 7, { g: 3, vida: 1, t: 0.2 }); JG.anillo(x, y, '#f2c230', 5, 0.7); JG.anillo(x, y, '#fff3c4', 3, 0.5); JG.flotar(x, y - 2.6, `¡NIVEL ${ahora}!`, '#ffe680', true); JG.sacudir(0.35); JG.destello(0.5); }
-    avisar(`👑 ¡Tu ${rangoRey().titulo} sube a nivel ${ahora}! (+6 de vida y +1 de ataque)`, 'bien');
+    avisar(`👑 ¡Tu ${rangoRey().titulo} sube a nivel ${ahora}! (+6 de vida, +1 de ataque y +1 punto de habilidad: ábrelo en 🌳 Árboles)`, 'bien');
     firmaRey = '';
   }
 }
@@ -2187,6 +2192,88 @@ function actualizarHeroes(dt: number) {
 }
 function abrirRey() { if (bloqueada('rey')) return; firmaRey = ''; pintarRey(); $('dlg-rey').hidden = false; A.sonar('menu-abrir'); }
 function cerrarRey() { $('dlg-rey').hidden = true; }
+// ---------------- v0.99.10: ÁRBOLES (tecnologías + habilidades del Rey) ----------------
+let arbolPest: 'tec' | 'hab' = 'tec', arbolRama: TC.Rama = 'militar', arbolSel = '', firmaArbol = '';
+function abrirArbol(p?: 'tec' | 'hab') { if (p) arbolPest = p; firmaArbol = ''; pintarArbol(); $('dlg-arbol').hidden = false; A.sonar('menu-abrir'); }
+function cerrarArbol() { $('dlg-arbol').hidden = true; }
+/** Qué abre un avance: edificios y tropas que lo piden. */
+function abreTec(id: IdTec) {
+  const eds = (Object.keys(E.REQUISITO) as TipoEd[]).filter((t) => E.REQUISITO[t]!.tec === id).map((t) => '🏠 ' + E.DEF[t].nombre);
+  const tr = (Object.keys(C.DEFU) as TipoU[]).filter((t) => C.DEFU[t].tec === id).map((t) => '⚔ ' + C.DEFU[t].nombre);
+  return [...eds, ...tr];
+}
+function investigarTec(id: IdTec) {
+  const eco = estado.eco, hay = eco.edificios.some((x) => x.tipo === 'biblioteca' && x.obra <= 0);
+  const no = TC.motivoNoInvestigar(eco, id, E.eraDe(eco), hay);
+  if (no) { avisar(no, 'mal'); return; }
+  if (!TC.empezar(eco, id, E.eraDe(eco), hay, (c) => E.pagar(eco, c))) { avisar('No tienes recursos suficientes.', 'mal'); return; }
+  A.sonar('entrenar');
+  avisar(`🔬 Empiezas a investigar ${TC.TEC[id].nombre} (${TC.TEC[id].tiempo} s).`, '');
+  firmaMenu = ''; firmaArbol = '';
+  guardar();
+}
+const NODO_W = 168, NODO_H = 64, HUECO_X = 34, HUECO_Y = 14;
+function nodosTec(r: TC.Rama) {
+  const ids = TC.ORDEN_TEC.filter((id) => TC.TEC[id].rama === r);
+  const hondo = (id: IdTec): number => { const q = TC.TEC[id].requiere; return q && TC.TEC[q].rama === r ? 1 + hondo(q) : 0; };
+  const filas: number[] = [];
+  return ids.map((id) => { const col = hondo(id), fila = (filas[col] = (filas[col] ?? -1) + 1); return { id, col, fila }; });
+}
+function pintarArbol() {
+  const eco = estado.eco, s = TC.inv(eco), era = E.eraDe(eco), nivel = H.nivelDe(estado.reino.xp);
+  const hayBib = eco.edificios.some((x) => x.tipo === 'biblioteca' && x.obra <= 0);
+  const firma = [arbolPest, arbolRama, arbolSel, s.hechas.length, s.actual?.id ?? '', Math.ceil(s.actual?.t ?? 0), (eco.habil ?? []).length, nivel, era, hayBib].join('|');
+  if (firma === firmaArbol) return;
+  firmaArbol = firma;
+  const libres = HL.puntosLibres(eco, nivel);
+  let h = `<div class="arb-pest"><button data-arb="pest" data-v="tec" class="${arbolPest === 'tec' ? 'activo' : ''}">🔬 Tecnologías <small>${s.hechas.length}/${TC.ORDEN_TEC.length}</small></button><button data-arb="pest" data-v="hab" class="${arbolPest === 'hab' ? 'activo' : ''}">⭐ Habilidades del Rey ${libres > 0 ? `<i class="arb-pts">${libres}</i>` : ''}</button></div>`;
+  if (arbolPest === 'tec') {
+    h += `<div class="arb-ramas">${TC.RAMAS.map((r) => { const t = TC.ORDEN_TEC.filter((id) => TC.TEC[id].rama === r.id); return `<button data-arb="rama" data-v="${r.id}" class="${arbolRama === r.id ? 'activo' : ''}">${r.icono} ${r.nombre}<small>${t.filter((id) => s.hechas.includes(id)).length}/${t.length}</small></button>`; }).join('')}</div>`;
+    h += s.actual ? `<div class="dato">Investigando <b>${TC.TEC[s.actual.id].nombre}</b> · faltan ${Math.ceil(s.actual.t)} s</div><div class="progreso"><div style="width:${Math.round((1 - s.actual.t / TC.TEC[s.actual.id].tiempo) * 100)}%"></div></div>` : hayBib ? '<div class="dato">Elige un avance y pulsa «Investigar» (uno cada vez).</div>' : '<div class="dato">🔒 Para investigar necesitas una <b>Biblioteca</b> terminada.</div>';
+    const ns = nodosTec(arbolRama), pos = new Map(ns.map((n) => [n.id, n]));
+    const W = (Math.max(...ns.map((n) => n.col)) + 1) * (NODO_W + HUECO_X), Hh = (Math.max(...ns.map((n) => n.fila)) + 1) * (NODO_H + HUECO_Y);
+    const lineas = ns.map((n) => { const q = TC.TEC[n.id].requiere, p = q && pos.get(q); if (!p) return ''; const x1 = p.col * (NODO_W + HUECO_X) + NODO_W, y1 = p.fila * (NODO_H + HUECO_Y) + NODO_H / 2, x2 = n.col * (NODO_W + HUECO_X), y2 = n.fila * (NODO_H + HUECO_Y) + NODO_H / 2, mx = (x1 + x2) / 2; return `<path d="M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}" class="${s.hechas.includes(q!) ? 'hecha' : ''}"/>`; }).join('');
+    const nodos = ns.map((n) => {
+      const d = TC.TEC[n.id], hecho = s.hechas.includes(n.id), act = s.actual?.id === n.id, no = TC.motivoNoInvestigar(eco, n.id, era, true);
+      const cls = hecho ? 'hecha' : act ? 'actual' : no && !/Ya estás/.test(no) ? 'bloq' : E.puedePagar(eco, d.coste) ? 'lista' : '';
+      return `<button class="arb-nodo ${cls} ${arbolSel === n.id ? 'sel' : ''}" data-arb="sel" data-v="${n.id}" data-test="arb-${n.id}" style="left:${n.col * (NODO_W + HUECO_X)}px;top:${n.fila * (NODO_H + HUECO_Y)}px"><b>${hecho ? '✓ ' : act ? '⏳ ' : cls === 'bloq' ? '🔒 ' : ''}${d.nombre}</b><small>Era ${d.era}${abreTec(n.id).length ? ' · abre ' + abreTec(n.id).length : ''}</small></button>`;
+    }).join('');
+    h += `<div class="arb-lienzo"><div class="arb-mapa" style="width:${W}px;height:${Hh}px"><svg width="${W}" height="${Hh}">${lineas}</svg>${nodos}</div></div>`;
+    const id = (TC.TEC as Record<string, TC.DefTec>)[arbolSel] ? arbolSel as IdTec : null;
+    if (id) {
+      const d = TC.TEC[id], hecho = s.hechas.includes(id), no = TC.motivoNoInvestigar(eco, id, era, hayBib), ab = abreTec(id);
+      h += `<div class="arb-det"><b>${d.nombre}</b><p>${esc(d.desc)}</p>${ab.length ? `<p class="arb-abre">Desbloquea: ${ab.join(' · ')}</p>` : ''}${hecho ? '<p>✓ Investigado.</p>' : `<p>${costeHtml(d.coste)} · ${d.tiempo} s · era ${d.era}${d.requiere ? ` · pide «${TC.TEC[d.requiere].nombre}»` : ''}</p><button class="primario" data-arb="investigar" data-v="${id}" ${no || !E.puedePagar(eco, d.coste) ? 'disabled' : ''}>🔬 Investigar</button>${no ? ` <small>🔒 ${esc(no)}</small>` : !E.puedePagar(eco, d.coste) ? ' <small>Te faltan recursos.</small>' : ''}`}</div>`;
+    }
+  } else {
+    h += `<div class="dato">Tu Rey gana <b>1 punto por nivel</b> (nivel ${nivel}: ${HL.puntosGanados(nivel)} puntos, te quedan <b>${libres}</b>). Las habilidades de abajo piden las de arriba.</div>`;
+    h += `<div class="arb-hab">${HL.RAMAS_HAB.map((r) => `<div class="arb-hrama"><div class="rama-t">${r.icono} ${r.nombre}</div><small>${r.pista}</small>${[0, 1, 2].map((f) => `<div class="arb-hfila">${HL.ORDEN_HAB.filter((k) => HL.HAB[k].rama === r.id && HL.HAB[k].fila === f).map((k) => {
+      const d = HL.HAB[k], tiene = HL.tiene(eco, k), no = HL.motivoNoAprender(eco, k, nivel);
+      return `<button class="arb-nodo hab ${tiene ? 'hecha' : no ? 'bloq' : 'lista'}" data-arb="aprender" data-v="${k}" data-test="hab-${k}" title="${esc(no ?? '')}" ${tiene || no ? 'disabled' : ''}><b>${d.icono} ${d.nombre}</b><small>${esc(d.desc)}</small><small>${tiene ? '✓ Aprendida' : no ? '🔒 ' + esc(no) : `Aprender · ${HL.costeDe(k)} ${HL.costeDe(k) > 1 ? 'puntos' : 'punto'}`}</small></button>`;
+    }).join('')}</div>`).join('')}</div>`).join('')}</div>`;
+    if ((eco.habil ?? []).length) h += `<div class="fila"><button data-arb="olvidar">↺ Olvidar todas (${COSTE_OLVIDAR} de oro)</button></div>`;
+  }
+  $('arbol-cuerpo').innerHTML = h;
+}
+const COSTE_OLVIDAR = 500;
+$('dlg-arbol').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-arb]');
+  if (!b || b.disabled) return;
+  const que = b.dataset.arb!, v = b.dataset.v ?? '', eco = estado.eco;
+  if (que === 'pest') arbolPest = v as 'tec' | 'hab';
+  else if (que === 'rama') { arbolRama = v as TC.Rama; arbolSel = ''; }
+  else if (que === 'sel') arbolSel = arbolSel === v ? '' : v;
+  else if (que === 'investigar') investigarTec(v as IdTec);
+  else if (que === 'aprender') {
+    if (!HL.aprender(eco, v as HL.IdHab, H.nivelDe(estado.reino.xp))) return;
+    A.tintineo('subir'); avisar(`⭐ Tu Rey aprende «${HL.HAB[v as HL.IdHab].nombre}»: ${HL.HAB[v as HL.IdHab].desc}`, 'bien'); guardar();
+  } else if (que === 'olvidar') {
+    if (!E.pagar(eco, { oro: COSTE_OLVIDAR })) return avisar(`Necesitas ${COSTE_OLVIDAR} de oro.`, 'mal');
+    HL.olvidar(eco); avisar('↺ Tu Rey olvida sus habilidades: reparte de nuevo los puntos.', ''); guardar();
+  }
+  A.sonar('clic'); firmaArbol = ''; pintarArbol();
+});
+$('b-cerrar-arbol').addEventListener('click', cerrarArbol);
+$('b-arbol').addEventListener('click', () => abrirArbol());
 const COLORES_REY = ['#b8322e', '#2f6fb0', '#2a8a4a', '#7a2a8a', '#c8901c', '#2a2a2a'];
 function pintarRey() {
   const r = estado.reino, nv = H.nivelDe(r.xp), eco = estado.eco;
@@ -2210,6 +2297,7 @@ function pintarRey() {
   $('rey-cuerpo').innerHTML = `
     <div class="dato">Nivel <b>${nv}</b> · ${r.xp} XP${nv < H.NIVEL_MAX ? ` (siguiente: ${sig})` : ''} · +${H.bonoNivel(nv).vida} vida, +${H.bonoNivel(nv).ataque} ataque</div>
     <div class="progreso"><div style="width:${nv < H.NIVEL_MAX ? Math.round(((r.xp - ant) / Math.max(1, sig - ant)) * 100) : 100}%"></div></div>
+    <div class="fila"><button data-rey="arbol" class="${HL.puntosLibres(eco, nv) > 0 ? 'primario' : ''}">⭐ Habilidades del Rey${HL.puntosLibres(eco, nv) > 0 ? ` · ${HL.puntosLibres(eco, nv)} punto(s) por gastar` : ''}</button></div>
     <p class="sub">Ganas experiencia venciendo enemigos. ${nv >= H.GRITO.nivel ? 'Pulsa <kbd>T</kbd> para el grito de guerra (+30 % de ataque 12 s).' : `A nivel ${H.GRITO.nivel} aprendes el grito de guerra (T).`} Si el Rey cae, reina su heredero con el 80 % de la experiencia.</p>
     <h3 class="tec-titulo">Linaje</h3>
     <div class="regalo"><input type="text" maxlength="16" id="rey-nombre" value="${esc(r.linaje.nombre)}" placeholder="Nombre" data-test="rey-nombre" /><input type="text" maxlength="16" id="rey-dinastia" value="${esc(r.linaje.dinastia)}" placeholder="Dinastía" /><button class="mini" data-rey="linaje" data-test="rey-linaje">Cambiar</button></div>
@@ -2243,6 +2331,7 @@ $('dlg-rey').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-rey]');
   if (!b || b.disabled) return;
   const r = estado.reino, que = b.dataset.rey!, v = b.dataset.v ?? '';
+  if (que === 'arbol') { cerrarRey(); abrirArbol('hab'); return; }
   if (que === 'capa' || que === 'estandarte') r.aspecto[que] = v;
   else if (que === 'corona') r.aspecto.corona = v as H.Aspecto['corona'];
   else if (que === 'linaje') {
@@ -3796,7 +3885,7 @@ function actualizarBotones() {
   $('b-elegir').classList.toggle('activo', eligiendoSitio);
   const ab = (id: string, p: DB.IdPieza) => { const b = $(id); b.hidden = !estado.desbloqueado[p]; b.classList.toggle('nuevo', !!estado.desbloqueado[p] && ahoraNuevo(p)); };
   $('b-ciudad').hidden = !c;
-  ab('b-construir', 'construir'); ab('b-caminos', 'caminos'); ab('b-orden', 'orden'); ab('b-mochila', 'mochila'); ab('b-ciudadania', 'ciudadanos'); ab('b-corona', 'rey'); ab('b-imperios', 'imperios'); ab('b-reinos', 'reinos'); ab('b-vista', 'vista');
+  ab('b-construir', 'construir'); ab('b-caminos', 'caminos'); ab('b-orden', 'orden'); ab('b-mochila', 'mochila'); ab('b-ciudadania', 'ciudadanos'); ab('b-corona', 'rey'); ab('b-arbol', 'rey'); ab('b-imperios', 'imperios'); ab('b-reinos', 'reinos'); ab('b-vista', 'vista');
   $('mapa-caja').classList.toggle('oculto-prog', !estado.desbloqueado.minimapa);
   $('b-construir').classList.toggle('activo', !$('menu-construir').hidden);
   $('b-caminos').classList.toggle('activo', pintandoCamino);
@@ -3821,6 +3910,7 @@ function iconosAcciones() {
   pon('b-mando', IN.insignia('capitan', 2).toDataURL());
   pon('b-rey', spritesRey[0][0].toDataURL());
   pon('b-corona', iconoCorona);
+  pon('b-arbol', spriteEd.biblioteca.toDataURL());
   pon('b-imperios', spriteCastillo[7].toDataURL());
   pon('b-mochila', iconoCorona);
   pon('b-ciudadania', iconoCorona);
@@ -4519,17 +4609,8 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'expedicion': { lanzarExpedicion(el.dataset.clave!); break; }
     case 'guarnicion': { if (b) moverTropas(b.id, +el.dataset.n!); break; }
     case 'tren': { if (b) viajarEnTren(b, +el.dataset.x!, +el.dataset.y!, el.dataset.n ?? '?'); break; }
-    case 'investigar': {
-      const id = el.dataset.tec as IdTec;
-      const hay = eco.edificios.some((x) => x.tipo === 'biblioteca' && x.obra <= 0);
-      const no = TC.motivoNoInvestigar(eco, id, E.eraDe(eco), hay);
-      if (no) { avisar(no, 'mal'); break; }
-      if (!TC.empezar(eco, id, E.eraDe(eco), hay, (c) => E.pagar(eco, c))) { avisar('No tienes recursos suficientes.', 'mal'); break; }
-      A.sonar('entrenar');
-      avisar(`🔬 Empiezas a investigar ${TC.TEC[id].nombre} (${TC.TEC[id].tiempo} s).`, '');
-      firmaMenu = '';
-      guardar();
-      break;
+    case 'arbol': { abrirArbol('tec'); break; }
+    case 'investigar': { investigarTec(el.dataset.tec as IdTec); break;
     }
     case 'avanzar-era':
       if (E.avanzarEra(eco, c)) {
@@ -4775,7 +4856,7 @@ function actualizar(dt: number) {
   }
   estado.eco.fieras = estado.establo.lista.length;
   const ex = B.extrasRey(estado.establo, estado.eco);
-  { const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida'), ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') };  }
+  { const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); const hb = HL.reyExtra(estado.eco); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida') + hb.vida, ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') + hb.ataque };  }
   actualizarHeroes(dt);
   estado.mil.rey.vida = Math.min(estado.mil.rey.vida, C.vidaRey(estado.mil));
   actualizarCombate(dt);
@@ -5771,7 +5852,7 @@ function actualizarCombate(dt: number) {
     velEntreno: ME.velEntreno(E.eraDe(eco)),
     reduccionRey: FL.activo(estado.efectos, 'piedra', Date.now()) ? FL.MULT.piedra : 1,
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
-    bonoCaptura: B.bonoDomador(eco),
+    bonoCaptura: B.bonoDomador(eco) + HL.captura(eco), antiaereo: TC.antiaereo(eco), trepaExtra: TC.trepaExtra(eco), // v0.99.10
     bonoAtaque: E.bonoAtaque(eco) * (FL.activo(estado.efectos, 'fuerza', Date.now()) ? FL.MULT.fuerza : 1) * (H.heroeActivo(estado.reino, 'general', Date.now()) ? 1.15 : 1) * (gritoHasta > Date.now() ? 1 + H.GRITO.bono : 1),
     cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 2.5 } : null, // v0.99.7: salen por la puerta (el cuartel es sólido)
     transitable,
@@ -6154,7 +6235,7 @@ function panelTecnologia() {
     return `<button class="tec ${hecho ? 'hecha' : s.actual?.id === id ? 'actual' : no ? 'bloq' : ''}" data-acc="investigar" data-tec="${id}" data-test="tec-${id}" title="${esc(d.desc)}" ${puede ? '' : 'disabled'}>
       <b>${hecho ? '✓ ' : ''}${d.nombre}</b><small>${esc(d.desc)}</small><small>${hecho ? 'Investigado' : s.actual?.id === id ? 'Investigando…' : no && !/Ya estás/.test(no) ? '🔒 ' + esc(no) : costeHtml(d.coste) + ` · ${d.tiempo} s`}</small></button>`;
   }).join('');
-  return `<h3 class="tec-titulo">🔬 Árbol tecnológico</h3>${act}<div class="arbol-tec">${TC.RAMAS.map((r) => `<div class="rama"><div class="rama-t">${r.icono} ${r.nombre}</div>${col(r.id)}</div>`).join('')}</div>`;
+  return `<h3 class="tec-titulo">🔬 Árbol tecnológico</h3><div class="fila"><button class="primario" data-acc="arbol">🌳 Abrir el árbol completo</button></div>${act}<div class="arbol-tec">${TC.RAMAS.map((r) => `<div class="rama"><div class="rama-t">${r.icono} ${r.nombre}</div>${col(r.id)}</div>`).join('')}</div>`;
 }
 function panelBiblioteca() {
   const eco = estado.eco, c = estado.ciudad!, n = E.eraDe(eco), sig = E.ERAS[n];
@@ -6250,6 +6331,7 @@ function estadoDefensa() {
 /** Cuenta atrás de la próxima horda, arriba junto a los recursos. */
 function pintarHorda(t: number, atacando: boolean) {
   const h = $('horda');
+  if (!$('dlg-arbol').hidden) pintarArbol(); // v0.99.10: la investigación avanza con la ventana abierta
   if (!estado.ciudad) return;
   h.className = atacando ? 'ataque' : t < 60 ? 'cerca' : '';
   // v0.99.4: se sabe qué clan viene: así se puede preparar el ejército adecuado

@@ -2,6 +2,7 @@
 // y, más adelante, ejecutarlas en el host de la partida online.
 import { T, despejar, esDelta, esCanon, BONO_CANON } from '../mundo/mundo';
 import * as TC from './tecnologia';
+import * as HB from './habilidades';
 import { multProduccion, multAlmacen, bonoVentaMercado, valorEra, bonoTeatro } from './mejorasEra';
 import { ganaderia } from './fauna';
 import * as MN from './minas';
@@ -261,7 +262,7 @@ export interface Transportista { id: number; x: number; y: number; estado: 'libr
 /** v0.45: un obrero de la ciudad (obras.ts): carga materiales, los lleva a la obra y construye. */
 export interface Obrero { id: number; x: number; y: number; estado: 'libre' | 'lleva' | 'va' | 'obra' | 'vuelve'; obj?: number; carga?: Partial<Record<Recurso, number>>; /** v0.47: camino por tierra (andar.ts) */ ruta?: [number, number][]; ri?: number; dest?: string; noLlega?: number[] }
 export interface Ciudad { nombre: string; x: number; y: number; radio: number; nivel: number; /** v0.45: mejora del castillo en obras (materiales por llevar y tiempo) */ mejora?: { falta?: Partial<Record<Recurso, number>>; obra: number; obraTotal: number; prioridad?: number } }
-export interface Economia { rec: Record<Recurso, number>; poblacion: number; edificios: Edificio[]; sigId: number; crece: number; soldados?: number; fieras?: number; era?: number; /** casillas de camino (claves de caminos.ts) */ caminos?: number[]; /** v0.24: puentes y túneles (claves) */ puentes?: number[]; /** v0.24: vías de tren a otras ciudades */ vias?: { x: number; y: number; nombre: string }[]; /** v0.21: árbol tecnológico */ tec?: Investigacion; /** v0.26b: reliquias conseguidas */ reliquias?: string[]; /** v1.4: ajuste de ánimo (horario, hambre, religión…) y multiplicador de producción; los pone main.ts */ ajusteAnimo?: number; carneMult?: number; /** dogmas: bonos de oro, comida y consumo (0 = sin cambio) */ oroMult?: number; /** v1.4: edificios en llamas (no producen) */ fuegos?: number[]; /** v1.5: mineros con pico adecuado por mina (lo pone main.ts); sin definir = sin límite */ picosMin?: Record<number, number>; ataqueMult?: number; comidaMult?: number; consumoMult?: number; prodMult?: number; /** v0.45: obreros (sin definir = las obras avanzan solas, como antes: tests y simulaciones) */ obreros?: Obrero[]; /** v0.47: la producción la llevan transportistas (sin definir = va directa al almacén, como antes) */ porteo?: boolean; transportistas?: Transportista[]; /** v0.68: muros a tramos y puertas (muros.ts) */ muros?: import('./muros').Muro[]; /** v0.73: casillas de camino que son calzada principal (caminos.ts) */ calzadas?: number[]; /** v0.74: paradas de la línea de transporte público, en orden (lineas.ts) */ paradas?: number[]; /** v0.76: líneas de transporte (cada una, sus paradas en orden) */ lineas?: number[][]; /** v0.77: distritos con normas (distritos.ts) */ distritos?: import('./distritos').Distrito[]; /** v0.78: colonias mineras como miniciudades, por id del núcleo (colonias.ts) */ colonias?: Record<number, CO.Colonia>; /** v0.80: expediciones mineras en marcha (expediciones.ts) */ expediciones?: import('./expediciones').Expedicion[]; sigExp?: number; /** v0.86: gremio de la alianza (lo pone main.ts desde la nube) */ gremio?: string | null; /** v0.88: tipos de las maravillas del mundo de tu bando (lo pone main.ts) */ maravillas?: string[]; /** v0.93: recetas del recetario del reino ya preparadas (mejoras permanentes) */ recetario?: string[] }
+export interface Economia { rec: Record<Recurso, number>; poblacion: number; edificios: Edificio[]; sigId: number; crece: number; soldados?: number; fieras?: number; era?: number; /** casillas de camino (claves de caminos.ts) */ caminos?: number[]; /** v0.24: puentes y túneles (claves) */ puentes?: number[]; /** v0.24: vías de tren a otras ciudades */ vias?: { x: number; y: number; nombre: string }[]; /** v0.21: árbol tecnológico */ tec?: Investigacion; /** v0.26b: reliquias conseguidas */ reliquias?: string[]; /** v1.4: ajuste de ánimo (horario, hambre, religión…) y multiplicador de producción; los pone main.ts */ ajusteAnimo?: number; carneMult?: number; /** dogmas: bonos de oro, comida y consumo (0 = sin cambio) */ oroMult?: number; /** v1.4: edificios en llamas (no producen) */ fuegos?: number[]; /** v1.5: mineros con pico adecuado por mina (lo pone main.ts); sin definir = sin límite */ picosMin?: Record<number, number>; ataqueMult?: number; comidaMult?: number; consumoMult?: number; prodMult?: number; /** v0.45: obreros (sin definir = las obras avanzan solas, como antes: tests y simulaciones) */ obreros?: Obrero[]; /** v0.47: la producción la llevan transportistas (sin definir = va directa al almacén, como antes) */ porteo?: boolean; transportistas?: Transportista[]; /** v0.68: muros a tramos y puertas (muros.ts) */ muros?: import('./muros').Muro[]; /** v0.73: casillas de camino que son calzada principal (caminos.ts) */ calzadas?: number[]; /** v0.74: paradas de la línea de transporte público, en orden (lineas.ts) */ paradas?: number[]; /** v0.76: líneas de transporte (cada una, sus paradas en orden) */ lineas?: number[][]; /** v0.77: distritos con normas (distritos.ts) */ distritos?: import('./distritos').Distrito[]; /** v0.78: colonias mineras como miniciudades, por id del núcleo (colonias.ts) */ colonias?: Record<number, CO.Colonia>; /** v0.80: expediciones mineras en marcha (expediciones.ts) */ expediciones?: import('./expediciones').Expedicion[]; sigExp?: number; /** v0.86: gremio de la alianza (lo pone main.ts desde la nube) */ gremio?: string | null; /** v0.88: tipos de las maravillas del mundo de tu bando (lo pone main.ts) */ maravillas?: string[]; /** v0.93: recetas del recetario del reino ya preparadas (mejoras permanentes) */ recetario?: string[]; /** v0.99.10: habilidades aprendidas por el Rey (habilidades.ts) */ habil?: string[] }
 
 /** v1.8: el castillo tiene 15 niveles: 3 por era, cada uno con su aspecto. Pedir materiales de varias cadenas (minas, fundición,
  *  latonería, éter…) y edificios concretos obliga a desarrollar la ciudad entre mejora y mejora. */
@@ -426,7 +427,7 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   latoneria: { ed: ['mina_cobre', 'mina_carbon'] },
   taller: { ed: ['latoneria'] },
   aceria: { ed: ['mina_carbon', 'fundicion'] },
-  tesla: { ed: ['taller'] },
+  tesla: { ed: ['taller'], tec: 'electricidad' },
   pesqueria: { ed: ['granja'] },
   universidad: { ed: ['biblioteca'] },
   observatorio: { ed: ['universidad'] },
@@ -435,9 +436,9 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   mina_yac: { ed: ['mina', 'almacen'] },
   colonia: { casas: 4 },
   bomberos: { casas: 6 },
-  comisaria: { casas: 8 },
-  hospital: { casas: 10, ed: ['fuente'] },
-  teatro: { casas: 6, ed: ['plaza'] },
+  comisaria: { casas: 8, tec: 'ley' },
+  hospital: { casas: 10, ed: ['fuente'], tec: 'medicina' },
+  teatro: { casas: 6, ed: ['plaza'], tec: 'dramaturgia' },
   cochera: { ed: ['almacen', 'casa'] },
   parque: { casas: 4 },
   despensa: { casas: 4, ed: ['granja'] },
@@ -445,7 +446,9 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   ayuntamiento: { casas: 8 },
   campo_tiro: { ed: ['cuartel'] },
   arsenal: { ed: ['herreria'] },
-  ballesta: { ed: ['torre'] },
+  ballesta: { ed: ['torre'], tec: 'torsion' },
+  canon: { tec: 'polvora' },
+  banco: { tec: 'banca' },
   foso: { ed: ['cuartel'] },
   gremio: { ed: ['mercado'], casas: 6 },
   gabinete: { ed: ['taller', 'biblioteca'] },
@@ -695,7 +698,7 @@ export const ALEGRIA: Partial<Record<TipoEd, number>> = { fuente: 2, parque: 7, 
 export function felicidad(e: Economia) {
   let f = 80 - 2 * contaminacion(e);
   for (const b of e.edificios) if (activo(b)) { f += b.tipo === 'teatro' ? 6 * bonoTeatro(eraDe(e)) * b.nivel : b.tipo === 'parque' ? 7 * valorEra('parque', eraDe(e)) * b.nivel : (b.tipo === 'plaza' || b.tipo === 'templo' || b.tipo === 'taberna' || b.tipo === 'banos') ? (ALEGRIA[b.tipo] ?? 0) * valorEra(b.tipo, eraDe(e)) * b.nivel : (ALEGRIA[b.tipo] ?? 0) * b.nivel; if (b.tipo === 'reloj') f += 15; if (b.tipo === 'banos' && (e.rec.carbon ?? 0) <= 0) f -= ALEGRIA.banos! * b.nivel; }
-  f += (e.ajusteAnimo ?? 0) + evAnimo - (sinLena(e) ? 22 : 0);
+  f += (e.ajusteAnimo ?? 0) + evAnimo - (sinLena(e) ? 22 : 0) + HB.felicidad(e); // v0.99.10: Carisma del Rey
   return Math.max(0, Math.min(100, Math.round(f)));
 }
 /** Impuestos: menos si la gente está descontenta (por debajo de 60); hasta +10 % si está muy contenta (90-100). */

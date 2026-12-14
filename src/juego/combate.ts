@@ -69,19 +69,19 @@ export const DEFU: Record<TipoU, DefU> = {
   ingeniero: { nombre: 'Ingeniero', desc: 'Llave inglesa y caja de herramientas: repara las máquinas de tu ejército que tenga cerca (autómatas, tanques, catapultas, dirigibles…). Casi no pelea.', vida: 45, ataque: 3, alcance: 1.1, vel: 4.2, cd: 1.2, coste: { comida: 40, hierro: 20, oro: 30 }, entreno: 12, era: 3 },
   // --- Era 2 · Hierro ---
   espadachin: { nombre: 'Espadachín', desc: 'Armadura de hierro y espada: aguanta en primera línea.', vida: 80, ataque: 10, alcance: 1.1, vel: 4, cd: 1, coste: { comida: 45, hierro: 25, oro: 15 }, entreno: 12, era: 2, fuerte: ['saqueador', 'bruto', 'lancero'] },
-  ballestero: { nombre: 'Ballestero', desc: 'Dispara virotes que atraviesan escamas. Lento recargando.', vida: 38, ataque: 11, alcance: 6, vel: 4, cd: 1.8, coste: { comida: 35, madera: 40, hierro: 15 }, entreno: 12, era: 2, distancia: true, fuerte: ['jinete', 'raptor', 'varano'] },
+  ballestero: { nombre: 'Ballestero', desc: 'Dispara virotes que atraviesan escamas. Lento recargando.', vida: 38, ataque: 11, alcance: 6, vel: 4, cd: 1.8, coste: { comida: 35, madera: 40, hierro: 15 }, entreno: 12, era: 2, tec: 'torsion', distancia: true, fuerte: ['jinete', 'raptor', 'varano'] },
   ariete: { nombre: 'Ariete', desc: 'Tronco con cabeza de hierro bajo un tejadillo. Flojo en campo abierto, pero cuenta el TRIPLE al asaltar ciudades.', vida: 260, ataque: 4, alcance: 1.2, vel: 2.6, cd: 2, coste: { madera: 200, hierro: 60, oro: 60 }, entreno: 18, era: 2, tec: 'asedio', asedio: 3 },
   // --- Era 3 · Vapor ---
-  granadero: { nombre: 'Granadero', desc: 'Lanza granadas de pólvora: golpe muy fuerte a media distancia.', vida: 58, ataque: 20, alcance: 4.5, vel: 4, cd: 2.4, coste: { comida: 50, hierro: 30, carbon: 20, oro: 40 }, entreno: 14, era: 3, distancia: true, fuerte: ['bruto', 'jefe', 'iguana'] },
+  granadero: { nombre: 'Granadero', desc: 'Lanza granadas de pólvora: golpe muy fuerte a media distancia.', vida: 58, ataque: 20, alcance: 4.5, vel: 4, cd: 2.4, coste: { comida: 50, hierro: 30, carbon: 20, oro: 40 }, entreno: 14, era: 3, tec: 'polvora', distancia: true, fuerte: ['bruto', 'jefe', 'iguana'] },
   anquilosaurio: { nombre: 'Anquilosaurio acorazado', desc: 'Bestia de guerra con placas de latón: aguanta muchísimo y su cola rompe filas. Necesita un Criadero.', vida: 420, ataque: 11, alcance: 1.5, vel: 3, cd: 1.6, coste: { comida: 160, laton: 40, oro: 60 }, entreno: 22, era: 3, fuerte: ['raptor', 'jinete', 'varano'], montura: true },
   catapulta: { nombre: 'Catapulta de vapor', desc: 'Lanza piedras enormes muy lejos. Cuenta el doble al asaltar ciudades. Se construye en el Taller mecánico.', vida: 120, ataque: 26, alcance: 9, vel: 2.6, cd: 3.6, coste: { madera: 200, hierro: 80, laton: 50 }, entreno: 22, era: 3, en: 'taller', distancia: true, asedio: 2 },
-  mosquetero: { nombre: 'Mosquetero', desc: 'Pólvora y latón: dispara lejos y fuerte.', vida: 50, ataque: 16, alcance: 7, vel: 4.2, cd: 2, coste: { comida: 50, hierro: 40, oro: 40 }, entreno: 14, era: 3, distancia: true, fuerte: ['bruto', 'chaman', 'iguana'] },
-  automata: { nombre: 'Autómata de vapor', desc: 'Soldado de engranajes: no come, no se cansa y tiene mucha vida.', vida: 220, ataque: 14, alcance: 1.3, vel: 3.2, cd: 1.3, coste: { hierro: 120, oro: 80 }, entreno: 20, era: 3, fuerte: ['saqueador', 'jefe', 'bruto'] },
+  mosquetero: { nombre: 'Mosquetero', desc: 'Pólvora y latón: dispara lejos y fuerte.', vida: 50, ataque: 16, alcance: 7, vel: 4.2, cd: 2, coste: { comida: 50, hierro: 40, oro: 40 }, entreno: 14, era: 3, tec: 'polvora', distancia: true, fuerte: ['bruto', 'chaman', 'iguana'] },
+  automata: { nombre: 'Autómata de vapor', desc: 'Soldado de engranajes: no come, no se cansa y tiene mucha vida.', vida: 220, ataque: 14, alcance: 1.3, vel: 3.2, cd: 1.3, coste: { hierro: 120, oro: 80 }, entreno: 20, era: 3, tec: 'electricidad', fuerte: ['saqueador', 'jefe', 'bruto'] },
   // --- Era 4 · Industrial ---
-  artilleria: { nombre: 'Artillería', desc: 'Cañón de campaña: dispara muy lejos y muy fuerte. Cuenta el doble al asaltar ciudades. Se construye en el Taller mecánico.', vida: 140, ataque: 34, alcance: 11, vel: 2.6, cd: 3.2, coste: { hierro: 150, carbon: 40, laton: 60, oro: 80 }, entreno: 24, era: 4, en: 'taller', distancia: true, asedio: 2, fuerte: ['jefe', 'bruto', 'tanque'] },
-  mecha: { nombre: 'Mecha de vapor', desc: 'Gigante de acero con piloto: muchísima vida y puñetazos que tumban. No come. Se construye en el Taller mecánico.', vida: 650, ataque: 24, alcance: 1.6, vel: 3, cd: 1.4, coste: { hierro: 250, laton: 120, oro: 150 }, entreno: 30, era: 4, en: 'taller', fuerte: ['varano', 'bruto', 'jefe'] },
+  artilleria: { nombre: 'Artillería', desc: 'Cañón de campaña: dispara muy lejos y muy fuerte. Cuenta el doble al asaltar ciudades. Se construye en el Taller mecánico.', vida: 140, ataque: 34, alcance: 11, vel: 2.6, cd: 3.2, coste: { hierro: 150, carbon: 40, laton: 60, oro: 80 }, entreno: 24, era: 4, tec: 'fusiles', en: 'taller', distancia: true, asedio: 2, fuerte: ['jefe', 'bruto', 'tanque'] },
+  mecha: { nombre: 'Mecha de vapor', desc: 'Gigante de acero con piloto: muchísima vida y puñetazos que tumban. No come. Se construye en el Taller mecánico.', vida: 650, ataque: 24, alcance: 1.6, vel: 3, cd: 1.4, coste: { hierro: 250, laton: 120, oro: 150 }, entreno: 30, era: 4, tec: 'mecanica', en: 'taller', fuerte: ['varano', 'bruto', 'jefe'] },
   jinete_wyvern: { nombre: 'Jinete de wyvern', desc: 'La primera tropa aérea de bestia: vuela sobre ríos y acantilados. Necesita un Criadero.', vida: 220, ataque: 18, alcance: 1.4, vel: 7, cd: 1.1, coste: { comida: 150, laton: 50, oro: 120 }, entreno: 24, era: 4, vuela: true, montura: true, fuerte: ['varano', 'chaman', 'fusilero'] },
-  fusilero: { nombre: 'Fusilero', desc: 'Fusil de repetición: dispara rápido a mucha distancia.', vida: 60, ataque: 15, alcance: 8, vel: 4.4, cd: 1.1, coste: { comida: 60, hierro: 60, oro: 60 }, entreno: 14, era: 4, distancia: true, fuerte: ['varano', 'chaman', 'jinete'] },
+  fusilero: { nombre: 'Fusilero', desc: 'Fusil de repetición: dispara rápido a mucha distancia.', vida: 60, ataque: 15, alcance: 8, vel: 4.4, cd: 1.1, coste: { comida: 60, hierro: 60, oro: 60 }, entreno: 14, era: 4, tec: 'fusiles', distancia: true, fuerte: ['varano', 'chaman', 'jinete'] },
   tanque: { nombre: 'Tanque de vapor', desc: 'Una caldera con orugas y un cañón. Lento pero casi indestructible.', vida: 520, ataque: 30, alcance: 5, vel: 2.8, cd: 2.4, coste: { hierro: 150, acero: 100, oro: 250 }, entreno: 30, era: 4, distancia: true, fuerte: ['jefe', 'bruto', 'triceratops'] },
   // --- Era 5 · Éter ---
   ornitoptero: { nombre: 'Ornitóptero', desc: 'Máquina de alas batientes movida por éter: rápida y barata. Vuela.', vida: 90, ataque: 12, alcance: 1.4, vel: 8.5, cd: 0.9, coste: { hierro: 80, eter: 15, oro: 60 }, entreno: 14, era: 5, en: 'hangar', vuela: true, fuerte: ['chaman', 'fusilero', 'lanzador'] },
@@ -148,7 +148,7 @@ export function espadazo(c: Combate, rey: { x: number; y: number }, dir: number,
 /** Bono de ataque del bando del Rey (herrerías); lo fija el juego cada fotograma. */
 let bonoRey = 1;
 let reduccionRey = 1;
-let bonoDist = 1, armadura = 1, aire = { ataque: 1, armadura: 1, entreno: 1 };
+let bonoDist = 1, armadura = 1, aire = { ataque: 1, armadura: 1, entreno: 1 }, antiaereo = 1;
 
 export interface Unidad {
   /** v0.68: s que lleva sin acercarse a su objetivo (un muro le cierra el paso) */
@@ -320,6 +320,9 @@ export interface Entorno {
   armadura?: number;
   /** v0.82: rama Aviación: ×ataque, ×daño recibido y ×ritmo de entreno de tus unidades voladoras */
   aire?: { ataque: number; armadura: number; entreno: number };
+  /** v0.99.10: tecnología Defensa antiaérea (×daño de torres y ballestas a los que vuelan) y Fosos hondos (×tiempo de trepa) */
+  antiaereo?: number;
+  trepaExtra?: number;
   cuartel: { x: number; y: number } | null;
   transitable: (x: number, y: number) => boolean;
   /** v0.68: muros a tramos: ¿cierra el paso al enemigo? (muros y puertas) y golpe de un enemigo atascado contra él */
@@ -428,7 +431,7 @@ function herir(u: Unidad, dmg: number, sucesos: Suceso[], distancia = false) {
 export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[] {
   bonoRey = env.bonoAtaque ?? 1;
   reduccionRey = env.reduccionRey ?? 1;
-  bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1; aire = env.aire ?? { ataque: 1, armadura: 1, entreno: 1 };
+  bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1; aire = env.aire ?? { ataque: 1, armadura: 1, entreno: 1 }; antiaereo = env.antiaereo ?? 1;
   presupuestoRutas = 6;
   const sucesos: Suceso[] = [];
   const { rey, ciudad, transitable } = env;
@@ -699,7 +702,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (m && escala) { // v0.99.8: apoya la escala y salta el muro (si al otro lado hay sitio)
         const al = AS.otroLado(u.x, u.y, m[0], m[1], pisaEnemigo);
         const foso = env.torres.some((f) => f.foso && Math.abs(f.x - m[0]) < 3.5 && Math.abs(f.y - m[1]) < 3.5);
-        if (al) { u.trepa = AS.tiempoTrepa(foso, env.era ?? 1); u.trepaA = al; u.flip = m[0] + 0.5 < u.x; }
+        if (al) { u.trepa = AS.tiempoTrepa(foso, env.era ?? 1) * (env.trepaExtra ?? 1); u.trepaA = al; u.flip = m[0] + 0.5 < u.x; }
         else env.golpearMuro(m[0], m[1], d.ataque * (u.mult ?? 1) * dt);
       } else if (m) { env.golpearMuro(m[0], m[1], d.ataque * (u.mult ?? 1) * dt); u.flip = m[0] + 0.5 < u.x; u.paso += dt * 3; }
     }
@@ -759,7 +762,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       let obj: Unidad | null = null;
       for (const e of c.unidades) if (hostiles('rey', e) && dist(e, t) < 16 + t.nivel && (!obj || vidaMax(e) > vidaMax(obj))) obj = e;
       if (obj) {
-        herir(obj, 40 * (1 + 0.5 * (t.nivel - 1)) * bonoRey * valorEra('ballesta', t.era ?? 1), sucesos, true);
+        herir(obj, 40 * (1 + 0.5 * (t.nivel - 1)) * bonoRey * valorEra('ballesta', t.era ?? 1) * (DEFU[obj.tipo].vuela ? antiaereo : 1), sucesos, true);
         c.proyectiles.push({ x: t.x, y: t.y - 1.6, tx: obj.x, ty: obj.y - 0.5, t: 0, dur: dist(obj, t) / 20, lanza: true });
         torreCd.set(k, 3.5);
       } else torreCd.set(k, 0);
@@ -779,7 +782,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       }
       torreCd.set(k, 1.8);
     } else if (mejor) {
-      herir(mejor, (t.canon ? 26 : 8) * (1 + 0.5 * (t.nivel - 1)) * bonoRey * danoTorre(eraT), sucesos, true);
+      herir(mejor, (t.canon ? 26 : 8) * (1 + 0.5 * (t.nivel - 1)) * bonoRey * danoTorre(eraT) * (DEFU[mejor.tipo].vuela ? antiaereo : 1), sucesos, true);
       c.proyectiles.push({ x: t.x, y: t.y - 2.2, tx: mejor.x, ty: mejor.y - 0.5, t: 0, dur: dm / 14, lanza: !t.canon });
       torreCd.set(k, t.canon ? 2.6 : 1.2);
     } else torreCd.set(k, 0);

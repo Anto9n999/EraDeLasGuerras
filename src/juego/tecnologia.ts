@@ -5,8 +5,9 @@ import type { Coste, Economia, Recurso } from './economia';
 import * as GR from './gremios';
 import * as MV from './maravillas';
 import * as RR from './recetario';
+import * as HB from './habilidades';
 
-export type Rama = 'militar' | 'economia' | 'ingenieria' | 'bestias' | 'navegacion' | 'mineria' | 'arcano' | 'aviacion';
+export type Rama = 'militar' | 'economia' | 'ingenieria' | 'bestias' | 'navegacion' | 'mineria' | 'arcano' | 'aviacion' | 'sociedad';
 export type IdTec =
   | 'formacion' | 'oficiales' | 'asedio'
   | 'rotacion' | 'contabilidad' | 'gremios'
@@ -15,7 +16,8 @@ export type IdTec =
   | 'cartografia' | 'astilleros' | 'brujula' | 'dirigibles'
   | 'apuntalado' | 'sondeo' | 'ventilacion' | 'guardia_minera' | 'taladros'
   | 'runas' | 'alquimia' | 'eter_arcano'
-  | 'globos' | 'aerodromos' | 'escuadrillas';
+  | 'globos' | 'aerodromos' | 'escuadrillas'
+  | 'torsion' | 'antiaereo' | 'polvora' | 'fusiles' | 'fosos_hondos' | 'electricidad' | 'mecanica' | 'banca' | 'dramaturgia' | 'ley' | 'medicina';
 
 export interface DefTec { rama: Rama; nombre: string; desc: string; coste: Coste; tiempo: number; era: number; requiere?: IdTec }
 
@@ -28,6 +30,7 @@ export const RAMAS: { id: Rama; nombre: string; icono: string }[] = [
   { id: 'mineria', nombre: 'Minería', icono: '⛏' },
   { id: 'arcano', nombre: 'Arcano', icono: '🔮' },
   { id: 'aviacion', nombre: 'Aviación', icono: '🎈' },
+  { id: 'sociedad', nombre: 'Sociedad', icono: '🎭' },
 ];
 
 const T1: Coste = { madera: 120, piedra: 60, oro: 80 };
@@ -61,6 +64,18 @@ export const TEC: Record<IdTec, DefTec> = {
   globos: { rama: 'aviacion', nombre: 'Globos de observación', desc: 'Observadores en globo guían a tus voladores: ornitópteros, jinetes de wyvern, dirigibles y dragones pegan un 25 % más.', coste: { madera: 300, hierro: 120, oro: 300 }, tiempo: 90, era: 3 },
   aerodromos: { rama: 'aviacion', nombre: 'Aeródromos', desc: 'Pistas y mástiles de amarre: tus unidades voladoras se entrenan un 50 % más rápido.', coste: { madera: 400, hierro: 250, carbon: 150, oro: 500 }, tiempo: 120, era: 4, requiere: 'globos' },
   escuadrillas: { rama: 'aviacion', nombre: 'Escuadrillas de latón', desc: 'Blindaje de latón y formación en escuadrilla: tus unidades voladoras reciben un 30 % menos de daño.', coste: { laton: 300, acero: 150, oro: 800 }, tiempo: 160, era: 5, requiere: 'aerodromos' },
+  // v0.99.10: avances que DESBLOQUEAN edificios y tropas (antes salían solos)
+  torsion: { rama: 'militar', nombre: 'Torsión', desc: 'Cuerdas de tendón trenzadas: desbloquea la Ballesta pesada y el Ballestero.', coste: { madera: 200, hierro: 40, oro: 120 }, tiempo: 60, era: 2, requiere: 'formacion' },
+  antiaereo: { rama: 'militar', nombre: 'Defensa antiaérea', desc: 'Garfios, redes y vigías: tus torres y ballestas hacen un 50 % más de daño a lo que vuela (pterodáctilos, wyverns, globos y aeronaves).', coste: { madera: 300, hierro: 100, oro: 250 }, tiempo: 90, era: 2, requiere: 'torsion' },
+  polvora: { rama: 'militar', nombre: 'Pólvora negra', desc: 'Desbloquea el Cañón de vapor, el Granadero y el Mosquetero.', coste: { hierro: 200, carbon: 100, oro: 350 }, tiempo: 120, era: 3, requiere: 'torsion' },
+  fusiles: { rama: 'militar', nombre: 'Fusiles estriados', desc: 'Desbloquea el Fusilero y la Artillería.', coste: { hierro: 300, acero: 100, oro: 500 }, tiempo: 150, era: 4, requiere: 'polvora' },
+  fosos_hondos: { rama: 'ingenieria', nombre: 'Fosos hondos', desc: 'Fosos más profundos y murallas lisas: los escaladores tardan un 60 % más en trepar.', coste: { madera: 200, piedra: 300, oro: 150 }, tiempo: 75, era: 2, requiere: 'albanileria' },
+  electricidad: { rama: 'ingenieria', nombre: 'Electricidad', desc: 'Bobinas y pilas de latón: desbloquea la Torre tesla y el Autómata.', coste: { cobre: 200, laton: 120, oro: 400 }, tiempo: 130, era: 3, requiere: 'fundicion' },
+  mecanica: { rama: 'ingenieria', nombre: 'Mecánica de precisión', desc: 'Engranajes de acero: desbloquea el Mecha de vapor.', coste: { acero: 200, laton: 200, oro: 600 }, tiempo: 160, era: 4, requiere: 'electricidad' },
+  banca: { rama: 'economia', nombre: 'Banca', desc: 'Letras de cambio y cajas fuertes: desbloquea el Banco.', coste: { piedra: 300, oro: 700 }, tiempo: 140, era: 4, requiere: 'gremios' },
+  dramaturgia: { rama: 'sociedad', nombre: 'Dramaturgia', desc: 'Obras y comedias: desbloquea el Teatro.', coste: { madera: 100, oro: 100 }, tiempo: 40, era: 1 },
+  ley: { rama: 'sociedad', nombre: 'Código de leyes', desc: 'Leyes escritas y alguaciles: desbloquea la Comisaría.', coste: { madera: 120, piedra: 80, oro: 120 }, tiempo: 50, era: 1, requiere: 'dramaturgia' },
+  medicina: { rama: 'sociedad', nombre: 'Medicina', desc: 'Remedios de hierbas y cirujanos: desbloquea el Hospital.', coste: { madera: 150, comida: 150, oro: 200 }, tiempo: 70, era: 2, requiere: 'ley' },
 };
 export const ORDEN_TEC: IdTec[] = Object.keys(TEC) as IdTec[];
 
@@ -110,21 +125,38 @@ export function bonoRecurso(e: Economia, r: Recurso) {
   if (r === 'comida') m += GR.comidaExtra(e) + MV.comidaExtra(e); // v0.86: gremio de granjeros; v0.88: jardines
   if ((r === 'cobre' || r === 'laton' || r === 'acero') && tiene(e, 'alquimia')) m += 0.15; // v0.81
   if (r === 'comida' || r === 'madera' || r === 'piedra') m += RR.bono(e.recetario, r); // v0.93: recetario del reino
-  return m;
+  return m + HB.recurso(e, r); // v0.99.10: habilidad del Rey
 }
 /** v0.82: rama Aviación: multiplicadores para tus unidades voladoras (combate.ts) */
 export const aire = (e: Economia) => ({ ataque: tiene(e, 'globos') ? 1.25 : 1, entreno: tiene(e, 'aerodromos') ? 1.5 : 1, armadura: tiene(e, 'escuadrillas') ? 0.7 : 1 });
 /** v0.81: rama Arcano */
-export const ritmoInvestigacion = (e: Economia) => (tiene(e, 'eter_arcano') ? 1.3 : 1) * MV.investigacionExtra(e);
+export const ritmoInvestigacion = (e: Economia) => (tiene(e, 'eter_arcano') ? 1.3 : 1) * MV.investigacionExtra(e) * HB.investigacion(e);
 export const reparaRunas = (e: Economia) => (tiene(e, 'runas') ? { calma: 4, mult: 3 } : { calma: 8, mult: 1 });
-export const bonoImpuestos = (e: Economia) => (tiene(e, 'contabilidad') ? 0.2 : 0);
-export const ritmoObras = (e: Economia) => (tiene(e, 'albanileria') ? 1.25 : 1) * GR.ritmoObras(e) * (1 + RR.bono(e.recetario, 'obras'));
-export const bonoAtaqueTec = (e: Economia) => (tiene(e, 'formacion') ? 0.1 : 0) + GR.ataqueExtra(e) + MV.ataqueExtra(e);
-export const ventaMercado = (e: Economia) => (tiene(e, 'gremios') ? 0.65 : 0.5) + GR.ventaExtra(e) + MV.ventaExtra(e);
+export const bonoImpuestos = (e: Economia) => (tiene(e, 'contabilidad') ? 0.2 : 0) + HB.impuestos(e);
+export const ritmoObras = (e: Economia) => (tiene(e, 'albanileria') ? 1.25 : 1) * GR.ritmoObras(e) * (1 + RR.bono(e.recetario, 'obras')) * HB.obras(e);
+export const bonoAtaqueTec = (e: Economia) => (tiene(e, 'formacion') ? 0.1 : 0) + GR.ataqueExtra(e) + MV.ataqueExtra(e) + HB.ataqueTropas(e);
+export const ventaMercado = (e: Economia) => (tiene(e, 'gremios') ? 0.65 : 0.5) + GR.ventaExtra(e) + MV.ventaExtra(e) + HB.venta(e);
 export const plazasExtraCriadero = (e: Economia) => (tiene(e, 'doma') ? 2 : 0);
 export const ritmoHuevos = (e: Economia) => (tiene(e, 'cria') ? 1 / 0.7 : 1);
-export const vidaBestias = (e: Economia) => (tiene(e, 'bardas') ? 1.25 : 1);
-export const velocidadRey = (e: Economia) => (tiene(e, 'cartografia') ? 1.15 : 1) * GR.velocidadRey(e);
+export const vidaBestias = (e: Economia) => (tiene(e, 'bardas') ? 1.25 : 1) * HB.vidaBestias(e);
+export const velocidadRey = (e: Economia) => (tiene(e, 'cartografia') ? 1.15 : 1) * GR.velocidadRey(e) * HB.velocidad(e);
 
 /** Mejoras de seguridad minera hechas (0-3): reducen los choques con cuevas. */
 export const seguridadMinera = (e: Economia) => (['apuntalado', 'sondeo', 'ventilacion'] as IdTec[]).filter((t) => tiene(e, t)).length;
+
+/** v0.99.10: Defensa antiaérea y Fosos hondos (combate.ts) */
+export const antiaereo = (e: Economia) => (tiene(e, 'antiaereo') ? 1.5 : 1);
+export const trepaExtra = (e: Economia) => (tiene(e, 'fosos_hondos') ? 1.6 : 1);
+
+/** v0.99.10: avances nuevos que cierran cosas que antes salían solas. Para no bloquear partidas guardadas,
+ *  se regalan si ya tienes lo que desbloquean o si tu era ya pasó la del avance. */
+export const ABRE: Partial<Record<IdTec, string[]>> = {
+  torsion: ['ballesta', 'ballestero'], polvora: ['canon', 'granadero', 'mosquetero'], fusiles: ['fusilero', 'artilleria'],
+  electricidad: ['tesla', 'automata'], mecanica: ['mecha'], banca: ['banco'], dramaturgia: ['teatro'], ley: ['comisaria'], medicina: ['hospital'],
+};
+export function migrar(e: Economia, era: number, tieneAlgo: (tipo: string) => boolean): IdTec[] {
+  const s = inv(e), dados: IdTec[] = [];
+  const dar = (id: IdTec) => { if (s.hechas.includes(id)) return; const r = TEC[id].requiere; if (r) dar(r); s.hechas.push(id); dados.push(id); };
+  for (const id of Object.keys(ABRE) as IdTec[]) if (era > TEC[id].era || ABRE[id]!.some(tieneAlgo)) dar(id);
+  return dados;
+}
