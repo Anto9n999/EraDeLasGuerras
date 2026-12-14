@@ -45,6 +45,7 @@ import * as LN from './juego/lineas';
 import * as DI from './juego/distritos';
 import * as CF from './juego/confort';
 import * as COL from './juego/colonias';
+import * as EX from './juego/expediciones';
 import { nombreOfensivo, nombreSustituto } from './red/moderacion';
 import type { Relacion, AccionDip } from './juego/diplomacia';
 import * as CO from './juego/comercio';
@@ -2266,6 +2267,91 @@ function dibujarLinea() {
     }
   });
 }
+// ---------------- v0.80: expediciones mineras con tropas ----------------
+let expSold = 3, expMin = 5;
+/** Soldados a pie que pueden ir de escolta (los más fuertes primero). */
+const escoltasLibres = () => estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia && !u.horda && !C.DEFU[u.tipo].vuela && u.tipo !== 'submarino')
+  .sort((a, b) => EX.fuerzaUnidad(C.DEFU[b.tipo].vida, C.DEFU[b.tipo].ataque) - EX.fuerzaUnidad(C.DEFU[a.tipo].vida, C.DEFU[a.tipo].ataque));
+/** Yacimientos descubiertos, sin mina ni expedición, más cercanos primero. */
+function destinosExpedicion() {
+  const eco = estado.eco, c = estado.ciudad;
+  if (!c) return [];
+  return yacimientosConocidos().filter((y) => MN.quedan(estado.minas, y) > 0 && !eco.edificios.some((b) => b.yac?.clave === y.clave) && !(eco.expediciones ?? []).some((x) => x.yac.clave === y.clave))
+    .sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)).slice(0, 6);
+}
+const firmaExp = () => `${expSold}:${expMin}:${escoltasLibres().length}:${Math.floor(estado.eco.poblacion)}:${yacConocidosN}:${(estado.eco.expediciones ?? []).map((x) => x.fase + Math.floor(x.t / 3) + ':' + x.tropas.length + ':' + Math.floor(x.carga)).join()}`;
+function panelExpediciones() {
+  const eco = estado.eco, c = estado.ciudad!, act = eco.expediciones ?? [], esc = escoltasLibres(), elegidos = esc.slice(0, expSold);
+  const fuerza = elegidos.reduce((a, u) => a + EX.fuerzaUnidad(C.DEFU[u.tipo].vida, C.DEFU[u.tipo].ataque), 0);
+  const filas = destinosExpedicion().map((y) => {
+    const d = Math.hypot(y.x - c.x, y.y - c.y), pel = EX.peligro(MN.INFO[y.kind].tier, d), no = EX.motivoNo(act.length, elegidos.length, expMin, eco.poblacion, MN.quedan(estado.minas, y));
+    return `<div class="dato">${MN.INFO[y.kind].icono} ${MN.INFO[y.kind].nombre} (${MN.RIQUEZA[y.riq]}) · ${Math.round(d)} casillas · peligro <b style="color:${fuerza >= pel ? '#9fdc7a' : '#ffb48a'}">${pel}</b>
+      <button class="mini" data-acc="expedicion" data-clave="${y.clave}" ${no ? `disabled title="${no}"` : ''}>Enviar</button></div>`;
+  }).join('') || '<div class="dato">No conoces yacimientos libres: explóralos con el Rey.</div>';
+  const enMarcha = act.map((x) => `<div class="dato">${MN.INFO[x.yac.kind]?.icono ?? '⛏'} ${x.fase === 'ida' ? `En camino (${Math.ceil(x.marcha - x.t)} s)` : x.fase === 'mina' ? `Picando (${Math.ceil(EX.T_MINA - x.t)} s)` : `Volviendo (${Math.ceil(x.marcha - x.t)} s)`} · ${x.tropas.length} soldados, ${x.mineros} mineros · ${Math.floor(x.carga)} de mineral</div>`).join('');
+  return `<h4>⛏ Expediciones mineras</h4>
+    <div class="dato">Escolta: <button class="mini" data-acc="exp-s" data-d="-1">－</button> <b>${elegidos.length}</b>/${expSold} soldados <button class="mini" data-acc="exp-s" data-d="1">＋</button> (fuerza ${fuerza}) · Mineros: <button class="mini" data-acc="exp-m" data-d="-1">－</button> <b>${expMin}</b> <button class="mini" data-acc="exp-m" data-d="1">＋</button></div>
+    ${filas}${enMarcha ? `<h4>En marcha</h4>${enMarcha}` : ''}
+    <p class="nota">Sin fundar colonia: los mineros (de tu población) pican ${EX.T_MINA} s y vuelven con hasta ${EX.CARGA_MINERO} cada uno. Si el peligro supera la fuerza de la escolta, las emboscadas causan bajas y se pierde carga.</p>`;
+}
+function lanzarExpedicion(clave: string) {
+  const eco = estado.eco, c = estado.ciudad, y = MN.yacimientoPorClave(clave, M.tipoEn);
+  if (!c || !y) return;
+  eco.expediciones ??= [];
+  const esc = escoltasLibres().slice(0, expSold), no = EX.motivoNo(eco.expediciones.length, esc.length, expMin, eco.poblacion, MN.quedan(estado.minas, y));
+  if (no) { avisar(no, 'mal'); return; }
+  estado.mil.unidades = estado.mil.unidades.filter((u) => !esc.includes(u));
+  eco.poblacion -= expMin; E.ajustarAsignacion(eco);
+  const x = EX.nueva(eco.sigExp = (eco.sigExp ?? 0) + 1, { clave: y.clave, kind: y.kind, riq: y.riq, x: y.x, y: y.y }, MN.recursoDe(y.kind), { x: c.x, y: c.y },
+    esc.map((u) => ({ tipo: u.tipo, fuerza: EX.fuerzaUnidad(C.DEFU[u.tipo].vida, C.DEFU[u.tipo].ataque) })), expMin);
+  eco.expediciones.push(x);
+  A.sonar('menu-abrir');
+  avisar(`⛏ Sale la expedición: ${esc.length} soldados y ${expMin} mineros hacia ${MN.INFO[y.kind].nombre.toLowerCase()} (${Math.ceil(x.marcha)} s de marcha).`, 'bien');
+}
+function actualizarExpediciones(dt: number) {
+  const eco = estado.eco, c = estado.ciudad;
+  if (!c || !eco.expediciones?.length) return;
+  for (const x of [...eco.expediciones]) {
+    const inf = MN.INFO[x.yac.kind];
+    const r = EX.avanzar(x, dt, inf?.base ?? 5, inf?.tier ?? 0, MN.quedan(estado.minas, x.yac), (q) => { estado.minas.extraido[x.yac.clave] = (estado.minas.extraido[x.yac.clave] ?? 0) + q; }, Math.random, (inf?.nombre ?? 'la veta').toLowerCase());
+    for (const a of r.avisos) avisar(a, a.startsWith('💀') ? 'mal' : '');
+    if (!r.terminada) continue;
+    const q = Math.floor(x.carga * MN.multDe(x.yac.kind)), cabe = Math.max(0, Math.min(q, E.capacidad(eco, c) - eco.rec[x.rec]));
+    eco.rec[x.rec] += cabe; eco.poblacion += x.mineros;
+    x.tropas.forEach((t0, i) => { const t = (C.DEFU[t0 as TipoU] ? t0 : 'lancero') as TipoU; estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'rey', x: c.x + (i % 4) - 1.5, y: c.y + 3 + Math.floor(i / 4), vida: C.DEFU[t].vida, cd: 0, flip: false, paso: 0, golpe: 0 }); });
+    eco.expediciones = eco.expediciones.filter((o) => o !== x);
+    avisar(`🎒 Vuelve la expedición: +${cabe} de ${E.NOMBRE_RECURSO[x.rec].toLowerCase()}${q > cabe ? ` (no cabían ${q - cabe})` : ''}${x.bajas ? ` · ${x.bajas} soldados caídos` : ''}${x.mineros0 > x.mineros ? ` · ${x.mineros0 - x.mineros} mineros perdidos` : ''}.`, 'bien');
+  }
+}
+/** v0.80: la columna en marcha (soldados y mineros con sacos) o el campamento junto a la veta mientras pican. */
+function dibujarExpediciones() {
+  const l = estado.eco.expediciones;
+  if (!l?.length || cam.s < 3) return;
+  const s = cam.s, q = (s / 16) * 1.25, ahora = performance.now();
+  for (const x of l) {
+    const p = EX.posicion(x), [px, py] = aPantalla(cam, p.x + 0.5, p.y + 0.5);
+    if (px < -3 * s || py < -3 * s || px > cam.W + 3 * s || py > cam.H + 3 * s) continue;
+    const R = (dx: number, dy: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(px + dx * q, py + dy * q, w * q, h * q); };
+    if (x.fase === 'mina') { // campamento: tienda, fuego y mineros picando
+      R(-22, -10, 12, 8, '#c8b896'); R(-20, -13, 8, 3, '#d8ccb0'); R(-18, -15, 4, 2, '#e8dcc0'); R(-17, -6, 2, 4, '#3a2a1a');
+      const fl = Math.floor(ahora / 150) % 2; R(-6, -3, 4, 1, '#5a3a1e'); R(-5, -6 - fl, 2, 3 + fl, '#f28a20'); R(-5, -5, 1, 1, '#ffe08a');
+      for (let i = 0; i < Math.min(3, x.mineros); i++) { const g = Math.floor(ahora / 250 + i) % 2, ox = 4 + i * 6;
+        R(ox, -7, 3, 4, '#7a5a3a'); R(ox, -10, 3, 3, '#e0b080'); R(ox, -11, 3, 1, '#c8902c'); R(ox + 1, -3, 1, 3, '#3a2a1a');
+        R(ox + 3, g ? -12 : -9, 1, 4, '#6a4424'); R(ox + 2, g ? -12 : -6, 3, 1, '#8a8a92'); }
+      for (let i = 0; i < Math.min(4, x.tropas.length); i++) { const ox = 22 + i * 5; R(ox, -8, 3, 5, '#8a2a22'); R(ox, -11, 3, 3, '#e0b080'); R(ox, -12, 3, 1, '#6a6e78'); R(ox + 3, -15, 1, 12, '#6a4424'); R(ox + 3, -16, 1, 1, '#c0c4cc'); }
+      continue;
+    }
+    // columna en marcha: escolta delante y mineros con sacos detrás (mirando hacia donde van)
+    const destino = x.fase === 'ida' ? x.yac : x.desde, izq = destino.x < p.x, n = Math.min(6, x.tropas.length + Math.min(3, x.mineros));
+    for (let i = 0; i < n; i++) {
+      const sold = i < Math.min(3, x.tropas.length), paso = Math.floor(ahora / 200 + i) % 2, ox = (izq ? 1 : -1) * i * 6 - 1.5;
+      R(ox, -8, 3, 5, sold ? '#8a2a22' : '#7a5a3a'); R(ox, -11, 3, 3, '#e0b080'); R(ox, -12, 3, 1, sold ? '#6a6e78' : '#c8902c');
+      R(ox + paso, -3, 1, 3, '#3a2a1a'); R(ox + 2 - paso, -3, 1, 3, '#3a2a1a');
+      if (sold) { R(ox + (izq ? -1 : 3), -15, 1, 12, '#6a4424'); R(ox + (izq ? -1 : 3), -16, 1, 1, '#c0c4cc'); }
+      else R(ox + (izq ? 3 : -2), -9, 2, 4, x.fase === 'vuelta' ? '#6a6460' : '#c8b07a'); // saco (vacío a la ida, con mineral a la vuelta)
+    }
+  }
+}
 /** v0.78: soldados que van a la guarnición de una colonia (dejan el ejército) o vuelven al castillo. */
 function moverTropas(id: number, n: number) {
   const col = estado.eco.colonias?.[id], c = estado.ciudad;
@@ -2831,6 +2917,7 @@ function dibujarMinimapa() {
   for (const d of imperiosConocidos()) { const cp = IM.capital(d); if (visto(cp.x, cp.y) && cp.x > v.x0 && cp.x < v.x0 + v.L && cp.y > v.y0 && cp.y < v.y0 + v.L) { mctx.fillStyle = '#10141a'; mctx.fillRect(cp.x * kx - 4, cp.y * ky - 4, 8, 8); mctx.fillStyle = d.color; mctx.fillRect(cp.x * kx - 3, cp.y * ky - 3, 6, 6); } }
   mctx.fillStyle = '#9cd8ff';
   for (const o of red.lista()) if (visto(o.vx, o.vy)) mctx.fillRect(o.vx * kx - 2, o.vy * ky - 2, 5, 5);
+  mctx.fillStyle = '#c87a3a'; for (const x of estado.eco.expediciones ?? []) { const p = EX.posicion(x); mctx.fillRect(p.x * kx - 2, p.y * ky - 2, 4, 4); } // v0.80: expediciones mineras
   mctx.fillStyle = '#f2c230'; // v0.45: caravanas que vienen a tu ciudad
   for (const v of estado.transporte.envios) { const p = TR.posicion(v); mctx.fillRect(p.x * kx - 1.5, p.y * ky - 1.5, 3, 3); }
   if (E.eraDe(estado.eco) >= 5 || E.tiene(estado.eco, 'faro') || E.tiene(estado.eco, 'observatorio')) for (const z of ET.santuariosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if ((estado.mil.arrasados[z.clave] ?? 0) <= Date.now()) { mctx.fillStyle = '#1a2a4a'; mctx.fillRect(z.x * kx - 3, z.y * ky - 3, 6, 6); mctx.fillStyle = '#7fe0ff'; mctx.fillRect(z.x * kx - 2, z.y * ky - 2, 4, 4); }
@@ -3534,7 +3621,7 @@ function pintarPanel() {
     const d = E.DEF[b.tipo];
     const prod = E.produccionEd(b, E.eraDe(eco)) * ef;
     const sigCoste = b.nivel < E.NIVEL_MAX ? E.costeMejora(b.tipo, b.nivel) : null;
-    firma = `${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}-${b.tipo === 'casa' ? CF.categoria(b) + ':' + CF.objetivo(eco, b) : ''}-${b.tipo === 'colonia' ? firmaColonia(b.id) : ''}`;
+    firma = `${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}-${b.tipo === 'casa' ? CF.categoria(b) + ':' + CF.objetivo(eco, b) : ''}-${b.tipo === 'colonia' ? firmaColonia(b.id) : ''}-${b.tipo === 'cuartel' ? firmaExp() : ''}`;
     let cuerpo = '';
     if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado">${textoObra(b.id, b.falta)}</div>${botonesPrioridad(b.prioridad)}`;
     else {
@@ -3561,7 +3648,7 @@ function pintarPanel() {
         })();
       if (sigCoste) cuerpo += `<div class="acciones"><button data-acc="mejorar" data-test="mejorar" ${E.puedePagar(eco, sigCoste) ? '' : 'disabled'}>Mejorar a nivel ${b.nivel + 1}</button><div class="costes">${costeHtml(sigCoste)}</div></div>`;
     }
-    if (b.obra <= 0 && b.tipo === 'cuartel') cuerpo += panelCuartel('cuartel');
+    if (b.obra <= 0 && b.tipo === 'cuartel') cuerpo += panelCuartel('cuartel') + panelExpediciones(); // v0.80
     if (b.obra <= 0 && b.tipo === 'hangar') cuerpo += panelCuartel('hangar');
     if (b.obra <= 0 && b.tipo === 'taller') cuerpo += panelCuartel('taller');
     if (b.obra <= 0 && b.tipo === 'garaje') cuerpo += panelCuartel('garaje');
@@ -3599,6 +3686,9 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'prio': { const p = +el.dataset.p!; if (b) b.prioridad = p === OB.PRIO_NORMAL ? undefined : p; else if (c.mejora) c.mejora.prioridad = p === OB.PRIO_NORMAL ? undefined : p; break; } // v0.70
     case 'repartir': { E.repartirAuto(eco); break; }
     case 'colonos': { if (b) { const n = el.dataset.n === 'justos' ? COL.colonosJustos(eco.colonias![b.id], E.puestosColonia(eco, b.id), E.plazasColonia(eco, b.id)) : +el.dataset.n!; const q = E.moverColonos(eco, b.id, n); if (!q && n > 0) avisar('No caben más colonos (construye casas en la colonia) o no te quedan ciudadanos.'); } break; } // v0.78
+    case 'exp-s': { expSold = Math.max(EX.MIN_TROPAS, Math.min(30, expSold + +el.dataset.d!)); firmaPanel = ''; break; } // v0.80
+    case 'exp-m': { expMin = Math.max(EX.MIN_MINEROS, Math.min(EX.MAX_MINEROS, expMin + +el.dataset.d!)); firmaPanel = ''; break; }
+    case 'expedicion': { lanzarExpedicion(el.dataset.clave!); break; }
     case 'guarnicion': { if (b) moverTropas(b.id, +el.dataset.n!); break; }
     case 'tren': { if (b) viajarEnTren(b, +el.dataset.x!, +el.dataset.y!, el.dataset.n ?? '?'); break; }
     case 'investigar': {
@@ -3795,7 +3885,7 @@ function actualizar(dt: number) {
     const co = estado.eco.edificios.filter((b) => b.tipo === 'cochera' && E.activo(b)).reduce((m, b) => Math.max(m, b.nivel), 0);
     const veh = co ? ME.valorEra('cochera', E.eraDe(estado.eco)) * (1 + 0.25 * (co - 1)) : 1;
     TP.actualizarTransportistas(estado.eco, estado.ciudad, dt, transitable, Math.round(TP.CARGA_T * veh), TP.VEL_T * Math.min(2.5, Math.sqrt(veh)));
-    avanzarCastillo(dt); actualizarCaravanas(dt);
+    avanzarCastillo(dt); actualizarCaravanas(dt); actualizarExpediciones(dt);
     for (const m of MT.mantener(estado.eco, dt)) avisar(m, 'bien'); // v0.53: desgaste y reparaciones
   }
   if (estado.ciudad)
@@ -4012,6 +4102,7 @@ function dibujar() {
   dibujarCaminos();
   dibujarLinea();
   dibujarConvoyes();
+  dibujarExpediciones();
   dibujarMuros();
   dibujarPuentes();
   dibujarVias();
