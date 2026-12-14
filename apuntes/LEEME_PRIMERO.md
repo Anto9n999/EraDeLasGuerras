@@ -21,6 +21,8 @@ El historial completo de versiones está en `git log` y en `apuntes/FASES.md`: a
 - Nunca secretos en el repo. El código/cuenta de admin está en `apuntes/ADMIN.md` **solo en el PC** (no en git).
 
 ## Decisiones ya tomadas (no volver a preguntar)
+- De Cities Skylines NO quiere zonas que construyen solas (v0.72 deshecha): quiere transporte público tematizado (caballos, reptiles,
+  vapor) y que la gestión eficiente de carreteras importe.
 **Era del Éter = steampunk mejorado, NUNCA futurista** (nada de neón, hologramas, drones ni cristales flotantes): más latón,
 cobre, engranajes, vapor; el éter solo como líquido azul en faroles/depósitos (`PAL_ETER`, `mejoraEter`, `crist` = farol) ·
 Combate con órdenes tácticas (Z) · relevo del anfitrión al de mejor ping · jefes de mundo compartidos por la red y también
@@ -67,6 +69,8 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.73 carreteras (`K.analizar(..., calzadas, sinCoche)`: capacidad por casilla `capDe`, PASO_CALZADA en Dijkstra, `factorDistancia`;
+  `K.resumen`; `Economia.calzadas`; trazo 'calzada' con `ponerCalzada/quitarCalzada`; vista de tráfico en `dibujarCaminos`) · v0.72 zonas DESHECHA ·
 - v0.71 casas que mejoran solas (`src/juego/confort.ts`: `Edificio.confort` 0-4 con decimales, `CF.actualizar` al principio de
   `E.simular` (avisos), `viviendaExtra` en `E.vivienda`, `impuestosExtra` en la línea del oro; main: `dibujarConfort` + panel de la casa) ·
 - v0.70 prioridad de obras (`Edificio.prioridad` / `Ciudad.mejora.prioridad`, sin definir = 2 normal, 0 = pausa; `OB.sitios` filtra
@@ -100,7 +104,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 ## SIGUIENTE (mapa mental sin ✓)
 Ciudad (pedido 14-12, Going Medieval / Kingdoms Reborn / Cities Skylines):
-zonas pintadas, distritos · PvP: incursión, gremios, capital de alianza, zonas en
+transporte público (paradas y líneas: lagarto/caballos/vapor), distritos · PvP: incursión, gremios, capital de alianza, zonas en
 disputa, maravillas del mundo · Rey: tercera persona, diplomacia en persona · Eras: Arcano, Aviación · Dirigibles de carga ·
 Expedición minera con tropas · Técnico: interés por zona, escalado · (Anti-trampas y lanzamiento v1.0: solo cuando lo diga el usuario.)
 Sin probar en navegador: viaje completo de transportistas al almacén, vecinos rodeando un acantilado real, horas de sueño/fiesta.
