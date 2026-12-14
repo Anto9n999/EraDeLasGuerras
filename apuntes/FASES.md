@@ -1,7 +1,7 @@
 # Era de las Guerras — FASES (resumen)
 Una línea por versión, de la más vieja a la más nueva. El detalle de cada versión está en el código y en git
 (`git log`); lo pendiente está en `LEEME_PRIMERO.md` (SIGUIENTE) y en `MAPA_MENTAL.html` (lo que no tiene ✓).
-Actualizado: 14-12-2026 (v0.73).
+Actualizado: 14-12-2026 (v0.74).
 
 ## HECHO (todo publicado)
 - v0.1: Mapa mundial, zoom por niveles, Rey caminando
@@ -66,6 +66,7 @@ Actualizado: 14-12-2026 (v0.73).
 - v0.66: ABISMOS. Grietas negras sin fondo en la tierra volcánica: nadie las cruza a pie (hay que rodearlas o volar).
 - v0.67: HORARIO POR HORAS (Prison Architect). Rejilla de 24 horas que se pinta con un pincel (Dormir, Comida, Trabajo, Ocio) y plantillas; hora de comida y dormir de un tirón afectan al ánimo.
 - v0.72: zonas de viviendas automáticas — DESHECHA: al usuario no le gustó (de Cities Skylines quería transporte y carreteras).
+- v0.74: TRANSPORTE PÚBLICO (Cities Skylines, tematizado). Opción 🚏 Parada: paradas sobre los caminos que forman una línea circular; un vehículo por cada 2 paradas: carreta de lagarto, diligencia de caballos, ómnibus de vapor, tranvía de vapor, tranvía de latón (más plazas y más rápidos con la era). Si hay una parada junto al castillo, los vecinos que trabajan o viven cerca de una parada la usan: no llenan los caminos y su edificio rinde como bien conectado.
 - v0.73: CARRETERAS (Cities Skylines). Opción 🛣 Calzada en la herramienta: camino ancho con 2,5× de capacidad y más rápido (las rutas lo prefieren). Las rutas largas (más de 15 pasos) rinden menos (hasta −25 %). Con la herramienta abierta, vista de tráfico (verde/amarillo/rojo) y resumen: tramos atascados, edificios frenados y aislados, rendimiento medio.
 - v0.71: CASAS QUE MEJORAN SOLAS (Kingdoms Reborn). Cada casa mira si tiene cerca comida (despensa/mercado), agua (fuente/baños), templo y ocio (taberna/plaza/teatro/parque) y sube o baja de categoría poco a poco: Choza, Casa humilde, Casa, Casa acomodada (valla con flores), Mansión (banderín). Más vecinos e impuestos. Burbuja sobre la casa con lo que le falta; detalle en su panel.
 - v0.70: PRIORIDAD DE OBRAS (Going Medieval). En el panel de cada obra (y la del castillo): ⏸ En pausa, Baja, Normal, Alta. Los obreros eligen primero por prioridad y luego por cercanía; a las pausadas no van.

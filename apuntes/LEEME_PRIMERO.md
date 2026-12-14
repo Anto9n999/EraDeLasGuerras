@@ -69,6 +69,8 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.74 transporte público (`src/juego/lineas.ts`: `Economia.paradas` en orden, VEHICULOS por era, `servicio` → `sinCoche` de
+  `K.analizar` y `vialConLinea`; main: trazo 'parada', `servicioLinea/recorridoLinea` en `actualizarVial`, `dibujarLinea/dibujarVehiculo`) ·
 - v0.73 carreteras (`K.analizar(..., calzadas, sinCoche)`: capacidad por casilla `capDe`, PASO_CALZADA en Dijkstra, `factorDistancia`;
   `K.resumen`; `Economia.calzadas`; trazo 'calzada' con `ponerCalzada/quitarCalzada`; vista de tráfico en `dibujarCaminos`) · v0.72 zonas DESHECHA ·
 - v0.71 casas que mejoran solas (`src/juego/confort.ts`: `Edificio.confort` 0-4 con decimales, `CF.actualizar` al principio de
@@ -104,7 +106,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 ## SIGUIENTE (mapa mental sin ✓)
 Ciudad (pedido 14-12, Going Medieval / Kingdoms Reborn / Cities Skylines):
-transporte público (paradas y líneas: lagarto/caballos/vapor), distritos · PvP: incursión, gremios, capital de alianza, zonas en
+varias líneas de transporte con colores, distritos · PvP: incursión, gremios, capital de alianza, zonas en
 disputa, maravillas del mundo · Rey: tercera persona, diplomacia en persona · Eras: Arcano, Aviación · Dirigibles de carga ·
 Expedición minera con tropas · Técnico: interés por zona, escalado · (Anti-trampas y lanzamiento v1.0: solo cuando lo diga el usuario.)
 Sin probar en navegador: viaje completo de transportistas al almacén, vecinos rodeando un acantilado real, horas de sueño/fiesta.
