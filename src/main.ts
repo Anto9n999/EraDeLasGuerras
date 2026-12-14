@@ -83,6 +83,7 @@ import * as IX from './juego/indice';
 import * as JG from './render/jugo';
 import * as DR from './juego/diario';
 import * as BL from './juego/balance';
+import * as RC from './juego/recados';
 import * as KS from './juego/castillo';
 import * as EV from './juego/eventosEstacion';
 import * as EG from './juego/eventosGlobales';
@@ -475,6 +476,36 @@ function dibujarClima() {
   if (tiempo === 'lluvia' || tiempo === 'tormenta') { ctx.fillStyle = 'rgba(30,40,60,0.2)'; ctx.fillRect(0, 0, W, H); }
   if (CL.estacionDe(t) === 'invierno') { ctx.fillStyle = 'rgba(200,220,255,0.07)'; ctx.fillRect(0, 0, W, H); }
   if (luz < 1) { ctx.fillStyle = `rgba(12,18,48,${((1 - luz) * 0.5).toFixed(3)})`; ctx.fillRect(0, 0, W, H); }
+  if (luz < 0.85) dibujarLuces(Math.min(1, (0.85 - luz) / 0.35));
+}
+/** v0.99: de noche se encienden las casas (unas antes, otras después; de madrugada se van apagando), el castillo,
+ *  las tabernas y las forjas. La ciudad se ve habitada desde lejos. */
+function dibujarLuces(f: number) {
+  if (!estado.ciudad || cam.s < 2) return;
+  const s = cam.s, t = performance.now() / 1000, hora = CL.horaDe(Date.now());
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const luz = (x: number, y: number, r: number, a: number, col: string) => {
+    const [px, py] = aPantalla(cam, x, y), R = r * s;
+    if (px < -R || py < -R || px > cam.W + R || py > cam.H + R) return;
+    const g = ctx.createRadialGradient(px, py, 0, px, py, R);
+    g.addColorStop(0, `rgba(${col},${(a * f).toFixed(3)})`); g.addColorStop(1, `rgba(${col},0)`);
+    ctx.fillStyle = g; ctx.fillRect(px - R, py - R, 2 * R, 2 * R);
+  };
+  const c = estado.ciudad;
+  luz(c.x, c.y + 0.5, 4, 0.35, '255,190,90');
+  for (const b of estado.eco.edificios) {
+    if (b.obra > 0) continue;
+    const parp = 0.85 + 0.15 * Math.sin(t * 7 + b.id * 3.1) * Math.sin(t * 3.3 + b.id);
+    if (b.tipo === 'casa') {
+      const apaga = (b.id * 7919) % 6; // cada casa se acuesta a una hora (de 22 a 3)
+      const despierta = hora >= 17 || hora < 1 + apaga * 0.5 || (hora >= 5.5 && hora < 8);
+      if (despierta) { luz(b.x + 1, b.y + 1.3, 1.6, 0.3 * parp, '255,200,110'); if (s >= 8) { const [wx, wy] = aPantalla(cam, b.x + 1, b.y + 1.35); ctx.fillStyle = `rgba(255,210,120,${(0.8 * f * parp).toFixed(2)})`; ctx.fillRect(Math.round(wx - 0.28 * s), Math.round(wy - 0.15 * s), Math.max(2, Math.round(0.16 * s)), Math.max(2, Math.round(0.16 * s))); ctx.fillRect(Math.round(wx + 0.12 * s), Math.round(wy - 0.15 * s), Math.max(2, Math.round(0.16 * s)), Math.max(2, Math.round(0.16 * s))); } }
+    } else if (['taberna', 'plaza', 'teatro', 'mercado', 'templo'].includes(b.tipo)) luz(b.x + 1, b.y + 1.4, 2.8, 0.4 * parp, '255,180,80');
+    else if (['herreria', 'forja', 'fundicion', 'aceria', 'latoneria', 'fabrica'].includes(b.tipo)) luz(b.x + 1, b.y + 1.5, 2.2, 0.45 * parp, '255,120,40');
+    else if (b.tipo === 'torre' || b.tipo === 'cuartel') luz(b.x + 1, b.y + 0.8, 1.8, 0.35 * parp, '255,170,70');
+    else if (E.eraDe(estado.eco) >= 5) luz(b.x + 1, b.y + 1, 1.5, 0.25, '120,210,255'); // éter
+  }
+  ctx.restore();
 }
 
 // ---------------- Diplomacia y guerra ----------------
@@ -2093,9 +2124,36 @@ interface Ciudadano { ruta: [number, number][]; t: number; vel: number; ropa: nu
 let ciudadanos: Ciudadano[] = [];
 /** v0.47: vecinos con oficio (habitantes.ts): uno por trabajador, con casa y puesto. */
 let habitantes: HB.Habitante[] = [];
+let recados: RC.Recado[] = [], sigRecado = 1, recadoT = 0, trabajoT = 0;
+/** v0.99: un vecino de recados; a la vuelta lleva lo que fue a buscar (cubo de agua, cesta, jarra…). */
+function dibujarRecado(r: RC.Recado) {
+  const t = performance.now(), anda = r.fase !== 'alli';
+  const dir = anda ? AN.direccion(r) ?? 0 : 0;
+  const p = dibujarPersona(r.x, r.y, dir, anda ? Math.floor(t / (r.nino ? 130 : 170) + r.id) % 2 : 0, r.ropa);
+  if (!p) return;
+  const { sx, sy, k } = p, R2 = (c: string, x: number, y: number, w: number, hh: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(hh * k))); };
+  if (r.nec === 'ronda') { // sereno: farol que se balancea y su luz
+    const g = Math.sin(t / 250 + r.id) * 1.2;
+    R2('#3a2a1a', 3, -12, 1, 5); R2('#f2c230', 2.5 + g * 0.3, -8, 2, 3); R2('#fff3c4', 3 + g * 0.3, -7.5, 1, 1.5);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; const gr = ctx.createRadialGradient(sx + 3 * k, sy - 7 * k, 0, sx + 3 * k, sy - 7 * k, 22 * k); gr.addColorStop(0, 'rgba(255,200,100,0.35)'); gr.addColorStop(1, 'rgba(255,200,100,0)'); ctx.fillStyle = gr; ctx.fillRect(sx - 20 * k, sy - 30 * k, 46 * k, 46 * k); ctx.restore();
+    return;
+  }
+  if (r.fase === 'alli') {
+    const g = Math.floor(t / 400 + r.id) % 2;
+    if (r.nec === 'fe') R2('#ffe9a0', -1, -20 - g, 2, 2); // reza
+    else if (r.nec === 'ocio') { R2('#c8a060', 3, -10 + g, 3, 4); R2('#fff3c4', 3, -11 + g, 3, 1); } // jarra en alto
+    else if (r.nec === 'agua') { R2('#6a4a2a', 3, -6 + g, 4, 4); R2('#5ab4e8', 3.5, -6 + g, 3, 1.5); } // llenando el cubo
+    else { R2('#b8864a', -4, -8, 8, 4); } // eligiendo en el puesto
+    return;
+  }
+  if (r.fase !== 'vuelta') return;
+  if (r.nec === 'agua') { R2('#6a4a2a', 3, -7, 4, 5); R2('#5ab4e8', 3.5, -7, 3, 1.5); R2('#8a92a0', 3, -9, 4, 1); }
+  else if (r.nec === 'comida') { R2('#7a5228', -4, -9, 8, 4); R2('#e0b060', -3, -10, 3, 2); R2('#c03028', 0, -10, 2, 2); R2('#6fae3c', 2, -10, 2, 1); }
+  else if (r.nec === 'fe') R2('#e8dcc0', 3, -10, 2, 4);
+}
 function repartirCiudadanos() {
   const c = estado.ciudad;
-  if (!c) { ciudadanos = []; habitantes = []; return; }
+  if (!c) { ciudadanos = []; habitantes = []; recados = []; return; }
   const fiestas: { x: number; y: number }[] = [];
   for (let i = 0; i < 12; i++) { const f = sitioFiesta(c, i); if (f) fiestas.push({ x: f[1][0], y: f[1][1] }); }
   habitantes = HB.repartir(estado.eco, c, habitantes, 80, fiestas, M.nivelEn);
@@ -2122,6 +2180,21 @@ function moverCiudadanos(dt: number) {
     if (fase === 'fiesta') repartirCiudadanos();
   }
   HB.actualizar(habitantes, fase, dt, transitable);
+  // v0.99: los parados buscan trabajo solos y las familias salen a hacer recados (agua, compra, templo, taberna)
+  trabajoT += dt;
+  if (trabajoT > 0.8 && estado.ciudad) {
+    trabajoT = 0;
+    const b = E.buscarTrabajo(estado.eco, E.tasas(estado.eco, estado.ciudad));
+    if (b && visto(b.x, b.y)) JG.flotar(b.x + 1, b.y - 0.5, '👷 +1', '#d8ffc0');
+  }
+  recadoT += dt;
+  if (fase === 'trabajo' || fase === 'comida') {
+    const max = RC.maxRecados(estado.eco, E.asignados(estado.eco));
+    if (recadoT > 0.6 && recados.length < max) { recadoT = 0; const r = RC.nuevo(estado.eco, sigRecado++, Math.random); if (r) recados.push(r); }
+  } else if (fase === 'sueno' && estado.ciudad && recadoT > 2 && recados.filter((r) => r.nec === 'ronda').length < RC.maxRondas(estado.eco)) {
+    recadoT = 0; const r = RC.ronda(estado.eco, { x: estado.ciudad.x, y: estado.ciudad.y + 1.6 }, sigRecado++, Math.random); if (r) recados.push(r);
+  }
+  recados = RC.actualizar(recados, dt, transitable);
   for (const p of ciudadanos) {
     const quiere = fase === 'fiesta' && p.fiesta ? p.fiesta : p.trab ?? p.ruta;
     if (p.ruta !== quiere) { if (p.t <= 0.02) { p.ruta = quiere; p.t = 0; p.vuelta = false; } else p.vuelta = true; }
@@ -3876,6 +3949,8 @@ function pintarDiario() {
   };
 }
 function abrirDiario() { if (!estado.ciudad) return avisar('Funda tu ciudad para recibir cofres y encargos.'); firmaDiario = ''; pintarDiario(); $('dlg-diario').hidden = false; A.sonar('menu-abrir'); }
+const stockPrev = new Map<number, number>(), popPrev = new Map<number, number>();
+const ICONO_REC: Record<E.Recurso, string> = { comida: '🌾', madera: '🪵', piedra: '🪨', hierro: '⛓', carbon: '⚫', cobre: '🟠', laton: '🟡', acero: '🔩', eter: '💠', oro: '🪙' };
 /** v0.94: fiesta al acabar una obra: confeti, anillo dorado, rebote y una campanita. */
 function obraTerminada(b: Edificio) {
   if (JG.ajustes.destellos) rebotesEd.set(b.id, performance.now());
@@ -3894,7 +3969,6 @@ function construir(tipo: TipoEd, x: number, y: number) {
   estado.eco.edificios.push({ id: estado.eco.sigId++, asig: 0, tipo, x, y, nivel: 1, obra: d.obra, obraTotal: d.obra, factor: E.factorTerreno(tipo, x, y, M.tipoEn), falta: E.materiales(d.coste), despejar: M.malezaDe(x, y) });
   if (tipo === 'mina_yac') { const q = vetaPara(x, y); const nb = estado.eco.edificios[estado.eco.edificios.length - 1]; if (typeof q !== 'string') { nb.yac = { clave: q.clave, kind: q.kind, riq: q.riq, x: q.x, y: q.y }; avisar(`⛏ Mina sobre ${MN.INFO[q.kind].nombre.toLowerCase()} (${MN.RIQUEZA[q.riq].toLowerCase()}). Asígnale mineros y ten madera para los puntales.`, 'bien'); } }
   { const m = SO.hecho(estado.sociedad, { t: 'construir', tipo }); if (m) avisar(m, 'mal'); }
-  if (d.trabajadores && E.libres(estado.eco) > 0) avisar('👷 Asigna trabajadores al edificio (+ / −) o pulsa «Repartir solos» en el castillo.', '');
   A.sonar('construir');
   { const nb = estado.eco.edificios[estado.eco.edificios.length - 1]; if (JG.ajustes.destellos) rebotesEd.set(nb.id, performance.now()); JG.polvo(x + 1, y + 2, 18); JG.estallido(x + 1, y + 2, 10, JG.COLOR.polvo, 4, { g: 6, vida: 0.5, t: 0.2 }); JG.sacudir(0.1); }
   guardar();
@@ -4114,7 +4188,7 @@ $('panel-ed').addEventListener('click', (e) => {
   const b = typeof seleccion === 'number' ? eco.edificios.find((x) => x.id === seleccion) : undefined;
   switch (el.dataset.acc) {
     case 'cerrar': seleccionar(null); return;
-    case 'trab+': case 'trab-': { if (b) E.asignar(eco, b.id, el.dataset.acc === 'trab+' ? 1 : -1); break; }
+    case 'trab+': case 'trab-': { if (b) { E.asignar(eco, b.id, el.dataset.acc === 'trab+' ? 1 : -1); b.tope = el.dataset.acc === 'trab+' && (b.asig ?? 0) >= E.puestos(b) ? undefined : b.asig; } break; } // v0.99: lo puesto a mano es el tope del reparto automático
     case 'prio': { const p = +el.dataset.p!; if (b) b.prioridad = p === OB.PRIO_NORMAL ? undefined : p; else if (c.mejora) c.mejora.prioridad = p === OB.PRIO_NORMAL ? undefined : p; break; } // v0.70
     case 'repartir': { E.repartirAuto(eco); break; }
     case 'colonos': { if (b) { const n = el.dataset.n === 'justos' ? COL.colonosJustos(eco.colonias![b.id], E.puestosColonia(eco, b.id), E.plazasColonia(eco, b.id)) : +el.dataset.n!; const q = E.moverColonos(eco, b.id, n); if (!q && n > 0) avisar('No caben más colonos (construye casas en la colonia) o no te quedan ciudadanos.'); } break; } // v0.78
@@ -4347,6 +4421,18 @@ function actualizar(dt: number) {
       avisar(a);
     }
   for (const b of estado.eco.edificios) if (b.obra <= 0 && enObraJ.has(b.id)) obraTerminada(b); // v0.94
+  { // v0.99: cada edificio suelta lo que produce («+1 🌾») cuando se le acumula una unidad en la puerta
+    const ahoraP = performance.now();
+    for (const b of estado.eco.edificios) {
+      if (b.stock === undefined) continue;
+      const f = Math.floor(b.stock), a = stockPrev.get(b.id);
+      stockPrev.set(b.id, f);
+      if (a === undefined || f <= a || cam.s < 10 || ahoraP - (popPrev.get(b.id) ?? 0) < 2500 || !visto(b.x, b.y)) continue;
+      popPrev.set(b.id, ahoraP);
+      const r = E.DEF[b.tipo].produce?.r ?? (b.yac ? MN.recursoDe((b.yac as unknown as MN.VetaMina).kind) : null);
+      if (r) JG.flotar(b.x + 1, b.y + 0.2, `+${f - a} ${ICONO_REC[r]}`, '#fff3c4');
+    }
+  }
   // establo: incubación, crías que crecen, parejas que ponen huevos
   for (const a of B.simularEstablo(estado.establo, estado.eco, dt)) {
     if (a.tipo === 'eclosion') { estado.logros.crias++; A.sonar('victoria', 0.8); }
@@ -4588,6 +4674,7 @@ function dibujar() {
   if (cam.s >= 2) { const aire = TC.tiene(estado.eco, 'dirigibles'); for (const v of estado.transporte.envios) objs.push({ y: TR.posicion(v).y + (aire && !v.medio ? 4 : 0), f: () => dibujarEnvio(v) }); } // v0.79: el dirigible va por encima
   if (cam.s >= 4 && estado.ciudad) {
     for (const h of habitantes) if (h.estado !== 'casa') objs.push({ y: h.y, f: () => dibujarHabitante(h) });
+    for (const r of recados) objs.push({ y: r.y, f: () => dibujarRecado(r) });
     for (const t of estado.eco.transportistas ?? []) if (t.estado !== 'libre') objs.push({ y: t.y, f: () => dibujarTransportista(t) });
   }
   if (cam.s >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); objs.push({ y: p.ruta[i][1], f: () => dibujarCiudadano(p) }); } }
@@ -7100,6 +7187,7 @@ async function iniciar() {
   encargo: (t: DR.TipoEncargo, n = 1) => encargo(t, n),
   fauna: () => faunaViva(),
   balance: () => estado.ciudad ? BL.diagnostico(estado.eco, estado.ciudad) : [],
+  vida: () => ({ fase: faseVida, hora: CL.horaDe(Date.now()), recados: recados.map((r) => r.fase), hab: habitantes.map((h) => h.estado) }),
   terminarObra: (id: number) => { const b = estado.eco.edificios.find((e) => e.id === id); if (b) { b.obra = 0; b.falta = {}; obraTerminada(b); } },
   comerciar: (r: Recurso, n: number, comprar: boolean) => comerciarConCaravana(r, n, comprar),
   motivo: (t: TipoEd, x: number, y: number) => motivoNoColocar(t, x, y),

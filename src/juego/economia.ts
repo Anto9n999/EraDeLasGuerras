@@ -255,7 +255,7 @@ export const DEF: Record<TipoEd, DefEd> = {
 export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio', 'domador', 'establo', 'corral', 'nido_dragones', 'trono', 'puesto'];
 export const NIVEL_MAX = 3;
 
-export interface Edificio { /** v0.78: id de la colonia a la que pertenece (lo pone `marcarColonias`; sin definir = capital) */ colonia?: number; id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: veta que explota una mina de extracción */ yac?: { clave: string; kind: string; riq: number; x: number; y: number }; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number; /** v0.45: materiales que aún tienen que llevar los obreros (obras.ts) */ falta?: Partial<Record<Recurso, number>>; /** v0.51: s hasta el próximo barco/tren mercante (mercantes.ts) */ llegada?: number; /** v0.53: desgaste 0-100 (mantenimiento.ts) */ desgaste?: number; /** v0.53: reparación en marcha: materiales por llevar y s de trabajo */ repara?: { falta?: Partial<Record<Recurso, number>>; t: number }; /** v0.47: producción esperando en la puerta a un transportista */ stock?: number; /** v0.55: casillas con vegetación que quedan por despejar antes de la obra, y s de trabajo acumulado */ despejar?: [number, number][]; limpia?: number; /** v0.70: prioridad de la obra (obras.ts): 0 pausa · 1 baja · 2 normal · 3 alta */ prioridad?: number; /** v0.71: categoría de la casa, 0-4 con decimales (confort.ts) */ confort?: number; /** v0.77: multiplicador de producción por las normas de su distrito (lo pone simular) */ normaProd?: number }
+export interface Edificio { /** v0.78: id de la colonia a la que pertenece (lo pone `marcarColonias`; sin definir = capital) */ colonia?: number; id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: veta que explota una mina de extracción */ yac?: { clave: string; kind: string; riq: number; x: number; y: number }; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number; /** v0.45: materiales que aún tienen que llevar los obreros (obras.ts) */ falta?: Partial<Record<Recurso, number>>; /** v0.51: s hasta el próximo barco/tren mercante (mercantes.ts) */ llegada?: number; /** v0.53: desgaste 0-100 (mantenimiento.ts) */ desgaste?: number; /** v0.53: reparación en marcha: materiales por llevar y s de trabajo */ repara?: { falta?: Partial<Record<Recurso, number>>; t: number }; /** v0.47: producción esperando en la puerta a un transportista */ stock?: number; /** v0.55: casillas con vegetación que quedan por despejar antes de la obra, y s de trabajo acumulado */ despejar?: [number, number][]; limpia?: number; /** v0.70: prioridad de la obra (obras.ts): 0 pausa · 1 baja · 2 normal · 3 alta */ prioridad?: number; /** v0.71: categoría de la casa, 0-4 con decimales (confort.ts) */ confort?: number; /** v0.77: multiplicador de producción por las normas de su distrito (lo pone simular) */ normaProd?: number; /** v0.99: tope que el jugador puso a mano (el reparto automático no lo pasa) */ tope?: number }
 /** v0.47: un transportista: recoge lo producido en la puerta de los edificios y lo lleva al almacén. */
 export interface Transportista { id: number; x: number; y: number; estado: 'libre' | 'va' | 'vuelve'; obj?: number; carga?: { r: Recurso; n: number }; ruta?: [number, number][]; ri?: number; /** edificios a los que no sabe llegar (no hay camino por tierra) */ noLlega?: number[] }
 /** v0.45: un obrero de la ciudad (obras.ts): carga materiales, los lleva a la obra y construye. */
@@ -364,6 +364,22 @@ export function ajustarAsignacion(e: Economia) {
 export function repartirAuto(e: Economia) {
   const orden = e.edificios.filter((b) => activo(b) && puestos(b) > 0 && b.colonia === undefined).sort((a, b) => (DEF[b.tipo].produce?.r === 'comida' ? 1 : 0) - (DEF[a.tipo].produce?.r === 'comida' ? 1 : 0));
   for (const b of orden) { b.asig = b.asig ?? 0; const q = Math.min(libres(e), puestos(b) - b.asig); if (q > 0) b.asig += q; }
+}
+/** v0.99: los vecinos parados buscan trabajo solos (como en la vida real): uno cada vez, al edificio que más falta hace.
+ *  Primero comida si se gasta más de la que entra, luego lo que menos crece. Respeta el tope puesto a mano. Devuelve el edificio. */
+export function buscarTrabajo(e: Economia, t: Record<Recurso, number>): Edificio | null {
+  if (libres(e) <= 0) return null;
+  const huecos = e.edificios.filter((b) => activo(b) && b.colonia === undefined && puestos(b) > 0 && (b.asig ?? 0) < Math.min(puestos(b), b.tope ?? 99));
+  if (!huecos.length) return null;
+  const urgencia = (b: Edificio) => {
+    const r = DEF[b.tipo].produce?.r;
+    if (!r) return 1; // servicios, cuarteles…: después de lo básico
+    if (r === 'comida' && t.comida < 0) return 10;
+    return 3 + Math.max(0, 2 - (t[r] ?? 0) / 10) - (b.asig ?? 0) / Math.max(1, puestos(b)); // reparte entre los del mismo tipo
+  };
+  const b = huecos.sort((a, c) => urgencia(c) - urgencia(a))[0];
+  b.asig = (b.asig ?? 0) + 1;
+  return b;
 }
 /** Casillas hasta el almacén (o castillo) más cercano. */
 export function distAlmacen(e: Economia, ciudad: Ciudad, b: Edificio) {
