@@ -46,6 +46,7 @@ import * as DI from './juego/distritos';
 import * as CF from './juego/confort';
 import * as COL from './juego/colonias';
 import * as EX from './juego/expediciones';
+import * as PV from './juego/perspectiva';
 import { nombreOfensivo, nombreSustituto } from './red/moderacion';
 import type { Relacion, AccionDip } from './juego/diplomacia';
 import * as CO from './juego/comercio';
@@ -337,6 +338,8 @@ function avisarTala(x: number, y: number) { if (red.enLinea) red.enviar({ tipo: 
 const opcionesClima = () => { try { return localStorage.getItem('era.clima') !== 'no'; } catch { return true; } };
 $<HTMLInputElement>('op-clima').checked = opcionesClima();
 $('op-clima').addEventListener('change', (e) => { try { localStorage.setItem('era.clima', (e.target as HTMLInputElement).checked ? 'si' : 'no'); } catch { /* sin almacenamiento */ } });
+$<HTMLInputElement>('op-tercera').checked = (() => { try { return localStorage.getItem('era.tercera') === 'si'; } catch { return false; } })();
+$('op-tercera').addEventListener('change', (e) => ponerTercera((e.target as HTMLInputElement).checked)); // v0.83
 let tiempoRey: CL.Tiempo = 'despejado', estacionVista = -1, climaT = 0;
 /** v1.9: evento de temporada en curso (null = ninguno). */
 let avisoLenaT = 0;
@@ -1240,7 +1243,43 @@ function redimensionar() {
   cam.H = canvas.height;
 }
 addEventListener('resize', redimensionar);
-const aMundo = (px: number, py: number) => ({ x: cam.x + (px * dpr - cam.W / 2) / cam.s, y: cam.y + (py * dpr - cam.H / 2) / cam.s });
+const aMundo = (px: number, py: number) => {
+  let X = px * dpr, Y = py * dpr;
+  if (usaTercera()) { const q = PV.aPlano(proyeccion(), X, Y) ?? PV.aPlano(proyeccion(), X, proyeccion().cielo)!; X = q.x; Y = q.y; } // v0.83
+  return { x: cam.x + (X - cam.W / 2) / cam.s, y: cam.y + (Y - cam.H / 2) / cam.s };
+};
+// ---------------- v0.83: vista en tercera persona del Rey ----------------
+let tercera = (() => { try { return localStorage.getItem('era.tercera') === 'si'; } catch { return false; } })();
+const usaTercera = () => tercera && estado.modo === 'rey' && !!estado.ciudad;
+let proy: PV.Proyeccion | null = null;
+const proyeccion = () => (proy && proy.W === cam.W && proy.H === cam.H ? proy : (proy = PV.crear(cam.W, cam.H)));
+/** Cuánto adelanta la cámara (en casillas) para que el Rey quede abajo, cerca, y se vea el camino por delante. */
+const desfaseTercera = () => (usaTercera() ? (proyeccion().v[Math.round(cam.H * 0.78)] - cam.H / 2) / cam.s : 0);
+const plano = document.createElement('canvas'), pctx = plano.getContext('2d')!;
+function ponerTercera(v: boolean) {
+  tercera = v;
+  try { localStorage.setItem('era.tercera', v ? 'si' : 'no'); } catch { /* sin almacenamiento */ }
+  ($('op-tercera') as HTMLInputElement).checked = v;
+}
+/** Copia el dibujo plano y lo vuelve a pintar como un suelo inclinado (franjas cada vez más anchas hacia abajo). */
+function proyectarTercera() {
+  const p = proyeccion(), W = cam.W, H = cam.H;
+  if (plano.width !== W || plano.height !== H) { plano.width = W; plano.height = H; }
+  pctx.drawImage(canvas, 0, 0);
+  const cielo = ctx.createLinearGradient(0, 0, 0, p.cielo + H * 0.25);
+  cielo.addColorStop(0, '#6f8fb8'); cielo.addColorStop(0.55, '#c8b48a'); cielo.addColorStop(1, '#8a7a5a');
+  ctx.fillStyle = cielo; ctx.fillRect(0, 0, W, H);
+  ctx.imageSmoothingEnabled = false;
+  const paso = 2;
+  for (let y = p.cielo; y < H; y += paso) {
+    const k = p.k[y], v0 = p.v[y], v1 = y + paso < H ? p.v[y + paso] : H;
+    ctx.drawImage(plano, 0, v0, W, Math.max(1, v1 - v0), W / 2 - (W / 2) * k, y, W * k, paso);
+  }
+  // bruma en el horizonte: da profundidad
+  const bruma = ctx.createLinearGradient(0, p.cielo, 0, p.cielo + H * 0.22);
+  bruma.addColorStop(0, 'rgba(200,180,138,0.75)'); bruma.addColorStop(1, 'rgba(200,180,138,0)');
+  ctx.fillStyle = bruma; ctx.fillRect(0, p.cielo, W, H * 0.22);
+}
 
 // ---------------- Entrada ----------------
 const teclas = new Set<string>();
@@ -1286,6 +1325,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyK') alternarCaminos();
   if (e.code === 'F9') { e.preventDefault(); abrirTrucos(); }
   teclas.add(e.code);
+  if (e.code === 'KeyV' && e.shiftKey) { ponerTercera(!tercera); if (estado.modo !== 'rey') cambiarModo('rey'); avisar(tercera ? '🎥 Vista en tercera persona: la cámara va detrás del Rey (Mayús+V para volver a la cenital).' : '🎥 Vista cenital del Rey.'); return; } // v0.83
   if (e.code === 'KeyV') cambiarModo();
   if (e.code === 'Enter' && eligiendoSitio && sitio?.fijo && !estado.ciudad) { void abrirFundar(); return; }
   if (e.code === 'KeyF' && !estado.ciudad) { if (eligiendoSitio && sitio?.fijo) void abrirFundar(); else elegirSitio(true); }
@@ -3913,7 +3953,7 @@ function actualizar(dt: number) {
   if (estado.modo === 'rey') {
     const f = 1 - Math.exp(-dt * 8);
     cam.x += (r.x - cam.x) * f;
-    cam.y += (r.y - 0.5 - cam.y) * f;
+    cam.y += (r.y - 0.5 - desfaseTercera() - cam.y) * f; // v0.83: en tercera persona la cámara mira por delante del Rey
   }
   cam.x = Math.max(0, Math.min(M.ANCHO, cam.x));
   cam.y = Math.max(0, Math.min(M.ALTO, cam.y));
@@ -6187,6 +6227,7 @@ function bucle(ahora: number) {
   actualizarNiebla(dt);
   sonarFauna(dt);
   dibujar();
+  if (usaTercera()) proyectarTercera(); // v0.83
   dibujarMinimapa();
   cicloNube();
   hudT += dt;

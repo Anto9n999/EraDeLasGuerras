@@ -1,7 +1,7 @@
 # Era de las Guerras — FASES (resumen)
 Una línea por versión, de la más vieja a la más nueva. El detalle de cada versión está en el código y en git
 (`git log`); lo pendiente está en `LEEME_PRIMERO.md` (SIGUIENTE) y en `MAPA_MENTAL.html` (lo que no tiene ✓).
-Actualizado: 14-12-2026 (v0.81).
+Actualizado: 14-12-2026 (v0.82).
 
 ## HECHO (todo publicado)
 - v0.1: Mapa mundial, zoom por niveles, Rey caminando
@@ -66,6 +66,7 @@ Actualizado: 14-12-2026 (v0.81).
 - v0.66: ABISMOS. Grietas negras sin fondo en la tierra volcánica: nadie las cruza a pie (hay que rodearlas o volar).
 - v0.67: HORARIO POR HORAS (Prison Architect). Rejilla de 24 horas que se pinta con un pincel (Dormir, Comida, Trabajo, Ocio) y plantillas; hora de comida y dormir de un tirón afectan al ánimo.
 - v0.72: zonas de viviendas automáticas — DESHECHA: al usuario no le gustó (de Cities Skylines quería transporte y carreteras).
+- v0.82: REY EN TERCERA PERSONA. Con Mayús+V (o en Opciones) el modo Rey inclina la cámara detrás del Rey: el suelo se ve en perspectiva (lejos pequeño, cerca grande), con cielo y bruma en el horizonte, y la cámara mira por delante del Rey. El ratón sigue funcionando sobre el suelo inclinado.
 - v0.81: RAMAS ARCANO Y AVIACIÓN del árbol tecnológico. Arcano: Runas de escamas (los muros se reparan antes y el triple de rápido), Alquimia (+15 % cobre, latón y acero), Sabiduría del éter (+30 % de velocidad de investigación). Aviación: Globos de observación (+25 % de ataque de tus voladores), Aeródromos (se entrenan un 50 % antes), Escuadrillas de latón (−30 % de daño recibido).
 - v0.80: EXPEDICIONES MINERAS CON TROPAS. En el cuartel eliges escolta y mineros y los mandas a un yacimiento descubierto (sin colonia). Marchan, pican 90 s (hasta 30 de mineral por minero) y vuelven. Peligro según lo raro del mineral y la distancia: si supera la fuerza de la escolta, las emboscadas causan bajas y se pierde media carga; sin escolta los mineros huyen. Hasta 3 a la vez.
 - v0.79: DIRIGIBLES DE CARGA. Nueva investigación de Navegación (era 4, después de la Brújula). Las caravanas vuelan el doble de rápido y los convoyes de las colonias pasan a ser dirigibles de vapor (de éter en la última era): en línea recta, el doble de rápido, un 50 % más de carga y los bandidos no los alcanzan; cada viaje quema 2 de carbón (sin carbón vuelve el convoy por tierra).

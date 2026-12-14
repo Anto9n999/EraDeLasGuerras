@@ -71,6 +71,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.82 Rey en tercera persona (`src/juego/perspectiva.ts`: `crear` filas/escala del suelo inclinado, `aPlano` para el ratón; main: `tercera` en localStorage `era.tercera`, `proyectarTercera` tras `dibujar()` copia el lienzo y lo pinta por franjas con cielo y bruma, `aMundo` pasa por `PV.aPlano`, `desfaseTercera` adelanta la cámara; Mayús+V y casilla en Opciones) ·
 - v0.81 ramas Arcano y Aviación del árbol tecnológico (`TC.RAMAS` 8 ramas; Arcano: `runas` → `MU.reparar` vía `TC.reparaRunas`, `alquimia` → `bonoRecurso`, `eter_arcano` → `TC.ritmoInvestigacion` en simular; Aviación: `TC.aire(e)` → `env.aire` en combate: ataque, armadura y entreno de unidades que vuelan) ·
 - v0.80 expediciones mineras (`src/juego/expediciones.ts`: `Economia.expediciones`; fases ida/mina/vuelta, emboscadas según `peligro(tier, dist)` contra la fuerza de la escolta; main: `panelExpediciones` en el cuartel, `lanzarExpedicion`, `actualizarExpediciones`, `dibujarExpediciones`) ·
 - v0.79 dirigibles de carga (tecnología `dirigibles`, rama navegación, era 4, pide brújula): `E.convoyAereo` (tec + carbón),
@@ -122,6 +123,6 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 ## SIGUIENTE (mapa mental sin ✓)
 Minas: hecho en v0.78 (ideas para más adelante: varias colonias que se abastecen entre sí, ataques de bandidos a la propia colonia) · PvP: incursión, gremios, capital de alianza, zonas en
-disputa, maravillas del mundo · Rey: tercera persona, diplomacia en persona ·
+disputa, maravillas del mundo · Rey: diplomacia en persona ·
 Técnico: interés por zona, escalado · (Anti-trampas y lanzamiento v1.0: solo cuando lo diga el usuario.)
 Sin probar en navegador: viaje completo de transportistas al almacén, vecinos rodeando un acantilado real, horas de sueño/fiesta.
