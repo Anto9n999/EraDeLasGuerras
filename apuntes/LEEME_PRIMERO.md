@@ -69,6 +69,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.75 transportes a escala (`ESCALA_VEHICULO = 1.75` en main; regla: todo vehículo nuevo a escala de personas, animales y casas) ·
 - v0.74 transporte público (`src/juego/lineas.ts`: `Economia.paradas` en orden, VEHICULOS por era, `servicio` → `sinCoche` de
   `K.analizar` y `vialConLinea`; main: trazo 'parada', `servicioLinea/recorridoLinea` en `actualizarVial`, `dibujarLinea/dibujarVehiculo`) ·
 - v0.73 carreteras (`K.analizar(..., calzadas, sinCoche)`: capacidad por casilla `capDe`, PASO_CALZADA en Dijkstra, `factorDistancia`;

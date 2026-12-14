@@ -2165,13 +2165,16 @@ function dibujarCaminos() {
   }
 }
 
+/** v0.75: a escala: caballos y lagartos del tamaño de los del mapa; una diligencia ≈ una casa de ancho; un tranvía, algo más. */
+const ESCALA_VEHICULO = 1.75;
 /** v0.74: paradas y vehículos de la línea de transporte público (el vehículo cambia con la era: VEHICULOS). */
 function dibujarLinea() {
   const ps = estado.eco.paradas;
   if (!ps?.length || cam.s < 4) return;
-  const s = cam.s, q = s / 16, ie = Math.max(0, Math.min(4, E.eraDe(estado.eco) - 1));
+  const s = cam.s, q0 = s / 16, ie = Math.max(0, Math.min(4, E.eraDe(estado.eco) - 1));
   const R = (x: number, y: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
-  for (const k of ps) { // poste con letrero (madera) o farola (hierro; en la Era del Éter, farol de éter)
+  for (const k of ps) {
+    const q = q0 * 1.25; // v0.75: poste a escala de las personas // poste con letrero (madera) o farola (hierro; en la Era del Éter, farol de éter)
     const [x, y] = K.deClave(k), [px, py] = aPantalla(cam, x, y);
     if (px < -s || py < -2 * s || px > cam.W + s || py > cam.H + s) continue;
     R(px + 2 * q, py + 10 * q, 6 * q, 2 * q, '#6a4a2a'); R(px + 2 * q, py + 12 * q, q, 2 * q, '#3a2a1a'); R(px + 7 * q, py + 12 * q, q, 2 * q, '#3a2a1a'); // banco
@@ -2179,7 +2182,7 @@ function dibujarLinea() {
     if (ie < 2) { R(px + 8 * q, py - 8 * q, 8 * q, 5 * q, '#b07a44'); R(px + 9 * q, py - 7 * q, 6 * q, q, '#3a2414'); R(px + 9 * q, py - 5 * q, 4 * q, q, '#3a2414'); }
     else { R(px + 9.5 * q, py - 9 * q, 4.5 * q, 4 * q, '#2a2c32'); R(px + 10.5 * q, py - 8 * q, 2.5 * q, 2 * q, ie === 4 ? '#5fc8f0' : '#f2d250'); R(px + 13 * q, py - 3 * q, 4 * q, 3 * q, '#c8902c'); }
   }
-  const ruta = recorridoLinea, n = LN.numVehiculos(ps.length);
+  const q = q0, ruta = recorridoLinea, n = LN.numVehiculos(ps.length);
   if (!ruta?.length || !n) return;
   const L = ruta.length, vel = LN.vehiculoDe(E.eraDe(estado.eco)).vel, t = (performance.now() / 1000) * vel;
   for (let i = 0; i < n; i++) {
@@ -2189,7 +2192,7 @@ function dibujarLinea() {
     if (cx < -2 * s || cy < -2 * s || cx > cam.W + 2 * s || cy > cam.H + 2 * s) continue;
     let dir = bx - ax;
     if (!dir) for (let m = 1; m < L && !dir; m++) { const [x1] = K.deClave(ruta[(j + m) % L]), [x0] = K.deClave(ruta[(j + m - 1 + L) % L]); dir = x1 - x0; }
-    dibujarVehiculo(cx, cy + 5 * q, q, ie, dir < 0, i + 1);
+    dibujarVehiculo(cx, cy + 6 * q, q * ESCALA_VEHICULO, ie, dir < 0, i + 1); // v0.75: a escala de las personas y los edificios
   }
 }
 /** Un vehículo de línea mirando a la derecha (o espejado): 24×~16 «píxeles» de q, con la base en (cx, by). */
