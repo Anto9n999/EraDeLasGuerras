@@ -67,7 +67,8 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
-- v0.59 acero (recurso nuevo, `RECURSOS_INDUSTRIA`, se ve desde era 4): Acería (era 4, hierro+carbón→acero); lo piden tanque,
+- v0.60 vados (`M.esVado/velEn`, celda 28, tramo 6×6 en ríos estrechos): Rey a 0,85 (río 0,35), tropas ×0,4 en río salvo
+  vado/puente (`Entorno.puente`), caminos sin puente por el vado · v0.59 acero (recurso nuevo, `RECURSOS_INDUSTRIA`, se ve desde era 4): Acería (era 4, hierro+carbón→acero); lo piden tanque,
   blindado, dirigible, fortaleza, dragón, garaje, hangar, la Era del Éter y los castillos de era 5 · v0.58 Era del Éter steampunk: paleta latón/cobre, tubería+engranaje+manómetro, vapor animado (`BOCA_VAPOR`), casa y
   cochera nuevas; obra terminada de golpe limpia el solar · v0.57 suministros (`suministros.ts`, `mil.suministro`): fuera del territorio/puestos se gastan en 5 min, sin ellos −40 % daño;
   en casa (u orden «defender») se reponen pagando 2 comida/soldado · v0.56 entrenamiento de bestias: adultas en el criadero + Casa del domador suben de rango (0-3, +10 % c/u; `Bestia.entreno`,
@@ -80,7 +81,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   menús enteros en móvil · v0.46 foso, gremio, gabinete, laboratorio · v0.45 nada sale de la nada · v0.43 niebla de guerra.
 
 ## SIGUIENTE (mapa mental sin ✓)
-Mapa: vados, istmos, islas fortaleza, deltas, mesetas, cañones, abismos · PvP: incursión, gremios, capital de alianza, zonas en
+Mapa: istmos, islas fortaleza, deltas, mesetas, cañones, abismos · PvP: incursión, gremios, capital de alianza, zonas en
 disputa, maravillas del mundo · Rey: tercera persona, diplomacia en persona · Eras: Arcano, Aviación · Dirigibles de carga ·
 Expedición minera con tropas · Técnico: interés por zona, escalado · (Anti-trampas y lanzamiento v1.0: solo cuando lo diga el usuario.)
 Sin probar en navegador: viaje completo de transportistas al almacén, vecinos rodeando un acantilado real, horas de sueño/fiesta.

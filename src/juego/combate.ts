@@ -3,7 +3,7 @@ import { buscarRuta, lineaLibre } from './ruta';
 // cercano; el jugador decide dónde se lucha moviendo al Rey (el ejército le sigue) o dejándolo defender la ciudad.
 // Las bestias salvajes no mueren: al debilitarlas quedan agotadas y el Rey puede capturarlas.
 import { factorSuministro } from './suministros';
-import { azar } from '../mundo/mundo';
+import { azar, T, esVado } from '../mundo/mundo';
 import type { Coste, Recurso } from './economia';
 import * as B from './bestias';
 import type { EfectosGlobal } from './eventosGlobales';
@@ -284,6 +284,8 @@ export interface Entorno {
   torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; trampa?: boolean; ballesta?: boolean; foso?: boolean; era?: number; id?: string }[];
   /** v0.50: puestos avanzados: cerca de ellos el Rey se cura deprisa. */
   refugios?: { x: number; y: number }[];
+  /** v0.60: ¿hay puente en esta casilla? (cruzar un río por puente o vado no frena) */
+  puente?: (x: number, y: number) => boolean;
   /** v0.49: evento global activo (eventosGlobales.ts). */
   global?: EfectosGlobal;
   /** v0.48: suma a la probabilidad de captura (Casa del domador). */
@@ -604,6 +606,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     const corriendo = !obj && u.bando === 'rey' && dist(u, { x: tx, y: ty }) > 6 ? 1.6 : 1;
     const vuelaLibre = d.vuela && u.bando === 'rey';
     if (u.bando === 'horda' && !d.vuela) for (const f of env.torres) if (f.foso && Math.abs(u.x - f.x) < 2.2 && Math.abs(u.y - f.y) < 2.2) { lento *= 1 - valorEra('foso', f.era ?? 1); break; }
+    // v0.60: vadear un río frena mucho (salvo por un vado o un puente)
+    if (!d.vuela && env.tipoEn && env.tipoEn(u.x, u.y) === T.RIO && !esVado(u.x, u.y) && !env.puente?.(u.x, u.y)) lento *= 0.4;
     const anda = vuelaLibre ? mover(u, tx, ty, d.vel * corriendo * lento, dt, vuelo) : moverConRuta(u, tx, ty, d.vel * corriendo * lento, dt, transitable);
     if (anda) u.paso += dt * d.vel * lento;
     if (Math.abs(tx - u.x) > 0.1 && !obj) u.flip = tx < u.x;

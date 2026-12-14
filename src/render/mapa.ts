@@ -343,7 +343,7 @@ function decorar(ctx: CanvasRenderingContext2D, cx: number, cy: number, k: numbe
       if (!s) continue;
       const e = escalaDe(s), w = s.width * e, h = s.height * e;
       if (j > N && h <= TS) continue; // fuera del trozo y sin altura para asomar
-      const jit = Math.round((M.azar(x, y, 78) - 0.5) * 4);
+      const jit = s === deco.vado ? 0 : Math.round((M.azar(x, y, 78) - 0.5) * 4); // el vado va encajado en su casilla
       ctx.drawImage(s, Math.round((i * TS + 8 - w / 2 + jit) * k), Math.round(((j + 1) * TS - h + 1) * k), Math.round(w * k), Math.round(h * k));
     }
 }
@@ -374,6 +374,7 @@ const FLORIDO = () => (EST === 'primavera' ? 0.2 : EST === 'verano' ? 0.12 : 0);
 
 function spriteDe(tipo: number, x: number, y: number): HTMLCanvasElement | null {
   const h = M.azar(x, y, 77);
+  if (tipo === T.RIO) return M.esVado(x, y) ? deco.vado : null; // v0.60: vados
   if (M.estaDespejado(x, y)) return null; // v0.55: solar despejado por los obreros
   if (tipo === T.PRADERA && M.esTocon(x, y)) return deco.tocon;
   const seca = EST === 'otono' || EST === 'invierno';

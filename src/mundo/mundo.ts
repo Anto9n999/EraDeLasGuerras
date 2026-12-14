@@ -588,6 +588,27 @@ export function rebrotar(ahora = Date.now()): [number, number][] {
 export const taladosLista = () => [...talados.entries()];
 export function cargarTalados(l: [number, number][]) { talados.clear(); for (const [k, t] of l ?? []) talados.set(k, t); }
 
+// ---------------- Vados (v0.60) ----------------
+/** Tamaño de la rejilla de vados: en cada celda de 28×28 puede haber un vado (un tramo de 6×6 casillas del río, poco hondo). */
+export const CELDA_VADO = 28;
+/** ¿Es un vado? Tramo de río poco hondo con piedras: se cruza casi a paso normal y admite caminos sin puente. */
+export function esVado(x: number, y: number) {
+  x = Math.floor(x); y = Math.floor(y);
+  if (tipoEn(x, y) !== T.RIO) return false;
+  const cx = Math.floor(x / CELDA_VADO), cy = Math.floor(y / CELDA_VADO);
+  if (azar(cx, cy, 155) >= 0.4) return false;
+  // un tramo cuadrado de 6×6 en el centro de la celda: si el río pasa por ahí, ese trozo es poco hondo
+  const u = x % CELDA_VADO, v = y % CELDA_VADO;
+  if (u < 11 || u >= 17 || v < 11 || v >= 17) return false;
+  // solo en tramos estrechos (en un río muy ancho o en la desembocadura no se hace pie)
+  let fila = 0, col = 0;
+  for (let d = -3; d <= 3; d++) { if (tipoEn(x + d, y) === T.RIO) fila++; if (tipoEn(x, y + d) === T.RIO) col++; }
+  return Math.min(fila, col) <= 4;
+}
+/** Velocidad al andar por una casilla (los vados casi como tierra firme). */
+export const VEL_VADO = 0.85;
+export const velEn = (x: number, y: number) => { const t = tipoEn(x, y); return t === T.RIO && esVado(x, y) ? VEL_VADO : VELOCIDAD[t]; };
+
 // ---------------- Despejar (v0.55) ----------------
 /** Casillas que los obreros han despejado para construir: sin árboles, matas ni flores y no rebrotan. */
 const despejados = new Set<number>();

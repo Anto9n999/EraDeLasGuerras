@@ -123,7 +123,7 @@ const JUNCOS = ['.g...g..', '.g.g.g..', '.gGg.gG.', 'gGgGggG.', 'GgGgGgGg'];
 const P_JUNCOS = { g: '#5e7a32', G: '#8aa64a' };
 const ROCA = ['..kkk...', '.kLLDk..', 'kLLDDDk.', 'kkkkkkk.'];
 
-export const deco = {} as Record<'macizo' | 'pinoVerde' | 'arbolDesnudo' | 'arbolEscarcha' | 'arbolCerezo' | 'arbolBlanco' | 'arbolFlorido' | 'arbolOtonoN' | 'arbolOtonoA' | 'arbolOtonoR' | 'arbolOtonoV' | 'floresRosa' | 'floresAzul' | 'floresVerano' | 'hojas' | 'setasSuelo' | 'macizoNieve' | 'arbol' | 'selva' | 'pino' | 'monte' | 'cumbre' | 'colina' | 'cactus' | 'acacia' | 'juncos' | 'roca' | 'mata' | 'flores' | 'hierba' | 'hierbaSeca' | 'piedras' | 'nieve' | 'helecho' | 'tocon' | 'manglar', HTMLCanvasElement>;
+export const deco = {} as Record<'macizo' | 'pinoVerde' | 'arbolDesnudo' | 'arbolEscarcha' | 'arbolCerezo' | 'arbolBlanco' | 'arbolFlorido' | 'arbolOtonoN' | 'arbolOtonoA' | 'arbolOtonoR' | 'arbolOtonoV' | 'floresRosa' | 'floresAzul' | 'floresVerano' | 'hojas' | 'setasSuelo' | 'macizoNieve' | 'arbol' | 'selva' | 'pino' | 'monte' | 'cumbre' | 'colina' | 'cactus' | 'acacia' | 'juncos' | 'roca' | 'mata' | 'flores' | 'hierba' | 'hierbaSeca' | 'piedras' | 'nieve' | 'helecho' | 'tocon' | 'manglar' | 'vado', HTMLCanvasElement>;
 const MATA = ['...gGGg..', '..gGHHGg.', '.gGGGGGGg', 'gGGGGGGgg', '.gggggg..'];
 const P_MATA = { g: '#2f6b2a', G: '#3f8a34', H: '#6cb04e' };
 const FLORES = ['.y.....r.', 'yYy...rRr', '.y..w..r.', '.g.wWw.g.', '.g..w..g.', '..g.g.g..'];
@@ -175,6 +175,8 @@ export function crearDeco() {
   deco.hierba = arte(HIERBA, P_HIERBA);
   deco.hierbaSeca = arte(HIERBA, P_HIERBA_SECA);
   deco.piedras = arte(PIEDRAS, P_ROCA);
+  // v0.60: vado: piedras pasaderas con espuma sobre el agua poco honda
+  deco.vado = arte(['bbbbwbbbbbwbbbbb', 'bbbbbbbbbbbbbbbb', 'bbbkkwbbwbbbbbbb', 'bwkLDkbbbbbbbbbb', 'wbbkkbbbbbbbwbbb', 'bbbbbbbbbwbbbbbb', 'bbbbwbbbbbbbbbbb', 'bbbbbbwbbbbkkbbb', 'bbbbbbbbbbkLDkbb', 'bbbbbwbbbbbkkbbb', 'bbbbbbwbbbbbbbbb', 'bbbbbbbbwbbbbbbb', 'bwbbbkkbbbbbbbwb', 'bbwbkLDkbbbbbbbb', 'bbbbbkkbbbbbbbwb', 'bwbbbbwbbbbbbbbb'], { ...P_ROCA, w: '#e8f4fb', b: '#8ec4e6' });
   deco.nieve = arte(NIEVE, { w: '#c9d6e4', W: '#ffffff' });
   deco.helecho = arte(HELECHO, { g: '#1f5220', G: '#4f9a3e' });
   deco.tocon = arte(['..oooo..', '.oLlLlo.', '.oTTTTo.', 'ooTtTToo', 'sooooooss'], { o: '#3e2816', L: '#e0b47a', l: '#c8945a', T: '#7d5230', t: '#5a3a22', s: 'rgba(0,0,0,0.2)' });

@@ -1,7 +1,7 @@
 # Era de las Guerras — FASES (resumen)
 Una línea por versión, de la más vieja a la más nueva. El detalle de cada versión está en el código y en git
 (`git log`); lo pendiente está en `LEEME_PRIMERO.md` (SIGUIENTE) y en `MAPA_MENTAL.html` (lo que no tiene ✓).
-Actualizado: 13-12-2026 (v0.59).
+Actualizado: 13-12-2026 (v0.60).
 
 ## HECHO (todo publicado)
 - v0.1: Mapa mundial, zoom por niveles, Rey caminando
@@ -58,6 +58,7 @@ Actualizado: 13-12-2026 (v0.59).
 - v0.57: SUMINISTROS. El ejército lleva provisiones: lejos de tu territorio y de tus puestos se gastan (5 min) y sin ellas pegan más flojo; en casa se reponen con comida.
 - v0.58: ÉTER STEAMPUNK. La Era del Éter ya no parece futurista: latón, cobre, engranajes grandes, manómetros y vapor saliendo de cada edificio; el éter brilla dentro de faroles de latón.
 - v0.59: ACERO. Recurso nuevo de la Era Industrial: la Acería funde hierro con carbón. Lo piden tanques, blindados, dirigibles, fortalezas voladoras, dragones mecánicos, garaje, hangar, la Era del Éter y los últimos castillos.
+- v0.60: VADOS. Algunos tramos de los ríos estrechos son poco hondos (agua clara con piedras): se cruzan casi a paso normal y se puede hacer camino sin puente; fuera de ellos, cruzar un río frena mucho a las tropas.
 
 ## PROMPTS DE APOYO (cópialos en una conversación nueva)
 Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), lee apuntes/LEEME_PRIMERO.md.»
