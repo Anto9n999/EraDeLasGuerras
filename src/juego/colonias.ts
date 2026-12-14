@@ -26,6 +26,9 @@ export interface Colonia {
   bandidos?: number;
   /** v0.89: resultado del último ataque */
   ultAtaque?: { rechazado: boolean; fuerza: number; defensa: number; robado: Almacen; caidos: number };
+  /** v0.90: carro a la colonia hermana (lo lleva la de id menor): segundos de viaje y último reparto */
+  ruta?: number;
+  ultRuta?: { a: number; ida: Almacen; vuelta: Almacen };
 }
 
 /** Comida por minuto de cada colono y de cada soldado (igual que en la capital). */
@@ -181,4 +184,35 @@ export function bandidos(c: Colonia, nombre: string, torres: number, dt: number,
   }
   c.ultAtaque = { rechazado: d >= f, fuerza: f, defensa: d, robado, caidos };
   return av;
+}
+
+// ---------------- v0.90: COLONIAS QUE SE ABASTECEN ENTRE SÍ ----------------
+/** Distancia máxima (casillas) para que dos colonias se hagan hermanas y se presten comida y madera. */
+export const DIST_HERMANA = 120;
+/** Recursos que se prestan entre colonias (lo que necesitan para vivir y apuntalar las minas). */
+export const PRESTABLES: Recurso[] = ['comida', 'madera'];
+
+/** La colonia hermana de cada una: la más cercana a menos de DIST_HERMANA. */
+export function hermanaDe(nucleos: { id: number; x: number; y: number }[], id: number): { id: number; dist: number } | null {
+  const yo = nucleos.find((n) => n.id === id);
+  if (!yo) return null;
+  let mejor: { id: number; dist: number } | null = null;
+  for (const n of nucleos) {
+    if (n.id === id) continue;
+    const d = Math.hypot(n.x - yo.x, n.y - yo.y);
+    if (d <= DIST_HERMANA && (!mejor || d < mejor.dist)) mejor = { id: n.id, dist: d };
+  }
+  return mejor;
+}
+
+/** Lo que `de` puede dar a `a` sin quedarse por debajo de su reserva, hasta cubrir lo que le falta a `a`. */
+export function prestamo(de: Colonia, resDe: Almacen, a: Colonia, resA: Almacen, carga: number): Almacen {
+  const out: Almacen = {};
+  let hueco = carga;
+  for (const r of PRESTABLES) {
+    const sobra = Math.floor((de.alm[r] ?? 0) - (resDe[r] ?? 0)), falta = Math.ceil((resA[r] ?? 0) - (a.alm[r] ?? 0));
+    const q = Math.min(Math.max(0, sobra), Math.max(0, falta), hueco);
+    if (q > 0) { out[r] = q; hueco -= q; de.alm[r] = (de.alm[r] ?? 0) - q; a.alm[r] = (a.alm[r] ?? 0) + q; }
+  }
+  return out;
 }

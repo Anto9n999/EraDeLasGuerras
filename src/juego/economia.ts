@@ -594,6 +594,20 @@ export function simularColonias(e: Economia, ciudad: Ciudad, dt: number, azar: (
     const torres = e.edificios.filter((b) => b.colonia === c.id && (b.tipo === 'torre' || b.tipo === 'ballesta') && activo(b)).length; // v0.89
     av.push(...CO.bandidos(col, `la colonia ${i + 1}`, torres, dt, azar));
   });
+  // v0.90: colonias hermanas: un carro va y viene entre las dos y presta comida y madera a la que le falta
+  const nucs = nucleosColonia(e).map((n) => ({ id: n.id, x: n.x, y: n.y })), carga = CO.convoyDe(era).carga;
+  const reservaDe = (id: number, n: { x: number; y: number }) => { const p = pc.get(id) ?? { prod: {}, puntales: 0 }, cl = e.colonias![id]; return CO.reserva(cl, p.puntales, CO.duracion(Math.hypot(n.x + 1 - ciudad.x, n.y + 1 - ciudad.y), era, cl.camino, aereo)); };
+  for (const n of nucs) {
+    const h = CO.hermanaDe(nucs, n.id), a = e.colonias[n.id];
+    if (!a) continue;
+    if (!h || h.id < n.id || !e.colonias[h.id]) { a.ruta = undefined; continue; } // el carro lo lleva la de id menor
+    const b = e.colonias[h.id], nb = nucs.find((x) => x.id === h.id)!;
+    a.ruta = (a.ruta ?? 0) + dt;
+    if (a.ruta < CO.duracion(h.dist, era)) continue;
+    a.ruta = 0;
+    const ra = reservaDe(n.id, n), rb = reservaDe(h.id, nb);
+    a.ultRuta = { a: h.id, ida: CO.prestamo(a, ra, b, rb, carga), vuelta: CO.prestamo(b, rb, a, ra, carga) };
+  }
   return av;
 }
 /** v0.47: cuánto cabe en la puerta de un edificio antes de que deje de producir (si nadie lo recoge). */

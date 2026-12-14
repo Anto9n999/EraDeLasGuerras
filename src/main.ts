@@ -2461,6 +2461,9 @@ function panelColonia(b: E.Edificio) {
     <div class="dato"><button class="mini" data-acc="guarnicion" data-n="1">Mandar 1</button> <button class="mini" data-acc="guarnicion" data-n="3">Mandar 3</button> <button class="mini" data-acc="guarnicion" data-n="-1">Traer 1</button></div>
     ${(() => { const tor = eco.edificios.filter((x) => x.colonia === b.id && (x.tipo === 'torre' || x.tipo === 'ballesta') && E.activo(x)).length, f = COL.fuerzaBandidos(col), d = COL.defensaColonia(col, tor), cerca = (col.bandidos ?? 1e9) <= COL.AVISO_BANDIDOS; // v0.89
       return `<div class="dato">🗡 Bandidos: vendrían unos <b>${f}</b> · defensa <b style="color:${d >= f ? '#8fe08a' : '#ff8a7a'}">${d}</b> (soldados + ${COL.DEF_TORRE} por torre: ${tor}) · ${cerca ? '<b style="color:#ff8a7a">¡ya vienen!</b>' : `próximo ataque en ~${Math.max(1, Math.round((col.bandidos ?? COL.BANDIDOS_T) / 60))} min`}</div>${col.ultAtaque ? `<div class="dato">Último ataque: ${col.ultAtaque.rechazado ? '<span style="color:#8fe08a">rechazado</span>' : `<span style="color:#ff8a7a">saqueo</span> (se llevaron ${lista(col.ultAtaque.robado)})`}${col.ultAtaque.caidos ? ' · cayó un soldado' : ''}</div>` : ''}`; })()}
+    ${(() => { const nucs = E.nucleosColonia(eco), h = COL.hermanaDe(nucs, b.id); if (!h) return `<div class="dato">🤝 Sin colonia hermana (otra colonia a menos de ${COL.DIST_HERMANA} casillas compartiría comida y madera con esta).</div>`; // v0.90
+      const n = nucs.findIndex((x) => x.id === h.id) + 1, lleva = h.id > b.id ? col : eco.colonias?.[h.id], u = lleva?.ultRuta;
+      return `<div class="dato">🤝 Hermana de la colonia ${n} (a ${Math.round(h.dist)} casillas): con un carro se prestan comida y madera cuando a una le falta.${u ? ` Último reparto: ${lista(u.a === h.id ? u.ida : u.vuelta)} → allí · ${lista(u.a === h.id ? u.vuelta : u.ida)} → aquí` : ''}</div>`; })()}
     <div class="dato">📦 Almacén: ${lista(col.alm)}</div>
     <div class="dato">⛏ Produce por minuto: ${lista(pc.prod)}</div>
     <div class="dato">🍞 Gasta por minuto: ${lista(k)} · reserva justa: ${lista(res)}</div>
@@ -2499,6 +2502,24 @@ function dibujarConvoyes(cielo = false) {
     const dx = (bx - ax) * (ida ? 1 : -1);
     if (aereo) dibujarDirigible(px, py, (s / 16) * ESCALA_VEHICULO, dx < 0, b.id, era >= 5);
     else dibujarCarga(px, py + 6 * s / 16, (s / 16) * ESCALA_VEHICULO, ie, dx < 0, b.id, !ida);
+  }
+}
+/** v0.90: el carro que va y viene entre dos colonias hermanas. */
+function dibujarCarrosHermanas() {
+  const cols = estado.eco.colonias, s = cam.s;
+  if (!cols || s < 0.5) return;
+  const nucs = E.nucleosColonia(estado.eco), era = E.eraDe(estado.eco);
+  for (const n of nucs) {
+    const col = cols[n.id], h = COL.hermanaDe(nucs, n.id);
+    if (!col || !h || h.id < n.id || col.ruta === undefined) continue;
+    const m = nucs.find((x) => x.id === h.id)!, [ax, ay] = aPantalla(cam, n.x + 1, n.y + 1), [bx, by] = aPantalla(cam, m.x + 1, m.y + 1);
+    ctx.save(); ctx.strokeStyle = 'rgba(160,220,140,0.35)'; ctx.lineWidth = Math.max(1, s / 8); ctx.setLineDash([s * 0.3 + 2, s * 0.5 + 3]);
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.restore();
+    if (s < 3) continue;
+    const f = Math.min(1, col.ruta / COL.duracion(h.dist, era)), ida = f < 0.5, g = ida ? f * 2 : 2 - f * 2;
+    const px = ax + (bx - ax) * g, py = ay + (by - ay) * g;
+    if (px < -2 * s || py < -2 * s || px > cam.W + 2 * s || py > cam.H + 2 * s) continue;
+    dibujarCarga(px, py + 6 * s / 16, (s / 16) * ESCALA_VEHICULO, 0, (bx - ax) * (ida ? 1 : -1) < 0, n.id + 7, false);
   }
 }
 /** v0.89: la banda de bandidos se acerca a la colonia durante el aviso (de lejos a la puerta). */
@@ -4212,6 +4233,7 @@ function dibujar() {
   dibujarLinea();
   dibujarConvoyes();
   dibujarBandidosColonias(); // v0.89
+  dibujarCarrosHermanas(); // v0.90
   dibujarExpediciones();
   dibujarMuros();
   dibujarPuentes();

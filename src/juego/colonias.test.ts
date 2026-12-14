@@ -95,3 +95,20 @@ describe('v0.89 bandidos contra la colonia', () => {
     expect(c.tropas).toBe(2);
   });
 });
+
+describe('v0.90 colonias hermanas', () => {
+  it('la hermana es la colonia más cercana a menos de DIST_HERMANA', () => {
+    const n = [{ id: 1, x: 0, y: 0 }, { id: 2, x: 50, y: 0 }, { id: 3, x: 30, y: 0 }, { id: 4, x: 500, y: 0 }];
+    expect(CO.hermanaDe(n, 1)).toEqual({ id: 3, dist: 30 });
+    expect(CO.hermanaDe(n, 4)).toBeNull();
+  });
+  it('presta lo que sobra por encima de la reserva, hasta cubrir lo que falta', () => {
+    const rica = CO.nueva(2), pobre = CO.nueva(2);
+    rica.alm = { comida: 100, madera: 5, hierro: 80 }; pobre.alm = { comida: 2 };
+    const env = CO.prestamo(rica, { comida: 30, madera: 10 }, pobre, { comida: 20, madera: 10 }, 60);
+    expect(env).toEqual({ comida: 18 });
+    expect(rica.alm.comida).toBe(82);
+    expect(pobre.alm.comida).toBe(20);
+    expect(rica.alm.hierro).toBe(80); // el mineral no se presta
+  });
+});

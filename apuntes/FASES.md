@@ -1,7 +1,7 @@
 # Era de las Guerras — FASES (resumen)
 Una línea por versión, de la más vieja a la más nueva. El detalle de cada versión está en el código y en git
 (`git log`); lo pendiente está en `LEEME_PRIMERO.md` (SIGUIENTE) y en `MAPA_MENTAL.html` (lo que no tiene ✓).
-Actualizado: 14-12-2026 (v0.89).
+Actualizado: 14-12-2026 (v0.90).
 
 ## HECHO (todo publicado)
 - v0.1: Mapa mundial, zoom por niveles, Rey caminando
@@ -66,6 +66,7 @@ Actualizado: 14-12-2026 (v0.89).
 - v0.66: ABISMOS. Grietas negras sin fondo en la tierra volcánica: nadie las cruza a pie (hay que rodearlas o volar).
 - v0.67: HORARIO POR HORAS (Prison Architect). Rejilla de 24 horas que se pinta con un pincel (Dormir, Comida, Trabajo, Ocio) y plantillas; hora de comida y dormir de un tirón afectan al ánimo.
 - v0.72: zonas de viviendas automáticas — DESHECHA: al usuario no le gustó (de Cities Skylines quería transporte y carreteras).
+- v0.90: COLONIAS HERMANAS. Si dos colonias mineras están a menos de 120 casillas, se hacen hermanas: un carro va y viene entre ellas y, a la que le falta comida o madera, se la lleva la que tiene de sobra (sin bajar de lo que ella misma necesita). Así una colonia con granjas puede mantener a otra que solo tiene minas.
 - v0.89: BANDIDOS CONTRA LAS COLONIAS. Cada pocos minutos una banda de bandidos ataca cada colonia minera; cuanto más rico es su almacén, más vienen. 45 segundos antes se ven acercarse y te avisa. Si los soldados de la guarnición más las torres (3 cada una) bastan, los echan; si no, se llevan el 40 % del almacén y cae un soldado. El panel de la colonia dice cuántos vendrían y tu defensa.
 - v0.88: MARAVILLAS DEL MUNDO. En cada gran región del mapa hay un solar de maravilla: Gran Biblioteca (investigación +15 %), Jardines Colgantes (+10 % de comida), Gran Forja (+6 % de ataque), Puerta del Dragón (+60 de defensa) o Torre de los Vientos (mercado +5 %). Lleva al Rey allí y pulsa E para aportar oro, piedra y hierro: la obra sube con andamios. El primer bando (alianza) que llega a 400 puntos la termina y todos sus miembros reciben el bono para siempre.
 - v0.87: ZONAS EN DISPUTA. El mundo se divide en comarcas (cada una con 16 celdas de paso). El bando (tu alianza) que tenga más pasos en una comarca, con al menos 2, la controla: todos sus pasos de allí dan ×1.5 de oro. Si dos bandos empatan, la comarca está en disputa. Se ve en el minimapa (verde: tuya, rojo: de otro, amarillo: en disputa) y bajo cada fortaleza.

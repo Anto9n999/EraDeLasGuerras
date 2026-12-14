@@ -71,6 +71,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.90 colonias hermanas (`CO.hermanaDe`: la colonia más cercana a menos de 120 casillas; `CO.prestamo` pasa comida y madera por encima de la reserva a la que le falta; en `simularColonias` el carro lo lleva la de id menor con `col.ruta`/`ultRuta`; main: línea 🤝 en `panelColonia` y `dibujarCarrosHermanas`) ·
 - v0.89 bandidos contra la colonia (`CO.bandidos` en colonias.ts: reloj `col.bandidos` ~7 min, aviso 45 s antes, fuerza 2 + almacén/150 contra soldados + 3 por torre/ballesta de la colonia; si pierde le roban el 40 %; llamado desde `simularColonias`; main: línea en `panelColonia` y `dibujarBandidosColonias` con la banda acercándose) ·
 - v0.88 maravillas del mundo (`supabase/maravillas_v088.sql` APLICADO: tabla `era_maravillas` y RPC `era_maravilla_aportar` con meta 400 en el servidor y 5 s entre aportes; `src/juego/maravillas.ts`: un solar por región de 2880 casillas, 5 tipos con bono vía `Economia.maravillas`; main: `estadoMaravilla`, `aportarMaravilla` con E, `dibujarMaravilla` con andamio según progreso, punto en el minimapa; sin cuenta el progreso va en `estado.dip.maravillas`. Probado sin red; con cuenta SIN PROBAR) ·
 - v0.87 zonas en disputa (`src/juego/zonas.ts`: comarcas de 4×4 celdas de paso, `control()` por bando = alianza; renta ×1.5 vía `multRenta` en `actualizarPasos`; `recalcZonas` cada 2 s con avisos de ganar/perder; tinte en el minimapa y rótulo bajo la fortaleza; todo en el cliente, sin SQL) ·
@@ -129,6 +130,6 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   menús enteros en móvil · v0.46 foso, gremio, gabinete, laboratorio · v0.45 nada sale de la nada · v0.43 niebla de guerra.
 
 ## SIGUIENTE (mapa mental sin ✓)
-Minas: hecho en v0.78 (idea para más adelante: varias colonias que se abastecen entre sí; bandidos contra la colonia hecho en v0.89) · PvP: hecho en v0.88 ·
+Minas: hecho en v0.78 (colonias hermanas v0.90, bandidos contra la colonia v0.89) · PvP: hecho en v0.88 ·
 Técnico: hecho en v0.84 · (Anti-trampas y lanzamiento v1.0: solo cuando lo diga el usuario.)
 Sin probar en navegador: viaje completo de transportistas al almacén, vecinos rodeando un acantilado real, horas de sueño/fiesta.
