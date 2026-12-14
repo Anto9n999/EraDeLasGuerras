@@ -47,6 +47,7 @@ import * as CF from './juego/confort';
 import * as COL from './juego/colonias';
 import * as EX from './juego/expediciones';
 import * as PV from './juego/perspectiva';
+import * as GR from './juego/gremios';
 import { nombreOfensivo, nombreSustituto } from './red/moderacion';
 import type { Relacion, AccionDip } from './juego/diplomacia';
 import * as CO from './juego/comercio';
@@ -463,6 +464,8 @@ function miFuerza() {
   return D.fuerzaDe(cerca) + asedio + (m.rey.muerto > 0 ? 0 : D.fuerzaRey(m.rey.vida, C.REY.ataque + m.reyExtra.ataque));
 }
 /** Defensa de mi ciudad: castillo, torres y tropas que se quedan defendiendo. */
+/** v0.86: si mi ciudad es la capital de mi alianza, defensa extra según los miembros. */
+function defensaCapitalMia() { const yo = miMiembro(), al = capitalDeAlianza(yo?.uid ?? ''); return al ? GR.defensaCapital(miembros.filter((m) => m.alianza === al.id).length) : 0; }
 function miDefensa() {
   const c = estado.ciudad;
   if (!c) return 0;
@@ -473,7 +476,7 @@ function miDefensa() {
   const trampas = estado.eco.edificios.filter((b) => (b.tipo === 'trampa' || b.tipo === 'ballesta' || b.tipo === 'foso') && b.obra <= 0).reduce((a, b) => a + (b.tipo === 'ballesta' ? 20 : b.tipo === 'foso' ? 6 : 8) * b.nivel, 0);
   const ganado = E.ganaderiaDe(estado.eco).defensa;
   const reloj = estado.eco.edificios.some((b) => b.tipo === 'reloj' && b.obra <= 0) ? 100 : 0;
-  return Math.round((D.defensaCiudad(E.tierCastillo(c.nivel), torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + trampas + torresEra + ganado + IM.defensaAliados(estado.imperios, c.nivel) + reloj + E.defensaMuralla(estado.eco) + E.defensaMaravillas(estado.eco) + Math.round(SO.suma(estado.sociedad, 'defensa'))) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
+  return Math.round((D.defensaCiudad(E.tierCastillo(c.nivel), torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + trampas + torresEra + ganado + IM.defensaAliados(estado.imperios, c.nivel) + reloj + E.defensaMuralla(estado.eco) + E.defensaMaravillas(estado.eco) + defensaCapitalMia() + Math.round(SO.suma(estado.sociedad, 'defensa'))) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
 }
 function enviarDip(o: Jugador, acc: AccionDip) {
   red.enviar({ tipo: 'dip', para: o.id, texto: '', datos: acc });
@@ -959,11 +962,16 @@ let alianzasT = -1e9, chatAlT = -1e9;
 const miMiembro = () => miembros.find((m) => m.uid === N.cuentaActual()?.uid) ?? null;
 const alianzaDe = (uid: string) => { const m = miembros.find((x) => x.uid === uid); return m ? alianzas.find((a) => a.id === m.alianza) ?? null : null; };
 const etiquetaDe = (uid: string) => { const a = alianzaDe(uid); return a ? `[${a.etiqueta}] ` : ''; };
+/** v0.86: capital de una alianza (si sigue siendo uno de sus miembros). */
+const capitalDe = (al: N.Alianza | null | undefined) => (al?.capital && miembros.some((m) => m.uid === al.capital && m.alianza === al.id) ? al.capital : null);
+/** v0.86: ¿es la ciudad de este rey la capital de su alianza? Devuelve la alianza. */
+const capitalDeAlianza = (uid: string) => { const al = alianzaDe(uid); return al && capitalDe(al) === uid ? al : null; };
 const mismaAlianza = (uid: string) => { const yo = miMiembro(); return !!yo && miembros.some((m) => m.uid === uid && m.alianza === yo.alianza); };
 async function refrescarAlianzas() {
   alianzasT = performance.now();
   const l = await N.listarAlianzas();
   if (l) { alianzas = l.alianzas; miembros = l.miembros; }
+  { const yo = miMiembro(), al = yo ? alianzas.find((a) => a.id === yo.alianza) : undefined; estado.eco.gremio = al && GR.esGremio(al.gremio) ? al.gremio : null; } // v0.86
   invitaciones = await N.misInvitaciones();
   firmaReinos = '';
 }
@@ -974,7 +982,7 @@ async function refrescarChatAlianza() {
   const l = await N.chatAlianza(m.alianza);
   if (l) { chatAl = l; firmaReinos = ''; }
 }
-function firmaAlianza() { return 'a' + alianzas.length + miembros.map((m) => m.uid + m.rango + m.alianza).join('|') + invitaciones.join(',') + chatAl.map((c) => c.id).join(',') + vecinas.length; }
+function firmaAlianza() { return 'a' + alianzas.map((a) => a.id + (a.gremio ?? '') + (a.capital ?? '')).join() + miembros.map((m) => m.uid + m.rango + m.alianza).join('|') + invitaciones.join(',') + chatAl.map((c) => c.id).join(',') + vecinas.length; }
 function pintarAlianza() {
   const el = $('reinos-alianza'), yo = miMiembro();
   if (!yo) {
@@ -990,10 +998,15 @@ function pintarAlianza() {
   const al = alianzas.find((a) => a.id === yo.alianza);
   const mios = miembros.filter((m) => m.alianza === yo.alianza).sort((a, b) => (a.rango === 'lider' ? -1 : b.rango === 'lider' ? 1 : a.rango === b.rango ? a.unido - b.unido : a.rango === 'oficial' ? -1 : 1));
   const invitables = vecinas.filter((c) => !miembros.some((m) => m.uid === c.uid));
+  const gr = al && GR.esGremio(al.gremio) ? GR.GREMIOS[al.gremio] : null, cap = capitalDe(al), capM = mios.find((m) => m.uid === cap);
+  const lider = yo.rango === 'lider';
   el.innerHTML = `<div class="quien"><b>🛡 ${esc(al?.nombre ?? '?')} [${esc(al?.etiqueta ?? '')}]</b><span class="rel">${CO.NOMBRE_RANGO[yo.rango]} · ${mios.length}/${CO.MAX_MIEMBROS}</span></div>
+    <div class="dato">${gr ? `${gr.icono} <b>${gr.nombre}</b>: ${gr.desc} (para todos los miembros)` : '⚙ Sin gremio: el líder puede elegir la especialidad de la alianza.'}</div>
+    ${lider ? `<div class="regalo"><select id="al-gremio"><option value="">(sin gremio)</option>${GR.LISTA_GREMIOS.map((g) => `<option value="${g}" ${al?.gremio === g ? 'selected' : ''}>${GR.GREMIOS[g].icono} ${GR.GREMIOS[g].nombre}</option>`).join('')}</select><button class="mini primario" data-al="gremio">Elegir gremio</button></div>` : ''}
+    <div class="dato">🏰 Capital: ${capM ? `<b>${esc(capM.nombre)}</b> (+${GR.defensaCapital(mios.length)} de defensa por tener ${mios.length} miembros)` : 'ninguna' + (lider ? ' · elige una con «🏰 Capital» junto a un miembro' : '')}</div>
     <div class="miembros">${mios.map((m) => `<div class="miembro"><span>${CO.NOMBRE_RANGO[m.rango]} <b>${esc(m.nombre)}</b></span><span>${
       m.uid === yo.uid ? '' : (CO.puedeCambiarRango(yo.rango) ? (m.rango === 'miembro' ? `<button class="mini" data-al="rango" data-r="oficial" data-uid="${m.uid}">⭐ Oficial</button>` : `<button class="mini" data-al="rango" data-r="miembro" data-uid="${m.uid}">Quitar oficial</button>`) + `<button class="mini" data-al="rango" data-r="lider" data-uid="${m.uid}">👑 Ceder liderazgo</button>` : '')
-        + (CO.puedeExpulsar(yo.rango, m.rango) ? `<button class="mini peligro" data-al="expulsar" data-uid="${m.uid}">Expulsar</button>` : '')}</span></div>`).join('')}</div>
+        + (CO.puedeExpulsar(yo.rango, m.rango) ? `<button class="mini peligro" data-al="expulsar" data-uid="${m.uid}">Expulsar</button>` : '')}${lider && m.uid !== cap ? `<button class="mini" data-al="capital" data-uid="${m.uid}" title="Hacer su ciudad capital de la alianza">🏰 Capital</button>` : m.uid === cap ? ' 🏰' : ''}</span></div>`).join('')}</div>
     ${CO.puedeInvitar(yo.rango) ? `<div class="regalo"><select id="al-invitar">${invitables.map((c) => `<option value="${c.uid}">${esc(c.jugador)} · ${esc(c.nombre)}</option>`).join('') || '<option value="">(nadie sin alianza)</option>'}</select><button class="mini" data-al="invitar" data-test="al-invitar">Invitar</button></div>` : ''}
     <div class="chat-alianza" id="chat-al">${chatAl.map((c) => `<div class="${c.de ? '' : 'sistema'}"><b>${esc(c.deNombre)}</b> ${esc(c.texto)}</div>`).join('') || '<div class="sistema">Aún no hay mensajes.</div>'}</div>
     <div class="regalo"><input type="text" maxlength="300" placeholder="Mensaje para tu alianza…" id="al-chat" data-test="al-chat" /><button class="mini primario" data-al="chat" data-test="al-chat-enviar">Enviar</button></div>
@@ -1019,6 +1032,8 @@ $('dlg-reinos').addEventListener('click', (e) => {
   else if (a === 'rechazar') void N.rechazarAlianza(id).then(fin(''));
   else if (a === 'invitar') { const d = $<HTMLSelectElement>('al-invitar').value; if (d) void N.invitarAlianza(d).then(fin('Invitación enviada a su buzón.')); }
   else if (a === 'rango') void N.rangoAlianza(uid, b.dataset.r as N.Miembro['rango']).then(fin('Rango cambiado.'));
+  else if (a === 'gremio') { const g = $<HTMLSelectElement>('al-gremio').value || null; void N.gremioAlianza(g).then(fin(g && GR.esGremio(g) ? `${GR.GREMIOS[g].icono} Ahora sois ${GR.GREMIOS[g].nombre.toLowerCase()}.` : 'La alianza ya no tiene gremio.')); } // v0.86
+  else if (a === 'capital') void N.capitalAlianza(uid).then(fin('🏰 Nueva capital de la alianza.'));
   else if (a === 'expulsar') { if (confirm('¿Expulsarlo de la alianza?')) void N.expulsarAlianza(uid).then(fin('Expulsado.')); }
   else if (a === 'salir') { if (confirm('¿Dejar la alianza?')) void N.salirAlianza().then(fin('Has dejado la alianza.')); }
   else if (a === 'chat') {
@@ -4298,6 +4313,8 @@ function territorioAjeno(v: CiudadPublica) {
   ctx.fillStyle = 'rgba(120,190,255,0.07)';
   ctx.fill();
   ctx.restore();
+  const capA = capitalDeAlianza(v.uid); // v0.86: capital de alianza
+  if (capA && s >= 1) { const t = `🏰 Capital de [${capA.etiqueta}]`, fs = Math.max(11 * dpr, Math.min(22 * dpr, s * 0.9)); ctx.save(); ctx.font = `bold ${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3 * dpr; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.strokeText(t, cx, cy - v.radio * s - 6 * dpr); ctx.fillStyle = '#f2d250'; ctx.fillText(t, cx, cy - v.radio * s - 6 * dpr); ctx.restore(); }
 }
 function dibujarCastilloAjeno(v: CiudadPublica) {
   const s = cam.s;

@@ -2,6 +2,7 @@
 // 5 ramas × 3 avances. Cada avance pide el anterior de su rama y una era mínima.
 // Los efectos los leen economia.ts (producción, obras, impuestos, ataque, defensa) y main.ts (bestias, Rey, tropas).
 import type { Coste, Economia, Recurso } from './economia';
+import * as GR from './gremios';
 
 export type Rama = 'militar' | 'economia' | 'ingenieria' | 'bestias' | 'navegacion' | 'mineria' | 'arcano' | 'aviacion';
 export type IdTec =
@@ -104,6 +105,7 @@ export function bonoRecurso(e: Economia, r: Recurso) {
   let m = tiene(e, 'gremios') ? 0.1 : 0;
   if (r === 'comida' && tiene(e, 'rotacion')) m += 0.2;
   if (r === 'madera' && tiene(e, 'astilleros')) m += 0.1;
+  if (r === 'comida') m += GR.comidaExtra(e); // v0.86: gremio de granjeros
   if ((r === 'cobre' || r === 'laton' || r === 'acero') && tiene(e, 'alquimia')) m += 0.15; // v0.81
   return m;
 }
@@ -113,13 +115,13 @@ export const aire = (e: Economia) => ({ ataque: tiene(e, 'globos') ? 1.25 : 1, e
 export const ritmoInvestigacion = (e: Economia) => (tiene(e, 'eter_arcano') ? 1.3 : 1);
 export const reparaRunas = (e: Economia) => (tiene(e, 'runas') ? { calma: 4, mult: 3 } : { calma: 8, mult: 1 });
 export const bonoImpuestos = (e: Economia) => (tiene(e, 'contabilidad') ? 0.2 : 0);
-export const ritmoObras = (e: Economia) => (tiene(e, 'albanileria') ? 1.25 : 1);
-export const bonoAtaqueTec = (e: Economia) => (tiene(e, 'formacion') ? 0.1 : 0);
-export const ventaMercado = (e: Economia) => (tiene(e, 'gremios') ? 0.65 : 0.5);
+export const ritmoObras = (e: Economia) => (tiene(e, 'albanileria') ? 1.25 : 1) * GR.ritmoObras(e);
+export const bonoAtaqueTec = (e: Economia) => (tiene(e, 'formacion') ? 0.1 : 0) + GR.ataqueExtra(e);
+export const ventaMercado = (e: Economia) => (tiene(e, 'gremios') ? 0.65 : 0.5) + GR.ventaExtra(e);
 export const plazasExtraCriadero = (e: Economia) => (tiene(e, 'doma') ? 2 : 0);
 export const ritmoHuevos = (e: Economia) => (tiene(e, 'cria') ? 1 / 0.7 : 1);
 export const vidaBestias = (e: Economia) => (tiene(e, 'bardas') ? 1.25 : 1);
-export const velocidadRey = (e: Economia) => (tiene(e, 'cartografia') ? 1.15 : 1);
+export const velocidadRey = (e: Economia) => (tiene(e, 'cartografia') ? 1.15 : 1) * GR.velocidadRey(e);
 
 /** Mejoras de seguridad minera hechas (0-3): reducen los choques con cuevas. */
 export const seguridadMinera = (e: Economia) => (['apuntalado', 'sondeo', 'ventilacion'] as IdTec[]).filter((t) => tiene(e, t)).length;

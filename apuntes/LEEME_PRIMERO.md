@@ -71,6 +71,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.86 gremios y capital de alianza (`supabase/gremios_v086.sql` APLICADO: columnas `era_alianzas.gremio/capital`, RPC `era_gremio_alianza`, `era_capital_alianza` solo líder; `src/juego/gremios.ts` bonos vía `Economia.gremio` en tecnologia.ts; main: `capitalDe`, `defensaCapitalMia` en `miDefensa`, rótulo en `territorioAjeno`; SIN PROBAR en navegador: hace falta cuenta) ·
 - v0.85 incursión PvP (`supabase/incursion_v085.sql` APLICADO: tabla `era_incursiones` y RPC `era_incursion` con la mitad de defensa, botín 4-8 %, sin tregua, espera 3 min; `N.asaltar(uid, fuerza, incursion)`; `D.ESPERA_INCURSION`, `FUERZA_INCURSION`; botón 🏹 en la pestaña Mundo; `estado.dip.incursiones`) ·
 - v0.84 interés por zona y escalado de la red (`src/red/p2p.ts`: `interes(lista, para, tick)` cercanos ≤ `RADIO_INTERES` 250 siempre, lejanos cada `CADA_LEJOS` envíos, `ids` completos para no borrar; cliente completa `ultimaLista`; salas de desbordamiento `idSala(base, n)` hasta `MAX_SALAS` 8 al recibir 'lleno') ·
 - v0.83 diplomacia en persona (`IM.DIST_PERSONA` 12, `REBAJA_PERSONA` 0,6; `costeAccion/motivoNo/hacer` con `persona`; `IM.visita` cada 30 min en `r.ult.visita`; main: `enPersona(d)`, `visitasDiplomaticas` en el bucle, nota en cada tarjeta de Imperios) ·
@@ -125,7 +126,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   menús enteros en móvil · v0.46 foso, gremio, gabinete, laboratorio · v0.45 nada sale de la nada · v0.43 niebla de guerra.
 
 ## SIGUIENTE (mapa mental sin ✓)
-Minas: hecho en v0.78 (ideas para más adelante: varias colonias que se abastecen entre sí, ataques de bandidos a la propia colonia) · PvP: gremios, capital de alianza, zonas en
+Minas: hecho en v0.78 (ideas para más adelante: varias colonias que se abastecen entre sí, ataques de bandidos a la propia colonia) · PvP: zonas en
 disputa, maravillas del mundo ·
 Técnico: hecho en v0.84 · (Anti-trampas y lanzamiento v1.0: solo cuando lo diga el usuario.)
 Sin probar en navegador: viaje completo de transportistas al almacén, vecinos rodeando un acantilado real, horas de sueño/fiesta.

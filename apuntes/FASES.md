@@ -1,7 +1,7 @@
 # Era de las Guerras — FASES (resumen)
 Una línea por versión, de la más vieja a la más nueva. El detalle de cada versión está en el código y en git
 (`git log`); lo pendiente está en `LEEME_PRIMERO.md` (SIGUIENTE) y en `MAPA_MENTAL.html` (lo que no tiene ✓).
-Actualizado: 14-12-2026 (v0.85).
+Actualizado: 14-12-2026 (v0.86).
 
 ## HECHO (todo publicado)
 - v0.1: Mapa mundial, zoom por niveles, Rey caminando
@@ -66,6 +66,7 @@ Actualizado: 14-12-2026 (v0.85).
 - v0.66: ABISMOS. Grietas negras sin fondo en la tierra volcánica: nadie las cruza a pie (hay que rodearlas o volar).
 - v0.67: HORARIO POR HORAS (Prison Architect). Rejilla de 24 horas que se pinta con un pincel (Dormir, Comida, Trabajo, Ocio) y plantillas; hora de comida y dormir de un tirón afectan al ánimo.
 - v0.72: zonas de viviendas automáticas — DESHECHA: al usuario no le gustó (de Cities Skylines quería transporte y carreteras).
+- v0.86: GREMIOS Y CAPITAL DE ALIANZA. El líder elige el gremio de su alianza y todos los miembros reciben su bono: mercaderes (+10 % al vender), constructores (obras +15 %), herreros (+8 % de ataque), granjeros (+12 % de comida) o exploradores (Rey +10 % más rápido). También elige la ciudad de un miembro como capital: tiene +12 de defensa por miembro (hasta +150) y se ve en el mapa con su rótulo.
 - v0.85: INCURSIÓN (PvP). Junto a «Asaltar», un golpe rápido a las afueras de otro reino: basta un puñado de soldados (fuerza 5), solo pelea contra la mitad de sus defensas, se lleva poco (4-8 % de cada recurso), no le da al otro las 2 h de tregua y se puede repetir cada 3 min. Lo resuelve el servidor y le llega un informe al otro.
 - v0.84: RED: INTERÉS POR ZONA Y ESCALADO. El anfitrión manda a cada rey al momento solo los reyes cercanos (250 casillas) y los lejanos cada 2 s: mucho menos tráfico. Si la sala del mundo está llena (4 reyes), en vez de quedarte sin conexión entras en la sala 2, 3… (hasta 8 salas: 32 reyes en tiempo real). Phaser/PixiJS: decidido seguir con canvas propio.
 - v0.83: DIPLOMACIA EN PERSONA. Si el Rey va a la capital de un imperio, negocia en persona: los tratos cuestan un 40 % menos, se repiten antes, piden 15 puntos menos de confianza y los regalos cuentan el doble. Al llegar hay una visita de Estado que mejora la relación (una vez cada media hora; los imperios hostiles no te reciben).

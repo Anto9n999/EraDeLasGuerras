@@ -261,18 +261,18 @@ export async function listarCaravanas(): Promise<Caravana[] | null> {
 }
 
 // ---------------- v0.20b: alianzas ----------------
-export interface Alianza { id: number; nombre: string; etiqueta: string }
+export interface Alianza { id: number; nombre: string; etiqueta: string; /** v0.86 */ gremio?: string | null; capital?: string | null }
 export interface Miembro { uid: string; alianza: number; nombre: string; rango: 'lider' | 'oficial' | 'miembro'; unido: number }
 export interface MensajeAlianza { id: number; de: string | null; deNombre: string; texto: string; creado: number }
 export async function listarAlianzas(): Promise<{ alianzas: Alianza[]; miembros: Miembro[] } | null> {
   if (!nubeConfigurada) return null;
   const [a, m] = await Promise.all([
-    conLimite(db().from('era_alianzas').select('id,nombre,etiqueta').limit(500), 8000, null),
+    conLimite(db().from('era_alianzas').select('id,nombre,etiqueta,gremio,capital').limit(500), 8000, null),
     conLimite(db().from('era_miembros').select('user_id,alianza,nombre,rango,unido').limit(3000), 8000, null),
   ]);
   if (!a || a.error || !m || m.error) return null;
   return {
-    alianzas: (a.data ?? []).map((f) => ({ id: Number(f.id), nombre: String(f.nombre), etiqueta: String(f.etiqueta) })),
+    alianzas: (a.data ?? []).map((f) => ({ id: Number(f.id), nombre: String(f.nombre), etiqueta: String(f.etiqueta), gremio: f.gremio ? String(f.gremio) : null, capital: f.capital ? String(f.capital) : null })),
     miembros: (m.data ?? []).map((f) => ({ uid: String(f.user_id), alianza: Number(f.alianza), nombre: String(f.nombre), rango: f.rango as Miembro['rango'], unido: Date.parse(String(f.unido)) || 0 })),
   };
 }
@@ -293,6 +293,8 @@ export const unirseAlianza = (alianza: number) => rpc<null>('era_unirse_alianza'
 export const rechazarAlianza = (alianza: number) => rpc<null>('era_rechazar_alianza', { alianza });
 export const salirAlianza = () => rpc<null>('era_salir_alianza', {});
 export const rangoAlianza = (destino: string, rango: Miembro['rango']) => rpc<null>('era_rango_alianza', { destino, rango });
+export const gremioAlianza = (gremio: string | null) => rpc<null>('era_gremio_alianza', { gremio }); // v0.86
+export const capitalAlianza = (destino: string) => rpc<null>('era_capital_alianza', { destino });
 export const expulsarAlianza = (destino: string) => rpc<null>('era_expulsar_alianza', { destino });
 export const enviarChatAlianza = (texto: string) => rpc<null>('era_chat_alianza_enviar', { texto });
 
