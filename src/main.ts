@@ -53,6 +53,7 @@ import type { Relacion, AccionDip } from './juego/diplomacia';
 import * as CO from './juego/comercio';
 import * as MG from './juego/mercado';
 import * as P from './juego/pasos';
+import * as ZN from './juego/zonas';
 import * as TC from './juego/tecnologia';
 import * as MAR from './juego/mar';
 import * as ET from './juego/eter';
@@ -2995,6 +2996,12 @@ function dibujarMinimapa() {
   for (const v of estado.transporte.envios) { const p = TR.posicion(v); mctx.fillRect(p.x * kx - 1.5, p.y * ky - 1.5, 3, 3); }
   if (E.eraDe(estado.eco) >= 5 || E.tiene(estado.eco, 'faro') || E.tiene(estado.eco, 'observatorio')) for (const z of ET.santuariosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if ((estado.mil.arrasados[z.clave] ?? 0) <= Date.now()) { mctx.fillStyle = '#1a2a4a'; mctx.fillRect(z.x * kx - 3, z.y * ky - 3, 6, 6); mctx.fillStyle = '#7fe0ff'; mctx.fillRect(z.x * kx - 2, z.y * ky - 2, 4, 4); }
   if (TC.tiene(estado.eco, 'brujula') || E.tiene(estado.eco, 'faro') || E.tiene(estado.eco, 'observatorio')) for (const t of MAR.tesorosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if ((estado.mil.arrasados[t.clave] ?? 0) <= Date.now()) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(t.x * kx - 2, t.y * ky - 2, 5, 5); mctx.fillStyle = '#f2c230'; mctx.fillRect(t.x * kx - 1, t.y * ky - 1, 3, 3); }
+  if (TC.tiene(estado.eco, 'brujula') || E.tiene(estado.eco, 'faro')) for (const z of zonasCtrl.values()) { // v0.87: comarcas controladas o en disputa
+    if (!z.bando && !z.disputa) continue;
+    const [a, b] = z.zona.split(',').map(Number), L = ZN.LADO;
+    mctx.fillStyle = z.disputa ? 'rgba(240,200,60,0.18)' : z.bando === 'mio' ? 'rgba(95,211,90,0.16)' : 'rgba(224,80,58,0.16)';
+    mctx.fillRect(a * L * kx, b * L * ky, L * kx, L * ky);
+  }
   if (TC.tiene(estado.eco, 'brujula') || E.tiene(estado.eco, 'faro')) for (const p of pasosEnMundo(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.escaleraEn, transitable)) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(p.x * kx - 3, p.y * ky - 3, 6, 6); mctx.fillStyle = colorPaso(duenosPasos.get(p.clave)?.dueno); mctx.fillRect(p.x * kx - 2, p.y * ky - 2, 4, 4); }
   if (estado.ciudad) {
     mctx.fillStyle = '#b8322e';
@@ -4516,6 +4523,19 @@ function asediarPaso(): boolean {
   avisar(`⚔ ¡Asedias el ${p.nombre} de ${d.duenoNombre}! Vence a su guarnición para quedártelo.`, 'mal');
   return true;
 }
+// v0.87: zonas en disputa (comarcas): se recalculan cada 2 s con los dueños de los pasos
+let zonasCtrl = new Map<string, ZN.EstadoZona>(), zonasT = -1e9, zonasMias: Set<string> | null = null;
+const bandoDe = (uid: string) => (uid === yoUid() || mismaAlianza(uid) ? 'mio' : uid);
+function recalcZonas() {
+  zonasT = performance.now();
+  zonasCtrl = ZN.control(duenosPasos.values(), bandoDe);
+  const mias = new Set([...zonasCtrl.values()].filter((z) => z.bando === 'mio').map((z) => z.zona));
+  if (zonasMias) {
+    for (const z of mias) if (!zonasMias.has(z)) avisar(`🗺 ¡Tu bando controla la ${ZN.nombreZona(z)}! Vuestros pasos de allí rinden ×${ZN.MULT_RENTA} de oro.`, 'bien');
+    for (const z of zonasMias) if (!mias.has(z)) avisar(`🗺 Habéis perdido el control de la ${ZN.nombreZona(z)}.`, 'mal');
+  }
+  zonasMias = mias;
+}
 function misPasos() { let n = 0; for (const p of duenosPasos.values()) if (p.dueno === yoUid()) n++; return n; }
 function pasoTomado(clave: string) {
   const p = pasosCerca(80).find((x) => x.clave === clave);
@@ -4528,9 +4548,10 @@ function pasoTomado(clave: string) {
   if (N.nubeConfigurada && N.cuentaActual()) void N.tomarPaso(clave, p.nombre).then((r) => { if (!r.ok) { avisar(D.textoErrorAsalto(r.error), 'mal'); void refrescarPasos(); } });
 }
 function actualizarPasos(dt: number) {
+  if (performance.now() - zonasT > 2000) recalcZonas();
   const n = misPasos();
   // v0.45: la renta de cada paso viaja en caravana desde el paso
-  if (n) for (const p of duenosPasos.values()) if (p.dueno === yoUid()) { const [i, j] = p.clave.slice(5).split(',').map(Number); TR.acumular(estado.transporte, 'paso:' + p.clave, 'tu paso', { x: (i + 0.5) * P.CELDA_PASO, y: (j + 0.5) * P.CELDA_PASO }, { oro: (P.rentaDe(p.clave) * dt) / 60 }); }
+  if (n) for (const p of duenosPasos.values()) if (p.dueno === yoUid()) { const [i, j] = p.clave.slice(5).split(',').map(Number); TR.acumular(estado.transporte, 'paso:' + p.clave, 'tu paso', { x: (i + 0.5) * P.CELDA_PASO, y: (j + 0.5) * P.CELDA_PASO }, { oro: (P.rentaDe(p.clave) * ZN.multRenta(p.clave, p.dueno, zonasCtrl, bandoDe) * dt) / 60 }); }
   const t = performance.now();
   if (N.nubeConfigurada && N.cuentaActual() && t - pasosT > 60000) void refrescarPasos();
   if (t - peajeT < 1500 || !N.cuentaActual()) return;
@@ -4711,6 +4732,7 @@ function dibujarPaso(p: P.Paso) {
   const ond = Math.floor(performance.now() / 300) % 2;
   px(-1, -34, 2, 24, '#3a2a1c'); px(1, -34, 12, 7, col); px(1 + 12, -34 + ond, 3, 5, col);
   rotulo(`🏰 ${p.nombre}`, x, y - 2.6 * s, 12, '#e8dcc0');
+  { const z = zonasCtrl.get(ZN.zonaDe(p.clave)); if (z && (z.bando || z.disputa)) rotulo(`${ZN.nombreZona(z.zona)}: ${z.disputa ? '⚔ en disputa' : z.bando === 'mio' ? 'tu bando manda' : 'manda otro bando'}`, x, y - 2.6 * s + 14 * dpr, 10, z.disputa ? '#f0c83c' : z.bando === 'mio' ? '#8fe08a' : '#f08a70'); }
   rotulo(dp?.dueno ? (dp.dueno === yoUid() ? 'Tuyo · cobras peaje' : `de ${dp.duenoNombre}${exentoPeaje(dp.dueno) ? ' · paso libre' : asedios.has(p.clave) ? ' · ⚔ ASEDIADO' : ` · peaje ${P.PEAJE_ORO} oro · E asediar`}`) : 'Sin dueño · vence a su guarnición', x, y - 2.6 * s + 15 * dpr, 11, col);
 }
 
