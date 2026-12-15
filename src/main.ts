@@ -65,6 +65,7 @@ import * as LU from './juego/luces';
 import * as NC from './juego/nocturnos';
 import * as RN from './juego/reinos';
 import * as IG from './juego/confin';
+import * as IS from './juego/islas';
 import * as MAR from './juego/mar';
 import * as ET from './juego/eter';
 import * as CL from './juego/clima';
@@ -165,6 +166,8 @@ const estado = {
   noche: NC.nuevaNoche(),
   /** v0.99.14: ciudades de los Reinos del Confín saqueadas y reinos descubiertos */
   reinos: RN.nuevoEstado(),
+  /** v0.99.17: islas del Poniente vencidas, conquistadas y vistas */
+  islas: IS.nuevo(),
   mando: MD.nuevo(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
@@ -280,6 +283,7 @@ function cargar(d: Datos | null) {
     estado.cronica = HO.normalizarCronica(d.cronica);
     estado.noche = NC.normalizar(d.noche);
     estado.reinos = RN.normalizar(d.reinos);
+    estado.islas = IS.normalizar(d.islas);
     estado.mando = MD.normalizar(d.mando);
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
@@ -304,7 +308,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, mapaV: 3, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
+  return { v: 2, mapaV: 3, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -2326,6 +2330,36 @@ function ingeniosHtml() {
   }).join('')}</div>`).join('')}</div>`).join('')}</div>`;
   return h + `<p class="nota">Los niveles 13, 14 y 15 del castillo también piden estos materiales.</p>`;
 }
+/** v0.99.17: un grupo de defensores de una isla ha caído (y, si era el último, la isla da su saber). */
+function islaVencida(clave: string, desde?: { x: number; y: number }) {
+  const r = IS.vencer(estado.islas, clave, Date.now());
+  if (!r) return;
+  if (r.completa) {
+    if (r.saber) IS.darSaber(estado.eco, r.saber, r.n);
+    A.sonar('victoria'); JG.confeti(r.isla.x, r.isla.y - 2, r.primera ? 120 : 50); JG.flotar(r.isla.x, r.isla.y - 3, r.primera ? '¡ISLA CONQUISTADA!' : '¡ISLA LIMPIA!', '#ffe680', true);
+    if (desde) soltarCofre(desde.x, desde.y, DR.rarezaCofre('jefe', r.primera ? 3 : 2, Math.random()), 'jefe');
+    estado.logros.campamentos++; hazana('campamento');
+    avisar(r.texto + (r.saber ? ' Los saberes abren las ramas del Poniente en los Árboles (⇧Y).' : ''), 'bien');
+  } else { A.sonar('botin'); avisar(r.texto, ''); }
+  firmaArbol = ''; guardar();
+}
+function corsariosHundidos(desde?: { x: number; y: number }) {
+  const x = desde?.x ?? estado.rey.x, b = IS.botinCorsarios(x);
+  estado.eco.rec.oro += b.oro;
+  const carta = Math.random() < 0.5;
+  if (carta) IS.darSaber(estado.eco, 'mar', 1);
+  A.sonar('victoria');
+  avisar(`☠ ¡Flota corsaria hundida! +${b.oro} de oro${carta ? ' · cartas de corsario recuperadas (+1 🧭 saber del mar)' : ''}.`, 'bien');
+  guardar();
+}
+function islasHtml() {
+  const e = estado.islas, eco = estado.eco, todas = M.islas();
+  const por = (t: M.TipoIsla) => todas.filter((l) => l.tipo === t);
+  const tipos: [M.TipoIsla, string][] = [['fortaleza', '🏰 Bastiones'], ['mazmorra', '💀 Criptas'], ['pirata', '☠ Guaridas piratas'], ['santuario', '🗿 Santuarios'], ['salvaje', '🦀 Islas salvajes'], ['virgen', '🌴 Islas vírgenes']];
+  return `<h3 style="margin:12px 0 4px">🏝 Mar del Poniente</h3><div class="dato">Al oeste del mundo, más allá del mar bravo (hace falta «Casco de vapor»). Islas vistas: <b>${e.vistas.length}/${todas.length}</b> · conquistadas: <b>${e.conquistadas.length}</b></div>
+  <div class="req-cast">${IS.ORDEN_SABER.map((s) => `<span class="${IS.saberes(eco, s) ? 'ok' : 'no'}" title="${esc(IS.SABERES[s].desc)}">${IS.SABERES[s].icono} ${IS.SABERES[s].nombre}: <b>${IS.saberes(eco, s)}</b> <small>(${IS.SABERES[s].de})</small></span>`).join('')}</div>
+  <div class="req-cast">${tipos.map(([t, n]) => `<span>${n}: ${por(t).filter((l) => e.conquistadas.includes(l.clave)).length}/${por(t).length}</span>`).join('')}</div>`;
+}
 function bestiarioReinosHtml() {
   const vistos = new Set(estado.reinos.conocidos);
   return `<h3 style="margin:12px 0 4px">⚙✦ Tierras Reinadas</h3><div class="dato">Reinos descubiertos: <b>${vistos.size}/${RN.REINOS.length}</b> · capitales saqueadas: <b>${estado.reinos.capitales.length}</b></div><div class="arb-hab">${RN.REINOS.map((r) => vistos.has(r.id)
@@ -2338,7 +2372,7 @@ function bestiarioHtml() {
   return `<div class="dato">🌙 Día <b>${dia}</b> de tu reino · 🧪 elixir: <b>${n.elixir}</b> dosis · 🎭 cambiapieles cazados: ${n.cazados} · vecinos perdidos: ${n.victimas}</div><div class="arb-hab">${NC.ORDEN_NOC.map((t) => {
     const d = NC.NOCTURNOS[t], visto = n.vistos.includes(t);
     return `<div class="arb-hrama"><div class="rama-t">${visto ? d.icono + ' ' + d.nombre : '❓ ???'}</div><small>Aparece desde el día ${d.dia}${dia >= d.dia ? ' · <b>ya ronda</b>' : ''}</small>${visto ? `<p>${d.desc}</p><p class="arb-abre">Contra: ${d.contra}</p>` : '<p>Aún no lo has visto. Sobrevive a más noches.</p>'}</div>`;
-  }).join('')}</div>${bestiarioReinosHtml()}`;
+  }).join('')}</div>${bestiarioReinosHtml()}${islasHtml()}`;
 }
 // ---------------- v0.99.10: ÁRBOLES (tecnologías + habilidades del Rey) ----------------
 let arbolPest: 'tec' | 'hab' | 'bes' | 'ing' = 'tec', arbolRama: TC.Rama = 'militar', arbolSel = '', firmaArbol = '';
@@ -5296,6 +5330,7 @@ function dibujar() {
   for (const { d, p } of poblacionesVisibles()) objs.push({ y: p.y + 1.5, f: () => dibujarImperio(d, p) });
   for (const k of campamentosVisibles()) objs.push({ y: k.y + 1, f: () => dibujarCampamento(k) });
   for (const q of reinosVisibles()) objs.push({ y: q.y + 1.5, f: () => dibujarCiudadReino(q) });
+  for (const g of gruposIslaVisibles()) objs.push({ y: g.g.y + 1.5, f: () => dibujarGrupoIsla(g.g, g.tipo) });
   for (const p of pasosVisibles()) objs.push({ y: p.y + 1, f: () => dibujarPaso(p) });
   for (const m of maravillasVisibles()) objs.push({ y: m.y + 3, f: () => dibujarMaravilla(m) });
   for (const t of tesorosVisibles()) objs.push({ y: t.y + 0.5, f: () => dibujarTesoro(t) });
@@ -5792,12 +5827,23 @@ function desembarcar(x: number, y: number, silencio = false) {
 function actualizarMar(dt: number) {
   const m = estado.mil, r = estado.rey;
   // piratas: solo en el agua
-  const marino = (u: Unidad) => u.tipo === 'pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan';
+  const marino = (u: Unidad) => u.tipo === 'pirata' || u.tipo === 'fragata_pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan';
   if (m.unidades.some(marino)) m.unidades = m.unidades.filter((u) => !marino(u) || navegaRey(M.tipoEn(u.x, u.y)) || !m.navegando);
   if (!m.navegando) { m.unidades = m.unidades.filter((u) => !marino(u)); piratasT = 0; }
-  else if (!m.unidades.some((u) => u.tipo === 'pirata') && MAR.altaMar(r.x, r.y, M.tipoEn)) {
+  else if (!m.unidades.some((u) => u.tipo === 'pirata' || u.tipo === 'fragata_pirata') && MAR.altaMar(r.x, r.y, M.tipoEn)) {
     piratasT += dt;
-    if (piratasT >= MAR.ESPERA_PIRATAS) {
+    if (M.enPoniente(r.x) && piratasT >= IS.ESPERA_CORSARIOS) { // v0.99.17: corsarios del Poniente, más a menudo y con fragatas
+      piratasT = 0;
+      for (let k = 0; k < 16; k++) {
+        const a = Math.random() * Math.PI * 2, x = r.x + Math.cos(a) * 10, y = r.y + Math.sin(a) * 10;
+        if (!navegaRey(M.tipoEn(x, y))) continue;
+        const flota = IS.flotaCorsaria(r.x);
+        C.crearFlota(m, x, y, flota, 'corsario:' + Date.now(), 1 + Math.max(0, Math.floor(-r.x / 4096)) * 0.3);
+        A.sonar('horda', 0.8);
+        avisar(`☠ ¡Flota corsaria del Poniente! ${flota.filter((t) => t === 'fragata_pirata').length} fragata(s) y ${flota.filter((t) => t === 'pirata').length} barco(s). Tu barco dispara solo.`, 'mal');
+        break;
+      }
+    } else if (piratasT >= MAR.ESPERA_PIRATAS) {
       piratasT = 0;
       for (let k = 0; k < 16; k++) {
         const a = Math.random() * Math.PI * 2, x = r.x + Math.cos(a) * 9, y = r.y + Math.sin(a) * 9;
@@ -6037,7 +6083,7 @@ function actualizarCombate(dt: number) {
     transitable,
     tipoEn: M.tipoEn,
     planOleada: (o) => IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o, Math.random(), estado.influencia),
-    pasos: [...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)],
+    pasos: [...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now()), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)],
     migracion: ['primavera', 'otono'].includes(CL.estacionDe(Date.now())),
     global: EG.efectosGlobal(gActual?.ev),
     puente: hayPuente,
@@ -6079,6 +6125,8 @@ function actualizarCombate(dt: number) {
     if (s.tipo === 'informe') { const i = estado.mil.informes?.[0]; if (i) avisar(`📜 ${resumenInforme(i)} · P = informes`, i.resultado === 'victoria' ? 'bien' : i.resultado === 'derrota' ? 'mal' : ''); continue; }
     if (s.tipo === 'paso-tomado') { pasoTomado(s.clave!); continue; }
     if (s.tipo === 'reino-saqueado' || s.tipo === 'fauna-vencida') { reinoVencido(s.tipo, s.clave!, s.desde); continue; }
+    if (s.tipo === 'isla-vencida') { islaVencida(s.clave!, s.desde); continue; }
+    if (s.tipo === 'corsarios') { corsariosHundidos(s.desde); continue; }
     if (s.tipo === 'plaza-tomada') {
       { const q = IM.plazaDe(s.clave!); if (q) { const m = SO.hecho(estado.sociedad, { t: 'guerra', imperio: q.d.id }); if (m) avisar(m, 'mal'); } }
       const msg = IM.tomarPlaza(estado.imperios, estado.influencia, s.clave!, Date.now());
@@ -6746,6 +6794,37 @@ $('dlg-imperios').addEventListener('click', (e) => {
   pintarImperios();
   guardar();
 });
+/** v0.99.17: construcciones de las islas del Poniente (torres, criptas, campamentos corsarios, altares). */
+function gruposIslaVisibles() {
+  if (cam.x - cam.W / 2 / cam.s > 0 || cam.s < 1.5) return [];
+  const w = cam.W / 2 / cam.s + 30, h = cam.H / 2 / cam.s + 30, out: { g: IS.GrupoIsla; tipo: M.TipoIsla }[] = [];
+  for (const l of IS.islasCerca(cam.x - w, cam.y - h, cam.x + w, cam.y + h)) for (const g of IS.gruposDe(l)) if (Math.abs(g.x - cam.x) < w && Math.abs(g.y - cam.y) < h && visto(g.x, g.y)) out.push({ g, tipo: l.tipo });
+  return out;
+}
+function dibujarGrupoIsla(g: IS.GrupoIsla, tipo: M.TipoIsla) {
+  const s = cam.s, [cx, cy] = aPantalla(cam, g.x, g.y), libre = IS.vencido(estado.islas, g.clave, Date.now());
+  if (s < 5) { const t = 4 * dpr; ctx.fillStyle = '#10141a'; ctx.fillRect(cx - t - dpr, cy - t - dpr, t * 2 + 2 * dpr, t * 2 + 2 * dpr); ctx.fillStyle = libre ? '#555' : tipo === 'pirata' ? '#1a1a1a' : tipo === 'mazmorra' ? '#5a3a8a' : tipo === 'santuario' ? '#8a6aff' : '#c8963a'; ctx.fillRect(cx - t, cy - t, t * 2, t * 2); return; }
+  const k = s / TS, base = cy + 1.5 * s;
+  const R = (x: number, y: number, w: number, hh: number, col: string) => { ctx.fillStyle = col; ctx.fillRect(Math.round(cx + x * k), Math.round(base + y * k), Math.ceil(w * k), Math.ceil(hh * k)); };
+  if (tipo === 'fortaleza') {
+    const big = g.nombre === 'Ciudadela';
+    if (big) ctx.drawImage(spriteCastillo[3], Math.round(cx - 24 * k), Math.round(base - 52 * k), Math.round(48 * k), Math.round(52 * k));
+    else { R(-7, -36, 14, 36, '#2a1c14'); R(-6, -35, 12, 34, '#8a8a92'); R(-8, -38, 16, 4, '#2a1c14'); for (const x of [-8, -3, 2, 6]) R(x, -41, 3, 3, '#2a1c14'); R(-2, -26, 4, 6, '#1a1410'); R(1, -50, 1, 12, '#2a1c14'); R(2, -50, 7, 4, libre ? '#555' : '#1e2a4a'); }
+  } else if (tipo === 'mazmorra') {
+    R(-14, -22, 28, 22, '#1a1414'); R(-13, -21, 26, 20, '#4a4a52'); R(-7, -16, 14, 16, '#0a0a0e'); R(-6, -17, 12, 2, '#2a2a32');
+    for (const x of [-12, 9]) R(x, -26, 4, 6, '#3a3a42'); if (!libre) { const t = performance.now() / 300; ctx.fillStyle = `rgba(106,224,255,${0.3 + 0.2 * Math.sin(t)})`; ctx.fillRect(Math.round(cx - 5 * k), Math.round(base - 12 * k), Math.round(10 * k), Math.round(12 * k)); }
+  } else if (tipo === 'pirata') {
+    ctx.drawImage(tienda, Math.round(cx - 20 * k), Math.round(base - 28 * k), Math.round(40 * k), Math.round(28 * k));
+    R(14, -40, 1, 40, '#2a1c14'); R(15, -40, 10, 7, '#1a1a1a'); R(18, -38, 3, 3, '#e8e4d8');
+  } else if (tipo === 'santuario') {
+    R(-4, -34, 8, 34, '#2a1e3a'); R(-3, -33, 6, 32, '#6a5a8a'); R(-5, -2, 10, 2, '#2a1e3a');
+    if (!libre) { const t = performance.now() / 400; ctx.fillStyle = `rgba(191,168,255,${0.4 + 0.3 * Math.sin(t)})`; ctx.beginPath(); ctx.arc(cx, base - 38 * k, 4 * k, 0, Math.PI * 2); ctx.fill(); }
+  } else if (tipo === 'salvaje') {
+    for (const [x, y] of [[-8, -3], [4, -2], [-2, -6]]) { R(x, y, 6, 3, '#e8e0d0'); R(x + 1, y + 1, 4, 1, '#c8b89a'); }
+  }
+  rotulo(g.nombre, cx, base + 6 * dpr, 12, libre ? '#aaa' : '#ffcf9a');
+  if (libre) rotulo('Vencido · se rearma', cx, base + 20 * dpr, 11, '#aaa');
+}
 /** v0.99.14: ciudades de los Reinos del Confín en la vista (las ya vistas en la niebla). */
 function reinosVisibles() {
   if (cam.x + cam.W / 2 / cam.s < M.ANCHO_VIEJO) return [];
@@ -8276,6 +8355,7 @@ function descubrirCerca(dt: number) {
     if (IM.poblados(d).some((p) => Math.hypot(p.x - r.x, p.y - r.y) < 70)) { DS.descubrir(estado.descubierto, DS.claveImperio(d.id)); avisar(`🏰 Has descubierto un imperio: ${d.nombre}`, 'bien'); }
   }
   { const m = RN.pisar(estado.reinos, r.x, r.y); if (m) { avisar(m, 'mal'); A.sonar('horda', 0.6); guardar(); } }
+  { const m = IS.pisar(estado.islas, r.x, r.y); if (m) { avisar(m, m.startsWith('🌴') ? 'bien' : 'mal'); guardar(); } }
   descubrirLibro();
   for (const p of floraViva()) {
     if (Math.hypot(p.x - r.x, p.y - r.y) > DS.DIST_VISTA) continue;

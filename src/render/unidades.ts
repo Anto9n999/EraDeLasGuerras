@@ -168,6 +168,44 @@ export function crearUnidades() {
     R(ctx, '#2a2422', 2, 2, 8, 4); R(ctx, '#8a8a92', 3, 3, 6, 2); R(ctx, '#c8963a', 5, 3, 2, 1); R(ctx, '#2a2422', 9, 2, 4, 3); R(ctx, '#8a8a92', 10, 3, 2, 1); R(ctx, '#ff3a2a', 12, 2, 1, 1);
     R(ctx, '#2a2422', 0, 4, 3, 1); R(ctx, '#c8963a', 0, 5, 1, 1); for (const x of [3, 5, 8, 10]) R(ctx, '#2a2422', x, 6, 1, 2); return c; })();
   for (const [t, sp] of [['fusilero_vapor', fusVapor], ['golem_laton', golemL], ['caballero_vapor', cabVapor], ['arcanista', arcanista], ['golem_cristal', golemC], ['bombardero_brea', bombBrea], ['legionario_ceniza', legCeniza], ['dirigible_guerra', dirigibleR], ['archimago', archimago], ['salamandra_ceniza', salamandra], ['polilla_arcana', polilla], ['cangrejo_cristal', cangrejo], ['cieno_brea', cieno], ['rata_chatarra', rataC]] as [TipoU, HTMLCanvasElement][]) spriteU[t] = [sp, subir(sp)];
+  // v0.99.17: islas del Poniente
+  const marinoB = conArma(arte(SOLDADO, { ...P_BASE, H: '#1e2a4a', h: '#2e3e6a', C: '#e8e4d8', c: '#2a3a6a' }), (ctx) => { R(ctx, '#3a3229', 9, 8, 7, 2); R(ctx, '#8a8a92', 14, 7, 2, 1); R(ctx, '#b8322e', 5, 1, 6, 1); });
+  const canonB = (() => { const { c, ctx } = lienzo(20, 14);
+    R(ctx, '#2a1c14', 3, 4, 14, 5); R(ctx, '#b07a2a', 4, 5, 12, 3); R(ctx, '#2a1c14', 15, 4, 5, 4); R(ctx, '#1a1410', 18, 5, 2, 2);
+    for (const x of [3, 12]) { R(ctx, '#2a1c14', x, 8, 5, 5); R(ctx, '#7a5a3a', x + 1, 9, 3, 3); R(ctx, '#2a1c14', x + 2, 10, 1, 1); } return c; })();
+  const capitanB = (() => { const { c, ctx } = lienzo(18, 22);
+    R(ctx, '#1a1410', 3, 0, 12, 3); R(ctx, '#e8d080', 4, 1, 10, 1); R(ctx, '#2a1c14', 5, 3, 8, 6); R(ctx, '#f0c8a0', 6, 4, 6, 4); R(ctx, '#2a1c14', 7, 5, 1, 1); R(ctx, '#2a1c14', 10, 5, 1, 1); R(ctx, '#e8e4d8', 7, 7, 4, 1);
+    R(ctx, '#1a1410', 3, 9, 12, 9); R(ctx, '#1e2a4a', 4, 10, 10, 7); R(ctx, '#e8d080', 4, 10, 2, 2); R(ctx, '#e8d080', 12, 10, 2, 2); R(ctx, '#e8d080', 8, 11, 2, 6);
+    R(ctx, '#2a1c14', 5, 18, 3, 4); R(ctx, '#2a1c14', 10, 18, 3, 4); R(ctx, '#c4c9d0', 15, 6, 1, 12); R(ctx, '#e8d080', 14, 16, 3, 1); return c; })();
+  const naufrago = conArma(arte(SOLDADO, { ...P_BASE, s: '#a8c0a8', H: '#3a4a3a', h: '#5a6a4a', C: '#4a5a6a', c: '#3a4a5a', e: '#d8f0ff' }), (ctx) => { R(ctx, '#3a6a4a', 4, 9, 2, 3); R(ctx, '#3a6a4a', 10, 12, 2, 2); R(ctx, '#8a7f72', 12, 4, 1, 9); R(ctx, '#c4c9d0', 11, 3, 3, 1); });
+  const espectro = (() => { const { c, ctx } = lienzo(14, 18);
+    ctx.fillStyle = 'rgba(160,220,255,0.55)'; ctx.beginPath(); ctx.ellipse(7, 6, 6, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(1, 6, 12, 8);
+    for (const x of [1, 5, 9]) { ctx.beginPath(); ctx.moveTo(x, 14); ctx.lineTo(x + 2, 18); ctx.lineTo(x + 4, 14); ctx.fill(); }
+    R(ctx, '#0e2a3a', 4, 5, 2, 2); R(ctx, '#0e2a3a', 8, 5, 2, 2); R(ctx, '#ffffff', 4, 5, 1, 1); R(ctx, '#ffffff', 8, 5, 1, 1); R(ctx, '#0e2a3a', 6, 9, 2, 2); return c; })();
+  const golemCoral = (() => { const { c, ctx } = lienzo(20, 22);
+    R(ctx, '#5a1a2a', 4, 2, 12, 18); R(ctx, '#e8785a', 5, 3, 10, 16); R(ctx, '#ffb09a', 6, 4, 3, 3); R(ctx, '#ffb09a', 11, 9, 3, 3); R(ctx, '#c8504a', 7, 13, 6, 2);
+    R(ctx, '#2a0a14', 7, 5, 2, 1); R(ctx, '#2a0a14', 11, 5, 2, 1); R(ctx, '#5a1a2a', 0, 6, 5, 10); R(ctx, '#e8785a', 1, 7, 3, 8); R(ctx, '#5a1a2a', 15, 6, 5, 10); R(ctx, '#e8785a', 16, 7, 3, 8);
+    R(ctx, '#ffb09a', 2, 1, 1, 4); R(ctx, '#ffb09a', 17, 0, 1, 5); R(ctx, '#5a1a2a', 6, 19, 3, 3); R(ctx, '#5a1a2a', 11, 19, 3, 3); return c; })();
+  const guardian = (() => { const { c, ctx } = lienzo(22, 26);
+    R(ctx, '#0e1a2a', 5, 0, 12, 9); R(ctx, '#e8d080', 6, 0, 2, 2); R(ctx, '#e8d080', 10, 0, 2, 2); R(ctx, '#e8d080', 14, 0, 2, 2); R(ctx, '#a8c0c8', 7, 3, 8, 6); R(ctx, '#6ae0ff', 8, 5, 2, 1); R(ctx, '#6ae0ff', 12, 5, 2, 1);
+    R(ctx, '#0e1a2a', 2, 9, 18, 13); R(ctx, '#2a4a6a', 3, 10, 16, 11); R(ctx, '#6ae0ff', 10, 11, 2, 8); R(ctx, '#8a8a92', 0, 12, 3, 2); R(ctx, '#8a8a92', 19, 12, 3, 2);
+    R(ctx, '#0e1a2a', 5, 22, 4, 4); R(ctx, '#0e1a2a', 13, 22, 4, 4); R(ctx, '#c4c9d0', 20, 2, 1, 16); R(ctx, '#6ae0ff', 19, 1, 3, 2); return c; })();
+  const corsario = conArma(arte(SOLDADO, { ...P_BASE, H: '#b8322e', h: '#d8524a', C: '#e8e4d8', c: '#2a2a2a' }), (ctx) => { R(ctx, '#c4c9d0', 12, 5, 1, 7); R(ctx, '#c4c9d0', 13, 4, 1, 2); R(ctx, '#e8d080', 11, 11, 3, 1); R(ctx, '#1a1410', 7, 5, 2, 1); });
+  const capitanP = (() => { const { c, ctx } = lienzo(18, 22);
+    R(ctx, '#1a1410', 2, 0, 14, 4); R(ctx, '#e8e4d8', 7, 1, 4, 2); R(ctx, '#2a1c14', 5, 4, 8, 6); R(ctx, '#f0c8a0', 6, 5, 6, 4); R(ctx, '#1a1410', 6, 6, 3, 1); R(ctx, '#2a1c14', 10, 6, 1, 1); R(ctx, '#5a2a14', 6, 8, 6, 2);
+    R(ctx, '#1a1410', 3, 10, 12, 8); R(ctx, '#8a1a1a', 4, 11, 10, 6); R(ctx, '#e8d080', 8, 11, 2, 6); R(ctx, '#2a1c14', 5, 18, 3, 4); R(ctx, '#c8963a', 11, 18, 2, 4);
+    R(ctx, '#c4c9d0', 0, 13, 3, 1); R(ctx, '#c4c9d0', 0, 12, 1, 2); R(ctx, '#c4c9d0', 15, 8, 1, 10); return c; })();
+  const cangrejoT = (() => { const { c, ctx } = lienzo(28, 18);
+    ctx.fillStyle = '#3a0e0a'; ctx.beginPath(); ctx.ellipse(14, 10, 11, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#c8402a'; ctx.beginPath(); ctx.ellipse(14, 9, 10, 5, 0, 0, Math.PI * 2); ctx.fill();
+    R(ctx, '#ff7a5a', 9, 6, 3, 2); R(ctx, '#ff7a5a', 16, 6, 3, 2); R(ctx, '#3a0e0a', 0, 2, 7, 6); R(ctx, '#c8402a', 1, 3, 5, 4); R(ctx, '#3a0e0a', 21, 2, 7, 6); R(ctx, '#c8402a', 22, 3, 5, 4);
+    R(ctx, '#3a0e0a', 11, 3, 1, 3); R(ctx, '#3a0e0a', 16, 3, 1, 3); R(ctx, '#ffffff', 11, 2, 1, 1); R(ctx, '#ffffff', 16, 2, 1, 1);
+    for (const x of [5, 9, 18, 22]) R(ctx, '#3a0e0a', x, 14, 2, 4); return c; })();
+  const fragata = (() => { const { c, ctx } = lienzo(32, 26);
+    R(ctx, '#2a1c14', 2, 17, 28, 7); R(ctx, '#5a3a22', 3, 18, 26, 5); for (const x of [6, 11, 16, 21, 26]) R(ctx, '#1a1410', x, 19, 2, 2);
+    R(ctx, '#2a1c14', 10, 2, 1, 15); R(ctx, '#2a1c14', 21, 4, 1, 13); R(ctx, '#e8e4d8', 5, 4, 11, 7); R(ctx, '#e8e4d8', 17, 6, 9, 7); R(ctx, '#1a1410', 9, 6, 3, 3);
+    R(ctx, '#3a3a42', 14, 12, 3, 5); R(ctx, '#8a8a8a', 14, 10, 3, 2); R(ctx, '#1a1410', 10, 0, 6, 3); R(ctx, '#e8e4d8', 12, 1, 2, 1); return c; })();
+  for (const [t, sp] of [['marino_bastion', marinoB], ['canonero_bastion', canonB], ['capitan_bastion', capitanB], ['naufrago', naufrago], ['espectro_cripta', espectro], ['golem_coral', golemCoral], ['guardian_cripta', guardian], ['pirata_tierra', corsario], ['capitan_pirata', capitanP], ['cangrejo_titan', cangrejoT], ['fragata_pirata', fragata]] as [TipoU, HTMLCanvasElement][]) spriteU[t] = [sp, subir(sp)];
   for (const [t, s] of [['lancero', lancero], ['hondero', hondero], ['jinete', jinete], ['saqueador', saqueador], ['lanzador', lanzador], ['raptor', raptor], ['jefe', jefe]] as [TipoU, HTMLCanvasElement][])
     spriteU[t] = [s, subir(s)];
 

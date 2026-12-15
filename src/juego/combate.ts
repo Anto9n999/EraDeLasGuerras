@@ -22,7 +22,9 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | 'escalador' | 'globo_saurio' | 'aeronave_saurio'
   | 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'guardia'
   | 'fusilero_vapor' | 'golem_laton' | 'caballero_vapor' | 'arcanista' | 'golem_cristal' | 'bombardero_brea' | 'legionario_ceniza' | 'dirigible_guerra' | 'archimago'
-  | 'salamandra_ceniza' | 'polilla_arcana' | 'cangrejo_cristal' | 'cieno_brea' | 'rata_chatarra';
+  | 'salamandra_ceniza' | 'polilla_arcana' | 'cangrejo_cristal' | 'cieno_brea' | 'rata_chatarra'
+  | 'marino_bastion' | 'canonero_bastion' | 'capitan_bastion' | 'naufrago' | 'espectro_cripta' | 'golem_coral' | 'guardian_cripta'
+  | 'pirata_tierra' | 'capitan_pirata' | 'cangrejo_titan' | 'fragata_pirata';
 export type Bando = 'rey' | 'horda' | 'salvaje';
 export interface DefU {
   nombre: string; desc: string; vida: number; ataque: number; alcance: number; vel: number; cd: number;
@@ -127,6 +129,18 @@ export const DEFU: Record<TipoU, DefU> = {
   polilla_arcana: { nombre: 'Polilla arcana', desc: 'Polilla gigante que brilla con éter.', vida: 34, ataque: 7, alcance: 1.2, vel: 6, cd: 0.9, vuela: true },
   cangrejo_cristal: { nombre: 'Cangrejo de cristal', desc: 'Caparazón de cristal.', vida: 140, ataque: 11, alcance: 1.1, vel: 3.4, cd: 1.2, fuerte: ['arquero', 'hondero', 'ballestero', 'mosquetero', 'fusilero', 'granadero'] },
   cieno_brea: { nombre: 'Cieno de brea', desc: 'Brea viva que engulle.', vida: 300, ataque: 14, alcance: 1.2, vel: 2, cd: 1.6 },
+  // v0.99.17: islas del Poniente
+  marino_bastion: { nombre: 'Infante de marina', desc: 'Soldado del bastión con fusil de chispa.', vida: 90, ataque: 11, alcance: 5.5, vel: 3.8, cd: 1.4, distancia: true },
+  canonero_bastion: { nombre: 'Cañón del bastión', desc: 'Cañón de bronce sobre ruedas.', vida: 140, ataque: 28, alcance: 7, vel: 1.6, cd: 3, distancia: true, asedio: 2 },
+  capitan_bastion: { nombre: 'Almirante del bastión', desc: 'Señor de la fortaleza: sable y pistolas.', vida: 900, ataque: 30, alcance: 1.5, vel: 3.8, cd: 1.1 },
+  naufrago: { nombre: 'Ahogado de la cripta', desc: 'Marinero muerto que no descansa.', vida: 75, ataque: 10, alcance: 1.1, vel: 3.4, cd: 1.1 },
+  espectro_cripta: { nombre: 'Espectro de éter', desc: 'Alma de un mago hundido. Lanza frío de éter.', vida: 60, ataque: 15, alcance: 5.5, vel: 4.4, cd: 1.8, distancia: true, vuela: true },
+  golem_coral: { nombre: 'Gólem de coral', desc: 'Coral con forma de guerrero. Muy duro.', vida: 320, ataque: 15, alcance: 1.3, vel: 2.6, cd: 1.4, fuerte: ['arquero', 'hondero', 'ballestero', 'mosquetero', 'fusilero'] },
+  guardian_cripta: { nombre: 'Guardián de la cripta', desc: 'Un rey antiguo encadenado al éter.', vida: 1800, ataque: 36, alcance: 2, vel: 3, cd: 1.4 },
+  pirata_tierra: { nombre: 'Corsario', desc: 'Pirata del Poniente con alfanje y pistola.', vida: 70, ataque: 11, alcance: 1.2, vel: 4.8, cd: 0.9 },
+  capitan_pirata: { nombre: 'Capitán corsario', desc: 'Pata de palo de latón, garfio y mal genio.', vida: 1100, ataque: 32, alcance: 1.5, vel: 4.2, cd: 1 },
+  cangrejo_titan: { nombre: 'Cangrejo titán', desc: 'Cangrejo del tamaño de un carro.', vida: 420, ataque: 20, alcance: 1.5, vel: 2.8, cd: 1.5 },
+  fragata_pirata: { nombre: 'Fragata corsaria', desc: 'Fragata de vapor con dos baterías de cañones.', vida: 320, ataque: 20, alcance: 6, vel: 4, cd: 2.2, distancia: true, vuela: true },
   rata_chatarra: { nombre: 'Rata de chatarra', desc: 'Rata mecánica.', vida: 22, ataque: 5, alcance: 1, vel: 6.5, cd: 0.7 },
   escalador: { nombre: 'Escalador saurio', desc: 'Carga una escala: trepa acantilados y salta murallas (un foso cerca lo frena mucho).', vida: 34, ataque: 5, alcance: 1.1, vel: 3.5, cd: 1.1 },
   globo_saurio: { nombre: 'Globo saurio', desc: 'Globo de piel de saurio: cruza murallas y fosos y suelta tropas dentro de la ciudad. Derríbalo antes.', vida: 70, ataque: 0, alcance: 0, vel: 2.4, cd: 9, vuela: true },
@@ -377,7 +391,7 @@ export interface Entorno {
   pasos?: Campamento[];
   ahora: number; // ms (Date.now)
 }
-export type TipoSuceso = 'espantado' | 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'reino-saqueado' | 'fauna-vencida' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo';
+export type TipoSuceso = 'espantado' | 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'reino-saqueado' | 'fauna-vencida' | 'isla-vencida' | 'corsarios' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
   especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; imperio?: string;
@@ -638,7 +652,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     // orden táctica de ataque: va a por ese enemigo esté donde esté (si ya no existe, se olvida la orden)
     const foco = u.foco !== undefined ? c.unidades.find((e) => e.id === u.foco && e.vida > 0) : undefined;
     if (u.foco !== undefined && !foco) { delete u.foco; if (u.orden) u.orden = { x: u.x, y: u.y }; }
-    const aggro = u.bando === 'rey' ? (u.tipo === 'lagarto_explorador' ? 12 : 8) : u.tipo === 'pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan' || u.tipo === 'dragon_ancestral' ? 18 : u.campamento ? 7 : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5;
+    const aggro = u.bando === 'rey' ? (u.tipo === 'lagarto_explorador' ? 12 : 8) : u.tipo === 'pirata' || u.tipo === 'fragata_pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan' || u.tipo === 'dragon_ancestral' ? 18 : u.campamento ? 7 : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5;
     for (const e of c.unidades) {
       if (!hostiles(u.bando, e)) continue;
       const de = dist(u, e);
@@ -891,6 +905,15 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         sucesos.push({ tipo: 'botin', texto: '☠ ¡Barcos piratas hundidos! Botín:', botin: { oro: 120 * era, hierro: 30 * era, madera: 60 } });
         continue;
       }
+      if (clave.startsWith('isla:')) {
+        c.arrasados[clave] = env.ahora + 45 * 60 * 1000;
+        sucesos.push({ tipo: 'isla-vencida', texto: '', clave, desde });
+        continue;
+      }
+      if (clave.startsWith('corsario:')) {
+        sucesos.push({ tipo: 'corsarios', texto: '', clave, desde });
+        continue;
+      }
       if (clave.startsWith('reino:')) {
         c.arrasados[clave] = env.ahora + 20 * 60 * 1000;
         sucesos.push({ tipo: 'reino-saqueado', texto: '', clave, desde });
@@ -984,6 +1007,10 @@ export function cogerHuevo(c: Combate, n: Nido, rey: { x: number; y: number }, a
 
 // ---------------- v0.22: piratas ----------------
 /** Barcos piratas que salen al encuentro del Rey en alta mar (se tratan como un campamento flotante). */
+/** v0.99.17: flota corsaria del Poniente (barcos y fragatas). */
+export function crearFlota(c: Combate, x: number, y: number, tipos: TipoU[], clave: string, mult = 1) {
+  tipos.forEach((t, i) => crear(c, t, 'horda', x + Math.cos(i * 2.1) * 2.4, y + Math.sin(i * 2.1) * 2.4, { campamento: clave, mult }));
+}
 export function crearPiratas(c: Combate, x: number, y: number, n: number, clave: string) {
   for (let i = 0; i < n; i++) crear(c, 'pirata', 'horda', x + Math.cos(i * 2.1) * 2, y + Math.sin(i * 2.1) * 2, { campamento: clave });
 }

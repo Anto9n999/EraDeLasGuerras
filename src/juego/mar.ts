@@ -33,7 +33,7 @@ export function altaMar(x: number, y: number, tipoEn: (x: number, y: number) => 
   for (let r = 2; r <= radio; r += 2.5)
     for (let a = 0; a < 8; a++) {
       const t = tipoEn(x + Math.cos((a / 8) * Math.PI * 2) * r, y + Math.sin((a / 8) * Math.PI * 2) * r);
-      if (!navegable(t) && t !== T.ARRECIFE) return false;
+      if (!navegable(t) && t !== T.ARRECIFE && t !== T.MAR_BRAVO) return false;
     }
   return true;
 }
