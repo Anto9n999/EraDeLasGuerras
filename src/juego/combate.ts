@@ -412,6 +412,8 @@ export interface Entorno {
   nivelEn?: (x: number, y: number) => number;
   /** v0.99.30: modo reto «Hordas dobles» (multiplica el tamaño de la horda). */
   retoHorda?: number;
+  /** v0.99.47: «Partida nueva+»: multiplica la vida de los enemigos de horda */
+  hordaVida?: number;
   /** v0.20c: fortalezas de paso cercanas (se defienden como campamentos de nivel 4; al vaciarlas se toma el paso). */
   pasos?: Campamento[];
   ahora: number; // ms (Date.now)
@@ -603,10 +605,10 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         c.horda.clan = HO.siguienteClan(era, Math.random);
         for (const vi of ph.variantes) {
           const v = HO.VARIANTES[vi];
-          crear(c, v.papel.base, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: vi, imperio: plan?.imperio, mult: v.papel.vida * (1 + 0.04 * Math.max(0, c.horda.oleada - 5)) });
+          crear(c, v.papel.base, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: vi, imperio: plan?.imperio, mult: v.papel.vida * (1 + 0.04 * Math.max(0, c.horda.oleada - 5)) * (env.hordaVida ?? 1) });
         }
         // v0.99.8: especialistas de asedio: escaladores, transportes voladores con tropas dentro y voladores
-        const pa = AS.planAsedio(c.horda.oleada, era, n), ci = HO.CLANES.indexOf(ph.clan), m0 = 1 + 0.04 * Math.max(0, c.horda.oleada - 5);
+        const pa = AS.planAsedio(c.horda.oleada, era, n), ci = HO.CLANES.indexOf(ph.clan), m0 = (1 + 0.04 * Math.max(0, c.horda.oleada - 5)) * (env.hordaVida ?? 1);
         const tropa = ph.variantes.filter((vi) => HO.VARIANTES[vi].papel.id !== 'caudillo');
         for (let i = 0; i < pa.escaladores; i++) crear(c, 'escalador', 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: ci * HO.PAPELES.length, imperio: plan?.imperio, mult: m0 });
         pa.transportes.forEach((t, i) => {
