@@ -204,6 +204,30 @@ const BASE = {
     return;
   },
 } satisfies Partial<Record<TipoEd, Fachada>>;
+/** v0.99.53: casa de varias plantas (una familia por planta): crece al mejorarla. `pisos` = 2..4. */
+export function casaAlta(ctx: Ctx, k: Mat, pisos: number): [number, number] {
+  const base = 36, hp = 7, alto = 9 + hp * (pisos - 1), top = base - alto, th = 10 - pisos;
+  suelo(ctx, 4, 36, 26);
+  const boca = chimenea(ctx, k, 22, top - th - 3, 8);
+  pared(ctx, k, 5, top, 24, alto);
+  zocalo(ctx, k, 5, 34, 24, 2);
+  for (let i = 1; i < pisos; i++) { // cornisa entre plantas, ventanas y jardineras
+    const y = base - 9 - hp * (i - 1);
+    R(ctx, O, 4, y - 1, 26, 2); R(ctx, k.era === 1 ? k.madera[1] : k.zocalo[1], 5, y, 24, 1);
+    for (const x of [8, 15, 22]) ventana(ctx, k, x, y - 5, 3, 3, (x + i) % 3 !== 0);
+    if (k.era >= 2) for (const x of [7, 21]) { R(ctx, O, x, y - 2, 5, 1); px(ctx, '#e04a8a', x + 1, y - 3); px(ctx, '#f0c030', x + 3, y - 3); px(ctx, '#7ac83a', x + 2, y - 3); }
+  }
+  tejado(ctx, k, 3, top - th + 1, 28, th);
+  puerta(ctx, k, 15, 29, 4, 5);
+  ventana(ctx, k, 8, 29, 3, 3); ventana(ctx, k, 22, 29, 3, 3);
+  if (k.era === 1) for (let y = top + 2; y < 34; y += 2) R(ctx, k.madera[1], 29, y, 2, 1); // escala de mano
+  if (k.era === 4) for (let i = 1; i < pisos; i++) { const y = base - 9 - hp * (i - 1); R(ctx, O, 29, y - 1, 3, 1); R(ctx, O, 30, y - hp, 1, hp); } // escalera de incendios
+  if (k.era >= 3) farol(ctx, k, 13, 30);
+  if (k.era === 5) luzEter(ctx, 16, top + 2);
+  return boca;
+}
+const px = (ctx: Ctx, c: string, x: number, y: number) => R(ctx, c, x, y, 1, 1);
+
 export const FACHADAS = { ...BASE, ...FACHADAS_MILITAR, ...FACHADAS_SERVICIOS, ...FACHADAS_INDUSTRIA, ...FACHADAS_BESTIAS };
 export type TipoRehecho = keyof typeof FACHADAS;
 export const REHECHOS = Object.keys(FACHADAS) as TipoRehecho[];

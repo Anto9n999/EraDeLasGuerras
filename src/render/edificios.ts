@@ -3,7 +3,7 @@ import { lienzo, arte } from './sprites';
 import type { TipoEd, Recurso } from '../juego/economia';
 import { TIPOS_MEJORABLES, type TipoMejorable } from '../juego/mejorasEra';
 import { DEF } from '../juego/economia';
-import { FACHADAS, type Fachada, type TipoRehecho } from './fachadas';
+import { FACHADAS, casaAlta, type Fachada, type TipoRehecho } from './fachadas';
 import { mat } from './kit';
 
 export const ED_W = 32, ED_H = 40;
@@ -1282,6 +1282,8 @@ export let andamio: HTMLCanvasElement;
 export const spriteEdEra: Partial<Record<TipoEd, HTMLCanvasElement[]>> = {};
 export const bocaEra: Partial<Record<TipoEd, ([number, number] | null)[]>> = {};
 export const esRehecho = (t: string) => t in spriteEdEra;
+/** v0.99.53: casas por era y por plantas: casaPisos[era-1][pisos-1] y la boca de su chimenea. */
+export const casaPisos: HTMLCanvasElement[][] = [], bocaCasaPisos: ([number, number] | null)[][] = [];
 export const iconoRecurso = {} as Record<Recurso, string>;
 export let iconoCorona = '';
 
@@ -1301,6 +1303,7 @@ export function crearEdificios() {
     for (let e = 1; e <= 5; e++) { const l = lienzo(ED_W, ED_H); const bo = (FACHADAS[t as TipoRehecho] as Fachada)(l.ctx, mat(Math.max(e, base))); lista.push(l.c); bocas.push(bo ?? null); }
     spriteEdEra[t] = lista; bocaEra[t] = bocas; spriteEd[t] = lista[base - 1];
     if (t === 'casa') casaEra.splice(0, 5, ...lista);
+    if (t === 'casa') for (let e = 1; e <= 5; e++) { const fila = [lista[e - 1]], bf = [bocas[e - 1]]; for (let p = 2; p <= 4; p++) { const l = lienzo(ED_W, ED_H); bf.push(casaAlta(l.ctx, mat(e), p)); fila.push(l.c); } casaPisos[e - 1] = fila; bocaCasaPisos[e - 1] = bf; }
     else if ((TIPOS_MEJORABLES as string[]).includes(t)) spriteEra[t as TipoMejorable] = lista;
   }
   const { c, ctx } = lienzo(ED_W, ED_H);

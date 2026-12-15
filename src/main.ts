@@ -16,7 +16,7 @@ await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de
 const INICIO = M.inicio();
 import { crearTodo, rey as spritesRey, reyPiel, reyPersonal, PIELES_REY, TS, habitante, NUM_HABITANTES, lienzo } from './render/sprites';
 import * as BS from './juego/blason';
-import { crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho } from './render/edificios';
+import { crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho, casaPisos, bocaCasaPisos } from './render/edificios';
 import { generarVista, vista, dibujarMapa, aPantalla, stats, invalidar, ponerEstacion as ponerEstacionMapa, type Camara } from './render/mapa';
 import * as E from './juego/economia';
 import type { TipoEd, Recurso, Coste, Edificio, Ciudad, Economia } from './juego/economia';
@@ -354,6 +354,7 @@ function cargar(d: Datos | null) {
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
     if (d.talados) M.cargarTalados(d.talados);
+    M.cargarRampas(d.rampas); // v0.99.53
     // v0.55: el terreno de los edificios ya hechos (o en obra ya despejada) está limpio; lo que queda, lo despejan los obreros
     for (const b of estado.eco.edificios) if (!b.despejar?.length) for (const [x, y] of M.malezaDe(b.x, b.y)) M.despejar(x, y);
     if (d.guia) estado.guia = { ...G.nuevaGuia(), ...d.guia };
@@ -374,7 +375,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, mapaV: 3, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
+  return { v: 2, mapaV: 3, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
     mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, legado: estado.legado };
 }
@@ -1681,7 +1682,7 @@ async function sincronizarSemilla() {
 // ---------------- Caminos, tráfico y ciudadanos ----------------
 let pintandoCamino = false;
 /** v0.68: qué pinta la herramienta: camino, tramo de muro o puerta. */
-let trazo: 'camino' | 'calzada' | 'parada' | 'distrito' | MU.Clase = 'camino';
+let trazo: 'camino' | 'calzada' | 'parada' | 'distrito' | 'rampa' | MU.Clase = 'camino';
 /** v0.77: distrito que se pinta. */
 let distritoSel = 0;
 const hayParada = (x: number, y: number) => LN.lineasDe(estado.eco).some((l) => l.includes(K.clave(x, y)));
@@ -1707,7 +1708,7 @@ function barraTrazo() {
   const dsel = ds[distritoSel];
   const distrito = `${ds.map((d, i) => `<button class="bt mini${i === distritoSel ? ' activo' : ''}" data-distrito="${i}" style="border-color:${DI.COLORES_DISTRITO[i]}"><i style="display:inline-block;width:9px;height:9px;background:${DI.COLORES_DISTRITO[i]};margin-right:3px"></i>${esc(d.nombre)}</button>`).join('')}${ds.length < DI.MAX_DISTRITOS ? '<button class="bt mini" data-distrito="nuevo">＋ Nuevo distrito</button>' : ''}`
     + (dsel ? `<br><b>${esc(dsel.nombre)}</b> · ${dsel.casillas.length} casillas · normas (máx. ${DI.MAX_NORMAS}): ${DI.IDS_NORMAS.map((n) => `<button class="bt mini${dsel.normas.includes(n) ? ' activo' : ''}" data-norma="${n}" title="${esc(DI.NORMAS[n].desc)}">${DI.NORMAS[n].nombre}</button>`).join('')}<br><small>${dsel.normas.map((n) => `${DI.NORMAS[n].nombre}: ${DI.NORMAS[n].desc}`).join(' · ') || 'Sin normas: elige hasta 2 (pasa el ratón por encima para ver qué hacen).'}</small>` : '<br>Crea un distrito y píntalo arrastrando sobre el mapa.');
-  const txt = trazo === 'distrito' ? `🗺 Distritos · gratis · arrastra para pintar el distrito elegido (sobre él, lo borra) · ${distrito}` : trazo === 'parada' ? `🚏 Parada · ${cs(LN.COSTE_PARADA)} · toca un camino (o una parada para quitarla) · ${linea}` : trazo === 'calzada' ? `Calzada principal · ${cs(K.COSTE_CALZADA)} sobre un camino · ${String(K.CAP_CALZADA).replace(".", ",")}× tráfico y más rápida${trafico}` : trazo === 'camino' ? `Camino · ${cs(K.COSTE_CAMINO)} por casilla${trafico}` : `${MU.nombreMuro(era, trazo)} · ${cs(MU.costeMuro(era, trazo))} · aguanta ${MU.vidaMax(era, trazo)}`;
+  const txt = trazo === 'rampa' ? `⛰ Rampa · ${cs(M.COSTE_RAMPA)} · toca el borde recto de un acantilado para tallar una rampa: tu gente, tus tropas y tú podréis subir y bajar por ahí` : trazo === 'distrito' ? `🗺 Distritos · gratis · arrastra para pintar el distrito elegido (sobre él, lo borra) · ${distrito}` : trazo === 'parada' ? `🚏 Parada · ${cs(LN.COSTE_PARADA)} · toca un camino (o una parada para quitarla) · ${linea}` : trazo === 'calzada' ? `Calzada principal · ${cs(K.COSTE_CALZADA)} sobre un camino · ${String(K.CAP_CALZADA).replace(".", ",")}× tráfico y más rápida${trafico}` : trazo === 'camino' ? `Camino · ${cs(K.COSTE_CAMINO)} por casilla${trafico}` : `${MU.nombreMuro(era, trazo)} · ${cs(MU.costeMuro(era, trazo))} · aguanta ${MU.vidaMax(era, trazo)}`;
   const firma = trazo + '|' + lineaSel + '|' + distritoSel + '|' + txt;
   if (b.dataset.f === firma) return;
   b.dataset.f = firma;
@@ -3881,6 +3882,13 @@ canvas.addEventListener('pointerdown', (e) => {
   raton = aMundo(e.clientX, e.clientY);
   if (punteros.size === 1 && pintandoCamino && e.button === 0) {
     const tx = Math.floor(raton.x), ty = Math.floor(raton.y);
+    if (trazo === 'rampa') { // v0.99.53: rampas en los acantilados (una por clic)
+      const r = M.rampaPosible(tx, ty);
+      if (typeof r === 'string') avisar(r, 'mal');
+      else if (!E.pagar(estado.eco, M.COSTE_RAMPA)) avisar('Te falta material para la rampa.', 'mal');
+      else { M.hacerRampa(tx, ty); A.sonar('construir'); avisar('⛰ Rampa tallada: ya se puede subir y bajar por aquí.'); }
+      arrastre = null; return;
+    }
     if (trazo !== 'parada') { empezarTramo(tx, ty); arrastre = null; return; } // v0.99.7: se traza en línea y luego se confirma
     if (trazo === 'parada') { // v0.74: paradas del transporte público (una por clic)
       const ls = LN.lineasDe(estado.eco), k = K.clave(tx, ty);
@@ -4969,7 +4977,7 @@ function pintarMenu() {
   } else if (!sb) {
     html = `<div class="mc-tarjetas">${ap.subs.map((x) => {
       const eds = x.eds.filter(visibleEd), n = x.eds.filter(disponible).length;
-      const img = x.herramienta ? `<span class="mc-ico">${x.herramienta === 'muros' ? '🧱' : '🛤'}</span>` : eds[0] ? `<img src="${spriteEd[eds[0]].toDataURL()}" alt="">` : '<span class="mc-ico">🔒</span>';
+      const img = x.herramienta ? `<span class="mc-ico">${x.herramienta === 'muros' ? '🧱' : x.herramienta === 'rampas' ? '⛰' : '🛤'}</span>` : eds[0] ? `<img src="${spriteEd[eds[0]].toDataURL()}" alt="">` : '<span class="mc-ico">🔒</span>';
       return `<button class="mc-tarjeta sub ${n || x.herramienta ? 'puede' : ''}" data-sub="${x.id}" data-test="sub-${x.id}">${img}<b>${x.nombre}</b><small>${x.desc}</small><i>${x.herramienta ? 'Abrir herramienta' : n ? `${n} de ${x.eds.length}` : `🔒 ${x.eds.length} por desbloquear`}</i></button>`;
     }).join('')}</div>`;
   } else {
@@ -5011,7 +5019,7 @@ $('menu-construir').addEventListener('click', (e) => {
   const sb = (e.target as HTMLElement).closest<HTMLElement>('[data-sub]');
   if (sb) {
     const x = MCO.sub(MCO.apartado(menuAp), sb.dataset.sub!);
-    if (x?.herramienta) { cerrarMenu(); alternarCaminos(true); trazo = x.herramienta === 'muros' ? 'muro' : 'camino'; barraTrazo(); return; } // murallas y calles se trazan
+    if (x?.herramienta) { cerrarMenu(); alternarCaminos(true); trazo = x.herramienta === 'muros' ? 'muro' : x.herramienta === 'rampas' ? 'rampa' : 'camino'; barraTrazo(); return; } // murallas y calles se trazan
     menuSub = sb.dataset.sub!; edDetalle = null; firmaMenu = ''; A.sonar('menu-abrir'); return pintarMenu();
   }
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ed]');
@@ -5058,7 +5066,7 @@ function pintarPanel() {
   } else {
     const d = E.DEF[b.tipo];
     const prod = E.produccionEd(b, E.eraDe(eco)) * ef;
-    const sigCoste = b.nivel < E.NIVEL_MAX ? E.costeMejora(b.tipo, b.nivel) : null;
+    const sigCoste = b.nivel < E.nivelMax(b.tipo, E.eraDe(eco)) ? E.costeMejora(b.tipo, b.nivel) : null;
     firma = `${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}-${b.tipo === 'casa' ? CF.categoria(b) + ':' + CF.objetivo(eco, b) : ''}-${b.tipo === 'colonia' ? firmaColonia(b.id) : ''}-${b.tipo === 'cuartel' ? firmaExp() : ''}`;
     let cuerpo = '';
     if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado">${textoObra(b.id, b.falta)}</div>${botonesPrioridad(b.prioridad)}`;
@@ -5067,7 +5075,7 @@ function pintarPanel() {
       if (TP.recursoEd(b)) cuerpo += `<div class="dato" id="ed-stock">${textoStock(b)}</div>`;
       if (MT.seGasta(b)) cuerpo += `<div class="dato" id="ed-desgaste">${textoDesgaste(b)}</div>`;
       if (d.produce) cuerpo += `<div class="dato">Produce <b>${prod.toFixed(1)} ${E.NOMBRE_RECURSO[d.produce.r].toLowerCase()}/min</b></div><div class="dato">Terreno <b>${Math.round(b.factor * 100)}%</b> · eficiencia <b>${Math.round(ef * 100)}%</b></div>`;
-      if (d.vivienda) cuerpo += `<div class="dato">Aloja <b>${d.vivienda * b.nivel}</b> ciudadanos</div>`;
+      if (d.vivienda) cuerpo += `<div class="dato">Aloja <b>${d.vivienda * b.nivel}</b> ciudadanos${b.tipo === 'casa' ? ` · <b>${b.nivel}</b> ${b.nivel > 1 ? 'familias (una por planta)' : 'familia'}${b.nivel >= E.nivelMax('casa', E.eraDe(eco)) && E.eraDe(eco) < 3 ? ' · la 4.ª planta llega con la Era del Vapor' : ''}` : ''}</div>`;
       if (E.lenaCasa(b) > 0) cuerpo += `<div class="dato" style="color:${E.sinLena(eco) ? '#ff9a80' : '#9cd8ff'}">❄ Invierno: gasta <b>${E.lenaCasa(b).toFixed(2)} madera/min</b> en leña${E.sinLena(eco) ? ' — ¡sin madera pasan frío!' : ''}</div>`;
       if (d.almacen) cuerpo += `<div class="dato">Almacena <b>+${d.almacen * b.nivel}</b> de cada recurso</div>`;
       if (b.vial !== undefined) cuerpo += `<div class="dato">Caminos <b style="color:${b.vial >= K.BONO_CONECTADO ? '#9fdc7a' : b.vial >= 1 ? '#ffcf9a' : '#ff8a70'}">${b.vial === K.CASTIGO_AISLADO ? 'sin calle al castillo (−50 %)' : b.vial >= K.BONO_CONECTADO ? 'conectado (+25 %)' : `atascado (${Math.round((b.vial - 1) * 100)} %)`}</b></div>`;
@@ -5180,7 +5188,7 @@ $('panel-ed').addEventListener('click', (e) => {
       break;
     }
     case 'mejorar':
-      if (b && b.nivel < E.NIVEL_MAX && E.pagar(eco, E.costeMejora(b.tipo, b.nivel))) { b.falta = E.materiales(E.costeMejora(b.tipo, b.nivel)); b.nivel++; b.obraTotal = b.obra = E.obraMejora(b.tipo, b.nivel); A.sonar('construir'); }
+      if (b && b.nivel < E.nivelMax(b.tipo, E.eraDe(eco)) && E.pagar(eco, E.costeMejora(b.tipo, b.nivel))) { b.falta = E.materiales(E.costeMejora(b.tipo, b.nivel)); b.nivel++; b.obraTotal = b.obra = E.obraMejora(b.tipo, b.nivel); A.sonar('construir'); }
       break;
     case 'entrenar': {
       const t = el.dataset.u as TipoU;
@@ -5494,7 +5502,8 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
   }
   const k = s / TS;
   const rehecho = esRehecho(b.tipo);
-  const final = rehecho ? spriteEdEra[b.tipo]![Math.min(4, Math.max(0, era - 1))] : b.tipo === 'casa' ? casaEra[Math.min(4, Math.max(0, era - 1))] : spriteEra[b.tipo as 'granja']?.[Math.min(4, Math.max(0, era - 1))] ?? spriteEd[b.tipo];
+  const iEra = Math.min(4, Math.max(0, era - 1)), pisos = b.tipo === 'casa' ? Math.min(4, Math.max(1, b.nivel)) : 1; // v0.99.53: casas de varias plantas
+  const final = pisos > 1 && casaPisos[iEra] ? casaPisos[iEra][pisos - 1] : rehecho ? spriteEdEra[b.tipo]![iEra] : b.tipo === 'casa' ? casaEra[Math.min(4, Math.max(0, era - 1))] : spriteEra[b.tipo as 'granja']?.[Math.min(4, Math.max(0, era - 1))] ?? spriteEd[b.tipo];
   const spr = b.obra > 0 && b.nivel === 1 ? andamio : final;
   if (spr === andamio && b.id >= 0 && alfa === 1) { // v0.99.1: el edificio se levanta desde el suelo por tramos, con el andamio delante
     const prog = b.despejar?.length ? 0 : Math.max(0, Math.min(1, 1 - b.obra / b.obraTotal)), tramos = Math.floor(prog * 8) / 8;
@@ -5529,7 +5538,7 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
   ctx.drawImage(spr, Math.round(x), Math.round(y + 2 * s - ED_H * k), Math.round(32 * k), Math.round(ED_H * k));
   if (!rehecho && spr !== andamio && b.tipo !== 'casa' && !(ME.tieneMejoraEra(b.tipo)) && ANTIGUOS.has(b.tipo)) decoEra(x, y + 2 * s - ED_H * k, k, era);
   ctx.globalAlpha = 1;
-  const bo = rehecho ? bocaEra[b.tipo]![Math.min(4, Math.max(0, era - 1))] : null;
+  const bo = pisos > 1 && bocaCasaPisos[iEra] ? bocaCasaPisos[iEra][pisos - 1] : rehecho ? bocaEra[b.tipo]![iEra] : null;
   const ch = rehecho ? (bo ? [bo[0], bo[1], era >= 4 ? '#8a8680' : '#d9d3c9'] as const : null) : CHIMENEA[b.tipo];
   if (ch && alfa === 1 && b.obra <= 0) humo(x + ch[0] * k, y + 2 * s - ED_H * k + ch[1] * k, k, b.id, ch[2]);
   if (!rehecho && era >= 5 && alfa === 1 && b.obra <= 0 && spr !== andamio) { // v0.58: en la Era del Éter todo suelta vapor por su tubería de cobre

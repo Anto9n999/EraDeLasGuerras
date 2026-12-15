@@ -3,7 +3,7 @@
 // Este árbol es lógica pura (los iconos y el dibujo, en main.ts); el test comprueba que no falta ni sobra ninguno.
 import type { TipoEd } from './economia';
 
-export interface Sub { id: string; nombre: string; desc: string; eds: TipoEd[]; /** acción especial en vez de edificios */ herramienta?: 'muros' | 'caminos' }
+export interface Sub { id: string; nombre: string; desc: string; eds: TipoEd[]; /** acción especial en vez de edificios */ herramienta?: 'muros' | 'caminos' | 'rampas' }
 export interface Apartado { id: string; nombre: string; icono: string; desc: string; subs: Sub[] }
 
 export const APARTADOS: Apartado[] = [
@@ -29,6 +29,7 @@ export const APARTADOS: Apartado[] = [
     { id: 'comercio', nombre: 'Comercio', desc: 'Compra, venta y oro.', eds: ['mercado', 'banco', 'puerto'] },
     { id: 'transporte', nombre: 'Transporte', desc: 'Carros, trenes y estaciones.', eds: ['cochera', 'estacion'] },
     { id: 'caminos', nombre: 'Calles y caminos', desc: 'Todo edificio necesita una calle que llegue al castillo.', eds: [], herramienta: 'caminos' },
+    { id: 'rampas', nombre: 'Rampas', desc: 'Talla una rampa en un acantilado para subir y bajar sin rodear.', eds: [], herramienta: 'rampas' },
     { id: 'colonias', nombre: 'Colonias', desc: 'Ciudades hijas y puestos lejos de tu territorio.', eds: ['colonia', 'puesto'] },
   ] },
   { id: 'servicios', nombre: 'Servicios', icono: '🚒', desc: 'Bomberos, guardia y hospital.', subs: [

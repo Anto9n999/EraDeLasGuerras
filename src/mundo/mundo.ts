@@ -726,6 +726,7 @@ export function trozo(cx: number, cy: number): Trozo {
   let t = trozos.get(k);
   if (t) return t;
   t = calcularTrozo(cx, cy);
+  if (rampas.size) aplicarRampas(t);
   if (trozos.size > 6000) trozos.delete(trozos.keys().next().value!);
   trozos.set(k, t);
   return t;
@@ -1002,4 +1003,60 @@ export function escaleraEn(x: number, y: number) {
   x = Math.floor(x); y = Math.floor(y);
   if (fuera(x, y)) return 0;
   return trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).esc[(y % CHUNK) * CHUNK + (x % CHUNK)];
+}
+
+// ---------------- Rampas hechas por el jugador (v0.99.53) ----------------
+/** Casilla de acantilado → dirección de bajada (1 N, 2 E, 3 S, 4 O), como las rampas naturales. */
+const rampas = new Map<number, number>();
+export const COSTE_RAMPA = { madera: 40, piedra: 60 };
+function aplicarRampas(t: Trozo) {
+  for (const [k, d] of rampas) {
+    const [x, y] = deClaveXY(k);
+    if (Math.floor(x / CHUNK) !== t.cx || Math.floor(y / CHUNK) !== t.cy) continue;
+    const o = (((y % CHUNK) + CHUNK) % CHUNK) * CHUNK + (((x % CHUNK) + CHUNK) % CHUNK);
+    t.tipos[o] = T.ESCALERA; t.esc[o] = d;
+  }
+}
+const andable = (x: number, y: number) => VELOCIDAD[tipoEn(x, y)] > 0 && !esAgua(tipoEn(x, y));
+/** ¿Se puede hacer una rampa en esta casilla de acantilado? Devuelve las casillas que ocupa y la dirección, o el motivo. */
+export function rampaPosible(x: number, y: number): { celdas: [number, number][]; d: number } | string {
+  x = Math.floor(x); y = Math.floor(y);
+  if (fuera(x, y)) return 'Fuera del mundo.';
+  const t = tipoEn(x, y);
+  if (t === T.ESCALERA) return 'Ya hay una rampa.';
+  if (t !== T.ACANTILADO) return 'Las rampas van en un acantilado (el borde de roca entre dos alturas).';
+  let f = formaEn(x, y), cx = x, cy = y;
+  if (f === LADO.S2) { cy = y + 1; f = formaEn(cx, cy); } // fila de arriba de una pared sur: la rampa empieza abajo
+  const ort = f & 15, d = ort === 1 ? 0 : ort === 2 ? 1 : ort === 4 ? 2 : ort === 8 ? 3 : -1;
+  if (d < 0) return 'Aquí el acantilado hace esquina: busca un tramo recto.';
+  const [dx, dy] = VEC[d];
+  const celdas: [number, number][] = [[cx, cy]];
+  let ax = cx - dx, ay = cy - dy;
+  if (d === 2 && formaEn(ax, ay) === LADO.S2) { celdas.push([ax, ay]); ax -= dx; ay -= dy; } // pared sur de 2 casillas
+  if (!andable(cx + dx, cy + dy)) return 'Abajo no se puede andar (agua o más roca).';
+  if (!andable(ax, ay) || nivelEn(ax, ay) !== nivelEn(cx, cy)) return 'Arriba no se puede andar.';
+  return { celdas, d: d + 1 };
+}
+/** Hace la rampa (sin cobrar: eso lo hace el juego). */
+export function hacerRampa(x: number, y: number): boolean {
+  const r = rampaPosible(x, y);
+  if (typeof r === 'string') return false;
+  for (const [cx, cy] of r.celdas) {
+    rampas.set(claveCasilla(cx, cy), r.d);
+    const t = trozos.get(claveChunk(Math.floor(cx / CHUNK), Math.floor(cy / CHUNK)));
+    if (t) aplicarRampas(t);
+    porRedibujar.push([cx, cy]);
+  }
+  return true;
+}
+export const rampasLista = () => [...rampas.entries()];
+export function cargarRampas(l: [number, number][] | undefined) {
+  for (const k of rampas.keys()) { // los trozos con rampas viejas se vuelven a calcular
+    const [x, y] = deClaveXY(k);
+    trozos.delete(claveChunk(Math.floor(x / CHUNK), Math.floor(y / CHUNK)));
+    porRedibujar.push([x, y]);
+  }
+  rampas.clear();
+  for (const [k, d] of l ?? []) { rampas.set(k, d); porRedibujar.push(deClaveXY(k)); }
+  for (const t of trozos.values()) aplicarRampas(t);
 }

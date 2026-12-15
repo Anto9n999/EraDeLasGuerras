@@ -111,3 +111,11 @@ describe('invierno: las casas piden madera (v1.9)', () => {
     expect(E.lenaInvierno(eco)).toBe(0);
   });
 });
+
+describe('casas de varias plantas (v0.99.53)', () => {
+  it('una familia por planta; la cuarta planta llega con la Era del Vapor', () => {
+    expect(E.nivelMax('casa', 1)).toBe(3);
+    expect(E.nivelMax('casa', 3)).toBe(4);
+    expect(E.nivelMax('granja', 5)).toBe(3);
+  });
+});
