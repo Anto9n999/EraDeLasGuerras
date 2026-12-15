@@ -101,6 +101,7 @@ import * as AS from './juego/asedio';
 import * as AX from './juego/arsenal';
 import * as MZ from './juego/mazmorras';
 import * as ED from './juego/edictos';
+import * as LE from './juego/legendarios';
 import * as MCO from './juego/menuConstruir';
 import { buscarRuta } from './juego/ruta';
 import * as BL from './juego/balance';
@@ -2315,6 +2316,7 @@ function cicloNoche(dt: number) {
       estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'horda', horda: true, nocturno: true, x, y, vida: C.DEFU[t].vida * (lunaHoy ? NC.VIDA_LUNA : 1), cd: 0, flip: false, paso: 0, golpe: 0, ...(t === 'bruma' && !lechuzaHoy ? { fd: NC.ESQUIVA_BRUMA } : {}) } as C.Unidad);
       if (t !== 'polilla') verNoc(t); total++;
     }
+    sacarGuardianes();
     if (lunaHoy) {
       const h = estado.mil.horda; h.proxima = Math.min(h.proxima, 30); h.oleada += 2;
       avisar(`🔴 ¡LUNA ROJA! Esta noche salen ${total} criaturas más fuertes de lo normal y una horda llega en 30 s. Si abates a la mayoría, al amanecer el pueblo te premia con oro y esquirlas de luna.`, 'mal'); A.sonar('horda');
@@ -2325,6 +2327,7 @@ function cicloNoche(dt: number) {
     let n2 = 0;
     const idsLuna = new Set(lunaIds), lunaVivas = estado.mil.unidades.filter((u) => idsLuna.has(u.id) && u.vida > 0).length; // v0.99.26: las que siguen vivas al amanecer
     for (const u of estado.mil.unidades) if (u.nocturno && u.vida > 0) { u.vida = 0; u.fuera = true; n2++; }
+    for (const u of estado.mil.unidades) if (u.legendario && u.vida > 0) { u.vida = 0; u.fuera = true; } // v0.99.27: los guardianes vuelven a la ciudadela
     for (const u of estado.mil.unidades) if (u.tipo === 'guardia') delete u.fa; // se pasa el efecto de la Sangre de toro
     if (apagadasHoy.size) avisar(`🔥 Al amanecer se reparan ${apagadasHoy.size} farola${apagadasHoy.size > 1 ? 's' : ''} quemada${apagadasHoy.size > 1 ? 's' : ''}.`, '');
     apagadasHoy.clear(); lucesC = null; avisoPolilla = false; lechuzaHoy = false;
@@ -2341,6 +2344,36 @@ function cicloNoche(dt: number) {
 }
 /** v0.99.26: ¿es noche de luna roja? y qué criaturas salieron (para el premio) */
 let lunaHoy = false, lunaIds: number[] = [];
+/** v0.99.27: los guardianes legendarios salen del castillo al caer la noche. */
+function sacarGuardianes() {
+  const c = estado.ciudad, lista = (estado.noche.guardianes ?? []).filter(LE.esGuardian);
+  if (!c || !lista.length) return;
+  lista.forEach((t, i) => {
+    if (estado.mil.unidades.some((u) => u.tipo === t && u.vida > 0)) return;
+    const a = (i / lista.length) * Math.PI * 2, x = c.x + Math.cos(a) * 3, y = c.y + 2 + Math.sin(a) * 2;
+    estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'rey', legendario: true, x, y, vida: C.DEFU[t].vida, cd: 0, flip: false, paso: 0, golpe: 0, orden: { x, y } } as C.Unidad);
+  });
+  avisar(`✨ Tus guardianes legendarios salen de la ciudadela a velar la noche: ${lista.map((t) => LE.GUARDIANES[t].nombre).join(', ')}.`, 'bien');
+}
+/** v0.99.27: ¿hay un Farolero eterno cerca? (su luz espanta como una farola) */
+function faroleroCerca(x: number, y: number) { for (const u of estado.mil.unidades) if (u.tipo === 'farolero_eterno' && u.vida > 0 && Math.hypot(u.x - x, u.y - y) < 4) return true; return false; }
+/** v0.99.27: progreso del bestiario completo (para las mejoras permanentes). */
+function progresoBestiario(): LE.Progreso {
+  const cuevaTotal = CU.IDS_CRIATURAS.length, cueva = CU.IDS_CRIATURAS.filter((t) => DS.sabe(estado.descubierto, IX.claveCriatura(t))).length;
+  const temas = new Set(Object.keys(estado.mazmorras.vencidas).map((k) => MZ.mazmorraPorClave(k, M.tipoEn, M.BASE / 2)?.tema).filter(Boolean));
+  return { clanes: HO.clanesCompletos(estado.cronica), noc: (estado.noche.abatidos ?? []).length, nocTotal: NC.ORDEN_NOC.length, cueva, cuevaTotal, jefes: temas.size };
+}
+let bestiarioCache: { t: number; b: LE.Bonos } | null = null;
+function bonosBestiario(): LE.Bonos { const t = performance.now(); if (!bestiarioCache || t - bestiarioCache.t > 5000) bestiarioCache = { t, b: LE.bonos(progresoBestiario()) }; return bestiarioCache.b; }
+function legendariosHtml() {
+  const n = estado.noche, tiene = n.guardianes ?? [], esq = n.esquirlas ?? 0;
+  const g = LE.ORDEN_GUARDIANES.map((t) => { const d = LE.GUARDIANES[t], si = tiene.includes(t), no = si ? null : LE.motivoNoReclutar(tiene, t, esq); const sp = spriteU[t]?.[0];
+    return `<button class="tropa ${si ? '' : no ? 'bloq' : ''}" data-rey="guardian" data-v="${t}" data-test="guardian-${t}" ${si || no ? 'disabled' : ''}>${sp ? `<img src="${sp.toDataURL()}" alt="">` : ''}<span><b>${si ? '✓ ' : ''}${d.icono} ${d.nombre}</b><small>${d.desc} ${d.vida} vida · ${d.ataque} ataque.</small><small>${si ? 'Vela por tu ciudad cada noche' : no ?? `Reclutar · ${d.esquirlas} esquirla${d.esquirlas > 1 ? 's' : ''}`}</small></span></button>`; }).join('');
+  const p = progresoBestiario(), bb = LE.bonos(p);
+  const hs = LE.hitos(p).map((h) => `<div class="dato">${h.hecho ? '✅' : '⬜'} <b>${h.nombre}</b> · ${h.prog} · <small>${h.premio}</small></div>`).join('');
+  return `<h3 class="tec-titulo">✨ Guardianes legendarios · 🔴 ${esq} esquirla${esq === 1 ? '' : 's'} de luna</h3><p class="sub">Se ganan esquirlas sobreviviendo a las noches de luna roja (cada 10 días). Cada guardián se recluta una vez: sale a defender la ciudad todas las noches y, si cae, vuelve la siguiente.</p><div class="tropas">${g}</div>
+    <h3 class="tec-titulo">📖 Bestiario completo · mejoras permanentes</h3>${hs}<p class="sub">Ahora mismo: +${Math.round(bb.ataque * 100)} % ataque · +${Math.round(bb.prod * 100)} % producción · +${Math.round(bb.oro * 100)} % oro · +${bb.animo} ánimo.</p>`;
+}
 function verNoc(t: NC.TipoNoc) { if (!estado.noche.vistos.includes(t)) { estado.noche.vistos.push(t); firmaArbol = ''; } }
 function prepararPocima(p: NC.IdPocima) {
   const d = NC.POCIMAS[p];
@@ -2581,6 +2614,7 @@ function pintarRey() {
     <div class="progreso"><div style="width:${nv < H.NIVEL_MAX ? Math.round(((r.xp - ant) / Math.max(1, sig - ant)) * 100) : 100}%"></div></div>
     <div class="fila"><button data-rey="arbol" class="${HL.puntosLibres(eco, nv) > 0 ? 'primario' : ''}">⭐ Habilidades del Rey${HL.puntosLibres(eco, nv) > 0 ? ` · ${HL.puntosLibres(eco, nv)} punto(s) por gastar` : ''}</button></div>
     ${edictosHtml()}
+    ${legendariosHtml()}
     <p class="sub">Ganas experiencia venciendo enemigos. ${nv >= H.GRITO.nivel ? 'Pulsa <kbd>T</kbd> para el grito de guerra (+30 % de ataque 12 s).' : `A nivel ${H.GRITO.nivel} aprendes el grito de guerra (T).`} Si el Rey cae, reina su heredero con el 80 % de la experiencia.</p>
     <h3 class="tec-titulo">Linaje</h3>
     <div class="regalo"><input type="text" maxlength="16" id="rey-nombre" value="${esc(r.linaje.nombre)}" placeholder="Nombre" data-test="rey-nombre" /><input type="text" maxlength="16" id="rey-dinastia" value="${esc(r.linaje.dinastia)}" placeholder="Dinastía" /><button class="mini" data-rey="linaje" data-test="rey-linaje">Cambiar</button></div>
@@ -2644,6 +2678,14 @@ $('dlg-rey').addEventListener('click', (e) => {
   if (!b || b.disabled) return;
   const r = estado.reino, que = b.dataset.rey!, v = b.dataset.v ?? '';
   if (que === 'arbol') { cerrarRey(); abrirArbol('hab'); return; }
+  if (que === 'guardian') {
+    const t = v as LE.TipoGuardian, n = estado.noche, no = LE.motivoNoReclutar(n.guardianes ?? [], t, n.esquirlas ?? 0);
+    if (no) return avisar(no, 'mal');
+    n.esquirlas = (n.esquirlas ?? 0) - LE.GUARDIANES[t].esquirlas; (n.guardianes ??= []).push(t); A.sonar('victoria');
+    avisar(`✨ ${LE.GUARDIANES[t].nombre} jura defender tu ciudad. Saldrá cada noche desde la ciudadela.`, 'bien');
+    if (esNocheAhora()) sacarGuardianes();
+    guardar(); abrirRey(); return;
+  }
   if (que === 'edicto' || que === 'derogar') {
     const id = v as ED.IdEdicto, d = ED.def(id), era = E.eraDe(estado.eco);
     if (que === 'derogar') { ED.derogar(estado.edictos, id); avisar(`📜 Derogas el edicto «${d.nombre}».`, ''); }
@@ -3576,6 +3618,7 @@ function jugoCombate(antes: Map<number, Unidad>, reyAntes: number, delRey = fals
     if (vivos.has(id)) continue;
     if (a.fuera) continue; // v0.99.8: no murió: saqueó y huyó, o aterrizó su transporte
     if (a.var !== undefined && a.bando === 'horda') vencidoDeClan(a);
+    if (a.nocturno && a.bando === 'horda' && (NC.ORDEN_NOC as string[]).includes(a.tipo)) { const ab = (estado.noche.abatidos ??= []); if (!ab.includes(a.tipo)) { ab.push(a.tipo); bestiarioCache = null; avisar(`📖 Primera vez que abates ${NC.NOCTURNOS[a.tipo as NC.TipoNoc].nombre.toLowerCase()} (${ab.length}/${NC.ORDEN_NOC.length} criaturas de la noche).`, 'bien'); } }
     if (!visto(a.x, a.y)) continue;
     const enemigo = a.bando !== 'rey';
     JG.estallido(a.x, a.y - 0.4, 16, enemigo ? [...JG.COLOR.polvo, ...JG.COLOR.sangre] : JG.COLOR.polvo, 4.5, { g: 4, vida: 0.7, t: 0.2 });
@@ -6292,7 +6335,7 @@ function actualizarCombate(dt: number) {
     miasma: miasmaRey(),
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
     bonoCaptura: B.bonoDomador(eco) + HL.captura(eco) + GA.ef(eco, 'captura'), antiaereo: TC.antiaereo(eco), trepaExtra: TC.trepaExtra(eco), // v0.99.10
-    noche: (climaForzado.luz ?? CL.luzDe(Date.now())) < 0.35, iluminado: lucesCiudad().ilum, farolas: farolasEncendidas(), // v0.99.11 / v0.99.19
+    noche: (climaForzado.luz ?? CL.luzDe(Date.now())) < 0.35, iluminado: (x: number, y: number) => lucesCiudad().ilum(x, y) || faroleroCerca(x, y), farolas: farolasEncendidas(), // v0.99.11 / v0.99.19
     arsenal: { ataque: (o, b) => AX.multAtaque(eco, o, b), recibe: (t) => AX.multRecibido(eco, t), vel: AX.multVel(eco) }, // v0.99.21
     bonoAtaque: E.bonoAtaque(eco) * (FL.activo(estado.efectos, 'fuerza', Date.now()) ? FL.MULT.fuerza : 1) * (H.heroeActivo(estado.reino, 'general', Date.now()) ? 1.15 : 1) * (gritoHasta > Date.now() ? 1 + H.GRITO.bono : 1),
     cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 2.5 } : null, // v0.99.7: salen por la puerta (el cuartel es sólido)
@@ -6891,6 +6934,7 @@ function dibujarUnidad(u: Unidad) {
     ctx.fillRect(x - 2 * dpr, y - 2 * dpr, 4 * dpr, 4 * dpr);
     return;
   }
+  if (u.legendario) { const g = ctx.createRadialGradient(x, y - s * 0.4, 0, x, y - s * 0.4, s * 1.1), al = 0.35 + Math.sin(performance.now() / 300 + u.id) * 0.1; g.addColorStop(0, `rgba(190,220,255,${al.toFixed(2)})`); g.addColorStop(1, 'rgba(190,220,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - s * 1.1, y - s * 1.5, s * 2.2, s * 2.2); } // v0.99.27: halo de guardián legendario
   const vh = HO.variante(u.var); // v0.99.4: enemigo de un clan de la horda
   const esc = (u.tipo === 'jefe' ? 1.5 : (ESCALA_BESTIA[u.tipo] ?? 1)) * (vh?.papel.escala ?? 1);
   const k = (s / TS) * esc;
@@ -8782,6 +8826,7 @@ function vidaSocial(dt: number) {
   eco.consumoMult = SO.suma(so, 'consumo');
   eco.ataqueMult = SO.suma(so, 'ataque');
   eco.prodMult = (eco.prodMult ?? 1) * (1 + SO.suma(so, 'prod'));
+  { const bb = bonosBestiario(); eco.oroMult += bb.oro; eco.ataqueMult += bb.ataque; eco.prodMult *= 1 + bb.prod; eco.ajusteAnimo += bb.animo; } // v0.99.27: bestiario completo
   { const fe = ED.efectos(estado.edictos); eco.oroMult += fe.oro; eco.comidaMult += fe.comida; eco.consumoMult += fe.consumo; eco.ataqueMult += fe.ataque; eco.prodMult *= 1 + fe.prod; eco.ajusteAnimo += fe.animo; } // v0.99.25: edictos del Rey
   { const m = SO.tickMisioneros(so, estado.imperios, paso, Math.random); if (m) avisar(m, ''); }
   tickPueblo(paso);

@@ -37,7 +37,7 @@ export function incursion(dia: number): Partial<Record<TipoNoc, number>> {
 }
 
 // ---------------- impostores (cambiapieles entre los colonos) ----------------
-export interface Noche { impostores: number; elixir: number; vistos: string[]; cazados: number; victimas: number; pobAyer: number; ultimaNoche: number; /** v0.99.19: dosis de cada pócima */ pocimas: Partial<Record<IdPocima, number>>; /** v0.99.26: lunas rojas superadas y esquirlas de luna ganadas */ lunas?: number; esquirlas?: number }
+export interface Noche { impostores: number; elixir: number; vistos: string[]; cazados: number; victimas: number; pobAyer: number; ultimaNoche: number; /** v0.99.19: dosis de cada pócima */ pocimas: Partial<Record<IdPocima, number>>; /** v0.99.26: lunas rojas superadas y esquirlas de luna ganadas */ lunas?: number; esquirlas?: number; /** v0.99.27: guardianes legendarios reclutados y tipos nocturnos abatidos */ guardianes?: string[]; abatidos?: string[] }
 export const nuevaNoche = (): Noche => ({ impostores: 0, elixir: 0, vistos: [], cazados: 0, victimas: 0, pobAyer: 0, ultimaNoche: 0, pocimas: {} });
 export const normalizar = (n?: Partial<Noche> | null): Noche => ({ ...nuevaNoche(), ...(n ?? {}), pocimas: { ...(n?.pocimas ?? {}) } });
 

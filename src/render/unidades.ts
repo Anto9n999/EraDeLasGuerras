@@ -540,6 +540,30 @@ function crearTropasNuevas() {
   R(ctx, '#2a1c14', 5, 0, 5, 9); R(ctx, '#f0c8a0', 6, 1, 3, 2); R(ctx, '#e8e0d0', 5, 0, 5, 1); R(ctx, '#e8e0d0', 6, 3, 3, 5);
   R(ctx, '#e8e8f0', 10, 1, 1, 7); R(ctx, '#c8901c', 4, 9, 7, 2);
   spriteU.jinete_dunas = [c, subir(c)];
+  crearGuardianes();
+}
+/** v0.99.27: guardianes legendarios: armaduras plateadas con brillo lunar (y un dragón plateado). */
+function crearGuardianes() {
+  const G: [TipoU, string, string, string, string, Arma][] = [
+    ['vigia_lunar', '#b8c8e8', '#e8f0ff', '#6a7ab0', '#4a5a90', 'arco'],
+    ['centinela_hierro', '#6a7078', '#9aa2ac', '#5a6068', '#3a4048', 'escudo'],
+    ['cazadora_sombras', '#3a2a5a', '#6a5a9a', '#2a2a4a', '#1a1a34', 'espada'],
+    ['farolero_eterno', '#c8a24a', '#f2d070', '#5a4a3a', '#3a2e24', 'farol'],
+  ];
+  for (const [t, H, h, C, c, arma] of G) {
+    const sp = conArma(arte(SOLDADO, { ...P_BASE, H, h, C, c }), (ctx) => { dibArma(ctx, arma); R(ctx, '#bfe4ff', 7, 0, 2, 1); R(ctx, '#ffffff', 2, 3, 1, 1); });
+    spriteU[t] = [sp, subir(sp)];
+  }
+  // dragón de la luna: el dragón de siempre, en plata y azul
+  const base = spriteU.dragon?.[0];
+  if (base) {
+    const d = document.createElement('canvas'); d.width = base.width; d.height = base.height;
+    const g = d.getContext('2d')!; g.drawImage(base, 0, 0);
+    const im = g.getImageData(0, 0, d.width, d.height);
+    for (let i = 0; i < im.data.length; i += 4) { if (!im.data[i + 3]) continue; const l = (im.data[i] * 0.3 + im.data[i + 1] * 0.59 + im.data[i + 2] * 0.11); im.data[i] = Math.min(255, l * 0.8 + 30); im.data[i + 1] = Math.min(255, l * 0.9 + 40); im.data[i + 2] = Math.min(255, l * 1.1 + 70); }
+    g.putImageData(im, 0, 0);
+    spriteU.dragon_luna = [d, subir(d)];
+  }
 }
 
 // ---------------- Bestias (fase 5) ----------------

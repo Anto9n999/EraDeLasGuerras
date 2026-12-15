@@ -6,6 +6,7 @@ import * as NC from './nocturnos';
 import { factorSuministro } from './suministros';
 import { azar, T, esVado, ALCANCE_MESETA, ANCHO_VIEJO } from '../mundo/mundo';
 import * as AS2 from './arsenal';
+import * as LE2 from './legendarios';
 import type { Coste, Recurso } from './economia';
 import * as B from './bestias';
 import * as HO from './hordas';
@@ -26,7 +27,7 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | 'salamandra_ceniza' | 'polilla_arcana' | 'cangrejo_cristal' | 'cieno_brea' | 'rata_chatarra'
   | 'marino_bastion' | 'canonero_bastion' | 'capitan_bastion' | 'naufrago' | 'espectro_cripta' | 'golem_coral' | 'guardian_cripta'
   | 'pirata_tierra' | 'capitan_pirata' | 'cangrejo_titan' | 'fragata_pirata'
-  | AS2.TipoNuevo; // v0.99.21: tropas nuevas (arsenal.ts)
+  | AS2.TipoNuevo | LE2.TipoGuardian; // v0.99.21: tropas nuevas (arsenal.ts)
 export type Bando = 'rey' | 'horda' | 'salvaje';
 export interface DefU {
   nombre: string; desc: string; vida: number; ataque: number; alcance: number; vel: number; cd: number;
@@ -153,6 +154,7 @@ export const DEFU: Record<TipoU, DefU> = {
   globo_saurio: { nombre: 'Globo saurio', desc: 'Globo de piel de saurio: cruza murallas y fosos y suelta tropas dentro de la ciudad. Derríbalo antes.', vida: 70, ataque: 0, alcance: 0, vel: 2.4, cd: 9, vuela: true },
   aeronave_saurio: { nombre: 'Aeronave saurio', desc: 'Transporte de vapor con seis guerreros dentro. Derríbala con torres y tiradores antes de que aterrice.', vida: 180, ataque: 0, alcance: 0, vel: 2.9, cd: 9, vuela: true, era: 3 },
   ...AS2.TROPAS_NUEVAS, // v0.99.21
+  ...LE2.GUARDIANES, // v0.99.27
 };
 export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'arquero', 'lagarto_explorador', 'jinete', 'caballeria_raptor', 'triceratops_carga', 'ingeniero', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon', ...AS2.ORDEN_NUEVAS];
 /** Enemigos posibles en una horda según la era del jugador (se van sumando). */
@@ -219,7 +221,7 @@ export interface Unidad {
   /** v0.40 órdenes tácticas (solo tropas del Rey): punto que defienden y enemigo al que van a por él. */
   orden?: { x: number; y: number };
   /** v0.99.12: monstruo de la noche (se esconde al amanecer) y guardia de un Cuerpo de guardia (id del edificio) */
-  nocturno?: boolean; guardiaDe?: number;
+  nocturno?: boolean; guardiaDe?: number; /** v0.99.27: guardián legendario (sale de noche, vuelve al amanecer) */ legendario?: boolean;
   foco?: number;
   /** v0.41: enemigos vencidos por esta tropa (sube de rango: Recluta → Veterana → Élite → Heroica). */
   xp?: number;
