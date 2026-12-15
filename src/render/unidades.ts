@@ -457,6 +457,58 @@ export function crearUnidades() {
     ['dirigible', dirigible], ['dragon', dragon], ['bruto', bruto], ['chaman', chaman], ['varano', varano], ['wyvern', wyvern]] as [TipoU, HTMLCanvasElement][])
     spriteU[t] = [sp, subir(sp)];
   spriteU.kraken = [kraken, krakenFr(1)]; spriteU.leviatan = [leviatan, leviatanFr(1)]; spriteU.dragon_ancestral = [dragonAncestral, dragonAncestral2]; // v0.99.38
+  // v0.99.42: gólems redibujados: cuerpo encorvado con hombros enormes, brazos largos y puños, 2 fotogramas al andar
+  type PalG = { o: string; f: string; l: string; s: string; ojo: string };
+  const golemFr = (p: PalG, fr: number, deco: (ctx: CanvasRenderingContext2D, fr: number) => void) => {
+    const { c, ctx } = lienzo(24, 25), a = fr ? 1 : 0, b = fr ? 0 : 1;
+    const cajas: [number, number, number, number][] = [
+      [7, 16 + a, 4, 7 - a], [13, 16 + b, 4, 7 - b], // piernas
+      [6, 22, 6, 2], [12, 22, 6, 2], // pies
+      [6, 7, 12, 9], [8, 14, 8, 3], // torso y cintura
+      [2, 4, 8, 6], [14, 4, 8, 6], // hombros
+      [1, 9 + a, 3, 7], [20, 9 + b, 3, 7], // brazos (separados del cuerpo)
+      [0, 15 + a, 5, 5], [19, 15 + b, 5, 5], // puños
+      [9, 2, 6, 5], // cabeza hundida entre los hombros
+    ];
+    for (const [x, y, w, h] of cajas) R(ctx, p.o, x - 1, y - 1, w + 2, h + 2);
+    for (const [x, y, w, h] of cajas) { R(ctx, p.f, x, y, w, h); R(ctx, p.l, x, y, w, 1); R(ctx, p.s, x, y + h - 1, w, 1); R(ctx, p.s, x + w - 1, y + 1, 1, h - 1); }
+    R(ctx, p.o, 10, 4, 4, 2); R(ctx, p.ojo, 10, 4, 1, 1); R(ctx, p.ojo, 13, 4, 1, 1); // ceño y ojos
+    R(ctx, p.s, 8, 11, 8, 1); R(ctx, p.o, 11, 17, 2, 1); // pecho y entrepierna
+    R(ctx, p.o, 0, 18 + a, 5, 1); R(ctx, p.o, 19, 18 + b, 5, 1); // nudillos
+    ctx.save(); ctx.translate(1, 0);
+    deco(ctx, fr); ctx.restore();
+    return c;
+  };
+  const golemLatonFr = (fr: number) => golemFr({ o: '#2a1c14', f: '#b07a2a', l: '#e0b050', s: '#7a5018', ojo: '#ffe08a' }, fr, (k) => {
+    R(k, '#2a1c14', 8, 9, 6, 5); R(k, '#ff9a3c', 9, 10, 4, 3); R(k, '#ffe08a', 10, 11, 2, 1); // caldera encendida
+    for (const [x, y] of [[3, 6], [7, 6], [14, 6], [18, 6], [6, 15], [15, 15]]) R(k, '#f2d080', x, y, 1, 1); // remaches
+    R(k, '#2a1c14', 15, 0, 3, 6); R(k, '#4a4a52', 16, 1, 1, 5); R(k, 'rgba(220,220,220,0.7)', 16, 0, 2, 1); // chimenea
+    engranajePeq(k, 4, 8);
+  });
+  const golemCoralFr = (fr: number) => golemFr({ o: '#4a0e1e', f: '#e0705a', l: '#ffa890', s: '#a84040', ojo: '#7ae8ff' }, fr, (k, f) => {
+    for (const [x, h] of [[3, 4], [6, 3], [15, 3], [18, 5]] as [number, number][]) { R(k, '#ffb8a8', x, 5 - h, 1, h); R(k, '#ffb8a8', x - 1, 4 - h + (x % 2), 1, 1); R(k, '#ffb8a8', x + 1, 3 - h + 1, 1, 1); } // ramas de coral
+    for (const [x, y] of [[7, 9], [12, 13], [9, 15], [2, 12], [18, 13]]) { R(k, '#f0e8d0', x, y, 2, 1); R(k, '#8a7a6a', x, y + 1, 2, 1); } // percebes
+    R(k, '#3a8a7a', 14, 8 + f, 1, 4); R(k, '#3a8a7a', 6, 13, 1, 3); // algas
+  });
+  const golemCristalFr = (fr: number) => golemFr({ o: '#1a2638', f: '#6ab8e0', l: '#d0f2ff', s: '#3a7aa8', ojo: '#ffffff' }, fr, (k) => {
+    for (const [x, h] of [[2, 4], [5, 6], [15, 5], [18, 3]] as [number, number][]) { R(k, '#1a2638', x - 1, 5 - h, 3, h); R(k, '#a8e4ff', x, 5 - h, 1, h); R(k, '#ffffff', x, 5 - h, 1, 1); } // esquirlas
+    R(k, '#1a2638', 9, 9, 4, 4); R(k, '#bfa8ff', 10, 10, 2, 2); R(k, '#ffffff', 10, 10, 1, 1); // núcleo arcano
+    R(k, '#d0f2ff', 6, 8, 1, 6); R(k, '#d0f2ff', 15, 12, 1, 3); // facetas
+  });
+  spriteU.golem_laton = [golemLatonFr(0), golemLatonFr(1)];
+  spriteU.golem_coral = [golemCoralFr(0), golemCoralFr(1)];
+  spriteU.golem_cristal = [golemCristalFr(0), golemCristalFr(1)];
+  // v0.99.42: lamesombras (sombra con zarcillos que se arrastran), rata de chatarra y salamandra de ceniza con el generador
+  const lameFr = (fr: number) => { const { c, ctx } = lienzo(18, 12);
+    ctx.fillStyle = '#0c0a14'; ctx.beginPath(); ctx.ellipse(9, 7, 8, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2a1e3e'; ctx.beginPath(); ctx.ellipse(9, 6, 6, 3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#3e2e58'; ctx.beginPath(); ctx.ellipse(8, 5, 3, 1.5, 0, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 5; i++) { const x = 2 + i * 3 + (fr ? 1 : 0), l = 2 + ((i + fr) % 2); R(ctx, '#0c0a14', x, 10, 1, l); R(ctx, '#0c0a14', x + (i % 2 ? 1 : -1), 10 + l - 1, 1, 1); } // zarcillos
+    R(ctx, '#0c0a14', 13, 3, 4, 2); R(ctx, '#e8e0f0', 14, 5, 1, 1); R(ctx, '#e8e0f0', 16, 5, 1, 1); // boca con colmillos
+    R(ctx, '#f2f06a', 10, 4, 2, 1); R(ctx, '#f2f06a', 13, 4, 1, 1); R(ctx, '#ffffff', 10, 4, 1, 1); return c; };
+  spriteU.lamesombras = [lameFr(0), lameFr(1)];
+  spriteU.rata_chatarra = dosFotogramas({ f: 'cuad', w: 20, h: 12, c1: '#6a6a72', c2: '#9a9aa2', c3: '#ff3a2a', largo: 9, alto: 4, patas: 2, cab: 4, hocico: 3, cuello: 0, cola: 8, r: ['orejas', 'ojo-grande', 'cola-curva', 'pelaje'] }).map((cv) => { const k = cv.getContext('2d')!; R(k, '#c8963a', 8, 5, 3, 1); R(k, '#4a4a52', 6, 4, 1, 1); R(k, '#c8963a', 11, 4, 1, 1); return cv; }) as [HTMLCanvasElement, HTMLCanvasElement];
+  spriteU.salamandra_ceniza = dosFotogramas({ f: 'cuad', w: 26, h: 12, c1: '#3a2a26', c2: '#ff7a2a', c3: '#ffd04a', largo: 12, alto: 4, patas: 2, cab: 4, hocico: 3, cuello: 0, cola: 10, r: ['llamas', 'cola-larga', 'ojo-grande'] });
   // v0.99.41: dragón (tuyo, con silla de latón y engranajes) y wyvern de la horda, con el generador de criaturas
   const conSilla = (cv: HTMLCanvasElement) => {
     const k = cv.getContext('2d')!, x = Math.round(cv.width * 0.42), y = Math.round(cv.height * 0.5);

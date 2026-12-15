@@ -150,7 +150,7 @@ function cuad(g: G, d: Dib, fr: number, bip: boolean) {
     const adel = (i % 2 === 0) === (fr === 0);
     const dx = bip ? (adel ? 1 : -1) : (adel ? 1 : -1) * (patas > 3 ? 1 : 0);
     const alt = patas - (adel ? 1 : 0) + 1;
-    const col = bip ? (i === 0 ? oscuro : d.c1) : i % 2 === 0 ? oscuro : d.c1;
+    const col = tiene(d, 'lana') ? (i % 2 === 0 ? tono(d.c3 ?? oscuro, -0.2) : d.c3 ?? oscuro) : bip ? (i === 0 ? oscuro : d.c1) : i % 2 === 0 ? oscuro : d.c1; // v0.99.42: la oveja, patas oscuras
     g.r(lx + dx, by + alto - 1, lw, alt, col);
     // v0.99.38: muslo más ancho arriba (se lee como pata de animal, no como palo) y pezuña marcada
     if (!bip && patas >= 4) { const mus = Math.ceil(alt * 0.45); g.r(lx + dx + (i >= 2 ? -1 : 0), by + alto - 1, lw + 1, mus, col); g.p(lx + dx + (i >= 2 ? -1 : lw), by + alto - 1 + mus, col); }
@@ -187,10 +187,12 @@ function cuad(g: G, d: Dib, fr: number, bip: boolean) {
   if (tiene(d, 'mechon') && largoCola > 1) { const tx = Math.max(0, bx - largoCola), ty = by + 1 + Math.floor((largoCola - 1) * 0.3); g.r(tx - 1, ty + 1, 2, 3, d.c3 ?? oscuro); }
   if (tiene(d, 'rayas')) for (let x = bx + 2; x < bx + largo - 1; x += 3) g.r(x, by, 1, Math.max(2, alto - 1), d.c3 ?? oscuro);
   if (tiene(d, 'pelaje')) for (let x = bx + 1; x < bx + largo - 1; x += 2) g.p(x, by + alto - 1 + (x % 3 ? 1 : 2), d.c1);
-  if (tiene(d, 'lana')) {
-    for (let x = bx - 1; x < bx + largo; x += 3) { g.r(x, by - 1, 3, 2, d.c1); g.r(x, by + alto - 1, 3, 2, d.c1); }
-    g.r(bx - 1, by, 1, alto, d.c1); g.r(bx + largo, by, 1, alto, d.c1);
-    for (let x = bx + 1; x < bx + largo - 1; x += 3) g.p(x, by + 1, d.c2);
+  if (tiene(d, 'lana')) { // v0.99.42: lana como una nube de rizos (borde ondulado, rizos en sombra y brillos)
+    const cw = d.c1, cs = tono(d.c1, -0.16), ch = tono(d.c1, 0.14);
+    for (let x = bx; x < bx + largo; x += 3) { g.elipse(x + 1, by, 2, 2, cw); g.elipse(x + 1, by + alto - 1, 2, 1, cs); }
+    g.elipse(bx, by + Math.floor(alto / 2), 2, Math.ceil(alto / 2), cw); g.elipse(bx + largo - 1, by + Math.floor(alto / 2), 2, Math.ceil(alto / 2), cw);
+    for (let y = by + 2, f = 0; y < by + alto - 1; y += 2, f++) for (let x = bx + 1 + (f % 2) * 2; x < bx + largo - 1; x += 4) { g.p(x, y, cs); g.p(x + 1, y - 1, cs); }
+    for (let x = bx + 1; x < bx + largo - 1; x += 3) g.p(x, by - 1, ch);
   }
   if (tiene(d, 'caparazon')) { const c3 = d.c3 ?? oscuro; g.r(bx, by - 2, largo, alto - 1, c3); g.clr(bx, by - 2); g.clr(bx + largo - 1, by - 2); for (let x = bx + 3; x < bx + largo - 2; x += 4) g.r(x, by - 2, 1, alto - 1, tono(c3, -0.3)); }
   const jorobas = tiene(d, 'joroba') ? d.n ?? 1 : 0;
@@ -233,14 +235,18 @@ function cuad(g: G, d: Dib, fr: number, bip: boolean) {
     // ojo
     if (tiene(d, 'ojo-grande')) { g.r(hx + Math.round(cab * 0.4), hyk + 1, 3, 3, d.c3 ?? '#e0b020'); g.p(hx + Math.round(cab * 0.4) + 1, hyk + 2, OJO); }
     else { const ex = hx + cab - 2, ey = hyk + Math.max(1, Math.round(cab * 0.3)); g.p(ex, ey, OJO); if (cab >= 6) { g.p(ex, ey + 1, OJO); g.p(ex - 1, ey, tono(d.c1, -0.35)); g.p(ex, ey, '#3a2a20'); g.p(ex, ey + 1, OJO); } }
-    if (tiene(d, 'cuernos')) { const c3 = d.cuerno ?? d.c3 ?? BLANCO; g.r(hx + 1, hyk - 3, 1, 3, c3); g.r(hx + cab - 3, hyk - 3, 1, 3, c3); g.p(hx, hyk - 3, c3); g.p(hx + cab - 2, hyk - 3, c3); }
+    if (tiene(d, 'cuernos') && tiene(d, 'barba')) { // v0.99.42: cabras: cuernos curvados hacia atrás, anillados
+      const c3 = d.cuerno ?? d.c3 ?? BLANCO, cs = tono(c3, -0.3);
+      g.r(hx + 1, hyk - 2, 2, 2, c3); g.r(hx, hyk - 4, 2, 2, c3); g.r(hx - 2, hyk - 5, 2, 2, c3); g.p(hx - 3, hyk - 4, c3); g.p(hx - 3, hyk - 3, cs);
+      g.p(hx + 1, hyk - 2, cs); g.p(hx - 1, hyk - 4, cs);
+    } else if (tiene(d, 'cuernos')) { const c3 = d.cuerno ?? d.c3 ?? BLANCO; g.r(hx + 1, hyk - 3, 1, 3, c3); g.r(hx + cab - 3, hyk - 3, 1, 3, c3); g.p(hx, hyk - 3, c3); g.p(hx + cab - 2, hyk - 3, c3); }
     if (tiene(d, 'astas')) {
       const c3 = d.c3 ?? BLANCO, ax = hx + 1;
       g.r(ax, hyk - 6, 1, 6, c3); g.r(ax + 3, hyk - 6, 1, 6, c3); g.r(ax - 1, hyk - 4, 1, 1, c3); g.r(ax + 4, hyk - 4, 1, 1, c3); g.r(ax - 1, hyk - 6, 1, 1, c3); g.r(ax + 4, hyk - 6, 1, 1, c3); g.r(ax + 1, hyk - 7, 1, 1, c3); g.r(ax + 2, hyk - 7, 1, 1, c3);
     }
     if (tiene(d, 'orejas')) { g.r(hx + 1, hyk - 2, 2, 3, d.c1); g.p(hx + 1, hyk - 1, tono(d.c1, 0.35)); }
     if (tiene(d, 'orejas-largas')) { g.r(hx + 1, hyk - 6, 2, 6, d.c1); g.r(hx + 4, hyk - 6, 2, 6, d.c1); g.r(hx + 1, hyk - 5, 1, 4, d.c2); }
-    if (tiene(d, 'barba')) g.r(hx + cab + hocico - 3, hyk + cab, 1, 3, d.c3 ?? BLANCO);
+    if (tiene(d, 'barba')) { const bc = d.c3 ?? BLANCO; g.r(hx + cab - 1, hyk + cab - 1, 2, 3, bc); g.p(hx + cab, hyk + cab + 2, bc); } // v0.99.42: perilla bien visible
     if (tiene(d, 'trompa')) {
       g.r(hx + cab - 1, hyk + Math.round(cab * 0.4), 3, Math.max(5, Math.round(cab * 0.9)), d.c1); g.r(hx + cab + 1, hyk + cab + Math.round(cab * 0.3), 2, 2, tono(d.c1, -0.3));
     }
@@ -395,8 +401,8 @@ export const FICHAS: Record<IdFauna, Dib> = {
   gallo: gr('#b8501e', '#2a6a5a', '#e8a020', { f: 'ave', w: 17, h: 17, largo: 9, alto: 7, cab: 4, cuello: 2, patas: 4, cola: 6, r: ['cresta-ave', 'cola-larga'] }),
   pato: gr('#f6f0e0', '#d8d0bc', '#e8a020', { f: 'ave', w: 14, h: 12, largo: 8, alto: 5, cab: 4, cuello: 1, patas: 2, cola: 3 }),
   ganso: gr('#f0f0f0', '#c8ccd0', '#e8a020', { f: 'ave', w: 18, h: 18, largo: 10, alto: 6, cab: 4, cuello: 5, patas: 4, cola: 3 }),
-  oveja: gr('#f0ece0', '#d0c8b4', '#3a3028', { f: 'cuad', w: 22, h: 16, largo: 13, alto: 7, patas: 4, cab: 5, hocico: 2, cuello: 1, cola: 2, r: ['lana', 'orejas'] }),
-  cabra: gr('#e8e0cc', '#b8ae96', '#6a5a44', { f: 'cuad', w: 22, h: 19, largo: 12, alto: 6, patas: 6, cab: 5, hocico: 3, cuello: 3, cola: 2, r: ['cuernos', 'barba', 'orejas'] }),
+  oveja: gr('#f0ece0', '#d0c8b4', '#3a3028', { f: 'cuad', w: 24, h: 17, largo: 13, alto: 7, patas: 4, cab: 5, hocico: 2, cuello: 1, cola: 2, r: ['lana', 'orejas'] }),
+  cabra: gr('#e8e0cc', '#b8ae96', '#6a5a44', { f: 'cuad', w: 22, h: 18, largo: 13, alto: 7, patas: 5, cab: 5, hocico: 3, cuello: 1, cola: 2, r: ['cuernos', 'barba', 'orejas'] }),
   cerdo: gr('#f0b8b0', '#d89890', '#e8a09a', { f: 'cuad', w: 22, h: 14, largo: 13, alto: 7, patas: 3, cab: 6, hocico: 3, cuello: 0, cola: 2, r: ['orejas'] }),
   vaca: gr('#f4f0e8', '#e2dace', '#2a2420', { f: 'cuad', w: 31, h: 24, largo: 18, alto: 9, patas: 7, cab: 6, hocico: 3, cuello: 0, cola: 6, cuerno: '#e8dcb8', r: ['manchas', 'cuernos', 'orejas', 'ubre', 'hocico-rosa', 'mechon'] }),
   caballo: gr('#8a5a30', '#5a3a1e', '#2a1c14', { f: 'cuad', w: 32, h: 27, largo: 17, alto: 8, patas: 10, cab: 6, hocico: 4, cuello: 6, cola: 6, r: ['melena', 'orejas'] }),
