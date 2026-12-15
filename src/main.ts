@@ -98,6 +98,7 @@ import * as IN from './render/insignias';
 import * as IC from './render/iconos';
 import * as CA from './juego/calles';
 import * as AS from './juego/asedio';
+import * as AX from './juego/arsenal';
 import * as MCO from './juego/menuConstruir';
 import { buscarRuta } from './juego/ruta';
 import * as BL from './juego/balance';
@@ -572,7 +573,8 @@ function miFuerza() {
   const r = estado.rey, m = estado.mil;
   const cerca = m.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - r.x, u.y - r.y) < 14);
   const asedio = cerca.filter((u) => C.DEFU[u.tipo].asedio).reduce((a, u) => a + D.fuerzaDe([u]) * (C.DEFU[u.tipo].asedio! - 1), 0);
-  return D.fuerzaDe(cerca) + asedio + (m.rey.muerto > 0 ? 0 : D.fuerzaRey(m.rey.vida, C.REY.ataque + m.reyExtra.ataque));
+  const pvp = cerca.reduce((a, u) => a + D.fuerzaDe([u]) * ((C.DEFU[u.tipo].pvp ?? 1) - 1), 0); // v0.99.21: tropas de asalto
+  return Math.round((D.fuerzaDe(cerca) + asedio + pvp) * AX.multPvpAtaque(estado.eco)) + (m.rey.muerto > 0 ? 0 : D.fuerzaRey(m.rey.vida, C.REY.ataque + m.reyExtra.ataque));
 }
 /** Defensa de mi ciudad: castillo, torres y tropas que se quedan defendiendo. */
 /** v0.86: si mi ciudad es la capital de mi alianza, defensa extra según los miembros. */
@@ -587,7 +589,7 @@ function miDefensa() {
   const trampas = estado.eco.edificios.filter((b) => (b.tipo === 'trampa' || b.tipo === 'ballesta' || b.tipo === 'foso') && b.obra <= 0).reduce((a, b) => a + (b.tipo === 'ballesta' ? 20 : b.tipo === 'foso' ? 6 : 8) * b.nivel, 0);
   const ganado = E.ganaderiaDe(estado.eco).defensa;
   const reloj = estado.eco.edificios.some((b) => b.tipo === 'reloj' && b.obra <= 0) ? 100 : 0;
-  return Math.round((D.defensaCiudad(E.tierCastillo(c.nivel), torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + trampas + torresEra + ganado + IM.defensaAliados(estado.imperios, c.nivel) + reloj + E.defensaMuralla(estado.eco) + E.defensaMaravillas(estado.eco) + MV.defensaExtra(estado.eco) + defensaCapitalMia() + Math.round(SO.suma(estado.sociedad, 'defensa'))) * E.bonoAtaque(estado.eco)) + D.fuerzaDe(guardia);
+  return Math.round((D.defensaCiudad(E.tierCastillo(c.nivel), torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + trampas + torresEra + ganado + IM.defensaAliados(estado.imperios, c.nivel) + reloj + E.defensaMuralla(estado.eco) + E.defensaMaravillas(estado.eco) + MV.defensaExtra(estado.eco) + defensaCapitalMia() + Math.round(SO.suma(estado.sociedad, 'defensa'))) * E.bonoAtaque(estado.eco) * AX.multPvpDefensa(estado.eco)) + D.fuerzaDe(guardia);
 }
 function enviarDip(o: Jugador, acc: AccionDip) {
   red.enviar({ tipo: 'dip', para: o.id, texto: '', datos: acc });
@@ -4843,11 +4845,11 @@ function pintarPanel() {
         })();
       if (sigCoste) cuerpo += `<div class="acciones"><button data-acc="mejorar" data-test="mejorar" ${E.puedePagar(eco, sigCoste) ? '' : 'disabled'}>Mejorar a nivel ${b.nivel + 1}</button><div class="costes">${costeHtml(sigCoste)}</div></div>`;
     }
-    if (b.obra <= 0 && b.tipo === 'cuartel') cuerpo += panelCuartel('cuartel') + panelExpediciones(); // v0.80
+    if (b.obra <= 0 && b.tipo === 'cuartel') cuerpo += panelCuartel('cuartel') + panelArsenal() + panelExpediciones(); // v0.80 / v0.99.21
     if (b.obra <= 0 && b.tipo === 'hangar') cuerpo += panelCuartel('hangar');
     if (b.obra <= 0 && b.tipo === 'taller') cuerpo += panelCuartel('taller');
     if (b.obra <= 0 && b.tipo === 'garaje') cuerpo += panelCuartel('garaje');
-    if (b.obra <= 0 && b.tipo === 'puerto' && E.eraDe(estado.eco) >= 4) cuerpo += panelCuartel('puerto');
+    if (b.obra <= 0 && b.tipo === 'puerto' && E.eraDe(estado.eco) >= 2) cuerpo += panelCuartel('puerto'); // v0.99.21: tropas de mar desde la era 2
     if (b.obra <= 0 && b.tipo === 'estacion') cuerpo += panelEstacion(b);
     if (b.obra <= 0 && b.tipo === 'biblioteca') cuerpo += panelBiblioteca() + panelTecnologia() + panelReliquias();
     if (b.obra <= 0 && b.tipo === 'casa') { // v0.71: categoría y necesidades (Kingdoms Reborn)
@@ -4886,6 +4888,7 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'expedicion': { lanzarExpedicion(el.dataset.clave!); break; }
     case 'elixir': { prepararElixir(); firmaPanel = ''; break; }
     case 'pocima': { prepararPocima(el.dataset.v as NC.IdPocima); firmaPanel = ''; break; }
+    case 'arsenal': { forjarArsenal(el.dataset.v ?? ''); firmaPanel = ''; break; } // v0.99.21
     case 'guarnicion': { if (b) moverTropas(b.id, +el.dataset.n!); break; }
     case 'tren': { if (b) viajarEnTren(b, +el.dataset.x!, +el.dataset.y!, el.dataset.n ?? '?'); break; }
     case 'arbol': { abrirArbol('tec'); break; }
@@ -6198,7 +6201,8 @@ function actualizarCombate(dt: number) {
     torres: eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'canon' || b.tipo === 'tesla' || b.tipo === 'trampa' || b.tipo === 'ballesta' || b.tipo === 'foso' || (b.tipo === 'estacion' && b.nivel >= 2)) && E.activo(b)).map((b): C.Entorno['torres'][number] => ({ x: b.x + 1, y: b.y + 1.5, nivel: b.nivel, canon: b.tipo === 'canon' || b.tipo === 'estacion', tesla: b.tipo === 'tesla', trampa: b.tipo === 'trampa', ballesta: b.tipo === 'ballesta', foso: b.tipo === 'foso', alto: M.esMeseta(b.x + 1, b.y + 1), era: b.tipo === 'torre' || b.tipo === 'ballesta' || b.tipo === 'foso' ? E.eraDe(eco) : undefined }))
       .concat(MU.torreones(eco).map((m) => { const [x, y] = K.deClave(m.k); return { x: x + 0.5, y: y + 0.5, nivel: 1, alto: true, era: E.eraDe(eco) }; })) // v0.69: torreones de la muralla
       .concat(estado.mil.navegando ? [{ x: estado.rey.x, y: estado.rey.y - 0.5, nivel: E.eraDe(eco) >= 4 ? 5 : Math.min(3, E.eraDe(eco)), canon: E.eraDe(eco) >= 3, id: 'barco' }] : [])
-      .concat(estado.mil.navegando ? (estado.mil.abordo ?? []).filter((u) => u.tipo === 'submarino').map((u, i) => ({ x: estado.rey.x + (i % 2 ? 2 : -2), y: estado.rey.y + 1.5, nivel: 4, canon: true, id: 'sub' + u.id })) : []),
+      .concat(estado.mil.navegando ? (estado.mil.abordo ?? []).filter((u) => u.tipo === 'submarino').map((u, i) => ({ x: estado.rey.x + (i % 2 ? 2 : -2), y: estado.rey.y + 1.5, nivel: 4, canon: true, id: 'sub' + u.id })) : [])
+      .concat(estado.mil.navegando ? (estado.mil.abordo ?? []).filter((u) => AX.esDeMar(u.tipo)).slice(0, 8).map((u, i) => ({ x: estado.rey.x + ((i % 4) - 1.5) * 0.7, y: estado.rey.y - 0.3, nivel: Math.min(5, Math.round(AX.nivelABordo(u.tipo) * AX.multMar(eco))), canon: C.DEFU[u.tipo].distancia ?? false, id: 'mar' + u.id })) : []), // v0.99.21: tropas de mar a bordo
     era: E.eraDe(eco),
     velEntreno: ME.velEntreno(E.eraDe(eco)),
     reduccionRey: (FL.activo(estado.efectos, 'piedra', Date.now()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) ? GA.multDanoConfin(estado.eco) : 1),
@@ -6206,6 +6210,7 @@ function actualizarCombate(dt: number) {
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
     bonoCaptura: B.bonoDomador(eco) + HL.captura(eco) + GA.ef(eco, 'captura'), antiaereo: TC.antiaereo(eco), trepaExtra: TC.trepaExtra(eco), // v0.99.10
     noche: (climaForzado.luz ?? CL.luzDe(Date.now())) < 0.35, iluminado: lucesCiudad().ilum, farolas: farolasEncendidas(), // v0.99.11 / v0.99.19
+    arsenal: { ataque: (o, b) => AX.multAtaque(eco, o, b), recibe: (t) => AX.multRecibido(eco, t), vel: AX.multVel(eco) }, // v0.99.21
     bonoAtaque: E.bonoAtaque(eco) * (FL.activo(estado.efectos, 'fuerza', Date.now()) ? FL.MULT.fuerza : 1) * (H.heroeActivo(estado.reino, 'general', Date.now()) ? 1.15 : 1) * (gritoHasta > Date.now() ? 1 + H.GRITO.bono : 1),
     cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 2.5 } : null, // v0.99.7: salen por la puerta (el cuartel es sólido)
     transitable,
@@ -6608,6 +6613,28 @@ function panelBiblioteca() {
     <p class="sub">Ojo: las hordas de cada era son más grandes y traen enemigos nuevos.</p>
     <div class="acciones"><button data-acc="avanzar-era" data-test="avanzar-era" class="primario" ${no ? `disabled title="${esc(no)}"` : ''}>Avanzar a la ${sig.nombre}</button><div class="costes">${costeHtml(sig.coste)}</div>${no ? `<div class="dato" style="color:#ffcf9a">${no}</div>` : ''}</div>`;
 }
+/** v0.99.21: armas y armaduras para TODO el ejército (se forjan una vez y se equipan). */
+function panelArsenal() {
+  const eco = estado.eco, a = AX.arsenal(eco), era = E.eraDe(eco);
+  const boton = (id: string) => {
+    const d = AX.defPieza(id)!, hecha = a.forjadas.includes(id), puesta = a.arma === id || a.armadura === id, no = hecha ? null : AX.motivoNoForjar(eco, id, era, (c) => E.puedePagar(eco, c as E.Coste));
+    if (!hecha && d.era > era + 1) return '';
+    return `<button class="tec ${puesta ? 'hecha' : no ? 'bloq' : ''}" data-acc="arsenal" data-v="${id}" data-test="ars-${id}" ${puesta || (no && !hecha) ? 'disabled' : ''} title="${esc(no ?? '')}"><b>${puesta ? '✓ ' : ''}${d.icono} ${d.nombre}</b><small>${esc(d.desc)}</small><small>${puesta ? 'Equipada' : hecha ? 'Forjada · pulsa para equipar' : no === 'Faltan recursos' || !no ? costeHtml(d.coste as E.Coste) : no}</small></button>`;
+  };
+  return `<h3 class="tec-titulo">⚒ Arsenal del ejército</h3><p class="sub">Forja una vez y equipa a todas tus tropas. Arma: ${a.arma ? AX.ARMAS[a.arma].nombre : 'la de siempre'} · Armadura: ${a.armadura ? AX.ARMADURAS[a.armadura].nombre : 'la de siempre'}.</p>
+    <div class="arbol-tec"><div class="rama"><div class="rama-t">⚔ Armas</div>${AX.ORDEN_ARMAS.map(boton).join('')}</div><div class="rama"><div class="rama-t">🛡 Armaduras</div>${AX.ORDEN_ARMADURAS.map(boton).join('')}</div></div>`;
+}
+function forjarArsenal(id: string) {
+  const eco = estado.eco, a = AX.arsenal(eco), d = AX.defPieza(id);
+  if (!d) return;
+  if (!a.forjadas.includes(id)) {
+    const no = AX.motivoNoForjar(eco, id, E.eraDe(eco), (c) => E.puedePagar(eco, c as E.Coste));
+    if (no) return avisar(no, 'mal');
+    E.pagar(eco, d.coste as E.Coste); a.forjadas.push(id); A.sonar('construir');
+    avisar(`⚒ Forjas ${d.nombre} para todo el ejército.`, 'bien');
+  }
+  AX.equipar(eco, id); guardar();
+}
 function panelCuartel(edificio: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'puerto' = 'cuartel') {
   const m = estado.mil, era = E.eraDe(estado.eco);
   const cola = m.cola.length ? `<div class="dato">En cola: <b>${m.cola.map((q) => C.DEFU[q.tipo].nombre).join(', ')}</b></div><div class="progreso"><div style="width:${Math.round((1 - m.cola[0].t / (C.DEFU[m.cola[0].tipo].entreno ?? 8)) * 100)}%"></div></div>` : '';
@@ -6615,7 +6642,7 @@ function panelCuartel(edificio: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'pu
   return `<div class="tropas">${lista.map((t) => {
     const d = C.DEFU[t], sinCriadero = C.NECESITA_CRIADERO.has(t) && !estado.eco.edificios.some((b) => b.tipo === 'criadero' && b.obra <= 0), sinTec = !!d.tec && !TC.tiene(estado.eco, d.tec), bloq = (d.era ?? 1) > era || sinCriadero || sinTec;
     return `<button class="tropa ${bloq ? 'bloq' : ''}" data-acc="entrenar" data-u="${t}" data-test="entrenar-${t}" title="${d.desc}" ${!bloq && E.puedePagar(estado.eco, d.coste!) ? '' : 'disabled'}>
-      <img src="${spriteU[t][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>Vida ${d.vida} · Ataque ${d.ataque}${d.distancia ? ' · a distancia' : ''}${d.vuela ? ' · vuela' : ''}</small><small>${sinCriadero ? '🔒 Necesitas un criadero' : sinTec && (d.era ?? 1) <= era ? `🔒 Investiga «${TC.TEC[d.tec!].nombre}»` : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!)}</small></span></button>`;
+      <img src="${spriteU[t][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>${t in AX.TROPAS_NUEVAS ? `${AX.ESPECIALIDADES[AX.especialidadDe(t)].icono} ${AX.ESPECIALIDADES[AX.especialidadDe(t)].nombre} · ` : ''}Vida ${d.vida} · Ataque ${d.ataque}${d.distancia ? ' · a distancia' : ''}${d.vuela ? ' · vuela' : ''}${d.pvp ? ` · asalto ×${d.pvp}` : ''}</small><small>${sinCriadero ? '🔒 Necesitas un criadero' : sinTec && (d.era ?? 1) <= era ? `🔒 Investiga «${TC.TEC[d.tec!].nombre}»` : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!)}</small></span></button>`;
   }).join('')}</div>${cola}`;
 }
 

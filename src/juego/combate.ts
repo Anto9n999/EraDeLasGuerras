@@ -5,6 +5,7 @@ import { buscarRuta, lineaLibre } from './ruta';
 import * as NC from './nocturnos';
 import { factorSuministro } from './suministros';
 import { azar, T, esVado, ALCANCE_MESETA, ANCHO_VIEJO } from '../mundo/mundo';
+import * as AS2 from './arsenal';
 import type { Coste, Recurso } from './economia';
 import * as B from './bestias';
 import * as HO from './hordas';
@@ -24,7 +25,8 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | 'fusilero_vapor' | 'golem_laton' | 'caballero_vapor' | 'arcanista' | 'golem_cristal' | 'bombardero_brea' | 'legionario_ceniza' | 'dirigible_guerra' | 'archimago'
   | 'salamandra_ceniza' | 'polilla_arcana' | 'cangrejo_cristal' | 'cieno_brea' | 'rata_chatarra'
   | 'marino_bastion' | 'canonero_bastion' | 'capitan_bastion' | 'naufrago' | 'espectro_cripta' | 'golem_coral' | 'guardian_cripta'
-  | 'pirata_tierra' | 'capitan_pirata' | 'cangrejo_titan' | 'fragata_pirata';
+  | 'pirata_tierra' | 'capitan_pirata' | 'cangrejo_titan' | 'fragata_pirata'
+  | AS2.TipoNuevo; // v0.99.21: tropas nuevas (arsenal.ts)
 export type Bando = 'rey' | 'horda' | 'salvaje';
 export interface DefU {
   nombre: string; desc: string; vida: number; ataque: number; alcance: number; vel: number; cd: number;
@@ -37,6 +39,8 @@ export interface DefU {
   asedio?: number;
   /** Edificio donde se entrena (cuartel si no se dice). */
   en?: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'puerto';
+  /** v0.99.21: multiplica su fuerza al asaltar ciudades de otros jugadores (tropas de asalto). */
+  pvp?: number;
 }
 export const DEFU: Record<TipoU, DefU> = {
   lancero: { nombre: 'Lancero', desc: 'Infantería barata. Fuerte contra monturas.', vida: 45, ataque: 6, alcance: 1.1, vel: 4.2, cd: 1, coste: { comida: 30, madera: 20, oro: 5 }, entreno: 8, fuerte: ['jinete', 'raptor', 'triceratops'] },
@@ -148,8 +152,9 @@ export const DEFU: Record<TipoU, DefU> = {
   escalador: { nombre: 'Escalador saurio', desc: 'Carga una escala: trepa acantilados y salta murallas (un foso cerca lo frena mucho).', vida: 34, ataque: 5, alcance: 1.1, vel: 3.5, cd: 1.1 },
   globo_saurio: { nombre: 'Globo saurio', desc: 'Globo de piel de saurio: cruza murallas y fosos y suelta tropas dentro de la ciudad. Derríbalo antes.', vida: 70, ataque: 0, alcance: 0, vel: 2.4, cd: 9, vuela: true },
   aeronave_saurio: { nombre: 'Aeronave saurio', desc: 'Transporte de vapor con seis guerreros dentro. Derríbala con torres y tiradores antes de que aterrice.', vida: 180, ataque: 0, alcance: 0, vel: 2.9, cd: 9, vuela: true, era: 3 },
+  ...AS2.TROPAS_NUEVAS, // v0.99.21
 };
-export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'arquero', 'lagarto_explorador', 'jinete', 'caballeria_raptor', 'triceratops_carga', 'ingeniero', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon'];
+export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'arquero', 'lagarto_explorador', 'jinete', 'caballeria_raptor', 'triceratops_carga', 'ingeniero', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon', ...AS2.ORDEN_NUEVAS];
 /** Enemigos posibles en una horda según la era del jugador (se van sumando). */
 export function tiposHorda(era: number): TipoU[] {
   return (['saqueador', 'lanzador', 'raptor', 'bruto', 'chaman', 'varano', 'wyvern'] as TipoU[]).filter((t) => (DEFU[t].era ?? 1) <= era);
@@ -194,6 +199,8 @@ let bonoDist = 1, armadura = 1, aire = { ataque: 1, armadura: 1, entreno: 1 }, a
 /** v0.99.11: daño de las torres contra un enemigo a oscuras de noche (= luces.ts OSCURIDAD_TORRES). */
 export const OSCURIDAD = 0.7;
 let aOscuras: (u: Unidad) => number = () => 1;
+/** v0.99.21: armas y armaduras del ejército (arsenal.ts) y el terreno (para las tropas de bioma). */
+let arsenalG: Entorno['arsenal'] | undefined, tipoEnG: ((x: number, y: number) => number) | undefined;
 
 export interface Unidad {
   /** v0.68: s que lleva sin acercarse a su objetivo (un muro le cierra el paso) */
@@ -373,6 +380,8 @@ export interface Entorno {
   /** v0.99.11: de noche las torres apuntan mal a los enemigos a oscuras (fuera de la luz de farolas y edificios) */
   noche?: boolean;
   iluminado?: (x: number, y: number) => boolean;
+  /** v0.99.21: armas y armaduras del ejército: ×ataque contra un objetivo, ×daño recibido según el terreno, ×velocidad */
+  arsenal?: { ataque: (obj: TipoU | 'rey', bando?: Bando) => number; recibe: (tipoCasilla?: number) => number; vel: number };
   /** v0.99.19: farolas encendidas (las Polillas de brasa vuelan hacia ellas) */
   farolas?: { id: number; x: number; y: number }[];
   trepaExtra?: number;
@@ -451,9 +460,10 @@ function mover(u: { x: number; y: number }, tx: number, ty: number, vel: number,
   return movio;
 }
 
-function danio(atac: Unidad, obj: TipoU | 'rey') {
+function danio(atac: Unidad, obj: TipoU | 'rey', bandoObj?: Bando) {
   const d = DEFU[atac.tipo];
-  return (atac.fa ?? 1) * d.ataque * (atac.var !== undefined ? HO.factorAtaque(HO.variante(atac.var), atac.vida / vidaMax(atac)) : atac.mult ?? 1) * (obj !== 'rey' && d.fuerte?.includes(obj) ? 1.6 : 1) * (atac.bando === 'rey' ? bonoRey * bonoRango(atac).ataque * (d.distancia ? bonoDist : 1) * (d.vuela ? aire.ataque : 1) : 1);
+  const extra = atac.bando === 'rey' ? (arsenalG?.ataque(obj, bandoObj) ?? 1) * (AS2.enSuTerreno(atac.tipo, tipoEnG?.(Math.floor(atac.x), Math.floor(atac.y))) ? AS2.BONO_TERRENO.ataque : 1) : 1; // v0.99.21
+  return extra * (atac.fa ?? 1) * d.ataque * (atac.var !== undefined ? HO.factorAtaque(HO.variante(atac.var), atac.vida / vidaMax(atac)) : atac.mult ?? 1) * (obj !== 'rey' && d.fuerte?.includes(obj) ? 1.6 : 1) * (atac.bando === 'rey' ? bonoRey * bonoRango(atac).ataque * (d.distancia ? bonoDist : 1) * (d.vuela ? aire.ataque : 1) : 1);
 }
 
 /** ¿Puede `a` elegir a `b` como objetivo? */
@@ -479,14 +489,14 @@ function herir(u: Unidad, dmg: number, sucesos: Suceso[], distancia = false) {
       return;
     }
   }
-  u.vida -= u.bando === 'rey' ? dmg * armadura * (DEFU[u.tipo].vuela ? aire.armadura : 1) : dmg;
+  u.vida -= u.bando === 'rey' ? dmg * armadura * (arsenalG?.recibe(tipoEnG?.(Math.floor(u.x), Math.floor(u.y))) ?? 1) * (DEFU[u.tipo].vuela ? aire.armadura : 1) : dmg;
 }
 
 /** Avanza el combate. Devuelve sucesos para la interfaz y la economía. */
 export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[] {
   bonoRey = env.bonoAtaque ?? 1;
   reduccionRey = env.reduccionRey ?? 1;
-  bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1; aire = env.aire ?? { ataque: 1, armadura: 1, entreno: 1 }; antiaereo = env.antiaereo ?? 1; { const il = env.iluminado; aOscuras = env.noche && il ? (u) => (il(u.x, u.y) ? 1 : OSCURIDAD) : () => 1; }
+  arsenalG = env.arsenal; tipoEnG = env.tipoEn; bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1; aire = env.aire ?? { ataque: 1, armadura: 1, entreno: 1 }; antiaereo = env.antiaereo ?? 1; { const il = env.iluminado; aOscuras = env.noche && il ? (u) => (il(u.x, u.y) ? 1 : OSCURIDAD) : () => 1; }
   presupuestoRutas = 6;
   const sucesos: Suceso[] = [];
   const { rey, ciudad, transitable } = env;
@@ -690,7 +700,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         if (u.cd <= 0) {
           u.cd = d.cd;
           u.golpe = 0.15;
-          let dmg = danio(u, obj === 'rey' ? 'rey' : obj.tipo);
+          let dmg = danio(u, obj === 'rey' ? 'rey' : obj.tipo, obj === 'rey' ? undefined : obj.bando);
           if (env.nivelEn) dmg *= factorTerreno(env.nivelEn(u.x, u.y), env.nivelEn(o.x, o.y), !!d.distancia, env.tipoEn?.(Math.floor(o.x), Math.floor(o.y)));
           if (u.bando === 'rey') dmg *= factorMoral(moral) * factorSuministro(c.suministro) * (reyVivo && dist(u, rey) < DIST_MANDO ? 1.08 : 1);
           if (u.bando === 'rey' || obj === 'rey' || obj.bando === 'rey') enCombate = true;
@@ -757,6 +767,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     // v0.99.12: los monstruos que temen la luz huyen en cuanto entran en ella (de noche)
     if (u.nocturno && env.noche && env.iluminado?.(u.x, u.y) && NC.TEMEN_LUZ.has(u.tipo)) { u.vida = 0; u.fuera = true; sucesos.push({ tipo: 'espantado', texto: '', desde: { x: u.x, y: u.y } }); continue; }
     if (escala && env.tipoEn?.(Math.floor(u.x), Math.floor(u.y)) === T.ACANTILADO) lento *= AS.VEL_ACANTILADO; // trepando por la roca
+    if (u.bando === 'rey') lento *= (arsenalG?.vel ?? 1) * (AS2.enSuTerreno(u.tipo, env.tipoEn?.(Math.floor(u.x), Math.floor(u.y))) ? AS2.BONO_TERRENO.vel : 1); // v0.99.21
     const anda = vuelaLibre ? mover(u, tx, ty, d.vel * corriendo * lento, dt, vuelo) : moverConRuta(u, tx, ty, d.vel * corriendo * lento, dt, escala ? pisaEscala : enemigoAPie ? pisaEnemigo : transitable);
     if (anda) u.paso += dt * d.vel * lento;
     // v0.68: un enemigo que no se acerca a su objetivo porque un muro le cierra el paso, lo golpea hasta romperlo

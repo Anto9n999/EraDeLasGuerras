@@ -471,7 +471,75 @@ export function crearUnidades() {
   R(ctx, '#e8e0cc', 1, 22, 4, 1); R(ctx, '#e8e0cc', 2, 21, 1, 3); R(ctx, '#e8e0cc', 34, 23, 5, 1);
   R(ctx, '#b8322e', 21, 2, 5, 3);
   tienda = c;
+  crearTropasNuevas();
   crearBestias();
+}
+
+// ---------------- v0.99.21: tropas nuevas (arsenal.ts) ----------------
+type Arma = 'lanza' | 'alabarda' | 'arco' | 'espada' | 'maza' | 'hacha' | 'arcabuz' | 'escudo' | 'farol' | 'arpon' | 'canon' | 'florete' | 'llave' | 'piolet' | 'red' | 'taladro' | 'sellos' | 'garfio' | 'carga';
+const ACERO = '#d6dce4', MADERA = '#5a3a22';
+function dibArma(ctx: CanvasRenderingContext2D, a: Arma) {
+  switch (a) {
+    case 'lanza': R(ctx, MADERA, 13, 2, 1, 13); R(ctx, ACERO, 12, 0, 3, 2); break;
+    case 'alabarda': R(ctx, MADERA, 13, 1, 1, 14); R(ctx, ACERO, 14, 1, 2, 4); R(ctx, ACERO, 12, 0, 1, 2); break;
+    case 'arco': R(ctx, '#7d5230', 13, 4, 1, 8); R(ctx, '#7d5230', 12, 3, 1, 1); R(ctx, '#7d5230', 12, 12, 1, 1); R(ctx, '#e8e0cc', 12, 4, 1, 8); break;
+    case 'espada': R(ctx, ACERO, 13, 3, 1, 7); R(ctx, '#c8901c', 12, 10, 3, 1); R(ctx, MADERA, 13, 11, 1, 2); break;
+    case 'maza': R(ctx, MADERA, 13, 6, 1, 7); R(ctx, '#4a4e58', 12, 3, 3, 3); R(ctx, ACERO, 11, 4, 1, 1); R(ctx, ACERO, 15, 4, 1, 1); R(ctx, ACERO, 13, 2, 1, 1); break;
+    case 'hacha': R(ctx, MADERA, 13, 4, 1, 9); R(ctx, ACERO, 14, 3, 2, 4); break;
+    case 'arcabuz': R(ctx, '#3a3229', 9, 8, 7, 2); R(ctx, MADERA, 9, 9, 3, 2); R(ctx, '#e86a2a', 15, 7, 1, 1); break;
+    case 'escudo': R(ctx, '#7d5230', 1, 7, 4, 6); R(ctx, '#c8901c', 2, 9, 2, 2); R(ctx, ACERO, 13, 4, 1, 7); break;
+    case 'farol': R(ctx, '#3a3229', 13, 7, 1, 2); R(ctx, '#2a1c14', 12, 9, 3, 3); R(ctx, '#ffe08a', 13, 10, 1, 1); R(ctx, '#e8e8f0', 2, 4, 1, 7); break;
+    case 'arpon': R(ctx, MADERA, 13, 3, 1, 12); R(ctx, ACERO, 12, 1, 3, 2); R(ctx, ACERO, 12, 3, 1, 1); R(ctx, ACERO, 14, 3, 1, 1); R(ctx, '#e8e0cc', 14, 6, 1, 6); break;
+    case 'canon': R(ctx, '#d8b040', 8, 9, 8, 3); R(ctx, '#8a6a1c', 8, 12, 3, 2); R(ctx, '#2a1c14', 15, 10, 1, 1); break;
+    case 'florete': R(ctx, '#e8e8f0', 13, 1, 1, 10); R(ctx, '#d8b040', 12, 11, 3, 1); break;
+    case 'llave': R(ctx, '#8a8f98', 13, 5, 1, 9); R(ctx, '#8a8f98', 12, 2, 3, 3); R(ctx, '#2a1c14', 13, 3, 1, 1); break;
+    case 'piolet': R(ctx, MADERA, 13, 4, 1, 10); R(ctx, ACERO, 11, 3, 5, 1); R(ctx, ACERO, 11, 4, 1, 1); break;
+    case 'red': R(ctx, '#c8b88a', 11, 6, 5, 5); R(ctx, '#7a6a4a', 12, 7, 1, 1); R(ctx, '#7a6a4a', 14, 9, 1, 1); R(ctx, MADERA, 1, 5, 1, 9); break;
+    case 'taladro': R(ctx, '#d8b040', 10, 8, 4, 3); R(ctx, '#8a8f98', 14, 8, 2, 1); R(ctx, '#8a8f98', 14, 10, 2, 1); R(ctx, '#e8e8f0', 11, 6, 1, 2); break;
+    case 'sellos': R(ctx, '#d8b040', 12, 7, 3, 3); R(ctx, '#7fe0ff', 13, 8, 1, 1); R(ctx, '#7fe0ff', 12, 4, 1, 1); R(ctx, '#7fe0ff', 14, 3, 1, 1); break;
+    case 'garfio': R(ctx, '#8a8f98', 13, 3, 1, 9); R(ctx, '#8a8f98', 12, 2, 1, 2); R(ctx, '#8a8f98', 14, 2, 1, 2); R(ctx, '#c8b88a', 14, 6, 1, 7); break;
+    case 'carga': R(ctx, '#7a3a1c', 12, 8, 3, 4); R(ctx, '#3a3229', 13, 6, 1, 2); R(ctx, '#ffd04a', 13, 5, 1, 1); break;
+  }
+}
+/** [tipo, casco claro/oscuro, ropa clara/oscura, piel, arma, extra] */
+const NUEVAS: [TipoU, string, string, string, string, Arma, ((ctx: CanvasRenderingContext2D) => void)?][] = [
+  ['rodelero', '#8f969f', '#c4c9d0', '#7a4a2a', '#54321c', 'escudo'],
+  ['alabardero', '#8f969f', '#c4c9d0', '#c8901c', '#8f6514', 'alabarda'],
+  ['arcabucero', '#3a3229', '#5a4a3a', '#6a2a2a', '#4a1c1c', 'arcabuz'],
+  ['zapador', '#c8963a', '#6a4a2a', '#5a4a3a', '#3a2e24', 'taladro'],
+  ['guardabosques', '#2a5a2a', '#3f7a4a', '#3f7a4a', '#2a5232', 'arco'],
+  ['cazador_nieve', '#e8e8f0', '#ffffff', '#d8d8e0', '#a9b0bb', 'lanza'],
+  ['guerrillero_selva', '#3a5a1c', '#5a8a2a', '#6a8a3a', '#4a6a2a', 'hacha'],
+  ['montero', '#7a5a3a', '#a87a4a', '#8a6a4a', '#5a4430', 'piolet'],
+  ['batidor_pantano', '#5a6a3a', '#7a8a4a', '#4a5a3a', '#34402a', 'red'],
+  ['coracero_ceniza', '#3a3a3e', '#5a5a62', '#3a3a3e', '#24242a', 'maza', (ctx) => R(ctx, '#e86a2a', 6, 9, 4, 1)],
+  ['cazasombras', '#2a2a3a', '#4a4a5a', '#2a2a3a', '#1a1a24', 'farol'],
+  ['rompesaurios', '#8f969f', '#c4c9d0', '#6a3a1c', '#4a2812', 'maza'],
+  ['cazabestias', '#7a5a3a', '#a87a4a', '#7a6a3a', '#54482a', 'red'],
+  ['matagigantes', '#5a5048', '#8a8078', '#7a2a2a', '#521c1c', 'arpon'],
+  ['exorcista', '#e8e0c8', '#ffffff', '#3a3e48', '#24262e', 'sellos'],
+  ['desguazador', '#c8963a', '#e8b860', '#4a5058', '#2e3238', 'llave'],
+  ['duelista', '#2a2a2a', '#4a4a4a', '#8a1c2e', '#5a1020', 'florete'],
+  ['guardia_real', '#d8b040', '#f2d060', '#b8322e', '#82201e', 'escudo', (ctx) => { R(ctx, '#f2c230', 6, 9, 4, 1); R(ctx, '#e04a3a', 7, 0, 2, 2); }],
+  ['asaltador', '#3a3229', '#5a4a3a', '#4a4a3a', '#34342a', 'garfio'],
+  ['saboteador', '#3a3229', '#5a4a3a', '#5a3a2a', '#3a2418', 'carga'],
+  ['infante_marina', '#1f3a66', '#2f4a7a', '#2f6fb0', '#1f4a7a', 'espada', (ctx) => R(ctx, '#e8e8f0', 6, 9, 4, 1)],
+  ['arponero', '#5a6a7a', '#8a9aaa', '#3a8ab0', '#2a6a8a', 'arpon'],
+  ['abordador', '#7a2a2a', '#a83a3a', '#2a3a5a', '#1a2a44', 'hacha'],
+  ['artillero_naval', '#1f3a66', '#2f4a7a', '#2f4a7a', '#1f3a66', 'canon'],
+];
+function crearTropasNuevas() {
+  for (const [t, H, h, C, c, arma, extra] of NUEVAS) {
+    const sp = conArma(arte(SOLDADO, { ...P_BASE, H, h, C, c }), (ctx) => { dibArma(ctx, arma); extra?.(ctx); });
+    spriteU[t] = [sp, subir(sp)];
+  }
+  // jinete de las dunas: lagarto del desierto con jinete de turbante
+  const lagarto = arte(RAPTOR, { o: '#2a1c14', G: '#d8a860', e: '#2a1c14' });
+  const { c, ctx } = lienzo(16, 18);
+  ctx.drawImage(lagarto, 0, 4);
+  R(ctx, '#2a1c14', 5, 0, 5, 9); R(ctx, '#f0c8a0', 6, 1, 3, 2); R(ctx, '#e8e0d0', 5, 0, 5, 1); R(ctx, '#e8e0d0', 6, 3, 3, 5);
+  R(ctx, '#e8e8f0', 10, 1, 1, 7); R(ctx, '#c8901c', 4, 9, 7, 2);
+  spriteU.jinete_dunas = [c, subir(c)];
 }
 
 // ---------------- Bestias (fase 5) ----------------
