@@ -233,6 +233,8 @@ export interface Unidad {
   pasaje?: number[]; trepa?: number; trepaA?: [number, number];
   /** v0.99.8: se fue del campo sin morir (saqueó y huyó, o el transporte aterrizó): no cuenta como vencido */
   fuera?: boolean;
+  /** v0.99.40: tropa propia que se ha unido a un noble traidor */
+  rebelde?: boolean;
 }
 export interface Proyectil { x: number; y: number; tx: number; ty: number; t: number; dur: number; lanza?: boolean; veneno?: boolean; rayo?: boolean }
 export interface Combate {

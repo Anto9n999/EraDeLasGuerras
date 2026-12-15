@@ -3,7 +3,7 @@
 // con varias frases posibles para que no se repita. (Archivo «anales» porque «cronica» ya son las hordas.)
 
 export type TipoHecho = 'fundacion' | 'era' | 'castillo' | 'horda' | 'saqueo' | 'crisis' | 'crisis_fin' | 'medalla' | 'camino'
-  | 'consejo_bien' | 'consejo_mal' | 'mazmorra' | 'fortaleza' | 'campana' | 'luna' | 'edicto';
+  | 'consejo_bien' | 'consejo_mal' | 'mazmorra' | 'fortaleza' | 'campana' | 'luna' | 'edicto' | 'traicion' | 'rebelion';
 export interface Hecho { dia: number; era: number; tipo: TipoHecho; texto: string }
 export interface EstadoAnales { hechos: Hecho[] }
 export const MAX = 300;
@@ -12,7 +12,7 @@ export const normalizar = (e?: Partial<EstadoAnales>): EstadoAnales => ({ hechos
 
 export const ICONO: Record<TipoHecho, string> = {
   fundacion: '🏰', era: '🌅', castillo: '🧱', horda: '⚔', saqueo: '🔥', crisis: '⚠', crisis_fin: '🌤', medalla: '🏅', camino: '🧭',
-  consejo_bien: '📜', consejo_mal: '📜', mazmorra: '🗝', fortaleza: '🏴', campana: '🚩', luna: '🔴', edicto: '📯',
+  consejo_bien: '📜', consejo_mal: '📜', mazmorra: '🗝', fortaleza: '🏴', campana: '🚩', luna: '🔴', edicto: '📯', traicion: '🗡', rebelion: '⚔',
 };
 
 /** Plantillas: {a} y {b} se rellenan con los datos. */
@@ -32,6 +32,8 @@ const FRASES: Record<TipoHecho, string[]> = {
   fortaleza: ['La fortaleza del clan {a} fue arrasada. Ese clan no volverá a atacarnos.', 'Cayó el bastión de {a}. Sus estandartes arden.'],
   campana: ['Terminó la campaña «{a}». Las crónicas la recordarán.', 'Gloria eterna: la campaña «{a}» llegó a su fin con victoria.'],
   luna: ['La luna se tiñó de rojo y el reino resistió hasta el alba.', 'Noche de luna roja: monstruos sin fin, y aun así amaneció.'],
+  traicion: ['{a} conspiró contra la corona; {b}.', 'Se descubrió la conjura de {a}; {b}.'],
+  rebelion: ['{a} se alzó con parte del ejército contra el Rey. {b}', 'Hubo sangre en las calles: {a} se rebeló. {b}'],
   edicto: ['El Rey proclamó «{a}» desde el balcón del castillo.', 'Se leyó en las plazas el edicto «{a}».'],
 };
 

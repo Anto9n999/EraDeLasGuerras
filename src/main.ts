@@ -109,6 +109,7 @@ import * as MDL from './juego/medallas';
 import * as RB from './juego/rumbos';
 import * as CR from './juego/crisis';
 import * as CJ from './juego/consejeros';
+import * as TRC from './juego/traiciones';
 import * as ANL from './juego/anales';
 import * as PRP from './juego/preparativos';
 import * as MCO from './juego/menuConstruir';
@@ -202,6 +203,7 @@ const estado = {
   crisis: CR.nuevo(),
   /** v0.99.34: consejeros con personalidad (consejeros.ts) */
   consejeros: CJ.nuevo(),
+  traiciones: TRC.nuevo(),
   /** v0.99.36: crónica del reino (anales.ts) */
   anales: ANL.nuevo(),
   /** v0.99.39: preparativos de defensa entre hordas (preparativos.ts) */
@@ -333,6 +335,7 @@ function cargar(d: Datos | null) {
     estado.rumbos = RB.normalizar(d.rumbos);
     estado.crisis = CR.normalizar(d.crisis);
     estado.consejeros = CJ.normalizar(d.consejeros);
+    estado.traiciones = TRC.normalizar(d.traiciones);
     estado.anales = ANL.normalizar(d.anales);
     estado.preparativos = PRP.normalizar(d.preparativos);
     estado.clanesCaidos = d.clanesCaidos ?? []; HO.ponerCaidos(estado.clanesCaidos);
@@ -362,7 +365,7 @@ function cargar(d: Datos | null) {
 function datosPartida() {
   return { v: 2, mapaV: 3, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos };
+    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -2671,7 +2674,7 @@ function pintarRey() {
     <div class="dato">Nivel <b>${nv}</b> · ${r.xp} XP${nv < H.NIVEL_MAX ? ` (siguiente: ${sig})` : ''} · +${H.bonoNivel(nv).vida} vida, +${H.bonoNivel(nv).ataque} ataque</div>
     <div class="progreso"><div style="width:${nv < H.NIVEL_MAX ? Math.round(((r.xp - ant) / Math.max(1, sig - ant)) * 100) : 100}%"></div></div>
     <div class="fila"><button data-rey="arbol" class="${HL.puntosLibres(eco, nv) > 0 ? 'primario' : ''}">⭐ Habilidades del Rey${HL.puntosLibres(eco, nv) > 0 ? ` · ${HL.puntosLibres(eco, nv)} punto(s) por gastar` : ''}</button></div>
-    ${plegar(analesHtml() + edictosHtml() + legendariosHtml() + campanasHtml() + retosHtml() + fortalezasHtml())}
+    ${plegar(analesHtml() + corteHtml() + edictosHtml() + legendariosHtml() + campanasHtml() + retosHtml() + fortalezasHtml())}
     <p class="sub">Ganas experiencia venciendo enemigos. ${nv >= H.GRITO.nivel ? 'Pulsa <kbd>T</kbd> para el grito de guerra (+30 % de ataque 12 s).' : `A nivel ${H.GRITO.nivel} aprendes el grito de guerra (T).`} Si el Rey cae, reina su heredero con el 80 % de la experiencia.</p>
     <h3 class="tec-titulo">Linaje</h3>
     <div class="regalo"><input type="text" maxlength="16" id="rey-nombre" value="${esc(r.linaje.nombre)}" placeholder="Nombre" data-test="rey-nombre" /><input type="text" maxlength="16" id="rey-dinastia" value="${esc(r.linaje.dinastia)}" placeholder="Dinastía" /><button class="mini" data-rey="linaje" data-test="rey-linaje">Cambiar</button></div>
@@ -6463,6 +6466,7 @@ function actualizarCombate(dt: number) {
       firmaImperios = '';
     }
     estado.logros.hordas++;
+    TRC.cambiar(estado.traiciones, 'ceniza', saqueoJ ? -15 : 6); if (!saqueoJ) TRC.cambiar(estado.traiciones, 'escama', 2); // v0.99.40
     hazana('horda');
     { const cl = HO.CLANES.find((x) => x.id === estado.mil.horda.clan), quien = cl ? `el clan ${cl.nombre}` : 'una horda de saurios'; anotarCronica(saqueoJ ? 'saqueo' : 'horda', quien); } // v0.99.36
     { // v0.99.4: premio por defender y racha de defensas perfectas
@@ -7056,6 +7060,12 @@ function dibujarUnidad(u: Unidad) {
   ctx.beginPath();
   ctx.ellipse(x, y, ancho * k, 2 * k, 0, 0, Math.PI * 2);
   ctx.fill();
+  if (u.rebelde) { // v0.99.40: antorcha roja de los traidores
+    const ax = Math.round(x + 4 * k), ay = Math.round(y - spr.height * k - 2 * k - sube), fl = Math.sin(performance.now() / 90 + u.id) > 0 ? 1 : 0;
+    ctx.fillStyle = '#5a3418'; ctx.fillRect(ax, ay, Math.max(1, Math.round(k)), Math.round(6 * k));
+    ctx.fillStyle = '#e03020'; ctx.fillRect(Math.round(ax - k), Math.round(ay - (3 + fl) * k), Math.round(3 * k), Math.round((3 + fl) * k));
+    ctx.fillStyle = '#ffd040'; ctx.fillRect(ax, Math.round(ay - 2 * k), Math.max(1, Math.round(k)), Math.round(2 * k));
+  }
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y - spr.height * k + 1 * k - sube));
   if (u.flip) ctx.scale(-1, 1);
@@ -8440,6 +8450,53 @@ function tickPeticiones(dt: number) {
     firmaBalance = ''; balanceT = 0; guardar();
   }
 }
+/** v0.99.40: tropas que un noble traidor puede llevarse (en tierra, en el campo). */
+const tropasLeales = () => estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia && !u.guardiaDe && !u.legendario && u.tipo !== 'submarino');
+const reyEnCiudad = () => !!estado.ciudad && Math.hypot(estado.rey.x - estado.ciudad.x, estado.rey.y - estado.ciudad.y) < 14;
+function tickTraiciones(paso: number) {
+  const tr = estado.traiciones, eco = estado.eco;
+  const r = TRC.tick(tr, { animo: E.felicidad(eco), dia: diaReino(), tropas: tropasLeales().length }, paso);
+  if (r?.suceso === 'conjura') { const d = TRC.NOBLES[r.quien]; avisar(`🗡 Rumores en la corte: ${d.nombre} conspira contra ti. Míralo en «Tu ciudad pide» antes de que se alce.`, 'mal'); A.sonar('horda', 0.5); firmaBalance = ''; }
+  else if (r?.suceso === 'alzamiento') {
+    const d = TRC.NOBLES[r.quien], ts = tropasLeales().sort((a, b) => (a.xp ?? 0) - (b.xp ?? 0)).slice(0, TRC.rebeldes(tropasLeales().length));
+    for (const u of ts) { u.bando = 'horda'; u.horda = true; u.rebelde = true; delete u.orden; u.atasco = 0; }
+    avisar(`⚔ ¡${d.nombre} se ha alzado en armas! ${ts.length} de tus tropas le siguen y marchan contra la ciudad.`, 'mal'); A.sonar('horda'); A.musicaBatalla(true);
+    anotarCronica('rebelion', `${d.nombre}`, `${ts.length} soldados le siguieron.`); firmaBalance = '';
+  }
+  if (tr.rebelion && !estado.mil.unidades.some((u) => u.rebelde)) {
+    const q = TRC.sofocar(tr)!, oro = TRC.premioSofocar(E.eraDe(eco)); eco.rec.oro += oro;
+    if (!hordaActiva) A.musicaBatalla(false);
+    avisar(`👑 Rebelión sofocada: ${TRC.NOBLES[q].nombre} ha caído. La corte vuelve a obedecer (+15 lealtad) y confiscas ${oro} de oro.`, 'bien'); A.sonar('victoria');
+    anotarCronica('traicion', TRC.NOBLES[q].nombre, 'el Rey aplastó la rebelión'); guardar();
+  }
+}
+function resolverConjura(s: TRC.Salida) {
+  const tr = estado.traiciones, c = tr.conjura; if (!c) return;
+  const d = TRC.NOBLES[c.quien], coste = TRC.coste(E.eraDe(estado.eco));
+  if (s === 'comprar') { if (!E.puedePagar(estado.eco, coste)) return; E.pagar(estado.eco, coste); }
+  if (s === 'encarcelar' && !reyEnCiudad()) { avisar('👑 Para encarcelarle, el Rey tiene que estar en la ciudad.', 'mal'); return; }
+  TRC.resolver(tr, s);
+  const txt = s === 'comprar' ? `${d.nombre} acepta tu oro y jura lealtad… de momento.` : s === 'desterrar' ? `${d.nombre} sale desterrado del reino. Al pueblo no le gustan las purgas (−${TRC.ANIMO_DESTIERRO} ánimo un rato). Llega un noble nuevo.` : `El Rey en persona arresta a ${d.nombre}. Los demás nobles toman nota (+6 lealtad). Llega un noble nuevo.`;
+  avisar(`🗡 ${txt}`, s === 'desterrar' ? '' : 'bien'); A.sonar(s === 'comprar' ? 'monedas' : 'objetivo');
+  anotarCronica('traicion', d.nombre, s === 'comprar' ? 'el Rey compró su silencio con oro' : s === 'desterrar' ? 'acabó desterrado' : 'el Rey le encerró en la torre');
+  firmaBalance = ''; balanceT = 0; pintarBalance(); firmaRey = ''; guardar();
+}
+function htmlTraicion(): string {
+  const tr = estado.traiciones;
+  if (tr.rebelion) { const n = estado.mil.unidades.filter((u) => u.rebelde).length; return `<div class="peticion"><div class="pt-cab"><b>⚔ Rebelión de ${TRC.NOBLES[tr.rebelion].nombre}</b><span>${n} rebelde${n === 1 ? '' : 's'}</span></div><p class="sub">Tropas traidoras marchan contra la ciudad (llevan una antorcha roja). Vénce${n === 1 ? 'le' : 'les'} para recuperar la calma.</p></div>`; }
+  const c = tr.conjura; if (!c) return '';
+  const d = TRC.NOBLES[c.quien], coste = TRC.coste(E.eraDe(estado.eco)), puede = E.puedePagar(estado.eco, coste), rey = reyEnCiudad();
+  return `<div class="peticion"><div class="pt-cab"><b>🗡 ${d.icono} ${d.nombre} conspira</b><span>⏳ ${PT.reloj(c.queda)}</span></div><p class="sub">Quiere ${d.quiere}. Si no haces nada se alzará con ${TRC.rebeldes(tropasLeales().length)} de tus tropas. Comprarle cuesta ${costeHtml(coste)}; encarcelarle exige al Rey en la ciudad; desterrarle baja el ánimo.</p>` +
+    `<div class="pt-pie" style="flex-wrap:wrap;gap:4px"><button class="mini" data-traicion="desterrar" title="−${TRC.ANIMO_DESTIERRO} ánimo durante 5 min">Desterrar</button><button class="mini" data-traicion="encarcelar" ${rey ? '' : 'disabled'} title="${rey ? 'El Rey le arresta en persona' : 'El Rey tiene que estar en la ciudad'}">Encarcelar</button><button class="mini primario" data-traicion="comprar" ${puede ? '' : 'disabled'}>Comprar</button></div>` +
+    `<i class="barra"><i style="width:${Math.round((c.queda / TRC.PLAZO_S) * 100)}%"></i></i></div>`;
+}
+function corteHtml(): string {
+  const tr = estado.traiciones;
+  const filas = TRC.ORDEN_NOBLES.map((k) => { const d = TRC.NOBLES[k], v = Math.round(tr.leal[k]), col = v < TRC.UMBRAL ? '#e05040' : v < 50 ? '#e0b040' : '#60c060';
+    return `<div class="dato">${d.icono} <b>${d.nombre}</b> · quiere ${d.quiere}<i class="barra" style="display:block;margin-top:3px"><i style="width:${v}%;background:${col}"></i></i><small>Lealtad ${v}/100${tr.conjura?.quien === k ? ' · 🗡 ¡CONSPIRA!' : tr.rebelion === k ? ' · ⚔ en rebelión' : ''}</small></div>`; }).join('');
+  return `<h3 class="tec-titulo">🗡 La corte · lealtad de los nobles</h3><p class="sub">Si un noble baja de ${TRC.UMBRAL} empieza a conspirar y, si no actúas, se alza con parte del ejército. Bajan con el pueblo triste, ignorando consejos o perdiendo contra las hordas; suben con victorias.</p>${filas}` +
+    `<p class="sub">Conjuras compradas: ${tr.compradas} · nobles desterrados: ${tr.desterrados} · rebeliones sofocadas: ${tr.sofocadas}</p>`;
+}
 /** v0.99.34: tarjeta del plan de un consejero. */
 function htmlConsejo(): string {
   const p = estado.consejeros.actual;
@@ -8483,7 +8540,7 @@ function pintarBalance() {
     nivelPrevio.set(d.id, d.nivel);
   }
   const malos = ds.filter((d) => d.nivel !== 'bien'), buenos = ds.filter((d) => d.nivel === 'bien');
-  const pet = htmlCrisis() + htmlConsejo() + htmlPeticion();
+  const pet = htmlTraicion() + htmlCrisis() + htmlConsejo() + htmlPeticion();
   const f = ds.map((d) => d.id + d.nivel + d.texto).join('|') + balanceAbierto + pet;
   if (f === firmaBalance) return;
   firmaBalance = f;
@@ -8498,12 +8555,14 @@ function pintarBalance() {
 }
 $('balance').addEventListener('click', (e) => {
   const t = e.target as HTMLElement;
+  const tz = t.closest<HTMLElement>('[data-traicion]'); // v0.99.40: conjura de un noble
+  if (tz && estado.traiciones.conjura) { resolverConjura(tz.dataset.traicion as TRC.Salida); return; }
   const cj = t.closest<HTMLElement>('[data-consejo]'); // v0.99.34: plan de un consejero
   if (cj && estado.consejeros.actual) {
     const p = estado.consejeros.actual, d = CJ.CONSEJEROS[p.quien], pl = CJ.plan(p);
-    if (cj.dataset.consejo === 'no') { CJ.ignorar(estado.consejeros); avisar(`${d.icono} ${d.nombre} se retira, algo ofendido.`); }
+    if (cj.dataset.consejo === 'no') { CJ.ignorar(estado.consejeros); TRC.cambiar(estado.traiciones, 'colmillo', -12); avisar(`${d.icono} ${d.nombre} se retira, algo ofendido.`); }
     else if (E.puedePagar(estado.eco, pl.coste)) {
-      E.pagar(estado.eco, pl.coste);
+      E.pagar(estado.eco, pl.coste); TRC.cambiar(estado.traiciones, 'colmillo', 4);
       const r = CJ.resolver(estado.consejeros)!;
       anotarCronica(r.bien ? 'consejo_bien' : 'consejo_mal', `${d.nombre}, el ${d.cargo},`);
       if (r.bien) { for (const [k, v] of Object.entries(r.premio) as [Recurso, number][]) estado.eco.rec[k] += v; avisar(`${d.icono} ¡El plan de ${d.nombre} salió bien! Ganas ${textoRec(r.premio)}.`, 'bien'); A.sonar('monedas'); }
@@ -9185,6 +9244,7 @@ function vidaSocial(dt: number) {
       const pr = CJ.tick(estado.consejeros, Math.floor(eco.poblacion), diaReino(), E.eraDe(eco), paso);
       if (pr) { const d = CJ.CONSEJEROS[pr.quien]; avisar(`${d.icono} ${d.nombre}, tu ${d.cargo}, tiene un plan. Míralo en «Tu ciudad pide».`); A.sonar('menu-abrir'); firmaBalance = ''; }
     }
+    tickTraiciones(paso); eco.ajusteAnimo += TRC.animo(estado.traiciones); // v0.99.40
     const rb = RB.efectos(estado.rumbos); eco.oroMult += rb.oro; eco.comidaMult += rb.comida; eco.ataqueMult += rb.ataque; eco.prodMult *= 1 + rb.prod; eco.ajusteAnimo += rb.animo; // v0.99.32: caminos de era
     const mb = MDL.bonos(estado.medallas); eco.oroMult += mb.oro; eco.comidaMult += mb.comida; eco.ataqueMult += mb.ataque; eco.prodMult *= 1 + mb.prod; eco.ajusteAnimo += mb.animo;
   }

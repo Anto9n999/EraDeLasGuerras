@@ -71,6 +71,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.99.40 v0.99.40: Traiciones — tres nobles con lealtad; si baja de 25 conspiran (comprar, desterrar o encarcelar) y si no actúas se alzan con parte del ejército (rebeldes con antorcha roja). La corte en el panel del Rey. ·
 - v0.99.39 v0.99.39: Preparativos de defensa entre hordas (estacas, curanderos, aceite, tambores, cañón de vapor) + sprites acechador/trepatejados. ·
 - v0.99.38 v0.99.38: Rediseño de sprites: cuadrúpedos con cuerpo redondeado, luz/sombra, muslos y pezuñas, ojo con brillo, cuello largo inclinado; vaca lechera reconocible (manchas, morro rosa, ubre, mechón); alas con huesos y membrana en los 2 fotogramas; saurios de la horda redibujados (hocico, dientes, cresta) con armas en la mano; kraken y leviatán nuevos y animados; dragón ancestral con el generador. Castillo: cada nivel añade una obra visible (tótems y hoguera, casa larga, barbacana con rastrillo, escudos, caldera, dirigible amarrado, chimeneas, grúa y foco, anillos de éter, islotes flotantes) y ya no se corta por arriba. ·
 - v0.99.37 v0.99.37: Medallas de ciudad solo dan su mejora MIENTRAS se cumplen (margen de 30 s; las de racha se pierden al romperla; ❌ = perdida); Modo reto fuera del PvP: con reglas activas ni asaltas ni te asaltan (columna era_ciudades.reto, supabase/reto_v09937.sql aplicado). ·
