@@ -29,6 +29,8 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | 'pirata_tierra' | 'capitan_pirata' | 'cangrejo_titan' | 'fragata_pirata'
   | AS2.TipoNuevo | LE2.TipoGuardian; // v0.99.21: tropas nuevas (arsenal.ts)
 export type Bando = 'rey' | 'horda' | 'salvaje';
+/** v0.99.49: a esta distancia del Rey o de sus tropas, las bestias y guardias en reposo se despiertan. */
+export const DESPIERTA = 24;
 export interface DefU {
   nombre: string; desc: string; vida: number; ataque: number; alcance: number; vel: number; cd: number;
   coste?: Coste; entreno?: number; fuerte?: TipoU[]; distancia?: boolean; montura?: boolean; vuela?: boolean;
@@ -206,6 +208,8 @@ let aOscuras: (u: Unidad) => number = () => 1;
 let arsenalG: Entorno['arsenal'] | undefined, tipoEnG: ((x: number, y: number) => number) | undefined;
 
 export interface Unidad {
+  /** v0.99.49: en reposo (nadie la ve ni hay nadie cerca) */
+  dormido?: boolean;
   /** v0.68: s que lleva sin acercarse a su objetivo (un muro le cierra el paso) */
   atasco?: number;
   id: number; tipo: TipoU; bando: Bando; x: number; y: number; vida: number; cd: number;
@@ -412,6 +416,8 @@ export interface Entorno {
   nivelEn?: (x: number, y: number) => number;
   /** v0.99.30: modo reto «Hordas dobles» (multiplica el tamaño de la horda). */
   retoHorda?: number;
+  /** v0.99.49: ¿se ve en pantalla esta casilla? (para dejar en reposo a las bestias y guardias que nadie ve) */
+  visto?: (x: number, y: number) => boolean;
   /** v0.99.47: «Partida nueva+»: multiplica la vida de los enemigos de horda */
   hordaVida?: number;
   /** v0.20c: fortalezas de paso cercanas (se defienden como campamentos de nivel 4; al vaciarlas se toma el paso). */
@@ -635,8 +641,19 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   });
   const nidoDe = (u: Unidad) => nidos.find((n) => n.clave === u.nido) ?? null;
 
+  // v0.99.49: reposo. Las bestias de nidos y zonas y los guardias de campamento que nadie ve y que no tienen a nadie
+  // cerca (ni el Rey ni sus tropas) se quedan quietos sin pensar: no buscan objetivo ni ruta. Se despiertan solos.
+  const deReyTodas = c.unidades.filter((u) => u.bando === 'rey' && u.vida > 0);
+  const enReposo = (u: Unidad) => {
+    if (!(u.nido || u.zona || u.campamento) || u.horda || u.vida < vidaMax(u) || dist(u, rey) < DESPIERTA) return false;
+    if (env.visto?.(u.x, u.y)) return false;
+    for (const r of deReyTodas) if (dist(u, r) < DESPIERTA) return false;
+    return true;
+  };
   for (const u of c.unidades) {
     if (u.vida <= 0) continue;
+    u.dormido = enReposo(u);
+    if (u.dormido) { u.cd = Math.max(0, u.cd - dt); continue; }
     const d = DEFU[u.tipo];
     u.cd -= dt;
     u.golpe = Math.max(0, u.golpe - dt);

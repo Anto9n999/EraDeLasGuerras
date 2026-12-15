@@ -1,5 +1,5 @@
 // v0.95 «Enganche»: motivos para volver cada día y para salir a la aventura.
-//  · Cofre diario: uno al día; si vuelves al día siguiente la racha sube (ciclo de 7 días, el 7.º es el gordo).
+//  · (v0.99.49: el cofre diario se ha quitado a petición del usuario; los campos racha/ultimoCofre quedan por compatibilidad.)
 //  · Encargos del día: 3 tareas sencillas (cazar, picar, talar…) con premio; si haces las 3, cofre extra.
 //  · Cofres de botín: los campamentos, jefes y ruinas sueltan un cofre que hay que ir a abrir.
 import type { Recurso } from './economia';
@@ -48,39 +48,6 @@ export function alDia(d: Diario, ahora: number, tier: number): boolean {
   d.dia = hoy; d.encargos = encargosDe(hoy, tier); d.bono = false;
   return true;
 }
-export const cofreDisponible = (d: Diario, ahora: number) => d.ultimoCofre !== diaDe(ahora);
-/** Día de la racha que tocaría si se abre hoy (1..7, y vuelta a empezar). */
-export function diaRacha(d: Diario, ahora: number) {
-  const hoy = diaDe(ahora);
-  if (d.ultimoCofre === hoy) return d.racha;
-  return d.ultimoCofre === ayerDe(hoy) ? d.racha + 1 : 1;
-}
-export const posCiclo = (racha: number) => ((Math.max(1, racha) - 1) % 7) + 1;
-
-/** Premio del cofre diario según el día del ciclo (1..7) y el nivel del castillo. */
-export function premioDiario(racha: number, tier: number): Premio {
-  const p = posCiclo(racha), k = 1 + (tier - 1) * 0.6, semanas = Math.floor((Math.max(1, racha) - 1) / 7), extra = 1 + Math.min(1, semanas * 0.25);
-  const q = (v: number) => Math.round(v * k * extra);
-  const tabla: Premio[] = [
-    { rec: { oro: q(60) }, items: [], xp: q(20), rareza: 0 },
-    { rec: { comida: q(120), madera: q(120) }, items: [], xp: q(25), rareza: 0 },
-    { rec: { piedra: q(120), oro: q(40) }, items: [['pocion_vida', 1]], xp: q(30), rareza: 1 },
-    { rec: { oro: q(120) }, items: [['pocion_fuerza', 1]], xp: q(40), rareza: 1 },
-    { rec: { madera: q(200), piedra: q(200) }, items: [['pocion_vida', 2]], xp: q(50), rareza: 1 },
-    { rec: { oro: q(200), comida: q(200) }, items: [['pocion_vida_mayor', 1], ['pocion_celeridad', 1]], xp: q(70), rareza: 2 },
-    { rec: { oro: q(400), madera: q(250), piedra: q(250) }, items: [['pocion_vida_mayor', 2], ['pocion_fuerza', 1], ['pocion_piedra', 1]], xp: q(120), rareza: 3, texto: '¡Gran cofre de la semana!' },
-  ];
-  return tabla[p - 1];
-}
-/** Abre el cofre de hoy: actualiza la racha y devuelve el premio (null si ya se abrió). */
-export function abrirDiario(d: Diario, ahora: number, tier: number): Premio | null {
-  if (!cofreDisponible(d, ahora)) return null;
-  d.racha = diaRacha(d, ahora);
-  d.ultimoCofre = diaDe(ahora);
-  d.mejorRacha = Math.max(d.mejorRacha ?? 0, d.racha);
-  return premioDiario(d.racha, tier);
-}
-
 /** Suma progreso a los encargos de ese tipo. Devuelve los que se acaban de completar. */
 export function progreso(d: Diario, tipo: TipoEncargo, n = 1): Encargo[] {
   const hechos: Encargo[] = [];

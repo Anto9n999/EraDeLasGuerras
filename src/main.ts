@@ -2161,7 +2161,8 @@ function leyendasCerca(): C.Campamento[] {
   const jefes = LY.guaridasEn(r.x - R, r.y - R, r.x + R, r.y + R, M.tipoEn).filter((g) => !LY.jefeMarino(g.jefe) || estado.mil.navegando);
   return [...jefes, ...LY.ruinasEn(r.x - R, r.y - R, r.x + R, r.y + R, M.tipoEn)];
 }
-function leyendasVisibles(): (LY.Guarida | LY.Ruina)[] {
+function leyendasVisibles(): (LY.Guarida | LY.Ruina)[] { return memoVista('ley', leyendasVisibles0); }
+function leyendasVisibles0(): (LY.Guarida | LY.Ruina)[] {
   if (cam.s < 1.2) return [];
   const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6;
   return [...LY.guaridasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn), ...LY.ruinasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn)];
@@ -2837,7 +2838,16 @@ $('dlg-rey').addEventListener('click', (e) => {
   pintarRey();
   guardar();
 });
-function santuariosVisibles() {
+/** v0.99.49 (rendimiento): lo que hay a la vista (nidos, campamentos, santuarios…) se busca por todo el mapa visible;
+ *  con la cámara alejada son miles de casillas. Se recuerda 0,4 s mientras la cámara no se mueva mucho. */
+const memoVistas = new Map<string, { k: string; t: number; v: unknown[] }>();
+function memoVista<T>(id: string, f: () => T[]): T[] {
+  const paso = Math.max(1, 8 / cam.s), k = `${Math.round(cam.x / paso)},${Math.round(cam.y / paso)},${Math.round(cam.s * 20)},${cam.W},${cam.H}`, t = performance.now(), m = memoVistas.get(id);
+  if (m && m.k === k && t - m.t < 400) return m.v as T[];
+  const v = f(); memoVistas.set(id, { k, t, v }); return v;
+}
+function santuariosVisibles() { return memoVista('sant', santuariosVisibles0); }
+function santuariosVisibles0() {
   if (cam.s < 1.5) return [];
   const w = cam.W / 2 / cam.s + 4, h = cam.H / 2 / cam.s + 4;
   return ET.santuariosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn).filter((z) => (estado.mil.arrasados[z.clave] ?? 0) <= Date.now());
@@ -3998,6 +4008,8 @@ const joy = { x: 0, y: 0 };
 let nieblaT = 0;
 /** Cada medio segundo: lo que ven el Rey, tus tropas y tu ciudad se descubre. Solo con ciudad (antes miras el mundo libre). */
 /** v0.51: ¿esa casilla ya la has explorado? (sin ciudad aún, todo se ve). Lo que no, la niebla lo esconde: vecinos e imperios incluidos. */
+/** v0.99.49: ¿está (x, y) dentro de lo que enseña la cámara (con un margen)? */
+const enCamara = (x: number, y: number) => Math.abs(x - cam.x) < cam.W / 2 / cam.s + 6 && Math.abs(y - cam.y) < cam.H / 2 / cam.s + 6 && cam.s >= 1.5;
 const visto = (x: number, y: number) => !estado.ciudad || NB.descubierta(niebla, x, y);
 function actualizarNiebla(dt: number) {
   if (!estado.ciudad || (nieblaT -= dt) > 0) return;
@@ -4011,6 +4023,20 @@ function actualizarNiebla(dt: number) {
   for (const k of nuevas) mkctx.clearRect(k % NB.CW, Math.floor(k / NB.CW), 1, 1);
 }
 /** Pinta la niebla sobre el rectángulo de mundo (x0, y0, ancho, alto) en casillas, en el lienzo dado. */
+/** Caja (en celdas) de las zonas SIN descubrir dentro del rectángulo, o null si todo está descubierto. Se recuerda
+ *  mientras no cambien el rectángulo ni la niebla. */
+let cajaNieblaMemo = { k: '', n: -1, v: null as number[] | null };
+function cajaNiebla(cx0: number, cy0: number, cx1: number, cy1: number): number[] | null {
+  if ((cx1 - cx0) * (cy1 - cy0) > 40000) return [cx0, cy0, cx1, cy1];
+  const k = `${cx0},${cy0},${cx1},${cy1}`;
+  if (cajaNieblaMemo.k === k && cajaNieblaMemo.n === niebla.size) return cajaNieblaMemo.v;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let cy = Math.max(0, cy0); cy < Math.min(NB.CH, cy1); cy++) for (let cx = Math.max(0, cx0); cx < Math.min(NB.CW, cx1); cx++)
+    if (!niebla.has(NB.clave(cx - NB.OFF, cy))) { if (cx < x0) x0 = cx; if (cx > x1) x1 = cx; if (cy < y0) y0 = cy; if (cy > y1) y1 = cy; }
+  const v = x1 < x0 ? null : [x0, y0, x1, y1];
+  cajaNieblaMemo = { k, n: niebla.size, v };
+  return v;
+}
 function pintarNiebla(g: CanvasRenderingContext2D, x0: number, y0: number, w: number, h: number, W: number, H: number, alfa: number) {
   if (!estado.ciudad) return;
   g.save();
@@ -4020,7 +4046,17 @@ function pintarNiebla(g: CanvasRenderingContext2D, x0: number, y0: number, w: nu
   // un borde de una zona más, para que el suavizado no deje costuras al llegar al filo de la máscara
   const sx = (x0 - M.X_MIN) / NB.CELDA, sy = y0 / NB.CELDA, sw = w / NB.CELDA, sh = h / NB.CELDA;
   const ax = Math.max(0, sx), ay = Math.max(0, sy), bx = Math.min(NB.CW, sx + sw), by = Math.min(NB.CH, sy + sh);
-  if (bx > ax && by > ay) g.drawImage(mascara, ax, ay, bx - ax, by - ay, ((ax - sx) / sw) * W, ((ay - sy) / sh) * H, ((bx - ax) / sw) * W, ((by - ay) / sh) * H);
+  // v0.99.49 (rendimiento): si todo lo que se ve ya está descubierto, no hay niebla que pintar (pintarla a pantalla completa
+  // era lo que más costaba con la cámara cerca). Y en la vista grande, suavizado normal en vez de «alta calidad».
+  let [qx0, qy0, qx1, qy1] = [ax, ay, bx, by];
+  if (g === ctx) {
+    const caja = cajaNiebla(Math.floor(ax) - 1, Math.floor(ay) - 1, Math.ceil(bx) + 1, Math.ceil(by) + 1);
+    if (!caja) { g.restore(); return; }
+    // solo el trozo con niebla (más una celda de borde para el suavizado)
+    qx0 = Math.max(ax, caja[0] - 1); qy0 = Math.max(ay, caja[1] - 1); qx1 = Math.min(bx, caja[2] + 2); qy1 = Math.min(by, caja[3] + 2);
+    g.imageSmoothingQuality = 'low';
+  }
+  if (qx1 > qx0 && qy1 > qy0) g.drawImage(mascara, qx0, qy0, qx1 - qx0, qy1 - qy0, ((qx0 - sx) / sw) * W, ((qy0 - sy) / sh) * H, ((qx1 - qx0) / sw) * W, ((qy1 - qy0) / sh) * H);
   g.restore();
 }
 
@@ -4774,46 +4810,26 @@ function abrirCofreAnim(p: DR.Premio, titulo: string, alCerrar?: () => void) {
   const cerrar = () => { el!.hidden = true; abriendoCofre = false; alCerrar?.(); };
   (el.querySelector('button') as HTMLButtonElement).onclick = cerrar;
 }
-// Cofre diario y encargos (ventana 🎁)
-let firmaDiario = '', avisoCofreDado = false;
+// v0.99.49: encargos del día (el cofre diario se ha quitado)
+let firmaDiario = '';
 function marcarBotonDiario() {
   const b = document.getElementById('b-diario'); if (!b) return;
-  const d = estado.diario, hay = !!estado.ciudad && DR.cofreDisponible(d, Date.now());
-  b.classList.toggle('aviso-cofre', hay);
-  if (hay && !avisoCofreDado && !enInicio) { avisoCofreDado = true; setTimeout(() => avisar(`🎁 ¡Tu cofre diario te espera! Pulsa el botón 🎁 de arriba.${estado.diario.racha && DR.diaRacha(estado.diario, Date.now()) > 1 ? ` Llevas ${estado.diario.racha} días seguidos.` : ''}`, 'bien'), 3000); }
+  const d = estado.diario;
   b.hidden = !estado.ciudad;
   const pend = d.encargos.filter((e) => e.hecho < e.meta).length;
-  b.title = hay ? '¡Tu cofre diario está listo!' : `Cofre diario y encargos (${pend ? `${pend} pendientes` : 'todo hecho hoy'})`;
+  b.classList.toggle('aviso-cofre', false);
+  b.title = `Encargos del día (${pend ? `${pend} pendientes` : 'todo hecho hoy'})`;
 }
 function pintarDiario() {
   const d = estado.diario, ahora = Date.now(), tier = tierAhora();
   DR.alDia(d, ahora, tier);
-  const disp = DR.cofreDisponible(d, ahora), toca = DR.diaRacha(d, ahora), pos = DR.posCiclo(toca);
-  const f = `${d.dia}|${disp}|${toca}|${d.encargos.map((e) => e.hecho).join(',')}|${d.bono}`;
+  const f = `${d.dia}|${d.encargos.map((e) => e.hecho).join(',')}|${d.bono}`;
   if (f === firmaDiario) return;
   firmaDiario = f;
-  const dias = [1, 2, 3, 4, 5, 6, 7].map((i) => {
-    const pr = DR.premioDiario(toca - pos + i, tier), cl = i < pos || (i === pos && !disp) ? 'hecho' : i === pos ? 'hoy' : '';
-    return `<div class="dia-cofre ${cl} r${pr.rareza}" title="${E.RECURSOS.filter((k) => pr.rec[k]).map((k) => `+${pr.rec[k]} ${E.NOMBRE_RECURSO[k].toLowerCase()}`).join(', ')}${pr.items.length ? ' y pociones' : ''}"><small>Día ${i}</small><img src="${spriteCofre(pr.rareza, cl === 'hecho').toDataURL()}" alt="">${cl === 'hecho' ? '<b>✔</b>' : ''}</div>`;
-  }).join('');
-  const resto = new Date(); resto.setHours(24, 0, 0, 0);
-  const h = Math.floor((resto.getTime() - ahora) / 3_600_000), m = Math.floor(((resto.getTime() - ahora) % 3_600_000) / 60_000);
-  $('diario-cuerpo').innerHTML = `<p class="dato">🔥 Racha: <b>${disp ? toca - 1 : d.racha} día(s)</b>${d.mejorRacha ? ` · récord ${d.mejorRacha}` : ''}. Vuelve cada día: si fallas uno, la racha empieza de cero.</p>
-    <div class="fila-dias">${dias}</div>
-    <div class="fila">${disp ? `<button id="b-abrir-diario" class="primario grande">🎁 Abrir el cofre del día ${pos}</button>` : `<span class="dato">Próximo cofre en ${h} h ${m} min</span>`}</div>
-    <h3>📋 Encargos de hoy</h3>
-    ${d.encargos.map((e) => `<div class="encargo ${e.hecho >= e.meta ? 'hecho' : ''}"><span>${DR.ENCARGOS[e.tipo].icono} ${DR.ENCARGOS[e.tipo].texto(e.meta)}</span><b>${e.hecho}/${e.meta}</b><div class="barra"><i style="width:${(e.hecho / e.meta) * 100}%"></i></div></div>`).join('')}
+  $('diario-cuerpo').innerHTML = `${d.encargos.map((e) => `<div class="encargo ${e.hecho >= e.meta ? 'hecho' : ''}"><span>${DR.ENCARGOS[e.tipo].icono} ${DR.ENCARGOS[e.tipo].texto(e.meta)}</span><b>${e.hecho}/${e.meta}</b><div class="barra"><i style="width:${(e.hecho / e.meta) * 100}%"></i></div></div>`).join('')}
     <p class="dato">${d.bono ? '🏆 ¡Los 3 hechos! Ya tienes el cofre épico de hoy.' : `Cada encargo da +${DR.premioEncargo(tier).rec.oro} oro y experiencia. Si haces los 3: <b>cofre épico</b>. Mañana habrá otros.`}</p>`;
-  const bt = document.getElementById('b-abrir-diario');
-  if (bt) bt.onclick = () => {
-    const p = DR.abrirDiario(d, Date.now(), tierAhora());
-    if (!p) return;
-    $('dlg-diario').hidden = true;
-    firmaDiario = ''; marcarBotonDiario();
-    abrirCofreAnim(p, `Cofre diario · día ${DR.posCiclo(d.racha)}`, () => { if (d.racha > 1) avisar(`🔥 ¡${d.racha} días seguidos! Mañana te espera el cofre del día ${DR.posCiclo(d.racha + 1)}.`, 'bien'); });
-  };
 }
-function abrirDiario() { if (!estado.ciudad) return avisar('Funda tu ciudad para recibir cofres y encargos.'); firmaDiario = ''; pintarDiario(); $('dlg-diario').hidden = false; A.sonar('menu-abrir'); }
+function abrirDiario() { if (!estado.ciudad) return avisar('Funda tu ciudad para recibir encargos.'); firmaDiario = ''; pintarDiario(); $('dlg-diario').hidden = false; A.sonar('menu-abrir'); }
 const SIM_PASO = 0.2; let simAcum = 0;
 const stockPrev = new Map<number, number>(), popPrev = new Map<number, number>();
 const ICONO_REC: Record<E.Recurso, string> = { comida: '🌾', madera: '🪵', piedra: '🪨', hierro: '⛓', carbon: '⚫', cobre: '🟠', laton: '🟡', acero: '🔩', eter: '💠', oro: '🪙' };
@@ -6475,7 +6491,7 @@ function actualizarCombate(dt: number) {
     miasma: miasmaRey(),
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
     bonoCaptura: B.bonoDomador(eco) + HL.captura(eco) + GA.ef(eco, 'captura'), antiaereo: TC.antiaereo(eco), trepaExtra: TC.trepaExtra(eco), // v0.99.10
-    noche: luzAhora() < 0.35, retoHorda: RT.multHorda(estado.retos) * NG.multHorda(estado.legado.ciclo), hordaVida: NG.multVidaHorda(estado.legado.ciclo), iluminado: (x: number, y: number) => lucesCiudad().ilum(x, y) || faroleroCerca(x, y), farolas: farolasEncendidas(), // v0.99.11 / v0.99.19
+    noche: luzAhora() < 0.35, visto: enCamara, retoHorda: RT.multHorda(estado.retos) * NG.multHorda(estado.legado.ciclo), hordaVida: NG.multVidaHorda(estado.legado.ciclo), iluminado: (x: number, y: number) => lucesCiudad().ilum(x, y) || faroleroCerca(x, y), farolas: farolasEncendidas(), // v0.99.11 / v0.99.19
     arsenal: { ataque: (o, b) => AX.multAtaque(eco, o, b), recibe: (t) => AX.multRecibido(eco, t), vel: AX.multVel(eco) }, // v0.99.21
     bonoAtaque: E.bonoAtaque(eco) * (FL.activo(estado.efectos, 'fuerza', Date.now()) ? FL.MULT.fuerza : 1) * (H.heroeActivo(estado.reino, 'general', Date.now()) ? 1.15 : 1) * (gritoHasta > Date.now() ? 1 + H.GRITO.bono : 1),
     cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 2.5 } : null, // v0.99.7: salen por la puerta (el cuartel es sólido)
@@ -7026,7 +7042,8 @@ function pintarHorda(t: number, atacando: boolean) {
     + ` <span class="def-sig" style="color:${colDef}">🧱 ${AS.CORTO_DEFENSA[df.nivel]}</span>`;
 }
 
-function campamentosVisibles() {
+function campamentosVisibles() { return memoVista('camp', campamentosVisibles0); }
+function campamentosVisibles0() {
   if (cam.s < 1.5) return [];
   const w = cam.W / 2 / cam.s + 4, h = cam.H / 2 / cam.s + 4;
   return C.campamentosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, transitable)
@@ -7158,7 +7175,8 @@ function dibujarUnidad(u: Unidad) {
 }
 
 // ---------------- Nidos y bestias ----------------
-function nidosVisibles() {
+function nidosVisibles() { return memoVista('nidos', nidosVisibles0); }
+function nidosVisibles0() {
   if (cam.s < 1.5) return [];
   const w = cam.W / 2 / cam.s + 4, h = cam.H / 2 / cam.s + 4;
   return C.nidosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn, transitable)
