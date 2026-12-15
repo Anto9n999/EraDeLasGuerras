@@ -18,6 +18,7 @@ describe('mejoras por era', () => {
     expect(M.multAlmacen(1)).toBe(1); expect(M.bonoVentaMercado(1)).toBe(0);
     expect(M.multProduccion('granja', 9)).toBe(1.6); expect(M.multProduccion('granja', 0)).toBe(1);
     expect(M.multProduccion('casa', 5)).toBe(1);
+    expect(M.multProduccion('pesqueria', 5)).toBe(1.6); // v0.99.50
   });
   it('los textos salen bien', () => {
     expect(M.textoMejoraEra('granja', 3)).toMatch(/×1,25/);

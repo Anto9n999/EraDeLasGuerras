@@ -16,7 +16,7 @@ await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de
 const INICIO = M.inicio();
 import { crearTodo, rey as spritesRey, reyPiel, reyPersonal, PIELES_REY, TS, habitante, NUM_HABITANTES, lienzo } from './render/sprites';
 import * as BS from './juego/blason';
-import { crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H, BOCA_VAPOR } from './render/edificios';
+import { crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho } from './render/edificios';
 import { generarVista, vista, dibujarMapa, aPantalla, stats, invalidar, ponerEstacion as ponerEstacionMapa, type Camara } from './render/mapa';
 import * as E from './juego/economia';
 import type { TipoEd, Recurso, Coste, Edificio, Ciudad, Economia } from './juego/economia';
@@ -5493,7 +5493,8 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
     return;
   }
   const k = s / TS;
-  const final = b.tipo === 'casa' ? casaEra[Math.min(4, Math.max(0, era - 1))] : spriteEra[b.tipo as 'granja']?.[Math.min(4, Math.max(0, era - 1))] ?? spriteEd[b.tipo];
+  const rehecho = esRehecho(b.tipo);
+  const final = rehecho ? spriteEdEra[b.tipo]![Math.min(4, Math.max(0, era - 1))] : b.tipo === 'casa' ? casaEra[Math.min(4, Math.max(0, era - 1))] : spriteEra[b.tipo as 'granja']?.[Math.min(4, Math.max(0, era - 1))] ?? spriteEd[b.tipo];
   const spr = b.obra > 0 && b.nivel === 1 ? andamio : final;
   if (spr === andamio && b.id >= 0 && alfa === 1) { // v0.99.1: el edificio se levanta desde el suelo por tramos, con el andamio delante
     const prog = b.despejar?.length ? 0 : Math.max(0, Math.min(1, 1 - b.obra / b.obraTotal)), tramos = Math.floor(prog * 8) / 8;
@@ -5526,11 +5527,12 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
     ctx.restore();
   } else
   ctx.drawImage(spr, Math.round(x), Math.round(y + 2 * s - ED_H * k), Math.round(32 * k), Math.round(ED_H * k));
-  if (spr !== andamio && b.tipo !== 'casa' && !(ME.tieneMejoraEra(b.tipo)) && ANTIGUOS.has(b.tipo)) decoEra(x, y + 2 * s - ED_H * k, k, era);
+  if (!rehecho && spr !== andamio && b.tipo !== 'casa' && !(ME.tieneMejoraEra(b.tipo)) && ANTIGUOS.has(b.tipo)) decoEra(x, y + 2 * s - ED_H * k, k, era);
   ctx.globalAlpha = 1;
-  const ch = CHIMENEA[b.tipo];
+  const bo = rehecho ? bocaEra[b.tipo]![Math.min(4, Math.max(0, era - 1))] : null;
+  const ch = rehecho ? (bo ? [bo[0], bo[1], era >= 4 ? '#8a8680' : '#d9d3c9'] as const : null) : CHIMENEA[b.tipo];
   if (ch && alfa === 1 && b.obra <= 0) humo(x + ch[0] * k, y + 2 * s - ED_H * k + ch[1] * k, k, b.id, ch[2]);
-  if (era >= 5 && alfa === 1 && b.obra <= 0 && spr !== andamio) { // v0.58: en la Era del Éter todo suelta vapor por su tubería de cobre
+  if (!rehecho && era >= 5 && alfa === 1 && b.obra <= 0 && spr !== andamio) { // v0.58: en la Era del Éter todo suelta vapor por su tubería de cobre
     const conTubo = b.tipo === 'casa' || ME.tieneMejoraEra(b.tipo), [vx, vy] = conTubo ? BOCA_VAPOR : [29, 13];
     if (conTubo || ANTIGUOS.has(b.tipo)) humo(x + vx * k, y + 2 * s - ED_H * k + vy * k, k, b.id + 3, '#f4f1ea');
   }

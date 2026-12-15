@@ -2,6 +2,9 @@
 import { lienzo, arte } from './sprites';
 import type { TipoEd, Recurso } from '../juego/economia';
 import { TIPOS_MEJORABLES, type TipoMejorable } from '../juego/mejorasEra';
+import { DEF } from '../juego/economia';
+import { FACHADAS, type Fachada, type TipoRehecho } from './fachadas';
+import { mat } from './kit';
 
 export const ED_W = 32, ED_H = 40;
 type Ctx = CanvasRenderingContext2D;
@@ -945,7 +948,8 @@ const ESTATUA_DIB: Dib[] = [
   (ctx) => { pedestal(ctx, '#5a5e6a', '#7a8090', '#3a3e48'); R(ctx, '#c8901c', 13, 28, 8, 3); reyFigura(ctx, '#4a5058', '#8a929e', '#d8b040'); R(ctx, O, 6, 12, 3, 20); R(ctx, '#d8432e', 7, 13, 6, 6); R(ctx, '#2a2a30', 7, 12, 1, 20); },
   (ctx) => { pedestal(ctx, '#c8901c', '#f0c050', '#8a5a24'); reyFigura(ctx, '#d8a040', '#ffe08a', '#3ab0e8'); R(ctx, '#3ab0e8', 13, 27, 8, 4); R(ctx, '#9ae8ff', 15, 28, 3, 2); engranaje(ctx, 8, 30, 2, '#c8901c'); engranaje(ctx, 26, 30, 2, '#c8901c'); },
 ];
-const ERA_DIB: Record<TipoMejorable, Dib[]> = {
+/** Dibujos antiguos por era: obligatorios para los mejorables que aún no se han rehecho con el kit (fachadas.ts). */
+const ERA_DIB: Record<Exclude<TipoMejorable, TipoRehecho>, Dib[]> & Partial<Record<TipoMejorable, Dib[]>> = {
   farola: FAROLA_DIB, estatua: ESTATUA_DIB,
   cuerpo_guardia: [ // v0.99.12: de la hoguera de vigías a la vigilancia del éter
     (ctx) => { sombra(ctx, 2, 36, 30); R(ctx, O, 4, 22, 12, 14); R(ctx, '#a8743e', 5, 23, 10, 12); R(ctx, O, 2, 16, 16, 7); R(ctx, '#c8a060', 3, 17, 14, 5); puerta(ctx, 8, 29, 4, 6);
@@ -1274,6 +1278,10 @@ export const spriteEra = {} as Record<TipoMejorable, HTMLCanvasElement[]>;
 export const casaEra: HTMLCanvasElement[] = [];
 export const spriteEd = {} as Record<TipoEd, HTMLCanvasElement>;
 export let andamio: HTMLCanvasElement;
+/** v0.99.50: edificios rehechos con el kit: un dibujo por era (índice = era - 1) y la boca de su chimenea en cada era. */
+export const spriteEdEra: Partial<Record<TipoEd, HTMLCanvasElement[]>> = {};
+export const bocaEra: Partial<Record<TipoEd, ([number, number] | null)[]>> = {};
+export const esRehecho = (t: string) => t in spriteEdEra;
 export const iconoRecurso = {} as Record<Recurso, string>;
 export let iconoCorona = '';
 
@@ -1285,8 +1293,16 @@ export function crearEdificios() {
   }
   // v0.58: la quinta etapa (Éter) se pinta con la paleta steampunk y lleva tubería, engranajes y manómetro
   const etapa = (f: Dib, i: number) => { const l = lienzo(ED_W, ED_H); if (i === 4) { PAL = PAL_ETER; f(l.ctx); PAL = null; mejoraEter(l.ctx); } else f(l.ctx); return l.c; };
-  for (const t of TIPOS_MEJORABLES) spriteEra[t] = ERA_DIB[t].map(etapa);
+  for (const t of TIPOS_MEJORABLES) { const d = ERA_DIB[t]; if (d) spriteEra[t] = d.map(etapa); }
   CASAS_ERA.forEach((f, i) => casaEra.push(etapa(f, i)));
+  // v0.99.50: los rehechos sustituyen a los dibujos viejos (en las eras anteriores a la suya se usa el de su era)
+  for (const t of Object.keys(FACHADAS) as TipoEd[]) {
+    const base = DEF[t].era ?? 1, lista: HTMLCanvasElement[] = [], bocas: ([number, number] | null)[] = [];
+    for (let e = 1; e <= 5; e++) { const l = lienzo(ED_W, ED_H); const bo = (FACHADAS[t as TipoRehecho] as Fachada)(l.ctx, mat(Math.max(e, base))); lista.push(l.c); bocas.push(bo ?? null); }
+    spriteEdEra[t] = lista; bocaEra[t] = bocas; spriteEd[t] = lista[base - 1];
+    if (t === 'casa') casaEra.splice(0, 5, ...lista);
+    else if ((TIPOS_MEJORABLES as string[]).includes(t)) spriteEra[t as TipoMejorable] = lista;
+  }
   const { c, ctx } = lienzo(ED_W, ED_H);
   sombra(ctx, 2, 37, 30);
   R(ctx, '#c9a46a', 3, 30, 26, 6);

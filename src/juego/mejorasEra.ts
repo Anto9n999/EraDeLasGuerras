@@ -21,6 +21,8 @@ export const MEJORAS = {
     valores: [1, 1.1, 1.25, 1.4, 1.6], texto: (v) => `piedra ×${x(v)}` },
   mina: { nombres: ['Pozo de mano', 'Mina entibada', 'Vagonetas de vapor', 'Minería industrial', 'Taladro de éter'],
     valores: [1, 1.1, 1.3, 1.5, 1.8], texto: (v) => `hierro ×${x(v)}` },
+  pesqueria: { nombres: ['Redes de lianas', 'Barcas de remos', 'Pesquero de vapor', 'Arrastrero de carbón', 'Redes de éter'],
+    valores: [1, 1.1, 1.25, 1.4, 1.6], texto: (v) => `pesca ×${x(v)}` },
   almacen: { nombres: ['Cobertizo', 'Granero de piedra', 'Silos de vapor', 'Silos industriales', 'Almacén de éter'],
     valores: [1, 1.25, 1.5, 2, 3], texto: (v) => `capacidad ×${x(v)}` },
   mercado: { nombres: ['Trueque', 'Puesto con balanza', 'Lonja de vapor', 'Bolsa', 'Mercado de éter'],
@@ -104,8 +106,8 @@ const idx = (era: number) => Math.min(4, Math.max(0, Math.floor(era) - 1));
 export const tieneMejoraEra = (tipo: string): tipo is TipoMejorable => tipo in MEJORAS;
 export const valorEra = (tipo: TipoMejorable, era: number) => MEJORAS[tipo].valores[idx(era)];
 
-/** Producción (comida, madera, piedra, hierro): multiplicador de los edificios que producen. */
-export const multProduccion = (tipo: string, era: number) => (tipo === 'granja' || tipo === 'aserradero' || tipo === 'cantera' || tipo === 'mina' ? valorEra(tipo, era) : 1);
+/** Producción (comida, madera, piedra, hierro; v0.99.50: también la pesca): multiplicador de los edificios que producen. */
+export const multProduccion = (tipo: string, era: number) => (tipo === 'granja' || tipo === 'aserradero' || tipo === 'cantera' || tipo === 'mina' || tipo === 'pesqueria' ? valorEra(tipo, era) : 1);
 export const multGranja = (era: number) => valorEra('granja', era);
 export const multAlmacen = (era: number) => valorEra('almacen', era);
 export const bonoVentaMercado = (era: number) => valorEra('mercado', era);
