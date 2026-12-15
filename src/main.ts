@@ -22,6 +22,9 @@ const INICIO = M.inicio();
 import { crearTodo, rey as spritesRey, reyPiel, reyPersonal, PIELES_REY, TS, habitante, NUM_HABITANTES, lienzo } from './render/sprites';
 import * as BS from './juego/blason';
 import { crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho, casaPisos, bocaCasaPisos } from './render/edificios';
+import * as MP from './render/mapa';
+/** v0.99.78: dibujos de las casillas de camino (ver spriteCamino) */
+const cacheCamino = new Map<string, HTMLCanvasElement>();
 import { generarVista, vista, dibujarMapa, aPantalla, stats, invalidar, ponerEstacion as ponerEstacionMapa, type Camara } from './render/mapa';
 import * as E from './juego/economia';
 import type { TipoEd, Recurso, Coste, Edificio, Ciudad, Economia } from './juego/economia';
@@ -367,7 +370,7 @@ function cargar(d: Datos | null) {
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
     if (d.talados) M.cargarTalados(d.talados);
-    M.cargarRampas(d.rampas); // v0.99.53
+    M.cargarRampas(d.rampas); MP.olvidarMascaras(); cacheCamino.clear(); // v0.99.53
     // v0.55: el terreno de los edificios ya hechos (o en obra ya despejada) está limpio; lo que queda, lo despejan los obreros
     for (const b of estado.eco.edificios) if (!b.despejar?.length) for (const [x, y] of M.malezaDe(b.x, b.y)) M.despejar(x, y);
     if (d.guia) estado.guia = { ...G.nuevaGuia(), ...d.guia };
@@ -3408,32 +3411,64 @@ function dibujarParcelas() {
     });
   }
 }
+/** v0.99.78: dibujo de una casilla de camino (16×16), recortado con la máscara del suelo: no pisa la roca, y en
+ *  una rampa es un tramo empedrado con peldaños y bordillos. `con`: bits de vecinos unidos (1 N, 2 E, 4 S, 8 O). */
+function spriteCamino(x: number, y: number, con: number, ca: boolean, piedra: boolean): HTMLCanvasElement {
+  const clave = `${x},${y}|${con}|${ca ? 1 : 0}${piedra ? 1 : 0}`;
+  let c = cacheCamino.get(clave);
+  if (c) return c;
+  const mk = MP.mascaraSuelo(x, y), { c: cv, ctx: g } = lienzo(16, 16);
+  const col = ca ? (piedra ? [196, 186, 168] : [160, 122, 72]) : piedra ? [168, 158, 142] : [184, 145, 92];
+  const borde = ca ? (piedra ? [122, 112, 98] : [106, 74, 40]) : null, pieza = piedra ? [138, 128, 114] : [154, 116, 72];
+  const im = g.createImageData(16, 16), d = im.data;
+  const m = ca ? 0 : 2; // margen del camino de tierra (la calzada llena la casilla)
+  const dentro = (px: number, py: number) => {
+    const n = py < m, sx = px >= 16 - m, so = py >= 16 - m, o = px < m;
+    if ((n && !(con & 1)) || (so && !(con & 4)) || (o && !(con & 8)) || (sx && !(con & 2))) return false;
+    if ((n || so) && (o || sx)) return false; // esquinas
+    return true;
+  };
+  for (let py = 0; py < 16; py++) for (let px = 0; px < 16; px++) {
+    const v = mk[(py >> 1) * 8 + (px >> 1)];
+    if (!v || !dentro(px, py)) continue;
+    let r = col[0], gg = col[1], b = col[2];
+    if (v >= 2) { // rampa: peldaños perpendiculares a la bajada y bordillos a los lados
+      const dir = v - 1, vert = dir === 1 || dir === 3, u = vert ? py : px, w = vert ? px : py;
+      const lado = (vert ? [mk[(py >> 1) * 8 + Math.max(0, (px >> 1) - 1)], mk[(py >> 1) * 8 + Math.min(7, (px >> 1) + 1)]] : [mk[Math.max(0, (py >> 1) - 1) * 8 + (px >> 1)], mk[Math.min(7, (py >> 1) + 1) * 8 + (px >> 1)]]);
+      if (!lado[0] && w % 2 === 0 || !lado[1] && w % 2 === 1) { r = col[0] * 0.62; gg = col[1] * 0.62; b = col[2] * 0.62; }
+      else { const f = u % 4 === 0 ? 0.74 : u % 4 === 1 ? 1.12 : 1 - (u % 4) * 0.03; r *= f; gg *= f; b *= f; }
+      const baja = dir === 3 ? py / 15 : dir === 1 ? 1 - py / 15 : dir === 2 ? px / 15 : 1 - px / 15; r *= 1.05 - baja * 0.15; gg *= 1.05 - baja * 0.15; b *= 1.05 - baja * 0.15;
+    } else {
+      const fin = (px: number, py: number) => !dentro(px, py) || !mk[(py >> 1) * 8 + (px >> 1)];
+      const orilla = fin(px - 1, py) || fin(px + 1, py) || fin(px, py - 1) || fin(px, py + 1);
+      if (borde && orilla) { r = borde[0]; gg = borde[1]; b = borde[2]; }
+      else if (!ca && orilla) { r *= 0.86; gg *= 0.86; b *= 0.86; }
+      else if (!ca && M.azar(x * 16 + px, y * 16 + py, 41) < 0.07) { r = pieza[0]; gg = pieza[1]; b = pieza[2]; }
+      if (ca && !orilla) { const hor = (con & 10) && !(con & 5); if (hor ? (py === 7 && px % 6 < 3) : (px === 7 && py % 6 < 3)) { r = piedra ? 221 : 200; gg = piedra ? 212 : 160; b = piedra ? 194 : 112; } }
+    }
+    const o = (py * 16 + px) * 4; d[o] = r; d[o + 1] = gg; d[o + 2] = b; d[o + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  if (cacheCamino.size > 3000) cacheCamino.clear();
+  cacheCamino.set(clave, cv);
+  return cv;
+}
 function dibujarCaminos() {
   const l = estado.eco.caminos;
   if (!l?.length || cam.s < 1.5) return;
   const s = cam.s, piedra = E.eraDe(estado.eco) >= 2, set = new Set(l), calz = new Set(estado.eco.calzadas ?? []), verTrafico = pintandoCamino && (trazo === 'camino' || trazo === 'calzada');
+  ctx.imageSmoothingEnabled = false;
   for (const k of l) {
     const [x, y] = K.deClave(k);
     const [px, py] = aPantalla(cam, x, y);
     if (px < -s || py < -s || px > cam.W + s || py > cam.H + s) continue;
     const ca = calz.has(k), m = ca ? 0 : Math.max(1, s * 0.14);
-    ctx.fillStyle = ca ? (piedra ? '#c4baa8' : '#a07a48') : piedra ? '#a89e8e' : '#b8915c';
-    ctx.fillRect(px + m, py + m, s - 2 * m, s - 2 * m);
-    if (set.has(K.clave(x + 1, y))) ctx.fillRect(px + s - m - 1, py + m, 2 * m + 2, s - 2 * m);
-    if (set.has(K.clave(x, y + 1))) ctx.fillRect(px + m, py + s - m - 1, s - 2 * m, 2 * m + 2);
-    if (ca && s >= 6) { // v0.73: calzada principal: losas, bordillos y raya central
-      ctx.fillStyle = piedra ? '#7a7062' : '#6a4a28';
-      if (!calz.has(K.clave(x, y - 1))) ctx.fillRect(px, py, s, Math.max(1, s / 12));
-      if (!calz.has(K.clave(x, y + 1))) ctx.fillRect(px, py + s - Math.max(1, s / 12), s, Math.max(1, s / 12));
-      if (!calz.has(K.clave(x - 1, y))) ctx.fillRect(px, py, Math.max(1, s / 12), s);
-      if (!calz.has(K.clave(x + 1, y))) ctx.fillRect(px + s - Math.max(1, s / 12), py, Math.max(1, s / 12), s);
-      ctx.fillStyle = piedra ? '#ddd4c2' : '#c8a070';
-      const hor = calz.has(K.clave(x - 1, y)) || calz.has(K.clave(x + 1, y));
-      if (hor) ctx.fillRect(px + s * 0.2, py + s * 0.47, s * 0.35, Math.max(1, s / 16)); else ctx.fillRect(px + s * 0.47, py + s * 0.2, Math.max(1, s / 16), s * 0.35);
-    } else if (s >= 10) {
-      ctx.fillStyle = piedra ? '#8a8072' : '#9a7448';
-      for (let i = 0; i < 3; i++) ctx.fillRect(px + s * (0.25 + 0.25 * i) + ((x * 7 + i * 3) % 3), py + s * (0.3 + ((y + i) % 3) * 0.2), Math.max(1, s / 10), Math.max(1, s / 10));
-    }
+    // unido a un vecino solo si es de la misma altura o uno de los dos es una rampa (por un acantilado no se pasa)
+    const nv = M.nivelEn(x, y), ram = M.tipoEn(x, y) === T.ESCALERA;
+    const une = (dx: number, dy: number) => set.has(K.clave(x + dx, y + dy)) && (ram || M.tipoEn(x + dx, y + dy) === T.ESCALERA || M.nivelEn(x + dx, y + dy) === nv);
+    const con = (une(0, -1) ? 1 : 0) | (une(1, 0) ? 2 : 0) | (une(0, 1) ? 4 : 0) | (une(-1, 0) ? 8 : 0);
+    if (s >= 3) ctx.drawImage(spriteCamino(x, y, con, ca, piedra), Math.round(px), Math.round(py), Math.round(px + s) - Math.round(px), Math.round(py + s) - Math.round(py));
+    else { ctx.fillStyle = ca ? (piedra ? '#c4baa8' : '#a07a48') : piedra ? '#a89e8e' : '#b8915c'; ctx.fillRect(px + m, py + m, s - 2 * m, s - 2 * m); }
     const carga = analisisVial.carga.get(k) ?? 0, cap = K.capacidadCamino(E.eraDe(estado.eco)) * (ca ? K.CAP_CALZADA : 1);
     if (verTrafico) { // v0.73: vista de tráfico: verde = fluido, amarillo = cargado, rojo = atasco
       const f = carga / cap;
@@ -4092,7 +4127,7 @@ canvas.addEventListener('pointerdown', (e) => {
       const r = M.rampaPosible(tx, ty);
       if (typeof r === 'string') avisar(r, 'mal');
       else if (!E.pagar(estado.eco, M.COSTE_RAMPA)) avisar('Te falta material para la rampa.', 'mal');
-      else { M.hacerRampa(tx, ty); A.sonar('construir'); avisar('⛰ Rampa tallada: ya se puede subir y bajar por aquí (y la verán todos los reyes).'); if (N.cuentaActual()) void N.ponerRampa(M.SEMILLA, r.celdas, r.d).catch(() => {}); guardar(); }
+      else { M.hacerRampa(tx, ty); MP.olvidarMascaras(); cacheCamino.clear(); A.sonar('construir'); avisar('⛰ Rampa tallada: ya se puede subir y bajar por aquí (y la verán todos los reyes).'); if (N.cuentaActual()) void N.ponerRampa(M.SEMILLA, r.celdas, r.d).catch(() => {}); guardar(); }
       arrastre = null; return;
     }
     if (trazo !== 'parada') { empezarTramo(tx, ty); arrastre = null; return; } // v0.99.7: se traza en línea y luego se confirma
@@ -6533,7 +6568,7 @@ function actualizarPasos(dt: number) {
   if (n) for (const p of duenosPasos.values()) if (p.dueno === yoUid()) { const [i, j] = p.clave.slice(5).split(',').map(Number); TR.acumular(estado.transporte, 'paso:' + p.clave, 'tu paso', { x: (i + 0.5) * P.CELDA_PASO, y: (j + 0.5) * P.CELDA_PASO }, { oro: (P.rentaDe(p.clave) * ZN.multRenta(p.clave, p.dueno, zonasCtrl, bandoDe) * dt) / 60 }); }
   const t = performance.now();
   if (N.nubeConfigurada && N.cuentaActual() && t - pasosT > 60000) void refrescarPasos();
-  if (N.nubeConfigurada && t - rampasT > 60000) { rampasT = t; void N.listarRampas(M.SEMILLA).then((r) => { if (r) M.unirRampas(r); }).catch(() => {}); } // v0.99.56: las rampas de todos
+  if (N.nubeConfigurada && t - rampasT > 60000) { rampasT = t; void N.listarRampas(M.SEMILLA).then((r) => { if (r && M.unirRampas(r)) { MP.olvidarMascaras(); cacheCamino.clear(); } }).catch(() => {}); } // v0.99.56: las rampas de todos
   if (t - peajeT < 1500 || !N.cuentaActual()) return;
   peajeT = t;
   for (const p of pasosCerca(12)) {

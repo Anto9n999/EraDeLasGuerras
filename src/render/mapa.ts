@@ -213,11 +213,14 @@ function materialRampa(suelo: number): number[] {
   if (suelo === T.MONTANA || suelo === T.VOLCAN) return [150, 138, 120];
   return [176, 138, 90];
 }
-function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco: boolean) {
+/** v0.99.78: las muestras de un trozo (altura entera y con decimales, agua y casilla de cada muestra), compartidas
+ *  por el dibujo del suelo y por la máscara de los caminos (para que el camino no pise nunca la roca). */
+interface Muestras { t: M.Trozo; SPT: number; W: number; MG: number; F: number; lev: Int8Array; levF: Float32Array; agua: Uint8Array; til: Int32Array }
+function muestras(cx: number, cy: number, SPT: number): Muestras {
   const t = M.trozo(cx, cy), N = M.CHUNK, NA = M.NP + 1, P = M.PAD;
   const F = Math.max(2, Math.round(SPT * 1.25)); // alto de la cara de roca, en muestras
   const MG = SPT * 2, W = N * SPT + MG * 2;
-  const lev = new Int8Array(W * W), agua = new Uint8Array(W * W), til = new Int32Array(W * W);
+  const lev = new Int8Array(W * W), levF = new Float32Array(W * W), agua = new Uint8Array(W * W), til = new Int32Array(W * W);
   // agua en las esquinas = parte de las 4 casillas que la rodean que es agua (bordes redondeados)
   const esA = (i: number, j: number) => { const ii = Math.max(0, Math.min(M.NP - 1, i)), jj = Math.max(0, Math.min(M.NP - 1, j)); return M.esAgua(t.sueP[jj * M.NP + ii]) ? 1 : 0; };
   const cw = new Float32Array(NA * NA);
@@ -239,12 +242,45 @@ function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco:
           for (const c of [kt + dx, kt + dy * M.NP, kt + dx + dy * M.NP]) if (c >= 0 && c < t.sueP.length && M.esAgua(t.sueP[c])) { wt = c; break; }
         }
         agua[k] = 1 + t.sueP[wt];
-        lev[k] = t.nivP[wt];
+        lev[k] = t.nivP[wt]; levF[k] = lev[k];
       } else {
-        const sue = t.sueP[kt];
-        lev[k] = M.esAgua(sue) ? t.nivP[kt] : Math.max(0, Math.min(M.NIVEL_MAX, Math.floor(bil(t.alt))));
+        const sue = t.sueP[kt], h = bil(t.alt);
+        lev[k] = M.esAgua(sue) ? t.nivP[kt] : Math.max(0, Math.min(M.NIVEL_MAX, Math.floor(h)));
+        levF[k] = h;
       }
     }
+  return { t, SPT, W, MG, F, lev, levF, agua, til };
+}
+/** Rampa de la casilla bajo la muestra kk (0 ninguna, 1-4 dirección, -1 fuera del trozo: no se sabe). */
+function escK(m: Muestras, kk: number) {
+  const N = M.CHUNK;
+  if (kk < 0 || kk >= m.til.length) return -1;
+  const q = m.til[kk] - (M.PAD * M.NP + M.PAD), i = q % M.NP, j = Math.floor(q / M.NP);
+  if (q < 0 || i < 0 || i >= N || j >= N) return -1;
+  return m.t.esc[j * N + i];
+}
+/** v0.99.78: rampa en la muestra k, contando el trozo de la ladera que «se mete» en la casilla de abajo de la rampa
+ *  (antes ahí se pintaba una franja de roca que cortaba la rampa por debajo). */
+function rampaEn(m: Muestras, k: number): number {
+  const e = escK(m, k);
+  if (e > 0) return e;
+  if (m.agua[k] || m.lev[k] === m.t.nivP[m.til[k]]) return 0;
+  const W = m.W;
+  for (let d = 1; d <= m.SPT; d++) {
+    if (escK(m, k - d * W) === 3) return 3;
+    if (escK(m, k + d * W) === 1) return 1;
+    if (escK(m, k - d) === 2) return 2;
+    if (escK(m, k + d) === 4) return 4;
+  }
+  return 0;
+}
+/** ¿Muestra de cara de roca (hay suelo más bajo justo debajo)? Devuelve a cuántas muestras (0 = no). */
+function caraEn(m: Muestras, k: number) { const L = m.lev[k]; for (let d = 1; d <= m.F; d++) if (m.lev[k + d * m.W] < L) return d; return 0; }
+/** ¿Reborde de roca hacia el N, el E o el O? Devuelve a cuántas muestras (0 = no). */
+function rebordeEn(m: Muestras, k: number) { const rb = m.SPT >= 6 ? 3 : 1, L = m.lev[k], W = m.W; for (let d = 1; d <= rb; d++) if (m.lev[k - d * W] < L || m.lev[k - d] < L || m.lev[k + d] < L) return d; return 0; }
+
+function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco: boolean) {
+  const N = M.CHUNK, mu = muestras(cx, cy, SPT), { t, F, MG, W, lev, levF, agua, til } = mu;
   const { c, ctx } = lienzo(N * SPT * PX, N * SPT * PX);
   const img = ctx.createImageData(N * SPT * PX, N * SPT * PX), dat = img.data, IW = N * SPT * PX;
   const put = (sx: number, sy: number, r: number, g: number, b: number) => {
@@ -254,20 +290,12 @@ function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco:
     }
   };
   const ox0 = cx * N * SPT, oy0 = cy * N * SPT; // coordenadas de muestra en el mundo (para el ruido)
-  /** Rampa de la casilla bajo la muestra kk (0 ninguna, 1-4 dirección, -1 fuera del trozo: no se sabe). */
-  const escK = (kk: number) => {
-    if (kk < 0 || kk >= til.length) return -1;
-    const q = til[kk] - (M.PAD * M.NP + M.PAD), i = q % M.NP, j = Math.floor(q / M.NP);
-    if (q < 0 || i < 0 || i >= N || j >= N) return -1;
-    return t.esc[j * N + i];
-  };
   for (let sy = 0; sy < N * SPT; sy++)
     for (let sx = 0; sx < N * SPT; sx++) {
       const k = (sy + MG) * W + sx + MG, L = lev[k];
       const wx = ox0 + sx, wy = oy0 + sy;
       // ¿hay terreno más bajo justo debajo? → cara de roca (o rampa, o cascada)
-      let dF = 0;
-      for (let d = 1; d <= F; d++) if (lev[k + d * W] < L) { dF = d; break; }
+      const dF = caraEn(mu, k);
       if (agua[k]) {
         const tipo = agua[k] - 1, col = AGUA_COL[tipo] ?? AGUA_COL[T.COSTA];
         if (dF) { const blanco = hashP(wx, 7) < 0.4 ? 1 : 0.8; put(sx, sy, 200 * blanco + 40, 230 * blanco + 20, 255); continue; }
@@ -286,17 +314,27 @@ function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco:
       if (M.esAgua(sueloT) || lev[kb] !== L) sueloT = t.sueP[til[k]];
       if (M.esAgua(sueloT)) sueloT = T.ARENA;
       const base = estacional(sueloT, L, RGB[sueloT] as [number, number, number]);
-      const eR = escK(k);
+      const eR = rampaEn(mu, k);
       if (eR > 0) {
-        // RAMPA (v0.18, más evidente): piedra clara con escalones marcados y bordillos oscuros a los lados
-        const vertical = eR === 1 || eR === 3, lat = Math.max(1, Math.round(SPT * 0.3));
-        const borde = vertical ? escK(k - lat) === 0 || escK(k + lat) === 0 : escK(k - lat * W) === 0 || escK(k + lat * W) === 0;
-        const mt = materialRampa(sueloT);
-        if (borde) { const rr = rocaDe(sueloT, L).rgb; put(sx, sy, rr[0] * 0.5, rr[1] * 0.5, rr[2] * 0.5); continue; }
-        const paso = Math.max(2, Math.round(SPT / 2)), fase = (vertical ? wy : wx) % paso;
-        let f = 1.12 - (dF ? 0.22 * (1 - dF / F) : 0);
-        if (fase === 0) f *= 0.62; else if (fase === 1) f *= 1.12;
-        put(sx, sy, Math.min(255, (mt[0] * 0.8 + 50) * f), Math.min(255, (mt[1] * 0.8 + 50) * f), Math.min(255, (mt[2] * 0.8 + 50) * f));
+        // RAMPA (v0.99.78, rehecha): tierra/grava del propio suelo, más oscura cuanto más abajo, con peldaños suaves
+        // (labio claro y contrahuella oscura) y muretes de piedra a los lados con su remate iluminado.
+        const vertical = eR === 1 || eR === 3, lat = Math.max(1, Math.round(SPT * 0.28));
+        const ladoA = vertical ? rampaEn(mu, k - lat) : rampaEn(mu, k - lat * W), ladoB = vertical ? rampaEn(mu, k + lat) : rampaEn(mu, k + lat * W);
+        const R0 = rocaDe(sueloT, L), rr = R0.rgb;
+        if (!ladoA || !ladoB) { // murete
+          const filo = vertical ? (!rampaEn(mu, k - 1) || !rampaEn(mu, k + 1)) : (!rampaEn(mu, k - W) || !rampaEn(mu, k + W));
+          const piedra = ((vertical ? wy : wx) >> 1) % 2 === 0 ? 1 : 0.88, n = 0.92 + hashP(wx, wy) * 0.12;
+          const f = (filo ? 0.62 : 1.02) * piedra * n;
+          put(sx, sy, Math.min(255, rr[0] * f), Math.min(255, rr[1] * f), Math.min(255, rr[2] * f));
+          continue;
+        }
+        const mt = materialRampa(sueloT), col = [base[0] * 0.55 + mt[0] * 0.45, base[1] * 0.55 + mt[1] * 0.45, base[2] * 0.55 + mt[2] * 0.45];
+        const bajo = t.nivP[til[k]] - (escK(mu, k) > 0 ? 1 : 0), fr = Math.max(0, Math.min(1, levF[k] - bajo)); // 0 abajo … 1 arriba
+        const u = ((eR === 1 || eR === 3) ? wy : wx) % 3;
+        let f = 0.8 + 0.26 * fr; // arriba, más clara
+        if (u === 0) f *= 0.84; else if (u === 1) f *= 1.08; // peldaño: contrahuella oscura y labio claro
+        f *= 0.95 + hashP(wx >> 1, wy >> 1) * 0.08;
+        put(sx, sy, Math.min(255, col[0] * f), Math.min(255, col[1] * f), Math.min(255, col[2] * f));
         continue;
       }
       if (dF) {
@@ -311,9 +349,7 @@ function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco:
         continue;
       }
       // reborde hacia el norte, el este o el oeste
-      const rb = SPT >= 6 ? 3 : 1;
-      let rim = 0;
-      for (let d = 1; d <= rb && !rim; d++) if (lev[k - d * W] < L || lev[k - d] < L || lev[k + d] < L) rim = d;
+      const rim = rebordeEn(mu, k);
       if (rim) {
         const rr = rocaDe(sueloT, L).rgb, f = rim === 1 ? 0.55 : rim === 2 ? (0.85 + hashP(wx, wy) * 0.15) : 1.12;
         put(sx, sy, rr[0] * f, rr[1] * f, rr[2] * f);
@@ -328,6 +364,30 @@ function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco:
   if (conDeco) decorar(ctx, cx, cy, (SPT * PX) / TS);
   return c;
 }
+
+// ---------------- v0.99.78: máscara de los caminos ----------------
+// Un camino solo se pinta donde se ve suelo llano de SU altura (o rampa): nunca encima de una cara de roca, de un
+// reborde o de la ladera de otra altura que se mete en la casilla. Así no se sobrepone a los acantilados.
+const SPT_MASC = 8;
+const cacheMu = new Map<number, Muestras>();
+/** 8×8 muestras de la casilla: 0 roca/agua/otra altura, 1 suelo, 2-5 rampa (2 + dirección - 1). */
+export function mascaraSuelo(x: number, y: number): Uint8Array {
+  const N = M.CHUNK, cx = Math.floor(x / N), cy = Math.floor(y / N), kc = clave(cx, cy);
+  let mu = cacheMu.get(kc);
+  if (!mu) { mu = muestras(cx, cy, SPT_MASC); cacheMu.set(kc, mu); if (cacheMu.size > 24) cacheMu.delete(cacheMu.keys().next().value!); }
+  const out = new Uint8Array(SPT_MASC * SPT_MASC), lx = x - cx * N, ly = y - cy * N, Lt = M.nivelEn(x, y);
+  for (let j = 0; j < SPT_MASC; j++) for (let i = 0; i < SPT_MASC; i++) {
+    const k = (ly * SPT_MASC + j + mu.MG) * mu.W + lx * SPT_MASC + i + mu.MG;
+    if (mu.agua[k]) continue;
+    const e = rampaEn(mu, k);
+    if (e > 0) { out[j * SPT_MASC + i] = 1 + e; continue; }
+    if (mu.lev[k] !== Lt || caraEn(mu, k) || rebordeEn(mu, k)) continue;
+    out[j * SPT_MASC + i] = 1;
+  }
+  return out;
+}
+/** Hay que olvidar las máscaras cuando cambia el terreno (rampas nuevas). */
+export function olvidarMascaras() { cacheMu.clear(); }
 
 const escalaCache = new Map<HTMLCanvasElement, number>();
 /** Factor de escala de un dibujo del suelo: los árboles y cactus se agrandan (ESCALA_DECO), lo demás no. */
@@ -432,6 +492,7 @@ function obtener(nivel: number, cx: number, cy: number) {
 
 /** Borra los dibujos en caché del trozo de esa casilla (p. ej. al talar un árbol) para que se redibuje. */
 export function invalidar(x: number, y: number) {
+  cacheMu.clear(); // v0.99.78: las máscaras de los caminos también
   // v0.99.4: una casilla se dibuja también en los trozos vecinos (las copas de los árboles asoman hacia arriba y a
   // los lados: ver decorar). Hay que rehacerlos todos o queda medio árbol «fantasma» en el trozo de al lado.
   const N = M.CHUNK;
