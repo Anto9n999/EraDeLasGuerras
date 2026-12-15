@@ -1,4 +1,5 @@
 import * as M from './mundo/mundo';
+import * as GN from './juego/ganado';
 import * as AR from './mundo/arboles';
 import * as NB from './juego/niebla';
 import * as OB from './juego/obras';
@@ -5252,6 +5253,7 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'hangar') cuerpo += panelCuartel('hangar');
     if (b.obra <= 0 && b.tipo === 'taller') cuerpo += panelCuartel('taller');
     if (b.obra <= 0 && b.tipo === 'garaje') cuerpo += panelCuartel('garaje');
+    if (b.obra <= 0 && b.tipo === 'ganaderia') cuerpo += panelGanaderia(b); // v0.99.64
     if (b.obra <= 0 && b.tipo === 'astillero') cuerpo += panelAstillero() + panelCuartel('astillero'); // v0.99.60
     if (b.obra <= 0 && b.tipo === 'puerto' && E.eraDe(estado.eco) >= 2) cuerpo += panelCuartel('puerto'); // v0.99.21: tropas de mar desde la era 2
     if (b.obra <= 0 && b.tipo === 'puerto') { const m = MO.elegido('barco', E.eraDe(eco), eco.modelos), oro = Math.round(MC.oroLlegada('barco', b.nivel) * ME.valorEra(b.tipo, E.eraDe(eco)) * m.carga); cuerpo += `<p class="sub">⛵ Barco mercante: <b>${m.nombre}</b> — ${m.desc} Trae ${oro} oro cada ${m.cada} s.</p><div class="dato">${botonesModelo('barco')}</div>`; } // v0.99.54: modelos
@@ -5620,7 +5622,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -5891,7 +5893,7 @@ function dibujar() {
   { const lg = lugarCampana(); if (lg && cam.s >= 2) objs.push({ y: lg.y + 1, f: () => dibujarLugarCampana(lg) }); }
   if (cam.s >= 2) for (const f of fortalezas()) if (Math.abs(f.x - cam.x) < cam.W / cam.s && Math.abs(f.y - cam.y) < cam.H / cam.s) objs.push({ y: f.y + 1, f: () => dibujarFortaleza(f) });
   if (cam.s >= 3) for (const y of yacimientosVisibles()) objs.push({ y: y.y + 0.5, f: () => dibujarYacimiento(y) });
-  if (cam.s >= 5) for (const a of faunaViva()) objs.push({ y: a.y, f: () => dibujarAnimal(a) });
+  if (cam.s >= 5) for (const a of faunaViva()) objs.push({ y: a.corral ? a.y + 1.2 : a.y, f: () => dibujarAnimal(a) }); // v0.99.64: el ganado del corral, por delante del dibujo del edificio
   for (const k of caravanas) { const p = CO.posicionCaravana(k, Date.now()); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
   if (c) objs.push({ y: c.y + 1.5, f: () => dibujarCastillo(c) });
   if (c && cam.s >= 4) { // v0.99.4: los sin techo, a la puerta del castillo
@@ -7987,6 +7989,7 @@ interface AnimalVivo {
   clave: string; id: FA.IdFauna; x: number; y: number; flip: boolean; mueve: boolean; semilla: number; dom: boolean;
   /** v0.97: casa (donde nació), vida, segundos de pánico, de carga (fieras) y de destello al recibir un golpe */
   hx: number; hy: number; vida: number; vmax: number; susto: number; carga: number; golpe: number; cd: number;
+  /** v0.99.64: radio del corral (ganado de una granja ganadera: no sale de su cercado) */ corral?: number;
 }
 const TIPOS_AGUA = new Set<number>([T.PROFUNDO, T.COSTA, T.LAGO, T.RIO, T.ARRECIFE]);
 let faunaCache: AnimalVivo[] = [], faunaT = 0;
@@ -8025,6 +8028,19 @@ function faunaViva(): AnimalVivo[] {
       out.push(v);
     });
   }
+  // v0.99.64: el ganado domesticado de las granjas ganaderas, cada especie en su corral
+  const dome = estado.eco.domesticados ?? [];
+  if (dome.length) for (const b of estado.eco.edificios) {
+    if (b.tipo !== 'ganaderia' || b.obra > 0 || b.x < x0 - 4 || b.x > x1 + 4 || b.y < y0 - 4 || b.y > y1 + 4) continue;
+    GN.corralesDe(b.id, b.nivel, dome).forEach((id, c) => {
+      const pc = Math.min(FA.FAUNA[id].tam >= 1.2 ? (c === 2 ? 2 : 1) : c === 2 ? 4 : 2, GN.porCorral(b.nivel, era)); // los que caben a la vista
+      const [cx, cy, rad] = c === 0 ? [b.x + 0.5, b.y + 1.12, 0.2] : c === 1 ? [b.x + 1.5, b.y + 1.12, 0.2] : [b.x + 1, b.y + 1.75, 0.6];
+      for (let i = 0; i < pc; i++) {
+        const k = `c${b.id}.${c}.${i}`;
+        out.push(faunaPorClave.get(k) ?? { clave: k, id, x: cx, y: cy, flip: false, mueve: false, semilla: b.id * 53 + c * 7 + i, dom: true, hx: cx, hy: cy, vida: 1, vmax: 1, susto: 0, carga: 0, golpe: 0, cd: 0, corral: rad });
+      }
+    });
+  }
   faunaPorClave.clear();
   for (const v of out) faunaPorClave.set(v.clave, v);
   faunaCache = out;
@@ -8046,7 +8062,7 @@ function moverFauna(dt: number) {
     a.golpe = Math.max(0, a.golpe - dt); a.cd = Math.max(0, a.cd - dt);
     let tx: number, ty: number, vel: number;
     if (a.dom) {
-      const p = FA.paseo(a.hx, a.hy, a.semilla, ms, 2.4 + (a.semilla % 3) * 0.3, 0.8);
+      const p = FA.paseo(a.hx, a.hy, a.semilla, ms, a.corral ?? 2.4 + (a.semilla % 3) * 0.3, a.corral ? 0.5 : 0.8);
       a.flip = p.flip; a.mueve = p.mueve; a.x = p.x; a.y = p.y;
       continue;
     }
@@ -8132,7 +8148,7 @@ function dibujarAnimal(a: AnimalVivo) {
   const fr = a.mueve ? Math.floor(t * 5 + a.semilla) % 2 : 0;
   const spr = (a.id === 'caballo' || a.id === 'caballo_salvaje') && spriteCaballo.length ? spriteCaballo[Math.abs(Math.floor(a.semilla * 7.3)) % spriteCaballo.length][fr] : spriteF[a.id]?.[fr]; // v0.99.45: 5 pelajes
   if (!spr) return;
-  const k = (s / TS) * escalaFauna(a.id, spr);
+  const k = (s / TS) * escalaFauna(a.id, spr) * (a.corral ? 0.55 : 1); // v0.99.64: el ganado del corral, a escala del cercado
   const vuela = d.hab === 'aire';
   const sube = vuela ? (7 + Math.sin(t * 2 + a.semilla) * 1.5) * k : 0;
   ctx.fillStyle = d.hab === 'agua' ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.22)';
@@ -8171,6 +8187,42 @@ function presaCerca(): AnimalVivo | null {
   }
   return mejor;
 }
+/** v0.99.64: panel de la granja ganadera: qué hay en cada corral y qué animales salvajes faltan por domesticar. */
+function panelGanaderia(b: Edificio) {
+  const eco = estado.eco, dome = eco.domesticados ?? [], era = E.eraDe(eco);
+  const cor = GN.corralesDe(b.id, b.nivel, dome), g = GN.produceGanaderia(b.id, b.nivel, era, dome, ME.valorEra('ganaderia', era));
+  const falta = GN.DOMESTICABLES.filter((s) => GN.domesticar(s, dome).length);
+  return `<h3>Corrales</h3>${cor.length ? `<p>${cor.map((id, i) => `Corral ${i + 1}: ${GN.porCorral(b.nivel, era)} ${FA.FAUNA[id].plural}`).join(' · ')}</p><p>Dan ${g.comida.toFixed(1)} de comida${g.oro ? ` y ${g.oro.toFixed(1)} de oro` : ''} por minuto.</p>`
+    : '<p class="mal">Los corrales están vacíos: el Rey tiene que DOMESTICAR antes algún animal salvaje (acércate con comida y pulsa E).</p>'}
+    <p class="tenue">Domesticado: ${dome.length ? dome.map((g2) => FA.FAUNA[g2 as FA.IdFauna].nombre).join(', ') : 'nada todavía'}.</p>
+    ${falta.length ? `<p class="tenue">Por domesticar: ${falta.map((s) => `${FA.FAUNA[s].nombre} → ${GN.domesticar(s, dome).map((g2) => FA.FAUNA[g2].plural).join(' y ')}`).join(' · ')}. Cada intento cuesta ${GN.COMIDA_DOMAR} de comida.</p>` : ''}`;
+}
+/** v0.99.64: con una granja ganadera, E junto a un uro, un muflón, un jabalí… intenta domesticarlo (cuesta comida). */
+function intentarDomar(a: AnimalVivo): boolean {
+  if (!GN.esDomesticable(a.id) || !estado.ciudad) return false;
+  const eco = estado.eco, nuevos = GN.domesticar(a.id, eco.domesticados ?? []);
+  if (!nuevos.length) return false; // ya domesticado: ahora se caza como siempre
+  if (!eco.edificios.some((b) => b.tipo === 'ganaderia' && b.obra <= 0)) {
+    if (performance.now() - avisoDomarT > 6000) { avisoDomarT = performance.now(); avisar(`🐄 Este ${FA.FAUNA[a.id].nombre.toLowerCase()} se podría DOMESTICAR si tuvieras una Granja ganadera terminada. Sin ella, lo cazas.`, ''); }
+    return false;
+  }
+  if (eco.rec.comida < GN.COMIDA_DOMAR) { avisar(`Necesitas ${GN.COMIDA_DOMAR} de comida para ganarte su confianza.`, 'mal'); return true; }
+  eco.rec.comida -= GN.COMIDA_DOMAR;
+  if (Math.random() < GN.probDomar(a.id)) {
+    (eco.domesticados ??= []).push(...nuevos);
+    estado.mil.arrasados[a.clave] = Date.now() + FA.REAPARECE_MS; // se lo llevan a la granja
+    A.sonar('objetivo'); A.voz(FA.FAUNA[a.id].voz, 0.9, 0);
+    JG.flotar(a.x, a.y - 1.4, '❤ ¡Domesticado!', '#ffe0b0');
+    avisar(`🐄 ¡Has domesticado ${FA.FAUNA[a.id].nombre.toLowerCase()}! Desde ahora tus granjas ganaderas crían ${nuevos.map((g) => FA.FAUNA[g].plural).join(' y ')}.`, 'bien');
+    faunaT = 0; guardar();
+  } else {
+    a.susto = FA.SUSTO_GOLPE; A.voz(FA.FAUNA[a.id].voz, 0.7, 0);
+    JG.flotar(a.x, a.y - 1.4, 'Se asusta…', '#e8d8c0');
+    avisar(`Se ha comido la comida y se ha asustado. Prueba otra vez (${Math.round(GN.probDomar(a.id) * 100)} % cada intento).`, '');
+  }
+  return true;
+}
+let avisoDomarT = 0;
 function cazar(a: AnimalVivo): boolean {
   const c = FA.FAUNA[a.id].caza;
   if (!c) return false;
@@ -8696,6 +8748,7 @@ function accion() {
   const pl = plantaCerca();
   if (pl && recogerPlanta(pl)) return;
   const presa = presaCerca();
+  if (presa && intentarDomar(presa)) return; // v0.99.64: domesticar al antepasado salvaje del ganado
   if (presa) { atacarRey([presa.x - r.x, presa.y - 0.3 - r.y]); return; } // v0.97: se caza a espadazos
   avisar('Nada que capturar aquí. Debilita una bestia salvaje hasta dejarla agotada, o acércate a un nido.');
 }

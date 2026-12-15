@@ -23,6 +23,8 @@ export type Familia = 'lagarto' | 'dinosaurio' | 'dragon' | 'mitico';
 
 export interface DefEsp {
   nombre: string; plural: string; bioma: string; terreno: number[];
+  /** v0.99.64: no anida ni sale en las zonas de aparición (solo en su guarida: ver guaridaLlama) */
+  sinNido?: boolean;
   /** Probabilidad base de que la captura salga bien (bestia común). */
   captura: number;
   /** Cuántas bestias guardan un nido de nivel n: base + n. */
@@ -149,9 +151,10 @@ export const DEFE: Record<Especie, DefEsp> = {
     montura: { vel: 1.4, vida: 120, ataque: 10, sinFreno: [T.COLINA, T.VOLCAN, T.MONTANA], desc: 'León, cabra y serpiente en un solo cuerpo.' },
     tropa: 'Tres ataques distintos a la vez.',
   },
-  // v0.99.44: solo vive salvaje en las Tierras Reinadas (donde no se puede fundar) y hace falta para la Era del Éter
+  // v0.99.44: solo vive salvaje en las Tierras Reinadas (donde no se puede fundar) y hace falta para la Era del Éter.
+  // v0.99.64: muy difícil de encontrar: SIN NIDOS, siempre legendaria y solo en un claro concreto (guaridaLlama)
   llama_llamas: {
-    nombre: 'Llama de llamas', plural: 'llamas de llamas', bioma: 'bosques arcanos y campos de cristales de las Tierras Reinadas', terreno: [T.BOSQUE_ARCANO, T.CRISTALES], captura: 0.16, manada: 0, peso: 0.5, guardianes: 2, familia: 'mitico', voz: 'llama',
+    nombre: 'Llama de llamas', plural: 'llamas de llamas', bioma: `solo en ${'el Claro de las Llamas Rosas'}, un claro de cristales escondido en el corazón de las Tierras Reinadas (sin nidos; siempre legendaria)`, terreno: [T.BOSQUE_ARCANO, T.CRISTALES], sinNido: true, captura: 0.16, manada: 0, peso: 0.5, guardianes: 2, familia: 'mitico', voz: 'llama',
     montura: { vel: 1.7, vida: 70, ataque: 9, sinFreno: [T.MONTANA, T.COLINA, T.TUNDRA, T.BOSQUE_ARCANO, T.CRISTALES], desc: 'Arde con fuego de éter rosa, azul y morado sin quemarse. Sube montañas como si nada.' },
     tropa: 'Escupe fuego de éter: quema a los que tiene delante.',
   },
@@ -164,7 +167,31 @@ export const COLOR_RAREZA = ['#e8e0cc', '#7fc4ff', '#f2c230'];
 
 /** Especies que pueden anidar en un tipo de casilla. */
 for (const e of Object.keys(DEFE) as Especie[]) DEFE[e].terreno = ampliarTerreno(DEFE[e].terreno);
-export const especiesDe = (tipo: number): Especie[] => ESPECIES.filter((e) => DEFE[e].terreno.includes(tipo));
+export const especiesDe = (tipo: number): Especie[] => ESPECIES.filter((e) => !DEFE[e].sinNido && DEFE[e].terreno.includes(tipo));
+
+// ---------------- v0.99.64: la guarida de la Llama de llamas ----------------
+export const NOMBRE_GUARIDA = 'el Claro de las Llamas Rosas';
+/** Radio (casillas) del claro donde puede aparecer. */
+export const RADIO_GUARIDA = 22;
+/** Cada cuánto se intenta que aparezca (s) y con qué probabilidad: tienes que quedarte por allí un rato. */
+export const INTENTO_LLAMA = 75;
+export const PROB_LLAMA = 0.3;
+const SEMILLA_GUARIDA = { x: 32768 + 14000, y: 13500 };
+let guaridaCache: { x: number; y: number } | null | undefined;
+/** El único sitio del mundo donde vive la Llama de llamas: el primer campo de cristales (rodeado de cristales o bosque
+ *  arcano) que sale al buscar en espiral desde un punto fijo del corazón de las Tierras Reinadas. Igual para todos. */
+export function guaridaLlama(tipoEn: (x: number, y: number) => number): { x: number; y: number } | null {
+  if (guaridaCache !== undefined) return guaridaCache;
+  const ok = (t: number) => t === T.CRISTALES || t === T.BOSQUE_ARCANO;
+  for (let r = 0; r < 120; r++) for (let k = 0; k < Math.max(1, r * 6); k++) {
+    const a = (k / Math.max(1, r * 6)) * Math.PI * 2, x = Math.round(SEMILLA_GUARIDA.x + Math.cos(a) * r * 48), y = Math.round(SEMILLA_GUARIDA.y + Math.sin(a) * r * 48);
+    if (tipoEn(x, y) !== T.CRISTALES) continue;
+    let n = 0;
+    for (let dy = -8; dy <= 8; dy += 4) for (let dx = -8; dx <= 8; dx += 4) if (ok(tipoEn(x + dx, y + dy))) n++;
+    if (n >= 18) return (guaridaCache = { x: x + 0.5, y: y + 0.5 });
+  }
+  return (guaridaCache = null);
+}
 /** Peso total de un terreno: con poco peso (solo dragones, por ejemplo) hay muy pocos nidos. */
 export const pesoTerreno = (tipo: number) => especiesDe(tipo).reduce((a, e) => a + DEFE[e].peso, 0);
 /** Especie que anida en una casilla de cierto tipo según un número al azar en [0,1) (o null). */

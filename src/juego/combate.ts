@@ -611,6 +611,23 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       c.arrasados[clave] = env.ahora + (40 + Math.random() * 110) * 1000; // la siguiente, al cabo de 40-150 s
     }
   }
+  // --- v0.99.64: la Llama de llamas, solo en su claro, de una en una y de vez en cuando (siempre legendaria) ---
+  if (env.tipoEn && rey.x > 32768) {
+    const gl = B.guaridaLlama(env.tipoEn);
+    if (gl && dist(gl, rey) < 70) {
+      if (!c.arrasados.llama_pista && dist(gl, rey) < 70) { c.arrasados.llama_pista = 1; sucesos.push({ tipo: 'aviso', texto: '✨ Huele a éter quemado y el aire brilla en rosa, azul y morado… ¿Será este el Claro de las Llamas Rosas?' }); }
+      if ((c.arrasados.zllama ?? 0) <= env.ahora && !c.unidades.some((u) => u.zona === 'llama')) {
+        c.arrasados.zllama = env.ahora + B.INTENTO_LLAMA * 1000;
+        if (Math.random() < B.PROB_LLAMA) for (let intento = 0; intento < 12; intento++) {
+          const a = Math.random() * Math.PI * 2, rr = Math.random() * B.RADIO_GUARIDA, x = gl.x + Math.cos(a) * rr, y = gl.y + Math.sin(a) * rr * 0.75;
+          if (!transitable(x, y)) continue;
+          crear(c, 'llama_llamas', 'salvaje', x, y, { zona: 'llama', casa: { x: gl.x, y: gl.y }, rareza: 2, mult: B.MULT_RAREZA[2] * (g?.fiereza ?? 1) });
+          sucesos.push({ tipo: 'aviso', texto: '🔥 ¡Una Llama de llamas legendaria ha salido entre los cristales! Debilítala y captúrala antes de que se vaya.' });
+          break;
+        }
+      }
+    }
+  }
   // despawn de guardias lejanos (el campamento o el nido se quedan intactos)
   c.unidades = c.unidades.filter((u) => (!u.campamento && !u.nido && !u.zona) || dist(u, rey) < 75 || (ciudad !== null && dist(u, ciudad) < ciudad.radio));
 

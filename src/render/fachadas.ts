@@ -77,6 +77,38 @@ const BASE = {
     if (k.era >= 3) { R(ctx, O, 23, 29, 8, 6); R(ctx, k.era === 4 ? '#c83a2a' : k.metal[0], 24, 30, 6, 3); R(ctx, O, 24, 33, 2, 2); R(ctx, O, 28, 33, 2, 2); } // tractor en la linde
     return;
   },
+  // v0.99.64: GRANJA GANADERA: abajo, tres corrales cercados con pasto y paja (ahí main.ts pinta el ganado domesticado),
+  // arriba el establo, que cambia con la era (majada de piedra → cortijo → vaquería de vapor → ordeño mecánico → granja de éter)
+  ganaderia(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    // corrales: suelo de pasto con manchas de paja y un abrevadero en cada uno
+    for (const [cx, cy, cw, ch] of [[1, 16, 15, 10], [16, 16, 15, 10], [1, 26, 30, 10]] as const) {
+      R(ctx, '#6a9a3a', cx, cy, cw, ch); for (let x = cx + 1; x < cx + cw - 1; x += 3) R(ctx, '#88b84a', x, cy + 1 + (x % 4), 1, 1);
+      R(ctx, '#d8b860', cx + 2, cy + ch - 3, 3, 1); R(ctx, '#c8a850', cx + cw - 6, cy + 2, 2, 1);
+      R(ctx, O, cx + cw - 5, cy + ch - 3, 4, 2); R(ctx, '#4a8ab8', cx + cw - 4, cy + ch - 3, 2, 1); // abrevadero
+    }
+    // cercas: piedra seca en la 1.ª era, madera después, hierro desde el vapor, latón en el éter
+    const cerca = k.era === 1 ? '#9a9284' : k.era === 2 ? k.madera[0] : k.era === 5 ? k.metal[1] : '#4a4c54';
+    const tramo = (x: number, y: number, w: number) => { R(ctx, O, x, y, w, 1); R(ctx, cerca, x, y + 1, w, 1); for (let i = x; i < x + w; i += 3) R(ctx, O, i, y - 1, 1, 3); };
+    tramo(0, 15, 32); tramo(0, 25, 32); tramo(0, 36, 32);
+    for (const x of [0, 15, 31]) { R(ctx, O, x, 15, 1, 11); } R(ctx, O, 0, 25, 1, 12); R(ctx, O, 31, 25, 1, 12);
+    if (k.era === 1) { // majada: muretes de piedra y chozo
+      R(ctx, O, 3, 5, 12, 10); R(ctx, '#a49c8e', 4, 6, 10, 9); for (let y = 7; y < 15; y += 2) for (let x = 4 + (y % 4 === 1 ? 1 : 0); x < 14; x += 3) R(ctx, '#7e7668', x, y, 2, 1);
+      R(ctx, O, 2, 1, 14, 5); R(ctx, '#c8a850', 3, 2, 12, 3); R(ctx, '#a88830', 3, 4, 12, 1); puerta(ctx, k, 7, 10, 4, 5);
+      R(ctx, O, 19, 7, 10, 8); R(ctx, '#c8a850', 20, 8, 8, 6); for (let x = 20; x < 28; x += 2) R(ctx, '#a88830', x, 8, 1, 6); // almiar
+    } else {
+      pared(ctx, k, 2, 6, 20, 9, k.era === 2 ? ['#b04a34', '#d0684c', '#7e2e1e'] : k.pared);
+      tejado(ctx, k, 1, 0, 22, 7);
+      puerta(ctx, k, 9, 9, 6, 6); R(ctx, '#f6ead2', 9, 9, 6, 1); R(ctx, '#f6ead2', 9, 9, 1, 6); R(ctx, '#f6ead2', 14, 9, 1, 6); R(ctx, '#f6ead2', 9, 9, 6, 1);
+      ventana(ctx, k, 4, 9); ventana(ctx, k, 17, 9);
+      if (k.era === 2) { R(ctx, O, 24, 6, 6, 9); R(ctx, '#c8a850', 25, 7, 4, 7); }
+      if (k.era === 3) { chimenea(ctx, k, 18, 0, 6); R(ctx, O, 24, 4, 6, 11); R(ctx, k.metal[0], 25, 5, 4, 9); for (let y = 6; y < 14; y += 3) R(ctx, k.metal[1], 25, y, 4, 1); } // caldera de la vaquería
+      if (k.era === 4) { R(ctx, O, 24, 0, 7, 15); R(ctx, '#a8aeb6', 25, 1, 5, 13); R(ctx, '#d0d4da', 25, 1, 1, 13); tubo(ctx, k, 22, 10, 3); } // silo y ordeño
+      if (k.era === 5) { R(ctx, O, 24, 3, 7, 12); R(ctx, 'rgba(154,232,255,0.55)', 25, 4, 5, 10); luzEter(ctx, 27, 8); }
+    }
+    cartel(ctx, k, 22, 16, 'vaca', false);
+    return;
+  },
   aserradero(ctx: Ctx, k: Mat) {
     suelo(ctx, 2, 37, 30);
     // cobertizo abierto

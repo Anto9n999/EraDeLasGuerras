@@ -34,23 +34,23 @@ export function domesticar(salvaje: IdFauna, ya: readonly string[]): IdFauna[] {
 }
 
 // ---------------- La granja ganadera ----------------
-/** Corrales de una granja ganadera: 2 por nivel (máx. 6) + 1 desde la Era del Vapor. */
-export const corrales = (nivel: number, era: number) => Math.min(7, 2 * nivel + (era >= 3 ? 1 : 0));
-/** Animales por corral (crece con la era: mejores establos). */
-export const porCorral = (era: number) => 2 + Math.floor(era / 2);
+/** Corrales de una granja ganadera: 2 al principio y 3 desde el nivel 2 (los cercados que se ven en el dibujo). */
+export const corrales = (nivel: number) => (nivel >= 2 ? 3 : 2);
+/** Animales por corral: crece con el nivel y con la era (mejores establos). */
+export const porCorral = (nivel: number, era: number) => Math.min(6, 2 + Math.floor(era / 2) + (nivel - 1));
 /** Qué especie va en cada corral de una granja (de entre las domesticadas; siempre la misma para la misma granja). */
-export function corralesDe(idEdificio: number, nivel: number, era: number, domesticados: readonly string[]): IdFauna[] {
+export function corralesDe(idEdificio: number, nivel: number, domesticados: readonly string[]): IdFauna[] {
   const lista = GANADO_DOMESTICABLE.filter((g) => domesticados.includes(g));
   if (!lista.length) return [];
   const orden = lista.map((id, i) => ({ id, k: azar(idEdificio, i, 9301) })).sort((a, b) => a.k - b.k).map((a) => a.id);
-  const n = corrales(nivel, era);
+  const n = corrales(nivel);
   return Array.from({ length: Math.min(n, Math.max(orden.length, 1)) }, (_, i) => orden[i % orden.length]);
 }
 /** Producción por minuto de una granja ganadera (cada animal da el doble que suelto en una granja: está bien cuidado). */
 export function produceGanaderia(idEdificio: number, nivel: number, era: number, domesticados: readonly string[], mult = 1) {
   const g = { comida: 0, oro: 0, defensa: 0, animales: 0 };
-  const pc = porCorral(era);
-  for (const id of corralesDe(idEdificio, nivel, era, domesticados)) {
+  const pc = porCorral(nivel, era);
+  for (const id of corralesDe(idEdificio, nivel, domesticados)) {
     const p = PRODUCE_GRANJA[id];
     g.animales += pc;
     if (!p) continue;

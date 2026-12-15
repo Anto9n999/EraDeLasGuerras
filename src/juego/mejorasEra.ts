@@ -39,6 +39,8 @@ export const MEJORAS = {
     valores: [1.2, 1.8, 2.6, 3.6, 5], texto: (v) => `los almacenes llegan ×${x(v)} más lejos` },
   teatro: { nombres: ['Anfiteatro de piedra', 'Teatro de ópera', 'Teatro de vapor', 'Cine', 'Holoteatro de éter'],
     valores: [1, 1.4, 1.9, 2.6, 3.5], texto: (v) => `fiestas ×${x(v)} más generosas y +${Math.round(v * 6)} de ánimo` },
+  ganaderia: { nombres: ['Majada de piedra', 'Cortijo con establos', 'Vaquería de vapor', 'Granja modelo con ordeño mecánico', 'Granja de éter'],
+    valores: [1, 1.2, 1.45, 1.75, 2.1], texto: (v) => `el ganado da ×${x(v)}` },
   molino: { nombres: ['Molino de viento', 'Aceña de río', 'Molino de vapor', 'Harinera de rodillos', 'Molino de éter'],
     valores: [1.15, 1.2, 1.3, 1.4, 1.55], texto: (v) => `las granjas cercanas producen +${Math.round((v - 1) * 100)} %` },
   escuela: { nombres: ['Escuela de la aldea', 'Escuela de gramática', 'Escuela de vapor', 'Instituto', 'Academia del éter'],
