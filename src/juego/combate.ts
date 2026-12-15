@@ -858,7 +858,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       // v1.0.0-rc.7: pinchos ocultos: hieren a todos los enemigos a ≤1,8 casillas y tardan 7 s en rearmarse
       const pisan = c.unidades.filter((e) => hostiles('rey', e) && !DEFU[e.tipo].vuela && dist(e, t) < 1.8);
       if (pisan.length) {
-        for (const o of pisan) herir(o, 45 * (1 + 0.5 * (t.nivel - 1)) * bonoRey, sucesos);
+        for (const o of pisan) herir(o, 45 * (1 + 0.5 * (t.nivel - 1)) * bonoRey * valorEra('trampa', t.era ?? 1), sucesos);
         torreCd.set(k, 7);
       } else torreCd.set(k, 0);
       continue;
@@ -883,13 +883,13 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       const objetivos = c.unidades.filter((e) => hostiles('rey', e) && dist(e, t) < 11 + t.nivel).sort((a, b) => dist(a, t) - dist(b, t)).slice(0, 3);
       let px = t.x, py = t.y - 2.6;
       for (const o of objetivos) {
-        herir(o, 18 * (1 + 0.5 * (t.nivel - 1)) * bonoRey, sucesos, true);
+        herir(o, 18 * (1 + 0.5 * (t.nivel - 1)) * bonoRey * valorEra('tesla', t.era ?? 1), sucesos, true);
         c.proyectiles.push({ x: px, y: py, tx: o.x, ty: o.y - 0.5, t: 0, dur: 0.18, rayo: true });
         px = o.x; py = o.y - 0.5;
       }
       torreCd.set(k, 1.8);
     } else if (mejor) {
-      herir(mejor, (t.canon ? 26 : 8) * (1 + 0.5 * (t.nivel - 1)) * bonoRey * danoTorre(eraT) * (DEFU[mejor.tipo].vuela ? antiaereo : 1) * aOscuras(mejor), sucesos, true);
+      herir(mejor, (t.canon ? 26 * (t.id ? 1 : valorEra('canon', t.era ?? 1)) : 8) * (1 + 0.5 * (t.nivel - 1)) * bonoRey * danoTorre(eraT) * (DEFU[mejor.tipo].vuela ? antiaereo : 1) * aOscuras(mejor), sucesos, true);
       c.proyectiles.push({ x: t.x, y: t.y - 2.2, tx: mejor.x, ty: mejor.y - 0.5, t: 0, dur: dm / 14, lanza: !t.canon });
       torreCd.set(k, t.canon ? 2.6 : 1.2);
     } else torreCd.set(k, 0);

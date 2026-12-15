@@ -97,6 +97,15 @@ export const MEJORAS = {
     valores: [1, 1.25, 1.6, 2.2, 3.2], texto: (v) => `extrae ×${x(v)}` },
   colonia: { nombres: ['Campamento', 'Aldea de palos', 'Poblado de vapor', 'Pueblo ferroviario', 'Ciudad satélite de éter'],
     valores: [9, 11, 13, 16, 20], texto: (v) => `territorio de ${v} casillas` },
+  // v0.99.51: defensas y academia (existen desde su era y siguen sirviendo después)
+  trampa: { nombres: ['Estacas afiladas', 'Cepos de hierro', 'Pinchos de pistón', 'Minas y alambre de espino', 'Púas de éter'],
+    valores: [1, 1.3, 1.7, 2.2, 3], texto: (v) => `daño de los pinchos ×${x(v)}` },
+  canon: { nombres: ['Bombarda', 'Bombarda', 'Cañón de bronce', 'Obús de acero', 'Cañón de éter'],
+    valores: [1, 1, 1, 1.4, 1.9], texto: (v) => `daño ×${x(v)}` },
+  tesla: { nombres: ['Bobina de cobre', 'Bobina de cobre', 'Bobina de Tesla', 'Torre de alto voltaje', 'Pararrayos de éter'],
+    valores: [1, 1, 1, 1.4, 1.9], texto: (v) => `daño del rayo ×${x(v)}` },
+  academia: { nombres: ['Escuela de caudillos', 'Academia de oficiales', 'Academia de estado mayor', 'Escuela de guerra', 'Academia del éter'],
+    valores: [0.08, 0.08, 0.1, 0.12, 0.15], texto: (v) => `+${Math.round(v * 100)} % de ataque por nivel` },
 } satisfies Record<string, Mejora>;
 export type TipoMejorable = keyof typeof MEJORAS;
 export const TIPOS_MEJORABLES = Object.keys(MEJORAS) as TipoMejorable[];

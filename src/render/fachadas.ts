@@ -2,6 +2,7 @@
 // lleva un cartel con lo que es. Devuelven la boca de la chimenea, si echa humo. 32×40 px; el suelo está en y≈37.
 import type { TipoEd } from '../juego/economia';
 import { type Ctx, type Mat, O, R, suelo, pared, zocalo, tejado, ventana, puerta, chimenea, tubo, farol, banderin, cartel, valla, barril, caja, rueda, luzEter } from './kit';
+import { FACHADAS_MILITAR } from './fachadasMilitar';
 
 export type Fachada = (ctx: Ctx, k: Mat) => [number, number] | void;
 
@@ -36,7 +37,7 @@ function vagoneta(ctx: Ctx, k: Mat, x: number, y: number) {
   R(ctx, O, x + 1, y + 4, 2, 2); R(ctx, O, x + 5, y + 4, 2, 2);
 }
 
-export const FACHADAS = {
+const BASE = {
   casa(ctx: Ctx, k: Mat) {
     suelo(ctx, 4, 36, 26);
     if (k.era === 1) { // choza redonda de troncos y paja
@@ -200,6 +201,7 @@ export const FACHADAS = {
     return;
   },
 } satisfies Partial<Record<TipoEd, Fachada>>;
+export const FACHADAS = { ...BASE, ...FACHADAS_MILITAR };
 export type TipoRehecho = keyof typeof FACHADAS;
 export const REHECHOS = Object.keys(FACHADAS) as TipoRehecho[];
 void valla;

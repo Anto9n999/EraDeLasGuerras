@@ -87,7 +87,7 @@ export function bonoProduccion(e: Economia) {
 export function bonoAtaque(e: Economia) {
   let n = 0, aca = 0;
   for (const b of e.edificios) if (activo(b)) { if (b.tipo === 'herreria') n += b.nivel; if (b.tipo === 'academia') aca += b.nivel; }
-  return 1 + Math.min(0.6, 0.12 * n) + 0.08 * aca + TC.bonoAtaqueTec(e) + (tiene(e, 'coloso') ? 0.2 : 0) + (reliq(e, 'corona_saurio') ? 0.1 : 0) + (e.ataqueMult ?? 0);
+  return 1 + Math.min(0.6, 0.12 * n) + valorEra('academia', eraDe(e)) * aca + TC.bonoAtaqueTec(e) + (tiene(e, 'coloso') ? 0.2 : 0) + (reliq(e, 'corona_saurio') ? 0.1 : 0) + (e.ataqueMult ?? 0);
 }
 /**
  * v0.54: CLASES DE CIUDADANOS. Además de campesinos y obreros, la ciudad tiene ingenieros (talleres, fábricas,

@@ -1,7 +1,7 @@
 # Era de las Guerras — FASES (resumen)
 Una línea por versión, de la más vieja a la más nueva. El detalle de cada versión está en el código y en git
 (`git log`); lo pendiente está en `LEEME_PRIMERO.md` (SIGUIENTE) y en `MAPA_MENTAL.html` (lo que no tiene ✓).
-Actualizado: 15-12-2026 (v0.99.50).
+Actualizado: 15-12-2026 (v0.99.51).
 
 ## HECHO (todo publicado)
 - v0.1: Mapa mundial, zoom por niveles, Rey caminando
@@ -66,6 +66,7 @@ Actualizado: 15-12-2026 (v0.99.50).
 - v0.66: ABISMOS. Grietas negras sin fondo en la tierra volcánica: nadie las cruza a pie (hay que rodearlas o volar).
 - v0.67: HORARIO POR HORAS (Prison Architect). Rejilla de 24 horas que se pinta con un pincel (Dormir, Comida, Trabajo, Ocio) y plantillas; hora de comida y dormir de un tirón afectan al ánimo.
 - v0.72: zonas de viviendas automáticas — DESHECHA: al usuario no le gustó (de Cities Skylines quería transporte y carreteras).
+- v0.99.51: v0.99.51 — Edificios militares rehechos con skin por era y cartel; trampa/cañón/tesla/academia mejoran con la era.
 - v0.99.50: v0.99.50 Kit de edificios por eras + 1.ª tanda rehecha.
 - v0.99.49: v0.99.49 Sin cofre diario, bestias en reposo y cámara alejada más ligera.
 - v0.99.48: v0.99.48 Rendimiento: economía a pasos de 0,2 s y confort sin bucles cuadrados.
