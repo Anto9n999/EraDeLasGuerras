@@ -149,7 +149,7 @@ export function causas(s: Sociedad, e: E.Economia): Causa[] {
   return c.filter((x) => x.valor !== 0);
 }
 /** Vecinos a los que alcanza el agua (fuentes y plaza). */
-export const capacidadAgua = (e: E.Economia) => e.edificios.reduce((a, b) => a + (E.activo(b) ? (b.tipo === 'fuente' ? Math.round(25 * valorEra('fuente', E.eraDe(e))) * b.nivel : b.tipo === 'plaza' ? 15 : 0) : 0), 4);
+export const capacidadAgua = (e: E.Economia) => e.edificios.reduce((a, b) => a + (E.activo(b) ? (b.tipo === 'fuente' ? Math.round(25 * valorEra('fuente', E.eraDe(e))) * b.nivel : b.tipo === 'lavadero' ? Math.round(20 * valorEra('lavadero', E.eraDe(e))) * b.nivel : b.tipo === 'plaza' ? 15 : 0) : 0), 4);
 /** Ánimo 0-100 = felicidad de los edificios + causas. */
 export const animoTotal = (s: Sociedad, e: E.Economia) => Math.max(0, Math.min(100, Math.round(E.felicidad({ ...e, ajusteAnimo: 0 }) + causas(s, e).reduce((a, x) => a + x.valor, 0))));
 /** Probabilidad de revuelta por minuto según el ánimo (0 si están contentos). */

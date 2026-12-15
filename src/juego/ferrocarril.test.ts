@@ -31,3 +31,28 @@ describe('ferrocarril (v0.99.57)', () => {
     expect(FC.maxVagones(1)).toBeLessThan(FC.maxVagones(3));
   });
 });
+
+describe('ferrocarril (v0.99.58): apeaderos, tropas, hospital y bandidos', () => {
+  it('cada apeadero da más carga pero alarga el viaje', () => {
+    const a = { loco: 'salamandra', vagones: ['carga'] as FC.TipoVagon[] }, b = { ...a, apeaderos: 2 };
+    expect(FC.cargaViaje(b, 1).rec.oro!).toBeGreaterThan(FC.cargaViaje(a, 1).rec.oro!);
+    expect(FC.duracion(b)).toBeGreaterThan(FC.duracion(a));
+    expect(FC.normalizar({ loco: 'x', vagones: [], apeaderos: 9 }).apeaderos).toBe(FC.MAX_APEADEROS);
+  });
+  it('los vagones de tropas amplían el radio y abaratan el carbón; el hospital cura', () => {
+    const t = { loco: 'dragon', vagones: ['tropas', 'tropas', 'hospital'] as FC.TipoVagon[] };
+    expect(FC.radioTropas(t)).toBe(20);
+    expect(FC.factorCarbon(t)).toBeCloseTo(0.7);
+    expect(FC.curaHospital(t)).toBeCloseTo(1.5);
+    expect(FC.radioTropas(undefined)).toBe(12);
+  });
+  it('los bandidos asaltan más los trenes cargados y los blindados los frenan', () => {
+    const rico = { loco: 'dragon', vagones: ['carga', 'carga', 'carga', 'tolva'] as FC.TipoVagon[] };
+    const escoltado = { ...rico, vagones: [...rico.vagones, 'blindado'] as FC.TipoVagon[] };
+    expect(FC.riesgoAsalto({ loco: 'salamandra', vagones: ['tropas'] })).toBe(0);
+    expect(FC.riesgoAsalto(escoltado)).toBeLessThan(FC.riesgoAsalto(rico));
+    expect(FC.asalto(rico, 0.99, 0)).toBe('nada');
+    expect(FC.asalto(rico, 0, 0.99)).toBe('robado');
+    expect(FC.asalto(escoltado, 0, 0.3)).toBe('rechazado');
+  });
+});

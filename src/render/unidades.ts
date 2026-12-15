@@ -1,4 +1,5 @@
 // Pixel art de tropas, saurios y campamentos.
+import { crearMaquinas } from './maquinas';
 import { arte, lienzo } from './sprites';
 import type { TipoU } from '../juego/combate';
 import { ESPECIES_NUEVAS } from '../juego/bestias';
@@ -624,6 +625,7 @@ export function crearUnidades() {
   tienda = c;
   crearTropasNuevas();
   crearBestias();
+  Object.assign(spriteU, crearMaquinas()); // v0.99.58: máquinas de guerra rehechas y dirigibles de guerra nuevos
 }
 
 // ---------------- v0.99.21: tropas nuevas (arsenal.ts) ----------------

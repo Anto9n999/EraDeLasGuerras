@@ -33,8 +33,8 @@ export const BARCO: ModeloMercante[] = [
   { id: 'carabela', nombre: 'Carabela', desc: 'Ligera y veloz: llega a menudo con poca carga.', era: 2, cada: 115, carga: 0.65, dib: 1 },
   { id: 'galeon', nombre: 'Galeón', desc: 'Enorme y lento: trae mucho de una vez.', era: 2, cada: 280, carga: 1.8, dib: 2 },
   { id: 'vapor_ruedas', nombre: 'Vapor de ruedas', desc: 'No depende del viento: rápido y con buena carga.', era: 3, cada: 150, carga: 1.15, dib: 3 },
-  { id: 'carguero', nombre: 'Carguero de hélice', desc: 'Un almacén flotante: el que más trae.', era: 4, cada: 260, carga: 2.1, dib: 4 },
-  { id: 'nave_eter', nombre: 'Nave de éter', desc: 'Planea sobre las olas: rapidísima y con buena carga.', era: 5, cada: 120, carga: 1.4, dib: 5 },
+  { id: 'carguero', nombre: 'Leviatán de carga', desc: 'Casco de hierro remachado y dos calderas: un almacén flotante, el que más trae.', era: 4, cada: 260, carga: 2.1, dib: 4 },
+  { id: 'nave_eter', nombre: 'Gran galeón de éter', desc: 'Velas de éter y casco de latón con mascarón de dragón: planea sobre las olas, rapidísimo y con buena carga.', era: 5, cada: 120, carga: 1.4, dib: 5 },
 ];
 export const CATALOGO: { linea: ModeloLinea[]; barco: ModeloMercante[] } = { linea: LINEA, barco: BARCO };
 

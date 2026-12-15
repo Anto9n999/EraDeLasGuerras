@@ -32,7 +32,7 @@ export type TipoEd = 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'al
   | 'mina_carbon' | 'mina_cobre' | 'latoneria' | 'aceria' | 'taller' | 'tesla' | 'estacion' | 'pozo_eter' | 'garaje' | 'trampa' | 'taberna'
   | 'ayuntamiento' | 'campo_tiro' | 'arsenal' | 'ballesta' | 'foso' | 'gremio' | 'gabinete' | 'laboratorio'
   | 'domador' | 'establo' | 'corral' | 'nido_dragones' | 'trono' | 'puesto' | 'farola' | 'estatua' | 'cuerpo_guardia'
-  | 'coloso' | 'fosil' | 'faro' | 'templo' | 'plaza' | 'banos' | 'pesqueria' | 'universidad' | 'observatorio' | 'fuente' | 'parque' | 'despensa' | 'cochera' | 'teatro' | 'bomberos' | 'comisaria' | 'hospital' | 'mina_yac' | 'colonia' | 'molino' | 'escuela';
+  | 'coloso' | 'fosil' | 'faro' | 'templo' | 'plaza' | 'banos' | 'pesqueria' | 'universidad' | 'observatorio' | 'fuente' | 'parque' | 'despensa' | 'cochera' | 'teatro' | 'bomberos' | 'comisaria' | 'hospital' | 'mina_yac' | 'colonia' | 'molino' | 'escuela' | 'posada' | 'lavadero';
 
 export interface DefEd {
   nombre: string;
@@ -238,6 +238,9 @@ export const DEF: Record<TipoEd, DefEd> = {
   parque: { nombre: 'Parque', desc: 'Árboles, bancos y paseos: +7 de ánimo por nivel. Los vecinos pasean aquí en su tiempo libre.', coste: { madera: 60, piedra: 30 }, obra: 10, trabajadores: 1 },
   // v0.99.55: edificios nuevos de ciudad
   molino: { nombre: 'Molino', desc: 'Muele el grano: las granjas que tiene cerca (8 casillas) producen más. Cuantas más granjas alrededor, más rinde.', coste: { madera: 90, piedra: 30 }, obra: 14, trabajadores: 1 },
+  // v0.99.58: más servicios
+  posada: { nombre: 'Posada', desc: 'Camas y guiso para los viajeros: da Ocio a las casas cercanas y cobra oro a los que pasan (el doble y medio si hay estación de tren: llegan más viajeros).', coste: { madera: 120, piedra: 40, oro: 40 }, obra: 16, trabajadores: 2, produce: { r: 'oro', porMin: 5, terreno: [], radio: 0, modo: 'fijo' } },
+  lavadero: { nombre: 'Lavadero', desc: 'Pilas de agua para lavar la ropa: da Agua a las casas cercanas, abastece a más vecinos y alegra un poco el barrio.', coste: { madera: 60, piedra: 70 }, obra: 12, trabajadores: 1 },
   escuela: { nombre: 'Escuela', desc: 'Los niños aprenden a leer: da Educación a las casas cercanas: una necesidad más para que suban de categoría.', coste: { madera: 70, piedra: 50, oro: 30 }, obra: 14, trabajadores: 1 },
   despensa: { nombre: 'Despensa', desc: 'Tienda de comida: si te falta comida, los vecinos la compran aquí (2 oro cada una, hasta 30 por minuto y nivel).', coste: { madera: 80, piedra: 40, oro: 40 }, obra: 12, trabajadores: 2 },
   plaza: { nombre: 'Plaza mayor', desc: 'Fuente, mercadillo y bancos al sol: +6 de felicidad por nivel.', coste: { piedra: 120, madera: 40 }, obra: 14, trabajadores: 0, unico: true },
@@ -263,7 +266,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   hangar: { nombre: 'Hangar de dirigibles', desc: 'Construye dirigibles de guerra y dragones mecánicos: vuelan por encima de acantilados y ríos.', coste: { hierro: 500, acero: 200, oro: 1500 }, obra: 40, trabajadores: 6, era: 5 },
   reloj: { nombre: 'Gran Reloj', desc: 'MARAVILLA del mundo (solo una por ciudad): +25 % de producción, +100 de defensa y todos los reyes conectados lo verán. La obra más cara del juego.', coste: { piedra: 3000, hierro: 2000, oro: 8000 }, obra: 120, trabajadores: 10, era: 5, unico: true },
 };
-export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio', 'domador', 'establo', 'corral', 'nido_dragones', 'trono', 'puesto', 'farola', 'estatua', 'cuerpo_guardia', 'molino', 'escuela'];
+export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio', 'domador', 'establo', 'corral', 'nido_dragones', 'trono', 'puesto', 'farola', 'estatua', 'cuerpo_guardia', 'molino', 'escuela', 'posada', 'lavadero'];
 export const NIVEL_MAX = 3;
 /** v0.99.53: las casas crecen en plantas (una familia por planta); desde la Era del Vapor admiten una cuarta planta. */
 export const nivelMax = (tipo: TipoEd, era = 1) => (tipo === 'casa' && era >= 3 ? 4 : NIVEL_MAX);
@@ -456,6 +459,8 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   despensa: { casas: 4, ed: ['granja'] },
   molino: { ed: ['granja'], casas: 2 },
   escuela: { casas: 5 },
+  posada: { ed: ['mercado'], casas: 6 },
+  lavadero: { ed: ['fuente'], casas: 4 },
   taberna: { casas: 5 },
   ayuntamiento: { casas: 8 },
   campo_tiro: { ed: ['cuartel'] },
@@ -538,7 +543,7 @@ export function bonoMolino(e: Economia, b: Edificio) {
 function prodBruta(e: Economia, ciudad: Ciudad, b: Edificio, ef: number, bono: number): { r: Recurso; v: number } | null {
   if (e.fuegos?.includes(b.id)) return null;
   const p = DEF[b.tipo].produce;
-  if (p) return { r: p.r, v: desgasteF(b) * produccionEd(b, eraDe(e)) * (b.tipo === 'granja' ? bonoMolino(e, b) : 1) * (b.colonia !== undefined ? efEd(e, b) : b.asig === undefined ? ef : efEd(e, b) * logistica(e, ciudad, b)) * (bono + TC.bonoRecurso(e, p.r) + (p.r === 'comida' && reliq(e, 'cuerno_abundancia') ? 0.15 : 0)) };
+  if (p) return { r: p.r, v: desgasteF(b) * produccionEd(b, eraDe(e)) * (b.tipo === 'granja' ? bonoMolino(e, b) : b.tipo === 'posada' && e.edificios.some((x) => x.tipo === 'estacion' && activo(x)) ? 1.5 : 1) * (b.colonia !== undefined ? efEd(e, b) : b.asig === undefined ? ef : efEd(e, b) * logistica(e, ciudad, b)) * (bono + TC.bonoRecurso(e, p.r) + (p.r === 'comida' && reliq(e, 'cuerno_abundancia') ? 0.15 : 0)) };
   if (b.yac && activo(b)) {
     const v = b.yac as unknown as MN.VetaMina, pm = MN.produccionMina(b.nivel, v, eraDe(e)) * ((b.colonia !== undefined ? e.colonias?.[b.colonia]?.alm.madera ?? 0 : e.rec.madera) > 0 ? 1 : 0.5);
     return { r: MN.recursoDe(v.kind), v: desgasteF(b) * MN.multDe(v.kind) * pm * (b.colonia !== undefined ? efEd(e, b) : b.asig === undefined ? ef : efEd(e, b) * logistica(e, ciudad, b)) * (bono + TC.bonoRecurso(e, MN.recursoDe(v.kind))) * (TC.tiene(e, 'taladros') ? 1.25 : 1) * MN.fraccionPicos(e.picosMin, b.id, b.asig) };
@@ -718,7 +723,7 @@ export function contaminacion(e: Economia) {
   return Math.round(h * Math.max(0, 1 - valorEra('taller', eraDe(e)) * filtros));
 }
 /** Felicidad que da cada edificio por nivel (v1.0: plaza, templo, baños; el Gran Reloj, fijo). */
-export const ALEGRIA: Partial<Record<TipoEd, number>> = { fuente: 2, parque: 7, plaza: 6, templo: 10, banos: 14, taberna: 8 };
+export const ALEGRIA: Partial<Record<TipoEd, number>> = { lavadero: 2, fuente: 2, parque: 7, plaza: 6, templo: 10, banos: 14, taberna: 8 };
 /** Felicidad 0-100: parte de 80, baja con la contaminación y sube con plazas, templos, baños y el Gran Reloj. */
 export function felicidad(e: Economia) {
   let f = 80 - 2 * contaminacion(e);

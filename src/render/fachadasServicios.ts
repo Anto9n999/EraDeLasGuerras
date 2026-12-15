@@ -124,6 +124,40 @@ export const FACHADAS_SERVICIOS = {
     if (k.era === 5) luzEter(ctx, 16, 8);
     return;
   },
+  // v0.99.58: posada (de caminantes → venta → fonda de vapor → hotel de la estación → gran hotel del éter)
+  posada(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    const alto = k.era >= 4;
+    const b = casona(ctx, k, 2, alto ? 8 : 14, 26, alto ? 28 : 22, 9, 22);
+    for (const x of [5, 11, 19]) ventana(ctx, k, x, alto ? 14 : 20, 3, 3);
+    if (alto) for (const x of [5, 11, 19]) ventana(ctx, k, x, 21, 3, 3);
+    if (k.era >= 2) { R(ctx, O, 3, 27, 24, 1); R(ctx, k.madera[1], 4, 27, 22, 1); for (const x of [4, 14, 25]) R(ctx, O, x, 28, 1, 6); } // porche
+    puerta(ctx, k, 12, 29, 5, 6);
+    R(ctx, O, 26, 22, 6, 1); cartel(ctx, k, 25, 24, 'cama');
+    // carro o equipaje de los viajeros a la puerta
+    if (k.era <= 2) { R(ctx, O, 0, 31, 7, 4); R(ctx, k.madera[0], 1, 32, 5, 2); R(ctx, O, 1, 35, 2, 2); R(ctx, O, 5, 35, 2, 2); }
+    else { for (const [x, c] of [[1, '#8a4a28'], [4, '#3a5a8a']] as const) { R(ctx, O, x, 31, 3, 5); R(ctx, c, x, 32, 2, 3); } }
+    if (k.era >= 3) farol(ctx, k, 9, 29);
+    if (k.era === 4) { R(ctx, O, 6, 5, 18, 3); R(ctx, '#2a2a3a', 7, 6, 16, 1); for (let x = 8; x < 23; x += 2) px(ctx, '#ffd870', x, 6); } // rótulo luminoso de HOTEL
+    if (k.era === 5) { luzEter(ctx, 15, 5); luzEter(ctx, 27, 31); }
+    return b;
+  },
+  // v0.99.58: lavadero (del arroyo → de piedra → lavandería de vapor → de rodillos → del éter)
+  lavadero(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    // pila larga de agua
+    R(ctx, O, 1, 25, 30, 8); R(ctx, k.era === 1 ? '#8a8072' : k.zocalo[0], 2, 26, 28, 6); R(ctx, k.era === 5 ? '#3ab4d8' : '#5aa8d8', 3, 27, 26, 3); R(ctx, 'rgba(255,255,255,0.6)', 5, 27, 6, 1);
+    for (const x of [6, 16, 25]) { R(ctx, O, x - 1, 22, 3, 4); R(ctx, '#e8c8a0', x, 22, 1, 1); R(ctx, ['#d8432e', '#3a8ad8', '#4aae4a'][x % 3], x - 1, 23, 3, 3); } // lavanderas
+    if (k.era === 1) { for (const x of [2, 29]) R(ctx, O, x, 10, 1, 15); R(ctx, O, 2, 10, 28, 1); } // cuerda entre palos
+    else { pared(ctx, k, 3, 12, 26, 10); tejado(ctx, k, 1, 5, 30, 8); for (const x of [6, 22]) ventana(ctx, k, x, 15, 4, 3); }
+    if (k.era === 1) for (const [x, c] of [[5, '#f4ecd8'], [10, '#d8432e'], [15, '#f4ecd8'], [20, '#3a8ad8'], [25, '#e8c060']] as const) { R(ctx, O, x - 1, 11, 4, 6); R(ctx, c, x, 12, 2, 4); } // ropa tendida
+    if (k.era === 4) for (const x of [9, 13]) { R(ctx, O, x, 31, 3, 4); R(ctx, '#5a5e6a', x + 1, 32, 1, 2); } // rodillos
+    if (k.era === 5) luzEter(ctx, 16, 28);
+    if (k.era >= 2) { R(ctx, O, 30, 14, 1, 12); for (const [y, c] of [[15, '#f4ecd8'], [19, '#d8432e']] as const) { R(ctx, O, 29, y, 3, 3); R(ctx, c, 29, y + 1, 2, 1); } } // ropa tendida al lado
+    cartel(ctx, k, k.era >= 3 ? 11 : 13, k.era === 1 ? 14 : 3, 'gota', false);
+    if (k.era >= 3) { R(ctx, O, 25, 0, 4, 6); R(ctx, k.metal[0], 26, 1, 2, 5); return [27, 0]; } // caldera de agua caliente
+    return;
+  },
   despensa(ctx: Ctx, k: Mat) {
     suelo(ctx, 1, 37, 30);
     const b = casona(ctx, k, 3, 14, 26, 22, 9, 24);

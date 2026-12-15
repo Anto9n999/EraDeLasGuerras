@@ -87,6 +87,10 @@ export const MEJORAS = {
     valores: [20, 35, 55, 80, 120], texto: (v) => `el Rey +${v} de vida · +2 tratados` },
   puesto: { nombres: ['Atalaya de troncos', 'Torre vigía de piedra', 'Puesto con catalejo de vapor', 'Puesto con reflector', 'Faro de éter'],
     valores: [20, 24, 29, 35, 44], texto: (v) => `ve ${v} casillas a la redonda` },
+  posada: { nombres: ['Posada de caminantes', 'Venta de piedra', 'Fonda de vapor', 'Hotel de la estación', 'Gran hotel del éter'],
+    valores: [1, 1.3, 1.7, 2.2, 2.8], texto: (v) => `oro de los viajeros ×${x(v)}` },
+  lavadero: { nombres: ['Lavadero del arroyo', 'Lavadero de piedra', 'Lavandería de vapor', 'Lavandería de rodillos', 'Lavandería del éter'],
+    valores: [1, 1.4, 2, 2.6, 3.4], texto: (v) => `abastece de agua a ${Math.round(20 * v)} vecinos por nivel` },
   taberna: { nombres: ['Cabaña de hidromiel', 'Taberna de piedra', 'Taberna de vapor', 'Bar eléctrico', 'Taberna de éter'],
     valores: [1, 1.15, 1.3, 1.5, 1.8], texto: (v) => `ánimo ×${x(v)}` },
   banos: { nombres: ['Pozas calientes', 'Termas', 'Baños de vapor', 'Balneario', 'Spa de éter'],
@@ -156,7 +160,7 @@ export const tieneMejoraEra = (tipo: string): tipo is TipoMejorable => tipo in M
 export const valorEra = (tipo: TipoMejorable, era: number) => MEJORAS[tipo].valores[idx(era)];
 
 /** Producción (comida, madera, piedra, hierro; v0.99.50: también la pesca): multiplicador de los edificios que producen. */
-export const multProduccion = (tipo: string, era: number) => (tipo === 'granja' || tipo === 'aserradero' || tipo === 'cantera' || tipo === 'mina' || tipo === 'pesqueria' || tipo === 'mina_carbon' || tipo === 'mina_cobre' || tipo === 'fabrica' ? valorEra(tipo, era) : 1);
+export const multProduccion = (tipo: string, era: number) => (tipo === 'posada' || tipo === 'granja' || tipo === 'aserradero' || tipo === 'cantera' || tipo === 'mina' || tipo === 'pesqueria' || tipo === 'mina_carbon' || tipo === 'mina_cobre' || tipo === 'fabrica' ? valorEra(tipo, era) : 1);
 export const multGranja = (era: number) => valorEra('granja', era);
 export const multAlmacen = (era: number) => valorEra('almacen', era);
 export const bonoVentaMercado = (era: number) => valorEra('mercado', era);
