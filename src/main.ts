@@ -4814,6 +4814,7 @@ function pintarDiario() {
   };
 }
 function abrirDiario() { if (!estado.ciudad) return avisar('Funda tu ciudad para recibir cofres y encargos.'); firmaDiario = ''; pintarDiario(); $('dlg-diario').hidden = false; A.sonar('menu-abrir'); }
+const SIM_PASO = 0.2; let simAcum = 0;
 const stockPrev = new Map<number, number>(), popPrev = new Map<number, number>();
 const ICONO_REC: Record<E.Recurso, string> = { comida: '🌾', madera: '🪵', piedra: '🪨', hierro: '⛓', carbon: '⚫', cobre: '🟠', laton: '🟡', acero: '🔩', eter: '💠', oro: '🪙' };
 /** v0.94: fiesta al acabar una obra: confeti, anillo dorado, rebote y una campanita. */
@@ -5365,8 +5366,12 @@ function actualizar(dt: number) {
     for (const m of MT.mantener(estado.eco, dt)) avisar(m, 'bien'); // v0.53: desgaste y reparaciones
   }
   const enObraJ = new Set(estado.eco.edificios.filter((b) => b.obra > 0).map((b) => b.id));
-  if (estado.ciudad)
-    for (const a of E.simular(estado.eco, estado.ciudad, dt)) {
+  // v0.99.48 (rendimiento): la economía se simula a pasos de 0,2 s en vez de en cada fotograma (en ciudades grandes pesaba mucho)
+  simAcum += dt;
+  const pasoSim = estado.ciudad && simAcum >= SIM_PASO ? simAcum : 0;
+  if (pasoSim) simAcum = 0;
+  if (pasoSim)
+    for (const a of E.simular(estado.eco, estado.ciudad!, pasoSim)) {
       if (/terminad|mejorad/.test(a)) A.sonar('terminado', 0.8, 400);
       avisar(a);
     }

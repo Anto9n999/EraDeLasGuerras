@@ -761,9 +761,10 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   const t = tasas(e, ciudad), cap = capacidad(e, ciudad);
   if (e.porteo) {
     // v0.47: lo producido se queda en la puerta del edificio hasta que un transportista lo lleve (transportistas.ts)
+    const porId = new Map(e.edificios.map((x) => [x.id, x])); // v0.99.48: sin buscar en la lista por cada edificio
     for (const [id, p] of produccionPorEdificio(e, ciudad)) {
       t[p.r] -= p.v;
-      const b = e.edificios.find((x) => x.id === id)!;
+      const b = porId.get(id)!;
       b.stock = Math.min(stockMax(b), (b.stock ?? 0) + (p.v * dt) / 60);
     }
   }

@@ -23,21 +23,23 @@ export const T_CAMBIO = 30;
 
 const listo = (b: Edificio) => b.obra <= 0;
 /** Qué necesidades tiene cubiertas una casa (por los servicios terminados a su alcance). */
-export function cubiertas(e: Economia, b: Edificio): Record<Necesidad, boolean> {
+/** v0.99.48: los servicios terminados de cada necesidad (se calculan una vez y no por cada casa). */
+const servicios = (e: Economia): Edificio[][] => NECESIDADES.map((n) => e.edificios.filter((s) => listo(s) && n.tipos.includes(s.tipo)));
+export function cubiertas(e: Economia, b: Edificio, serv = servicios(e)): Record<Necesidad, boolean> {
   const r = {} as Record<Necesidad, boolean>;
-  for (const n of NECESIDADES) r[n.id] = e.edificios.some((s) => listo(s) && n.tipos.includes(s.tipo) && Math.hypot(s.x - b.x, s.y - b.y) <= n.radio);
+  NECESIDADES.forEach((n, i) => { r[n.id] = serv[i].some((s) => Math.hypot(s.x - b.x, s.y - b.y) <= n.radio); });
   return r;
 }
-export const objetivo = (e: Economia, b: Edificio) => Math.min(4, Object.values(cubiertas(e, b)).filter(Boolean).length + (e.distritos?.length ? extraConfort(e, b) : 0)); // v0.77: barrio tranquilo
+export const objetivo = (e: Economia, b: Edificio, serv?: Edificio[][]) => Math.min(4, Object.values(cubiertas(e, b, serv)).filter(Boolean).length + (e.distritos?.length ? extraConfort(e, b) : 0)); // v0.77: barrio tranquilo
 /** Categoría actual (entera) de una casa. Las casas antiguas sin dato empiezan como Casa humilde. */
 export const categoria = (b: Edificio) => Math.max(0, Math.min(4, Math.floor(b.confort ?? 1)));
 
 /** Cada casa se acerca a su categoría objetivo poco a poco. Devuelve avisos cuando una casa sube a acomodada o mansión. */
 export function actualizar(e: Economia, dt: number): string[] {
-  const avisos: string[] = [];
+  const avisos: string[] = [], serv = servicios(e);
   for (const b of e.edificios) {
     if (b.tipo !== 'casa' || !listo(b)) continue;
-    const antes = categoria(b), obj = objetivo(e, b), c = b.confort ?? 1;
+    const antes = categoria(b), obj = objetivo(e, b, serv), c = b.confort ?? 1;
     b.confort = obj > c ? Math.min(obj, c + dt / T_CAMBIO) : obj < Math.floor(c) ? Math.max(obj, c - dt / T_CAMBIO) : c;
     const ahora = categoria(b);
     if (ahora > antes && ahora >= 3) avisos.push(`🏡 Una casa ha mejorado a ${CATEGORIAS[ahora]}: tiene ${ahora === 4 ? 'de todo' : 'casi de todo'} cerca.`);
