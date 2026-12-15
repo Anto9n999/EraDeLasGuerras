@@ -30,3 +30,15 @@ describe('niebla de guerra (v0.43)', () => {
     expect(N.decodificar('zz,%%,-3').size).toBe(1);
   });
 });
+
+describe('v0.99.16: niebla del Poniente', () => {
+  it('descubre zonas con x negativa y migra las partidas anteriores', async () => {
+    const NB = await import('./niebla');
+    const v = new Set<number>();
+    expect(NB.descubrir(v, -5000, 300, 26).length).toBeGreaterThan(0);
+    expect(NB.descubierta(v, -5000, 300)).toBe(true);
+    expect(NB.descubierta(v, 5000, 300)).toBe(false);
+    const viejo = new Set([3 * 2048 + 10]);
+    expect(NB.descubierta(NB.migrar(viejo, 2048), 10 * 32 + 5, 3 * 32 + 5)).toBe(true);
+  });
+});

@@ -79,7 +79,7 @@ export let vista: HTMLCanvasElement;
 // v1.9.1: la imagen del mundo entero tarda unos segundos en calcularse; se guarda en el navegador (IndexedDB)
 // y las siguientes veces se abre al instante. La clave incluye la semilla, la paleta y VISTA_V (súbela si cambia el generador).
 const VISTA_V = 1;
-const claveVista = () => `vista:${VISTA_V}:${M.SEMILLA}:${M.ANCHO}:${PASO_VISTA}:${COLOR_TIPO.join('')}`;
+const claveVista = () => `vista:${VISTA_V}:${M.SEMILLA}:${M.ANCHO}:${M.X_MIN}:${PASO_VISTA}:${COLOR_TIPO.join('')}`;
 function bd(): Promise<IDBDatabase> {
   return new Promise((ok, mal) => {
     const rq = indexedDB.open('era-cache', 1);
@@ -104,7 +104,7 @@ async function guardarVista(datos: Uint8ClampedArray) {
 }
 
 export async function generarVista(progreso: (f: number) => void) {
-  const w = M.ANCHO / PASO_VISTA, h = M.ALTO / PASO_VISTA;
+  const w = M.ANCHO_TOTAL / PASO_VISTA, h = M.ALTO / PASO_VISTA;
   const { c, ctx } = lienzo(w, h);
   const img = ctx.createImageData(w, h);
   const guardada = await leerVista();
@@ -115,7 +115,7 @@ export async function generarVista(progreso: (f: number) => void) {
   let prev = new Int8Array(w), cur = new Int8Array(w);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const tx = x * PASO_VISTA + 8, ty = y * PASO_VISTA + 8;
+      const tx = M.X_MIN + x * PASO_VISTA + 8, ty = y * PASO_VISTA + 8;
       const m = M.muestra(tx, ty);
       cur[x] = M.esAgua(m.tipo) && m.tipo !== T.RIO && m.tipo !== T.LAGO ? -1 : m.nivel;
       let [r, g, b] = colorSuelo(m.tipo, m.nivel);
@@ -147,7 +147,7 @@ let verEst = 0;
 const verDe = new WeakMap<HTMLCanvasElement, number>();
 const viejo = (nivel: number, k: number, c: HTMLCanvasElement) => sucios[nivel].has(k) || (verDe.get(c) ?? 0) !== verEst;
 const LIMITE = [0, 900, 2500, 400, 90];
-const clave = (cx: number, cy: number) => cy * 4096 + cx;
+const clave = (cx: number, cy: number) => cy * 8192 + cx + 2048;
 const TAM = [0, CONT, M.CHUNK, M.CHUNK, M.CHUNK];
 
 function crearContinente(cx: number, cy: number) {
@@ -203,7 +203,7 @@ function crearComarca(cx: number, cy: number) { return crearOrganico(cx, cy, 4, 
 // borde, en las casillas altas, que son las infranqueables); hacia los otros lados, un reborde de roca.
 // Las rampas se pintan con el color del propio suelo. Suelo de un color liso por bioma.
 const AGUA_COL: Record<number, number[]> = {
-  [T.PROFUNDO]: [36, 92, 160], [T.COSTA]: [58, 124, 196], [T.LAGO]: [62, 134, 204], [T.RIO]: [70, 144, 212], [T.ARRECIFE]: [80, 170, 196], [T.CASCADA]: [70, 144, 212],
+  [T.PROFUNDO]: [36, 92, 160], [T.MAR_BRAVO]: [22, 62, 110], [T.COSTA]: [58, 124, 196], [T.LAGO]: [62, 134, 204], [T.RIO]: [70, 144, 212], [T.ARRECIFE]: [80, 170, 196], [T.CASCADA]: [70, 144, 212],
 };
 const hashP = (x: number, y: number) => M.azar(x, y, 909);
 /** Material de las rampas según el suelo: tierra en la hierba, arena en el desierto, nieve arriba, grava en la roca. */
@@ -274,6 +274,7 @@ function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco:
         // espuma junto a la orilla y brillos sueltos
         const orilla = !agua[k - 1] || !agua[k + 1] || !agua[k - W] || !agua[k + W];
         if (orilla) { put(sx, sy, 214, 236, 248); continue; }
+        if (tipo === T.MAR_BRAVO && hashP(wx >> 2, wy >> 1) < 0.06) { put(sx, sy, 226, 238, 250); continue; } // espuma de las olas
         const brillo = hashP(wx >> 1, wy) < 0.012 ? 1.25 : 1;
         put(sx, sy, col[0] * brillo, col[1] * brillo, col[2] * brillo);
         continue;
@@ -459,16 +460,16 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
   ctx.fillStyle = `rgb(${AGUA_PROFUNDA.join(',')})`;
   ctx.fillRect(0, 0, cam.W, cam.H);
   // 1) el mundo entero, siempre debajo
-  const [vx, vy] = aPantalla(cam, 0, 0);
+  const [vx, vy] = aPantalla(cam, M.X_MIN, 0);
   ctx.imageSmoothingEnabled = cam.s < 2 / PASO_VISTA;
-  ctx.drawImage(vista, vx, vy, M.ANCHO * cam.s, M.ALTO * cam.s);
+  ctx.drawImage(vista, vx, vy, M.ANCHO_TOTAL * cam.s, M.ALTO * cam.s);
   ctx.imageSmoothingEnabled = false;
   const nivel = nivelPara(cam.s);
   stats.pendientes = 0;
   if (nivel === NIVEL.MUNDO) return;
   // 2) trozos visibles
   const tam = TAM[nivel];
-  const x0 = Math.max(0, Math.floor((cam.x - cam.W / 2 / cam.s) / tam));
+  const x0 = Math.max(Math.floor(M.X_MIN / tam), Math.floor((cam.x - cam.W / 2 / cam.s) / tam));
   const x1 = Math.min(M.ANCHO / tam - 1, Math.floor((cam.x + cam.W / 2 / cam.s) / tam));
   const y0 = Math.max(0, Math.floor((cam.y - cam.H / 2 / cam.s) / tam));
   const y1 = Math.min(M.ALTO / tam - 1, Math.floor((cam.y + cam.H / 2 / cam.s) / tam));

@@ -161,3 +161,25 @@ describe('v0.99.13 Tierras Reinadas', () => {
     }
   });
 });
+
+describe('v0.99.16: Mar del Poniente (oeste)', () => {
+  it('claves de casilla únicas también con x negativa', () => {
+    for (const [x, y] of [[-1, 0], [-16384, 5], [-7, 32767], [0, 3], [65535, 32767], [-16384, 32767]]) expect(M.deClaveXY(M.claveXY(x, y))).toEqual([x, y]);
+    expect(M.claveXY(-1, 1)).not.toBe(M.claveXY(65535, 0));
+  });
+  it('hay muchas islas, separadas por mar bravo, de todos los tipos', () => {
+    const l = M.islas();
+    expect(l.length).toBeGreaterThan(100);
+    for (const t of ['fortaleza', 'mazmorra', 'pirata', 'virgen', 'salvaje', 'santuario']) expect(l.some((i) => i.tipo === t), t).toBe(true);
+    const i = l[10];
+    expect(M.esAgua(M.tipoEn(i.x, i.y))).toBe(false);
+    expect(M.tipoEn(i.x + i.rx + 400, i.y)).toBe(M.T.MAR_BRAVO);
+    for (const a of l.slice(0, 40)) for (const b of l) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(500);
+  });
+  it('el mundo viejo no cambia y el Poniente no tiene ríos ni calzadas', () => {
+    expect(M.enPoniente(-5)).toBe(true);
+    expect(M.enPoniente(0)).toBe(false);
+    expect(M.muestra(-20000, 100).tipo).toBe(M.T.PROFUNDO);
+    expect(M.tipoEn(-300, 16000)).not.toBe(M.T.MAR_BRAVO);
+  });
+});

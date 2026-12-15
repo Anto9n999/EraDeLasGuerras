@@ -14,7 +14,7 @@ export type IdTec =
   | 'rotacion' | 'contabilidad' | 'gremios'
   | 'albanileria' | 'fundicion' | 'murallas'
   | 'doma' | 'cria' | 'bardas'
-  | 'cartografia' | 'astilleros' | 'brujula' | 'dirigibles'
+  | 'cartografia' | 'astilleros' | 'brujula' | 'dirigibles' | 'casco_vapor' | 'helice'
   | 'apuntalado' | 'sondeo' | 'ventilacion' | 'guardia_minera' | 'taladros'
   | 'runas' | 'alquimia' | 'eter_arcano'
   | 'globos' | 'aerodromos' | 'escuadrillas'
@@ -51,6 +51,8 @@ export const TEC: Record<IdTec, DefTec> = {
   cartografia: { rama: 'navegacion', nombre: 'Cartografía', desc: 'Tu Rey camina un 15 % más rápido.', coste: { madera: 100, piedra: 50, oro: 120 }, tiempo: 45, era: 1 },
   astilleros: { rama: 'navegacion', nombre: 'Astilleros', desc: 'Desbloquea el Puerto: navegar, comercio marítimo e islas. +10 % de madera.', coste: { madera: 400, piedra: 100, oro: 200 }, tiempo: 90, era: 2, requiere: 'cartografia' },
   brujula: { rama: 'navegacion', nombre: 'Brújula', desc: 'Tu barco navega un 25 % más rápido y ves en el minimapa las fortalezas de paso y los tesoros de isla.', coste: { madera: 300, hierro: 100, oro: 300 }, tiempo: 120, era: 2, requiere: 'astilleros' },
+  casco_vapor: { rama: 'navegacion', nombre: 'Casco de vapor', desc: 'Barcos de hierro con caldera y ruedas de paletas: cruzan el MAR BRAVO del Poniente (las velas se hunden) y navegan un 40 % más rápido.', coste: { madera: 600, hierro: 400, carbon: 150, oro: 900 }, tiempo: 180, era: 3, requiere: 'brujula' },
+  helice: { rama: 'navegacion', nombre: 'Hélice de engranajes', desc: 'Una hélice de bronce con caja de engranajes: el barco navega un 35 % más rápido todavía.', coste: { hierro: 600, acero: 120, carbon: 200, oro: 1500 }, tiempo: 240, era: 4, requiere: 'casco_vapor' },
   dirigibles: { rama: 'navegacion', nombre: 'Dirigibles de carga', desc: 'Las caravanas y los convoyes de tus colonias vuelan en dirigibles de vapor: en línea recta, el doble de rápido, con un 50 % más de carga y sin que los bandidos los alcancen. Cada viaje de convoy quema 2 de carbón (sin carbón, vuelve el convoy por tierra).', coste: { madera: 400, hierro: 250, carbon: 150, oro: 500 }, tiempo: 150, era: 4, requiere: 'brujula' },
   apuntalado: { rama: 'mineria', nombre: 'Apuntalado reforzado', desc: 'Menos derrumbes en las minas y los choques con cuevas son un 28 % menos frecuentes.', coste: { madera: 150, piedra: 80, oro: 100 }, tiempo: 45, era: 1 },
   sondeo: { rama: 'mineria', nombre: 'Sondeo del subsuelo', desc: 'Detectas las cuevas antes de picar: otro 28 % menos de choques con cuevas.', coste: { madera: 200, hierro: 60, oro: 180 }, tiempo: 90, era: 2, requiere: 'apuntalado' },

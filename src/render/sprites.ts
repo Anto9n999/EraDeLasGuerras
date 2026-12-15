@@ -8,6 +8,7 @@ export const COLOR_TIPO = [
   '#a39684', '#eef3f8', '#e8cf86', '#c9c068', '#bccab4', '#6a8a4e', '#5e4a44', '#dcefff', '#58b4c8', '#a8744e', '#c9c2b4', '#bfe6ff',
   '#2f5f45', '#b8b070', '#4a6a3a', '#b8623a', '#1a1210',
   '#5a5550', '#2e3a5a', '#7a8ab0', '#24201c', '#6a5a48', '#b8863a',
+  '#163e6e',
 ];
 
 export function lienzo(w: number, h: number) {
@@ -77,6 +78,7 @@ const MOTIVOS: Record<number, Motivo> = {
   [T.CRISTALES]: (ctx, r) => { motas(['#6a789c', '#8a98c0', '#9aa8d0'], 10)(ctx, r, 0); const x = Math.floor(r(40) * 11) + 2, y = Math.floor(r(41) * 10) + 3; px(ctx, '#bfe8ff', x, y, 2, 2); px(ctx, '#ffffff', x, y, 1, 1); },
   [T.BREA]: (ctx, r, v) => { motas(['#14110e', '#2e2620', '#3a3028'], 10)(ctx, r, 0); const x = Math.floor(r(40) * 9) + 2, y = Math.floor(r(41) * 9) + 3; px(ctx, '#4a4038', x, y, 4, 2); if (v === 1) px(ctx, '#6a8a9a', x + 1, y, 1, 1); },
   [T.CHATARRAL]: (ctx, r) => { motas(['#5a4a3a', '#7a6650', '#8a5a3a'], 10)(ctx, r, 0); const x = Math.floor(r(40) * 10) + 1, y = Math.floor(r(41) * 11) + 2; px(ctx, '#a0582a', x, y, 4, 1); px(ctx, '#5a5e66', x + 1, y + 1, 2, 2); },
+  [T.MAR_BRAVO]: (ctx, r) => { for (let i = 0; i < 3; i++) { const x = Math.floor(r(i) * 11), y = Math.floor(r(i + 9) * 14); px(ctx, '#0e2e56', x, y + 1, 5, 1); px(ctx, '#e8f2ff', x + 1, y, 3, 1); } },
   [T.CALZADA]: (ctx) => { px(ctx, '#8a5a24', 0, 0, 16, 1); px(ctx, '#8a5a24', 0, 15, 16, 1); for (const x of [0, 8]) px(ctx, '#d8a850', x + 1, 2, 6, 12); px(ctx, '#5a4636', 7, 1, 2, 14); for (const y of [4, 11]) { px(ctx, '#f0c870', 3, y, 1, 1); px(ctx, '#f0c870', 11, y, 1, 1); } },
 };
 

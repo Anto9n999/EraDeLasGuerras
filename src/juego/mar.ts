@@ -9,7 +9,9 @@ import type { Recurso } from './economia';
 export const navegable = (t: number) => t === T.PROFUNDO || t === T.COSTA || t === T.LAGO || t === T.RIO;
 /** Velocidad del barco respecto al Rey a pie; la Brújula la sube. */
 export const VEL_BARCO = 1.35;
-export const velBarco = (brujula: boolean) => VEL_BARCO * (brujula ? 1.25 : 1);
+export const velBarco = (brujula: boolean, vapor = false, helice = false) => VEL_BARCO * (brujula ? 1.25 : 1) * (vapor ? 1.4 : 1) * (helice ? 1.35 : 1);
+/** v0.99.16: el mar bravo del Poniente solo lo cruzan los barcos de vapor. */
+export const navegablePara = (t: number, vapor: boolean) => navegable(t) || (vapor && t === T.MAR_BRAVO);
 /** Tropas a esta distancia del Rey suben a bordo al embarcar. */
 export const RADIO_EMBARQUE = 10;
 /** Oro por minuto por nivel de Puerto (comercio marítimo). */

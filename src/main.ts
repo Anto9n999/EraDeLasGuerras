@@ -234,7 +234,7 @@ function migrarClaves(d: Datos) {
   for (const di of e.distritos ?? []) di.casillas = di.casillas.map(K.claveVieja);
   for (const mu of e.muros ?? []) mu.k = K.claveVieja(mu.k);
   if (Array.isArray(d.talados)) d.talados = (d.talados as [number, number][]).map(([k, t]) => [Math.floor(k / 32768) * M.ANCHO + (k % 32768), t]);
-  d.nieblaVieja = true;
+  d.nieblaVieja = 1024;
 }
 function cargar(d: Datos | null) {
   try {
@@ -245,6 +245,7 @@ function cargar(d: Datos | null) {
     if (d.ciudad) estado.ciudad = { nivel: 1, ...d.ciudad };
     if (d.eco) estado.eco = d.eco;
     if (d.eco && (d.mapaV ?? 1) < 2) migrarClaves(d); // v0.99.13: el mundo es el doble de ancho
+    if ((d.mapaV ?? 1) === 2) d.nieblaVieja = 2048; // v0.99.16: la niebla cuenta también el Mar del Poniente
     if (d.cam) { cam.x = d.cam.x; cam.y = d.cam.y; zoomObjetivo = cam.s = d.cam.s; }
     if (d.modo) estado.modo = d.modo;
     if (d.mil) estado.mil = { ...C.nuevoCombate(), ...d.mil, proyectiles: [], captura: null };
@@ -258,7 +259,7 @@ function cargar(d: Datos | null) {
     estado.mochila = d.mochila ?? {};
     estado.descubierto = d.descubierto ?? {};
     niebla = NB.decodificar(d.niebla);
-    if (d.nieblaVieja) niebla = NB.migrar(niebla);
+    if (d.nieblaVieja) niebla = NB.migrar(niebla, typeof d.nieblaVieja === 'number' ? d.nieblaVieja : 1024);
     // partidas de antes de la niebla: lo de alrededor de tu ciudad ya lo conocías
     if (d.niebla === undefined && d.ciudad) NB.descubrir(niebla, d.ciudad.x, d.ciudad.y, 320);
     rehacerMascara();
@@ -303,7 +304,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, mapaV: 2, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
+  return { v: 2, mapaV: 3, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -1339,10 +1340,12 @@ function guardarAlCerrar() {
 }
 
 /** Si el Rey ha quedado en una casilla imposible, buscar la tierra transitable más cercana. */
+/** v0.99.16: ¿puede navegar el barco del Rey por este tipo de casilla? */
+function navegaRey(t: number) { return MAR.navegablePara(t, TC.tiene(estado.eco, 'casco_vapor')); }
 function asegurarSuelo() {
   const { x, y } = estado.rey;
   if (M.VELOCIDAD[M.tipoEn(x, y)] > 0) return;
-  if (estado.mil.navegando && MAR.navegable(M.tipoEn(x, y))) return;
+  if (estado.mil.navegando && navegaRey(M.tipoEn(x, y))) return;
   for (let r = 1; r < 400; r++)
     for (let a = 0; a < 32; a++) {
       const nx = Math.floor(x + Math.cos((a / 32) * Math.PI * 2) * r), ny = Math.floor(y + Math.sin((a / 32) * Math.PI * 2) * r);
@@ -3694,7 +3697,7 @@ function pintarNiebla(g: CanvasRenderingContext2D, x0: number, y0: number, w: nu
   g.imageSmoothingQuality = 'high';
   g.globalAlpha = alfa;
   // un borde de una zona más, para que el suavizado no deje costuras al llegar al filo de la máscara
-  const sx = x0 / NB.CELDA, sy = y0 / NB.CELDA, sw = w / NB.CELDA, sh = h / NB.CELDA;
+  const sx = (x0 - M.X_MIN) / NB.CELDA, sy = y0 / NB.CELDA, sw = w / NB.CELDA, sh = h / NB.CELDA;
   const ax = Math.max(0, sx), ay = Math.max(0, sy), bx = Math.min(NB.CW, sx + sw), by = Math.min(NB.CH, sy + sh);
   if (bx > ax && by > ay) g.drawImage(mascara, ax, ay, bx - ax, by - ay, ((ax - sx) / sw) * W, ((ay - sy) / sh) * H, ((bx - ax) / sw) * W, ((by - ay) / sh) * H);
   g.restore();
@@ -3706,8 +3709,8 @@ const mctx = mini.getContext('2d')!;
 /** El minimapa enseña los alrededores de la cámara (el mundo entero no cabe: es enorme). */
 const MINI_LADO = 2400; // casillas que abarca
 function ventanaMini() {
-  const L = Math.min(MINI_LADO, M.ANCHO);
-  const x0 = Math.max(0, Math.min(M.ANCHO - L, cam.x - L / 2)), y0 = Math.max(0, Math.min(M.ALTO - L, cam.y - L / 2));
+  const L = Math.min(MINI_LADO, M.ANCHO_TOTAL);
+  const x0 = Math.max(M.X_MIN, Math.min(M.ANCHO - L, cam.x - L / 2)), y0 = Math.max(0, Math.min(M.ALTO - L, cam.y - L / 2));
   return { x0, y0, L };
 }
 mini.addEventListener('pointerdown', (e) => {
@@ -3721,9 +3724,9 @@ mini.addEventListener('pointerdown', (e) => {
   e.stopPropagation();
 });
 function dibujarMinimapa() {
-  const v = ventanaMini(), P = M.ANCHO / vista.width;
+  const v = ventanaMini(), P = M.ANCHO_TOTAL / vista.width;
   mctx.imageSmoothingEnabled = false;
-  mctx.drawImage(vista, v.x0 / P, v.y0 / P, v.L / P, v.L / P, 0, 0, mini.width, mini.height);
+  mctx.drawImage(vista, (v.x0 - M.X_MIN) / P, v.y0 / P, v.L / P, v.L / P, 0, 0, mini.width, mini.height);
   pintarNiebla(mctx, v.x0, v.y0, v.L, v.L, mini.width, mini.height, 0.82);
   const kx = mini.width / v.L, ky = mini.height / v.L;
   mctx.save();
@@ -3869,6 +3872,7 @@ const FUNDABLE = new Set<number>([T.PRADERA, T.SABANA, T.BOSQUE, T.COLINA, T.DES
 /** ¿Se puede fundar con la casilla (tx, ty) como centro-abajo del castillo? */
 function motivoSitio(tx: number, ty: number): string | null {
   if (estado.ciudad) return 'Ya eres rey de ' + estado.ciudad.nombre + '.';
+  if (M.enPoniente(tx)) return 'Este es el Mar del Poniente: islas sin ley. Tu ciudad principal tiene que estar en el continente (puedes poner colonias en las islas vírgenes).'; // v0.99.16
   if (M.enReinadas(tx)) return 'Estas son las Tierras Reinadas: ya tienen dueño. Tu ciudad principal tiene que estar al oeste del Estrecho del Confín.'; // v0.99.13
   for (let j = -2; j <= 1; j++)
     for (let i = -1; i <= 1; i++)
@@ -4171,7 +4175,9 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number): string | null {
   if ((tipo === 'puerto' || tipo === 'pesqueria') && !MAR.orillaPuerto(x, y, M.tipoEn)) return `${tipo === 'puerto' ? 'El puerto' : 'La pesquería'} tiene que tocar el agua (mar, lago o río).`;
   if (tipo === 'colonia') {
     if (Math.hypot(x + 1 - c.x, y + 1 - c.y) < c.radio + 25) return 'Una colonia se funda lejos de tu ciudad (a más de 25 casillas de tu territorio).';
-    if (Math.hypot(x - c.x, y - c.y) > 400) return 'Demasiado lejos de tu ciudad (máx. 400 casillas).';
+    const isla = M.enPoniente(x) ? M.islaCerca(x, y) : null; // v0.99.16: en el Poniente, solo en islas vírgenes (sin límite de distancia)
+    if (isla && isla.isla.tipo !== 'virgen') return `${isla.isla.nombre} no es tierra libre: solo se fundan colonias en las islas vírgenes del Poniente.`;
+    if (!isla && Math.hypot(x - c.x, y - c.y) > 400) return 'Demasiado lejos de tu ciudad (máx. 400 casillas).';
     if (estado.eco.edificios.some((b) => b.tipo === 'colonia' && Math.hypot(b.x - x, b.y - y) < 16)) return 'Ya hay una colonia muy cerca.';
   }
   if (tipo === 'puesto') { // v0.50
@@ -4965,10 +4971,10 @@ function actualizar(dt: number) {
   if (r.moviendo) {
     dx /= Math.max(1, m); dy /= Math.max(1, m);
     const ex = B.extrasRey(estado.establo, estado.eco), t = M.tipoEn(r.x, r.y), nav = !!estado.mil.navegando;
-    const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.velEn(r.x, r.y)) : M.velEn(r.x, r.y);
+    const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula'), TC.tiene(estado.eco, 'casco_vapor'), TC.tiene(estado.eco, 'helice')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.velEn(r.x, r.y)) : M.velEn(r.x, r.y);
     const vel = (VEL_REY * (correr ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1);
     const nx = r.x + dx * vel * dt, ny = r.y + dy * vel * dt;
-    const pisa = (x: number, y: number) => (nav ? MAR.navegable(M.tipoEn(x, y)) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y)) && !MU.bloquea(estado.eco, x, y, false));
+    const pisa = (x: number, y: number) => (nav ? navegaRey(M.tipoEn(x, y)) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y)) && !MU.bloquea(estado.eco, x, y, false));
     // v0.99.7: los edificios tienen paredes (si el Rey ha quedado dentro de uno, puede salir)
     const toca = (x: number, y: number) => solido(x + 0.22, y) || solido(x - 0.22, y) || solido(x, y + 0.12) || solido(x, y - 0.25);
     const atascado = nav || toca(r.x, r.y), choca = (x: number, y: number) => !atascado && toca(x, y);
@@ -5033,7 +5039,7 @@ function actualizar(dt: number) {
     cam.x += (r.x - cam.x) * f;
     cam.y += (r.y - 0.5 - desfaseTercera() - cam.y) * f; // v0.83: en tercera persona la cámara mira por delante del Rey
   }
-  cam.x = Math.max(0, Math.min(M.ANCHO, cam.x));
+  cam.x = Math.max(M.X_MIN, Math.min(M.ANCHO, cam.x));
   cam.y = Math.max(0, Math.min(M.ALTO, cam.y));
 }
 
@@ -5757,6 +5763,8 @@ function cambiarAguaTierra(x: number, y: number) {
     A.sonar('menu-abrir');
     avisar(`⛵ ¡Zarpas!${sube.length ? ` ${sube.length} tropa${sube.length === 1 ? '' : 's'} a bordo.` : ''} Camina hacia tierra para desembarcar.`, '');
     firmaEj = '';
+  } else if (t === T.MAR_BRAVO && !TC.tiene(estado.eco, 'casco_vapor')) { // v0.99.16
+    if (performance.now() - avisoPuertoT > 6000) { avisoPuertoT = performance.now(); avisar('🌊 Olas como casas: el MAR BRAVO del Poniente hunde los barcos de vela. Investiga «Casco de vapor» (navegación, era del Vapor) para cruzarlo.', 'mal'); }
   } else if (M.VELOCIDAD[t] > 0 && !MAR.navegable(t)) {
     r.x = x; r.y = y;
     desembarcar(x, y);
@@ -5785,7 +5793,7 @@ function actualizarMar(dt: number) {
   const m = estado.mil, r = estado.rey;
   // piratas: solo en el agua
   const marino = (u: Unidad) => u.tipo === 'pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan';
-  if (m.unidades.some(marino)) m.unidades = m.unidades.filter((u) => !marino(u) || MAR.navegable(M.tipoEn(u.x, u.y)) || !m.navegando);
+  if (m.unidades.some(marino)) m.unidades = m.unidades.filter((u) => !marino(u) || navegaRey(M.tipoEn(u.x, u.y)) || !m.navegando);
   if (!m.navegando) { m.unidades = m.unidades.filter((u) => !marino(u)); piratasT = 0; }
   else if (!m.unidades.some((u) => u.tipo === 'pirata') && MAR.altaMar(r.x, r.y, M.tipoEn)) {
     piratasT += dt;
@@ -7147,7 +7155,8 @@ function dibujarAnimal(a: AnimalVivo) {
   const d = FA.FAUNA[a.id];
   const t = performance.now() / 1000;
   const fr = a.mueve ? Math.floor(t * 5 + a.semilla) % 2 : 0;
-  const spr = spriteF[a.id][fr];
+  const spr = spriteF[a.id]?.[fr];
+  if (!spr) return;
   const k = (s / TS) * escalaFauna(a.id, spr);
   const vuela = d.hab === 'aire';
   const sube = vuela ? (7 + Math.sin(t * 2 + a.semilla) * 1.5) * k : 0;
@@ -8144,7 +8153,7 @@ async function iniciar() {
   void sincronizarSemilla();
   pintarCuentaInicio();
   asegurarSuelo();
-  if (estado.mil.navegando && !MAR.navegable(M.tipoEn(estado.rey.x, estado.rey.y))) desembarcar(estado.rey.x, estado.rey.y, true);
+  if (estado.mil.navegando && !navegaRey(M.tipoEn(estado.rey.x, estado.rey.y))) desembarcar(estado.rey.x, estado.rey.y, true);
   if (estado.modo === 'rey') { cam.x = estado.rey.x; cam.y = estado.rey.y; }
   camGuardada = { x: cam.x, y: cam.y, s: zoomObjetivo };
   // la pantalla de inicio sobrevuela la zona del jugador a vista de comarca

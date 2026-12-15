@@ -332,7 +332,7 @@ export function salvajesEn(x0: number, y0: number, x1: number, y1: number, tipoE
         if (!id) continue;
         const clave = `f${i},${j},${k}`;
         if (cazados && (cazados.get(clave) ?? 0) > ahora) continue;
-        out.push({ clave, id, x: hx, y: hy, semilla: i * 131 + j * 17 + k });
+        out.push({ clave, id, x: hx, y: hy, semilla: Math.abs(i * 131 + j * 17 + k) }); // v0.99.16: sin negativos en el Poniente
       }
     }
   return out;
