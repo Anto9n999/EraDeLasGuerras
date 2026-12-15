@@ -10,7 +10,7 @@ import * as MC from './juego/mercantes';
 import * as TF from './juego/trofeos';
 import * as SU from './juego/suministros';
 import * as MT from './juego/mantenimiento';
-import { LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H, ESCALA_BESTIA, escalaMontura, ESCALA_FLORA } from './juego/escalas';
+import { tamCastillo, rectDeCastillo, LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H, ESCALA_BESTIA, escalaMontura, ESCALA_FLORA } from './juego/escalas';
 import { T } from './mundo/mundo';
 await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de calcular el punto de inicio
 const INICIO = M.inicio();
@@ -107,7 +107,7 @@ import * as VC from './juego/vecindario';
 import * as KS from './juego/castillo';
 import * as EV from './juego/eventosEstacion';
 import * as EG from './juego/eventosGlobales';
-import { crearCastillos, spriteCastillo } from './render/castillos';
+import { crearCastillos, spriteCastillo, castilloDe } from './render/castillos';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
@@ -233,6 +233,8 @@ function mudanza(d: Datos) {
 /** Cada vez que se sube este número, todas las partidas vuelven al momento de fundar el castillo (se conservan las cuentas). */
 const EPOCA = 2;
 /** v0.99.13: las partidas de antes guardaban las casillas con el ancho viejo (32768): se pasan al nuevo. */
+/** v0.99.22: partida de antes del castillo que crece: su tamaño se calcula al primer fotograma (cabe sin pisar nada). */
+let tamPendiente = false, huellaAviso = 0;
 function migrarClaves(d: Datos) {
   const e = estado.eco, m = (l?: number[]) => l?.map(K.claveVieja);
   e.caminos = m(e.caminos); e.puentes = m(e.puentes); e.calzadas = m(e.calzadas); e.paradas = m(e.paradas);
@@ -249,6 +251,7 @@ function cargar(d: Datos | null) {
     if (d.mundo !== MUNDO) mudanza(d);
     if (d.rey) Object.assign(estado.rey, { x: d.rey.x, y: d.rey.y });
     if (d.ciudad) estado.ciudad = { nivel: 1, ...d.ciudad };
+    if (estado.ciudad && estado.ciudad.tam === undefined) tamPendiente = true; // v0.99.22: se calcula cuando estén los edificios
     if (d.eco) estado.eco = d.eco;
     if (d.eco && (d.mapaV ?? 1) < 2) migrarClaves(d); // v0.99.13: el mundo es el doble de ancho
     if ((d.mapaV ?? 1) === 2) d.nieblaVieja = 2048; // v0.99.16: la niebla cuenta también el Mar del Poniente
@@ -1654,7 +1657,7 @@ function callesUnidas() {
   let h = 0;
   for (const k of l) h = (h + k * 7) % 1e12;
   for (const k of pl) h = (h + k * 13) % 1e12;
-  const f = `${l.length}/${pl.length}/${h}/${c.x},${c.y}`;
+  const f = `${l.length}/${pl.length}/${h}/${c.x},${c.y},${c.tam ?? c.nivel}`;
   if (f !== firmaUnidas) { firmaUnidas = f; todasCalles = new Set([...l, ...pl]); unidasSet = CA.conectadas(todasCalles, rectCastillo(c)); }
   return unidasSet;
 }
@@ -1664,7 +1667,7 @@ function actualizarSolidos() {
   const c = estado.ciudad, eds = estado.eco.edificios;
   let h = 0;
   for (const b of eds) h += b.id * 31 + b.x * 7 + b.y;
-  const f = `${eds.length}/${h}/${c ? c.x + ',' + c.y : ''}`;
+  const f = `${eds.length}/${h}/${c ? c.x + ',' + c.y + ',' + (c.tam ?? c.nivel) : ''}`;
   if (f === firmaSolido) return;
   firmaSolido = f;
   solidoSet = CA.solidos(eds, c ? rectCastillo(c) : undefined);
@@ -4255,7 +4258,16 @@ function cerrarAyuda() { $('dlg-ayuda').hidden = true; }
 
 // ---------------- Construcción ----------------
 interface Rect { x: number; y: number; w: number; h: number }
-const rectCastillo = (c: Ciudad): Rect => ({ x: Math.floor(c.x) - 2, y: Math.round(c.y + 1.5) - CASTILLO_H, w: CASTILLO_W, h: CASTILLO_H });
+const rectCastillo = (c: Ciudad): Rect => rectDeCastillo(c.x, c.y, c.tam ?? c.nivel); // v0.99.22: crece con cada nivel
+/** v0.99.22: lo que estorba para que el castillo crezca al tamaño `tam` (edificios y muros dentro de su nueva huella). */
+function estorbanCastillo(c: Ciudad, tam: number) {
+  const r = rectDeCastillo(c.x, c.y, tam), puerta = { x: r.x, y: r.y + r.h, w: r.w, h: 1 };
+  const eds = estado.eco.edificios.filter((b) => (solapan(rectEd(b), r) || solapan(rectEd(b), puerta)) && b.tipo !== 'muralla');
+  const muros = (estado.eco.muros ?? []).filter((m) => { const [x, y] = K.deClave(m.k); return solapan({ x, y, w: 1, h: 1 }, r); }).length;
+  return { eds, muros };
+}
+/** Tamaño más grande (≤ nivel) que cabe sin pisar nada: para partidas de antes de v0.99.22. */
+function tamQueCabe(c: Ciudad) { for (let t = c.nivel; t > 1; t--) { const e = estorbanCastillo(c, t); if (!e.eds.length && !e.muros) return t; } return 1; }
 const rectEd = (b: { x: number; y: number }): Rect => ({ x: b.x, y: b.y, w: 2, h: 2 });
 const solapan = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const PROHIBIDO = new Set<number>([T.RIO, T.CUMBRE, T.ESCALERA]);
@@ -4413,7 +4425,7 @@ function avanzarCastillo(dt: number) {
   const sig = E.CASTILLO[c.nivel];
   if (!sig) return;
   const antes = rangoRey().titulo;
-  c.nivel++; c.radio = sig.radio; A.sonar('victoria'); A.tintineo('cofre');
+  c.nivel++; c.tam = c.nivel; c.radio = sig.radio; A.sonar('victoria'); A.tintineo('cofre'); // v0.99.22: el castillo crece (las firmas de calles y sólidos incluyen el tamaño)
   { for (let i = 0; i < 4; i++) setTimeout(() => JG.confeti(c.x + (Math.random() - 0.5) * 4, c.y - 1.5, 45), i * 180); JG.anillo(c.x, c.y, '#f2c230', c.radio, 1.1); JG.anillo(c.x, c.y, '#fff3c4', 6, 0.6); JG.flotar(c.x, c.y - 3.5, `¡${KS.nombreCastillo(c.nivel).toUpperCase()}!`, '#ffe680', true); JG.sacudir(0.45); JG.destello(0.6); } avisar(`¡${c.nombre} ahora es ${KS.nombreCastillo(c.nivel)} (nivel ${c.nivel})! Tu territorio crece.`);
   const ahora = rangoRey().titulo;
   if (ahora !== antes) setTimeout(() => avisar(`👑 ¡Te nombran ${ahora}!`, 'bien'), 1200);
@@ -4811,6 +4823,7 @@ function pintarPanel() {
       <div class="dato">Impuestos <b>+${(eco.poblacion * 0.6 + c.nivel * 5).toFixed(0)} oro/min</b></div>
       <div class="dato">Almacenaje <b>${E.capacidad(eco, c)}</b> de cada recurso</div>
       <div class="dato">👷 Obreros <b>${(eco.obreros ?? []).length}</b> · ${(eco.obreros ?? []).filter((o) => o.estado !== 'libre').length} ocupados</div>
+      ${sig ? `<div class="dato">🏰 Tamaño: <b>${tamCastillo(c.tam ?? c.nivel).w}×${tamCastillo(c.tam ?? c.nivel).h}</b> casillas → al mejorar crece a <b>${tamCastillo(c.nivel + 1).w}×${tamCastillo(c.nivel + 1).h}</b>${(() => { const e = estorbanCastillo(c, c.nivel + 1); return e.eds.length || e.muros ? ' · <span style="color:#ffb48a">hay edificios en medio: déjale sitio</span>' : ''; })()}</div>` : ''}
       ${c.mejora ? `<div class="dato">🏗 <b>Ampliando el castillo…</b></div><div class="progreso"><div id="obra-barra-c" style="width:${Math.round((1 - c.mejora.obra / c.mejora.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado-c">${textoObra(OB.ID_CASTILLO, c.mejora.falta)}</div>${botonesPrioridad(c.mejora.prioridad)}` : sig ? `<div class="dato">Siguiente: <b>${KS.nombreCastillo(c.nivel + 1)}</b></div>${requisitosCastilloHtml(c)}${ofrendaHtml(c)}<div class="acciones"><button data-acc="mejorar-castillo" data-test="mejorar-castillo" ${E.puedePagar(eco, sig.coste) && !E.motivoNoCastillo(eco, c) && OFR.completa(faltaOfrenda(c)) && IG.tienePara(eco, IG.pideCastillo(c.nivel + 1)) ? '' : 'disabled'}>Mejorar a nivel ${c.nivel + 1} (territorio ${sig.radio})</button><div class="costes">${costeHtml(sig.coste)}</div></div>` : '<p class="sub">Nivel máximo</p>'}${B.tieneCriadero(eco) ? '' : `<h3 style="margin-top:10px;font-size:17px">Corral del castillo</h3>${panelBestias()}`}`;
   } else {
     const d = E.DEF[b.tipo];
@@ -4907,6 +4920,7 @@ $('panel-ed').addEventListener('click', (e) => {
       const faltaC = E.motivoNoCastillo(eco, c);
       if (faltaC) { avisar(`Para mejorar el castillo necesitas: ${faltaC}.`, 'mal'); break; }
       if (c.mejora) { avisar('El castillo ya está en obras: espera a que los obreros terminen.', 'mal'); break; }
+      { const es = estorbanCastillo(c, c.nivel + 1); if (es.eds.length || es.muros) { avisar(`🏰 El castillo CRECE en este nivel (${tamCastillo(c.nivel + 1).w}×${tamCastillo(c.nivel + 1).h} casillas): deja libre su nueva huella. Estorban: ${[...new Set(es.eds.map((b) => E.DEF[b.tipo].nombre.toLowerCase()))].join(', ')}${es.muros ? `${es.eds.length ? ', ' : ''}${es.muros} tramo(s) de muro` : ''}. Se marca en rojo en el mapa.`, 'mal'); huellaAviso = performance.now() + 8000; break; } }
       { const fo = OFR.cuentaFalta(faltaOfrenda(c)); if (fo) { avisar(`📜 Falta la ofrenda de minerales: ${fo} (mira la lista en el panel del castillo).`, 'mal'); break; } }
       { const pc = IG.pideCastillo(c.nivel + 1); if (!IG.tienePara(eco, pc)) { avisar(`⚙ Este nivel pide materiales de las Tierras Reinadas: ${IG.textoMat(pc)}. Saquea las ciudades de los Reinos del Confín (al este del Estrecho).`, 'mal'); break; } }
       if (sig && E.pagar(eco, sig.coste)) {
@@ -5602,18 +5616,25 @@ function tropaPintada(spr: HTMLCanvasElement) {
   return c;
 }
 function dibujarCastillo(c: Ciudad) {
+  if (tamPendiente) { tamPendiente = false; c.tam = tamQueCabe(c); }
+  if (huellaAviso > performance.now() && cam.s >= 3) { // la huella que tendrá al crecer, con lo que estorba en rojo
+    const r = rectDeCastillo(c.x, c.y, c.nivel + 1), [fx, fy] = aPantalla(cam, r.x, r.y), s0 = cam.s;
+    ctx.save(); ctx.strokeStyle = 'rgba(255,90,60,0.95)'; ctx.lineWidth = Math.max(2, s0 / 8); ctx.setLineDash([s0 * 0.4, s0 * 0.25]); ctx.strokeRect(fx, fy, r.w * s0, r.h * s0);
+    ctx.fillStyle = 'rgba(255,60,40,0.35)'; for (const b of estorbanCastillo(c, c.nivel + 1).eds) { const [bx, by] = aPantalla(cam, b.x, b.y); ctx.fillRect(bx, by, 2 * s0, 2 * s0); } ctx.restore();
+  }
   const s = cam.s;
   const [cx, cy] = aPantalla(cam, c.x, c.y);
-  const spr = spriteCastillo[Math.max(0, Math.min(14, c.nivel - 1))];
+  const tam = c.tam ?? c.nivel, spr = castilloDe(c.nivel, tam), rc = rectCastillo(c);
   if (s >= 5) {
-    const k = (s / TS) * CASTILLO_K;
-    ctx.drawImage(spr, Math.round(cx - 32 * k), Math.round(cy + 1.5 * s - 62 * k), Math.round(64 * k), Math.round(64 * k));
-    dibujarBandera(miBandera(), cx + 34 * k, cy + 1.5 * s - 4 * k, k, 44);
+    const k = (s / TS) * CASTILLO_K, [mx] = aPantalla(cam, rc.x + rc.w / 2, c.y); // v0.99.22: centrado en su huella
+    ctx.drawImage(spr, Math.round(mx - (spr.width / 2) * k), Math.round(cy + 1.5 * s - (spr.height - 2) * k), Math.round(spr.width * k), Math.round(spr.height * k));
+    dibujarBandera(miBandera(), mx + (spr.width / 2 + 3) * k, cy + 1.5 * s - 4 * k, k, 44 + tam * 2);
     rotulo(`${c.nombre} · ${KS.nombreCastillo(c.nivel)}`, cx, cy + 1.5 * s + 6 * dpr, 15, '#fff3c4');
     if (seleccion === 'castillo') marco(rectCastillo(c).x, rectCastillo(c).y, CASTILLO_W, CASTILLO_H, '#fff3c4');
   } else {
     const k = 0.5 * dpr;
-    ctx.drawImage(spr, Math.round(cx - 32 * k), Math.round(cy - 32 * k), Math.round(64 * k), Math.round(64 * k));
+    const sp1 = spriteCastillo[Math.max(0, Math.min(14, c.nivel - 1))];
+    ctx.drawImage(sp1, Math.round(cx - 32 * k), Math.round(cy - 32 * k), Math.round(64 * k), Math.round(64 * k));
     rotulo(c.nombre, cx, cy + 18 * dpr, 13, '#fff3c4');
   }
 }
@@ -5644,9 +5665,9 @@ function dibujarCastilloAjeno(v: CiudadPublica) {
   const s = cam.s;
   const [cx, cy] = aPantalla(cam, v.x, v.y);
   if (s >= 5) {
-    const k = (s / TS) * CASTILLO_K, sp = spriteCastillo[Math.max(0, Math.min(14, v.nivel - 1))];
-    ctx.drawImage(sp, Math.round(cx - 32 * k), Math.round(cy + 1.5 * s - 62 * k), Math.round(64 * k), Math.round(64 * k));
-    if (v.bandera && BS.valida(v.bandera)) dibujarBandera(v.bandera, cx + 34 * k, cy + 1.5 * s - 4 * k, k, 44); // v0.99.20
+    const k = (s / TS) * CASTILLO_K, sp = castilloDe(v.nivel), rv = rectDeCastillo(v.x, v.y, v.nivel), [mx] = aPantalla(cam, rv.x + rv.w / 2, v.y);
+    ctx.drawImage(sp, Math.round(mx - (sp.width / 2) * k), Math.round(cy + 1.5 * s - (sp.height - 2) * k), Math.round(sp.width * k), Math.round(sp.height * k));
+    if (v.bandera && BS.valida(v.bandera)) dibujarBandera(v.bandera, mx + (sp.width / 2 + 3) * k, cy + 1.5 * s - 4 * k, k, 44 + v.nivel * 2); // v0.99.20
     rotulo(`${v.nombre} · nv ${v.nivel}`, cx, cy + 1.5 * s + 6 * dpr, 15, '#cfe6ff');
     rotulo(`Rey ${v.jugador}`, cx, cy + 1.5 * s + 22 * dpr, 12, '#9cc8f0');
   } else if (s >= 0.6) {

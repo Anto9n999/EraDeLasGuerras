@@ -48,6 +48,16 @@ export const ESCALA_DECO: Record<string, number> = {
 /** Castillo: se dibuja a este factor (4,7 casillas de ancho ≈ 8 m) y ocupa CASTILLO_W × CASTILLO_H casillas. */
 export const CASTILLO_K = 1.3;
 export const CASTILLO_W = 5, CASTILLO_H = 4;
+/** v0.99.22: el castillo crece en CADA nivel (1-15), de 5×4 casillas a 11×8: ya no vuelve a ser pequeño al cambiar de era. */
+export function tamCastillo(nivel: number): { w: number; h: number } {
+  const t = Math.max(0, Math.min(14, Math.round(nivel) - 1));
+  return { w: 5 + Math.floor((t * 6) / 14 + 0.5), h: 4 + Math.floor((t * 4) / 14 + 0.5) };
+}
+/** Rectángulo (casillas) del castillo de tamaño `tam` con la puerta en (cx, cy+1.5): crece hacia arriba y a los lados. */
+export function rectDeCastillo(cx: number, cy: number, tam: number) {
+  const { w, h } = tamCastillo(tam);
+  return { x: Math.floor(cx) - Math.floor(w / 2), y: Math.round(cy + 1.5) - h, w, h };
+}
 
 /** Dinosaurios, dragones y monstruos: factor sobre su dibujo base cuando son tropas/criaturas (a la montura se le aplica `escalaMontura`). */
 export const ESCALA_BESTIA: Record<string, number> = {

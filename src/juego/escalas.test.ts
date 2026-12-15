@@ -58,3 +58,15 @@ describe('densidad de árboles (v1.9.6)', () => {
     for (let x = 7000; x < 7400 && n < 1; x++) if (M.tipoEn(x, 9500) === M.T.BOSQUE && !M.hayArbol(M.T.BOSQUE, x, 9500)) { expect(M.talar(x, 9500)).toBe(false); n++; }
   });
 });
+
+import { tamCastillo, rectDeCastillo } from './escalas';
+describe('v0.99.22 castillo que crece en cada nivel', () => {
+  it('nunca encoge y llega a 11×8', () => {
+    let prev = { w: 0, h: 0 };
+    for (let n = 1; n <= 15; n++) { const t = tamCastillo(n); expect(t.w).toBeGreaterThanOrEqual(prev.w); expect(t.h).toBeGreaterThanOrEqual(prev.h); prev = t; }
+    expect(tamCastillo(1)).toEqual({ w: 5, h: 4 });
+    expect(tamCastillo(15)).toEqual({ w: 11, h: 8 });
+    expect(rectDeCastillo(100.5, 50.5, 1)).toEqual({ x: 98, y: 48, w: 5, h: 4 });
+    expect(rectDeCastillo(100.5, 50.5, 15).y + rectDeCastillo(100.5, 50.5, 15).h).toBe(52); // la puerta no se mueve
+  });
+});
