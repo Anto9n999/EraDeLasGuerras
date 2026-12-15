@@ -16,7 +16,8 @@ const ESTILOS: Estilo[] = [
 /** v0.99.22: dibujo del castillo de nivel `nivel` (estilo de su era) con el tamaño `tam` (1-15): crece un poco en cada nivel. */
 function dibujar(nivel: number, tam: number) {
   const era = Math.min(5, Math.ceil(nivel / 3)), { w: wt, h: ht } = tamCastillo(tam), g0 = (tam - 1) / 14;
-  const W = Math.round((wt * 16) / CASTILLO_K), H = Math.round(64 + g0 * 60);
+  // v0.99.38: hueco arriba para dirigibles, cristales flotantes y agujas (antes se cortaban); se dibuja anclado abajo
+  const W = Math.round((wt * 16) / CASTILLO_K), H = Math.round(64 + g0 * 60) + (tam === 1 ? 0 : 22);
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d')!;
   const R = (col: string, x: number, y: number, w: number, h: number) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
@@ -108,6 +109,62 @@ function dibujar(nivel: number, tam: number) {
     const cristal = (x: number, y: number, s2: number) => { R(S.borde, x - s2 - 1, y - s2 * 2 - 1, s2 * 2 + 3, s2 * 4 + 3); R(S.acento, x - s2, y - s2 * 2, s2 * 2 + 1, s2 * 4 + 1); R('#fff', x - s2 + 1, y - s2 * 2 + 1, 1, s2); };
     cristal(8, SUELO - th - 18, 2); cristal(W - 8, SUELO - th - 16, 2); if (tema >= 1) cristal(CX, cima - 28, 3);
     if (tema === 2) { R(S.acento2, kx, kTop + 2, kw, 2); cristal(W * 0.3, cima - 14, 2); cristal(W * 0.7, cima - 16, 2); }
+  }
+  // v0.99.38: cada nivel añade una obra que se ve (y se queda en los siguientes niveles de esa era)
+  const pared = (x: number, y: number, w: number, h: number, col = S.base) => { R(S.borde, x - 1, y - 1, w + 2, h + 2); R(col, x, y, w, h); R(S.baseL, x, y, 1, h); };
+  if (era === 1) {
+    if (tema >= 1) { // tótems de calaveras y hoguera ante la puerta
+      for (const x of [CX - pw / 2 - 7, CX + pw / 2 + 4]) { R(S.borde, x, SUELO - 16, 4, 16); R('#6a4a2a', x + 1, SUELO - 15, 2, 15); R('#e8e0c8', x, SUELO - 18, 4, 3); R(S.borde, x + 1, SUELO - 17, 1, 1); R(S.borde, x + 2, SUELO - 17, 1, 1); R(S.acento, x, SUELO - 12, 4, 1); }
+      R('#5a3a1e', CX - 3, SUELO - 2, 6, 2); R('#ff9a2a', CX - 2, SUELO - 5, 4, 3); R('#ffe07a', CX - 1, SUELO - 6, 2, 2);
+    }
+    if (tema === 2) { // casa larga a un lado, con techo de paja
+      const lx = Math.round(W * 0.16), lw = Math.round(W * 0.2), lh = 12;
+      pared(lx, SUELO - lh, lw, lh); for (let i = 0; i < 7; i++) R(i % 3 === 0 ? S.techoL : S.techo, lx - 2 + i, SUELO - lh - 7 + i, lw + 4 - i * 2, 1);
+      R(S.puerta, lx + lw / 2 - 2, SUELO - 6, 4, 6); R(S.ventana, lx + 2, SUELO - 9, 2, 2);
+    }
+  }
+  if (era === 2) {
+    if (tema >= 1) { // barbacana: portón adelantado con rastrillo y dos torrecillas
+      const bw = pw + 10, bh = ph + 8, bx = CX - bw / 2;
+      pared(bx, SUELO - bh, bw, bh); for (let xx = bx; xx < bx + bw - 2; xx += 4) { R(S.borde, xx, SUELO - bh - 3, 3, 3); R(S.base, xx + 1, SUELO - bh - 2, 1, 2); }
+      R(S.borde, CX - pw / 2, SUELO - ph, pw, ph); for (let xx = CX - pw / 2 + 1; xx < CX + pw / 2; xx += 2) R('#6a6e78', xx, SUELO - ph + 1, 1, ph - 1); for (let yy = SUELO - ph + 3; yy < SUELO; yy += 3) R('#6a6e78', CX - pw / 2, yy, pw, 1);
+      for (const x of [bx - 4, bx + bw]) { pared(x, SUELO - bh - 6, 4, bh + 6); R(S.techo, x - 1, SUELO - bh - 9, 6, 3); }
+    }
+    if (tema === 2) for (let x = mx + 4; x < mx + mw - 6; x += 9) { R(S.borde, x, my + 2, 5, 6); R(x % 2 ? S.acento : '#3a5a9a', x + 1, my + 3, 3, 4); R(S.acento2, x + 2, my + 4, 1, 2); } // escudos en la muralla
+  }
+  if (era === 3) {
+    if (tema >= 1) { // gran caldera junto al homenaje, con tubos y manómetro
+      const bx = Math.round(kx - 14), by = SUELO - 18;
+      R(S.borde, bx - 1, by - 1, 14, 19); R('#8a6a3a', bx, by, 12, 17); R('#c89a50', bx + 1, by + 1, 3, 15); for (let yy = by + 4; yy < SUELO; yy += 5) R('#5a4a2a', bx, yy, 12, 1);
+      R(S.borde, bx + 3, by + 6, 6, 6); R('#f4efe6', bx + 4, by + 7, 4, 4); R('#b8322e', bx + 6, by + 8, 1, 2);
+      R(S.borde, bx + 11, by + 3, kx - bx - 10, 3); R('#d8b040', bx + 12, by + 4, kx - bx - 12, 1); humo(bx + 4, by - 2);
+    }
+    if (tema === 2) { // mástil de amarre con un dirigible
+      const mxx = Math.round(W * 0.86), top = 3;
+      R(S.borde, mxx, top + 8, 2, SUELO - top - 8); R('#5a5048', mxx + 1, top + 8, 1, SUELO - top - 8);
+      g.fillStyle = S.borde; g.beginPath(); g.ellipse(mxx - 12, top + 5, 12, 5, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#c8a060'; g.beginPath(); g.ellipse(mxx - 12, top + 5, 11, 4, 0, 0, Math.PI * 2); g.fill();
+      R('#e8c88a', mxx - 20, top + 2, 14, 1); R(S.acento, mxx - 13, top + 1, 2, 9); R(S.borde, mxx - 16, top + 10, 8, 3); R('#5a5048', mxx - 15, top + 10, 6, 2); R(S.borde, mxx - 1, top + 5, 2, 1);
+    }
+  }
+  if (era === 4) {
+    if (tema >= 1) for (const x of [Math.round(W * 0.34), Math.round(W * 0.64)]) { // chimeneas altas de fábrica
+      const top = Math.max(2, kTop - 22); R(S.borde, x - 1, top, 6, SUELO - top); R(S.base, x, top + 1, 4, SUELO - top - 1); for (let yy = top + 4; yy < SUELO; yy += 6) R(S.baseO, x, yy, 4, 1); R('#4a525c', x - 1, top, 6, 2); humo(x, top);
+    }
+    if (tema === 2) { // grúa de hierro y foco
+      const gx = Math.round(W * 0.12), top = Math.max(2, kTop - 12);
+      R(S.borde, gx, top, 2, SUELO - top); for (let yy = top + 2; yy < SUELO; yy += 4) R('#8a98a8', gx - 1, yy, 4, 1); R(S.borde, gx - 2, top, 24, 2); R('#8a98a8', gx - 1, top, 22, 1); R(S.borde, gx + 18, top + 2, 1, 10); R('#f2c230', gx + 16, top + 12, 5, 3);
+      R(S.borde, CX - 3, cima - 8, 6, 4); R('#fff6c0', CX - 2, cima - 7, 4, 2); g.fillStyle = 'rgba(255,246,192,0.18)'; g.beginPath(); g.moveTo(CX, cima - 6); g.lineTo(CX - 26, 2); g.lineTo(CX - 10, 0); g.fill();
+    }
+  }
+  if (era === 5) {
+    if (tema >= 1) { // anillos de éter que flotan alrededor de la aguja
+      for (const [ry, rx] of [[0, 14], [8, 18]]) { g.strokeStyle = S.acento; g.globalAlpha = 0.85; g.lineWidth = 1; g.beginPath(); g.ellipse(CX, cima - 10 + ry, rx, 3, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
+    }
+    if (tema === 2) for (const [x, y] of [[W * 0.18, cima - 6], [W * 0.82, cima - 12]]) { // islotes flotantes con cristales
+      R(S.borde, x - 6, y, 12, 3); R('#8a7a6a', x - 5, y, 10, 2); R(S.borde, x - 3, y + 3, 6, 2); R(S.borde, x - 2, y - 7, 4, 7); R(S.acento, x - 1, y - 6, 2, 6); R('#fff', x - 1, y - 6, 1, 2);
+      g.fillStyle = 'rgba(106,240,255,0.25)'; g.fillRect(Math.round(x), 0, 1, Math.round(y - 7));
+    }
   }
   // banderas en lo alto de la torre del homenaje y de las torres de las esquinas (niveles altos)
   bandera(CX + anchoCima / 2 - 2, cima - (era === 5 || era === 3 ? 22 : 20), S.acento);

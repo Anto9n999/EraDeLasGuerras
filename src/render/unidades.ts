@@ -2,7 +2,9 @@
 import { arte, lienzo } from './sprites';
 import type { TipoU } from '../juego/combate';
 import { ESPECIES_NUEVAS } from '../juego/bestias';
-import { FICHAS_BESTIAS, dosFotogramas, variar, colorHuevoNuevo } from './criaturas';
+import { FICHAS_BESTIAS, dosFotogramas, variar, colorHuevoNuevo, tono } from './criaturas';
+/** v0.99.38: completa la paleta de un saurio (luz, dientes y cresta) a partir de su color. */
+const pS = (p: Record<string, string>): Record<string, string> => ({ l: tono(p.G, 0.28), d: "#f0e8d0", K: p.e, ...p });
 
 const SOLDADO = [
   '................', '.....oooooo.....', '....oHHHHHHo....', '....oHhhhhHo....', '....osssssso....',
@@ -14,10 +16,24 @@ const RAPTOR = [
   'oo.....oGGGGo...', 'oGoo..oGGGGGo...', '.oGGooGGGGGGo...', '..oGGGGGGGGGo...', '...ooGGGGGGo....',
   '.....oGGoGGo....', '.....oGo.oGo....', '....oGo..oGo....', '....oo..ooo.....',
 ];
+/** v0.99.38: saurio de la horda redibujado (perfil con hocico, dientes, cresta, luz y sombra). Mismo tamaño: las armas encajan igual. */
 const SAURIO = [
-  '......oooo......', '.....oGGGGo.....', '....oGGeGGGo....', '....oGGGGGGoo...', '.....oGGGGGGo...',
-  '......oooooo....', '....oGGGGGGo....', '...oGgGGGGgGo...', '...oGoGGGGoGo...', '....ooGLLGoo....',
-  '.....oGLLGo.....', '.....oGGGGo..oo.', '....oGGooGGooGo.', '....oGo..oGGGo..', '...oGo....ooo...', '...oo...........',
+  '.......oo.o.....',
+  '......oKoKoo....',
+  '.....oGlllGoo...',
+  '.....oGlGGGGGoo.',
+  '.....oGGeoGGGGGo',
+  '.....ogGGGGdgdgo',
+  '......oggGooooo.',
+  '.....oGGGGo.....',
+  '...ooGlGGGGoo...',
+  '..ogGlGLLGGgGo..',
+  '.ogo.oGLLGooGGo.',
+  'og..oGGLLGGo.oo.',
+  'o..ogGGooGGgo...',
+  '...ogGo..oGGo...',
+  '..ogGo....oGo...',
+  '..ooo....oooo...',
 ];
 const P_BASE = { o: '#2a1c14', s: '#f0c8a0', e: '#2a1c14', B: '#5a3a22', b: '#4a3020' };
 const P_LANCERO = { ...P_BASE, H: '#8f969f', h: '#c4c9d0', C: '#b8322e', c: '#82201e' };
@@ -40,6 +56,11 @@ function conArma(base: HTMLCanvasElement, dib: (ctx: CanvasRenderingContext2D) =
 }
 const R = (ctx: CanvasRenderingContext2D, col: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
 function engranajePeq(ctx: CanvasRenderingContext2D, x: number, y: number) { R(ctx, '#2a1c14', x - 1, y - 1, 3, 3); R(ctx, '#f2c230', x, y, 1, 1); }
+/** v0.99.38: saurio armado: brazo estirado hacia delante (hasta x=15) y el arma en la mano, fuera de la cabeza. */
+function saurioArmado(pal: Record<string, string>, dib: (ctx: CanvasRenderingContext2D) => void, w = 19, h = 16) {
+  const p = pS(pal);
+  return conArma(arte(SAURIO, p), (ctx) => { R(ctx, p.o, 13, 9, 3, 3); R(ctx, p.G, 13, 10, 3, 1); R(ctx, p.l, 13, 10, 1, 1); dib(ctx); }, w, h);
+}
 const subir = (c: HTMLCanvasElement) => { const { c: o, ctx } = lienzo(c.width, c.height); ctx.drawImage(c, 0, -1); return o; };
 
 export function crearUnidades() {
@@ -53,17 +74,17 @@ export function crearUnidades() {
     R(ctx, '#5a3a22', 10, 0, 1, 8); R(ctx, '#d6dce4', 10, 0, 1, 1); R(ctx, '#7d5230', 4, 9, 7, 2);
     return c;
   })();
-  const saqueador = conArma(arte(SAURIO, P_SAURIO), (ctx) => { R(ctx, '#3a3229', 12, 5, 2, 6); R(ctx, '#8a7f72', 11, 4, 4, 2); });
-  const lanzador = conArma(arte(SAURIO, P_LANZADOR), (ctx) => { R(ctx, '#5a3a22', 11, 3, 1, 9); R(ctx, '#c4c9d0', 11, 1, 1, 2); });
+  const saqueador = saurioArmado(P_SAURIO, (ctx) => { R(ctx, '#2a1c14', 15, 4, 3, 10); R(ctx, '#6a4a2a', 16, 8, 1, 6); R(ctx, '#8a7f72', 16, 5, 1, 3); R(ctx, '#c4beb4', 16, 5, 1, 1); R(ctx, '#d6dce4', 15, 6, 1, 1); R(ctx, '#d6dce4', 17, 6, 1, 1); }); // maza con pinchos
+  const lanzador = saurioArmado(P_LANZADOR, (ctx) => { R(ctx, '#5a3a22', 16, 2, 1, 14); R(ctx, '#2a1c14', 15, 0, 3, 3); R(ctx, '#c4c9d0', 16, 0, 1, 3); R(ctx, '#b8322e', 15, 4, 1, 2); }); // jabalina con plumas
   const raptor = arte(RAPTOR, P_RAPTOR_SALVAJE);
-  const jefe = conArma(arte(SAURIO, P_JEFE), (ctx) => { R(ctx, '#f2c230', 6, 0, 1, 2); R(ctx, '#f2c230', 9, 0, 1, 2); R(ctx, '#3a3229', 12, 3, 3, 9); R(ctx, '#c4c9d0', 11, 2, 5, 3); });
+  const jefe = saurioArmado(P_JEFE, (ctx) => { R(ctx, '#2a1c14', 6, 0, 6, 2); R(ctx, '#f2c230', 7, 0, 1, 2); R(ctx, '#f2c230', 9, 0, 1, 2); R(ctx, '#f2c230', 6, 1, 5, 1); R(ctx, '#ff4a2a', 8, 1, 1, 1); R(ctx, '#3a3229', 16, 3, 1, 12); R(ctx, '#2a1c14', 17, 2, 3, 6); R(ctx, '#c4c9d0', 17, 3, 2, 4); R(ctx, '#f0f4f8', 17, 3, 1, 1); }, 20); // corona y hacha
   // v0.99.8: especialistas de asedio de la horda
   const escalador = (() => { // saurio con una escala de madera a la espalda
-    const base = arte(SAURIO, P_SAURIO), { c, ctx } = lienzo(base.width + 3, base.height + 3);
+    const base = arte(SAURIO, pS(P_SAURIO)), { c, ctx } = lienzo(base.width + 3, base.height + 3);
     R(ctx, '#4a2e18', 0, 0, 1, base.height + 3); R(ctx, '#4a2e18', 3, 0, 1, base.height + 3);
     for (let y = 1; y < base.height + 2; y += 3) R(ctx, '#b08850', 1, y, 2, 1);
     ctx.drawImage(base, 3, 3);
-    R(ctx, '#3a3229', 15, 8, 2, 5); R(ctx, '#8a7f72', 14, 7, 3, 2); // garfio
+    R(ctx, '#3a3229', 18, 13, 1, 5); R(ctx, '#8a7f72', 17, 12, 2, 2); // garfio
     return c;
   })();
   const globo = (() => { // globo de pieles cosidas con un cesto de mimbre y dos saurios dentro
@@ -264,9 +285,9 @@ export function crearUnidades() {
     return c;
   })();
   const P_BRUTO = { o: '#1a1410', G: '#5a6a3a', g: '#3a4a26', e: '#ff4a2a', L: '#a89a6a' };
-  const bruto = conArma(arte(SAURIO, P_BRUTO), (ctx) => { R(ctx, '#3a3229', 11, 2, 4, 3); R(ctx, '#3a3229', 12, 4, 2, 8); R(ctx, '#8a7f72', 3, 9, 2, 4); });
+  const bruto = saurioArmado(P_BRUTO, (ctx) => { R(ctx, '#2a1c14', 15, 1, 4, 13); R(ctx, '#5a3a22', 16, 6, 2, 7); R(ctx, '#7a5a3a', 16, 2, 2, 4); R(ctx, '#a8804a', 16, 2, 1, 1); R(ctx, '#2a1c14', 2, 8, 4, 6); R(ctx, '#8a7f72', 3, 9, 2, 4); R(ctx, '#c4beb4', 3, 9, 1, 1); }); // tronco-garrote y escudo de hueso
   const P_CHAMAN = { o: '#1a0f22', G: '#5a4a8a', g: '#3a2e66', e: '#7fe0ff', L: '#c0b0e0' };
-  const chaman = conArma(arte(SAURIO, P_CHAMAN), (ctx) => { R(ctx, '#5a3a22', 12, 2, 1, 12); R(ctx, '#7fe0ff', 11, 0, 3, 3); R(ctx, '#ffffff', 12, 1, 1, 1); });
+  const chaman = saurioArmado(P_CHAMAN, (ctx) => { R(ctx, '#5a3a22', 16, 3, 1, 13); R(ctx, '#2a1c14', 15, 0, 3, 3); R(ctx, '#7fe0ff', 15, 0, 3, 3); R(ctx, '#ffffff', 16, 1, 1, 1); R(ctx, '#e8e0d0', 15, 4, 1, 1); R(ctx, '#e8e0d0', 17, 4, 1, 1); }); // báculo con orbe y colmillos
   const varano = (() => {
     const base = arte(RAPTOR, { o: '#1a1410', G: '#7a6a3a', e: '#ff4a2a' });
     const { c, ctx } = lienzo(16, 18);
@@ -381,38 +402,58 @@ export function crearUnidades() {
     for (const x of [4, 13, 22]) { R(ctx, o, x, 18, 5, 4); R(ctx, '#3a8ad8', x + 1, 18, 3, 3); R(ctx, '#7fe0ff', x + 2, 19, 1, 2); } // motores de éter
     return c;
   })();
-  const dragonAncestral = (() => {
-    const { c, ctx } = lienzo(40, 28);
-    const o = '#1a0a0a', g = '#6a1a1a', l = '#a83a2a', y = '#f2c230';
-    R(ctx, o, 8, 12, 22, 9); R(ctx, g, 9, 13, 20, 7); R(ctx, l, 9, 13, 20, 2); for (let x = 10; x < 28; x += 3) R(ctx, y, x, 12, 1, 2); // cuerpo
-    R(ctx, o, 28, 6, 11, 9); R(ctx, l, 29, 7, 9, 7); R(ctx, '#7fe0ff', 34, 8, 2, 2); R(ctx, '#ff9a3a', 38, 11, 2, 2); R(ctx, o, 30, 3, 2, 4); R(ctx, o, 35, 3, 2, 4); // cabeza con cuernos
-    R(ctx, o, 0, 15, 9, 4); R(ctx, g, 1, 16, 8, 2); // cola
-    R(ctx, o, 10, 0, 16, 13); R(ctx, '#8a2a2a', 11, 1, 14, 11); for (let x = 12; x < 25; x += 3) R(ctx, '#4a0a0a', x, 1, 1, 11); // ala
-    for (const x of [11, 17, 22, 26]) R(ctx, o, x, 21, 3, 6);
+  // v0.99.38: dragón ancestral con el generador de criaturas (como los dragones de la fauna, pero enorme, negro y oro)
+  const DRAGON_ANC = { f: 'cuad', w: 58, h: 46, c1: '#5a1616', c2: '#e0a040', c3: '#f2c230', largo: 26, alto: 14, patas: 7, cab: 8, hocico: 6, cuello: 5, cola: 22, cuerno: '#f2d870', r: ['alas-grandes', 'cuernos', 'cresta', 'llamas', 'cola-larga', 'dientes'] } as const;
+  const [dragonAncestral, dragonAncestral2] = dosFotogramas({ ...DRAGON_ANC, r: [...DRAGON_ANC.r] });
+  // v0.99.38: kraken y leviatán redibujados (volumen, ventosas, aletas, espuma) con dos fotogramas propios
+  const krakenFr = (fr: number) => {
+    const { c, ctx } = lienzo(36, 28);
+    const o = '#0a0814', p = '#7a2a8a', l = '#b45ac4', d = '#4a1458', v = '#f0c8e8';
+    const tent = (x0: number, dir: number, k: number) => { // tentáculo que sale del agua y se enrosca (contorno y relleno a la vez, de abajo arriba)
+      for (let t = 0; t < 14; t++) {
+        const y = 25 - t, x = x0 + Math.round(Math.sin(t * 0.45 + k + fr * 0.9) * 2.2 * dir) + (t > 9 ? dir * (t - 9) : 0), g = t < 5 ? 3 : t < 10 ? 2 : 1;
+        R(ctx, o, x - 1, y - 1, 1, 2); R(ctx, o, x + g, y - 1, 1, 2); if (t === 13) R(ctx, o, x - 1, y - 1, g + 2, 1);
+      }
+      for (let t = 0; t < 14; t++) {
+        const y = 25 - t, x = x0 + Math.round(Math.sin(t * 0.45 + k + fr * 0.9) * 2.2 * dir) + (t > 9 ? dir * (t - 9) : 0), g = t < 5 ? 3 : t < 10 ? 2 : 1;
+        R(ctx, t % 2 ? p : d, x, y, g, 1); if (t % 3 === 1 && g > 1) R(ctx, v, x + (dir > 0 ? 0 : g - 1), y, 1, 1);
+      }
+    };
+    tent(3, -1, 0); tent(31, 1, 2);
+    ctx.fillStyle = o; ctx.beginPath(); ctx.ellipse(18, 11, 10, 11, 0, 0, Math.PI * 2); ctx.fill(); // manto
+    ctx.fillStyle = d; ctx.beginPath(); ctx.ellipse(18, 11, 9, 10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = p; ctx.beginPath(); ctx.ellipse(17, 10, 8, 9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = l; ctx.beginPath(); ctx.ellipse(15, 6, 4, 4, 0, 0, Math.PI * 2); ctx.fill();
+    for (const [x, y] of [[20, 4], [23, 8], [13, 12], [22, 14]]) R(ctx, d, x, y, 2, 1); // manchas
+    for (const ex of [13, 21]) { R(ctx, o, ex - 1, 13, 5, 5); R(ctx, '#f2c230', ex, 14, 3, 3); R(ctx, o, ex + 1, 14 + fr, 1, 2); R(ctx, '#fff8c0', ex, 14, 1, 1); } // ojos
+    tent(9, -1, 2.4); tent(26, 1, 3.1); // los de delante, a los lados de los ojos
+    R(ctx, '#2a6aa0', 0, 25, 36, 3); R(ctx, '#e8f4ff', 0, 25, 36, 1); for (let x = fr; x < 36; x += 4) R(ctx, '#ffffff', x, 26, 2, 1); // agua y espuma
     return c;
-  })();
-  const kraken = (() => {
-    const { c, ctx } = lienzo(32, 24);
-    const o = '#0a0a1a', p = '#6a2a7a', l = '#9a4aaa';
-    R(ctx, o, 9, 0, 14, 14); R(ctx, p, 10, 1, 12, 12); R(ctx, l, 10, 1, 12, 3); R(ctx, '#f2c230', 12, 7, 3, 3); R(ctx, '#f2c230', 18, 7, 3, 3); R(ctx, o, 13, 8, 1, 1); R(ctx, o, 19, 8, 1, 1); // cabeza
-    for (let i = 0; i < 6; i++) { const x = 3 + i * 5; R(ctx, o, x, 13, 4, 9 + (i % 2) * 2); R(ctx, p, x + 1, 14, 2, 8 + (i % 2) * 2); R(ctx, l, x + 1, 16, 1, 1); } // tentáculos
-    R(ctx, '#e8f4ff', 0, 22, 32, 2);
+  };
+  const leviatanFr = (fr: number) => {
+    const { c, ctx } = lienzo(48, 24);
+    const o = '#04101a', a = '#1a6a7a', l = '#4ab4c4', b = '#c8e8d0', f = '#e0563a';
+    const ys = (x: number) => 13 + Math.round(Math.sin(x * 0.26 + fr * 1.1) * 4);
+    for (let x = 1; x < 37; x++) { const y = ys(x), r = x < 6 ? 1 + x * 0.4 : 3; R(ctx, o, x - 1, y - r - 1, 3, r * 2 + 3); }
+    for (let x = 1; x < 37; x++) {
+      const y = ys(x), r = x < 6 ? 1 + x * 0.4 : 3; R(ctx, a, x, y - r, 1, r * 2 + 1); R(ctx, l, x, y - r, 1, 1); if (r >= 2) R(ctx, b, x, y + r - 1, 1, 1);
+      if (x % 4 === 0 && x > 5) { R(ctx, o, x - 1, y - r - 4, 3, 4); R(ctx, f, x, y - r - 3, 1, 3); } // aleta dorsal
+    }
+    const hy = ys(36) - 4; // cabeza con mandíbula abierta
+    R(ctx, o, 35, hy - 1, 12, 9); R(ctx, a, 36, hy, 10, 7); R(ctx, l, 36, hy, 9, 2); R(ctx, o, 40, hy + 4 + fr, 7, 1);
+    R(ctx, b, 41, hy + 5, 5, 2); for (let x = 40; x < 47; x += 2) { R(ctx, '#ffffff', x, hy + 3 + fr, 1, 1); }
+    R(ctx, o, 41, hy + 1, 3, 2); R(ctx, '#ff4a2a', 42, hy + 1, 1, 1); R(ctx, o, 37, hy - 4, 2, 4); R(ctx, f, 38, hy - 3, 1, 3); // ojo y cuerno-aleta
+    R(ctx, '#2a6aa0', 0, 20, 48, 4); R(ctx, '#e8f4ff', 0, 20, 48, 1); for (let x = 2 + fr * 2; x < 48; x += 5) R(ctx, '#ffffff', x, 21, 2, 1);
     return c;
-  })();
-  const leviatan = (() => {
-    const { c, ctx } = lienzo(44, 20);
-    const o = '#06141a', a = '#1a5a6a', l = '#3a9aaa';
-    for (let i = 0; i < 4; i++) { const x = 2 + i * 9, yy = 8 + (i % 2) * 4; R(ctx, o, x, yy - 4, 10, 8); R(ctx, a, x + 1, yy - 3, 8, 6); R(ctx, l, x + 1, yy - 3, 8, 2); R(ctx, o, x + 4, yy - 7, 2, 4); } // jorobas
-    R(ctx, o, 34, 2, 10, 10); R(ctx, a, 35, 3, 8, 8); R(ctx, '#ff4a2a', 40, 5, 2, 2); R(ctx, '#e8e0d0', 43, 9, 1, 2); R(ctx, '#e8e0d0', 41, 10, 1, 2); // cabeza
-    R(ctx, '#e8f4ff', 0, 18, 44, 2);
-    return c;
-  })();
+  };
+  const kraken = krakenFr(0), leviatan = leviatanFr(0);
   const general = conArma(arte(SOLDADO, { ...P_BASE, H: '#d6dce4', h: '#8a92a0', C: '#7a2a2a', c: '#4a1a1a', B: '#f2c230' }), (ctx) => { R(ctx, '#d6dce4', 13, 1, 1, 11); R(ctx, '#f2c230', 12, 11, 3, 1); R(ctx, '#b8322e', 2, 3, 4, 7); R(ctx, '#f2c230', 3, 4, 2, 2); });
   const domadora = conArma(arte(SOLDADO, { ...P_BASE, H: '#5a7a2a', h: '#3a5a1a', C: '#2a6a4a', c: '#1a4a2a', B: '#e8c8a0' }), (ctx) => { R(ctx, '#7d5230', 12, 2, 1, 11); R(ctx, '#7d5230', 13, 2, 2, 1); R(ctx, '#c8901c', 14, 3, 1, 3); R(ctx, '#f2c230', 6, 0, 4, 1); });
   const inventor = conArma(arte(SOLDADO, { ...P_BASE, H: '#5a5048', h: '#3a3229', C: '#a8801c', c: '#6a5010', B: '#efe2c4' }), (ctx) => { R(ctx, '#7fe0ff', 5, 3, 2, 2); R(ctx, '#7fe0ff', 9, 3, 2, 2); R(ctx, '#3a3229', 7, 3, 2, 1); R(ctx, '#8a92a0', 12, 7, 4, 3); R(ctx, '#c8901c', 15, 8, 1, 1); });
   for (const [t, sp] of [['heroe_general', general], ['heroe_domadora', domadora], ['heroe_inventor', inventor], ['dragon_ancestral', dragonAncestral], ['kraken', kraken], ['leviatan', leviatan], ['ornitoptero', ornitoptero], ['coche_blindado', cocheBlindado], ['submarino', submarino], ['fortaleza', fortaleza], ['artilleria', artilleria], ['mecha', mecha], ['jinete_wyvern', jineteWyvern], ['granadero', granadero], ['anquilosaurio', anquilosaurio], ['catapulta', catapulta], ['pirata', pirata], ['ariete', ariete], ['espadachin', espadachin], ['ballestero', ballestero], ['mosquetero', mosquetero], ['automata', automata], ['fusilero', fusilero], ['tanque', tanque],
     ['dirigible', dirigible], ['dragon', dragon], ['bruto', bruto], ['chaman', chaman], ['varano', varano], ['wyvern', wyvern]] as [TipoU, HTMLCanvasElement][])
     spriteU[t] = [sp, subir(sp)];
+  spriteU.kraken = [kraken, krakenFr(1)]; spriteU.leviatan = [leviatan, leviatanFr(1)]; spriteU.dragon_ancestral = [dragonAncestral, dragonAncestral2]; // v0.99.38
 
   // ---------------- v0.42: tropas nuevas ----------------
   const P_ARQUERO = { ...P_BASE, H: '#3f6a2a', h: '#5a8a3a', C: '#4a6a2a', c: '#33501e' };
