@@ -52,6 +52,25 @@ export function iconoPieza(id: string): string {
     case 'chakram': ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(8, 8, 5, 0, Math.PI * 2); ctx.stroke(); P(ctx, luz, 8, 3); P(ctx, luz, 3, 8); P(ctx, luz, 13, 8); P(ctx, luz, 8, 13); break;
     case 'pistola_eter': R(ctx, col, 4, 6, 9, 3); R(ctx, luz, 5, 6, 7, 1); R(ctx, mango, 4, 9, 3, 5); R(ctx, '#9ae8ff', 12, 5, 3, 5); P(ctx, '#ffffff', 13, 7); break;
     case 'canon_mano': R(ctx, O, 2, 5, 13, 6); R(ctx, col, 3, 6, 11, 4); R(ctx, luz, 3, 6, 11, 1); R(ctx, O, 13, 4, 2, 8); R(ctx, mango, 4, 10, 3, 4); break;
+    // ---- v0.99.71: 18 armas más ----
+    case 'espada_bastarda': diag(4, 11, 10, col); diag(5, 11, 9, luz); R(ctx, col, 2, 9, 5, 1); R(ctx, mango, 1, 12, 3, 3); P(ctx, '#c8902c', 0, 15); break;
+    case 'estoque': diag(5, 10, 11, luz); R(ctx, '#c8902c', 3, 9, 4, 1); R(ctx, '#c8902c', 3, 9, 1, 3); R(ctx, mango, 2, 12, 2, 2); break;
+    case 'falcata': for (let i = 0; i < 8; i++) P(ctx, i < 4 ? luz : col, 5 + i, 10 - i + (i > 4 ? i - 4 : 0)); R(ctx, col, 6, 9, 3, 2); R(ctx, mango, 2, 11, 4, 2); P(ctx, '#c8902c', 2, 10); break;
+    case 'hoz_guerra': diag(2, 14, 6, mango); for (let i = 0; i < 7; i++) P(ctx, i < 4 ? luz : col, 8 + Math.round(Math.sin((i / 6) * Math.PI) * 3) - 1, 2 + i); R(ctx, col, 7, 8, 2, 1); break;
+    case 'kusarigama': R(ctx, mango, 2, 10, 2, 5); R(ctx, col, 3, 8, 4, 2); R(ctx, luz, 3, 8, 3, 1); for (let i = 0; i < 6; i++) P(ctx, '#8a8f98', 5 + i, 9 - i + (i % 2)); R(ctx, '#4a4e58', 11, 2, 3, 3); break;
+    case 'maza_estrella': diag(2, 14, 7, mango); R(ctx, O, 8, 3, 6, 6); R(ctx, col, 9, 4, 4, 4); R(ctx, luz, 9, 4, 2, 1); for (const [x, y] of [[11, 1], [15, 6], [11, 10], [6, 6], [14, 2], [7, 3]]) P(ctx, luz, x, y); break;
+    case 'rompeespadas': diag(5, 11, 7, col); for (let i = 0; i < 6; i += 2) P(ctx, luz, 7 + i, 8 - i); R(ctx, '#c8902c', 3, 10, 4, 1); R(ctx, mango, 2, 12, 2, 2); break;
+    case 'hacha_arrojadiza': diag(3, 13, 7, mango); R(ctx, O, 8, 3, 5, 5); R(ctx, col, 9, 3, 4, 4); R(ctx, luz, 12, 3, 1, 4); for (let i = 0; i < 3; i++) P(ctx, '#e8e0c8', 2 + i * 2, 4); break;
+    case 'honda_guerra': R(ctx, '#8a6a4a', 3, 2, 1, 6); R(ctx, '#8a6a4a', 8, 2, 1, 6); R(ctx, '#6a4424', 3, 8, 6, 2); R(ctx, O, 5, 9, 3, 3); R(ctx, col, 5, 9, 2, 2); P(ctx, luz, 5, 9); break;
+    case 'arco_compuesto': for (let i = 0; i < 13; i++) P(ctx, i < 3 || i > 9 ? luz : col, 9 + Math.round(Math.sin((i / 12) * Math.PI) * 4 - (i < 2 || i > 10 ? 1 : 0)), 1 + i); R(ctx, '#e8e0c8', 9, 2, 1, 11); R(ctx, mango, 12, 6, 2, 3); break;
+    case 'lanza_justa': for (let i = 0; i < 9; i++) R(ctx, i < 3 ? col : luz, 6 + i, 9 - i, Math.max(1, 3 - (i >> 2)), 1); R(ctx, col, 3, 10, 5, 4); R(ctx, luz, 3, 10, 5, 1); diag(1, 15, 3, mango); break;
+    case 'partesana': diag(2, 14, 9, mango); R(ctx, O, 9, 2, 5, 6); R(ctx, col, 10, 3, 3, 4); R(ctx, luz, 11, 1, 1, 3); R(ctx, col, 9, 6, 1, 2); R(ctx, col, 13, 4, 1, 2); break;
+    case 'bisarma': diag(1, 15, 11, mango); R(ctx, O, 10, 1, 5, 7); R(ctx, col, 11, 2, 3, 5); R(ctx, luz, 13, 2, 1, 5); P(ctx, luz, 15, 1); break;
+    case 'martillo_vapor': diag(2, 14, 7, mango); R(ctx, O, 7, 2, 8, 7); R(ctx, col, 8, 3, 6, 5); R(ctx, luz, 8, 3, 6, 1); R(ctx, '#3a3229', 10, 5, 2, 2); P(ctx, '#ffffff', 15, 1); P(ctx, '#e8e8f0', 14, 0); break;
+    case 'sierra_vapor': R(ctx, mango, 2, 9, 5, 4); R(ctx, '#5a5a60', 6, 9, 3, 2); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(11, 7, 4, 0, Math.PI * 2); ctx.fill(); for (let k = 0; k < 8; k++) P(ctx, luz, 11 + Math.round(Math.cos(k * 0.8) * 5), 7 + Math.round(Math.sin(k * 0.8) * 5)); R(ctx, O, 10, 6, 2, 2); break;
+    case 'ballesta_repeticion': R(ctx, mango, 2, 8, 12, 2); for (let i = 0; i < 9; i++) P(ctx, col, 10 + Math.round(Math.sin((i / 8) * Math.PI) * 2), 4 + i); R(ctx, '#6a4424', 6, 4, 4, 4); R(ctx, O, 6, 4, 4, 1); R(ctx, luz, 12, 8, 3, 1); break;
+    case 'hoja_tesla': diag(4, 11, 9, col); diag(5, 11, 8, luz); R(ctx, '#c8902c', 2, 10, 4, 2); R(ctx, mango, 1, 12, 2, 2); for (const [x, y] of [[13, 0], [14, 2], [12, 3], [9, 4]]) P(ctx, '#9ae8ff', x, y); break;
+    case 'abanico_guerra': for (let k = 0; k < 6; k++) { const a = Math.PI * (1.05 + k * 0.16); for (let r = 2; r < 8; r++) P(ctx, r > 5 ? luz : col, 8 + Math.round(Math.cos(a) * -r), 12 + Math.round(Math.sin(a) * r)); } R(ctx, mango, 7, 11, 3, 3); break;
     default: { // armaduras: un peto con la forma de su tipo
       R(ctx, col, 3, 3, 10, 11); R(ctx, luz, 4, 3, 8, 1); R(ctx, O, 7, 3, 2, 2); R(ctx, col, 1, 3, 2, 4); R(ctx, col, 13, 3, 2, 4); // hombreras
       if (p.tipo === 'cota' || p.tipo === 'escamas') for (let y = 5; y < 14; y += 2) for (let x = 4 + (y % 4 ? 1 : 0); x < 12; x += 2) P(ctx, p.tipo === 'escamas' ? luz : O, x, y);

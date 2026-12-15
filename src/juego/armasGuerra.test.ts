@@ -4,11 +4,11 @@ import * as AR from './arsenalRey';
 import * as C from './combate';
 
 describe('v0.99.65 armería de guerra', () => {
-  it('v0.99.66: 560 piezas: 360 armas (30 tipos) y 200 armaduras (20 tipos), ids únicos', () => {
-    expect(AG.PIEZAS_GUERRA).toHaveLength(560);
-    expect(AG.RESUMEN).toEqual({ armas: 360, armaduras: 200 });
+  it('v0.99.71: 1064 piezas: 864 armas (48 tipos × 18 materiales) y 200 armaduras (20 tipos), ids únicos', () => {
+    expect(AG.PIEZAS_GUERRA).toHaveLength(1064);
+    expect(AG.RESUMEN).toEqual({ armas: 864, armaduras: 200 });
     expect(new Set(AR.PIEZAS_REY.map((p) => p.id)).size).toBe(AR.PIEZAS_REY.length);
-    expect(AR.PIEZAS_REY.length).toBe(668 + 240) // v0.99.67: + 240 de fusión;
+    expect(AR.PIEZAS_REY.length).toBe(108 + 1064 + 48 * 8); // v0.99.71: + 8 de fusión por tipo
   });
   it('para tenerlas todas hacen falta todos los recursos y los materiales del Confín', () => {
     const rec = new Set<string>(), mat = new Set<string>();
@@ -52,5 +52,14 @@ describe('v0.99.65 armería de guerra', () => {
     C.espadazo(c, { x: 10, y: 10 }, 2, 1, 0, undefined, AG.TIPOS_GUERRA.guadana.g, []);
     expect(cerca.vida).toBe(100);
     expect(lejos.vida).toBeLessThan(100);
+  });
+  it('v0.99.71: el material cambia el golpe: el mithril es más rápido, el meteorito más lento y empuja más, el coral llega más lejos', () => {
+    const P = AG.PIEZA_GUERRA, base = AG.TIPOS_GUERRA.espada_larga.g;
+    expect(P.rg_espada_larga_mithril.golpe!.cd).toBeLessThan(base.cd);
+    expect(P.rg_espada_larga_meteorito.golpe!.cd).toBeGreaterThan(base.cd);
+    expect(P.rg_espada_larga_meteorito.golpe!.empuje).toBeGreaterThan(base.empuje);
+    expect(P.rg_espada_larga_coral.golpe!.alcance).toBeGreaterThan(base.alcance);
+    expect(P.rg_martillo_vapor_bronce).toBeTruthy();
+    expect(P.rg_gambeson_guerra_mithril).toBeUndefined(); // los materiales nuevos son solo para armas
   });
 });

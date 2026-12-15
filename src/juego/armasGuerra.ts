@@ -41,7 +41,10 @@ export type IdTipoGuerra =
   | 'alabarda' | 'pica' | 'guadana' | 'maza_armas' | 'martillo_pesado' | 'mangual' | 'latigo' | 'arco_largo'
   | 'ballesta' | 'mosquete_largo' | 'trabuco' | 'lanzallamas'
   // v0.99.66: 10 más
-  | 'katana' | 'tridente' | 'boomerang' | 'jabalinas' | 'garras' | 'cimitarra' | 'baston_guerra' | 'chakram' | 'pistola_eter' | 'canon_mano';
+  | 'katana' | 'tridente' | 'boomerang' | 'jabalinas' | 'garras' | 'cimitarra' | 'baston_guerra' | 'chakram' | 'pistola_eter' | 'canon_mano'
+  // v0.99.71: 18 más
+  | 'espada_bastarda' | 'estoque' | 'falcata' | 'hoz_guerra' | 'kusarigama' | 'maza_estrella' | 'rompeespadas' | 'hacha_arrojadiza' | 'honda_guerra'
+  | 'arco_compuesto' | 'lanza_justa' | 'partesana' | 'bisarma' | 'martillo_vapor' | 'sierra_vapor' | 'ballesta_repeticion' | 'hoja_tesla' | 'abanico_guerra';
 export const TIPOS_GUERRA: Record<IdTipoGuerra, { nombre: string; desc: string; g: Golpe; base: number; vel?: number }> = {
   espada_larga: { nombre: 'Espada larga', base: 5, desc: 'tajo en arco delante del Rey: la de siempre, pero mejor', g: { forma: 'arco', alcance: 2.4, min: 0, ancho: 0.3, mult: 1, cd: 0.36, empuje: 0.45, sonido: 'tajo' } },
   sable_caballeria: { nombre: 'Sable de caballería', base: 4, vel: 0.05, desc: 'tajo rápido y ancho; el Rey corre más', g: { forma: 'arco', alcance: 2.2, min: 0, ancho: 0.1, mult: 0.85, cd: 0.26, empuje: 0.3, sonido: 'silbido', efecto: 'sangrado' } },
@@ -73,6 +76,25 @@ export const TIPOS_GUERRA: Record<IdTipoGuerra, { nombre: string; desc: string; 
   chakram: { nombre: 'Chakram', base: 4, vel: 0.03, desc: 'aro afilado que vuela lejos y corta a 2', g: { forma: 'disparo', alcance: 7.5, min: 0, ancho: 0.6, mult: 1.05, cd: 0.45, empuje: 0.1, sonido: 'silbido', efecto: 'sangrado', max: 2 } },
   pistola_eter: { nombre: 'Pistola de éter', base: 4, vel: 0.02, desc: 'disparos rápidos de éter a media distancia', g: { forma: 'disparo', alcance: 6, min: 0, ancho: 0.75, mult: 0.8, cd: 0.3, empuje: 0.1, sonido: 'rayo', max: 1 } },
   canon_mano: { nombre: 'Cañón de mano', base: 9, vel: -0.06, desc: 'un cañón a cuestas: cono enorme, lentísimo y brutal', g: { forma: 'cono', alcance: 4.5, min: 0, ancho: 0.45, mult: 2.4, cd: 1.6, empuje: 1.4, sonido: 'disparo', efecto: 'aturdir' } },
+  // ---- v0.99.71: 18 tipos más ----
+  espada_bastarda: { nombre: 'Espada bastarda', base: 6, desc: 'a mano y media: arco algo más largo y pesado que la espada larga', g: { forma: 'arco', alcance: 2.7, min: 0, ancho: 0.2, mult: 1.15, cd: 0.42, empuje: 0.55, sonido: 'tajo' } },
+  estoque: { nombre: 'Estoque', base: 5, desc: 'estocada que ATRAVIESA armaduras: perfora y busca el hueco', g: { forma: 'estocada', alcance: 3.2, min: 0, ancho: 0.4, mult: 1.3, cd: 0.36, empuje: 0.2, sonido: 'perforar', efecto: 'perforar' } },
+  falcata: { nombre: 'Falcata', base: 5, vel: 0.02, desc: 'hoja curvada hacia dentro: tajo corto y brutal que hace sangrar mucho', g: { forma: 'tajo_corto', alcance: 1.9, min: 0, ancho: -0.1, mult: 1.2, cd: 0.3, empuje: 0.3, sonido: 'tajo', efecto: 'sangrado' } },
+  hoz_guerra: { nombre: 'Hoz de guerra', base: 6, desc: 'guadaña corta: NO da pegado (menos de 1 casilla), siega a media distancia', g: { forma: 'guadana', alcance: 2.8, min: 1, ancho: -0.05, mult: 1.5, cd: 0.45, empuje: 0.15, sonido: 'silbido', efecto: 'sangrado' } },
+  kusarigama: { nombre: 'Kusarigama', base: 4, vel: 0.03, desc: 'hoz con cadena: latigazo larguísimo que engancha y hace sangrar', g: { forma: 'latigo', alcance: 4.8, min: 0, ancho: 0.45, mult: 0.95, cd: 0.4, empuje: -0.4, sonido: 'cadena', efecto: 'sangrado' } },
+  maza_estrella: { nombre: 'Lucero del alba', base: 7, vel: -0.03, desc: 'maza de púas: aplasta, aturde y desgarra', g: { forma: 'aplastar', alcance: 1.4, min: 0, ancho: 1.15, mult: 1.5, cd: 0.58, empuje: 0.45, sonido: 'pesado', efecto: 'sangrado' } },
+  rompeespadas: { nombre: 'Rompeespadas', base: 3, vel: 0.05, desc: 'daga dentada de parar: abanico corto y rapidísimo que ATURDE (desarma)', g: { forma: 'tajo_corto', alcance: 1.4, min: 0, ancho: -0.35, mult: 0.7, cd: 0.2, empuje: 0.1, sonido: 'tajo', efecto: 'aturdir' } },
+  hacha_arrojadiza: { nombre: 'Hacha arrojadiza', base: 6, desc: 'se lanza a media distancia: golpe fuerte que hace sangrar', g: { forma: 'disparo', alcance: 5, min: 0, ancho: 0.7, mult: 1.4, cd: 0.6, empuje: 0.4, sonido: 'silbido', efecto: 'sangrado', max: 1 } },
+  honda_guerra: { nombre: 'Honda de guerra', base: 3, vel: 0.04, desc: 'piedras a 7 casillas que ATURDEN', g: { forma: 'disparo', alcance: 7, min: 0, ancho: 0.7, mult: 0.85, cd: 0.4, empuje: 0.3, sonido: 'cuerda', efecto: 'aturdir', max: 1 } },
+  arco_compuesto: { nombre: 'Arco compuesto', base: 4, vel: 0.04, desc: 'arco de cuerno y madera: dispara MUY rápido a 7 casillas', g: { forma: 'disparo', alcance: 7, min: 0, ancho: 0.7, mult: 0.85, cd: 0.32, empuje: 0.1, sonido: 'cuerda', max: 1 } },
+  lanza_justa: { nombre: 'Lanza de justa', base: 7, vel: -0.02, desc: 'lanza de jinete: estocada larguísima que DERRIBA (empuja muchísimo)', g: { forma: 'lanza', alcance: 4.2, min: 1, ancho: 0.45, mult: 1.5, cd: 0.7, empuje: 1.8, sonido: 'perforar', efecto: 'retroceso' } },
+  partesana: { nombre: 'Partesana', base: 6, desc: 'moharra ancha en un asta: pincha y corta en una línea gruesa', g: { forma: 'lanza', alcance: 3.3, min: 0.4, ancho: 0.75, mult: 1.2, cd: 0.46, empuje: 0.6, sonido: 'perforar', efecto: 'sangrado' } },
+  bisarma: { nombre: 'Bisarma', base: 7, vel: -0.03, desc: 'hacha en un asta largo: barrido enorme a distancia', g: { forma: 'barrido', alcance: 3.4, min: 0.8, ancho: -0.1, mult: 1.4, cd: 0.62, empuje: 0.7, sonido: 'pesado', efecto: 'retroceso' } },
+  martillo_vapor: { nombre: 'Martillo de vapor', base: 10, vel: -0.07, desc: 'pistón de vapor: el golpe más grande del juego, aturde a todo lo que pilla', g: { forma: 'aplastar', alcance: 2, min: 0, ancho: 1.6, mult: 2.1, cd: 1.1, empuje: 1.2, sonido: 'pesado', efecto: 'aturdir' } },
+  sierra_vapor: { nombre: 'Sierra de vapor', base: 4, vel: -0.02, desc: 'disco dentado a motor: cono corto que corta sin parar', g: { forma: 'cono', alcance: 1.9, min: 0, ancho: 0.5, mult: 0.6, cd: 0.13, empuje: 0, sonido: 'cadena', efecto: 'sangrado' } },
+  ballesta_repeticion: { nombre: 'Ballesta de repetición', base: 3, desc: 'cargador de virotes: ráfaga rapidísima a 7 casillas', g: { forma: 'disparo', alcance: 7, min: 0, ancho: 0.75, mult: 0.6, cd: 0.18, empuje: 0, sonido: 'cuerda', max: 1 } },
+  hoja_tesla: { nombre: 'Hoja tesla', base: 5, desc: 'espada de bobinas: cada tajo lanza un RAYO que salta entre enemigos', g: { forma: 'arco', alcance: 2.4, min: 0, ancho: 0.3, mult: 1, cd: 0.4, empuje: 0.2, sonido: 'rayo', efecto: 'rayo' } },
+  abanico_guerra: { nombre: 'Abanico de guerra', base: 3, vel: 0.05, desc: 'varillas de acero: gira a tu alrededor muy rápido y corta', g: { forma: 'giro', alcance: 1.8, min: 0, ancho: -1, mult: 0.7, cd: 0.2, empuje: 0.25, sonido: 'silbido', efecto: 'critico' } },
   lanzallamas: { nombre: 'Lanzallamas de vapor', base: 4, desc: 'chorro de fuego en cono que QUEMA durante unos segundos', g: { forma: 'cono', alcance: 3.2, min: 0, ancho: 0.65, mult: 0.7, cd: 0.3, empuje: 0, sonido: 'fuego', efecto: 'quemadura' } },
 };
 
@@ -104,26 +126,37 @@ export const TIPOS_ARM: Record<IdTipoArm, { nombre: string; vida: number; vel?: 
   puas: { nombre: 'Armadura de púas', vida: 40, vel: -0.02, desc: 'DEVUELVE parte del daño a quien te pega cuerpo a cuerpo', resist: { filo: 0.05 }, espinas: 0.25 },
 };
 
-export type IdMatGuerra = 'bronce' | 'hierro' | 'acero' | 'plata' | 'laton' | 'obsidiana' | 'hueso' | 'brea' | 'ascua' | 'cristal' | 'eter' | 'sello';
+export type IdMatGuerra = 'bronce' | 'hierro' | 'acero' | 'plata' | 'laton' | 'obsidiana' | 'hueso' | 'brea' | 'ascua' | 'cristal' | 'eter' | 'sello'
+  | 'cobre' | 'colmillo' | 'coral' | 'meteorito' | 'escama_dragon' | 'mithril';
 /** Tier 1-5 · rareza 0-4 · multiplicador de daño/vida · nivel del Rey · efecto que añade · coste (ciudad + Confín). */
-export const MATS_GUERRA: Record<IdMatGuerra, { nombre: string; de: string; tier: number; rareza: number; mult: number; nivel: number; color: string; luz: string; efecto?: EfectoArma; resistExtra?: Partial<Record<TipoDano, number>>; coste: Coste; mat?: Materiales }> = {
+export const MATS_GUERRA: Record<IdMatGuerra, { nombre: string; de: string; tier: number; rareza: number; mult: number; nivel: number; color: string; luz: string; efecto?: EfectoArma; resistExtra?: Partial<Record<TipoDano, number>>; coste: Coste; mat?: Materiales;
+  /** v0.99.71: cómo cambia el golpe (cadencia, alcance, empuje) y la velocidad del Rey */ cd?: number; alcance?: number; empuje?: number; vel?: number; rasgo?: string }> = {
   bronce: { nombre: 'Bronce', de: 'de bronce', tier: 1, rareza: 0, mult: 1.05, nivel: 1, color: '#b8803a', luz: '#e8b060', coste: { cobre: 40, madera: 30, oro: 40 } },
-  hierro: { nombre: 'Hierro forjado', de: 'de hierro forjado', tier: 1, rareza: 1, mult: 1.55, nivel: 3, color: '#6a707c', luz: '#9aa0aa', coste: { hierro: 80, carbon: 30, oro: 80 } },
-  acero: { nombre: 'Acero templado', de: 'de acero templado', tier: 2, rareza: 1, mult: 2.15, nivel: 6, color: '#8a96a8', luz: '#d0d8e4', coste: { acero: 60, carbon: 50, oro: 180 } },
+  hierro: { rasgo: 'pesado: empuja más', empuje: 0.1, nombre: 'Hierro forjado', de: 'de hierro forjado', tier: 1, rareza: 1, mult: 1.55, nivel: 3, color: '#6a707c', luz: '#9aa0aa', coste: { hierro: 80, carbon: 30, oro: 80 } },
+  acero: { rasgo: 'templado: equilibrado y algo más rápido', cd: 0.95, nombre: 'Acero templado', de: 'de acero templado', tier: 2, rareza: 1, mult: 2.15, nivel: 6, color: '#8a96a8', luz: '#d0d8e4', coste: { acero: 60, carbon: 50, oro: 180 } },
   plata: { nombre: 'Plata bendita', de: 'de plata bendita', tier: 2, rareza: 2, mult: 2.3, nivel: 7, color: '#c8ccd4', luz: '#ffffff', efecto: 'bendito', resistExtra: { eter: 0.08 }, coste: { oro: 450, piedra: 120, acero: 30 } },
-  laton: { nombre: 'Latón de vapor', de: 'de latón', tier: 3, rareza: 2, mult: 2.75, nivel: 9, color: '#c8902c', luz: '#f2c230', coste: { laton: 90, cobre: 60, carbon: 60, oro: 220 } },
-  obsidiana: { nombre: 'Obsidiana', de: 'de obsidiana', tier: 3, rareza: 2, mult: 2.9, nivel: 10, color: '#2a2234', luz: '#8a6aa8', efecto: 'sangrado', resistExtra: { fuego: 0.08 }, coste: { piedra: 400, carbon: 80, oro: 260 } },
-  hueso: { nombre: 'Hueso de dragón', de: 'de hueso de dragón', tier: 3, rareza: 3, mult: 3.1, nivel: 11, color: '#e0d8c0', luz: '#fff8e0', efecto: 'robo', resistExtra: { fuego: 0.1 }, coste: { acero: 80, oro: 400, comida: 300 }, mat: { ascua: 2 } },
+  laton: { rasgo: 'con resortes de vapor: golpea más rápido', cd: 0.9, nombre: 'Latón de vapor', de: 'de latón', tier: 3, rareza: 2, mult: 2.75, nivel: 9, color: '#c8902c', luz: '#f2c230', coste: { laton: 90, cobre: 60, carbon: 60, oro: 220 } },
+  obsidiana: { rasgo: 'vidrio volcánico: el filo más afilado, pero frágil y lento', cd: 1.08, nombre: 'Obsidiana', de: 'de obsidiana', tier: 3, rareza: 2, mult: 2.9, nivel: 10, color: '#2a2234', luz: '#8a6aa8', efecto: 'sangrado', resistExtra: { fuego: 0.08 }, coste: { piedra: 400, carbon: 80, oro: 260 } },
+  hueso: { rasgo: 'ligero y duro', vel: 0.02, nombre: 'Hueso de dragón', de: 'de hueso de dragón', tier: 3, rareza: 3, mult: 3.1, nivel: 11, color: '#e0d8c0', luz: '#fff8e0', efecto: 'robo', resistExtra: { fuego: 0.1 }, coste: { acero: 80, oro: 400, comida: 300 }, mat: { ascua: 2 } },
   brea: { nombre: 'Hierro embreado', de: 'embreado', tier: 4, rareza: 3, mult: 3.3, nivel: 12, color: '#3a3028', luz: '#7a6a4a', efecto: 'veneno', resistExtra: { veneno: 0.12 }, coste: { hierro: 200, acero: 80, oro: 300 }, mat: { brea: 4 } },
   ascua: { nombre: 'Acero de ascua', de: 'de ascua', tier: 4, rareza: 3, mult: 3.5, nivel: 13, color: '#c84a1a', luz: '#ffb040', efecto: 'quemadura', resistExtra: { fuego: 0.14, frio: 0.08 }, coste: { acero: 120, carbon: 150, oro: 350 }, mat: { ascua: 4 } },
-  cristal: { nombre: 'Cristal arcano', de: 'de cristal arcano', tier: 4, rareza: 4, mult: 3.75, nivel: 14, color: '#8a6aff', luz: '#d0c0ff', efecto: 'congelar', resistExtra: { eter: 0.14, frio: 0.1 }, coste: { eter: 60, piedra: 300, oro: 400 }, mat: { cristal: 4 } },
-  eter: { nombre: 'Éter forjado', de: 'de éter', tier: 5, rareza: 4, mult: 4.3, nivel: 15, color: '#5fc8f0', luz: '#c8f4ff', efecto: 'rayo', resistExtra: { eter: 0.18 }, coste: { eter: 150, laton: 120, acero: 120, oro: 500 }, mat: { eter: 4, cristal: 2 } },
+  cristal: { rasgo: 'el cristal alarga el golpe', alcance: 1.08, nombre: 'Cristal arcano', de: 'de cristal arcano', tier: 4, rareza: 4, mult: 3.75, nivel: 14, color: '#8a6aff', luz: '#d0c0ff', efecto: 'congelar', resistExtra: { eter: 0.14, frio: 0.1 }, coste: { eter: 60, piedra: 300, oro: 400 }, mat: { cristal: 4 } },
+  eter: { rasgo: 'casi no pesa y llega más lejos', alcance: 1.1, cd: 0.92, nombre: 'Éter forjado', de: 'de éter', tier: 5, rareza: 4, mult: 4.3, nivel: 15, color: '#5fc8f0', luz: '#c8f4ff', efecto: 'rayo', resistExtra: { eter: 0.18 }, coste: { eter: 150, laton: 120, acero: 120, oro: 500 }, mat: { eter: 4, cristal: 2 } },
+  // ---- v0.99.71: 6 materiales más (solo para armas): cada uno cambia el golpe ----
+  cobre: { nombre: 'Cobre', de: 'de cobre', tier: 1, rareza: 0, mult: 1, nivel: 1, color: '#d8803a', luz: '#f0b080', rasgo: 'blando pero conduce: chispea', cd: 1.05, coste: { cobre: 60, madera: 20, oro: 30 } },
+  colmillo: { nombre: 'Colmillo de bestia', de: 'de colmillo', tier: 2, rareza: 1, mult: 1.95, nivel: 5, color: '#e8dcc0', luz: '#fff8e8', efecto: 'sangrado', rasgo: 'ligero y afilado: más rápido', cd: 0.9, vel: 0.02, coste: { comida: 200, hierro: 40, oro: 140 } },
+  coral: { nombre: 'Coral del Poniente', de: 'de coral', tier: 3, rareza: 2, mult: 2.6, nivel: 9, color: '#e87a8a', luz: '#ffd0d8', efecto: 'congelar', rasgo: 'del fondo del mar: frena al enemigo y llega más lejos', alcance: 1.1, coste: { piedra: 200, comida: 150, oro: 260 }, mat: { brea: 1 } },
+  meteorito: { nombre: 'Hierro de meteorito', de: 'de meteorito', tier: 4, rareza: 3, mult: 3.6, nivel: 13, color: '#4a4048', luz: '#a898a8', efecto: 'perforar', rasgo: 'PESADÍSIMO: pega más y empuja, pero es más lento', cd: 1.15, empuje: 0.4, vel: -0.02, coste: { hierro: 300, carbon: 120, oro: 420 }, mat: { ascua: 2, cristal: 1 } },
+  escama_dragon: { nombre: 'Escama de dragón', de: 'de escama de dragón', tier: 5, rareza: 4, mult: 4.1, nivel: 15, color: '#c83a2a', luz: '#ffb060', efecto: 'quemadura', rasgo: 'arde por dentro: quema y aguanta el fuego', resistExtra: { fuego: 0.15 }, coste: { acero: 150, comida: 400, oro: 600 }, mat: { ascua: 4, sello: 1 } },
+  mithril: { nombre: 'Mithril', de: 'de mithril', tier: 5, rareza: 4, mult: 4.4, nivel: 16, color: '#9ad8f0', luz: '#ffffff', efecto: 'critico', rasgo: 'ligerísimo: golpea mucho más rápido y el Rey corre más', cd: 0.82, vel: 0.05, coste: { acero: 200, eter: 120, oro: 800 }, mat: { cristal: 4, eter: 2 } },
   sello: { nombre: 'Sello real', de: 'del Sello Real', tier: 5, rareza: 4, mult: 4.8, nivel: 17, color: '#f2c230', luz: '#fff4c0', efecto: 'critico', coste: { oro: 1500, eter: 120, acero: 150, laton: 150 }, mat: { sello: 3, ascua: 2, brea: 2, cristal: 2 } },
 };
 export const ORDEN_MAT_G = Object.keys(MATS_GUERRA) as IdMatGuerra[];
 /** Las armas usan los 12; las armaduras, 10 (sin obsidiana ni sello, que no se pueden llevar encima). */
 export const MATS_ARMA = ORDEN_MAT_G;
-export const MATS_ARMADURA = ORDEN_MAT_G.filter((m) => m !== 'obsidiana' && m !== 'sello');
+/** v0.99.71: los 6 materiales nuevos son solo para armas */
+const SOLO_ARMA = new Set<IdMatGuerra>(['cobre', 'colmillo', 'coral', 'meteorito', 'escama_dragon', 'mithril']);
+export const MATS_ARMADURA = ORDEN_MAT_G.filter((m) => m !== 'obsidiana' && m !== 'sello' && !SOLO_ARMA.has(m));
 
 export const NOMBRE_EFECTO: Record<EfectoArma, string> = {
   sangrado: 'hace sangrar', quemadura: 'quema', veneno: 'envenena', aturdir: 'aturde', congelar: 'congela y frena', rayo: 'el rayo salta a 2 enemigos más',
@@ -142,9 +175,12 @@ function generar(): PiezaGuerra[] {
     const M = MATS_GUERRA[m];
     for (const [t, d] of Object.entries(TIPOS_GUERRA) as [IdTipoGuerra, typeof TIPOS_GUERRA[IdTipoGuerra]][]) {
       const ataque = Math.round(d.base * M.mult), ef = [...new Set([d.g.efecto, M.efecto].filter(Boolean) as EfectoArma[])];
-      out.push({ id: `rg_${t}_${m}`, hueco: 'arma', nombre: `${d.nombre} ${M.de}`, nivel: M.nivel, coste: M.coste, mat: M.mat, ataque, vel: d.vel, rareza: M.rareza, tier: M.tier, material: m, tipo: t,
-        golpe: d.g, efectos: ef, soloBotin: false,
-        desc: `T${M.tier} · +${ataque} de ataque${d.vel ? ` · ${d.vel > 0 ? '+' : ''}${Math.round(d.vel * 100)} % velocidad` : ''} · ${d.desc}${ef.length ? ` · ${ef.map((e) => NOMBRE_EFECTO[e]).join(', ')}` : ''}` });
+      // v0.99.71: el material cambia el golpe (más rápido, más largo, empuja más…)
+      const golpe = M.cd || M.alcance || M.empuje ? { ...d.g, cd: Math.round(d.g.cd * (M.cd ?? 1) * 100) / 100, alcance: Math.round(d.g.alcance * (M.alcance ?? 1) * 100) / 100, empuje: Math.round((d.g.empuje + (M.empuje ?? 0)) * 100) / 100 } : d.g;
+      const vel = Math.round(((d.vel ?? 0) + (M.vel ?? 0)) * 100) / 100 || undefined;
+      out.push({ id: `rg_${t}_${m}`, hueco: 'arma', nombre: `${d.nombre} ${M.de}`, nivel: M.nivel, coste: M.coste, mat: M.mat, ataque, vel, rareza: M.rareza, tier: M.tier, material: m, tipo: t,
+        golpe, efectos: ef, soloBotin: false,
+        desc: `T${M.tier} · +${ataque} de ataque${vel ? ` · ${vel > 0 ? '+' : ''}${Math.round(vel * 100)} % velocidad` : ''} · ${d.desc}${M.rasgo ? ` · ${M.nombre.toLowerCase()}: ${M.rasgo}` : ''}${ef.length ? ` · ${ef.map((e) => NOMBRE_EFECTO[e]).join(', ')}` : ''}` });
     }
   }
   for (const m of MATS_ARMADURA) {
