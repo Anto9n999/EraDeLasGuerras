@@ -66,6 +66,7 @@ import * as NC from './juego/nocturnos';
 import * as RN from './juego/reinos';
 import * as IG from './juego/confin';
 import * as IS from './juego/islas';
+import * as GA from './juego/arboles';
 import * as MAR from './juego/mar';
 import * as ET from './juego/eter';
 import * as CL from './juego/clima';
@@ -2320,6 +2321,20 @@ function reinoVencido(tipo: string, clave: string, desde?: { x: number; y: numbe
   avisar(`${texto} ${E.RECURSOS.filter((r) => botin[r]).map((r) => `+${botin[r]} ${E.NOMBRE_RECURSO[r].toLowerCase()}`).join(', ')}`, 'bien');
   guardar();
 }
+function grandesHtml() {
+  const eco = estado.eco, ren = renombreRey(), libres = ren - GA.gastados(eco), a = arbolGrande;
+  let h = `<div class="dato">🏅 <b>Renombre</b>: ${ren} (te quedan <b>${libres}</b>). Sube con el nivel del Rey (2 por nivel), cada isla del Poniente conquistada (3), cada capital del Confín saqueada (5), los saqueos y las tecnologías.</div>`;
+  h += `<div class="req-cast">${IS.ORDEN_SABER.map((s) => `<span class="${IS.saberes(eco, s) ? 'ok' : 'no'}" title="${esc(IS.SABERES[s].desc)} (${IS.SABERES[s].de})">${IS.SABERES[s].icono} ${IS.saberes(eco, s)}</span>`).join('')}${IG.ORDEN_MAT.map((m) => `<span class="${IG.cuantos(eco, m) ? 'ok' : 'no'}" title="${IG.MATERIALES[m].nombre}">${IG.MATERIALES[m].icono} ${IG.cuantos(eco, m)}</span>`).join('')}</div>`;
+  h += `<div class="arb-ramas">${GA.ARBOLES.map((t) => { const n = GA.NODOS.filter((x) => x.arbol === t.id); return `<button data-arb="grande" data-v="${t.id}" class="${a === t.id ? 'activo' : ''}">${t.icono} ${t.nombre}<small>${n.filter((x) => GA.tiene(eco, x.id)).length}/${n.length}</small></button>`; }).join('')}</div>`;
+  h += `<p class="nota">${GA.ARBOLES.find((t) => t.id === a)!.pista}</p>`;
+  h += `<div class="arb-hab">${GA.ramasDe(a).map((rama) => `<div class="arb-hrama"><div class="rama-t">${GA.iconoRama(a, rama)} ${rama}</div>${GA.NODOS.filter((n) => n.arbol === a && n.rama === rama).sort((x, y) => x.fila - y.fila).map((n) => {
+    const tiene = GA.tiene(eco, n.id), no = GA.motivoNo(eco, n.id, ren);
+    const coste = [`${n.puntos} 🏅`, n.saberes ? IS.textoSaberes(n.saberes) : '', n.mat ? IG.textoMat(n.mat) : ''].filter(Boolean).join(' · ');
+    return `<div class="arb-hfila"><button class="arb-nodo hab ${tiene ? 'hecha' : no ? 'bloq' : 'lista'}${n.llave ? ' llave' : ''}" data-arb="nodo" data-v="${n.id}" data-test="nodo-${n.id}" title="${esc(no ?? '')}" ${tiene || no ? 'disabled' : ''}><b>${n.llave ? '🗝 ' : ''}${n.icono} ${n.nombre}</b><small>${esc(GA.textoNodo(n))}</small><small>${tiene ? '✓ Aprendido' : esc(coste)}</small></button></div>`;
+  }).join('')}</div>`).join('')}</div>`;
+  if (a === 'poniente') h += `<p class="nota">🗝 = llave de las Tierras Reinadas. Sin la Máscara de éter, el miasma del Confín mata a tu Rey; sin el Escudo del Confín, sus guarniciones te pegan un 60 % más; sin Rompesellos, las capitales son el triple de fuertes.</p>`;
+  return h;
+}
 function ingeniosHtml() {
   const eco = estado.eco;
   let h = `<div class="dato">Materiales que solo hay en las <b>Tierras Reinadas</b> (al este del Estrecho del Confín): saquea las ciudades de sus reinos y vence a sus criaturas.</div>`;
@@ -2329,6 +2344,19 @@ function ingeniosHtml() {
     return `<button class="arb-nodo hab ${tiene ? 'hecha' : no ? 'bloq' : 'lista'}" data-arb="ingenio" data-v="${k}" data-test="ing-${k}" title="${esc(no ?? '')}" ${tiene || no ? 'disabled' : ''}><b>${d.icono} ${d.nombre}</b><small>${esc(d.desc)}</small><small>${tiene ? '✓ Construido' : esc(IG.textoMat(d.coste))}</small></button>`;
   }).join('')}</div>`).join('')}</div>`).join('')}</div>`;
   return h + `<p class="nota">Los niveles 13, 14 y 15 del castillo también piden estos materiales.</p>`;
+}
+/** v0.99.18: el miasma de las Tierras Reinadas (vida por segundo); avisa de vez en cuando. */
+let avisoMiasmaT = 0;
+function miasmaRey() {
+  const r = estado.rey;
+  if (!M.enReinadas(r.x) || estado.mil.rey.muerto > 0) return 0;
+  const f = GA.miasma(estado.eco, RN.tierEn(r.x), RN.reinoEn(r.x, r.y) === 'corona');
+  if (f > 0 && performance.now() - avisoMiasmaT > 15000) { avisoMiasmaT = performance.now(); avisar(`☣ El MIASMA del Confín te quema los pulmones (${Math.round(f * 100)} % de vida por segundo). Hace falta la «${RN.reinoEn(r.x, r.y) === 'corona' && GA.ef(estado.eco, 'mascara') ? 'Máscara del archimago' : 'Máscara de éter'}» del Árbol del Poniente (saberes de las islas del oeste).`, 'mal'); }
+  return f * C.vidaRey(estado.mil);
+}
+/** Puntos de renombre de los grandes árboles. */
+function renombreRey() {
+  return GA.renombre({ nivelRey: H.nivelDe(estado.reino.xp), islas: estado.islas.conquistadas.length, capitales: estado.reinos.capitales.length, saqueos: Object.values(estado.reinos.victorias).reduce((a, b) => a + (b ?? 0), 0), tecnologias: TC.inv(estado.eco).hechas.length });
 }
 /** v0.99.17: un grupo de defensores de una isla ha caído (y, si era el último, la isla da su saber). */
 function islaVencida(clave: string, desde?: { x: number; y: number }) {
@@ -2375,8 +2403,9 @@ function bestiarioHtml() {
   }).join('')}</div>${bestiarioReinosHtml()}${islasHtml()}`;
 }
 // ---------------- v0.99.10: ÁRBOLES (tecnologías + habilidades del Rey) ----------------
-let arbolPest: 'tec' | 'hab' | 'bes' | 'ing' = 'tec', arbolRama: TC.Rama = 'militar', arbolSel = '', firmaArbol = '';
-function abrirArbol(p?: 'tec' | 'hab' | 'bes' | 'ing') { if (p) arbolPest = p; firmaArbol = ''; pintarArbol(); $('dlg-arbol').hidden = false; A.sonar('menu-abrir'); }
+let arbolGrande: GA.IdArbol = 'poniente';
+let arbolPest: 'tec' | 'hab' | 'bes' | 'ing' | 'gra' = 'tec', arbolRama: TC.Rama = 'militar', arbolSel = '', firmaArbol = '';
+function abrirArbol(p?: 'tec' | 'hab' | 'bes' | 'ing' | 'gra') { if (p) arbolPest = p; firmaArbol = ''; pintarArbol(); $('dlg-arbol').hidden = false; A.sonar('menu-abrir'); }
 function cerrarArbol() { $('dlg-arbol').hidden = true; }
 /** Qué abre un avance: edificios y tropas que lo piden. */
 function abreTec(id: IdTec) {
@@ -2404,13 +2433,14 @@ function nodosTec(r: TC.Rama) {
 function pintarArbol() {
   const eco = estado.eco, s = TC.inv(eco), era = E.eraDe(eco), nivel = H.nivelDe(estado.reino.xp);
   const hayBib = eco.edificios.some((x) => x.tipo === 'biblioteca' && x.obra <= 0);
-  const firma = [JSON.stringify(eco.confin ?? {}), estado.reinos.conocidos.length, estado.noche.vistos.length, estado.noche.elixir, arbolPest, arbolRama, arbolSel, s.hechas.length, s.actual?.id ?? '', Math.ceil(s.actual?.t ?? 0), (eco.habil ?? []).length, nivel, era, hayBib].join('|');
+  const firma = [JSON.stringify(eco.confin ?? {}), JSON.stringify(eco.saberes ?? {}), (eco.arboles ?? []).length, arbolGrande, renombreRey(), estado.reinos.conocidos.length, estado.noche.vistos.length, estado.noche.elixir, arbolPest, arbolRama, arbolSel, s.hechas.length, s.actual?.id ?? '', Math.ceil(s.actual?.t ?? 0), (eco.habil ?? []).length, nivel, era, hayBib].join('|');
   if (firma === firmaArbol) return;
   firmaArbol = firma;
   const libres = HL.puntosLibres(eco, nivel);
-  let h = `<div class="arb-pest"><button data-arb="pest" data-v="tec" class="${arbolPest === 'tec' ? 'activo' : ''}">🔬 Tecnologías <small>${s.hechas.length}/${TC.ORDEN_TEC.length}</small></button><button data-arb="pest" data-v="hab" class="${arbolPest === 'hab' ? 'activo' : ''}">⭐ Habilidades del Rey ${libres > 0 ? `<i class="arb-pts">${libres}</i>` : ''}</button><button data-arb="pest" data-v="ing" data-test="ingenios" class="${arbolPest === 'ing' ? 'activo' : ''}">⚙ Ingenios del Confín <small>${eco.confin?.ingenios.length ?? 0}/${IG.ORDEN_ING.length}</small></button><button data-arb="pest" data-v="bes" data-test="bestiario" class="${arbolPest === 'bes' ? 'activo' : ''}">📖 Bestiario</button></div>`;
+  let h = `<div class="arb-pest"><button data-arb="pest" data-v="tec" class="${arbolPest === 'tec' ? 'activo' : ''}">🔬 Tecnologías <small>${s.hechas.length}/${TC.ORDEN_TEC.length}</small></button><button data-arb="pest" data-v="hab" class="${arbolPest === 'hab' ? 'activo' : ''}">⭐ Habilidades del Rey ${libres > 0 ? `<i class="arb-pts">${libres}</i>` : ''}</button><button data-arb="pest" data-v="gra" data-test="grandes" class="${arbolPest === 'gra' ? 'activo' : ''}">🌳 Grandes árboles <small>${eco.arboles?.length ?? 0}/${GA.NODOS.length}</small>${renombreRey() - GA.gastados(eco) > 0 ? ` <i class="arb-pts">${renombreRey() - GA.gastados(eco)}</i>` : ''}</button><button data-arb="pest" data-v="ing" data-test="ingenios" class="${arbolPest === 'ing' ? 'activo' : ''}">⚙ Ingenios del Confín <small>${eco.confin?.ingenios.length ?? 0}/${IG.ORDEN_ING.length}</small></button><button data-arb="pest" data-v="bes" data-test="bestiario" class="${arbolPest === 'bes' ? 'activo' : ''}">📖 Bestiario</button></div>`;
   if (arbolPest === 'bes') h += bestiarioHtml();
   else if (arbolPest === 'ing') h += ingeniosHtml();
+  else if (arbolPest === 'gra') h += grandesHtml();
   else if (arbolPest === 'tec') {
     h += `<div class="arb-ramas">${TC.RAMAS.map((r) => { const t = TC.ORDEN_TEC.filter((id) => TC.TEC[id].rama === r.id); return `<button data-arb="rama" data-v="${r.id}" class="${arbolRama === r.id ? 'activo' : ''}">${r.icono} ${r.nombre}<small>${t.filter((id) => s.hechas.includes(id)).length}/${t.length}</small></button>`; }).join('')}</div>`;
     h += s.actual ? `<div class="dato">Investigando <b>${TC.TEC[s.actual.id].nombre}</b> · faltan ${Math.ceil(s.actual.t)} s</div><div class="progreso"><div style="width:${Math.round((1 - s.actual.t / TC.TEC[s.actual.id].tiempo) * 100)}%"></div></div>` : hayBib ? '<div class="dato">Elige un avance y pulsa «Investigar» (uno cada vez).</div>' : '<div class="dato">🔒 Para investigar necesitas una <b>Biblioteca</b> terminada.</div>';
@@ -2443,7 +2473,12 @@ $('dlg-arbol').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-arb]');
   if (!b || b.disabled) return;
   const que = b.dataset.arb!, v = b.dataset.v ?? '', eco = estado.eco;
-  if (que === 'pest') arbolPest = v as 'tec' | 'hab' | 'bes' | 'ing';
+  if (que === 'pest') arbolPest = v as 'tec' | 'hab' | 'bes' | 'ing' | 'gra';
+  else if (que === 'grande') arbolGrande = v as GA.IdArbol;
+  else if (que === 'nodo') {
+    if (!GA.aprender(eco, v, renombreRey())) return;
+    const n = GA.NODO[v]; A.tintineo('subir'); avisar(`${n.icono} ${n.nombre}: ${GA.textoNodo(n)}`, 'bien'); guardar();
+  }
   else if (que === 'ingenio') {
     if (!IG.construir(eco, v as IG.IdIng)) return;
     const d = IG.ING[v as IG.IdIng]; A.tintineo('subir'); avisar(`${d.icono} Ingenio del Confín: «${d.nombre}». ${d.desc}`, 'bien'); guardar();
@@ -5005,7 +5040,7 @@ function actualizar(dt: number) {
   if (r.moviendo) {
     dx /= Math.max(1, m); dy /= Math.max(1, m);
     const ex = B.extrasRey(estado.establo, estado.eco), t = M.tipoEn(r.x, r.y), nav = !!estado.mil.navegando;
-    const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula'), TC.tiene(estado.eco, 'casco_vapor'), TC.tiene(estado.eco, 'helice')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.velEn(r.x, r.y)) : M.velEn(r.x, r.y);
+    const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula'), TC.tiene(estado.eco, 'casco_vapor'), TC.tiene(estado.eco, 'helice')) * (1 + GA.ef(estado.eco, 'barco')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.velEn(r.x, r.y)) : M.velEn(r.x, r.y);
     const vel = (VEL_REY * (correr ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1);
     const nx = r.x + dx * vel * dt, ny = r.y + dy * vel * dt;
     const pisa = (x: number, y: number) => (nav ? navegaRey(M.tipoEn(x, y)) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y)) && !MU.bloquea(estado.eco, x, y, false));
@@ -5060,7 +5095,7 @@ function actualizar(dt: number) {
   }
   estado.eco.fieras = estado.establo.lista.length;
   const ex = B.extrasRey(estado.establo, estado.eco);
-  { const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); const hb = HL.reyExtra(estado.eco); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida') + hb.vida + IG.reyExtra(estado.eco).vida, ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') + hb.ataque + IG.reyExtra(estado.eco).ataque };  }
+  { const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); const hb = HL.reyExtra(estado.eco); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida') + hb.vida + IG.reyExtra(estado.eco).vida + GA.ef(estado.eco, 'rey_vida'), ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') + hb.ataque + IG.reyExtra(estado.eco).ataque + GA.ef(estado.eco, 'rey_ataque') };  }
   actualizarHeroes(dt);
   estado.mil.rey.vida = Math.min(estado.mil.rey.vida, C.vidaRey(estado.mil));
   actualizarCombate(dt);
@@ -6074,16 +6109,17 @@ function actualizarCombate(dt: number) {
       .concat(estado.mil.navegando ? (estado.mil.abordo ?? []).filter((u) => u.tipo === 'submarino').map((u, i) => ({ x: estado.rey.x + (i % 2 ? 2 : -2), y: estado.rey.y + 1.5, nivel: 4, canon: true, id: 'sub' + u.id })) : []),
     era: E.eraDe(eco),
     velEntreno: ME.velEntreno(E.eraDe(eco)),
-    reduccionRey: FL.activo(estado.efectos, 'piedra', Date.now()) ? FL.MULT.piedra : 1,
+    reduccionRey: (FL.activo(estado.efectos, 'piedra', Date.now()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) ? GA.multDanoConfin(estado.eco) : 1),
+    miasma: miasmaRey(),
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
-    bonoCaptura: B.bonoDomador(eco) + HL.captura(eco), antiaereo: TC.antiaereo(eco), trepaExtra: TC.trepaExtra(eco), // v0.99.10
+    bonoCaptura: B.bonoDomador(eco) + HL.captura(eco) + GA.ef(eco, 'captura'), antiaereo: TC.antiaereo(eco), trepaExtra: TC.trepaExtra(eco), // v0.99.10
     noche: (climaForzado.luz ?? CL.luzDe(Date.now())) < 0.35, iluminado: lucesCiudad().ilum, // v0.99.11
     bonoAtaque: E.bonoAtaque(eco) * (FL.activo(estado.efectos, 'fuerza', Date.now()) ? FL.MULT.fuerza : 1) * (H.heroeActivo(estado.reino, 'general', Date.now()) ? 1.15 : 1) * (gritoHasta > Date.now() ? 1 + H.GRITO.bono : 1),
     cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 2.5 } : null, // v0.99.7: salen por la puerta (el cuartel es sólido)
     transitable,
     tipoEn: M.tipoEn,
     planOleada: (o) => IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o, Math.random(), estado.influencia),
-    pasos: [...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now()), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)],
+    pasos: [...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)],
     migracion: ['primavera', 'otono'].includes(CL.estacionDe(Date.now())),
     global: EG.efectosGlobal(gActual?.ev),
     puente: hayPuente,

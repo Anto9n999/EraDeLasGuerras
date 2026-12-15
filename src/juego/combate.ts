@@ -385,6 +385,8 @@ export interface Entorno {
   migracion?: boolean;
   /** v1.3: multiplicador del daño que recibe el Rey (poción de piel de piedra: 0,6). */
   reduccionRey?: number;
+  /** v0.99.18: miasma de las Tierras Reinadas: vida que pierde el Rey por segundo. */
+  miasma?: number;
   /** v0.41: nivel de altura de una casilla (terrazas): desde arriba se pega más fuerte. */
   nivelEn?: (x: number, y: number) => number;
   /** v0.20c: fortalezas de paso cercanas (se defienden como campamentos de nivel 4; al vaciarlas se toma el paso). */
@@ -489,6 +491,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   c.nidos ??= {};
   c.reyExtra ??= { vida: 0, ataque: 0 };
   const reyVivo = c.rey.muerto <= 0;
+  if (env.miasma && reyVivo) herirRey(c, (env.miasma * dt) / reduccionRey, sucesos); // v0.99.18 (el miasma no lo para la piel de piedra)
   const moral0 = c.moral ?? MORAL_INICIAL;
   let moral = moral0, enCombate = false;
 

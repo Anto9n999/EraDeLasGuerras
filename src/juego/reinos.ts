@@ -143,11 +143,11 @@ export function saquear(e: EstadoReinos, c: CiudadReino, ahora: number): string 
 }
 export const arrasada = (e: EstadoReinos, clave: string, ahora: number) => (e.arrasadas[clave] ?? 0) > ahora;
 /** Ciudades con guarnición cerca de un punto (para el combate: se comportan como campamentos). */
-export function hostilesCerca(e: EstadoReinos, cerca: { x: number; y: number }, radio: number, ahora: number) {
+export function hostilesCerca(e: EstadoReinos, cerca: { x: number; y: number }, radio: number, ahora: number, sellosRotos = true) {
   if (!enReinadas(cerca.x + radio)) return [];
   return ciudadesEn(cerca.x - radio, cerca.y - radio, cerca.x + radio, cerca.y + radio)
     .filter((c) => !arrasada(e, c.clave, ahora) && Math.hypot(c.x - cerca.x, c.y - cerca.y) <= radio)
-    .map((c) => ({ clave: c.clave, x: c.x, y: c.y, nivel: 4, guardia: guarnicion(c), mult: multTier(c.tier) }));
+    .map((c) => ({ clave: c.clave, x: c.x, y: c.y, nivel: 4, guardia: guarnicion(c), mult: multTier(c.tier) * (c.rango === 'capital' && !sellosRotos ? 3 : 1) })); // v0.99.18: sello arcano de las capitales
 }
 
 // ---------------- Fauna de las Tierras Reinadas ----------------

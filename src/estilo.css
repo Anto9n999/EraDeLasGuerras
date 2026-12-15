@@ -1031,3 +1031,6 @@ body.sin-anim #rec-pac.peligro { animation: none; }
 .arb-hfila + .arb-hfila { position: relative; padding-top: 10px; }
 .arb-hfila + .arb-hfila::before { content: ''; position: absolute; left: 50%; top: 0; height: 10px; border-left: 3px dashed #6b5536; }
 .arb-nodo.hecha:disabled { opacity: 1; cursor: default; }
+/* v0.99.18: grandes árboles — las llaves de las Tierras Reinadas */
+.arb-nodo.llave { border-color: #e8c040; box-shadow: 0 0 0 1px #6a4a10 inset; }
+.arb-nodo.llave b { color: #ffe08a; }

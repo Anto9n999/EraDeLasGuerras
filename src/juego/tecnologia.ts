@@ -7,6 +7,7 @@ import * as MV from './maravillas';
 import * as RR from './recetario';
 import * as HB from './habilidades';
 import * as IG from './confin';
+import * as AR from './arboles';
 
 export type Rama = 'militar' | 'economia' | 'ingenieria' | 'bestias' | 'navegacion' | 'mineria' | 'arcano' | 'aviacion' | 'sociedad';
 export type IdTec =
@@ -128,21 +129,21 @@ export function bonoRecurso(e: Economia, r: Recurso) {
   if (r === 'comida') m += GR.comidaExtra(e) + MV.comidaExtra(e); // v0.86: gremio de granjeros; v0.88: jardines
   if ((r === 'cobre' || r === 'laton' || r === 'acero') && tiene(e, 'alquimia')) m += 0.15; // v0.81
   if (r === 'comida' || r === 'madera' || r === 'piedra') m += RR.bono(e.recetario, r); // v0.93: recetario del reino
-  return m + HB.recurso(e, r) + IG.recurso(e, r); // v0.99.10: habilidad del Rey; v0.99.15: ingenios del Confín
+  return m + HB.recurso(e, r) + IG.recurso(e, r) + AR.ef(e, 'recurso') + (r === 'comida' ? AR.ef(e, 'comida') : 0); // v0.99.10: habilidad del Rey; v0.99.15: ingenios del Confín
 }
 /** v0.82: rama Aviación: multiplicadores para tus unidades voladoras (combate.ts) */
 export const aire = (e: Economia) => ({ ataque: tiene(e, 'globos') ? 1.25 : 1, entreno: tiene(e, 'aerodromos') ? 1.5 : 1, armadura: tiene(e, 'escuadrillas') ? 0.7 : 1 });
 /** v0.81: rama Arcano */
-export const ritmoInvestigacion = (e: Economia) => (tiene(e, 'eter_arcano') ? 1.3 : 1) * MV.investigacionExtra(e) * HB.investigacion(e) * IG.investigacion(e);
+export const ritmoInvestigacion = (e: Economia) => (tiene(e, 'eter_arcano') ? 1.3 : 1) * MV.investigacionExtra(e) * HB.investigacion(e) * IG.investigacion(e) * (1 + AR.ef(e, 'investigacion'));
 export const reparaRunas = (e: Economia) => (tiene(e, 'runas') ? { calma: 4, mult: 3 } : { calma: 8, mult: 1 });
-export const bonoImpuestos = (e: Economia) => (tiene(e, 'contabilidad') ? 0.2 : 0) + HB.impuestos(e) + IG.impuestos(e);
-export const ritmoObras = (e: Economia) => (tiene(e, 'albanileria') ? 1.25 : 1) * GR.ritmoObras(e) * (1 + RR.bono(e.recetario, 'obras')) * HB.obras(e) * IG.obras(e);
-export const bonoAtaqueTec = (e: Economia) => (tiene(e, 'formacion') ? 0.1 : 0) + GR.ataqueExtra(e) + MV.ataqueExtra(e) + HB.ataqueTropas(e) + IG.ataqueTropas(e);
-export const ventaMercado = (e: Economia) => (tiene(e, 'gremios') ? 0.65 : 0.5) + GR.ventaExtra(e) + MV.ventaExtra(e) + HB.venta(e);
+export const bonoImpuestos = (e: Economia) => (tiene(e, 'contabilidad') ? 0.2 : 0) + HB.impuestos(e) + IG.impuestos(e) + AR.ef(e, 'impuestos');
+export const ritmoObras = (e: Economia) => (tiene(e, 'albanileria') ? 1.25 : 1) * GR.ritmoObras(e) * (1 + RR.bono(e.recetario, 'obras')) * HB.obras(e) * IG.obras(e) * (1 + AR.ef(e, 'obras'));
+export const bonoAtaqueTec = (e: Economia) => (tiene(e, 'formacion') ? 0.1 : 0) + GR.ataqueExtra(e) + MV.ataqueExtra(e) + HB.ataqueTropas(e) + IG.ataqueTropas(e) + AR.ef(e, 'tropas_ataque');
+export const ventaMercado = (e: Economia) => (tiene(e, 'gremios') ? 0.65 : 0.5) + GR.ventaExtra(e) + MV.ventaExtra(e) + HB.venta(e) + AR.ef(e, 'venta');
 export const plazasExtraCriadero = (e: Economia) => (tiene(e, 'doma') ? 2 : 0);
 export const ritmoHuevos = (e: Economia) => (tiene(e, 'cria') ? 1 / 0.7 : 1);
-export const vidaBestias = (e: Economia) => (tiene(e, 'bardas') ? 1.25 : 1) * HB.vidaBestias(e);
-export const velocidadRey = (e: Economia) => (tiene(e, 'cartografia') ? 1.15 : 1) * GR.velocidadRey(e) * HB.velocidad(e) * IG.velocidad(e);
+export const vidaBestias = (e: Economia) => (tiene(e, 'bardas') ? 1.25 : 1) * HB.vidaBestias(e) * (1 + AR.ef(e, 'vida_bestias'));
+export const velocidadRey = (e: Economia) => (tiene(e, 'cartografia') ? 1.15 : 1) * GR.velocidadRey(e) * HB.velocidad(e) * IG.velocidad(e) * (1 + AR.ef(e, 'rey_vel'));
 
 /** Mejoras de seguridad minera hechas (0-3): reducen los choques con cuevas. */
 export const seguridadMinera = (e: Economia) => (['apuntalado', 'sondeo', 'ventilacion'] as IdTec[]).filter((t) => tiene(e, t)).length;
