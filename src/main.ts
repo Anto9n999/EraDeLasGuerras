@@ -6112,7 +6112,7 @@ function dibujar() {
         ctx.save(); ctx.lineWidth = Math.max(1, s / 10); ctx.setLineDash([s / 2, s / 3]);
         ctx.fillStyle = 'rgba(120,220,90,0.10)'; ctx.strokeStyle = 'rgba(120,220,90,0.9)'; ctx.beginPath(); ctx.arc(x + s, y + s, r * 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = 'rgba(240,200,60,0.07)'; ctx.strokeStyle = 'rgba(240,200,60,0.85)'; ctx.beginPath(); ctx.arc(x + s, y + s, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
-        rotulo(`Radio de eficacia ${Math.round(r / s)} casillas · ${EM.agentes(fake)} agentes`, x + s, y + 2 * s + 12 * dpr, 12, '#fff3c4');
+        rotulo(`Llegan a tiempo: ${Math.round(r / s)} casillas · ${EM.agentes(fake)} agentes · más lejos, tarde`, x + s, y + 2 * s + 12 * dpr, 12, '#fff3c4');
       } }
     const d = E.DEF[colocando];
     const txt = no ?? (d.produce ? `Rendimiento ${Math.round(E.factorTerreno(colocando, cr.x, cr.y, M.tipoEn) * 100)}%${d.produce.r === 'comida' && M.esDelta(cr.x + 1, cr.y + 1) ? ' · delta fértil' : (d.produce.r === 'piedra' || d.produce.r === 'hierro') && M.esCanon(cr.x + 1, cr.y + 1) ? ' · cañón: roca a la vista' : ''}` : ['torre', 'canon', 'tesla', 'ballesta'].includes(colocando) && M.esMeseta(cr.x + 1, cr.y + 1) ? `${d.nombre} · meseta: +${M.ALCANCE_MESETA} de alcance` : d.nombre);
@@ -10252,6 +10252,7 @@ function pintarCiudadania() {
     <div class="dato">🦹 Delincuencia <b>${Math.round(estado.emerg.crimen)} %</b> (${EM.delincuentes(estado.emerg, eco.poblacion)} delincuentes) · robado ${Math.round(estado.emerg.robado)} oro · 👮 policía <b>${EM.potencia(eco, 'comisaria').toFixed(1)}</b> · detenidos ${estado.emerg.detenidos}</div>
     <div class="dato">🤒 Enfermos <b>${Math.round(estado.emerg.enfermos * 100)} %</b> · 🏥 hospitales <b>${EM.potencia(eco, 'hospital').toFixed(1)}</b></div>
     <div class="dato">📍 Casas bien atendidas: 🚒 <b>${Math.round(EM.atendidas(eco, 'bomberos') * 100)} %</b> · 👮 <b>${Math.round(EM.atendidas(eco, 'comisaria') * 100)} %</b> · 🏥 <b>${Math.round(EM.atendidas(eco, 'hospital') * 100)} %</b></div>
+    <div class="dato">⏱ Llegada media a las casas: 🚒 <b>${(t => (isFinite(t) ? Math.round(t) + ' s' : '—'))(EM.tiempoMedio(eco, 'bomberos'))}</b> · 👮 <b>${(t => (isFinite(t) ? Math.round(t) + ' s' : '—'))(EM.tiempoMedio(eco, 'comisaria'))}</b> · 🏥 <b>${(t => (isFinite(t) ? Math.round(t) + ' s' : '—'))(EM.tiempoMedio(eco, 'hospital'))}</b></div>
     <p class="nota">Construye Parque de bomberos, Comisaría y Hospital (menú «Emergencias»): cada uno mejora con la era. Cada servicio tiene un RADIO DE EFICACIA: con toda su fuerza hasta la mitad, cada vez menos hasta el borde y casi nada más allá; las casas lejanas necesitan otro servicio cerca. Las CENTRALES (Central de bomberos, Jefatura de policía, Hospital general) llegan el doble de lejos y tienen muchos más agentes.</p>
     <h3>Horarios</h3>
     ${rejilla}

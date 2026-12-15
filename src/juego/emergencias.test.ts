@@ -67,9 +67,11 @@ describe('salud', () => {
   });
 });
 describe('v0.99.79: radio de eficacia y centrales', () => {
-  it('la eficacia baja con la distancia y pasado el radio no llega', () => {
+  it('la eficacia baja con la distancia; fuera del radio acuden pero tarde y casi no sirven', () => {
     expect(EM.eficacia(0, 20)).toBe(1); expect(EM.eficacia(10, 20)).toBe(1);
-    expect(EM.eficacia(20, 20)).toBeCloseTo(0.35); expect(EM.eficacia(30, 20)).toBe(0);
+    expect(EM.eficacia(20, 20)).toBeCloseTo(0.35);
+    expect(EM.eficacia(40, 20)).toBeGreaterThan(0); expect(EM.eficacia(40, 20)).toBeLessThan(0.1);
+    expect(EM.eficacia(80, 20)).toBeLessThan(EM.eficacia(40, 20));
     expect(EM.eficacia(15, 20)).toBeLessThan(1);
   });
   it('una central llega el doble de lejos y tiene más agentes', () => {
@@ -77,10 +79,12 @@ describe('v0.99.79: radio de eficacia y centrales', () => {
     expect(EM.radio(j, e)).toBeCloseTo(EM.radio(c, e) * 2);
     expect(EM.agentes(j)).toBeGreaterThan(EM.agentes(c) * 2);
   });
-  it('las casas lejos de la comisaría no están protegidas', () => {
+  it('las casas lejos de la comisaría están casi desprotegidas y la policía tarda en llegar', () => {
     const e = eco(); ed(e, 'comisaria', 0, 0); ed(e, 'casa', 2, 0); ed(e, 'casa', 80, 0);
     expect(EM.cobertura(e, 'comisaria', 2, 0)).toBeGreaterThan(0.9);
-    expect(EM.cobertura(e, 'comisaria', 80, 0)).toBe(0);
+    expect(EM.cobertura(e, 'comisaria', 80, 0)).toBeGreaterThan(0);
+    expect(EM.cobertura(e, 'comisaria', 80, 0)).toBeLessThan(0.1);
+    expect(EM.tiempoLlegada(e, 'comisaria', 80, 0)).toBeGreaterThan(EM.tiempoLlegada(e, 'comisaria', 2, 0) * 10);
     expect(EM.atendidas(e, 'comisaria')).toBeCloseTo(0.5);
   });
   it('un hospital general cura más y en más sitio que un hospital', () => {

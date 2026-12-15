@@ -35,12 +35,26 @@ export function radio(b: E.Edificio, e: E.Economia): number {
   const r = 10 + 2 * valorEra(sv, E.eraDe(e)) + 1.5 * b.nivel;
   return esCentral(b.tipo) ? r * 2 : r;
 }
-/** Eficacia 0-1 a una distancia `d` de un servicio de radio `r`. */
+/** Eficacia 0-1 a una distancia `d` de un servicio de radio `r` (como en los city builders: dentro del radio llegan a
+ *  tiempo; fuera también acuden, pero tardan tanto que apenas sirven: cae con el cuadrado de la distancia, nunca a 0). */
 export function eficacia(d: number, r: number): number {
   if (d <= r * 0.5) return 1;
   if (d <= r) return 1 - 0.65 * ((d - r * 0.5) / (r * 0.5));
-  if (d <= r * 1.3) return 0.35 * (1 - (d - r) / (r * 0.3));
-  return 0;
+  return 0.35 * (r / d) ** 2;
+}
+/** Velocidad de los vehículos de emergencia (casillas/segundo): mejora con la era (carros → coches de vapor). */
+export const velocidad = (e: E.Economia) => 1.5 + 0.5 * E.eraDe(e);
+/** Segundos que tarda en llegar a (x,y) el edificio de ese servicio más cercano (Infinity si no hay ninguno). */
+export function tiempoLlegada(e: E.Economia, sv: Servicio, x: number, y: number): number {
+  let d = Infinity;
+  for (const b of edificiosDe(e, sv)) d = Math.min(d, Math.hypot(b.x - x, b.y - y));
+  return d / velocidad(e);
+}
+/** Tiempo medio de llegada a las casas (para el panel). */
+export function tiempoMedio(e: E.Economia, sv: Servicio): number {
+  const cs = e.edificios.filter((b) => b.tipo === 'casa' && E.activo(b));
+  if (!cs.length || !edificiosDe(e, sv).length) return Infinity;
+  return cs.reduce((a, b) => a + tiempoLlegada(e, sv, b.x, b.y), 0) / cs.length;
 }
 /** Fuerza de un servicio en un punto: agentes × mejora de la era × eficacia por la distancia (3 agentes = 1). */
 export function cobertura(e: E.Economia, sv: Servicio, x: number, y: number): number {
