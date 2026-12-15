@@ -100,6 +100,7 @@ import * as CA from './juego/calles';
 import * as AS from './juego/asedio';
 import * as AX from './juego/arsenal';
 import * as MZ from './juego/mazmorras';
+import * as ED from './juego/edictos';
 import * as MCO from './juego/menuConstruir';
 import { buscarRuta } from './juego/ruta';
 import * as BL from './juego/balance';
@@ -175,6 +176,8 @@ const estado = {
   islas: IS.nuevo(),
   /** v0.99.24: mazmorras vencidas (cada jefe vencido la sube de nivel) */
   mazmorras: MZ.nuevo(),
+  /** v0.99.25: edictos del Rey en vigor */
+  edictos: ED.nuevo(),
   mando: MD.nuevo(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
@@ -295,6 +298,7 @@ function cargar(d: Datos | null) {
     estado.reinos = RN.normalizar(d.reinos);
     estado.islas = IS.normalizar(d.islas);
     estado.mazmorras = MZ.normalizar(d.mazmorras);
+    estado.edictos = ED.normalizar(d.edictos);
     estado.mando = MD.normalizar(d.mando);
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
@@ -2272,7 +2276,7 @@ function cicloNoche(dt: number) {
     n.impostores += NC.llegaImpostor(dia, nuevos, Math.random);
     const guardias = estado.mil.unidades.filter((u) => u.tipo === 'guardia' && u.vida > 0).length;
     // v0.99.19: los guardias beben la pócima contra lo que viene esta noche
-    const inc = NC.incursion(dia), bebidas = NC.beberPocimas(n, inc, guardias);
+    const inc = ED.ajustarNoche(NC.incursion(dia), 1 + ED.efectos(estado.edictos).noche), bebidas = NC.beberPocimas(n, inc, guardias);
     lechuzaHoy = bebidas.includes('lechuza');
     if (bebidas.includes('toro')) for (const u of estado.mil.unidades) if (u.tipo === 'guardia' && u.vida > 0) u.fa = NC.ATAQUE_TORO;
     if (bebidas.length) avisar(`💂 Tus guardias beben ${bebidas.map((p) => `${NC.POCIMAS[p].icono} ${NC.POCIMAS[p].nombre}`).join(' y ')} antes de la ronda.`, 'bien');
@@ -2548,6 +2552,7 @@ function pintarRey() {
     <div class="dato">Nivel <b>${nv}</b> · ${r.xp} XP${nv < H.NIVEL_MAX ? ` (siguiente: ${sig})` : ''} · +${H.bonoNivel(nv).vida} vida, +${H.bonoNivel(nv).ataque} ataque</div>
     <div class="progreso"><div style="width:${nv < H.NIVEL_MAX ? Math.round(((r.xp - ant) / Math.max(1, sig - ant)) * 100) : 100}%"></div></div>
     <div class="fila"><button data-rey="arbol" class="${HL.puntosLibres(eco, nv) > 0 ? 'primario' : ''}">⭐ Habilidades del Rey${HL.puntosLibres(eco, nv) > 0 ? ` · ${HL.puntosLibres(eco, nv)} punto(s) por gastar` : ''}</button></div>
+    ${edictosHtml()}
     <p class="sub">Ganas experiencia venciendo enemigos. ${nv >= H.GRITO.nivel ? 'Pulsa <kbd>T</kbd> para el grito de guerra (+30 % de ataque 12 s).' : `A nivel ${H.GRITO.nivel} aprendes el grito de guerra (T).`} Si el Rey cae, reina su heredero con el 80 % de la experiencia.</p>
     <h3 class="tec-titulo">Linaje</h3>
     <div class="regalo"><input type="text" maxlength="16" id="rey-nombre" value="${esc(r.linaje.nombre)}" placeholder="Nombre" data-test="rey-nombre" /><input type="text" maxlength="16" id="rey-dinastia" value="${esc(r.linaje.dinastia)}" placeholder="Dinastía" /><button class="mini" data-rey="linaje" data-test="rey-linaje">Cambiar</button></div>
@@ -2558,6 +2563,15 @@ function pintarRey() {
     ${blasonHtml()}
     <h3 class="tec-titulo">Equipo</h3><div class="arbol-tec">${huecos}</div>
     <h3 class="tec-titulo">Héroes</h3><div class="tropas">${heroes}</div>${panelLogros()}`;
+}
+// v0.99.25: edictos del Rey (leyes con ventaja y desventaja)
+function edictosHtml() {
+  const ed = estado.edictos, era = E.eraDe(estado.eco), ahora = Date.now(), max = ED.maxEdictos(era);
+  const cartas = ED.ORDEN_EDICTOS.map((id) => {
+    const d = ED.def(id), vigor = ed.activos.includes(id), no = vigor ? null : ED.motivoNo(ed, id, era, estado.eco.rec.oro, ahora);
+    return `<button class="tec ${vigor ? 'hecha' : no ? 'bloq' : ''}" data-rey="${vigor ? 'derogar' : 'edicto'}" data-v="${id}" data-test="edicto-${id}" ${!vigor && no ? 'disabled' : ''}><b>${vigor ? '✓ ' : ''}${d.icono} ${d.nombre}</b><small>${d.desc}</small><small>${ED.textoEf(d.ef)}</small><small>${vigor ? 'En vigor · pulsa para derogar' : no ?? `Proclamar · ${ED.costeProclamar(era).oro} oro`}</small></button>`;
+  }).join('');
+  return `<h3 class="tec-titulo">📜 Edictos del Rey · ${ed.activos.length}/${max}</h3><p class="sub">Leyes con ventaja y desventaja. Puedes tener ${max} a la vez (más en eras siguientes). Derogar es gratis; proclamar cuesta oro y hay que esperar entre una ley y otra.</p><div class="arbol-tec">${cartas}</div>`;
 }
 // v0.99.20: editor del blasón (bandera pintada a mano, colores del Rey y pintura del ejército)
 let pincel = 4, cubo = false;
@@ -2602,6 +2616,17 @@ $('dlg-rey').addEventListener('click', (e) => {
   if (!b || b.disabled) return;
   const r = estado.reino, que = b.dataset.rey!, v = b.dataset.v ?? '';
   if (que === 'arbol') { cerrarRey(); abrirArbol('hab'); return; }
+  if (que === 'edicto' || que === 'derogar') {
+    const id = v as ED.IdEdicto, d = ED.def(id), era = E.eraDe(estado.eco);
+    if (que === 'derogar') { ED.derogar(estado.edictos, id); avisar(`📜 Derogas el edicto «${d.nombre}».`, ''); }
+    else {
+      const no = ED.motivoNo(estado.edictos, id, era, estado.eco.rec.oro, Date.now());
+      if (no) return avisar(no, 'mal');
+      estado.eco.rec.oro -= ED.costeProclamar(era).oro; ED.proclamar(estado.edictos, id, Date.now()); A.sonar('objetivo');
+      avisar(`📜 El Rey proclama «${d.nombre}»: ${d.desc}`, 'bien');
+    }
+    guardar(); abrirRey(); return;
+  }
   if (que === 'pincel') pincel = +v;
   else if (que === 'cubo') cubo = !cubo;
   else if (que === 'pix') { const [x, y] = v.split(',').map(Number); r.aspecto.bandera = (cubo ? BS.rellenar : BS.pintar)(miBandera(), x, y, pincel); r.aspecto.estandarte = BS.dominante(r.aspecto.bandera); }
@@ -6273,7 +6298,7 @@ function actualizarCombate(dt: number) {
     estado.logros.hordas++;
     hazana('horda');
     { // v0.99.4: premio por defender y racha de defensas perfectas
-      const oro = HO.finHorda(estado.cronica, saqueoJ, estado.mil.horda.oleada, E.eraDe(estado.eco));
+      const oro = Math.round(HO.finHorda(estado.cronica, saqueoJ, estado.mil.horda.oleada, E.eraDe(estado.eco)) * (1 + ED.efectos(estado.edictos).premioHorda));
       if (oro) { estado.eco.rec.oro += oro; avisar(`🛡 ¡Defensa perfecta! El pueblo te paga ${oro} de oro${estado.cronica.racha > 1 ? ` (racha de ${estado.cronica.racha} defensas: ×${(1 + 0.25 * Math.min(8, estado.cronica.racha - 1)).toFixed(2)})` : ''}.`, 'bien'); }
       else if (saqueoJ) avisar('💔 Te han saqueado: se pierde tu racha de defensas perfectas.', 'mal');
     }
@@ -8729,6 +8754,7 @@ function vidaSocial(dt: number) {
   eco.consumoMult = SO.suma(so, 'consumo');
   eco.ataqueMult = SO.suma(so, 'ataque');
   eco.prodMult = (eco.prodMult ?? 1) * (1 + SO.suma(so, 'prod'));
+  { const fe = ED.efectos(estado.edictos); eco.oroMult += fe.oro; eco.comidaMult += fe.comida; eco.consumoMult += fe.consumo; eco.ataqueMult += fe.ataque; eco.prodMult *= 1 + fe.prod; eco.ajusteAnimo += fe.animo; } // v0.99.25: edictos del Rey
   { const m = SO.tickMisioneros(so, estado.imperios, paso, Math.random); if (m) avisar(m, ''); }
   tickPueblo(paso);
   {

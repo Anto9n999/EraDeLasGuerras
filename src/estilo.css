@@ -1038,3 +1038,7 @@ body.sin-anim #rec-pac.peligro { animation: none; }
 .bandera-ed { display: grid; grid-template-columns: repeat(12, 22px); gap: 1px; background: #2a1c14; padding: 2px; width: max-content; border: 2px solid var(--borde); margin: 6px 0; }
 .bandera-ed button { width: 22px; height: 22px; border: 0; padding: 0; cursor: crosshair; border-radius: 0; }
 .bandera-ed button:hover { outline: 2px solid #fff3c4; outline-offset: -2px; }
+
+/* v0.99.25: edictos */
+.tec small .pos { color: #8ad87a; }
+.tec small .neg { color: #ff8a7a; }
