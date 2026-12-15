@@ -1,5 +1,5 @@
 // v0.99.54 — MODELOS DE TRANSPORTE (idea del usuario: «varios modelos con distintas prestaciones»). Cada clase de
-// transporte (vehículos de las líneas, trenes de mercancías y barcos mercantes) tiene varios modelos que se desbloquean
+// transporte (vehículos de las líneas, barcos mercantes) tiene varios modelos que se desbloquean
 // con la era. El jugador elige cuál usar: unos llevan más, otros van más rápido o salen más a menudo, y cuestan distinto.
 // Si no elige, se usa el «clásico» de su era (el de siempre). Lógica pura.
 export interface ModeloLinea {
@@ -13,7 +13,7 @@ export interface ModeloMercante {
   /** segundos entre llegadas */ cada: number; /** multiplicador del oro de cada llegada */ carga: number;
   dib: number; clasico?: boolean;
 }
-export type Clase = 'linea' | 'tren' | 'barco';
+export type Clase = 'linea' | 'barco'; // v0.99.57: los trenes van aparte (ferrocarril.ts: locomotora + vagones)
 export type Elegidos = Partial<Record<Clase, string>>;
 
 export const LINEA: ModeloLinea[] = [
@@ -28,12 +28,6 @@ export const LINEA: ModeloLinea[] = [
   { id: 'tranvia_laton', nombre: 'Tranvía de latón', desc: 'Equilibrado.', era: 5, plazas: 48, vel: 6, mant: 4, dib: 4, clasico: true },
   { id: 'aerobus', nombre: 'Aerobús de éter', desc: 'Vuela sobre las calles: rapidísimo, pero caro.', era: 5, plazas: 36, vel: 9.5, mant: 6, dib: 9 },
 ];
-export const TREN: ModeloMercante[] = [
-  { id: 'mercancias', nombre: 'Tren de mercancías', desc: 'Equilibrado.', era: 4, cada: 180, carga: 1, dib: 0, clasico: true },
-  { id: 'expreso', nombre: 'Expreso', desc: 'Llega a menudo con poca carga: oro más seguido.', era: 4, cada: 105, carga: 0.65, dib: 1 },
-  { id: 'pesado', nombre: 'Tren pesado de doble locomotora', desc: 'Tarda en llegar pero trae muchísimo.', era: 4, cada: 270, carga: 1.75, dib: 2 },
-  { id: 'eter', nombre: 'Tren de éter', desc: 'Rápido y con buena carga.', era: 5, cada: 130, carga: 1.35, dib: 3 },
-];
 export const BARCO: ModeloMercante[] = [
   { id: 'coca', nombre: 'Coca mercante', desc: 'Equilibrada.', era: 1, cada: 180, carga: 1, dib: 0, clasico: true },
   { id: 'carabela', nombre: 'Carabela', desc: 'Ligera y veloz: llega a menudo con poca carga.', era: 2, cada: 115, carga: 0.65, dib: 1 },
@@ -42,7 +36,7 @@ export const BARCO: ModeloMercante[] = [
   { id: 'carguero', nombre: 'Carguero de hélice', desc: 'Un almacén flotante: el que más trae.', era: 4, cada: 260, carga: 2.1, dib: 4 },
   { id: 'nave_eter', nombre: 'Nave de éter', desc: 'Planea sobre las olas: rapidísima y con buena carga.', era: 5, cada: 120, carga: 1.4, dib: 5 },
 ];
-export const CATALOGO: { linea: ModeloLinea[]; tren: ModeloMercante[]; barco: ModeloMercante[] } = { linea: LINEA, tren: TREN, barco: BARCO };
+export const CATALOGO: { linea: ModeloLinea[]; barco: ModeloMercante[] } = { linea: LINEA, barco: BARCO };
 
 /** Modelos de una clase que ya se pueden usar en esta era. */
 export const disponibles = <C extends Clase>(clase: C, era: number) => (CATALOGO[clase] as (ModeloLinea | ModeloMercante)[]).filter((m) => m.era <= era) as (typeof CATALOGO)[C];

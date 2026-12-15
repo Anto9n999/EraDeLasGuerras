@@ -276,6 +276,8 @@ export interface Batalla { inicio: number; x: number; y: number; vencidos: Recor
 export interface Informe { inicio: number; fin: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; ascensos: number; moralMin: number; resultado: 'victoria' | 'derrota' | 'tablas' }
 
 /** v0.42: máquinas que los ingenieros pueden reparar, y cuánto por segundo. */
+/** v0.99.57: ids de enemigos que desaparecieron sin morir (saquearon y huyeron…): main.ts no los cuenta como bajas ni para la racha. */
+export const salieron = new Set<number>();
 export const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'ariete', 'catapulta', 'artilleria', 'mecha', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado']);
 export const REPARA_POR_S = 10;
 /** Tropas de bestia que solo se entrenan con un Criadero de reptiles terminado. */
@@ -941,9 +943,10 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     sucesos.push({ tipo: 'explosion', texto: '', desde: { x: u.x, y: u.y } });
   }
   if (muertos.length) {
+    for (const u of muertos) if (u.fuera) salieron.add(u.id); // v0.99.57: saquearon y huyeron (no son bajas)
     c.unidades = c.unidades.filter((u) => u.vida > 0);
     const xp = muertos.filter((u) => u.bando !== 'rey' && !u.fuera).reduce((a, u) => a + Math.max(1, Math.ceil(DEFU[u.tipo].vida / 30)), 0);
-    if (xp) sucesos.push({ tipo: 'xp', texto: '', xp, bajas: muertos.filter((u) => u.bando !== 'rey').length });
+    if (xp) sucesos.push({ tipo: 'xp', texto: '', xp, bajas: muertos.filter((u) => u.bando !== 'rey' && !u.fuera).length });
     // v0.52: bestias salvajes derrotadas (no las capturadas): dejan trofeos
     for (const u of muertos) if (u.bando === 'salvaje' && !u.capturada && u.tipo in B.DEFE) sucesos.push({ tipo: 'trofeo', texto: '', especie: u.tipo as Especie, rareza: u.rareza ?? 0, desde: { x: u.x, y: u.y } });
     const caidos = muertos.filter((u) => u.bando === 'rey');

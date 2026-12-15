@@ -48,6 +48,8 @@ import * as K from './juego/caminos';
 import * as MU from './juego/muros';
 import * as LN from './juego/lineas';
 import * as MO from './juego/modelos';
+import * as VH from './render/vehiculos';
+import * as FC from './juego/ferrocarril';
 import * as HC from './juego/hitosCiudad';
 import * as DI from './juego/distritos';
 import * as CF from './juego/confort';
@@ -666,7 +668,7 @@ function miDefensa() {
   const trampas = estado.eco.edificios.filter((b) => (b.tipo === 'trampa' || b.tipo === 'ballesta' || b.tipo === 'foso') && b.obra <= 0).reduce((a, b) => a + (b.tipo === 'ballesta' ? 20 : b.tipo === 'foso' ? 6 : 8) * b.nivel, 0);
   const ganado = E.ganaderiaDe(estado.eco).defensa;
   const reloj = estado.eco.edificios.some((b) => b.tipo === 'reloj' && b.obra <= 0) ? 100 : 0;
-  return Math.round((D.defensaCiudad(E.tierCastillo(c.nivel), torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + trampas + torresEra + ganado + IM.defensaAliados(estado.imperios, c.nivel) + reloj + E.defensaMuralla(estado.eco) + E.defensaMaravillas(estado.eco) + MV.defensaExtra(estado.eco) + defensaCapitalMia() + Math.round(SO.suma(estado.sociedad, 'defensa'))) * E.bonoAtaque(estado.eco) * AX.multPvpDefensa(estado.eco)) + D.fuerzaDe(guardia);
+  return Math.round((D.defensaCiudad(E.tierCastillo(c.nivel), torres.length, torres.reduce((a, b) => a + b.nivel, 0)) + canones + trampas + torresEra + ganado + IM.defensaAliados(estado.imperios, c.nivel) + reloj + E.defensaMuralla(estado.eco) + FC.defensa(estado.eco.tren) + E.defensaMaravillas(estado.eco) + MV.defensaExtra(estado.eco) + defensaCapitalMia() + Math.round(SO.suma(estado.sociedad, 'defensa'))) * E.bonoAtaque(estado.eco) * AX.multPvpDefensa(estado.eco)) + D.fuerzaDe(guardia);
 }
 function enviarDip(o: Jugador, acc: AccionDip) {
   red.enviar({ tipo: 'dip', para: o.id, texto: '', datos: acc });
@@ -2081,6 +2083,24 @@ function dibujarPuentes() {
 }
 const miEstacion = () => estado.eco.edificios.find((b) => b.tipo === 'estacion' && b.obra <= 0) ?? null;
 const costeTren = (d: number) => Math.max(5, Math.ceil(d / 40));
+/** v0.99.57: el tren de mercancías de la estación: elegir locomotora y enganchar/desenganchar vagones. */
+function panelTren(b: Edificio) {
+  const eco = estado.eco, era = E.eraDe(eco), t = (eco.tren = FC.normalizar(eco.tren)), lo = FC.loco(t), max = FC.maxVagones(b.nivel);
+  const p = FC.peso(t), f = FC.factorVel(t), d = FC.duracion(t), mEra = ME.valorEra('estacion', era), c = FC.cargaViaje(t, b.nivel, mEra), pm = FC.porMinuto(t, b.nivel, mEra);
+  const pct = Math.min(100, Math.round((p / lo.potencia) * 100)), col = pct >= 100 ? '#e05040' : pct >= 75 ? '#e0a030' : '#60c060';
+  const locos = FC.locosDisponibles(era).map((l) => { const tiene = t.locos!.includes(l.id), act = l.id === t.loco, ok = tiene || E.puedePagar(eco, l.coste);
+    return `<button class="bt mini${act ? ' activo' : ''}" data-acc="loco" data-v="${l.id}" ${ok ? '' : 'disabled'} title="${esc(`${l.desc} Potencia ${l.potencia} · viaje vacío ${l.t0} s`)}"><img src="${VH.spriteLoco[l.dib][0].toDataURL()}" alt="" style="height:22px;image-rendering:pixelated;vertical-align:middle"> ${l.nombre}${tiene ? '' : ` (${costeHtml(l.coste)})`}</button>`; }).join('');
+  const tren = t.vagones.map((v, i) => `<button class="bt mini" data-acc="vagon-" data-v="${i}" title="${esc(`${FC.VAGONES[v].nombre}: desengancharlo (te devuelven ${textoRec(FC.devolucion(v)) || 'nada'})`)}"><img src="${VH.spriteVagon[v][0].toDataURL()}" alt="" style="height:20px;image-rendering:pixelated;vertical-align:middle">✖</button>`).join('');
+  const nuevos = FC.vagonesDisponibles(era).map((v) => { const dv = FC.VAGONES[v], ok = t.vagones.length < max && E.puedePagar(eco, dv.coste);
+    const trae = [textoRec(dv.carga), dv.familias ? `${dv.familias} familia` : '', dv.defensa ? `+${dv.defensa} defensa` : ''].filter(Boolean).join(', ');
+    return `<button class="bt mini" data-acc="vagon+" data-v="${v}" ${ok ? '' : 'disabled'} title="${esc(`${dv.desc} Trae por viaje (nivel 1): ${trae}. Peso ${dv.peso}. Cuesta ${textoRec(dv.coste)}.`)}"><img src="${VH.spriteVagon[v][0].toDataURL()}" alt="" style="height:20px;image-rendering:pixelated;vertical-align:middle"> ＋ ${dv.nombre}</button>`; }).join('');
+  return `<h3 style="margin-top:8px;font-size:16px">🚂 Tu tren de mercancías</h3><p class="sub">Engancha vagones para que traiga más cosas en cada viaje, pero cada vagón PESA: cuanto más peso para la potencia de la locomotora, más despacio va. Si te pasas, no arranca.</p>
+<div class="dato">Locomotora: ${locos}</div>
+<div class="dato">En el andén (${t.vagones.length}/${max}): <img src="${VH.spriteLoco[lo.dib][0].toDataURL()}" alt="" style="height:22px;image-rendering:pixelated;vertical-align:middle">${tren || ' <i>sin vagones</i>'}</div>
+<div class="dato">Peso ${Math.round(p * 10) / 10} / potencia ${lo.potencia} <span style="display:inline-block;width:90px;height:8px;background:#333;vertical-align:middle;border-radius:3px"><span style="display:block;height:100%;width:${pct}%;background:${col};border-radius:3px"></span></span> · velocidad <b>${Math.round(f * 100)} %</b></div>
+<div class="dato">${isFinite(d) ? `Llega cada <b>${d} s</b> con: ${textoRec(c.rec) || 'nada'}${c.familias ? ` y ${c.familias} familia(s) que se quedan si hay casa` : ''}. Por minuto: ${textoRec(pm) || '—'}.` : '<b style="color:#e05040">¡No arranca! Lleva demasiado peso: quita vagones o pon una locomotora más fuerte.</b>'}${FC.defensa(t) ? ` · 🛡 +${FC.defensa(t)} defensa` : ''}</div>
+<div class="dato">${nuevos}</div><p class="sub">Al subir de nivel la estación caben más vagones (${FC.maxVagones(b.nivel + 1)} en el nivel ${b.nivel + 1}) y cada uno trae más.</p>`;
+}
 function panelEstacion(b: Edificio) {
   const r = estado.rey, cerca = Math.hypot(r.x - (b.x + 1), r.y - (b.y + 1)) <= 8;
   const dest = todasVecinas().map((v) => ({ v, d: Math.hypot(v.x - (b.x + 1), v.y - (b.y + 1)) })).sort((a, z) => a.d - z.d).slice(0, 10);
@@ -3521,118 +3541,40 @@ function dibujarBandidosColonias() {
 }
 /** v0.79: dirigible de carga (globo de lona con costillas de latón, barquilla de madera con cajas, hélice y caldera).
  *  (cx, cy) = punto del suelo bajo él: ahí va su sombra; el dirigible flota encima. `eter` = Era del Éter (latón y farol azul). */
+/** v0.99.57: pinta un sprite de vehículo (mira a la derecha; `izq` lo voltea) con la base en (cx, by) y k px de pantalla por píxel. */
+function pintarVeh(img: HTMLCanvasElement, cx: number, by: number, k: number, izq: boolean) {
+  const w = img.width * k, h = img.height * k;
+  if (!izq) { ctx.drawImage(img, Math.round(cx - w / 2), Math.round(by - h), Math.round(w), Math.round(h)); return; }
+  ctx.save(); ctx.translate(Math.round(cx), 0); ctx.scale(-1, 1); ctx.drawImage(img, Math.round(-w / 2), Math.round(by - h), Math.round(w), Math.round(h)); ctx.restore();
+}
+/** Humo desde un punto del sprite (en sus píxeles). */
+function humoVeh(img: HTMLCanvasElement, p: [number, number] | null | undefined, cx: number, by: number, k: number, izq: boolean, semilla: number, color = '#f4f1ea') {
+  if (!p) return;
+  const dx = (p[0] - img.width / 2) * k;
+  humo(cx + (izq ? -dx : dx), by - (img.height - p[1]) * k, k, semilla, color);
+}
+const fotograma = (id: number, ms = 180) => Math.floor(performance.now() / ms + id) % 2;
 function dibujarDirigible(cx: number, cy: number, q: number, izq: boolean, id: number, eter: boolean) {
-  const ahora = performance.now(), sube = Math.sin(ahora / 600 + id) * 1.2, oy = cy - 26 * q + sube * q, ox = cx - 16 * q;
+  const k = (q * 32) / 44, sube = Math.sin(performance.now() / 600 + id) * 1.2 * k;
   ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(cx, cy, 12 * q, 3 * q, 0, 0, Math.PI * 2); ctx.fill(); // sombra en el suelo
-  const R = (dx: number, dy: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(ox + (izq ? 32 - dx - w : dx) * q, oy + dy * q, w * q, h * q); };
-  const lona = eter ? '#c8962c' : '#d8ccb0', sombra = eter ? '#8a6018' : '#a89878', costilla = eter ? '#f2d250' : '#b8862c';
-  // globo: filas de píxeles en forma de huso
-  const filas = [[6, 20], [3, 26], [1, 30], [0, 32], [0, 32], [1, 30], [3, 26], [6, 20]];
-  filas.forEach(([x, w], j) => R(x, j - 10, w, 1, j >= 5 ? sombra : lona));
-  for (const x of [8, 14, 20, 26]) R(x, -9, 1, 7, costilla); // costillas
-  R(1, -12, 3, 3, sombra); R(0, -6, 3, 3, sombra); // timones de cola (detrás: la proa mira hacia donde va)
-  // cuerdas y barquilla
-  R(10, -2, 1, 4, '#3a2a1a'); R(23, -2, 1, 4, '#3a2a1a');
-  R(7, 2, 18, 5, '#6a4424'); R(7, 2, 18, 1, '#a06a3a'); R(12, 3, 3, 3, '#c8a060'); R(16, 3, 3, 3, '#b07a44'); R(20, 3, 3, 3, '#c8a060'); // cajas
-  R(8, 3, 3, 3, '#3a3c42'); R(9, 0, 1, 3, '#2a2c32'); // caldera y chimenea
-  if (eter) R(25, 3, 1, 2, '#5fc8f0'); // farol de éter en la proa
-  const h = Math.floor(ahora / 80 + id) % 2; // hélice, detrás
-  R(5, 3 + h, 1, 3 - h, '#2a2c32'); R(6, 4, 1, 1, '#8a8072');
-  humo(ox + (izq ? 32 - 9.5 : 9.5) * q, oy - 1 * q, q * 16 / TS, id * 3 + 4, '#f4f1ea');
+  const img = VH.spriteDirigible[eter ? 1 : 0][fotograma(id, 80)], by = cy - 14 * q + sube;
+  pintarVeh(img, cx, by, k, izq);
+  humoVeh(img, [12, 18], cx, by, k, izq, id * 3 + 4);
 }
-/** v0.78: vehículo de carga del convoy (24×~16 «píxeles» de q, base en (cx, by)). `mineral` = vuelve cargado a la capital. */
+/** v0.78: vehículo de carga del convoy (base en (cx, by)). `mineral` = vuelve cargado a la capital. v0.99.57: sprites nuevos. */
 function dibujarCarga(cx: number, by: number, q: number, ie: number, izq: boolean, id: number, mineral: boolean) {
-  const ox = cx - 13 * q, R = (dx: number, dy: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(ox + (izq ? 26 - dx - w : dx) * q, by + dy * q, w * q, h * q); };
-  const paso = Math.floor(performance.now() / 180 + id) % 2;
-  const ruedas = (xs: number[]) => { for (const x of xs) { R(x, -3, 3, 3, '#2a1a10'); R(x + 1, -2, 1, 1, '#8a8072'); } };
-  const carga = (x: number, w: number, y: number) => { // montón de mineral o sacos de grano y troncos
-    if (mineral) { R(x, y - 3, w, 3, '#6a6460'); R(x + 1, y - 4, w - 3, 1, '#8a8480'); R(x + 2, y - 3, 1, 1, '#c8902c'); R(x + w - 3, y - 2, 1, 1, '#b0b8c0'); }
-    else { R(x, y - 3, 3, 3, '#d8c08a'); R(x + 3, y - 3, 3, 3, '#c8b07a'); R(x + 6, y - 2, w - 6, 2, '#8a5a30'); R(x + 6, y - 3, w - 6, 1, '#b07a44'); }
-  };
-  if (ie === 0) { // carro de lagartos
-    R(17, -5, 7, 3, '#5a9a3a'); R(23, -6, 3, 3, '#6fb04a'); R(25, -6, 1, 1, '#1a1a10'); R(14, -4, 3, 1, '#4a8a2a');
-    R(18 + paso, -2, 1, 2, '#3a6a2a'); R(22 - paso, -2, 1, 2, '#3a6a2a'); R(18, -6, 5, 1, '#8ac860');
-    R(0, -7, 13, 4, '#7a4a24'); R(0, -7, 13, 1, '#a06a3a'); carga(1, 11, -7); ruedas([2, 9]);
-  } else if (ie === 1) { // carromato de caballos (toldo)
-    R(18, -7, 6, 4, '#7a4a28'); R(23, -10, 2, 4, '#7a4a28'); R(24, -10, 2, 2, '#6a3a1e'); R(22, -10, 1, 3, '#2a1a10');
-    R(19 + paso, -3, 1, 3, '#5a3418'); R(23 - paso, -3, 1, 3, '#5a3418');
-    R(0, -7, 16, 4, '#6a4424'); R(1, -14, 14, 7, '#e8dcc0'); R(1, -14, 14, 1, '#c8b896'); for (let x = 3; x < 15; x += 4) R(x, -13, 1, 6, '#c8b896');
-    if (mineral) R(13, -9, 3, 2, '#6a6460'); ruedas([1, 11]);
-  } else if (ie === 2) { // tractor de vapor con remolque
-    R(15, -11, 9, 7, '#3a3c42'); R(16, -10, 6, 3, '#5a5e6a'); R(22, -17, 2, 6, '#2a2c32'); R(21, -18, 4, 1, '#3a3c42'); R(15, -13, 4, 2, '#6a4424');
-    R(17, -5, 5, 5, '#2a1a10'); R(18, -4, 3, 3, '#8a8072'); R(23, -3, 3, 3, '#2a1a10');
-    R(0, -7, 13, 4, '#5a4a3a'); R(13, -5, 2, 1, '#2a2c32'); carga(1, 11, -7); ruedas([2, 9]);
-    humo(ox + (izq ? 26 - 23 : 23) * q, by - 18 * q, q * 16 / TS, id * 5 + 2, '#f4f1ea');
-  } else { // tren minero de vapor / de latón y éter
-    const base = ie === 3 ? '#2a2c32' : '#c8962c', det = ie === 3 ? '#a8322a' : '#d8b040';
-    R(14, -12, 11, 9, base); R(14, -12, 11, 1, det); R(14, -16, 4, 4, base); R(15, -15, 2, 2, '#f0e0a0'); R(22, -18, 2, 6, '#2a2c32'); R(21, -19, 4, 1, '#3a3c42');
-    if (ie === 4) { R(25, -10, 1, 3, '#5fc8f0'); R(18, -8, 2, 2, '#7a5418'); }
-    R(0, -8, 13, 5, ie === 3 ? '#5a4a3a' : '#a87a30'); R(0, -8, 13, 1, det); R(13, -5, 1, 1, '#2a2c32'); carga(1, 11, -8); ruedas([1, 8, 15, 21]);
-    humo(ox + (izq ? 26 - 23 : 23) * q, by - 19 * q, q * 16 / TS, id * 5 + 3, '#f4f1ea');
-  }
+  const k = q / ESCALA_VEHICULO, img = VH.spriteCarga[Math.max(0, Math.min(4, ie))][mineral ? 1 : 0][fotograma(id)];
+  pintarVeh(img, cx, by, k, izq);
+  humoVeh(img, VH.HUMO_CARGA[ie], cx, by, k, izq, id * 5 + 2);
 }
-/** Un vehículo de línea mirando a la derecha (o espejado): 24×~16 «píxeles» de q, con la base en (cx, by). */
+/** Un vehículo de línea (dib 0-9 de modelos.ts) con la base en (cx, by) y el banderín del color de su línea. v0.99.57: sprites nuevos. */
 function dibujarVehiculo(cx: number, by: number, q: number, ie: number, izq: boolean, id: number, color = '#d8432e') {
-  const ox = cx - 12 * q, R = (dx: number, dy: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(ox + (izq ? 24 - dx - w : dx) * q, by + dy * q, w * q, h * q); };
-  R(1, -19, 1, 6, '#3a2a1a'); R(2, -19, 4, 3, color); // v0.76: banderín con el color de su línea
-  const paso = Math.floor(performance.now() / 180 + id) % 2;
-  const ruedas = (xs: number[]) => { for (const x of xs) { R(x, -3, 3, 3, '#2a1a10'); R(x + 1, -2, 1, 1, '#8a8072'); } };
-  if (ie >= 5) { dibujarVehiculoModelo(R, ruedas, paso, ie, ox, by, q, izq, id); return; } // v0.99.54: otros modelos
-  if (ie === 0) { // carreta tirada por un lagarto
-    R(15, -5, 7, 3, '#5a9a3a'); R(21, -6, 3, 3, '#6fb04a'); R(23, -6, 1, 1, '#1a1a10'); R(12, -4, 3, 1, '#4a8a2a');
-    R(16 + paso, -2, 1, 2, '#3a6a2a'); R(20 - paso, -2, 1, 2, '#3a6a2a'); R(16, -6, 5, 1, '#8ac860');
-    R(0, -8, 12, 5, '#8a5a30'); R(0, -8, 12, 1, '#b07a44'); ruedas([2, 8]);
-    R(3, -11, 2, 3, '#e0b080'); R(7, -11, 2, 3, '#c89060'); R(3, -12, 2, 1, '#5a3a1e');
-  } else if (ie === 1) { // diligencia de caballos
-    R(16, -7, 6, 4, '#7a4a28'); R(21, -10, 2, 4, '#7a4a28'); R(22, -10, 2, 2, '#6a3a1e'); R(20, -10, 1, 3, '#2a1a10');
-    R(17 + paso, -3, 1, 3, '#5a3418'); R(21 - paso, -3, 1, 3, '#5a3418'); R(15, -6, 1, 1, '#2a1a10');
-    R(0, -13, 14, 10, '#9a2a22'); R(0, -14, 14, 1, '#3a2418'); R(2, -11, 4, 3, '#f0d890'); R(8, -11, 4, 3, '#f0d890'); R(0, -5, 14, 1, '#d8b040'); ruedas([1, 10]);
-  } else { // vapor: ómnibus, tranvía, tranvía de latón
-    const largo = ie === 2 ? 22 : 25, base = ['#3a6a4a', '#a8322a', '#c8962c'][ie - 2], alto = ['#2a4a34', '#e8dcc0', '#d8b040'][ie - 2];
-    R(0, -12, largo, 9, base); R(0, -13, largo, 1, '#2a1a10'); R(0, -12, largo, 3, alto);
-    for (let x = 2; x < largo - 6; x += 4) R(x, -11, 3, 2, '#f0e0a0');
-    R(0, -5, largo, 1, ie === 4 ? '#c87a3a' : '#d8b040');
-    R(largo - 5, -18, 3, 6, '#2a2c32'); R(largo - 6, -19, 5, 1, '#3a3c42'); // chimenea
-    if (ie === 4) { R(largo - 1, -9, 2, 3, '#5fc8f0'); R(4, -7, 3, 3, '#7a5418'); R(5, -6, 1, 1, '#f2d250'); } // farol de éter y engranaje
-    ruedas(ie === 2 ? [2, 16] : [2, 9, 19]);
-    humo(ox + (izq ? 24 - largo + 3.5 : largo - 3.5) * q, by - 19 * q, q * 16 / TS, id * 7 + 1, '#f4f1ea');
-  }
-}
-
-/** v0.99.54: los modelos alternativos de cada era (modelos.ts, dib 5-9). */
-function dibujarVehiculoModelo(R: (dx: number, dy: number, w: number, h: number, c: string) => void, ruedas: (xs: number[]) => void, paso: number, ie: number, ox: number, by: number, q: number, izq: boolean, id: number) {
-  const lagarto = (x: number) => { R(x, -5, 7, 3, '#5a9a3a'); R(x + 6, -6, 3, 3, '#6fb04a'); R(x + 8, -6, 1, 1, '#1a1a10'); R(x + 1 + paso, -2, 1, 2, '#3a6a2a'); R(x + 5 - paso, -2, 1, 2, '#3a6a2a'); R(x + 1, -6, 5, 1, '#8ac860'); };
-  const caballo = (x: number) => { R(x, -7, 5, 4, '#a8643a'); R(x + 4, -10, 2, 4, '#a8643a'); R(x + 5, -10, 2, 2, '#8a4a28'); R(x + 3, -10, 1, 3, '#2a1a10'); R(x + 1 + paso, -3, 1, 3, '#5a3418'); R(x + 4 - paso, -3, 1, 3, '#5a3418'); };
-  if (ie === 5) { // carro largo: dos lagartos y un toldo de lona
-    lagarto(17); lagarto(10); R(9, -4, 2, 1, '#4a8a2a');
-    R(-6, -8, 16, 5, '#7a4a28'); R(-6, -8, 16, 1, '#a87040'); R(-5, -15, 14, 7, '#e8dcb8'); R(-5, -15, 14, 1, '#c8b890');
-    for (const x of [-2, 2, 6]) R(x, -15, 1, 7, '#c8b890');
-    ruedas([-4, 1, 6]);
-  } else if (ie === 6) { // diligencia de postas: pequeña, dos caballos al galope
-    caballo(18); caballo(12); R(10, -6, 2, 1, '#2a1a10');
-    R(0, -12, 10, 9, '#2a4a8a'); R(0, -13, 10, 1, '#20180f'); R(2, -10, 3, 3, '#f0d890'); R(0, -5, 10, 1, '#d8b040');
-    R(1, -15, 6, 2, '#8a5a30'); R(2, -16, 3, 1, '#c8502a'); // fardos de correo
-    ruedas([0, 7]);
-  } else if (ie === 7) { // ómnibus de dos pisos con escalera y viajeros arriba
-    R(0, -12, 24, 9, '#2a6a8a'); R(0, -12, 24, 2, '#e8dcc0'); R(0, -20, 22, 8, '#2a6a8a'); R(0, -21, 22, 1, '#20180f');
-    for (let x = 2; x < 20; x += 4) { R(x, -10, 3, 2, '#f0e0a0'); R(x, -18, 3, 2, '#f0e0a0'); }
-    for (const x of [3, 9, 15]) { R(x, -23, 2, 2, '#e0b080'); R(x, -24, 2, 1, '#5a3a1e'); }
-    R(0, -21, 22, 1, '#d8b040'); R(-1, -20, 1, 17, '#5a4a30'); R(0, -5, 24, 1, '#d8b040');
-    R(21, -19, 3, 6, '#2a2c32'); ruedas([2, 18]);
-    humo(ox + (izq ? 24 - 22.5 : 22.5) * q, by - 19 * q, q * 16 / TS, id * 7 + 1, '#f4f1ea');
-  } else if (ie === 8) { // autobús de carbón: morro redondo y radiador
-    R(0, -12, 20, 9, '#c8382a'); R(19, -9, 4, 6, '#c8382a'); R(22, -8, 2, 4, '#5a5e6a'); R(23, -9, 1, 1, '#ffe08a');
-    R(0, -13, 19, 1, '#20180f'); R(0, -12, 20, 2, '#e8dcc0'); for (let x = 2; x < 17; x += 4) R(x, -10, 3, 2, '#f0e0a0');
-    R(0, -5, 23, 1, '#2a2c32'); R(1, -16, 3, 4, '#2a2c32'); ruedas([2, 16]);
-    humo(ox + (izq ? 24 - 2.5 : 2.5) * q, by - 16 * q, q * 16 / TS, id * 7 + 1, '#9a9690');
-  } else { // aerobús de éter: flota con globo y hélice
-    const f = Math.sin(performance.now() / 400 + id) > 0 ? 1 : 0, y = -6 - f;
-    ctx.globalAlpha = 0.35; R(2, -2, 20, 1, '#5fc8f0'); ctx.globalAlpha = 1;
-    R(-1, y - 18, 26, 6, '#d8b040'); R(0, y - 19, 24, 1, '#f2d250'); R(0, y - 13, 24, 1, '#8a6a20'); // globo
-    for (const x of [3, 20]) R(x, y - 12, 1, 3, '#5a4a30');
-    R(1, y - 9, 22, 7, '#8a5a2a'); R(1, y - 9, 22, 1, '#c87a3a'); for (let x = 3; x < 20; x += 4) R(x, y - 7, 3, 2, '#5fc8f0');
-    R(23, y - 7, 1, 3, '#20180f'); R(24, y - 8 + paso * 2, 1, 3, '#c8c0b0'); R(-1, y - 6, 2, 2, '#5fc8f0');
-  }
+  const k = q / ESCALA_VEHICULO, img = VH.spriteLinea[Math.max(0, Math.min(9, ie))][fotograma(id)];
+  pintarVeh(img, cx, by, k, izq);
+  const bx = cx + (izq ? 21 : -21) * k, top = by - img.height * k; // banderín en la trasera
+  ctx.fillStyle = '#3a2a1a'; ctx.fillRect(Math.round(bx), Math.round(top - 3 * k), Math.max(1, Math.round(k)), Math.round(8 * k));
+  ctx.fillStyle = color; ctx.fillRect(Math.round(izq ? bx - 4 * k + k : bx + k), Math.round(top - 3 * k), Math.round(4 * k), Math.round(3 * k));
+  humoVeh(img, VH.HUMO_LINEA[ie], cx, by, k, izq, id * 7 + 1);
 }
 
 /** v0.68: muros a tramos. Cada era su aspecto (empalizada, piedra, contrafuertes, ladrillo y hierro, latón de vapor), que
@@ -3774,7 +3716,7 @@ function jugoCombate(antes: Map<number, Unidad>, reyAntes: number, delRey = fals
   let bajas = 0;
   for (const [id, a] of antes) {
     if (vivos.has(id)) continue;
-    if (a.fuera) continue; // v0.99.8: no murió: saqueó y huyó, o aterrizó su transporte
+    if (a.fuera || C.salieron.has(id)) continue; // v0.99.8: no murió: saqueó y huyó, o aterrizó su transporte (v0.99.57: no cuenta para la racha)
     if (a.var !== undefined && a.bando === 'horda') vencidoDeClan(a);
     if (a.nocturno && a.bando === 'horda' && (NC.ORDEN_NOC as string[]).includes(a.tipo)) { const ab = (estado.noche.abatidos ??= []); if (!ab.includes(a.tipo)) { ab.push(a.tipo); bestiarioCache = null; avisar(`📖 Primera vez que abates ${NC.NOCTURNOS[a.tipo as NC.TipoNoc].nombre.toLowerCase()} (${ab.length}/${NC.ORDEN_NOC.length} criaturas de la noche).`, 'bien'); } }
     if (!visto(a.x, a.y)) continue;
@@ -3788,6 +3730,7 @@ function jugoCombate(antes: Map<number, Unidad>, reyAntes: number, delRey = fals
       if (n === 3 || n === 6 || n === 10 || n === 20) { A.tintineo('subir', 0.8 + n * 0.02); JG.sacudir(0.25); avisar(`🔥 ¡Racha de ${n} bajas! La experiencia se multiplica ×${m} mientras sigas encadenando.`, 'bien'); }
     }
   }
+  C.salieron.clear();
   if (golpeado) { JG.paron(bajas ? 0.09 : 0.05); JG.sacudir(bajas ? 0.32 : 0.16); }
   else if (bajas) JG.sacudir(0.12);
   const dr = reyAntes - estado.mil.rey.vida;
@@ -4669,9 +4612,9 @@ function actualizarCaravanas(dt: number) {
   if (!estado.ciudad) return;
   TR.despachar(estado.transporte, dt, destinoCaravana, TR.CADA_CARAVANA, velCaravanas());
   // v0.51: barcos mercantes al puerto y trenes de mercancías a la estación
-  for (const l of MC.actualizarMercantes(estado.eco.edificios, dt, M.tipoEn, (id) => estado.transporte.envios.some((v) => v.ed === id), E.eraDe(estado.eco), estado.eco.modelos)) {
-    const v = TR.enviar(estado.transporte, l.medio === 'barco' ? 'un barco mercante' : 'un tren de mercancías', l.desde, l.hasta, { oro: l.oro }, l.medio === 'barco' ? 4 : 9);
-    v.medio = l.medio; v.ed = l.ed.id; v.dib = l.dib;
+  for (const l of MC.actualizarMercantes(estado.eco.edificios, dt, M.tipoEn, (id) => estado.transporte.envios.some((v) => v.ed === id), E.eraDe(estado.eco), estado.eco.modelos, estado.eco.tren)) {
+    const v = TR.enviar(estado.transporte, l.medio === 'barco' ? 'un barco mercante' : 'un tren de mercancías', l.desde, l.hasta, l.carga ?? { oro: l.oro }, l.medio === 'barco' ? 4 : 9 * Math.max(0.25, l.vel ?? 1));
+    v.medio = l.medio; v.ed = l.ed.id; v.dib = l.dib; v.vagones = l.vagones; v.familias = l.familias;
   }
   const cap = E.capacidad(estado.eco, estado.ciudad);
   for (const v of TR.avanzar(estado.transporte, dt)) {
@@ -4682,76 +4625,50 @@ function actualizarCaravanas(dt: number) {
       const cabe = r === 'oro' ? q : Math.max(0, Math.min(q, cap - estado.eco.rec[r]));
       estado.eco.rec[r] += cabe; perdido += q - cabe;
     }
+    if (v.familias && estado.ciudad && estado.eco.poblacion + 4 * v.familias <= E.vivienda(estado.eco, estado.ciudad)) { estado.eco.poblacion += 4 * v.familias; avisar(`🚂 Bajan del tren ${v.familias} familia(s) que se quedan a vivir.`, 'bien'); } // v0.99.57
     if (v.medio) { if (cam.s >= 2 && Math.hypot(v.hasta.x - cam.x, v.hasta.y - cam.y) < 40) avisar(`${v.medio === 'barco' ? '⛵ Atraca' : '🚂 Llega'} ${v.de}: ${textoRec(v.carga)}.`, 'bien'); continue; }
     avisar(`🐪 Llega la caravana de ${v.de}: ${textoRec(v.carga)}${perdido > 0 ? ` (no cabían ${Math.round(perdido)} en el almacén)` : ''}.`, 'bien');
   }
 }
 /** v0.45: dibujo de una caravana (animal de carga con fardos). */
+/** v0.99.57: vía de tren (traviesas y dos raíles) desde lejos hasta la estación. */
+function dibujarVia(b: Edificio) {
+  const d = MC.salidaTren(b), [ax, ay] = aPantalla(cam, d.x, d.y), [bx, by] = aPantalla(cam, b.x + 1, b.y + 1.5);
+  const L = Math.hypot(bx - ax, by - ay); if (L < 1) return;
+  const ux = (bx - ax) / L, uy = (by - ay) / L, nx = -uy, ny = ux, k = Math.max(1, cam.s / TS) * 0.5, sep = 7 * k;
+  const tc = (cam.W / 2 - ax) * ux + (cam.H / 2 - ay) * uy, ini = Math.max(0, tc - cam.W), fin = Math.min(L, tc + cam.W); if (fin <= ini) return;
+  ctx.strokeStyle = '#5a3c22'; ctx.lineWidth = Math.max(1, 2 * k);
+  ctx.beginPath();
+  for (let t = Math.ceil(ini / sep) * sep; t <= fin; t += sep) { const x = ax + ux * t, y = ay + uy * t; ctx.moveTo(x - nx * 6 * k, y - ny * 6 * k); ctx.lineTo(x + nx * 6 * k, y + ny * 6 * k); }
+  ctx.stroke();
+  ctx.strokeStyle = '#8a8f98'; ctx.lineWidth = Math.max(1, 1.2 * k);
+  ctx.beginPath();
+  for (const o of [-4, 4]) { ctx.moveTo(ax + ux * ini + nx * o * k, ay + uy * ini + ny * o * k); ctx.lineTo(ax + ux * fin + nx * o * k, ay + uy * fin + ny * o * k); }
+  ctx.stroke();
+}
 function dibujarEnvio(v: TR.Envio) {
   const p = TR.posicion(v), [sx, sy] = aPantalla(cam, p.x, p.y);
-  if (sx < -30 || sy < -30 || sx > cam.W + 30 || sy > cam.H + 30) return;
-  const k = Math.max(1, cam.s / TS) * 0.9, izq = v.hasta.x < v.desde.x, pasoA = Math.floor(performance.now() / 200 + v.id) % 2;
-  const R2 = (c: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + (izq ? -x - w : x) * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); };
+  if (sx < -200 || sy < -60 || sx > cam.W + 200 || sy > cam.H + 60) return;
+  const base = Math.max(1, cam.s / TS), kk = base * 0.5, izq = v.hasta.x < v.desde.x;
   if (!v.medio && TC.tiene(estado.eco, 'dirigibles')) { dibujarDirigible(sx, sy, Math.max(1, cam.s / TS) * 0.75, izq, v.id, E.eraDe(estado.eco) >= 5); return; } // v0.79
-  if (v.medio === 'barco') { dibujarBarcoMercante(R2, v.dib ?? 0, v.id); return; } // v0.51 / v0.99.54: un dibujo por modelo
-  if (v.medio === 'tren') { dibujarTrenMercante(R2, v.dib ?? 0, v.id); return; }
-  ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(sx, sy, 8 * k, 2 * k, 0, 0, Math.PI * 2); ctx.fill();
-  R2('#20180f', -8, -12, 15, 8); R2('#c8a060', -7, -11, 13, 6); // cuerpo del saurio de carga
-  R2('#20180f', 6, -16, 5, 6); R2('#c8a060', 7, -15, 3, 4); R2('#20180f', 9, -14, 1, 1); // cabeza
-  R2('#20180f', -6, -5, 2, 5 - pasoA); R2('#20180f', 3, -5, 2, 4 + pasoA); // patas
-  R2('#20180f', -7, -19, 12, 8); R2('#8a5a2a', -6, -18, 5, 6); R2('#b8322e', -1, -18, 5, 6); R2('#f2c230', -5, -16, 3, 1); // fardos
-}
-type R2 = (c: string, x: number, y: number, w: number, h: number) => void;
-/** v0.99.54: barcos mercantes por modelo: coca, carabela, galeón, vapor de ruedas, carguero de hélice y nave de éter. */
-function dibujarBarcoMercante(R2: R2, dib: number, id: number) {
-  const t = performance.now(), ola = Math.sin(t / 300 + id) > 0 ? 1 : 0;
-  const casco = (x: number, w: number, c: string, borde = '#c8901c') => { R2('rgba(255,255,255,0.5)', x - 1, -1, w + 2, 1); R2('#20180f', x, -6 + ola, w, 6); R2(c, x + 1, -5 + ola, w - 2, 4); R2(borde, x + 1, -5 + ola, w - 2, 1); };
-  const vela = (x: number, alto: number, w: number, c = '#f4efe0', franja = '#d8432e') => { R2('#20180f', x, -6 - alto + ola, 1, alto); R2('#20180f', x - w / 2 - 1, -4 - alto + ola, w + 2, alto - 5); R2(c, x - w / 2, -3 - alto + ola, w, alto - 7); R2(franja, x - w / 2, -alto + 1 + ola, w, 2); };
-  if (dib === 1) { casco(-10, 20, '#a8743a'); vela(-4, 16, 8); vela(4, 19, 10, '#f4efe0', '#3a8ad8'); return; } // carabela
-  if (dib === 2) { // galeón: tres palos y castillo de popa
-    casco(-16, 32, '#6a3a1a'); R2('#20180f', -16, -10 + ola, 9, 5); R2('#8a5a2a', -15, -9 + ola, 7, 3); R2('#f2c230', -13, -8 + ola, 1, 1); R2('#f2c230', -10, -8 + ola, 1, 1);
-    vela(-6, 20, 10); vela(3, 24, 12); vela(11, 17, 8); R2('#d8432e', 3, -32 + ola, 4, 2); return;
+  const sombra = (w: number) => { ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(sx, sy, w * kk, 3 * kk, 0, 0, Math.PI * 2); ctx.fill(); };
+  if (v.medio === 'barco') { // v0.99.57: sprites nuevos (la línea de flotación, en la y 38 del dibujo)
+    const d = Math.max(0, Math.min(5, v.dib ?? 0)), img = VH.spriteBarco[d][fotograma(v.id, 400)], by = sy + 6 * kk + (d === 5 ? -3 * kk : 0);
+    pintarVeh(img, sx, by, kk, izq); humoVeh(img, VH.HUMO_BARCO[d], sx, by, kk, izq, v.id * 7 + 1); return;
   }
-  if (dib === 3) { // vapor de ruedas
-    casco(-14, 28, '#3a3a42', '#e8dcc0'); R2('#20180f', -8, -12 + ola, 16, 7); R2('#e8dcc0', -7, -11 + ola, 14, 5); for (const x of [-5, -1, 3]) R2('#5fa8d8', x, -10 + ola, 2, 2);
-    R2('#20180f', 1, -22 + ola, 4, 10); R2('#c8382a', 2, -21 + ola, 2, 3); R2('#20180f', -4, -11 + ola, 9, 9); R2('#8a5a2a', -3, -10 + ola, 7, 7);
-    const g = Math.floor(t / 150) % 2; R2('#20180f', -1 + g, -10 + ola, 1, 7); R2('#20180f', -3, -7 + ola - g, 7, 1); // rueda de paletas
-    R2('rgba(240,240,240,0.7)', 2, -26 + ola, 3, 3); return;
+  if (v.medio === 'tren') { // v0.99.57: locomotora + los vagones enganchados, en fila detrás
+    const [ax, ay] = aPantalla(cam, v.desde.x, v.desde.y), [bx, by2] = aPantalla(cam, v.hasta.x, v.hasta.y), L = Math.hypot(bx - ax, by2 - ay) || 1, ux = (bx - ax) / L, uy = (by2 - ay) / L;
+    const fr = fotograma(v.id, 140), vag = v.vagones ?? ['carga', 'carga'], loco = VH.spriteLoco[Math.max(0, Math.min(3, v.dib ?? 0))][fr];
+    const recorrido = Math.hypot(sx - ax, sy - ay); // los vagones aún no salidos de la vía no se pintan
+    for (let n = vag.length - 1; n >= 0; n--) {
+      const dd = (40 / 2 + 28 * n + 14) * kk; if (dd > recorrido + 4 * kk) continue;
+      const cx = sx - ux * dd, cy = sy - uy * dd;
+      ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(cx - 13 * kk, cy - 1 * kk, 26 * kk, 2 * kk);
+      pintarVeh(VH.spriteVagon[vag[n]][fr], cx, cy + 1 * kk, kk, izq);
+    }
+    sombra(18); pintarVeh(loco, sx, sy + 1 * kk, kk, izq); humoVeh(loco, VH.HUMO_LOCO[v.dib ?? 0], sx, sy + 1 * kk, kk, izq, v.id * 5 + 3); return;
   }
-  if (dib === 4) { // carguero de hélice con cajas
-    casco(-18, 36, '#2a3a4a', '#c8382a'); R2('#20180f', 10, -16 + ola, 8, 10); R2('#e8dcc0', 11, -15 + ola, 6, 8); R2('#5fa8d8', 12, -13 + ola, 4, 2);
-    R2('#20180f', 13, -22 + ola, 3, 6); R2('#c8382a', 13, -21 + ola, 3, 2);
-    [['#c8502a', -15], ['#3a8ad8', -9], ['#4aae4a', -3], ['#f2c230', 3]].forEach(([c, x]) => { R2('#20180f', +x, -11 + ola, 6, 5); R2(c as string, +x + 1, -10 + ola, 4, 3); });
-    R2('rgba(240,240,240,0.7)', 13, -26 + ola, 3, 3); return;
-  }
-  if (dib === 5) { // nave de éter: planea sobre el agua
-    const f = Math.sin(t / 400 + id) > 0 ? 1 : 0;
-    R2('rgba(95,200,240,0.35)', -12, -1, 24, 1); R2('#20180f', -12, -10 - f, 24, 6); R2('#b8862c', -11, -9 - f, 22, 4); R2('#d8b040', -11, -9 - f, 22, 1);
-    R2('#5fc8f0', -8, -6 - f, 3, 2); R2('#5fc8f0', 5, -6 - f, 3, 2); R2('#20180f', -1, -24 - f, 2, 14); R2('#20180f', -9, -22 - f, 16, 9); R2('#5fc8f0', -8, -21 - f, 14, 7); R2('#c8f0ff', -8, -21 - f, 14, 1);
-    R2('#20180f', 11, -12 - f, 4, 2); return;
-  }
-  casco(-11, 22, '#8a5a2a'); vela(0, 18, 12); R2('#f2c230', 4, -9 + ola, 4, 3); // coca
-}
-/** v0.99.54: trenes de mercancías por modelo: de vapor, expreso, pesado de doble locomotora y de éter. */
-function dibujarTrenMercante(R2: R2, dib: number, id: number) {
-  const loco = (x: number, c = '#3a3a42', luz = '#ffe08a', chim = '#6a727e') => { R2('#20180f', x, -12, 14, 10); R2(c, x + 1, -11, 12, 8); R2('#20180f', x + 9, -17, 4, 6); R2(chim, x + 10, -16, 2, 5); R2(luz, x + 12, -9, 2, 2); R2('#20180f', x + 1, -15, 6, 4); R2('#f0e0a0', x + 2, -14, 3, 2); };
-  const vagon = (x: number, w: number, c: string, carga?: string) => { R2('#20180f', x, -10, w, 8); R2(c, x + 1, -9, w - 2, 6); if (carga) R2(carga, x + 3, -11, w - 6, 2); };
-  const ruedas = (xs: number[]) => { for (const x of xs) R2('#20180f', x, -3, 3, 3); };
-  if (dib === 1) { // expreso: aerodinámico con dos coches
-    R2('#20180f', -24, -2, 46, 2); R2('#20180f', 6, -12, 16, 10); R2('#2a5a8a', 7, -11, 14, 8); R2('#d8b040', 7, -7, 14, 1); R2('#20180f', 20, -6, 3, 4); R2('#ffe08a', 19, -10, 2, 2);
-    R2('#20180f', 12, -15, 3, 3); for (const x of [-22, -8]) { vagon(x, 13, '#2a5a8a'); for (let k = 2; k < 11; k += 3) R2('#f0e0a0', x + k, -8, 2, 2); }
-    ruedas([-20, -12, -6, 1, 9, 16]); R2('#eef2f4', 12, -19, 4, 3); return;
-  }
-  if (dib === 2) { // pesado: dos locomotoras y tres vagones de carga
-    R2('#20180f', -30, -2, 60, 2); loco(15); loco(1); vagon(-13, 13, '#5a3a1e', '#20180f'); vagon(-27, 13, '#8a5a2a', '#f2c230');
-    ruedas([-25, -17, -11, -3, 3, 11, 17, 25]); R2('#eef2f4', 24, -21, 5, 3); R2('#eef2f4', 10, -21, 5, 3); return;
-  }
-  if (dib === 3) { // de éter: latón y faroles azules
-    R2('#20180f', -18, -2, 36, 2); loco(4, '#b8862c', '#5fc8f0', '#5fc8f0'); R2('#5fc8f0', 6, -7, 6, 1);
-    vagon(-16, 18, '#7a5418', '#5fc8f0'); R2('#c8f0ff', -12, -11, 4, 1); ruedas([-13, -3, 6, 14]); return;
-  }
-  R2('#20180f', -18, -2, 36, 2); loco(4); R2('#eef2f4', 12, -21, 5, 3); vagon(-16, 18, '#8a5a2a', '#f2c230'); ruedas([-13, -3, 6, 14]); // de vapor
-  void id;
+  sombra(14); pintarVeh(VH.spriteCaravana[fotograma(v.id, 200)], sx, sy + 1 * kk, kk, izq); // caravana: saurio de carga con fardos
 }
 /** v0.99.55: al llegar a ciertos vecinos la ciudad sube de rango: fiesta, regalo del pueblo y un título nuevo. */
 function hitosCiudad() {
@@ -5204,7 +5121,8 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'taller') cuerpo += panelCuartel('taller');
     if (b.obra <= 0 && b.tipo === 'garaje') cuerpo += panelCuartel('garaje');
     if (b.obra <= 0 && b.tipo === 'puerto' && E.eraDe(estado.eco) >= 2) cuerpo += panelCuartel('puerto'); // v0.99.21: tropas de mar desde la era 2
-    if (b.obra <= 0 && (b.tipo === 'estacion' || b.tipo === 'puerto')) { const cl = b.tipo === 'puerto' ? 'barco' : 'tren', m = MO.elegido(cl, E.eraDe(eco), eco.modelos), oro = Math.round(MC.oroLlegada(cl, b.nivel) * ME.valorEra(b.tipo, E.eraDe(eco)) * m.carga); cuerpo += `<p class="sub">${cl === 'barco' ? '⛵ Barco mercante' : '🚂 Tren de mercancías'}: <b>${m.nombre}</b> — ${m.desc} Trae ${oro} oro cada ${m.cada} s.</p><div class="dato">${botonesModelo(cl)}</div>`; } // v0.99.54: modelos
+    if (b.obra <= 0 && b.tipo === 'puerto') { const m = MO.elegido('barco', E.eraDe(eco), eco.modelos), oro = Math.round(MC.oroLlegada('barco', b.nivel) * ME.valorEra(b.tipo, E.eraDe(eco)) * m.carga); cuerpo += `<p class="sub">⛵ Barco mercante: <b>${m.nombre}</b> — ${m.desc} Trae ${oro} oro cada ${m.cada} s.</p><div class="dato">${botonesModelo('barco')}</div>`; } // v0.99.54: modelos
+    if (b.obra <= 0 && b.tipo === 'estacion') cuerpo += panelTren(b); // v0.99.57: locomotora y vagones
     if (b.obra <= 0 && b.tipo === 'estacion') cuerpo += panelEstacion(b);
     if (b.obra <= 0 && b.tipo === 'biblioteca') cuerpo += panelBiblioteca() + panelTecnologia() + panelReliquias();
     if (b.obra <= 0 && b.tipo === 'casa') { // v0.71: categoría y necesidades (Kingdoms Reborn)
@@ -5245,6 +5163,15 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'cerrar': seleccionar(null); return;
     case 'trab+': case 'trab-': { if (b) { E.asignar(eco, b.id, el.dataset.acc === 'trab+' ? 1 : -1); b.tope = el.dataset.acc === 'trab+' && (b.asig ?? 0) >= E.puestos(b) ? undefined : b.asig; } break; } // v0.99: lo puesto a mano es el tope del reparto automático
     case 'prio': { const p = +el.dataset.p!; if (b) b.prioridad = p === OB.PRIO_NORMAL ? undefined : p; else if (c.mejora) c.mejora.prioridad = p === OB.PRIO_NORMAL ? undefined : p; break; } // v0.70
+    case 'loco': { const t = (eco.tren = FC.normalizar(eco.tren)), l = FC.LOCOS.find((x) => x.id === el.dataset.v); if (!l) break; // v0.99.57
+      if (!t.locos!.includes(l.id)) { if (!E.pagar(eco, l.coste)) { avisar('Te faltan recursos para esa locomotora.', 'mal'); break; } t.locos!.push(l.id); avisar(`🚂 Has comprado la locomotora ${l.nombre}.`, 'bien'); }
+      t.loco = l.id; A.sonar('menu-abrir'); firmaPanel = ''; break; }
+    case 'vagon+': { const t = (eco.tren = FC.normalizar(eco.tren)), v = el.dataset.v as FC.TipoVagon, dv = FC.VAGONES[v]; if (!dv || !b) break;
+      if (t.vagones.length >= FC.maxVagones(b.nivel)) { avisar('No caben más vagones en el andén: sube de nivel la estación.', 'mal'); break; }
+      if (!E.pagar(eco, dv.coste)) { avisar('Te faltan recursos para ese vagón.', 'mal'); break; }
+      t.vagones.push(v); if (!FC.arranca(t)) avisar('⚠ Con ese vagón el tren ya no arranca: quita alguno o cambia de locomotora.', 'mal'); A.sonar('construir'); firmaPanel = ''; break; }
+    case 'vagon-': { const t = (eco.tren = FC.normalizar(eco.tren)), i = +el.dataset.v!, v = t.vagones[i]; if (!v) break;
+      t.vagones.splice(i, 1); for (const [r, q] of Object.entries(FC.devolucion(v)) as [Recurso, number][]) eco.rec[r] += q; firmaPanel = ''; break; }
     case 'repartir': { E.repartirAuto(eco); break; }
     case 'colonos': { if (b) { const n = el.dataset.n === 'justos' ? COL.colonosJustos(eco.colonias![b.id], E.puestosColonia(eco, b.id), E.plazasColonia(eco, b.id)) : +el.dataset.n!; const q = E.moverColonos(eco, b.id, n); if (!q && n > 0) avisar('No caben más colonos (construye casas en la colonia) o no te quedan ciudadanos.'); } break; } // v0.78
     case 'exp-s': { expSold = Math.max(EX.MIN_TROPAS, Math.min(30, expSold + +el.dataset.d!)); firmaPanel = ''; break; } // v0.80
@@ -5791,6 +5718,7 @@ function dibujar() {
   for (const v of ajenas) territorioAjeno(v);
   for (const d of imperiosConocidos()) if (visto(IM.capital(d).x, IM.capital(d).y)) territorioImperio(d);
   influenciaVista();
+  if (s >= 2) for (const b of estado.eco.edificios) if (b.tipo === 'estacion' && b.obra <= 0) dibujarVia(b); // v0.99.57: la vía del tren
   // objetos ordenados por su base (los de abajo tapan a los de arriba)
   const objs: { y: number; f: () => void }[] = [];
   for (const v of ajenas) {
@@ -9325,7 +9253,7 @@ async function iniciar() {
   crearTodo();
   crearCastillos();
   crearEdificios();
-  crearUnidades();
+  crearUnidades(); VH.crearVehiculos(); // v0.99.57
   crearFauna();
   crearFlora();
   iconosAcciones();
@@ -9382,7 +9310,7 @@ async function iniciar() {
     alianza: () => refrescarAlianzas().then(refrescarChatAlianza).then(() => ({ alianzas, miembros, invitaciones, chat: chatAl })),
   }, enPantalla: (x: number, y: number) => aPantalla(cam, x, y).map((v) => v / dpr), ponerCamino: (x: number, y: number) => ponerCamino(x, y), vial: () => { firmaVial = ''; actualizarVial(0); return analisisVial; }, ciudadanos: () => ciudadanos.length, talado: (x: number, y: number) => M.esTocon(x, y),
   truco: (a: string) => truco(a), esAdmin, probarCodigoAdmin, abrirTrucos,
-  avanzarEra: () => E.avanzarEra(estado.eco, estado.ciudad!), abrirReinos, asaltar: (i = 0) => asaltar(red.lista()[i]), miFuerza, miDefensa,
+  sel: (id: number | null) => seleccionar(id), avanzarEra: () => E.avanzarEra(estado.eco, estado.ciudad!), abrirReinos, asaltar: (i = 0) => asaltar(red.lista()[i]), miFuerza, miDefensa,
   estacion: (e: CL.Estacion | null) => { climaForzado.estacion = e ?? undefined; climaT = 0; },
   ver: (x: number, y: number, s: number, modo: 'rey' | 'aerea' = 'aerea') => { cambiarModo(modo); cam.x = x; cam.y = y; cam.s = zoomObjetivo = s; },
   fundar: async (nombre: string) => { await abrirFundar(); $<HTMLInputElement>('nombre-ciudad').value = nombre; await confirmarFundar(); return !!estado.ciudad; },

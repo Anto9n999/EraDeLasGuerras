@@ -25,7 +25,6 @@ describe('modelos de transporte (v0.99.54)', () => {
     const rap = MO.BARCO.find((m) => m.id === 'carabela')!, pes = MO.BARCO.find((m) => m.id === 'galeon')!;
     expect(rap.cada).toBeLessThan(180); expect(rap.carga).toBeLessThan(1);
     expect(pes.cada).toBeGreaterThan(180); expect(pes.carga).toBeGreaterThan(1);
-    expect(MO.disponibles('tren', 4).length).toBe(3);
   });
   it('el mantenimiento depende del modelo', () => {
     const e = { lineas: [[1, 2, 3, 4]], era: 5, modelos: { linea: 'aerobus' } } as never;
