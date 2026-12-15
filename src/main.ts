@@ -14,7 +14,8 @@ import { LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H, ESCALA_BESTIA,
 import { T } from './mundo/mundo';
 await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de calcular el punto de inicio
 const INICIO = M.inicio();
-import { crearTodo, rey as spritesRey, reyPiel, PIELES_REY, TS, habitante, NUM_HABITANTES } from './render/sprites';
+import { crearTodo, rey as spritesRey, reyPiel, reyPersonal, PIELES_REY, TS, habitante, NUM_HABITANTES, lienzo } from './render/sprites';
+import * as BS from './juego/blason';
 import { crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H, BOCA_VAPOR } from './render/edificios';
 import { generarVista, vista, dibujarMapa, aPantalla, stats, invalidar, ponerEstacion as ponerEstacionMapa, type Camara } from './render/mapa';
 import * as E from './juego/economia';
@@ -1298,7 +1299,7 @@ function miCiudadPublica(): N.MiCiudad | null {
   return {
     nombre: c.nombre, x: c.x, y: c.y, nivel: c.nivel, radio: c.radio, edificios: eco.edificios.filter((b) => b.obra <= 0 || b.nivel > 1).map((b) => ({ t: b.tipo, x: b.x, y: b.y, n: b.nivel })),
     // v0.19: lo que ven los demás para la clasificación y para asaltarte sin conexión (recursos redondeados a decenas)
-    puntos: misPuntos(), defensa: miDefensa(), era: E.eraDe(eco),
+    puntos: misPuntos(), defensa: miDefensa(), era: E.eraDe(eco), bandera: miBandera(),
     riqueza: Object.fromEntries(E.RECURSOS_BASE.map((r) => [r, Math.floor(eco.rec[r] / 10) * 10])),
   };
 }
@@ -2544,8 +2545,28 @@ function pintarRey() {
     <div class="dato">Capa: ${colores('capa')}</div>
     <div class="dato">Estandarte: ${colores('estandarte')}</div>
     <div class="dato">Corona: ${(['oro', 'hierro', 'laton', 'eter'] as const).map((c) => `<button class="mini ${r.aspecto.corona === c ? 'primario' : ''}" data-rey="corona" data-v="${c}">${{ oro: 'Oro', hierro: 'Hierro', laton: 'Latón', eter: 'Éter' }[c]}</button>`).join('')}</div>
+    ${blasonHtml()}
     <h3 class="tec-titulo">Equipo</h3><div class="arbol-tec">${huecos}</div>
     <h3 class="tec-titulo">Héroes</h3><div class="tropas">${heroes}</div>${panelLogros()}`;
+}
+// v0.99.20: editor del blasón (bandera pintada a mano, colores del Rey y pintura del ejército)
+let pincel = 4, cubo = false;
+function blasonHtml() {
+  const a = estado.reino.aspecto, b = miBandera();
+  const fila = (campo: 'ropa' | 'piel' | 'pelo' | 'metal' | 'tela', lista: string[], nombre: string) => `<div class="dato">${nombre}: <button class="mini ${a[campo] ? '' : 'primario'}" data-rey="bl-${campo}" data-v="">Normal</button>${lista.map((c) => `<button class="color ${a[campo] === c ? 'activa' : ''}" data-rey="bl-${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('')}</div>`;
+  let celdas = '';
+  for (let y = 0; y < BS.BANDERA_H; y++) for (let x = 0; x < BS.BANDERA_W; x++) celdas += `<button data-rey="pix" data-v="${x},${y}" style="background:${BS.colorEn(b, x, y)}" aria-label="casilla ${x + 1},${y + 1}"></button>`;
+  return `<h3 class="tec-titulo">🏳 Bandera del reino</h3>
+    <p class="sub">Píntala a tu gusto: ondea en tu castillo y representa a tu reino. Elige un color y toca las casillas.</p>
+    <div class="bandera-ed" data-test="bandera">${celdas}</div>
+    <div class="dato">${BS.PALETA.map((c, i) => `<button class="color ${pincel === i ? 'activa' : ''}" data-rey="pincel" data-v="${i}" style="background:${c}" title="${c}"></button>`).join('')}
+      <button class="mini ${cubo ? 'primario' : ''}" data-rey="cubo">🪣 Rellenar</button></div>
+    <div class="dato">Plantillas (con el color elegido): ${BS.PLANTILLAS.map((t) => `<button class="mini" data-rey="plantilla" data-v="${t.id}">${t.nombre}</button>`).join('')}</div>
+    <h3 class="tec-titulo">👑 Colores del Rey</h3>
+    ${fila('ropa', BS.ROPAS, 'Ropa')}${fila('piel', BS.PIELES, 'Piel')}${fila('pelo', BS.PELOS, 'Pelo')}
+    <h3 class="tec-titulo">🛡 Pintura del ejército</h3>
+    <p class="sub">Todas tus tropas llevan estos colores (las bestias y los héroes no).</p>
+    ${fila('metal', BS.METALES, 'Armadura')}${fila('tela', BS.TELAS, 'Uniforme')}`;
 }
 /** v0.52: ¿tiene en la mochila los trofeos que pide esta pieza de equipo? */
 const ctxArmeria = (): ARM.Contexto => ({ trofeos: estado.registro.fauna, avistados: (id) => DS.sabe(estado.descubierto, DS.claveFauna(id)), granjas: especiesGranja(), minerales: (id) => MI.tiene(estado.equipo, id) });
@@ -2571,7 +2592,12 @@ $('dlg-rey').addEventListener('click', (e) => {
   if (!b || b.disabled) return;
   const r = estado.reino, que = b.dataset.rey!, v = b.dataset.v ?? '';
   if (que === 'arbol') { cerrarRey(); abrirArbol('hab'); return; }
-  if (que === 'capa' || que === 'estandarte') r.aspecto[que] = v;
+  if (que === 'pincel') pincel = +v;
+  else if (que === 'cubo') cubo = !cubo;
+  else if (que === 'pix') { const [x, y] = v.split(',').map(Number); r.aspecto.bandera = (cubo ? BS.rellenar : BS.pintar)(miBandera(), x, y, pincel); r.aspecto.estandarte = BS.dominante(r.aspecto.bandera); }
+  else if (que === 'plantilla') { const b = miBandera(), fondo = BS.PALETA.indexOf(BS.dominante(b)); r.aspecto.bandera = BS.plantilla(v as BS.Plantilla, fondo === pincel ? (pincel + 1) % 16 : Math.max(0, fondo), pincel); }
+  else if (que.startsWith('bl-')) { const campo = que.slice(3) as 'ropa' | 'piel' | 'pelo' | 'metal' | 'tela'; if (v) r.aspecto[campo] = v; else delete r.aspecto[campo]; }
+  else if (que === 'capa' || que === 'estandarte') r.aspecto[que] = v;
   else if (que === 'corona') r.aspecto.corona = v as H.Aspecto['corona'];
   else if (que === 'linaje') {
     const n = $<HTMLInputElement>('rey-nombre').value.trim(), d = $<HTMLInputElement>('rey-dinastia').value.trim();
@@ -5525,6 +5551,53 @@ function dibujarSinTecho(i: number, x: number, y: number) {
   if (i % 4 === 1) { R('#6a5a4a', 5, -3, 3, 3); R('#9a8a7a', 5, -3, 3, 0.8); } // hatillo
   if (i % 5 === 2 && Math.floor(t / 2000 + i) % 4 === 0) IC.pintarEmoji(ctx, '💤', sx + 4 * k, sy - 13 * k, 8 * k);
 }
+// ---------------- v0.99.20: bandera del reino (pintada por el jugador) ----------------
+const cacheBandera = new Map<string, HTMLCanvasElement>();
+function lienzoBandera(b: BS.Bandera) {
+  let c = cacheBandera.get(b);
+  if (!c) {
+    const l = lienzo(BS.BANDERA_W, BS.BANDERA_H);
+    for (let y = 0; y < BS.BANDERA_H; y++) for (let x = 0; x < BS.BANDERA_W; x++) { l.ctx.fillStyle = BS.colorEn(b, x, y); l.ctx.fillRect(x, y, 1, 1); }
+    c = l.c; if (cacheBandera.size > 60) cacheBandera.clear(); cacheBandera.set(b, c);
+  }
+  return c;
+}
+const miBandera = () => { const a = estado.reino.aspecto; return BS.valida(a.bandera) ? a.bandera : BS.porDefecto(a.estandarte); };
+/** Mástil con la bandera ondeando; (x, y) = pie del mástil (en el suelo), k = escala de un píxel, mastil = alto en píxeles. */
+function dibujarBandera(b: BS.Bandera, x: number, y: number, k: number, mastil = 24) {
+  const alto = mastil * k, ond = Math.sin(performance.now() / 260) * 0.6;
+  ctx.fillStyle = '#3a2a1c'; ctx.fillRect(Math.round(x), Math.round(y - alto), Math.max(1, Math.round(k)), Math.round(alto));
+  ctx.fillStyle = '#5a4a3a'; ctx.fillRect(Math.round(x - 2 * k), Math.round(y - 2 * k), Math.round(5 * k), Math.round(2 * k)); // base de piedra
+  ctx.fillStyle = '#f2c230'; ctx.fillRect(Math.round(x - k * 0.5), Math.round(y - alto - k), Math.max(1, Math.round(2 * k)), Math.max(1, Math.round(k)));
+  const c = lienzoBandera(b), fx = Math.round(x + k), fy = Math.round(y - alto);
+  ctx.imageSmoothingEnabled = false;
+  for (let col = 0; col < BS.BANDERA_W; col++) { // cada columna sube y baja un poco: ondea
+    const dy = Math.round(Math.sin(performance.now() / 260 + col * 0.6) * ond * k * 1.5);
+    ctx.drawImage(c, col, 0, 1, BS.BANDERA_H, fx + Math.round(col * k), fy + dy, Math.ceil(k), Math.round(BS.BANDERA_H * k));
+  }
+}
+/** v0.99.20: la tropa con la pintura del ejército (metal de la armadura y tela del uniforme). */
+const cachePintada = new WeakMap<HTMLCanvasElement, Map<string, HTMLCanvasElement>>();
+function tropaPintada(spr: HTMLCanvasElement) {
+  const a = estado.reino.aspecto;
+  if (!a.metal && !a.tela) return spr;
+  const clave = `${a.metal}|${a.tela}`;
+  let m = cachePintada.get(spr);
+  if (!m) { m = new Map(); cachePintada.set(spr, m); }
+  let c = m.get(clave);
+  if (!c) {
+    const l = lienzo(spr.width, spr.height); l.ctx.drawImage(spr, 0, 0);
+    const img = l.ctx.getImageData(0, 0, spr.width, spr.height), d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 10) continue;
+      const t = BS.clasificar(d[i], d[i + 1], d[i + 2]), dest = t === 'metal' ? a.metal : t === 'tela' ? a.tela : undefined;
+      if (!t || !dest) continue;
+      const [r, g, b] = BS.tintar(d[i], d[i + 1], d[i + 2], dest, t); d[i] = r; d[i + 1] = g; d[i + 2] = b;
+    }
+    l.ctx.putImageData(img, 0, 0); c = l.c; m.clear(); m.set(clave, c);
+  }
+  return c;
+}
 function dibujarCastillo(c: Ciudad) {
   const s = cam.s;
   const [cx, cy] = aPantalla(cam, c.x, c.y);
@@ -5532,6 +5605,7 @@ function dibujarCastillo(c: Ciudad) {
   if (s >= 5) {
     const k = (s / TS) * CASTILLO_K;
     ctx.drawImage(spr, Math.round(cx - 32 * k), Math.round(cy + 1.5 * s - 62 * k), Math.round(64 * k), Math.round(64 * k));
+    dibujarBandera(miBandera(), cx + 34 * k, cy + 1.5 * s - 4 * k, k, 44);
     rotulo(`${c.nombre} · ${KS.nombreCastillo(c.nivel)}`, cx, cy + 1.5 * s + 6 * dpr, 15, '#fff3c4');
     if (seleccion === 'castillo') marco(rectCastillo(c).x, rectCastillo(c).y, CASTILLO_W, CASTILLO_H, '#fff3c4');
   } else {
@@ -5569,6 +5643,7 @@ function dibujarCastilloAjeno(v: CiudadPublica) {
   if (s >= 5) {
     const k = (s / TS) * CASTILLO_K, sp = spriteCastillo[Math.max(0, Math.min(14, v.nivel - 1))];
     ctx.drawImage(sp, Math.round(cx - 32 * k), Math.round(cy + 1.5 * s - 62 * k), Math.round(64 * k), Math.round(64 * k));
+    if (v.bandera && BS.valida(v.bandera)) dibujarBandera(v.bandera, cx + 34 * k, cy + 1.5 * s - 4 * k, k, 44); // v0.99.20
     rotulo(`${v.nombre} · nv ${v.nivel}`, cx, cy + 1.5 * s + 6 * dpr, 15, '#cfe6ff');
     rotulo(`Rey ${v.jugador}`, cx, cy + 1.5 * s + 22 * dpr, 12, '#9cc8f0');
   } else if (s >= 0.6) {
@@ -5676,7 +5751,7 @@ function dibujarRey() {
   const [rx, ry] = aPantalla(cam, r.x, r.y);
   if (s >= 5) {
     const fr = r.moviendo ? Math.floor(r.paso * 1.6) % 2 : 0;
-    const sk = skinRey(), spr = reyPiel[sk][r.dir][fr];
+    const sk = skinRey(), asp = estado.reino.aspecto, spr = (asp.ropa || asp.piel || asp.pelo ? reyPersonal(sk, asp.ropa, asp.piel, asp.pelo) : reyPiel[sk])[r.dir][fr]; // v0.99.20: colores propios
     const k = Math.max(1, s / TS);
     const mont = B.montura(estado.establo);
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
@@ -6712,7 +6787,7 @@ function dibujarUnidad(u: Unidad) {
   const agotada = u.agotada! > 0;
   const vuela = d.vuela && !agotada;
   const fr = vuela ? Math.floor(performance.now() / 160 + u.id) % 2 : agotada ? 0 : Math.floor(u.paso * 2) % 2;
-  const spr = vh ? spriteClan(u.tipo, vh, fr) : u.rareza !== undefined && spriteB[u.tipo] ? spriteB[u.tipo][u.rareza][fr] : spriteU[u.tipo][fr];
+  const spr = vh ? spriteClan(u.tipo, vh, fr) : u.rareza !== undefined && spriteB[u.tipo] ? spriteB[u.tipo][u.rareza][fr] : u.bando === 'rey' ? tropaPintada(spriteU[u.tipo][fr]) : spriteU[u.tipo][fr];
   const trepando = (u.trepa ?? 0) > 0; // v0.99.8: escalador subiendo por su escala
   const sube = vuela ? ((u.pasaje ? 16 : 5) + Math.sin(performance.now() / 300 + u.id) * 1.5) * k : trepando ? (6 + Math.sin(performance.now() / 120) * 1.5) * k : 0;
   if (trepando) { // la escala apoyada en el muro

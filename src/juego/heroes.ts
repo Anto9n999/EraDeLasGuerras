@@ -1,10 +1,11 @@
+import type { Blason } from './blason';
 // v0.27: EL REY Y SUS HÉROES. Experiencia y nivel del Rey (con títulos), equipo, aspecto (corona, capa, estandarte),
 // héroes que le acompañan con auras que mejoran al ejército, y el linaje: si el Rey cae, reina su heredero.
 import type { Coste } from './economia';
 import type { Mochila } from './flora';
 import { PIEZAS } from './armeria';
 
-export interface Aspecto { capa: string; corona: 'oro' | 'hierro' | 'laton' | 'eter'; estandarte: string }
+export interface Aspecto extends Blason { capa: string; corona: 'oro' | 'hierro' | 'laton' | 'eter'; estandarte: string }
 export interface Linaje { dinastia: string; nombre: string; generacion: number }
 export interface DatosRey {
   xp: number; aspecto: Aspecto; equipo: { arma: IdEquipo | null; armadura: IdEquipo | null; amuleto: IdEquipo | null };

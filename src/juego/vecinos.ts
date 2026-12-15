@@ -15,6 +15,8 @@ export interface CiudadPublica {
   edificios: EdificioPublico[];
   /** v0.19: puntos de clasificación, defensa publicada, recursos a la vista (lo que se puede saquear), era, tregua y fundación (ms). */
   puntos?: number; defensa?: number; riqueza?: Record<string, number>; era?: number; tregua?: number; fundada?: number;
+  /** v0.99.20: bandera del reino (96 caracteres 0-f) */
+  bandera?: string;
 }
 
 /** Primera ciudad ajena demasiado cerca de (x, y), o null si se puede fundar. */
@@ -56,6 +58,7 @@ export function deFila(f: Record<string, unknown>): CiudadPublica | null {
     era: Math.max(1, Math.min(5, Number(f.era) || 1)),
     tregua: f.tregua_hasta ? Date.parse(String(f.tregua_hasta)) || 0 : 0,
     fundada: f.fundada ? Date.parse(String(f.fundada)) || 0 : 0,
+    bandera: typeof f.bandera === 'string' && /^[0-9a-f]{96}$/.test(f.bandera) ? f.bandera : undefined,
   };
 }
 

@@ -286,6 +286,33 @@ export const PIELES_REY: PielRey[] = [
   { r: '#6a1c8a', R: '#42105a', w: '#f2c230', c: '#f2c230', C: '#c8901c', hebilla: '#e04a3a', cab: CAB.emperador, extra: { w: '#f2c230' } },
 ];
 export const reyPiel: HTMLCanvasElement[][][] = [];
+/** v0.99.20: el Rey con los colores que elige el jugador (ropa, piel, pelo), sobre la piel de su rango. */
+const cachePersonal = new Map<string, HTMLCanvasElement[][]>();
+export function reyPersonal(sk: number, ropa?: string, piel?: string, pelo?: string) {
+  const clave = `${sk}|${ropa}|${piel}|${pelo}`;
+  let v = cachePersonal.get(clave);
+  if (!v) {
+    const k = PIELES_REY[sk], osc = (h: string) => { const n = parseInt(h.slice(1), 16); return '#' + [16, 8, 0].map((d) => Math.round(((n >> d) & 255) * 0.7).toString(16).padStart(2, '0')).join(''); };
+    const extra = { ...(ropa ? { r: ropa, R: osc(ropa) } : {}), ...(piel ? { s: piel } : {}), ...(pelo ? { h: pelo } : {}) };
+    v = hacerPiel(k, extra);
+    if (cachePersonal.size > 40) cachePersonal.clear();
+    cachePersonal.set(clave, v);
+  }
+  return v;
+}
+function hacerPiel(k: PielRey, extra: Record<string, string> = {}) {
+  const pal = { ...P_REY, r: k.r, R: k.R, w: k.w, c: k.c, C: k.C, ...k.extra, ...extra };
+  const abajo = [...k.cab, ...REY_ABAJO.slice(3)].map((f, j) => (j === 10 ? f.replace('cc', 'HH') : f));
+  const arriba = [...k.cab, ...REY_ARRIBA.slice(3)];
+  const lado = [...k.cab.map((f) => '.' + f.slice(0, 15)), ...REY_LADO.slice(3)];
+  const P = { ...pal, H: k.hebilla };
+  return [
+    [arte([...abajo, ...PIES_A], P), arte([...abajo, ...PIES_B], P)],
+    [arte([...arriba, ...PIES_A], P), arte([...arriba, ...PIES_B], P)],
+    [arte([...lado, ...LADO_A], P), arte([...lado, ...LADO_B], P)],
+    [arte(espejo([...lado, ...LADO_A]), P), arte(espejo([...lado, ...LADO_B]), P)],
+  ];
+}
 function crearReyPieles() {
   PIELES_REY.forEach((k, i) => {
     const pal = { ...P_REY, r: k.r, R: k.R, w: k.w, c: k.c, C: k.C, ...k.extra };
