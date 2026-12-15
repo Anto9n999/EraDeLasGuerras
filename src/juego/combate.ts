@@ -20,7 +20,7 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | 'dragon_marino' | 'dragon_tormenta' | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera'
   | 'arquero' | 'lagarto_explorador' | 'caballeria_raptor' | 'triceratops_carga' | 'ingeniero'
   | 'escalador' | 'globo_saurio' | 'aeronave_saurio'
-  | 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'guardia'
+  | 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'guardia' | 'polilla' | 'bruma'
   | 'fusilero_vapor' | 'golem_laton' | 'caballero_vapor' | 'arcanista' | 'golem_cristal' | 'bombardero_brea' | 'legionario_ceniza' | 'dirigible_guerra' | 'archimago'
   | 'salamandra_ceniza' | 'polilla_arcana' | 'cangrejo_cristal' | 'cieno_brea' | 'rata_chatarra'
   | 'marino_bastion' | 'canonero_bastion' | 'capitan_bastion' | 'naufrago' | 'espectro_cripta' | 'golem_coral' | 'guardian_cripta'
@@ -114,7 +114,10 @@ export const DEFU: Record<TipoU, DefU> = {
   trepatejados: { nombre: 'Trepatejados', desc: 'Lagarto negro que sube murallas enseguida. Teme la luz.', vida: 48, ataque: 7, alcance: 1.1, vel: 4.6, cd: 1 },
   cambiapiel: { nombre: 'Cambiapiel', desc: 'Impostor desenmascarado: ya no parece un colono.', vida: 90, ataque: 12, alcance: 1.2, vel: 4.4, cd: 1 },
   acechador: { nombre: 'Acechador del pantano', desc: 'Bestia enorme de las ciénagas. No teme la luz.', vida: 900, ataque: 28, alcance: 1.6, vel: 2.6, cd: 1.6 },
-  guardia: { nombre: 'Guardia de la ciudad', desc: 'Vigila su barrio con un farol. Fuerte contra los monstruos de la noche.', vida: 80, ataque: 8, alcance: 1.2, vel: 4.6, cd: 1, fuerte: ['lamesombras', 'trepatejados', 'cambiapiel', 'acechador'] },
+  guardia: { nombre: 'Guardia de la ciudad', desc: 'Vigila su barrio con un farol. Fuerte contra los monstruos de la noche.', vida: 80, ataque: 8, alcance: 1.2, vel: 4.6, cd: 1, fuerte: ['lamesombras', 'trepatejados', 'cambiapiel', 'acechador', 'polilla', 'bruma'] },
+  // v0.99.19: más monstruos de la noche
+  polilla: { nombre: 'Polilla de brasa', desc: 'Polilla enorme de alas encendidas. La luz la atrae: quema farolas.', vida: 18, ataque: 3, alcance: 1, vel: 5.5, cd: 1, vuela: true },
+  bruma: { nombre: 'Bruma ciega', desc: 'Niebla viva que apaga las farolas que toca. Los golpes la atraviesan.', vida: 160, ataque: 5, alcance: 1.4, vel: 1.6, cd: 1.5 },
   // v0.99.14: Reinos del Confín (Tierras Reinadas): vapor y éter
   fusilero_vapor: { nombre: 'Fusilero de vapor', desc: 'Fusil de aire a presión de largo alcance.', vida: 70, ataque: 11, alcance: 6.5, vel: 3.8, cd: 1.6, distancia: true, fuerte: ['lancero', 'espadachin'] },
   golem_laton: { nombre: 'Gólem de latón', desc: 'Mole de latón con una caldera en el pecho.', vida: 320, ataque: 16, alcance: 1.4, vel: 2.6, cd: 1.5 },
@@ -370,6 +373,8 @@ export interface Entorno {
   /** v0.99.11: de noche las torres apuntan mal a los enemigos a oscuras (fuera de la luz de farolas y edificios) */
   noche?: boolean;
   iluminado?: (x: number, y: number) => boolean;
+  /** v0.99.19: farolas encendidas (las Polillas de brasa vuelan hacia ellas) */
+  farolas?: { id: number; x: number; y: number }[];
   trepaExtra?: number;
   cuartel: { x: number; y: number } | null;
   transitable: (x: number, y: number) => boolean;
@@ -393,7 +398,7 @@ export interface Entorno {
   pasos?: Campamento[];
   ahora: number; // ms (Date.now)
 }
-export type TipoSuceso = 'espantado' | 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'reino-saqueado' | 'fauna-vencida' | 'isla-vencida' | 'corsarios' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo';
+export type TipoSuceso = 'espantado' | 'farola-quemada' | 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'reino-saqueado' | 'fauna-vencida' | 'isla-vencida' | 'corsarios' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
   especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; imperio?: string;
@@ -715,6 +720,12 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     } else if (u.bando === 'rey') {
       const s = slots.get(u.id)!;
       tx = s.x; ty = s.y;
+    } else if (u.tipo === 'polilla' && u.horda && env.farolas?.length) {
+      // v0.99.19: la luz la atrae: vuela a la farola más cercana y la quema
+      let f = env.farolas[0], df = Infinity;
+      for (const g of env.farolas) { const dg = (g.x - u.x) ** 2 + (g.y - u.y) ** 2; if (dg < df) { df = dg; f = g; } }
+      tx = f.x; ty = f.y;
+      if (df < 1.44) { sucesos.push({ tipo: 'farola-quemada', texto: '', clave: String(f.id), desde: { x: f.x, y: f.y } }); u.vida = 0; u.fuera = true; continue; }
     } else if (u.horda && ciudad) {
       tx = ciudad.x; ty = ciudad.y + 1;
       if (dist(u, ciudad) < 2.5) {

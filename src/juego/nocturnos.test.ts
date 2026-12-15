@@ -41,3 +41,34 @@ describe('v0.99.12 bestiario nocturno', () => {
     for (const t of NC.ORDEN_NOC) expect(C.DEFU.guardia.fuerte).toContain(t);
   });
 });
+
+describe('v0.99.19 polillas, bruma y pócimas', () => {
+  it('las polillas vienen las noches pares desde el día 8 y la bruma desde el 10', () => {
+    expect(NC.incursion(7).polilla).toBeUndefined();
+    expect(NC.incursion(8).polilla).toBe(3);
+    expect(NC.incursion(9).polilla).toBeUndefined();
+    expect(NC.incursion(10).bruma).toBe(1);
+    expect(NC.incursion(11).bruma).toBeUndefined();
+  });
+  it('las pócimas se beben solo si viene su monstruo y hay guardias', () => {
+    const n = NC.nuevaNoche(); n.pocimas = { lechuza: 2, toro: 1, sabueso: 1 };
+    expect(NC.beberPocimas(n, { bruma: 1 }, 0)).toEqual([]);
+    expect(NC.beberPocimas(n, { bruma: 1, acechador: 1 }, 3)).toEqual(['lechuza', 'toro']);
+    expect(n.pocimas).toMatchObject({ lechuza: 1, toro: 0, sabueso: 1 });
+    n.impostores = 2;
+    expect(NC.beberPocimas(n, {}, 3)).toEqual(['sabueso']);
+    expect(NC.normalizar({ elixir: 2 } as never).pocimas).toEqual({});
+  });
+  it('con olfato se cazan cambiapieles incluso sin elixir', () => {
+    const n = NC.nuevaNoche(); n.impostores = 2;
+    expect(NC.nocheImpostores(n, 2, () => 0.2, true).desenmascarados).toBe(2);
+    expect(NC.probCaza(2, true)).toBeGreaterThan(NC.probCaza(2));
+  });
+  it('la polilla vuela a la farola y la quema', () => {
+    const c = C.nuevoCombate();
+    c.unidades.push({ id: 1, tipo: 'polilla', bando: 'horda', horda: true, nocturno: true, x: 5010, y: 5000, vida: 18, cd: 0, flip: false, paso: 0, golpe: 0 } as C.Unidad);
+    const env = { rey: { x: 0, y: 0 }, ciudad: { x: 5000, y: 5000, radio: 5, nivel: 1 }, torres: [], cuartel: null, transitable: () => true, ahora: 0, noche: true, farolas: [{ id: 77, x: 5010.5, y: 5000.5 }] } as unknown as C.Entorno;
+    const suc = C.actualizarCombate(c, env, 0.1);
+    expect(suc.some((s) => s.tipo === 'farola-quemada' && s.clave === '77')).toBe(true);
+  });
+});

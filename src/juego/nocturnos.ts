@@ -3,17 +3,24 @@
 // Cada uno tiene su contra: luz, murallas con foso, guardias con Elixir de la verdad o un ejército de verdad.
 import { DIA_MS } from './clima';
 
-export type TipoNoc = 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador';
+export type TipoNoc = 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'polilla' | 'bruma';
 export interface DefNoc { nombre: string; icono: string; desc: string; contra: string; dia: number }
 export const NOCTURNOS: Record<TipoNoc, DefNoc> = {
   lamesombras: { nombre: 'Lamesombras', icono: '🌑', dia: 2, desc: 'Manchas de sombra con ojos que reptan por las calles a oscuras y roban comida de las casas.', contra: 'La luz: huyen en cuanto entran en el círculo de una farola, el castillo o una taberna.' },
   trepatejados: { nombre: 'Trepatejados', icono: '🦎', dia: 6, desc: 'Lagartos negros de garras largas: suben murallas en un suspiro y saltan de tejado en tejado.', contra: 'Fosos junto a las murallas (los frenan) y luz (también la temen).' },
   cambiapiel: { nombre: 'Cambiapiel', icono: '🎭', dia: 4, desc: 'Se cuela entre los colonos que llegan con otra cara. Cada noche se lleva a un vecino.', contra: 'Un Cuerpo de guardia con Elixir de la verdad: los guardias lo desenmascaran y lo cazan.' },
-  acechador: { nombre: 'Acechador del pantano', icono: '🐊', dia: 12, desc: 'Una bestia enorme que sale de las ciénagas cada pocas noches. La luz no le asusta.', contra: 'Torres, guardias y tu ejército: hay que pararlo a golpes.' },
+  acechador: { nombre: 'Acechador del pantano', icono: '🐊', dia: 12, desc: 'Una bestia enorme que sale de las ciénagas cada pocas noches. La luz no le asusta.', contra: 'Torres, guardias y tu ejército. Con Sangre de toro, tus guardias le pegan un 60 % más.' },
+  // v0.99.19: más monstruos (plan de 100 horas)
+  polilla: { nombre: 'Polilla de brasa', icono: '🦋', dia: 8, desc: 'Polillas grandes como gatos con las alas encendidas. La luz las ATRAE: vuelan a las farolas y las queman hasta el amanecer.', contra: 'Son frágiles: torres y guardias cerca de las farolas. Cuantas más farolas, más repartidas van.' },
+  bruma: { nombre: 'Bruma ciega', icono: '🌫', dia: 10, desc: 'Una niebla viva que avanza despacio. Las farolas que toca se apagan, y entonces vuelven los lamesombras.', contra: 'Los golpes la atraviesan (recibe un tercio del daño) salvo los de guardias con Ojo de lechuza.' },
 };
 export const ORDEN_NOC = Object.keys(NOCTURNOS) as TipoNoc[];
 /** Los que no soportan la luz (huyen al entrar en ella). */
 export const TEMEN_LUZ = new Set<string>(['lamesombras', 'trepatejados']);
+/** v0.99.19: radio (casillas) en el que una Bruma ciega apaga las farolas. */
+export const RADIO_BRUMA = 3.5;
+/** Daño que se quita la Bruma ciega (divisor) sin Ojo de lechuza. */
+export const ESQUIVA_BRUMA = 3;
 
 /** Día de tu reino (1 = el de la fundación). Un día del juego = DIA_MS. */
 export const diaDe = (fundada: number, ahora: number) => (fundada > 0 ? 1 + Math.max(0, Math.floor((ahora - fundada) / DIA_MS)) : 1);
@@ -24,13 +31,37 @@ export function incursion(dia: number): Partial<Record<TipoNoc, number>> {
   if (dia >= NOCTURNOS.lamesombras.dia) r.lamesombras = Math.min(24, 2 + Math.floor(dia * 0.8));
   if (dia >= NOCTURNOS.trepatejados.dia) r.trepatejados = Math.min(14, 1 + Math.floor((dia - 6) * 0.5));
   if (dia >= NOCTURNOS.acechador.dia && dia % 3 === 0) r.acechador = Math.min(4, 1 + Math.floor((dia - 12) / 9));
+  if (dia >= NOCTURNOS.polilla.dia && dia % 2 === 0) r.polilla = Math.min(16, 3 + Math.floor((dia - 8) * 0.6));
+  if (dia >= NOCTURNOS.bruma.dia && dia % 4 === 2) r.bruma = Math.min(5, 1 + Math.floor((dia - 10) / 8));
   return r;
 }
 
 // ---------------- impostores (cambiapieles entre los colonos) ----------------
-export interface Noche { impostores: number; elixir: number; vistos: string[]; cazados: number; victimas: number; pobAyer: number; ultimaNoche: number }
-export const nuevaNoche = (): Noche => ({ impostores: 0, elixir: 0, vistos: [], cazados: 0, victimas: 0, pobAyer: 0, ultimaNoche: 0 });
-export const normalizar = (n?: Partial<Noche> | null): Noche => ({ ...nuevaNoche(), ...(n ?? {}) });
+export interface Noche { impostores: number; elixir: number; vistos: string[]; cazados: number; victimas: number; pobAyer: number; ultimaNoche: number; /** v0.99.19: dosis de cada pócima */ pocimas: Partial<Record<IdPocima, number>> }
+export const nuevaNoche = (): Noche => ({ impostores: 0, elixir: 0, vistos: [], cazados: 0, victimas: 0, pobAyer: 0, ultimaNoche: 0, pocimas: {} });
+export const normalizar = (n?: Partial<Noche> | null): Noche => ({ ...nuevaNoche(), ...(n ?? {}), pocimas: { ...(n?.pocimas ?? {}) } });
+
+// ---------------- v0.99.19: pócimas de los guardias (cada una contra un monstruo) ----------------
+export type IdPocima = 'lechuza' | 'toro' | 'sabueso';
+export interface DefPocima { nombre: string; icono: string; contra: TipoNoc; desc: string; coste: Partial<Record<'comida' | 'oro' | 'madera' | 'hierro' | 'piedra', number>> }
+export const POCIMAS: Record<IdPocima, DefPocima> = {
+  lechuza: { nombre: 'Ojo de lechuza', icono: '🦉', contra: 'bruma', desc: 'Vista nocturna: los guardias ven dentro de la Bruma ciega y le hacen daño completo.', coste: { comida: 40, oro: 60 } },
+  toro: { nombre: 'Sangre de toro', icono: '🐂', contra: 'acechador', desc: 'Valor: esa noche tus guardias pegan un 60 % más (lo justo para tumbar a un Acechador).', coste: { comida: 80, oro: 70 } },
+  sabueso: { nombre: 'Hocico de sabueso', icono: '🐕', contra: 'cambiapiel', desc: 'Olfato: +25 % de probabilidad de oler a un cambiapiel (y lo huelen incluso sin Elixir, a medias).', coste: { comida: 50, oro: 50 } },
+};
+export const ORDEN_POCIMAS = Object.keys(POCIMAS) as IdPocima[];
+export const DOSIS_POCIMA = 3;
+export const ATAQUE_TORO = 1.6;
+/** Bebe una dosis si esta noche viene el monstruo contra el que sirve (y hay guardias). Devuelve las pócimas bebidas. */
+export function beberPocimas(n: Noche, viene: Partial<Record<TipoNoc, number>>, guardias: number): IdPocima[] {
+  const bebidas: IdPocima[] = [];
+  if (guardias <= 0) return bebidas;
+  for (const p of ORDEN_POCIMAS) {
+    const hace = p === 'sabueso' ? n.impostores > 0 : (viene[POCIMAS[p].contra] ?? 0) > 0;
+    if (hace && (n.pocimas[p] ?? 0) > 0) { n.pocimas[p]!--; bebidas.push(p); }
+  }
+  return bebidas;
+}
 export const COSTE_ELIXIR = { comida: 60, oro: 80 };
 export const DOSIS_ELIXIR = 3;
 
@@ -43,14 +74,16 @@ export function llegaImpostor(dia: number, nuevos: number, azar: () => number) {
   return n;
 }
 /** Probabilidad de desenmascarar a un impostor con `guardias` guardias y elixir. */
-export const probCaza = (guardias: number) => Math.min(0.9, 0.3 + 0.15 * guardias);
-/** Lo que pasa con los impostores esta noche. Gasta 1 dosis de elixir si hay guardias e impostores. */
-export function nocheImpostores(n: Noche, guardias: number, azar: () => number) {
+export const probCaza = (guardias: number, olfato = false) => Math.min(0.95, 0.3 + 0.15 * guardias + (olfato ? 0.25 : 0));
+/** Lo que pasa con los impostores esta noche. Gasta 1 dosis de elixir si hay guardias e impostores.
+ *  v0.99.19: con Hocico de sabueso (olfato) se cazan mejor, y sin elixir también, a la mitad. */
+export function nocheImpostores(n: Noche, guardias: number, azar: () => number, olfato = false) {
   let desenmascarados = 0, victimas = 0;
   const conElixir = guardias > 0 && n.elixir > 0 && n.impostores > 0;
   if (conElixir) n.elixir--;
+  const p = conElixir ? probCaza(guardias, olfato) : olfato && guardias > 0 ? probCaza(guardias, true) / 2 : 0;
   for (let i = 0; i < n.impostores; i++) {
-    if (conElixir && azar() < probCaza(guardias)) desenmascarados++;
+    if (p > 0 && azar() < p) desenmascarados++;
     else if (azar() < 0.6) victimas++;
   }
   n.impostores -= desenmascarados;

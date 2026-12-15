@@ -115,7 +115,15 @@ export function crearUnidades() {
     for (const x of [4, 9, 14, 18]) R(ctx, '#1a2014', x, 14, 3, 4);
     R(ctx, '#2a4a3a', 2, 8, 3, 1); R(ctx, '#2a4a3a', 0, 9, 2, 1); return c; })();
   const guardia = conArma(arte(SOLDADO, { ...P_BASE, H: '#2a3a5a', h: '#4a5a8a', C: '#2f4a7a', c: '#1f3a66' }), (ctx) => { R(ctx, '#5a3a22', 12, 4, 1, 8); R(ctx, '#2a1c14', 11, 9, 3, 4); R(ctx, '#ffe08a', 12, 10, 1, 2); });
-  for (const [t, sp] of [['lamesombras', lamesombras], ['trepatejados', trepatejados], ['cambiapiel', cambiapiel], ['acechador', acechador], ['guardia', guardia]] as [TipoU, HTMLCanvasElement][]) spriteU[t] = [sp, subir(sp)];
+  // v0.99.19: Polilla de brasa (alas encendidas) y Bruma ciega (niebla con ojos)
+  const polillaB = (() => { const { c, ctx } = lienzo(14, 10);
+    R(ctx, '#ff7a1a', 0, 1, 5, 4); R(ctx, '#ffd04a', 1, 2, 3, 2); R(ctx, '#ff7a1a', 9, 1, 5, 4); R(ctx, '#ffd04a', 10, 2, 3, 2);
+    R(ctx, '#c83a10', 1, 5, 4, 3); R(ctx, '#c83a10', 9, 5, 4, 3); R(ctx, '#ffe9a0', 2, 6, 1, 1); R(ctx, '#ffe9a0', 11, 6, 1, 1);
+    R(ctx, '#2a1a10', 6, 2, 2, 7); R(ctx, '#4a3020', 6, 3, 2, 4); R(ctx, '#2a1a10', 5, 0, 1, 2); R(ctx, '#2a1a10', 8, 0, 1, 2); R(ctx, '#ff3a2a', 6, 2, 1, 1); R(ctx, '#ff3a2a', 7, 2, 1, 1); return c; })();
+  const bruma = (() => { const { c, ctx } = lienzo(24, 16);
+    for (const [x, y, rx, ry, col] of [[12, 10, 12, 6, 'rgba(150,160,170,0.55)'], [8, 7, 7, 5, 'rgba(180,188,196,0.6)'], [16, 7, 7, 5, 'rgba(180,188,196,0.6)'], [12, 5, 6, 4, 'rgba(210,214,220,0.65)']] as [number, number, number, number, string][]) { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); }
+    R(ctx, '#1a1c24', 9, 6, 2, 2); R(ctx, '#1a1c24', 14, 6, 2, 2); R(ctx, '#9ae0ff', 9, 6, 1, 1); R(ctx, '#9ae0ff', 14, 6, 1, 1); return c; })();
+  for (const [t, sp] of [['lamesombras', lamesombras], ['trepatejados', trepatejados], ['cambiapiel', cambiapiel], ['acechador', acechador], ['guardia', guardia], ['polilla', polillaB], ['bruma', bruma]] as [TipoU, HTMLCanvasElement][]) spriteU[t] = [sp, subir(sp)];
   // v0.99.14: Reinos del Confín (vapor y éter) y fauna de las Tierras Reinadas
   const fusVapor = conArma(arte(SOLDADO, { ...P_BASE, H: '#6a4a2a', h: '#c8963a', C: '#5a4a3a', c: '#3a2e24' }), (ctx) => { R(ctx, '#3a3229', 9, 8, 7, 2); R(ctx, '#c8963a', 13, 7, 2, 1); R(ctx, '#d9d3c9', 15, 8, 1, 1); R(ctx, '#8a8a92', 5, 1, 6, 1); });
   const golemL = (() => { const { c, ctx } = lienzo(20, 22);
