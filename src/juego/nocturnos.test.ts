@@ -72,3 +72,15 @@ describe('v0.99.19 polillas, bruma y pócimas', () => {
     expect(suc.some((s) => s.tipo === 'farola-quemada' && s.clave === '77')).toBe(true);
   });
 });
+describe('luna roja (v0.99.26)', () => {
+  it('sale cada 10 días con una incursión mucho mayor y premio según lo abatido', async () => {
+    const NC = await import('./nocturnos');
+    expect(NC.esLunaRoja(10)).toBe(true); expect(NC.esLunaRoja(20)).toBe(true); expect(NC.esLunaRoja(15)).toBe(false); expect(NC.esLunaRoja(0)).toBe(false);
+    expect(NC.diasHastaLuna(7)).toBe(3); expect(NC.diasHastaLuna(10)).toBe(0); expect(NC.diasHastaLuna(13)).toBe(7);
+    const tot = (o: Record<string, number | undefined>) => Object.values(o).reduce((a: number, b) => a + (b ?? 0), 0);
+    expect(tot(NC.incursionLuna(20))).toBeGreaterThan(tot(NC.incursion(20)) * 2);
+    expect(NC.premioLuna(20, 2, 0.2).oro).toBe(0);
+    expect(NC.premioLuna(20, 2, 0.9).oro).toBeGreaterThan(NC.premioLuna(20, 2, 0.5).oro);
+    expect(NC.premioLuna(40, 2, 1).esquirlas).toBe(2);
+  });
+});

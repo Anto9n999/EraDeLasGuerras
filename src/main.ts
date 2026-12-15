@@ -539,8 +539,19 @@ function dibujarClima() {
   if (tiempo === 'niebla') { ctx.fillStyle = 'rgba(230,235,240,0.28)'; ctx.fillRect(0, 0, W, H); }
   if (tiempo === 'lluvia' || tiempo === 'tormenta') { ctx.fillStyle = 'rgba(30,40,60,0.2)'; ctx.fillRect(0, 0, W, H); }
   if (CL.estacionDe(t) === 'invierno') { ctx.fillStyle = 'rgba(200,220,255,0.07)'; ctx.fillRect(0, 0, W, H); }
-  if (luz < 1) { ctx.fillStyle = `rgba(12,18,48,${((1 - luz) * 0.5).toFixed(3)})`; ctx.fillRect(0, 0, W, H); }
+  if (luz < 1) { ctx.fillStyle = lunaHoy ? `rgba(60,6,10,${((1 - luz) * 0.55).toFixed(3)})` : `rgba(12,18,48,${((1 - luz) * 0.5).toFixed(3)})`; ctx.fillRect(0, 0, W, H); }
+  if (lunaHoy && luz < 0.6) dibujarLunaRoja(Math.min(1, (0.6 - luz) / 0.3));
   if (luz < 0.85) dibujarLuces(Math.min(1, (0.85 - luz) / 0.35));
+}
+/** v0.99.26: la luna roja en el cielo (arriba a la derecha) con su halo. */
+function dibujarLunaRoja(f: number) {
+  const x = cam.W * 0.7, y = cam.H * 0.24, R = Math.min(cam.W, cam.H) * 0.06;
+  ctx.save(); ctx.globalAlpha = f;
+  const g = ctx.createRadialGradient(x, y, R * 0.6, x, y, R * 3.2); g.addColorStop(0, 'rgba(255,60,40,0.35)'); g.addColorStop(1, 'rgba(255,40,30,0)');
+  ctx.fillStyle = g; ctx.fillRect(x - R * 3.2, y - R * 3.2, R * 6.4, R * 6.4);
+  ctx.fillStyle = '#c8281e'; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
+  ctx.fillStyle = '#9a1a14'; for (const [a, b, r] of [[-0.3, -0.2, 0.22], [0.3, 0.25, 0.16], [0.1, -0.45, 0.1], [-0.35, 0.4, 0.12]]) { ctx.beginPath(); ctx.arc(x + a * R, y + b * R, r * R, 0, 7); ctx.fill(); }
+  ctx.restore();
 }
 /** v0.99: de noche se encienden las casas (unas antes, otras después; de madrugada se van apagando), el castillo,
  *  las tabernas y las forjas. La ciudad se ve habitada desde lejos. */
@@ -2276,7 +2287,8 @@ function cicloNoche(dt: number) {
     n.impostores += NC.llegaImpostor(dia, nuevos, Math.random);
     const guardias = estado.mil.unidades.filter((u) => u.tipo === 'guardia' && u.vida > 0).length;
     // v0.99.19: los guardias beben la pócima contra lo que viene esta noche
-    const inc = ED.ajustarNoche(NC.incursion(dia), 1 + ED.efectos(estado.edictos).noche), bebidas = NC.beberPocimas(n, inc, guardias);
+    lunaHoy = NC.esLunaRoja(dia); lunaIds = [];
+    const inc = ED.ajustarNoche(lunaHoy ? NC.incursionLuna(dia) : NC.incursion(dia), 1 + ED.efectos(estado.edictos).noche), bebidas = NC.beberPocimas(n, inc, guardias);
     lechuzaHoy = bebidas.includes('lechuza');
     if (bebidas.includes('toro')) for (const u of estado.mil.unidades) if (u.tipo === 'guardia' && u.vida > 0) u.fa = NC.ATAQUE_TORO;
     if (bebidas.length) avisar(`💂 Tus guardias beben ${bebidas.map((p) => `${NC.POCIMAS[p].icono} ${NC.POCIMAS[p].nombre}`).join(' y ')} antes de la ronda.`, 'bien');
@@ -2299,20 +2311,36 @@ function cicloNoche(dt: number) {
       const a = Math.random() * Math.PI * 2, R0 = c.radio + 10 + Math.random() * 6;
       let x = c.x + Math.cos(a) * R0, y = c.y + Math.sin(a) * R0;
       for (let p = 0; p < 12 && !transitable(x, y); p++) { x += Math.cos(a); y += Math.sin(a); }
-      estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'horda', horda: true, nocturno: true, x, y, vida: C.DEFU[t].vida, cd: 0, flip: false, paso: 0, golpe: 0, ...(t === 'bruma' && !lechuzaHoy ? { fd: NC.ESQUIVA_BRUMA } : {}) } as C.Unidad);
+      if (lunaHoy) lunaIds.push(estado.mil.sigId);
+      estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'horda', horda: true, nocturno: true, x, y, vida: C.DEFU[t].vida * (lunaHoy ? NC.VIDA_LUNA : 1), cd: 0, flip: false, paso: 0, golpe: 0, ...(t === 'bruma' && !lechuzaHoy ? { fd: NC.ESQUIVA_BRUMA } : {}) } as C.Unidad);
       if (t !== 'polilla') verNoc(t); total++;
     }
+    if (lunaHoy) {
+      const h = estado.mil.horda; h.proxima = Math.min(h.proxima, 30); h.oleada += 2;
+      avisar(`🔴 ¡LUNA ROJA! Esta noche salen ${total} criaturas más fuertes de lo normal y una horda llega en 30 s. Si abates a la mayoría, al amanecer el pueblo te premia con oro y esquirlas de luna.`, 'mal'); A.sonar('horda');
+    } else if (NC.diasHastaLuna(dia) === 1) avisar('🔴 Mañana por la noche sale la luna roja: prepara farolas, guardias, murallas y pócimas.', 'mal');
     if (total) avisar(`🌙 Cae la noche del día ${dia}: se acercan ${lista.map(([t, k]) => `${k} ${NC.NOCTURNOS[t].nombre.toLowerCase()}`).join(', ')}. ${inc.lamesombras ? '💡 Las farolas los espantan.' : ''} (Bestiario: ⇧Y)`, 'mal');
     else if (dia < NC.NOCTURNOS.lamesombras.dia) avisar(`🌙 Primera noche tranquila. A partir de mañana, criaturas de la noche rondarán la ciudad: pon farolas.`, '');
   } else {
     let n2 = 0;
+    const idsLuna = new Set(lunaIds), lunaVivas = estado.mil.unidades.filter((u) => idsLuna.has(u.id) && u.vida > 0).length; // v0.99.26: las que siguen vivas al amanecer
     for (const u of estado.mil.unidades) if (u.nocturno && u.vida > 0) { u.vida = 0; u.fuera = true; n2++; }
     for (const u of estado.mil.unidades) if (u.tipo === 'guardia') delete u.fa; // se pasa el efecto de la Sangre de toro
     if (apagadasHoy.size) avisar(`🔥 Al amanecer se reparan ${apagadasHoy.size} farola${apagadasHoy.size > 1 ? 's' : ''} quemada${apagadasHoy.size > 1 ? 's' : ''}.`, '');
     apagadasHoy.clear(); lucesC = null; avisoPolilla = false; lechuzaHoy = false;
+    if (lunaHoy && lunaIds.length) {
+      const frac = 1 - lunaVivas / Math.max(1, lunaIds.length);
+      const pr = NC.premioLuna(dia, E.eraDe(eco), frac);
+      if (pr.oro) { eco.rec.oro += pr.oro; n.lunas = (n.lunas ?? 0) + 1; n.esquirlas = (n.esquirlas ?? 0) + pr.esquirlas; avisar(`🔴🌅 ¡Sobrevives a la luna roja! Abatiste el ${Math.round(frac * 100)} % de las criaturas: +${pr.oro} oro y ${pr.esquirlas} esquirla${pr.esquirlas > 1 ? 's' : ''} de luna (tienes ${n.esquirlas}).`, 'bien'); A.sonar('victoria'); }
+      else avisar(`🔴🌅 La luna roja se pone. Solo abatiste el ${Math.round(frac * 100)} % de las criaturas: esta vez no hay premio.`, 'mal');
+      guardar();
+    }
+    lunaHoy = false; lunaIds = [];
     if (n2) avisar(`🌅 Amanece: ${n2} criatura${n2 > 1 ? 's' : ''} de la noche vuelve${n2 > 1 ? 'n' : ''} a esconderse.`, '');
   }
 }
+/** v0.99.26: ¿es noche de luna roja? y qué criaturas salieron (para el premio) */
+let lunaHoy = false, lunaIds: number[] = [];
 function verNoc(t: NC.TipoNoc) { if (!estado.noche.vistos.includes(t)) { estado.noche.vistos.push(t); firmaArbol = ''; } }
 function prepararPocima(p: NC.IdPocima) {
   const d = NC.POCIMAS[p];

@@ -37,7 +37,7 @@ export function incursion(dia: number): Partial<Record<TipoNoc, number>> {
 }
 
 // ---------------- impostores (cambiapieles entre los colonos) ----------------
-export interface Noche { impostores: number; elixir: number; vistos: string[]; cazados: number; victimas: number; pobAyer: number; ultimaNoche: number; /** v0.99.19: dosis de cada pócima */ pocimas: Partial<Record<IdPocima, number>> }
+export interface Noche { impostores: number; elixir: number; vistos: string[]; cazados: number; victimas: number; pobAyer: number; ultimaNoche: number; /** v0.99.19: dosis de cada pócima */ pocimas: Partial<Record<IdPocima, number>>; /** v0.99.26: lunas rojas superadas y esquirlas de luna ganadas */ lunas?: number; esquirlas?: number }
 export const nuevaNoche = (): Noche => ({ impostores: 0, elixir: 0, vistos: [], cazados: 0, victimas: 0, pobAyer: 0, ultimaNoche: 0, pocimas: {} });
 export const normalizar = (n?: Partial<Noche> | null): Noche => ({ ...nuevaNoche(), ...(n ?? {}), pocimas: { ...(n?.pocimas ?? {}) } });
 
@@ -89,4 +89,25 @@ export function nocheImpostores(n: Noche, guardias: number, azar: () => number, 
   n.impostores -= desenmascarados;
   n.victimas += victimas;
   return { desenmascarados, victimas, conElixir };
+}
+
+// ---------------- v0.99.26: noches de luna roja ----------------
+/** Cada 10 días (desde el 10) sale la luna roja: incursión enorme. */
+export const esLunaRoja = (dia: number) => dia >= 10 && dia % 10 === 0;
+/** Días que faltan hasta la próxima luna roja (0 = esta noche). */
+export const diasHastaLuna = (dia: number) => (dia < 10 ? 10 - dia : (10 - (dia % 10)) % 10);
+export const MULT_LUNA = 2.5, VIDA_LUNA = 1.3;
+/** La incursión de una noche de luna roja: lo de siempre ×2,5 y, si no tocaba, al menos lamesombras y trepatejados. */
+export function incursionLuna(dia: number): Partial<Record<TipoNoc, number>> {
+  const base = incursion(dia), out: Partial<Record<TipoNoc, number>> = {};
+  for (const t of ORDEN_NOC) { const n = base[t] ?? 0, v = Math.round(n * MULT_LUNA); if (v) out[t] = v; }
+  out.lamesombras = Math.max(out.lamesombras ?? 0, 8 + dia / 2 | 0);
+  out.trepatejados = Math.max(out.trepatejados ?? 0, 3 + dia / 10 | 0);
+  return out;
+}
+/** Premio al amanecer según la parte de criaturas abatidas (0-1). Con menos de un tercio, nada. */
+export function premioLuna(dia: number, era: number, abatidas: number): { oro: number; esquirlas: number } {
+  if (abatidas < 1 / 3) return { oro: 0, esquirlas: 0 };
+  const f = abatidas >= 0.8 ? 1 : 0.5;
+  return { oro: Math.round((150 + dia * 8) * Math.max(1, era) * f), esquirlas: Math.max(1, Math.round((1 + Math.floor(dia / 30)) * f)) };
 }
