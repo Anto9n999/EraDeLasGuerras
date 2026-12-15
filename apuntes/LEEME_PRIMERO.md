@@ -75,6 +75,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.99.82 v0.99.82: uniones bien hechas: los caminos ya no pintan una raya de orilla en mitad de cada unión (en vertical y en horizontal) y las murallas en vertical llevan las almenas/estacas a lo largo del muro, solo en los bordes libres, en vez de filas cruzadas en cada casilla. ·
 - v0.99.81 v0.99.81: las rampas del mapa (no hechas por el jugador) se dibujan como laderas naturales: el mismo suelo de alrededor en sombra abajo, matas en curvas de nivel, calvas de tierra, piedras sueltas y los lados deshechos en pedregal irregular (más ancho abajo). Las rampas talladas por el jugador siguen con peldaños y muretes. ·
 - v0.99.80 v0.99.80: emergencias como en los city builders: fuera del radio los servicios SÍ acuden pero tardan, y su eficacia cae con el cuadrado de la distancia (nunca a 0); velocidad de los vehículos según la era; el panel muestra el tiempo medio de llegada a las casas de bomberos, policía y hospital. ·
 - v0.99.79 v0.99.79: radio de eficacia de bomberos, policía y hospital (toda la fuerza hasta la mitad del radio, menos hasta el borde, nada más allá; las casas lejanas quedan desatendidas; al colocar se ven los dos círculos) y CENTRALES de emergencias: Central de bomberos, Jefatura de policía y Hospital general (doble radio, 6+2 agentes por nivel, 5 aspectos por era). Panel de ciudad: % de casas bien atendidas. ·

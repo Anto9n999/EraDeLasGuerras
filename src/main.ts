@@ -3439,7 +3439,12 @@ function spriteCamino(x: number, y: number, con: number, ca: boolean, piedra: bo
       else { const f = u % 4 === 0 ? 0.74 : u % 4 === 1 ? 1.12 : 1 - (u % 4) * 0.03; r *= f; gg *= f; b *= f; }
       const baja = dir === 3 ? py / 15 : dir === 1 ? 1 - py / 15 : dir === 2 ? px / 15 : 1 - px / 15; r *= 1.05 - baja * 0.15; gg *= 1.05 - baja * 0.15; b *= 1.05 - baja * 0.15;
     } else {
-      const fin = (px: number, py: number) => !dentro(px, py) || !mk[(py >> 1) * 8 + (px >> 1)];
+      // fuera de la casilla: si está unido por ese lado el camino sigue (antes se leía otra fila de la máscara y salía
+      // una raya de orilla en mitad de las uniones)
+      const fin = (px: number, py: number) => {
+        if (px < 0) return !(con & 8); if (px > 15) return !(con & 2); if (py < 0) return !(con & 1); if (py > 15) return !(con & 4);
+        return !dentro(px, py) || !mk[(py >> 1) * 8 + (px >> 1)];
+      };
       const orilla = fin(px - 1, py) || fin(px + 1, py) || fin(px, py - 1) || fin(px, py + 1);
       if (borde && orilla) { r = borde[0]; gg = borde[1]; b = borde[2]; }
       else if (!ca && orilla) { r *= 0.86; gg *= 0.86; b *= 0.86; }
@@ -3830,10 +3835,21 @@ function dibujarMuros() {
     if (s >= 6) {
       if (!hay(x - 1, y)) R(px, top, q, s, sombra);
       if (!hay(x + 1, y)) R(px + s - q, top, q, s, sombra);
+      // v0.99.82: almenas y estacas siguen la dirección del muro (en un tramo vertical van por los lados, no en filas
+      // cruzadas en cada casilla, que lo partían en trocitos), y solo en los bordes que no tocan otro tramo
+      const nN = hay(x, y - 1), nS = sur, nO = hay(x - 1, y), nE = hay(x + 1, y), vertical = (nN || nS) && !nO && !nE;
       if (ie === 0) { // puntas de las estacas
-        for (let k = 0; k < 4; k++) { R(px + (k * 4 + 1) * q, top + q, 2 * q, 2 * q, det); R(px + (k * 4 + 1) * q, top + 9 * q, 2 * q, 2 * q, det); }
+        for (let k = 0; k < 4; k++) {
+          if (vertical) R(px + 7 * q, top + (k * 4 + 1) * q, 2 * q, 2 * q, det);
+          else { R(px + (k * 4 + 1) * q, top + q, 2 * q, 2 * q, det); R(px + (k * 4 + 1) * q, top + 9 * q, 2 * q, 2 * q, det); }
+        }
       } else if (!m.torreon) { // almenas
-        for (let k = 0; k < 4; k++) if (k % 2 === 0) { R(px + k * 4 * q, top - 2 * q, 4 * q, 3 * q, det); R(px + k * 4 * q, top + s - 3 * q, 4 * q, 3 * q, det); R(px + k * 4 * q, top + s, 4 * q, q, junta); }
+        for (let k = 0; k < 4; k += 2) {
+          if (!nN) R(px + k * 4 * q, top - 2 * q, 4 * q, 3 * q, det);
+          if (!nS) { R(px + k * 4 * q, top + s - 3 * q, 4 * q, 3 * q, det); R(px + k * 4 * q, top + s, 4 * q, q, junta); }
+          if (!nO && (nN || nS)) R(px, top + k * 4 * q, 3 * q, 4 * q, det);
+          if (!nE && (nN || nS)) R(px + s - 3 * q, top + k * 4 * q, 3 * q, 4 * q, det);
+        }
         if (ie === 4) { R(px + 6 * q, top + 6 * q, 4 * q, 4 * q, det); R(px + 7 * q, top + 7 * q, 2 * q, 2 * q, '#5fc8f0'); } // farol de éter
       }
     }
