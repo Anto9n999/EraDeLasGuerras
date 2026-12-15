@@ -107,6 +107,7 @@ import * as CP from './juego/campanas';
 import * as RT from './juego/retos';
 import * as MDL from './juego/medallas';
 import * as RB from './juego/rumbos';
+import * as CR from './juego/crisis';
 import * as MCO from './juego/menuConstruir';
 import { buscarRuta } from './juego/ruta';
 import * as BL from './juego/balance';
@@ -194,6 +195,8 @@ const estado = {
   medallas: MDL.nuevo(),
   /** v0.99.32: camino elegido en cada era (rumbos.ts) */
   rumbos: RB.nuevo(),
+  /** v0.99.33: crisis de temporada (crisis.ts) */
+  crisis: CR.nuevo(),
   mando: MD.nuevo(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
@@ -319,6 +322,7 @@ function cargar(d: Datos | null) {
     estado.retos = RT.normalizar(d.retos);
     estado.medallas = MDL.normalizar(d.medallas);
     estado.rumbos = RB.normalizar(d.rumbos);
+    estado.crisis = CR.normalizar(d.crisis);
     estado.clanesCaidos = d.clanesCaidos ?? []; HO.ponerCaidos(estado.clanesCaidos);
     estado.mando = MD.normalizar(d.mando);
     estado.efectos = d.efectos ?? {};
@@ -496,7 +500,7 @@ function actualizarClima() {
   ponerEstacionMapa(estAhora());
   if (c && !enInicio && E.sinLena(estado.eco) && t - avisoLenaT > 90000) { avisoLenaT = t; avisar('🥶 ¡Sin madera! Las casas pasan frío y el ánimo cae. Pon más aserraderos o talar leña.', 'mal'); }
   const efe = EV.efectosDe(evActual?.ev ?? null);
-  E.ponerEstacion(estAhora() === 'invierno' ? efe.lena : 0, efe.oro, efe.felicidad);
+  E.ponerEstacion(estAhora() === 'invierno' ? efe.lena * CR.efectos(estado.crisis).lena : 0, efe.oro, efe.felicidad); // v0.99.33: invierno largo
   E.ponerClima((c ? CL.factorComida(t, CL.tiempoEn(c.x, c.y, t, FRIOS.has(M.tipoEn(c.x, c.y)))) : 1) * FL.bonoComida(estado.efectos, t) * efe.comida);
   const ie = CL.indiceEstacion(t);
   if (estacionVista >= 0 && ie !== estacionVista) {
@@ -8355,6 +8359,15 @@ function tickPeticiones(dt: number) {
     firmaBalance = ''; balanceT = 0; guardar();
   }
 }
+/** v0.99.33: tarjeta de la crisis activa, con su remedio. */
+function htmlCrisis(): string {
+  const a = estado.crisis.activa;
+  if (!a) return '';
+  const d = CR.CRISIS[a.id], coste = d.coste(E.eraDe(estado.eco)), puede = E.puedePagar(estado.eco, coste);
+  return `<div class="peticion prisa"><div class="pt-cab"><b>${d.icono} Crisis: ${d.nombre}</b><span>⏳ ${PT.reloj(a.queda)}</span></div><p>${d.texto}${a.suave ? ' <b>Suavizada a la mitad</b>.' : ` Se suaviza con: ${d.textoSuaviza}.`}</p>` +
+    `<div class="pt-pie"><span>Aguantar: +${CR.premioAguantar(E.eraDe(estado.eco))} oro</span><button class="mini primario" data-crisis="1" ${puede ? '' : 'disabled'} title="${d.remedio}">💊 ${d.remedio} (${costeHtml(coste)})</button></div>` +
+    `<i class="barra"><i style="width:${Math.round((a.queda / d.dura) * 100)}%"></i></i></div>`;
+}
 function htmlPeticion(): string {
   const p = estado.peticiones.actual;
   if (!p) return '';
@@ -8378,7 +8391,7 @@ function pintarBalance() {
     nivelPrevio.set(d.id, d.nivel);
   }
   const malos = ds.filter((d) => d.nivel !== 'bien'), buenos = ds.filter((d) => d.nivel === 'bien');
-  const pet = htmlPeticion();
+  const pet = htmlCrisis() + htmlPeticion();
   const f = ds.map((d) => d.id + d.nivel + d.texto).join('|') + balanceAbierto + pet;
   if (f === firmaBalance) return;
   firmaBalance = f;
@@ -8393,6 +8406,11 @@ function pintarBalance() {
 }
 $('balance').addEventListener('click', (e) => {
   const t = e.target as HTMLElement;
+  if (t.closest('[data-crisis]') && estado.crisis.activa) { // v0.99.33: remedio de la crisis
+    const d = CR.CRISIS[estado.crisis.activa.id], coste = d.coste(E.eraDe(estado.eco));
+    if (E.puedePagar(estado.eco, coste)) { E.pagar(estado.eco, coste); CR.remediar(estado.crisis); avisar(`💊 ${d.remedio}: la crisis «${d.nombre}» ha terminado.`, 'bien'); A.sonar('objetivo'); firmaBalance = ''; balanceT = 0; pintarBalance(); guardar(); }
+    return;
+  }
   const b = t.closest<HTMLElement>('[data-bal-ed]');
   if (b) { abrirMenu(); elegirEdificio(b.dataset.balEd as TipoEd); return; }
   const l = t.closest<HTMLElement>('[data-bal]');
@@ -9040,6 +9058,20 @@ function vidaSocial(dt: number) {
     const nuevas = MDL.tick(estado.medallas, { pob: Math.floor(eco.poblacion), mansiones: casas.filter((b) => CF.categoria(b) === 4).length, sinTecho: PB.sinTecho(eco.poblacion, E.vivienda(eco, c)), animo: SO.animoTotal(so, eco), sinComida: eco.rec.comida <= 0, luz: LU.cobertura(eco), casas: casas.length, distritos: eco.distritos?.length ?? 0, lineas: eco.lineas?.length ?? 0, edificios: eco.edificios.filter((b) => b.obra <= 0).length, torres, tiene: (t) => E.tiene(eco, t) }, paso);
     for (const id of nuevas) { const d = MDL.MEDALLAS[id]; avisar(`🏅 ¡Medalla de ciudad: ${d.icono} ${d.nombre}! (${d.desc}) Mejora permanente: ${MDL.textoBono(d.bono)}.`, 'bien'); A.sonar('objetivo'); }
     if (nuevas.length) { firmaPanel = ''; guardar(); }
+    { // v0.99.33: crisis de temporada
+      const almacen = Math.max(0, ...eco.edificios.filter((b) => b.tipo === 'almacen' && b.obra <= 0).map((b) => b.nivel));
+      const r = CR.tick(estado.crisis, { pob: Math.floor(eco.poblacion), dia: diaReino(), estacion: estAhora(), tiene: (t) => E.tiene(eco, t), nivelAlmacen: almacen }, paso);
+      if (r?.suceso === 'empieza') {
+        const d = CR.CRISIS[r.id], a = estado.crisis.activa!, perd = CR.perdidaInicial(r.id, eco.rec.comida, a.suave);
+        if (perd) eco.rec.comida -= perd;
+        avisar(`${d.icono} ¡Crisis: ${d.nombre}! ${d.texto}${perd ? ` Se han perdido ${perd} de comida.` : ''}${a.suave ? ` (Suavizada a la mitad gracias a: ${d.textoSuaviza}.)` : ` Se suaviza con: ${d.textoSuaviza}.`}`, 'mal');
+        A.sonar('derrota'); firmaBalance = '';
+      } else if (r?.suceso === 'acaba') {
+        const oro = CR.premioAguantar(E.eraDe(eco)); eco.rec.oro += oro;
+        avisar(`✔ ${CR.CRISIS[r.id].icono} El reino ha superado la crisis «${CR.CRISIS[r.id].nombre}». El pueblo, orgulloso: +${oro} oro.`, 'bien'); firmaBalance = '';
+      }
+      const ce = CR.efectos(estado.crisis); eco.comidaMult += ce.comida; eco.ajusteAnimo += ce.animo; eco.sinCrecer = ce.sinCrecer;
+    }
     const rb = RB.efectos(estado.rumbos); eco.oroMult += rb.oro; eco.comidaMult += rb.comida; eco.ataqueMult += rb.ataque; eco.prodMult *= 1 + rb.prod; eco.ajusteAnimo += rb.animo; // v0.99.32: caminos de era
     const mb = MDL.bonos(estado.medallas); eco.oroMult += mb.oro; eco.comidaMult += mb.comida; eco.ataqueMult += mb.ataque; eco.prodMult *= 1 + mb.prod; eco.ajusteAnimo += mb.animo;
   }
