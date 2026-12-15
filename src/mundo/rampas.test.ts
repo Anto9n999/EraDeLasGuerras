@@ -24,5 +24,11 @@ describe('rampas hechas por el jugador (v0.99.53)', () => {
     expect(M.tipoEn(x, y)).toBe(M.T.ESCALERA);
     expect(typeof M.rampaPosible(x0, y0)).toBe('string'); // en llano no
     M.cargarRampas([]);
+    // v0.99.56: las rampas de otros jugadores (nube) se unen, pero solo sobre acantilados
+    const r = M.celdasRampa(x, y)!;
+    expect(M.unirRampas([[x, y, r.d], [x0, y0, 1]])).toBe(1);
+    expect(M.tipoEn(x, y)).toBe(M.T.ESCALERA);
+    expect(M.tipoEn(x0, y0)).not.toBe(M.T.ESCALERA);
+    M.cargarRampas([]);
   });
 });

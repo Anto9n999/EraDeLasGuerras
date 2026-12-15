@@ -88,7 +88,6 @@ import * as CU from './juego/cuevas';
 import * as DB from './juego/desbloqueos';
 import * as TU from './juego/tutorial';
 import * as PI from './juego/pistas';
-import * as NG from './juego/legado';
 import { iniciarCueva } from './escenaCueva';
 import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
@@ -212,7 +211,6 @@ const estado = {
   consejeros: CJ.nuevo(),
   traiciones: TRC.nuevo(),
   final: FN.nuevo(),
-  legado: NG.nuevo(),
   /** v0.99.36: crónica del reino (anales.ts) */
   anales: ANL.nuevo(),
   /** v0.99.39: preparativos de defensa entre hordas (preparativos.ts) */
@@ -345,7 +343,6 @@ function cargar(d: Datos | null) {
     estado.crisis = CR.normalizar(d.crisis);
     estado.consejeros = CJ.normalizar(d.consejeros);
     estado.traiciones = TRC.normalizar(d.traiciones);
-    estado.legado = NG.normalizar(d.legado);
     estado.final = FN.normalizar(d.final);
     if (estado.final.asedio) { estado.final.asedio.lanzada = false; estado.final.asedio.espera = 10; } // las tropas del asedio no se guardan: la fase vuelve a empezar
     estado.traiciones.rebelion = null; // los rebeldes tampoco se guardan
@@ -379,7 +376,7 @@ function cargar(d: Datos | null) {
 function datosPartida() {
   return { v: 2, mapaV: 3, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, legado: estado.legado };
+    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -2779,7 +2776,6 @@ $('dlg-rey').addEventListener('click', (e) => {
     cerrarRey(); guardar(); return;
   }
   if (que === 'ver-victoria') { cerrarRey(); mostrarVictoria(); return; }
-  if (que === 'nueva-mas') { void empezarNuevaMas(); return; }
   if (que === 'reto' || que === 'reto-abandonar') {
     const rt = estado.retos;
     if (que === 'reto-abandonar') { if (!confirm('¿Abandonar el modo reto? Se quitan todas las reglas y no podrás volver a activarlas en este reino.')) return; RT.abandonar(rt); avisar('Abandonas el modo reto.', ''); }
@@ -3935,7 +3931,7 @@ canvas.addEventListener('pointerdown', (e) => {
       const r = M.rampaPosible(tx, ty);
       if (typeof r === 'string') avisar(r, 'mal');
       else if (!E.pagar(estado.eco, M.COSTE_RAMPA)) avisar('Te falta material para la rampa.', 'mal');
-      else { M.hacerRampa(tx, ty); A.sonar('construir'); avisar('⛰ Rampa tallada: ya se puede subir y bajar por aquí.'); }
+      else { M.hacerRampa(tx, ty); A.sonar('construir'); avisar('⛰ Rampa tallada: ya se puede subir y bajar por aquí (y la verán todos los reyes).'); if (N.cuentaActual()) void N.ponerRampa(M.SEMILLA, r.celdas, r.d).catch(() => {}); guardar(); }
       arrastre = null; return;
     }
     if (trazo !== 'parada') { empezarTramo(tx, ty); arrastre = null; return; } // v0.99.7: se traza en línea y luego se confirma
@@ -4367,7 +4363,6 @@ async function confirmarFundar(): Promise<boolean> {
   estado.eco = E.nuevaEconomia();
   estado.mil = C.nuevoCombate();
   sincronizarEstablo();
-  heredarLegado(); // v0.99.47: «Partida nueva+»
   // el Rey aparece por fin: a la puerta del castillo
   estado.rey.x = fs.tx + 0.5; estado.rey.y = fs.ty + (M.VELOCIDAD[M.tipoEn(fs.tx, fs.ty + 2)] > 0 ? 2.5 : 1.5); estado.rey.dir = 0; estado.rey.moviendo = false;
   sitio = null;
@@ -6230,7 +6225,7 @@ let hordaActiva = false;
 
 // ---------------- v0.20c: pasos estratégicos (fortalezas en los desfiladeros) ----------------
 let duenosPasos = new Map<string, N.DuenoPaso>();
-let pasosT = -1e9, peajeT = 0;
+let pasosT = -1e9, peajeT = 0, rampasT = -1e9;
 const peajesPagados = new Map<string, number>(); // clave -> último intento (ms)
 async function refrescarPasos() {
   pasosT = performance.now();
@@ -6286,6 +6281,7 @@ function actualizarPasos(dt: number) {
   if (n) for (const p of duenosPasos.values()) if (p.dueno === yoUid()) { const [i, j] = p.clave.slice(5).split(',').map(Number); TR.acumular(estado.transporte, 'paso:' + p.clave, 'tu paso', { x: (i + 0.5) * P.CELDA_PASO, y: (j + 0.5) * P.CELDA_PASO }, { oro: (P.rentaDe(p.clave) * ZN.multRenta(p.clave, p.dueno, zonasCtrl, bandoDe) * dt) / 60 }); }
   const t = performance.now();
   if (N.nubeConfigurada && N.cuentaActual() && t - pasosT > 60000) void refrescarPasos();
+  if (N.nubeConfigurada && t - rampasT > 60000) { rampasT = t; void N.listarRampas(M.SEMILLA).then((r) => { if (r) M.unirRampas(r); }).catch(() => {}); } // v0.99.56: las rampas de todos
   if (t - peajeT < 1500 || !N.cuentaActual()) return;
   peajeT = t;
   for (const p of pasosCerca(12)) {
@@ -6623,7 +6619,7 @@ function actualizarCombate(dt: number) {
     miasma: miasmaRey(),
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
     bonoCaptura: B.bonoDomador(eco) + HL.captura(eco) + GA.ef(eco, 'captura'), antiaereo: TC.antiaereo(eco), trepaExtra: TC.trepaExtra(eco), // v0.99.10
-    noche: luzAhora() < 0.35, visto: enCamara, retoHorda: RT.multHorda(estado.retos) * NG.multHorda(estado.legado.ciclo), hordaVida: NG.multVidaHorda(estado.legado.ciclo), iluminado: (x: number, y: number) => lucesCiudad().ilum(x, y) || faroleroCerca(x, y), farolas: farolasEncendidas(), // v0.99.11 / v0.99.19
+    noche: luzAhora() < 0.35, visto: enCamara, retoHorda: RT.multHorda(estado.retos), iluminado: (x: number, y: number) => lucesCiudad().ilum(x, y) || faroleroCerca(x, y), farolas: farolasEncendidas(), // v0.99.11 / v0.99.19
     arsenal: { ataque: (o, b) => AX.multAtaque(eco, o, b), recibe: (t) => AX.multRecibido(eco, t), vel: AX.multVel(eco) }, // v0.99.21
     bonoAtaque: E.bonoAtaque(eco) * (FL.activo(estado.efectos, 'fuerza', Date.now()) ? FL.MULT.fuerza : 1) * (H.heroeActivo(estado.reino, 'general', Date.now()) ? 1.15 : 1) * (gritoHasta > Date.now() ? 1 + H.GRITO.bono : 1),
     cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 2.5 } : null, // v0.99.7: salen por la puerta (el cuartel es sólido)
@@ -8618,42 +8614,6 @@ function gameOver(motivo: string) {
     <p class="nota">Para que no vuelva a pasar: da casa a todos, que no pasen hambre, que estén contentos y no dejes que el Rey muera una y otra vez.</p>`;
   $('dlg-fin').hidden = false;
 }
-// ---------------- v0.99.47: «Partida nueva+» (legado.ts) ----------------
-function textoNuevaMas() {
-  const n = estado.legado.ciclo + 1;
-  return `Refundas tu reino en otro sitio de este mismo mundo, empezando de cero. Conservas el bestiario, las medallas ganadas y los logros. Las hordas traen +${Math.round((NG.multHorda(n) - 1) * 100)} % enemigos con +${Math.round((NG.multVidaHorda(n) - 1) * 100)} % vida; a cambio empiezas con ${NG.oroInicial(n)} de oro extra y +${Math.round(NG.bonoProd(n) * 100)} % de producción.`;
-}
-async function empezarNuevaMas() {
-  const no = NG.motivoNo(estado.final.victoria);
-  if (no) return avisar(no, 'mal');
-  if (!confirm(`${NG.nombreCiclo(estado.legado.ciclo + 1)}\n\n${textoNuevaMas()}\n\nTu ciudad actual desaparece del mundo. ¿Seguro?`)) return;
-  const dur = estado.dip.fundada && estado.final.victoria ? estado.final.victoria - estado.dip.fundada : 0;
-  if (!guardarHerencia(NG.siguiente(estado.legado, estado.ciudad?.nombre ?? 'Reino', dur))) return avisar('No se pudo guardar el legado en este navegador.', 'mal');
-  if (!(await empezarDeCero())) localStorage.removeItem(NG.CLAVE);
-}
-/** Deja en el navegador lo que hereda la partida siguiente (también si caes en una «nueva+»: no pierdes el ciclo ni el bestiario). */
-function guardarHerencia(legado: NG.Legado): boolean {
-  const h: NG.Herencia = { legado, cronica: estado.cronica, noche: { abatidos: estado.noche.abatidos ?? [] }, descubierto: estado.descubierto, medallasGanadas: estado.medallas.ganadas, logrosHechos: estado.logros.hechos, anales: estado.anales };
-  try { localStorage.setItem(NG.CLAVE, JSON.stringify(h)); return true; } catch { return false; }
-}
-/** Al fundar: si hay un legado pendiente de una «Partida nueva+», se hereda. */
-function heredarLegado() {
-  let h: NG.Herencia<any> | null = null; // eslint-disable-line @typescript-eslint/no-explicit-any
-  try { h = JSON.parse(localStorage.getItem(NG.CLAVE) ?? 'null'); } catch { h = null; }
-  if (!h || !h.legado) return;
-  localStorage.removeItem(NG.CLAVE);
-  estado.legado = NG.normalizar(h.legado);
-  estado.cronica = HO.normalizarCronica(h.cronica);
-  estado.noche.abatidos = [...new Set([...(estado.noche.abatidos ?? []), ...(((h.noche as unknown as { abatidos?: string[] })?.abatidos) ?? [])])];
-  estado.descubierto = { ...(h.descubierto ?? {}), ...estado.descubierto };
-  estado.medallas.ganadas = [...new Set([...estado.medallas.ganadas, ...(h.medallasGanadas ?? [])])];
-  estado.logros.hechos = [...new Set([...estado.logros.hechos, ...(h.logrosHechos ?? [])])];
-  if (h.anales) estado.anales = ANL.normalizar(h.anales);
-  bestiarioCache = null;
-  const n = estado.legado.ciclo;
-  estado.eco.rec.oro += NG.oroInicial(n);
-  avisar(`🔁 ${NG.nombreCiclo(n)}: heredas el bestiario, las medallas y los logros, y ${NG.oroInicial(n)} de oro. Las hordas serán más duras.`, 'bien');
-}
 async function empezarDeCero() {
   listoParaGuardar = false;
   if (N.cuentaActual() && N.nubeConfigurada) {
@@ -8664,7 +8624,7 @@ async function empezarDeCero() {
   location.reload();
   return true;
 }
-$('b-fin-nueva').addEventListener('click', () => { ($('b-fin-nueva') as HTMLButtonElement).disabled = true; if (estado.legado.ciclo > 0) guardarHerencia(estado.legado); void empezarDeCero().then((ok) => { if (!ok) ($('b-fin-nueva') as HTMLButtonElement).disabled = false; }); });
+$('b-fin-nueva').addEventListener('click', () => { ($('b-fin-nueva') as HTMLButtonElement).disabled = true; void empezarDeCero().then((ok) => { if (!ok) ($('b-fin-nueva') as HTMLButtonElement).disabled = false; }); });
 // v0.99.3 «Peticiones del pueblo»: un vecino viene a pedir algo concreto que la ciudad necesita, con plazo y premio
 function tickPeticiones(dt: number) {
   const st = estado.peticiones, c = estado.ciudad;
@@ -8761,21 +8721,19 @@ function mostrarVictoria() {
     <p>El Rey Saurio ha caído ante los muros de <b>${esc(estado.ciudad?.nombre ?? 'tu reino')}</b>. Las tribus se dispersan y la Era de las Guerras termina. Tu nombre quedará en las crónicas.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;text-align:left;margin:14px 0;font-size:14px">${datos.map(([k, v]) => `<div>${k}: <b style="color:#ffd860">${v}</b></div>`).join('')}</div>
     <p class="sub">Premio: ${FN.PREMIO_VICTORIA.oro} de oro y ${FN.PREMIO_VICTORIA.esquirlas} esquirlas de luna. Puedes seguir jugando: tu reino sigue vivo.</p>
-    <button class="primario" data-test="victoria-seguir" style="margin-top:8px;font-size:16px;padding:8px 18px">Seguir jugando</button>
-    <button data-test="victoria-nueva" style="margin-top:8px;font-size:15px;padding:8px 14px" title="${esc(textoNuevaMas())}">🔁 ${NG.nombreCiclo(estado.legado.ciclo + 1)}</button></div>`;
+    <button class="primario" data-test="victoria-seguir" style="margin-top:8px;font-size:16px;padding:8px 18px">Seguir jugando</button></div>`;
   d.querySelector('button')!.addEventListener('click', () => d.remove());
-  d.querySelector('[data-test="victoria-nueva"]')!.addEventListener('click', () => { void empezarNuevaMas(); });
   document.body.appendChild(d);
 }
 function finalHtml(): string {
   const fi = estado.final, req = FN.requisitos(fotoFinal());
   let cuerpo: string;
-  if (fi.victoria) cuerpo = `<p>🏆 <b>Venciste al Rey Saurio</b> el ${new Date(fi.victoria).toLocaleDateString()}. La guerra ha terminado.</p><div class="fila"><button data-rey="ver-victoria">🏆 Ver la victoria</button><button data-rey="nueva-mas" data-test="nueva-mas" title="${esc(textoNuevaMas())}">🔁 ${NG.nombreCiclo(estado.legado.ciclo + 1)}</button></div>`;
+  if (fi.victoria) cuerpo = `<p>🏆 <b>Venciste al Rey Saurio</b> el ${new Date(fi.victoria).toLocaleDateString()}. La guerra ha terminado.</p><div class="fila"><button data-rey="ver-victoria">🏆 Ver la victoria</button></div>`;
   else if (fi.asedio) cuerpo = `<p>🏰 <b>Asedio en marcha</b> · fase ${fi.asedio.fase + 1} de 3: ${FN.FASES[fi.asedio.fase].nombre}.${fi.asedio.lanzada ? '' : ` Llegan en ${Math.ceil(fi.asedio.espera)} s.`}</p>`;
   else if (fi.coronado) cuerpo = `<p>👑 Eres Emperador. El Rey Saurio te espera con todas sus tribus: 3 fases (${FN.FASES.map((f) => f.nombre).join(' → ')}).${fi.intentos ? ` Intentos: ${fi.intentos}.` : ''}</p><div class="fila"><button class="primario" data-rey="asedio-final" data-test="asedio-final">⚔ Desafiar al Rey Saurio</button></div>`;
   else cuerpo = req.map((r) => `<div class="dato">${r.hecho ? '✅' : '⬜'} ${r.texto} <small>(${r.prog})</small></div>`).join('') +
     `<div class="fila"><button class="primario" data-rey="coronar" data-test="coronar" ${FN.puedeCoronarse(fotoFinal()) ? '' : 'disabled'}>👑 Coronarte Emperador</button></div>`;
-  return `<h3 class="tec-titulo">👑 El final: coronación y asedio final</h3><p class="sub">La meta de la partida: coronarte y vencer al Rey Saurio en el asedio final.</p>${estado.legado.ciclo ? `<p class="sub">🔁 <b>${NG.nombreCiclo(estado.legado.ciclo)}</b> · hordas +${Math.round((NG.multHorda(estado.legado.ciclo) - 1) * 100)} % enemigos y +${Math.round((NG.multVidaHorda(estado.legado.ciclo) - 1) * 100)} % vida · producción +${Math.round(NG.bonoProd(estado.legado.ciclo) * 100)} % · victorias: ${estado.legado.victorias}</p>` : ""}${cuerpo}`;
+  return `<h3 class="tec-titulo">👑 El final: coronación y asedio final</h3><p class="sub">La meta de la partida: coronarte y vencer al Rey Saurio en el asedio final.</p>${cuerpo}`;
 }
 /** v0.99.40: tropas que un noble traidor puede llevarse (en tierra, en el campo). */
 const tropasLeales = () => estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia && !u.guardiaDe && !u.legendario && u.tipo !== 'submarino');
@@ -9427,7 +9385,6 @@ async function iniciar() {
   avanzarEra: () => E.avanzarEra(estado.eco, estado.ciudad!), abrirReinos, asaltar: (i = 0) => asaltar(red.lista()[i]), miFuerza, miDefensa,
   estacion: (e: CL.Estacion | null) => { climaForzado.estacion = e ?? undefined; climaT = 0; },
   ver: (x: number, y: number, s: number, modo: 'rey' | 'aerea' = 'aerea') => { cambiarModo(modo); cam.x = x; cam.y = y; cam.s = zoomObjetivo = s; },
-  nuevaMas: () => empezarNuevaMas(),
   fundar: async (nombre: string) => { await abrirFundar(); $<HTMLInputElement>('nombre-ciudad').value = nombre; await confirmarFundar(); return !!estado.ciudad; },
   N, V,
   vecinas: () => vecinas,
@@ -9605,7 +9562,7 @@ function vidaSocial(dt: number) {
   eco.comidaMult = SO.suma(so, 'comida');
   eco.consumoMult = SO.suma(so, 'consumo');
   eco.ataqueMult = SO.suma(so, 'ataque') + (PRP.activo(estado.preparativos, 'tambores') ? PRP.TAMBORES : 0); // v0.99.39: tambores de guerra
-  eco.prodMult = (eco.prodMult ?? 1) * (1 + SO.suma(so, 'prod')) * (1 + NG.bonoProd(estado.legado.ciclo)); // v0.99.47: legado
+  eco.prodMult = (eco.prodMult ?? 1) * (1 + SO.suma(so, 'prod'));
   { const bb = bonosBestiario(); eco.oroMult += bb.oro; eco.ataqueMult += bb.ataque; eco.prodMult *= 1 + bb.prod; eco.ajusteAnimo += bb.animo; } // v0.99.27: bestiario completo
   eco.oroMult += RT.multOro(estado.retos); // v0.99.30: reto «Reino pobre»
   { // v0.99.31: medallas de ciudad

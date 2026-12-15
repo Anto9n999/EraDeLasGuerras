@@ -21,6 +21,9 @@ El historial completo de versiones está en `git log` y en `apuntes/FASES.md`: a
 - Nunca secretos en el repo. El código/cuenta de admin está en `apuntes/ADMIN.md` **solo en el PC** (no en git).
 
 ## Decisiones ya tomadas (no volver a preguntar)
+- (15-12) Partida nueva+: QUITADA (v0.99.56). Más adelante se hará otro sistema; no rehacerla sin preguntar.
+- (15-12) Las rampas las ven y usan todos los jugadores (tabla era_rampas por semilla).
+- (15-12) Ferrocarril importante: trenes con vagones según potencia (más vagones = más lento, hasta pararse).
 - Minas (respuesta 14-12): la colonia minera funciona como una MINICIUDAD: hay que llevar colonos, tropas y recursos; y una
   línea de transporte colonia↔metrópoli, optimizada: la colonia sobrevive con lo justo y lo demás va a la metrópoli.
 - De Cities Skylines NO quiere zonas que construyen solas (v0.72 deshecha): quiere transporte público tematizado (caballos, reptiles,
@@ -71,6 +74,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.99.56 Partida nueva+ quitada (decisión del usuario; legado.ts borrado). Rampas compartidas: tabla era_rampas (supabase/rampas_v09956.sql, YA APLICADA) por semilla; se suben al tallarlas y se descargan cada minuto (M.unirRampas, solo sobre acantilados) ·
 - v0.99.55 Ciudad más satisfactoria: edificios nuevos Molino (las granjas cercanas producen más, mejora por era) y Escuela (nueva necesidad «Educación» de las casas, con biblioteca y universidad; alcance crece por era); hitos de población con fiesta, regalo y rango (Poblado→Capital del mundo, hitosCiudad.ts); rótulo ⬆ al subir de categoría una casa; la vista previa al colocar marca las granjas que mejora el molino ·
 - v0.99.54 Modelos de transporte: en cada era 2 vehículos de línea (p. ej. ómnibus de dos pisos o autobús de carbón) con plazas, velocidad y mantenimiento distintos; 4 trenes y 6 barcos mercantes (rápidos con poca carga o lentos con mucha), elegibles en el panel de la estación/puerto y en la barra de paradas; 4 máquinas de guerra nuevas (obús, carro lanzallamas, tanque ligero y tanque pesado). src/juego/modelos.ts ·
 - v0.99.53 v0.99.53: casas de varias plantas (cada mejora añade una planta y una familia; 4.ª planta desde la Era del Vapor) y rampas que el jugador talla en los acantilados (Construir → Calles → Rampas, o botón ⛰ Rampa en la barra de caminos). ·

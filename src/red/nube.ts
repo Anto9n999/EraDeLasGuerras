@@ -310,6 +310,15 @@ export async function listarPasos(): Promise<DuenoPaso[] | null> {
 export const tomarPaso = (clave: string, nombre: string) => rpc<null>('era_tomar_paso', { clave, nombre });
 export const pagarPeaje = (clave: string) => rpc<number>('era_peaje', { clave });
 
+// ---------------- v0.99.56: rampas compartidas ----------------
+export async function listarRampas(semilla: number): Promise<[number, number, number][] | null> {
+  if (!nubeConfigurada) return null;
+  const r = await conLimite(db().from('era_rampas').select('x,y,d').eq('semilla', semilla).limit(5000), 8000, null);
+  if (!r || r.error || !r.data) return null;
+  return r.data.map((f) => [Number(f.x), Number(f.y), Number(f.d)] as [number, number, number]);
+}
+export const ponerRampa = (semilla: number, celdas: [number, number][], d: number) => rpc<null>('era_poner_rampa', { semilla, celdas, d });
+
 // ---------------- v0.88: maravillas del mundo ----------------
 export interface EstadoMaravilla { clave: string; nombre: string; progreso: Record<string, number>; duenoBando: string | null; duenoNombre: string }
 export async function listarMaravillas(): Promise<EstadoMaravilla[] | null> {

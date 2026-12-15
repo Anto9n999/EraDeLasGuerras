@@ -1050,6 +1050,22 @@ export function hacerRampa(x: number, y: number): boolean {
   return true;
 }
 export const rampasLista = () => [...rampas.entries()];
+/** v0.99.56: rampas de otros jugadores (de la nube). Solo se aceptan sobre acantilados de verdad. */
+export function unirRampas(l: [number, number, number][]) {
+  let n = 0;
+  for (const [x, y, d] of l) {
+    const k = claveCasilla(x, y);
+    if (rampas.has(k) || d < 1 || d > 4 || fuera(x, y)) continue;
+    if (tipoEn(x, y) !== T.ACANTILADO) continue;
+    rampas.set(k, d); n++;
+    const t = trozos.get(claveChunk(Math.floor(x / CHUNK), Math.floor(y / CHUNK)));
+    if (t) aplicarRampas(t);
+    porRedibujar.push([x, y]);
+  }
+  return n;
+}
+/** Las casillas de la última rampa hecha (para subirla a la nube). */
+export function celdasRampa(x: number, y: number) { const r = rampaPosible(x, y); return typeof r === 'string' ? null : r; }
 export function cargarRampas(l: [number, number][] | undefined) {
   for (const k of rampas.keys()) { // los trozos con rampas viejas se vuelven a calcular
     const [x, y] = deClaveXY(k);
