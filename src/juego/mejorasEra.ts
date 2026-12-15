@@ -106,6 +106,42 @@ export const MEJORAS = {
     valores: [1, 1, 1, 1.4, 1.9], texto: (v) => `daño del rayo ×${x(v)}` },
   academia: { nombres: ['Escuela de caudillos', 'Academia de oficiales', 'Academia de estado mayor', 'Escuela de guerra', 'Academia del éter'],
     valores: [0.08, 0.08, 0.1, 0.12, 0.15], texto: (v) => `+${Math.round(v * 100)} % de ataque por nivel` },
+  // v0.99.52: saber, diplomacia y dinero
+  biblioteca: { nombres: ['Tablillas de arcilla', 'Biblioteca de pergaminos', 'Biblioteca con imprenta de vapor', 'Biblioteca pública', 'Archivo de éter'],
+    valores: [1, 1.1, 1.2, 1.35, 1.5], texto: (v) => `investigación ×${x(v)}` },
+  universidad: { nombres: ['Escuela', 'Escuela', 'Universidad', 'Universidad técnica', 'Universidad del éter'],
+    valores: [0.5, 0.5, 0.5, 0.65, 0.85], texto: (v) => `+${x(v)} sabios por nivel` },
+  observatorio: { nombres: ['Observatorio', 'Observatorio', 'Observatorio', 'Observatorio con telescopio de acero', 'Observatorio de éter'],
+    valores: [0.25, 0.25, 0.25, 0.25, 0.4], texto: (v) => `+${x(v)} sabios por nivel` },
+  embajada: { nombres: ['Tienda de los emisarios', 'Embajada de piedra', 'Embajada con telégrafo', 'Embajada con teléfono', 'Embajada de éter'],
+    valores: [2, 2, 3, 3, 4], texto: (v) => `${v} tratados más por nivel` },
+  banco: { nombres: ['Banco', 'Banco', 'Banco', 'Banco con caja fuerte', 'Banco de éter'],
+    valores: [0.3, 0.3, 0.3, 0.3, 0.4], texto: (v) => `+${Math.round(v * 100)} % de impuestos por nivel` },
+  // v0.99.53: industria (cada una mejora su trabajo con la era)
+  herreria: { nombres: ['Fragua de piedra', 'Herrería', 'Herrería con fuelle de vapor', 'Martillo pilón', 'Forja de éter'],
+    valores: [0.12, 0.12, 0.14, 0.16, 0.2], texto: (v) => `+${Math.round(v * 100)} % de ataque por nivel` },
+  fundicion: { nombres: ['Horno de barro', 'Fundición', 'Alto horno de vapor', 'Alto horno de coque', 'Fundición de éter'],
+    valores: [0.25, 0.25, 0.3, 0.35, 0.45], texto: (v) => `+${Math.round(v * 100)} % de hierro por nivel` },
+  forja: { nombres: ['Forja', 'Forja', 'Forja de vapor', 'Forja hidráulica', 'Forja de éter'],
+    valores: [0.1, 0.1, 0.1, 0.13, 0.17], texto: (v) => `+${Math.round(v * 100)} % de producción por nivel` },
+  mina_carbon: { nombres: ['Pozo de carbón', 'Pozo de carbón', 'Mina de carbón', 'Mina con elevador', 'Mina de éter'],
+    valores: [1, 1, 1, 1.3, 1.7], texto: (v) => `extrae ×${x(v)}` },
+  mina_cobre: { nombres: ['Pozo de cobre', 'Pozo de cobre', 'Mina de cobre', 'Mina con elevador', 'Mina de éter'],
+    valores: [1, 1, 1, 1.3, 1.7], texto: (v) => `extrae ×${x(v)}` },
+  fabrica: { nombres: ['Fábrica', 'Fábrica', 'Fábrica', 'Fábrica en cadena', 'Fábrica de éter'],
+    valores: [1, 1, 1, 1, 1.4], texto: (v) => `produce ×${x(v)}` },
+  latoneria: { nombres: ['Latonería', 'Latonería', 'Latonería', 'Latonería eléctrica', 'Latonería de éter'],
+    valores: [8, 8, 8, 10, 13], texto: (v) => `${v} de latón por minuto y nivel` },
+  aceria: { nombres: ['Acería', 'Acería', 'Acería', 'Acería Bessemer', 'Acería de éter'],
+    valores: [6, 6, 6, 6, 8], texto: (v) => `${v} de acero por minuto y nivel` },
+  taller: { nombres: ['Taller', 'Taller', 'Taller mecánico', 'Taller con filtros', 'Taller de éter'],
+    valores: [0.2, 0.2, 0.2, 0.25, 0.3], texto: (v) => `quita un ${Math.round(v * 100)} % del humo por nivel` },
+  puerto: { nombres: ['Embarcadero', 'Puerto de veleros', 'Puerto de vapores', 'Puerto de mercantes', 'Puerto de éter'],
+    valores: [1, 1, 1.3, 1.6, 2], texto: (v) => `cada barco trae ×${x(v)} de oro` },
+  estacion: { nombres: ['Estación', 'Estación', 'Estación', 'Estación de mercancías', 'Estación de éter'],
+    valores: [1, 1, 1, 1, 1.4], texto: (v) => `cada tren trae ×${x(v)} de oro` },
+  muralla: { nombres: ['Portón de troncos', 'Puerta fortificada', 'Puerta con rastrillo de vapor', 'Puerta blindada', 'Puerta de éter'],
+    valores: [60, 60, 80, 110, 150], texto: (v) => `+${v} de defensa por nivel` },
 } satisfies Record<string, Mejora>;
 export type TipoMejorable = keyof typeof MEJORAS;
 export const TIPOS_MEJORABLES = Object.keys(MEJORAS) as TipoMejorable[];
@@ -116,7 +152,7 @@ export const tieneMejoraEra = (tipo: string): tipo is TipoMejorable => tipo in M
 export const valorEra = (tipo: TipoMejorable, era: number) => MEJORAS[tipo].valores[idx(era)];
 
 /** Producción (comida, madera, piedra, hierro; v0.99.50: también la pesca): multiplicador de los edificios que producen. */
-export const multProduccion = (tipo: string, era: number) => (tipo === 'granja' || tipo === 'aserradero' || tipo === 'cantera' || tipo === 'mina' || tipo === 'pesqueria' ? valorEra(tipo, era) : 1);
+export const multProduccion = (tipo: string, era: number) => (tipo === 'granja' || tipo === 'aserradero' || tipo === 'cantera' || tipo === 'mina' || tipo === 'pesqueria' || tipo === 'mina_carbon' || tipo === 'mina_cobre' || tipo === 'fabrica' ? valorEra(tipo, era) : 1);
 export const multGranja = (era: number) => valorEra('granja', era);
 export const multAlmacen = (era: number) => valorEra('almacen', era);
 export const bonoVentaMercado = (era: number) => valorEra('mercado', era);

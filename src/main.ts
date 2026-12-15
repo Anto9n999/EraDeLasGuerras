@@ -4617,7 +4617,7 @@ function actualizarCaravanas(dt: number) {
   if (!estado.ciudad) return;
   TR.despachar(estado.transporte, dt, destinoCaravana, TR.CADA_CARAVANA, velCaravanas());
   // v0.51: barcos mercantes al puerto y trenes de mercancías a la estación
-  for (const l of MC.actualizarMercantes(estado.eco.edificios, dt, M.tipoEn, (id) => estado.transporte.envios.some((v) => v.ed === id))) {
+  for (const l of MC.actualizarMercantes(estado.eco.edificios, dt, M.tipoEn, (id) => estado.transporte.envios.some((v) => v.ed === id), E.eraDe(estado.eco))) {
     const v = TR.enviar(estado.transporte, l.medio === 'barco' ? 'un barco mercante' : 'un tren de mercancías', l.desde, l.hasta, { oro: l.oro }, l.medio === 'barco' ? 4 : 9);
     v.medio = l.medio; v.ed = l.ed.id;
   }

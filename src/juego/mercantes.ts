@@ -2,6 +2,7 @@
 // (desde alta mar, navegando solo por agua) o un tren de mercancías, y lo que traen se descarga al llegar.
 import type { Edificio } from './economia';
 import { activo } from './economia';
+import { valorEra } from './mejorasEra';
 import { navegable, ORO_PUERTO } from './mar';
 import type { Punto } from './transporte';
 
@@ -43,7 +44,7 @@ export interface Llegada { ed: Edificio; medio: Medio; desde: Punto; hasta: Punt
  * Cuenta el tiempo de cada puerto y estación terminados y devuelve los barcos/trenes que salen ahora hacia ellos.
  * `enCamino(id)`: si ya viene uno hacia ese edificio (no se manda otro hasta que llegue).
  */
-export function actualizarMercantes(eds: Edificio[], dt: number, tipoEn: (x: number, y: number) => number, enCamino: (id: number) => boolean): Llegada[] {
+export function actualizarMercantes(eds: Edificio[], dt: number, tipoEn: (x: number, y: number) => number, enCamino: (id: number) => boolean, era = 1): Llegada[] {
   const out: Llegada[] = [];
   for (const b of eds) {
     if ((b.tipo !== 'puerto' && b.tipo !== 'estacion') || !activo(b)) continue;
@@ -53,8 +54,8 @@ export function actualizarMercantes(eds: Edificio[], dt: number, tipoEn: (x: num
     if (b.tipo === 'puerto') {
       const muelle = muelleDe(b, tipoEn), desde = muelle && salidaBarco(muelle, tipoEn);
       if (!muelle || !desde) continue;
-      out.push({ ed: b, medio: 'barco', desde, hasta: muelle, oro: oroLlegada('barco', b.nivel) });
-    } else out.push({ ed: b, medio: 'tren', desde: salidaTren(b), hasta: { x: b.x + 1, y: b.y + 1.5 }, oro: oroLlegada('tren', b.nivel) });
+      out.push({ ed: b, medio: 'barco', desde, hasta: muelle, oro: Math.round(oroLlegada('barco', b.nivel) * valorEra('puerto', era)) });
+    } else out.push({ ed: b, medio: 'tren', desde: salidaTren(b), hasta: { x: b.x + 1, y: b.y + 1.5 }, oro: Math.round(oroLlegada('tren', b.nivel) * valorEra('estacion', era)) });
   }
   return out;
 }

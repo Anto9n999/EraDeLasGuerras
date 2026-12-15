@@ -80,14 +80,14 @@ export function avanzarEra(e: Economia, ciudad: Ciudad) {
 export function bonoProduccion(e: Economia) {
   let m = 1;
   const vapor = (e.rec.carbon ?? 0) > 0;
-  for (const b of e.edificios) if (activo(b)) { if (b.tipo === 'forja' && vapor) m += 0.1 * b.nivel; if (b.tipo === 'reloj') m += 0.25; }
+  for (const b of e.edificios) if (activo(b)) { if (b.tipo === 'forja' && vapor) m += valorEra('forja', eraDe(e)) * b.nivel; if (b.tipo === 'reloj') m += 0.25; }
   return m;
 }
 /** Multiplicador de ataque de tus tropas: herrerías (+12 % por nivel, sin pasar de +60 %). */
 export function bonoAtaque(e: Economia) {
   let n = 0, aca = 0;
   for (const b of e.edificios) if (activo(b)) { if (b.tipo === 'herreria') n += b.nivel; if (b.tipo === 'academia') aca += b.nivel; }
-  return 1 + Math.min(0.6, 0.12 * n) + valorEra('academia', eraDe(e)) * aca + TC.bonoAtaqueTec(e) + (tiene(e, 'coloso') ? 0.2 : 0) + (reliq(e, 'corona_saurio') ? 0.1 : 0) + (e.ataqueMult ?? 0);
+  return 1 + Math.min(5 * valorEra('herreria', eraDe(e)), valorEra('herreria', eraDe(e)) * n) + valorEra('academia', eraDe(e)) * aca + TC.bonoAtaqueTec(e) + (tiene(e, 'coloso') ? 0.2 : 0) + (reliq(e, 'corona_saurio') ? 0.1 : 0) + (e.ataqueMult ?? 0);
 }
 /**
  * v0.54: CLASES DE CIUDADANOS. Además de campesinos y obreros, la ciudad tiene ingenieros (talleres, fábricas,
@@ -154,7 +154,7 @@ export const sinLena = (e: Economia) => frio > 0 && lenaInvierno(e) > 0 && e.rec
 let heroeProd = 0, heroeObras = 1;
 export const ponerInventor = (activo: boolean) => { heroeProd = activo ? 0.12 : 0; heroeObras = activo ? 1.2 : 1; };
 /** v0.21: defensa extra de la muralla (+60 por nivel). */
-export const defensaMuralla = (e: Economia) => e.edificios.filter((b) => b.tipo === 'muralla' && activo(b)).reduce((a, b) => a + 60 * b.nivel, 0);
+export const defensaMuralla = (e: Economia) => e.edificios.filter((b) => b.tipo === 'muralla' && activo(b)).reduce((a, b) => a + valorEra('muralla', eraDe(e)) * b.nivel, 0);
 
 export const DEF: Record<TipoEd, DefEd> = {
   casa: { nombre: 'Casa', desc: 'Aloja a 8 ciudadanos. Cada ciudadano paga impuestos en oro.', coste: { madera: 30 }, obra: 8, trabajadores: 0, vivienda: 8 },
@@ -473,7 +473,7 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
 /** v0.20c: tratados que puedes tener a la vez (activos o propuestos): 2 + 2 por nivel de Embajada. */
 export function maxTratados(e: Economia) {
   const b = e.edificios.find((x) => x.tipo === 'embajada' && x.obra <= 0);
-  return 2 + 2 * (b?.nivel ?? 0) + (tiene(e, 'trono') ? 2 : 0); // v0.48: salón del trono
+  return 2 + valorEra('embajada', eraDe(e)) * (b?.nivel ?? 0) + (tiene(e, 'trono') ? 2 : 0); // v0.48: salón del trono
 }
 export const tieneEmbajada = (e: Economia) => e.edificios.some((x) => x.tipo === 'embajada' && x.obra <= 0);
 /** Defensa de otro reino tal como la ves: exacta con Embajada, redondeada a decenas («~40») sin ella. */
@@ -542,7 +542,7 @@ export function produccionPorEdificio(e: Economia, ciudad: Ciudad): Map<number, 
     const pr = prodBruta(e, ciudad, b, ef, bono);
     if (!pr || pr.v <= 0) continue;
     let v = pr.v * (pr.r !== 'oro' ? pm : 1);
-    if (pr.r === 'hierro') v *= 1 + 0.25 * fundi;
+    if (pr.r === 'hierro') v *= 1 + valorEra('fundicion', eraDe(e)) * fundi;
     if (pr.r === 'comida') v *= climaComida * (1 + (e.comidaMult ?? 0));
     m.set(b.id, { r: pr.r, v });
   }
@@ -654,8 +654,8 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
     if (b.tipo === 'banco' && activo(b)) banco += b.nivel;
     if (b.tipo === 'fundicion' && activo(b)) fundi += b.nivel;
     // v0.59: acería: hierro + carbón → acero (6 de acero por minuto y nivel; gasta 6 de hierro y 4 de carbón)
-    if (b.tipo === 'aceria' && activo(b) && (e.rec.hierro ?? 0) > 0 && (e.rec.carbon ?? 0) > 0) { t.acero += 6 * b.nivel * ef; t.hierro -= 6 * b.nivel * ef; t.carbon -= 4 * b.nivel * ef; }
-    if (b.tipo === 'latoneria' && activo(b) && (e.rec.cobre ?? 0) > 0 && (e.rec.carbon ?? 0) > 0) { t.laton += 8 * b.nivel * ef; t.cobre -= 8 * b.nivel * ef; t.carbon -= 4 * b.nivel * ef; }
+    if (b.tipo === 'aceria' && activo(b) && (e.rec.hierro ?? 0) > 0 && (e.rec.carbon ?? 0) > 0) { t.acero += valorEra('aceria', eraDe(e)) * b.nivel * ef; t.hierro -= 6 * b.nivel * ef; t.carbon -= 4 * b.nivel * ef; }
+    if (b.tipo === 'latoneria' && activo(b) && (e.rec.cobre ?? 0) > 0 && (e.rec.carbon ?? 0) > 0) { t.laton += valorEra('latoneria', eraDe(e)) * b.nivel * ef; t.cobre -= 8 * b.nivel * ef; t.carbon -= 4 * b.nivel * ef; }
     if (activo(b) && CARBON_MIN[b.tipo]) t.carbon -= CARBON_MIN[b.tipo]! * b.nivel;
   }
   if ((e.rec.carbon ?? 0) <= 0) for (const b of e.edificios) if (b.tipo === 'fabrica' && activo(b)) t.hierro -= produccionEd(b) * ef * (bono + TC.bonoRecurso(e, 'hierro'));
@@ -666,11 +666,11 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
   // v1.4: la despensa vende comida cuando escasea
   { const dn = e.edificios.filter((b) => b.tipo === 'despensa' && activo(b)).reduce((a, b) => a + b.nivel, 0);
     if (dn && e.rec.comida < 60 && e.rec.oro > 80) { const k = valorEra('despensa', eraDe(e)); t.comida += 30 * dn * k; t.oro -= 60 * dn * k; } }
-  t.hierro *= 1 + 0.25 * fundi;
+  t.hierro *= 1 + valorEra('fundicion', eraDe(e)) * fundi;
   if (t.comida > 0) t.comida *= climaComida * (1 + (e.comidaMult ?? 0));
   t.madera -= lenaInvierno(e);
   t.comida -= e.poblacion * 0.5 * (1 + (e.consumoMult ?? 0)) + (e.soldados ?? 0) * 0.3 + (e.fieras ?? 0) * 0.4;
-  t.oro += (1 + (e.oroMult ?? 0)) * e.poblacion * 0.6 * (1 + 0.3 * banco + bonoAyuntamiento(e) + efectosClases(e).oro + CF.impuestosExtra(e) + TC.bonoImpuestos(e) + (reliq(e, 'tablilla_oro') ? 0.1 : 0)) * factorFelicidad(e) * evOro + ciudad.nivel * 5 + (reliq(e, 'perla_kraken') ? 20 : 0);
+  t.oro += (1 + (e.oroMult ?? 0)) * e.poblacion * 0.6 * (1 + valorEra('banco', eraDe(e)) * banco + bonoAyuntamiento(e) + efectosClases(e).oro + CF.impuestosExtra(e) + TC.bonoImpuestos(e) + (reliq(e, 'tablilla_oro') ? 0.1 : 0)) * factorFelicidad(e) * evOro + ciudad.nivel * 5 + (reliq(e, 'perla_kraken') ? 20 : 0);
   return t;
 }
 
@@ -700,7 +700,7 @@ export const HUMO: Partial<Record<TipoEd, number>> = { forja: 4, fabrica: 6, lat
 export function contaminacion(e: Economia) {
   let h = 0, filtros = 0;
   for (const b of e.edificios) if (activo(b)) { h += (HUMO[b.tipo] ?? 0) * b.nivel; if (b.tipo === 'taller') filtros += b.nivel; }
-  return Math.round(h * Math.max(0, 1 - 0.2 * filtros));
+  return Math.round(h * Math.max(0, 1 - valorEra('taller', eraDe(e)) * filtros));
 }
 /** Felicidad que da cada edificio por nivel (v1.0: plaza, templo, baños; el Gran Reloj, fijo). */
 export const ALEGRIA: Partial<Record<TipoEd, number>> = { fuente: 2, parque: 7, plaza: 6, templo: 10, banos: 14, taberna: 8 };
@@ -755,7 +755,8 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   // v0.21: investigación en la Biblioteca
   const biblio = Math.max(0, ...e.edificios.filter((b) => b.tipo === 'biblioteca' && activo(b)).map((b) => b.nivel));
   let sabios = 1 + (tiene(e, 'gabinete') ? valorEra('gabinete', eraDe(e)) : 0); // v0.46: gabinete de inventores
-  for (const b of e.edificios) if (activo(b)) { if (b.tipo === 'universidad') sabios += 0.5 * b.nivel; if (b.tipo === 'observatorio') sabios += 0.25 * b.nivel; }
+  for (const b of e.edificios) if (activo(b)) { if (b.tipo === 'universidad') sabios += valorEra('universidad', eraDe(e)) * b.nivel; if (b.tipo === 'observatorio') sabios += valorEra('observatorio', eraDe(e)) * b.nivel; }
+  if (biblio > 0) sabios *= valorEra('biblioteca', eraDe(e)); // v0.99.52
   const hecha = TC.avanzar(e, dt * sabios * TC.ritmoInvestigacion(e), biblio); // v0.81: sabiduría del éter
   if (hecha) avisos.push(`🔬 Investigación terminada: ${TC.TEC[hecha].nombre}. ${TC.TEC[hecha].desc}`);
   const t = tasas(e, ciudad), cap = capacidad(e, ciudad);

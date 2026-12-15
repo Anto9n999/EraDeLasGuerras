@@ -3,6 +3,9 @@
 import type { TipoEd } from '../juego/economia';
 import { type Ctx, type Mat, O, R, suelo, pared, zocalo, tejado, ventana, puerta, chimenea, tubo, farol, banderin, cartel, valla, barril, caja, rueda, luzEter } from './kit';
 import { FACHADAS_MILITAR } from './fachadasMilitar';
+import { FACHADAS_SERVICIOS } from './fachadasServicios';
+import { FACHADAS_INDUSTRIA } from './fachadasIndustria';
+import { FACHADAS_BESTIAS } from './fachadasBestias';
 
 export type Fachada = (ctx: Ctx, k: Mat) => [number, number] | void;
 
@@ -201,7 +204,7 @@ const BASE = {
     return;
   },
 } satisfies Partial<Record<TipoEd, Fachada>>;
-export const FACHADAS = { ...BASE, ...FACHADAS_MILITAR };
+export const FACHADAS = { ...BASE, ...FACHADAS_MILITAR, ...FACHADAS_SERVICIOS, ...FACHADAS_INDUSTRIA, ...FACHADAS_BESTIAS };
 export type TipoRehecho = keyof typeof FACHADAS;
 export const REHECHOS = Object.keys(FACHADAS) as TipoRehecho[];
 void valla;

@@ -303,5 +303,18 @@ export const FACHADAS_MILITAR = {
     if (k.era === 5) { luzEter(ctx, 8, 27); luzEter(ctx, 23, 27); }
     return;
   },
+  muralla(ctx: Ctx, k: Mat) { // puerta fortificada: dos torres y el portón con rastrillo
+    suelo(ctx, 0, 37, 32);
+    pared(ctx, k, 7, 14, 18, 22, k.era === 1 ? k.madera : k.zocalo); almenas(ctx, k, 7, 14, 18);
+    for (const x of [0, 22]) { pared(ctx, k, x, 8, 10, 28, k.era === 1 ? k.madera : k.zocalo); almenas(ctx, k, x, 8, 10); saetera(ctx, x + 5, 16); }
+    R(ctx, O, 11, 21, 10, 15); R(ctx, '#1e1610', 12, 22, 8, 14);
+    for (let x = 12; x < 20; x += 2) R(ctx, k.era >= 3 ? k.metal[2] : '#4a4440', x, 22, 1, 10); for (let y = 24; y < 32; y += 3) R(ctx, k.era >= 3 ? k.metal[2] : '#4a4440', 12, y, 8, 1);
+    banderin(ctx, k, 4, 0, 8); banderin(ctx, k, 27, 0, 8);
+    if (k.era >= 3) { farol(ctx, k, 10, 24); farol(ctx, k, 21, 24); }
+    if (k.era === 4) { R(ctx, O, 9, 10, 14, 2); R(ctx, '#5a5f66', 10, 10, 12, 1); }
+    if (k.era === 5) { luzEter(ctx, 5, 22); luzEter(ctx, 27, 22); }
+    cartel(ctx, k, 12, 13, 'escudo', false);
+    return;
+  },
 } satisfies Partial<Record<TipoEd, Fachada>>;
 void caja;
