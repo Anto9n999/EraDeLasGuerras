@@ -4,11 +4,11 @@ import * as AR from './arsenalRey';
 import * as C from './combate';
 
 describe('v0.99.65 armería de guerra', () => {
-  it('400 piezas nuevas: 240 armas y 160 armaduras, ids únicos', () => {
-    expect(AG.PIEZAS_GUERRA).toHaveLength(400);
-    expect(AG.RESUMEN).toEqual({ armas: 240, armaduras: 160 });
+  it('v0.99.66: 560 piezas: 360 armas (30 tipos) y 200 armaduras (20 tipos), ids únicos', () => {
+    expect(AG.PIEZAS_GUERRA).toHaveLength(560);
+    expect(AG.RESUMEN).toEqual({ armas: 360, armaduras: 200 });
     expect(new Set(AR.PIEZAS_REY.map((p) => p.id)).size).toBe(AR.PIEZAS_REY.length);
-    expect(AR.PIEZAS_REY.length).toBe(508);
+    expect(AR.PIEZAS_REY.length).toBe(668);
   });
   it('para tenerlas todas hacen falta todos los recursos y los materiales del Confín', () => {
     const rec = new Set<string>(), mat = new Set<string>();

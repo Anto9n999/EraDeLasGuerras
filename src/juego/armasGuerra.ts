@@ -39,7 +39,9 @@ export interface Golpe {
 export type IdTipoGuerra =
   | 'espada_larga' | 'sable_caballeria' | 'florete' | 'ropera' | 'daga' | 'cuchillas' | 'hacha_batalla' | 'mandoble'
   | 'alabarda' | 'pica' | 'guadana' | 'maza_armas' | 'martillo_pesado' | 'mangual' | 'latigo' | 'arco_largo'
-  | 'ballesta' | 'mosquete_largo' | 'trabuco' | 'lanzallamas';
+  | 'ballesta' | 'mosquete_largo' | 'trabuco' | 'lanzallamas'
+  // v0.99.66: 10 más
+  | 'katana' | 'tridente' | 'boomerang' | 'jabalinas' | 'garras' | 'cimitarra' | 'baston_guerra' | 'chakram' | 'pistola_eter' | 'canon_mano';
 export const TIPOS_GUERRA: Record<IdTipoGuerra, { nombre: string; desc: string; g: Golpe; base: number; vel?: number }> = {
   espada_larga: { nombre: 'Espada larga', base: 5, desc: 'tajo en arco delante del Rey: la de siempre, pero mejor', g: { forma: 'arco', alcance: 2.4, min: 0, ancho: 0.3, mult: 1, cd: 0.36, empuje: 0.45, sonido: 'tajo' } },
   sable_caballeria: { nombre: 'Sable de caballería', base: 4, vel: 0.05, desc: 'tajo rápido y ancho; el Rey corre más', g: { forma: 'arco', alcance: 2.2, min: 0, ancho: 0.1, mult: 0.85, cd: 0.26, empuje: 0.3, sonido: 'silbido', efecto: 'sangrado' } },
@@ -60,11 +62,23 @@ export const TIPOS_GUERRA: Record<IdTipoGuerra, { nombre: string; desc: string; 
   ballesta: { nombre: 'Ballesta pesada', base: 6, desc: 'virote que ATRAVIESA a todos los de la línea (9 casillas)', g: { forma: 'disparo', alcance: 9, min: 0, ancho: 0.85, mult: 1.35, cd: 0.85, empuje: 0.3, sonido: 'cuerda', efecto: 'perforar', max: 6 } },
   mosquete_largo: { nombre: 'Mosquete largo', base: 7, desc: 'balazo lejano y potentísimo, lento de recargar', g: { forma: 'disparo', alcance: 10, min: 0, ancho: 0.8, mult: 1.8, cd: 1.05, empuje: 0.5, sonido: 'disparo', efecto: 'critico', max: 1 } },
   trabuco: { nombre: 'Trabuco', base: 6, desc: 'perdigones en CONO corto: barre a un grupo', g: { forma: 'cono', alcance: 3.4, min: 0, ancho: 0.55, mult: 1.3, cd: 0.9, empuje: 0.9, sonido: 'disparo', efecto: 'retroceso' } },
+  // ---- v0.99.66: 10 tipos más ----
+  katana: { nombre: 'Katana', base: 5, vel: 0.04, desc: 'corte rapidísimo y largo en arco estrecho: muchos críticos', g: { forma: 'arco', alcance: 2.7, min: 0, ancho: 0.55, mult: 1.15, cd: 0.24, empuje: 0.2, sonido: 'silbido', efecto: 'critico' } },
+  tridente: { nombre: 'Tridente', base: 5, desc: 'tres puntas: estocada ANCHA en línea que atraviesa', g: { forma: 'lanza', alcance: 3, min: 0.3, ancho: 0.95, mult: 1.1, cd: 0.42, empuje: 0.6, sonido: 'perforar', efecto: 'perforar' } },
+  boomerang: { nombre: 'Bumerán de guerra', base: 3, vel: 0.03, desc: 'se lanza y golpea a los 3 más cercanos del camino', g: { forma: 'disparo', alcance: 6, min: 0, ancho: 0.5, mult: 0.9, cd: 0.5, empuje: 0.3, sonido: 'silbido', max: 3 } },
+  jabalinas: { nombre: 'Jabalinas', base: 6, desc: 'lanzamiento potentísimo a media distancia que derriba', g: { forma: 'disparo', alcance: 7, min: 1, ancho: 0.8, mult: 1.6, cd: 0.8, empuje: 0.8, sonido: 'perforar', efecto: 'retroceso', max: 1 } },
+  garras: { nombre: 'Garras de combate', base: 3, vel: 0.06, desc: 'zarpazos dobles muy rápidos y cortos: desgarran', g: { forma: 'tajo_corto', alcance: 1.3, min: 0, ancho: -0.2, mult: 0.65, cd: 0.14, empuje: 0, sonido: 'tajo', efecto: 'sangrado' } },
+  cimitarra: { nombre: 'Cimitarra', base: 5, vel: 0.03, desc: 'tajo curvo muy ancho, rápido', g: { forma: 'arco', alcance: 2.3, min: 0, ancho: -0.15, mult: 0.95, cd: 0.3, empuje: 0.35, sonido: 'tajo', efecto: 'sangrado' } },
+  baston_guerra: { nombre: 'Bastón de guerra', base: 4, vel: 0.02, desc: 'molinete: gira y aturde a los que te rodean', g: { forma: 'giro', alcance: 2, min: 0, ancho: -1, mult: 0.85, cd: 0.42, empuje: 0.7, sonido: 'pesado', efecto: 'aturdir' } },
+  chakram: { nombre: 'Chakram', base: 4, vel: 0.03, desc: 'aro afilado que vuela lejos y corta a 2', g: { forma: 'disparo', alcance: 7.5, min: 0, ancho: 0.6, mult: 1.05, cd: 0.45, empuje: 0.1, sonido: 'silbido', efecto: 'sangrado', max: 2 } },
+  pistola_eter: { nombre: 'Pistola de éter', base: 4, vel: 0.02, desc: 'disparos rápidos de éter a media distancia', g: { forma: 'disparo', alcance: 6, min: 0, ancho: 0.75, mult: 0.8, cd: 0.3, empuje: 0.1, sonido: 'rayo', max: 1 } },
+  canon_mano: { nombre: 'Cañón de mano', base: 9, vel: -0.06, desc: 'un cañón a cuestas: cono enorme, lentísimo y brutal', g: { forma: 'cono', alcance: 4.5, min: 0, ancho: 0.45, mult: 2.4, cd: 1.6, empuje: 1.4, sonido: 'disparo', efecto: 'aturdir' } },
   lanzallamas: { nombre: 'Lanzallamas de vapor', base: 4, desc: 'chorro de fuego en cono que QUEMA durante unos segundos', g: { forma: 'cono', alcance: 3.2, min: 0, ancho: 0.65, mult: 0.7, cd: 0.3, empuje: 0, sonido: 'fuego', efecto: 'quemadura' } },
 };
 
 export type IdTipoArm = 'gambeson_guerra' | 'cota_guerra' | 'coraza_guerra' | 'placas_guerra' | 'ignifuga' | 'salamandra' | 'acolchada' | 'placas_gruesas'
-  | 'anillas' | 'escamas_guerra' | 'brigantina_guerra' | 'blindaje_vapor' | 'manto_runico' | 'traje_aislante' | 'pelliza' | 'puas';
+  | 'anillas' | 'escamas_guerra' | 'brigantina_guerra' | 'blindaje_vapor' | 'manto_runico' | 'traje_aislante' | 'pelliza' | 'puas'
+  | 'cuero_tachonado' | 'espejo' | 'trinchera' | 'sombras'; // v0.99.66
 /** Armaduras: vida base y lo que paran (fracción del daño de ese tipo que se quitan, ANTES de multiplicar por el material). */
 export const TIPOS_ARM: Record<IdTipoArm, { nombre: string; vida: number; vel?: number; desc: string; resist: Partial<Record<TipoDano, number>>; espinas?: number }> = {
   gambeson_guerra: { nombre: 'Gambesón de campaña', vida: 22, vel: 0.04, desc: 'genérico y ligero', resist: { filo: 0.05, contundente: 0.05, perforante: 0.05 } },
@@ -82,6 +96,11 @@ export const TIPOS_ARM: Record<IdTipoArm, { nombre: string; vida: number; vel?: 
   manto_runico: { nombre: 'Manto rúnico', vida: 26, vel: 0.03, desc: 'especial contra el ÉTER y la magia', resist: { eter: 0.32 } },
   traje_aislante: { nombre: 'Traje aislante de válvulas', vida: 44, vel: -0.02, desc: 'especial contra el ÉTER (pesada)', resist: { eter: 0.42, fuego: 0.08 } },
   pelliza: { nombre: 'Pelliza de tundra encerada', vida: 34, desc: 'especial contra el FRÍO y el VENENO', resist: { frio: 0.36, veneno: 0.36 } },
+  // ---- v0.99.66: 4 más ----
+  cuero_tachonado: { nombre: 'Cuero tachonado', vida: 26, vel: 0.05, desc: 'genérica muy ligera', resist: { filo: 0.06, perforante: 0.06, veneno: 0.04 } },
+  espejo: { nombre: 'Armadura de espejos', vida: 40, desc: 'especial contra el FUEGO y el ÉTER (los refleja)', resist: { fuego: 0.24, eter: 0.24 } },
+  trinchera: { nombre: 'Blindaje de trinchera', vida: 64, vel: -0.07, desc: 'especial contra GOLPES y BALAS (la más pesada)', resist: { contundente: 0.28, perforante: 0.28 } },
+  sombras: { nombre: 'Capa de las sombras', vida: 18, vel: 0.1, desc: 'casi no protege, pero el Rey vuela (+10 % velocidad)', resist: { frio: 0.1, veneno: 0.1 } },
   puas: { nombre: 'Armadura de púas', vida: 40, vel: -0.02, desc: 'DEVUELVE parte del daño a quien te pega cuerpo a cuerpo', resist: { filo: 0.05 }, espinas: 0.25 },
 };
 

@@ -1,5 +1,6 @@
 // Economía de la ciudad-estado: recursos, edificios, población. Funciones puras (sin DOM) para poder probarlas
 // y, más adelante, ejecutarlas en el host de la partida online.
+import * as PA from './parcelas';
 import * as GN from './ganado';
 import { T, despejar, esDelta, esCanon, BONO_CANON } from '../mundo/mundo';
 import * as TC from './tecnologia';
@@ -160,7 +161,7 @@ export const defensaMuralla = (e: Economia) => e.edificios.filter((b) => b.tipo 
 export const DEF: Record<TipoEd, DefEd> = {
   casa: { nombre: 'Casa', desc: 'Aloja a 8 ciudadanos. Cada ciudadano paga impuestos en oro.', coste: { madera: 30 }, obra: 8, trabajadores: 0, vivienda: 8 },
   granja: {
-    nombre: 'Granja', desc: 'Produce comida. Rinde más en pradera y sabana.', coste: { madera: 40 }, obra: 12, trabajadores: 4,
+    nombre: 'Granja', desc: 'Produce comida. Rinde más en pradera y sabana. Trae su PARCELA de campos: 2 casillas a cada lado y detrás (deja libre la puerta); ahí no se puede construir, y da +25 %.', coste: { madera: 40 }, obra: 12, trabajadores: 4,
     produce: { r: 'comida', porMin: 42, terreno: [T.PRADERA, T.SABANA, T.ESTEPA], radio: 3, modo: 'fertil' },
   },
   aserradero: {
@@ -245,7 +246,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   posada: { nombre: 'Posada', desc: 'Camas y guiso para los viajeros: da Ocio a las casas cercanas y cobra oro a los que pasan (el doble y medio si hay estación de tren: llegan más viajeros).', coste: { madera: 120, piedra: 40, oro: 40 }, obra: 16, trabajadores: 2, produce: { r: 'oro', porMin: 5, terreno: [], radio: 0, modo: 'fijo' } },
   lavadero: { nombre: 'Lavadero', desc: 'Pilas de agua para lavar la ropa: da Agua a las casas cercanas, abastece a más vecinos y alegra un poco el barrio.', coste: { madera: 60, piedra: 70 }, obra: 12, trabajadores: 1 },
   escuela: { nombre: 'Escuela', desc: 'Los niños aprenden a leer: da Educación a las casas cercanas: una necesidad más para que suban de categoría.', coste: { madera: 70, piedra: 50, oro: 30 }, obra: 14, trabajadores: 1 },
-  ganaderia: { nombre: 'Granja ganadera', desc: 'Corrales, establos y pastos para el GANADO: un cercado por especie. Solo cría animales que el Rey haya DOMESTICADO antes (acércate a un uro, un muflón, un jabalí… con comida y pulsa E). Cada animal da el doble que suelto en una granja.', coste: { madera: 120, piedra: 30, oro: 30 }, obra: 16, trabajadores: 3 },
+  ganaderia: { nombre: 'Granja ganadera', desc: 'Corrales, establos y pastos para el GANADO: un cercado por especie. Solo cría animales que el Rey haya DOMESTICADO antes (acércate a un uro, un muflón, un jabalí… con comida y pulsa E). Cada animal da el doble que suelto en una granja. Trae su PARCELA de corrales (2 casillas a cada lado y detrás): 3 corrales, 5 desde el nivel 2.', coste: { madera: 120, piedra: 30, oro: 30 }, obra: 16, trabajadores: 3 },
   despensa: { nombre: 'Despensa', desc: 'Tienda de comida: si te falta comida, los vecinos la compran aquí (2 oro cada una, hasta 30 por minuto y nivel).', coste: { madera: 80, piedra: 40, oro: 40 }, obra: 12, trabajadores: 2 },
   plaza: { nombre: 'Plaza mayor', desc: 'Fuente, mercadillo y bancos al sol: +6 de felicidad por nivel.', coste: { piedra: 120, madera: 40 }, obra: 14, trabajadores: 0, unico: true },
   templo: { nombre: 'Templo de la Escama', desc: 'Sacerdotes y campanas: +10 de felicidad por nivel.', coste: { piedra: 250, madera: 100, oro: 120 }, obra: 22, trabajadores: 2, era: 2, unico: true },
@@ -550,7 +551,7 @@ export function bonoMolino(e: Economia, b: Edificio) {
 function prodBruta(e: Economia, ciudad: Ciudad, b: Edificio, ef: number, bono: number): { r: Recurso; v: number } | null {
   if (e.fuegos?.includes(b.id)) return null;
   const p = DEF[b.tipo].produce;
-  if (p) return { r: p.r, v: desgasteF(b) * produccionEd(b, eraDe(e)) * (b.tipo === 'granja' ? bonoMolino(e, b) : b.tipo === 'posada' && e.edificios.some((x) => x.tipo === 'estacion' && activo(x)) ? 1.5 : 1) * (b.colonia !== undefined ? efEd(e, b) : b.asig === undefined ? ef : efEd(e, b) * logistica(e, ciudad, b)) * (bono + TC.bonoRecurso(e, p.r) + (p.r === 'comida' && reliq(e, 'cuerno_abundancia') ? 0.15 : 0)) };
+  if (p) return { r: p.r, v: desgasteF(b) * produccionEd(b, eraDe(e)) * (b.tipo === 'granja' ? bonoMolino(e, b) * PA.BONO_PARCELA : b.tipo === 'posada' && e.edificios.some((x) => x.tipo === 'estacion' && activo(x)) ? 1.5 : 1) * (b.colonia !== undefined ? efEd(e, b) : b.asig === undefined ? ef : efEd(e, b) * logistica(e, ciudad, b)) * (bono + TC.bonoRecurso(e, p.r) + (p.r === 'comida' && reliq(e, 'cuerno_abundancia') ? 0.15 : 0)) };
   if (b.yac && activo(b)) {
     const v = b.yac as unknown as MN.VetaMina, pm = MN.produccionMina(b.nivel, v, eraDe(e)) * ((b.colonia !== undefined ? e.colonias?.[b.colonia]?.alm.madera ?? 0 : e.rec.madera) > 0 ? 1 : 0.5);
     return { r: MN.recursoDe(v.kind), v: desgasteF(b) * MN.multDe(v.kind) * pm * (b.colonia !== undefined ? efEd(e, b) : b.asig === undefined ? ef : efEd(e, b) * logistica(e, ciudad, b)) * (bono + TC.bonoRecurso(e, MN.recursoDe(v.kind))) * (TC.tiene(e, 'taladros') ? 1.25 : 1) * MN.fraccionPicos(e.picosMin, b.id, b.asig) };
@@ -694,7 +695,7 @@ export function tasas(e: Economia, ciudad: Ciudad): Record<Recurso, number> {
   const gan = ganaderiaDe(e);
   t.comida += gan.comida * ef * (e.carneMult ?? 1); t.oro += gan.oro * ef;
   // v0.99.64: las granjas ganaderas (solo con ganado domesticado)
-  for (const b of e.edificios) if (b.tipo === 'ganaderia' && activo(b)) { const g = GN.produceGanaderia(b.id, b.nivel, eraDe(e), e.domesticados ?? [], valorEra('ganaderia', eraDe(e))); t.comida += g.comida * ef * (e.carneMult ?? 1); t.oro += g.oro * ef; }
+  for (const b of e.edificios) if (b.tipo === 'ganaderia' && activo(b)) { const g = GN.produceGanaderia(b.id, b.nivel, eraDe(e), e.domesticados ?? [], valorEra('ganaderia', eraDe(e)) * PA.BONO_PARCELA); t.comida += g.comida * ef * (e.carneMult ?? 1); t.oro += g.oro * ef; }
   { const pm = e.prodMult ?? 1; if (pm !== 1) for (const r of RECURSOS) if (r !== 'oro' && t[r] > 0) t[r] *= pm; }
   // v1.4: la despensa vende comida cuando escasea
   { const dn = e.edificios.filter((b) => b.tipo === 'despensa' && activo(b)).reduce((a, b) => a + b.nivel, 0);

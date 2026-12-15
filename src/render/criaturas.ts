@@ -649,6 +649,23 @@ export const FICHAS: Record<IdFauna, Dib> = {
   basilisco: gr('#4a7a3a', '#c8d870', '#e8c020', { f: 'cuad', w: 24, h: 10, largo: 12, alto: 3, patas: 2, cab: 4, hocico: 2, cuello: 0, cola: 9, r: ['cola-larga', 'cresta', 'ojo-grande'] }),
   unicornio: gr('#f8f4fc', '#e8dcf8', '#f0c8f8', { f: 'cuad', w: 32, h: 27, largo: 17, alto: 8, patas: 10, cab: 6, hocico: 4, cuello: 6, cola: 6, r: ['orejas', 'melena', 'cuernos'] }),
   sapo_trueno: gr('#3a4a6a', '#8ab0e8', '#f0e040', { f: 'cuad', w: 14, h: 11, largo: 8, alto: 5, patas: 3, cab: 4, hocico: 0, cuello: 0, cola: 0, r: ['cola-larga', 'rayos', 'ojo-grande'] }),
+  // ---- v0.99.66 ----
+  corzo: gr('#a8703a', '#e8d0a8', '#3a2a1a', { f: 'cuad', w: 22, h: 22, largo: 12, alto: 6, patas: 8, cab: 4, hocico: 2, cuello: 4, cola: 1, r: ['orejas', 'astas'] }),
+  comadreja: gr('#a8683a', '#f0e0c8', '#3a2a1a', { f: 'cuad', w: 16, h: 9, largo: 10, alto: 3, patas: 2, cab: 3, hocico: 1, cuello: 1, cola: 4, r: ['orejas'] }),
+  mofeta: gr('#1a1a1e', '#f4f4f4', '#f4f4f4', { f: 'cuad', w: 18, h: 12, largo: 9, alto: 4, patas: 3, cab: 4, hocico: 1, cuello: 0, cola: 6, r: ['rayas', 'cola-curva'] }),
+  gineta: gr('#c8b898', '#f0e8d8', '#2a2a2a', { f: 'cuad', w: 20, h: 11, largo: 10, alto: 4, patas: 3, cab: 3, hocico: 2, cuello: 1, cola: 7, r: ['orejas', 'manchas'] }),
+  coati: gr('#9a6a3a', '#d8b888', '#3a2a1a', { f: 'cuad', w: 18, h: 13, largo: 9, alto: 4, patas: 3, cab: 4, hocico: 3, cuello: 1, cola: 6, r: ['rayas'] }),
+  quokka: gr('#8a6a4a', '#c8a888', '#3a2a1a', { f: 'cuad', w: 14, h: 13, largo: 7, alto: 5, patas: 3, cab: 4, hocico: 1, cuello: 0, cola: 3, r: ['orejas'] }),
+  wombat: gr('#7a6a5a', '#a8988a', '#2a2420', { f: 'cuad', w: 20, h: 13, largo: 11, alto: 6, patas: 2, cab: 5, hocico: 1, cuello: 0, cola: 1, r: ['orejas'] }),
+  lagarto_ocelado: gr('#4a9a3a', '#c8e070', '#3a8ad8', { f: 'cuad', w: 20, h: 8, largo: 11, alto: 3, patas: 2, cab: 3, hocico: 2, cuello: 0, cola: 7, r: ['manchas'] }),
+  abubilla: gr('#d8905a', '#1a1a1a', '#f4f0e0', { f: 'ave', w: 14, h: 13, largo: 7, alto: 4, cab: 4, cuello: 1, patas: 2, cola: 4, r: ['cresta-ave'] }),
+  urogallo: gr('#2a2a30', '#4a5a3a', '#d83a2a', { f: 'ave', w: 18, h: 17, largo: 10, alto: 7, cab: 4, cuello: 2, patas: 3, cola: 7, r: ['cola-larga'] }),
+  perdiz: gr('#a8886a', '#d8c8a8', '#c83a2a', { f: 'ave', w: 13, h: 11, largo: 8, alto: 5, cab: 3, cuello: 1, patas: 2, cola: 2 }),
+  codorniz: gr('#9a7a5a', '#d8c098', '#3a2a1a', { f: 'ave', w: 10, h: 9, largo: 6, alto: 4, cab: 3, cuello: 0, patas: 2, cola: 1 }),
+  ciervo_cristal: gr('#b8a8f0', '#e8e0ff', '#8a6aff', { f: 'cuad', w: 26, h: 28, largo: 14, alto: 7, patas: 9, cab: 5, hocico: 3, cuello: 5, cola: 2, r: ['orejas', 'astas'] }),
+  lobo_eter: gr('#3a5a8a', '#9ae8ff', '#1a2a4a', { f: 'cuad', w: 26, h: 18, largo: 14, alto: 6, patas: 6, cab: 5, hocico: 4, cuello: 1, cola: 7, r: ['orejas', 'pelaje'] }),
+  jabali_vapor: gr('#6a5a4a', '#8a7a6a', '#c8902c', { f: 'cuad', w: 24, h: 16, largo: 14, alto: 7, patas: 4, cab: 6, hocico: 3, cuello: 0, cola: 2, r: ['colmillos', 'orejas', 'cresta'] }),
+  tortuga_laton: gr('#c8902c', '#f2c230', '#5a4a3a', { f: 'cuad', w: 20, h: 11, largo: 12, alto: 5, patas: 2, cab: 3, hocico: 1, cuello: 1, cola: 1, r: ['caparazon'] }),
 };
 
 /** Fichas de las bestias domesticables nuevas (v1.1). Las 5 originales siguen dibujadas a mano en unidades.ts. */

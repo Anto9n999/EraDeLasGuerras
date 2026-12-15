@@ -39,6 +39,17 @@ export function iconoPieza(id: string): string {
     case 'mosquete_largo': for (let i = 0; i < 13; i++) P(ctx, col, 2 + i, 13 - i); diag(2, 14, 5, mango); diag(3, 14, 5, mango); R(ctx, '#c8902c', 6, 9, 2, 1); P(ctx, luz, 14, 1); break;
     case 'trabuco': diag(3, 12, 8, col); diag(3, 13, 4, mango); diag(4, 13, 4, mango); R(ctx, col, 10, 2, 4, 3); R(ctx, O, 11, 3, 2, 1); break;
     case 'lanzallamas': R(ctx, col, 1, 6, 4, 8); R(ctx, luz, 2, 7, 1, 6); R(ctx, '#5a5a60', 5, 9, 6, 2); R(ctx, '#ff8a2a', 11, 7, 3, 5); R(ctx, '#ffe060', 12, 8, 3, 3); P(ctx, '#ff4a1a', 15, 9); break;
+    // ---- v0.99.66: 10 armas más ----
+    case 'katana': for (let i = 0; i < 11; i++) P(ctx, i < 7 ? luz : col, 4 + i, 11 - i + (i > 8 ? 1 : 0)); R(ctx, '#1a120c', 1, 12, 3, 3); R(ctx, '#c8902c', 3, 10, 3, 3); P(ctx, '#b8322e', 2, 13); break;
+    case 'tridente': diag(2, 14, 10, mango); R(ctx, col, 10, 1, 1, 5); R(ctx, col, 13, 4, 1, 5); R(ctx, col, 10, 4, 4, 1); diag(11, 4, 4, luz); break;
+    case 'boomerang': for (let i = 0; i < 7; i++) { P(ctx, col, 3 + i, 4 + i); P(ctx, col, 3 + i, 12 - i + 0); } R(ctx, luz, 4, 5, 1, 1); R(ctx, luz, 4, 11, 1, 1); R(ctx, mango, 9, 8, 2, 1); break;
+    case 'jabalinas': diag(2, 13, 11, mango); diag(4, 15, 11, mango); R(ctx, col, 12, 1, 2, 2); R(ctx, col, 14, 3, 2, 2); break;
+    case 'garras': for (const dx of [0, 3, 6]) for (let i = 0; i < 6; i++) P(ctx, i < 3 ? luz : col, 5 + dx + Math.round(i * 0.4), 2 + i); R(ctx, mango, 4, 8, 9, 5); R(ctx, O, 4, 12, 9, 1); break;
+    case 'cimitarra': for (let i = 0; i < 10; i++) P(ctx, i < 6 ? luz : col, 4 + i, 11 - Math.round(i * 0.8 + Math.sin(i / 3) * 1.5)); R(ctx, col, 4, 12, 2, 1); R(ctx, '#c8902c', 2, 10, 4, 1); R(ctx, mango, 2, 12, 2, 2); break;
+    case 'baston_guerra': diag(1, 14, 14, mango); R(ctx, col, 1, 13, 2, 2); R(ctx, col, 13, 1, 2, 2); P(ctx, luz, 14, 1); break;
+    case 'chakram': ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(8, 8, 5, 0, Math.PI * 2); ctx.stroke(); P(ctx, luz, 8, 3); P(ctx, luz, 3, 8); P(ctx, luz, 13, 8); P(ctx, luz, 8, 13); break;
+    case 'pistola_eter': R(ctx, col, 4, 6, 9, 3); R(ctx, luz, 5, 6, 7, 1); R(ctx, mango, 4, 9, 3, 5); R(ctx, '#9ae8ff', 12, 5, 3, 5); P(ctx, '#ffffff', 13, 7); break;
+    case 'canon_mano': R(ctx, O, 2, 5, 13, 6); R(ctx, col, 3, 6, 11, 4); R(ctx, luz, 3, 6, 11, 1); R(ctx, O, 13, 4, 2, 8); R(ctx, mango, 4, 10, 3, 4); break;
     default: { // armaduras: un peto con la forma de su tipo
       R(ctx, col, 3, 3, 10, 11); R(ctx, luz, 4, 3, 8, 1); R(ctx, O, 7, 3, 2, 2); R(ctx, col, 1, 3, 2, 4); R(ctx, col, 13, 3, 2, 4); // hombreras
       if (p.tipo === 'cota' || p.tipo === 'escamas') for (let y = 5; y < 14; y += 2) for (let x = 4 + (y % 4 ? 1 : 0); x < 12; x += 2) P(ctx, p.tipo === 'escamas' ? luz : O, x, y);
@@ -57,6 +68,10 @@ export function iconoPieza(id: string): string {
       if (t === 'manto_runico' || t === 'traje_aislante') { R(ctx, '#9ae8ff', 7, 6, 2, 6); R(ctx, '#9ae8ff', 5, 8, 6, 1); }
       if (t === 'traje_aislante') { R(ctx, '#c8902c', 3, 11, 10, 1); R(ctx, '#c8902c', 12, 5, 1, 6); }
       if (t === 'pelliza') { R(ctx, '#f4f0e8', 3, 3, 10, 2); R(ctx, '#f4f0e8', 3, 12, 10, 2); }
+      if (t === 'cuero_tachonado') for (let y = 5; y < 14; y += 3) for (let x = 4; x < 13; x += 3) P(ctx, '#e8d8a0', x, y);
+      if (t === 'espejo') { R(ctx, '#ffffff', 5, 5, 6, 6); R(ctx, '#c8f4ff', 6, 6, 4, 4); }
+      if (t === 'trinchera') { R(ctx, O, 3, 6, 10, 1); R(ctx, O, 3, 9, 10, 1); R(ctx, O, 3, 12, 10, 1); R(ctx, luz, 1, 2, 14, 1); }
+      if (t === 'sombras') { R(ctx, '#2a2234', 2, 3, 12, 12); R(ctx, '#4a3a5a', 3, 4, 10, 2); R(ctx, col, 7, 3, 2, 2); }
       if (t === 'puas') for (const [x, y] of [[0, 2], [15, 2], [2, 7], [13, 7], [7, 1], [3, 14], [12, 14]]) P(ctx, '#e8e8f0', x, y);
     }
   }

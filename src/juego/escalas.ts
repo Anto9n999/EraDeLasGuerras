@@ -5,6 +5,7 @@ export const PX_POR_METRO = 16 / 1.75;
 export const ALTO_REY_M = 1.75;
 
 export const LARGO_M: Record<string, number> = {
+  corzo: 1.2, comadreja: 0.3, mofeta: 0.5, gineta: 0.55, coati: 0.6, quokka: 0.5, wombat: 1.0, lagarto_ocelado: 0.6, abubilla: 0.3, urogallo: 0.85, perdiz: 0.35, codorniz: 0.2, ciervo_cristal: 2.0, lobo_eter: 1.5, jabali_vapor: 1.5, tortuga_laton: 0.9, // v0.99.66
   buey: 2.6, conejo_casero: 0.45, pavo_casero: 1.0, alpaca: 1.5, uro: 2.9, muflon: 1.2, gallo_bankiva: 0.5, asno_salvaje: 2.0, gato_montes: 0.75, anade: 0.55, ansar: 0.8, // v0.99.64
   gallina: 0.45, gallo: 0.5, pato: 0.55, ganso: 0.8, oveja: 1.2, cabra: 1.1, cerdo: 1.5, vaca: 2.4, caballo: 2.4, burro: 1.8,
   perro: 0.9, gato: 0.55, conejo: 0.45, ciervo: 2.0, lobo: 1.5, zorro: 0.9, caballo_salvaje: 2.2, bisonte: 3.0, jabali: 1.5, oso: 2.0,

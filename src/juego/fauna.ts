@@ -260,6 +260,23 @@ export const FAUNA = {
   basilisco: A('Basilisco joven', 'basiliscos jóvenes', 'reptil', 'siseo', 'tierra', [DE,CI], 0.4, true, { comida: 20, oro: 80 }, 1.0, 'No le mires a los ojos.'),
   unicornio: A('Unicornio', 'unicornios', 'mamifero', 'relincho', 'tierra', [BO,PR], 0.15, true, null, 1.5, 'Muy raro: dicen que trae suerte. No se caza.'),
   sapo_trueno: A('Sapo trueno', 'sapos trueno', 'reptil', 'trueno', 'tierra', [CI,T.MANGLAR], 1, true, { comida: 8, oro: 30 }, 0.4, 'Croa y retumba el cielo.'),
+  // ---- v0.99.66: 16 animales más ----
+  corzo: A('Corzo', 'corzos', 'mamifero', 'bramido', 'tierra', [BO, PR], 3, true, { comida: 30, oro: 4 }, 1.0, 'Pequeño ciervo que ladra si se asusta.'),
+  comadreja: A('Comadreja', 'comadrejas', 'mamifero', 'chasquido', 'tierra', [PR, BO, CO], 3, true, { comida: 5, oro: 6 }, 0.4, 'Pequeña, rápida y feroz.'),
+  mofeta: A('Mofeta', 'mofetas', 'mamifero', 'siseo', 'tierra', [BO, PR], 2, true, { comida: 6, oro: 4 }, 0.5, 'Mejor no asustarla.'),
+  gineta: A('Gineta', 'ginetas', 'mamifero', 'maullido', 'tierra', [BO, SE], 2, true, { comida: 6, oro: 10 }, 0.6, 'Manchada y de cola anillada.'),
+  coati: A('Coatí', 'coatíes', 'mamifero', 'chasquido', 'tierra', [SE], 3, true, { comida: 10, oro: 4 }, 0.6, 'Hocico largo y cola tiesa.'),
+  quokka: A('Quokka', 'quokkas', 'mamifero', 'chasquido', 'tierra', [SA, PR], 2, true, { comida: 8 }, 0.5, 'Siempre parece sonreír.'),
+  wombat: A('Wombat', 'wombats', 'mamifero', 'gruñido', 'tierra', [SA, CO], 2, true, { comida: 25 }, 0.9, 'Un tonel peludo que cava madrigueras.'),
+  lagarto_ocelado: A('Lagarto ocelado', 'lagartos ocelados', 'reptil', 'siseo', 'tierra', [DE, CO, PR], 3, true, { comida: 6, oro: 6 }, 0.6, 'Verde con ocelos azules.'),
+  abubilla: A('Abubilla', 'abubillas', 'ave', 'canto', 'aire', [PR, SA], 3, true, { comida: 4 }, 0.4, 'Cresta en abanico: «up-up-up».'),
+  urogallo: A('Urogallo', 'urogallos', 'ave', 'cloqueo', 'tierra', [BO, TU], 2, true, { comida: 20, oro: 8 }, 0.8, 'El gallo del bosque, raro y orgulloso.'),
+  perdiz: A('Perdiz', 'perdices', 'ave', 'cacareo', 'tierra', [PR, CO, DE], 4, true, { comida: 10 }, 0.5, 'Sale en bandada de entre la hierba.'),
+  codorniz: A('Codorniz', 'codornices', 'ave', 'trino', 'tierra', [PR, SA], 4, true, { comida: 5 }, 0.3, 'Diminuta y escondidiza.'),
+  ciervo_cristal: A('Ciervo de cristal', 'ciervos de cristal', 'mamifero', 'cristal', 'tierra', [T.CRISTALES, T.BOSQUE_ARCANO], 2, true, { comida: 40, oro: 60 }, 1.4, 'Astas de cristal arcano que tintinean.'),
+  lobo_eter: A('Lobo de éter', 'lobos de éter', 'mamifero', 'aullido', 'tierra', [T.BOSQUE_ARCANO, T.CRISTALES], 2, true, { comida: 30, oro: 45 }, 1.1, 'Su pelaje brilla azul de noche.'),
+  jabali_vapor: A('Jabalí de vapor', 'jabalíes de vapor', 'mamifero', 'gruñido', 'tierra', [T.CHATARRAL, T.CENIZA], 2, true, { comida: 40, oro: 30 }, 1.1, 'Le salen bufidos de vapor de los colmillos de latón.'),
+  tortuga_laton: A('Tortuga de latón', 'tortugas de latón', 'reptil', 'chasquido', 'tierra', [T.CHATARRAL, T.BREA], 2, false, { comida: 20, oro: 50 }, 0.9, 'Caparazón de placas remachadas.'),
 } satisfies Record<string, DefFauna>;
 export type IdFauna = keyof typeof FAUNA;
 export const IDS_FAUNA = Object.keys(FAUNA) as IdFauna[];

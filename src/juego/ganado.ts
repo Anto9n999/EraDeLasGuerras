@@ -34,8 +34,8 @@ export function domesticar(salvaje: IdFauna, ya: readonly string[]): IdFauna[] {
 }
 
 // ---------------- La granja ganadera ----------------
-/** Corrales de una granja ganadera: 2 al principio y 3 desde el nivel 2 (los cercados que se ven en el dibujo). */
-export const corrales = (nivel: number) => (nivel >= 2 ? 3 : 2);
+/** Corrales de una granja ganadera (v0.99.66: en su parcela, cercados de 2×2 casillas): 3 al principio y 5 desde el nivel 2. */
+export const corrales = (nivel: number) => (nivel >= 2 ? 5 : 3);
 /** Animales por corral: crece con el nivel y con la era (mejores establos). */
 export const porCorral = (nivel: number, era: number) => Math.min(6, 2 + Math.floor(era / 2) + (nivel - 1));
 /** Qué especie va en cada corral de una granja (de entre las domesticadas; siempre la misma para la misma granja). */

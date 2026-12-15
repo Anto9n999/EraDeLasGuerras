@@ -1,4 +1,5 @@
 // Pixel art de tropas, saurios y campamentos.
+import * as HN from '../juego/hordaNueva';
 import { crearMaquinas } from './maquinas';
 import { crearBarcosEnemigos } from './barcosEnemigos';
 import { arte, lienzo } from './sprites';
@@ -291,6 +292,26 @@ export function crearUnidades() {
   })();
   const P_BRUTO = { o: '#1a1410', G: '#5a6a3a', g: '#3a4a26', e: '#ff4a2a', L: '#a89a6a' };
   const bruto = saurioArmado(P_BRUTO, (ctx) => { R(ctx, '#2a1c14', 15, 1, 4, 13); R(ctx, '#5a3a22', 16, 6, 2, 7); R(ctx, '#7a5a3a', 16, 2, 2, 4); R(ctx, '#a8804a', 16, 2, 1, 1); R(ctx, '#2a1c14', 2, 8, 4, 6); R(ctx, '#8a7f72', 3, 9, 2, 4); R(ctx, '#c4beb4', 3, 9, 1, 1); }); // tronco-garrote y escudo de hueso
+  // v0.99.66: los 16 enemigos nuevos de las hordas: saurio con su paleta y su arma (juego/hordaNueva.ts)
+  const ARMAS_H: Record<HN.ArmaHorda, (ctx: CanvasRenderingContext2D) => void> = {
+    hacha: (c) => { R(c, '#5a3a22', 16, 2, 1, 12); R(c, '#2a1c14', 15, 1, 4, 5); R(c, '#8a8a8a', 16, 2, 3, 3); R(c, '#c8c8c8', 18, 2, 1, 3); },
+    honda: (c) => { R(c, '#7a5a3a', 15, 6, 1, 4); R(c, '#7a5a3a', 16, 5, 2, 1); R(c, '#8a8278', 17, 3, 2, 2); },
+    maza: (c) => { R(c, '#c8b88a', 16, 5, 1, 9); R(c, '#2a1c14', 15, 1, 4, 5); R(c, '#e8e0c8', 16, 2, 2, 3); },
+    ballesta: (c) => { R(c, '#5a3a22', 13, 8, 6, 2); R(c, '#2a1c14', 17, 4, 1, 9); R(c, '#c8c8c8', 18, 8, 1, 1); },
+    dardos: (c) => { R(c, '#7a6a3a', 13, 8, 6, 1); R(c, '#c0ff40', 18, 7, 1, 2); },
+    escudo: (c) => { R(c, '#2a1c14', 13, 2, 6, 12); R(c, '#8a6a3a', 14, 3, 4, 10); R(c, '#c8a060', 15, 6, 2, 3); },
+    antorcha: (c) => { R(c, '#5a3a22', 16, 5, 1, 9); R(c, '#ff8a2a', 15, 1, 3, 4); R(c, '#ffe040', 16, 2, 1, 2); },
+    hielo: (c) => { R(c, '#3a7aa8', 16, 3, 1, 12); R(c, '#d8f0ff', 15, 0, 3, 4); R(c, '#ffffff', 16, 0, 1, 2); },
+    mortero: (c) => { R(c, '#2a2a30', 13, 6, 6, 6); R(c, '#5a5a64', 14, 7, 4, 4); R(c, '#0a0a0a', 15, 6, 2, 1); },
+    mosquete: (c) => { R(c, '#2a2a30', 12, 8, 7, 1); R(c, '#5a3a22', 12, 9, 3, 2); R(c, '#f2c230', 14, 8, 1, 1); },
+    lanzallamas: (c) => { R(c, '#a8642a', 1, 5, 4, 7); R(c, '#4a4c54', 13, 8, 4, 2); R(c, '#ff8a2a', 17, 7, 2, 3); R(c, '#ffe040', 18, 8, 1, 1); },
+    coraza: (c) => { R(c, '#5a646e', 6, 4, 8, 6); R(c, '#a8b0b8', 7, 5, 6, 1); R(c, '#2a2a30', 15, 2, 3, 11); R(c, '#8a929a', 16, 3, 1, 9); },
+    brea: (c) => { R(c, '#2a1c14', 14, 5, 5, 5); R(c, '#0a0a08', 15, 6, 3, 3); R(c, '#c0ff40', 16, 5, 1, 1); },
+    baculo: (c) => { R(c, '#3a2e4a', 16, 3, 1, 13); R(c, '#9ae8ff', 15, 0, 3, 3); R(c, '#ffffff', 16, 1, 1, 1); },
+    cristal: (c) => { R(c, '#d0c0ff', 6, 1, 2, 3); R(c, '#d0c0ff', 10, 0, 2, 4); R(c, '#8a6aff', 15, 2, 3, 9); R(c, '#ffffff', 16, 3, 1, 3); },
+    alas: (c) => { for (let i = 0; i < 6; i++) { R(c, '#2a1414', 6 - i, 2 + i, 2 + i, 1); R(c, '#7a3a2a', 7 - i, 3 + i, i, 1); } R(c, '#2a1414', 6, 1, 1, 7); R(c, '#ffb040', 3, 6, 1, 1); R(c, '#ffb040', 5, 4, 1, 1); R(c, '#ff6a1a', 17, 9, 2, 1); },
+  };
+  for (const t of HN.ORDEN_HORDA_NUEVA) { const d = HN.HORDA_NUEVA[t], sp = saurioArmado(d.pal, ARMAS_H[d.arma]); spriteU[t as TipoU] = [sp, subir(sp)]; }
   const P_CHAMAN = { o: '#1a0f22', G: '#5a4a8a', g: '#3a2e66', e: '#7fe0ff', L: '#c0b0e0' };
   const chaman = saurioArmado(P_CHAMAN, (ctx) => { R(ctx, '#5a3a22', 16, 3, 1, 13); R(ctx, '#2a1c14', 15, 0, 3, 3); R(ctx, '#7fe0ff', 15, 0, 3, 3); R(ctx, '#ffffff', 16, 1, 1, 1); R(ctx, '#e8e0d0', 15, 4, 1, 1); R(ctx, '#e8e0d0', 17, 4, 1, 1); }); // báculo con orbe y colmillos
   const varano = (() => {

@@ -1,4 +1,5 @@
 import * as M from './mundo/mundo';
+import * as PA from './juego/parcelas';
 import * as GN from './juego/ganado';
 import * as AR from './mundo/arboles';
 import * as NB from './juego/niebla';
@@ -1791,6 +1792,7 @@ function motivoNoCamino(x: number, y: number): string | null {
   const r = rectCastillo(c);
   if (x >= r.x && x < r.x + 3 && y >= r.y - 1 && y < r.y + 3) return 'Ahí está el castillo.';
   if (estado.eco.edificios.some((b) => x >= b.x && x < b.x + 2 && y >= b.y && y < b.y + 2)) return 'Ahí hay un edificio.';
+  { const g = estado.eco.edificios.find((b) => PA.enParcela(b, x, y)); if (g) return `Ahí están los ${g.tipo === 'granja' ? 'campos de la granja' : 'corrales de la granja ganadera'}.`; } // v0.99.66
   return null;
 }
 /** v0.68: dónde se puede levantar un tramo de muro o una puerta (las puertas sí van sobre un camino). */
@@ -3329,6 +3331,56 @@ function dibujarCiudadano(p: Ciudadano) {
   }
 }
 /** Los caminos se dibujan encima del mapa (cambian a menudo): tierra o empedrado; rojo si hay atasco. */
+/** v0.99.66: los campos de las granjas y los corrales de las granjas ganaderas (su parcela, en el suelo). */
+function dibujarParcelas() {
+  const s = cam.s;
+  if (s < 1.5) return;
+  const era = E.eraDe(estado.eco), t = performance.now() / 1000;
+  const cult = era === 5 ? ['#3a8a6a', '#8af0c8', '#4ab48a'] : era >= 3 ? ['#8a6a1a', '#f0d060', '#c8a030'] : ['#3e6a28', '#a8d860', '#6a9a3a'];
+  const cerca = era === 1 ? '#7a5a34' : era === 2 ? '#8a6a40' : era === 5 ? '#c8902c' : '#4a4c54';
+  for (const b of estado.eco.edificios) {
+    if (!PA.tieneParcela(b.tipo)) continue;
+    const pr = PA.parcelaDe(b), [px0, py0] = aPantalla(cam, pr.x, pr.y);
+    if (px0 > cam.W || py0 > cam.H || px0 + pr.w * s < 0 || py0 + pr.h * s < 0) continue;
+    const obra = b.obra > 0, gan = b.tipo === 'ganaderia';
+    PA.bloquesDe(b).forEach((bl, n) => {
+      const [x, y] = aPantalla(cam, bl.x, bl.y), w = bl.w * s, h = bl.h * s;
+      // si hay algo encima (un edificio viejo, un camino) no se pinta esa casilla
+      const libre = (i: number, j: number) => !hayCamino(bl.x + i, bl.y + j) && !solido(bl.x + i + 0.5, bl.y + j + 0.5);
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+        if (!libre(i, j)) continue;
+        const cx = x + i * s, cy = y + j * s;
+        if (obra) { ctx.fillStyle = 'rgba(120,90,50,0.35)'; ctx.fillRect(cx, cy, s, s); continue; } // terreno marcado
+        if (gan) {
+          ctx.fillStyle = '#6a9a3a'; ctx.fillRect(cx, cy, s, s);
+          if (s >= 6) { ctx.fillStyle = '#88b84a'; for (let k = 0; k < 4; k++) ctx.fillRect(cx + ((k * 37 + i * 11 + n * 5) % 13) / 14 * s, cy + ((k * 23 + j * 7 + n * 3) % 11) / 12 * s, s / 14, s / 14); }
+        } else {
+          ctx.fillStyle = '#6a4a2a'; ctx.fillRect(cx, cy, s, s);
+          if (s >= 4) for (let r = 0; r < 4; r++) {
+            const ry = cy + (r + 0.25) * s / 4;
+            ctx.fillStyle = '#4a3018'; ctx.fillRect(cx, ry + s / 8, s, Math.max(1, s / 24));
+            ctx.fillStyle = cult[2]; ctx.fillRect(cx, ry, s, s / 9);
+            if (s >= 8) { ctx.fillStyle = cult[1]; const vb = Math.sin(t * 1.5 + bl.x + r) * s / 40; for (let k = 0; k < 6; k++) ctx.fillRect(cx + (k + 0.3) * s / 6 + vb, ry - s / 24, s / 16, s / 14); }
+          }
+        }
+      }
+      if (obra || s < 4) return;
+      // cerca alrededor de cada corral o campo, con postes
+      ctx.strokeStyle = cerca; ctx.lineWidth = Math.max(1, s / 14);
+      ctx.strokeRect(x + s * 0.05, y + s * 0.05, w - s * 0.1, h - s * 0.1);
+      if (s >= 8) { ctx.fillStyle = cerca; for (let k = 0; k <= 4; k++) { ctx.fillRect(x + (k / 4) * (w - s * 0.1), y, s / 12, s / 6); ctx.fillRect(x + (k / 4) * (w - s * 0.1), y + h - s / 6, s / 12, s / 6); } }
+      if (gan && s >= 6) { // abrevadero y paja
+        ctx.fillStyle = '#3a2a1a'; ctx.fillRect(x + w - s * 0.75, y + h - s * 0.5, s * 0.55, s * 0.22);
+        ctx.fillStyle = '#4a8ab8'; ctx.fillRect(x + w - s * 0.7, y + h - s * 0.47, s * 0.45, s * 0.1);
+        ctx.fillStyle = '#d8b860'; ctx.fillRect(x + s * 0.25, y + s * 0.3, s * 0.4, s * 0.2);
+      }
+      if (!gan && s >= 6 && n === 0 && era >= 3) { // espantapájaros o aspersor
+        ctx.fillStyle = '#5a3a20'; ctx.fillRect(x + w / 2, y + h * 0.3, s / 14, s * 0.6);
+        ctx.fillStyle = era === 5 ? '#9ae8ff' : '#c8a46a'; ctx.fillRect(x + w / 2 - s * 0.2, y + h * 0.35, s * 0.45, s / 12);
+      }
+    });
+  }
+}
 function dibujarCaminos() {
   const l = estado.eco.caminos;
   if (!l?.length || cam.s < 1.5) return;
@@ -4668,6 +4720,17 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number): string | null {
   if (tipo === 'mina_yac') { const q = vetaPara(x, y); if (typeof q === 'string') return q; }
   if (solapan(r, rectCastillo(c))) return 'Ocupado por el castillo.';
   if (estado.eco.edificios.some((b) => solapan(r, rectEd(b)))) return 'Ya hay un edificio ahí.';
+  // v0.99.66: la granja y la ganadera traen su parcela (6×4): ni encima de otra parcela, ni de caminos, ni de agua
+  { const pn = PA.parcelaDe({ tipo, x, y });
+    const o = estado.eco.edificios.find((b) => solapan(pn, PA.parcelaDe(b)) && (PA.tieneParcela(tipo) || PA.tieneParcela(b.tipo)));
+    if (o) return PA.tieneParcela(tipo) ? `No cabe: ${tipo === 'granja' ? 'los campos' : 'los corrales'} (2 casillas a cada lado y detrás) pisarían ${E.DEF[o.tipo].nombre.toLowerCase()}.` : `Ahí están los ${o.tipo === 'granja' ? 'campos de la granja' : 'corrales de la granja ganadera'}.`;
+    if (PA.tieneParcela(tipo)) for (let j = 0; j < pn.h; j++) for (let i = 0; i < pn.w; i++) {
+      const tx = pn.x + i, ty = pn.y + j;
+      if (tx >= x && tx < x + 2 && ty >= y && ty < y + 2) continue;
+      if (hayCamino(tx, ty) || MU.muroEn(estado.eco, tx, ty)) return `No cabe: ${tipo === 'granja' ? 'los campos' : 'los corrales'} (2 casillas a cada lado y detrás) pisarían un camino o un muro.`;
+      const t = M.tipoEn(tx, ty); if (M.VELOCIDAD[t] <= 0 || PROHIBIDO.has(t)) return `No cabe: ${tipo === 'granja' ? 'los campos' : 'los corrales'} necesitan 2 casillas de tierra a cada lado y detrás.`;
+    }
+    if (solapan(pn, rectCastillo(c))) return 'No cabe: la parcela pisaría el castillo.'; }
   { const rc = rectCastillo(c); if (solapan(r, { x: rc.x, y: rc.y + rc.h, w: rc.w, h: 2 })) return 'Delante de la puerta del castillo hay que dejar paso.'; } // v0.99.7
   if (!CA.PISABLES.has(tipo)) { // v0.99.7: los edificios son sólidos: ninguna puerta puede quedar tapada
     const puerta = { x, y: y + 2, w: 2, h: 1 };
@@ -5864,6 +5927,7 @@ function dibujar() {
   }
   if (!c && !enInicio && eligiendoSitio && sitio) dibujarSitioCastillo();
   dibujarDistritos();
+  dibujarParcelas(); // v0.99.66
   dibujarCaminos();
   dibujarLinea();
   dibujarConvoyes();
@@ -5915,7 +5979,7 @@ function dibujar() {
   { const lg = lugarCampana(); if (lg && cam.s >= 2) objs.push({ y: lg.y + 1, f: () => dibujarLugarCampana(lg) }); }
   if (cam.s >= 2) for (const f of fortalezas()) if (Math.abs(f.x - cam.x) < cam.W / cam.s && Math.abs(f.y - cam.y) < cam.H / cam.s) objs.push({ y: f.y + 1, f: () => dibujarFortaleza(f) });
   if (cam.s >= 3) for (const y of yacimientosVisibles()) objs.push({ y: y.y + 0.5, f: () => dibujarYacimiento(y) });
-  if (cam.s >= 5) for (const a of faunaViva()) objs.push({ y: a.corral ? a.y + 1.2 : a.y, f: () => dibujarAnimal(a) }); // v0.99.64: el ganado del corral, por delante del dibujo del edificio
+  if (cam.s >= 5) for (const a of faunaViva()) objs.push({ y: a.y, f: () => dibujarAnimal(a) });
   for (const k of caravanas) { const p = CO.posicionCaravana(k, Date.now()); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
   if (c) objs.push({ y: c.y + 1.5, f: () => dibujarCastillo(c) });
   if (c && cam.s >= 4) { // v0.99.4: los sin techo, a la puerta del castillo
@@ -8078,10 +8142,10 @@ function faunaViva(): AnimalVivo[] {
   if (dome.length) for (const b of estado.eco.edificios) {
     if (b.tipo !== 'ganaderia' || b.obra > 0 || b.x < x0 - 4 || b.x > x1 + 4 || b.y < y0 - 4 || b.y > y1 + 4) continue;
     GN.corralesDe(b.id, b.nivel, dome).forEach((id, c) => {
-      const pc = Math.min(FA.FAUNA[id].tam >= 1.2 ? (c === 2 ? 2 : 1) : c === 2 ? 4 : 2, GN.porCorral(b.nivel, era)); // los que caben a la vista
-      const [cx, cy, rad] = c === 0 ? [b.x + 0.5, b.y + 1.12, 0.2] : c === 1 ? [b.x + 1.5, b.y + 1.12, 0.2] : [b.x + 1, b.y + 1.75, 0.6];
+      const pc = Math.min(FA.FAUNA[id].tam >= 1.2 ? 3 : 5, GN.porCorral(b.nivel, era)); // los que caben a la vista
+      const bl = PA.bloquesDe(b)[c], cx = bl.x + 1, cy = bl.y + 1.25, rad = 0.55; // v0.99.66: cada especie en su corral de la parcela
       for (let i = 0; i < pc; i++) {
-        const k = `c${b.id}.${c}.${i}`;
+        const k = `p${b.id}.${c}.${i}`;
         out.push(faunaPorClave.get(k) ?? { clave: k, id, x: cx, y: cy, flip: false, mueve: false, semilla: b.id * 53 + c * 7 + i, dom: true, hx: cx, hy: cy, vida: 1, vmax: 1, susto: 0, carga: 0, golpe: 0, cd: 0, corral: rad });
       }
     });
@@ -8193,7 +8257,7 @@ function dibujarAnimal(a: AnimalVivo) {
   const fr = a.mueve ? Math.floor(t * 5 + a.semilla) % 2 : 0;
   const spr = (a.id === 'caballo' || a.id === 'caballo_salvaje') && spriteCaballo.length ? spriteCaballo[Math.abs(Math.floor(a.semilla * 7.3)) % spriteCaballo.length][fr] : spriteF[a.id]?.[fr]; // v0.99.45: 5 pelajes
   if (!spr) return;
-  const k = (s / TS) * escalaFauna(a.id, spr) * (a.corral ? 0.55 : 1); // v0.99.64: el ganado del corral, a escala del cercado
+  const k = (s / TS) * escalaFauna(a.id, spr) * (a.corral ? 0.8 : 1); // v0.99.64: el ganado del corral, a escala del cercado
   const vuela = d.hab === 'aire';
   const sube = vuela ? (7 + Math.sin(t * 2 + a.semilla) * 1.5) * k : 0;
   ctx.fillStyle = d.hab === 'agua' ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.22)';
