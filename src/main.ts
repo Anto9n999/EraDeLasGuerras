@@ -85,6 +85,7 @@ import * as MI from './juego/minerales';
 import * as CU from './juego/cuevas';
 import * as DB from './juego/desbloqueos';
 import * as TU from './juego/tutorial';
+import * as PI from './juego/pistas';
 import { iniciarCueva } from './escenaCueva';
 import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
@@ -6999,6 +7000,7 @@ function lucesCiudad() {
 }
 /** Cuenta atrás de la próxima horda, arriba junto a los recursos. */
 function pintarHorda(t: number, atacando: boolean) {
+  hordaT = atacando ? 0 : t;
   const h = $('horda');
   if (!$('dlg-arbol').hidden) pintarArbol(); // v0.99.10: la investigación avanza con la ventana abierta
   if (!estado.ciudad) return;
@@ -8985,12 +8987,38 @@ function contextoTut(): TU.CtxTut {
     piezas: estado.desbloqueado, movil: TACTIL,
   };
 }
+// v0.99.46: consejos contextuales (pistas.ts); se guardan en los «vistos» del tutorial con la clave «p:id»
+let hordaT = Infinity, pistaT = performance.now() / 1000, pistaMira = 0, pistaTexto = '', pistaActual: PI.Pista | null = null;
+const pistasE = PI.nuevo();
+function contextoPista(): PI.CtxPista {
+  const eco = estado.eco, c = estado.ciudad!, era = E.eraDe(eco), noEra = era < E.ERAS.length ? E.motivoNoEra(eco, c) : 'fin';
+  const cuero = BD.BARDAS[BD.ORDEN_BARDAS[0]];
+  return {
+    comida: eco.rec.comida, comidaMin: E.tasas(eco, c).comida, poblacion: Math.floor(eco.poblacion), vivienda: E.vivienda(eco, c), parados: E.libres(eco),
+    hordaEn: hordaT, soldados: estado.mil.unidades.filter((u) => u.bando === 'rey').length, fuegos: estado.emerg.incendios.length,
+    animo: SO.animoTotal(estado.sociedad, eco), era, eraLista: !noEra, faltaLlama: era === 4 && !!noEra && noEra.includes('Llama'),
+    sinBarda: E.puedePagar(eco, cuero.coste) ? estado.establo.lista.filter((b) => b.crece <= 0 && !b.barda).length : 0,
+    lealtadMin: Math.min(...TRC.ORDEN_NOBLES.map((k) => estado.traiciones.leal[k])), puedeCoronar: !estado.final.coronado && FN.puedeCoronarse(fotoFinal()),
+    castilloListo: c.nivel < E.NIVELES_CASTILLO && !c.mejora && !E.motivoNoCastillo(eco, c) && OFR.cuentaFalta(faltaOfrenda(c)) === 0,
+    murallas: eco.muros?.length ?? 0, reliquias: eco.reliquias?.length ?? 0, madera: eco.rec.madera,
+  };
+}
 function actualizarTutorial() {
   const caja = $('tut');
   if (enInicio || !$('dlg-cuenta').hidden || !$('dlg-opciones').hidden || !$('dlg-ayuda').hidden) { caja.hidden = true; return; }
   const tu = estado.tutorial, c = contextoTut();
   if (TU.avanzar(tu, c)) { guardar(); tutPasoMostrado = ''; }
-  const p = TU.actual(tu, c);
+  let p = TU.actual(tu, c);
+  // v0.99.46: consejos según lo que pasa en la partida (cuando ya no queda tutorial que enseñar)
+  const ahoraP = performance.now() / 1000, dtP = Math.min(5, ahoraP - pistaT); pistaT = ahoraP;
+  if (!p && !tu.saltado && TU.nucleoTerminado(tu) && estado.ciudad) {
+    pistasE.vistas = tu.vistos;
+    if (!pistaActual) {
+      pistasE.espera = Math.max(0, pistasE.espera - dtP);
+      if (pistasE.espera <= 0 && ahoraP - pistaMira > 2) { pistaMira = ahoraP; const cx = contextoPista(); pistaActual = PI.elegir(pistasE, cx, 0); pistaTexto = pistaActual?.texto(cx) ?? ''; }
+    }
+    if (pistaActual) { const pa = pistaActual, tx = pistaTexto; p = { id: 'p:' + pa.id, titulo: '💡 ' + pa.titulo, texto: () => tx, manual: true, hecho: () => false }; }
+  }
   document.body.classList.toggle('tut-nucleo', !tu.saltado && !TU.nucleoTerminado(tu));
   if (!p || enCueva) { caja.hidden = true; return; }
   caja.hidden = false;
@@ -9017,7 +9045,7 @@ function actualizarTutorial() {
     cj.style.left = Math.max(8, innerWidth / 2 - cj.offsetWidth / 2) + 'px'; cj.style.top = 'auto'; cj.style.bottom = (TACTIL || innerWidth < 720 ? 170 : 110) + 'px';
   }
 }
-$('tut-ok').onclick = () => { TU.siguiente(estado.tutorial, TU.actual(estado.tutorial, contextoTut())); tutPasoMostrado = ''; guardar(); A.sonar('clic', 0.5); };
+$('tut-ok').onclick = () => { if (pistaActual && tutPasoMostrado === 'p:' + pistaActual.id) { PI.vista(pistasE, pistaActual.id); pistaActual = null; tutPasoMostrado = ''; guardar(); A.sonar('clic', 0.5); return; } TU.siguiente(estado.tutorial, TU.actual(estado.tutorial, contextoTut())); tutPasoMostrado = ''; guardar(); A.sonar('clic', 0.5); };
 $('tut-saltar').onclick = () => { TU.saltar(estado.tutorial); $('tut').hidden = true; document.body.classList.remove('tut-nucleo'); guardar(); avisar('Tutorial oculto. Puedes repetirlo en Opciones.'); };
 $('b-repetir-tut').onclick = () => { TU.repetir(estado.tutorial); tutPasoMostrado = ''; tutInicio = null; $('dlg-opciones').hidden = true; guardar(); };
 function hud() {

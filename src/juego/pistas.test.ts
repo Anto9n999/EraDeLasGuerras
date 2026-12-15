@@ -1,0 +1,34 @@
+import { describe, it, expect } from 'vitest';
+import * as PI from './pistas';
+
+const base: PI.CtxPista = { comida: 500, comidaMin: 10, poblacion: 10, vivienda: 20, parados: 0, hordaEn: 300, soldados: 5, fuegos: 0, animo: 70, era: 1, eraLista: false, faltaLlama: false, sinBarda: 0, lealtadMin: 70, puedeCoronar: false, castilloListo: false, murallas: 0, reliquias: 0, madera: 500 };
+
+describe('consejos contextuales', () => {
+  it('sin problemas no sale ninguno', () => {
+    const e = PI.nuevo();
+    expect(PI.elegir(e, base, 100)).toBeNull();
+  });
+  it('espera un rato al empezar y entre consejos', () => {
+    const e = PI.nuevo(), c = { ...base, comida: 10, comidaMin: -5 };
+    expect(PI.elegir(e, c, 5)).toBeNull();
+    const p = PI.elegir(e, c, 60)!;
+    expect(p.id).toBe('hambre');
+    expect(p.texto(c)).toContain('5');
+    PI.vista(e, p.id);
+    expect(PI.elegir(e, { ...c, parados: 9, poblacion: 20, vivienda: 30 }, 10)).toBeNull();
+    expect(PI.elegir(e, { ...c, parados: 9, poblacion: 20, vivienda: 30 }, PI.RESPIRO_S)!.id).toBe('parados');
+  });
+  it('cada consejo sale una sola vez y se guarda con prefijo', () => {
+    const e = PI.nuevo(), c = { ...base, fuegos: 1 };
+    PI.vista(e, PI.elegir(e, c, 100)!.id);
+    expect(e.vistas['p:fuego']).toBe(1);
+    expect(PI.elegir(e, c, 1000)).toBeNull();
+  });
+  it('avisa de la Llama de llamas y de la horda sin tropas', () => {
+    expect(PI.elegir(PI.nuevo(), { ...base, faltaLlama: true }, 100)!.id).toBe('llama');
+    expect(PI.elegir(PI.nuevo(), { ...base, hordaEn: 40, soldados: 0 }, 100)!.texto({ ...base, hordaEn: 40, soldados: 0 })).toContain('no tienes soldados');
+  });
+  it('todos los ids son distintos', () => {
+    expect(new Set(PI.PISTAS.map((p) => p.id)).size).toBe(PI.PISTAS.length);
+  });
+});
