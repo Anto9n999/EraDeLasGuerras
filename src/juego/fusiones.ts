@@ -71,7 +71,7 @@ export const CAZABLES = IDS_FAUNA.filter((id) => !ANIMALES_GRANJA.includes(id) &
 
 export interface PiezaFusion {
   id: string; hueco: 'arma'; nombre: string; desc: string; nivel: number; coste: Coste; mat?: Materiales; ataque: number; vel?: number;
-  rareza: number; tier: number; material: string; tipo: IdTipoGuerra; golpe: Golpe; efectos: EfectoArma[]; soloBotin: false; receta: Receta; madera: number;
+  rareza: number; tier: number; material: string; tipo: IdTipoGuerra; golpe: Golpe; efectos: EfectoArma[]; soloBotin: false; receta: Receta; madera: number; era?: number;
 }
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const RAREZA = [0, 1, 1, 2, 2, 3, 4, 4];
@@ -100,7 +100,7 @@ function generar(): PiezaFusion[] {
       const n1 = MINERALES[m1].nombre.toLowerCase(), n2 = MINERALES[m2].nombre.toLowerCase();
       out.push({
         id: `fx_${t}_${k}`, hueco: 'arma', nombre: `${d.nombre} de ${n1} y ${n2}`, nivel: 2 + Math.round((k * 18) / (VARIANTES - 1)), coste, mat: CONFIN[k],
-        ataque, vel, rareza: RAREZA[k], tier: Math.round(tm), material: m1, tipo: t, golpe, efectos, soloBotin: false, receta, madera,
+        ataque, vel, rareza: RAREZA[k], tier: Math.round(tm), material: m1, tipo: t, golpe, efectos, soloBotin: false, receta, madera, era: d.era,
         desc: `FUSIÓN · +${ataque} de ataque · aleación de ${n1} y ${n2} · ${asta} de ${E.nombre.toLowerCase()} (${W.rasgo}) · ${P.nombre} de ${FAUNA[f].nombre.toLowerCase()} (${P.rasgo}) · ${d.desc}${efectos.length ? ` · ${efectos.map((e) => NOMBRE_EFECTO[e]).join(', ')}` : ''}`,
       });
     }

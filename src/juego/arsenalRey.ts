@@ -48,7 +48,8 @@ export interface PiezaRey { id: string; hueco: 'arma' | 'armadura'; nombre: stri
   /** v0.99.65 (armasGuerra.ts): materiales del Confín, tier, forma del golpe, efectos, resistencias y espinas */
   mat?: Materiales; tier?: number; golpe?: Golpe; efectos?: EfectoArma[]; resist?: Partial<Record<TipoDano, number>>; espinas?: number;
   /** v0.99.67 (fusiones.ts): receta de fusión (minerales + madera de una especie + trofeos de un animal) */
-  receta?: Receta; madera?: number }
+  receta?: Receta; madera?: number;
+  /** v0.99.72: era mínima del reino para forjarla */ era?: number }
 
 const ORDEN_MAT = Object.keys(MATERIALES_ARS) as IdMaterial[];
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -99,6 +100,6 @@ export function piezaDeCofre(rarezaCofre: number, tiene: string[], azar: () => n
   const prob = [0.12, 0.25, 0.45, 0.7][rarezaCofre] ?? 0;
   if (azar() >= prob) return null;
   const rz = Math.min(4, rarezaCofre + 1 + (azar() < 0.2 ? 1 : 0)); // común-poco común en cofres comunes… legendaria en los legendarios
-  const l = PIEZAS_REY.filter((p) => p.rareza === rz && !p.unica && !tiene.includes(p.id));
+  const l = PIEZAS_REY.filter((p) => p.rareza === rz && !p.unica && !p.era && !tiene.includes(p.id)); // v0.99.72: las de era (cañón de vapor, varas de éter…) solo se forjan
   return l.length ? l[Math.floor(azar() * l.length)] : null;
 }

@@ -2964,6 +2964,7 @@ $('dlg-rey').addEventListener('click', (e) => {
     const d = H.EQUIPO[v], p = ARM.PIEZA[v];
     if ((r.forjadas ?? []).includes(v)) { r.equipo[d.hueco] = v; A.sonar('entrenar'); avisar(`Tu Rey se pone: ${d.nombre}.`, 'bien'); firmaRey = ''; return; }
     if (AR2.PIEZA_REY[v]?.soloBotin) return avisar(`${d.nombre} no se forja: sale en cofres${AR2.PIEZA_REY[v].unica ? ' (es la pieza única de un jefe de mar)' : ''}.`, 'mal');
+    { const er = AR2.PIEZA_REY[v]?.era; if (er && E.eraDe(estado.eco) < er) return avisar(`${d.nombre} solo se puede forjar desde la ${E.ERAS[er - 1].nombre}.`, 'mal'); } // v0.99.72
     if (H.nivelDe(r.xp) < d.nivel) return avisar(`Tu Rey necesita nivel ${d.nivel}.`, 'mal');
     { const rc = AR2.PIEZA_REY[v]?.receta, f = rc ? FU.faltaReceta(rc, almacenFusion()) : []; if (f.length) return avisar(`Para fundirla faltan: ${f.join(', ')}. Pica minerales, tala árboles de esa especie y caza ese animal.`, 'mal'); }
     if (!tieneTrofeos(v)) return avisar(`Faltan trofeos: ${textoTrofeos(v).replace(/<[^>]+>/g, '')}. Caza, avista y mira tus granjas.`, 'mal');
@@ -4962,7 +4963,7 @@ function arsenalReyHtml(nv: number) {
   const total = AR2.PIEZAS_REY.length, mias = AR2.PIEZAS_REY.filter((p) => tiene.has(p.id)).length, alm = almacenFusion();
   const boton = (p: AR2.PiezaRey) => {
     const hu = p.hueco, puesto = r.equipo[hu] === p.id, mia = tiene.has(p.id);
-    const no = mia ? '' : p.soloBotin ? 'sale en cofres' : nv < p.nivel ? `nivel ${p.nivel}` : !E.puedePagar(eco, p.coste) || (p.mat && !IG.tienePara(eco, p.mat)) || (p.receta && FU.faltaReceta(p.receta, alm).length) ? 'faltan materiales' : '';
+    const no = mia ? '' : p.soloBotin ? 'sale en cofres' : p.era && E.eraDe(eco) < p.era ? `desde la ${E.ERAS[p.era - 1].nombre}` : nv < p.nivel ? `nivel ${p.nivel}` : !E.puedePagar(eco, p.coste) || (p.mat && !IG.tienePara(eco, p.mat)) || (p.receta && FU.faltaReceta(p.receta, alm).length) ? 'faltan materiales' : '';
     const coste = [Object.entries(p.coste).map(([k, v]) => `${v} ${k}`).join(', '), p.mat ? IG.textoMat(p.mat) : '', p.receta ? FU.textoReceta(p.receta) : ''].filter(Boolean).join(', ') + (p.receta && !mia ? ((f) => f.length ? ` · FALTA: ${f.join(', ')}` : ' · ¡lo tienes todo para fundirla!')(FU.faltaReceta(p.receta, alm)) : '');
     const t = `${p.nombre} (${AR2.RAREZAS_ARS[p.rareza]}) · ${p.desc}${puesto ? ' · PUESTA' : mia ? ' · tuya: pulsa para ponértela' : p.soloBotin ? ' · sale en cofres o de los jefes' : ` · forjar: ${coste}${no ? ` (${no})` : ''}`}`;
     return `<button class="pieza-rey${puesto ? ' puesta' : ''}${mia ? '' : ' nomia'}" data-rey="equipo" data-v="${p.id}" title="${esc(t)}" style="border-color:${AR2.COLOR_RAREZA_ARS[p.rareza]}" ${puesto || (!mia && no) ? 'disabled' : ''}><img src="${iconoPieza(p.id)}" alt=""></button>`;

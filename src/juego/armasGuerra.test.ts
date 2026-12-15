@@ -4,11 +4,11 @@ import * as AR from './arsenalRey';
 import * as C from './combate';
 
 describe('v0.99.65 armería de guerra', () => {
-  it('v0.99.71: 1064 piezas: 864 armas (48 tipos × 18 materiales) y 200 armaduras (20 tipos), ids únicos', () => {
-    expect(AG.PIEZAS_GUERRA).toHaveLength(1064);
-    expect(AG.RESUMEN).toEqual({ armas: 864, armaduras: 200 });
+  it('v0.99.72: 1376 piezas: 1116 armas (62 tipos × 18 materiales) y 260 armaduras (26 tipos × 10), ids únicos', () => {
+    expect(AG.PIEZAS_GUERRA).toHaveLength(1376);
+    expect(AG.RESUMEN).toEqual({ armas: 1116, armaduras: 260 });
     expect(new Set(AR.PIEZAS_REY.map((p) => p.id)).size).toBe(AR.PIEZAS_REY.length);
-    expect(AR.PIEZAS_REY.length).toBe(108 + 1064 + 48 * 8); // v0.99.71: + 8 de fusión por tipo
+    expect(AR.PIEZAS_REY.length).toBe(108 + 1376 + 62 * 8); // v0.99.71: + 8 de fusión por tipo
   });
   it('para tenerlas todas hacen falta todos los recursos y los materiales del Confín', () => {
     const rec = new Set<string>(), mat = new Set<string>();
@@ -61,5 +61,20 @@ describe('v0.99.65 armería de guerra', () => {
     expect(P.rg_espada_larga_coral.golpe!.alcance).toBeGreaterThan(base.alcance);
     expect(P.rg_martillo_vapor_bronce).toBeTruthy();
     expect(P.rg_gambeson_guerra_mithril).toBeUndefined(); // los materiales nuevos son solo para armas
+  });
+  it('v0.99.72: el cañón de vapor (3 variantes) es de la Era Industrial y la vara de éter (5) de la del Éter, en todos los materiales y fusiones', () => {
+    const canones = AR.PIEZAS_REY.filter((p) => p.tipo.startsWith('canon_vapor')), varas = AR.PIEZAS_REY.filter((p) => p.tipo.startsWith('vara_'));
+    expect(canones.length).toBe(3 * 18 + 3 * 8);
+    expect(varas.length).toBe(5 * 18 + 5 * 8);
+    expect(canones.every((p) => p.era === 4)).toBe(true);
+    expect(varas.every((p) => p.era === 5)).toBe(true);
+    for (let i = 0; i < 300; i++) expect(AR.piezaDeCofre(3, [], () => (i * 0.618) % 1 * 0.69)?.era).toBeUndefined(); // no salen en cofres
+  });
+  it('v0.99.72: el arpón de vapor atrae al enemigo hacia el Rey', () => {
+    const c = C.nuevoCombate();
+    c.unidades.push({ id: 1, tipo: 'saqueador', bando: 'horda', x: 5, y: 0, vida: 500, cd: 0, flip: false, paso: 0, golpe: 0 } as C.Unidad);
+    C.espadazo(c, { x: 0, y: 0 }, 1, 1, 0, () => true, AG.TIPOS_GUERRA.arpon_vapor.g);
+    expect(c.unidades[0].x).toBeLessThan(5);
+    expect(c.unidades[0].x).toBeGreaterThan(0.5);
   });
 });

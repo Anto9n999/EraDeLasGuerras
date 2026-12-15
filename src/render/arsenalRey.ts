@@ -71,6 +71,24 @@ export function iconoPieza(id: string): string {
     case 'ballesta_repeticion': R(ctx, mango, 2, 8, 12, 2); for (let i = 0; i < 9; i++) P(ctx, col, 10 + Math.round(Math.sin((i / 8) * Math.PI) * 2), 4 + i); R(ctx, '#6a4424', 6, 4, 4, 4); R(ctx, O, 6, 4, 4, 1); R(ctx, luz, 12, 8, 3, 1); break;
     case 'hoja_tesla': diag(4, 11, 9, col); diag(5, 11, 8, luz); R(ctx, '#c8902c', 2, 10, 4, 2); R(ctx, mango, 1, 12, 2, 2); for (const [x, y] of [[13, 0], [14, 2], [12, 3], [9, 4]]) P(ctx, '#9ae8ff', x, y); break;
     case 'abanico_guerra': for (let k = 0; k < 6; k++) { const a = Math.PI * (1.05 + k * 0.16); for (let r = 2; r < 8; r++) P(ctx, r > 5 ? luz : col, 8 + Math.round(Math.cos(a) * -r), 12 + Math.round(Math.sin(a) * r)); } R(ctx, mango, 7, 11, 3, 3); break;
+    // ---- v0.99.72: cañones de vapor, varas de éter y 6 más ----
+    case 'canon_vapor': R(ctx, O, 1, 5, 14, 6); R(ctx, col, 2, 6, 12, 4); R(ctx, luz, 2, 6, 12, 1); R(ctx, O, 13, 4, 2, 8); R(ctx, '#3a3229', 3, 10, 4, 4); R(ctx, '#3a3229', 9, 10, 4, 4); R(ctx, '#c8902c', 4, 11, 2, 2); R(ctx, '#e8e8f0', 3, 2, 2, 3); P(ctx, '#ffffff', 2, 1); break;
+    case 'canon_vapor_metralla': R(ctx, O, 1, 6, 10, 5); R(ctx, col, 2, 7, 8, 3); R(ctx, O, 10, 4, 4, 9); R(ctx, col, 11, 5, 3, 7); R(ctx, '#ff8a2a', 15, 6, 1, 1); R(ctx, '#ffd04a', 15, 9, 1, 1); R(ctx, '#ff8a2a', 14, 12, 1, 1); R(ctx, mango, 3, 10, 3, 4); R(ctx, '#e8e8f0', 2, 3, 2, 3); break;
+    case 'canon_vapor_rotativo': for (let i = 0; i < 3; i++) { R(ctx, O, 4, 4 + i * 3, 11, 2); R(ctx, i === 1 ? luz : col, 5, 4 + i * 3, 10, 1); } R(ctx, O, 1, 3, 5, 10); R(ctx, '#c8902c', 2, 4, 3, 8); R(ctx, mango, 2, 12, 3, 3); R(ctx, '#e8e8f0', 0, 1, 2, 2); break;
+    case 'vara_eter': case 'vara_escarcha': case 'vara_vacio': case 'vara_tormenta': case 'vara_luz': {
+      const orbe = { vara_eter: '#7fe0ff', vara_escarcha: '#c8f4ff', vara_vacio: '#6a2a9a', vara_tormenta: '#f2e04a', vara_luz: '#ffffff' }[p.tipo as 'vara_eter']!;
+      diag(2, 15, 9, col); diag(3, 15, 8, luz); R(ctx, O, 9, 2, 5, 5); R(ctx, orbe, 10, 3, 3, 3); P(ctx, '#ffffff', 10, 3); R(ctx, col, 8, 6, 2, 1); R(ctx, col, 13, 1, 1, 2);
+      if (p.tipo === 'vara_tormenta') { P(ctx, orbe, 15, 0); P(ctx, orbe, 14, 8); P(ctx, orbe, 7, 1); }
+      if (p.tipo === 'vara_escarcha') { P(ctx, orbe, 15, 4); P(ctx, orbe, 8, 0); }
+      if (p.tipo === 'vara_vacio') { P(ctx, '#c47aff', 15, 2); P(ctx, '#c47aff', 8, 8); }
+      if (p.tipo === 'vara_luz') { R(ctx, '#fff4c0', 14, 0, 2, 1); R(ctx, '#fff4c0', 15, 0, 1, 2); }
+      break; }
+    case 'hacha_doble': diag(2, 14, 11, mango); R(ctx, O, 8, 2, 7, 6); R(ctx, col, 9, 3, 2, 4); R(ctx, col, 12, 3, 2, 4); R(ctx, luz, 9, 3, 1, 4); R(ctx, luz, 13, 3, 1, 4); break;
+    case 'espada_dentada': diag(4, 11, 9, col); for (let i = 0; i < 9; i += 2) P(ctx, luz, 5 + i, 9 - i); for (let i = 1; i < 9; i += 2) P(ctx, O, 6 + i, 11 - i); R(ctx, '#c8902c', 2, 10, 4, 1); R(ctx, mango, 2, 12, 2, 2); break;
+    case 'tonfas': R(ctx, col, 3, 2, 2, 11); R(ctx, luz, 3, 2, 1, 11); R(ctx, col, 5, 5, 3, 2); R(ctx, col, 10, 3, 2, 11); R(ctx, luz, 10, 3, 1, 11); R(ctx, col, 12, 6, 3, 2); break;
+    case 'lanza_ignea': diag(2, 14, 9, mango); R(ctx, O, 9, 3, 4, 4); R(ctx, col, 10, 4, 2, 2); R(ctx, luz, 12, 1, 2, 3); P(ctx, '#ff8a2a', 14, 0); P(ctx, '#ffd04a', 15, 1); P(ctx, '#ff4a1a', 13, 0); break;
+    case 'pistola_vapor': R(ctx, O, 3, 5, 11, 4); R(ctx, col, 4, 6, 9, 2); R(ctx, luz, 4, 6, 9, 1); R(ctx, '#c8902c', 6, 4, 3, 2); R(ctx, mango, 4, 9, 3, 5); R(ctx, '#e8e8f0', 7, 1, 2, 2); break;
+    case 'arpon_vapor': R(ctx, O, 1, 8, 8, 4); R(ctx, col, 2, 9, 6, 2); R(ctx, mango, 2, 11, 3, 3); diag(8, 9, 6, '#8a8f98'); R(ctx, luz, 13, 2, 2, 2); P(ctx, luz, 12, 2); P(ctx, luz, 14, 4); for (let i = 0; i < 4; i++) P(ctx, '#5a5a60', 4 + i, 13 + (i % 2)); break;
     default: { // armaduras: un peto con la forma de su tipo
       R(ctx, col, 3, 3, 10, 11); R(ctx, luz, 4, 3, 8, 1); R(ctx, O, 7, 3, 2, 2); R(ctx, col, 1, 3, 2, 4); R(ctx, col, 13, 3, 2, 4); // hombreras
       if (p.tipo === 'cota' || p.tipo === 'escamas') for (let y = 5; y < 14; y += 2) for (let x = 4 + (y % 4 ? 1 : 0); x < 12; x += 2) P(ctx, p.tipo === 'escamas' ? luz : O, x, y);

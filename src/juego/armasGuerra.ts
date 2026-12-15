@@ -44,8 +44,12 @@ export type IdTipoGuerra =
   | 'katana' | 'tridente' | 'boomerang' | 'jabalinas' | 'garras' | 'cimitarra' | 'baston_guerra' | 'chakram' | 'pistola_eter' | 'canon_mano'
   // v0.99.71: 18 más
   | 'espada_bastarda' | 'estoque' | 'falcata' | 'hoz_guerra' | 'kusarigama' | 'maza_estrella' | 'rompeespadas' | 'hacha_arrojadiza' | 'honda_guerra'
-  | 'arco_compuesto' | 'lanza_justa' | 'partesana' | 'bisarma' | 'martillo_vapor' | 'sierra_vapor' | 'ballesta_repeticion' | 'hoja_tesla' | 'abanico_guerra';
-export const TIPOS_GUERRA: Record<IdTipoGuerra, { nombre: string; desc: string; g: Golpe; base: number; vel?: number }> = {
+  | 'arco_compuesto' | 'lanza_justa' | 'partesana' | 'bisarma' | 'martillo_vapor' | 'sierra_vapor' | 'ballesta_repeticion' | 'hoja_tesla' | 'abanico_guerra'
+  // v0.99.72: cañones de vapor (Era Industrial), varas de éter (Era del Éter) y 6 más
+  | 'canon_vapor' | 'canon_vapor_metralla' | 'canon_vapor_rotativo'
+  | 'vara_eter' | 'vara_escarcha' | 'vara_vacio' | 'vara_tormenta' | 'vara_luz'
+  | 'hacha_doble' | 'espada_dentada' | 'tonfas' | 'lanza_ignea' | 'pistola_vapor' | 'arpon_vapor';
+export const TIPOS_GUERRA: Record<IdTipoGuerra, { nombre: string; desc: string; g: Golpe; base: number; vel?: number; /** v0.99.72: era mínima para forjarla */ era?: number }> = {
   espada_larga: { nombre: 'Espada larga', base: 5, desc: 'tajo en arco delante del Rey: la de siempre, pero mejor', g: { forma: 'arco', alcance: 2.4, min: 0, ancho: 0.3, mult: 1, cd: 0.36, empuje: 0.45, sonido: 'tajo' } },
   sable_caballeria: { nombre: 'Sable de caballería', base: 4, vel: 0.05, desc: 'tajo rápido y ancho; el Rey corre más', g: { forma: 'arco', alcance: 2.2, min: 0, ancho: 0.1, mult: 0.85, cd: 0.26, empuje: 0.3, sonido: 'silbido', efecto: 'sangrado' } },
   florete: { nombre: 'Florete', base: 4, vel: 0.04, desc: 'ESTOCADA en línea recta, muy fina y lejos: atraviesa a todos los que estén en la línea', g: { forma: 'estocada', alcance: 3.4, min: 0, ancho: 0.32, mult: 1.25, cd: 0.28, empuje: 0.15, sonido: 'silbido', efecto: 'critico' } },
@@ -95,14 +99,32 @@ export const TIPOS_GUERRA: Record<IdTipoGuerra, { nombre: string; desc: string; 
   ballesta_repeticion: { nombre: 'Ballesta de repetición', base: 3, desc: 'cargador de virotes: ráfaga rapidísima a 7 casillas', g: { forma: 'disparo', alcance: 7, min: 0, ancho: 0.75, mult: 0.6, cd: 0.18, empuje: 0, sonido: 'cuerda', max: 1 } },
   hoja_tesla: { nombre: 'Hoja tesla', base: 5, desc: 'espada de bobinas: cada tajo lanza un RAYO que salta entre enemigos', g: { forma: 'arco', alcance: 2.4, min: 0, ancho: 0.3, mult: 1, cd: 0.4, empuje: 0.2, sonido: 'rayo', efecto: 'rayo' } },
   abanico_guerra: { nombre: 'Abanico de guerra', base: 3, vel: 0.05, desc: 'varillas de acero: gira a tu alrededor muy rápido y corta', g: { forma: 'giro', alcance: 1.8, min: 0, ancho: -1, mult: 0.7, cd: 0.2, empuje: 0.25, sonido: 'silbido', efecto: 'critico' } },
+  // ---- v0.99.72: CAÑÓN DE VAPOR (solo desde la Era Industrial): 3 variantes ----
+  canon_vapor: { nombre: 'Cañón de vapor de campaña', era: 4, base: 12, vel: -0.08, desc: 'ERA INDUSTRIAL · bala de vapor a 10 casillas: atraviesa a todos los de la línea y ATURDE. Lentísimo de recargar', g: { forma: 'disparo', alcance: 10, min: 0, ancho: 0.9, mult: 2.6, cd: 1.7, empuje: 1.5, sonido: 'disparo', efecto: 'aturdir', max: 5 } },
+  canon_vapor_metralla: { nombre: 'Cañón de vapor de metralla', era: 4, base: 10, vel: -0.07, desc: 'ERA INDUSTRIAL · escupe metralla al rojo en un CONO enorme: quema a todo el grupo', g: { forma: 'cono', alcance: 5, min: 0, ancho: 0.4, mult: 1.9, cd: 1.3, empuje: 1.1, sonido: 'disparo', efecto: 'quemadura' } },
+  canon_vapor_rotativo: { nombre: 'Cañón de vapor rotativo', era: 4, base: 5, vel: -0.06, desc: 'ERA INDUSTRIAL · seis cañones que giran con vapor: ráfaga continua a 8 casillas', g: { forma: 'disparo', alcance: 8, min: 0, ancho: 0.8, mult: 0.75, cd: 0.12, empuje: 0.15, sonido: 'disparo', max: 1 } },
+  // ---- v0.99.72: VARA DE ÉTER (solo en la Era del Éter): 5 variantes ----
+  vara_eter: { nombre: 'Vara de éter', era: 5, base: 6, desc: 'ERA DEL ÉTER · lanza un RAYO de éter que salta de enemigo en enemigo (hasta 3)', g: { forma: 'disparo', alcance: 8, min: 0, ancho: 0.8, mult: 1.2, cd: 0.45, empuje: 0.2, sonido: 'rayo', efecto: 'rayo', max: 3 } },
+  vara_escarcha: { nombre: 'Vara de escarcha etérea', era: 5, base: 5, desc: 'ERA DEL ÉTER · aliento helado en cono: CONGELA a todos', g: { forma: 'cono', alcance: 4, min: 0, ancho: 0.5, mult: 0.9, cd: 0.4, empuje: 0, sonido: 'rayo', efecto: 'congelar' } },
+  vara_vacio: { nombre: 'Vara del vacío', era: 5, base: 6, desc: 'ERA DEL ÉTER · un orbe oscuro que ROBA la vida del enemigo para el Rey', g: { forma: 'disparo', alcance: 7, min: 0, ancho: 0.7, mult: 1.3, cd: 0.6, empuje: -0.3, sonido: 'rayo', efecto: 'robo', max: 1 } },
+  vara_tormenta: { nombre: 'Vara de la tormenta', era: 5, base: 5, desc: 'ERA DEL ÉTER · el Rey gira la vara y suelta RAYOS a todo su alrededor', g: { forma: 'giro', alcance: 3, min: 0, ancho: -1, mult: 0.9, cd: 0.55, empuje: 0.5, sonido: 'rayo', efecto: 'rayo' } },
+  vara_luz: { nombre: 'Vara de luz sólida', era: 5, base: 7, desc: 'ERA DEL ÉTER · haz de luz en línea recta larguísima: BENDITA (×1,5 contra la noche)', g: { forma: 'estocada', alcance: 6, min: 0, ancho: 0.35, mult: 1.4, cd: 0.5, empuje: 0.3, sonido: 'rayo', efecto: 'bendito' } },
+  // ---- v0.99.72: 6 armas más ----
+  hacha_doble: { nombre: 'Hacha doble', base: 6, vel: -0.02, desc: 'dos hojas: gira a tu alrededor y hace sangrar', g: { forma: 'giro', alcance: 2.2, min: 0, ancho: -1, mult: 1.1, cd: 0.55, empuje: 0.5, sonido: 'pesado', efecto: 'sangrado' } },
+  espada_dentada: { nombre: 'Espada dentada', base: 5, desc: 'filo de sierra: arco que desgarra (sangrado fuerte)', g: { forma: 'arco', alcance: 2.3, min: 0, ancho: 0.25, mult: 1.05, cd: 0.38, empuje: 0.3, sonido: 'tajo', efecto: 'sangrado' } },
+  tonfas: { nombre: 'Tonfas', base: 3, vel: 0.05, desc: 'dos bastones cortos: golpes rapidísimos que ATURDEN', g: { forma: 'tajo_corto', alcance: 1.4, min: 0, ancho: -0.2, mult: 0.7, cd: 0.16, empuje: 0.3, sonido: 'pesado', efecto: 'aturdir' } },
+  lanza_ignea: { nombre: 'Lanza ígnea', era: 3, base: 6, desc: 'ERA DEL VAPOR · punta con caldera: pincha en línea y QUEMA', g: { forma: 'lanza', alcance: 3.2, min: 0.4, ancho: 0.55, mult: 1.15, cd: 0.45, empuje: 0.5, sonido: 'fuego', efecto: 'quemadura' } },
+  pistola_vapor: { nombre: 'Pistola de vapor', era: 3, base: 5, vel: 0.02, desc: 'ERA DEL VAPOR · tiros rápidos a media distancia', g: { forma: 'disparo', alcance: 6, min: 0, ancho: 0.75, mult: 0.95, cd: 0.36, empuje: 0.2, sonido: 'disparo', max: 1 } },
+  arpon_vapor: { nombre: 'Arpón de vapor', era: 4, base: 7, desc: 'ERA INDUSTRIAL · dispara un arpón con cadena que ATRAE al enemigo hacia el Rey', g: { forma: 'disparo', alcance: 7, min: 0, ancho: 0.7, mult: 1.4, cd: 0.8, empuje: -2, sonido: 'cadena', efecto: 'perforar', max: 1 } },
   lanzallamas: { nombre: 'Lanzallamas de vapor', base: 4, desc: 'chorro de fuego en cono que QUEMA durante unos segundos', g: { forma: 'cono', alcance: 3.2, min: 0, ancho: 0.65, mult: 0.7, cd: 0.3, empuje: 0, sonido: 'fuego', efecto: 'quemadura' } },
 };
 
 export type IdTipoArm = 'gambeson_guerra' | 'cota_guerra' | 'coraza_guerra' | 'placas_guerra' | 'ignifuga' | 'salamandra' | 'acolchada' | 'placas_gruesas'
   | 'anillas' | 'escamas_guerra' | 'brigantina_guerra' | 'blindaje_vapor' | 'manto_runico' | 'traje_aislante' | 'pelliza' | 'puas'
+  | 'jubon_seda' | 'armadura_hueso' | 'coraza_vapor' | 'escafandra' | 'armadura_tesla' | 'capa_eter'
   | 'cuero_tachonado' | 'espejo' | 'trinchera' | 'sombras'; // v0.99.66
 /** Armaduras: vida base y lo que paran (fracción del daño de ese tipo que se quitan, ANTES de multiplicar por el material). */
-export const TIPOS_ARM: Record<IdTipoArm, { nombre: string; vida: number; vel?: number; desc: string; resist: Partial<Record<TipoDano, number>>; espinas?: number }> = {
+export const TIPOS_ARM: Record<IdTipoArm, { nombre: string; vida: number; vel?: number; desc: string; resist: Partial<Record<TipoDano, number>>; espinas?: number; era?: number }> = {
   gambeson_guerra: { nombre: 'Gambesón de campaña', vida: 22, vel: 0.04, desc: 'genérico y ligero', resist: { filo: 0.05, contundente: 0.05, perforante: 0.05 } },
   cota_guerra: { nombre: 'Cota de guerra', vida: 32, vel: 0.01, desc: 'genérica', resist: { filo: 0.08, contundente: 0.04, perforante: 0.06 } },
   coraza_guerra: { nombre: 'Coraza de guerra', vida: 44, desc: 'genérica', resist: { filo: 0.08, contundente: 0.08, perforante: 0.08, fuego: 0.04 } },
@@ -123,6 +145,13 @@ export const TIPOS_ARM: Record<IdTipoArm, { nombre: string; vida: number; vel?: 
   espejo: { nombre: 'Armadura de espejos', vida: 40, desc: 'especial contra el FUEGO y el ÉTER (los refleja)', resist: { fuego: 0.24, eter: 0.24 } },
   trinchera: { nombre: 'Blindaje de trinchera', vida: 64, vel: -0.07, desc: 'especial contra GOLPES y BALAS (la más pesada)', resist: { contundente: 0.28, perforante: 0.28 } },
   sombras: { nombre: 'Capa de las sombras', vida: 18, vel: 0.1, desc: 'casi no protege, pero el Rey vuela (+10 % velocidad)', resist: { frio: 0.1, veneno: 0.1 } },
+  // ---- v0.99.72: 6 armaduras más ----
+  jubon_seda: { nombre: 'Jubón de seda de araña', vida: 20, vel: 0.07, desc: 'ligerísimo: algo contra flechas y veneno', resist: { perforante: 0.12, veneno: 0.12 } },
+  armadura_hueso: { nombre: 'Armadura de huesos', vida: 42, desc: 'especial contra FILO y GOLPES', resist: { filo: 0.2, contundente: 0.2 } },
+  coraza_vapor: { nombre: 'Coraza de vapor', era: 3, vida: 62, vel: -0.04, desc: 'ERA DEL VAPOR · calderas en la espalda: contra golpes, balas y frío', resist: { contundente: 0.2, perforante: 0.2, frio: 0.2 } },
+  escafandra: { nombre: 'Escafandra blindada', era: 4, vida: 70, vel: -0.06, desc: 'ERA INDUSTRIAL · cerrada del todo: contra fuego, frío y veneno', resist: { fuego: 0.28, frio: 0.28, veneno: 0.4 } },
+  armadura_tesla: { nombre: 'Armadura tesla', era: 5, vida: 56, desc: 'ERA DEL ÉTER · bobinas que paran el éter y DEVUELVEN descargas a quien te pega', resist: { eter: 0.36, perforante: 0.1 }, espinas: 0.3 },
+  capa_eter: { nombre: 'Capa de éter', era: 5, vida: 30, vel: 0.08, desc: 'ERA DEL ÉTER · flota: el Rey corre más y el éter casi no le toca', resist: { eter: 0.3, frio: 0.12 } },
   puas: { nombre: 'Armadura de púas', vida: 40, vel: -0.02, desc: 'DEVUELVE parte del daño a quien te pega cuerpo a cuerpo', resist: { filo: 0.05 }, espinas: 0.25 },
 };
 
@@ -168,6 +197,7 @@ export interface PiezaGuerra {
   id: string; hueco: 'arma' | 'armadura'; nombre: string; desc: string; nivel: number; coste: Coste; mat?: Materiales;
   ataque?: number; vida?: number; vel?: number; rareza: number; tier: number; material: IdMatGuerra; tipo: IdTipoGuerra | IdTipoArm;
   golpe?: Golpe; efectos?: EfectoArma[]; resist?: Partial<Record<TipoDano, number>>; espinas?: number; soloBotin: boolean;
+  /** v0.99.72: era mínima del reino para forjarla */ era?: number;
 }
 function generar(): PiezaGuerra[] {
   const out: PiezaGuerra[] = [];
@@ -178,7 +208,7 @@ function generar(): PiezaGuerra[] {
       // v0.99.71: el material cambia el golpe (más rápido, más largo, empuja más…)
       const golpe = M.cd || M.alcance || M.empuje ? { ...d.g, cd: Math.round(d.g.cd * (M.cd ?? 1) * 100) / 100, alcance: Math.round(d.g.alcance * (M.alcance ?? 1) * 100) / 100, empuje: Math.round((d.g.empuje + (M.empuje ?? 0)) * 100) / 100 } : d.g;
       const vel = Math.round(((d.vel ?? 0) + (M.vel ?? 0)) * 100) / 100 || undefined;
-      out.push({ id: `rg_${t}_${m}`, hueco: 'arma', nombre: `${d.nombre} ${M.de}`, nivel: M.nivel, coste: M.coste, mat: M.mat, ataque, vel, rareza: M.rareza, tier: M.tier, material: m, tipo: t,
+      out.push({ id: `rg_${t}_${m}`, hueco: 'arma', nombre: `${d.nombre} ${M.de}`, nivel: M.nivel, coste: M.coste, mat: M.mat, ataque, vel, rareza: M.rareza, tier: M.tier, material: m, tipo: t, era: d.era,
         golpe, efectos: ef, soloBotin: false,
         desc: `T${M.tier} · +${ataque} de ataque${vel ? ` · ${vel > 0 ? '+' : ''}${Math.round(vel * 100)} % velocidad` : ''} · ${d.desc}${M.rasgo ? ` · ${M.nombre.toLowerCase()}: ${M.rasgo}` : ''}${ef.length ? ` · ${ef.map((e) => NOMBRE_EFECTO[e]).join(', ')}` : ''}` });
     }
@@ -189,7 +219,7 @@ function generar(): PiezaGuerra[] {
       const vida = Math.round(d.vida * M.mult), resist: Partial<Record<TipoDano, number>> = {};
       for (const td of TIPOS_DANO) { const v = (d.resist[td] ?? 0) * k + (M.resistExtra?.[td] ?? 0); if (v > 0) resist[td] = Math.min(0.75, Math.round(v * 100) / 100); }
       const esp = d.espinas ? Math.round(d.espinas * k * 100) / 100 : undefined;
-      out.push({ id: `rg_${t}_${m}`, hueco: 'armadura', nombre: `${d.nombre} ${M.de}`, nivel: M.nivel, coste: M.coste, mat: M.mat, vida, vel: d.vel, rareza: M.rareza, tier: M.tier, material: m, tipo: t, resist, espinas: esp, soloBotin: false,
+      out.push({ id: `rg_${t}_${m}`, hueco: 'armadura', nombre: `${d.nombre} ${M.de}`, nivel: M.nivel, coste: M.coste, mat: M.mat, vida, vel: d.vel, rareza: M.rareza, tier: M.tier, material: m, tipo: t, resist, espinas: esp, soloBotin: false, era: d.era,
         desc: `T${M.tier} · +${vida} de vida${d.vel ? ` · ${d.vel > 0 ? '+' : ''}${Math.round(d.vel * 100)} % velocidad` : ''} · ${d.desc} · para ${(Object.entries(resist) as [TipoDano, number][]).map(([td, v]) => `${pct(v)} de ${NOMBRE_DANO[td]}`).join(', ')}${esp ? ` · devuelve ${pct(esp)} del daño` : ''}` });
     }
   }

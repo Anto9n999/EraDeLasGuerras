@@ -243,8 +243,8 @@ export function espadazo(c: Combate, rey: { x: number; y: number }, dir: number,
     herir(e, dmg, pendientes, g.forma === 'disparo');
     aplicarEfectos(c, e, dmg, efectos);
     // retroceso: el golpe lo aparta un poco (nunca contra un acantilado ni al agua)
-    const emp = g.empuje * (efectos.includes('retroceso') ? 2 : 1);
-    if (d > 0.01 && emp > 0) { const nx = e.x + (dx / d) * emp, ny = e.y + (dy / d) * emp; if (!pisable || pisable(nx, ny)) { e.x = nx; e.y = ny; } }
+    const emp = Math.max(-(d - 0.9), g.empuje * (efectos.includes('retroceso') && g.empuje > 0 ? 2 : 1)); // v0.99.72: empuje negativo = atrae hacia el Rey (arpón, kusarigama), sin pasarse
+    if (d > 0.01 && emp !== 0) { const nx = e.x + (dx / d) * emp, ny = e.y + (dy / d) * emp; if (!pisable || pisable(nx, ny)) { e.x = nx; e.y = ny; } }
     n++;
   }
   // el rayo salta del primero a 2 enemigos más
