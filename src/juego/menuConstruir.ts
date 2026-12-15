@@ -33,7 +33,7 @@ export const APARTADOS: Apartado[] = [
     { id: 'colonias', nombre: 'Colonias', desc: 'Ciudades hijas y puestos lejos de tu territorio.', eds: ['oficina_colonial', 'colonia', 'puesto'] },
   ] },
   { id: 'servicios', nombre: 'Servicios', icono: '🚒', desc: 'Bomberos, guardia y hospital.', subs: [
-    { id: 'emergencias', nombre: 'Emergencias', desc: 'Incendios, crímenes y enfermedades.', eds: ['bomberos', 'comisaria', 'hospital'] },
+    { id: 'emergencias', nombre: 'Emergencias', desc: 'Incendios, crímenes y enfermedades.', eds: ['bomberos', 'comisaria', 'hospital', 'central_bomberos', 'jefatura', 'hospital_general'] },
   ] },
   { id: 'ciencia', nombre: 'Ciencia', icono: '📜', desc: 'Investigar tecnologías y entender el mundo.', subs: [
     { id: 'saber', nombre: 'Saber', desc: 'Bibliotecas y universidades: investigan tecnologías.', eds: ['biblioteca', 'universidad'] },

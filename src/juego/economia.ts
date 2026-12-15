@@ -34,7 +34,7 @@ export type TipoEd = 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'al
   | 'mina_carbon' | 'mina_cobre' | 'latoneria' | 'aceria' | 'taller' | 'tesla' | 'estacion' | 'pozo_eter' | 'garaje' | 'trampa' | 'taberna'
   | 'ayuntamiento' | 'campo_tiro' | 'arsenal' | 'ballesta' | 'foso' | 'gremio' | 'gabinete' | 'laboratorio'
   | 'domador' | 'establo' | 'corral' | 'nido_dragones' | 'trono' | 'puesto' | 'farola' | 'estatua' | 'cuerpo_guardia'
-  | 'coloso' | 'fosil' | 'faro' | 'templo' | 'plaza' | 'banos' | 'pesqueria' | 'universidad' | 'observatorio' | 'fuente' | 'parque' | 'despensa' | 'cochera' | 'teatro' | 'bomberos' | 'comisaria' | 'hospital' | 'mina_yac' | 'colonia' | 'molino' | 'escuela' | 'posada' | 'lavadero' | 'ganaderia' | 'oficina_colonial' | 'astillero';
+  | 'coloso' | 'fosil' | 'faro' | 'templo' | 'plaza' | 'banos' | 'pesqueria' | 'universidad' | 'observatorio' | 'fuente' | 'parque' | 'despensa' | 'cochera' | 'teatro' | 'bomberos' | 'comisaria' | 'hospital' | 'central_bomberos' | 'jefatura' | 'hospital_general' | 'mina_yac' | 'colonia' | 'molino' | 'escuela' | 'posada' | 'lavadero' | 'ganaderia' | 'oficina_colonial' | 'astillero';
 
 export interface DefEd {
   nombre: string;
@@ -238,6 +238,10 @@ export const DEF: Record<TipoEd, DefEd> = {
   bomberos: { nombre: 'Parque de bomberos', desc: 'Apaga los incendios de los edificios a su alrededor. Sin bomberos, el fuego puede destruir tu ciudad. Cambia con cada era.', coste: { madera: 100, piedra: 80, oro: 60 }, obra: 14, trabajadores: 3 },
   comisaria: { nombre: 'Comisaría', desc: 'Policías que patrullan y detienen delincuentes: baja la delincuencia y cobran multas. Cambia con cada era.', coste: { madera: 80, piedra: 100, oro: 100 }, obra: 16, trabajadores: 3 },
   hospital: { nombre: 'Hospital', desc: 'Cura a los enfermos y frena las epidemias; sin él la peste baja la producción. Cambia con cada era.', coste: { piedra: 150, madera: 100, oro: 150 }, obra: 20, trabajadores: 4 },
+  // v0.99.79: CENTRALES DE EMERGENCIAS: llegan mucho más lejos y tienen muchos más agentes que un servicio normal
+  central_bomberos: { nombre: 'Central de bomberos', desc: 'El cuartel general de los bomberos: muchas más dotaciones (6 + 2 por nivel) y un radio de respuesta el doble de grande que un parque. Apaga los incendios de media ciudad. Cambia con cada era.', coste: { madera: 260, piedra: 300, hierro: 80, oro: 260 }, obra: 30, trabajadores: 8, era: 2 },
+  jefatura: { nombre: 'Jefatura de policía', desc: 'El cuartel general de la policía: muchos más agentes (6 + 2 por nivel) que patrullan un radio el doble de grande que una comisaría y detienen a más delincuentes. Cambia con cada era.', coste: { madera: 220, piedra: 340, hierro: 60, oro: 320 }, obra: 30, trabajadores: 8, era: 2 },
+  hospital_general: { nombre: 'Hospital general', desc: 'Un gran hospital con muchos médicos y camas (6 + 2 por nivel) que atiende un radio el doble de grande que un hospital normal: frena las epidemias en toda la ciudad. Cambia con cada era.', coste: { madera: 240, piedra: 380, hierro: 60, oro: 380 }, obra: 34, trabajadores: 10, era: 2 },
   fuente: { nombre: 'Fuente', desc: 'Agua limpia a mano: abastece a 25 vecinos por nivel (sin agua se enfadan) y alegra un poco.', coste: { piedra: 60, madera: 10 }, obra: 8, trabajadores: 0 },
   parque: { nombre: 'Parque', desc: 'Árboles, bancos y paseos: +7 de ánimo por nivel. Los vecinos pasean aquí en su tiempo libre.', coste: { madera: 60, piedra: 30 }, obra: 10, trabajadores: 1 },
   // v0.99.55: edificios nuevos de ciudad
@@ -271,7 +275,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   hangar: { nombre: 'Hangar de dirigibles', desc: 'Construye dirigibles de guerra y dragones mecánicos: vuelan por encima de acantilados y ríos.', coste: { hierro: 500, acero: 200, oro: 1500 }, obra: 40, trabajadores: 6, era: 5 },
   reloj: { nombre: 'Gran Reloj', desc: 'MARAVILLA del mundo (solo una por ciudad): +25 % de producción, +100 de defensa y todos los reyes conectados lo verán. La obra más cara del juego.', coste: { piedra: 3000, hierro: 2000, oro: 8000 }, obra: 120, trabajadores: 10, era: 5, unico: true },
 };
-export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'ganaderia', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio', 'domador', 'establo', 'corral', 'nido_dragones', 'trono', 'puesto', 'farola', 'estatua', 'cuerpo_guardia', 'molino', 'escuela', 'posada', 'lavadero', 'oficina_colonial', 'astillero'];
+export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'ganaderia', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'central_bomberos', 'jefatura', 'hospital_general', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio', 'domador', 'establo', 'corral', 'nido_dragones', 'trono', 'puesto', 'farola', 'estatua', 'cuerpo_guardia', 'molino', 'escuela', 'posada', 'lavadero', 'oficina_colonial', 'astillero'];
 export const NIVEL_MAX = 3;
 /** v0.99.53: las casas crecen en plantas (una familia por planta); desde la Era del Vapor admiten una cuarta planta. */
 export const nivelMax = (tipo: TipoEd, era = 1) => (tipo === 'casa' && era >= 3 ? 4 : NIVEL_MAX);
@@ -460,6 +464,9 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   bomberos: { casas: 6 },
   comisaria: { casas: 8, tec: 'ley' },
   hospital: { casas: 10, ed: ['fuente'], tec: 'medicina' },
+  central_bomberos: { casas: 18, ed: ['bomberos'] }, // v0.99.79
+  jefatura: { casas: 20, ed: ['comisaria'] },
+  hospital_general: { casas: 22, ed: ['hospital'] },
   teatro: { casas: 6, ed: ['plaza'], tec: 'dramaturgia' },
   cochera: { ed: ['almacen', 'casa'] },
   parque: { casas: 4 },

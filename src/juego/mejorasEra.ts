@@ -103,6 +103,13 @@ export const MEJORAS = {
     valores: [1, 1.3, 1.8, 2.5, 3.5], texto: (v) => `frena el crimen ×${x(v)}` },
   hospital: { nombres: ['Curandero', 'Casa de sanación', 'Hospital de vapor', 'Hospital moderno', 'Clínica de éter'],
     valores: [1, 1.4, 2, 3, 4.5], texto: (v) => `cura ×${x(v)} más enfermos` },
+  // v0.99.79: centrales de emergencias (más agentes y el doble de radio que el servicio normal)
+  central_bomberos: { nombres: ['Gran pozo comunal', 'Cuartel de bombas', 'Central de vapor', 'Central motorizada', 'Central de drones de éter'],
+    valores: [1, 1.4, 2, 2.8, 4], texto: (v) => `apaga fuegos ×${x(v)} y llega el doble de lejos` },
+  jefatura: { nombres: ['Casa de la guardia', 'Cuartel de alguaciles', 'Jefatura de vapor', 'Jefatura motorizada', 'Jefatura de éter'],
+    valores: [1, 1.3, 1.8, 2.5, 3.5], texto: (v) => `frena el crimen ×${x(v)} y patrulla el doble de lejos` },
+  hospital_general: { nombres: ['Gran casa de curación', 'Hospital de la villa', 'Hospital general de vapor', 'Hospital general moderno', 'Gran clínica de éter'],
+    valores: [1, 1.4, 2, 3, 4.5], texto: (v) => `cura ×${x(v)} y atiende el doble de lejos` },
   mina_yac: { nombres: ['Pozo de mano', 'Galería entibada', 'Mina de vapor', 'Mina con dinamita', 'Taladro de éter'],
     valores: [1, 1.25, 1.6, 2.2, 3.2], texto: (v) => `extrae ×${x(v)}` },
   astillero: { nombres: ['Varadero de troncos', 'Atarazana', 'Astillero de vapor', 'Astillero de acero', 'Astillero del éter'],

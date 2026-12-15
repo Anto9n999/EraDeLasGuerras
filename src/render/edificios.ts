@@ -213,6 +213,7 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
   cuerpo_guardia(ctx) { DIBUJO.comisaria(ctx); },
   estatua(ctx) { ESTATUA_DIB[0](ctx); },
   bomberos(ctx) { BOMBEROS_DIB[0](ctx); },
+  central_bomberos(ctx) { CENTRAL_BOMBEROS_DIB[0](ctx); }, jefatura(ctx) { CENTRAL_POLICIA_DIB[0](ctx); }, hospital_general(ctx) { CENTRAL_HOSPITAL_DIB[0](ctx); }, // v0.99.79
   mina_yac(ctx) { MINAYAC_DIB[0](ctx); },
   colonia(ctx) { COLONIA_DIB[0](ctx); },
   comisaria(ctx) { COMISARIA_DIB[0](ctx); },
@@ -868,6 +869,53 @@ const HOSPITAL_DIB: Dib[] = [
   (ctx) => servicio(ctx, '#f0f4f8', '#aab4c0', '#d8dce4', '#ffffff', (c) => { puerta(c, 13, 24, 8, 12); cruz(c, 15, 15, 2); R(c, '#7fb0e0', 5, 19, 4, 3); R(c, '#7fb0e0', 25, 19, 4, 3); R(c, '#7fb0e0', 5, 25, 4, 3); R(c, '#7fb0e0', 25, 25, 4, 3); }, 3),
   (ctx) => servicio(ctx, '#e8f0ff', '#8aa0c8', '#7fe0ff', '#c8f4ff', (c) => { puerta(c, 13, 24, 8, 12); cruz(c, 15, 15, 2); R(c, '#c47aff', 6, 20, 3, 6); R(c, '#c47aff', 25, 20, 3, 6); R(c, '#7fe0ff', 15, 0, 4, 5); }, 3),
 ];
+// v0.99.79: CENTRALES DE EMERGENCIAS: el servicio de su era, más grande: una torre, más vehículos y su enseña.
+// Cada era se ve distinta (la base cambia) y sus añadidos también (campana → sirena → baliza de éter…).
+const torreServ = (c: Ctx, x: number, muroC: string, techo: string, ventC = '#f2d46a') => {
+  R(c, O, x, 4, 9, 26); R(c, muroC, x + 1, 5, 7, 24); R(c, 'rgba(0,0,0,0.16)', x + 6, 5, 2, 24);
+  R(c, O, x - 1, 4, 11, 3); R(c, techo, x, 4, 9, 2);
+  for (const y of [9, 15, 21]) { R(c, O, x + 2, y, 5, 4); R(c, ventC, x + 3, y + 1, 3, 2); }
+};
+const CENTRAL_BOMBEROS_DIB: Dib[] = BOMBEROS_DIB.map((base, i) => (ctx: Ctx) => {
+  base(ctx);
+  const muroC = ['#a8805a', '#b8502e', '#b84a3a', '#d8dce4', '#2a3a5a'][i], techo = ['#9a7a4a', '#8a4620', '#6a727e', '#d8322e', '#7a8aaa'][i];
+  torreServ(ctx, 23, muroC, techo);
+  // la alarma en lo alto: campana, campana de bronce, silbato de vapor, sirena, baliza de éter
+  if (i <= 1) { R(ctx, O, 25, 1, 5, 4); R(ctx, i ? '#c8901c' : '#8a6a3a', 26, 2, 3, 3); }
+  else if (i === 2) { R(ctx, O, 26, 1, 3, 4); R(ctx, '#aab2bd', 27, 2, 1, 3); R(ctx, '#eef2f4', 25, 0, 5, 1); }
+  else if (i === 3) { R(ctx, O, 25, 1, 5, 4); R(ctx, '#e82e2e', 26, 2, 3, 2); R(ctx, '#ffe080', 27, 2, 1, 1); }
+  else { R(ctx, O, 25, 0, 5, 5); R(ctx, '#7fe0ff', 26, 1, 3, 3); }
+  // segunda cochera con su vehículo (carro con cubas → bomba de mano → bomba de vapor → camión → dron)
+  R(ctx, O, 1, 26, 10, 11); R(ctx, '#3a2a22', 2, 27, 8, 10);
+  const veh = ['#8a6a3a', '#c8322e', '#d8322e', '#e82e2e', '#7fe0ff'][i];
+  R(ctx, O, 2, 31, 8, 5); R(ctx, veh, 3, 32, 6, 3); R(ctx, i >= 2 ? '#aab2bd' : '#6a4a2a', 3, 31, 6, 1); R(ctx, O, 3, 35, 2, 2); R(ctx, O, 7, 35, 2, 2);
+  // escudo de los bomberos
+  R(ctx, O, 12, 9, 9, 5); R(ctx, '#c8322e', 13, 10, 7, 3); R(ctx, '#ffe080', 15, 10, 3, 1); R(ctx, '#ffe080', 16, 11, 1, 2);
+});
+const CENTRAL_POLICIA_DIB: Dib[] = COMISARIA_DIB.map((base, i) => (ctx: Ctx) => {
+  base(ctx);
+  const muroC = ['#a8805a', '#c8c0b0', '#8e96a4', '#d8dce4', '#2a3a5a'][i], techo = ['#5a6a8a', '#3a5a9a', '#3a5a9a', '#2a4a9a', '#4a5a9a'][i];
+  torreServ(ctx, 1, muroC, techo, i >= 3 ? '#cfe4ff' : '#f2d46a');
+  // farol de vigilancia en la torre: antorcha, farol, farol de vapor, foco azul, foco de éter
+  const luz = ['#ff8a2a', '#f2d46a', '#f2d46a', '#3a8ad8', '#7fe0ff'][i];
+  R(ctx, O, 3, 0, 5, 5); R(ctx, luz, 4, 1, 3, 3);
+  // estrella de la jefatura y dos agentes de guardia en la puerta
+  R(ctx, O, 21, 9, 7, 7); R(ctx, '#f2c230', 22, 11, 5, 3); R(ctx, '#f2c230', 23, 10, 3, 5); R(ctx, '#c8901c', 24, 12, 1, 1);
+  const uni = ['#6a5a3a', '#3a5a9a', '#3a4a6a', '#2a4a9a', '#3a3a6a'][i];
+  for (const x of [11, 22]) { R(ctx, O, x - 1, 28, 4, 8); R(ctx, uni, x, 30, 2, 5); R(ctx, '#e8c8a0', x, 28, 2, 2); R(ctx, uni, x - 0.5, 27, 3, 1); }
+});
+const CENTRAL_HOSPITAL_DIB: Dib[] = HOSPITAL_DIB.map((base, i) => (ctx: Ctx) => {
+  base(ctx);
+  const muroC = ['#c8b898', '#e8dcc0', '#d8d4cc', '#f0f4f8', '#e8f0ff'][i], techo = ['#8a6a3a', '#9a6a3a', '#6a727e', '#d8dce4', '#7fe0ff'][i];
+  torreServ(ctx, 23, muroC, techo, '#e8f4ff');
+  R(ctx, O, 24, 0, 7, 6); R(ctx, '#ffffff', 25, 1, 5, 4); cruz(ctx, 26, 1); // cruz grande en lo alto
+  // ambulancia: camilla con mula → carreta → coche de vapor → ambulancia → cápsula de éter
+  const veh = ['#8a6a3a', '#e8dcc0', '#c8c0b0', '#ffffff', '#c8f4ff'][i];
+  R(ctx, O, 1, 30, 10, 6); R(ctx, veh, 2, 31, 8, 4); cruz(ctx, 4, 31); R(ctx, O, 2, 35, 2, 2); R(ctx, O, 8, 35, 2, 2);
+  if (i >= 3) { R(ctx, '#e82e2e', 4, 29, 2, 1); R(ctx, '#3a8ad8', 6, 29, 2, 1); }
+  if (i === 2) { R(ctx, O, 8, 27, 2, 4); R(ctx, '#eef2f4', 7, 25, 4, 2); }
+});
+
 /** v1.4: mina de extracción, una por era. */
 const boca = (ctx: Ctx, marco: string) => {
   sombra(ctx, 1, 37, 31);
@@ -1075,6 +1123,7 @@ const ERA_DIB: Record<Exclude<TipoMejorable, TipoRehecho>, Dib[]> & Partial<Reco
   colonia: COLONIA_DIB,
   mina_yac: MINAYAC_DIB,
   bomberos: BOMBEROS_DIB, comisaria: COMISARIA_DIB, hospital: HOSPITAL_DIB,
+  central_bomberos: CENTRAL_BOMBEROS_DIB, jefatura: CENTRAL_POLICIA_DIB, hospital_general: CENTRAL_HOSPITAL_DIB,
   plaza: ERA4_DIB.plaza, templo: ERA4_DIB.templo, taberna: ERA4_DIB.taberna, banos: ERA4_DIB.banos,
   fuente: FUENTE_DIB, parque: PARQUE_DIB, despensa: DESPENSA_DIB,
   teatro: TEATRO_DIB,

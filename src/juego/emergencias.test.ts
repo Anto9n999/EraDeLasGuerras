@@ -66,3 +66,26 @@ describe('salud', () => {
     expect(EM.tick(em, e, 80, true, 60, siempre).join()).toContain('peste');
   });
 });
+describe('v0.99.79: radio de eficacia y centrales', () => {
+  it('la eficacia baja con la distancia y pasado el radio no llega', () => {
+    expect(EM.eficacia(0, 20)).toBe(1); expect(EM.eficacia(10, 20)).toBe(1);
+    expect(EM.eficacia(20, 20)).toBeCloseTo(0.35); expect(EM.eficacia(30, 20)).toBe(0);
+    expect(EM.eficacia(15, 20)).toBeLessThan(1);
+  });
+  it('una central llega el doble de lejos y tiene más agentes', () => {
+    const e = eco(), c = ed(e, 'comisaria'), j = ed(e, 'jefatura', 50, 0);
+    expect(EM.radio(j, e)).toBeCloseTo(EM.radio(c, e) * 2);
+    expect(EM.agentes(j)).toBeGreaterThan(EM.agentes(c) * 2);
+  });
+  it('las casas lejos de la comisaría no están protegidas', () => {
+    const e = eco(); ed(e, 'comisaria', 0, 0); ed(e, 'casa', 2, 0); ed(e, 'casa', 80, 0);
+    expect(EM.cobertura(e, 'comisaria', 2, 0)).toBeGreaterThan(0.9);
+    expect(EM.cobertura(e, 'comisaria', 80, 0)).toBe(0);
+    expect(EM.atendidas(e, 'comisaria')).toBeCloseTo(0.5);
+  });
+  it('un hospital general cura más y en más sitio que un hospital', () => {
+    const a = eco(), b = eco(); ed(a, 'hospital'); ed(b, 'hospital_general');
+    for (const e of [a, b]) for (let i = 0; i < 6; i++) ed(e, 'casa', i * 6, 0);
+    expect(EM.coberturaMedia(b, 'hospital')).toBeGreaterThan(EM.coberturaMedia(a, 'hospital') * 2);
+  });
+});
