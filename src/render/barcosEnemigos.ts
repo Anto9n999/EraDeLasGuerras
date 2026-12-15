@@ -22,8 +22,8 @@ function vela(c: Ctx, tipo: 'latina' | 'cuadrada', x: number, top: number, alto:
   sail(top + 1, w - 2, h1); sail(top + h1 + 3, w, h2);
   if (rota) { P(c, 'rgba(0,0,0,0.55)', x + 1 + fr, top + h1 + 5); P(c, 'rgba(0,0,0,0.55)', x - 2 + fr, top + 3); }
 }
-function z2(t: BE.TipoZ2) {
-  const { c: idc, clase, herm } = BE.partesZ2(t), f = clase.forma, { w, h } = f, idh = BE.partesZ2(t).h;
+function z2(t: BE.TipoZ2, forma?: BE.Forma) {
+  const { c: idc, clase, herm } = BE.partesZ2(t), f = forma ?? clase.forma, { w, h } = f, idh = BE.partesZ2(t).h;
   return (c: Ctx, fr: number) => {
     const y0 = h - 10, y1 = h - 2, alpha = f.fantasma ? 0.78 : 1;
     c.globalAlpha = alpha;
@@ -57,8 +57,8 @@ function z2(t: BE.TipoZ2) {
     void idc;
   };
 }
-function z3(t: BE.TipoZ3) {
-  const { g, est, r } = BE.partesZ3(t), ins = g === 'insignia', w = ins ? 60 : 44, h = ins ? 38 : 30;
+function z3(t: BE.TipoZ3, jefe = false) {
+  const { g, est, r } = BE.partesZ3(t), ins = g === 'insignia', w = jefe ? 74 : ins ? 60 : 44, h = jefe ? 46 : ins ? 38 : 30;
   return { w, h, f: (c: Ctx, fr: number) => {
     const y0 = h - 13, y1 = h - 2;
     casco(c, 1, w - 1, y0, y1, est.casco, est.luz, oscuro(est.casco, 0.6), fr);
@@ -86,5 +86,15 @@ export function crearBarcosEnemigos(): Partial<Record<TipoU, HTMLCanvasElement[]
   const out: Partial<Record<TipoU, HTMLCanvasElement[]>> = {};
   for (const t of BE.TIPOS_Z2) { const f = BE.partesZ2(t).clase.forma; out[t] = hacer(f.w + 2, f.h, z2(t)); }
   for (const t of BE.TIPOS_Z3) { const d = z3(t); out[t] = hacer(d.w + 2, d.h, d.f); }
+  // v0.99.64: jefes de mar: más grandes, con franja de oro y gallardete de jefe (calavera coronada o estandarte real)
+  const coronar = (c: Ctx, w: number, h: number, fr: number, col: string) => {
+    R(c, '#f2c230', 3, h - 8, w - 10, 1); R(c, '#f2c230', 3, h - 5, w - 12, 1);
+    const x = Math.floor(w * 0.55); R(c, '#2a1a0c', x, 0, 1, h - 16); R(c, col, x + 1, 1 + fr, 8, 4); R(c, '#f2c230', x + 1, 1 + fr, 8, 1); P(c, '#f2c230', x + 4, 3 + fr); P(c, '#ffffff', x + 5, 3 + fr);
+  };
+  for (const h of BE.ORDEN_HERM) {
+    const f: BE.Forma = { w: 56, h: 44, palos: 3, vela: 'cuadrada', chimeneas: h === 'eter' || h === 'negra' ? 1 : 0, bandas: 3, castillos: true }, base = z2(`z2_navio_${h}`, f);
+    out[`jefe_z2_${h}`] = hacer(f.w + 2, f.h, (c, fr) => { base(c, fr); coronar(c, f.w, f.h, fr, BE.HERMANDADES[h].bandera); });
+  }
+  for (const r of BE.ORDEN_REINOS_Z3) { const d = z3(`z3_${r}_insignia`, true); out[`jefe_z3_${r}`] = hacer(d.w + 2, d.h, (c, fr) => { d.f(c, fr); coronar(c, d.w, d.h, fr, BE.ARMADAS_Z3[r].detalle); }); }
   return out;
 }

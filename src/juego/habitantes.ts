@@ -47,15 +47,15 @@ export interface Sobre extends Punto { alto?: number; orden: number }
 const ARRIBA = new Set<TipoEd>(['torre', 'muralla', 'canon', 'ballesta', 'tesla']);
 export function sobreEn(b: Edificio, i: number): Sobre | null {
   const o = oficioDe(b.tipo), orden = b.y + 2.02, x0 = b.x, y0 = b.y;
-  if (o === 'campo') return { x: x0 + 0.35 + (i % 3) * 0.65, y: y0 + 1.3 + (Math.floor(i / 3) % 2) * 0.5, orden }; // entre los surcos
-  if (o === 'pico') return { x: x0 + 0.45 + (i % 3) * 0.55, y: y0 + 1.55 + (Math.floor(i / 3) % 2) * 0.3, orden }; // en la cantera / boca de la mina
+  if (o === 'campo') return { x: x0 + 0.2 + (i % 4) * 0.5, y: y0 + 1.25 + (Math.floor(i / 4) % 3) * 0.28, orden }; // v0.99.63: repartidos por el campo grande
+  if (o === 'pico') return b.tipo === 'cantera' ? { x: x0 + 0.35 + (i % 3) * 0.45, y: y0 + 1.7 + (Math.floor(i / 3) % 2) * 0.2, orden } : { x: x0 + 0.45 + (i % 3) * 0.55, y: y0 + 1.55 + (Math.floor(i / 3) % 2) * 0.3, orden }; // en el foso de la cantera / boca de la mina
   if (o === 'lena') return { x: x0 + 1.25 + (i % 2) * 0.5, y: y0 + 1.75, orden }; // en la sierra, delante del cobertizo
   if (o === 'pesca') return { x: x0 + 0.4 + (i % 3) * 0.6, y: y0 + 1.7, orden }; // en el embarcadero
-  if (o === 'forja') return { x: x0 + 1.4 + (i % 2) * 0.35, y: y0 + 1.8, orden }; // en el yunque
+  if (o === 'forja') return null; // v0.99.63: herreros, fundidores y mecánicos trabajan DENTRO (se ve la fragua encendida)
   if (o === 'guardia' && ARRIBA.has(b.tipo)) return i < 2 ? { x: x0 + 0.65 + i * 0.7, y: y0 + 1.0, alto: 1.3, orden } : null; // de guardia en lo alto
   if (b.tipo === 'mercado') return { x: x0 + 0.5 + (i % 3) * 0.5, y: y0 + 1.65, orden }; // tras los puestos
   if (o === 'domador') return { x: x0 + 0.5 + (i % 3) * 0.5, y: y0 + 1.6, orden }; // en el corral
-  return i < 2 ? { x: x0 + 0.55 + i * 0.9, y: y0 + 2.15, orden: y0 + 2.15 } : null; // dentro; uno o dos atienden a la puerta
+  return null; // v0.99.63: los oficios de interior trabajan dentro (no se quedan a la puerta)
 }
 /** Cuántos trabajan en un edificio (la cifra de verdad: Edificio.asig; partidas antiguas: lo que pide). */
 export const trabajadoresDe = (b: Edificio) => (b.asig !== undefined ? b.asig : Math.round(DEF[b.tipo].trabajadores * (1 + 0.5 * (b.nivel - 1))));

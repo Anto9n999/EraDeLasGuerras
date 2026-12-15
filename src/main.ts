@@ -29,6 +29,8 @@ import * as OFR from './juego/ofrendas';
 import * as RG from './juego/registro';
 import * as ARM from './juego/armeria';
 import * as ARD from './juego/armada';
+import * as AR2 from './juego/arsenalRey';
+import { iconoPieza } from './render/arsenalRey';
 import * as BE from './juego/barcosEnemigos';
 import * as MUE from './render/muelles';
 import * as RR from './juego/recetario';
@@ -2673,6 +2675,7 @@ function armadasHtml() {
   const z2 = BE.ORDEN_HERM.map((h) => `<div class="dato"><b style="color:${BE.HERMANDADES[h].vela === '#2a2a30' ? '#aaa' : BE.HERMANDADES[h].vela}">${BE.HERMANDADES[h].nombre}</b> <small>(peligro ${BE.HERMANDADES[h].tier}+ · ${BE.HERMANDADES[h].desc})</small><br>${BE.ORDEN_CLASES_Z2.map((c) => img(`z2_${c}_${h}`)).join('')}</div>`).join('');
   const z3 = BE.ORDEN_REINOS_Z3.map((r) => `<div class="dato"><b>${RN.DEF_REINO[r].icono} ${RN.DEF_REINO[r].nombre}</b> <small>${BE.ARMADAS_Z3[r].desc}</small><br>${img(`z3_${r}_escolta`)}${img(`z3_${r}_insignia`)}</div>`).join('');
   return `<h3 style="margin:12px 0 4px">⚓ Armadas enemigas</h3><p class="sub">Z1, tu continente: piratas saurios. Z2, el Mar del Poniente (solo islas): 50 barcos piratas en 10 clases (${BE.ORDEN_CLASES_Z2.map((c) => BE.CLASES_Z2[c].nombre.toLowerCase()).join(', ')}) y 5 hermandades, más peligrosos cuanto más al oeste. Z3, las Tierras Reinadas: las armadas de los 5 reinos, con escoltas y buques insignia. Pasa el ratón por encima de cada barco.</p>
+    <h4 style="margin:6px 0 2px">💀 Jefes de mar</h4>${BE.TIPOS_JEFE_MAR.map((t) => { const j = BE.JEFES_MAR[t], hundido = (estado.mil.arrasados['jefemar:' + t] ?? 0) > 0, u = AR2.unicaDe(j.clave); return `<div class="dato">${img(t)} <b>${j.nombre}</b> · «${j.barco}» (Z${j.zona}, peligro ${j.tier}+) <small>${j.desc} Pieza única: ${u ? `<b style="color:${AR2.COLOR_RAREZA_ARS[5]}">${u.nombre}</b>` : '—'}${hundido ? ' · ✓ hundido alguna vez' : ''}</small></div>`; }).join('')}
     <h4 style="margin:6px 0 2px">Z2 · Piratas del Poniente</h4>${z2}<h4 style="margin:6px 0 2px">Z3 · Armadas de las Tierras Reinadas</h4>${z3}`;
 }
 function bestiarioReinosHtml() {
@@ -2795,7 +2798,7 @@ function pintarRey() {
   const colores = (campo: 'capa' | 'estandarte') => COLORES_REY.map((c) => `<button class="color ${r.aspecto[campo] === c ? 'activa' : ''}" data-rey="${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('');
   const forj = new Set(r.forjadas ?? []);
   // v0.92: de la armería de trofeos se ven las forjadas y las 3 siguientes de cada hueco
-  const visibles = (hu: string) => { let sig = 0; return H.ORDEN_EQUIPO.filter((id) => H.EQUIPO[id].hueco === hu && (!ARM.PIEZA[id] || forj.has(id) || r.equipo[hu as 'arma'] === id || sig++ < 3)); };
+  const visibles = (hu: string) => { let sig = 0; return H.ORDEN_EQUIPO.filter((id) => H.EQUIPO[id].hueco === hu && !AR2.esPiezaRey(id) && (!ARM.PIEZA[id] || forj.has(id) || r.equipo[hu as 'arma'] === id || sig++ < 3)); };
   const huecos = (['arma', 'armadura', 'amuleto'] as const).map((hu) => `<div class="rama"><div class="rama-t">${hu === 'arma' ? '⚔ Arma' : hu === 'armadura' ? '🛡 Armadura' : '✦ Amuleto'}</div>${visibles(hu).map((id) => {
     const d = H.EQUIPO[id], puesto = r.equipo[hu] === id, hecha = forj.has(id), no = hecha ? '' : nv < d.nivel ? `Nivel ${d.nivel}` : !E.puedePagar(eco, d.coste) ? 'Faltan recursos' : !tieneTrofeos(id) ? 'Faltan trofeos' : '';
     return `<button class="tec ${puesto ? 'hecha' : no ? 'bloq' : ''}" data-rey="equipo" data-v="${id}" data-test="eq-${id}" ${puesto || no ? 'disabled' : ''}><b>${puesto ? '✓ ' : ''}${ARM.PIEZA[id] ? '🗡 ' : ''}${d.nombre}</b><small>${d.desc}</small><small>${puesto ? 'Puesto' : hecha ? 'Forjada: póntela gratis' : no || costeHtml(d.coste)}</small>${!puesto && !hecha && (d.trofeos || ARM.PIEZA[id]) ? `<small>${textoTrofeos(id)}</small>` : ''}</button>`;
@@ -2817,7 +2820,7 @@ function pintarRey() {
     <div class="dato">Estandarte: ${colores('estandarte')}</div>
     <div class="dato">Corona: ${(['oro', 'hierro', 'laton', 'eter'] as const).map((c) => `<button class="mini ${r.aspecto.corona === c ? 'primario' : ''}" data-rey="corona" data-v="${c}">${{ oro: 'Oro', hierro: 'Hierro', laton: 'Latón', eter: 'Éter' }[c]}</button>`).join('')}</div>
     ${blasonHtml()}
-    <h3 class="tec-titulo">Equipo</h3><div class="arbol-tec">${huecos}</div>
+    <h3 class="tec-titulo">Equipo</h3><div class="arbol-tec">${huecos}</div>${arsenalReyHtml(nv)}
     <h3 class="tec-titulo">Héroes</h3><div class="tropas">${heroes}</div>${panelLogros()}`;
 }
 // v0.99.25: edictos del Rey (leyes con ventaja y desventaja)
@@ -2936,6 +2939,7 @@ $('dlg-rey').addEventListener('click', (e) => {
   } else if (que === 'equipo') {
     const d = H.EQUIPO[v], p = ARM.PIEZA[v];
     if ((r.forjadas ?? []).includes(v)) { r.equipo[d.hueco] = v; A.sonar('entrenar'); avisar(`Tu Rey se pone: ${d.nombre}.`, 'bien'); firmaRey = ''; return; }
+    if (AR2.PIEZA_REY[v]?.soloBotin) return avisar(`${d.nombre} no se forja: sale en cofres${AR2.PIEZA_REY[v].unica ? ' (es la pieza única de un jefe de mar)' : ''}.`, 'mal');
     if (H.nivelDe(r.xp) < d.nivel) return avisar(`Tu Rey necesita nivel ${d.nivel}.`, 'mal');
     if (!tieneTrofeos(v)) return avisar(`Faltan trofeos: ${textoTrofeos(v).replace(/<[^>]+>/g, '')}. Caza, avista y mira tus granjas.`, 'mal');
     if (!E.pagar(estado.eco, d.coste)) return avisar('No tienes recursos suficientes.', 'mal');
@@ -4839,11 +4843,32 @@ function textoObra(id: number, falta?: Coste) {
 // ---------------- v0.95 «Enganche»: cofre diario, encargos del día y cofres de botín ----------------
 const tierAhora = () => (estado.ciudad ? E.tierCastillo(estado.ciudad.nivel) : 1);
 /** Da un premio (recursos, objetos y experiencia) y devuelve la lista para enseñarla. */
+/** v0.99.64: el Rey consigue una pieza de su arsenal (de un cofre o de un jefe). */
+function darPiezaRey(id: string) {
+  const pz = AR2.PIEZA_REY[id], f = (estado.reino.forjadas ??= []);
+  if (!f.includes(id)) f.push(id);
+  firmaRey = '';
+  return `<b style="color:${AR2.COLOR_RAREZA_ARS[pz.rareza]}">${pz.hueco === 'arma' ? '⚔' : '🛡'} ${pz.nombre}</b> (${AR2.RAREZAS_ARS[pz.rareza].toLowerCase()}) · ${pz.desc} — póntela en el panel del Rey (Y)`;
+}
+/** v0.99.64: el arsenal del Rey: más de 100 armas y armaduras por rareza y material. */
+function arsenalReyHtml(nv: number) {
+  const r = estado.reino, tiene = new Set(r.forjadas ?? []), eco = estado.eco;
+  const total = AR2.PIEZAS_REY.length, mias = AR2.PIEZAS_REY.filter((p) => tiene.has(p.id)).length;
+  const caja = (hu: 'arma' | 'armadura') => AR2.PIEZAS_REY.filter((p) => p.hueco === hu && (tiene.has(p.id) || (!p.soloBotin && p.nivel <= nv + 3))).sort((a, b) => a.rareza - b.rareza || (b.ataque ?? b.vida ?? 0) - (a.ataque ?? a.vida ?? 0)).map((p) => {
+    const puesto = r.equipo[hu] === p.id, mia = tiene.has(p.id), no = mia ? '' : nv < p.nivel ? `nivel ${p.nivel}` : !E.puedePagar(eco, p.coste) ? 'faltan recursos' : '';
+    const t = `${p.nombre} (${AR2.RAREZAS_ARS[p.rareza]}) · ${p.desc}${puesto ? ' · PUESTA' : mia ? ' · tuya: pulsa para ponértela' : ` · forjar: ${Object.entries(p.coste).map(([k, v]) => `${v} ${k}`).join(', ')}${no ? ` (${no})` : ''}`}`;
+    return `<button class="pieza-rey${puesto ? ' puesta' : ''}${mia ? '' : ' nomia'}" data-rey="equipo" data-v="${p.id}" title="${esc(t)}" style="border-color:${AR2.COLOR_RAREZA_ARS[p.rareza]}" ${puesto || (!mia && no) ? 'disabled' : ''}><img src="${iconoPieza(p.id)}" alt=""></button>`;
+  }).join('');
+  return `<h3 class="tec-titulo">⚔ Arsenal del Rey · ${mias}/${total}</h3><p class="sub">Común, poco común y rara se forjan aquí (pasa el ratón para ver el coste). Épicas (latón, hueso de dragón) y legendarias (cristal arcano, éter) salen en cofres; las míticas, solo de los jefes de mar. Colores: ${AR2.RAREZAS_ARS.map((n, i) => `<b style="color:${AR2.COLOR_RAREZA_ARS[i]}">${n}</b>`).join(' · ')}.</p>
+    <div class="rama-t">Armas</div><div class="piezas-rey">${caja('arma')}</div><div class="rama-t">Armaduras</div><div class="piezas-rey">${caja('armadura')}</div>`;
+}
 function darPremio(p: DR.Premio): string[] {
   const eco = estado.eco, c = estado.ciudad, cap = c ? E.capacidad(eco, c) : 1e9, out: string[] = [];
   for (const k of E.RECURSOS) { const v = p.rec[k]; if (!v) continue; eco.rec[k] = k === 'oro' ? eco.rec[k] + v : Math.min(Math.max(cap, eco.rec[k]), eco.rec[k] + v); out.push(`<img src="${iconoRecurso[k]}" alt=""> +${v} ${E.NOMBRE_RECURSO[k].toLowerCase()}`); }
   for (const [id, n] of p.items) if (id in FL.ITEMS) { FL.dar(estado.mochila, id as FL.IdItem, n); out.push(`${FL.ITEMS[id as FL.IdItem].icono} +${n} ${FL.ITEMS[id as FL.IdItem].nombre.toLowerCase()}`); }
   if (p.xp) { ganarXp(p.xp); out.push(`⭐ +${p.xp} de experiencia`); }
+  const pz = AR2.piezaDeCofre(p.rareza, estado.reino.forjadas ?? []); // v0.99.64: armas y armaduras del Rey en los cofres
+  if (pz) out.push(darPiezaRey(pz.id));
   firmaMochila = '';
   return out;
 }
@@ -5825,6 +5850,7 @@ function dibujar() {
   dibujarMuros();
   dibujarPuentes();
   dibujarMuelles();
+  dibujarBaterias();
   dibujarPlan(); // v0.99.7
   dibujarCallesColocar();
   dibujarVias();
@@ -6454,7 +6480,88 @@ function salva(desde: { x: number; y: number }, t: ARD.TipoBarco, mult: number, 
   JG.estallido(desde.x, desde.y - 0.6, 3, ['#e8e8e8', '#b0b0b0'], 1.5, { g: -0.4, vida: 0.5 });
   return true;
 }
+/** v0.99.64: JEFES DE MAR. Cuándo se hundió cada uno (no vuelve hasta pasado un rato). */
+const vencidosJefe = () => Object.fromEntries(BE.TIPOS_JEFE_MAR.map((t) => [t, estado.mil.arrasados['jefemar:' + t] ?? 0]));
+function avisoJefe(t: BE.TipoJefeMar) {
+  const j = BE.JEFES_MAR[t];
+  A.sonar('horda'); JG.sacudir(0.15);
+  avisar(`💀 ¡JEFE DE MAR! ${j.nombre} a bordo de «${j.barco}»: ${j.desc} Si lo hundes: gran botín${AR2.unicaDe(j.clave) && !(estado.reino.forjadas ?? []).includes(AR2.unicaDe(j.clave)!.id) ? ` y su pieza única, ${AR2.unicaDe(j.clave)!.nombre}` : ''}.`, 'mal');
+}
+const jefesVivos = new Map<number, { tipo: BE.TipoJefeMar; vida: number; max: number; x: number; y: number }>();
+function vigilarJefes() {
+  const m = estado.mil;
+  for (const u of m.unidades) if (BE.esJefeMar(u.tipo) && u.vida > 0) jefesVivos.set(u.id, { tipo: u.tipo, vida: u.vida, max: C.vidaMax(u), x: u.x, y: u.y });
+  for (const [id, j] of [...jefesVivos]) {
+    if (m.unidades.some((u) => u.id === id)) continue;
+    jefesVivos.delete(id);
+    if (j.vida > j.max * 0.25 || !m.navegando) continue; // se fue (o desembarcaste): no cuenta como hundido
+    jefeHundido(j.tipo, j.x, j.y);
+  }
+}
+function jefeHundido(t: BE.TipoJefeMar, x: number, y: number) {
+  const j = BE.JEFES_MAR[t], f = estado.reino.forjadas ?? [], u = AR2.unicaDe(j.clave), primera = !!u && !f.includes(u.id);
+  estado.mil.arrasados['jefemar:' + t] = Date.now() + BE.VUELVE_JEFE;
+  JG.confeti(x, y - 2, 140); JG.flotar(x, y - 3, `¡${j.nombre.toUpperCase()} HUNDIDO!`, '#ffe680', true); A.sonar('victoria');
+  if (j.zona === 2) IS.darSaber(estado.eco, IS.SABER_DE.pirata ?? 'mar', 3); else IG.dar(estado.eco, { [j.clave.slice(3) === 'corona' ? 'sello' : j.clave.slice(3) === 'ceniza' ? 'ascua' : j.clave.slice(3)]: 4 * j.tier } as IG.Materiales);
+  const pieza = primera ? darPiezaRey(u!.id) : '';
+  abrirCofreAnim({ rec: BE.botinJefe(t) as DR.Premio['rec'], items: [], xp: 400 * j.tier, rareza: 3, texto: `💀 ${j.nombre} hundido${pieza ? ' · ¡pieza única!' : ''}` }, j.barco);
+  if (pieza) avisar(`🏆 Consigues la pieza mítica de ${j.nombre}: ${pieza}`, 'bien');
+  estado.logros.campamentos++; hazana('campamento'); guardar();
+}
+/** v0.99.64: CAÑONES DE COSTA. Las islas con bastión o guarida (Z2) y las ciudades de las Tierras Reinadas (Z3) que siguen en pie
+ *  disparan a tu flota (o a tu barco) si te acercas a menos de ALCANCE_COSTA. */
+const ALCANCE_COSTA = 13, CADENCIA_COSTA = 3;
+let costaT = 0;
+function bateriasCerca(x: number, y: number): { x: number; y: number; dano: number; nombre: string }[] {
+  const out: { x: number; y: number; dano: number; nombre: string }[] = [], ahora = Date.now();
+  if (M.enPoniente(x)) for (const l of IS.islasCerca(x - 60, y - 60, x + 60, y + 60)) {
+    if ((l.tipo !== 'fortaleza' && l.tipo !== 'pirata') || estado.islas.conquistadas.includes(l.clave)) continue;
+    const t = IS.tierIsla(l);
+    for (let k = 0; k < 4; k++) { const a = (k * Math.PI) / 2 + 0.4; out.push({ x: l.x + Math.cos(a) * l.rx * 0.9, y: l.y + Math.sin(a) * l.ry * 0.9, dano: 26 * IS.multIsla(t), nombre: l.nombre }); }
+  }
+  if (M.enReinadas(x)) for (const q of RN.ciudadesEn(x - 40, y - 40, x + 40, y + 40)) {
+    if (RN.arrasada(estado.reinos, q.clave, ahora)) continue;
+    const n = q.rango === 'capital' ? 4 : q.rango === 'ciudad' ? 3 : 2, d = 40 * RN.multTier(q.tier) * (q.rango === 'capital' ? 1.5 : 1);
+    for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2 + 0.3; out.push({ x: q.x + Math.cos(a) * 4, y: q.y + Math.sin(a) * 3, dano: d, nombre: q.nombre }); }
+  }
+  return out;
+}
+function canonesCosta(dt: number) {
+  const m = estado.mil, r = estado.rey;
+  if (!m.navegando || (costaT -= dt) > 0) return;
+  costaT = CADENCIA_COSTA;
+  const bats = bateriasCerca(r.x, r.y);
+  if (!bats.length) return;
+  const barcos = m.unidades.filter((u) => u.bando === 'rey' && ARD.esBarco(u.tipo) && u.vida > 0);
+  let avisado = false;
+  for (const b of bats) {
+    const blancos = [...barcos.map((u) => ({ u, d: Math.hypot(u.x - b.x, u.y - b.y) })), { u: null as Unidad | null, d: Math.hypot(r.x - b.x, r.y - b.y) }].filter((o) => o.d <= ALCANCE_COSTA).sort((a1, b1) => a1.d - b1.d);
+    const o = blancos[0];
+    if (!o) continue;
+    const tx = o.u ? o.u.x : r.x, ty = o.u ? o.u.y : r.y;
+    if (o.u) o.u.vida -= b.dano; else if (m.rey.muerto <= 0) m.rey.vida -= b.dano * 0.35; // al barco del Rey le dan menos
+    JG.estallido(b.x, b.y - 0.5, 4, ['#e8e8e8', '#b0b0b0'], 1.5, { g: -0.4, vida: 0.5 });
+    JG.estallido(tx, ty - 0.3, 9, ['#ffd060', '#ff8a30', '#5a5048'], 3, { vida: 0.6 });
+    if (!avisado && performance.now() - avisoCostaT > 15000) { avisoCostaT = performance.now(); avisado = true; avisar(`💥 ¡Los cañones de costa de ${b.nombre} te disparan! Aléjate o hunde su defensa con barcos de más tier.`, 'mal'); }
+  }
+}
+let avisoCostaT = 0;
+/** Dibujo de las baterías de costa cercanas (un baluarte de piedra con su cañón). */
+function dibujarBaterias() {
+  const s = cam.s;
+  if (s < 2 || !(M.enPoniente(cam.x) || M.enReinadas(cam.x))) return;
+  for (const b of bateriasCerca(cam.x, cam.y)) {
+    const [px, py] = aPantalla(cam, b.x, b.y), k = s / 16;
+    if (px < -40 || py < -40 || px > cam.W + 40 || py > cam.H + 40) continue;
+    ctx.fillStyle = '#1a120c'; ctx.fillRect(px - 7 * k, py - 6 * k, 14 * k, 10 * k);
+    ctx.fillStyle = '#8a8478'; ctx.fillRect(px - 6 * k, py - 5 * k, 12 * k, 8 * k);
+    ctx.fillStyle = '#a8a296'; ctx.fillRect(px - 6 * k, py - 5 * k, 12 * k, 2 * k);
+    for (let i = -6; i < 6; i += 4) { ctx.fillStyle = '#6a645a'; ctx.fillRect(px + i * k, py - 7 * k, 2 * k, 2 * k); } // almenas
+    ctx.fillStyle = '#2c3038'; ctx.fillRect(px - 2 * k, py - 4 * k, 9 * k, 3 * k); ctx.fillStyle = '#c8902c'; ctx.fillRect(px + 6 * k, py - 4 * k, 2 * k, 3 * k); // cañón
+  }
+}
 function actualizarArmada(dt: number) {
+  vigilarJefes(); canonesCosta(dt);
   const m = estado.mil, eco = estado.eco, era = E.eraDe(eco);
   // --- asalto pirata a los muelles ---
   const muelles = eco.muelles ?? [];
@@ -6531,13 +6638,15 @@ function actualizarMar(dt: number) {
     piratasT += dt;
     if (piratasT >= BE.ESPERA_Z3) {
       piratasT = 0;
-      const reino = RN.reinoEn(r.x, r.y), tier = RN.tierEn(r.x), flota = BE.flotaZ3(reino, tier);
+      const reino = RN.reinoEn(r.x, r.y), tier = RN.tierEn(r.x), jefe = BE.jefeParaZ3(reino, tier, vencidosJefe(), Date.now());
+      const flota: TipoU[] = jefe ? [jefe, ...BE.flotaZ3(reino, tier).slice(1)] : BE.flotaZ3(reino, tier);
       for (let k = 0; k < 16; k++) {
         const a = Math.random() * Math.PI * 2, x = r.x + Math.cos(a) * 11, y = r.y + Math.sin(a) * 11;
         if (!navegaRey(M.tipoEn(x, y))) continue;
         C.crearFlota(m, x, y, flota, 'pirata:z3:' + Date.now(), RN.multTier(tier));
         A.sonar('horda', 0.9);
-        avisar(`⚔ ¡Armada de la ${RN.DEF_REINO[reino].nombre}! ${flota.map((t) => BE.nombreBarco(t)).filter((v, i, l) => l.indexOf(v) === i).map((n) => `${flota.filter((t) => BE.nombreBarco(t) === n).length}× ${n}`).join(', ')}. Sin barcos de tier 2 o 3 no tienes nada que hacer.`, 'mal');
+        if (jefe) avisoJefe(jefe);
+        else avisar(`⚔ ¡Armada de la ${RN.DEF_REINO[reino].nombre}! ${flota.map((t) => BE.nombreBarco(t as BE.TipoBarcoEnemigo)).filter((v, i, l) => l.indexOf(v) === i).map((n) => `${flota.filter((t) => BE.nombreBarco(t as BE.TipoBarcoEnemigo) === n).length}× ${n}`).join(', ')}. Sin barcos de tier 2 o 3 no tienes nada que hacer.`, 'mal');
         break;
       }
     }
@@ -6548,11 +6657,12 @@ function actualizarMar(dt: number) {
       for (let k = 0; k < 16; k++) {
         const a = Math.random() * Math.PI * 2, x = r.x + Math.cos(a) * 10, y = r.y + Math.sin(a) * 10;
         if (!navegaRey(M.tipoEn(x, y))) continue;
-        const tier = BE.tierPoniente(r.x), flota = BE.flotaZ2(tier); // v0.99.62: 50 barcos piratas de la Z2
+        const tier = BE.tierPoniente(r.x), jefe = BE.jefeParaZ2(tier, vencidosJefe(), Date.now()), z2 = BE.flotaZ2(tier); // v0.99.62: 50 barcos piratas de la Z2
+        const flota: TipoU[] = jefe ? [jefe, ...z2.slice(1)] : z2;
         C.crearFlota(m, x, y, flota, 'pirata:z2:' + Date.now(), 1);
         A.sonar('horda', 0.8);
-        const herm = BE.HERMANDADES[BE.partesZ2(flota[0]).h];
-        avisar(`☠ ¡${herm.nombre}! Al frente, ${BE.nombreBarco(flota[0])} y ${flota.length - 1} barco${flota.length === 2 ? '' : 's'} más (${herm.desc}). Peligro ${tier} de 4.`, 'mal');
+        const herm = BE.HERMANDADES[BE.partesZ2(z2[0]).h];
+        if (jefe) avisoJefe(jefe); else avisar(`☠ ¡${herm.nombre}! Al frente, ${BE.nombreBarco(z2[0])} y ${flota.length - 1} barco${flota.length === 2 ? '' : 's'} más (${herm.desc}). Peligro ${tier} de 4.`, 'mal');
         break;
       }
     } else if (piratasT >= MAR.ESPERA_PIRATAS) {
@@ -9683,7 +9793,7 @@ function descubrirLibro() {
   }
   for (const b of estado.eco.edificios) if (b.obra <= 0) marca(IX.claveEdificio(b.tipo));
   const nv = H.nivelDe(estado.reino.xp), eq = estado.reino.equipo;
-  for (const [id, q] of Object.entries(H.EQUIPO)) if (nv >= q.nivel || eq.arma === id || eq.armadura === id || eq.amuleto === id) marca(IX.claveEquipo(id));
+  for (const [id, q] of Object.entries(H.EQUIPO)) if (!AR2.esPiezaRey(id) && nv >= q.nivel || eq.arma === id || eq.armadura === id || eq.amuleto === id) marca(IX.claveEquipo(id));
   for (const p of MI.PICOS) if ((estado.equipo.picos[p.nivel] ?? 0) > 0) marca(IX.clavePico(p.id));
   for (const k of Object.keys(estado.equipo.vistos ?? {})) marca(IX.claveMineral(k));
   if (nuevo) { $('b-libro').classList.add('pulso'); setTimeout(() => $('b-libro').classList.remove('pulso'), 2500); }

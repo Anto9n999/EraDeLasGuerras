@@ -9,7 +9,9 @@ describe('v0.99.23 trabajadores encima de su puesto', () => {
   });
   it('guardias en lo alto de la torre y oficios de interior dentro', () => {
     expect(sobreEn(ed('torre'), 0)!.alto).toBeGreaterThan(0);
-    expect(sobreEn(ed('biblioteca'), 0)).not.toBeNull(); // uno atiende a la puerta
+    expect(sobreEn(ed('biblioteca'), 0)).toBeNull(); // v0.99.63: todos dentro
+    expect(sobreEn(ed('herreria'), 0)).toBeNull(); // el herrero, en su fragua
+    expect(sobreEn(ed('granja'), 7)).not.toBeNull(); // los labradores, a la vista en el campo
     expect(sobreEn(ed('biblioteca'), 3)).toBeNull(); // el resto, dentro
   });
 });

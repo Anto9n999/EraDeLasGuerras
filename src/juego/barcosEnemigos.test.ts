@@ -26,3 +26,21 @@ describe('barcos enemigos por zonas', () => {
     expect(BE.tierPoniente(-100)).toBe(1); expect(BE.tierPoniente(-15000)).toBe(4);
   });
 });
+describe('jefes de mar', () => {
+  it('5 piratas legendarios y 5 almirantes, más duros que su flota y con pieza única', async () => {
+    const AR = await import('./arsenalRey');
+    expect(BE.TIPOS_JEFE_MAR.filter((t) => BE.JEFES_MAR[t].zona === 2).length).toBe(5);
+    expect(BE.TIPOS_JEFE_MAR.filter((t) => BE.JEFES_MAR[t].zona === 3).length).toBe(5);
+    expect(DEFU.jefe_z2_kraken.vida).toBeGreaterThan(DEFU.z2_navio_kraken.vida * 2);
+    expect(DEFU.jefe_z3_corona.vida).toBeGreaterThan(DEFU.z3_corona_insignia.vida * 2);
+    for (const t of BE.TIPOS_JEFE_MAR) expect(AR.unicaDe(BE.JEFES_MAR[t].clave)).not.toBeNull();
+  });
+  it('solo salen si el peligro de la zona llega y no se hundieron hace poco', () => {
+    const si = () => 0;
+    expect(BE.jefeParaZ2(1, {}, 0, si)).toBe('jefe_z2_sal');
+    expect(BE.jefeParaZ2(1, { jefe_z2_sal: 10 }, 0, si)).toBeNull();
+    expect(BE.jefeParaZ3('corona', 3, {}, 0, si)).toBeNull();
+    expect(BE.jefeParaZ3('corona', 4, {}, 0, si)).toBe('jefe_z3_corona');
+    expect(BE.jefeParaZ2(4, {}, 0, () => 0.99)).toBeNull();
+  });
+});

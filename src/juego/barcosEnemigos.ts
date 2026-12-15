@@ -60,9 +60,43 @@ const BASE_Z3: Record<RangoZ3, { vida: number; ataque: number; alcance: number; 
   insignia: { vida: 5600, ataque: 86, alcance: 9.5, vel: 3, cd: 2.4 },
 };
 
-export type TipoBarcoEnemigo = TipoZ2 | TipoZ3;
-export const esBarcoEnemigo = (t: string): t is TipoBarcoEnemigo => t.startsWith('z2_') || t.startsWith('z3_');
+// ---------------- v0.99.64: JEFES DE MAR (únicos) ----------------
+/** Un pirata legendario por hermandad (Z2) y un almirante por reino (Z3). Aparecen a veces al frente de una flota,
+ *  si el peligro de la zona llega a su nivel. Al hundirlos: botín grande y su PIEZA ÚNICA del arsenal del Rey (arsenalRey.ts). */
+export type TipoJefeMar = `jefe_z2_${IdHermandad}` | `jefe_z3_${IdReino}`;
+export interface DefJefeMar { nombre: string; barco: string; desc: string; zona: 2 | 3; clave: string; tier: number }
+export const JEFES_MAR: Record<TipoJefeMar, DefJefeMar> = {
+  jefe_z2_sal: { nombre: 'La Reina de la Sal', barco: 'La Salmuera', desc: 'Contrabandista de las primeras islas: nunca ha perdido un cargamento.', zona: 2, clave: 'sal', tier: 1 },
+  jefe_z2_coral: { nombre: 'Capitana Escarlata', barco: 'El Arrecife Sangriento', desc: 'Su casco es un arrecife vivo que se cierra solo.', zona: 2, clave: 'coral', tier: 2 },
+  jefe_z2_kraken: { nombre: 'Barbaventosa', barco: 'La Garra del Abismo', desc: 'Dicen que tiene un kraken amaestrado bajo la quilla.', zona: 2, clave: 'kraken', tier: 3 },
+  jefe_z2_negra: { nombre: 'Capitán Sinsombra', barco: 'El Sudario', desc: 'Velas negras que no reflejan la luna: llega sin que nadie lo vea.', zona: 2, clave: 'negra', tier: 3 },
+  jefe_z2_eter: { nombre: 'Capitán Tormenta', barco: 'El Rayo del Poniente', desc: 'Cañones de éter que parten mástiles a media legua.', zona: 2, clave: 'eter', tier: 4 },
+  jefe_z3_laton: { nombre: 'Almirante Fundición', barco: 'El Yunque Flotante', desc: 'La flota de latón de la Hegemonía.', zona: 3, clave: 'z3_laton', tier: 1 },
+  jefe_z3_eter: { nombre: 'Archimaga Válvula', barco: 'La Linterna del Cónclave', desc: 'Dispara rayos de éter desde muy lejos.', zona: 3, clave: 'z3_eter', tier: 2 },
+  jefe_z3_brea: { nombre: 'Almirante Hervor', barco: 'El Caldero Negro', desc: 'Baña el mar de brea ardiendo.', zona: 3, clave: 'z3_brea', tier: 2 },
+  jefe_z3_ceniza: { nombre: 'Almiranta Ascua', barco: 'El Volcán Errante', desc: 'Embiste con un espolón al rojo.', zona: 3, clave: 'z3_ceniza', tier: 3 },
+  jefe_z3_corona: { nombre: 'Gran Almirante de la Corona', barco: 'El Trono de las Olas', desc: 'El buque más grande de todos los mares.', zona: 3, clave: 'z3_corona', tier: 4 },
+};
+export const TIPOS_JEFE_MAR = Object.keys(JEFES_MAR) as TipoJefeMar[];
+export const esJefeMar = (t: string): t is TipoJefeMar => t in JEFES_MAR;
+/** Probabilidad de que una flota venga capitaneada por un jefe (si hay uno disponible para el peligro de la zona). */
+export const PROB_JEFE = 0.18;
+/** Tras hundirlo, tarda en volver (ms); la pieza única solo se gana la primera vez, luego da oro y materiales. */
+export const VUELVE_JEFE = 3 * 60 * 60 * 1000;
+export function jefeParaZ2(tier: number, vencidos: Record<string, number>, ahora: number, azar: () => number = Math.random): TipoJefeMar | null {
+  const l = TIPOS_JEFE_MAR.filter((t) => JEFES_MAR[t].zona === 2 && JEFES_MAR[t].tier <= tier && (vencidos[t] ?? 0) <= ahora);
+  return l.length && azar() < PROB_JEFE ? l[Math.floor(azar() * l.length)] : null;
+}
+export function jefeParaZ3(reino: IdReino, tier: number, vencidos: Record<string, number>, ahora: number, azar: () => number = Math.random): TipoJefeMar | null {
+  const t = `jefe_z3_${reino}` as TipoJefeMar;
+  return JEFES_MAR[t].tier <= tier && (vencidos[t] ?? 0) <= ahora && azar() < PROB_JEFE ? t : null;
+}
+export const botinJefe = (t: TipoJefeMar) => { const j = JEFES_MAR[t]; return j.zona === 2 ? { oro: 1500 * j.tier, hierro: 200 * j.tier } : { oro: 3000 * j.tier, hierro: 400 * j.tier, acero: 120 * j.tier }; };
+
+export type TipoBarcoEnemigo = TipoZ2 | TipoZ3 | TipoJefeMar;
+export const esBarcoEnemigo = (t: string): t is TipoBarcoEnemigo => t.startsWith('z2_') || t.startsWith('z3_') || t.startsWith('jefe_z');
 export const nombreBarco = (t: TipoBarcoEnemigo) => {
+  if (esJefeMar(t)) return `${JEFES_MAR[t].barco} (${JEFES_MAR[t].nombre})`;
   if (t.startsWith('z2_')) { const { clase, herm } = partesZ2(t as TipoZ2); return `${clase.nombre} ${herm.de}`; }
   const { est, g } = partesZ3(t as TipoZ3); return est.nombre[g];
 };
@@ -77,6 +111,11 @@ export function defusEnemigos(): Record<TipoBarcoEnemigo, DefU> {
   for (const t of TIPOS_Z3) {
     const { est, g } = partesZ3(t), b = BASE_Z3[g];
     out[t] = { nombre: est.nombre[g], desc: est.desc, vida: Math.round(b.vida * est.vida), ataque: Math.round(b.ataque * est.ataque), alcance: b.alcance + est.alcance, vel: +(b.vel * est.vel).toFixed(2), cd: b.cd, distancia: true, vuela: true };
+  }
+  for (const t of TIPOS_JEFE_MAR) { // jefes: el navío de su hermandad (o el insignia de su reino), mucho más fuertes
+    const j = JEFES_MAR[t], base = j.zona === 2 ? out[`z2_navio_${j.clave as IdHermandad}`] : out[`z3_${j.clave.slice(3) as IdReino}_insignia`];
+    const k = j.zona === 2 ? { v: 2.6 + 0.3 * j.tier, a: 1.5 + 0.1 * j.tier } : { v: 2 + 0.2 * j.tier, a: 1.35 + 0.08 * j.tier };
+    out[t] = { ...base, nombre: `${j.barco} (${j.nombre})`, desc: j.desc, vida: Math.round(base.vida * k.v), ataque: Math.round(base.ataque * k.a), alcance: base.alcance + 1, vel: base.vel * 0.95 };
   }
   return out;
 }

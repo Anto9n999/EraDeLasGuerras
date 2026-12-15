@@ -45,6 +45,19 @@ export const FAUNA = {
   burro: A('Burro', 'burros', 'granja', 'relincho', 'tierra', [], 0, false, null, 1.1, 'Terco pero fiel.'),
   perro: A('Perro', 'perros', 'granja', 'ladrido', 'tierra', [], 0, false, null, 0.8, 'Guarda la granja de los saqueadores.'),
   gato: A('Gato', 'gatos', 'granja', 'maullido', 'tierra', [], 0, false, null, 0.6, 'Caza a los ratones del almacén.'),
+  // v0.99.64: más ganado (solo en las granjas ganaderas, una vez domesticado su antepasado)
+  buey: A('Buey', 'bueyes', 'granja', 'mugido', 'tierra', [], 0, false, null, 1.5, 'Tira del arado y de los carros pesados.'),
+  conejo_casero: A('Conejo de corral', 'conejos de corral', 'granja', 'chasquido', 'tierra', [], 0, false, null, 0.5, 'Cría sin parar: carne y piel.'),
+  pavo_casero: A('Pavo de corral', 'pavos de corral', 'granja', 'cloqueo', 'tierra', [], 0, false, null, 0.9, 'El rey de los banquetes.'),
+  alpaca: A('Alpaca', 'alpacas', 'granja', 'balido', 'tierra', [], 0, false, null, 1.2, 'La lana más fina del reino.'),
+  // ---- v0.99.64: antepasados salvajes del ganado (hay que DOMESTICARLOS para criarlos en una granja ganadera) ----
+  uro: A('Uro', 'uros', 'mamifero', 'mugido', 'tierra', [PR, BO], 1.5, true, { comida: 95, oro: 8 }, 1.6, 'El toro salvaje, abuelo de todas las vacas. Domesticable.'),
+  muflon: A('Muflón', 'muflones', 'mamifero', 'balido', 'tierra', [CO, MO], 2.5, true, { comida: 35 }, 0.9, 'Oveja salvaje de cuernos en espiral. Domesticable.'),
+  gallo_bankiva: A('Gallo bankiva', 'gallos bankiva', 'ave', 'cacareo', 'tierra', [SE, BO], 3, true, { comida: 10 }, 0.6, 'Gallo salvaje de la selva: de él vienen gallinas y gallos. Domesticable.'),
+  asno_salvaje: A('Asno salvaje', 'asnos salvajes', 'mamifero', 'relincho', 'tierra', [DE, SA], 2, true, { comida: 40 }, 1.1, 'Resiste la sed como nadie. Domesticable.'),
+  gato_montes: A('Gato montés', 'gatos monteses', 'mamifero', 'maullido', 'tierra', [BO, MO], 2, true, { comida: 8, oro: 6 }, 0.6, 'Arisco y rayado. Domesticable (con paciencia).'),
+  anade: A('Ánade real', 'ánades reales', 'ave', 'cuac', 'tierra', [CI, PR], 3, true, { comida: 12 }, 0.6, 'Pato salvaje de cabeza verde. Domesticable.'),
+  ansar: A('Ánsar común', 'ánsares', 'ave', 'graznido', 'tierra', [CI, TU, PR], 2, true, { comida: 18 }, 0.8, 'Ganso salvaje que viaja en uve. Domesticable.'),
   // ---- pradera y bosque ----
   conejo: A('Conejo', 'conejos', 'mamifero', 'chasquido', 'tierra', [PR, BO, CO], 5, true, { comida: 12 }, 0.5, 'Rápido y asustadizo.'),
   ciervo: A('Ciervo', 'ciervos', 'mamifero', 'bramido', 'tierra', [PR, BO], 3, true, { comida: 45, oro: 5 }, 1.4, 'Elegante, con grandes astas.'),
@@ -252,6 +265,8 @@ export type IdFauna = keyof typeof FAUNA;
 export const IDS_FAUNA = Object.keys(FAUNA) as IdFauna[];
 /** Animales de granja, en el orden en que van llegando a tus granjas. */
 export const ANIMALES_GRANJA: IdFauna[] = ['gallina', 'oveja', 'vaca', 'cerdo', 'cabra', 'pato', 'caballo', 'gallo', 'burro', 'ganso', 'perro', 'gato'];
+/** v0.99.64: todo el ganado (el de la granja de siempre + el que solo vive en las granjas ganaderas). */
+export const GANADO: IdFauna[] = [...ANIMALES_GRANJA, 'buey', 'conejo_casero', 'pavo_casero', 'alpaca'];
 export const SALVAJES = IDS_FAUNA.filter((id) => FAUNA[id].terreno.length > 0);
 
 // ---------------- Granja: cuántos animales y qué dan ----------------
@@ -260,6 +275,7 @@ export const PRODUCE_GRANJA: Partial<Record<IdFauna, { comida?: number; oro?: nu
   gallina: { comida: 0.5 }, gallo: { comida: 0.2 }, pato: { comida: 0.5 }, ganso: { comida: 0.5, defensa: 1 },
   oveja: { comida: 0.5, oro: 0.4 }, cabra: { comida: 0.8 }, cerdo: { comida: 1 }, vaca: { comida: 1.4 },
   caballo: { oro: 0.5 }, burro: { oro: 0.3, comida: 0.2 }, perro: { defensa: 3 }, gato: { oro: 0.3 },
+  buey: { comida: 1.2, oro: 0.4 }, conejo_casero: { comida: 0.7 }, pavo_casero: { comida: 0.9 }, alpaca: { oro: 0.9 },
 };
 export const MAX_ANIMALES_GRANJA = 12;
 /** Animales que tiene una granja de ese nivel y era: 2 de base, +2 por nivel y +1 por era. */

@@ -4,6 +4,7 @@ import type { Blason } from './blason';
 import type { Coste } from './economia';
 import type { Mochila } from './flora';
 import { PIEZAS } from './armeria';
+import { PIEZAS_REY } from './arsenalRey';
 
 export interface Aspecto extends Blason { capa: string; corona: 'oro' | 'hierro' | 'laton' | 'eter'; estandarte: string }
 export interface Linaje { dinastia: string; nombre: string; generacion: number }
@@ -49,7 +50,7 @@ const EQUIPO_BASE: Record<string, DefEquipo> = {
   amuleto_oro: { hueco: 'amuleto', nombre: 'Amuleto del mercader', desc: 'Tus vecinos pagan +10 % de impuestos', nivel: 4, coste: { oro: 400 }, oro: 0.1 },
   amuleto_vida: { hueco: 'amuleto', nombre: 'Amuleto de escama', desc: '+60 de vida', nivel: 8, coste: { oro: 600, comida: 300 }, vida: 60 },
 };
-export const EQUIPO: Record<IdEquipo, DefEquipo> = { ...EQUIPO_BASE, ...Object.fromEntries(PIEZAS.map((p) => [p.id, p])) };
+export const EQUIPO: Record<IdEquipo, DefEquipo> = { ...EQUIPO_BASE, ...Object.fromEntries(PIEZAS.map((p) => [p.id, p])), ...Object.fromEntries(PIEZAS_REY.map((p) => [p.id, p])) }; // v0.99.64: arsenal del Rey
 export const ORDEN_EQUIPO = Object.keys(EQUIPO).sort((a, b) => EQUIPO[a].nivel - EQUIPO[b].nivel) as IdEquipo[];
 /** Suma de bonos del equipo puesto. */
 export function bonoEquipo(r: DatosRey) {

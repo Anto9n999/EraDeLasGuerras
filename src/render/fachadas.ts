@@ -10,6 +10,7 @@ import { FACHADAS_BESTIAS } from './fachadasBestias';
 export type Fachada = (ctx: Ctx, k: Mat) => [number, number] | void;
 
 /** Sacos de grano. */
+const P1 = (ctx: Ctx, c: string, x: number, y: number) => R(ctx, c, x, y, 1, 1);
 function sacos(ctx: Ctx, x: number, y: number) {
   for (const [dx, dy] of [[0, 0], [4, 0], [2, -3]]) { R(ctx, O, x + dx - 1, y + dy - 1, 5, 5); R(ctx, '#d8c08a', x + dx, y + dy, 3, 3); R(ctx, '#b89c64', x + dx + 2, y + dy, 1, 3); R(ctx, '#f0dca8', x + dx, y + dy, 1, 1); }
 }
@@ -21,16 +22,6 @@ function troncos(ctx: Ctx, x: number, y: number, n = 3) {
 /** Tablones apilados. */
 function tablas(ctx: Ctx, x: number, y: number, w = 8) {
   for (let i = 0; i < 3; i++) { R(ctx, O, x - 1, y - i * 2 - 1, w + 2, 3); R(ctx, '#d8a868', x, y - i * 2, w, 1); R(ctx, '#a8743e', x, y - i * 2 + 1, w, 0.5); }
-}
-/** Bloques de piedra tallada. */
-function bloques(ctx: Ctx, x: number, y: number) {
-  for (const [dx, dy, w] of [[0, 0, 5], [6, 0, 5], [3, -4, 5]] as const) { R(ctx, O, x + dx - 1, y + dy - 1, w + 2, 5); R(ctx, '#b8b0a2', x + dx, y + dy, w, 3); R(ctx, '#dcd4c6', x + dx, y + dy, w, 1); R(ctx, '#8a8274', x + dx + w - 1, y + dy, 1, 3); }
-}
-/** Surcos de cultivo con plantas (madurez según la era). */
-function surcos(ctx: Ctx, k: Mat, x: number, y: number, w: number, h: number) {
-  R(ctx, O, x - 1, y - 1, w + 2, h + 2); R(ctx, '#6e4e2a', x, y, w, h);
-  const espiga = k.era === 5 ? '#9ae0a0' : '#e0c050', hoja = k.era === 5 ? '#4ab48a' : '#7aa83a';
-  for (let yy = y + 1; yy < y + h; yy += 3) { R(ctx, '#4e341a', x, yy + 1, w, 1); for (let xx = x + 1; xx < x + w; xx += 2) { R(ctx, hoja, xx, yy, 1, 2); R(ctx, espiga, xx, yy - 1 + ((xx + yy) % 2), 1, 1); } }
 }
 /** Vagoneta sobre raíles. */
 function vagoneta(ctx: Ctx, k: Mat, x: number, y: number) {
@@ -63,28 +54,27 @@ const BASE = {
     if (k.era === 4) { R(ctx, O, 6, 23, 22, 1); }
     return boca;
   },
+  // v0.99.63: la granja es sobre todo CAMPO (dos tercios del solar), para que se vea a los labradores entre los surcos;
+  // el granero y lo que cambia con la era quedan pequeños, al fondo
   granja(ctx: Ctx, k: Mat) {
-    suelo(ctx, 2, 37, 30);
-    surcos(ctx, k, 2, 25, 18, 11);
-    // granero
-    pared(ctx, k, 2, 13, 17, 11, k.era === 2 ? ['#b04a34', '#d0684c', '#7e2e1e'] : k.pared);
-    tejado(ctx, k, 1, 5, 19, 9);
-    puerta(ctx, k, 12, 17, 5, 6);
-    if (k.era >= 2) { R(ctx, '#f6ead2', 12, 17, 5, 1); R(ctx, '#f6ead2', 12, 17, 1, 6); R(ctx, '#f6ead2', 16, 17, 1, 6); R(ctx, '#f6ead2', 13, 19, 3, 1); }
-    cartel(ctx, k, 2, 14, 'trigo', false);
-    // a la derecha: lo que cambia con la era
-    if (k.era === 1) { R(ctx, O, 24, 16, 1, 18); R(ctx, '#d8ccb0', 22, 16, 5, 1); R(ctx, '#a06a3a', 23, 30, 3, 6); sacos(ctx, 22, 33); }
-    else if (k.era === 2) { R(ctx, O, 21, 10, 10, 26); R(ctx, '#c8a46a', 22, 11, 8, 24); for (let y = 13; y < 34; y += 3) R(ctx, '#a07a44', 22, y, 8, 1); R(ctx, '#d8c08a', 22, 9, 8, 2); sacos(ctx, 22, 33); }
-    else if (k.era === 3) { // silo de ladrillo y tractor de vapor
-      R(ctx, O, 21, 6, 10, 30); R(ctx, '#a8482e', 22, 7, 8, 28); for (let y = 9; y < 34; y += 2) R(ctx, '#782e1c', 22, y, 8, 1); R(ctx, '#4c5668', 21, 4, 10, 3);
-      R(ctx, O, 20, 30, 10, 6); R(ctx, k.metal[0], 21, 31, 6, 3); rueda(ctx, k, 22, 35, 1.5); rueda(ctx, k, 27, 35, 2); R(ctx, '#3a3836', 25, 27, 2, 4);
-    } else if (k.era === 4) { // silos de chapa y tractor
-      for (const sx of [20, 26]) { R(ctx, O, sx, 4, 6, 32); R(ctx, '#a8aeb6', sx + 1, 5, 4, 30); R(ctx, '#d0d4da', sx + 1, 5, 1, 30); for (let y = 8; y < 34; y += 4) R(ctx, '#7a8088', sx + 1, y, 4, 1); R(ctx, '#5a5f66', sx, 3, 6, 2); }
-      R(ctx, O, 9, 30, 10, 6); R(ctx, '#c83a2a', 10, 31, 7, 3); R(ctx, '#ffd870', 16, 31, 1, 1); R(ctx, O, 10, 34, 3, 3); R(ctx, O, 15, 34, 3, 3);
-    } else { // invernadero de cristal y latón con luz de éter
-      R(ctx, O, 19, 14, 13, 22); R(ctx, 'rgba(154,232,255,0.55)', 20, 15, 11, 20); for (let x = 20; x < 31; x += 3) R(ctx, k.metal[0], x, 15, 1, 20); R(ctx, k.metal[1], 19, 14, 13, 1);
-      for (let x = 21; x < 30; x += 3) R(ctx, '#4ab48a', x + 1, 28, 1, 6); luzEter(ctx, 25, 18); tubo(ctx, k, 17, 22, 10, 3);
-    }
+    suelo(ctx, 1, 37, 31);
+    R(ctx, '#6a4a2a', 1, 18, 30, 19); // tierra de labor
+    const cult = k.era === 5 ? ['#4ab48a', '#8af0c8'] : k.era >= 3 ? ['#c8a030', '#f0d060'] : ['#5a9a3a', '#8ac850'];
+    for (let y = 19; y < 36; y += 3) { R(ctx, '#4a3018', 1, y + 2, 30, 1); for (let x = 2 + (y % 2); x < 30; x += 2) { R(ctx, cult[0], x, y, 1, 2); P1(ctx, cult[1], x, y); } }
+    valla(ctx, k, 0, 35, 32);
+    // granero al fondo a la izquierda
+    pared(ctx, k, 2, 8, 14, 10, k.era === 2 ? ['#b04a34', '#d0684c', '#7e2e1e'] : k.pared);
+    tejado(ctx, k, 1, 2, 16, 7);
+    puerta(ctx, k, 7, 12, 4, 6);
+    if (k.era >= 2) { R(ctx, '#f6ead2', 7, 12, 4, 1); R(ctx, '#f6ead2', 7, 12, 1, 6); R(ctx, '#f6ead2', 10, 12, 1, 6); }
+    cartel(ctx, k, 12, 9, 'trigo', false);
+    // al fondo a la derecha: lo que cambia con la era
+    if (k.era === 1) { R(ctx, O, 22, 8, 1, 10); R(ctx, '#d8ccb0', 20, 8, 5, 1); sacos(ctx, 24, 14); }
+    else if (k.era === 2) { R(ctx, O, 20, 4, 9, 14); R(ctx, '#c8a46a', 21, 5, 7, 12); for (let y = 7; y < 17; y += 3) R(ctx, '#a07a44', 21, y, 7, 1); R(ctx, '#d8c08a', 21, 3, 7, 2); }
+    else if (k.era === 3) { R(ctx, O, 20, 1, 9, 17); R(ctx, '#a8482e', 21, 2, 7, 15); for (let y = 4; y < 17; y += 2) R(ctx, '#782e1c', 21, y, 7, 1); R(ctx, '#4c5668', 20, 0, 9, 2); }
+    else if (k.era === 4) { for (const sx of [19, 25]) { R(ctx, O, sx, 0, 6, 18); R(ctx, '#a8aeb6', sx + 1, 1, 4, 16); R(ctx, '#d0d4da', sx + 1, 1, 1, 16); for (let y = 4; y < 17; y += 4) R(ctx, '#7a8088', sx + 1, y, 4, 1); } }
+    else { R(ctx, O, 18, 6, 13, 12); R(ctx, 'rgba(154,232,255,0.55)', 19, 7, 11, 10); for (let x = 19; x < 30; x += 3) R(ctx, k.metal[0], x, 7, 1, 10); R(ctx, k.metal[1], 18, 6, 13, 1); luzEter(ctx, 24, 10); }
+    if (k.era >= 3) { R(ctx, O, 23, 29, 8, 6); R(ctx, k.era === 4 ? '#c83a2a' : k.metal[0], 24, 30, 6, 3); R(ctx, O, 24, 33, 2, 2); R(ctx, O, 28, 33, 2, 2); } // tractor en la linde
     return;
   },
   aserradero(ctx: Ctx, k: Mat) {
@@ -110,25 +100,40 @@ const BASE = {
     if (k.era >= 3) { const b = chimenea(ctx, k, 4, 2, 8); tubo(ctx, k, 19, 18, 8); if (k.era === 5) luzEter(ctx, 12, 20); return b; }
     return;
   },
+  // v0.99.63: CANTERA A CIELO ABIERTO rehecha: frente de roca en terrazas con los bloques marcados, el foso donde pican
+  // los canteros (se les ve abajo) y la maquinaria de cada era (escala y cincel → rueda de grúa → grúa de vapor con
+  // vagoneta → torre de acero con dinamita → grúa de latón que corta con un haz de éter)
   cantera(ctx: Ctx, k: Mat) {
-    suelo(ctx, 1, 37, 30);
-    // pared de roca cortada al fondo
-    R(ctx, O, 1, 8, 30, 24); R(ctx, '#9a9286', 2, 9, 28, 22);
-    for (let y = 11; y < 30; y += 4) { R(ctx, '#7a7266', 2, y, 28, 1); for (let x = 3 + (y % 8 ? 0 : 3); x < 30; x += 6) R(ctx, '#7a7266', x, y - 3, 1, 3); }
-    R(ctx, '#bcb4a6', 2, 9, 28, 1); R(ctx, '#6a6256', 2, 9, 1, 3); R(ctx, '#bcb4a6', 9, 13, 6, 1);
-    R(ctx, '#5a8a3a', 2, 7, 28, 2); for (let x = 3; x < 30; x += 3) R(ctx, '#7ab44a', x, 6, 1, 1); // hierba arriba
-    bloques(ctx, 3, 33);
-    if (k.era === 1) { R(ctx, O, 18, 23, 1, 12); R(ctx, '#a9b0bb', 16, 22, 5, 2); bloques(ctx, 21, 33); }
-    else { // grúa
+    suelo(ctx, 0, 37, 32);
+    const roca = ['#a49c8e', '#c4bcae', '#7e7668', '#5e584e'];
+    R(ctx, '#5a8a3a', 0, 3, 32, 3); for (let x = 1; x < 32; x += 3) R(ctx, '#7ab44a', x, 2, 1, 1); // hierba del borde
+    // tres terrazas que bajan hacia el foso (cada una, un poco más adentro)
+    const terraza = (x0: number, x1: number, y0: number, h: number) => {
+      R(ctx, O, x0, y0, x1 - x0, h + 1); R(ctx, roca[0], x0 + 1, y0, x1 - x0 - 2, h); R(ctx, roca[1], x0 + 1, y0, x1 - x0 - 2, 1);
+      for (let x = x0 + 2 + (y0 % 2) * 2; x < x1 - 2; x += 5) R(ctx, roca[2], x, y0 + 1, 1, h - 1); // juntas de los bloques
+      R(ctx, roca[2], x0 + 1, y0 + h - 1, x1 - x0 - 2, 1);
+    };
+    terraza(0, 32, 6, 7); terraza(2, 30, 13, 6); terraza(4, 28, 19, 6);
+    R(ctx, roca[3], 4, 25, 24, 1);
+    // el foso
+    R(ctx, '#8a8274', 3, 26, 26, 10); R(ctx, '#9a9284', 3, 26, 26, 1); for (let x = 5; x < 28; x += 4) R(ctx, '#7a7264', x, 30 + (x % 3), 2, 1); // gravilla
+    // bloques cortados a la derecha, listos para llevar
+    for (const [bx, by] of [[22, 31], [26, 31], [24, 28]] as const) { R(ctx, O, bx, by, 4, 4); R(ctx, roca[1], bx + 1, by + 1, 2, 2); R(ctx, roca[0], bx + 1, by + 2, 2, 1); }
+    if (k.era === 1) { // escala de madera y cuñas
+      R(ctx, k.madera[0], 6, 13, 1, 13); R(ctx, k.madera[0], 9, 13, 1, 13); for (let y = 15; y < 26; y += 3) R(ctx, k.madera[1], 6, y, 4, 1);
+      R(ctx, '#a9b0bb', 14, 22, 1, 2); R(ctx, '#a9b0bb', 17, 22, 1, 2);
+    } else {
       const m = k.era >= 3 ? k.metal : k.madera;
-      R(ctx, O, 23, 6, 3, 31); R(ctx, m[0], 24, 7, 1, 30);
-      R(ctx, O, 13, 5, 14, 3); R(ctx, m[0], 14, 6, 12, 1); R(ctx, O, 15, 8, 1, 14);
-      R(ctx, O, 13, 21, 5, 4); R(ctx, '#b8b0a2', 14, 22, 3, 2);
-      if (k.era >= 3) { R(ctx, O, 25, 28, 6, 8); R(ctx, k.metal[0], 26, 29, 4, 6); rueda(ctx, k, 28, 31, 2); }
-      if (k.era === 4) R(ctx, '#c83a2a', 20, 30, 2, 4); // dinamita
-      if (k.era === 5) luzEter(ctx, 15, 4);
+      R(ctx, O, 26, 0, 3, 28); R(ctx, m[0], 27, 1, 1, 27); // mástil
+      R(ctx, O, 12, 0, 17, 3); R(ctx, m[0], 13, 1, 15, 1); R(ctx, O, 15, 3, 1, 16); // pluma y cable
+      R(ctx, O, 13, 19, 5, 4); R(ctx, roca[1], 14, 20, 3, 2); // bloque colgando
+      if (k.era === 2) { ctx.fillStyle = O; ctx.beginPath(); ctx.arc(28, 30, 5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = k.madera[1]; ctx.beginPath(); ctx.arc(28, 30, 4, 0, Math.PI * 2); ctx.fill(); R(ctx, O, 24, 30, 8, 1); R(ctx, O, 28, 26, 1, 8); } // rueda de pisar
+      if (k.era >= 3) { R(ctx, '#3a3836', 3, 34, 20, 1); R(ctx, O, 6, 30, 7, 4); R(ctx, k.metal[0], 7, 31, 5, 2); rueda(ctx, k, 8, 34, 1); rueda(ctx, k, 11, 34, 1); } // raíles y vagoneta
+      if (k.era === 3) chimenea(ctx, k, 29, 14, 7);
+      if (k.era === 4) { R(ctx, '#c83a2a', 19, 23, 1, 3); R(ctx, '#c83a2a', 21, 23, 1, 3); R(ctx, '#f0d060', 20, 22, 1, 1); for (let y = 4; y < 27; y += 4) R(ctx, m[1], 26, y, 3, 1); } // dinamita y celosía
+      if (k.era === 5) { luzEter(ctx, 15, 2); R(ctx, '#9ae8ff', 15, 4, 1, 15); R(ctx, '#e8fbff', 15, 18, 1, 1); } // haz de éter que corta la roca
     }
-    cartel(ctx, k, 3, 13, 'piedra', false);
+    cartel(ctx, k, 1, 7, 'piedra', false);
     return;
   },
   mina(ctx: Ctx, k: Mat) {

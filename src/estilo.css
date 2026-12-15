@@ -1048,3 +1048,10 @@ details.plegable { border-top: 1px solid #ffffff18; margin: 4px 0; }
 details.plegable > summary.tec-titulo { cursor: pointer; list-style: none; padding: 6px 0; }
 details.plegable > summary.tec-titulo::before { content: "▸ "; }
 details.plegable[open] > summary.tec-titulo::before { content: "▾ "; }
+/* v0.99.64: arsenal del Rey */
+.piezas-rey { display: flex; flex-wrap: wrap; gap: 3px; margin: 4px 0 8px; }
+.pieza-rey { width: 38px; height: 38px; padding: 2px; border: 2px solid; border-radius: 6px; background: #1a140e; cursor: pointer; }
+.pieza-rey img { width: 32px; height: 32px; image-rendering: pixelated; }
+.pieza-rey.nomia { opacity: 0.45; }
+.pieza-rey.puesta { box-shadow: 0 0 0 2px #fff3c4; background: #3a2a14; }
+.pieza-rey:disabled:not(.puesta) { cursor: not-allowed; }
