@@ -708,6 +708,7 @@ function defenderAsalto(o: Jugador, fuerza: number, id: string) {
   if (!c) return responder(false, {}, 'ese rey ya no tiene ciudad.');
   if (relacionCon(o.uid) !== 'guerra') return responder(false, {}, 'no estáis en guerra.');
   if (Date.now() - estado.dip.fundada < D.PROTECCION_NOVATO) return responder(false, {}, 'su ciudad aún está protegida.');
+  if (estado.retos.reglas.length) return responder(false, {}, 'juega en modo reto: está fuera de la guerra entre jugadores.'); // v0.99.37
   const def = miDefensa();
   const r = D.resolverAsalto(Math.max(0, Math.min(5000, fuerza)), def);
   if (!r.exito) {
@@ -733,6 +734,7 @@ function asaltar(o: Jugador) {
   guardar();
 }
 function motivoNoAsaltar(o: Jugador) {
+  if (estado.retos.reglas.length) return RETO_SIN_PVP;
   if (mismaAlianza(o.uid)) return '🛡 Es de tu alianza: no podéis asaltaros (antes tendría que salir de ella).';
   if (!o.ciudad) return `${o.nombre} aún no tiene ciudad.`;
   return D.motivoNoAsalto({
@@ -777,7 +779,12 @@ const haceCuanto = (t: number) => {
   const m = Math.round((Date.now() - t) / 60000);
   return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 48 * 60 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`;
 };
+/** v0.99.37: el modo reto saca al reino del PvP (sus reglas lo debilitan a propósito: no sería justo que lo saquearan,
+ *  y tampoco que él saquee sin arriesgar nada). Se vuelve al PvP abandonando el reto. */
+const RETO_SIN_PVP = '🎯 Juegas en modo reto: estás fuera de la guerra entre jugadores (ni asaltas ni te asaltan). Abandona el reto en el panel del Rey para volver.';
 function motivoNoAsaltarLejano(c: CiudadPublica, incursion = false) {
+  if (estado.retos.reglas.length) return RETO_SIN_PVP;
+  if (c.reto) return '🎯 Ese reino juega en modo reto: está fuera de la guerra entre jugadores.';
   if (mismaAlianza(c.uid)) return '🛡 Es de tu alianza: no podéis asaltaros (antes tendría que salir de ella).';
   if (noAgresionCon(c.uid)) return 'Es tu aliado: tenéis un tratado de no agresión.';
   if (red.lista().some((o) => o.uid === c.uid)) return 'Está conectado: asáltalo desde la pestaña «Conectados» (hay que declarar la guerra).';
@@ -811,7 +818,7 @@ function pintarPestanaExtra() {
       : `<p class="consejo">Puedes asaltar a reyes que NO estén conectados: lleva tu ejército a su territorio. Defienden su castillo, sus torres y las tropas que dejaron defendiendo. Tras un saqueo tienen 2 h de tregua, y no puedes asaltar a quien tenga menos de la mitad de tus puntos. La 🏹 incursión es un golpe rápido a sus afueras: basta un puñado de soldados, solo pelea contra la mitad de sus defensas y se lleva poco, pero no le da tregua y puedes repetirla cada 3 min.</p>`
       + lista.map((c) => {
         const no = motivoNoAsaltarLejano(c), dist = Math.round(Math.hypot(c.x - r.x, c.y - r.y)), rel = relacionCon(c.uid);
-        const tregua = (c.tregua ?? 0) > Date.now() ? ` · 🕊 tregua ${Math.ceil(((c.tregua ?? 0) - Date.now()) / 60000)} min` : '';
+        const tregua = (c.tregua ?? 0) > Date.now() ? ` · 🕊 tregua ${Math.ceil(((c.tregua ?? 0) - Date.now()) / 60000)} min` : '' + (c.reto ? ' · 🎯 en modo reto' : '');
         const enLinea = red.lista().some((o) => o.uid === c.uid) ? ' · <span class="en-linea">conectado</span>' : '';
         return `<div class="reino-fila rel-${rel}">
           <div class="quien"><b>${esc(etiquetaDe(c.uid) + c.jugador)}</b><span class="rel">${mismaAlianza(c.uid) ? '🛡 Tu alianza' : D.NOMBRE_RELACION[rel]}</span></div>
@@ -1359,7 +1366,7 @@ function miCiudadPublica(): N.MiCiudad | null {
   return {
     nombre: c.nombre, x: c.x, y: c.y, nivel: c.nivel, radio: c.radio, edificios: eco.edificios.filter((b) => b.obra <= 0 || b.nivel > 1).map((b) => ({ t: b.tipo, x: b.x, y: b.y, n: b.nivel })),
     // v0.19: lo que ven los demás para la clasificación y para asaltarte sin conexión (recursos redondeados a decenas)
-    puntos: misPuntos(), defensa: miDefensa(), era: E.eraDe(eco), bandera: miBandera(),
+    puntos: misPuntos(), defensa: miDefensa(), era: E.eraDe(eco), bandera: miBandera(), reto: estado.retos.reglas.length > 0,
     riqueza: Object.fromEntries(E.RECURSOS_BASE.map((r) => [r, Math.floor(eco.rec[r] / 10) * 10])),
   };
 }
@@ -7784,8 +7791,8 @@ function rumbosHtml() {
 function medallasHtml() {
   const m = estado.medallas, b = MDL.bonos(m);
   const lista = MDL.ORDEN_MEDALLAS.map((id) => { const d = MDL.MEDALLAS[id], si = m.tiene.includes(id), pd = MDL.progresoDia(m, id);
-    return `<div class="dato" style="opacity:${si ? 1 : 0.6}">${si ? d.icono : '⬜'} <b>${d.nombre}</b> · ${d.desc}${!si && pd > 0 ? ` (${Math.round(pd * 100)} %)` : ''} · <small>${MDL.textoBono(d.bono)}</small></div>`; }).join('');
-  return `<details class="plegable"><summary class="tec-titulo">🏅 Medallas de ciudad · ${m.tiene.length}/${MDL.ORDEN_MEDALLAS.length}</summary><p class="sub">Metas de buen gobierno: cada una da una mejora para siempre. Ahora: ${MDL.textoBono(b) || 'ninguna'}.</p>${lista}</details>`;
+    return `<div class="dato" style="opacity:${si ? 1 : 0.6}">${si ? d.icono : m.ganadas.includes(id) ? '❌' : '⬜'} <b>${d.nombre}</b> · ${d.desc}${!si && pd > 0 ? ` (${Math.round(pd * 100)} %)` : ''} · <small>${MDL.textoBono(d.bono)}</small></div>`; }).join('');
+  return `<details class="plegable"><summary class="tec-titulo">🏅 Medallas de ciudad · ${m.tiene.length}/${MDL.ORDEN_MEDALLAS.length}</summary><p class="sub">Metas de buen gobierno: cada una da su mejora <b>mientras se cumpla</b> (❌ = la tuviste y la perdiste). Ahora: ${MDL.textoBono(b) || 'ninguna'}.</p>${lista}</details>`;
 }
 // ---------------- v0.99.30: modo reto ----------------
 function retosHtml() {
@@ -7793,7 +7800,7 @@ function retosHtml() {
   const cartas = RT.ORDEN_REGLAS.map((r) => { const d = RT.REGLAS[r], si = RT.activa(rt, r);
     return `<button class="tec ${si ? 'hecha' : no ? 'bloq' : ''}" data-rey="reto" data-v="${r}" data-test="reto-${r}" ${no ? 'disabled' : ''}><b>${si ? '✓ ' : ''}${d.icono} ${d.nombre}</b><small>${d.desc}</small><small>${no ? (si ? 'Activa' : no) : si ? 'Activa · pulsa para quitarla' : 'Activar'}</small></button>`; }).join('');
   const med = rt.medallas.length ? ` · 🏅 medallas: era ${rt.medallas.join(', ')}` : '';
-  return `<h3 class="tec-titulo">🏅 Modo reto · ${rt.reglas.length} regla${rt.reglas.length === 1 ? '' : 's'}${med}</h3><p class="sub">Reglas raras para este reino. Solo se eligen en los 3 primeros días. Cada era que alcances con reglas activas te da ${300} oro × era y una esquirla de luna por regla.</p><div class="arbol-tec">${cartas}</div>${rt.reglas.length ? '<div class="fila"><button data-rey="reto-abandonar">Abandonar el reto</button></div>' : ''}`;
+  return `<h3 class="tec-titulo">🏅 Modo reto · ${rt.reglas.length} regla${rt.reglas.length === 1 ? '' : 's'}${med}</h3><p class="sub">Reglas raras para este reino. Solo se eligen en los 3 primeros días. <b>🎯 Con alguna regla activa tu reino queda fuera del PvP</b>: nadie te asalta y tú no asaltas a nadie (abandonar el reto te devuelve a la guerra). Cada era que alcances con reglas activas te da ${300} oro × era y una esquirla de luna por regla.</p><div class="arbol-tec">${cartas}</div>${rt.reglas.length ? '<div class="fila"><button data-rey="reto-abandonar">Abandonar el reto</button></div>' : ''}`;
 }
 // ---------------- v0.99.29: campañas ----------------
 function valorCampana(c: CP.Contador): number {
@@ -9107,9 +9114,11 @@ function vidaSocial(dt: number) {
   eco.oroMult += RT.multOro(estado.retos); // v0.99.30: reto «Reino pobre»
   { // v0.99.31: medallas de ciudad
     const torres = eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'ballesta' || b.tipo === 'canon' || b.tipo === 'tesla') && b.obra <= 0).length, casas = eco.edificios.filter((b) => b.tipo === 'casa' && b.obra <= 0);
-    const nuevas = MDL.tick(estado.medallas, { pob: Math.floor(eco.poblacion), mansiones: casas.filter((b) => CF.categoria(b) === 4).length, sinTecho: PB.sinTecho(eco.poblacion, E.vivienda(eco, c)), animo: SO.animoTotal(so, eco), sinComida: eco.rec.comida <= 0, luz: LU.cobertura(eco), casas: casas.length, distritos: eco.distritos?.length ?? 0, lineas: eco.lineas?.length ?? 0, edificios: eco.edificios.filter((b) => b.obra <= 0).length, torres, tiene: (t) => E.tiene(eco, t) }, paso);
-    for (const id of nuevas) { const d = MDL.MEDALLAS[id]; anotarCronica('medalla', d.nombre); avisar(`🏅 ¡Medalla de ciudad: ${d.icono} ${d.nombre}! (${d.desc}) Mejora permanente: ${MDL.textoBono(d.bono)}.`, 'bien'); A.sonar('objetivo'); }
-    if (nuevas.length) { firmaPanel = ''; guardar(); }
+    const cm = MDL.tick(estado.medallas, { pob: Math.floor(eco.poblacion), mansiones: casas.filter((b) => CF.categoria(b) === 4).length, sinTecho: PB.sinTecho(eco.poblacion, E.vivienda(eco, c)), animo: SO.animoTotal(so, eco), sinComida: eco.rec.comida <= 0, luz: LU.cobertura(eco), casas: casas.length, distritos: eco.distritos?.length ?? 0, lineas: eco.lineas?.length ?? 0, edificios: eco.edificios.filter((b) => b.obra <= 0).length, torres, tiene: (t) => E.tiene(eco, t) }, paso);
+    for (const id of cm.nuevas) { const d = MDL.MEDALLAS[id]; anotarCronica('medalla', d.nombre); avisar(`🏅 ¡Medalla de ciudad: ${d.icono} ${d.nombre}! (${d.desc}) Mientras lo mantengas: ${MDL.textoBono(d.bono)}.`, 'bien'); A.sonar('objetivo'); }
+    for (const id of cm.recuperadas) { const d = MDL.MEDALLAS[id]; avisar(`🏅 Recuperas la medalla ${d.icono} ${d.nombre}: vuelve ${MDL.textoBono(d.bono)}.`, 'bien'); }
+    for (const id of cm.perdidas) { const d = MDL.MEDALLAS[id]; avisar(`🏅 Pierdes la medalla ${d.icono} ${d.nombre} (ya no se cumple: ${d.desc.toLowerCase()}). Se va ${MDL.textoBono(d.bono)}.`, 'mal'); }
+    if (cm.nuevas.length + cm.recuperadas.length + cm.perdidas.length) { firmaPanel = ''; guardar(); }
     { // v0.99.33: crisis de temporada
       const almacen = Math.max(0, ...eco.edificios.filter((b) => b.tipo === 'almacen' && b.obra <= 0).map((b) => b.nivel));
       const r = CR.tick(estado.crisis, { pob: Math.floor(eco.poblacion), dia: diaReino(), estacion: estAhora(), tiene: (t) => E.tiene(eco, t), nivelAlmacen: almacen }, paso);

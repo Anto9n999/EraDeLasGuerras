@@ -71,6 +71,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.99.37 v0.99.37: Medallas de ciudad solo dan su mejora MIENTRAS se cumplen (margen de 30 s; las de racha se pierden al romperla; ❌ = perdida); Modo reto fuera del PvP: con reglas activas ni asaltas ni te asaltan (columna era_ciudades.reto, supabase/reto_v09937.sql aplicado). ·
 - v0.99.36 v0.99.36: Crónica del reino (juego/anales.ts): un libro que se escribe solo con estilo de cronista (fundación, eras, castillo, hordas y saqueos, crisis, medallas, caminos, consejos, mazmorras, fortalezas, campañas, lunas rojas, edictos), por capítulos de era, en el panel del Rey. ·
 - v0.99.35 v0.99.35: ARREGLO guardado: mazmorras, edictos, clanes caídos, campañas, retos, medallas, caminos de era, crisis y consejeros se cargaban pero NO se guardaban (desde v0.99.24); ahora van en datosPartida. ·
 - v0.99.34 v0.99.34: Consejeros con personalidad (juego/consejeros.ts): Don Ávaro (tesorero optimista: dice 85 %, acierta 55 %), Sir Grava (mariscal honesto, a todo o nada) y Madre Ruda (sabia prudente: dice 55 %, acierta 80 %) proponen planes con coste y ganancia en «Tu ciudad pide»; historial de aciertos para aprender de quién fiarse. ·

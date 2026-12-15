@@ -1,5 +1,5 @@
 /** v0.99.31: medallas de ciudad. Metas de gestión (población, mansiones, ánimo, techo para todos, luz,
- *  distritos, transporte, barrios completos…) que dan una mejora permanente pequeña al conseguirlas. */
+ *  distritos, transporte, barrios completos…) que dan una mejora pequeña MIENTRAS se cumplen (v0.99.37). */
 import type { TipoEd } from './economia';
 
 /** Foto de la ciudad que hace main.ts cada segundo. */
@@ -35,21 +35,35 @@ export const MEDALLAS: Record<string, DefMedalla> = {
 };
 export const ORDEN_MEDALLAS = Object.keys(MEDALLAS);
 export const DIA_S = 24 * 60; // un día del juego en segundos
-export interface EstadoMedallas { tiene: string[]; rachas: { techo: number; feliz: number; comida: number } }
-export const nuevo = (): EstadoMedallas => ({ tiene: [], rachas: { techo: 0, feliz: 0, comida: 0 } });
-export const normalizar = (e?: Partial<EstadoMedallas>): EstadoMedallas => ({ tiene: (e?.tiene ?? []).filter((m) => m in MEDALLAS), rachas: { techo: 0, feliz: 0, comida: 0, ...(e?.rachas ?? {}) } });
-/** Avanza las rachas `dt` segundos y devuelve las medallas nuevas. */
-export function tick(e: EstadoMedallas, x: Foto, dt: number): string[] {
-  const nuevas: string[] = [];
+/** `tiene` = medallas en vigor AHORA (v0.99.37: solo dan su mejora mientras se cumplen); `ganadas` = alguna vez. */
+export interface EstadoMedallas { tiene: string[]; ganadas: string[]; rachas: { techo: number; feliz: number; comida: number }; fuera: Record<string, number> }
+export const nuevo = (): EstadoMedallas => ({ tiene: [], ganadas: [], rachas: { techo: 0, feliz: 0, comida: 0 }, fuera: {} });
+export const normalizar = (e?: Partial<EstadoMedallas>): EstadoMedallas => {
+  const tiene = (e?.tiene ?? []).filter((m) => m in MEDALLAS);
+  return { tiene, ganadas: [...new Set([...(e?.ganadas ?? []), ...tiene])].filter((m) => m in MEDALLAS), rachas: { techo: 0, feliz: 0, comida: 0, ...(e?.rachas ?? {}) }, fuera: { ...(e?.fuera ?? {}) } };
+};
+/** Margen (s) antes de perder una medalla «de momento» al dejar de cumplirla: evita que parpadee (p. ej. 100 ↔ 99 vecinos). */
+export const MARGEN_S = 30;
+export interface Cambios { nuevas: string[]; recuperadas: string[]; perdidas: string[] }
+/** Avanza las rachas `dt` segundos: gana, recupera o pierde medallas según se cumplan o no. */
+export function tick(e: EstadoMedallas, x: Foto, dt: number): Cambios {
+  const r: Cambios = { nuevas: [], recuperadas: [], perdidas: [] };
   const rs = new Set<string>();
   for (const id of ORDEN_MEDALLAS) {
     const d = MEDALLAS[id];
     if (d.c.t === 'dia' && !rs.has(d.c.racha)) { rs.add(d.c.racha); e.rachas[d.c.racha] = d.c.f(x) ? e.rachas[d.c.racha] + dt : 0; }
-    if (e.tiene.includes(id)) continue;
     const ok = d.c.t === 'ya' ? d.c.f(x) : e.rachas[d.c.racha] >= d.c.dias * DIA_S;
-    if (ok) { e.tiene.push(id); nuevas.push(id); }
+    const en = e.tiene.includes(id);
+    if (ok) {
+      delete e.fuera[id];
+      if (!en) { e.tiene.push(id); if (e.ganadas.includes(id)) r.recuperadas.push(id); else { e.ganadas.push(id); r.nuevas.push(id); } }
+    } else if (en) {
+      // las de racha se pierden al romperla; las demás tras un pequeño margen
+      const t = d.c.t === 'dia' ? MARGEN_S : (e.fuera[id] ?? 0) + dt;
+      if (t >= MARGEN_S) { e.tiene = e.tiene.filter((m) => m !== id); delete e.fuera[id]; r.perdidas.push(id); } else e.fuera[id] = t;
+    }
   }
-  return nuevas;
+  return r;
 }
 /** Progreso 0-1 de las medallas por días (para el panel). */
 export const progresoDia = (e: EstadoMedallas, id: string) => { const d = MEDALLAS[id]; return d.c.t === 'dia' ? Math.min(1, e.rachas[d.c.racha] / (d.c.dias * DIA_S)) : 0; };
