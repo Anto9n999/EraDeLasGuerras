@@ -15,11 +15,19 @@ const ARCHIVOS: Record<Efecto, string[]> = {
 };
 /** Volumen propio de cada efecto (algunos vienen muy fuertes). */
 const GANANCIA: Partial<Record<Efecto, number>> = { clic: 0.5, interruptor: 0.5, golpe: 0.45, horda: 0.8, 'menu-abrir': 0.7, 'menu-cerrar': 0.7 };
+/** v0.99.43: música de la ciudad por era (1-5): la primera pista es la propia de esa era. */
+export const CIUDAD_ERA: string[][] = [
+  ['mercado.mp3', 'old-tower-inn.mp3', 'minstrel-dance.mp3'],
+  ['festin.mp3', 'mercado.mp3', 'old-tower-inn.mp3'],
+  ['vapor.mp3', 'festin.mp3', 'mercado.mp3'],
+  ['vapor.mp3', 'festin.mp3', 'minstrel-dance.mp3'],
+  ['eter.mp3', 'vapor.mp3', 'festin.mp3'],
+];
 const MUSICA = { calma: ['old-tower-inn.mp3', 'bards-tale.mp3', 'minstrel-dance.mp3'], batalla: ['batalla.mp3'] };
 /** v0.28: música según dónde está el Rey (todas CC0 de RandomMind). */
 export type Contexto = 'ciudad' | 'campo' | 'cosecha' | 'mar';
 const LISTAS: Record<Contexto, string[]> = {
-  ciudad: ['mercado.mp3', 'old-tower-inn.mp3', 'minstrel-dance.mp3'],
+  ciudad: ['mercado.mp3', 'old-tower-inn.mp3', 'minstrel-dance.mp3'], // (la de ciudad cambia con la era: CIUDAD_ERA)
   campo: ['exploracion.mp3', 'bards-tale.mp3'],
   cosecha: ['cosecha.mp3', 'minstrel-dance.mp3'],
   mar: ['mar.mp3', 'exploracion.mp3'],
@@ -171,6 +179,7 @@ const musica = new (class {
   el: HTMLAudioElement | null = null;
   modo: 'calma' | 'batalla' = 'calma';
   ctx: Contexto = 'ciudad';
+  era = 1;
   pista = Math.floor(Math.random() * MUSICA.calma.length);
   fundido = 1; // 0..1 del elemento actual
   saliendo: HTMLAudioElement | null = null;
@@ -183,7 +192,7 @@ const musica = new (class {
   }
   tocar() {
     if (!this.activa || opciones.musica <= 0) return;
-    const lista = this.modo === 'batalla' ? MUSICA.batalla : LISTAS[this.ctx];
+    const lista = this.modo === 'batalla' ? MUSICA.batalla : this.ctx === 'ciudad' ? CIUDAD_ERA[this.era - 1] : LISTAS[this.ctx];
     const nombre = lista[this.pista % lista.length];
     if (this.el) { this.saliendo?.pause(); this.saliendo = this.el; }
     const el = new Audio(`${BASE}musica/${nombre}`);
@@ -201,6 +210,12 @@ const musica = new (class {
     const antes = this.ctx;
     this.ctx = c;
     if (this.modo === 'calma' && this.activa && (c === 'mar' || antes === 'mar' || c === 'ciudad' || antes === 'ciudad')) { this.pista = 0; this.tocar(); }
+  }
+  ponerEra(e: number) {
+    const n = Math.max(1, Math.min(5, Math.round(e)));
+    if (n === this.era) return;
+    this.era = n;
+    if (this.activa && this.modo === 'calma' && this.ctx === 'ciudad') { this.pista = 0; this.tocar(); }
   }
   cambiarModo(m: 'calma' | 'batalla') {
     if (m === this.modo) return;
@@ -229,6 +244,8 @@ export const pasoAudio = (dt: number) => musica.paso(dt);
 export const audioActivo = () => !!ac;
 /** v0.28: dónde está el Rey (cambia la música de calma). */
 export function contextoMusica(c: Contexto) { musica.contexto(c); }
+/** v0.99.43: la música de la ciudad cambia con la era. */
+export function eraMusica(e: number) { musica.ponerEra(e); }
 
 // ---------------- v0.94 «Jugo»: tintineos sintetizados (sin archivos) para recompensas ----------------
 export type Tintineo = 'recoger' | 'moneda' | 'subir' | 'racha' | 'cofre' | 'mision' | 'critico';

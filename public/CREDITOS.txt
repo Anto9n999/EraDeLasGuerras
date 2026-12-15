@@ -11,3 +11,8 @@ Música
   https://opengameart.org/users/randommind
 - RandomMind — "Medieval: Exploration", "Medieval: Harvest Season", "Medieval: Market Day" y "Sea and river wave sounds". CC0 (v0.28).
   https://opengameart.org/users/randommind
+- RandomMind — "Medieval: King's Feast" (Era del Hierro) y "Fantasy: Rising Moon" (Era del Éter). CC0 (v0.99.43).
+  https://opengameart.org/content/medieval-kings-feast
+  https://opengameart.org/content/fantasy-rising-moon
+- bertsz — "Steampunk music" (Eras del Vapor e Industrial). CC0 (v0.99.43).
+  https://opengameart.org/content/steampunk-music
