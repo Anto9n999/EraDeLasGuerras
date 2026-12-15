@@ -108,6 +108,7 @@ import * as KS from './juego/castillo';
 import * as EV from './juego/eventosEstacion';
 import * as EG from './juego/eventosGlobales';
 import { crearCastillos, spriteCastillo, castilloDe } from './render/castillos';
+import { spriteMineral, imgMineral } from './render/minerales';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
@@ -2586,7 +2587,7 @@ function textoTrofeos(id: string) {
     for (const [f, n] of Object.entries(p.especies) as [FA.IdFauna, number][]) partes.push(`${ok((c.trofeos[f] ?? 0) >= n)}${nom(f)} ${Math.min(n, c.trofeos[f] ?? 0)}/${n}</span>`);
     for (const f of p.avistar) partes.push(`${ok(c.avistados(f))}👁 ${nom(f)}</span>`);
     for (const f of p.granja) partes.push(`${ok(c.granjas.has(f))}🐄 ${FA.FAUNA[f].nombre} en tus granjas</span>`);
-    for (const [m, n] of p.minerales) partes.push(`${ok(MI.tiene(estado.equipo, m) >= n)}${MI.MINERALES[m].icono} ${MI.MINERALES[m].nombre} ${Math.min(n, MI.tiene(estado.equipo, m))}/${n}</span>`);
+    for (const [m, n] of p.minerales) partes.push(`${ok(MI.tiene(estado.equipo, m) >= n)}${imgMineral(m)} ${MI.MINERALES[m].nombre} ${Math.min(n, MI.tiene(estado.equipo, m))}/${n}</span>`);
   }
   return partes.join(' · ');
 }
@@ -2864,8 +2865,10 @@ function dibujarPersona(x: number, y: number, dir: number, paso: number, ropa: n
 function dibujarHabitante(h: HB.Habitante) {
   if (h.estado === 'casa') return; // dentro de casa
   const t = performance.now(), anda = h.estado === 'anda';
+  if (h.estado === 'trabaja' && h.sobre === null) return; // v0.99.23: trabaja dentro del edificio
+  const so = h.estado === 'trabaja' ? h.sobre : undefined; // v0.99.23: se le ve ENCIMA de su puesto (surcos, cantera, torre…)
   const dir = anda ? AN.direccion(h) ?? 0 : h.oficio === 'lena' ? 3 : h.oficio === 'pico' ? 3 : 0;
-  const p = dibujarPersona(h.x, h.y, dir, anda ? Math.floor(t / 170 + h.id) % 2 : 0, h.ropa);
+  const p = dibujarPersona(so ? so.x : h.x, so ? so.y - (so.alto ?? 0) : h.y, dir, anda ? Math.floor(t / 170 + h.id) % 2 : 0, h.ropa);
   if (!p) return;
   const { sx, sy, k } = p, R2 = (c: string, x: number, y: number, w: number, hh: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(hh * k))); };
   dibujarBocadillo('h' + h.id, sx, sy, k); // v0.99.2
@@ -3109,10 +3112,10 @@ function panelExpediciones() {
   const fuerza = elegidos.reduce((a, u) => a + EX.fuerzaUnidad(C.DEFU[u.tipo].vida, C.DEFU[u.tipo].ataque), 0);
   const filas = destinosExpedicion().map((y) => {
     const d = Math.hypot(y.x - c.x, y.y - c.y), pel = EX.peligro(MN.INFO[y.kind].tier, d), no = EX.motivoNo(act.length, elegidos.length, expMin, eco.poblacion, MN.quedan(estado.minas, y));
-    return `<div class="dato">${MN.INFO[y.kind].icono} ${MN.INFO[y.kind].nombre} (${MN.RIQUEZA[y.riq]}) · ${Math.round(d)} casillas · peligro <b style="color:${fuerza >= pel ? '#9fdc7a' : '#ffb48a'}">${pel}</b>
+    return `<div class="dato">${imgMineral(y.kind)} ${MN.INFO[y.kind].nombre} (${MN.RIQUEZA[y.riq]}) · ${Math.round(d)} casillas · peligro <b style="color:${fuerza >= pel ? '#9fdc7a' : '#ffb48a'}">${pel}</b>
       <button class="mini" data-acc="expedicion" data-clave="${y.clave}" ${no ? `disabled title="${no}"` : ''}>Enviar</button></div>`;
   }).join('') || '<div class="dato">No conoces yacimientos libres: explóralos con el Rey.</div>';
-  const enMarcha = act.map((x) => `<div class="dato">${MN.INFO[x.yac.kind]?.icono ?? '⛏'} ${x.fase === 'ida' ? `En camino (${Math.ceil(x.marcha - x.t)} s)` : x.fase === 'mina' ? `Picando (${Math.ceil(EX.T_MINA - x.t)} s)` : `Volviendo (${Math.ceil(x.marcha - x.t)} s)`} · ${x.tropas.length} soldados, ${x.mineros} mineros · ${Math.floor(x.carga)} de mineral</div>`).join('');
+  const enMarcha = act.map((x) => `<div class="dato">${x.yac.kind in MN.INFO ? imgMineral(x.yac.kind) : "⛏"} ${x.fase === 'ida' ? `En camino (${Math.ceil(x.marcha - x.t)} s)` : x.fase === 'mina' ? `Picando (${Math.ceil(EX.T_MINA - x.t)} s)` : `Volviendo (${Math.ceil(x.marcha - x.t)} s)`} · ${x.tropas.length} soldados, ${x.mineros} mineros · ${Math.floor(x.carga)} de mineral</div>`).join('');
   return `<h4>⛏ Expediciones mineras</h4>
     <div class="dato">Escolta: <button class="mini" data-acc="exp-s" data-d="-1">－</button> <b>${elegidos.length}</b>/${expSold} soldados <button class="mini" data-acc="exp-s" data-d="1">＋</button> (fuerza ${fuerza}) · Mineros: <button class="mini" data-acc="exp-m" data-d="-1">－</button> <b>${expMin}</b> <button class="mini" data-acc="exp-m" data-d="1">＋</button></div>
     ${filas}${enMarcha ? `<h4>En marcha</h4>${enMarcha}` : ''}
@@ -3930,7 +3933,7 @@ function ofrendaHtml(c: Ciudad) {
   const nivel = c.nivel + 1, o = OFR.OFRENDAS[nivel];
   if (!o) return '';
   const eq = estado.equipo, n = OFR.cuentaFalta(faltaOfrenda(c));
-  const mins = o.minerales.map(([id, q]) => { const t = MI.tiene(eq, id), ok = t >= q, m = MI.MINERALES[id]; return `<span class="${ok ? 'ok' : 'no'}" title="${MI.NOMBRE_TIER[m.tier]} · se pica con ${MI.PICOS[m.tier].nombre.toLowerCase()}${m.tier >= 7 ? ' · solo en cuevas' : ''}">${ok ? '✔' : '✘'} ${m.icono} ${m.nombre} ${Math.min(t, q)}/${q}</span>`; }).join('');
+  const mins = o.minerales.map(([id, q]) => { const t = MI.tiene(eq, id), ok = t >= q, m = MI.MINERALES[id]; return `<span class="${ok ? 'ok' : 'no'}" title="${MI.NOMBRE_TIER[m.tier]} · se pica con ${MI.PICOS[m.tier].nombre.toLowerCase()}${m.tier >= 7 ? ' · solo en cuevas' : ''}">${ok ? '✔' : '✘'} ${imgMineral(id)} ${m.nombre} ${Math.min(t, q)}/${q}</span>`; }).join('');
   return `<div class="dato" style="margin-top:6px">📜 <b>Ofrenda de minerales para el nivel ${nivel}</b> ${n ? `<span style="color:#ffb48a">(faltan ${n})</span>` : '<span style="color:#8fe08a">(¡completa!)</span>'}</div>
     <p class="nota">Pícalos con el Rey (E junto a una veta) o sácalos con minas y expediciones. Se entregan al mejorar el castillo.</p>
     <div class="req-cast">${mins}</div>${confinCastilloHtml(nivel)}`;
@@ -4833,7 +4836,7 @@ function pintarPanel() {
     let cuerpo = '';
     if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado">${textoObra(b.id, b.falta)}</div>${botonesPrioridad(b.prioridad)}`;
     else {
-      if (b.yac) { const v = b.yac as unknown as MN.VetaMina, rest = MN.quedan(estado.minas, v), cer = estado.minas.cerradas[b.id]; cuerpo += `<div class="dato">${MN.INFO[v.kind].icono} <b>${MN.INFO[v.kind].nombre}</b> · ${MN.RIQUEZA[v.riq]} · profundidad ${MN.PROFUNDIDAD(b.nivel)} m</div><div class="dato" style="color:${(eco.picosMin?.[b.id] ?? 0) >= (b.asig ?? 0) ? '#9fdc7a' : '#ffcf9a'}">⛏ Picos de minero <b>${eco.picosMin?.[b.id] ?? 0} / ${b.asig ?? 0}</b> · cada minero necesita un ${MI.PICOS[MI.MINERALES[v.kind].tier].nombre.toLowerCase()} o mejor (se fabrican en la Mochila, U)</div><div class="dato">Reserva <b>${Math.floor(rest)} / ${MN.reservaDe(v.riq)}</b> · extrae <b>${(MN.produccionMina(b.nivel, v, E.eraDe(eco)) * E.efEd(eco, b) * E.logistica(eco, c, b)).toFixed(1)}/min</b> · puntales <b>${MN.puntales(b.nivel).toFixed(1)} madera/min</b></div>${cer ? `<div class="dato" style="color:#ff8a70">💥 Galería cerrada ${Math.ceil(cer)} s</div>` : rest <= 0 ? '<div class="dato" style="color:#ff8a70">⛏ Yacimiento agotado: puedes demolerla.</div>' : ''}`; }
+      if (b.yac) { const v = b.yac as unknown as MN.VetaMina, rest = MN.quedan(estado.minas, v), cer = estado.minas.cerradas[b.id]; cuerpo += `<div class="dato">${imgMineral(v.kind)} <b>${MN.INFO[v.kind].nombre}</b> · ${MN.RIQUEZA[v.riq]} · profundidad ${MN.PROFUNDIDAD(b.nivel)} m</div><div class="dato" style="color:${(eco.picosMin?.[b.id] ?? 0) >= (b.asig ?? 0) ? '#9fdc7a' : '#ffcf9a'}">⛏ Picos de minero <b>${eco.picosMin?.[b.id] ?? 0} / ${b.asig ?? 0}</b> · cada minero necesita un ${MI.PICOS[MI.MINERALES[v.kind].tier].nombre.toLowerCase()} o mejor (se fabrican en la Mochila, U)</div><div class="dato">Reserva <b>${Math.floor(rest)} / ${MN.reservaDe(v.riq)}</b> · extrae <b>${(MN.produccionMina(b.nivel, v, E.eraDe(eco)) * E.efEd(eco, b) * E.logistica(eco, c, b)).toFixed(1)}/min</b> · puntales <b>${MN.puntales(b.nivel).toFixed(1)} madera/min</b></div>${cer ? `<div class="dato" style="color:#ff8a70">💥 Galería cerrada ${Math.ceil(cer)} s</div>` : rest <= 0 ? '<div class="dato" style="color:#ff8a70">⛏ Yacimiento agotado: puedes demolerla.</div>' : ''}`; }
       if (TP.recursoEd(b)) cuerpo += `<div class="dato" id="ed-stock">${textoStock(b)}</div>`;
       if (MT.seGasta(b)) cuerpo += `<div class="dato" id="ed-desgaste">${textoDesgaste(b)}</div>`;
       if (d.produce) cuerpo += `<div class="dato">Produce <b>${prod.toFixed(1)} ${E.NOMBRE_RECURSO[d.produce.r].toLowerCase()}/min</b></div><div class="dato">Terreno <b>${Math.round(b.factor * 100)}%</b> · eficiencia <b>${Math.round(ef * 100)}%</b></div>`;
@@ -5416,7 +5419,7 @@ function dibujar() {
   if (cam.s >= 4 && estado.ciudad) for (const o of estado.eco.obreros ?? []) objs.push({ y: o.y, f: () => dibujarObrero(o) });
   if (cam.s >= 2) { const aire = TC.tiene(estado.eco, 'dirigibles'); for (const v of estado.transporte.envios) objs.push({ y: TR.posicion(v).y + (aire && !v.medio ? 4 : 0), f: () => dibujarEnvio(v) }); } // v0.79: el dirigible va por encima
   if (cam.s >= 4 && estado.ciudad) {
-    for (const h of habitantes) if (h.estado !== 'casa') objs.push({ y: h.y, f: () => dibujarHabitante(h) });
+    for (const h of habitantes) if (h.estado !== 'casa') objs.push({ y: h.estado === 'trabaja' && h.sobre ? h.sobre.orden : h.y, f: () => dibujarHabitante(h) }); // v0.99.23: delante de su edificio
     for (const r of recados) objs.push({ y: r.y, f: () => dibujarRecado(r) });
     for (const t of estado.eco.transportistas ?? []) if (t.estado !== 'libre') objs.push({ y: t.y, f: () => dibujarTransportista(t) });
   }
@@ -7219,7 +7222,7 @@ function pintarMochila() {
   }).join('');
   const eq = estado.equipo, pico = MI.mejorPico(eq), madera = estado.eco.rec.madera;
   const picosHtml = MI.PICOS.map((p) => { const dur = eq.picos[p.nivel] ?? 0, no = MI.motivoNoCraftear(eq, madera, p); const rec = p.receta.map((r) => `${MI.MINERALES[r.mineral!].nombre} ${MI.tiene(eq, r.mineral!)}/${r.n}`).join(', '); return `<div class="carta"><div class="quien"><span style="color:${p.color}">⛏</span> <b>${p.nombre}</b> (mina hasta nivel ${p.nivel}: ${MI.NOMBRE_TIER[p.nivel]}) ${dur > 0 ? `<span class="nota">durabilidad ${dur}/${p.durabilidad}</span>` : p.nivel === 0 ? '' : `<button class="mini ${no ? '' : 'primario'}" data-pico="${p.nivel}" ${no ? 'disabled' : ''} title="${no ?? ''}">Fabricar</button>`}</div>${dur > 0 || p.nivel === 0 ? '' : `<div class="nota">${p.madera ? p.madera + ' madera, ' : ''}${rec || 'sin minerales'}</div>`}${true ? `<div class="nota">Picos de minero (uno por minero de tus edificios de mina): <b>${eq.reserva?.[p.nivel] ?? 0}</b> <button class="mini" data-minero="${p.nivel}" data-n="1" ${MI.motivoNoCrearMineros(eq, madera, p, 1) ? 'disabled' : ''}>+1</button> <button class="mini" data-minero="${p.nivel}" data-n="5" ${MI.motivoNoCrearMineros(eq, madera, p, 5) ? 'disabled' : ''}>+5</button></div>` : ''}</div>`; }).join('');
-  const mins = Object.keys(eq.minerales).filter((k) => eq.minerales[k] > 0).map((k) => { const n = OFR.nivelQuePideMineral(k, estado.ciudad?.nivel ?? 1); return `${MI.MINERALES[k].icono} ${MI.MINERALES[k].nombre} ×${eq.minerales[k]}${n ? ` <small title="Lo pide la ofrenda del castillo de nivel ${n}">📜${n}</small>` : ''}`; }).join(' · ');
+  const mins = Object.keys(eq.minerales).filter((k) => eq.minerales[k] > 0).map((k) => { const n = OFR.nivelQuePideMineral(k, estado.ciudad?.nivel ?? 1); return `${imgMineral(k)} ${MI.MINERALES[k].nombre} ×${eq.minerales[k]}${n ? ` <small title="Lo pide la ofrenda del castillo de nivel ${n}">📜${n}</small>` : ''}`; }).join(' · ');
   const ing = inv(['ingrediente']), usables = inv(['comida', 'pocion', 'mejora']);
   $('mochila-cuerpo').innerHTML = `<p class="nota">${ef.length ? 'Efectos activos: ' + ef.join(' · ') : 'Sin efectos activos.'} · Oro ${Math.floor(estado.eco.rec.oro)}. Recoge plantas con E y caza animales; después cocina y prepara pociones.</p>
     <h3>Platos, pociones y mejoras</h3>${usables.length ? usables.map(fila).join('') : '<p class="vacio">Nada todavía: prepara algo abajo.</p>'}
@@ -8584,7 +8587,7 @@ function pintarCartel(cx: number, cy: number) {
   for (const cu of cuevasVisibles()) if (Math.hypot(cu.x - raton.x, cu.y - raton.y) < 1.6 && DS.sabe(estado.descubierto, cu.clave)) c = { titulo: `🕳 Cueva (profundidad ${cu.prof})`, sub: `Criaturas de cueva y minerales raros. Pulsa E a su lado para entrar. ${cu.prof >= 4 ? 'Muy peligrosa.' : ''}`, color: '#c8b8f0' };
   for (const y of yacimientosVisibles()) {
     if (Math.hypot(y.x - raton.x, y.y - raton.y) < 1.3 && DS.sabe(estado.descubierto, y.clave)) {
-      c = { titulo: `${MN.INFO[y.kind].icono} ${MN.INFO[y.kind].nombre}`, sub: `${MN.RIQUEZA[y.riq]} — quedan ${Math.floor(MN.quedan(estado.minas, y))} de ${MN.reservaDe(y.riq)}.`, color: MN.INFO[y.kind].color };
+      c = { titulo: `${imgMineral(y.kind)} ${MN.INFO[y.kind].nombre}`, sub: `${MN.RIQUEZA[y.riq]} — quedan ${Math.floor(MN.quedan(estado.minas, y))} de ${MN.reservaDe(y.riq)}.`, color: MN.INFO[y.kind].color };
     }
   }
   { // v0.99.2: ficha del vecino (nombre, qué hace, dónde vive y qué piensa)
@@ -8743,16 +8746,7 @@ function yacimientosConocidos(): MN.Yacimiento[] {
   }
   return yacConocidos;
 }
-const spriteYac: Partial<Record<MN.KindMina, HTMLCanvasElement>> = {};
-function yacSprite(kind: MN.KindMina) {
-  if (spriteYac[kind]) return spriteYac[kind]!;
-  const c = document.createElement('canvas'); c.width = c.height = 16;
-  const x = c.getContext('2d')!, col = MN.INFO[kind].color;
-  const R = (cc: string, a: number, b: number, w: number, h: number) => { x.fillStyle = cc; x.fillRect(a, b, w, h); };
-  R('#2f2a25', 2, 6, 12, 9); R('#8f8579', 3, 7, 10, 7); R('#b9afa0', 4, 7, 5, 2); R('#6e655a', 9, 10, 4, 4);
-  for (const [a, b] of [[4, 9], [7, 11], [10, 8], [6, 7], [11, 12]]) { R(col, a, b, 2, 2); R('#ffffff', a, b, 1, 1); }
-  return (spriteYac[kind] = c);
-}
+function yacSprite(kind: MN.KindMina) { return spriteMineral(kind); } // v0.99.23: dibujo propio de cada mineral
 function dibujarYacimiento(y: MN.Yacimiento) {
   const sab = DS.sabe(estado.descubierto, y.clave);
   const [sx, sy] = aPantalla(cam, y.x + 0.5, y.y + 1), s = cam.s;
@@ -8762,7 +8756,6 @@ function dibujarYacimiento(y: MN.Yacimiento) {
   ctx.globalAlpha = agot ? 0.45 : 1;
   ctx.drawImage(yacSprite(y.kind), Math.round(sx - s * 0.6), Math.round(sy - s * 1.1), Math.round(s * 1.2), Math.round(s * 1.2));
   ctx.globalAlpha = 1;
-  if (s >= 12) { ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.font = `${Math.round(s * 0.3)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(MN.INFO[y.kind].icono, sx, sy - s * 1.15); ctx.textAlign = 'left'; }
 }
 /** Yacimiento descubierto y libre junto a la casilla (x, y); o un motivo de error. */
 function vetaPara(x: number, y: number): MN.Yacimiento | string {

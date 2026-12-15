@@ -14,6 +14,8 @@ export type Oficio = 'campo' | 'lena' | 'pico' | 'pesca' | 'forja' | 'tienda' | 
 interface Punto { x: number; y: number }
 export interface Habitante extends AN.Andante {
   id: number; ed: number; oficio: Oficio; ropa: number; casa: Punto; puesto: Punto; fiesta?: Punto;
+  /** v0.99.23: dónde se le ve mientras trabaja: ENCIMA de su puesto (en los surcos, en la torre…); null = dentro del edificio */
+  sobre?: Sobre | null;
   /** 'casa' = dentro (no se dibuja), 'anda', 'trabaja', 'fiesta' */
   estado: 'casa' | 'anda' | 'trabaja' | 'fiesta';
   dest?: string; vel: number; /** destino al que no hay camino (no se reintenta hasta que cambie) */ bloq?: string;
@@ -38,6 +40,23 @@ export function puestoEn(b: Edificio, i: number): Punto {
   if (o === 'pesca') return { x: b.x + 0.3 + (i % 3) * 0.7, y: b.y + 2.8 };
   return { x: b.x + 0.3 + (i % 4) * 0.5, y: b.y + 2.6 + Math.floor(i / 4) * 0.5 }; // a la puerta
 }
+/** v0.99.23: el sitio ENCIMA del edificio donde se ve trabajar al i-ésimo (los edificios son de 2×2 casillas; el
+ *  dibujo ocupa la mitad de abajo con su parcela). `alto` = casillas que sube (en lo alto de una torre). `orden` = y para
+ *  ordenar el dibujo (justo delante del edificio, para que no lo tape). null = trabaja dentro (no se ve). */
+export interface Sobre extends Punto { alto?: number; orden: number }
+const ARRIBA = new Set<TipoEd>(['torre', 'muralla', 'canon', 'ballesta', 'tesla']);
+export function sobreEn(b: Edificio, i: number): Sobre | null {
+  const o = oficioDe(b.tipo), orden = b.y + 2.02, x0 = b.x, y0 = b.y;
+  if (o === 'campo') return { x: x0 + 0.35 + (i % 3) * 0.65, y: y0 + 1.3 + (Math.floor(i / 3) % 2) * 0.5, orden }; // entre los surcos
+  if (o === 'pico') return { x: x0 + 0.45 + (i % 3) * 0.55, y: y0 + 1.55 + (Math.floor(i / 3) % 2) * 0.3, orden }; // en la cantera / boca de la mina
+  if (o === 'lena') return { x: x0 + 1.25 + (i % 2) * 0.5, y: y0 + 1.75, orden }; // en la sierra, delante del cobertizo
+  if (o === 'pesca') return { x: x0 + 0.4 + (i % 3) * 0.6, y: y0 + 1.7, orden }; // en el embarcadero
+  if (o === 'forja') return { x: x0 + 1.4 + (i % 2) * 0.35, y: y0 + 1.8, orden }; // en el yunque
+  if (o === 'guardia' && ARRIBA.has(b.tipo)) return i < 2 ? { x: x0 + 0.65 + i * 0.7, y: y0 + 1.0, alto: 1.3, orden } : null; // de guardia en lo alto
+  if (b.tipo === 'mercado') return { x: x0 + 0.5 + (i % 3) * 0.5, y: y0 + 1.65, orden }; // tras los puestos
+  if (o === 'domador') return { x: x0 + 0.5 + (i % 3) * 0.5, y: y0 + 1.6, orden }; // en el corral
+  return i < 2 ? { x: x0 + 0.55 + i * 0.9, y: y0 + 2.15, orden: y0 + 2.15 } : null; // dentro; uno o dos atienden a la puerta
+}
 /** Cuántos trabajan en un edificio (la cifra de verdad: Edificio.asig; partidas antiguas: lo que pide). */
 export const trabajadoresDe = (b: Edificio) => (b.asig !== undefined ? b.asig : Math.round(DEF[b.tipo].trabajadores * (1 + 0.5 * (b.nivel - 1))));
 
@@ -61,8 +80,9 @@ export function repartir(e: Economia, ciudad: Ciudad, viejos: Habitante[], tope:
       const casa = casas.length ? casas.reduce((m, c) => (coste(c) < coste(m) ? c : m), casas[0]) : castillo;
       const viejo = porClave.get(`${b.id}:${i}`);
       const fiesta = fiestas.length ? fiestas[out.length % fiestas.length] : undefined;
-      if (viejo) { viejo.puesto = puesto; viejo.casa = casa; viejo.fiesta = fiesta; viejo.oficio = oficioDe(b.tipo); out.push(viejo); continue; }
-      out.push({ id: b.id * 1000 + i, ed: b.id, oficio: oficioDe(b.tipo), ropa: (b.id * 7 + i * 3) % 97, casa, puesto, fiesta, x: casa.x, y: casa.y, estado: 'casa', vel: 2.4 + ((b.id + i) % 5) * 0.15 });
+      const sobre = sobreEn(b, i);
+      if (viejo) { viejo.puesto = puesto; viejo.casa = casa; viejo.fiesta = fiesta; viejo.oficio = oficioDe(b.tipo); viejo.sobre = sobre; out.push(viejo); continue; }
+      out.push({ id: b.id * 1000 + i, ed: b.id, oficio: oficioDe(b.tipo), ropa: (b.id * 7 + i * 3) % 97, casa, puesto, fiesta, sobre, x: casa.x, y: casa.y, estado: 'casa', vel: 2.4 + ((b.id + i) % 5) * 0.15 });
     }
   }
   return out;
