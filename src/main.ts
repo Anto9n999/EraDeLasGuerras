@@ -1,4 +1,5 @@
 import * as RQ from './render/reyEquipo';
+import * as AE from './juego/armasEnemigas';
 import * as M from './mundo/mundo';
 import * as PA from './juego/parcelas';
 import * as GN from './juego/ganado';
@@ -3881,6 +3882,28 @@ function vencidoDeClan(a: Unidad) {
     JG.flotar(a.x, a.y - 2.2, '¡CAUDILLO DERROTADO!', '#ffe680', true); JG.sacudir(0.35);
   }
 }
+/** v0.99.76: arma a los caudillos de clan y a los jefes saurios que aún no la tengan (cada segundo). */
+const armasMiradas = new WeakSet<Unidad>();
+function armarJefes() {
+  const era = E.eraDe(estado.eco), ol = estado.mil.horda.oleada;
+  for (const u of estado.mil.unidades) {
+    if (u.bando === 'rey' || u.arma !== undefined || armasMiradas.has(u)) continue;
+    armasMiradas.add(u);
+    const v = HO.variante(u.var);
+    if (v?.papel.id === 'caudillo') u.arma = AE.armaDeClan(v.clan.id, u.campamento?.startsWith('fortaleza:') ? 5 : AE.nivelPorOleada(ol), era, Math.random)?.id ?? '';
+    else if (u.tipo === 'jefe' && !v) u.arma = AE.armaDe(AE.ARMAS_JEFE, AE.nivelPorOleada(ol), era, Math.random)?.id ?? '';
+  }
+}
+/** v0.99.76: al vencer a un enemigo armado, a veces suelta su arma (en la fortaleza de un clan, siempre). */
+function soltarArmaEnemiga(a: Unidad) {
+  const pz = AR2.PIEZA_REY[a.arma!];
+  if (!pz) return;
+  const quien = a.campamento?.startsWith('fortaleza:') ? 'fortaleza' : HO.variante(a.var)?.papel.id === 'caudillo' ? 'caudillo' : 'jefe';
+  if (!AE.suelta(quien, Math.random())) return;
+  if ((estado.reino.forjadas ?? []).includes(pz.id)) { const oro = 60 * (pz.tier ?? 1); estado.eco.rec.oro += oro; JG.flotar(a.x, a.y - 2.6, `+${oro} oro (${pz.nombre.toLowerCase()} repetida)`, '#f2c230'); return; }
+  avisar(`⚔ ¡Ha soltado su arma! ${darPiezaRey(pz.id)}`, 'bien');
+  JG.flotar(a.x, a.y - 2.6, `⚔ ${pz.nombre}`, AR2.COLOR_RAREZA_ARS[pz.rareza], true); A.tintineo('subir', 1.2);
+}
 const PAPELES_DE_CLAN_COMPLETO = (v: HO.Variante) => HO.PAPELES.every((_, pi) => estado.cronica.vencidos[HO.CLANES.indexOf(v.clan) * HO.PAPELES.length + pi]) && estado.cronica.vencidos[v.i] === 1;
 function jugoCombate(antes: Map<number, Unidad>, reyAntes: number, delRey = false) {
   const vivos = new Set<number>();
@@ -3903,6 +3926,7 @@ function jugoCombate(antes: Map<number, Unidad>, reyAntes: number, delRey = fals
     if (vivos.has(id)) continue;
     if (a.fuera || C.salieron.has(id)) continue; // v0.99.8: no murió: saqueó y huyó, o aterrizó su transporte (v0.99.57: no cuenta para la racha)
     if (a.var !== undefined && a.bando === 'horda') vencidoDeClan(a);
+    if (a.arma && a.bando !== 'rey') soltarArmaEnemiga(a); // v0.99.76
     if (a.nocturno && a.bando === 'horda' && (NC.ORDEN_NOC as string[]).includes(a.tipo)) { const ab = (estado.noche.abatidos ??= []); if (!ab.includes(a.tipo)) { ab.push(a.tipo); bestiarioCache = null; avisar(`📖 Primera vez que abates ${NC.NOCTURNOS[a.tipo as NC.TipoNoc].nombre.toLowerCase()} (${ab.length}/${NC.ORDEN_NOC.length} criaturas de la noche).`, 'bien'); } }
     if (!visto(a.x, a.y)) continue;
     const enemigo = a.bando !== 'rey';
@@ -7726,6 +7750,13 @@ function dibujarUnidad(u: Unidad) {
   ctx.drawImage(spr, Math.round((-spr.width / 2) * k + em), 0, Math.round(spr.width * k), Math.round(spr.height * k));
   if (fl > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.8; for (let i = 0; i < 2; i++) ctx.drawImage(spr, Math.round((-spr.width / 2) * k + em), 0, Math.round(spr.width * k), Math.round(spr.height * k)); }
   ctx.restore();
+  if (u.arma && s >= 6) { // v0.99.76: el arma que empuña (la misma pieza del arsenal que puede soltar)
+    const pz = AR2.PIEZA_REY[u.arma];
+    if (pz) { const M = AR2.colorMat(pz.material), cv = RQ.armaEnMano(pz.tipo, { M: M.color, L: M.luz, W: '#4a2e1a' });
+      if (cv) { const sc = 0.5 * k / esc * Math.min(1.4, esc), g = u.golpe > 0 ? 1 - u.golpe / 0.15 : 0, ang = -1.1 + g * 1.8;
+        ctx.save(); ctx.translate(Math.round(x + (u.flip ? -4 : 4) * k), Math.round(y - spr.height * k * 0.45 - sube)); if (u.flip) ctx.scale(-1, 1); ctx.rotate(ang); ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(cv, Math.round(-RQ.PUNO_X * sc), Math.round(-RQ.PUNO_Y * sc), Math.round(32 * sc), Math.round(32 * sc)); ctx.restore(); } }
+  }
   const arriba = y - spr.height * k - sube;
   if (u.bando === 'rey' && s >= 10) { // v0.41: estrellas de rango de las tropas veteranas
     const r = C.rangoDe(u);
@@ -8757,6 +8788,7 @@ function entrarMazmorra(z: MZ.Mazmorra) {
         const a = AX.arsenal(estado.eco), pieza = MZ.piezaJefe([...Object.keys(AX.ARMAS), ...Object.keys(AX.ARMADURAS)], a.forjadas, z.semilla + MZ.veces(mz, z.clave));
         if (pieza) a.forjadas.push(pieza);
         MZ.vencerJefe(mz, z.clave);
+        { const ar = AE.armaDeMazmorra(z.tema, nivel, E.eraDe(estado.eco), Math.random); if (ar && AE.suelta('mazmorra', Math.random()) && !(estado.reino.forjadas ?? []).includes(ar.id)) avisar(`⚔ El guardián blandía un arma y ahora es tuya: ${darPiezaRey(ar.id)}`, 'bien'); } // v0.99.76
         anotarCronica('mazmorra', tm.nombre, CU.CRIATURAS[tm.jefe]?.nombre ?? 'guardián');
         avisar(`🏆 ¡Jefe de ${tm.nombre.toLowerCase()} vencido! +${extra + oro} oro${pieza ? ` y una pieza legendaria para tu arsenal: ${AX.defPieza(pieza)!.nombre} (ya forjada: equípala en el Cuartel)` : ''}. La mazmorra se rearma más dura (nivel ${MZ.nivelDe(mz, z)}).`, 'bien');
         A.sonar('victoria');
@@ -8772,6 +8804,7 @@ function minasYCuevas(paso: number, era: number) {
   const eco = estado.eco, seg = TC.seguridadMinera(eco), ms = estado.minas;
   // las minas automáticas también aportan algo de mineral al equipo del Rey (para fabricar picos)
   mineralAcum += paso;
+  armarJefes(); // v0.99.76: caudillos y jefes con su arma (solo mira a los nuevos)
   if (mineralAcum >= 60) {
     mineralAcum = 0;
     for (const b of eco.edificios) if (b.yac && b.obra <= 0 && b.asig && !(eco.fuegos ?? []).includes(b.id) && MN.quedan(ms, b.yac) > 0 && Math.random() < 0.5) MI.dar(estado.equipo, b.yac.kind, 1 + Math.floor(b.nivel / 2));
