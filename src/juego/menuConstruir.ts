@@ -30,7 +30,7 @@ export const APARTADOS: Apartado[] = [
     { id: 'transporte', nombre: 'Transporte', desc: 'Carros, trenes y estaciones.', eds: ['cochera', 'estacion'] },
     { id: 'caminos', nombre: 'Calles y caminos', desc: 'Todo edificio necesita una calle que llegue al castillo.', eds: [], herramienta: 'caminos' },
     { id: 'rampas', nombre: 'Rampas', desc: 'Talla una rampa en un acantilado para subir y bajar sin rodear.', eds: [], herramienta: 'rampas' },
-    { id: 'colonias', nombre: 'Colonias', desc: 'Ciudades hijas y puestos lejos de tu territorio.', eds: ['colonia', 'puesto'] },
+    { id: 'colonias', nombre: 'Colonias', desc: 'Ciudades hijas y puestos lejos de tu territorio.', eds: ['oficina_colonial', 'colonia', 'puesto'] },
   ] },
   { id: 'servicios', nombre: 'Servicios', icono: '🚒', desc: 'Bomberos, guardia y hospital.', subs: [
     { id: 'emergencias', nombre: 'Emergencias', desc: 'Incendios, crímenes y enfermedades.', eds: ['bomberos', 'comisaria', 'hospital'] },
@@ -40,7 +40,7 @@ export const APARTADOS: Apartado[] = [
     { id: 'investigacion', nombre: 'Investigación', desc: 'Observatorios, gabinetes y laboratorios.', eds: ['observatorio', 'gabinete', 'laboratorio'] },
   ] },
   { id: 'ejercito', nombre: 'Ejército', icono: '⚔', desc: 'Donde se entrenan y arman tus tropas.', subs: [
-    { id: 'cuarteles', nombre: 'Cuarteles', desc: 'Entrenan soldados.', eds: ['cuartel', 'academia', 'campo_tiro', 'hangar'] },
+    { id: 'cuarteles', nombre: 'Cuarteles', desc: 'Entrenan soldados.', eds: ['cuartel', 'academia', 'campo_tiro', 'hangar', 'astillero'] },
     { id: 'armeria', nombre: 'Armería', desc: 'Guarda armas y trofeos.', eds: ['arsenal'] },
   ] },
   { id: 'defensa', nombre: 'Defensa', icono: '🧱', desc: 'Murallas, fosos y torres: sin ellas, las hordas entran sin freno.', subs: [

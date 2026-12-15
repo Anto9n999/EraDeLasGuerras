@@ -103,7 +103,11 @@ export const MEJORAS = {
     valores: [1, 1.4, 2, 3, 4.5], texto: (v) => `cura ×${x(v)} más enfermos` },
   mina_yac: { nombres: ['Pozo de mano', 'Galería entibada', 'Mina de vapor', 'Mina con dinamita', 'Taladro de éter'],
     valores: [1, 1.25, 1.6, 2.2, 3.2], texto: (v) => `extrae ×${x(v)}` },
-  colonia: { nombres: ['Campamento', 'Aldea de palos', 'Poblado de vapor', 'Pueblo ferroviario', 'Ciudad satélite de éter'],
+  astillero: { nombres: ['Varadero de troncos', 'Atarazana', 'Astillero de vapor', 'Astillero de acero', 'Astillero del éter'],
+    valores: [1, 1.1, 1.2, 1.35, 1.5], texto: (v) => `barcos de guerra con ×${x(v)} de vida y fuego` },
+  oficina_colonial: { nombres: ['Consejo de exploradores', 'Casa de Ultramar', 'Compañía colonial de vapor', 'Ministerio de colonias', 'Almirantazgo colonial del éter'],
+    valores: [1, 2, 3, 4, 6], texto: (v) => `hasta ${v} colonia${v === 1 ? '' : 's'} a la vez` },
+  colonia: { nombres: ['Empalizada colonial', 'Fuerte de piedra', 'Bastión de vapor', 'Fortaleza de hierro', 'Ciudadela colonial de éter'],
     valores: [9, 11, 13, 16, 20], texto: (v) => `territorio de ${v} casillas` },
   // v0.99.51: defensas y academia (existen desde su era y siguen sirviendo después)
   trampa: { nombres: ['Estacas afiladas', 'Cepos de hierro', 'Pinchos de pistón', 'Minas y alambre de espino', 'Púas de éter'],

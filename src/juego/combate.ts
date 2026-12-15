@@ -17,6 +17,7 @@ import type { Especie, Nido } from './bestias';
 
 export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' | 'raptor' | 'jefe' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo'
   | 'espadachin' | 'ballestero' | 'ariete' | 'granadero' | 'anquilosaurio' | 'catapulta' | 'artilleria' | 'mecha' | 'jinete_wyvern' | 'ornitoptero' | 'coche_blindado' | 'submarino' | 'fortaleza' | 'mosquetero' | 'automata' | 'fusilero' | 'tanque' | 'dirigible' | 'dragon' | 'tanque_ligero' | 'tanque_pesado' | 'obus' | 'lanzallamas_vapor' | 'globo_bombas' | 'zepelin_cazador' | 'zepelin_bombardero' | 'acorazado_celeste'
+  | 'patrulla' | 'corbeta' | 'transporte' | 'fragata_guerra' | 'crucero' | 'portazepelines' | 'acorazado' | 'leviatan_eter'
   | 'bruto' | 'chaman' | 'varano' | 'wyvern' | 'pirata' | 'dragon_ancestral' | 'kraken' | 'leviatan' | 'heroe_general' | 'heroe_domadora' | 'heroe_inventor'
   | 'trex' | 'estegosaurio' | 'braquiosaurio' | 'espinosaurio' | 'camaleon' | 'varano_gigante' | 'wyvern_cresta' | 'dragon_fuego' | 'dragon_hielo'
   | 'dragon_marino' | 'dragon_tormenta' | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera' | 'llama_llamas'
@@ -41,7 +42,7 @@ export interface DefU {
   /** v0.21: multiplica su fuerza al asaltar ciudades (arietes). */
   asedio?: number;
   /** Edificio donde se entrena (cuartel si no se dice). */
-  en?: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'puerto';
+  en?: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'puerto' | 'astillero';
   /** v0.99.21: multiplica su fuerza al asaltar ciudades de otros jugadores (tropas de asalto). */
   pvp?: number;
 }
@@ -108,6 +109,15 @@ export const DEFU: Record<TipoU, DefU> = {
   submarino: { nombre: 'Submarino', desc: 'Navega bajo el agua junto a tu barco y lanza torpedos a los piratas. Se construye en el Puerto y va siempre a bordo.', vida: 260, ataque: 22, alcance: 6, vel: 4, cd: 2, coste: { hierro: 300, laton: 100, eter: 20 }, entreno: 24, era: 5, en: 'puerto', distancia: true },
   fortaleza: { nombre: 'Fortaleza voladora', desc: 'Un castillo de hierro que flota con éter: bombardea todo y cuenta el triple al asaltar. La unidad más grande del mundo.', vida: 1200, ataque: 40, alcance: 5, vel: 3.2, cd: 2.4, coste: { hierro: 500, acero: 400, laton: 300, eter: 150, oro: 1500 }, entreno: 50, era: 5, en: 'hangar', distancia: true, vuela: true, asedio: 3, fuerte: ['wyvern', 'tanque', 'jefe'] },
   dirigible: { nombre: 'Dirigible de guerra', desc: 'Bombardea desde el cielo: vuela sobre acantilados, ríos y mares.', vida: 380, ataque: 34, alcance: 6, vel: 4.6, cd: 2.2, coste: { hierro: 200, acero: 150, oro: 600 }, entreno: 32, era: 5, en: 'hangar', distancia: true, vuela: true, fuerte: ['wyvern', 'jefe', 'tanque'] },
+  // v0.99.60: ARMADA DE GUERRA (armada.ts): lo más fuerte del juego. Se botan en el Astillero y atracan en los muelles.
+  patrulla: { nombre: 'Lancha patrullera', desc: 'Tier 1 · Patrulla. Lancha de vapor rápida con un cañón de proa y una ametralladora: caza piratas y vigila la costa. Lleva 2 soldados.', vida: 650, ataque: 20, alcance: 6, vel: 6.5, cd: 0.9, coste: { madera: 300, hierro: 80, oro: 200 }, entreno: 30, era: 2, en: 'astillero', distancia: true, vuela: true, fuerte: ['pirata'] },
+  corbeta: { nombre: 'Corbeta', desc: 'Tier 1 · Corbeta. Buque ligero con dos baterías: la base de la flota para tomar las islas del Poniente. Lleva 4 soldados.', vida: 1100, ataque: 32, alcance: 7, vel: 5, cd: 1.5, coste: { madera: 500, hierro: 200, oro: 400 }, entreno: 40, era: 2, en: 'astillero', distancia: true, vuela: true, asedio: 1.5, fuerte: ['pirata', 'fragata_pirata', 'marino_bastion', 'canonero_bastion'] },
+  transporte: { nombre: 'Transporte de tropas y vehículos', desc: 'Tier 1 · Transporte. Casco ancho con bodega y rampa: lleva 14 soldados y es el ÚNICO (con el leviatán) que embarca máquinas (tanques, artillería…). Apenas pelea.', vida: 1300, ataque: 8, alcance: 5, vel: 4, cd: 2, coste: { madera: 450, hierro: 150, oro: 300 }, entreno: 36, era: 2, en: 'astillero', distancia: true, vuela: true },
+  fragata_guerra: { nombre: 'Fragata de guerra', desc: 'Tier 2 · Fragata. Casco blindado y tres baterías por banda: punta de lanza contra las Tierras Reinadas. Pide saberes de las islas.', vida: 2000, ataque: 50, alcance: 8, vel: 4.8, cd: 1.8, coste: { madera: 600, hierro: 500, carbon: 200, oro: 900 }, entreno: 55, era: 3, en: 'astillero', distancia: true, vuela: true, asedio: 2, pvp: 2, fuerte: ['fragata_pirata', 'kraken', 'capitan_bastion'] },
+  crucero: { nombre: 'Crucero de guerra', desc: 'Tier 2 · Crucero. Torretas de latón y espolón: el que más castiga a los ejércitos de la costa. Pide saberes de las islas.', vida: 2800, ataque: 66, alcance: 9, vel: 4.2, cd: 2, coste: { hierro: 900, laton: 200, carbon: 300, oro: 1400 }, entreno: 65, era: 3, en: 'astillero', distancia: true, vuela: true, asedio: 2.5, pvp: 2.5, fuerte: ['leviatan', 'kraken', 'tanque', 'artilleria'] },
+  portazepelines: { nombre: 'Portazepelines', desc: 'Tier 2 · Portazepelines. Cubierta plana con mástiles de amarre: al zarpar despegan 2 zepelines cazadores que te acompañan. Pide saberes de las islas.', vida: 2400, ataque: 30, alcance: 8, vel: 3.8, cd: 2.2, coste: { hierro: 800, laton: 250, carbon: 300, oro: 1600 }, entreno: 70, era: 4, en: 'astillero', distancia: true, vuela: true, fuerte: ['wyvern', 'dragon', 'dirigible_guerra', 'pterodactilo'] },
+  acorazado: { nombre: 'Acorazado', desc: 'Tier 3 · Acorazado. Coraza de acero, dos torretas dobles y chimeneas gemelas: domina el mar. Pide materiales de las Tierras Reinadas (latón templado y brea).', vida: 5200, ataque: 110, alcance: 10, vel: 3.2, cd: 2.4, coste: { hierro: 2000, acero: 900, carbon: 600, oro: 3000 }, entreno: 90, era: 4, en: 'astillero', distancia: true, vuela: true, asedio: 3, pvp: 3, fuerte: ['leviatan', 'kraken', 'dragon_marino', 'fragata_pirata'] },
+  leviatan_eter: { nombre: 'Leviatán de éter', desc: 'Tier 3 · Acorazado de éter. El buque más grande del mundo: tres torretas, motores de éter, bodega para máquinas y un zepelín. Hegemonía total en el mar. Pide esencia de éter, cristal arcano y un sello de la Corona.', vida: 7600, ataque: 150, alcance: 11, vel: 3.6, cd: 2.2, coste: { acero: 1600, laton: 800, eter: 300, oro: 5000 }, entreno: 120, era: 5, en: 'astillero', distancia: true, vuela: true, asedio: 3, pvp: 3, fuerte: ['leviatan', 'kraken', 'dragon_marino', 'dragon_ancestral'] },
   // v0.99.58: DIRIGIBLES DE GUERRA por eras (vuelan sobre acantilados, ríos y murallas)
   globo_bombas: { nombre: 'Globo de bombas', desc: 'Globo de lona con una barquilla de mimbre: los artilleros dejan caer bombas de pólvora sobre la infantería. Lento y frágil. Se construye en el Taller mecánico.', vida: 140, ataque: 18, alcance: 3.5, vel: 3.2, cd: 2.6, coste: { madera: 200, hierro: 80, carbon: 40, oro: 150 }, entreno: 20, era: 3, en: 'taller', tec: 'globos', distancia: true, vuela: true, asedio: 1.5, fuerte: ['lanzador', 'chaman', 'saqueador', 'bruto'] },
   zepelin_cazador: { nombre: 'Zepelín cazador', desc: 'Dirigible estrecho y veloz con ametralladoras de vapor: caza a todo lo que vuela (wyverns, ornitópteros, dirigibles enemigos). Se construye en el Taller mecánico.', vida: 260, ataque: 20, alcance: 5, vel: 5.6, cd: 1.1, coste: { hierro: 180, acero: 60, carbon: 60, oro: 300 }, entreno: 26, era: 4, en: 'taller', tec: 'aerodromos', distancia: true, vuela: true, fuerte: ['wyvern', 'ornitoptero', 'jinete_wyvern', 'pterodactilo', 'dirigible_guerra', 'dragon'] },
@@ -169,7 +179,7 @@ export const DEFU: Record<TipoU, DefU> = {
   ...AS2.TROPAS_NUEVAS, // v0.99.21
   ...LE2.GUARDIANES, // v0.99.27
 };
-export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'arquero', 'lagarto_explorador', 'jinete', 'caballeria_raptor', 'triceratops_carga', 'ingeniero', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', ...AS2.ORDEN_NUEVAS];
+export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'arquero', 'lagarto_explorador', 'jinete', 'caballeria_raptor', 'triceratops_carga', 'ingeniero', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter', ...AS2.ORDEN_NUEVAS];
 /** Enemigos posibles en una horda según la era del jugador (se van sumando). */
 export function tiposHorda(era: number): TipoU[] {
   return (['saqueador', 'lanzador', 'raptor', 'bruto', 'chaman', 'varano', 'wyvern'] as TipoU[]).filter((t) => (DEFU[t].era ?? 1) <= era);
@@ -267,6 +277,8 @@ export interface Combate {
   /** v0.22: el Rey va en barco y estas tropas van a bordo (fuera del mapa). */
   navegando?: boolean;
   abordo?: Unidad[];
+  /** v0.99.60: barcos de guerra atracados en el puerto (armada.ts) */
+  flota?: Unidad[];
   /** Extras del Rey por su montura (los pone la partida cada fotograma). */
   reyExtra: { vida: number; ataque: number };
   /** v0.41: moral del ejército del Rey (0–1): sube al vencer, baja al perder soldados; cambia el daño y si huyen. */
@@ -283,7 +295,7 @@ export interface Informe { inicio: number; fin: number; x: number; y: number; ve
 /** v0.42: máquinas que los ingenieros pueden reparar, y cuánto por segundo. */
 /** v0.99.57: ids de enemigos que desaparecieron sin morir (saquearon y huyeron…): main.ts no los cuenta como bajas ni para la racha. */
 export const salieron = new Set<number>();
-export const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'ariete', 'catapulta', 'artilleria', 'mecha', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste']);
+export const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'ariete', 'catapulta', 'artilleria', 'mecha', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter']);
 export const REPARA_POR_S = 10;
 /** Tropas de bestia que solo se entrenan con un Criadero de reptiles terminado. */
 export const NECESITA_CRIADERO = new Set<TipoU>(['jinete', 'anquilosaurio', 'jinete_wyvern', 'caballeria_raptor', 'triceratops_carga']);
@@ -544,8 +556,9 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     c.cola[0].t -= dt * (env.velEntreno ?? 1) * (DEFU[c.cola[0].tipo].vuela ? env.aire?.entreno ?? 1 : 1);
     if (c.cola[0].t <= 0) {
       const { tipo } = c.cola.shift()!;
-      crear(c, tipo, 'rey', env.cuartel.x + (Math.random() - 0.5) * 2, env.cuartel.y + 2.5);
-      sucesos.push({ tipo: 'aviso', texto: `${DEFU[tipo].nombre} listo para luchar` });
+      const u = crear(c, tipo, 'rey', env.cuartel.x + (Math.random() - 0.5) * 2, env.cuartel.y + 2.5);
+      if (DEFU[tipo].en === 'astillero') { c.unidades.pop(); (c.flota ??= []).push(u); } // v0.99.60: el barco de guerra se queda atracado en el puerto
+      sucesos.push({ tipo: 'aviso', texto: DEFU[tipo].en === 'astillero' ? `⚓ ${DEFU[tipo].nombre} botado: espera atracado y zarpará con el Rey` : `${DEFU[tipo].nombre} listo para luchar` });
     }
   }
 

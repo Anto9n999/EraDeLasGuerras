@@ -75,13 +75,14 @@ describe('dirigibles de carga (v0.79)', () => {
 
 describe('v0.89 bandidos contra la colonia', () => {
   it('avisa antes y, si la defensa no basta, roban parte del almacén', () => {
-    const c = CO.nueva(3); c.alm = { hierro: 300, comida: 50 };
+    const c = CO.nueva(3); c.alm = { hierro: 900, comida: 50 }; // v0.99.59: la fortaleza ya defiende algo: hace falta una colonia más rica
     c.bandidos = CO.AVISO_BANDIDOS + 1;
     const a1 = CO.bandidos(c, 'la colonia 1', 0, 2, () => 0.5);
     expect(a1[0]).toMatch(/Se ven bandidos/);
     const a2 = CO.bandidos(c, 'la colonia 1', 0, CO.AVISO_BANDIDOS, () => 0.5);
     expect(a2[0]).toMatch(/saquean/);
-    expect(c.alm.hierro).toBe(300 - Math.floor(300 * CO.ROBO_COLONIA));
+    expect(c.alm.hierro).toBe(900 - Math.floor(900 * CO.ROBO_COLONIA));
+    expect(c.fortaleza).toBeLessThan(CO.VIDA_FORTALEZA);
     expect(c.ultAtaque?.rechazado).toBe(false);
     expect(c.bandidos).toBeGreaterThan(CO.AVISO_BANDIDOS);
   });
@@ -110,5 +111,19 @@ describe('v0.90 colonias hermanas', () => {
     expect(rica.alm.comida).toBe(82);
     expect(pobre.alm.comida).toBe(20);
     expect(rica.alm.hierro).toBe(80); // el mineral no se presta
+  });
+});
+
+describe('v0.99.59 fortaleza colonial', () => {
+  it('cae tras varios saqueos sin defensa y marca la colonia como perdida', () => {
+    const c = CO.nueva(2); c.alm = { hierro: 3000 };
+    for (let i = 0; i < 20 && !c.caida; i++) { c.bandidos = 0.5; c.alm.hierro = 3000; CO.bandidos(c, 'la colonia 1', 0, 1, () => 0.5); }
+    expect(c.caida).toBe(true);
+    expect(c.fortaleza).toBe(0);
+  });
+  it('se repara poco a poco', () => {
+    const c = CO.nueva(0); c.fortaleza = 50; c.bandidos = 1e6;
+    CO.bandidos(c, 'x', 0, 60, () => 0.5);
+    expect(c.fortaleza).toBeCloseTo(50 + CO.REPARA_MIN);
   });
 });

@@ -1,7 +1,7 @@
 # Era de las Guerras — FASES (resumen)
 Una línea por versión, de la más vieja a la más nueva. El detalle de cada versión está en el código y en git
 (`git log`); lo pendiente está en `LEEME_PRIMERO.md` (SIGUIENTE) y en `MAPA_MENTAL.html` (lo que no tiene ✓).
-Actualizado: 15-12-2026 (v0.99.58).
+Actualizado: 15-12-2026 (v0.99.60).
 
 ## HECHO (todo publicado)
 - v0.1: Mapa mundial, zoom por niveles, Rey caminando
@@ -66,6 +66,8 @@ Actualizado: 15-12-2026 (v0.99.58).
 - v0.66: ABISMOS. Grietas negras sin fondo en la tierra volcánica: nadie las cruza a pie (hay que rodearlas o volar).
 - v0.67: HORARIO POR HORAS (Prison Architect). Rejilla de 24 horas que se pinta con un pincel (Dormir, Comida, Trabajo, Ocio) y plantillas; hora de comida y dormir de un tirón afectan al ánimo.
 - v0.72: zonas de viviendas automáticas — DESHECHA: al usuario no le gustó (de Cities Skylines quería transporte y carreteras).
+- v0.99.60: Armada de guerra en 3 tiers con astillero y muelles trazables
+- v0.99.59: Colonias con Casa de Ultramar y Fortaleza colonial (Rey en persona, cara, si cae se pierde la colonia)
 - v0.99.58: Barcos y Lagartija rehechos, máquinas de guerra redibujadas, dirigibles de guerra, vagones de tropas y hospital, apeaderos, bandidos y posada/lavadero
 - v0.99.57: Ferrocarril con locomotoras y vagones (peso/potencia), rework de dibujo de todos los transportes, racha sin contar saqueadores
 - v0.99.56: quitada la Partida nueva+; rampas compartidas con todos los jugadores

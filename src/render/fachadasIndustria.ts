@@ -206,6 +206,25 @@ export const FACHADAS_INDUSTRIA = {
     cartel(ctx, k, 19, 2, 'ancla');
     return b;
   },
+  // v0.99.60: astillero (varadero de troncos → atarazana → de vapor → de acero → del éter): grada con un casco a medio hacer
+  astillero(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    R(ctx, '#2a6a9a', 0, 31, 32, 9); for (let x = 2; x < 32; x += 6) R(ctx, '#6ab4e0', x, 33 + (x % 2), 3, 1);
+    // nave cubierta (atarazana) al fondo
+    if (k.era >= 2) { pared(ctx, k, 1, 10, 30, 14); tejado(ctx, k, 0, 3, 32, 8); for (let x = 4; x < 30; x += 7) R(ctx, O, x, 14, 4, 10); }
+    // grada inclinada con el casco en construcción (cuadernas a la vista)
+    R(ctx, O, 2, 27, 28, 3); R(ctx, k.madera[1], 3, 28, 26, 1);
+    ctx.fillStyle = O; ctx.beginPath(); ctx.moveTo(5, 18); ctx.lineTo(28, 18); ctx.lineTo(25, 27); ctx.lineTo(8, 27); ctx.fill();
+    const casco = k.era >= 4 ? '#4a4e58' : k.madera[0]; ctx.fillStyle = casco; ctx.beginPath(); ctx.moveTo(6.5, 19); ctx.lineTo(27, 19); ctx.lineTo(24.5, 26); ctx.lineTo(9, 26); ctx.fill();
+    for (let x = 9; x < 25; x += 3) R(ctx, O, x, 19, 1, 7); // cuadernas
+    if (k.era >= 4) for (let x = 8; x < 26; x += 2) R(ctx, '#9aa0aa', x, 22, 1, 1); // remaches
+    // grúa (pluma de madera o de hierro) con un tablón o una plancha colgando
+    const m = k.era >= 3 ? k.metal : k.madera;
+    R(ctx, O, 28, 2, 3, 26); R(ctx, m[0], 29, 3, 1, 24); R(ctx, O, 14, 1, 17, 3); R(ctx, m[0], 15, 2, 15, 1); R(ctx, O, 16, 4, 1, 8); R(ctx, k.era >= 4 ? '#5a5e6a' : k.madera[1], 14, 11, 5, 2);
+    if (k.era === 5) luzEter(ctx, 16, 22);
+    cartel(ctx, k, k.era >= 3 ? 8 : 1, 1, 'ancla');
+    return k.era >= 3 ? chimenea(ctx, k, 3, 2, 8) : undefined; // caldera de la sierra de vapor
+  },
   cochera(ctx: Ctx, k: Mat) {
     suelo(ctx, 1, 37, 30);
     pared(ctx, k, 2, 14, 28, 22); zocalo(ctx, k, 2, 34, 28, 2);
@@ -263,19 +282,25 @@ export const FACHADAS_INDUSTRIA = {
     cartel(ctx, k, 0, 14, 'eter');
     return;
   },
+  // v0.99.59: FORTALEZA COLONIAL (empalizada → fuerte de piedra → bastión de vapor → fortaleza de hierro → ciudadela de éter)
   colonia(ctx: Ctx, k: Mat) {
     suelo(ctx, 0, 37, 32);
-    // tres casitas y una bandera: tiendas, chozas, casas de ladrillo, barracones o casitas de éter
-    const casita = (x: number, y: number, w: number) => {
-      if (k.era === 1) { ctx.fillStyle = O; ctx.beginPath(); ctx.moveTo(x - 1, y + 9); ctx.lineTo(x + w / 2, y - 1); ctx.lineTo(x + w + 1, y + 9); ctx.fill(); ctx.fillStyle = '#c8a070'; ctx.beginPath(); ctx.moveTo(x + 0.5, y + 8); ctx.lineTo(x + w / 2, y + 1); ctx.lineTo(x + w - 0.5, y + 8); ctx.fill(); R(ctx, '#5a3a20', x + w / 2 - 1, y + 5, 2, 3); return; }
-      pared(ctx, k, x, y + 3, w, 7); tejado(ctx, k, x - 1, y - 1, w + 2, 5); R(ctx, O, x + w / 2 - 1, y + 6, 2, 4);
-    };
-    casita(2, 14, 10); casita(18, 12, 11); casita(9, 26, 10);
-    R(ctx, O, 25, 25, 1, 12); banderin(ctx, k, 25, 22, 3);
-    if (k.era >= 3) farol(ctx, k, 22, 30);
-    if (k.era === 5) luzEter(ctx, 8, 33);
+    const muro = k.era === 1 ? k.madera : k.era >= 4 ? k.metal : k.zocalo;
+    // muralla baja delante con almenas o estacas
+    R(ctx, O, 0, 24, 32, 13); R(ctx, muro[0], 1, 25, 30, 11); R(ctx, muro[1], 1, 25, 30, 1);
+    if (k.era === 1) for (let x = 1; x < 31; x += 3) { R(ctx, O, x, 20, 3, 5); R(ctx, k.madera[1], x + 1, 21, 1, 4); R(ctx, O, x + 1, 19, 1, 1); } // estacas afiladas
+    else for (let x = 1; x < 31; x += 4) { R(ctx, O, x, 21, 3, 4); R(ctx, muro[0], x + 1, 22, 1, 3); }
+    // torre del homenaje detrás y dos torres de esquina
+    pared(ctx, k, 9, 6, 14, 18); tejado(ctx, k, 8, 1, 16, 6); ventana(ctx, k, 14, 11, 3, 4);
+    for (const x of [0, 25]) { R(ctx, O, x, 12, 7, 25); R(ctx, muro[0], x + 1, 13, 5, 23); R(ctx, muro[1], x + 1, 13, 1, 23); for (let a = x; a < x + 7; a += 2) R(ctx, O, a, 10, 1, 2); R(ctx, O, x + 2, 18, 2, 3); }
+    // portón
+    R(ctx, O, 12, 27, 8, 10); R(ctx, k.era >= 4 ? '#3a3e46' : k.madera[0], 13, 28, 6, 9); R(ctx, k.metal[0], 13, 31, 6, 1);
+    R(ctx, O, 16, 0, 1, 9); banderin(ctx, k, 16, 0, 5, '#7a5a8a');
+    if (k.era >= 3) { farol(ctx, k, 10, 29); farol(ctx, k, 22, 29); }
+    if (k.era >= 3 && k.era <= 4) { R(ctx, O, 26, 6, 4, 6); R(ctx, k.metal[0], 27, 7, 2, 5); } // chimenea del bastión
+    if (k.era === 5) { luzEter(ctx, 3, 9); luzEter(ctx, 28, 9); }
     cartel(ctx, k, 0, 1, 'bandera');
-    return;
+    return k.era >= 3 && k.era <= 4 ? [28, 5] : undefined;
   },
   mina_yac(ctx: Ctx, k: Mat) {
     suelo(ctx, 1, 37, 30);

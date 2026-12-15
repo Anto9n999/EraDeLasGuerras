@@ -419,6 +419,21 @@ export const FACHADAS_SERVICIOS = {
     if (k.era === 5) luzEter(ctx, 28, 25);
     return b;
   },
+  // v0.99.59: Casa de Ultramar (consejo de exploradores → … → almirantazgo colonial del éter)
+  oficina_colonial(ctx: Ctx, k: Mat) {
+    suelo(ctx, 1, 37, 30);
+    pared(ctx, k, 3, 15, 26, 21); if (k.era > 1) zocalo(ctx, k, 2, 34, 28, 2);
+    if (k.era >= 3) { tejado(ctx, k, 1, 8, 30, 8); cupula(ctx, k, 16, 9, 4); } else tejado(ctx, k, 1, 6, 30, 10);
+    puerta(ctx, k, 14, 28, 4, 6); for (const x of [6, 22]) ventana(ctx, k, x, 21, 4, 4);
+    // globo terráqueo / mapa enrollado y mástil con la bandera de las colonias
+    circ(ctx, O, 9, 31, 3); circ(ctx, '#3a8ad8', 9, 31, 2.2); R(ctx, '#4aae4a', 8, 30, 2, 1); R(ctx, '#4aae4a', 9, 32, 1, 1); R(ctx, O, 9, 34, 1, 3);
+    R(ctx, O, 29, 4, 1, 24); banderin(ctx, k, 29, 4, 5, '#7a5a8a');
+    cartel(ctx, k, 12, 17, 'brujula', false);
+    if (k.era >= 3) farol(ctx, k, 21, 29);
+    if (k.era === 4) { R(ctx, O, 3, 12, 1, 4); R(ctx, '#8a909a', 2, 11, 3, 1); } // antena del telégrafo
+    if (k.era === 5) luzEter(ctx, 16, 4);
+    return;
+  },
   embajada(ctx: Ctx, k: Mat) {
     suelo(ctx, 1, 37, 30);
     pared(ctx, k, 2, 14, 28, 22); if (k.era > 1) zocalo(ctx, k, 2, 34, 28, 2);

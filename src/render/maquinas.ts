@@ -32,6 +32,23 @@ function cola(c: Ctx, x: number, cy: number, h: number, col: string, luz: string
   c.fillStyle = col; c.beginPath(); c.moveTo(x + 5, cy); c.lineTo(x, cy - h); c.lineTo(x + 2, cy); c.lineTo(x, cy + h); c.closePath(); c.fill(); R(c, luz, x + 1, cy - h + 2, 1, 2 * h - 4);
 }
 
+/** v0.99.60: casco de buque de guerra mirando a la derecha (proa en punta), con línea de flotación y espuma que se mueve. */
+function casco(c: Ctx, x0: number, x1: number, y0: number, y1: number, col: string, luz: string, quilla: string, fr: number) {
+  c.fillStyle = col; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y0); c.lineTo(x1 - 4, y1); c.lineTo(x0 + 2, y1); c.closePath(); c.fill();
+  R(c, luz, x0 + 1, y0, x1 - x0 - 2, 1); R(c, quilla, x0 + 2, y1 - 2, x1 - x0 - 6, 2);
+  for (let x = x0 + 2 + fr * 2; x < x1 - 4; x += 4) P(c, '#d8f0ff', x, y1); // espuma
+  R(c, '#d8f0ff', x1 - 5 + fr, y1 - 1, 2, 1);
+}
+/** Mástil con vela cuadrada (los barcos de tier 1). */
+function mastil(c: Ctx, x: number, y: number, h: number, vela: string, fr: number) {
+  R(c, MADERA_O, x, y, 1, h); R(c, vela, x - 3 + fr, y + 2, 7, Math.floor(h * 0.45)); R(c, '#f0e8d0', x - 3 + fr, y + 2, 7, 1); R(c, '#b8402e', x, y - 2, 3, 2);
+}
+/** Torreta naval con uno o dos cañones. */
+function torreta(c: Ctx, x: number, y: number, w: number, l: number, dos = false) {
+  R(c, HIERRO_O, x, y, w, 4); R(c, HIERRO_L, x + 1, y, w - 2, 1); R(c, LATON, x, y + 3, w, 1);
+  canon(c, x + w - 1, y + 1, l, 1); if (dos) canon(c, x + w - 1, y + 2, l - 1, 1);
+}
+
 const M: Partial<Record<TipoU, [number, number, (c: Ctx, fr: number) => void]>> = {
   // ---------------- blindados ----------------
   tanque: [28, 19, (c, fr) => { // carro de vapor: casco remachado, torreta con cañón y chimenea trasera
@@ -182,6 +199,72 @@ const M: Partial<Record<TipoU, [number, number, (c: Ctx, fr: number) => void]>> 
     c.fillStyle = LATON; c.beginPath(); c.moveTo(40, 19); c.quadraticCurveTo(46, 16, 45, 11); c.lineTo(42, 12); c.quadraticCurveTo(43, 15, 38, 19); c.fill(); R(c, LATON_L, 42, 9, 4, 3); P(c, ETER, 44, 10); // mascarón de dragón
     for (const x of [12, 22, 32]) { circ(c, LATON_O, x, 29, 2); circ(c, ETER, x, 29, 1.2); P(c, ETER_L, x, 30 + fr); } // motores de éter
     helice(c, 1, 22, fr, 3); R(c, '#b8402e', 21, 0, 4, 2);
+  }],
+  // ---------------- v0.99.60: armada de guerra (3 tiers) ----------------
+  patrulla: [30, 18, (c, fr) => { // tier 1 · patrullera: lancha de madera con una vela y un cañoncito a proa
+    casco(c, 1, 29, 11, 17, MADERA, MADERA_L, MADERA_O, fr);
+    mastil(c, 12, 1, 10, LONA, fr); canon(c, 22, 9, 6, 1); R(c, MADERA_O, 20, 9, 3, 2);
+    R(c, LATON, 3, 13, 24, 1); P(c, ETER, 5, 9); R(c, MADERA_O, 3, 8, 4, 3);
+  }],
+  corbeta: [38, 24, (c, fr) => { // tier 1 · corbeta: dos palos, banda de cañones y chimenea de vapor
+    casco(c, 1, 37, 15, 23, '#2c3a52', '#4a5c7a', '#1a2232', fr);
+    R(c, '#e8e0c8', 2, 17, 32, 2); for (let x = 6; x < 32; x += 5) R(c, '#1a1008', x, 17, 2, 2);
+    mastil(c, 10, 2, 13, LONA, fr); mastil(c, 22, 1, 14, LONA, fr); chimenea(c, 16, 8, 7, HIERRO_O, LATON);
+    canon(c, 29, 13, 7, 1); R(c, '#2c3a52', 2, 11, 6, 4); ventanilla(c, 3, 12, 2, 2, '#ffd890', false);
+  }],
+  transporte: [44, 26, (c, fr) => { // tier 1 · transporte: barcaza ancha con rampa a proa, tropas y un carro de vapor en cubierta
+    casco(c, 1, 43, 15, 25, '#5a4a3a', '#7a6a52', '#3a2e22', fr);
+    R(c, '#3a3e46', 3, 12, 30, 3); R(c, '#6a707c', 4, 12, 28, 1);
+    R(c, HIERRO, 8, 8, 9, 4); R(c, HIERRO_L, 9, 8, 7, 1); canon(c, 16, 9, 4, 1); // un carro a bordo
+    for (const x of [20, 23, 26, 29]) { R(c, '#c8a070', x, 8, 2, 2); R(c, '#8a2a2a', x, 10, 2, 2); } // tropas
+    c.fillStyle = '#6a707c'; c.beginPath(); c.moveTo(36, 15); c.lineTo(43, 7 + fr); c.lineTo(44, 9 + fr); c.lineTo(38, 16); c.fill(); // rampa
+    chimenea(c, 4, 4, 8, HIERRO_O, LATON); R(c, LATON, 3, 19, 36, 1);
+  }],
+  fragata_guerra: [48, 30, (c, fr) => { // tier 2 · fragata acorazada de vapor: casco de hierro, dos chimeneas y torretas
+    casco(c, 1, 47, 18, 29, HIERRO, HIERRO_L, HIERRO_O, fr);
+    R(c, LATON, 3, 22, 40, 1); remaches(c, 4, 42, 24, '#9aa0aa', 3);
+    R(c, '#3a3e46', 12, 12, 18, 6); R(c, '#5a606a', 13, 12, 16, 1); for (let x = 14; x < 29; x += 4) ventanilla(c, x, 14, 2, 2, '#ffd890', false);
+    chimenea(c, 15, 4, 8, HIERRO_O, LATON); chimenea(c, 22, 5, 7, HIERRO_O, LATON);
+    torreta(c, 33, 14, 6, 8, true); torreta(c, 4, 14, 6, 5); R(c, MADERA_O, 27, 2, 1, 10); R(c, '#b8402e', 28, 2, 3, 2);
+  }],
+  crucero: [54, 32, (c, fr) => { // tier 2 · crucero de guerra: largo, puente alto de latón, tres torretas y cuatro chimeneas
+    casco(c, 1, 53, 20, 31, '#3a4252', '#5a6478', '#20242e', fr);
+    R(c, LATON, 3, 24, 46, 1); remaches(c, 4, 48, 26, '#c8d0dc', 3);
+    R(c, '#4a5262', 14, 14, 22, 6); R(c, '#6a7282', 15, 14, 20, 1);
+    R(c, '#5a3a22', 28, 8, 8, 6); R(c, LATON_L, 28, 8, 8, 1); for (let x = 29; x < 35; x += 2) P(c, ETER, x, 10); // puente
+    for (const x of [15, 19, 23]) chimenea(c, x, 7, 7, HIERRO_O, LATON);
+    torreta(c, 40, 16, 7, 10, true); torreta(c, 3, 16, 7, 6, true); torreta(c, 30, 15, 5, 6);
+    R(c, MADERA_O, 32, 1, 1, 7); R(c, '#b8402e', 33, 1, 3, 2);
+  }],
+  portazepelines: [56, 34, (c, fr) => { // tier 2 · portazepelines: cubierta corrida, torre de amarre y un zepelín despegando
+    casco(c, 1, 55, 22, 33, '#4a4e58', '#6a707c', '#2c3038', fr);
+    R(c, '#7a6a52', 2, 20, 50, 3); R(c, '#a8946a', 3, 20, 48, 1); for (let x = 6; x < 50; x += 6) R(c, '#f0e8d0', x, 21, 3, 1); // cubierta
+    R(c, HIERRO_O, 40, 6, 2, 14); R(c, LATON, 39, 6, 4, 1); R(c, LATON, 39, 12, 4, 1); // torre de amarre
+    globo(c, 22, 9 - fr, 12, 5, '#b8402e', '#e07050', '#7a2a1e', '#5a1e14', LATON); cola(c, 7, 9 - fr, 4, '#7a2a1e', '#e07050');
+    R(c, HIERRO_O, 18, 14 - fr, 8, 2); R(c, LATON, 18, 14 - fr, 8, 1); // barquilla
+    R(c, '#4a4e58', 44, 16, 6, 4); ventanilla(c, 45, 17, 3, 2, '#ffd890', false); chimenea(c, 46, 9, 7, HIERRO_O, LATON);
+    canon(c, 50, 19, 5, 1);
+  }],
+  acorazado: [62, 38, (c, fr) => { // tier 3 · acorazado: mole de acero, cuatro torretas dobles, superestructura y humo
+    casco(c, 1, 61, 24, 37, '#3a3e46', '#5a606a', '#1a1c20', fr);
+    R(c, '#b8402e', 3, 34, 52, 1); R(c, LATON, 3, 27, 54, 1); remaches(c, 4, 56, 29, '#9aa0aa', 2);
+    R(c, '#4a4e58', 18, 16, 24, 8); R(c, '#6a707c', 19, 16, 22, 1); for (let x = 20; x < 40; x += 3) ventanilla(c, x, 18, 2, 2, '#ffd890', false);
+    R(c, '#4a4e58', 25, 8, 10, 8); R(c, LATON_L, 25, 8, 10, 1); for (let x = 26; x < 34; x += 2) P(c, ETER, x, 11); // puente de mando
+    chimenea(c, 21, 6, 10, HIERRO_O, LATON); chimenea(c, 37, 7, 9, HIERRO_O, LATON);
+    torreta(c, 47, 20, 8, 11, true); torreta(c, 42, 17, 6, 8, true); torreta(c, 4, 20, 8, 7, true); torreta(c, 10, 17, 6, 6, true);
+    R(c, HIERRO_O, 30, 0, 1, 8); R(c, '#b8402e', 31, 0, 4, 2); R(c, LATON, 28, 3, 5, 1);
+  }],
+  leviatan_eter: [72, 44, (c, fr) => { // tier 3 · leviatán de éter: acorazado de latón con cristales de éter, mascarón de dragón y zepelín de escolta
+    globo(c, 40, 6 - fr, 11, 4, '#c8962c', '#f2d250', '#8a6018', '#7a5418'); R(c, '#3a2a10', 37, 10 - fr, 6, 2); // zepelín de escolta
+    casco(c, 1, 69, 28, 43, '#5a3a22', '#8a5a32', '#2a1a0e', fr);
+    R(c, LATON_L, 3, 28, 64, 1); R(c, LATON, 3, 32, 62, 1); R(c, LATON, 3, 38, 58, 1); remaches(c, 4, 62, 35, '#f0d078', 3);
+    for (let x = 8; x < 60; x += 7) { circ(c, '#1a3040', x, 35, 1.5); P(c, fr ? ETER_L : ETER, x, 35); } // portillas de éter
+    R(c, '#6a4a28', 16, 18, 32, 10); R(c, LATON_L, 17, 18, 30, 1); for (let x = 18; x < 46; x += 4) ventanilla(c, x, 21, 2, 3, '#bff4ff', false);
+    R(c, '#6a4a28', 26, 10, 14, 8); R(c, LATON_L, 26, 10, 14, 1); circ(c, ETER, 33, 14, 2.5); circ(c, ETER_L, 32, 13, 1); // cúpula de éter
+    for (const x of [19, 44]) { R(c, LATON_O, x, 9, 3, 9); circ(c, ETER, x + 1, 8, 2); P(c, ETER_L, x + 1, 7 - fr); } // pilones de éter
+    torreta(c, 54, 23, 9, 12, true); torreta(c, 48, 20, 7, 9, true); torreta(c, 4, 23, 9, 8, true); torreta(c, 11, 20, 7, 7, true);
+    c.fillStyle = LATON; c.beginPath(); c.moveTo(66, 29); c.quadraticCurveTo(72, 24, 70, 18); c.lineTo(67, 19); c.quadraticCurveTo(68, 24, 63, 29); c.fill(); R(c, LATON_L, 67, 16, 5, 3); P(c, ETER, 70, 17); // mascarón
+    R(c, '#b8402e', 33, 3, 5, 2); R(c, LATON_O, 33, 3, 1, 7);
   }],
 };
 
