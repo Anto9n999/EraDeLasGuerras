@@ -173,42 +173,105 @@ export function crearUnidades() {
   // v0.99.38: acechador y trepatejados con el generador (patas que se mueven, ojos que brillan)
   spriteU.acechador = dosFotogramas({ f: 'cuad', w: 30, h: 16, c1: '#34442a', c2: '#6a7a4a', c3: '#c8d070', largo: 16, alto: 6, patas: 3, cab: 5, hocico: 5, cuello: 0, cola: 10, r: ['placas', 'dientes', 'ojo-grande', 'cola-larga'] });
   spriteU.trepatejados = dosFotogramas({ f: 'cuad', w: 20, h: 13, c1: '#1c1a22', c2: '#3a3446', c3: '#ff3a2a', largo: 10, alto: 4, patas: 3, cab: 4, hocico: 2, cuello: 0, cola: 8, r: ['orejas', 'ojo-grande', 'cola-curva', 'pelaje'] });
-  // v0.99.69: CABALLERÍA DE DINOSAURIOS (caballeriaDino.ts): el dinosaurio con el generador y su jinete encima
+  // v0.99.69 / v0.99.70: CABALLERÍA DE DINOSAURIOS (caballeriaDino.ts). El dinosaurio sale del generador de criaturas y
+  // encima se pinta su equipo: barda (tela, cuero, placas, oro, camuflaje…), silla con estribo, riendas hasta la cabeza
+  // y un jinete detallado con el casco y el arma de su orden. Cada orden lleva además lo suyo (torre, cañón, estandarte…).
   {
     type M = Parameters<typeof dosFotogramas>[0];
+    type Casco = 'yelmo' | 'capucha' | 'corona' | 'gafas' | 'morrion' | 'cuernos' | 'sombrero';
+    type Barda = 'tela' | 'cuero' | 'placas' | 'oro' | 'camuflaje' | 'sombra' | 'escamas';
+    interface Eq { m: M; metal: string; tela: string; trim: string; casco: Casco; barda: Barda; arma: 'lanza' | 'hacha' | 'arco' | 'daga' | 'estandarte' | 'arpon' | 'mosqueton' | 'ninguna'; extra?: 'puas' | 'torre' | 'canon' | 'troodon' | 'banderin' | 'carcaj' | 'cuernos_acero' }
     const g = (c1: string, c2: string, c3: string, d: Omit<M, 'c1' | 'c2' | 'c3'>): M => ({ c1, c2, c3, ...d } as M);
-    const MONTURA: Record<CD.TipoDino, [M, string, string, 'lanza' | 'hacha' | 'arco' | 'canon' | 'daga' | 'estandarte' | 'arpon']> = {
-      jinete_tirano: [g('#6a3a2a', '#c89a6a', '#f2c230', { f: 'bipedo', w: 40, h: 34, largo: 18, alto: 11, patas: 10, cab: 9, hocico: 6, cuello: 4, cola: 16, r: ['dientes', 'cresta'] }), '#5a2020', '#8a92a0', 'hacha'],
-      flanqueador: [g('#5a6a8a', '#c8d0e0', '#e0402a', { f: 'bipedo', w: 26, h: 22, largo: 10, alto: 6, patas: 8, cab: 5, hocico: 4, cuello: 3, cola: 12, r: ['cresta', 'cola-larga', 'rayas'] }), '#2a4a2a', '#5a8a3a', 'lanza'],
-      rompedor: [g('#7a6a4a', '#c8b890', '#e8e0cc', { f: 'cuad', w: 40, h: 26, largo: 22, alto: 10, patas: 6, cab: 8, hocico: 3, cuello: 0, cola: 8, r: ['cuernos', 'placas'] }), '#4a4e58', '#a8b0b8', 'hacha'],
-      guardia_alosaurio: [g('#8a3a2a', '#e0b080', '#f2c230', { f: 'bipedo', w: 36, h: 32, largo: 16, alto: 10, patas: 10, cab: 8, hocico: 5, cuello: 4, cola: 14, r: ['dientes', 'cresta', 'rayas'] }), '#6a1a2a', '#f2c230', 'estandarte'],
-      orden_cielo: [g('#3a7a9a', '#e8e0d0', '#e8402a', { f: 'ave', w: 36, h: 24, largo: 12, alto: 6, cab: 6, cuello: 3, patas: 3, cola: 3, r: ['vuela', 'alas-grandes', 'cresta-ave'] }), '#2a4a7a', '#c8d8f0', 'lanza'],
-      lomo_polvora: [g('#8a7a6a', '#b8a890', '#5a4a3a', { f: 'cuad', w: 44, h: 34, largo: 22, alto: 13, patas: 12, cab: 8, hocico: 4, cuello: 3, cola: 3, r: ['orejas', 'joroba'] }), '#3a3229', '#c8902c', 'canon'],
-      montaraz_pantano: [g('#4a6a4a', '#b8c8a0', '#2a4a3a', { f: 'cuad', w: 34, h: 22, largo: 18, alto: 7, patas: 5, cab: 6, hocico: 9, cuello: 3, cola: 12, r: ['dientes', 'hocico-largo', 'manchas'] }), '#3a5a2a', '#7a8a4a', 'arpon'],
-      agente_sombra: [g('#3a3442', '#6a6478', '#f2e04a', { f: 'bipedo', w: 22, h: 20, largo: 8, alto: 5, patas: 7, cab: 5, hocico: 3, cuello: 3, cola: 10, r: ['ojo-grande', 'cola-larga'] }), '#1a1620', '#3a3442', 'daga'],
-      cuerpo_asedio: [g('#7a8a6a', '#d0d8b0', '#5a6a4a', { f: 'cuad', w: 52, h: 46, largo: 24, alto: 12, patas: 10, cab: 6, hocico: 2, cuello: 22, cola: 16, r: ['cola-larga'] }), '#5a3a22', '#b8322e', 'arco'],
-      desgarrador_rio: [g('#2a6a7a', '#c8dca0', '#d8502a', { f: 'cuad', w: 44, h: 30, largo: 26, alto: 9, patas: 6, cab: 7, hocico: 9, cuello: 3, cola: 14, r: ['vela', 'dientes', 'hocico-largo'] }), '#1a3a5a', '#8a92a0', 'arpon'],
+    const EQ: Record<CD.TipoDino, Eq> = {
+      jinete_tirano: { m: g('#6a3a2a', '#c89a6a', '#f2c230', { f: 'bipedo', w: 40, h: 34, largo: 18, alto: 11, patas: 10, cab: 9, hocico: 6, cuello: 4, cola: 16, r: ['dientes', 'cresta'] }), metal: '#6a707c', tela: '#8a1a1a', trim: '#e0b040', casco: 'cuernos', barda: 'placas', arma: 'hacha', extra: 'puas' },
+      flanqueador: { m: g('#5a6a8a', '#c8d0e0', '#e0402a', { f: 'bipedo', w: 26, h: 22, largo: 10, alto: 6, patas: 8, cab: 5, hocico: 4, cuello: 3, cola: 12, r: ['cresta', 'cola-larga', 'rayas'] }), metal: '#8a92a0', tela: '#2a5a2a', trim: '#c8b070', casco: 'capucha', barda: 'cuero', arma: 'lanza', extra: 'banderin' },
+      rompedor: { m: g('#7a6a4a', '#c8b890', '#e8e0cc', { f: 'cuad', w: 40, h: 26, largo: 22, alto: 10, patas: 6, cab: 8, hocico: 3, cuello: 0, cola: 8, r: ['cuernos', 'placas'] }), metal: '#5a606c', tela: '#3a3a44', trim: '#a8b0b8', casco: 'yelmo', barda: 'placas', arma: 'hacha', extra: 'cuernos_acero' },
+      guardia_alosaurio: { m: g('#8a3a2a', '#e0b080', '#f2c230', { f: 'bipedo', w: 36, h: 32, largo: 16, alto: 10, patas: 10, cab: 8, hocico: 5, cuello: 4, cola: 14, r: ['dientes', 'cresta', 'rayas'] }), metal: '#e0b040', tela: '#5a1a6a', trim: '#f2d060', casco: 'corona', barda: 'oro', arma: 'estandarte' },
+      orden_cielo: { m: g('#3a7a9a', '#e8e0d0', '#e8402a', { f: 'ave', w: 36, h: 24, largo: 12, alto: 6, cab: 6, cuello: 3, patas: 3, cola: 3, r: ['vuela', 'alas-grandes', 'cresta-ave'] }), metal: '#a8b0b8', tela: '#2a4a7a', trim: '#e8e8f0', casco: 'gafas', barda: 'cuero', arma: 'lanza' },
+      lomo_polvora: { m: g('#8a7a6a', '#b8a890', '#5a4a3a', { f: 'cuad', w: 44, h: 34, largo: 22, alto: 13, patas: 12, cab: 8, hocico: 4, cuello: 3, cola: 3, r: ['orejas', 'joroba'] }), metal: '#c8902c', tela: '#6a2a1a', trim: '#f2c230', casco: 'morrion', barda: 'tela', arma: 'ninguna', extra: 'canon' },
+      montaraz_pantano: { m: g('#4a6a4a', '#b8c8a0', '#2a4a3a', { f: 'cuad', w: 34, h: 22, largo: 18, alto: 7, patas: 5, cab: 6, hocico: 9, cuello: 3, cola: 12, r: ['dientes', 'hocico-largo', 'manchas'] }), metal: '#7a7a6a', tela: '#4a5a2a', trim: '#8a9a4a', casco: 'sombrero', barda: 'camuflaje', arma: 'arpon' },
+      agente_sombra: { m: g('#3a3442', '#6a6478', '#f2e04a', { f: 'bipedo', w: 22, h: 20, largo: 8, alto: 5, patas: 7, cab: 5, hocico: 3, cuello: 3, cola: 10, r: ['ojo-grande', 'cola-larga'] }), metal: '#5a5468', tela: '#1a1620', trim: '#6a2a8a', casco: 'capucha', barda: 'sombra', arma: 'daga', extra: 'troodon' },
+      cuerpo_asedio: { m: g('#7a8a6a', '#d0d8b0', '#5a6a4a', { f: 'cuad', w: 52, h: 46, largo: 24, alto: 12, patas: 10, cab: 6, hocico: 2, cuello: 22, cola: 16, r: ['cola-larga'] }), metal: '#6a707c', tela: '#8a2a1a', trim: '#e0b040', casco: 'yelmo', barda: 'tela', arma: 'arco', extra: 'torre' },
+      desgarrador_rio: { m: g('#2a6a7a', '#c8dca0', '#d8502a', { f: 'cuad', w: 44, h: 30, largo: 26, alto: 9, patas: 6, cab: 7, hocico: 9, cuello: 3, cola: 14, r: ['vela', 'dientes', 'hocico-largo'] }), metal: '#4a6a7a', tela: '#1a3a5a', trim: '#8ad8e8', casco: 'morrion', barda: 'escamas', arma: 'arpon', extra: 'carcaj' },
     };
-    const jinete = (ctx: CanvasRenderingContext2D, x: number, y: number, cuerpo: string, yelmo: string, arma: string, grande: boolean) => {
-      R(ctx, '#2a1c14', x - 1, y, 6, 9); R(ctx, '#f0c8a0', x, y + 1, 4, 3); R(ctx, yelmo, x, y, 4, 2); R(ctx, '#2a1c14', x + 2, y + 2, 1, 1); R(ctx, cuerpo, x, y + 4, 4, 5); R(ctx, yelmo, x, y + 4, 4, 1);
-      const ax = x + 5;
-      if (arma === 'lanza') { R(ctx, '#5a3a22', ax, y - 4, 1, 13); R(ctx, '#d6dce4', ax, y - 6, 1, 2); R(ctx, '#b8322e', ax + 1, y - 4, 2, 2); }
-      else if (arma === 'hacha') { R(ctx, '#5a3a22', ax, y - 1, 1, 9); R(ctx, '#d6dce4', ax + 1, y - 2, 3, 4); }
-      else if (arma === 'arco') { R(ctx, '#7d5230', ax, y, 1, 8); R(ctx, '#e8e0cc', ax - 1, y + 1, 1, 6); }
-      else if (arma === 'daga') { R(ctx, '#d6dce4', ax, y + 3, 1, 3); R(ctx, '#1a1620', x - 2, y + 2, 2, 6); }
-      else if (arma === 'estandarte') { R(ctx, '#5a3a22', ax, y - 8, 1, 16); R(ctx, '#6a1a2a', ax + 1, y - 8, 5, 4); R(ctx, '#f2c230', ax + 2, y - 7, 2, 2); }
-      else if (arma === 'arpon') { R(ctx, '#5a3a22', ax, y - 3, 1, 12); R(ctx, '#d6dce4', ax - 1, y - 5, 3, 2); }
-      else if (arma === 'canon') { R(ctx, '#2a1c14', x - 6, y + 4, 14, 5); R(ctx, '#c8902c', x - 5, y + 5, 12, 3); R(ctx, '#3a3229', x + 7, y + 5, 3, 3); }
-      if (grande) { R(ctx, '#5a3a22', x - 8, y + 7, 18, 3); R(ctx, '#7d5230', x - 8, y + 2, 2, 6); R(ctx, '#7d5230', x + 8, y + 2, 2, 6); R(ctx, '#f0c8a0', x - 6, y + 3, 2, 2); R(ctx, '#f0c8a0', x + 5, y + 3, 2, 2); } // silla fortificada con más soldados
+    const O = '#1a120c', PIEL = '#f0c8a0', ACE = '#d6dce4', MAD = '#5a3a22';
+    /** Caja del lomo (x, y, ancho, alto) del dinosaurio, la misma cuenta que el generador (criaturas.ts). */
+    const lomo = (m: M) => {
+      const largo = m.largo ?? Math.round(m.w * 0.5), alto = m.alto ?? Math.round(m.h * 0.34), patas = m.patas ?? 3, cab = m.cab ?? 5, hoc = m.hocico ?? 2;
+      if (m.f === 'ave') { const rx = Math.round(largo / 2), ry = Math.round(alto / 2), cx = Math.round(m.w * 0.5) - 1, cy = Math.round(m.h * 0.55); return { x: cx - rx, y: cy - ry, w: rx * 2, h: ry * 2, hx: Math.min(m.w - cab - 2, cx + rx - 1), hy: cy - ry - (m.cuello ?? 1) - Math.round(cab / 2) + 2 }; }
+      const by = m.h - patas - alto, headX = m.w - cab - hoc, bx = Math.max(1, headX - largo + 2);
+      return { x: bx, y: by, w: largo, h: alto, hx: headX + 1, hy: Math.max(0, by - (m.cuello ?? 1) - cab + 3) + 2 };
+    };
+    const barda = (ctx: CanvasRenderingContext2D, e: Eq, b: { x: number; y: number; w: number; h: number }) => {
+      const x = b.x + 2, w = b.w - 4, y = b.y + 1, h = Math.max(3, Math.round(b.h * 0.75));
+      switch (e.barda) {
+        case 'tela': R(ctx, O, x - 1, y, w + 2, h + 1); R(ctx, e.tela, x, y, w, h); R(ctx, e.trim, x, y + h - 1, w, 1); for (let i = x + 1; i < x + w - 1; i += 4) R(ctx, e.trim, i, y + h, 2, 1); R(ctx, e.trim, x + (w >> 1) - 1, y + 2, 3, 3); R(ctx, e.tela, x + (w >> 1), y + 3, 1, 1); break;
+        case 'cuero': R(ctx, O, x, y, w, h); R(ctx, '#7a5030', x, y, w, h - 1); R(ctx, '#9a6a40', x, y, w, 1); R(ctx, e.tela, x + 1, y + h - 2, w - 2, 1); break;
+        case 'placas': R(ctx, O, x - 1, y - 1, w + 2, h + 2); for (let i = 0; i < w; i += 4) { R(ctx, e.metal, x + i, y, Math.min(4, w - i), h); R(ctx, tono(e.metal, 0.35), x + i, y, Math.min(4, w - i), 1); R(ctx, O, x + i, y, 1, h); R(ctx, tono(e.metal, 0.5), x + i + 2, y + 2, 1, 1); } R(ctx, e.tela, x, y + h - 1, w, 1); break;
+        case 'oro': R(ctx, O, x - 1, y - 1, w + 2, h + 2); R(ctx, e.tela, x, y, w, h); R(ctx, e.metal, x, y, w, 2); R(ctx, e.metal, x, y + h - 1, w, 1); for (let i = x + 2; i < x + w - 1; i += 4) { R(ctx, e.trim, i, y + 3, 1, 1); R(ctx, e.metal, i, y + h, 1, 2); } break;
+        case 'camuflaje': for (let i = 0; i < w; i += 2) { R(ctx, i % 4 ? '#5a7a3a' : '#3a5a2a', x + i, y - 1, 2, h); R(ctx, '#8a9a4a', x + i + 1, y - 2 - (i % 3), 1, 2); } R(ctx, '#7a6a3a', x, y + 1, w, 1); break;
+        case 'sombra': R(ctx, '#0e0a14', x, y, w, h); R(ctx, e.trim, x, y + h - 1, w, 1); R(ctx, '#2a2234', x, y, w, 1); break;
+        case 'escamas': R(ctx, O, x - 1, y - 1, w + 2, h + 2); for (let i = 0; i < w; i += 3) for (let k = 0; k < h; k += 2) { R(ctx, e.metal, x + i + (k % 4 ? 1 : 0), y + k, 3, 2); R(ctx, tono(e.metal, 0.4), x + i + (k % 4 ? 1 : 0), y + k, 2, 1); } break;
+      }
+    };
+    const jinete = (ctx: CanvasRenderingContext2D, e: Eq, sx: number, sy: number, hx: number, hy: number) => {
+      // silla con estribo y la pierna del jinete colgando por el costado
+      R(ctx, O, sx - 4, sy - 2, 10, 4); R(ctx, '#6a4424', sx - 3, sy - 1, 8, 2); R(ctx, '#9a6a40', sx - 3, sy - 1, 8, 1); R(ctx, O, sx - 4, sy - 4, 2, 3); R(ctx, '#6a4424', sx + 4, sy - 3, 2, 2);
+      R(ctx, O, sx, sy, 3, 6); R(ctx, e.tela, sx, sy, 2, 4); R(ctx, '#2a1c14', sx, sy + 4, 3, 2); R(ctx, ACE, sx - 1, sy + 5, 1, 1); // pierna y bota con estribo
+      // cuerpo, cinturón, brazo y capa
+      if (e.casco !== 'gafas') { R(ctx, O, sx - 4, sy - 9, 3, 8); R(ctx, e.tela, sx - 3, sy - 8, 2, 7); } // capa al viento
+      R(ctx, O, sx - 2, sy - 10, 7, 9); R(ctx, e.tela, sx - 1, sy - 9, 5, 7); R(ctx, e.metal, sx - 1, sy - 9, 5, 3); R(ctx, tono(e.metal, 0.4), sx - 1, sy - 9, 5, 1); R(ctx, '#3a2414', sx - 1, sy - 4, 5, 1); R(ctx, e.trim, sx + 1, sy - 4, 1, 1);
+      R(ctx, O, sx + 3, sy - 7, 3, 3); R(ctx, e.metal, sx + 3, sy - 7, 2, 2); R(ctx, PIEL, sx + 5, sy - 6, 1, 1); // brazo y mano
+      // riendas hasta la boca del dinosaurio
+      const n = Math.max(1, Math.round(Math.hypot(hx - sx - 5, hy - sy + 6)));
+      for (let i = 1; i < n; i += 1) { const t = i / n; R(ctx, '#3a2414', Math.round(sx + 5 + (hx - sx - 5) * t), Math.round(sy - 6 + (hy - sy + 6) * t + Math.sin(t * Math.PI) * 2), 1, 1); }
+      // cabeza y casco
+      const cx = sx - 1, cy = sy - 15;
+      R(ctx, O, cx - 1, cy - 1, 7, 7); R(ctx, PIEL, cx, cy, 5, 5); R(ctx, O, cx + 3, cy + 2, 1, 1);
+      switch (e.casco) {
+        case 'yelmo': R(ctx, e.metal, cx - 1, cy - 1, 7, 3); R(ctx, tono(e.metal, 0.4), cx, cy - 1, 4, 1); R(ctx, O, cx + 2, cy + 2, 3, 1); R(ctx, e.metal, cx, cy + 2, 2, 2); break;
+        case 'cuernos': R(ctx, e.metal, cx - 1, cy - 1, 7, 3); R(ctx, '#e8e0cc', cx - 2, cy - 4, 1, 4); R(ctx, '#e8e0cc', cx + 6, cy - 4, 1, 4); R(ctx, '#e8e0cc', cx - 1, cy - 4, 1, 1); R(ctx, '#e8e0cc', cx + 5, cy - 4, 1, 1); break;
+        case 'capucha': R(ctx, e.tela, cx - 1, cy - 2, 7, 4); R(ctx, e.tela, cx - 1, cy, 2, 5); R(ctx, tono(e.tela, 0.25), cx, cy - 2, 4, 1); R(ctx, '#1a1010', cx + 2, cy + 3, 3, 1); break;
+        case 'corona': R(ctx, e.metal, cx - 1, cy - 1, 7, 3); R(ctx, e.metal, cx - 1, cy - 3, 1, 2); R(ctx, e.metal, cx + 2, cy - 4, 1, 3); R(ctx, e.metal, cx + 5, cy - 3, 1, 2); R(ctx, '#c83a4a', cx + 2, cy - 1, 1, 1); R(ctx, '#f4f0e8', cx - 2, cy - 6, 2, 4); break;
+        case 'gafas': R(ctx, '#6a4424', cx - 1, cy - 1, 7, 2); R(ctx, '#7fe0ff', cx + 1, cy + 1, 2, 1); R(ctx, '#7fe0ff', cx + 4, cy + 1, 2, 1); R(ctx, O, cx + 3, cy + 1, 1, 1); R(ctx, e.trim, cx - 4, cy + 4, 4, 1); R(ctx, e.trim, cx - 6, cy + 5, 3, 1); break; // bufanda al viento
+        case 'morrion': R(ctx, e.metal, cx - 2, cy - 1, 9, 2); R(ctx, e.metal, cx, cy - 3, 5, 2); R(ctx, '#c83a2a', cx + 2, cy - 5, 1, 2); break;
+        case 'sombrero': R(ctx, '#5a4a2a', cx - 3, cy - 1, 11, 1); R(ctx, '#6a5a3a', cx, cy - 3, 5, 2); R(ctx, '#8a9a4a', cx + 5, cy - 4, 1, 3); break;
+      }
+      // arma
+      const ax = sx + 6;
+      switch (e.arma) {
+        case 'lanza': R(ctx, MAD, ax, sy - 20, 1, 20); R(ctx, ACE, ax, sy - 23, 1, 3); R(ctx, ACE, ax - 1, sy - 21, 3, 1); if (e.extra === 'banderin') { R(ctx, e.tela, ax + 1, sy - 20, 4, 2); R(ctx, e.tela, ax + 1, sy - 18, 2, 1); } break;
+        case 'hacha': R(ctx, MAD, ax, sy - 16, 1, 11); R(ctx, O, ax + 1, sy - 18, 5, 6); R(ctx, ACE, ax + 1, sy - 17, 4, 4); R(ctx, '#ffffff', ax + 4, sy - 17, 1, 4); break;
+        case 'arco': R(ctx, '#7d5230', ax, sy - 15, 1, 10); R(ctx, '#7d5230', ax - 1, sy - 16, 1, 1); R(ctx, '#7d5230', ax - 1, sy - 5, 1, 1); R(ctx, '#e8e0cc', ax - 1, sy - 15, 1, 10); break;
+        case 'daga': R(ctx, ACE, ax - 1, sy - 9, 1, 3); R(ctx, '#8a5ad8', ax - 1, sy - 6, 1, 1); break;
+        case 'estandarte': R(ctx, MAD, ax, sy - 26, 1, 26); R(ctx, e.metal, ax, sy - 27, 1, 1); R(ctx, O, ax + 1, sy - 26, 8, 7); R(ctx, e.tela, ax + 1, sy - 25, 7, 5); R(ctx, e.metal, ax + 3, sy - 24, 3, 3); R(ctx, e.tela, ax + 4, sy - 23, 1, 1); R(ctx, e.tela, ax + 1, sy - 20, 2, 2); R(ctx, e.tela, ax + 6, sy - 20, 2, 2); break;
+        case 'arpon': R(ctx, MAD, ax, sy - 19, 1, 17); R(ctx, ACE, ax - 1, sy - 21, 3, 2); R(ctx, ACE, ax - 1, sy - 19, 1, 1); R(ctx, ACE, ax + 1, sy - 19, 1, 1); R(ctx, '#e8e0cc', ax + 1, sy - 16, 1, 10); break;
+        default: break;
+      }
+    };
+    const extra = (ctx: CanvasRenderingContext2D, e: Eq, b: { x: number; y: number; w: number; h: number; hx: number; hy: number }, sx: number, sy: number) => {
+      switch (e.extra) {
+        case 'puas': for (let i = b.x + 3; i < b.x + b.w - 3; i += 3) { R(ctx, O, i, b.y - 2, 2, 2); R(ctx, ACE, i, b.y - 2, 1, 1); } R(ctx, e.metal, b.hx, b.hy - 2, 5, 2); R(ctx, ACE, b.hx + 1, b.hy - 2, 2, 1); break; // púas y testera
+        case 'cuernos_acero': R(ctx, ACE, b.hx + 4, b.hy - 3, 3, 1); R(ctx, ACE, b.hx + 6, b.hy - 4, 2, 1); R(ctx, e.metal, b.hx, b.hy - 1, 6, 3); break; // capuchones de acero y testera
+        case 'canon': { const x = sx - 9, y = b.y - 8; R(ctx, O, x - 1, y - 1, 18, 9); R(ctx, MAD, x, y + 4, 16, 3); R(ctx, '#9a6a40', x, y + 4, 16, 1); R(ctx, O, x + 6, y, 12, 4); R(ctx, e.metal, x + 7, y + 1, 10, 2); R(ctx, '#ffe08a', x + 7, y + 1, 10, 1); R(ctx, O, x + 17, y + 1, 1, 2); R(ctx, '#3a3229', x + 2, y + 6, 3, 3); R(ctx, '#3a3229', x + 11, y + 6, 3, 3); R(ctx, '#ff8a2a', x + 7, y - 1, 1, 1); break; } // cañón sobre su cureña
+        case 'torre': { const x = sx - 10, y = b.y - 12; R(ctx, O, x - 1, y - 1, 22, 13); R(ctx, MAD, x, y, 20, 11); R(ctx, '#7d5230', x, y, 20, 1); for (let i = 0; i < 20; i += 4) { R(ctx, O, x + i, y - 3, 3, 3); R(ctx, '#9a9088', x + i, y - 3, 2, 2); } for (let i = 2; i < 18; i += 5) R(ctx, O, x + i, y + 4, 1, 3); R(ctx, e.tela, x + 2, y + 8, 16, 2); R(ctx, e.trim, x + 2, y + 9, 16, 1); // torre almenada con aspilleras
+          for (const ax of [x + 3, x + 13]) { R(ctx, O, ax - 1, y - 8, 5, 6); R(ctx, PIEL, ax, y - 7, 3, 2); R(ctx, e.metal, ax, y - 8, 3, 1); R(ctx, e.tela, ax, y - 5, 3, 3); R(ctx, '#7d5230', ax + 3, y - 9, 1, 6); } // arqueros asomados
+          R(ctx, MAD, x + 19, y - 12, 1, 12); R(ctx, e.tela, x + 20, y - 12, 5, 3); break; }
+        case 'troodon': { const x = Math.max(0, b.x - 9), y = b.y + b.h + 2; R(ctx, O, x, y, 7, 4); R(ctx, '#4a4458', x + 1, y + 1, 5, 2); R(ctx, O, x + 6, y - 2, 3, 3); R(ctx, '#4a4458', x + 6, y - 1, 2, 1); R(ctx, '#f2e04a', x + 7, y - 1, 1, 1); R(ctx, O, x + 2, y + 4, 1, 2); R(ctx, O, x + 4, y + 4, 1, 2); R(ctx, O, x - 2, y + 1, 2, 1); break; } // troodonte que le acompaña
+        case 'carcaj': R(ctx, O, sx - 6, sy - 10, 3, 9); R(ctx, '#6a4424', sx - 5, sy - 9, 1, 8); R(ctx, ACE, sx - 6, sy - 12, 1, 2); R(ctx, ACE, sx - 4, sy - 13, 1, 3); break; // arpones de repuesto
+      }
     };
     for (const t of CD.ORDEN_DINO) {
-      const [m, cuerpo, yelmo, arma] = MONTURA[t], base = dosFotogramas(m);
-      spriteU[t] = base.map((b) => {
-        const { c, ctx } = lienzo(b.width + 4, b.height + 12);
-        ctx.drawImage(b, 0, 12);
-        const lomoY = 12 + b.height - (m.patas ?? 4) - (m.alto ?? 6) - 6, lomoX = Math.round(b.width * (m.f === 'bipedo' ? 0.42 : 0.4));
-        R(ctx, cuerpo, lomoX - 3, lomoY + 7, 9, 2); R(ctx, yelmo, lomoX - 3, lomoY + 8, 9, 1); // silla
-        jinete(ctx, lomoX, lomoY, cuerpo, yelmo, arma, t === 'cuerpo_asedio');
+      const e = EQ[t], base = dosFotogramas(e.m), b = lomo(e.m), ARRIBA = 30, IZQ = 6;
+      spriteU[t] = base.map((img, fr) => {
+        const { c, ctx } = lienzo(img.width + IZQ + 6, img.height + ARRIBA);
+        ctx.drawImage(img, IZQ, ARRIBA);
+        const bb = { x: b.x + IZQ, y: b.y + ARRIBA + (e.m.f === 'ave' && fr ? 1 : 0), w: b.w, h: b.h, hx: b.hx + IZQ, hy: b.hy + ARRIBA };
+        barda(ctx, e, bb);
+        const sx = Math.round(bb.x + bb.w * (e.m.f === 'cuad' ? 0.42 : 0.5)), sy = bb.y + (e.m.f === 'ave' ? 1 : 0);
+        if (e.extra === 'canon') { jinete(ctx, { ...e, arma: 'ninguna' }, sx - 7, sy, bb.hx, bb.hy); extra(ctx, e, bb, sx + 5, sy); } // el artillero detrás y el cañón delante
+        else if (e.extra === 'torre') { extra(ctx, e, bb, sx, sy); jinete(ctx, e, bb.x + bb.w + 1, sy + 1, bb.hx, bb.hy); }
+        else { jinete(ctx, e, sx, sy, bb.hx, bb.hy); extra(ctx, e, bb, sx, sy); }
         return c;
       }) as [HTMLCanvasElement, HTMLCanvasElement];
     }
