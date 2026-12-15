@@ -2,8 +2,9 @@
 // defiende de la noche, no copiados de ningún libro). Cada noche se acercan más, según los días desde la fundación.
 // Cada uno tiene su contra: luz, murallas con foso, guardias con Elixir de la verdad o un ejército de verdad.
 import { DIA_MS } from './clima';
+import { INFILTRADOS, ORDEN_INF, type TipoInf } from './infiltrados';
 
-export type TipoNoc = 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'polilla' | 'bruma';
+export type TipoNoc = 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'polilla' | 'bruma' | TipoInf;
 export interface DefNoc { nombre: string; icono: string; desc: string; contra: string; dia: number }
 export const NOCTURNOS: Record<TipoNoc, DefNoc> = {
   lamesombras: { nombre: 'Lamesombras', icono: '🌑', dia: 2, desc: 'Manchas de sombra con ojos que reptan por las calles a oscuras y roban comida de las casas.', contra: 'La luz: huyen en cuanto entran en el círculo de una farola, el castillo o una taberna.' },
@@ -13,6 +14,8 @@ export const NOCTURNOS: Record<TipoNoc, DefNoc> = {
   // v0.99.19: más monstruos (plan de 100 horas)
   polilla: { nombre: 'Polilla de brasa', icono: '🦋', dia: 8, desc: 'Polillas grandes como gatos con las alas encendidas. La luz las ATRAE: vuelan a las farolas y las queman hasta el amanecer.', contra: 'Son frágiles: torres y guardias cerca de las farolas. Cuantas más farolas, más repartidas van.' },
   bruma: { nombre: 'Bruma ciega', icono: '🌫', dia: 10, desc: 'Una niebla viva que avanza despacio. Las farolas que toca se apagan, y entonces vuelven los lamesombras.', contra: 'Los golpes la atraviesan (recibe un tercio del daño) salvo los de guardias con Ojo de lechuza.' },
+  // v0.99.68: los infiltrados (como el cambiapiel, se esconden en la ciudad): infiltrados.ts
+  ...(Object.fromEntries(ORDEN_INF.map((t) => { const d = INFILTRADOS[t]; return [t, { nombre: d.nombre, icono: d.icono, dia: d.dia, desc: `${d.entra} ${d.hace}`, contra: `${d.remedio.icono} ${d.remedio.nombre} (Cuerpo de guardia): ${d.remedio.desc}` }]; })) as Record<TipoInf, DefNoc>),
 };
 export const ORDEN_NOC = Object.keys(NOCTURNOS) as TipoNoc[];
 /** Los que no soportan la luz (huyen al entrar en ella). */
@@ -37,9 +40,10 @@ export function incursion(dia: number): Partial<Record<TipoNoc, number>> {
 }
 
 // ---------------- impostores (cambiapieles entre los colonos) ----------------
-export interface Noche { impostores: number; elixir: number; vistos: string[]; cazados: number; victimas: number; pobAyer: number; ultimaNoche: number; /** v0.99.19: dosis de cada pócima */ pocimas: Partial<Record<IdPocima, number>>; /** v0.99.26: lunas rojas superadas y esquirlas de luna ganadas */ lunas?: number; esquirlas?: number; /** v0.99.27: guardianes legendarios reclutados y tipos nocturnos abatidos */ guardianes?: string[]; abatidos?: string[] }
+export interface Noche { impostores: number; elixir: number; vistos: string[]; cazados: number; victimas: number; pobAyer: number; ultimaNoche: number; /** v0.99.19: dosis de cada pócima */ pocimas: Partial<Record<IdPocima, number>>; /** v0.99.26: lunas rojas superadas y esquirlas de luna ganadas */ lunas?: number; esquirlas?: number; /** v0.99.27: guardianes legendarios reclutados y tipos nocturnos abatidos */ guardianes?: string[]; abatidos?: string[];
+  /** v0.99.68: infiltrados escondidos y dosis de sus remedios */ inf?: Partial<Record<TipoInf, number>>; rem?: Partial<Record<TipoInf, number>> }
 export const nuevaNoche = (): Noche => ({ impostores: 0, elixir: 0, vistos: [], cazados: 0, victimas: 0, pobAyer: 0, ultimaNoche: 0, pocimas: {} });
-export const normalizar = (n?: Partial<Noche> | null): Noche => ({ ...nuevaNoche(), ...(n ?? {}), pocimas: { ...(n?.pocimas ?? {}) } });
+export const normalizar = (n?: Partial<Noche> | null): Noche => ({ ...nuevaNoche(), ...(n ?? {}), pocimas: { ...(n?.pocimas ?? {}) }, inf: { ...(n?.inf ?? {}) }, rem: { ...(n?.rem ?? {}) } });
 
 // ---------------- v0.99.19: pócimas de los guardias (cada una contra un monstruo) ----------------
 export type IdPocima = 'lechuza' | 'toro' | 'sabueso';

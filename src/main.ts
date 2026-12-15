@@ -31,6 +31,7 @@ import * as OFR from './juego/ofrendas';
 import * as RG from './juego/registro';
 import * as ARM from './juego/armeria';
 import * as FU from './juego/fusiones';
+import * as IF from './juego/infiltrados';
 import * as ARD from './juego/armada';
 import * as AR2 from './juego/arsenalRey';
 import { iconoPieza } from './render/arsenalRey';
@@ -2489,6 +2490,24 @@ function cicloNoche(dt: number) {
     if (r.victimas) {
       eco.poblacion = Math.max(0, eco.poblacion - r.victimas); verNoc('cambiapiel');
       avisar(`🩸 Esta noche desaparece${r.victimas > 1 ? 'n' : ''} ${r.victimas} vecino${r.victimas > 1 ? 's' : ''}… Hay un cambiapiel entre los colonos. ${guardias ? (n.elixir > 0 ? '' : 'Prepara Elixir de la verdad en el Cuerpo de guardia.') : 'Construye un Cuerpo de guardia y prepara Elixir de la verdad.'}`, 'mal');
+    }
+    // v0.99.68: los infiltrados (mimocofre, sosias, carcoma, ahogapozos, usurpador)
+    {
+      const has = (t: string) => eco.edificios.some((b) => b.tipo === t && b.obra <= 0);
+      const ri = IF.nocheInfiltrados(n, dia, { mercado: has('mercado'), aserradero: has('aserradero'), guardias }, Math.random);
+      if (ri.remedios.length) avisar(`💂 Tus guardias usan ${ri.remedios.map((t) => `${IF.INFILTRADOS[t].remedio.icono} ${IF.INFILTRADOS[t].remedio.nombre}`).join(' y ')}.`, 'bien');
+      for (const t of ri.fuera) {
+        const b = eco.edificios[Math.floor(Math.random() * eco.edificios.length)] ?? { x: c.x, y: c.y + 3 };
+        estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'horda', horda: true, nocturno: true, x: b.x + 1, y: b.y + 2.5, vida: C.DEFU[t].vida, cd: 0, flip: false, paso: 0, golpe: 0 } as C.Unidad);
+        verNoc(t);
+      }
+      if (ri.fuera.length) avisar(`🔎 ¡Desenmascarado${ri.fuera.length > 1 ? 's' : ''}: ${ri.fuera.map((t) => `${IF.INFILTRADOS[t].icono} ${IF.INFILTRADOS[t].nombre}`).join(', ')}! Sale a pelear: ¡a por él!`, 'bien');
+      const d = IF.dano(ri.escondidos, eco.rec);
+      eco.rec.oro -= d.oro; eco.rec.madera -= d.madera; eco.rec.comida -= d.comida;
+      if (d.vecinos) eco.poblacion = Math.max(0, eco.poblacion - d.vecinos);
+      for (let i = 0; i < d.guardias; i++) { const g = estado.mil.unidades.find((u) => u.tipo === 'guardia' && u.vida > 0); if (g) g.vida = 0; }
+      for (const [t, k] of Object.entries(d.extra) as [NC.TipoNoc, number][]) inc[t] = (inc[t] ?? 0) + k;
+      for (const t of Object.keys(ri.escondidos) as IF.TipoInf[]) { verNoc(t); avisar(`${IF.INFILTRADOS[t].icono} ${IF.INFILTRADOS[t].pista} (Hay un ${IF.INFILTRADOS[t].nombre.toLowerCase()} escondido: prepara ${IF.INFILTRADOS[t].remedio.icono} ${IF.INFILTRADOS[t].remedio.nombre} en el Cuerpo de guardia.)`, 'mal'); }
     }
     // la incursión de esta noche
     const lista = Object.entries(inc) as [NC.TipoNoc, number][];
@@ -5330,7 +5349,7 @@ function pintarPanel() {
       if (d.almacen) cuerpo += `<div class="dato">Almacena <b>+${d.almacen * b.nivel}</b> de cada recurso</div>`;
       if (b.vial !== undefined) cuerpo += `<div class="dato">Caminos <b style="color:${b.vial >= K.BONO_CONECTADO ? '#9fdc7a' : b.vial >= 1 ? '#ffcf9a' : '#ff8a70'}">${b.vial === K.CASTIGO_AISLADO ? 'sin calle al castillo (−50 %)' : b.vial >= K.BONO_CONECTADO ? 'conectado (+25 %)' : `atascado (${Math.round((b.vial - 1) * 100)} %)`}</b></div>`;
       { const me = ME.textoMejoraEra(b.tipo, E.eraDe(eco)); if (me) cuerpo += `<div class="dato">⚙ <b>${esc(me)}</b> <small>(mejora al subir de era)</small></div>`; }
-      if (b.tipo === 'cuerpo_guardia') cuerpo += `<div class="dato">💂 ${estado.mil.unidades.filter((u) => u.guardiaDe === b.id && u.vida > 0).length}/${guardiasDe(b)} guardias · 🧪 elixir: <b>${estado.noche.elixir}</b> dosis · día ${diaReino()}</div><div class="fila"><button class="primario" data-acc="elixir">🧪 Preparar Elixir de la verdad (${costeHtml(NC.COSTE_ELIXIR)}) → ${NC.DOSIS_ELIXIR} dosis</button></div><p class="sub">Con elixir, tus guardias desenmascaran a los cambiapieles (${Math.round(NC.probCaza(estado.mil.unidades.filter((u) => u.tipo === 'guardia' && u.vida > 0).length) * 100)} % cada noche). Bestiario: ⇧Y.</p><div class="fila">${NC.ORDEN_POCIMAS.map((p) => { const d = NC.POCIMAS[p]; return `<button data-acc="pocima" data-v="${p}" title="${esc(d.desc)}">${d.icono} ${d.nombre} (${costeHtml(d.coste)}) · tienes ${estado.noche.pocimas[p] ?? 0}</button>`; }).join('')}</div><p class="sub">Pócimas (${NC.DOSIS_POCIMA} dosis): la beben solas las noches en que viene su monstruo. 🦉 contra la Bruma ciega · 🐂 contra el Acechador · 🐕 contra los cambiapieles.</p>`;
+      if (b.tipo === 'cuerpo_guardia') cuerpo += `<div class="dato">💂 ${estado.mil.unidades.filter((u) => u.guardiaDe === b.id && u.vida > 0).length}/${guardiasDe(b)} guardias · 🧪 elixir: <b>${estado.noche.elixir}</b> dosis · día ${diaReino()}</div><div class="fila"><button class="primario" data-acc="elixir">🧪 Preparar Elixir de la verdad (${costeHtml(NC.COSTE_ELIXIR)}) → ${NC.DOSIS_ELIXIR} dosis</button></div><p class="sub">Con elixir, tus guardias desenmascaran a los cambiapieles (${Math.round(NC.probCaza(estado.mil.unidades.filter((u) => u.tipo === 'guardia' && u.vida > 0).length) * 100)} % cada noche). Bestiario: ⇧Y.</p><div class="fila">${NC.ORDEN_POCIMAS.map((p) => { const d = NC.POCIMAS[p]; return `<button data-acc="pocima" data-v="${p}" title="${esc(d.desc)}">${d.icono} ${d.nombre} (${costeHtml(d.coste)}) · tienes ${estado.noche.pocimas[p] ?? 0}</button>`; }).join('')}</div><div class="fila">${IF.ORDEN_INF.map((t) => { const d = IF.INFILTRADOS[t]; return `<button data-acc="remedio" data-v="${t}" title="${esc(`Contra el ${d.nombre}: ${d.remedio.desc}`)}">${d.remedio.icono} ${d.remedio.nombre} (${costeHtml(d.remedio.coste)}) · tienes ${estado.noche.rem?.[t] ?? 0}</button>`; }).join('')}</div><p class="sub">Remedios contra los INFILTRADOS (${IF.DOSIS_REMEDIO} noches): 🧂 mimocofre · 🗝 sosias · 🔥 carcoma · ⛲ ahogapozos · 🪩 usurpador. Pócimas (${NC.DOSIS_POCIMA} dosis): la beben solas las noches en que viene su monstruo. 🦉 contra la Bruma ciega · 🐂 contra el Acechador · 🐕 contra los cambiapieles.</p>`;
       if (b.tipo === 'farola' || b.tipo === 'casa') cuerpo += `<div class="dato">${LU.textoLuces(eco)}${b.tipo === 'casa' ? (LU.iluminado(lucesCiudad().l, b.x + 1, b.y + 1) ? ' · <b>esta casa tiene luz</b>' : ' · <b>esta casa está a oscuras</b>: pon una farola cerca') : ''}</div>`; // v0.99.11
       if (d.trabajadores && b.asig !== undefined) cuerpo += `<div class="dato">Trabajadores <button data-acc="trab-" ${b.asig ? '' : 'disabled'}>−</button> <b style="color:${b.asig >= E.puestos(b) ? '#9fdc7a' : '#ffcf9a'}">${b.asig} / ${E.puestos(b)}</b> <button data-acc="trab+" ${b.asig < E.puestos(b) && E.libres(eco) ? '' : 'disabled'}>+</button> <small>(${E.libres(eco)} libres)</small></div>${d.produce && E.logistica(eco, c, b) < 1 ? `<div class="dato" style="color:#ff8a70">📦 Lejos del almacén: los porteadores rinden ${Math.round(E.logistica(eco, c, b) * 100)}%. Construye un almacén cerca o une con caminos.</div>` : ''}`;
       else if (d.trabajadores) cuerpo += `<div class="dato">Trabajadores <b>${E.puestos(b)}</b></div>`;
@@ -5414,6 +5433,7 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'expedicion': { lanzarExpedicion(el.dataset.clave!); break; }
     case 'elixir': { prepararElixir(); firmaPanel = ''; break; }
     case 'pocima': { prepararPocima(el.dataset.v as NC.IdPocima); firmaPanel = ''; break; }
+    case 'remedio': { const t = el.dataset.v as IF.TipoInf, d = IF.INFILTRADOS[t]; if (!d) break; if (!E.pagar(estado.eco, d.remedio.coste)) { avisar(`No tienes recursos para ${d.remedio.nombre}.`, 'mal'); break; } IF.prepararRemedio(estado.noche, t); A.sonar('construir'); avisar(`${d.remedio.icono} ${d.remedio.nombre}: ${IF.DOSIS_REMEDIO} noches de protección contra el ${d.nombre.toLowerCase()}.`, 'bien'); guardar(); firmaPanel = ''; break; }
     case 'arsenal': { forjarArsenal(el.dataset.v ?? ''); firmaPanel = ''; break; } // v0.99.21
     case 'guarnicion': { if (b) moverTropas(b.id, +el.dataset.n!); break; }
     case 'tren': { if (b) viajarEnTren(b, +el.dataset.x!, +el.dataset.y!, el.dataset.n ?? '?'); break; }

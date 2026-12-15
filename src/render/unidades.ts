@@ -147,7 +147,28 @@ export function crearUnidades() {
   const bruma = (() => { const { c, ctx } = lienzo(24, 16);
     for (const [x, y, rx, ry, col] of [[12, 10, 12, 6, 'rgba(150,160,170,0.55)'], [8, 7, 7, 5, 'rgba(180,188,196,0.6)'], [16, 7, 7, 5, 'rgba(180,188,196,0.6)'], [12, 5, 6, 4, 'rgba(210,214,220,0.65)']] as [number, number, number, number, string][]) { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); }
     R(ctx, '#1a1c24', 9, 6, 2, 2); R(ctx, '#1a1c24', 14, 6, 2, 2); R(ctx, '#9ae0ff', 9, 6, 1, 1); R(ctx, '#9ae0ff', 14, 6, 1, 1); return c; })();
-  for (const [t, sp] of [['lamesombras', lamesombras], ['trepatejados', trepatejados], ['cambiapiel', cambiapiel], ['acechador', acechador], ['guardia', guardia], ['polilla', polillaB], ['bruma', bruma]] as [TipoU, HTMLCanvasElement][]) spriteU[t] = [sp, subir(sp)];
+  // v0.99.68: infiltrados desenmascarados
+  const mimocofre = (() => { const { c, ctx } = lienzo(16, 14);
+    R(ctx, '#2a1a0e', 1, 2, 14, 11); R(ctx, '#7a4a22', 2, 3, 12, 3); R(ctx, '#6a3a1a', 2, 9, 12, 3); R(ctx, '#c8902c', 2, 5, 12, 1); R(ctx, '#c8902c', 7, 9, 2, 2); // tapa y caja con herrajes
+    R(ctx, '#5a0e14', 2, 6, 12, 3); R(ctx, '#e04a5a', 5, 7, 6, 2); // boca abierta con lengua
+    for (const x of [2, 4, 6, 8, 10, 12]) { R(ctx, '#f0ead8', x, 6, 1, 1); R(ctx, '#f0ead8', x + 1, 8, 1, 1); } // dientes
+    R(ctx, '#ffe04a', 4, 3, 1, 1); R(ctx, '#ffe04a', 11, 3, 1, 1); R(ctx, '#2a1a0e', 3, 13, 2, 1); R(ctx, '#2a1a0e', 11, 13, 2, 1); return c; })();
+  const sosias = conArma(arte(SOLDADO, { ...P_BASE, H: '#2a3a5a', h: '#4a5a8a', C: '#3a2a4a', c: '#2a1a3a' }), (ctx) => { R(ctx, '#c8d8e8', 4, 1, 3, 3); R(ctx, '#ffffff', 5, 1, 1, 1); R(ctx, '#2a2a3a', 5, 2, 2, 1); R(ctx, '#8a9aaa', 4, 3, 1, 1); R(ctx, '#d8e0f0', 12, 3, 1, 8); R(ctx, '#ffffff', 12, 3, 1, 2); });
+  const carcoma = (() => { const { c, ctx } = lienzo(14, 10);
+    R(ctx, '#3a2414', 2, 3, 10, 5); R(ctx, '#6a4424', 3, 3, 8, 3); for (const x of [3, 6, 9]) R(ctx, '#2a180c', x, 4, 1, 2); // corteza
+    R(ctx, '#3a2414', 11, 2, 3, 4); R(ctx, '#c8e04a', 12, 3, 1, 1); R(ctx, '#e8d8b0', 13, 5, 1, 1);
+    for (const x of [2, 5, 8, 11]) { R(ctx, '#2a180c', x, 8, 1, 2); } R(ctx, '#8aa83a', 4, 2, 1, 1); R(ctx, '#8aa83a', 8, 2, 1, 1); return c; })();
+  const ahogapozos = (() => { const { c, ctx } = lienzo(12, 16);
+    ctx.fillStyle = 'rgba(70,140,170,0.85)'; ctx.beginPath(); ctx.ellipse(6, 9, 5, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(140,210,230,0.7)'; ctx.beginPath(); ctx.ellipse(5, 6, 3, 3, 0, 0, Math.PI * 2); ctx.fill();
+    R(ctx, '#0e2a3a', 3, 5, 2, 2); R(ctx, '#0e2a3a', 7, 5, 2, 2); R(ctx, '#d8fff0', 3, 5, 1, 1); R(ctx, '#d8fff0', 7, 5, 1, 1); R(ctx, '#0e2a3a', 4, 9, 4, 1);
+    R(ctx, '#5ab0c8', 0, 8, 2, 4); R(ctx, '#5ab0c8', 10, 8, 2, 4); R(ctx, '#8ad83a', 2, 13, 1, 1); R(ctx, '#8ad83a', 8, 12, 1, 1); R(ctx, '#3a7a9a', 2, 15, 8, 1); return c; })();
+  const usurpador = (() => { const { c, ctx } = lienzo(14, 20);
+    R(ctx, '#f2c230', 4, 0, 6, 2); R(ctx, '#f2c230', 4, 0, 1, 3); R(ctx, '#f2c230', 9, 0, 1, 3); R(ctx, '#f2c230', 6, 0, 2, 1); // corona robada
+    R(ctx, '#1a1020', 4, 2, 6, 5); R(ctx, '#3a2a4a', 5, 3, 4, 3); R(ctx, '#ff3a6a', 5, 4, 1, 1); R(ctx, '#ff3a6a', 8, 4, 1, 1);
+    R(ctx, '#4a0e2a', 1, 7, 12, 11); R(ctx, '#7a1a3a', 3, 7, 8, 10); R(ctx, '#2a1020', 6, 7, 2, 11); R(ctx, '#f2c230', 3, 8, 8, 1); // capa
+    R(ctx, '#f2c230', 0, 13, 2, 2); R(ctx, '#f2c230', 12, 13, 2, 2); R(ctx, '#1a1020', 4, 18, 2, 2); R(ctx, '#1a1020', 8, 18, 2, 2); return c; })();
+  for (const [t, sp] of [['lamesombras', lamesombras], ['trepatejados', trepatejados], ['cambiapiel', cambiapiel], ['acechador', acechador], ['guardia', guardia], ['polilla', polillaB], ['bruma', bruma], ['mimocofre', mimocofre], ['sosias', sosias], ['carcoma', carcoma], ['ahogapozos', ahogapozos], ['usurpador', usurpador]] as [TipoU, HTMLCanvasElement][]) spriteU[t] = [sp, subir(sp)];
   // v0.99.38: acechador y trepatejados con el generador (patas que se mueven, ojos que brillan)
   spriteU.acechador = dosFotogramas({ f: 'cuad', w: 30, h: 16, c1: '#34442a', c2: '#6a7a4a', c3: '#c8d070', largo: 16, alto: 6, patas: 3, cab: 5, hocico: 5, cuello: 0, cola: 10, r: ['placas', 'dientes', 'ojo-grande', 'cola-larga'] });
   spriteU.trepatejados = dosFotogramas({ f: 'cuad', w: 20, h: 13, c1: '#1c1a22', c2: '#3a3446', c3: '#ff3a2a', largo: 10, alto: 4, patas: 3, cab: 4, hocico: 2, cuello: 0, cola: 8, r: ['orejas', 'ojo-grande', 'cola-curva', 'pelaje'] });
