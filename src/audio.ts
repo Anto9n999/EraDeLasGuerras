@@ -317,3 +317,65 @@ export function arma(s: SonidoArma, acierta: boolean, critico = false) {
   if (acierta && s !== 'pesado' && s !== 'disparo') tono(t + 0.03, 0.08, v * 0.3, 'square', 260, 120); // el impacto
   if (critico) tono(t + 0.05, 0.18, v * 0.4, 'sawtooth', 880, 1760);
 }
+
+// ---------------- v0.99.77: sonido por FAMILIA de arma y TIMBRE de material (sonidosArmas.ts) ----------------
+/** Resonancia metálica: dos parciales inarmónicos que se apagan (el «cantar» del acero). */
+function campana(t0: number, f: number, dur: number, vol: number) {
+  tono(t0, dur, vol, 'sine', f, f * 0.995);
+  tono(t0, dur * 0.6, vol * 0.5, 'sine', f * 2.76, f * 2.74);
+  tono(t0, dur * 0.35, vol * 0.25, 'sine', f * 5.4, f * 5.38);
+}
+const ultimaFam = new Map<string, number>();
+/**
+ * Golpe de un arma de la familia `fam` con el timbre de su material. `vol` 0-1 (los enemigos lejanos suenan menos).
+ * Silbido del aire al blandirla + el sonido propio de la familia + el impacto (que resuena según el material) si acierta.
+ */
+export function armaFamilia(fam: import('./juego/sonidosArmas').FamiliaSonido, tim: import('./juego/sonidosArmas').Timbre, acierta: boolean, critico = false, vol = 1) {
+  if (!ac || !salida || opciones.efectos <= 0 || vol <= 0.02) return;
+  const ahora = performance.now();
+  if (ahora - (ultimaFam.get(fam) ?? 0) < 45) return;
+  ultimaFam.set(fam, ahora);
+  const t = ac.currentTime, v = 0.5 * opciones.efectos * vol, a = tim.agudo, cu = tim.cuerpo;
+  const zas = (dur: number, f0: number, f1: number, k = 0.5) => ruido(t, dur, v * k, 'bandpass', f0 * a, f1 * a);
+  let impacto = 0.03; // cuándo llega el golpe
+  switch (fam) {
+    case 'espada': zas(0.14, 2400, 800); break;
+    case 'mandoble': zas(0.26, 1500, 380, 0.65); impacto = 0.09; break;
+    case 'fina': zas(0.1, 6200, 2600, 0.45); break;
+    case 'curva': zas(0.18, 3600, 1200, 0.55); ruido(t + 0.06, 0.06, v * 0.25, 'highpass', 5000 * a, 9000); break;
+    case 'daga': zas(0.07, 4200, 2400, 0.4); impacto = 0.02; break;
+    case 'hacha': zas(0.2, 1200, 300, 0.6); impacto = 0.07; break;
+    case 'maza': zas(0.22, 800, 160, 0.6); impacto = 0.08; break;
+    case 'martillo': zas(0.3, 600, 100, 0.7); impacto = 0.12; break;
+    case 'vapor': ruido(t, 0.28, v * 0.5, 'highpass', 3000, 6000); tono(t, 0.12, v * 0.3, 'sawtooth', 90, 60); for (let i = 0; i < 3; i++) tono(t + i * 0.04, 0.04, v * 0.2, 'square', 1400 + i * 200, 900); impacto = 0.1; break;
+    case 'asta': zas(0.12, 2000, 3600, 0.45); impacto = 0.05; break;
+    case 'guadana': zas(0.32, 1800, 5200, 0.5); impacto = 0.12; break;
+    case 'cadena': for (let i = 0; i < 5; i++) tono(t + i * 0.03, 0.045, v * 0.22, 'square', (2200 + i * 260) * a, 1700 * a); impacto = 0.14; break;
+    case 'baston': zas(0.16, 1100, 500, 0.45); impacto = 0.05; break;
+    case 'arco': tono(t, 0.2, v * 0.45, 'triangle', 210 * a, 130 * a); ruido(t + 0.02, 0.14, v * 0.3, 'highpass', 3000, 7000); impacto = 0.16; break;
+    case 'ballesta': ruido(t, 0.04, v * 0.8, 'highpass', 2500, 6000); tono(t, 0.1, v * 0.4, 'square', 160, 90); ruido(t + 0.03, 0.1, v * 0.3, 'highpass', 4000, 8000); impacto = 0.12; break;
+    case 'polvora': ruido(t, 0.4, v * 0.95, 'lowpass', 3200, 180); tono(t, 0.14, v * 0.55, 'square', 170, 55); ruido(t + 0.12, 0.3, v * 0.2, 'lowpass', 900, 200); impacto = 0.18; break;
+    case 'canon': ruido(t, 0.6, v * 1.1, 'lowpass', 1800, 60); tono(t, 0.35, v * 0.8, 'sine', 90, 30); ruido(t, 0.5, v * 0.35, 'highpass', 2500, 5000); impacto = 0.25; break;
+    case 'arpon': ruido(t, 0.18, v * 0.5, 'highpass', 2500, 5500); for (let i = 0; i < 6; i++) tono(t + 0.05 + i * 0.025, 0.03, v * 0.15, 'square', 1800, 1400); impacto = 0.2; break;
+    case 'fuego': ruido(t, 0.5, v * 0.65, 'bandpass', 600, 1800); ruido(t, 0.4, v * 0.25, 'highpass', 5000, 3000); impacto = 0.1; break;
+    case 'tesla': tono(t, 0.18, v * 0.35, 'sawtooth', 2000 * a, 260); ruido(t, 0.16, v * 0.45, 'highpass', 4000, 9000); for (let i = 0; i < 3; i++) ruido(t + 0.03 + i * 0.04, 0.02, v * 0.5, 'highpass', 6000, 8000); break;
+    case 'vara': tono(t, 0.3, v * 0.3, 'sine', 520 * a, 1040 * a); tono(t, 0.3, v * 0.18, 'triangle', 780 * a, 1560 * a); ruido(t, 0.2, v * 0.15, 'bandpass', 3000, 6000); impacto = 0.14; break;
+    case 'arrojadiza': for (let i = 0; i < 3; i++) ruido(t + i * 0.06, 0.07, v * 0.3, 'bandpass', 1400 * a, 2400 * a); impacto = 0.2; break;
+    case 'abanico': for (let i = 0; i < 4; i++) ruido(t + i * 0.025, 0.06, v * 0.25, 'bandpass', 2800 * a, 1600 * a); break;
+  }
+  if (acierta) {
+    const ti = t + impacto, golpeGrave = 80 + (1 - cu) * 140;
+    ruido(ti, 0.08 + cu * 0.1, v * (0.35 + cu * 0.4), 'lowpass', 1800 - cu * 900, 120); // el choque
+    if (cu > 0.55 || fam === 'maza' || fam === 'martillo') tono(ti, 0.18, v * 0.5 * cu, 'sine', golpeGrave, 40);
+    if (tim.metal > 0.15 && fam !== 'fuego' && fam !== 'polvora' && fam !== 'canon') campana(ti, 620 * a * (fam === 'fina' || fam === 'daga' ? 1.6 : fam === 'martillo' || fam === 'maza' ? 0.6 : 1), 0.15 + tim.metal * 0.45, v * 0.22 * tim.metal);
+    if (tim.metal <= 0.15) ruido(ti, 0.06, v * 0.35, 'bandpass', 900 * a, 500 * a); // hueso, colmillo: seco
+  }
+  switch (tim.extra) {
+    case 'cristal': for (let i = 0; i < 3; i++) tono(t + impacto + i * 0.05, 0.12, v * 0.12, 'sine', [2093, 2637, 3136][i] * (a / 1.4), [2093, 2637, 3136][i] * (a / 1.4)); break;
+    case 'eter': tono(t, 0.35, v * 0.12, 'sine', 880, 1320); tono(t + 0.02, 0.35, v * 0.1, 'sine', 1110, 1660); break;
+    case 'brasa': for (let i = 0; i < 4; i++) ruido(t + impacto + i * 0.04 + Math.random() * 0.02, 0.02, v * 0.3, 'highpass', 5000, 7000); break;
+    case 'veneno': ruido(t + impacto, 0.2, v * 0.15, 'bandpass', 400, 900); break;
+    case 'hielo': tono(t + impacto, 0.2, v * 0.12, 'triangle', 2400, 3200); break;
+  }
+  if (critico) { tono(t + impacto + 0.02, 0.2, v * 0.4, 'sawtooth', 880, 1760); campana(t + impacto + 0.02, 1320, 0.4, v * 0.18); }
+}

@@ -1,5 +1,6 @@
 import * as RQ from './render/reyEquipo';
 import * as AE from './juego/armasEnemigas';
+import * as SA from './juego/sonidosArmas';
 import * as M from './mundo/mundo';
 import * as PA from './juego/parcelas';
 import * as GN from './juego/ganado';
@@ -3860,7 +3861,7 @@ function atacarRey(hacia?: [number, number] | null) {
   if (n0 < 0) return; // recargando
   const ang = estado.mil.rey.angulo ?? 0, n = n0 + (!g || g.forma !== 'disparo' ? espadazoFauna(Math.cos(ang), Math.sin(ang)) : 0); // v0.97: también caza
   armaRey = 'espada'; golpeVisto = g ?? null; colorGolpe = pz ? AR2.colorMat(pz.material).luz : '';
-  if (g) { A.arma(g.sonido, n > 0, C.criticos > 0); if (C.criticos) JG.flotar(r.x, r.y - 2, '¡CRÍTICO!', '#ffd040'); if (n && g.forma !== 'disparo') A.sonar('golpe', 0.5); }
+  if (pz) { A.armaFamilia(SA.familia(pz.tipo), SA.timbre(pz.material), n > 0, C.criticos > 0); if (C.criticos) JG.flotar(r.x, r.y - 2, '¡CRÍTICO!', '#ffd040'); } // v0.99.77: cada arma y material suena a lo suyo
   else A.sonar(n ? 'golpe' : 'clic', n ? 0.9 : 0.5);
   if (n) jugoCombate(antesJ, estado.mil.rey.vida, true);
 }
@@ -7167,7 +7168,9 @@ function actualizarCombate(dt: number) {
       if (!s.desde) continue;
       const [x, y] = aPantalla(cam, s.desde.x, s.desde.y);
       if (x < -50 || y < -50 || x > cam.W + 50 || y > cam.H + 50) continue;
-      A.sonar('golpe', cam.s >= 5 ? 0.9 : 0.35, 110);
+      const pzE = s.arma ? AR2.PIEZA_REY[s.arma] : undefined; // v0.99.77: el arma del caudillo o del jefe suena a la suya
+      if (pzE) A.armaFamilia(SA.familia(pzE.tipo), SA.timbre(pzE.material), true, false, Math.max(0, 0.7 - Math.hypot(s.desde.x - estado.rey.x, s.desde.y - estado.rey.y) / 40));
+      else A.sonar('golpe', cam.s >= 5 ? 0.9 : 0.35, 110);
       continue;
     }
     if (s.tipo === 'captura') {
