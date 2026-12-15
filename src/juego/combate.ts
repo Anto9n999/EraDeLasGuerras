@@ -7,6 +7,7 @@ import { factorSuministro } from './suministros';
 import { azar, T, esVado, ALCANCE_MESETA, ANCHO_VIEJO } from '../mundo/mundo';
 import * as AS2 from './arsenal';
 import * as LE2 from './legendarios';
+import * as BE from './barcosEnemigos';
 import type { Coste, Recurso } from './economia';
 import * as B from './bestias';
 import * as HO from './hordas';
@@ -18,6 +19,7 @@ import type { Especie, Nido } from './bestias';
 export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' | 'raptor' | 'jefe' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo'
   | 'espadachin' | 'ballestero' | 'ariete' | 'granadero' | 'anquilosaurio' | 'catapulta' | 'artilleria' | 'mecha' | 'jinete_wyvern' | 'ornitoptero' | 'coche_blindado' | 'submarino' | 'fortaleza' | 'mosquetero' | 'automata' | 'fusilero' | 'tanque' | 'dirigible' | 'dragon' | 'tanque_ligero' | 'tanque_pesado' | 'obus' | 'lanzallamas_vapor' | 'globo_bombas' | 'zepelin_cazador' | 'zepelin_bombardero' | 'acorazado_celeste'
   | 'patrulla' | 'corbeta' | 'transporte' | 'fragata_guerra' | 'crucero' | 'portazepelines' | 'acorazado' | 'leviatan_eter'
+  | import('./barcosEnemigos').TipoBarcoEnemigo // v0.99.62: 50 piratas de la Z2 y 10 navíos de la Z3
   | 'bruto' | 'chaman' | 'varano' | 'wyvern' | 'pirata' | 'dragon_ancestral' | 'kraken' | 'leviatan' | 'heroe_general' | 'heroe_domadora' | 'heroe_inventor'
   | 'trex' | 'estegosaurio' | 'braquiosaurio' | 'espinosaurio' | 'camaleon' | 'varano_gigante' | 'wyvern_cresta' | 'dragon_fuego' | 'dragon_hielo'
   | 'dragon_marino' | 'dragon_tormenta' | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera' | 'llama_llamas'
@@ -178,6 +180,7 @@ export const DEFU: Record<TipoU, DefU> = {
   aeronave_saurio: { nombre: 'Aeronave saurio', desc: 'Transporte de vapor con seis guerreros dentro. Derríbala con torres y tiradores antes de que aterrice.', vida: 180, ataque: 0, alcance: 0, vel: 2.9, cd: 9, vuela: true, era: 3 },
   ...AS2.TROPAS_NUEVAS, // v0.99.21
   ...LE2.GUARDIANES, // v0.99.27
+  ...BE.defusEnemigos(), // v0.99.62
 };
 export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'arquero', 'lagarto_explorador', 'jinete', 'caballeria_raptor', 'triceratops_carga', 'ingeniero', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter', ...AS2.ORDEN_NUEVAS];
 /** Enemigos posibles en una horda según la era del jugador (se van sumando). */

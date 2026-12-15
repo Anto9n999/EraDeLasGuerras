@@ -1,5 +1,6 @@
 // Pixel art de tropas, saurios y campamentos.
 import { crearMaquinas } from './maquinas';
+import { crearBarcosEnemigos } from './barcosEnemigos';
 import { arte, lienzo } from './sprites';
 import type { TipoU } from '../juego/combate';
 import { ESPECIES_NUEVAS } from '../juego/bestias';
@@ -626,6 +627,7 @@ export function crearUnidades() {
   crearTropasNuevas();
   crearBestias();
   Object.assign(spriteU, crearMaquinas()); // v0.99.58: máquinas de guerra rehechas y dirigibles de guerra nuevos
+  Object.assign(spriteU, crearBarcosEnemigos()); // v0.99.62: 50 piratas de la Z2 y 10 navíos de la Z3
 }
 
 // ---------------- v0.99.21: tropas nuevas (arsenal.ts) ----------------

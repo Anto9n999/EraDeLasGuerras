@@ -29,6 +29,7 @@ import * as OFR from './juego/ofrendas';
 import * as RG from './juego/registro';
 import * as ARM from './juego/armeria';
 import * as ARD from './juego/armada';
+import * as BE from './juego/barcosEnemigos';
 import * as MUE from './render/muelles';
 import * as RR from './juego/recetario';
 import * as IM from './juego/imperios';
@@ -2664,7 +2665,15 @@ function islasHtml() {
   const tipos: [M.TipoIsla, string][] = [['fortaleza', '🏰 Bastiones'], ['mazmorra', '💀 Criptas'], ['pirata', '☠ Guaridas piratas'], ['santuario', '🗿 Santuarios'], ['salvaje', '🦀 Islas salvajes'], ['virgen', '🌴 Islas vírgenes']];
   return `<h3 style="margin:12px 0 4px">🏝 Mar del Poniente</h3><div class="dato">Al oeste del mundo, más allá del mar bravo (hace falta «Casco de vapor»). Islas vistas: <b>${e.vistas.length}/${todas.length}</b> · conquistadas: <b>${e.conquistadas.length}</b></div>
   <div class="req-cast">${IS.ORDEN_SABER.map((s) => `<span class="${IS.saberes(eco, s) ? 'ok' : 'no'}" title="${esc(IS.SABERES[s].desc)}">${IS.SABERES[s].icono} ${IS.SABERES[s].nombre}: <b>${IS.saberes(eco, s)}</b> <small>(${IS.SABERES[s].de})</small></span>`).join('')}</div>
-  <div class="req-cast">${tipos.map(([t, n]) => `<span>${n}: ${por(t).filter((l) => e.conquistadas.includes(l.clave)).length}/${por(t).length}</span>`).join('')}</div>`;
+  <div class="req-cast">${tipos.map(([t, n]) => `<span>${n}: ${por(t).filter((l) => e.conquistadas.includes(l.clave)).length}/${por(t).length}</span>`).join('')}</div>${armadasHtml()}`;
+}
+/** v0.99.62: las armadas enemigas por zonas (Z1 continente, Z2 islas, Z3 Tierras Reinadas). */
+function armadasHtml() {
+  const img = (t: TipoU) => { const sp = spriteU[t]?.[0]; return sp ? `<img src="${sp.toDataURL()}" alt="" title="${esc(`${C.DEFU[t].nombre}: ${C.DEFU[t].desc} Vida ${C.DEFU[t].vida} · ataque ${C.DEFU[t].ataque} · alcance ${C.DEFU[t].alcance}`)}" style="image-rendering:pixelated;height:28px;margin:1px">` : ''; };
+  const z2 = BE.ORDEN_HERM.map((h) => `<div class="dato"><b style="color:${BE.HERMANDADES[h].vela === '#2a2a30' ? '#aaa' : BE.HERMANDADES[h].vela}">${BE.HERMANDADES[h].nombre}</b> <small>(peligro ${BE.HERMANDADES[h].tier}+ · ${BE.HERMANDADES[h].desc})</small><br>${BE.ORDEN_CLASES_Z2.map((c) => img(`z2_${c}_${h}`)).join('')}</div>`).join('');
+  const z3 = BE.ORDEN_REINOS_Z3.map((r) => `<div class="dato"><b>${RN.DEF_REINO[r].icono} ${RN.DEF_REINO[r].nombre}</b> <small>${BE.ARMADAS_Z3[r].desc}</small><br>${img(`z3_${r}_escolta`)}${img(`z3_${r}_insignia`)}</div>`).join('');
+  return `<h3 style="margin:12px 0 4px">⚓ Armadas enemigas</h3><p class="sub">Z1, tu continente: piratas saurios. Z2, el Mar del Poniente (solo islas): 50 barcos piratas en 10 clases (${BE.ORDEN_CLASES_Z2.map((c) => BE.CLASES_Z2[c].nombre.toLowerCase()).join(', ')}) y 5 hermandades, más peligrosos cuanto más al oeste. Z3, las Tierras Reinadas: las armadas de los 5 reinos, con escoltas y buques insignia. Pasa el ratón por encima de cada barco.</p>
+    <h4 style="margin:6px 0 2px">Z2 · Piratas del Poniente</h4>${z2}<h4 style="margin:6px 0 2px">Z3 · Armadas de las Tierras Reinadas</h4>${z3}`;
 }
 function bestiarioReinosHtml() {
   const vistos = new Set(estado.reinos.conocidos);
@@ -6432,7 +6441,7 @@ let puertoIsla = '', asaltoT = 0, asaltoActivo = false;
 const cacheReino = new Map<string, boolean>();
 function bombardeable(u: Unidad) {
   if (u.bando === 'rey' || u.vida <= 0 || !u.campamento) return false;
-  if (u.campamento === ARD.CLAVE_ASALTO) return true;
+  if (u.campamento === ARD.CLAVE_ASALTO || BE.esBarcoEnemigo(u.tipo)) return true; // v0.99.62: también los barcos enemigos
   let v = cacheReino.get(u.campamento);
   if (v === undefined) { v = !!RN.ciudadDe(u.campamento); cacheReino.set(u.campamento, v); }
   return v;
@@ -6515,20 +6524,35 @@ function actualizarMar(dt: number) {
   actualizarArmada(dt);
   const m = estado.mil, r = estado.rey;
   // piratas: solo en el agua
-  const marino = (u: Unidad) => (u.tipo === 'pirata' || u.tipo === 'fragata_pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan') && u.campamento !== ARD.CLAVE_ASALTO;
+  const marino = (u: Unidad) => (u.tipo === 'pirata' || u.tipo === 'fragata_pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan' || BE.esBarcoEnemigo(u.tipo)) && u.campamento !== ARD.CLAVE_ASALTO;
   if (m.unidades.some(marino)) m.unidades = m.unidades.filter((u) => !marino(u) || navegaRey(M.tipoEn(u.x, u.y)) || !m.navegando);
   if (!m.navegando) { m.unidades = m.unidades.filter((u) => !marino(u)); piratasT = 0; }
-  else if (!m.unidades.some((u) => u.tipo === 'pirata' || u.tipo === 'fragata_pirata') && MAR.altaMar(r.x, r.y, M.tipoEn)) {
+  else if (M.enReinadas(r.x) && !m.unidades.some((u) => u.bando !== 'rey' && BE.esBarcoEnemigo(u.tipo))) { // v0.99.62: Z3, armadas de los reinos
+    piratasT += dt;
+    if (piratasT >= BE.ESPERA_Z3) {
+      piratasT = 0;
+      const reino = RN.reinoEn(r.x, r.y), tier = RN.tierEn(r.x), flota = BE.flotaZ3(reino, tier);
+      for (let k = 0; k < 16; k++) {
+        const a = Math.random() * Math.PI * 2, x = r.x + Math.cos(a) * 11, y = r.y + Math.sin(a) * 11;
+        if (!navegaRey(M.tipoEn(x, y))) continue;
+        C.crearFlota(m, x, y, flota, 'pirata:z3:' + Date.now(), RN.multTier(tier));
+        A.sonar('horda', 0.9);
+        avisar(`⚔ ¡Armada de la ${RN.DEF_REINO[reino].nombre}! ${flota.map((t) => BE.nombreBarco(t)).filter((v, i, l) => l.indexOf(v) === i).map((n) => `${flota.filter((t) => BE.nombreBarco(t) === n).length}× ${n}`).join(', ')}. Sin barcos de tier 2 o 3 no tienes nada que hacer.`, 'mal');
+        break;
+      }
+    }
+  } else if (!m.unidades.some((u) => u.tipo === 'pirata' || u.tipo === 'fragata_pirata' || (u.bando !== 'rey' && BE.esBarcoEnemigo(u.tipo))) && MAR.altaMar(r.x, r.y, M.tipoEn)) {
     piratasT += dt;
     if (M.enPoniente(r.x) && piratasT >= IS.ESPERA_CORSARIOS) { // v0.99.17: corsarios del Poniente, más a menudo y con fragatas
       piratasT = 0;
       for (let k = 0; k < 16; k++) {
         const a = Math.random() * Math.PI * 2, x = r.x + Math.cos(a) * 10, y = r.y + Math.sin(a) * 10;
         if (!navegaRey(M.tipoEn(x, y))) continue;
-        const flota = IS.flotaCorsaria(r.x);
-        C.crearFlota(m, x, y, flota, 'corsario:' + Date.now(), 1 + Math.max(0, Math.floor(-r.x / 4096)) * 0.3);
+        const tier = BE.tierPoniente(r.x), flota = BE.flotaZ2(tier); // v0.99.62: 50 barcos piratas de la Z2
+        C.crearFlota(m, x, y, flota, 'pirata:z2:' + Date.now(), 1);
         A.sonar('horda', 0.8);
-        avisar(`☠ ¡Flota corsaria del Poniente! ${flota.filter((t) => t === 'fragata_pirata').length} fragata(s) y ${flota.filter((t) => t === 'pirata').length} barco(s). Tu barco dispara solo.`, 'mal');
+        const herm = BE.HERMANDADES[BE.partesZ2(flota[0]).h];
+        avisar(`☠ ¡${herm.nombre}! Al frente, ${BE.nombreBarco(flota[0])} y ${flota.length - 1} barco${flota.length === 2 ? '' : 's'} más (${herm.desc}). Peligro ${tier} de 4.`, 'mal');
         break;
       }
     } else if (piratasT >= MAR.ESPERA_PIRATAS) {

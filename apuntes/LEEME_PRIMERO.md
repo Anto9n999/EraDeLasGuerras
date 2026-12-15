@@ -21,6 +21,7 @@ El historial completo de versiones está en `git log` y en `apuntes/FASES.md`: a
 - Nunca secretos en el repo. El código/cuenta de admin está en `apuntes/ADMIN.md` **solo en el PC** (no en git).
 
 ## Decisiones ya tomadas (no volver a preguntar)
+- **Zonas del mundo (usuario, 15-12-2026):** Z1 = el continente donde se funda el castillo y la capital; Z2 = el Mar del Poniente (solo islas, oeste); Z3 = las Tierras Reinadas (zona final con ciudades enemigas, este). Barcos enemigos por zona en `src/juego/barcosEnemigos.ts`.
 - (15-12) Partida nueva+: QUITADA (v0.99.56). Más adelante se hará otro sistema; no rehacerla sin preguntar.
 - (15-12) Las rampas las ven y usan todos los jugadores (tabla era_rampas por semilla).
 - (15-12) Ferrocarril importante: trenes con vagones según potencia (más vagones = más lento, hasta pararse).
@@ -74,6 +75,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.99.62 Barcos enemigos por zonas (Z1 continente, Z2 Mar del Poniente, Z3 Tierras Reinadas): 50 piratas en la Z2 (10 clases: balandra, goleta, brulote, bergantín, galera, cúter de vapor, carraca, fragata, navío de línea, buque fantasma × 5 hermandades: Sal, Coral, Kraken, Velas Negras, Éter; flotas por peligro 1-4 hacia el oeste) y 10 navíos en la Z3 (escolta e insignia de cada reino, armadas cada 40 s al navegar allí); dibujos generados por clase y hermandad (render/barcosEnemigos.ts); el bombardeo naval también les dispara; sección Armadas enemigas en el Bestiario ·
 - v0.99.61 Armada II: bombardeo naval (salvas de alcance 16 contra la guarnición de las ciudades costeras de las Tierras Reinadas, tier 3 ≈ 5× tier 1), puerto avanzado en islas conquistadas (la flota se repara allí; puesto naval dibujado), asaltos de corsarios que queman muelles (cada 7 min con 3+ muelles; los barcos atracados disparan; muelles aguantan más por era y se reparan); muelles con dibujo propio por era (render/muelles.ts), flota atracada meciéndose, astillero distinto por era ·
 - v0.99.60 Armada de guerra: Astillero (5 eras, ×vida/fuego), Muelles trazados sobre el agua (3 casillas = 1 amarre), 8 barcos en 3 tiers (patrulla, corbeta, transporte · fragata, crucero, portazepelines · acorazado, leviatán de éter); tier 2 pide saberes de islas, tier 3 materiales de las Reinadas; la flota zarpa con el Rey, limita tropas y máquinas, y se repara en puerto ·
 - v0.99.59 Colonias: Casa de Ultramar (sin ella no hay colonias; máx. 1-6 según era), Fortaleza colonial muy cara que el Rey funda en persona; si cae, se pierde la colonia ·
