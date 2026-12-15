@@ -108,6 +108,7 @@ import * as RT from './juego/retos';
 import * as MDL from './juego/medallas';
 import * as RB from './juego/rumbos';
 import * as CR from './juego/crisis';
+import * as CJ from './juego/consejeros';
 import * as MCO from './juego/menuConstruir';
 import { buscarRuta } from './juego/ruta';
 import * as BL from './juego/balance';
@@ -197,6 +198,8 @@ const estado = {
   rumbos: RB.nuevo(),
   /** v0.99.33: crisis de temporada (crisis.ts) */
   crisis: CR.nuevo(),
+  /** v0.99.34: consejeros con personalidad (consejeros.ts) */
+  consejeros: CJ.nuevo(),
   mando: MD.nuevo(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
@@ -323,6 +326,7 @@ function cargar(d: Datos | null) {
     estado.medallas = MDL.normalizar(d.medallas);
     estado.rumbos = RB.normalizar(d.rumbos);
     estado.crisis = CR.normalizar(d.crisis);
+    estado.consejeros = CJ.normalizar(d.consejeros);
     estado.clanesCaidos = d.clanesCaidos ?? []; HO.ponerCaidos(estado.clanesCaidos);
     estado.mando = MD.normalizar(d.mando);
     estado.efectos = d.efectos ?? {};
@@ -8359,6 +8363,17 @@ function tickPeticiones(dt: number) {
     firmaBalance = ''; balanceT = 0; guardar();
   }
 }
+/** v0.99.34: tarjeta del plan de un consejero. */
+function htmlConsejo(): string {
+  const p = estado.consejeros.actual;
+  if (!p) return '';
+  const d = CJ.CONSEJEROS[p.quien], pl = CJ.plan(p), h = estado.consejeros.hist[p.quien], f = CJ.fiabilidad(h), puede = E.puedePagar(estado.eco, pl.coste);
+  const castigo = Object.keys(pl.castigo).length ? ` · si sale mal pierdes además ${costeHtml(pl.castigo).replace(/ falta/g, '')}` : '';
+  return `<div class="peticion"><div class="pt-cab"><b>${d.icono} ${d.nombre} (${d.cargo})</b><span>⏳ ${PT.reloj(p.queda)}</span></div><p>«${pl.texto} Yo diría que sale bien ${Math.round(d.dice * 100)} de cada 100 veces.»</p>` +
+    `<p class="sub">Cuesta ${costeHtml(pl.coste)} → gana ${costeHtml(pl.premio).replace(/ falta/g, '')}${castigo}. Su historial: ${f === null ? 'aún no le conoces' : `${h.aciertos} aciertos y ${h.fallos} fallos (${Math.round(f * 100)} %)`}.</p>` +
+    `<div class="pt-pie"><button class="mini" data-consejo="no">Ignorar</button><button class="mini primario" data-consejo="si" ${puede ? '' : 'disabled'}>✔ Adelante</button></div>` +
+    `<i class="barra"><i style="width:${Math.round((p.queda / CJ.VALIDA_S) * 100)}%"></i></i></div>`;
+}
 /** v0.99.33: tarjeta de la crisis activa, con su remedio. */
 function htmlCrisis(): string {
   const a = estado.crisis.activa;
@@ -8391,7 +8406,7 @@ function pintarBalance() {
     nivelPrevio.set(d.id, d.nivel);
   }
   const malos = ds.filter((d) => d.nivel !== 'bien'), buenos = ds.filter((d) => d.nivel === 'bien');
-  const pet = htmlCrisis() + htmlPeticion();
+  const pet = htmlCrisis() + htmlConsejo() + htmlPeticion();
   const f = ds.map((d) => d.id + d.nivel + d.texto).join('|') + balanceAbierto + pet;
   if (f === firmaBalance) return;
   firmaBalance = f;
@@ -8406,6 +8421,20 @@ function pintarBalance() {
 }
 $('balance').addEventListener('click', (e) => {
   const t = e.target as HTMLElement;
+  const cj = t.closest<HTMLElement>('[data-consejo]'); // v0.99.34: plan de un consejero
+  if (cj && estado.consejeros.actual) {
+    const p = estado.consejeros.actual, d = CJ.CONSEJEROS[p.quien], pl = CJ.plan(p);
+    if (cj.dataset.consejo === 'no') { CJ.ignorar(estado.consejeros); avisar(`${d.icono} ${d.nombre} se retira, algo ofendido.`); }
+    else if (E.puedePagar(estado.eco, pl.coste)) {
+      E.pagar(estado.eco, pl.coste);
+      const r = CJ.resolver(estado.consejeros)!;
+      if (r.bien) { for (const [k, v] of Object.entries(r.premio) as [Recurso, number][]) estado.eco.rec[k] += v; avisar(`${d.icono} ¡El plan de ${d.nombre} salió bien! Ganas ${textoRec(r.premio)}.`, 'bien'); A.sonar('monedas'); }
+      else { for (const [k, v] of Object.entries(r.castigo) as [Recurso, number][]) estado.eco.rec[k] = Math.max(0, estado.eco.rec[k] - v); avisar(`${d.icono} El plan de ${d.nombre} salió mal: has perdido lo invertido${Object.keys(r.castigo).length ? ` y ${textoRec(r.castigo)}` : ''}. Apunta quién se equivoca…`, 'mal'); A.sonar('derrota'); }
+      guardar();
+    }
+    firmaBalance = ''; balanceT = 0; pintarBalance();
+    return;
+  }
   if (t.closest('[data-crisis]') && estado.crisis.activa) { // v0.99.33: remedio de la crisis
     const d = CR.CRISIS[estado.crisis.activa.id], coste = d.coste(E.eraDe(estado.eco));
     if (E.puedePagar(estado.eco, coste)) { E.pagar(estado.eco, coste); CR.remediar(estado.crisis); avisar(`💊 ${d.remedio}: la crisis «${d.nombre}» ha terminado.`, 'bien'); A.sonar('objetivo'); firmaBalance = ''; balanceT = 0; pintarBalance(); guardar(); }
@@ -9071,6 +9100,10 @@ function vidaSocial(dt: number) {
         avisar(`✔ ${CR.CRISIS[r.id].icono} El reino ha superado la crisis «${CR.CRISIS[r.id].nombre}». El pueblo, orgulloso: +${oro} oro.`, 'bien'); firmaBalance = '';
       }
       const ce = CR.efectos(estado.crisis); eco.comidaMult += ce.comida; eco.ajusteAnimo += ce.animo; eco.sinCrecer = ce.sinCrecer;
+    }
+    { // v0.99.34: consejeros
+      const pr = CJ.tick(estado.consejeros, Math.floor(eco.poblacion), diaReino(), E.eraDe(eco), paso);
+      if (pr) { const d = CJ.CONSEJEROS[pr.quien]; avisar(`${d.icono} ${d.nombre}, tu ${d.cargo}, tiene un plan. Míralo en «Tu ciudad pide».`); A.sonar('menu-abrir'); firmaBalance = ''; }
     }
     const rb = RB.efectos(estado.rumbos); eco.oroMult += rb.oro; eco.comidaMult += rb.comida; eco.ataqueMult += rb.ataque; eco.prodMult *= 1 + rb.prod; eco.ajusteAnimo += rb.animo; // v0.99.32: caminos de era
     const mb = MDL.bonos(estado.medallas); eco.oroMult += mb.oro; eco.comidaMult += mb.comida; eco.ataqueMult += mb.ataque; eco.prodMult *= 1 + mb.prod; eco.ajusteAnimo += mb.animo;

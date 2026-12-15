@@ -71,6 +71,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.99.34 v0.99.34: Consejeros con personalidad (juego/consejeros.ts): Don Ávaro (tesorero optimista: dice 85 %, acierta 55 %), Sir Grava (mariscal honesto, a todo o nada) y Madre Ruda (sabia prudente: dice 55 %, acierta 80 %) proponen planes con coste y ganancia en «Tu ciudad pide»; historial de aciertos para aprender de quién fiarse. ·
 - v0.99.33 v0.99.33: Crisis de temporada (juego/crisis.ts): plaga en las cosechas, invierno largo, epidemia, ratas en el granero y sequía según la estación (desde el día 3 y 25 vecinos). Ciertos edificios las suavizan a la mitad; remedio de pago en «Tu ciudad pide»; aguantarla da oro. ·
 - v0.99.32 v0.99.32: Camino de cada era (juego/rumbos.ts; caminos.ts son las calles): al llegar a cada era se elige para siempre ciudad, ejército o comercio, con nombre propio por era, ventaja + pega + regalo; título del reino. Sección en el panel del castillo. ·
 - v0.99.31 v0.99.31: Medallas de ciudad (juego/medallas.ts): 19 metas de buen gobierno (población, mansiones, sin techo un día, ánimo, despensa, luz, distritos, líneas, conjuntos de edificios, torres, 100 edificios); cada una da mejora permanente (oro, comida, producción, ánimo, ataque). Sección plegable en el panel del castillo. ·
