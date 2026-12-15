@@ -1,0 +1,173 @@
+/** v0.99.24: mazmorras. Ruinas con escalera repartidas por el mapa; dentro, salas unidas por pasillos,
+ *  una llave escondida, la puerta del jefe, cofres, pinchos y antorchas. Se recorren con la escena de cueva.
+ *  Cada vez que se vence al jefe, la mazmorra se rearma más difícil (nivel +1) y con mejor botín. Solo lógica. */
+import { azar, T } from '../mundo/mundo';
+import * as CU from './cuevas';
+
+// ---------------- casillas propias (se suman a las de cueva) ----------------
+export const Cofre = 10, Llave = 11, Puerta = 12, Pinchos = 13, Antorcha = 14, CofreAbierto = 15;
+
+// ---------------- temas ----------------
+export type Tema = 'cripta' | 'templo' | 'forja' | 'nido' | 'cubil';
+export interface DefTema { nombre: string; suelo: [string, string]; pared: [string, string]; junta: string; bichos: string[]; jefe: string; desc: string }
+export const TEMAS: Record<Tema, DefTema> = {
+  cripta: { nombre: 'Cripta olvidada', suelo: ['#3e3a40', '#36323a'], pared: ['#5a5560', '#4c4852'], junta: '#2a262e', bichos: ['esqueleto_minero', 'zombi_derrumbe', 'espiritu_minero', 'banshee_de_la_mina', 'devorador_de_luz', 'gas_viviente'], jefe: 'rey_esqueleto', desc: 'Muertos que no descansan y un rey sin corona.' },
+  templo: { nombre: 'Templo de la Sierpe', suelo: ['#4a4a30', '#42422a'], pared: ['#7a6a3a', '#6a5c32'], junta: '#3a3220', bichos: ['serpiente_ciega', 'ciempies_gigante', 'anguila_electrica', 'ojo_de_oscuridad', 'basilisco', 'slime_acido'], jefe: 'gran_sierpe', desc: 'Un culto de reptiles adora a una sierpe gigantesca.' },
+  forja: { nombre: 'Forja enana en ruinas', suelo: ['#463a32', '#3e332c'], pared: ['#6a5040', '#5a4436'], junta: '#2e241e', bichos: ['golem_de_barro', 'escarabajo_acero', 'gargola_pedrera', 'elemental_de_fuego', 'guardian_runico', 'kobold_tunelero'], jefe: 'coloso_de_vapor', desc: 'Calderas apagadas y autómatas de latón que aún vigilan.' },
+  nido: { nombre: 'Nido de la Madre', suelo: ['#38362a', '#302e24'], pared: ['#545038', '#48442e'], junta: '#26241a', bichos: ['arana_palida', 'tarantula_cripta', 'murcielago_vampiro', 'rata_gigante', 'ciempies_gigante', 'grillo_cavernicola'], jefe: 'madre_del_nido', desc: 'Telarañas, huevos y algo enorme que teje en la oscuridad.' },
+  cubil: { nombre: 'Cubil del Dragón', suelo: ['#4a2e28', '#422822'], pared: ['#6a3a30', '#5a3028'], junta: '#2a1612', bichos: ['kobold_tunelero', 'gnomo_del_abismo', 'elemental_de_fuego', 'salamandra_gris', 'gargola_pedrera', 'quimera_subterranea'], jefe: 'dragon_antiguo', desc: 'Oro fundido, huesos y un dragón dormido sobre su tesoro.' },
+};
+export const ORDEN_TEMAS = Object.keys(TEMAS) as Tema[];
+
+// jefes: se registran como criaturas para que la escena de cueva los dibuje y los mueva (no salen en las cuevas)
+const JEFES: CU.Criatura[] = [
+  { id: 'rey_esqueleto', nombre: 'Rey esqueleto', clase: 'monstruo', forma: 'humanoide', conducta: 'acecha', vida: 520, dano: 30, vel: 2.2, minProf: 9, color: '#e8e0c8', peso: 0, desc: 'Jefe de la Cripta olvidada. Su espada aún corta.' },
+  { id: 'gran_sierpe', nombre: 'Gran Sierpe', clase: 'fantasia', forma: 'serpiente', conducta: 'escupe', vida: 480, dano: 28, vel: 2.6, minProf: 9, color: '#4a9a3a', peso: 0, desc: 'Jefa del Templo de la Sierpe. Escupe veneno.' },
+  { id: 'coloso_de_vapor', nombre: 'Coloso de vapor', clase: 'monstruo', forma: 'golem', conducta: 'acecha', vida: 700, dano: 34, vel: 1.6, minProf: 9, color: '#c8963a', peso: 0, desc: 'Jefe de la Forja en ruinas: un autómata de latón con caldera.' },
+  { id: 'madre_del_nido', nombre: 'Madre del nido', clase: 'fantasia', forma: 'arana', conducta: 'acecha', vida: 560, dano: 30, vel: 2.8, minProf: 9, color: '#3a2a4a', peso: 0, desc: 'Jefa del Nido. Rápida y venenosa.' },
+  { id: 'dragon_antiguo', nombre: 'Dragón antiguo', clase: 'fantasia', forma: 'dragon', conducta: 'escupe', vida: 820, dano: 40, vel: 2, minProf: 9, color: '#a8281e', peso: 0, desc: 'Jefe del Cubil: duerme sobre una montaña de oro.' },
+];
+for (const j of JEFES) CU.CRIATURAS[j.id] = j;
+export const IDS_JEFES = JEFES.map((j) => j.id);
+
+// ---------------- entradas en el mapa ----------------
+export const CELDA_MAZ = 150;
+export interface Mazmorra { clave: string; x: number; y: number; tema: Tema; nivel: number; semilla: number }
+const TERRENO_MAZ: number[] = [T.PRADERA, T.BOSQUE, T.SELVA, T.COLINA, T.DESIERTO, T.SABANA, T.TUNDRA, T.CIENAGA, T.TAIGA, T.ESTEPA, T.TIERRAS_ROJAS, T.CENIZA, T.BOSQUE_ARCANO, T.CRISTALES, T.CHATARRAL, T.MONTANA, T.VOLCAN];
+function temaDe(t: number, u: number): Tema {
+  if (u < 0.35) return ORDEN_TEMAS[Math.floor(u / 0.35 * 5) % 5];
+  if (t === T.CHATARRAL || t === T.TIERRAS_ROJAS || t === T.MONTANA) return 'forja';
+  if (t === T.SELVA || t === T.CIENAGA || t === T.DESIERTO || t === T.SABANA) return 'templo';
+  if (t === T.BOSQUE || t === T.TAIGA || t === T.BOSQUE_ARCANO) return 'nido';
+  if (t === T.CENIZA || t === T.VOLCAN || t === T.CRISTALES) return 'cubil';
+  return 'cripta';
+}
+export const claveMaz = (ci: number, cj: number) => `z:${ci}:${cj}`;
+/** Nivel base 1-5 según la distancia al centro; `veces` (jefes vencidos) lo sube. */
+export function mazmorraDe(ci: number, cj: number, tipoEn: (x: number, y: number) => number, centro = 8192): Mazmorra | null {
+  if (azar(ci, cj, 9101) > 0.38) return null;
+  const x = ci * CELDA_MAZ + 6 + Math.floor(azar(ci, cj, 9102) * (CELDA_MAZ - 12)), y = cj * CELDA_MAZ + 6 + Math.floor(azar(ci, cj, 9103) * (CELDA_MAZ - 12));
+  const t = tipoEn(x, y);
+  if (!TERRENO_MAZ.includes(t)) return null;
+  const d = Math.hypot(x - centro, y - centro);
+  if (d < 60) return null; // nunca pegada a la capital
+  const nivel = Math.max(1, Math.min(5, 1 + Math.floor(d / 1700 + azar(ci, cj, 9104) * 1.4)));
+  return { clave: claveMaz(ci, cj), x, y, tema: temaDe(t, azar(ci, cj, 9105)), nivel, semilla: Math.floor(azar(ci, cj, 9106) * 1e9) };
+}
+export function mazmorrasEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number, centro = 8192): Mazmorra[] {
+  const out: Mazmorra[] = [];
+  for (let cj = Math.floor(y0 / CELDA_MAZ); cj <= Math.floor(y1 / CELDA_MAZ); cj++)
+    for (let ci = Math.floor(x0 / CELDA_MAZ); ci <= Math.floor(x1 / CELDA_MAZ); ci++) {
+      const m = mazmorraDe(ci, cj, tipoEn, centro);
+      if (m && m.x >= x0 && m.x <= x1 && m.y >= y0 && m.y <= y1) out.push(m);
+    }
+  return out;
+}
+export const mazmorraPorClave = (clave: string, tipoEn: (x: number, y: number) => number, centro = 8192) => { const [, a, b] = clave.split(':'); return mazmorraDe(+a, +b, tipoEn, centro); };
+
+// ---------------- progreso guardado ----------------
+export interface EstadoMazmorras { vencidas: Record<string, number>; jefes: number; cofres: number }
+export const nuevo = (): EstadoMazmorras => ({ vencidas: {}, jefes: 0, cofres: 0 });
+export const normalizar = (e?: Partial<EstadoMazmorras>): EstadoMazmorras => ({ vencidas: e?.vencidas ?? {}, jefes: e?.jefes ?? 0, cofres: e?.cofres ?? 0 });
+export const veces = (e: EstadoMazmorras, clave: string) => e.vencidas[clave] ?? 0;
+/** Nivel real: el base más una vez por cada jefe ya vencido en ella (máx. 15). */
+export const nivelDe = (e: EstadoMazmorras, m: Mazmorra) => Math.min(15, m.nivel + veces(e, m.clave));
+/** Fuerza de criaturas y trampas según el nivel. */
+export const multNivel = (nivel: number) => 1 + (nivel - 1) * 0.22;
+
+// ---------------- botín ----------------
+export const oroCofre = (nivel: number, u: number) => Math.round((30 + nivel * 25) * (0.7 + u * 0.6));
+export const oroJefe = (nivel: number) => 200 + nivel * 150;
+/** Pieza del arsenal que guarda el jefe: la primera que aún no tengas, por orden de la lista; null si ya las tienes todas. */
+export function piezaJefe(todas: string[], forjadas: string[], semilla: number): string | null {
+  const faltan = todas.filter((p) => !forjadas.includes(p));
+  if (!faltan.length) return null;
+  return faltan[Math.abs(semilla) % faltan.length];
+}
+export function vencerJefe(e: EstadoMazmorras, clave: string) { e.vencidas[clave] = veces(e, clave) + 1; e.jefes++; }
+
+// ---------------- generación del interior ----------------
+function rng(sem: number) { let a = sem >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+export interface Sala { x: number; y: number; w: number; h: number; gx: number; gy: number }
+export interface Interior extends CU.MapaCueva { salas: Sala[]; jefeSala: number; llaveSala: number; jefeId: number; tema: Tema; nivel: number; mult: number }
+const CELDA = 13;
+/** Genera el interior: siempre igual para la misma mazmorra y nivel. */
+export function generar(m: Mazmorra, nivel: number): Interior {
+  const r = rng(m.semilla + nivel * 7919), gw = Math.min(6, 3 + Math.floor(nivel / 2)), gh = nivel >= 4 ? 4 : 3;
+  const w = gw * CELDA + 2, h = gh * CELDA + 2, n = w * h, t = new Uint8Array(n).fill(CU.Pared);
+  const set = (x: number, y: number, v: number) => { if (x > 0 && y > 0 && x < w - 1 && y < h - 1) t[y * w + x] = v; };
+  // salas: una por celda de la cuadrícula
+  const salas: Sala[] = [];
+  for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+    const sw = 6 + Math.floor(r() * 4), sh = 5 + Math.floor(r() * 4);
+    const x = 1 + gx * CELDA + 1 + Math.floor(r() * (CELDA - sw - 1)), y = 1 + gy * CELDA + 1 + Math.floor(r() * (CELDA - sh - 1));
+    salas.push({ x, y, w: sw, h: sh, gx, gy });
+    for (let yy = y; yy < y + sh; yy++) for (let xx = x; xx < x + sw; xx++) set(xx, yy, CU.Suelo);
+  }
+  const idx = (gx: number, gy: number) => gy * gw + gx, ent = idx(0, Math.floor(gh / 2));
+  // árbol de pasillos (recorrido aleatorio) y algún bucle extra
+  const unidas = new Set<string>(), vis = new Set<number>([ent]), pila = [ent], vec = new Map<number, number[]>();
+  const une = (a: number, b: number) => { const k = a < b ? `${a}-${b}` : `${b}-${a}`; if (unidas.has(k)) return; unidas.add(k); (vec.get(a) ?? vec.set(a, []).get(a)!).push(b); (vec.get(b) ?? vec.set(b, []).get(b)!).push(a); };
+  const vecinos = (i: number) => { const gx = i % gw, gy = Math.floor(i / gw), o: number[] = []; if (gx > 0) o.push(i - 1); if (gx < gw - 1) o.push(i + 1); if (gy > 0) o.push(i - gw); if (gy < gh - 1) o.push(i + gw); return o; };
+  while (pila.length) {
+    const a = pila[pila.length - 1], libres = vecinos(a).filter((b) => !vis.has(b));
+    if (!libres.length) { pila.pop(); continue; }
+    const b = libres[Math.floor(r() * libres.length)]; une(a, b); vis.add(b); pila.push(b);
+  }
+  for (let k = 0; k < Math.floor(gw * gh / 4); k++) { const a = Math.floor(r() * gw * gh), vs = vecinos(a); une(a, vs[Math.floor(r() * vs.length)]); }
+  const centro = (s: Sala) => ({ x: Math.floor(s.x + s.w / 2), y: Math.floor(s.y + s.h / 2) });
+  for (const k of unidas) {
+    const [a, b] = k.split('-').map(Number), ca = centro(salas[a]), cb = centro(salas[b]);
+    const hor = r() < 0.5;
+    const tramo = (x0: number, y0: number, x1: number, y1: number) => { for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) { if (t[y * w + x] === CU.Pared) set(x, y, CU.Suelo); if (y0 === y1 && t[(y + 1) * w + x] === CU.Pared) set(x, y + 1, CU.Suelo); if (x0 === x1 && t[y * w + x + 1] === CU.Pared) set(x + 1, y, CU.Suelo); } };
+    if (hor) { tramo(ca.x, ca.y, cb.x, ca.y); tramo(cb.x, ca.y, cb.x, cb.y); } else { tramo(ca.x, ca.y, ca.x, cb.y); tramo(ca.x, cb.y, cb.x, cb.y); }
+  }
+  // distancias por la red de salas: el jefe en la más lejana; la llave en otra lejana
+  const dist = new Array(gw * gh).fill(-1); dist[ent] = 0; const cola = [ent];
+  while (cola.length) { const a = cola.shift()!; for (const b of vec.get(a) ?? []) if (dist[b] < 0) { dist[b] = dist[a] + 1; cola.push(b); } }
+  const orden = salas.map((_, i) => i).filter((i) => i !== ent).sort((a, b) => dist[b] - dist[a] || a - b);
+  const jefeSala = orden[0], llaveSala = orden.find((i) => i !== jefeSala && !(vec.get(jefeSala) ?? []).includes(i)) ?? orden[1];
+  // puertas: los huecos del anillo que rodea la sala del jefe
+  const sj = salas[jefeSala];
+  for (let y = sj.y - 1; y <= sj.y + sj.h; y++) for (let x = sj.x - 1; x <= sj.x + sj.w; x++) {
+    const borde = x === sj.x - 1 || x === sj.x + sj.w || y === sj.y - 1 || y === sj.y + sj.h;
+    if (borde && t[y * w + x] === CU.Suelo) t[y * w + x] = Puerta;
+  }
+  // antorchas en las paredes que dan a suelo (por encima)
+  for (const s of salas) for (let x = s.x + 1; x < s.x + s.w - 1; x += 3) if (t[(s.y - 1) * w + x] === CU.Pared && r() < 0.7) t[(s.y - 1) * w + x] = Antorcha;
+  // entrada: escalera de salida en la pared izquierda de la sala de entrada
+  const se = salas[ent], ini = { x: se.x + 1, y: Math.floor(se.y + se.h / 2) };
+  t[ini.y * w + se.x - 1] = CU.Salida;
+  // llave, cofres, pinchos
+  const sl = salas[llaveSala]; t[(sl.y + Math.floor(sl.h / 2)) * w + sl.x + Math.floor(sl.w / 2)] = Llave;
+  const esquinas = (s: Sala) => [[s.x, s.y], [s.x + s.w - 1, s.y], [s.x, s.y + s.h - 1], [s.x + s.w - 1, s.y + s.h - 1]];
+  const tesoros: number[] = [];
+  salas.forEach((s, i) => {
+    if (i === ent) return;
+    const nc = i === jefeSala ? 2 : r() < 0.45 ? 1 : 0;
+    const es = esquinas(s); for (let k = 0; k < nc; k++) { const [x, y] = es[Math.floor(r() * 4)]; if (t[y * w + x] === CU.Suelo) { t[y * w + x] = Cofre; tesoros.push(y * w + x); } }
+    if (i !== jefeSala && r() < 0.4 + nivel * 0.04) { const y = s.y + 1 + Math.floor(r() * Math.max(1, s.h - 2)); for (let x = s.x + 1; x < s.x + s.w - 1; x++) if (t[y * w + x] === CU.Suelo && r() < 0.75) t[y * w + x] = Pinchos; }
+  });
+  // criaturas: 2-4 por sala según el nivel, y el jefe dormido en su sala
+  const tema = TEMAS[m.tema], mult = multNivel(nivel), bichos: CU.Bicho[] = [];
+  const pool = tema.bichos.map((id) => CU.CRIATURAS[id]).filter(Boolean);
+  const fuertes = (c: CU.Criatura) => c.minProf <= Math.max(1, Math.min(5, nivel)) + 1;
+  const vale = pool.filter(fuertes).length ? pool.filter(fuertes) : pool;
+  let id = 0;
+  salas.forEach((s, i) => {
+    if (i === ent || i === jefeSala) return;
+    const cnt = 2 + Math.floor(r() * (1 + Math.min(3, nivel / 2)));
+    for (let k = 0; k < cnt; k++) {
+      const c = CU.elige(r, vale, vale.map((q) => Math.max(0.5, q.peso))), x = s.x + 0.5 + Math.floor(r() * s.w), y = s.y + 0.5 + Math.floor(r() * s.h);
+      if (t[Math.floor(y) * w + Math.floor(x)] !== CU.Suelo) continue;
+      bichos.push({ id: id++, tipo: c.id, x, y, vida: c.vida * mult, recarga: 0, estado: c.conducta === 'embosca' || c.conducta === 'guardian' ? 'dormido' : 'activo', max: c.vida * mult });
+    }
+  });
+  const jc = CU.CRIATURAS[tema.jefe], jefeId = 900;
+  bichos.push({ id: jefeId, tipo: tema.jefe, x: sj.x + sj.w / 2, y: sj.y + sj.h / 2, vida: jc.vida * mult, recarga: 0, estado: 'dormido', max: jc.vida * mult });
+  return { clave: m.clave, prof: Math.max(1, Math.min(5, nivel)), w, h, t, mena: {}, ini: { x: ini.x + 0.5, y: ini.y + 0.5 }, bichos, tesoros, salas, jefeSala, llaveSala, jefeId, tema: m.tema, nivel, mult };
+}
+/** Abre todas las puertas del jefe (al llegar con la llave). Devuelve cuántas. */
+export function abrirPuertas(i: Interior): number { let n = 0; for (let k = 0; k < i.t.length; k++) if (i.t[k] === Puerta) { i.t[k] = CU.Suelo; n++; } return n; }
+/** Los pinchos asoman a ratos: cada casilla tiene su fase. */
+export const pinchosFuera = (x: number, y: number, tiempo: number) => ((tiempo * 0.7 + (x + y) * 0.13) % 2) < 0.7;
