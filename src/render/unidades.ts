@@ -145,6 +145,9 @@ export function crearUnidades() {
     for (const [x, y, rx, ry, col] of [[12, 10, 12, 6, 'rgba(150,160,170,0.55)'], [8, 7, 7, 5, 'rgba(180,188,196,0.6)'], [16, 7, 7, 5, 'rgba(180,188,196,0.6)'], [12, 5, 6, 4, 'rgba(210,214,220,0.65)']] as [number, number, number, number, string][]) { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); }
     R(ctx, '#1a1c24', 9, 6, 2, 2); R(ctx, '#1a1c24', 14, 6, 2, 2); R(ctx, '#9ae0ff', 9, 6, 1, 1); R(ctx, '#9ae0ff', 14, 6, 1, 1); return c; })();
   for (const [t, sp] of [['lamesombras', lamesombras], ['trepatejados', trepatejados], ['cambiapiel', cambiapiel], ['acechador', acechador], ['guardia', guardia], ['polilla', polillaB], ['bruma', bruma]] as [TipoU, HTMLCanvasElement][]) spriteU[t] = [sp, subir(sp)];
+  // v0.99.38: acechador y trepatejados con el generador (patas que se mueven, ojos que brillan)
+  spriteU.acechador = dosFotogramas({ f: 'cuad', w: 30, h: 16, c1: '#34442a', c2: '#6a7a4a', c3: '#c8d070', largo: 16, alto: 6, patas: 3, cab: 5, hocico: 5, cuello: 0, cola: 10, r: ['placas', 'dientes', 'ojo-grande', 'cola-larga'] });
+  spriteU.trepatejados = dosFotogramas({ f: 'cuad', w: 20, h: 13, c1: '#1c1a22', c2: '#3a3446', c3: '#ff3a2a', largo: 10, alto: 4, patas: 3, cab: 4, hocico: 2, cuello: 0, cola: 8, r: ['orejas', 'ojo-grande', 'cola-curva', 'pelaje'] });
   // v0.99.14: Reinos del Confín (vapor y éter) y fauna de las Tierras Reinadas
   const fusVapor = conArma(arte(SOLDADO, { ...P_BASE, H: '#6a4a2a', h: '#c8963a', C: '#5a4a3a', c: '#3a2e24' }), (ctx) => { R(ctx, '#3a3229', 9, 8, 7, 2); R(ctx, '#c8963a', 13, 7, 2, 1); R(ctx, '#d9d3c9', 15, 8, 1, 1); R(ctx, '#8a8a92', 5, 1, 6, 1); });
   const golemL = (() => { const { c, ctx } = lienzo(20, 22);

@@ -110,6 +110,7 @@ import * as RB from './juego/rumbos';
 import * as CR from './juego/crisis';
 import * as CJ from './juego/consejeros';
 import * as ANL from './juego/anales';
+import * as PRP from './juego/preparativos';
 import * as MCO from './juego/menuConstruir';
 import { buscarRuta } from './juego/ruta';
 import * as BL from './juego/balance';
@@ -203,6 +204,8 @@ const estado = {
   consejeros: CJ.nuevo(),
   /** v0.99.36: crónica del reino (anales.ts) */
   anales: ANL.nuevo(),
+  /** v0.99.39: preparativos de defensa entre hordas (preparativos.ts) */
+  preparativos: PRP.nuevo(),
   mando: MD.nuevo(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
@@ -331,6 +334,7 @@ function cargar(d: Datos | null) {
     estado.crisis = CR.normalizar(d.crisis);
     estado.consejeros = CJ.normalizar(d.consejeros);
     estado.anales = ANL.normalizar(d.anales);
+    estado.preparativos = PRP.normalizar(d.preparativos);
     estado.clanesCaidos = d.clanesCaidos ?? []; HO.ponerCaidos(estado.clanesCaidos);
     estado.mando = MD.normalizar(d.mando);
     estado.efectos = d.efectos ?? {};
@@ -358,7 +362,7 @@ function cargar(d: Datos | null) {
 function datosPartida() {
   return { v: 2, mapaV: 3, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales };
+    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -4998,6 +5002,7 @@ function pintarPanel() {
       <div class="dato">Almacenaje <b>${E.capacidad(eco, c)}</b> de cada recurso</div>
       <div class="dato">👷 Obreros <b>${(eco.obreros ?? []).length}</b> · ${(eco.obreros ?? []).filter((o) => o.estado !== 'libre').length} ocupados</div>
       ${rumbosHtml()}
+      ${preparativosHtml()}
       ${medallasHtml()}
       ${sig ? `<div class="dato">🏰 Tamaño: <b>${tamCastillo(c.tam ?? c.nivel).w}×${tamCastillo(c.tam ?? c.nivel).h}</b> casillas → al mejorar crece a <b>${tamCastillo(c.nivel + 1).w}×${tamCastillo(c.nivel + 1).h}</b>${(() => { const e = estorbanCastillo(c, c.nivel + 1); return e.eds.length || e.muros ? ' · <span style="color:#ffb48a">hay edificios en medio: déjale sitio</span>' : ''; })()}</div>` : ''}
       ${c.mejora ? `<div class="dato">🏗 <b>Ampliando el castillo…</b></div><div class="progreso"><div id="obra-barra-c" style="width:${Math.round((1 - c.mejora.obra / c.mejora.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado-c">${textoObra(OB.ID_CASTILLO, c.mejora.falta)}</div>${botonesPrioridad(c.mejora.prioridad)}` : sig ? `<div class="dato">Siguiente: <b>${KS.nombreCastillo(c.nivel + 1)}</b></div>${requisitosCastilloHtml(c)}${ofrendaHtml(c)}<div class="acciones"><button data-acc="mejorar-castillo" data-test="mejorar-castillo" ${E.puedePagar(eco, sig.coste) && !E.motivoNoCastillo(eco, c) && OFR.completa(faltaOfrenda(c)) && IG.tienePara(eco, IG.pideCastillo(c.nivel + 1)) ? '' : 'disabled'}>Mejorar a nivel ${c.nivel + 1} (territorio ${sig.radio})</button><div class="costes">${costeHtml(sig.coste)}</div></div>` : '<p class="sub">Nivel máximo</p>'}${B.tieneCriadero(eco) ? '' : `<h3 style="margin-top:10px;font-size:17px">Corral del castillo</h3>${panelBestias()}`}`;
@@ -5082,6 +5087,14 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'tren': { if (b) viajarEnTren(b, +el.dataset.x!, +el.dataset.y!, el.dataset.n ?? '?'); break; }
     case 'arbol': { abrirArbol('tec'); break; }
     case 'investigar': { investigarTec(el.dataset.tec as IdTec); break;
+    }
+    case 'prep': { // v0.99.39
+      const id = el.dataset.v as PRP.IdPrep, era = E.eraDe(eco), coste = PRP.PREPS[id].coste(era);
+      const no = PRP.motivoNo(estado.preparativos, id, era, hordaActiva, !!eco.muros?.length);
+      if (no) { avisar(no, 'mal'); break; }
+      if (!E.puedePagar(eco, coste)) { avisar('No te llega.', 'mal'); break; }
+      E.pagar(eco, coste); PRP.comprar(estado.preparativos, id); A.sonar('construir'); avisar(`${PRP.PREPS[id].icono} ${PRP.PREPS[id].nombre}: listo para la próxima horda.`, 'bien'); firmaPanel = ''; guardar();
+      break;
     }
     case 'rumbo': { // v0.99.32
       const regalo = RB.elegir(estado.rumbos, E.eraDe(eco), Number(el.dataset.era), el.dataset.c as RB.Camino);
@@ -6437,9 +6450,11 @@ function actualizarCombate(dt: number) {
   actualizarMar(dt);
   { const subs = estado.mil.unidades.filter((u) => u.bando === 'rey' && u.tipo === 'submarino'); if (subs.length) { estado.mil.abordo = [...(estado.mil.abordo ?? []), ...subs]; estado.mil.unidades = estado.mil.unidades.filter((u) => !subs.includes(u)); avisar('🌊 El submarino espera a bordo: acompañará a tu barco cuando navegues.', ''); } }
   eco.soldados = estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia).length + estado.mil.cola.length + (estado.mil.abordo?.filter((u) => !u.bestia).length ?? 0);
+  if (hordaActiva && estado.preparativos.activos.length) aplicarPreparativos(dt); // v0.99.39
   // fin de la horda (rechazada o tras saquear): vuelve la música tranquila y cuenta para la guía
   if (hordaActiva && !estado.mil.unidades.some((u) => u.horda)) {
     hordaActiva = false;
+    PRP.acabar(estado.preparativos); firmaPanel = '';
     const saqueoJ = hordaSaqueada;
     if (hordaImperio) {
       const msg = hordaSaqueada ? (IM.oleadaTriunfa(estado.imperios, hordaImperio), `${IM.imperio(hordaImperio).nombre} se crece tras saquearte.`) : IM.oleadaRepelida(estado.imperios, hordaImperio, Date.now());
@@ -6521,7 +6536,7 @@ function actualizarCombate(dt: number) {
     else if (s.tipo === 'explosion' && s.desde) { A.sonar('golpe', 1.2); if (visto(s.desde.x, s.desde.y)) { JG.estallido(s.desde.x, s.desde.y - 0.4, 24, JG.COLOR.chispas, 6, { g: 3, vida: 0.6, t: 0.2 }); JG.anillo(s.desde.x, s.desde.y, '#ff9a3c', 2, 0.4); JG.sacudir(0.3); } continue; }
     else if (s.tipo === 'rey-muere') A.sonar('derrota');
     else if (s.tipo === 'rechazada') A.sonar('victoria');
-    else if (s.tipo === 'horda') { hordaActiva = true; hordaImperio = s.imperio ?? null; hordaSaqueada = false; A.sonar('horda'); A.musicaBatalla(true); }
+    else if (s.tipo === 'horda') { const pr = PRP.empezar(estado.preparativos); if (pr.length) avisar(`🛡 Preparativos en marcha: ${pr.map((p) => PRP.PREPS[p].icono + ' ' + PRP.PREPS[p].nombre).join(', ')}.`, 'bien'); estacasHechas.clear(); canonT = 0; hordaActiva = true; hordaImperio = s.imperio ?? null; hordaSaqueada = false; A.sonar('horda'); A.musicaBatalla(true); }
     if (s.tipo === 'botin' && s.botin && c) {
       const cap = E.capacidad(eco, c);
       for (const r of E.RECURSOS) if (s.botin[r]) eco.rec[r] = r === 'oro' ? eco.rec[r] + s.botin[r]! : Math.min(Math.max(cap, eco.rec[r]), eco.rec[r] + s.botin[r]!);
@@ -7779,6 +7794,39 @@ function plegar(html: string) {
   }).join('');
 }
 $('dlg-rey').addEventListener('toggle', (e) => { const d = e.target as HTMLDetailsElement; if (!d.dataset?.k) return; if (d.open) seccionesAbiertas.add(d.dataset.k); else seccionesAbiertas.delete(d.dataset.k); }, true);
+// ---------------- v0.99.39: preparativos de defensa entre hordas ----------------
+const estacasHechas = new Set<number>();
+let canonT = 0;
+function aplicarPreparativos(dt: number) {
+  const c = estado.ciudad, eco = estado.eco, era = E.eraDe(eco), pr = estado.preparativos;
+  if (!c) return;
+  const horda = estado.mil.unidades.filter((u) => u.horda && u.vida > 0);
+  const dentro = (u: Unidad) => Math.hypot(u.x - c.x, u.y - c.y) <= c.radio;
+  if (PRP.activo(pr, 'estacas')) for (const u of horda) if (!estacasHechas.has(u.id) && dentro(u) && !C.DEFU[u.tipo].vuela) {
+    estacasHechas.add(u.id); u.vida -= PRP.ESTACAS_DANO(era); JG.flotar(u.x, u.y - 1, `🪵 -${PRP.ESTACAS_DANO(era)}`, '#ffcf9a');
+  }
+  if (PRP.activo(pr, 'aceite') && eco.muros?.length) for (const u of horda) {
+    let cerca = false;
+    for (let dy = -2; dy <= 2 && !cerca; dy++) for (let dx = -2; dx <= 2 && !cerca; dx++) if (Math.hypot(dx, dy) <= PRP.ACEITE_R && MU.muroEn(eco, u.x + dx, u.y + dy)) cerca = true;
+    if (cerca) { u.vida -= PRP.ACEITE_DPS(era) * dt; if (Math.random() < dt * 1.5) JG.flotar(u.x, u.y - 1, '🔥', '#ff9a3a'); }
+  }
+  if (PRP.activo(pr, 'canon_vapor')) {
+    canonT += dt;
+    if (canonT >= PRP.CANON_CADA) {
+      const obj = horda.filter(dentro).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0];
+      if (obj) { canonT = 0; obj.vida -= PRP.CANON_DANO(era); JG.flotar(obj.x, obj.y - 1.2, `💥 -${PRP.CANON_DANO(era)}`, '#ffe680'); JG.sacudir(0.08); A.sonar('golpe', 0.4); }
+    }
+  }
+  if (PRP.activo(pr, 'curanderos')) for (const u of estado.mil.unidades) if (u.bando === 'rey' && u.vida > 0 && !u.bestia) u.vida = Math.min(C.vidaMax(u), u.vida + PRP.CURA_PS(era) * dt);
+}
+function preparativosHtml() {
+  const pr = estado.preparativos, era = E.eraDe(estado.eco), tieneMuro = !!estado.eco.muros?.length;
+  const cartas = PRP.ORDEN_PREPS.map((id) => {
+    const d = PRP.PREPS[id], no = PRP.motivoNo(pr, id, era, hordaActiva, tieneMuro), coste = d.coste(era), listo = pr.listos.includes(id), act = PRP.activo(pr, id);
+    return `<button class="tec ${listo || act ? 'hecha' : no ? 'bloq' : ''}" data-acc="prep" data-v="${id}" data-test="prep-${id}" ${no || !E.puedePagar(estado.eco, coste) ? 'disabled' : ''} style="width:100%;text-align:left"><b>${listo ? '✓ ' : act ? '⚔ ' : ''}${d.icono} ${d.nombre}</b><small>${d.desc}</small><small>${act ? 'En acción en esta horda' : listo ? 'Listo para la próxima horda' : no ?? costeHtml(coste)}</small></button>`;
+  }).join('');
+  return `<details class="plegable"${pr.listos.length || pr.activos.length ? ' open' : ''}><summary class="tec-titulo">🛡 Preparativos de defensa · ${pr.listos.length} listos</summary><p class="sub">Entre hordas, prepara la siguiente. Cada preparativo se gasta en UNA horda.</p>${cartas}</details>`;
+}
 // ---------------- v0.99.32: elegir camino en cada era ----------------
 function rumbosHtml() {
   const r = estado.rumbos, era = E.eraDe(estado.eco), pend = RB.pendientes(r, era), tit = RB.titulo(r);
@@ -9108,7 +9156,7 @@ function vidaSocial(dt: number) {
   eco.oroMult = SO.suma(so, 'oro') + H.bonoEquipo(estado.reino).oro; // v0.45: el amuleto del mercader sube los impuestos (no crea oro)
   eco.comidaMult = SO.suma(so, 'comida');
   eco.consumoMult = SO.suma(so, 'consumo');
-  eco.ataqueMult = SO.suma(so, 'ataque');
+  eco.ataqueMult = SO.suma(so, 'ataque') + (PRP.activo(estado.preparativos, 'tambores') ? PRP.TAMBORES : 0); // v0.99.39: tambores de guerra
   eco.prodMult = (eco.prodMult ?? 1) * (1 + SO.suma(so, 'prod'));
   { const bb = bonosBestiario(); eco.oroMult += bb.oro; eco.ataqueMult += bb.ataque; eco.prodMult *= 1 + bb.prod; eco.ajusteAnimo += bb.animo; } // v0.99.27: bestiario completo
   eco.oroMult += RT.multOro(estado.retos); // v0.99.30: reto «Reino pobre»
