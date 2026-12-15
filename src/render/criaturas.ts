@@ -12,7 +12,8 @@ export type Rasgo =
   | 'cabeza-ave' | 'llamas' | 'hielo' | 'rayos' | 'ojo-grande' | 'lengua' | 'barba' | 'cresta-ave' | 'dientes' | 'chorro' | 'tentaculos' | 'aleta-alta'
   | 'mariposa' | 'libelula' | 'escorpion' | 'cangrejo' | 'abeja' | 'vuela' | 'cobra' | 'cascabel' | 'pelaje' | 'hocico-largo' | 'cola-curva' | 'cola-corta'
   /** v0.99.38 */ | 'ubre' | 'hocico-rosa' | 'mechon'
-  /** v0.99.44: llamas de éter (rosa, azul y morado) */ | 'llamas-eter';
+  /** v0.99.44: llamas de éter (rosa, azul y morado) */ | 'llamas-eter'
+  /** v0.99.45: caballos: crin fina, cola de pelo, lucero y calcetines */ | 'crin' | 'cola-crin' | 'lucero' | 'calcetines';
 export interface Dib {
   f: Forma; w: number; h: number; c1: string; c2: string; c3?: string;
   largo?: number; alto?: number; patas?: number; cuello?: number; cab?: number; hocico?: number; cola?: number;
@@ -144,6 +145,9 @@ function cuad(g: G, d: Dib, fr: number, bip: boolean) {
   } else if (tiene(d, 'cola-serpiente')) {
     for (let i = 0; i < Math.max(6, largoCola); i++) g.r(Math.max(0, bx - 1 - i), by + 1 + Math.round(Math.sin(i * 0.8 + fr * 1.5) * 1.6), 2, 2, i % 3 ? d.c1 : (d.c3 ?? oscuro));
     g.r(0, by + 1, 2, 2, d.c3 ?? ROJO);
+  } else if (tiene(d, 'cola-crin')) { // v0.99.45: cola de pelo que cae (y se mece al andar)
+    const cc = d.c3 ?? oscuro, n = Math.round(alto * 0.6 + patas * 0.6);
+    for (let i = 0; i < n; i++) { const x = bx - 1 - Math.floor(i * 0.35) - (fr && i > n / 2 ? 1 : 0); g.r(x, by + i, i < n - 2 ? 2 : 1, 1, i % 4 === 3 ? tono(cc, 0.18) : cc); }
   } else {
     for (let i = 0; i < largoCola; i++) {
       const t = Math.max(1, Math.round(alto * 0.38 * (1 - i / Math.max(1, largoCola)) + 1));
@@ -165,6 +169,7 @@ function cuad(g: G, d: Dib, fr: number, bip: boolean) {
     // v0.99.38: muslo más ancho arriba (se lee como pata de animal, no como palo) y pezuña marcada
     if (!bip && patas >= 4) { const mus = Math.ceil(alt * 0.45); g.r(lx + dx + (i >= 2 ? -1 : 0), by + alto - 1, lw + 1, mus, col); g.p(lx + dx + (i >= 2 ? -1 : lw), by + alto - 1 + mus, col); }
     g.r(lx + dx, by + alto - 1 + alt - 1, lw + (bip ? 2 : 0), 1, tono(col, -0.45)); // pezuña / garra
+    if (tiene(d, 'calcetines') && (i === 0 || i === 3)) g.r(lx + dx, by + alto - 1 + alt - 3, lw, 2, BLANCO); // v0.99.45
     if (!bip && patas >= 6) g.r(lx + dx, by + alto - 1 + alt - 2, lw, 1, tono(col, -0.3));
   });
   if (bip) { // bracitos
@@ -229,9 +234,14 @@ function cuad(g: G, d: Dib, fr: number, bip: boolean) {
       for (let y = cuelloTop; y < bajo; y++) { const off = Math.round((y - cuelloTop) * 0.45); g.r(hx + Math.round(cab * 0.1) - off, y, nw + 1, 1, d.c1); g.p(hx + Math.round(cab * 0.1) - off + nw, y, tono(d.c1, -0.12)); }
     } else g.r(hx + Math.round(cab * 0.1), cuelloTop, nw, Math.max(1, by + Math.round(alto * 0.6) - cuelloTop), d.c1);
     if (tiene(d, 'melena')) { g.r(hx - 2, hyk - 1, cab + 2, cab + 3, d.c3 ?? oscuro); g.r(hx - 1, cuelloTop, nw + 2, Math.max(1, by + alto - cuelloTop - 1), d.c3 ?? oscuro); }
+    if (tiene(d, 'crin') && cuello >= 4) { // v0.99.45: crin fina por detrás del cuello inclinado, con mechones
+      const cc = d.c3 ?? oscuro, bajo = by + Math.round(alto * 0.4);
+      for (let y = hyk + 1; y < bajo; y++) { const off = y >= cuelloTop ? Math.round((y - cuelloTop) * 0.45) : 0, x = hx + Math.round(cab * 0.1) - off - 1; g.r(x - 1, y, 2, 1, cc); if ((y + fr) % 3 === 0) g.p(x - 2, y + 1, cc); }
+    }
     const ave = tiene(d, 'cabeza-ave');
     g.r(hx, hyk, cab, cab, ave ? (d.c2) : tiene(d, 'lana') ? (d.c3 ?? oscuro) : d.c1);
     if (cab >= 5 && !ave) { g.clr(hx, hyk); g.r(hx + 1, hyk, cab - 2, 1, tono(tiene(d, 'lana') ? (d.c3 ?? oscuro) : d.c1, 0.18)); } // coronilla con luz
+    if (tiene(d, 'crin')) { const cc = d.c3 ?? oscuro; g.r(hx, hyk - 1, 3, 2, cc); g.p(hx + 2, hyk + 1, cc); } // flequillo
     const sh = Math.max(1, Math.round(cab * 0.65));
     if (ave) { g.r(hx + cab - 1, hyk + 2, 3, 2, '#e8a020'); g.p(hx + cab + 1, hyk + 4, '#e8a020'); g.r(hx + cab - 1, hyk + 4, 2, 1, tono('#e8a020', -0.2)); }
     else {
@@ -239,6 +249,7 @@ function cuad(g: G, d: Dib, fr: number, bip: boolean) {
       g.r(hx + cab - 1, hyk + Math.round(cab * 0.35), hocico, sh, morro);
       if (hocico >= 2 && sh >= 2) g.r(hx + cab - 1, hyk + Math.round(cab * 0.35) + sh - 1, hocico, 1, tono(morro, tiene(d, 'hocico-rosa') ? -0.12 : 0.15)); // mandíbula
       g.p(hx + cab + hocico - 2, hyk + Math.round(cab * 0.35) + 1, tono(morro, -0.5)); // ollar
+      if (tiene(d, 'lucero')) { g.r(hx + cab - 2, hyk + 1, 2, 2, BLANCO); g.r(hx + cab - 1, hyk + Math.round(cab * 0.35), Math.max(1, hocico - 1), 1, BLANCO); } // v0.99.45
       if (tiene(d, 'dientes')) for (let i = 0; i < hocico + 1; i += 2) g.p(hx + cab - 2 + i, hyk + Math.round(cab * 0.35) + sh - 1, BLANCO);
       if (tiene(d, 'lengua')) { g.r(hx + cab + hocico - 1, hyk + Math.round(cab * 0.35) + 1, 3, 1, ROJO); if (fr) g.r(hx + cab + hocico + 2, hyk + Math.round(cab * 0.35) + 1, 2, 1, ROJO); }
     }
@@ -422,7 +433,7 @@ export const FICHAS: Record<IdFauna, Dib> = {
   cabra: gr('#e8e0cc', '#b8ae96', '#6a5a44', { f: 'cuad', w: 22, h: 18, largo: 13, alto: 7, patas: 5, cab: 5, hocico: 3, cuello: 1, cola: 2, r: ['cuernos', 'barba', 'orejas'] }),
   cerdo: gr('#f0b8b0', '#d89890', '#e8a09a', { f: 'cuad', w: 22, h: 14, largo: 13, alto: 7, patas: 3, cab: 6, hocico: 3, cuello: 0, cola: 2, r: ['orejas'] }),
   vaca: gr('#f4f0e8', '#e2dace', '#2a2420', { f: 'cuad', w: 31, h: 24, largo: 18, alto: 9, patas: 7, cab: 6, hocico: 3, cuello: 0, cola: 6, cuerno: '#e8dcb8', r: ['manchas', 'cuernos', 'orejas', 'ubre', 'hocico-rosa', 'mechon'] }),
-  caballo: gr('#8a5a30', '#5a3a1e', '#2a1c14', { f: 'cuad', w: 32, h: 27, largo: 17, alto: 8, patas: 10, cab: 6, hocico: 4, cuello: 6, cola: 6, r: ['melena', 'orejas'] }),
+  caballo: gr('#8a5a30', '#c89a68', '#1e1410', { f: 'cuad', w: 32, h: 28, largo: 16, alto: 8, patas: 10, cab: 5, hocico: 4, cuello: 6, cola: 6, r: ['crin', 'cola-crin', 'orejas', 'lucero'] }),
   burro: gr('#9a9490', '#d8d2c8', '#5a5450', { f: 'cuad', w: 26, h: 22, largo: 13, alto: 7, patas: 8, cab: 6, hocico: 3, cuello: 3, cola: 4, r: ['orejas-largas'] }),
   perro: gr('#b8803c', '#e8d0a0', '#5a3a1e', { f: 'cuad', w: 22, h: 16, largo: 11, alto: 5, patas: 5, cab: 5, hocico: 3, cuello: 1, cola: 5, r: ['orejas'] }),
   gato: gr('#d8883a', '#f0d8b0', '#8a4a1a', { f: 'cuad', w: 18, h: 14, largo: 9, alto: 4, patas: 4, cab: 4, hocico: 1, cuello: 1, cola: 7, r: ['orejas', 'rayas', 'cola-curva'] }),
@@ -431,7 +442,7 @@ export const FICHAS: Record<IdFauna, Dib> = {
   ciervo: gr('#b8783a', '#f0e0c0', '#e8dcc0', { f: 'cuad', w: 30, h: 28, largo: 15, alto: 7, patas: 9, cab: 5, hocico: 3, cuello: 4, cola: 2, r: ['astas', 'orejas', 'manchas'] }),
   lobo: gr('#8a8a8e', '#c8c8cc', '#5a5a60', { f: 'cuad', w: 26, h: 18, largo: 14, alto: 6, patas: 6, cab: 5, hocico: 4, cuello: 1, cola: 7, r: ['orejas', 'pelaje'] }),
   zorro: gr('#d8702a', '#f6ead2', '#3a2a1e', { f: 'cuad', w: 22, h: 15, largo: 11, alto: 5, patas: 4, cab: 5, hocico: 3, cuello: 1, cola: 8, r: ['orejas'] }),
-  caballo_salvaje: gr('#b8884a', '#8a5a30', '#3a2a1e', { f: 'cuad', w: 32, h: 27, largo: 17, alto: 8, patas: 10, cab: 6, hocico: 4, cuello: 6, cola: 7, r: ['melena', 'orejas'] }),
+  caballo_salvaje: gr('#b8884a', '#e0c08a', '#3a2a1e', { f: 'cuad', w: 32, h: 28, largo: 16, alto: 8, patas: 10, cab: 5, hocico: 4, cuello: 6, cola: 7, r: ['crin', 'cola-crin', 'orejas'] }),
   bisonte: gr('#5a3e28', '#3a281a', '#7a5a3a', { f: 'cuad', w: 32, h: 24, largo: 18, alto: 11, patas: 6, cab: 7, hocico: 2, cuello: 1, cola: 3, r: ['melena', 'cuernos', 'pelaje'] }),
   jabali: gr('#6a5040', '#4a362a', '#d6c8a8', { f: 'cuad', w: 24, h: 16, largo: 14, alto: 7, patas: 4, cab: 6, hocico: 3, cuello: 0, cola: 2, r: ['colmillos', 'orejas', 'cresta'] }),
   oso: gr('#6a4a30', '#4a3220', '#8a6a48', { f: 'cuad', w: 30, h: 22, largo: 16, alto: 10, patas: 5, cab: 7, hocico: 3, cuello: 1, cola: 1, r: ['orejas', 'pelaje'] }),
@@ -652,8 +663,19 @@ export const FICHAS_BESTIAS: Record<EspecieNueva, Dib> = {
 /** Un color representativo para los huevos de cada especie nueva. */
 export const colorHuevoNuevo = (e: EspecieNueva): [string, string] => [tono(FICHAS_BESTIAS[e].c2, 0.25), FICHAS_BESTIAS[e].c1];
 
+/** v0.99.45: 5 pelajes de caballo (cada caballo del mundo lleva uno según su semilla). */
+export const PELAJES_CABALLO: { nombre: string; c1: string; c2: string; c3: string; r: Rasgo[] }[] = [
+  { nombre: 'Castaño', c1: '#8a5a30', c2: '#c89a68', c3: '#1e1410', r: ['lucero'] },
+  { nombre: 'Negro', c1: '#2e2622', c2: '#4a3e38', c3: '#0e0a08', r: ['calcetines'] },
+  { nombre: 'Tordo', c1: '#c8c4bc', c2: '#e8e4dc', c3: '#6a6660', r: ['manchas'] },
+  { nombre: 'Palomino', c1: '#d8a850', c2: '#f0d8a0', c3: '#f6ecd0', r: ['lucero', 'calcetines'] },
+  { nombre: 'Pinto', c1: '#f0ece4', c2: '#e0d8cc', c3: '#7a4a28', r: ['manchas'] },
+];
+export const spriteCaballo: HTMLCanvasElement[][] = [];
 /** spriteF[id][frame] — animales de granja y salvajes. */
 export const spriteF = {} as Record<IdFauna, HTMLCanvasElement[]>;
 export function crearFauna() {
   for (const id of Object.keys(FICHAS) as IdFauna[]) spriteF[id] = dosFotogramas(FICHAS[id]);
+  const base = FICHAS.caballo;
+  for (const p of PELAJES_CABALLO) spriteCaballo.push(dosFotogramas({ ...base, c1: p.c1, c2: p.c2, c3: p.c3, r: ['crin', 'cola-crin', 'orejas', ...p.r] }));
 }

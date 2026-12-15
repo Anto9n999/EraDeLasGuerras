@@ -7,6 +7,7 @@ import { plazasExtraCriaderoEra, ritmoIncubadoraEra, valorEra } from './mejorasE
 import * as TC from './tecnologia';
 import type { Voz } from './fauna';
 
+import * as BD from './bardas';
 export type EspecieBase = 'raptor' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo';
 /** v1.1: dinosaurios, lagartos, dragones y míticos nuevos (el mapa mental ya no tiene bestias sin hacer). */
 export type EspecieNueva = 'trex' | 'estegosaurio' | 'braquiosaurio' | 'espinosaurio' | 'camaleon' | 'varano_gigante'
@@ -223,7 +224,7 @@ export const rarezaSalvaje = (r = Math.random(), x = 1) => (r < 0.04 * x ? 2 : r
 
 // ---------------- Establo del jugador ----------------
 export type Lugar = 'criadero' | 'ejercito' | 'montura';
-export interface Bestia { id: number; especie: Especie; rareza: number; nombre: string; crece: number; lugar: Lugar; /** v0.56: s de adiestramiento con los domadores */ entreno?: number }
+export interface Bestia { id: number; especie: Especie; rareza: number; nombre: string; crece: number; lugar: Lugar; /** v0.56: s de adiestramiento con los domadores */ entreno?: number; /** v0.99.45: armadura equipada (bardas.ts) */ barda?: import('./bardas').IdBarda }
 export interface Incubando { especie: Especie; t: number; total: number }
 export interface Establo { lista: Bestia[]; huevos: Especie[]; incubando: Incubando[]; sigId: number; cria: number; montura: number | null }
 
@@ -365,5 +366,6 @@ export function extrasRey(est: Establo, eco?: Economia) {
   const b = montura(est);
   if (!b) return { vel: 1, vida: 0, ataque: 0, sinFreno: [] as number[] };
   const m = DEFE[b.especie].montura, k = MULT_RAREZA[b.rareza] * (eco ? multFamilia(eco, b.especie) : 1) * multEntreno(b);
-  return { vel: m.vel * (1 + 0.08 * b.rareza), vida: Math.round(m.vida * k), ataque: Math.round(m.ataque * k), sinFreno: m.sinFreno };
+  const bd = BD.efectos(b.barda); // v0.99.45: la barda suma vida y ataque y cambia la velocidad
+  return { vel: m.vel * (1 + 0.08 * b.rareza) * bd.vel, vida: Math.round(m.vida * k * (1 + bd.vida)), ataque: Math.round(m.ataque * k * (1 + bd.ataque)), sinFreno: m.sinFreno };
 }

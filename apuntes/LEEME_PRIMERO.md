@@ -71,6 +71,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.99.45 v0.99.45: Caballo redibujado (crin, cola de pelo, lucero, calcetines) con 5 pelajes (castaño, negro, tordo, palomino, pinto) y bardas para monturas y bestias de guerra (cuero, malla, placas, vapor, éter) que cambian vida/ataque/velocidad y se ven sobre la bestia. ·
 - v0.99.44 v0.99.44: Llama de llamas — bestia mítica con fuego de éter rosa, azul y morado. Solo anida (poco) en los bosques arcanos y campos de cristales de las Tierras Reinadas, la guardan 2 y cuesta capturarla (16 %). Hace falta una en el establo para pasar a la Era del Éter. Arreglo: el asedio final y las rebeliones no se saltan al recargar. ·
 - v0.99.43 v0.99.43: Pantalla de título animada (dragones, wyverns y aeronave cruzando el cielo, brasas) y música de ciudad por era (nuevas pistas CC0: King's Feast, Steampunk music, Rising Moon). ·
 - v0.99.42 v0.99.42: Sprites renovados — oveja con lana de rizos y patas oscuras, cabra con cuernos curvados y perilla, gólems de latón/coral/cristal (hombros, brazos largos, puños, andar), lamesombras con zarcillos, rata de chatarra y salamandra de ceniza. ·

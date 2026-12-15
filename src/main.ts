@@ -32,7 +32,7 @@ import * as RR from './juego/recetario';
 import * as IM from './juego/imperios';
 import * as FL from './juego/flora';
 import { crearFlora, spriteP } from './render/flora';
-import { crearFauna, spriteF } from './render/criaturas';
+import { crearFauna, spriteF, spriteCaballo } from './render/criaturas';
 import type { Especie, Nido } from './juego/bestias';
 import * as G from './juego/guia';
 import * as A from './audio';
@@ -111,6 +111,8 @@ import * as CR from './juego/crisis';
 import * as CJ from './juego/consejeros';
 import * as TRC from './juego/traiciones';
 import * as FN from './juego/finale';
+import * as BD from './juego/bardas';
+import { conBarda } from './render/bardas';
 import * as ANL from './juego/anales';
 import * as PRP from './juego/preparativos';
 import * as MCO from './juego/menuConstruir';
@@ -5169,6 +5171,15 @@ $('panel-ed').addEventListener('click', (e) => {
       A.sonar('entrenar');
       break;
     }
+    case 'barda': { // v0.99.45
+      const b = estado.establo.lista.find((x) => x.id === +el.dataset.b!), id = el.dataset.v as BD.IdBarda;
+      if (!b || !BD.esBarda(id)) break;
+      const d = BD.BARDAS[id], no = BD.motivoNo(id, E.eraDe(eco), b.crece <= 0, E.puedePagar(eco, d.coste));
+      if (no) { avisar(no, 'mal'); break; }
+      E.pagar(eco, d.coste); b.barda = id; A.sonar('construir');
+      avisar(`🛡 ${b.nombre} ya lleva la ${d.nombre.toLowerCase()}.${b.lugar === 'ejercito' ? ' Se notará la próxima vez que salga del criadero.' : ''}`, 'bien');
+      break;
+    }
     case 'montar': montar(+el.dataset.b!); break;
     case 'desmontar': montar(null); break;
     case 'alistar': alistar(+el.dataset.b!); break;
@@ -6012,7 +6023,7 @@ function dibujarRey() {
       // la bestia debajo, el Rey sentado encima
       const vuela = volador(mont.especie);
       const fb = vuela ? Math.floor(performance.now() / 160) % 2 : r.moviendo ? Math.floor(r.paso * 1.6) % 2 : 0;
-      const bs = spriteB[mont.especie][mont.rareza][fb];
+      const bs0 = spriteB[mont.especie][mont.rareza][fb], bs = mont.barda ? conBarda(bs0, mont.barda, ASIENTO[mont.especie] ?? 0.5) : bs0; // v0.99.45: barda
       const sube = vuela ? 6 + Math.sin(performance.now() / 300) * 1.5 : 0;
       ctx.save();
       const km = k * escalaMontura(mont.especie);
@@ -7066,7 +7077,9 @@ function dibujarUnidad(u: Unidad) {
   const agotada = u.agotada! > 0;
   const vuela = d.vuela && !agotada;
   const fr = vuela ? Math.floor(performance.now() / 160 + u.id) % 2 : agotada ? 0 : Math.floor(u.paso * 2) % 2;
-  const spr = vh ? spriteClan(u.tipo, vh, fr) : u.rareza !== undefined && spriteB[u.tipo] ? spriteB[u.tipo][u.rareza][fr] : u.bando === 'rey' ? tropaPintada(spriteU[u.tipo][fr]) : spriteU[u.tipo][fr];
+  const bdU = u.bestia !== undefined && u.bando === 'rey' ? estado.establo.lista.find((b) => b.id === u.bestia)?.barda : undefined; // v0.99.45
+  const spr0 = vh ? spriteClan(u.tipo, vh, fr) : u.rareza !== undefined && spriteB[u.tipo] ? spriteB[u.tipo][u.rareza][fr] : u.bando === 'rey' ? tropaPintada(spriteU[u.tipo][fr]) : spriteU[u.tipo][fr];
+  const spr = bdU ? conBarda(spr0, bdU, ASIENTO[u.tipo as Especie] ?? 0.5) : spr0;
   const trepando = (u.trepa ?? 0) > 0; // v0.99.8: escalador subiendo por su escala
   const sube = vuela ? ((u.pasaje ? 16 : 5) + Math.sin(performance.now() / 300 + u.id) * 1.5) * k : trepando ? (6 + Math.sin(performance.now() / 120) * 1.5) * k : 0;
   if (trepando) { // la escala apoyada en el muro
@@ -7661,7 +7674,7 @@ function dibujarAnimal(a: AnimalVivo) {
   const d = FA.FAUNA[a.id];
   const t = performance.now() / 1000;
   const fr = a.mueve ? Math.floor(t * 5 + a.semilla) % 2 : 0;
-  const spr = spriteF[a.id]?.[fr];
+  const spr = (a.id === 'caballo' || a.id === 'caballo_salvaje') && spriteCaballo.length ? spriteCaballo[Math.abs(Math.floor(a.semilla * 7.3)) % spriteCaballo.length][fr] : spriteF[a.id]?.[fr]; // v0.99.45: 5 pelajes
   if (!spr) return;
   const k = (s / TS) * escalaFauna(a.id, spr);
   const vuela = d.hab === 'aire';
@@ -8259,7 +8272,7 @@ function alistar(id: number) {
   if (estado.establo.montura === id) { estado.establo.montura = null; }
   const cr = estado.eco.edificios.find((e) => e.tipo === 'criadero' && E.activo(e));
   const p = cr ? { x: cr.x + 1, y: cr.y + 2.5 } : { x: estado.rey.x, y: estado.rey.y + 1.5 };
-  C.alistarBestia(estado.mil, b, p.x, p.y, B.multBestia(estado.eco, b) * TC.vidaBestias(estado.eco) * (H.heroeActivo(estado.reino, 'domadora', Date.now()) ? 1.25 : 1));
+  C.alistarBestia(estado.mil, b, p.x, p.y, B.multBestia(estado.eco, b) * TC.vidaBestias(estado.eco) * (H.heroeActivo(estado.reino, 'domadora', Date.now()) ? 1.25 : 1) * BD.multUnidad(b.barda)); // v0.99.45: barda
   b.lugar = 'ejercito';
   A.sonar('entrenar');
   avisar(`${b.nombre} se une al ejército`);
@@ -8294,7 +8307,15 @@ function suministrar(dt: number) {
 }
 function firmaEstablo() {
   const e = estado.establo;
-  return `${e.lista.map((b) => `${b.id}${b.lugar}${b.crece > 0 ? Math.ceil(b.crece / 10) : ''}:${Math.floor((b.entreno ?? 0) / 15)}`).join()}|${e.huevos.join()}|${e.incubando.map((h) => Math.ceil(h.t / 3)).join()}|${e.montura}|${Math.floor(e.cria / 20)}|${B.capacidadEstablo(estado.eco)}`;
+  return `${e.lista.map((b) => `${b.id}${b.lugar}${b.barda ?? ""}${b.crece > 0 ? Math.ceil(b.crece / 10) : ''}:${Math.floor((b.entreno ?? 0) / 15)}`).join()}|${e.huevos.join()}|${e.incubando.map((h) => Math.ceil(h.t / 3)).join()}|${e.montura}|${Math.floor(e.cria / 20)}|${B.capacidadEstablo(estado.eco)}`;
+}
+/** v0.99.45: elegir la barda (armadura) de una bestia. */
+function bardasHtml(b: B.Bestia): string {
+  const era = E.eraDe(estado.eco), act = b.barda ? BD.BARDAS[b.barda] : null;
+  const bts = BD.ORDEN_BARDAS.map((id) => { const d = BD.BARDAS[id], si = b.barda === id, no = si ? null : BD.motivoNo(id, era, b.crece <= 0, E.puedePagar(estado.eco, d.coste));
+    if (era < d.era) return '';
+    return `<button class="mini ${si ? 'primario' : ''}" data-acc="barda" data-b="${b.id}" data-v="${id}" data-test="barda-${id}-${b.id}" ${si || no ? 'disabled' : ''} title="${d.desc} +${Math.round(d.vida * 100)} % vida${d.ataque ? `, +${Math.round(d.ataque * 100)} % ataque` : ''}${d.vel !== 1 ? `, velocidad ×${d.vel}` : ''}${no ? ' · ' + no : ''}">${d.icono} ${d.nombre.replace('Barda de ', '')}${si ? ' ✓' : ` (${costeHtml(d.coste)})`}</button>`; }).join('');
+  return `<small>🛡 Barda: <b>${act ? act.nombre : 'ninguna'}</b>${act ? ` · ${act.desc}` : ''}</small><div class="botones-b" style="flex-wrap:wrap">${bts}</div>`;
 }
 function panelBestias() {
   const est = estado.establo;
@@ -8311,7 +8332,7 @@ function panelBestias() {
       <b>${b.nombre}</b> <span class="rareza-${b.rareza}">${d.nombre}${b.rareza ? ' · ' + B.RAREZAS[b.rareza] : ''}</span>
       <small>${estado_} · Vida ${Math.round(u.vida * k)} · Ataque ${Math.round(u.ataque * k)}</small>
       ${b.crece > 0 ? '' : `<small>🎖 ${B.RANGOS_BESTIA[rg]}${rg < 3 ? ` · adiestramiento ${Math.floor(((b.entreno ?? 0) % B.ENTRENO_NIVEL) / B.ENTRENO_NIVEL * 100)} %${B.entrenable(estado.eco, b) ? '' : B.tieneEdDomador(estado.eco) ? ' (se adiestra descansando en el criadero)' : ' (necesita la Casa del domador)'}` : ''}</small>`}
-      <small>Montura: ${d.montura.desc}</small>${botones ? `<div class="botones-b">${botones}</div>` : ''}</div></div>`;
+      <small>Montura: ${d.montura.desc}</small>${botones ? `<div class="botones-b">${botones}</div>` : ''}${b.crece > 0 ? '' : bardasHtml(b)}</div></div>`;
   }).join('');
   const pa = B.parejas(est);
   const cria = B.tieneCriadero(estado.eco) && pa.length && est.huevos.length < B.MAX_HUEVOS
