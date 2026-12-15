@@ -311,7 +311,7 @@ export const esBestia = (t: TipoU) => (B.ESPECIES as string[]).includes(t);
 
 // ---------------- Campamentos (deterministas, repartidos por el mundo) ----------------
 export const CELDA_CAMP = 44;
-export interface Campamento { clave: string; x: number; y: number; nivel: number; /** v0.99.14: guarnición propia (ciudades de los reinos, fauna) y su fuerza. */ guardia?: TipoU[]; mult?: number }
+export interface Campamento { clave: string; x: number; y: number; nivel: number; /** v0.99.14: guarnición propia (ciudades de los reinos, fauna) y su fuerza. */ guardia?: TipoU[]; mult?: number; /** v0.99.28: variantes de clan de cada guardia (fortalezas) */ vars?: number[] }
 export function campamentosEn(x0: number, y0: number, x1: number, y1: number, transitable: (x: number, y: number) => boolean): Campamento[] {
   const out: Campamento[] = [];
   for (let j = Math.floor(y0 / CELDA_CAMP); j <= Math.floor(y1 / CELDA_CAMP); j++)
@@ -409,7 +409,7 @@ export interface Entorno {
   pasos?: Campamento[];
   ahora: number; // ms (Date.now)
 }
-export type TipoSuceso = 'espantado' | 'farola-quemada' | 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'reino-saqueado' | 'fauna-vencida' | 'isla-vencida' | 'corsarios' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo';
+export type TipoSuceso = 'fortaleza' | 'espantado' | 'farola-quemada' | 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'reino-saqueado' | 'fauna-vencida' | 'isla-vencida' | 'corsarios' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
   especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; imperio?: string;
@@ -529,10 +529,11 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if ((c.arrasados[k.clave] ?? 0) > env.ahora) continue;
     const vivos = c.unidades.some((u) => u.campamento === k.clave);
     if (!vivos && dist(k, rey) < 45) {
-      const lista = k.guardia ?? GUARDIAS[k.nivel - 1], rad = lista.length > 8 ? 3.2 : 2.2;
+      const lista = k.guardia ?? GUARDIAS[k.nivel - 1], rad = lista.length > 14 ? 4.4 : lista.length > 8 ? 3.2 : 2.2;
       lista.forEach((t, i) => {
         const a = (i / lista.length) * Math.PI * 2;
-        crear(c, t, 'horda', k.x + Math.cos(a) * rad, k.y + Math.sin(a) * rad * 0.75, { campamento: k.clave, ...(k.mult ? { mult: k.mult } : {}) });
+        const vi = k.vars?.[i], pv = vi !== undefined ? HO.VARIANTES[vi]?.papel.vida ?? 1 : 1;
+        crear(c, t, 'horda', k.x + Math.cos(a) * rad, k.y + Math.sin(a) * rad * 0.75, { campamento: k.clave, ...(k.mult ? { mult: k.mult * pv } : {}), ...(vi !== undefined ? { var: vi } : {}) });
       });
     }
   }
@@ -922,6 +923,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (c.unidades.some((u) => u.campamento === clave)) continue;
       const k = camps.find((x) => x.clave === clave);
       const ult = muertos.find((u) => u.campamento === clave), desde = ult ? { x: ult.x, y: ult.y } : undefined; // v0.95: ahí cae el cofre
+      if (clave.startsWith('fortaleza:')) { c.arrasados[clave] = env.ahora + 100 * 365 * 24 * 3600 * 1000; sucesos.push({ tipo: 'fortaleza', texto: '', clave, desde }); continue; }
       if (clave.startsWith('jefe:') || clave.startsWith('ruina:')) {
         c.arrasados[clave] = env.ahora + (clave.startsWith('jefe:') ? 2 : 3) * 60 * 60 * 1000;
         sucesos.push({ tipo: clave.startsWith('jefe:') ? 'jefe' : 'ruina', texto: '', clave, desde });

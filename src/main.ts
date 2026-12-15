@@ -102,6 +102,7 @@ import * as AX from './juego/arsenal';
 import * as MZ from './juego/mazmorras';
 import * as ED from './juego/edictos';
 import * as LE from './juego/legendarios';
+import * as FO from './juego/fortalezas';
 import * as MCO from './juego/menuConstruir';
 import { buscarRuta } from './juego/ruta';
 import * as BL from './juego/balance';
@@ -179,6 +180,8 @@ const estado = {
   mazmorras: MZ.nuevo(),
   /** v0.99.25: edictos del Rey en vigor */
   edictos: ED.nuevo(),
+  /** v0.99.28: clanes cuya fortaleza arrasaste (ya no mandan hordas) */
+  clanesCaidos: [] as string[],
   mando: MD.nuevo(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
@@ -300,6 +303,7 @@ function cargar(d: Datos | null) {
     estado.islas = IS.normalizar(d.islas);
     estado.mazmorras = MZ.normalizar(d.mazmorras);
     estado.edictos = ED.normalizar(d.edictos);
+    estado.clanesCaidos = d.clanesCaidos ?? []; HO.ponerCaidos(estado.clanesCaidos);
     estado.mando = MD.normalizar(d.mando);
     estado.efectos = d.efectos ?? {};
     if (d.reino) { const n = H.nuevoRey(); estado.reino = { ...n, ...d.reino, aspecto: { ...n.aspecto, ...d.reino.aspecto }, equipo: { ...n.equipo, ...d.reino.equipo }, linaje: { ...n.linaje, ...d.reino.linaje }, heroes: d.reino.heroes ?? [] }; }
@@ -2615,6 +2619,7 @@ function pintarRey() {
     <div class="fila"><button data-rey="arbol" class="${HL.puntosLibres(eco, nv) > 0 ? 'primario' : ''}">⭐ Habilidades del Rey${HL.puntosLibres(eco, nv) > 0 ? ` · ${HL.puntosLibres(eco, nv)} punto(s) por gastar` : ''}</button></div>
     ${edictosHtml()}
     ${legendariosHtml()}
+    ${fortalezasHtml()}
     <p class="sub">Ganas experiencia venciendo enemigos. ${nv >= H.GRITO.nivel ? 'Pulsa <kbd>T</kbd> para el grito de guerra (+30 % de ataque 12 s).' : `A nivel ${H.GRITO.nivel} aprendes el grito de guerra (T).`} Si el Rey cae, reina su heredero con el 80 % de la experiencia.</p>
     <h3 class="tec-titulo">Linaje</h3>
     <div class="regalo"><input type="text" maxlength="16" id="rey-nombre" value="${esc(r.linaje.nombre)}" placeholder="Nombre" data-test="rey-nombre" /><input type="text" maxlength="16" id="rey-dinastia" value="${esc(r.linaje.dinastia)}" placeholder="Dinastía" /><button class="mini" data-rey="linaje" data-test="rey-linaje">Cambiar</button></div>
@@ -3957,6 +3962,7 @@ function dibujarMinimapa() {
   mctx.fillStyle = '#6fb4f0';
   for (const v of todasVecinas()) mctx.fillRect(v.x * kx - 2, v.y * ky - 2, 4, 4);
   for (const k of Object.keys(estado.minas.alertas)) { const b = estado.eco.edificios.find((x) => x.id === +k); if (b) { mctx.fillStyle = Math.floor(performance.now() / 400) % 2 ? '#ff2a2a' : '#ffd0d0'; mctx.beginPath(); mctx.arc(b.x * kx, b.y * ky, 5, 0, 7); mctx.fill(); } }
+  for (const f of fortalezas()) if (DS.sabe(estado.descubierto, f.clave) && f.x > v.x0 && f.x < v.x0 + v.L && f.y > v.y0 && f.y < v.y0 + v.L) { const caida = estado.clanesCaidos.includes(f.clan); mctx.fillStyle = '#000'; mctx.fillRect(f.x * kx - 3.5, f.y * ky - 3.5, 7, 7); mctx.fillStyle = caida ? '#777' : HO.CLANES[f.ci].color; mctx.fillRect(f.x * kx - 2.5, f.y * ky - 2.5, 5, 5); }
   for (const z of mazmorrasConocidasLista()) if (z.x > v.x0 && z.x < v.x0 + v.L && z.y > v.y0 && z.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = '#111'; mctx.fillRect(z.x * kx - 2.5, z.y * ky - 2.5, 5, 5); mctx.fillStyle = '#e8a04a'; mctx.fillRect(z.x * kx - 1.5, z.y * ky - 1.5, 3, 3); }
   for (const c of cuevasConocidasLista()) if (c.x > v.x0 && c.x < v.x0 + v.L && c.y > v.y0 && c.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = '#111'; mctx.fillRect(c.x * kx - 2, c.y * ky - 2, 4, 4); mctx.fillStyle = '#c8b8f0'; mctx.fillRect(c.x * kx - 1, c.y * ky - 1, 2, 2); }
   for (const y of yacimientosConocidos()) if (y.x > v.x0 && y.x < v.x0 + v.L && y.y > v.y0 && y.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = MN.INFO[y.kind].color; mctx.fillRect(y.x * kx - 1.5, y.y * ky - 1.5, 3, 3); }
@@ -5539,6 +5545,7 @@ function dibujar() {
   if (cam.s >= 5) for (const p of floraViva()) objs.push({ y: p.y, f: () => dibujarPlanta(p) });
   if (cam.s >= 3) for (const c of cuevasVisibles()) objs.push({ y: c.y + 0.5, f: () => dibujarCueva(c) });
   if (cam.s >= 3) for (const z of mazmorrasVisibles()) objs.push({ y: z.y + 0.6, f: () => dibujarMazmorra(z) });
+  if (cam.s >= 2) for (const f of fortalezas()) if (Math.abs(f.x - cam.x) < cam.W / cam.s && Math.abs(f.y - cam.y) < cam.H / cam.s) objs.push({ y: f.y + 1, f: () => dibujarFortaleza(f) });
   if (cam.s >= 3) for (const y of yacimientosVisibles()) objs.push({ y: y.y + 0.5, f: () => dibujarYacimiento(y) });
   if (cam.s >= 5) for (const a of faunaViva()) objs.push({ y: a.y, f: () => dibujarAnimal(a) });
   for (const k of caravanas) { const p = CO.posicionCaravana(k, Date.now()); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
@@ -6342,7 +6349,7 @@ function actualizarCombate(dt: number) {
     transitable,
     tipoEn: M.tipoEn,
     planOleada: (o) => IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o, Math.random(), estado.influencia),
-    pasos: [...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)],
+    pasos: [...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)],
     migracion: ['primavera', 'otono'].includes(CL.estacionDe(Date.now())),
     global: EG.efectosGlobal(gActual?.ev),
     puente: hayPuente,
@@ -6386,6 +6393,7 @@ function actualizarCombate(dt: number) {
     if (s.tipo === 'paso-tomado') { pasoTomado(s.clave!); continue; }
     if (s.tipo === 'reino-saqueado' || s.tipo === 'fauna-vencida') { reinoVencido(s.tipo, s.clave!, s.desde); continue; }
     if (s.tipo === 'isla-vencida') { islaVencida(s.clave!, s.desde); continue; }
+    if (s.tipo === 'fortaleza') { fortalezaArrasada(s.clave!, s.desde); continue; }
     if (s.tipo === 'corsarios') { corsariosHundidos(s.desde); continue; }
     if (s.tipo === 'plaza-tomada') {
       { const q = IM.plazaDe(s.clave!); if (q) { const m = SO.hecho(estado.sociedad, { t: 'guerra', imperio: q.d.id }); if (m) avisar(m, 'mal'); } }
@@ -6869,7 +6877,7 @@ function pintarHorda(t: number, atacando: boolean) {
   h.className = atacando ? 'ataque' : t < 60 ? 'cerca' : '';
   // v0.99.4: se sabe qué clan viene: así se puede preparar el ejército adecuado
   const era = E.eraDe(estado.eco);
-  if (!estado.mil.horda.clan || !HO.CLANES.some((x) => x.id === estado.mil.horda.clan && x.era <= era)) estado.mil.horda.clan = HO.siguienteClan(era, Math.random);
+  if (!estado.mil.horda.clan || HO.clanCaido(estado.mil.horda.clan) || !HO.CLANES.some((x) => x.id === estado.mil.horda.clan && x.era <= era)) estado.mil.horda.clan = HO.siguienteClan(era, Math.random);
   const cl = HO.CLANES.find((x) => x.id === estado.mil.horda.clan)!;
   h.title = `Cada pocos minutos llega una horda de saurios a saquear tu ciudad.\nPróxima: clan ${cl.nombre}. ${cl.texto.charAt(0).toUpperCase() + cl.texto.slice(1)}.\n💡 Contra ellos: ${cl.contra}.\n📖 Bestiario de hordas: ${HO.conocidos(estado.cronica)}/100 · racha de defensas perfectas: ${estado.cronica.racha}`;
   const df = estadoDefensa(), colDef = ['#ff8a70', '#ffcf9a', '#d8f0a0', '#9fdc7a'][df.nivel];
@@ -7685,6 +7693,60 @@ function entrarCueva(c: CU.Cueva) {
       guardar();
     },
   });
+}
+// ---------------- v0.99.28: fortalezas de clanes ----------------
+let fortCache: FO.Fortaleza[] | null = null;
+function fortalezas(): FO.Fortaleza[] { return (fortCache ??= FO.todas((x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0, M.BASE / 2)); }
+function fortalezasCerca(): C.Campamento[] {
+  const r = estado.rey;
+  return fortalezas().filter((f) => !estado.clanesCaidos.includes(f.clan) && Math.hypot(f.x - r.x, f.y - r.y) < 60).map(FO.comoCampamento);
+}
+function fortalezaArrasada(clave: string, desde?: { x: number; y: number }) {
+  const f = fortalezas().find((x) => x.clave === clave);
+  if (!f || estado.clanesCaidos.includes(f.clan)) return;
+  estado.clanesCaidos.push(f.clan); HO.ponerCaidos(estado.clanesCaidos);
+  if (estado.mil.horda.clan === f.clan) estado.mil.horda.clan = HO.siguienteClan(E.eraDe(estado.eco), Math.random);
+  const pr = FO.premio(f);
+  for (const [k, n] of Object.entries(pr)) estado.eco.rec[k as Recurso] += n;
+  if (desde) soltarCofre(desde.x, desde.y, 3 as DR.Rareza, 'caudillo');
+  const cl = HO.CLANES[f.ci], quedan = HO.CLANES.length - estado.clanesCaidos.length;
+  avisar(`🏯🔥 ¡Arrasas la fortaleza del clan ${cl.nombre}! El clan desaparece para siempre: ya no te mandará hordas. Botín: ${pr.oro} oro, ${pr.hierro} hierro, ${pr.piedra} piedra y un cofre legendario. ${quedan ? `Quedan ${quedan} clanes.` : '¡No queda ningún clan en pie!'}`, 'bien');
+  A.sonar('victoria'); JG.sacudir(0.5); estado.logros.campamentos++; hazana('campamento');
+  guardar();
+}
+/** Fortaleza en el mapa: murallas oscuras, torres con los colores del clan, puerta con calavera; si cayó, ruinas humeantes. */
+function dibujarFortaleza(f: FO.Fortaleza) {
+  if (!DS.sabe(estado.descubierto, f.clave)) return;
+  const [sx, sy] = aPantalla(cam, f.x + 0.5, f.y + 1.5), s = cam.s, cl = HO.CLANES[f.ci], caida = estado.clanesCaidos.includes(f.clan);
+  const u = s / 6, x0 = Math.round(sx - 24 * u), y0 = Math.round(sy - 26 * u);
+  if (sx < -60 * u || sy < -40 * u || sx > cam.W + 60 * u || sy > cam.H + 40 * u) return;
+  const R = (c: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x0 + x * u), Math.round(y0 + y * u), Math.ceil(w * u), Math.ceil(h * u)); };
+  R('#00000044', 0, 25, 48, 3);
+  if (caida) {
+    R('#3a3632', 2, 18, 44, 7); R('#4a4642', 4, 12, 6, 13); R('#4a4642', 38, 14, 6, 11); R('#2a2622', 18, 16, 12, 9); R('#5a564e', 10, 20, 8, 2); R('#5a564e', 30, 21, 6, 2);
+    const t = performance.now() / 600; for (let k = 0; k < 3; k++) { ctx.globalAlpha = 0.25; R('#8a8a8a', 12 + k * 10, 8 - ((t + k) % 3) * 3, 4, 4); } ctx.globalAlpha = 1;
+    return;
+  }
+  // muralla con almenas
+  R('#2e2a28', 2, 12, 44, 13); R('#3e3834', 2, 12, 44, 2); for (let k = 2; k < 46; k += 4) R('#2e2a28', k, 10, 2, 2);
+  R('#1e1a18', 2, 22, 44, 1); for (let k = 0; k < 4; k++) R('#24201e', 4 + k * 11, 15, 6, 1);
+  // torres
+  for (const tx of [0, 38]) { R('#26221f', tx, 4, 10, 21); R('#3a3430', tx, 4, 10, 2); for (let k = 0; k < 10; k += 3) R('#26221f', tx + k, 2, 2, 2); R('#ffb04a', tx + 4, 10, 2, 3); }
+  // torre del caudillo
+  R('#2a2623', 18, 0, 12, 14); R('#3e3834', 18, 0, 12, 2); R('#ffb04a', 23, 5, 2, 3);
+  // estandartes del clan
+  for (const bx of [3, 41, 23]) { R('#5a4a3a', bx + 1, -8, 1, 10); R(cl.color, bx + 2, -8, 5, 4); R(cl.adorno, bx + 3, -7, 2, 2); }
+  // puerta con calavera
+  R('#140f0c', 20, 16, 8, 9); R('#3a2a1a', 20, 16, 8, 1); R('#e8e0cc', 22, 18, 4, 3); R('#140f0c', 22.8, 19, 1, 1); R('#140f0c', 24.4, 19, 1, 1);
+  // pinchos delante
+  for (let k = 4; k < 44; k += 5) { if (k > 17 && k < 30) continue; R('#6a5a4a', k, 24, 1, 3); R('#c8c0b0', k, 23, 1, 1); }
+  if (s >= 8) { ctx.fillStyle = '#fff'; ctx.font = `${Math.round(Math.max(11, s * 0.4))}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(`🏯 Clan ${cl.nombre}`, sx, y0 - 10 * u); ctx.textAlign = 'left'; }
+}
+function fortalezasHtml() {
+  const c = estado.ciudad ?? estado.rey;
+  const filas = fortalezas().map((f) => { const cl = HO.CLANES[f.ci], caida = estado.clanesCaidos.includes(f.clan), sabe = DS.sabe(estado.descubierto, f.clave);
+    return `<div class="dato">${caida ? '💀' : '🏯'} <b style="color:${cl.color}">Clan ${cl.nombre}</b> (era ${cl.era}) · ${caida ? 'arrasada: ya no ataca' : `${sabe ? 'descubierta' : 'los exploradores dicen que está'} ${FO.rumbo(c, f)}`}</div>`; }).join('');
+  return `<h3 class="tec-titulo">🏯 Fortalezas de los clanes · ${estado.clanesCaidos.length}/${HO.CLANES.length} arrasadas</h3><p class="sub">Cada clan de la horda tiene una fortaleza. Lleva un ejército grande (sus 19 guerreros y el caudillo son mucho más duros que en una horda): si la arrasas, ese clan no vuelve a atacarte nunca.</p>${filas}`;
 }
 // ---------------- v0.99.24: mazmorras ----------------
 let mazCache: MZ.Mazmorra[] = [], mazT = 0, mazConocidasN = -1, mazConocidas: MZ.Mazmorra[] = [];
@@ -8720,6 +8782,11 @@ function descubrirCerca(dt: number) {
     if (DS.descubrir(estado.descubierto, DS.claveFauna(a.id))) avisar(`🔍 Descubierto: ${FA.FAUNA[a.id].nombre} (${DS.rarezaDe(FA.FAUNA[a.id].peso)})`, 'bien');
   }
   for (const u of estado.mil.unidades) if (u.imperio && DS.descubrir(estado.descubierto, DS.claveImperio(u.imperio))) avisar('🏰 ¡Descubres quién te ataca!', 'mal');
+  for (const f of fortalezas()) {
+    if (Math.hypot(f.x - r.x, f.y - r.y) > 26 || DS.sabe(estado.descubierto, f.clave)) continue;
+    DS.descubrir(estado.descubierto, f.clave);
+    avisar(estado.clanesCaidos.includes(f.clan) ? `🏚 Las ruinas de la fortaleza del clan ${HO.CLANES[f.ci].nombre}.` : `🏯 ¡Descubres la FORTALEZA del clan ${HO.CLANES[f.ci].nombre}! Arrásala con un buen ejército y ese clan no volverá a atacarte nunca.`, 'mal');
+  }
   for (const z of mazmorrasVisibles(true)) {
     if (Math.hypot(z.x - r.x, z.y - r.y) > 14 || DS.sabe(estado.descubierto, z.clave)) continue;
     DS.descubrir(estado.descubierto, z.clave); mazConocidasN = -1;
@@ -8776,6 +8843,7 @@ function pintarCartel(cx: number, cy: number) {
     const d = Math.hypot(p.x - raton.x, p.y - raton.y);
     if (d < Math.min(md, 0.9)) { md = d; const f = FL.PLANTAS[p.id]; c = DS.cartel(f.nombre, FL.rarezaPlanta(p.id), DS.sabe(estado.descubierto, DS.clavePlanta(p.id)), f.desc); }
   }
+  for (const f of fortalezas()) if (Math.hypot(f.x - raton.x, f.y - raton.y) < 4 && DS.sabe(estado.descubierto, f.clave)) { const cl = HO.CLANES[f.ci], caida = estado.clanesCaidos.includes(f.clan); c = { titulo: `🏯 Fortaleza del clan ${cl.nombre}${caida ? ' (arrasada)' : ''}`, sub: caida ? 'Este clan ya no existe: no volverá a mandarte hordas.' : `19 guerreros del clan y su caudillo, mucho más fuertes que en una horda (${cl.texto}). Les viene mal: ${cl.contra}. Arrásala y el clan desaparece para siempre.`, color: cl.color }; }
   for (const z of mazmorrasVisibles()) if (Math.hypot(z.x - raton.x, z.y - raton.y) < 2 && DS.sabe(estado.descubierto, z.clave)) { const nv = MZ.nivelDe(estado.mazmorras, z), vz = MZ.veces(estado.mazmorras, z.clave); c = { titulo: `🏚 ${MZ.TEMAS[z.tema].nombre} (nivel ${nv})`, sub: `${MZ.TEMAS[z.tema].desc} Llave, puerta de hierro, cofres y un jefe. ${vz ? `Jefe vencido ${vz} ${vz === 1 ? 'vez' : 'veces'}: ahora es más dura y paga más.` : 'Pulsa E en la escalera para bajar.'}`, color: '#e8a04a' }; }
   for (const cu of cuevasVisibles()) if (Math.hypot(cu.x - raton.x, cu.y - raton.y) < 1.6 && DS.sabe(estado.descubierto, cu.clave)) c = { titulo: `🕳 Cueva (profundidad ${cu.prof})`, sub: `Criaturas de cueva y minerales raros. Pulsa E a su lado para entrar. ${cu.prof >= 4 ? 'Muy peligrosa.' : ''}`, color: '#c8b8f0' };
   for (const y of yacimientosVisibles()) {

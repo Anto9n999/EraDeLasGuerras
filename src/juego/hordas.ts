@@ -54,7 +54,7 @@ export interface PlanHorda { clan: Clan; variantes: number[]; caudillo: string }
  * `r` es un azar en [0,1). La 1.ª posición es el caudillo a partir de la 3.ª oleada.
  */
 export function planHorda(oleada: number, era: number, n: number, r: () => number, fijo?: string): PlanHorda {
-  const elegido = CLANES.find((c) => c.id === fijo && c.era <= era);
+  const elegido = CLANES.find((c) => c.id === fijo && c.era <= era && !caidos.has(c.id));
   const sig = elegido ? '' : siguienteClan(era, r);
   const clan = elegido ?? CLANES.find((c) => c.id === sig)!;
   const ci = CLANES.indexOf(clan);
@@ -80,8 +80,14 @@ export function resumen(p: PlanHorda): string {
 const plural = (s: string) => (/[aeiou]$/.test(s) ? s + 's' : s.endsWith('án') ? s.slice(0, -2) + 'anes' : s + 'es');
 
 /** Elige el clan de la próxima horda (los de tu era salen el doble). */
+/** v0.99.28: clanes cuya fortaleza ya cayó: no vuelven a mandar hordas (lo pone main.ts). */
+let caidos = new Set<string>();
+export const ponerCaidos = (ids: string[]) => { caidos = new Set(ids); };
+export const clanCaido = (id: string) => caidos.has(id);
 export function siguienteClan(era: number, r: () => number): string {
-  const posibles = CLANES.filter((c) => c.era <= era);
+  let posibles = CLANES.filter((c) => c.era <= era && !caidos.has(c.id));
+  if (!posibles.length) { const resto = CLANES.filter((c) => !caidos.has(c.id)), m = Math.min(...resto.map((c) => c.era)); posibles = resto.filter((c) => c.era === m); } // los de la era siguiente adelantan su llegada
+  if (!posibles.length) posibles = CLANES.filter((c) => c.era <= era); // ya no queda ninguno: vienen los restos dispersos
   const pesos = posibles.map((c) => (c.era === Math.min(era, 5) ? 2 : 1));
   let x = r() * pesos.reduce((a, b) => a + b, 0);
   for (let k = 0; k < posibles.length; k++) { x -= pesos[k]; if (x <= 0) return posibles[k].id; }
