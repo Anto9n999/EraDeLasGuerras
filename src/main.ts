@@ -1,3 +1,4 @@
+import * as RQ from './render/reyEquipo';
 import * as M from './mundo/mundo';
 import * as PA from './juego/parcelas';
 import * as GN from './juego/ganado';
@@ -6296,7 +6297,15 @@ function dibujarOtroRey(o: ReturnType<typeof red.lista>[number]) {
   }
 }
 /** El arma del Rey (espada o hacha) en la mano y, al golpear, un tajo en arco hacia donde apunta (el ratón en modo Rey). */
+/** v0.99.75: la pieza del arsenal que lleva puesta el Rey (tipo y colores del material y de la madera). */
+function equipoVisto(hu: 'arma' | 'armadura'): { tipo: string; col: import('./render/iconosArmas').ColArma } | null {
+  const id = estado.reino.equipo[hu], p = id ? AR2.PIEZA_REY[id] : undefined;
+  if (!p) return null;
+  const M = AR2.colorMat(p.material);
+  return { tipo: p.tipo, col: { M: M.color, L: M.luz, W: p.madera != null ? AR.ESPECIES[p.madera].tronco : '#6a4424' } };
+}
 function dibujarEspada(rx: number, ry: number, k: number) {
+  let angArma = 0;
   const r = estado.rey, tajo = estado.mil.rey.tajo ?? 0;
   const [dvx, dvy] = C.vectorDir(r.dir);
   const base = tajo > 0 && estado.mil.rey.angulo !== undefined ? estado.mil.rey.angulo : Math.atan2(dvy, dvx);
@@ -6333,8 +6342,9 @@ function dibujarEspada(rx: number, ry: number, k: number) {
     ctx.arc(0, 0, (armaRey === 'espada' ? 16 : 11) * k, base - 1.2 + p * 0.3, base + 1.2 - (1 - p) * 0.3);
     ctx.stroke();
     }
-    ctx.rotate(base - 1.2 + p * 2.4);
-  } else ctx.rotate(r.dir === 1 ? -Math.PI / 2 - 0.4 : r.dir === 0 ? Math.PI / 2 + 0.6 : r.dir === 3 ? Math.PI + 0.5 : -0.5);
+    angArma = base - 1.2 + p * 2.4; ctx.rotate(angArma);
+  } else { angArma = r.dir === 1 ? -Math.PI / 2 - 0.4 : r.dir === 0 ? Math.PI / 2 + 0.6 : r.dir === 3 ? Math.PI + 0.5 : -0.5; ctx.rotate(angArma); }
+  const eqW = armaRey === 'espada' ? equipoVisto('arma') : null, armaVista = eqW ? RQ.armaEnMano(eqW.tipo, eqW.col) : null;
   if (armaRey === 'hacha') {
     // mango de madera y cabeza de hierro
     ctx.fillStyle = '#2a1c14'; ctx.fillRect(-1 * k, -1.2 * k, 11 * k, 2.4 * k);
@@ -6342,6 +6352,10 @@ function dibujarEspada(rx: number, ry: number, k: number) {
     ctx.fillStyle = '#2a2a30'; ctx.fillRect(7 * k, -4.5 * k, 4 * k, 6 * k);
     ctx.fillStyle = '#c9d0d8'; ctx.fillRect(7.5 * k, -4 * k, 3 * k, 5 * k);
     ctx.fillStyle = '#ffffff'; ctx.fillRect(7.5 * k, -4 * k, 1 * k, 5 * k);
+  } else if (armaVista) { // v0.99.75: el arma equipada, con su dibujo del arsenal
+    const sc = 0.55 * k; if (Math.cos(angArma) < 0) ctx.scale(1, -1);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(armaVista, Math.round(-RQ.PUNO_X * sc), Math.round(-RQ.PUNO_Y * sc), Math.round(32 * sc), Math.round(32 * sc));
   } else {
     // hoja, guarda y pomo
     ctx.fillStyle = '#2a1c14'; ctx.fillRect(1 * k, -1.5 * k, 11 * k, 3 * k);
@@ -6374,7 +6388,8 @@ function dibujarRey() {
   const [rx, ry] = aPantalla(cam, r.x, r.y);
   if (s >= 5) {
     const fr = r.moviendo ? Math.floor(r.paso * 1.6) % 2 : 0;
-    const sk = skinRey(), asp = estado.reino.aspecto, spr = (asp.ropa || asp.piel || asp.pelo ? reyPersonal(sk, asp.ropa, asp.piel, asp.pelo) : reyPiel[sk])[r.dir][fr]; // v0.99.20: colores propios
+    const sk = skinRey(), asp = estado.reino.aspecto, eqA = equipoVisto('armadura'), ropaA = eqA ? RQ.colorRopaArmadura(eqA.tipo, eqA.col.M) ?? asp.ropa : asp.ropa; // v0.99.75: la armadura puesta tiñe la ropa
+    const spr = (ropaA || asp.piel || asp.pelo ? reyPersonal(sk, ropaA, asp.piel, asp.pelo) : reyPiel[sk])[r.dir][fr]; // v0.99.20: colores propios
     const k = Math.max(1, s / TS);
     const mont = B.montura(estado.establo);
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
@@ -6398,8 +6413,9 @@ function dibujarRey() {
       ctx.restore();
       alto = Math.round((bs.height * (ASIENTO[mont.especie] ?? 0.5) + sube) * km);
     }
-    { const a = estado.reino.aspecto; ctx.fillStyle = sk >= 5 ? a.capa : PIELES_REY[sk].r; ctx.fillRect(Math.round(rx - 5 * k), Math.round(ry - 9 * k - alto), Math.round(10 * k), Math.round(8 * k)); }
+    { const a = estado.reino.aspecto, capaA = eqA ? RQ.colorCapaArmadura(eqA.tipo, eqA.col.M) : null; ctx.fillStyle = capaA ?? (sk >= 5 ? a.capa : PIELES_REY[sk].r); ctx.fillRect(Math.round(rx - 5 * k), Math.round(ry - 9 * k - alto), Math.round(10 * k), Math.round((capaA ? 10 : 8) * k)); }
     ctx.drawImage(spr, Math.round(rx - 8 * k), Math.round(ry - 15 * k - alto), Math.round(16 * k), Math.round(16 * k));
+    if (eqA) RQ.adornoArmadura(ctx, eqA.tipo, eqA.col, rx - 8 * k, ry - 15 * k - alto, k, r.dir, performance.now());
     if (sk >= 5) { const col = { oro: '#f2c230', hierro: '#a9b0bb', laton: '#d8b040', eter: '#7fe0ff' }[estado.reino.aspecto.corona]; ctx.fillStyle = col; ctx.fillRect(Math.round(rx - 3 * k), Math.round(ry - 16 * k - alto), Math.round(6 * k), Math.round(2 * k)); ctx.fillRect(Math.round(rx - 3 * k), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); ctx.fillRect(Math.round(rx), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); ctx.fillRect(Math.round(rx + 2 * k), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); }
     if (gritoHasta > Date.now()) { ctx.save(); ctx.strokeStyle = 'rgba(255,90,50,0.7)'; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.arc(rx, ry - 6 * k, (12 + Math.sin(performance.now() / 120) * 2) * k, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
     if (nav) dibujarBarco(rx, ry, k, true);

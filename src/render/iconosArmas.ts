@@ -152,12 +152,12 @@ export function pixelar(ctx: C2, w: number, h: number, borde: string) {
 }
 
 /** Dibuja el arma de tipo `tipo` en 32×32, o null si no hay diseño para ese tipo. */
-export function iconoArma32(tipo: string, col: ColArma): HTMLCanvasElement | null {
+export function iconoArma32(tipo: string, col: ColArma, giro?: number): HTMLCanvasElement | null {
   const d = DIB[tipo];
   if (!d) return null;
   const { c, ctx } = lienzo(32, 32);
   ctx.imageSmoothingEnabled = false;
-  ctx.save(); ctx.translate(16, 16); ctx.rotate(d.rot ?? Math.PI / 4); ctx.scale(0.62, 0.62);
+  ctx.save(); ctx.translate(16, 16); ctx.rotate(giro !== undefined ? giro + (d.rot ?? Math.PI / 4) - Math.PI / 4 : d.rot ?? Math.PI / 4); ctx.scale(0.62, 0.62);
   d.f(kit(ctx, col));
   ctx.restore();
   pixelar(ctx, 32, 32, '#140c08');
