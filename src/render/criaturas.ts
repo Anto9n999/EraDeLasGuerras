@@ -11,7 +11,8 @@ export type Rasgo =
   | 'cresta' | 'vela' | 'placas' | 'orejas' | 'orejas-largas' | 'caparazon' | 'cola-espinas' | 'cola-escorpion' | 'cola-serpiente' | 'cola-larga'
   | 'cabeza-ave' | 'llamas' | 'hielo' | 'rayos' | 'ojo-grande' | 'lengua' | 'barba' | 'cresta-ave' | 'dientes' | 'chorro' | 'tentaculos' | 'aleta-alta'
   | 'mariposa' | 'libelula' | 'escorpion' | 'cangrejo' | 'abeja' | 'vuela' | 'cobra' | 'cascabel' | 'pelaje' | 'hocico-largo' | 'cola-curva' | 'cola-corta'
-  /** v0.99.38 */ | 'ubre' | 'hocico-rosa' | 'mechon';
+  /** v0.99.38 */ | 'ubre' | 'hocico-rosa' | 'mechon'
+  /** v0.99.44: llamas de éter (rosa, azul y morado) */ | 'llamas-eter';
 export interface Dib {
   f: Forma; w: number; h: number; c1: string; c2: string; c3?: string;
   largo?: number; alto?: number; patas?: number; cuello?: number; cab?: number; hocico?: number; cola?: number;
@@ -87,13 +88,22 @@ export class G {
 
 const tiene = (d: Dib, x: Rasgo) => !!d.r?.includes(x);
 const ROJO = '#d8342a', BLANCO = '#f6ead2', OJO = '#161010';
+/** v0.99.44: colores de las llamas de éter: rosa, azul y morado (y el corazón blanco-lila). */
+const LLAMA_ETER = ['#ff6ad0', '#6ab4ff', '#a45aff'] as const, CORAZON_ETER = '#f4e8ff';
+/** Lengua de fuego de éter de alto h que sube desde (x, y). */
+function lenguaEter(g: G, x: number, y: number, h: number, i: number) {
+  const c = LLAMA_ETER[i % 3], c2 = LLAMA_ETER[(i + 1) % 3];
+  g.r(x, y - h + 1, 1, h, c); g.r(x - 1, y - Math.ceil(h / 2) + 1, 1, Math.ceil(h / 2), c2); g.r(x + 1, y - Math.ceil(h / 2) + 1, 1, Math.ceil(h / 2), c2);
+  if (h >= 3) g.p(x, y, CORAZON_ETER);
+}
 
 /** Partículas de aura (llamas, hielo, rayos) que parpadean con el fotograma. */
 function aura(g: G, d: Dib, fr: number) {
   const n = 7;
   for (let i = 0; i < n; i++) {
     const x = 1 + ((i * 37 + fr * 11) % (g.w - 2)), y = 1 + ((i * 23 + fr * 7) % Math.max(4, Math.round(g.h * 0.55)));
-    if (tiene(d, 'llamas')) { g.p(x, y, i % 2 ? '#ff9a2a' : '#ffd84a'); if (i % 3 === 0) g.p(x, y + 1, '#e0402a'); }
+    if (tiene(d, 'llamas-eter')) { g.p(x, y, LLAMA_ETER[i % 3]); if (i % 2 === 0) g.p(x, y + 1, LLAMA_ETER[(i + 1) % 3]); }
+    else if (tiene(d, 'llamas')) { g.p(x, y, i % 2 ? '#ff9a2a' : '#ffd84a'); if (i % 3 === 0) g.p(x, y + 1, '#e0402a'); }
     else if (tiene(d, 'hielo')) { g.p(x, y, i % 2 ? '#ffffff' : '#9fe8ff'); if (i % 3 === 0) { g.p(x - 1, y, '#9fe8ff'); g.p(x + 1, y, '#9fe8ff'); } }
     else if (tiene(d, 'rayos') && i % 2 === 0) { g.p(x, y, '#fff06a'); g.p(x + 1, y + 1, '#fff06a'); g.p(x, y + 2, '#fff06a'); }
   }
@@ -253,7 +263,14 @@ function cuad(g: G, d: Dib, fr: number, bip: boolean) {
     if (tiene(d, 'colmillos')) { g.r(hx + cab - 3, hyk + cab - 1, 1, 4, BLANCO); g.r(hx + cab + 1, hyk + cab - 1, 1, 4, BLANCO); g.p(hx + cab + 2, hyk + cab + 3, BLANCO); }
     if (tiene(d, 'cresta') && cuello <= 2) { const c3 = d.c3 ?? BLANCO; g.r(hx + 1, hyk - 2, 3, 2, c3); g.r(hx + 2, hyk - 3, 1, 1, c3); }
   }
-  if (tiene(d, 'llamas') || tiene(d, 'hielo') || tiene(d, 'rayos')) aura(g, d, fr);
+  if (tiene(d, 'llamas-eter')) { // v0.99.44: crin, lomo y cola de fuego de éter (cambian de altura con el fotograma)
+    for (let x = bx + 1, i = 0; x < bx + largo - 1; x += 2, i++) lenguaEter(g, x, by - 1, 3 + ((i + fr) % 3), i);
+    const hx = headX, hyk = hy;
+    for (let i = 0; i < Math.max(2, cuello); i += 2) lenguaEter(g, hx - 1, hyk + cab - 1 + i, 2 + ((i + fr) % 2), i + 1);
+    lenguaEter(g, hx + 1, hyk - 1, 3 + fr, 2); lenguaEter(g, hx + 3, hyk - 1, 2 + (1 - fr), 0);
+    const tx = Math.max(1, bx - largoCola); lenguaEter(g, tx, by + 1, 3 + fr, 1); lenguaEter(g, tx + 2, by + 1, 2 + (1 - fr), 2);
+  }
+  if (tiene(d, 'llamas') || tiene(d, 'hielo') || tiene(d, 'rayos') || tiene(d, 'llamas-eter')) aura(g, d, fr);
 }
 
 // ---------------------------------------------------------------- aves y voladores
@@ -629,6 +646,7 @@ export const FICHAS_BESTIAS: Record<EspecieNueva, Dib> = {
   hidra: gr('#3a7a5a', '#b8e0a0', '#2a5a3a', { f: 'cuad', w: 44, h: 36, largo: 20, alto: 9, patas: 5, cab: 5, hocico: 3, cuello: 9, cola: 10, n: 3, r: ['lengua'] }),
   fenix: gr('#e0562a', '#f2c230', '#fff0a0', { f: 'ave', w: 40, h: 32, largo: 14, alto: 9, cab: 5, cuello: 2, cola: 14, r: ['vuela', 'llamas', 'cola-larga', 'cresta'] }),
   manticora: gr('#c8783a', '#f0d0a0', '#d8342a', { f: 'cuad', w: 40, h: 34, largo: 18, alto: 8, patas: 6, cab: 7, hocico: 3, cuello: 2, cola: 4, r: ['melena', 'alas-murcielago', 'cola-escorpion', 'orejas'] }),
+  llama_llamas: gr('#f4ecf8', '#d8c8e8', '#a45aff', { f: 'cuad', w: 30, h: 38, largo: 14, alto: 8, patas: 9, cab: 5, hocico: 2, cuello: 9, cola: 3, r: ['orejas', 'llamas-eter'] }), // v0.99.44
   quimera: gr('#b86a3a', '#e8c890', '#5a8a3a', { f: 'cuad', w: 44, h: 32, largo: 20, alto: 9, patas: 6, cab: 6, hocico: 3, cuello: 2, cola: 9, n: 2, r: ['melena', 'cuernos', 'cola-serpiente'] }),
 };
 /** Un color representativo para los huevos de cada especie nueva. */

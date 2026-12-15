@@ -11,11 +11,11 @@ export type EspecieBase = 'raptor' | 'basilisco' | 'iguana' | 'triceratops' | 'p
 /** v1.1: dinosaurios, lagartos, dragones y míticos nuevos (el mapa mental ya no tiene bestias sin hacer). */
 export type EspecieNueva = 'trex' | 'estegosaurio' | 'braquiosaurio' | 'espinosaurio' | 'camaleon' | 'varano_gigante'
   | 'wyvern_cresta' | 'dragon_fuego' | 'dragon_hielo' | 'dragon_marino' | 'dragon_tormenta'
-  | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera';
+  | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera' | 'llama_llamas';
 export type Especie = EspecieBase | EspecieNueva;
 export const ESPECIES_BASE: EspecieBase[] = ['raptor', 'basilisco', 'iguana', 'triceratops', 'pterodactilo'];
 export const ESPECIES_NUEVAS: EspecieNueva[] = ['trex', 'estegosaurio', 'braquiosaurio', 'espinosaurio', 'camaleon', 'varano_gigante',
-  'wyvern_cresta', 'dragon_fuego', 'dragon_hielo', 'dragon_marino', 'dragon_tormenta', 'grifo', 'hidra', 'fenix', 'manticora', 'quimera'];
+  'wyvern_cresta', 'dragon_fuego', 'dragon_hielo', 'dragon_marino', 'dragon_tormenta', 'grifo', 'hidra', 'fenix', 'manticora', 'quimera', 'llama_llamas'];
 export const ESPECIES: Especie[] = [...ESPECIES_BASE, ...ESPECIES_NUEVAS];
 export type Familia = 'lagarto' | 'dinosaurio' | 'dragon' | 'mitico';
 
@@ -147,6 +147,12 @@ export const DEFE: Record<Especie, DefEsp> = {
     nombre: 'Quimera', plural: 'quimeras', bioma: 'volcanes y colinas', terreno: [T.VOLCAN, T.COLINA], captura: 0.22, manada: 0, peso: 0.8, guardianes: 1, familia: 'mitico', voz: 'rugido',
     montura: { vel: 1.4, vida: 120, ataque: 10, sinFreno: [T.COLINA, T.VOLCAN, T.MONTANA], desc: 'León, cabra y serpiente en un solo cuerpo.' },
     tropa: 'Tres ataques distintos a la vez.',
+  },
+  // v0.99.44: solo vive salvaje en las Tierras Reinadas (donde no se puede fundar) y hace falta para la Era del Éter
+  llama_llamas: {
+    nombre: 'Llama de llamas', plural: 'llamas de llamas', bioma: 'bosques arcanos y campos de cristales de las Tierras Reinadas', terreno: [T.BOSQUE_ARCANO, T.CRISTALES], captura: 0.16, manada: 0, peso: 0.5, guardianes: 2, familia: 'mitico', voz: 'llama',
+    montura: { vel: 1.7, vida: 70, ataque: 9, sinFreno: [T.MONTANA, T.COLINA, T.TUNDRA, T.BOSQUE_ARCANO, T.CRISTALES], desc: 'Arde con fuego de éter rosa, azul y morado sin quemarse. Sube montañas como si nada.' },
+    tropa: 'Escupe fuego de éter: quema a los que tiene delante.',
   },
 };
 

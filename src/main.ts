@@ -339,6 +339,8 @@ function cargar(d: Datos | null) {
     estado.consejeros = CJ.normalizar(d.consejeros);
     estado.traiciones = TRC.normalizar(d.traiciones);
     estado.final = FN.normalizar(d.final);
+    if (estado.final.asedio) { estado.final.asedio.lanzada = false; estado.final.asedio.espera = 10; } // las tropas del asedio no se guardan: la fase vuelve a empezar
+    estado.traiciones.rebelion = null; // los rebeldes tampoco se guardan
     estado.anales = ANL.normalizar(d.anales);
     estado.preparativos = PRP.normalizar(d.preparativos);
     estado.clanesCaidos = d.clanesCaidos ?? []; HO.ponerCaidos(estado.clanesCaidos);
@@ -5907,7 +5909,7 @@ function dibujarCastilloAjeno(v: CiudadPublica) {
 }
 
 /** Altura del lomo (fracción del sprite) donde se sienta el Rey. */
-const ASIENTO: Partial<Record<Especie, number>> = { raptor: 0.5, basilisco: 0.55, iguana: 0.6, triceratops: 0.5, pterodactilo: 0.45, trex: 0.62, estegosaurio: 0.5, braquiosaurio: 0.4, espinosaurio: 0.55, camaleon: 0.55, varano_gigante: 0.5, wyvern_cresta: 0.55, dragon_fuego: 0.55, dragon_hielo: 0.55, dragon_marino: 0.55, dragon_tormenta: 0.55, grifo: 0.5, hidra: 0.5, fenix: 0.5, manticora: 0.55, quimera: 0.55 };
+const ASIENTO: Partial<Record<Especie, number>> = { raptor: 0.5, basilisco: 0.55, iguana: 0.6, triceratops: 0.5, pterodactilo: 0.45, trex: 0.62, estegosaurio: 0.5, braquiosaurio: 0.4, espinosaurio: 0.55, camaleon: 0.55, varano_gigante: 0.5, wyvern_cresta: 0.55, dragon_fuego: 0.55, dragon_hielo: 0.55, dragon_marino: 0.55, dragon_tormenta: 0.55, grifo: 0.5, hidra: 0.5, fenix: 0.5, manticora: 0.55, quimera: 0.55, llama_llamas: 0.5 };
 /** Otro rey conectado ahora mismo: su sprite con una capa azul y su nombre. */
 function dibujarOtroRey(o: ReturnType<typeof red.lista>[number]) {
   const s = cam.s;
@@ -9338,6 +9340,7 @@ function imperiosConocidos() { return IM.IMPERIOS.filter((d) => DS.sabe(estado.d
 // ---------------- v1.4: ánimo, horarios, revueltas y religiones ----------------
 let socT = 0;
 function vidaSocial(dt: number) {
+  estado.eco.llamaLlamas = estado.establo.lista.some((b) => b.especie === 'llama_llamas'); // v0.99.44: requisito de la Era del Éter
   const c = estado.ciudad;
   if (!c) return;
   const so = estado.sociedad, eco = estado.eco;

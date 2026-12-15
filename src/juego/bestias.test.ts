@@ -35,9 +35,19 @@ describe('nidos', () => {
     const por = new Map<string, number>();
     for (const n of nidos) por.set(n.especie, (por.get(n.especie) ?? 0) + 1);
     // todas las especies tienen nidos en el mundo; las comunes muchísimos y los dragones y míticos pocos
-    for (const e of B.ESPECIES) expect(por.get(e) ?? 0, e).toBeGreaterThanOrEqual(1);
+    for (const e of B.ESPECIES) if (e !== 'llama_llamas') expect(por.get(e) ?? 0, e).toBeGreaterThanOrEqual(1);
+    expect(por.get('llama_llamas') ?? 0).toBe(0); // v0.99.44: solo en las Tierras Reinadas
     for (const e of B.ESPECIES_BASE) expect(por.get(e) ?? 0, e).toBeGreaterThan(50);
     expect(por.get('estegosaurio')).toBeGreaterThan(por.get('dragon_fuego') ?? 0);
+  }, 60000);
+  it('v0.99.44: la Llama de llamas anida solo en las Tierras Reinadas, y poco', () => {
+    const transitable = (x: number, y: number) => M.VELOCIDAD[M.tipoEn(x, y)] > 0;
+    const x0 = M.ANCHO_VIEJO + 200, y0 = M.ALTO / 2 - 2500;
+    const nidos = B.nidosEn(x0, y0, x0 + 5000, y0 + 5000, M.tipoEn, transitable);
+    const llamas = nidos.filter((n) => n.especie === 'llama_llamas');
+    expect(llamas.length).toBeGreaterThan(0);
+    expect(llamas.length).toBeLessThan(nidos.length);
+    for (const n of llamas) expect(n.x).toBeGreaterThan(M.ANCHO_VIEJO);
   }, 60000);
   it('la especie según el terreno', () => {
     // con un 0 se elige la primera de la lista: siempre la común del bioma
@@ -193,7 +203,7 @@ describe('establo, incubadora y crías', () => {
 
 describe('bestias nuevas (v1.1)', () => {
   it('todas las especies tienen ficha de combate, montura, voz y familia', () => {
-    expect(B.ESPECIES.length).toBe(21);
+    expect(B.ESPECIES.length).toBe(22);
     for (const e of B.ESPECIES) {
       const d = B.DEFE[e], u = C.DEFU[e];
       expect(u, e).toBeTruthy();
