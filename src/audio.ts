@@ -275,3 +275,45 @@ export function tintineo(t: Tintineo, tono = 1, minMs = 50) {
     o.connect(g).connect(salida!); o.start(t0); o.stop(t0 + d.dur + 0.02);
   });
 }
+
+// ---------------- v0.99.65: sonido propio de cada arma del Rey (sintetizado, sin archivos) ----------------
+export type SonidoArma = 'silbido' | 'tajo' | 'pesado' | 'disparo' | 'cuerda' | 'fuego' | 'rayo' | 'cadena' | 'chasquido' | 'perforar';
+let bufArma: AudioBuffer | null = null;
+function ruido(t0: number, dur: number, vol: number, filtro: BiquadFilterType, f0: number, f1: number) {
+  if (!ac || !salida) return;
+  if (!bufArma) { bufArma = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = bufArma.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = bufArma; f.type = filtro; f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t0 + dur); f.Q.value = 1.2;
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  s.connect(f).connect(g).connect(salida); s.start(t0); s.stop(t0 + dur + 0.02);
+}
+function tono(t0: number, dur: number, vol: number, tipo: OscillatorType, f0: number, f1: number) {
+  if (!ac || !salida) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = tipo; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(salida); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+let ultimaArma = 0;
+/** Golpe del arma: silbido fino (florete, guadaña), tajo, golpe pesado (mazas), disparo, cuerda (arcos), fuego, rayo… */
+export function arma(s: SonidoArma, acierta: boolean, critico = false) {
+  if (!ac || !salida || opciones.efectos <= 0) return;
+  const ahora = performance.now();
+  if (ahora - ultimaArma < 40) return;
+  ultimaArma = ahora;
+  const t = ac.currentTime, v = 0.5 * opciones.efectos;
+  switch (s) {
+    case 'silbido': ruido(t, 0.16, v * 0.5, 'bandpass', 5200, 1800); break;
+    case 'tajo': ruido(t, 0.12, v * 0.6, 'bandpass', 2600, 900); break;
+    case 'pesado': ruido(t, 0.22, v * 0.7, 'lowpass', 900, 120); if (acierta) tono(t + 0.02, 0.2, v * 0.6, 'sine', 120, 45); break;
+    case 'disparo': ruido(t, 0.35, v * 0.9, 'lowpass', 3000, 200); tono(t, 0.12, v * 0.5, 'square', 180, 60); break;
+    case 'cuerda': tono(t, 0.18, v * 0.4, 'triangle', 220, 140); ruido(t + 0.02, 0.1, v * 0.25, 'highpass', 3000, 6000); break;
+    case 'fuego': ruido(t, 0.4, v * 0.6, 'bandpass', 700, 1600); break;
+    case 'rayo': tono(t, 0.16, v * 0.35, 'sawtooth', 1800, 300); ruido(t, 0.14, v * 0.4, 'highpass', 4000, 8000); break;
+    case 'cadena': for (let i = 0; i < 4; i++) tono(t + i * 0.035, 0.05, v * 0.25, 'square', 2400 + i * 300, 1800); ruido(t + 0.1, 0.18, v * 0.5, 'lowpass', 1200, 150); break;
+    case 'chasquido': ruido(t + 0.08, 0.05, v * 0.9, 'highpass', 2500, 7000); ruido(t, 0.1, v * 0.2, 'bandpass', 900, 2500); break;
+    case 'perforar': ruido(t, 0.1, v * 0.5, 'bandpass', 1800, 3600); break;
+  }
+  if (acierta && s !== 'pesado' && s !== 'disparo') tono(t + 0.03, 0.08, v * 0.3, 'square', 260, 120); // el impacto
+  if (critico) tono(t + 0.05, 0.18, v * 0.4, 'sawtooth', 880, 1760);
+}

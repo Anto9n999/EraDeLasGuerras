@@ -7,7 +7,7 @@ const cache = new Map<string, string>();
 export function iconoPieza(id: string): string {
   const v = cache.get(id);
   if (v) return v;
-  const p = AR.PIEZA_REY[id], M = AR.MATERIALES_ARS[p.material], { c, ctx } = lienzo(16, 16), col = M.color, luz = M.luz, O = '#1a120c', mango = '#5a3a20';
+  const p = AR.PIEZA_REY[id], M = AR.colorMat(p.material), { c, ctx } = lienzo(16, 16), col = M.color, luz = M.luz, O = '#1a120c', mango = '#5a3a20';
   const diag = (x0: number, y0: number, n: number, cc: string) => { for (let i = 0; i < n; i++) P(ctx, cc, x0 + i, y0 - i); };
   switch (p.tipo) {
     case 'espada': diag(4, 11, 9, col); diag(5, 11, 8, luz); R(ctx, mango, 2, 12, 2, 2); R(ctx, col, 3, 10, 3, 1); R(ctx, col, 5, 12, 1, 3); break;
@@ -18,6 +18,27 @@ export function iconoPieza(id: string): string {
     case 'martillo': diag(3, 13, 9, mango); R(ctx, col, 8, 1, 7, 4); R(ctx, luz, 8, 1, 7, 1); R(ctx, O, 8, 4, 7, 1); break;
     case 'arco': for (let i = 0; i < 12; i++) P(ctx, col, 4 + Math.round(Math.sin((i / 11) * Math.PI) * 5), 2 + i); R(ctx, '#e8e0c8', 4, 2, 1, 12); R(ctx, luz, 9, 7, 1, 2); break;
     case 'mosquete': diag(3, 12, 11, col); diag(3, 13, 4, mango); diag(4, 13, 4, mango); R(ctx, '#c8902c', 7, 8, 2, 1); P(ctx, luz, 13, 2); break;
+    // ---- v0.99.65: las 20 armas de la armería de guerra ----
+    case 'espada_larga': diag(3, 12, 11, col); diag(4, 12, 10, luz); R(ctx, mango, 1, 13, 2, 2); R(ctx, col, 2, 11, 4, 1); R(ctx, col, 4, 12, 1, 3); break;
+    case 'sable_caballeria': for (let i = 0; i < 10; i++) P(ctx, i < 6 ? luz : col, 4 + i, 11 - i + (i > 6 ? 1 : 0)); R(ctx, mango, 2, 12, 2, 2); R(ctx, '#c8902c', 2, 10, 4, 1); R(ctx, '#c8902c', 2, 10, 1, 4); break;
+    case 'florete': diag(5, 10, 10, luz); R(ctx, col, 3, 10, 3, 3); P(ctx, O, 4, 11); R(ctx, mango, 1, 13, 2, 2); break;
+    case 'ropera': diag(5, 10, 10, luz); for (const [x, y] of [[2, 9], [3, 8], [6, 12], [7, 13], [3, 12], [6, 9]]) P(ctx, col, x, y); R(ctx, col, 4, 10, 2, 2); R(ctx, mango, 1, 13, 2, 2); break;
+    case 'daga': diag(6, 10, 5, luz); diag(7, 10, 4, col); R(ctx, col, 4, 10, 4, 1); R(ctx, mango, 4, 11, 2, 3); break;
+    case 'cuchillas': diag(3, 11, 6, luz); for (let i = 0; i < 6; i++) P(ctx, col, 7 + i, 5 + i); R(ctx, mango, 2, 12, 2, 2); R(ctx, mango, 12, 12, 2, 2); break;
+    case 'hacha_batalla': diag(3, 13, 10, mango); R(ctx, col, 8, 1, 6, 7); R(ctx, luz, 13, 1, 1, 7); R(ctx, luz, 8, 1, 1, 7); R(ctx, O, 10, 3, 2, 3); break;
+    case 'mandoble': for (let i = 0; i < 11; i++) { P(ctx, col, 4 + i, 11 - i); P(ctx, luz, 5 + i, 11 - i); P(ctx, col, 4 + i, 10 - i); } R(ctx, col, 1, 11, 6, 1); R(ctx, mango, 1, 13, 3, 2); break;
+    case 'alabarda': diag(2, 14, 12, mango); R(ctx, col, 10, 3, 3, 5); P(ctx, luz, 12, 4); R(ctx, col, 13, 0, 2, 3); P(ctx, col, 8, 5); break;
+    case 'pica': diag(1, 15, 13, mango); R(ctx, col, 13, 1, 2, 2); P(ctx, luz, 15, 0); break;
+    case 'guadana': R(ctx, mango, 7, 3, 1, 12); for (let i = 0; i < 8; i++) P(ctx, i < 4 ? luz : col, 8 + i, 2 + Math.round(Math.sin((i / 7) * 2.2) * 3)); R(ctx, col, 6, 2, 3, 2); break;
+    case 'maza_armas': diag(3, 13, 8, mango); R(ctx, col, 9, 2, 5, 5); R(ctx, luz, 10, 3, 2, 2); for (const [x, y] of [[11, 1], [14, 4], [8, 4], [11, 7], [14, 1], [8, 1]]) P(ctx, col, x, y); break;
+    case 'martillo_pesado': diag(3, 14, 9, mango); R(ctx, col, 7, 0, 9, 6); R(ctx, luz, 7, 0, 9, 1); R(ctx, O, 7, 5, 9, 1); R(ctx, O, 11, 1, 1, 4); break;
+    case 'mangual': R(ctx, mango, 2, 10, 2, 5); for (let i = 0; i < 4; i++) P(ctx, '#a0a4ac', 4 + i, 9 - i); R(ctx, col, 9, 2, 5, 5); R(ctx, luz, 10, 3, 2, 2); for (const [x, y] of [[11, 1], [14, 4], [11, 7], [8, 4]]) P(ctx, O, x, y); break;
+    case 'latigo': R(ctx, mango, 1, 12, 3, 2); for (let i = 0; i < 12; i++) P(ctx, i % 3 ? col : luz, 4 + i, 11 - Math.round(i * 0.6 + Math.sin(i * 0.9) * 2)); break;
+    case 'arco_largo': for (let i = 0; i < 14; i++) P(ctx, col, 4 + Math.round(Math.sin((i / 13) * Math.PI) * 6), 1 + i); R(ctx, '#e8e0c8', 4, 1, 1, 14); R(ctx, luz, 10, 7, 1, 2); break;
+    case 'ballesta': R(ctx, mango, 2, 7, 12, 2); for (let i = 0; i < 11; i++) P(ctx, col, 9 + Math.round(Math.sin((i / 10) * Math.PI) * 3), 2 + i); R(ctx, '#e8e0c8', 9, 2, 1, 11); R(ctx, luz, 12, 7, 3, 1); break;
+    case 'mosquete_largo': for (let i = 0; i < 13; i++) P(ctx, col, 2 + i, 13 - i); diag(2, 14, 5, mango); diag(3, 14, 5, mango); R(ctx, '#c8902c', 6, 9, 2, 1); P(ctx, luz, 14, 1); break;
+    case 'trabuco': diag(3, 12, 8, col); diag(3, 13, 4, mango); diag(4, 13, 4, mango); R(ctx, col, 10, 2, 4, 3); R(ctx, O, 11, 3, 2, 1); break;
+    case 'lanzallamas': R(ctx, col, 1, 6, 4, 8); R(ctx, luz, 2, 7, 1, 6); R(ctx, '#5a5a60', 5, 9, 6, 2); R(ctx, '#ff8a2a', 11, 7, 3, 5); R(ctx, '#ffe060', 12, 8, 3, 3); P(ctx, '#ff4a1a', 15, 9); break;
     default: { // armaduras: un peto con la forma de su tipo
       R(ctx, col, 3, 3, 10, 11); R(ctx, luz, 4, 3, 8, 1); R(ctx, O, 7, 3, 2, 2); R(ctx, col, 1, 3, 2, 4); R(ctx, col, 13, 3, 2, 4); // hombreras
       if (p.tipo === 'cota' || p.tipo === 'escamas') for (let y = 5; y < 14; y += 2) for (let x = 4 + (y % 4 ? 1 : 0); x < 12; x += 2) P(ctx, p.tipo === 'escamas' ? luz : O, x, y);
@@ -25,6 +46,18 @@ export function iconoPieza(id: string): string {
       if (p.tipo === 'brigantina') for (let y = 5; y < 14; y += 3) for (let x = 5; x < 12; x += 3) P(ctx, '#f0d078', x, y);
       if (p.tipo === 'coraza' || p.tipo === 'placas') { R(ctx, luz, 5, 5, 2, 7); R(ctx, O, 3, 9, 10, 1); }
       if (p.tipo === 'placas') { R(ctx, O, 3, 12, 10, 1); R(ctx, luz, 1, 3, 2, 1); R(ctx, luz, 13, 3, 2, 1); }
+      // v0.99.65: armaduras de guerra: la marca de su especialidad
+      const t = p.tipo;
+      if (t === 'anillas' || t === 'cota_guerra' || t === 'escamas_guerra') for (let y = 5; y < 14; y += 2) for (let x = 4 + (y % 4 ? 1 : 0); x < 12; x += 2) P(ctx, t === 'escamas_guerra' ? luz : O, x, y);
+      if (t === 'gambeson_guerra' || t === 'acolchada') for (let y = 5; y < 14; y += t === 'acolchada' ? 2 : 3) R(ctx, O, 3, y, 10, 1);
+      if (t === 'brigantina_guerra' || t === 'blindaje_vapor') for (let y = 5; y < 14; y += 3) for (let x = 5; x < 12; x += 3) P(ctx, '#f0d078', x, y);
+      if (t === 'coraza_guerra' || t === 'placas_guerra' || t === 'placas_gruesas' || t === 'blindaje_vapor') { R(ctx, luz, 5, 5, 2, 7); R(ctx, O, 3, 9, 10, 1); }
+      if (t === 'placas_gruesas') { R(ctx, O, 3, 12, 10, 1); R(ctx, O, 3, 6, 10, 1); }
+      if (t === 'ignifuga' || t === 'salamandra') { R(ctx, '#e8502a', 6, 8, 4, 5); R(ctx, '#ffc040', 7, 9, 2, 3); }
+      if (t === 'manto_runico' || t === 'traje_aislante') { R(ctx, '#9ae8ff', 7, 6, 2, 6); R(ctx, '#9ae8ff', 5, 8, 6, 1); }
+      if (t === 'traje_aislante') { R(ctx, '#c8902c', 3, 11, 10, 1); R(ctx, '#c8902c', 12, 5, 1, 6); }
+      if (t === 'pelliza') { R(ctx, '#f4f0e8', 3, 3, 10, 2); R(ctx, '#f4f0e8', 3, 12, 10, 2); }
+      if (t === 'puas') for (const [x, y] of [[0, 2], [15, 2], [2, 7], [13, 7], [7, 1], [3, 14], [12, 14]]) P(ctx, '#e8e8f0', x, y);
     }
   }
   if (p.rareza >= 4) { P(ctx, '#ffffff', 14, 14); P(ctx, AR.COLOR_RAREZA_ARS[p.rareza], 15, 14); P(ctx, AR.COLOR_RAREZA_ARS[p.rareza], 14, 15); } // destello

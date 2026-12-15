@@ -1055,3 +1055,8 @@ details.plegable[open] > summary.tec-titulo::before { content: "▾ "; }
 .pieza-rey.nomia { opacity: 0.45; }
 .pieza-rey.puesta { box-shadow: 0 0 0 2px #fff3c4; background: #3a2a14; }
 .pieza-rey:disabled:not(.puesta) { cursor: not-allowed; }
+/* v0.99.65: arsenal agrupado por tipo */
+.grupo-rey { margin: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.grupo-rey > summary { cursor: pointer; font-size: 12px; padding: 2px 0; list-style: none; }
+.grupo-rey > summary img { width: 16px; height: 16px; image-rendering: pixelated; vertical-align: middle; }
+.grupo-rey > summary .tenue { opacity: 0.65; font-size: 11px; }

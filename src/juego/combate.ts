@@ -2,6 +2,7 @@ import { buscarRuta, lineaLibre } from './ruta';
 // Ejército, campamentos de saurios, hordas y bestias salvajes. Combate automático: cada unidad busca al enemigo más
 // cercano; el jugador decide dónde se lucha moviendo al Rey (el ejército le sigue) o dejándolo defender la ciudad.
 // Las bestias salvajes no mueren: al debilitarlas quedan agotadas y el Rey puede capturarlas.
+import * as AG from './armasGuerra';
 import * as NC from './nocturnos';
 import { factorSuministro } from './suministros';
 import { azar, T, esVado, ALCANCE_MESETA, ANCHO_VIEJO } from '../mundo/mundo';
@@ -196,9 +197,9 @@ export const vectorDir = (dir: number): [number, number] => (dir === 0 ? [0, 1] 
  * Espadazo del Rey hacia donde mira: golpea a todos los enemigos y bestias que haya en el arco de delante.
  * Devuelve cuántos ha golpeado (0 = al aire: el juego mira entonces si hay un árbol que talar).
  */
-export function espadazo(c: Combate, rey: { x: number; y: number }, dir: number, haciaX?: number, haciaY?: number, pisable?: (x: number, y: number) => boolean): number {
+export function espadazo(c: Combate, rey: { x: number; y: number }, dir: number, haciaX?: number, haciaY?: number, pisable?: (x: number, y: number) => boolean, g: AG.Golpe = AG.GOLPE_BASE, efectos: AG.EfectoArma[] = []): number {
   if (c.rey.muerto > 0 || c.rey.cd > 0) return -1;
-  c.rey.cd = ESPADA.cd;
+  c.rey.cd = g.cd;
   c.rey.tajo = 0.22;
   // hacia el ratón (modo JRPG) o hacia donde mira
   let [vx, vy] = vectorDir(dir);
@@ -207,22 +208,65 @@ export function espadazo(c: Combate, rey: { x: number; y: number }, dir: number,
     if (l > 0.01) { vx = haciaX / l; vy = haciaY / l; }
   }
   c.rey.angulo = Math.atan2(vy, vx);
-  let n = 0;
+  // v0.99.65: cada arma tiene su forma de golpe (armasGuerra.ts)
+  let blancos: { e: Unidad; dx: number; dy: number; d: number }[] = [];
   for (const e of c.unidades) {
     if (!hostiles('rey', e) && !(e.bando === 'salvaje' && !(e.agotada! > 0))) continue;
     const dx = e.x - rey.x, dy = e.y - 0.3 - rey.y, d = Math.hypot(dx, dy);
-    if (d > ESPADA.alcance || (d > 0.45 && (dx * vx + dy * vy) / d < ESPADA.angulo)) continue;
-    herir(e, (REY.ataque + c.reyExtra.ataque) * bonoRey, pendientes);
+    if (g.forma === 'disparo') { if (d <= g.alcance && (d < 0.5 || (dx * vx + dy * vy) / d >= g.ancho)) blancos.push({ e, dx, dy, d }); }
+    else if (AG.alcanza(g, dx, dy, vx, vy)) blancos.push({ e, dx, dy, d });
+  }
+  if (g.forma === 'disparo') {
+    blancos.sort((a, b) => a.d - b.d);
+    blancos = blancos.slice(0, g.max ?? 1);
+    const lejos = blancos[blancos.length - 1];
+    const tx = lejos ? lejos.e.x : rey.x + vx * g.alcance, ty = lejos ? lejos.e.y - 0.5 : rey.y + vy * g.alcance;
+    c.proyectiles.push({ x: rey.x, y: rey.y - 0.6, tx, ty, t: 0, dur: Math.max(0.08, Math.hypot(tx - rey.x, ty - rey.y) / 22), lanza: g.sonido === 'cuerda' });
+  }
+  const base = (REY.ataque + c.reyExtra.ataque) * bonoRey * g.mult;
+  let n = 0; criticos = 0;
+  for (const { e, dx, dy, d } of blancos) {
+    let dmg = base;
+    if (efectos.includes('critico') && Math.random() < 0.25) { dmg *= 2; criticos++; }
+    if (efectos.includes('bendito') && e.nocturno) dmg *= 1.5;
+    herir(e, dmg, pendientes, g.forma === 'disparo');
+    aplicarEfectos(c, e, dmg, efectos);
     // retroceso: el golpe lo aparta un poco (nunca contra un acantilado ni al agua)
-    if (d > 0.01) { const nx = e.x + (dx / d) * ESPADA.empuje, ny = e.y + (dy / d) * ESPADA.empuje; if (!pisable || pisable(nx, ny)) { e.x = nx; e.y = ny; } }
+    const emp = g.empuje * (efectos.includes('retroceso') ? 2 : 1);
+    if (d > 0.01 && emp > 0) { const nx = e.x + (dx / d) * emp, ny = e.y + (dy / d) * emp; if (!pisable || pisable(nx, ny)) { e.x = nx; e.y = ny; } }
     n++;
+  }
+  // el rayo salta del primero a 2 enemigos más
+  if (efectos.includes('rayo') && blancos.length) {
+    let desde = blancos[0].e; const ya = new Set(blancos.map((b) => b.e.id));
+    for (let k = 0; k < 2; k++) {
+      const sig = c.unidades.filter((o) => !ya.has(o.id) && hostiles('rey', o) && dist(o, desde) < 3.5).sort((a, b) => dist(a, desde) - dist(b, desde))[0];
+      if (!sig) break;
+      ya.add(sig.id); herir(sig, base * 0.5, pendientes, true); n++;
+      c.proyectiles.push({ x: desde.x, y: desde.y - 0.5, tx: sig.x, ty: sig.y - 0.5, t: 0, dur: 0.18, rayo: true });
+      desde = sig;
+    }
   }
   if (n) pendientes.push({ tipo: 'golpe', texto: '', desde: { x: rey.x, y: rey.y } });
   return n;
 }
+/** v0.99.65: golpes críticos del último golpe del Rey (para el sonido y el número en pantalla). */
+export let criticos = 0;
+/** v0.99.65: efectos especiales de las armas del Rey. */
+function aplicarEfectos(c: Combate, e: Unidad, dmg: number, ef: AG.EfectoArma[]) {
+  for (const x of ef) {
+    if (x === 'sangrado') { e.arde = Math.max(e.arde ?? 0, 3); e.ardeDps = Math.max(e.ardeDps ?? 0, dmg * 0.15); }
+    else if (x === 'quemadura') { e.arde = Math.max(e.arde ?? 0, 4); e.ardeDps = Math.max(e.ardeDps ?? 0, dmg * 0.22); }
+    else if (x === 'veneno') { e.arde = Math.max(e.arde ?? 0, 6); e.ardeDps = Math.max(e.ardeDps ?? 0, dmg * 0.1); }
+    else if (x === 'aturdir') { e.aturde = 1.1; e.cd = Math.max(e.cd, 1.1); }
+    else if (x === 'congelar') e.frio = Math.max(e.frio ?? 0, 2.5);
+    else if (x === 'robo') c.rey.vida = Math.min(vidaRey(c), c.rey.vida + dmg * 0.12);
+  }
+}
 /** Bono de ataque del bando del Rey (herrerías); lo fija el juego cada fotograma. */
 let bonoRey = 1;
 let reduccionRey = 1;
+let resistRey: Partial<Record<AG.TipoDano, number>> | undefined, espinasRey = 0;
 let bonoDist = 1, armadura = 1, aire = { ataque: 1, armadura: 1, entreno: 1 }, antiaereo = 1;
 /** v0.99.11: daño de las torres contra un enemigo a oscuras de noche (= luces.ts OSCURIDAD_TORRES). */
 export const OSCURIDAD = 0.7;
@@ -255,6 +299,7 @@ export interface Unidad {
   xp?: number;
   /** v0.99.4: enemigo de horda con clan (hordas.ts) y segundos congelado (clan de la Escarcha) */
   var?: number; frio?: number;
+  /** v0.99.65: sangra, arde o está envenenada (s que le quedan y daño por segundo) y aturdida (s) */ arde?: number; ardeDps?: number; aturde?: number;
   /** v0.99.5: efecto de su oficial y su formación (mando.ts): ataque, defensa y velocidad */
   fa?: number; fd?: number; fv?: number;
   /** v0.99.8 asedio: tropas que lleva un transporte volador (variantes de clan), s que le quedan trepando y dónde cae */
@@ -392,6 +437,7 @@ export const BOTIN: Partial<Record<Recurso, number>>[] = [
 
 // ---------------- Mundo del combate ----------------
 export interface Entorno {
+  /** v0.99.65: lo que para la armadura del Rey por tipo de daño (0-0,75) y daño que devuelve (púas) */ resistRey?: Partial<Record<AG.TipoDano, number>>; espinasRey?: number;
   rey: { x: number; y: number };
   ciudad: { x: number; y: number; radio: number; nivel: number } | null;
   torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; trampa?: boolean; ballesta?: boolean; foso?: boolean; alto?: boolean; era?: number; id?: string }[];
@@ -540,6 +586,7 @@ function herir(u: Unidad, dmg: number, sucesos: Suceso[], distancia = false) {
 export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[] {
   bonoRey = env.bonoAtaque ?? 1;
   reduccionRey = env.reduccionRey ?? 1;
+  resistRey = env.resistRey; espinasRey = env.espinasRey ?? 0;
   arsenalG = env.arsenal; tipoEnG = env.tipoEn; bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1; aire = env.aire ?? { ataque: 1, armadura: 1, entreno: 1 }; antiaereo = env.antiaereo ?? 1; { const il = env.iluminado; aOscuras = env.noche && il ? (u) => (il(u.x, u.y) ? 1 : OSCURIDAD) : () => 1; }
   presupuestoRutas = 6;
   const sucesos: Suceso[] = [];
@@ -550,7 +597,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   c.nidos ??= {};
   c.reyExtra ??= { vida: 0, ataque: 0 };
   const reyVivo = c.rey.muerto <= 0;
-  if (env.miasma && reyVivo) herirRey(c, (env.miasma * dt) / reduccionRey, sucesos); // v0.99.18 (el miasma no lo para la piel de piedra)
+  if (env.miasma && reyVivo) herirRey(c, (env.miasma * dt) / reduccionRey, sucesos, 'veneno'); // v0.99.18 (el miasma no lo para la piel de piedra)
   const moral0 = c.moral ?? MORAL_INICIAL;
   let moral = moral0, enCombate = false;
 
@@ -701,6 +748,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     u.cd -= dt;
     u.golpe = Math.max(0, u.golpe - dt);
     if (u.frio) u.frio = Math.max(0, u.frio - dt);
+    if (u.arde) { herir(u, (u.ardeDps ?? 0) * dt, sucesos); u.arde = Math.max(0, u.arde - dt); if (!u.arde) u.ardeDps = 0; } // v0.99.65: sangrado, quemadura, veneno
+    if (u.aturde) { u.aturde = Math.max(0, u.aturde - dt); if (u.aturde > 0) continue; } // aturdido: ni se mueve ni ataca
     if (u.var !== undefined) { // v0.99.4: habilidades de los clanes de la horda
       const v = HO.variante(u.var), rg = HO.regeneracion(v, vidaMax(u)), cu = HO.curaAliados(v);
       if (rg) u.vida = Math.min(vidaMax(u), u.vida + rg * dt);
@@ -780,7 +829,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
           if (u.bando === 'rey' || obj === 'rey' || obj.bando === 'rey') enCombate = true;
           if (d.distancia) c.proyectiles.push({ x: u.x, y: u.y - 0.5, tx: o.x, ty: o.y - 0.5, t: 0, dur: dObj / 12, lanza: u.tipo === 'lanzador', veneno: u.tipo === 'basilisco' });
           else sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y } });
-          if (obj === 'rey') herirRey(c, dmg, sucesos);
+          if (obj === 'rey') { herirRey(c, dmg, sucesos, AG.tipoDanoDe(u.tipo, !!d.distancia)); if (espinasRey && !d.distancia) herir(u, dmg * espinasRey, sucesos); } // v0.99.65: resistencias y púas
           else {
             herir(obj, dmg, sucesos, !!d.distancia);
             if (obj.bando === 'rey' && u.var !== undefined) { const fr = HO.helada(HO.variante(u.var)); if (fr) obj.frio = fr; }
@@ -977,7 +1026,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     const ex = HO.explosion(HO.variante(u.var), env.era ?? 1);
     if (!ex) continue;
     for (const o of c.unidades) if (o.bando === 'rey' && o.vida > 0 && dist(o, u) < 1.8) o.vida -= ex;
-    if (reyVivo && dist(rey, u) < 1.8) herirRey(c, ex, sucesos);
+    if (reyVivo && dist(rey, u) < 1.8) herirRey(c, ex, sucesos, 'fuego');
     sucesos.push({ tipo: 'explosion', texto: '', desde: { x: u.x, y: u.y } });
   }
   if (muertos.length) {
@@ -1061,9 +1110,9 @@ function campAncla(u: Unidad, camps: Campamento[]) {
   return camps.find((k) => k.clave === u.campamento) ?? null;
 }
 
-function herirRey(c: Combate, dmg: number, sucesos: Suceso[]) {
+function herirRey(c: Combate, dmg: number, sucesos: Suceso[], tipo: AG.TipoDano = 'filo') {
   if (c.rey.muerto > 0) return;
-  c.rey.vida -= dmg * reduccionRey;
+  c.rey.vida -= dmg * reduccionRey * (1 - (resistRey?.[tipo] ?? 0)); // v0.99.65: la armadura para su tipo de daño
   // los golpes retrasan la captura (no la cortan)
   if (c.captura) c.captura.t = Math.min(CAPTURA_S, c.captura.t + 0.25);
   if (c.rey.vida <= 0) {

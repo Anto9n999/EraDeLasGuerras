@@ -2943,7 +2943,9 @@ $('dlg-rey').addEventListener('click', (e) => {
     if (AR2.PIEZA_REY[v]?.soloBotin) return avisar(`${d.nombre} no se forja: sale en cofres${AR2.PIEZA_REY[v].unica ? ' (es la pieza única de un jefe de mar)' : ''}.`, 'mal');
     if (H.nivelDe(r.xp) < d.nivel) return avisar(`Tu Rey necesita nivel ${d.nivel}.`, 'mal');
     if (!tieneTrofeos(v)) return avisar(`Faltan trofeos: ${textoTrofeos(v).replace(/<[^>]+>/g, '')}. Caza, avista y mira tus granjas.`, 'mal');
+    { const mt = AR2.PIEZA_REY[v]?.mat; if (mt && !IG.tienePara(estado.eco, mt)) return avisar(`Faltan materiales del Confín (Tierras Reinadas): ${IG.textoMat(mt)}.`, 'mal'); }
     if (!E.pagar(estado.eco, d.coste)) return avisar('No tienes recursos suficientes.', 'mal');
+    { const mt = AR2.PIEZA_REY[v]?.mat; if (mt) IG.gastar(estado.eco, mt); } // v0.99.65
     for (const [id, n] of Object.entries(d.trofeos ?? {}) as [FL.IdItem, number][]) FL.quitar(estado.mochila, id, n);
     if (p) { for (const [f, n] of Object.entries(p.especies) as [string, number][]) RG.gastar(estado.registro, 'fauna', f, n); for (const [m, n] of p.minerales) estado.equipo.minerales[m] -= n; }
     (r.forjadas ??= []).push(v);
@@ -3750,6 +3752,8 @@ const GOLPES_ARBOL = 3, MADERA_ARBOL = 12;
 let avisoTala = false;
 /** Arma que lleva el Rey en la mano (la última que ha usado): espada para pelear, hacha para talar. */
 let armaRey: 'espada' | 'hacha' = 'espada';
+/** v0.99.65: forma del último golpe (para dibujar la estocada, el círculo de la maza, el giro…) */
+let golpeVisto: import('./juego/armasGuerra').Golpe | null = null, colorGolpe = '';
 /** Dirección hacia el ratón (o el dedo) desde el Rey; null si no hay ratón sobre el mapa. */
 function haciaRaton(p = raton): [number, number] | null {
   if (!p) return null;
@@ -3763,16 +3767,23 @@ function mirarHacia(v: [number, number]) {
   if (Math.abs(dx) > 0.2) reyMiraIzq = dx < 0;
 }
 /** ESPADA: golpea a los enemigos y bestias del arco de delante (hacia el ratón si se usa el ratón). */
+/** v0.99.65: lo que para la armadura puesta del Rey (por tipo de daño) y las púas. */
+function resistArmadura(): { resistRey?: Partial<Record<import('./juego/armasGuerra').TipoDano, number>>; espinasRey?: number } {
+  const id = estado.reino.equipo.armadura, p = id ? AR2.PIEZA_REY[id] : undefined;
+  return p ? { resistRey: p.resist, espinasRey: p.espinas } : {};
+}
 function atacarRey(hacia?: [number, number] | null) {
   if (enInicio || estado.mil.rey.muerto > 0) return;
   const r = estado.rey;
   if (hacia) mirarHacia(hacia);
   const antesJ = new Map<number, Unidad>(); for (const u of estado.mil.unidades) antesJ.set(u.id, { ...u });
-  const n0 = C.espadazo(estado.mil, r, r.dir, hacia?.[0], hacia?.[1], (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0);
+  const pz = estado.reino.equipo.arma ? AR2.PIEZA_REY[estado.reino.equipo.arma] : undefined, g = pz?.golpe; // v0.99.65: cada arma golpea a su manera
+  const n0 = C.espadazo(estado.mil, r, r.dir, hacia?.[0], hacia?.[1], (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0, g, pz?.efectos);
   if (n0 < 0) return; // recargando
-  const ang = estado.mil.rey.angulo ?? 0, n = n0 + espadazoFauna(Math.cos(ang), Math.sin(ang)); // v0.97: también caza
-  armaRey = 'espada';
-  A.sonar(n ? 'golpe' : 'clic', n ? 0.9 : 0.5);
+  const ang = estado.mil.rey.angulo ?? 0, n = n0 + (!g || g.forma !== 'disparo' ? espadazoFauna(Math.cos(ang), Math.sin(ang)) : 0); // v0.97: también caza
+  armaRey = 'espada'; golpeVisto = g ?? null; colorGolpe = pz ? AR2.colorMat(pz.material).luz : '';
+  if (g) { A.arma(g.sonido, n > 0, C.criticos > 0); if (C.criticos) JG.flotar(r.x, r.y - 2, '¡CRÍTICO!', '#ffd040'); if (n && g.forma !== 'disparo') A.sonar('golpe', 0.5); }
+  else A.sonar(n ? 'golpe' : 'clic', n ? 0.9 : 0.5);
   if (n) jugoCombate(antesJ, estado.mil.rey.vida, true);
 }
 /** v0.94 «Jugo»: compara las tropas antes y después de un paso de combate y lo hace SENTIR:
@@ -4855,13 +4866,24 @@ function darPiezaRey(id: string) {
 function arsenalReyHtml(nv: number) {
   const r = estado.reino, tiene = new Set(r.forjadas ?? []), eco = estado.eco;
   const total = AR2.PIEZAS_REY.length, mias = AR2.PIEZAS_REY.filter((p) => tiene.has(p.id)).length;
-  const caja = (hu: 'arma' | 'armadura') => AR2.PIEZAS_REY.filter((p) => p.hueco === hu && (tiene.has(p.id) || (!p.soloBotin && p.nivel <= nv + 3))).sort((a, b) => a.rareza - b.rareza || (b.ataque ?? b.vida ?? 0) - (a.ataque ?? a.vida ?? 0)).map((p) => {
-    const puesto = r.equipo[hu] === p.id, mia = tiene.has(p.id), no = mia ? '' : nv < p.nivel ? `nivel ${p.nivel}` : !E.puedePagar(eco, p.coste) ? 'faltan recursos' : '';
-    const t = `${p.nombre} (${AR2.RAREZAS_ARS[p.rareza]}) · ${p.desc}${puesto ? ' · PUESTA' : mia ? ' · tuya: pulsa para ponértela' : ` · forjar: ${Object.entries(p.coste).map(([k, v]) => `${v} ${k}`).join(', ')}${no ? ` (${no})` : ''}`}`;
+  const boton = (p: AR2.PiezaRey) => {
+    const hu = p.hueco, puesto = r.equipo[hu] === p.id, mia = tiene.has(p.id);
+    const no = mia ? '' : p.soloBotin ? 'sale en cofres' : nv < p.nivel ? `nivel ${p.nivel}` : !E.puedePagar(eco, p.coste) || (p.mat && !IG.tienePara(eco, p.mat)) ? 'faltan materiales' : '';
+    const coste = [Object.entries(p.coste).map(([k, v]) => `${v} ${k}`).join(', '), p.mat ? IG.textoMat(p.mat) : ''].filter(Boolean).join(', ');
+    const t = `${p.nombre} (${AR2.RAREZAS_ARS[p.rareza]}) · ${p.desc}${puesto ? ' · PUESTA' : mia ? ' · tuya: pulsa para ponértela' : p.soloBotin ? ' · sale en cofres o de los jefes' : ` · forjar: ${coste}${no ? ` (${no})` : ''}`}`;
     return `<button class="pieza-rey${puesto ? ' puesta' : ''}${mia ? '' : ' nomia'}" data-rey="equipo" data-v="${p.id}" title="${esc(t)}" style="border-color:${AR2.COLOR_RAREZA_ARS[p.rareza]}" ${puesto || (!mia && no) ? 'disabled' : ''}><img src="${iconoPieza(p.id)}" alt=""></button>`;
-  }).join('');
-  return `<h3 class="tec-titulo">⚔ Arsenal del Rey · ${mias}/${total}</h3><p class="sub">Común, poco común y rara se forjan aquí (pasa el ratón para ver el coste). Épicas (latón, hueso de dragón) y legendarias (cristal arcano, éter) salen en cofres; las míticas, solo de los jefes de mar. Colores: ${AR2.RAREZAS_ARS.map((n, i) => `<b style="color:${AR2.COLOR_RAREZA_ARS[i]}">${n}</b>`).join(' · ')}.</p>
-    <div class="rama-t">Armas</div><div class="piezas-rey">${caja('arma')}</div><div class="rama-t">Armaduras</div><div class="piezas-rey">${caja('armadura')}</div>`;
+  };
+  // v0.99.65: 508 piezas: agrupadas por tipo (cada grupo se despliega), con la mecánica del tipo en el título
+  const grupos = (hu: 'arma' | 'armadura') => {
+    const por = new Map<string, AR2.PiezaRey[]>();
+    for (const p of AR2.PIEZAS_REY) if (p.hueco === hu && (!p.unica || tiene.has(p.id))) { const l = por.get(p.tipo) ?? []; l.push(p); por.set(p.tipo, l); }
+    return [...por].map(([t, l]) => {
+      const n = l.filter((p) => tiene.has(p.id)).length, abierto = l.some((p) => r.equipo[hu] === p.id);
+      return `<details class="grupo-rey"${abierto ? ' open' : ''}><summary><img src="${iconoPieza(l[l.length - 1].id)}" alt=""> <b>${AR2.nombreTipo(t)}</b> ${n}/${l.length} <span class="tenue">· ${esc(AR2.descTipo(t))}</span></summary><div class="piezas-rey">${l.sort((a, b) => a.rareza - b.rareza || a.nivel - b.nivel).map(boton).join('')}</div></details>`;
+    }).join('');
+  };
+  return `<h3 class="tec-titulo">⚔ Arsenal del Rey · ${mias}/${total}</h3><p class="sub">Cada TIPO de arma golpea a su manera (estocada, abanico, guadaña, aplastar, disparo…) y cada armadura para un tipo de daño. Se forjan con recursos de la ciudad y materiales del Confín; las míticas, solo de los jefes de mar. Colores: ${AR2.RAREZAS_ARS.map((n, i) => `<b style="color:${AR2.COLOR_RAREZA_ARS[i]}">${n}</b>`).join(' · ')}.</p>
+    <div class="rama-t">Armas</div>${grupos('arma')}<div class="rama-t">Armaduras</div>${grupos('armadura')}`;
 }
 function darPremio(p: DR.Premio): string[] {
   const eco = estado.eco, c = estado.ciudad, cap = c ? E.capacidad(eco, c) : 1e9, out: string[] = [];
@@ -6186,12 +6208,34 @@ function dibujarEspada(rx: number, ry: number, k: number) {
   ctx.translate(rx + vx * 4 * k, ry - 7 * k + vy * 2 * k);
   if (tajo > 0) {
     // arco del golpe: blanco con la espada, pardo (astillas) con el hacha
-    const p = 1 - tajo / 0.22;
+    const p = 1 - tajo / 0.22, g = armaRey === 'espada' ? golpeVisto : null;
+    if (g && g.forma !== 'arco') { // v0.99.65: la forma del golpe de cada arma
+      const T = 16 * k, a = 0.85 * (1 - p * 0.7), col = colorGolpe || '#fffae6';
+      ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.fillStyle = col;
+      if (g.forma === 'estocada' || g.forma === 'lanza' || g.forma === 'latigo') {
+        ctx.rotate(base); const largo = g.alcance * T * (0.4 + p * 0.6);
+        if (g.forma === 'latigo') { ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.moveTo(0, 0); for (let i = 1; i <= 12; i++) ctx.lineTo((largo * i) / 12, Math.sin(i * 1.3 + p * 8) * 3 * k * (i / 12)); ctx.stroke(); }
+        else { ctx.fillRect(g.min * T * 0.5, -g.ancho * T * 0.35, largo, g.ancho * T * 0.7); ctx.globalAlpha = a * 0.9; ctx.fillStyle = '#ffffff'; ctx.fillRect(largo - 4 * k, -1 * k, 4 * k, 2 * k); }
+      } else if (g.forma === 'aplastar') {
+        ctx.lineWidth = 3 * k; ctx.beginPath(); ctx.ellipse(Math.cos(base) * g.alcance * T, Math.sin(base) * g.alcance * T * 0.75 + 7 * k, g.ancho * T * (0.5 + p * 0.5), g.ancho * T * 0.6 * (0.5 + p * 0.5), 0, 0, Math.PI * 2); ctx.stroke();
+      } else if (g.forma === 'giro') {
+        ctx.lineWidth = 3 * k; ctx.beginPath(); ctx.arc(0, 0, g.alcance * T * 0.8, base + p * 6.28 - 2, base + p * 6.28 + 1); ctx.stroke();
+      } else if (g.forma === 'disparo') {
+        ctx.rotate(base); ctx.fillStyle = g.sonido === 'disparo' ? '#ffe080' : col; ctx.beginPath(); ctx.arc(8 * k, 0, (g.sonido === 'disparo' ? 5 : 2) * k * (1 - p), 0, Math.PI * 2); ctx.fill();
+      } else { // guadaña, barrido, abanico corto y cono: una cuña entre su alcance mínimo y máximo
+        const ab = Math.acos(Math.max(-1, Math.min(1, g.ancho))), r1 = g.alcance * T * 0.85, r0 = g.min * T * 0.85;
+        ctx.fillStyle = g.forma === 'cono' && g.sonido === 'fuego' ? '#ff8a2a' : col; ctx.globalAlpha = a * 0.45;
+        ctx.beginPath(); ctx.arc(0, 0, r1, base - ab, base + ab); ctx.arc(0, 0, r0, base + ab, base - ab, true); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = a; ctx.lineWidth = 2.5 * k; ctx.beginPath(); ctx.arc(0, 0, r1, base - ab + p * ab, base + ab); ctx.stroke();
+      }
+      ctx.restore();
+    } else {
     ctx.strokeStyle = armaRey === 'espada' ? `rgba(255,250,230,${0.9 * (1 - p * 0.6)})` : `rgba(214,170,110,${0.8 * (1 - p * 0.6)})`;
     ctx.lineWidth = (armaRey === 'espada' ? 4 : 3) * k;
     ctx.beginPath();
     ctx.arc(0, 0, (armaRey === 'espada' ? 16 : 11) * k, base - 1.2 + p * 0.3, base + 1.2 - (1 - p) * 0.3);
     ctx.stroke();
+    }
     ctx.rotate(base - 1.2 + p * 2.4);
   } else ctx.rotate(r.dir === 1 ? -Math.PI / 2 - 0.4 : r.dir === 0 ? Math.PI / 2 + 0.6 : r.dir === 3 ? Math.PI + 0.5 : -0.5);
   if (armaRey === 'hacha') {
@@ -6899,6 +6943,7 @@ function actualizarCombate(dt: number) {
       .concat(estado.mil.navegando ? (estado.mil.abordo ?? []).filter((u) => AX.esDeMar(u.tipo)).slice(0, 8).map((u, i) => ({ x: estado.rey.x + ((i % 4) - 1.5) * 0.7, y: estado.rey.y - 0.3, nivel: Math.min(5, Math.round(AX.nivelABordo(u.tipo) * AX.multMar(eco))), canon: C.DEFU[u.tipo].distancia ?? false, id: 'mar' + u.id })) : []), // v0.99.21: tropas de mar a bordo
     era: E.eraDe(eco),
     velEntreno: ME.velEntreno(E.eraDe(eco)),
+    ...resistArmadura(),
     reduccionRey: RT.multDanoRey(estado.retos) * (FL.activo(estado.efectos, 'piedra', Date.now()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) ? GA.multDanoConfin(estado.eco) : 1),
     miasma: miasmaRey(),
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación

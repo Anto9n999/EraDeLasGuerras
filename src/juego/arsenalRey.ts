@@ -6,6 +6,8 @@
 // · Mítica: la pieza única de cada jefe de mar.
 // Usa los huecos de siempre (heroes.ts EQUIPO): arma y armadura. Lógica pura.
 import type { Coste } from './economia';
+import { PIEZAS_GUERRA, MATS_GUERRA, TIPOS_GUERRA, TIPOS_ARM, type Golpe, type EfectoArma, type TipoDano } from './armasGuerra';
+import type { Materiales } from './confin';
 
 export type IdTipoArma = 'espada' | 'hacha' | 'maza' | 'lanza' | 'sable' | 'martillo' | 'arco' | 'mosquete';
 export type IdTipoArmadura = 'gambeson' | 'cota' | 'escamas' | 'brigantina' | 'coraza' | 'placas';
@@ -40,7 +42,9 @@ export const MATERIALES_ARS: Record<IdMaterial, { nombre: string; de: string; ra
   cristal: { nombre: 'Cristal arcano', de: 'de cristal arcano', rareza: 4, mult: 3.6, nivel: 13, color: '#8a6aff', luz: '#d0c0ff', coste: {} },
   eter: { nombre: 'Éter', de: 'de éter', rareza: 4, mult: 4.2, nivel: 15, color: '#5fc8f0', luz: '#c8f4ff', coste: {} },
 };
-export interface PiezaRey { id: string; hueco: 'arma' | 'armadura'; nombre: string; desc: string; nivel: number; coste: Coste; ataque?: number; vida?: number; vel?: number; rareza: number; material: IdMaterial; tipo: IdTipoArma | IdTipoArmadura; soloBotin: boolean; unica?: string }
+export interface PiezaRey { id: string; hueco: 'arma' | 'armadura'; nombre: string; desc: string; nivel: number; coste: Coste; ataque?: number; vida?: number; vel?: number; rareza: number; material: string; tipo: string; soloBotin: boolean; unica?: string;
+  /** v0.99.65 (armasGuerra.ts): materiales del Confín, tier, forma del golpe, efectos, resistencias y espinas */
+  mat?: Materiales; tier?: number; golpe?: Golpe; efectos?: EfectoArma[]; resist?: Partial<Record<TipoDano, number>>; espinas?: number }
 
 const ORDEN_MAT = Object.keys(MATERIALES_ARS) as IdMaterial[];
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -72,7 +76,16 @@ export const UNICAS: PiezaRey[] = [
   { id: 'ru_escamas_ceniza', hueco: 'armadura', nombre: 'Escamas de Lava de la Almiranta Ascua', desc: '+250 de vida · +4 % velocidad', nivel: 1, coste: {}, vida: 250, vel: 0.04, rareza: 5, material: 'hueso', tipo: 'escamas', soloBotin: true, unica: 'z3_ceniza' },
   { id: 'ru_placas_corona', hueco: 'armadura', nombre: 'Armadura del Gran Almirante de la Corona', desc: '+360 de vida', nivel: 1, coste: {}, vida: 360, rareza: 5, material: 'eter', tipo: 'placas', soloBotin: true, unica: 'z3_corona' },
 ];
-export const PIEZAS_REY: PiezaRey[] = [...generar(), ...UNICAS];
+export const PIEZAS_REY: PiezaRey[] = [...generar(), ...UNICAS, ...PIEZAS_GUERRA]; // v0.99.65: + 400 de la armería de guerra
+/** Nombre de cada tipo (para agrupar el arsenal). */
+export function nombreTipo(t: string): string {
+  return (TIPOS_ARMA as Record<string, { nombre: string }>)[t]?.nombre ?? (TIPOS_ARMADURA as Record<string, { nombre: string }>)[t]?.nombre ?? (TIPOS_GUERRA as Record<string, { nombre: string }>)[t]?.nombre ?? (TIPOS_ARM as Record<string, { nombre: string }>)[t]?.nombre ?? t;
+}
+export function descTipo(t: string): string {
+  return (TIPOS_GUERRA as Record<string, { desc: string }>)[t]?.desc ?? (TIPOS_ARM as Record<string, { desc: string }>)[t]?.desc ?? (TIPOS_ARMA as Record<string, { desc: string }>)[t]?.desc ?? (TIPOS_ARMADURA as Record<string, { desc: string }>)[t]?.desc ?? '';
+}
+/** Color y brillo del material de una pieza (de las 108 de antes o de las 400 de guerra). */
+export const colorMat = (m: string) => (MATERIALES_ARS as Record<string, { color: string; luz: string }>)[m] ?? MATS_GUERRA[m as keyof typeof MATS_GUERRA];
 export const PIEZA_REY: Record<string, PiezaRey> = Object.fromEntries(PIEZAS_REY.map((p) => [p.id, p]));
 export const esPiezaRey = (id: string) => id in PIEZA_REY;
 export const unicaDe = (jefe: string) => UNICAS.find((u) => u.unica === jefe) ?? null;
