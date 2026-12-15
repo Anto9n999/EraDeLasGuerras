@@ -218,6 +218,9 @@ export const FACHADAS_INDUSTRIA = {
     const casco = k.era >= 4 ? '#4a4e58' : k.madera[0]; ctx.fillStyle = casco; ctx.beginPath(); ctx.moveTo(6.5, 19); ctx.lineTo(27, 19); ctx.lineTo(24.5, 26); ctx.lineTo(9, 26); ctx.fill();
     for (let x = 9; x < 25; x += 3) R(ctx, O, x, 19, 1, 7); // cuadernas
     if (k.era >= 4) for (let x = 8; x < 26; x += 2) R(ctx, '#9aa0aa', x, 22, 1, 1); // remaches
+    if (k.era === 3) R(ctx, '#b8703a', 9, 24, 15, 2); // fondo forrado de cobre
+    if (k.era === 5) { ctx.fillStyle = '#c8902c'; ctx.beginPath(); ctx.moveTo(6.5, 19); ctx.lineTo(27, 19); ctx.lineTo(24.5, 26); ctx.lineTo(9, 26); ctx.fill(); R(ctx, '#f2c230', 7, 19, 20, 1); for (let x = 10; x < 25; x += 4) { R(ctx, O, x, 21, 2, 2); R(ctx, '#5fc8f0', x, 21, 1, 1); } } // casco de latón con portillas de éter
+    if (k.era >= 4) { R(ctx, O, 1, 12, 2, 16); R(ctx, k.era === 5 ? '#c8902c' : '#6a707c', 1, 12, 1, 16); R(ctx, O, 1, 11, 30, 2); R(ctx, k.era === 5 ? '#f2c230' : '#8a92a0', 2, 11, 28, 1); } // pórtico de acero (o de latón) sobre la grada
     // grúa (pluma de madera o de hierro) con un tablón o una plancha colgando
     const m = k.era >= 3 ? k.metal : k.madera;
     R(ctx, O, 28, 2, 3, 26); R(ctx, m[0], 29, 3, 1, 24); R(ctx, O, 14, 1, 17, 3); R(ctx, m[0], 15, 2, 15, 1); R(ctx, O, 16, 4, 1, 8); R(ctx, k.era >= 4 ? '#5a5e6a' : k.madera[1], 14, 11, 5, 2);

@@ -73,3 +73,49 @@ export function quienSube<T extends { tipo: string }>(tropas: T[], flota: string
   return { suben, quedan };
 }
 export type { TipoU };
+
+// ---------------- v0.99.61: bombardeo, puertos avanzados y asaltos piratas a los muelles ----------------
+/** BOMBARDEO NAVAL: desde el agua, cada barco de guerra lanza una salva cada pocos segundos contra la guarnición de
+ *  las ciudades costeras de las Tierras Reinadas (y contra los piratas que asaltan tus muelles), mucho más lejos que
+ *  su alcance normal. Los de más tier pegan bastante más: el tier 1 apenas araña, el tier 3 arrasa la costa. */
+export const ALCANCE_BOMBARDEO = 16;
+export const CADENCIA_SALVA = 2.5;
+export const PODER_SALVA: Record<1 | 2 | 3, number> = { 1: 0.4, 2: 1.1, 3: 1.9 };
+export const danoSalva = (t: TipoBarco, ataque: number, mult = 1) => Math.round(ataque * mult * PODER_SALVA[BARCOS[t].tier] * CADENCIA_SALVA * 0.5);
+/** Objetivo de una salva: el enemigo más cercano dentro del alcance que sea de una ciudad (o de un asalto). */
+export function objetivoSalva<T extends { x: number; y: number }>(barco: { x: number; y: number }, enemigos: T[]): T | null {
+  let mejor: T | null = null, d0 = ALCANCE_BOMBARDEO;
+  for (const e of enemigos) { const d = Math.hypot(e.x - barco.x, e.y - barco.y); if (d <= d0) { d0 = d; mejor = e; } }
+  return mejor;
+}
+
+/** PUERTO AVANZADO: una isla del Poniente conquistada sirve de base: cerca de ella la flota se repara sin volver a casa. */
+export const RADIO_PUERTO_AVANZADO = 10;
+export const REPARA_AVANZADO = 0.02;
+export function puertoAvanzado<I extends { clave: string; x: number; y: number; rx: number; ry: number }>(x: number, y: number, islas: I[], conquistadas: string[]): I | null {
+  for (const l of islas) if (conquistadas.includes(l.clave) && Math.hypot((x - l.x) / (l.rx + RADIO_PUERTO_AVANZADO), (y - l.y) / (l.ry + RADIO_PUERTO_AVANZADO)) <= 1) return l;
+  return null;
+}
+
+/** ASALTOS PIRATAS A LOS MUELLES: si tienes muelles, cada cierto tiempo llegan corsarios a quemarlos.
+ *  Los barcos atracados y las torres los rechazan; si llegan, cada muelle aguanta según la era y se quema. */
+export const CLAVE_ASALTO = 'pirata:muelle'; // al hundirlos todos, el combate da el botín de piratas
+export const ESPERA_ASALTO = 420;
+export const MIN_MUELLES_ASALTO = 3;
+export const vidaMuelle = (era: number) => 60 + 40 * era;
+export const DANO_PIRATA_MUELLE = 12;
+export const RADIO_QUEMA = 2.2;
+export function flotaAsalto(era: number, amarres: number): TipoU[] {
+  const n = Math.min(8, 1 + era + Math.floor(amarres / 2)), out: TipoU[] = [];
+  for (let i = 0; i < n; i++) out.push(era >= 3 && i % 3 === 2 ? 'fragata_pirata' : 'pirata');
+  return out;
+}
+export const botinAsalto = (era: number) => ({ oro: 120 * era });
+/** Daño a los muelles: devuelve las claves de muelle que se queman del todo. */
+export function quemarMuelles(dano: Record<number, number>, cerca: number[], dps: number, dt: number, vida: number): number[] {
+  const caen: number[] = [];
+  for (const k of cerca) { dano[k] = (dano[k] ?? 0) + dps * dt; if (dano[k] >= vida) { caen.push(k); delete dano[k]; } }
+  return caen;
+}
+/** Los muelles se reparan solos poco a poco cuando no hay asalto (fracción de vida por segundo). */
+export const REPARA_MUELLE = 0.02;

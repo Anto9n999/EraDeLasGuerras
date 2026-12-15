@@ -29,6 +29,7 @@ import * as OFR from './juego/ofrendas';
 import * as RG from './juego/registro';
 import * as ARM from './juego/armeria';
 import * as ARD from './juego/armada';
+import * as MUE from './render/muelles';
 import * as RR from './juego/recetario';
 import * as IM from './juego/imperios';
 import * as FL from './juego/flora';
@@ -2069,30 +2070,52 @@ function quitarMuelle(x: number, y: number) {
   return true;
 }
 function dibujarMuelles() {
-  const l = estado.eco.muelles;
-  if (!l?.length || cam.s < 1.5) return;
-  const s = cam.s, w = cam.W / 2 / s + 2, h = cam.H / 2 / s + 2, era = E.eraDe(estado.eco);
-  const tabla = era >= 4 ? '#6a7078' : era >= 3 ? '#7a5a3a' : '#8a6a42', borde = era >= 4 ? '#3a3e46' : '#4a3420';
+  const l = estado.eco.muelles, s = cam.s, w = cam.W / 2 / s + 2, h = cam.H / 2 / s + 2, era = E.eraDe(estado.eco), dano = estado.eco.muelleDano ?? {}, vm = ARD.vidaMuelle(era);
+  dibujarPuestosNavales();
+  if (!l?.length || s < 1.5) return;
+  const sp = MUE.muelleEra(era), tt = performance.now() / 1000;
   for (const k of l) {
     const [x, y] = K.deClave(k);
     if (Math.abs(x - cam.x) > w || Math.abs(y - cam.y) > h) continue;
     const [px, py] = aPantalla(cam, x, y);
-    ctx.fillStyle = borde; ctx.fillRect(px, py, s, s);
-    ctx.fillStyle = tabla; ctx.fillRect(px + 1, py + 1, s - 2, s - 2);
-    ctx.fillStyle = borde; for (let i = 1; i < 4; i++) ctx.fillRect(px, py + (s * i) / 4, s, Math.max(1, s * 0.04));
-    ctx.fillStyle = '#2a1e14'; ctx.fillRect(px, py + s - s * 0.12, s * 0.12, s * 0.12); ctx.fillRect(px + s * 0.88, py + s - s * 0.12, s * 0.12, s * 0.12); // pilotes
+    ctx.drawImage(sp, Math.round(px), Math.round(py), Math.ceil(s), Math.ceil(s));
+    const d = dano[k];
+    if (d) { // quemado por los corsarios: tizne y llamas
+      const f = Math.min(1, d / vm);
+      ctx.fillStyle = `rgba(30,20,10,${0.25 + f * 0.5})`; ctx.fillRect(px, py, s, s);
+      if (f > 0.3) { ctx.fillStyle = (Math.floor(tt * 8 + x) % 2) ? '#ff8a30' : '#ffd060'; ctx.fillRect(px + s * 0.35, py + s * 0.3, s * 0.3, s * 0.4 * f); }
+    }
   }
-  // la flota atracada: un barco junto a cada amarre
-  const flota = estado.mil.flota ?? [];
+  // la flota atracada: un barco junto a cada amarre, meciéndose
   if (estado.mil.navegando) return;
-  flota.slice(0, ARD.amarres(l.length)).forEach((u, i) => {
+  (estado.mil.flota ?? []).slice(0, ARD.amarres(l.length)).forEach((u, i) => {
     const [x, y] = K.deClave(l[Math.min(l.length - 1, i * ARD.CASILLAS_AMARRE + 1)]);
     if (Math.abs(x - cam.x) > w || Math.abs(y - cam.y) > h) return;
-    const sp = spriteU[u.tipo]?.[0];
-    if (!sp) return;
-    const k2 = s / TS, [px, py] = aPantalla(cam, x + 0.5, y + 0.5);
-    ctx.drawImage(sp, Math.round(px - (sp.width * k2) / 2), Math.round(py - sp.height * k2 * 0.7), sp.width * k2, sp.height * k2);
+    const im = spriteU[u.tipo]?.[Math.floor(tt * 1.5 + i) % 2];
+    if (!im) return;
+    const k2 = s / TS, [px, py] = aPantalla(cam, x + 0.5, y + (i % 2 ? -0.1 : 1.9)), mece = Math.sin(tt * 1.6 + i) * k2;
+    ctx.fillStyle = 'rgba(0,20,40,0.25)'; ctx.fillRect(Math.round(px - (im.width * k2) / 2), Math.round(py - k2), im.width * k2, 2 * k2);
+    ctx.drawImage(im, Math.round(px - (im.width * k2) / 2), Math.round(py - im.height * k2 + mece), im.width * k2, im.height * k2);
   });
+}
+/** v0.99.61: puesto naval en cada isla conquistada (allí la flota se repara). */
+const orillaIsla = new Map<string, [number, number]>();
+function dibujarPuestosNavales() {
+  const s = cam.s;
+  if (s < 1 || cam.x > 400) return;
+  const w = cam.W / 2 / s + 4, h = cam.H / 2 / s + 4, sp = MUE.puestoNaval();
+  for (const l of IS.islasCerca(cam.x - w, cam.y - h, cam.x + w, cam.y + h)) {
+    if (!estado.islas.conquistadas.includes(l.clave)) continue;
+    let p = orillaIsla.get(l.clave);
+    if (!p) { // la orilla este de la isla: primera casilla de agua mirando desde el centro
+      p = [l.x + l.rx, l.y];
+      for (let d = 0; d < l.rx + 20; d++) if (MAR.navegable(M.tipoEn(l.x + d, l.y))) { p = [l.x + d - 1, l.y]; break; }
+      orillaIsla.set(l.clave, p);
+    }
+    if (Math.abs(p[0] - cam.x) > w || Math.abs(p[1] - cam.y) > h) continue;
+    const [px, py] = aPantalla(cam, p[0] - 1, p[1] - 1.5);
+    ctx.drawImage(sp, Math.round(px), Math.round(py), Math.ceil(2 * s), Math.ceil(2 * s));
+  }
 }
 const COSTE_PUENTE: Coste = { hierro: 6, piedra: 6 }, COSTE_TUNEL: Coste = { piedra: 10, carbon: 4 };
 let avisoPuenteT = 0;
@@ -6402,9 +6425,69 @@ function atracarFlota() {
   m.unidades = m.unidades.filter((u) => !vuelven.includes(u) && !zepTemp.has(u.id));
   zepTemp.clear(); posBarco.clear();
 }
+/** v0.99.61: salvas de los barcos (cuenta atrás por barco), isla que hace de puerto avanzado y asalto pirata a los muelles. */
+const salvaT = new Map<number, number>();
+let puertoIsla = '', asaltoT = 0, asaltoActivo = false;
+/** Enemigos a los que se bombardea: la guarnición de las ciudades de las Tierras Reinadas y los piratas del asalto. */
+const cacheReino = new Map<string, boolean>();
+function bombardeable(u: Unidad) {
+  if (u.bando === 'rey' || u.vida <= 0 || !u.campamento) return false;
+  if (u.campamento === ARD.CLAVE_ASALTO) return true;
+  let v = cacheReino.get(u.campamento);
+  if (v === undefined) { v = !!RN.ciudadDe(u.campamento); cacheReino.set(u.campamento, v); }
+  return v;
+}
+function salva(desde: { x: number; y: number }, t: ARD.TipoBarco, mult: number, enemigos: Unidad[]) {
+  const o = ARD.objetivoSalva(desde, enemigos);
+  if (!o) return false;
+  o.vida -= ARD.danoSalva(t, C.DEFU[t].ataque, mult);
+  JG.estallido(o.x, o.y - 0.3, 8, ['#ffd060', '#ff8a30', '#5a5048'], 3, { vida: 0.6 });
+  JG.estallido(desde.x, desde.y - 0.6, 3, ['#e8e8e8', '#b0b0b0'], 1.5, { g: -0.4, vida: 0.5 });
+  return true;
+}
 function actualizarArmada(dt: number) {
-  const m = estado.mil;
+  const m = estado.mil, eco = estado.eco, era = E.eraDe(eco);
+  // --- asalto pirata a los muelles ---
+  const muelles = eco.muelles ?? [];
+  if (estado.ciudad && era >= 2 && muelles.length >= ARD.MIN_MUELLES_ASALTO && !asaltoActivo) {
+    asaltoT += dt;
+    if (asaltoT >= ARD.ESPERA_ASALTO) {
+      asaltoT = 0;
+      const [mx, my] = K.deClave(muelles[Math.floor(Math.random() * muelles.length)]);
+      for (let k = 0; k < 30; k++) {
+        const a = Math.random() * Math.PI * 2, x = mx + Math.cos(a) * 14, y = my + Math.sin(a) * 14;
+        if (!navegaRey(M.tipoEn(x, y))) continue;
+        C.crearFlota(m, x, y, ARD.flotaAsalto(era, ARD.amarres(muelles.length)), ARD.CLAVE_ASALTO, 1 + 0.25 * (era - 1));
+        asaltoActivo = true;
+        avisar('☠ ¡Corsarios a la vista! Vienen a QUEMAR TUS MUELLES. Tus barcos atracados y tus torres disparan; si llegan, los muelles arden.', 'mal');
+        A.sonar('horda'); break;
+      }
+    }
+  }
+  const asaltantes = m.unidades.filter((u) => u.campamento === ARD.CLAVE_ASALTO && u.vida > 0);
+  if (asaltoActivo && !asaltantes.length) asaltoActivo = false;
+  const dano = (eco.muelleDano ??= {});
+  if (asaltantes.length) {
+    const vida = ARD.vidaMuelle(era);
+    for (const u of asaltantes) {
+      if (navegaRey(M.tipoEn(u.x, u.y))) posBarco.set(u.id, [u.x, u.y]);
+      else { const p = posBarco.get(u.id); if (p) { u.x = p[0]; u.y = p[1]; } }
+      const cerca = muelles.filter((k) => { const [x, y] = K.deClave(k); return Math.hypot(x + 0.5 - u.x, y + 0.5 - u.y) < ARD.RADIO_QUEMA; });
+      for (const k of ARD.quemarMuelles(dano, cerca, ARD.DANO_PIRATA_MUELLE * (u.tipo === 'fragata_pirata' ? 2 : 1), dt, vida)) {
+        quitarMuelle(...K.deClave(k)); const [x, y] = K.deClave(k);
+        JG.estallido(x + 0.5, y + 0.5, 14, ['#ff8a30', '#ffd060', '#3a2a1a'], 3);
+        avisar('🔥 ¡Los corsarios han quemado un muelle! Vuelve a trazarlo cuando pase el asalto.', 'mal');
+      }
+    }
+  } else for (const k of Object.keys(dano)) { const v = dano[+k] - ARD.vidaMuelle(era) * ARD.REPARA_MUELLE * dt; if (v <= 0) delete dano[+k]; else dano[+k] = v; }
   if (!m.navegando) {
+    // los barcos atracados defienden el puerto desde su amarre
+    if (asaltantes.length && muelles.length) (m.flota ?? []).slice(0, ARD.amarres(muelles.length)).forEach((u, i) => {
+      const t = (salvaT.get(u.id) ?? 0) - dt;
+      if (t > 0) { salvaT.set(u.id, t); return; }
+      const [x, y] = K.deClave(muelles[Math.min(muelles.length - 1, i * ARD.CASILLAS_AMARRE + 1)]);
+      if (ARD.esBarco(u.tipo) && salva({ x: x + 0.5, y: y + 0.5 }, u.tipo, u.mult ?? 1, asaltantes)) salvaT.set(u.id, ARD.CADENCIA_SALVA);
+    });
     if (m.unidades.some((u) => u.bando === 'rey' && ARD.esBarco(u.tipo))) atracarFlota();
     const v = ME.valorEra('astillero', E.eraDe(estado.eco));
     for (const u of m.flota ?? []) {
@@ -6413,17 +6496,26 @@ function actualizarArmada(dt: number) {
     }
     return;
   }
+  // puerto avanzado: cerca de una isla conquistada, la flota se repara sin volver a casa
+  const r = estado.rey, isla = ARD.puertoAvanzado(r.x, r.y, IS.islasCerca(r.x - 400, r.y - 400, r.x + 400, r.y + 400), estado.islas.conquistadas);
+  if ((isla?.clave ?? '') !== puertoIsla) { puertoIsla = isla?.clave ?? ''; if (isla && m.unidades.some((u) => u.bando === 'rey' && ARD.esBarco(u.tipo))) avisar(`⚓ Puerto avanzado de ${isla.nombre}: tu flota se repara aquí sin volver a casa.`, 'bien'); }
+  const enemigos = m.unidades.filter(bombardeable);
   for (const u of m.unidades) {
     if (u.bando !== 'rey' || !ARD.esBarco(u.tipo)) continue;
     if (navegaRey(M.tipoEn(u.x, u.y))) posBarco.set(u.id, [u.x, u.y]);
     else { const p = posBarco.get(u.id) ?? aguaCerca(estado.rey.x, estado.rey.y, u.id); u.x = p[0]; u.y = p[1]; }
+    if (isla) u.vida = Math.min(C.vidaMax(u), u.vida + C.vidaMax(u) * ARD.REPARA_AVANZADO * dt);
+    // bombardeo naval: salvas de largo alcance contra la costa enemiga
+    const t = (salvaT.get(u.id) ?? Math.random() * ARD.CADENCIA_SALVA) - dt;
+    if (t > 0) { salvaT.set(u.id, t); continue; }
+    if (enemigos.length && salva(u, u.tipo, u.mult ?? 1, enemigos)) salvaT.set(u.id, ARD.CADENCIA_SALVA); else salvaT.set(u.id, 0.5);
   }
 }
 function actualizarMar(dt: number) {
   actualizarArmada(dt);
   const m = estado.mil, r = estado.rey;
   // piratas: solo en el agua
-  const marino = (u: Unidad) => u.tipo === 'pirata' || u.tipo === 'fragata_pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan';
+  const marino = (u: Unidad) => (u.tipo === 'pirata' || u.tipo === 'fragata_pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan') && u.campamento !== ARD.CLAVE_ASALTO;
   if (m.unidades.some(marino)) m.unidades = m.unidades.filter((u) => !marino(u) || navegaRey(M.tipoEn(u.x, u.y)) || !m.navegando);
   if (!m.navegando) { m.unidades = m.unidades.filter((u) => !marino(u)); piratasT = 0; }
   else if (!m.unidades.some((u) => u.tipo === 'pirata' || u.tipo === 'fragata_pirata') && MAR.altaMar(r.x, r.y, M.tipoEn)) {
@@ -7121,7 +7213,8 @@ function panelAstillero() {
   const lista = fl.length ? fl.map((t) => C.DEFU[t].nombre).join(', ') : 'ninguno';
   return `<div class="dato">⚓ Amarres: <b>${barcosGuerra()}</b> de ${am} (traza <b>Muelles</b> sobre el agua: ${ARD.CASILLAS_AMARRE} casillas por barco)</div>
     <div class="dato">Flota atracada: ${lista}${fl.length ? ` · llevan ${ARD.plazasTropas(fl)} tropas${ARD.llevaVehiculos(fl) ? ' y máquinas' : ' (sin máquinas: hace falta un transporte)'}${ARD.zepelines(fl) ? ` · ${ARD.zepelines(fl)} zepelines` : ''}` : ''}</div>
-    <div class="dato"><small>Tier 1 → toma islas del Poniente · Tier 2 (pide ${ARD.SABERES_TIER2} saberes de islas) → brecha en las Tierras Reinadas · Tier 3 (pide materiales de las Reinadas) → hegemonía en el mar. La flota zarpa con el Rey y vuelve a puerto a repararse.</small></div>`;
+    <div class="dato"><small>Tier 1 → toma islas del Poniente · Tier 2 (pide ${ARD.SABERES_TIER2} saberes de islas) → brecha en las Tierras Reinadas · Tier 3 (pide materiales de las Reinadas) → hegemonía en el mar. La flota zarpa con el Rey y vuelve a puerto a repararse.</small></div>
+    <div class="dato"><small>💥 <b>Bombardeo</b>: desde el agua tus barcos disparan salvas (alcance ${ARD.ALCANCE_BOMBARDEO}) a la guarnición de las ciudades costeras de las Tierras Reinadas; el tier 3 pega casi 5 veces más que el tier 1. 🏝 <b>Puerto avanzado</b>: junto a una isla conquistada la flota se repara sin volver. ☠ <b>Corsarios</b>: con ${ARD.MIN_MUELLES_ASALTO}+ muelles vendrán a quemarlos; los barcos atracados los rechazan (cada muelle aguanta ${ARD.vidaMuelle(E.eraDe(estado.eco))} en esta era).</small></div>`;
 }
 function panelCuartel(edificio: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'puerto' | 'astillero' = 'cuartel') {
   const m = estado.mil, era = E.eraDe(estado.eco);

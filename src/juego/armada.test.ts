@@ -33,3 +33,24 @@ describe('armada de guerra', () => {
     expect(AR.amarres(7)).toBe(2);
   });
 });
+describe('bombardeo, puertos avanzados y asaltos', () => {
+  it('el tier 3 bombardea mucho más fuerte que el tier 1', () => {
+    expect(AR.danoSalva('acorazado', 110)).toBeGreaterThan(AR.danoSalva('corbeta', 32) * 5);
+    expect(AR.objetivoSalva({ x: 0, y: 0 }, [{ x: 30, y: 0 }, { x: 10, y: 0 }, { x: 5, y: 5 }])).toEqual({ x: 5, y: 5 });
+    expect(AR.objetivoSalva({ x: 0, y: 0 }, [{ x: 30, y: 0 }])).toBeNull();
+  });
+  it('solo las islas conquistadas son puerto avanzado', () => {
+    const l = { clave: 'a', x: 0, y: 0, rx: 20, ry: 10 };
+    expect(AR.puertoAvanzado(25, 0, [l], [])).toBeNull();
+    expect(AR.puertoAvanzado(25, 0, [l], ['a'])).toBe(l);
+    expect(AR.puertoAvanzado(60, 0, [l], ['a'])).toBeNull();
+  });
+  it('los piratas queman muelles y la flota de asalto crece con la era', () => {
+    const d: Record<number, number> = {};
+    expect(AR.quemarMuelles(d, [1, 2], 10, 5, 100)).toEqual([]);
+    expect(AR.quemarMuelles(d, [1], 10, 5, 100)).toEqual([1]);
+    expect(d[2]).toBe(50);
+    expect(AR.flotaAsalto(4, 4).length).toBeGreaterThan(AR.flotaAsalto(2, 0).length);
+    expect(AR.flotaAsalto(4, 0)).toContain('fragata_pirata');
+  });
+});
