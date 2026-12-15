@@ -261,18 +261,25 @@ function escK(m: Muestras, kk: number) {
 }
 /** v0.99.78: rampa en la muestra k, contando el trozo de la ladera que «se mete» en la casilla de abajo de la rampa
  *  (antes ahí se pintaba una franja de roca que cortaba la rampa por debajo). */
+let rampaSrc = 0; // muestra cuya casilla tiene la rampa (la última que encontró rampaEn)
 function rampaEn(m: Muestras, k: number): number {
   const e = escK(m, k);
+  rampaSrc = k;
   if (e > 0) return e;
   if (m.agua[k] || m.lev[k] === m.t.nivP[m.til[k]]) return 0;
   const W = m.W;
   for (let d = 1; d <= m.SPT; d++) {
-    if (escK(m, k - d * W) === 3) return 3;
-    if (escK(m, k + d * W) === 1) return 1;
-    if (escK(m, k - d) === 2) return 2;
-    if (escK(m, k + d) === 4) return 4;
+    if (escK(m, k - d * W) === 3) { rampaSrc = k - d * W; return 3; }
+    if (escK(m, k + d * W) === 1) { rampaSrc = k + d * W; return 1; }
+    if (escK(m, k - d) === 2) { rampaSrc = k - d; return 2; }
+    if (escK(m, k + d) === 4) { rampaSrc = k + d; return 4; }
   }
   return 0;
+}
+/** v0.99.81: ¿la rampa de la muestra kk (casilla del trozo) la hizo un jugador? */
+function hechaK(m: Muestras, kk: number) {
+  const N = M.CHUNK, q = m.til[kk] - (M.PAD * M.NP + M.PAD), i = q % M.NP, j = Math.floor(q / M.NP);
+  return M.rampaHecha(m.t.cx * N + i, m.t.cy * N + j);
 }
 /** ¿Muestra de cara de roca (hay suelo más bajo justo debajo)? Devuelve a cuántas muestras (0 = no). */
 function caraEn(m: Muestras, k: number) { const L = m.lev[k]; for (let d = 1; d <= m.F; d++) if (m.lev[k + d * m.W] < L) return d; return 0; }
@@ -315,6 +322,31 @@ function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco:
       if (M.esAgua(sueloT)) sueloT = T.ARENA;
       const base = estacional(sueloT, L, RGB[sueloT] as [number, number, number]);
       const eR = rampaEn(mu, k);
+      if (eR > 0 && !hechaK(mu, rampaSrc)) {
+        // v0.99.81: rampa NATURAL (las del mapa): una ladera de tierra y hierba, sin peldaños ni muretes; los lados se
+        // deshacen en pedregal irregular contra la roca, con calvas de tierra y piedras sueltas.
+        const vertical = eR === 1 || eR === 3, along = vertical ? wy : wx;
+        // posición a lo largo de la cuesta (0 abajo … 1 arriba), contada desde la casilla de la rampa hasta donde se mete abajo
+        const src = rampaSrc, q = til[src] - (M.PAD * M.NP + M.PAD), ti = q % M.NP, tj = Math.floor(q / M.NP);
+        const dd = eR === 3 ? sy - tj * SPT : eR === 1 ? (tj + 1) * SPT - sy : eR === 2 ? sx - ti * SPT : (ti + 1) * SPT - sx;
+        const fr0 = Math.max(0, Math.min(1, 1 - (dd + 0.5) / (SPT * 1.6)));
+        const anchoLado = Math.max(1, Math.round(SPT * (0.18 + 0.2 * hashP(along >> 1, vertical ? wx >> 3 : wy >> 3) + 0.3 * (1 - fr0)))); // pedregal más ancho abajo (derrubios)
+        const ladoA = vertical ? rampaEn(mu, k - anchoLado) : rampaEn(mu, k - anchoLado * W), ladoB = vertical ? rampaEn(mu, k + anchoLado) : rampaEn(mu, k + anchoLado * W);
+        const fr = fr0;
+        const rr = rocaDe(sueloT, L).rgb, mt = materialRampa(sueloT);
+        const n = hashP(wx >> 1, wy >> 1), mancha = hashP(wx >> 2, wy >> 2), lado = !ladoA || !ladoB;
+        // la cuesta: el mismo suelo de alrededor, en sombra abajo y al sol arriba, con matas a lo largo de las curvas de nivel
+        let f = 0.72 + 0.28 * fr; // en sombra abajo, como el suelo de arriba al llegar
+        const curva = hashP(along >> 2, 31) < 0.5 && (vertical ? wy : wx) % 4 === 0 && n < 0.6;
+        if (curva) f *= 0.9;
+        let col: number[] = base;
+        if (lado) { const roca = n < 0.4 + 0.3 * mancha; col = roca ? rr : base.map((v, i) => v * 0.7 + rr[i] * 0.3); if (roca) f = 0.85 + n * 0.25; } // pedregal contra la roca
+        else if (mancha < 0.14) col = base.map((v, i) => v * 0.6 + mt[i] * 0.4); // calva de tierra
+        else if (hashP(wx >> 1, wy >> 1 ^ 77) < 0.025) { col = rr; f = 1; } // piedra suelta
+        f *= 0.97 + n * 0.06;
+        put(sx, sy, Math.min(255, col[0] * f), Math.min(255, col[1] * f), Math.min(255, col[2] * f));
+        continue;
+      }
       if (eR > 0) {
         // RAMPA (v0.99.78, rehecha): tierra/grava del propio suelo, más oscura cuanto más abajo, con peldaños suaves
         // (labio claro y contrahuella oscura) y muretes de piedra a los lados con su remate iluminado.

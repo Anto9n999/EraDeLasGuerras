@@ -1050,6 +1050,8 @@ export function hacerRampa(x: number, y: number): boolean {
   return true;
 }
 export const rampasLista = () => [...rampas.entries()];
+/** v0.99.81: ¿la rampa de esta casilla la hizo un jugador? (las del mapa se dibujan como laderas naturales). */
+export const rampaHecha = (x: number, y: number) => rampas.has(claveCasilla(Math.floor(x), Math.floor(y)));
 /** v0.99.56: rampas de otros jugadores (de la nube). Solo se aceptan sobre acantilados de verdad. */
 export function unirRampas(l: [number, number, number][]) {
   let n = 0;
