@@ -139,7 +139,7 @@ function varas(k: Kit, orbe: string, aura?: string) {
 }
 
 /** Pone el contorno oscuro y quita los medios tonos (pixel art limpio). */
-function pixelar(ctx: C2, w: number, h: number, borde: string) {
+export function pixelar(ctx: C2, w: number, h: number, borde: string) {
   const im = ctx.getImageData(0, 0, w, h), d = im.data, sol = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) { if (d[i * 4 + 3] >= 110) { d[i * 4 + 3] = 255; sol[i] = 1; } else d[i * 4 + 3] = 0; }
   const [r, g, b] = [parseInt(borde.slice(1, 3), 16), parseInt(borde.slice(3, 5), 16), parseInt(borde.slice(5, 7), 16)];

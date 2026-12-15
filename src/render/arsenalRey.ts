@@ -3,6 +3,7 @@ import { lienzo } from './sprites';
 import { R, P } from './vehiculos';
 import * as AR from '../juego/arsenalRey';
 import { iconoArma32 } from './iconosArmas';
+import { iconoArmadura32 } from './iconosArmaduras';
 import { ESPECIES } from '../mundo/arboles';
 import { MINERALES } from '../juego/minerales';
 
@@ -12,7 +13,7 @@ export function iconoPieza(id: string): string {
   if (v) return v;
   // v0.99.73: las armas, con el dibujo nuevo a 32×32; las armaduras (y lo que no tenga diseño), el de 16×16 ampliado
   const p = AR.PIEZA_REY[id], M = AR.colorMat(p.material), mango = p.madera != null ? ESPECIES[p.madera].tronco : '#6a4424';
-  const nuevo = p.hueco === 'arma' ? iconoArma32(p.tipo, { M: M.color, L: M.luz, W: mango }) : null;
+  const nuevo = p.hueco === 'arma' ? iconoArma32(p.tipo, { M: M.color, L: M.luz, W: mango }) : iconoArmadura32(p.tipo, { M: M.color, L: M.luz, W: mango }); // v0.99.74: armaduras también
   const { c, ctx } = lienzo(32, 32), O = '#1a120c';
   ctx.imageSmoothingEnabled = false;
   if (nuevo) ctx.drawImage(nuevo, 0, 0); else ctx.drawImage(icono16(p), 0, 0, 32, 32);
