@@ -405,6 +405,8 @@ export interface Entorno {
   miasma?: number;
   /** v0.41: nivel de altura de una casilla (terrazas): desde arriba se pega más fuerte. */
   nivelEn?: (x: number, y: number) => number;
+  /** v0.99.30: modo reto «Hordas dobles» (multiplica el tamaño de la horda). */
+  retoHorda?: number;
   /** v0.20c: fortalezas de paso cercanas (se defienden como campamentos de nivel 4; al vaciarlas se toma el paso). */
   pasos?: Campamento[];
   ahora: number; // ms (Date.now)
@@ -580,7 +582,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       c.horda.proxima = ENTRE_HORDAS;
       c.horda.oleada++;
       const era = env.era ?? 1;
-      const n = Math.max(2, Math.round(tamHorda(c.horda.oleada, Math.min(3, 1 + Math.floor((ciudad.nivel - 1) / 5)), era) * (plan?.mult ?? 1) * (env.global?.horda ?? 1)));
+      const n = Math.max(2, Math.round(tamHorda(c.horda.oleada, Math.min(3, 1 + Math.floor((ciudad.nivel - 1) / 5)), era) * (plan?.mult ?? 1) * (env.global?.horda ?? 1) * (env.retoHorda ?? 1)));
       let sx = ciudad.x, sy = ciudad.y;
       for (let intento = 0; intento < 40; intento++) {
         // si ataca un imperio, la horda llega por el lado donde está su capital

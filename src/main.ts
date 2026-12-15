@@ -104,6 +104,7 @@ import * as ED from './juego/edictos';
 import * as LE from './juego/legendarios';
 import * as FO from './juego/fortalezas';
 import * as CP from './juego/campanas';
+import * as RT from './juego/retos';
 import * as MCO from './juego/menuConstruir';
 import { buscarRuta } from './juego/ruta';
 import * as BL from './juego/balance';
@@ -185,6 +186,8 @@ const estado = {
   clanesCaidos: [] as string[],
   /** v0.99.29: campañas (cadenas de misiones con jefe final) */
   campanas: CP.nuevo(),
+  /** v0.99.30: modo reto (reglas raras elegidas al empezar el reino) */
+  retos: RT.nuevo(),
   mando: MD.nuevo(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
@@ -307,6 +310,7 @@ function cargar(d: Datos | null) {
     estado.mazmorras = MZ.normalizar(d.mazmorras);
     estado.edictos = ED.normalizar(d.edictos);
     estado.campanas = CP.normalizar(d.campanas);
+    estado.retos = RT.normalizar(d.retos);
     estado.clanesCaidos = d.clanesCaidos ?? []; HO.ponerCaidos(estado.clanesCaidos);
     estado.mando = MD.normalizar(d.mando);
     estado.efectos = d.efectos ?? {};
@@ -530,7 +534,7 @@ function dibujarParticulasEstacion(luz: number) {
   ctx.restore();
 }
 function dibujarClima() {
-  const t = Date.now(), luz = climaForzado.luz ?? CL.luzDe(t), W = cam.W, H = cam.H;
+  const t = Date.now(), luz = luzAhora(), W = cam.W, H = cam.H;
   if (gActual?.ev.tinte) { ctx.fillStyle = gActual.ev.tinte; ctx.fillRect(0, 0, W, H); } // v0.49: tinte del evento global
   if (!opcionesClima()) return;
   const tiempo = tiempoRey;
@@ -1724,6 +1728,7 @@ function motivoNoCamino(x: number, y: number): string | null {
 }
 /** v0.68: dónde se puede levantar un tramo de muro o una puerta (las puertas sí van sobre un camino). */
 function motivoNoMuro(x: number, y: number, clase: MU.Clase): string | null {
+  if (RT.activa(estado.retos, 'sin_murallas')) return 'Modo reto «Sin murallas»: en este reino no se levantan muros ni puertas.';
   const no = motivoNoCamino(x, y);
   if (no) return no.replace('hacer camino', 'levantar un muro');
   if (hayPuente(x, y)) return 'No se puede levantar un muro sobre un puente.';
@@ -2265,7 +2270,9 @@ function cerrarRey() { $('dlg-rey').hidden = true; }
 // ---------------- v0.99.12: LA NOCHE (monstruos nocturnos, impostores y guardia de la ciudad) ----------------
 let lechuzaHoy = false;
 let eraNoche = false, guardiaT = 0, avisoPolilla = false;
-const esNocheAhora = () => (climaForzado.luz ?? CL.luzDe(Date.now())) < 0.35;
+/** v0.99.30: luz del momento (con el reto «Noches eternas», el sol solo sale de 11 a 15). */
+function luzAhora() { return climaForzado.luz ?? (RT.activa(estado.retos, 'noche_larga') ? RT.luzReto(CL.horaDe(Date.now())) : CL.luzDe(Date.now())); }
+const esNocheAhora = () => luzAhora() < 0.35;
 const diaReino = () => NC.diaDe(estado.dip.fundada ?? 0, Date.now());
 /** Guardias que debería tener cada Cuerpo de guardia (por nivel y era). */
 const guardiasDe = (b: Edificio) => ME.valorEra('cuerpo_guardia', E.eraDe(estado.eco)) * b.nivel;
@@ -2296,7 +2303,7 @@ function cicloNoche(dt: number) {
     n.impostores += NC.llegaImpostor(dia, nuevos, Math.random);
     const guardias = estado.mil.unidades.filter((u) => u.tipo === 'guardia' && u.vida > 0).length;
     // v0.99.19: los guardias beben la pócima contra lo que viene esta noche
-    lunaHoy = NC.esLunaRoja(dia); lunaIds = [];
+    lunaHoy = NC.esLunaRoja(dia, RT.cadaLuna(estado.retos)); lunaIds = [];
     const inc = ED.ajustarNoche(lunaHoy ? NC.incursionLuna(dia) : NC.incursion(dia), 1 + ED.efectos(estado.edictos).noche), bebidas = NC.beberPocimas(n, inc, guardias);
     lechuzaHoy = bebidas.includes('lechuza');
     if (bebidas.includes('toro')) for (const u of estado.mil.unidades) if (u.tipo === 'guardia' && u.vida > 0) u.fa = NC.ATAQUE_TORO;
@@ -2328,7 +2335,7 @@ function cicloNoche(dt: number) {
     if (lunaHoy) {
       const h = estado.mil.horda; h.proxima = Math.min(h.proxima, 30); h.oleada += 2;
       avisar(`🔴 ¡LUNA ROJA! Esta noche salen ${total} criaturas más fuertes de lo normal y una horda llega en 30 s. Si abates a la mayoría, al amanecer el pueblo te premia con oro y esquirlas de luna.`, 'mal'); A.sonar('horda');
-    } else if (NC.diasHastaLuna(dia) === 1) avisar('🔴 Mañana por la noche sale la luna roja: prepara farolas, guardias, murallas y pócimas.', 'mal');
+    } else if (NC.diasHastaLuna(dia, RT.cadaLuna(estado.retos)) === 1) avisar('🔴 Mañana por la noche sale la luna roja: prepara farolas, guardias, murallas y pócimas.', 'mal');
     if (total) avisar(`🌙 Cae la noche del día ${dia}: se acercan ${lista.map(([t, k]) => `${k} ${NC.NOCTURNOS[t].nombre.toLowerCase()}`).join(', ')}. ${inc.lamesombras ? '💡 Las farolas los espantan.' : ''} (Bestiario: ⇧Y)`, 'mal');
     else if (dia < NC.NOCTURNOS.lamesombras.dia) avisar(`🌙 Primera noche tranquila. A partir de mañana, criaturas de la noche rondarán la ciudad: pon farolas.`, '');
   } else {
@@ -2621,10 +2628,7 @@ function pintarRey() {
     <div class="dato">Nivel <b>${nv}</b> · ${r.xp} XP${nv < H.NIVEL_MAX ? ` (siguiente: ${sig})` : ''} · +${H.bonoNivel(nv).vida} vida, +${H.bonoNivel(nv).ataque} ataque</div>
     <div class="progreso"><div style="width:${nv < H.NIVEL_MAX ? Math.round(((r.xp - ant) / Math.max(1, sig - ant)) * 100) : 100}%"></div></div>
     <div class="fila"><button data-rey="arbol" class="${HL.puntosLibres(eco, nv) > 0 ? 'primario' : ''}">⭐ Habilidades del Rey${HL.puntosLibres(eco, nv) > 0 ? ` · ${HL.puntosLibres(eco, nv)} punto(s) por gastar` : ''}</button></div>
-    ${edictosHtml()}
-    ${legendariosHtml()}
-    ${campanasHtml()}
-    ${fortalezasHtml()}
+    ${plegar(edictosHtml() + legendariosHtml() + campanasHtml() + retosHtml() + fortalezasHtml())}
     <p class="sub">Ganas experiencia venciendo enemigos. ${nv >= H.GRITO.nivel ? 'Pulsa <kbd>T</kbd> para el grito de guerra (+30 % de ataque 12 s).' : `A nivel ${H.GRITO.nivel} aprendes el grito de guerra (T).`} Si el Rey cae, reina su heredero con el 80 % de la experiencia.</p>
     <h3 class="tec-titulo">Linaje</h3>
     <div class="regalo"><input type="text" maxlength="16" id="rey-nombre" value="${esc(r.linaje.nombre)}" placeholder="Nombre" data-test="rey-nombre" /><input type="text" maxlength="16" id="rey-dinastia" value="${esc(r.linaje.dinastia)}" placeholder="Dinastía" /><button class="mini" data-rey="linaje" data-test="rey-linaje">Cambiar</button></div>
@@ -2688,6 +2692,12 @@ $('dlg-rey').addEventListener('click', (e) => {
   if (!b || b.disabled) return;
   const r = estado.reino, que = b.dataset.rey!, v = b.dataset.v ?? '';
   if (que === 'arbol') { cerrarRey(); abrirArbol('hab'); return; }
+  if (que === 'reto' || que === 'reto-abandonar') {
+    const rt = estado.retos;
+    if (que === 'reto-abandonar') { if (!confirm('¿Abandonar el modo reto? Se quitan todas las reglas y no podrás volver a activarlas en este reino.')) return; RT.abandonar(rt); avisar('Abandonas el modo reto.', ''); }
+    else { const no = RT.motivoNoElegir(rt, diaReino(), estado.ciudad?.nivel ?? 1); if (no) return avisar(no, 'mal'); RT.alternar(rt, v as RT.IdRegla); const d = RT.REGLAS[v as RT.IdRegla]; avisar(RT.activa(rt, v as RT.IdRegla) ? `${d.icono} Reto activado: ${d.nombre}. ${d.desc}` : `Quitas la regla ${d.nombre}.`, RT.activa(rt, v as RT.IdRegla) ? 'mal' : ''); }
+    lucesC = null; guardar(); abrirRey(); return;
+  }
   if (que === 'campana') {
     const no = CP.disponible(estado.campanas, v, E.eraDe(estado.eco));
     if (no) return avisar(no, 'mal');
@@ -6353,11 +6363,11 @@ function actualizarCombate(dt: number) {
       .concat(estado.mil.navegando ? (estado.mil.abordo ?? []).filter((u) => AX.esDeMar(u.tipo)).slice(0, 8).map((u, i) => ({ x: estado.rey.x + ((i % 4) - 1.5) * 0.7, y: estado.rey.y - 0.3, nivel: Math.min(5, Math.round(AX.nivelABordo(u.tipo) * AX.multMar(eco))), canon: C.DEFU[u.tipo].distancia ?? false, id: 'mar' + u.id })) : []), // v0.99.21: tropas de mar a bordo
     era: E.eraDe(eco),
     velEntreno: ME.velEntreno(E.eraDe(eco)),
-    reduccionRey: (FL.activo(estado.efectos, 'piedra', Date.now()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) ? GA.multDanoConfin(estado.eco) : 1),
+    reduccionRey: RT.multDanoRey(estado.retos) * (FL.activo(estado.efectos, 'piedra', Date.now()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) ? GA.multDanoConfin(estado.eco) : 1),
     miasma: miasmaRey(),
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
     bonoCaptura: B.bonoDomador(eco) + HL.captura(eco) + GA.ef(eco, 'captura'), antiaereo: TC.antiaereo(eco), trepaExtra: TC.trepaExtra(eco), // v0.99.10
-    noche: (climaForzado.luz ?? CL.luzDe(Date.now())) < 0.35, iluminado: (x: number, y: number) => lucesCiudad().ilum(x, y) || faroleroCerca(x, y), farolas: farolasEncendidas(), // v0.99.11 / v0.99.19
+    noche: luzAhora() < 0.35, retoHorda: RT.multHorda(estado.retos), iluminado: (x: number, y: number) => lucesCiudad().ilum(x, y) || faroleroCerca(x, y), farolas: farolasEncendidas(), // v0.99.11 / v0.99.19
     arsenal: { ataque: (o, b) => AX.multAtaque(eco, o, b), recibe: (t) => AX.multRecibido(eco, t), vel: AX.multVel(eco) }, // v0.99.21
     bonoAtaque: E.bonoAtaque(eco) * (FL.activo(estado.efectos, 'fuerza', Date.now()) ? FL.MULT.fuerza : 1) * (H.heroeActivo(estado.reino, 'general', Date.now()) ? 1.15 : 1) * (gritoHasta > Date.now() ? 1 + H.GRITO.bono : 1),
     cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 2.5 } : null, // v0.99.7: salen por la puerta (el cuartel es sólido)
@@ -7710,6 +7720,23 @@ function entrarCueva(c: CU.Cueva) {
     },
   });
 }
+/** Secciones plegables del panel del Rey (recuerda cuáles dejaste abiertas). */
+const seccionesAbiertas = new Set<string>();
+function plegar(html: string) {
+  return html.split('<h3 class="tec-titulo">').filter((x) => x.trim()).map((parte) => {
+    const i = parte.indexOf('</h3>'), titulo = parte.slice(0, i), resto = parte.slice(i + 5), k = titulo.replace(/<[^>]+>/g, '').replace(/[^A-Za-zÁÉÍÓÚáéíóúñÑ ]/g, '').trim().split(/\s+/).slice(0, 2).join(' ');
+    return `<details class="plegable" data-k="${esc(k)}" ${seccionesAbiertas.has(k) ? 'open' : ''}><summary class="tec-titulo">${titulo}</summary>${resto}</details>`;
+  }).join('');
+}
+$('dlg-rey').addEventListener('toggle', (e) => { const d = e.target as HTMLDetailsElement; if (!d.dataset?.k) return; if (d.open) seccionesAbiertas.add(d.dataset.k); else seccionesAbiertas.delete(d.dataset.k); }, true);
+// ---------------- v0.99.30: modo reto ----------------
+function retosHtml() {
+  const rt = estado.retos, no = RT.motivoNoElegir(rt, diaReino(), estado.ciudad?.nivel ?? 1);
+  const cartas = RT.ORDEN_REGLAS.map((r) => { const d = RT.REGLAS[r], si = RT.activa(rt, r);
+    return `<button class="tec ${si ? 'hecha' : no ? 'bloq' : ''}" data-rey="reto" data-v="${r}" data-test="reto-${r}" ${no ? 'disabled' : ''}><b>${si ? '✓ ' : ''}${d.icono} ${d.nombre}</b><small>${d.desc}</small><small>${no ? (si ? 'Activa' : no) : si ? 'Activa · pulsa para quitarla' : 'Activar'}</small></button>`; }).join('');
+  const med = rt.medallas.length ? ` · 🏅 medallas: era ${rt.medallas.join(', ')}` : '';
+  return `<h3 class="tec-titulo">🏅 Modo reto · ${rt.reglas.length} regla${rt.reglas.length === 1 ? '' : 's'}${med}</h3><p class="sub">Reglas raras para este reino. Solo se eligen en los 3 primeros días. Cada era que alcances con reglas activas te da ${300} oro × era y una esquirla de luna por regla.</p><div class="arbol-tec">${cartas}</div>${rt.reglas.length ? '<div class="fila"><button data-rey="reto-abandonar">Abandonar el reto</button></div>' : ''}`;
+}
 // ---------------- v0.99.29: campañas ----------------
 function valorCampana(c: CP.Contador): number {
   switch (c) {
@@ -8976,6 +9003,8 @@ function vidaSocial(dt: number) {
   eco.ataqueMult = SO.suma(so, 'ataque');
   eco.prodMult = (eco.prodMult ?? 1) * (1 + SO.suma(so, 'prod'));
   { const bb = bonosBestiario(); eco.oroMult += bb.oro; eco.ataqueMult += bb.ataque; eco.prodMult *= 1 + bb.prod; eco.ajusteAnimo += bb.animo; } // v0.99.27: bestiario completo
+  eco.oroMult += RT.multOro(estado.retos); // v0.99.30: reto «Reino pobre»
+  { const pr = RT.premioEra(estado.retos, E.eraDe(eco)); if (pr) { eco.rec.oro += pr.oro; estado.noche.esquirlas = (estado.noche.esquirlas ?? 0) + pr.esquirlas; avisar(`🏅 ¡Medalla de reto! Llegas a la era ${E.eraDe(eco)} con ${estado.retos.reglas.length} regla${estado.retos.reglas.length > 1 ? 's' : ''} de reto: +${pr.oro} oro y ${pr.esquirlas} esquirla${pr.esquirlas > 1 ? 's' : ''} de luna.`, 'bien'); A.sonar('victoria'); guardar(); } }
   { const fe = ED.efectos(estado.edictos); eco.oroMult += fe.oro; eco.comidaMult += fe.comida; eco.consumoMult += fe.consumo; eco.ataqueMult += fe.ataque; eco.prodMult *= 1 + fe.prod; eco.ajusteAnimo += fe.animo; } // v0.99.25: edictos del Rey
   { const m = SO.tickMisioneros(so, estado.imperios, paso, Math.random); if (m) avisar(m, ''); }
   tickPueblo(paso);

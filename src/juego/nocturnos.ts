@@ -93,9 +93,9 @@ export function nocheImpostores(n: Noche, guardias: number, azar: () => number, 
 
 // ---------------- v0.99.26: noches de luna roja ----------------
 /** Cada 10 días (desde el 10) sale la luna roja: incursión enorme. */
-export const esLunaRoja = (dia: number) => dia >= 10 && dia % 10 === 0;
+export const esLunaRoja = (dia: number, cada = 10) => dia >= cada && dia % cada === 0;
 /** Días que faltan hasta la próxima luna roja (0 = esta noche). */
-export const diasHastaLuna = (dia: number) => (dia < 10 ? 10 - dia : (10 - (dia % 10)) % 10);
+export const diasHastaLuna = (dia: number, cada = 10) => (dia < cada ? cada - dia : (cada - (dia % cada)) % cada);
 export const MULT_LUNA = 2.5, VIDA_LUNA = 1.3;
 /** La incursión de una noche de luna roja: lo de siempre ×2,5 y, si no tocaba, al menos lamesombras y trepatejados. */
 export function incursionLuna(dia: number): Partial<Record<TipoNoc, number>> {
