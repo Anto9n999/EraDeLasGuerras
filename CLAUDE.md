@@ -12,6 +12,9 @@ fantasía (reptiles/dragones) + steampunk. Publicado en https://anto9n999.github
    lo que no, son ideas pendientes. Al terminar algo, márcalo con ✓ ahí mismo y en la hoja de ruta del final.
 5. En la nube NO existen los archivos del escritorio del PC: actualiza siempre las copias de `apuntes/`
    (FASES.md y MAPA_MENTAL.html). Al volver al PC se copiarán al escritorio.
+6. El mapa mental también está en la nube como página de Claude (artifact, slug `a1cadff5-7225-4576-aa83-bdf5b32b32f4`,
+   https://claude.ai/artifact/LymmY7LqmwvwpPkkBzu56K). Cada vez que cambies `apuntes/MAPA_MENTAL.html`, vuelve a
+   publicarlo ahí (publish_files con ese slug y la versión actual) para que el usuario lo vea actualizado desde cualquier sitio.
 
 ## Ahorrar tokens
 - LEEME_PRIMERO.md es corto y basta para empezar; no leas FASES.md ni MAPA_MENTAL.html enteros
