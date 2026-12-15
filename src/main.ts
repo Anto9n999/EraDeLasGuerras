@@ -103,6 +103,7 @@ import * as MZ from './juego/mazmorras';
 import * as ED from './juego/edictos';
 import * as LE from './juego/legendarios';
 import * as FO from './juego/fortalezas';
+import * as CP from './juego/campanas';
 import * as MCO from './juego/menuConstruir';
 import { buscarRuta } from './juego/ruta';
 import * as BL from './juego/balance';
@@ -182,6 +183,8 @@ const estado = {
   edictos: ED.nuevo(),
   /** v0.99.28: clanes cuya fortaleza arrasaste (ya no mandan hordas) */
   clanesCaidos: [] as string[],
+  /** v0.99.29: campañas (cadenas de misiones con jefe final) */
+  campanas: CP.nuevo(),
   mando: MD.nuevo(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
@@ -303,6 +306,7 @@ function cargar(d: Datos | null) {
     estado.islas = IS.normalizar(d.islas);
     estado.mazmorras = MZ.normalizar(d.mazmorras);
     estado.edictos = ED.normalizar(d.edictos);
+    estado.campanas = CP.normalizar(d.campanas);
     estado.clanesCaidos = d.clanesCaidos ?? []; HO.ponerCaidos(estado.clanesCaidos);
     estado.mando = MD.normalizar(d.mando);
     estado.efectos = d.efectos ?? {};
@@ -2619,6 +2623,7 @@ function pintarRey() {
     <div class="fila"><button data-rey="arbol" class="${HL.puntosLibres(eco, nv) > 0 ? 'primario' : ''}">⭐ Habilidades del Rey${HL.puntosLibres(eco, nv) > 0 ? ` · ${HL.puntosLibres(eco, nv)} punto(s) por gastar` : ''}</button></div>
     ${edictosHtml()}
     ${legendariosHtml()}
+    ${campanasHtml()}
     ${fortalezasHtml()}
     <p class="sub">Ganas experiencia venciendo enemigos. ${nv >= H.GRITO.nivel ? 'Pulsa <kbd>T</kbd> para el grito de guerra (+30 % de ataque 12 s).' : `A nivel ${H.GRITO.nivel} aprendes el grito de guerra (T).`} Si el Rey cae, reina su heredero con el 80 % de la experiencia.</p>
     <h3 class="tec-titulo">Linaje</h3>
@@ -2683,6 +2688,14 @@ $('dlg-rey').addEventListener('click', (e) => {
   if (!b || b.disabled) return;
   const r = estado.reino, que = b.dataset.rey!, v = b.dataset.v ?? '';
   if (que === 'arbol') { cerrarRey(); abrirArbol('hab'); return; }
+  if (que === 'campana') {
+    const no = CP.disponible(estado.campanas, v, E.eraDe(estado.eco));
+    if (no) return avisar(no, 'mal');
+    const cp = CP.porId(v)!, desde = estado.ciudad ?? estado.rey;
+    CP.empezar(estado.campanas, v, CP.lugarDe(cp, desde, (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0 && !M.esAgua(M.tipoEn(x, y))), valorCampana);
+    A.sonar('objetivo'); avisar(`📜 Empieza la campaña «${cp.nombre}»: ${cp.desc} Primer paso: ${CP.pasoActual(estado.campanas)!.texto}.`, 'bien');
+    guardar(); abrirRey(); return;
+  }
   if (que === 'guardian') {
     const t = v as LE.TipoGuardian, n = estado.noche, no = LE.motivoNoReclutar(n.guardianes ?? [], t, n.esquirlas ?? 0);
     if (no) return avisar(no, 'mal');
@@ -3962,6 +3975,7 @@ function dibujarMinimapa() {
   mctx.fillStyle = '#6fb4f0';
   for (const v of todasVecinas()) mctx.fillRect(v.x * kx - 2, v.y * ky - 2, 4, 4);
   for (const k of Object.keys(estado.minas.alertas)) { const b = estado.eco.edificios.find((x) => x.id === +k); if (b) { mctx.fillStyle = Math.floor(performance.now() / 400) % 2 ? '#ff2a2a' : '#ffd0d0'; mctx.beginPath(); mctx.arc(b.x * kx, b.y * ky, 5, 0, 7); mctx.fill(); } }
+  { const lg = lugarCampana(); if (lg && lg.x > v.x0 && lg.x < v.x0 + v.L && lg.y > v.y0 && lg.y < v.y0 + v.L) { mctx.fillStyle = '#000'; mctx.fillRect(lg.x * kx - 4, lg.y * ky - 4, 8, 8); mctx.fillStyle = Math.floor(performance.now() / 500) % 2 ? '#ffd84a' : '#fff6c0'; mctx.fillRect(lg.x * kx - 3, lg.y * ky - 3, 6, 6); } }
   for (const f of fortalezas()) if (DS.sabe(estado.descubierto, f.clave) && f.x > v.x0 && f.x < v.x0 + v.L && f.y > v.y0 && f.y < v.y0 + v.L) { const caida = estado.clanesCaidos.includes(f.clan); mctx.fillStyle = '#000'; mctx.fillRect(f.x * kx - 3.5, f.y * ky - 3.5, 7, 7); mctx.fillStyle = caida ? '#777' : HO.CLANES[f.ci].color; mctx.fillRect(f.x * kx - 2.5, f.y * ky - 2.5, 5, 5); }
   for (const z of mazmorrasConocidasLista()) if (z.x > v.x0 && z.x < v.x0 + v.L && z.y > v.y0 && z.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = '#111'; mctx.fillRect(z.x * kx - 2.5, z.y * ky - 2.5, 5, 5); mctx.fillStyle = '#e8a04a'; mctx.fillRect(z.x * kx - 1.5, z.y * ky - 1.5, 3, 3); }
   for (const c of cuevasConocidasLista()) if (c.x > v.x0 && c.x < v.x0 + v.L && c.y > v.y0 && c.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = '#111'; mctx.fillRect(c.x * kx - 2, c.y * ky - 2, 4, 4); mctx.fillStyle = '#c8b8f0'; mctx.fillRect(c.x * kx - 1, c.y * ky - 1, 2, 2); }
@@ -5545,6 +5559,7 @@ function dibujar() {
   if (cam.s >= 5) for (const p of floraViva()) objs.push({ y: p.y, f: () => dibujarPlanta(p) });
   if (cam.s >= 3) for (const c of cuevasVisibles()) objs.push({ y: c.y + 0.5, f: () => dibujarCueva(c) });
   if (cam.s >= 3) for (const z of mazmorrasVisibles()) objs.push({ y: z.y + 0.6, f: () => dibujarMazmorra(z) });
+  { const lg = lugarCampana(); if (lg && cam.s >= 2) objs.push({ y: lg.y + 1, f: () => dibujarLugarCampana(lg) }); }
   if (cam.s >= 2) for (const f of fortalezas()) if (Math.abs(f.x - cam.x) < cam.W / cam.s && Math.abs(f.y - cam.y) < cam.H / cam.s) objs.push({ y: f.y + 1, f: () => dibujarFortaleza(f) });
   if (cam.s >= 3) for (const y of yacimientosVisibles()) objs.push({ y: y.y + 0.5, f: () => dibujarYacimiento(y) });
   if (cam.s >= 5) for (const a of faunaViva()) objs.push({ y: a.y, f: () => dibujarAnimal(a) });
@@ -6349,7 +6364,7 @@ function actualizarCombate(dt: number) {
     transitable,
     tipoEn: M.tipoEn,
     planOleada: (o) => IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o, Math.random(), estado.influencia),
-    pasos: [...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)],
+    pasos: [...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)],
     migracion: ['primavera', 'otono'].includes(CL.estacionDe(Date.now())),
     global: EG.efectosGlobal(gActual?.ev),
     puente: hayPuente,
@@ -6394,6 +6409,7 @@ function actualizarCombate(dt: number) {
     if (s.tipo === 'reino-saqueado' || s.tipo === 'fauna-vencida') { reinoVencido(s.tipo, s.clave!, s.desde); continue; }
     if (s.tipo === 'isla-vencida') { islaVencida(s.clave!, s.desde); continue; }
     if (s.tipo === 'fortaleza') { fortalezaArrasada(s.clave!, s.desde); continue; }
+    if (s.tipo === 'campana') { comprobarCampana(true, s.desde); continue; }
     if (s.tipo === 'corsarios') { corsariosHundidos(s.desde); continue; }
     if (s.tipo === 'plaza-tomada') {
       { const q = IM.plazaDe(s.clave!); if (q) { const m = SO.hecho(estado.sociedad, { t: 'guerra', imperio: q.d.id }); if (m) avisar(m, 'mal'); } }
@@ -7694,6 +7710,70 @@ function entrarCueva(c: CU.Cueva) {
     },
   });
 }
+// ---------------- v0.99.29: campañas ----------------
+function valorCampana(c: CP.Contador): number {
+  switch (c) {
+    case 'abatidos': return estado.logros.abatidos;
+    case 'hordas': return estado.logros.hordas;
+    case 'campamentos': return estado.logros.campamentos;
+    case 'mazmorras': return estado.mazmorras.jefes;
+    case 'lunas': return estado.noche.lunas ?? 0;
+    case 'fortalezas': return estado.clanesCaidos.length;
+  }
+}
+/** Lugar de la campaña en el mapa (solo cuando toca ir allí o pelear con el jefe). */
+function lugarCampana(): { x: number; y: number } | null {
+  const a = estado.campanas.activa, p = CP.pasoActual(estado.campanas);
+  return a && p && p.t !== 'contar' ? a.lugar : null;
+}
+function jefeCampana(): C.Campamento[] {
+  const a = estado.campanas.activa, p = CP.pasoActual(estado.campanas);
+  if (!a || !p || p.t !== 'jefe' || Math.hypot(a.lugar.x - estado.rey.x, a.lugar.y - estado.rey.y) > 60) return [];
+  return [{ clave: CP.claveJefe(a.id), x: a.lugar.x, y: a.lugar.y, nivel: 4, guardia: p.guardia, mult: p.mult * (1 + 0.15 * (E.eraDe(estado.eco) - 1)) }];
+}
+function comprobarCampana(jefeVencido = false, desde?: { x: number; y: number }) {
+  const a = estado.campanas.activa;
+  if (!a) return;
+  const cerca = Math.hypot(a.lugar.x - estado.rey.x, a.lugar.y - estado.rey.y) < 7;
+  const cp = CP.porId(a.id)!, r = CP.comprobar(estado.campanas, valorCampana, cerca, jefeVencido);
+  if (!r) return;
+  if (r.tipo === 'paso') {
+    const oro = CP.oroPaso(cp); estado.eco.rec.oro += oro;
+    const sig = CP.pasoActual(estado.campanas)!;
+    avisar(`📜 «${cp.nombre}»: ¡${r.texto}! +${oro} oro. Siguiente: ${sig.texto}${sig.t !== 'contar' ? ' (marcado en el mapa con una bandera dorada)' : ''}.`, 'bien'); A.sonar('objetivo');
+    if (sig.t === 'jefe') avisar(`⚔ ${sig.jefe} te espera. Lleva un ejército: es mucho más fuerte que una horda.`, 'mal');
+  } else {
+    const c = r.campana; estado.eco.rec.oro += c.premio.oro; estado.noche.esquirlas = (estado.noche.esquirlas ?? 0) + c.premio.esquirlas;
+    if (desde) soltarCofre(desde.x, desde.y, 3 as DR.Rareza, 'caudillo');
+    avisar(`🏆 ¡CAMPAÑA COMPLETADA: «${c.nombre}»! +${c.premio.oro} oro, ${c.premio.esquirlas} esquirla${c.premio.esquirlas > 1 ? 's' : ''} de luna y un cofre legendario. ${CP.CAMPANAS.find((x) => !estado.campanas.hechas.includes(x.id)) ? 'Hay una campaña nueva en el panel del Rey.' : '¡Has completado todas las campañas!'}`, 'bien');
+    A.sonar('victoria'); JG.sacudir(0.4);
+  }
+  firmaRey = ''; guardar();
+}
+/** Bandera dorada que marca el lugar de la campaña. */
+function dibujarLugarCampana(lg: { x: number; y: number }) {
+  const [sx, sy] = aPantalla(cam, lg.x + 0.5, lg.y + 1), s = cam.s, u = s / 8, t = performance.now() / 1000;
+  if (sx < -40 || sy < -60 || sx > cam.W + 40 || sy > cam.H + 40) return;
+  const ond = Math.sin(t * 4) * u;
+  ctx.fillStyle = '#00000044'; ctx.fillRect(sx - 3 * u, sy - u, 8 * u, 2 * u);
+  ctx.fillStyle = '#5a3a1a'; ctx.fillRect(sx - u / 2, sy - 18 * u, u, 18 * u);
+  ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.moveTo(sx + u / 2, sy - 18 * u); ctx.lineTo(sx + 10 * u, sy - 15 * u + ond); ctx.lineTo(sx + u / 2, sy - 12 * u); ctx.fill();
+  ctx.fillStyle = '#b8322e'; ctx.fillRect(sx + 3 * u, sy - 16 * u + ond / 2, 2 * u, 2 * u);
+  ctx.globalAlpha = 0.25 + Math.sin(t * 3) * 0.15; ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(sx, sy, 6 * s / 8 * 1.6, 3 * s / 8 * 1.6, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+  const p = CP.pasoActual(estado.campanas);
+  if (p && s >= 6) { ctx.fillStyle = '#fff'; ctx.font = `${Math.round(Math.max(11, s * 0.38))}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(`📜 ${p.texto}`, sx, sy - 20 * u); ctx.textAlign = 'left'; }
+}
+function campanasHtml() {
+  const e = estado.campanas, era = E.eraDe(estado.eco), a = e.activa;
+  let act = '';
+  if (a) {
+    const cp = CP.porId(a.id)!, cerca = Math.hypot(a.lugar.x - estado.rey.x, a.lugar.y - estado.rey.y) < 7, [h, t] = CP.progreso(e, valorCampana, cerca);
+    act = `<div class="carta"><b>📜 ${cp.nombre}</b> · paso ${a.paso + 1}/${cp.pasos.length}<p class="nota">${cp.pasos.map((p, i) => `${i < a.paso ? '✅' : i === a.paso ? '▶' : '⬜'} ${p.texto}${i === a.paso && p.t === 'contar' ? ` (${h}/${t})` : ''}`).join('<br>')}</p>${CP.pasoActual(e)!.t !== 'contar' ? `<p class="sub">El lugar está ${FO.rumbo(estado.rey, a.lugar)} del Rey (bandera dorada en el mapa).</p>` : ''}</div>`;
+  }
+  const lista = CP.CAMPANAS.map((c) => { const no = CP.disponible(e, c.id, era), hecha = e.hechas.includes(c.id);
+    return `<button class="tec ${hecha ? 'hecha' : no ? 'bloq' : ''}" data-rey="campana" data-v="${c.id}" data-test="campana-${c.id}" ${no ? 'disabled' : ''}><b>${hecha ? '✓ ' : ''}${c.nombre}</b><small>${c.desc}</small><small>${c.pasos.length} pasos · premio ${c.premio.oro} oro y ${c.premio.esquirlas} esquirla${c.premio.esquirlas > 1 ? 's' : ''}</small><small>${no ?? 'Empezar campaña'}</small></button>`; }).join('');
+  return `<h3 class="tec-titulo">📜 Campañas · ${e.hechas.length}/${CP.CAMPANAS.length}</h3><p class="sub">Cadenas de misiones por región con un jefe al final. Una a la vez; cada paso cumplido paga oro.</p>${act}<div class="arbol-tec">${lista}</div>`;
+}
 // ---------------- v0.99.28: fortalezas de clanes ----------------
 let fortCache: FO.Fortaleza[] | null = null;
 function fortalezas(): FO.Fortaleza[] { return (fortCache ??= FO.todas((x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0, M.BASE / 2)); }
@@ -8887,6 +8967,7 @@ function vidaSocial(dt: number) {
   const paso = socT; socT = 0;
   eco.ajusteAnimo = SO.causas(so, eco).reduce((a, x) => a + x.valor, 0) + PT.animoExtra(estado.peticiones) + PB.animo(estado.pueblo, PB.sinTecho(eco.poblacion, E.vivienda(eco, c)));
   tickPeticiones(paso);
+  comprobarCampana();
   eco.prodMult = SO.factorTrabajo(so) * (so.disturbios > 0 ? 0.5 : 1) * PB.factorTrabajo(estado.pueblo);
   eco.carneMult = SO.factorCarne(so);
   eco.oroMult = SO.suma(so, 'oro') + H.bonoEquipo(estado.reino).oro; // v0.45: el amuleto del mercader sube los impuestos (no crea oro)
