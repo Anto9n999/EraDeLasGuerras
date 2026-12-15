@@ -105,6 +105,7 @@ import * as LE from './juego/legendarios';
 import * as FO from './juego/fortalezas';
 import * as CP from './juego/campanas';
 import * as RT from './juego/retos';
+import * as MDL from './juego/medallas';
 import * as MCO from './juego/menuConstruir';
 import { buscarRuta } from './juego/ruta';
 import * as BL from './juego/balance';
@@ -188,6 +189,8 @@ const estado = {
   campanas: CP.nuevo(),
   /** v0.99.30: modo reto (reglas raras elegidas al empezar el reino) */
   retos: RT.nuevo(),
+  /** v0.99.31: medallas de ciudad */
+  medallas: MDL.nuevo(),
   mando: MD.nuevo(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
@@ -311,6 +314,7 @@ function cargar(d: Datos | null) {
     estado.edictos = ED.normalizar(d.edictos);
     estado.campanas = CP.normalizar(d.campanas);
     estado.retos = RT.normalizar(d.retos);
+    estado.medallas = MDL.normalizar(d.medallas);
     estado.clanesCaidos = d.clanesCaidos ?? []; HO.ponerCaidos(estado.clanesCaidos);
     estado.mando = MD.normalizar(d.mando);
     estado.efectos = d.efectos ?? {};
@@ -4957,6 +4961,7 @@ function pintarPanel() {
       <div class="dato">Impuestos <b>+${(eco.poblacion * 0.6 + c.nivel * 5).toFixed(0)} oro/min</b></div>
       <div class="dato">Almacenaje <b>${E.capacidad(eco, c)}</b> de cada recurso</div>
       <div class="dato">👷 Obreros <b>${(eco.obreros ?? []).length}</b> · ${(eco.obreros ?? []).filter((o) => o.estado !== 'libre').length} ocupados</div>
+      ${medallasHtml()}
       ${sig ? `<div class="dato">🏰 Tamaño: <b>${tamCastillo(c.tam ?? c.nivel).w}×${tamCastillo(c.tam ?? c.nivel).h}</b> casillas → al mejorar crece a <b>${tamCastillo(c.nivel + 1).w}×${tamCastillo(c.nivel + 1).h}</b>${(() => { const e = estorbanCastillo(c, c.nivel + 1); return e.eds.length || e.muros ? ' · <span style="color:#ffb48a">hay edificios en medio: déjale sitio</span>' : ''; })()}</div>` : ''}
       ${c.mejora ? `<div class="dato">🏗 <b>Ampliando el castillo…</b></div><div class="progreso"><div id="obra-barra-c" style="width:${Math.round((1 - c.mejora.obra / c.mejora.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado-c">${textoObra(OB.ID_CASTILLO, c.mejora.falta)}</div>${botonesPrioridad(c.mejora.prioridad)}` : sig ? `<div class="dato">Siguiente: <b>${KS.nombreCastillo(c.nivel + 1)}</b></div>${requisitosCastilloHtml(c)}${ofrendaHtml(c)}<div class="acciones"><button data-acc="mejorar-castillo" data-test="mejorar-castillo" ${E.puedePagar(eco, sig.coste) && !E.motivoNoCastillo(eco, c) && OFR.completa(faltaOfrenda(c)) && IG.tienePara(eco, IG.pideCastillo(c.nivel + 1)) ? '' : 'disabled'}>Mejorar a nivel ${c.nivel + 1} (territorio ${sig.radio})</button><div class="costes">${costeHtml(sig.coste)}</div></div>` : '<p class="sub">Nivel máximo</p>'}${B.tieneCriadero(eco) ? '' : `<h3 style="margin-top:10px;font-size:17px">Corral del castillo</h3>${panelBestias()}`}`;
   } else {
@@ -7729,6 +7734,13 @@ function plegar(html: string) {
   }).join('');
 }
 $('dlg-rey').addEventListener('toggle', (e) => { const d = e.target as HTMLDetailsElement; if (!d.dataset?.k) return; if (d.open) seccionesAbiertas.add(d.dataset.k); else seccionesAbiertas.delete(d.dataset.k); }, true);
+// ---------------- v0.99.31: medallas de ciudad ----------------
+function medallasHtml() {
+  const m = estado.medallas, b = MDL.bonos(m);
+  const lista = MDL.ORDEN_MEDALLAS.map((id) => { const d = MDL.MEDALLAS[id], si = m.tiene.includes(id), pd = MDL.progresoDia(m, id);
+    return `<div class="dato" style="opacity:${si ? 1 : 0.6}">${si ? d.icono : '⬜'} <b>${d.nombre}</b> · ${d.desc}${!si && pd > 0 ? ` (${Math.round(pd * 100)} %)` : ''} · <small>${MDL.textoBono(d.bono)}</small></div>`; }).join('');
+  return `<details class="plegable"><summary class="tec-titulo">🏅 Medallas de ciudad · ${m.tiene.length}/${MDL.ORDEN_MEDALLAS.length}</summary><p class="sub">Metas de buen gobierno: cada una da una mejora para siempre. Ahora: ${MDL.textoBono(b) || 'ninguna'}.</p>${lista}</details>`;
+}
 // ---------------- v0.99.30: modo reto ----------------
 function retosHtml() {
   const rt = estado.retos, no = RT.motivoNoElegir(rt, diaReino(), estado.ciudad?.nivel ?? 1);
@@ -9004,6 +9016,13 @@ function vidaSocial(dt: number) {
   eco.prodMult = (eco.prodMult ?? 1) * (1 + SO.suma(so, 'prod'));
   { const bb = bonosBestiario(); eco.oroMult += bb.oro; eco.ataqueMult += bb.ataque; eco.prodMult *= 1 + bb.prod; eco.ajusteAnimo += bb.animo; } // v0.99.27: bestiario completo
   eco.oroMult += RT.multOro(estado.retos); // v0.99.30: reto «Reino pobre»
+  { // v0.99.31: medallas de ciudad
+    const torres = eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'ballesta' || b.tipo === 'canon' || b.tipo === 'tesla') && b.obra <= 0).length, casas = eco.edificios.filter((b) => b.tipo === 'casa' && b.obra <= 0);
+    const nuevas = MDL.tick(estado.medallas, { pob: Math.floor(eco.poblacion), mansiones: casas.filter((b) => CF.categoria(b) === 4).length, sinTecho: PB.sinTecho(eco.poblacion, E.vivienda(eco, c)), animo: SO.animoTotal(so, eco), sinComida: eco.rec.comida <= 0, luz: LU.cobertura(eco), casas: casas.length, distritos: eco.distritos?.length ?? 0, lineas: eco.lineas?.length ?? 0, edificios: eco.edificios.filter((b) => b.obra <= 0).length, torres, tiene: (t) => E.tiene(eco, t) }, paso);
+    for (const id of nuevas) { const d = MDL.MEDALLAS[id]; avisar(`🏅 ¡Medalla de ciudad: ${d.icono} ${d.nombre}! (${d.desc}) Mejora permanente: ${MDL.textoBono(d.bono)}.`, 'bien'); A.sonar('objetivo'); }
+    if (nuevas.length) { firmaPanel = ''; guardar(); }
+    const mb = MDL.bonos(estado.medallas); eco.oroMult += mb.oro; eco.comidaMult += mb.comida; eco.ataqueMult += mb.ataque; eco.prodMult *= 1 + mb.prod; eco.ajusteAnimo += mb.animo;
+  }
   { const pr = RT.premioEra(estado.retos, E.eraDe(eco)); if (pr) { eco.rec.oro += pr.oro; estado.noche.esquirlas = (estado.noche.esquirlas ?? 0) + pr.esquirlas; avisar(`🏅 ¡Medalla de reto! Llegas a la era ${E.eraDe(eco)} con ${estado.retos.reglas.length} regla${estado.retos.reglas.length > 1 ? 's' : ''} de reto: +${pr.oro} oro y ${pr.esquirlas} esquirla${pr.esquirlas > 1 ? 's' : ''} de luna.`, 'bien'); A.sonar('victoria'); guardar(); } }
   { const fe = ED.efectos(estado.edictos); eco.oroMult += fe.oro; eco.comidaMult += fe.comida; eco.consumoMult += fe.consumo; eco.ataqueMult += fe.ataque; eco.prodMult *= 1 + fe.prod; eco.ajusteAnimo += fe.animo; } // v0.99.25: edictos del Rey
   { const m = SO.tickMisioneros(so, estado.imperios, paso, Math.random); if (m) avisar(m, ''); }
