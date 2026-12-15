@@ -235,6 +235,8 @@ export interface Unidad {
   fuera?: boolean;
   /** v0.99.40: tropa propia que se ha unido a un noble traidor */
   rebelde?: boolean;
+  /** v0.99.41: tropa del asedio final y el propio Rey Saurio */
+  asedioFinal?: boolean; reySaurio?: boolean;
 }
 export interface Proyectil { x: number; y: number; tx: number; ty: number; t: number; dur: number; lanza?: boolean; veneno?: boolean; rayo?: boolean }
 export interface Combate {
@@ -421,6 +423,8 @@ export interface Suceso {
   clan?: string; fuego?: boolean;
 }
 
+/** v0.99.41: para que main saque las tropas del asedio final. */
+export const crearUnidad = (c: Combate, tipo: TipoU, bando: Bando, x: number, y: number, extra: Partial<Unidad> = {}) => crear(c, tipo, bando, x, y, extra);
 function crear(c: Combate, tipo: TipoU, bando: Bando, x: number, y: number, extra: Partial<Unidad> = {}): Unidad {
   const u: Unidad = { id: c.sigId++, tipo, bando, x, y, vida: DEFU[tipo].vida * (extra.mult ?? 1), cd: Math.random(), flip: false, paso: 0, golpe: 0, ...extra };
   c.unidades.push(u);

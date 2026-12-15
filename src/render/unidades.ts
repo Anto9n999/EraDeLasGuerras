@@ -457,6 +457,22 @@ export function crearUnidades() {
     ['dirigible', dirigible], ['dragon', dragon], ['bruto', bruto], ['chaman', chaman], ['varano', varano], ['wyvern', wyvern]] as [TipoU, HTMLCanvasElement][])
     spriteU[t] = [sp, subir(sp)];
   spriteU.kraken = [kraken, krakenFr(1)]; spriteU.leviatan = [leviatan, leviatanFr(1)]; spriteU.dragon_ancestral = [dragonAncestral, dragonAncestral2]; // v0.99.38
+  // v0.99.41: dragón (tuyo, con silla de latón y engranajes) y wyvern de la horda, con el generador de criaturas
+  const conSilla = (cv: HTMLCanvasElement) => {
+    const k = cv.getContext('2d')!, x = Math.round(cv.width * 0.42), y = Math.round(cv.height * 0.5);
+    R(k, '#2a1c14', x - 1, y - 1, 9, 4); R(k, '#c8901c', x, y, 7, 2); R(k, '#f2c230', x, y, 7, 1); // silla de latón
+    R(k, '#2a1c14', x + 2, y + 2, 1, 4); R(k, '#5a3a22', x + 1, y + 5, 3, 1); // estribo
+    engranajePeq(k, x + 6, y + 2);
+    return cv;
+  };
+  spriteU.dragon = dosFotogramas({ f: 'cuad', w: 38, h: 30, c1: '#8a6420', c2: '#e8c060', c3: '#7fe0ff', largo: 16, alto: 8, patas: 6, cab: 6, hocico: 4, cuello: 4, cola: 13, cuerno: '#f2d870', r: ['alas-grandes', 'cuernos', 'cresta', 'cola-larga', 'dientes'] }).map(conSilla) as [HTMLCanvasElement, HTMLCanvasElement];
+  spriteU.jinete_wyvern = dosFotogramas({ f: 'cuad', w: 32, h: 30, c1: '#2e6a4a', c2: '#a8d890', c3: '#f2c230', largo: 13, alto: 6, patas: 5, cab: 5, hocico: 4, cuello: 4, cola: 12, cuerno: '#e8dcb8', r: ['alas', 'cuernos', 'cola-larga'] }).map((cv) => {
+    conSilla(cv); const k = cv.getContext('2d')!, x = Math.round(cv.width * 0.42) + 2, y = Math.round(cv.height * 0.5) - 8;
+    R(k, '#1a1410', x - 1, y - 1, 6, 10); R(k, '#b8322e', x, y + 3, 4, 5); R(k, '#e8c8a0', x, y, 4, 3); R(k, '#8a92a0', x - 1, y - 1, 6, 2); // jinete con casco
+    R(k, '#5a3a22', x + 4, y - 4, 1, 10); R(k, '#c8ccd2', x + 4, y - 6, 1, 2); // lanza
+    return cv;
+  }) as [HTMLCanvasElement, HTMLCanvasElement];
+  spriteU.wyvern = dosFotogramas({ f: 'cuad', w: 32, h: 26, c1: '#7a2a2a', c2: '#d08060', c3: '#f2c230', largo: 13, alto: 6, patas: 5, cab: 5, hocico: 4, cuello: 4, cola: 12, cuerno: '#e8dcb8', r: ['alas', 'cuernos', 'cola-larga', 'dientes'] });
 
   // ---------------- v0.42: tropas nuevas ----------------
   const P_ARQUERO = { ...P_BASE, H: '#3f6a2a', h: '#5a8a3a', C: '#4a6a2a', c: '#33501e' };

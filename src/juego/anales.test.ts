@@ -19,4 +19,7 @@ describe('crónica del reino', () => {
     expect(e.hechos.length).toBe(AN.MAX);
     expect(AN.normalizar({ hechos: [{ dia: 1, era: 1, tipo: 'luna', texto: 'x' }, null as never] }).hechos.length).toBe(1);
   });
+  it('contracciones: a el → al, de el → del', () => {
+    expect(AN.redactar('horda', 'el clan del Barro', '', () => 0.4)).toContain('Rechazamos al clan del Barro');
+  });
 });

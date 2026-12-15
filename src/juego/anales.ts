@@ -3,7 +3,7 @@
 // con varias frases posibles para que no se repita. (Archivo «anales» porque «cronica» ya son las hordas.)
 
 export type TipoHecho = 'fundacion' | 'era' | 'castillo' | 'horda' | 'saqueo' | 'crisis' | 'crisis_fin' | 'medalla' | 'camino'
-  | 'consejo_bien' | 'consejo_mal' | 'mazmorra' | 'fortaleza' | 'campana' | 'luna' | 'edicto' | 'traicion' | 'rebelion';
+  | 'consejo_bien' | 'consejo_mal' | 'mazmorra' | 'fortaleza' | 'campana' | 'luna' | 'edicto' | 'traicion' | 'rebelion' | 'coronacion' | 'asedio' | 'victoria';
 export interface Hecho { dia: number; era: number; tipo: TipoHecho; texto: string }
 export interface EstadoAnales { hechos: Hecho[] }
 export const MAX = 300;
@@ -12,7 +12,7 @@ export const normalizar = (e?: Partial<EstadoAnales>): EstadoAnales => ({ hechos
 
 export const ICONO: Record<TipoHecho, string> = {
   fundacion: '🏰', era: '🌅', castillo: '🧱', horda: '⚔', saqueo: '🔥', crisis: '⚠', crisis_fin: '🌤', medalla: '🏅', camino: '🧭',
-  consejo_bien: '📜', consejo_mal: '📜', mazmorra: '🗝', fortaleza: '🏴', campana: '🚩', luna: '🔴', edicto: '📯', traicion: '🗡', rebelion: '⚔',
+  consejo_bien: '📜', consejo_mal: '📜', mazmorra: '🗝', fortaleza: '🏴', campana: '🚩', luna: '🔴', edicto: '📯', traicion: '🗡', rebelion: '⚔', coronacion: '👑', asedio: '🏰', victoria: '🏆',
 };
 
 /** Plantillas: {a} y {b} se rellenan con los datos. */
@@ -34,12 +34,15 @@ const FRASES: Record<TipoHecho, string[]> = {
   luna: ['La luna se tiñó de rojo y el reino resistió hasta el alba.', 'Noche de luna roja: monstruos sin fin, y aun así amaneció.'],
   traicion: ['{a} conspiró contra la corona; {b}.', 'Se descubrió la conjura de {a}; {b}.'],
   rebelion: ['{a} se alzó con parte del ejército contra el Rey. {b}', 'Hubo sangre en las calles: {a} se rebeló. {b}'],
+  coronacion: ['{a} fue coronado Emperador ante todo el pueblo. A lo lejos, el Rey Saurio rugió.', 'Campanas en todo el reino: {a} se ciñó la corona imperial.'],
+  asedio: ['El Rey Saurio llegó hasta la ciudad y hubo que retroceder. {a}', 'El asedio final fracasó: {a}'],
+  victoria: ['El Rey Saurio cayó ante los muros de {a}. Las tribus se dispersaron para siempre. Fin de la guerra.', 'Cayó el Rey Saurio. {a} es libre y la Era de las Guerras ha terminado.'],
   edicto: ['El Rey proclamó «{a}» desde el balcón del castillo.', 'Se leyó en las plazas el edicto «{a}».'],
 };
 
 export function redactar(tipo: TipoHecho, a = '', b = '', azar: () => number = Math.random): string {
   const l = FRASES[tipo];
-  return l[Math.floor(azar() * l.length) % l.length].replace('{a}', a).replace('{b}', b);
+  return l[Math.floor(azar() * l.length) % l.length].replace('{a}', a).replace('{b}', b).replace(/\b([Aa]) el /g, '$1l ').replace(/\b([Dd]e) el /g, '$1l ');
 }
 
 /** Anota un hecho. Evita duplicados exactos el mismo día. */

@@ -110,6 +110,7 @@ import * as RB from './juego/rumbos';
 import * as CR from './juego/crisis';
 import * as CJ from './juego/consejeros';
 import * as TRC from './juego/traiciones';
+import * as FN from './juego/finale';
 import * as ANL from './juego/anales';
 import * as PRP from './juego/preparativos';
 import * as MCO from './juego/menuConstruir';
@@ -204,6 +205,7 @@ const estado = {
   /** v0.99.34: consejeros con personalidad (consejeros.ts) */
   consejeros: CJ.nuevo(),
   traiciones: TRC.nuevo(),
+  final: FN.nuevo(),
   /** v0.99.36: crónica del reino (anales.ts) */
   anales: ANL.nuevo(),
   /** v0.99.39: preparativos de defensa entre hordas (preparativos.ts) */
@@ -336,6 +338,7 @@ function cargar(d: Datos | null) {
     estado.crisis = CR.normalizar(d.crisis);
     estado.consejeros = CJ.normalizar(d.consejeros);
     estado.traiciones = TRC.normalizar(d.traiciones);
+    estado.final = FN.normalizar(d.final);
     estado.anales = ANL.normalizar(d.anales);
     estado.preparativos = PRP.normalizar(d.preparativos);
     estado.clanesCaidos = d.clanesCaidos ?? []; HO.ponerCaidos(estado.clanesCaidos);
@@ -365,7 +368,7 @@ function cargar(d: Datos | null) {
 function datosPartida() {
   return { v: 2, mapaV: 3, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones };
+    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -2674,7 +2677,7 @@ function pintarRey() {
     <div class="dato">Nivel <b>${nv}</b> · ${r.xp} XP${nv < H.NIVEL_MAX ? ` (siguiente: ${sig})` : ''} · +${H.bonoNivel(nv).vida} vida, +${H.bonoNivel(nv).ataque} ataque</div>
     <div class="progreso"><div style="width:${nv < H.NIVEL_MAX ? Math.round(((r.xp - ant) / Math.max(1, sig - ant)) * 100) : 100}%"></div></div>
     <div class="fila"><button data-rey="arbol" class="${HL.puntosLibres(eco, nv) > 0 ? 'primario' : ''}">⭐ Habilidades del Rey${HL.puntosLibres(eco, nv) > 0 ? ` · ${HL.puntosLibres(eco, nv)} punto(s) por gastar` : ''}</button></div>
-    ${plegar(analesHtml() + corteHtml() + edictosHtml() + legendariosHtml() + campanasHtml() + retosHtml() + fortalezasHtml())}
+    ${plegar(finalHtml() + analesHtml() + corteHtml() + edictosHtml() + legendariosHtml() + campanasHtml() + retosHtml() + fortalezasHtml())}
     <p class="sub">Ganas experiencia venciendo enemigos. ${nv >= H.GRITO.nivel ? 'Pulsa <kbd>T</kbd> para el grito de guerra (+30 % de ataque 12 s).' : `A nivel ${H.GRITO.nivel} aprendes el grito de guerra (T).`} Si el Rey cae, reina su heredero con el 80 % de la experiencia.</p>
     <h3 class="tec-titulo">Linaje</h3>
     <div class="regalo"><input type="text" maxlength="16" id="rey-nombre" value="${esc(r.linaje.nombre)}" placeholder="Nombre" data-test="rey-nombre" /><input type="text" maxlength="16" id="rey-dinastia" value="${esc(r.linaje.dinastia)}" placeholder="Dinastía" /><button class="mini" data-rey="linaje" data-test="rey-linaje">Cambiar</button></div>
@@ -2738,6 +2741,21 @@ $('dlg-rey').addEventListener('click', (e) => {
   if (!b || b.disabled) return;
   const r = estado.reino, que = b.dataset.rey!, v = b.dataset.v ?? '';
   if (que === 'arbol') { cerrarRey(); abrirArbol('hab'); return; }
+  if (que === 'coronar') { // v0.99.41
+    if (!FN.coronar(estado.final, fotoFinal(), Date.now())) return avisar('Aún no cumples todo para coronarte.', 'mal');
+    const quien = `${estado.reino.linaje.nombre || 'El soberano'} de ${estado.ciudad?.nombre ?? 'tu reino'}`;
+    anotarCronica('coronacion', quien); A.sonar('victoria'); JG.sacudir?.(6);
+    avisar(`👑 ¡${quien} es coronado Emperador! A lo lejos se oye un rugido: el Rey Saurio reúne a todas sus tribus. Desafíale desde el panel del Rey cuando estés listo.`, 'bien');
+    guardar(); abrirRey(); return;
+  }
+  if (que === 'asedio-final') {
+    const no = FN.motivoNoAsedio(estado.final); if (no) return avisar(no, 'mal');
+    if (!confirm('¿Desafiar al Rey Saurio? Llegará en 3 oleadas (vanguardia, colosos y él mismo con su guardia). Prepara murallas, torres y tropas. Si el Rey Saurio llega a tu ciudad, el asedio fracasa y podrás volver a intentarlo.')) return;
+    FN.empezar(estado.final); estado.final.asedio!.espera = 8;
+    avisar('🏰 ¡Has desafiado al Rey Saurio! Sus tribus llegan en unos segundos. Las hordas normales se detienen mientras dure el asedio.', 'mal'); A.sonar('horda');
+    cerrarRey(); guardar(); return;
+  }
+  if (que === 'ver-victoria') { cerrarRey(); mostrarVictoria(); return; }
   if (que === 'reto' || que === 'reto-abandonar') {
     const rt = estado.retos;
     if (que === 'reto-abandonar') { if (!confirm('¿Abandonar el modo reto? Se quitan todas las reglas y no podrás volver a activarlas en este reino.')) return; RT.abandonar(rt); avisar('Abandonas el modo reto.', ''); }
@@ -6454,6 +6472,7 @@ function actualizarCombate(dt: number) {
   { const subs = estado.mil.unidades.filter((u) => u.bando === 'rey' && u.tipo === 'submarino'); if (subs.length) { estado.mil.abordo = [...(estado.mil.abordo ?? []), ...subs]; estado.mil.unidades = estado.mil.unidades.filter((u) => !subs.includes(u)); avisar('🌊 El submarino espera a bordo: acompañará a tu barco cuando navegues.', ''); } }
   eco.soldados = estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia).length + estado.mil.cola.length + (estado.mil.abordo?.filter((u) => !u.bestia).length ?? 0);
   if (hordaActiva && estado.preparativos.activos.length) aplicarPreparativos(dt); // v0.99.39
+  if (estado.final.asedio || reySaurio) tickAsedioFinal(dt); // v0.99.41
   // fin de la horda (rechazada o tras saquear): vuelve la música tranquila y cuenta para la guía
   if (hordaActiva && !estado.mil.unidades.some((u) => u.horda)) {
     hordaActiva = false;
@@ -7039,7 +7058,7 @@ function dibujarUnidad(u: Unidad) {
   }
   if (u.legendario) { const g = ctx.createRadialGradient(x, y - s * 0.4, 0, x, y - s * 0.4, s * 1.1), al = 0.35 + Math.sin(performance.now() / 300 + u.id) * 0.1; g.addColorStop(0, `rgba(190,220,255,${al.toFixed(2)})`); g.addColorStop(1, 'rgba(190,220,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - s * 1.1, y - s * 1.5, s * 2.2, s * 2.2); } // v0.99.27: halo de guardián legendario
   const vh = HO.variante(u.var); // v0.99.4: enemigo de un clan de la horda
-  const esc = (u.tipo === 'jefe' ? 1.5 : (ESCALA_BESTIA[u.tipo] ?? 1)) * (vh?.papel.escala ?? 1);
+  const esc = (u.tipo === 'jefe' ? 1.5 : (ESCALA_BESTIA[u.tipo] ?? 1)) * (vh?.papel.escala ?? 1) * (u.reySaurio ? 2.6 : 1); // v0.99.41: el Rey Saurio, enorme
   const k = (s / TS) * esc;
   const agotada = u.agotada! > 0;
   const vuela = d.vuela && !agotada;
@@ -8450,6 +8469,90 @@ function tickPeticiones(dt: number) {
     firmaBalance = ''; balanceT = 0; guardar();
   }
 }
+/** v0.99.41: el final de la partida (coronación, asedio final y victoria). */
+let reySaurio: Unidad | null = null;
+const fotoFinal = (): FN.FotoFinal => ({ era: E.eraDe(estado.eco), nivelCastillo: estado.ciudad?.nivel ?? 1, maravillas: estado.eco.edificios.filter((b) => (FN.MARAVILLAS as readonly string[]).includes(b.tipo) && E.activo(b)).length, clanesCaidos: estado.clanesCaidos.length });
+function puntoAsedio(): { x: number; y: number } {
+  const ci = estado.ciudad!; let mejor = { x: ci.x, y: ci.y + 18 };
+  for (let i = 0; i < 60; i++) {
+    const a = Math.random() * Math.PI * 2, r = ci.radio + 18, x = ci.x + Math.cos(a) * r, y = ci.y + Math.sin(a) * r;
+    if (transitable(x, y)) { mejor = { x, y }; break; }
+  }
+  return mejor;
+}
+function lanzarFaseFinal(f: number) {
+  const fase = FN.FASES[f], c = estado.mil, p = puntoAsedio(), clanes = HO.CLANES.length;
+  let k = 0;
+  for (const t of fase.tropas) for (let i = 0; i < t.n; i++, k++) {
+    const x = p.x + (Math.random() - 0.5) * 5, y = p.y + (Math.random() - 0.5) * 5;
+    const vi = t.papel !== undefined ? (k % clanes) * HO.PAPELES.length + t.papel : undefined;
+    const u = C.crearUnidad(c, t.tipo, 'horda', x, y, { horda: true, asedioFinal: true, mult: t.mult, ...(vi !== undefined ? { var: vi } : {}), ...(t.rey ? { reySaurio: true } : {}) });
+    if (t.rey) reySaurio = u;
+  }
+  FN.lanzar(estado.final); hordaActiva = true; A.musicaBatalla(true); A.sonar('horda');
+  avisar(`🏰 Asedio final · fase ${f + 1} de 3: ${fase.nombre}. ${fase.texto}`, 'mal');
+}
+function tickAsedioFinal(dt: number) {
+  const fi = estado.final;
+  if (fi.asedio) estado.mil.horda.proxima = Math.max(estado.mil.horda.proxima, 120); // sin hordas normales durante el asedio
+  if (!reySaurio) reySaurio = estado.mil.unidades.find((u) => u.reySaurio) ?? null; // tras cargar la partida
+  if (reySaurio && !estado.mil.unidades.includes(reySaurio)) {
+    const llego = !!reySaurio.fuera; reySaurio = null;
+    if (llego && fi.asedio) {
+      FN.fracasar(fi); A.sonar('derrota');
+      for (const u of estado.mil.unidades) if (u.asedioFinal) { u.vida = 0; u.fuera = true; }
+      avisar('💀 El Rey Saurio ha llegado a tu ciudad, la ha saqueado y se retira con sus tribus. El asedio ha fracasado: refuerza tus defensas y desafíale otra vez desde el panel del Rey.', 'mal');
+      anotarCronica('asedio', `Fue el intento número ${fi.intentos}.`); guardar(); return;
+    }
+  }
+  const vivos = estado.mil.unidades.filter((u) => u.asedioFinal).length;
+  const r = FN.tick(fi, vivos, dt, Date.now());
+  if (r?.t === 'fase') lanzarFaseFinal(r.fase);
+  else if (r?.t === 'victoria') {
+    estado.eco.rec.oro += FN.PREMIO_VICTORIA.oro; estado.noche.esquirlas = (estado.noche.esquirlas ?? 0) + FN.PREMIO_VICTORIA.esquirlas;
+    anotarCronica('victoria', estado.ciudad?.nombre ?? 'tu reino'); A.sonar('victoria'); A.musicaBatalla(false);
+    guardar(); setTimeout(mostrarVictoria, 1500);
+  }
+}
+function barraJefeFinal(u: Unidad) {
+  const w = Math.min(520 * dpr, cam.W * 0.5), h = 12 * dpr, x = (cam.W - w) / 2, y = cam.H - 120 * dpr, f = Math.max(0, u.vida / C.vidaMax(u));
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x - 3 * dpr, y - 18 * dpr, w + 6 * dpr, h + 22 * dpr);
+  ctx.fillStyle = '#3a0c0c'; ctx.fillRect(x, y, w, h); ctx.fillStyle = f > 0.5 ? '#c83a2a' : '#e8682a'; ctx.fillRect(x, y, w * f, h);
+  ctx.strokeStyle = '#e8c050'; ctx.lineWidth = dpr; ctx.strokeRect(x, y, w, h);
+  ctx.fillStyle = '#ffd860'; ctx.font = `bold ${12 * dpr}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(`👑 EL REY SAURIO · ${Math.ceil(u.vida)} / ${Math.round(C.vidaMax(u))}`, cam.W / 2, y - 5 * dpr);
+  ctx.restore();
+}
+function mostrarVictoria() {
+  document.getElementById('dlg-victoria')?.remove();
+  const fi = estado.final, eco = estado.eco, lg = estado.logros;
+  const datos: [string, string][] = [
+    ['⏱ Tiempo de partida', estado.dip.fundada ? FN.duracion((fi.victoria ?? Date.now()) - estado.dip.fundada) : '—'], ['📅 Días del reino', String(diaReino())],
+    ['🏘 Habitantes', String(Math.floor(eco.poblacion))], ['🏗 Edificios', String(eco.edificios.length)], ['🏰 Castillo', KS.nombreCastillo(estado.ciudad?.nivel ?? 1)],
+    ['⚔ Hordas rechazadas', String(lg.hordas)], ['💀 Enemigos abatidos', String(lg.abatidos)], ['👹 Jefes vencidos', String(lg.jefes)],
+    ['🏴 Clanes caídos', String(estado.clanesCaidos.length)], ['🏅 Medallas ganadas', String(estado.medallas.ganadas.length)], ['📖 Hechos en la crónica', String(estado.anales.hechos.length)], ['🔁 Intentos del asedio', String(fi.intentos)],
+  ];
+  const d = document.createElement('div'); d.id = 'dlg-victoria'; d.dataset.test = 'victoria';
+  d.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(80,60,10,.85),rgba(0,0,0,.92))';
+  d.innerHTML = `<div style="max-width:560px;width:92%;background:#2a1e10;border:3px solid #e8c050;border-radius:12px;padding:22px 26px;color:#f4e6c0;text-align:center;box-shadow:0 0 60px rgba(232,192,80,.45)">
+    <div style="font-size:44px">🏆👑🏆</div><h2 style="margin:6px 0;color:#ffd860;font-size:26px">¡VICTORIA!</h2>
+    <p>El Rey Saurio ha caído ante los muros de <b>${esc(estado.ciudad?.nombre ?? 'tu reino')}</b>. Las tribus se dispersan y la Era de las Guerras termina. Tu nombre quedará en las crónicas.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;text-align:left;margin:14px 0;font-size:14px">${datos.map(([k, v]) => `<div>${k}: <b style="color:#ffd860">${v}</b></div>`).join('')}</div>
+    <p class="sub">Premio: ${FN.PREMIO_VICTORIA.oro} de oro y ${FN.PREMIO_VICTORIA.esquirlas} esquirlas de luna. Puedes seguir jugando: tu reino sigue vivo.</p>
+    <button class="primario" data-test="victoria-seguir" style="margin-top:8px;font-size:16px;padding:8px 18px">Seguir jugando</button></div>`;
+  d.querySelector('button')!.addEventListener('click', () => d.remove());
+  document.body.appendChild(d);
+}
+function finalHtml(): string {
+  const fi = estado.final, req = FN.requisitos(fotoFinal());
+  let cuerpo: string;
+  if (fi.victoria) cuerpo = `<p>🏆 <b>Venciste al Rey Saurio</b> el ${new Date(fi.victoria).toLocaleDateString()}. La guerra ha terminado.</p><div class="fila"><button data-rey="ver-victoria">🏆 Ver la victoria</button></div>`;
+  else if (fi.asedio) cuerpo = `<p>🏰 <b>Asedio en marcha</b> · fase ${fi.asedio.fase + 1} de 3: ${FN.FASES[fi.asedio.fase].nombre}.${fi.asedio.lanzada ? '' : ` Llegan en ${Math.ceil(fi.asedio.espera)} s.`}</p>`;
+  else if (fi.coronado) cuerpo = `<p>👑 Eres Emperador. El Rey Saurio te espera con todas sus tribus: 3 fases (${FN.FASES.map((f) => f.nombre).join(' → ')}).${fi.intentos ? ` Intentos: ${fi.intentos}.` : ''}</p><div class="fila"><button class="primario" data-rey="asedio-final" data-test="asedio-final">⚔ Desafiar al Rey Saurio</button></div>`;
+  else cuerpo = req.map((r) => `<div class="dato">${r.hecho ? '✅' : '⬜'} ${r.texto} <small>(${r.prog})</small></div>`).join('') +
+    `<div class="fila"><button class="primario" data-rey="coronar" data-test="coronar" ${FN.puedeCoronarse(fotoFinal()) ? '' : 'disabled'}>👑 Coronarte Emperador</button></div>`;
+  return `<h3 class="tec-titulo">👑 El final: coronación y asedio final</h3><p class="sub">La meta de la partida: coronarte y vencer al Rey Saurio en el asedio final.</p>${cuerpo}`;
+}
 /** v0.99.40: tropas que un noble traidor puede llevarse (en tierra, en el campo). */
 const tropasLeales = () => estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia && !u.guardiaDe && !u.legendario && u.tipo !== 'submarino');
 const reyEnCiudad = () => !!estado.ciudad && Math.hypot(estado.rey.x - estado.ciudad.x, estado.rey.y - estado.ciudad.y) < 14;
@@ -8957,6 +9060,7 @@ function bucle(ahora: number) {
   const [shx, shy] = JG.desplazamiento();
   cam.x += shx / cam.s; cam.y += shy / cam.s;
   dibujar();
+  if (reySaurio && estado.mil.unidades.includes(reySaurio)) barraJefeFinal(reySaurio); // v0.99.41
   JG.dibujar(ctx, cam, aPantalla, dpr);
   if (reyHerido > 0) { // v0.94: bordes rojos al recibir un golpe
     const g = ctx.createRadialGradient(cam.W / 2, cam.H / 2, Math.min(cam.W, cam.H) * 0.35, cam.W / 2, cam.H / 2, Math.max(cam.W, cam.H) * 0.7);
