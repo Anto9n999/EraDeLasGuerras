@@ -30,6 +30,7 @@ import * as FA from './juego/fauna';
 import * as OFR from './juego/ofrendas';
 import * as RG from './juego/registro';
 import * as ARM from './juego/armeria';
+import * as FU from './juego/fusiones';
 import * as ARD from './juego/armada';
 import * as AR2 from './juego/arsenalRey';
 import { iconoPieza } from './render/arsenalRey';
@@ -2856,7 +2857,8 @@ function blasonHtml() {
 }
 /** v0.52: ¿tiene en la mochila los trofeos que pide esta pieza de equipo? */
 const ctxArmeria = (): ARM.Contexto => ({ trofeos: estado.registro.fauna, avistados: (id) => DS.sabe(estado.descubierto, DS.claveFauna(id)), granjas: especiesGranja(), minerales: (id) => MI.tiene(estado.equipo, id) });
-const tieneTrofeos = (id: string) => { const d = H.EQUIPO[id], p = ARM.PIEZA[id]; return (Object.entries(d.trofeos ?? {}) as [FL.IdItem, number][]).every(([t, n]) => FL.cuantos(estado.mochila, t) >= n) && (!p || ARM.completa(ARM.falta(p, ctxArmeria()))); };
+const almacenFusion = (): FU.Almacen => ({ mineral: (m) => MI.tiene(estado.equipo, m), madera: (e) => MI.madera(estado.equipo, e), trofeos: (f) => estado.registro.fauna[f] ?? 0 });
+const tieneTrofeos = (id: string) => { const d = H.EQUIPO[id], p = ARM.PIEZA[id], rc = AR2.PIEZA_REY[id]?.receta; if (rc && FU.faltaReceta(rc, almacenFusion()).length) return false; return (Object.entries(d.trofeos ?? {}) as [FL.IdItem, number][]).every(([t, n]) => FL.cuantos(estado.mochila, t) >= n) && (!p || ARM.completa(ARM.falta(p, ctxArmeria()))); };
 /** v0.92: lo que pide la pieza, con lo que tienes (los animales que aún no conoces salen como ❓ con su rareza y dónde viven). */
 function textoTrofeos(id: string) {
   const d = H.EQUIPO[id], p = ARM.PIEZA[id], c = ctxArmeria(), sabe = (f: FA.IdFauna) => DS.sabe(estado.descubierto, DS.claveFauna(f)) || (c.trofeos[f] ?? 0) > 0;
@@ -2944,10 +2946,12 @@ $('dlg-rey').addEventListener('click', (e) => {
     if ((r.forjadas ?? []).includes(v)) { r.equipo[d.hueco] = v; A.sonar('entrenar'); avisar(`Tu Rey se pone: ${d.nombre}.`, 'bien'); firmaRey = ''; return; }
     if (AR2.PIEZA_REY[v]?.soloBotin) return avisar(`${d.nombre} no se forja: sale en cofres${AR2.PIEZA_REY[v].unica ? ' (es la pieza única de un jefe de mar)' : ''}.`, 'mal');
     if (H.nivelDe(r.xp) < d.nivel) return avisar(`Tu Rey necesita nivel ${d.nivel}.`, 'mal');
+    { const rc = AR2.PIEZA_REY[v]?.receta, f = rc ? FU.faltaReceta(rc, almacenFusion()) : []; if (f.length) return avisar(`Para fundirla faltan: ${f.join(', ')}. Pica minerales, tala árboles de esa especie y caza ese animal.`, 'mal'); }
     if (!tieneTrofeos(v)) return avisar(`Faltan trofeos: ${textoTrofeos(v).replace(/<[^>]+>/g, '')}. Caza, avista y mira tus granjas.`, 'mal');
     { const mt = AR2.PIEZA_REY[v]?.mat; if (mt && !IG.tienePara(estado.eco, mt)) return avisar(`Faltan materiales del Confín (Tierras Reinadas): ${IG.textoMat(mt)}.`, 'mal'); }
     if (!E.pagar(estado.eco, d.coste)) return avisar('No tienes recursos suficientes.', 'mal');
     { const mt = AR2.PIEZA_REY[v]?.mat; if (mt) IG.gastar(estado.eco, mt); } // v0.99.65
+    { const rc = AR2.PIEZA_REY[v]?.receta; if (rc) { for (const [m, n] of rc.minerales) estado.equipo.minerales[m] -= n; estado.equipo.maderas![rc.madera[0]] -= rc.madera[1]; RG.gastar(estado.registro, 'fauna', rc.fauna[0], rc.fauna[1]); JG.confeti(estado.rey.x, estado.rey.y - 1, 24); } } // v0.99.67: fusión
     for (const [id, n] of Object.entries(d.trofeos ?? {}) as [FL.IdItem, number][]) FL.quitar(estado.mochila, id, n);
     if (p) { for (const [f, n] of Object.entries(p.especies) as [string, number][]) RG.gastar(estado.registro, 'fauna', f, n); for (const [m, n] of p.minerales) estado.equipo.minerales[m] -= n; }
     (r.forjadas ??= []).push(v);
@@ -3945,6 +3949,7 @@ function hachazo(hacia?: [number, number] | null) {
     JG.estallido(x + 0.5, y + 0.3, 6, JG.COLOR.madera, 3.5, { vida: 0.45, t: 0.16 }); JG.estallido(x + 0.5, y - 0.6, 4, JG.COLOR.hojas, 1.5, { g: 1.5, vida: 1, t: 0.16, giro: true }); JG.sacudir(0.08);
     if (g >= GOLPES_ARBOL) {
       golpesArbol.delete(k);
+      maderaEspecie(x, y, 2); // v0.99.67: madera de la especie (armas de fusión)
       M.talar(x, y);
       { const m = SO.hecho(estado.sociedad, { t: 'talar' }); if (m && Math.random() < 0.25) avisar(m, 'mal'); }
       invalidar(x, y);
@@ -3959,6 +3964,13 @@ function hachazo(hacia?: [number, number] | null) {
   }
   A.sonar('clic', 0.4);
 }
+/** v0.99.67: guarda madera de la especie del árbol de (x, y), para las armas de fusión. */
+function maderaEspecie(x: number, y: number, n: number) {
+  const e = AR.especieEn(M.tipoEn(x, y), x, y);
+  if (e < 0) return;
+  if (MI.darMadera(estado.equipo, e, n)) { JG.flotar(x + 0.5, y - 1.6, `+${n} madera de ${AR.ESPECIES[e].nombre.toLowerCase()}`, '#f0c890'); if (!avisoFusion) { avisoFusion = true; avisar(`🪵 Madera de ${AR.ESPECIES[e].nombre.toLowerCase()}: cada especie de árbol da su propia madera. Sirve para los mangos y astas de las ARMAS DE FUSIÓN del Arsenal del Rey.`, 'bien'); } }
+}
+let avisoFusion = false;
 function sumarMadera(v: number) {
   const cap = estado.ciudad ? E.capacidad(estado.eco, estado.ciudad) : 500;
   estado.eco.rec.madera = Math.min(Math.max(cap, estado.eco.rec.madera), estado.eco.rec.madera + v);
@@ -3977,7 +3989,7 @@ function talarAserraderos(dt: number) {
     if (Math.random() < 0.2 * b.nivel) {
       for (let i = 0; i < 12; i++) {
         const x = b.x + Math.floor((Math.random() - 0.4) * 10), y = b.y + Math.floor((Math.random() - 0.4) * 10);
-        if (M.talar(x, y)) { invalidar(x, y); avisarTala(x, y); break; }
+        { const t = M.tipoEn(x, y), e = AR.especieEn(t, x, y); if (M.talar(x, y)) { if (e >= 0) MI.darMadera(estado.equipo, e, 1); invalidar(x, y); avisarTala(x, y); break; } }
       }
     }
     b.factor = E.factorTerreno('aserradero', b.x, b.y, M.tipoEn);
@@ -4928,25 +4940,25 @@ function darPiezaRey(id: string) {
 /** v0.99.64: el arsenal del Rey: más de 100 armas y armaduras por rareza y material. */
 function arsenalReyHtml(nv: number) {
   const r = estado.reino, tiene = new Set(r.forjadas ?? []), eco = estado.eco;
-  const total = AR2.PIEZAS_REY.length, mias = AR2.PIEZAS_REY.filter((p) => tiene.has(p.id)).length;
+  const total = AR2.PIEZAS_REY.length, mias = AR2.PIEZAS_REY.filter((p) => tiene.has(p.id)).length, alm = almacenFusion();
   const boton = (p: AR2.PiezaRey) => {
     const hu = p.hueco, puesto = r.equipo[hu] === p.id, mia = tiene.has(p.id);
-    const no = mia ? '' : p.soloBotin ? 'sale en cofres' : nv < p.nivel ? `nivel ${p.nivel}` : !E.puedePagar(eco, p.coste) || (p.mat && !IG.tienePara(eco, p.mat)) ? 'faltan materiales' : '';
-    const coste = [Object.entries(p.coste).map(([k, v]) => `${v} ${k}`).join(', '), p.mat ? IG.textoMat(p.mat) : ''].filter(Boolean).join(', ');
+    const no = mia ? '' : p.soloBotin ? 'sale en cofres' : nv < p.nivel ? `nivel ${p.nivel}` : !E.puedePagar(eco, p.coste) || (p.mat && !IG.tienePara(eco, p.mat)) || (p.receta && FU.faltaReceta(p.receta, alm).length) ? 'faltan materiales' : '';
+    const coste = [Object.entries(p.coste).map(([k, v]) => `${v} ${k}`).join(', '), p.mat ? IG.textoMat(p.mat) : '', p.receta ? FU.textoReceta(p.receta) : ''].filter(Boolean).join(', ') + (p.receta && !mia ? ((f) => f.length ? ` · FALTA: ${f.join(', ')}` : ' · ¡lo tienes todo para fundirla!')(FU.faltaReceta(p.receta, alm)) : '');
     const t = `${p.nombre} (${AR2.RAREZAS_ARS[p.rareza]}) · ${p.desc}${puesto ? ' · PUESTA' : mia ? ' · tuya: pulsa para ponértela' : p.soloBotin ? ' · sale en cofres o de los jefes' : ` · forjar: ${coste}${no ? ` (${no})` : ''}`}`;
     return `<button class="pieza-rey${puesto ? ' puesta' : ''}${mia ? '' : ' nomia'}" data-rey="equipo" data-v="${p.id}" title="${esc(t)}" style="border-color:${AR2.COLOR_RAREZA_ARS[p.rareza]}" ${puesto || (!mia && no) ? 'disabled' : ''}><img src="${iconoPieza(p.id)}" alt=""></button>`;
   };
   // v0.99.65: 508 piezas: agrupadas por tipo (cada grupo se despliega), con la mecánica del tipo en el título
-  const grupos = (hu: 'arma' | 'armadura') => {
+  const grupos = (hu: 'arma' | 'armadura', fusion = false) => {
     const por = new Map<string, AR2.PiezaRey[]>();
-    for (const p of AR2.PIEZAS_REY) if (p.hueco === hu && (!p.unica || tiene.has(p.id))) { const l = por.get(p.tipo) ?? []; l.push(p); por.set(p.tipo, l); }
+    for (const p of AR2.PIEZAS_REY) if (p.hueco === hu && !!p.receta === fusion && (!p.unica || tiene.has(p.id))) { const l = por.get(p.tipo) ?? []; l.push(p); por.set(p.tipo, l); }
     return [...por].map(([t, l]) => {
       const n = l.filter((p) => tiene.has(p.id)).length, abierto = l.some((p) => r.equipo[hu] === p.id);
       return `<details class="grupo-rey"${abierto ? ' open' : ''}><summary><img src="${iconoPieza(l[l.length - 1].id)}" alt=""> <b>${AR2.nombreTipo(t)}</b> ${n}/${l.length} <span class="tenue">· ${esc(AR2.descTipo(t))}</span></summary><div class="piezas-rey">${l.sort((a, b) => a.rareza - b.rareza || a.nivel - b.nivel).map(boton).join('')}</div></details>`;
     }).join('');
   };
   return `<h3 class="tec-titulo">⚔ Arsenal del Rey · ${mias}/${total}</h3><p class="sub">Cada TIPO de arma golpea a su manera (estocada, abanico, guadaña, aplastar, disparo…) y cada armadura para un tipo de daño. Se forjan con recursos de la ciudad y materiales del Confín; las míticas, solo de los jefes de mar. Colores: ${AR2.RAREZAS_ARS.map((n, i) => `<b style="color:${AR2.COLOR_RAREZA_ARS[i]}">${n}</b>`).join(' · ')}.</p>
-    <div class="rama-t">Armas</div>${grupos('arma')}<div class="rama-t">Armaduras</div>${grupos('armadura')}`;
+    <div class="rama-t">Armas</div>${grupos('arma')}<div class="rama-t">Armas de fusión</div><p class="sub">Se funden con una ALEACIÓN de dos minerales, MADERA de una especie de árbol concreta (tala ese árbol: cada especie da la suya) y una pieza de un ANIMAL cazado (colmillo, pluma, escama o ala). Cada ingrediente cambia el arma: la madera ligera golpea más rápido, la pesada pega más, la flexible llega más lejos; los minerales y el animal le dan efectos. Tienes madera de ${Object.values(estado.equipo.maderas ?? {}).filter((n) => n > 0).length}/${AR.ESPECIES.length} especies.</p>${grupos('arma', true)}<div class="rama-t">Armaduras</div>${grupos('armadura')}`;
 }
 function darPremio(p: DR.Premio): string[] {
   const eco = estado.eco, c = estado.ciudad, cap = c ? E.capacidad(eco, c) : 1e9, out: string[] = [];

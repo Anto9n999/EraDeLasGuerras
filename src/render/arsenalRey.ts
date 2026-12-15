@@ -2,12 +2,14 @@
 import { lienzo } from './sprites';
 import { R, P } from './vehiculos';
 import * as AR from '../juego/arsenalRey';
+import { ESPECIES } from '../mundo/arboles';
+import { MINERALES } from '../juego/minerales';
 
 const cache = new Map<string, string>();
 export function iconoPieza(id: string): string {
   const v = cache.get(id);
   if (v) return v;
-  const p = AR.PIEZA_REY[id], M = AR.colorMat(p.material), { c, ctx } = lienzo(16, 16), col = M.color, luz = M.luz, O = '#1a120c', mango = '#5a3a20';
+  const p = AR.PIEZA_REY[id], M = AR.colorMat(p.material), { c, ctx } = lienzo(16, 16), col = M.color, luz = M.luz, O = '#1a120c', mango = p.madera != null ? ESPECIES[p.madera].tronco : '#5a3a20'; // v0.99.67: mango de la madera de fusión
   const diag = (x0: number, y0: number, n: number, cc: string) => { for (let i = 0; i < n; i++) P(ctx, cc, x0 + i, y0 - i); };
   switch (p.tipo) {
     case 'espada': diag(4, 11, 9, col); diag(5, 11, 8, luz); R(ctx, mango, 2, 12, 2, 2); R(ctx, col, 3, 10, 3, 1); R(ctx, col, 5, 12, 1, 3); break;
@@ -76,6 +78,7 @@ export function iconoPieza(id: string): string {
     }
   }
   if (p.rareza >= 4) { P(ctx, '#ffffff', 14, 14); P(ctx, AR.COLOR_RAREZA_ARS[p.rareza], 15, 14); P(ctx, AR.COLOR_RAREZA_ARS[p.rareza], 14, 15); } // destello
+  if (p.receta) { const m2 = MINERALES[p.receta.minerales[1][0]]?.color ?? '#fff'; R(ctx, O, 0, 0, 5, 5); R(ctx, col, 1, 1, 3, 3); P(ctx, m2, 2, 2); P(ctx, m2, 3, 1); P(ctx, m2, 1, 3); } // v0.99.67: sello de la aleación
   const url = c.toDataURL();
   cache.set(id, url);
   return url;

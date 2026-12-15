@@ -8,7 +8,7 @@ describe('v0.99.65 armería de guerra', () => {
     expect(AG.PIEZAS_GUERRA).toHaveLength(560);
     expect(AG.RESUMEN).toEqual({ armas: 360, armaduras: 200 });
     expect(new Set(AR.PIEZAS_REY.map((p) => p.id)).size).toBe(AR.PIEZAS_REY.length);
-    expect(AR.PIEZAS_REY.length).toBe(668);
+    expect(AR.PIEZAS_REY.length).toBe(668 + 240) // v0.99.67: + 240 de fusión;
   });
   it('para tenerlas todas hacen falta todos los recursos y los materiales del Confín', () => {
     const rec = new Set<string>(), mat = new Set<string>();
