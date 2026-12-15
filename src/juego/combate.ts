@@ -16,7 +16,7 @@ import { danoTorre, alcanceTorre, valorEra } from './mejorasEra';
 import type { Especie, Nido } from './bestias';
 
 export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' | 'raptor' | 'jefe' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo'
-  | 'espadachin' | 'ballestero' | 'ariete' | 'granadero' | 'anquilosaurio' | 'catapulta' | 'artilleria' | 'mecha' | 'jinete_wyvern' | 'ornitoptero' | 'coche_blindado' | 'submarino' | 'fortaleza' | 'mosquetero' | 'automata' | 'fusilero' | 'tanque' | 'dirigible' | 'dragon'
+  | 'espadachin' | 'ballestero' | 'ariete' | 'granadero' | 'anquilosaurio' | 'catapulta' | 'artilleria' | 'mecha' | 'jinete_wyvern' | 'ornitoptero' | 'coche_blindado' | 'submarino' | 'fortaleza' | 'mosquetero' | 'automata' | 'fusilero' | 'tanque' | 'dirigible' | 'dragon' | 'tanque_ligero' | 'tanque_pesado' | 'obus' | 'lanzallamas_vapor'
   | 'bruto' | 'chaman' | 'varano' | 'wyvern' | 'pirata' | 'dragon_ancestral' | 'kraken' | 'leviatan' | 'heroe_general' | 'heroe_domadora' | 'heroe_inventor'
   | 'trex' | 'estegosaurio' | 'braquiosaurio' | 'espinosaurio' | 'camaleon' | 'varano_gigante' | 'wyvern_cresta' | 'dragon_fuego' | 'dragon_hielo'
   | 'dragon_marino' | 'dragon_tormenta' | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera' | 'llama_llamas'
@@ -100,6 +100,11 @@ export const DEFU: Record<TipoU, DefU> = {
   // --- Era 5 · Éter ---
   ornitoptero: { nombre: 'Ornitóptero', desc: 'Máquina de alas batientes movida por éter: rápida y barata. Vuela.', vida: 90, ataque: 12, alcance: 1.4, vel: 8.5, cd: 0.9, coste: { hierro: 80, eter: 15, oro: 60 }, entreno: 14, era: 5, en: 'hangar', vuela: true, fuerte: ['chaman', 'fusilero', 'lanzador'] },
   coche_blindado: { nombre: 'Coche blindado', desc: 'Coraza de acero y ametralladora: muy rápido por tierra. Se construye en el Garaje de blindados.', vida: 320, ataque: 16, alcance: 4.5, vel: 6.5, cd: 0.8, coste: { hierro: 100, acero: 80, carbon: 40, eter: 10, oro: 120 }, entreno: 20, era: 5, en: 'garaje', distancia: true, fuerte: ['varano', 'jinete', 'raptor'] },
+  // v0.99.54: más modelos de máquinas de guerra, cada uno con sus prestaciones
+  obus: { nombre: 'Obús de asedio', desc: 'Cañón corto que dispara por encima de las murallas: el que más lejos llega, pero frágil y lento. Cuenta el triple al asaltar. Se construye en el Taller mecánico.', vida: 90, ataque: 42, alcance: 13, vel: 2.2, cd: 4.2, coste: { hierro: 180, carbon: 60, laton: 80, oro: 120 }, entreno: 26, era: 4, tec: 'fusiles', en: 'taller', distancia: true, asedio: 3 },
+  lanzallamas_vapor: { nombre: 'Carro lanzallamas', desc: 'Caldera sobre ruedas que escupe fuego a corta distancia: barre a la infantería y a las bestias. Se construye en el Taller mecánico.', vida: 300, ataque: 20, alcance: 2.6, vel: 3.4, cd: 0.9, coste: { hierro: 160, carbon: 80, laton: 60, oro: 90 }, entreno: 22, era: 4, tec: 'mecanica', en: 'taller', fuerte: ['raptor', 'saqueador', 'lancero', 'iguana', 'triceratops'] },
+  tanque_ligero: { nombre: 'Tanque ligero', desc: 'Orugas finas y un cañón pequeño: rapidísimo para flanquear, pero con poca coraza. Se construye en el Garaje de blindados.', vida: 260, ataque: 18, alcance: 5, vel: 6, cd: 1.2, coste: { hierro: 120, acero: 60, carbon: 40, oro: 140 }, entreno: 20, era: 5, en: 'garaje', distancia: true, fuerte: ['jinete', 'caballeria_raptor', 'varano', 'ornitoptero'] },
+  tanque_pesado: { nombre: 'Tanque pesado de latón', desc: 'Una fortaleza con orugas y dos cañones: lentísimo, pero casi nada lo para. Cuenta el doble al asaltar. Se construye en el Garaje de blindados.', vida: 900, ataque: 38, alcance: 6, vel: 2.2, cd: 2.6, coste: { hierro: 300, acero: 250, laton: 120, eter: 30, oro: 400 }, entreno: 38, era: 5, en: 'garaje', distancia: true, asedio: 2, fuerte: ['jefe', 'bruto', 'tanque', 'mecha', 'trex'] },
   submarino: { nombre: 'Submarino', desc: 'Navega bajo el agua junto a tu barco y lanza torpedos a los piratas. Se construye en el Puerto y va siempre a bordo.', vida: 260, ataque: 22, alcance: 6, vel: 4, cd: 2, coste: { hierro: 300, laton: 100, eter: 20 }, entreno: 24, era: 5, en: 'puerto', distancia: true },
   fortaleza: { nombre: 'Fortaleza voladora', desc: 'Un castillo de hierro que flota con éter: bombardea todo y cuenta el triple al asaltar. La unidad más grande del mundo.', vida: 1200, ataque: 40, alcance: 5, vel: 3.2, cd: 2.4, coste: { hierro: 500, acero: 400, laton: 300, eter: 150, oro: 1500 }, entreno: 50, era: 5, en: 'hangar', distancia: true, vuela: true, asedio: 3, fuerte: ['wyvern', 'tanque', 'jefe'] },
   dirigible: { nombre: 'Dirigible de guerra', desc: 'Bombardea desde el cielo: vuela sobre acantilados, ríos y mares.', vida: 380, ataque: 34, alcance: 6, vel: 4.6, cd: 2.2, coste: { hierro: 200, acero: 150, oro: 600 }, entreno: 32, era: 5, en: 'hangar', distancia: true, vuela: true, fuerte: ['wyvern', 'jefe', 'tanque'] },
@@ -159,7 +164,7 @@ export const DEFU: Record<TipoU, DefU> = {
   ...AS2.TROPAS_NUEVAS, // v0.99.21
   ...LE2.GUARDIANES, // v0.99.27
 };
-export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'arquero', 'lagarto_explorador', 'jinete', 'caballeria_raptor', 'triceratops_carga', 'ingeniero', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon', ...AS2.ORDEN_NUEVAS];
+export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'arquero', 'lagarto_explorador', 'jinete', 'caballeria_raptor', 'triceratops_carga', 'ingeniero', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', ...AS2.ORDEN_NUEVAS];
 /** Enemigos posibles en una horda según la era del jugador (se van sumando). */
 export function tiposHorda(era: number): TipoU[] {
   return (['saqueador', 'lanzador', 'raptor', 'bruto', 'chaman', 'varano', 'wyvern'] as TipoU[]).filter((t) => (DEFU[t].era ?? 1) <= era);
@@ -271,7 +276,7 @@ export interface Batalla { inicio: number; x: number; y: number; vencidos: Recor
 export interface Informe { inicio: number; fin: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; ascensos: number; moralMin: number; resultado: 'victoria' | 'derrota' | 'tablas' }
 
 /** v0.42: máquinas que los ingenieros pueden reparar, y cuánto por segundo. */
-export const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'ariete', 'catapulta', 'artilleria', 'mecha', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza']);
+export const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'ariete', 'catapulta', 'artilleria', 'mecha', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado']);
 export const REPARA_POR_S = 10;
 /** Tropas de bestia que solo se entrenan con un Criadero de reptiles terminado. */
 export const NECESITA_CRIADERO = new Set<TipoU>(['jinete', 'anquilosaurio', 'jinete_wyvern', 'caballeria_raptor', 'triceratops_carga']);

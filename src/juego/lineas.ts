@@ -5,6 +5,7 @@
 // rinde como si estuviera bien conectado, aunque la calle esté atascada. Lógica pura.
 import type { Economia, Edificio } from './economia';
 import { clave, deClave, viajeros, BONO_CONECTADO } from './caminos';
+import { elegido, factorViajes, type Elegidos } from './modelos';
 
 /** El vehículo de cada era (aspecto) y lo que cambia de verdad: plazas y velocidad (casillas/s). */
 export const VEHICULOS = [
@@ -34,9 +35,11 @@ export function lineasDe(e: Economia): number[][] {
   return (e.lineas ??= []);
 }
 /** Plazas de una línea. */
-export const capacidadLinea = (era: number, paradas: number) => numVehiculos(paradas) * vehiculoDe(era).plazas * ROTACION;
+export const capacidadLinea = (era: number, paradas: number, el?: Elegidos) => { const m = elegido('linea', era, el); return Math.round(numVehiculos(paradas) * m.plazas * ROTACION * factorViajes(m, era)); };
+/** v0.99.54: oro por minuto que cuestan los vehículos de todas las líneas (según el modelo elegido). */
+export const mantenimiento = (e: Economia) => { const m = elegido('linea', e.era ?? 1, e.modelos); return lineasDe(e).reduce((a, l) => a + numVehiculos(l.length) * m.mant, 0); };
 /** Plazas de todas las líneas. */
-export const capacidad = (e: Economia) => lineasDe(e).reduce((a, l) => a + capacidadLinea(e.era ?? 1, l.length), 0);
+export const capacidad = (e: Economia) => lineasDe(e).reduce((a, l) => a + capacidadLinea(e.era ?? 1, l.length, e.modelos), 0);
 
 /** Recorrido por los caminos de parada en parada y vuelta a la primera; null si algún tramo no está unido por camino. */
 export function recorrido(caminos: ReadonlySet<number>, paradas: readonly number[]): number[] | null {
@@ -77,7 +80,7 @@ export function servicio(e: Economia, caminos: ReadonlySet<number>, castillo: { 
   ls.forEach((p, i) => { if (!est[i].motivo && cerca(p, castillo.x, castillo.y)) est[i].activa = true; });
   for (let cambio = true; cambio;) { cambio = false; ls.forEach((p, i) => { if (!est[i].activa && !est[i].motivo && ls.some((q, j) => est[j].activa && enlazan(p, q))) { est[i].activa = true; cambio = true; } }); }
   est.forEach((x) => { if (!x.activa && !x.motivo) x.motivo = 'no pasa cerca del castillo ni enlaza con otra línea que lo haga'; });
-  const activas = ls.filter((_, i) => est[i].activa), cap = activas.reduce((a, l) => a + capacidadLinea(e.era ?? 1, l.length), 0);
+  const activas = ls.filter((_, i) => est[i].activa), cap = activas.reduce((a, l) => a + capacidadLinea(e.era ?? 1, l.length, e.modelos), 0);
   const nada = (motivo: string): Servicio => ({ activa: false, motivo, viajeros: viajes, total: 0, capacidad: cap, lineas: est });
   if (!ls.some((l) => l.length)) return nada('Pon al menos 2 paradas en los caminos.');
   if (!activas.length) return nada(ls.length === 1 && est[0].motivo?.startsWith('no pasa') ? 'Pon una parada cerca del castillo: la gente va y viene de allí.' : ls.length === 1 && est[0].motivo?.startsWith('sus') ? 'Las paradas no están unidas por camino.' : 'Ninguna línea funciona: ' + est.map((x, i) => `línea ${i + 1} ${x.motivo}`).join('; ') + '.');

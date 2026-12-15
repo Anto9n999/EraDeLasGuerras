@@ -47,6 +47,7 @@ import * as D from './juego/diplomacia';
 import * as K from './juego/caminos';
 import * as MU from './juego/muros';
 import * as LN from './juego/lineas';
+import * as MO from './juego/modelos';
 import * as DI from './juego/distritos';
 import * as CF from './juego/confort';
 import * as COL from './juego/colonias';
@@ -1690,6 +1691,14 @@ let servicioLinea: LN.Servicio | null = null;
 /** v0.76: línea en la que se ponen las paradas. */
 let lineaSel = 0;
 const hayCalzada = (x: number, y: number) => (estado.eco.calzadas ?? []).includes(K.clave(x, y));
+/** v0.99.54: botones para elegir el modelo de transporte de una clase (modelos.ts). */
+function botonesModelo(clase: MO.Clase) {
+  const era = E.eraDe(estado.eco), act = MO.elegido(clase, era, estado.eco.modelos);
+  return (MO.disponibles(clase, era) as (MO.ModeloLinea | MO.ModeloMercante)[]).map((m) => {
+    const datos = 'plazas' in m ? `${m.plazas} plazas · velocidad ${m.vel} · ${m.mant} oro/min por vehículo` : `llega cada ${m.cada} s · carga ×${m.carga} · ${Math.round((m.carga * 180 / m.cada) * 100)} % del oro del clásico`;
+    return `<button class="bt mini${m.id === act.id ? ' activo' : ''}" data-modelo="${clase}:${m.id}" title="${esc(`${m.nombre}: ${m.desc} (${datos})`)}">${m.nombre}</button>`;
+  }).join('');
+}
 function barraTrazo() {
   const b = $('barra-trazo');
   b.hidden = !pintandoCamino;
@@ -1697,12 +1706,14 @@ function barraTrazo() {
   if (!pintandoCamino) return;
   const era = E.eraDe(estado.eco), cs = (c: E.Coste) => textoRec(c);
   const r = K.resumen(analisisVial, estado.eco.edificios), trafico = ` · 🚦 ${r.atascos ? `<b class="neg">${r.atascos} tramos atascados</b>` : 'sin atascos'} · frenados ${r.frenados} · aislados ${r.aislados} · rendimiento ${Math.round(r.media * 100)} %`;
-  const vh = LN.vehiculoDe(era), ls = LN.lineasDe(estado.eco), sl = servicioLinea;
+  const vh = MO.elegido('linea', era, estado.eco.modelos), ls = LN.lineasDe(estado.eco), sl = servicioLinea;
   lineaSel = Math.min(lineaSel, Math.max(0, ls.length - 1));
   const np = ls[lineaSel]?.length ?? 0, el = sl?.lineas[lineaSel];
   const botones = ls.map((l, i) => `<button class="bt mini${i === lineaSel ? ' activo' : ''}" data-linea="${i}" style="border-color:${LN.COLORES_LINEA[i]}"><i style="display:inline-block;width:9px;height:9px;background:${LN.COLORES_LINEA[i]};margin-right:3px"></i>${i + 1}</button>`).join('')
     + (ls.length < LN.MAX_LINEAS && (!ls.length || ls[ls.length - 1].length) ? '<button class="bt mini" data-linea="nueva">＋ Nueva línea</button>' : '');
-  const linea = `${botones}<br>Línea ${lineaSel + 1}: ${np} paradas · ${LN.numVehiculos(np)} × ${vh.nombre} (${vh.plazas} plazas)${el ? (el.activa ? ' · funciona' : ` · <b class="neg">${el.motivo}</b>`) : ''} · Todas: ${sl?.activa ? `<b>${sl.total}</b> viajeros de ${sl.capacidad} posibles · ${sl.viajeros.size} edificios servidos` : `<b class="neg">${sl?.motivo ?? 'sin paradas'}</b>`}`;
+  const mant = LN.mantenimiento(estado.eco);
+  const modelos = `<br>🚌 Modelo: ${botonesModelo('linea')}${mant ? ` · cuestan ${Math.round(mant * 10) / 10} oro/min` : ''}`;
+  const linea = `${botones}${modelos}<br>Línea ${lineaSel + 1}: ${np} paradas · ${LN.numVehiculos(np)} × ${vh.nombre} (${vh.plazas} plazas)${el ? (el.activa ? ' · funciona' : ` · <b class="neg">${el.motivo}</b>`) : ''} · Todas: ${sl?.activa ? `<b>${sl.total}</b> viajeros de ${sl.capacidad} posibles · ${sl.viajeros.size} edificios servidos` : `<b class="neg">${sl?.motivo ?? 'sin paradas'}</b>`}`;
   const ds = estado.eco.distritos ?? [];
   distritoSel = Math.min(distritoSel, Math.max(0, ds.length - 1));
   const dsel = ds[distritoSel];
@@ -3273,7 +3284,7 @@ function dibujarLinea() {
     const de = ls.map((l, i) => (l.includes(k) ? i : -1)).filter((i) => i >= 0);
     de.forEach((i, n) => R(px + (8 + n * 2.7) * q, py - 12 * q, 2.5 * q, 3 * q, LN.COLORES_LINEA[i]));
   } void li; });
-  const q = q0, vel = LN.vehiculoDe(E.eraDe(estado.eco)).vel, t = (performance.now() / 1000) * vel;
+  const q = q0, md = MO.elegido('linea', E.eraDe(estado.eco), estado.eco.modelos), vel = md.vel, t = (performance.now() / 1000) * vel;
   ls.forEach((ps, li) => {
     const ruta = sv?.lineas[li]?.ruta, n = LN.numVehiculos(ps.length);
     if (!ruta?.length || !n) return;
@@ -3285,7 +3296,7 @@ function dibujarLinea() {
       if (cx < -2 * s || cy < -2 * s || cx > cam.W + 2 * s || cy > cam.H + 2 * s) continue;
       let dir = bx - ax;
       if (!dir) for (let m = 1; m < L && !dir; m++) { const [x1] = K.deClave(ruta[(j + m) % L]), [x0] = K.deClave(ruta[(j + m - 1 + L) % L]); dir = x1 - x0; }
-      dibujarVehiculo(cx, cy + 6 * q, q * ESCALA_VEHICULO, ie, dir < 0, i + 1 + li * 10, LN.COLORES_LINEA[li]); // v0.75: a escala de las personas y los edificios
+      dibujarVehiculo(cx, cy + 6 * q, q * ESCALA_VEHICULO, md.dib, dir < 0, i + 1 + li * 10, LN.COLORES_LINEA[li]); // v0.75: a escala de las personas y los edificios
     }
   });
 }
@@ -3569,6 +3580,7 @@ function dibujarVehiculo(cx: number, by: number, q: number, ie: number, izq: boo
   R(1, -19, 1, 6, '#3a2a1a'); R(2, -19, 4, 3, color); // v0.76: banderín con el color de su línea
   const paso = Math.floor(performance.now() / 180 + id) % 2;
   const ruedas = (xs: number[]) => { for (const x of xs) { R(x, -3, 3, 3, '#2a1a10'); R(x + 1, -2, 1, 1, '#8a8072'); } };
+  if (ie >= 5) { dibujarVehiculoModelo(R, ruedas, paso, ie, ox, by, q, izq, id); return; } // v0.99.54: otros modelos
   if (ie === 0) { // carreta tirada por un lagarto
     R(15, -5, 7, 3, '#5a9a3a'); R(21, -6, 3, 3, '#6fb04a'); R(23, -6, 1, 1, '#1a1a10'); R(12, -4, 3, 1, '#4a8a2a');
     R(16 + paso, -2, 1, 2, '#3a6a2a'); R(20 - paso, -2, 1, 2, '#3a6a2a'); R(16, -6, 5, 1, '#8ac860');
@@ -3587,6 +3599,42 @@ function dibujarVehiculo(cx: number, by: number, q: number, ie: number, izq: boo
     if (ie === 4) { R(largo - 1, -9, 2, 3, '#5fc8f0'); R(4, -7, 3, 3, '#7a5418'); R(5, -6, 1, 1, '#f2d250'); } // farol de éter y engranaje
     ruedas(ie === 2 ? [2, 16] : [2, 9, 19]);
     humo(ox + (izq ? 24 - largo + 3.5 : largo - 3.5) * q, by - 19 * q, q * 16 / TS, id * 7 + 1, '#f4f1ea');
+  }
+}
+
+/** v0.99.54: los modelos alternativos de cada era (modelos.ts, dib 5-9). */
+function dibujarVehiculoModelo(R: (dx: number, dy: number, w: number, h: number, c: string) => void, ruedas: (xs: number[]) => void, paso: number, ie: number, ox: number, by: number, q: number, izq: boolean, id: number) {
+  const lagarto = (x: number) => { R(x, -5, 7, 3, '#5a9a3a'); R(x + 6, -6, 3, 3, '#6fb04a'); R(x + 8, -6, 1, 1, '#1a1a10'); R(x + 1 + paso, -2, 1, 2, '#3a6a2a'); R(x + 5 - paso, -2, 1, 2, '#3a6a2a'); R(x + 1, -6, 5, 1, '#8ac860'); };
+  const caballo = (x: number) => { R(x, -7, 5, 4, '#a8643a'); R(x + 4, -10, 2, 4, '#a8643a'); R(x + 5, -10, 2, 2, '#8a4a28'); R(x + 3, -10, 1, 3, '#2a1a10'); R(x + 1 + paso, -3, 1, 3, '#5a3418'); R(x + 4 - paso, -3, 1, 3, '#5a3418'); };
+  if (ie === 5) { // carro largo: dos lagartos y un toldo de lona
+    lagarto(17); lagarto(10); R(9, -4, 2, 1, '#4a8a2a');
+    R(-6, -8, 16, 5, '#7a4a28'); R(-6, -8, 16, 1, '#a87040'); R(-5, -15, 14, 7, '#e8dcb8'); R(-5, -15, 14, 1, '#c8b890');
+    for (const x of [-2, 2, 6]) R(x, -15, 1, 7, '#c8b890');
+    ruedas([-4, 1, 6]);
+  } else if (ie === 6) { // diligencia de postas: pequeña, dos caballos al galope
+    caballo(18); caballo(12); R(10, -6, 2, 1, '#2a1a10');
+    R(0, -12, 10, 9, '#2a4a8a'); R(0, -13, 10, 1, '#20180f'); R(2, -10, 3, 3, '#f0d890'); R(0, -5, 10, 1, '#d8b040');
+    R(1, -15, 6, 2, '#8a5a30'); R(2, -16, 3, 1, '#c8502a'); // fardos de correo
+    ruedas([0, 7]);
+  } else if (ie === 7) { // ómnibus de dos pisos con escalera y viajeros arriba
+    R(0, -12, 24, 9, '#2a6a8a'); R(0, -12, 24, 2, '#e8dcc0'); R(0, -20, 22, 8, '#2a6a8a'); R(0, -21, 22, 1, '#20180f');
+    for (let x = 2; x < 20; x += 4) { R(x, -10, 3, 2, '#f0e0a0'); R(x, -18, 3, 2, '#f0e0a0'); }
+    for (const x of [3, 9, 15]) { R(x, -23, 2, 2, '#e0b080'); R(x, -24, 2, 1, '#5a3a1e'); }
+    R(0, -21, 22, 1, '#d8b040'); R(-1, -20, 1, 17, '#5a4a30'); R(0, -5, 24, 1, '#d8b040');
+    R(21, -19, 3, 6, '#2a2c32'); ruedas([2, 18]);
+    humo(ox + (izq ? 24 - 22.5 : 22.5) * q, by - 19 * q, q * 16 / TS, id * 7 + 1, '#f4f1ea');
+  } else if (ie === 8) { // autobús de carbón: morro redondo y radiador
+    R(0, -12, 20, 9, '#c8382a'); R(19, -9, 4, 6, '#c8382a'); R(22, -8, 2, 4, '#5a5e6a'); R(23, -9, 1, 1, '#ffe08a');
+    R(0, -13, 19, 1, '#20180f'); R(0, -12, 20, 2, '#e8dcc0'); for (let x = 2; x < 17; x += 4) R(x, -10, 3, 2, '#f0e0a0');
+    R(0, -5, 23, 1, '#2a2c32'); R(1, -16, 3, 4, '#2a2c32'); ruedas([2, 16]);
+    humo(ox + (izq ? 24 - 2.5 : 2.5) * q, by - 16 * q, q * 16 / TS, id * 7 + 1, '#9a9690');
+  } else { // aerobús de éter: flota con globo y hélice
+    const f = Math.sin(performance.now() / 400 + id) > 0 ? 1 : 0, y = -6 - f;
+    ctx.globalAlpha = 0.35; R(2, -2, 20, 1, '#5fc8f0'); ctx.globalAlpha = 1;
+    R(-1, y - 18, 26, 6, '#d8b040'); R(0, y - 19, 24, 1, '#f2d250'); R(0, y - 13, 24, 1, '#8a6a20'); // globo
+    for (const x of [3, 20]) R(x, y - 12, 1, 3, '#5a4a30');
+    R(1, y - 9, 22, 7, '#8a5a2a'); R(1, y - 9, 22, 1, '#c87a3a'); for (let x = 3; x < 20; x += 4) R(x, y - 7, 3, 2, '#5fc8f0');
+    R(23, y - 7, 1, 3, '#20180f'); R(24, y - 8 + paso * 2, 1, 3, '#c8c0b0'); R(-1, y - 6, 2, 2, '#5fc8f0');
   }
 }
 
@@ -4625,9 +4673,9 @@ function actualizarCaravanas(dt: number) {
   if (!estado.ciudad) return;
   TR.despachar(estado.transporte, dt, destinoCaravana, TR.CADA_CARAVANA, velCaravanas());
   // v0.51: barcos mercantes al puerto y trenes de mercancías a la estación
-  for (const l of MC.actualizarMercantes(estado.eco.edificios, dt, M.tipoEn, (id) => estado.transporte.envios.some((v) => v.ed === id), E.eraDe(estado.eco))) {
+  for (const l of MC.actualizarMercantes(estado.eco.edificios, dt, M.tipoEn, (id) => estado.transporte.envios.some((v) => v.ed === id), E.eraDe(estado.eco), estado.eco.modelos)) {
     const v = TR.enviar(estado.transporte, l.medio === 'barco' ? 'un barco mercante' : 'un tren de mercancías', l.desde, l.hasta, { oro: l.oro }, l.medio === 'barco' ? 4 : 9);
-    v.medio = l.medio; v.ed = l.ed.id;
+    v.medio = l.medio; v.ed = l.ed.id; v.dib = l.dib;
   }
   const cap = E.capacidad(estado.eco, estado.ciudad);
   for (const v of TR.avanzar(estado.transporte, dt)) {
@@ -4649,25 +4697,65 @@ function dibujarEnvio(v: TR.Envio) {
   const k = Math.max(1, cam.s / TS) * 0.9, izq = v.hasta.x < v.desde.x, pasoA = Math.floor(performance.now() / 200 + v.id) % 2;
   const R2 = (c: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + (izq ? -x - w : x) * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); };
   if (!v.medio && TC.tiene(estado.eco, 'dirigibles')) { dibujarDirigible(sx, sy, Math.max(1, cam.s / TS) * 0.75, izq, v.id, E.eraDe(estado.eco) >= 5); return; } // v0.79
-  if (v.medio === 'barco') { // v0.51: barco mercante
-    const ola = Math.sin(performance.now() / 300 + v.id) > 0 ? 1 : 0;
-    R2('rgba(255,255,255,0.5)', -12, -1, 24, 1);
-    R2('#20180f', -11, -6 + ola, 22, 6); R2('#8a5a2a', -10, -5 + ola, 20, 4); R2('#c8901c', -10, -5 + ola, 20, 1); // casco
-    R2('#20180f', -1, -22 + ola, 2, 17); R2('#20180f', -8, -20 + ola, 14, 12); R2('#f4efe0', -7, -19 + ola, 12, 10); R2('#d8432e', -7, -15 + ola, 12, 2); // mástil y vela
-    R2('#f2c230', 4, -9 + ola, 4, 3); return;
-  }
-  if (v.medio === 'tren') { // v0.51: tren de mercancías
-    R2('#20180f', -18, -2, 36, 2); // vía
-    R2('#20180f', 4, -12, 14, 10); R2('#3a3a42', 5, -11, 12, 8); R2('#20180f', 13, -17, 4, 6); R2('#6a727e', 14, -16, 2, 5); R2('#ffe08a', 16, -9, 2, 2); // locomotora
-    R2('#eef2f4', 12, -21, 5, 3); R2('#20180f', -16, -10, 18, 8); R2('#8a5a2a', -15, -9, 16, 6); R2('#f2c230', -12, -11, 9, 2); // vagón con oro
-    for (const x of [-13, -3, 6, 14]) R2('#20180f', x, -3, 3, 3);
-    return;
-  }
+  if (v.medio === 'barco') { dibujarBarcoMercante(R2, v.dib ?? 0, v.id); return; } // v0.51 / v0.99.54: un dibujo por modelo
+  if (v.medio === 'tren') { dibujarTrenMercante(R2, v.dib ?? 0, v.id); return; }
   ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(sx, sy, 8 * k, 2 * k, 0, 0, Math.PI * 2); ctx.fill();
   R2('#20180f', -8, -12, 15, 8); R2('#c8a060', -7, -11, 13, 6); // cuerpo del saurio de carga
   R2('#20180f', 6, -16, 5, 6); R2('#c8a060', 7, -15, 3, 4); R2('#20180f', 9, -14, 1, 1); // cabeza
   R2('#20180f', -6, -5, 2, 5 - pasoA); R2('#20180f', 3, -5, 2, 4 + pasoA); // patas
   R2('#20180f', -7, -19, 12, 8); R2('#8a5a2a', -6, -18, 5, 6); R2('#b8322e', -1, -18, 5, 6); R2('#f2c230', -5, -16, 3, 1); // fardos
+}
+type R2 = (c: string, x: number, y: number, w: number, h: number) => void;
+/** v0.99.54: barcos mercantes por modelo: coca, carabela, galeón, vapor de ruedas, carguero de hélice y nave de éter. */
+function dibujarBarcoMercante(R2: R2, dib: number, id: number) {
+  const t = performance.now(), ola = Math.sin(t / 300 + id) > 0 ? 1 : 0;
+  const casco = (x: number, w: number, c: string, borde = '#c8901c') => { R2('rgba(255,255,255,0.5)', x - 1, -1, w + 2, 1); R2('#20180f', x, -6 + ola, w, 6); R2(c, x + 1, -5 + ola, w - 2, 4); R2(borde, x + 1, -5 + ola, w - 2, 1); };
+  const vela = (x: number, alto: number, w: number, c = '#f4efe0', franja = '#d8432e') => { R2('#20180f', x, -6 - alto + ola, 1, alto); R2('#20180f', x - w / 2 - 1, -4 - alto + ola, w + 2, alto - 5); R2(c, x - w / 2, -3 - alto + ola, w, alto - 7); R2(franja, x - w / 2, -alto + 1 + ola, w, 2); };
+  if (dib === 1) { casco(-10, 20, '#a8743a'); vela(-4, 16, 8); vela(4, 19, 10, '#f4efe0', '#3a8ad8'); return; } // carabela
+  if (dib === 2) { // galeón: tres palos y castillo de popa
+    casco(-16, 32, '#6a3a1a'); R2('#20180f', -16, -10 + ola, 9, 5); R2('#8a5a2a', -15, -9 + ola, 7, 3); R2('#f2c230', -13, -8 + ola, 1, 1); R2('#f2c230', -10, -8 + ola, 1, 1);
+    vela(-6, 20, 10); vela(3, 24, 12); vela(11, 17, 8); R2('#d8432e', 3, -32 + ola, 4, 2); return;
+  }
+  if (dib === 3) { // vapor de ruedas
+    casco(-14, 28, '#3a3a42', '#e8dcc0'); R2('#20180f', -8, -12 + ola, 16, 7); R2('#e8dcc0', -7, -11 + ola, 14, 5); for (const x of [-5, -1, 3]) R2('#5fa8d8', x, -10 + ola, 2, 2);
+    R2('#20180f', 1, -22 + ola, 4, 10); R2('#c8382a', 2, -21 + ola, 2, 3); R2('#20180f', -4, -11 + ola, 9, 9); R2('#8a5a2a', -3, -10 + ola, 7, 7);
+    const g = Math.floor(t / 150) % 2; R2('#20180f', -1 + g, -10 + ola, 1, 7); R2('#20180f', -3, -7 + ola - g, 7, 1); // rueda de paletas
+    R2('rgba(240,240,240,0.7)', 2, -26 + ola, 3, 3); return;
+  }
+  if (dib === 4) { // carguero de hélice con cajas
+    casco(-18, 36, '#2a3a4a', '#c8382a'); R2('#20180f', 10, -16 + ola, 8, 10); R2('#e8dcc0', 11, -15 + ola, 6, 8); R2('#5fa8d8', 12, -13 + ola, 4, 2);
+    R2('#20180f', 13, -22 + ola, 3, 6); R2('#c8382a', 13, -21 + ola, 3, 2);
+    [['#c8502a', -15], ['#3a8ad8', -9], ['#4aae4a', -3], ['#f2c230', 3]].forEach(([c, x]) => { R2('#20180f', +x, -11 + ola, 6, 5); R2(c as string, +x + 1, -10 + ola, 4, 3); });
+    R2('rgba(240,240,240,0.7)', 13, -26 + ola, 3, 3); return;
+  }
+  if (dib === 5) { // nave de éter: planea sobre el agua
+    const f = Math.sin(t / 400 + id) > 0 ? 1 : 0;
+    R2('rgba(95,200,240,0.35)', -12, -1, 24, 1); R2('#20180f', -12, -10 - f, 24, 6); R2('#b8862c', -11, -9 - f, 22, 4); R2('#d8b040', -11, -9 - f, 22, 1);
+    R2('#5fc8f0', -8, -6 - f, 3, 2); R2('#5fc8f0', 5, -6 - f, 3, 2); R2('#20180f', -1, -24 - f, 2, 14); R2('#20180f', -9, -22 - f, 16, 9); R2('#5fc8f0', -8, -21 - f, 14, 7); R2('#c8f0ff', -8, -21 - f, 14, 1);
+    R2('#20180f', 11, -12 - f, 4, 2); return;
+  }
+  casco(-11, 22, '#8a5a2a'); vela(0, 18, 12); R2('#f2c230', 4, -9 + ola, 4, 3); // coca
+}
+/** v0.99.54: trenes de mercancías por modelo: de vapor, expreso, pesado de doble locomotora y de éter. */
+function dibujarTrenMercante(R2: R2, dib: number, id: number) {
+  const loco = (x: number, c = '#3a3a42', luz = '#ffe08a', chim = '#6a727e') => { R2('#20180f', x, -12, 14, 10); R2(c, x + 1, -11, 12, 8); R2('#20180f', x + 9, -17, 4, 6); R2(chim, x + 10, -16, 2, 5); R2(luz, x + 12, -9, 2, 2); R2('#20180f', x + 1, -15, 6, 4); R2('#f0e0a0', x + 2, -14, 3, 2); };
+  const vagon = (x: number, w: number, c: string, carga?: string) => { R2('#20180f', x, -10, w, 8); R2(c, x + 1, -9, w - 2, 6); if (carga) R2(carga, x + 3, -11, w - 6, 2); };
+  const ruedas = (xs: number[]) => { for (const x of xs) R2('#20180f', x, -3, 3, 3); };
+  if (dib === 1) { // expreso: aerodinámico con dos coches
+    R2('#20180f', -24, -2, 46, 2); R2('#20180f', 6, -12, 16, 10); R2('#2a5a8a', 7, -11, 14, 8); R2('#d8b040', 7, -7, 14, 1); R2('#20180f', 20, -6, 3, 4); R2('#ffe08a', 19, -10, 2, 2);
+    R2('#20180f', 12, -15, 3, 3); for (const x of [-22, -8]) { vagon(x, 13, '#2a5a8a'); for (let k = 2; k < 11; k += 3) R2('#f0e0a0', x + k, -8, 2, 2); }
+    ruedas([-20, -12, -6, 1, 9, 16]); R2('#eef2f4', 12, -19, 4, 3); return;
+  }
+  if (dib === 2) { // pesado: dos locomotoras y tres vagones de carga
+    R2('#20180f', -30, -2, 60, 2); loco(15); loco(1); vagon(-13, 13, '#5a3a1e', '#20180f'); vagon(-27, 13, '#8a5a2a', '#f2c230');
+    ruedas([-25, -17, -11, -3, 3, 11, 17, 25]); R2('#eef2f4', 24, -21, 5, 3); R2('#eef2f4', 10, -21, 5, 3); return;
+  }
+  if (dib === 3) { // de éter: latón y faroles azules
+    R2('#20180f', -18, -2, 36, 2); loco(4, '#b8862c', '#5fc8f0', '#5fc8f0'); R2('#5fc8f0', 6, -7, 6, 1);
+    vagon(-16, 18, '#7a5418', '#5fc8f0'); R2('#c8f0ff', -12, -11, 4, 1); ruedas([-13, -3, 6, 14]); return;
+  }
+  R2('#20180f', -18, -2, 36, 2); loco(4); R2('#eef2f4', 12, -21, 5, 3); vagon(-16, 18, '#8a5a2a', '#f2c230'); ruedas([-13, -3, 6, 14]); // de vapor
+  void id;
 }
 /** v0.45: avanza la mejora del castillo (solo con los materiales llevados y obreros trabajando en ella). */
 function avanzarCastillo(dt: number) {
@@ -5067,7 +5155,7 @@ function pintarPanel() {
     const d = E.DEF[b.tipo];
     const prod = E.produccionEd(b, E.eraDe(eco)) * ef;
     const sigCoste = b.nivel < E.nivelMax(b.tipo, E.eraDe(eco)) ? E.costeMejora(b.tipo, b.nivel) : null;
-    firma = `${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}-${b.tipo === 'casa' ? CF.categoria(b) + ':' + CF.objetivo(eco, b) : ''}-${b.tipo === 'colonia' ? firmaColonia(b.id) : ''}-${b.tipo === 'cuartel' ? firmaExp() : ''}`;
+    firma = `${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}-${b.tipo === 'casa' ? CF.categoria(b) + ':' + CF.objetivo(eco, b) : ''}-${b.tipo === 'colonia' ? firmaColonia(b.id) : ''}-${b.tipo === 'cuartel' ? firmaExp() : ''}-${JSON.stringify(eco.modelos ?? {})}`;
     let cuerpo = '';
     if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado">${textoObra(b.id, b.falta)}</div>${botonesPrioridad(b.prioridad)}`;
     else {
@@ -5101,6 +5189,7 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'taller') cuerpo += panelCuartel('taller');
     if (b.obra <= 0 && b.tipo === 'garaje') cuerpo += panelCuartel('garaje');
     if (b.obra <= 0 && b.tipo === 'puerto' && E.eraDe(estado.eco) >= 2) cuerpo += panelCuartel('puerto'); // v0.99.21: tropas de mar desde la era 2
+    if (b.obra <= 0 && (b.tipo === 'estacion' || b.tipo === 'puerto')) { const cl = b.tipo === 'puerto' ? 'barco' : 'tren', m = MO.elegido(cl, E.eraDe(eco), eco.modelos), oro = Math.round(MC.oroLlegada(cl, b.nivel) * ME.valorEra(b.tipo, E.eraDe(eco)) * m.carga); cuerpo += `<p class="sub">${cl === 'barco' ? '⛵ Barco mercante' : '🚂 Tren de mercancías'}: <b>${m.nombre}</b> — ${m.desc} Trae ${oro} oro cada ${m.cada} s.</p><div class="dato">${botonesModelo(cl)}</div>`; } // v0.99.54: modelos
     if (b.obra <= 0 && b.tipo === 'estacion') cuerpo += panelEstacion(b);
     if (b.obra <= 0 && b.tipo === 'biblioteca') cuerpo += panelBiblioteca() + panelTecnologia() + panelReliquias();
     if (b.obra <= 0 && b.tipo === 'casa') { // v0.71: categoría y necesidades (Kingdoms Reborn)
@@ -5123,6 +5212,15 @@ function pintarPanel() {
   firmaPanel = firma;
   p.innerHTML = `<button class="cerrar" data-acc="cerrar">✕</button>${html}`;
 }
+document.addEventListener('click', (e) => { // v0.99.54: elegir modelo de transporte
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-modelo]');
+  if (!b) return;
+  const [cl, id] = b.dataset.modelo!.split(':') as [MO.Clase, string];
+  (estado.eco.modelos ??= {})[cl] = id;
+  const m = MO.elegido(cl, E.eraDe(estado.eco), estado.eco.modelos);
+  avisar(`Ahora usarás: ${m.nombre}. ${m.desc}`, 'bien'); A.sonar('menu-abrir');
+  firmaPanel = ''; firmaVial = ''; const bt = $('barra-trazo'); bt.dataset.f = ''; barraTrazo(); guardar();
+});
 $('panel-ed').addEventListener('click', (e) => {
   const el = (e.target as HTMLElement).closest<HTMLElement>('[data-acc]');
   if (!el) return;
@@ -5316,6 +5414,7 @@ function actualizar(dt: number) {
     vidaSocial(dt);
     if (!$('dlg-mochila').hidden) pintarMochila();
     if (estado.ciudad) {
+      if (servicioLinea?.activa) estado.eco.rec.oro = Math.max(0, estado.eco.rec.oro - (LN.mantenimiento(estado.eco) * dt) / 60); // v0.99.54: lo que cuestan los vehículos
       // v0.45: el comercio y los tributos se juntan en su origen y llegan en caravana (ver actualizarCaravanas)
       const nv = E.tierCastillo(estado.ciudad.nivel);
       for (const d of IM.IMPERIOS) { const o = IM.ingresoDe(d, estado.imperios[d.id], nv); if (o > 0) TR.acumular(estado.transporte, 'comercio:' + d.id, d.nombre, IM.capital(d), { oro: (o * dt) / 60 }); }
@@ -6889,7 +6988,7 @@ function cambiarOrden() {
 }
 
 /** Biblioteca: la era actual y cómo pasar a la siguiente. */
-const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'ariete', 'catapulta', 'artilleria', 'mecha', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza']);
+const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'ariete', 'catapulta', 'artilleria', 'mecha', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado']);
 function panelTecnologia() {
   const eco = estado.eco, s = TC.inv(eco), era = E.eraDe(eco);
   const act = s.actual ? `<div class="dato">Investigando <b>${TC.TEC[s.actual.id].nombre}</b> · faltan ${Math.ceil(s.actual.t)} s</div><div class="progreso"><div style="width:${Math.round((1 - s.actual.t / TC.TEC[s.actual.id].tiempo) * 100)}%"></div></div>` : '<div class="dato">Elige un avance para investigar (uno cada vez; con la Biblioteca a más nivel, más rápido).</div>';

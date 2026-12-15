@@ -71,6 +71,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.99.54 Modelos de transporte: en cada era 2 vehículos de línea (p. ej. ómnibus de dos pisos o autobús de carbón) con plazas, velocidad y mantenimiento distintos; 4 trenes y 6 barcos mercantes (rápidos con poca carga o lentos con mucha), elegibles en el panel de la estación/puerto y en la barra de paradas; 4 máquinas de guerra nuevas (obús, carro lanzallamas, tanque ligero y tanque pesado). src/juego/modelos.ts ·
 - v0.99.53 v0.99.53: casas de varias plantas (cada mejora añade una planta y una familia; 4.ª planta desde la Era del Vapor) y rampas que el jugador talla en los acantilados (Construir → Calles → Rampas, o botón ⛰ Rampa en la barra de caminos). ·
 - v0.99.52 v0.99.52: TODOS los edificios rehechos con el kit: servicios, industria, bestias, maravillas y la puerta de la muralla; cada uno con cartel y skin por era. Nuevas mejoras por era: biblioteca, universidad, observatorio, embajada, banco, herrería, fundición, forja, minas de carbón y cobre, fábrica, latonería, acería, taller, puerto, estación y muralla. ·
 - v0.99.51 v0.99.51: edificios militares rehechos por eras (cuartel, torre, campo de tiro, arsenal, ballesta, cuerpo de guardia, puesto, trampa, cañón, tesla, academia, foso) con cartel; trampa, cañón, tesla y academia mejoran con la era. ·

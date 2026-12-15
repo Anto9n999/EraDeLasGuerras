@@ -3,6 +3,7 @@
 import type { Edificio } from './economia';
 import { activo } from './economia';
 import { valorEra } from './mejorasEra';
+import { elegido, type Elegidos } from './modelos';
 import { navegable, ORO_PUERTO } from './mar';
 import type { Punto } from './transporte';
 
@@ -39,23 +40,24 @@ export function salidaTren(b: Edificio): Punto {
   const a = (b.id * 2.39996) % (Math.PI * 2);
   return { x: b.x + 1 + Math.cos(a) * 70, y: b.y + 1.5 + Math.sin(a) * 70 };
 }
-export interface Llegada { ed: Edificio; medio: Medio; desde: Punto; hasta: Punto; oro: number }
+export interface Llegada { ed: Edificio; medio: Medio; desde: Punto; hasta: Punto; oro: number; /** v0.99.54: dibujo del modelo (modelos.ts) */ dib?: number }
 /**
  * Cuenta el tiempo de cada puerto y estación terminados y devuelve los barcos/trenes que salen ahora hacia ellos.
  * `enCamino(id)`: si ya viene uno hacia ese edificio (no se manda otro hasta que llegue).
  */
-export function actualizarMercantes(eds: Edificio[], dt: number, tipoEn: (x: number, y: number) => number, enCamino: (id: number) => boolean, era = 1): Llegada[] {
+export function actualizarMercantes(eds: Edificio[], dt: number, tipoEn: (x: number, y: number) => number, enCamino: (id: number) => boolean, era = 1, el?: Elegidos): Llegada[] {
   const out: Llegada[] = [];
   for (const b of eds) {
     if ((b.tipo !== 'puerto' && b.tipo !== 'estacion') || !activo(b)) continue;
     b.llegada = (b.llegada ?? 60) - dt;
     if (b.llegada > 0 || enCamino(b.id)) continue;
-    b.llegada = CADA_MERCANTE;
+    const md = elegido(b.tipo === 'puerto' ? 'barco' : 'tren', era, el);
+    b.llegada = md.cada;
     if (b.tipo === 'puerto') {
       const muelle = muelleDe(b, tipoEn), desde = muelle && salidaBarco(muelle, tipoEn);
       if (!muelle || !desde) continue;
-      out.push({ ed: b, medio: 'barco', desde, hasta: muelle, oro: Math.round(oroLlegada('barco', b.nivel) * valorEra('puerto', era)) });
-    } else out.push({ ed: b, medio: 'tren', desde: salidaTren(b), hasta: { x: b.x + 1, y: b.y + 1.5 }, oro: Math.round(oroLlegada('tren', b.nivel) * valorEra('estacion', era)) });
+      out.push({ ed: b, medio: 'barco', desde, hasta: muelle, oro: Math.round(oroLlegada('barco', b.nivel) * valorEra('puerto', era) * md.carga), dib: md.dib });
+    } else out.push({ ed: b, medio: 'tren', desde: salidaTren(b), hasta: { x: b.x + 1, y: b.y + 1.5 }, oro: Math.round(oroLlegada('tren', b.nivel) * valorEra('estacion', era) * md.carga), dib: md.dib });
   }
   return out;
 }

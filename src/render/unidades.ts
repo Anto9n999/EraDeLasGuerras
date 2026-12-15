@@ -387,6 +387,45 @@ export function crearUnidades() {
     for (const x of [3, 9, 15]) { R(ctx, o, x, 10, 5, 4); R(ctx, '#2a2e36', x + 1, 11, 3, 2); }
     return c;
   })();
+  // v0.99.54: más máquinas de guerra (obús, carro lanzallamas, tanque ligero y tanque pesado)
+  const obus = (() => {
+    const { c, ctx } = lienzo(20, 16);
+    const o = '#1a1410';
+    for (let i = 0; i < 5; i++) R(ctx, o, 6 + i * 2, 7 - i * 1.5 | 0, 5, 5); // tubo grueso inclinado hacia arriba
+    for (let i = 0; i < 5; i++) { R(ctx, '#3a3f48', 7 + i * 2, 8 - i * 1.5 | 0, 3, 3); R(ctx, '#6a7078', 7 + i * 2, 8 - i * 1.5 | 0, 3, 1); }
+    R(ctx, o, 15, 0, 4, 4); R(ctx, '#1a1a1a', 16, 1, 2, 2); // boca
+    R(ctx, o, 4, 8, 12, 4); R(ctx, '#7a5a2a', 5, 9, 10, 2); R(ctx, '#c8901c', 5, 9, 10, 1); R(ctx, o, 0, 10, 5, 2); // cureña y pala
+    for (const x of [3, 12]) { R(ctx, o, x - 1, 10, 6, 6); R(ctx, '#5a3a22', x, 11, 4, 4); R(ctx, '#c8901c', x + 1, 12, 2, 2); }
+    R(ctx, o, 16, 12, 3, 3); R(ctx, '#2a2e36', 17, 13, 1, 1); // balas apiladas
+    return c;
+  })();
+  const lanzallamas = (() => {
+    const { c, ctx } = lienzo(22, 15);
+    const o = '#1a1410';
+    R(ctx, o, 2, 3, 12, 9); R(ctx, '#8a3a22', 3, 4, 10, 7); R(ctx, '#c85a2a', 3, 4, 10, 1); for (const y of [6, 9]) R(ctx, '#c8901c', 3, y, 10, 1); // caldera
+    R(ctx, o, 4, 0, 3, 4); R(ctx, '#5a5048', 5, 1, 1, 3); R(ctx, o, 13, 6, 5, 2); R(ctx, '#6a7078', 14, 6, 4, 1); // chimenea y boquilla
+    R(ctx, '#ff7a2a', 18, 5, 3, 3); R(ctx, '#ffd23a', 18, 6, 2, 1); R(ctx, '#ffb02a', 21, 5, 1, 2);
+    for (const x of [2, 9]) { R(ctx, o, x, 10, 5, 5); R(ctx, '#2a2e36', x + 1, 11, 3, 3); R(ctx, '#c8901c', x + 2, 12, 1, 1); }
+    return c;
+  })();
+  const tanqueLigero = (() => {
+    const { c, ctx } = lienzo(20, 13);
+    const o = '#1a1410';
+    R(ctx, o, 1, 8, 18, 5); R(ctx, '#4a4a52', 2, 9, 16, 3); for (let x = 3; x < 18; x += 3) R(ctx, '#7a7a82', x, 10, 1, 1); // orugas finas
+    R(ctx, o, 3, 4, 13, 5); R(ctx, '#6a7a3a', 4, 5, 11, 3); R(ctx, '#8a9a4a', 4, 5, 11, 1); // casco bajo
+    R(ctx, o, 6, 1, 6, 4); R(ctx, '#5a6a2a', 7, 2, 4, 2); R(ctx, o, 11, 2, 8, 2); R(ctx, '#3a3a42', 12, 2, 6, 1); R(ctx, '#7fe0ff', 7, 2, 1, 1); // torreta y cañón fino
+    return c;
+  })();
+  const tanquePesado = (() => {
+    const { c, ctx } = lienzo(28, 20);
+    const o = '#1a1410';
+    R(ctx, o, 0, 13, 28, 7); R(ctx, '#3a3a42', 1, 14, 26, 5); for (let x = 2; x < 26; x += 3) R(ctx, '#7a7a82', x, 15, 2, 3); // orugas anchas
+    R(ctx, o, 2, 6, 23, 8); R(ctx, '#a8801c', 3, 7, 21, 6); R(ctx, '#d8b040', 3, 7, 21, 1); for (let x = 5; x < 23; x += 4) R(ctx, '#6a5010', x, 10, 1, 1); // casco de latón con remaches
+    R(ctx, o, 8, 1, 10, 6); R(ctx, '#8a6420', 9, 2, 8, 4); R(ctx, '#c8901c', 9, 2, 8, 1); // torreta
+    R(ctx, o, 17, 2, 11, 2); R(ctx, '#3a3a42', 18, 2, 9, 1); R(ctx, o, 17, 5, 9, 2); R(ctx, '#3a3a42', 18, 5, 7, 1); // dos cañones
+    R(ctx, o, 3, 2, 3, 5); R(ctx, '#5a5048', 4, 3, 1, 4); R(ctx, '#5fc8f0', 10, 3, 2, 2); // chimenea y mirilla de éter
+    return c;
+  })();
   const submarino = (() => {
     const { c, ctx } = lienzo(22, 12);
     const o = '#0e1420';
@@ -453,7 +492,7 @@ export function crearUnidades() {
   const general = conArma(arte(SOLDADO, { ...P_BASE, H: '#d6dce4', h: '#8a92a0', C: '#7a2a2a', c: '#4a1a1a', B: '#f2c230' }), (ctx) => { R(ctx, '#d6dce4', 13, 1, 1, 11); R(ctx, '#f2c230', 12, 11, 3, 1); R(ctx, '#b8322e', 2, 3, 4, 7); R(ctx, '#f2c230', 3, 4, 2, 2); });
   const domadora = conArma(arte(SOLDADO, { ...P_BASE, H: '#5a7a2a', h: '#3a5a1a', C: '#2a6a4a', c: '#1a4a2a', B: '#e8c8a0' }), (ctx) => { R(ctx, '#7d5230', 12, 2, 1, 11); R(ctx, '#7d5230', 13, 2, 2, 1); R(ctx, '#c8901c', 14, 3, 1, 3); R(ctx, '#f2c230', 6, 0, 4, 1); });
   const inventor = conArma(arte(SOLDADO, { ...P_BASE, H: '#5a5048', h: '#3a3229', C: '#a8801c', c: '#6a5010', B: '#efe2c4' }), (ctx) => { R(ctx, '#7fe0ff', 5, 3, 2, 2); R(ctx, '#7fe0ff', 9, 3, 2, 2); R(ctx, '#3a3229', 7, 3, 2, 1); R(ctx, '#8a92a0', 12, 7, 4, 3); R(ctx, '#c8901c', 15, 8, 1, 1); });
-  for (const [t, sp] of [['heroe_general', general], ['heroe_domadora', domadora], ['heroe_inventor', inventor], ['dragon_ancestral', dragonAncestral], ['kraken', kraken], ['leviatan', leviatan], ['ornitoptero', ornitoptero], ['coche_blindado', cocheBlindado], ['submarino', submarino], ['fortaleza', fortaleza], ['artilleria', artilleria], ['mecha', mecha], ['jinete_wyvern', jineteWyvern], ['granadero', granadero], ['anquilosaurio', anquilosaurio], ['catapulta', catapulta], ['pirata', pirata], ['ariete', ariete], ['espadachin', espadachin], ['ballestero', ballestero], ['mosquetero', mosquetero], ['automata', automata], ['fusilero', fusilero], ['tanque', tanque],
+  for (const [t, sp] of [['heroe_general', general], ['heroe_domadora', domadora], ['heroe_inventor', inventor], ['dragon_ancestral', dragonAncestral], ['kraken', kraken], ['leviatan', leviatan], ['ornitoptero', ornitoptero], ['coche_blindado', cocheBlindado], ['obus', obus], ['lanzallamas_vapor', lanzallamas], ['tanque_ligero', tanqueLigero], ['tanque_pesado', tanquePesado], ['submarino', submarino], ['fortaleza', fortaleza], ['artilleria', artilleria], ['mecha', mecha], ['jinete_wyvern', jineteWyvern], ['granadero', granadero], ['anquilosaurio', anquilosaurio], ['catapulta', catapulta], ['pirata', pirata], ['ariete', ariete], ['espadachin', espadachin], ['ballestero', ballestero], ['mosquetero', mosquetero], ['automata', automata], ['fusilero', fusilero], ['tanque', tanque],
     ['dirigible', dirigible], ['dragon', dragon], ['bruto', bruto], ['chaman', chaman], ['varano', varano], ['wyvern', wyvern]] as [TipoU, HTMLCanvasElement][])
     spriteU[t] = [sp, subir(sp)];
   spriteU.kraken = [kraken, krakenFr(1)]; spriteU.leviatan = [leviatan, leviatanFr(1)]; spriteU.dragon_ancestral = [dragonAncestral, dragonAncestral2]; // v0.99.38
