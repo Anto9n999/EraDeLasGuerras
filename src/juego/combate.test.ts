@@ -42,16 +42,16 @@ describe('combate', () => {
   });
 
   it('las torres frenan a la horda', () => {
-    // v0.99.10: es azar: se mira la media de 5 hordas (antes una sola, y a veces fallaba)
+    // v0.99.10: es azar: se mira la media de varias hordas (v0.99.65: 12 en vez de 5, que alguna vez rozaba el límite)
     let saqueos = 0;
-    for (let k = 0; k < 5; k++) {
+    for (let k = 0; k < 12; k++) {
       const c = C.nuevoCombate();
       c.horda.proxima = 0.05;
       const ciudad = { x: 5000, y: 5000, radio: 14, nivel: 1 };
       const torres = [0, 1, 2, 3].map((i) => ({ x: 5000 + Math.cos(i * 1.57) * 6, y: 5000 + Math.sin(i * 1.57) * 6, nivel: 2 }));
       saqueos += correr(c, env({ rey: { x: 0, y: 0 }, ciudad, torres }), 60).filter((x) => x.tipo === 'saqueo').length;
     }
-    expect(saqueos / 5).toBeLessThan(1.2);
+    expect(saqueos / 12).toBeLessThan(1.2);
   });
 
   it('la trampa hiere a los enemigos que la pisan y tarda en rearmarse', () => {
