@@ -8,6 +8,7 @@ import * as NC from './nocturnos';
 import { factorSuministro } from './suministros';
 import { azar, T, esVado, ALCANCE_MESETA, ANCHO_VIEJO } from '../mundo/mundo';
 import * as AS2 from './arsenal';
+import * as CD from './caballeriaDino';
 import * as LE2 from './legendarios';
 import * as BE from './barcosEnemigos';
 import type { Coste, Recurso } from './economia';
@@ -33,7 +34,7 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | 'salamandra_ceniza' | 'polilla_arcana' | 'cangrejo_cristal' | 'cieno_brea' | 'rata_chatarra'
   | 'marino_bastion' | 'canonero_bastion' | 'capitan_bastion' | 'naufrago' | 'espectro_cripta' | 'golem_coral' | 'guardian_cripta'
   | 'pirata_tierra' | 'capitan_pirata' | 'cangrejo_titan' | 'fragata_pirata'
-  | AS2.TipoNuevo | LE2.TipoGuardian; // v0.99.21: tropas nuevas (arsenal.ts)
+  | AS2.TipoNuevo | LE2.TipoGuardian | import('./caballeriaDino').TipoDino; // v0.99.69: caballería de dinosaurios // v0.99.21: tropas nuevas (arsenal.ts)
 export type Bando = 'rey' | 'horda' | 'salvaje';
 /** v0.99.49: a esta distancia del Rey o de sus tropas, las bestias y guardias en reposo se despiertan. */
 export const DESPIERTA = 24;
@@ -191,8 +192,9 @@ export const DEFU: Record<TipoU, DefU> = {
   ...LE2.GUARDIANES, // v0.99.27
   ...BE.defusEnemigos(), // v0.99.62
   ...HN.defusHorda(), // v0.99.66
+  ...CD.defusDino(), // v0.99.69
 };
-export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'arquero', 'lagarto_explorador', 'jinete', 'caballeria_raptor', 'triceratops_carga', 'ingeniero', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter', ...AS2.ORDEN_NUEVAS];
+export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'arquero', 'lagarto_explorador', 'jinete', 'caballeria_raptor', 'triceratops_carga', 'ingeniero', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter', ...AS2.ORDEN_NUEVAS, ...CD.ORDEN_DINO];
 /** Enemigos posibles en una horda según la era del jugador (se van sumando). */
 export function tiposHorda(era: number): TipoU[] {
   return [...(['saqueador', 'lanzador', 'raptor', 'bruto', 'chaman', 'varano', 'wyvern'] as TipoU[]).filter((t) => (DEFU[t].era ?? 1) <= era), ...HN.hordaNuevaDe(era)]; // v0.99.66: + 16 nuevos
@@ -284,6 +286,8 @@ let aOscuras: (u: Unidad) => number = () => 1;
 let arsenalG: Entorno['arsenal'] | undefined, tipoEnG: ((x: number, y: number) => number) | undefined;
 
 export interface Unidad {
+  /** v0.99.69: cuándo pegó por última vez (para la carga de la caballería de dinosaurios) */
+  cargaT?: number;
   /** v0.99.49: en reposo (nadie la ve ni hay nadie cerca) */
   dormido?: boolean;
   /** v0.68: s que lleva sin acercarse a su objetivo (un muro le cierra el paso) */
@@ -355,7 +359,7 @@ export const salieron = new Set<number>();
 export const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'ariete', 'catapulta', 'artilleria', 'mecha', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter']);
 export const REPARA_POR_S = 10;
 /** Tropas de bestia que solo se entrenan con un Criadero de reptiles terminado. */
-export const NECESITA_CRIADERO = new Set<TipoU>(['jinete', 'anquilosaurio', 'jinete_wyvern', 'caballeria_raptor', 'triceratops_carga']);
+export const NECESITA_CRIADERO = new Set<TipoU>(['jinete', 'anquilosaurio', 'jinete_wyvern', 'caballeria_raptor', 'triceratops_carga', ...CD.ORDEN_DINO]);
 // ---------------- v0.41: experiencia, moral, terreno y altura ----------------
 export const RANGOS = ['Recluta', 'Veterana', 'Élite', 'Heroica'] as const;
 export const XP_RANGO = [0, 3, 8, 15];
@@ -833,6 +837,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
           u.cd = d.cd;
           u.golpe = 0.15;
           let dmg = danio(u, obj === 'rey' ? 'rey' : obj.tipo, obj === 'rey' ? undefined : obj.bando);
+          { const e = CD.especialDe(u.tipo); if (e) { const t0 = env.tipoEn?.(Math.floor(u.x), Math.floor(u.y)); dmg *= CD.factorEspecial(e, u, env.ahora, obj === 'rey' ? 1 : obj.vida / vidaMax(obj), dist(u, rey), t0 === T.RIO || t0 === T.CIENAGA); } } // v0.99.69
           if (env.nivelEn) dmg *= factorTerreno(env.nivelEn(u.x, u.y), env.nivelEn(o.x, o.y), !!d.distancia, env.tipoEn?.(Math.floor(o.x), Math.floor(o.y)));
           if (u.bando === 'rey') dmg *= factorMoral(moral) * factorSuministro(c.suministro) * (reyVivo && dist(u, rey) < DIST_MANDO ? 1.08 : 1);
           if (u.bando === 'rey' || obj === 'rey' || obj.bando === 'rey') enCombate = true;
@@ -841,6 +846,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
           if (obj === 'rey') { herirRey(c, dmg, sucesos, AG.tipoDanoDe(u.tipo, !!d.distancia)); if (espinasRey && !d.distancia) herir(u, dmg * espinasRey, sucesos); } // v0.99.65: resistencias y púas
           else {
             herir(obj, dmg, sucesos, !!d.distancia);
+            { const ar = CD.especialDe(u.tipo)?.area; if (ar) for (const v of c.unidades) if (v !== obj && v.vida > 0 && hostiles(u.bando, v) && dist(v, obj) < CD.AREA_RADIO) herir(v, dmg * ar, sucesos, !!d.distancia); } // v0.99.69: salpica
             if (obj.bando === 'rey' && u.var !== undefined) { const fr = HO.helada(HO.variante(u.var)); if (fr) obj.frio = fr; }
             if (obj.vida <= 0 && u.bando === 'rey' && obj.bando !== 'rey') {
               const r0 = rangoDe(u);
@@ -890,7 +896,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     const vuelaLibre = d.vuela && (u.bando === 'rey' || !!u.horda); // v0.99.8: los voladores de la horda también pasan por encima de murallas y fosos
     if (u.bando === 'horda' && !d.vuela) for (const f of env.torres) if (f.foso && Math.abs(u.x - f.x) < 2.2 && Math.abs(u.y - f.y) < 2.2) { lento *= 1 - valorEra('foso', f.era ?? 1); break; }
     // v0.60: vadear un río frena mucho (salvo por un vado o un puente)
-    if (!d.vuela && env.tipoEn && env.tipoEn(u.x, u.y) === T.RIO && !esVado(u.x, u.y) && !env.puente?.(u.x, u.y)) lento *= 0.4;
+    if (!d.vuela && !CD.especialDe(u.tipo)?.anfibio && env.tipoEn && env.tipoEn(u.x, u.y) === T.RIO && !esVado(u.x, u.y) && !env.puente?.(u.x, u.y)) lento *= 0.4; // v0.99.69: los anfibios, no
     if (u.var !== undefined) lento *= HO.factorVel(HO.variante(u.var));
     if (u.frio) lento *= 0.55; // congelado por la Escarcha
     if (u.fv) lento *= u.fv; // formación

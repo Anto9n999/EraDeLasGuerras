@@ -5,6 +5,7 @@ import { crearBarcosEnemigos } from './barcosEnemigos';
 import { arte, lienzo } from './sprites';
 import type { TipoU } from '../juego/combate';
 import { ESPECIES_NUEVAS } from '../juego/bestias';
+import * as CD from '../juego/caballeriaDino';
 import { FICHAS_BESTIAS, dosFotogramas, variar, colorHuevoNuevo, tono } from './criaturas';
 /** v0.99.38: completa la paleta de un saurio (luz, dientes y cresta) a partir de su color. */
 const pS = (p: Record<string, string>): Record<string, string> => ({ l: tono(p.G, 0.28), d: "#f0e8d0", K: p.e, ...p });
@@ -172,6 +173,46 @@ export function crearUnidades() {
   // v0.99.38: acechador y trepatejados con el generador (patas que se mueven, ojos que brillan)
   spriteU.acechador = dosFotogramas({ f: 'cuad', w: 30, h: 16, c1: '#34442a', c2: '#6a7a4a', c3: '#c8d070', largo: 16, alto: 6, patas: 3, cab: 5, hocico: 5, cuello: 0, cola: 10, r: ['placas', 'dientes', 'ojo-grande', 'cola-larga'] });
   spriteU.trepatejados = dosFotogramas({ f: 'cuad', w: 20, h: 13, c1: '#1c1a22', c2: '#3a3446', c3: '#ff3a2a', largo: 10, alto: 4, patas: 3, cab: 4, hocico: 2, cuello: 0, cola: 8, r: ['orejas', 'ojo-grande', 'cola-curva', 'pelaje'] });
+  // v0.99.69: CABALLERÍA DE DINOSAURIOS (caballeriaDino.ts): el dinosaurio con el generador y su jinete encima
+  {
+    type M = Parameters<typeof dosFotogramas>[0];
+    const g = (c1: string, c2: string, c3: string, d: Omit<M, 'c1' | 'c2' | 'c3'>): M => ({ c1, c2, c3, ...d } as M);
+    const MONTURA: Record<CD.TipoDino, [M, string, string, 'lanza' | 'hacha' | 'arco' | 'canon' | 'daga' | 'estandarte' | 'arpon']> = {
+      jinete_tirano: [g('#6a3a2a', '#c89a6a', '#f2c230', { f: 'bipedo', w: 40, h: 34, largo: 18, alto: 11, patas: 10, cab: 9, hocico: 6, cuello: 4, cola: 16, r: ['dientes', 'cresta'] }), '#5a2020', '#8a92a0', 'hacha'],
+      flanqueador: [g('#5a6a8a', '#c8d0e0', '#e0402a', { f: 'bipedo', w: 26, h: 22, largo: 10, alto: 6, patas: 8, cab: 5, hocico: 4, cuello: 3, cola: 12, r: ['cresta', 'cola-larga', 'rayas'] }), '#2a4a2a', '#5a8a3a', 'lanza'],
+      rompedor: [g('#7a6a4a', '#c8b890', '#e8e0cc', { f: 'cuad', w: 40, h: 26, largo: 22, alto: 10, patas: 6, cab: 8, hocico: 3, cuello: 0, cola: 8, r: ['cuernos', 'placas'] }), '#4a4e58', '#a8b0b8', 'hacha'],
+      guardia_alosaurio: [g('#8a3a2a', '#e0b080', '#f2c230', { f: 'bipedo', w: 36, h: 32, largo: 16, alto: 10, patas: 10, cab: 8, hocico: 5, cuello: 4, cola: 14, r: ['dientes', 'cresta', 'rayas'] }), '#6a1a2a', '#f2c230', 'estandarte'],
+      orden_cielo: [g('#3a7a9a', '#e8e0d0', '#e8402a', { f: 'ave', w: 36, h: 24, largo: 12, alto: 6, cab: 6, cuello: 3, patas: 3, cola: 3, r: ['vuela', 'alas-grandes', 'cresta-ave'] }), '#2a4a7a', '#c8d8f0', 'lanza'],
+      lomo_polvora: [g('#8a7a6a', '#b8a890', '#5a4a3a', { f: 'cuad', w: 44, h: 34, largo: 22, alto: 13, patas: 12, cab: 8, hocico: 4, cuello: 3, cola: 3, r: ['orejas', 'joroba'] }), '#3a3229', '#c8902c', 'canon'],
+      montaraz_pantano: [g('#4a6a4a', '#b8c8a0', '#2a4a3a', { f: 'cuad', w: 34, h: 22, largo: 18, alto: 7, patas: 5, cab: 6, hocico: 9, cuello: 3, cola: 12, r: ['dientes', 'hocico-largo', 'manchas'] }), '#3a5a2a', '#7a8a4a', 'arpon'],
+      agente_sombra: [g('#3a3442', '#6a6478', '#f2e04a', { f: 'bipedo', w: 22, h: 20, largo: 8, alto: 5, patas: 7, cab: 5, hocico: 3, cuello: 3, cola: 10, r: ['ojo-grande', 'cola-larga'] }), '#1a1620', '#3a3442', 'daga'],
+      cuerpo_asedio: [g('#7a8a6a', '#d0d8b0', '#5a6a4a', { f: 'cuad', w: 52, h: 46, largo: 24, alto: 12, patas: 10, cab: 6, hocico: 2, cuello: 22, cola: 16, r: ['cola-larga'] }), '#5a3a22', '#b8322e', 'arco'],
+      desgarrador_rio: [g('#2a6a7a', '#c8dca0', '#d8502a', { f: 'cuad', w: 44, h: 30, largo: 26, alto: 9, patas: 6, cab: 7, hocico: 9, cuello: 3, cola: 14, r: ['vela', 'dientes', 'hocico-largo'] }), '#1a3a5a', '#8a92a0', 'arpon'],
+    };
+    const jinete = (ctx: CanvasRenderingContext2D, x: number, y: number, cuerpo: string, yelmo: string, arma: string, grande: boolean) => {
+      R(ctx, '#2a1c14', x - 1, y, 6, 9); R(ctx, '#f0c8a0', x, y + 1, 4, 3); R(ctx, yelmo, x, y, 4, 2); R(ctx, '#2a1c14', x + 2, y + 2, 1, 1); R(ctx, cuerpo, x, y + 4, 4, 5); R(ctx, yelmo, x, y + 4, 4, 1);
+      const ax = x + 5;
+      if (arma === 'lanza') { R(ctx, '#5a3a22', ax, y - 4, 1, 13); R(ctx, '#d6dce4', ax, y - 6, 1, 2); R(ctx, '#b8322e', ax + 1, y - 4, 2, 2); }
+      else if (arma === 'hacha') { R(ctx, '#5a3a22', ax, y - 1, 1, 9); R(ctx, '#d6dce4', ax + 1, y - 2, 3, 4); }
+      else if (arma === 'arco') { R(ctx, '#7d5230', ax, y, 1, 8); R(ctx, '#e8e0cc', ax - 1, y + 1, 1, 6); }
+      else if (arma === 'daga') { R(ctx, '#d6dce4', ax, y + 3, 1, 3); R(ctx, '#1a1620', x - 2, y + 2, 2, 6); }
+      else if (arma === 'estandarte') { R(ctx, '#5a3a22', ax, y - 8, 1, 16); R(ctx, '#6a1a2a', ax + 1, y - 8, 5, 4); R(ctx, '#f2c230', ax + 2, y - 7, 2, 2); }
+      else if (arma === 'arpon') { R(ctx, '#5a3a22', ax, y - 3, 1, 12); R(ctx, '#d6dce4', ax - 1, y - 5, 3, 2); }
+      else if (arma === 'canon') { R(ctx, '#2a1c14', x - 6, y + 4, 14, 5); R(ctx, '#c8902c', x - 5, y + 5, 12, 3); R(ctx, '#3a3229', x + 7, y + 5, 3, 3); }
+      if (grande) { R(ctx, '#5a3a22', x - 8, y + 7, 18, 3); R(ctx, '#7d5230', x - 8, y + 2, 2, 6); R(ctx, '#7d5230', x + 8, y + 2, 2, 6); R(ctx, '#f0c8a0', x - 6, y + 3, 2, 2); R(ctx, '#f0c8a0', x + 5, y + 3, 2, 2); } // silla fortificada con más soldados
+    };
+    for (const t of CD.ORDEN_DINO) {
+      const [m, cuerpo, yelmo, arma] = MONTURA[t], base = dosFotogramas(m);
+      spriteU[t] = base.map((b) => {
+        const { c, ctx } = lienzo(b.width + 4, b.height + 12);
+        ctx.drawImage(b, 0, 12);
+        const lomoY = 12 + b.height - (m.patas ?? 4) - (m.alto ?? 6) - 6, lomoX = Math.round(b.width * (m.f === 'bipedo' ? 0.42 : 0.4));
+        R(ctx, cuerpo, lomoX - 3, lomoY + 7, 9, 2); R(ctx, yelmo, lomoX - 3, lomoY + 8, 9, 1); // silla
+        jinete(ctx, lomoX, lomoY, cuerpo, yelmo, arma, t === 'cuerpo_asedio');
+        return c;
+      }) as [HTMLCanvasElement, HTMLCanvasElement];
+    }
+  }
   // v0.99.14: Reinos del Confín (vapor y éter) y fauna de las Tierras Reinadas
   const fusVapor = conArma(arte(SOLDADO, { ...P_BASE, H: '#6a4a2a', h: '#c8963a', C: '#5a4a3a', c: '#3a2e24' }), (ctx) => { R(ctx, '#3a3229', 9, 8, 7, 2); R(ctx, '#c8963a', 13, 7, 2, 1); R(ctx, '#d9d3c9', 15, 8, 1, 1); R(ctx, '#8a8a92', 5, 1, 6, 1); });
   const golemL = (() => { const { c, ctx } = lienzo(20, 22);
