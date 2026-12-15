@@ -109,6 +109,7 @@ import * as MDL from './juego/medallas';
 import * as RB from './juego/rumbos';
 import * as CR from './juego/crisis';
 import * as CJ from './juego/consejeros';
+import * as ANL from './juego/anales';
 import * as MCO from './juego/menuConstruir';
 import { buscarRuta } from './juego/ruta';
 import * as BL from './juego/balance';
@@ -200,6 +201,8 @@ const estado = {
   crisis: CR.nuevo(),
   /** v0.99.34: consejeros con personalidad (consejeros.ts) */
   consejeros: CJ.nuevo(),
+  /** v0.99.36: crónica del reino (anales.ts) */
+  anales: ANL.nuevo(),
   mando: MD.nuevo(),
   efectos: {} as FL.Efectos,
   /** v1.2: relación con los imperios NPC (diplomacia, tratados, poder de cada uno). */
@@ -327,6 +330,7 @@ function cargar(d: Datos | null) {
     estado.rumbos = RB.normalizar(d.rumbos);
     estado.crisis = CR.normalizar(d.crisis);
     estado.consejeros = CJ.normalizar(d.consejeros);
+    estado.anales = ANL.normalizar(d.anales);
     estado.clanesCaidos = d.clanesCaidos ?? []; HO.ponerCaidos(estado.clanesCaidos);
     estado.mando = MD.normalizar(d.mando);
     estado.efectos = d.efectos ?? {};
@@ -354,7 +358,7 @@ function cargar(d: Datos | null) {
 function datosPartida() {
   return { v: 2, mapaV: 3, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros };
+    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -2292,6 +2296,8 @@ let eraNoche = false, guardiaT = 0, avisoPolilla = false;
 function luzAhora() { return climaForzado.luz ?? (RT.activa(estado.retos, 'noche_larga') ? RT.luzReto(CL.horaDe(Date.now())) : CL.luzDe(Date.now())); }
 const esNocheAhora = () => luzAhora() < 0.35;
 const diaReino = () => NC.diaDe(estado.dip.fundada ?? 0, Date.now());
+/** v0.99.36: anota un hecho en la Crónica del reino. */
+function anotarCronica(tipo: ANL.TipoHecho, a = '', b = '') { if (ANL.anotar(estado.anales, { dia: diaReino(), era: E.eraDe(estado.eco), tipo, a, b })) firmaRey = ''; }
 /** Guardias que debería tener cada Cuerpo de guardia (por nivel y era). */
 const guardiasDe = (b: Edificio) => ME.valorEra('cuerpo_guardia', E.eraDe(estado.eco)) * b.nivel;
 function cicloNoche(dt: number) {
@@ -2367,7 +2373,7 @@ function cicloNoche(dt: number) {
     if (lunaHoy && lunaIds.length) {
       const frac = 1 - lunaVivas / Math.max(1, lunaIds.length);
       const pr = NC.premioLuna(dia, E.eraDe(eco), frac);
-      if (pr.oro) { eco.rec.oro += pr.oro; n.lunas = (n.lunas ?? 0) + 1; n.esquirlas = (n.esquirlas ?? 0) + pr.esquirlas; avisar(`🔴🌅 ¡Sobrevives a la luna roja! Abatiste el ${Math.round(frac * 100)} % de las criaturas: +${pr.oro} oro y ${pr.esquirlas} esquirla${pr.esquirlas > 1 ? 's' : ''} de luna (tienes ${n.esquirlas}).`, 'bien'); A.sonar('victoria'); }
+      if (pr.oro) { eco.rec.oro += pr.oro; anotarCronica('luna'); n.lunas = (n.lunas ?? 0) + 1; n.esquirlas = (n.esquirlas ?? 0) + pr.esquirlas; avisar(`🔴🌅 ¡Sobrevives a la luna roja! Abatiste el ${Math.round(frac * 100)} % de las criaturas: +${pr.oro} oro y ${pr.esquirlas} esquirla${pr.esquirlas > 1 ? 's' : ''} de luna (tienes ${n.esquirlas}).`, 'bien'); A.sonar('victoria'); }
       else avisar(`🔴🌅 La luna roja se pone. Solo abatiste el ${Math.round(frac * 100)} % de las criaturas: esta vez no hay premio.`, 'mal');
       guardar();
     }
@@ -2398,6 +2404,14 @@ function progresoBestiario(): LE.Progreso {
 }
 let bestiarioCache: { t: number; b: LE.Bonos } | null = null;
 function bonosBestiario(): LE.Bonos { const t = performance.now(); if (!bestiarioCache || t - bestiarioCache.t > 5000) bestiarioCache = { t, b: LE.bonos(progresoBestiario()) }; return bestiarioCache.b; }
+/** v0.99.36: el libro de la Crónica del reino (lo último arriba). */
+function analesHtml() {
+  const caps = ANL.capitulos(estado.anales).reverse();
+  const nombre = estado.ciudad?.nombre ?? 'tu reino';
+  const cuerpo = caps.length ? caps.map((c) => `<p class="sub" style="margin:8px 0 2px"><b>Capítulo ${c.era}: ${E.ERAS[c.era - 1]?.nombre ?? ''}</b></p>` +
+    c.hechos.slice().reverse().slice(0, 40).map((h) => `<div class="dato" style="font-style:italic">${ANL.ICONO[h.tipo]} <small>Día ${h.dia}.</small> ${esc(h.texto)}</div>`).join('')).join('') : '<p class="sub">El cronista espera a que pase algo digno de contarse.</p>';
+  return `<h3 class="tec-titulo">📖 Crónica de ${esc(nombre)} · ${estado.anales.hechos.length} hechos</h3><p class="sub">Un libro que se escribe solo con lo que te pasa.</p>${cuerpo}`;
+}
 function legendariosHtml() {
   const n = estado.noche, tiene = n.guardianes ?? [], esq = n.esquirlas ?? 0;
   const g = LE.ORDEN_GUARDIANES.map((t) => { const d = LE.GUARDIANES[t], si = tiene.includes(t), no = si ? null : LE.motivoNoReclutar(tiene, t, esq); const sp = spriteU[t]?.[0];
@@ -2625,7 +2639,7 @@ $('b-arbol').addEventListener('click', () => abrirArbol());
 const COLORES_REY = ['#b8322e', '#2f6fb0', '#2a8a4a', '#7a2a8a', '#c8901c', '#2a2a2a'];
 function pintarRey() {
   const r = estado.reino, nv = H.nivelDe(r.xp), eco = estado.eco;
-  const firma = JSON.stringify([estado.logros.hechos?.length, estado.logros.abatidos, r.xp, r.equipo, r.aspecto, r.linaje, r.heroes.map((h) => h.tipo + (h.caido > Date.now())), E.RECURSOS.map((k) => Math.floor(eco.rec[k] / 50))]);
+  const firma = JSON.stringify([estado.anales.hechos.length, estado.logros.hechos?.length, estado.logros.abatidos, r.xp, r.equipo, r.aspecto, r.linaje, r.heroes.map((h) => h.tipo + (h.caido > Date.now())), E.RECURSOS.map((k) => Math.floor(eco.rec[k] / 50))]);
   if (firma === firmaRey) return;
   firmaRey = firma;
   const sig = nv < H.NIVEL_MAX ? H.xpPara(nv + 1) : r.xp, ant = H.xpPara(nv);
@@ -2646,7 +2660,7 @@ function pintarRey() {
     <div class="dato">Nivel <b>${nv}</b> · ${r.xp} XP${nv < H.NIVEL_MAX ? ` (siguiente: ${sig})` : ''} · +${H.bonoNivel(nv).vida} vida, +${H.bonoNivel(nv).ataque} ataque</div>
     <div class="progreso"><div style="width:${nv < H.NIVEL_MAX ? Math.round(((r.xp - ant) / Math.max(1, sig - ant)) * 100) : 100}%"></div></div>
     <div class="fila"><button data-rey="arbol" class="${HL.puntosLibres(eco, nv) > 0 ? 'primario' : ''}">⭐ Habilidades del Rey${HL.puntosLibres(eco, nv) > 0 ? ` · ${HL.puntosLibres(eco, nv)} punto(s) por gastar` : ''}</button></div>
-    ${plegar(edictosHtml() + legendariosHtml() + campanasHtml() + retosHtml() + fortalezasHtml())}
+    ${plegar(analesHtml() + edictosHtml() + legendariosHtml() + campanasHtml() + retosHtml() + fortalezasHtml())}
     <p class="sub">Ganas experiencia venciendo enemigos. ${nv >= H.GRITO.nivel ? 'Pulsa <kbd>T</kbd> para el grito de guerra (+30 % de ataque 12 s).' : `A nivel ${H.GRITO.nivel} aprendes el grito de guerra (T).`} Si el Rey cae, reina su heredero con el 80 % de la experiencia.</p>
     <h3 class="tec-titulo">Linaje</h3>
     <div class="regalo"><input type="text" maxlength="16" id="rey-nombre" value="${esc(r.linaje.nombre)}" placeholder="Nombre" data-test="rey-nombre" /><input type="text" maxlength="16" id="rey-dinastia" value="${esc(r.linaje.dinastia)}" placeholder="Dinastía" /><button class="mini" data-rey="linaje" data-test="rey-linaje">Cambiar</button></div>
@@ -2738,7 +2752,7 @@ $('dlg-rey').addEventListener('click', (e) => {
     else {
       const no = ED.motivoNo(estado.edictos, id, era, estado.eco.rec.oro, Date.now());
       if (no) return avisar(no, 'mal');
-      estado.eco.rec.oro -= ED.costeProclamar(era).oro; ED.proclamar(estado.edictos, id, Date.now()); A.sonar('objetivo');
+      estado.eco.rec.oro -= ED.costeProclamar(era).oro; ED.proclamar(estado.edictos, id, Date.now()); A.sonar('objetivo'); anotarCronica('edicto', ED.EDICTOS[id as keyof typeof ED.EDICTOS]?.nombre ?? id);
       avisar(`📜 El Rey proclama «${d.nombre}»: ${d.desc}`, 'bien');
     }
     guardar(); abrirRey(); return;
@@ -4230,6 +4244,7 @@ async function confirmarFundar(): Promise<boolean> {
   A.sonar('victoria');
   eligiendoSitio = false;
   estado.dip.fundada = Date.now();
+  anotarCronica('fundacion', nombre);
   avisar(`¡Larga vida al Rey de ${nombre}! Pulsa B para construir.`);
   return true;
 }
@@ -4577,7 +4592,7 @@ function avanzarCastillo(dt: number) {
   const sig = E.CASTILLO[c.nivel];
   if (!sig) return;
   const antes = rangoRey().titulo;
-  c.nivel++; c.tam = c.nivel; c.radio = sig.radio; A.sonar('victoria'); A.tintineo('cofre'); // v0.99.22: el castillo crece (las firmas de calles y sólidos incluyen el tamaño)
+  c.nivel++; anotarCronica('castillo', KS.nombreCastillo(c.nivel)); c.tam = c.nivel; c.radio = sig.radio; A.sonar('victoria'); A.tintineo('cofre'); // v0.99.22: el castillo crece (las firmas de calles y sólidos incluyen el tamaño)
   { for (let i = 0; i < 4; i++) setTimeout(() => JG.confeti(c.x + (Math.random() - 0.5) * 4, c.y - 1.5, 45), i * 180); JG.anillo(c.x, c.y, '#f2c230', c.radio, 1.1); JG.anillo(c.x, c.y, '#fff3c4', 6, 0.6); JG.flotar(c.x, c.y - 3.5, `¡${KS.nombreCastillo(c.nivel).toUpperCase()}!`, '#ffe680', true); JG.sacudir(0.45); JG.destello(0.6); } avisar(`¡${c.nombre} ahora es ${KS.nombreCastillo(c.nivel)} (nivel ${c.nivel})! Tu territorio crece.`);
   const ahora = rangoRey().titulo;
   if (ahora !== antes) setTimeout(() => avisar(`👑 ¡Te nombran ${ahora}!`, 'bien'), 1200);
@@ -5063,7 +5078,7 @@ $('panel-ed').addEventListener('click', (e) => {
     }
     case 'rumbo': { // v0.99.32
       const regalo = RB.elegir(estado.rumbos, E.eraDe(eco), Number(el.dataset.era), el.dataset.c as RB.Camino);
-      if (regalo) { for (const [k, v] of Object.entries(regalo) as [Recurso, number][]) eco.rec[k] += v; const d = RB.camino(Number(el.dataset.era), el.dataset.c as RB.Camino); avisar(`🧭 Camino elegido: ${d.icono} ${d.nombre}. ${RB.textoEf(d.ef)}.`, 'bien'); A.sonar('objetivo'); firmaPanel = ''; guardar(); }
+      if (regalo) { for (const [k, v] of Object.entries(regalo) as [Recurso, number][]) eco.rec[k] += v; const d = RB.camino(Number(el.dataset.era), el.dataset.c as RB.Camino); avisar(`🧭 Camino elegido: ${d.icono} ${d.nombre}. ${RB.textoEf(d.ef)}.`, 'bien'); anotarCronica('camino', d.nombre, E.ERAS[Number(el.dataset.era) - 1].nombre); A.sonar('objetivo'); firmaPanel = ''; guardar(); }
       break;
     }
     case 'avanzar-era':
@@ -5071,6 +5086,7 @@ $('panel-ed').addEventListener('click', (e) => {
         actualizarBotones();
         A.sonar('victoria');
         avisar(`¡Tu pueblo entra en la ${E.ERAS[E.eraDe(eco) - 1].nombre}! ${E.ERAS[E.eraDe(eco) - 1].lema}`, 'bien');
+        anotarCronica('era', E.ERAS[E.eraDe(eco) - 1].nombre);
         avisar('🧭 Nueva era, nuevo camino: elige en el castillo si tu reino crece como ciudad, ejército o comercio.', 'bien');
         firmaMenu = ''; firmaPanel = '';
       }
@@ -6426,6 +6442,7 @@ function actualizarCombate(dt: number) {
     }
     estado.logros.hordas++;
     hazana('horda');
+    { const cl = HO.CLANES.find((x) => x.id === estado.mil.horda.clan), quien = cl ? `el clan ${cl.nombre}` : 'una horda de saurios'; anotarCronica(saqueoJ ? 'saqueo' : 'horda', quien); } // v0.99.36
     { // v0.99.4: premio por defender y racha de defensas perfectas
       const oro = Math.round(HO.finHorda(estado.cronica, saqueoJ, estado.mil.horda.oleada, E.eraDe(estado.eco)) * (1 + ED.efectos(estado.edictos).premioHorda));
       if (oro) { estado.eco.rec.oro += oro; avisar(`🛡 ¡Defensa perfecta! El pueblo te paga ${oro} de oro${estado.cronica.racha > 1 ? ` (racha de ${estado.cronica.racha} defensas: ×${(1 + 0.25 * Math.min(8, estado.cronica.racha - 1)).toFixed(2)})` : ''}.`, 'bien'); }
@@ -7813,6 +7830,7 @@ function comprobarCampana(jefeVencido = false, desde?: { x: number; y: number })
   } else {
     const c = r.campana; estado.eco.rec.oro += c.premio.oro; estado.noche.esquirlas = (estado.noche.esquirlas ?? 0) + c.premio.esquirlas;
     if (desde) soltarCofre(desde.x, desde.y, 3 as DR.Rareza, 'caudillo');
+    anotarCronica('campana', c.nombre);
     avisar(`🏆 ¡CAMPAÑA COMPLETADA: «${c.nombre}»! +${c.premio.oro} oro, ${c.premio.esquirlas} esquirla${c.premio.esquirlas > 1 ? 's' : ''} de luna y un cofre legendario. ${CP.CAMPANAS.find((x) => !estado.campanas.hechas.includes(x.id)) ? 'Hay una campaña nueva en el panel del Rey.' : '¡Has completado todas las campañas!'}`, 'bien');
     A.sonar('victoria'); JG.sacudir(0.4);
   }
@@ -7853,6 +7871,7 @@ function fortalezaArrasada(clave: string, desde?: { x: number; y: number }) {
   const f = fortalezas().find((x) => x.clave === clave);
   if (!f || estado.clanesCaidos.includes(f.clan)) return;
   estado.clanesCaidos.push(f.clan); HO.ponerCaidos(estado.clanesCaidos);
+  anotarCronica('fortaleza', HO.CLANES.find((x) => x.id === f.clan)?.nombre ?? f.clan);
   if (estado.mil.horda.clan === f.clan) estado.mil.horda.clan = HO.siguienteClan(E.eraDe(estado.eco), Math.random);
   const pr = FO.premio(f);
   for (const [k, n] of Object.entries(pr)) estado.eco.rec[k as Recurso] += n;
@@ -7970,6 +7989,7 @@ function entrarMazmorra(z: MZ.Mazmorra) {
         const a = AX.arsenal(estado.eco), pieza = MZ.piezaJefe([...Object.keys(AX.ARMAS), ...Object.keys(AX.ARMADURAS)], a.forjadas, z.semilla + MZ.veces(mz, z.clave));
         if (pieza) a.forjadas.push(pieza);
         MZ.vencerJefe(mz, z.clave);
+        anotarCronica('mazmorra', tm.nombre, CU.CRIATURAS[tm.jefe]?.nombre ?? 'guardián');
         avisar(`🏆 ¡Jefe de ${tm.nombre.toLowerCase()} vencido! +${extra + oro} oro${pieza ? ` y una pieza legendaria para tu arsenal: ${AX.defPieza(pieza)!.nombre} (ya forjada: equípala en el Cuartel)` : ''}. La mazmorra se rearma más dura (nivel ${MZ.nivelDe(mz, z)}).`, 'bien');
         A.sonar('victoria');
       } else if (!res.muerto) avisar(oro || res.cofres ? `🏚 Sales de la mazmorra con ${oro} oro de ${res.cofres} cofres y ${res.bajas} criaturas abatidas.` : '🏚 Sales de la mazmorra.', oro ? 'bien' : '');
@@ -8430,6 +8450,7 @@ $('balance').addEventListener('click', (e) => {
     else if (E.puedePagar(estado.eco, pl.coste)) {
       E.pagar(estado.eco, pl.coste);
       const r = CJ.resolver(estado.consejeros)!;
+      anotarCronica(r.bien ? 'consejo_bien' : 'consejo_mal', `${d.nombre}, el ${d.cargo},`);
       if (r.bien) { for (const [k, v] of Object.entries(r.premio) as [Recurso, number][]) estado.eco.rec[k] += v; avisar(`${d.icono} ¡El plan de ${d.nombre} salió bien! Ganas ${textoRec(r.premio)}.`, 'bien'); A.sonar('monedas'); }
       else { for (const [k, v] of Object.entries(r.castigo) as [Recurso, number][]) estado.eco.rec[k] = Math.max(0, estado.eco.rec[k] - v); avisar(`${d.icono} El plan de ${d.nombre} salió mal: has perdido lo invertido${Object.keys(r.castigo).length ? ` y ${textoRec(r.castigo)}` : ''}. Apunta quién se equivoca…`, 'mal'); A.sonar('derrota'); }
       guardar();
@@ -8439,7 +8460,7 @@ $('balance').addEventListener('click', (e) => {
   }
   if (t.closest('[data-crisis]') && estado.crisis.activa) { // v0.99.33: remedio de la crisis
     const d = CR.CRISIS[estado.crisis.activa.id], coste = d.coste(E.eraDe(estado.eco));
-    if (E.puedePagar(estado.eco, coste)) { E.pagar(estado.eco, coste); CR.remediar(estado.crisis); avisar(`💊 ${d.remedio}: la crisis «${d.nombre}» ha terminado.`, 'bien'); A.sonar('objetivo'); firmaBalance = ''; balanceT = 0; pintarBalance(); guardar(); }
+    if (E.puedePagar(estado.eco, coste)) { E.pagar(estado.eco, coste); CR.remediar(estado.crisis); avisar(`💊 ${d.remedio}: la crisis «${d.nombre}» ha terminado.`, 'bien'); anotarCronica('crisis_fin', `la ${d.nombre.toLowerCase()}`, `el Rey mandó ${d.remedio.toLowerCase()}`); A.sonar('objetivo'); firmaBalance = ''; balanceT = 0; pintarBalance(); guardar(); }
     return;
   }
   const b = t.closest<HTMLElement>('[data-bal-ed]');
@@ -9087,7 +9108,7 @@ function vidaSocial(dt: number) {
   { // v0.99.31: medallas de ciudad
     const torres = eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'ballesta' || b.tipo === 'canon' || b.tipo === 'tesla') && b.obra <= 0).length, casas = eco.edificios.filter((b) => b.tipo === 'casa' && b.obra <= 0);
     const nuevas = MDL.tick(estado.medallas, { pob: Math.floor(eco.poblacion), mansiones: casas.filter((b) => CF.categoria(b) === 4).length, sinTecho: PB.sinTecho(eco.poblacion, E.vivienda(eco, c)), animo: SO.animoTotal(so, eco), sinComida: eco.rec.comida <= 0, luz: LU.cobertura(eco), casas: casas.length, distritos: eco.distritos?.length ?? 0, lineas: eco.lineas?.length ?? 0, edificios: eco.edificios.filter((b) => b.obra <= 0).length, torres, tiene: (t) => E.tiene(eco, t) }, paso);
-    for (const id of nuevas) { const d = MDL.MEDALLAS[id]; avisar(`🏅 ¡Medalla de ciudad: ${d.icono} ${d.nombre}! (${d.desc}) Mejora permanente: ${MDL.textoBono(d.bono)}.`, 'bien'); A.sonar('objetivo'); }
+    for (const id of nuevas) { const d = MDL.MEDALLAS[id]; anotarCronica('medalla', d.nombre); avisar(`🏅 ¡Medalla de ciudad: ${d.icono} ${d.nombre}! (${d.desc}) Mejora permanente: ${MDL.textoBono(d.bono)}.`, 'bien'); A.sonar('objetivo'); }
     if (nuevas.length) { firmaPanel = ''; guardar(); }
     { // v0.99.33: crisis de temporada
       const almacen = Math.max(0, ...eco.edificios.filter((b) => b.tipo === 'almacen' && b.obra <= 0).map((b) => b.nivel));
@@ -9096,9 +9117,9 @@ function vidaSocial(dt: number) {
         const d = CR.CRISIS[r.id], a = estado.crisis.activa!, perd = CR.perdidaInicial(r.id, eco.rec.comida, a.suave);
         if (perd) eco.rec.comida -= perd;
         avisar(`${d.icono} ¡Crisis: ${d.nombre}! ${d.texto}${perd ? ` Se han perdido ${perd} de comida.` : ''}${a.suave ? ` (Suavizada a la mitad gracias a: ${d.textoSuaviza}.)` : ` Se suaviza con: ${d.textoSuaviza}.`}`, 'mal');
-        A.sonar('derrota'); firmaBalance = '';
+        A.sonar('derrota'); firmaBalance = ''; anotarCronica('crisis', d.nombre.toLowerCase());
       } else if (r?.suceso === 'acaba') {
-        const oro = CR.premioAguantar(E.eraDe(eco)); eco.rec.oro += oro;
+        const oro = CR.premioAguantar(E.eraDe(eco)); eco.rec.oro += oro; anotarCronica('crisis_fin', `la ${CR.CRISIS[r.id].nombre.toLowerCase()}`, 'el pueblo lo aguantó sin ayuda');
         avisar(`✔ ${CR.CRISIS[r.id].icono} El reino ha superado la crisis «${CR.CRISIS[r.id].nombre}». El pueblo, orgulloso: +${oro} oro.`, 'bien'); firmaBalance = '';
       }
       const ce = CR.efectos(estado.crisis); eco.comidaMult += ce.comida; eco.ajusteAnimo += ce.animo; eco.sinCrecer = ce.sinCrecer;
