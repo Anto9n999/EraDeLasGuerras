@@ -160,6 +160,7 @@ export function banderin(ctx: Ctx, k: Mat, x: number, y: number, h = 8, color = 
 // ---------------- Pictogramas de los carteles (7×7) ----------------
 // '#' tinta, '+' color, '-' color en sombra, '*' brillo. Sobre fondo de pergamino claro: se leen en todas las eras.
 export const PICTO: Record<string, [string[], string, string]> = {
+  pizarra: [['#######', '#+++++#', '#+-+-+#', '#++-++#', '#+-+-+#', '#######', '.#...#.'], '#2e6a4a', '#f4f0e0'],
   trigo: [['.#.#.#.', '#+#+#+#', '.#+++#.', '..#+#..', '..#-#..', '..#-#..', '..###..'], '#e8b830', '#a87a18'],
   tronco: [['.......', '.#####.', '#*+++-#', '#+#-#-#', '#++-+-#', '.#####.', '.......'], '#c89050', '#8a5a2e'],
   pico: [['.####..', '#*++-#.', '.##.#-#', '...#.##', '..#....', '.#.....', '#......'], '#c8ccd4', '#7a828e'],

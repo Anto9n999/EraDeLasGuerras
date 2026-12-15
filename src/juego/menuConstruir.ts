@@ -11,11 +11,11 @@ export const APARTADOS: Apartado[] = [
     { id: 'vivienda', nombre: 'Viviendas', desc: 'Donde viven tus vecinos.', eds: ['casa'] },
     { id: 'gobierno', nombre: 'Gobierno', desc: 'Leyes, trono y relaciones con otros reinos.', eds: ['ayuntamiento', 'trono', 'embajada', 'gremio'] },
     { id: 'ocio', nombre: 'Ocio', desc: 'Plazas, teatros y tabernas: ánimo y menos revueltas.', eds: ['plaza', 'parque', 'fuente', 'taberna', 'teatro', 'banos'] },
-    { id: 'fe', nombre: 'Fe y comida', desc: 'Templos y despensas.', eds: ['templo', 'despensa'] },
+    { id: 'fe', nombre: 'Fe, comida y escuela', desc: 'Templos, despensas y escuelas.', eds: ['templo', 'despensa', 'escuela'] },
     { id: 'luces', nombre: 'Luces y adornos', desc: 'Farolas y estatuas: calles seguras de noche y vecinos orgullosos.', eds: ['farola', 'estatua'] },
   ] },
   { id: 'recursos', nombre: 'Recursos', icono: '🌾', desc: 'Comida, madera, piedra y minerales.', subs: [
-    { id: 'comida', nombre: 'Comida', desc: 'Granjas y pesca.', eds: ['granja', 'pesqueria'] },
+    { id: 'comida', nombre: 'Comida', desc: 'Granjas, molinos y pesca.', eds: ['granja', 'molino', 'pesqueria'] },
     { id: 'madera', nombre: 'Madera y piedra', desc: 'Aserraderos y canteras.', eds: ['aserradero', 'cantera'] },
     { id: 'minas', nombre: 'Minas', desc: 'Hierro, carbón, cobre y vetas.', eds: ['mina', 'mina_carbon', 'mina_cobre', 'mina_yac'] },
     { id: 'almacen', nombre: 'Almacenes', desc: 'Guardan más y acercan los materiales a las obras.', eds: ['almacen'] },

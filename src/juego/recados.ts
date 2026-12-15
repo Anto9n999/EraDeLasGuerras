@@ -26,7 +26,7 @@ export function nuevo(e: Economia, id: number, azar: () => number): Recado | nul
   const cu = CF.cubiertas(e, casa), opciones = CF.NECESIDADES.filter((n) => cu[n.id]);
   if (!opciones.length) return null;
   const n = opciones[Math.floor(azar() * opciones.length)];
-  const sitios = e.edificios.filter((s) => s.obra <= 0 && n.tipos.includes(s.tipo) && Math.hypot(s.x - casa.x, s.y - casa.y) <= n.radio)
+  const sitios = e.edificios.filter((s) => s.obra <= 0 && n.tipos.includes(s.tipo) && Math.hypot(s.x - casa.x, s.y - casa.y) <= CF.radioDe(n, e.era ?? 1))
     .sort((a, b) => Math.hypot(a.x - casa.x, a.y - casa.y) - Math.hypot(b.x - casa.x, b.y - casa.y));
   const s = sitios[0];
   if (!s) return null;

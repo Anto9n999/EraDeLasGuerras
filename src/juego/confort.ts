@@ -4,14 +4,19 @@
 // Si pierde servicios, baja. Lógica pura (sin DOM).
 import type { Economia, Edificio, TipoEd } from './economia';
 import { extraConfort, extraImpuesto } from './distritos';
+import { valorEra } from './mejorasEra';
 
-export type Necesidad = 'comida' | 'agua' | 'fe' | 'ocio';
+export type Necesidad = 'comida' | 'agua' | 'fe' | 'ocio' | 'educacion';
 export const NECESIDADES: { id: Necesidad; nombre: string; tipos: TipoEd[]; radio: number }[] = [
   { id: 'comida', nombre: 'Comida (despensa o mercado)', tipos: ['despensa', 'mercado'], radio: 12 },
   { id: 'agua', nombre: 'Agua (fuente o baños)', tipos: ['fuente', 'banos'], radio: 10 },
   { id: 'fe', nombre: 'Fe (templo)', tipos: ['templo'], radio: 16 },
   { id: 'ocio', nombre: 'Ocio (taberna, plaza, teatro o parque)', tipos: ['taberna', 'plaza', 'teatro', 'parque'], radio: 14 },
+  // v0.99.55: la escuela (o la biblioteca y la universidad) da una necesidad más: con 4 de las 5 ya es Mansión
+  { id: 'educacion', nombre: 'Educación (escuela, biblioteca o universidad)', tipos: ['escuela', 'biblioteca', 'universidad'], radio: 12 },
 ];
+/** Radio de una necesidad (la escuela llega más lejos en cada era). */
+export const radioDe = (n: (typeof NECESIDADES)[number], era = 1) => (n.id === 'educacion' ? valorEra('escuela', era) : n.radio);
 /** Categoría según las necesidades cubiertas (0-4). */
 export const CATEGORIAS = ['Choza', 'Casa humilde', 'Casa', 'Casa acomodada', 'Mansión'];
 /** Vecinos de más por nivel de casa en cada categoría. */
@@ -27,13 +32,16 @@ const listo = (b: Edificio) => b.obra <= 0;
 const servicios = (e: Economia): Edificio[][] => NECESIDADES.map((n) => e.edificios.filter((s) => listo(s) && n.tipos.includes(s.tipo)));
 export function cubiertas(e: Economia, b: Edificio, serv = servicios(e)): Record<Necesidad, boolean> {
   const r = {} as Record<Necesidad, boolean>;
-  NECESIDADES.forEach((n, i) => { r[n.id] = serv[i].some((s) => Math.hypot(s.x - b.x, s.y - b.y) <= n.radio); });
+  const rad = NECESIDADES.map((n) => radioDe(n, e.era ?? 1));
+  NECESIDADES.forEach((n, i) => { r[n.id] = serv[i].some((s) => Math.hypot(s.x - b.x, s.y - b.y) <= rad[i]); });
   return r;
 }
 export const objetivo = (e: Economia, b: Edificio, serv?: Edificio[][]) => Math.min(4, Object.values(cubiertas(e, b, serv)).filter(Boolean).length + (e.distritos?.length ? extraConfort(e, b) : 0)); // v0.77: barrio tranquilo
 /** Categoría actual (entera) de una casa. Las casas antiguas sin dato empiezan como Casa humilde. */
 export const categoria = (b: Edificio) => Math.max(0, Math.min(4, Math.floor(b.confort ?? 1)));
 
+/** v0.99.55: casas que acaban de subir de categoría (main.ts las celebra con un rótulo y las vacía). */
+export const subidas: { x: number; y: number; cat: number }[] = [];
 /** Cada casa se acerca a su categoría objetivo poco a poco. Devuelve avisos cuando una casa sube a acomodada o mansión. */
 export function actualizar(e: Economia, dt: number): string[] {
   const avisos: string[] = [], serv = servicios(e);
@@ -42,6 +50,7 @@ export function actualizar(e: Economia, dt: number): string[] {
     const antes = categoria(b), obj = objetivo(e, b, serv), c = b.confort ?? 1;
     b.confort = obj > c ? Math.min(obj, c + dt / T_CAMBIO) : obj < Math.floor(c) ? Math.max(obj, c - dt / T_CAMBIO) : c;
     const ahora = categoria(b);
+    if (ahora > antes && subidas.length < 40) subidas.push({ x: b.x + 1, y: b.y, cat: ahora });
     if (ahora > antes && ahora >= 3) avisos.push(`🏡 Una casa ha mejorado a ${CATEGORIAS[ahora]}: tiene ${ahora === 4 ? 'de todo' : 'casi de todo'} cerca.`);
   }
   return avisos;

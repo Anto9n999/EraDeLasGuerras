@@ -3,6 +3,7 @@
 // y main.ts lo enseña en el panel «Tu ciudad pide» y en la vista previa al colocar.
 import * as E from './economia';
 import * as CF from './confort';
+import { valorEra } from './mejorasEra';
 import type { Economia, Ciudad, TipoEd, Recurso } from './economia';
 
 export type Nivel = 'mal' | 'aviso' | 'bien';
@@ -111,14 +112,22 @@ export function efectoColocar(e: Economia, c: Ciudad, tipo: TipoEd, x: number, y
   }
   // servicios para casas: a cuántas casas que no lo tienen llegaría
   for (const n of CF.NECESIDADES) if (n.tipos.includes(tipo)) {
-    for (const b of e.edificios) if (b.tipo === 'casa' && b.obra <= 0 && Math.hypot(b.x - x, b.y - y) <= n.radio && !CF.cubiertas(e, b)[n.id]) servidas.push(b.id);
-    if (servidas.length) bien.push(`${n.id === 'fe' ? 'fe' : n.id} para ${servidas.length} casa${servidas.length > 1 ? 's' : ''} que no lo tenían`);
-    else mal.push(`no llega a ninguna casa nueva (alcance ${n.radio})`);
+    for (const b of e.edificios) if (b.tipo === 'casa' && b.obra <= 0 && Math.hypot(b.x - x, b.y - y) <= CF.radioDe(n, E.eraDe(e)) && !CF.cubiertas(e, b)[n.id]) servidas.push(b.id);
+    if (servidas.length) bien.push(`${n.id === 'educacion' ? 'educación' : n.id} para ${servidas.length} casa${servidas.length > 1 ? 's' : ''} que no lo tenían`);
+    else mal.push(`no llega a ninguna casa nueva (alcance ${CF.radioDe(n, E.eraDe(e))})`);
   }
+  // v0.99.55: el molino mejora las granjas que tiene cerca
+  if (tipo === 'molino') {
+    const ext = (valorEra('molino', E.eraDe(e)) - 1) * 100;
+    for (const b of e.edificios) if (b.tipo === 'granja' && b.obra <= 0 && Math.hypot(b.x - x, b.y - y) <= E.RADIO_MOLINO && E.bonoMolino(e, b) === 1) servidas.push(b.id);
+    if (servidas.length) bien.push(`+${Math.round(ext)} % de comida en ${servidas.length} granja${servidas.length > 1 ? 's' : ''} cercana${servidas.length > 1 ? 's' : ''}`);
+    else mal.push(`no hay granjas sin molino a ${E.RADIO_MOLINO} casillas`);
+  }
+  if (tipo === 'granja') { const f = E.bonoMolino(e, { id: -1, tipo, x, y, nivel: 1, obra: 0, obraTotal: 1, factor: 1 } as E.Edificio); if (f > 1) bien.push(`molino cerca: +${Math.round((f - 1) * 100)} %`); }
   // una casa: qué servicios tendría ahí
   if (tipo === 'casa') {
     const fake = { id: -1, tipo, x, y, nivel: 1, obra: 0, obraTotal: 1, factor: 1 } as E.Edificio, cu = CF.cubiertas(e, fake);
-    const tiene = CF.NECESIDADES.filter((n) => cu[n.id]).map((n) => n.id), faltan = CF.NECESIDADES.filter((n) => !cu[n.id]).map((n) => n.id);
+    const tiene = CF.NECESIDADES.filter((n) => cu[n.id]).map((n) => (n.id === 'educacion' ? 'educación' : n.id)), faltan = CF.NECESIDADES.filter((n) => !cu[n.id]).map((n) => n.id);
     bien.push(`aquí sería «${CF.CATEGORIAS[Math.min(4, tiene.length)]}»${tiene.length ? ` (${tiene.join(', ')})` : ''}`);
     if (faltan.length) mal.push(`sin ${faltan.join(', ')} cerca`);
     const t = E.tasas(e, c);

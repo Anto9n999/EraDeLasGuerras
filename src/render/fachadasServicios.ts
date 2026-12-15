@@ -77,6 +77,53 @@ export const FACHADAS_SERVICIOS = {
     cartel(ctx, k, 0, 4, 'gota');
     return;
   },
+  // v0.99.55: molino (molino de viento → aceña → molino de vapor → harinera de rodillos → molino de éter)
+  molino(ctx: Ctx, k: Mat) {
+    suelo(ctx, 1, 37, 30);
+    let boca: [number, number] | undefined;
+    if (k.era <= 1 || k.era === 5) { // torre con aspas
+      ctx.fillStyle = O; ctx.beginPath(); ctx.moveTo(8, 36); ctx.lineTo(11, 12); ctx.lineTo(21, 12); ctx.lineTo(24, 36); ctx.fill();
+      ctx.fillStyle = k.pared[0]; ctx.beginPath(); ctx.moveTo(9.5, 35); ctx.lineTo(12, 13); ctx.lineTo(20, 13); ctx.lineTo(22.5, 35); ctx.fill();
+      R(ctx, k.pared[1], 19, 14, 2, 21); tejado(ctx, k, 9, 6, 14, 8);
+      puerta(ctx, k, 14, 29, 4, 6); ventana(ctx, k, 15, 20, 2, 3);
+      const t = k.era === 5 ? '#5fc8f0' : '#f0e8d0', m = k.era === 5 ? '#b8862c' : '#7a4e2a'; // aspas en cruz con lona
+      R(ctx, O, 15, 0, 3, 23); R(ctx, O, 4, 9, 25, 3); R(ctx, m, 16, 1, 1, 21); R(ctx, m, 5, 10, 23, 1);
+      R(ctx, O, 17, 0, 4, 9); R(ctx, t, 18, 1, 2, 7); R(ctx, O, 12, 13, 4, 9); R(ctx, t, 13, 14, 2, 7);
+      R(ctx, O, 4, 6, 9, 4); R(ctx, t, 5, 7, 7, 2); R(ctx, O, 20, 11, 9, 4); R(ctx, t, 21, 12, 7, 2);
+      R(ctx, O, 15, 9, 3, 3); R(ctx, k.adorno[0], 16, 10, 1, 1);
+      if (k.era === 5) { luzEter(ctx, 16, 10); tubo(ctx, k, 24, 22, 13); }
+    } else if (k.era === 2) { // aceña: casa de piedra junto al agua con la rueda
+      R(ctx, '#3a6aa0', 0, 33, 12, 4); R(ctx, '#9ad0f0', 1, 33, 4, 1);
+      pared(ctx, k, 10, 16, 20, 20); tejado(ctx, k, 8, 8, 24, 9); puerta(ctx, k, 22, 29, 4, 6); ventana(ctx, k, 14, 21, 3, 3);
+      rueda(ctx, k, 7, 27, 7);
+    } else { // vapor y harinera: nave con silos y chimenea
+      pared(ctx, k, 2, 16, 18, 20); tejado(ctx, k, 0, 9, 22, 8); puerta(ctx, k, 8, 28, 5, 7); for (const x of [4, 15]) ventana(ctx, k, x, 20, 3, 3);
+      for (const x of [21, 26]) { R(ctx, O, x, 12, 6, 25); R(ctx, k.metal[0], x + 1, 13, 4, 23); R(ctx, k.metal[1], x + 1, 13, 1, 23); R(ctx, O, x, 11, 6, 2); }
+      if (k.era === 4) R(ctx, O, 20, 16, 12, 1);
+      boca = chimenea(ctx, k, 14, 4, 6);
+    }
+    const mol = k.era <= 1 || k.era === 5;
+    cartel(ctx, k, k.era === 2 ? 17 : mol ? 23 : 2, k.era === 2 ? 2 : mol ? 24 : 7, 'trigo', false);
+    if (!mol) for (const x of [26, 29]) { R(ctx, O, x, 31, 3, 5); R(ctx, '#e8dcb8', x, 32, 2, 3); } // sacos de harina
+    else { R(ctx, O, 2, 31, 4, 5); R(ctx, '#e8dcb8', 3, 32, 2, 3); }
+    return boca;
+  },
+  // v0.99.55: escuela (escuela de la aldea → de gramática → de vapor → instituto → academia del éter)
+  escuela(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    pared(ctx, k, 2, 18, 28, 18); if (k.era > 1) zocalo(ctx, k, 1, 34, 30, 2);
+    tejado(ctx, k, 0, 10, 32, 9);
+    // campanario (delante del tejado)
+    pared(ctx, k, 21, 4, 7, 14); tejado(ctx, k, 20, 0, 9, 5); R(ctx, O, 23, 6, 3, 4); R(ctx, k.era >= 4 ? k.metal[0] : '#d8b040', 24, 7, 1, 3);
+    puerta(ctx, k, 14, 28, 4, 6);
+    for (const x of [4, 9, 20, 25]) ventana(ctx, k, x, 22, 3, k.era >= 3 ? 5 : 4);
+    cartel(ctx, k, 5, 8, 'pizarra', false);
+    // patio: pupitre o pelota y niños
+    for (const [x, c] of [[1, '#d8432e'], [29, '#3a8ad8']] as const) { R(ctx, O, x, 31, 3, 6); R(ctx, c, x, 32, 2, 3); R(ctx, '#e8c8a0', x, 30, 2, 2); }
+    if (k.era >= 3) farol(ctx, k, 11, 29);
+    if (k.era === 5) luzEter(ctx, 16, 8);
+    return;
+  },
   despensa(ctx: Ctx, k: Mat) {
     suelo(ctx, 1, 37, 30);
     const b = casona(ctx, k, 3, 14, 26, 22, 9, 24);

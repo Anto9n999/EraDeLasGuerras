@@ -48,6 +48,7 @@ import * as K from './juego/caminos';
 import * as MU from './juego/muros';
 import * as LN from './juego/lineas';
 import * as MO from './juego/modelos';
+import * as HC from './juego/hitosCiudad';
 import * as DI from './juego/distritos';
 import * as CF from './juego/confort';
 import * as COL from './juego/colonias';
@@ -4757,6 +4758,25 @@ function dibujarTrenMercante(R2: R2, dib: number, id: number) {
   R2('#20180f', -18, -2, 36, 2); loco(4); R2('#eef2f4', 12, -21, 5, 3); vagon(-16, 18, '#8a5a2a', '#f2c230'); ruedas([-13, -3, 6, 14]); // de vapor
   void id;
 }
+/** v0.99.55: al llegar a ciertos vecinos la ciudad sube de rango: fiesta, regalo del pueblo y un título nuevo. */
+function hitosCiudad() {
+  const c = estado.ciudad, eco = estado.eco;
+  if (!c) return;
+  if (eco.hitosPob === undefined) { eco.hitosPob = HC.nuevos(eco.poblacion, 0).length; return; } // partidas de antes: sin fiesta por lo ya conseguido
+  const nv = HC.nuevos(eco.poblacion, eco.hitosPob);
+  if (!nv.length) return;
+  eco.hitosPob += nv.length;
+  const h = nv[nv.length - 1], rec: Partial<Record<E.Recurso, number>> = {};
+  for (const x of nv) for (const r of E.RECURSOS) if (x.premio[r]) rec[r] = (rec[r] ?? 0) + x.premio[r]!;
+  const dado = darPremio({ rec, items: [], xp: 40 * eco.hitosPob, rareza: 2 });
+  A.sonar('victoria'); A.tintineo('cofre');
+  for (let i = 0; i < 5; i++) setTimeout(() => JG.confeti(c.x + (Math.random() - 0.5) * 6, c.y - 1.5, 50), i * 200);
+  JG.anillo(c.x, c.y, '#9bff7a', c.radio, 1.2); JG.flotar(c.x, c.y - 4, `¡${c.nombre.toUpperCase()} ES ${h.rango.toUpperCase()}!`, '#c8ff9a', true); JG.destello(0.4);
+  avisar(`🎉 ¡${c.nombre} ya es ${h.rango} (${eco.poblacion} vecinos)! ${h.frase} El pueblo te regala: ${dado.map((t) => t.replace(/<img[^>]*>\s*/, '')).join(', ')}.`, 'bien');
+  const sg = HC.siguiente(eco.hitosPob);
+  if (sg) setTimeout(() => avisar(`Siguiente rango: ${sg.rango} a los ${sg.pob} vecinos.`), 2500);
+  anotarCronica('hito', h.rango); guardar();
+}
 /** v0.45: avanza la mejora del castillo (solo con los materiales llevados y obreros trabajando en ella). */
 function avanzarCastillo(dt: number) {
   const c = estado.ciudad, m = c?.mejora;
@@ -5195,7 +5215,7 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'casa') { // v0.71: categoría y necesidades (Kingdoms Reborn)
       const cat = CF.categoria(b), cub = CF.cubiertas(eco, b), obj = CF.objetivo(eco, b);
       cuerpo += `<div class="dato">🏡 <b>${CF.CATEGORIAS[cat]}</b>${obj > cat ? ` · mejorando a ${CF.CATEGORIAS[obj]}…` : obj < cat ? ` · empeorando a ${CF.CATEGORIAS[obj]}…` : ''}${CF.EXTRA_VECINOS[cat] ? ` · +${CF.EXTRA_VECINOS[cat] * b.nivel} vecinos` : ''}${CF.EXTRA_IMPUESTOS[cat] ? ` · +${Math.round(CF.EXTRA_IMPUESTOS[cat] * 100)} % impuestos` : ''}</div>
-        ${CF.NECESIDADES.map((n) => `<div class="dato" style="color:${cub[n.id] ? '#9fdc7a' : '#ffb48a'}">${cub[n.id] ? '✔' : '✖'} ${n.nombre} a ${n.radio} casillas</div>`).join('')}
+        ${CF.NECESIDADES.map((n) => `<div class="dato" style="color:${cub[n.id] ? '#9fdc7a' : '#ffb48a'}">${cub[n.id] ? '✔' : '✖'} ${n.nombre} a ${CF.radioDe(n, E.eraDe(eco))} casillas</div>`).join('')}
         <p class="nota">Con más necesidades cubiertas cerca, la casa mejora sola poco a poco (hasta Mansión).</p>`;
     }
     if (b.obra <= 0 && b.tipo === 'colonia') cuerpo += panelColonia(b); // v0.78: miniciudad
@@ -5414,6 +5434,7 @@ function actualizar(dt: number) {
     vidaSocial(dt);
     if (!$('dlg-mochila').hidden) pintarMochila();
     if (estado.ciudad) {
+      hitosCiudad(); // v0.99.55
       if (servicioLinea?.activa) estado.eco.rec.oro = Math.max(0, estado.eco.rec.oro - (LN.mantenimiento(estado.eco) * dt) / 60); // v0.99.54: lo que cuestan los vehículos
       // v0.45: el comercio y los tributos se juntan en su origen y llegan en caravana (ver actualizarCaravanas)
       const nv = E.tierCastillo(estado.ciudad.nivel);
@@ -5498,6 +5519,7 @@ function actualizar(dt: number) {
       if (/terminad|mejorad/.test(a)) A.sonar('terminado', 0.8, 400);
       avisar(a);
     }
+  for (const u of CF.subidas.splice(0).slice(0, 8)) if (cam.s >= 4) { JG.flotar(u.x, u.y - 1, `⬆ ${CF.CATEGORIAS[u.cat]}`, u.cat >= 3 ? '#ffe680' : '#c8ff9a'); if (u.cat >= 3) JG.confeti(u.x, u.y - 1, 18); } // v0.99.55
   for (const b of estado.eco.edificios) if (b.obra <= 0 && enObraJ.has(b.id)) obraTerminada(b); // v0.94
   { // v0.99: cada edificio suelta lo que produce («+1 🌾») cuando se le acumula una unidad en la puerta
     const ahoraP = performance.now();
@@ -5538,7 +5560,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -5566,7 +5588,7 @@ function dibujarLlamas(b: Edificio) {
 }
 /** v0.71: lo que le falta a cada casa (se mira una vez por segundo). */
 const faltaCasa = new Map<number, { t: number; n: CF.Necesidad | null }>();
-const COLOR_NEC: Record<CF.Necesidad, [string, string]> = { comida: ['#c8902c', '#7a4a1a'], agua: ['#5d9fe0', '#1f4f8a'], fe: ['#f2d250', '#8a6a10'], ocio: ['#d070d0', '#6a2a6a'] };
+const COLOR_NEC: Record<CF.Necesidad, [string, string]> = { comida: ['#c8902c', '#7a4a1a'], agua: ['#5d9fe0', '#1f4f8a'], fe: ['#f2d250', '#8a6a10'], ocio: ['#d070d0', '#6a2a6a'], educacion: ['#4ab07a', '#1f5a3a'] };
 /** v0.71 (Kingdoms Reborn): adornos de las casas acomodadas y mansiones, y burbuja con lo que le falta a una casa. */
 function dibujarConfort(b: Edificio, x: number, oy: number, k: number) {
   const cat = CF.categoria(b), R2 = (dx: number, dy: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(x + dx * k, oy + dy * k, w * k, h * k); };
@@ -5861,14 +5883,14 @@ function dibujarEfectoColocar(tipo: TipoEd, tx: number, ty: number, px: number, 
   if (efectoCache?.k !== k) efectoCache = { k, r: BL.efectoColocar(estado.eco, estado.ciudad!, tipo, tx, ty, E.factorTerreno(tipo, tx, ty, M.tipoEn)) };
   const r = efectoCache.r, s = cam.s;
   const nec = CF.NECESIDADES.find((n) => n.tipos.includes(tipo));
-  if (nec) { // alcance del servicio y casas que lo ganarían
+  if (nec || tipo === 'molino') { // v0.99.55: el molino marca las granjas que mejora // alcance del servicio y casas que lo ganarían
     const [cx, cy] = aPantalla(cam, tx + 1, ty + 1);
     ctx.save(); ctx.strokeStyle = 'rgba(120,220,255,0.8)'; ctx.fillStyle = 'rgba(120,220,255,0.08)'; ctx.lineWidth = Math.max(1.5, 2 * dpr); ctx.setLineDash([8 * dpr, 6 * dpr]);
-    ctx.beginPath(); ctx.arc(cx, cy, nec.radio * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+    ctx.beginPath(); ctx.arc(cx, cy, (tipo === 'molino' ? E.RADIO_MOLINO : CF.radioDe(nec!, E.eraDe(estado.eco))) * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
     const t = performance.now() / 300;
     for (const id of r.servidas) { const b = estado.eco.edificios.find((q) => q.id === id); if (!b) continue; const [bx, by] = aPantalla(cam, b.x, b.y); ctx.strokeStyle = '#9bff7a'; ctx.lineWidth = Math.max(2, 3 * dpr); ctx.strokeRect(bx, by, 2 * s, 2 * s); rotulo('⬆', bx + s, by - 4 * dpr + Math.sin(t + id) * 3 * dpr, 14, '#9bff7a'); }
   } else if (tipo === 'casa') {
-    for (const n of CF.NECESIDADES) for (const b of estado.eco.edificios) if (b.obra <= 0 && n.tipos.includes(b.tipo) && Math.hypot(b.x - tx, b.y - ty) <= n.radio) { const [bx, by] = aPantalla(cam, b.x + 1, b.y + 1), [hx, hy] = aPantalla(cam, tx + 1, ty + 1); ctx.save(); ctx.strokeStyle = 'rgba(155,255,122,0.6)'; ctx.setLineDash([4 * dpr, 4 * dpr]); ctx.lineWidth = 1.5 * dpr; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(bx, by); ctx.stroke(); ctx.restore(); }
+    for (const n of CF.NECESIDADES) for (const b of estado.eco.edificios) if (b.obra <= 0 && n.tipos.includes(b.tipo) && Math.hypot(b.x - tx, b.y - ty) <= CF.radioDe(n, E.eraDe(estado.eco))) { const [bx, by] = aPantalla(cam, b.x + 1, b.y + 1), [hx, hy] = aPantalla(cam, tx + 1, ty + 1); ctx.save(); ctx.strokeStyle = 'rgba(155,255,122,0.6)'; ctx.setLineDash([4 * dpr, 4 * dpr]); ctx.lineWidth = 1.5 * dpr; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(bx, by); ctx.stroke(); ctx.restore(); }
   }
   const lineas = [...r.bien.map((t) => ['✔ ' + t, '#d8ffc0'] as const), ...r.mal.map((t) => ['✖ ' + t, '#ffb4a0'] as const)];
   lineas.forEach(([t, c], i) => rotulo(t, px, py - (lineas.length - i) * 17 * dpr, 12, c));

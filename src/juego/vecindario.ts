@@ -32,6 +32,7 @@ const NEC: Record<Necesidad, Pensamiento> = {
   comida: { icono: '🧺', texto: 'No hay dónde comprar comida cerca de casa: un mercado o una despensa.', malo: true },
   fe: { icono: '🙏', texto: 'Echo de menos un templo en el barrio.', malo: true },
   ocio: { icono: '🍺', texto: 'Aquí no hay nada que hacer después del trabajo. ¿Una taberna? ¿Una plaza?', malo: true },
+  educacion: { icono: '📚', texto: 'Mis hijos no tienen escuela cerca. ¡Quiero que aprendan a leer!', malo: true },
 };
 /** Lo que piensa un vecino ahora. `r` (0..1) elige entre varias cosas que le preocupan. */
 export function pensar(c: Contexto, r: number): Pensamiento {
