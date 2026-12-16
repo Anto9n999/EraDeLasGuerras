@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { PIEZAS_FUSION, CAZABLES, faltaReceta, efectoMineral } from './fusiones';
 import { TIPOS_GUERRA } from './armasGuerra';
 import { IDS_MINERALES } from './minerales';
-import { ESPECIES } from '../mundo/arboles';
+import { ESPECIES, N_ESPECIES_BASE } from '../mundo/arboles';
 import { PIEZA_REY } from './arsenalRey';
 
 describe('v0.99.67 armas de fusión', () => {
@@ -15,7 +15,7 @@ describe('v0.99.67 armas de fusión', () => {
     const min = new Set(PIEZAS_FUSION.flatMap((p) => p.receta.minerales.map(([m]) => m)));
     expect(IDS_MINERALES.filter((m) => !min.has(m))).toEqual([]);
     const mad = new Set(PIEZAS_FUSION.map((p) => p.receta.madera[0]));
-    expect(mad.size).toBe(ESPECIES.length);
+    expect(mad.size).toBe(N_ESPECIES_BASE);
     const fa = new Set(PIEZAS_FUSION.map((p) => p.receta.fauna[0]));
     expect(CAZABLES.filter((f) => !fa.has(f))).toEqual([]);
   });

@@ -191,3 +191,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - Idea: «Tengo esta idea: [idea]. Añádela al mapa mental y, si es pequeña, hazla ya y publica.»
 - Estado: «Dime en qué versión estamos, qué falta y qué fallos o pendientes conoces.»
 - v0.99.83 Detectives ✓ (casos, pistas, comisaría). Ideas nuevas anotadas en el mapa mental.
+- v0.99.84 50 variedades de árbol añadidas (150 especies) ✓

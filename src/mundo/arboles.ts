@@ -1,6 +1,7 @@
-// Catálogo de 100 especies de árbol. Solo DECORA el mapa (no cambia el terreno, que está aprobado):
+// Catálogo de 150 especies (100 + 50 variedades) de árbol. Solo DECORA el mapa (no cambia el terreno, que está aprobado):
 // decide qué especie se dibuja en cada casilla arbolada según el bioma, el frío y la zona (arboledas).
 import { T, azar, temperatura, hayArbol } from './mundo';
+import { ARBOLES as VAR, zonaDe } from '../juego/variedades';
 
 export type Forma =
   | 'redondo' | 'pino' | 'abeto' | 'acacia' | 'paraguas' | 'palmera' | 'sauce' | 'cipres' | 'alamo'
@@ -18,6 +19,8 @@ export interface Especie {
   acento?: string;
   /** Copa con nieve encima. */
   nieve?: boolean;
+  /** v0.99.84: id de una de las 50 variedades de juego/variedades.ts (se dibujan con render/variedades.ts). */
+  pintor?: string;
 }
 
 const E = (nombre: string, forma: Forma, zona: Zona, hoja: string, tronco: string, acento?: string, nieve?: boolean): Especie =>
@@ -25,6 +28,8 @@ const E = (nombre: string, forma: Forma, zona: Zona, hoja: string, tronco: strin
 
 const MARRON = '#6b4428', OSCURO = '#4a2f1c', GRIS = '#8a8378', BLANCO = '#e8e4da';
 
+/** Las 100 especies originales; las recetas de fusión solo usan estas (así no cambian al añadir variedades). */
+export const N_ESPECIES_BASE = 100;
 export const ESPECIES: Especie[] = [
   // ---- Frío (bosques del norte y tundra) ----
   E('Pino silvestre', 'pino', 'frio', '#2f6b3a', MARRON),
@@ -136,6 +141,8 @@ export const ESPECIES: Especie[] = [
   E('Sangre de dragón', 'paraguas', 'magico', '#8a2a2a', '#5a3a2a'),
   E('Sauce de luz', 'sauce', 'magico', '#d8e870', '#c8c0a0'),
   E('Árbol lunar', 'redondo', 'magico', '#b8c8e8', '#8a90a8'),
+  // ---- v0.99.84: 50 variedades nuevas (parientes de colores y nombres distintos + fantasía) ----
+  ...Object.entries(VAR).map(([id, d]): Especie => ({ nombre: d.nombre, forma: 'redondo', zona: zonaDe(d), hoja: d.c1, tronco: d.tronco, acento: d.flor, pintor: id })),
 ];
 
 const POR_ZONA = new Map<Zona, number[]>();

@@ -11,7 +11,7 @@
 // Entre las 240 piden los 100 minerales, las 100 maderas y todos los animales de caza. Lógica pura.
 import { TIPOS_GUERRA, NOMBRE_EFECTO, type IdTipoGuerra, type Golpe, type EfectoArma } from './armasGuerra';
 import { MINERALES, minerales } from './minerales';
-import { ESPECIES, type Forma } from '../mundo/arboles';
+import { ESPECIES, N_ESPECIES_BASE, type Forma } from '../mundo/arboles';
 import { FAUNA, IDS_FAUNA, ANIMALES_GRANJA, type IdFauna, type Categoria } from './fauna';
 import { trofeosDe } from './armeria';
 import type { Coste } from './economia';
@@ -86,7 +86,7 @@ function generar(): PiezaFusion[] {
       const l1 = minerales(T1[k]), l2 = minerales(T2[k]);
       let m1 = l1[(ti + k * 3) % l1.length], m2 = l2[(ti * 7 + k + 5) % l2.length];
       if (m1 === m2) m2 = l2[(ti * 7 + k + 6) % l2.length];
-      const madera = (ti * VARIANTES + k * 37) % ESPECIES.length, E = ESPECIES[madera], W = MADERA[E.forma];
+      const madera = (ti * VARIANTES + k * 37) % N_ESPECIES_BASE, E = ESPECIES[madera], W = MADERA[E.forma];
       const f = CAZABLES[Math.min(CAZABLES.length - 1, k * banda + (ti % banda))], P = parteDe(f)!;
       const tm = (MINERALES[m1].tier + MINERALES[m2].tier) / 2, mult = (1.1 + tm * 0.42) * (W.mult ?? 1);
       const ataque = Math.round(d.base * mult);

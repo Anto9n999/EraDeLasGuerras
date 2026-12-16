@@ -96,6 +96,9 @@ function paleta(e: Especie): Record<string, string> {
   return p;
 }
 
+import { spriteArbol as spriteVariedad } from './variedades';
+import { escalaPropia } from '../juego/escalas';
+
 export type Estacion = 'primavera' | 'verano' | 'otono' | 'invierno';
 const OTONO = ['#c8702a', '#d8a030', '#b8402a', '#a85a2a', '#e0b840'];
 
@@ -119,6 +122,8 @@ export const escalaArbol = (s: HTMLCanvasElement) => escalas.get(s);
 const cache = new Map<string, HTMLCanvasElement>();
 /** Sprite de la especie i en la estación dada (se dibuja la primera vez que hace falta). */
 export function spriteArbol(i: number, est: Estacion = 'verano'): HTMLCanvasElement {
+  const pid = ESPECIES[i].pintor;
+  if (pid) { const v = spriteVariedad(pid, est), k = escalaPropia.get(v); if (k) escalas.set(v, k); return v; }
   const clave = i + est;
   let c = cache.get(clave);
   if (!c) {
