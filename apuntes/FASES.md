@@ -210,3 +210,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.102 ✓ Veteranía + Monumento a los caídos
 - v0.99.103 ✓ Rotación de edificios (4 lados)
 - v0.99.104 ✓ Vistas laterales con frontón
+- v0.99.105 ✓ Chimeneas y banderas apoyadas en el tejado

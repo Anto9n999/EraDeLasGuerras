@@ -144,6 +144,7 @@ export function puerta(ctx: Ctx, k: Mat, x: number, y: number, w = 4, h = 6) {
 
 /** Chimenea; devuelve dónde sale el humo (para que lo pinte el juego). */
 export function chimenea(ctx: Ctx, k: Mat, x: number, y: number, h: number, w = 3): [number, number] {
+  if (k.lado === 1 || k.lado === 3) x = Math.round(16 + (x - 16) * 0.3 - w / 2 + 1); // de lado la chimenea queda sobre la cumbrera
   if (k.era === 1) { R(ctx, O, x, y + h - 2, w, 2); return [x + w / 2, y + h - 2]; } // agujero de humo
   R(ctx, O, x - 1, y - 1, w + 2, h + 1);
   const t: Tono = k.era === 2 ? k.zocalo : k.era === 4 ? k.metal : k.era === 5 ? k.metal : k.pared;
@@ -170,6 +171,7 @@ export function farol(ctx: Ctx, k: Mat, x: number, y: number) {
 
 /** Banderín en un mástil, con el color de la era (o el que se pida). */
 export function banderin(ctx: Ctx, k: Mat, x: number, y: number, h = 8, color = k.bandera) {
+  if (k.lado === 1 || k.lado === 3) x = Math.round(16 + (x - 16) * 0.3);
   R(ctx, O, x, y, 1, h); R(ctx, color, x + 1, y, 4, 3); R(ctx, O, x + 1, y + 3, 4, 1); px(ctx, color, x + 1, y + 3);
 }
 
