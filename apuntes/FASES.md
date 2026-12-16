@@ -212,3 +212,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.104 ✓ Vistas laterales con frontón
 - v0.99.105 ✓ Chimeneas y banderas apoyadas en el tejado
 - v0.99.106 ✓ Lujos por clase (bodega, telar, joyería)
+- v0.99.107 ✓ Vistas giradas revisadas

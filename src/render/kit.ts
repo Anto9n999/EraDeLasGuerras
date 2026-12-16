@@ -124,8 +124,9 @@ export function ventana(ctx: Ctx, k: Mat, x: number, y: number, w = 4, h = 4, lu
 
 /** Puerta: piel colgada (tribal), madera con herrajes, o con arco y farolillo. */
 export function puerta(ctx: Ctx, k: Mat, x: number, y: number, w = 4, h = 6) {
-  if (k.lado === 2) { // trasera: puertecilla de servicio, sin herrajes ni farolillo
-    R(ctx, O, x, y + 1, w, h - 1); R(ctx, k.madera[2], x + 1, y + 2, w - 2, h - 3); R(ctx, k.madera[0], x + 1, y + 2, 1, h - 3); return;
+  if (k.lado === 2) { // trasera: sin puerta de calle; una ventana con postigos en su lugar (la entrada de servicio, si la hay, es un portón bajo cerrado)
+    ventana(ctx, { ...k, lado: 0 }, x + 1, y + 1, Math.max(2, w - 2), Math.max(3, Math.min(5, h - 3)), false);
+    R(ctx, k.madera[0], x, y + h - 1, w, 1); return;
   }
   if (k.lado === 1 || k.lado === 3) { // lateral: en vez de puerta, una ventana (derecha) o un postigo cerrado (izquierda)
     if (k.lado === 1) ventana(ctx, { ...k, lado: 0 }, x + 1, y + 1, Math.max(2, w - 2), Math.max(3, h - 3));

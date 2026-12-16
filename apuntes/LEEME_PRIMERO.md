@@ -76,6 +76,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.99.107 Vistas giradas revisadas edificio por edificio (hojas de 143 tipos): trasera sin puerta de servicio (ventana con postigos); objetos simétricos (SIMETRICOS en edificios.ts) no se estrechan de lado.
 - v0.99.106 Lujos por clase: casas acomodadas/mansiones piden vino, seda y joyas; edificios Bodega, Telar de seda y Joyería (5 eras, 4 lados); sin lujos = descontento. src/juego/lujos.ts, panel Ciudadanos.
 - v0.99.105 Banderas y chimeneas ya no flotan: `asentar()` (edificios.ts) las deja caer sobre el tejado en todos los edificios rehechos y sus vistas; en vistas laterales la chimenea/bandera se centran sobre la cumbrera (kit.ts).
 - v0.99.104 Vistas laterales con frontón (tejado triangular) en todos los edificios rehechos (kit.ts tejado con lado 1/3).
