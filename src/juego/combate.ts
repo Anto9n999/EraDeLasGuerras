@@ -515,7 +515,7 @@ export interface Entorno {
   pasos?: Campamento[];
   ahora: number; // ms (Date.now)
 }
-export type TipoSuceso = 'campana' | 'fortaleza' | 'espantado' | 'farola-quemada' | 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'reino-saqueado' | 'fauna-vencida' | 'isla-vencida' | 'corsarios' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo';
+export type TipoSuceso = 'campana' | 'fortaleza' | 'espantado' | 'farola-quemada' | 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'reino-saqueado' | 'fauna-vencida' | 'isla-vencida' | 'corsarios' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo' | 'historia';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
   especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; imperio?: string;
@@ -1081,6 +1081,11 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (clave.startsWith('pirata:')) {
         const era = env.era ?? 1;
         sucesos.push({ tipo: 'botin', texto: '☠ ¡Barcos piratas hundidos! Botín:', botin: { oro: 120 * era, hierro: 30 * era, madera: 60 } });
+        continue;
+      }
+      if (clave.startsWith('hist:')) { // v0.99.117: campamento de un modo historia (cada oleada tiene su clave)
+        c.arrasados[clave] = env.ahora + 100 * 365 * 24 * 3600 * 1000;
+        sucesos.push({ tipo: 'historia', texto: '', clave, desde });
         continue;
       }
       if (clave.startsWith('isla:')) {

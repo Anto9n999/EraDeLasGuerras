@@ -5,15 +5,28 @@
  *  son consortes (un tercio del bono). Las decisiones cambian el final y la bonificación. Lógica pura (sin DOM). */
 import type { Recurso } from './economia';
 
-export type IdHist = 'marfil' | 'escudo' | 'ambar' | 'vapor' | 'jade';
-export const IDS: IdHist[] = ['marfil', 'escudo', 'ambar', 'vapor', 'jade'];
+export type IdHist = 'marfil' | 'escudo' | 'ambar' | 'vapor' | 'jade' | 'sal';
+export const IDS: IdHist[] = ['marfil', 'escudo', 'jade', 'sal', 'vapor', 'ambar'];
+/** Dinámicas (apuntes/HISTORIAS.md): A ayuda militar, B Rey aventurero, C enemistad desde casa, D mixta. */
+export type Dinamica = 'ayuda' | 'rpg' | 'enemistad' | 'mixta';
+export const NOMBRE_DINAMICA: Record<Dinamica, string> = { ayuda: '⚔ Ayuda militar', rpg: '🗡 Rey aventurero', enemistad: '🏰 Enemistad', mixta: '📖 Mixta' };
+/** Tamaño del reino: cuanto mayor, mejor el bono de la Reina (y de los legados). */
+export type Tam = 'pequeno' | 'mediano' | 'grande' | 'imperio';
+export const MULT_TAM: Record<Tam, number> = { pequeno: 1, mediano: 1.3, grande: 1.6, imperio: 2 };
+export const NOMBRE_TAM: Record<Tam, string> = { pequeno: 'reino pequeño', mediano: 'reino mediano', grande: 'reino grande', imperio: 'gran imperio' };
+/** Dónde ocurre una batalla o guarnición: junto a su capital o junto a una de sus aldeas. */
+export type Donde = 'capital' | 'aldea';
 export type Rec = Partial<Record<Recurso, number>>;
 export interface Opcion { texto: string; efecto: string; rel?: number; rec?: Rec }
 export type Obj =
   | { t: 'pob'; n: number } | { t: 'soldados'; n: number } | { t: 'edificio'; tipo: string; nombre: string; n: number }
   | { t: 'rel'; n: number } | { t: 'pacto'; alianza?: boolean } | { t: 'hordas'; n: number } | { t: 'abatidos'; n: number }
   | { t: 'entregar'; rec: Rec } | { t: 'aguantar'; seg: number; soldados?: number } | { t: 'era'; n: number } | { t: 'visita' }
-  | { t: 'decidir'; a: Opcion; b: Opcion };
+  | { t: 'decidir'; a: Opcion; b: Opcion }
+  /** Ayuda militar: un campamento enemigo junto a su ciudad; hay que vencer `oleadas` grupos seguidos con tus tropas allí. */
+  | { t: 'batalla'; nombre: string; donde: Donde; oleadas: number; guardia: string[]; mult: number }
+  /** Ayuda militar: tener al menos `soldados` tuyos junto a su ciudad durante `seg` segundos (el tiempo se para si no). */
+  | { t: 'guarnicion'; nombre: string; donde: Donde; seg: number; soldados: number };
 export interface Capitulo { titulo: string; texto: string; obj: Obj; premio?: Rec }
 export interface Bono { prod?: number; oro?: number; comida?: number; ataque?: number; animo?: number; consumo?: number }
 /** Los 5 finales: las 4 combinaciones de las dos grandes decisiones y el final trágico (si el reino se vuelve hostil a mitad
@@ -21,20 +34,24 @@ export interface Bono { prod?: number; oro?: number; comida?: number; ataque?: n
 export type IdFinal = 'aa' | 'ab' | 'ba' | 'bb' | 'tragico';
 export const FINALES: IdFinal[] = ['aa', 'ab', 'ba', 'bb', 'tragico'];
 export interface Final { titulo: string; texto: string; esposa: boolean; bono: Bono }
-export interface Historia { id: IdHist; imperio: string; titulo: string; resumen: string; relMin: number; caps: Capitulo[]; dama: { nombre: string; titulo: string; retrato: string }; finales: Record<IdFinal, Final> }
+export interface Historia { id: IdHist; imperio: string; titulo: string; resumen: string; relMin: number; dinamica: Dinamica; tam: Tam; hostil: boolean; origen: 'imperio' | 'reino';
+  /** Lo que pasa cuando el Rey llega a su reino: así se descubre la historia (nunca se presentan en tu puerta). */
+  encuentro: string; caps: Capitulo[]; dama: { nombre: string; titulo: string; retrato: string }; finales: Record<IdFinal, Final> }
 
 export const HISTORIAS: Record<IdHist, Historia> = {
   marfil: {
-    id: 'marfil', imperio: 'marfil', titulo: 'La Torre Blanca', relMin: -10,
+    id: 'marfil', imperio: 'marfil', titulo: 'La Torre Blanca', relMin: -10, dinamica: 'ayuda', tam: 'mediano', hostil: false, origen: 'imperio',
+    encuentro: 'Al acercarte a las tierras de Marfil ves humo sobre Marfilia: los draconianos la asedian. Un jinete herido te reconoce: «¡Un rey extranjero! El rey Aldric pagaría cualquier precio por ayuda. Su hija, la princesa Ysara, defiende la muralla con cuatro lanceros.»',
     resumen: 'La princesa guerrera de Marfil ha desaparecido en la frontera. Alguien de su propia sangre la ha vendido.',
     dama: { nombre: 'Ysara de Marfil', titulo: 'la Princesa de la Lanza', retrato: '⚔️' },
     caps: [
-      { titulo: 'Un estandarte en la niebla', texto: 'Un jinete de Marfil cae del caballo a las puertas de tu ciudad, con una flecha de hueso en el hombro. «La princesa Ysara… desaparecida cazando en la frontera. El rey Aldric no confía en extraños, pero no le quedan amigos.» Demuestra que tienes con qué ayudar.', obj: { t: 'soldados', n: 8 }, premio: { oro: 60 } },
-      { titulo: 'El rastro del colmillo', texto: 'Tus batidores encuentran huellas de garras draconianas y un broche de marfil partido en dos. Los saurios no capturan princesas por azar: alguien les dijo por dónde cazaba. Limpia la frontera y que hablen los prisioneros.', obj: { t: 'abatidos', n: 25 }, premio: { hierro: 40 } },
-      { titulo: 'La prisionera', texto: 'Al amanecer, una mujer cubierta de barro llama a tus puertas con una espada robada. Es Ysara: escapó sola. «Mi hermano Corvan me vendió a los draconianos a cambio de la corona. Si vuelvo, me matará antes de que hable.» Tu consejo duda. Ella te mira a los ojos.', obj: { t: 'decidir', a: { texto: 'Creerla y darle asilo', efecto: 'Marfil se ofende (relación −10), pero Ysara jura lealtad a tu estandarte.', rel: -10 }, b: { texto: 'Devolverla a su padre con escolta', efecto: 'El rey Aldric te lo agradece (relación +15). Ysara acepta, con el ceño fruncido.', rel: 15 } } },
-      { titulo: 'Muros que no caen', texto: 'Los draconianos saben dónde está Ysara y no piensan dejarla hablar. Sus tambores retumban más allá del bosque. Ella pide una lanza y un sitio en la muralla.', obj: { t: 'hordas', n: 2 }, premio: { piedra: 80, oro: 60 } },
-      { titulo: 'La corte de marfil', texto: 'El viejo rey Aldric quiere conocer al soberano que protegió a su hija. Pero en Marfilia también está Corvan, sonriendo demasiado. Ve con tu Rey en persona a la capital de Marfil.', obj: { t: 'visita' }, premio: { oro: 100 } },
-      { titulo: 'El duelo de honor', texto: 'Corvan te acusa ante la corte de haber secuestrado a su hermana. La ley de Marfil lo resuelve a espada. Ysara luchará como tu campeona, pero necesita testigos que no estén comprados por su hermano… y una espada digna.', obj: { t: 'entregar', rec: { oro: 200, hierro: 80 } }, premio: { acero: 10 } },
+      { titulo: 'Romper el asedio', texto: 'Los draconianos acampan ante las puertas de Marfilia. Desde la muralla, una mujer con armadura blanca dirige a los últimos lanceros: Ysara. Trae tu ejército hasta Marfilia y rompe el asedio: vendrán en dos oleadas.', obj: { t: 'batalla', nombre: 'Asedio de Marfilia', donde: 'capital', oleadas: 2, guardia: ['saqueador', 'saqueador', 'saqueador', 'lanzador', 'lanzador', 'raptor', 'raptor', 'jefe'], mult: 1.2 }, premio: { oro: 150 } },
+      { titulo: 'Graneros vacíos', texto: 'El asedio ha vaciado los graneros de Marfilia. El rey Aldric, viejo y orgulloso, no pide nada; su hija sí: «Mi gente come raíces. Si de verdad eres un aliado, demuéstralo.» Manda un convoy.', obj: { t: 'entregar', rec: { comida: 200, madera: 100 } }, premio: { hierro: 60 } },
+      { titulo: 'La princesa cautiva', texto: 'De madrugada, una partida draconiana entra por una poterna que nadie vigilaba y se lleva a Ysara. Alguien les abrió. Rastreadores de Marfil han visto su campamento en la frontera, junto a una de sus aldeas. Ve a por ella con tus tropas: el campamento es fuerte.', obj: { t: 'batalla', nombre: 'Campamento del Colmillo', donde: 'aldea', oleadas: 1, guardia: ['saqueador', 'saqueador', 'saqueador', 'saqueador', 'lanzador', 'lanzador', 'lanzador', 'raptor', 'raptor', 'raptor', 'jefe', 'jefe'], mult: 1.3 }, premio: { acero: 10 } },
+      { titulo: 'Lo que vio en la jaula', texto: 'Liberas a Ysara de una jaula de hueso. Lo primero que dice es un nombre: «Corvan. Mi hermano les abrió la poterna. Quiere la corona.» Si vuelve a la corte, Corvan la matará antes de que hable. Ella te mira a los ojos.', obj: { t: 'decidir', a: { texto: 'Darle asilo en tu reino', efecto: 'Marfil se ofende (relación −10), pero Ysara jura lealtad a tu estandarte.', rel: -10 }, b: { texto: 'Devolverla a su padre y que él juzgue', efecto: 'El rey Aldric te lo agradece (relación +15). Ysara acepta, con el ceño fruncido.', rel: 15 } } },
+      { titulo: 'La puerta traicionada', texto: 'Corvan, descubierto, abre las puertas de Marfilia a la mayor horda draconiana que se ha visto. Ysara pide una lanza y un sitio junto a tus soldados. Defiende Marfilia: tres oleadas.', obj: { t: 'batalla', nombre: 'La puerta traicionada', donde: 'capital', oleadas: 3, guardia: ['saqueador', 'saqueador', 'saqueador', 'lanzador', 'lanzador', 'raptor', 'raptor', 'jefe'], mult: 1.4 }, premio: { piedra: 120, oro: 150 } },
+      { titulo: 'Vigilar la frontera', texto: 'Corvan ha huido hacia una de las aldeas de la frontera con sus fieles. Deja una guarnición allí mientras Marfil reorganiza su ejército.', obj: { t: 'guarnicion', nombre: 'aldea de la frontera', donde: 'aldea', seg: 300, soldados: 12 }, premio: { oro: 120 } },
+      { titulo: 'El duelo de honor', texto: 'Capturado, Corvan exige un duelo de honor ante la corte, como manda la ley de Marfil. Ysara luchará como tu campeona, pero necesita testigos que no estén comprados… y una espada digna.', obj: { t: 'entregar', rec: { oro: 200, hierro: 80 } }, premio: { acero: 10 } },
       { titulo: 'La espada en la garganta', texto: 'La espada de Ysara rompe la de Corvan al tercer golpe. Él cae de rodillas en el patio de armas y suplica. Toda la corte te mira a ti: Ysara luchó en tu nombre, así que la sentencia es tuya.', obj: { t: 'decidir', a: { texto: 'Perdonarlo y desterrarlo', efecto: 'Corvan huye al Imperio Draconiano. La corte respira; Ysara no dice nada.' }, b: { texto: 'Exigir su cabeza', efecto: 'La ley de Marfil se cumple. Nadie volverá a dudar de ti… ni a quererte del todo.', rel: -5 } } },
       { titulo: 'La Torre Blanca', texto: 'El viejo rey Aldric está cansado y la corona de Marfil pesa. Lo que pase ahora con Ysara depende de lo que hayas hecho… y de que su pueblo te aprecie de verdad.', obj: { t: 'rel', n: 60 } },
     ],
@@ -47,18 +64,19 @@ export const HISTORIAS: Record<IdHist, Historia> = {
     },
   },
   escudo: {
-    id: 'escudo', imperio: 'escudo', titulo: 'El Juramento Roto', relMin: -10,
+    id: 'escudo', imperio: 'escudo', titulo: 'El Juramento Roto', relMin: -10, dinamica: 'ayuda', tam: 'pequeno', hostil: false, origen: 'imperio',
+    encuentro: 'En un camino de la Orden del Escudo te cruzas con una aldea a punto de arder: mercenarios con antorchas pagados por la Orden y, delante de ellos, una caballera sola con el escudo pintado de negro que les cierra el paso. Se llama Elowen.',
     resumen: 'Una caballera expulsada de la Orden del Escudo por negarse a quemar una aldea busca dónde servir.',
     dama: { nombre: 'Dama Elowen', titulo: 'la del Escudo Negro', retrato: '🛡️' },
     caps: [
-      { titulo: 'La caballera sin orden', texto: 'Dama Elowen llega sola, con el escudo pintado de negro: la Orden del Escudo la expulsó por negarse a quemar una aldea rebelde. «Sé mandar soldados. Dadme un cuartel y os daré un ejército.»', obj: { t: 'edificio', tipo: 'cuartel', nombre: 'Cuartel', n: 1 }, premio: { oro: 50 } },
-      { titulo: 'Disciplina', texto: 'Elowen entrena a tus reclutas al alba, bajo la lluvia, hasta que dejan de quejarse. «Quince buenos valen más que cien asustados.»', obj: { t: 'soldados', n: 15 }, premio: { hierro: 50 } },
-      { titulo: 'La aldea que no ardió', texto: 'Una larga fila de carros aparece por el camino: son los vecinos de la aldea que Elowen salvó. No tienen a dónde ir. Haz sitio para ellos.', obj: { t: 'pob', n: 80 }, premio: { comida: 120 } },
+      { titulo: 'La aldea que no ardió', texto: 'Los mercenarios contratados por la Orden avanzan con antorchas hacia la aldea. Elowen no se moverá. Trae tu ejército y ponte a su lado.', obj: { t: 'batalla', nombre: 'Mercenarios del Escudo', donde: 'aldea', oleadas: 1, guardia: ['saqueador', 'saqueador', 'lanzador', 'lanzador', 'raptor'], mult: 1.1 }, premio: { oro: 80 } },
+      { titulo: 'La evacuación', texto: 'La Orden enviará a más. Los aldeanos cargan sus carros para huir. Deja una guarnición en la aldea mientras evacúan.', obj: { t: 'guarnicion', nombre: 'la aldea', donde: 'aldea', seg: 240, soldados: 10 }, premio: { comida: 120 } },
+      { titulo: 'Disciplina', texto: 'Elowen se une a ti como capitana. Entrena a tus reclutas al alba, bajo la lluvia, hasta que dejan de quejarse. «Veinte buenos valen más que cien asustados.»', obj: { t: 'soldados', n: 20 }, premio: { hierro: 60 } },
       { titulo: 'El gran maestre', texto: 'Llega un heraldo de la Orden con un pergamino lacrado: el gran maestre exige que entregues a Elowen para juzgarla por desobediencia. Ella no dice nada; sólo deja su espada sobre tu mesa.', obj: { t: 'decidir', a: { texto: 'Protegerla aunque enfade a la Orden', efecto: 'La Orden se indigna (relación −20). Elowen no lo olvidará jamás.', rel: -20 }, b: { texto: 'Mediar pagando su multa', efecto: 'Pagas 150 de oro; la Orden acepta (relación +10) y Elowen queda libre, aunque herida en su orgullo.', rel: 10, rec: { oro: 150 } } } },
-      { titulo: 'Prueba de fuego', texto: 'El gran maestre envía observadores: quiere ver si tu ciudad es digna de una caballera del Escudo. Que vean cómo resiste tu muralla.', obj: { t: 'hordas', n: 3 }, premio: { piedra: 100, oro: 80 } },
-      { titulo: 'Un juramento nuevo', texto: 'Los observadores informan bien de ti. La Orden está dispuesta a pactar: si firmas un tratado con ellos, retirarán la acusación contra Elowen para siempre.', obj: { t: 'pacto' }, premio: { oro: 120 } },
+      { titulo: 'Prueba de fuego', texto: 'Bandidos de la frontera rodean el Baluarte Azul, la capital de la Orden, y sus caballeros no dan abasto. El gran maestre acepta tu ayuda «para ver de qué estás hecho». Defiende el Baluarte: tres oleadas.', obj: { t: 'batalla', nombre: 'Asedio del Baluarte Azul', donde: 'capital', oleadas: 3, guardia: ['saqueador', 'saqueador', 'saqueador', 'lanzador', 'lanzador', 'raptor', 'raptor', 'jefe'], mult: 1.2 }, premio: { piedra: 100, oro: 150 } },
+      { titulo: 'Un juramento nuevo', texto: 'Los caballeros han visto a Elowen luchar a tu lado. La Orden está dispuesta a pactar: si firmas un tratado con ellos, retirarán la acusación para siempre.', obj: { t: 'pacto' }, premio: { oro: 120 } },
       { titulo: 'El escudo vacante', texto: 'El viejo gran maestre muere. Los caballeros, avergonzados, ofrecen a Elowen volver… como Gran Maestre de la Orden. Ella te pregunta qué debe hacer. Por primera vez, le tiembla la voz.', obj: { t: 'decidir', a: { texto: 'Animarla a reformar la Orden', efecto: 'Elowen acepta el cargo. La Orden te lo agradece (relación +15).', rel: 15 }, b: { texto: 'Pedirle que se quede contigo', efecto: 'Elowen rechaza el cargo. Los caballeros lo entienden… a regañadientes.', rel: -5 } } },
-      { titulo: 'Vigilia de armas', texto: 'En el Escudo, todo juramento importante —una investidura o una boda— se sella velando armas con la guardia formada. Diez minutos sin bajar la lanza.', obj: { t: 'aguantar', seg: 600, soldados: 25 } },
+      { titulo: 'Vigilia de armas', texto: 'En el Escudo, todo juramento importante —una investidura o una boda— se sella velando armas en el Baluarte con la guardia formada. Diez minutos sin bajar la lanza.', obj: { t: 'guarnicion', nombre: 'el Baluarte Azul', donde: 'capital', seg: 600, soldados: 20 } },
     ],
     finales: {
       aa: { titulo: 'La Gran Maestre', esposa: false, bono: { ataque: 0.06, consumo: -0.04 }, texto: 'Elowen jura como Gran Maestre y la Orden vuelve a proteger a los débiles. No será tu esposa, pero el Escudo velará siempre por tu reino.' },
@@ -69,11 +87,12 @@ export const HISTORIAS: Record<IdHist, Historia> = {
     },
   },
   ambar: {
-    id: 'ambar', imperio: 'ambar', titulo: 'La Heredera del Ámbar', relMin: -10,
+    id: 'ambar', imperio: 'ambar', titulo: 'La Heredera del Ámbar', relMin: -10, dinamica: 'mixta', tam: 'grande', hostil: false, origen: 'imperio',
+    encuentro: 'En los muelles de la Liga del Ámbar, una joven vestida de luto discute a gritos con los cobradores que embargan los barcos de su familia. Es Calista Vell, heredera de una casa arruinada por un naufragio que, según ella, nunca ocurrió.',
     resumen: 'El padre de una heredera mercante murió en un naufragio demasiado oportuno. Su fortuna ha desaparecido.',
     dama: { nombre: 'Calista Vell', titulo: 'la Heredera del Ámbar', retrato: '🪙' },
     caps: [
-      { titulo: 'Un contrato extraño', texto: 'Un mensajero de la Liga del Ámbar te ofrece oro por «acoger discretamente» a Calista Vell, heredera de una casa arruinada. Calista llega con un baúl de libros de cuentas y ninguna intención de ser discreta. Necesita un mercado donde volver a empezar.', obj: { t: 'edificio', tipo: 'mercado', nombre: 'Mercado', n: 1 }, premio: { oro: 80 } },
+      { titulo: 'Un contrato extraño', texto: 'Calista te sigue hasta tu reino con un baúl de libros de cuentas y ninguna intención de ser discreta: en la Liga nadie se atreve a contradecir a quien la arruinó. Necesita un mercado donde volver a empezar.', obj: { t: 'edificio', tipo: 'mercado', nombre: 'Mercado', n: 1 }, premio: { oro: 80 } },
       { titulo: 'Libros de cuentas', texto: 'Calista extiende los libros de su padre sobre tu mesa. «Faltan mil barriles de ámbar. Nadie pierde mil barriles en un naufragio.» Paga a contables y a un viejo marinero que dice haberlo visto todo.', obj: { t: 'entregar', rec: { oro: 150 } }, premio: { madera: 120 } },
       { titulo: 'La caravana fantasma', texto: 'El marinero habla de una caravana que salió de noche de Puerto Ámbar el día del naufragio. Para seguirla necesitas abrir tus caminos a la Liga: firma un tratado con ellos.', obj: { t: 'pacto' }, premio: { oro: 120 } },
       { titulo: 'El socio', texto: 'La caravana lleva el sello del consejero Mordaunt, el hombre más rico de la Liga y socio del padre de Calista. Tienes pruebas suficientes para hundirlo… o para hacerle pagar en silencio.', obj: { t: 'decidir', a: { texto: 'Denunciarlo ante el consejo de la Liga', efecto: 'Escándalo en la Liga (relación −15), pero se hace justicia y Calista recupera su nombre.', rel: -15 }, b: { texto: 'Chantajearlo en secreto', efecto: 'Mordaunt paga 300 de oro por tu silencio. Calista sonríe: ha aprendido rápido.', rec: { oro: -300 } } } },
@@ -91,17 +110,18 @@ export const HISTORIAS: Record<IdHist, Historia> = {
     },
   },
   vapor: {
-    id: 'vapor', imperio: 'vapor', titulo: 'Engranajes y Cenizas', relMin: 0,
+    id: 'vapor', imperio: 'vapor', titulo: 'Engranajes y Cenizas', relMin: 0, dinamica: 'ayuda', tam: 'mediano', hostil: false, origen: 'imperio',
+    encuentro: 'Al llegar a la República del Vapor ves una columna de humo negro sobre Nueva Caldera: la Gran Caldera ha estallado y los Clanes de la Ceniza aprovechan el caos para atacar. Entre las ruinas, una ingeniera con las cejas quemadas dirige a los bomberos: Odalys Brasa.',
     resumen: 'Una caldera estalla en Nueva Caldera y culpan a su ingeniera jefe. Ella huye con los planos de una máquina imposible.',
     dama: { nombre: 'Odalys Brasa', titulo: 'la Ingeniera de las Calderas', retrato: '⚙️' },
     caps: [
-      { titulo: 'Explosión en Nueva Caldera', texto: 'Una columna de humo negro se ve desde muy lejos: la Gran Caldera de la República del Vapor ha estallado. Días después llega Odalys Brasa, su ingeniera jefe, con las cejas quemadas y una cartera de planos. «Me culpan a mí. Necesito un reino que entienda el metal.» Alcanza la Era del Hierro.', obj: { t: 'era', n: 2 }, premio: { hierro: 60 } },
-      { titulo: 'El taller prestado', texto: 'Odalys necesita una herrería para probar sus válvulas. Trabaja de noche; los vecinos se quejan del ruido, pero los fuelles nunca habían soplado tan bien.', obj: { t: 'edificio', tipo: 'herreria', nombre: 'Herrería', n: 1 }, premio: { carbon: 40 } },
-      { titulo: 'Planos robados', texto: 'Una mañana la herrería aparece revuelta: unos saqueadores con máscaras de ceniza se han llevado los planos. Odalys está pálida: «Esos planos en malas manos son un arma.» Persíguelos y recupéralos.', obj: { t: 'abatidos', n: 40 }, premio: { oro: 120 } },
+      { titulo: 'Fuego en Nueva Caldera', texto: 'Los Clanes de la Ceniza entran por las brechas que dejó la explosión. Odalys reparte llaves inglesas a los obreros para que se defiendan. Trae tu ejército: dos oleadas.', obj: { t: 'batalla', nombre: 'Saqueo de Nueva Caldera', donde: 'capital', oleadas: 2, guardia: ['saqueador', 'saqueador', 'saqueador', 'lanzador', 'lanzador', 'raptor', 'raptor', 'jefe'], mult: 1.2 }, premio: { hierro: 80 } },
+      { titulo: 'Reconstruir la caldera', texto: 'La República culpa a Odalys de la explosión y la ha apartado. Ella quiere demostrar su inocencia reconstruyendo la caldera… con material de tu reino.', obj: { t: 'entregar', rec: { hierro: 120, piedra: 100 } }, premio: { carbon: 60 } },
+      { titulo: 'Planos robados', texto: 'Unos saqueadores con máscaras de ceniza han robado los planos de Odalys y se esconden en un campamento junto a una aldea de la República. «Esos planos en malas manos son un arma.» Recupéralos.', obj: { t: 'batalla', nombre: 'Guarida de las máscaras', donde: 'aldea', oleadas: 1, guardia: ['saqueador', 'saqueador', 'saqueador', 'saqueador', 'lanzador', 'lanzador', 'lanzador', 'raptor', 'raptor', 'raptor', 'jefe', 'jefe'], mult: 1.2 }, premio: { oro: 150 } },
       { titulo: 'La verdad del vapor', texto: 'En los planos recuperados hay una marca: los Clanes de la Ceniza sabotearon la caldera para robar el diseño. Odalys es inocente. Ahora tiene en sus manos una máquina que puede cambiar el mundo.', obj: { t: 'decidir', a: { texto: 'Publicar los planos para todos los reinos', efecto: 'La República te honra (relación +20) y el saber se extiende.', rel: 20 }, b: { texto: 'Guardarlos en secreto para tu reino', efecto: 'Nadie más los tendrá. Odalys duda, pero acepta.' } } },
-      { titulo: 'Hierro y piedra', texto: 'Para construir el prototipo hacen falta toneladas de material. Odalys dibuja la máquina en la pared del taller con tiza: una caldera que no puede estallar.', obj: { t: 'entregar', rec: { hierro: 200, piedra: 150 } }, premio: { laton: 30 } },
-      { titulo: 'El juicio en Nueva Caldera', texto: 'La República juzga a Odalys en ausencia. Ve con tu Rey a Nueva Caldera con las pruebas: sólo su palabra en persona puede limpiar su nombre.', obj: { t: 'visita' }, premio: { oro: 150 } },
-      { titulo: 'Para qué sirve una máquina', texto: 'Absuelta, Odalys enciende el prototipo por primera vez: el suelo tiembla y las chimeneas cantan. «Puede mover cien telares… o cien cañones. Tú decides qué construimos.»', obj: { t: 'decidir', a: { texto: 'Un motor de paz para las fábricas', efecto: 'Odalys sonríe por primera vez en meses.' }, b: { texto: 'Un coloso de guerra', efecto: 'Odalys obedece en silencio. Las chispas de la forja no la dejan dormir.' } } },
+      { titulo: 'El juicio', texto: 'La República juzga a Odalys en Nueva Caldera. Los Clanes mandan asesinos para que no llegue a declarar. Deja una guarnición en la capital mientras dura el juicio.', obj: { t: 'guarnicion', nombre: 'Nueva Caldera', donde: 'capital', seg: 300, soldados: 15 }, premio: { oro: 150 } },
+      { titulo: 'La venganza de la Ceniza', texto: 'Absuelta Odalys, los Clanes atacan con todo lo que tienen una de las aldeas fabriles de la República. Defiéndela: tres oleadas.', obj: { t: 'batalla', nombre: 'Venganza de la Ceniza', donde: 'aldea', oleadas: 3, guardia: ['saqueador', 'saqueador', 'saqueador', 'lanzador', 'lanzador', 'raptor', 'raptor', 'jefe'], mult: 1.4 }, premio: { laton: 30, oro: 150 } },
+      { titulo: 'Para qué sirve una máquina', texto: 'Odalys enciende el prototipo por primera vez: el suelo tiembla y las chimeneas cantan. «Puede mover cien telares… o cien cañones. Tú decides qué construimos.»', obj: { t: 'decidir', a: { texto: 'Un motor de paz para las fábricas', efecto: 'Odalys sonríe por primera vez en meses.' }, b: { texto: 'Un coloso de guerra', efecto: 'Odalys obedece en silencio. Las chispas de la forja no la dejan dormir.' } } },
       { titulo: 'La gran caldera', texto: 'Para encender la máquina a plena potencia, tu reino tiene que dominar el vapor. Llega a la Era del Vapor.', obj: { t: 'era', n: 3 } },
     ],
     finales: {
@@ -113,16 +133,17 @@ export const HISTORIAS: Record<IdHist, Historia> = {
     },
   },
   jade: {
-    id: 'jade', imperio: 'jade', titulo: 'El Jardín de Seda', relMin: 0,
+    id: 'jade', imperio: 'jade', titulo: 'El Jardín de Seda', relMin: 0, dinamica: 'ayuda', tam: 'mediano', hostil: false, origen: 'imperio',
+    encuentro: 'En los caminos de las Ciudades de Jade te cruzas con carros llenos de enfermos: la fiebre verde. Una sacerdotisa joven, Suyin, les reparte agua. De pronto, unos saqueadores salen del bosque a por la caravana.',
     resumen: 'Una fiebre verde asola Jadeópolis. Su joven sacerdotisa recorre los reinos buscando una cura.',
     dama: { nombre: 'Suyin de Jade', titulo: 'la Sacerdotisa de los Cerezos', retrato: '🌸' },
     caps: [
-      { titulo: 'La fiebre verde', texto: 'Suyin, sacerdotisa de los jardines de Jadeópolis, llega con un séquito de enfermos. «La fiebre verde se lleva a los niños primero. Necesito comida para los que viajan conmigo, y tiempo.»', obj: { t: 'entregar', rec: { comida: 150 } }, premio: { oro: 60 } },
-      { titulo: 'Agua limpia', texto: 'La cura está en una raíz que sólo crece en tierras frías. Mientras tus recolectores buscan, Suyin enseña a tus curanderos a reconocer la fiebre. Construye una fuente de agua limpia para los enfermos.', obj: { t: 'edificio', tipo: 'fuente', nombre: 'Fuente', n: 1 }, premio: { comida: 100 } },
-      { titulo: 'La destilación', texto: 'Suyin destila la raíz durante días sin dormir. Tu ciudad debe aguantar mientras tanto.', obj: { t: 'aguantar', seg: 300 }, premio: { oro: 100 } },
+      { titulo: 'Asalto a la caravana', texto: 'Los saqueadores no respetan ni a los enfermos. Suyin se pone delante de los carros con los brazos abiertos. Trae tus tropas antes de que lleguen a ella.', obj: { t: 'batalla', nombre: 'Saqueadores de caravanas', donde: 'aldea', oleadas: 1, guardia: ['saqueador', 'saqueador', 'lanzador', 'lanzador', 'raptor'], mult: 1 }, premio: { oro: 80 } },
+      { titulo: 'La fiebre verde', texto: '«La fiebre se lleva a los niños primero», dice Suyin. «La cura está en una raíz del norte, pero hasta encontrarla necesito comida para los enfermos.» Manda un convoy a Jade.', obj: { t: 'entregar', rec: { comida: 180 } }, premio: { oro: 80 } },
+      { titulo: 'La destilación', texto: 'Suyin destila la raíz en un templo de la aldea, día y noche. Los saqueadores quieren la cura para venderla. Deja una guarnición en la aldea hasta que termine.', obj: { t: 'guarnicion', nombre: 'el templo de la aldea', donde: 'aldea', seg: 300, soldados: 10 }, premio: { oro: 100 } },
       { titulo: 'Contagio', texto: 'La fiebre verde aparece en tu propia ciudad. Llegan cientos de enfermos de Jade pidiendo entrar. Tus consejeros están divididos.', obj: { t: 'decidir', a: { texto: 'Cerrar las puertas para proteger a los tuyos', efecto: 'Jade se siente traicionada (relación −10), pero tu ciudad se salva sin riesgos.', rel: -10 }, b: { texto: 'Abrir las puertas y repartir comida', efecto: 'Gastas 100 de comida. Jade no lo olvidará (relación +20).', rel: 20, rec: { comida: 100 } } } },
-      { titulo: 'El jardín reconstruido', texto: 'La cura funciona. Muchos supervivientes de Jade deciden quedarse y plantan jardines de té en tus calles. Haz sitio para ellos.', obj: { t: 'pob', n: 120 }, premio: { comida: 200 } },
-      { titulo: 'Pétalos y acero', texto: 'Las caravanas de seda que llevan la cura a los demás reinos sufren asaltos. Suyin, que nunca ha tocado un arma, pide que tus tropas las defiendan.', obj: { t: 'hordas', n: 2 }, premio: { oro: 150 } },
+      { titulo: 'Agua limpia', texto: 'Suyin enseña a tus curanderos que la fiebre viaja por el agua sucia. Construye una fuente en tu ciudad.', obj: { t: 'edificio', tipo: 'fuente', nombre: 'Fuente', n: 1 }, premio: { comida: 100 } },
+      { titulo: 'Los jardines asediados', texto: 'Los saqueadores se han unido en una banda enorme y rodean Jadeópolis para robar toda la cura. Suyin, que nunca ha tocado un arma, sube a la muralla. Defiende la ciudad: dos oleadas.', obj: { t: 'batalla', nombre: 'Asedio de Jadeópolis', donde: 'capital', oleadas: 2, guardia: ['saqueador', 'saqueador', 'saqueador', 'lanzador', 'lanzador', 'raptor', 'raptor', 'jefe'], mult: 1.2 }, premio: { oro: 150 } },
       { titulo: 'La raíz de la vida', texto: 'Suyin ha aprendido a cultivar la raíz. Hay suficiente para curar el mundo entero… incluidos los reinos que te odian. O suficiente para que sólo Jade y tu reino estén a salvo para siempre.', obj: { t: 'decidir', a: { texto: 'Compartir la cura con todos', efecto: 'La cura llega hasta tus enemigos. Jade te bendice (relación +10).', rel: 10 }, b: { texto: 'Guardarla para Jade y tu reino', efecto: 'Tus graneros de raíz serán los únicos del mundo.' } } },
       { titulo: 'Bajo los cerezos', texto: 'En Jadeópolis florecen los cerezos por primera vez desde la fiebre. El consejo de Jade quiere celebrar algo bajo ellos… si todo el reino te aprecia.', obj: { t: 'rel', n: 60 } },
     ],
@@ -134,39 +155,78 @@ export const HISTORIAS: Record<IdHist, Historia> = {
       tragico: { titulo: 'La última flor', esposa: false, bono: {}, texto: 'Jade se volvió contra ti y Suyin tuvo que volver sola. La fiebre verde se la llevó antes de que floreciesen los cerezos.' },
     },
   },
+  sal: {
+    id: 'sal', imperio: 'sal', titulo: 'Lágrimas de Sal', relMin: -10, dinamica: 'ayuda', tam: 'pequeno', hostil: false, origen: 'imperio',
+    encuentro: 'En la costa del Gremio de la Sal, el Faro de Cristal está apagado. A su pie, una farera de manos agrietadas, Nerea, se enfrenta sola con un farol a unos contrabandistas armados que descargan barriles de brea.',
+    resumen: 'Los pozos del Gremio de la Sal saben a brea y el Faro de Cristal se ha apagado. Su farera sospecha de su propio gremio.',
+    dama: { nombre: 'Nerea Salobre', titulo: 'la Guardiana del Faro', retrato: '🧂' },
+    caps: [
+      { titulo: 'Los contrabandistas del faro', texto: 'Los contrabandistas apagaron el faro para descargar de noche. Nerea no tiene más arma que su farol. Trae tus tropas y échalos de la costa.', obj: { t: 'batalla', nombre: 'Contrabandistas del faro', donde: 'aldea', oleadas: 1, guardia: ['saqueador', 'saqueador', 'lanzador', 'lanzador', 'raptor'], mult: 1 }, premio: { oro: 60 } },
+      { titulo: 'El faro apagado', texto: '«Trescientos años guiando caravanas y ahora está a oscuras.» Nerea necesita madera seca para volver a encenderlo; su gremio no se la da. Manda un convoy.', obj: { t: 'entregar', rec: { madera: 120 } }, premio: { comida: 100 } },
+      { titulo: 'Pozos amargos', texto: 'Los barriles de brea iban a los pozos de sal. Nerea te enseña un puñado de sal negra: «Si la gente come esto, enfermará.» Deja una guarnición en los pozos mientras ella los limpia.', obj: { t: 'guarnicion', nombre: 'los pozos de sal', donde: 'aldea', seg: 240, soldados: 10 }, premio: { oro: 100 } },
+      { titulo: 'La sal envenenada', texto: 'Los contrabandistas confiesan: el Gremio lo sabe todo y piensa vender la sal envenenada igualmente, porque tirarla les arruinaría. Nerea llora de rabia.', obj: { t: 'decidir', a: { texto: 'Denunciar al Gremio en todos los mercados', efecto: 'El Gremio pierde clientes y te odia un poco (relación −15), pero nadie comerá sal negra.', rel: -15 }, b: { texto: 'Comprar la sal envenenada y destruirla en secreto', efecto: 'Pagas 150 de oro. El Gremio salva la cara y te lo agradece (relación +10).', rel: 10, rec: { oro: 150 } } } },
+      { titulo: 'La Caravana Blanca', texto: 'Los contrabandistas de brea, sin negocio, se han juntado en una banda que ataca Salinas Grandes. Nerea guía a tus tropas por los saladares. Dos oleadas.', obj: { t: 'batalla', nombre: 'Asalto a Salinas Grandes', donde: 'capital', oleadas: 2, guardia: ['saqueador', 'saqueador', 'saqueador', 'lanzador', 'lanzador', 'raptor', 'raptor', 'jefe'], mult: 1.1 }, premio: { oro: 150 } },
+      { titulo: 'Un tratado de sal', texto: 'Tras la batalla, el Gremio está dispuesto a firmar contigo. Sin tratado, su consejo no escuchará a Nerea.', obj: { t: 'pacto' }, premio: { oro: 100 } },
+      { titulo: 'El manantial blanco', texto: 'Bajo tu propio reino, Nerea descubre un manantial de sal pura, la más blanca que se ha visto. Vale una fortuna. «Esto salvaría al Gremio… o te haría rico a ti.»', obj: { t: 'decidir', a: { texto: 'Regalarlo al Gremio', efecto: 'El Gremio queda en deuda contigo (relación +15).', rel: 15 }, b: { texto: 'Explotarlo para tu reino', efecto: 'Ganas 200 de oro, y el Gremio te mira con envidia (relación −10).', rel: -10, rec: { oro: -200 } } } },
+      { titulo: 'Luz en el faro', texto: 'El Faro de Cristal vuelve a brillar sobre la costa. Para que el Gremio bendiga lo que venga después, debe apreciarte.', obj: { t: 'rel', n: 50 } },
+    ],
+    finales: {
+      aa: { titulo: 'La Gran Maestra de la Sal', esposa: false, bono: { comida: 0.05 }, texto: 'El Gremio, avergonzado, nombra a Nerea su Gran Maestra. No se casa contigo, pero tus graneros nunca volverán a pagar la sal.' },
+      ab: { titulo: 'La farera del rey', esposa: true, bono: { oro: 0.1, comida: 0.06 }, texto: 'Nerea deja el Gremio que la traicionó y se casa contigo a la luz de su faro. Con tu manantial, tu sal es la más buscada del mundo.' },
+      ba: { titulo: 'Sal y miel', esposa: true, bono: { comida: 0.12, animo: 2 }, texto: 'Nerea se casa contigo en Salinas Grandes, entre caravanas blancas. Nunca falta sal en las mesas de tu pueblo.' },
+      bb: { titulo: 'La reina de la sal', esposa: true, bono: { oro: 0.15 }, texto: 'Nerea aprende de ti a pensar en grande: juntos controláis la sal de medio mundo.' },
+      tragico: { titulo: 'El faro se derrumba', esposa: false, bono: {}, texto: 'El Gremio se volvió contra ti y mandó derribar el faro con Nerea dentro. Nunca volvió a encenderse.' },
+    },
+  },
 };
 
-export interface Prog { cap: number; t: number; base: { hordas: number; abatidos: number }; marcas: ('a' | 'b')[]; fin: boolean; final?: IdFinal }
-export interface Historias { prog: Partial<Record<IdHist, Prog>>; activa: IdHist | null; esposas: IdHist[]; reina: IdHist | null; cambioReina: number }
-export const nuevasHistorias = (): Historias => ({ prog: {}, activa: null, esposas: [], reina: null, cambioReina: 0 });
+export interface Prog { cap: number; t: number; base: { hordas: number; abatidos: number }; marcas: ('a' | 'b')[]; fin: boolean; final?: IdFinal; /** oleadas vencidas en la batalla del capítulo */ ola: number; /** golpes (reinos hostiles): con GOLPES_MAX, final trágico */ golpes: number }
+export interface Historias { prog: Partial<Record<IdHist, Prog>>; activa: IdHist | null; esposas: IdHist[]; reina: IdHist | null; cambioReina: number; /** historias descubiertas (el Rey pasó por su reino) */ ofrecidas: IdHist[] }
+export const nuevasHistorias = (): Historias => ({ prog: {}, activa: null, esposas: [], reina: null, cambioReina: 0, ofrecidas: [] });
+export const GOLPES_MAX = 2;
 export function normalizarHistorias(x?: Partial<Historias>): Historias {
   const b = nuevasHistorias(), prog: Historias['prog'] = {};
-  for (const id of IDS) { const p = x?.prog?.[id]; if (p) prog[id] = { cap: +p.cap || 0, t: +p.t || 0, base: { hordas: p.base?.hordas ?? 0, abatidos: p.base?.abatidos ?? 0 }, marcas: Array.isArray(p.marcas) ? p.marcas.filter((m) => m === 'a' || m === 'b') : [], fin: !!p.fin, final: p.final && FINALES.includes(p.final) ? p.final : undefined }; }
-  return { ...b, prog, activa: x?.activa && IDS.includes(x.activa) ? x.activa : null, esposas: (x?.esposas ?? []).filter((i) => IDS.includes(i)), reina: x?.reina && IDS.includes(x.reina) ? x.reina : null, cambioReina: x?.cambioReina ?? 0 };
+  for (const id of IDS) {
+    const p = x?.prog?.[id]; if (!p) continue;
+    const n = HISTORIAS[id].caps.length;
+    prog[id] = { cap: Math.min(n - 1, +p.cap || 0), t: +p.t || 0, base: { hordas: p.base?.hordas ?? 0, abatidos: p.base?.abatidos ?? 0 }, marcas: Array.isArray(p.marcas) ? p.marcas.filter((m) => m === 'a' || m === 'b') : [], fin: !!p.fin, final: p.final && FINALES.includes(p.final) ? p.final : undefined, ola: +p.ola || 0, golpes: +p.golpes || 0 };
+  }
+  const ofrecidas = [...new Set([...(x?.ofrecidas ?? []), ...(Object.keys(prog) as IdHist[])])].filter((i) => IDS.includes(i));
+  return { ...b, prog, ofrecidas, activa: x?.activa && IDS.includes(x.activa) && !prog[x.activa]?.fin ? x.activa : null, esposas: (x?.esposas ?? []).filter((i) => IDS.includes(i)), reina: x?.reina && IDS.includes(x.reina) ? x.reina : null, cambioReina: x?.cambioReina ?? 0 };
 }
 
 /** Lo que la historia necesita saber de la partida en este momento. */
-export interface Ctx { pob: number; soldados: number; eds: (tipo: string) => number; rel: (imp: string) => number; pacto: (imp: string) => string; hordas: number; abatidos: number; era: number; rec: Record<string, number>; enPersona: (imp: string) => boolean; hostil: (imp: string) => boolean }
+export interface Ctx {
+  pob: number; soldados: number; eds: (tipo: string) => number; rel: (imp: string) => number; pacto: (imp: string) => string; hordas: number; abatidos: number; era: number; rec: Record<string, number>;
+  enPersona: (imp: string) => boolean; hostil: (imp: string) => boolean;
+  /** ¿está el Rey en ese reino o en sus alrededores? (así se descubre la historia) */
+  reyCerca: (imp: string) => boolean;
+  /** tus soldados junto a su capital o a la aldea de la historia */
+  tropasEn: (imp: string, donde: Donde) => number;
+}
 
 export function motivoNoEmpezar(s: Historias, id: IdHist, c: Ctx): string | null {
   const h = HISTORIAS[id], p = s.prog[id];
   if (p?.fin) return 'Historia terminada.';
   if (s.activa === id) return 'Ya la estás jugando.';
-  if (c.hostil(h.imperio)) return 'Ese reino te es hostil ahora mismo.';
-  if (!p && c.rel(h.imperio) < h.relMin) return `Necesitas relación ${h.relMin} con ese reino.`;
+  if (!s.ofrecidas.includes(id)) return 'Ve con el Rey a ese reino para descubrir su historia.';
+  if (!h.hostil && c.hostil(h.imperio)) return 'Ese reino te es hostil ahora mismo.';
+  if (!p && !h.hostil && c.rel(h.imperio) < h.relMin) return `Necesitas relación ${h.relMin} con ese reino.`;
   return null;
 }
+const nuevoProg = (c: Ctx): Prog => ({ cap: 0, t: 0, base: { hordas: c.hordas, abatidos: c.abatidos }, marcas: [], fin: false, ola: 0, golpes: 0 });
 /** Empieza (o retoma) una historia. Sólo se sigue una a la vez: las demás quedan en pausa con su progreso. */
 export function empezar(s: Historias, id: IdHist, c: Ctx): string | null {
   const no = motivoNoEmpezar(s, id, c); if (no) return no;
-  if (!s.prog[id]) s.prog[id] = { cap: 0, t: 0, base: { hordas: c.hordas, abatidos: c.abatidos }, marcas: [], fin: false };
+  if (!s.prog[id]) s.prog[id] = nuevoProg(c);
   else s.prog[id]!.base = { hordas: c.hordas, abatidos: c.abatidos }; // al retomar, el contador del capítulo vuelve a empezar
   s.activa = id; return null;
 }
 export const capituloDe = (s: Historias, id: IdHist) => { const p = s.prog[id]; return p && !p.fin ? HISTORIAS[id].caps[p.cap] : null; };
 
-const condAguantar = (o: Obj, c: Ctx) => o.t !== 'aguantar' || !o.soldados || c.soldados >= o.soldados;
-/** ¿Cumplido el objetivo (los automáticos)? `entregar` y `decidir` se hacen con botones. */
+/** ¿Corre el reloj de este objetivo? (vigilias y guarniciones sólo con las tropas pedidas en su sitio) */
+const corre = (o: Obj, imp: string, c: Ctx) => (o.t === 'aguantar' ? !o.soldados || c.soldados >= o.soldados : o.t === 'guarnicion' ? c.tropasEn(imp, o.donde) >= o.soldados : false);
+/** ¿Cumplido el objetivo (los automáticos)? `entregar`, `decidir` y `batalla` se cumplen con botones o al vencer. */
 export function cumplido(o: Obj, p: Prog, imp: string, c: Ctx): boolean {
   switch (o.t) {
     case 'pob': return c.pob >= o.n;
@@ -176,33 +236,36 @@ export function cumplido(o: Obj, p: Prog, imp: string, c: Ctx): boolean {
     case 'pacto': return o.alianza ? c.pacto(imp) === 'alianza' : c.pacto(imp) !== 'ninguno';
     case 'hordas': return c.hordas - p.base.hordas >= o.n;
     case 'abatidos': return c.abatidos - p.base.abatidos >= o.n;
-    case 'aguantar': return p.t >= o.seg;
+    case 'aguantar': case 'guarnicion': return p.t >= o.seg;
     case 'era': return c.era >= o.n;
     case 'visita': return c.enPersona(imp);
     default: return false;
   }
 }
+const reloj = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 export function progreso(o: Obj, p: Prog, imp: string, c: Ctx): { texto: string; frac: number } {
   const f = (a: number, b: number) => Math.max(0, Math.min(1, a / b));
   switch (o.t) {
     case 'pob': return { texto: `Llega a ${o.n} vecinos (${Math.floor(c.pob)})`, frac: f(c.pob, o.n) };
     case 'soldados': return { texto: `Ten ${o.n} soldados (${c.soldados})`, frac: f(c.soldados, o.n) };
-    case 'edificio': return { texto: `Construye: ${o.nombre} (${c.eds(o.tipo)}/${o.n})`, frac: f(c.eds(o.tipo), o.n) };
+    case 'edificio': return { texto: `Construye en tu ciudad: ${o.nombre} (${c.eds(o.tipo)}/${o.n})`, frac: f(c.eds(o.tipo), o.n) };
     case 'rel': return { texto: `Relación ${o.n} con el reino (${Math.round(c.rel(imp))})`, frac: f(c.rel(imp), o.n) };
     case 'pacto': return { texto: o.alianza ? 'Firma una alianza con el reino' : 'Firma un tratado con el reino (paz, comercio o alianza)', frac: cumplido(o, p, imp, c) ? 1 : 0 };
     case 'hordas': { const n = c.hordas - p.base.hordas; return { texto: `Rechaza ${o.n} hordas (${n}/${o.n})`, frac: f(n, o.n) }; }
     case 'abatidos': { const n = c.abatidos - p.base.abatidos; return { texto: `Abate ${o.n} enemigos (${n}/${o.n})`, frac: f(n, o.n) }; }
-    case 'aguantar': return { texto: `Aguanta ${Math.round(o.seg / 60)} min${o.soldados ? ` con ${o.soldados} soldados o más${c.soldados < o.soldados ? ` (tienes ${c.soldados}: el tiempo se para)` : ''}` : ''} (${Math.floor(p.t / 60)}:${String(Math.floor(p.t % 60)).padStart(2, '0')})`, frac: f(p.t, o.seg) };
+    case 'aguantar': return { texto: `Aguanta ${Math.round(o.seg / 60)} min${o.soldados ? ` con ${o.soldados} soldados o más${c.soldados < o.soldados ? ` (tienes ${c.soldados}: el tiempo se para)` : ''}` : ''} (${reloj(p.t)})`, frac: f(p.t, o.seg) };
+    case 'guarnicion': { const n = c.tropasEn(imp, o.donde); return { texto: `Guarnición en ${o.nombre}: ${o.soldados} soldados durante ${Math.round(o.seg / 60)} min (allí tienes ${n}${n < o.soldados ? ': el tiempo se para' : ''}) · ${reloj(p.t)}`, frac: f(p.t, o.seg) }; }
+    case 'batalla': return { texto: `${o.nombre}: vence ${o.oleadas > 1 ? `${o.oleadas} oleadas (${p.ola}/${o.oleadas})` : 'al enemigo'} con tus tropas junto a ${o.donde === 'capital' ? 'su capital' : 'su aldea'}`, frac: f(p.ola, o.oleadas) };
     case 'era': return { texto: `Alcanza la era ${o.n} (estás en la ${c.era})`, frac: f(c.era, o.n) };
     case 'visita': return { texto: 'Ve con el Rey a la capital del reino', frac: c.enPersona(imp) ? 1 : 0 };
-    case 'entregar': return { texto: `Entrega ${textoRec(o.rec)}`, frac: falta(c.rec, o.rec) ? 0 : 1 };
+    case 'entregar': return { texto: `Manda un convoy con ${textoRec(o.rec)}`, frac: falta(c.rec, o.rec) ? 0 : 1 };
     case 'decidir': return { texto: 'Decide', frac: 0 };
   }
 }
 export const textoRec = (r: Rec) => Object.entries(r).map(([k, v]) => `${v} ${k}`).join(', ');
 const falta = (rec: Record<string, number>, r: Rec) => Object.entries(r).some(([k, v]) => (v ?? 0) > 0 && (rec[k] ?? 0) < (v ?? 0));
 
-export interface Paso { avisos: { texto: string; tipo: 'bien' | 'mal' }[]; premio: Rec; rel: number; final?: { id: IdHist; fin: IdFinal } }
+export interface Paso { avisos: { texto: string; tipo: 'bien' | 'mal' }[]; premio: Rec; rel: number; final?: { id: IdHist; fin: IdFinal }; /** historia recién descubierta (para abrir su panel) */ nueva?: IdHist }
 const vacio = (): Paso => ({ avisos: [], premio: {}, rel: 0 });
 /** Qué final toca según las dos grandes decisiones. */
 export const finalDe = (p: Prog): IdFinal => ((p.marcas[0] ?? 'a') + (p.marcas[1] ?? 'a')) as IdFinal;
@@ -215,19 +278,59 @@ function terminar(s: Historias, id: IdHist, fin: IdFinal, r: Paso) {
 function avanzar(s: Historias, id: IdHist, c: Ctx, r: Paso) {
   const h = HISTORIAS[id], p = s.prog[id]!, cap = h.caps[p.cap];
   for (const [k, v] of Object.entries(cap.premio ?? {})) r.premio[k as Recurso] = (r.premio[k as Recurso] ?? 0) + (v ?? 0);
-  p.cap++; p.t = 0; p.base = { hordas: c.hordas, abatidos: c.abatidos };
+  p.cap++; p.t = 0; p.ola = 0; p.base = { hordas: c.hordas, abatidos: c.abatidos };
   if (p.cap >= h.caps.length) terminar(s, id, finalDe(p), r);
   else r.avisos.push({ texto: `📖 ${h.titulo} · capítulo ${p.cap + 1}: «${h.caps[p.cap].titulo}».`, tipo: 'bien' });
 }
-/** Avanza la historia activa: cuenta el tiempo de las vigilias y pasa de capítulo cuando se cumple el objetivo.
- *  Si el reino se vuelve hostil a mitad de la historia, llega el final trágico. */
+/** Descubre historias (el Rey en su reino) y avanza la activa: relojes de vigilias y guarniciones, y objetivos cumplidos.
+ *  Si un reino amistoso se vuelve hostil a mitad de su historia, llega el final trágico. */
 export function tick(s: Historias, c: Ctx, dt: number): Paso {
-  const r = vacio(), id = s.activa; if (!id) return r;
+  const r = vacio();
+  for (const id of IDS) {
+    if (s.ofrecidas.includes(id)) continue;
+    const h = HISTORIAS[id];
+    if (!c.reyCerca(h.imperio) || (!h.hostil && c.hostil(h.imperio))) continue;
+    s.ofrecidas.push(id); r.nueva = id;
+    r.avisos.push({ texto: `📖 ${h.encuentro} (Nueva historia: «${h.titulo}». Ábrela en Imperios.)`, tipo: 'bien' });
+  }
+  const id = s.activa; if (!id) return r;
   const h = HISTORIAS[id], p = s.prog[id]; if (!p || p.fin) { s.activa = null; return r; }
-  if (c.hostil(h.imperio)) { terminar(s, id, 'tragico', r); return r; }
+  if (!h.hostil && c.hostil(h.imperio)) { terminar(s, id, 'tragico', r); return r; }
   const cap = h.caps[p.cap];
-  if (condAguantar(cap.obj, c)) p.t += dt;
+  if (corre(cap.obj, h.imperio, c)) p.t += dt;
   if (cumplido(cap.obj, p, h.imperio, c)) avanzar(s, id, c, r);
+  return r;
+}
+/** Batalla de la historia activa: dónde y con qué (para que main ponga el campamento). `clave` cambia en cada oleada. */
+export function batallaActiva(s: Historias): { clave: string; imperio: string; donde: Donde; guardia: string[]; mult: number; nombre: string } | null {
+  const id = s.activa, cap = id ? capituloDe(s, id) : null;
+  if (!id || !cap || cap.obj.t !== 'batalla') return null;
+  const p = s.prog[id]!;
+  return { clave: `hist:${id}:${p.cap}:${p.ola}`, imperio: HISTORIAS[id].imperio, donde: cap.obj.donde, guardia: cap.obj.guardia, mult: cap.obj.mult, nombre: cap.obj.nombre };
+}
+/** Lugar de la historia activa (batalla o guarnición), para la flecha y el minimapa. */
+export function lugarActivo(s: Historias): { imperio: string; donde: Donde; nombre: string } | null {
+  const id = s.activa, cap = id ? capituloDe(s, id) : null;
+  if (!id || !cap || (cap.obj.t !== 'batalla' && cap.obj.t !== 'guarnicion')) return null;
+  return { imperio: HISTORIAS[id].imperio, donde: cap.obj.donde, nombre: cap.obj.nombre };
+}
+/** Se ha vaciado un campamento de historia: oleada vencida (y, si era la última, capítulo superado). */
+export function campamentoVencido(s: Historias, clave: string, c: Ctx): Paso {
+  const r = vacio(), b = batallaActiva(s);
+  if (!b || b.clave !== clave) return r;
+  const id = s.activa!, p = s.prog[id]!, cap = capituloDe(s, id)!, o = cap.obj as Extract<Obj, { t: 'batalla' }>;
+  p.ola++;
+  if (p.ola >= o.oleadas) avanzar(s, id, c, r);
+  else r.avisos.push({ texto: `⚔ ${o.nombre}: oleada ${p.ola}/${o.oleadas} vencida. ¡Llegan más!`, tipo: 'bien' });
+  return r;
+}
+/** Un golpe a tu reino (te saquean la ciudad o muere el Rey). En las historias de reinos hostiles, con GOLPES_MAX llega la tragedia. */
+export function golpe(s: Historias, motivo: string): Paso {
+  const r = vacio(), id = s.activa; if (!id) return r;
+  const h = HISTORIAS[id], p = s.prog[id]; if (!h.hostil || !p || p.fin) return r;
+  p.golpes++;
+  if (p.golpes >= GOLPES_MAX) terminar(s, id, 'tragico', r);
+  else r.avisos.push({ texto: `⚠ ${motivo}: golpe ${p.golpes}/${GOLPES_MAX} en «${h.titulo}». Uno más y la historia acabará en tragedia.`, tipo: 'mal' });
   return r;
 }
 /** Botón «Entregar»: devuelve lo que hay que quitar del almacén (o un motivo). */
@@ -251,13 +354,19 @@ export function decidir(s: Historias, c: Ctx, cual: 'a' | 'b'): { coste?: Rec; p
 }
 
 export const CONSORTE = 1 / 3, ESPERA_REINA = 600;
+/** Bono de un final ya escalado por el tamaño del reino. */
+export function bonoFinal(id: IdHist, fin: IdFinal): Bono {
+  const h = HISTORIAS[id], m = MULT_TAM[h.tam], b: Bono = {};
+  for (const [k, v] of Object.entries(h.finales[fin].bono)) b[k as keyof Bono] = k === 'animo' ? Math.round((v ?? 0) * m) : (v ?? 0) * m;
+  return b;
+}
 /** Bonificación total del mandato: la Reina da su bono entero, cada otra esposa un tercio y los legados (finales sin boda) el suyo. */
 export function efectos(s: Historias): Required<Bono> {
   const t: Required<Bono> = { prod: 0, oro: 0, comida: 0, ataque: 0, animo: 0, consumo: 0 };
   for (const id of IDS) {
     const p = s.prog[id]; if (!p?.fin || !p.final) continue;
-    const f = HISTORIAS[id].finales[p.final], k = f.esposa ? (id === s.reina ? 1 : CONSORTE) : 1;
-    for (const key of Object.keys(t) as (keyof Bono)[]) t[key] += (f.bono[key] ?? 0) * k;
+    const f = HISTORIAS[id].finales[p.final], k = f.esposa ? (id === s.reina ? 1 : CONSORTE) : 1, b = bonoFinal(id, p.final);
+    for (const key of Object.keys(t) as (keyof Bono)[]) t[key] += (b[key] ?? 0) * k;
   }
   t.animo = Math.round(t.animo);
   return t;

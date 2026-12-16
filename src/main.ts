@@ -4394,6 +4394,7 @@ function dibujarMinimapa() {
   for (const c of cuevasConocidasLista()) if (c.x > v.x0 && c.x < v.x0 + v.L && c.y > v.y0 && c.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = '#111'; mctx.fillRect(c.x * kx - 2, c.y * ky - 2, 4, 4); mctx.fillStyle = '#c8b8f0'; mctx.fillRect(c.x * kx - 1, c.y * ky - 1, 2, 2); }
   for (const y of yacimientosConocidos()) if (y.x > v.x0 && y.x < v.x0 + v.L && y.y > v.y0 && y.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = MN.INFO[y.kind].color; mctx.fillRect(y.x * kx - 1.5, y.y * ky - 1.5, 3, 3); }
   for (const d of imperiosConocidos()) { const cp = IM.capital(d); if (visto(cp.x, cp.y) && cp.x > v.x0 && cp.x < v.x0 + v.L && cp.y > v.y0 && cp.y < v.y0 + v.L) { mctx.fillStyle = '#10141a'; mctx.fillRect(cp.x * kx - 4, cp.y * ky - 4, 8, 8); mctx.fillStyle = d.color; mctx.fillRect(cp.x * kx - 3, cp.y * ky - 3, 6, 6); } }
+  { const lu = HIS.lugarActivo(estado.emerg.his); if (lu) { const l = lugarHistoria(lu.imperio, lu.donde); if (l.x > v.x0 && l.x < v.x0 + v.L && l.y > v.y0 && l.y < v.y0 + v.L) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(l.x * kx - 4, l.y * ky - 4, 9, 9); mctx.fillStyle = '#ffd24a'; mctx.fillRect(l.x * kx - 3, l.y * ky - 3, 7, 7); } } } // v0.99.117
   mctx.fillStyle = '#9cd8ff';
   for (const o of red.lista()) if (visto(o.vx, o.vy)) mctx.fillRect(o.vx * kx - 2, o.vy * ky - 2, 5, 5);
   mctx.fillStyle = '#c87a3a'; for (const x of estado.eco.expediciones ?? []) { const p = EX.posicion(x); mctx.fillRect(p.x * kx - 2, p.y * ky - 2, 4, 4); } // v0.80: expediciones mineras
@@ -6311,6 +6312,7 @@ function dibujar() {
   dibujarTactica();
   dibujarMira();
   flechasHorda();
+  flechaHistoria();
   dibujarClima();
   // fantasma del edificio a colocar
   const cr = colocando && (colocaMovil() ? fijoEd : casillaRaton());
@@ -7356,7 +7358,7 @@ function actualizarCombate(dt: number) {
     transitable,
     tipoEn: M.tipoEn,
     planOleada: (o) => IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o, Math.random(), estado.influencia),
-    pasos: [...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)],
+    pasos: [...campHistoria(), ...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)],
     migracion: ['primavera', 'otono'].includes(CL.estacionDe(Date.now())),
     global: EG.efectosGlobal(gActual?.ev),
     puente: hayPuente,
@@ -7385,6 +7387,7 @@ function actualizarCombate(dt: number) {
       firmaImperios = '';
     }
     estado.logros.hordas++;
+    if (saqueoJ) aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'Han saqueado tu ciudad')); // v0.99.117
     TRC.cambiar(estado.traiciones, 'ceniza', saqueoJ ? -15 : 6); if (!saqueoJ) TRC.cambiar(estado.traiciones, 'escama', 2); // v0.99.40
     hazana('horda');
     { const cl = HO.CLANES.find((x) => x.id === estado.mil.horda.clan), quien = cl ? `el clan ${cl.nombre}` : 'una horda de saurios'; anotarCronica(saqueoJ ? 'saqueo' : 'horda', quien); } // v0.99.36
@@ -7409,6 +7412,7 @@ function actualizarCombate(dt: number) {
     if (s.tipo === 'isla-vencida') { islaVencida(s.clave!, s.desde); continue; }
     if (s.tipo === 'fortaleza') { fortalezaArrasada(s.clave!, s.desde); continue; }
     if (s.tipo === 'campana') { comprobarCampana(true, s.desde); continue; }
+    if (s.tipo === 'historia') { aplicarPasoHistoria(HIS.campamentoVencido(estado.emerg.his, s.clave!, ctxHistoria())); continue; }
     if (s.tipo === 'corsarios') { corsariosHundidos(s.desde); continue; }
     if (s.tipo === 'plaza-tomada') {
       { const q = IM.plazaDe(s.clave!); if (q) { const m = SO.hecho(estado.sociedad, { t: 'guerra', imperio: q.d.id }); if (m) avisar(m, 'mal'); } }
@@ -7482,6 +7486,7 @@ function actualizarCombate(dt: number) {
       avisar(s.texto);
       if (c) { estado.rey.x = c.x; estado.rey.y = c.y + 2.6; }
       avisar(`👑 El Rey ha caído en combate. Reina su heredero: ${H.heredar(estado.reino)}.`, 'mal');
+      aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'El Rey ha caído')); // v0.99.117
       { const g = PB.reyMuere(estado.pueblo); if (g >= 20) avisar(`⚖️ El pueblo duda de la corona: el Rey ha caído ${PB.muertesRecientes(estado.pueblo)} veces en poco tiempo (paciencia −${g}). ¡Cuidado o te destronarán!`, 'mal'); }
       firmaRey = '';
       if (estado.mil.navegando) desembarcar(estado.rey.x, estado.rey.y, true);
@@ -7926,7 +7931,8 @@ function campamentosVisibles0() {
   const w = cam.W / 2 / cam.s + 4, h = cam.H / 2 / cam.s + 4;
   return C.campamentosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, transitable)
     .filter((k) => !estado.ciudad || Math.hypot(k.x - estado.ciudad.x, k.y - estado.ciudad.y) > estado.ciudad.radio + 14)
-    .filter((k) => (estado.mil.arrasados[k.clave] ?? 0) <= Date.now());
+    .filter((k) => (estado.mil.arrasados[k.clave] ?? 0) <= Date.now())
+    .concat(campHistoria().filter((k) => Math.abs(k.x - cam.x) < w && Math.abs(k.y - cam.y) < h)); // v0.99.117: campamento de la historia
 }
 function dibujarCampamento(k: C.Campamento) {
   const s = cam.s;
@@ -8081,7 +8087,29 @@ function ctxHistoria(): HIS.Ctx {
     pob: eco.poblacion, soldados: eco.soldados ?? 0, eds: (t) => eco.edificios.filter((b) => b.tipo === t && b.obra <= 0).length,
     rel: (i) => estado.imperios[i]?.rel ?? 0, pacto: (i) => estado.imperios[i]?.pacto ?? 'ninguno', hordas: estado.logros.hordas, abatidos: estado.logros.abatidos,
     era: E.eraDe(eco), rec: eco.rec, enPersona: (i) => enPersona(IM.imperio(i)), hostil: (i) => IM.actitud(IM.imperio(i), estado.imperios[i]) === 'hostil',
+    reyCerca: (i) => estado.mil.rey.muerto <= 0 && IM.poblados(IM.imperio(i)).some((p) => Math.hypot(p.x - estado.rey.x, p.y - estado.rey.y) < HIS_CERCA),
+    tropasEn: (i, d) => { const l = lugarHistoria(i, d); return estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia && Math.hypot(u.x - l.x, u.y - l.y) < HIS_RADIO).length; },
   };
+}
+/** v0.99.117: distancia a la que el Rey «llega» a un reino (descubre su historia) y radio de una guarnición o batalla. */
+const HIS_CERCA = 70, HIS_RADIO = 20;
+const lugaresHis = new Map<string, { x: number; y: number; pueblo: { x: number; y: number }; nombre: string }>();
+/** Sitio de una batalla o guarnición de historia: a unas casillas de su capital o de su primera aldea, en tierra firme. */
+function lugarHistoria(imp: string, donde: HIS.Donde) {
+  const k = imp + ':' + donde, ya = lugaresHis.get(k); if (ya) return ya;
+  const ps = IM.poblados(IM.imperio(imp)), p = donde === 'capital' ? ps[0] : ps[1] ?? ps[0];
+  let x = p.x, y = p.y + 14;
+  for (let n = 0; n < 96; n++) {
+    const a = (n / 24) * Math.PI * 2 + 0.7, r = 14 + Math.floor(n / 24) * 3, qx = p.x + Math.cos(a) * r, qy = p.y + Math.sin(a) * r;
+    if (transitable(qx, qy) && !MAR.navegable(M.tipoEn(qx, qy))) { x = Math.floor(qx) + 0.5; y = Math.floor(qy) + 0.5; break; }
+  }
+  const l = { x, y, pueblo: { x: p.x, y: p.y }, nombre: p.nombre }; lugaresHis.set(k, l); return l;
+}
+/** Campamento enemigo de la batalla de historia activa (lo defienden como un campamento; cada oleada, uno nuevo). */
+function campHistoria(): C.Campamento[] {
+  const b = HIS.batallaActiva(estado.emerg.his); if (!b) return [];
+  const l = lugarHistoria(b.imperio, b.donde), era = E.eraDe(estado.eco);
+  return [{ clave: b.clave, x: l.x, y: l.y, nivel: 4, guardia: b.guardia as C.TipoU[], mult: b.mult * (1 + 0.3 * (era - 1)) }];
 }
 function aplicarPasoHistoria(r: HIS.Paso, coste?: HIS.Rec) {
   const rec = estado.eco.rec as Record<string, number>;
@@ -8092,6 +8120,7 @@ function aplicarPasoHistoria(r: HIS.Paso, coste?: HIS.Rec) {
   for (const m of r.avisos) avisar(m.texto, m.tipo);
   if (r.final) A.sonar(r.final.fin === 'tragico' ? 'derrota' : 'victoria');
   else if (r.avisos.length) A.sonar('objetivo', 0.6);
+  if (r.nueva) A.sonar('objetivo', 0.6);
   if (r.avisos.length || coste) { firmaImperios = ''; guardar(); if (!$('dlg-imperios').hidden) pintarImperios(); }
 }
 function panelHistorias() {
@@ -8104,22 +8133,26 @@ function panelHistorias() {
       ? (['a', 'b'] as const).map((w) => { const o = (cap.obj as Extract<HIS.Obj, { t: 'decidir' }>)[w]; return `<button class="mini primario" data-his="decidir:${w}" title="${esc(o.efecto)}">${esc(o.texto)}</button>`; }).join(' ')
       : cap.obj.t === 'entregar' ? `<button class="mini ${pr.frac >= 1 ? 'primario' : ''}" data-his="entregar" ${pr.frac >= 1 ? '' : 'disabled'}>📦 ${esc(pr.texto)}</button>`
       : `<div class="dato">🎯 ${esc(pr.texto)} <b>${Math.round(pr.frac * 100)} %</b></div>`;
-    const aviso = c.rel(act.imperio) < -20 ? '<div class="nota" style="color:#ff8a70">⚠ Tu relación con este reino es muy mala: si se vuelve hostil, la historia acabará en tragedia.</div>' : '';
-    cuerpo = `<div class="carta"><div class="quien">${act.dama.retrato} <b>${esc(act.titulo)}</b> · capítulo ${p.cap + 1}/${act.caps.length}: <b>${esc(cap.titulo)}</b></div><p class="nota" style="font-style:italic">${esc(cap.texto)}</p>${accion}${aviso}</div>`;
+    const lejos = cap.obj.t === 'batalla' || cap.obj.t === 'guarnicion'
+      ? `<div class="nota">⚔ Ocurre en su reino (sigue la flecha dorada o la marca del minimapa). Lleva tu ejército: con el Rey a pie, en tren o a bordo del barco. Lo que dejes allí no defiende tu ciudad.</div>` : '';
+    const aviso = act.hostil ? `<div class="nota" style="color:#ff8a70">☠ Reino hostil: golpes ${p.golpes}/${HIS.GOLPES_MAX} (un saqueo de tu ciudad o la muerte del Rey cuentan como golpe).</div>`
+      : c.rel(act.imperio) < -20 ? '<div class="nota" style="color:#ff8a70">⚠ Tu relación con este reino es muy mala: si se vuelve hostil, la historia acabará en tragedia.</div>' : '';
+    cuerpo = `<div class="carta"><div class="quien">${act.dama.retrato} <b>${esc(act.titulo)}</b> · ${HIS.NOMBRE_DINAMICA[act.dinamica]} · capítulo ${p.cap + 1}/${act.caps.length}: <b>${esc(cap.titulo)}</b></div><p class="nota" style="font-style:italic">${esc(cap.texto)}</p>${accion}${lejos}${aviso}</div>`;
   }
   const lista = HIS.IDS.map((id) => {
     const h = HIS.HISTORIAS[id], p = k.prog[id], imp = IM.imperio(h.imperio);
-    if (!conocidos.has(h.imperio)) return `<div class="dato">❔ <i>Una historia en un reino que aún no conoces</i></div>`;
-    if (p?.fin && p.final) { const f = h.finales[p.final]; return `<details class="dato"><summary>${f.esposa ? '💍' : p.final === 'tragico' ? '🥀' : '📜'} <b>${esc(h.titulo)}</b> (${esc(imp.nombre)}) · final: <b>${esc(f.titulo)}</b>${HIS.textoBono(f.bono) ? ` · ${HIS.textoBono(f.bono)}` : ''}</summary><p class="nota">${esc(f.texto)}</p></details>`; }
+    if (!conocidos.has(h.imperio)) return '';
+    if (p?.fin && p.final) { const f = h.finales[p.final], tb = HIS.textoBono(HIS.bonoFinal(id, p.final)); return `<details class="dato"><summary>${f.esposa ? '💍' : p.final === 'tragico' ? '🥀' : '📜'} <b>${esc(h.titulo)}</b> (${esc(imp.nombre)}) · final: <b>${esc(f.titulo)}</b>${tb ? ` · ${tb}` : ''}</summary><p class="nota">${esc(f.texto)}</p></details>`; }
     if (k.activa === id) return '';
+    if (!k.ofrecidas.includes(id)) return `<div class="dato">❔ <i>Algo pasa en ${esc(imp.nombre)}: ve con el Rey a su reino para descubrirlo.</i></div>`;
     const no = HIS.motivoNoEmpezar(k, id, c);
-    return `<div class="dato">${h.dama.retrato} <b>${esc(h.titulo)}</b> (${esc(imp.nombre)})${p ? ` · en pausa, capítulo ${p.cap + 1}` : ''} <small>${esc(h.resumen)}</small> <button class="mini" data-his="empezar:${id}" ${no ? `disabled title="${esc(no)}"` : ''}>${p ? '▶ Retomar' : '▶ Empezar'}</button></div>`;
+    return `<div class="dato">${h.dama.retrato} <b>${esc(h.titulo)}</b> (${esc(imp.nombre)}, ${HIS.NOMBRE_TAM[h.tam]}) · ${HIS.NOMBRE_DINAMICA[h.dinamica]}${p ? ` · en pausa, capítulo ${p.cap + 1}` : ''} <small>${esc(h.resumen)}</small> <button class="mini" data-his="empezar:${id}" ${no ? `disabled title="${esc(no)}"` : ''}>${p ? '▶ Retomar' : '▶ Empezar'}</button></div>`;
   }).join('');
   const esposas = k.esposas.length ? `<div class="rama-t">Esposas del Rey</div>` + k.esposas.map((id) => {
-    const h = HIS.HISTORIAS[id], f = h.finales[k.prog[id]!.final!], reina = k.reina === id;
-    return `<div class="dato">${h.dama.retrato} <b>${esc(h.dama.nombre)}</b>, ${esc(h.dama.titulo)} · ${reina ? '👑 <b>Reina</b>' : 'consorte (⅓ del bono)'} · ${HIS.textoBono(f.bono)} ${reina ? '' : `<button class="mini" data-his="reina:${id}">👑 Hacerla Reina</button>`}</div>`;
+    const h = HIS.HISTORIAS[id], reina = k.reina === id, b = HIS.bonoFinal(id, k.prog[id]!.final!);
+    return `<div class="dato">${h.dama.retrato} <b>${esc(h.dama.nombre)}</b>, ${esc(h.dama.titulo)} · ${reina ? '👑 <b>Reina</b>' : 'consorte (⅓ del bono)'} · ${HIS.textoBono(b)} ${reina ? '' : `<button class="mini" data-his="reina:${id}">👑 Hacerla Reina</button>`}</div>`;
   }).join('') : '';
-  return `<h3>📖 Historias de los reinos</h3><p class="nota">Una historia larga por reino, con dos grandes decisiones y 5 finales posibles: sólo 3 acaban en boda con el Rey. La Reina da su bono entero a tu mandato; las demás esposas, un tercio. Sigues una historia cada vez (las demás esperan en pausa).</p>${cuerpo}${lista}${esposas}`;
+  return `<h3>📖 Historias de los reinos</h3><p class="nota">Cada reino guarda una historia: se descubre yendo con el Rey a sus tierras. Dos grandes decisiones y 5 finales; sólo 3 acaban en boda. La Reina da su bono entero a tu mandato (mejor cuanto mayor es su reino); las demás esposas, un tercio. Sigues una historia cada vez.</p>${cuerpo}${lista}${esposas}`;
 }
 function pintarImperios() {
   const nv = E.tierCastillo(estado.ciudad?.nivel ?? 1), ahora = Date.now();
@@ -9421,6 +9454,21 @@ function dibujarProyectiles() {
   }
 }
 /** Flecha en el borde de la pantalla hacia la horda cuando no se ve. */
+/** v0.99.117: flecha dorada hacia la batalla o guarnición de la historia activa. */
+function flechaHistoria() {
+  const lu = HIS.lugarActivo(estado.emerg.his); if (!lu || !estado.ciudad) return;
+  const l = lugarHistoria(lu.imperio, lu.donde), [x, y] = aPantalla(cam, l.x, l.y), m = 40 * dpr;
+  if (x > m && y > m && x < cam.W - m && y < cam.H - m) { rotulo(`📖 ${lu.nombre}`, x, y - 40 * dpr, 13, '#ffe08a'); return; }
+  const cx = cam.W / 2, cy = cam.H / 2, ang = Math.atan2(y - cy, x - cx);
+  const t = Math.min((cam.W / 2 - m) / Math.abs(Math.cos(ang) || 1e-6), (cam.H / 2 - m) / Math.abs(Math.sin(ang) || 1e-6));
+  const ax = cx + Math.cos(ang) * t, ay = cy + Math.sin(ang) * t;
+  ctx.save(); ctx.translate(ax, ay); ctx.rotate(ang);
+  ctx.fillStyle = '#ffd24a'; ctx.strokeStyle = '#2a1c14'; ctx.lineWidth = 2 * dpr;
+  ctx.beginPath(); ctx.moveTo(14 * dpr, 0); ctx.lineTo(-8 * dpr, -10 * dpr); ctx.lineTo(-8 * dpr, 10 * dpr); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  const d = Math.round(Math.hypot(l.x - estado.rey.x, l.y - estado.rey.y));
+  rotulo(`📖 ${lu.nombre} (${d})`, ax - Math.cos(ang) * 30 * dpr, ay - Math.sin(ang) * 24 * dpr, 12, '#ffe08a');
+}
 function flechasHorda() {
   const hordas = estado.mil.unidades.filter((u) => u.horda);
   const objetivos = hordas.length ? [hordas[0]] : hordaVista && performance.now() < hordaVista.hasta ? [hordaVista] : [];
@@ -10581,7 +10629,7 @@ function vidaSocial(dt: number) {
     { // v0.99.116: modos historia y esposas del Rey
       if (estado.ciudad && !enInicio) {
         const k = estado.emerg.his;
-        if (k.activa) aplicarPasoHistoria(HIS.tick(k, ctxHistoria(), paso));
+        aplicarPasoHistoria(HIS.tick(k, ctxHistoria(), paso));
         if (k.esposas.length || Object.values(k.prog).some((p) => p?.fin)) {
           const b = HIS.efectos(k);
           eco.prodMult = (eco.prodMult ?? 1) * (1 + b.prod); eco.oroMult = (eco.oroMult ?? 0) + b.oro; eco.comidaMult = (eco.comidaMult ?? 1) * (1 + b.comida);
