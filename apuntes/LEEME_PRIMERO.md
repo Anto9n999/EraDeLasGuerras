@@ -5,6 +5,7 @@ Web: https://anto9n999.github.io/EraDeLasGuerras/ · Repo `anto9n999/EraDeLasGue
 El historial completo de versiones está en `git log` y en `apuntes/FASES.md`: aquí solo lo que hace falta para trabajar.
 
 ## Reglas del usuario (no romperlas)
+- (16-12) Todo lo negativo del city builder (crimen, fuego, plagas, inundaciones, huelgas…) debe poder prevenirse y arreglarse con previsión y preparación.
 - Español siempre; el usuario no programa: explicar en palabras sencillas. Modo autónomo; dudas en `PREGUNTAS.md`.
 - **Nada sale de la nada**: sin premios del tutorial ni logros; lo comprado/comerciado/tributado llega en caravana, barco o tren
   hasta el almacén; las obras las hacen obreros que llevan los materiales; la producción la llevan transportistas; las
@@ -232,6 +233,11 @@ feria, meteorito) · ruinas antiguas y arqueología (DEJAR para la Z4) · matrim
 aparecen tras hablar mucho con ciertos reinos, hacen progresar algo más lento de lo normal pero aseguran botín que si no sería
 aleatorio · rutas comerciales entre jugadores (asaltar/escoltar) · eventos de servidor (invasión gigante cooperativa) · música por era
 y momento (CC0) · ciudad viva de noche (ventanas, fiestas, festivales).
+**Segunda tanda (ciudad, 16-12; nodo «Por hacer · ciudad»).** REGLA DEL USUARIO: todo lo negativo del city builder debe poder
+prevenirse y arreglarse con previsión y preparación. Ideas: ciclo de vida + escuelas + cementerio · huelgas y protestas · esperanza
+y descontento · mendigos y beneficencia + ANTIDISTURBIOS · casa con patio (TIPO DE CASA NUEVO, el patio crece solo) · lujos por
+clase con cadenas · basura · inundaciones · sequías · plagas de cultivos · facciones de la ciudad · miedo o amor · decoración que
+sube el valor del suelo · turismo · aduana y peajes en las puertas · puentes levadizos y puertas que se cierran solas.
 Minas: hecho en v0.78 (colonias hermanas v0.90, bandidos contra la colonia v0.89) · PvP: hecho en v0.88 ·
 Técnico: hecho en v0.84 · (Anti-trampas y lanzamiento v1.0: solo cuando lo diga el usuario.)
 Caza, balance y ciudad viva (v0.97–v0.99.1): fauna con estado propio en main (faunaPorClave, moverFauna, espadazoFauna; helpers en fauna.ts), diagnóstico en src/juego/balance.ts (panel #balance y vista previa al colocar), recados y serenos en src/juego/recados.ts, trabajo automático E.buscarTrabajo (tope = ajuste manual). Ojo: la versión 1.0 es el lanzamiento, solo cuando lo diga el usuario: seguir con 0.99.x.
