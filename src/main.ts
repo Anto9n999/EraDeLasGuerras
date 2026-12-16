@@ -5,6 +5,7 @@ import * as M from './mundo/mundo';
 import * as PA from './juego/parcelas';
 import * as GN from './juego/ganado';
 import * as AR from './mundo/arboles';
+import { spriteArbol } from './render/arboles';
 import * as NB from './juego/niebla';
 import * as OB from './juego/obras';
 import * as AN from './juego/andar';
@@ -102,6 +103,7 @@ import * as EM from './juego/emergencias';
 import * as DT from './juego/detectives';
 import * as CAL from './juego/calamidades';
 import * as VC2 from './juego/vidaCiudad';
+import * as RD from './juego/rendimiento';
 import * as FAM from './juego/familias';
 import * as JUS from './juego/justicia';
 import * as EVM from './juego/eventosMapa';
@@ -5191,7 +5193,11 @@ function pintarDiario() {
     <p class="dato">${d.bono ? '🏆 ¡Los 3 hechos! Ya tienes el cofre épico de hoy.' : `Cada encargo da +${DR.premioEncargo(tier).rec.oro} oro y experiencia. Si haces los 3: <b>cofre épico</b>. Mañana habrá otros.`}</p>`;
 }
 function abrirDiario() { if (!estado.ciudad) return avisar('Funda tu ciudad para recibir encargos.'); firmaDiario = ''; pintarDiario(); $('dlg-diario').hidden = false; A.sonar('menu-abrir'); }
-const SIM_PASO = 0.2; let simAcum = 0;
+const monitor = RD.nuevoMonitor();
+let simAcum = 0;
+let ciudadAhorro = false;
+// v0.99.89: dibujos de los árboles que se precalculan en los ratos libres (así no tiran fotogramas al aparecer)
+for (let i = 0; i < AR.ESPECIES.length; i++) for (const est of ['verano', 'otono', 'invierno', 'primavera'] as const) RD.encolar(monitor, () => { spriteArbol(i, est); });
 const stockPrev = new Map<number, number>(), popPrev = new Map<number, number>();
 const ICONO_REC: Record<E.Recurso, string> = { comida: '🌾', madera: '🪵', piedra: '🪨', hierro: '⛓', carbon: '⚫', cobre: '🟠', laton: '🟡', acero: '🔩', eter: '💠', oro: '🪙' };
 /** v0.94: fiesta al acabar una obra: confeti, anillo dorado, rebote y una campanita. */
@@ -5765,18 +5771,22 @@ function actualizar(dt: number) {
   if (estado.ciudad) {
     // v0.47: obreros, transportistas y vecinos andan por tierra con las reglas del Rey (A* con presupuesto por fotograma)
     AN.reponer(8);
-    estado.eco.porteo = true;
+    { // v0.99.89: modo ahorro: con el Rey lejos los vecinos se congelan y la producción llega directa al almacén
+      const ah = !enInicio && RD.modoAhorro(Math.hypot(estado.rey.x - estado.ciudad.x, estado.rey.y - estado.ciudad.y), estado.ciudad.radio, ciudadAhorro);
+      if (ah !== ciudadAhorro) { ciudadAhorro = ah; if (!enInicio) avisar(ah ? '🏙 Ciudad en modo ahorro: mientras exploras, los vecinos descansan y los recursos se generan solos.' : '🏙 De vuelta en casa: los vecinos retoman su trabajo.', 'bien'); }
+    }
+    estado.eco.porteo = !ciudadAhorro;
     OB.actualizarObreros(estado.eco, estado.ciudad, dt, OB.VEL_OBRERO, transitable);
     const co = estado.eco.edificios.filter((b) => b.tipo === 'cochera' && E.activo(b)).reduce((m, b) => Math.max(m, b.nivel), 0);
     const veh = co ? ME.valorEra('cochera', E.eraDe(estado.eco)) * (1 + 0.25 * (co - 1)) : 1;
-    TP.actualizarTransportistas(estado.eco, estado.ciudad, dt, transitable, Math.round(TP.CARGA_T * veh), TP.VEL_T * Math.min(2.5, Math.sqrt(veh)));
+    if (!ciudadAhorro) TP.actualizarTransportistas(estado.eco, estado.ciudad, dt, transitable, Math.round(TP.CARGA_T * veh), TP.VEL_T * Math.min(2.5, Math.sqrt(veh)));
     avanzarCastillo(dt); actualizarCaravanas(dt); actualizarExpediciones(dt); visitasDiplomaticas(dt);
     for (const m of MT.mantener(estado.eco, dt)) avisar(m, 'bien'); // v0.53: desgaste y reparaciones
   }
   const enObraJ = new Set(estado.eco.edificios.filter((b) => b.obra > 0).map((b) => b.id));
   // v0.99.48 (rendimiento): la economía se simula a pasos de 0,2 s en vez de en cada fotograma (en ciudades grandes pesaba mucho)
   simAcum += dt;
-  const pasoSim = estado.ciudad && simAcum >= SIM_PASO ? simAcum : 0;
+  const pasoSim = estado.ciudad && simAcum >= RD.pasoSim(monitor) ? simAcum : 0;
   if (pasoSim) simAcum = 0;
   if (pasoSim)
     for (const a of E.simular(estado.eco, estado.ciudad!, pasoSim)) {
@@ -9983,6 +9993,7 @@ $('b-grito').onclick = () => gritoDeGuerra();
 // ---------------- Bucle ----------------
 let ultimo = performance.now(), hudT = 0;
 function bucle(ahora: number) {
+  RD.registrar(monitor, ahora - ultimo);
   const dt = Math.min(0.05, (ahora - ultimo) / 1000);
   ultimo = ahora;
   if (enCueva) { requestAnimationFrame(bucle); return; }
@@ -10010,6 +10021,7 @@ function bucle(ahora: number) {
   cicloNube();
   hudT += dt;
   if (hudT > 0.15) { hudT = 0; hud(); }
+  RD.correr(monitor, 3); // v0.99.89: tareas de fondo solo si el equipo va sobrado
   requestAnimationFrame(bucle);
 }
 
@@ -10395,6 +10407,7 @@ function panelVida(eco: Economia) {
     <div class="dato">🏘 Valor del suelo <b>×${s.toFixed(2)}</b> (impuestos ${pc(bs)}) <small>· parques, fuentes, plazas y estatuas lo suben; fábricas y minas lo bajan</small></div>
     <div class="dato">🧳 Turismo: atractivo <b>${Math.round(t.atractivo)}</b> · visitantes <b>${t.visitantes}</b> · oro ${pc(t.bonoOro)} <small>· necesitan posada, taberna o mercado donde gastar</small></div>
     <div class="dato">👨‍👩‍👧 Censo: <b>${c.ninos}</b> niños · <b>${c.adultos}</b> adultos · <b>${c.ancianos}</b> ancianos · educación <b>${c.nivel}</b> (producción ${pc(c.bonoProd)}) <small>· escuelas y universidades</small></div>
+    <div class="dato">⚙ Rendimiento: <b>${RD.fps(monitor)} fps</b> · equipo <b>${monitor.nivel}</b> · ${ciudadAhorro ? 'ciudad en <b>modo ahorro</b> (el Rey está lejos)' : 'ciudad en marcha'} · tareas de fondo hechas ${monitor.hechas} <small>· con el equipo sobrado precalcula dibujos; si va justo, simula más despacio</small></div>
     ${VC2.rumores(d).map((r) => `<div class="dato"><i>${r}</i></div>`).join('')}`;
   cacheVida = { t: Date.now(), html };
   return html;
