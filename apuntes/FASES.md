@@ -200,3 +200,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.92 peajes ✓
 - v0.99.93 mano dura: esclavizar, amenazar, sobornar ✓
 - v0.99.94 música de noche y fiesta ✓
+- v0.99.95 hospicio, vertedero, dique, cementerio ✓

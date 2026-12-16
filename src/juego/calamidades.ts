@@ -21,13 +21,13 @@ const n = (c: Ciudad, ...t: string[]) => t.reduce((a, k) => a + (c.niv[k] ?? 0),
 export const prot = {
   sequia: (c: Ciudad) => Math.min(0.9, 0.2 * n(c, 'fuente') + 0.12 * n(c, 'parque') + 0.15 * n(c, 'despensa') + 0.1 * n(c, 'molino')),
   plaga: (c: Ciudad) => Math.min(0.9, (c.extraPlaga ?? 0) + 0.2 * n(c, 'despensa') + 0.15 * n(c, 'laboratorio') + 0.1 * n(c, 'universidad') + 0.1 * n(c, 'molino')),
-  inundacion: (c: Ciudad) => Math.min(0.9, 0.25 * n(c, 'foso') + 0.12 * n(c, 'muralla') + 0.1 * n(c, 'puerto') + (c.era >= 3 ? 0.1 : 0)),
+  inundacion: (c: Ciudad) => Math.min(0.9, 0.25 * n(c, 'foso') + 0.12 * n(c, 'muralla') + 0.1 * n(c, 'puerto') + 0.25 * n(c, 'dique') + (c.era >= 3 ? 0.1 : 0)),
   huelga: (c: Ciudad) => Math.min(0.9, 0.3 * Math.min(2, c.policia) + 0.1 * n(c, 'taberna') + 0.08 * n(c, 'teatro') + 0.06 * n(c, 'plaza')),
 };
 /** Capacidad de limpieza (personas cuya basura se recoge): lavaderos, baños y un poco de base. */
-export const limpieza = (c: Ciudad) => 15 + 30 * n(c, 'lavadero') + 50 * n(c, 'banos');
+export const limpieza = (c: Ciudad) => 15 + 30 * n(c, 'lavadero') + 50 * n(c, 'banos') + 40 * n(c, 'vertedero');
 /** Cuánta ayuda a los pobres da la ciudad (cada punto cubre a 6 mendigos). */
-export const beneficencia = (c: Ciudad) => 6 * (n(c, 'posada') + n(c, 'templo') + n(c, 'escuela')) + 4 * n(c, 'taberna');
+export const beneficencia = (c: Ciudad) => 6 * (n(c, 'posada') + n(c, 'templo') + n(c, 'escuela')) + 4 * n(c, 'taberna') + 10 * n(c, 'hospicio');
 
 const MIN = 60_000;
 /** Probabilidad por minuto de cada calamidad si no hubiera protección. */
@@ -70,6 +70,7 @@ export function efectos(k: Calamidades, c: Ciudad, ahora: number): { prod: numbe
   if (k.sequia > ahora) comida *= 0.6;
   if (k.plaga > ahora) comida *= 0.7;
   if (k.huelga > ahora) prod *= 0.6;
+  if (c.poblacion >= 30) animo += n(c, 'cementerio') > 0 ? Math.min(6, Math.round(2 * n(c, 'cementerio'))) : -3; // sin cementerio, la gente sufre
   animo -= Math.round(k.basura / 12) + Math.min(10, Math.round((k.mendigos / Math.max(1, c.poblacion)) * 40));
   return { prod, animo, comida };
 }
@@ -78,11 +79,11 @@ export function filas(k: Calamidades, c: Ciudad, ahora: number): { i: string; no
   const p = (v: number) => Math.round(v * 100) + ' %';
   const en = (t: number) => (t > ahora ? `en curso (${Math.ceil((t - ahora) / 60000)} min)` : 'sin problema');
   return [
-    { i: '🗑', nombre: 'Basura', estado: `${Math.round(k.basura)} %`, prot: `Recogen ${limpieza(c)} personas · lavaderos y baños` },
+    { i: '🗑', nombre: 'Basura', estado: `${Math.round(k.basura)} %`, prot: `Recogen ${limpieza(c)} personas · lavaderos, baños y vertederos` },
     { i: '🌵', nombre: 'Sequía', estado: en(k.sequia), prot: `Protección ${p(prot.sequia(c))} · fuentes, parques, despensas, molinos` },
     { i: '🐛', nombre: 'Plagas', estado: en(k.plaga), prot: `Protección ${p(prot.plaga(c))} · despensas, laboratorios, universidades` },
-    { i: '🌊', nombre: 'Inundación', estado: 'riesgo con lluvias', prot: `Protección ${p(prot.inundacion(c))} · fosos, murallas, puertos` },
+    { i: '🌊', nombre: 'Inundación', estado: 'riesgo con lluvias', prot: `Protección ${p(prot.inundacion(c))} · diques, fosos, murallas, puertos` },
     { i: '✊', nombre: 'Huelga', estado: en(k.huelga), prot: `Protección ${p(prot.huelga(c))} · policía, taberna, teatro, plaza` },
-    { i: '🥣', nombre: 'Mendigos', estado: `${Math.round(k.mendigos)}`, prot: `Ayudan a ${beneficencia(c)} · posadas, templos, escuelas, taberna` },
+    { i: '🥣', nombre: 'Mendigos', estado: `${Math.round(k.mendigos)}`, prot: `Ayudan a ${beneficencia(c)} · hospicios, posadas, templos, escuelas, taberna` },
   ];
 }
