@@ -100,6 +100,12 @@ export function tejado(ctx: Ctx, k: Mat, x: number, y: number, w: number, h: num
   }
   R(ctx, l, x, y + 1, w, 1); // cumbrera iluminada
   if (k.era === 5) { R(ctx, k.metal[0], x + Math.floor(w / 2) - 1, y - 2, 2, 3); px(ctx, k.adorno[1], x + Math.floor(w / 2) - 1, y - 3); }
+  if ((k.lado === 1 || k.lado === 3) && w >= 12 && h >= 4) { // visto de lado, el tejado es el FRONTÓN: un triángulo en vez de un alero ancho
+    for (let i = 0; i <= h; i++) {
+      const dentro = Math.floor(((h - i) / h) * (w / 2) * 0.85);
+      if (dentro > 0) { ctx.clearRect(x - 1, y + i, dentro, 1); ctx.clearRect(x + w + 1 - dentro, y + i, dentro, 1); px(ctx, O, x - 1 + dentro, y + i); px(ctx, O, x + w - dentro, y + i); }
+    }
+  }
 }
 
 /** Ventana con el estilo de la era. `luz` = encendida (amarilla) o apagada. */

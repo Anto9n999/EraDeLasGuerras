@@ -76,6 +76,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.99.104 Vistas laterales con frontón (tejado triangular) en todos los edificios rehechos (kit.ts tejado con lado 1/3).
 - v0.99.103 ROTAR EDIFICIOS: R al colocar (o botón ↻ en móvil) y «↻ Girar» en el panel; 4 vistas (frente, derecha, trasera, izquierda) generadas desde la propia fachada: kit.ts `lado` (puerta/cartel cambian) + edificios.ts `vistaRot`/`componerLado`. Los dibujos viejos (no rehechos) solo se estrechan/espejan. Norma en CLAUDE.md.
 - v0.99.102 Veteranía: tropas con 6+ victorias tienen nombre propio y cicatrices (✦); Monumento a los caídos (5 eras, ánimo según caídos). veteranos.ts. NUEVA NORMA: edificios con 4 lados + rotación (ver CLAUDE.md), en curso.
 - v0.99.101 Ciudad sitiada: horda rodeando >15 s = miedo (ánimo), hambre sin reservas; se previene con muralla/torres/guardia/despensas; racionamiento (-25 % comida). src/juego/sitio.ts, panel Ciudadanos.
