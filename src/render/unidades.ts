@@ -115,6 +115,22 @@ export function crearUnidades() {
     R(ctx, '#2a1c14', 9, 11, 1, 2); R(ctx, '#2a1c14', 18, 11, 1, 2);
     return c;
   })();
+  const arieteSa = (() => { // tronco con cabeza de hierro bajo un techo de pieles, sobre ruedas
+    const { c, ctx } = lienzo(26, 16);
+    R(ctx, '#2a1c14', 3, 1, 18, 7); R(ctx, '#9a6a3a', 4, 2, 16, 5); R(ctx, '#c89a5a', 5, 2, 14, 1); R(ctx, '#b8322e', 10, 3, 4, 2);
+    R(ctx, '#2a1c14', 1, 9, 24, 3); R(ctx, '#6a4a2a', 2, 9, 22, 2); R(ctx, '#8a8a92', 22, 8, 4, 5); R(ctx, '#c4c9d0', 24, 9, 2, 3); // cabeza de hierro
+    for (const x of [4, 12, 18]) { R(ctx, '#2a1c14', x, 12, 4, 4); R(ctx, '#7a5a2a', x + 1, 13, 2, 2); }
+    return c;
+  })();
+  const torreAs = (() => { // torre de madera con ruedas, puente levadizo y un saurio arriba
+    const { c, ctx } = lienzo(18, 30);
+    R(ctx, '#2a1c14', 2, 4, 14, 22); R(ctx, '#7a5a30', 3, 5, 12, 20); for (const y of [9, 15, 21]) R(ctx, '#4a2e18', 3, y, 12, 1); R(ctx, '#4a2e18', 8, 5, 1, 20);
+    R(ctx, '#2a1c14', 1, 1, 16, 4); R(ctx, '#b8322e', 2, 2, 14, 2); R(ctx, '#4f7a3a', 7, 0, 3, 3); R(ctx, '#ff4a2a', 8, 1, 1, 1);
+    R(ctx, '#9a6a3a', 0, 10, 2, 8); R(ctx, '#2a1c14', 0, 10, 1, 8); // puente
+    for (const x of [2, 11]) { R(ctx, '#2a1c14', x, 25, 5, 5); R(ctx, '#7a5a2a', x + 1, 26, 3, 3); }
+    return c;
+  })();
+  spriteU.ariete_saurio = [arieteSa, subir(arieteSa)]; spriteU.torre_asedio = [torreAs, subir(torreAs)];
   for (const [t, sp] of [['escalador', escalador], ['globo_saurio', globo], ['aeronave_saurio', aeronave]] as [TipoU, HTMLCanvasElement][]) spriteU[t] = [sp, subir(sp)];
   // v0.99.12: bestiario nocturno y guardia de la ciudad
   const lamesombras = (() => { const { c, ctx } = lienzo(14, 10);

@@ -76,6 +76,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.99.100 Asedios de verdad: las hordas traen arietes (oleada 5+, golpean muros x8) y torres de asedio (oleada 7+, sueltan escaladores dentro). Sprites nuevos. asedio.ts/combate.ts
 - v0.99.99 Ampliar hacia los lados: granja + establo anexo (+25 % comida), herrería + fragua anexa (+50 % niveles de armas). src/juego/anexos.ts, botón en el panel del edificio.
 - v0.99.98 Casa con patio: botón en la casa (40 madera + 20 piedra), crece solo por etapas (huerto, gallinero, taller, colmena y flores) y da comida/oro y ánimo. src/juego/patios.ts
 - v0.99.97 FE AMPLIADA: 50 edificios religiosos nuevos (juego/fe50.ts = tabla: 5 dominios × 10, era mínima 1-5; render/fachadasFe.ts = 9 siluetas × 5 eras × color y pictograma; DEF/REQUISITO/ALEGRIA/MEJORAS se generan de la tabla). Efectos sumados (con topes) en main.ts: oro, producción, ataque, menos crimen, salud. PRESAGIOS (eclipses, cometas…): sin sacerdotes/astrónomos asustan (−6 ánimo), con ellos animan (+4; +8 con Templo del eclipse). Menú Ciudad → 5 subapartados «Fe: …». ·

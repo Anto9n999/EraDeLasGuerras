@@ -18,7 +18,11 @@ export const VEL_ACANTILADO = 0.3;
 export const ATERRIZA = 2.5;
 
 export interface Transporte { tipo: TipoU; carga: number }
-export interface PlanAsedio { escaladores: number; transportes: Transporte[]; voladores: { tipo: TipoU; n: number }[] }
+/** Un ariete golpea las murallas tantas veces más fuerte que un enemigo normal. */
+export const GOLPE_ARIETE = 8;
+/** Escaladores que suelta una torre de asedio al otro lado de la muralla. */
+export const CARGA_TORRE = 3;
+export interface PlanAsedio { arietes: number; torres: number; escaladores: number; transportes: Transporte[]; voladores: { tipo: TipoU; n: number }[] }
 
 /** Transporte volador de la era: globo de piel en las primeras, aeronave de vapor después. */
 export const transporteDe = (era: number): TipoU => (era >= 3 ? 'aeronave_saurio' : 'globo_saurio');
@@ -38,7 +42,8 @@ export function planAsedio(oleada: number, era: number, n: number): PlanAsedio {
     for (let i = 0; i < k; i++) transportes.push({ tipo, carga });
   }
   const voladores = oleada >= 3 ? [{ tipo: voladorDe(era), n: Math.max(1, Math.floor(n * 0.12)) }] : [];
-  return { escaladores, transportes, voladores };
+  const arietes = oleada >= 5 ? Math.max(1, Math.floor(n / 12)) : 0, torres = oleada >= 7 ? Math.max(1, Math.floor(n / 20)) : 0;
+  return { arietes, torres, escaladores, transportes, voladores };
 }
 
 /** Tiempo de trepar una muralla (más con un foso cerca, menos con la tecnología de escalas de la era). */

@@ -29,7 +29,7 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | 'trex' | 'estegosaurio' | 'braquiosaurio' | 'espinosaurio' | 'camaleon' | 'varano_gigante' | 'wyvern_cresta' | 'dragon_fuego' | 'dragon_hielo'
   | 'dragon_marino' | 'dragon_tormenta' | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera' | 'llama_llamas'
   | 'arquero' | 'lagarto_explorador' | 'caballeria_raptor' | 'triceratops_carga' | 'ingeniero'
-  | 'escalador' | 'globo_saurio' | 'aeronave_saurio'
+  | 'escalador' | 'globo_saurio' | 'aeronave_saurio' | 'ariete_saurio' | 'torre_asedio'
   | 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'guardia' | 'polilla' | 'bruma' | 'mimocofre' | 'sosias' | 'carcoma' | 'ahogapozos' | 'usurpador'
   | 'fusilero_vapor' | 'golem_laton' | 'caballero_vapor' | 'arcanista' | 'golem_cristal' | 'bombardero_brea' | 'legionario_ceniza' | 'dirigible_guerra' | 'archimago'
   | 'salamandra_ceniza' | 'polilla_arcana' | 'cangrejo_cristal' | 'cieno_brea' | 'rata_chatarra'
@@ -187,6 +187,8 @@ export const DEFU: Record<TipoU, DefU> = {
   fragata_pirata: { nombre: 'Fragata corsaria', desc: 'Fragata de vapor con dos baterías de cañones.', vida: 320, ataque: 20, alcance: 6, vel: 4, cd: 2.2, distancia: true, vuela: true },
   rata_chatarra: { nombre: 'Rata de chatarra', desc: 'Rata mecánica.', vida: 22, ataque: 5, alcance: 1, vel: 6.5, cd: 0.7 },
   escalador: { nombre: 'Escalador saurio', desc: 'Carga una escala: trepa acantilados y salta murallas (un foso cerca lo frena mucho).', vida: 34, ataque: 5, alcance: 1.1, vel: 3.5, cd: 1.1 },
+  ariete_saurio: { nombre: 'Ariete saurio', desc: 'Tronco con cabeza de hierro llevado por saurios: derriba tramos de muralla en pocos golpes. Lento y duro: mátalo antes de que llegue o frénalo con fosos.', vida: 260, ataque: 14, alcance: 1.3, vel: 2.1, cd: 1.3 },
+  torre_asedio: { nombre: 'Torre de asedio', desc: 'Torre de madera con ruedas: se pega a la muralla, tiende un puente y suelta escaladores dentro de la ciudad. Es muy resistente: derríbala con cañones y torres.', vida: 420, ataque: 6, alcance: 1.2, vel: 1.7, cd: 1.5 },
   globo_saurio: { nombre: 'Globo saurio', desc: 'Globo de piel de saurio: cruza murallas y fosos y suelta tropas dentro de la ciudad. Derríbalo antes.', vida: 70, ataque: 0, alcance: 0, vel: 2.4, cd: 9, vuela: true },
   aeronave_saurio: { nombre: 'Aeronave saurio', desc: 'Transporte de vapor con seis guerreros dentro. Derríbala con torres y tiradores antes de que aterrice.', vida: 180, ataque: 0, alcance: 0, vel: 2.9, cd: 9, vuela: true, era: 3 },
   ...AS2.TROPAS_NUEVAS, // v0.99.21
@@ -725,12 +727,14 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         const pa = AS.planAsedio(c.horda.oleada, era, n), ci = HO.CLANES.indexOf(ph.clan), m0 = 1 + 0.04 * Math.max(0, c.horda.oleada - 5);
         const tropa = ph.variantes.filter((vi) => HO.VARIANTES[vi].papel.id !== 'caudillo');
         for (let i = 0; i < pa.escaladores; i++) crear(c, 'escalador', 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: ci * HO.PAPELES.length, imperio: plan?.imperio, mult: m0 });
+        for (let i = 0; i < pa.arietes; i++) crear(c, 'ariete_saurio', 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: ci * HO.PAPELES.length, imperio: plan?.imperio, mult: m0 });
+        for (let i = 0; i < pa.torres; i++) crear(c, 'torre_asedio', 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: ci * HO.PAPELES.length, imperio: plan?.imperio, mult: m0 });
         pa.transportes.forEach((t, i) => {
           const pasaje = Array.from({ length: t.carga }, (_, k) => tropa[(i * 3 + k) % Math.max(1, tropa.length)] ?? ci * HO.PAPELES.length);
           crear(c, t.tipo, 'horda', sx + (Math.random() - 0.5) * 4, sy + (Math.random() - 0.5) * 4, { horda: true, imperio: plan?.imperio, mult: m0, pasaje });
         });
         for (const v of pa.voladores) for (let i = 0; i < v.n; i++) crear(c, v.tipo, 'horda', sx + (Math.random() - 0.5) * 4, sy + (Math.random() - 0.5) * 4, { horda: true, imperio: plan?.imperio, mult: m0 });
-        const extra = [pa.escaladores ? `${pa.escaladores} escalador${pa.escaladores > 1 ? 'es' : ''} con escalas` : '', pa.transportes.length ? `${pa.transportes.length} ${DEFU[pa.transportes[0].tipo].nombre.toLowerCase()}${pa.transportes.length > 1 ? 's' : ''} con tropas dentro` : '', pa.voladores.length ? `${pa.voladores[0].n} ${DEFU[pa.voladores[0].tipo].nombre.toLowerCase()}${pa.voladores[0].n > 1 ? 's' : ''} por el aire` : ''].filter(Boolean);
+        const extra = [pa.arietes ? `${pa.arietes} ariete${pa.arietes > 1 ? 's' : ''}` : '', pa.torres ? `${pa.torres} torre${pa.torres > 1 ? 's' : ''} de asedio` : '', pa.escaladores ? `${pa.escaladores} escalador${pa.escaladores > 1 ? 'es' : ''} con escalas` : '', pa.transportes.length ? `${pa.transportes.length} ${DEFU[pa.transportes[0].tipo].nombre.toLowerCase()}${pa.transportes.length > 1 ? 's' : ''} con tropas dentro` : '', pa.voladores.length ? `${pa.voladores[0].n} ${DEFU[pa.voladores[0].tipo].nombre.toLowerCase()}${pa.voladores[0].n > 1 ? 's' : ''} por el aire` : ''].filter(Boolean);
         const jefe = HO.VARIANTES[ph.variantes[0]].papel.id === 'caudillo';
         const quien = plan?.texto ? `¡${plan.texto} envía al clan ${ph.clan.nombre} contra tu ciudad!` : `¡El clan ${ph.clan.nombre} ataca!`;
         sucesos.push({ tipo: 'horda', clan: ph.clan.id, imperio: plan?.imperio, texto: `${quien}${jefe ? ` Los guía ${ph.caudillo}.` : ''} Vienen ${HO.resumen(ph)}${extra.length ? `, y además ${extra.join(', ')}` : ''}. ⚠ ${ph.clan.texto.charAt(0).toUpperCase() + ph.clan.texto.slice(1)}. 💡 Contra ellos: ${ph.clan.contra}.`, desde: { x: sx, y: sy } });
@@ -803,7 +807,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     // v0.99.8: un escalador subido a su escala no hace otra cosa hasta llegar arriba (y es un blanco fácil)
     if (u.trepa !== undefined && u.trepa > 0) {
       u.trepa -= dt; u.paso += dt * 2;
-      if (u.trepa <= 0) { if (u.trepaA) { u.x = u.trepaA[0]; u.y = u.trepaA[1]; } u.trepa = undefined; u.trepaA = undefined; u.ruta = undefined; u.atasco = 0; }
+      if (u.trepa <= 0) { if (u.trepaA) { u.x = u.trepaA[0]; u.y = u.trepaA[1]; if (u.tipo === 'torre_asedio') for (let k = 0; k < AS.CARGA_TORRE; k++) crear(c, 'escalador', 'horda', u.x + (k - 1) * 0.7, u.y + 0.5, { horda: true, var: u.var, imperio: u.imperio, mult: u.mult }); } u.trepa = undefined; u.trepaA = undefined; u.ruta = undefined; u.atasco = 0; }
       continue;
     }
     // objetivo
@@ -907,7 +911,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (u.frio) lento *= 0.55; // congelado por la Escarcha
     if (u.fv) lento *= u.fv; // formación
     const enemigoAPie = u.bando !== 'rey' && !d.vuela && !!env.cerrado, d0 = Math.hypot(tx - u.x, ty - u.y);
-    const escala = u.tipo === 'escalador' || u.tipo === 'trepatejados';
+    const escala = u.tipo === 'escalador' || u.tipo === 'trepatejados' || u.tipo === 'torre_asedio';
     // v0.99.12: los monstruos que temen la luz huyen en cuanto entran en ella (de noche)
     if (u.nocturno && env.noche && env.iluminado?.(u.x, u.y) && NC.TEMEN_LUZ.has(u.tipo)) { u.vida = 0; u.fuera = true; sucesos.push({ tipo: 'espantado', texto: '', desde: { x: u.x, y: u.y } }); continue; }
     if (escala && env.tipoEn?.(Math.floor(u.x), Math.floor(u.y)) === T.ACANTILADO) lento *= AS.VEL_ACANTILADO; // trepando por la roca
@@ -922,9 +926,9 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (m && escala) { // v0.99.8: apoya la escala y salta el muro (si al otro lado hay sitio)
         const al = AS.otroLado(u.x, u.y, m[0], m[1], pisaEnemigo);
         const foso = env.torres.some((f) => f.foso && Math.abs(f.x - m[0]) < 3.5 && Math.abs(f.y - m[1]) < 3.5);
-        if (al) { u.trepa = AS.tiempoTrepa(foso, env.era ?? 1) * (env.trepaExtra ?? 1) * (u.tipo === 'trepatejados' ? (foso ? 0.6 : 0.25) : 1); u.trepaA = al; u.flip = m[0] + 0.5 < u.x; }
+        if (al) { u.trepa = AS.tiempoTrepa(foso, env.era ?? 1) * (env.trepaExtra ?? 1) * (u.tipo === 'trepatejados' ? (foso ? 0.6 : 0.25) : u.tipo === 'torre_asedio' ? 0.5 : 1); u.trepaA = al; u.flip = m[0] + 0.5 < u.x; }
         else env.golpearMuro(m[0], m[1], d.ataque * (u.mult ?? 1) * dt);
-      } else if (m) { env.golpearMuro(m[0], m[1], d.ataque * (u.mult ?? 1) * dt); u.flip = m[0] + 0.5 < u.x; u.paso += dt * 3; }
+      } else if (m) { env.golpearMuro(m[0], m[1], d.ataque * (u.mult ?? 1) * dt * (u.tipo === 'ariete_saurio' ? AS.GOLPE_ARIETE : 1)); u.flip = m[0] + 0.5 < u.x; u.paso += dt * 3; }
     }
     if (Math.abs(tx - u.x) > 0.1 && !obj) u.flip = tx < u.x;
   }

@@ -3,7 +3,7 @@ import * as AS from './asedio';
 
 describe('asedio (v0.99.8)', () => {
   it('los especialistas llegan poco a poco: escaladores, luego voladores, luego transportes', () => {
-    expect(AS.planAsedio(1, 1, 6)).toEqual({ escaladores: 0, transportes: [], voladores: [] });
+    expect(AS.planAsedio(1, 1, 6)).toEqual({ arietes: 0, torres: 0, escaladores: 0, transportes: [], voladores: [] });
     expect(AS.planAsedio(2, 1, 8).escaladores).toBeGreaterThan(0);
     expect(AS.planAsedio(3, 1, 10).voladores[0].tipo).toBe('pterodactilo');
     const p = AS.planAsedio(6, 1, 20);
