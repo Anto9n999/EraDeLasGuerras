@@ -114,6 +114,7 @@ import * as FES from './juego/festivales';
 import * as FAC from './juego/facciones';
 import * as AMB from './juego/ambiente';
 import * as EDU from './juego/educacion';
+import * as NEU from './juego/neutrales';
 import * as FE50 from './juego/fe50';
 import * as COA from './juego/coaccion';
 import * as ESP from './juego/esperanza';
@@ -10509,6 +10510,15 @@ function vidaSocial(dt: number) {
       eco.prodMult = (eco.prodMult ?? 1) * fc2.prod; eco.oroMult = (eco.oroMult ?? 0) + fc2.oro; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fc2.animo;
     }
     eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ESC.animo(estado.emerg.esc.length); // v0.99.109: los escombros afean la ciudad
+    { // v0.99.114: pueblos neutrales
+      if (estado.ciudad && !enInicio) {
+        const nv = NEU.visibles(eco.poblacion), antes = estado.emerg.neu.visibles;
+        const r = NEU.tick(estado.emerg.neu, eco.poblacion, paso);
+        if (nv > antes) { avisar('🏘 Tus exploradores hallan una aldea libre en la comarca: ábrela en Ciudadanos.', 'bien'); firmaCiu = ''; }
+        eco.rec.oro = Math.max(0, eco.rec.oro + r.oro); eco.rec.comida += r.comida;
+        for (const m of r.avisos) { avisar(m.texto, m.tipo); firmaCiu = ''; }
+      }
+    }
     { // v0.99.113: educación por niveles
       if (estado.ciudad && !enInicio) {
         eduT -= paso;
@@ -10691,6 +10701,16 @@ function entCoa(eco: Economia): COA.Ent {
   const g = estado.emerg.fam.gente;
   return { poblacion: eco.poblacion, policia: EM.coberturaMedia(eco, 'comisaria'), era: E.eraDe(eco), oro: eco.rec.oro ?? 0, famososEsclavos: g.filter((p) => p.vivo && p.trato === 'esclavo').length, famososAmenazados: g.filter((p) => p.vivo && p.trato === 'amenazado').length };
 }
+function panelNeutrales() {
+  const k = estado.emerg.neu; if (!k.visibles) return '';
+  const filas = k.aldeas.slice(0, k.visibles).map((a) => {
+    if (a.abandonada > 0) return `<div class="dato">🏚 <b>${a.nombre}</b> abandonada · vuelven colonos en ${Math.ceil(a.abandonada / 60)} min</div>`;
+    const t = NEU.tributo(a);
+    return `<div class="dato">${a.anexada ? '🏘' : '🛖'} <b>${a.nombre}</b> · ${a.pob} vecinos · lealtad <b>${Math.round(a.lealtad)}</b>/100${a.guardia > 0 ? ` · 🛡 guardia ${Math.ceil(a.guardia / 60)} min` : ''}${a.anexada ? ` · tributo +${t.oro.toFixed(1)} oro/min` : ''}
+      <button class="mini" data-neu="ayudar:${a.id}">🎁 Ayudar</button> <button class="mini" data-neu="proteger:${a.id}">🛡 Proteger</button>${a.anexada ? '' : ` <button class="mini" data-neu="anexar:${a.id}">🏴 Anexionar</button>`}</div>`;
+  }).join('');
+  return `<h3>Pueblos libres</h3>${filas}<p class="nota">Ayudar: ${NEU.AYUDA.comida} comida + ${NEU.AYUDA.madera} madera. Proteger: ${NEU.GUARDIA.oro} oro (${NEU.GUARDIA.seg / 60} min sin que los bandidos les hagan daño). Anexionar: lealtad ${NEU.ANEXION.lealtad}+ y ${NEU.ANEXION.oro} oro, ${NEU.ANEXION.piedra} piedra, ${NEU.ANEXION.comida} comida; luego pagan tributo.</p>`;
+}
 function panelEducacion() {
   const k = estado.emerg.edu, e = eduEnt, d = EDU.demanda(e), cob = EDU.cobertura(k, e);
   const filas = EDU.NIVELES.map((n) => `<div class="dato">${EDU.NOMBRE[n]}: <b>${Math.floor(k.titulados[n])}</b> titulados${d[n] ? ` · piden <b>${d[n]}</b>` : ''}</div>`).join('');
@@ -10809,6 +10829,7 @@ function pintarCiudadania() {
     ${panelFamilias()}
     ${panelAcogida(eco)}
     ${panelEsperanza(eco)}
+    ${panelNeutrales()}
     ${panelEducacion()}
     ${panelAmbiente()}
     ${panelFacciones()}
@@ -10838,6 +10859,7 @@ $('dlg-ciudadania').addEventListener('click', (e) => {
   const t = e.target as HTMLElement, so = estado.sociedad;
   { const ab = t.closest<HTMLElement>('[data-aud]');
     if (ab) { const r = FAC.resolver(estado.emerg.fac, ab.dataset.aud === 'si', estado.eco.rec as unknown as Record<string, number>); if (r.ok && r.gasto) for (const [rr, v] of Object.entries(r.gasto)) estado.eco.rec[rr as Recurso] -= v; avisar(r.aviso, r.ok ? 'bien' : 'mal'); guardar(); firmaCiu = ''; pintarCiudadania(); return; } }
+  if (t.closest('[data-neu]')) { const [acc, id] = (t.closest('[data-neu]') as HTMLElement).dataset.neu!.split(':'), a = estado.emerg.neu.aldeas[+id], rec = estado.eco.rec; const r = acc === 'ayudar' ? NEU.ayudar(a, rec) : acc === 'proteger' ? NEU.proteger(a, rec) : NEU.anexionar(a, rec); if (r.ok && r.coste) { for (const kk of Object.keys(r.coste) as (keyof NEU.Rec)[]) rec[kk] -= r.coste[kk] ?? 0; A.sonar('objetivo', 0.6); } avisar(r.aviso, r.ok ? 'bien' : 'mal'); guardar(); firmaCiu = ''; pintarCiudadania(); return; }
   if (t.closest('[data-fes]')) { const est = estAhora() as FES.EstFes, r = FES.celebrar(estado.emerg.fes, est, CL.indiceEstacion(Date.now()), Date.now(), { comida: estado.eco.rec.comida, oro: estado.eco.rec.oro }, estado.eco.poblacion); if (r.ok && r.coste) { estado.eco.rec.comida -= r.coste.comida; estado.eco.rec.oro -= r.coste.oro; A.sonar('objetivo', 0.6); } avisar(r.aviso, r.ok ? 'bien' : 'mal'); guardar(); firmaCiu = ''; pintarCiudadania(); return; }
   if (t.closest('[data-esc]')) { const rec = ESC.reciclarTodo(estado.emerg.esc); for (const [r, v] of Object.entries(rec)) estado.eco.rec[r as Recurso] += v; avisar(`♻ Reciclas los escombros: ${Object.entries(rec).map(([r, v]) => `${v} ${r}`).join(', ') || 'nada'}.`, 'bien'); A.sonar('obra'); guardar(); firmaCiu = ''; pintarCiudadania(); return; }
   if (t.closest('[data-sitio]')) { const k = estado.emerg.sit; k.racion = !k.racion; avisar(k.racion ? '🍞 Racionamiento activado.' : 'Racionamiento terminado.', 'bien'); guardar(); firmaCiu = ''; pintarCiudadania(); return; }
