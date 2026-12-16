@@ -113,6 +113,7 @@ import * as ESC from './juego/escombros';
 import * as FES from './juego/festivales';
 import * as FAC from './juego/facciones';
 import * as AMB from './juego/ambiente';
+import * as EDU from './juego/educacion';
 import * as FE50 from './juego/fe50';
 import * as COA from './juego/coaccion';
 import * as ESP from './juego/esperanza';
@@ -5230,6 +5231,7 @@ function obraTerminada(b: Edificio) {
 }
 /** v0.99.103: orientación con la que se coloca el siguiente edificio (0 frente · 1 derecha · 2 trasera · 3 izquierda). */
 let rotNuevo = 0;
+let eduEnt: EDU.Ent = { poblacion: 0, escuelas: 0, academias: 0, universidades: 0, puestos: {} }, eduT = 0;
 let festT = 0, ruidoT = 0, ruidoRes = { frac: 0, animo: 0 };
 const NOMBRES_LADO = ['de frente', 'mirando a la derecha', 'de espaldas', 'mirando a la izquierda'];
 function girarNuevo() { rotNuevo = (rotNuevo + 1) % 4; A.sonar('menu-abrir', 0.3, 500); avisar(`↻ Edificio ${NOMBRES_LADO[rotNuevo]} (R para girar)`, 'bien'); }
@@ -10507,6 +10509,21 @@ function vidaSocial(dt: number) {
       eco.prodMult = (eco.prodMult ?? 1) * fc2.prod; eco.oroMult = (eco.oroMult ?? 0) + fc2.oro; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fc2.animo;
     }
     eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ESC.animo(estado.emerg.esc.length); // v0.99.109: los escombros afean la ciudad
+    { // v0.99.113: educación por niveles
+      if (estado.ciudad && !enInicio) {
+        eduT -= paso;
+        if (eduT <= 0) {
+          eduT = 2;
+          const niv = (t: string) => eco.edificios.filter((b) => b.tipo === t && E.activo(b)).reduce((a, b) => a + b.nivel, 0);
+          const puestos: Record<string, number> = {};
+          for (const b of eco.edificios) if (EDU.PIDEN[b.tipo] && E.activo(b)) puestos[b.tipo] = (puestos[b.tipo] ?? 0) + (b.asig !== undefined ? b.asig : Math.round(E.DEF[b.tipo].trabajadores * (1 + 0.5 * (b.nivel - 1))));
+          eduEnt = { poblacion: eco.poblacion, escuelas: niv('escuela'), academias: niv('academia'), universidades: niv('universidad'), puestos };
+        }
+        EDU.tick(estado.emerg.edu, eduEnt, paso);
+        const fe = EDU.efectos(estado.emerg.edu, eduEnt);
+        eco.prodMult = (eco.prodMult ?? 1) * (1 + fe.prod); eco.oroMult = (eco.oroMult ?? 0) + fe.oro;
+      }
+    }
     { // v0.99.112: higiene y ruido
       if (estado.ciudad && !enInicio) {
         const n = (t: string) => eco.edificios.filter((b) => b.tipo === t && E.activo(b)).reduce((a, b) => a + b.nivel, 0);
@@ -10674,6 +10691,13 @@ function entCoa(eco: Economia): COA.Ent {
   const g = estado.emerg.fam.gente;
   return { poblacion: eco.poblacion, policia: EM.coberturaMedia(eco, 'comisaria'), era: E.eraDe(eco), oro: eco.rec.oro ?? 0, famososEsclavos: g.filter((p) => p.vivo && p.trato === 'esclavo').length, famososAmenazados: g.filter((p) => p.vivo && p.trato === 'amenazado').length };
 }
+function panelEducacion() {
+  const k = estado.emerg.edu, e = eduEnt, d = EDU.demanda(e), cob = EDU.cobertura(k, e);
+  const filas = EDU.NIVELES.map((n) => `<div class="dato">${EDU.NOMBRE[n]}: <b>${Math.floor(k.titulados[n])}</b> titulados${d[n] ? ` · piden <b>${d[n]}</b>` : ''}</div>`).join('');
+  const falta = d.basico + d.medio + d.superior > 0 && cob < 1;
+  return `<h3>Estudios</h3>${filas}<div class="dato">Oficios cubiertos: <b>${Math.round(cob * 100)} %</b>${falta ? ' · <b class="mal">faltan vecinos con estudios (rinden menos)</b>' : ''}</div>
+    <p class="nota">La escuela forma estudios básicos, la academia medios y la universidad superiores (cada nivel necesita titulados del anterior). Bancos, fábricas, hospitales, laboratorios y otros oficios piden estudios: forma a tu gente antes de abrirlos.</p>`;
+}
 function panelAmbiente() {
   const h = estado.emerg.hig.valor, r = ruidoRes;
   return `<h3>Higiene y ruido</h3><div class="dato">🧼 Higiene <b>${Math.round(h)}</b>/100 (${AMB.etiquetaHigiene(h)})${h < 35 ? ' · <b class="mal">más enfermos</b>' : ''} · 🔊 Casas con ruido <b>${Math.round(r.frac * 100)} %</b>${r.animo < 0 ? ` (ánimo ${r.animo})` : ''}</div>
@@ -10785,6 +10809,7 @@ function pintarCiudadania() {
     ${panelFamilias()}
     ${panelAcogida(eco)}
     ${panelEsperanza(eco)}
+    ${panelEducacion()}
     ${panelAmbiente()}
     ${panelFacciones()}
     ${panelFestival()}

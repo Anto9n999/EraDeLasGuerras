@@ -4,6 +4,7 @@ import * as E from './economia';
 import { valorEra } from './mejorasEra';
 import { nuevosPresagios, normalizarPres, type Presagios } from './fe50';
 import { nuevaCoaccion, normalizarCoa, type Coaccion } from './coaccion';
+import { nuevaEducacion, normalizarEducacion, type Educacion } from './educacion';
 import { nuevaHigiene, normalizarHigiene, type Higiene } from './ambiente';
 import { nuevasFacciones, normalizarFacciones, type Facciones } from './facciones';
 import { nuevoFes, normalizarFes, type EstadoFes } from './festivales';
@@ -56,9 +57,11 @@ export interface Emergencias {
   fac: Facciones;
   /** v0.99.112: higiene de la ciudad */
   hig: Higiene;
+  /** v0.99.113: estudios de los vecinos */
+  edu: Educacion;
 }
-export const nuevasEmergencias = (): Emergencias => ({ incendios: [], crimen: 0, enfermos: 0, detenidos: 0, robado: 0, quemados: 0, det: nuevosDetectives(), cal: nuevasCalamidades(), jus: nuevaJusticia(), fam: nuevasFamilias(), aco: nuevaAcogida(), esp: nuevaEsperanza(), coa: nuevaCoaccion(), pres: nuevosPresagios(), sit: nuevoSitio(), luj: nuevosLujos(), esc: nuevosEscombros(), fes: nuevoFes(), fac: nuevasFacciones(), hig: nuevaHigiene() });
-export function normalizar(x: Partial<Emergencias> | undefined): Emergencias { return { ...nuevasEmergencias(), ...(x ?? {}), incendios: x?.incendios ?? [], det: normalizarDetectives(x?.det), cal: normalizarCal(x?.cal), jus: normalizarJus(x?.jus), fam: normalizarFam(x?.fam), aco: normalizarAco(x?.aco), esp: normalizarEsp(x?.esp), coa: normalizarCoa(x?.coa), pres: normalizarPres(x?.pres), sit: normalizarSitio(x?.sit), luj: normalizarLujos(x?.luj), esc: Array.isArray(x?.esc) ? x!.esc! : [], fes: normalizarFes(x?.fes), fac: normalizarFacciones(x?.fac), hig: normalizarHigiene(x?.hig) }; }
+export const nuevasEmergencias = (): Emergencias => ({ incendios: [], crimen: 0, enfermos: 0, detenidos: 0, robado: 0, quemados: 0, det: nuevosDetectives(), cal: nuevasCalamidades(), jus: nuevaJusticia(), fam: nuevasFamilias(), aco: nuevaAcogida(), esp: nuevaEsperanza(), coa: nuevaCoaccion(), pres: nuevosPresagios(), sit: nuevoSitio(), luj: nuevosLujos(), esc: nuevosEscombros(), fes: nuevoFes(), fac: nuevasFacciones(), hig: nuevaHigiene(), edu: nuevaEducacion() });
+export function normalizar(x: Partial<Emergencias> | undefined): Emergencias { return { ...nuevasEmergencias(), ...(x ?? {}), incendios: x?.incendios ?? [], det: normalizarDetectives(x?.det), cal: normalizarCal(x?.cal), jus: normalizarJus(x?.jus), fam: normalizarFam(x?.fam), aco: normalizarAco(x?.aco), esp: normalizarEsp(x?.esp), coa: normalizarCoa(x?.coa), pres: normalizarPres(x?.pres), sit: normalizarSitio(x?.sit), luj: normalizarLujos(x?.luj), esc: Array.isArray(x?.esc) ? x!.esc! : [], fes: normalizarFes(x?.fes), fac: normalizarFacciones(x?.fac), hig: normalizarHigiene(x?.hig), edu: normalizarEducacion(x?.edu) }; }
 
 const lista = (e: E.Economia, t: E.TipoEd) => e.edificios.filter((b) => b.tipo === t && E.activo(b));
 // ---------------- v0.99.79: RADIO DE EFICACIA y AGENTES ----------------
