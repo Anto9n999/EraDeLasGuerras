@@ -238,6 +238,10 @@ prevenirse y arreglarse con previsión y preparación. Ideas: ciclo de vida + es
 y descontento · mendigos y beneficencia + ANTIDISTURBIOS · casa con patio (TIPO DE CASA NUEVO, el patio crece solo) · lujos por
 clase con cadenas · basura · inundaciones · sequías · plagas de cultivos · facciones de la ciudad · miedo o amor · decoración que
 sube el valor del suelo · turismo · aduana y peajes en las puertas · puentes levadizos y puertas que se cierran solas.
+**Tercera tanda (16-12; nodo «Por hacer · tercera tanda»):** calderas de barrio · tuberías de vapor · vecinos famosos (se pueden
+esclavizar) · árboles genealógicos de vecinos (quién está casado con quién) y del Rey · bodas y familias · inmigrantes de otros biomas
+con leyes en contra/racismo · rumores · ampliar edificios hacia los lados · reconstrucción con escombros · cárcel y juicios ·
+contrabandistas · espías infiltrados + guardias de antiespionaje · audiencias en el salón del trono.
 Minas: hecho en v0.78 (colonias hermanas v0.90, bandidos contra la colonia v0.89) · PvP: hecho en v0.88 ·
 Técnico: hecho en v0.84 · (Anti-trampas y lanzamiento v1.0: solo cuando lo diga el usuario.)
 Caza, balance y ciudad viva (v0.97–v0.99.1): fauna con estado propio en main (faunaPorClave, moverFauna, espadazoFauna; helpers en fauna.ts), diagnóstico en src/juego/balance.ts (panel #balance y vista previa al colocar), recados y serenos en src/juego/recados.ts, trabajo automático E.buscarTrabajo (tope = ajuste manual). Ojo: la versión 1.0 es el lanzamiento, solo cuando lo diga el usuario: seguir con 0.99.x.
