@@ -246,6 +246,9 @@ contrabandistas · espías infiltrados + guardias de antiespionaje · audiencias
 trabajo · mascotas (gatos-lagarto, perros guardianes) · mapas del tesoro · pueblos neutrales que funcionan como colonias / se pueden colonizar.
 **Quinta tanda (16-12):** educación por niveles · marcas de la ciudad · refugios (al principio el castillo acoge, más cuanto más
 nivel, pero igualmente hacen falta refugios) · refugiados de ciudades caídas.
+**Sexta tanda (16-12):** lavaderos y baños (higiene) · ruido · profesiones raras · FE AMPLIADA CON 50 EDIFICIOS NUEVOS + presagios ·
+ciudad sitiada · carreras de dinosaurios/lagartos · reinas y consortes · coronación y ceremonias · oficiales y veteranos que influyen
+en la ciudad (encarcelar o promocionar).
 Minas: hecho en v0.78 (colonias hermanas v0.90, bandidos contra la colonia v0.89) · PvP: hecho en v0.88 ·
 Técnico: hecho en v0.84 · (Anti-trampas y lanzamiento v1.0: solo cuando lo diga el usuario.)
 Caza, balance y ciudad viva (v0.97–v0.99.1): fauna con estado propio en main (faunaPorClave, moverFauna, espadazoFauna; helpers en fauna.ts), diagnóstico en src/juego/balance.ts (panel #balance y vista previa al colocar), recados y serenos en src/juego/recados.ts, trabajo automático E.buscarTrabajo (tope = ajuste manual). Ojo: la versión 1.0 es el lanzamiento, solo cuando lo diga el usuario: seguir con 0.99.x.
