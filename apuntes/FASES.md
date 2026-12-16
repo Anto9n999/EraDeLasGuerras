@@ -192,3 +192,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - Estado: «Dime en qué versión estamos, qué falta y qué fallos o pendientes conoces.»
 - v0.99.83 Detectives ✓ (casos, pistas, comisaría). Ideas nuevas anotadas en el mapa mental.
 - v0.99.84 50 variedades de árbol añadidas (150 especies) ✓
+- v0.99.85-87 calamidades, suelo/turismo/censo/rumores, eventos del mapa ✓

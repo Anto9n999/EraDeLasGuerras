@@ -101,6 +101,8 @@ import * as OF from './juego/ofertas';
 import * as EM from './juego/emergencias';
 import * as DT from './juego/detectives';
 import * as CAL from './juego/calamidades';
+import * as VC2 from './juego/vidaCiudad';
+import * as EVM from './juego/eventosMapa';
 import * as MN from './juego/minas';
 import * as MI from './juego/minerales';
 import * as CU from './juego/cuevas';
@@ -5757,7 +5759,7 @@ function actualizar(dt: number) {
   }
 
   actualizarClima();
-  if (estado.ciudad && !enInicio) recogerPistas(dt);
+  if (estado.ciudad && !enInicio) { recogerPistas(dt); actualizarEventosMapa(dt); }
   if (estado.ciudad) {
     // v0.47: obreros, transportistas y vecinos andan por tierra con las reglas del Rey (A* con presupuesto por fotograma)
     AN.reponer(8);
@@ -5872,6 +5874,47 @@ function dibujarPistas() {
       ctx.font = `${Math.round(Math.max(10, s * 0.55))}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🔍', x, y + 1);
       ctx.restore();
     }
+  }
+}
+// v0.99.87: eventos del mapa (caravanas, ferias, meteoritos, dragones migrantes)
+const eventosMapa = EVM.nuevoEstado();
+let eventosT = 0;
+function actualizarEventosMapa(dt: number) {
+  eventosT -= dt;
+  if (eventosT > 0) return;
+  eventosT = 0.25;
+  const r = estado.rey, ahora = Date.now();
+  const pos = (d: number): [number, number] | null => {
+    for (let i = 0; i < 30; i++) {
+      const a = Math.random() * Math.PI * 2, x = Math.floor(r.x + Math.cos(a) * d) + 0.5, y = Math.floor(r.y + Math.sin(a) * d) + 0.5, t = M.tipoEn(x, y);
+      if (M.VELOCIDAD[t] > 0 && !MAR.navegable(t) && t !== T.ACANTILADO) return [x, y];
+    }
+    return null;
+  };
+  for (const m of EVM.tick(eventosMapa, ahora, Math.random, pos)) avisar(m, 'bien');
+  const ev = EVM.cerca(eventosMapa, r.x, r.y);
+  if (!ev) return;
+  const eco = estado.eco, c = EVM.cobrar(ev, E.eraDe(eco), eco.rec.oro ?? 0, Math.random);
+  if (!c.ok) { if (!ev.avisado) { ev.avisado = true; avisar(c.aviso, 'mal'); } return; }
+  for (const [k, v] of Object.entries(c.cuesta ?? {})) eco.rec[k as E.Recurso] = Math.max(0, (eco.rec[k as E.Recurso] ?? 0) - v);
+  for (const [k, v] of Object.entries(c.da)) eco.rec[k as E.Recurso] = (eco.rec[k as E.Recurso] ?? 0) + v;
+  eventosMapa.lista = eventosMapa.lista.filter((q) => q.id !== ev.id);
+  A.sonar('botin', 0.7, 200); avisar(c.aviso, 'bien'); guardar();
+}
+function dibujarEventosMapa() {
+  const s = cam.s;
+  if (s < 3 || enInicio) return;
+  const t = performance.now() / 1000;
+  for (const e of eventosMapa.lista) {
+    const [x, y] = aPantalla(cam, e.x, e.y);
+    if (x < -40 || y < -40 || x > cam.W + 40 || y > cam.H + 40) continue;
+    const info = EVM.INFO[e.tipo], pulso = 0.5 + 0.5 * Math.sin(t * 2.5 + e.id), rad = s * (0.55 + pulso * 0.12);
+    ctx.save();
+    ctx.globalAlpha = 0.45 + pulso * 0.25; ctx.fillStyle = info.color; ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1; ctx.strokeStyle = '#2a1a0c'; ctx.lineWidth = Math.max(1, s / 14); ctx.stroke();
+    ctx.font = `${Math.round(Math.max(12, s * 0.8))}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(info.icono, x, y + 1);
+    if (s >= 10) { ctx.font = `${Math.round(Math.max(10, s * 0.38))}px sans-serif`; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeText(info.nombre, x, y - rad - 6); ctx.fillText(info.nombre, x, y - rad - 6); }
+    ctx.restore();
   }
 }
 function dibujarLlamas(b: Edificio) {
@@ -6107,6 +6150,7 @@ function dibujar() {
     objs.push({ y: v.y + 1.5, f: () => dibujarCastilloAjeno(v) });
   }
   objs.push({ y: 1e9, f: dibujarPistas });
+  objs.push({ y: 1e9, f: dibujarEventosMapa });
   for (const b of estado.eco.edificios) objs.push({ y: b.y + 2, f: () => { dibujarEdificio(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
   if (cam.s >= 4 && estado.ciudad) for (const o of estado.eco.obreros ?? []) objs.push({ y: o.y, f: () => dibujarObrero(o) });
   if (cam.s >= 2) { const aire = TC.tiene(estado.eco, 'dirigibles'); for (const v of estado.transporte.envios) objs.push({ y: TR.posicion(v).y + (aire && !v.medio ? 4 : 0), f: () => dibujarEnvio(v) }); } // v0.79: el dirigible va por encima
@@ -10279,6 +10323,11 @@ function vidaSocial(dt: number) {
       const ce = CAL.efectos(k, ci, Date.now());
       eco.prodMult = (eco.prodMult ?? 1) * ce.prod; eco.comidaMult = (eco.comidaMult ?? 0) + (ce.comida - 1); eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ce.animo;
     }
+    { // v0.99.86: valor del suelo, turismo y educación
+      const dv = datosVida(eco);
+      eco.oroMult = (eco.oroMult ?? 0) + VC2.bonoSuelo(dv.edificios) + VC2.turismo(dv.edificios).bonoOro;
+      eco.prodMult = (eco.prodMult ?? 1) * (1 + VC2.censo(dv).bonoProd);
+    }
     const ef = EM.efectos(estado.emerg);
     eco.fuegos = ef.fuegos; eco.prodMult = (eco.prodMult ?? 1) * ef.prod; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ef.animo;
   }
@@ -10310,6 +10359,23 @@ function pintarCasillaHora(el: HTMLElement | null) {
 }
 function abrirCiudadania() { if (bloqueada('ciudadanos')) return; firmaCiu = ''; pintarCiudadania(); $('dlg-ciudadania').hidden = false; A.sonar('menu-abrir'); }
 function cerrarCiudadania() { $('dlg-ciudadania').hidden = true; }
+/** v0.99.86: datos para suelo, turismo, censo y rumores. */
+function datosVida(eco: Economia): VC2.Datos {
+  return { edificios: eco.edificios.filter((b) => E.activo(b)).map((b) => ({ tipo: b.tipo, x: b.x, y: b.y, nivel: b.nivel })), poblacion: eco.poblacion, felicidad: E.felicidad(eco), crimen: estado.emerg.crimen, oro: eco.rec.oro ?? 0 };
+}
+let cacheVida: { t: number; html: string } = { t: 0, html: '' };
+function panelVida(eco: Economia) {
+  if (Date.now() - cacheVida.t < 5000) return cacheVida.html;
+  const d = datosVida(eco), c = VC2.censo(d), t = VC2.turismo(d.edificios), s = VC2.sueloMedio(d.edificios), bs = VC2.bonoSuelo(d.edificios);
+  const pc = (v: number) => (v >= 0 ? '+' : '') + Math.round(v * 100) + ' %';
+  const html = `<h3>Barrios, censo y rumores</h3>
+    <div class="dato">🏘 Valor del suelo <b>×${s.toFixed(2)}</b> (impuestos ${pc(bs)}) <small>· parques, fuentes, plazas y estatuas lo suben; fábricas y minas lo bajan</small></div>
+    <div class="dato">🧳 Turismo: atractivo <b>${Math.round(t.atractivo)}</b> · visitantes <b>${t.visitantes}</b> · oro ${pc(t.bonoOro)} <small>· necesitan posada, taberna o mercado donde gastar</small></div>
+    <div class="dato">👨‍👩‍👧 Censo: <b>${c.ninos}</b> niños · <b>${c.adultos}</b> adultos · <b>${c.ancianos}</b> ancianos · educación <b>${c.nivel}</b> (producción ${pc(c.bonoProd)}) <small>· escuelas y universidades</small></div>
+    ${VC2.rumores(d).map((r) => `<div class="dato"><i>${r}</i></div>`).join('')}`;
+  cacheVida = { t: Date.now(), html };
+  return html;
+}
 /** v0.99.85: lo que las calamidades necesitan saber de la ciudad. */
 function ciudadCal(eco: Economia): CAL.Ciudad {
   const niv: Record<string, number> = {};
@@ -10357,6 +10423,7 @@ function pintarCiudadania() {
     <div class="dato">🤒 Enfermos <b>${Math.round(estado.emerg.enfermos * 100)} %</b> · 🏥 hospitales <b>${EM.potencia(eco, 'hospital').toFixed(1)}</b></div>
     ${paneldetectives(eco)}
     ${panelCalamidades(eco)}
+    ${panelVida(eco)}
     <div class="dato">📍 Casas bien atendidas: 🚒 <b>${Math.round(EM.atendidas(eco, 'bomberos') * 100)} %</b> · 👮 <b>${Math.round(EM.atendidas(eco, 'comisaria') * 100)} %</b> · 🏥 <b>${Math.round(EM.atendidas(eco, 'hospital') * 100)} %</b></div>
     <div class="dato">⏱ Llegada media a las casas: 🚒 <b>${(t => (isFinite(t) ? Math.round(t) + ' s' : '—'))(EM.tiempoMedio(eco, 'bomberos'))}</b> · 👮 <b>${(t => (isFinite(t) ? Math.round(t) + ' s' : '—'))(EM.tiempoMedio(eco, 'comisaria'))}</b> · 🏥 <b>${(t => (isFinite(t) ? Math.round(t) + ' s' : '—'))(EM.tiempoMedio(eco, 'hospital'))}</b></div>
     <p class="nota">Construye Parque de bomberos, Comisaría y Hospital (menú «Emergencias»): cada uno mejora con la era. Cada servicio tiene un RADIO DE EFICACIA: con toda su fuerza hasta la mitad, cada vez menos hasta el borde y casi nada más allá; las casas lejanas necesitan otro servicio cerca. Las CENTRALES (Central de bomberos, Jefatura de policía, Hospital general) llegan el doble de lejos y tienen muchos más agentes.</p>
