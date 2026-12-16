@@ -76,6 +76,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.99.110 Festivales por estación (Siembra, Sol, Cosecha, Luces): 1 por estación, cuesta comida y oro según vecinos, 4 min de ánimo/oro y confeti/fuegos. festivales.ts, panel Ciudadanos.
 - v0.99.109 Escombros (tras incendio; reciclables 40 %, construir encima los limpia; ánimo −1 c/u hasta −6; escombros.ts) y río helado en invierno (M.HIELO: Rey y enemigos cruzan sin frenar; hielo dibujado).
 - v0.99.108 HUELLAS VARIABLES: src/juego/huella.ts (tabla HUELLA: cuartel 4x3, central_bomberos/jefatura/hospital_general 4x3, trono 4x3, etc.; por defecto 2x2). Al girar 90° la huella se gira (4x3 -> 3x4) y se comprueba que quepa. Usan huella: colocar (motivoNoColocar), calles.solidos, caminos, obras, transportistas/recados/habitantes (puertas), dibujarEdificio (escala w/2). Granjas/ganaderia/puerto/estacion/minas/colonia/casa siguen 2x2 (parcelas, orilla).
 - v0.99.107 Vistas giradas revisadas edificio por edificio (hojas de 143 tipos): trasera sin puerta de servicio (ventana con postigos); objetos simétricos (SIMETRICOS en edificios.ts) no se estrechan de lado.

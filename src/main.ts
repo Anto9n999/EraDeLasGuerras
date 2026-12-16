@@ -110,6 +110,7 @@ import * as VET from './juego/veteranos';
 import * as LUJ from './juego/lujos';
 import * as HU from './juego/huella';
 import * as ESC from './juego/escombros';
+import * as FES from './juego/festivales';
 import * as FE50 from './juego/fe50';
 import * as COA from './juego/coaccion';
 import * as ESP from './juego/esperanza';
@@ -5227,6 +5228,7 @@ function obraTerminada(b: Edificio) {
 }
 /** v0.99.103: orientación con la que se coloca el siguiente edificio (0 frente · 1 derecha · 2 trasera · 3 izquierda). */
 let rotNuevo = 0;
+let festT = 0;
 const NOMBRES_LADO = ['de frente', 'mirando a la derecha', 'de espaldas', 'mirando a la izquierda'];
 function girarNuevo() { rotNuevo = (rotNuevo + 1) % 4; A.sonar('menu-abrir', 0.3, 500); avisar(`↻ Edificio ${NOMBRES_LADO[rotNuevo]} (R para girar)`, 'bien'); }
 $('ce-rot').onclick = girarNuevo;
@@ -10503,6 +10505,14 @@ function vidaSocial(dt: number) {
       eco.prodMult = (eco.prodMult ?? 1) * fc2.prod; eco.oroMult = (eco.oroMult ?? 0) + fc2.oro; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fc2.animo;
     }
     eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ESC.animo(estado.emerg.esc.length); // v0.99.109: los escombros afean la ciudad
+    { // v0.99.110: festival de la estación
+      const f = estado.emerg.fes, ahora = Date.now();
+      if (estado.ciudad && !enInicio && FES.enCurso(f, ahora)) {
+        const fx = FES.efectos(f, ahora); eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fx.animo; eco.oroMult = (eco.oroMult ?? 0) + fx.oro;
+        festT -= paso;
+        if (festT <= 0 && cam.s >= 8) { festT = 0.7; const c1 = estado.ciudad, a = Math.random() * Math.PI * 2, r = Math.random() * c1.radio * 0.6, cols = FES.FESTIVALES[f.tipo!].colores; JG.confeti(c1.x + Math.cos(a) * r, c1.y + Math.sin(a) * r, 14); JG.estallido(c1.x + Math.cos(a) * r, c1.y + Math.sin(a) * r - 1.5, 8, cols, 3, { g: 3, vida: 0.9, arriba: 2 }); }
+      } else if (f.tipo && !FES.enCurso(f, ahora)) { f.tipo = null; avisar('🎉 Termina el festival. ¡Qué ciudad más animada!', 'bien'); }
+    }
     { // v0.99.106: lujos de la nobleza
       const k = estado.emerg.luj;
       if (estado.ciudad && !enInicio) {
@@ -10638,6 +10648,12 @@ function entCoa(eco: Economia): COA.Ent {
   const g = estado.emerg.fam.gente;
   return { poblacion: eco.poblacion, policia: EM.coberturaMedia(eco, 'comisaria'), era: E.eraDe(eco), oro: eco.rec.oro ?? 0, famososEsclavos: g.filter((p) => p.vivo && p.trato === 'esclavo').length, famososAmenazados: g.filter((p) => p.vivo && p.trato === 'amenazado').length };
 }
+function panelFestival() {
+  const f = estado.emerg.fes, est = estAhora() as FES.EstFes, info = FES.FESTIVALES[est], c = FES.coste(estado.eco.poblacion), ahora = Date.now(), ya = f.ultimaIdx === CL.indiceEstacion(ahora);
+  const enc = FES.enCurso(f, ahora);
+  return `<h3>Festivales</h3><div class="dato">${enc ? `${FES.FESTIVALES[f.tipo!].icono} <b>${FES.FESTIVALES[f.tipo!].nombre}</b> en marcha (${Math.ceil((f.fin - ahora) / 1000)} s): ánimo +${FES.FESTIVALES[f.tipo!].animo}, oro +${Math.round(FES.FESTIVALES[f.tipo!].oro * 100)} %` : `${info.icono} <b>${info.nombre}</b> · cuesta ${c.comida} comida y ${c.oro} oro`} · celebrados ${f.celebrados} <button class="mini" data-fes="1" ${enc || ya ? 'disabled' : ''}>🎉 ${ya && !enc ? 'Ya celebrado esta estación' : 'Celebrar'}</button></div>
+    <p class="nota">${info.desc} Uno por estación; por la noche la ciudad se llena de confeti y luces de colores.</p>`;
+}
 function panelEscombros() {
   const l = estado.emerg.esc;
   if (!l.length) return '';
@@ -10731,6 +10747,7 @@ function pintarCiudadania() {
     ${panelFamilias()}
     ${panelAcogida(eco)}
     ${panelEsperanza(eco)}
+    ${panelFestival()}
     ${panelEscombros()}
     ${panelLujos()}
     ${panelSitio()}
@@ -10754,6 +10771,7 @@ $('dlg-ciudadania').addEventListener('pointermove', (e) => { if (pintandoHoras) 
 window.addEventListener('pointerup', () => { if (!pintandoHoras) return; pintandoHoras = false; pintarCiudadania(); guardar(); });
 $('dlg-ciudadania').addEventListener('click', (e) => {
   const t = e.target as HTMLElement, so = estado.sociedad;
+  if (t.closest('[data-fes]')) { const est = estAhora() as FES.EstFes, r = FES.celebrar(estado.emerg.fes, est, CL.indiceEstacion(Date.now()), Date.now(), { comida: estado.eco.rec.comida, oro: estado.eco.rec.oro }, estado.eco.poblacion); if (r.ok && r.coste) { estado.eco.rec.comida -= r.coste.comida; estado.eco.rec.oro -= r.coste.oro; A.sonar('objetivo', 0.6); } avisar(r.aviso, r.ok ? 'bien' : 'mal'); guardar(); firmaCiu = ''; pintarCiudadania(); return; }
   if (t.closest('[data-esc]')) { const rec = ESC.reciclarTodo(estado.emerg.esc); for (const [r, v] of Object.entries(rec)) estado.eco.rec[r as Recurso] += v; avisar(`♻ Reciclas los escombros: ${Object.entries(rec).map(([r, v]) => `${v} ${r}`).join(', ') || 'nada'}.`, 'bien'); A.sonar('obra'); guardar(); firmaCiu = ''; pintarCiudadania(); return; }
   if (t.closest('[data-sitio]')) { const k = estado.emerg.sit; k.racion = !k.racion; avisar(k.racion ? '🍞 Racionamiento activado.' : 'Racionamiento terminado.', 'bien'); guardar(); firmaCiu = ''; pintarCiudadania(); return; }
   const cb = t.closest<HTMLElement>('[data-coa]');

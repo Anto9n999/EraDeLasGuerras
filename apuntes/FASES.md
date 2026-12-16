@@ -215,3 +215,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.107 ✓ Vistas giradas revisadas
 - v0.99.108 ✓ Edificios de distinto tamaño que se giran (4x3 -> 3x4)
 - v0.99.109 ✓ Escombros reciclables y río helado
+- v0.99.110 ✓ Festivales por estación
