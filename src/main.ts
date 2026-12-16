@@ -103,6 +103,7 @@ import * as EM from './juego/emergencias';
 import * as DT from './juego/detectives';
 import * as CAL from './juego/calamidades';
 import * as VC2 from './juego/vidaCiudad';
+import * as PAT from './juego/patios';
 import * as FE50 from './juego/fe50';
 import * as COA from './juego/coaccion';
 import * as ESP from './juego/esperanza';
@@ -5458,6 +5459,7 @@ function pintarPanel() {
           <button data-acc="comprar" data-r="${r}" title="Pagas ${E.precioMercado(eco, r, 50, true, f)} oro">+50</button><button data-acc="vender" data-r="${r}" title="Te dan ${E.precioMercado(eco, r, 50, false, f)} oro">−50</button></div>`;
           }).join('')}<p class="sub">Los precios cambian cada 10 min y son los mismos para todos los reinos: compra cuando esté verde (barato) y vende cuando esté rojo (caro). Vender da la mitad.</p>${(() => { const pm = puebloMercader(); if (!pm || !estado.ciudad) return ''; const d = Math.hypot(pm.x - estado.ciudad.x, pm.y - estado.ciudad.y); return `<p class="nota">🐪 Nada llega por arte de magia: lo que compras (o el oro de lo que vendes) lo trae una caravana desde <b>${pm.nombre}</b>, a unos <b>${tiempoTexto(Math.max(TR.DUR_MIN, d / velCaravanas()))}</b> de viaje.</p>`; })()}</div>`;
         })();
+      if (b.tipo === 'casa') cuerpo += b.patio ? `<p class="sub">🌻 Patio: <b>${PAT.ETAPAS[b.patio]}</b>${b.patio < 4 ? ' (crece solo)' : ''}</p>` : `<div class="acciones"><button data-acc="patio" ${E.puedePagar(eco, PAT.COSTE_PATIO) ? '' : 'disabled'}>🌻 Añadir patio</button><div class="costes">${costeHtml(PAT.COSTE_PATIO)}</div></div><p class="sub">El patio crece solo: huerto → gallinero → taller → colmena. Da comida, oro y ánimo.</p>`;
       if (sigCoste) cuerpo += `<div class="acciones"><button data-acc="mejorar" data-test="mejorar" ${E.puedePagar(eco, sigCoste) ? '' : 'disabled'}>Mejorar a nivel ${b.nivel + 1}</button><div class="costes">${costeHtml(sigCoste)}</div></div>`;
     }
     if (b.obra <= 0 && b.tipo === 'cuartel') cuerpo += panelCuartel('cuartel') + panelArsenal() + panelExpediciones(); // v0.80 / v0.99.21
@@ -5577,6 +5579,9 @@ $('panel-ed').addEventListener('click', (e) => {
       }
       break;
     }
+    case 'patio':
+      if (b && b.tipo === 'casa' && !b.patio && E.pagar(eco, PAT.COSTE_PATIO)) { PAT.hacerPatio(b); A.sonar('terminado', 0.6, 300); avisar('🌻 Empieza a crecer un patio: huerto, gallinero, taller y colmena.', 'bien'); firmaPanel = ''; guardar(); }
+      break;
     case 'mejorar':
       if (b && b.nivel < E.nivelMax(b.tipo, E.eraDe(eco)) && E.pagar(eco, E.costeMejora(b.tipo, b.nivel))) { b.falta = E.materiales(E.costeMejora(b.tipo, b.nivel)); b.nivel++; b.obraTotal = b.obra = E.obraMejora(b.tipo, b.nivel); A.sonar('construir'); }
       break;
@@ -5942,6 +5947,18 @@ function dibujarEventosMapa() {
     ctx.restore();
   }
 }
+function dibujarPatio(b: Edificio) {
+  const p = b.patio ?? 0;
+  if (!p || b.obra > 0 || cam.s < 8) return;
+  const [px0, py0] = aPantalla(cam, b.x + 1.1, b.y + 1.5), s = cam.s * 0.5, u = s / 8;
+  ctx.save();
+  ctx.fillStyle = '#3a2a18'; ctx.fillRect(px0 - u, py0 - u, 9 * u, 6 * u); ctx.fillStyle = '#6a4a2a'; ctx.fillRect(px0, py0, 7 * u, 4 * u);
+  for (let i = 0; i < 3; i++) { ctx.fillStyle = '#4aa03a'; ctx.fillRect(px0 + u * (0.5 + i * 2.2), py0 + u * 0.5, u * 1.4, u * 3); ctx.fillStyle = '#e8402a'; ctx.fillRect(px0 + u * (0.7 + i * 2.2), py0 + u, u * 0.8, u * 0.8); } // huerto
+  if (p >= 2) { ctx.fillStyle = '#7a5a3a'; ctx.fillRect(px0 + u * 8, py0 + u * 1.5, u * 3, u * 2.5); ctx.fillStyle = '#d8a040'; ctx.fillRect(px0 + u * 8, py0 + u, u * 3, u * 0.8); ctx.fillStyle = '#f4ecd8'; ctx.fillRect(px0 + u * 11.5, py0 + u * 3, u, u); ctx.fillRect(px0 + u * 13, py0 + u * 3.5, u, u); } // gallinero
+  if (p >= 3) { ctx.fillStyle = '#5a3a1e'; ctx.fillRect(px0 - u * 4, py0 + u, u * 3, u * 3); ctx.fillStyle = '#9a7a4a'; ctx.fillRect(px0 - u * 4, py0 + u, u * 3, u * 0.8); ctx.fillStyle = '#8a8a90'; ctx.fillRect(px0 - u * 3.4, py0 + u * 0.2, u, u * 0.8); } // taller
+  if (p >= 4) { ctx.fillStyle = '#e8c030'; ctx.fillRect(px0 + u * 2, py0 - u * 3, u * 2.5, u * 2); ctx.fillStyle = '#3a2a10'; ctx.fillRect(px0 + u * 2, py0 - u * 2, u * 2.5, u * 0.4); for (const [dx, c] of [[6, '#e060a0'], [7.5, '#a060e0'], [-1.5, '#f0a030']] as const) { ctx.fillStyle = c; ctx.fillRect(px0 + u * dx, py0 - u * 2, u * 1.2, u * 1.2); } } // colmena y flores
+  ctx.restore();
+}
 function dibujarLlamas(b: Edificio) {
   const inc = estado.emerg.incendios.find((i) => i.ed === b.id);
   if (!inc) return;
@@ -6176,7 +6193,7 @@ function dibujar() {
   }
   objs.push({ y: 1e9, f: dibujarPistas });
   objs.push({ y: 1e9, f: dibujarEventosMapa });
-  for (const b of estado.eco.edificios) objs.push({ y: b.y + 2, f: () => { dibujarEdificio(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
+  for (const b of estado.eco.edificios) objs.push({ y: b.y + 2, f: () => { dibujarEdificio(b); if (b.patio) dibujarPatio(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
   if (cam.s >= 4 && estado.ciudad) for (const o of estado.eco.obreros ?? []) objs.push({ y: o.y, f: () => dibujarObrero(o) });
   if (cam.s >= 2) { const aire = TC.tiene(estado.eco, 'dirigibles'); for (const v of estado.transporte.envios) objs.push({ y: TR.posicion(v).y + (aire && !v.medio ? 4 : 0), f: () => dibujarEnvio(v) }); } // v0.79: el dirigible va por encima
   if (cam.s >= 4 && estado.ciudad) {
@@ -10429,6 +10446,15 @@ function vidaSocial(dt: number) {
       }
       eco.oroMult = (eco.oroMult ?? 0) + fe.oro; eco.prodMult = (eco.prodMult ?? 1) * (1 + fe.prod); eco.ataqueMult = (eco.ataqueMult ?? 0) + fe.ataque;
       eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + FE50.animoPresagio(pr, ahora, nf);
+    }
+    { // v0.99.98: patios de las casas
+      const casas = eco.edificios.filter((b) => b.tipo === 'casa' && E.activo(b));
+      if (estado.ciudad && !enInicio) {
+        for (const b of casas) if (PAT.crecer(b, paso)) { avisar(`🌻 El patio de una casa ya es: ${PAT.ETAPAS[b.patio!]}.`, 'bien'); guardar(); }
+        const pp = PAT.produccion(casas);
+        eco.rec.comida += (pp.comida * paso) / 60; eco.rec.oro += (pp.oro * paso) / 60;
+      }
+      eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + PAT.produccion(casas).animo;
     }
     const ef = EM.efectos(estado.emerg);
     eco.fuegos = ef.fuegos; eco.prodMult = (eco.prodMult ?? 1) * ef.prod; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ef.animo;
