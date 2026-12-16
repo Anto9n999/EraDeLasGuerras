@@ -104,6 +104,7 @@ import * as DT from './juego/detectives';
 import * as CAL from './juego/calamidades';
 import * as VC2 from './juego/vidaCiudad';
 import * as PAT from './juego/patios';
+import * as ANX from './juego/anexos';
 import * as FE50 from './juego/fe50';
 import * as COA from './juego/coaccion';
 import * as ESP from './juego/esperanza';
@@ -5459,6 +5460,7 @@ function pintarPanel() {
           <button data-acc="comprar" data-r="${r}" title="Pagas ${E.precioMercado(eco, r, 50, true, f)} oro">+50</button><button data-acc="vender" data-r="${r}" title="Te dan ${E.precioMercado(eco, r, 50, false, f)} oro">−50</button></div>`;
           }).join('')}<p class="sub">Los precios cambian cada 10 min y son los mismos para todos los reinos: compra cuando esté verde (barato) y vende cuando esté rojo (caro). Vender da la mitad.</p>${(() => { const pm = puebloMercader(); if (!pm || !estado.ciudad) return ''; const d = Math.hypot(pm.x - estado.ciudad.x, pm.y - estado.ciudad.y); return `<p class="nota">🐪 Nada llega por arte de magia: lo que compras (o el oro de lo que vendes) lo trae una caravana desde <b>${pm.nombre}</b>, a unos <b>${tiempoTexto(Math.max(TR.DUR_MIN, d / velCaravanas()))}</b> de viaje.</p>`; })()}</div>`;
         })();
+      if (b.tipo === 'granja' || b.tipo === 'herreria') { const ax = ANX.ANEXOS[b.tipo]; cuerpo += b.anexo ? `<p class="sub">${ax.icono} <b>${ax.nombre}</b> ✓ — ${ax.desc}</p>` : `<div class="acciones"><button data-acc="anexo" ${E.puedePagar(eco, ax.coste) ? '' : 'disabled'}>${ax.icono} Ampliar: ${ax.nombre}</button><div class="costes">${costeHtml(ax.coste)}</div></div><p class="sub">${ax.desc}</p>`; }
       if (b.tipo === 'casa') cuerpo += b.patio ? `<p class="sub">🌻 Patio: <b>${PAT.ETAPAS[b.patio]}</b>${b.patio < 4 ? ' (crece solo)' : ''}</p>` : `<div class="acciones"><button data-acc="patio" ${E.puedePagar(eco, PAT.COSTE_PATIO) ? '' : 'disabled'}>🌻 Añadir patio</button><div class="costes">${costeHtml(PAT.COSTE_PATIO)}</div></div><p class="sub">El patio crece solo: huerto → gallinero → taller → colmena. Da comida, oro y ánimo.</p>`;
       if (sigCoste) cuerpo += `<div class="acciones"><button data-acc="mejorar" data-test="mejorar" ${E.puedePagar(eco, sigCoste) ? '' : 'disabled'}>Mejorar a nivel ${b.nivel + 1}</button><div class="costes">${costeHtml(sigCoste)}</div></div>`;
     }
@@ -5579,6 +5581,9 @@ $('panel-ed').addEventListener('click', (e) => {
       }
       break;
     }
+    case 'anexo':
+      if (b && (b.tipo === 'granja' || b.tipo === 'herreria') && !b.anexo && E.pagar(eco, ANX.ANEXOS[b.tipo].coste)) { b.anexo = true; A.sonar('terminado', 0.6, 300); avisar(`${ANX.ANEXOS[b.tipo].icono} ${ANX.ANEXOS[b.tipo].nombre}: ${ANX.ANEXOS[b.tipo].desc}`, 'bien'); firmaPanel = ''; guardar(); }
+      break;
     case 'patio':
       if (b && b.tipo === 'casa' && !b.patio && E.pagar(eco, PAT.COSTE_PATIO)) { PAT.hacerPatio(b); A.sonar('terminado', 0.6, 300); avisar('🌻 Empieza a crecer un patio: huerto, gallinero, taller y colmena.', 'bien'); firmaPanel = ''; guardar(); }
       break;
@@ -5947,6 +5952,22 @@ function dibujarEventosMapa() {
     ctx.restore();
   }
 }
+function dibujarAnexo(b: Edificio) {
+  if (!b.anexo || b.obra > 0 || cam.s < 8) return;
+  const [px0, py0] = aPantalla(cam, b.x + 2.2, b.y + 0.6), u = cam.s / 8;
+  ctx.save();
+  if (b.tipo === 'granja') { // establo pegado al lado
+    ctx.fillStyle = '#6a3e22'; ctx.fillRect(px0, py0 + u * 3, u * 9, u * 7); ctx.fillStyle = '#8a5a30'; ctx.fillRect(px0, py0 + u * 3, u * 9, u * 1);
+    ctx.fillStyle = '#a03a2a'; ctx.fillRect(px0 - u, py0 + u, u * 11, u * 2.2); ctx.fillStyle = '#2a1a10'; ctx.fillRect(px0 + u * 3, py0 + u * 6, u * 3, u * 4);
+    ctx.fillStyle = '#e8d8b0'; ctx.fillRect(px0 + u * 6.5, py0 + u * 8, u * 1.6, u * 1.2);
+  } else { // fragua pegada al lado
+    ctx.fillStyle = '#4a4a52'; ctx.fillRect(px0, py0 + u * 3, u * 8, u * 7); ctx.fillStyle = '#6a6a74'; ctx.fillRect(px0, py0 + u * 3, u * 8, u * 1);
+    ctx.fillStyle = '#2a2a30'; ctx.fillRect(px0 + u * 5.5, py0 - u * 2, u * 1.8, u * 5);
+    ctx.fillStyle = '#e0562a'; ctx.fillRect(px0 + u * 1.5, py0 + u * 6, u * 3, u * 3); ctx.fillStyle = '#ffd060'; ctx.fillRect(px0 + u * 2.2, py0 + u * 7, u * 1.5, u * 1.6);
+    const h = 1 + Math.sin(performance.now() / 150); ctx.fillStyle = 'rgba(180,180,190,.5)'; ctx.fillRect(px0 + u * 5.7, py0 - u * (3 + h), u * 1.4, u * 1.4);
+  }
+  ctx.restore();
+}
 function dibujarPatio(b: Edificio) {
   const p = b.patio ?? 0;
   if (!p || b.obra > 0 || cam.s < 8) return;
@@ -6193,7 +6214,7 @@ function dibujar() {
   }
   objs.push({ y: 1e9, f: dibujarPistas });
   objs.push({ y: 1e9, f: dibujarEventosMapa });
-  for (const b of estado.eco.edificios) objs.push({ y: b.y + 2, f: () => { dibujarEdificio(b); if (b.patio) dibujarPatio(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
+  for (const b of estado.eco.edificios) objs.push({ y: b.y + 2, f: () => { dibujarEdificio(b); if (b.patio) dibujarPatio(b); if (b.anexo) dibujarAnexo(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
   if (cam.s >= 4 && estado.ciudad) for (const o of estado.eco.obreros ?? []) objs.push({ y: o.y, f: () => dibujarObrero(o) });
   if (cam.s >= 2) { const aire = TC.tiene(estado.eco, 'dirigibles'); for (const v of estado.transporte.envios) objs.push({ y: TR.posicion(v).y + (aire && !v.medio ? 4 : 0), f: () => dibujarEnvio(v) }); } // v0.79: el dirigible va por encima
   if (cam.s >= 4 && estado.ciudad) {

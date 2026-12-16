@@ -1,5 +1,6 @@
 // Economía de la ciudad-estado: recursos, edificios, población. Funciones puras (sin DOM) para poder probarlas
 // y, más adelante, ejecutarlas en el host de la partida online.
+import * as ANX from './anexos';
 import { FE_IDS, FE, eraMin, esUnico, coste as costeFe, type IdFe } from './fe50';
 import * as PA from './parcelas';
 import * as GN from './ganado';
@@ -89,7 +90,7 @@ export function bonoProduccion(e: Economia) {
 /** Multiplicador de ataque de tus tropas: herrerías (+12 % por nivel, sin pasar de +60 %). */
 export function bonoAtaque(e: Economia) {
   let n = 0, aca = 0;
-  for (const b of e.edificios) if (activo(b)) { if (b.tipo === 'herreria') n += b.nivel; if (b.tipo === 'academia') aca += b.nivel; }
+  for (const b of e.edificios) if (activo(b)) { if (b.tipo === 'herreria') n += ANX.nivelArmas(b.nivel, b.anexo); if (b.tipo === 'academia') aca += b.nivel; }
   return 1 + Math.min(5 * valorEra('herreria', eraDe(e)), valorEra('herreria', eraDe(e)) * n) + valorEra('academia', eraDe(e)) * aca + TC.bonoAtaqueTec(e) + (tiene(e, 'coloso') ? 0.2 : 0) + (reliq(e, 'corona_saurio') ? 0.1 : 0) + (e.ataqueMult ?? 0);
 }
 /**
@@ -296,7 +297,7 @@ export const NIVEL_MAX = 3;
 /** v0.99.53: las casas crecen en plantas (una familia por planta); desde la Era del Vapor admiten una cuarta planta. */
 export const nivelMax = (tipo: TipoEd, era = 1) => (tipo === 'casa' && era >= 3 ? 4 : NIVEL_MAX);
 
-export interface Edificio { /** v0.99.98: patio de la casa (patios.ts): etapa 1-4 y tiempo en ella */ patio?: number; patioT?: number; /** v0.78: id de la colonia a la que pertenece (lo pone `marcarColonias`; sin definir = capital) */ colonia?: number; id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: veta que explota una mina de extracción */ yac?: { clave: string; kind: string; riq: number; x: number; y: number }; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number; /** v0.45: materiales que aún tienen que llevar los obreros (obras.ts) */ falta?: Partial<Record<Recurso, number>>; /** v0.51: s hasta el próximo barco/tren mercante (mercantes.ts) */ llegada?: number; /** v0.53: desgaste 0-100 (mantenimiento.ts) */ desgaste?: number; /** v0.53: reparación en marcha: materiales por llevar y s de trabajo */ repara?: { falta?: Partial<Record<Recurso, number>>; t: number }; /** v0.47: producción esperando en la puerta a un transportista */ stock?: number; /** v0.55: casillas con vegetación que quedan por despejar antes de la obra, y s de trabajo acumulado */ despejar?: [number, number][]; limpia?: number; /** v0.70: prioridad de la obra (obras.ts): 0 pausa · 1 baja · 2 normal · 3 alta */ prioridad?: number; /** v0.71: categoría de la casa, 0-4 con decimales (confort.ts) */ confort?: number; /** v0.77: multiplicador de producción por las normas de su distrito (lo pone simular) */ normaProd?: number; /** v0.99: tope que el jugador puso a mano (el reparto automático no lo pasa) */ tope?: number }
+export interface Edificio { /** v0.99.99: ampliación pegada al lado (anexos.ts) */ anexo?: boolean; /** v0.99.98: patio de la casa (patios.ts): etapa 1-4 y tiempo en ella */ patio?: number; patioT?: number; /** v0.78: id de la colonia a la que pertenece (lo pone `marcarColonias`; sin definir = capital) */ colonia?: number; id: number; tipo: TipoEd; x: number; y: number; nivel: number; obra: number; obraTotal: number; factor: number; /** v1.4: veta que explota una mina de extracción */ yac?: { clave: string; kind: string; riq: number; x: number; y: number }; /** v1.4: ciudadanos trabajando aquí (sin definir = reparto global antiguo) */ asig?: number; /** multiplicador por los caminos (caminos.ts) */ vial?: number; /** v0.45: materiales que aún tienen que llevar los obreros (obras.ts) */ falta?: Partial<Record<Recurso, number>>; /** v0.51: s hasta el próximo barco/tren mercante (mercantes.ts) */ llegada?: number; /** v0.53: desgaste 0-100 (mantenimiento.ts) */ desgaste?: number; /** v0.53: reparación en marcha: materiales por llevar y s de trabajo */ repara?: { falta?: Partial<Record<Recurso, number>>; t: number }; /** v0.47: producción esperando en la puerta a un transportista */ stock?: number; /** v0.55: casillas con vegetación que quedan por despejar antes de la obra, y s de trabajo acumulado */ despejar?: [number, number][]; limpia?: number; /** v0.70: prioridad de la obra (obras.ts): 0 pausa · 1 baja · 2 normal · 3 alta */ prioridad?: number; /** v0.71: categoría de la casa, 0-4 con decimales (confort.ts) */ confort?: number; /** v0.77: multiplicador de producción por las normas de su distrito (lo pone simular) */ normaProd?: number; /** v0.99: tope que el jugador puso a mano (el reparto automático no lo pasa) */ tope?: number }
 /** v0.47: un transportista: recoge lo producido en la puerta de los edificios y lo lleva al almacén. */
 export interface Transportista { id: number; x: number; y: number; estado: 'libre' | 'va' | 'vuelve'; obj?: number; carga?: { r: Recurso; n: number }; ruta?: [number, number][]; ri?: number; /** edificios a los que no sabe llegar (no hay camino por tierra) */ noLlega?: number[] }
 /** v0.45: un obrero de la ciudad (obras.ts): carga materiales, los lleva a la obra y construye. */
@@ -443,7 +444,7 @@ export function logistica(e: Economia, ciudad: Ciudad, b: Edificio) {
 export function produccionEd(b: Edificio, era = 1) {
   const p = DEF[b.tipo].produce;
   if (!p || !activo(b)) return 0;
-  return p.porMin * b.factor * multNivel(b.nivel) * (b.vial ?? 1) * (b.normaProd ?? 1) * multProduccion(b.tipo, era);
+  return p.porMin * b.factor * multNivel(b.nivel) * (b.vial ?? 1) * (b.normaProd ?? 1) * ANX.multProd(b.tipo, b.anexo) * multProduccion(b.tipo, era);
 }
 // ---------------- Desbloqueos (todo se va abriendo poco a poco) ----------------
 export interface Requisito { ed?: TipoEd[]; casas?: number; castillo?: number; tec?: IdTec }

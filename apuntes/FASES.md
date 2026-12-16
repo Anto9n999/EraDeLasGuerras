@@ -204,3 +204,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.96 hipódromo, censo, aduana, refugio, puerta, caldera, tuberías ✓
 - v0.99.97 fe ampliada: 50 edificios y presagios ✓
 - v0.99.98 ✓ Casa con patio que crece sola
+- v0.99.99 ✓ Ampliar edificios hacia los lados
