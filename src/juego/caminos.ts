@@ -3,6 +3,7 @@
 // - Los trabajadores de cada edificio van y vienen por el camino más barato; cada casilla de camino
 //   aguanta un tráfico. Si se pasa, se ATASCA y los edificios que dependen de ella rinden menos.
 // - Al buscar ruta, las casillas cargadas cuestan más: con caminos alternativos el tráfico se reparte.
+import * as HU from './huella';
 import { DEF, type Edificio } from './economia';
 
 export const ANCHO_MUNDO = 65536; // v0.99.13: el mundo llega hasta x = 65535 (Tierras Reinadas)
@@ -59,7 +60,7 @@ export function analizar(caminos: ReadonlySet<number>, castillo: Rect, edificios
   // primero los que más gente mueven: se quedan las rutas buenas
   const orden = [...edificios].filter((b) => b.obra <= 0).sort((a, b) => viajeros(b) - viajeros(a));
   for (const b of orden) {
-    const r: Rect = { x: b.x, y: b.y, w: 2, h: 2 };
+    const r: Rect = HU.rectDe(b);
     if (toca(r, castillo)) { vial.set(b.id, BONO_CONECTADO); rutas.set(b.id, []); continue; }
     const metas = new Set(contorno(r).filter((k) => caminos.has(k)));
     const ruta = metas.size && fuentes.length ? dijkstra(caminos, fuentes, metas, carga, capDe, calzadas) : null;

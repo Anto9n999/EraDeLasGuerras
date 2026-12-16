@@ -108,6 +108,7 @@ import * as ANX from './juego/anexos';
 import * as SIT from './juego/sitio';
 import * as VET from './juego/veteranos';
 import * as LUJ from './juego/lujos';
+import * as HU from './juego/huella';
 import * as FE50 from './juego/fe50';
 import * as COA from './juego/coaccion';
 import * as ESP from './juego/esperanza';
@@ -1794,7 +1795,7 @@ let solidoSet = new Set<number>(), firmaSolido = '';
 function actualizarSolidos() {
   const c = estado.ciudad, eds = estado.eco.edificios;
   let h = 0;
-  for (const b of eds) h += b.id * 31 + b.x * 7 + b.y;
+  for (const b of eds) h += b.id * 31 + b.x * 7 + b.y + (b.rot ?? 0) * 1009;
   const f = `${eds.length}/${h}/${c ? c.x + ',' + c.y + ',' + (c.tam ?? c.nivel) : ''}`;
   if (f === firmaSolido) return;
   firmaSolido = f;
@@ -1818,7 +1819,7 @@ function motivoNoCamino(x: number, y: number): string | null {
   if (M.VELOCIDAD[t] <= 0 || (t === T.RIO && !M.esVado(x, y))) return 'Ahí no se puede hacer camino (en los ríos, solo por los vados o con puente).';
   const r = rectCastillo(c);
   if (x >= r.x && x < r.x + 3 && y >= r.y - 1 && y < r.y + 3) return 'Ahí está el castillo.';
-  if (estado.eco.edificios.some((b) => x >= b.x && x < b.x + 2 && y >= b.y && y < b.y + 2)) return 'Ahí hay un edificio.';
+  if (estado.eco.edificios.some((b) => HU.contiene(b, x, y))) return 'Ahí hay un edificio.';
   { const g = estado.eco.edificios.find((b) => PA.enParcela(b, x, y)); if (g) return `Ahí están los ${g.tipo === 'granja' ? 'campos de la granja' : 'corrales de la granja ganadera'}.`; } // v0.99.66
   return null;
 }
@@ -4797,7 +4798,7 @@ function estorbanCastillo(c: Ciudad, tam: number) {
 }
 /** Tamaño más grande (≤ nivel) que cabe sin pisar nada: para partidas de antes de v0.99.22. */
 function tamQueCabe(c: Ciudad) { for (let t = c.nivel; t > 1; t--) { const e = estorbanCastillo(c, t); if (!e.eds.length && !e.muros) return t; } return 1; }
-const rectEd = (b: { x: number; y: number }): Rect => ({ x: b.x, y: b.y, w: 2, h: 2 });
+const rectEd = (b: { tipo: string; x: number; y: number; rot?: number }): Rect => HU.rectDe(b);
 const solapan = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const PROHIBIDO = new Set<number>([T.RIO, T.CUMBRE, T.ESCALERA]);
 
@@ -4813,15 +4814,16 @@ function dentroTerritorio(px: number, py: number, tipo: string): boolean {
   const rc = radioColonia();
   return estado.eco.edificios.some((b) => b.tipo === 'colonia' && b.obra <= 0 && Math.hypot(px - (b.x + 1), py - (b.y + 1)) <= rc);
 }
-function motivoNoColocar(tipo: TipoEd, x: number, y: number): string | null {
-  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) if (hayCamino(x + i, y + j)) return 'Ahí hay un camino (quítalo con la herramienta de caminos).';
-  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) if (MU.muroEn(estado.eco, x + i, y + j)) return 'Ahí hay un muro (quítalo con la herramienta de caminos y muros).';
+function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ignorar = -999): string | null {
+  const [fw, fh] = HU.tam({ tipo }, rot);
+  for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) if (hayCamino(x + i, y + j)) return 'Ahí hay un camino (quítalo con la herramienta de caminos).';
+  for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) if (MU.muroEn(estado.eco, x + i, y + j)) return 'Ahí hay un muro (quítalo con la herramienta de caminos y muros).';
   const c = estado.ciudad;
   if (!c) return 'Primero funda tu ciudad.';
   { const pr = SO.prohibido(estado.sociedad, tipo); if (pr) return pr; }
-  const r = rectEd({ x, y });
-  for (let j = 0; j < 2; j++)
-    for (let i = 0; i < 2; i++) {
+  const r = rectEd({ tipo, x, y, rot });
+  for (let j = 0; j < fh; j++)
+    for (let i = 0; i < fw; i++) {
       if (tipo !== 'colonia' && tipo !== 'puesto' && !dentroTerritorio(x + i + 0.5, y + j + 0.5, tipo)) return 'Fuera de tu territorio (el círculo amarillo del castillo o el de una colonia).';
       const t = M.tipoEn(x + i, y + j);
       if (M.VELOCIDAD[t] <= 0 || PROHIBIDO.has(t)) return 'No se puede construir sobre ' + M.NOMBRE_TIPO[t].toLowerCase() + '.';
@@ -4847,7 +4849,7 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number): string | null {
   }
   if (tipo === 'mina_yac') { const q = vetaPara(x, y); if (typeof q === 'string') return q; }
   if (solapan(r, rectCastillo(c))) return 'Ocupado por el castillo.';
-  if (estado.eco.edificios.some((b) => solapan(r, rectEd(b)))) return 'Ya hay un edificio ahí.';
+  if (estado.eco.edificios.some((b) => b.id !== ignorar && solapan(r, rectEd(b)))) return 'Ya hay un edificio ahí.';
   // v0.99.66: la granja y la ganadera traen su parcela (6×4): ni encima de otra parcela, ni de caminos, ni de agua
   { const pn = PA.parcelaDe({ tipo, x, y });
     const o = estado.eco.edificios.find((b) => solapan(pn, PA.parcelaDe(b)) && (PA.tieneParcela(tipo) || PA.tieneParcela(b.tipo)));
@@ -4861,16 +4863,17 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number): string | null {
     if (solapan(pn, rectCastillo(c))) return 'No cabe: la parcela pisaría el castillo.'; }
   { const rc = rectCastillo(c); if (solapan(r, { x: rc.x, y: rc.y + rc.h, w: rc.w, h: 2 })) return 'Delante de la puerta del castillo hay que dejar paso.'; } // v0.99.7
   if (!CA.PISABLES.has(tipo)) { // v0.99.7: los edificios son sólidos: ninguna puerta puede quedar tapada
-    const puerta = { x, y: y + 2, w: 2, h: 1 };
-    if (estado.eco.edificios.some((b) => !CA.PISABLES.has(b.tipo) && solapan(puerta, rectEd(b)))) return 'La puerta quedaría tapada por otro edificio (deja una casilla libre delante).';
-    const tapa = estado.eco.edificios.find((b) => !CA.PISABLES.has(b.tipo) && solapan(r, { x: b.x, y: b.y + 2, w: 2, h: 1 }));
+    const puerta = HU.puertaRect({ tipo, x, y }, rot);
+    if (estado.eco.edificios.some((b) => b.id !== ignorar && !CA.PISABLES.has(b.tipo) && solapan(puerta, rectEd(b)))) return 'La puerta quedaría tapada por otro edificio (deja una casilla libre delante).';
+    const tapa = estado.eco.edificios.find((b) => b.id !== ignorar && !CA.PISABLES.has(b.tipo) && solapan(r, HU.puertaRect(b)));
     if (tapa) return `Taparías la puerta de ${E.DEF[tapa.tipo].nombre.toLowerCase()} (deja una casilla libre delante).`;
   }
   if (dentroCiudad(x + 1, y + 1)) { const no = CA.motivoSinCalle(tipo, r, callesUnidas(), rectCastillo(c), todasCalles); if (no) return no; } // v0.99.7: todo edificio, con calle al castillo
   if (!E.puedePagar(estado.eco, E.DEF[tipo].coste)) return 'No tienes recursos suficientes.';
   return null;
 }
-const casillaRaton = () => (raton ? { x: Math.round(raton.x) - 1, y: Math.round(raton.y) - 1 } : null);
+const anclaDe = (px: number, py: number) => { const [w, h] = colocando ? HU.tam({ tipo: colocando }, rotNuevo) : [2, 2]; return { x: Math.round(px - w / 2), y: Math.round(py - h / 2) }; };
+const casillaRaton = () => (raton ? anclaDe(raton.x, raton.y) : null);
 
 /** v0.45: caravanas. Llegan al almacén (o castillo) más cercano a su origen. */
 const destinoCaravana = (desde: TR.Punto) => TR.masCercano(OB.bases(estado.eco, estado.ciudad!), desde);
@@ -5263,14 +5266,14 @@ $('ce-ok').onclick = () => {
 };
 function clicEnMundo(p: { x: number; y: number }) {
   if (eligiendoSitio && !estado.ciudad) { ponerSitio(p.x, p.y); return; }
-  if (colocando && colocaMovil()) { fijoEd = { x: Math.round(p.x) - 1, y: Math.round(p.y) - 1 }; firmaBarraEd = ''; return; } // v0.55: el dedo elige, ✔ construye
+  if (colocando && colocaMovil()) { fijoEd = anclaDe(p.x, p.y); firmaBarraEd = ''; return; } // v0.55: el dedo elige, ✔ construye
   if (colocando) {
     const c = casillaRaton();
     if (c && construir(colocando, c.x, c.y) && !teclas.has('ShiftLeft') && !E.puedePagar(estado.eco, E.DEF[colocando].coste)) colocando = null;
     return;
   }
   const tx = Math.floor(p.x), ty = Math.floor(p.y);
-  const b = estado.eco.edificios.find((e) => tx >= e.x && tx < e.x + 2 && ty >= e.y && ty < e.y + 2);
+  const b = estado.eco.edificios.find((e) => HU.contiene(e, tx, ty));
   if (b) return seleccionar(b.id);
   const c = estado.ciudad;
   if (c) { const r = rectCastillo(c); if (tx >= r.x && tx < r.x + r.w && ty >= r.y - 1 && ty < r.y + r.h) return seleccionar('castillo'); }
@@ -5592,7 +5595,14 @@ $('panel-ed').addEventListener('click', (e) => {
       break;
     }
     case 'rotar':
-      if (b) { b.rot = ((b.rot ?? 0) + 1) % 4; A.sonar('menu-abrir', 0.3, 500); firmaPanel = ''; guardar(); }
+      if (b) {
+        const nr = ((b.rot ?? 0) + 1) % 4, a0 = HU.tam(b), a1 = HU.tam(b, nr);
+        if (a0[0] !== a1[0] || a0[1] !== a1[1]) { // v0.99.108: al girar cambia la huella (4×3 → 3×4): tiene que caber
+          const no = motivoNoColocar(b.tipo, b.x, b.y, nr, b.id);
+          if (no && no !== 'No tienes recursos suficientes.') { avisar(`No se puede girar: ${no}`, 'mal'); break; }
+        }
+        b.rot = nr; A.sonar('menu-abrir', 0.3, 500); firmaPanel = ''; guardar();
+      }
       break;
     case 'anexo':
       if (b && (b.tipo === 'granja' || b.tipo === 'herreria') && !b.anexo && E.pagar(eco, ANX.ANEXOS[b.tipo].coste)) { b.anexo = true; A.sonar('terminado', 0.6, 300); avisar(`${ANX.ANEXOS[b.tipo].icono} ${ANX.ANEXOS[b.tipo].nombre}: ${ANX.ANEXOS[b.tipo].desc}`, 'bien'); firmaPanel = ''; guardar(); }
@@ -5967,7 +5977,7 @@ function dibujarEventosMapa() {
 }
 function dibujarAnexo(b: Edificio) {
   if (!b.anexo || b.obra > 0 || cam.s < 8) return;
-  const [px0, py0] = aPantalla(cam, b.x + 2.2, b.y + 0.6), u = cam.s / 8;
+  const [px0, py0] = aPantalla(cam, b.x + HU.tam(b)[0] + 0.2, b.y + HU.tam(b)[1] - 1.4), u = cam.s / 8;
   ctx.save();
   if (b.tipo === 'granja') { // establo pegado al lado
     ctx.fillStyle = '#6a3e22'; ctx.fillRect(px0, py0 + u * 3, u * 9, u * 7); ctx.fillStyle = '#8a5a30'; ctx.fillRect(px0, py0 + u * 3, u * 9, u * 1);
@@ -6031,16 +6041,16 @@ function dibujarConfort(b: Edificio, x: number, oy: number, k: number) {
 }
 const rebotesEd = new Map<number, number>(), obraFx = new Map<number, number>();
 function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
-  const s = cam.s;
+  const s = cam.s, [tw, th] = HU.tam(b); // v0.99.108: huella w×h (el dibujo se escala a lo ancho)
   const [x, y] = aPantalla(cam, b.x, b.y);
   if (s < 5) {
     ctx.globalAlpha = alfa;
     ctx.fillStyle = COLOR_ED[b.tipo];
-    ctx.fillRect(Math.round(x), Math.round(y), Math.max(2, 2 * s), Math.max(2, 2 * s));
+    ctx.fillRect(Math.round(x), Math.round(y), Math.max(2, tw * s), Math.max(2, th * s));
     ctx.globalAlpha = 1;
     return;
   }
-  const k = s / TS;
+  const k = (s / TS) * (tw / 2);
   const rehecho = esRehecho(b.tipo);
   const iEra = Math.min(4, Math.max(0, era - 1)), pisos = b.tipo === 'casa' ? Math.min(4, Math.max(1, b.nivel)) : 1; // v0.99.53: casas de varias plantas
   const final = pisos > 1 && casaPisos[iEra] ? casaPisos[iEra][pisos - 1] : rehecho ? spriteEdEra[b.tipo]![iEra] : b.tipo === 'casa' ? casaEra[Math.min(4, Math.max(0, era - 1))] : spriteEra[b.tipo as 'granja']?.[Math.min(4, Math.max(0, era - 1))] ?? spriteEd[b.tipo];
@@ -6049,7 +6059,7 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
   const spr = b.obra > 0 && b.nivel === 1 ? andamio : vr ? vr.c : final;
   if (spr === andamio && b.id >= 0 && alfa === 1) { // v0.99.1: el edificio se levanta desde el suelo por tramos, con el andamio delante
     const prog = b.despejar?.length ? 0 : Math.max(0, Math.min(1, 1 - b.obra / b.obraTotal)), tramos = Math.floor(prog * 8) / 8;
-    const top = y + 2 * s - ED_H * k, hVis = ED_H * k * tramos;
+    const top = y + th * s - ED_H * k, hVis = ED_H * k * tramos;
     if (hVis > 0) { ctx.save(); ctx.beginPath(); ctx.rect(x - k, top + ED_H * k - hVis, 34 * k, hVis + k); ctx.clip(); ctx.drawImage(final, Math.round(x), Math.round(top), Math.round(32 * k), Math.round(ED_H * k)); ctx.restore(); }
     ctx.globalAlpha = tramos >= 0.75 ? 0.55 : 0.9;
     ctx.drawImage(andamio, Math.round(x), Math.round(top), Math.round(32 * k), Math.round(ED_H * k));
@@ -6058,13 +6068,13 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
       const ahora = performance.now(), u = obraFx.get(b.id) ?? 0;
       if (ahora - u > 450) {
         obraFx.set(b.id, ahora + Math.random() * 300);
-        JG.estallido(b.x + 0.3 + Math.random() * 1.4, b.y + 2 - tramos * 1.6 - Math.random() * 0.4, 3, b.despejar?.length ? JG.COLOR.hojas : [...JG.COLOR.polvo, ...JG.COLOR.madera], 1.8, { g: 2, vida: 0.5, t: 0.13 });
+        JG.estallido(b.x + 0.3 + Math.random() * 1.4, b.y + th - tramos * 1.6 - Math.random() * 0.4, 3, b.despejar?.length ? JG.COLOR.hojas : [...JG.COLOR.polvo, ...JG.COLOR.madera], 1.8, { g: 2, vida: 0.5, t: 0.13 });
         const [cx, cy] = [cam.W / 2, cam.H / 2], dd = Math.hypot(x + s - cx, y + s - cy) / Math.max(cam.W, cam.H);
         if (s >= 10 && dd < 0.45) A.sonar(b.despejar?.length ? 'golpe' : 'obra', 0.25 * (1 - dd * 2), 700);
       }
     }
-    if (b.obra > 0) { const w = 2 * s - 8 * k; ctx.fillStyle = 'rgba(20,12,4,0.8)'; ctx.fillRect(x + 4 * k, y - 10 * k, w, 4 * k); ctx.fillStyle = '#f2c230'; ctx.fillRect(x + 4 * k, y - 10 * k, w * prog, 4 * k); }
-    if (seleccion === b.id) marco(b.x, b.y, 2, 2, '#fff3c4');
+    if (b.obra > 0) { const w = tw * s - 8 * k; ctx.fillStyle = 'rgba(20,12,4,0.8)'; ctx.fillRect(x + 4 * k, y - 10 * k, w, 4 * k); ctx.fillStyle = '#f2c230'; ctx.fillRect(x + 4 * k, y - 10 * k, w * prog, 4 * k); }
+    if (seleccion === b.id) marco(b.x, b.y, tw, th, '#fff3c4');
     return;
   }
   ctx.globalAlpha = alfa;
@@ -6072,41 +6082,41 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
   if (rb !== undefined && alfa === 1) {
     const t = (performance.now() - rb) / 1000;
     if (t > 0.7) rebotesEd.delete(b.id);
-    const q = Math.sin(t * 22) * Math.exp(-t * 6) * 0.22, bx = x + s, by = y + 2 * s;
+    const q = Math.sin(t * 22) * Math.exp(-t * 6) * 0.22, bx = x + (tw * s) / 2, by = y + th * s;
     ctx.save(); ctx.translate(bx, by); ctx.scale(1 - q * 0.6, 1 + q); ctx.translate(-bx, -by);
-    ctx.drawImage(spr, Math.round(x), Math.round(y + 2 * s - ED_H * k), Math.round(32 * k), Math.round(ED_H * k));
+    ctx.drawImage(spr, Math.round(x), Math.round(y + th * s - ED_H * k), Math.round(32 * k), Math.round(ED_H * k));
     ctx.restore();
   } else
-  ctx.drawImage(spr, Math.round(x), Math.round(y + 2 * s - ED_H * k), Math.round(32 * k), Math.round(ED_H * k));
-  if (!rehecho && spr !== andamio && b.tipo !== 'casa' && !(ME.tieneMejoraEra(b.tipo)) && ANTIGUOS.has(b.tipo)) decoEra(x, y + 2 * s - ED_H * k, k, era);
+  ctx.drawImage(spr, Math.round(x), Math.round(y + th * s - ED_H * k), Math.round(32 * k), Math.round(ED_H * k));
+  if (!rehecho && spr !== andamio && b.tipo !== 'casa' && !(ME.tieneMejoraEra(b.tipo)) && ANTIGUOS.has(b.tipo)) decoEra(x, y + th * s - ED_H * k, k, era);
   ctx.globalAlpha = 1;
   const bo = vr ? vr.boca : bo0;
   const ch = rehecho ? (bo ? [bo[0], bo[1], era >= 4 ? '#8a8680' : '#d9d3c9'] as const : null) : CHIMENEA[b.tipo];
-  if (ch && alfa === 1 && b.obra <= 0) humo(x + ch[0] * k, y + 2 * s - ED_H * k + ch[1] * k, k, b.id, ch[2]);
+  if (ch && alfa === 1 && b.obra <= 0) humo(x + ch[0] * k, y + th * s - ED_H * k + ch[1] * k, k, b.id, ch[2]);
   if (!rehecho && era >= 5 && alfa === 1 && b.obra <= 0 && spr !== andamio) { // v0.58: en la Era del Éter todo suelta vapor por su tubería de cobre
     const conTubo = b.tipo === 'casa' || ME.tieneMejoraEra(b.tipo), [vx, vy] = conTubo ? BOCA_VAPOR : [29, 13];
-    if (conTubo || ANTIGUOS.has(b.tipo)) humo(x + vx * k, y + 2 * s - ED_H * k + vy * k, k, b.id + 3, '#f4f1ea');
+    if (conTubo || ANTIGUOS.has(b.tipo)) humo(x + vx * k, y + th * s - ED_H * k + vy * k, k, b.id + 3, '#f4f1ea');
   }
   if (b.obra > 0 && alfa === 1) {
-    const w = 2 * s - 8 * k;
+    const w = tw * s - 8 * k;
     ctx.fillStyle = 'rgba(20,12,4,0.8)';
     ctx.fillRect(x + 4 * k, y - 10 * k, w, 4 * k);
     ctx.fillStyle = '#f2c230';
     ctx.fillRect(x + 4 * k, y - 10 * k, w * (1 - b.obra / b.obraTotal), 4 * k);
   }
   if (alfa === 1 && b.obra <= 0 && (b.desgaste ?? 0) >= 50) { // v0.53: grietas y tablones sueltos en edificios gastados
-    const t = Math.min(1, ((b.desgaste ?? 0) - 50) / 50), oy = y + 2 * s - ED_H * k;
+    const t = Math.min(1, ((b.desgaste ?? 0) - 50) / 50), oy = y + th * s - ED_H * k;
     ctx.fillStyle = `rgba(30,20,10,${0.35 + 0.4 * t})`;
     ctx.fillRect(x + 8 * k, oy + 20 * k, k, 5 * k); ctx.fillRect(x + 9 * k, oy + 24 * k, 2 * k, k); ctx.fillRect(x + 22 * k, oy + 16 * k, k, 4 * k); ctx.fillRect(x + 21 * k, oy + 19 * k, k, 3 * k);
   }
   if (alfa === 1 && b.obra <= 0 && b.repara) { // llave inglesa encima mientras se repara
-    const oy = y + 2 * s - ED_H * k - 6 * k, bote = Math.sin(performance.now() / 250) > 0 ? k : 0;
+    const oy = y + th * s - ED_H * k - 6 * k, bote = Math.sin(performance.now() / 250) > 0 ? k : 0;
     ctx.fillStyle = '#2f2418'; ctx.fillRect(x + 13 * k, oy - bote, 7 * k, 7 * k);
     ctx.fillStyle = '#aab2bd'; ctx.fillRect(x + 14 * k, oy + k - bote, 5 * k, 5 * k); ctx.fillStyle = '#2f2418'; ctx.fillRect(x + 15 * k, oy + 2 * k - bote, 3 * k, 3 * k);
   }
-  if (alfa === 1 && b.obra <= 0 && b.tipo === 'casa' && b.id > 0) dibujarConfort(b, x, y + 2 * s - ED_H * k, k);
+  if (alfa === 1 && b.obra <= 0 && b.tipo === 'casa' && b.id > 0) dibujarConfort(b, x, y + th * s - ED_H * k, k);
   if (alfa === 1 && b.id > 0 && sinCalle(b) && Math.floor(performance.now() / 600) % 3 !== 0) { // v0.99.7: cartel «sin calle»
-    const oy = y + 2 * s - ED_H * k - 9 * k, ox = x + 10 * k;
+    const oy = y + th * s - ED_H * k - 9 * k, ox = x + 10 * k;
     ctx.fillStyle = '#2a1c14'; ctx.fillRect(ox, oy, 12 * k, 9 * k); ctx.fillRect(ox + 5.5 * k, oy + 9 * k, k, 4 * k);
     ctx.fillStyle = '#e8d8b0'; ctx.fillRect(ox + k, oy + k, 10 * k, 7 * k);
     ctx.fillStyle = '#8a8478'; ctx.fillRect(ox + 4 * k, oy + k, 4 * k, 7 * k); ctx.fillStyle = '#e8d8b0'; ctx.fillRect(ox + 5.5 * k, oy + 2 * k, k, 2 * k); ctx.fillRect(ox + 5.5 * k, oy + 5 * k, k, 2 * k);
@@ -6115,12 +6125,12 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
   if (b.nivel > 1 && b.obra <= 0) {
     for (let i = 0; i < b.nivel - 1; i++) {
       ctx.fillStyle = '#2f2418';
-      ctx.fillRect(x + (2 + i * 6) * k, y + (2 * s) - 7 * k, 5 * k, 5 * k);
+      ctx.fillRect(x + (2 + i * 6) * k, y + (th * s) - 7 * k, 5 * k, 5 * k);
       ctx.fillStyle = '#f2c230';
-      ctx.fillRect(x + (3 + i * 6) * k, y + (2 * s) - 6 * k, 3 * k, 3 * k);
+      ctx.fillRect(x + (3 + i * 6) * k, y + (th * s) - 6 * k, 3 * k, 3 * k);
     }
   }
-  if (seleccion === b.id) marco(b.x, b.y, 2, 2, '#fff3c4');
+  if (seleccion === b.id) marco(b.x, b.y, tw, th, '#fff3c4');
 }
 function marco(x: number, y: number, w: number, h: number, color: string) {
   const [sx, sy] = aPantalla(cam, x, y);
@@ -6229,7 +6239,7 @@ function dibujar() {
   }
   objs.push({ y: 1e9, f: dibujarPistas });
   objs.push({ y: 1e9, f: dibujarEventosMapa });
-  for (const b of estado.eco.edificios) objs.push({ y: b.y + 2, f: () => { dibujarEdificio(b); if (b.patio) dibujarPatio(b); if (b.anexo) dibujarAnexo(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
+  for (const b of estado.eco.edificios) objs.push({ y: b.y + HU.tam(b)[1], f: () => { dibujarEdificio(b); if (b.patio) dibujarPatio(b); if (b.anexo) dibujarAnexo(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
   if (cam.s >= 4 && estado.ciudad) for (const o of estado.eco.obreros ?? []) objs.push({ y: o.y, f: () => dibujarObrero(o) });
   if (cam.s >= 2) { const aire = TC.tiene(estado.eco, 'dirigibles'); for (const v of estado.transporte.envios) objs.push({ y: TR.posicion(v).y + (aire && !v.medio ? 4 : 0), f: () => dibujarEnvio(v) }); } // v0.79: el dirigible va por encima
   if (cam.s >= 4 && estado.ciudad) {
@@ -6281,7 +6291,7 @@ function dibujar() {
     const no = motivoNoColocar(colocando, cr.x, cr.y);
     const [x, y] = aPantalla(cam, cr.x, cr.y);
     ctx.fillStyle = no ? 'rgba(220,60,40,0.35)' : 'rgba(120,220,90,0.35)';
-    ctx.fillRect(x, y, 2 * s, 2 * s);
+    { const [gw, gh] = HU.tam({ tipo: colocando }, rotNuevo); ctx.fillRect(x, y, gw * s, gh * s); }
     dibujarEdificio({ id: -1, tipo: colocando, x: cr.x, y: cr.y, nivel: 1, obra: 0, obraTotal: 1, factor: 1, rot: rotNuevo }, 0.7);
     if (colocando === 'farola') { // v0.99.11: el círculo que alumbrará y las casas que quedan dentro
       const r = ME.valorEra('farola', E.eraDe(estado.eco)) * s;

@@ -2,6 +2,7 @@
 // 1. Todo edificio tiene que tocar una calle que llegue (por calles o puentes) hasta el castillo.
 // 2. Los edificios son sólidos: nadie los atraviesa (solo se entra por la puerta, que está delante).
 // 3. Los caminos, muros y distritos se trazan en línea (o en rectángulo) y luego se confirma la obra.
+import * as HU from './huella';
 import { clave, deClave } from './caminos';
 
 export interface Rect { x: number; y: number; w: number; h: number }
@@ -52,11 +53,11 @@ export function motivoSinCalle(tipo: string, r: Rect, unidas: ReadonlySet<number
 }
 
 /** Casillas que ocupa cada edificio con paredes (para las colisiones). */
-export function solidos(edificios: readonly { tipo: string; x: number; y: number }[], castillo?: Rect): Set<number> {
+export function solidos(edificios: readonly { tipo: string; x: number; y: number; rot?: number }[], castillo?: Rect): Set<number> {
   const s = new Set<number>();
   for (const b of edificios) {
     if (PISABLES.has(b.tipo)) continue;
-    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) s.add(clave(b.x + i, b.y + j));
+    for (const [cx, cy] of HU.casillas(b as { tipo: string; x: number; y: number; rot?: number })) s.add(clave(cx, cy));
   }
   // el castillo es sólido salvo su fila de abajo (el patio de la puerta: ahí se cargan los materiales y llegan las hordas)
   if (castillo) for (let j = 0; j < castillo.h - 1; j++) for (let i = 0; i < castillo.w; i++) s.add(clave(castillo.x + i, castillo.y + j));

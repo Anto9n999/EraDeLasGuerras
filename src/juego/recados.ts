@@ -2,6 +2,7 @@
 // salen de su casa CON UN MOTIVO: a por agua a la fuente, a comprar al mercado o la despensa, a rezar al templo o a la
 // taberna/plaza. Van, se quedan un rato y vuelven a casa con lo que han ido a buscar (cubo, cesta…). Así se VE qué
 // servicios tiene cada casa (confort.ts). Lógica pura (sin DOM).
+import * as HU from './huella';
 import type { Economia, Edificio } from './economia';
 import * as CF from './confort';
 import * as AN from './andar';
@@ -16,7 +17,7 @@ const dist = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
 /** Cuántos vecinos pueden andar de recados a la vez (los que no trabajan, con tope para no saturar). */
 export const maxRecados = (e: Economia, asignados: number) => Math.max(0, Math.min(24, Math.floor((e.poblacion - asignados) * 0.5) + Math.floor(e.poblacion * 0.08)));
 /** Puerta de un edificio de 2×2 (abajo en el centro). */
-export const puerta = (b: Edificio): Punto => ({ x: b.x + 1, y: b.y + 2.1 });
+export const puerta = (b: Edificio): Punto => HU.puertaPunto(b, 0.1);
 
 /** Crea un recado nuevo desde una casa al azar hacia uno de los servicios que la cubren (null si no hay ninguno). */
 export function nuevo(e: Economia, id: number, azar: () => number): Recado | null {

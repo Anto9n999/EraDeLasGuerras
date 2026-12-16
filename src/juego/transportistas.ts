@@ -2,6 +2,7 @@
 // una mina… se queda en la puerta del edificio (Edificio.stock, hasta stockMax) y un transportista va a por ello,
 // lo carga y lo lleva andando (con las reglas del Rey: andar.ts) al castillo o al almacén más cercano. Hasta que
 // no llega, no está en tu almacén. Con una Cochera llevan más y van más rápido (carretas, vapor, camiones…).
+import * as HU from './huella';
 import type { Economia, Ciudad, Recurso } from './economia';
 import { capacidad, DEF, activo, stockMax } from './economia';
 import { recursoDe } from './minas';
@@ -28,7 +29,7 @@ export function numTransportistas(e: Economia) {
   return Math.max(2, Math.min(16, 2 + Math.ceil(n / 2)));
 }
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
-export const puerta = (b: { x: number; y: number }) => ({ x: b.x + 1, y: b.y + 2.4 });
+export const puerta = (b: { tipo?: string; x: number; y: number; rot?: number }) => HU.puertaPunto({ ...b, tipo: b.tipo ?? '' }, 0.4);
 
 /** Mueve a los transportistas. `carga` y `vel` ya incluyen la cochera. Devuelve lo que han descargado este paso. */
 export function actualizarTransportistas(e: Economia, ciudad: Ciudad, dt: number, pisable: Pisable, carga = CARGA_T, vel = VEL_T) {

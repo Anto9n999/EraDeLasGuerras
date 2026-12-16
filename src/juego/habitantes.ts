@@ -4,6 +4,7 @@
 // horario de la ciudad (vida.ts): de día va a su puesto y TRABAJA allí; de noche vuelve a casa y duerme; en las
 // fiestas va a la plaza. Anda con las reglas del Rey (andar.ts). Los recursos los mueven los transportistas
 // (transportistas.ts) y las obras los obreros (obras.ts): cada uno hace lo suyo. Sin DOM.
+import * as HU from './huella';
 import * as PA from './parcelas';
 import type { Economia, Ciudad, Edificio, TipoEd } from './economia';
 import { DEF, activo, CLASE } from './economia';
@@ -38,8 +39,8 @@ export function puestoEn(b: Edificio, i: number): Punto {
   if (o === 'campo') return PA.sitioEnParcela(b, i); // v0.99.66: en su parcela
   if (o === 'lena') return { x: b.x + 2.7, y: b.y + 1.2 + (i % 4) * 0.6 }; // junto a la pila de troncos
   if (o === 'pico') return { x: b.x - 0.6, y: b.y + 1.0 + (i % 4) * 0.6 }; // en la pared de roca / boca de la mina
-  if (o === 'pesca') return { x: b.x + 0.3 + (i % 3) * 0.7, y: b.y + 2.8 };
-  return { x: b.x + 0.3 + (i % 4) * 0.5, y: b.y + 2.6 + Math.floor(i / 4) * 0.5 }; // a la puerta
+  if (o === 'pesca') return { x: b.x + 0.3 + (i % 3) * 0.7, y: b.y + HU.tam(b)[1] + 0.8 };
+  return { x: b.x + 0.3 + (i % 4) * 0.5, y: b.y + HU.tam(b)[1] + 0.6 + Math.floor(i / 4) * 0.5 }; // a la puerta
 }
 /** v0.99.23: el sitio ENCIMA del edificio donde se ve trabajar al i-ésimo (los edificios son de 2×2 casillas; el
  *  dibujo ocupa la mitad de abajo con su parcela). `alto` = casillas que sube (en lo alto de una torre). `orden` = y para
@@ -47,7 +48,7 @@ export function puestoEn(b: Edificio, i: number): Punto {
 export interface Sobre extends Punto { alto?: number; orden: number }
 const ARRIBA = new Set<TipoEd>(['torre', 'muralla', 'canon', 'ballesta', 'tesla']);
 export function sobreEn(b: Edificio, i: number): Sobre | null {
-  const o = oficioDe(b.tipo), orden = b.y + 2.02, x0 = b.x, y0 = b.y;
+  const o = oficioDe(b.tipo), orden = b.y + HU.tam(b)[1] + 0.02, x0 = b.x, y0 = b.y;
   if (o === 'campo') { const p = PA.sitioEnParcela(b, i); return { x: p.x, y: p.y, orden: p.y + 0.02 }; } // v0.99.66: repartidos por la parcela (campos y corrales)
   if (o === 'pico') return b.tipo === 'cantera' ? { x: x0 + 0.35 + (i % 3) * 0.45, y: y0 + 1.7 + (Math.floor(i / 3) % 2) * 0.2, orden } : { x: x0 + 0.45 + (i % 3) * 0.55, y: y0 + 1.55 + (Math.floor(i / 3) % 2) * 0.3, orden }; // en el foso de la cantera / boca de la mina
   if (o === 'lena') return { x: x0 + 1.25 + (i % 2) * 0.5, y: y0 + 1.75, orden }; // en la sierra, delante del cobertizo
