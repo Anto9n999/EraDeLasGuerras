@@ -9,6 +9,8 @@ export const O = '#241a10'; // contorno
 type Tono = [string, string, string]; // base, luz, sombra
 
 export interface Mat {
+  /** v0.99.103: lado desde el que se ve el edificio: 0 frente · 1 derecha · 2 trasera · 3 izquierda (sin definir = frente) */
+  lado?: number;
   era: number;
   pared: Tono; zocalo: Tono; tejado: Tono; madera: Tono; metal: Tono; adorno: Tono;
   vidrio: [string, string]; // encendido, marco
@@ -116,6 +118,14 @@ export function ventana(ctx: Ctx, k: Mat, x: number, y: number, w = 4, h = 4, lu
 
 /** Puerta: piel colgada (tribal), madera con herrajes, o con arco y farolillo. */
 export function puerta(ctx: Ctx, k: Mat, x: number, y: number, w = 4, h = 6) {
+  if (k.lado === 2) { // trasera: puertecilla de servicio, sin herrajes ni farolillo
+    R(ctx, O, x, y + 1, w, h - 1); R(ctx, k.madera[2], x + 1, y + 2, w - 2, h - 3); R(ctx, k.madera[0], x + 1, y + 2, 1, h - 3); return;
+  }
+  if (k.lado === 1 || k.lado === 3) { // lateral: en vez de puerta, una ventana (derecha) o un postigo cerrado (izquierda)
+    if (k.lado === 1) ventana(ctx, { ...k, lado: 0 }, x + 1, y + 1, Math.max(2, w - 2), Math.max(3, h - 3));
+    else { R(ctx, O, x, y + 1, w, h - 2); R(ctx, k.madera[1], x + 1, y + 2, w - 2, h - 4); R(ctx, k.madera[2], x + 1, y + Math.floor(h / 2), w - 2, 1); }
+    return;
+  }
   R(ctx, O, x - 1, y - 1, w + 2, h + 1);
   if (k.era === 1) { R(ctx, '#c8a070', x, y, w, h); R(ctx, '#9a7650', x + w - 1, y, 1, h); R(ctx, '#e0c090', x, y, 1, h); return; }
   R(ctx, k.madera[0], x, y, w, h);
@@ -231,6 +241,7 @@ export const PICTO: Record<string, [string[], string, string]> = {
 
 /** Cartel con el pictograma del edificio. (x, y) = esquina del cartel (9×9). `colgado`: cuelga de una ménsula. */
 export function cartel(ctx: Ctx, k: Mat, x: number, y: number, picto: keyof typeof PICTO, colgado = true) {
+  if (k.lado) return; // el cartel solo se ve desde el frente
   const [filas, col, som] = PICTO[picto];
   if (colgado) { R(ctx, O, x - 1, y - 2, 11, 1); px(ctx, O, x + 1, y - 1); px(ctx, O, x + 7, y - 1); }
   const borde = k.era === 1 ? k.madera[0] : k.era === 2 ? k.madera[0] : k.era === 4 ? k.metal[1] : k.metal[0];

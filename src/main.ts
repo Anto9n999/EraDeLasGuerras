@@ -22,7 +22,7 @@ await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de
 const INICIO = M.inicio();
 import { crearTodo, rey as spritesRey, reyPiel, reyPersonal, PIELES_REY, TS, habitante, NUM_HABITANTES, lienzo } from './render/sprites';
 import * as BS from './juego/blason';
-import { crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho, casaPisos, bocaCasaPisos } from './render/edificios';
+import { vistaRot, crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho, casaPisos, bocaCasaPisos } from './render/edificios';
 import * as MP from './render/mapa';
 /** v0.99.78: dibujos de las casillas de camino (ver spriteCamino) */
 const cacheCamino = new Map<string, HTMLCanvasElement>();
@@ -1571,7 +1571,8 @@ addEventListener('keydown', (e) => {
   if (['KeyQ', 'KeyB', 'KeyK', 'KeyG'].includes(e.code) && estado.modo === 'rey' && estado.ciudad && !escribiendo()) { cambiarModo('aerea'); avisar('Vista libre: construye y organiza la defensa. Pulsa V para volver al Rey.'); }
   if (['KeyU', 'KeyY'].includes(e.code) && estado.modo === 'aerea' && !escribiendo()) cambiarModo('rey');
   if (e.code === 'KeyQ') verCiudad();
-  if (e.code === 'KeyR') abrirReinos();
+  if (e.code === 'KeyR' && colocando && !escribiendo()) girarNuevo();
+  else if (e.code === 'KeyR') abrirReinos();
   if (e.code === 'KeyY' && e.shiftKey) abrirArbol();
   else if (e.code === 'KeyY') abrirRey();
   if (e.code === 'KeyI') abrirImperios();
@@ -5219,12 +5220,17 @@ function obraTerminada(b: Edificio) {
   JG.flotar(cx, cy - 2.2, b.nivel > 1 ? `¡${E.DEF[b.tipo].nombre} nivel ${b.nivel}!` : `¡${E.DEF[b.tipo].nombre}!`, '#ffe680');
   A.tintineo('mision', 1, 250);
 }
+/** v0.99.103: orientación con la que se coloca el siguiente edificio (0 frente · 1 derecha · 2 trasera · 3 izquierda). */
+let rotNuevo = 0;
+const NOMBRES_LADO = ['de frente', 'mirando a la derecha', 'de espaldas', 'mirando a la izquierda'];
+function girarNuevo() { rotNuevo = (rotNuevo + 1) % 4; A.sonar('menu-abrir', 0.3, 500); avisar(`↻ Edificio ${NOMBRES_LADO[rotNuevo]} (R para girar)`, 'bien'); }
+$('ce-rot').onclick = girarNuevo;
 function construir(tipo: TipoEd, x: number, y: number) {
   const no = motivoNoColocar(tipo, x, y);
   if (no) { avisar(no); return false; }
   const d = E.DEF[tipo];
   E.pagar(estado.eco, d.coste);
-  estado.eco.edificios.push({ id: estado.eco.sigId++, asig: 0, tipo, x, y, nivel: 1, obra: d.obra, obraTotal: d.obra, factor: E.factorTerreno(tipo, x, y, M.tipoEn), falta: E.materiales(d.coste), despejar: M.malezaDe(x, y) });
+  estado.eco.edificios.push({ id: estado.eco.sigId++, asig: 0, tipo, x, y, nivel: 1, obra: d.obra, obraTotal: d.obra, factor: E.factorTerreno(tipo, x, y, M.tipoEn), falta: E.materiales(d.coste), despejar: M.malezaDe(x, y), ...(rotNuevo ? { rot: rotNuevo } : {}) });
   if (tipo === 'mina_yac') { const q = vetaPara(x, y); const nb = estado.eco.edificios[estado.eco.edificios.length - 1]; if (typeof q !== 'string') { nb.yac = { clave: q.clave, kind: q.kind, riq: q.riq, x: q.x, y: q.y }; avisar(`⛏ Mina sobre ${MN.INFO[q.kind].nombre.toLowerCase()} (${MN.RIQUEZA[q.riq].toLowerCase()}). Asígnale mineros y ten madera para los puntales.`, 'bien'); } }
   { const m = SO.hecho(estado.sociedad, { t: 'construir', tipo }); if (m) avisar(m, 'mal'); }
   A.sonar('construir');
@@ -5462,6 +5468,7 @@ function pintarPanel() {
           <button data-acc="comprar" data-r="${r}" title="Pagas ${E.precioMercado(eco, r, 50, true, f)} oro">+50</button><button data-acc="vender" data-r="${r}" title="Te dan ${E.precioMercado(eco, r, 50, false, f)} oro">−50</button></div>`;
           }).join('')}<p class="sub">Los precios cambian cada 10 min y son los mismos para todos los reinos: compra cuando esté verde (barato) y vende cuando esté rojo (caro). Vender da la mitad.</p>${(() => { const pm = puebloMercader(); if (!pm || !estado.ciudad) return ''; const d = Math.hypot(pm.x - estado.ciudad.x, pm.y - estado.ciudad.y); return `<p class="nota">🐪 Nada llega por arte de magia: lo que compras (o el oro de lo que vendes) lo trae una caravana desde <b>${pm.nombre}</b>, a unos <b>${tiempoTexto(Math.max(TR.DUR_MIN, d / velCaravanas()))}</b> de viaje.</p>`; })()}</div>`;
         })();
+      cuerpo += `<div class="acciones"><button data-acc="rotar" title="Girar el edificio">↻ Girar (${NOMBRES_LADO[b.rot ?? 0]})</button></div>`;
       if (b.tipo === 'granja' || b.tipo === 'herreria') { const ax = ANX.ANEXOS[b.tipo]; cuerpo += b.anexo ? `<p class="sub">${ax.icono} <b>${ax.nombre}</b> ✓ — ${ax.desc}</p>` : `<div class="acciones"><button data-acc="anexo" ${E.puedePagar(eco, ax.coste) ? '' : 'disabled'}>${ax.icono} Ampliar: ${ax.nombre}</button><div class="costes">${costeHtml(ax.coste)}</div></div><p class="sub">${ax.desc}</p>`; }
       if (b.tipo === 'casa') cuerpo += b.patio ? `<p class="sub">🌻 Patio: <b>${PAT.ETAPAS[b.patio]}</b>${b.patio < 4 ? ' (crece solo)' : ''}</p>` : `<div class="acciones"><button data-acc="patio" ${E.puedePagar(eco, PAT.COSTE_PATIO) ? '' : 'disabled'}>🌻 Añadir patio</button><div class="costes">${costeHtml(PAT.COSTE_PATIO)}</div></div><p class="sub">El patio crece solo: huerto → gallinero → taller → colmena. Da comida, oro y ánimo.</p>`;
       if (sigCoste) cuerpo += `<div class="acciones"><button data-acc="mejorar" data-test="mejorar" ${E.puedePagar(eco, sigCoste) ? '' : 'disabled'}>Mejorar a nivel ${b.nivel + 1}</button><div class="costes">${costeHtml(sigCoste)}</div></div>`;
@@ -5583,6 +5590,9 @@ $('panel-ed').addEventListener('click', (e) => {
       }
       break;
     }
+    case 'rotar':
+      if (b) { b.rot = ((b.rot ?? 0) + 1) % 4; A.sonar('menu-abrir', 0.3, 500); firmaPanel = ''; guardar(); }
+      break;
     case 'anexo':
       if (b && (b.tipo === 'granja' || b.tipo === 'herreria') && !b.anexo && E.pagar(eco, ANX.ANEXOS[b.tipo].coste)) { b.anexo = true; A.sonar('terminado', 0.6, 300); avisar(`${ANX.ANEXOS[b.tipo].icono} ${ANX.ANEXOS[b.tipo].nombre}: ${ANX.ANEXOS[b.tipo].desc}`, 'bien'); firmaPanel = ''; guardar(); }
       break;
@@ -6033,7 +6043,9 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
   const rehecho = esRehecho(b.tipo);
   const iEra = Math.min(4, Math.max(0, era - 1)), pisos = b.tipo === 'casa' ? Math.min(4, Math.max(1, b.nivel)) : 1; // v0.99.53: casas de varias plantas
   const final = pisos > 1 && casaPisos[iEra] ? casaPisos[iEra][pisos - 1] : rehecho ? spriteEdEra[b.tipo]![iEra] : b.tipo === 'casa' ? casaEra[Math.min(4, Math.max(0, era - 1))] : spriteEra[b.tipo as 'granja']?.[Math.min(4, Math.max(0, era - 1))] ?? spriteEd[b.tipo];
-  const spr = b.obra > 0 && b.nivel === 1 ? andamio : final;
+  const bo0 = pisos > 1 && bocaCasaPisos[iEra] ? bocaCasaPisos[iEra][pisos - 1] : rehecho ? bocaEra[b.tipo]![iEra] : null;
+  const vr = b.rot && !(b.obra > 0 && b.nivel === 1) ? vistaRot(final, b.rot, bo0) : null; // v0.99.103: edificio rotado
+  const spr = b.obra > 0 && b.nivel === 1 ? andamio : vr ? vr.c : final;
   if (spr === andamio && b.id >= 0 && alfa === 1) { // v0.99.1: el edificio se levanta desde el suelo por tramos, con el andamio delante
     const prog = b.despejar?.length ? 0 : Math.max(0, Math.min(1, 1 - b.obra / b.obraTotal)), tramos = Math.floor(prog * 8) / 8;
     const top = y + 2 * s - ED_H * k, hVis = ED_H * k * tramos;
@@ -6067,7 +6079,7 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
   ctx.drawImage(spr, Math.round(x), Math.round(y + 2 * s - ED_H * k), Math.round(32 * k), Math.round(ED_H * k));
   if (!rehecho && spr !== andamio && b.tipo !== 'casa' && !(ME.tieneMejoraEra(b.tipo)) && ANTIGUOS.has(b.tipo)) decoEra(x, y + 2 * s - ED_H * k, k, era);
   ctx.globalAlpha = 1;
-  const bo = pisos > 1 && bocaCasaPisos[iEra] ? bocaCasaPisos[iEra][pisos - 1] : rehecho ? bocaEra[b.tipo]![iEra] : null;
+  const bo = vr ? vr.boca : bo0;
   const ch = rehecho ? (bo ? [bo[0], bo[1], era >= 4 ? '#8a8680' : '#d9d3c9'] as const : null) : CHIMENEA[b.tipo];
   if (ch && alfa === 1 && b.obra <= 0) humo(x + ch[0] * k, y + 2 * s - ED_H * k + ch[1] * k, k, b.id, ch[2]);
   if (!rehecho && era >= 5 && alfa === 1 && b.obra <= 0 && spr !== andamio) { // v0.58: en la Era del Éter todo suelta vapor por su tubería de cobre
@@ -6269,7 +6281,7 @@ function dibujar() {
     const [x, y] = aPantalla(cam, cr.x, cr.y);
     ctx.fillStyle = no ? 'rgba(220,60,40,0.35)' : 'rgba(120,220,90,0.35)';
     ctx.fillRect(x, y, 2 * s, 2 * s);
-    dibujarEdificio({ id: -1, tipo: colocando, x: cr.x, y: cr.y, nivel: 1, obra: 0, obraTotal: 1, factor: 1 }, 0.7);
+    dibujarEdificio({ id: -1, tipo: colocando, x: cr.x, y: cr.y, nivel: 1, obra: 0, obraTotal: 1, factor: 1, rot: rotNuevo }, 0.7);
     if (colocando === 'farola') { // v0.99.11: el círculo que alumbrará y las casas que quedan dentro
       const r = ME.valorEra('farola', E.eraDe(estado.eco)) * s;
       ctx.save(); ctx.strokeStyle = 'rgba(255,220,120,0.9)'; ctx.fillStyle = 'rgba(255,220,120,0.12)'; ctx.lineWidth = Math.max(1, s / 10); ctx.setLineDash([s / 2, s / 3]);

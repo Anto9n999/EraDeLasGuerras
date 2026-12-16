@@ -1332,6 +1332,37 @@ export let andamio: HTMLCanvasElement;
 /** v0.99.50: edificios rehechos con el kit: un dibujo por era (índice = era - 1) y la boca de su chimenea en cada era. */
 export const spriteEdEra: Partial<Record<TipoEd, HTMLCanvasElement[]>> = {};
 export const bocaEra: Partial<Record<TipoEd, ([number, number] | null)[]>> = {};
+/** v0.99.103: ROTACIÓN. Cada sprite sabe regenerarse visto desde otro lado (la fachada se vuelve a pintar con `lado` y se
+ *  compone: trasera = vista en espejo con puerta de servicio; laterales = fachada estrecha con ventana/postigo en lugar de puerta). */
+const fuenteRot = new WeakMap<HTMLCanvasElement, (lado: number) => { c: HTMLCanvasElement; boca: [number, number] | null }>();
+const cacheRot = new WeakMap<HTMLCanvasElement, ({ c: HTMLCanvasElement; boca: [number, number] | null } | undefined)[]>();
+const ESTRECHO = 0.78;
+/** Convierte el dibujo frontal en la vista del lado pedido. Devuelve también dónde queda la boca de humo. */
+export function componerLado(frente: HTMLCanvasElement, lado: number, boca: [number, number] | null): { c: HTMLCanvasElement; boca: [number, number] | null } {
+  const { c, ctx } = lienzo(ED_W, ED_H);
+  const ancho = lado === 2 ? ED_W : Math.round(ED_W * ESTRECHO), x0 = Math.round((ED_W - ancho) / 2);
+  ctx.save();
+  if (lado === 2 || lado === 3) { ctx.translate(ED_W, 0); ctx.scale(-1, 1); }
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(frente, 0, 0, ED_W, ED_H, lado === 2 ? 0 : (lado === 3 ? ED_W - x0 - ancho : x0), 0, ancho, ED_H);
+  ctx.restore();
+  if (lado !== 2) { // sombra en el lado que se aleja
+    ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    if (lado === 1) ctx.fillRect(x0 + ancho * 0.62, 0, ancho, ED_H); else ctx.fillRect(0, 0, ED_W - x0 - ancho * 0.62, ED_H);
+    ctx.globalCompositeOperation = 'source-over';
+  } else { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(0, 0, ED_W, ED_H); ctx.globalCompositeOperation = 'source-over'; }
+  let b: [number, number] | null = null;
+  if (boca) { const bx = lado === 2 ? ED_W - boca[0] : lado === 1 ? x0 + boca[0] * ESTRECHO : ED_W - x0 - boca[0] * ESTRECHO; b = [Math.round(bx), boca[1]]; }
+  return { c, boca: b };
+}
+/** Vista de un sprite del edificio desde el lado `lado` (0 = tal cual). */
+export function vistaRot(spr: HTMLCanvasElement, lado: number, boca: [number, number] | null = null): { c: HTMLCanvasElement; boca: [number, number] | null } {
+  const l = ((lado % 4) + 4) % 4;
+  if (!l) return { c: spr, boca };
+  let arr = cacheRot.get(spr); if (!arr) { arr = []; cacheRot.set(spr, arr); }
+  if (!arr[l]) { const f = fuenteRot.get(spr); arr[l] = f ? f(l) : componerLado(spr, l, boca); }
+  return arr[l]!;
+}
 export const esRehecho = (t: string) => t in spriteEdEra;
 /** v0.99.53: casas por era y por plantas: casaPisos[era-1][pisos-1] y la boca de su chimenea. */
 export const casaPisos: HTMLCanvasElement[][] = [], bocaCasaPisos: ([number, number] | null)[][] = [];
@@ -1351,10 +1382,11 @@ export function crearEdificios() {
   // v0.99.50: los rehechos sustituyen a los dibujos viejos (en las eras anteriores a la suya se usa el de su era)
   for (const t of Object.keys(FACHADAS) as TipoEd[]) {
     const base = DEF[t].era ?? 1, lista: HTMLCanvasElement[] = [], bocas: ([number, number] | null)[] = [];
-    for (let e = 1; e <= 5; e++) { const l = lienzo(ED_W, ED_H); const bo = (FACHADAS[t as TipoRehecho] as Fachada)(l.ctx, mat(Math.max(e, base))); lista.push(l.c); bocas.push(bo ?? null); }
+    for (let e = 1; e <= 5; e++) { const l = lienzo(ED_W, ED_H); const bo = (FACHADAS[t as TipoRehecho] as Fachada)(l.ctx, mat(Math.max(e, base))); lista.push(l.c); bocas.push(bo ?? null);
+      fuenteRot.set(l.c, (lado) => { const l2 = lienzo(ED_W, ED_H); const b2 = (FACHADAS[t as TipoRehecho] as Fachada)(l2.ctx, { ...mat(Math.max(e, base)), lado }); return componerLado(l2.c, lado, b2 ?? null); }); }
     spriteEdEra[t] = lista; bocaEra[t] = bocas; spriteEd[t] = lista[base - 1];
     if (t === 'casa') casaEra.splice(0, 5, ...lista);
-    if (t === 'casa') for (let e = 1; e <= 5; e++) { const fila = [lista[e - 1]], bf = [bocas[e - 1]]; for (let p = 2; p <= 4; p++) { const l = lienzo(ED_W, ED_H); bf.push(casaAlta(l.ctx, mat(e), p)); fila.push(l.c); } casaPisos[e - 1] = fila; bocaCasaPisos[e - 1] = bf; }
+    if (t === 'casa') for (let e = 1; e <= 5; e++) { const fila = [lista[e - 1]], bf = [bocas[e - 1]]; for (let p = 2; p <= 4; p++) { const l = lienzo(ED_W, ED_H); bf.push(casaAlta(l.ctx, mat(e), p)); fila.push(l.c); fuenteRot.set(l.c, (lado) => { const l2 = lienzo(ED_W, ED_H); const b2 = casaAlta(l2.ctx, { ...mat(e), lado }, p); return componerLado(l2.c, lado, b2 ?? null); }); } casaPisos[e - 1] = fila; bocaCasaPisos[e - 1] = bf; }
     else if ((TIPOS_MEJORABLES as string[]).includes(t)) spriteEra[t as TipoMejorable] = lista;
   }
   const { c, ctx } = lienzo(ED_W, ED_H);
