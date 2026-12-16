@@ -8,12 +8,14 @@ export const AÑO_S = 120;
 const M = ['Aldo', 'Berto', 'Cael', 'Dorian', 'Edric', 'Fenn', 'Garrick', 'Hugo', 'Ivo', 'Joren', 'Kael', 'Loren', 'Marek', 'Nilo', 'Orin', 'Pedro'];
 const F = ['Alda', 'Brisa', 'Clara', 'Dara', 'Elena', 'Faye', 'Gala', 'Hilda', 'Iris', 'Jade', 'Kira', 'Lena', 'Mara', 'Nora', 'Olia', 'Perla'];
 const A = ['Escama', 'Hierro', 'Vapor', 'Piedra', 'Brasa', 'Rocío', 'Colmillo', 'Engranaje', 'Ceniza', 'Trigo', 'Cobre', 'Bruma'];
-const OFICIOS = ['herrero', 'panadera', 'tejedor', 'cantero', 'cazador', 'boticaria', 'relojero', 'tabernero', 'maestra', 'cartero', 'pescador', 'alquimista'];
+const OFICIOS = ['herrero', 'panadera', 'tejedor', 'cantero', 'cazador', 'boticaria', 'tabernero', 'maestra', 'cartero', 'pescador'];
+/** Profesiones raras: pocos vecinos las tienen y cada una aporta un pequeño bono propio. */
+export const RARAS: Record<string, { oro: number; prod: number }> = { alquimista: { oro: 0.012, prod: 0 }, cartógrafo: { oro: 0.01, prod: 0.005 }, 'domador de dragones': { oro: 0, prod: 0.015 }, relojero: { oro: 0, prod: 0.012 } };
 const pick = <T,>(l: T[], a: () => number) => l[Math.floor(a() * l.length)];
 export const vivos = (f: Familias) => f.gente.filter((p) => p.vivo);
 export const porId = (f: Familias, id?: number) => (id === undefined ? undefined : f.gente.find((p) => p.id === id));
 const nueva = (f: Familias, sexo: 'm' | 'f', edad: number, familia: string, azar: () => number, extra: Partial<Persona> = {}): Persona => {
-  const p: Persona = { id: f.sig++, nombre: pick(sexo === 'm' ? M : F, azar), familia, sexo, edad, oficio: pick(OFICIOS, azar), vivo: true, fama: 0, ...extra };
+  const p: Persona = { id: f.sig++, nombre: pick(sexo === 'm' ? M : F, azar), familia, sexo, edad, oficio: azar() < 0.08 ? pick(Object.keys(RARAS), azar) : pick(OFICIOS, azar), vivo: true, fama: 0, ...extra };
   f.gente.push(p); return p;
 };
 const apunta = (f: Familias, t: string) => { f.hist.unshift(t); f.hist.length = Math.min(f.hist.length, 8); };
@@ -79,3 +81,6 @@ export function arbol(f: Familias): { texto: string; nivel: number }[] {
   for (const p of f.gente) if (!p.padres && (p.vivo || p.realeza || p.fama >= 40)) baja(p, 0);
   return out;
 }
+
+/** Bono de las profesiones raras (máx. +5 %). */
+export const bonoOficios = (f: Familias) => { let oro = 0, prod = 0; for (const p of vivos(f)) { const r = RARAS[p.oficio]; if (r && p.edad >= 16) { oro += r.oro; prod += r.prod; } } return { oro: Math.min(0.05, oro), prod: Math.min(0.05, prod) }; };

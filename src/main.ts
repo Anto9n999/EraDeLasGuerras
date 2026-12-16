@@ -103,6 +103,7 @@ import * as EM from './juego/emergencias';
 import * as DT from './juego/detectives';
 import * as CAL from './juego/calamidades';
 import * as VC2 from './juego/vidaCiudad';
+import * as ESP from './juego/esperanza';
 import * as ACO from './juego/acogida';
 import * as RD from './juego/rendimiento';
 import * as FAM from './juego/familias';
@@ -5892,6 +5893,14 @@ function dibujarPistas() {
 // v0.99.87: eventos del mapa (caravanas, ferias, meteoritos, dragones migrantes)
 const eventosMapa = EVM.nuevoEstado();
 let eventosT = 0;
+function puntoLejano(d: number): [number, number] | null {
+  const r = estado.rey;
+  for (let i = 0; i < 30; i++) {
+    const a = Math.random() * Math.PI * 2, x = Math.floor(r.x + Math.cos(a) * d) + 0.5, y = Math.floor(r.y + Math.sin(a) * d) + 0.5, t = M.tipoEn(x, y);
+    if (M.VELOCIDAD[t] > 0 && !MAR.navegable(t) && t !== T.ACANTILADO) return [x, y];
+  }
+  return null;
+}
 function actualizarEventosMapa(dt: number) {
   eventosT -= dt;
   if (eventosT > 0) return;
@@ -10348,6 +10357,7 @@ function vidaSocial(dt: number) {
       if (estado.ciudad && !enInicio) {
         const rj = JUS.tick(j, en, paso);
         eco.rec.oro = Math.max(0, (eco.rec.oro ?? 0) + rj.oro);
+        if (rj.mapa) { const pt = puntoLejano(34 + Math.random() * 12); if (pt) EVM.crearTesoro(eventosMapa, pt, Date.now()); }
         if (rj.crimen) estado.emerg.crimen = Math.max(0, Math.min(100, estado.emerg.crimen + rj.crimen));
         for (const m of rj.avisos) avisar(m, /Fuga|Espía|infiltrado|Contrabandistas operan|sin juzgar/.test(m) ? 'mal' : 'bien');
         if (rj.avisos.length) { firmaCiu = ''; guardar(); }
@@ -10374,6 +10384,17 @@ function vidaSocial(dt: number) {
       }
       const fa = ACO.efectos(a, en, Date.now());
       eco.oroMult = (eco.oroMult ?? 0) + fa.oro; eco.prodMult = (eco.prodMult ?? 1) * fa.prod; eco.ataqueMult = (eco.ataqueMult ?? 0) + fa.ataque; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fa.animo;
+    }
+    { // v0.99.91: esperanza y descontento, bestias de trabajo, mascotas y profesiones raras
+      const en = entEsp(eco), e = estado.emerg.esp;
+      if (estado.ciudad && !enInicio) {
+        for (const m of ESP.tick(e, en, paso)) { eco.poblacion = Math.max(1, eco.poblacion - 1); avisar(m, 'mal'); firmaCiu = ''; }
+        const ta = ESP.trabajoAnimal(en);
+        if (ta.n) eco.rec.comida = Math.max(0, eco.rec.comida - (ta.comidaPorMin * paso) / 60);
+        estado.emerg.crimen = Math.max(0, estado.emerg.crimen - (ESP.bajaCrimen(en) * paso) / 60);
+      }
+      const fe = ESP.efectos(e), ta = ESP.trabajoAnimal(en), bo = FAM.bonoOficios(estado.emerg.fam);
+      eco.prodMult = (eco.prodMult ?? 1) * fe.prod * ta.prod * (1 + bo.prod); eco.oroMult = (eco.oroMult ?? 0) + fe.oro + bo.oro; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fe.animo;
     }
     const ef = EM.efectos(estado.emerg);
     eco.fuegos = ef.fuegos; eco.prodMult = (eco.prodMult ?? 1) * ef.prod; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ef.animo;
@@ -10447,6 +10468,21 @@ function panelAcogida(eco: Economia) {
     <div class="dato">😠 Tensión entre vecinos <b>${Math.round(a.tension)} %</b> <small>· policía, plazas, templos y tabernas la calman</small></div>
     <div class="dato">👑 Ceremonia real: ${cer ? `<b>en curso</b> (${Math.ceil((a.ceremoniaFin - ahora) / 60000)} min): ánimo +12, oro +5 %` : `<button class="mini primario" data-ceremonia="1">Celebrar (${ACO.COSTE_CEREMONIA(en.era)} oro)</button>`} · celebradas ${a.ceremonias}</div>`;
 }
+function entEsp(eco: Economia): ESP.Ent {
+  const niv: Record<string, number> = {};
+  for (const b of eco.edificios) if (E.activo(b)) niv[b.tipo] = (niv[b.tipo] ?? 0) + b.nivel;
+  const viv = estado.ciudad ? E.vivienda(eco, estado.ciudad) : 0;
+  return { felicidad: E.felicidad(eco), comida: eco.rec.comida, crimen: estado.emerg.crimen, enfermos: estado.emerg.enfermos, investigando: !!eco.tec?.actual, casas: eco.edificios.filter((b) => b.tipo === 'casa' && E.activo(b)).length, poblacion: eco.poblacion, domesticados: (eco.domesticados ?? []).length, establos: (niv.establo ?? 0) + (niv.corral ?? 0) + (niv.ganaderia ?? 0), niv, sinHogar: PB.sinTecho(Math.floor(eco.poblacion), viv), era: E.eraDe(eco) };
+}
+function panelEsperanza(eco: Economia) {
+  const e = estado.emerg.esp, en = entEsp(eco), ta = ESP.trabajoAnimal(en), ms = ESP.mascotas(en), bo = FAM.bonoOficios(estado.emerg.fam);
+  const barra = (v: number, c: string) => `<span style="display:inline-block;width:110px;height:8px;background:#2a2218;border:1px solid #6a5a3a;vertical-align:middle"><i style="display:block;height:100%;width:${Math.round(v)}%;background:${c}"></i></span>`;
+  return `<h3>Esperanza, animales y oficios raros</h3>
+    <div class="dato">🕯 Esperanza ${barra(e.esperanza, '#9fdc7a')} <b>${Math.round(e.esperanza)}</b> · 🔥 Descontento ${barra(e.descontento, '#e0562a')} <b>${Math.round(e.descontento)}</b> <small>· esperanza ≥80: +3 % producción y oro; descontento ≥85 con poca esperanza: abandonos</small></div>
+    <div class="dato">🦎 Bestias de trabajo <b>${ta.n}</b> (producción +${Math.round((ta.prod - 1) * 100)} %, comen ${ta.comidaPorMin.toFixed(1)}/min) <small>· domestica animales y construye establos o corrales</small></div>
+    <div class="dato">🐾 Mascotas: <b>${ms.gatos}</b> gatos-lagarto (menos plagas) · <b>${ms.perros}</b> perros guardianes (menos robos)</div>
+    <div class="dato">🧙 Profesiones raras (alquimistas, cartógrafos, domadores, relojeros): oro +${Math.round(bo.oro * 1000) / 10} % · producción +${Math.round(bo.prod * 1000) / 10} %</div>`;
+}
 /** v0.99.88: datos de la ciudad para la justicia. */
 function entJus(eco: Economia): JUS.Ent {
   const niv: Record<string, number> = {};
@@ -10460,7 +10496,7 @@ function panelJusticia(eco: Economia) {
 function ciudadCal(eco: Economia): CAL.Ciudad {
   const niv: Record<string, number> = {};
   for (const b of eco.edificios) if (E.activo(b)) niv[b.tipo] = (niv[b.tipo] ?? 0) + b.nivel;
-  return { niv, poblacion: eco.poblacion, felicidad: E.felicidad(eco), crimen: estado.emerg.crimen, policia: EM.coberturaMedia(eco, 'comisaria'), oro: eco.rec.oro ?? 0, era: E.eraDe(eco), casas: eco.edificios.filter((b) => b.tipo === 'casa' && E.activo(b)).length };
+  return { niv, poblacion: eco.poblacion, felicidad: E.felicidad(eco), crimen: estado.emerg.crimen, policia: EM.coberturaMedia(eco, 'comisaria'), oro: eco.rec.oro ?? 0, era: E.eraDe(eco), casas: eco.edificios.filter((b) => b.tipo === 'casa' && E.activo(b)).length, extraPlaga: ESP.protPlagaMascotas(entEsp(eco)) };
 }
 /** v0.99.85: panel de calamidades (Ciudadanos). */
 function panelCalamidades(eco: Economia) {
@@ -10477,7 +10513,7 @@ function pintarCiudadania() {
   const so = estado.sociedad, eco = estado.eco, h = so.horario;
   const fel = E.felicidad(eco), cs = SO.causas(so, eco);
   { const pa = PT.animoExtra(estado.peticiones); if (pa) cs.push({ texto: pa > 0 ? 'Les cumpliste su petición' : 'No atendiste su petición', valor: pa }); }
-  const firma = JSON.stringify([h, Math.round(estado.emerg.cal.basura / 5), Math.round(estado.emerg.cal.mendigos), estado.emerg.cal.evitadas, estado.emerg.jus.presos, estado.emerg.jus.espias, estado.emerg.jus.contrabando, estado.emerg.fam.hist[0] ?? '', estado.emerg.aco.ley, Math.round(estado.emerg.aco.tension / 5), Math.floor(estado.emerg.aco.ceremoniaFin / 60000), Math.floor(Date.now() / 30000), PT.animoExtra(estado.peticiones), fel, so.fieles, so.ira, so.propia, so.disturbios > 0, Math.floor(eco.poblacion), estado.emerg.incendios.length, Math.round(estado.emerg.crimen), Math.round(estado.emerg.enfermos * 100), estado.emerg.detenidos]);
+  const firma = JSON.stringify([h, Math.round(estado.emerg.cal.basura / 5), Math.round(estado.emerg.cal.mendigos), estado.emerg.cal.evitadas, estado.emerg.jus.presos, estado.emerg.jus.espias, estado.emerg.jus.contrabando, estado.emerg.fam.hist[0] ?? '', estado.emerg.aco.ley, Math.round(estado.emerg.aco.tension / 5), Math.round(estado.emerg.esp.esperanza / 5), Math.round(estado.emerg.esp.descontento / 5), Math.floor(estado.emerg.aco.ceremoniaFin / 60000), Math.floor(Date.now() / 30000), PT.animoExtra(estado.peticiones), fel, so.fieles, so.ira, so.propia, so.disturbios > 0, Math.floor(eco.poblacion), estado.emerg.incendios.length, Math.round(estado.emerg.crimen), Math.round(estado.emerg.enfermos * 100), estado.emerg.detenidos]);
   if (firma === firmaCiu) return;
   if (firmaCiu && document.activeElement?.tagName === 'INPUT') return; // no borres lo que escribe
   firmaCiu = firma;
@@ -10505,6 +10541,7 @@ function pintarCiudadania() {
     ${panelJusticia(eco)}
     ${panelFamilias()}
     ${panelAcogida(eco)}
+    ${panelEsperanza(eco)}
     ${panelCalamidades(eco)}
     ${panelVida(eco)}
     <div class="dato">📍 Casas bien atendidas: 🚒 <b>${Math.round(EM.atendidas(eco, 'bomberos') * 100)} %</b> · 👮 <b>${Math.round(EM.atendidas(eco, 'comisaria') * 100)} %</b> · 🏥 <b>${Math.round(EM.atendidas(eco, 'hospital') * 100)} %</b></div>

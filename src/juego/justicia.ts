@@ -15,7 +15,7 @@ export const hayJueces = (c: Ent) => n(c, 'ayuntamiento') > 0;
 /** Vigilancia contra contrabandistas y espías (0-0,9). */
 export const vigilancia = (c: Ent) => Math.min(0.9, 0.2 * Math.min(2.5, c.policia) + 0.08 * n(c, 'cuerpo_guardia') + 0.15 * n(c, 'jefatura') + 0.05 * n(c, 'puesto'));
 
-export interface Res { avisos: string[]; oro: number; crimen: number }
+export interface Res { avisos: string[]; oro: number; crimen: number; /** un decomiso trae un mapa del tesoro */ mapa?: boolean }
 export function tick(j: Justicia, c: Ent, dt: number, azar: () => number = Math.random): Res {
   const r: Res = { avisos: [], oro: 0, crimen: 0 };
   // nuevos detenidos entran a la cárcel
@@ -47,12 +47,12 @@ export function tick(j: Justicia, c: Ent, dt: number, azar: () => number = Math.
   // contrabandistas: aparecen con crimen alto y comercio
   const vig = vigilancia(c), comercio = n(c, 'puerto', 'estacion', 'mercado', 'banco') > 0;
   if (comercio && c.crimen > 20 && azar() < 0.04 * m * (c.crimen / 40)) {
-    if (azar() < vig) { j.decomisos++; r.oro += 25 * c.era; r.avisos.push(`🕵 ¡Contrabandistas pillados! Decomisas su carga: +${25 * c.era} de oro.`); }
+    if (azar() < vig) { j.decomisos++; r.oro += 25 * c.era; r.avisos.push(`🕵 ¡Contrabandistas pillados! Decomisas su carga: +${25 * c.era} de oro.`); if (azar() < 0.5) { r.mapa = true; r.avisos.push('🗺 Entre su carga hay un mapa del tesoro: búscalo en el mapa.'); } }
     else { j.contrabando++; r.avisos.push('📦 Contrabandistas operan en tu ciudad: evaden impuestos. Más vigilancia los descubre.'); }
   }
   if (j.contrabando > 0) {
     r.oro -= j.contrabando * 3 * m * c.era; r.crimen += 0.2 * j.contrabando * m;
-    if (azar() < vig * 0.1 * m * 4) { j.contrabando--; j.decomisos++; r.oro += 25 * c.era; r.avisos.push('🕵 Una red de contrabando cae. ¡Alijo decomisado!'); }
+    if (azar() < vig * 0.1 * m * 4) { j.contrabando--; j.decomisos++; r.oro += 25 * c.era; r.avisos.push('🕵 Una red de contrabando cae. ¡Alijo decomisado!'); if (azar() < 0.5) { r.mapa = true; r.avisos.push('🗺 Entre su carga hay un mapa del tesoro: búscalo en el mapa.'); } }
   }
   // espías infiltrados
   if (c.era >= 2 && j.espias < 3 && azar() < 0.025 * m) {

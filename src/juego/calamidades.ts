@@ -14,13 +14,13 @@ export const nuevasCalamidades = (): Calamidades => ({ basura: 0, sequia: 0, pla
 export const normalizarCal = (x?: Partial<Calamidades>): Calamidades => ({ ...nuevasCalamidades(), ...(x ?? {}) });
 
 /** Lo que la calamidad necesita saber de la ciudad. `niv` = suma de niveles de cada tipo de edificio terminado. */
-export interface Ciudad { niv: Record<string, number>; poblacion: number; felicidad: number; crimen: number; policia: number; oro: number; era: number; casas: number }
+export interface Ciudad { niv: Record<string, number>; poblacion: number; felicidad: number; crimen: number; policia: number; oro: number; era: number; casas: number; /** protección extra contra plagas (mascotas) */ extraPlaga?: number }
 const n = (c: Ciudad, ...t: string[]) => t.reduce((a, k) => a + (c.niv[k] ?? 0), 0);
 
 /** Protección 0-0,9 contra cada calamidad según lo que hayas construido. */
 export const prot = {
   sequia: (c: Ciudad) => Math.min(0.9, 0.2 * n(c, 'fuente') + 0.12 * n(c, 'parque') + 0.15 * n(c, 'despensa') + 0.1 * n(c, 'molino')),
-  plaga: (c: Ciudad) => Math.min(0.9, 0.2 * n(c, 'despensa') + 0.15 * n(c, 'laboratorio') + 0.1 * n(c, 'universidad') + 0.1 * n(c, 'molino')),
+  plaga: (c: Ciudad) => Math.min(0.9, (c.extraPlaga ?? 0) + 0.2 * n(c, 'despensa') + 0.15 * n(c, 'laboratorio') + 0.1 * n(c, 'universidad') + 0.1 * n(c, 'molino')),
   inundacion: (c: Ciudad) => Math.min(0.9, 0.25 * n(c, 'foso') + 0.12 * n(c, 'muralla') + 0.1 * n(c, 'puerto') + (c.era >= 3 ? 0.1 : 0)),
   huelga: (c: Ciudad) => Math.min(0.9, 0.3 * Math.min(2, c.policia) + 0.1 * n(c, 'taberna') + 0.08 * n(c, 'teatro') + 0.06 * n(c, 'plaza')),
 };

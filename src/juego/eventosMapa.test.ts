@@ -26,4 +26,8 @@ describe('eventos del mapa', () => {
     const s = EV.nuevoEstado(); s.lista.push({ id: 1, tipo: 'feria', x: 10, y: 10, fin: 9 });
     expect(EV.cerca(s, 10.5, 10)).toBeTruthy(); expect(EV.cerca(s, 20, 20)).toBeUndefined();
   });
+  it('un mapa del tesoro crea un cofre que da botín', () => {
+    const s = EV.nuevoEstado(); const e = EV.crearTesoro(s, [3, 3], 0); expect(s.lista).toHaveLength(1);
+    const c = EV.cobrar(e, 2, 0, Math.random); expect(c.ok).toBe(true); expect(c.da.oro).toBe(600);
+  });
 });

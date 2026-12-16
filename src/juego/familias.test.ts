@@ -12,4 +12,8 @@ describe('familias', () => {
     const f = F.nuevasFamilias(); anos(f, 120, 200, false); expect(f.gente.some((p) => !p.vivo)).toBe(true); expect(F.vivos(f).length).toBeLessThanOrEqual(F.MAX_VECINOS + 10);
   });
   it('los famosos dan bono con tope', () => { const f = F.nuevasFamilias(); for (let i = 0; i < 20; i++) f.gente.push({ id: i, nombre: 'x', familia: 'y', sexo: 'm', edad: 30, oficio: 'o', vivo: true, fama: 50 }); expect(F.bonoFamosos(f)).toBe(0.1); });
+  it('las profesiones raras dan un bono pequeño con tope', () => {
+    const f = F.nuevasFamilias(); for (let i = 0; i < 30; i++) f.gente.push({ id: i, nombre: 'x', familia: 'y', sexo: 'm', edad: 30, oficio: 'alquimista', vivo: true, fama: 0 });
+    expect(F.bonoOficios(f).oro).toBe(0.05); expect(F.bonoOficios(F.nuevasFamilias()).prod).toBe(0);
+  });
 });
