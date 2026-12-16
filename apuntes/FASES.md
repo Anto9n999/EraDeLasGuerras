@@ -220,3 +220,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.112 ✓ Higiene y ruido
 - v0.99.113 ✓ Educación por niveles (escuela, academia, universidad; oficios con estudios)
 - v0.99.114 ✓ Pueblos neutrales (ayudar, proteger, anexionar)
+- v0.99.115 ✓ Matrimonios diplomáticos y herederos

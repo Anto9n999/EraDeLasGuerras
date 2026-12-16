@@ -115,6 +115,7 @@ import * as FAC from './juego/facciones';
 import * as AMB from './juego/ambiente';
 import * as EDU from './juego/educacion';
 import * as NEU from './juego/neutrales';
+import * as MAT from './juego/matrimonios';
 import * as FE50 from './juego/fe50';
 import * as COA from './juego/coaccion';
 import * as ESP from './juego/esperanza';
@@ -8096,12 +8097,14 @@ function pintarImperios() {
       const coste = IM.costeAccion(a, d, nv, r, pers), falta = !no && estado.eco.rec.oro < coste ? 'Te falta oro.' : '';
       return `<button class="mini ${no || falta ? '' : 'primario'}" data-imp="${d.id}" data-acc="${a}" ${no || falta ? 'disabled' : ''} title="${no || falta || ''}">${NOMBRE_ACCION[a]}${coste ? ` (${coste} oro)` : ''}</button>`;
     }).join(' ');
+    const boda = MAT.casada(estado.emerg.mat, d.id), nob = boda ? null : MAT.motivoNo(estado.emerg.mat, d.id, d.actitud === 'hostil', r.rel, r.pacto, estado.eco.rec.oro);
+    const bodaTxt = boda ? `<span class="nota">💍 Boda real${boda.heredero ? ' · 👶 heredero' : ` · heredero en ${Math.max(1, Math.ceil((MAT.NACE_T - boda.desde) / 60))} min`}</span>` : d.actitud === 'hostil' ? '' : `<button class="mini ${nob ? '' : 'primario'}" data-imp="${d.id}" data-acc="boda" ${nob ? 'disabled' : ''} title="${nob ?? 'Dote: ' + (d.vocacion === 'militar' ? '250 oro y 120 hierro' : '450 oro y 120 comida')}">💍 Boda real (${MAT.COSTE} oro)</button>`;
     const resp = d.oleadas ? `<div class="nota" style="color:#ff8a70">☠ Responsable de las oleadas que atacan tu ciudad · poder ${Math.round(r.poder)} %. Recházalas para debilitarlo; o págale tributo / pide la paz.</div>` : '';
     return `<div class="carta" style="border-left:4px solid ${d.color}"><div class="quien"><b style="color:${d.color}">${d.nombre}</b> · ${d.vocacion === 'militar' ? '⚔ Militar' : '🪙 Comercial'} · ${EMOJI_ACTITUD[act]}</div>
       <div class="nota">${d.lema} Capital: ${d.capital} (a ${dist} casillas).</div>
       <div class="nota" style="color:${pers ? '#9fdc7a' : '#c8b896'}">${pers ? '👑 Tu Rey está en su capital: negocias en persona (−40 % de coste, menos espera, piden menos confianza y los regalos cuentan el doble).' : `👑 Ve con el Rey a ${d.capital} (a menos de ${IM.DIST_PERSONA} casillas) para negociar en persona: sale más barato y piden menos confianza.`}</div>
       <div class="nota">${d.actitud === 'hostil' ? 'Siempre hostil' : `Relación <b>${Math.round(r.rel)}</b>`} · ${IM.NOMBRE_PACTO[r.pacto]}${tregua} · Poblados en tu influencia: <b>${IM.poblados_en_influencia(estado.influencia, d.id)}/${IM.poblados(d).length}</b></div>${resp}
-      <div class="regalo" style="flex-wrap:wrap;gap:4px">${acciones}<button class="mini" data-imp="${d.id}" data-acc="ver">📍 Ver en el mapa</button></div>${contactos(d, r)}</div>`;
+      <div class="regalo" style="flex-wrap:wrap;gap:4px">${acciones} ${bodaTxt}<button class="mini" data-imp="${d.id}" data-acc="ver">📍 Ver en el mapa</button></div>${contactos(d, r)}</div>`;
   };
   const tt = IM.tributoTotal(estado.influencia), ing = IM.ingresoComercio(estado.imperios, nv), def = IM.defensaAliados(estado.imperios, nv);
   $('imperios-cuerpo').innerHTML = `<p class="nota">${estado.ciudad ? '' : 'Funda tu ciudad primero para poder hacer tratos. '}Ingresos por comercio: <b>+${ing.toFixed(1)} oro/min</b> · Defensa de aliados: <b>+${def}</b> · Tributo de poblados: <b>+${tt.oro} oro, +${tt.hierro} hierro, +${tt.comida} comida /min</b> · Oro: <b>${Math.floor(estado.eco.rec.oro)}</b></p>` + (imperiosConocidos().map(tarjeta).join('') || '<p class="nota">Aún no conoces ningún imperio. Explora lejos de tu ciudad (o compra mapas a mercaderes) para descubrirlos.</p>');
@@ -8129,9 +8132,16 @@ $('dlg-imperios').addEventListener('click', (e) => {
   }
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-imp]');
   if (!b) return;
-  const d = IM.imperio(b.dataset.imp!), a = b.dataset.acc as IM.AccionImp | 'ver';
+  const d = IM.imperio(b.dataset.imp!), a = b.dataset.acc as IM.AccionImp | 'ver' | 'boda';
   if (a === 'ver') { const cp = IM.capital(d); cerrarImperios(); estado.modo = 'aerea'; cam.x = cp.x; cam.y = cp.y; zoomObjetivo = 1.2; actualizarBotones(); return; }
   if (!estado.ciudad) return avisar('Funda tu ciudad primero.');
+  if (a === 'boda') {
+    const rb = estado.imperios[d.id], nb = MAT.motivoNo(estado.emerg.mat, d.id, d.actitud === 'hostil', rb.rel, rb.pacto, estado.eco.rec.oro);
+    if (nb) return avisar(nb, 'mal');
+    estado.eco.rec.oro -= MAT.COSTE; const dt = MAT.casar(estado.emerg.mat, d.id, d.vocacion);
+    estado.eco.rec.oro += dt.oro; estado.eco.rec.hierro += dt.hierro; estado.eco.rec.comida += dt.comida; rb.rel = Math.min(100, rb.rel + 15);
+    A.sonar('botin'); avisar(`💍 Boda real con ${d.nombre}: llega la dote (${dt.oro} oro${dt.hierro ? `, ${dt.hierro} hierro` : ''}${dt.comida ? `, ${dt.comida} comida` : ''}).`, 'bien'); guardar(); pintarImperios(); return;
+  }
   const pers = enPersona(d), r = estado.imperios[d.id], no = IM.motivoNo(a, d, r, Date.now(), pers);
   if (no) return avisar(no, 'mal');
   const coste = IM.costeAccion(a, d, E.tierCastillo(estado.ciudad.nivel), r, pers);
@@ -10510,6 +10520,15 @@ function vidaSocial(dt: number) {
       eco.prodMult = (eco.prodMult ?? 1) * fc2.prod; eco.oroMult = (eco.oroMult ?? 0) + fc2.oro; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fc2.animo;
     }
     eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ESC.animo(estado.emerg.esc.length); // v0.99.109: los escombros afean la ciudad
+    { // v0.99.115: bodas y herederos
+      if (estado.ciudad && !enInicio && estado.emerg.mat.bodas.length) {
+        const r = MAT.tick(estado.emerg.mat, paso, (id) => estado.imperios[id], (id) => IM.imperio(id).nombre);
+        for (const id of r.rompe) estado.imperios[id].rel = Math.max(-100, estado.imperios[id].rel - 20);
+        for (const m of r.avisos) { avisar(m.texto, m.tipo); firmaCiu = ''; }
+        for (const b of estado.emerg.mat.bodas) { const q = estado.imperios[b.imperio]; if (q.rel < MAT.REL_BLINDADA) q.rel = MAT.REL_BLINDADA; }
+        const fm = MAT.efectos(estado.emerg.mat); eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fm.animo; eco.oroMult = (eco.oroMult ?? 0) + fm.oro;
+      }
+    }
     { // v0.99.114: pueblos neutrales
       if (estado.ciudad && !enInicio) {
         const nv = NEU.visibles(eco.poblacion), antes = estado.emerg.neu.visibles;
