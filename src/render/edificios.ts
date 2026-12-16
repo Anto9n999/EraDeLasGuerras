@@ -1,4 +1,5 @@
 // Pixel art de los edificios (2x2 casillas = 32x32 px de planta + 8 px de altura que asoman por arriba).
+import { FE_IDS, type IdFe } from '../juego/fe50';
 import { lienzo, arte } from './sprites';
 import type { TipoEd, Recurso } from '../juego/economia';
 import { TIPOS_MEJORABLES, type TipoMejorable } from '../juego/mejorasEra';
@@ -208,7 +209,7 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     R(ctx, O, 24, 26, 7, 3); R(ctx, '#7fb0c8', 25, 27, 5, 1); R(ctx, '#c4c9d0', 29, 26, 2, 1); // pescado
   },
   cochera(ctx) { COCHERA_DIB[0](ctx); },
-  molino() {}, escuela() {}, posada() {}, lavadero() {}, oficina_colonial() {}, astillero() {}, ganaderia() {}, hospicio() {}, vertedero() {}, dique() {}, cementerio() {}, hipodromo() {}, censo() {}, aduana() {}, refugio() {}, puerta_ciudad() {}, caldera() {}, tuberias() {}, // v0.99.55: se dibujan en fachadasServicios.ts
+  molino() {}, escuela() {}, posada() {}, lavadero() {}, oficina_colonial() {}, astillero() {}, ganaderia() {}, ...(Object.fromEntries(FE_IDS.map((id) => [id, () => {}])) as Record<IdFe, () => void>), hospicio() {}, vertedero() {}, dique() {}, cementerio() {}, hipodromo() {}, censo() {}, aduana() {}, refugio() {}, puerta_ciudad() {}, caldera() {}, tuberias() {}, // v0.99.55: se dibujan en fachadasServicios.ts
   farola(ctx) { FAROLA_DIB[0](ctx); },
   cuerpo_guardia(ctx) { DIBUJO.comisaria(ctx); },
   estatua(ctx) { ESTATUA_DIB[0](ctx); },

@@ -1,6 +1,7 @@
 // v0.99.9 «Menú por apartados». El menú de construir ya no es una lista larguísima: primero se elige un apartado
 // (Ciudad, Recursos, Industria…), dentro un subapartado (Viviendas, Ocio, Minas…) y de ahí salen los edificios.
 // Este árbol es lógica pura (los iconos y el dibujo, en main.ts); el test comprueba que no falta ni sobra ninguno.
+import { FE_IDS, FE } from './fe50';
 import type { TipoEd } from './economia';
 
 export interface Sub { id: string; nombre: string; desc: string; eds: TipoEd[]; /** acción especial en vez de edificios */ herramienta?: 'muros' | 'caminos' | 'rampas' }
@@ -13,6 +14,7 @@ export const APARTADOS: Apartado[] = [
     { id: 'ocio', nombre: 'Ocio', desc: 'Plazas, teatros y tabernas: ánimo y menos revueltas.', eds: ['plaza', 'parque', 'fuente', 'lavadero', 'taberna', 'posada', 'teatro', 'banos', 'hipodromo'] },
     { id: 'fe', nombre: 'Fe, comida y escuela', desc: 'Templos, despensas y escuelas.', eds: ['templo', 'despensa', 'escuela'] },
     { id: 'higiene', nombre: 'Higiene y obras', desc: 'Hospicio, vertedero, dique y cementerio: previenen calamidades.', eds: ['hospicio', 'vertedero', 'dique', 'cementerio', 'censo', 'refugio', 'caldera', 'tuberias'] },
+    ...(['culto', 'saber', 'salud', 'guerra', 'misterio'] as const).map((d) => ({ id: 'fe_' + d, nombre: { culto: 'Fe: culto', saber: 'Fe: saber y rito', salud: 'Fe: salud y caridad', guerra: 'Fe: guerra y protección', misterio: 'Fe: misterio y dragones' }[d], desc: 'Edificios religiosos nuevos: cada uno con su efecto y su dibujo en cada era.', eds: FE_IDS.filter((i) => FE[i].dom === d) as TipoEd[] })),
     { id: 'luces', nombre: 'Luces y adornos', desc: 'Farolas y estatuas: calles seguras de noche y vecinos orgullosos.', eds: ['farola', 'estatua'] },
   ] },
   { id: 'recursos', nombre: 'Recursos', icono: '🌾', desc: 'Comida, madera, piedra y minerales.', subs: [

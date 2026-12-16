@@ -202,3 +202,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.94 música de noche y fiesta ✓
 - v0.99.95 hospicio, vertedero, dique, cementerio ✓
 - v0.99.96 hipódromo, censo, aduana, refugio, puerta, caldera, tuberías ✓
+- v0.99.97 fe ampliada: 50 edificios y presagios ✓
