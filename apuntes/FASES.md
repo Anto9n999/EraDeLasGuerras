@@ -1,469 +1,193 @@
-=====================================================================
-  ERA DE LAS GUERRAS — FASES Y PROMPTS
-  Juego:    https://anto9n999.github.io/EraDeLasGuerras/
-  Proyecto: Desktop\Jueguitos\EraDeLasGuerras
-  Mapa mental: Desktop\Mapa_Mental_Era_de_las_Guerras.html
-  Actualizado: 12-12-2026 noche (publicada la v1.0 candidata)
-=====================================================================
+# Era de las Guerras — FASES (resumen)
+Una línea por versión, de la más vieja a la más nueva. El detalle de cada versión está en el código y en git
+(`git log`); lo pendiente está en `LEEME_PRIMERO.md` (SIGUIENTE) y en `MAPA_MENTAL.html` (lo que no tiene ✓).
+Actualizado: 15-12-2026 (v0.99.82).
 
-CÓMO USARLO
-- Copia el prompt de la siguiente fase (todo lo que hay entre las líneas
-  de guiones) y pégamelo en una conversación nueva o en esta.
-- Cada prompt ya me dice dónde está el proyecto, que lea los apuntes,
-  que pruebe, que publique y que actualice apuntes, mapa mental y
-  ESTE bloc de notas.
-- Haz las fases en orden. Si algo no te gusta al probar una versión,
-  usa los "PROMPTS DE APOYO" del final antes de pasar a la siguiente.
-- Puedes añadir tus ideas al final de cualquier prompt.
-- Las fases pendientes solo llevan lo que FALTA: lo ya hecho de cada
-  una está en la lista de HECHO.
+## HECHO (todo publicado)
+- v0.1: Mapa mundial, zoom por niveles, Rey caminando
+- v0.2: Ciudad: recursos, 9 edificios, población, mercado
+- v0.3: Ejército, campamentos saurios, hordas, torres
+- v0.4: Pantalla de inicio, opciones, guía de primeros pasos, sonido y música CC0, agua y humo animados, ritmo revisado
+- v0.5: Bestiario: nidos por bioma, capturar bestias, huevos, Criadero, Incubadora, monturas del Rey, tropas de bestia
+- v0.6: Cuentas y partida en la nube (encendido en la v0.17)
+- v0.7: MAPA NUEVO procedural, 25 veces más grande, con alturas
+- v0.8: Interfaz nueva, más clara (recursos arriba, barra de acciones abajo, ayuda, menú de construir por grupos)
+- v0.9: Tiempo real P2P: hasta 4 reyes, anfitrión con relevo
+- v0.10: PvP + diplomacia: alianzas, guerra, paz, regalos, chat, asaltos a ciudades de reyes conectados (solo se pierden recursos), protección de novato y…
+- v0.11: Eras 1-5 (Tribal, Hierro, Vapor, Industrial, Éter) en la Biblioteca. Herrería, forja de vapor, cañón de vapor, fábrica, banco, hangar, Gran Reloj.…
+- v0.12: Relieve orgánico con rampas, ríos que bajan por los desniveles, lagos, islas, suelos de un color por bioma, filtro de nombres obscenos
+- v0.13: Espada del Rey (Espacio/J) y talar árboles
+- v0.14: Caminos con bonos y atascos, ciudadanos visibles, valoración del sitio al fundar
+- v0.15: Todo se va desbloqueando poco a poco
+- v0.16: Administrador con trucos (F9), resetear el mapa, cuenta obligatoria
+- v0.17: NUBE ENCENDIDA: proyecto propio de Supabase "EraDeLasGuerras". Cuenta con correo obligatoria (sin enlace de confirmación), partida y ciudades en…
+- v0.18: Trucos: "EMPEZAR DE CERO" (eliges otra vez dónde va el castillo). Mapa: los ríos nacen en montañas o lagos, nunca suben (excavan su valle) y…
+- v0.19: PvP COMPLETO: asaltar reinos aunque su rey NO esté conectado (Reinos → "Todos los reinos": lleva tu ejército a su territorio; lo resuelve el…
+- v0.20: TRATADOS y CARAVANAS: no agresión (no os podéis asaltar) y tributos por horas entre reyes (pestaña "Tratados"); caravanas de comercio que viajan…
+- v0.20b: ALIANZAS con rangos (líder, oficiales, miembros), invitaciones y chat de alianza (Reinos → pestaña "Alianza"). Los de la misma alianza no se…
+- v0.20c: PASOS ESTRATÉGICOS: fortalezas en los desfiladeros (rampas entre terrazas). Vence a su guarnición y el paso es tuyo: cobras 25 de oro de peaje a…
+- v0.21: TECNOLOGÍA: árbol de 15 avances en la Biblioteca (Militar, Economía, Ingeniería, Bestias, Navegación). Fundición (+hierro), Academia de oficiales…
+- v0.22: EL MAR: Puerto (investiga Astilleros). Camina hacia el agua y embarcas: las tropas cercanas suben contigo y bajan al pisar tierra. Tu barco…
+- v0.23: ERA DEL VAPOR: carbón, cobre y latón (se ven desde la era 3). Forjas y fábricas queman carbón (sin él, se paran). Minas de carbón y cobre,…
+- v0.24: ERA INDUSTRIAL: Estación de tren (viaja con el Rey y sus tropas a cualquier reino, vuelve con E en el apeadero; vías en el mapa; tren blindado al…
+- v0.25: ERA DEL ÉTER: recurso éter (Pozo de éter junto a volcanes, cumbres o hielo). Garaje de blindados (coches blindados). Ornitópteros y fortalezas…
+- v0.26: MUNDO VIVO: día y noche (un día = 24 min), estaciones (cada 2 h; cambian las cosechas), lluvia, nieve, niebla y tormentas por zonas (frenan al…
+- v0.26b: JEFES Y LEYENDAS: Dragón ancestral (volcanes y cumbres), Kraken y Leviatán (alta mar, ve en barco). Ruinas antiguas con guardianes: reliquias…
+- v0.27: EL REY: menú «Mi Rey» (tecla Y). Experiencia al vencer enemigos, 20 niveles con títulos (Caudillo … Leyenda viva), equipo comprable,…
+- v0.28: TEMPORADAS: cada 14 días una temporada nueva; puntos por enemigos, hordas, campamentos, capturas, tesoros, ruinas, pasos, jefes y logros.…
+- v1.0 candidata: tutorial ampliado a 15 objetivos, botón de acción para móvil (asediar, volver en tren, cristales…), botón 📣 del grito, «Créditos» en la pantalla…
+- v1.10 (=0.38): 100 especies de árbol (pino, roble, cerezo, baobab, palmera, sauce, mangle, setas gigantes, árbol de cristal, de engranajes…) repartidas por…
+- v0.39: 100 animales nuevos (tigre, okapi, capibara, cobra, ajolote, halcón, casuario, orca, narval, mantis, unicornio, grifillo…). Las versiones vuelven…
+- v0.40: COMBATE TÁCTICO (tecla Z o botón «Táctico»): clic en tus tropas o recuadro para elegirlas; clic en el suelo = van allí en formación y lo…
+- v0.41: COMBATE MÁS PROFUNDO. Experiencia: las tropas suben de rango al vencer (⭐ Veterana, ⭐⭐ Élite, ⭐⭐⭐ Heroica: más ataque y vida). Moral: sube al…
+- v0.42: TROPAS NUEVAS: Arquero y Lagarto explorador (Era 1; el explorador es rapidísimo y ve más lejos), Caballería de raptor y Triceratops de carga (Era…
+- v0.43: NIEBLA DE GUERRA. El mapa empieza oscuro: solo se ve lo que han visto tu ciudad, tu Rey y tus tropas (los exploradores y las unidades que vuelan…
+- v0.44: EDIFICIOS NUEVOS. Ayuntamiento (más impuestos), Campo de tiro (tropas a distancia pegan más), Arsenal (tus tropas reciben menos daño) y Ballesta…
+- v0.45: NADA SALE DE LA NADA. La guía y los logros ya no regalan recursos. Las obras las hacen obreros: llevan los materiales a pie desde el castillo o el…
+- v0.46: MÁS EDIFICIOS. Foso (los enemigos lo cruzan despacio), Gremio de mercaderes (caravanas más rápidas), Gabinete de inventores (investigación más…
+- v0.47: VECINOS CON CABEZA. Cada vecino tiene su oficio y su puesto: el campesino está en su granja con la azada, el leñador con el hacha, el pescador con…
+- v0.48: BESTIAS Y TRONO. Casa del domador (capturas mejores y crías que crecen antes), Establo de raptores (lagartos), Corral de dinosaurios y Nido de…
+- v0.49: EVENTOS GLOBALES. Cada 2 horas puede pasar algo en todo el mundo a la vez (20 min): Gran invasión saurio (hordas más grandes y más botín), Luna de…
+- v0.50: PUESTOS AVANZADOS. Atalayas que se construyen fuera del territorio (los obreros llevan allí los materiales): despejan la niebla en un radio que…
+- v0.51: BARCOS Y TRENES DE VERDAD. El puerto y la estación ya no dan oro solos: cada 3 min atraca un barco mercante (navegando desde alta mar) o llega un…
+- v0.52: TROFEOS DE BESTIAS. Las bestias salvajes derrotadas dejan escamas, colmillos, cuero y a veces ámbar o fósiles (las capturadas no). Con ellos se…
+- v0.53: MANTENIMIENTO. Granjas, aserraderos, canteras y minas se gastan con el uso; pasada la mitad producen menos (hasta −40 %). Al 60 % se encarga la…
+- v0.54: CLASES DE CIUDADANOS. Ingenieros (talleres, fábricas…: los edificios se gastan menos), domadores (criadero, establo…: las crías crecen antes) y nobles (trono, banco…: más impuestos). Se ven distintos por la calle.
+- v0.55: MÓVIL Y SOLARES. En el móvil, al elegir un edificio el menú se esconde y sale una barra (✖ cancelar, ☰ menú, ✔ construir). Antes de cada obra los obreros despejan árboles y matas del solar.
+- v0.56: ENTRENAMIENTO DE BESTIAS. Con la Casa del domador, las bestias adultas que descansan en el criadero suben de rango (adiestrada, veterana, maestra): +10 % de vida y ataque por rango, en el ejército y como montura.
+- v0.57: SUMINISTROS. El ejército lleva provisiones: lejos de tu territorio y de tus puestos se gastan (5 min) y sin ellas pegan más flojo; en casa se reponen con comida.
+- v0.58: ÉTER STEAMPUNK. La Era del Éter ya no parece futurista: latón, cobre, engranajes grandes, manómetros y vapor saliendo de cada edificio; el éter brilla dentro de faroles de latón.
+- v0.59: ACERO. Recurso nuevo de la Era Industrial: la Acería funde hierro con carbón. Lo piden tanques, blindados, dirigibles, fortalezas voladoras, dragones mecánicos, garaje, hangar, la Era del Éter y los últimos castillos.
+- v0.60: VADOS. Algunos tramos de los ríos estrechos son poco hondos (agua clara con piedras): se cruzan casi a paso normal y se puede hacer camino sin puente; fuera de ellos, cruzar un río frena mucho a las tropas.
+- v0.61: ISTMOS. En algunas franjas estrechas de tierra entre dos mares o lagos hay una fortaleza con guarnición: quien la vence se queda el paso, cobra peaje y gana renta (como los desfiladeros).
+- v0.62: ISLAS FORTALEZA. Algunas islas pequeñas tienen una fortaleza con una guarnición más dura (con piratas y tres jefes). Solo se llega en barco; quien la conquista gana el doble de renta que en un paso.
+- v0.63: DELTAS. Donde un río llega al mar, la tierra de alrededor es de delta: juncos, charcas y granjas que rinden un 30 % más.
+- v0.64: MESETAS. Zonas altas y llanas: el Rey ve un 50 % más lejos desde ellas y las torres, cañones y ballestas construidas encima disparan 3 casillas más lejos.
+- v0.66: ABISMOS. Grietas negras sin fondo en la tierra volcánica: nadie las cruza a pie (hay que rodearlas o volar).
+- v0.67: HORARIO POR HORAS (Prison Architect). Rejilla de 24 horas que se pinta con un pincel (Dormir, Comida, Trabajo, Ocio) y plantillas; hora de comida y dormir de un tirón afectan al ánimo.
+- v0.72: zonas de viviendas automáticas — DESHECHA: al usuario no le gustó (de Cities Skylines quería transporte y carreteras).
+- v0.99.82: v0.99.82 ✓ Uniones de caminos y murallas
+- v0.99.81: v0.99.81 ✓ Rampas naturales con aspecto de ladera
+- v0.99.80: v0.99.80 ✓ Emergencias: fuera del radio llegan tarde (tiempo de llegada)
+- v0.99.79: v0.99.79 ✓ Radio de eficacia de emergencias + centrales
+- v0.99.78: v0.99.78 ✓ Caminos sin pisar acantilados + rampas rehechas
+- v0.99.77: v0.99.77 ✓ Sonidos por tipo de arma y material
+- v0.99.76: v0.99.76 ✓ Enemigos con armas del arsenal que se pueden soltar
+- v0.99.75: v0.99.75 ✓ El Rey lleva puestas su arma y su armadura
+- v0.99.74: v0.99.74 ✓ Diseños de todas las armaduras mejorados (32×32)
+- v0.99.73: v0.99.73 ✓ Diseños de todas las armas mejorados (iconos 32×32 por piezas)
+- v0.99.72: v0.99.72 ✓ Cañón de vapor (Era Industrial), vara de éter (Era del Éter), +6 armas y +6 armaduras
+- v0.99.71: v0.99.71 ✓ 18 tipos de arma más y 6 materiales que cambian el golpe
+- v0.99.70: v0.99.70 ✓ Sprites de la caballería de dinosaurios mejorados
+- v0.99.69: v0.99.69 ✓ Caballería de dinosaurios: 10 órdenes montadas con habilidades propias
+- v0.99.68: v0.99.68 ✓ Infiltrados: 5 monstruos escondidos con su habilidad y su remedio
+- v0.99.67: v0.99.67 ✓ Armas de fusión: minerales + maderas de árboles concretos + piezas de animales
+- v0.99.66: v0.99.66 ✓ Parcelas de cultivo y corrales grandes, más armas, animales y enemigos
+- v0.99.65: armería de guerra: 400 armas/armaduras con mecánicas, efectos, sonidos y resistencias
+- v0.99.64: granjas ganaderas + domesticación + 11 animales + Llama de llamas solo en su claro
+- v0.99.63: jefes de mar + cañones de costa + arsenal del Rey (108) + granja/cantera nuevas y oficios de interior dentro
+- v0.99.62: 60 barcos enemigos: 50 piratas en la Z2 y 10 navíos de los reinos en la Z3
+- v0.99.61: Armada II: bombardeo naval, puerto avanzado en islas, corsarios contra los muelles y muelles por eras
+- v0.99.60: Armada de guerra en 3 tiers con astillero y muelles trazables
+- v0.99.59: Colonias con Casa de Ultramar y Fortaleza colonial (Rey en persona, cara, si cae se pierde la colonia)
+- v0.99.58: Barcos y Lagartija rehechos, máquinas de guerra redibujadas, dirigibles de guerra, vagones de tropas y hospital, apeaderos, bandidos y posada/lavadero
+- v0.99.57: Ferrocarril con locomotoras y vagones (peso/potencia), rework de dibujo de todos los transportes, racha sin contar saqueadores
+- v0.99.56: quitada la Partida nueva+; rampas compartidas con todos los jugadores
+- v0.99.55: Molino, Escuela, hitos de población con fiesta y regalo, rótulos al mejorar casas
+- v0.99.54: modelos de transporte con prestaciones (líneas, trenes, barcos) y 4 máquinas de guerra nuevas
+- v0.99.53: v0.99.53 — Casas de varias plantas (una familia por planta) y rampas talladas por el jugador en los acantilados.
+- v0.99.52: v0.99.52 — Resto de edificios rehechos (servicios, industria, bestias, maravillas) con cartel y skin por era; 17 edificios más mejoran con la era.
+- v0.99.51: v0.99.51 — Edificios militares rehechos con skin por era y cartel; trampa/cañón/tesla/academia mejoran con la era.
+- v0.99.50: v0.99.50 Kit de edificios por eras + 1.ª tanda rehecha.
+- v0.99.49: v0.99.49 Sin cofre diario, bestias en reposo y cámara alejada más ligera.
+- v0.99.48: v0.99.48 Rendimiento: economía a pasos de 0,2 s y confort sin bucles cuadrados.
+- v0.99.47: v0.99.47 Partida nueva+ en el mismo mundo.
+- v0.99.46: v0.99.46 Consejos contextuales tras el tutorial.
+- v0.99.45: v0.99.45 Caballo con 5 pelajes y bardas para monturas.
+- v0.99.44: v0.99.44 Llama de llamas (requisito de la Era del Éter).
+- v0.99.43: v0.99.43 Título animado y música por era.
+- v0.99.42: v0.99.42 Sprites de animales y enemigos renovados (oveja, cabra, gólems, lamesombras, rata, salamandra).
+- v0.99.41: v0.99.41 Final de partida: coronación, asedio final del Rey Saurio (3 fases) y pantalla de victoria.
+- v0.99.40: v0.99.40 Traiciones: nobles con lealtad, conjuras y rebeliones.
+- v0.99.39: v0.99.39 Preparativos de defensa: se compran en el castillo y se gastan en la siguiente horda.
+- v0.99.38: v0.99.38 ✓ Sprites de animales y enemigos + castillo que cambia en cada nivel
+- v0.99.37: v0.99.37 ✓ Medallas mientras se cumplen + modo reto fuera del PvP
+- v0.99.36: v0.99.36 ✓ Crónica del reino
+- v0.99.35: v0.99.35 ✓ Arreglo: lo nuevo desde v0.99.24 ya se guarda
+- v0.99.34: v0.99.34 ✓ Consejeros con personalidad
+- v0.99.33: v0.99.33 ✓ Crisis de temporada (hambrunas y plagas)
+- v0.99.32: v0.99.32 ✓ Elegir camino en cada era
+- v0.99.31: v0.99.31 ✓ Medallas de ciudad
+- v0.99.30: v0.99.30 ✓ Modo reto
+- v0.99.29: v0.99.29 ✓ Campañas con jefe final
+- v0.99.28: v0.99.28 ✓ Fortalezas de clanes
+- v0.99.27: v0.99.27 ✓ Guardianes legendarios + bestiario completo
+- v0.99.26: v0.99.26 ✓ Noches de luna roja
+- v0.99.25: v0.99.25 ✓ Edictos del Rey
+- v0.99.24: v0.99.24 ✓ Mazmorras con llave, puerta del jefe, cofres, trampas y jefes
+- v0.99.23: v0.99.23 ✓ Trabajadores encima de su puesto y minerales nuevos
+- v0.99.22: v0.99.22 ✓ Castillo que crece en cada nivel (5×4 → 11×8)
+- v0.99.21: v0.99.21 ✓ 25 tropas especializadas + 20 armas y armaduras del ejército
+- v0.99.20: v0.99.20 ✓ Bandera pintable, colores del Rey y pintura del ejército
+- v0.99.19: v0.99.19 ✓ Polillas de brasa, Bruma ciega y pócimas de los guardias
+- v0.99.18: v0.99.18 ✓ Grandes árboles (104 mejoras) + llaves del Poniente para las Tierras Reinadas
+- v0.99.17: v0.99.17 ✓ Islas fortaleza, cripta, piratas, salvajes y santuarios + corsarios en el mar bravo + saberes
+- v0.99.16: v0.99.16 ✓ Mar del Poniente: mapa al oeste con islas y mar bravo (barcos de vapor)
+- v0.99.15: v0.99.15 ✓ Materiales de las Tierras Reinadas + Ingenios del Confín + castillo 13-15 los pide
+- v0.99.14: v0.99.14 ✓ Ciudades enemigas (5 Reinos del Confín) y criaturas de las Tierras Reinadas
+- v0.99.13: Tierras Reinadas (mapa ×2 al este), 5 biomas nuevos, calzadas de latón, no se funda allí
+- v0.99.12: bestiario nocturno, impostores, guardia de la ciudad con elixir; plan de 100 horas
+- v0.99.11: farolas y estatuas por era; luz con efectos (delincuencia, ánimo, torres de noche)
+- v0.99.10: árbol de tecnologías dibujado + árbol de habilidades del Rey + avances que desbloquean edificios y tropas
+- v0.99.9: Menú de construir por apartados y subapartados, con buscador.
+- v0.99.8: Enemigos de asedio: escaladores, globos/aeronaves con tropas y voladores; murallas y fosos imprescindibles.
+- v0.99.7: Calles obligatorias unidas al castillo, edificios sólidos y trazado en línea con confirmación.
+- v0.99.6: Iconos propios pixel art en lugar de emojis (interfaz y mapa).
+- v0.99.5: Oficiales (sargento→mariscal y almirante) y 12 formaciones con menú ✓
+- v0.99.4: El pueblo (sin techo, manifestaciones, game over), caminos preferidos, mapa sin parpadeo, 100 enemigos de horda en 10 clanes ✓
+- v0.99.3: Peticiones del pueblo (vecino pide un edificio concreto con plazo y premio) ✓
+- v0.99.2: Vecinos con nombre, ficha al pasar el ratón y bocadillos con lo que piensan.
+- v0.99.1: Obras que se levantan desde el suelo, con polvo y martillazos.
+- v0.99: Ciudad viva: trabajo automático, recados con motivo, luces de noche, serenos y producción visible.
+- v0.98: Balance: la ciudad dice lo que le falta y la vista previa explica qué arregla cada edificio.
+- v0.97: Caza a espadazos con animales que se mueven y huyen de verdad; fieras que atacan.
+- v0.96: Ajustes para desactivar los efectos visuales uno a uno.
+- v0.95: Enganche: cofre diario con racha, encargos del día y cofres de botín.
+- v0.94: Jugo: efectos de impacto, partículas, textos flotantes y racha de combate.
+- v0.93: RECETARIO DEL REINO. En la mochila hay 30 recetas nuevas que se preparan una sola vez y dan una mejora para siempre: más vida o ataque para el Rey, más comida, madera o piedra, u obras más rápidas. Cada una pide plantas concretas (cada planta que recoges deja una muestra), un ingrediente de animal (miel, leche, carne, plumas…) y oro. Entre todas piden las 107 plantas del juego, las de temporada incluidas.
+- v0.92: LOS MINERALES Y LOS ANIMALES SIRVEN PARA AVANZAR. Cada mejora del castillo pide ahora una ofrenda de minerales concretos: entre todas piden los 100 minerales, de los comunes (nivel 2) a los de las cuevas (nivel 15). Y la armería del Rey (Y) tiene 36 piezas nuevas (armas, armaduras y amuletos), cada una hecha con trofeos de animales concretos: entre todas piden los 202 animales. Cazar un animal deja su trofeo; los que no se cazan basta con avistarlos y los de granja, tenerlos en tus granjas. Lo forjado se guarda y te lo puedes volver a poner gratis.
+- v0.91: VECINOS MÁS LISTOS. He comprobado en el navegador que los transportistas llevan la producción al almacén, que los vecinos trabajan, van a la plaza en su rato de ocio y vuelven a casa a dormir, y que rodean los acantilados por las rampas. Mejora: ahora cada vecino prefiere vivir en una casa de su mismo nivel del terreno, para no dar un rodeo enorme cada día.
+- v0.90: COLONIAS HERMANAS. Si dos colonias mineras están a menos de 120 casillas, se hacen hermanas: un carro va y viene entre ellas y, a la que le falta comida o madera, se la lleva la que tiene de sobra (sin bajar de lo que ella misma necesita). Así una colonia con granjas puede mantener a otra que solo tiene minas.
+- v0.89: BANDIDOS CONTRA LAS COLONIAS. Cada pocos minutos una banda de bandidos ataca cada colonia minera; cuanto más rico es su almacén, más vienen. 45 segundos antes se ven acercarse y te avisa. Si los soldados de la guarnición más las torres (3 cada una) bastan, los echan; si no, se llevan el 40 % del almacén y cae un soldado. El panel de la colonia dice cuántos vendrían y tu defensa.
+- v0.88: MARAVILLAS DEL MUNDO. En cada gran región del mapa hay un solar de maravilla: Gran Biblioteca (investigación +15 %), Jardines Colgantes (+10 % de comida), Gran Forja (+6 % de ataque), Puerta del Dragón (+60 de defensa) o Torre de los Vientos (mercado +5 %). Lleva al Rey allí y pulsa E para aportar oro, piedra y hierro: la obra sube con andamios. El primer bando (alianza) que llega a 400 puntos la termina y todos sus miembros reciben el bono para siempre.
+- v0.87: ZONAS EN DISPUTA. El mundo se divide en comarcas (cada una con 16 celdas de paso). El bando (tu alianza) que tenga más pasos en una comarca, con al menos 2, la controla: todos sus pasos de allí dan ×1.5 de oro. Si dos bandos empatan, la comarca está en disputa. Se ve en el minimapa (verde: tuya, rojo: de otro, amarillo: en disputa) y bajo cada fortaleza.
+- v0.86: GREMIOS Y CAPITAL DE ALIANZA. El líder elige el gremio de su alianza y todos los miembros reciben su bono: mercaderes (+10 % al vender), constructores (obras +15 %), herreros (+8 % de ataque), granjeros (+12 % de comida) o exploradores (Rey +10 % más rápido). También elige la ciudad de un miembro como capital: tiene +12 de defensa por miembro (hasta +150) y se ve en el mapa con su rótulo.
+- v0.85: INCURSIÓN (PvP). Junto a «Asaltar», un golpe rápido a las afueras de otro reino: basta un puñado de soldados (fuerza 5), solo pelea contra la mitad de sus defensas, se lleva poco (4-8 % de cada recurso), no le da al otro las 2 h de tregua y se puede repetir cada 3 min. Lo resuelve el servidor y le llega un informe al otro.
+- v0.84: RED: INTERÉS POR ZONA Y ESCALADO. El anfitrión manda a cada rey al momento solo los reyes cercanos (250 casillas) y los lejanos cada 2 s: mucho menos tráfico. Si la sala del mundo está llena (4 reyes), en vez de quedarte sin conexión entras en la sala 2, 3… (hasta 8 salas: 32 reyes en tiempo real). Phaser/PixiJS: decidido seguir con canvas propio.
+- v0.83: DIPLOMACIA EN PERSONA. Si el Rey va a la capital de un imperio, negocia en persona: los tratos cuestan un 40 % menos, se repiten antes, piden 15 puntos menos de confianza y los regalos cuentan el doble. Al llegar hay una visita de Estado que mejora la relación (una vez cada media hora; los imperios hostiles no te reciben).
+- v0.82: REY EN TERCERA PERSONA. Con Mayús+V (o en Opciones) el modo Rey inclina la cámara detrás del Rey: el suelo se ve en perspectiva (lejos pequeño, cerca grande), con cielo y bruma en el horizonte, y la cámara mira por delante del Rey. El ratón sigue funcionando sobre el suelo inclinado.
+- v0.81: RAMAS ARCANO Y AVIACIÓN del árbol tecnológico. Arcano: Runas de escamas (los muros se reparan antes y el triple de rápido), Alquimia (+15 % cobre, latón y acero), Sabiduría del éter (+30 % de velocidad de investigación). Aviación: Globos de observación (+25 % de ataque de tus voladores), Aeródromos (se entrenan un 50 % antes), Escuadrillas de latón (−30 % de daño recibido).
+- v0.80: EXPEDICIONES MINERAS CON TROPAS. En el cuartel eliges escolta y mineros y los mandas a un yacimiento descubierto (sin colonia). Marchan, pican 90 s (hasta 30 de mineral por minero) y vuelven. Peligro según lo raro del mineral y la distancia: si supera la fuerza de la escolta, las emboscadas causan bajas y se pierde media carga; sin escolta los mineros huyen. Hasta 3 a la vez.
+- v0.79: DIRIGIBLES DE CARGA. Nueva investigación de Navegación (era 4, después de la Brújula). Las caravanas vuelan el doble de rápido y los convoyes de las colonias pasan a ser dirigibles de vapor (de éter en la última era): en línea recta, el doble de rápido, un 50 % más de carga y los bandidos no los alcanzan; cada viaje quema 2 de carbón (sin carbón vuelve el convoy por tierra).
+- v0.78: COLONIA MINERA = MINICIUDAD. Cada colonia tiene sus colonos (se mandan desde la capital; caben 4 + lo que den sus casas), su guarnición de soldados y su almacén. Sus edificios trabajan con sus colonos y guardan allí. Un convoy por era (carro de lagartos, carromato de caballos, tractor de vapor, tren minero de vapor, tren de latón y éter) va y viene: le deja a la colonia la comida y la madera justas hasta el siguiente viaje (con margen) y trae a la capital todo lo que sobra, primero lo más valioso. Con camino hasta el castillo va más rápido. Sin 3 soldados de escolta, los bandidos pueden robar media carga. Si se acaba la comida, los colonos vuelven a la capital.
+- v0.77: DISTRITOS (Cities Skylines). Opción 🗺 Distritos: se pintan barrios (hasta 6, con nombre y color; el nombre se ve en el mapa) y cada uno lleva hasta 2 normas: Gremio de artesanos (+15 % producción, +30 % desgaste), Barrio tranquilo (casas +1 categoría, +2 ánimo, −10 % producción), Impuesto de barrio (+15 % impuestos, −3 ánimo), Calles peatonales (mitad de la gente a pie: menos tráfico, −5 %), Brigada de mantenimiento (−40 % desgaste, −5 %).
+- v0.76: VARIAS LÍNEAS de transporte (hasta 6, cada una con su color en letreros, banderines y recorrido). Con la herramienta de paradas: botones de línea y «＋ Nueva línea». Una línea funciona si para cerca del castillo o comparte parada (a 1 casilla) con otra que funcione: transbordo. Una parada compartida no se paga dos veces.
+- v0.75: transportes A ESCALA (petición del usuario): vehículos ×1,75 (caballos y lagartos como los del mapa, diligencia ≈ ancho de una casa, tranvía algo más) y postes de parada ×1,25.
+- v0.74: TRANSPORTE PÚBLICO (Cities Skylines, tematizado). Opción 🚏 Parada: paradas sobre los caminos que forman una línea circular; un vehículo por cada 2 paradas: carreta de lagarto, diligencia de caballos, ómnibus de vapor, tranvía de vapor, tranvía de latón (más plazas y más rápidos con la era). Si hay una parada junto al castillo, los vecinos que trabajan o viven cerca de una parada la usan: no llenan los caminos y su edificio rinde como bien conectado.
+- v0.73: CARRETERAS (Cities Skylines). Opción 🛣 Calzada en la herramienta: camino ancho con 2,5× de capacidad y más rápido (las rutas lo prefieren). Las rutas largas (más de 15 pasos) rinden menos (hasta −25 %). Con la herramienta abierta, vista de tráfico (verde/amarillo/rojo) y resumen: tramos atascados, edificios frenados y aislados, rendimiento medio.
+- v0.71: CASAS QUE MEJORAN SOLAS (Kingdoms Reborn). Cada casa mira si tiene cerca comida (despensa/mercado), agua (fuente/baños), templo y ocio (taberna/plaza/teatro/parque) y sube o baja de categoría poco a poco: Choza, Casa humilde, Casa, Casa acomodada (valla con flores), Mansión (banderín). Más vecinos e impuestos. Burbuja sobre la casa con lo que le falta; detalle en su panel.
+- v0.70: PRIORIDAD DE OBRAS (Going Medieval). En el panel de cada obra (y la del castillo): ⏸ En pausa, Baja, Normal, Alta. Los obreros eligen primero por prioridad y luego por cercanía; a las pausadas no van.
+- v0.69: TORREONES. Cuarta opción de la herramienta (🏰): un tramo alto que dispara como una torre de vigía de su era con +3 de alcance; cuesta como 6 tramos y aguanta el doble.
+- v0.68: MUROS A TRAMOS (Going Medieval). En la herramienta de caminos: Camino / Muro / Puerta. Nadie cruza un muro; tus vecinos pasan por las puertas y el enemigo no: rodea buscando un hueco o golpea el muro hasta romperlo. Se reparan solos si nadie les pega. Cada era: empalizada, piedra, contrafuertes, ladrillo y hierro, latón de vapor (y aguantan más).
+- v0.65: CAÑONES. Gargantas secas entre paredes altas, con rocas en el fondo: las minas y canteras construidas dentro rinden un 25 % más.
 
-
-=====================================================================
-  PREGUNTAS PENDIENTES (contéstalas cuando puedas)
-=====================================================================
-  1. COMBATE: ¿lo dejamos automático (las tropas siguen al Rey o
-     defienden) o añadimos órdenes tácticas (seleccionar tropas con el
-     ratón y mandarlas a un sitio)?
-  2. RELEVO DEL ANFITRIÓN: ahora lo sustituye el que más tiempo lleva
-     conectado (no el de mejor conexión). ¿Te vale así?
-  3. VERSIÓN 1.0: ¿la damos por final o la pruebas antes?
-  4. ANTI-TRAMPAS: ¿mover la economía al servidor (mucho trabajo) o
-     con 4 amigos no hace falta?
-  5. JEFES DE MUNDO: ¿compartir su vida por la red para ir juntos?
-
-
-=====================================================================
-  HECHO (todo publicado)
-=====================================================================
-  v0.1   Mapa mundial, zoom por niveles, Rey caminando
-  v0.2   Ciudad: recursos, 9 edificios, población, mercado
-  v0.3   Ejército, campamentos saurios, hordas, torres
-  v0.4   Pantalla de inicio, opciones, guía de primeros pasos,
-         sonido y música CC0, agua y humo animados, ritmo revisado
-  v0.5   Bestiario: nidos por bioma, capturar bestias, huevos,
-         Criadero, Incubadora, monturas del Rey, tropas de bestia
-  v0.6   Cuentas y partida en la nube (encendido en la v0.17)
-  v0.7   MAPA NUEVO procedural, 25 veces más grande, con alturas
-  v0.8   Interfaz nueva, más clara (recursos arriba, barra de
-         acciones abajo, ayuda, menú de construir por grupos)
-  v0.9   Tiempo real P2P: hasta 4 reyes, anfitrión con relevo
-  v0.10  PvP + diplomacia: alianzas, guerra, paz, regalos, chat,
-         asaltos a ciudades de reyes conectados (solo se pierden
-         recursos), protección de novato y espera entre asaltos
-  v0.11  Eras 1-5 (Tribal, Hierro, Vapor, Industrial, Éter) en la
-         Biblioteca. Herrería, forja de vapor, cañón de vapor,
-         fábrica, banco, hangar, Gran Reloj. Espadachín, ballestero,
-         mosquetero, autómata, fusilero, tanque, dirigible, dragón
-         mecánico. Hordas más duras por era. Las tropas rodean
-         acantilados.
-  v0.12  Relieve orgánico con rampas, ríos que bajan por los
-         desniveles, lagos, islas, suelos de un color por bioma,
-         filtro de nombres obscenos
-  v0.13  Espada del Rey (Espacio/J) y talar árboles
-  v0.14  Caminos con bonos y atascos, ciudadanos visibles,
-         valoración del sitio al fundar
-  v0.15  Todo se va desbloqueando poco a poco
-  v0.16  Administrador con trucos (F9), resetear el mapa, cuenta
-         obligatoria
-  v0.17  NUBE ENCENDIDA: proyecto propio de Supabase
-         "EraDeLasGuerras". Cuenta con correo obligatoria (sin
-         enlace de confirmación), partida y ciudades en la nube,
-         tu cuenta andreuplca@gmail.com con trucos y "Resetear el
-         mapa" para todos (contraseña en apuntes/ADMIN.md)
-  v0.18  Trucos: "EMPEZAR DE CERO" (eliges otra vez dónde va el
-         castillo). Mapa: los ríos nacen en montañas o lagos, nunca
-         suben (excavan su valle) y siempre acaban en el mar; menos
-         lagos y separados; nieve solo en los polos y en lo más
-         alto. Modo Rey tipo JRPG: clic izquierdo = espada hacia el
-         ratón, clic derecho / X = hacha para talar; la vista solo
-         cambia con la V. Habitantes con el mismo estilo que el Rey.
-         Rampas mucho más visibles.
-
-  v0.19  PvP COMPLETO: asaltar reinos aunque su rey NO esté
-         conectado (Reinos → "Todos los reinos": lleva tu ejército a
-         su territorio; lo resuelve el servidor con su defensa), 2 h
-         de tregua tras un saqueo, no se puede asaltar a quien tenga
-         menos de la mitad de tus puntos, BUZÓN con informes de
-         batalla y mensajes entre reyes, CLASIFICACIÓN por puntos.
-
-  v0.20  TRATADOS y CARAVANAS: no agresión (no os podéis asaltar)
-         y tributos por horas entre reyes (pestaña "Tratados");
-         caravanas de comercio que viajan por el mapa hasta otra
-         ciudad y que cualquier otro rey puede asaltar con E por el
-         camino (se lleva la mitad).
-
-  v0.20b ALIANZAS con rangos (líder, oficiales, miembros), invitaciones
-         y chat de alianza (Reinos → pestaña "Alianza"). Los de la
-         misma alianza no se pueden asaltar.
-
-  v0.20c PASOS ESTRATÉGICOS: fortalezas en los desfiladeros (rampas
-         entre terrazas). Vence a su guarnición y el paso es tuyo:
-         cobras 25 de oro de peaje a quien lo cruce + 6 oro/min.
-         Para quitárselo a otro rey: E junto a la fortaleza (asedio).
-         EMBAJADA: más tratados a la vez y ves la defensa exacta de
-         los demás reinos.
-
-  v0.21  TECNOLOGÍA: árbol de 15 avances en la Biblioteca (Militar,
-         Economía, Ingeniería, Bestias, Navegación). Fundición
-         (+hierro), Academia de oficiales (+ataque), Muralla con
-         4 puertas alrededor del territorio (+defensa, las hordas
-         saquean la mitad) y el Ariete (triple al asaltar).
-
-  v0.22  EL MAR: Puerto (investiga Astilleros). Camina hacia el agua
-         y embarcas: las tropas cercanas suben contigo y bajan al
-         pisar tierra. Tu barco dispara solo. Piratas saurios en
-         alta mar (botín). Tesoros en las playas de las islas
-         (vuelven a los 30 min). Comercio marítimo +12 oro/min.
-
-  v0.23  ERA DEL VAPOR: carbón, cobre y latón (se ven desde la era 3).
-         Forjas y fábricas queman carbón (sin él, se paran). Minas de
-         carbón y cobre, Latonería, Taller mecánico (catapultas y
-         filtros), Torre tesla (rayo a 3 enemigos). Contaminación y
-         felicidad (menos impuestos si la gente está triste).
-         Granaderos, anquilosaurios acorazados, catapultas de vapor,
-         barco de rueda. Las casas viejas se llenan de tuberías.
-
-  v0.24  ERA INDUSTRIAL: Estación de tren (viaja con el Rey y sus
-         tropas a cualquier reino, vuelve con E en el apeadero; vías
-         en el mapa; tren blindado al nivel 2; +15 oro/min).
-         Puentes y túneles con la herramienta de caminos (K) sobre
-         agua o acantilados. Artillería, mechas de vapor, jinetes de
-         wyvern (vuelan). Tu barco pasa a ser un acorazado.
-
-  v0.25  ERA DEL ÉTER: recurso éter (Pozo de éter junto a volcanes,
-         cumbres o hielo). Garaje de blindados (coches blindados).
-         Ornitópteros y fortalezas voladoras en el hangar. Submarinos
-         en el puerto: acompañan a tu barco y lanzan torpedos.
-         Santuarios de éter en glaciares y arrecifes: solo se
-         recogen volando (E con voladores cerca). Se ven en el minimapa.
-
-  v0.26  MUNDO VIVO: día y noche (un día = 24 min), estaciones (cada
-         2 h; cambian las cosechas), lluvia, nieve, niebla y tormentas
-         por zonas (frenan al Rey). Se puede quitar en Opciones.
-         Maravillas: Fósil Sagrado, Coloso de Latón y Faro de Éter.
-         Los árboles talados se ven igual para todos los conectados.
-  v0.26b JEFES Y LEYENDAS: Dragón ancestral (volcanes y cumbres),
-         Kraken y Leviatán (alta mar, ve en barco). Ruinas antiguas con
-         guardianes: reliquias (bonos para siempre) y planos de inventos.
-         Cada estación trae una invasión; en primavera y otoño migran
-         las bestias (nidos con más ejemplares). Reliquias en la Biblioteca.
-
-  v0.27  EL REY: menú «Mi Rey» (tecla Y). Experiencia al vencer
-         enemigos, 20 niveles con títulos (Caudillo … Leyenda viva),
-         equipo comprable, capa/corona/estandarte a tu gusto, héroes
-         que le acompañan (General +15 % ataque, Domadora bestias
-         +25 %, Inventor +12 % producción), grito de guerra (T) y
-         linaje: si el Rey cae, reina su heredero (Aldric II…).
-
-  v0.28  TEMPORADAS: cada 14 días una temporada nueva; puntos por
-         enemigos, hordas, campamentos, capturas, tesoros, ruinas,
-         pasos, jefes y logros. Clasificación de reyes y de alianzas
-         en Reinos → Temporada. 20 logros con premio y estadísticas
-         del reino en «Mi Rey». Música nueva (mercado, exploración,
-         cosecha y olas del mar) según dónde esté tu Rey.
-
-  v1.0 candidata: tutorial ampliado a 15 objetivos, botón de acción
-         para móvil (asediar, volver en tren, cristales…), botón 📣
-         del grito, «Créditos» en la pantalla de inicio. Todas las
-         fases del bloc están hechas.
-
-  NOTA: como la v0.18 fue lo de arriba, las fases de abajo se han
-  corrido un número (PvP completo = v0.19, etc.).
-
-
-=====================================================================
-  FASE 19 · v0.20 — DIPLOMACIA Y COMERCIO
-=====================================================================
----------------------------------------------------------------------
-Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
-primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
-
-Fase 19 (v0.20) — lo que falta de la diplomacia (sin facciones):
-- (HECHO: v0.20 tratados y caravanas · v0.20b alianzas con rangos y chat · v0.20c Embajada y pasos con fortalezas, peaje y asedio. FASE COMPLETA.)
-- Alianzas con rangos y chat de alianza (el general ya existe).
-- Embajadas.
-- Pasos estratégicos del mapa procedural (estrechos y desfiladeros):
-  fortalezas de paso y peajes para quien los controle.
-Al terminar: pruebas, publica y actualiza apuntes, mapa mental y el
-bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
----------------------------------------------------------------------
-
-
-=====================================================================
-  FASE 20 · v0.21 — ÁRBOL TECNOLÓGICO Y ERA DEL HIERRO COMPLETA
-=====================================================================
----------------------------------------------------------------------
-Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
-primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
-
-Fase 20 (v0.21) — tecnología:
-- (HECHO en v0.21: árbol de 15 avances en la Biblioteca, Fundición,
-  Academia de oficiales, Muralla con puertas, Ariete. FASE COMPLETA,
-  salvo las órdenes tácticas, que esperan tu respuesta a la pregunta 1.)
-- Árbol tecnológico (Biblioteca/Universidad) con ramas Militar,
-  Economía, Ingeniería, Bestias y Navegación.
-- Edificios: fundición, academia de oficiales, murallas y puertas.
-- Tropa nueva: arietes.
-- Órdenes tácticas y formaciones, si he dicho que sí (pregunta 2).
-Al terminar: pruebas, publica y actualiza apuntes, mapa mental y el
-bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
----------------------------------------------------------------------
-
-
-=====================================================================
-  FASE 21 · v0.22 — MAR: BARCOS, PUERTOS E ISLAS
-=====================================================================
----------------------------------------------------------------------
-Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
-primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
-
-Fase 21 (v0.22) — el mar:
-- (HECHO en v0.22: Puerto en la orilla, barco del Rey que lleva a las
-  tropas a bordo por mares, lagos y ríos, cañones del barco, piratas
-  saurios en alta mar, tesoros en las playas de las islas y +12 de oro
-  por minuto de comercio marítimo. FASE COMPLETA.)
-- Astillero y puerto comercial (solo en costa).
-- Barcos: balsas, galeras; transporte de tropas entre continentes e
-  islas.
-- Navegar por mares, estrechos y ríos anchos.
-- Comercio marítimo y combate naval sencillo.
-- Islas con recursos especiales.
-Al terminar: pruebas, publica y actualiza apuntes, mapa mental y el
-bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
----------------------------------------------------------------------
-
-
-=====================================================================
-  FASE 22 · v0.23 — ERA DEL VAPOR COMPLETA
-=====================================================================
----------------------------------------------------------------------
-Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
-primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
-
-Fase 22 (v0.23) — lo que falta del steampunk:
-- (HECHO en v0.23: carbón, cobre y latón; el vapor = carbón que queman
-  forjas y fábricas; minas de carbón y cobre, Latonería, Taller
-  mecánico, Torre tesla; contaminación y felicidad; granaderos,
-  anquilosaurios acorazados, catapultas de vapor, barco de rueda; los
-  edificios antiguos se modernizan al subir de era. FASE COMPLETA.)
-- Recursos nuevos: carbón, cobre, latón, vapor.
-- Edificios: mina de carbón, fábrica de engranajes, taller mecánico;
-  contaminación que afecta a la felicidad.
-- Tropas: granaderos, anquilosaurios acorazados, catapultas de vapor,
-  barcos de rueda.
-- Defensa: torres tesla.
-- Los edificios antiguos cambian de aspecto al subir de era.
-Al terminar: pruebas, publica y actualiza apuntes, mapa mental y el
-bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
----------------------------------------------------------------------
-
-
-=====================================================================
-  FASE 23 · v0.24 — ERA INDUSTRIAL COMPLETA
-=====================================================================
----------------------------------------------------------------------
-Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
-primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
-
-Fase 23 (v0.24) — lo que falta de la era industrial:
-- (HECHO en v0.24: Estación de tren con viajes a otros reinos y vuelta
-  desde el apeadero, vías dibujadas, tren blindado de guardia, puentes
-  y túneles con la herramienta de caminos, artillería, mechas, jinetes
-  de wyvern y acorazado. FASE COMPLETA.)
-- Ferrocarril: estaciones y vías entre ciudades (transporte rápido de
-  tropas y mercancías); trenes blindados.
-- Tropas: artillería, mechas, jinetes de wyvern (primeras tropas
-  aéreas de bestia).
-- Acorazados en el mar.
-- Puentes y túneles construibles.
-Al terminar: pruebas, publica y actualiza apuntes, mapa mental y el
-bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
----------------------------------------------------------------------
-
-
-=====================================================================
-  FASE 24 · v0.25 — ERA DEL ÉTER COMPLETA
-=====================================================================
----------------------------------------------------------------------
-Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
-primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
-
-Fase 24 (v0.25) — lo que falta del éter:
-- (HECHO en v0.25: recurso éter, Pozo de éter, Garaje de blindados,
-  ornitópteros, coches blindados, submarinos (van con tu barco),
-  fortalezas voladoras y santuarios de éter en glaciares y arrecifes
-  a los que solo se llega volando. FASE COMPLETA.)
-- Recurso éter y cristales arcanos (pozo de éter).
-- Garaje de blindados.
-- Unidades: ornitópteros, coches blindados, submarinos, fortalezas
-  voladoras.
-- Zonas del mapa a las que solo se llega volando (valles rodeados de
-  cumbres, islas tras arrecifes) con recompensas únicas.
-Al terminar: pruebas, publica y actualiza apuntes, mapa mental y el
-bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
----------------------------------------------------------------------
-
-
-=====================================================================
-  FASE 25 · v0.26 — MUNDO VIVO
-=====================================================================
----------------------------------------------------------------------
-Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
-primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
-
-Fase 25 (v0.26) — mundo vivo:
-- (HECHO en v0.26 y v0.26b: día y noche, estaciones, lluvia/nieve/
-  niebla/tormenta, Fósil Sagrado, Coloso de Latón, Faro de Éter, talas
-  compartidas, Dragón ancestral, Kraken y Leviatán, ruinas con
-  reliquias y planos, invasiones y migraciones de temporada. FASE
-  COMPLETA. Los jefes no comparten vida entre jugadores: cada uno
-  pelea su copia; cooperar = ir juntos.)
-- Ciclo día/noche, clima y estaciones (afectan a la producción y al
-  movimiento).
-- Jefes de mundo (dragones ancestrales, kraken, leviatán) que
-  requieren cooperar.
-- Mazmorras y ruinas antiguas con reliquias y planos de inventos.
-- Migraciones de bestias e invasiones de temporada.
-- Maravillas que faltan: Coloso de Latón, Fósil Sagrado, Faro de Éter
-  (el Gran Reloj ya está).
-- Árboles talados compartidos por la red.
-Al terminar: pruebas, publica y actualiza apuntes, mapa mental y el
-bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
----------------------------------------------------------------------
-
-
-=====================================================================
-  FASE 26 · v0.27 — EL REY Y LOS HÉROES
-=====================================================================
----------------------------------------------------------------------
-Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
-primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
-
-Fase 26 (v0.27) — el Rey (la espada y las monturas ya están):
-- (HECHO en v0.27: menú «Mi Rey» (Y) con nivel y títulos por
-  experiencia, equipo (arma, armadura, amuleto), capa, corona y
-  estandarte, tres héroes (General, Domadora, Inventor), grito de
-  guerra (T) y linaje con heredero. FASE COMPLETA.)
-- Personalización: aspecto, corona, capa, estandarte.
-- Equipo y habilidades del Rey; nivel y títulos.
-- Héroes: generales, domadores legendarios, inventores, con
-  habilidades propias que mejoran al ejército.
-- Linaje: herencia del reino.
-Al terminar: pruebas, publica y actualiza apuntes, mapa mental y el
-bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
----------------------------------------------------------------------
-
-
-=====================================================================
-  FASE 27 · v0.28 — TEMPORADAS, LOGROS Y RANKINGS
-=====================================================================
----------------------------------------------------------------------
-Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
-primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
-
-Fase 27 (v0.28) — larga duración:
-- (HECHO en v0.28: 20 logros con premio, estadísticas del reino (en
-  «Mi Rey»), temporadas de 14 días con clasificación de reyes y de
-  alianzas (Reinos → Temporada) y música CC0 según dónde estás:
-  ciudad, campo, cosecha y mar. FASE COMPLETA.)
-- Logros con recompensas.
-- Temporadas con objetivos y clasificación por alianzas y jugadores.
-- Estadísticas del reino.
-- Más música CC0 por bioma y por era.
-Al terminar: pruebas, publica y actualiza apuntes, mapa mental y el
-bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
----------------------------------------------------------------------
-
-
-=====================================================================
-  FASE 28 · v1.0 — LANZAMIENTO
-=====================================================================
----------------------------------------------------------------------
-Continúa Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras). Lee
-primero apuntes/LEEME_PRIMERO.md y apuntes/PREGUNTAS.md.
-
-Fase 28 (v1.0) — versión de lanzamiento:
-- (HECHO en la v1.0 candidata: tutorial completo (15 objetivos),
-  botón de acción para móvil con todas las acciones nuevas, botón
-  táctil del grito, pantalla de créditos, medida de rendimiento
-  (60 fps en todas las vistas). PENDIENTE de tus respuestas: dar la
-  1.0 por final, anti-trampas en el servidor, jefes compartidos.)
-- Revisión completa de rendimiento (mapa inmenso, muchas unidades,
-  móviles de gama baja).
-- Móvil y tablet cómodos (controles táctiles, tamaños de botón).
-- Anti-trampas: el anfitrión valida todo lo importante.
-- Equilibrio general de todas las eras jugando de verdad (economía
-  con caminos y desbloqueos, hordas por era, capturas sin trucos).
-- Repaso de textos, tutorial completo y pantalla de créditos (con los
-  autores del sonido CC0).
-Al terminar: pruebas, publica y actualiza apuntes, mapa mental y el
-bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
----------------------------------------------------------------------
-
-
-=====================================================================
-  PROMPTS DE APOYO (úsalos cuando quieras, entre fases)
-=====================================================================
-
---- Hacer todas las fases que faltan, solo ---------------------------
-Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras), lee
-apuntes/LEEME_PRIMERO.md. Haz tú solo, en orden, todas las fases que
-faltan del bloc de notas Desktop\Era_de_las_Guerras_Fases_y_Prompts.txt.
-Publica cada versión, apunta las dudas en apuntes/PREGUNTAS.md y
-actualiza el bloc de notas al acabar cada fase.
--------------------------------------------------------------------
-
---- Arreglar un fallo ---------------------------------------------
-Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras), lee
-apuntes/LEEME_PRIMERO.md. He encontrado este fallo: [describe qué
-hiciste, qué pasó y qué esperabas]. Arréglalo, añade una prueba para
-que no vuelva y publica.
--------------------------------------------------------------------
-
---- Ajustar el ritmo / equilibrio -----------------------------------
-Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras), lee
-apuntes/LEEME_PRIMERO.md. Al jugar noto que: [p. ej. las hordas llegan
-muy pronto / la madera sube muy lento / los jinetes son demasiado
-fuertes]. Ajusta los números, explícame qué cambias y publica.
--------------------------------------------------------------------
-
---- Cambiar el aspecto -----------------------------------------------
-Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras), lee
-apuntes/LEEME_PRIMERO.md. Quiero cambiar cómo se ve [edificio / tropa
-/ terreno / interfaz]: [cómo lo quieres]. Mantén el pixel art y
-publica.
--------------------------------------------------------------------
-
---- Cambiar el mapa ------------------------------------------------
-Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras), lee
-apuntes/LEEME_PRIMERO.md. En el mapa procedural (src/mundo/mundo.ts)
-quiero: [p. ej. más islas / ríos más anchos / montañas más altas].
-Comprueba con las capturas del mapa que sigue bien y publica.
--------------------------------------------------------------------
-
---- Idea nueva ---------------------------------------------------
-Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras), lee
-apuntes/LEEME_PRIMERO.md. Tengo esta idea: [tu idea]. Dime en qué fase
-encaja mejor, añádela al mapa mental y al bloc de notas y, si es
-pequeña, hazla ya y publica.
--------------------------------------------------------------------
-
---- Ver cómo va el proyecto --------------------------------------
-Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras), lee
-apuntes/LEEME_PRIMERO.md y dime en qué versión estamos, qué falta de
-la fase actual y qué fallos o pendientes conoces.
--------------------------------------------------------------------
-
---- v1.7–v1.9.7 (añadido desde la nube) ---------------------------
-HECHO: Libro del mundo (v1.7), castillo de 15 niveles y rangos del Rey (v1.8),
-estaciones que cambian el paisaje + 50 setas + eventos (v1.9), arranque rápido
-con caché (v1.9.1), zoom hasta el Rey (v1.9.2), pantalla despejada con menús en
-los laterales (v1.9.3), tipografía y escalas reales (v1.9.4–5), arboledas
-equilibradas (v1.9.6), 50 tipos de árboles por bioma y detectives (v1.9.7).
-IDEAS ANOTADAS (mapa mental): plaza mayor (1 edificio), puentes habitados,
-ciudad vertical en acantilados, trabajo infantil + niños y escuelas, bandas y
-mafias (pobreza + poca policía), clima marcado por bioma, volcanes activos con
-aviso, migraciones de bestias, autómatas de vapor y OPTIMIZACIÓN (monitor de
-recursos, cálculo en segundo plano, ciudad en modo ahorro si el Rey explora).
--------------------------------------------------------------------
+## PROMPTS DE APOYO (cópialos en una conversación nueva)
+Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), lee apuntes/LEEME_PRIMERO.md.»
+- Seguir solo: «Sigue con el mapa mental: haz lo pendiente en orden, publica cada versión y apunta dudas en PREGUNTAS.md.»
+- Fallo: «He encontrado este fallo: [qué hiciste, qué pasó, qué esperabas]. Arréglalo, añade una prueba y publica.»
+- Equilibrio: «Al jugar noto que [p. ej. la madera sube muy lento]. Ajusta los números, explícame qué cambias y publica.»
+- Aspecto: «Quiero cambiar cómo se ve [edificio/tropa/terreno/interfaz]: [cómo]. Mantén el pixel art y publica.»
+- Mapa: «En el mapa procedural quiero [más islas / ríos más anchos…]. Amplíalo sin rehacerlo y publica.»
+- Idea: «Tengo esta idea: [idea]. Añádela al mapa mental y, si es pequeña, hazla ya y publica.»
+- Estado: «Dime en qué versión estamos, qué falta y qué fallos o pendientes conoces.»
+- v0.99.83 Detectives ✓ (casos, pistas, comisaría). Ideas nuevas anotadas en el mapa mental.

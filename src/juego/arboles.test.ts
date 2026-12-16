@@ -1,47 +1,42 @@
 import { describe, it, expect } from 'vitest';
-import * as M from '../mundo/mundo';
-import { ARBOLES, IDS_ARBOLES, candidatas, especieEn } from './arboles';
+import * as GA from './arboles';
 
-describe('50 árboles por bioma (v1.9.7)', () => {
-  it('hay 50 especies: 35 reales y 15 de fantasía, con nombres distintos', () => {
-    expect(IDS_ARBOLES).toHaveLength(50);
-    expect(IDS_ARBOLES.filter((i) => ARBOLES[i].fantasia)).toHaveLength(15);
-    expect(new Set(IDS_ARBOLES.map((i) => ARBOLES[i].nombre)).size).toBe(50);
+describe('Grandes árboles (v0.99.18)', () => {
+  it('son enormes: cinco árboles, más de 80 nodos, ids únicos', () => {
+    expect(GA.ARBOLES.length).toBe(5);
+    expect(GA.NODOS.length).toBeGreaterThan(80);
+    expect(new Set(GA.NODOS.map((n) => n.id)).size).toBe(GA.NODOS.length);
+    for (const a of GA.ARBOLES) expect(GA.NODOS.filter((n) => n.arbol === a.id).length).toBeGreaterThan(10);
   });
-  it('todo bioma con árboles tiene especies a cualquier altura', () => {
-    for (const t of Object.keys(M.FRAC_ARBOL).map(Number))
-      for (let n = 0; n <= 6; n++) expect(candidatas(t, n).length, `bioma ${t} nivel ${n}`).toBeGreaterThan(0);
+  it('se aprende de abajo arriba y gasta renombre, saberes y materiales', () => {
+    const e: GA.ConArboles = {};
+    const n0 = GA.NODOS.find((n) => n.arbol === 'rey' && n.fila === 0)!, n1 = GA.NODOS.find((n) => n.arbol === 'rey' && n.rama === n0.rama && n.fila === 1)!;
+    expect(GA.motivoNo(e, n1.id, 99)).toContain('Antes');
+    expect(GA.aprender(e, n0.id, 0)).toBe(false);
+    expect(GA.aprender(e, n0.id, 5)).toBe(true);
+    expect(GA.ef(e, 'rey_ataque')).toBeGreaterThan(0);
+    const m: GA.ConArboles = { saberes: { arcano: 10, antiguo: 4 } };
+    expect(GA.aprender(m, 'po_velo', 99)).toBe(true);
+    expect(GA.aprender(m, 'po_mascara', 99)).toBe(true);
+    expect(m.saberes!.arcano).toBe(2);
   });
-  it('cada especie crece en algún sitio y los datos son sensatos', () => {
-    for (const id of IDS_ARBOLES) {
-      const d = ARBOLES[id];
-      expect(d.biomas.length, id).toBeGreaterThan(0);
-      expect(d.nivel[0], id).toBeLessThanOrEqual(d.nivel[1]);
-      expect(d.alto, id).toBeGreaterThan(1.2);
-      expect(d.madera, id).toBeGreaterThan(0);
-      expect(d.c1).toMatch(/^#[0-9a-f]{6}$/i);
-    }
+  it('las llaves de las Tierras Reinadas están en el árbol del Poniente y piden saberes', () => {
+    const llaves = GA.NODOS.filter((n) => n.llave);
+    expect(llaves.map((n) => n.id).sort()).toEqual(['po_escudo', 'po_mascara', 'po_mascara_mayor', 'po_rompesellos']);
+    for (const n of llaves) { expect(n.arbol).toBe('poniente'); expect(Object.keys(n.saberes ?? {}).length).toBeGreaterThan(0); }
   });
-  it('la especie de una casilla es fija y respeta el bioma', () => {
-    for (let i = 0; i < 200; i++) {
-      const x = 7000 + i * 3, y = 9000 + i * 5, e = especieEn(M.T.BOSQUE, 1, x, y)!;
-      expect(especieEn(M.T.BOSQUE, 1, x, y)).toBe(e);
-      expect(ARBOLES[e].biomas).toContain(M.T.BOSQUE);
-    }
+  it('miasma, daño y sellos según las llaves', () => {
+    const sin: GA.ConArboles = {}, con: GA.ConArboles = { arboles: ['po_mascara', 'po_escudo', 'po_rompesellos'] };
+    expect(GA.miasma(sin, 1, false)).toBe(0);
+    expect(GA.miasma(sin, 3, false)).toBeGreaterThan(0);
+    expect(GA.miasma(con, 3, false)).toBe(0);
+    expect(GA.miasma(con, 4, true)).toBeGreaterThan(0);
+    expect(GA.miasma({ arboles: ['po_mascara_mayor'] }, 4, true)).toBe(0);
+    expect(GA.multDanoConfin(sin)).toBeGreaterThan(1); expect(GA.multDanoConfin(con)).toBe(1);
+    expect(GA.sellosRotos(sin)).toBe(false); expect(GA.sellosRotos(con)).toBe(true);
   });
-  it('en un mismo bioma salen varias especies, con rodales', () => {
-    const vistos = new Set<string>();
-    for (let i = 0; i < 3000; i++) vistos.add(especieEn(M.T.BOSQUE, 1, 5000 + (i % 60) * 7, 5000 + Math.floor(i / 60) * 7)!);
-    expect(vistos.size).toBeGreaterThan(5);
-  });
-  it('las especies raras son más difíciles de ver que las comunes', () => {
-    let roble = 0, ent = 0;
-    for (let i = 0; i < 6000; i++) { const e = especieEn(M.T.BOSQUE, 1, 3000 + (i % 80) * 53, 3000 + Math.floor(i / 80) * 47); if (e === 'roble') roble++; if (e === 'ent') ent++; }
-    expect(roble).toBeGreaterThan(ent * 5);
-  });
-  it('un tocón no es un árbol', () => {
-    let x = 7000; while (!M.hayArbol(M.tipoEn(x, 9500), x, 9500)) x++;
-    expect(M.talar(x, 9500, 5)).toBe(true);
-    expect(M.hayArbol(M.tipoEn(x, 9500), x, 9500)).toBe(false);
+  it('renombre', () => {
+    expect(GA.renombre({ nivelRey: 1, islas: 0, capitales: 0, saqueos: 0, tecnologias: 0 })).toBe(0);
+    expect(GA.renombre({ nivelRey: 6, islas: 2, capitales: 1, saqueos: 4, tecnologias: 9 })).toBe(10 + 6 + 5 + 2 + 3);
   });
 });

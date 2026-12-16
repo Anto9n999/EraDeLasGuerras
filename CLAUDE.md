@@ -12,6 +12,16 @@ fantasía (reptiles/dragones) + steampunk. Publicado en https://anto9n999.github
    lo que no, son ideas pendientes. Al terminar algo, márcalo con ✓ ahí mismo y en la hoja de ruta del final.
 5. En la nube NO existen los archivos del escritorio del PC: actualiza siempre las copias de `apuntes/`
    (FASES.md y MAPA_MENTAL.html). Al volver al PC se copiarán al escritorio.
+6. El mapa mental también está en la nube como página de Claude (artifact, slug `a1cadff5-7225-4576-aa83-bdf5b32b32f4`,
+   https://claude.ai/artifact/LymmY7LqmwvwpPkkBzu56K). **Regla del usuario (15-12-2026):** la copia
+   `apuntes/MAPA_MENTAL.html` sí se actualiza en cada versión, pero el artifact se vuelve a publicar (publish_files con ese slug
+   y la versión actual) SOLO cuando estés a punto de quedarte sin tokens/contexto, no en cada versión.
+
+## Ahorrar tokens
+- LEEME_PRIMERO.md es corto y basta para empezar; no leas FASES.md ni MAPA_MENTAL.html enteros
+  (en el mapa mental busca con grep las líneas sin ✓; para marcar, edita la línea exacta).
+- `src/main.ts` es enorme (~6000 líneas): busca con grep y lee solo el trozo que necesites.
+- Tests y build: mira solo el resumen final (`npm test 2>&1 | tail -5`).
 
 ## Cómo trabajar
 - Idioma: español, siempre. El usuario no programa: explica en palabras sencillas.

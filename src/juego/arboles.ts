@@ -1,117 +1,147 @@
-/** v1.9.7: 50 tipos de árboles (35 reales y 15 de fantasía) repartidos por biomas y alturas (lógica pura). */
-import { T, azar, fbm } from '../mundo/mundo';
+// v0.99.18: LOS GRANDES ÁRBOLES. Cinco árboles enormes (Rey, Ejército, Ciudad, Mar y Poniente) con ramas de
+// varios escalones. Se pagan con RENOMBRE (sube con el nivel del Rey, las islas conquistadas, las capitales
+// saqueadas…) y los nodos altos, además, con saberes de las islas del Poniente y materiales del Confín.
+// El árbol del Poniente guarda las llaves de las Tierras Reinadas: sin la Máscara de éter el miasma mata al Rey,
+// sin el Escudo del Confín sus guarniciones pegan mucho más y sin Rompesellos sus capitales son invencibles.
+import type { IdSaber } from './islas';
+import type { IdMat } from './confin';
 
-export type FormaArbol = 'copa' | 'ovalo' | 'pino' | 'abeto' | 'cipres' | 'palmera' | 'baobab' | 'sombrilla' | 'sauce' | 'retorcido' | 'bambu' | 'manglar' | 'candelabro' | 'cristal' | 'hongo';
-export interface DefArbol {
-  nombre: string; forma: FormaArbol;
-  /** biomas donde crece */
-  biomas: number[];
-  /** terrazas de altura (0 = a nivel del mar) donde crece */
-  nivel: [number, number];
-  /** peso de aparición: define también la rareza (≥6 común … <0.6 legendario) */
-  peso: number;
-  /** alto en casillas (el Rey mide 1) */
-  alto: number;
-  /** multiplicador de la madera al talarlo */
-  madera: number;
-  c1: string; c2: string; tronco: string;
-  /** pierde la hoja: otoño de colores y invierno pelado */
-  caduco?: boolean;
-  /** color de la flor en primavera (lo que florece) */
-  flor?: string;
-  rasgo?: 'brillo' | 'cara';
-  fantasia?: boolean;
-  desc: string;
+export type IdArbol = 'rey' | 'ejercito' | 'ciudad' | 'mar' | 'poniente';
+export type Efecto = 'rey_vida' | 'rey_ataque' | 'rey_vel' | 'tropas_ataque' | 'impuestos' | 'venta' | 'felicidad' | 'obras' | 'investigacion'
+  | 'recurso' | 'comida' | 'barco' | 'captura' | 'vida_bestias' | 'dano_confin' | 'mascara' | 'rompesellos' | 'miasma_mayor';
+export interface Nodo {
+  id: string; arbol: IdArbol; rama: string; fila: number; nombre: string; icono: string;
+  ef: Partial<Record<Efecto, number>>; puntos: number; saberes?: Partial<Record<IdSaber, number>>; mat?: Partial<Record<IdMat, number>>;
+  /** Nodo clave: necesario para superar las Tierras Reinadas. */
+  llave?: boolean; desc?: string;
 }
-const B = T.BOSQUE, SE = T.SELVA, TA = T.TAIGA, MA = T.MANGLAR, PR = T.PRADERA, CO = T.COLINA, ES = T.ESTEPA, SA = T.SABANA, TU = T.TUNDRA,
-  DE = T.DESIERTO, TR = T.TIERRAS_ROJAS, CI = T.CIENAGA, MO = T.MONTANA, VO = T.VOLCAN, AR = T.ARENA;
-const A = (nombre: string, forma: FormaArbol, biomas: number[], nivel: [number, number], peso: number, alto: number, madera: number, c1: string, c2: string, tronco: string, desc: string, extra: Partial<DefArbol> = {}): DefArbol =>
-  ({ nombre, forma, biomas, nivel, peso, alto, madera, c1, c2, tronco, desc, ...extra });
+export const ARBOLES: { id: IdArbol; nombre: string; icono: string; pista: string }[] = [
+  { id: 'rey', nombre: 'Árbol del Rey', icono: '👑', pista: 'Tu Rey en persona: espada, coraza y caminos.' },
+  { id: 'ejercito', nombre: 'Árbol del Ejército', icono: '⚔', pista: 'Tropas, oficiales y bestias de guerra.' },
+  { id: 'ciudad', nombre: 'Árbol de la Ciudad', icono: '🏙', pista: 'Tesoro, pueblo, obras y sabios.' },
+  { id: 'mar', nombre: 'Árbol del Mar', icono: '⚓', pista: 'Barcos de vapor, corso y comercio de las islas. Pide saber del mar.' },
+  { id: 'poniente', nombre: 'Árbol del Poniente', icono: '🗝', pista: 'Las LLAVES de las Tierras Reinadas. Solo con saberes de las islas del Poniente.' },
+];
 
-export const ARBOLES: Record<string, DefArbol> = {
-  // ---- reales: bosque templado y pradera
-  roble: A('Roble', 'copa', [B, PR, CO], [0, 3], 10, 2.6, 1.2, '#3f8a35', '#b8924a', '#6a4a2a', 'Copa ancha y madera dura. Da bellotas a los cerdos.', { caduco: true }),
-  haya: A('Haya', 'copa', [B], [0, 3], 8, 2.8, 1.1, '#4a9a3a', '#7ac050', '#8a7a6a', 'Corteza lisa y gris; su sombra es tan densa que bajo ella casi no crece nada.', { caduco: true }),
-  abedul: A('Abedul', 'ovalo', [B, TA, TU], [0, 4], 8, 2.4, 0.8, '#6fb84a', '#a8d86a', '#e8e4d8', 'Tronco blanco; aguanta el frío mejor que casi ningún árbol de hoja.', { caduco: true }),
-  arce: A('Arce', 'copa', [B], [0, 3], 6, 2.4, 1, '#4f9a3a', '#d8502a', '#6a4a30', 'En otoño se vuelve rojo fuego. De su savia sale jarabe.', { caduco: true }),
-  olmo: A('Olmo', 'copa', [PR, B], [0, 2], 5, 2.6, 1, '#4a8a38', '#78b050', '#6a5038', 'Crece solo en las praderas y da buena sombra a los caminos.', { caduco: true }),
-  tilo: A('Tilo', 'copa', [PR, B], [0, 2], 4, 2.4, 0.9, '#58a848', '#e8e070', '#6a5a40', 'Sus flores amarillas huelen a miel y se usan para infusiones.', { caduco: true, flor: '#f0e888' }),
-  castano: A('Castaño', 'copa', [B, CO], [0, 3], 4, 2.6, 1.2, '#3f7a30', '#8a5a2a', '#5a3e28', 'Da castañas en otoño y una madera resistente.', { caduco: true }),
-  cerezo: A('Cerezo silvestre', 'copa', [B, PR, CO], [0, 2], 4, 2, 0.8, '#4a9a3a', '#d83a5a', '#5a3a2a', 'En primavera se cubre de flores rosas.', { caduco: true, flor: '#f6a8c8' }),
-  manzano: A('Manzano', 'copa', [PR], [0, 1], 3, 1.8, 0.8, '#4a9a3a', '#d83a2a', '#6a4a2a', 'Árbol de huerta: flores blancas en primavera, manzanas en otoño.', { caduco: true, flor: '#fbe8ee' }),
-  alamo: A('Álamo', 'cipres', [PR, CI], [0, 2], 5, 3.2, 0.7, '#5aa83e', '#8ad060', '#9a8a6a', 'Alto y delgado como una llama verde; crece rápido junto al agua.', { caduco: true }),
-  // ---- agua y ciénagas
-  sauce: A('Sauce llorón', 'sauce', [CI, PR], [0, 1], 5, 2.4, 0.7, '#7ab048', '#a8d070', '#6a5a3a', 'Sus ramas cuelgan hasta el agua. Le gustan los suelos mojados.', { caduco: true }),
-  cipres_calvo: A('Ciprés calvo', 'cipres', [CI, MA], [0, 0], 4, 3, 1, '#5a8a4a', '#8ab060', '#6a5a48', 'Planta sus raíces dentro del agua de la ciénaga.', { caduco: true }),
-  // ---- taiga y montaña
-  abeto: A('Abeto rojo', 'abeto', [TA, MO], [1, 5], 10, 3.2, 1.2, '#2f6a3a', '#4a8a4a', '#5a3e2a', 'Cónico y siempre verde: la nieve resbala por sus ramas.'),
-  pino: A('Pino silvestre', 'pino', [TA, B, CO, MO], [0, 5], 9, 3, 1.1, '#3a7a3a', '#5a9a4a', '#7a4a2a', 'Crece casi en cualquier sitio y da buena resina.'),
-  alerce: A('Alerce', 'abeto', [TA, MO], [1, 5], 5, 3, 1, '#6aa048', '#d8a83a', '#7a4a2a', 'Una conífera que pierde las agujas: en otoño se vuelve dorada.', { caduco: true }),
-  cedro: A('Cedro', 'sombrilla', [TA, CO, MO], [0, 4], 4, 3.4, 1.4, '#2f6a48', '#4a8a60', '#7a4a30', 'Madera olorosa que no se pudre; se usó para palacios y barcos.'),
-  secuoya: A('Secuoya gigante', 'pino', [TA, B, MO], [1, 4], 1.2, 5.2, 3, '#2a6a3a', '#4a8a4a', '#8a4a2a', 'Uno de los seres vivos más grandes: su tronco da madera para toda una aldea.'),
-  enebro: A('Enebro', 'cipres', [ES, CO, MO], [0, 4], 4, 1.8, 0.5, '#4a7a5a', '#7a9ac0', '#6a4a30', 'Arbusto-árbol de bayas azules que crece donde nada más aguanta.'),
-  // ---- mediterráneo y estepa
-  pinonero: A('Pino piñonero', 'sombrilla', [ES, CO, AR], [0, 2], 4, 2.4, 0.9, '#3f7a3a', '#8a6a3a', '#7a4a2a', 'Copa de parasol; sus piñas esconden piñones.'),
-  encina: A('Encina', 'copa', [ES, CO, PR], [0, 3], 6, 2.2, 1.2, '#3a6a3a', '#6a8a4a', '#5a4a38', 'Perenne y resistente a la sequía: da bellotas dulces.'),
-  olivo: A('Olivo', 'retorcido', [ES, CO, TR], [0, 2], 5, 1.6, 0.7, '#7a9a6a', '#4a5a38', '#7a6a50', 'Tronco retorcido y centenario. Da aceitunas.'),
-  almendro: A('Almendro', 'retorcido', [ES, CO], [0, 2], 3, 1.8, 0.7, '#6a9a4a', '#fbe6ee', '#6a4a3a', 'Florece antes que ningún otro, cuando aún hace frío.', { caduco: true, flor: '#fff0f4' }),
-  // ---- sabana, desierto y tierras rojas
-  acacia: A('Acacia', 'sombrilla', [SA], [0, 2], 10, 2.2, 0.8, '#6a9a3a', '#8ab04a', '#6a4a2a', 'Copa plana como una sombrilla: el único refugio de la sabana.'),
-  baobab: A('Baobab', 'baobab', [SA, TR], [0, 2], 3, 3, 2.5, '#5a8a3a', '#7aaa4a', '#9a8068', 'Su tronco enorme guarda agua para la época seca. Da mucha madera.'),
-  palmera_datilera: A('Palmera datilera', 'palmera', [DE, AR], [0, 1], 6, 2.8, 0.6, '#4a8a3a', '#a8602a', '#8a6a40', 'Señala los oasis. Da dátiles muy dulces.'),
-  saguaro: A('Saguaro', 'candelabro', [DE, TR], [0, 2], 6, 2.4, 0.5, '#4a8a4a', '#f0d070', '#4a8a4a', 'Un cactus-árbol con brazos que almacena agua durante años.'),
-  josue: A('Árbol de Josué', 'candelabro', [DE], [0, 2], 4, 1.8, 0.6, '#6a8a4a', '#d8e0a0', '#8a7a5a', 'Brazos retorcidos y hojas como espadas.'),
-  eucalipto: A('Eucalipto', 'ovalo', [TR, SA, ES], [0, 2], 5, 3.2, 1, '#6a9a8a', '#9ac0b0', '#c8c0b0', 'Corteza que se desprende en tiras y hojas aromáticas.'),
-  // ---- selva y costa
-  ceiba: A('Ceiba', 'copa', [SE], [0, 2], 6, 4, 1.8, '#2f7a2f', '#5aa83a', '#8a7a68', 'Gigante de la selva, con grandes raíces como tablas.'),
-  caoba: A('Caoba', 'copa', [SE], [0, 3], 7, 3.2, 1.6, '#2a6a2a', '#4a9a3a', '#6a3a2a', 'Madera rojiza muy valorada.'),
-  teca: A('Teca', 'ovalo', [SE], [0, 2], 6, 3, 1.4, '#3a7a30', '#6aa83a', '#7a5a38', 'Madera dorada que resiste la humedad: ideal para barcos.'),
-  bambu: A('Bambú gigante', 'bambu', [SE, CO, CI], [0, 2], 6, 3, 0.5, '#7ab83a', '#a8d860', '#9ac048', 'Una hierba que crece como un árbol, y lo hace en días.'),
-  cocotero: A('Palmera cocotera', 'palmera', [AR, MA, SE], [0, 0], 6, 2.8, 0.7, '#3a9a3a', '#8a6a3a', '#8a6a40', 'Vive en la costa y da cocos.'),
-  higuera: A('Higuera estranguladora', 'retorcido', [SE], [0, 2], 4, 2.2, 1, '#3a7a30', '#8a4a6a', '#7a6a58', 'Crece abrazando a otros árboles hasta sustituirlos.'),
-  mangle: A('Mangle rojo', 'manglar', [MA], [0, 0], 12, 1.8, 1, '#3a7a3a', '#6aa050', '#6a3a2a', 'Se apoya en raíces zancudas dentro del agua salada.'),
-  // ---- fantasía
-  arbol_cristal: A('Árbol de cristal', 'cristal', [MO, TU, CO], [2, 6], 0.8, 3, 1.5, '#9ae8ff', '#e8ffff', '#6a8aa8', 'Sus ramas son prismas de cristal que cantan con el viento.', { fantasia: true, rasgo: 'brillo' }),
-  arbol_fuego: A('Árbol de fuego', 'copa', [VO, TR], [0, 6], 1, 2.6, 1.5, '#e8502a', '#ffd040', '#3a2018', 'Sus hojas son llamas que no queman a quien las toca con cuidado.', { fantasia: true, rasgo: 'brillo' }),
-  arbol_luna: A('Árbol de luna', 'copa', [B, TA], [0, 4], 0.8, 2.8, 1, '#b8c8ff', '#ffffff', '#c8c8e0', 'Brilla azul en las noches sin nubes.', { fantasia: true, rasgo: 'brillo' }),
-  sauce_espectral: A('Sauce espectral', 'sauce', [CI, MA], [0, 1], 1, 2.6, 0.8, '#a8e8d8', '#ffffff', '#7a8a9a', 'Dicen que llora por los que se perdieron en la niebla.', { fantasia: true }),
-  arbol_oro: A('Árbol de oro', 'copa', [PR, SA], [0, 3], 0.4, 2.2, 2, '#e8c030', '#fff0a0', '#8a6a20', 'Cada hoja es una moneda. Los buscadores de tesoros lo persiguen.', { fantasia: true, rasgo: 'brillo' }),
-  arce_sangre: A('Arce de sangre', 'copa', [B, TA, CO], [0, 4], 1.2, 2.4, 1, '#a02030', '#e84050', '#3a2028', 'Rojo todo el año; crece en tierras donde hubo batallas.', { fantasia: true }),
-  arbol_hielo: A('Árbol de hielo', 'pino', [TU, TA, MO], [1, 6], 1.5, 3, 1.2, '#cfeaff', '#ffffff', '#8ab0c8', 'Agujas de escarcha que no se derriten ni en verano.', { fantasia: true }),
-  hongo_gigante: A('Árbol-hongo gigante', 'hongo', [CI, SE, B], [0, 2], 1.5, 3, 1, '#c84a8a', '#f0e0a0', '#efe4cc', 'Un hongo tan grande que da sombra a una casa.', { fantasia: true }),
-  arbol_laton: A('Árbol de latón', 'retorcido', [TR, DE, CO], [0, 3], 0.6, 2, 1.5, '#c8a040', '#7a5a20', '#6a4a20', 'Hojas de latón con engranajes por frutos. Tictac en cada rama.', { fantasia: true, rasgo: 'brillo' }),
-  arbol_ceniza: A('Árbol de ceniza', 'ovalo', [VO, TR, DE], [0, 6], 1.2, 2.8, 0.8, '#6a6a6a', '#a0a0a0', '#2a2a2a', 'Calcinado y gris; vive de la tierra volcánica.', { fantasia: true }),
-  arbol_cantor: A('Árbol cantor', 'copa', [SE, B], [0, 3], 0.6, 2.8, 1, '#58d89a', '#ff80c0', '#5a3a4a', 'Las hojas suenan como campanillas y atraen aves de colores.', { fantasia: true, rasgo: 'brillo' }),
-  ent: A('Gran ent ancestral', 'copa', [B, SE, TA], [0, 3], 0.25, 5, 4, '#2a7a3a', '#7ad04a', '#5a4030', 'Un árbol que despierta cuando se talan sus hermanos. Madera para un reino.', { fantasia: true, rasgo: 'cara' }),
-  arbol_tormenta: A('Árbol de tormenta', 'pino', [MO, TU], [3, 6], 0.6, 3.2, 1.2, '#5a6aa8', '#ffe060', '#3a3a58', 'Atrae los rayos y los guarda en sus agujas.', { fantasia: true, rasgo: 'brillo' }),
-  arbol_coral: A('Árbol coral', 'candelabro', [MA, AR], [0, 0], 0.8, 2, 1, '#ff7a7a', '#ffb0a0', '#e86a6a', 'Crece en la orilla como un coral que salió del agua.', { fantasia: true }),
-  arbol_arena_cristal: A('Árbol de cristal de arena', 'cristal', [DE], [0, 2], 0.7, 2.4, 1.3, '#f0d890', '#fff8d0', '#c8a860', 'El viento del desierto lo ha convertido en vidrio dorado.', { fantasia: true, rasgo: 'brillo' }),
+// Cada rama: nombre, icono, efecto por escalón y los nombres de sus escalones (de abajo arriba).
+type Rama = { rama: string; icono: string; ef: Partial<Record<Efecto, number>>; nombres: string[]; saber?: IdSaber; mat?: IdMat };
+const RAMAS: Record<IdArbol, Rama[]> = {
+  rey: [
+    { rama: 'Espada', icono: '🗡', ef: { rey_ataque: 3 }, nombres: ['Filo templado', 'Estocada', 'Mandoble', 'Hoja de vapor', 'Tajo de éter', 'Espada del Confín'], mat: 'ascua' },
+    { rama: 'Coraza', icono: '🛡', ef: { rey_vida: 25 }, nombres: ['Cuero curtido', 'Cota de malla', 'Placas remachadas', 'Coraza de latón', 'Blindaje engranado', 'Armadura del Confín'], mat: 'laton' },
+    { rama: 'Caminos', icono: '🥾', ef: { rey_vel: 0.03 }, nombres: ['Paso largo', 'Botas herradas', 'Atajos', 'Botas de muelle', 'Zancada de vapor', 'Viajero de los mundos'] },
+  ],
+  ejercito: [
+    { rama: 'Disciplina', icono: '🎖', ef: { tropas_ataque: 0.03 }, nombres: ['Instrucción', 'Orden cerrado', 'Veteranos', 'Fuego por descargas', 'Escuela de oficiales', 'Estado mayor'], saber: 'tactica' },
+    { rama: 'Bestias de guerra', icono: '🦖', ef: { vida_bestias: 0.04 }, nombres: ['Corrales firmes', 'Bardas de cuero', 'Bardas de hierro', 'Domadores veteranos', 'Bestias acorazadas', 'Señor de los titanes'], saber: 'bestias' },
+    { rama: 'Capturas', icono: '🪢', ef: { captura: 0.03 }, nombres: ['Lazos', 'Redes lastradas', 'Cebos', 'Jaulas de hierro', 'Silbato de domador', 'Cazador de leyendas'], saber: 'bestias' },
+  ],
+  ciudad: [
+    { rama: 'Tesoro', icono: '💰', ef: { impuestos: 0.03 }, nombres: ['Libros de cuentas', 'Recaudadores', 'Casa de la moneda', 'Bolsa de comercio', 'Banca de vapor', 'Tesoro real'] },
+    { rama: 'Mercados', icono: '⚖', ef: { venta: 0.02 }, nombres: ['Pesos justos', 'Ferias', 'Lonjas', 'Gremios mercantes', 'Compañías de ultramar', 'Monopolio real'], saber: 'mar' },
+    { rama: 'Pueblo', icono: '🎭', ef: { felicidad: 1.5 }, nombres: ['Fiestas', 'Plazas', 'Fuentes', 'Teatros', 'Óperas de vapor', 'Edad dorada'] },
+    { rama: 'Obras', icono: '🏗', ef: { obras: 0.04 }, nombres: ['Andamios', 'Grúas de madera', 'Grúas de vapor', 'Prefabricados', 'Brigadas de autómatas', 'Arquitectura del Confín'], mat: 'laton' },
+    { rama: 'Cosechas', icono: '🌾', ef: { recurso: 0.025 }, nombres: ['Rotación', 'Arados de hierro', 'Molinos', 'Trilladoras de vapor', 'Abonos de brea', 'Tierra prometida'], mat: 'brea' },
+    { rama: 'Sabios', icono: '📚', ef: { investigacion: 0.04 }, nombres: ['Escribas', 'Copistas', 'Imprentas', 'Academias', 'Calculadoras de engranajes', 'Biblioteca del mundo'], saber: 'antiguo' },
+  ],
+  mar: [
+    { rama: 'Navegación', icono: '⛵', ef: { barco: 0.06 }, nombres: ['Velas latinas', 'Cartas náuticas', 'Calderas marinas', 'Ruedas de paletas', 'Turbinas de vapor', 'Señor del mar bravo'], saber: 'mar' },
+    { rama: 'Corso', icono: '☠', ef: { impuestos: 0.02, venta: 0.01 }, nombres: ['Patentes de corso', 'Presas', 'Puertos francos', 'Rutas del oro', 'Flota corsaria', 'Almirante corsario'], saber: 'mar' },
+    { rama: 'Islas', icono: '🏝', ef: { comida: 0.04 }, nombres: ['Pesquerías', 'Salazones', 'Especias', 'Plantaciones', 'Factorías', 'Imperio de las islas'], saber: 'bestias' },
+  ],
+  poniente: [], // a mano, abajo
 };
-export const IDS_ARBOLES = Object.keys(ARBOLES);
-export const claveArbol = (id: string) => 'a:' + id;
+const NODOS_PONIENTE: Nodo[] = [
+  // Arcano: el miasma de las Tierras Reinadas
+  { id: 'po_velo', arbol: 'poniente', rama: 'Éter', fila: 0, nombre: 'Velo de los ahogados', icono: '🌫', ef: { rey_vida: 20 }, puntos: 1, saberes: { arcano: 2 }, desc: '+20 de vida del Rey.' },
+  { id: 'po_mascara', arbol: 'poniente', rama: 'Éter', fila: 1, nombre: 'Máscara de éter', icono: '🎭', ef: { mascara: 1 }, puntos: 2, saberes: { arcano: 6, antiguo: 2 }, llave: true, desc: 'LLAVE: el miasma de las Tierras Reinadas ya no daña a tu Rey (salvo en la tierra de la Corona).' },
+  { id: 'po_mascara_mayor', arbol: 'poniente', rama: 'Éter', fila: 2, nombre: 'Máscara del archimago', icono: '🔮', ef: { miasma_mayor: 1 }, puntos: 3, saberes: { arcano: 14, antiguo: 6 }, mat: { eter: 10 }, llave: true, desc: 'LLAVE: también resistes el miasma de la Corona del Confín (el extremo este).' },
+  { id: 'po_eter_puro', arbol: 'poniente', rama: 'Éter', fila: 3, nombre: 'Éter puro', icono: '✦', ef: { investigacion: 0.1, rey_ataque: 4 }, puntos: 4, saberes: { arcano: 20 }, mat: { eter: 15, cristal: 10 }, desc: '+10 % de investigación y +4 de ataque del Rey.' },
+  // Táctica: guarniciones del Confín
+  { id: 'po_planos', arbol: 'poniente', rama: 'Asedio', fila: 0, nombre: 'Planos de bastión', icono: '📐', ef: { tropas_ataque: 0.04 }, puntos: 1, saberes: { tactica: 2 }, desc: '+4 % de ataque de tus tropas.' },
+  { id: 'po_escudo', arbol: 'poniente', rama: 'Asedio', fila: 1, nombre: 'Escudo del Confín', icono: '🛡', ef: { dano_confin: 1 }, puntos: 2, saberes: { tactica: 6, mar: 2 }, llave: true, desc: 'LLAVE: tu Rey recibe el daño normal en las Tierras Reinadas (sin él, un 60 % más).' },
+  { id: 'po_rompesellos', arbol: 'poniente', rama: 'Asedio', fila: 2, nombre: 'Rompesellos', icono: '🔨', ef: { rompesellos: 1 }, puntos: 3, saberes: { tactica: 12, arcano: 6, antiguo: 4 }, llave: true, desc: 'LLAVE: rompes el sello arcano de las capitales de los reinos (sin él, sus guarniciones son el triple de fuertes).' },
+  { id: 'po_mariscal', arbol: 'poniente', rama: 'Asedio', fila: 3, nombre: 'Mariscal del Poniente', icono: '🎖', ef: { tropas_ataque: 0.1, rey_vida: 40 }, puntos: 4, saberes: { tactica: 20 }, mat: { ascua: 10, laton: 10 }, desc: '+10 % de ataque de tus tropas y +40 de vida del Rey.' },
+  // Antiguo: los primeros reyes
+  { id: 'po_runas', arbol: 'poniente', rama: 'Antiguos', fila: 0, nombre: 'Runas de los primeros reyes', icono: '🗿', ef: { felicidad: 3 }, puntos: 1, saberes: { antiguo: 2 }, desc: '+3 de felicidad.' },
+  { id: 'po_linaje', arbol: 'poniente', rama: 'Antiguos', fila: 1, nombre: 'Linaje antiguo', icono: '👑', ef: { impuestos: 0.06, rey_vida: 30 }, puntos: 2, saberes: { antiguo: 6 }, desc: '+6 % de impuestos y +30 de vida del Rey.' },
+  { id: 'po_corona_antigua', arbol: 'poniente', rama: 'Antiguos', fila: 2, nombre: 'Corona de los primeros', icono: '♛', ef: { recurso: 0.06, felicidad: 4 }, puntos: 3, saberes: { antiguo: 12 }, mat: { sello: 1 }, desc: '+6 % de recursos y +4 de felicidad.' },
+  // Mar y bestias del Poniente
+  { id: 'po_cartas', arbol: 'poniente', rama: 'Corsarios', fila: 0, nombre: 'Cartas de corsario', icono: '🧭', ef: { barco: 0.15 }, puntos: 1, saberes: { mar: 3 }, desc: 'Tu barco navega un 15 % más rápido.' },
+  { id: 'po_titanes', arbol: 'poniente', rama: 'Corsarios', fila: 1, nombre: 'Domar titanes', icono: '🦀', ef: { captura: 0.08, vida_bestias: 0.1 }, puntos: 2, saberes: { bestias: 6 }, desc: '+8 % de captura y +10 % de vida de tus bestias.' },
+  { id: 'po_almirante', arbol: 'poniente', rama: 'Corsarios', fila: 2, nombre: 'Almirante del Poniente', icono: '⚓', ef: { barco: 0.2, venta: 0.05 }, puntos: 3, saberes: { mar: 10, bestias: 4 }, desc: 'Barco un 20 % más rápido y +5 % en las ventas.' },
+];
 
-/** Especies que crecen en un bioma y una terraza de altura. */
-export function candidatas(tipo: number, nivel: number): string[] {
-  const del = IDS_ARBOLES.filter((id) => ARBOLES[id].biomas.includes(tipo));
-  const exactas = del.filter((id) => nivel >= ARBOLES[id].nivel[0] && nivel <= ARBOLES[id].nivel[1]);
-  if (exactas.length || !del.length) return exactas;
-  // sin ninguna a esa altura: las que más se acercan
-  const dist = (id: string) => Math.max(ARBOLES[id].nivel[0] - nivel, nivel - ARBOLES[id].nivel[1]);
-  const m = Math.min(...del.map(dist));
-  return del.filter((id) => dist(id) === m);
+function generar(): Nodo[] {
+  const out: Nodo[] = [];
+  for (const a of ARBOLES) for (const r of RAMAS[a.id]) r.nombres.forEach((nombre, fila) => {
+    const k = fila + 1, ef: Partial<Record<Efecto, number>> = {};
+    for (const [e, v] of Object.entries(r.ef) as [Efecto, number][]) ef[e] = Math.round(v * (1 + fila * 0.35) * 1000) / 1000;
+    const n: Nodo = { id: `${a.id}_${r.rama.toLowerCase().replace(/[^a-z]/g, '')}_${fila}`, arbol: a.id, rama: r.rama, fila, nombre, icono: r.icono, ef, puntos: k };
+    if (fila >= 3 && r.saber) n.saberes = { [r.saber]: (fila - 2) * 2 };
+    if (fila >= 4 && r.mat) n.mat = { [r.mat]: (fila - 3) * 6 };
+    if (a.id === 'mar' && r.saber) n.saberes = { [r.saber]: fila + 1 };
+    out.push(n);
+  });
+  return [...out, ...NODOS_PONIENTE];
 }
-const bosquetes = (x: number, y: number) => fbm(x / 9, y / 9, 4242, 2);
-/**
- * Especie del árbol de una casilla. Es determinista y forma «rodales»: manchas de la misma especie (un hayedo, un pinar…),
- * con algún árbol suelto de otra. Devuelve null si ningún árbol crece allí.
- */
-export function especieEn(tipo: number, nivel: number, x: number, y: number): string | null {
-  const c = candidatas(tipo, nivel);
-  if (!c.length) return null;
-  const total = c.reduce((a, id) => a + ARBOLES[id].peso, 0);
-  // rodales: el ruido se corta en «curvas de nivel» y cada banda elige su especie al azar (así salen manchas de formas orgánicas)
-  const u = azar(x, y, 313) < 0.3 ? azar(x, y, 314) : azar(Math.floor(bosquetes(x, y) * 16), tipo, 316);
-  let r = u * total;
-  for (const id of c) { r -= ARBOLES[id].peso; if (r < 0) return id; }
-  return c[c.length - 1];
+export const NODOS: Nodo[] = generar();
+export const NODO = Object.fromEntries(NODOS.map((n) => [n.id, n])) as Record<string, Nodo>;
+export const ramasDe = (a: IdArbol) => [...new Set(NODOS.filter((n) => n.arbol === a).map((n) => n.rama))];
+export const iconoRama = (a: IdArbol, rama: string) => NODOS.find((n) => n.arbol === a && n.rama === rama)?.icono ?? '•';
+
+const NOMBRE_EF: Record<Efecto, (v: number) => string> = {
+  rey_vida: (v) => `+${v} de vida del Rey`, rey_ataque: (v) => `+${v} de ataque del Rey`, rey_vel: (v) => `Rey +${Math.round(v * 100)} % más rápido`,
+  tropas_ataque: (v) => `+${Math.round(v * 100)} % de ataque de tus tropas`, impuestos: (v) => `+${Math.round(v * 100)} % de impuestos`, venta: (v) => `+${Math.round(v * 100)} % en las ventas`,
+  felicidad: (v) => `+${v} de felicidad`, obras: (v) => `obras un ${Math.round(v * 100)} % más rápidas`, investigacion: (v) => `investigación un ${Math.round(v * 100)} % más rápida`,
+  recurso: (v) => `+${Math.round(v * 100)} % de todos los recursos`, comida: (v) => `+${Math.round(v * 100)} % de comida`, barco: (v) => `barco un ${Math.round(v * 100)} % más rápido`,
+  captura: (v) => `+${Math.round(v * 100)} % de captura`, vida_bestias: (v) => `+${Math.round(v * 100)} % de vida de tus bestias`,
+  dano_confin: () => 'daño normal en las Tierras Reinadas', mascara: () => 'inmune al miasma', rompesellos: () => 'rompe los sellos de las capitales', miasma_mayor: () => 'inmune al miasma de la Corona',
+};
+export const textoNodo = (n: Nodo) => n.desc ?? (Object.entries(n.ef) as [Efecto, number][]).map(([e, v]) => NOMBRE_EF[e](v)).join(', ') + '.';
+
+// ---------------- Estado y compra ----------------
+export interface ConArboles { arboles?: string[]; saberes?: Partial<Record<IdSaber, number>>; confin?: { mat: Partial<Record<IdMat, number>>; ingenios: string[] } }
+export const tiene = (e: ConArboles, id: string) => !!e.arboles?.includes(id);
+export const gastados = (e: ConArboles) => (e.arboles ?? []).reduce((s, id) => s + (NODO[id]?.puntos ?? 0), 0);
+/** Lo que pide antes un nodo: el escalón de debajo de su rama. */
+export const previo = (n: Nodo) => NODOS.find((m) => m.arbol === n.arbol && m.rama === n.rama && m.fila === n.fila - 1);
+export function motivoNo(e: ConArboles, id: string, renombre: number): string | null {
+  const n = NODO[id];
+  if (!n) return 'No existe.';
+  if (tiene(e, id)) return 'Ya lo tienes.';
+  const p = previo(n);
+  if (p && !tiene(e, p.id)) return `Antes: ${p.nombre}.`;
+  if (renombre - gastados(e) < n.puntos) return `Faltan puntos de renombre (${n.puntos}).`;
+  for (const [s, k] of Object.entries(n.saberes ?? {}) as [IdSaber, number][]) if ((e.saberes?.[s] ?? 0) < k) return `Faltan saberes del Poniente.`;
+  for (const [m, k] of Object.entries(n.mat ?? {}) as [IdMat, number][]) if ((e.confin?.mat[m] ?? 0) < k) return `Faltan materiales del Confín.`;
+  return null;
 }
+export function aprender(e: ConArboles, id: string, renombre: number) {
+  if (motivoNo(e, id, renombre)) return false;
+  const n = NODO[id];
+  for (const [s, k] of Object.entries(n.saberes ?? {}) as [IdSaber, number][]) e.saberes![s] = (e.saberes![s] ?? 0) - k;
+  for (const [m, k] of Object.entries(n.mat ?? {}) as [IdMat, number][]) e.confin!.mat[m] = (e.confin!.mat[m] ?? 0) - k;
+  (e.arboles ??= []).push(id);
+  return true;
+}
+/** Suma de un efecto de todos los nodos aprendidos. */
+export function ef(e: ConArboles, k: Efecto) {
+  let s = 0;
+  for (const id of e.arboles ?? []) s += NODO[id]?.ef[k] ?? 0;
+  return s;
+}
+/** Renombre: los puntos de los grandes árboles. */
+export function renombre(o: { nivelRey: number; islas: number; capitales: number; saqueos: number; tecnologias: number }) {
+  return 2 * Math.max(0, o.nivelRey - 1) + 3 * o.islas + 5 * o.capitales + Math.floor(o.saqueos / 2) + Math.floor(o.tecnologias / 3);
+}
+
+// ---------------- Las llaves de las Tierras Reinadas ----------------
+/** Daño por segundo del miasma (fracción de la vida del Rey) según la dureza de la zona del Confín. */
+export function miasma(e: ConArboles, tier: number, enCorona: boolean): number {
+  if (tier <= 1) return 0; // la frontera del Estrecho es respirable
+  if (enCorona) return ef(e, 'miasma_mayor') ? 0 : 0.03;
+  return ef(e, 'mascara') ? 0 : 0.012 * tier;
+}
+export const multDanoConfin = (e: ConArboles) => (ef(e, 'dano_confin') ? 1 : 1.6);
+export const sellosRotos = (e: ConArboles) => ef(e, 'rompesellos') > 0;

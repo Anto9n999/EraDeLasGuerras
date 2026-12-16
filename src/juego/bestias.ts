@@ -2,26 +2,29 @@
 // Funciones puras (sin DOM). El combate contra las bestias salvajes y la captura viven en combate.ts.
 import { azar, T, ampliarTerreno } from '../mundo/mundo';
 import type { Economia } from './economia';
-import { activo, eraDe } from './economia';
-import { plazasExtraCriaderoEra, ritmoIncubadoraEra } from './mejorasEra';
+import { activo, eraDe, efectosClases } from './economia';
+import { plazasExtraCriaderoEra, ritmoIncubadoraEra, valorEra } from './mejorasEra';
 import * as TC from './tecnologia';
 import type { Voz } from './fauna';
 
+import * as BD from './bardas';
 export type EspecieBase = 'raptor' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo';
 /** v1.1: dinosaurios, lagartos, dragones y míticos nuevos (el mapa mental ya no tiene bestias sin hacer). */
 export type EspecieNueva = 'trex' | 'estegosaurio' | 'braquiosaurio' | 'espinosaurio' | 'camaleon' | 'varano_gigante'
   | 'wyvern_cresta' | 'dragon_fuego' | 'dragon_hielo' | 'dragon_marino' | 'dragon_tormenta'
-  | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera';
+  | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera' | 'llama_llamas';
 export type Especie = EspecieBase | EspecieNueva;
 export const ESPECIES_BASE: EspecieBase[] = ['raptor', 'basilisco', 'iguana', 'triceratops', 'pterodactilo'];
 export const ESPECIES_NUEVAS: EspecieNueva[] = ['trex', 'estegosaurio', 'braquiosaurio', 'espinosaurio', 'camaleon', 'varano_gigante',
-  'wyvern_cresta', 'dragon_fuego', 'dragon_hielo', 'dragon_marino', 'dragon_tormenta', 'grifo', 'hidra', 'fenix', 'manticora', 'quimera'];
+  'wyvern_cresta', 'dragon_fuego', 'dragon_hielo', 'dragon_marino', 'dragon_tormenta', 'grifo', 'hidra', 'fenix', 'manticora', 'quimera', 'llama_llamas'];
 export const ESPECIES: Especie[] = [...ESPECIES_BASE, ...ESPECIES_NUEVAS];
 export type Familia = 'lagarto' | 'dinosaurio' | 'dragon' | 'mitico';
 
 
 export interface DefEsp {
   nombre: string; plural: string; bioma: string; terreno: number[];
+  /** v0.99.64: no anida ni sale en las zonas de aparición (solo en su guarida: ver guaridaLlama) */
+  sinNido?: boolean;
   /** Probabilidad base de que la captura salga bien (bestia común). */
   captura: number;
   /** Cuántas bestias guardan un nido de nivel n: base + n. */
@@ -148,6 +151,13 @@ export const DEFE: Record<Especie, DefEsp> = {
     montura: { vel: 1.4, vida: 120, ataque: 10, sinFreno: [T.COLINA, T.VOLCAN, T.MONTANA], desc: 'León, cabra y serpiente en un solo cuerpo.' },
     tropa: 'Tres ataques distintos a la vez.',
   },
+  // v0.99.44: solo vive salvaje en las Tierras Reinadas (donde no se puede fundar) y hace falta para la Era del Éter.
+  // v0.99.64: muy difícil de encontrar: SIN NIDOS, siempre legendaria y solo en un claro concreto (guaridaLlama)
+  llama_llamas: {
+    nombre: 'Llama de llamas', plural: 'llamas de llamas', bioma: `solo en ${'el Claro de las Llamas Rosas'}, un claro de cristales escondido en el corazón de las Tierras Reinadas (sin nidos; siempre legendaria)`, terreno: [T.BOSQUE_ARCANO, T.CRISTALES], sinNido: true, captura: 0.16, manada: 0, peso: 0.5, guardianes: 2, familia: 'mitico', voz: 'llama',
+    montura: { vel: 1.7, vida: 70, ataque: 9, sinFreno: [T.MONTANA, T.COLINA, T.TUNDRA, T.BOSQUE_ARCANO, T.CRISTALES], desc: 'Arde con fuego de éter rosa, azul y morado sin quemarse. Sube montañas como si nada.' },
+    tropa: 'Escupe fuego de éter: quema a los que tiene delante.',
+  },
 };
 
 export const RAREZAS = ['Común', 'Rara', 'Legendaria'];
@@ -157,7 +167,31 @@ export const COLOR_RAREZA = ['#e8e0cc', '#7fc4ff', '#f2c230'];
 
 /** Especies que pueden anidar en un tipo de casilla. */
 for (const e of Object.keys(DEFE) as Especie[]) DEFE[e].terreno = ampliarTerreno(DEFE[e].terreno);
-export const especiesDe = (tipo: number): Especie[] => ESPECIES.filter((e) => DEFE[e].terreno.includes(tipo));
+export const especiesDe = (tipo: number): Especie[] => ESPECIES.filter((e) => !DEFE[e].sinNido && DEFE[e].terreno.includes(tipo));
+
+// ---------------- v0.99.64: la guarida de la Llama de llamas ----------------
+export const NOMBRE_GUARIDA = 'el Claro de las Llamas Rosas';
+/** Radio (casillas) del claro donde puede aparecer. */
+export const RADIO_GUARIDA = 22;
+/** Cada cuánto se intenta que aparezca (s) y con qué probabilidad: tienes que quedarte por allí un rato. */
+export const INTENTO_LLAMA = 75;
+export const PROB_LLAMA = 0.3;
+const SEMILLA_GUARIDA = { x: 32768 + 14000, y: 13500 };
+let guaridaCache: { x: number; y: number } | null | undefined;
+/** El único sitio del mundo donde vive la Llama de llamas: el primer campo de cristales (rodeado de cristales o bosque
+ *  arcano) que sale al buscar en espiral desde un punto fijo del corazón de las Tierras Reinadas. Igual para todos. */
+export function guaridaLlama(tipoEn: (x: number, y: number) => number): { x: number; y: number } | null {
+  if (guaridaCache !== undefined) return guaridaCache;
+  const ok = (t: number) => t === T.CRISTALES || t === T.BOSQUE_ARCANO;
+  for (let r = 0; r < 120; r++) for (let k = 0; k < Math.max(1, r * 6); k++) {
+    const a = (k / Math.max(1, r * 6)) * Math.PI * 2, x = Math.round(SEMILLA_GUARIDA.x + Math.cos(a) * r * 48), y = Math.round(SEMILLA_GUARIDA.y + Math.sin(a) * r * 48);
+    if (tipoEn(x, y) !== T.CRISTALES) continue;
+    let n = 0;
+    for (let dy = -8; dy <= 8; dy += 4) for (let dx = -8; dx <= 8; dx += 4) if (ok(tipoEn(x + dx, y + dy))) n++;
+    if (n >= 18) return (guaridaCache = { x: x + 0.5, y: y + 0.5 });
+  }
+  return (guaridaCache = null);
+}
 /** Peso total de un terreno: con poco peso (solo dragones, por ejemplo) hay muy pocos nidos. */
 export const pesoTerreno = (tipo: number) => especiesDe(tipo).reduce((a, e) => a + DEFE[e].peso, 0);
 /** Especie que anida en una casilla de cierto tipo según un número al azar en [0,1) (o null). */
@@ -212,11 +246,12 @@ export const REPONER_HUEVO = 10 * 60 * 1000; // ms
 export const REPONER_NIDO = 8 * 60 * 1000; // ms hasta que un nido vaciado vuelve a tener bestias
 
 /** Rareza de una bestia salvaje recién aparecida. */
-export const rarezaSalvaje = (r = Math.random()) => (r < 0.04 ? 2 : r < 0.2 ? 1 : 0);
+/** v0.49: `x` multiplica la probabilidad de raras y legendarias (Luna de sangre). */
+export const rarezaSalvaje = (r = Math.random(), x = 1) => (r < 0.04 * x ? 2 : r < 0.2 * x ? 1 : 0);
 
 // ---------------- Establo del jugador ----------------
 export type Lugar = 'criadero' | 'ejercito' | 'montura';
-export interface Bestia { id: number; especie: Especie; rareza: number; nombre: string; crece: number; lugar: Lugar }
+export interface Bestia { id: number; especie: Especie; rareza: number; nombre: string; crece: number; lugar: Lugar; /** v0.56: s de adiestramiento con los domadores */ entreno?: number; /** v0.99.45: armadura equipada (bardas.ts) */ barda?: import('./bardas').IdBarda }
 export interface Incubando { especie: Especie; t: number; total: number }
 export interface Establo { lista: Bestia[]; huevos: Especie[]; incubando: Incubando[]; sigId: number; cria: number; montura: number | null }
 
@@ -235,10 +270,39 @@ export const nombreAleatorio = (r = Math.random()) => NOMBRES[Math.floor(r * NOM
 export function capacidadEstablo(eco: Economia) {
   let c = 2;
   for (const b of eco.edificios) if (b.tipo === 'criadero' && activo(b)) c += (4 + plazasExtraCriaderoEra(eraDe(eco))) * b.nivel + TC.plazasExtraCriadero(eco);
+  for (const b of eco.edificios) if ((b.tipo === 'establo' || b.tipo === 'corral' || b.tipo === 'nido_dragones') && activo(b)) c += 3 * b.nivel; // v0.48
   if (eco.edificios.some((b) => b.tipo === 'fosil' && activo(b))) c += 6;
   if (eco.reliquias?.includes('huevo_ambar')) c += 3;
   return c;
 }
+// ---------------- v0.48: casa del domador, establo, corral y nido de dragones ----------------
+const tieneEd = (eco: Economia, t: string) => eco.edificios.some((b) => b.tipo === t && activo(b));
+export const tieneEdDomador = (eco: Economia) => tieneEd(eco, 'domador');
+/** Edificio que cuida de cada familia de bestias. */
+export const CASA_FAMILIA: Record<Familia, 'establo' | 'corral' | 'nido_dragones'> = { lagarto: 'establo', dinosaurio: 'corral', dragon: 'nido_dragones', mitico: 'nido_dragones' };
+/** Multiplicador de vida y ataque de una especie por su establo/corral/nido (1 si no lo tienes). */
+export function multFamilia(eco: Economia, especie: Especie) {
+  const t = CASA_FAMILIA[DEFE[especie].familia];
+  return tieneEd(eco, t) ? valorEra(t, eraDe(eco)) : 1;
+}
+/** Bono de la Casa del domador (0 sin ella): suma a la probabilidad de captura y acelera el crecimiento de las crías. */
+export const bonoDomador = (eco: Economia) => (tieneEd(eco, 'domador') ? valorEra('domador', eraDe(eco)) : 0);
+/** Probabilidad final de capturar una bestia debilitada. */
+export const probCaptura = (especie: Especie, rareza: number, bono = 0) => Math.min(0.97, DEFE[especie].captura * [1, 0.85, 0.7][rareza] + bono);
+
+// ---------------- v0.56: entrenamiento de bestias ----------------
+/** Segundos de adiestramiento por rango (con 1 domador de base; más domadores, antes). */
+export const ENTRENO_NIVEL = 300;
+export const RANGOS_BESTIA = ['Sin adiestrar', 'Adiestrada', 'Veterana', 'Maestra'] as const;
+/** Rango 0-3 de una bestia según su adiestramiento. */
+export const rangoBestia = (b: Bestia) => Math.min(3, Math.floor((b.entreno ?? 0) / ENTRENO_NIVEL));
+/** Multiplicador de vida y ataque por el adiestramiento: +10 % por rango. */
+export const multEntreno = (b: Bestia) => 1 + 0.1 * rangoBestia(b);
+/** Todo lo que hace más fuerte a una bestia tuya: su establo/corral/nido y su adiestramiento. */
+export const multBestia = (eco: Economia, b: Bestia) => multFamilia(eco, b.especie) * multEntreno(b);
+/** ¿Se puede adiestrar? (hace falta la Casa del domador; solo adultas que descansan en el criadero) */
+export const entrenable = (eco: Economia, b: Bestia) => tieneEd(eco, 'domador') && b.crece <= 0 && b.lugar === 'criadero' && rangoBestia(b) < 3;
+
 /** Huevos a la vez en la incubadora: uno por nivel de cada incubadora terminada. */
 export function plazasIncubadora(eco: Economia) {
   let n = 0;
@@ -281,7 +345,7 @@ export function parejas(est: Establo): Especie[] {
   return ESPECIES.filter((e) => est.lista.filter((b) => b.especie === e && b.lugar === 'criadero' && b.crece <= 0).length >= 2);
 }
 
-export interface AvisoEstablo { texto: string; tipo: 'eclosion' | 'adulta' | 'huevo' }
+export interface AvisoEstablo { texto: string; tipo: 'eclosion' | 'adulta' | 'huevo' | 'entreno' }
 /** Avanza incubación, crecimiento y cría. */
 export function simularEstablo(est: Establo, eco: Economia, dt: number): AvisoEstablo[] {
   const av: AvisoEstablo[] = [];
@@ -295,8 +359,16 @@ export function simularEstablo(est: Establo, eco: Economia, dt: number): AvisoEs
   est.incubando = est.incubando.filter((x) => x.t > 0);
   for (const b of est.lista)
     if (b.crece > 0) {
-      b.crece -= dt;
+      b.crece -= dt * (1 + bonoDomador(eco) + efectosClases(eco).crias); // v0.54: + domadores
       if (b.crece <= 0) { b.crece = 0; av.push({ tipo: 'adulta', texto: `${b.nombre} (${DEFE[b.especie].nombre.toLowerCase()}) ya es adulto: puede montarse o ir al ejército` }); }
+    }
+  // v0.56: las adultas que descansan en el criadero se adiestran con los domadores
+  const ritmoEnt = 1 + bonoDomador(eco) + efectosClases(eco).crias;
+  for (const b of est.lista)
+    if (entrenable(eco, b)) {
+      const antes = rangoBestia(b);
+      b.entreno = Math.min(3 * ENTRENO_NIVEL, (b.entreno ?? 0) + dt * ritmoEnt);
+      if (rangoBestia(b) > antes) av.push({ tipo: 'entreno', texto: `🎖 ${b.nombre} (${DEFE[b.especie].nombre.toLowerCase()}) sube a ${RANGOS_BESTIA[rangoBestia(b)].toLowerCase()}: +${rangoBestia(b) * 10} % de vida y ataque` });
     }
   const pa = tieneCriadero(eco) ? parejas(est) : [];
   if (pa.length && est.huevos.length < MAX_HUEVOS) {
@@ -317,9 +389,10 @@ export function montura(est: Establo): Bestia | null {
   return b && b.crece <= 0 ? b : null;
 }
 /** Extras del Rey por su montura (vida y ataque escalan con la rareza). */
-export function extrasRey(est: Establo) {
+export function extrasRey(est: Establo, eco?: Economia) {
   const b = montura(est);
   if (!b) return { vel: 1, vida: 0, ataque: 0, sinFreno: [] as number[] };
-  const m = DEFE[b.especie].montura, k = MULT_RAREZA[b.rareza];
-  return { vel: m.vel * (1 + 0.08 * b.rareza), vida: Math.round(m.vida * k), ataque: Math.round(m.ataque * k), sinFreno: m.sinFreno };
+  const m = DEFE[b.especie].montura, k = MULT_RAREZA[b.rareza] * (eco ? multFamilia(eco, b.especie) : 1) * multEntreno(b);
+  const bd = BD.efectos(b.barda); // v0.99.45: la barda suma vida y ataque y cambia la velocidad
+  return { vel: m.vel * (1 + 0.08 * b.rareza) * bd.vel, vida: Math.round(m.vida * k * (1 + bd.vida)), ataque: Math.round(m.ataque * k * (1 + bd.ataque)), sinFreno: m.sinFreno };
 }

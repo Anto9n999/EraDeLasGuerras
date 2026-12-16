@@ -3,6 +3,8 @@
 // cortar esquinas) con un tope de nodos para que nunca congele el juego.
 
 export type Pisable = (x: number, y: number) => boolean;
+/** v0.99.4: coste de pisar una casilla (1 = normal; los caminos cuestan menos y la gente los prefiere). */
+export type Coste = (x: number, y: number) => number;
 
 /** ¿Se puede ir en línea recta de a a b sin pisar nada infranqueable? */
 export function lineaLibre(ax: number, ay: number, bx: number, by: number, pisable: Pisable) {
@@ -18,7 +20,7 @@ export function lineaLibre(ax: number, ay: number, bx: number, by: number, pisab
  * Camino de (ax, ay) a (bx, by) como lista de puntos (centros de casilla), ya simplificado.
  * null si no hay camino dentro del tope de nodos. Si el destino no es pisable, se busca el más cercano alcanzable.
  */
-export function buscarRuta(ax: number, ay: number, bx: number, by: number, pisable: Pisable, tope = 6000, parcial = true): [number, number][] | null {
+export function buscarRuta(ax: number, ay: number, bx: number, by: number, pisable: Pisable, tope = 6000, parcial = true, coste?: Coste): [number, number][] | null {
   const sx = Math.floor(ax), sy = Math.floor(ay), gx = Math.floor(bx), gy = Math.floor(by);
   if (sx === gx && sy === gy) return [[bx, by]];
   const clave = (x: number, y: number) => (x + 32768) * 65536 + (y + 32768);
@@ -27,7 +29,7 @@ export function buscarRuta(ax: number, ay: number, bx: number, by: number, pisab
   const heap: [number, number, number][] = [];
   const push = (n: [number, number, number]) => { heap.push(n); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
   const pop = () => { const top = heap[0], last = heap.pop()!; if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = i * 2 + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
-  const h = (x: number, y: number) => { const dx = Math.abs(x - gx), dy = Math.abs(y - gy); return Math.max(dx, dy) + 0.41 * Math.min(dx, dy); };
+  const h = (x: number, y: number) => { const dx = Math.abs(x - gx), dy = Math.abs(y - gy); return (Math.max(dx, dy) + 0.41 * Math.min(dx, dy)) * (coste ? 0.6 : 1); };
   const ok = (x: number, y: number) => pisable(x + 0.5, y + 0.5);
   g.set(clave(sx, sy), 0);
   push([h(sx, sy), sx, sy]);
@@ -44,7 +46,7 @@ export function buscarRuta(ax: number, ay: number, bx: number, by: number, pisab
         const nx = x + dx, ny = y + dy;
         if (!ok(nx, ny)) continue;
         if (dx && dy && (!ok(x + dx, y) || !ok(x, y + dy))) continue; // sin cortar esquinas
-        const nk = clave(nx, ny), ng = gk + (dx && dy ? 1.41 : 1);
+        const nk = clave(nx, ny), ng = gk + (dx && dy ? 1.41 : 1) * (coste ? coste(nx, ny) : 1);
         if (ng >= (g.get(nk) ?? Infinity)) continue;
         g.set(nk, ng);
         padre.set(nk, k);
@@ -66,7 +68,9 @@ export function buscarRuta(ax: number, ay: number, bx: number, by: number, pisab
   let cx = ax, cy = ay;
   while (i < pts.length) {
     let j = pts.length - 1;
-    while (j > i && !lineaLibre(cx, cy, pts[j][0], pts[j][1], pisable)) j--;
+    // con coste: desde un camino solo se ataja por el camino (si no, el atajo cruzaría el campo)
+    const ref = coste ? coste(Math.floor(cx), Math.floor(cy)) : 0, pis: Pisable = coste ? (x, y) => pisable(x, y) && coste(Math.floor(x), Math.floor(y)) <= ref + 0.01 : pisable;
+    while (j > i && !lineaLibre(cx, cy, pts[j][0], pts[j][1], pis)) j--;
     out.push(pts[j]);
     [cx, cy] = pts[j];
     i = j + 1;

@@ -18,10 +18,7 @@ describe('guía de primeros pasos', () => {
     expect(G.comprobar(g, c).map((p) => p.id)).toEqual(['casa']);
   });
 
-  it('cada paso da una recompensa', () => {
-    for (const p of G.PASOS) expect(Object.values(p.recompensa).reduce((a, b) => a + (b ?? 0), 0)).toBeGreaterThan(0);
-    const eco = E.nuevaEconomia(), antes = eco.rec.madera;
-    G.cobrar(eco, G.PASOS[0].recompensa);
-    expect(eco.rec.madera).toBe(antes + 100);
+  it('ningún paso da recompensa (v0.45: nada sale de la nada)', () => {
+    for (const p of G.PASOS) expect('recompensa' in p).toBe(false);
   });
 });

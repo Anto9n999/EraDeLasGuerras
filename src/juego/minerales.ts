@@ -53,9 +53,12 @@ export const PICOS: Pico[] = [
   { nivel: 8, id: 'pico_eter', nombre: 'Pico de éter', color: '#7fe0ff', durabilidad: 2600, velocidad: 6, receta: [{ mineral: 'eter_cristalizado', n: 4 }, { mineral: 'cristal_arcano', n: 3 }], madera: 1 },
   { nivel: 9, id: 'pico_draconita', nombre: 'Pico de draconita', color: '#ff4a2a', durabilidad: 4000, velocidad: 7.5, receta: [{ mineral: 'draconita', n: 4 }, { mineral: 'fragmento_estelar', n: 3 }], madera: 1 },
 ];
-export interface Equipo { /** picos de minero (para los edificios de mina) por nivel */ reserva?: Record<number, number>; minerales: Record<string, number>; picos: Record<number, number>; /** minerales ya vistos alguna vez (aunque se gasten) */ vistos?: Record<string, 1> }
+export interface Equipo { /** picos de minero (para los edificios de mina) por nivel */ reserva?: Record<number, number>; minerales: Record<string, number>; picos: Record<number, number>; /** minerales ya vistos alguna vez (aunque se gasten) */ vistos?: Record<string, 1>;
+  /** v0.99.67: madera de cada especie de árbol (índice de mundo/arboles ESPECIES), para las armas de fusión */ maderas?: Record<number, number> }
 export const nuevoEquipo = (): Equipo => ({ minerales: {}, picos: { 0: PICOS[0].durabilidad }, });
-export function normalizarEquipo(e: Partial<Equipo> | undefined): Equipo { return { reserva: e?.reserva ?? {}, minerales: e?.minerales ?? {}, vistos: e?.vistos ?? {}, picos: e?.picos && Object.keys(e.picos).length ? e.picos : { 0: PICOS[0].durabilidad } }; }
+export function normalizarEquipo(e: Partial<Equipo> | undefined): Equipo { return { reserva: e?.reserva ?? {}, minerales: e?.minerales ?? {}, vistos: e?.vistos ?? {}, maderas: e?.maderas ?? {}, picos: e?.picos && Object.keys(e.picos).length ? e.picos : { 0: PICOS[0].durabilidad } }; }
+export const madera = (q: Equipo, especie: number) => q.maderas?.[especie] ?? 0;
+export function darMadera(q: Equipo, especie: number, n = 1): boolean { const m = (q.maderas ??= {}), nueva = !m[especie]; m[especie] = (m[especie] ?? 0) + n; return nueva; }
 export const tiene = (q: Equipo, id: string) => q.minerales[id] ?? 0;
 export const mejorPico = (q: Equipo): Pico => PICOS.filter((p) => (q.picos[p.nivel] ?? 0) > 0).sort((a, b) => b.nivel - a.nivel)[0] ?? PICOS[0];
 /** ¿Puede minar este mineral con su mejor pico? */

@@ -129,12 +129,12 @@ export function guardarAlCerrar(datos: object): void {
 // ---------------- Ciudades del mundo compartido ----------------
 export async function listarCiudades(): Promise<CiudadPublica[] | null> {
   if (!nubeConfigurada) return null;
-  const r = await conLimite(db().from('era_ciudades').select('user_id,jugador,nombre,x,y,nivel,radio,edificios,puntos,defensa,riqueza,era,tregua_hasta,fundada').limit(2000), 8000, null);
+  const r = await conLimite(db().from('era_ciudades').select('user_id,jugador,nombre,x,y,nivel,radio,edificios,puntos,defensa,riqueza,era,tregua_hasta,fundada,bandera,reto').limit(2000), 8000, null);
   if (!r || r.error || !r.data) return null;
   return r.data.map((f) => deFila(f as Record<string, unknown>)).filter((c): c is CiudadPublica => !!c);
 }
 
-export interface MiCiudad { nombre: string; x: number; y: number; nivel: number; radio: number; edificios: EdificioPublico[]; puntos: number; defensa: number; riqueza: Record<string, number>; era: number }
+export interface MiCiudad { nombre: string; x: number; y: number; nivel: number; radio: number; edificios: EdificioPublico[]; puntos: number; defensa: number; riqueza: Record<string, number>; era: number; bandera?: string; /** v0.99.37: modo reto (fuera del PvP) */ reto?: boolean }
 export type ResultadoCiudad = { ok: true } | { ok: false; cerca?: string; error: string };
 
 /** Publica (o actualiza) la ciudad del jugador en el mapa compartido. */
@@ -145,6 +145,7 @@ export async function publicarCiudad(c: MiCiudad): Promise<ResultadoCiudad> {
       user_id: cuenta.uid, jugador: cuenta.nombre, nombre: c.nombre.slice(0, 24), x: c.x, y: c.y,
       nivel: c.nivel, radio: c.radio, edificios: c.edificios.slice(0, 400),
       puntos: Math.round(c.puntos), defensa: Math.round(c.defensa), riqueza: c.riqueza, era: c.era,
+      ...(c.bandera ? { bandera: c.bandera } : {}), reto: !!c.reto,
     });
     if (!error) return { ok: true };
     const cerca = nombreDeError(error.message);
@@ -186,9 +187,9 @@ export async function nuevoMundoParaTodos(semilla: number): Promise<boolean> {
 // ---------------- v0.19: asaltos sin conexión, buzón y mensajes ----------------
 export type ResultadoAsalto = { ok: true; exito: boolean; botin: Record<string, number>; defensa: number } | { ok: false; error: string };
 /** Asalta la ciudad de otro rey (aunque no esté conectado): lo resuelve el servidor. */
-export async function asaltar(objetivo: string, fuerza: number): Promise<ResultadoAsalto> {
+export async function asaltar(objetivo: string, fuerza: number, incursion = false): Promise<ResultadoAsalto> {
   if (!cuenta) return { ok: false, error: 'ERA_SIN_CUENTA' };
-  const r = await conLimite(db().rpc('era_asaltar', { objetivo, fuerza: Math.round(fuerza) }), 10000, null);
+  const r = await conLimite(db().rpc(incursion ? 'era_incursion' : 'era_asaltar', { objetivo, fuerza: Math.round(fuerza) }), 10000, null); // v0.85: incursión
   if (!r) return { ok: false, error: 'Sin conexión con la nube.' };
   if (r.error) return { ok: false, error: r.error.message };
   const d = r.data as { exito: boolean; botin: Record<string, number>; defensa: number };
@@ -261,18 +262,18 @@ export async function listarCaravanas(): Promise<Caravana[] | null> {
 }
 
 // ---------------- v0.20b: alianzas ----------------
-export interface Alianza { id: number; nombre: string; etiqueta: string }
+export interface Alianza { id: number; nombre: string; etiqueta: string; /** v0.86 */ gremio?: string | null; capital?: string | null }
 export interface Miembro { uid: string; alianza: number; nombre: string; rango: 'lider' | 'oficial' | 'miembro'; unido: number }
 export interface MensajeAlianza { id: number; de: string | null; deNombre: string; texto: string; creado: number }
 export async function listarAlianzas(): Promise<{ alianzas: Alianza[]; miembros: Miembro[] } | null> {
   if (!nubeConfigurada) return null;
   const [a, m] = await Promise.all([
-    conLimite(db().from('era_alianzas').select('id,nombre,etiqueta').limit(500), 8000, null),
+    conLimite(db().from('era_alianzas').select('id,nombre,etiqueta,gremio,capital').limit(500), 8000, null),
     conLimite(db().from('era_miembros').select('user_id,alianza,nombre,rango,unido').limit(3000), 8000, null),
   ]);
   if (!a || a.error || !m || m.error) return null;
   return {
-    alianzas: (a.data ?? []).map((f) => ({ id: Number(f.id), nombre: String(f.nombre), etiqueta: String(f.etiqueta) })),
+    alianzas: (a.data ?? []).map((f) => ({ id: Number(f.id), nombre: String(f.nombre), etiqueta: String(f.etiqueta), gremio: f.gremio ? String(f.gremio) : null, capital: f.capital ? String(f.capital) : null })),
     miembros: (m.data ?? []).map((f) => ({ uid: String(f.user_id), alianza: Number(f.alianza), nombre: String(f.nombre), rango: f.rango as Miembro['rango'], unido: Date.parse(String(f.unido)) || 0 })),
   };
 }
@@ -293,6 +294,8 @@ export const unirseAlianza = (alianza: number) => rpc<null>('era_unirse_alianza'
 export const rechazarAlianza = (alianza: number) => rpc<null>('era_rechazar_alianza', { alianza });
 export const salirAlianza = () => rpc<null>('era_salir_alianza', {});
 export const rangoAlianza = (destino: string, rango: Miembro['rango']) => rpc<null>('era_rango_alianza', { destino, rango });
+export const gremioAlianza = (gremio: string | null) => rpc<null>('era_gremio_alianza', { gremio }); // v0.86
+export const capitalAlianza = (destino: string) => rpc<null>('era_capital_alianza', { destino });
 export const expulsarAlianza = (destino: string) => rpc<null>('era_expulsar_alianza', { destino });
 export const enviarChatAlianza = (texto: string) => rpc<null>('era_chat_alianza_enviar', { texto });
 
@@ -306,6 +309,25 @@ export async function listarPasos(): Promise<DuenoPaso[] | null> {
 }
 export const tomarPaso = (clave: string, nombre: string) => rpc<null>('era_tomar_paso', { clave, nombre });
 export const pagarPeaje = (clave: string) => rpc<number>('era_peaje', { clave });
+
+// ---------------- v0.99.56: rampas compartidas ----------------
+export async function listarRampas(semilla: number): Promise<[number, number, number][] | null> {
+  if (!nubeConfigurada) return null;
+  const r = await conLimite(db().from('era_rampas').select('x,y,d').eq('semilla', semilla).limit(5000), 8000, null);
+  if (!r || r.error || !r.data) return null;
+  return r.data.map((f) => [Number(f.x), Number(f.y), Number(f.d)] as [number, number, number]);
+}
+export const ponerRampa = (semilla: number, celdas: [number, number][], d: number) => rpc<null>('era_poner_rampa', { semilla, celdas, d });
+
+// ---------------- v0.88: maravillas del mundo ----------------
+export interface EstadoMaravilla { clave: string; nombre: string; progreso: Record<string, number>; duenoBando: string | null; duenoNombre: string }
+export async function listarMaravillas(): Promise<EstadoMaravilla[] | null> {
+  if (!nubeConfigurada) return null;
+  const r = await conLimite(db().from('era_maravillas').select('clave,nombre,progreso,dueno_bando,dueno_nombre').limit(500), 8000, null);
+  if (!r || r.error || !r.data) return null;
+  return r.data.map((f) => ({ clave: String(f.clave), nombre: String(f.nombre ?? ''), progreso: (f.progreso ?? {}) as Record<string, number>, duenoBando: f.dueno_bando ? String(f.dueno_bando) : null, duenoNombre: String(f.dueno_nombre ?? '') }));
+}
+export const aportarMaravilla = (clave: string, nombre: string, puntos: number) => rpc<string | null>('era_maravilla_aportar', { clave, nombre, puntos });
 
 // ---------------- v0.28: temporadas ----------------
 export interface PuntosTemporada { uid: string; nombre: string; puntos: number }

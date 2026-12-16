@@ -1,0 +1,95 @@
+// v0.99.7 «Calles». Tres reglas nuevas de la ciudad:
+// 1. Todo edificio tiene que tocar una calle que llegue (por calles o puentes) hasta el castillo.
+// 2. Los edificios son sólidos: nadie los atraviesa (solo se entra por la puerta, que está delante).
+// 3. Los caminos, muros y distritos se trazan en línea (o en rectángulo) y luego se confirma la obra.
+import { clave, deClave } from './caminos';
+
+export interface Rect { x: number; y: number; w: number; h: number }
+
+/** Edificios que no necesitan calle: los que van fuera de la ciudad o son trampas en el suelo. */
+export const SIN_CALLE = new Set(['colonia', 'puesto', 'trampa', 'foso', 'farola', 'estatua']);
+/** Edificios que se pisan (no tienen paredes): plazas, parques y trampas. */
+export const PISABLES = new Set(['plaza', 'parque', 'trampa', 'foso', 'farola', 'estatua']);
+/** Lo que rinde un edificio que se ha quedado sin calle (antes de esta versión, 0,85). */
+export const SIN_CALLE_FACTOR = 0.5;
+
+/** Casillas pegadas a los lados de un rectángulo (sin las esquinas: la calle tiene que tocar un lado). */
+export function lados(r: Rect): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < r.w; i++) out.push(clave(r.x + i, r.y - 1), clave(r.x + i, r.y + r.h));
+  for (let j = 0; j < r.h; j++) out.push(clave(r.x - 1, r.y + j), clave(r.x + r.w, r.y + j));
+  return out;
+}
+
+/** Calles unidas al castillo: se parte de las que tocan sus lados y se sigue por calles y puentes vecinos. */
+export function conectadas(calles: ReadonlySet<number>, castillo: Rect): Set<number> {
+  const vistas = new Set<number>(), cola = lados(castillo).filter((k) => calles.has(k));
+  for (const k of cola) vistas.add(k);
+  while (cola.length) {
+    const [x, y] = deClave(cola.pop()!);
+    for (const n of [clave(x + 1, y), clave(x - 1, y), clave(x, y + 1), clave(x, y - 1)]) {
+      if (!calles.has(n) || vistas.has(n)) continue;
+      vistas.add(n);
+      cola.push(n);
+    }
+  }
+  return vistas;
+}
+
+const tocan = (a: Rect, b: Rect) => a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h;
+
+/** ¿Este sitio tiene salida a una calle del castillo? (pegado al castillo también vale). */
+export function tieneCalle(r: Rect, unidas: ReadonlySet<number>, castillo: Rect) {
+  if (tocan(r, castillo)) return true;
+  return lados(r).some((k) => unidas.has(k));
+}
+
+/** Motivo por el que no se puede construir ahí por falta de calle (null = vale). */
+export function motivoSinCalle(tipo: string, r: Rect, unidas: ReadonlySet<number>, castillo: Rect, todas: ReadonlySet<number>): string | null {
+  if (SIN_CALLE.has(tipo) || tieneCalle(r, unidas, castillo)) return null;
+  if (lados(r).some((k) => todas.has(k))) return 'Esa calle no llega al castillo: únela a las demás.';
+  return 'Tiene que tocar una calle que llegue al castillo (herramienta Caminos).';
+}
+
+/** Casillas que ocupa cada edificio con paredes (para las colisiones). */
+export function solidos(edificios: readonly { tipo: string; x: number; y: number }[], castillo?: Rect): Set<number> {
+  const s = new Set<number>();
+  for (const b of edificios) {
+    if (PISABLES.has(b.tipo)) continue;
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) s.add(clave(b.x + i, b.y + j));
+  }
+  // el castillo es sólido salvo su fila de abajo (el patio de la puerta: ahí se cargan los materiales y llegan las hordas)
+  if (castillo) for (let j = 0; j < castillo.h - 1; j++) for (let i = 0; i < castillo.w; i++) s.add(clave(castillo.x + i, castillo.y + j));
+  return s;
+}
+
+/**
+ * Casillas de una línea recta de (x0, y0) a (x1, y1), unidas por los lados (sin saltos en diagonal), para que el
+ * camino o el muro quede continuo. Incluye los dos extremos.
+ */
+export function linea(x0: number, y0: number, x1: number, y1: number): [number, number][] {
+  const out: [number, number][] = [[x0, y0]];
+  const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = Math.sign(x1 - x0), sy = Math.sign(y1 - y0);
+  let x = x0, y = y0, ix = 0, iy = 0;
+  while (ix < dx || iy < dy) {
+    // avanza en el eje que va más retrasado respecto a la recta ideal
+    if ((0.5 + ix) / dx < (0.5 + iy) / dy || dy === 0) { x += sx; ix++; } else { y += sy; iy++; }
+    out.push([x, y]);
+  }
+  return out;
+}
+/** Línea con el ángulo pegado a horizontal, vertical o diagonal si está cerca (para trazar recto con facilidad). */
+export function lineaRecta(x0: number, y0: number, x1: number, y1: number): [number, number][] {
+  const dx = x1 - x0, dy = y1 - y0, ax = Math.abs(dx), ay = Math.abs(dy);
+  if (ay <= ax * 0.2) return linea(x0, y0, x1, y0);
+  if (ax <= ay * 0.2) return linea(x0, y0, x0, y1);
+  if (Math.abs(ax - ay) <= Math.max(ax, ay) * 0.2) { const m = Math.max(ax, ay); return linea(x0, y0, x0 + Math.sign(dx) * m, y0 + Math.sign(dy) * m); }
+  return linea(x0, y0, x1, y1);
+}
+/** Casillas de un rectángulo con esquinas opuestas (para los distritos), con un tope de tamaño. */
+export function rectangulo(x0: number, y0: number, x1: number, y1: number, max = 900): [number, number][] {
+  const out: [number, number][] = [];
+  for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++)
+    for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) { out.push([x, y]); if (out.length >= max) return out; }
+  return out;
+}

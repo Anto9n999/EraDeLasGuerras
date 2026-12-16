@@ -6,7 +6,9 @@ export const TS = 16; // píxeles por casilla
 export const COLOR_TIPO = [
   '#245ca0', '#3a7cc4', '#3e86cc', '#4690d4', '#ecd99a', '#7cc456', '#4e9a40', '#3a8034', '#98bc5e',
   '#a39684', '#eef3f8', '#e8cf86', '#c9c068', '#bccab4', '#6a8a4e', '#5e4a44', '#dcefff', '#58b4c8', '#a8744e', '#c9c2b4', '#bfe6ff',
-  '#2f5f45', '#b8b070', '#4a6a3a', '#b8623a',
+  '#2f5f45', '#b8b070', '#4a6a3a', '#b8623a', '#1a1210',
+  '#5a5550', '#2e3a5a', '#7a8ab0', '#24201c', '#6a5a48', '#b8863a',
+  '#163e6e',
 ];
 
 export function lienzo(w: number, h: number) {
@@ -68,7 +70,16 @@ const MOTIVOS: Record<number, Motivo> = {
   [T.ESTEPA]: (ctx, r) => { motas(['#a8a45a', '#c8c27a'], 10)(ctx, r, 0); for (let i = 0; i < 4; i++) { const x = Math.floor(r(i) * 15), y = Math.floor(r(i + 6) * 13) + 2; px(ctx, '#8a8640', x, y, 1, 2); } },
   [T.MANGLAR]: (ctx, r) => { motas(['#3a5a34', '#58784a'], 10)(ctx, r, 0); const x = Math.floor(r(40) * 9), y = Math.floor(r(41) * 11); px(ctx, '#3f6a60', x, y, 6, 3); px(ctx, '#5a8a78', x + 1, y, 3, 1); },
   [T.TIERRAS_ROJAS]: (ctx, r) => { motas(['#a8522e', '#c8724a'], 10)(ctx, r, 0); const y = Math.floor(r(40) * 12) + 2; px(ctx, '#d89a6a', 0, y, 16, 1); px(ctx, '#8a3e22', 0, y + 1, 16, 1); },
+  [T.ABISMO]: (ctx, r) => { motas(['#0a0606', '#2a1410'], 14)(ctx, r, 0); const x = Math.floor(r(41) * 12) + 2; px(ctx, '#c8401e', x, 9, 2, 1); px(ctx, '#ff8a3a', x, 10, 1, 1); },
   [T.ARRECIFE]: (ctx, r) => { motas(['#e98a9a', '#f6f2e0', '#3e9bb0'], 12)(ctx, r, 0); },
+  // v0.99.13: Tierras Reinadas
+  [T.CENIZA]: (ctx, r, v) => { motas(['#46423e', '#76706a', '#8a847c'], 12)(ctx, r, 0); if (v === 2) { px(ctx, '#c8401e', 6, 9, 2, 1); px(ctx, '#ff8a3a', 6, 9, 1, 1); } },
+  [T.BOSQUE_ARCANO]: (ctx, r, v) => { motas(['#232c48', '#3a4a70', '#2a3456'], 10)(ctx, r, 0); const x = Math.floor(r(40) * 12) + 1, y = Math.floor(r(41) * 12) + 1; px(ctx, '#7fe0ff', x, y, 1, 1); if (v > 1) px(ctx, '#c47aff', (x + 7) % 15, (y + 5) % 15, 1, 1); },
+  [T.CRISTALES]: (ctx, r) => { motas(['#6a789c', '#8a98c0', '#9aa8d0'], 10)(ctx, r, 0); const x = Math.floor(r(40) * 11) + 2, y = Math.floor(r(41) * 10) + 3; px(ctx, '#bfe8ff', x, y, 2, 2); px(ctx, '#ffffff', x, y, 1, 1); },
+  [T.BREA]: (ctx, r, v) => { motas(['#14110e', '#2e2620', '#3a3028'], 10)(ctx, r, 0); const x = Math.floor(r(40) * 9) + 2, y = Math.floor(r(41) * 9) + 3; px(ctx, '#4a4038', x, y, 4, 2); if (v === 1) px(ctx, '#6a8a9a', x + 1, y, 1, 1); },
+  [T.CHATARRAL]: (ctx, r) => { motas(['#5a4a3a', '#7a6650', '#8a5a3a'], 10)(ctx, r, 0); const x = Math.floor(r(40) * 10) + 1, y = Math.floor(r(41) * 11) + 2; px(ctx, '#a0582a', x, y, 4, 1); px(ctx, '#5a5e66', x + 1, y + 1, 2, 2); },
+  [T.MAR_BRAVO]: (ctx, r) => { for (let i = 0; i < 3; i++) { const x = Math.floor(r(i) * 11), y = Math.floor(r(i + 9) * 14); px(ctx, '#0e2e56', x, y + 1, 5, 1); px(ctx, '#e8f2ff', x + 1, y, 3, 1); } },
+  [T.CALZADA]: (ctx) => { px(ctx, '#8a5a24', 0, 0, 16, 1); px(ctx, '#8a5a24', 0, 15, 16, 1); for (const x of [0, 8]) px(ctx, '#d8a850', x + 1, 2, 6, 12); px(ctx, '#5a4636', 7, 1, 2, 14); for (const y of [4, 11]) { px(ctx, '#f0c870', 3, y, 1, 1); px(ctx, '#f0c870', 11, y, 1, 1); } },
 };
 
 /** tiles[tipo][variante] = canvas 16x16 */
@@ -123,7 +134,7 @@ const JUNCOS = ['.g...g..', '.g.g.g..', '.gGg.gG.', 'gGgGggG.', 'GgGgGgGg'];
 const P_JUNCOS = { g: '#5e7a32', G: '#8aa64a' };
 const ROCA = ['..kkk...', '.kLLDk..', 'kLLDDDk.', 'kkkkkkk.'];
 
-export const deco = {} as Record<'macizo' | 'pinoVerde' | 'arbolDesnudo' | 'arbolEscarcha' | 'arbolCerezo' | 'arbolBlanco' | 'arbolFlorido' | 'arbolOtonoN' | 'arbolOtonoA' | 'arbolOtonoR' | 'arbolOtonoV' | 'floresRosa' | 'floresAzul' | 'floresVerano' | 'hojas' | 'setasSuelo' | 'macizoNieve' | 'arbol' | 'selva' | 'pino' | 'monte' | 'cumbre' | 'colina' | 'cactus' | 'acacia' | 'juncos' | 'roca' | 'mata' | 'flores' | 'hierba' | 'hierbaSeca' | 'piedras' | 'nieve' | 'helecho' | 'tocon' | 'manglar', HTMLCanvasElement>;
+export const deco = {} as Record<'macizo' | 'pinoVerde' | 'arbolDesnudo' | 'arbolEscarcha' | 'arbolCerezo' | 'arbolBlanco' | 'arbolFlorido' | 'arbolOtonoN' | 'arbolOtonoA' | 'arbolOtonoR' | 'arbolOtonoV' | 'floresRosa' | 'floresAzul' | 'floresVerano' | 'hojas' | 'setasSuelo' | 'macizoNieve' | 'arbol' | 'selva' | 'pino' | 'monte' | 'cumbre' | 'colina' | 'cactus' | 'acacia' | 'juncos' | 'roca' | 'mata' | 'flores' | 'hierba' | 'hierbaSeca' | 'piedras' | 'nieve' | 'helecho' | 'tocon' | 'manglar' | 'vado' | 'charca' | 'arbolArcano' | 'cristal' | 'chatarra' | 'tuberia' | 'tocoCeniza' | 'burbujaBrea', HTMLCanvasElement>;
 const MATA = ['...gGGg..', '..gGHHGg.', '.gGGGGGGg', 'gGGGGGGgg', '.gggggg..'];
 const P_MATA = { g: '#2f6b2a', G: '#3f8a34', H: '#6cb04e' };
 const FLORES = ['.y.....r.', 'yYy...rRr', '.y..w..r.', '.g.wWw.g.', '.g..w..g.', '..g.g.g..'];
@@ -145,6 +156,15 @@ export function crearDeco() {
   deco.macizo = montana(34, 24, false);
   deco.macizoNieve = montana(34, 26, true);
   deco.arbol = arte(ARBOL, P_ARBOL);
+  // v0.99.13: Tierras Reinadas
+  deco.arbolArcano = (() => { const b = arte(ARBOL_DESNUDO, { T: '#3a4a70', t: '#1a2038', s: 'rgba(0,0,0,0.25)' }), { c, ctx } = lienzo(b.width, b.height); ctx.drawImage(b, 0, 0);
+    for (const [x, y, k] of [[4, 3, '#7fe0ff'], [11, 2, '#c47aff'], [7, 5, '#7fe0ff'], [13, 6, '#7fe0ff'], [2, 7, '#c47aff']] as const) { ctx.fillStyle = k; ctx.fillRect(x, y, 1, 1); }
+    return c; })();
+  deco.cristal = arte(['....w...', '...wBw..', '..wBBbw.', '.w.BBb.w', 'wB.Bbb.B', 'BBwBbbbB', 'kkkkkkkk'], { w: '#ffffff', B: '#9ad8ff', b: '#5a8ad8', k: '#3a4058' });
+  deco.chatarra = arte(['..kkkk..', '.kGggGk.', 'kGk..kGk', 'kg.kk.gk', 'kGk..kGk', '.kGggGkr', 'rrkkkkrr'], { k: '#2a2622', G: '#8a5a2a', g: '#b07a3a', r: '#7a3e1e' });
+  deco.tuberia = arte(['........', 'kkkkkkkk', 'GgggggGk', 'GgggggGk', 'kkkkkkkk', '..k..k..', '..k..k..'], { k: '#2a2622', G: '#6a727e', g: '#9aa4b0' });
+  deco.tocoCeniza = arte(['..kk..', '.kddk.', 'kddddk', 'kdrddk', 'kkkkkk'], { k: '#141010', d: '#3a3430', r: '#c8401e' });
+  deco.burbujaBrea = arte(['.kkk.', 'kgggk', 'kgwgk', '.kkk.'], { k: '#0a0806', g: '#2e2620', w: '#6a8a9a' });
   deco.selva = arte(ARBOL, P_SELVA);
   deco.manglar = arte(MANGLAR, { ...P_SELVA, g: '#2a6a3a', G: '#3a8a4a', H: '#7ac060' });
   deco.pino = arte(PINO, P_PINO_NIEVE);
@@ -175,6 +195,10 @@ export function crearDeco() {
   deco.hierba = arte(HIERBA, P_HIERBA);
   deco.hierbaSeca = arte(HIERBA, P_HIERBA_SECA);
   deco.piedras = arte(PIEDRAS, P_ROCA);
+  // v0.63: charca/canal del delta
+  deco.charca = arte(['...kkkkkk.......', '.kkbbbbbbkkk....', 'kbbwbbbbbbbbkkk.', 'kbbbbbbbbwbbbbbk', '.kkbbbbbbbbbbkk.', '...kkkkkkkkkk...'], { k: '#5a7a4a', b: '#4f9ad8', w: '#bfe4f8' });
+  // v0.60: vado: piedras pasaderas con espuma sobre el agua poco honda
+  deco.vado = arte(['bbbbwbbbbbwbbbbb', 'bbbbbbbbbbbbbbbb', 'bbbkkwbbwbbbbbbb', 'bwkLDkbbbbbbbbbb', 'wbbkkbbbbbbbwbbb', 'bbbbbbbbbwbbbbbb', 'bbbbwbbbbbbbbbbb', 'bbbbbbwbbbbkkbbb', 'bbbbbbbbbbkLDkbb', 'bbbbbwbbbbbkkbbb', 'bbbbbbwbbbbbbbbb', 'bbbbbbbbwbbbbbbb', 'bwbbbkkbbbbbbbwb', 'bbwbkLDkbbbbbbbb', 'bbbbbkkbbbbbbbwb', 'bwbbbbwbbbbbbbbb'], { ...P_ROCA, w: '#e8f4fb', b: '#8ec4e6' });
   deco.nieve = arte(NIEVE, { w: '#c9d6e4', W: '#ffffff' });
   deco.helecho = arte(HELECHO, { g: '#1f5220', G: '#4f9a3e' });
   deco.tocon = arte(['..oooo..', '.oLlLlo.', '.oTTTTo.', 'ooTtTToo', 'sooooooss'], { o: '#3e2816', L: '#e0b47a', l: '#c8945a', T: '#7d5230', t: '#5a3a22', s: 'rgba(0,0,0,0.2)' });
@@ -262,6 +286,33 @@ export const PIELES_REY: PielRey[] = [
   { r: '#6a1c8a', R: '#42105a', w: '#f2c230', c: '#f2c230', C: '#c8901c', hebilla: '#e04a3a', cab: CAB.emperador, extra: { w: '#f2c230' } },
 ];
 export const reyPiel: HTMLCanvasElement[][][] = [];
+/** v0.99.20: el Rey con los colores que elige el jugador (ropa, piel, pelo), sobre la piel de su rango. */
+const cachePersonal = new Map<string, HTMLCanvasElement[][]>();
+export function reyPersonal(sk: number, ropa?: string, piel?: string, pelo?: string) {
+  const clave = `${sk}|${ropa}|${piel}|${pelo}`;
+  let v = cachePersonal.get(clave);
+  if (!v) {
+    const k = PIELES_REY[sk], osc = (h: string) => { const n = parseInt(h.slice(1), 16); return '#' + [16, 8, 0].map((d) => Math.round(((n >> d) & 255) * 0.7).toString(16).padStart(2, '0')).join(''); };
+    const extra = { ...(ropa ? { r: ropa, R: osc(ropa) } : {}), ...(piel ? { s: piel } : {}), ...(pelo ? { h: pelo } : {}) };
+    v = hacerPiel(k, extra);
+    if (cachePersonal.size > 40) cachePersonal.clear();
+    cachePersonal.set(clave, v);
+  }
+  return v;
+}
+function hacerPiel(k: PielRey, extra: Record<string, string> = {}) {
+  const pal = { ...P_REY, r: k.r, R: k.R, w: k.w, c: k.c, C: k.C, ...k.extra, ...extra };
+  const abajo = [...k.cab, ...REY_ABAJO.slice(3)].map((f, j) => (j === 10 ? f.replace('cc', 'HH') : f));
+  const arriba = [...k.cab, ...REY_ARRIBA.slice(3)];
+  const lado = [...k.cab.map((f) => '.' + f.slice(0, 15)), ...REY_LADO.slice(3)];
+  const P = { ...pal, H: k.hebilla };
+  return [
+    [arte([...abajo, ...PIES_A], P), arte([...abajo, ...PIES_B], P)],
+    [arte([...arriba, ...PIES_A], P), arte([...arriba, ...PIES_B], P)],
+    [arte([...lado, ...LADO_A], P), arte([...lado, ...LADO_B], P)],
+    [arte(espejo([...lado, ...LADO_A]), P), arte(espejo([...lado, ...LADO_B]), P)],
+  ];
+}
 function crearReyPieles() {
   PIELES_REY.forEach((k, i) => {
     const pal = { ...P_REY, r: k.r, R: k.R, w: k.w, c: k.c, C: k.C, ...k.extra };

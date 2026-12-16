@@ -22,13 +22,14 @@ describe('mundo procedural', () => {
   });
 
   it('hay mar, tierra y varios niveles de altura', () => {
-    let agua = 0, niveles = new Set<number>();
+    let agua = 0, total = 0, niveles = new Set<number>();
     for (let y = 200; y < M.ALTO; y += 400) for (let x = 200; x < M.ANCHO; x += 400) {
-      const m = M.muestra(x, y);
+      const m = M.muestra(x, y); total++;
       if (M.esAgua(m.tipo)) agua++; else niveles.add(m.nivel);
     }
-    expect(agua).toBeGreaterThan(1200);
-    expect(agua).toBeLessThan(5200);
+    // v0.99.13: con las Tierras Reinadas el mundo es el doble de ancho: se mira la proporción
+    expect(agua / total).toBeGreaterThan(0.18);
+    expect(agua / total).toBeLessThan(0.8);
     expect(niveles.size).toBeGreaterThanOrEqual(6);
   });
 
@@ -138,4 +139,47 @@ describe('biomas nuevos (v1.4)', () => {
     for (const t of nuevos) expect(vistos.has(t), M.NOMBRE_TIPO[t]).toBe(true);
   });
   it('heredan terreno de sus hermanos', () => { expect(M.ampliarTerreno([M.T.BOSQUE])).toContain(M.T.TAIGA); expect(M.ampliarTerreno([M.T.LAGO])).toEqual([M.T.LAGO]); });
+});
+
+describe('v0.99.13 Tierras Reinadas', () => {
+  it('el mundo es el doble de ancho y la mitad este es otra región', () => {
+    expect(M.ANCHO).toBe(2 * M.ANCHO_VIEJO);
+    expect(M.enReinadas(M.ANCHO_VIEJO - 1)).toBe(false);
+    expect(M.enReinadas(M.ANCHO_VIEJO)).toBe(true);
+  });
+  it('tiene biomas propios que no salen en el mundo viejo', () => {
+    const nuevos = new Set<number>([M.T.CENIZA, M.T.BOSQUE_ARCANO, M.T.CRISTALES, M.T.BREA, M.T.CHATARRAL]), vistos = new Set<number>();
+    for (let y = 300; y < M.ALTO; y += 173) for (let x = M.ANCHO_VIEJO + 900; x < M.ANCHO; x += 211) { const t = M.muestra(x, y).tipo; if (nuevos.has(t)) vistos.add(t); }
+    expect(vistos.size).toBe(5);
+    for (let y = 300; y < M.ALTO; y += 997) for (let x = 300; x < M.ANCHO_VIEJO; x += 1013) expect(nuevos.has(M.muestra(x, y).tipo)).toBe(false);
+  });
+  it('las calzadas de latón cruzan el Estrecho del Confín', () => {
+    for (const c of M.calzadas()) {
+      let mar = 0;
+      for (let x = c.x0 + 10; x < c.x1; x += 40) { const y = Math.round(c.y); for (let d = -3; d <= 3; d++) if (M.enCalzada(x, y + d)) { mar++; break; } }
+      expect(mar).toBeGreaterThan(10);
+    }
+  });
+});
+
+describe('v0.99.16: Mar del Poniente (oeste)', () => {
+  it('claves de casilla únicas también con x negativa', () => {
+    for (const [x, y] of [[-1, 0], [-16384, 5], [-7, 32767], [0, 3], [65535, 32767], [-16384, 32767]]) expect(M.deClaveXY(M.claveXY(x, y))).toEqual([x, y]);
+    expect(M.claveXY(-1, 1)).not.toBe(M.claveXY(65535, 0));
+  });
+  it('hay muchas islas, separadas por mar bravo, de todos los tipos', () => {
+    const l = M.islas();
+    expect(l.length).toBeGreaterThan(100);
+    for (const t of ['fortaleza', 'mazmorra', 'pirata', 'virgen', 'salvaje', 'santuario']) expect(l.some((i) => i.tipo === t), t).toBe(true);
+    const i = l[10];
+    expect(M.esAgua(M.tipoEn(i.x, i.y))).toBe(false);
+    expect(M.tipoEn(i.x + i.rx + 400, i.y)).toBe(M.T.MAR_BRAVO);
+    for (const a of l.slice(0, 40)) for (const b of l) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(500);
+  });
+  it('el mundo viejo no cambia y el Poniente no tiene ríos ni calzadas', () => {
+    expect(M.enPoniente(-5)).toBe(true);
+    expect(M.enPoniente(0)).toBe(false);
+    expect(M.muestra(-20000, 100).tipo).toBe(M.T.PROFUNDO);
+    expect(M.tipoEn(-300, 16000)).not.toBe(M.T.MAR_BRAVO);
+  });
 });

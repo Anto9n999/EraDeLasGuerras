@@ -27,7 +27,7 @@ describe('combate', () => {
     const c = C.nuevoCombate();
     poner(c, 'lancero', 'rey', 100, 100);
     poner(c, 'raptor', 'horda', 100.8, 100);
-    C.actualizarCombate(c, env({ rey: { x: 99, y: 100 } }), 0.01);
+    C.actualizarCombate(c, env({ rey: { x: 90, y: 100 } }), 0.01); // Rey lejos: sin bono de mando
     const raptor = c.unidades.find((u) => u.tipo === 'raptor')!;
     expect(C.DEFU.raptor.vida - raptor.vida).toBeCloseTo(6 * 1.6);
   });
@@ -42,12 +42,16 @@ describe('combate', () => {
   });
 
   it('las torres frenan a la horda', () => {
-    const c = C.nuevoCombate();
-    c.horda.proxima = 0.05;
-    const ciudad = { x: 5000, y: 5000, radio: 14, nivel: 1 };
-    const torres = [0, 1, 2, 3].map((i) => ({ x: 5000 + Math.cos(i * 1.57) * 6, y: 5000 + Math.sin(i * 1.57) * 6, nivel: 2 }));
-    const s = correr(c, env({ rey: { x: 0, y: 0 }, ciudad, torres }), 60);
-    expect(s.filter((x) => x.tipo === 'saqueo').length).toBeLessThan(2);
+    // v0.99.10: es azar: se mira la media de varias hordas (v0.99.65: 12 en vez de 5, que alguna vez rozaba el límite)
+    let saqueos = 0;
+    for (let k = 0; k < 12; k++) {
+      const c = C.nuevoCombate();
+      c.horda.proxima = 0.05;
+      const ciudad = { x: 5000, y: 5000, radio: 14, nivel: 1 };
+      const torres = [0, 1, 2, 3].map((i) => ({ x: 5000 + Math.cos(i * 1.57) * 6, y: 5000 + Math.sin(i * 1.57) * 6, nivel: 2 }));
+      saqueos += correr(c, env({ rey: { x: 0, y: 0 }, ciudad, torres }), 60).filter((x) => x.tipo === 'saqueo').length;
+    }
+    expect(saqueos / 12).toBeLessThan(1.2);
   });
 
   it('la trampa hiere a los enemigos que la pisan y tarda en rearmarse', () => {

@@ -19,22 +19,43 @@ export const T = {
   ACANTILADO: 18, ESCALERA: 19, CASCADA: 20,
   // v1.4: biomas nuevos (solo lejos del inicio del jugador)
   TAIGA: 21, ESTEPA: 22, MANGLAR: 23, TIERRAS_ROJAS: 24,
+  // v0.66: grietas sin fondo en la tierra volcánica (solo se cruzan volando)
+  ABISMO: 25,
+  // v0.99.13: biomas de las Tierras Reinadas (solo en la mitad este del mundo) y las calzadas que cruzan el Estrecho
+  CENIZA: 26, BOSQUE_ARCANO: 27, CRISTALES: 28, BREA: 29, CHATARRAL: 30, CALZADA: 31,
+  // v0.99.16: mar abierto del Poniente (olas enormes: solo barcos de vapor)
+  MAR_BRAVO: 32,
 } as const;
-export const NUM_TIPOS = 25;
+export const NUM_TIPOS = 33;
 
 export const NOMBRE_TIPO = [
   'Océano', 'Aguas costeras', 'Lago', 'Río', 'Playa', 'Pradera', 'Bosque', 'Selva', 'Colinas',
   'Montaña', 'Cumbre', 'Desierto', 'Sabana', 'Tundra', 'Ciénaga', 'Tierra volcánica', 'Glaciar', 'Arrecife',
-  'Acantilado', 'Rampa', 'Cascada', 'Taiga', 'Estepa', 'Manglar', 'Tierras rojas',
+  'Acantilado', 'Rampa', 'Cascada', 'Taiga', 'Estepa', 'Manglar', 'Tierras rojas', 'Abismo',
+  'Yermo de ceniza', 'Bosque arcano', 'Campos de cristal', 'Ciénaga de brea', 'Chatarral', 'Calzada de latón', 'Mar bravo',
 ];
 /** Multiplicador de velocidad a pie (0 = infranqueable). */
-export const VELOCIDAD = [0, 0, 0, 0.35, 0.9, 1, 0.75, 0.6, 0.85, 0.6, 0.45, 0.8, 0.95, 0.8, 0.5, 0.7, 0, 0, 0, 0.75, 0, 0.7, 0.95, 0.55, 0.8];
-export const esAgua = (t: number) => t <= 3 || t === T.ARRECIFE || t === T.CASCADA;
+export const VELOCIDAD = [0, 0, 0, 0.35, 0.9, 1, 0.75, 0.6, 0.85, 0.6, 0.45, 0.8, 0.95, 0.8, 0.5, 0.7, 0, 0, 0, 0.75, 0, 0.7, 0.95, 0.55, 0.8, 0, 0.8, 0.65, 0.6, 0.4, 0.7, 1.05, 0];
+export const esAgua = (t: number) => t <= 3 || t === T.ARRECIFE || t === T.CASCADA || t === T.MAR_BRAVO;
 
 // ---------------- Dimensiones ----------------
 export const BASE = 16384; // el mundo original (aprobado): el cuadrante noroeste de hoy, SIN CAMBIOS
-export const ANCHO = 32768; // v1.2: el mundo se amplía al doble por cada lado (4× la superficie) con tierras nuevas al este y al sur
+/** v0.99.13: el mundo de antes (0..32768), que NO cambia: las Tierras Reinadas se añaden al este (el doble de superficie). */
+export const ANCHO_VIEJO = 32768;
+export const ANCHO = 65536;
 export const ALTO = 32768;
+/** ¿Está en las Tierras Reinadas (la mitad nueva, al este del Estrecho)? Allí no se puede fundar la ciudad principal. */
+export const enReinadas = (x: number) => x >= ANCHO_VIEJO;
+/** v0.99.16: el Mar del Poniente, al OESTE del mundo viejo (x negativas, de X_MIN a 0): islas muy separadas
+ *  entre sí por un mar bravo que solo cruzan los barcos de vapor. Tampoco se puede fundar allí. */
+export const OESTE = 16384;
+export const X_MIN = -OESTE;
+/** Ancho total del mundo, de X_MIN a ANCHO. */
+export const ANCHO_TOTAL = ANCHO - X_MIN;
+export const enPoniente = (x: number) => x < 0;
+/** Clave numérica única de una casilla (las de x ≥ 0, como siempre; las del Poniente, negativas). */
+export const claveXY = (x: number, y: number) => (x >= 0 ? y * ANCHO + x : -(y * OESTE + (-x)));
+export const deClaveXY = (k: number): [number, number] => { if (k >= 0) return [k % ANCHO, Math.floor(k / ANCHO)]; const q = -k, xx = q % OESTE || OESTE; return [-xx, Math.round((q - xx) / OESTE)]; };
 export const CHUNK = 32;
 export const NIVEL_MAX = 10;
 
@@ -70,6 +91,8 @@ const suave = (a: number, b: number, v: number) => { const t = clamp((v - a) / (
 // ---------------- Geografía a gran escala ----------------
 /** "Continentalidad" de un punto: < 0.5 es mar. Lisa (sin detalle fino): sirve para niveles y vistas lejanas. */
 export function continente(x: number, y: number) {
+  if (x >= ANCHO_VIEJO) return continenteReinado(x, y);
+  if (x < 0) return continentePoniente(x, y);
   const qx = fbm(x / 2600, y / 2600, S + 1, 3), qy = fbm(x / 2600, y / 2600, S + 2, 3);
   const wx = x + (qx - 0.5) * 2600, wy = y + (qy - 0.5) * 2600;
   let c = (fbm(wx / 3400, wy / 3400, S + 3, 6) - 0.5) * 2.7 + 0.53;
@@ -83,9 +106,87 @@ export function continente(x: number, y: number) {
   const isl = fbm(x / 520 + 9.3, y / 520 - 4.1, S + 12, 3) + (fbm(x / 140, y / 140, S + 13, 2) - 0.5) * 0.12;
   if (c < 0.5 && isl > 0.68) c = Math.max(c, Math.min(0.62, 0.5 + (isl - 0.75) * 2.4));
   // el borde del mundo es océano
-  const b = Math.min(x, ANCHO - x, y, ALTO - y) / 1500;
+  const b = Math.min(x, ANCHO_VIEJO - x, y, ALTO - y) / 1500;
   if (b < 1) c -= (1 - b) * (1 - b) * 0.7;
   return c;
+}
+/** v0.99.13: las Tierras Reinadas siguen el mismo relieve de fondo, con más tierra firme; las separa del mundo viejo
+ *  el Estrecho del Confín (mar estrecho que solo cruzan las calzadas de latón) y el océano rodea su borde. */
+function continenteReinado(x: number, y: number) {
+  const qx = fbm(x / 2600, y / 2600, S + 1, 3), qy = fbm(x / 2600, y / 2600, S + 2, 3);
+  const wx = x + (qx - 0.5) * 2600, wy = y + (qy - 0.5) * 2600;
+  let c = (fbm(wx / 3400, wy / 3400, S + 3, 6) - 0.5) * 2.7 + 0.6;
+  const rr = Math.abs(fbm(wx / 2100, wy / 2100, S + 40, 3) * 2 - 1); // fiordos y canales
+  c -= 0.5 * Math.max(0, 1 - rr / 0.08);
+  const isl = fbm(x / 520 + 9.3, y / 520 - 4.1, S + 12, 3);
+  if (c < 0.5 && isl > 0.7) c = Math.max(c, 0.56);
+  const dx = (x - ANCHO_VIEJO) / 700; // el Estrecho del Confín
+  if (dx < 1) c -= (1 - dx) * (1 - dx) * 0.9;
+  const b = Math.min(ANCHO - x, y, ALTO - y) / 1500;
+  if (b < 1) c -= (1 - b) * (1 - b) * 0.7;
+  return c;
+}
+
+// ---------------- v0.99.16: islas del Mar del Poniente ----------------
+export type TipoIsla = 'fortaleza' | 'mazmorra' | 'pirata' | 'virgen' | 'salvaje' | 'santuario';
+export interface Isla { clave: string; i: number; j: number; x: number; y: number; rx: number; ry: number; tipo: TipoIsla; nombre: string }
+export const CELDA_ISLA = 1500;
+const cacheIsla = new Map<number, Isla | null>();
+const SIL_ISLA = [['Tor', 'Mar', 'Esco', 'Gav', 'Nie', 'Cal', 'Bru', 'Pel', 'Ancl', 'Coral'], ['tuga', 'vela', 'llera', 'iota', 'bla', 'cala', 'ma', 'ícano', 'ada', 'ina']];
+const NOMBRE_ISLA: Record<TipoIsla, string> = { fortaleza: 'Bastión de', mazmorra: 'Cripta de', pirata: 'Guarida de', virgen: 'Isla', salvaje: 'Isla salvaje de', santuario: 'Santuario de' };
+/** La isla de una celda (o null). Deterministas: islas pequeñas y medianas, cada una en su celda, lejos de las demás. */
+export function islaDeCelda(i: number, j: number): Isla | null {
+  const k = j * 64 + (i + 32);
+  if (cacheIsla.has(k)) return cacheIsla.get(k)!;
+  let isla: Isla | null = null;
+  const x0 = i * CELDA_ISLA, y0 = j * CELDA_ISLA;
+  if (x0 >= X_MIN + 700 && x0 + CELDA_ISLA <= -500 && y0 >= 600 && y0 + CELDA_ISLA <= ALTO - 600 && hash(i, j, 8801) < 0.78) {
+    const r = hash(i, j, 8802), tipo: TipoIsla = r < 0.17 ? 'fortaleza' : r < 0.33 ? 'mazmorra' : r < 0.5 ? 'pirata' : r < 0.58 ? 'santuario' : r < 0.78 ? 'salvaje' : 'virgen';
+    const tam = tipo === 'fortaleza' ? 1.3 : tipo === 'virgen' ? 1.2 : tipo === 'santuario' ? 0.7 : 1;
+    const rx = Math.floor((55 + hash(i, j, 8803) * 110) * tam), ry = Math.floor(rx * (0.6 + hash(i, j, 8804) * 0.5));
+    const x = Math.floor(x0 + 260 + hash(i, j, 8805) * (CELDA_ISLA - 520)), y = Math.floor(y0 + 260 + hash(i, j, 8806) * (CELDA_ISLA - 520));
+    const nombre = `${NOMBRE_ISLA[tipo]} ${SIL_ISLA[0][Math.floor(hash(i, j, 8807) * 10)]}${SIL_ISLA[1][Math.floor(hash(i, j, 8808) * 10)]}`;
+    isla = { clave: `isla:${i},${j}`, i, j, x, y, rx, ry, tipo, nombre };
+  }
+  cacheIsla.set(k, isla);
+  return isla;
+}
+/** Todas las islas del Poniente (unas 170). */
+export function islas(): Isla[] {
+  const out: Isla[] = [];
+  for (let j = 0; j < ALTO / CELDA_ISLA; j++) for (let i = Math.floor(X_MIN / CELDA_ISLA); i < 0; i++) { const l = islaDeCelda(i, j); if (l) out.push(l); }
+  return out;
+}
+/** La isla más cercana a un punto del Poniente y lo lejos que está de su orilla (en «radios»: < 1 = dentro). */
+export function islaCerca(x: number, y: number): { isla: Isla; d: number } | null {
+  const ci = Math.floor(x / CELDA_ISLA), cj = Math.floor(y / CELDA_ISLA);
+  let mejor: { isla: Isla; d: number } | null = null;
+  for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+    const l = islaDeCelda(ci + di, cj + dj);
+    if (!l) continue;
+    const d = Math.hypot((x - l.x) / l.rx, (y - l.y) / l.ry);
+    if (!mejor || d < mejor.d) mejor = { isla: l, d };
+  }
+  return mejor;
+}
+function continentePoniente(x: number, y: number) {
+  const q = islaCerca(x, y);
+  let c = 0.25;
+  if (q) {
+    const ang = Math.atan2(y - q.isla.y, x - q.isla.x), borde = 1 + (fbm(Math.cos(ang) * 2 + q.isla.i * 7, Math.sin(ang) * 2 + q.isla.j * 7, S + 70, 3) - 0.5) * 0.7;
+    const d = q.d / borde;
+    c = Math.max(c, 0.5 + (1 - d) * (q.isla.tipo === 'fortaleza' || q.isla.tipo === 'mazmorra' ? 0.5 : 0.3));
+  }
+  const b = Math.min(x - X_MIN, y, ALTO - y) / 1200; // el borde del mundo es océano
+  if (b < 1) c -= (1 - b) * (1 - b) * 0.7;
+  return c;
+}
+/** ¿Mar bravo? Mar abierto del Poniente lejos de las islas (los barcos de vela no lo cruzan). */
+export function esMarBravo(x: number, y: number) {
+  if (x >= -600) return false;
+  const q = islaCerca(x, y);
+  if (!q) return true;
+  return Math.hypot(x - q.isla.x, y - q.isla.y) > Math.max(q.isla.rx, q.isla.ry) + 70;
 }
 
 /** Altura continua (0 = nivel del mar) en un punto de tierra. */
@@ -118,20 +219,21 @@ const nivelDe = (h: number) => clamp(Math.floor(h), 0, NIVEL_MAX);
 //  · su nivel NUNCA sube: si el terreno sube por delante, el río excava su valle (cañón) y sigue al mismo nivel;
 //  · siempre ACABA EN EL MAR (atravesando los lagos que encuentre);
 //  · lagos solo en hondonadas hondas, pocos y separados entre sí.
-const CR = 32, GW = ANCHO / CR, GH = ALTO / CR;
+const CR = 32, GW = ANCHO_VIEJO / CR, GH = ALTO / CR; // v0.99.13: una rejilla por región (vieja y Reinadas), del mismo tamaño
 /** Tramo de río: de A a B, ancho w; lv = nivel del agua en n+1 puntos repartidos de A a B (nunca sube). */
 interface SegRio { ax: number; ay: number; bx: number; by: number; w: number; lv: Int8Array }
 interface Lago { x: number; y: number; r: number; h: number; celdas: number }
 /** Cauce de una celda de río (para los tests): de qué celda a cuál vierte y a qué nivel entra y sale. */
 export interface Cauce { k: number; d: number; ini: number; fin: number; fuente: 'monte' | 'lago' | 'afluente' }
 type Hidro = { porChunk: Map<number, SegRio[]>; superficie: Float32Array; lagos: Lago[]; cauces: Cauce[]; mar: Uint8Array };
-let hidro: Hidro | null = null;
+const hidros: (Hidro | null)[] = [null, null];
+const regionDe = (x: number) => (x >= ANCHO_VIEJO ? 1 : 0);
 export const FUENTE_MONTE = 5;
 const PROF_LAGO = 2.2, SEP_LAGOS = 12, UMBRAL_RIO = 30, PENDIENTE_VALLE = 0.25, BANDA_VALLE = 12;
 // v1.9.1: toda la hidrografía (ríos y lagos: lo más caro del arranque) se guarda en el navegador (IndexedDB, que
 // admite Map y arrays tal cual) y se recupera con `precargarHidrografia()` antes de generar el mundo. Subir HID_V si cambia el relieve.
 const HID_V = 1;
-const claveHid = () => `hidro:${HID_V}:${SEMILLA}:${ANCHO}:${ALTO}`;
+const claveHid = (r = 0) => (r ? `hidro:${HID_V}:${SEMILLA}:reinadas:${ANCHO_VIEJO}:${ALTO}` : `hidro:${HID_V}:${SEMILLA}:${ANCHO_VIEJO}:${ALTO}`);
 function abrirBD(): Promise<IDBDatabase> {
   return new Promise((ok, mal) => {
     const rq = indexedDB.open('era-cache', 1);
@@ -140,28 +242,33 @@ function abrirBD(): Promise<IDBDatabase> {
   });
 }
 export async function precargarHidrografia() {
-  if (hidro || typeof indexedDB === 'undefined') return;
-  try {
-    const db = await abrirBD();
-    const r = await new Promise<unknown>((ok) => { const g = db.transaction('v').objectStore('v').get(claveHid()); g.onsuccess = () => ok(g.result); g.onerror = () => ok(null); });
-    const o = r as Hidro | null;
-    if (!hidro && o && o.porChunk instanceof Map && o.superficie instanceof Float32Array && Array.isArray(o.lagos) && Array.isArray(o.cauces) && o.mar instanceof Uint8Array) hidro = o;
-  } catch { /* sin almacenamiento: se calcula */ }
-}
-async function guardarHidro(h: Hidro) {
   if (typeof indexedDB === 'undefined') return;
-  try { (await abrirBD()).transaction('v', 'readwrite').objectStore('v').put(h, claveHid()); } catch { /* nada */ }
+  for (const reg of [0, 1]) {
+    if (hidros[reg]) continue;
+    try {
+      const db = await abrirBD();
+      const r = await new Promise<unknown>((ok) => { const g = db.transaction('v').objectStore('v').get(claveHid(reg)); g.onsuccess = () => ok(g.result); g.onerror = () => ok(null); });
+      const o = r as Hidro | null;
+      if (!hidros[reg] && o && o.porChunk instanceof Map && o.superficie instanceof Float32Array && Array.isArray(o.lagos) && Array.isArray(o.cauces) && o.mar instanceof Uint8Array) hidros[reg] = o;
+    } catch { /* sin almacenamiento: se calcula */ }
+  }
+}
+async function guardarHidro(h: Hidro, reg: number) {
+  if (typeof indexedDB === 'undefined') return;
+  try { (await abrirBD()).transaction('v', 'readwrite').objectStore('v').put(h, claveHid(reg)); } catch { /* nada */ }
 }
 /**
  * Relleno por prioridad desde el mar («priority-flood»): cada celda sabe a qué vecina vierte y el agua siempre acaba
  * en el mar. Las hondonadas se llenan hasta su punto de desbordamiento: las hondas (y separadas) son LAGOS.
  */
-function hidrografia() {
-  if (hidro) return hidro;
+function hidrografia(reg = 0): Hidro {
+  const ya = hidros[reg];
+  if (ya) return ya;
+  const X0 = reg ? ANCHO_VIEJO : 0; // la región nueva es igual de grande, desplazada al este
   const n = GW * GH, hc = new Float32Array(n), mar = new Uint8Array(n), hum = new Float32Array(n);
   for (let j = 0; j < GH; j++)
     for (let i = 0; i < GW; i++) {
-      const x = i * CR + CR / 2, y = j * CR + CR / 2, c = continente(x, y);
+      const x = X0 + i * CR + CR / 2, y = j * CR + CR / 2, c = continente(x, y);
       mar[j * GW + i] = c < 0.5 ? 1 : 0;
       hc[j * GW + i] = c < 0.5 ? -1 : alturaBase(x, y, c);
       if (c >= 0.5) hum[j * GW + i] = humedad(x, y);
@@ -217,10 +324,10 @@ function hidrografia() {
       let sx = 0, sy = 0;
       for (const q of cel) { sx += q % GW; sy += (q / GW) | 0; }
       sx /= cel.length; sy /= cel.length;
-      if (lagos.some((l) => Math.hypot(l.x / CR - 0.5 - sx, l.y / CR - 0.5 - sy) < SEP_LAGOS + Math.sqrt(cel.length))) continue;
+      if (lagos.some((l) => Math.hypot((l.x - X0) / CR - 0.5 - sx, l.y / CR - 0.5 - sy) < SEP_LAGOS + Math.sqrt(cel.length))) continue;
       let h = 0;
       for (const q of cel) { superficie[q] = lleno[q]; h = Math.max(h, lleno[q]); }
-      lagos.push({ x: sx * CR + CR / 2, y: sy * CR + CR / 2, r: Math.sqrt(cel.length) * CR * 0.6, h, celdas: cel.length });
+      lagos.push({ x: X0 + sx * CR + CR / 2, y: sy * CR + CR / 2, r: Math.sqrt(cel.length) * CR * 0.6, h, celdas: cel.length });
     }
   }
   const esLago = (k: number) => !Number.isNaN(superficie[k]);
@@ -254,7 +361,7 @@ function hidrografia() {
   const nivelAgua = (x: number, y: number) => {
     const c = continente(x, y);
     if (c < 0.5) return 0;
-    const kk = clamp(Math.floor(y / CR), 0, GH - 1) * GW + clamp(Math.floor(x / CR), 0, GW - 1);
+    const kk = clamp(Math.floor(y / CR), 0, GH - 1) * GW + clamp(Math.floor((x - X0) / CR), 0, GW - 1);
     const hb = alturaBase(x, y, c);
     return esLago(kk) && hb < superficie[kk] ? nivelDe(superficie[kk]) : nivelDe(hb);
   };
@@ -269,7 +376,7 @@ function hidrografia() {
   };
   const punto = (k: number): [number, number] => {
     const i = k % GW, j = Math.floor(k / GW);
-    return [i * CR + CR / 2 + (hash(i, j, S + 71) - 0.5) * CR * 0.7, j * CR + CR / 2 + (hash(i, j, S + 72) - 0.5) * CR * 0.7];
+    return [X0 + i * CR + CR / 2 + (hash(i + (reg ? GW : 0), j, S + 71) - 0.5) * CR * 0.7, j * CR + CR / 2 + (hash(i, j, S + 72) - 0.5) * CR * 0.7];
   };
   /** Recorre un tramo de casilla en casilla bajando el nivel (mínimo acumulado): nunca sube. */
   const tramo = (ax: number, ay: number, bx: number, by: number, w: number, desde: number): [SegRio, number] => {
@@ -305,9 +412,10 @@ function hidrografia() {
       indexar(sg, Math.min(sg.ax, sg.bx) - m, Math.min(sg.ay, sg.by) - m, Math.max(sg.ax, sg.bx) + m, Math.max(sg.ay, sg.by) + m);
     }
   }
-  hidro = { porChunk, superficie, lagos, cauces, mar };
-  void guardarHidro(hidro);
-  return hidro;
+  const h: Hidro = { porChunk, superficie, lagos, cauces, mar };
+  hidros[reg] = h;
+  void guardarHidro(h, reg);
+  return h;
 }
 /** Para los tests y las vistas: los lagos del mundo. */
 export const lagosDelMundo = () => hidrografia().lagos;
@@ -330,7 +438,8 @@ function sobreTramo(sg: SegRio, px: number, py: number): [number, number] {
 }
 /** Valle del río: el terreno cerca de un río no puede quedar muy por encima del agua (sube 1 nivel cada 4 casillas). */
 function techoRio(x: number, y: number) {
-  const segs = hidrografia().porChunk.get(Math.floor(y / CHUNK) * 4096 + Math.floor(x / CHUNK));
+  if (x < 0) return Infinity;
+  const segs = hidrografia(regionDe(x)).porChunk.get(Math.floor(y / CHUNK) * 4096 + Math.floor(x / CHUNK));
   if (!segs) return Infinity;
   let techo = Infinity;
   for (const sg of segs) {
@@ -353,7 +462,8 @@ const humedad = (x: number, y: number) => clamp((fbm(x / 1300, y / 1300, S + 21,
 
 /** Nivel del agua del río que pasa por esta casilla (-1 si no hay río). Si se cruzan dos, el más bajo. */
 function rioEn(x: number, y: number) {
-  const segs = hidrografia().porChunk.get(Math.floor(y / CHUNK) * 4096 + Math.floor(x / CHUNK));
+  if (x < 0) return -1;
+  const segs = hidrografia(regionDe(x)).porChunk.get(Math.floor(y / CHUNK) * 4096 + Math.floor(x / CHUNK));
   if (!segs) return -1;
   const px = x + 0.5 + (fbm(x / 18, y / 18, S + 32, 2) - 0.5) * 3, py = y + 0.5 + (fbm(x / 18, y / 18, S + 33, 2) - 0.5) * 3;
   let nivel = -1;
@@ -367,8 +477,9 @@ function rioEn(x: number, y: number) {
 let nivelRio = 0;
 /** Superficie del lago que cubre este punto (NaN si no hay lago): agua donde el suelo queda por debajo. */
 export function lagoEn(x: number, y: number, h: number) {
-  const sup = hidrografia().superficie;
-  const i = Math.floor(x / CR), j = Math.floor(y / CR);
+  if (x < 0) return NaN;
+  const reg = regionDe(x), X0 = reg ? ANCHO_VIEJO : 0, sup = hidrografia(reg).superficie;
+  const i = Math.floor((x - X0) / CR), j = Math.floor(y / CR);
   let best = NaN;
   for (let dj = -1; dj <= 1; dj++)
     for (let di = -1; di <= 1; di++) {
@@ -376,7 +487,7 @@ export function lagoEn(x: number, y: number, h: number) {
       if (a < 0 || b < 0 || a >= GW || b >= GH) continue;
       const v = sup[b * GW + a];
       // las celdas vecinas cuentan si el punto está cerca de ellas (bordes redondeados)
-      if (!Number.isNaN(v) && (di === 0 && dj === 0 || Math.hypot(x - (a * CR + CR / 2), y - (b * CR + CR / 2)) < CR * 0.9) && (Number.isNaN(best) || v > best)) best = v;
+      if (!Number.isNaN(v) && (di === 0 && dj === 0 || Math.hypot(x - (X0 + a * CR + CR / 2), y - (b * CR + CR / 2)) < CR * 0.9) && (Number.isNaN(best) || v > best)) best = v;
     }
   return !Number.isNaN(best) && h < best - 0.05 + (fbm(x / 9, y / 9, S + 30, 2) - 0.5) * 0.2 ? best : NaN;
 }
@@ -384,6 +495,7 @@ export function lagoEn(x: number, y: number, h: number) {
 /** v1.4: cada bioma nuevo hereda la vida (fauna, flora, nidos) de sus biomas «hermanos». */
 export const HERMANOS: Record<number, number[]> = {
   [T.TAIGA]: [T.BOSQUE, T.TUNDRA], [T.ESTEPA]: [T.PRADERA, T.SABANA], [T.MANGLAR]: [T.CIENAGA, T.SELVA], [T.TIERRAS_ROJAS]: [T.DESIERTO, T.COLINA],
+  [T.CENIZA]: [T.VOLCAN, T.DESIERTO], [T.BOSQUE_ARCANO]: [T.BOSQUE, T.SELVA], [T.CRISTALES]: [T.COLINA, T.MONTANA], [T.BREA]: [T.CIENAGA, T.MANGLAR], [T.CHATARRAL]: [T.ESTEPA, T.SABANA], [T.CALZADA]: [T.ARENA],
 };
 export function ampliarTerreno(l: number[]): number[] {
   const out = [...l];
@@ -399,6 +511,15 @@ export const NIVEL_NIEVE = 10;
 /** v1.4: biomas nuevos, solo a más de 5200 casillas del inicio (el mapa aprobado del jugador no cambia). */
 function bioma(x: number, y: number, nivel: number, c: number): number {
   const b = biomaBase(x, y, nivel, c);
+  if (x >= ANCHO_VIEJO) return biomaReinado(x, y, nivel, b);
+  if (x < 0) { // v0.99.16: islas del Poniente
+    const q = islaCerca(x, y), ti = q?.isla.tipo;
+    if (b === T.CUMBRE || b === T.GLACIAR) return b;
+    if (ti === 'mazmorra' && nivel >= 1) return fbm(x / 60, y / 60, S + 71, 2) > 0.45 ? T.VOLCAN : T.TIERRAS_ROJAS;
+    if (ti === 'pirata' && b !== T.MONTANA) return nivel <= 1 ? T.ARENA : T.SELVA;
+    if (ti === 'santuario' && b !== T.ARENA) return T.BOSQUE_ARCANO;
+    return b;
+  }
   if (Math.hypot(x - BASE / 2, y - BASE / 2) < 5200) return b;
   const t = temperatura(x, y, nivel), h = humedad(x, y), n2 = fbm(x / 90, y / 90, S + 50, 2);
   if (b === T.BOSQUE && t < 0.42) return T.TAIGA;
@@ -408,6 +529,41 @@ function bioma(x: number, y: number, nivel: number, c: number): number {
   if ((b === T.DESIERTO && n2 > 0.5) || (b === T.COLINA && t > 0.6 && h < 0.4)) return T.TIERRAS_ROJAS;
   return b;
 }
+/** v0.99.13: biomas de las Tierras Reinadas: hostiles, steampunk y arcanos. Las montañas y el agua se quedan. */
+function biomaReinado(x: number, y: number, nivel: number, b: number): number {
+  if (b === T.CUMBRE || b === T.GLACIAR || b === T.MONTANA) return b;
+  const n2 = fbm(x / 90, y / 90, S + 50, 2);
+  const arcano = fbm(x / 700, y / 700, S + 90, 3), chatarra = fbm(x / 520, y / 520, S + 91, 3), cristal = fbm(x / 380, y / 380, S + 92, 3);
+  if (b === T.VOLCAN || ((b === T.DESIERTO || b === T.SABANA) && n2 > 0.42)) return T.CENIZA;
+  if (b === T.CIENAGA || b === T.MANGLAR || (nivel <= 1 && n2 > 0.66)) return T.BREA;
+  if (cristal > 0.63 && nivel >= 2) return T.CRISTALES;
+  if ((b === T.BOSQUE || b === T.SELVA || b === T.TAIGA) && arcano > 0.47) return T.BOSQUE_ARCANO;
+  if (chatarra > 0.58 && b !== T.BOSQUE && b !== T.SELVA) return T.CHATARRAL;
+  if (b === T.TUNDRA && n2 > 0.55) return T.CENIZA;
+  return b === T.PRADERA && arcano > 0.6 ? T.BOSQUE_ARCANO : b;
+}
+// ---------------- v0.99.13: calzadas de latón sobre el Estrecho del Confín ----------------
+/** Cada calzada cruza el mar de oeste a este a una latitud: empieza en la última tierra del mundo viejo. */
+const CALZADAS_Y = [0.18, 0.37, 0.55, 0.74, 0.88].map((f) => Math.floor(ALTO * f));
+let calzadasIni: number[] | null = null;
+function inicioCalzadas() {
+  if (calzadasIni) return calzadasIni;
+  return (calzadasIni = CALZADAS_Y.map((y) => { // de la orilla del Estrecho hacia el oeste, hasta dar con tierra
+    for (let x = ANCHO_VIEJO - 1400; x > ANCHO_VIEJO - 9000; x -= 24) if (continente(x, y) >= 0.53) return x;
+    return ANCHO_VIEJO - 1600;
+  }));
+}
+const CALZADA_FIN = ANCHO_VIEJO + 1200;
+/** Desvío suave de la calzada (no es una regla recta). */
+const vueltaCalzada = (i: number, x: number) => (fbm(x / 400, i * 13.7, S + 95, 2) - 0.5) * 60;
+export function enCalzada(x: number, y: number) {
+  if (x < ANCHO_VIEJO - 9000 || x > CALZADA_FIN) return false;
+  const ini = inicioCalzadas();
+  for (let i = 0; i < CALZADAS_Y.length; i++) if (x >= ini[i] - 4 && Math.abs(y + 0.5 - CALZADAS_Y[i] - vueltaCalzada(i, x)) < 2.2) return true;
+  return false;
+}
+/** Las calzadas (puntos de paso a las Tierras Reinadas), para el mapa y los carteles. */
+export const calzadas = () => CALZADAS_Y.map((y, i) => ({ x0: inicioCalzadas()[i], x1: CALZADA_FIN, y }));
 function biomaBase(x: number, y: number, nivel: number, c: number): number {
   const polar = temperatura(x, y, 0); // frío solo por latitud
   if (polar < -0.06) return T.GLACIAR;
@@ -440,12 +596,26 @@ function mar(x: number, y: number, c: number) {
 /** Tipo de suelo de una casilla sabiendo su altura continua h (en niveles). */
 function clasificar(x: number, y: number, h: number, c: number): number {
   const cf = c + (fbm(x / 22, y / 22, S + 7, 3) - 0.5) * 0.045;
-  if (cf < 0.5) return mar(x, y, c);
+  if (cf < 0.5) return x < 0 ? (esMarBravo(x, y) ? T.MAR_BRAVO : mar(x, y, c)) : enCalzada(x, y) ? T.CALZADA : mar(x, y, c);
   const nivel = nivelDe(h);
   if (!Number.isNaN(lagoEn(x, y, h))) return T.LAGO;
   const r = rioEn(x, y);
   if (r >= 0 && r <= nivel) { nivelRio = r; return T.RIO; }
-  return bioma(x, y, nivel, cf);
+  const b = bioma(x, y, nivel, cf);
+  return (b === T.VOLCAN || b === T.CENIZA) && enAbismo(x, y) ? T.ABISMO : b;
+}
+/** v0.66: ¿cae en una grieta de abismo? En celdas de 36×36, a veces, una grieta recta de ~2 casillas de ancho. */
+const CELDA_ABISMO = 36;
+function enAbismo(x: number, y: number) {
+  const cx = Math.floor(x / CELDA_ABISMO), cy = Math.floor(y / CELDA_ABISMO);
+  if (azar(cx, cy, 201) >= 0.35) return false;
+  const ox = cx * CELDA_ABISMO, oy = cy * CELDA_ABISMO, L = CELDA_ABISMO;
+  const ax = ox + 4 + azar(cx, cy, 202) * (L - 8), ay = oy + 4 + azar(cx, cy, 203) * (L - 8);
+  const bx = ox + 4 + azar(cx, cy, 204) * (L - 8), by = oy + 4 + azar(cx, cy, 205) * (L - 8);
+  const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((x + 0.5 - ax) * dx + (y + 0.5 - ay) * dy) / l2));
+  const ancho = 0.8 + azar(Math.floor(x / 4), Math.floor(y / 4), 206) * 0.7; // la grieta se ensancha y estrecha
+  return Math.hypot(x + 0.5 - ax - t * dx, y + 0.5 - ay - t * dy) < ancho;
 }
 /** Nivel de una casilla ya clasificada (el agua del mar a 0, los lagos a su superficie, los ríos a su cauce). */
 function nivelClasificado(t: number, x: number, y: number, h: number) {
@@ -453,7 +623,7 @@ function nivelClasificado(t: number, x: number, y: number, h: number) {
 }
 /** Casilla "en bruto" (sin acantilados): tipo de suelo y nivel. Para vistas lejanas. */
 export function muestra(x: number, y: number): { tipo: number; nivel: number } {
-  if (x < 0 || y < 0 || x >= ANCHO || y >= ALTO) return { tipo: T.PROFUNDO, nivel: 0 };
+  if (x < X_MIN || y < 0 || x >= ANCHO || y >= ALTO) return { tipo: T.PROFUNDO, nivel: 0 };
   const c = continente(x, y);
   const h = alturaNiveles(x + 0.5, y + 0.5, c);
   const tipo = clasificar(x, y, h, c);
@@ -485,7 +655,7 @@ function calcularTrozo(cx: number, cy: number): Trozo {
   for (let j = 0; j < NP; j++)
     for (let i = 0; i < NP; i++) {
       const x = x0 + i, y = y0 + j, k = j * NP + i;
-      if (x < 0 || y < 0 || x >= ANCHO || y >= ALTO) { sue[k] = T.PROFUNDO; continue; }
+      if (x < X_MIN || y < 0 || x >= ANCHO || y >= ALTO) { sue[k] = T.PROFUNDO; continue; }
       const h = (alt[j * NA + i] + alt[j * NA + i + 1] + alt[(j + 1) * NA + i] + alt[(j + 1) * NA + i + 1]) / 4;
       const t = clasificar(x, y, h, continente(x, y));
       sue[k] = t;
@@ -556,25 +726,22 @@ export function trozo(cx: number, cy: number): Trozo {
   let t = trozos.get(k);
   if (t) return t;
   t = calcularTrozo(cx, cy);
+  if (rampas.size) aplicarRampas(t);
   if (trozos.size > 6000) trozos.delete(trozos.keys().next().value!);
   trozos.set(k, t);
   return t;
 }
-const fuera = (x: number, y: number) => x < 0 || y < 0 || x >= ANCHO || y >= ALTO;
+const fuera = (x: number, y: number) => x < X_MIN || y < 0 || x >= ANCHO || y >= ALTO;
 // ---------------- Talar ----------------
 /** Árboles talados: casilla → cuándo (ms). Un bosque talado es un claro hasta que rebrota. */
 export const REBROTE = 20 * 60 * 1000;
 const talados = new Map<number, number>();
-const claveCasilla = (x: number, y: number) => y * ANCHO + x;
+const claveCasilla = claveXY;
 export const esArbolado = (t: number) => t === T.BOSQUE || t === T.SELVA || t === T.TAIGA || t === T.MANGLAR;
-/** v1.9.6: fracción de casillas de cada bioma con árbol (los árboles miden ~2 casillas: así el bosque tiene claros y no es un manto). v1.9.7: también árboles sueltos en el resto de biomas. */
-export const FRAC_ARBOL: Record<number, number> = {
-  [T.BOSQUE]: 0.17, [T.SELVA]: 0.2, [T.TAIGA]: 0.07, [T.MANGLAR]: 0.1,
-  [T.PRADERA]: 0.006, [T.COLINA]: 0.02, [T.ESTEPA]: 0.008, [T.SABANA]: 0.025, [T.TUNDRA]: 0.03, [T.DESIERTO]: 0.015,
-  [T.TIERRAS_ROJAS]: 0.02, [T.CIENAGA]: 0.05, [T.MONTANA]: 0.03, [T.VOLCAN]: 0.015, [T.ARENA]: 0.008,
-};
-/** ¿Hay un árbol dibujado en esta casilla? (mismo azar que el dibujo del mapa; solo se tala donde se ve un árbol; un tocón no es árbol). */
-export const hayArbol = (t: number, x: number, y: number) => { const f = FRAC_ARBOL[t]; return f !== undefined && azar(Math.floor(x), Math.floor(y), 77) >= 1 - f && !esTocon(x, y); };
+/** v1.9.6: fracción de casillas de cada bioma con árbol (los árboles miden ~2 casillas: así el bosque tiene claros y no es un manto). */
+export const FRAC_ARBOL: Record<number, number> = { [T.BOSQUE]: 0.17, [T.SELVA]: 0.2, [T.TAIGA]: 0.07, [T.MANGLAR]: 0.1 };
+/** ¿Hay un árbol dibujado en esta casilla? (mismo azar que el dibujo del mapa; solo se tala donde se ve un árbol). */
+export const hayArbol = (t: number, x: number, y: number) => { const f = FRAC_ARBOL[t]; return f !== undefined && azar(Math.floor(x), Math.floor(y), 77) >= 1 - f; };
 /** Tala la casilla (si es bosque o selva con árbol). Devuelve true si había árbol. */
 export function talar(x: number, y: number, ahora = Date.now()) {
   x = Math.floor(x); y = Math.floor(y);
@@ -585,12 +752,138 @@ export function talar(x: number, y: number, ahora = Date.now()) {
 /** Quita los talados que ya han rebrotado; devuelve sus casillas (para redibujarlas). */
 export function rebrotar(ahora = Date.now()): [number, number][] {
   const out: [number, number][] = [];
-  for (const [k, t] of talados) if (ahora - t > REBROTE) { talados.delete(k); out.push([k % ANCHO, Math.floor(k / ANCHO)]); }
+  for (const [k, t] of talados) if (ahora - t > REBROTE) { talados.delete(k); out.push(deClaveXY(k)); }
   return out;
 }
 /** Para guardar y cargar la partida. */
 export const taladosLista = () => [...talados.entries()];
 export function cargarTalados(l: [number, number][]) { talados.clear(); for (const [k, t] of l ?? []) talados.set(k, t); }
+
+// ---------------- Vados (v0.60) ----------------
+/** Tamaño de la rejilla de vados: en cada celda de 28×28 puede haber un vado (un tramo de 6×6 casillas del río, poco hondo). */
+export const CELDA_VADO = 28;
+/** ¿Es un vado? Tramo de río poco hondo con piedras: se cruza casi a paso normal y admite caminos sin puente. */
+export function esVado(x: number, y: number) {
+  x = Math.floor(x); y = Math.floor(y);
+  if (tipoEn(x, y) !== T.RIO) return false;
+  const cx = Math.floor(x / CELDA_VADO), cy = Math.floor(y / CELDA_VADO);
+  if (azar(cx, cy, 155) >= 0.4) return false;
+  // un tramo cuadrado de 6×6 en el centro de la celda: si el río pasa por ahí, ese trozo es poco hondo
+  const u = x % CELDA_VADO, v = y % CELDA_VADO;
+  if (u < 11 || u >= 17 || v < 11 || v >= 17) return false;
+  // solo en tramos estrechos (en un río muy ancho o en la desembocadura no se hace pie)
+  let fila = 0, col = 0;
+  for (let d = -3; d <= 3; d++) { if (tipoEn(x + d, y) === T.RIO) fila++; if (tipoEn(x, y + d) === T.RIO) col++; }
+  return Math.min(fila, col) <= 4;
+}
+/** Velocidad al andar por una casilla (los vados casi como tierra firme). */
+export const VEL_VADO = 0.85;
+export const velEn = (x: number, y: number) => { const t = tipoEn(x, y); return t === T.RIO && esVado(x, y) ? VEL_VADO : VELOCIDAD[t]; };
+
+// ---------------- Deltas (v0.63) ----------------
+/** Celdas de 24×24 en las que se buscan desembocaduras (casillas de río pegadas al mar). */
+const CELDA_DELTA = 24;
+/** Radio de la tierra de delta alrededor de una desembocadura. */
+export const RADIO_DELTA = 7;
+const bocas = new Map<number, [number, number][]>();
+const esMar = (t: number) => t === T.PROFUNDO || t === T.COSTA;
+function bocasDe(cx: number, cy: number): [number, number][] {
+  const k = cy * 4096 + cx;
+  let l = bocas.get(k);
+  if (l) return l;
+  l = [];
+  for (let y = cy * CELDA_DELTA; y < (cy + 1) * CELDA_DELTA; y += 2)
+    for (let x = cx * CELDA_DELTA; x < (cx + 1) * CELDA_DELTA; x += 2)
+      if (tipoEn(x, y) === T.RIO && (esMar(tipoEn(x + 2, y)) || esMar(tipoEn(x - 2, y)) || esMar(tipoEn(x, y + 2)) || esMar(tipoEn(x, y - 2)))) {
+        if (!l.some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) < 6)) l.push([x, y]);
+      }
+  if (bocas.size > 20000) bocas.delete(bocas.keys().next().value!);
+  bocas.set(k, l);
+  return l;
+}
+/** ¿Tierra de delta? Tierra firme (no agua) a ≤ RADIO_DELTA de donde un río llega al mar: muy fértil. */
+export function esDelta(x: number, y: number) {
+  x = Math.floor(x); y = Math.floor(y);
+  if (esAgua(tipoEn(x, y))) return false;
+  const cx = Math.floor(x / CELDA_DELTA), cy = Math.floor(y / CELDA_DELTA);
+  for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++)
+    for (const [a, b] of bocasDe(i, j)) if ((a - x) ** 2 + (b - y) ** 2 <= RADIO_DELTA * RADIO_DELTA) return true;
+  return false;
+}
+
+// ---------------- Mesetas (v0.64) ----------------
+const mesetas = new Map<number, boolean>();
+/** ¿Meseta? Terreno alto (nivel ≥ 2), firme y llano: todo lo de alrededor (hasta 5 casillas) está a la misma altura.
+ *  Desde arriba se ve más lejos y las torres disparan más lejos. */
+export function esMeseta(x: number, y: number) {
+  x = Math.floor(x); y = Math.floor(y);
+  const k = claveXY(x, y), c = mesetas.get(k);
+  if (c !== undefined) return c;
+  const n = nivelEn(x, y), t = tipoEn(x, y);
+  let ok = n >= 2 && VELOCIDAD[t] > 0 && !esAgua(t);
+  for (const r of [3, 5]) for (let q = 0; q < 16 && ok; q++) {
+    const xx = Math.round(x + Math.cos((q / 16) * Math.PI * 2) * r), yy = Math.round(y + Math.sin((q / 16) * Math.PI * 2) * r), tt = tipoEn(xx, yy);
+    ok = nivelEn(xx, yy) === n && VELOCIDAD[tt] > 0 && !esAgua(tt) && tt !== T.ESCALERA;
+  }
+  if (mesetas.size > 50000) mesetas.delete(mesetas.keys().next().value!);
+  mesetas.set(k, ok);
+  return ok;
+}
+// ---------------- Cañones (v0.65) ----------------
+const canones = new Map<number, boolean>();
+const ARIDO = new Set<number>([T.DESIERTO, T.SABANA, T.COLINA, T.TIERRAS_ROJAS, T.ESTEPA]);
+/** ¿Fondo de cañón? Suelo firme y seco con paredes a los dos lados (2-5 casillas): terreno 2 niveles más alto o
+ *  acantilado. La roca queda a la vista: minas y canteras rinden más. */
+export function esCanon(x: number, y: number) {
+  x = Math.floor(x); y = Math.floor(y);
+  const k = claveXY(x, y), c = canones.get(k);
+  if (c !== undefined) return c;
+  const t = tipoEn(x, y), n = nivelEn(x, y);
+  let ok = false;
+  if (ARIDO.has(t)) {
+    const pared = (xx: number, yy: number) => tipoEn(xx, yy) === T.ACANTILADO || nivelEn(xx, yy) >= n + 2;
+    for (const [ax, ay] of [[1, 0], [0, 1]]) {
+      let a = false, b = false;
+      for (let d = 2; d <= 5; d++) { a ||= pared(x + ax * d, y + ay * d); b ||= pared(x - ax * d, y - ay * d); }
+      if (a && b) { ok = true; break; }
+    }
+  }
+  if (canones.size > 50000) canones.delete(canones.keys().next().value!);
+  canones.set(k, ok);
+  return ok;
+}
+/** Bono de minas y canteras en el fondo de un cañón. */
+export const BONO_CANON = 1.25;
+
+/** Alcance extra de una torre en una meseta y multiplicador de vista del Rey. */
+export const ALCANCE_MESETA = 3, VISTA_MESETA = 1.5;
+
+// ---------------- Despejar (v0.55) ----------------
+/** Casillas que los obreros han despejado para construir: sin árboles, matas ni flores y no rebrotan. */
+const despejados = new Set<number>();
+/** Casillas despejadas que hay que volver a dibujar (main.ts las vacía). */
+export const porRedibujar: [number, number][] = [];
+export const estaDespejado = (x: number, y: number) => despejados.size > 0 && despejados.has(claveCasilla(Math.floor(x), Math.floor(y)));
+export function despejar(x: number, y: number) {
+  x = Math.floor(x); y = Math.floor(y);
+  if (fuera(x, y) || despejados.has(claveCasilla(x, y))) return;
+  despejados.add(claveCasilla(x, y)); talados.delete(claveCasilla(x, y)); porRedibujar.push([x, y]);
+}
+/** ¿Tiene vegetación esta casilla? (árbol de bosque, o el azar de decoración que da matas, flores, hierba o arbolitos) */
+export function tieneMaleza(x: number, y: number) {
+  x = Math.floor(x); y = Math.floor(y);
+  if (estaDespejado(x, y)) return false;
+  const t = tipoEn(x, y);
+  if (t === T.PROFUNDO || t === T.COSTA || t === T.LAGO || t === T.RIO) return false;
+  return hayArbol(t, x, y) || azar(x, y, 77) < 0.3;
+}
+/** Casillas con vegetación que hay que limpiar para un edificio de 2×2 en (x, y): el solar y un margen alrededor
+ *  (también las dos filas de abajo, porque los árboles crecen hacia arriba y taparían el edificio). */
+export function malezaDe(x: number, y: number): [number, number][] {
+  const l: [number, number][] = [];
+  for (let yy = y - 1; yy <= y + 3; yy++) for (let xx = x - 1; xx <= x + 2; xx++) if (tieneMaleza(xx, yy)) l.push([xx, yy]);
+  return l;
+}
 
 /** Tipo jugable de la casilla (acantilado, escalera y cascada incluidos). */
 export function tipoEn(x: number, y: number) {
@@ -598,6 +891,7 @@ export function tipoEn(x: number, y: number) {
   if (fuera(x, y)) return T.PROFUNDO;
   const t = trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).tipos[(y % CHUNK) * CHUNK + (x % CHUNK)];
   if (talados.size && esArbolado(t) && talados.has(claveCasilla(x, y))) return T.PRADERA;
+  if (despejados.size && esArbolado(t) && despejados.has(claveCasilla(x, y))) return T.PRADERA;
   return t;
 }
 /** ¿Es un tocón (bosque talado)? */
@@ -630,6 +924,7 @@ const PREFIJO: Partial<Record<number, string>> = {
   [T.TUNDRA]: 'Tundra de', [T.MONTANA]: 'Montes de', [T.CUMBRE]: 'Picos de', [T.COLINA]: 'Colinas de', [T.CIENAGA]: 'Ciénaga de',
   [T.VOLCAN]: 'Volcanes de', [T.GLACIAR]: 'Hielos de', [T.ARENA]: 'Costa de', [T.LAGO]: 'Lago', [T.RIO]: 'Vega de',
   [T.TAIGA]: 'Taiga de', [T.ESTEPA]: 'Estepa de', [T.MANGLAR]: 'Manglar de', [T.TIERRAS_ROJAS]: 'Tierras rojas de',
+  [T.CENIZA]: 'Yermo de', [T.BOSQUE_ARCANO]: 'Bosque arcano de', [T.CRISTALES]: 'Cristales de', [T.BREA]: 'Brea de', [T.CHATARRAL]: 'Chatarral de',
 };
 export interface Nombre { texto: string; x: number; y: number; tipo: 'mar' | 'lugar' }
 let nombresCache: Nombre[] | null = null;
@@ -638,6 +933,8 @@ export function nombres(): Nombre[] {
   if (nombresCache) return nombresCache;
   const out: Nombre[] = [];
   const R = 1280;
+  for (const l of islas()) out.push({ texto: l.nombre, x: l.x, y: l.y - l.ry - 20, tipo: 'lugar' }); // v0.99.16
+  for (let j = 0; j < ALTO / R; j += 6) out.push({ texto: 'Mar del Poniente', x: -OESTE / 2, y: j * R + R * 3, tipo: 'mar' });
   for (let j = 0; j < ALTO / R; j++)
     for (let i = 0; i < ANCHO / R; i++) {
       const x = Math.floor((i + 0.2 + hash(i, j, S + 60) * 0.6) * R), y = Math.floor((j + 0.2 + hash(i, j, S + 61) * 0.6) * R);
@@ -706,4 +1003,78 @@ export function escaleraEn(x: number, y: number) {
   x = Math.floor(x); y = Math.floor(y);
   if (fuera(x, y)) return 0;
   return trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).esc[(y % CHUNK) * CHUNK + (x % CHUNK)];
+}
+
+// ---------------- Rampas hechas por el jugador (v0.99.53) ----------------
+/** Casilla de acantilado → dirección de bajada (1 N, 2 E, 3 S, 4 O), como las rampas naturales. */
+const rampas = new Map<number, number>();
+export const COSTE_RAMPA = { madera: 40, piedra: 60 };
+function aplicarRampas(t: Trozo) {
+  for (const [k, d] of rampas) {
+    const [x, y] = deClaveXY(k);
+    if (Math.floor(x / CHUNK) !== t.cx || Math.floor(y / CHUNK) !== t.cy) continue;
+    const o = (((y % CHUNK) + CHUNK) % CHUNK) * CHUNK + (((x % CHUNK) + CHUNK) % CHUNK);
+    t.tipos[o] = T.ESCALERA; t.esc[o] = d;
+  }
+}
+const andable = (x: number, y: number) => VELOCIDAD[tipoEn(x, y)] > 0 && !esAgua(tipoEn(x, y));
+/** ¿Se puede hacer una rampa en esta casilla de acantilado? Devuelve las casillas que ocupa y la dirección, o el motivo. */
+export function rampaPosible(x: number, y: number): { celdas: [number, number][]; d: number } | string {
+  x = Math.floor(x); y = Math.floor(y);
+  if (fuera(x, y)) return 'Fuera del mundo.';
+  const t = tipoEn(x, y);
+  if (t === T.ESCALERA) return 'Ya hay una rampa.';
+  if (t !== T.ACANTILADO) return 'Las rampas van en un acantilado (el borde de roca entre dos alturas).';
+  let f = formaEn(x, y), cx = x, cy = y;
+  if (f === LADO.S2) { cy = y + 1; f = formaEn(cx, cy); } // fila de arriba de una pared sur: la rampa empieza abajo
+  const ort = f & 15, d = ort === 1 ? 0 : ort === 2 ? 1 : ort === 4 ? 2 : ort === 8 ? 3 : -1;
+  if (d < 0) return 'Aquí el acantilado hace esquina: busca un tramo recto.';
+  const [dx, dy] = VEC[d];
+  const celdas: [number, number][] = [[cx, cy]];
+  let ax = cx - dx, ay = cy - dy;
+  if (d === 2 && formaEn(ax, ay) === LADO.S2) { celdas.push([ax, ay]); ax -= dx; ay -= dy; } // pared sur de 2 casillas
+  if (!andable(cx + dx, cy + dy)) return 'Abajo no se puede andar (agua o más roca).';
+  if (!andable(ax, ay) || nivelEn(ax, ay) !== nivelEn(cx, cy)) return 'Arriba no se puede andar.';
+  return { celdas, d: d + 1 };
+}
+/** Hace la rampa (sin cobrar: eso lo hace el juego). */
+export function hacerRampa(x: number, y: number): boolean {
+  const r = rampaPosible(x, y);
+  if (typeof r === 'string') return false;
+  for (const [cx, cy] of r.celdas) {
+    rampas.set(claveCasilla(cx, cy), r.d);
+    const t = trozos.get(claveChunk(Math.floor(cx / CHUNK), Math.floor(cy / CHUNK)));
+    if (t) aplicarRampas(t);
+    porRedibujar.push([cx, cy]);
+  }
+  return true;
+}
+export const rampasLista = () => [...rampas.entries()];
+/** v0.99.81: ¿la rampa de esta casilla la hizo un jugador? (las del mapa se dibujan como laderas naturales). */
+export const rampaHecha = (x: number, y: number) => rampas.has(claveCasilla(Math.floor(x), Math.floor(y)));
+/** v0.99.56: rampas de otros jugadores (de la nube). Solo se aceptan sobre acantilados de verdad. */
+export function unirRampas(l: [number, number, number][]) {
+  let n = 0;
+  for (const [x, y, d] of l) {
+    const k = claveCasilla(x, y);
+    if (rampas.has(k) || d < 1 || d > 4 || fuera(x, y)) continue;
+    if (tipoEn(x, y) !== T.ACANTILADO) continue;
+    rampas.set(k, d); n++;
+    const t = trozos.get(claveChunk(Math.floor(x / CHUNK), Math.floor(y / CHUNK)));
+    if (t) aplicarRampas(t);
+    porRedibujar.push([x, y]);
+  }
+  return n;
+}
+/** Las casillas de la última rampa hecha (para subirla a la nube). */
+export function celdasRampa(x: number, y: number) { const r = rampaPosible(x, y); return typeof r === 'string' ? null : r; }
+export function cargarRampas(l: [number, number][] | undefined) {
+  for (const k of rampas.keys()) { // los trozos con rampas viejas se vuelven a calcular
+    const [x, y] = deClaveXY(k);
+    trozos.delete(claveChunk(Math.floor(x / CHUNK), Math.floor(y / CHUNK)));
+    porRedibujar.push([x, y]);
+  }
+  rampas.clear();
+  for (const [k, d] of l ?? []) { rampas.set(k, d); porRedibujar.push(deClaveXY(k)); }
+  for (const t of trozos.values()) aplicarRampas(t);
 }

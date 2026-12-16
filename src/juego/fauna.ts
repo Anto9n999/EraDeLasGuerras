@@ -1,5 +1,5 @@
 // v1.1 — FAUNA: animales de granja (viven junto a tus granjas y dan algo de comida/oro) y fauna salvaje del mapa
-// (decoración viva: pasta, huye del Rey y se puede cazar con E). Todo es determinista (misma semilla = mismos animales
+// (decoración viva: pasta, huye del Rey y se caza a espadazos desde v0.97). Todo es determinista (misma semilla = mismos animales
 // para todos) y sin estado: la posición sale de la hora, así no hace falta guardar ni sincronizar nada.
 // Funciones puras (sin DOM). Los dibujos están en render/criaturas.ts y los sonidos en audio.ts (voz).
 import { azar, T, ampliarTerreno, heredarDensidad } from '../mundo/mundo';
@@ -45,6 +45,19 @@ export const FAUNA = {
   burro: A('Burro', 'burros', 'granja', 'relincho', 'tierra', [], 0, false, null, 1.1, 'Terco pero fiel.'),
   perro: A('Perro', 'perros', 'granja', 'ladrido', 'tierra', [], 0, false, null, 0.8, 'Guarda la granja de los saqueadores.'),
   gato: A('Gato', 'gatos', 'granja', 'maullido', 'tierra', [], 0, false, null, 0.6, 'Caza a los ratones del almacén.'),
+  // v0.99.64: más ganado (solo en las granjas ganaderas, una vez domesticado su antepasado)
+  buey: A('Buey', 'bueyes', 'granja', 'mugido', 'tierra', [], 0, false, null, 1.5, 'Tira del arado y de los carros pesados.'),
+  conejo_casero: A('Conejo de corral', 'conejos de corral', 'granja', 'chasquido', 'tierra', [], 0, false, null, 0.5, 'Cría sin parar: carne y piel.'),
+  pavo_casero: A('Pavo de corral', 'pavos de corral', 'granja', 'cloqueo', 'tierra', [], 0, false, null, 0.9, 'El rey de los banquetes.'),
+  alpaca: A('Alpaca', 'alpacas', 'granja', 'balido', 'tierra', [], 0, false, null, 1.2, 'La lana más fina del reino.'),
+  // ---- v0.99.64: antepasados salvajes del ganado (hay que DOMESTICARLOS para criarlos en una granja ganadera) ----
+  uro: A('Uro', 'uros', 'mamifero', 'mugido', 'tierra', [PR, BO], 1.5, true, { comida: 95, oro: 8 }, 1.6, 'El toro salvaje, abuelo de todas las vacas. Domesticable.'),
+  muflon: A('Muflón', 'muflones', 'mamifero', 'balido', 'tierra', [CO, MO], 2.5, true, { comida: 35 }, 0.9, 'Oveja salvaje de cuernos en espiral. Domesticable.'),
+  gallo_bankiva: A('Gallo bankiva', 'gallos bankiva', 'ave', 'cacareo', 'tierra', [SE, BO], 3, true, { comida: 10 }, 0.6, 'Gallo salvaje de la selva: de él vienen gallinas y gallos. Domesticable.'),
+  asno_salvaje: A('Asno salvaje', 'asnos salvajes', 'mamifero', 'relincho', 'tierra', [DE, SA], 2, true, { comida: 40 }, 1.1, 'Resiste la sed como nadie. Domesticable.'),
+  gato_montes: A('Gato montés', 'gatos monteses', 'mamifero', 'maullido', 'tierra', [BO, MO], 2, true, { comida: 8, oro: 6 }, 0.6, 'Arisco y rayado. Domesticable (con paciencia).'),
+  anade: A('Ánade real', 'ánades reales', 'ave', 'cuac', 'tierra', [CI, PR], 3, true, { comida: 12 }, 0.6, 'Pato salvaje de cabeza verde. Domesticable.'),
+  ansar: A('Ánsar común', 'ánsares', 'ave', 'graznido', 'tierra', [CI, TU, PR], 2, true, { comida: 18 }, 0.8, 'Ganso salvaje que viaja en uve. Domesticable.'),
   // ---- pradera y bosque ----
   conejo: A('Conejo', 'conejos', 'mamifero', 'chasquido', 'tierra', [PR, BO, CO], 5, true, { comida: 12 }, 0.5, 'Rápido y asustadizo.'),
   ciervo: A('Ciervo', 'ciervos', 'mamifero', 'bramido', 'tierra', [PR, BO], 3, true, { comida: 45, oro: 5 }, 1.4, 'Elegante, con grandes astas.'),
@@ -146,11 +159,131 @@ export const FAUNA = {
   lagarto_cornudo: A('Lagarto cornudo', 'lagartos cornudos', 'reptil', 'siseo', 'tierra', [T.TIERRAS_ROJAS], 4, true, { comida: 12, oro: 6 }, 0.4, 'Se camufla entre la roca roja.'),
   chacal: A('Chacal', 'chacales', 'mamifero', 'aullido', 'tierra', [T.TIERRAS_ROJAS], 3, true, { comida: 28, oro: 8 }, 0.9, 'Merodea por las tierras rojas al anochecer.'),
   caracol: A('Caracol', 'caracoles', 'insecto', 'chasquido', 'tierra', [BO, CI, PR], 4, false, { comida: 4 }, 0.3, 'Despacito.'),
+  // ---- v1.11: 100 animales nuevos ----
+  gamo: A('Gamo', 'gamos', 'mamifero', 'bramido', 'tierra', [PR,BO], 3, true, { comida: 40, oro: 5 }, 1.3, 'Lunares blancos en el lomo.'),
+  liebre: A('Liebre', 'liebres', 'mamifero', 'chasquido', 'tierra', [PR,T.ESTEPA], 5, true, { comida: 14 }, 0.5, 'Más rápida que el conejo.'),
+  topo: A('Topo', 'topos', 'mamifero', 'chasquido', 'tierra', [PR,BO], 3, true, { comida: 5 }, 0.3, 'Casi ciego, cava sin parar.'),
+  armino: A('Armiño', 'armiños', 'mamifero', 'chasquido', 'tierra', [TU,T.TAIGA], 3, true, { comida: 8, oro: 15 }, 0.4, 'Blanco en invierno, con la punta de la cola negra.'),
+  raton: A('Ratón de campo', 'ratones de campo', 'mamifero', 'chillido', 'tierra', [PR,T.ESTEPA], 5, true, { comida: 2 }, 0.2, 'Corre entre el trigo.'),
+  oso_negro: A('Oso negro', 'osos negros', 'mamifero', 'gruñido', 'tierra', [BO,T.TAIGA], 1, true, { comida: 90, oro: 25 }, 1.5, 'Trepa a los árboles por miel.'),
+  lobo_blanco: A('Lobo blanco', 'lobos blancos', 'mamifero', 'aullido', 'tierra', [TU,T.TAIGA], 2, true, { comida: 30, oro: 20 }, 1.0, 'Fantasma de la nieve.'),
+  dingo: A('Dingo', 'dingos', 'mamifero', 'aullido', 'tierra', [DE,T.TIERRAS_ROJAS], 3, true, { comida: 25, oro: 8 }, 0.9, 'Perro salvaje del desierto rojo.'),
+  licaon: A('Licaón', 'licaones', 'mamifero', 'ladrido', 'tierra', [SA], 2, true, { comida: 25, oro: 12 }, 0.9, 'Perro pintado de la sabana.'),
+  tigre: A('Tigre', 'tigres', 'mamifero', 'rugido', 'tierra', [SE,BO], 1, true, { comida: 90, oro: 60 }, 1.6, 'El gran gato a rayas.'),
+  leopardo: A('Leopardo', 'leopardos', 'mamifero', 'gruñido', 'tierra', [SA,SE], 1.2, true, { comida: 60, oro: 40 }, 1.2, 'Sube sus presas a los árboles.'),
+  guepardo: A('Guepardo', 'guepardos', 'mamifero', 'gruñido', 'tierra', [SA], 1.2, true, { comida: 50, oro: 40 }, 1.2, 'El más rápido de la tierra.'),
+  leopardo_nieves: A('Leopardo de las nieves', 'leopardos de las nieves', 'mamifero', 'gruñido', 'tierra', [MO,CU], 0.8, true, { comida: 50, oro: 70 }, 1.2, 'Fantasma de las cumbres.'),
+  ocelote: A('Ocelote', 'ocelotes', 'mamifero', 'maullido', 'tierra', [SE], 2, true, { comida: 20, oro: 25 }, 0.8, 'Manchas como joyas.'),
+  caracal: A('Caracal', 'caracales', 'mamifero', 'maullido', 'tierra', [DE,SA], 1.5, true, { comida: 20, oro: 20 }, 0.8, 'Salta para cazar pájaros al vuelo.'),
+  gacela: A('Gacela', 'gacelas', 'mamifero', 'bramido', 'tierra', [SA,DE], 4, true, { comida: 35 }, 1.1, 'Brinca sin esfuerzo.'),
+  kudu: A('Kudú', 'kudús', 'mamifero', 'bramido', 'tierra', [SA], 2, true, { comida: 70, oro: 10 }, 1.5, 'Cuernos en espiral.'),
+  bufalo: A('Búfalo cafre', 'búfalos cafres', 'mamifero', 'mugido', 'tierra', [SA,CI], 2, true, { comida: 120, oro: 20 }, 1.8, 'Nunca anda solo.'),
+  bufalo_agua: A('Búfalo de agua', 'búfalos de agua', 'mamifero', 'mugido', 'tierra', [CI,T.MANGLAR], 2, true, { comida: 110, oro: 15 }, 1.8, 'Se baña en el barro.'),
+  buey_almizclero: A('Buey almizclero', 'bueyes almizcleros', 'mamifero', 'mugido', 'tierra', [TU], 2, true, { comida: 100, oro: 20 }, 1.7, 'Abrigo larguísimo.'),
+  oryx: A('Órix', 'órix', 'mamifero', 'bramido', 'tierra', [DE], 2, true, { comida: 60, oro: 15 }, 1.4, 'Cuernos como lanzas.'),
+  dromedario: A('Dromedario', 'dromedarios', 'mamifero', 'bramido', 'tierra', [DE,T.TIERRAS_ROJAS], 2, true, { comida: 70, oro: 15 }, 1.5, 'Una sola joroba.'),
+  vicuna: A('Vicuña', 'vicuñas', 'mamifero', 'balido', 'tierra', [MO,CU], 3, true, { comida: 35, oro: 20 }, 1.1, 'Lana más fina que la seda.'),
+  rebeco: A('Rebeco', 'rebecos', 'mamifero', 'balido', 'tierra', [MO,CU], 3, true, { comida: 35, oro: 10 }, 1.1, 'Salta de risco en risco.'),
+  okapi: A('Okapi', 'okapis', 'mamifero', 'bramido', 'tierra', [SE], 1, true, { comida: 70, oro: 35 }, 1.4, 'Primo secreto de la jirafa.'),
+  jabali_verrugoso: A('Facóquero', 'facóqueros', 'mamifero', 'gruñido', 'tierra', [SA], 3, true, { comida: 45, oro: 5 }, 1.0, 'Corre con la cola tiesa.'),
+  hormiguero: A('Oso hormiguero', 'osos hormigueros', 'mamifero', 'chasquido', 'tierra', [SA,SE], 1.5, true, { comida: 40, oro: 15 }, 1.3, 'Lengua de medio metro.'),
+  capibara: A('Capibara', 'capibaras', 'mamifero', 'chillido', 'tierra', [CI,RI,SE], 3, true, { comida: 35 }, 1.0, 'El roedor más grande: amigo de todos.'),
+  puercoespin: A('Puercoespín', 'puercoespines', 'mamifero', 'chasquido', 'tierra', [BO,DE], 2, true, { comida: 15, oro: 10 }, 0.6, 'Púas que no se tocan.'),
+  koala: A('Koala', 'koalas', 'mamifero', 'gruñido', 'tierra', [BO,SA], 1.5, false, { comida: 20, oro: 25 }, 0.7, 'Duerme 20 horas al día.'),
+  ornitorrinco: A('Ornitorrinco', 'ornitorrincos', 'mamifero', 'chapoteo', 'agua', [RI,LA], 1, true, { comida: 15, oro: 40 }, 0.6, 'Pico de pato y pone huevos.'),
+  chimpance: A('Chimpancé', 'chimpancés', 'mamifero', 'chillido', 'tierra', [SE], 2, true, { comida: 40, oro: 20 }, 1.0, 'Usa palos como herramientas.'),
+  orangutan: A('Orangután', 'orangutanes', 'mamifero', 'chillido', 'tierra', [SE,T.MANGLAR], 1.2, true, { comida: 60, oro: 30 }, 1.2, 'Hombre del bosque, de pelo naranja.'),
+  mandril: A('Mandril', 'mandriles', 'mamifero', 'chillido', 'tierra', [SE,SA], 1.5, true, { comida: 35, oro: 20 }, 1.0, 'Cara de colores vivos.'),
+  murcielago_frutero: A('Zorro volador', 'zorros voladores', 'mamifero', 'chillido', 'aire', [SE,T.MANGLAR], 3, true, { comida: 6, oro: 4 }, 0.6, 'Murciélago gigante que come fruta.'),
+  iguana: A('Iguana', 'iguanas', 'reptil', 'siseo', 'tierra', [SE,AR], 3, true, { comida: 14, oro: 6 }, 0.6, 'Toma el sol en las ramas.'),
+  camaleon: A('Camaleón', 'camaleones', 'reptil', 'siseo', 'tierra', [SE], 2, true, { comida: 6, oro: 15 }, 0.4, 'Cambia de color.'),
+  dragon_komodo: A('Dragón de Komodo', 'dragones de Komodo', 'reptil', 'siseo', 'tierra', [SA,AR], 0.8, true, { comida: 70, oro: 50 }, 1.8, 'El lagarto más grande del mundo.'),
+  monstruo_gila: A('Monstruo de Gila', 'monstruos de Gila', 'reptil', 'siseo', 'tierra', [DE,T.TIERRAS_ROJAS], 2, true, { comida: 10, oro: 20 }, 0.5, 'Lagarto de manchas naranjas.'),
+  caiman: A('Caimán', 'caimanes', 'reptil', 'siseo', 'tierra', [CI,T.MANGLAR,RI], 1.5, true, { comida: 60, oro: 40 }, 1.6, 'Primo pequeño del cocodrilo.'),
+  tortuga_gigante: A('Tortuga gigante', 'tortugas gigantes', 'reptil', 'siseo', 'tierra', [AR,SA], 0.8, false, { comida: 80, oro: 40 }, 1.5, 'Vive más de 150 años.'),
+  cobra: A('Cobra', 'cobras', 'reptil', 'siseo', 'tierra', [SE,SA,DE], 2, true, { comida: 12, oro: 15 }, 0.9, 'Abre su capucha y sisea.'),
+  cascabel: A('Serpiente de cascabel', 'serpientes de cascabel', 'reptil', 'siseo', 'tierra', [DE,T.TIERRAS_ROJAS], 3, true, { comida: 10, oro: 12 }, 0.8, 'Avisa antes de morder.'),
+  piton: A('Pitón', 'pitones', 'reptil', 'siseo', 'tierra', [SE,T.MANGLAR], 1.5, true, { comida: 30, oro: 25 }, 1.4, 'Abraza muy, muy fuerte.'),
+  anaconda: A('Anaconda', 'anacondas', 'reptil', 'siseo', 'agua', [RI,LA], 1, true, { comida: 40, oro: 30 }, 1.6, 'La serpiente más pesada.'),
+  vibora_nieve: A('Víbora de hielo', 'víboras de hielo', 'reptil', 'siseo', 'tierra', [TU,CU], 1.5, true, { comida: 8, oro: 25 }, 0.6, 'Escamas frías como el cristal.'),
+  sapo: A('Sapo', 'sapos', 'reptil', 'croar', 'tierra', [CI,PR,BO], 4, true, { comida: 4 }, 0.3, 'Verrugoso pero inofensivo.'),
+  rana_dardo: A('Rana dardo', 'ranas dardo', 'reptil', 'croar', 'tierra', [SE], 3, true, null, 0.2, 'Tan bonita como venenosa: no se caza.'),
+  ajolote: A('Ajolote', 'ajolotes', 'reptil', 'chapoteo', 'agua', [LA,RI], 2, true, { comida: 4, oro: 20 }, 0.3, 'Siempre sonríe y le vuelven a crecer las patas.'),
+  petirrojo: A('Petirrojo', 'petirrojos', 'ave', 'trino', 'aire', [BO,PR], 5, true, null, 0.3, 'Pecho rojo, canto alegre.'),
+  cuervo: A('Cuervo', 'cuervos', 'ave', 'graznido', 'aire', [BO,MO,TU,PR], 4, true, { comida: 4 }, 0.5, 'Listo como un consejero.'),
+  pajaro_carpintero: A('Pájaro carpintero', 'pájaros carpinteros', 'ave', 'chasquido', 'aire', [BO,T.TAIGA], 3, true, { comida: 3 }, 0.3, 'Toc, toc, toc en los troncos.'),
+  martin_pescador: A('Martín pescador', 'martines pescadores', 'ave', 'trino', 'aire', [RI,LA], 3, true, { comida: 3, oro: 6 }, 0.3, 'Un rayo azul sobre el río.'),
+  halcon: A('Halcón', 'halcones', 'ave', 'chillido', 'aire', [CO,MO,PR,T.ESTEPA], 2, true, { comida: 10, oro: 20 }, 0.8, 'El ave más veloz en picado.'),
+  quebrantahuesos: A('Quebrantahuesos', 'quebrantahuesos', 'ave', 'chillido', 'aire', [CU,MO], 0.8, true, { comida: 15, oro: 40 }, 1.2, 'Suelta huesos desde lo alto para romperlos.'),
+  lechuza: A('Lechuza', 'lechuzas', 'ave', 'ulular', 'aire', [PR,BO,CO], 2, true, { comida: 8, oro: 5 }, 0.5, 'Cara de corazón y vuelo silencioso.'),
+  buho_nival: A('Búho nival', 'búhos nivales', 'ave', 'ulular', 'aire', [TU], 2, true, { comida: 10, oro: 15 }, 0.6, 'Blanco como la ventisca.'),
+  grulla: A('Grulla', 'grullas', 'ave', 'graznido', 'aire', [CI,PR,T.ESTEPA], 2, true, { comida: 20, oro: 10 }, 1.2, 'Baila para cortejar.'),
+  ciguena: A('Cigüeña', 'cigüeñas', 'ave', 'chasquido', 'tierra', [PR,CI], 3, true, { comida: 15, oro: 5 }, 1.1, 'Anida en los campanarios.'),
+  pelicano: A('Pelícano', 'pelícanos', 'ave', 'graznido', 'tierra', [AR,CI,T.MANGLAR], 2, true, { comida: 20, oro: 8 }, 1.2, 'Pesca con una bolsa en el pico.'),
+  marabu: A('Marabú', 'marabúes', 'ave', 'chasquido', 'tierra', [SA,CI], 2, true, { comida: 15 }, 1.2, 'Feo pero útil: limpia la sabana.'),
+  avutarda: A('Avutarda', 'avutardas', 'ave', 'graznido', 'tierra', [T.ESTEPA,PR], 2, true, { comida: 35, oro: 10 }, 1.0, 'El ave voladora más pesada.'),
+  faisan: A('Faisán', 'faisanes', 'ave', 'cacareo', 'tierra', [PR,BO], 3, true, { comida: 20, oro: 8 }, 0.8, 'Plumas de cobre y esmeralda.'),
+  kiwi: A('Kiwi', 'kiwis', 'ave', 'trino', 'tierra', [BO,SE], 1.5, true, { comida: 10, oro: 25 }, 0.4, 'No vuela y huele con el pico.'),
+  emu: A('Emú', 'emús', 'ave', 'graznido', 'tierra', [SA,DE,T.TIERRAS_ROJAS], 2, true, { comida: 35, oro: 10 }, 1.3, 'Corre a 50 por hora.'),
+  casuario: A('Casuario', 'casuarios', 'ave', 'bramido', 'tierra', [SE], 1, true, { comida: 40, oro: 30 }, 1.3, 'Casco en la cabeza y garras de cuidado.'),
+  pinguino_emperador: A('Pingüino emperador', 'pingüinos emperador', 'ave', 'graznido', 'tierra', [TU], 2, true, { comida: 20, oro: 15 }, 0.8, 'El más grande y elegante.'),
+  frailecillo: A('Frailecillo', 'frailecillos', 'ave', 'graznido', 'tierra', [AR,TU], 3, true, { comida: 6, oro: 8 }, 0.4, 'Pico de payaso.'),
+  pato_mandarin: A('Pato mandarín', 'patos mandarines', 'ave', 'cuac', 'agua', [LA,RI], 3, true, { comida: 8, oro: 15 }, 0.5, 'El pato más colorido.'),
+  albatros: A('Albatros', 'albatros', 'ave', 'graznido', 'aire', [CT,PF], 2, true, null, 1.2, 'Vuela meses sin tocar tierra.'),
+  salmon: A('Salmón', 'salmones', 'marino', 'chapoteo', 'agua', [RI,LA], 4, true, { comida: 18, oro: 5 }, 0.6, 'Remonta los ríos saltando.'),
+  pirana: A('Piraña', 'pirañas', 'marino', 'chapoteo', 'agua', [RI], 3, true, { comida: 8, oro: 6 }, 0.4, 'Dientes como cuchillas.'),
+  pez_globo: A('Pez globo', 'peces globo', 'marino', 'chapoteo', 'agua', [CT], 3, true, null, 0.4, 'Se hincha como una pelota.'),
+  pez_espada: A('Pez espada', 'peces espada', 'marino', 'chapoteo', 'agua', [PF], 1.5, true, { comida: 60, oro: 25 }, 1.6, 'Una espada por nariz.'),
+  manta: A('Manta raya', 'mantas rayas', 'marino', 'chapoteo', 'agua', [CT,PF], 1.5, false, null, 2.0, 'Vuela bajo el agua.'),
+  pulpo: A('Pulpo', 'pulpos', 'marino', 'chapoteo', 'agua', [CT], 3, true, { comida: 15, oro: 10 }, 0.6, 'Ocho brazos y mucha astucia.'),
+  calamar_gigante: A('Calamar gigante', 'calamares gigantes', 'marino', 'chapoteo', 'agua', [PF], 0.6, true, { comida: 60, oro: 50 }, 2.0, 'Vive en lo más hondo del mar.'),
+  orca: A('Orca', 'orcas', 'marino', 'chillido', 'agua', [PF,CT], 1, false, null, 2.5, 'La reina de los mares.'),
+  narval: A('Narval', 'narvales', 'marino', 'canto', 'agua', [PF], 0.8, false, null, 1.8, 'Unicornio del mar helado.'),
+  morsa: A('Morsa', 'morsas', 'marino', 'bramido', 'tierra', [TU,AR], 1.5, true, { comida: 90, oro: 30 }, 1.6, 'Colmillos para trepar al hielo.'),
+  nutria_marina: A('Nutria marina', 'nutrias marinas', 'mamifero', 'chillido', 'agua', [CT], 3, true, { comida: 14, oro: 15 }, 0.6, 'Duerme flotando de la mano.'),
+  caballito_mar: A('Caballito de mar', 'caballitos de mar', 'marino', 'chapoteo', 'agua', [CT], 3, false, null, 0.2, 'El papá lleva a las crías.'),
+  langosta: A('Langosta', 'langostas', 'marino', 'chasquido', 'tierra', [AR], 3, true, { comida: 15, oro: 15 }, 0.5, 'Pinzas y armadura roja.'),
+  mariposa_monarca: A('Mariposa monarca', 'mariposas monarca', 'insecto', 'zumbido', 'aire', [PR,SA], 4, false, null, 0.3, 'Viaja miles de leguas.'),
+  mariposa_azul: A('Mariposa morfo', 'mariposas morfo', 'insecto', 'zumbido', 'aire', [SE], 4, false, null, 0.3, 'Azul metálico que deslumbra.'),
+  polilla_luna: A('Polilla lunar', 'polillas lunares', 'insecto', 'zumbido', 'aire', [BO,T.TAIGA], 3, false, null, 0.3, 'Sale con la luna llena.'),
+  avispa: A('Avispa', 'avispas', 'insecto', 'zumbido', 'aire', [PR,BO,SA], 4, false, null, 0.2, 'Mejor no molestarla.'),
+  mantis: A('Mantis religiosa', 'mantis religiosas', 'insecto', 'chasquido', 'tierra', [PR,SE,SA], 3, false, null, 0.2, 'Reza antes de cazar.'),
+  saltamontes: A('Saltamontes', 'saltamontes', 'insecto', 'chasquido', 'tierra', [PR,T.ESTEPA,SA], 5, false, null, 0.2, 'Salta veinte veces su tamaño.'),
+  hormiga_roja: A('Hormiga gigante', 'hormigas gigantes', 'insecto', 'chasquido', 'tierra', [SE,T.TIERRAS_ROJAS], 3, true, { comida: 3, oro: 2 }, 0.3, 'Trabaja sin descanso.'),
+  tarantula: A('Tarántula', 'tarántulas', 'insecto', 'chasquido', 'tierra', [SE,DE], 2, true, { comida: 4, oro: 10 }, 0.3, 'Peluda pero tímida.'),
+  grifo_menor: A('Grifillo', 'grifillos', 'ave', 'chillido', 'aire', [MO,CU], 0.4, true, { comida: 25, oro: 90 }, 1.2, 'Cría de grifo: medio águila, medio león.'),
+  salamandra_hielo: A('Salamandra de escarcha', 'salamandras de escarcha', 'reptil', 'cristal', 'tierra', [TU,T.GLACIAR], 2, true, { comida: 8, oro: 30 }, 0.5, 'Deja huellas de escarcha.'),
+  escarabajo_vapor: A('Escarabajo de vapor', 'escarabajos de vapor', 'insecto', 'zumbido', 'tierra', [VO,T.TIERRAS_ROJAS], 1, true, { comida: 5, oro: 40 }, 0.3, 'Caparazón de latón que echa humo.'),
+  polilla_eter: A('Polilla de éter', 'polillas de éter', 'insecto', 'cristal', 'aire', [BO,CU,SE], 0.6, false, null, 0.3, 'Brilla con la luz de los cristales.'),
+  lagarto_cristal: A('Lagarto de cristal', 'lagartos de cristal', 'reptil', 'cristal', 'tierra', [MO,CU,VO], 0.6, true, { comida: 6, oro: 60 }, 0.5, 'Sus escamas son gemas.'),
+  fenix_menor: A('Pájaro de fuego', 'pájaros de fuego', 'ave', 'llama', 'aire', [VO,DE], 0.4, true, null, 0.6, 'Arde sin quemarse.'),
+  basilisco: A('Basilisco joven', 'basiliscos jóvenes', 'reptil', 'siseo', 'tierra', [DE,CI], 0.4, true, { comida: 20, oro: 80 }, 1.0, 'No le mires a los ojos.'),
+  unicornio: A('Unicornio', 'unicornios', 'mamifero', 'relincho', 'tierra', [BO,PR], 0.15, true, null, 1.5, 'Muy raro: dicen que trae suerte. No se caza.'),
+  sapo_trueno: A('Sapo trueno', 'sapos trueno', 'reptil', 'trueno', 'tierra', [CI,T.MANGLAR], 1, true, { comida: 8, oro: 30 }, 0.4, 'Croa y retumba el cielo.'),
+  // ---- v0.99.66: 16 animales más ----
+  corzo: A('Corzo', 'corzos', 'mamifero', 'bramido', 'tierra', [BO, PR], 3, true, { comida: 30, oro: 4 }, 1.0, 'Pequeño ciervo que ladra si se asusta.'),
+  comadreja: A('Comadreja', 'comadrejas', 'mamifero', 'chasquido', 'tierra', [PR, BO, CO], 3, true, { comida: 5, oro: 6 }, 0.4, 'Pequeña, rápida y feroz.'),
+  mofeta: A('Mofeta', 'mofetas', 'mamifero', 'siseo', 'tierra', [BO, PR], 2, true, { comida: 6, oro: 4 }, 0.5, 'Mejor no asustarla.'),
+  gineta: A('Gineta', 'ginetas', 'mamifero', 'maullido', 'tierra', [BO, SE], 2, true, { comida: 6, oro: 10 }, 0.6, 'Manchada y de cola anillada.'),
+  coati: A('Coatí', 'coatíes', 'mamifero', 'chasquido', 'tierra', [SE], 3, true, { comida: 10, oro: 4 }, 0.6, 'Hocico largo y cola tiesa.'),
+  quokka: A('Quokka', 'quokkas', 'mamifero', 'chasquido', 'tierra', [SA, PR], 2, true, { comida: 8 }, 0.5, 'Siempre parece sonreír.'),
+  wombat: A('Wombat', 'wombats', 'mamifero', 'gruñido', 'tierra', [SA, CO], 2, true, { comida: 25 }, 0.9, 'Un tonel peludo que cava madrigueras.'),
+  lagarto_ocelado: A('Lagarto ocelado', 'lagartos ocelados', 'reptil', 'siseo', 'tierra', [DE, CO, PR], 3, true, { comida: 6, oro: 6 }, 0.6, 'Verde con ocelos azules.'),
+  abubilla: A('Abubilla', 'abubillas', 'ave', 'canto', 'aire', [PR, SA], 3, true, { comida: 4 }, 0.4, 'Cresta en abanico: «up-up-up».'),
+  urogallo: A('Urogallo', 'urogallos', 'ave', 'cloqueo', 'tierra', [BO, TU], 2, true, { comida: 20, oro: 8 }, 0.8, 'El gallo del bosque, raro y orgulloso.'),
+  perdiz: A('Perdiz', 'perdices', 'ave', 'cacareo', 'tierra', [PR, CO, DE], 4, true, { comida: 10 }, 0.5, 'Sale en bandada de entre la hierba.'),
+  codorniz: A('Codorniz', 'codornices', 'ave', 'trino', 'tierra', [PR, SA], 4, true, { comida: 5 }, 0.3, 'Diminuta y escondidiza.'),
+  ciervo_cristal: A('Ciervo de cristal', 'ciervos de cristal', 'mamifero', 'cristal', 'tierra', [T.CRISTALES, T.BOSQUE_ARCANO], 2, true, { comida: 40, oro: 60 }, 1.4, 'Astas de cristal arcano que tintinean.'),
+  lobo_eter: A('Lobo de éter', 'lobos de éter', 'mamifero', 'aullido', 'tierra', [T.BOSQUE_ARCANO, T.CRISTALES], 2, true, { comida: 30, oro: 45 }, 1.1, 'Su pelaje brilla azul de noche.'),
+  jabali_vapor: A('Jabalí de vapor', 'jabalíes de vapor', 'mamifero', 'gruñido', 'tierra', [T.CHATARRAL, T.CENIZA], 2, true, { comida: 40, oro: 30 }, 1.1, 'Le salen bufidos de vapor de los colmillos de latón.'),
+  tortuga_laton: A('Tortuga de latón', 'tortugas de latón', 'reptil', 'chasquido', 'tierra', [T.CHATARRAL, T.BREA], 2, false, { comida: 20, oro: 50 }, 0.9, 'Caparazón de placas remachadas.'),
 } satisfies Record<string, DefFauna>;
 export type IdFauna = keyof typeof FAUNA;
 export const IDS_FAUNA = Object.keys(FAUNA) as IdFauna[];
 /** Animales de granja, en el orden en que van llegando a tus granjas. */
 export const ANIMALES_GRANJA: IdFauna[] = ['gallina', 'oveja', 'vaca', 'cerdo', 'cabra', 'pato', 'caballo', 'gallo', 'burro', 'ganso', 'perro', 'gato'];
+/** v0.99.64: todo el ganado (el de la granja de siempre + el que solo vive en las granjas ganaderas). */
+export const GANADO: IdFauna[] = [...ANIMALES_GRANJA, 'buey', 'conejo_casero', 'pavo_casero', 'alpaca'];
 export const SALVAJES = IDS_FAUNA.filter((id) => FAUNA[id].terreno.length > 0);
 
 // ---------------- Granja: cuántos animales y qué dan ----------------
@@ -159,6 +292,7 @@ export const PRODUCE_GRANJA: Partial<Record<IdFauna, { comida?: number; oro?: nu
   gallina: { comida: 0.5 }, gallo: { comida: 0.2 }, pato: { comida: 0.5 }, ganso: { comida: 0.5, defensa: 1 },
   oveja: { comida: 0.5, oro: 0.4 }, cabra: { comida: 0.8 }, cerdo: { comida: 1 }, vaca: { comida: 1.4 },
   caballo: { oro: 0.5 }, burro: { oro: 0.3, comida: 0.2 }, perro: { defensa: 3 }, gato: { oro: 0.3 },
+  buey: { comida: 1.2, oro: 0.4 }, conejo_casero: { comida: 0.7 }, pavo_casero: { comida: 0.9 }, alpaca: { oro: 0.9 },
 };
 export const MAX_ANIMALES_GRANJA = 12;
 /** Animales que tiene una granja de ese nivel y era: 2 de base, +2 por nivel y +1 por era. */
@@ -231,7 +365,7 @@ export function salvajesEn(x0: number, y0: number, x1: number, y1: number, tipoE
         if (!id) continue;
         const clave = `f${i},${j},${k}`;
         if (cazados && (cazados.get(clave) ?? 0) > ahora) continue;
-        out.push({ clave, id, x: hx, y: hy, semilla: i * 131 + j * 17 + k });
+        out.push({ clave, id, x: hx, y: hy, semilla: Math.abs(i * 131 + j * 17 + k) }); // v0.99.16: sin negativos en el Poniente
       }
     }
   return out;
@@ -253,3 +387,29 @@ export const textoCaza = (id: IdFauna) => {
   const c = FAUNA[id].caza;
   return c ? `${c.comida} de comida${c.oro ? ` y ${c.oro} de oro` : ''}` : '';
 };
+
+// ---------------- v0.97: caza a espadazos con animales que se mueven de verdad ----------------
+/** Fieras: si las hieres, se dan la vuelta y atacan al Rey. */
+export const FIERAS = new Set<IdFauna>((Object.keys(FAUNA) as IdFauna[]).filter((id) => FAUNA[id].hab === 'tierra' && (FAUNA[id].voz === 'rugido' || (FAUNA[id].voz === 'gruñido' && FAUNA[id].tam >= 1))));
+/** Vida de un animal salvaje (el espadazo base quita 10): conejos de un golpe, elefantes de 6-7. */
+export function vidaFauna(id: IdFauna): number {
+  const c = FAUNA[id].caza;
+  return Math.round(6 + (c?.comida ?? 10) * 0.35 + FAUNA[id].tam * 6);
+}
+/** Velocidad al huir (casillas/s). Siempre algo menos que el Rey a pie (6), para que se les pueda dar alcance. */
+export function velHuida(id: IdFauna): number {
+  const d = FAUNA[id];
+  if (d.hab === 'aire') return 4.6;
+  if (d.hab === 'agua') return 3;
+  return d.tam >= 1.8 ? 3.2 : d.tam <= 0.5 ? 3.6 : 4.4;
+}
+export const DIST_SUSTO = 5.5; // a esta distancia del Rey se ponen nerviosos y se alejan
+export const SUSTO_GOLPE = 4; // segundos huyendo a toda prisa tras recibir un golpe
+/** Daño de un zarpazo de fiera al Rey. */
+export const danoFiera = (id: IdFauna) => Math.round(5 + FAUNA[id].tam * 5);
+/** Un paso hacia (tx, ty) sin pasar de `max` casillas. */
+export function acercar(x: number, y: number, tx: number, ty: number, max: number): [number, number] {
+  const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy);
+  if (d <= max || d < 1e-6) return [tx, ty];
+  return [x + (dx / d) * max, y + (dy / d) * max];
+}

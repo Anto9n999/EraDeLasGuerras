@@ -1,7 +1,8 @@
 /** v1.4: ánimo de los vecinos, horarios, revueltas y religiones (lógica pura). */
+import { animo as animoDistritos } from './distritos';
 import * as E from './economia';
 import { valorEra } from './mejorasEra';
-import { horasTrabajo, type Horario, HORARIO_INI } from './vida';
+import { horasTrabajo, type Horario, HORARIO_INI, cuenta, bloques } from './vida';
 
 import { DOGMAS, IDS_DOGMAS, MAX_DOGMAS, clavesHecho, type Dogma, type Efectos } from './dogmas';
 export { DOGMAS, IDS_DOGMAS, MAX_DOGMAS, type Dogma };
@@ -30,7 +31,7 @@ export interface Sociedad {
   revueltas: number;
 }
 export const nuevaSociedad = (): Sociedad => ({ horario: { ...HORARIO_INI }, fieles: {}, ira: {}, disturbios: 0, revueltas: 0 });
-export function normalizar(s: Partial<Sociedad> | undefined): Sociedad { return { ...nuevaSociedad(), ...(s ?? {}), horario: { ...HORARIO_INI, ...(s?.horario ?? {}) } }; }
+export function normalizar(s: Partial<Sociedad> | undefined): Sociedad { return { ...nuevaSociedad(), ...(s ?? {}), horario: { ...HORARIO_INI, ...(s?.horario ?? {}), ...(s?.horario?.horas ? { horas: [...s.horario.horas] } : {}) } }; }
 export const religiones = (s: Sociedad): Religion[] => (s.propia ? [s.propia, ...RELIGIONES_IMP] : RELIGIONES_IMP);
 export const religion = (s: Sociedad, id: string) => religiones(s).find((r) => r.id === id);
 export const religionDe = (imperio: string) => RELIGIONES_IMP.find((r) => r.imperio === imperio)!;
@@ -119,7 +120,15 @@ export function causas(s: Sociedad, e: E.Economia): Causa[] {
   if (h.ocio < 2) c.push({ texto: `Casi sin tiempo libre (${h.ocio} h)`, valor: -(2 - h.ocio) * 7 });
   if (horasTrabajo(h) > 14) c.push({ texto: `Trabajan demasiado (${horasTrabajo(h)} h)`, valor: -(horasTrabajo(h) - 14) * 3 });
   if (h.ocio >= 4) c.push({ texto: 'Mucho tiempo libre', valor: 4 });
+  if (h.horas) { // v0.67: horario por horas
+    const com = cuenta(h, 'comida');
+    if (com === 0) c.push({ texto: 'Comen a deshoras (sin hora de comida)', valor: -6 });
+    else c.push({ texto: `Comen a su hora (${com} h)`, valor: com >= 2 ? 5 : 3 });
+    const tz = bloques(h, 'sueno');
+    if (tz > 1) c.push({ texto: `Duermen a trozos (${tz} veces)`, valor: -(tz - 1) * 5 });
+  }
   if ((e.rec.comida ?? 0) <= 0 && pob > 0) c.push({ texto: '¡Pasan hambre!', valor: -30 });
+  if (e.distritos?.length) c.push(...animoDistritos(e)); // v0.77
   const agua = capacidadAgua(e);
   if (pob > agua) c.push({ texto: `Falta agua (${agua}/${pob}): construye fuentes`, valor: -Math.min(20, Math.round(((pob - agua) / pob) * 25)) });
   else if (pob > 0) c.push({ texto: 'Tienen agua cerca', valor: 3 });
@@ -140,7 +149,7 @@ export function causas(s: Sociedad, e: E.Economia): Causa[] {
   return c.filter((x) => x.valor !== 0);
 }
 /** Vecinos a los que alcanza el agua (fuentes y plaza). */
-export const capacidadAgua = (e: E.Economia) => e.edificios.reduce((a, b) => a + (E.activo(b) ? (b.tipo === 'fuente' ? Math.round(25 * valorEra('fuente', E.eraDe(e))) * b.nivel : b.tipo === 'plaza' ? 15 : 0) : 0), 4);
+export const capacidadAgua = (e: E.Economia) => e.edificios.reduce((a, b) => a + (E.activo(b) ? (b.tipo === 'fuente' ? Math.round(25 * valorEra('fuente', E.eraDe(e))) * b.nivel : b.tipo === 'lavadero' ? Math.round(20 * valorEra('lavadero', E.eraDe(e))) * b.nivel : b.tipo === 'plaza' ? 15 : 0) : 0), 4);
 /** Ánimo 0-100 = felicidad de los edificios + causas. */
 export const animoTotal = (s: Sociedad, e: E.Economia) => Math.max(0, Math.min(100, Math.round(E.felicidad({ ...e, ajusteAnimo: 0 }) + causas(s, e).reduce((a, x) => a + x.valor, 0))));
 /** Probabilidad de revuelta por minuto según el ánimo (0 si están contentos). */

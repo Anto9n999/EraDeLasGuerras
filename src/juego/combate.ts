@@ -1,19 +1,44 @@
+import * as AE from './armasEnemigas';
 import { buscarRuta, lineaLibre } from './ruta';
 // Ejército, campamentos de saurios, hordas y bestias salvajes. Combate automático: cada unidad busca al enemigo más
 // cercano; el jugador decide dónde se lucha moviendo al Rey (el ejército le sigue) o dejándolo defender la ciudad.
 // Las bestias salvajes no mueren: al debilitarlas quedan agotadas y el Rey puede capturarlas.
-import { azar } from '../mundo/mundo';
+import * as HN from './hordaNueva';
+import * as AG from './armasGuerra';
+import * as NC from './nocturnos';
+import { factorSuministro } from './suministros';
+import { azar, T, esVado, ALCANCE_MESETA, ANCHO_VIEJO } from '../mundo/mundo';
+import * as AS2 from './arsenal';
+import * as CD from './caballeriaDino';
+import * as LE2 from './legendarios';
+import * as BE from './barcosEnemigos';
 import type { Coste, Recurso } from './economia';
 import * as B from './bestias';
-import { danoTorre, alcanceTorre } from './mejorasEra';
+import * as HO from './hordas';
+import * as AS from './asedio';
+import type { EfectosGlobal } from './eventosGlobales';
+import { danoTorre, alcanceTorre, valorEra } from './mejorasEra';
 import type { Especie, Nido } from './bestias';
 
 export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' | 'raptor' | 'jefe' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo'
-  | 'espadachin' | 'ballestero' | 'ariete' | 'granadero' | 'anquilosaurio' | 'catapulta' | 'artilleria' | 'mecha' | 'jinete_wyvern' | 'ornitoptero' | 'coche_blindado' | 'submarino' | 'fortaleza' | 'mosquetero' | 'automata' | 'fusilero' | 'tanque' | 'dirigible' | 'dragon'
+  | 'espadachin' | 'ballestero' | 'ariete' | 'granadero' | 'anquilosaurio' | 'catapulta' | 'artilleria' | 'mecha' | 'jinete_wyvern' | 'ornitoptero' | 'coche_blindado' | 'submarino' | 'fortaleza' | 'mosquetero' | 'automata' | 'fusilero' | 'tanque' | 'dirigible' | 'dragon' | 'tanque_ligero' | 'tanque_pesado' | 'obus' | 'lanzallamas_vapor' | 'globo_bombas' | 'zepelin_cazador' | 'zepelin_bombardero' | 'acorazado_celeste'
+  | 'patrulla' | 'corbeta' | 'transporte' | 'fragata_guerra' | 'crucero' | 'portazepelines' | 'acorazado' | 'leviatan_eter'
+  | import('./barcosEnemigos').TipoBarcoEnemigo // v0.99.62: 50 piratas de la Z2 y 10 navíos de la Z3
+  | import('./hordaNueva').TipoHordaNueva // v0.99.66: 16 enemigos nuevos en las hordas
   | 'bruto' | 'chaman' | 'varano' | 'wyvern' | 'pirata' | 'dragon_ancestral' | 'kraken' | 'leviatan' | 'heroe_general' | 'heroe_domadora' | 'heroe_inventor'
   | 'trex' | 'estegosaurio' | 'braquiosaurio' | 'espinosaurio' | 'camaleon' | 'varano_gigante' | 'wyvern_cresta' | 'dragon_fuego' | 'dragon_hielo'
-  | 'dragon_marino' | 'dragon_tormenta' | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera';
+  | 'dragon_marino' | 'dragon_tormenta' | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera' | 'llama_llamas'
+  | 'arquero' | 'lagarto_explorador' | 'caballeria_raptor' | 'triceratops_carga' | 'ingeniero'
+  | 'escalador' | 'globo_saurio' | 'aeronave_saurio'
+  | 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'guardia' | 'polilla' | 'bruma' | 'mimocofre' | 'sosias' | 'carcoma' | 'ahogapozos' | 'usurpador'
+  | 'fusilero_vapor' | 'golem_laton' | 'caballero_vapor' | 'arcanista' | 'golem_cristal' | 'bombardero_brea' | 'legionario_ceniza' | 'dirigible_guerra' | 'archimago'
+  | 'salamandra_ceniza' | 'polilla_arcana' | 'cangrejo_cristal' | 'cieno_brea' | 'rata_chatarra'
+  | 'marino_bastion' | 'canonero_bastion' | 'capitan_bastion' | 'naufrago' | 'espectro_cripta' | 'golem_coral' | 'guardian_cripta'
+  | 'pirata_tierra' | 'capitan_pirata' | 'cangrejo_titan' | 'fragata_pirata'
+  | AS2.TipoNuevo | LE2.TipoGuardian | import('./caballeriaDino').TipoDino; // v0.99.69: caballería de dinosaurios // v0.99.21: tropas nuevas (arsenal.ts)
 export type Bando = 'rey' | 'horda' | 'salvaje';
+/** v0.99.49: a esta distancia del Rey o de sus tropas, las bestias y guardias en reposo se despiertan. */
+export const DESPIERTA = 24;
 export interface DefU {
   nombre: string; desc: string; vida: number; ataque: number; alcance: number; vel: number; cd: number;
   coste?: Coste; entreno?: number; fuerte?: TipoU[]; distancia?: boolean; montura?: boolean; vuela?: boolean;
@@ -24,7 +49,9 @@ export interface DefU {
   /** v0.21: multiplica su fuerza al asaltar ciudades (arietes). */
   asedio?: number;
   /** Edificio donde se entrena (cuartel si no se dice). */
-  en?: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'puerto';
+  en?: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'puerto' | 'astillero';
+  /** v0.99.21: multiplica su fuerza al asaltar ciudades de otros jugadores (tropas de asalto). */
+  pvp?: number;
 }
 export const DEFU: Record<TipoU, DefU> = {
   lancero: { nombre: 'Lancero', desc: 'Infantería barata. Fuerte contra monturas.', vida: 45, ataque: 6, alcance: 1.1, vel: 4.2, cd: 1, coste: { comida: 30, madera: 20, oro: 5 }, entreno: 8, fuerte: ['jinete', 'raptor', 'triceratops'] },
@@ -54,30 +81,56 @@ export const DEFU: Record<TipoU, DefU> = {
   hidra: { nombre: 'Hidra', desc: 'Tres cabezas, tres mordiscos.', vida: 700, ataque: 30, alcance: 2.2, vel: 3.2, cd: 1, fuerte: ['lancero', 'espadachin'] },
   fenix: { nombre: 'Fénix', desc: 'Plumas de fuego.', vida: 300, ataque: 24, alcance: 4, vel: 7, cd: 1.4, distancia: true, vuela: true },
   manticora: { nombre: 'Mantícora', desc: 'Aguijón envenenado.', vida: 420, ataque: 29, alcance: 1.6, vel: 5.4, cd: 1.1, fuerte: ['jinete', 'raptor'] },
+  llama_llamas: { nombre: 'Llama de llamas', desc: 'Llama mística envuelta en fuego de éter.', vida: 380, ataque: 26, alcance: 2.6, vel: 5.6, cd: 1, fuerte: ['saqueador', 'chaman'] },
   quimera: { nombre: 'Quimera', desc: 'León, cabra y serpiente.', vida: 520, ataque: 33, alcance: 1.8, vel: 4.8, cd: 1.2, fuerte: ['saqueador', 'lancero'] },
+  // --- v0.42: tropas del mapa mental que faltaban ---
+  arquero: { nombre: 'Arquero', desc: 'Arco largo de tejo: dispara más lejos que el hondero y hace más daño, pero es frágil.', vida: 30, ataque: 6, alcance: 6, vel: 4.2, cd: 1.4, coste: { comida: 25, madera: 35, oro: 5 }, entreno: 10, distancia: true, fuerte: ['pterodactilo', 'lanzador', 'raptor'] },
+  lagarto_explorador: { nombre: 'Lagarto explorador', desc: 'Jinete ligero sobre un lagarto veloz: el más rápido de la Era 1 y ve a los enemigos desde muy lejos. Poco aguante.', vida: 34, ataque: 4, alcance: 1.1, vel: 8.2, cd: 0.8, coste: { comida: 35, madera: 10, oro: 10 }, entreno: 8, fuerte: ['lanzador', 'hondero'] },
+  caballeria_raptor: { nombre: 'Caballería de raptor', desc: 'Raptores acorazados con jinetes de hierro: carga demoledora contra tiradores. Necesita un Criadero de reptiles.', vida: 120, ataque: 13, alcance: 1.3, vel: 7.2, cd: 0.9, coste: { comida: 80, hierro: 40, oro: 40 }, entreno: 16, era: 2, fuerte: ['hondero', 'arquero', 'ballestero', 'lanzador', 'chaman'] },
+  triceratops_carga: { nombre: 'Triceratops de carga', desc: 'Un triceratops con armadura y torre: embiste filas enteras y cuenta un 50 % más al asaltar ciudades. Necesita un Criadero de reptiles.', vida: 340, ataque: 16, alcance: 1.6, vel: 3.3, cd: 1.6, coste: { comida: 200, madera: 60, hierro: 40, oro: 60 }, entreno: 24, era: 2, asedio: 1.5, fuerte: ['lancero', 'espadachin', 'saqueador', 'bruto'] },
+  ingeniero: { nombre: 'Ingeniero', desc: 'Llave inglesa y caja de herramientas: repara las máquinas de tu ejército que tenga cerca (autómatas, tanques, catapultas, dirigibles…). Casi no pelea.', vida: 45, ataque: 3, alcance: 1.1, vel: 4.2, cd: 1.2, coste: { comida: 40, hierro: 20, oro: 30 }, entreno: 12, era: 3 },
   // --- Era 2 · Hierro ---
   espadachin: { nombre: 'Espadachín', desc: 'Armadura de hierro y espada: aguanta en primera línea.', vida: 80, ataque: 10, alcance: 1.1, vel: 4, cd: 1, coste: { comida: 45, hierro: 25, oro: 15 }, entreno: 12, era: 2, fuerte: ['saqueador', 'bruto', 'lancero'] },
-  ballestero: { nombre: 'Ballestero', desc: 'Dispara virotes que atraviesan escamas. Lento recargando.', vida: 38, ataque: 11, alcance: 6, vel: 4, cd: 1.8, coste: { comida: 35, madera: 40, hierro: 15 }, entreno: 12, era: 2, distancia: true, fuerte: ['jinete', 'raptor', 'varano'] },
+  ballestero: { nombre: 'Ballestero', desc: 'Dispara virotes que atraviesan escamas. Lento recargando.', vida: 38, ataque: 11, alcance: 6, vel: 4, cd: 1.8, coste: { comida: 35, madera: 40, hierro: 15 }, entreno: 12, era: 2, tec: 'torsion', distancia: true, fuerte: ['jinete', 'raptor', 'varano'] },
   ariete: { nombre: 'Ariete', desc: 'Tronco con cabeza de hierro bajo un tejadillo. Flojo en campo abierto, pero cuenta el TRIPLE al asaltar ciudades.', vida: 260, ataque: 4, alcance: 1.2, vel: 2.6, cd: 2, coste: { madera: 200, hierro: 60, oro: 60 }, entreno: 18, era: 2, tec: 'asedio', asedio: 3 },
   // --- Era 3 · Vapor ---
-  granadero: { nombre: 'Granadero', desc: 'Lanza granadas de pólvora: golpe muy fuerte a media distancia.', vida: 58, ataque: 20, alcance: 4.5, vel: 4, cd: 2.4, coste: { comida: 50, hierro: 30, carbon: 20, oro: 40 }, entreno: 14, era: 3, distancia: true, fuerte: ['bruto', 'jefe', 'iguana'] },
+  granadero: { nombre: 'Granadero', desc: 'Lanza granadas de pólvora: golpe muy fuerte a media distancia.', vida: 58, ataque: 20, alcance: 4.5, vel: 4, cd: 2.4, coste: { comida: 50, hierro: 30, carbon: 20, oro: 40 }, entreno: 14, era: 3, tec: 'polvora', distancia: true, fuerte: ['bruto', 'jefe', 'iguana'] },
   anquilosaurio: { nombre: 'Anquilosaurio acorazado', desc: 'Bestia de guerra con placas de latón: aguanta muchísimo y su cola rompe filas. Necesita un Criadero.', vida: 420, ataque: 11, alcance: 1.5, vel: 3, cd: 1.6, coste: { comida: 160, laton: 40, oro: 60 }, entreno: 22, era: 3, fuerte: ['raptor', 'jinete', 'varano'], montura: true },
   catapulta: { nombre: 'Catapulta de vapor', desc: 'Lanza piedras enormes muy lejos. Cuenta el doble al asaltar ciudades. Se construye en el Taller mecánico.', vida: 120, ataque: 26, alcance: 9, vel: 2.6, cd: 3.6, coste: { madera: 200, hierro: 80, laton: 50 }, entreno: 22, era: 3, en: 'taller', distancia: true, asedio: 2 },
-  mosquetero: { nombre: 'Mosquetero', desc: 'Pólvora y latón: dispara lejos y fuerte.', vida: 50, ataque: 16, alcance: 7, vel: 4.2, cd: 2, coste: { comida: 50, hierro: 40, oro: 40 }, entreno: 14, era: 3, distancia: true, fuerte: ['bruto', 'chaman', 'iguana'] },
-  automata: { nombre: 'Autómata de vapor', desc: 'Soldado de engranajes: no come, no se cansa y tiene mucha vida.', vida: 220, ataque: 14, alcance: 1.3, vel: 3.2, cd: 1.3, coste: { hierro: 120, oro: 80 }, entreno: 20, era: 3, fuerte: ['saqueador', 'jefe', 'bruto'] },
+  mosquetero: { nombre: 'Mosquetero', desc: 'Pólvora y latón: dispara lejos y fuerte.', vida: 50, ataque: 16, alcance: 7, vel: 4.2, cd: 2, coste: { comida: 50, hierro: 40, oro: 40 }, entreno: 14, era: 3, tec: 'polvora', distancia: true, fuerte: ['bruto', 'chaman', 'iguana'] },
+  automata: { nombre: 'Autómata de vapor', desc: 'Soldado de engranajes: no come, no se cansa y tiene mucha vida.', vida: 220, ataque: 14, alcance: 1.3, vel: 3.2, cd: 1.3, coste: { hierro: 120, oro: 80 }, entreno: 20, era: 3, tec: 'electricidad', fuerte: ['saqueador', 'jefe', 'bruto'] },
   // --- Era 4 · Industrial ---
-  artilleria: { nombre: 'Artillería', desc: 'Cañón de campaña: dispara muy lejos y muy fuerte. Cuenta el doble al asaltar ciudades. Se construye en el Taller mecánico.', vida: 140, ataque: 34, alcance: 11, vel: 2.6, cd: 3.2, coste: { hierro: 150, carbon: 40, laton: 60, oro: 80 }, entreno: 24, era: 4, en: 'taller', distancia: true, asedio: 2, fuerte: ['jefe', 'bruto', 'tanque'] },
-  mecha: { nombre: 'Mecha de vapor', desc: 'Gigante de acero con piloto: muchísima vida y puñetazos que tumban. No come. Se construye en el Taller mecánico.', vida: 650, ataque: 24, alcance: 1.6, vel: 3, cd: 1.4, coste: { hierro: 250, laton: 120, oro: 150 }, entreno: 30, era: 4, en: 'taller', fuerte: ['varano', 'bruto', 'jefe'] },
+  artilleria: { nombre: 'Artillería', desc: 'Cañón de campaña: dispara muy lejos y muy fuerte. Cuenta el doble al asaltar ciudades. Se construye en el Taller mecánico.', vida: 140, ataque: 34, alcance: 11, vel: 2.6, cd: 3.2, coste: { hierro: 150, carbon: 40, laton: 60, oro: 80 }, entreno: 24, era: 4, tec: 'fusiles', en: 'taller', distancia: true, asedio: 2, fuerte: ['jefe', 'bruto', 'tanque'] },
+  mecha: { nombre: 'Mecha de vapor', desc: 'Gigante de acero con piloto: muchísima vida y puñetazos que tumban. No come. Se construye en el Taller mecánico.', vida: 650, ataque: 24, alcance: 1.6, vel: 3, cd: 1.4, coste: { hierro: 250, laton: 120, oro: 150 }, entreno: 30, era: 4, tec: 'mecanica', en: 'taller', fuerte: ['varano', 'bruto', 'jefe'] },
   jinete_wyvern: { nombre: 'Jinete de wyvern', desc: 'La primera tropa aérea de bestia: vuela sobre ríos y acantilados. Necesita un Criadero.', vida: 220, ataque: 18, alcance: 1.4, vel: 7, cd: 1.1, coste: { comida: 150, laton: 50, oro: 120 }, entreno: 24, era: 4, vuela: true, montura: true, fuerte: ['varano', 'chaman', 'fusilero'] },
-  fusilero: { nombre: 'Fusilero', desc: 'Fusil de repetición: dispara rápido a mucha distancia.', vida: 60, ataque: 15, alcance: 8, vel: 4.4, cd: 1.1, coste: { comida: 60, hierro: 60, oro: 60 }, entreno: 14, era: 4, distancia: true, fuerte: ['varano', 'chaman', 'jinete'] },
-  tanque: { nombre: 'Tanque de vapor', desc: 'Una caldera con orugas y un cañón. Lento pero casi indestructible.', vida: 520, ataque: 30, alcance: 5, vel: 2.8, cd: 2.4, coste: { hierro: 300, oro: 250 }, entreno: 30, era: 4, distancia: true, fuerte: ['jefe', 'bruto', 'triceratops'] },
+  fusilero: { nombre: 'Fusilero', desc: 'Fusil de repetición: dispara rápido a mucha distancia.', vida: 60, ataque: 15, alcance: 8, vel: 4.4, cd: 1.1, coste: { comida: 60, hierro: 60, oro: 60 }, entreno: 14, era: 4, tec: 'fusiles', distancia: true, fuerte: ['varano', 'chaman', 'jinete'] },
+  tanque: { nombre: 'Tanque de vapor', desc: 'Una caldera con orugas y un cañón. Lento pero casi indestructible.', vida: 520, ataque: 30, alcance: 5, vel: 2.8, cd: 2.4, coste: { hierro: 150, acero: 100, oro: 250 }, entreno: 30, era: 4, distancia: true, fuerte: ['jefe', 'bruto', 'triceratops'] },
   // --- Era 5 · Éter ---
   ornitoptero: { nombre: 'Ornitóptero', desc: 'Máquina de alas batientes movida por éter: rápida y barata. Vuela.', vida: 90, ataque: 12, alcance: 1.4, vel: 8.5, cd: 0.9, coste: { hierro: 80, eter: 15, oro: 60 }, entreno: 14, era: 5, en: 'hangar', vuela: true, fuerte: ['chaman', 'fusilero', 'lanzador'] },
-  coche_blindado: { nombre: 'Coche blindado', desc: 'Coraza de acero y ametralladora: muy rápido por tierra. Se construye en el Garaje de blindados.', vida: 320, ataque: 16, alcance: 4.5, vel: 6.5, cd: 0.8, coste: { hierro: 200, carbon: 40, eter: 10, oro: 120 }, entreno: 20, era: 5, en: 'garaje', distancia: true, fuerte: ['varano', 'jinete', 'raptor'] },
+  coche_blindado: { nombre: 'Coche blindado', desc: 'Coraza de acero y ametralladora: muy rápido por tierra. Se construye en el Garaje de blindados.', vida: 320, ataque: 16, alcance: 4.5, vel: 6.5, cd: 0.8, coste: { hierro: 100, acero: 80, carbon: 40, eter: 10, oro: 120 }, entreno: 20, era: 5, en: 'garaje', distancia: true, fuerte: ['varano', 'jinete', 'raptor'] },
+  // v0.99.54: más modelos de máquinas de guerra, cada uno con sus prestaciones
+  obus: { nombre: 'Obús de asedio', desc: 'Cañón corto que dispara por encima de las murallas: el que más lejos llega, pero frágil y lento. Cuenta el triple al asaltar. Se construye en el Taller mecánico.', vida: 90, ataque: 42, alcance: 13, vel: 2.2, cd: 4.2, coste: { hierro: 180, carbon: 60, laton: 80, oro: 120 }, entreno: 26, era: 4, tec: 'fusiles', en: 'taller', distancia: true, asedio: 3 },
+  lanzallamas_vapor: { nombre: 'Carro lanzallamas', desc: 'Caldera sobre ruedas que escupe fuego a corta distancia: barre a la infantería y a las bestias. Se construye en el Taller mecánico.', vida: 300, ataque: 20, alcance: 2.6, vel: 3.4, cd: 0.9, coste: { hierro: 160, carbon: 80, laton: 60, oro: 90 }, entreno: 22, era: 4, tec: 'mecanica', en: 'taller', fuerte: ['raptor', 'saqueador', 'lancero', 'iguana', 'triceratops'] },
+  tanque_ligero: { nombre: 'Tanque ligero', desc: 'Orugas finas y un cañón pequeño: rapidísimo para flanquear, pero con poca coraza. Se construye en el Garaje de blindados.', vida: 260, ataque: 18, alcance: 5, vel: 6, cd: 1.2, coste: { hierro: 120, acero: 60, carbon: 40, oro: 140 }, entreno: 20, era: 5, en: 'garaje', distancia: true, fuerte: ['jinete', 'caballeria_raptor', 'varano', 'ornitoptero'] },
+  tanque_pesado: { nombre: 'Tanque pesado de latón', desc: 'Una fortaleza con orugas y dos cañones: lentísimo, pero casi nada lo para. Cuenta el doble al asaltar. Se construye en el Garaje de blindados.', vida: 900, ataque: 38, alcance: 6, vel: 2.2, cd: 2.6, coste: { hierro: 300, acero: 250, laton: 120, eter: 30, oro: 400 }, entreno: 38, era: 5, en: 'garaje', distancia: true, asedio: 2, fuerte: ['jefe', 'bruto', 'tanque', 'mecha', 'trex'] },
   submarino: { nombre: 'Submarino', desc: 'Navega bajo el agua junto a tu barco y lanza torpedos a los piratas. Se construye en el Puerto y va siempre a bordo.', vida: 260, ataque: 22, alcance: 6, vel: 4, cd: 2, coste: { hierro: 300, laton: 100, eter: 20 }, entreno: 24, era: 5, en: 'puerto', distancia: true },
-  fortaleza: { nombre: 'Fortaleza voladora', desc: 'Un castillo de hierro que flota con éter: bombardea todo y cuenta el triple al asaltar. La unidad más grande del mundo.', vida: 1200, ataque: 40, alcance: 5, vel: 3.2, cd: 2.4, coste: { hierro: 900, laton: 300, eter: 150, oro: 1500 }, entreno: 50, era: 5, en: 'hangar', distancia: true, vuela: true, asedio: 3, fuerte: ['wyvern', 'tanque', 'jefe'] },
-  dirigible: { nombre: 'Dirigible de guerra', desc: 'Bombardea desde el cielo: vuela sobre acantilados, ríos y mares.', vida: 380, ataque: 34, alcance: 6, vel: 4.6, cd: 2.2, coste: { hierro: 400, oro: 600 }, entreno: 32, era: 5, en: 'hangar', distancia: true, vuela: true, fuerte: ['wyvern', 'jefe', 'tanque'] },
-  dragon: { nombre: 'Dragón mecánico', desc: 'Escupe fuego de éter. La unidad más poderosa del mundo.', vida: 700, ataque: 42, alcance: 3, vel: 6.5, cd: 1.4, coste: { hierro: 700, oro: 1200 }, entreno: 45, era: 5, en: 'hangar', vuela: true, fuerte: ['wyvern', 'bruto', 'varano'] },
+  fortaleza: { nombre: 'Fortaleza voladora', desc: 'Un castillo de hierro que flota con éter: bombardea todo y cuenta el triple al asaltar. La unidad más grande del mundo.', vida: 1200, ataque: 40, alcance: 5, vel: 3.2, cd: 2.4, coste: { hierro: 500, acero: 400, laton: 300, eter: 150, oro: 1500 }, entreno: 50, era: 5, en: 'hangar', distancia: true, vuela: true, asedio: 3, fuerte: ['wyvern', 'tanque', 'jefe'] },
+  dirigible: { nombre: 'Dirigible de guerra', desc: 'Bombardea desde el cielo: vuela sobre acantilados, ríos y mares.', vida: 380, ataque: 34, alcance: 6, vel: 4.6, cd: 2.2, coste: { hierro: 200, acero: 150, oro: 600 }, entreno: 32, era: 5, en: 'hangar', distancia: true, vuela: true, fuerte: ['wyvern', 'jefe', 'tanque'] },
+  // v0.99.60: ARMADA DE GUERRA (armada.ts): lo más fuerte del juego. Se botan en el Astillero y atracan en los muelles.
+  patrulla: { nombre: 'Lancha patrullera', desc: 'Tier 1 · Patrulla. Lancha de vapor rápida con un cañón de proa y una ametralladora: caza piratas y vigila la costa. Lleva 2 soldados.', vida: 650, ataque: 20, alcance: 6, vel: 6.5, cd: 0.9, coste: { madera: 300, hierro: 80, oro: 200 }, entreno: 30, era: 2, en: 'astillero', distancia: true, vuela: true, fuerte: ['pirata'] },
+  corbeta: { nombre: 'Corbeta', desc: 'Tier 1 · Corbeta. Buque ligero con dos baterías: la base de la flota para tomar las islas del Poniente. Lleva 4 soldados.', vida: 1100, ataque: 32, alcance: 7, vel: 5, cd: 1.5, coste: { madera: 500, hierro: 200, oro: 400 }, entreno: 40, era: 2, en: 'astillero', distancia: true, vuela: true, asedio: 1.5, fuerte: ['pirata', 'fragata_pirata', 'marino_bastion', 'canonero_bastion'] },
+  transporte: { nombre: 'Transporte de tropas y vehículos', desc: 'Tier 1 · Transporte. Casco ancho con bodega y rampa: lleva 14 soldados y es el ÚNICO (con el leviatán) que embarca máquinas (tanques, artillería…). Apenas pelea.', vida: 1300, ataque: 8, alcance: 5, vel: 4, cd: 2, coste: { madera: 450, hierro: 150, oro: 300 }, entreno: 36, era: 2, en: 'astillero', distancia: true, vuela: true },
+  fragata_guerra: { nombre: 'Fragata de guerra', desc: 'Tier 2 · Fragata. Casco blindado y tres baterías por banda: punta de lanza contra las Tierras Reinadas. Pide saberes de las islas.', vida: 2000, ataque: 50, alcance: 8, vel: 4.8, cd: 1.8, coste: { madera: 600, hierro: 500, carbon: 200, oro: 900 }, entreno: 55, era: 3, en: 'astillero', distancia: true, vuela: true, asedio: 2, pvp: 2, fuerte: ['fragata_pirata', 'kraken', 'capitan_bastion'] },
+  crucero: { nombre: 'Crucero de guerra', desc: 'Tier 2 · Crucero. Torretas de latón y espolón: el que más castiga a los ejércitos de la costa. Pide saberes de las islas.', vida: 2800, ataque: 66, alcance: 9, vel: 4.2, cd: 2, coste: { hierro: 900, laton: 200, carbon: 300, oro: 1400 }, entreno: 65, era: 3, en: 'astillero', distancia: true, vuela: true, asedio: 2.5, pvp: 2.5, fuerte: ['leviatan', 'kraken', 'tanque', 'artilleria'] },
+  portazepelines: { nombre: 'Portazepelines', desc: 'Tier 2 · Portazepelines. Cubierta plana con mástiles de amarre: al zarpar despegan 2 zepelines cazadores que te acompañan. Pide saberes de las islas.', vida: 2400, ataque: 30, alcance: 8, vel: 3.8, cd: 2.2, coste: { hierro: 800, laton: 250, carbon: 300, oro: 1600 }, entreno: 70, era: 4, en: 'astillero', distancia: true, vuela: true, fuerte: ['wyvern', 'dragon', 'dirigible_guerra', 'pterodactilo'] },
+  acorazado: { nombre: 'Acorazado', desc: 'Tier 3 · Acorazado. Coraza de acero, dos torretas dobles y chimeneas gemelas: domina el mar. Pide materiales de las Tierras Reinadas (latón templado y brea).', vida: 5200, ataque: 110, alcance: 10, vel: 3.2, cd: 2.4, coste: { hierro: 2000, acero: 900, carbon: 600, oro: 3000 }, entreno: 90, era: 4, en: 'astillero', distancia: true, vuela: true, asedio: 3, pvp: 3, fuerte: ['leviatan', 'kraken', 'dragon_marino', 'fragata_pirata'] },
+  leviatan_eter: { nombre: 'Leviatán de éter', desc: 'Tier 3 · Acorazado de éter. El buque más grande del mundo: tres torretas, motores de éter, bodega para máquinas y un zepelín. Hegemonía total en el mar. Pide esencia de éter, cristal arcano y un sello de la Corona.', vida: 7600, ataque: 150, alcance: 11, vel: 3.6, cd: 2.2, coste: { acero: 1600, laton: 800, eter: 300, oro: 5000 }, entreno: 120, era: 5, en: 'astillero', distancia: true, vuela: true, asedio: 3, pvp: 3, fuerte: ['leviatan', 'kraken', 'dragon_marino', 'dragon_ancestral'] },
+  // v0.99.58: DIRIGIBLES DE GUERRA por eras (vuelan sobre acantilados, ríos y murallas)
+  globo_bombas: { nombre: 'Globo de bombas', desc: 'Globo de lona con una barquilla de mimbre: los artilleros dejan caer bombas de pólvora sobre la infantería. Lento y frágil. Se construye en el Taller mecánico.', vida: 140, ataque: 18, alcance: 3.5, vel: 3.2, cd: 2.6, coste: { madera: 200, hierro: 80, carbon: 40, oro: 150 }, entreno: 20, era: 3, en: 'taller', tec: 'globos', distancia: true, vuela: true, asedio: 1.5, fuerte: ['lanzador', 'chaman', 'saqueador', 'bruto'] },
+  zepelin_cazador: { nombre: 'Zepelín cazador', desc: 'Dirigible estrecho y veloz con ametralladoras de vapor: caza a todo lo que vuela (wyverns, ornitópteros, dirigibles enemigos). Se construye en el Taller mecánico.', vida: 260, ataque: 20, alcance: 5, vel: 5.6, cd: 1.1, coste: { hierro: 180, acero: 60, carbon: 60, oro: 300 }, entreno: 26, era: 4, en: 'taller', tec: 'aerodromos', distancia: true, vuela: true, fuerte: ['wyvern', 'ornitoptero', 'jinete_wyvern', 'pterodactilo', 'dirigible_guerra', 'dragon'] },
+  zepelin_bombardero: { nombre: 'Zepelín bombardero', desc: 'Panza llena de bombas: arrasa murallas, cañones y máquinas desde lo alto. Cuenta el doble al asaltar. Se construye en el Taller mecánico.', vida: 420, ataque: 36, alcance: 4, vel: 2.8, cd: 3, coste: { hierro: 260, acero: 120, carbon: 100, laton: 60, oro: 500 }, entreno: 34, era: 4, en: 'taller', tec: 'aerodromos', distancia: true, vuela: true, asedio: 2, pvp: 2, fuerte: ['tanque', 'artilleria', 'catapulta', 'obus', 'tanque_pesado'] },
+  acorazado_celeste: { nombre: 'Acorazado celeste', desc: 'El buque insignia del cielo: tres globos de latón, cubierta con baterías de cañones y un mascarón de dragón. Lentísimo y carísimo, pero arrasa ejércitos enteros. Cuenta el triple al asaltar.', vida: 1600, ataque: 52, alcance: 7, vel: 2.2, cd: 2.6, coste: { hierro: 600, acero: 500, laton: 400, eter: 200, oro: 2200 }, entreno: 60, era: 5, en: 'hangar', tec: 'escuadrillas', distancia: true, vuela: true, asedio: 3, pvp: 3, fuerte: ['wyvern', 'jefe', 'tanque', 'dragon', 'tanque_pesado'] },
+  dragon: { nombre: 'Dragón mecánico', desc: 'Escupe fuego de éter. La unidad más poderosa del mundo.', vida: 700, ataque: 42, alcance: 3, vel: 6.5, cd: 1.4, coste: { hierro: 400, acero: 250, oro: 1200 }, entreno: 45, era: 5, en: 'hangar', vuela: true, fuerte: ['wyvern', 'bruto', 'varano'] },
   // --- enemigos que traen las hordas según tu era ---
   bruto: { nombre: 'Saurio bruto', desc: '', vida: 120, ataque: 11, alcance: 1.2, vel: 3.2, cd: 1.3, era: 2 },
   chaman: { nombre: 'Chamán saurio', desc: '', vida: 60, ataque: 12, alcance: 6, vel: 3.4, cd: 1.8, distancia: true, era: 3 },
@@ -90,11 +143,62 @@ export const DEFU: Record<TipoU, DefU> = {
   leviatan: { nombre: 'Leviatán', desc: '', vida: 7000, ataque: 62, alcance: 4.5, vel: 3.6, cd: 2, vuela: true, distancia: true },
   pirata: { nombre: 'Barco pirata saurio', desc: '', vida: 90, ataque: 8, alcance: 4.5, vel: 4.2, cd: 1.6, distancia: true, vuela: true },
   wyvern: { nombre: 'Wyvern salvaje', desc: '', vida: 300, ataque: 26, alcance: 1.5, vel: 7, cd: 1.2, vuela: true, era: 5, fuerte: ['tanque', 'automata'] },
+  // v0.99.8: especialistas de asedio (asedio.ts)
+  // v0.99.12: bestiario nocturno (nocturnos.ts) y la guardia de la ciudad
+  lamesombras: { nombre: 'Lamesombras', desc: 'Sombra con ojos que roba en las calles a oscuras. Huye de la luz.', vida: 26, ataque: 4, alcance: 1, vel: 4.2, cd: 1 },
+  trepatejados: { nombre: 'Trepatejados', desc: 'Lagarto negro que sube murallas enseguida. Teme la luz.', vida: 48, ataque: 7, alcance: 1.1, vel: 4.6, cd: 1 },
+  cambiapiel: { nombre: 'Cambiapiel', desc: 'Impostor desenmascarado: ya no parece un colono.', vida: 90, ataque: 12, alcance: 1.2, vel: 4.4, cd: 1 },
+  // v0.99.68: infiltrados desenmascarados (infiltrados.ts)
+  mimocofre: { nombre: 'Mimocofre', desc: 'Un cofre con dientes y lengua: muerde fuerte pero es lento.', vida: 140, ataque: 16, alcance: 1.1, vel: 2.6, cd: 1.3 },
+  sosias: { nombre: 'Sosias', desc: 'Copia de un guardia con la cara de espejo rota: rápido y traicionero.', vida: 85, ataque: 14, alcance: 1.2, vel: 5, cd: 0.8 },
+  carcoma: { nombre: 'Carcoma de corteza', desc: 'Bicho de corteza y astillas, del tamaño de un perro.', vida: 60, ataque: 8, alcance: 1, vel: 4, cd: 0.9 },
+  ahogapozos: { nombre: 'Ahogapozos', desc: 'Agua que respira con forma de ahogado: frena y envenena.', vida: 110, ataque: 11, alcance: 1.6, vel: 3.4, cd: 1.1 },
+  usurpador: { nombre: 'Usurpador', desc: 'El falso consejero, sin máscara: alto, con capa y garras doradas.', vida: 220, ataque: 20, alcance: 1.3, vel: 4.2, cd: 1 },
+  acechador: { nombre: 'Acechador del pantano', desc: 'Bestia enorme de las ciénagas. No teme la luz.', vida: 900, ataque: 28, alcance: 1.6, vel: 2.6, cd: 1.6 },
+  guardia: { nombre: 'Guardia de la ciudad', desc: 'Vigila su barrio con un farol. Fuerte contra los monstruos de la noche.', vida: 80, ataque: 8, alcance: 1.2, vel: 4.6, cd: 1, fuerte: ['lamesombras', 'trepatejados', 'cambiapiel', 'acechador', 'polilla', 'bruma', 'mimocofre', 'sosias', 'carcoma', 'ahogapozos', 'usurpador'] },
+  // v0.99.19: más monstruos de la noche
+  polilla: { nombre: 'Polilla de brasa', desc: 'Polilla enorme de alas encendidas. La luz la atrae: quema farolas.', vida: 18, ataque: 3, alcance: 1, vel: 5.5, cd: 1, vuela: true },
+  bruma: { nombre: 'Bruma ciega', desc: 'Niebla viva que apaga las farolas que toca. Los golpes la atraviesan.', vida: 160, ataque: 5, alcance: 1.4, vel: 1.6, cd: 1.5 },
+  // v0.99.14: Reinos del Confín (Tierras Reinadas): vapor y éter
+  fusilero_vapor: { nombre: 'Fusilero de vapor', desc: 'Fusil de aire a presión de largo alcance.', vida: 70, ataque: 11, alcance: 6.5, vel: 3.8, cd: 1.6, distancia: true, fuerte: ['lancero', 'espadachin'] },
+  golem_laton: { nombre: 'Gólem de latón', desc: 'Mole de latón con una caldera en el pecho.', vida: 320, ataque: 16, alcance: 1.4, vel: 2.6, cd: 1.5 },
+  caballero_vapor: { nombre: 'Caballero de vapor', desc: 'Jinete sobre un caballo de hierro.', vida: 200, ataque: 17, alcance: 1.3, vel: 6.2, cd: 1, montura: true, fuerte: ['arquero', 'hondero', 'ballestero', 'mosquetero', 'fusilero', 'granadero'] },
+  arcanista: { nombre: 'Arcanista del Éter', desc: 'Lanza rayos de éter.', vida: 60, ataque: 20, alcance: 7, vel: 3.6, cd: 2.2, distancia: true },
+  golem_cristal: { nombre: 'Gólem de cristal', desc: 'Cristal vivo: los disparos rebotan.', vida: 380, ataque: 18, alcance: 1.4, vel: 2.8, cd: 1.5, fuerte: ['arquero', 'hondero', 'ballestero', 'mosquetero', 'fusilero', 'granadero'] },
+  bombardero_brea: { nombre: 'Bombardero de brea', desc: 'Lanza barriles de brea encendida.', vida: 80, ataque: 26, alcance: 6, vel: 3.2, cd: 2.8, distancia: true, asedio: 2 },
+  legionario_ceniza: { nombre: 'Legionario de ceniza', desc: 'Infantería veterana de armadura ennegrecida.', vida: 130, ataque: 13, alcance: 1.2, vel: 4, cd: 1, fuerte: ['lancero', 'arquero', 'hondero'] },
+  dirigible_guerra: { nombre: 'Dirigible de guerra', desc: 'Dirigible artillado del reino.', vida: 420, ataque: 22, alcance: 6, vel: 2.6, cd: 2.4, vuela: true, distancia: true },
+  archimago: { nombre: 'Archimago del Confín', desc: 'Señor del éter.', vida: 1500, ataque: 38, alcance: 7, vel: 3.2, cd: 2, distancia: true },
+  salamandra_ceniza: { nombre: 'Salamandra de ceniza', desc: 'Lagarto incandescente.', vida: 70, ataque: 10, alcance: 1.1, vel: 5, cd: 1 },
+  polilla_arcana: { nombre: 'Polilla arcana', desc: 'Polilla gigante que brilla con éter.', vida: 34, ataque: 7, alcance: 1.2, vel: 6, cd: 0.9, vuela: true },
+  cangrejo_cristal: { nombre: 'Cangrejo de cristal', desc: 'Caparazón de cristal.', vida: 140, ataque: 11, alcance: 1.1, vel: 3.4, cd: 1.2, fuerte: ['arquero', 'hondero', 'ballestero', 'mosquetero', 'fusilero', 'granadero'] },
+  cieno_brea: { nombre: 'Cieno de brea', desc: 'Brea viva que engulle.', vida: 300, ataque: 14, alcance: 1.2, vel: 2, cd: 1.6 },
+  // v0.99.17: islas del Poniente
+  marino_bastion: { nombre: 'Infante de marina', desc: 'Soldado del bastión con fusil de chispa.', vida: 90, ataque: 11, alcance: 5.5, vel: 3.8, cd: 1.4, distancia: true },
+  canonero_bastion: { nombre: 'Cañón del bastión', desc: 'Cañón de bronce sobre ruedas.', vida: 140, ataque: 28, alcance: 7, vel: 1.6, cd: 3, distancia: true, asedio: 2 },
+  capitan_bastion: { nombre: 'Almirante del bastión', desc: 'Señor de la fortaleza: sable y pistolas.', vida: 900, ataque: 30, alcance: 1.5, vel: 3.8, cd: 1.1 },
+  naufrago: { nombre: 'Ahogado de la cripta', desc: 'Marinero muerto que no descansa.', vida: 75, ataque: 10, alcance: 1.1, vel: 3.4, cd: 1.1 },
+  espectro_cripta: { nombre: 'Espectro de éter', desc: 'Alma de un mago hundido. Lanza frío de éter.', vida: 60, ataque: 15, alcance: 5.5, vel: 4.4, cd: 1.8, distancia: true, vuela: true },
+  golem_coral: { nombre: 'Gólem de coral', desc: 'Coral con forma de guerrero. Muy duro.', vida: 320, ataque: 15, alcance: 1.3, vel: 2.6, cd: 1.4, fuerte: ['arquero', 'hondero', 'ballestero', 'mosquetero', 'fusilero'] },
+  guardian_cripta: { nombre: 'Guardián de la cripta', desc: 'Un rey antiguo encadenado al éter.', vida: 1800, ataque: 36, alcance: 2, vel: 3, cd: 1.4 },
+  pirata_tierra: { nombre: 'Corsario', desc: 'Pirata del Poniente con alfanje y pistola.', vida: 70, ataque: 11, alcance: 1.2, vel: 4.8, cd: 0.9 },
+  capitan_pirata: { nombre: 'Capitán corsario', desc: 'Pata de palo de latón, garfio y mal genio.', vida: 1100, ataque: 32, alcance: 1.5, vel: 4.2, cd: 1 },
+  cangrejo_titan: { nombre: 'Cangrejo titán', desc: 'Cangrejo del tamaño de un carro.', vida: 420, ataque: 20, alcance: 1.5, vel: 2.8, cd: 1.5 },
+  fragata_pirata: { nombre: 'Fragata corsaria', desc: 'Fragata de vapor con dos baterías de cañones.', vida: 320, ataque: 20, alcance: 6, vel: 4, cd: 2.2, distancia: true, vuela: true },
+  rata_chatarra: { nombre: 'Rata de chatarra', desc: 'Rata mecánica.', vida: 22, ataque: 5, alcance: 1, vel: 6.5, cd: 0.7 },
+  escalador: { nombre: 'Escalador saurio', desc: 'Carga una escala: trepa acantilados y salta murallas (un foso cerca lo frena mucho).', vida: 34, ataque: 5, alcance: 1.1, vel: 3.5, cd: 1.1 },
+  globo_saurio: { nombre: 'Globo saurio', desc: 'Globo de piel de saurio: cruza murallas y fosos y suelta tropas dentro de la ciudad. Derríbalo antes.', vida: 70, ataque: 0, alcance: 0, vel: 2.4, cd: 9, vuela: true },
+  aeronave_saurio: { nombre: 'Aeronave saurio', desc: 'Transporte de vapor con seis guerreros dentro. Derríbala con torres y tiradores antes de que aterrice.', vida: 180, ataque: 0, alcance: 0, vel: 2.9, cd: 9, vuela: true, era: 3 },
+  ...AS2.TROPAS_NUEVAS, // v0.99.21
+  ...LE2.GUARDIANES, // v0.99.27
+  ...BE.defusEnemigos(), // v0.99.62
+  ...HN.defusHorda(), // v0.99.66
+  ...CD.defusDino(), // v0.99.69
 };
-export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'jinete', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon'];
+export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'arquero', 'lagarto_explorador', 'jinete', 'caballeria_raptor', 'triceratops_carga', 'ingeniero', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter', ...AS2.ORDEN_NUEVAS, ...CD.ORDEN_DINO];
 /** Enemigos posibles en una horda según la era del jugador (se van sumando). */
 export function tiposHorda(era: number): TipoU[] {
-  return (['saqueador', 'lanzador', 'raptor', 'bruto', 'chaman', 'varano', 'wyvern'] as TipoU[]).filter((t) => (DEFU[t].era ?? 1) <= era);
+  return [...(['saqueador', 'lanzador', 'raptor', 'bruto', 'chaman', 'varano', 'wyvern'] as TipoU[]).filter((t) => (DEFU[t].era ?? 1) <= era), ...HN.hordaNuevaDe(era)]; // v0.99.66: + 16 nuevos
 }
 // ---------------- La espada del Rey (la maneja el jugador) ----------------
 export const ESPADA = { alcance: 2.2, angulo: 0.3, cd: 0.36, empuje: 0.45 }; // angulo = coseno mínimo (≈ 145° de arco)
@@ -105,9 +209,9 @@ export const vectorDir = (dir: number): [number, number] => (dir === 0 ? [0, 1] 
  * Espadazo del Rey hacia donde mira: golpea a todos los enemigos y bestias que haya en el arco de delante.
  * Devuelve cuántos ha golpeado (0 = al aire: el juego mira entonces si hay un árbol que talar).
  */
-export function espadazo(c: Combate, rey: { x: number; y: number }, dir: number, haciaX?: number, haciaY?: number, pisable?: (x: number, y: number) => boolean): number {
+export function espadazo(c: Combate, rey: { x: number; y: number }, dir: number, haciaX?: number, haciaY?: number, pisable?: (x: number, y: number) => boolean, g: AG.Golpe = AG.GOLPE_BASE, efectos: AG.EfectoArma[] = []): number {
   if (c.rey.muerto > 0 || c.rey.cd > 0) return -1;
-  c.rey.cd = ESPADA.cd;
+  c.rey.cd = g.cd;
   c.rey.tajo = 0.22;
   // hacia el ratón (modo JRPG) o hacia donde mira
   let [vx, vy] = vectorDir(dir);
@@ -116,26 +220,83 @@ export function espadazo(c: Combate, rey: { x: number; y: number }, dir: number,
     if (l > 0.01) { vx = haciaX / l; vy = haciaY / l; }
   }
   c.rey.angulo = Math.atan2(vy, vx);
-  let n = 0;
+  // v0.99.65: cada arma tiene su forma de golpe (armasGuerra.ts)
+  let blancos: { e: Unidad; dx: number; dy: number; d: number }[] = [];
   for (const e of c.unidades) {
     if (!hostiles('rey', e) && !(e.bando === 'salvaje' && !(e.agotada! > 0))) continue;
     const dx = e.x - rey.x, dy = e.y - 0.3 - rey.y, d = Math.hypot(dx, dy);
-    if (d > ESPADA.alcance || (d > 0.45 && (dx * vx + dy * vy) / d < ESPADA.angulo)) continue;
-    herir(e, (REY.ataque + c.reyExtra.ataque) * bonoRey, pendientes);
+    if (g.forma === 'disparo') { if (d <= g.alcance && (d < 0.5 || (dx * vx + dy * vy) / d >= g.ancho)) blancos.push({ e, dx, dy, d }); }
+    else if (AG.alcanza(g, dx, dy, vx, vy)) blancos.push({ e, dx, dy, d });
+  }
+  if (g.forma === 'disparo') {
+    blancos.sort((a, b) => a.d - b.d);
+    blancos = blancos.slice(0, g.max ?? 1);
+    const lejos = blancos[blancos.length - 1];
+    const tx = lejos ? lejos.e.x : rey.x + vx * g.alcance, ty = lejos ? lejos.e.y - 0.5 : rey.y + vy * g.alcance;
+    c.proyectiles.push({ x: rey.x, y: rey.y - 0.6, tx, ty, t: 0, dur: Math.max(0.08, Math.hypot(tx - rey.x, ty - rey.y) / 22), lanza: g.sonido === 'cuerda' });
+  }
+  const base = (REY.ataque + c.reyExtra.ataque) * bonoRey * g.mult;
+  let n = 0; criticos = 0;
+  for (const { e, dx, dy, d } of blancos) {
+    let dmg = base;
+    if (efectos.includes('critico') && Math.random() < 0.25) { dmg *= 2; criticos++; }
+    if (efectos.includes('bendito') && e.nocturno) dmg *= 1.5;
+    herir(e, dmg, pendientes, g.forma === 'disparo');
+    aplicarEfectos(c, e, dmg, efectos);
     // retroceso: el golpe lo aparta un poco (nunca contra un acantilado ni al agua)
-    if (d > 0.01) { const nx = e.x + (dx / d) * ESPADA.empuje, ny = e.y + (dy / d) * ESPADA.empuje; if (!pisable || pisable(nx, ny)) { e.x = nx; e.y = ny; } }
+    const emp = Math.max(-(d - 0.9), g.empuje * (efectos.includes('retroceso') && g.empuje > 0 ? 2 : 1)); // v0.99.72: empuje negativo = atrae hacia el Rey (arpón, kusarigama), sin pasarse
+    if (d > 0.01 && emp !== 0) { const nx = e.x + (dx / d) * emp, ny = e.y + (dy / d) * emp; if (!pisable || pisable(nx, ny)) { e.x = nx; e.y = ny; } }
     n++;
+  }
+  // el rayo salta del primero a 2 enemigos más
+  if (efectos.includes('rayo') && blancos.length) {
+    let desde = blancos[0].e; const ya = new Set(blancos.map((b) => b.e.id));
+    for (let k = 0; k < 2; k++) {
+      const sig = c.unidades.filter((o) => !ya.has(o.id) && hostiles('rey', o) && dist(o, desde) < 3.5).sort((a, b) => dist(a, desde) - dist(b, desde))[0];
+      if (!sig) break;
+      ya.add(sig.id); herir(sig, base * 0.5, pendientes, true); n++;
+      c.proyectiles.push({ x: desde.x, y: desde.y - 0.5, tx: sig.x, ty: sig.y - 0.5, t: 0, dur: 0.18, rayo: true });
+      desde = sig;
+    }
   }
   if (n) pendientes.push({ tipo: 'golpe', texto: '', desde: { x: rey.x, y: rey.y } });
   return n;
 }
+/** v0.99.65: golpes críticos del último golpe del Rey (para el sonido y el número en pantalla). */
+export let criticos = 0;
+/** v0.99.65: efectos especiales de las armas del Rey. */
+function aplicarEfectos(c: Combate, e: Unidad, dmg: number, ef: AG.EfectoArma[]) {
+  for (const x of ef) {
+    if (x === 'sangrado') { e.arde = Math.max(e.arde ?? 0, 3); e.ardeDps = Math.max(e.ardeDps ?? 0, dmg * 0.15); }
+    else if (x === 'quemadura') { e.arde = Math.max(e.arde ?? 0, 4); e.ardeDps = Math.max(e.ardeDps ?? 0, dmg * 0.22); }
+    else if (x === 'veneno') { e.arde = Math.max(e.arde ?? 0, 6); e.ardeDps = Math.max(e.ardeDps ?? 0, dmg * 0.1); }
+    else if (x === 'aturdir') { e.aturde = 1.1; e.cd = Math.max(e.cd, 1.1); }
+    else if (x === 'congelar') e.frio = Math.max(e.frio ?? 0, 2.5);
+    else if (x === 'robo') c.rey.vida = Math.min(vidaRey(c), c.rey.vida + dmg * 0.12);
+  }
+}
 /** Bono de ataque del bando del Rey (herrerías); lo fija el juego cada fotograma. */
 let bonoRey = 1;
 let reduccionRey = 1;
+let resistRey: Partial<Record<AG.TipoDano, number>> | undefined, espinasRey = 0;
+let bonoDist = 1, armadura = 1, aire = { ataque: 1, armadura: 1, entreno: 1 }, antiaereo = 1;
+/** v0.99.11: daño de las torres contra un enemigo a oscuras de noche (= luces.ts OSCURIDAD_TORRES). */
+export const OSCURIDAD = 0.7;
+let aOscuras: (u: Unidad) => number = () => 1;
+/** v0.99.21: armas y armaduras del ejército (arsenal.ts) y el terreno (para las tropas de bioma). */
+let arsenalG: Entorno['arsenal'] | undefined, tipoEnG: ((x: number, y: number) => number) | undefined;
 
 export interface Unidad {
+  /** v0.99.69: cuándo pegó por última vez (para la carga de la caballería de dinosaurios) */
+  cargaT?: number;
+  /** v0.99.49: en reposo (nadie la ve ni hay nadie cerca) */
+  dormido?: boolean;
+  /** v0.68: s que lleva sin acercarse a su objetivo (un muro le cierra el paso) */
+  atasco?: number;
   id: number; tipo: TipoU; bando: Bando; x: number; y: number; vida: number; cd: number;
   campamento?: string; horda?: boolean; flip: boolean; paso: number; golpe: number;
+  /** v0.52: capturada por el Rey (no deja trofeos) */
+  capturada?: boolean;
   /** Bestias: nido de origen (salvajes), rareza y multiplicador de vida/ataque, id en el establo (domadas). */
   imperio?: string; nido?: string; zona?: string; casa?: { x: number; y: number }; rareza?: number; mult?: number; bestia?: number;
   /** Camino que sigue para rodear acantilados (solo tropas a pie). */
@@ -143,12 +304,35 @@ export interface Unidad {
   /** Segundos que le quedan agotada (capturable) y de calma tras recuperarse. */
   agotada?: number; calma?: number;
   rumbo?: { x: number; y: number; t: number };
+  /** v0.40 órdenes tácticas (solo tropas del Rey): punto que defienden y enemigo al que van a por él. */
+  orden?: { x: number; y: number };
+  /** v0.99.12: monstruo de la noche (se esconde al amanecer) y guardia de un Cuerpo de guardia (id del edificio) */
+  nocturno?: boolean; guardiaDe?: number; /** v0.99.27: guardián legendario (sale de noche, vuelve al amanecer) */ legendario?: boolean;
+  foco?: number;
+  /** v0.41: enemigos vencidos por esta tropa (sube de rango: Recluta → Veterana → Élite → Heroica). */
+  xp?: number;
+  /** v0.99.4: enemigo de horda con clan (hordas.ts) y segundos congelado (clan de la Escarcha) */
+  var?: number; frio?: number;
+  /** v0.99.65: sangra, arde o está envenenada (s que le quedan y daño por segundo) y aturdida (s) */ arde?: number; ardeDps?: number; aturde?: number;
+  /** v0.99.5: efecto de su oficial y su formación (mando.ts): ataque, defensa y velocidad */
+  fa?: number; fd?: number; fv?: number;
+  /** v0.99.8 asedio: tropas que lleva un transporte volador (variantes de clan), s que le quedan trepando y dónde cae */
+  pasaje?: number[]; trepa?: number; trepaA?: [number, number];
+  /** v0.99.8: se fue del campo sin morir (saqueó y huyó, o el transporte aterrizó): no cuenta como vencido */
+  fuera?: boolean;
+  /** v0.99.40: tropa propia que se ha unido a un noble traidor */
+  rebelde?: boolean;
+  /** v0.99.41: tropa del asedio final y el propio Rey Saurio */
+  asedioFinal?: boolean; reySaurio?: boolean;
+  /** v0.99.76 (armasEnemigas.ts): pieza del arsenal que empuña (caudillos y jefes); '' = ya mirado, sin arma */
+  arma?: string;
 }
 export interface Proyectil { x: number; y: number; tx: number; ty: number; t: number; dur: number; lanza?: boolean; veneno?: boolean; rayo?: boolean }
 export interface Combate {
   unidades: Unidad[]; proyectiles: Proyectil[]; sigId: number; orden: 'seguir' | 'defender';
   cola: { tipo: TipoU; t: number }[];
-  horda: { proxima: number; oleada: number };
+  /** v0.99.4: `clan` = el clan que traerá la próxima horda (se sabe de antemano para prepararse) */
+  horda: { proxima: number; oleada: number; clan?: string };
   arrasados: Record<string, number>; // campamento o nido -> marca de tiempo en que vuelve a aparecer
   rey: { vida: number; cd: number; muerto: number; tajo?: number; angulo?: number };
   /** Nido -> marcas de tiempo en que se repone cada huevo cogido. */
@@ -157,8 +341,56 @@ export interface Combate {
   /** v0.22: el Rey va en barco y estas tropas van a bordo (fuera del mapa). */
   navegando?: boolean;
   abordo?: Unidad[];
+  /** v0.99.60: barcos de guerra atracados en el puerto (armada.ts) */
+  flota?: Unidad[];
   /** Extras del Rey por su montura (los pone la partida cada fotograma). */
   reyExtra: { vida: number; ataque: number };
+  /** v0.41: moral del ejército del Rey (0–1): sube al vencer, baja al perder soldados; cambia el daño y si huyen. */
+  moral?: number;
+  /** v0.56b: provisiones del ejército del Rey (0–1, suministros.ts); sin ellas pegan menos */
+  suministro?: number;
+  /** v0.41: batalla en curso y últimos informes de batalla (el más reciente primero). */
+  batalla?: Batalla | null;
+  informes?: Informe[];
+}
+export interface Batalla { inicio: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; calma: number; ascensos: number; moralMin: number }
+export interface Informe { inicio: number; fin: number; x: number; y: number; vencidos: Record<string, number>; caidos: Record<string, number>; ascensos: number; moralMin: number; resultado: 'victoria' | 'derrota' | 'tablas' }
+
+/** v0.42: máquinas que los ingenieros pueden reparar, y cuánto por segundo. */
+/** v0.99.57: ids de enemigos que desaparecieron sin morir (saquearon y huyeron…): main.ts no los cuenta como bajas ni para la racha. */
+export const salieron = new Set<number>();
+export const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'ariete', 'catapulta', 'artilleria', 'mecha', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter']);
+export const REPARA_POR_S = 10;
+/** Tropas de bestia que solo se entrenan con un Criadero de reptiles terminado. */
+export const NECESITA_CRIADERO = new Set<TipoU>(['jinete', 'anquilosaurio', 'jinete_wyvern', 'caballeria_raptor', 'triceratops_carga', ...CD.ORDEN_DINO]);
+// ---------------- v0.41: experiencia, moral, terreno y altura ----------------
+export const RANGOS = ['Recluta', 'Veterana', 'Élite', 'Heroica'] as const;
+export const XP_RANGO = [0, 3, 8, 15];
+export const rangoDe = (u: { xp?: number }) => (u.xp ?? 0) >= XP_RANGO[3] ? 3 : (u.xp ?? 0) >= XP_RANGO[2] ? 2 : (u.xp ?? 0) >= XP_RANGO[1] ? 1 : 0;
+/** Cada rango: +12 % de ataque y +10 % de vida. */
+export const bonoRango = (u: { xp?: number }) => ({ ataque: 1 + 0.12 * rangoDe(u), vida: 1 + 0.1 * rangoDe(u) });
+export const MORAL_INICIAL = 0.6, MORAL_HUIDA = 0.2, DIST_MANDO = 9;
+/** Multiplicador de daño por la moral: 0,85 por los suelos, 1 con la moral normal (0,6), 1,15 por las nubes. */
+export const factorMoral = (moral: number) => { const m = Math.max(0, Math.min(1, moral)); return m < MORAL_INICIAL ? 0.85 + (0.15 * m) / MORAL_INICIAL : 1 + (0.15 * (m - MORAL_INICIAL)) / (1 - MORAL_INICIAL); };
+export const TERRENO_CUBIERTO = new Set<number>([6, 7, 21, 23]); // bosque, selva, taiga, manglar
+/** Altura y terreno: desde más arriba se pega un 20 % más (un 10 % menos desde abajo); los disparos contra quien está
+ *  a cubierto entre árboles hacen un 20 % menos. */
+export function factorTerreno(nivelAtac: number, nivelObj: number, aDistancia: boolean, tipoObj?: number) {
+  const alto = nivelAtac > nivelObj ? 1.2 : nivelAtac < nivelObj ? 0.9 : 1;
+  return alto * (aDistancia && tipoObj !== undefined && TERRENO_CUBIERTO.has(tipoObj) ? 0.8 : 1);
+}
+const sumar = (r: Record<string, number>, k: string) => { r[k] = (r[k] ?? 0) + 1; };
+/** Cierra la batalla en curso y la guarda en los informes (máximo 10). */
+function cerrarBatalla(c: Combate, ahora: number, reyMuerto: boolean, sucesos: Suceso[]) {
+  const b = c.batalla;
+  if (!b) return;
+  c.batalla = null;
+  const nv = Object.values(b.vencidos).reduce((a, n) => a + n, 0), nc = Object.values(b.caidos).reduce((a, n) => a + n, 0);
+  if (!nv && !nc) return;
+  const resultado: Informe['resultado'] = reyMuerto ? 'derrota' : nv > 0 && nv >= nc ? 'victoria' : nc > nv ? 'derrota' : 'tablas';
+  (c.informes ??= []).unshift({ inicio: b.inicio, fin: ahora, x: b.x, y: b.y, vencidos: b.vencidos, caidos: b.caidos, ascensos: b.ascensos, moralMin: b.moralMin, resultado });
+  c.informes.length = Math.min(c.informes.length, 10);
+  sucesos.push({ tipo: 'informe', texto: '' });
 }
 export const REY = { vida: 120, ataque: 10, alcance: 1.3, cd: 0.8 };
 export const vidaRey = (c: Combate) => REY.vida + (c.reyExtra?.vida ?? 0);
@@ -171,12 +403,12 @@ export function nuevoCombate(): Combate {
   return { unidades: [], proyectiles: [], sigId: 1, orden: 'seguir', cola: [], horda: { proxima: PRIMERA_HORDA, oleada: 0 }, arrasados: {}, rey: { vida: REY.vida, cd: 0, muerto: 0 }, nidos: {}, captura: null, reyExtra: { vida: 0, ataque: 0 } };
 }
 
-export const vidaMax = (u: Unidad) => DEFU[u.tipo].vida * (u.mult ?? 1);
+export const vidaMax = (u: Unidad) => DEFU[u.tipo].vida * (u.mult ?? 1) * (u.bando === 'rey' ? bonoRango(u).vida : 1);
 export const esBestia = (t: TipoU) => (B.ESPECIES as string[]).includes(t);
 
 // ---------------- Campamentos (deterministas, repartidos por el mundo) ----------------
 export const CELDA_CAMP = 44;
-export interface Campamento { clave: string; x: number; y: number; nivel: number }
+export interface Campamento { clave: string; x: number; y: number; nivel: number; /** v0.99.14: guarnición propia (ciudades de los reinos, fauna) y su fuerza. */ guardia?: TipoU[]; mult?: number; /** v0.99.28: variantes de clan de cada guardia (fortalezas) */ vars?: number[] }
 export function campamentosEn(x0: number, y0: number, x1: number, y1: number, transitable: (x: number, y: number) => boolean): Campamento[] {
   const out: Campamento[] = [];
   for (let j = Math.floor(y0 / CELDA_CAMP); j <= Math.floor(y1 / CELDA_CAMP); j++)
@@ -184,6 +416,7 @@ export function campamentosEn(x0: number, y0: number, x1: number, y1: number, tr
       if (azar(i, j, 991) > 0.2) continue;
       const x = i * CELDA_CAMP + 8 + Math.floor(azar(i, j, 992) * (CELDA_CAMP - 16));
       const y = j * CELDA_CAMP + 8 + Math.floor(azar(i, j, 993) * (CELDA_CAMP - 16));
+      if (x >= ANCHO_VIEJO) continue; // v0.99.14: en las Tierras Reinadas no hay saurios: mandan los reinos
       let ok = true;
       for (let dy = -2; dy <= 2 && ok; dy++) for (let dx = -2; dx <= 2 && ok; dx++) ok = transitable(x + dx, y + dy);
       if (!ok) continue;
@@ -209,6 +442,8 @@ const GUARDIAS: TipoU[][] = [
   ['dragon_ancestral', 'raptor', 'raptor', 'raptor'],
   ['kraken'],
   ['leviatan', 'pirata', 'pirata'],
+  // 8: guarnición de una isla fortaleza (v0.62): más numerosa que la de un paso, con piratas y tres jefes
+  ['saqueador', 'saqueador', 'saqueador', 'saqueador', 'lanzador', 'lanzador', 'lanzador', 'lanzador', 'raptor', 'raptor', 'raptor', 'pirata', 'pirata', 'jefe', 'jefe', 'jefe'],
 ];
 export const BOTIN: Partial<Record<Recurso, number>>[] = [
   { comida: 60, madera: 60, oro: 40 },
@@ -218,16 +453,44 @@ export const BOTIN: Partial<Record<Recurso, number>>[] = [
 
 // ---------------- Mundo del combate ----------------
 export interface Entorno {
+  /** v0.99.65: lo que para la armadura del Rey por tipo de daño (0-0,75) y daño que devuelve (púas) */ resistRey?: Partial<Record<AG.TipoDano, number>>; espinasRey?: number;
   rey: { x: number; y: number };
   ciudad: { x: number; y: number; radio: number; nivel: number } | null;
-  torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; trampa?: boolean; era?: number; id?: string }[];
+  torres: { x: number; y: number; nivel: number; canon?: boolean; tesla?: boolean; trampa?: boolean; ballesta?: boolean; foso?: boolean; alto?: boolean; era?: number; id?: string }[];
+  /** v0.50: puestos avanzados: cerca de ellos el Rey se cura deprisa. */
+  refugios?: { x: number; y: number }[];
+  /** v0.60: ¿hay puente en esta casilla? (cruzar un río por puente o vado no frena) */
+  puente?: (x: number, y: number) => boolean;
+  /** v0.49: evento global activo (eventosGlobales.ts). */
+  global?: EfectosGlobal;
+  /** v0.48: suma a la probabilidad de captura (Casa del domador). */
+  bonoCaptura?: number;
   /** Era del jugador (hordas más grandes y con enemigos nuevos) y bono de ataque de sus herrerías. */
   era?: number;
   /** v1.0.0-rc.9: velocidad de entrenamiento del cuartel según la era (1 = normal). */
   velEntreno?: number;
   bonoAtaque?: number;
+  /** v0.44: Campo de tiro (×daño de tus tropas a distancia) y Arsenal (×daño que reciben tus tropas). */
+  bonoDistancia?: number;
+  armadura?: number;
+  /** v0.82: rama Aviación: ×ataque, ×daño recibido y ×ritmo de entreno de tus unidades voladoras */
+  aire?: { ataque: number; armadura: number; entreno: number };
+  /** v0.99.10: tecnología Defensa antiaérea (×daño de torres y ballestas a los que vuelan) y Fosos hondos (×tiempo de trepa) */
+  antiaereo?: number;
+  /** v0.99.11: de noche las torres apuntan mal a los enemigos a oscuras (fuera de la luz de farolas y edificios) */
+  noche?: boolean;
+  iluminado?: (x: number, y: number) => boolean;
+  /** v0.99.21: armas y armaduras del ejército: ×ataque contra un objetivo, ×daño recibido según el terreno, ×velocidad */
+  arsenal?: { ataque: (obj: TipoU | 'rey', bando?: Bando) => number; recibe: (tipoCasilla?: number) => number; vel: number };
+  /** v0.99.19: farolas encendidas (las Polillas de brasa vuelan hacia ellas) */
+  farolas?: { id: number; x: number; y: number }[];
+  trepaExtra?: number;
   cuartel: { x: number; y: number } | null;
   transitable: (x: number, y: number) => boolean;
+  /** v0.68: muros a tramos: ¿cierra el paso al enemigo? (muros y puertas) y golpe de un enemigo atascado contra él */
+  cerrado?: (x: number, y: number) => boolean;
+  golpearMuro?: (x: number, y: number, d: number) => void;
+  muroCerca?: (x: number, y: number) => [number, number] | null;
   /** Tipo de casilla (para saber qué bestia anida dónde). Sin él no hay nidos. */
   tipoEn?: (x: number, y: number) => number;
   /** v0.26b: migraciones (primavera y otoño): más bestias en cada nido. */
@@ -236,16 +499,30 @@ export interface Entorno {
   migracion?: boolean;
   /** v1.3: multiplicador del daño que recibe el Rey (poción de piel de piedra: 0,6). */
   reduccionRey?: number;
+  /** v0.99.18: miasma de las Tierras Reinadas: vida que pierde el Rey por segundo. */
+  miasma?: number;
+  /** v0.41: nivel de altura de una casilla (terrazas): desde arriba se pega más fuerte. */
+  nivelEn?: (x: number, y: number) => number;
+  /** v0.99.30: modo reto «Hordas dobles» (multiplica el tamaño de la horda). */
+  retoHorda?: number;
+  /** v0.99.49: ¿se ve en pantalla esta casilla? (para dejar en reposo a las bestias y guardias que nadie ve) */
+  visto?: (x: number, y: number) => boolean;
   /** v0.20c: fortalezas de paso cercanas (se defienden como campamentos de nivel 4; al vaciarlas se toma el paso). */
   pasos?: Campamento[];
   ahora: number; // ms (Date.now)
 }
-export type TipoSuceso = 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'jefe' | 'ruina' | 'xp';
+export type TipoSuceso = 'campana' | 'fortaleza' | 'espantado' | 'farola-quemada' | 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'reino-saqueado' | 'fauna-vencida' | 'isla-vencida' | 'corsarios' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
   especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; imperio?: string;
+  /** v0.99.4: horda de un clan (aviso) y saqueo que prende fuego */
+  clan?: string; fuego?: boolean;
+  /** v0.99.77: golpe con un arma del arsenal (suena a la suya) */
+  arma?: string;
 }
 
+/** v0.99.41: para que main saque las tropas del asedio final. */
+export const crearUnidad = (c: Combate, tipo: TipoU, bando: Bando, x: number, y: number, extra: Partial<Unidad> = {}) => crear(c, tipo, bando, x, y, extra);
 function crear(c: Combate, tipo: TipoU, bando: Bando, x: number, y: number, extra: Partial<Unidad> = {}): Unidad {
   const u: Unidad = { id: c.sigId++, tipo, bando, x, y, vida: DEFU[tipo].vida * (extra.mult ?? 1), cd: Math.random(), flip: false, paso: 0, golpe: 0, ...extra };
   c.unidades.push(u);
@@ -285,15 +562,16 @@ function mover(u: { x: number; y: number }, tx: number, ty: number, vel: number,
   const paso = Math.min(d, vel * dt);
   const nx = u.x + (dx / d) * paso, ny = u.y + (dy / d) * paso;
   let movio = false;
-  if (transitable(nx, ny)) { u.x = nx; u.y = ny; return true; }
+  if (transitable(nx, ny) || !transitable(u.x, u.y)) { u.x = nx; u.y = ny; return true; } // v0.99.7: quien está dentro de algo sólido (un edificio recién puesto) puede salir
   if (transitable(nx, u.y)) { u.x = nx; movio = true; }
   if (transitable(u.x, ny)) { u.y = ny; movio = true; }
   return movio;
 }
 
-function danio(atac: Unidad, obj: TipoU | 'rey') {
+function danio(atac: Unidad, obj: TipoU | 'rey', bandoObj?: Bando) {
   const d = DEFU[atac.tipo];
-  return d.ataque * (atac.mult ?? 1) * (obj !== 'rey' && d.fuerte?.includes(obj) ? 1.6 : 1) * (atac.bando === 'rey' ? bonoRey : 1);
+  const extra = atac.bando === 'rey' ? (arsenalG?.ataque(obj, bandoObj) ?? 1) * (AS2.enSuTerreno(atac.tipo, tipoEnG?.(Math.floor(atac.x), Math.floor(atac.y))) ? AS2.BONO_TERRENO.ataque : 1) : 1; // v0.99.21
+  return extra * (atac.fa ?? 1) * d.ataque * (atac.var !== undefined ? HO.factorAtaque(HO.variante(atac.var), atac.vida / vidaMax(atac)) : atac.mult ?? 1) * (obj !== 'rey' && d.fuerte?.includes(obj) ? 1.6 : 1) * (atac.bando === 'rey' ? bonoRey * bonoRango(atac).ataque * (d.distancia ? bonoDist : 1) * (d.vuela ? aire.ataque : 1) : 1);
 }
 
 /** ¿Puede `a` elegir a `b` como objetivo? */
@@ -305,7 +583,9 @@ function hostiles(a: Bando, b: Unidad) {
 }
 
 /** Aplica daño. Las bestias salvajes no mueren: al bajar del 25 % quedan agotadas. */
-function herir(u: Unidad, dmg: number, sucesos: Suceso[]) {
+function herir(u: Unidad, dmg: number, sucesos: Suceso[], distancia = false) {
+  if (u.var !== undefined) dmg *= HO.factorDanoRecibido(HO.variante(u.var), distancia);
+  if (u.fd) dmg /= u.fd;
   if (u.bando === 'salvaje') {
     if (u.agotada! > 0) return;
     const min = vidaMax(u) * 0.25;
@@ -317,27 +597,36 @@ function herir(u: Unidad, dmg: number, sucesos: Suceso[]) {
       return;
     }
   }
-  u.vida -= dmg;
+  u.vida -= u.bando === 'rey' ? dmg * armadura * (arsenalG?.recibe(tipoEnG?.(Math.floor(u.x), Math.floor(u.y))) ?? 1) * (DEFU[u.tipo].vuela ? aire.armadura : 1) : dmg;
 }
 
 /** Avanza el combate. Devuelve sucesos para la interfaz y la economía. */
 export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[] {
   bonoRey = env.bonoAtaque ?? 1;
   reduccionRey = env.reduccionRey ?? 1;
+  resistRey = env.resistRey; espinasRey = env.espinasRey ?? 0;
+  arsenalG = env.arsenal; tipoEnG = env.tipoEn; bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1; aire = env.aire ?? { ataque: 1, armadura: 1, entreno: 1 }; antiaereo = env.antiaereo ?? 1; { const il = env.iluminado; aOscuras = env.noche && il ? (u) => (il(u.x, u.y) ? 1 : OSCURIDAD) : () => 1; }
   presupuestoRutas = 6;
   const sucesos: Suceso[] = [];
   const { rey, ciudad, transitable } = env;
+  const cerrado = env.cerrado, pisaEnemigo = cerrado ? (x: number, y: number) => transitable(x, y) && !cerrado(x, y) : transitable;
+  // v0.99.8: los escaladores pisan también los acantilados (despacio)
+  const pisaEscala = (x: number, y: number) => (transitable(x, y) || env.tipoEn?.(Math.floor(x), Math.floor(y)) === T.ACANTILADO) && !cerrado?.(x, y);
   c.nidos ??= {};
   c.reyExtra ??= { vida: 0, ataque: 0 };
   const reyVivo = c.rey.muerto <= 0;
+  if (env.miasma && reyVivo) herirRey(c, (env.miasma * dt) / reduccionRey, sucesos, 'veneno'); // v0.99.18 (el miasma no lo para la piel de piedra)
+  const moral0 = c.moral ?? MORAL_INICIAL;
+  let moral = moral0, enCombate = false;
 
   // --- entrenamiento ---
   if (c.cola.length && env.cuartel) {
-    c.cola[0].t -= dt * (env.velEntreno ?? 1);
+    c.cola[0].t -= dt * (env.velEntreno ?? 1) * (DEFU[c.cola[0].tipo].vuela ? env.aire?.entreno ?? 1 : 1);
     if (c.cola[0].t <= 0) {
       const { tipo } = c.cola.shift()!;
-      crear(c, tipo, 'rey', env.cuartel.x + (Math.random() - 0.5) * 2, env.cuartel.y + 2.5);
-      sucesos.push({ tipo: 'aviso', texto: `${DEFU[tipo].nombre} listo para luchar` });
+      const u = crear(c, tipo, 'rey', env.cuartel.x + (Math.random() - 0.5) * 2, env.cuartel.y + 2.5);
+      if (DEFU[tipo].en === 'astillero') { c.unidades.pop(); (c.flota ??= []).push(u); } // v0.99.60: el barco de guerra se queda atracado en el puerto
+      sucesos.push({ tipo: 'aviso', texto: DEFU[tipo].en === 'astillero' ? `⚓ ${DEFU[tipo].nombre} botado: espera atracado y zarpará con el Rey` : `${DEFU[tipo].nombre} listo para luchar` });
     }
   }
 
@@ -348,21 +637,24 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if ((c.arrasados[k.clave] ?? 0) > env.ahora) continue;
     const vivos = c.unidades.some((u) => u.campamento === k.clave);
     if (!vivos && dist(k, rey) < 45) {
-      GUARDIAS[k.nivel - 1].forEach((t, i) => {
-        const a = (i / GUARDIAS[k.nivel - 1].length) * Math.PI * 2;
-        crear(c, t, 'horda', k.x + Math.cos(a) * 2.2, k.y + Math.sin(a) * 1.6, { campamento: k.clave });
+      const lista = k.guardia ?? GUARDIAS[k.nivel - 1], rad = lista.length > 14 ? 4.4 : lista.length > 8 ? 3.2 : 2.2;
+      lista.forEach((t, i) => {
+        const a = (i / lista.length) * Math.PI * 2;
+        const vi = k.vars?.[i], pv = vi !== undefined ? HO.VARIANTES[vi]?.papel.vida ?? 1 : 1;
+        crear(c, t, 'horda', k.x + Math.cos(a) * rad, k.y + Math.sin(a) * rad * 0.75, { campamento: k.clave, ...(k.mult ? { mult: k.mult * pv } : {}), ...(vi !== undefined ? { var: vi } : {}) });
       });
     }
   }
   // --- nidos de bestias cercanos: sus guardianes deambulan alrededor ---
+  const g = env.global;
   const nidos = env.tipoEn ? nidosEn(rey.x - 60, rey.y - 60, rey.x + 60, rey.y + 60, env.tipoEn, transitable).filter((n) => fueraCiudad(n, 10)) : [];
   for (const n of nidos) {
     if ((c.arrasados[n.clave] ?? 0) > env.ahora) continue;
     if (dist(n, rey) >= 45 || c.unidades.some((u) => u.nido === n.clave)) continue;
-    const num = Math.min(B.DEFE[n.especie].guardianes ?? 99, B.DEFE[n.especie].manada + n.nivel + (env.migracion ? 2 : 0));
+    const num = Math.min((B.DEFE[n.especie].guardianes ?? 99) + (g?.manada ?? 0), B.DEFE[n.especie].manada + n.nivel + (env.migracion ? 2 : 0) + (g?.manada ?? 0));
     for (let i = 0; i < num; i++) {
-      const a = (i / num) * Math.PI * 2, rareza = B.rarezaSalvaje();
-      crear(c, n.especie, 'salvaje', n.x + Math.cos(a) * 2.5, n.y + Math.sin(a) * 2, { nido: n.clave, rareza, mult: B.MULT_RAREZA[rareza] });
+      const a = (i / num) * Math.PI * 2, rareza = B.rarezaSalvaje(Math.random(), g?.rareza ?? 1);
+      crear(c, n.especie, 'salvaje', n.x + Math.cos(a) * 2.5, n.y + Math.sin(a) * 2, { nido: n.clave, rareza, mult: B.MULT_RAREZA[rareza] * (g?.fiereza ?? 1) });
     }
   }
   // --- zonas de aparición: bestias errantes que van saliendo al azar (sin nido) ---
@@ -371,17 +663,34 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (!fueraCiudad(z, 12) || dist(z, rey) > 45 || dist(z, rey) < 10) continue;
       const clave = 'z' + z.clave;
       if ((c.arrasados[clave] ?? 0) > env.ahora) continue;
-      if (c.unidades.filter((u) => u.zona === z.clave).length >= z.max) continue;
+      if (c.unidades.filter((u) => u.zona === z.clave).length >= z.max + (g?.manada ?? 0)) continue;
       for (let intento = 0; intento < 8; intento++) {
         const x = z.x + (Math.random() - 0.5) * 12, y = z.y + (Math.random() - 0.5) * 9;
         if (!transitable(x, y)) continue;
         const esp = B.especieDe(z.tipo, Math.random());
         if (!esp) break;
-        const rareza = B.rarezaSalvaje();
-        crear(c, esp, 'salvaje', x, y, { zona: z.clave, casa: { x: z.x, y: z.y }, rareza, mult: B.MULT_RAREZA[rareza] });
+        const rareza = B.rarezaSalvaje(Math.random(), g?.rareza ?? 1);
+        crear(c, esp, 'salvaje', x, y, { zona: z.clave, casa: { x: z.x, y: z.y }, rareza, mult: B.MULT_RAREZA[rareza] * (g?.fiereza ?? 1) });
         break;
       }
       c.arrasados[clave] = env.ahora + (40 + Math.random() * 110) * 1000; // la siguiente, al cabo de 40-150 s
+    }
+  }
+  // --- v0.99.64: la Llama de llamas, solo en su claro, de una en una y de vez en cuando (siempre legendaria) ---
+  if (env.tipoEn && rey.x > 32768) {
+    const gl = B.guaridaLlama(env.tipoEn);
+    if (gl && dist(gl, rey) < 70) {
+      if (!c.arrasados.llama_pista && dist(gl, rey) < 70) { c.arrasados.llama_pista = 1; sucesos.push({ tipo: 'aviso', texto: '✨ Huele a éter quemado y el aire brilla en rosa, azul y morado… ¿Será este el Claro de las Llamas Rosas?' }); }
+      if ((c.arrasados.zllama ?? 0) <= env.ahora && !c.unidades.some((u) => u.zona === 'llama')) {
+        c.arrasados.zllama = env.ahora + B.INTENTO_LLAMA * 1000;
+        if (Math.random() < B.PROB_LLAMA) for (let intento = 0; intento < 12; intento++) {
+          const a = Math.random() * Math.PI * 2, rr = Math.random() * B.RADIO_GUARIDA, x = gl.x + Math.cos(a) * rr, y = gl.y + Math.sin(a) * rr * 0.75;
+          if (!transitable(x, y)) continue;
+          crear(c, 'llama_llamas', 'salvaje', x, y, { zona: 'llama', casa: { x: gl.x, y: gl.y }, rareza: 2, mult: B.MULT_RAREZA[2] * (g?.fiereza ?? 1) });
+          sucesos.push({ tipo: 'aviso', texto: '🔥 ¡Una Llama de llamas legendaria ha salido entre los cristales! Debilítala y captúrala antes de que se vaya.' });
+          break;
+        }
+      }
     }
   }
   // despawn de guardias lejanos (el campamento o el nido se quedan intactos)
@@ -396,8 +705,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       c.horda.proxima = ENTRE_HORDAS;
       c.horda.oleada++;
       const era = env.era ?? 1;
-      const n = Math.max(2, Math.round(tamHorda(c.horda.oleada, Math.min(3, 1 + Math.floor((ciudad.nivel - 1) / 5)), era) * (plan?.mult ?? 1)));
-      const tipos = tiposHorda(era);
+      const n = Math.max(2, Math.round(tamHorda(c.horda.oleada, Math.min(3, 1 + Math.floor((ciudad.nivel - 1) / 5)), era) * (plan?.mult ?? 1) * (env.global?.horda ?? 1) * (env.retoHorda ?? 1)));
       let sx = ciudad.x, sy = ciudad.y;
       for (let intento = 0; intento < 40; intento++) {
         // si ataca un imperio, la horda llega por el lado donde está su capital
@@ -405,18 +713,33 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         const x = ciudad.x + Math.cos(a) * r, y = ciudad.y + Math.sin(a) * r;
         if (transitable(x, y) && (intento > 30 || buscarRuta(x, y, ciudad.x, ciudad.y + 1, transitable, 8000, false))) { sx = x; sy = y; break; }
       }
-      for (let i = 0; i < n; i++) {
-        // los enemigos de tu era aparecen más a menudo; el jefe a partir de la 4.ª oleada
-        const nuevo = tipos.length > 3 && i % 3 === 1 ? tipos[3 + Math.floor(Math.random() * (tipos.length - 3))] : null;
-        const t: TipoU = c.horda.oleada >= 4 && i === 0 ? 'jefe' : nuevo ?? (i % 4 === 3 ? 'raptor' : i % 3 === 2 ? 'lanzador' : 'saqueador');
-        crear(c, t, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, imperio: plan?.imperio });
+      {
+        // v0.99.4: cada horda la trae un clan (hordas.ts), con su caudillo y su habilidad; si la manda un imperio, lo contrata él
+        const ph = HO.planHorda(c.horda.oleada, era, n, Math.random, c.horda.clan);
+        c.horda.clan = HO.siguienteClan(era, Math.random);
+        for (const vi of ph.variantes) {
+          const v = HO.VARIANTES[vi];
+          crear(c, v.papel.base, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: vi, imperio: plan?.imperio, mult: v.papel.vida * (1 + 0.04 * Math.max(0, c.horda.oleada - 5)) });
+        }
+        // v0.99.8: especialistas de asedio: escaladores, transportes voladores con tropas dentro y voladores
+        const pa = AS.planAsedio(c.horda.oleada, era, n), ci = HO.CLANES.indexOf(ph.clan), m0 = 1 + 0.04 * Math.max(0, c.horda.oleada - 5);
+        const tropa = ph.variantes.filter((vi) => HO.VARIANTES[vi].papel.id !== 'caudillo');
+        for (let i = 0; i < pa.escaladores; i++) crear(c, 'escalador', 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, var: ci * HO.PAPELES.length, imperio: plan?.imperio, mult: m0 });
+        pa.transportes.forEach((t, i) => {
+          const pasaje = Array.from({ length: t.carga }, (_, k) => tropa[(i * 3 + k) % Math.max(1, tropa.length)] ?? ci * HO.PAPELES.length);
+          crear(c, t.tipo, 'horda', sx + (Math.random() - 0.5) * 4, sy + (Math.random() - 0.5) * 4, { horda: true, imperio: plan?.imperio, mult: m0, pasaje });
+        });
+        for (const v of pa.voladores) for (let i = 0; i < v.n; i++) crear(c, v.tipo, 'horda', sx + (Math.random() - 0.5) * 4, sy + (Math.random() - 0.5) * 4, { horda: true, imperio: plan?.imperio, mult: m0 });
+        const extra = [pa.escaladores ? `${pa.escaladores} escalador${pa.escaladores > 1 ? 'es' : ''} con escalas` : '', pa.transportes.length ? `${pa.transportes.length} ${DEFU[pa.transportes[0].tipo].nombre.toLowerCase()}${pa.transportes.length > 1 ? 's' : ''} con tropas dentro` : '', pa.voladores.length ? `${pa.voladores[0].n} ${DEFU[pa.voladores[0].tipo].nombre.toLowerCase()}${pa.voladores[0].n > 1 ? 's' : ''} por el aire` : ''].filter(Boolean);
+        const jefe = HO.VARIANTES[ph.variantes[0]].papel.id === 'caudillo';
+        const quien = plan?.texto ? `¡${plan.texto} envía al clan ${ph.clan.nombre} contra tu ciudad!` : `¡El clan ${ph.clan.nombre} ataca!`;
+        sucesos.push({ tipo: 'horda', clan: ph.clan.id, imperio: plan?.imperio, texto: `${quien}${jefe ? ` Los guía ${ph.caudillo}.` : ''} Vienen ${HO.resumen(ph)}${extra.length ? `, y además ${extra.join(', ')}` : ''}. ⚠ ${ph.clan.texto.charAt(0).toUpperCase() + ph.clan.texto.slice(1)}. 💡 Contra ellos: ${ph.clan.contra}.`, desde: { x: sx, y: sy } });
       }
-      sucesos.push({ tipo: 'horda', texto: plan?.texto ? `¡${plan.texto} envía una horda de ${n} soldados contra tu ciudad!` : `¡Una horda de ${n} saurios se acerca a la ciudad!`, desde: { x: sx, y: sy }, imperio: plan?.imperio });
     }
   }
 
   // --- unidades ---
-  const deRey = c.unidades.filter((u) => u.bando === 'rey');
+  const deRey = c.unidades.filter((u) => u.bando === 'rey' && !u.orden);
   const slots = new Map<number, { x: number; y: number }>();
   deRey.forEach((u, i) => {
     const anillo = Math.floor(i / 8), a = (i % 8) / 8 * Math.PI * 2 + anillo * 0.4;
@@ -426,11 +749,30 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   });
   const nidoDe = (u: Unidad) => nidos.find((n) => n.clave === u.nido) ?? null;
 
+  // v0.99.49: reposo. Las bestias de nidos y zonas y los guardias de campamento que nadie ve y que no tienen a nadie
+  // cerca (ni el Rey ni sus tropas) se quedan quietos sin pensar: no buscan objetivo ni ruta. Se despiertan solos.
+  const deReyTodas = c.unidades.filter((u) => u.bando === 'rey' && u.vida > 0);
+  const enReposo = (u: Unidad) => {
+    if (!(u.nido || u.zona || u.campamento) || u.horda || u.vida < vidaMax(u) || dist(u, rey) < DESPIERTA) return false;
+    if (env.visto?.(u.x, u.y)) return false;
+    for (const r of deReyTodas) if (dist(u, r) < DESPIERTA) return false;
+    return true;
+  };
   for (const u of c.unidades) {
     if (u.vida <= 0) continue;
+    u.dormido = enReposo(u);
+    if (u.dormido) { u.cd = Math.max(0, u.cd - dt); continue; }
     const d = DEFU[u.tipo];
     u.cd -= dt;
     u.golpe = Math.max(0, u.golpe - dt);
+    if (u.frio) u.frio = Math.max(0, u.frio - dt);
+    if (u.arde) { herir(u, (u.ardeDps ?? 0) * dt, sucesos); u.arde = Math.max(0, u.arde - dt); if (!u.arde) u.ardeDps = 0; } // v0.99.65: sangrado, quemadura, veneno
+    if (u.aturde) { u.aturde = Math.max(0, u.aturde - dt); if (u.aturde > 0) continue; } // aturdido: ni se mueve ni ataca
+    if (u.var !== undefined) { // v0.99.4: habilidades de los clanes de la horda
+      const v = HO.variante(u.var), rg = HO.regeneracion(v, vidaMax(u)), cu = HO.curaAliados(v);
+      if (rg) u.vida = Math.min(vidaMax(u), u.vida + rg * dt);
+      if (cu) for (const o of c.unidades) if (o !== u && o.horda && o.vida > 0 && o.vida < vidaMax(o) && dist(o, u) < 3) o.vida = Math.min(vidaMax(o), o.vida + cu * dt);
+    }
     // bestia agotada: quieta hasta que se recupera (o la capturan)
     if (u.agotada! > 0) {
       u.agotada! -= dt;
@@ -438,22 +780,55 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       continue;
     }
     if (u.calma! > 0) u.calma! -= dt;
+    // v0.42: el ingeniero repara la máquina más dañada que tenga cerca (y mientras repara no pelea)
+    if (u.tipo === 'ingeniero' && u.bando === 'rey') {
+      let peor: Unidad | null = null;
+      for (const m of c.unidades) if (m.bando === 'rey' && MAQUINAS.has(m.tipo) && m.vida > 0 && m.vida < vidaMax(m) && dist(u, m) < 3.5 && (!peor || m.vida / vidaMax(m) < peor.vida / vidaMax(peor))) peor = m;
+      if (peor) { peor.vida = Math.min(vidaMax(peor), peor.vida + REPARA_POR_S * dt); u.golpe = 0.1; u.flip = peor.x < u.x; continue; }
+    }
+    // v0.99.8: transportes voladores: van derechos al castillo por encima de todo y, al llegar, sueltan a los suyos
+    if (u.pasaje) {
+      if (!ciudad) { u.vida = 0; u.fuera = true; continue; }
+      const tx0 = ciudad.x, ty0 = ciudad.y + 1;
+      mover(u, tx0, ty0, d.vel * (u.frio ? 0.55 : 1), dt, vuelo);
+      u.flip = tx0 < u.x; u.paso += dt * 2;
+      if (dist(u, { x: tx0, y: ty0 }) < AS.ATERRIZA) {
+        const pts = AS.bajada(u.x, u.y, u.pasaje.length, pisaEnemigo);
+        u.pasaje.forEach((vi, i) => { const v = HO.VARIANTES[vi]; crear(c, v.papel.base, 'horda', pts[i][0], pts[i][1], { horda: true, var: vi, imperio: u.imperio, mult: (u.mult ?? 1) * v.papel.vida }); });
+        sucesos.push({ tipo: 'aviso', texto: `🎈 ¡Un ${d.nombre.toLowerCase()} ha aterrizado dentro de tu ciudad y suelta ${u.pasaje.length} enemigos! Derríbalos antes con torres y tiradores.`, desde: { x: u.x, y: u.y } });
+        u.pasaje = []; u.vida = 0; u.fuera = true;
+      }
+      continue;
+    }
+    // v0.99.8: un escalador subido a su escala no hace otra cosa hasta llegar arriba (y es un blanco fácil)
+    if (u.trepa !== undefined && u.trepa > 0) {
+      u.trepa -= dt; u.paso += dt * 2;
+      if (u.trepa <= 0) { if (u.trepaA) { u.x = u.trepaA[0]; u.y = u.trepaA[1]; } u.trepa = undefined; u.trepaA = undefined; u.ruta = undefined; u.atasco = 0; }
+      continue;
+    }
     // objetivo
     let obj: Unidad | 'rey' | null = null, dObj = Infinity;
-    const aggro = u.bando === 'rey' ? 8 : u.tipo === 'pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan' || u.tipo === 'dragon_ancestral' ? 18 : u.campamento ? 7 : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5;
+    // orden táctica de ataque: va a por ese enemigo esté donde esté (si ya no existe, se olvida la orden)
+    const foco = u.foco !== undefined ? c.unidades.find((e) => e.id === u.foco && e.vida > 0) : undefined;
+    if (u.foco !== undefined && !foco) { delete u.foco; if (u.orden) u.orden = { x: u.x, y: u.y }; }
+    const aggro = u.bando === 'rey' ? (u.tipo === 'lagarto_explorador' ? 12 : 8) : u.tipo === 'pirata' || u.tipo === 'fragata_pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan' || u.tipo === 'dragon_ancestral' ? 18 : u.campamento ? 7 : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5;
     for (const e of c.unidades) {
       if (!hostiles(u.bando, e)) continue;
       const de = dist(u, e);
       if (de < dObj && de < aggro) { obj = e; dObj = de; }
     }
+    if (foco) { obj = foco; dObj = dist(u, foco); }
     if (u.bando !== 'rey' && reyVivo) {
       const dr = dist(u, rey);
       if (dr < aggro && dr < dObj) { obj = 'rey'; dObj = dr; }
     }
     // correa: no alejarse demasiado de su sitio
-    const ancla = u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad : rey) : u.campamento ? campAncla(u, camps) : u.nido ? nidoDe(u) : u.zona ? u.casa ?? null : null;
-    const correa = u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad.radio + 2 : 14) : u.nido || u.zona ? 11 : 16;
-    if (ancla && obj && dist(u, ancla) > correa) obj = null;
+    const ancla = u.bando === 'rey' && u.orden ? u.orden : u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad : rey) : u.campamento ? campAncla(u, camps) : u.nido ? nidoDe(u) : u.zona ? u.casa ?? null : null;
+    const correa = u.bando === 'rey' && u.orden ? 5 : u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad.radio + 2 : 14) : u.nido || u.zona ? 11 : 16;
+    if (ancla && obj && !foco && dist(u, ancla) > correa) obj = null;
+    // moral por los suelos: los heridos se retiran junto al Rey
+    const retirada = u.bando === 'rey' && reyVivo && moral < MORAL_HUIDA && u.vida < vidaMax(u) * 0.5;
+    if (retirada) obj = null;
     if (u.bando !== 'rey' && (u.campamento || u.nido || u.zona) && !obj && ancla && dist(u, ancla) > 3) u.vida = Math.min(vidaMax(u), u.vida + dt * 4);
 
     let tx: number, ty: number, lento = 1;
@@ -466,23 +841,52 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         if (u.cd <= 0) {
           u.cd = d.cd;
           u.golpe = 0.15;
-          const dmg = danio(u, obj === 'rey' ? 'rey' : obj.tipo);
+          let dmg = danio(u, obj === 'rey' ? 'rey' : obj.tipo, obj === 'rey' ? undefined : obj.bando);
+          { const e = CD.especialDe(u.tipo); if (e) { const t0 = env.tipoEn?.(Math.floor(u.x), Math.floor(u.y)); dmg *= CD.factorEspecial(e, u, env.ahora, obj === 'rey' ? 1 : obj.vida / vidaMax(obj), dist(u, rey), t0 === T.RIO || t0 === T.CIENAGA); } } // v0.99.69
+          if (u.arma) dmg *= AE.multArma(u.arma); // v0.99.76: el arma del caudillo o del jefe
+          if (env.nivelEn) dmg *= factorTerreno(env.nivelEn(u.x, u.y), env.nivelEn(o.x, o.y), !!d.distancia, env.tipoEn?.(Math.floor(o.x), Math.floor(o.y)));
+          if (u.bando === 'rey') dmg *= factorMoral(moral) * factorSuministro(c.suministro) * (reyVivo && dist(u, rey) < DIST_MANDO ? 1.08 : 1);
+          if (u.bando === 'rey' || obj === 'rey' || obj.bando === 'rey') enCombate = true;
           if (d.distancia) c.proyectiles.push({ x: u.x, y: u.y - 0.5, tx: o.x, ty: o.y - 0.5, t: 0, dur: dObj / 12, lanza: u.tipo === 'lanzador', veneno: u.tipo === 'basilisco' });
-          else sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y } });
-          if (obj === 'rey') herirRey(c, dmg, sucesos);
-          else herir(obj, dmg, sucesos);
+          else sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y }, arma: u.arma || undefined });
+          if (obj === 'rey') { herirRey(c, dmg, sucesos, u.arma ? AE.danoArma(u.arma) : AG.tipoDanoDe(u.tipo, !!d.distancia)); if (espinasRey && !d.distancia) herir(u, dmg * espinasRey, sucesos); } // v0.99.65: resistencias y púas
+          else {
+            herir(obj, dmg, sucesos, !!d.distancia);
+            { const ar = CD.especialDe(u.tipo)?.area; if (ar) for (const v of c.unidades) if (v !== obj && v.vida > 0 && hostiles(u.bando, v) && dist(v, obj) < CD.AREA_RADIO) herir(v, dmg * ar, sucesos, !!d.distancia); } // v0.99.69: salpica
+            if (obj.bando === 'rey' && u.var !== undefined) { const fr = HO.helada(HO.variante(u.var)); if (fr) obj.frio = fr; }
+            if (obj.vida <= 0 && u.bando === 'rey' && obj.bando !== 'rey') {
+              const r0 = rangoDe(u);
+              u.xp = (u.xp ?? 0) + 1;
+              if (rangoDe(u) > r0) {
+                u.vida = Math.min(vidaMax(u), u.vida + vidaMax(u) * 0.25);
+                if (c.batalla) c.batalla.ascensos++;
+                sucesos.push({ tipo: 'ascenso', texto: `⭐ Tu ${DEFU[u.tipo].nombre.toLowerCase()} asciende a ${RANGOS[rangoDe(u)]}`, desde: { x: u.x, y: u.y } });
+              }
+            }
+          }
         }
       } else { tx = o.x; ty = o.y; }
       u.flip = o.x < u.x;
+    } else if (retirada) {
+      tx = rey.x; ty = rey.y + 1;
+    } else if (u.bando === 'rey' && u.orden) {
+      tx = u.orden.x; ty = u.orden.y;
     } else if (u.bando === 'rey') {
       const s = slots.get(u.id)!;
       tx = s.x; ty = s.y;
+    } else if (u.tipo === 'polilla' && u.horda && env.farolas?.length) {
+      // v0.99.19: la luz la atrae: vuela a la farola más cercana y la quema
+      let f = env.farolas[0], df = Infinity;
+      for (const g of env.farolas) { const dg = (g.x - u.x) ** 2 + (g.y - u.y) ** 2; if (dg < df) { df = dg; f = g; } }
+      tx = f.x; ty = f.y;
+      if (df < 1.44) { sucesos.push({ tipo: 'farola-quemada', texto: '', clave: String(f.id), desde: { x: f.x, y: f.y } }); u.vida = 0; u.fuera = true; continue; }
     } else if (u.horda && ciudad) {
       tx = ciudad.x; ty = ciudad.y + 1;
       if (dist(u, ciudad) < 2.5) {
         // saquea y huye
-        sucesos.push({ tipo: 'saqueo', texto: '¡Los saurios saquean tus almacenes!', fraccion: 0.06, imperio: u.imperio });
-        u.vida = 0;
+        const vh = HO.variante(u.var);
+        sucesos.push({ tipo: 'saqueo', texto: vh?.clan.hab === 'incendia' ? '🔥 ¡Los saurios de la Ceniza saquean y prenden fuego a la ciudad!' : '¡Los saurios saquean tus almacenes!', fraccion: 0.06, imperio: u.imperio, fuego: vh?.clan.hab === 'incendia' });
+        u.vida = 0; u.fuera = true;
         continue;
       }
     } else if ((u.nido || u.zona) && ancla) {
@@ -495,9 +899,33 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       tx = u.rumbo.x; ty = u.rumbo.y; lento = 0.35;
     } else if (ancla) { tx = ancla.x; ty = ancla.y; } else { tx = u.x; ty = u.y; }
     const corriendo = !obj && u.bando === 'rey' && dist(u, { x: tx, y: ty }) > 6 ? 1.6 : 1;
-    const vuelaLibre = d.vuela && u.bando === 'rey';
-    const anda = vuelaLibre ? mover(u, tx, ty, d.vel * corriendo * lento, dt, vuelo) : moverConRuta(u, tx, ty, d.vel * corriendo * lento, dt, transitable);
+    const vuelaLibre = d.vuela && (u.bando === 'rey' || !!u.horda); // v0.99.8: los voladores de la horda también pasan por encima de murallas y fosos
+    if (u.bando === 'horda' && !d.vuela) for (const f of env.torres) if (f.foso && Math.abs(u.x - f.x) < 2.2 && Math.abs(u.y - f.y) < 2.2) { lento *= 1 - valorEra('foso', f.era ?? 1); break; }
+    // v0.60: vadear un río frena mucho (salvo por un vado o un puente)
+    if (!d.vuela && !CD.especialDe(u.tipo)?.anfibio && env.tipoEn && env.tipoEn(u.x, u.y) === T.RIO && !esVado(u.x, u.y) && !env.puente?.(u.x, u.y)) lento *= 0.4; // v0.99.69: los anfibios, no
+    if (u.var !== undefined) lento *= HO.factorVel(HO.variante(u.var));
+    if (u.frio) lento *= 0.55; // congelado por la Escarcha
+    if (u.fv) lento *= u.fv; // formación
+    const enemigoAPie = u.bando !== 'rey' && !d.vuela && !!env.cerrado, d0 = Math.hypot(tx - u.x, ty - u.y);
+    const escala = u.tipo === 'escalador' || u.tipo === 'trepatejados';
+    // v0.99.12: los monstruos que temen la luz huyen en cuanto entran en ella (de noche)
+    if (u.nocturno && env.noche && env.iluminado?.(u.x, u.y) && NC.TEMEN_LUZ.has(u.tipo)) { u.vida = 0; u.fuera = true; sucesos.push({ tipo: 'espantado', texto: '', desde: { x: u.x, y: u.y } }); continue; }
+    if (escala && env.tipoEn?.(Math.floor(u.x), Math.floor(u.y)) === T.ACANTILADO) lento *= AS.VEL_ACANTILADO; // trepando por la roca
+    if (u.bando === 'rey') lento *= (arsenalG?.vel ?? 1) * (AS2.enSuTerreno(u.tipo, env.tipoEn?.(Math.floor(u.x), Math.floor(u.y))) ? AS2.BONO_TERRENO.vel : 1); // v0.99.21
+    const anda = vuelaLibre ? mover(u, tx, ty, d.vel * corriendo * lento, dt, vuelo) : moverConRuta(u, tx, ty, d.vel * corriendo * lento, dt, escala ? pisaEscala : enemigoAPie ? pisaEnemigo : transitable);
     if (anda) u.paso += dt * d.vel * lento;
+    // v0.68: un enemigo que no se acerca a su objetivo porque un muro le cierra el paso, lo golpea hasta romperlo
+    if (enemigoAPie && env.golpearMuro && env.muroCerca && d0 > 1.5) {
+      const avance = d0 - Math.hypot(tx - u.x, ty - u.y);
+      u.atasco = avance < d.vel * lento * dt * 0.25 ? (u.atasco ?? 0) + dt : Math.max(0, (u.atasco ?? 0) - dt * 0.5);
+      const m = u.atasco > 0.8 ? env.muroCerca(u.x, u.y) : null;
+      if (m && escala) { // v0.99.8: apoya la escala y salta el muro (si al otro lado hay sitio)
+        const al = AS.otroLado(u.x, u.y, m[0], m[1], pisaEnemigo);
+        const foso = env.torres.some((f) => f.foso && Math.abs(f.x - m[0]) < 3.5 && Math.abs(f.y - m[1]) < 3.5);
+        if (al) { u.trepa = AS.tiempoTrepa(foso, env.era ?? 1) * (env.trepaExtra ?? 1) * (u.tipo === 'trepatejados' ? (foso ? 0.6 : 0.25) : 1); u.trepaA = al; u.flip = m[0] + 0.5 < u.x; }
+        else env.golpearMuro(m[0], m[1], d.ataque * (u.mult ?? 1) * dt);
+      } else if (m) { env.golpearMuro(m[0], m[1], d.ataque * (u.mult ?? 1) * dt); u.flip = m[0] + 0.5 < u.x; u.paso += dt * 3; }
+    }
     if (Math.abs(tx - u.x) > 0.1 && !obj) u.flip = tx < u.x;
   }
 
@@ -505,7 +933,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   if (reyVivo) {
     c.rey.cd -= dt;
     if (c.rey.tajo) c.rey.tajo = Math.max(0, c.rey.tajo - dt);
-    c.rey.vida = Math.min(vidaRey(c), c.rey.vida + dt * 1.2);
+    const refugio = env.refugios?.some((r) => dist(r, rey) < 4); // v0.50: puestos avanzados
+    c.rey.vida = Math.min(vidaRey(c), c.rey.vida + dt * (refugio ? 8 : 1.2));
   } else c.rey.muerto -= dt;
   for (const s2 of pendientes) sucesos.push(s2);
   pendientes.length = 0;
@@ -520,9 +949,9 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       c.captura.t -= dt;
       if (c.captura.t <= 0) {
         c.captura = null;
-        const prob = B.DEFE[u.tipo as Especie].captura * [1, 0.85, 0.7][u.rareza ?? 0];
+        const prob = B.probCaptura(u.tipo as Especie, u.rareza ?? 0, env.bonoCaptura ?? 0); // v0.48: casa del domador
         if (Math.random() < prob) {
-          u.vida = 0;
+          u.vida = 0; u.capturada = true;
           if (u.nido) u.nido = `capturada:${u.nido}`;
           sucesos.push({ tipo: 'captura', texto: '', especie: u.tipo as Especie, rareza: u.rareza ?? 0 });
         } else {
@@ -542,26 +971,38 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       // v1.0.0-rc.7: pinchos ocultos: hieren a todos los enemigos a ≤1,8 casillas y tardan 7 s en rearmarse
       const pisan = c.unidades.filter((e) => hostiles('rey', e) && !DEFU[e.tipo].vuela && dist(e, t) < 1.8);
       if (pisan.length) {
-        for (const o of pisan) herir(o, 45 * (1 + 0.5 * (t.nivel - 1)) * bonoRey, sucesos);
+        for (const o of pisan) herir(o, 45 * (1 + 0.5 * (t.nivel - 1)) * bonoRey * valorEra('trampa', t.era ?? 1), sucesos);
         torreCd.set(k, 7);
       } else torreCd.set(k, 0);
       continue;
     }
+    if (t.foso) continue; // v0.46: el foso no dispara: frena (ver el movimiento)
+    if (t.ballesta) {
+      // v0.44: ballesta pesada: mucho alcance y daño a un solo enemigo (el más fuerte a tiro), recarga lenta; mejora con la era
+      let obj: Unidad | null = null;
+      for (const e of c.unidades) if (hostiles('rey', e) && dist(e, t) < 16 + t.nivel && (!obj || vidaMax(e) > vidaMax(obj))) obj = e;
+      if (obj) {
+        herir(obj, 40 * (1 + 0.5 * (t.nivel - 1)) * bonoRey * valorEra('ballesta', t.era ?? 1) * (DEFU[obj.tipo].vuela ? antiaereo : 1) * aOscuras(obj), sucesos, true);
+        c.proyectiles.push({ x: t.x, y: t.y - 1.6, tx: obj.x, ty: obj.y - 0.5, t: 0, dur: dist(obj, t) / 20, lanza: true });
+        torreCd.set(k, 3.5);
+      } else torreCd.set(k, 0);
+      continue;
+    }
     const eraT = !t.canon && !t.tesla && !t.id ? t.era ?? 1 : 1; // v1.0.0-rc.9: solo la torre de vigía mejora con la era
-    let mejor: Unidad | null = null, dm = (t.canon ? 13 : 9) + t.nivel + (t.id === 'barco' ? 5 : 0) + alcanceTorre(eraT);
+    let mejor: Unidad | null = null, dm = (t.canon ? 13 : 9) + t.nivel + (t.id === 'barco' ? 5 : 0) + alcanceTorre(eraT) + (t.alto ? ALCANCE_MESETA : 0); // v0.64: torre en meseta
     for (const e of c.unidades) { if (!hostiles('rey', e)) continue; const de = dist(e, t); if (de < dm) { mejor = e; dm = de; } }
     if (mejor && t.tesla) {
       // rayo que salta a los 3 enemigos más cercanos de la torre
       const objetivos = c.unidades.filter((e) => hostiles('rey', e) && dist(e, t) < 11 + t.nivel).sort((a, b) => dist(a, t) - dist(b, t)).slice(0, 3);
       let px = t.x, py = t.y - 2.6;
       for (const o of objetivos) {
-        herir(o, 18 * (1 + 0.5 * (t.nivel - 1)) * bonoRey, sucesos);
+        herir(o, 18 * (1 + 0.5 * (t.nivel - 1)) * bonoRey * valorEra('tesla', t.era ?? 1), sucesos, true);
         c.proyectiles.push({ x: px, y: py, tx: o.x, ty: o.y - 0.5, t: 0, dur: 0.18, rayo: true });
         px = o.x; py = o.y - 0.5;
       }
       torreCd.set(k, 1.8);
     } else if (mejor) {
-      herir(mejor, (t.canon ? 26 : 8) * (1 + 0.5 * (t.nivel - 1)) * bonoRey * danoTorre(eraT), sucesos);
+      herir(mejor, (t.canon ? 26 * (t.id ? 1 : valorEra('canon', t.era ?? 1)) : 8) * (1 + 0.5 * (t.nivel - 1)) * bonoRey * danoTorre(eraT) * (DEFU[mejor.tipo].vuela ? antiaereo : 1) * aOscuras(mejor), sucesos, true);
       c.proyectiles.push({ x: t.x, y: t.y - 2.2, tx: mejor.x, ty: mejor.y - 0.5, t: 0, dur: dm / 14, lanza: !t.canon });
       torreCd.set(k, t.canon ? 2.6 : 1.2);
     } else torreCd.set(k, 0);
@@ -582,10 +1023,40 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
 
   // --- bajas, capturas y campamentos arrasados ---
   const muertos = c.unidades.filter((u) => u.vida <= 0);
+  // v0.41: moral e informe de la batalla
+  if (enCombate && !c.batalla) c.batalla = { inicio: env.ahora, x: rey.x, y: rey.y, vencidos: {}, caidos: {}, calma: 0, ascensos: 0, moralMin: moral };
+  for (const u of muertos) {
+    if (u.bando === 'rey') { moral -= u.bestia ? 0.05 : 0.07; if (c.batalla) sumar(c.batalla.caidos, u.tipo); }
+    else if (u.bando === 'horda' && !u.fuera) { moral += 0.03; if (c.batalla) sumar(c.batalla.vencidos, u.tipo); }
+  }
+  if (!enCombate && !muertos.length) moral += Math.sign(MORAL_INICIAL - moral) * Math.min(Math.abs(MORAL_INICIAL - moral), 0.02 * dt);
+  moral = Math.max(0, Math.min(1, moral));
+  if (moral < 0.25 && moral0 >= 0.25) sucesos.push({ tipo: 'moral', texto: '😟 ¡Tus tropas flaquean! Con la moral tan baja, los heridos se retiran. Lleva al Rey cerca o gana una pelea para animarlas.' });
+  else if (moral >= 0.85 && moral0 < 0.85) sucesos.push({ tipo: 'moral', texto: '🔥 ¡La moral de tus tropas está por las nubes! Pegan más fuerte.' });
+  c.moral = moral;
+  if (c.batalla) {
+    c.batalla.moralMin = Math.min(c.batalla.moralMin, moral);
+    c.batalla.calma = enCombate || muertos.length ? 0 : c.batalla.calma + dt;
+    if (c.batalla.calma > 6 || !reyVivo) cerrarBatalla(c, env.ahora, !reyVivo, sucesos);
+  }
+  // v0.99.8: un transporte derribado en el aire se lleva a todos los que iban dentro
+  for (const u of muertos) if (u.pasaje?.length && !u.fuera) sucesos.push({ tipo: 'aviso', texto: `🎯 ¡${DEFU[u.tipo].nombre} derribado! Caen con él ${u.pasaje.length} enemigos.`, desde: { x: u.x, y: u.y } });
+  // v0.99.4: los del clan del Humo revientan al morir
+  for (const u of muertos) {
+    if (u.fuera) continue;
+    const ex = HO.explosion(HO.variante(u.var), env.era ?? 1);
+    if (!ex) continue;
+    for (const o of c.unidades) if (o.bando === 'rey' && o.vida > 0 && dist(o, u) < 1.8) o.vida -= ex;
+    if (reyVivo && dist(rey, u) < 1.8) herirRey(c, ex, sucesos, 'fuego');
+    sucesos.push({ tipo: 'explosion', texto: '', desde: { x: u.x, y: u.y } });
+  }
   if (muertos.length) {
+    for (const u of muertos) if (u.fuera) salieron.add(u.id); // v0.99.57: saquearon y huyeron (no son bajas)
     c.unidades = c.unidades.filter((u) => u.vida > 0);
-    const xp = muertos.filter((u) => u.bando !== 'rey').reduce((a, u) => a + Math.max(1, Math.ceil(DEFU[u.tipo].vida / 30)), 0);
-    if (xp) sucesos.push({ tipo: 'xp', texto: '', xp, bajas: muertos.filter((u) => u.bando !== 'rey').length });
+    const xp = muertos.filter((u) => u.bando !== 'rey' && !u.fuera).reduce((a, u) => a + Math.max(1, Math.ceil(DEFU[u.tipo].vida / 30)), 0);
+    if (xp) sucesos.push({ tipo: 'xp', texto: '', xp, bajas: muertos.filter((u) => u.bando !== 'rey' && !u.fuera).length });
+    // v0.52: bestias salvajes derrotadas (no las capturadas): dejan trofeos
+    for (const u of muertos) if (u.bando === 'salvaje' && !u.capturada && u.tipo in B.DEFE) sucesos.push({ tipo: 'trofeo', texto: '', especie: u.tipo as Especie, rareza: u.rareza ?? 0, desde: { x: u.x, y: u.y } });
     const caidos = muertos.filter((u) => u.bando === 'rey');
     for (const u of caidos.filter((x) => x.bestia)) sucesos.push({ tipo: 'bestia-muere', texto: '', bestia: u.bestia, especie: u.tipo as Especie });
     const soldados = caidos.filter((x) => !x.bestia);
@@ -593,14 +1064,36 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     for (const clave of new Set(muertos.map((u) => u.campamento).filter(Boolean) as string[])) {
       if (c.unidades.some((u) => u.campamento === clave)) continue;
       const k = camps.find((x) => x.clave === clave);
+      const ult = muertos.find((u) => u.campamento === clave), desde = ult ? { x: ult.x, y: ult.y } : undefined; // v0.95: ahí cae el cofre
+      if (clave.startsWith('campana:')) { c.arrasados[clave] = env.ahora + 100 * 365 * 24 * 3600 * 1000; sucesos.push({ tipo: 'campana', texto: '', clave, desde }); continue; }
+      if (clave.startsWith('fortaleza:')) { c.arrasados[clave] = env.ahora + 100 * 365 * 24 * 3600 * 1000; sucesos.push({ tipo: 'fortaleza', texto: '', clave, desde }); continue; }
       if (clave.startsWith('jefe:') || clave.startsWith('ruina:')) {
         c.arrasados[clave] = env.ahora + (clave.startsWith('jefe:') ? 2 : 3) * 60 * 60 * 1000;
-        sucesos.push({ tipo: clave.startsWith('jefe:') ? 'jefe' : 'ruina', texto: '', clave });
+        sucesos.push({ tipo: clave.startsWith('jefe:') ? 'jefe' : 'ruina', texto: '', clave, desde });
         continue;
       }
       if (clave.startsWith('pirata:')) {
         const era = env.era ?? 1;
         sucesos.push({ tipo: 'botin', texto: '☠ ¡Barcos piratas hundidos! Botín:', botin: { oro: 120 * era, hierro: 30 * era, madera: 60 } });
+        continue;
+      }
+      if (clave.startsWith('isla:')) {
+        c.arrasados[clave] = env.ahora + 45 * 60 * 1000;
+        sucesos.push({ tipo: 'isla-vencida', texto: '', clave, desde });
+        continue;
+      }
+      if (clave.startsWith('corsario:')) {
+        sucesos.push({ tipo: 'corsarios', texto: '', clave, desde });
+        continue;
+      }
+      if (clave.startsWith('reino:')) {
+        c.arrasados[clave] = env.ahora + 20 * 60 * 1000;
+        sucesos.push({ tipo: 'reino-saqueado', texto: '', clave, desde });
+        continue;
+      }
+      if (clave.startsWith('fauna:')) {
+        c.arrasados[clave] = env.ahora + 10 * 60 * 1000;
+        sucesos.push({ tipo: 'fauna-vencida', texto: '', clave, desde });
         continue;
       }
       if (clave.startsWith('plaza:')) {
@@ -614,11 +1107,11 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         continue;
       }
       const nivel = k?.nivel ?? 1;
-      c.arrasados[clave] = env.ahora + 12 * 60 * 1000;
-      const carga = 1 + 0.3 * Math.min(3, c.unidades.filter((u) => u.bando === 'rey' && u.tipo === 'triceratops').length);
+      c.arrasados[clave] = env.ahora + 12 * 60 * 1000 * (env.global?.repoblar ?? 1);
+      const carga = (1 + 0.3 * Math.min(3, c.unidades.filter((u) => u.bando === 'rey' && u.tipo === 'triceratops').length)) * (env.global?.botin ?? 1);
       const botin: Partial<Record<Recurso, number>> = {};
       for (const [r, v] of Object.entries(BOTIN[nivel - 1]) as [Recurso, number][]) botin[r] = Math.round(v * carga);
-      sucesos.push({ tipo: 'botin', texto: carga > 1 ? `¡Campamento saurio arrasado! Tus triceratops cargan más botín:` : `¡Campamento saurio arrasado! Botín:`, botin });
+      sucesos.push({ tipo: 'botin', texto: carga > (env.global?.botin ?? 1) ? `¡Campamento saurio arrasado! Tus triceratops cargan más botín:` : `¡Campamento saurio arrasado! Botín:`, botin, desde, rareza: nivel });
     }
     // nido vaciado por capturas: tarda en volver a tener bestias
     for (const clave of new Set(muertos.filter((u) => u.nido?.startsWith('capturada:')).map((u) => u.nido!.slice(10))))
@@ -638,9 +1131,9 @@ function campAncla(u: Unidad, camps: Campamento[]) {
   return camps.find((k) => k.clave === u.campamento) ?? null;
 }
 
-function herirRey(c: Combate, dmg: number, sucesos: Suceso[]) {
+function herirRey(c: Combate, dmg: number, sucesos: Suceso[], tipo: AG.TipoDano = 'filo') {
   if (c.rey.muerto > 0) return;
-  c.rey.vida -= dmg * reduccionRey;
+  c.rey.vida -= dmg * reduccionRey * (1 - (resistRey?.[tipo] ?? 0)); // v0.99.65: la armadura para su tipo de daño
   // los golpes retrasan la captura (no la cortan)
   if (c.captura) c.captura.t = Math.min(CAPTURA_S, c.captura.t + 0.25);
   if (c.rey.vida <= 0) {
@@ -686,6 +1179,10 @@ export function cogerHuevo(c: Combate, n: Nido, rey: { x: number; y: number }, a
 
 // ---------------- v0.22: piratas ----------------
 /** Barcos piratas que salen al encuentro del Rey en alta mar (se tratan como un campamento flotante). */
+/** v0.99.17: flota corsaria del Poniente (barcos y fragatas). */
+export function crearFlota(c: Combate, x: number, y: number, tipos: TipoU[], clave: string, mult = 1) {
+  tipos.forEach((t, i) => crear(c, t, 'horda', x + Math.cos(i * 2.1) * 2.4, y + Math.sin(i * 2.1) * 2.4, { campamento: clave, mult }));
+}
 export function crearPiratas(c: Combate, x: number, y: number, n: number, clave: string) {
   for (let i = 0; i < n; i++) crear(c, 'pirata', 'horda', x + Math.cos(i * 2.1) * 2, y + Math.sin(i * 2.1) * 2, { campamento: clave });
 }
@@ -696,4 +1193,51 @@ export function alistarBestia(c: Combate, b: { id: number; especie: Especie; rar
 }
 export function retirarBestia(c: Combate, id: number) {
   c.unidades = c.unidades.filter((u) => u.bestia !== id);
+}
+
+// ---------------- v0.40: órdenes tácticas ----------------
+const tropaViva = (u: Unidad) => u.bando === 'rey' && u.vida > 0 && !(u.agotada! > 0);
+/** Ids de tus tropas dentro del recuadro (coordenadas del mundo, en cualquier orden). */
+export function tropasEnCaja(c: Combate, x0: number, y0: number, x1: number, y1: number): number[] {
+  const [ax, bx] = x0 < x1 ? [x0, x1] : [x1, x0], [ay, by] = y0 < y1 ? [y0, y1] : [y1, y0];
+  return c.unidades.filter((u) => tropaViva(u) && u.x >= ax && u.x <= bx && u.y >= ay - 0.6 && u.y <= by + 0.6).map((u) => u.id);
+}
+/** La unidad (tuya o enemiga) más cercana al punto, dentro del radio. */
+function masCercana(c: Combate, x: number, y: number, radio: number, vale: (u: Unidad) => boolean): Unidad | null {
+  let mejor: Unidad | null = null, dm = radio;
+  for (const u of c.unidades) {
+    if (!vale(u)) continue;
+    const d = Math.hypot(u.x - x, u.y - 0.5 - y); // el punto de clic suele caer en el cuerpo, medio palmo por encima de los pies
+    if (d < dm) { dm = d; mejor = u; }
+  }
+  return mejor;
+}
+export const tropaEn = (c: Combate, x: number, y: number, radio = 1) => masCercana(c, x, y, radio, tropaViva);
+export const enemigoEn = (c: Combate, x: number, y: number, radio = 1.2) => masCercana(c, x, y, radio, (u) => u.vida > 0 && u.bando !== 'rey');
+/** Manda esas tropas a un punto: se colocan en formación (filas de hasta 5, separadas 1,2 casillas) y lo defienden. */
+export function ordenarMover(c: Combate, ids: number[], x: number, y: number) {
+  const tropas = ids.map((id) => c.unidades.find((u) => u.id === id)).filter((u): u is Unidad => !!u && tropaViva(u));
+  const porFila = Math.min(5, Math.max(1, Math.ceil(Math.sqrt(tropas.length * 1.6))));
+  tropas.forEach((u, i) => {
+    const fila = Math.floor(i / porFila), col = i % porFila, enFila = Math.min(porFila, tropas.length - fila * porFila);
+    u.orden = { x: x + (col - (enFila - 1) / 2) * 1.2, y: y + fila * 1.2 };
+    delete u.foco; delete u.ruta;
+  });
+  return tropas.length;
+}
+/** Manda esas tropas a por un enemigo concreto (lo persiguen; al caer, se quedan donde estén). */
+export function ordenarAtacar(c: Combate, ids: number[], idEnemigo: number) {
+  const e = c.unidades.find((u) => u.id === idEnemigo && u.vida > 0 && u.bando !== 'rey');
+  if (!e) return 0;
+  let n = 0;
+  for (const id of ids) {
+    const u = c.unidades.find((t) => t.id === id);
+    if (!u || !tropaViva(u)) continue;
+    u.foco = e.id; u.orden = { x: e.x, y: e.y }; n++;
+  }
+  return n;
+}
+/** Quita las órdenes tácticas (a esas tropas o a todas): vuelven a seguir al Rey o a defender la ciudad. */
+export function quitarOrdenes(c: Combate, ids?: number[]) {
+  for (const u of c.unidades) if (u.bando === 'rey' && (!ids || ids.includes(u.id))) { delete u.orden; delete u.foco; }
 }

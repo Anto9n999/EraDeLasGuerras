@@ -1,0 +1,86 @@
+import { describe, it, expect } from 'vitest';
+import * as NC from './nocturnos';
+import * as C from './combate';
+import { DIA_MS } from './clima';
+
+describe('v0.99.12 bestiario nocturno', () => {
+  it('cada noche vienen más, según los días desde la fundación', () => {
+    expect(NC.diaDe(1000, 1000)).toBe(1);
+    expect(NC.diaDe(1000, 1000 + 3 * DIA_MS + 5)).toBe(4);
+    expect(NC.incursion(1)).toEqual({});
+    expect(NC.incursion(2).lamesombras).toBe(3);
+    expect(NC.incursion(10).lamesombras!).toBeGreaterThan(NC.incursion(3).lamesombras!);
+    expect(NC.incursion(5).trepatejados).toBeUndefined();
+    expect(NC.incursion(12).acechador).toBe(1);
+    expect(NC.incursion(13).acechador).toBeUndefined();
+  });
+  it('impostores: sin guardias se llevan vecinos; con guardias y elixir se cazan', () => {
+    const n = NC.nuevaNoche(); n.impostores = 3;
+    const sin = NC.nocheImpostores(n, 0, () => 0.1);
+    expect(sin).toMatchObject({ desenmascarados: 0, victimas: 3 });
+    n.elixir = 1;
+    const con = NC.nocheImpostores(n, 4, () => 0.1);
+    expect(con.desenmascarados).toBe(3);
+    expect(n.impostores).toBe(0);
+    expect(n.elixir).toBe(0);
+    expect(NC.llegaImpostor(2, 10, () => 0)).toBe(0); // antes del día 4, no
+    expect(NC.llegaImpostor(8, 10, () => 0)).toBe(10);
+  });
+  it('los que temen la luz huyen al entrar en ella de noche', () => {
+    const mk = (tipo: C.TipoU) => ({ id: 1, tipo, bando: 'horda', horda: true, nocturno: true, x: 5000, y: 5000, vida: 100, cd: 0, flip: false, paso: 0, golpe: 0 } as C.Unidad);
+    const env = (luz: boolean) => ({ rey: { x: 0, y: 0 }, ciudad: { x: 5010, y: 5000, radio: 5, nivel: 1 }, torres: [], cuartel: null, transitable: () => true, ahora: 0, noche: true, iluminado: () => luz } as unknown as C.Entorno);
+    const c = C.nuevoCombate(); c.unidades.push(mk('lamesombras'));
+    const s = C.actualizarCombate(c, env(true), 0.1);
+    expect(s.some((x) => x.tipo === 'espantado')).toBe(true);
+    const c2 = C.nuevoCombate(); c2.unidades.push(mk('acechador'));
+    expect(C.actualizarCombate(c2, env(true), 0.1).some((x) => x.tipo === 'espantado')).toBe(false);
+    const c3 = C.nuevoCombate(); c3.unidades.push(mk('lamesombras'));
+    expect(C.actualizarCombate(c3, env(false), 0.1).some((x) => x.tipo === 'espantado')).toBe(false);
+  });
+  it('el guardia es fuerte contra todos los monstruos de la noche', () => {
+    for (const t of NC.ORDEN_NOC) expect(C.DEFU.guardia.fuerte).toContain(t);
+  });
+});
+
+describe('v0.99.19 polillas, bruma y pócimas', () => {
+  it('las polillas vienen las noches pares desde el día 8 y la bruma desde el 10', () => {
+    expect(NC.incursion(7).polilla).toBeUndefined();
+    expect(NC.incursion(8).polilla).toBe(3);
+    expect(NC.incursion(9).polilla).toBeUndefined();
+    expect(NC.incursion(10).bruma).toBe(1);
+    expect(NC.incursion(11).bruma).toBeUndefined();
+  });
+  it('las pócimas se beben solo si viene su monstruo y hay guardias', () => {
+    const n = NC.nuevaNoche(); n.pocimas = { lechuza: 2, toro: 1, sabueso: 1 };
+    expect(NC.beberPocimas(n, { bruma: 1 }, 0)).toEqual([]);
+    expect(NC.beberPocimas(n, { bruma: 1, acechador: 1 }, 3)).toEqual(['lechuza', 'toro']);
+    expect(n.pocimas).toMatchObject({ lechuza: 1, toro: 0, sabueso: 1 });
+    n.impostores = 2;
+    expect(NC.beberPocimas(n, {}, 3)).toEqual(['sabueso']);
+    expect(NC.normalizar({ elixir: 2 } as never).pocimas).toEqual({});
+  });
+  it('con olfato se cazan cambiapieles incluso sin elixir', () => {
+    const n = NC.nuevaNoche(); n.impostores = 2;
+    expect(NC.nocheImpostores(n, 2, () => 0.2, true).desenmascarados).toBe(2);
+    expect(NC.probCaza(2, true)).toBeGreaterThan(NC.probCaza(2));
+  });
+  it('la polilla vuela a la farola y la quema', () => {
+    const c = C.nuevoCombate();
+    c.unidades.push({ id: 1, tipo: 'polilla', bando: 'horda', horda: true, nocturno: true, x: 5010, y: 5000, vida: 18, cd: 0, flip: false, paso: 0, golpe: 0 } as C.Unidad);
+    const env = { rey: { x: 0, y: 0 }, ciudad: { x: 5000, y: 5000, radio: 5, nivel: 1 }, torres: [], cuartel: null, transitable: () => true, ahora: 0, noche: true, farolas: [{ id: 77, x: 5010.5, y: 5000.5 }] } as unknown as C.Entorno;
+    const suc = C.actualizarCombate(c, env, 0.1);
+    expect(suc.some((s) => s.tipo === 'farola-quemada' && s.clave === '77')).toBe(true);
+  });
+});
+describe('luna roja (v0.99.26)', () => {
+  it('sale cada 10 días con una incursión mucho mayor y premio según lo abatido', async () => {
+    const NC = await import('./nocturnos');
+    expect(NC.esLunaRoja(10)).toBe(true); expect(NC.esLunaRoja(20)).toBe(true); expect(NC.esLunaRoja(15)).toBe(false); expect(NC.esLunaRoja(0)).toBe(false);
+    expect(NC.diasHastaLuna(7)).toBe(3); expect(NC.diasHastaLuna(10)).toBe(0); expect(NC.diasHastaLuna(13)).toBe(7);
+    const tot = (o: Record<string, number | undefined>) => Object.values(o).reduce((a: number, b) => a + (b ?? 0), 0);
+    expect(tot(NC.incursionLuna(20))).toBeGreaterThan(tot(NC.incursion(20)) * 2);
+    expect(NC.premioLuna(20, 2, 0.2).oro).toBe(0);
+    expect(NC.premioLuna(20, 2, 0.9).oro).toBeGreaterThan(NC.premioLuna(20, 2, 0.5).oro);
+    expect(NC.premioLuna(40, 2, 1).esquirlas).toBe(2);
+  });
+});

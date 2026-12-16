@@ -8,9 +8,9 @@
 import * as M from '../mundo/mundo';
 import { T, LADO } from '../mundo/mundo';
 import { deco, COLOR_TIPO, TS, lienzo } from './sprites';
-import { ESCALA_DECO, escalaPropia } from '../juego/escalas';
-import * as AR from '../juego/arboles';
-import { spriteArbol } from './arboles';
+import { ESCALA_DECO } from '../juego/escalas';
+import { spriteArbol, escalaArbol } from './arboles';
+import { especieEn } from '../mundo/arboles';
 
 const RGB = COLOR_TIPO.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
 const AGUA_PROFUNDA = [21, 58, 110];
@@ -30,9 +30,11 @@ export type EstMapa = 'primavera' | 'verano' | 'otono' | 'invierno';
 let EST: EstMapa = 'verano';
 export const estacionMapa = () => EST;
 /** Cambia la estación del paisaje: se vacían los trozos dibujados para que se rehagan con los colores nuevos. */
-export function ponerEstacion(e: EstMapa) { if (e === EST) return; EST = e; for (let n = 1; n < caches.length; n++) caches[n].clear(); }
+// v0.99.4: ya no se vacían (se veía el mapa borroso un momento y luego «saltaba»): se marcan como viejos y se rehacen
+// mientras se sigue viendo el dibujo anterior
+export function ponerEstacion(e: EstMapa) { if (e === EST) return; EST = e; verEst++; }
 const VERDES = new Set<number>([T.PRADERA, T.BOSQUE, T.COLINA, T.ESTEPA, T.TAIGA]);
-const CALIDOS = new Set<number>([T.DESIERTO, T.ARENA, T.VOLCAN, T.TIERRAS_ROJAS, T.SABANA, T.SELVA, T.MANGLAR]);
+const CALIDOS = new Set<number>([T.ABISMO, T.DESIERTO, T.ARENA, T.VOLCAN, T.TIERRAS_ROJAS, T.SABANA, T.SELVA, T.MANGLAR]);
 const mezcla = (c: [number, number, number], d: number[], k: number): [number, number, number] => [c[0] + (d[0] - c[0]) * k, c[1] + (d[1] - c[1]) * k, c[2] + (d[2] - c[2]) * k];
 /** Tinte estacional del suelo: primavera fresca, otoño dorado, invierno con escarcha y nieve en las alturas. */
 function estacional(t: number, nivel: number, c: [number, number, number]): [number, number, number] {
@@ -45,7 +47,7 @@ function estacional(t: number, nivel: number, c: [number, number, number]): [num
     return c;
   }
   // invierno
-  if (CALIDOS.has(t)) return nivel >= 4 && t !== T.VOLCAN ? mezcla(c, [236, 243, 250], 0.55) : c;
+  if (CALIDOS.has(t)) return nivel >= 4 && t !== T.VOLCAN && t !== T.ABISMO ? mezcla(c, [236, 243, 250], 0.55) : c;
   if (nivel >= 2) return mezcla(c, [238, 244, 250], Math.min(0.92, 0.7 + nivel * 0.06));
   if (t === T.TUNDRA || t === T.TAIGA) return mezcla(c, [238, 244, 250], 0.6);
   return mezcla(c, [214, 228, 240], nivel >= 1 ? 0.3 : 0.16);
@@ -77,7 +79,7 @@ export let vista: HTMLCanvasElement;
 // v1.9.1: la imagen del mundo entero tarda unos segundos en calcularse; se guarda en el navegador (IndexedDB)
 // y las siguientes veces se abre al instante. La clave incluye la semilla, la paleta y VISTA_V (súbela si cambia el generador).
 const VISTA_V = 1;
-const claveVista = () => `vista:${VISTA_V}:${M.SEMILLA}:${M.ANCHO}:${PASO_VISTA}:${COLOR_TIPO.join('')}`;
+const claveVista = () => `vista:${VISTA_V}:${M.SEMILLA}:${M.ANCHO}:${M.X_MIN}:${PASO_VISTA}:${COLOR_TIPO.join('')}`;
 function bd(): Promise<IDBDatabase> {
   return new Promise((ok, mal) => {
     const rq = indexedDB.open('era-cache', 1);
@@ -102,7 +104,7 @@ async function guardarVista(datos: Uint8ClampedArray) {
 }
 
 export async function generarVista(progreso: (f: number) => void) {
-  const w = M.ANCHO / PASO_VISTA, h = M.ALTO / PASO_VISTA;
+  const w = M.ANCHO_TOTAL / PASO_VISTA, h = M.ALTO / PASO_VISTA;
   const { c, ctx } = lienzo(w, h);
   const img = ctx.createImageData(w, h);
   const guardada = await leerVista();
@@ -113,7 +115,7 @@ export async function generarVista(progreso: (f: number) => void) {
   let prev = new Int8Array(w), cur = new Int8Array(w);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const tx = x * PASO_VISTA + 8, ty = y * PASO_VISTA + 8;
+      const tx = M.X_MIN + x * PASO_VISTA + 8, ty = y * PASO_VISTA + 8;
       const m = M.muestra(tx, ty);
       cur[x] = M.esAgua(m.tipo) && m.tipo !== T.RIO && m.tipo !== T.LAGO ? -1 : m.nivel;
       let [r, g, b] = colorSuelo(m.tipo, m.nivel);
@@ -139,8 +141,13 @@ export async function generarVista(progreso: (f: number) => void) {
 
 // ---------------- Trozos por nivel ----------------
 const caches: Map<number, HTMLCanvasElement>[] = [new Map(), new Map(), new Map(), new Map(), new Map()];
+/** v0.99.4: trozos que hay que rehacer (se sigue pintando el viejo hasta tener el nuevo) */
+const sucios: Set<number>[] = [new Set(), new Set(), new Set(), new Set(), new Set()];
+let verEst = 0;
+const verDe = new WeakMap<HTMLCanvasElement, number>();
+const viejo = (nivel: number, k: number, c: HTMLCanvasElement) => sucios[nivel].has(k) || (verDe.get(c) ?? 0) !== verEst;
 const LIMITE = [0, 900, 2500, 400, 90];
-const clave = (cx: number, cy: number) => cy * 4096 + cx;
+const clave = (cx: number, cy: number) => cy * 8192 + cx + 2048;
 const TAM = [0, CONT, M.CHUNK, M.CHUNK, M.CHUNK];
 
 function crearContinente(cx: number, cy: number) {
@@ -196,7 +203,7 @@ function crearComarca(cx: number, cy: number) { return crearOrganico(cx, cy, 4, 
 // borde, en las casillas altas, que son las infranqueables); hacia los otros lados, un reborde de roca.
 // Las rampas se pintan con el color del propio suelo. Suelo de un color liso por bioma.
 const AGUA_COL: Record<number, number[]> = {
-  [T.PROFUNDO]: [36, 92, 160], [T.COSTA]: [58, 124, 196], [T.LAGO]: [62, 134, 204], [T.RIO]: [70, 144, 212], [T.ARRECIFE]: [80, 170, 196], [T.CASCADA]: [70, 144, 212],
+  [T.PROFUNDO]: [36, 92, 160], [T.MAR_BRAVO]: [22, 62, 110], [T.COSTA]: [58, 124, 196], [T.LAGO]: [62, 134, 204], [T.RIO]: [70, 144, 212], [T.ARRECIFE]: [80, 170, 196], [T.CASCADA]: [70, 144, 212],
 };
 const hashP = (x: number, y: number) => M.azar(x, y, 909);
 /** Material de las rampas según el suelo: tierra en la hierba, arena en el desierto, nieve arriba, grava en la roca. */
@@ -206,11 +213,14 @@ function materialRampa(suelo: number): number[] {
   if (suelo === T.MONTANA || suelo === T.VOLCAN) return [150, 138, 120];
   return [176, 138, 90];
 }
-function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco: boolean) {
+/** v0.99.78: las muestras de un trozo (altura entera y con decimales, agua y casilla de cada muestra), compartidas
+ *  por el dibujo del suelo y por la máscara de los caminos (para que el camino no pise nunca la roca). */
+interface Muestras { t: M.Trozo; SPT: number; W: number; MG: number; F: number; lev: Int8Array; levF: Float32Array; agua: Uint8Array; til: Int32Array }
+function muestras(cx: number, cy: number, SPT: number): Muestras {
   const t = M.trozo(cx, cy), N = M.CHUNK, NA = M.NP + 1, P = M.PAD;
   const F = Math.max(2, Math.round(SPT * 1.25)); // alto de la cara de roca, en muestras
   const MG = SPT * 2, W = N * SPT + MG * 2;
-  const lev = new Int8Array(W * W), agua = new Uint8Array(W * W), til = new Int32Array(W * W);
+  const lev = new Int8Array(W * W), levF = new Float32Array(W * W), agua = new Uint8Array(W * W), til = new Int32Array(W * W);
   // agua en las esquinas = parte de las 4 casillas que la rodean que es agua (bordes redondeados)
   const esA = (i: number, j: number) => { const ii = Math.max(0, Math.min(M.NP - 1, i)), jj = Math.max(0, Math.min(M.NP - 1, j)); return M.esAgua(t.sueP[jj * M.NP + ii]) ? 1 : 0; };
   const cw = new Float32Array(NA * NA);
@@ -232,12 +242,52 @@ function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco:
           for (const c of [kt + dx, kt + dy * M.NP, kt + dx + dy * M.NP]) if (c >= 0 && c < t.sueP.length && M.esAgua(t.sueP[c])) { wt = c; break; }
         }
         agua[k] = 1 + t.sueP[wt];
-        lev[k] = t.nivP[wt];
+        lev[k] = t.nivP[wt]; levF[k] = lev[k];
       } else {
-        const sue = t.sueP[kt];
-        lev[k] = M.esAgua(sue) ? t.nivP[kt] : Math.max(0, Math.min(M.NIVEL_MAX, Math.floor(bil(t.alt))));
+        const sue = t.sueP[kt], h = bil(t.alt);
+        lev[k] = M.esAgua(sue) ? t.nivP[kt] : Math.max(0, Math.min(M.NIVEL_MAX, Math.floor(h)));
+        levF[k] = h;
       }
     }
+  return { t, SPT, W, MG, F, lev, levF, agua, til };
+}
+/** Rampa de la casilla bajo la muestra kk (0 ninguna, 1-4 dirección, -1 fuera del trozo: no se sabe). */
+function escK(m: Muestras, kk: number) {
+  const N = M.CHUNK;
+  if (kk < 0 || kk >= m.til.length) return -1;
+  const q = m.til[kk] - (M.PAD * M.NP + M.PAD), i = q % M.NP, j = Math.floor(q / M.NP);
+  if (q < 0 || i < 0 || i >= N || j >= N) return -1;
+  return m.t.esc[j * N + i];
+}
+/** v0.99.78: rampa en la muestra k, contando el trozo de la ladera que «se mete» en la casilla de abajo de la rampa
+ *  (antes ahí se pintaba una franja de roca que cortaba la rampa por debajo). */
+let rampaSrc = 0; // muestra cuya casilla tiene la rampa (la última que encontró rampaEn)
+function rampaEn(m: Muestras, k: number): number {
+  const e = escK(m, k);
+  rampaSrc = k;
+  if (e > 0) return e;
+  if (m.agua[k] || m.lev[k] === m.t.nivP[m.til[k]]) return 0;
+  const W = m.W;
+  for (let d = 1; d <= m.SPT; d++) {
+    if (escK(m, k - d * W) === 3) { rampaSrc = k - d * W; return 3; }
+    if (escK(m, k + d * W) === 1) { rampaSrc = k + d * W; return 1; }
+    if (escK(m, k - d) === 2) { rampaSrc = k - d; return 2; }
+    if (escK(m, k + d) === 4) { rampaSrc = k + d; return 4; }
+  }
+  return 0;
+}
+/** v0.99.81: ¿la rampa de la muestra kk (casilla del trozo) la hizo un jugador? */
+function hechaK(m: Muestras, kk: number) {
+  const N = M.CHUNK, q = m.til[kk] - (M.PAD * M.NP + M.PAD), i = q % M.NP, j = Math.floor(q / M.NP);
+  return M.rampaHecha(m.t.cx * N + i, m.t.cy * N + j);
+}
+/** ¿Muestra de cara de roca (hay suelo más bajo justo debajo)? Devuelve a cuántas muestras (0 = no). */
+function caraEn(m: Muestras, k: number) { const L = m.lev[k]; for (let d = 1; d <= m.F; d++) if (m.lev[k + d * m.W] < L) return d; return 0; }
+/** ¿Reborde de roca hacia el N, el E o el O? Devuelve a cuántas muestras (0 = no). */
+function rebordeEn(m: Muestras, k: number) { const rb = m.SPT >= 6 ? 3 : 1, L = m.lev[k], W = m.W; for (let d = 1; d <= rb; d++) if (m.lev[k - d * W] < L || m.lev[k - d] < L || m.lev[k + d] < L) return d; return 0; }
+
+function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco: boolean) {
+  const N = M.CHUNK, mu = muestras(cx, cy, SPT), { t, F, MG, W, lev, levF, agua, til } = mu;
   const { c, ctx } = lienzo(N * SPT * PX, N * SPT * PX);
   const img = ctx.createImageData(N * SPT * PX, N * SPT * PX), dat = img.data, IW = N * SPT * PX;
   const put = (sx: number, sy: number, r: number, g: number, b: number) => {
@@ -247,26 +297,19 @@ function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco:
     }
   };
   const ox0 = cx * N * SPT, oy0 = cy * N * SPT; // coordenadas de muestra en el mundo (para el ruido)
-  /** Rampa de la casilla bajo la muestra kk (0 ninguna, 1-4 dirección, -1 fuera del trozo: no se sabe). */
-  const escK = (kk: number) => {
-    if (kk < 0 || kk >= til.length) return -1;
-    const q = til[kk] - (M.PAD * M.NP + M.PAD), i = q % M.NP, j = Math.floor(q / M.NP);
-    if (q < 0 || i < 0 || i >= N || j >= N) return -1;
-    return t.esc[j * N + i];
-  };
   for (let sy = 0; sy < N * SPT; sy++)
     for (let sx = 0; sx < N * SPT; sx++) {
       const k = (sy + MG) * W + sx + MG, L = lev[k];
       const wx = ox0 + sx, wy = oy0 + sy;
       // ¿hay terreno más bajo justo debajo? → cara de roca (o rampa, o cascada)
-      let dF = 0;
-      for (let d = 1; d <= F; d++) if (lev[k + d * W] < L) { dF = d; break; }
+      const dF = caraEn(mu, k);
       if (agua[k]) {
         const tipo = agua[k] - 1, col = AGUA_COL[tipo] ?? AGUA_COL[T.COSTA];
         if (dF) { const blanco = hashP(wx, 7) < 0.4 ? 1 : 0.8; put(sx, sy, 200 * blanco + 40, 230 * blanco + 20, 255); continue; }
         // espuma junto a la orilla y brillos sueltos
         const orilla = !agua[k - 1] || !agua[k + 1] || !agua[k - W] || !agua[k + W];
         if (orilla) { put(sx, sy, 214, 236, 248); continue; }
+        if (tipo === T.MAR_BRAVO && hashP(wx >> 2, wy >> 1) < 0.06) { put(sx, sy, 226, 238, 250); continue; } // espuma de las olas
         const brillo = hashP(wx >> 1, wy) < 0.012 ? 1.25 : 1;
         put(sx, sy, col[0] * brillo, col[1] * brillo, col[2] * brillo);
         continue;
@@ -278,17 +321,52 @@ function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco:
       if (M.esAgua(sueloT) || lev[kb] !== L) sueloT = t.sueP[til[k]];
       if (M.esAgua(sueloT)) sueloT = T.ARENA;
       const base = estacional(sueloT, L, RGB[sueloT] as [number, number, number]);
-      const eR = escK(k);
+      const eR = rampaEn(mu, k);
+      if (eR > 0 && !hechaK(mu, rampaSrc)) {
+        // v0.99.81: rampa NATURAL (las del mapa): una ladera de tierra y hierba, sin peldaños ni muretes; los lados se
+        // deshacen en pedregal irregular contra la roca, con calvas de tierra y piedras sueltas.
+        const vertical = eR === 1 || eR === 3, along = vertical ? wy : wx;
+        // posición a lo largo de la cuesta (0 abajo … 1 arriba), contada desde la casilla de la rampa hasta donde se mete abajo
+        const src = rampaSrc, q = til[src] - (M.PAD * M.NP + M.PAD), ti = q % M.NP, tj = Math.floor(q / M.NP);
+        const dd = eR === 3 ? sy - tj * SPT : eR === 1 ? (tj + 1) * SPT - sy : eR === 2 ? sx - ti * SPT : (ti + 1) * SPT - sx;
+        const fr0 = Math.max(0, Math.min(1, 1 - (dd + 0.5) / (SPT * 1.6)));
+        const anchoLado = Math.max(1, Math.round(SPT * (0.18 + 0.2 * hashP(along >> 1, vertical ? wx >> 3 : wy >> 3) + 0.3 * (1 - fr0)))); // pedregal más ancho abajo (derrubios)
+        const ladoA = vertical ? rampaEn(mu, k - anchoLado) : rampaEn(mu, k - anchoLado * W), ladoB = vertical ? rampaEn(mu, k + anchoLado) : rampaEn(mu, k + anchoLado * W);
+        const fr = fr0;
+        const rr = rocaDe(sueloT, L).rgb, mt = materialRampa(sueloT);
+        const n = hashP(wx >> 1, wy >> 1), mancha = hashP(wx >> 2, wy >> 2), lado = !ladoA || !ladoB;
+        // la cuesta: el mismo suelo de alrededor, en sombra abajo y al sol arriba, con matas a lo largo de las curvas de nivel
+        let f = 0.72 + 0.28 * fr; // en sombra abajo, como el suelo de arriba al llegar
+        const curva = hashP(along >> 2, 31) < 0.5 && (vertical ? wy : wx) % 4 === 0 && n < 0.6;
+        if (curva) f *= 0.9;
+        let col: number[] = base;
+        if (lado) { const roca = n < 0.4 + 0.3 * mancha; col = roca ? rr : base.map((v, i) => v * 0.7 + rr[i] * 0.3); if (roca) f = 0.85 + n * 0.25; } // pedregal contra la roca
+        else if (mancha < 0.14) col = base.map((v, i) => v * 0.6 + mt[i] * 0.4); // calva de tierra
+        else if (hashP(wx >> 1, wy >> 1 ^ 77) < 0.025) { col = rr; f = 1; } // piedra suelta
+        f *= 0.97 + n * 0.06;
+        put(sx, sy, Math.min(255, col[0] * f), Math.min(255, col[1] * f), Math.min(255, col[2] * f));
+        continue;
+      }
       if (eR > 0) {
-        // RAMPA (v0.18, más evidente): piedra clara con escalones marcados y bordillos oscuros a los lados
-        const vertical = eR === 1 || eR === 3, lat = Math.max(1, Math.round(SPT * 0.3));
-        const borde = vertical ? escK(k - lat) === 0 || escK(k + lat) === 0 : escK(k - lat * W) === 0 || escK(k + lat * W) === 0;
-        const mt = materialRampa(sueloT);
-        if (borde) { const rr = rocaDe(sueloT, L).rgb; put(sx, sy, rr[0] * 0.5, rr[1] * 0.5, rr[2] * 0.5); continue; }
-        const paso = Math.max(2, Math.round(SPT / 2)), fase = (vertical ? wy : wx) % paso;
-        let f = 1.12 - (dF ? 0.22 * (1 - dF / F) : 0);
-        if (fase === 0) f *= 0.62; else if (fase === 1) f *= 1.12;
-        put(sx, sy, Math.min(255, (mt[0] * 0.8 + 50) * f), Math.min(255, (mt[1] * 0.8 + 50) * f), Math.min(255, (mt[2] * 0.8 + 50) * f));
+        // RAMPA (v0.99.78, rehecha): tierra/grava del propio suelo, más oscura cuanto más abajo, con peldaños suaves
+        // (labio claro y contrahuella oscura) y muretes de piedra a los lados con su remate iluminado.
+        const vertical = eR === 1 || eR === 3, lat = Math.max(1, Math.round(SPT * 0.28));
+        const ladoA = vertical ? rampaEn(mu, k - lat) : rampaEn(mu, k - lat * W), ladoB = vertical ? rampaEn(mu, k + lat) : rampaEn(mu, k + lat * W);
+        const R0 = rocaDe(sueloT, L), rr = R0.rgb;
+        if (!ladoA || !ladoB) { // murete
+          const filo = vertical ? (!rampaEn(mu, k - 1) || !rampaEn(mu, k + 1)) : (!rampaEn(mu, k - W) || !rampaEn(mu, k + W));
+          const piedra = ((vertical ? wy : wx) >> 1) % 2 === 0 ? 1 : 0.88, n = 0.92 + hashP(wx, wy) * 0.12;
+          const f = (filo ? 0.62 : 1.02) * piedra * n;
+          put(sx, sy, Math.min(255, rr[0] * f), Math.min(255, rr[1] * f), Math.min(255, rr[2] * f));
+          continue;
+        }
+        const mt = materialRampa(sueloT), col = [base[0] * 0.55 + mt[0] * 0.45, base[1] * 0.55 + mt[1] * 0.45, base[2] * 0.55 + mt[2] * 0.45];
+        const bajo = t.nivP[til[k]] - (escK(mu, k) > 0 ? 1 : 0), fr = Math.max(0, Math.min(1, levF[k] - bajo)); // 0 abajo … 1 arriba
+        const u = ((eR === 1 || eR === 3) ? wy : wx) % 3;
+        let f = 0.8 + 0.26 * fr; // arriba, más clara
+        if (u === 0) f *= 0.84; else if (u === 1) f *= 1.08; // peldaño: contrahuella oscura y labio claro
+        f *= 0.95 + hashP(wx >> 1, wy >> 1) * 0.08;
+        put(sx, sy, Math.min(255, col[0] * f), Math.min(255, col[1] * f), Math.min(255, col[2] * f));
         continue;
       }
       if (dF) {
@@ -303,9 +381,7 @@ function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco:
         continue;
       }
       // reborde hacia el norte, el este o el oeste
-      const rb = SPT >= 6 ? 3 : 1;
-      let rim = 0;
-      for (let d = 1; d <= rb && !rim; d++) if (lev[k - d * W] < L || lev[k - d] < L || lev[k + d] < L) rim = d;
+      const rim = rebordeEn(mu, k);
       if (rim) {
         const rr = rocaDe(sueloT, L).rgb, f = rim === 1 ? 0.55 : rim === 2 ? (0.85 + hashP(wx, wy) * 0.15) : 1.12;
         put(sx, sy, rr[0] * f, rr[1] * f, rr[2] * f);
@@ -321,15 +397,37 @@ function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco:
   return c;
 }
 
+// ---------------- v0.99.78: máscara de los caminos ----------------
+// Un camino solo se pinta donde se ve suelo llano de SU altura (o rampa): nunca encima de una cara de roca, de un
+// reborde o de la ladera de otra altura que se mete en la casilla. Así no se sobrepone a los acantilados.
+const SPT_MASC = 8;
+const cacheMu = new Map<number, Muestras>();
+/** 8×8 muestras de la casilla: 0 roca/agua/otra altura, 1 suelo, 2-5 rampa (2 + dirección - 1). */
+export function mascaraSuelo(x: number, y: number): Uint8Array {
+  const N = M.CHUNK, cx = Math.floor(x / N), cy = Math.floor(y / N), kc = clave(cx, cy);
+  let mu = cacheMu.get(kc);
+  if (!mu) { mu = muestras(cx, cy, SPT_MASC); cacheMu.set(kc, mu); if (cacheMu.size > 24) cacheMu.delete(cacheMu.keys().next().value!); }
+  const out = new Uint8Array(SPT_MASC * SPT_MASC), lx = x - cx * N, ly = y - cy * N, Lt = M.nivelEn(x, y);
+  for (let j = 0; j < SPT_MASC; j++) for (let i = 0; i < SPT_MASC; i++) {
+    const k = (ly * SPT_MASC + j + mu.MG) * mu.W + lx * SPT_MASC + i + mu.MG;
+    if (mu.agua[k]) continue;
+    const e = rampaEn(mu, k);
+    if (e > 0) { out[j * SPT_MASC + i] = 1 + e; continue; }
+    if (mu.lev[k] !== Lt || caraEn(mu, k) || rebordeEn(mu, k)) continue;
+    out[j * SPT_MASC + i] = 1;
+  }
+  return out;
+}
+/** Hay que olvidar las máscaras cuando cambia el terreno (rampas nuevas). */
+export function olvidarMascaras() { cacheMu.clear(); }
+
 const escalaCache = new Map<HTMLCanvasElement, number>();
 /** Factor de escala de un dibujo del suelo: los árboles y cactus se agrandan (ESCALA_DECO), lo demás no. */
 function escalaDe(s: HTMLCanvasElement) {
-  const propia = escalaPropia.get(s);
-  if (propia !== undefined) return propia;
   let e = escalaCache.get(s);
   if (e === undefined) {
-    e = 1;
-    for (const k in ESCALA_DECO) if ((deco as Record<string, HTMLCanvasElement>)[k] === s) { e = ESCALA_DECO[k]; break; }
+    e = escalaArbol(s) ?? 1;
+    if (e === 1) for (const k in ESCALA_DECO) if ((deco as Record<string, HTMLCanvasElement>)[k] === s) { e = ESCALA_DECO[k]; break; }
     escalaCache.set(s, e);
   }
   return e;
@@ -338,20 +436,31 @@ function escalaDe(s: HTMLCanvasElement) {
 /** Árboles, rocas, matas y flores según el bioma (incluye la fila de abajo y las columnas vecinas, que asoman). */
 function decorar(ctx: CanvasRenderingContext2D, cx: number, cy: number, k: number) {
   const N = M.CHUNK;
-  for (let j = 0; j <= N + 5; j++) // +5 filas: los árboles (hasta 5 casillas) asoman hacia arriba
+  for (let j = 0; j <= N + 2; j++) // +2 filas: los árboles (v1.9.4, varias veces más altos que el Rey) asoman hacia arriba
     for (let i = -2; i <= N + 1; i++) {
       const x = cx * N + i, y = cy * N + j;
       const s = spriteDe(M.tipoEn(x, y), x, y);
       if (!s) continue;
       const e = escalaDe(s), w = s.width * e, h = s.height * e;
-      if (j > N && (j + 1) * TS - h >= N * TS) continue; // fuera del trozo y sin altura para asomar
-      const jit = Math.round((M.azar(x, y, 78) - 0.5) * 4);
+      if (j > N && h <= TS) continue; // fuera del trozo y sin altura para asomar
+      const jit = s === deco.vado ? 0 : Math.round((M.azar(x, y, 78) - 0.5) * 4); // el vado va encajado en su casilla
       ctx.drawImage(s, Math.round((i * TS + 8 - w / 2 + jit) * k), Math.round(((j + 1) * TS - h + 1) * k), Math.round(w * k), Math.round(h * k));
     }
 }
 
 function crearDetalle(cx: number, cy: number) { return crearOrganico(cx, cy, 8, 2, true); }
 
+/** Árbol de hoja caduca según la estación (y la altura: arriba nieva en invierno). */
+function arbolEst(h: number, x: number, y: number): HTMLCanvasElement {
+  const r = M.azar(x, y, 91);
+  switch (EST) {
+    case 'primavera': return r < 0.35 ? deco.arbolCerezo : r < 0.55 ? deco.arbolBlanco : r < 0.8 ? deco.arbolFlorido : deco.arbol;
+    case 'otono': return r < 0.3 ? deco.arbolOtonoN : r < 0.55 ? deco.arbolOtonoA : r < 0.72 ? deco.arbolOtonoR : r < 0.85 ? deco.arbolOtonoV : deco.arbol;
+    case 'invierno': return M.nivelEn(x, y) >= 2 ? (r < 0.5 ? deco.arbolEscarcha : deco.arbolDesnudo) : deco.arbolDesnudo;
+    default: return deco.arbol;
+  }
+}
+const pinoEst = () => (EST === 'invierno' ? deco.pino : deco.pinoVerde);
 /** Flores del suelo según la estación (primavera y verano, más y de otros colores; otoño, hojas y setas; invierno, nada). */
 function floresEst(h: number, x: number, y: number): HTMLCanvasElement | null {
   const r = M.azar(x, y, 92);
@@ -365,30 +474,41 @@ const FLORIDO = () => (EST === 'primavera' ? 0.2 : EST === 'verano' ? 0.12 : 0);
 
 function spriteDe(tipo: number, x: number, y: number): HTMLCanvasElement | null {
   const h = M.azar(x, y, 77);
-  if (M.esTocon(x, y)) return deco.tocon;
+  if (tipo === T.RIO) return M.esVado(x, y) ? deco.vado : null; // v0.60: vados
+  if (M.estaDespejado(x, y)) return null; // v0.55
+  if ((tipo === T.DESIERTO || tipo === T.TIERRAS_ROJAS || tipo === T.SABANA || tipo === T.ESTEPA || tipo === T.COLINA) && M.azar(x, y, 81) < 0.14 && M.esCanon(x, y)) return M.azar(x, y, 82) < 0.5 ? deco.roca : deco.piedras; // v0.65: cañón
+  if (tipo !== T.BOSQUE && tipo !== T.SELVA && tipo !== T.MANGLAR && tipo !== T.TAIGA && M.azar(x, y, 79) < 0.5 && M.esDelta(x, y)) return M.azar(x, y, 80) < 0.3 ? deco.charca : deco.juncos; // v0.63: juncos del delta
+  // (fin delta): solar despejado por los obreros
+  if (tipo === T.PRADERA && M.esTocon(x, y)) return deco.tocon;
   const seca = EST === 'otono' || EST === 'invierno';
-  if (M.hayArbol(tipo, x, y)) { // v1.9.7: 50 especies según bioma y altura
-    const id = AR.especieEn(tipo, M.nivelEn(x, y), x, y);
-    if (id) return spriteArbol(id, EST);
-  }
+  const especie = especieEn(tipo, x, y, h); // v1.10: 100 especies de árbol según bioma, en arboledas
+  if (especie >= 0) return spriteArbol(especie, EST);
   switch (tipo) {
-    case T.BOSQUE: return h < 0.06 ? (EST === 'invierno' ? null : deco.helecho) : h < 0.14 ? deco.mata : null;
-    case T.SELVA: return h < 0.09 ? deco.helecho : h < 0.17 ? deco.mata : null;
-    case T.TUNDRA: return h < 0.06 ? deco.piedras : h < 0.14 ? deco.hierbaSeca : null;
+    case T.BOSQUE: { // v1.9.6: ~17 % de casillas con árbol (grande), el resto sotobosque o claro
+      if (M.hayArbol(tipo, x, y)) { const hh = (h - 0.83) / 0.17; return M.temperatura(x, y, 0) < 0.4 || hh > 0.85 ? pinoEst() : arbolEst(hh, x, y); }
+      return h < 0.06 ? (EST === 'invierno' ? null : deco.helecho) : h < 0.14 ? deco.mata : null;
+    }
+    case T.SELVA: return M.hayArbol(tipo, x, y) ? deco.selva : h < 0.09 ? deco.helecho : h < 0.17 ? deco.mata : null;
+    case T.TUNDRA: return h < 0.03 ? deco.pino : h < 0.12 ? deco.piedras : h < 0.2 ? deco.hierbaSeca : null;
     case T.MONTANA: return h < 0.05 ? deco.monte : h < 0.14 ? deco.roca : h < 0.22 ? deco.piedras : null;
     case T.CUMBRE: return h < 0.08 ? deco.cumbre : h < 0.2 ? deco.nieve : null;
     case T.GLACIAR: return h < 0.1 ? deco.nieve : null;
-    case T.COLINA: return h < 0.1 ? deco.mata : h < 0.2 ? (seca ? deco.hierbaSeca : deco.hierba) : h < 0.24 + FLORIDO() ? floresEst(h, x, y) : null;
-    case T.DESIERTO: return h < 0.05 ? deco.piedras : h < 0.07 ? deco.hierbaSeca : null;
-    case T.TAIGA: return h < 0.1 ? (EST === 'invierno' ? null : deco.helecho) : h < 0.16 ? deco.piedras : null;
-    case T.ESTEPA: return h < 0.25 ? deco.hierbaSeca : h < 0.28 ? deco.mata : null;
-    case T.MANGLAR: return h < 0.3 ? deco.juncos : null;
-    case T.TIERRAS_ROJAS: return h < 0.1 ? deco.roca : h < 0.16 ? deco.piedras : null;
-    case T.SABANA: return h < 0.22 ? deco.hierbaSeca : h < 0.25 ? deco.mata : null;
+    case T.COLINA: return h < 0.02 ? arbolEst(h * 2, x, y) : h < 0.1 ? deco.mata : h < 0.2 ? (seca ? deco.hierbaSeca : deco.hierba) : h < 0.24 + FLORIDO() ? floresEst(h, x, y) : null;
+    case T.DESIERTO: return h < 0.015 ? deco.cactus : h < 0.05 ? deco.piedras : h < 0.07 ? deco.hierbaSeca : null;
+    case T.TAIGA: return M.hayArbol(tipo, x, y) ? pinoEst() : h < 0.1 ? (EST === 'invierno' ? null : deco.helecho) : h < 0.16 ? (EST === 'invierno' ? null : deco.helecho) : h < 0.22 ? deco.piedras : null;
+    case T.ESTEPA: return h < 0.008 ? arbolEst(h * 2, x, y) : h < 0.25 ? deco.hierbaSeca : h < 0.28 ? deco.mata : null;
+    case T.MANGLAR: return M.hayArbol(tipo, x, y) ? deco.manglar : h < 0.3 ? deco.juncos : null;
+    case T.TIERRAS_ROJAS: return h < 0.03 ? deco.cactus : h < 0.1 ? deco.roca : h < 0.16 ? deco.piedras : null;
+    case T.SABANA: return h < 0.025 ? deco.acacia : h < 0.22 ? deco.hierbaSeca : h < 0.25 ? deco.mata : null;
     case T.CIENAGA: return h < 0.3 ? deco.juncos : h < 0.36 ? deco.mata : null;
     case T.VOLCAN: return h < 0.06 ? deco.roca : h < 0.14 ? deco.piedras : null;
-    case T.PRADERA: return h < 0.04 ? deco.mata : h < 0.1 + FLORIDO() ? floresEst(h, x, y) : h < 0.24 + FLORIDO() ? (seca ? deco.hierbaSeca : deco.hierba) : null;
+    case T.PRADERA: return h < 0.006 ? arbolEst(h * 2, x, y) : h < 0.04 ? deco.mata : h < 0.1 + FLORIDO() ? floresEst(h, x, y) : h < 0.24 + FLORIDO() ? (seca ? deco.hierbaSeca : deco.hierba) : null;
     case T.ARENA: return h < 0.03 ? deco.piedras : null;
+    case T.CENIZA: return h < 0.03 ? deco.tocoCeniza : h < 0.08 ? deco.roca : h < 0.14 ? deco.piedras : null;
+    case T.BOSQUE_ARCANO: return h < 0.16 ? deco.arbolArcano : h < 0.2 ? deco.cristal : null;
+    case T.CRISTALES: return h < 0.09 ? deco.cristal : h < 0.13 ? deco.piedras : null;
+    case T.BREA: return h < 0.06 ? deco.burbujaBrea : h < 0.1 ? deco.tuberia : null;
+    case T.CHATARRAL: return h < 0.06 ? deco.chatarra : h < 0.1 ? deco.tuberia : h < 0.14 ? deco.piedras : null;
     default: return null;
   }
 }
@@ -404,8 +524,13 @@ function obtener(nivel: number, cx: number, cy: number) {
 
 /** Borra los dibujos en caché del trozo de esa casilla (p. ej. al talar un árbol) para que se redibuje. */
 export function invalidar(x: number, y: number) {
-  const cx = Math.floor(x / M.CHUNK), cy = Math.floor(y / M.CHUNK);
-  for (let n = 2; n < caches.length; n++) caches[n].delete(clave(cx, cy));
+  cacheMu.clear(); // v0.99.78: las máscaras de los caminos también
+  // v0.99.4: una casilla se dibuja también en los trozos vecinos (las copas de los árboles asoman hacia arriba y a
+  // los lados: ver decorar). Hay que rehacerlos todos o queda medio árbol «fantasma» en el trozo de al lado.
+  const N = M.CHUNK;
+  for (let cy = Math.floor((y - N - 2) / N); cy <= Math.floor(y / N); cy++)
+    for (let cx = Math.floor((x - N - 1) / N); cx <= Math.floor((x + 2) / N); cx++)
+      for (let n = 2; n < caches.length; n++) if (caches[n].has(clave(cx, cy))) sucios[n].add(clave(cx, cy));
 }
 export interface Camara { x: number; y: number; s: number; W: number; H: number }
 export const aPantalla = (cam: Camara, x: number, y: number): [number, number] => [(x - cam.x) * cam.s + cam.W / 2, (y - cam.y) * cam.s + cam.H / 2];
@@ -428,16 +553,16 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
   ctx.fillStyle = `rgb(${AGUA_PROFUNDA.join(',')})`;
   ctx.fillRect(0, 0, cam.W, cam.H);
   // 1) el mundo entero, siempre debajo
-  const [vx, vy] = aPantalla(cam, 0, 0);
+  const [vx, vy] = aPantalla(cam, M.X_MIN, 0);
   ctx.imageSmoothingEnabled = cam.s < 2 / PASO_VISTA;
-  ctx.drawImage(vista, vx, vy, M.ANCHO * cam.s, M.ALTO * cam.s);
+  ctx.drawImage(vista, vx, vy, M.ANCHO_TOTAL * cam.s, M.ALTO * cam.s);
   ctx.imageSmoothingEnabled = false;
   const nivel = nivelPara(cam.s);
   stats.pendientes = 0;
   if (nivel === NIVEL.MUNDO) return;
   // 2) trozos visibles
   const tam = TAM[nivel];
-  const x0 = Math.max(0, Math.floor((cam.x - cam.W / 2 / cam.s) / tam));
+  const x0 = Math.max(Math.floor(M.X_MIN / tam), Math.floor((cam.x - cam.W / 2 / cam.s) / tam));
   const x1 = Math.min(M.ANCHO / tam - 1, Math.floor((cam.x + cam.W / 2 / cam.s) / tam));
   const y0 = Math.max(0, Math.floor((cam.y - cam.H / 2 / cam.s) / tam));
   const y1 = Math.min(M.ALTO / tam - 1, Math.floor((cam.y + cam.H / 2 / cam.s) / tam));
@@ -451,7 +576,7 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
   for (let cy = y0; cy <= y1; cy++)
     for (let cx = x0; cx <= x1; cx++) {
       const lienzoT = obtener(nivel, cx, cy);
-      if (lienzoT) { pintar(lienzoT, cx, cy, tam); continue; }
+      if (lienzoT) { pintar(lienzoT, cx, cy, tam); if (viejo(nivel, clave(cx, cy), lienzoT)) falta.push([-1, cx, cy]); continue; }
       const d = Math.hypot((cx + 0.5) * tam - cam.x, (cy + 0.5) * tam - cam.y);
       falta.push([d, cx, cy]);
       const r = respaldo(nivel, cx, cy);
@@ -468,9 +593,12 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
   const t0 = performance.now();
   for (const [, cx, cy] of falta) {
     if (performance.now() - t0 > presupuestoMs) break;
-    const m = caches[nivel];
-    m.set(clave(cx, cy), CREAR[nivel]!(cx, cy));
+    const m = caches[nivel], k = clave(cx, cy), nuevo = CREAR[nivel]!(cx, cy);
+    verDe.set(nuevo, verEst); sucios[nivel].delete(k);
+    m.delete(k); m.set(k, nuevo);
     stats.generados++;
-    if (m.size > LIMITE[nivel]) m.delete(m.keys().next().value!);
+    // nunca se tiran trozos que están a la vista (en pantallas grandes se rehacían sin parar y el mapa parpadeaba)
+    const tope = Math.max(LIMITE[nivel], Math.ceil((x1 - x0 + 1) * (y1 - y0 + 1) * 1.5));
+    while (m.size > tope) { const viejoK = m.keys().next().value!; m.delete(viejoK); sucios[nivel].delete(viejoK); }
   }
 }

@@ -1,4 +1,5 @@
 /** v1.4: incendios, delincuencia y salud de la ciudad (lógica pura). Bomberos, policía y hospitales mejoran con la era. */
+import * as LU from './luces';
 import * as E from './economia';
 import { valorEra } from './mejorasEra';
 import { nuevosDetectives, normalizarDetectives, type Detectives } from './detectives';
@@ -20,17 +21,70 @@ export const nuevasEmergencias = (): Emergencias => ({ incendios: [], crimen: 0,
 export function normalizar(x: Partial<Emergencias> | undefined): Emergencias { return { ...nuevasEmergencias(), ...(x ?? {}), incendios: x?.incendios ?? [], det: normalizarDetectives(x?.det) }; }
 
 const lista = (e: E.Economia, t: E.TipoEd) => e.edificios.filter((b) => b.tipo === t && E.activo(b));
-/** Potencia total de un servicio (suma de nivel × valor de la era). */
-export const potencia = (e: E.Economia, t: 'bomberos' | 'comisaria' | 'hospital') => lista(e, t).reduce((a, b) => a + b.nivel * valorEra(t, E.eraDe(e)), 0);
-/** Alcance de un parque de bomberos (casillas). */
-export const alcanceBomberos = (b: E.Edificio, e: E.Economia) => 14 + 3 * valorEra('bomberos', E.eraDe(e)) + 2 * b.nivel;
-
-/** Potencia de extinción sobre un edificio: la suma de los parques de bomberos a su alcance. */
-export function extincion(e: E.Economia, b: E.Edificio) {
+// ---------------- v0.99.79: RADIO DE EFICACIA y AGENTES ----------------
+// Cada servicio llega con toda su fuerza hasta la mitad de su radio; de ahí hasta el borde va perdiendo (al borde,
+// un 35 %), y pasado el radio casi no llega (a 1,3 veces el radio, nada). Las CENTRALES (central de bomberos,
+// jefatura de policía, hospital general) llegan el doble de lejos y tienen muchos más agentes.
+export type Servicio = 'bomberos' | 'comisaria' | 'hospital';
+export const CENTRAL: Record<Servicio, E.TipoEd> = { bomberos: 'central_bomberos', comisaria: 'jefatura', hospital: 'hospital_general' };
+const esCentral = (t: E.TipoEd) => t === 'central_bomberos' || t === 'jefatura' || t === 'hospital_general';
+/** Edificios de un servicio (los normales y su central). */
+export const edificiosDe = (e: E.Economia, sv: Servicio) => [...lista(e, sv), ...lista(e, CENTRAL[sv])];
+/** Agentes de un edificio: bomberos (dotaciones), policías o médicos. */
+export const agentes = (b: E.Edificio) => (esCentral(b.tipo) ? 6 + 2 * b.nivel : 2 + b.nivel);
+/** Radio de eficacia (casillas): crece con la era y el nivel; el de una central es el doble. */
+export function radio(b: E.Edificio, e: E.Economia): number {
+  const sv = (esCentral(b.tipo) ? (Object.keys(CENTRAL) as Servicio[]).find((k) => CENTRAL[k] === b.tipo)! : b.tipo) as Servicio;
+  const r = 10 + 2 * valorEra(sv, E.eraDe(e)) + 1.5 * b.nivel;
+  return esCentral(b.tipo) ? r * 2 : r;
+}
+/** Eficacia 0-1 a una distancia `d` de un servicio de radio `r` (como en los city builders: dentro del radio llegan a
+ *  tiempo; fuera también acuden, pero tardan tanto que apenas sirven: cae con el cuadrado de la distancia, nunca a 0). */
+export function eficacia(d: number, r: number): number {
+  if (d <= r * 0.5) return 1;
+  if (d <= r) return 1 - 0.65 * ((d - r * 0.5) / (r * 0.5));
+  return 0.35 * (r / d) ** 2;
+}
+/** Velocidad de los vehículos de emergencia (casillas/segundo): mejora con la era (carros → coches de vapor). */
+export const velocidad = (e: E.Economia) => 1.5 + 0.5 * E.eraDe(e);
+/** Segundos que tarda en llegar a (x,y) el edificio de ese servicio más cercano (Infinity si no hay ninguno). */
+export function tiempoLlegada(e: E.Economia, sv: Servicio, x: number, y: number): number {
+  let d = Infinity;
+  for (const b of edificiosDe(e, sv)) d = Math.min(d, Math.hypot(b.x - x, b.y - y));
+  return d / velocidad(e);
+}
+/** Tiempo medio de llegada a las casas (para el panel). */
+export function tiempoMedio(e: E.Economia, sv: Servicio): number {
+  const cs = e.edificios.filter((b) => b.tipo === 'casa' && E.activo(b));
+  if (!cs.length || !edificiosDe(e, sv).length) return Infinity;
+  return cs.reduce((a, b) => a + tiempoLlegada(e, sv, b.x, b.y), 0) / cs.length;
+}
+/** Fuerza de un servicio en un punto: agentes × mejora de la era × eficacia por la distancia (3 agentes = 1). */
+export function cobertura(e: E.Economia, sv: Servicio, x: number, y: number): number {
+  const v = valorEra(sv, E.eraDe(e));
   let p = 0;
-  for (const s of lista(e, 'bomberos')) if (Math.hypot(s.x - b.x, s.y - b.y) <= alcanceBomberos(s, e)) p += s.nivel * valorEra('bomberos', E.eraDe(e));
+  for (const b of edificiosDe(e, sv)) p += (agentes(b) / 3) * v * eficacia(Math.hypot(b.x - x, b.y - y), radio(b, e));
   return p;
 }
+/** Cobertura media de las viviendas (donde vive la gente: ahí se roba y se enferma). Sin casas, la de cualquier edificio. */
+export function coberturaMedia(e: E.Economia, sv: Servicio): number {
+  const cs = e.edificios.filter((b) => b.tipo === 'casa' && E.activo(b)), l = cs.length ? cs : e.edificios.filter((b) => E.activo(b));
+  if (!l.length) return potencia(e, sv);
+  return l.reduce((a, b) => a + cobertura(e, sv, b.x, b.y), 0) / l.length;
+}
+/** Fracción de viviendas bien atendidas (cobertura ≥ 0,5) por un servicio: para el panel. */
+export function atendidas(e: E.Economia, sv: Servicio): number {
+  const cs = e.edificios.filter((b) => b.tipo === 'casa' && E.activo(b));
+  if (!cs.length) return 1;
+  return cs.filter((b) => cobertura(e, sv, b.x, b.y) >= 0.5).length / cs.length;
+}
+/** Potencia total de un servicio (suma de agentes × era, sin contar distancias). */
+export const potencia = (e: E.Economia, t: Servicio) => edificiosDe(e, t).reduce((a, b) => a + (agentes(b) / 3) * valorEra(t, E.eraDe(e)), 0);
+/** Alcance de un parque de bomberos (casillas). */
+export const alcanceBomberos = (b: E.Edificio, e: E.Economia) => radio(b, e) * 1.3;
+
+/** Potencia de extinción sobre un edificio: la de los bomberos que llegan hasta él (con su eficacia por la distancia). */
+export function extincion(e: E.Economia, b: E.Edificio) { return cobertura(e, 'bomberos', b.x, b.y); }
 /** Probabilidad por minuto de que prenda un incendio en un edificio concreto. */
 export function riesgoIncendio(e: E.Economia, b: E.Edificio) {
   const base = E.HUMO[b.tipo] ? 0.012 * (E.HUMO[b.tipo] as number) / 4 : b.tipo === 'casa' || b.tipo === 'taberna' ? 0.004 : 0.0015;
@@ -43,11 +97,11 @@ export const delincuentes = (em: Emergencias, pob: number) => Math.round((em.cri
 /** Salud objetivo de la ciudad: sube con suciedad, hambre, falta de agua y hacinamiento; el hospital la baja. */
 export function riesgoSalud(e: E.Economia, aguaOk: boolean) {
   const hambre = (e.rec.comida ?? 0) <= 0 ? 0.25 : 0;
-  return Math.max(0, Math.min(0.6, 0.012 * E.contaminacion(e) + hambre + (aguaOk ? 0 : 0.18) + Math.max(0, e.poblacion - 20) / 600 - 0.09 * potencia(e, 'hospital')));
+  return Math.max(0, Math.min(0.6, 0.012 * E.contaminacion(e) + hambre + (aguaOk ? 0 : 0.18) + Math.max(0, e.poblacion - 20) / 600 - 0.09 * coberturaMedia(e, 'hospital')));
 }
 /** Descontento: sube el riesgo de delincuencia. `animo` 0-100. */
 export function riesgoCrimen(e: E.Economia, animo: number) {
-  return Math.max(0, Math.min(100, 8 + e.poblacion * 0.8 + (50 - animo) * 1.2 - 18 * potencia(e, 'comisaria')));
+  return Math.max(0, Math.min(100, 8 + e.poblacion * 0.8 + (50 - animo) * 1.2 - 18 * coberturaMedia(e, 'comisaria') - LU.menosCrimen(e))); // v0.99.11: calles iluminadas
 }
 /** Efectos para la economía: producción (enfermos, fuegos), ánimo (delitos, enfermos, fuegos). */
 export function efectos(em: Emergencias) {
@@ -55,11 +109,12 @@ export function efectos(em: Emergencias) {
 }
 
 /** Avanza dt segundos. Devuelve avisos para el jugador. `azar()` debe dar valores en [0,1). */
-export function tick(em: Emergencias, e: E.Economia, animo: number, aguaOk: boolean, dt: number, azar: () => number): string[] {
+export function tick(em: Emergencias, e: E.Economia, animo: number, aguaOk: boolean, dt: number, azar: () => number, fuegoPosible = true): string[] {
   const av: string[] = [];
   const min = dt / 60;
   // ---- incendios
-  for (const b of e.edificios) {
+  // v0.99.4: hasta que no se puede construir el parque de bomberos no prende nada (sería injusto)
+  if (fuegoPosible) for (const b of e.edificios) {
     if (!E.activo(b) || em.incendios.some((i) => i.ed === b.id)) continue;
     if (azar() < riesgoIncendio(e, b) * min) { em.incendios.push({ ed: b.id, f: 20 }); av.push(`🔥 ¡Incendio en ${E.DEF[b.tipo].nombre.toLowerCase()}! Construye un parque de bomberos cerca.`); }
   }
@@ -87,7 +142,8 @@ export function tick(em: Emergencias, e: E.Economia, animo: number, aguaOk: bool
     e.rec.oro -= robo; em.robado += robo;
     if (em.crimen >= 60 && azar() < 0.05 * min * 4) { const q = Math.floor((e.rec.oro ?? 0) * 0.08); e.rec.oro -= q; em.robado += q; av.push(`🦹 Los delincuentes asaltan un almacén: −${q} oro. Hacen falta más policías.`); }
   }
-  const pol = potencia(e, 'comisaria');
+  // v0.99.79: detienen más cuantos más policías llegan a donde vive la gente (las jefaturas, muchos más)
+  const pol = coberturaMedia(e, 'comisaria');
   if (pol > 0 && del > 0 && azar() < 0.8 * min * pol) {
     em.detenidos++; em.crimen = Math.max(0, em.crimen - 3);
     const multa = Math.round(8 * pol); e.rec.oro += multa;
@@ -97,7 +153,7 @@ export function tick(em: Emergencias, e: E.Economia, animo: number, aguaOk: bool
   const rs = riesgoSalud(e, aguaOk);
   em.enfermos = Math.max(0, Math.min(1, em.enfermos + Math.sign(rs - em.enfermos) * Math.min(Math.abs(rs - em.enfermos), 0.03 * min)));
   if (e.poblacion > 25 && azar() < 0.015 * min) { em.enfermos = Math.min(1, em.enfermos + 0.2); av.push('🤒 ¡Brote de peste! Un hospital ayuda a curar a los enfermos.'); }
-  const cura = 0.06 * potencia(e, 'hospital') * min;
+  const cura = 0.06 * coberturaMedia(e, 'hospital') * min; // v0.99.79: según lo cerca que estén los hospitales
   if (cura > 0) em.enfermos = Math.max(0, em.enfermos - cura);
   if (em.enfermos > 0.35 && azar() < 0.2 * min && e.poblacion > 2) { e.poblacion -= 1; av.push('☠ La enfermedad se cobra una vida.'); }
   return av;

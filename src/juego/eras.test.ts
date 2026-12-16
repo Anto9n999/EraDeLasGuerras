@@ -4,10 +4,19 @@ import * as C from './combate';
 import * as B from './bestias';
 
 const ciudad = (nivel = 15): E.Ciudad => ({ nombre: 'X', x: 0, y: 0, radio: 23, nivel });
-const rica = () => { const e = E.nuevaEconomia(); Object.assign(e.rec, { comida: 1e5, madera: 1e5, piedra: 1e5, hierro: 1e5, oro: 1e5 }); return e; };
+const rica = () => { const e = E.nuevaEconomia(); Object.assign(e.rec, { comida: 1e5, madera: 1e5, piedra: 1e5, hierro: 1e5, acero: 1e5, oro: 1e5 }); return e; };
 const poner = (e: E.Economia, t: E.TipoEd, nivel = 1) => e.edificios.push({ id: e.sigId++, tipo: t, x: 0, y: 0, nivel, obra: 0, obraTotal: 1, factor: 1 });
 
 describe('eras', () => {
+  it('v0.99.44: para la Era del Éter hace falta una Llama de llamas en el establo', () => {
+    const e = rica(); for (const t of ['biblioteca', 'herreria', 'forja', 'fabrica'] as E.TipoEd[]) poner(e, t);
+    e.era = 4; e.llamaLlamas = false;
+    expect(E.motivoNoEra(e, ciudad())).toMatch(/Llama de llamas/);
+    e.llamaLlamas = true;
+    expect(E.motivoNoEra(e, ciudad())).toBeNull();
+    e.era = 3; e.llamaLlamas = false;
+    expect(E.motivoNoEra(e, ciudad()) ?? '').not.toMatch(/Llama/);
+  });
   it('se empieza en la era 1 y hace falta biblioteca para avanzar', () => {
     const e = rica();
     expect(E.eraDe(e)).toBe(1);

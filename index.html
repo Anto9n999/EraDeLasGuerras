@@ -30,8 +30,10 @@
   <div id="barra-sup">
     <div id="recursos" hidden></div>
     <div id="horda" hidden></div>
+    <div id="evento-global" hidden></div>
   </div>
   <div id="col-izq">
+    <div id="balance" hidden></div>
     <div id="guia" hidden></div>
     <div id="ejercito" hidden></div>
   </div>
@@ -50,6 +52,7 @@
     <div id="red" data-test="red"><i></i>Sin conexión</div>
     <button id="b-info" class="redondo" title="Objetivo y ejército">🎯</button>
     <button id="b-pantalla" class="redondo" title="Pantalla completa">⛶</button>
+    <button id="b-diario" class="redondo" data-test="diario" title="Encargos del día" hidden>📋</button>
     <button id="b-libro" class="redondo" data-test="libro" title="Libro del mundo (L)">📖</button>
     <button id="b-ayuda" class="redondo" data-test="ayuda" title="Controles (H)">?</button>
     <button id="b-opciones" class="redondo" data-test="opciones-juego" title="Opciones (O)">⚙</button>
@@ -61,11 +64,14 @@
     <button id="b-construir" class="acc" data-test="construir" hidden><img alt="" /><span>Construir</span><kbd>B</kbd></button>
     <button id="b-caminos" class="acc" data-test="caminos" hidden><img alt="" /><span>Caminos</span><kbd>K</kbd></button>
     <button id="b-orden" class="acc" data-test="orden" hidden><img alt="" /><span>Tropas: te siguen</span><kbd>G</kbd></button>
+    <button id="b-tactico" class="acc" data-test="tactico" hidden title="Modo táctico: selecciona tropas (clic o recuadro) y haz clic donde ir o en un enemigo para atacarlo"><img alt="" /><span>Táctico</span><kbd>Z</kbd></button>
+    <button id="b-mando" class="acc" data-test="mando" hidden title="Cadena de mando: nombra oficiales, forma compañías, elige formación y mándalas a un punto del mapa"><img alt="" /><span>Mando</span></button>
     <button id="b-rey" class="acc" data-test="ir-rey"><img alt="" /><span>Ir al Rey</span><kbd>C</kbd></button>
     <button id="b-ciudadania" class="acc" data-test="ciudadania"><img alt="" /><span>Ciudadanos</span><kbd>N</kbd></button>
     <button id="b-mochila" class="acc" data-test="mochila"><img alt="" /><span>Mochila</span><kbd>U</kbd></button>
     <button id="b-imperios" class="acc" data-test="imperios"><img alt="" /><span>Imperios</span><kbd>I</kbd></button>
     <button id="b-corona" class="acc" data-test="mi-rey"><img alt="" /><span>Mi Rey</span><kbd>Y</kbd></button>
+    <button id="b-arbol" class="acc" data-test="arboles" title="Árbol de tecnologías y habilidades del Rey (Mayús+Y)"><img alt="" /><span>Árboles</span><kbd>⇧Y</kbd></button>
     <button id="b-reinos" class="acc" data-test="reinos"><img alt="" /><span>Reinos</span><kbd>R</kbd></button>
     <button id="b-vista" class="acc" data-test="vista"><img alt="" /><span>Cámara libre</span><kbd>V</kbd></button>
   </nav>
@@ -83,6 +89,27 @@
   <!-- Modo VISTA LIBRE (ciudad y defensa): próxima oleada, atacante y defensa -->
   <div id="defensa-hud"></div>
   <!-- Al elegir sitio para el castillo: ✖ cancelar / ✔ confirmar -->
+  <!-- v0.68: herramienta de caminos y muros -->
+  <div id="barra-trazo" hidden>
+    <button class="bt" data-trazo="camino">🛤 Camino</button>
+    <button class="bt" data-trazo="calzada">🛣 Calzada</button>
+    <button class="bt" data-trazo="parada">🚏 Parada</button>
+    <button class="bt" data-trazo="distrito">🗺 Distritos</button>
+    <button class="bt" data-trazo="rampa">⛰ Rampa</button>
+    <button class="bt" data-trazo="muelle">⚓ Muelle</button>
+    <button class="bt" data-trazo="muro">🧱 Muro</button>
+    <button class="bt" data-trazo="puerta">🚪 Puerta</button>
+    <button class="bt" data-trazo="torreon">🏰 Torreón</button>
+    <span id="bt-texto"></span>
+    <button id="bt-salir" class="bt" title="Salir (Esc)">✖</button>
+    <span id="bt-plan" hidden><span id="bt-plan-txt"></span> <button id="bt-ok" class="bt ok">✔ Construir</button> <button id="bt-no" class="bt" title="Borrar el trazado (Esc)">✖ Borrar</button></span>
+  </div>
+  <div id="colocar-ed" hidden>
+    <button id="ce-no" class="cc-boton no" title="Cancelar">✖</button>
+    <div id="ce-texto"></div>
+    <button id="ce-menu" class="cc-boton buscar" title="Volver al menú de construir">☰</button>
+    <button id="ce-ok" class="cc-boton ok" title="Construir aquí" disabled>✔</button>
+  </div>
   <div id="colocar-castillo" hidden>
     <button id="cc-no" class="cc-boton no" title="Cancelar (Esc)">✖</button>
     <div id="cc-texto"></div>
@@ -155,6 +182,20 @@
       <div class="fila"><button id="b-cerrar-rey" class="primario">Cerrar · Y</button></div>
     </div>
   </div>
+  <div id="dlg-arbol" class="dlg" hidden>
+    <div class="caja reinos arbol">
+      <h2>🌳 Árboles del reino</h2>
+      <div id="arbol-cuerpo"></div>
+      <div class="fila"><button id="b-cerrar-arbol" class="primario">Cerrar · Esc</button></div>
+    </div>
+  </div>
+  <div id="dlg-informes" class="dlg" hidden>
+    <div class="caja reinos">
+      <h2>📜 Informes de batalla</h2>
+      <div id="informes-cuerpo"></div>
+      <div class="fila"><button id="b-cerrar-informes" class="primario">Cerrar · Esc</button></div>
+    </div>
+  </div>
   <div id="cartel" hidden></div>
   <div id="dlg-ciudadania" class="dlg" hidden>
     <div class="caja reinos">
@@ -174,6 +215,27 @@
       <h2>Mochila del Rey</h2>
       <div id="mochila-cuerpo"></div>
       <div class="fila"><button id="b-cerrar-mochila" class="primario">Cerrar · U</button></div>
+    </div>
+  </div>
+  <div id="dlg-mando" class="dlg" hidden>
+    <div class="caja reinos mando-caja">
+      <h2>Cadena de mando</h2>
+      <div id="mando-cuerpo"></div>
+      <div class="fila"><button id="b-cerrar-mando" class="primario">Cerrar</button></div>
+    </div>
+  </div>
+  <div id="dlg-fin" class="dlg" hidden>
+    <div class="caja reinos fin-partida">
+      <h2>👑 Has perdido el trono</h2>
+      <div id="fin-cuerpo"></div>
+      <div class="fila"><button id="b-fin-nueva" class="primario grande">⚔ Empezar un nuevo reino</button></div>
+    </div>
+  </div>
+  <div id="dlg-diario" class="dlg" hidden>
+    <div class="caja reinos">
+      <h2>📋 Encargos del día</h2>
+      <div id="diario-cuerpo"></div>
+      <div class="fila"><button id="b-cerrar-diario" class="primario">Cerrar</button></div>
     </div>
   </div>
   <div id="dlg-imperios" class="dlg" hidden>
@@ -220,9 +282,12 @@
         <div><kbd>B</kbd><span>Menú de construir · <kbd>1</kbd>-<kbd>0</kbd> elige edificio</span></div>
         <div><kbd>Clic</kbd><span>Ver un edificio (mejorar, entrenar, mercado…)</span></div>
         <div><kbd>K</kbd><span>Caminos: pintar con clic y arrastrar. Los edificios conectados al castillo rinden +25 %; si un camino se atasca (rojo), haz otro alternativo</span></div>
-        <div><kbd>G</kbd><span>El ejército sigue al Rey / defiende la ciudad</span></div>
+        <div><kbd>G</kbd><span>El ejército sigue al Rey / defiende la ciudad (y anula las órdenes tácticas)</span></div>
+        <div><kbd>P</kbd><span>Informes de batalla: lo que pasó en tus últimas peleas (vencidos, caídos, ascensos y moral)</span></div>
+        <div><kbd>Z</kbd><span>Modo táctico: elige tropas (clic o recuadro) y haz clic donde ir o en un enemigo</span></div>
         <div><kbd>Clic izq.</kbd> / <kbd>Espacio</kbd><span>Modo Rey: ESPADA hacia el ratón (mantén pulsado para seguir golpeando)</span></div>
         <div><kbd>Clic dcho.</kbd> / <kbd>X</kbd><span>Modo Rey: HACHA para talar el árbol (3 hachazos = madera)</span></div>
+        <div><kbd>Mayús</kbd>+<kbd>V</kbd><span>Modo Rey en tercera persona: la cámara se inclina detrás del Rey (otra vez para volver a la vista cenital)</span></div>
         <div><kbd>V</kbd><span>Cambiar entre modo Rey (cámara pegada al Rey) y vista aérea (cámara libre). Es la única forma de cambiar de vista</span></div>
         <div><kbd>E</kbd><span>Capturar bestia agotada · coger huevo del nido · asediar la fortaleza de un paso ajeno</span></div>
         <div><kbd>⛵</kbd><span>Con un Puerto, camina hacia el agua para embarcar (tus tropas suben contigo) y hacia tierra para desembarcar · E en un apeadero: volver en tren · Caminos (K) sobre agua o acantilado: puente o túnel (era Industrial) · E junto a un santuario de éter (con voladores): recoger cristales</span></div>
@@ -256,6 +321,8 @@
       <label class="deslizador">Efectos <input id="op-efectos" type="range" min="0" max="100" step="1" data-test="vol-efectos" /></label>
       <label class="casilla"><input id="op-guia" type="checkbox" /> Mostrar la guía de primeros pasos</label>
       <label class="casilla"><input id="op-clima" type="checkbox" /> Lluvia, nieve y noche (desactívalo si el juego va lento)</label>
+      <label class="casilla"><input id="op-tercera" type="checkbox" /> Modo Rey en tercera persona (cámara inclinada detrás del Rey · Mayús+V)</label>
+      <details class="op-visuales"><summary>✨ Efectos visuales</summary><div id="op-visuales"></div></details>
       <button id="b-repetir-tut">🎓 Repetir el tutorial</button>
       <div id="op-cuenta" class="op-cuenta" data-test="op-cuenta"></div>
       <div id="op-admin-codigo" class="op-cuenta"><span>Código de administrador (solo para el creador del juego)</span><input id="codigo-admin" type="password" maxlength="40" autocomplete="off" data-test="codigo-admin" /><button id="b-admin" class="mini" data-test="b-admin">Activar</button></div>

@@ -97,7 +97,7 @@ for (const l of RAW) {
 export const Suelo = 0, Pared = 1, Mena = 2, Lava = 3, Agua = 4, Gas = 5, Salida = 6, Cristal = 7, Seta = 8, Trampa = 9;
 export const NOMBRE_CASILLA: Record<number, string> = { 0: 'suelo', 1: 'roca', 2: 'veta', 3: 'lava', 4: 'agua', 5: 'gas', 6: 'salida', 7: 'cristal luminoso', 8: 'hongo comestible', 9: 'trampa de piedras' };
 export interface Casilla { t: number; mineral?: string }
-export interface Bicho { id: number; tipo: string; x: number; y: number; vida: number; recarga: number; estado: 'dormido' | 'activo' }
+export interface Bicho { id: number; tipo: string; x: number; y: number; vida: number; recarga: number; estado: 'dormido' | 'activo'; /** v0.99.24: vida máxima si no es la normal (mazmorras) */ max?: number }
 export interface MapaCueva { clave: string; prof: number; w: number; h: number; t: Uint8Array; mena: Record<number, string>; ini: { x: number; y: number }; bichos: Bicho[]; tesoros: number[]; superficie?: boolean }
 
 function rng(sem: number) { let a = sem >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -154,7 +154,7 @@ function generarUno(cu: Cueva, semilla: number): MapaCueva {
   for (let k = 0; k < cnt && suelos.length; k++) { const c = suelos[Math.floor(r() * suelos.length)]; if (t[c] !== Suelo) continue; const tp = elige(r, cs, cs.map((q) => q.peso)); const x = c % w, y = (c / w) | 0; if (Math.hypot(x - ini.x, y - ini.y) < 10) continue; bichos.push({ id: k, tipo: tp.id, x: x + 0.5, y: y + 0.5, vida: tp.vida * (1 + cu.prof * 0.1), recarga: 0, estado: tp.conducta === 'embosca' || tp.conducta === 'guardian' ? 'dormido' : 'activo' }); }
   return { clave: cu.clave, prof: cu.prof, w, h, t, mena, ini: { x: ini.x + 0.5, y: ini.y + 0.5 }, bichos, tesoros };
 }
-export const solido = (m: MapaCueva, x: number, y: number) => { const i = Math.floor(y) * m.w + Math.floor(x); if (x < 0 || y < 0 || x >= m.w || y >= m.h) return true; const t = m.t[i]; return t === Pared || t === Mena; };
+export const solido = (m: MapaCueva, x: number, y: number) => { const i = Math.floor(y) * m.w + Math.floor(x); if (x < 0 || y < 0 || x >= m.w || y >= m.h) return true; const t = m.t[i]; return t === Pared || t === Mena || t === 12 || t === 14; /* 12 puerta y 14 antorcha de mazmorra */ };
 
 // ---------------- choque mina-cueva ----------------
 /** Probabilidad por minuto de que una mina se abra a una cueva. Las mejoras (0-3) la reducen. */

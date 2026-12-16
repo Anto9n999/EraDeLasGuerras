@@ -5,6 +5,7 @@ import type { IdPieza } from './desbloqueos';
 export interface CtxTut {
   movido: number; eligiendo: boolean; ciudad: boolean; menuConstruir: boolean; dlgFundar: boolean; colocando: string | null;
   tiene: Record<string, boolean>; panelAbierto: boolean; asignados: boolean; dialogos: Record<string, boolean>; caminos: boolean; modoAerea: boolean;
+  /** v0.99.7: hay al menos una calle unida al castillo */ calle: boolean;
   piezas: Record<string, 1>; movil: boolean;
 }
 export interface PasoTut { id: string; titulo: string; texto: (movil: boolean) => string; foco?: (c: CtxTut) => string | null; manual?: boolean; hecho: (c: CtxTut) => boolean }
@@ -19,12 +20,13 @@ export const NUCLEO: PasoTut[] = [
   { id: 'elegir', titulo: 'Elige dónde vivir', texto: () => 'Toca «Elegir sitio». Busca un llano con bosque, piedra y agua cerca: tu castillo no se podrá mover después.', foco: () => '#b-elegir', hecho: (c) => c.eligiendo || c.ciudad },
   { id: 'fundar', titulo: 'Coloca tu castillo', texto: (m) => t(m, 'Toca el mapa: verás una vista previa. ✔ verde = vale, ✖ rojo = no vale. Toca otro sitio para moverlo y pulsa el ✔ verde para confirmar. Después pon un nombre.', 'Mueve el ratón y haz clic: verás una vista previa. ✔ verde = vale, ✖ rojo = no vale. Haz clic en otro sitio para moverlo y pulsa el ✔ (o Enter) para confirmar. Después pon un nombre.'), foco: (c) => (c.dlgFundar ? '#b-confirmar' : '#colocar-castillo'), hecho: (c) => c.ciudad },
   { id: 'recursos', titulo: 'Tus recursos', texto: () => 'Aquí arriba ves lo que tienes: madera, piedra, comida, oro… y cuánto ganas por minuto. ¡Verde es bueno, rojo es que pierdes!', foco: () => '#recursos', manual: true, hecho: () => false },
+  { id: 'calle', titulo: 'Haz una calle', texto: (m) => t(m, 'Todo edificio tiene que tocar una calle que llegue al castillo. Toca «Caminos» y arrastra el dedo desde la puerta del castillo (abajo): verás la línea en verde. Luego toca ✔ Construir.', 'Todo edificio tiene que tocar una calle que llegue al castillo. Pulsa «Caminos» y arrastra desde la puerta del castillo (abajo): verás la línea en verde. Luego pulsa ✔ Construir (o Enter).'), foco: (c) => (c.caminos ? '#bt-plan' : '#b-caminos'), hecho: (c) => c.calle || c.tiene.casa },
   { id: 'construir', titulo: 'Abre el menú de construir', texto: () => 'Toca «Construir»: ahí están todos los edificios que puedes levantar.', foco: () => '#b-construir', hecho: (c) => c.menuConstruir || c.tiene.casa },
   { id: 'casa', titulo: 'Elige la Casa', texto: () => 'Las casas dan hogar a tus ciudadanos y pagan impuestos. Toca la Casa.', foco: edif('casa'), hecho: (c) => c.colocando === 'casa' || c.tiene.casa },
-  { id: 'colocar', titulo: 'Colócala', texto: (m) => t(m, 'Toca un sitio libre dentro del círculo dorado (tu territorio) para construirla.', 'Haz clic en un sitio libre dentro del círculo dorado (tu territorio) para construirla.'), hecho: (c) => c.tiene.casa },
+  { id: 'colocar', titulo: 'Colócala', texto: (m) => t(m, 'Toca un sitio libre pegado a tu calle, dentro del círculo dorado (tu territorio).', 'Haz clic en un sitio libre pegado a tu calle, dentro del círculo dorado (tu territorio).'), hecho: (c) => c.tiene.casa },
   { id: 'panel', titulo: 'Mira un edificio', texto: (m) => t(m, 'Toca tu castillo o tu casa: se abre su panel con datos, mejoras y trabajadores.', 'Haz clic en tu castillo o tu casa: se abre su panel con datos, mejoras y trabajadores.'), hecho: (c) => c.panelAbierto },
   { id: 'granja', titulo: 'Da de comer a tu gente', texto: () => 'Construye una Granja en pradera o sabana (el % verde del edificio es su rendimiento). Menú Construir → Granja.', foco: edif('granja'), hecho: (c) => c.tiene.granja },
-  { id: 'trabajadores', titulo: 'Asigna trabajadores', texto: (m) => t(m, 'Los edificios no producen sin trabajadores. Toca la granja y usa «+», o en el castillo «Repartir solos».', 'Los edificios no producen sin trabajadores. Haz clic en la granja y usa «+», o en el castillo «Repartir solos».'), foco: (c) => (c.panelAbierto ? '#panel-ed' : null), hecho: (c) => c.asignados },
+  { id: 'trabajadores', titulo: 'Tus trabajadores', texto: (m) => t(m, 'Los vecinos parados buscan trabajo solos (👷 +1), primero donde más falta. Toca la granja: con «+» y «−» decides tú cuántos trabajan ahí.', 'Los vecinos parados buscan trabajo solos (👷 +1), primero donde más falta. Haz clic en la granja: con «+» y «−» decides tú cuántos trabajan ahí.'), foco: (c) => (c.panelAbierto ? '#panel-ed' : null), hecho: (c) => c.asignados },
   { id: 'aserradero', titulo: 'Consigue madera', texto: () => 'La madera se gasta rápido. Construye un Aserradero junto a un bosque.', foco: edif('aserradero'), hecho: (c) => c.tiene.aserradero },
   { id: 'fin', titulo: '¡Ya sabes lo básico!', texto: () => 'Irán apareciendo más menús (con la etiqueta NUEVO) y te los explicaré uno a uno. Sigue el objetivo 🎯 para saber qué hacer después.', manual: true, hecho: () => false },
 ];
@@ -32,7 +34,7 @@ export const NUCLEO: PasoTut[] = [
 /** Introducciones a cada menú, cuando se desbloquea (después del núcleo). */
 export const INTROS: Partial<Record<IdPieza, PasoTut>> = {
   vista: { id: 'vista', titulo: 'Cámara libre', texto: () => 'Mira tu ciudad desde arriba para construir y organizar la defensa. Tócalo para probar (vuelve a tocarlo para regresar al Rey).', foco: () => '#b-vista', hecho: (c) => c.modoAerea },
-  caminos: { id: 'caminos', titulo: 'Caminos', texto: () => 'Los edificios unidos por caminos al castillo rinden más. Tócalo y arrastra para pintar uno.', foco: () => '#b-caminos', hecho: (c) => c.caminos },
+  caminos: { id: 'caminos', titulo: 'Caminos', texto: () => 'Todo edificio tiene que tocar una calle que llegue al castillo. Tócalo, arrastra para trazar una línea y confirma con ✔.', foco: () => '#b-caminos', hecho: (c) => c.caminos },
   mochila: { id: 'mochila', titulo: 'Tu Mochila', texto: () => 'Aquí guardas plantas, pociones, minerales y picos. Ábrela para echar un vistazo.', foco: () => '#b-mochila', hecho: (c) => !!c.dialogos.mochila },
   ciudadanos: { id: 'ciudadanos', titulo: 'Tus ciudadanos', texto: () => 'Su ánimo, horarios y religión. Si están descontentos habrá revueltas: ábrelo y míralo.', foco: () => '#b-ciudadania', hecho: (c) => !!c.dialogos.ciudadanos },
   rey: { id: 'rey', titulo: 'Tu Rey', texto: () => 'Nivel, equipo, héroes y linaje de tu Rey. Ábrelo para equiparle.', foco: () => '#b-corona', hecho: (c) => !!c.dialogos.rey },

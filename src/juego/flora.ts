@@ -59,6 +59,9 @@ export const ITEMS = {
   colmillo: I('Colmillo', '🦷', 'ingrediente', 'Fuerza: pociones de ataque.'),
   cuerno: I('Cuerno', '🦌', 'ingrediente', 'Polvo de cuerno: vida mayor.'),
   escama: I('Escama', '🐉', 'ingrediente', 'Dura: piel de piedra.'),
+  // v0.52: trofeos de las bestias grandes
+  ambar: I('Ámbar', '🟠', 'ingrediente', 'Resina fósil con brillo de miel. Lo sueltan a veces dragones y bestias míticas: amuletos.'),
+  fosil: I('Fósil', '🦴', 'ingrediente', 'Hueso petrificado de dinosaurio antiguo: corazas muy duras.'),
   perla: I('Perla', '⚪', 'ingrediente', 'Rara: pociones mayores.'),
   grasa: I('Grasa', '🧈', 'ingrediente', 'Para guisos y abono.'),
   // ---- platos ----
@@ -78,6 +81,9 @@ export const ITEMS = {
   pocion_piedra: I('Piel de piedra', '🛡', 'pocion', 'Recibes un 40 % menos de daño 90 s.'),
   pocion_calma: I('Poción de calma', '🪷', 'pocion', 'Cura un 40 % y regenera 30 s.'),
   pocion_cazador: I('Poción de cazador', '🎯', 'pocion', 'Caza a más distancia y con doble botín 5 min.'),
+  // v0.52: con trofeos de bestias
+  elixir_ambar: I('Elixir de ámbar', '🟠', 'pocion', 'Corres más y te curas solo durante 3 min.'),
+  polvo_fosil: I('Polvo de fósil', '🦴', 'pocion', 'Piel de piedra durante 4 min (recibes menos daño).'),
   pocion_setas: I('Elixir de setas', '🍶', 'pocion', '+35 % de ataque y celeridad 60 s. Sabe fatal.'),
   // ---- mejoras de comida para la ciudad ----
   abono: I('Abono', '💩', 'mejora', '+30 % de comida en la ciudad durante 10 min.'),
@@ -118,6 +124,8 @@ export const USO: Partial<Record<IdItem, { cura?: number; efectos?: Partial<Reco
   pocion_piedra: { efectos: { piedra: 90 } },
   pocion_calma: { cura: 0.4, efectos: { regeneracion: 30 } },
   pocion_cazador: { efectos: { cazador: 300 } },
+  elixir_ambar: { efectos: { celeridad: 180, regeneracion: 180 } },
+  polvo_fosil: { efectos: { piedra: 240 } },
   abono: { efectos: { abono: 600 } },
   conserva: { efectos: { conserva: 1800 } },
 };
@@ -125,11 +133,11 @@ export const MULT = { celeridad: 1.4, fuerza: 1.35, piedra: 0.6, regeneracionPor
 /** Multiplicador de producción de comida de la ciudad según los efectos activos (el mayor, sin sumarlos). */
 export const bonoComida = (e: Efectos, ahora: number) => Math.max(activo(e, 'abono', ahora) ? MULT.abono : 1, activo(e, 'banquete', ahora) ? MULT.banquete : 1, activo(e, 'conserva', ahora) ? MULT.conserva : 1);
 /** Usa un objeto: devuelve lo que cura (fracción) y aplica efectos. null si no se puede usar. */
-export function usar(m: Mochila, e: Efectos, id: IdItem, ahora: number): { cura: number } | null {
+export function usar(m: Mochila, e: Efectos, id: IdItem, ahora: number, duracion = 1): { cura: number } | null {
   const u = USO[id];
   if (!u || cuantos(m, id) < 1) return null;
   quitar(m, id);
-  for (const [k, seg] of Object.entries(u.efectos ?? {}) as [IdEfecto, number][]) e[k] = Math.max(e[k] ?? 0, ahora) + seg * 1000;
+  for (const [k, seg] of Object.entries(u.efectos ?? {}) as [IdEfecto, number][]) e[k] = Math.max(e[k] ?? 0, ahora) + seg * 1000 * duracion;
   return { cura: u.cura ?? 0 };
 }
 
@@ -153,6 +161,8 @@ export const RECETAS: Receta[] = [
   R('pocion_piedra', { lavanda: 1, cardo: 1, cuero: 1, lana: 1, flor_hielo: 1 }, 30),
   R('pocion_calma', { loto: 2, lavanda: 1, miel: 1 }, 20),
   R('pocion_cazador', { orquidea: 1, plumas: 2, naranja: 1, perla: 1 }, 50),
+  R('elixir_ambar', { ambar: 1, miel: 1, flor_sol: 1 }, 30),
+  R('polvo_fosil', { fosil: 1, lavanda: 1 }, 30),
   R('abono', { calabaza: 1, trigo: 1, grasa: 1 }, 0, 'granja'),
   R('conserva', { manzana: 2, miel: 1, aceituna: 1 }, 10, 'granja'),
 ];

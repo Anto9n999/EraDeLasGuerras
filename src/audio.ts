@@ -15,11 +15,19 @@ const ARCHIVOS: Record<Efecto, string[]> = {
 };
 /** Volumen propio de cada efecto (algunos vienen muy fuertes). */
 const GANANCIA: Partial<Record<Efecto, number>> = { clic: 0.5, interruptor: 0.5, golpe: 0.45, horda: 0.8, 'menu-abrir': 0.7, 'menu-cerrar': 0.7 };
+/** v0.99.43: música de la ciudad por era (1-5): la primera pista es la propia de esa era. */
+export const CIUDAD_ERA: string[][] = [
+  ['mercado.mp3', 'old-tower-inn.mp3', 'minstrel-dance.mp3'],
+  ['festin.mp3', 'mercado.mp3', 'old-tower-inn.mp3'],
+  ['vapor.mp3', 'festin.mp3', 'mercado.mp3'],
+  ['vapor.mp3', 'festin.mp3', 'minstrel-dance.mp3'],
+  ['eter.mp3', 'vapor.mp3', 'festin.mp3'],
+];
 const MUSICA = { calma: ['old-tower-inn.mp3', 'bards-tale.mp3', 'minstrel-dance.mp3'], batalla: ['batalla.mp3'] };
 /** v0.28: música según dónde está el Rey (todas CC0 de RandomMind). */
 export type Contexto = 'ciudad' | 'campo' | 'cosecha' | 'mar';
 const LISTAS: Record<Contexto, string[]> = {
-  ciudad: ['mercado.mp3', 'old-tower-inn.mp3', 'minstrel-dance.mp3'],
+  ciudad: ['mercado.mp3', 'old-tower-inn.mp3', 'minstrel-dance.mp3'], // (la de ciudad cambia con la era: CIUDAD_ERA)
   campo: ['exploracion.mp3', 'bards-tale.mp3'],
   cosecha: ['cosecha.mp3', 'minstrel-dance.mp3'],
   mar: ['mar.mp3', 'exploracion.mp3'],
@@ -171,6 +179,7 @@ const musica = new (class {
   el: HTMLAudioElement | null = null;
   modo: 'calma' | 'batalla' = 'calma';
   ctx: Contexto = 'ciudad';
+  era = 1;
   pista = Math.floor(Math.random() * MUSICA.calma.length);
   fundido = 1; // 0..1 del elemento actual
   saliendo: HTMLAudioElement | null = null;
@@ -183,7 +192,7 @@ const musica = new (class {
   }
   tocar() {
     if (!this.activa || opciones.musica <= 0) return;
-    const lista = this.modo === 'batalla' ? MUSICA.batalla : LISTAS[this.ctx];
+    const lista = this.modo === 'batalla' ? MUSICA.batalla : this.ctx === 'ciudad' ? CIUDAD_ERA[this.era - 1] : LISTAS[this.ctx];
     const nombre = lista[this.pista % lista.length];
     if (this.el) { this.saliendo?.pause(); this.saliendo = this.el; }
     const el = new Audio(`${BASE}musica/${nombre}`);
@@ -201,6 +210,12 @@ const musica = new (class {
     const antes = this.ctx;
     this.ctx = c;
     if (this.modo === 'calma' && this.activa && (c === 'mar' || antes === 'mar' || c === 'ciudad' || antes === 'ciudad')) { this.pista = 0; this.tocar(); }
+  }
+  ponerEra(e: number) {
+    const n = Math.max(1, Math.min(5, Math.round(e)));
+    if (n === this.era) return;
+    this.era = n;
+    if (this.activa && this.modo === 'calma' && this.ctx === 'ciudad') { this.pista = 0; this.tocar(); }
   }
   cambiarModo(m: 'calma' | 'batalla') {
     if (m === this.modo) return;
@@ -229,3 +244,138 @@ export const pasoAudio = (dt: number) => musica.paso(dt);
 export const audioActivo = () => !!ac;
 /** v0.28: dónde está el Rey (cambia la música de calma). */
 export function contextoMusica(c: Contexto) { musica.contexto(c); }
+/** v0.99.43: la música de la ciudad cambia con la era. */
+export function eraMusica(e: number) { musica.ponerEra(e); }
+
+// ---------------- v0.94 «Jugo»: tintineos sintetizados (sin archivos) para recompensas ----------------
+export type Tintineo = 'recoger' | 'moneda' | 'subir' | 'racha' | 'cofre' | 'mision' | 'critico';
+const NOTAS: Record<Tintineo, { f: number[]; sep: number; dur: number; tipo: OscillatorType; vol: number }> = {
+  recoger: { f: [880, 1320], sep: 0.05, dur: 0.09, tipo: 'square', vol: 0.12 },
+  moneda: { f: [1568, 2093], sep: 0.06, dur: 0.12, tipo: 'square', vol: 0.1 },
+  subir: { f: [523, 659, 784, 1047, 1319], sep: 0.08, dur: 0.22, tipo: 'triangle', vol: 0.28 },
+  racha: { f: [660, 990], sep: 0.04, dur: 0.08, tipo: 'sawtooth', vol: 0.08 },
+  cofre: { f: [392, 523, 659, 784, 1047, 1568], sep: 0.07, dur: 0.3, tipo: 'triangle', vol: 0.3 },
+  mision: { f: [784, 988, 1175, 1568], sep: 0.09, dur: 0.25, tipo: 'square', vol: 0.12 },
+  critico: { f: [220, 110], sep: 0.03, dur: 0.12, tipo: 'sawtooth', vol: 0.18 },
+};
+const ultimoTin = new Map<Tintineo, number>();
+/** Arpegio corto. `tono` sube la afinación (rachas que suben de nota en nota). */
+export function tintineo(t: Tintineo, tono = 1, minMs = 50) {
+  if (!ac || !salida || opciones.efectos <= 0) return;
+  const ahora = performance.now();
+  if (ahora - (ultimoTin.get(t) ?? 0) < minMs) return;
+  ultimoTin.set(t, ahora);
+  const d = NOTAS[t];
+  d.f.forEach((f, i) => {
+    const t0 = ac!.currentTime + i * d.sep, o = ac!.createOscillator(), g = ac!.createGain();
+    o.type = d.tipo; o.frequency.value = f * tono;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(d.vol, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + d.dur);
+    o.connect(g).connect(salida!); o.start(t0); o.stop(t0 + d.dur + 0.02);
+  });
+}
+
+// ---------------- v0.99.65: sonido propio de cada arma del Rey (sintetizado, sin archivos) ----------------
+export type SonidoArma = 'silbido' | 'tajo' | 'pesado' | 'disparo' | 'cuerda' | 'fuego' | 'rayo' | 'cadena' | 'chasquido' | 'perforar';
+let bufArma: AudioBuffer | null = null;
+function ruido(t0: number, dur: number, vol: number, filtro: BiquadFilterType, f0: number, f1: number) {
+  if (!ac || !salida) return;
+  if (!bufArma) { bufArma = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = bufArma.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = bufArma; f.type = filtro; f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t0 + dur); f.Q.value = 1.2;
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  s.connect(f).connect(g).connect(salida); s.start(t0); s.stop(t0 + dur + 0.02);
+}
+function tono(t0: number, dur: number, vol: number, tipo: OscillatorType, f0: number, f1: number) {
+  if (!ac || !salida) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = tipo; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(salida); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+let ultimaArma = 0;
+/** Golpe del arma: silbido fino (florete, guadaña), tajo, golpe pesado (mazas), disparo, cuerda (arcos), fuego, rayo… */
+export function arma(s: SonidoArma, acierta: boolean, critico = false) {
+  if (!ac || !salida || opciones.efectos <= 0) return;
+  const ahora = performance.now();
+  if (ahora - ultimaArma < 40) return;
+  ultimaArma = ahora;
+  const t = ac.currentTime, v = 0.5 * opciones.efectos;
+  switch (s) {
+    case 'silbido': ruido(t, 0.16, v * 0.5, 'bandpass', 5200, 1800); break;
+    case 'tajo': ruido(t, 0.12, v * 0.6, 'bandpass', 2600, 900); break;
+    case 'pesado': ruido(t, 0.22, v * 0.7, 'lowpass', 900, 120); if (acierta) tono(t + 0.02, 0.2, v * 0.6, 'sine', 120, 45); break;
+    case 'disparo': ruido(t, 0.35, v * 0.9, 'lowpass', 3000, 200); tono(t, 0.12, v * 0.5, 'square', 180, 60); break;
+    case 'cuerda': tono(t, 0.18, v * 0.4, 'triangle', 220, 140); ruido(t + 0.02, 0.1, v * 0.25, 'highpass', 3000, 6000); break;
+    case 'fuego': ruido(t, 0.4, v * 0.6, 'bandpass', 700, 1600); break;
+    case 'rayo': tono(t, 0.16, v * 0.35, 'sawtooth', 1800, 300); ruido(t, 0.14, v * 0.4, 'highpass', 4000, 8000); break;
+    case 'cadena': for (let i = 0; i < 4; i++) tono(t + i * 0.035, 0.05, v * 0.25, 'square', 2400 + i * 300, 1800); ruido(t + 0.1, 0.18, v * 0.5, 'lowpass', 1200, 150); break;
+    case 'chasquido': ruido(t + 0.08, 0.05, v * 0.9, 'highpass', 2500, 7000); ruido(t, 0.1, v * 0.2, 'bandpass', 900, 2500); break;
+    case 'perforar': ruido(t, 0.1, v * 0.5, 'bandpass', 1800, 3600); break;
+  }
+  if (acierta && s !== 'pesado' && s !== 'disparo') tono(t + 0.03, 0.08, v * 0.3, 'square', 260, 120); // el impacto
+  if (critico) tono(t + 0.05, 0.18, v * 0.4, 'sawtooth', 880, 1760);
+}
+
+// ---------------- v0.99.77: sonido por FAMILIA de arma y TIMBRE de material (sonidosArmas.ts) ----------------
+/** Resonancia metálica: dos parciales inarmónicos que se apagan (el «cantar» del acero). */
+function campana(t0: number, f: number, dur: number, vol: number) {
+  tono(t0, dur, vol, 'sine', f, f * 0.995);
+  tono(t0, dur * 0.6, vol * 0.5, 'sine', f * 2.76, f * 2.74);
+  tono(t0, dur * 0.35, vol * 0.25, 'sine', f * 5.4, f * 5.38);
+}
+const ultimaFam = new Map<string, number>();
+/**
+ * Golpe de un arma de la familia `fam` con el timbre de su material. `vol` 0-1 (los enemigos lejanos suenan menos).
+ * Silbido del aire al blandirla + el sonido propio de la familia + el impacto (que resuena según el material) si acierta.
+ */
+export function armaFamilia(fam: import('./juego/sonidosArmas').FamiliaSonido, tim: import('./juego/sonidosArmas').Timbre, acierta: boolean, critico = false, vol = 1) {
+  if (!ac || !salida || opciones.efectos <= 0 || vol <= 0.02) return;
+  const ahora = performance.now();
+  if (ahora - (ultimaFam.get(fam) ?? 0) < 45) return;
+  ultimaFam.set(fam, ahora);
+  const t = ac.currentTime, v = 0.5 * opciones.efectos * vol, a = tim.agudo, cu = tim.cuerpo;
+  const zas = (dur: number, f0: number, f1: number, k = 0.5) => ruido(t, dur, v * k, 'bandpass', f0 * a, f1 * a);
+  let impacto = 0.03; // cuándo llega el golpe
+  switch (fam) {
+    case 'espada': zas(0.14, 2400, 800); break;
+    case 'mandoble': zas(0.26, 1500, 380, 0.65); impacto = 0.09; break;
+    case 'fina': zas(0.1, 6200, 2600, 0.45); break;
+    case 'curva': zas(0.18, 3600, 1200, 0.55); ruido(t + 0.06, 0.06, v * 0.25, 'highpass', 5000 * a, 9000); break;
+    case 'daga': zas(0.07, 4200, 2400, 0.4); impacto = 0.02; break;
+    case 'hacha': zas(0.2, 1200, 300, 0.6); impacto = 0.07; break;
+    case 'maza': zas(0.22, 800, 160, 0.6); impacto = 0.08; break;
+    case 'martillo': zas(0.3, 600, 100, 0.7); impacto = 0.12; break;
+    case 'vapor': ruido(t, 0.28, v * 0.5, 'highpass', 3000, 6000); tono(t, 0.12, v * 0.3, 'sawtooth', 90, 60); for (let i = 0; i < 3; i++) tono(t + i * 0.04, 0.04, v * 0.2, 'square', 1400 + i * 200, 900); impacto = 0.1; break;
+    case 'asta': zas(0.12, 2000, 3600, 0.45); impacto = 0.05; break;
+    case 'guadana': zas(0.32, 1800, 5200, 0.5); impacto = 0.12; break;
+    case 'cadena': for (let i = 0; i < 5; i++) tono(t + i * 0.03, 0.045, v * 0.22, 'square', (2200 + i * 260) * a, 1700 * a); impacto = 0.14; break;
+    case 'baston': zas(0.16, 1100, 500, 0.45); impacto = 0.05; break;
+    case 'arco': tono(t, 0.2, v * 0.45, 'triangle', 210 * a, 130 * a); ruido(t + 0.02, 0.14, v * 0.3, 'highpass', 3000, 7000); impacto = 0.16; break;
+    case 'ballesta': ruido(t, 0.04, v * 0.8, 'highpass', 2500, 6000); tono(t, 0.1, v * 0.4, 'square', 160, 90); ruido(t + 0.03, 0.1, v * 0.3, 'highpass', 4000, 8000); impacto = 0.12; break;
+    case 'polvora': ruido(t, 0.4, v * 0.95, 'lowpass', 3200, 180); tono(t, 0.14, v * 0.55, 'square', 170, 55); ruido(t + 0.12, 0.3, v * 0.2, 'lowpass', 900, 200); impacto = 0.18; break;
+    case 'canon': ruido(t, 0.6, v * 1.1, 'lowpass', 1800, 60); tono(t, 0.35, v * 0.8, 'sine', 90, 30); ruido(t, 0.5, v * 0.35, 'highpass', 2500, 5000); impacto = 0.25; break;
+    case 'arpon': ruido(t, 0.18, v * 0.5, 'highpass', 2500, 5500); for (let i = 0; i < 6; i++) tono(t + 0.05 + i * 0.025, 0.03, v * 0.15, 'square', 1800, 1400); impacto = 0.2; break;
+    case 'fuego': ruido(t, 0.5, v * 0.65, 'bandpass', 600, 1800); ruido(t, 0.4, v * 0.25, 'highpass', 5000, 3000); impacto = 0.1; break;
+    case 'tesla': tono(t, 0.18, v * 0.35, 'sawtooth', 2000 * a, 260); ruido(t, 0.16, v * 0.45, 'highpass', 4000, 9000); for (let i = 0; i < 3; i++) ruido(t + 0.03 + i * 0.04, 0.02, v * 0.5, 'highpass', 6000, 8000); break;
+    case 'vara': tono(t, 0.3, v * 0.3, 'sine', 520 * a, 1040 * a); tono(t, 0.3, v * 0.18, 'triangle', 780 * a, 1560 * a); ruido(t, 0.2, v * 0.15, 'bandpass', 3000, 6000); impacto = 0.14; break;
+    case 'arrojadiza': for (let i = 0; i < 3; i++) ruido(t + i * 0.06, 0.07, v * 0.3, 'bandpass', 1400 * a, 2400 * a); impacto = 0.2; break;
+    case 'abanico': for (let i = 0; i < 4; i++) ruido(t + i * 0.025, 0.06, v * 0.25, 'bandpass', 2800 * a, 1600 * a); break;
+  }
+  if (acierta) {
+    const ti = t + impacto, golpeGrave = 80 + (1 - cu) * 140;
+    ruido(ti, 0.08 + cu * 0.1, v * (0.35 + cu * 0.4), 'lowpass', 1800 - cu * 900, 120); // el choque
+    if (cu > 0.55 || fam === 'maza' || fam === 'martillo') tono(ti, 0.18, v * 0.5 * cu, 'sine', golpeGrave, 40);
+    if (tim.metal > 0.15 && fam !== 'fuego' && fam !== 'polvora' && fam !== 'canon') campana(ti, 620 * a * (fam === 'fina' || fam === 'daga' ? 1.6 : fam === 'martillo' || fam === 'maza' ? 0.6 : 1), 0.15 + tim.metal * 0.45, v * 0.22 * tim.metal);
+    if (tim.metal <= 0.15) ruido(ti, 0.06, v * 0.35, 'bandpass', 900 * a, 500 * a); // hueso, colmillo: seco
+  }
+  switch (tim.extra) {
+    case 'cristal': for (let i = 0; i < 3; i++) tono(t + impacto + i * 0.05, 0.12, v * 0.12, 'sine', [2093, 2637, 3136][i] * (a / 1.4), [2093, 2637, 3136][i] * (a / 1.4)); break;
+    case 'eter': tono(t, 0.35, v * 0.12, 'sine', 880, 1320); tono(t + 0.02, 0.35, v * 0.1, 'sine', 1110, 1660); break;
+    case 'brasa': for (let i = 0; i < 4; i++) ruido(t + impacto + i * 0.04 + Math.random() * 0.02, 0.02, v * 0.3, 'highpass', 5000, 7000); break;
+    case 'veneno': ruido(t + impacto, 0.2, v * 0.15, 'bandpass', 400, 900); break;
+    case 'hielo': tono(t + impacto, 0.2, v * 0.12, 'triangle', 2400, 3200); break;
+  }
+  if (critico) { tono(t + impacto + 0.02, 0.2, v * 0.4, 'sawtooth', 880, 1760); campana(t + impacto + 0.02, 1320, 0.4, v * 0.18); }
+}

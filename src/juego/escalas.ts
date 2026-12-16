@@ -5,6 +5,8 @@ export const PX_POR_METRO = 16 / 1.75;
 export const ALTO_REY_M = 1.75;
 
 export const LARGO_M: Record<string, number> = {
+  corzo: 1.2, comadreja: 0.3, mofeta: 0.5, gineta: 0.55, coati: 0.6, quokka: 0.5, wombat: 1.0, lagarto_ocelado: 0.6, abubilla: 0.3, urogallo: 0.85, perdiz: 0.35, codorniz: 0.2, ciervo_cristal: 2.0, lobo_eter: 1.5, jabali_vapor: 1.5, tortuga_laton: 0.9, // v0.99.66
+  buey: 2.6, conejo_casero: 0.45, pavo_casero: 1.0, alpaca: 1.5, uro: 2.9, muflon: 1.2, gallo_bankiva: 0.5, asno_salvaje: 2.0, gato_montes: 0.75, anade: 0.55, ansar: 0.8, // v0.99.64
   gallina: 0.45, gallo: 0.5, pato: 0.55, ganso: 0.8, oveja: 1.2, cabra: 1.1, cerdo: 1.5, vaca: 2.4, caballo: 2.4, burro: 1.8,
   perro: 0.9, gato: 0.55, conejo: 0.45, ciervo: 2.0, lobo: 1.5, zorro: 0.9, caballo_salvaje: 2.2, bisonte: 3.0, jabali: 1.5, oso: 2.0,
   ardilla: 0.4, buho: 0.45, mariposa: 0.1, jaguar: 1.7, mono: 0.8, loro: 0.5, tapir: 2.0, serpiente: 1.8, rana: 0.12, cebra: 2.3,
@@ -16,6 +18,20 @@ export const LARGO_M: Record<string, number> = {
   lemur: 0.6, suricata: 0.4, armadillo: 0.6, perezoso: 0.7, tucan: 0.55, colibri: 0.1, pavo: 1.0, mapache: 0.7, alce: 3.0, yak: 2.4,
   llama: 2.0, luciernaga: 0.02, abeja: 0.015, escarabajo: 0.03, gloton: 0.9, saiga: 1.4, perro_pradera: 0.35, ibis: 0.8, pez_fango: 0.15,
   lagarto_cornudo: 0.12, chacal: 1.2, caracol: 0.06,
+  // v1.11
+  gamo: 1.5, liebre: 0.6, topo: 0.15, armino: 0.3, raton: 0.1, oso_negro: 1.8, lobo_blanco: 1.6, dingo: 1.2,
+  licaon: 1.1, tigre: 2.8, leopardo: 1.9, guepardo: 2.0, leopardo_nieves: 2.0, ocelote: 1.0, caracal: 1.0, gacela: 1.2,
+  kudu: 2.2, bufalo: 3.0, bufalo_agua: 2.8, buey_almizclero: 2.3, oryx: 1.9, dromedario: 3.0, vicuna: 1.5, rebeco: 1.2,
+  okapi: 2.2, jabali_verrugoso: 1.4, hormiguero: 2.0, capibara: 1.2, puercoespin: 0.8, koala: 0.75, ornitorrinco: 0.5, chimpance: 1.2,
+  orangutan: 1.4, mandril: 0.9, murcielago_frutero: 0.4, iguana: 1.4, camaleon: 0.3, dragon_komodo: 3.0, monstruo_gila: 0.5, caiman: 2.5,
+  tortuga_gigante: 1.5, cobra: 2.0, cascabel: 1.4, piton: 5.0, anaconda: 6.0, vibora_nieve: 0.7, sapo: 0.15, rana_dardo: 0.04,
+  ajolote: 0.25, petirrojo: 0.14, cuervo: 0.6, pajaro_carpintero: 0.25, martin_pescador: 0.17, halcon: 0.5, quebrantahuesos: 1.1, lechuza: 0.35,
+  buho_nival: 0.6, grulla: 1.2, ciguena: 1.0, pelicano: 1.6, marabu: 1.4, avutarda: 1.0, faisan: 0.8, kiwi: 0.45,
+  emu: 1.8, casuario: 1.7, pinguino_emperador: 1.2, frailecillo: 0.3, pato_mandarin: 0.45, albatros: 1.2, salmon: 0.8, pirana: 0.3,
+  pez_globo: 0.3, pez_espada: 3.0, manta: 5.0, pulpo: 0.9, calamar_gigante: 10.0, orca: 7.0, narval: 4.5, morsa: 3.0,
+  nutria_marina: 1.2, caballito_mar: 0.15, langosta: 0.5, mariposa_monarca: 0.1, mariposa_azul: 0.15, polilla_luna: 0.1, avispa: 0.02, mantis: 0.08,
+  saltamontes: 0.05, hormiga_roja: 0.05, tarantula: 0.15, grifo_menor: 1.6, salamandra_hielo: 0.6, escarabajo_vapor: 0.2, polilla_eter: 0.2, lagarto_cristal: 0.6,
+  fenix_menor: 0.6, basilisco: 1.5, unicornio: 2.3, sapo_trueno: 0.3,
 };
 
 /**
@@ -34,10 +50,20 @@ export const ESCALA_DECO: Record<string, number> = {
 /** Castillo: se dibuja a este factor (4,7 casillas de ancho ≈ 8 m) y ocupa CASTILLO_W × CASTILLO_H casillas. */
 export const CASTILLO_K = 1.3;
 export const CASTILLO_W = 5, CASTILLO_H = 4;
+/** v0.99.22: el castillo crece en CADA nivel (1-15), de 5×4 casillas a 11×8: ya no vuelve a ser pequeño al cambiar de era. */
+export function tamCastillo(nivel: number): { w: number; h: number } {
+  const t = Math.max(0, Math.min(14, Math.round(nivel) - 1));
+  return { w: 5 + Math.floor((t * 6) / 14 + 0.5), h: 4 + Math.floor((t * 4) / 14 + 0.5) };
+}
+/** Rectángulo (casillas) del castillo de tamaño `tam` con la puerta en (cx, cy+1.5): crece hacia arriba y a los lados. */
+export function rectDeCastillo(cx: number, cy: number, tam: number) {
+  const { w, h } = tamCastillo(tam);
+  return { x: Math.floor(cx) - Math.floor(w / 2), y: Math.round(cy + 1.5) - h, w, h };
+}
 
 /** Dinosaurios, dragones y monstruos: factor sobre su dibujo base cuando son tropas/criaturas (a la montura se le aplica `escalaMontura`). */
 export const ESCALA_BESTIA: Record<string, number> = {
-  trex: 2.4, braquiosaurio: 3.2, estegosaurio: 1.8, espinosaurio: 2.2, triceratops: 2, anquilosaurio: 1.8, pterodactilo: 1.5,
+  trex: 2.4, braquiosaurio: 3.2, estegosaurio: 1.8, espinosaurio: 2.2, triceratops: 2, triceratops_carga: 2, anquilosaurio: 1.8, pterodactilo: 1.5,
   dragon: 1.8, dragon_fuego: 2.2, dragon_hielo: 2.2, dragon_marino: 2.2, dragon_tormenta: 2.2, dragon_ancestral: 3,
   wyvern: 1.4, wyvern_cresta: 1.6, jinete_wyvern: 1.2, hidra: 1.4, fenix: 1.4, kraken: 3, leviatan: 3,
 };
@@ -48,6 +74,3 @@ export const escalaMontura = (id: string) => Math.min(1.5, ESCALA_BESTIA[id] ?? 
 export const ESCALA_FLORA: Record<string, number> = {
   flor: 0.5, seta: 0.45, hierba: 0.6, junco: 0.85, arbusto: 0.9, cultivo: 0.7, acuatica: 0.8, cactus: 1.1, arbol: 1.6, palmera: 1.7,
 };
-
-/** Dibujos con una escala propia (los 50 árboles de v1.9.7: cada especie tiene su altura). */
-export const escalaPropia = new WeakMap<object, number>();

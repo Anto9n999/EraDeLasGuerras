@@ -103,18 +103,21 @@ export function puntosReino(p: { edificios: readonly { nivel: number; obra: numb
 /** Límite por tamaño (= servidor): con más de 300 puntos no puedes asaltar a quien tenga menos de la mitad que tú. */
 export const demasiadoPequeno = (mios: number, suyos: number) => mios > 300 && suyos * 2 < mios;
 /** ¿Puede asaltar a un reino sin conexión? (el servidor vuelve a comprobarlo todo). */
+/** v0.85: INCURSIÓN: golpe rápido (poco ejército, poco botín, sin tregua para el otro, espera corta). */
+export const ESPERA_INCURSION = 3 * 60 * 1000, FUERZA_INCURSION = 5;
 export function motivoNoAsaltoLejano(p: {
   aliado: boolean; distancia: number; radio: number; fuerza: number; misPuntos: number; susPuntos: number;
-  tregua: number; fundada: number; ultimoAsalto: number; ahora: number; tengoCiudad: boolean;
+  tregua: number; fundada: number; ultimoAsalto: number; ahora: number; tengoCiudad: boolean; incursion?: boolean;
 }): string | null {
+  const espera = p.incursion ? ESPERA_INCURSION : ESPERA_ASALTO;
   if (!p.tengoCiudad) return 'Funda tu ciudad antes de asaltar a nadie.';
   if (p.aliado) return 'Es tu aliado: rompe la alianza antes.';
   if (p.tregua > p.ahora) return `Está en tregua tras un saqueo: ${Math.ceil((p.tregua - p.ahora) / 60000)} min más.`;
   if (p.ahora - p.fundada < PROTECCION_NOVATO) return 'Esa ciudad es nueva y aún está protegida.';
   if (demasiadoPequeno(p.misPuntos, p.susPuntos)) return 'Ese reino es mucho más pequeño que el tuyo: no sería honroso (menos de la mitad de tus puntos).';
-  if (p.ahora - p.ultimoAsalto < ESPERA_ASALTO) return `Tus tropas descansan: ${Math.ceil((ESPERA_ASALTO - (p.ahora - p.ultimoAsalto)) / 60000)} min.`;
+  if (p.ahora - p.ultimoAsalto < espera) return `Tus tropas descansan: ${Math.ceil((espera - (p.ahora - p.ultimoAsalto)) / 60000)} min.`;
   if (p.distancia > p.radio + 1) return 'Acércate con tu ejército hasta el territorio de esa ciudad.';
-  if (p.fuerza < 10) return 'Necesitas un ejército para asaltar una ciudad.';
+  if (p.fuerza < (p.incursion ? FUERZA_INCURSION : 10)) return p.incursion ? 'Necesitas algunos soldados para una incursión.' : 'Necesitas un ejército para asaltar una ciudad.';
   return null;
 }
 /** Errores del servidor (ERA_…) en palabras. */

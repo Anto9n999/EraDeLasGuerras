@@ -1,0 +1,137 @@
+// v0.98 «Balance»: la ciudad dice lo que le falta y por qué. Cada cosa que construyes arregla un problema y a menudo
+// crea otro (más casas → más bocas y más manos; más talleres → más humo…). Este módulo lo diagnostica (lógica pura)
+// y main.ts lo enseña en el panel «Tu ciudad pide» y en la vista previa al colocar.
+import * as E from './economia';
+import * as CF from './confort';
+import { valorEra } from './mejorasEra';
+import type { Economia, Ciudad, TipoEd, Recurso } from './economia';
+
+export type Nivel = 'mal' | 'aviso' | 'bien';
+export interface Diagnostico {
+  id: 'comida' | 'vivienda' | 'trabajo' | 'felicidad' | 'almacen' | 'servicios' | 'lena';
+  icono: string; nivel: Nivel;
+  /** 0..1 para la barrita (1 = perfecto) */
+  barra: number;
+  texto: string; consejo: string;
+  /** edificios que lo arreglarían, en orden de preferencia */
+  sugiere: TipoEd[];
+}
+const ORDEN: Record<Nivel, number> = { mal: 0, aviso: 1, bien: 2 };
+export const productoresDe = (r: Recurso) => E.ORDEN_ED.filter((t) => E.DEF[t].produce?.r === r);
+const ALEGRES: TipoEd[] = ['plaza', 'taberna', 'templo', 'parque', 'fuente', 'banos', 'teatro'];
+
+/** Diagnóstico de la ciudad, de lo más urgente a lo que va bien. */
+export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
+  const out: Diagnostico[] = [], t = E.tasas(e, c), cap = E.capacidad(e, c), viv = E.vivienda(e, c), pob = e.poblacion;
+  // 🍞 comida: lo primero, sin comida la gente se va
+  {
+    const tc = t.comida, r = e.rec.comida;
+    if (tc < -0.05) {
+      const min = r / -tc;
+      out.push({ id: 'comida', icono: '🍞', nivel: min < 3 ? 'mal' : 'aviso', barra: Math.max(0, Math.min(1, min / 15)),
+        texto: `Comida ${Math.round(tc)}/min${r < 1 ? ': ¡se acabó!' : ` · se acaba en ${min < 1 ? 'menos de 1' : Math.floor(min)} min`}`,
+        consejo: r < 1 ? 'La gente pasa hambre y se marcha. Construye una granja ya o pon más trabajadores en las que tienes.' : 'Gastas más comida de la que produces. Una granja más, o un pesquero junto al agua.',
+        sugiere: productoresDe('comida') });
+    } else out.push({ id: 'comida', icono: '🍞', nivel: 'bien', barra: 1, texto: `Comida +${Math.round(tc)}/min`, consejo: 'Hay comida de sobra: la ciudad puede crecer.', sugiere: [] });
+  }
+  // 🏠 vivienda: sin casas libres no llega nadie
+  {
+    const lleno = pob >= viv;
+    out.push(lleno
+      ? pob > viv
+        ? { id: 'vivienda', icono: '🏠', nivel: pob - viv >= 3 ? 'mal' : 'aviso', barra: 0.15, texto: `${Math.floor(pob) - viv} vecinos sin casa`, consejo: 'Duermen con una manta a la puerta del castillo. Si en 2 días no tienen casa, se manifestarán. ¡Construye casas!', sugiere: ['casa'] }
+        : { id: 'vivienda', icono: '🏠', nivel: 'aviso', barra: 0.3, texto: `Casas llenas (${pob}/${viv})`, consejo: 'No cabe nadie más: construye casas para que lleguen vecinos (más impuestos y más trabajadores).', sugiere: ['casa'] }
+      : { id: 'vivienda', icono: '🏠', nivel: 'bien', barra: Math.min(1, 0.5 + (viv - pob) / Math.max(4, viv)), texto: `Vecinos ${pob}/${viv}`, consejo: 'Hay sitio: llegará gente nueva mientras haya comida y estén contentos.', sugiere: [] });
+  }
+  // 👷 trabajo: puestos frente a vecinos
+  {
+    const puestos = E.trabajadoresNecesarios(e), sobran = pob - puestos;
+    if (puestos > pob) {
+      const ef = pob / puestos;
+      out.push({ id: 'trabajo', icono: '👷', nivel: ef < 0.7 ? 'mal' : 'aviso', barra: ef, texto: `Faltan ${puestos - pob} trabajadores (rinden al ${Math.round(ef * 100)} %)`,
+        consejo: 'Tienes más puestos que vecinos: los edificios trabajan a medias. Construye casas (y comida para llenarlas) antes que más producción.', sugiere: ['casa'] });
+    } else if (sobran >= 4) {
+      out.push({ id: 'trabajo', icono: '👷', nivel: 'aviso', barra: 0.6, texto: `${sobran} vecinos sin trabajo`, consejo: 'Gente parada: un edificio que produzca lo que más te falte les dará trabajo.', sugiere: [...productoresDe(recursoMasEscaso(e, t)), ...productoresDe('madera'), ...productoresDe('piedra')] });
+    } else out.push({ id: 'trabajo', icono: '👷', nivel: 'bien', barra: 1, texto: `Trabajo ${Math.min(pob, puestos)}/${puestos}`, consejo: 'Casi todos tienen trabajo y no faltan manos.', sugiere: [] });
+  }
+  // 😊 felicidad
+  {
+    const f = E.felicidad(e), humo = E.contaminacion(e);
+    const causa = E.sinLena(e) ? 'pasan frío (sin leña)' : humo >= 8 ? `hay mucho humo (−${humo * 2})` : 'les falta ocio';
+    const sug = humo >= 8 ? ['taller', ...ALEGRES] as TipoEd[] : ALEGRES;
+    out.push(f < 45 ? { id: 'felicidad', icono: '😊', nivel: 'mal', barra: f / 100, texto: `Felicidad ${f} %: ${causa}`, consejo: f < 30 ? 'Tan descontentos que no llega nadie y pagan la mitad. Plaza, taberna o templo los animan.' : 'Pagan menos impuestos. Una plaza, una taberna o un templo los animan.', sugiere: sug }
+      : f < 60 ? { id: 'felicidad', icono: '😊', nivel: 'aviso', barra: f / 100, texto: `Felicidad ${f} %: ${causa}`, consejo: 'Por debajo del 60 % pagan menos impuestos.', sugiere: sug }
+      : { id: 'felicidad', icono: '😊', nivel: 'bien', barra: f / 100, texto: `Felicidad ${f} %`, consejo: f >= 90 ? 'Muy contentos: pagan un poco más de impuestos.' : 'Contentos.', sugiere: [] });
+  }
+  // 🔥 leña en invierno
+  if (E.lenaInvierno(e) > 0 && t.madera < 0 && e.rec.madera < 60) out.push({ id: 'lena', icono: '🔥', nivel: e.rec.madera < 1 ? 'mal' : 'aviso', barra: Math.min(1, e.rec.madera / 60), texto: `Leña: ${Math.floor(e.rec.madera)} y bajando`, consejo: 'En invierno las casas queman madera. Sin leña la gente se congela y se enfada mucho.', sugiere: productoresDe('madera') });
+  // 📦 almacén lleno: se pierde lo que sobra
+  {
+    let peor: Recurso | null = null, fr = 0;
+    for (const r of E.RECURSOS) if (r !== 'oro' && t[r] > 0 && e.rec[r] / cap > fr) { fr = e.rec[r] / cap; peor = r; }
+    if (peor && fr >= 0.97) out.push({ id: 'almacen', icono: '📦', nivel: 'aviso', barra: 1 - fr, texto: `Almacén lleno de ${E.NOMBRE_RECURSO[peor].toLowerCase()}`, consejo: 'Lo que se produce de más se tira. Amplía con un almacén, gástalo en obras o véndelo en el mercado.', sugiere: ['almacen', 'mercado'] });
+  }
+  // 🏘 servicios de las casas (comida, agua, fe, ocio cerca): más categoría = más vecinos e impuestos
+  {
+    const casas = e.edificios.filter((b) => b.tipo === 'casa' && b.obra <= 0 && b.colonia === undefined);
+    if (casas.length >= 2) {
+      const falta = new Map<CF.Necesidad, number>();
+      for (const b of casas) { const cu = CF.cubiertas(e, b); for (const n of CF.NECESIDADES) if (!cu[n.id]) falta.set(n.id, (falta.get(n.id) ?? 0) + 1); }
+      const [peor, n] = [...falta.entries()].sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
+      const nec = CF.NECESIDADES.find((x) => x.id === peor);
+      if (nec && n > 0) out.push({ id: 'servicios', icono: '🏘', nivel: n >= casas.length * 0.5 && n >= 3 ? 'aviso' : 'bien', barra: 1 - n / casas.length,
+        texto: `${n} de ${casas.length} casas sin ${nec.id === 'fe' ? 'templo' : nec.id}`, consejo: `Con ${nec.nombre.toLowerCase()} cerca, las casas suben de categoría: más vecinos y más impuestos.`, sugiere: nec.tipos });
+      else out.push({ id: 'servicios', icono: '🏘', nivel: 'bien', barra: 1, texto: 'Casas bien servidas', consejo: 'Todas tienen comida, agua, fe y ocio cerca.', sugiere: [] });
+    }
+  }
+  return out.sort((a, b) => ORDEN[a.nivel] - ORDEN[b.nivel]);
+}
+/** El recurso básico que menos crece (para dar trabajo a los parados en algo útil). */
+export function recursoMasEscaso(e: Economia, t: Record<Recurso, number>): Recurso {
+  const basicos: Recurso[] = ['comida', 'madera', 'piedra'];
+  return basicos.sort((a, b) => (t[a] + e.rec[a] / 50) - (t[b] + e.rec[b] / 50))[0];
+}
+
+/** Lo que pasaría al construir `tipo` en (x, y): frases cortas para la vista previa. */
+export function efectoColocar(e: Economia, c: Ciudad, tipo: TipoEd, x: number, y: number, factor: number): { bien: string[]; mal: string[]; servidas: number[] } {
+  const d = E.DEF[tipo], bien: string[] = [], mal: string[] = [], servidas: number[] = [];
+  if (d.produce) {
+    const v = E.produccionEd({ id: -1, tipo, x, y, nivel: 1, obra: 0, obraTotal: 1, factor } as E.Edificio, E.eraDe(e)) * (1 + E.bonoProduccion(e));
+    bien.push(`+${Math.round(v)} ${E.NOMBRE_RECURSO[d.produce.r].toLowerCase()}/min`);
+  }
+  if (d.vivienda) bien.push(`+${d.vivienda} vecinos (más impuestos y manos)`);
+  if (d.almacen) bien.push(`+${d.almacen} de almacén`);
+  const al = E.ALEGRIA[tipo];
+  if (al) bien.push(`+${al} felicidad`);
+  const humo = E.HUMO[tipo];
+  if (humo) mal.push(`humo: −${humo * 2} felicidad`);
+  if (d.trabajadores) {
+    const libres = e.poblacion - E.trabajadoresNecesarios(e);
+    if (libres >= d.trabajadores) bien.push(`${d.trabajadores} trabajadores (tienes ${libres} libres)`);
+    else mal.push(`necesita ${d.trabajadores} trabajadores y ${libres <= 0 ? 'no tienes libres' : `solo tienes ${libres} libres`}: rendirá menos`);
+  }
+  // servicios para casas: a cuántas casas que no lo tienen llegaría
+  for (const n of CF.NECESIDADES) if (n.tipos.includes(tipo)) {
+    for (const b of e.edificios) if (b.tipo === 'casa' && b.obra <= 0 && Math.hypot(b.x - x, b.y - y) <= CF.radioDe(n, E.eraDe(e)) && !CF.cubiertas(e, b)[n.id]) servidas.push(b.id);
+    if (servidas.length) bien.push(`${n.id === 'educacion' ? 'educación' : n.id} para ${servidas.length} casa${servidas.length > 1 ? 's' : ''} que no lo tenían`);
+    else mal.push(`no llega a ninguna casa nueva (alcance ${CF.radioDe(n, E.eraDe(e))})`);
+  }
+  // v0.99.55: el molino mejora las granjas que tiene cerca
+  if (tipo === 'molino') {
+    const ext = (valorEra('molino', E.eraDe(e)) - 1) * 100;
+    for (const b of e.edificios) if (b.tipo === 'granja' && b.obra <= 0 && Math.hypot(b.x - x, b.y - y) <= E.RADIO_MOLINO && E.bonoMolino(e, b) === 1) servidas.push(b.id);
+    if (servidas.length) bien.push(`+${Math.round(ext)} % de comida en ${servidas.length} granja${servidas.length > 1 ? 's' : ''} cercana${servidas.length > 1 ? 's' : ''}`);
+    else mal.push(`no hay granjas sin molino a ${E.RADIO_MOLINO} casillas`);
+  }
+  if (tipo === 'granja') { const f = E.bonoMolino(e, { id: -1, tipo, x, y, nivel: 1, obra: 0, obraTotal: 1, factor: 1 } as E.Edificio); if (f > 1) bien.push(`molino cerca: +${Math.round((f - 1) * 100)} %`); }
+  // una casa: qué servicios tendría ahí
+  if (tipo === 'casa') {
+    const fake = { id: -1, tipo, x, y, nivel: 1, obra: 0, obraTotal: 1, factor: 1 } as E.Edificio, cu = CF.cubiertas(e, fake);
+    const tiene = CF.NECESIDADES.filter((n) => cu[n.id]).map((n) => (n.id === 'educacion' ? 'educación' : n.id)), faltan = CF.NECESIDADES.filter((n) => !cu[n.id]).map((n) => n.id);
+    bien.push(`aquí sería «${CF.CATEGORIAS[Math.min(4, tiene.length)]}»${tiene.length ? ` (${tiene.join(', ')})` : ''}`);
+    if (faltan.length) mal.push(`sin ${faltan.join(', ')} cerca`);
+    const t = E.tasas(e, c);
+    if (t.comida < d.vivienda! * 0.5) mal.push(`cada vecino come: ya vas justo de comida`);
+  }
+  return { bien, mal, servidas };
+}

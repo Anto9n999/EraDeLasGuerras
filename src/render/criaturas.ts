@@ -10,11 +10,15 @@ export type Rasgo =
   | 'cuernos' | 'astas' | 'melena' | 'trompa' | 'colmillos' | 'manchas' | 'rayas' | 'joroba' | 'lana' | 'alas' | 'alas-grandes' | 'alas-murcielago'
   | 'cresta' | 'vela' | 'placas' | 'orejas' | 'orejas-largas' | 'caparazon' | 'cola-espinas' | 'cola-escorpion' | 'cola-serpiente' | 'cola-larga'
   | 'cabeza-ave' | 'llamas' | 'hielo' | 'rayos' | 'ojo-grande' | 'lengua' | 'barba' | 'cresta-ave' | 'dientes' | 'chorro' | 'tentaculos' | 'aleta-alta'
-  | 'mariposa' | 'libelula' | 'escorpion' | 'cangrejo' | 'abeja' | 'vuela' | 'cobra' | 'cascabel' | 'pelaje' | 'hocico-largo' | 'cola-curva' | 'cola-corta';
+  | 'mariposa' | 'libelula' | 'escorpion' | 'cangrejo' | 'abeja' | 'vuela' | 'cobra' | 'cascabel' | 'pelaje' | 'hocico-largo' | 'cola-curva' | 'cola-corta'
+  /** v0.99.38 */ | 'ubre' | 'hocico-rosa' | 'mechon'
+  /** v0.99.44: llamas de éter (rosa, azul y morado) */ | 'llamas-eter'
+  /** v0.99.45: caballos: crin fina, cola de pelo, lucero y calcetines */ | 'crin' | 'cola-crin' | 'lucero' | 'calcetines';
 export interface Dib {
   f: Forma; w: number; h: number; c1: string; c2: string; c3?: string;
   largo?: number; alto?: number; patas?: number; cuello?: number; cab?: number; hocico?: number; cola?: number;
   n?: number; // nº de cabezas (hidra) o jorobas
+  /** v0.99.38: color de cuernos (si no, c3 o blanco) */ cuerno?: string;
   r?: Rasgo[];
 }
 
@@ -85,29 +89,40 @@ export class G {
 
 const tiene = (d: Dib, x: Rasgo) => !!d.r?.includes(x);
 const ROJO = '#d8342a', BLANCO = '#f6ead2', OJO = '#161010';
+/** v0.99.44: colores de las llamas de éter: rosa, azul y morado (y el corazón blanco-lila). */
+const LLAMA_ETER = ['#ff6ad0', '#6ab4ff', '#a45aff'] as const, CORAZON_ETER = '#f4e8ff';
+/** Lengua de fuego de éter de alto h que sube desde (x, y). */
+function lenguaEter(g: G, x: number, y: number, h: number, i: number) {
+  const c = LLAMA_ETER[i % 3], c2 = LLAMA_ETER[(i + 1) % 3];
+  g.r(x, y - h + 1, 1, h, c); g.r(x - 1, y - Math.ceil(h / 2) + 1, 1, Math.ceil(h / 2), c2); g.r(x + 1, y - Math.ceil(h / 2) + 1, 1, Math.ceil(h / 2), c2);
+  if (h >= 3) g.p(x, y, CORAZON_ETER);
+}
 
 /** Partículas de aura (llamas, hielo, rayos) que parpadean con el fotograma. */
 function aura(g: G, d: Dib, fr: number) {
   const n = 7;
   for (let i = 0; i < n; i++) {
     const x = 1 + ((i * 37 + fr * 11) % (g.w - 2)), y = 1 + ((i * 23 + fr * 7) % Math.max(4, Math.round(g.h * 0.55)));
-    if (tiene(d, 'llamas')) { g.p(x, y, i % 2 ? '#ff9a2a' : '#ffd84a'); if (i % 3 === 0) g.p(x, y + 1, '#e0402a'); }
+    if (tiene(d, 'llamas-eter')) { g.p(x, y, LLAMA_ETER[i % 3]); if (i % 2 === 0) g.p(x, y + 1, LLAMA_ETER[(i + 1) % 3]); }
+    else if (tiene(d, 'llamas')) { g.p(x, y, i % 2 ? '#ff9a2a' : '#ffd84a'); if (i % 3 === 0) g.p(x, y + 1, '#e0402a'); }
     else if (tiene(d, 'hielo')) { g.p(x, y, i % 2 ? '#ffffff' : '#9fe8ff'); if (i % 3 === 0) { g.p(x - 1, y, '#9fe8ff'); g.p(x + 1, y, '#9fe8ff'); } }
     else if (tiene(d, 'rayos') && i % 2 === 0) { g.p(x, y, '#fff06a'); g.p(x + 1, y + 1, '#fff06a'); g.p(x, y + 2, '#fff06a'); }
   }
 }
 
 function alas(g: G, d: Dib, fr: number, ax: number, ay: number, span: number) {
+  // v0.99.38: ala con membrana, «dedos» (huesos) y borde festoneado; en los dos fotogramas se ve por encima del lomo
   const mem = tiene(d, 'alas-murcielago');
-  const c = d.c2, e = d.c3 ?? tono(d.c1, -0.3);
-  if (fr === 0) { // arriba
-    g.tri(ax, ay, ax + span * 0.9, ay, ax + span * 0.15, ay - span, c);
-    g.linea(ax + span * 0.15, ay - span, ax + 1, ay, e); g.linea(ax + span * 0.15, ay - span, ax + span * 0.9, ay, e);
-    if (mem) { g.linea(ax + span * 0.15, ay - span, ax + span * 0.5, ay - 1, e); }
-  } else { // abajo/atrás
-    g.tri(ax, ay, ax + span * 0.9, ay, ax - span * 0.3, ay + span * 0.45, c);
-    g.linea(ax - span * 0.3, ay + span * 0.45, ax + 1, ay, e);
-  }
+  const c = d.c2, e = d.c3 ?? tono(d.c1, -0.3), hueso = tono(d.c1, -0.15), lejos = tono(c, -0.25);
+  const tip = fr === 0 ? [ax + span * 0.2, ay - span] : [ax - span * 0.55, ay - span * 0.5];
+  const base1 = [ax - 1, ay], base2 = [ax + span * 0.9, ay];
+  if (fr === 0) g.tri(base1[0] + 3, ay, base2[0] + 2, ay, tip[0] + 4, tip[1] + 2, lejos); // ala del otro lado, detrás
+  g.tri(base1[0], base1[1], base2[0], base2[1], tip[0], tip[1], c);
+  // huesos desde la punta
+  for (const k of [0, 0.35, 0.7, 1]) { const bx2 = base1[0] + (base2[0] - base1[0]) * k; g.linea(Math.round(tip[0]), Math.round(tip[1]), Math.round(bx2), ay - 1, k === 0 ? hueso : e); }
+  // festón: muescas entre los dedos
+  if (mem || span > 8) for (const k of [0.18, 0.52, 0.86]) { const nx = base1[0] + (base2[0] - base1[0]) * k, ny = ay - 1 - (fr ? 0 : 0); g.clr(nx, ny); g.clr(nx + 1, ny); g.clr(nx, ny - 1); }
+  g.r(tip[0] - 1, tip[1] - 1, 2, 2, e); // garra de la punta
 }
 
 // ---------------------------------------------------------------- cuadrúpedos y bípedos
@@ -130,6 +145,9 @@ function cuad(g: G, d: Dib, fr: number, bip: boolean) {
   } else if (tiene(d, 'cola-serpiente')) {
     for (let i = 0; i < Math.max(6, largoCola); i++) g.r(Math.max(0, bx - 1 - i), by + 1 + Math.round(Math.sin(i * 0.8 + fr * 1.5) * 1.6), 2, 2, i % 3 ? d.c1 : (d.c3 ?? oscuro));
     g.r(0, by + 1, 2, 2, d.c3 ?? ROJO);
+  } else if (tiene(d, 'cola-crin')) { // v0.99.45: cola de pelo que cae (y se mece al andar)
+    const cc = d.c3 ?? oscuro, n = Math.round(alto * 0.6 + patas * 0.6);
+    for (let i = 0; i < n; i++) { const x = bx - 1 - Math.floor(i * 0.35) - (fr && i > n / 2 ? 1 : 0); g.r(x, by + i, i < n - 2 ? 2 : 1, 1, i % 4 === 3 ? tono(cc, 0.18) : cc); }
   } else {
     for (let i = 0; i < largoCola; i++) {
       const t = Math.max(1, Math.round(alto * 0.38 * (1 - i / Math.max(1, largoCola)) + 1));
@@ -146,9 +164,13 @@ function cuad(g: G, d: Dib, fr: number, bip: boolean) {
     const adel = (i % 2 === 0) === (fr === 0);
     const dx = bip ? (adel ? 1 : -1) : (adel ? 1 : -1) * (patas > 3 ? 1 : 0);
     const alt = patas - (adel ? 1 : 0) + 1;
-    const col = bip ? (i === 0 ? oscuro : d.c1) : i % 2 === 0 ? oscuro : d.c1;
+    const col = tiene(d, 'lana') ? (i % 2 === 0 ? tono(d.c3 ?? oscuro, -0.2) : d.c3 ?? oscuro) : bip ? (i === 0 ? oscuro : d.c1) : i % 2 === 0 ? oscuro : d.c1; // v0.99.42: la oveja, patas oscuras
     g.r(lx + dx, by + alto - 1, lw, alt, col);
-    g.r(lx + dx, by + alto - 1 + alt - 1, lw + (bip ? 2 : 0), 1, tono(col, -0.3)); // pezuña / garra
+    // v0.99.38: muslo más ancho arriba (se lee como pata de animal, no como palo) y pezuña marcada
+    if (!bip && patas >= 4) { const mus = Math.ceil(alt * 0.45); g.r(lx + dx + (i >= 2 ? -1 : 0), by + alto - 1, lw + 1, mus, col); g.p(lx + dx + (i >= 2 ? -1 : lw), by + alto - 1 + mus, col); }
+    g.r(lx + dx, by + alto - 1 + alt - 1, lw + (bip ? 2 : 0), 1, tono(col, -0.45)); // pezuña / garra
+    if (tiene(d, 'calcetines') && (i === 0 || i === 3)) g.r(lx + dx, by + alto - 1 + alt - 3, lw, 2, BLANCO); // v0.99.45
+    if (!bip && patas >= 6) g.r(lx + dx, by + alto - 1 + alt - 2, lw, 1, tono(col, -0.3));
   });
   if (bip) { // bracitos
     const ax = bx + largo - 2; g.r(ax, by + Math.round(alto * 0.55), 3, 2, d.c1); g.r(ax + 2, by + Math.round(alto * 0.55) + 1, 1, 2, d.c3 ?? BLANCO);
@@ -159,17 +181,33 @@ function cuad(g: G, d: Dib, fr: number, bip: boolean) {
   if (nAlas) alas(g, d, fr, bx + Math.round(largo * 0.3), by + 1, nAlas);
 
   // cuerpo
-  g.r(bx, by, largo, alto, d.c1);
-  if (alto > 3) { g.clr(bx, by); g.clr(bx + largo - 1, by); g.clr(bx, by + alto - 1); g.clr(bx + largo - 1, by + alto - 1); }
+  // v0.99.38: cuerpo redondeado (esquinas recortadas según el alto) con luz en el lomo, sombra y tripa
+  const sangria = (y: number) => (y === 0 || y === alto - 1 ? (alto > 5 ? 2 : alto > 3 ? 1 : 0) : (y === 1 || y === alto - 2) && alto > 6 ? 1 : 0);
   const vh = Math.max(1, Math.round(alto * 0.3));
-  g.r(bx + 1, by + alto - vh, largo - 2, vh, d.c2);
-  if (tiene(d, 'manchas')) for (let i = 0; i < Math.max(2, Math.round(largo / 4)); i++) g.r(bx + 2 + ((i * 7) % Math.max(2, largo - 6)), by + 1 + ((i * 5) % Math.max(1, alto - 3)), 2 + (i % 2), 2, d.c3 ?? oscuro);
+  for (let y = 0; y < alto; y++) {
+    const k = sangria(y), col = y >= alto - vh ? d.c2 : alto >= 6 && y === alto - vh - 1 ? tono(d.c1, -0.14) : d.c1;
+    g.r(bx + k, by + y, largo - 2 * k, 1, col);
+  }
+  if (alto >= 5) { g.r(bx + 3, by + (sangria(0) ? 1 : 0), Math.max(1, largo - 7), 1, tono(d.c1, 0.2)); g.r(bx + 1, by + 2, 1, Math.max(1, alto - vh - 3), tono(d.c1, -0.1)); }
+  if (tiene(d, 'manchas')) { // manchas grandes e irregulares, solo encima de lo ya pintado
+    const cx = g.ctx; cx.save(); cx.globalCompositeOperation = 'source-atop';
+    const cm = d.c3 ?? oscuro, grande = largo > 14 ? 1 : 0;
+    // manchas en sitios fijos (proporcionales al cuerpo), de tamaños distintos
+    for (const [fx, fy, rx, ry] of [[0.18, 0.3, 2, 2], [0.5, 0.5, 3, 2], [0.8, 0.22, 2, 1], [0.35, 0.05, 1, 1], [0.68, 0.85, 1, 1]] as const) {
+      g.elipse(bx + Math.round(fx * largo), by + Math.round(fy * (alto - 1)), rx + grande, Math.min(ry, Math.max(1, Math.floor(alto / 4))), cm);
+    }
+    cx.restore();
+  }
+  if (tiene(d, 'ubre')) { const ux = bx + Math.round(largo * 0.22), uy = by + alto; g.r(ux, uy - 1, 4, 2, '#f0a8b0'); g.p(ux, uy + 1, '#d88890'); g.p(ux + 3, uy + 1, '#d88890'); g.r(ux + 1, uy - 1, 2, 1, '#f8c8cc'); }
+  if (tiene(d, 'mechon') && largoCola > 1) { const tx = Math.max(0, bx - largoCola), ty = by + 1 + Math.floor((largoCola - 1) * 0.3); g.r(tx - 1, ty + 1, 2, 3, d.c3 ?? oscuro); }
   if (tiene(d, 'rayas')) for (let x = bx + 2; x < bx + largo - 1; x += 3) g.r(x, by, 1, Math.max(2, alto - 1), d.c3 ?? oscuro);
   if (tiene(d, 'pelaje')) for (let x = bx + 1; x < bx + largo - 1; x += 2) g.p(x, by + alto - 1 + (x % 3 ? 1 : 2), d.c1);
-  if (tiene(d, 'lana')) {
-    for (let x = bx - 1; x < bx + largo; x += 3) { g.r(x, by - 1, 3, 2, d.c1); g.r(x, by + alto - 1, 3, 2, d.c1); }
-    g.r(bx - 1, by, 1, alto, d.c1); g.r(bx + largo, by, 1, alto, d.c1);
-    for (let x = bx + 1; x < bx + largo - 1; x += 3) g.p(x, by + 1, d.c2);
+  if (tiene(d, 'lana')) { // v0.99.42: lana como una nube de rizos (borde ondulado, rizos en sombra y brillos)
+    const cw = d.c1, cs = tono(d.c1, -0.16), ch = tono(d.c1, 0.14);
+    for (let x = bx; x < bx + largo; x += 3) { g.elipse(x + 1, by, 2, 2, cw); g.elipse(x + 1, by + alto - 1, 2, 1, cs); }
+    g.elipse(bx, by + Math.floor(alto / 2), 2, Math.ceil(alto / 2), cw); g.elipse(bx + largo - 1, by + Math.floor(alto / 2), 2, Math.ceil(alto / 2), cw);
+    for (let y = by + 2, f = 0; y < by + alto - 1; y += 2, f++) for (let x = bx + 1 + (f % 2) * 2; x < bx + largo - 1; x += 4) { g.p(x, y, cs); g.p(x + 1, y - 1, cs); }
+    for (let x = bx + 1; x < bx + largo - 1; x += 3) g.p(x, by - 1, ch);
   }
   if (tiene(d, 'caparazon')) { const c3 = d.c3 ?? oscuro; g.r(bx, by - 2, largo, alto - 1, c3); g.clr(bx, by - 2); g.clr(bx + largo - 1, by - 2); for (let x = bx + 3; x < bx + largo - 2; x += 4) g.r(x, by - 2, 1, alto - 1, tono(c3, -0.3)); }
   const jorobas = tiene(d, 'joroba') ? d.n ?? 1 : 0;
@@ -191,36 +229,59 @@ function cuad(g: G, d: Dib, fr: number, bip: boolean) {
     const hx = headX - k * (cab + 2), hyk = Math.max(0, hy + (k === 1 ? 5 : k === 2 ? 1 : 0));
     const nw = Math.max(2, Math.round(cab * 0.7));
     const cuelloTop = hyk + cab - 2;
-    g.r(hx + Math.round(cab * 0.1), cuelloTop, nw, Math.max(1, by + Math.round(alto * 0.6) - cuelloTop), d.c1);
+    if (cuello >= 4) { // v0.99.38: cuello largo inclinado hacia delante (dragones, caballos…), no una columna recta
+      const bajo = by + Math.round(alto * 0.6);
+      for (let y = cuelloTop; y < bajo; y++) { const off = Math.round((y - cuelloTop) * 0.45); g.r(hx + Math.round(cab * 0.1) - off, y, nw + 1, 1, d.c1); g.p(hx + Math.round(cab * 0.1) - off + nw, y, tono(d.c1, -0.12)); }
+    } else g.r(hx + Math.round(cab * 0.1), cuelloTop, nw, Math.max(1, by + Math.round(alto * 0.6) - cuelloTop), d.c1);
     if (tiene(d, 'melena')) { g.r(hx - 2, hyk - 1, cab + 2, cab + 3, d.c3 ?? oscuro); g.r(hx - 1, cuelloTop, nw + 2, Math.max(1, by + alto - cuelloTop - 1), d.c3 ?? oscuro); }
+    if (tiene(d, 'crin') && cuello >= 4) { // v0.99.45: crin fina por detrás del cuello inclinado, con mechones
+      const cc = d.c3 ?? oscuro, bajo = by + Math.round(alto * 0.4);
+      for (let y = hyk + 1; y < bajo; y++) { const off = y >= cuelloTop ? Math.round((y - cuelloTop) * 0.45) : 0, x = hx + Math.round(cab * 0.1) - off - 1; g.r(x - 1, y, 2, 1, cc); if ((y + fr) % 3 === 0) g.p(x - 2, y + 1, cc); }
+    }
     const ave = tiene(d, 'cabeza-ave');
     g.r(hx, hyk, cab, cab, ave ? (d.c2) : tiene(d, 'lana') ? (d.c3 ?? oscuro) : d.c1);
+    if (cab >= 5 && !ave) { g.clr(hx, hyk); g.r(hx + 1, hyk, cab - 2, 1, tono(tiene(d, 'lana') ? (d.c3 ?? oscuro) : d.c1, 0.18)); } // coronilla con luz
+    if (tiene(d, 'crin')) { const cc = d.c3 ?? oscuro; g.r(hx, hyk - 1, 3, 2, cc); g.p(hx + 2, hyk + 1, cc); } // flequillo
     const sh = Math.max(1, Math.round(cab * 0.65));
     if (ave) { g.r(hx + cab - 1, hyk + 2, 3, 2, '#e8a020'); g.p(hx + cab + 1, hyk + 4, '#e8a020'); g.r(hx + cab - 1, hyk + 4, 2, 1, tono('#e8a020', -0.2)); }
     else {
-      g.r(hx + cab - 1, hyk + Math.round(cab * 0.35), hocico, sh, tiene(d, 'lana') ? (d.c3 ?? oscuro) : tiene(d, 'hocico-largo') ? d.c1 : d.c1);
-      g.p(hx + cab + hocico - 2, hyk + Math.round(cab * 0.35) + 1, tono(d.c1, -0.45));
+      const morro = tiene(d, 'hocico-rosa') ? '#eeaaa6' : tiene(d, 'lana') ? (d.c3 ?? oscuro) : d.c1;
+      g.r(hx + cab - 1, hyk + Math.round(cab * 0.35), hocico, sh, morro);
+      if (hocico >= 2 && sh >= 2) g.r(hx + cab - 1, hyk + Math.round(cab * 0.35) + sh - 1, hocico, 1, tono(morro, tiene(d, 'hocico-rosa') ? -0.12 : 0.15)); // mandíbula
+      g.p(hx + cab + hocico - 2, hyk + Math.round(cab * 0.35) + 1, tono(morro, -0.5)); // ollar
+      if (tiene(d, 'lucero')) { g.r(hx + cab - 2, hyk + 1, 2, 2, BLANCO); g.r(hx + cab - 1, hyk + Math.round(cab * 0.35), Math.max(1, hocico - 1), 1, BLANCO); } // v0.99.45
       if (tiene(d, 'dientes')) for (let i = 0; i < hocico + 1; i += 2) g.p(hx + cab - 2 + i, hyk + Math.round(cab * 0.35) + sh - 1, BLANCO);
       if (tiene(d, 'lengua')) { g.r(hx + cab + hocico - 1, hyk + Math.round(cab * 0.35) + 1, 3, 1, ROJO); if (fr) g.r(hx + cab + hocico + 2, hyk + Math.round(cab * 0.35) + 1, 2, 1, ROJO); }
     }
     // ojo
     if (tiene(d, 'ojo-grande')) { g.r(hx + Math.round(cab * 0.4), hyk + 1, 3, 3, d.c3 ?? '#e0b020'); g.p(hx + Math.round(cab * 0.4) + 1, hyk + 2, OJO); }
-    else g.p(hx + cab - 2, hyk + Math.max(1, Math.round(cab * 0.3)), ave ? OJO : OJO);
-    if (tiene(d, 'cuernos')) { const c3 = d.c3 ?? BLANCO; g.r(hx + 1, hyk - 3, 1, 3, c3); g.r(hx + cab - 3, hyk - 3, 1, 3, c3); g.p(hx, hyk - 3, c3); g.p(hx + cab - 2, hyk - 3, c3); }
+    else { const ex = hx + cab - 2, ey = hyk + Math.max(1, Math.round(cab * 0.3)); g.p(ex, ey, OJO); if (cab >= 6) { g.p(ex, ey + 1, OJO); g.p(ex - 1, ey, tono(d.c1, -0.35)); g.p(ex, ey, '#3a2a20'); g.p(ex, ey + 1, OJO); } }
+    if (tiene(d, 'cuernos') && tiene(d, 'barba')) { // v0.99.42: cabras: cuernos curvados hacia atrás, anillados
+      const c3 = d.cuerno ?? d.c3 ?? BLANCO, cs = tono(c3, -0.3);
+      g.r(hx + 1, hyk - 2, 2, 2, c3); g.r(hx, hyk - 4, 2, 2, c3); g.r(hx - 2, hyk - 5, 2, 2, c3); g.p(hx - 3, hyk - 4, c3); g.p(hx - 3, hyk - 3, cs);
+      g.p(hx + 1, hyk - 2, cs); g.p(hx - 1, hyk - 4, cs);
+    } else if (tiene(d, 'cuernos')) { const c3 = d.cuerno ?? d.c3 ?? BLANCO; g.r(hx + 1, hyk - 3, 1, 3, c3); g.r(hx + cab - 3, hyk - 3, 1, 3, c3); g.p(hx, hyk - 3, c3); g.p(hx + cab - 2, hyk - 3, c3); }
     if (tiene(d, 'astas')) {
       const c3 = d.c3 ?? BLANCO, ax = hx + 1;
       g.r(ax, hyk - 6, 1, 6, c3); g.r(ax + 3, hyk - 6, 1, 6, c3); g.r(ax - 1, hyk - 4, 1, 1, c3); g.r(ax + 4, hyk - 4, 1, 1, c3); g.r(ax - 1, hyk - 6, 1, 1, c3); g.r(ax + 4, hyk - 6, 1, 1, c3); g.r(ax + 1, hyk - 7, 1, 1, c3); g.r(ax + 2, hyk - 7, 1, 1, c3);
     }
     if (tiene(d, 'orejas')) { g.r(hx + 1, hyk - 2, 2, 3, d.c1); g.p(hx + 1, hyk - 1, tono(d.c1, 0.35)); }
     if (tiene(d, 'orejas-largas')) { g.r(hx + 1, hyk - 6, 2, 6, d.c1); g.r(hx + 4, hyk - 6, 2, 6, d.c1); g.r(hx + 1, hyk - 5, 1, 4, d.c2); }
-    if (tiene(d, 'barba')) g.r(hx + cab + hocico - 3, hyk + cab, 1, 3, d.c3 ?? BLANCO);
+    if (tiene(d, 'barba')) { const bc = d.c3 ?? BLANCO; g.r(hx + cab - 1, hyk + cab - 1, 2, 3, bc); g.p(hx + cab, hyk + cab + 2, bc); } // v0.99.42: perilla bien visible
     if (tiene(d, 'trompa')) {
       g.r(hx + cab - 1, hyk + Math.round(cab * 0.4), 3, Math.max(5, Math.round(cab * 0.9)), d.c1); g.r(hx + cab + 1, hyk + cab + Math.round(cab * 0.3), 2, 2, tono(d.c1, -0.3));
     }
     if (tiene(d, 'colmillos')) { g.r(hx + cab - 3, hyk + cab - 1, 1, 4, BLANCO); g.r(hx + cab + 1, hyk + cab - 1, 1, 4, BLANCO); g.p(hx + cab + 2, hyk + cab + 3, BLANCO); }
     if (tiene(d, 'cresta') && cuello <= 2) { const c3 = d.c3 ?? BLANCO; g.r(hx + 1, hyk - 2, 3, 2, c3); g.r(hx + 2, hyk - 3, 1, 1, c3); }
   }
-  if (tiene(d, 'llamas') || tiene(d, 'hielo') || tiene(d, 'rayos')) aura(g, d, fr);
+  if (tiene(d, 'llamas-eter')) { // v0.99.44: crin, lomo y cola de fuego de éter (cambian de altura con el fotograma)
+    for (let x = bx + 1, i = 0; x < bx + largo - 1; x += 2, i++) lenguaEter(g, x, by - 1, 3 + ((i + fr) % 3), i);
+    const hx = headX, hyk = hy;
+    for (let i = 0; i < Math.max(2, cuello); i += 2) lenguaEter(g, hx - 1, hyk + cab - 1 + i, 2 + ((i + fr) % 2), i + 1);
+    lenguaEter(g, hx + 1, hyk - 1, 3 + fr, 2); lenguaEter(g, hx + 3, hyk - 1, 2 + (1 - fr), 0);
+    const tx = Math.max(1, bx - largoCola); lenguaEter(g, tx, by + 1, 3 + fr, 1); lenguaEter(g, tx + 2, by + 1, 2 + (1 - fr), 2);
+  }
+  if (tiene(d, 'llamas') || tiene(d, 'hielo') || tiene(d, 'rayos') || tiene(d, 'llamas-eter')) aura(g, d, fr);
 }
 
 // ---------------------------------------------------------------- aves y voladores
@@ -368,20 +429,31 @@ export const FICHAS: Record<IdFauna, Dib> = {
   gallo: gr('#b8501e', '#2a6a5a', '#e8a020', { f: 'ave', w: 17, h: 17, largo: 9, alto: 7, cab: 4, cuello: 2, patas: 4, cola: 6, r: ['cresta-ave', 'cola-larga'] }),
   pato: gr('#f6f0e0', '#d8d0bc', '#e8a020', { f: 'ave', w: 14, h: 12, largo: 8, alto: 5, cab: 4, cuello: 1, patas: 2, cola: 3 }),
   ganso: gr('#f0f0f0', '#c8ccd0', '#e8a020', { f: 'ave', w: 18, h: 18, largo: 10, alto: 6, cab: 4, cuello: 5, patas: 4, cola: 3 }),
-  oveja: gr('#f0ece0', '#d0c8b4', '#3a3028', { f: 'cuad', w: 22, h: 16, largo: 13, alto: 7, patas: 4, cab: 5, hocico: 2, cuello: 1, cola: 2, r: ['lana', 'orejas'] }),
-  cabra: gr('#e8e0cc', '#b8ae96', '#6a5a44', { f: 'cuad', w: 22, h: 19, largo: 12, alto: 6, patas: 6, cab: 5, hocico: 3, cuello: 3, cola: 2, r: ['cuernos', 'barba', 'orejas'] }),
+  oveja: gr('#f0ece0', '#d0c8b4', '#3a3028', { f: 'cuad', w: 24, h: 17, largo: 13, alto: 7, patas: 4, cab: 5, hocico: 2, cuello: 1, cola: 2, r: ['lana', 'orejas'] }),
+  cabra: gr('#e8e0cc', '#b8ae96', '#6a5a44', { f: 'cuad', w: 22, h: 18, largo: 13, alto: 7, patas: 5, cab: 5, hocico: 3, cuello: 1, cola: 2, r: ['cuernos', 'barba', 'orejas'] }),
   cerdo: gr('#f0b8b0', '#d89890', '#e8a09a', { f: 'cuad', w: 22, h: 14, largo: 13, alto: 7, patas: 3, cab: 6, hocico: 3, cuello: 0, cola: 2, r: ['orejas'] }),
-  vaca: gr('#f4f0e8', '#d0c8bc', '#2a2420', { f: 'cuad', w: 30, h: 23, largo: 17, alto: 9, patas: 7, cab: 6, hocico: 3, cuello: 2, cola: 5, r: ['manchas', 'cuernos', 'orejas'] }),
-  caballo: gr('#8a5a30', '#5a3a1e', '#2a1c14', { f: 'cuad', w: 32, h: 27, largo: 17, alto: 8, patas: 10, cab: 6, hocico: 4, cuello: 6, cola: 6, r: ['melena', 'orejas'] }),
+  vaca: gr('#f4f0e8', '#e2dace', '#2a2420', { f: 'cuad', w: 31, h: 24, largo: 18, alto: 9, patas: 7, cab: 6, hocico: 3, cuello: 0, cola: 6, cuerno: '#e8dcb8', r: ['manchas', 'cuernos', 'orejas', 'ubre', 'hocico-rosa', 'mechon'] }),
+  caballo: gr('#8a5a30', '#c89a68', '#1e1410', { f: 'cuad', w: 32, h: 28, largo: 16, alto: 8, patas: 10, cab: 5, hocico: 4, cuello: 6, cola: 6, r: ['crin', 'cola-crin', 'orejas', 'lucero'] }),
   burro: gr('#9a9490', '#d8d2c8', '#5a5450', { f: 'cuad', w: 26, h: 22, largo: 13, alto: 7, patas: 8, cab: 6, hocico: 3, cuello: 3, cola: 4, r: ['orejas-largas'] }),
   perro: gr('#b8803c', '#e8d0a0', '#5a3a1e', { f: 'cuad', w: 22, h: 16, largo: 11, alto: 5, patas: 5, cab: 5, hocico: 3, cuello: 1, cola: 5, r: ['orejas'] }),
   gato: gr('#d8883a', '#f0d8b0', '#8a4a1a', { f: 'cuad', w: 18, h: 14, largo: 9, alto: 4, patas: 4, cab: 4, hocico: 1, cuello: 1, cola: 7, r: ['orejas', 'rayas', 'cola-curva'] }),
+  buey: gr('#8a5a34', '#b8865a', '#2a1e14', { f: 'cuad', w: 31, h: 24, largo: 18, alto: 9, patas: 7, cab: 6, hocico: 3, cuello: 0, cola: 6, cuerno: '#e8dcb8', r: ['cuernos', 'orejas', 'mechon'] }),
+  conejo_casero: gr('#f4f0e8', '#e8d8d0', '#c89a90', { f: 'cuad', w: 14, h: 14, largo: 7, alto: 5, patas: 3, cab: 4, hocico: 1, cuello: 0, cola: 2, r: ['orejas-largas'] }),
+  pavo_casero: gr('#3a3a40', '#5a5a64', '#d83a2a', { f: 'ave', w: 19, h: 18, largo: 11, alto: 8, cab: 3, cuello: 3, patas: 4, cola: 8, r: ['cola-larga'] }),
+  alpaca: gr('#f0e4cc', '#d8c8a8', '#6a5a44', { f: 'cuad', w: 22, h: 30, largo: 12, alto: 8, patas: 8, cab: 5, hocico: 2, cuello: 7, cola: 3, r: ['orejas', 'lana'] }),
+  uro: gr('#2e2018', '#4a3426', '#d8c8a0', { f: 'cuad', w: 33, h: 25, largo: 19, alto: 10, patas: 7, cab: 6, hocico: 3, cuello: 0, cola: 6, cuerno: '#e8dcb8', r: ['cuernos', 'orejas', 'mechon'] }),
+  muflon: gr('#8a5a34', '#e0d0b4', '#4a3420', { f: 'cuad', w: 23, h: 18, largo: 12, alto: 7, patas: 5, cab: 5, hocico: 2, cuello: 1, cola: 2, r: ['cuernos', 'orejas'] }),
+  gallo_bankiva: gr('#c8401a', '#1e5a3a', '#f0a020', { f: 'ave', w: 16, h: 16, largo: 8, alto: 6, cab: 4, cuello: 2, patas: 4, cola: 6, r: ['cresta-ave', 'cola-larga'] }),
+  asno_salvaje: gr('#c8a878', '#f0e4cc', '#5a4a3a', { f: 'cuad', w: 26, h: 22, largo: 13, alto: 7, patas: 8, cab: 6, hocico: 3, cuello: 3, cola: 4, r: ['orejas-largas', 'crin'] }),
+  gato_montes: gr('#8a7e6a', '#c8bca4', '#3a342a', { f: 'cuad', w: 19, h: 14, largo: 10, alto: 4, patas: 4, cab: 4, hocico: 1, cuello: 1, cola: 5, r: ['orejas', 'rayas'] }),
+  anade: gr('#8a7058', '#2a7a4a', '#e8a020', { f: 'ave', w: 14, h: 12, largo: 8, alto: 5, cab: 4, cuello: 1, patas: 2, cola: 3 }),
+  ansar: gr('#9a948a', '#d8d2c8', '#e8902a', { f: 'ave', w: 18, h: 18, largo: 10, alto: 6, cab: 4, cuello: 5, patas: 4, cola: 3 }),
   // ---- pradera y bosque ----
   conejo: gr('#c8b49a', '#f0e8dc', '#8a7a64', { f: 'cuad', w: 14, h: 14, largo: 7, alto: 5, patas: 3, cab: 4, hocico: 1, cuello: 0, cola: 2, r: ['orejas-largas'] }),
   ciervo: gr('#b8783a', '#f0e0c0', '#e8dcc0', { f: 'cuad', w: 30, h: 28, largo: 15, alto: 7, patas: 9, cab: 5, hocico: 3, cuello: 4, cola: 2, r: ['astas', 'orejas', 'manchas'] }),
   lobo: gr('#8a8a8e', '#c8c8cc', '#5a5a60', { f: 'cuad', w: 26, h: 18, largo: 14, alto: 6, patas: 6, cab: 5, hocico: 4, cuello: 1, cola: 7, r: ['orejas', 'pelaje'] }),
   zorro: gr('#d8702a', '#f6ead2', '#3a2a1e', { f: 'cuad', w: 22, h: 15, largo: 11, alto: 5, patas: 4, cab: 5, hocico: 3, cuello: 1, cola: 8, r: ['orejas'] }),
-  caballo_salvaje: gr('#b8884a', '#8a5a30', '#3a2a1e', { f: 'cuad', w: 32, h: 27, largo: 17, alto: 8, patas: 10, cab: 6, hocico: 4, cuello: 6, cola: 7, r: ['melena', 'orejas'] }),
+  caballo_salvaje: gr('#b8884a', '#e0c08a', '#3a2a1e', { f: 'cuad', w: 32, h: 28, largo: 16, alto: 8, patas: 10, cab: 5, hocico: 4, cuello: 6, cola: 7, r: ['crin', 'cola-crin', 'orejas'] }),
   bisonte: gr('#5a3e28', '#3a281a', '#7a5a3a', { f: 'cuad', w: 32, h: 24, largo: 18, alto: 11, patas: 6, cab: 7, hocico: 2, cuello: 1, cola: 3, r: ['melena', 'cuernos', 'pelaje'] }),
   jabali: gr('#6a5040', '#4a362a', '#d6c8a8', { f: 'cuad', w: 24, h: 16, largo: 14, alto: 7, patas: 4, cab: 6, hocico: 3, cuello: 0, cola: 2, r: ['colmillos', 'orejas', 'cresta'] }),
   oso: gr('#6a4a30', '#4a3220', '#8a6a48', { f: 'cuad', w: 30, h: 22, largo: 16, alto: 10, patas: 5, cab: 7, hocico: 3, cuello: 1, cola: 1, r: ['orejas', 'pelaje'] }),
@@ -476,6 +548,124 @@ export const FICHAS: Record<IdFauna, Dib> = {
   lagarto_cornudo: gr('#c8784a', '#e8c090', '#7a3e22', { f: 'cuad', w: 16, h: 9, largo: 9, alto: 3, patas: 2, cab: 4, hocico: 2, cuello: 0, cola: 6, r: ['cuernos'] }),
   chacal: gr('#c8904a', '#f0d8a8', '#5a3e20', { f: 'cuad', w: 24, h: 17, largo: 13, alto: 6, patas: 7, cab: 5, hocico: 4, cuello: 1, cola: 6, r: ['orejas'] }),
   caracol: gr('#c8a868', '#8a6a3a', '#e8d4a8', { f: 'bicho', w: 14, h: 10, r: ['caparazon'] }),
+  // ---- v1.11: 100 animales nuevos ----
+  gamo: gr('#c08040', '#f0e0c0', '#f4ecd8', { f: 'cuad', w: 28, h: 24, largo: 14, alto: 7, patas: 9, cab: 5, hocico: 3, cuello: 3, cola: 3, r: ['orejas', 'astas', 'manchas'] }),
+  liebre: gr('#b89a70', '#ecdcc0', '#6a5a40', { f: 'cuad', w: 14, h: 11, largo: 8, alto: 4, patas: 2, cab: 4, hocico: 1, cuello: 0, cola: 3, r: ['orejas', 'orejas-largas'] }),
+  topo: gr('#3a3238', '#6a6268', '#e8a0a0', { f: 'cuad', w: 14, h: 11, largo: 8, alto: 4, patas: 2, cab: 4, hocico: 1, cuello: 0, cola: 3, r: ['orejas', 'hocico-largo'] }),
+  armino: gr('#f4f4f8', '#e8e8f0', '#2a2a30', { f: 'cuad', w: 20, h: 11, largo: 12, alto: 4, patas: 3, cab: 4, hocico: 2, cuello: 0, cola: 6, r: ['orejas'] }),
+  raton: gr('#a8885a', '#e8d8b8', '#e8a0a0', { f: 'cuad', w: 14, h: 11, largo: 8, alto: 4, patas: 2, cab: 4, hocico: 1, cuello: 0, cola: 3, r: ['orejas', 'cola-larga'] }),
+  oso_negro: gr('#2a2428', '#4a4048', '#b8906a', { f: 'cuad', w: 30, h: 22, largo: 16, alto: 10, patas: 5, cab: 7, hocico: 3, cuello: 1, cola: 1, r: ['orejas', 'pelaje'] }),
+  lobo_blanco: gr('#e8e8ee', '#f8f8fc', '#9a9aa8', { f: 'cuad', w: 24, h: 16, largo: 13, alto: 5, patas: 5, cab: 5, hocico: 3, cuello: 1, cola: 6, r: ['orejas', 'pelaje'] }),
+  dingo: gr('#d8904a', '#f4e0c0', '#8a5a2a', { f: 'cuad', w: 24, h: 16, largo: 13, alto: 5, patas: 5, cab: 5, hocico: 3, cuello: 1, cola: 6, r: ['orejas'] }),
+  licaon: gr('#6a5a3a', '#d8b870', '#2a2018', { f: 'cuad', w: 24, h: 16, largo: 13, alto: 5, patas: 5, cab: 5, hocico: 3, cuello: 1, cola: 6, r: ['orejas', 'manchas', 'orejas-largas'] }),
+  tigre: gr('#e8802a', '#f8e8d0', '#1a1210', { f: 'cuad', w: 30, h: 17, largo: 17, alto: 6, patas: 5, cab: 5, hocico: 2, cuello: 1, cola: 8, r: ['orejas', 'rayas'] }),
+  leopardo: gr('#e0b050', '#f8e8c0', '#2a1c14', { f: 'cuad', w: 26, h: 17, largo: 14, alto: 6, patas: 5, cab: 5, hocico: 2, cuello: 1, cola: 8, r: ['orejas', 'manchas'] }),
+  guepardo: gr('#e8c070', '#f8ecd0', '#2a1c14', { f: 'cuad', w: 26, h: 17, largo: 14, alto: 6, patas: 7, cab: 5, hocico: 2, cuello: 1, cola: 8, r: ['orejas', 'manchas'] }),
+  leopardo_nieves: gr('#d8d8d0', '#f4f4f0', '#4a4a50', { f: 'cuad', w: 26, h: 17, largo: 14, alto: 6, patas: 5, cab: 5, hocico: 2, cuello: 1, cola: 10, r: ['orejas', 'manchas'] }),
+  ocelote: gr('#d8a050', '#f0dca8', '#3a2414', { f: 'cuad', w: 22, h: 15, largo: 11, alto: 5, patas: 5, cab: 5, hocico: 2, cuello: 1, cola: 8, r: ['orejas', 'manchas'] }),
+  caracal: gr('#c88a50', '#f0d8b0', '#2a1c14', { f: 'cuad', w: 22, h: 15, largo: 11, alto: 5, patas: 5, cab: 5, hocico: 2, cuello: 1, cola: 8, r: ['orejas', 'orejas-largas'] }),
+  gacela: gr('#d8a060', '#f8ecd8', '#3a2a1a', { f: 'cuad', w: 28, h: 24, largo: 14, alto: 7, patas: 9, cab: 5, hocico: 3, cuello: 3, cola: 3, r: ['orejas', 'cuernos', 'rayas'] }),
+  kudu: gr('#9a7a5a', '#f0e8d8', '#f4f0e8', { f: 'cuad', w: 30, h: 26, largo: 16, alto: 7, patas: 9, cab: 5, hocico: 3, cuello: 3, cola: 3, r: ['orejas', 'cuernos', 'rayas'] }),
+  bufalo: gr('#3a3030', '#5a4e4a', '#8a8070', { f: 'cuad', w: 32, h: 24, largo: 18, alto: 10, patas: 6, cab: 7, hocico: 2, cuello: 1, cola: 4, r: ['cuernos'] }),
+  bufalo_agua: gr('#4a4a50', '#6a6a70', '#b8b0a0', { f: 'cuad', w: 32, h: 24, largo: 18, alto: 10, patas: 6, cab: 7, hocico: 2, cuello: 1, cola: 4, r: ['cuernos'] }),
+  buey_almizclero: gr('#3a2a20', '#5a4430', '#c8b890', { f: 'cuad', w: 32, h: 24, largo: 18, alto: 10, patas: 6, cab: 7, hocico: 2, cuello: 1, cola: 4, r: ['cuernos', 'pelaje', 'melena'] }),
+  oryx: gr('#e8e0d0', '#f8f4ec', '#2a2420', { f: 'cuad', w: 28, h: 24, largo: 14, alto: 7, patas: 9, cab: 5, hocico: 3, cuello: 3, cola: 3, r: ['orejas', 'cuernos', 'rayas'] }),
+  dromedario: gr('#d8b070', '#f0d8a8', '#9a7a40', { f: 'cuad', w: 34, h: 30, largo: 18, alto: 8, patas: 11, cab: 5, hocico: 3, cuello: 8, cola: 3, r: ['orejas', 'joroba'] }),
+  vicuna: gr('#c89860', '#f4ecd8', '#8a6a40', { f: 'cuad', w: 28, h: 24, largo: 14, alto: 7, patas: 9, cab: 5, hocico: 3, cuello: 6, cola: 3, r: ['orejas'] }),
+  rebeco: gr('#7a5a3a', '#e8dcc8', '#2a2018', { f: 'cuad', w: 28, h: 24, largo: 14, alto: 7, patas: 9, cab: 5, hocico: 3, cuello: 3, cola: 3, r: ['orejas', 'cuernos'] }),
+  okapi: gr('#5a2a2a', '#f4f0e8', '#2a1414', { f: 'cuad', w: 28, h: 24, largo: 14, alto: 7, patas: 9, cab: 5, hocico: 3, cuello: 5, cola: 3, r: ['orejas', 'rayas'] }),
+  jabali_verrugoso: gr('#7a6a5a', '#a89888', '#e8dcc0', { f: 'cuad', w: 24, h: 16, largo: 13, alto: 7, patas: 4, cab: 5, hocico: 3, cuello: 0, cola: 3, r: ['orejas', 'colmillos', 'melena'] }),
+  hormiguero: gr('#5a4a3a', '#e8e0d0', '#2a2018', { f: 'cuad', w: 28, h: 24, largo: 14, alto: 7, patas: 9, cab: 5, hocico: 3, cuello: 1, cola: 10, r: ['orejas', 'hocico-largo', 'pelaje'] }),
+  capibara: gr('#9a6a40', '#b88a5a', '#5a3a20', { f: 'cuad', w: 22, h: 15, largo: 13, alto: 6, patas: 3, cab: 5, hocico: 1, cuello: 0, cola: 3, r: ['orejas'] }),
+  puercoespin: gr('#3a3028', '#e8e0d0', '#2a2018', { f: 'cuad', w: 18, h: 13, largo: 10, alto: 5, patas: 2, cab: 4, hocico: 1, cuello: 0, cola: 3, r: ['orejas', 'cresta'] }),
+  koala: gr('#9a9aa4', '#e8e8ec', '#2a2a30', { f: 'bipedo', w: 16, h: 18, largo: 8, alto: 9, patas: 7, cab: 6, hocico: 2, cuello: 0, cola: 0, r: ['pelaje', 'orejas'] }),
+  ornitorrinco: gr('#6a4a2a', '#8a6a48', '#2a2a30', { f: 'cuad', w: 20, h: 11, largo: 12, alto: 4, patas: 3, cab: 4, hocico: 2, cuello: 0, cola: 4, r: ['orejas', 'hocico-largo'] }),
+  chimpance: gr('#2a2420', '#c8a888', '#4a3a30', { f: 'bipedo', w: 18, h: 22, largo: 8, alto: 10, patas: 7, cab: 6, hocico: 2, cuello: 0, cola: 0, r: ['pelaje'] }),
+  orangutan: gr('#b8582a', '#d8885a', '#6a3a1a', { f: 'bipedo', w: 22, h: 24, largo: 10, alto: 12, patas: 7, cab: 6, hocico: 2, cuello: 0, cola: 0, r: ['pelaje'] }),
+  mandril: gr('#5a6a3a', '#e84a3a', '#3a6ad8', { f: 'cuad', w: 20, h: 22, largo: 8, alto: 8, patas: 7, cab: 5, hocico: 2, cuello: 1, cola: 10, r: ['orejas', 'cola-curva'] }),
+  murcielago_frutero: gr('#5a3a2a', '#d8884a', '#2a1a14', { f: 'ave', w: 26, h: 16, largo: 5, alto: 5, cab: 3, cuello: 0, cola: 2, r: ['vuela', 'alas-murcielago', 'orejas'] }),
+  iguana: gr('#4aa04a', '#a8d870', '#2a6a2a', { f: 'cuad', w: 20, h: 10, largo: 10, alto: 3, patas: 2, cab: 4, hocico: 2, cuello: 0, cola: 9, r: ['cola-larga', 'cresta'] }),
+  camaleon: gr('#6ab83a', '#e8d848', '#2a7a3a', { f: 'cuad', w: 20, h: 10, largo: 10, alto: 3, patas: 2, cab: 4, hocico: 2, cuello: 0, cola: 9, r: ['cola-larga', 'cola-curva', 'lengua', 'ojo-grande'] }),
+  dragon_komodo: gr('#6a6a4a', '#8a8a6a', '#3a3a2a', { f: 'cuad', w: 34, h: 13, largo: 17, alto: 5, patas: 3, cab: 6, hocico: 4, cuello: 0, cola: 12, r: ['cola-larga', 'lengua'] }),
+  monstruo_gila: gr('#2a1a1a', '#e8783a', '#e8783a', { f: 'cuad', w: 20, h: 10, largo: 10, alto: 3, patas: 2, cab: 4, hocico: 2, cuello: 0, cola: 6, r: ['cola-larga', 'manchas'] }),
+  caiman: gr('#3a5a3a', '#a8b880', '#2a3a2a', { f: 'cuad', w: 30, h: 12, largo: 15, alto: 4, patas: 3, cab: 5, hocico: 6, cuello: 0, cola: 10, r: ['cola-larga', 'dientes', 'placas', 'hocico-largo'] }),
+  tortuga_gigante: gr('#5a5a4a', '#a8a088', '#3a3a30', { f: 'cuad', w: 28, h: 18, largo: 18, alto: 8, patas: 3, cab: 5, hocico: 1, cuello: 2, cola: 2, r: ['caparazon'] }),
+  cobra: gr('#8a7a3a', '#d8c880', '#4a3a1a', { f: 'serpiente', w: 22, h: 12, largo: 18, alto: 3, r: ['cobra'] }),
+  cascabel: gr('#b8905a', '#e8d0a0', '#6a4a2a', { f: 'serpiente', w: 22, h: 12, largo: 18, alto: 3, r: ['cascabel'] }),
+  piton: gr('#8a7a4a', '#d8c890', '#4a3a1a', { f: 'serpiente', w: 30, h: 14, largo: 26, alto: 5, r: ['manchas'] }),
+  anaconda: gr('#4a5a2a', '#a8b060', '#1a2010', { f: 'serpiente', w: 34, h: 14, largo: 30, alto: 5, r: ['manchas'] }),
+  vibora_nieve: gr('#a8d0e8', '#e8f4fc', '#4a7aa0', { f: 'serpiente', w: 22, h: 12, largo: 18, alto: 3, r: ['hielo'] }),
+  sapo: gr('#7a6a3a', '#b8a870', '#4a3a20', { f: 'cuad', w: 13, h: 10, largo: 7, alto: 4, patas: 3, cab: 4, hocico: 0, cuello: 0, cola: 0, r: ['cola-larga', 'ojo-grande', 'manchas'] }),
+  rana_dardo: gr('#3a7ae8', '#1a1a20', '#1a1a20', { f: 'cuad', w: 11, h: 9, largo: 6, alto: 3, patas: 3, cab: 4, hocico: 0, cuello: 0, cola: 0, r: ['cola-larga', 'ojo-grande', 'manchas'] }),
+  ajolote: gr('#f0a8b8', '#f8d0d8', '#d86a8a', { f: 'cuad', w: 20, h: 10, largo: 10, alto: 3, patas: 2, cab: 4, hocico: 2, cuello: 0, cola: 6, r: ['cola-larga', 'cresta'] }),
+  petirrojo: gr('#8a6a4a', '#e8702a', '#f0e8d8', { f: 'ave', w: 14, h: 14, largo: 7, alto: 5, cab: 4, cuello: 1, patas: 3, cola: 4, r: ['vuela'] }),
+  cuervo: gr('#1a1a22', '#3a3a48', '#3a3a48', { f: 'ave', w: 18, h: 16, largo: 9, alto: 6, cab: 4, cuello: 1, patas: 3, cola: 4, r: ['vuela'] }),
+  pajaro_carpintero: gr('#2a2a30', '#f4f4f8', '#d8342a', { f: 'ave', w: 14, h: 14, largo: 7, alto: 5, cab: 4, cuello: 1, patas: 3, cola: 5, r: ['vuela', 'cresta-ave'] }),
+  martin_pescador: gr('#2a9ad8', '#e8802a', '#f4f4f8', { f: 'ave', w: 14, h: 14, largo: 7, alto: 5, cab: 4, cuello: 1, patas: 3, cola: 4, r: ['vuela'] }),
+  halcon: gr('#5a5a6a', '#e8e4d8', '#e8b020', { f: 'ave', w: 24, h: 18, largo: 10, alto: 6, cab: 4, cuello: 1, cola: 5, r: ['vuela', 'cabeza-ave'] }),
+  quebrantahuesos: gr('#4a3a30', '#e8a060', '#e8d0b0', { f: 'ave', w: 34, h: 26, largo: 10, alto: 6, cab: 4, cuello: 1, cola: 5, r: ['vuela', 'cabeza-ave', 'barba'] }),
+  lechuza: gr('#e8c890', '#f8f4ec', '#3a2a1a', { f: 'ave', w: 16, h: 16, largo: 8, alto: 8, cab: 4, cuello: 0, patas: 3, cola: 4, r: ['vuela', 'ojo-grande'] }),
+  buho_nival: gr('#f8f8fc', '#e8e8f0', '#e8b020', { f: 'ave', w: 16, h: 18, largo: 8, alto: 9, cab: 4, cuello: 0, patas: 3, cola: 4, r: ['vuela', 'ojo-grande'] }),
+  grulla: gr('#c8ccd4', '#f4f4f8', '#d8342a', { f: 'ave', w: 18, h: 24, largo: 10, alto: 6, cab: 4, cuello: 7, patas: 9, cola: 3, r: ['vuela', 'cresta-ave'] }),
+  ciguena: gr('#f4f4f8', '#1a1a22', '#d8502a', { f: 'ave', w: 18, h: 24, largo: 10, alto: 6, cab: 4, cuello: 7, patas: 9, cola: 3 }),
+  pelicano: gr('#f4f0e8', '#d8d0c0', '#e8b040', { f: 'ave', w: 18, h: 24, largo: 10, alto: 6, cab: 4, cuello: 4, patas: 5, cola: 3, r: ['hocico-largo'] }),
+  marabu: gr('#3a3a44', '#f4f0e8', '#e8a0a0', { f: 'ave', w: 18, h: 24, largo: 10, alto: 6, cab: 4, cuello: 5, patas: 9, cola: 3 }),
+  avutarda: gr('#b8885a', '#f0e8d8', '#6a4a30', { f: 'ave', w: 20, h: 18, largo: 11, alto: 7, cab: 4, cuello: 2, patas: 4, cola: 4, r: ['barba'] }),
+  faisan: gr('#b8502a', '#2a7a5a', '#e8b020', { f: 'ave', w: 16, h: 16, largo: 9, alto: 6, cab: 4, cuello: 2, patas: 4, cola: 8, r: ['cola-larga'] }),
+  kiwi: gr('#7a5a3a', '#9a7a5a', '#e8d8b0', { f: 'ave', w: 14, h: 12, largo: 9, alto: 6, cab: 4, cuello: 0, patas: 4, cola: 0, r: ['hocico-largo'] }),
+  emu: gr('#5a4a3a', '#8a7a6a', '#3a6ad8', { f: 'ave', w: 20, h: 26, largo: 11, alto: 8, cab: 4, cuello: 7, patas: 9, cola: 3, r: ['pelaje'] }),
+  casuario: gr('#1a1a22', '#3a6ad8', '#d8342a', { f: 'ave', w: 20, h: 26, largo: 11, alto: 8, cab: 4, cuello: 7, patas: 9, cola: 3, r: ['cresta-ave'] }),
+  pinguino_emperador: gr('#2a2e3a', '#f6f6f8', '#f0b020', { f: 'ave', w: 14, h: 22, largo: 8, alto: 13, cab: 4, cuello: 0, patas: 2, cola: 2 }),
+  frailecillo: gr('#1a1a22', '#f4f4f8', '#e8702a', { f: 'ave', w: 15, h: 12, largo: 9, alto: 5, cab: 4, cuello: 2, patas: 2, cola: 3 }),
+  pato_mandarin: gr('#e8702a', '#2a6a8a', '#f4f4f8', { f: 'ave', w: 15, h: 12, largo: 9, alto: 5, cab: 4, cuello: 2, patas: 2, cola: 3, r: ['cresta-ave'] }),
+  albatros: gr('#f4f4f8', '#2a2a30', '#e8c890', { f: 'ave', w: 36, h: 20, largo: 10, alto: 6, cab: 4, cuello: 1, cola: 5, r: ['vuela', 'cabeza-ave'] }),
+  salmon: gr('#c87a6a', '#f0c0b0', '#7a4a4a', { f: 'pez', w: 18, h: 10, largo: 13, alto: 6 }),
+  pirana: gr('#7a8a90', '#e8502a', '#5a6a70', { f: 'pez', w: 14, h: 11, largo: 11, alto: 6, r: ['dientes'] }),
+  pez_globo: gr('#d8c878', '#f4ecc8', '#6a5a2a', { f: 'pez', w: 14, h: 12, largo: 9, alto: 8, r: ['manchas'] }),
+  pez_espada: gr('#4a5a7a', '#c8d0e0', '#3a4a6a', { f: 'pez', w: 32, h: 16, largo: 26, alto: 10, r: ['hocico-largo', 'aleta-alta'] }),
+  manta: gr('#2a3448', '#e8eef4', '#1a2232', { f: 'pez', w: 34, h: 12, largo: 28, alto: 6, r: ['cola-corta'] }),
+  pulpo: gr('#c8604a', '#e8907a', '#f0b0a0', { f: 'pez', w: 16, h: 16, largo: 12, alto: 8, r: ['tentaculos'] }),
+  calamar_gigante: gr('#d8504a', '#f0806a', '#e8a090', { f: 'pez', w: 30, h: 30, largo: 22, alto: 12, r: ['tentaculos'] }),
+  orca: gr('#1a1a22', '#f4f4f8', '#1a1a22', { f: 'pez', w: 40, h: 20, largo: 32, alto: 12, r: ['aleta-alta', 'chorro'] }),
+  narval: gr('#8a90a0', '#d8dce8', '#5a6070', { f: 'pez', w: 36, h: 16, largo: 28, alto: 10, r: ['hocico-largo'] }),
+  morsa: gr('#a87a5a', '#c8a080', '#f4ecd8', { f: 'pez', w: 30, h: 14, largo: 24, alto: 10, r: ['cola-corta', 'dientes'] }),
+  nutria_marina: gr('#5a4030', '#c8b090', '#3a2a1a', { f: 'cuad', w: 20, h: 11, largo: 12, alto: 4, patas: 3, cab: 4, hocico: 2, cuello: 0, cola: 6, r: ['orejas'] }),
+  caballito_mar: gr('#e8b040', '#f8e0a0', '#b87a20', { f: 'pez', w: 10, h: 12, largo: 6, alto: 8, r: ['cola-corta'] }),
+  langosta: gr('#c8402a', '#a8301e', '#e8602a', { f: 'bicho', w: 14, h: 9, r: ['cangrejo'] }),
+  mariposa_monarca: gr('#e8701a', '#1a1a20', '#f8f4ec', { f: 'bicho', w: 14, h: 12, r: ['mariposa'] }),
+  mariposa_azul: gr('#2a8ae8', '#1a2a5a', '#6ad0ff', { f: 'bicho', w: 14, h: 12, r: ['mariposa'] }),
+  polilla_luna: gr('#b8e8a0', '#e8f8d8', '#c8a050', { f: 'bicho', w: 14, h: 12, r: ['mariposa'] }),
+  avispa: gr('#e8c020', '#1a1a20', '#1a1a20', { f: 'bicho', w: 12, h: 10, r: ['abeja'] }),
+  mantis: gr('#6ab83a', '#a8e070', '#3a7a2a', { f: 'bicho', w: 16, h: 10, r: ['libelula'] }),
+  saltamontes: gr('#8ab83a', '#c8e070', '#4a7a2a', { f: 'bicho', w: 14, h: 9, r: ['libelula'] }),
+  hormiga_roja: gr('#c8301e', '#8a1e14', '#2a1a14', { f: 'bicho', w: 14, h: 10, r: ['escorpion'] }),
+  tarantula: gr('#3a2a20', '#6a4a30', '#d8784a', { f: 'bicho', w: 14, h: 10, r: ['cangrejo'] }),
+  grifo_menor: gr('#c8a050', '#f4ecd8', '#e8b020', { f: 'ave', w: 30, h: 24, largo: 10, alto: 6, cab: 4, cuello: 1, cola: 5, r: ['vuela', 'cabeza-ave', 'orejas'] }),
+  salamandra_hielo: gr('#9ad0f0', '#e8f8ff', '#3a7ab0', { f: 'cuad', w: 18, h: 9, largo: 10, alto: 3, patas: 2, cab: 4, hocico: 2, cuello: 0, cola: 9, r: ['cola-larga', 'hielo'] }),
+  escarabajo_vapor: gr('#b8783a', '#8a5a2a', '#e8c070', { f: 'bicho', w: 16, h: 10, r: ['cangrejo'] }),
+  polilla_eter: gr('#a070e0', '#e0c8ff', '#6ae8ff', { f: 'bicho', w: 14, h: 12, r: ['mariposa'] }),
+  lagarto_cristal: gr('#6ac8e8', '#c8f0ff', '#3a8ab0', { f: 'cuad', w: 18, h: 9, largo: 10, alto: 3, patas: 2, cab: 4, hocico: 2, cuello: 0, cola: 9, r: ['cola-larga', 'cresta'] }),
+  fenix_menor: gr('#e8502a', '#f8c030', '#ff8a2a', { f: 'ave', w: 14, h: 14, largo: 7, alto: 5, cab: 4, cuello: 1, patas: 3, cola: 8, r: ['vuela', 'llamas', 'cola-larga'] }),
+  basilisco: gr('#4a7a3a', '#c8d870', '#e8c020', { f: 'cuad', w: 24, h: 10, largo: 12, alto: 3, patas: 2, cab: 4, hocico: 2, cuello: 0, cola: 9, r: ['cola-larga', 'cresta', 'ojo-grande'] }),
+  unicornio: gr('#f8f4fc', '#e8dcf8', '#f0c8f8', { f: 'cuad', w: 32, h: 27, largo: 17, alto: 8, patas: 10, cab: 6, hocico: 4, cuello: 6, cola: 6, r: ['orejas', 'melena', 'cuernos'] }),
+  sapo_trueno: gr('#3a4a6a', '#8ab0e8', '#f0e040', { f: 'cuad', w: 14, h: 11, largo: 8, alto: 5, patas: 3, cab: 4, hocico: 0, cuello: 0, cola: 0, r: ['cola-larga', 'rayos', 'ojo-grande'] }),
+  // ---- v0.99.66 ----
+  corzo: gr('#a8703a', '#e8d0a8', '#3a2a1a', { f: 'cuad', w: 22, h: 22, largo: 12, alto: 6, patas: 8, cab: 4, hocico: 2, cuello: 4, cola: 1, r: ['orejas', 'astas'] }),
+  comadreja: gr('#a8683a', '#f0e0c8', '#3a2a1a', { f: 'cuad', w: 16, h: 9, largo: 10, alto: 3, patas: 2, cab: 3, hocico: 1, cuello: 1, cola: 4, r: ['orejas'] }),
+  mofeta: gr('#1a1a1e', '#f4f4f4', '#f4f4f4', { f: 'cuad', w: 18, h: 12, largo: 9, alto: 4, patas: 3, cab: 4, hocico: 1, cuello: 0, cola: 6, r: ['rayas', 'cola-curva'] }),
+  gineta: gr('#c8b898', '#f0e8d8', '#2a2a2a', { f: 'cuad', w: 20, h: 11, largo: 10, alto: 4, patas: 3, cab: 3, hocico: 2, cuello: 1, cola: 7, r: ['orejas', 'manchas'] }),
+  coati: gr('#9a6a3a', '#d8b888', '#3a2a1a', { f: 'cuad', w: 18, h: 13, largo: 9, alto: 4, patas: 3, cab: 4, hocico: 3, cuello: 1, cola: 6, r: ['rayas'] }),
+  quokka: gr('#8a6a4a', '#c8a888', '#3a2a1a', { f: 'cuad', w: 14, h: 13, largo: 7, alto: 5, patas: 3, cab: 4, hocico: 1, cuello: 0, cola: 3, r: ['orejas'] }),
+  wombat: gr('#7a6a5a', '#a8988a', '#2a2420', { f: 'cuad', w: 20, h: 13, largo: 11, alto: 6, patas: 2, cab: 5, hocico: 1, cuello: 0, cola: 1, r: ['orejas'] }),
+  lagarto_ocelado: gr('#4a9a3a', '#c8e070', '#3a8ad8', { f: 'cuad', w: 20, h: 8, largo: 11, alto: 3, patas: 2, cab: 3, hocico: 2, cuello: 0, cola: 7, r: ['manchas'] }),
+  abubilla: gr('#d8905a', '#1a1a1a', '#f4f0e0', { f: 'ave', w: 14, h: 13, largo: 7, alto: 4, cab: 4, cuello: 1, patas: 2, cola: 4, r: ['cresta-ave'] }),
+  urogallo: gr('#2a2a30', '#4a5a3a', '#d83a2a', { f: 'ave', w: 18, h: 17, largo: 10, alto: 7, cab: 4, cuello: 2, patas: 3, cola: 7, r: ['cola-larga'] }),
+  perdiz: gr('#a8886a', '#d8c8a8', '#c83a2a', { f: 'ave', w: 13, h: 11, largo: 8, alto: 5, cab: 3, cuello: 1, patas: 2, cola: 2 }),
+  codorniz: gr('#9a7a5a', '#d8c098', '#3a2a1a', { f: 'ave', w: 10, h: 9, largo: 6, alto: 4, cab: 3, cuello: 0, patas: 2, cola: 1 }),
+  ciervo_cristal: gr('#b8a8f0', '#e8e0ff', '#8a6aff', { f: 'cuad', w: 26, h: 28, largo: 14, alto: 7, patas: 9, cab: 5, hocico: 3, cuello: 5, cola: 2, r: ['orejas', 'astas'] }),
+  lobo_eter: gr('#3a5a8a', '#9ae8ff', '#1a2a4a', { f: 'cuad', w: 26, h: 18, largo: 14, alto: 6, patas: 6, cab: 5, hocico: 4, cuello: 1, cola: 7, r: ['orejas', 'pelaje'] }),
+  jabali_vapor: gr('#6a5a4a', '#8a7a6a', '#c8902c', { f: 'cuad', w: 24, h: 16, largo: 14, alto: 7, patas: 4, cab: 6, hocico: 3, cuello: 0, cola: 2, r: ['colmillos', 'orejas', 'cresta'] }),
+  tortuga_laton: gr('#c8902c', '#f2c230', '#5a4a3a', { f: 'cuad', w: 20, h: 11, largo: 12, alto: 5, patas: 2, cab: 3, hocico: 1, cuello: 1, cola: 1, r: ['caparazon'] }),
 };
 
 /** Fichas de las bestias domesticables nuevas (v1.1). Las 5 originales siguen dibujadas a mano en unidades.ts. */
@@ -495,13 +685,25 @@ export const FICHAS_BESTIAS: Record<EspecieNueva, Dib> = {
   hidra: gr('#3a7a5a', '#b8e0a0', '#2a5a3a', { f: 'cuad', w: 44, h: 36, largo: 20, alto: 9, patas: 5, cab: 5, hocico: 3, cuello: 9, cola: 10, n: 3, r: ['lengua'] }),
   fenix: gr('#e0562a', '#f2c230', '#fff0a0', { f: 'ave', w: 40, h: 32, largo: 14, alto: 9, cab: 5, cuello: 2, cola: 14, r: ['vuela', 'llamas', 'cola-larga', 'cresta'] }),
   manticora: gr('#c8783a', '#f0d0a0', '#d8342a', { f: 'cuad', w: 40, h: 34, largo: 18, alto: 8, patas: 6, cab: 7, hocico: 3, cuello: 2, cola: 4, r: ['melena', 'alas-murcielago', 'cola-escorpion', 'orejas'] }),
+  llama_llamas: gr('#f4ecf8', '#d8c8e8', '#a45aff', { f: 'cuad', w: 30, h: 38, largo: 14, alto: 8, patas: 9, cab: 5, hocico: 2, cuello: 9, cola: 3, r: ['orejas', 'llamas-eter'] }), // v0.99.44
   quimera: gr('#b86a3a', '#e8c890', '#5a8a3a', { f: 'cuad', w: 44, h: 32, largo: 20, alto: 9, patas: 6, cab: 6, hocico: 3, cuello: 2, cola: 9, n: 2, r: ['melena', 'cuernos', 'cola-serpiente'] }),
 };
 /** Un color representativo para los huevos de cada especie nueva. */
 export const colorHuevoNuevo = (e: EspecieNueva): [string, string] => [tono(FICHAS_BESTIAS[e].c2, 0.25), FICHAS_BESTIAS[e].c1];
 
+/** v0.99.45: 5 pelajes de caballo (cada caballo del mundo lleva uno según su semilla). */
+export const PELAJES_CABALLO: { nombre: string; c1: string; c2: string; c3: string; r: Rasgo[] }[] = [
+  { nombre: 'Castaño', c1: '#8a5a30', c2: '#c89a68', c3: '#1e1410', r: ['lucero'] },
+  { nombre: 'Negro', c1: '#2e2622', c2: '#4a3e38', c3: '#0e0a08', r: ['calcetines'] },
+  { nombre: 'Tordo', c1: '#c8c4bc', c2: '#e8e4dc', c3: '#6a6660', r: ['manchas'] },
+  { nombre: 'Palomino', c1: '#d8a850', c2: '#f0d8a0', c3: '#f6ecd0', r: ['lucero', 'calcetines'] },
+  { nombre: 'Pinto', c1: '#f0ece4', c2: '#e0d8cc', c3: '#7a4a28', r: ['manchas'] },
+];
+export const spriteCaballo: HTMLCanvasElement[][] = [];
 /** spriteF[id][frame] — animales de granja y salvajes. */
 export const spriteF = {} as Record<IdFauna, HTMLCanvasElement[]>;
 export function crearFauna() {
   for (const id of Object.keys(FICHAS) as IdFauna[]) spriteF[id] = dosFotogramas(FICHAS[id]);
+  const base = FICHAS.caballo;
+  for (const p of PELAJES_CABALLO) spriteCaballo.push(dosFotogramas({ ...base, c1: p.c1, c2: p.c2, c3: p.c3, r: ['crin', 'cola-crin', 'orejas', ...p.r] }));
 }

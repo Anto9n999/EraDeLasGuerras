@@ -3,7 +3,6 @@
 import * as DS from './descubrimiento';
 import * as FA from './fauna';
 import * as FL from './flora';
-import * as AR from './arboles';
 import * as B from './bestias';
 import * as C from './combate';
 import * as H from './heroes';
@@ -12,8 +11,7 @@ import * as CU from './cuevas';
 import * as E from './economia';
 import * as IM from './imperios';
 
-const BIOMA_NOMBRE: Record<number, string> = { 2: 'lagos', 4: 'arena', 5: 'pradera', 6: 'bosque', 7: 'selva', 8: 'colinas', 9: 'montaña', 11: 'desierto', 12: 'sabana', 13: 'tundra', 14: 'ciénaga', 15: 'volcán', 21: 'taiga', 22: 'estepa', 23: 'manglar', 24: 'tierras rojas' };
-export type Capitulo = 'fauna' | 'flora' | 'arboles' | 'bestias' | 'enemigos' | 'cuevas' | 'tropas' | 'armas' | 'minerales' | 'edificios' | 'imperios';
+export type Capitulo = 'fauna' | 'flora' | 'bestias' | 'enemigos' | 'cuevas' | 'tropas' | 'armas' | 'minerales' | 'edificios' | 'imperios';
 export interface Entrada {
   id: string; cap: Capitulo; nombre: string; desc: string; clave: string; rareza: DS.Rareza;
   /** Líneas de datos (se muestran solo si está descubierta). */
@@ -22,7 +20,6 @@ export interface Entrada {
 export const CAPITULOS: { id: Capitulo; nombre: string; icono: string; vacio: string }[] = [
   { id: 'fauna', nombre: 'Fauna', icono: '🦌', vacio: 'Acércate a los animales con el Rey para anotarlos.' },
   { id: 'flora', nombre: 'Plantas', icono: '🌿', vacio: 'Pasea por los biomas: cada planta nueva se anota sola.' },
-  { id: 'arboles', nombre: 'Árboles', icono: '🌳', vacio: 'Camina cerca de los árboles: cada especie nueva se anota sola.' },
   { id: 'bestias', nombre: 'Bestias', icono: '🐲', vacio: 'Busca nidos: las bestias se pueden debilitar y capturar.' },
   { id: 'enemigos', nombre: 'Enemigos', icono: '☠', vacio: 'Los enemigos se anotan al verlos o al defenderte de ellos.' },
   { id: 'cuevas', nombre: 'Cuevas', icono: '🦇', vacio: 'Baja a las cuevas para ver sus criaturas.' },
@@ -60,7 +57,6 @@ export function todas(): Entrada[] {
   if (cache) return cache;
   const L: Entrada[] = [];
   for (const [id, f] of Object.entries(FA.FAUNA)) L.push({ id, cap: 'fauna', nombre: f.nombre, desc: f.desc, clave: DS.claveFauna(id), rareza: DS.rarezaDe(f.peso), subtitulo: f.cat, datos: [`🏞 Hábitat: ${f.hab}`, f.huye ? '💨 Huye al verte' : '🛡 No huye', f.caza ? '🥩 Se puede cazar' : '🚫 No se caza'] });
-  for (const [id, a] of Object.entries(AR.ARBOLES)) L.push({ id, cap: 'arboles', nombre: a.nombre, desc: a.desc, clave: AR.claveArbol(id), rareza: DS.rarezaDe(a.peso), subtitulo: a.fantasia ? 'árbol de fantasía' : a.caduco ? 'hoja caduca' : 'hoja perenne', color: a.c1, datos: [`🌍 Crece en: ${[...new Set(a.biomas.map((b) => BIOMA_NOMBRE[b] ?? '?'))].join(', ')}`, `⛰ Altura: terrazas ${a.nivel[0]}–${a.nivel[1]}`, `🪵 Madera ×${a.madera}`, ...(a.caduco ? ['🍂 Cambia con las estaciones'] : [])] });
   for (const [id, p] of Object.entries(FL.PLANTAS)) L.push({ id, cap: 'flora', nombre: p.nombre, desc: p.desc, clave: DS.clavePlanta(id), rareza: FL.rarezaPlanta(id), subtitulo: p.fantasia ? `${p.forma} · de fantasía` : p.forma, color: p.c1, datos: [`🎁 Da: ${p.da[1]} × ${FL.ITEMS[p.da[0]]?.nombre ?? p.da[0]}`, `🌱 Rebrota en ${p.regrow} min`, ...(p.est ? [`🗓 Solo en ${p.est.map((e) => ({ primavera: 'primavera', verano: 'verano', otono: 'otoño', invierno: 'invierno' }[e])).join(' y ')}`] : [])] });
   for (const [id, e] of Object.entries(B.DEFE)) {
     const u = C.DEFU[id as C.TipoU];

@@ -1,0 +1,48 @@
+// v0.47 — Los NPC andan con LAS MISMAS REGLAS que el Rey: solo por casillas pisables (nada de cruzar acantilados,
+// agua o paredes de roca; los niveles se cambian por las escaleras). Usan el mismo A* que las tropas (ruta.ts).
+import { buscarRuta, lineaLibre } from './ruta';
+import type { Pisable, Coste } from './ruta';
+
+export interface Andante { x: number; y: number; ruta?: [number, number][]; ri?: number }
+/** Búsquedas de camino que quedan en este fotograma (para no congelar el juego con muchos vecinos). */
+export const presupuesto = { n: 6 };
+export const reponer = (n = 6) => { presupuesto.n = n; };
+/** v0.99.4: coste de las casillas para la gente de la ciudad (main.ts pone los caminos más baratos). */
+export const preferencia: { coste?: Coste } = {};
+
+/**
+ * Prepara el camino hasta (bx, by). Devuelve 'ok', 'espera' (sin presupuesto este fotograma: probar luego) o 'no' (no se puede llegar).
+ * Si el destino no es pisable (la puerta pegada a una roca) vale llegar a la casilla pisable más cercana.
+ */
+export function rumbo(a: Andante, bx: number, by: number, pisable: Pisable, coste: Coste | undefined = preferencia.coste): 'ok' | 'espera' | 'no' {
+  if ((!coste || Math.hypot(bx - a.x, by - a.y) < 4) && lineaLibre(a.x, a.y, bx, by, pisable) && pisable(bx, by)) { a.ruta = [[bx, by]]; a.ri = 0; return 'ok'; }
+  if (presupuesto.n <= 0) return 'espera';
+  presupuesto.n--;
+  const r = buscarRuta(a.x, a.y, bx, by, pisable, 5000, true, coste);
+  if (!r || !r.length) return 'no';
+  const [ex, ey] = r[r.length - 1];
+  if (Math.hypot(ex - bx, ey - by) > 1.5) return 'no'; // solo se acerca (p. ej. al otro lado de un acantilado): no vale
+  a.ruta = r; a.ri = 0;
+  return 'ok';
+}
+/** Avanza `paso` casillas por su camino. true al llegar al final. */
+export function avanzar(a: Andante, paso: number): boolean {
+  const r = a.ruta;
+  if (!r || !r.length) return true;
+  let i = a.ri ?? 0, queda = paso;
+  while (i < r.length && queda > 0) {
+    const [tx, ty] = r[i], d = Math.hypot(tx - a.x, ty - a.y);
+    if (d <= queda) { a.x = tx; a.y = ty; queda -= d; i++; } else { a.x += ((tx - a.x) / d) * queda; a.y += ((ty - a.y) / d) * queda; queda = 0; }
+  }
+  a.ri = i;
+  if (i >= r.length) { a.ruta = undefined; a.ri = 0; return true; }
+  return false;
+}
+/** Hacia dónde mira (0 abajo, 1 arriba, 2 derecha, 3 izquierda) según el tramo que anda. */
+export function direccion(a: Andante): number | null {
+  const r = a.ruta;
+  if (!r || !r.length) return null;
+  const [tx, ty] = r[Math.min(r.length - 1, a.ri ?? 0)], dx = tx - a.x, dy = ty - a.y;
+  if (Math.abs(dx) + Math.abs(dy) < 0.01) return null;
+  return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 3) : dy > 0 ? 0 : 1;
+}

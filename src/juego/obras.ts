@@ -1,0 +1,144 @@
+// v0.45 — NADA SALE DE LA NADA: las obras las hacen obreros de verdad. Al colocar un edificio (o mejorarlo, o el
+// castillo) sus materiales salen del almacén y quedan «por llevar»; los obreros los cargan en el castillo o el almacén
+// más cercano, los llevan andando a la obra (CARGA unidades por viaje) y, cuando está todo, se quedan a construir.
+// Sin obreros en la obra, la obra no avanza. Sin DOM.
+import type { Economia, Ciudad, Obrero, Recurso } from './economia';
+import { RECURSOS, activo } from './economia';
+import * as AN from './andar';
+import type { Pisable } from './ruta';
+
+export type Carga = Partial<Record<Recurso, number>>;
+interface Punto { x: number; y: number }
+/** Una obra en marcha: un edificio con obra > 0 o la mejora del castillo (id ID_CASTILLO). */
+export interface Sitio { id: number; x: number; y: number; falta?: Carga; obra: number; /** v0.70: 0 pausa · 1 baja · 2 normal · 3 alta */ prio: number }
+/** v0.70 (Going Medieval): prioridad de cada obra. En pausa, los obreros no van; con más prioridad, van antes. */
+export const PRIORIDADES = ['En pausa', 'Baja', 'Normal', 'Alta'];
+export const PRIO_NORMAL = 2;
+/** Orden de las obras para un obrero: primero la prioridad, luego la cercanía. */
+const orden = (o: Punto) => (a: Sitio, b: Sitio) => b.prio - a.prio || dist(a, o) - dist(b, o);
+
+export const ID_CASTILLO = -1;
+const dist = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
+/** Unidades que lleva un obrero en cada viaje. */
+export const CARGA = 40;
+/** Casillas por segundo andando. */
+export const VEL_OBRERO = 3.2;
+/** Como mucho trabajan a la vez en la misma obra. */
+export const MAX_POR_OBRA = 3;
+
+/** Cuántos obreros tiene la ciudad: 2 y uno más por cada 6 vecinos (máximo 12). */
+export const numObreros = (e: Economia) => Math.max(2, Math.min(12, 2 + Math.floor(e.poblacion / 6)));
+export const vacia = (c?: Carga) => !c || !Object.values(c).some((v) => (v ?? 0) > 0);
+/** Quita lo que ya no hace falta (cantidades a 0). */
+export function limpiar(c?: Carga): Carga | undefined {
+  if (!c) return undefined;
+  const o: Carga = {};
+  for (const r of RECURSOS) if ((c[r] ?? 0) > 0) o[r] = c[r];
+  return vacia(o) ? undefined : o;
+}
+export function sitios(e: Economia, ciudad: Ciudad): Sitio[] {
+  const l: Sitio[] = e.edificios.filter((b) => b.obra > 0).map((b) => ({ id: b.id, x: b.x + 1, y: b.y + 2.2, falta: b.falta, obra: b.obra, prio: b.prioridad ?? PRIO_NORMAL }));
+  // v0.53: reparaciones (mantenimiento.ts): como una obra pequeña, sin parar el edificio
+  for (const b of e.edificios) if (b.obra <= 0 && b.repara) l.push({ id: b.id, x: b.x + 1, y: b.y + 2.2, falta: b.repara.falta, obra: Math.max(0.01, b.repara.t), prio: b.prioridad ?? PRIO_NORMAL });
+  if (ciudad.mejora) l.push({ id: ID_CASTILLO, x: ciudad.x + 0.5, y: ciudad.y + 1.5, falta: ciudad.mejora.falta, obra: ciudad.mejora.obra, prio: ciudad.mejora.prioridad ?? PRIO_NORMAL });
+  return l.filter((s) => s.prio > 0);
+}
+/** Donde se cargan los materiales y descansan los obreros: el castillo y los almacenes terminados. */
+export function bases(e: Economia, ciudad: Ciudad): Punto[] {
+  return [{ x: ciudad.x + 0.5, y: ciudad.y + 1 }, ...e.edificios.filter((b) => b.tipo === 'almacen' && activo(b)).map((b) => ({ x: b.x + 1, y: b.y + 2 }))];
+}
+const cercana = (l: Punto[], p: Punto) => l.reduce((m, b) => (dist(b, p) < dist(m, p) ? b : m), l[0]);
+/** Lo que ya va de camino a una obra. */
+function enRuta(ob: Obrero[], id: number): Carga {
+  const c: Carga = {};
+  for (const o of ob) if (o.estado === 'lleva' && o.obj === id && o.carga) for (const r of RECURSOS) if (o.carga[r]) c[r] = (c[r] ?? 0) + o.carga[r]!;
+  return c;
+}
+function mover(o: Obrero, a: Punto, paso: number) {
+  const d = dist(o, a);
+  if (d <= paso) { o.x = a.x; o.y = a.y; return true; }
+  o.x += ((a.x - o.x) / d) * paso; o.y += ((a.y - o.y) / d) * paso;
+  return false;
+}
+/** Obreros que están trabajando ahora mismo en la obra `id`. */
+export const trabajando = (e: Economia, id: number) => (e.obreros ?? []).filter((o) => o.estado === 'obra' && o.obj === id).length;
+
+/** Mueve a los obreros: cargar → llevar → construir → volver. `vel` en casillas/s. */
+export function actualizarObreros(e: Economia, ciudad: Ciudad, dt: number, vel = VEL_OBRERO, pisable?: Pisable) {
+  const ob = (e.obreros ??= []);
+  const bs = bases(e, ciudad), casa = bs[0];
+  // tantos como toque (los que sobran se van cuando están libres)
+  for (let n = numObreros(e); ob.length < n;) ob.push({ id: (ob.reduce((m, o) => Math.max(m, o.id), 0) + 1), x: casa.x + (ob.length % 3) * 0.6, y: casa.y + 0.4, estado: 'libre' });
+  while (ob.length > numObreros(e)) { const i = ob.findIndex((o) => o.estado === 'libre'); if (i < 0) break; ob.splice(i, 1); }
+  const lista = sitios(e, ciudad), porId = new Map(lista.map((s) => [s.id, s]));
+  const quitarFalta = (s: Sitio, c: Carga) => {
+    const f = { ...(s.falta ?? {}) };
+    for (const r of RECURSOS) if (c[r]) f[r] = (f[r] ?? 0) - c[r]!;
+    const lim = limpiar(f);
+    if (s.id === ID_CASTILLO) { if (ciudad.mejora) ciudad.mejora.falta = lim; } else { const b = e.edificios.find((x) => x.id === s.id); if (b) { if (b.obra > 0 || !b.repara) b.falta = lim; else b.repara.falta = lim; } }
+    s.falta = lim;
+  };
+  const paso = vel * dt;
+  /** v0.47: con `pisable` andan por tierra con las reglas del Rey (A*); sin él (tests), en línea recta. 'no' = no se puede llegar. */
+  const ir = (o: Obrero, a: Punto): boolean | 'no' => {
+    if (!pisable) return mover(o, a, paso);
+    const k = `${a.x.toFixed(1)},${a.y.toFixed(1)}`;
+    if (o.dest !== k || !o.ruta) {
+      if (dist(o, a) < 0.3) { o.dest = undefined; return true; }
+      const r = AN.rumbo(o, a.x, a.y, pisable);
+      if (r === 'espera') return false;
+      if (r === 'no') return 'no';
+      o.dest = k;
+    }
+    const ok = AN.avanzar(o, paso);
+    if (ok) o.dest = undefined;
+    return ok;
+  };
+  for (const o of ob) {
+    if (o.estado === 'libre') {
+      // 1) llevar material a una obra a la que aún le falte algo que nadie lleva (la más cercana)
+      let mejor: Sitio | null = null, carga: Carga = {};
+      for (const s of [...lista].sort(orden(o))) {
+        if (vacia(s.falta) || o.noLlega?.includes(s.id)) continue;
+        const ya = enRuta(ob, s.id), c: Carga = {};
+        let hueco = CARGA;
+        for (const r of RECURSOS) { const q = Math.min(hueco, Math.max(0, (s.falta![r] ?? 0) - (ya[r] ?? 0))); if (q > 0) { c[r] = q; hueco -= q; } if (hueco <= 0) break; }
+        if (!vacia(c)) { mejor = s; carga = c; break; }
+      }
+      if (mejor) {
+        // carga en la base más cercana a él y sale hacia la obra
+        // carga en la base donde está (descansan en el castillo o en un almacén)
+        o.estado = 'lleva'; o.obj = mejor.id; o.carga = carga;
+        continue;
+      }
+      // 2) ir a trabajar a una obra que ya tiene todo y le faltan manos
+      const sit = lista.filter((s) => vacia(s.falta) && ob.filter((x) => (x.estado === 'obra' || x.estado === 'va') && x.obj === s.id).length < MAX_POR_OBRA).sort(orden(o))[0];
+      if (sit) { o.estado = 'va'; o.obj = sit.id; }
+      continue;
+    }
+    const s = o.obj !== undefined ? porId.get(o.obj) : undefined;
+    if (o.estado === 'lleva' || o.estado === 'va') {
+      if (!s) { o.estado = 'vuelve'; o.ruta = undefined; continue; } // la obra ya no existe: vuelve con lo que llevaba
+      const llega = ir(o, s);
+      if (llega === 'no') { (o.noLlega ??= []).push(s.id); o.estado = 'vuelve'; o.ruta = undefined; continue; } // no hay camino por tierra
+      if (!llega) continue;
+      if (o.estado === 'lleva' && o.carga) { quitarFalta(s, o.carga); o.carga = undefined; }
+      o.estado = vacia(s.falta) ? 'obra' : 'vuelve';
+      o.ruta = undefined;
+      if (o.estado === 'obra' && ob.filter((x) => x.estado === 'obra' && x.obj === s.id).length > MAX_POR_OBRA) o.estado = 'vuelve';
+      continue;
+    }
+    if (o.estado === 'obra') {
+      if (!s || s.obra <= 0) { o.estado = 'vuelve'; o.ruta = undefined; }
+      continue;
+    }
+    // vuelve: a la base más cercana; si traía material (obra cancelada) lo devuelve al almacén
+    const vuelta = ir(o, cercana(bs, o));
+    if (vuelta === 'no') { o.x = casa.x; o.y = casa.y; o.ruta = undefined; }
+    if (vuelta) {
+      if (o.carga) { for (const r of RECURSOS) if (o.carga[r]) e.rec[r] += o.carga[r]!; o.carga = undefined; }
+      o.estado = 'libre'; o.obj = undefined; o.ruta = undefined;
+      if (o.noLlega && Math.random() < 0.02) o.noLlega = undefined;
+    }
+  }
+}
