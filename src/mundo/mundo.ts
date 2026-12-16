@@ -778,7 +778,10 @@ export function esVado(x: number, y: number) {
 }
 /** Velocidad al andar por una casilla (los vados casi como tierra firme). */
 export const VEL_VADO = 0.85;
-export const velEn = (x: number, y: number) => { const t = tipoEn(x, y); return t === T.RIO && esVado(x, y) ? VEL_VADO : VELOCIDAD[t]; };
+/** v0.99.109: en pleno invierno los ríos se hielan y se cruzan casi como tierra (también los enemigos). Lo pone main.ts. */
+export let HIELO = false;
+export const ponerHielo = (h: boolean) => { HIELO = h; };
+export const velEn = (x: number, y: number) => { const t = tipoEn(x, y); return t === T.RIO && (HIELO || esVado(x, y)) ? Math.max(VEL_VADO, HIELO ? 0.9 : 0) : VELOCIDAD[t]; };
 
 // ---------------- Deltas (v0.63) ----------------
 /** Celdas de 24×24 en las que se buscan desembocaduras (casillas de río pegadas al mar). */

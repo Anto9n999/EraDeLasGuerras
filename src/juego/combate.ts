@@ -463,6 +463,8 @@ export interface Entorno {
   refugios?: { x: number; y: number }[];
   /** v0.60: ¿hay puente en esta casilla? (cruzar un río por puente o vado no frena) */
   puente?: (x: number, y: number) => boolean;
+  /** v0.99.109: los ríos están helados (se cruzan sin frenar) */
+  hielo?: boolean;
   /** v0.49: evento global activo (eventosGlobales.ts). */
   global?: EfectosGlobal;
   /** v0.48: suma a la probabilidad de captura (Casa del domador). */
@@ -906,7 +908,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     const vuelaLibre = d.vuela && (u.bando === 'rey' || !!u.horda); // v0.99.8: los voladores de la horda también pasan por encima de murallas y fosos
     if (u.bando === 'horda' && !d.vuela) for (const f of env.torres) if (f.foso && Math.abs(u.x - f.x) < 2.2 && Math.abs(u.y - f.y) < 2.2) { lento *= 1 - valorEra('foso', f.era ?? 1); break; }
     // v0.60: vadear un río frena mucho (salvo por un vado o un puente)
-    if (!d.vuela && !CD.especialDe(u.tipo)?.anfibio && env.tipoEn && env.tipoEn(u.x, u.y) === T.RIO && !esVado(u.x, u.y) && !env.puente?.(u.x, u.y)) lento *= 0.4; // v0.99.69: los anfibios, no
+    if (!d.vuela && !CD.especialDe(u.tipo)?.anfibio && env.tipoEn && env.tipoEn(u.x, u.y) === T.RIO && !env.hielo && !esVado(u.x, u.y) && !env.puente?.(u.x, u.y)) lento *= 0.4; // v0.99.69: los anfibios, no
     if (u.var !== undefined) lento *= HO.factorVel(HO.variante(u.var));
     if (u.frio) lento *= 0.55; // congelado por la Escarcha
     if (u.fv) lento *= u.fv; // formación

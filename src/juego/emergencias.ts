@@ -4,6 +4,8 @@ import * as E from './economia';
 import { valorEra } from './mejorasEra';
 import { nuevosPresagios, normalizarPres, type Presagios } from './fe50';
 import { nuevaCoaccion, normalizarCoa, type Coaccion } from './coaccion';
+import { nuevosEscombros, crear as crearEscombro, type Escombro } from './escombros';
+import * as HU from './huella';
 import { nuevosLujos, normalizarLujos, type Lujos } from './lujos';
 import { nuevoSitio, normalizarSitio, type Sitio } from './sitio';
 import { nuevaEsperanza, normalizarEsp, type Esperanza } from './esperanza';
@@ -43,9 +45,11 @@ export interface Emergencias {
   sit: Sitio;
   /** v0.99.106: lujos de la nobleza */
   luj: Lujos;
+  /** v0.99.109: escombros de edificios quemados */
+  esc: Escombro[];
 }
-export const nuevasEmergencias = (): Emergencias => ({ incendios: [], crimen: 0, enfermos: 0, detenidos: 0, robado: 0, quemados: 0, det: nuevosDetectives(), cal: nuevasCalamidades(), jus: nuevaJusticia(), fam: nuevasFamilias(), aco: nuevaAcogida(), esp: nuevaEsperanza(), coa: nuevaCoaccion(), pres: nuevosPresagios(), sit: nuevoSitio(), luj: nuevosLujos() });
-export function normalizar(x: Partial<Emergencias> | undefined): Emergencias { return { ...nuevasEmergencias(), ...(x ?? {}), incendios: x?.incendios ?? [], det: normalizarDetectives(x?.det), cal: normalizarCal(x?.cal), jus: normalizarJus(x?.jus), fam: normalizarFam(x?.fam), aco: normalizarAco(x?.aco), esp: normalizarEsp(x?.esp), coa: normalizarCoa(x?.coa), pres: normalizarPres(x?.pres), sit: normalizarSitio(x?.sit), luj: normalizarLujos(x?.luj) }; }
+export const nuevasEmergencias = (): Emergencias => ({ incendios: [], crimen: 0, enfermos: 0, detenidos: 0, robado: 0, quemados: 0, det: nuevosDetectives(), cal: nuevasCalamidades(), jus: nuevaJusticia(), fam: nuevasFamilias(), aco: nuevaAcogida(), esp: nuevaEsperanza(), coa: nuevaCoaccion(), pres: nuevosPresagios(), sit: nuevoSitio(), luj: nuevosLujos(), esc: nuevosEscombros() });
+export function normalizar(x: Partial<Emergencias> | undefined): Emergencias { return { ...nuevasEmergencias(), ...(x ?? {}), incendios: x?.incendios ?? [], det: normalizarDetectives(x?.det), cal: normalizarCal(x?.cal), jus: normalizarJus(x?.jus), fam: normalizarFam(x?.fam), aco: normalizarAco(x?.aco), esp: normalizarEsp(x?.esp), coa: normalizarCoa(x?.coa), pres: normalizarPres(x?.pres), sit: normalizarSitio(x?.sit), luj: normalizarLujos(x?.luj), esc: Array.isArray(x?.esc) ? x!.esc! : [] }; }
 
 const lista = (e: E.Economia, t: E.TipoEd) => e.edificios.filter((b) => b.tipo === t && E.activo(b));
 // ---------------- v0.99.79: RADIO DE EFICACIA y AGENTES ----------------
@@ -157,7 +161,7 @@ export function tick(em: Emergencias, e: E.Economia, animo: number, aguaOk: bool
     if (inc.f >= 100) {
       em.incendios = em.incendios.filter((i) => i !== inc); em.quemados++;
       if (b.nivel > 1) { b.nivel--; av.push(`💥 El incendio destroza ${E.DEF[b.tipo].nombre.toLowerCase()}: pierde un nivel.`); }
-      else { e.edificios = e.edificios.filter((x) => x.id !== b.id); av.push(`💥 ${E.DEF[b.tipo].nombre} reducido a cenizas.`); }
+      else { e.edificios = e.edificios.filter((x) => x.id !== b.id); crearEscombro(em.esc, b.tipo, HU.rectDe(b), E.DEF[b.tipo].coste); av.push(`💥 ${E.DEF[b.tipo].nombre} reducido a cenizas: quedan escombros que se pueden reciclar.`); }
     }
   }
   // ---- delincuencia

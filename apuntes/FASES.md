@@ -214,3 +214,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.106 ✓ Lujos por clase (bodega, telar, joyería)
 - v0.99.107 ✓ Vistas giradas revisadas
 - v0.99.108 ✓ Edificios de distinto tamaño que se giran (4x3 -> 3x4)
+- v0.99.109 ✓ Escombros reciclables y río helado

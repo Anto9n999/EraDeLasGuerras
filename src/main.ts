@@ -109,6 +109,7 @@ import * as SIT from './juego/sitio';
 import * as VET from './juego/veteranos';
 import * as LUJ from './juego/lujos';
 import * as HU from './juego/huella';
+import * as ESC from './juego/escombros';
 import * as FE50 from './juego/fe50';
 import * as COA from './juego/coaccion';
 import * as ESP from './juego/esperanza';
@@ -560,7 +561,7 @@ function actualizarClima() {
     const px = g ? null : EG.proximoGlobal(t, 2);
     if (px && px.desde - t < 5 * 60 * 1000 && gAvisadoProx !== px.desde && !enInicio) { gAvisadoProx = px.desde; avisar(`${px.ev.icono} Dentro de ${Math.ceil((px.desde - t) / 60000)} min empieza un evento global: ${px.ev.nombre}. ¡Prepárate!`); }
   }
-  ponerEstacionMapa(estAhora());
+  ponerEstacionMapa(estAhora()); M.ponerHielo(estAhora() === 'invierno'); // v0.99.109: río helado
   if (c && !enInicio && E.sinLena(estado.eco) && t - avisoLenaT > 90000) { avisoLenaT = t; avisar('🥶 ¡Sin madera! Las casas pasan frío y el ánimo cae. Pon más aserraderos o talar leña.', 'mal'); }
   const efe = EV.efectosDe(evActual?.ev ?? null);
   E.ponerEstacion(estAhora() === 'invierno' ? efe.lena * CR.efectos(estado.crisis).lena : 0, efe.oro, efe.felicidad); // v0.99.33: invierno largo
@@ -569,7 +570,7 @@ function actualizarClima() {
   if (estacionVista >= 0 && ie !== estacionVista) {
     const est = CL.estacionDe(t);
     invasionDeTemporada(est);
-    const EXTRA = { primavera: 'los árboles florecen, brotan flores nuevas y las cosechas suben un 15 %', verano: 'flores de verano, noches de luciérnagas y tiempo despejado', otono: 'las hojas se vuelven naranjas, salen 50 especies de setas y las cosechas suben un 10 %', invierno: 'nieve en las alturas, las cosechas bajan un 25 % y las casas gastan madera para calentarse' }[est];
+    const EXTRA = { primavera: 'los árboles florecen, brotan flores nuevas y las cosechas suben un 15 %', verano: 'flores de verano, noches de luciérnagas y tiempo despejado', otono: 'las hojas se vuelven naranjas, salen 50 especies de setas y las cosechas suben un 10 %', invierno: 'los ríos se hielan: ¡también los cruzan los enemigos, vigila los vados y los puentes! Nieve en las alturas, las cosechas bajan un 25 % y las casas gastan madera para calentarse' }[est];
     avisar(`${est === 'otono' ? '🍂' : est === 'invierno' ? '❄' : est === 'verano' ? '☀' : '🌸'} Llega ${est === 'otono' ? 'el otoño' : est === 'invierno' ? 'el invierno' : est === 'verano' ? 'el verano' : 'la primavera'}: ${EXTRA}.`, '');
 
   }
@@ -5234,6 +5235,7 @@ function construir(tipo: TipoEd, x: number, y: number) {
   if (no) { avisar(no); return false; }
   const d = E.DEF[tipo];
   E.pagar(estado.eco, d.coste);
+  { const rec = ESC.despejar(estado.emerg.esc, HU.rectDe({ tipo, x, y, rot: rotNuevo })); const txt = Object.entries(rec).map(([r, v]) => `${v} ${r}`).join(', '); if (txt) { for (const [r, v] of Object.entries(rec)) estado.eco.rec[r as Recurso] += v; avisar(`♻ Construyes sobre escombros y recuperas ${txt}.`, 'bien'); } }
   estado.eco.edificios.push({ id: estado.eco.sigId++, asig: 0, tipo, x, y, nivel: 1, obra: d.obra, obraTotal: d.obra, factor: E.factorTerreno(tipo, x, y, M.tipoEn), falta: E.materiales(d.coste), despejar: M.malezaDe(x, y), ...(rotNuevo ? { rot: rotNuevo } : {}) });
   if (tipo === 'mina_yac') { const q = vetaPara(x, y); const nb = estado.eco.edificios[estado.eco.edificios.length - 1]; if (typeof q !== 'string') { nb.yac = { clave: q.clave, kind: q.kind, riq: q.riq, x: q.x, y: q.y }; avisar(`⛏ Mina sobre ${MN.INFO[q.kind].nombre.toLowerCase()} (${MN.RIQUEZA[q.riq].toLowerCase()}). Asígnale mineros y ten madera para los puntales.`, 'bien'); } }
   { const m = SO.hecho(estado.sociedad, { t: 'construir', tipo }); if (m) avisar(m, 'mal'); }
@@ -5991,6 +5993,18 @@ function dibujarAnexo(b: Edificio) {
   }
   ctx.restore();
 }
+function dibujarEscombro(q: ESC.Escombro) {
+  if (cam.s < 6) return;
+  const [x, y] = aPantalla(cam, q.x, q.y), s = cam.s, n = q.w * q.h * 3;
+  ctx.save();
+  for (let i = 0; i < n; i++) { // montones de piedras, tablones quemados y cenizas, siempre iguales para el mismo escombro
+    const a = M.azar(q.id * 13 + i, q.x, 77), b2 = M.azar(q.id * 7 + i, q.y, 91), c2 = M.azar(i, q.id, 5);
+    const px = x + a * (q.w * s - s * 0.5), py = y + b2 * (q.h * s - s * 0.4) + s * 0.1, w = s * (0.25 + c2 * 0.3), h = s * (0.15 + c2 * 0.2);
+    ctx.fillStyle = c2 < 0.4 ? '#4a4540' : c2 < 0.7 ? '#6a5a48' : '#2a2420'; ctx.fillRect(Math.round(px), Math.round(py), Math.max(2, Math.round(w)), Math.max(2, Math.round(h)));
+    if (c2 > 0.8) { ctx.fillStyle = '#8a8478'; ctx.fillRect(Math.round(px), Math.round(py), Math.max(1, Math.round(w * 0.4)), 1); }
+  }
+  ctx.restore();
+}
 function dibujarPatio(b: Edificio) {
   const p = b.patio ?? 0;
   if (!p || b.obra > 0 || cam.s < 8) return;
@@ -6148,6 +6162,10 @@ function dibujarAgua() {
   const t = performance.now() / 1000, k = s / TS;
   const x0 = Math.floor(cam.x - cam.W / 2 / s), x1 = Math.ceil(cam.x + cam.W / 2 / s);
   const y0 = Math.floor(cam.y - cam.H / 2 / s), y1 = Math.ceil(cam.y + cam.H / 2 / s);
+  if (M.HIELO) { // v0.99.109: río helado
+    ctx.fillStyle = 'rgba(214,236,250,0.72)';
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { if (M.tipoEn(x, y) !== T.RIO) continue; const [sx, sy] = aPantalla(cam, x, y); ctx.fillRect(Math.floor(sx), Math.floor(sy), Math.ceil(s), Math.ceil(s)); if (M.azar(x, y, 63) > 0.7) { ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(Math.floor(sx + s * 0.2), Math.floor(sy + s * 0.4), Math.ceil(s * 0.5), Math.max(1, Math.round(k))); ctx.fillStyle = 'rgba(214,236,250,0.72)'; } }
+  }
   ctx.fillStyle = '#eef8ff';
   const alto = Math.max(1, Math.round(k));
   for (let y = y0; y <= y1; y++)
@@ -6239,6 +6257,7 @@ function dibujar() {
   }
   objs.push({ y: 1e9, f: dibujarPistas });
   objs.push({ y: 1e9, f: dibujarEventosMapa });
+  for (const q of estado.emerg.esc) objs.push({ y: q.y + q.h, f: () => dibujarEscombro(q) });
   for (const b of estado.eco.edificios) objs.push({ y: b.y + HU.tam(b)[1], f: () => { dibujarEdificio(b); if (b.patio) dibujarPatio(b); if (b.anexo) dibujarAnexo(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
   if (cam.s >= 4 && estado.ciudad) for (const o of estado.eco.obreros ?? []) objs.push({ y: o.y, f: () => dibujarObrero(o) });
   if (cam.s >= 2) { const aire = TC.tiene(estado.eco, 'dirigibles'); for (const v of estado.transporte.envios) objs.push({ y: TR.posicion(v).y + (aire && !v.medio ? 4 : 0), f: () => dibujarEnvio(v) }); } // v0.79: el dirigible va por encima
@@ -7333,6 +7352,7 @@ function actualizarCombate(dt: number) {
     global: EG.efectosGlobal(gActual?.ev),
     puente: hayPuente,
     cerrado: (x, y) => MU.bloquea(eco, x, y, true),
+    hielo: M.HIELO,
     golpearMuro: (x, y, d) => { if (MU.golpear(eco, x, y, d)) { avisar('💥 ¡El enemigo ha derribado un tramo de tu muralla!', 'mal'); A.sonar('menu-abrir'); } },
     muroCerca: (x, y) => MU.muroCerca(eco, x, y),
     refugios: eco.edificios.filter((b) => b.tipo === 'puesto' && E.activo(b)).map((b) => ({ x: b.x + 1, y: b.y + 1.5 })),
@@ -10482,6 +10502,7 @@ function vidaSocial(dt: number) {
       const fc2 = COA.efectos(k, en, Date.now());
       eco.prodMult = (eco.prodMult ?? 1) * fc2.prod; eco.oroMult = (eco.oroMult ?? 0) + fc2.oro; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fc2.animo;
     }
+    eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ESC.animo(estado.emerg.esc.length); // v0.99.109: los escombros afean la ciudad
     { // v0.99.106: lujos de la nobleza
       const k = estado.emerg.luj;
       if (estado.ciudad && !enInicio) {
@@ -10617,6 +10638,13 @@ function entCoa(eco: Economia): COA.Ent {
   const g = estado.emerg.fam.gente;
   return { poblacion: eco.poblacion, policia: EM.coberturaMedia(eco, 'comisaria'), era: E.eraDe(eco), oro: eco.rec.oro ?? 0, famososEsclavos: g.filter((p) => p.vivo && p.trato === 'esclavo').length, famososAmenazados: g.filter((p) => p.vivo && p.trato === 'amenazado').length };
 }
+function panelEscombros() {
+  const l = estado.emerg.esc;
+  if (!l.length) return '';
+  const r = ESC.resumen(l), txt = Object.entries(r).map(([k, v]) => `${v} ${k}`).join(', ');
+  return `<h3>Escombros</h3><div class="dato">🧱 ${l.length} montón${l.length > 1 ? 'es' : ''} de escombros (ánimo ${ESC.animo(l.length)}) · reciclables: <b>${txt || 'nada'}</b> <button class="mini" data-esc="todo">♻ Reciclar todos</button></div>
+    <p class="nota">Tras un incendio quedan escombros. Reciclarlos devuelve parte de la piedra, madera y hierro del edificio; construir encima también los limpia.</p>`;
+}
 function panelLujos() {
   const k = estado.emerg.luj, eco = estado.eco, casasR = eco.edificios.filter((b) => b.tipo === 'casa' && E.activo(b)), ricas = casasR.filter((b) => CF.categoria(b) >= 3).length;
   const niv = nivEra(eco), nv: Record<LUJ.Lujo, number> = { vino: niv.bodega ?? 0, seda: niv.telar ?? 0, joyas: niv.joyeria ?? 0 };
@@ -10703,6 +10731,7 @@ function pintarCiudadania() {
     ${panelFamilias()}
     ${panelAcogida(eco)}
     ${panelEsperanza(eco)}
+    ${panelEscombros()}
     ${panelLujos()}
     ${panelSitio()}
     ${panelCoaccion(eco)}
@@ -10725,6 +10754,7 @@ $('dlg-ciudadania').addEventListener('pointermove', (e) => { if (pintandoHoras) 
 window.addEventListener('pointerup', () => { if (!pintandoHoras) return; pintandoHoras = false; pintarCiudadania(); guardar(); });
 $('dlg-ciudadania').addEventListener('click', (e) => {
   const t = e.target as HTMLElement, so = estado.sociedad;
+  if (t.closest('[data-esc]')) { const rec = ESC.reciclarTodo(estado.emerg.esc); for (const [r, v] of Object.entries(rec)) estado.eco.rec[r as Recurso] += v; avisar(`♻ Reciclas los escombros: ${Object.entries(rec).map(([r, v]) => `${v} ${r}`).join(', ') || 'nada'}.`, 'bien'); A.sonar('obra'); guardar(); firmaCiu = ''; pintarCiudadania(); return; }
   if (t.closest('[data-sitio]')) { const k = estado.emerg.sit; k.racion = !k.racion; avisar(k.racion ? '🍞 Racionamiento activado.' : 'Racionamiento terminado.', 'bien'); guardar(); firmaCiu = ''; pintarCiudadania(); return; }
   const cb = t.closest<HTMLElement>('[data-coa]');
   if (cb) {
