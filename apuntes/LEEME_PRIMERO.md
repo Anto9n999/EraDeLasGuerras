@@ -76,6 +76,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.99.112 Higiene (0-100: lavaderos, baños, fuentes, vertederos; poca = enfermos y ánimo) y Ruido (fábricas/herrerías/tabernas molestan casas a <7 casillas; parques/fuentes/murallas amortiguan). ambiente.ts, panel Ciudadanos.
 - v0.99.111 Facciones (gremios, clero, militares, campesinos) y audiencias: peticiones cada 7 min con coste; favor 0-100 da bonos/problemas. facciones.ts, panel Ciudadanos.
 - v0.99.110 Festivales por estación (Siembra, Sol, Cosecha, Luces): 1 por estación, cuesta comida y oro según vecinos, 4 min de ánimo/oro y confeti/fuegos. festivales.ts, panel Ciudadanos.
 - v0.99.109 Escombros (tras incendio; reciclables 40 %, construir encima los limpia; ánimo −1 c/u hasta −6; escombros.ts) y río helado en invierno (M.HIELO: Rey y enemigos cruzan sin frenar; hielo dibujado).

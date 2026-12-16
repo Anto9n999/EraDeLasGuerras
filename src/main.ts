@@ -112,6 +112,7 @@ import * as HU from './juego/huella';
 import * as ESC from './juego/escombros';
 import * as FES from './juego/festivales';
 import * as FAC from './juego/facciones';
+import * as AMB from './juego/ambiente';
 import * as FE50 from './juego/fe50';
 import * as COA from './juego/coaccion';
 import * as ESP from './juego/esperanza';
@@ -5229,7 +5230,7 @@ function obraTerminada(b: Edificio) {
 }
 /** v0.99.103: orientación con la que se coloca el siguiente edificio (0 frente · 1 derecha · 2 trasera · 3 izquierda). */
 let rotNuevo = 0;
-let festT = 0;
+let festT = 0, ruidoT = 0, ruidoRes = { frac: 0, animo: 0 };
 const NOMBRES_LADO = ['de frente', 'mirando a la derecha', 'de espaldas', 'mirando a la izquierda'];
 function girarNuevo() { rotNuevo = (rotNuevo + 1) % 4; A.sonar('menu-abrir', 0.3, 500); avisar(`↻ Edificio ${NOMBRES_LADO[rotNuevo]} (R para girar)`, 'bien'); }
 $('ce-rot').onclick = girarNuevo;
@@ -10506,6 +10507,21 @@ function vidaSocial(dt: number) {
       eco.prodMult = (eco.prodMult ?? 1) * fc2.prod; eco.oroMult = (eco.oroMult ?? 0) + fc2.oro; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fc2.animo;
     }
     eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ESC.animo(estado.emerg.esc.length); // v0.99.109: los escombros afean la ciudad
+    { // v0.99.112: higiene y ruido
+      if (estado.ciudad && !enInicio) {
+        const n = (t: string) => eco.edificios.filter((b) => b.tipo === t && E.activo(b)).reduce((a, b) => a + b.nivel, 0);
+        const r = AMB.tickHigiene(estado.emerg.hig, { poblacion: eco.poblacion, lavaderos: n('lavadero'), banos: n('banos'), fuentes: n('fuente'), vertederos: n('vertedero'), hospicios: n('hospicio') }, paso);
+        eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + r.animo; estado.emerg.enfermos = Math.min(1, estado.emerg.enfermos + r.enfermos);
+        ruidoT -= paso;
+        if (ruidoT <= 0) {
+          ruidoT = 3;
+          const casas = eco.edificios.filter((b) => b.tipo === 'casa' && E.activo(b)).map((b) => HU.centro(b));
+          const fuentes = eco.edificios.filter((b) => (AMB.RUIDO[b.tipo] ?? 0) > 0 && E.activo(b)).map((b) => ({ ...HU.centro(b), ruido: AMB.RUIDO[b.tipo] }));
+          ruidoRes = AMB.molestas({ casas, fuentes, amortiguan: AMB.amortiguacion(n('parque'), n('fuente'), eco.muros?.length ?? 0) });
+        }
+        eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ruidoRes.animo;
+      }
+    }
     { // v0.99.111: facciones y audiencias
       const k = estado.emerg.fac;
       if (estado.ciudad && !enInicio) {
@@ -10658,6 +10674,11 @@ function entCoa(eco: Economia): COA.Ent {
   const g = estado.emerg.fam.gente;
   return { poblacion: eco.poblacion, policia: EM.coberturaMedia(eco, 'comisaria'), era: E.eraDe(eco), oro: eco.rec.oro ?? 0, famososEsclavos: g.filter((p) => p.vivo && p.trato === 'esclavo').length, famososAmenazados: g.filter((p) => p.vivo && p.trato === 'amenazado').length };
 }
+function panelAmbiente() {
+  const h = estado.emerg.hig.valor, r = ruidoRes;
+  return `<h3>Higiene y ruido</h3><div class="dato">🧼 Higiene <b>${Math.round(h)}</b>/100 (${AMB.etiquetaHigiene(h)})${h < 35 ? ' · <b class="mal">más enfermos</b>' : ''} · 🔊 Casas con ruido <b>${Math.round(r.frac * 100)} %</b>${r.animo < 0 ? ` (ánimo ${r.animo})` : ''}</div>
+    <p class="nota">La higiene baja con la gente y sube con lavaderos, baños, fuentes, vertederos y hospicios. El ruido de fábricas, herrerías y tabernas molesta a las casas a menos de ${AMB.RADIO_RUIDO} casillas: sepáralas y pon parques y fuentes entre ellas.</p>`;
+}
 function panelFacciones() {
   const k = estado.emerg.fac, a = k.actual, rec = estado.eco.rec as unknown as Record<string, number>;
   const barra = (f: FAC.IdFac) => { const v = Math.round(k.favor[f]), d = FAC.DEF[f], b = FAC.bonoDe(k.favor[f]); return `<div class="dato">${d.icono} ${d.nombre} <b>${v}</b>/100 <small>${b > 0 ? '✔ ' + d.bueno : b < 0 ? '⚠ ' + d.malo : 'neutral'}</small></div>`; };
@@ -10764,6 +10785,7 @@ function pintarCiudadania() {
     ${panelFamilias()}
     ${panelAcogida(eco)}
     ${panelEsperanza(eco)}
+    ${panelAmbiente()}
     ${panelFacciones()}
     ${panelFestival()}
     ${panelEscombros()}

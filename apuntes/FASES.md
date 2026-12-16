@@ -217,3 +217,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.109 ✓ Escombros reciclables y río helado
 - v0.99.110 ✓ Festivales por estación
 - v0.99.111 ✓ Facciones y audiencias
+- v0.99.112 ✓ Higiene y ruido
