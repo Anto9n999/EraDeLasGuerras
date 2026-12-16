@@ -103,6 +103,7 @@ import * as EM from './juego/emergencias';
 import * as DT from './juego/detectives';
 import * as CAL from './juego/calamidades';
 import * as VC2 from './juego/vidaCiudad';
+import * as ACO from './juego/acogida';
 import * as RD from './juego/rendimiento';
 import * as FAM from './juego/familias';
 import * as JUS from './juego/justicia';
@@ -10363,6 +10364,17 @@ function vidaSocial(dt: number) {
       }
       eco.oroMult = (eco.oroMult ?? 0) + FAM.bonoFamosos(estado.emerg.fam);
     }
+    { // v0.99.90: acogida, refugiados, marca y ceremonias
+      const en = entAco(eco), a = estado.emerg.aco;
+      if (estado.ciudad && !enInicio) {
+        const ra = ACO.tick(a, en, paso);
+        if (ra.pob) eco.poblacion += ra.pob;
+        for (const m of ra.avisos) avisar(m, /rechaza|no hay casas|solo caben|Peleas/.test(m) ? 'mal' : 'bien');
+        if (ra.avisos.length) { firmaCiu = ''; guardar(); }
+      }
+      const fa = ACO.efectos(a, en, Date.now());
+      eco.oroMult = (eco.oroMult ?? 0) + fa.oro; eco.prodMult = (eco.prodMult ?? 1) * fa.prod; eco.ataqueMult = (eco.ataqueMult ?? 0) + fa.ataque; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fa.animo;
+    }
     const ef = EM.efectos(estado.emerg);
     eco.fuegos = ef.fuegos; eco.prodMult = (eco.prodMult ?? 1) * ef.prod; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ef.animo;
   }
@@ -10420,6 +10432,21 @@ function panelFamilias() {
     <details><summary class="nota"><b>Árbol genealógico</b> (${arb.length} ramas)</summary>${arb.slice(0, 40).map((x) => `<div class="dato" style="margin-left:${x.nivel * 14}px">${esc(x.texto)}</div>`).join('')}</details>
     ${f.hist.slice(0, 4).map((t) => `<div class="dato"><small>${esc(t)}</small></div>`).join('')}`;
 }
+function entAco(eco: Economia): ACO.Ent {
+  const niv: Record<string, number> = {};
+  for (const b of eco.edificios) if (E.activo(b)) niv[b.tipo] = (niv[b.tipo] ?? 0) + b.nivel;
+  return { niv, poblacion: eco.poblacion, vivienda: estado.ciudad ? E.vivienda(eco, estado.ciudad) : 0, felicidad: E.felicidad(eco), policia: EM.coberturaMedia(eco, 'comisaria'), era: E.eraDe(eco), nivelCastillo: estado.ciudad?.nivel ?? 1, soldados: eco.soldados ?? 0 };
+}
+function panelAcogida(eco: Economia) {
+  const a = estado.emerg.aco, en = entAco(eco), m = ACO.marca(en), ahora = Date.now(), cer = a.ceremoniaFin > ahora;
+  const pc = (v: number) => (v >= 0 ? '+' : '') + Math.round(v * 100) + ' %';
+  return `<h3>Acogida, marca y ceremonias</h3>
+    <div class="dato">${m.icono} Marca: <b>${m.nombre}</b>${m.id === 'ninguna' ? ' <small>· construye más de un tipo de edificio para ganar fama</small>' : ` <small>· oro ${pc(m.oro)} · producción ×${m.prod} · ataque ${pc(m.ataque)} · ánimo +${m.animo}</small>`}</div>
+    <div class="dato">🧳 Ley: ${(Object.keys(ACO.NOMBRE_LEY) as ACO.Ley[]).map((l) => `<button class="mini${a.ley === l ? ' primario' : ''}" data-ley="${l}">${ACO.NOMBRE_LEY[l]}</button>`).join(' ')}</div>
+    <div class="dato">🌍 Orígenes: ${Object.entries(a.origenes).map(([o, v]) => `${o} ${v}`).join(' · ') || 'nadie aún'} · diversidad ${pc(ACO.bonoDiversidad(a))} producción · refugiados acogidos <b>${a.refugiados}</b> (rechazados ${a.rechazados}) · el castillo acoge hasta <b>${ACO.refugioCastillo(en)}</b> sin casas</div>
+    <div class="dato">😠 Tensión entre vecinos <b>${Math.round(a.tension)} %</b> <small>· policía, plazas, templos y tabernas la calman</small></div>
+    <div class="dato">👑 Ceremonia real: ${cer ? `<b>en curso</b> (${Math.ceil((a.ceremoniaFin - ahora) / 60000)} min): ánimo +12, oro +5 %` : `<button class="mini primario" data-ceremonia="1">Celebrar (${ACO.COSTE_CEREMONIA(en.era)} oro)</button>`} · celebradas ${a.ceremonias}</div>`;
+}
 /** v0.99.88: datos de la ciudad para la justicia. */
 function entJus(eco: Economia): JUS.Ent {
   const niv: Record<string, number> = {};
@@ -10450,7 +10477,7 @@ function pintarCiudadania() {
   const so = estado.sociedad, eco = estado.eco, h = so.horario;
   const fel = E.felicidad(eco), cs = SO.causas(so, eco);
   { const pa = PT.animoExtra(estado.peticiones); if (pa) cs.push({ texto: pa > 0 ? 'Les cumpliste su petición' : 'No atendiste su petición', valor: pa }); }
-  const firma = JSON.stringify([h, Math.round(estado.emerg.cal.basura / 5), Math.round(estado.emerg.cal.mendigos), estado.emerg.cal.evitadas, estado.emerg.jus.presos, estado.emerg.jus.espias, estado.emerg.jus.contrabando, estado.emerg.fam.hist[0] ?? '', Math.floor(Date.now() / 30000), PT.animoExtra(estado.peticiones), fel, so.fieles, so.ira, so.propia, so.disturbios > 0, Math.floor(eco.poblacion), estado.emerg.incendios.length, Math.round(estado.emerg.crimen), Math.round(estado.emerg.enfermos * 100), estado.emerg.detenidos]);
+  const firma = JSON.stringify([h, Math.round(estado.emerg.cal.basura / 5), Math.round(estado.emerg.cal.mendigos), estado.emerg.cal.evitadas, estado.emerg.jus.presos, estado.emerg.jus.espias, estado.emerg.jus.contrabando, estado.emerg.fam.hist[0] ?? '', estado.emerg.aco.ley, Math.round(estado.emerg.aco.tension / 5), Math.floor(estado.emerg.aco.ceremoniaFin / 60000), Math.floor(Date.now() / 30000), PT.animoExtra(estado.peticiones), fel, so.fieles, so.ira, so.propia, so.disturbios > 0, Math.floor(eco.poblacion), estado.emerg.incendios.length, Math.round(estado.emerg.crimen), Math.round(estado.emerg.enfermos * 100), estado.emerg.detenidos]);
   if (firma === firmaCiu) return;
   if (firmaCiu && document.activeElement?.tagName === 'INPUT') return; // no borres lo que escribe
   firmaCiu = firma;
@@ -10477,6 +10504,7 @@ function pintarCiudadania() {
     ${paneldetectives(eco)}
     ${panelJusticia(eco)}
     ${panelFamilias()}
+    ${panelAcogida(eco)}
     ${panelCalamidades(eco)}
     ${panelVida(eco)}
     <div class="dato">📍 Casas bien atendidas: 🚒 <b>${Math.round(EM.atendidas(eco, 'bomberos') * 100)} %</b> · 👮 <b>${Math.round(EM.atendidas(eco, 'comisaria') * 100)} %</b> · 🏥 <b>${Math.round(EM.atendidas(eco, 'hospital') * 100)} %</b></div>
@@ -10496,6 +10524,13 @@ $('dlg-ciudadania').addEventListener('pointermove', (e) => { if (pintandoHoras) 
 window.addEventListener('pointerup', () => { if (!pintandoHoras) return; pintandoHoras = false; pintarCiudadania(); guardar(); });
 $('dlg-ciudadania').addEventListener('click', (e) => {
   const t = e.target as HTMLElement, so = estado.sociedad;
+  const ly = t.closest<HTMLElement>('[data-ley]');
+  if (ly) { estado.emerg.aco.ley = ly.dataset.ley as ACO.Ley; firmaCiu = ''; guardar(); pintarCiudadania(); return; }
+  if (t.closest('[data-ceremonia]')) {
+    const c = ACO.celebrar(estado.emerg.aco, estado.eco.rec.oro ?? 0, E.eraDe(estado.eco), Date.now());
+    if (c.ok) { estado.eco.rec.oro -= c.coste; A.sonar('terminado', 0.8, 400); guardar(); }
+    avisar(c.aviso, c.ok ? 'bien' : 'mal'); firmaCiu = ''; pintarCiudadania(); return;
+  }
   const pc = t.closest<HTMLElement>('[data-pincel]');
   if (pc) { pincelHora = pc.dataset.pincel as VD.Fase; firmaCiu = ''; pintarCiudadania(); return; }
   const pl = t.closest<HTMLElement>('[data-plantilla]');

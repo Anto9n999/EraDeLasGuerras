@@ -195,3 +195,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.85-87 calamidades, suelo/turismo/censo/rumores, eventos del mapa ✓
 - v0.99.88 justicia, espías, familias y dinastía ✓
 - v0.99.89 rendimiento: monitor, tareas de fondo, modo ahorro ✓
+- v0.99.90 acogida, marca de la ciudad y ceremonias ✓
