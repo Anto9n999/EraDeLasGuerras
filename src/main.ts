@@ -15,6 +15,7 @@ import * as B from './juego/bestias';
 import * as FA from './juego/fauna';
 import * as IM from './juego/imperios';
 import * as FL from './juego/flora';
+import * as AR from './juego/arboles';
 import { crearFlora, spriteP } from './render/flora';
 import { crearFauna, spriteF } from './render/criaturas';
 import type { Especie, Nido } from './juego/bestias';
@@ -47,6 +48,7 @@ import * as DG from './juego/dogmas';
 import { NOMBRE_CAT } from './juego/dogmas';
 import * as OF from './juego/ofertas';
 import * as EM from './juego/emergencias';
+import * as DT from './juego/detectives';
 import * as MN from './juego/minas';
 import * as MI from './juego/minerales';
 import * as CU from './juego/cuevas';
@@ -1940,12 +1942,15 @@ function hachazo(hacia?: [number, number] | null) {
     A.sonar('golpe', 0.7);
     if (g >= GOLPES_ARBOL) {
       golpesArbol.delete(k);
+      const espT = AR.especieEn(M.tipoEn(x, y), M.nivelEn(x, y), x, y), madT = Math.max(2, Math.round(MADERA_ARBOL * (espT ? AR.ARBOLES[espT].madera : 1)));
+      if (espT) DS.descubrir(estado.descubierto, AR.claveArbol(espT));
       M.talar(x, y);
       { const m = SO.hecho(estado.sociedad, { t: 'talar' }); if (m && Math.random() < 0.25) avisar(m, 'mal'); }
       invalidar(x, y);
       avisarTala(x, y);
-      sumarMadera(MADERA_ARBOL);
-      if (!avisoTala) { avisoTala = true; avisar(`¡Árbol talado! +${MADERA_ARBOL} madera. Los bosques vuelven a crecer con el tiempo.`, 'bien'); }
+      sumarMadera(madT);
+      if (espT && AR.ARBOLES[espT].fantasia && Math.random() < 0.5) avisar(`🌳 ${AR.ARBOLES[espT].nombre}: ${madT} de madera.`, 'bien');
+      if (!avisoTala) { avisoTala = true; avisar(`¡Árbol talado! +${madT} madera. Los bosques vuelven a crecer con el tiempo.`, 'bien'); }
       guardar();
     }
     return;
@@ -2902,6 +2907,7 @@ function actualizar(dt: number) {
   }
 
   actualizarClima();
+  if (estado.ciudad && !enInicio) recogerPistas(dt);
   if (estado.ciudad)
     for (const a of E.simular(estado.eco, estado.ciudad, dt)) {
       if (/terminad|mejorad/.test(a)) A.sonar('terminado', 0.8, 400);
@@ -2948,6 +2954,46 @@ function decoEra(x: number, y: number, k: number, era: number) {
   if (era >= 5) { px(14, 0, 4, 4, '#2f2418'); px(15, 1, 2, 2, '#7fe0ff'); }
 }
 /** Llamas animadas sobre un edificio incendiado. */
+/** Un punto andable al azar dentro de la ciudad (para las pistas de los detectives). */
+function puntoDeCiudad(c: Ciudad): [number, number] {
+  for (let i = 0; i < 40; i++) {
+    const a = Math.random() * Math.PI * 2, d = 2 + Math.random() * (c.radio * 0.75), x = Math.floor(c.x + Math.cos(a) * d) + 0.5, y = Math.floor(c.y + Math.sin(a) * d) + 0.5;
+    if (M.VELOCIDAD[M.tipoEn(x, y)] > 0 && !estado.eco.edificios.some((b) => Math.abs(b.x + 1 - x) < 1.6 && Math.abs(b.y + 1 - y) < 2)) return [x, y];
+  }
+  return [c.x + 3.5, c.y + 3.5];
+}
+let pistaT = 0;
+/** El Rey recoge las pistas que pisa. */
+function recogerPistas(dt: number) {
+  pistaT -= dt;
+  if (pistaT > 0) return;
+  pistaT = 0.25;
+  const r = estado.rey, ha = DT.pistaCerca(estado.emerg.det, r.x, r.y);
+  if (!ha) return;
+  const n = DT.hallarPista(ha.caso, ha.i);
+  A.sonar('botin', 0.6, 200);
+  avisar(`🔍 Pista (${n}/3) de «${ha.caso.titulo}»: ${ha.caso.pistas[ha.i].texto}.${ha.caso.estado === 'abierto' ? ` Caso al ${Math.round(ha.caso.progreso)} %.` : ''}`, 'bien');
+  firmaCiu = ''; guardar();
+}
+function dibujarPistas() {
+  const s = cam.s;
+  if (s < 3 || enInicio) return;
+  const t = performance.now() / 1000;
+  for (const c of estado.emerg.det.casos) {
+    if (c.estado !== 'abierto') continue;
+    for (const p of c.pistas) {
+      if (p.hallada) continue;
+      const [x, y] = aPantalla(cam, p.x, p.y);
+      if (x < -40 || y < -40 || x > cam.W + 40 || y > cam.H + 40) continue;
+      const pulso = 0.5 + 0.5 * Math.sin(t * 3 + p.x), rad = s * (0.35 + pulso * 0.12);
+      ctx.save();
+      ctx.globalAlpha = 0.5 + pulso * 0.3; ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = Math.max(1, s / 14); ctx.stroke();
+      ctx.font = `${Math.round(Math.max(10, s * 0.55))}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🔍', x, y + 1);
+      ctx.restore();
+    }
+  }
+}
 function dibujarLlamas(b: Edificio) {
   const inc = estado.emerg.incendios.find((i) => i.ed === b.id);
   if (!inc) return;
@@ -3086,6 +3132,7 @@ function dibujar() {
     if (s >= 2) v.edificios.forEach((e, i) => { if (e.t in E.DEF) objs.push({ y: e.y + 2, f: () => dibujarEdificio({ id: -100 - i, tipo: e.t as TipoEd, x: e.x, y: e.y, nivel: e.n, obra: 0, obraTotal: 1, factor: 1 }, 1, v.era ?? 1) }); });
     objs.push({ y: v.y + 1.5, f: () => dibujarCastilloAjeno(v) });
   }
+  objs.push({ y: 1e9, f: dibujarPistas });
   for (const b of estado.eco.edificios) objs.push({ y: b.y + 2, f: () => { dibujarEdificio(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
   if (cam.s >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); objs.push({ y: p.ruta[i][1], f: () => dibujarCiudadano(p) }); } }
   for (const u of estado.mil.unidades) objs.push({ y: u.y, f: () => dibujarUnidad(u) });
@@ -5141,6 +5188,15 @@ function descubrirCerca(dt: number) {
     if (IM.poblados(d).some((p) => Math.hypot(p.x - r.x, p.y - r.y) < 70)) { DS.descubrir(estado.descubierto, DS.claveImperio(d.id)); avisar(`🏰 Has descubierto un imperio: ${d.nombre}`, 'bien'); }
   }
   descubrirLibro();
+  { // v1.9.7: árboles cercanos al Rey
+    const rx = Math.floor(r.x), ry = Math.floor(r.y);
+    for (let dy = -4; dy <= 5; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const x = rx + dx, y = ry + dy, t = M.tipoEn(x, y);
+      if (!M.hayArbol(t, x, y)) continue;
+      const id = AR.especieEn(t, M.nivelEn(x, y), x, y);
+      if (id && DS.descubrir(estado.descubierto, AR.claveArbol(id))) avisar(`🌳 Descubierto: ${AR.ARBOLES[id].nombre} (${DS.rarezaDe(AR.ARBOLES[id].peso)})`, 'bien');
+    }
+  }
   for (const p of floraViva()) {
     if (Math.hypot(p.x - r.x, p.y - r.y) > DS.DIST_VISTA) continue;
     if (DS.descubrir(estado.descubierto, DS.clavePlanta(p.id))) avisar(`🌿 Descubierta: ${FL.PLANTAS[p.id].nombre} (${FL.rarezaPlanta(p.id)})`, 'bien');
@@ -5183,7 +5239,9 @@ function pintarCartel(cx: number, cy: number) {
   }
   if (!c && arbolCerca(raton.x, raton.y)) {
     const t = M.tipoEn(...arbolCerca(raton.x, raton.y)!);
-    c = { titulo: t === T.SELVA ? 'Árbol de selva' : 'Árbol', sub: 'Común — Da madera (clic derecho con el Rey para talar).', color: DS.COLOR_RAREZA['Común'] };
+    const ap = arbolCerca(raton.x, raton.y)!, ei = AR.especieEn(t, M.nivelEn(ap[0], ap[1]), ap[0], ap[1]), ed = ei ? AR.ARBOLES[ei] : null;
+    const rz = ed ? DS.rarezaDe(ed.peso) : 'Común', cono = !ei || estado.descubierto[AR.claveArbol(ei)];
+    c = ed && cono ? { titulo: ed.nombre, sub: `${rz} — ${ed.desc} (madera ×${ed.madera})`, color: DS.COLOR_RAREZA[rz] } : { titulo: ed ? '❓ Árbol desconocido' : 'Árbol', sub: 'Acércate con el Rey para descubrirlo (clic derecho para talar).', color: DS.COLOR_RAREZA['Común'] };
   }
   if (!c) { el.hidden = true; return; }
   el.hidden = false;
@@ -5218,6 +5276,21 @@ function vidaSocial(dt: number) {
     const av = EM.tick(estado.emerg, eco, SO.animoTotal(so, eco), SO.capacidadAgua(eco) >= Math.floor(eco.poblacion), paso, Math.random);
     for (const m of av) avisar(m, /apaga|detiene|Un hospital/.test(m) ? 'bien' : 'mal');
     if (av.length) { firmaPanel = ''; guardar(); }
+    { // v1.9.7: detectives
+      const c = estado.ciudad;
+      if (c && !enInicio) {
+        const rd = DT.tick(estado.emerg.det, { detectives: EM.detectives(eco), crimen: estado.emerg.crimen, edificios: eco.edificios.length, poblacion: eco.poblacion }, paso, Date.now(), Math.random, () => puntoDeCiudad(c));
+        for (const e of rd.efectos) {
+          if (e.t === 'oro') eco.rec.oro = Math.max(0, (eco.rec.oro ?? 0) + (e.v < 0 && e.v > -1 ? e.v * (eco.rec.oro ?? 0) : e.v));
+          else if (e.t === 'pob') eco.poblacion = Math.max(1, eco.poblacion + e.v);
+          else if (e.t === 'crimen') estado.emerg.crimen = Math.max(0, Math.min(100, estado.emerg.crimen + e.v));
+          else if (e.t === 'detenido') estado.emerg.detenidos += e.v;
+          else if (e.t === 'incendio') { const b = eco.edificios.filter((q) => E.activo(q) && !estado.emerg.incendios.some((i) => i.ed === q.id)); if (b.length) estado.emerg.incendios.push({ ed: b[Math.floor(Math.random() * b.length)].id, f: 30 }); }
+        }
+        for (const m of rd.avisos) avisar(m, /resuelto/.test(m) ? 'bien' : 'mal');
+        if (rd.avisos.length) { firmaCiu = ''; guardar(); }
+      }
+    }
     const ef = EM.efectos(estado.emerg);
     eco.fuegos = ef.fuegos; eco.prodMult = (eco.prodMult ?? 1) * ef.prod; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ef.animo;
   }
@@ -5236,10 +5309,16 @@ function vidaSocial(dt: number) {
 let firmaCiu = '';
 function abrirCiudadania() { if (bloqueada('ciudadanos')) return; firmaCiu = ''; pintarCiudadania(); $('dlg-ciudadania').hidden = false; A.sonar('menu-abrir'); }
 function cerrarCiudadania() { $('dlg-ciudadania').hidden = true; }
+/** v1.9.7: casos de los detectives (panel de Ciudadanos). */
+function paneldetectives(eco: Economia) {
+  const det = estado.emerg.det, nd = EM.detectives(eco), ab = DT.abiertos(det), ahora = Date.now();
+  const filas = ab.map((c) => `<div class="dato">${c.tipo === 'robo' ? '💰' : c.tipo === 'sabotaje' ? '🔧' : '🗡'} <b>${c.titulo}</b> · caso al <b>${Math.round(c.progreso)} %</b> · 🔍 ${c.pistas.filter((p) => p.hallada).length}/3 pistas · quedan ${Math.max(0, Math.ceil((c.limite - ahora) / 60000))} min · sospechoso: ${c.sospechoso}</div>`).join('');
+  return `<h3>Detectives</h3><div class="dato">🕵 Detectives <b>${nd}</b> (de la Comisaría) · casos resueltos <b>${det.resueltos}</b> · sin resolver ${det.fallidos}</div>${filas || '<p class="nota">Sin casos abiertos. Si sube el crimen se abrirán: busca las 🔍 pistas con el Rey para resolverlos antes.</p>'}`;
+}
 function pintarCiudadania() {
   const so = estado.sociedad, eco = estado.eco, h = so.horario;
   const fel = E.felicidad(eco), cs = SO.causas(so, eco);
-  const firma = JSON.stringify([h, fel, so.fieles, so.ira, so.propia, so.disturbios > 0, Math.floor(eco.poblacion), estado.emerg.incendios.length, Math.round(estado.emerg.crimen), Math.round(estado.emerg.enfermos * 100), estado.emerg.detenidos]);
+  const firma = JSON.stringify([h, fel, so.fieles, so.ira, so.propia, so.disturbios > 0, Math.floor(eco.poblacion), estado.emerg.incendios.length, Math.round(estado.emerg.crimen), Math.round(estado.emerg.enfermos * 100), estado.emerg.detenidos, estado.emerg.det.casos.map((c) => [c.id, c.estado, Math.round(c.progreso / 5), Math.ceil((c.limite - Date.now()) / 60000)])]);
   if (firma === firmaCiu) return;
   if (firmaCiu && document.activeElement?.tagName === 'INPUT') return; // no borres lo que escribe
   firmaCiu = firma;
@@ -5260,6 +5339,7 @@ function pintarCiudadania() {
     <div class="dato">🔥 Incendios activos <b>${estado.emerg.incendios.length}</b> · edificios quemados ${estado.emerg.quemados} · 🚒 potencia de bomberos <b>${EM.potencia(eco, 'bomberos').toFixed(1)}</b></div>
     <div class="dato">🦹 Delincuencia <b>${Math.round(estado.emerg.crimen)} %</b> (${EM.delincuentes(estado.emerg, eco.poblacion)} delincuentes) · robado ${Math.round(estado.emerg.robado)} oro · 👮 policía <b>${EM.potencia(eco, 'comisaria').toFixed(1)}</b> · detenidos ${estado.emerg.detenidos}</div>
     <div class="dato">🤒 Enfermos <b>${Math.round(estado.emerg.enfermos * 100)} %</b> · 🏥 hospitales <b>${EM.potencia(eco, 'hospital').toFixed(1)}</b></div>
+    ${paneldetectives(eco)}
     <p class="nota">Construye Parque de bomberos, Comisaría y Hospital (menú «Transporte y servicios»): cada uno mejora con la era.</p>
     <h3>Horarios</h3>
     ${slider('sueno', '😴 Dormir')}${slider('ocio', '🎉 Tiempo libre y fiestas')}

@@ -1,6 +1,7 @@
 /** v1.4: incendios, delincuencia y salud de la ciudad (lógica pura). Bomberos, policía y hospitales mejoran con la era. */
 import * as E from './economia';
 import { valorEra } from './mejorasEra';
+import { nuevosDetectives, normalizarDetectives, type Detectives } from './detectives';
 
 export interface Incendio { ed: number; f: number } // f: intensidad 0-100 (a 100 el edificio se quema)
 export interface Emergencias {
@@ -12,9 +13,11 @@ export interface Emergencias {
   detenidos: number;
   robado: number;
   quemados: number;
+  /** v1.9.7: casos de los detectives */
+  det: Detectives;
 }
-export const nuevasEmergencias = (): Emergencias => ({ incendios: [], crimen: 0, enfermos: 0, detenidos: 0, robado: 0, quemados: 0 });
-export function normalizar(x: Partial<Emergencias> | undefined): Emergencias { return { ...nuevasEmergencias(), ...(x ?? {}), incendios: x?.incendios ?? [] }; }
+export const nuevasEmergencias = (): Emergencias => ({ incendios: [], crimen: 0, enfermos: 0, detenidos: 0, robado: 0, quemados: 0, det: nuevosDetectives() });
+export function normalizar(x: Partial<Emergencias> | undefined): Emergencias { return { ...nuevasEmergencias(), ...(x ?? {}), incendios: x?.incendios ?? [], det: normalizarDetectives(x?.det) }; }
 
 const lista = (e: E.Economia, t: E.TipoEd) => e.edificios.filter((b) => b.tipo === t && E.activo(b));
 /** Potencia total de un servicio (suma de nivel × valor de la era). */
@@ -33,6 +36,8 @@ export function riesgoIncendio(e: E.Economia, b: E.Edificio) {
   const base = E.HUMO[b.tipo] ? 0.012 * (E.HUMO[b.tipo] as number) / 4 : b.tipo === 'casa' || b.tipo === 'taberna' ? 0.004 : 0.0015;
   return base * (1 + E.contaminacion(e) / 40);
 }
+/** Detectives de la ciudad: 1 por nivel de Comisaría, y más con la era (valor de la Comisaría de esa era). */
+export const detectives = (e: E.Economia) => Math.floor(lista(e, 'comisaria').reduce((a, b) => a + b.nivel * Math.max(1, valorEra('comisaria', E.eraDe(e))), 0));
 export const delincuentes = (em: Emergencias, pob: number) => Math.round((em.crimen / 100) * pob * 0.3);
 
 /** Salud objetivo de la ciudad: sube con suciedad, hambre, falta de agua y hacinamiento; el hospital la baja. */

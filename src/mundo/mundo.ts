@@ -567,10 +567,14 @@ export const REBROTE = 20 * 60 * 1000;
 const talados = new Map<number, number>();
 const claveCasilla = (x: number, y: number) => y * ANCHO + x;
 export const esArbolado = (t: number) => t === T.BOSQUE || t === T.SELVA || t === T.TAIGA || t === T.MANGLAR;
-/** v1.9.6: fracción de casillas de cada bioma con árbol (los árboles miden ~2 casillas: así el bosque tiene claros y no es un manto). */
-export const FRAC_ARBOL: Record<number, number> = { [T.BOSQUE]: 0.17, [T.SELVA]: 0.2, [T.TAIGA]: 0.07, [T.MANGLAR]: 0.1 };
-/** ¿Hay un árbol dibujado en esta casilla? (mismo azar que el dibujo del mapa; solo se tala donde se ve un árbol). */
-export const hayArbol = (t: number, x: number, y: number) => { const f = FRAC_ARBOL[t]; return f !== undefined && azar(Math.floor(x), Math.floor(y), 77) >= 1 - f; };
+/** v1.9.6: fracción de casillas de cada bioma con árbol (los árboles miden ~2 casillas: así el bosque tiene claros y no es un manto). v1.9.7: también árboles sueltos en el resto de biomas. */
+export const FRAC_ARBOL: Record<number, number> = {
+  [T.BOSQUE]: 0.17, [T.SELVA]: 0.2, [T.TAIGA]: 0.07, [T.MANGLAR]: 0.1,
+  [T.PRADERA]: 0.006, [T.COLINA]: 0.02, [T.ESTEPA]: 0.008, [T.SABANA]: 0.025, [T.TUNDRA]: 0.03, [T.DESIERTO]: 0.015,
+  [T.TIERRAS_ROJAS]: 0.02, [T.CIENAGA]: 0.05, [T.MONTANA]: 0.03, [T.VOLCAN]: 0.015, [T.ARENA]: 0.008,
+};
+/** ¿Hay un árbol dibujado en esta casilla? (mismo azar que el dibujo del mapa; solo se tala donde se ve un árbol; un tocón no es árbol). */
+export const hayArbol = (t: number, x: number, y: number) => { const f = FRAC_ARBOL[t]; return f !== undefined && azar(Math.floor(x), Math.floor(y), 77) >= 1 - f && !esTocon(x, y); };
 /** Tala la casilla (si es bosque o selva con árbol). Devuelve true si había árbol. */
 export function talar(x: number, y: number, ahora = Date.now()) {
   x = Math.floor(x); y = Math.floor(y);

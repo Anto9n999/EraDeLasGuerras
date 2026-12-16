@@ -4,6 +4,7 @@ import * as IX from './juego/indice';
 import * as DS from './juego/descubrimiento';
 import { spriteF } from './render/criaturas';
 import { spriteP } from './render/flora';
+import { spriteArbol } from './render/arboles';
 import { spriteU, spriteB } from './render/unidades';
 import { spriteEd } from './render/edificios';
 import { spriteCriatura } from './escenaCueva';
@@ -19,6 +20,7 @@ function figura(e: IX.Entrada): Fig {
   const a = (): any => ({});
   switch (e.cap) {
     case 'fauna': return { img: url('f' + e.id, (spriteF as any)[e.id]?.[0]) };
+    case 'arboles': return { img: url('a' + e.id, spriteArbol(e.id)) };
     case 'flora': return { img: url('p' + e.id, (spriteP as any)[e.id]) };
     case 'bestias': return { img: url('b' + e.id, (spriteB as any)[e.id]?.[0]?.[0] ?? (spriteU as any)[e.id]?.[0]) };
     case 'enemigos': case 'tropas': return { img: url('u' + e.id, (spriteU as any)[e.id]?.[0]) };

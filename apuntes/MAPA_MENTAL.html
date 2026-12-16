@@ -60,7 +60,13 @@ Era de las Guerras
     Mundo online compartido
     PvPvE
     El jugador es el Rey
-    Ciudad-estado
+      Ideas de mundo por hacer (anotadas v1.9.7)
+      Clima marcado por bioma: tormentas de arena en el desierto, ventiscas en la tundra y monzones en la selva, cada uno con su forma de prepararse
+      Volcanes activos: tierra muy fértil cerca, pero erupciones ocasionales con señales previas para evacuar
+      Migraciones de bestias: manadas que cruzan tus tierras cada cierto tiempo; cazar, domesticar o desviar con vallas
+      Bosques que se recuperan o desaparecen: si talas sin replantar se pierde; guardabosques
+    50 tipos de árboles repartidos por bioma y altura (35 reales + 15 de fantasía) ✓
+  Ciudad-estado
     Fantasía + steampunk
     Tiempo real
     Un único mundo para todos
@@ -159,7 +165,17 @@ Era de las Guerras
       Castillo del Rey ✓
       Salón del Trono
       Ayuntamiento
-    Recursos
+      Ideas de ciudad por hacer (anotadas v1.9.7)
+      Plaza mayor: UN solo edificio nuevo que crece según lo que pasa en la ciudad (estatuas de victorias, mercado del día, fiestas, ejecuciones)
+      Puentes habitados: casas y tiendas sobre los puentes, para ciudades partidas por un río
+      Ciudad vertical en acantilados: casas colgadas de las paredes de roca con escaleras y montacargas de vapor (aprovecha las terrazas)
+      Trabajo infantil: permitir o prohibir (más mano de obra hoy / menos ingenieros mañana y mala fama ante otros reinos)
+      Niños, escuelas y vida infantil (va con el trabajo infantil)
+      Bandas y mafias: aparecen si hay pobreza y poca policía; jefe y guarida que hay que asaltar
+      Autómatas de vapor (Era del Éter): trabajadores mecánicos que no comen pero necesitan aceite y reparaciones; los vecinos pueden protestar
+    Seguridad
+      Detectives ✓ (casos de robo, sabotaje y asesinato; pistas por la ciudad; el Rey ayuda en persona; los pone la Comisaría)
+  Recursos
       Granja ✓
       Aserradero ✓
       Cantera ✓
@@ -377,7 +393,7 @@ Era de las Guerras
     Fauna salvaje y de granja (100+ especies) ✓
     Spawns por bioma ✓
     Fauna propia de cada bioma nuevo ✓
-    Flora y árboles (36 plantas) ✓
+    Flora y árboles (36 plantas + 50 setas + 20 flores de temporada) ✓
     Recoger plantas y cazar ✓
     Pociones, platos y mejoras de comida ✓
     Rareza de cada especie ✓
@@ -532,6 +548,12 @@ Era de las Guerras
       Kenney RPG Audio · CC0
       Kenney UI Audio · CC0
       Packs SFX CC0 · OpenGameArt
+  Optimización (ideas del usuario, v1.9.7 · hacerlo como se suele en este tipo de juegos)
+    Monitor de recursos del propio juego: un comando/panel que mide cuánto gasta el juego (CPU, memoria, fotogramas)
+    Reparto de trabajo: si el equipo va sobrado, calcular en segundo plano cosas no jugables (decoración, caché del mapa, estadísticas)
+    Ciudad en modo ahorro: si el Rey se va a explorar, los ciudadanos se congelan y el juego genera los recursos directamente con la media (p. ej. 4 de trigo/min)
+    Técnicas habituales: tick fijo, simulación fuera de pantalla por tasas, nivel de detalle (LOD), descartar lo que no se ve, reutilizar objetos, caché de mapa y del mundo, trabajadores web (Web Workers)
+    Hecho: caché de mundo y ríos en IndexedDB (v1.9.1) ✓
   Decisiones pendientes
     Combate automático o táctico
   Hoja de ruta
@@ -561,6 +583,8 @@ Era de las Guerras
     23 · Imperios NPC, mapa 32768 y elegir sitio · v1.2 ✓
     24 · Flora, pociones y dos modos de juego · v1.3 ✓
     25 · Descubrimiento, trabajadores, vida ciudadana, religiones, emergencias y biomas · v1.4 ✓
+    26 · Libro del mundo, castillo de 15 niveles, estaciones, optimización de arranque, escalas y arboledas · v1.7–v1.9.6 ✓
+    27 · 50 tipos de árboles por bioma y detectives · v1.9.7 ✓
 </script>
 
 <script>

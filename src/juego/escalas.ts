@@ -48,3 +48,6 @@ export const escalaMontura = (id: string) => Math.min(1.5, ESCALA_BESTIA[id] ?? 
 export const ESCALA_FLORA: Record<string, number> = {
   flor: 0.5, seta: 0.45, hierba: 0.6, junco: 0.85, arbusto: 0.9, cultivo: 0.7, acuatica: 0.8, cactus: 1.1, arbol: 1.6, palmera: 1.7,
 };
+
+/** Dibujos con una escala propia (los 50 árboles de v1.9.7: cada especie tiene su altura). */
+export const escalaPropia = new WeakMap<object, number>();

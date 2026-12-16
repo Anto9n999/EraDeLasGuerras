@@ -454,3 +454,16 @@ Era de las Guerras (Desktop\Jueguitos\EraDeLasGuerras), lee
 apuntes/LEEME_PRIMERO.md y dime en qué versión estamos, qué falta de
 la fase actual y qué fallos o pendientes conoces.
 -------------------------------------------------------------------
+
+--- v1.7–v1.9.7 (añadido desde la nube) ---------------------------
+HECHO: Libro del mundo (v1.7), castillo de 15 niveles y rangos del Rey (v1.8),
+estaciones que cambian el paisaje + 50 setas + eventos (v1.9), arranque rápido
+con caché (v1.9.1), zoom hasta el Rey (v1.9.2), pantalla despejada con menús en
+los laterales (v1.9.3), tipografía y escalas reales (v1.9.4–5), arboledas
+equilibradas (v1.9.6), 50 tipos de árboles por bioma y detectives (v1.9.7).
+IDEAS ANOTADAS (mapa mental): plaza mayor (1 edificio), puentes habitados,
+ciudad vertical en acantilados, trabajo infantil + niños y escuelas, bandas y
+mafias (pobreza + poca policía), clima marcado por bioma, volcanes activos con
+aviso, migraciones de bestias, autómatas de vapor y OPTIMIZACIÓN (monitor de
+recursos, cálculo en segundo plano, ciudad en modo ahorro si el Rey explora).
+-------------------------------------------------------------------

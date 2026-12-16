@@ -54,7 +54,7 @@ export const MEJORAS = {
   bomberos: { nombres: ['Cubos y pozo', 'Bomba de mano', 'Bomba de vapor', 'Camión de bomberos', 'Dron extintor de éter'],
     valores: [1, 1.4, 2, 2.8, 4], texto: (v) => `apaga fuegos ×${x(v)} más rápido, alcance ${14 + Math.round(3 * v)}` },
   comisaria: { nombres: ['Vigilantes', 'Guardia municipal', 'Policía de vapor', 'Policía motorizada', 'Vigilancia de éter'],
-    valores: [1, 1.3, 1.8, 2.5, 3.5], texto: (v) => `frena el crimen ×${x(v)}` },
+    valores: [1, 1.3, 1.8, 2.5, 3.5], texto: (v) => `frena el crimen ×${x(v)} y aporta ${x(v)} detective${v >= 2 ? 's' : ''} por nivel` },
   hospital: { nombres: ['Curandero', 'Casa de sanación', 'Hospital de vapor', 'Hospital moderno', 'Clínica de éter'],
     valores: [1, 1.4, 2, 3, 4.5], texto: (v) => `cura ×${x(v)} más enfermos` },
   mina_yac: { nombres: ['Pozo de mano', 'Galería entibada', 'Mina de vapor', 'Mina con dinamita', 'Taladro de éter'],
