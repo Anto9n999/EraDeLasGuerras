@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { PIEZAS_FUSION, CAZABLES, faltaReceta, efectoMineral } from './fusiones';
 import { TIPOS_GUERRA } from './armasGuerra';
 import { IDS_MINERALES } from './minerales';
-import { ESPECIES, N_ESPECIES_BASE } from '../mundo/arboles';
+import { N_ESPECIES_BASE } from '../mundo/arboles';
 import { PIEZA_REY } from './arsenalRey';
 
 describe('v0.99.67 armas de fusión', () => {
