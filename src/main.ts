@@ -102,6 +102,8 @@ import * as EM from './juego/emergencias';
 import * as DT from './juego/detectives';
 import * as CAL from './juego/calamidades';
 import * as VC2 from './juego/vidaCiudad';
+import * as FAM from './juego/familias';
+import * as JUS from './juego/justicia';
 import * as EVM from './juego/eventosMapa';
 import * as MN from './juego/minas';
 import * as MI from './juego/minerales';
@@ -10328,6 +10330,27 @@ function vidaSocial(dt: number) {
       eco.oroMult = (eco.oroMult ?? 0) + VC2.bonoSuelo(dv.edificios) + VC2.turismo(dv.edificios).bonoOro;
       eco.prodMult = (eco.prodMult ?? 1) * (1 + VC2.censo(dv).bonoProd);
     }
+    { // v0.99.88: justicia y espionaje
+      const en = entJus(eco), j = estado.emerg.jus;
+      if (estado.ciudad && !enInicio) {
+        const rj = JUS.tick(j, en, paso);
+        eco.rec.oro = Math.max(0, (eco.rec.oro ?? 0) + rj.oro);
+        if (rj.crimen) estado.emerg.crimen = Math.max(0, Math.min(100, estado.emerg.crimen + rj.crimen));
+        for (const m of rj.avisos) avisar(m, /Fuga|Espía|infiltrado|Contrabandistas operan|sin juzgar/.test(m) ? 'mal' : 'bien');
+        if (rj.avisos.length) { firmaCiu = ''; guardar(); }
+      }
+      const fj = JUS.efectos(j, en);
+      eco.oroMult = (eco.oroMult ?? 0) + fj.oro; eco.prodMult = (eco.prodMult ?? 1) * fj.prod; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fj.animo; eco.ataqueMult = (eco.ataqueMult ?? 0) + fj.ataque;
+    }
+    { // v0.99.88: familias y dinastía
+      if (estado.ciudad && !enInicio) {
+        const rf = FAM.tick(estado.emerg.fam, paso, eco.poblacion, E.felicidad(eco), !!estado.ciudad);
+        
+        for (const m of rf.avisos) avisar(m, /muere|luto/.test(m) ? 'mal' : 'bien');
+        if (rf.avisos.length) { firmaCiu = ''; guardar(); }
+      }
+      eco.oroMult = (eco.oroMult ?? 0) + FAM.bonoFamosos(estado.emerg.fam);
+    }
     const ef = EM.efectos(estado.emerg);
     eco.fuegos = ef.fuegos; eco.prodMult = (eco.prodMult ?? 1) * ef.prod; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ef.animo;
   }
@@ -10376,6 +10399,23 @@ function panelVida(eco: Economia) {
   cacheVida = { t: Date.now(), html };
   return html;
 }
+function panelFamilias() {
+  const f = estado.emerg.fam, arb = FAM.arbol(f), fm = FAM.famosos(f), hr = FAM.herederos(f);
+  if (!f.gente.length) return `<h3>Familias</h3><p class="nota">Cuando la ciudad tenga 8 vecinos, aparecerán familias con nombre.</p>`;
+  return `<h3>Familias y dinastía</h3>
+    <div class="dato">👪 Vecinos con nombre <b>${FAM.vivos(f).length}</b> · famosos ⭐ <b>${fm.length}</b> (oro +${Math.round(FAM.bonoFamosos(f) * 100)} %) · herederos 👑 <b>${hr.length}</b>${hr.length ? ': ' + hr.map((h) => esc(h.nombre) + ' (' + h.edad + ')').join(', ') : ''}</div>
+    <details><summary class="nota"><b>Árbol genealógico</b> (${arb.length} ramas)</summary>${arb.slice(0, 40).map((x) => `<div class="dato" style="margin-left:${x.nivel * 14}px">${esc(x.texto)}</div>`).join('')}</details>
+    ${f.hist.slice(0, 4).map((t) => `<div class="dato"><small>${esc(t)}</small></div>`).join('')}`;
+}
+/** v0.99.88: datos de la ciudad para la justicia. */
+function entJus(eco: Economia): JUS.Ent {
+  const niv: Record<string, number> = {};
+  for (const b of eco.edificios) if (E.activo(b)) niv[b.tipo] = (niv[b.tipo] ?? 0) + b.nivel;
+  return { niv, detenidos: estado.emerg.detenidos, crimen: estado.emerg.crimen, felicidad: E.felicidad(eco), policia: EM.coberturaMedia(eco, 'comisaria'), oro: eco.rec.oro ?? 0, era: E.eraDe(eco), poblacion: eco.poblacion };
+}
+function panelJusticia(eco: Economia) {
+  return `<h3>Justicia, espías y el pueblo</h3>${JUS.filas(estado.emerg.jus, entJus(eco)).map((x) => `<div class="dato">${x}</div>`).join('')}`;
+}
 /** v0.99.85: lo que las calamidades necesitan saber de la ciudad. */
 function ciudadCal(eco: Economia): CAL.Ciudad {
   const niv: Record<string, number> = {};
@@ -10397,7 +10437,7 @@ function pintarCiudadania() {
   const so = estado.sociedad, eco = estado.eco, h = so.horario;
   const fel = E.felicidad(eco), cs = SO.causas(so, eco);
   { const pa = PT.animoExtra(estado.peticiones); if (pa) cs.push({ texto: pa > 0 ? 'Les cumpliste su petición' : 'No atendiste su petición', valor: pa }); }
-  const firma = JSON.stringify([h, Math.round(estado.emerg.cal.basura / 5), Math.round(estado.emerg.cal.mendigos), estado.emerg.cal.evitadas, Math.floor(Date.now() / 30000), PT.animoExtra(estado.peticiones), fel, so.fieles, so.ira, so.propia, so.disturbios > 0, Math.floor(eco.poblacion), estado.emerg.incendios.length, Math.round(estado.emerg.crimen), Math.round(estado.emerg.enfermos * 100), estado.emerg.detenidos]);
+  const firma = JSON.stringify([h, Math.round(estado.emerg.cal.basura / 5), Math.round(estado.emerg.cal.mendigos), estado.emerg.cal.evitadas, estado.emerg.jus.presos, estado.emerg.jus.espias, estado.emerg.jus.contrabando, estado.emerg.fam.hist[0] ?? '', Math.floor(Date.now() / 30000), PT.animoExtra(estado.peticiones), fel, so.fieles, so.ira, so.propia, so.disturbios > 0, Math.floor(eco.poblacion), estado.emerg.incendios.length, Math.round(estado.emerg.crimen), Math.round(estado.emerg.enfermos * 100), estado.emerg.detenidos]);
   if (firma === firmaCiu) return;
   if (firmaCiu && document.activeElement?.tagName === 'INPUT') return; // no borres lo que escribe
   firmaCiu = firma;
@@ -10422,6 +10462,8 @@ function pintarCiudadania() {
     <div class="dato">🦹 Delincuencia <b>${Math.round(estado.emerg.crimen)} %</b> (${EM.delincuentes(estado.emerg, eco.poblacion)} delincuentes) · robado ${Math.round(estado.emerg.robado)} oro · 👮 policía <b>${EM.potencia(eco, 'comisaria').toFixed(1)}</b> · detenidos ${estado.emerg.detenidos}</div>
     <div class="dato">🤒 Enfermos <b>${Math.round(estado.emerg.enfermos * 100)} %</b> · 🏥 hospitales <b>${EM.potencia(eco, 'hospital').toFixed(1)}</b></div>
     ${paneldetectives(eco)}
+    ${panelJusticia(eco)}
+    ${panelFamilias()}
     ${panelCalamidades(eco)}
     ${panelVida(eco)}
     <div class="dato">📍 Casas bien atendidas: 🚒 <b>${Math.round(EM.atendidas(eco, 'bomberos') * 100)} %</b> · 👮 <b>${Math.round(EM.atendidas(eco, 'comisaria') * 100)} %</b> · 🏥 <b>${Math.round(EM.atendidas(eco, 'hospital') * 100)} %</b></div>
