@@ -106,6 +106,8 @@ export const MEJORAS = {
     valores: [1, 1.3, 1.7, 2.1, 2.6], texto: (v) => `frena las inundaciones un ${Math.round(Math.min(90, 25 * v))} % por nivel` },
   cementerio: { nombres: ['Túmulos y cruces', 'Camposanto con capilla', 'Cementerio de verja', 'Panteón de piedra', 'Jardín de las almas'],
     valores: [1, 1.3, 1.7, 2.2, 3], texto: (v) => `ánimo +${Math.round(2 * v)} y menos enfermedades` },
+  monumento: { nombres: ['Túmulo de piedras', 'Obelisco de piedra', 'Estatua de bronce', 'Monumento de mármol', 'Llama eterna de éter'],
+    valores: [1, 1.3, 1.7, 2.2, 3], texto: (v) => `ánimo +${Math.round(v)} o más según los caídos recordados` },
   hipodromo: { nombres: ['Pista de cuerdas', 'Hipódromo de gradas', 'Hipódromo de hierro', 'Estadio de carreras', 'Circuito de luz del éter'],
     valores: [1, 1.4, 1.9, 2.6, 3.5], texto: (v) => `oro de las apuestas ×${x(v)}` },
   censo: { nombres: ['Escribanía', 'Registro de piedra', 'Oficina de vapor', 'Fichas perforadas', 'Registro del éter'],

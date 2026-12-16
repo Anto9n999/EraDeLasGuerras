@@ -1,8 +1,8 @@
 /** v0.99.101: CIUDAD SITIADA (lógica pura). Si una horda te rodea mucho rato, la gente pasa miedo y hambre.
  *  Se evita (o se aguanta) con previsión: muralla cerrada, torres, cuerpo de guardia y despensas reducen el miedo,
  *  y un RACIONAMIENTO activado a tiempo ahorra comida a cambio de algo de ánimo. */
-export interface Sitio { t: number; racion: boolean; max: number; sitios: number }
-export const nuevoSitio = (): Sitio => ({ t: 0, racion: false, max: 0, sitios: 0 });
+export interface Sitio { t: number; racion: boolean; max: number; sitios: number; /** soldados propios caídos en total (monumento) */ caidos: number }
+export const nuevoSitio = (): Sitio => ({ t: 0, racion: false, max: 0, sitios: 0, caidos: 0 });
 export const normalizarSitio = (x?: Partial<Sitio>): Sitio => ({ ...nuevoSitio(), ...(x ?? {}) });
 export interface EntSitio { enemigosCerca: number; cerrada: boolean; torres: number; guardia: number; despensas: number; comida: number; poblacion: number }
 /** Enemigos a la vez junto a la ciudad para que cuente como asedio. */

@@ -74,6 +74,17 @@ export const FACHADAS_CIUDAD = {
     cartel(ctx, k, 22, k.era >= 2 ? 1 : 8, 'cruz', false);
     return;
   },
+  // monumento a los caídos: túmulo de piedras (1) → obelisco (2) → estatua de bronce en pedestal (3) → monumento de mármol con escalinata (4) → llama eterna de éter (5)
+  monumento(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    if (k.era === 1) { R(ctx, O, 6, 22, 20, 14); R(ctx, '#7a7468', 7, 23, 18, 12); for (const [x, y] of [[9, 24], [15, 22], [20, 26], [12, 29]]) { R(ctx, O, x, y, 6, 5); R(ctx, '#9a9488', x + 1, y + 1, 4, 3); } R(ctx, O, 15, 8, 2, 16); R(ctx, '#5a3a22', 15, 9, 1, 14); R(ctx, '#b8322e', 16, 9, 5, 3); }
+    else if (k.era === 2) { R(ctx, O, 8, 30, 16, 6); R(ctx, k.zocalo[1], 9, 31, 14, 4); R(ctx, O, 12, 5, 8, 26); R(ctx, '#a8a296', 13, 6, 6, 24); R(ctx, '#c8c2b4', 13, 6, 2, 24); R(ctx, O, 14, 2, 4, 4); R(ctx, '#a8a296', 15, 3, 2, 2); }
+    else if (k.era === 3) { R(ctx, O, 6, 28, 20, 8); R(ctx, k.metal[1], 7, 29, 18, 6); R(ctx, O, 10, 22, 12, 7); R(ctx, '#7a5a30', 11, 23, 10, 5); R(ctx, O, 13, 6, 6, 17); R(ctx, '#a86a2a', 14, 7, 4, 15); R(ctx, O, 12, 3, 8, 5); R(ctx, '#c88a3a', 13, 4, 6, 3); R(ctx, '#e8b860', 14, 4, 2, 1); }
+    else if (k.era === 4) { for (const [x, w, y] of [[3, 26, 33], [6, 20, 30], [9, 14, 27]] as const) { R(ctx, O, x, y, w, 4); R(ctx, '#ece4d4', x + 1, y + 1, w - 2, 2); } R(ctx, O, 12, 6, 8, 21); R(ctx, '#f4efe4', 13, 7, 6, 19); R(ctx, '#c8c2b4', 17, 7, 2, 19); R(ctx, O, 11, 3, 10, 4); R(ctx, '#ece4d4', 12, 4, 8, 2); }
+    else { R(ctx, O, 6, 29, 20, 7); R(ctx, '#2a3a4a', 7, 30, 18, 5); R(ctx, O, 11, 24, 10, 6); R(ctx, '#3a5a6a', 12, 25, 8, 4); R(ctx, O, 13, 10, 6, 15); R(ctx, '#4a8a9a', 14, 11, 4, 13); luzEter(ctx, 16, 6); luzEter(ctx, 9, 26); luzEter(ctx, 23, 26); R(ctx, '#6ad8c0', 7, 36, 18, 1); }
+    cartel(ctx, k, 24, k.era >= 2 ? 1 : 10, 'cruz', false);
+    return;
+  },
   // hipódromo: pista con cuerdas (1) → gradas de madera (2) → grada de hierro con banderas (3) → estadio con techo y marcador (4) → pista de luz del éter (5)
   hipodromo(ctx: Ctx, k: Mat) {
     suelo(ctx, 0, 37, 32);

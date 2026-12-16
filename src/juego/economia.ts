@@ -36,7 +36,7 @@ export type TipoEd = 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'al
   | 'mina_carbon' | 'mina_cobre' | 'latoneria' | 'aceria' | 'taller' | 'tesla' | 'estacion' | 'pozo_eter' | 'garaje' | 'trampa' | 'taberna'
   | 'ayuntamiento' | 'campo_tiro' | 'arsenal' | 'ballesta' | 'foso' | 'gremio' | 'gabinete' | 'laboratorio'
   | 'domador' | 'establo' | 'corral' | 'nido_dragones' | 'trono' | 'puesto' | 'farola' | 'estatua' | 'cuerpo_guardia'
-  | 'coloso' | 'fosil' | 'faro' | 'templo' | 'plaza' | 'banos' | 'pesqueria' | 'universidad' | 'observatorio' | 'fuente' | 'parque' | 'despensa' | 'cochera' | 'teatro' | 'bomberos' | 'comisaria' | 'hospital' | 'central_bomberos' | 'jefatura' | 'hospital_general' | 'mina_yac' | 'colonia' | 'molino' | 'escuela' | 'posada' | 'lavadero' | 'ganaderia' | 'oficina_colonial' | 'astillero' | 'hospicio' | 'vertedero' | 'dique' | 'cementerio' | 'hipodromo' | 'censo' | 'aduana' | 'refugio' | 'puerta_ciudad' | 'caldera' | 'tuberias' | IdFe;
+  | 'coloso' | 'fosil' | 'faro' | 'templo' | 'plaza' | 'banos' | 'pesqueria' | 'universidad' | 'observatorio' | 'fuente' | 'parque' | 'despensa' | 'cochera' | 'teatro' | 'bomberos' | 'comisaria' | 'hospital' | 'central_bomberos' | 'jefatura' | 'hospital_general' | 'mina_yac' | 'colonia' | 'molino' | 'escuela' | 'posada' | 'lavadero' | 'ganaderia' | 'oficina_colonial' | 'astillero' | 'hospicio' | 'vertedero' | 'dique' | 'cementerio' | 'monumento' | 'hipodromo' | 'censo' | 'aduana' | 'refugio' | 'puerta_ciudad' | 'caldera' | 'tuberias' | IdFe;
 
 export interface DefEd {
   nombre: string;
@@ -259,6 +259,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   vertedero: { nombre: 'Vertedero', desc: 'Recoge la basura de la ciudad: sin él, se acumula y enferma a la gente. Cambia con la era (de foso a reciclador de éter).', coste: { madera: 60, piedra: 40 }, obra: 12, trabajadores: 1 },
   dique: { nombre: 'Dique', desc: 'Muro y compuertas contra las crecidas: frena las inundaciones. Sube con la era.', coste: { piedra: 120, madera: 50 }, obra: 18, trabajadores: 1 },
   cementerio: { nombre: 'Cementerio', desc: 'Un sitio digno para los muertos: sin él, a partir de 30 vecinos baja el ánimo y se extienden las enfermedades.', coste: { piedra: 80, madera: 40 }, obra: 14, trabajadores: 1, unico: true },
+  monumento: { nombre: 'Monumento a los caídos', desc: 'Un lugar para recordar a los soldados que cayeron: cuantos más caídos, más ánimo da. Ayuda a sobrellevar la guerra.', coste: { piedra: 120, oro: 60 }, obra: 16, trabajadores: 0, unico: true },
   hipodromo: { nombre: 'Hipódromo', desc: 'Carreras de lagartos y dinosaurios: la gente apuesta y viene de lejos. Da oro y atrae turistas.', coste: { madera: 200, piedra: 100, oro: 150 }, obra: 22, trabajadores: 3, produce: { r: 'oro', porMin: 7, terreno: [], radio: 0, modo: 'fijo' } },
   censo: { nombre: 'Oficina del censo', desc: 'Cuenta a los vecinos: el panel de Ciudadanos da datos exactos y se recauda mejor (más oro).', coste: { madera: 80, piedra: 60, oro: 60 }, obra: 14, trabajadores: 1, unico: true },
   aduana: { nombre: 'Aduana', desc: 'Cobra los peajes y caza el contrabando: más oro con peaje y más vigilancia.', coste: { piedra: 150, madera: 80, oro: 100 }, obra: 18, trabajadores: 2, unico: true },
@@ -292,7 +293,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   hangar: { nombre: 'Hangar de dirigibles', desc: 'Construye dirigibles de guerra y dragones mecánicos: vuelan por encima de acantilados y ríos.', coste: { hierro: 500, acero: 200, oro: 1500 }, obra: 40, trabajadores: 6, era: 5 },
   reloj: { nombre: 'Gran Reloj', desc: 'MARAVILLA del mundo (solo una por ciudad): +25 % de producción, +100 de defensa y todos los reyes conectados lo verán. La obra más cara del juego.', coste: { piedra: 3000, hierro: 2000, oro: 8000 }, obra: 120, trabajadores: 10, era: 5, unico: true },
 };
-export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'ganaderia', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'central_bomberos', 'jefatura', 'hospital_general', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio', 'domador', 'establo', 'corral', 'nido_dragones', 'trono', 'puesto', 'farola', 'estatua', 'cuerpo_guardia', 'molino', 'escuela', 'posada', 'lavadero', 'oficina_colonial', 'astillero', 'hospicio', 'vertedero', 'dique', 'cementerio', 'hipodromo', 'censo', 'aduana', 'refugio', 'puerta_ciudad', 'caldera', 'tuberias', ...FE_IDS];
+export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'ganaderia', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'central_bomberos', 'jefatura', 'hospital_general', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio', 'domador', 'establo', 'corral', 'nido_dragones', 'trono', 'puesto', 'farola', 'estatua', 'cuerpo_guardia', 'molino', 'escuela', 'posada', 'lavadero', 'oficina_colonial', 'astillero', 'hospicio', 'vertedero', 'dique', 'cementerio', 'monumento', 'hipodromo', 'censo', 'aduana', 'refugio', 'puerta_ciudad', 'caldera', 'tuberias', ...FE_IDS];
 export const NIVEL_MAX = 3;
 /** v0.99.53: las casas crecen en plantas (una familia por planta); desde la Era del Vapor admiten una cuarta planta. */
 export const nivelMax = (tipo: TipoEd, era = 1) => (tipo === 'casa' && era >= 3 ? 4 : NIVEL_MAX);
@@ -503,6 +504,7 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   vertedero: { casas: 6 },
   dique: { casas: 6 },
   cementerio: { casas: 10 },
+  monumento: { casas: 8, ed: ['cuartel'] },
   posada: { ed: ['mercado'], casas: 6 },
   lavadero: { ed: ['fuente'], casas: 4 },
   taberna: { casas: 5 },

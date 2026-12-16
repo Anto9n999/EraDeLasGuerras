@@ -44,5 +44,6 @@ fantasía (reptiles/dragones) + steampunk. Publicado en https://anto9n999.github
   `src/juego/mejorasEra.ts` (5 nombres + 5 valores + texto del panel, con test) y se dibuja en `src/render/edificios.ts`
   (`ERA_DIB`, tipado con ese registro: si falta un dibujo, `tsc` falla). Aplicar el efecto donde toque (economia.ts,
   combate.ts, bestias.ts…). Los edificios que solo existen en una era no lo necesitan. Casas: `CASAS_ERA` (solo aspecto).
+- **Edificios y rotación (regla del usuario, 16-12-2026):** todo edificio nuevo se dibuja por TODOS sus lados (4 orientaciones: frente, derecha, trasera e izquierda) y se puede rotar en el modo construir y después de construido, como en los city builders. No se da por terminado un edificio sin sus 4 vistas.
 - Reglas fijas del usuario: el mapa es procedural (semilla en `src/mundo/mundo.ts`) y está aprobado: ampliarlo,
   nunca rehacerlo. Sin monetización. Pixel art. Audio CC0.

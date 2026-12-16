@@ -1064,7 +1064,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     const caidos = muertos.filter((u) => u.bando === 'rey');
     for (const u of caidos.filter((x) => x.bestia)) sucesos.push({ tipo: 'bestia-muere', texto: '', bestia: u.bestia, especie: u.tipo as Especie });
     const soldados = caidos.filter((x) => !x.bestia);
-    if (soldados.length) sucesos.push({ tipo: 'aviso', texto: soldados.length === 1 ? `Ha caído un ${DEFU[soldados[0].tipo].nombre.toLowerCase()}` : `Han caído ${soldados.length} soldados` });
+    if (soldados.length) sucesos.push({ tipo: 'aviso', texto: soldados.length === 1 ? `Ha caído un ${DEFU[soldados[0].tipo].nombre.toLowerCase()}` : `Han caído ${soldados.length} soldados`, bajas: soldados.length });
     for (const clave of new Set(muertos.map((u) => u.campamento).filter(Boolean) as string[])) {
       if (c.unidades.some((u) => u.campamento === clave)) continue;
       const k = camps.find((x) => x.clave === clave);
