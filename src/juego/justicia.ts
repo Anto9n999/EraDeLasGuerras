@@ -4,8 +4,9 @@ export interface Justicia {
   presos: number; /** detenidos totales ya contados (para ver los nuevos) */ vistos: number;
   condenados: number; absueltos: number; desterrados: number; fugas: number;
   contrabando: number; decomisos: number; espias: number; espiasCazados: number; juicioT: number;
+  /** v0.99.91: peaje de las puertas (0 sin peaje · 3 muy alto) */ peaje: number;
 }
-export const nuevaJusticia = (): Justicia => ({ presos: 0, vistos: 0, condenados: 0, absueltos: 0, desterrados: 0, fugas: 0, contrabando: 0, decomisos: 0, espias: 0, espiasCazados: 0, juicioT: 0 });
+export const nuevaJusticia = (): Justicia => ({ presos: 0, vistos: 0, condenados: 0, absueltos: 0, desterrados: 0, fugas: 0, contrabando: 0, decomisos: 0, espias: 0, espiasCazados: 0, juicioT: 0, peaje: 0 });
 export const normalizarJus = (x?: Partial<Justicia>): Justicia => ({ ...nuevaJusticia(), ...(x ?? {}) });
 
 export interface Ent { niv: Record<string, number>; detenidos: number; crimen: number; felicidad: number; policia: number; oro: number; era: number; poblacion: number }
@@ -46,7 +47,7 @@ export function tick(j: Justicia, c: Ent, dt: number, azar: () => number = Math.
   }
   // contrabandistas: aparecen con crimen alto y comercio
   const vig = vigilancia(c), comercio = n(c, 'puerto', 'estacion', 'mercado', 'banco') > 0;
-  if (comercio && c.crimen > 20 && azar() < 0.04 * m * (c.crimen / 40)) {
+  if (comercio && c.crimen > 20 && azar() < 0.04 * m * (c.crimen / 40) * (1 + 0.8 * j.peaje)) {
     if (azar() < vig) { j.decomisos++; r.oro += 25 * c.era; r.avisos.push(`🕵 ¡Contrabandistas pillados! Decomisas su carga: +${25 * c.era} de oro.`); if (azar() < 0.5) { r.mapa = true; r.avisos.push('🗺 Entre su carga hay un mapa del tesoro: búscalo en el mapa.'); } }
     else { j.contrabando++; r.avisos.push('📦 Contrabandistas operan en tu ciudad: evaden impuestos. Más vigilancia los descubre.'); }
   }
@@ -75,6 +76,7 @@ export function efectos(j: Justicia, c: Ent): { oro: number; prod: number; animo
   if (amor >= 70) oro += 0.06;
   if (miedo >= 70 && amor < 45) { prod *= 1.05; animo -= 6; }
   if (miedo < 25 && amor < 40) animo -= 3; // ni te temen ni te quieren
+  oro += 0.04 * j.peaje; if (j.peaje >= 2) animo -= 2 * (j.peaje - 1);
   return { oro, prod, animo, ataque: -0.05 * j.espias };
 }
 export function filas(j: Justicia, c: Ent) {
@@ -83,6 +85,7 @@ export function filas(j: Justicia, c: Ent) {
     `⛓ Cárcel: <b>${j.presos}</b> presos de <b>${capacidadCarcel(c)}</b> plazas · fugas ${j.fugas}`,
     `⚖ Juicios: ${hayJueces(c) ? `condenados <b>${j.condenados}</b> · desterrados <b>${j.desterrados}</b> · absueltos <b>${j.absueltos}</b>` : 'sin jueces: construye un <b>Ayuntamiento</b>'}`,
     `🕵 Contrabandistas <b>${j.contrabando}</b> (decomisos ${j.decomisos}) · espías infiltrados <b>${j.espias}</b> (cazados ${j.espiasCazados}) · vigilancia <b>${Math.round(v * 100)} %</b>`,
+    `🚪 Peaje en las puertas: ${['sin peaje','bajo','medio','alto'][j.peaje]} (oro +${4 * j.peaje} %, más contrabando${j.peaje >= 2 ? ', vecinos molestos' : ''}) ${[0, 1, 2, 3].map((k) => `<button class="mini${j.peaje === k ? ' primario' : ''}" data-peaje="${k}">${k}</button>`).join(' ')}`,
     `😨 Miedo <b>${ma.miedo}</b> · ❤ Amor <b>${ma.amor}</b> <small>· amor ≥70: +6 % oro · miedo ≥70 sin amor: tiranía (−ánimo)</small>`,
   ];
 }

@@ -22,4 +22,7 @@ describe('justicia', () => {
     const j = J.nuevaJusticia(); expect(J.efectos(j, ent({ felicidad: 95 })).oro).toBeGreaterThan(0);
     j.condenados = 40; expect(J.efectos(j, ent({ felicidad: 20, policia: 3 }, { cuerpo_guardia: 3 })).animo).toBeLessThan(0);
   });
+  it('el peaje da oro pero molesta y atrae contrabando', () => {
+    const j = J.nuevaJusticia(); j.peaje = 3; const f = J.efectos(j, ent({ felicidad: 60 })); expect(f.oro).toBeGreaterThan(J.efectos(J.nuevaJusticia(), ent({ felicidad: 60 })).oro); expect(f.animo).toBeLessThan(0);
+  });
 });
