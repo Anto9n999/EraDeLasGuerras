@@ -2,6 +2,7 @@
 import * as LU from './luces';
 import * as E from './economia';
 import { valorEra } from './mejorasEra';
+import { nuevaCoaccion, normalizarCoa, type Coaccion } from './coaccion';
 import { nuevaEsperanza, normalizarEsp, type Esperanza } from './esperanza';
 import { nuevaAcogida, normalizarAco, type Acogida } from './acogida';
 import { nuevasFamilias, normalizarFam, type Familias } from './familias';
@@ -31,9 +32,11 @@ export interface Emergencias {
   aco: Acogida;
   /** v0.99.91: esperanza y descontento */
   esp: Esperanza;
+  /** v0.99.93: esclavos, amenazas y sobornos */
+  coa: Coaccion;
 }
-export const nuevasEmergencias = (): Emergencias => ({ incendios: [], crimen: 0, enfermos: 0, detenidos: 0, robado: 0, quemados: 0, det: nuevosDetectives(), cal: nuevasCalamidades(), jus: nuevaJusticia(), fam: nuevasFamilias(), aco: nuevaAcogida(), esp: nuevaEsperanza() });
-export function normalizar(x: Partial<Emergencias> | undefined): Emergencias { return { ...nuevasEmergencias(), ...(x ?? {}), incendios: x?.incendios ?? [], det: normalizarDetectives(x?.det), cal: normalizarCal(x?.cal), jus: normalizarJus(x?.jus), fam: normalizarFam(x?.fam), aco: normalizarAco(x?.aco), esp: normalizarEsp(x?.esp) }; }
+export const nuevasEmergencias = (): Emergencias => ({ incendios: [], crimen: 0, enfermos: 0, detenidos: 0, robado: 0, quemados: 0, det: nuevosDetectives(), cal: nuevasCalamidades(), jus: nuevaJusticia(), fam: nuevasFamilias(), aco: nuevaAcogida(), esp: nuevaEsperanza(), coa: nuevaCoaccion() });
+export function normalizar(x: Partial<Emergencias> | undefined): Emergencias { return { ...nuevasEmergencias(), ...(x ?? {}), incendios: x?.incendios ?? [], det: normalizarDetectives(x?.det), cal: normalizarCal(x?.cal), jus: normalizarJus(x?.jus), fam: normalizarFam(x?.fam), aco: normalizarAco(x?.aco), esp: normalizarEsp(x?.esp), coa: normalizarCoa(x?.coa) }; }
 
 const lista = (e: E.Economia, t: E.TipoEd) => e.edificios.filter((b) => b.tipo === t && E.activo(b));
 // ---------------- v0.99.79: RADIO DE EFICACIA y AGENTES ----------------

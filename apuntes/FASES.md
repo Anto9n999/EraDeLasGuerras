@@ -198,3 +198,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.90 acogida, marca de la ciudad y ceremonias ✓
 - v0.99.91 esperanza/descontento, bestias de trabajo, mascotas, oficios raros, mapas del tesoro ✓
 - v0.99.92 peajes ✓
+- v0.99.93 mano dura: esclavizar, amenazar, sobornar ✓

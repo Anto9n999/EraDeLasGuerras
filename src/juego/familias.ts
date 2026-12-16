@@ -1,6 +1,6 @@
 /** v0.99.88: FAMILIAS de la ciudad (lógica pura): vecinos con nombre que se casan, tienen hijos, envejecen y mueren; algunos se hacen
  *  famosos. Árbol genealógico de los vecinos y de la dinastía del Rey (herederos). Un año del juego = 120 s. */
-export interface Persona { id: number; nombre: string; familia: string; sexo: 'm' | 'f'; edad: number; oficio: string; pareja?: number; padres?: [number, number]; vivo: boolean; fama: number; realeza?: boolean }
+export interface Persona { id: number; nombre: string; familia: string; sexo: 'm' | 'f'; edad: number; oficio: string; pareja?: number; padres?: [number, number]; vivo: boolean; fama: number; realeza?: boolean; /** v0.99.93: cómo lo trata el Rey (coaccion.ts) */ trato?: 'esclavo' | 'amenazado' | 'sobornado' }
 export interface Familias { gente: Persona[]; sig: number; t: number; hist: string[]; bodasReales: number }
 export const nuevasFamilias = (): Familias => ({ gente: [], sig: 1, t: 0, hist: [], bodasReales: 0 });
 export const normalizarFam = (x?: Partial<Familias>): Familias => ({ ...nuevasFamilias(), ...(x ?? {}), gente: x?.gente ?? [], hist: x?.hist ?? [] });
@@ -66,7 +66,7 @@ export function tick(f: Familias, dt: number, pob: number, felicidad: number, ca
   return r;
 }
 export const famosos = (f: Familias) => vivos(f).filter((p) => p.fama >= 25);
-export const bonoFamosos = (f: Familias) => Math.min(0.1, famosos(f).length * 0.015);
+export const bonoFamosos = (f: Familias) => Math.min(0.15, famosos(f).reduce((a, p) => a + 0.015 * (p.trato === 'esclavo' ? 2 : p.trato === 'sobornado' ? 1.3 : 1), 0));
 export const herederos = (f: Familias) => vivos(f).filter((p) => p.realeza && p.padres);
 /** Árbol: parejas con sus hijos debajo (solo las raíces: los que no tienen padres). */
 export function arbol(f: Familias): { texto: string; nivel: number }[] {

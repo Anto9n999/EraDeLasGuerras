@@ -76,6 +76,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.99.93 MANO DURA (juego/coaccion.ts, estado.emerg.coa; el usuario lo pidió expresamente): esclavizar grupos de 5 vecinos (máx. 40 %) o famosos concretos, amenazar a la plantilla (5 min), sobornar con dádivas, liberar. Da producción/oro; crea descontento (alimenta esperanza.ts), baja el ánimo y provoca rebeliones si no hay policía. ·
 - v0.99.92 Peajes (justicia.ts, estado.emerg.jus.peaje 0-3, botones en Ciudadanos): +4 % oro por nivel, más contrabando y vecinos molestos desde nivel 2. ·
 - v0.99.91 Esperanza y descontento (juego/esperanza.ts, estado.emerg.esp), bestias de trabajo (domesticados + establo: producción, comen), mascotas (1 gato por 6 casas frena plagas, 1 perro por 10 casas baja el crimen), profesiones raras (familias.ts RARAS) y mapas del tesoro (contrabandistas pillados → cofre en el mapa, eventosMapa tipo tesoro). ·
 - v0.99.90 Acogida (juego/acogida.ts, estado.emerg.aco): inmigrantes por bioma con 3 leyes (botones en Ciudadanos), refugiados (el castillo acoge 3×nivel sin casas), tensión entre vecinos, MARCA de la ciudad (militar, comerciante, sabia, devota, industrial, jardín: bonos pequeños) y ceremonia real (botón, cuesta oro, ánimo +12 5 min). ·

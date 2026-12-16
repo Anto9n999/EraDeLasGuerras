@@ -103,6 +103,7 @@ import * as EM from './juego/emergencias';
 import * as DT from './juego/detectives';
 import * as CAL from './juego/calamidades';
 import * as VC2 from './juego/vidaCiudad';
+import * as COA from './juego/coaccion';
 import * as ESP from './juego/esperanza';
 import * as ACO from './juego/acogida';
 import * as RD from './juego/rendimiento';
@@ -10396,6 +10397,21 @@ function vidaSocial(dt: number) {
       const fe = ESP.efectos(e), ta = ESP.trabajoAnimal(en), bo = FAM.bonoOficios(estado.emerg.fam);
       eco.prodMult = (eco.prodMult ?? 1) * fe.prod * ta.prod * (1 + bo.prod); eco.oroMult = (eco.oroMult ?? 0) + fe.oro + bo.oro; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fe.animo;
     }
+    { // v0.99.93: mano dura
+      const en = entCoa(eco), k = estado.emerg.coa;
+      if (estado.ciudad && !enInicio) {
+        const rc = COA.tick(k, en, paso, Date.now());
+        if (rc.crimen) estado.emerg.crimen = Math.min(100, estado.emerg.crimen + rc.crimen);
+        if (rc.pob) eco.poblacion = Math.max(1, eco.poblacion + rc.pob);
+        for (const m of rc.avisos) avisar(m, /Rebelión/.test(m) ? 'mal' : 'bien');
+        if (rc.avisos.length) { firmaCiu = ''; guardar(); }
+        const fc = COA.efectos(k, en, Date.now());
+        estado.emerg.esp.descontento = Math.max(0, Math.min(100, estado.emerg.esp.descontento + (fc.descontento * paso) / 60));
+        if (fc.descontento > 0) estado.emerg.esp.esperanza = Math.max(0, estado.emerg.esp.esperanza - (fc.descontento * 0.4 * paso) / 60);
+      }
+      const fc2 = COA.efectos(k, en, Date.now());
+      eco.prodMult = (eco.prodMult ?? 1) * fc2.prod; eco.oroMult = (eco.oroMult ?? 0) + fc2.oro; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fc2.animo;
+    }
     const ef = EM.efectos(estado.emerg);
     eco.fuegos = ef.fuegos; eco.prodMult = (eco.prodMult ?? 1) * ef.prod; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ef.animo;
   }
@@ -10483,6 +10499,19 @@ function panelEsperanza(eco: Economia) {
     <div class="dato">🐾 Mascotas: <b>${ms.gatos}</b> gatos-lagarto (menos plagas) · <b>${ms.perros}</b> perros guardianes (menos robos)</div>
     <div class="dato">🧙 Profesiones raras (alquimistas, cartógrafos, domadores, relojeros): oro +${Math.round(bo.oro * 1000) / 10} % · producción +${Math.round(bo.prod * 1000) / 10} %</div>`;
 }
+function entCoa(eco: Economia): COA.Ent {
+  const g = estado.emerg.fam.gente;
+  return { poblacion: eco.poblacion, policia: EM.coberturaMedia(eco, 'comisaria'), era: E.eraDe(eco), oro: eco.rec.oro ?? 0, famososEsclavos: g.filter((p) => p.vivo && p.trato === 'esclavo').length, famososAmenazados: g.filter((p) => p.vivo && p.trato === 'amenazado').length };
+}
+function panelCoaccion(eco: Economia) {
+  const k = estado.emerg.coa, en = entCoa(eco), ahora = Date.now(), f = COA.efectos(k, en, ahora), fm = FAM.famosos(estado.emerg.fam);
+  const tr = (p: typeof fm[number]) => `${esc(p.nombre)} ${esc(p.familia)} (${esc(p.oficio)}) ${p.trato ? `<b>[${p.trato}]</b>` : ''} <button class="mini" data-trato="${p.id}:esclavo">⛓ Esclavizar</button> <button class="mini" data-trato="${p.id}:amenazado">🗡 Amenazar</button> <button class="mini" data-trato="${p.id}:sobornado">💰 Sobornar</button> <button class="mini" data-trato="${p.id}:libre">🕊 Libre</button>`;
+  return `<h3>Mano dura</h3>
+    <div class="dato">⛓ Esclavos <b>${k.esclavos}</b>/${COA.maxEsclavos(en)} · rebeliones ${k.rebeliones} · liberados ${k.liberados} · efecto: producción +${Math.round((f.prod - 1) * 100)} %, oro +${Math.round(f.oro * 100)} %, descontento ${f.descontento >= 0 ? '+' : ''}${f.descontento.toFixed(1)}/min, ánimo ${f.animo}</div>
+    <div class="dato"><button class="mini" data-coa="esclavizar">⛓ Esclavizar a 5 vecinos</button> <button class="mini" data-coa="liberar">🕊 Liberar a 5</button> <button class="mini" data-coa="amenazar">🗡 Amenazar a la plantilla (5 min)</button> <button class="mini" data-coa="sobornar">💰 Dádivas (${COA.costeSoborno(en)} oro)</button></div>
+    <p class="nota">Esclavizar y amenazar dan producción pero crean descontento y rabia; sin policía los esclavos se rebelan. Las dádivas calman. ${k.amenazaFin > ahora ? 'Amenaza en curso.' : ''}</p>
+    ${fm.length ? fm.slice(0, 8).map((p) => `<div class="dato"><small>${tr(p)}</small></div>`).join('') : '<p class="nota">Aún no hay vecinos famosos a quienes tratar.</p>'}`;
+}
 /** v0.99.88: datos de la ciudad para la justicia. */
 function entJus(eco: Economia): JUS.Ent {
   const niv: Record<string, number> = {};
@@ -10513,7 +10542,7 @@ function pintarCiudadania() {
   const so = estado.sociedad, eco = estado.eco, h = so.horario;
   const fel = E.felicidad(eco), cs = SO.causas(so, eco);
   { const pa = PT.animoExtra(estado.peticiones); if (pa) cs.push({ texto: pa > 0 ? 'Les cumpliste su petición' : 'No atendiste su petición', valor: pa }); }
-  const firma = JSON.stringify([h, Math.round(estado.emerg.cal.basura / 5), Math.round(estado.emerg.cal.mendigos), estado.emerg.cal.evitadas, estado.emerg.jus.presos, estado.emerg.jus.espias, estado.emerg.jus.contrabando, estado.emerg.jus.peaje, estado.emerg.fam.hist[0] ?? '', estado.emerg.aco.ley, Math.round(estado.emerg.aco.tension / 5), Math.round(estado.emerg.esp.esperanza / 5), Math.round(estado.emerg.esp.descontento / 5), Math.floor(estado.emerg.aco.ceremoniaFin / 60000), Math.floor(Date.now() / 30000), PT.animoExtra(estado.peticiones), fel, so.fieles, so.ira, so.propia, so.disturbios > 0, Math.floor(eco.poblacion), estado.emerg.incendios.length, Math.round(estado.emerg.crimen), Math.round(estado.emerg.enfermos * 100), estado.emerg.detenidos]);
+  const firma = JSON.stringify([h, Math.round(estado.emerg.cal.basura / 5), Math.round(estado.emerg.cal.mendigos), estado.emerg.cal.evitadas, estado.emerg.jus.presos, estado.emerg.jus.espias, estado.emerg.jus.contrabando, estado.emerg.jus.peaje, estado.emerg.fam.hist[0] ?? '', estado.emerg.aco.ley, estado.emerg.coa.esclavos, estado.emerg.coa.amenazaFin > Date.now(), estado.emerg.fam.gente.filter((p) => p.trato).length, Math.round(estado.emerg.aco.tension / 5), Math.round(estado.emerg.esp.esperanza / 5), Math.round(estado.emerg.esp.descontento / 5), Math.floor(estado.emerg.aco.ceremoniaFin / 60000), Math.floor(Date.now() / 30000), PT.animoExtra(estado.peticiones), fel, so.fieles, so.ira, so.propia, so.disturbios > 0, Math.floor(eco.poblacion), estado.emerg.incendios.length, Math.round(estado.emerg.crimen), Math.round(estado.emerg.enfermos * 100), estado.emerg.detenidos]);
   if (firma === firmaCiu) return;
   if (firmaCiu && document.activeElement?.tagName === 'INPUT') return; // no borres lo que escribe
   firmaCiu = firma;
@@ -10542,6 +10571,7 @@ function pintarCiudadania() {
     ${panelFamilias()}
     ${panelAcogida(eco)}
     ${panelEsperanza(eco)}
+    ${panelCoaccion(eco)}
     ${panelCalamidades(eco)}
     ${panelVida(eco)}
     <div class="dato">📍 Casas bien atendidas: 🚒 <b>${Math.round(EM.atendidas(eco, 'bomberos') * 100)} %</b> · 👮 <b>${Math.round(EM.atendidas(eco, 'comisaria') * 100)} %</b> · 🏥 <b>${Math.round(EM.atendidas(eco, 'hospital') * 100)} %</b></div>
@@ -10561,6 +10591,19 @@ $('dlg-ciudadania').addEventListener('pointermove', (e) => { if (pintandoHoras) 
 window.addEventListener('pointerup', () => { if (!pintandoHoras) return; pintandoHoras = false; pintarCiudadania(); guardar(); });
 $('dlg-ciudadania').addEventListener('click', (e) => {
   const t = e.target as HTMLElement, so = estado.sociedad;
+  const cb = t.closest<HTMLElement>('[data-coa]');
+  if (cb) {
+    const k = estado.emerg.coa, en = entCoa(estado.eco), a = cb.dataset.coa, ahora = Date.now();
+    const r = a === 'esclavizar' ? COA.esclavizar(k, en) : a === 'liberar' ? COA.liberar(k) : a === 'amenazar' ? COA.amenazar(k, en, ahora) : COA.sobornar(k, en, ahora);
+    if (a === 'sobornar' && r.ok) estado.eco.rec.oro = Math.max(0, estado.eco.rec.oro - COA.costeSoborno(en));
+    avisar(r.aviso, r.ok && a !== 'esclavizar' && a !== 'amenazar' ? 'bien' : 'mal'); guardar(); firmaCiu = ''; pintarCiudadania(); return;
+  }
+  const tb = t.closest<HTMLElement>('[data-trato]');
+  if (tb) {
+    const [id, tp] = tb.dataset.trato!.split(':'), p = estado.emerg.fam.gente.find((q) => q.id === Number(id));
+    if (p) { p.trato = tp === 'libre' ? undefined : (tp as COA.Trato); avisar(tp === 'esclavo' ? `⛓ Esclavizas a ${p.nombre} ${p.familia}: trabaja el doble, pero sus vecinos no lo olvidan.` : tp === 'amenazado' ? `🗡 Amenazas a ${p.nombre} ${p.familia}: trabaja por miedo.` : tp === 'sobornado' ? `💰 ${p.nombre} ${p.familia} recibe regalos: te lo agradece.` : `🕊 ${p.nombre} ${p.familia} vuelve a ser libre.`, tp === 'libre' || tp === 'sobornado' ? 'bien' : 'mal'); guardar(); firmaCiu = ''; pintarCiudadania(); }
+    return;
+  }
   const pj = t.closest<HTMLElement>('[data-peaje]');
   if (pj) { estado.emerg.jus.peaje = Number(pj.dataset.peaje) || 0; firmaCiu = ''; guardar(); pintarCiudadania(); return; }
   const ly = t.closest<HTMLElement>('[data-ley]');
