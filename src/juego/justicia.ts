@@ -14,7 +14,7 @@ const n = (c: Ent, ...t: string[]) => t.reduce((a, k) => a + (c.niv[k] ?? 0), 0)
 export const capacidadCarcel = (c: Ent) => 2 + 4 * n(c, 'cuerpo_guardia') + 3 * n(c, 'comisaria') + 10 * n(c, 'jefatura');
 export const hayJueces = (c: Ent) => n(c, 'ayuntamiento') > 0;
 /** Vigilancia contra contrabandistas y espías (0-0,9). */
-export const vigilancia = (c: Ent) => Math.min(0.9, 0.2 * Math.min(2.5, c.policia) + 0.08 * n(c, 'cuerpo_guardia') + 0.15 * n(c, 'jefatura') + 0.05 * n(c, 'puesto'));
+export const vigilancia = (c: Ent) => Math.min(0.9, 0.2 * Math.min(2.5, c.policia) + 0.08 * n(c, 'cuerpo_guardia') + 0.15 * n(c, 'jefatura') + 0.05 * n(c, 'puesto') + 0.12 * n(c, 'aduana') + 0.08 * n(c, 'puerta_ciudad'));
 
 export interface Res { avisos: string[]; oro: number; crimen: number; /** un decomiso trae un mapa del tesoro */ mapa?: boolean }
 export function tick(j: Justicia, c: Ent, dt: number, azar: () => number = Math.random): Res {
@@ -76,7 +76,7 @@ export function efectos(j: Justicia, c: Ent): { oro: number; prod: number; animo
   if (amor >= 70) oro += 0.06;
   if (miedo >= 70 && amor < 45) { prod *= 1.05; animo -= 6; }
   if (miedo < 25 && amor < 40) animo -= 3; // ni te temen ni te quieren
-  oro += 0.04 * j.peaje; if (j.peaje >= 2) animo -= 2 * (j.peaje - 1);
+  oro += 0.04 * j.peaje * (1 + 0.5 * Math.min(2, n(c, 'aduana'))) + 0.03 * n(c, 'aduana'); if (j.peaje >= 2) animo -= 2 * (j.peaje - 1);
   return { oro, prod, animo, ataque: -0.05 * j.espias };
 }
 export function filas(j: Justicia, c: Ent) {

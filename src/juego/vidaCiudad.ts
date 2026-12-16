@@ -24,7 +24,7 @@ export const sueloMedio = (eds: Ed[]) => {
   return cs.length ? cs.reduce((a, c) => a + valorSuelo(eds, c.x, c.y), 0) / cs.length : 1;
 };
 /** Atractivo turístico: monumentos y espectáculos. */
-const ATRACTIVO: Record<string, number> = { estatua: 2, coloso: 6, teatro: 4, fuente: 1.5, parque: 2, plaza: 2, fosil: 3, faro: 2, observatorio: 3, templo: 2, universidad: 2, reloj: 2 };
+const ATRACTIVO: Record<string, number> = { estatua: 2, coloso: 6, teatro: 4, fuente: 1.5, parque: 2, plaza: 2, fosil: 3, faro: 2, observatorio: 3, templo: 2, universidad: 2, reloj: 2, hipodromo: 5 };
 export const atractivo = (eds: Ed[]) => eds.reduce((a, b) => a + (ATRACTIVO[b.tipo] ?? 0) * b.nivel, 0);
 /** Visitantes que se quedan a dormir y comer: sin posada, taberna o mercado casi no gastan. */
 export function turismo(eds: Ed[]) {
@@ -35,7 +35,7 @@ export function turismo(eds: Ed[]) {
 export const bonoSuelo = (eds: Ed[]) => Math.max(-0.15, Math.min(0.4, (sueloMedio(eds) - 1) * 0.25));
 
 /** Censo: niños, adultos y ancianos; con escuelas, los niños estudian y la ciudad produce más. */
-export function censo(d: Datos) {
+export function censo(d: Datos, exacto = true) {
   const ni = Math.round(d.poblacion * 0.22), an = Math.round(d.poblacion * 0.16), ad = Math.max(0, d.poblacion - ni - an);
   const plazas = d.edificios.filter((b) => b.tipo === 'escuela').reduce((a, b) => a + 12 * b.nivel, 0) + d.edificios.filter((b) => b.tipo === 'universidad').reduce((a, b) => a + 8 * b.nivel, 0);
   const escolar = ni ? Math.min(1, plazas / ni) : 0;

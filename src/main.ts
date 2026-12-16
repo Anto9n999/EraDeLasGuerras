@@ -5838,7 +5838,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -10353,6 +10353,9 @@ function vidaSocial(dt: number) {
       const dv = datosVida(eco);
       eco.oroMult = (eco.oroMult ?? 0) + VC2.bonoSuelo(dv.edificios) + VC2.turismo(dv.edificios).bonoOro;
       eco.prodMult = (eco.prodMult ?? 1) * (1 + VC2.censo(dv).bonoProd);
+      const nv = nivEra(eco);
+      eco.oroMult += 0.03 * (nv.censo ?? 0); // v0.99.95: oficina del censo
+      if (E.eraDe(eco) >= 3 && nv.fabrica) eco.prodMult *= 0.92 + Math.min(0.2, 0.05 * (nv.tuberias ?? 0)); // v0.99.95: red de vapor
     }
     { // v0.99.88: justicia y espionaje
       const en = entJus(eco), j = estado.emerg.jus;
@@ -10453,10 +10456,11 @@ function panelVida(eco: Economia) {
   if (Date.now() - cacheVida.t < 5000) return cacheVida.html;
   const d = datosVida(eco), c = VC2.censo(d), t = VC2.turismo(d.edificios), s = VC2.sueloMedio(d.edificios), bs = VC2.bonoSuelo(d.edificios);
   const pc = (v: number) => (v >= 0 ? '+' : '') + Math.round(v * 100) + ' %';
+  const ex = eco.edificios.some((b) => b.tipo === 'censo' && E.activo(b)), ap = (v: number) => (ex ? String(v) : '≈' + Math.round(v / 10) * 10); // sin Oficina del censo, datos aproximados
   const html = `<h3>Barrios, censo y rumores</h3>
     <div class="dato">🏘 Valor del suelo <b>×${s.toFixed(2)}</b> (impuestos ${pc(bs)}) <small>· parques, fuentes, plazas y estatuas lo suben; fábricas y minas lo bajan</small></div>
     <div class="dato">🧳 Turismo: atractivo <b>${Math.round(t.atractivo)}</b> · visitantes <b>${t.visitantes}</b> · oro ${pc(t.bonoOro)} <small>· necesitan posada, taberna o mercado donde gastar</small></div>
-    <div class="dato">👨‍👩‍👧 Censo: <b>${c.ninos}</b> niños · <b>${c.adultos}</b> adultos · <b>${c.ancianos}</b> ancianos · educación <b>${c.nivel}</b> (producción ${pc(c.bonoProd)}) <small>· escuelas y universidades</small></div>
+    <div class="dato">👨‍👩‍👧 Censo${ex ? '' : ' (aproximado: construye la Oficina del censo)'}: <b>${ap(c.ninos)}</b> niños · <b>${ap(c.adultos)}</b> adultos · <b>${ap(c.ancianos)}</b> ancianos · educación <b>${c.nivel}</b> (producción ${pc(c.bonoProd)}) <small>· escuelas y universidades</small></div>
     <div class="dato">⚙ Rendimiento: <b>${RD.fps(monitor)} fps</b> · equipo <b>${monitor.nivel}</b> · ${ciudadAhorro ? 'ciudad en <b>modo ahorro</b> (el Rey está lejos)' : 'ciudad en marcha'} · tareas de fondo hechas ${monitor.hechas} <small>· con el equipo sobrado precalcula dibujos; si va justo, simula más despacio</small></div>
     ${VC2.rumores(d).map((r) => `<div class="dato"><i>${r}</i></div>`).join('')}`;
   cacheVida = { t: Date.now(), html };
@@ -10471,8 +10475,7 @@ function panelFamilias() {
     ${f.hist.slice(0, 4).map((t) => `<div class="dato"><small>${esc(t)}</small></div>`).join('')}`;
 }
 function entAco(eco: Economia): ACO.Ent {
-  const niv: Record<string, number> = {};
-  for (const b of eco.edificios) if (E.activo(b)) niv[b.tipo] = (niv[b.tipo] ?? 0) + b.nivel;
+  const niv = nivEra(eco);
   return { niv, poblacion: eco.poblacion, vivienda: estado.ciudad ? E.vivienda(eco, estado.ciudad) : 0, felicidad: E.felicidad(eco), policia: EM.coberturaMedia(eco, 'comisaria'), era: E.eraDe(eco), nivelCastillo: estado.ciudad?.nivel ?? 1, soldados: eco.soldados ?? 0 };
 }
 function panelAcogida(eco: Economia) {
@@ -10486,8 +10489,7 @@ function panelAcogida(eco: Economia) {
     <div class="dato">👑 Ceremonia real: ${cer ? `<b>en curso</b> (${Math.ceil((a.ceremoniaFin - ahora) / 60000)} min): ánimo +12, oro +5 %` : `<button class="mini primario" data-ceremonia="1">Celebrar (${ACO.COSTE_CEREMONIA(en.era)} oro)</button>`} · celebradas ${a.ceremonias}</div>`;
 }
 function entEsp(eco: Economia): ESP.Ent {
-  const niv: Record<string, number> = {};
-  for (const b of eco.edificios) if (E.activo(b)) niv[b.tipo] = (niv[b.tipo] ?? 0) + b.nivel;
+  const niv = nivEra(eco);
   const viv = estado.ciudad ? E.vivienda(eco, estado.ciudad) : 0;
   return { felicidad: E.felicidad(eco), comida: eco.rec.comida, crimen: estado.emerg.crimen, enfermos: estado.emerg.enfermos, investigando: !!eco.tec?.actual, casas: eco.edificios.filter((b) => b.tipo === 'casa' && E.activo(b)).length, poblacion: eco.poblacion, domesticados: (eco.domesticados ?? []).length, establos: (niv.establo ?? 0) + (niv.corral ?? 0) + (niv.ganaderia ?? 0), niv, sinHogar: PB.sinTecho(Math.floor(eco.poblacion), viv), era: E.eraDe(eco) };
 }
@@ -10515,18 +10517,23 @@ function panelCoaccion(eco: Economia) {
 }
 /** v0.99.88: datos de la ciudad para la justicia. */
 function entJus(eco: Economia): JUS.Ent {
-  const niv: Record<string, number> = {};
-  for (const b of eco.edificios) if (E.activo(b)) niv[b.tipo] = (niv[b.tipo] ?? 0) + b.nivel;
+  const niv = nivEra(eco);
   return { niv, detenidos: estado.emerg.detenidos, crimen: estado.emerg.crimen, felicidad: E.felicidad(eco), policia: EM.coberturaMedia(eco, 'comisaria'), oro: eco.rec.oro ?? 0, era: E.eraDe(eco), poblacion: eco.poblacion };
 }
 function panelJusticia(eco: Economia) {
   return `<h3>Justicia, espías y el pueblo</h3>${JUS.filas(estado.emerg.jus, entJus(eco)).map((x) => `<div class="dato">${x}</div>`).join('')}`;
 }
+/** v0.99.95: niveles de edificios por tipo; los que mejoran con la era cuentan nivel × su valor de la era. */
+const ESCALADOS = new Set<string>(['hospicio', 'vertedero', 'dique', 'cementerio', 'censo', 'aduana', 'refugio', 'puerta_ciudad', 'caldera', 'tuberias']);
+function nivEra(eco: Economia): Record<string, number> {
+  const niv: Record<string, number> = {}, era = E.eraDe(eco);
+  for (const b of eco.edificios) if (E.activo(b)) niv[b.tipo] = (niv[b.tipo] ?? 0) + b.nivel * (ESCALADOS.has(b.tipo) ? ME.valorEra(b.tipo as Parameters<typeof ME.valorEra>[0], era) : 1);
+  return niv;
+}
 /** v0.99.85: lo que las calamidades necesitan saber de la ciudad. */
 function ciudadCal(eco: Economia): CAL.Ciudad {
-  const niv: Record<string, number> = {};
-  for (const b of eco.edificios) if (E.activo(b)) niv[b.tipo] = (niv[b.tipo] ?? 0) + b.nivel * (b.tipo === 'hospicio' || b.tipo === 'vertedero' || b.tipo === 'dique' || b.tipo === 'cementerio' ? ME.valorEra(b.tipo, E.eraDe(eco)) : 1); // v0.99.95: estos cuatro mejoran con la era
-  return { niv, poblacion: eco.poblacion, felicidad: E.felicidad(eco), crimen: estado.emerg.crimen, policia: EM.coberturaMedia(eco, 'comisaria'), oro: eco.rec.oro ?? 0, era: E.eraDe(eco), casas: eco.edificios.filter((b) => b.tipo === 'casa' && E.activo(b)).length, extraPlaga: ESP.protPlagaMascotas(entEsp(eco)) };
+  const niv = nivEra(eco);
+  return { niv, poblacion: eco.poblacion, felicidad: E.felicidad(eco), crimen: estado.emerg.crimen, policia: EM.coberturaMedia(eco, 'comisaria'), oro: eco.rec.oro ?? 0, era: E.eraDe(eco), invierno: CL.estacionDe(Date.now()) === 'invierno', casas: eco.edificios.filter((b) => b.tipo === 'casa' && E.activo(b)).length, extraPlaga: ESP.protPlagaMascotas(entEsp(eco)) };
 }
 /** v0.99.85: panel de calamidades (Ciudadanos). */
 function panelCalamidades(eco: Economia) {

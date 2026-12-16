@@ -74,4 +74,105 @@ export const FACHADAS_CIUDAD = {
     cartel(ctx, k, 22, k.era >= 2 ? 1 : 8, 'cruz', false);
     return;
   },
+  // hipódromo: pista con cuerdas (1) → gradas de madera (2) → grada de hierro con banderas (3) → estadio con techo y marcador (4) → pista de luz del éter (5)
+  hipodromo(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    R(ctx, O, 0, 27, 32, 10); R(ctx, '#b8884a', 1, 28, 30, 8); R(ctx, '#d8aa6a', 1, 28, 30, 1); for (let x = 3; x < 30; x += 6) R(ctx, '#9a6a34', x, 32, 3, 1); // pista
+    for (const x of [0, 8, 16, 24, 30]) { R(ctx, O, x, 24, 2, 5); R(ctx, k.madera[1], x, 25, 1, 3); } R(ctx, O, 0, 25, 32, 1);
+    for (const [x, c] of [[5, '#5aa040'], [15, '#d8802a'], [24, '#4a8ad8']] as const) { R(ctx, O, x - 1, 29, 6, 4); R(ctx, c, x, 30, 4, 2); R(ctx, c, x + 4, 29, 1, 1); R(ctx, O, x, 33, 1, 2); R(ctx, O, x + 3, 33, 1, 2); } // lagartos corriendo
+    if (k.era === 1) { for (const x of [2, 28]) { R(ctx, O, x, 14, 2, 11); R(ctx, k.madera[1], x, 15, 1, 9); } R(ctx, O, 2, 14, 28, 1); for (let x = 4; x < 28; x += 4) R(ctx, ['#d8432e', '#f0d27a'][(x / 4) % 2], x, 15, 2, 5); }
+    else { pared(ctx, k, 1, 12, 30, 12, k.era >= 3 ? k.metal : k.madera); if (k.era >= 3) for (let x = 3; x < 30; x += 4) R(ctx, O, x, 13, 1, 10); tejado(ctx, k, -1, 6, 34, 7); for (const x of [6, 14, 22]) for (let y = 15; y < 22; y += 3) { px(ctx, '#e8d0a0', x, y); px(ctx, '#d8432e', x + 2, y + 1); } }
+    if (k.era === 2) for (const x of [4, 27]) { R(ctx, O, x, 2, 1, 7); R(ctx, '#d8432e', x + 1, 2, 4, 3); }
+    if (k.era === 3) for (const x of [3, 28]) { R(ctx, O, x, 1, 1, 6); R(ctx, '#3a8ad8', x + 1, 1, 4, 3); }
+    if (k.era === 4) { R(ctx, O, 11, 1, 10, 6); R(ctx, '#1a1a2a', 12, 2, 8, 4); for (const x of [13, 16, 19]) px(ctx, '#ffd870', x, 4); }
+    if (k.era === 5) { for (const x of [3, 10, 22, 29]) luzEter(ctx, x, 10); R(ctx, '#6ad8c0', 1, 36, 30, 1); }
+    cartel(ctx, k, 11, k.era === 1 ? 4 : 0, 'corona', false);
+    return;
+  },
+  // oficina del censo: escribanía con libros (1) → registro de piedra (2) → oficina de vapor con archivo (3) → oficina de fichas perforadas (4) → registro del éter (5)
+  censo(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    const b = k.era >= 3 ? chimenea(ctx, k, 24, 8, 7) : undefined;
+    pared(ctx, k, 3, 16, 26, 21); if (k.era > 1) zocalo(ctx, k, 3, 35, 26, 2);
+    tejado(ctx, k, 1, 9, 30, 8);
+    for (const x of [6, 22]) ventana(ctx, k, x, 21, 4, 5);
+    puerta(ctx, k, 14, 28, 5, 9);
+    R(ctx, O, 8, 31, 5, 6); R(ctx, '#e8d8a8', 9, 32, 3, 4); R(ctx, '#7a5a3a', 9, 33, 3, 1); // mesa con pergamino
+    for (const [x, c] of [[19, '#8a3a2a'], [21, '#2a5a8a'], [23, '#5a7a3a']] as const) { R(ctx, O, x - 1, 30, 3, 7); R(ctx, c, x, 31, 1, 5); } // libros
+    if (k.era >= 4) for (let x = 6; x < 26; x += 4) R(ctx, '#f4ecd8', x, 18, 2, 2);
+    if (k.era === 5) { luzEter(ctx, 16, 24); luzEter(ctx, 5, 18); }
+    cartel(ctx, k, 11, 2, 'libro', false);
+    return b;
+  },
+  // aduana: garita con barrera (1) → casa de peaje de piedra (2) → aduana con balanza de hierro (3) → puesto fronterizo con inspección (4) → portal de aduanas del éter (5)
+  aduana(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    R(ctx, '#8a7a62', 0, 33, 32, 4); for (let x = 1; x < 31; x += 4) R(ctx, '#b0a088', x, 35, 2, 1); // camino
+    pared(ctx, k, 1, 14, 9, 23, k.era >= 3 ? k.pared : k.pared); pared(ctx, k, 22, 14, 9, 23);
+    tejado(ctx, k, -1, 8, 13, 7); tejado(ctx, k, 20, 8, 13, 7);
+    R(ctx, O, 11, 13, 10, 5); R(ctx, k.zocalo[0], 12, 14, 8, 3); // dintel
+    ventana(ctx, k, 3, 21, 4, 4); ventana(ctx, k, 24, 21, 4, 4);
+    R(ctx, O, 10, 29, 12, 3); for (let x = 11; x < 21; x += 4) { R(ctx, '#d8432e', x, 30, 2, 1); R(ctx, '#f4ecd8', x + 2, 30, 2, 1); } R(ctx, O, 9, 27, 2, 10); // barrera rayada
+    gente(ctx, 25, 31, '#4a6aa8');
+    if (k.era === 5) { luzEter(ctx, 16, 22); luzEter(ctx, 16, 27); } else if (k.era >= 3) farol(ctx, k, 15, 20);
+    cartel(ctx, k, 11, 1, 'balanza', false);
+    return;
+  },
+  // refugio: cueva con puerta de tablas (1) → sótano de piedra (2) → búnker de hierro (3) → búnker de hormigón (4) → cúpula del éter (5)
+  refugio(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    ctx.fillStyle = O; ctx.beginPath(); ctx.ellipse(16, 37, 15, 17, 0, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = k.era >= 4 ? '#6a6e74' : k.era === 3 ? '#7a6a58' : '#6a8a4a'; ctx.beginPath(); ctx.ellipse(16, 37, 14, 16, 0, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = k.era >= 4 ? '#8a8e94' : '#8aaa5a'; ctx.beginPath(); ctx.ellipse(12, 27, 6, 4, 0, 0, Math.PI * 2); ctx.fill();
+    R(ctx, O, 10, 25, 12, 12); R(ctx, k.era >= 3 ? k.metal[0] : k.madera[1], 11, 26, 10, 11);
+    for (let y = 28; y < 36; y += 3) R(ctx, k.era >= 3 ? k.metal[2] : k.madera[2], 11, y, 10, 1);
+    if (k.era >= 3) { circ(ctx, O, 16, 31, 3); circ(ctx, k.metal[1], 16, 31, 2); }
+    if (k.era === 5) { luzEter(ctx, 16, 14); luzEter(ctx, 6, 30); luzEter(ctx, 26, 30); }
+    for (const x of [2, 28]) { R(ctx, O, x, 30, 2, 7); px(ctx, '#ffd870', x, 29); }
+    cartel(ctx, k, 11, 6, 'casco', false);
+    return;
+  },
+  // puerta de la ciudad: portón de troncos con puente levadizo (1) → arco de piedra con rastrillo (2) → puerta blindada (3) → puerta de acero con compuerta (4) → portal de éter (5)
+  puerta_ciudad(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    R(ctx, O, 0, 33, 32, 4); R(ctx, '#2e5a8a', 1, 34, 30, 2); // foso
+    pared(ctx, k, 0, 10, 9, 24, k.zocalo); pared(ctx, k, 23, 10, 9, 24, k.zocalo);
+    for (const x of [0, 4, 23, 27]) R(ctx, k.zocalo[1], x, 7, 3, 4);
+    R(ctx, O, 8, 12, 16, 22); R(ctx, k.zocalo[0], 9, 13, 14, 3); R(ctx, '#2a1a10', 9, 16, 14, 18);
+    ctx.fillStyle = '#2a1a10'; ctx.beginPath(); ctx.arc(16, 18, 7, Math.PI, 0); ctx.fill();
+    if (k.era === 1) { for (let x = 10; x < 23; x += 3) { R(ctx, O, x, 14, 2, 20); R(ctx, k.madera[1], x, 15, 1, 18); } }
+    else { for (let x = 10; x < 23; x += 3) R(ctx, k.metal[k.era >= 3 ? 0 : 2], x, 16, 1, 18); for (let y = 20; y < 33; y += 4) R(ctx, k.metal[1], 9, y, 14, 1); }
+    R(ctx, O, 9, 31, 14, 6); R(ctx, k.madera[1], 10, 32, 12, 4); for (let x = 11; x < 22; x += 3) R(ctx, k.madera[2], x, 32, 1, 4); // puente levadizo
+    if (k.era === 5) { luzEter(ctx, 16, 6); luzEter(ctx, 4, 8); luzEter(ctx, 27, 8); }
+    cartel(ctx, k, 11, 0, 'llave', false);
+    return;
+  },
+  // caldera de barrio: brasero común (1-2) → caldera de vapor (3) → caldera de acero con tuberías (4) → núcleo de éter (5)
+  caldera(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    pared(ctx, k, 4, 18, 24, 19); if (k.era > 1) zocalo(ctx, k, 4, 35, 24, 2);
+    tejado(ctx, k, 2, 12, 28, 7);
+    const b = chimenea(ctx, k, 22, 1, 12, 4);
+    circ(ctx, O, 12, 28, 8); circ(ctx, k.era >= 4 ? k.metal[0] : '#6a4a3a', 12, 28, 7); circ(ctx, k.era >= 4 ? k.metal[1] : '#8a6a4a', 10, 26, 3);
+    R(ctx, O, 9, 33, 7, 4); R(ctx, '#ff8a2a', 10, 34, 5, 2); R(ctx, '#ffd870', 11, 35, 3, 1); // fogón
+    tubo(ctx, k, 20, 20, 12, 5); R(ctx, O, 20, 26, 10, 3); R(ctx, k.metal[0], 21, 27, 8, 1);
+    puerta(ctx, k, 24, 28, 4, 9);
+    if (k.era === 5) { luzEter(ctx, 12, 26); luzEter(ctx, 26, 20); }
+    cartel(ctx, k, 11, 3, 'fuego', false);
+    return b;
+  },
+  // red de tuberías de vapor: caseta de bombeo con tubos (1-2: acueducto de madera) → válvulas de latón (3) → colector de acero (4) → red de éter (5)
+  tuberias(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    pared(ctx, k, 3, 19, 14, 18); tejado(ctx, k, 1, 13, 18, 7); puerta(ctx, k, 7, 28, 4, 9);
+    const col = k.era >= 4 ? k.metal : k.era === 3 ? ['#b8782a', '#e0a050', '#7a4a1a'] : k.madera;
+    R(ctx, O, 17, 27, 15, 4); R(ctx, col[0], 18, 28, 13, 2); R(ctx, col[1], 18, 28, 13, 1);
+    for (const x of [20, 28]) { R(ctx, O, x - 1, 20, 4, 9); R(ctx, col[0], x, 21, 2, 7); }
+    R(ctx, O, 19, 19, 11, 3); R(ctx, col[0], 20, 20, 9, 1);
+    for (const [x, y] of [[20, 20], [28, 20]]) { circ(ctx, O, x + 1, y, 3); circ(ctx, '#e8e0c8', x + 1, y, 2); R(ctx, O, x + 1, y - 1, 1, 1); }
+    for (let x = 18; x < 30; x += 4) { px(ctx, '#ffffff', x, 17 - (x % 3)); px(ctx, '#e0e8f0', x + 1, 15 - (x % 3)); } // vapor
+    if (k.era === 5) { luzEter(ctx, 24, 24); luzEter(ctx, 8, 16); }
+    cartel(ctx, k, 4, 1, 'rueda', false);
+    return;
+  },
 } satisfies Record<string, Fachada>;

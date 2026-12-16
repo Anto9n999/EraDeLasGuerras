@@ -11,7 +11,7 @@ const n = (c: Ent, ...t: string[]) => t.reduce((a, k) => a + (c.niv[k] ?? 0), 0)
 export const diversidad = (a: Acogida) => Object.values(a.origenes).filter((v) => v >= 1).length;
 export const bonoDiversidad = (a: Acogida) => Math.min(0.08, 0.015 * diversidad(a));
 /** Cuántos refugiados acoge el castillo aunque no haya casas. */
-export const refugioCastillo = (c: Ent) => 3 * c.nivelCastillo;
+export const refugioCastillo = (c: Ent) => 3 * c.nivelCastillo + Math.round(8 * n(c, 'refugio'));
 
 export interface Res { avisos: string[]; pob: number; oro: number }
 export function tick(a: Acogida, c: Ent, dt: number, azar: () => number = Math.random): Res {
@@ -38,7 +38,7 @@ export function tick(a: Acogida, c: Ent, dt: number, azar: () => number = Math.r
     else { const ok = Math.max(0, Math.floor(cabe)); r.pob += ok; a.refugiados += ok; a.rechazados += k - ok; r.avisos.push(`🏚 Llegan ${k} refugiados: solo caben ${ok}. Más casas o un castillo mayor acogen a más.`); }
   }
   // tensión: mucha mezcla con descontento y poca policía; baja con templos y policía
-  const calma = 0.4 * c.policia + 0.3 * n(c, 'templo', 'plaza', 'taberna') + (c.felicidad >= 60 ? 1 : 0);
+  const calma = 0.4 * c.policia + 0.3 * n(c, 'templo', 'plaza', 'taberna') + 0.3 * n(c, 'puerta_ciudad') + (c.felicidad >= 60 ? 1 : 0);
   const sube = a.ley === 'cerrada' ? 0 : diversidad(a) >= 3 && c.felicidad < 55 ? 1.2 : 0;
   a.tension = Math.max(0, Math.min(100, a.tension + (sube - calma * 0.5) * (dt / 20)));
   if (a.tension >= 80 && azar() < 0.05 * (dt / 20)) { r.avisos.push('😠 Peleas entre barrios: la tensión entre vecinos de distintos lugares se desborda. Más policía, plazas y templos la calman.'); a.tension -= 15; }

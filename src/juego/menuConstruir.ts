@@ -9,10 +9,10 @@ export interface Apartado { id: string; nombre: string; icono: string; desc: str
 export const APARTADOS: Apartado[] = [
   { id: 'ciudad', nombre: 'Ciudad', icono: '🏠', desc: 'Casas, gobierno, ocio y fe: lo que hace feliz a tu gente.', subs: [
     { id: 'vivienda', nombre: 'Viviendas', desc: 'Donde viven tus vecinos.', eds: ['casa'] },
-    { id: 'gobierno', nombre: 'Gobierno', desc: 'Leyes, trono y relaciones con otros reinos.', eds: ['ayuntamiento', 'trono', 'embajada', 'gremio'] },
-    { id: 'ocio', nombre: 'Ocio', desc: 'Plazas, teatros y tabernas: ánimo y menos revueltas.', eds: ['plaza', 'parque', 'fuente', 'lavadero', 'taberna', 'posada', 'teatro', 'banos'] },
+    { id: 'gobierno', nombre: 'Gobierno', desc: 'Leyes, trono y relaciones con otros reinos.', eds: ['ayuntamiento', 'trono', 'embajada', 'gremio', 'aduana', 'puerta_ciudad'] },
+    { id: 'ocio', nombre: 'Ocio', desc: 'Plazas, teatros y tabernas: ánimo y menos revueltas.', eds: ['plaza', 'parque', 'fuente', 'lavadero', 'taberna', 'posada', 'teatro', 'banos', 'hipodromo'] },
     { id: 'fe', nombre: 'Fe, comida y escuela', desc: 'Templos, despensas y escuelas.', eds: ['templo', 'despensa', 'escuela'] },
-    { id: 'higiene', nombre: 'Higiene y obras', desc: 'Hospicio, vertedero, dique y cementerio: previenen calamidades.', eds: ['hospicio', 'vertedero', 'dique', 'cementerio'] },
+    { id: 'higiene', nombre: 'Higiene y obras', desc: 'Hospicio, vertedero, dique y cementerio: previenen calamidades.', eds: ['hospicio', 'vertedero', 'dique', 'cementerio', 'censo', 'refugio', 'caldera', 'tuberias'] },
     { id: 'luces', nombre: 'Luces y adornos', desc: 'Farolas y estatuas: calles seguras de noche y vecinos orgullosos.', eds: ['farola', 'estatua'] },
   ] },
   { id: 'recursos', nombre: 'Recursos', icono: '🌾', desc: 'Comida, madera, piedra y minerales.', subs: [

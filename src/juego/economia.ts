@@ -34,7 +34,7 @@ export type TipoEd = 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'al
   | 'mina_carbon' | 'mina_cobre' | 'latoneria' | 'aceria' | 'taller' | 'tesla' | 'estacion' | 'pozo_eter' | 'garaje' | 'trampa' | 'taberna'
   | 'ayuntamiento' | 'campo_tiro' | 'arsenal' | 'ballesta' | 'foso' | 'gremio' | 'gabinete' | 'laboratorio'
   | 'domador' | 'establo' | 'corral' | 'nido_dragones' | 'trono' | 'puesto' | 'farola' | 'estatua' | 'cuerpo_guardia'
-  | 'coloso' | 'fosil' | 'faro' | 'templo' | 'plaza' | 'banos' | 'pesqueria' | 'universidad' | 'observatorio' | 'fuente' | 'parque' | 'despensa' | 'cochera' | 'teatro' | 'bomberos' | 'comisaria' | 'hospital' | 'central_bomberos' | 'jefatura' | 'hospital_general' | 'mina_yac' | 'colonia' | 'molino' | 'escuela' | 'posada' | 'lavadero' | 'ganaderia' | 'oficina_colonial' | 'astillero' | 'hospicio' | 'vertedero' | 'dique' | 'cementerio';
+  | 'coloso' | 'fosil' | 'faro' | 'templo' | 'plaza' | 'banos' | 'pesqueria' | 'universidad' | 'observatorio' | 'fuente' | 'parque' | 'despensa' | 'cochera' | 'teatro' | 'bomberos' | 'comisaria' | 'hospital' | 'central_bomberos' | 'jefatura' | 'hospital_general' | 'mina_yac' | 'colonia' | 'molino' | 'escuela' | 'posada' | 'lavadero' | 'ganaderia' | 'oficina_colonial' | 'astillero' | 'hospicio' | 'vertedero' | 'dique' | 'cementerio' | 'hipodromo' | 'censo' | 'aduana' | 'refugio' | 'puerta_ciudad' | 'caldera' | 'tuberias';
 
 export interface DefEd {
   nombre: string;
@@ -254,6 +254,13 @@ export const DEF: Record<TipoEd, DefEd> = {
   vertedero: { nombre: 'Vertedero', desc: 'Recoge la basura de la ciudad: sin él, se acumula y enferma a la gente. Cambia con la era (de foso a reciclador de éter).', coste: { madera: 60, piedra: 40 }, obra: 12, trabajadores: 1 },
   dique: { nombre: 'Dique', desc: 'Muro y compuertas contra las crecidas: frena las inundaciones. Sube con la era.', coste: { piedra: 120, madera: 50 }, obra: 18, trabajadores: 1 },
   cementerio: { nombre: 'Cementerio', desc: 'Un sitio digno para los muertos: sin él, a partir de 30 vecinos baja el ánimo y se extienden las enfermedades.', coste: { piedra: 80, madera: 40 }, obra: 14, trabajadores: 1, unico: true },
+  hipodromo: { nombre: 'Hipódromo', desc: 'Carreras de lagartos y dinosaurios: la gente apuesta y viene de lejos. Da oro y atrae turistas.', coste: { madera: 200, piedra: 100, oro: 150 }, obra: 22, trabajadores: 3, produce: { r: 'oro', porMin: 7, terreno: [], radio: 0, modo: 'fijo' } },
+  censo: { nombre: 'Oficina del censo', desc: 'Cuenta a los vecinos: el panel de Ciudadanos da datos exactos y se recauda mejor (más oro).', coste: { madera: 80, piedra: 60, oro: 60 }, obra: 14, trabajadores: 1, unico: true },
+  aduana: { nombre: 'Aduana', desc: 'Cobra los peajes y caza el contrabando: más oro con peaje y más vigilancia.', coste: { piedra: 150, madera: 80, oro: 100 }, obra: 18, trabajadores: 2, unico: true },
+  refugio: { nombre: 'Refugio', desc: 'Sótano o búnker donde se acoge a refugiados y vecinos ante hordas y desgracias.', coste: { piedra: 120, madera: 60 }, obra: 16, trabajadores: 1 },
+  puerta_ciudad: { nombre: 'Puerta de la ciudad', desc: 'Portón con puente levadizo: se cierra sola de noche o con horda. Más vigilancia contra espías y contrabando y menos tensión.', coste: { piedra: 200, madera: 100, hierro: 40 }, obra: 20, trabajadores: 1, unico: true },
+  caldera: { nombre: 'Caldera de barrio', desc: 'Da calor en invierno a las casas cercanas (gasta carbón). Sin calderas, el invierno baja el ánimo en las eras del vapor.', coste: { hierro: 80, piedra: 60, laton: 20 }, obra: 16, trabajadores: 1, era: 3 },
+  tuberias: { nombre: 'Red de tuberías de vapor', desc: 'Lleva vapor a las fábricas: sin red producen menos; con ella, más.', coste: { hierro: 100, laton: 60 }, obra: 18, trabajadores: 1, era: 3, unico: true },
   escuela: { nombre: 'Escuela', desc: 'Los niños aprenden a leer: da Educación a las casas cercanas: una necesidad más para que suban de categoría.', coste: { madera: 70, piedra: 50, oro: 30 }, obra: 14, trabajadores: 1 },
   ganaderia: { nombre: 'Granja ganadera', desc: 'Corrales, establos y pastos para el GANADO: un cercado por especie. Solo cría animales que el Rey haya DOMESTICADO antes (acércate a un uro, un muflón, un jabalí… con comida y pulsa E). Cada animal da el doble que suelto en una granja. Trae su PARCELA de corrales (2 casillas a cada lado y detrás): 3 corrales, 5 desde el nivel 2.', coste: { madera: 120, piedra: 30, oro: 30 }, obra: 16, trabajadores: 3 },
   despensa: { nombre: 'Despensa', desc: 'Tienda de comida: si te falta comida, los vecinos la compran aquí (2 oro cada una, hasta 30 por minuto y nivel).', coste: { madera: 80, piedra: 40, oro: 40 }, obra: 12, trabajadores: 2 },
@@ -280,7 +287,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   hangar: { nombre: 'Hangar de dirigibles', desc: 'Construye dirigibles de guerra y dragones mecánicos: vuelan por encima de acantilados y ríos.', coste: { hierro: 500, acero: 200, oro: 1500 }, obra: 40, trabajadores: 6, era: 5 },
   reloj: { nombre: 'Gran Reloj', desc: 'MARAVILLA del mundo (solo una por ciudad): +25 % de producción, +100 de defensa y todos los reyes conectados lo verán. La obra más cara del juego.', coste: { piedra: 3000, hierro: 2000, oro: 8000 }, obra: 120, trabajadores: 10, era: 5, unico: true },
 };
-export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'ganaderia', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'central_bomberos', 'jefatura', 'hospital_general', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio', 'domador', 'establo', 'corral', 'nido_dragones', 'trono', 'puesto', 'farola', 'estatua', 'cuerpo_guardia', 'molino', 'escuela', 'posada', 'lavadero', 'oficina_colonial', 'astillero', 'hospicio', 'vertedero', 'dique', 'cementerio'];
+export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'ganaderia', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'central_bomberos', 'jefatura', 'hospital_general', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio', 'domador', 'establo', 'corral', 'nido_dragones', 'trono', 'puesto', 'farola', 'estatua', 'cuerpo_guardia', 'molino', 'escuela', 'posada', 'lavadero', 'oficina_colonial', 'astillero', 'hospicio', 'vertedero', 'dique', 'cementerio', 'hipodromo', 'censo', 'aduana', 'refugio', 'puerta_ciudad', 'caldera', 'tuberias'];
 export const NIVEL_MAX = 3;
 /** v0.99.53: las casas crecen en plantas (una familia por planta); desde la Era del Vapor admiten una cuarta planta. */
 export const nivelMax = (tipo: TipoEd, era = 1) => (tipo === 'casa' && era >= 3 ? 4 : NIVEL_MAX);
@@ -480,6 +487,13 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   ganaderia: { ed: ['granja'] },
   escuela: { casas: 5 },
   hospicio: { casas: 8, ed: ['mercado'] },
+  hipodromo: { casas: 12, ed: ['plaza'] },
+  censo: { casas: 10 },
+  aduana: { ed: ['muralla'] },
+  refugio: { ed: ['cuartel'] },
+  puerta_ciudad: { ed: ['muralla'] },
+  caldera: { ed: ['forja'] },
+  tuberias: { ed: ['caldera'] },
   vertedero: { casas: 6 },
   dique: { casas: 6 },
   cementerio: { casas: 10 },
@@ -743,7 +757,7 @@ export function factorTerreno(tipo: TipoEd, x: number, y: number, tipoEn: (x: nu
 
 // ---------------- v0.23: vapor, contaminación y felicidad ----------------
 /** Carbón que quema cada edificio de vapor por minuto y nivel (sin carbón, la forja no da bono y la fábrica para). */
-export const CARBON_MIN: Partial<Record<TipoEd, number>> = { forja: 1, fabrica: 2, banos: 1 };
+export const CARBON_MIN: Partial<Record<TipoEd, number>> = { forja: 1, fabrica: 2, banos: 1, caldera: 2 };
 /** Humo de cada edificio por nivel. */
 export const HUMO: Partial<Record<TipoEd, number>> = { forja: 4, fabrica: 6, latoneria: 5, aceria: 5, mina_carbon: 4, canon: 1, hangar: 3, estacion: 3 };
 /** Contaminación de la ciudad (0 o más): humo de los edificios menos los filtros del taller (−20 % por nivel). */
