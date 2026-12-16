@@ -76,6 +76,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.99.106 Lujos por clase: casas acomodadas/mansiones piden vino, seda y joyas; edificios Bodega, Telar de seda y Joyería (5 eras, 4 lados); sin lujos = descontento. src/juego/lujos.ts, panel Ciudadanos.
 - v0.99.105 Banderas y chimeneas ya no flotan: `asentar()` (edificios.ts) las deja caer sobre el tejado en todos los edificios rehechos y sus vistas; en vistas laterales la chimenea/bandera se centran sobre la cumbrera (kit.ts).
 - v0.99.104 Vistas laterales con frontón (tejado triangular) en todos los edificios rehechos (kit.ts tejado con lado 1/3).
 - v0.99.103 ROTAR EDIFICIOS: R al colocar (o botón ↻ en móvil) y «↻ Girar» en el panel; 4 vistas (frente, derecha, trasera, izquierda) generadas desde la propia fachada: kit.ts `lado` (puerta/cartel cambian) + edificios.ts `vistaRot`/`componerLado`. Los dibujos viejos (no rehechos) solo se estrechan/espejan. Norma en CLAUDE.md.

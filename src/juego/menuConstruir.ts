@@ -11,7 +11,7 @@ export const APARTADOS: Apartado[] = [
   { id: 'ciudad', nombre: 'Ciudad', icono: '🏠', desc: 'Casas, gobierno, ocio y fe: lo que hace feliz a tu gente.', subs: [
     { id: 'vivienda', nombre: 'Viviendas', desc: 'Donde viven tus vecinos.', eds: ['casa'] },
     { id: 'gobierno', nombre: 'Gobierno', desc: 'Leyes, trono y relaciones con otros reinos.', eds: ['ayuntamiento', 'trono', 'embajada', 'gremio', 'aduana', 'puerta_ciudad'] },
-    { id: 'ocio', nombre: 'Ocio', desc: 'Plazas, teatros y tabernas: ánimo y menos revueltas.', eds: ['plaza', 'parque', 'fuente', 'lavadero', 'taberna', 'posada', 'teatro', 'banos', 'hipodromo'] },
+    { id: 'ocio', nombre: 'Ocio', desc: 'Plazas, teatros y tabernas: ánimo y menos revueltas.', eds: ['plaza', 'parque', 'fuente', 'lavadero', 'taberna', 'posada', 'teatro', 'banos', 'hipodromo', 'bodega', 'telar', 'joyeria'] },
     { id: 'fe', nombre: 'Fe, comida y escuela', desc: 'Templos, despensas y escuelas.', eds: ['templo', 'despensa', 'escuela'] },
     { id: 'higiene', nombre: 'Higiene y obras', desc: 'Hospicio, vertedero, dique y cementerio: previenen calamidades.', eds: ['hospicio', 'vertedero', 'dique', 'cementerio', 'monumento', 'censo', 'refugio', 'caldera', 'tuberias'] },
     ...(['culto', 'saber', 'salud', 'guerra', 'misterio'] as const).map((d) => ({ id: 'fe_' + d, nombre: { culto: 'Fe: culto', saber: 'Fe: saber y rito', salud: 'Fe: salud y caridad', guerra: 'Fe: guerra y protección', misterio: 'Fe: misterio y dragones' }[d], desc: 'Edificios religiosos nuevos: cada uno con su efecto y su dibujo en cada era.', eds: FE_IDS.filter((i) => FE[i].dom === d) as TipoEd[] })),

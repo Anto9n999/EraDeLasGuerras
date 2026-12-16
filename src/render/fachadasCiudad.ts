@@ -1,6 +1,6 @@
 // v0.99.95 — EDIFICIOS DE CIUDAD pedidos por el usuario: hospicio, vertedero, dique y cementerio. Cada uno cambia con la era
 // (materiales y piezas propias) igual que su efecto (mejorasEra.ts). 32×40 px; el suelo está en y≈37.
-import { type Ctx, type Mat, O, R, suelo, pared, zocalo, tejado, ventana, puerta, chimenea, tubo, farol, cartel, valla, luzEter } from './kit';
+import { type Ctx, type Mat, O, R, suelo, pared, zocalo, tejado, ventana, puerta, chimenea, tubo, farol, cartel, valla, luzEter, rueda } from './kit';
 import type { Fachada } from './fachadas';
 
 const px = (ctx: Ctx, c: string, x: number, y: number) => R(ctx, c, x, y, 1, 1);
@@ -83,6 +83,47 @@ export const FACHADAS_CIUDAD = {
     else if (k.era === 4) { for (const [x, w, y] of [[3, 26, 33], [6, 20, 30], [9, 14, 27]] as const) { R(ctx, O, x, y, w, 4); R(ctx, '#ece4d4', x + 1, y + 1, w - 2, 2); } R(ctx, O, 12, 6, 8, 21); R(ctx, '#f4efe4', 13, 7, 6, 19); R(ctx, '#c8c2b4', 17, 7, 2, 19); R(ctx, O, 11, 3, 10, 4); R(ctx, '#ece4d4', 12, 4, 8, 2); }
     else { R(ctx, O, 6, 29, 20, 7); R(ctx, '#2a3a4a', 7, 30, 18, 5); R(ctx, O, 11, 24, 10, 6); R(ctx, '#3a5a6a', 12, 25, 8, 4); R(ctx, O, 13, 10, 6, 15); R(ctx, '#4a8a9a', 14, 11, 4, 13); luzEter(ctx, 16, 6); luzEter(ctx, 9, 26); luzEter(ctx, 23, 26); R(ctx, '#6ad8c0', 7, 36, 18, 1); }
     cartel(ctx, k, 24, k.era >= 2 ? 1 : 10, 'cruz', false);
+    return;
+  },
+  // bodega: cuba de pieles bajo toldo (1) → bodega de barricas de piedra (2) → bodega con tuberías de vapor (3) → depósitos de acero (4) → alambique de éter (5)
+  bodega(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    const b = k.era >= 3 ? chimenea(ctx, k, 25, 7, 8) : undefined;
+    pared(ctx, k, 3, 16, 26, 21); if (k.era > 1) zocalo(ctx, k, 3, 35, 26, 2);
+    tejado(ctx, k, 1, 9, 30, 8);
+    puerta(ctx, k, 21, 28, 5, 9); ventana(ctx, k, 6, 21, 4, 4);
+    for (const [x, y] of [[6, 30], [12, 30], [9, 25]]) { R(ctx, O, x - 1, y - 1, 7, 8); R(ctx, k.madera[1], x, y, 5, 6); R(ctx, k.madera[2], x, y + 2, 5, 1); R(ctx, k.metal[0], x, y + 1, 5, 1); R(ctx, '#7a2a4a', x + 2, y + 3, 1, 1); } // barricas
+    if (k.era >= 4) { R(ctx, O, 15, 20, 5, 10); R(ctx, k.metal[1], 16, 21, 3, 8); }
+    if (k.era === 5) { luzEter(ctx, 10, 20); luzEter(ctx, 27, 18); }
+    cartel(ctx, k, 11, 1, 'jarra', false);
+    return b;
+  },
+  // telar de seda: telar de mano bajo techo de paja (1) → taller de telares de madera (2) → telar de vapor con correas (3) → telar mecánico con rodillos (4) → telar de hilo de éter (5)
+  telar(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    const b = k.era >= 3 ? chimenea(ctx, k, 6, 7, 8) : undefined;
+    pared(ctx, k, 3, 16, 26, 21); if (k.era > 1) zocalo(ctx, k, 3, 35, 26, 2);
+    tejado(ctx, k, 1, 9, 30, 8);
+    puerta(ctx, k, 14, 28, 5, 9);
+    R(ctx, O, 5, 21, 9, 9); R(ctx, k.madera[1], 6, 22, 7, 7); for (let x = 7; x < 13; x += 2) R(ctx, ['#d8438a', '#e8c030', '#4a8ad8'][(x >> 1) % 3], x, 22, 1, 7); R(ctx, k.madera[0], 6, 25, 7, 1); // telar con hilos
+    R(ctx, O, 21, 24, 8, 12); R(ctx, '#e8c8e0', 22, 25, 6, 10); R(ctx, '#c88ab8', 22, 25, 2, 10); R(ctx, '#f8e8f0', 25, 25, 1, 10); // rollo de seda
+    if (k.era >= 3) { rueda(ctx, k, 17, 22, 3); }
+    if (k.era === 5) { luzEter(ctx, 26, 20); luzEter(ctx, 8, 19); }
+    cartel(ctx, k, 11, 1, 'rueda', false);
+    return b;
+  },
+  // joyería: banco de orfebre con toldo (1) → joyería de gremio con escaparate (2) → joyería con reja de hierro (3) → escaparate de cristal (4) → joyería del éter (5)
+  joyeria(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    pared(ctx, k, 3, 16, 26, 21); if (k.era > 1) zocalo(ctx, k, 3, 35, 26, 2);
+    tejado(ctx, k, 1, 9, 30, 8);
+    puerta(ctx, k, 19, 28, 5, 9);
+    R(ctx, O, 5, 22, 11, 11); R(ctx, k.vidrio[0], 6, 23, 9, 9); R(ctx, k.vidrio[1], 6, 27, 9, 1); // escaparate
+    for (const [x, c] of [[7, '#e8402a'], [10, '#3a8ad8'], [13, '#4ad87a']] as const) { R(ctx, O, x, 29, 3, 3); R(ctx, c, x + 1, 30, 1, 1); R(ctx, '#fff0a0', x, 29, 1, 1); } // gemas
+    if (k.era >= 3) for (let x = 6; x < 15; x += 3) R(ctx, k.metal[2], x, 23, 1, 9);
+    if (k.era >= 4) { R(ctx, '#ffffff', 8, 24, 1, 1); R(ctx, '#ffffff', 12, 25, 1, 1); }
+    if (k.era === 5) { luzEter(ctx, 4, 20); luzEter(ctx, 27, 20); }
+    cartel(ctx, k, 11, 1, 'corona', false);
     return;
   },
   // hipódromo: pista con cuerdas (1) → gradas de madera (2) → grada de hierro con banderas (3) → estadio con techo y marcador (4) → pista de luz del éter (5)
