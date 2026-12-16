@@ -206,3 +206,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.98 ✓ Casa con patio que crece sola
 - v0.99.99 ✓ Ampliar edificios hacia los lados
 - v0.99.100 ✓ Asedios: arietes y torres de asedio enemigos
+- v0.99.101 ✓ Ciudad sitiada (racionamiento y moral)

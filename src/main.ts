@@ -105,6 +105,7 @@ import * as CAL from './juego/calamidades';
 import * as VC2 from './juego/vidaCiudad';
 import * as PAT from './juego/patios';
 import * as ANX from './juego/anexos';
+import * as SIT from './juego/sitio';
 import * as FE50 from './juego/fe50';
 import * as COA from './juego/coaccion';
 import * as ESP from './juego/esperanza';
@@ -10455,6 +10456,17 @@ function vidaSocial(dt: number) {
       const fc2 = COA.efectos(k, en, Date.now());
       eco.prodMult = (eco.prodMult ?? 1) * fc2.prod; eco.oroMult = (eco.oroMult ?? 0) + fc2.oro; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fc2.animo;
     }
+    { // v0.99.101: ciudad sitiada
+      const k = estado.emerg.sit, c0 = estado.ciudad;
+      if (c0 && !enInicio) {
+        const df = estadoDefensa();
+        const cerca = estado.mil.unidades.filter((u) => u.horda && u.vida > 0 && !u.fuera && Math.hypot(u.x - c0.x, u.y - c0.y) < c0.radio + 12).length;
+        const ed = (t: string) => eco.edificios.filter((b) => b.tipo === t && E.activo(b)).length;
+        const r = SIT.tick(k, { enemigosCerca: cerca, cerrada: df.cerrada, torres: df.torres, guardia: ed('cuerpo_guardia'), despensas: ed('despensa'), comida: eco.rec.comida, poblacion: eco.poblacion }, paso);
+        if (r.aviso) { avisar(r.aviso, 'mal'); firmaCiu = ''; guardar(); }
+        eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + r.animo; eco.consumoMult = (eco.consumoMult ?? 0) + r.consumoMult;
+      }
+    }
     { // v0.99.97: la fe ampliada (50 edificios) y los presagios
       const nv = nivEra(eco), nf: Partial<Record<FE50.IdFe, number>> = {};
       for (const id of FE50.FE_IDS) if (nv[id]) nf[id] = nv[id];
@@ -10567,6 +10579,12 @@ function entCoa(eco: Economia): COA.Ent {
   const g = estado.emerg.fam.gente;
   return { poblacion: eco.poblacion, policia: EM.coberturaMedia(eco, 'comisaria'), era: E.eraDe(eco), oro: eco.rec.oro ?? 0, famososEsclavos: g.filter((p) => p.vivo && p.trato === 'esclavo').length, famososAmenazados: g.filter((p) => p.vivo && p.trato === 'amenazado').length };
 }
+function panelSitio() {
+  const k = estado.emerg.sit;
+  return `<h3>Defensa de la ciudad</h3>
+    <div class="dato">${SIT.sitiada(k) ? '🏰 <b>¡Ciudad sitiada!</b>' : '🛡 Sin asedio'} · asedios sufridos ${k.sitios} · <button class="mini" data-sitio="racion">🍞 Racionamiento: <b>${k.racion ? 'ACTIVADO' : 'apagado'}</b></button></div>
+    <p class="nota">Si una horda te rodea mucho rato, la gente pasa miedo y hambre. Se previene con muralla cerrada, 3 torres, cuerpo de guardia y despensas. El racionamiento gasta un 25 % menos de comida a cambio de ${SIT.costeRacion} de ánimo: actívalo antes de que lleguen.</p>`;
+}
 function panelCoaccion(eco: Economia) {
   const k = estado.emerg.coa, en = entCoa(eco), ahora = Date.now(), f = COA.efectos(k, en, ahora), fm = FAM.famosos(estado.emerg.fam);
   const tr = (p: typeof fm[number]) => `${esc(p.nombre)} ${esc(p.familia)} (${esc(p.oficio)}) ${p.trato ? `<b>[${p.trato}]</b>` : ''} <button class="mini" data-trato="${p.id}:esclavo">⛓ Esclavizar</button> <button class="mini" data-trato="${p.id}:amenazado">🗡 Amenazar</button> <button class="mini" data-trato="${p.id}:sobornado">💰 Sobornar</button> <button class="mini" data-trato="${p.id}:libre">🕊 Libre</button>`;
@@ -10640,6 +10658,7 @@ function pintarCiudadania() {
     ${panelFamilias()}
     ${panelAcogida(eco)}
     ${panelEsperanza(eco)}
+    ${panelSitio()}
     ${panelCoaccion(eco)}
     ${panelCalamidades(eco)}
     ${panelVida(eco)}
@@ -10660,6 +10679,7 @@ $('dlg-ciudadania').addEventListener('pointermove', (e) => { if (pintandoHoras) 
 window.addEventListener('pointerup', () => { if (!pintandoHoras) return; pintandoHoras = false; pintarCiudadania(); guardar(); });
 $('dlg-ciudadania').addEventListener('click', (e) => {
   const t = e.target as HTMLElement, so = estado.sociedad;
+  if (t.closest('[data-sitio]')) { const k = estado.emerg.sit; k.racion = !k.racion; avisar(k.racion ? '🍞 Racionamiento activado.' : 'Racionamiento terminado.', 'bien'); guardar(); firmaCiu = ''; pintarCiudadania(); return; }
   const cb = t.closest<HTMLElement>('[data-coa]');
   if (cb) {
     const k = estado.emerg.coa, en = entCoa(estado.eco), a = cb.dataset.coa, ahora = Date.now();

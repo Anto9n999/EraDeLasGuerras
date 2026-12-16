@@ -4,6 +4,7 @@ import * as E from './economia';
 import { valorEra } from './mejorasEra';
 import { nuevosPresagios, normalizarPres, type Presagios } from './fe50';
 import { nuevaCoaccion, normalizarCoa, type Coaccion } from './coaccion';
+import { nuevoSitio, normalizarSitio, type Sitio } from './sitio';
 import { nuevaEsperanza, normalizarEsp, type Esperanza } from './esperanza';
 import { nuevaAcogida, normalizarAco, type Acogida } from './acogida';
 import { nuevasFamilias, normalizarFam, type Familias } from './familias';
@@ -37,9 +38,11 @@ export interface Emergencias {
   coa: Coaccion;
   /** v0.99.97: presagios (eclipses, cometas…) */
   pres: Presagios;
+  /** v0.99.101: ciudad sitiada */
+  sit: Sitio;
 }
-export const nuevasEmergencias = (): Emergencias => ({ incendios: [], crimen: 0, enfermos: 0, detenidos: 0, robado: 0, quemados: 0, det: nuevosDetectives(), cal: nuevasCalamidades(), jus: nuevaJusticia(), fam: nuevasFamilias(), aco: nuevaAcogida(), esp: nuevaEsperanza(), coa: nuevaCoaccion(), pres: nuevosPresagios() });
-export function normalizar(x: Partial<Emergencias> | undefined): Emergencias { return { ...nuevasEmergencias(), ...(x ?? {}), incendios: x?.incendios ?? [], det: normalizarDetectives(x?.det), cal: normalizarCal(x?.cal), jus: normalizarJus(x?.jus), fam: normalizarFam(x?.fam), aco: normalizarAco(x?.aco), esp: normalizarEsp(x?.esp), coa: normalizarCoa(x?.coa), pres: normalizarPres(x?.pres) }; }
+export const nuevasEmergencias = (): Emergencias => ({ incendios: [], crimen: 0, enfermos: 0, detenidos: 0, robado: 0, quemados: 0, det: nuevosDetectives(), cal: nuevasCalamidades(), jus: nuevaJusticia(), fam: nuevasFamilias(), aco: nuevaAcogida(), esp: nuevaEsperanza(), coa: nuevaCoaccion(), pres: nuevosPresagios(), sit: nuevoSitio() });
+export function normalizar(x: Partial<Emergencias> | undefined): Emergencias { return { ...nuevasEmergencias(), ...(x ?? {}), incendios: x?.incendios ?? [], det: normalizarDetectives(x?.det), cal: normalizarCal(x?.cal), jus: normalizarJus(x?.jus), fam: normalizarFam(x?.fam), aco: normalizarAco(x?.aco), esp: normalizarEsp(x?.esp), coa: normalizarCoa(x?.coa), pres: normalizarPres(x?.pres), sit: normalizarSitio(x?.sit) }; }
 
 const lista = (e: E.Economia, t: E.TipoEd) => e.edificios.filter((b) => b.tipo === t && E.activo(b));
 // ---------------- v0.99.79: RADIO DE EFICACIA y AGENTES ----------------
