@@ -225,6 +225,13 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   menús enteros en móvil · v0.46 foso, gremio, gabinete, laboratorio · v0.45 nada sale de la nada · v0.43 niebla de guerra.
 
 ## SIGUIENTE (mapa mental sin ✓)
+**Por hacer, elegidas por el usuario el 16-12 (nodo «Por hacer» del mapa mental; en este orden salvo que diga otro):**
+valor del suelo · asedios de verdad (torres de asedio, arietes, escalas, en los dos sentidos) · veteranía de tropas (SOLO mejores
+estadísticas, sin rangos; cicatrices, nombre propio, monumento a los caídos) · eventos del mapa (caravanas errantes, dragón migrante,
+feria, meteorito) · ruinas antiguas y arqueología (DEJAR para la Z4) · matrimonios/herederos y misiones con historia: OPCIONALES,
+aparecen tras hablar mucho con ciertos reinos, hacen progresar algo más lento de lo normal pero aseguran botín que si no sería
+aleatorio · rutas comerciales entre jugadores (asaltar/escoltar) · eventos de servidor (invasión gigante cooperativa) · música por era
+y momento (CC0) · ciudad viva de noche (ventanas, fiestas, festivales).
 Minas: hecho en v0.78 (colonias hermanas v0.90, bandidos contra la colonia v0.89) · PvP: hecho en v0.88 ·
 Técnico: hecho en v0.84 · (Anti-trampas y lanzamiento v1.0: solo cuando lo diga el usuario.)
 Caza, balance y ciudad viva (v0.97–v0.99.1): fauna con estado propio en main (faunaPorClave, moverFauna, espadazoFauna; helpers en fauna.ts), diagnóstico en src/juego/balance.ts (panel #balance y vista previa al colocar), recados y serenos en src/juego/recados.ts, trabajo automático E.buscarTrabajo (tope = ajuste manual). Ojo: la versión 1.0 es el lanzamiento, solo cuando lo diga el usuario: seguir con 0.99.x.
