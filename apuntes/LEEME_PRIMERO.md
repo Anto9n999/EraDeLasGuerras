@@ -76,6 +76,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
 
 ## Estado (última versión arriba)
+- v0.99.94 Música de momento: noche.mp3 (haruta, CC0) de 21 a 5 h en la ciudad y fiesta.mp3 (Zane Little Music, CC0) durante la ceremonia real; audio.ts momentoMusica. Créditos añadidos. ·
 - v0.99.93 MANO DURA (juego/coaccion.ts, estado.emerg.coa; el usuario lo pidió expresamente): esclavizar grupos de 5 vecinos (máx. 40 %) o famosos concretos, amenazar a la plantilla (5 min), sobornar con dádivas, liberar. Da producción/oro; crea descontento (alimenta esperanza.ts), baja el ánimo y provoca rebeliones si no hay policía. ·
 - v0.99.92 Peajes (justicia.ts, estado.emerg.jus.peaje 0-3, botones en Ciudadanos): +4 % oro por nivel, más contrabando y vecinos molestos desde nivel 2. ·
 - v0.99.91 Esperanza y descontento (juego/esperanza.ts, estado.emerg.esp), bestias de trabajo (domesticados + establo: producción, comen), mascotas (1 gato por 6 casas frena plagas, 1 perro por 10 casas baja el crimen), profesiones raras (familias.ts RARAS) y mapas del tesoro (contrabandistas pillados → cofre en el mapa, eventosMapa tipo tesoro). ·

@@ -571,6 +571,7 @@ function actualizarClima() {
   // música según dónde está el Rey
   const cc = estado.ciudad, dentro = cc && Math.hypot(r.x - cc.x, r.y - cc.y) < cc.radio + 2;
   A.eraMusica(E.eraDe(estado.eco)); // v0.99.43
+  { const h = CL.horaDe(t); A.momentoMusica(estado.emerg.aco.ceremoniaFin > Date.now() ? 'fiesta' : h >= 21 || h < 5 ? 'noche' : null); } // v0.99.94
   A.contextoMusica(estado.mil.navegando ? 'mar' : dentro ? (['primavera', 'otono'].includes(CL.estacionDe(t)) ? 'cosecha' : 'ciudad') : 'campo');
 }
 /** v0.26b: al cambiar de estación llega una invasión (horda más grande, pronto). */

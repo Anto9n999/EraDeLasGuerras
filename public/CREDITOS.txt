@@ -16,3 +16,7 @@ Música
   https://opengameart.org/content/fantasy-rising-moon
 - bertsz — "Steampunk music" (Eras del Vapor e Industrial). CC0 (v0.99.43).
   https://opengameart.org/content/steampunk-music
+- haruta — "Fantasy, good night" (música de noche en la ciudad). CC0 (v0.99.94).
+  https://opengameart.org/content/fantasy-good-night
+- Zane Little Music — "Apple Cider" (música de fiestas y ceremonias reales). CC0 (v0.99.94).
+  https://opengameart.org/content/apple-cider
