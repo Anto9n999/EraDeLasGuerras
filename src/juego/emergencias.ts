@@ -2,6 +2,7 @@
 import * as LU from './luces';
 import * as E from './economia';
 import { valorEra } from './mejorasEra';
+import { nuevasCalamidades, normalizarCal, type Calamidades } from './calamidades';
 import { nuevosDetectives, normalizarDetectives, type Detectives } from './detectives';
 
 export interface Incendio { ed: number; f: number } // f: intensidad 0-100 (a 100 el edificio se quema)
@@ -16,9 +17,11 @@ export interface Emergencias {
   quemados: number;
   /** v1.9.7: casos de los detectives */
   det: Detectives;
+  /** v0.99.85: basura, sequías, plagas, inundaciones, huelgas y mendigos */
+  cal: Calamidades;
 }
-export const nuevasEmergencias = (): Emergencias => ({ incendios: [], crimen: 0, enfermos: 0, detenidos: 0, robado: 0, quemados: 0, det: nuevosDetectives() });
-export function normalizar(x: Partial<Emergencias> | undefined): Emergencias { return { ...nuevasEmergencias(), ...(x ?? {}), incendios: x?.incendios ?? [], det: normalizarDetectives(x?.det) }; }
+export const nuevasEmergencias = (): Emergencias => ({ incendios: [], crimen: 0, enfermos: 0, detenidos: 0, robado: 0, quemados: 0, det: nuevosDetectives(), cal: nuevasCalamidades() });
+export function normalizar(x: Partial<Emergencias> | undefined): Emergencias { return { ...nuevasEmergencias(), ...(x ?? {}), incendios: x?.incendios ?? [], det: normalizarDetectives(x?.det), cal: normalizarCal(x?.cal) }; }
 
 const lista = (e: E.Economia, t: E.TipoEd) => e.edificios.filter((b) => b.tipo === t && E.activo(b));
 // ---------------- v0.99.79: RADIO DE EFICACIA y AGENTES ----------------

@@ -100,6 +100,7 @@ import { NOMBRE_CAT } from './juego/dogmas';
 import * as OF from './juego/ofertas';
 import * as EM from './juego/emergencias';
 import * as DT from './juego/detectives';
+import * as CAL from './juego/calamidades';
 import * as MN from './juego/minas';
 import * as MI from './juego/minerales';
 import * as CU from './juego/cuevas';
@@ -10266,6 +10267,18 @@ function vidaSocial(dt: number) {
         if (rd.avisos.length) { firmaCiu = ''; guardar(); }
       }
     }
+    { // v0.99.85: calamidades prevenibles
+      const ci = ciudadCal(eco), k = estado.emerg.cal;
+      if (estado.ciudad && !enInicio) {
+        const rc = CAL.tick(k, ci, paso, Date.now());
+        if (rc.perdida) { eco.rec.comida = Math.max(0, eco.rec.comida * (1 - rc.perdida.comida)); eco.rec.madera = Math.max(0, eco.rec.madera * (1 - rc.perdida.madera)); eco.poblacion = Math.max(1, eco.poblacion - rc.perdida.pob); }
+        if (rc.crimen) estado.emerg.crimen = Math.min(100, estado.emerg.crimen + rc.crimen);
+        for (const m of rc.avisos) avisar(m, 'mal');
+        if (rc.avisos.length) { firmaCiu = ''; guardar(); }
+      }
+      const ce = CAL.efectos(k, ci, Date.now());
+      eco.prodMult = (eco.prodMult ?? 1) * ce.prod; eco.comidaMult = (eco.comidaMult ?? 0) + (ce.comida - 1); eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ce.animo;
+    }
     const ef = EM.efectos(estado.emerg);
     eco.fuegos = ef.fuegos; eco.prodMult = (eco.prodMult ?? 1) * ef.prod; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ef.animo;
   }
@@ -10297,6 +10310,17 @@ function pintarCasillaHora(el: HTMLElement | null) {
 }
 function abrirCiudadania() { if (bloqueada('ciudadanos')) return; firmaCiu = ''; pintarCiudadania(); $('dlg-ciudadania').hidden = false; A.sonar('menu-abrir'); }
 function cerrarCiudadania() { $('dlg-ciudadania').hidden = true; }
+/** v0.99.85: lo que las calamidades necesitan saber de la ciudad. */
+function ciudadCal(eco: Economia): CAL.Ciudad {
+  const niv: Record<string, number> = {};
+  for (const b of eco.edificios) if (E.activo(b)) niv[b.tipo] = (niv[b.tipo] ?? 0) + b.nivel;
+  return { niv, poblacion: eco.poblacion, felicidad: E.felicidad(eco), crimen: estado.emerg.crimen, policia: EM.coberturaMedia(eco, 'comisaria'), oro: eco.rec.oro ?? 0, era: E.eraDe(eco), casas: eco.edificios.filter((b) => b.tipo === 'casa' && E.activo(b)).length };
+}
+/** v0.99.85: panel de calamidades (Ciudadanos). */
+function panelCalamidades(eco: Economia) {
+  const f = CAL.filas(estado.emerg.cal, ciudadCal(eco), Date.now()), k = estado.emerg.cal;
+  return `<h3>Calamidades (se pueden prevenir)</h3>${f.map((x) => `<div class="dato">${x.i} <b>${x.nombre}</b>: ${x.estado} <small>· ${x.prot}</small></div>`).join('')}<p class="nota">Evitadas gracias a tu previsión: <b>${k.evitadas}</b> · sufridas: <b>${k.sufridas}</b></p>`;
+}
 /** v1.9.7: casos de los detectives (panel de Ciudadanos). */
 function paneldetectives(eco: Economia) {
   const det = estado.emerg.det, nd = EM.detectives(eco), ab = DT.abiertos(det), ahora = Date.now();
@@ -10307,7 +10331,7 @@ function pintarCiudadania() {
   const so = estado.sociedad, eco = estado.eco, h = so.horario;
   const fel = E.felicidad(eco), cs = SO.causas(so, eco);
   { const pa = PT.animoExtra(estado.peticiones); if (pa) cs.push({ texto: pa > 0 ? 'Les cumpliste su petición' : 'No atendiste su petición', valor: pa }); }
-  const firma = JSON.stringify([h, PT.animoExtra(estado.peticiones), fel, so.fieles, so.ira, so.propia, so.disturbios > 0, Math.floor(eco.poblacion), estado.emerg.incendios.length, Math.round(estado.emerg.crimen), Math.round(estado.emerg.enfermos * 100), estado.emerg.detenidos]);
+  const firma = JSON.stringify([h, Math.round(estado.emerg.cal.basura / 5), Math.round(estado.emerg.cal.mendigos), estado.emerg.cal.evitadas, Math.floor(Date.now() / 30000), PT.animoExtra(estado.peticiones), fel, so.fieles, so.ira, so.propia, so.disturbios > 0, Math.floor(eco.poblacion), estado.emerg.incendios.length, Math.round(estado.emerg.crimen), Math.round(estado.emerg.enfermos * 100), estado.emerg.detenidos]);
   if (firma === firmaCiu) return;
   if (firmaCiu && document.activeElement?.tagName === 'INPUT') return; // no borres lo que escribe
   firmaCiu = firma;
@@ -10332,6 +10356,7 @@ function pintarCiudadania() {
     <div class="dato">🦹 Delincuencia <b>${Math.round(estado.emerg.crimen)} %</b> (${EM.delincuentes(estado.emerg, eco.poblacion)} delincuentes) · robado ${Math.round(estado.emerg.robado)} oro · 👮 policía <b>${EM.potencia(eco, 'comisaria').toFixed(1)}</b> · detenidos ${estado.emerg.detenidos}</div>
     <div class="dato">🤒 Enfermos <b>${Math.round(estado.emerg.enfermos * 100)} %</b> · 🏥 hospitales <b>${EM.potencia(eco, 'hospital').toFixed(1)}</b></div>
     ${paneldetectives(eco)}
+    ${panelCalamidades(eco)}
     <div class="dato">📍 Casas bien atendidas: 🚒 <b>${Math.round(EM.atendidas(eco, 'bomberos') * 100)} %</b> · 👮 <b>${Math.round(EM.atendidas(eco, 'comisaria') * 100)} %</b> · 🏥 <b>${Math.round(EM.atendidas(eco, 'hospital') * 100)} %</b></div>
     <div class="dato">⏱ Llegada media a las casas: 🚒 <b>${(t => (isFinite(t) ? Math.round(t) + ' s' : '—'))(EM.tiempoMedio(eco, 'bomberos'))}</b> · 👮 <b>${(t => (isFinite(t) ? Math.round(t) + ' s' : '—'))(EM.tiempoMedio(eco, 'comisaria'))}</b> · 🏥 <b>${(t => (isFinite(t) ? Math.round(t) + ' s' : '—'))(EM.tiempoMedio(eco, 'hospital'))}</b></div>
     <p class="nota">Construye Parque de bomberos, Comisaría y Hospital (menú «Emergencias»): cada uno mejora con la era. Cada servicio tiene un RADIO DE EFICACIA: con toda su fuerza hasta la mitad, cada vez menos hasta el borde y casi nada más allá; las casas lejanas necesitan otro servicio cerca. Las CENTRALES (Central de bomberos, Jefatura de policía, Hospital general) llegan el doble de lejos y tienen muchos más agentes.</p>
