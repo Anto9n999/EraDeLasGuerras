@@ -116,6 +116,7 @@ import * as AMB from './juego/ambiente';
 import * as EDU from './juego/educacion';
 import * as NEU from './juego/neutrales';
 import * as MAT from './juego/matrimonios';
+import * as HIS from './juego/historias';
 import * as FE50 from './juego/fe50';
 import * as COA from './juego/coaccion';
 import * as ESP from './juego/esperanza';
@@ -8073,6 +8074,53 @@ const EMOJI_ACTITUD: Record<IM.Actitud, string> = { hostil: '⚔ Hostil', neutra
 function abrirImperios() { if (bloqueada('imperios')) return; firmaImperios = ''; pintarImperios(); $('dlg-imperios').hidden = false; A.sonar('menu-abrir'); }
 function cerrarImperios() { $('dlg-imperios').hidden = true; }
 const NOMBRE_ACCION: Record<IM.AccionImp, string> = { guerra: '⚔ Declarar guerra', regalo: '🎁 Regalo', paz: '🕊 Pedir paz', comercio: '🪙 Ruta comercial', alianza: '🛡 Alianza', tributo: '💰 Pagar tributo', romper: '✖ Romper tratado' };
+/** v0.99.116: lo que las historias necesitan saber de la partida. */
+function ctxHistoria(): HIS.Ctx {
+  const eco = estado.eco;
+  return {
+    pob: eco.poblacion, soldados: eco.soldados ?? 0, eds: (t) => eco.edificios.filter((b) => b.tipo === t && b.obra <= 0).length,
+    rel: (i) => estado.imperios[i]?.rel ?? 0, pacto: (i) => estado.imperios[i]?.pacto ?? 'ninguno', hordas: estado.logros.hordas, abatidos: estado.logros.abatidos,
+    era: E.eraDe(eco), rec: eco.rec, enPersona: (i) => enPersona(IM.imperio(i)), hostil: (i) => IM.actitud(IM.imperio(i), estado.imperios[i]) === 'hostil',
+  };
+}
+function aplicarPasoHistoria(r: HIS.Paso, coste?: HIS.Rec) {
+  const rec = estado.eco.rec as Record<string, number>;
+  for (const [k, v] of Object.entries(coste ?? {})) rec[k] = Math.max(0, (rec[k] ?? 0) - (v ?? 0));
+  for (const [k, v] of Object.entries(r.premio)) rec[k] = (rec[k] ?? 0) + (v ?? 0);
+  const id = estado.emerg.his.activa ?? r.final?.id;
+  if (r.rel && id) { const q = estado.imperios[HIS.HISTORIAS[id].imperio]; q.rel = Math.max(-100, Math.min(100, q.rel + r.rel)); }
+  for (const m of r.avisos) avisar(m.texto, m.tipo);
+  if (r.final) A.sonar(r.final.fin === 'tragico' ? 'derrota' : 'victoria');
+  else if (r.avisos.length) A.sonar('objetivo', 0.6);
+  if (r.avisos.length || coste) { firmaImperios = ''; guardar(); if (!$('dlg-imperios').hidden) pintarImperios(); }
+}
+function panelHistorias() {
+  const k = estado.emerg.his, c = ctxHistoria(), conocidos = new Set(imperiosConocidos().map((d) => d.id));
+  const act = k.activa ? HIS.HISTORIAS[k.activa] : null, cap = k.activa ? HIS.capituloDe(k, k.activa) : null;
+  let cuerpo = '';
+  if (act && cap) {
+    const p = k.prog[act.id]!, pr = HIS.progreso(cap.obj, p, act.imperio, c);
+    const accion = cap.obj.t === 'decidir'
+      ? (['a', 'b'] as const).map((w) => { const o = (cap.obj as Extract<HIS.Obj, { t: 'decidir' }>)[w]; return `<button class="mini primario" data-his="decidir:${w}" title="${esc(o.efecto)}">${esc(o.texto)}</button>`; }).join(' ')
+      : cap.obj.t === 'entregar' ? `<button class="mini ${pr.frac >= 1 ? 'primario' : ''}" data-his="entregar" ${pr.frac >= 1 ? '' : 'disabled'}>📦 ${esc(pr.texto)}</button>`
+      : `<div class="dato">🎯 ${esc(pr.texto)} <b>${Math.round(pr.frac * 100)} %</b></div>`;
+    const aviso = c.rel(act.imperio) < -20 ? '<div class="nota" style="color:#ff8a70">⚠ Tu relación con este reino es muy mala: si se vuelve hostil, la historia acabará en tragedia.</div>' : '';
+    cuerpo = `<div class="carta"><div class="quien">${act.dama.retrato} <b>${esc(act.titulo)}</b> · capítulo ${p.cap + 1}/${act.caps.length}: <b>${esc(cap.titulo)}</b></div><p class="nota" style="font-style:italic">${esc(cap.texto)}</p>${accion}${aviso}</div>`;
+  }
+  const lista = HIS.IDS.map((id) => {
+    const h = HIS.HISTORIAS[id], p = k.prog[id], imp = IM.imperio(h.imperio);
+    if (!conocidos.has(h.imperio)) return `<div class="dato">❔ <i>Una historia en un reino que aún no conoces</i></div>`;
+    if (p?.fin && p.final) { const f = h.finales[p.final]; return `<details class="dato"><summary>${f.esposa ? '💍' : p.final === 'tragico' ? '🥀' : '📜'} <b>${esc(h.titulo)}</b> (${esc(imp.nombre)}) · final: <b>${esc(f.titulo)}</b>${HIS.textoBono(f.bono) ? ` · ${HIS.textoBono(f.bono)}` : ''}</summary><p class="nota">${esc(f.texto)}</p></details>`; }
+    if (k.activa === id) return '';
+    const no = HIS.motivoNoEmpezar(k, id, c);
+    return `<div class="dato">${h.dama.retrato} <b>${esc(h.titulo)}</b> (${esc(imp.nombre)})${p ? ` · en pausa, capítulo ${p.cap + 1}` : ''} <small>${esc(h.resumen)}</small> <button class="mini" data-his="empezar:${id}" ${no ? `disabled title="${esc(no)}"` : ''}>${p ? '▶ Retomar' : '▶ Empezar'}</button></div>`;
+  }).join('');
+  const esposas = k.esposas.length ? `<div class="rama-t">Esposas del Rey</div>` + k.esposas.map((id) => {
+    const h = HIS.HISTORIAS[id], f = h.finales[k.prog[id]!.final!], reina = k.reina === id;
+    return `<div class="dato">${h.dama.retrato} <b>${esc(h.dama.nombre)}</b>, ${esc(h.dama.titulo)} · ${reina ? '👑 <b>Reina</b>' : 'consorte (⅓ del bono)'} · ${HIS.textoBono(f.bono)} ${reina ? '' : `<button class="mini" data-his="reina:${id}">👑 Hacerla Reina</button>`}</div>`;
+  }).join('') : '';
+  return `<h3>📖 Historias de los reinos</h3><p class="nota">Una historia larga por reino, con dos grandes decisiones y 5 finales posibles: sólo 3 acaban en boda con el Rey. La Reina da su bono entero a tu mandato; las demás esposas, un tercio. Sigues una historia cada vez (las demás esperan en pausa).</p>${cuerpo}${lista}${esposas}`;
+}
 function pintarImperios() {
   const nv = E.tierCastillo(estado.ciudad?.nivel ?? 1), ahora = Date.now();
   const firma = JSON.stringify([IM.IMPERIOS.map((d) => { const r = estado.imperios[d.id]; return [Math.round(r.rel), r.pacto, Math.round(r.poder), r.treguaHasta > ahora, Object.keys(r.ult).length]; }), Math.floor(estado.eco.rec.oro / 25), Math.floor(ahora / 5000)]);
@@ -8107,11 +8155,21 @@ function pintarImperios() {
       <div class="regalo" style="flex-wrap:wrap;gap:4px">${acciones} ${bodaTxt}<button class="mini" data-imp="${d.id}" data-acc="ver">📍 Ver en el mapa</button></div>${contactos(d, r)}</div>`;
   };
   const tt = IM.tributoTotal(estado.influencia), ing = IM.ingresoComercio(estado.imperios, nv), def = IM.defensaAliados(estado.imperios, nv);
-  $('imperios-cuerpo').innerHTML = `<p class="nota">${estado.ciudad ? '' : 'Funda tu ciudad primero para poder hacer tratos. '}Ingresos por comercio: <b>+${ing.toFixed(1)} oro/min</b> · Defensa de aliados: <b>+${def}</b> · Tributo de poblados: <b>+${tt.oro} oro, +${tt.hierro} hierro, +${tt.comida} comida /min</b> · Oro: <b>${Math.floor(estado.eco.rec.oro)}</b></p>` + (imperiosConocidos().map(tarjeta).join('') || '<p class="nota">Aún no conoces ningún imperio. Explora lejos de tu ciudad (o compra mapas a mercaderes) para descubrirlos.</p>');
+  $('imperios-cuerpo').innerHTML = (estado.ciudad ? panelHistorias() : '') + `<p class="nota">${estado.ciudad ? '' : 'Funda tu ciudad primero para poder hacer tratos. '}Ingresos por comercio: <b>+${ing.toFixed(1)} oro/min</b> · Defensa de aliados: <b>+${def}</b> · Tributo de poblados: <b>+${tt.oro} oro, +${tt.hierro} hierro, +${tt.comida} comida /min</b> · Oro: <b>${Math.floor(estado.eco.rec.oro)}</b></p>` + (imperiosConocidos().map(tarjeta).join('') || '<p class="nota">Aún no conoces ningún imperio. Explora lejos de tu ciudad (o compra mapas a mercaderes) para descubrirlos.</p>');
 }
 $('b-imperios').onclick = abrirImperios;
 $('b-cerrar-imperios').onclick = cerrarImperios;
 $('dlg-imperios').addEventListener('click', (e) => {
+  const hb = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-his]');
+  if (hb) {
+    const [acc, arg] = hb.dataset.his!.split(':'), k = estado.emerg.his, c = ctxHistoria();
+    if (acc === 'empezar') { const no = HIS.empezar(k, arg as HIS.IdHist, c); if (no) return avisar(no, 'mal'); avisar(`📖 Empieza «${HIS.HISTORIAS[arg as HIS.IdHist].titulo}».`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); pintarImperios(); return; }
+    if (acc === 'reina') { const no = HIS.coronar(k, arg as HIS.IdHist, Date.now() / 1000); if (no) return avisar(no, 'mal'); avisar(`👑 ${HIS.HISTORIAS[arg as HIS.IdHist].dama.nombre} es ahora la Reina.`, 'bien'); firmaImperios = ''; guardar(); pintarImperios(); return; }
+    const r = acc === 'entregar' ? HIS.entregar(k, c) : HIS.decidir(k, c, arg as 'a' | 'b');
+    if (r.no) return avisar(r.no, 'mal');
+    const ef = (r as { efecto?: string }).efecto; if (ef) avisar(ef, 'bien');
+    aplicarPasoHistoria(r.paso!, r.coste ?? {}); return;
+  }
   const ob = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-of]');
   if (ob) {
     const [iid] = ob.dataset.of!.split(':'), d = IM.imperio(iid), r = estado.imperios[iid];
@@ -10520,6 +10578,17 @@ function vidaSocial(dt: number) {
       eco.prodMult = (eco.prodMult ?? 1) * fc2.prod; eco.oroMult = (eco.oroMult ?? 0) + fc2.oro; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fc2.animo;
     }
     eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ESC.animo(estado.emerg.esc.length); // v0.99.109: los escombros afean la ciudad
+    { // v0.99.116: modos historia y esposas del Rey
+      if (estado.ciudad && !enInicio) {
+        const k = estado.emerg.his;
+        if (k.activa) aplicarPasoHistoria(HIS.tick(k, ctxHistoria(), paso));
+        if (k.esposas.length || Object.values(k.prog).some((p) => p?.fin)) {
+          const b = HIS.efectos(k);
+          eco.prodMult = (eco.prodMult ?? 1) * (1 + b.prod); eco.oroMult = (eco.oroMult ?? 0) + b.oro; eco.comidaMult = (eco.comidaMult ?? 1) * (1 + b.comida);
+          eco.ataqueMult = (eco.ataqueMult ?? 1) * (1 + b.ataque); eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + b.animo; eco.consumoMult = (eco.consumoMult ?? 1) * (1 + b.consumo);
+        }
+      }
+    }
     { // v0.99.115: bodas y herederos
       if (estado.ciudad && !enInicio && estado.emerg.mat.bodas.length) {
         const r = MAT.tick(estado.emerg.mat, paso, (id) => estado.imperios[id], (id) => IM.imperio(id).nombre);
