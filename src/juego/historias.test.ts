@@ -12,10 +12,12 @@ function jugar(id: H.IdHist, eleccion: ('a' | 'b')[]) {
   let k = 0, vueltas = 0;
   while (s.activa && vueltas++ < 80) {
     const cap = H.capituloDe(s, id)!;
-    c = todo({ hordas: vueltas * 10, abatidos: vueltas * 100 });
+    c = todo({ hordas: vueltas * 10, abatidos: vueltas * 100, azar: () => 0 });
     if (cap.obj.t === 'decidir') H.decidir(s, c, eleccion[k++]);
     else if (cap.obj.t === 'entregar') H.entregar(s, c);
     else if (cap.obj.t === 'batalla') H.campamentoVencido(s, H.batallaActiva(s)!.clave, cap.obj.solo ? { ...c, tropasEn: () => 0 } : c);
+    else if (cap.obj.t === 'operacion') { H.lanzarOperacion(s, c); H.tick(s, c, 1000); }
+    else if (cap.obj.t === 'asalto') { H.tick(s, c, 1000); if (H.asaltoPendiente(s)) { H.asaltoLanzado(s); H.asaltoAcabado(s, false, c); } }
     else H.tick(s, c, 1000);
   }
   return s;
@@ -32,6 +34,9 @@ describe('modos historia', () => {
       for (const c of h.caps) {
         if (c.obj.t === 'edificio') expect(DEF[c.obj.tipo as keyof typeof DEF]).toBeTruthy();
         if (c.obj.t === 'batalla') for (const t of c.obj.guardia) expect(DEFU[t as keyof typeof DEFU], t).toBeTruthy();
+        if (c.obj.t === 'asalto') for (const t of c.obj.tropas) expect(DEFU[t as keyof typeof DEFU], t).toBeTruthy();
+        if (c.obj.t === 'operacion') for (const a of c.obj.ayuda) expect(DEF[a.tipo as keyof typeof DEF], a.tipo).toBeTruthy();
+        if (c.obj.t === 'pacto' && c.obj.con) expect(IMPERIOS.some((d) => d.id === (c.obj as { con: string }).con)).toBe(true);
       }
     }
   });
@@ -56,6 +61,48 @@ describe('modos historia', () => {
     H.campamentoVencido(s, H.batallaActiva(s)!.clave, todo({ tropasEn: () => 0 })); expect(s.prog.brea!.cap).toBe(1);
     H.tick(s, todo({ reySoloEn: () => false }), 500); expect(s.prog.brea!.t).toBe(0);
     H.tick(s, todo({ reySoloEn: () => true }), 500); expect(s.prog.brea!.cap).toBe(2);
+  });
+  it('enemistad desde casa: operaciones, asaltos a tu ciudad y un gran choque final', () => {
+    const ids = H.IDS.filter((i) => H.HISTORIAS[i].dinamica === 'enemistad');
+    expect(ids.sort()).toEqual(['draconis', 'legion', 'tormenta']);
+    for (const id of ids) {
+      const cs = H.HISTORIAS[id].caps, ult = cs[cs.length - 1].obj.t;
+      expect(H.HISTORIAS[id].hostil).toBe(true);
+      expect(cs.filter((c) => c.obj.t === 'operacion').length).toBeGreaterThanOrEqual(2);
+      expect(cs.filter((c) => c.obj.t === 'asalto').length).toBeGreaterThanOrEqual(2);
+      expect(cs.some((c) => c.obj.t === 'asalto' && c.obj.asesinos)).toBe(true);
+      expect(cs.some((c) => c.obj.t === 'pacto' && c.obj.con)).toBe(true);
+      expect(['batalla', 'capitalReino', 'sometido']).toContain(ult);
+    }
+    expect(H.HISTORIAS.draconis.caps.length).toBeGreaterThan(Math.max(...H.IDS.filter((i) => i !== 'draconis').map((i) => H.HISTORIAS[i].caps.length)));
+  });
+  it('operación secreta: se paga, tarda, y si falla se pierde y se reintenta', () => {
+    const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'tormenta', todo());
+    s.prog.tormenta!.cap = 2; // «Ojos en la Ciudadela»
+    const pobre = ctx({ rec: { oro: 10 } });
+    expect(H.lanzarOperacion(s, pobre).no).toBeTruthy();
+    const c = todo({ azar: () => 0.99, eds: () => 0 });
+    expect(H.lanzarOperacion(s, c).coste).toEqual({ oro: 150 });
+    expect(H.lanzarOperacion(s, c).no).toBeTruthy(); // ya en marcha
+    H.tick(s, c, 30); expect(s.prog.tormenta!.op).toBeGreaterThan(0);
+    const r = H.tick(s, c, 100); expect(r.rel).toBe(-5); expect(s.prog.tormenta!.cap).toBe(2); expect(s.prog.tormenta!.op).toBeUndefined();
+    H.lanzarOperacion(s, c); H.tick(s, { ...c, azar: () => 0 }, 100); expect(s.prog.tormenta!.cap).toBe(3);
+    // los edificios que ayudan suben la probabilidad
+    const o = H.HISTORIAS.tormenta.caps[2].obj as Extract<H.Obj, { t: 'operacion' }>;
+    expect(H.probOperacion(o, ctx({ eds: () => 1 }))).toBeCloseTo(o.prob + 0.12 * o.ayuda.length);
+  });
+  it('asalto a tu ciudad: avisa, se lanza una vez; si te saquean vuelve; rechazado avanza', () => {
+    const s = H.nuevasHistorias(); descubrir(s); const c = todo(); H.empezar(s, 'tormenta', c);
+    s.prog.tormenta!.cap = 4; // «Rayos sobre tu costa»: 2 oleadas
+    expect(H.asaltoPendiente(s)).toBeNull(); // aún avisando
+    H.tick(s, c, H.AVISO_ASALTO); expect(H.asaltoPendiente(s)?.tropas.length).toBeGreaterThan(3);
+    H.asaltoLanzado(s); expect(H.asaltoPendiente(s)).toBeNull();
+    H.asaltoAcabado(s, true, c); expect(s.prog.tormenta!.ola).toBe(0); // saqueo: vuelven
+    expect(H.asaltoPendiente(s)).toBeNull(); H.tick(s, c, H.AVISO_ASALTO); H.asaltoLanzado(s);
+    H.asaltoAcabado(s, false, c); expect(s.prog.tormenta!.ola).toBe(1);
+    H.tick(s, c, H.AVISO_ASALTO); H.asaltoLanzado(s);
+    H.asaltoPerdido(s); expect(H.asaltoPendiente(s)).toBeNull(); // recarga: se vuelve a lanzar tras un aviso corto
+    H.tick(s, c, 20); H.asaltoLanzado(s); H.asaltoAcabado(s, false, c); expect(s.prog.tormenta!.cap).toBe(5);
   });
   it('reinos hostiles: dos golpes = final trágico', () => {
     const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'laton', todo());

@@ -45,5 +45,5 @@ Tramas y decisiones detalladas: `apuntes/borrador_historias2.ts.txt` (las 9 nuev
 2. ✓ (v0.99.117) Sistema A (ayuda militar): el encuentro en su reino, batallas allí (campamentos de historia), guarniciones. Rehacer Marfil,
    Escudo, Jade y Vapor con esta dinámica y añadir Sal.
 3. ✓ (v0.99.118) Sistema B (Rey aventurero) + Ceniza, Latón, Brea, Éter.
-4. Sistema C (enemistad) + Tormenta, Legión, Draconiano.
+4. ✓ (v0.99.119) Sistema C (enemistad desde casa: operaciones secretas, asaltos a tu ciudad, alianzas, gran choque) + Tormenta, Legión, Draconiano.
 5. Mixtas: Ámbar y Corona.

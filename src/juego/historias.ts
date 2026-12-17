@@ -5,9 +5,10 @@
  *  son consortes (un tercio del bono). Las decisiones cambian el final y la bonificación. Lógica pura (sin DOM). */
 import type { Recurso } from './economia';
 import { HIST_RPG } from './historiasRpg';
+import { HIST_ENEMISTAD } from './historiasEnemistad';
 
-export type IdHist = 'marfil' | 'escudo' | 'ambar' | 'vapor' | 'jade' | 'sal' | 'ceniza' | 'laton' | 'brea' | 'eter';
-export const IDS: IdHist[] = ['marfil', 'escudo', 'jade', 'sal', 'vapor', 'ambar', 'ceniza', 'laton', 'brea', 'eter'];
+export type IdHist = 'marfil' | 'escudo' | 'ambar' | 'vapor' | 'jade' | 'sal' | 'ceniza' | 'laton' | 'brea' | 'eter' | 'tormenta' | 'legion' | 'draconis';
+export const IDS: IdHist[] = ['marfil', 'escudo', 'jade', 'sal', 'vapor', 'ambar', 'ceniza', 'laton', 'brea', 'eter', 'tormenta', 'legion', 'draconis'];
 /** Dinámicas (apuntes/HISTORIAS.md): A ayuda militar, B Rey aventurero, C enemistad desde casa, D mixta. */
 export type Dinamica = 'ayuda' | 'rpg' | 'enemistad' | 'mixta';
 export const NOMBRE_DINAMICA: Record<Dinamica, string> = { ayuda: '⚔ Ayuda militar', rpg: '🗡 Rey aventurero', enemistad: '🏰 Enemistad', mixta: '📖 Mixta' };
@@ -21,7 +22,7 @@ export type Rec = Partial<Record<Recurso, number>>;
 export interface Opcion { texto: string; efecto: string; rel?: number; rec?: Rec }
 export type Obj =
   | { t: 'pob'; n: number } | { t: 'soldados'; n: number } | { t: 'edificio'; tipo: string; nombre: string; n: number }
-  | { t: 'rel'; n: number } | { t: 'pacto'; alianza?: boolean } | { t: 'hordas'; n: number } | { t: 'abatidos'; n: number }
+  | { t: 'rel'; n: number } | { t: 'pacto'; alianza?: boolean; /** pacto con OTRO imperio (enemistad: buscar aliados) */ con?: string; conNombre?: string } | { t: 'hordas'; n: number } | { t: 'abatidos'; n: number }
   | { t: 'entregar'; rec: Rec } | { t: 'aguantar'; seg: number; soldados?: number } | { t: 'era'; n: number } | { t: 'visita' }
   | { t: 'decidir'; a: Opcion; b: Opcion }
   /** Ayuda militar: un campamento enemigo junto a su ciudad; hay que vencer `oleadas` grupos seguidos con tus tropas allí. */
@@ -32,7 +33,14 @@ export type Obj =
    *  imperio, su capital sometida, o capitales de las Tierras Reinadas en total. */
   | { t: 'capitalReino' } | { t: 'victorias'; n: number } | { t: 'plazas'; n: number } | { t: 'sometido' } | { t: 'capitales'; n: number }
   /** Ayuda militar: tener al menos `soldados` tuyos junto a su ciudad durante `seg` segundos (el tiempo se para si no). */
-  | { t: 'guarnicion'; nombre: string; donde: Donde; seg: number; soldados: number };
+  | { t: 'guarnicion'; nombre: string; donde: Donde; seg: number; soldados: number }
+  /** Enemistad desde casa: una operación secreta (espías, sabotaje, bloqueo) que se paga y se lanza desde tu ciudad; tarda
+   *  `seg` segundos y sale bien con probabilidad `prob` (+12 % por cada edificio de `ayuda` que tengas). Si falla, se pierde
+   *  lo pagado, te descubren (relación −5) y hay que volver a intentarlo. */
+  | { t: 'operacion'; nombre: string; icono: string; coste: Rec; seg: number; prob: number; ayuda: { tipo: string; nombre: string }[] }
+  /** Enemistad desde casa: el enemigo asalta TU ciudad (avisa con tiempo). Hay que rechazar `oleadas` asaltos sin que te
+   *  saqueen: si te saquean, cuenta como golpe y vuelven a intentarlo. `asesinos`: llegan por sorpresa, mucho más cerca. */
+  | { t: 'asalto'; nombre: string; oleadas: number; tropas: string[]; mult: number; asesinos?: boolean };
 export interface Capitulo { titulo: string; texto: string; obj: Obj; premio?: Rec }
 export interface Bono { prod?: number; oro?: number; comida?: number; ataque?: number; animo?: number; consumo?: number }
 /** Los 5 finales: las 4 combinaciones de las dos grandes decisiones y el final trágico (si el reino se vuelve hostil a mitad
@@ -186,9 +194,10 @@ export const HISTORIAS: Record<IdHist, Historia> = {
     },
   },
   ...HIST_RPG,
+  ...HIST_ENEMISTAD,
 };
 
-export interface Prog { cap: number; t: number; base: { hordas: number; abatidos: number }; marcas: ('a' | 'b')[]; fin: boolean; final?: IdFinal; /** oleadas vencidas en la batalla del capítulo */ ola: number; /** golpes (reinos hostiles): con GOLPES_MAX, final trágico */ golpes: number; /** peleas en solitario fallidas (cambia la clave del campamento) */ intento: number }
+export interface Prog { cap: number; t: number; base: { hordas: number; abatidos: number }; marcas: ('a' | 'b')[]; fin: boolean; final?: IdFinal; /** oleadas vencidas en la batalla del capítulo */ ola: number; /** golpes (reinos hostiles): con GOLPES_MAX, final trágico */ golpes: number; /** peleas en solitario fallidas (cambia la clave del campamento) */ intento: number; /** operación secreta en marcha: segundos que le quedan */ op?: number; /** clave del asalto ya lanzado contra tu ciudad */ lanzado?: string }
 export interface Historias { prog: Partial<Record<IdHist, Prog>>; activa: IdHist | null; esposas: IdHist[]; reina: IdHist | null; cambioReina: number; /** historias descubiertas (el Rey pasó por su reino) */ ofrecidas: IdHist[] }
 export const nuevasHistorias = (): Historias => ({ prog: {}, activa: null, esposas: [], reina: null, cambioReina: 0, ofrecidas: [] });
 export const GOLPES_MAX = 2;
@@ -197,7 +206,7 @@ export function normalizarHistorias(x?: Partial<Historias>): Historias {
   for (const id of IDS) {
     const p = x?.prog?.[id]; if (!p) continue;
     const n = HISTORIAS[id].caps.length;
-    prog[id] = { cap: Math.min(n - 1, +p.cap || 0), t: +p.t || 0, base: { hordas: p.base?.hordas ?? 0, abatidos: p.base?.abatidos ?? 0 }, marcas: Array.isArray(p.marcas) ? p.marcas.filter((m) => m === 'a' || m === 'b') : [], fin: !!p.fin, final: p.final && FINALES.includes(p.final) ? p.final : undefined, ola: +p.ola || 0, golpes: +p.golpes || 0, intento: +p.intento || 0 };
+    prog[id] = { cap: Math.min(n - 1, +p.cap || 0), t: +p.t || 0, base: { hordas: p.base?.hordas ?? 0, abatidos: p.base?.abatidos ?? 0 }, marcas: Array.isArray(p.marcas) ? p.marcas.filter((m) => m === 'a' || m === 'b') : [], fin: !!p.fin, final: p.final && FINALES.includes(p.final) ? p.final : undefined, ola: +p.ola || 0, golpes: +p.golpes || 0, intento: +p.intento || 0, ...(typeof p.op === 'number' && p.op > 0 ? { op: p.op } : {}) };
   }
   const ofrecidas = [...new Set([...(x?.ofrecidas ?? []), ...(Object.keys(prog) as IdHist[])])].filter((i) => IDS.includes(i));
   return { ...b, prog, ofrecidas, activa: x?.activa && IDS.includes(x.activa) && !prog[x.activa]?.fin ? x.activa : null, esposas: (x?.esposas ?? []).filter((i) => IDS.includes(i)), reina: x?.reina && IDS.includes(x.reina) ? x.reina : null, cambioReina: x?.cambioReina ?? 0 };
@@ -214,6 +223,8 @@ export interface Ctx {
   /** ¿está el Rey en ese sitio, vivo y sin tropas suyas cerca? (Rey aventurero) */
   reySoloEn: (imp: string, donde: Donde) => boolean;
   victorias: (imp: string) => number; capitalReino: (imp: string) => boolean; plazas: (imp: string) => number; sometido: (imp: string) => boolean; capitales: number;
+  /** azar para las operaciones secretas (por defecto Math.random) */
+  azar?: () => number;
 }
 
 export function motivoNoEmpezar(s: Historias, id: IdHist, c: Ctx): string | null {
@@ -236,7 +247,7 @@ export function empezar(s: Historias, id: IdHist, c: Ctx): string | null {
 export const capituloDe = (s: Historias, id: IdHist) => { const p = s.prog[id]; return p && !p.fin ? HISTORIAS[id].caps[p.cap] : null; };
 
 /** ¿Corre el reloj de este objetivo? (vigilias y guarniciones sólo con las tropas pedidas en su sitio) */
-const corre = (o: Obj, imp: string, c: Ctx) => (o.t === 'aguantar' ? !o.soldados || c.soldados >= o.soldados : o.t === 'guarnicion' ? c.tropasEn(imp, o.donde) >= o.soldados : o.t === 'estancia' ? c.reySoloEn(imp, o.donde) : false);
+const corre = (o: Obj, imp: string, c: Ctx) => (o.t === 'asalto' ? true : o.t === 'aguantar' ? !o.soldados || c.soldados >= o.soldados : o.t === 'guarnicion' ? c.tropasEn(imp, o.donde) >= o.soldados : o.t === 'estancia' ? c.reySoloEn(imp, o.donde) : false);
 /** ¿Cumplido el objetivo (los automáticos)? `entregar`, `decidir` y `batalla` se cumplen con botones o al vencer. */
 export function cumplido(o: Obj, p: Prog, imp: string, c: Ctx): boolean {
   switch (o.t) {
@@ -244,7 +255,7 @@ export function cumplido(o: Obj, p: Prog, imp: string, c: Ctx): boolean {
     case 'soldados': return c.soldados >= o.n;
     case 'edificio': return c.eds(o.tipo) >= o.n;
     case 'rel': return c.rel(imp) >= o.n;
-    case 'pacto': return o.alianza ? c.pacto(imp) === 'alianza' : c.pacto(imp) !== 'ninguno';
+    case 'pacto': { const q = c.pacto(o.con ?? imp); return o.alianza ? q === 'alianza' : q !== 'ninguno'; }
     case 'hordas': return c.hordas - p.base.hordas >= o.n;
     case 'abatidos': return c.abatidos - p.base.abatidos >= o.n;
     case 'aguantar': case 'guarnicion': case 'estancia': return p.t >= o.seg;
@@ -258,6 +269,11 @@ export function cumplido(o: Obj, p: Prog, imp: string, c: Ctx): boolean {
     default: return false;
   }
 }
+/** Probabilidad de éxito de una operación secreta (sube con los edificios que ayudan). */
+export const probOperacion = (o: Extract<Obj, { t: 'operacion' }>, c: Ctx) => Math.min(0.95, o.prob + 0.12 * o.ayuda.filter((a) => c.eds(a.tipo) > 0).length);
+/** Segundos de aviso antes de que un asalto llegue a tu ciudad. */
+export const AVISO_ASALTO = 45;
+const marcaAsalto = (p: Prog) => `${p.cap}:${p.ola}:${p.intento}`;
 const reloj = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 export function progreso(o: Obj, p: Prog, imp: string, c: Ctx): { texto: string; frac: number } {
   const f = (a: number, b: number) => Math.max(0, Math.min(1, a / b));
@@ -266,7 +282,7 @@ export function progreso(o: Obj, p: Prog, imp: string, c: Ctx): { texto: string;
     case 'soldados': return { texto: `Ten ${o.n} soldados (${c.soldados})`, frac: f(c.soldados, o.n) };
     case 'edificio': return { texto: `Construye en tu ciudad: ${o.nombre} (${c.eds(o.tipo)}/${o.n})`, frac: f(c.eds(o.tipo), o.n) };
     case 'rel': return { texto: `Relación ${o.n} con el reino (${Math.round(c.rel(imp))})`, frac: f(c.rel(imp), o.n) };
-    case 'pacto': return { texto: o.alianza ? 'Firma una alianza con el reino' : 'Firma un tratado con el reino (paz, comercio o alianza)', frac: cumplido(o, p, imp, c) ? 1 : 0 };
+    case 'pacto': { const con = o.conNombre ? `con ${o.conNombre}` : 'con el reino'; return { texto: o.alianza ? `Firma una alianza ${con}` : `Firma un tratado ${con} (paz, comercio o alianza)`, frac: cumplido(o, p, imp, c) ? 1 : 0 }; }
     case 'hordas': { const n = c.hordas - p.base.hordas; return { texto: `Rechaza ${o.n} hordas (${n}/${o.n})`, frac: f(n, o.n) }; }
     case 'abatidos': { const n = c.abatidos - p.base.abatidos; return { texto: `Abate ${o.n} enemigos (${n}/${o.n})`, frac: f(n, o.n) }; }
     case 'aguantar': return { texto: `Aguanta ${Math.round(o.seg / 60)} min${o.soldados ? ` con ${o.soldados} soldados o más${c.soldados < o.soldados ? ` (tienes ${c.soldados}: el tiempo se para)` : ''}` : ''} (${reloj(p.t)})`, frac: f(p.t, o.seg) };
@@ -284,6 +300,12 @@ export function progreso(o: Obj, p: Prog, imp: string, c: Ctx): { texto: string;
     case 'visita': return { texto: 'Ve con el Rey a la capital del reino', frac: c.enPersona(imp) ? 1 : 0 };
     case 'entregar': return { texto: `Manda un convoy con ${textoRec(o.rec)}`, frac: falta(c.rec, o.rec) ? 0 : 1 };
     case 'decidir': return { texto: 'Decide', frac: 0 };
+    case 'operacion': { const pr = Math.round(probOperacion(o, c) * 100), mejora = o.ayuda.filter((a) => c.eds(a.tipo) < 1).map((a) => a.nombre);
+      return p.op !== undefined ? { texto: `${o.icono} ${o.nombre}: en marcha, ${reloj(p.op)} (éxito ${pr} %)`, frac: f(o.seg - p.op, o.seg) }
+        : { texto: `${o.icono} ${o.nombre}: cuesta ${textoRec(o.coste)} · éxito ${pr} %${mejora.length ? ` (sube con: ${mejora.join(', ')})` : ''}`, frac: 0 }; }
+    case 'asalto': { const lanz = p.lanzado === marcaAsalto(p);
+      return lanz ? { texto: `🔥 ${o.nombre}: ¡defiende tu ciudad! Que no lleguen a saquearla${o.oleadas > 1 ? ` (asalto ${p.ola + 1}/${o.oleadas})` : ''}`, frac: f(p.ola, o.oleadas) }
+        : { texto: `🔥 ${o.nombre}: llegan a tu ciudad en ${reloj(Math.max(0, AVISO_ASALTO - p.t))}${o.oleadas > 1 ? ` (asalto ${p.ola + 1}/${o.oleadas})` : ''}: prepara murallas, torres y tropas`, frac: f(p.ola, o.oleadas) }; }
   }
 }
 export const textoRec = (r: Rec) => Object.entries(r).map(([k, v]) => `${v} ${k}`).join(', ');
@@ -302,9 +324,9 @@ function terminar(s: Historias, id: IdHist, fin: IdFinal, r: Paso) {
 function avanzar(s: Historias, id: IdHist, c: Ctx, r: Paso) {
   const h = HISTORIAS[id], p = s.prog[id]!, cap = h.caps[p.cap];
   for (const [k, v] of Object.entries(cap.premio ?? {})) r.premio[k as Recurso] = (r.premio[k as Recurso] ?? 0) + (v ?? 0);
-  p.cap++; p.t = 0; p.ola = 0; p.base = { hordas: c.hordas, abatidos: c.abatidos };
+  p.cap++; p.t = 0; p.ola = 0; p.op = undefined; p.lanzado = undefined; p.base = { hordas: c.hordas, abatidos: c.abatidos };
   if (p.cap >= h.caps.length) terminar(s, id, finalDe(p), r);
-  else r.avisos.push({ texto: `📖 ${h.titulo} · capítulo ${p.cap + 1}: «${h.caps[p.cap].titulo}».`, tipo: 'bien' });
+  else r.avisos.push({ texto: `📖 ${h.titulo} · capítulo ${p.cap + 1}: «${h.caps[p.cap].titulo}».${h.caps[p.cap].obj.t === 'asalto' ? ` ⚠ Atacarán tu ciudad en ${AVISO_ASALTO} s: ¡prepara las defensas!` : ''}`, tipo: h.caps[p.cap].obj.t === 'asalto' ? 'mal' : 'bien' });
 }
 /** Descubre historias (el Rey en su reino) y avanza la activa: relojes de vigilias y guarniciones, y objetivos cumplidos.
  *  Si un reino amistoso se vuelve hostil a mitad de su historia, llega el final trágico. */
@@ -322,6 +344,15 @@ export function tick(s: Historias, c: Ctx, dt: number): Paso {
   if (!h.hostil && c.hostil(h.imperio)) { terminar(s, id, 'tragico', r); return r; }
   const cap = h.caps[p.cap];
   if (corre(cap.obj, h.imperio, c)) p.t += dt;
+  if (cap.obj.t === 'operacion' && p.op !== undefined) {
+    p.op -= dt;
+    if (p.op <= 0) {
+      p.op = undefined;
+      if ((c.azar ?? Math.random)() < probOperacion(cap.obj, c)) { r.avisos.push({ texto: `${cap.obj.icono} ${cap.obj.nombre}: ¡ha salido bien!`, tipo: 'bien' }); avanzar(s, id, c, r); }
+      else { r.rel = -5; r.avisos.push({ texto: `${cap.obj.icono} ${cap.obj.nombre}: ha fracasado. Han descubierto a tus agentes (relación −5) y se ha perdido lo pagado. Puedes volver a intentarlo.`, tipo: 'mal' }); }
+    }
+    return r;
+  }
   if (cumplido(cap.obj, p, h.imperio, c)) avanzar(s, id, c, r);
   return r;
 }
@@ -347,6 +378,39 @@ export function campamentoVencido(s: Historias, clave: string, c: Ctx): Paso {
   p.ola++;
   if (p.ola >= o.oleadas) avanzar(s, id, c, r);
   else r.avisos.push({ texto: `⚔ ${o.nombre}: oleada ${p.ola}/${o.oleadas} vencida. ¡Llegan más!`, tipo: 'bien' });
+  return r;
+}
+/** Botón «Lanzar» de una operación secreta: devuelve lo que cuesta (o un motivo). */
+export function lanzarOperacion(s: Historias, c: Ctx): { coste?: Rec; no?: string } {
+  const id = s.activa, cap = id ? capituloDe(s, id) : null;
+  if (!id || !cap || cap.obj.t !== 'operacion') return { no: 'No hay ninguna operación que lanzar.' };
+  const p = s.prog[id]!;
+  if (p.op !== undefined) return { no: 'La operación ya está en marcha.' };
+  if (falta(c.rec, cap.obj.coste)) return { no: `Te falta: ${textoRec(cap.obj.coste)}.` };
+  p.op = cap.obj.seg; return { coste: cap.obj.coste };
+}
+/** Asalto de la historia activa listo para lanzarse contra tu ciudad (ya pasó el aviso y no se ha lanzado). */
+export function asaltoPendiente(s: Historias): { imperio: string; nombre: string; tropas: string[]; mult: number; asesinos: boolean } | null {
+  const id = s.activa, cap = id ? capituloDe(s, id) : null;
+  if (!id || !cap || cap.obj.t !== 'asalto') return null;
+  const p = s.prog[id]!;
+  if (p.lanzado === marcaAsalto(p) || p.t < AVISO_ASALTO) return null;
+  return { imperio: HISTORIAS[id].imperio, nombre: cap.obj.nombre, tropas: cap.obj.tropas, mult: cap.obj.mult, asesinos: !!cap.obj.asesinos };
+}
+export function asaltoLanzado(s: Historias) { const p = s.activa ? s.prog[s.activa] : undefined; if (p) p.lanzado = marcaAsalto(p); }
+/** El asalto lanzado se ha perdido (p. ej. al recargar la partida): se vuelve a lanzar tras un aviso corto. */
+export function asaltoPerdido(s: Historias) { const p = s.activa ? s.prog[s.activa] : undefined; if (p?.lanzado && p.lanzado === marcaAsalto(p)) { p.lanzado = undefined; p.t = Math.min(p.t, AVISO_ASALTO - 15); } }
+/** Ha terminado el asalto contra tu ciudad: rechazado (avanza) o con saqueo (el golpe lo cuenta `golpe`; vuelven a intentarlo). */
+export function asaltoAcabado(s: Historias, saqueado: boolean, c: Ctx): Paso {
+  const r = vacio(), id = s.activa, cap = id ? capituloDe(s, id) : null;
+  if (!id || !cap || cap.obj.t !== 'asalto') return r;
+  const p = s.prog[id]!, o = cap.obj;
+  if (p.lanzado !== marcaAsalto(p)) return r;
+  p.t = 0; p.lanzado = undefined;
+  if (saqueado) { p.intento++; r.avisos.push({ texto: `🔥 ${o.nombre}: han llegado a saquear tu ciudad. Se reagrupan y volverán: refuerza las defensas.`, tipo: 'mal' }); return r; }
+  p.ola++;
+  if (p.ola >= o.oleadas) { r.avisos.push({ texto: `🛡 ${o.nombre}: ¡asalto rechazado!`, tipo: 'bien' }); avanzar(s, id, c, r); }
+  else r.avisos.push({ texto: `🛡 ${o.nombre}: asalto ${p.ola}/${o.oleadas} rechazado. Preparan otro: llegará en ${AVISO_ASALTO} s.`, tipo: 'bien' });
   return r;
 }
 /** Un golpe a tu reino (te saquean la ciudad o muere el Rey). En las historias de reinos hostiles, con GOLPES_MAX llega la tragedia. */

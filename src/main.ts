@@ -7388,6 +7388,7 @@ function actualizarCombate(dt: number) {
     }
     estado.logros.hordas++;
     if (saqueoJ) aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'Han saqueado tu ciudad')); // v0.99.117
+    if (asaltoHis) { asaltoHis = false; aplicarPasoHistoria(HIS.asaltoAcabado(estado.emerg.his, saqueoJ, ctxHistoria())); } // v0.99.119
     TRC.cambiar(estado.traiciones, 'ceniza', saqueoJ ? -15 : 6); if (!saqueoJ) TRC.cambiar(estado.traiciones, 'escama', 2); // v0.99.40
     hazana('horda');
     { const cl = HO.CLANES.find((x) => x.id === estado.mil.horda.clan), quien = cl ? `el clan ${cl.nombre}` : 'una horda de saurios'; anotarCronica(saqueoJ ? 'saqueo' : 'horda', quien); } // v0.99.36
@@ -8129,6 +8130,24 @@ function campHistoria(): C.Campamento[] {
   if (b.solo && !(Math.hypot(estado.rey.x - l.x, estado.rey.y - l.y) < HIS_RADIO + 25 && reySinEscolta())) return []; // pelea en solitario: sólo si el Rey va solo
   return [{ clave: b.clave, x: l.x, y: l.y, nivel: 4, guardia: b.guardia as C.TipoU[], mult: b.mult * (1 + (b.solo ? 0.15 : 0.3) * (era - 1)) }];
 }
+/** v0.99.119: enemistad desde casa: el enemigo de la historia asalta tu ciudad (llega por el lado de su reino). */
+let asaltoHis = false;
+function tickAsaltoHistoria() {
+  const k = estado.emerg.his;
+  if (!asaltoHis) HIS.asaltoPerdido(k); // se recargó la partida a mitad del asalto: vuelve a venir
+  const a = HIS.asaltoPendiente(k), ci = estado.ciudad;
+  if (!a || !ci || hordaActiva || estado.final.asedio) return;
+  const era = E.eraDe(estado.eco), m = a.mult * (1 + 0.3 * (era - 1)), l = lugarHistoria(a.imperio, 'capital'), ang = Math.atan2(l.y - ci.y, l.x - ci.x);
+  let sx = ci.x, sy = ci.y + ci.radio + 16;
+  for (let i = 0; i < 60; i++) {
+    const an = ang + (Math.random() - 0.5) * (i > 30 ? 6 : 1.4), r = ci.radio + (a.asesinos ? 4 : 16), x = ci.x + Math.cos(an) * r, y = ci.y + Math.sin(an) * r;
+    if (transitable(x, y)) { sx = x; sy = y; break; }
+  }
+  for (const t of a.tropas) C.crearUnidad(estado.mil, t as C.TipoU, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, mult: m });
+  HIS.asaltoLanzado(k); asaltoHis = true; hordaActiva = true; A.musicaBatalla(true); A.sonar('horda');
+  avisar(`🔥 ${a.nombre}: ¡${nombreImpH(a.imperio)} ataca tu ciudad${a.asesinos ? ' por sorpresa, ya están dentro de las murallas' : ''}! Que no lleguen a saquearla.`, 'mal');
+  JG.flotar(sx, sy - 2, '🔥 ¡ASALTO!', '#ff8a70', true);
+}
 /** v0.99.118: de incógnito (historia del Rey aventurero, el Rey sin escolta), las guarniciones de esa ciudad no le atacan. */
 function filtrarIncognito(l: C.Campamento[]): C.Campamento[] {
   const id = estado.emerg.his.activa; if (!id) return l;
@@ -8158,10 +8177,12 @@ function panelHistorias() {
     const p = k.prog[act.id]!, pr = HIS.progreso(cap.obj, p, act.imperio, c);
     const accion = cap.obj.t === 'decidir'
       ? (['a', 'b'] as const).map((w) => { const o = (cap.obj as Extract<HIS.Obj, { t: 'decidir' }>)[w]; return `<button class="mini primario" data-his="decidir:${w}" title="${esc(o.efecto)}">${esc(o.texto)}</button>`; }).join(' ')
+      : cap.obj.t === 'operacion' && p.op === undefined ? `<button class="mini ${Object.entries(cap.obj.coste).every(([r, v]) => (c.rec[r] ?? 0) >= (v ?? 0)) ? 'primario' : ''}" data-his="operar">${esc(pr.texto)} · ▶ Lanzar</button>`
       : cap.obj.t === 'entregar' ? `<button class="mini ${pr.frac >= 1 ? 'primario' : ''}" data-his="entregar" ${pr.frac >= 1 ? '' : 'disabled'}>📦 ${esc(pr.texto)}</button>`
       : `<div class="dato">🎯 ${esc(pr.texto)} <b>${Math.round(pr.frac * 100)} %</b></div>`;
     const solo = (cap.obj.t === 'batalla' && cap.obj.solo) || cap.obj.t === 'estancia';
     const lejos = solo ? `<div class="nota">🗡 Ve SOLO con el Rey (sigue la flecha dorada): de incógnito, la guardia de la ciudad no te ataca. Si llevas soldados cerca, te descubren. Tu ciudad sigue funcionando sola mientras tanto.</div>`
+      : cap.obj.t === 'operacion' || cap.obj.t === 'asalto' ? `<div class="nota">🏰 Se juega desde tu ciudad: ${cap.obj.t === 'operacion' ? 'paga la operación y espera el resultado; si falla, lo pierdes y puedes volver a intentarlo. Construir los edificios que ayudan sube la probabilidad.' : 'ten soldados, murallas, fosos y torres listos. Si llegan a saquearte, cuenta como golpe y lo vuelven a intentar.'}</div>`
       : cap.obj.t === 'batalla' || cap.obj.t === 'guarnicion'
       ? `<div class="nota">⚔ Ocurre en su reino (sigue la flecha dorada o la marca del minimapa). Lleva tu ejército: con el Rey a pie, en tren o a bordo del barco. Lo que dejes allí no defiende tu ciudad.</div>` : '';
     const aviso = act.hostil ? `<div class="nota" style="color:#ff8a70">☠ Reino hostil: golpes ${p.golpes}/${HIS.GOLPES_MAX} (un saqueo de tu ciudad o la muerte del Rey cuentan como golpe).</div>`
@@ -8227,6 +8248,7 @@ $('dlg-imperios').addEventListener('click', (e) => {
     const [acc, arg] = hb.dataset.his!.split(':'), k = estado.emerg.his, c = ctxHistoria();
     if (acc === 'empezar') { const no = HIS.empezar(k, arg as HIS.IdHist, c); if (no) return avisar(no, 'mal'); avisar(`📖 Empieza «${HIS.HISTORIAS[arg as HIS.IdHist].titulo}».`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); pintarImperios(); return; }
     if (acc === 'reina') { const no = HIS.coronar(k, arg as HIS.IdHist, Date.now() / 1000); if (no) return avisar(no, 'mal'); avisar(`👑 ${HIS.HISTORIAS[arg as HIS.IdHist].dama.nombre} es ahora la Reina.`, 'bien'); firmaImperios = ''; guardar(); pintarImperios(); return; }
+    if (acc === 'operar') { const o = HIS.lanzarOperacion(k, c); if (o.no) return avisar(o.no, 'mal'); A.sonar('objetivo', 0.5); aplicarPasoHistoria({ avisos: [{ texto: '🕵 Operación en marcha: tus agentes ya han salido.', tipo: 'bien' }], premio: {}, rel: 0 }, o.coste); return; }
     const r = acc === 'entregar' ? HIS.entregar(k, c) : HIS.decidir(k, c, arg as 'a' | 'b');
     if (r.no) return avisar(r.no, 'mal');
     const ef = (r as { efecto?: string }).efecto; if (ef) avisar(ef, 'bien');
@@ -10659,6 +10681,7 @@ function vidaSocial(dt: number) {
       if (estado.ciudad && !enInicio) {
         const k = estado.emerg.his;
         aplicarPasoHistoria(HIS.tick(k, ctxHistoria(), paso));
+        tickAsaltoHistoria(); // v0.99.119
         if (k.esposas.length || Object.values(k.prog).some((p) => p?.fin)) {
           const b = HIS.efectos(k);
           eco.prodMult = (eco.prodMult ?? 1) * (1 + b.prod); eco.oroMult = (eco.oroMult ?? 0) + b.oro; eco.comidaMult = (eco.comidaMult ?? 1) * (1 + b.comida);
