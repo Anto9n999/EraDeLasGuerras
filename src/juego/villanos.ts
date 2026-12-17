@@ -1,4 +1,4 @@
-/** v0.99.141: VILLANOS EN PERSONA. En la batalla clave de cada historia, en la ÚLTIMA oleada, el villano baja al campo:
+/** v0.99.141: VILLANOS EN PERSONA. En la batalla clave de cada historia (o, en la Legión, en un asalto a tu ciudad), en la ÚLTIMA oleada, el villano baja al campo:
  *  una unidad con nombre propio, mucho más dura, que hay que abatir para ganar (forma parte del campamento). Al aparecer
  *  y al caer dice su frase. Lógica pura. */
 import type { IdHist } from './historias';
@@ -20,6 +20,7 @@ export const VILLANOS: Partial<Record<IdHist, Villano>> = {
   eter: { cap: 7, nombre: 'Archimago Vesper', tipo: 'arcanista', fuerza: 3, entra: 'El grimorio pertenece al Cónclave. Y vosotros, al olvido.', cae: 'El velo… me llama…' },
   tormenta: { cap: 9, nombre: 'Vharos el Trueno', tipo: 'capitan_trueno', fuerza: 3, entra: '¡Kaela! ¡Esta vez te hundo con tu nuevo amo!', cae: 'El trueno… se apaga…' },
   draconis: { cap: 11, nombre: 'Emperador Ignaroth', tipo: 'jefe', fuerza: 4, entra: '¡Hija traidora! ¡Arderéis tú y tu reino de barro!', cae: 'Vaelis… el trono… es tuyo…' },
+  legion: { cap: 5, nombre: 'Tribuno Varro', tipo: 'pretoriano_ceniza', fuerza: 2.5, entra: 'Pavesa Lanzagard. La diezma te esperaba. Hoy la cobro yo mismo.', cae: 'La Legión… no olvida… Pavesa…' },
   corona: { cap: 7, nombre: 'General Engranaje, mano del Rey Relojero', tipo: 'guardia_reloj', fuerza: 3, entra: 'Su Majestad ha decidido que vuestro tiempo se acaba.', cae: 'Tic… tac… se acabó… la cuerda…' },
 };
 
@@ -28,5 +29,5 @@ export function villanoAhora(id: IdHist | null, cap: number, ola: number): Villa
   if (!id) return null;
   const v = VILLANOS[id]; if (!v || v.cap !== cap) return null;
   const o = HISTORIAS[id].caps[cap]?.obj;
-  return o && o.t === 'batalla' && ola === o.oleadas - 1 ? v : null;
+  return o && (o.t === 'batalla' || o.t === 'asalto') && ola === o.oleadas - 1 ? v : null;
 }

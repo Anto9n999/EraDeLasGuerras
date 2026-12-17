@@ -6754,17 +6754,17 @@ function moverCompanera(dt: number) {
   if (!r.moviendo || Math.random() < 0.002) AC.decir(comp, id, 'charla', ahora);
 }
 /** v0.99.141: el villano de la historia entra en el campo (y cae): avisos, sonido y comentario de la protagonista. */
-let villanoVisto: { nombre: string; clave: string; id: HIS.IdHist } | null = null;
+let villanoVisto: { nombre: string; u: Unidad; id: HIS.IdHist } | null = null;
 function vigilarVillano() {
   const u = estado.mil.unidades.find((x) => x.nombre && x.bando === 'horda');
   const k = estado.emerg.his, id = k.activa;
   if (u && id && (!villanoVisto || villanoVisto.nombre !== u.nombre)) {
-    const v = VIL.VILLANOS[id]; villanoVisto = { nombre: u.nombre!, clave: u.campamento ?? '', id };
+    const v = VIL.VILLANOS[id]; villanoVisto = { nombre: u.nombre!, u, id };
     if (v) { avisar(`☠ ${v.nombre}: «${v.entra}»`, 'mal'); A.sonar('horda', 0.6); JG.sacudir(6); }
     return;
   }
   if (!u && villanoVisto) {
-    const b = HIS.batallaActiva(k), cayo = !b || b.clave !== villanoVisto.clave || (estado.mil.arrasados[villanoVisto.clave] ?? 0) > Date.now();
+    const cayo = villanoVisto.u.vida <= 0; // si sólo se ha ido (el Rey se alejó, saqueo), no ha caído
     const v = VIL.VILLANOS[villanoVisto.id];
     if (cayo && v) { avisar(`⚔ Cae ${v.nombre}: «${v.cae}»`, 'bien'); A.sonar('victoria', 0.7); if (comp && compId) AC.decir(comp, compId, 'ola', performance.now() / 1000); }
     villanoVisto = null;
@@ -8627,6 +8627,7 @@ function tickAsaltoHistoria() {
     if (transitable(x, y)) { sx = x; sy = y; break; }
   }
   for (const t of a.tropas) C.crearUnidad(estado.mil, t as C.TipoU, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, mult: m });
+  { const p = k.activa ? k.prog[k.activa] : null, vi = p ? VIL.villanoAhora(k.activa, p.cap, p.ola) : null; if (vi) C.crearUnidad(estado.mil, vi.tipo, 'horda', sx, sy, { horda: true, mult: m * vi.fuerza, nombre: vi.nombre }); } // v0.99.142: villano en el asalto
   HIS.asaltoLanzado(k); asaltoHis = true; hordaActiva = true; A.musicaBatalla(true); A.sonar('horda');
   avisar(`🔥 ${a.nombre}: ¡${nombreImpH(a.imperio)} ataca tu ciudad${a.asesinos ? ' por sorpresa, ya están dentro de las murallas' : ''}! Que no lleguen a saquearla.`, 'mal');
   JG.flotar(sx, sy - 2, '🔥 ¡ASALTO!', '#ff8a70', true);

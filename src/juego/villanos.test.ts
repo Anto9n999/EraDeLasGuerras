@@ -9,12 +9,12 @@ describe('villanos en persona (v0.99.141)', () => {
     for (const id of IDS) {
       const v = V.VILLANOS[id]; if (!v) continue; n++;
       const o = HISTORIAS[id].caps[v.cap].obj;
-      expect(o.t, id).toBe('batalla');
+      expect(['batalla', 'asalto'].includes(o.t), id).toBe(true);
       expect(DEFU[v.tipo], `${id}: ${v.tipo}`).toBeTruthy();
       expect(v.fuerza).toBeGreaterThan(1);
       expect(v.entra.length && v.cae.length).toBeTruthy();
     }
-    expect(n).toBeGreaterThanOrEqual(12);
+    expect(n).toBe(IDS.length);
   });
   it('sólo sale en la última oleada de su capítulo', () => {
     const v = V.VILLANOS.marfil!, ol = (HISTORIAS.marfil.caps[v.cap].obj as { oleadas: number }).oleadas;
