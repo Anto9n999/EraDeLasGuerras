@@ -242,3 +242,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.134 ✓ Sala del consejo de tu castillo para las operaciones secretas del modo historia (informes que suben la probabilidad)
 - v0.99.135 ✓ Interiores: tienda de campaña (plan de batalla), almacén del puerto/lonja (entregas en persona) y templo (ofrendas)
 - v0.99.136 ✓ Tu harem: sala con todas las esposas en fila, corona de plata para la Reina, luto de 30 min al morir el Rey y el heredero reina con la siguiente
+- v0.99.137 ✓ Panteón: cada combinación de dogmas da dioses (23 patrones, 12 mayores, Áxion sin dogmas), rituales, favor, retratos y panel Tu panteón

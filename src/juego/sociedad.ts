@@ -44,7 +44,7 @@ export function fundar(s: Sociedad, nombre: string, dogmas: Dogma[], e: E.Econom
   if (!e.edificios.some((b) => b.tipo === 'templo' && E.activo(b))) return 'Necesitas un Templo para fundar tu religión.';
   const n = nombre.trim();
   if (n.length < 3) return 'Ponle un nombre (mínimo 3 letras).';
-  if (dogmas.length < 1 || dogmas.length > MAX_DOGMAS) return `Elige de 1 a ${MAX_DOGMAS} dogmas.`;
+  if (dogmas.length > MAX_DOGMAS) return `Elige como mucho ${MAX_DOGMAS} dogmas (o ninguno: el Cientifismo).`; // v0.99.137: 0 dogmas = Áxion
   s.propia = { id: 'r_propia', nombre: n.slice(0, 28), dogmas: [...dogmas], propia: true };
   convertir(s, 'r_propia', 0.15);
   return null;
@@ -75,7 +75,7 @@ export function evolucionar(s: Sociedad, e: E.Economia, dt: number) {
 }
 /** Cosas que haces y que pueden enfadar a algún credo. Devuelve un aviso si alguien se enfada. */
 export type Hecho =
-  | { t: 'cazar'; peso: number; cat?: string; id?: string } | { t: 'comer'; carne: boolean } | { t: 'guerra'; imperio: string }
+  | { t: 'cazar'; peso: number; cat?: string; id?: string } | { t: 'comer'; carne: boolean; dulce?: boolean; cerdo?: boolean } | { t: 'guerra'; imperio: string }
   | { t: 'talar' } | { t: 'comerciar' } | { t: 'paz' } | { t: 'matar' } | { t: 'construir'; tipo: string };
 export function hecho(s: Sociedad, h: Hecho): string | null {
   const quien: string[] = [], claves = clavesHecho(h as never);

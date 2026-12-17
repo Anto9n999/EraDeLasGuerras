@@ -1101,3 +1101,29 @@ details.plegable[open] > summary.tec-titulo::before { content: "▾ "; }
 .consorte.luto .bono { color: #b8b8c4; }
 .harem-vacio { margin: auto; max-width: 420px; padding: 14px; background: rgba(255, 246, 228, 0.88); border-radius: 10px; color: #3a2a1a; text-align: center; }
 @media (max-width: 700px) { .harem-fila { padding-top: 70px; min-height: 340px; } .consorte { flex-basis: 120px; } }
+
+/* v0.99.137: TU PANTEÓN — los dioses en fila, en una sala de templo bajo las estrellas */
+.panteon-sala { position: relative; border-radius: 8px; border: 3px solid #6a5a8a; background-size: 100% 100%; image-rendering: pixelated; overflow: hidden; box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.5); }
+.panteon-sala .harem-fila { padding-top: 22px; min-height: 0; }
+.dios { flex: 0 0 200px; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.dios .ret img { image-rendering: pixelated; border-radius: 10px; border: 3px solid #c8b8e8; box-shadow: 0 0 18px rgba(200, 180, 255, 0.55), 0 4px 10px rgba(0, 0, 0, 0.5); }
+.dios.mayor .ret img { border-color: #ffd860; box-shadow: 0 0 24px rgba(255, 216, 96, 0.75), 0 4px 10px rgba(0, 0, 0, 0.5); }
+.dios.castiga .ret img { border-color: #ff4a3a; box-shadow: 0 0 22px rgba(255, 60, 40, 0.85); animation: ira-dios 1.2s ease-in-out infinite; }
+.dios.neutral .ret img { filter: saturate(0.6); }
+@keyframes ira-dios { 50% { transform: translateX(1px) rotate(0.6deg); } }
+.dios .placa { flex: 1; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 6px; display: flex; flex-direction: column; gap: 3px; align-items: stretch;
+  background: rgba(24, 18, 40, 0.88); border: 2px solid #6a5a8a; border-radius: 8px; color: #ece6ff; font-size: 12px; }
+.dios.mayor .placa { border-color: #c8a83a; }
+.dios .nom { font-weight: bold; font-size: 17px; color: #ffe8a0; }
+.dios .tit { opacity: 0.85; font-style: italic; }
+.dios .tipo { font-size: 11px; color: #c8b8ff; }
+.dios .favor { position: relative; height: 12px; background: #2a2238; border-radius: 6px; overflow: hidden; }
+.dios .favor i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ff5a3a, #ffd040 40%, #7aff8a); }
+.dios .favor span { position: relative; font-size: 10px; line-height: 12px; color: #fff; text-shadow: 0 0 2px #000; }
+.dios .ef { color: #b8ffb8; } .dios.castiga .ef { color: #ff9a8a; } .dios.neutral .ef { color: #c8c8d0; }
+.dios .rit { color: #f2e2c4; } .dios .ira { color: #ffb08a; font-size: 11px; } .dios .por { font-size: 11px; color: #c8b8d8; }
+.dios .lore { font-size: 11px; color: #d8d0e8; text-align: left; } .dios .lore summary { cursor: pointer; color: #c8b8ff; }
+.dios select.mini { width: 100%; }
+@media (max-width: 700px) { .dios { flex-basis: 170px; } .dios .ret img { width: 120px; height: 120px; } }
+.panteon-sala .harem-fila { justify-content: safe center; }
+.dios select.mini { background: #f2e8d8; color: #2a1a0a; border-radius: 4px; padding: 2px; }

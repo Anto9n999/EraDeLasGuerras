@@ -24,6 +24,7 @@ export const DOGMAS = {
   ayuno: D('comida', 'Ayuno frecuente', 'Comen un 10 % menos; si son mayoría no te dejan abrir despensas.', { prohibe: ['despensa'], consumo: -0.1, animo: -2, molesta: { despensa: 4 } }),
   sin_alcohol: D('comida', 'Sin alcohol', 'Detestan las tabernas (y si son mayoría no te dejan construir más), pero trabajan más serenos.', { prohibe: ['taberna'], prod: 0.05, molesta: { taberna: 12 } }),
   pan_bendito: D('comida', 'Pan bendito', 'Las cosechas de sus campos rinden un 10 % más; no quieren que cacen.', { comida: 0.1, ira: { cazar: 3 } }),
+  sin_dulce: D('comida', 'Nada dulce', 'No prueban nada dulce, ni miel ni pasteles: más disciplina (+4 % de producción), pero comer dulce les ofende.', { prod: 0.04, ira: { dulce: 10 } }), // v0.99.137 (Totehl)
   gran_banquete: D('comida', 'Banquetes sagrados', 'Sus fiestas dan un 60 % más de oro, pero comen un 8 % más.', { fiesta: 0.6, consumo: 0.08, gusta: { plaza: 4 } }),
   // ---- animales ----
   protectora: D('animales', 'Proteger a los animales', 'Se enfadan cuando cazas, sobre todo animales raros.', { ira: { cazar: 4, cazar_raro: 10 } }),
@@ -85,7 +86,7 @@ export function clavesHecho(h: { t: string; [k: string]: unknown }): string[] {
       if (h.id === 'jabali' || h.id === 'cerdo') k.push('cazar_cerdo');
       return k;
     }
-    case 'comer': return h.carne ? ['carne'] : [];
+    case 'comer': return ['comer', ...(h.carne ? ['carne'] : []), ...(h.dulce ? ['dulce'] : []), ...(h.cerdo ? ['cerdo'] : [])];
     case 'guerra': return ['guerra'];
     case 'talar': return ['talar'];
     case 'comerciar': return ['comerciar'];

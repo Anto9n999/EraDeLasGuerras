@@ -34,7 +34,7 @@ describe('dogmas', () => {
   it('las religiones propias admiten 3 dogmas', () => {
     const e = E.nuevaEconomia(); e.edificios.push({ id: 1, tipo: 'templo', x: 0, y: 0, nivel: 1, obra: 0, obraTotal: 1, factor: 1 });
     const s = S.nuevaSociedad();
-    expect(S.fundar(s, 'Luz', ['joyas', 'amuletos', 'color_rojo', 'devota'], e)).toContain('1 a 3');
+    expect(S.fundar(s, 'Luz', ['joyas', 'amuletos', 'color_rojo', 'devota'], e)).toContain('como mucho 3');
     expect(S.fundar(s, 'Luz Roja', ['joyas', 'amuletos', 'color_rojo'], e)).toBeNull();
   });
   it('los gustos por edificios cambian el ánimo', () => {

@@ -143,6 +143,8 @@ import * as ECO from './juego/escenasConsejo';
 import * as EL from './juego/escenasLugares';
 import * as HR from './juego/harem';
 import * as RHR from './render/harem';
+import * as DIO from './juego/dioses';
+import * as RDI from './render/dioses';
 import * as RTR from './render/retratos';
 import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
@@ -225,6 +227,8 @@ const estado = {
   descubierto: {} as DS.Descubierto,
   /** v1.4: horario, ánimo, religiones. */
   sociedad: SO.nuevaSociedad(),
+  /** v0.99.137: dioses de tu religión (favor, rituales, tiempo de juego activo). */
+  panteon: DIO.nuevoPanteon(),
   /** v1.4: contactos encubiertos ya usados (id → hora). */
   ofertas: {} as OF.Hechas,
   /** v1.4: incendios, delincuencia y salud. */
@@ -372,6 +376,7 @@ function cargar(d: Datos | null) {
     if (d.niebla === undefined && d.ciudad) NB.descubrir(niebla, d.ciudad.x, d.ciudad.y, 320);
     rehacerMascara();
     estado.sociedad = SO.normalizar(d.sociedad);
+    estado.panteon = DIO.normalizarPanteon(d.panteon);
     estado.ofertas = d.ofertas ?? {};
     estado.emerg = EM.normalizar(d.emerg);
     estado.minas = MN.normalizar(d.minas);
@@ -429,7 +434,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, mapaV: 3, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
+  return { v: 2, mapaV: 3, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
     mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final };
 }
@@ -4104,7 +4109,7 @@ function hachazo(hacia?: [number, number] | null) {
       golpesArbol.delete(k);
       maderaEspecie(x, y, 2); // v0.99.67: madera de la especie (armas de fusión)
       M.talar(x, y);
-      { const m = SO.hecho(estado.sociedad, { t: 'talar' }); if (m && Math.random() < 0.25) avisar(m, 'mal'); }
+      { const m = hechoSoc({ t: 'talar' }); if (m && Math.random() < 0.25) avisar(m, 'mal'); }
       invalidar(x, y);
       avisarTala(x, y);
       sumarMadera(MADERA_ARBOL);
@@ -5288,7 +5293,7 @@ function construir(tipo: TipoEd, x: number, y: number) {
   { const rec = ESC.despejar(estado.emerg.esc, HU.rectDe({ tipo, x, y, rot: rotNuevo })); const txt = Object.entries(rec).map(([r, v]) => `${v} ${r}`).join(', '); if (txt) { for (const [r, v] of Object.entries(rec)) estado.eco.rec[r as Recurso] += v; avisar(`♻ Construyes sobre escombros y recuperas ${txt}.`, 'bien'); } }
   estado.eco.edificios.push({ id: estado.eco.sigId++, asig: 0, tipo, x, y, nivel: 1, obra: d.obra, obraTotal: d.obra, factor: E.factorTerreno(tipo, x, y, M.tipoEn), falta: E.materiales(d.coste), despejar: M.malezaDe(x, y), ...(rotNuevo ? { rot: rotNuevo } : {}) });
   if (tipo === 'mina_yac') { const q = vetaPara(x, y); const nb = estado.eco.edificios[estado.eco.edificios.length - 1]; if (typeof q !== 'string') { nb.yac = { clave: q.clave, kind: q.kind, riq: q.riq, x: q.x, y: q.y }; avisar(`⛏ Mina sobre ${MN.INFO[q.kind].nombre.toLowerCase()} (${MN.RIQUEZA[q.riq].toLowerCase()}). Asígnale mineros y ten madera para los puntales.`, 'bien'); } }
-  { const m = SO.hecho(estado.sociedad, { t: 'construir', tipo }); if (m) avisar(m, 'mal'); }
+  { const m = hechoSoc({ t: 'construir', tipo }); if (m) avisar(m, 'mal'); }
   A.sonar('construir');
   { const nb = estado.eco.edificios[estado.eco.edificios.length - 1]; if (JG.ajustes.destellos) rebotesEd.set(nb.id, performance.now()); JG.polvo(x + 1, y + 2, 18); JG.estallido(x + 1, y + 2, 10, JG.COLOR.polvo, 4, { g: 6, vida: 0.5, t: 0.2 }); JG.sacudir(0.1); }
   guardar();
@@ -7457,7 +7462,7 @@ function actualizarCombate(dt: number) {
     if (s.tipo === 'historia') { aplicarPasoHistoria(HIS.campamentoVencido(estado.emerg.his, s.clave!, ctxHistoria())); continue; }
     if (s.tipo === 'corsarios') { corsariosHundidos(s.desde); continue; }
     if (s.tipo === 'plaza-tomada') {
-      { const q = IM.plazaDe(s.clave!); if (q) { const m = SO.hecho(estado.sociedad, { t: 'guerra', imperio: q.d.id }); if (m) avisar(m, 'mal'); } }
+      { const q = IM.plazaDe(s.clave!); if (q) { const m = hechoSoc({ t: 'guerra', imperio: q.d.id }); if (m) avisar(m, 'mal'); } }
       const msg = IM.tomarPlaza(estado.imperios, estado.influencia, s.clave!, Date.now());
       if (msg) { A.sonar('victoria'); avisar(msg, 'bien'); firmaImperios = ''; guardar(); }
       continue;
@@ -7468,7 +7473,7 @@ function actualizarCombate(dt: number) {
       if (Object.keys(t).length) { avisar(`🦴 Trofeos de ${C.DEFU[s.especie].nombre.toLowerCase()}: ${(Object.entries(t) as [FL.IdItem, number][]).map(([id, n]) => `${n} ${FL.ITEMS[id].icono} ${FL.ITEMS[id].nombre.toLowerCase()}`).join(', ')}.`); firmaMochila = ''; }
       continue;
     }
-    if (s.tipo === 'xp') { if ((s.bajas ?? 0) > 0) { SO.hecho(estado.sociedad, { t: 'matar' }); encargo('abatir', s.bajas ?? 0); } ganarXp(Math.round((s.xp ?? 0) * JG.multRacha(JG.racha.n))); estado.logros.abatidos += s.bajas ?? 0; hazana('abatido', s.bajas ?? 0); continue; }
+    if (s.tipo === 'xp') { if ((s.bajas ?? 0) > 0) { hechoSoc({ t: 'matar' }); DIO.abatir(estado.panteon, s.bajas ?? 0); encargo('abatir', s.bajas ?? 0); } ganarXp(Math.round((s.xp ?? 0) * JG.multRacha(JG.racha.n))); estado.logros.abatidos += s.bajas ?? 0; hazana('abatido', s.bajas ?? 0); continue; }
     if (s.tipo === 'jefe' || s.tipo === 'ruina') {
       if (s.desde) soltarCofre(s.desde.x, s.desde.y, DR.rarezaCofre(s.tipo, 1, Math.random()), s.tipo);
       if (s.tipo === 'jefe' && red.enLinea) { red.enviar({ tipo: 'jefe-muerto', texto: '', datos: [s.clave] }); vidaJefeAvisada.delete(s.clave!); jefeCompartido.delete(s.clave!); }
@@ -8720,6 +8725,91 @@ $('dlg-harem').addEventListener('click', (e) => {
   const r = HR.reina(estado.emerg.his, estado.emerg.cor, Date.now() / 1000); avisar(`👑 ${r?.nombre} es ahora la Reina.`, 'bien'); A.sonar('objetivo', 0.5);
   firmaImperios = ''; firmaHarem = ''; guardar(); pintarHarem();
 });
+// ---------------- v0.99.137: TU PANTEÓN ----------------
+let firmaPanteon = '', relojPanteon = 0;
+const retratosDios = new Map<string, string>();
+const imgDios = (id: string) => { let u = retratosDios.get(id); if (!u) { u = RDI.retratoDios(id).toDataURL(); retratosDios.set(id, u); } return u; };
+function reyEnTemplo() {
+  return estado.eco.edificios.some((b) => b.tipo === 'templo' && E.activo(b) && Math.hypot(estado.rey.x - (b.x + HU.tam(b)[0] / 2), estado.rey.y - (b.y + HU.tam(b)[1] / 2)) < 7);
+}
+const ctxRitual = (): DIO.CtxRitual => ({ rec: estado.eco.rec as Record<string, number>, items: estado.mochila as Record<string, number>, enTemplo: reyEnTemplo(), bestias: estado.establo.lista.filter((b) => b.crece <= 0).map((b) => ({ id: b.id, nombre: b.nombre })) });
+const horasTxt = (seg: number) => { const m = Math.max(0, Math.ceil(seg / 60)); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
+function pintarPanteon() {
+  const pa = estado.panteon, so = estado.sociedad, fe = SO.fe(so, 'r_propia'), c = ctxRitual();
+  const ids = Object.keys(pa.dioses) as DIO.IdDios[];
+  const firma = JSON.stringify([ids.map((i) => [Math.round(pa.dioses[i]!.favor), Math.ceil(DIO.faltaRitual(pa, i) / 60), DIO.motivoNoRitual(pa, i, c), pa.dioses[i]!.cebada]), Math.round(fe * 100), c.bestias.length]);
+  if (firma === firmaPanteon) return; firmaPanteon = firma;
+  const carta = (id: DIO.IdDios) => {
+    const d = DIO.def(id), cu = pa.dioses[id]!, est = DIO.estadoDe(cu.favor), falta = DIO.faltaRitual(pa, id), no = DIO.motivoNoRitual(pa, id, c);
+    const efecto = est === 'bendice' ? `✨ Bendice: ${DIO.textoBendicion(d.bendicion)}` : est === 'castiga' ? `🔥 Castiga: ${DIO.textoBendicion(d.castigo)}` : '😐 Ni bendice ni castiga (favor bajo)';
+    const r = d.ritual;
+    const prog = r.t === 'caza' ? ` · presas ${Math.min(r.n, pa.cazas - cu.caza0)}/${r.n}` : r.t === 'batalla' ? ` · abatidos ${Math.min(r.n, pa.abatidos - cu.abat0)}/${r.n}` : '';
+    const sacr = r.t === 'sacrificio' ? (c.bestias.length ? `<select class="mini" data-bes="${id}">${c.bestias.map((b) => `<option value="${b.id}" ${cu.cebada === b.id ? 'selected' : ''}>${esc(b.nombre)}${cu.cebada === b.id ? ' (cebada)' : ''}</option>`).join('')}</select>${r.comida > 0 ? ` <button class="mini" data-dios="cebar:${id}">🍖 Cebar (${r.comida} comida)</button>` : ''}` : '<div class="nota">Necesitas una bestia adulta en tu establo.</div>') : '';
+    return `<div class="dios ${est}${d.invoca ? ' mayor' : ''}">
+      <div class="ret"><img src="${imgDios(id)}" alt="" width="150" height="150"></div>
+      <div class="placa"><div class="nom">${esc(d.nombre)}</div><div class="tit">${esc(d.titulo)}</div>
+      <div class="tipo">${d.invoca ? `🌟 Dios mayor · ${d.invoca.map((x) => SO.DOGMAS[x].nombre).join(' + ')}` : `Patrón · ${d.dogmas!.filter((x) => so.propia?.dogmas.includes(x)).map((x) => SO.DOGMAS[x].nombre).join(', ') || 'Cientifismo'}`}</div>
+      <div class="favor"><i style="width:${Math.round(cu.favor)}%"></i><span>Favor ${Math.round(cu.favor)}</span></div>
+      <div class="ef">${efecto}</div>
+      <div class="rit">🕯 Cada ${d.cada} h de juego: ${esc(d.textoRitual)}${prog}<br>${falta > 0 ? `⏳ Toca en ${horasTxt(falta)}` : `<b class="neg">¡Toca ya! (−${DIO.CAIDA_HORA} de favor por hora)</b>`}</div>
+      ${d.ira && Object.keys(d.ira).length ? `<div class="ira">⚡ Le enfurece: ${Object.keys(d.ira).map((k) => IRA_TXT[k] ?? k).join(', ')}</div>` : ''}
+      ${sacr}
+      <button class="mini ${no ? '' : 'primario'}" data-dios="celebrar:${id}" ${no ? `title="${esc(no)}"` : ''}>🔱 Celebrar el ritual</button>${no ? `<div class="por">${esc(no)}</div>` : ''}
+      <details class="lore"><summary>Leyenda</summary>${esc(d.lore)}</details></div></div>`;
+  };
+  $('panteon-cuerpo').innerHTML = !so.propia
+    ? `<div class="harem-vacio">Aún no tienes religión propia. Construye un Templo y funda la tuya en 👥 Ciudadanía: según los dogmas que elijas (de 0 a ${SO.MAX_DOGMAS}) vendrán unos dioses u otros. Sin dogmas también hay dios: Áxion, el del Cientifismo.</div>`
+    : `<p class="nota">✨ <b>${esc(so.propia.nombre)}</b> · ${Math.round(fe * 100)} % de tus vecinos convertidos. ${c.enTemplo ? '🔱 <b>El Rey está en tu Templo</b>: puede celebrar rituales.' : '🔱 Los rituales se celebran con el Rey en tu Templo.'}
+      Favor 40 o más: el dios bendice; por debajo de 20, castiga. Al principio el pueblo se queja de los dioses estrictos; cuando se convierte, lo que les ofende cuenta de verdad.</p>
+      <div class="panteon-sala" style="background-image:url(${fondoPanteon()})"><div class="harem-fila">${ids.map(carta).join('')}</div></div>`;
+}
+const IRA_TXT: Record<string, string> = { carne: 'que entre carne en la ciudad', cazar: 'cazar', dulce: 'comer dulce', comer: 'comer manjares', cazar_raro: 'cazar animales raros', cazar_cerdo: 'cazar jabalíes', cerdo: 'comer cerdo', comerciar: 'comerciar', talar: 'talar', paz: 'firmar paces', guerra: 'declarar guerras', matar: 'matar', cazar_ave: 'cazar aves', cazar_reptil: 'cazar reptiles', construir_industria: 'construir industria' };
+let fondoPanteonU = '';
+/** Sala del templo de los dioses: columnas, braseros y un cielo estrellado. */
+function fondoPanteon() {
+  if (fondoPanteonU) return fondoPanteonU;
+  const W = 320, H = 150, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d')!;
+  const R = (col: string, x: number, y: number, w: number, h: number) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  for (let y = 0; y < 100; y++) R(`rgb(${20 + y / 4},${10 + y / 6},${40 + y / 3})`, 0, y, W, 1);
+  let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 90; i++) R(r() < 0.2 ? '#ffe8a0' : '#ffffff', Math.floor(r() * W), Math.floor(r() * 90), 1, 1);
+  g.fillStyle = '#e8e0ff22'; g.beginPath(); g.arc(250, 30, 16, 0, Math.PI * 2); g.fill(); R('#f4f0ff', 244, 24, 12, 12); R('#d8d0f0', 248, 28, 4, 3);
+  for (let y = 100; y < H; y += 8) for (let x = 0; x < W; x += 16) { R(((x / 16 + y / 8) % 2) ? '#3a3448' : '#2e2a3a', x + ((y / 8) % 2) * 8, y, 16, 8); }
+  R('#00000055', 0, 100, W, 3);
+  for (const cx of [10, 70, 130, 190, 250, 300]) { R('#c8c0d8', cx, 14, 12, 88); R('#a8a0b8', cx + 9, 14, 3, 88); R('#e8e0f0', cx - 3, 10, 18, 5); R('#e8e0f0', cx - 3, 98, 18, 4); }
+  R('#8a7aa8', 0, 0, W, 10); R('#e8c84a', 0, 9, W, 1);
+  for (const bx of [40, 160, 280]) { R('#3a2a1a', bx - 4, 88, 8, 12); R('#5a4a3a', bx - 7, 84, 14, 4); R('#ff8a2a', bx - 4, 78, 8, 6); R('#ffe070', bx - 2, 76, 4, 4); g.fillStyle = '#ffa04022'; g.beginPath(); g.arc(bx, 80, 22, 0, Math.PI * 2); g.fill(); }
+  fondoPanteonU = cv.toDataURL(); return fondoPanteonU;
+}
+function abrirPanteon() { firmaPanteon = ''; pintarPanteon(); $('dlg-panteon').hidden = false; A.sonar('menu-abrir'); clearInterval(relojPanteon); relojPanteon = window.setInterval(() => { if ($('dlg-panteon').hidden) clearInterval(relojPanteon); else pintarPanteon(); }, 1000); }
+$('b-panteon').onclick = abrirPanteon;
+/** Vista previa de los dioses al elegir dogmas para fundar la religión. */
+document.addEventListener('change', (e) => {
+  if (!(e.target as HTMLElement).matches?.('[data-dogma]')) return;
+  const dog = [...document.querySelectorAll<HTMLInputElement>('[data-dogma]:checked')].map((x) => x.dataset.dogma as SO.Dogma), pv = document.getElementById('prev-dioses'); if (!pv) return;
+  pv.innerHTML = dog.length > SO.MAX_DOGMAS ? `⚠ Como mucho ${SO.MAX_DOGMAS} dogmas.` : `🔱 Tus dioses serán: ${DIO.panteonDe(dog).map((x) => `<img src="${imgDios(x.id)}" width="28" height="28" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px"> <b>${esc(DIO.def(x.id).nombre)}</b> (${esc(DIO.def(x.id).titulo)})`).join(' · ')}`;
+});
+$('b-cerrar-panteon').onclick = () => { $('dlg-panteon').hidden = true; clearInterval(relojPanteon); };
+$('dlg-panteon').addEventListener('click', (e) => {
+  if (e.target === $('dlg-panteon')) { $('b-cerrar-panteon').click(); return; }
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-dios]'); if (!b) return;
+  const [acc, idS] = b.dataset.dios!.split(':'), id = idS as DIO.IdDios, pa = estado.panteon, d = DIO.def(id);
+  const sel = document.querySelector<HTMLSelectElement>(`[data-bes="${id}"]`), bes = sel ? +sel.value : undefined;
+  if (acc === 'cebar') {
+    if (bes === undefined) return avisar('Elige una bestia.', 'mal');
+    const r = DIO.cebar(pa, id, bes, estado.eco.rec as Record<string, number>); if (r.no) return avisar(r.no, 'mal');
+    for (const [k, v] of Object.entries(r.coste ?? {})) (estado.eco.rec as Record<string, number>)[k] -= v;
+    avisar(`🍖 Ceban a ${estado.establo.lista.find((x) => x.id === bes)?.nombre} para ${d.nombre}. Cuando quieras, celebra el sacrificio.`, 'bien');
+  } else if (acc === 'celebrar') {
+    const r = DIO.celebrar(pa, id, ctxRitual(), bes); if (r.no) return avisar(r.no, 'mal');
+    for (const [k, v] of Object.entries(r.rec ?? {})) (estado.eco.rec as Record<string, number>)[k] -= v;
+    for (const [k, v] of Object.entries(r.items ?? {})) FL.quitar(estado.mochila, k as FL.IdItem, v);
+    if (r.bestia !== undefined) { const nb = estado.establo.lista.find((x) => x.id === r.bestia)?.nombre; retirar(r.bestia); estado.establo.lista = estado.establo.lista.filter((x) => x.id !== r.bestia); avisar(`🩸 ${nb} es sacrificada en el altar de ${d.nombre}.`); }
+    avisar(`🔱 Ritual de ${d.nombre} celebrado: favor +${DIO.FAVOR_RITUAL}. ${d.ritual.t === 'fiesta' ? '¡Qué fiesta!' : ''}`, 'bien');
+    A.sonar('victoria', 0.6); JG.confeti(estado.rey.x, estado.rey.y - 2, 40); firmaMochila = '';
+  }
+  firmaPanteon = ''; guardar(); pintarPanteon();
+});
 function pintarImperios() {
   const nv = E.tierCastillo(estado.ciudad?.nivel ?? 1), ahora = Date.now();
   const firma = JSON.stringify([IM.IMPERIOS.map((d) => { const r = estado.imperios[d.id]; return [Math.round(r.rel), r.pacto, Math.round(r.poder), r.treguaHasta > ahora, Object.keys(r.ult).length]; }), Math.floor(estado.eco.rec.oro / 25), Math.floor(ahora / 5000)]);
@@ -8816,11 +8906,11 @@ $('dlg-imperios').addEventListener('click', (e) => {
   estado.eco.rec.oro -= coste;
   A.sonar('botin');
   avisar(IM.hacer(a, d, r, Date.now(), pers), a === 'romper' ? 'mal' : 'bien');
-  if (a === 'comercio' || a === 'alianza') { const m = SO.hecho(estado.sociedad, { t: 'comerciar' }); if (m) avisar(m, 'mal'); }
-  if (a === 'paz') { const m = SO.hecho(estado.sociedad, { t: 'paz' }); if (m) avisar(m, 'mal'); }
+  if (a === 'comercio' || a === 'alianza') { const m = hechoSoc({ t: 'comerciar' }); if (m) avisar(m, 'mal'); }
+  if (a === 'paz') { const m = hechoSoc({ t: 'paz' }); if (m) avisar(m, 'mal'); }
   if (a === 'regalo' || a === 'comercio') SO.tratar(estado.sociedad, d.id, a === 'comercio' ? 0.04 : 0.02);
   if (a === 'alianza' || a === 'paz') SO.tratar(estado.sociedad, d.id, 0.06);
-  if (a === 'guerra') { const m = SO.hecho(estado.sociedad, { t: 'guerra', imperio: d.id }); if (m) avisar(m, 'mal'); }
+  if (a === 'guerra') { const m = hechoSoc({ t: 'guerra', imperio: d.id }); if (m) avisar(m, 'mal'); }
   firmaImperios = '';
   pintarImperios();
   guardar();
@@ -9091,7 +9181,7 @@ function usarObjeto(id: FL.IdItem) {
   const r = FL.usar(estado.mochila, estado.efectos, id, Date.now(), E.duracionPociones(estado.eco));
   if (!r) return;
   if (r.cura) estado.mil.rey.vida = Math.min(vmax, estado.mil.rey.vida + vmax * r.cura);
-  if (['estofado', 'brocheta', 'banquete'].includes(id)) { const m = SO.hecho(estado.sociedad, { t: 'comer', carne: true }); if (m) avisar(m, 'mal'); }
+  { const carne = ['estofado', 'brocheta', 'banquete'].includes(id), dulce = ['pastel', 'banquete', 'miel'].includes(id); if (carne || dulce) { const m = hechoSoc({ t: 'comer', carne, dulce }); if (m) avisar(m, 'mal'); } } // v0.99.137: lo dulce también cuenta (Totehl)
   A.sonar('botin', 0.7, 100);
   avisar(`Usas ${FL.ITEMS[id].nombre.toLowerCase()}: ${FL.ITEMS[id].desc}`, 'bien');
   firmaMochila = '';
@@ -9424,7 +9514,7 @@ function cazar(a: AnimalVivo): boolean {
     estado.eco.rec.comida = Math.min(cap, estado.eco.rec.comida + c.comida * k);
     estado.eco.rec.oro = Math.min(cap, estado.eco.rec.oro + (c.oro ?? 0) * k);
   }
-  { const m = SO.hecho(estado.sociedad, { t: 'cazar', peso: FA.FAUNA[a.id].peso, cat: FA.FAUNA[a.id].cat, id: a.id }); if (m) avisar(m, 'mal'); }
+  { const m = hechoSoc({ t: 'cazar', peso: FA.FAUNA[a.id].peso, cat: FA.FAUNA[a.id].cat, id: a.id }); if (m) avisar(m, 'mal'); }
   const botin = FL.botinFauna(a.id, doble);
   registrar('fauna', a.id, FA.FAUNA[a.id].nombre, k);
   encargo('cazar');
@@ -11136,7 +11226,20 @@ function imperiosConocidos() { return IM.IMPERIOS.filter((d) => DS.sabe(estado.d
 
 // ---------------- v1.4: ánimo, horarios, revueltas y religiones ----------------
 let socT = 0;
+/** v0.99.137: hechos que pueden enfadar a los credos… y a los dioses de tu panteón. */
+function hechoSoc(h: SO.Hecho): string | null {
+  const m = SO.hecho(estado.sociedad, h);
+  const q = DIO.hecho(estado.panteon, DG.clavesHecho(h as never), SO.fe(estado.sociedad, 'r_propia'));
+  if (q.length) { avisar(`⚡ ${q.map((id) => DIO.def(id).nombre).join(' y ')} ${q.length > 1 ? 'se enfadan' : 'se enfada'} por lo que has hecho (pierde favor).`, 'mal'); firmaPanteon = ''; }
+  return m;
+}
+let ultimaInput = Date.now();
+for (const ev of ['keydown', 'pointerdown', 'wheel', 'touchstart']) addEventListener(ev, () => { ultimaInput = Date.now(); }, { passive: true, capture: true });
+/** ¿Está jugando de verdad? (pestaña visible y ha tocado algo en los últimos 2 min) */
+const juegoActivo = () => document.visibilityState === 'visible' && Date.now() - ultimaInput < 120000;
+const avisosDios = new Map<string, string>();
 function vidaSocial(dt: number) {
+  if (estado.ciudad && !enInicio && juegoActivo()) DIO.tick(estado.panteon, dt); // v0.99.137: los rituales cuentan horas de juego activo
   estado.eco.llamaLlamas = estado.establo.lista.some((b) => b.especie === 'llama_llamas'); // v0.99.44: requisito de la Era del Éter
   const c = estado.ciudad;
   if (!c) return;
@@ -11156,6 +11259,20 @@ function vidaSocial(dt: number) {
   eco.ataqueMult = SO.suma(so, 'ataque') + (PRP.activo(estado.preparativos, 'tambores') ? PRP.TAMBORES : 0); // v0.99.39: tambores de guerra
   eco.prodMult = (eco.prodMult ?? 1) * (1 + SO.suma(so, 'prod'));
   { const bb = bonosBestiario(); eco.oroMult += bb.oro; eco.ataqueMult += bb.ataque; eco.prodMult *= 1 + bb.prod; eco.ajusteAnimo += bb.animo; } // v0.99.27: bestiario completo
+  { // v0.99.137: el panteón de tu religión
+    const pa = estado.panteon; DIO.sincronizar(pa, so.propia ? so.propia.dogmas : null);
+    const d = DIO.efectos(pa, SO.fe(so, 'r_propia')); eco.oroMult += d.oro; eco.comidaMult += d.comida; eco.consumoMult += d.consumo; eco.ataqueMult += d.ataque; eco.prodMult *= 1 + d.prod; eco.ajusteAnimo += d.animo;
+    for (const id of Object.keys(pa.dioses) as DIO.IdDios[]) {
+      const est = DIO.estadoDe(pa.dioses[id]!.favor), toca = DIO.faltaRitual(pa, id) <= 0 ? 'toca' : 'no', k = est + toca, ant = avisosDios.get(id);
+      if (ant !== undefined && ant !== k) {
+        const n = DIO.def(id).nombre;
+        if (est === 'castiga' && !ant.startsWith('castiga')) avisar(`🔥 ${n} está ENFURECIDO: su castigo cae sobre tu reino (${DIO.textoBendicion(DIO.def(id).castigo)}). Haz su ritual en el templo para calmarlo.`, 'mal');
+        else if (toca === 'toca' && !ant.endsWith('toca')) avisar(`🔱 ${n} reclama su ritual: ${DIO.def(id).textoRitual} (🔱 Tu panteón).`, 'mal');
+        firmaPanteon = '';
+      }
+      avisosDios.set(id, k);
+    }
+  }
   eco.oroMult += RT.multOro(estado.retos); // v0.99.30: reto «Reino pobre»
   { // v0.99.31: medallas de ciudad
     const torres = eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'ballesta' || b.tipo === 'canon' || b.tipo === 'tesla') && b.obra <= 0).length, casas = eco.edificios.filter((b) => b.tipo === 'casa' && b.obra <= 0);
@@ -11626,10 +11743,10 @@ function pintarCiudadania() {
     <div class="pinceles">${VD.FASES.map((f) => `<button class="mini${f === pincelHora ? ' primario' : ''}" data-pincel="${f}"><i style="background:${VD.COLOR_FASE[f]}"></i>${VD.NOMBRE_FASE[f]} <b>${VD.cuenta(h, f)} h</b></button>`).join('')}</div>
     <div class="pinceles">Plantillas: ${Object.entries(VD.PLANTILLAS).map(([k, p]) => `<button class="mini" data-plantilla="${k}">${p.nombre}</button>`).join('')}</div>`;
   const rels = SO.religiones(so).filter((r) => SO.fe(so, r.id) > 0.005).map((r) => `<div class="carta"><div class="quien"><b>${esc(r.nombre)}</b> ${r.propia ? '(tuya)' : ''} · <b>${Math.round(SO.fe(so, r.id) * 100)} %</b> de los vecinos${so.ira[r.id] ? ` · <span class="neg">enfado ${Math.round(so.ira[r.id])}</span>` : ''}</div><p class="nota">${r.dogmas.map((d) => `<span title="${esc(SO.DOGMAS[d].desc)}">${SO.DOGMAS[d].nombre}</span>`).join(' · ')}</p></div>`).join('');
-  const fundar = so.propia ? '' : `<h3>Fundar tu religión</h3><p class="nota">Necesitas un Templo. Elige de 1 a ${SO.MAX_DOGMAS} dogmas. Tus vecinos la irán siguiendo con tus templos y puede enfrentarse a otros credos.</p>
+  const fundar = so.propia ? '' : `<h3>Fundar tu religión</h3><p class="nota">Necesitas un Templo. Elige de 0 a ${SO.MAX_DOGMAS} dogmas: según la combinación vendrán unos dioses u otros (sin dogmas, Áxion, el dios del Cientifismo). Tus vecinos la irán siguiendo con tus templos y puede enfrentarse a otros credos.</p>
     <input id="rel-nombre" maxlength="28" placeholder="Nombre de tu religión" value="${esc(aviso)}">
     <div>${(Object.keys(NOMBRE_CAT) as DG.Cat[]).map((cat) => `<details><summary class="nota"><b>${NOMBRE_CAT[cat]}</b></summary>${SO.IDS_DOGMAS.filter((d) => SO.DOGMAS[d].cat === cat).map((d) => `<label class="nota" style="display:block"><input type="checkbox" data-dogma="${d}"> <b>${SO.DOGMAS[d].nombre}</b> — ${esc(SO.DOGMAS[d].desc)}</label>`).join('')}</details>`).join('')}</div>
-    <button class="mini primario" data-fundar="1">Fundar religión</button>`;
+    <div id="prev-dioses" class="nota"></div><button class="mini primario" data-fundar="1">Fundar religión</button>`;
   $('ciudadania-cuerpo').innerHTML = `<h3>Ánimo de la ciudad: ${fel >= 70 ? '😊' : fel >= 45 ? '😐' : fel >= 25 ? '😠' : '🔥'} ${fel} %</h3>
     <div class="barra-animo"><i style="width:${fel}%"></i></div>
     <p class="nota">${so.disturbios > 0 ? '🔥 ¡Disturbios en curso! ' : ''}Riesgo de revuelta: <b>${Math.round(prob * 100)} % por minuto</b>${prob ? ' (suben con el descontento; cuarteles y torres lo reducen)' : ' — están tranquilos'}. Revueltas sufridas: ${so.revueltas}. Agua para <b>${SO.capacidadAgua(eco)}</b> vecinos.</p>
