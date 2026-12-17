@@ -227,7 +227,7 @@ export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTML
     elipse(cx, cy - ry + 2, rx + 3, 7, (x, y) => (y < cy - ry + 5 ? ((x + y) % 4 === 0 ? '#a8b0bc' : '#e8eef4') : null));
     for (const sx of [-1, 1]) for (let k = 0; k < 7; k++) R(k < 2 ? '#e8eef4' : '#c8d0d8', cx + sx * (7 + Math.floor(k / 2)) - 1, cy - ry - 2 - k, 3 - Math.floor(k / 3), 1);
     R('#c8d0d8', cx - 4, cy - ry + 2, 8, 4); R('#1a1a24', cx - 1, cy - ry + 5, 2, 1); px(cx - 3, cy - ry + 3, '#5ab8ff'); px(cx + 2, cy - ry + 3, '#5ab8ff');
-    for (const sx of [-1, 1]) R('#3a7ad8', cx + sx * 6 - 1, cy + 4, 3, 1);
+    px(cx, cy - 7, '#d8e8ff'); px(cx - 1, cy - 6, '#9ad8ff'); px(cx + 1, cy - 6, '#9ad8ff'); px(cx, cy - 5, '#d8e8ff'); // marca de plata en la frente (antes rayas azules bajo los ojos, que parecían lágrimas)
     elipse(cx, cy - ry - 3, 2, 2, '#eef2ff'); px(cx + 1, cy - ry - 4, tono(f.fondo, 0)); px(cx + 1, cy - ry - 3, tono(f.fondo, 0));
   }
   // marco (las protagonistas de las historias, dorado con esquinas: son únicas)

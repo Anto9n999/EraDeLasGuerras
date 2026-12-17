@@ -140,6 +140,8 @@ v0.99.169: PRINCESAS DEL NORTE (juego/princesasNorte.ts + test; render/princesas
 
 v0.99.170: retratos de las 4 princesas del norte rehechos con el mismo generador que las damas del modo historia (cuello pegado), con un nivel más: marco de plata y hielo con gemas y coronita, fondo de su reino, bordados, broches, collar de gala y tocado propio (corona de picos de hielo / diadema de oro y ámbar con capucha de mamut / arco de luces de aurora / cabeza de lobo con pintura de guerra). Brunna (la morena) ahora tiene la piel clara. Los 8 enemigos de los encargos redibujados a mano en src/render/bestiasNorte.ts (capas con contorno, luz y sombra, como los dioses), al nivel del kraken/leviatán.
 
+v0.99.171: Vargha (princesa colmillo) ya no lleva rayas azules bajo los ojos (parecían lágrimas): ahora una marca de plata en la frente.
+
 SIGUIENTE: seguir puliendo los modos historia antes de la Z4.
 - **Zonas del mundo (usuario, 15-12-2026):** Z1 = el continente donde se funda el castillo y la capital; Z2 = el Mar del Poniente (solo islas, oeste); Z3 = las Tierras Reinadas (zona final con ciudades enemigas, este). Barcos enemigos por zona en `src/juego/barcosEnemigos.ts`.
 - (15-12) Partida nueva+: QUITADA (v0.99.56). Más adelante se hará otro sistema; no rehacerla sin preguntar.
