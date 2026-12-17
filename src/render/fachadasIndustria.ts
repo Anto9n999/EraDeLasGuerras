@@ -361,6 +361,50 @@ export const FACHADAS_INDUSTRIA = {
     luzEter(ctx, 26, 1);
     return;
   },
+  // v0.99.165: FÁBRICA DE AUTÓMATAS (3×3): nave de vapor con tejado de dientes de sierra acristalado y una gran TORRE-CHIMENEA
+  // con esfera de reloj; un autómata de guardia en el portón y engranajes en el muro. Con los materiales de la era (3-5).
+  fabrica_automatas(ctx: Ctx, k: Mat) {
+    const lado = k.lado ?? 0;
+    suelo(ctx, 0, 37, 32);
+    const boca = chimenea(ctx, k, 24, 1, 12, 5);
+    R(ctx, O, 22, 12, 9, 25); pared(ctx, k, 23, 13, 7, 24, k.zocalo); // torre
+    circ(ctx, O, 26.5, 18, 4); circ(ctx, '#f4ecd8', 26.5, 18, 3); R(ctx, O, 26, 16, 1, 3); R(ctx, O, 26, 18, 2, 1); // reloj
+    pared(ctx, k, 1, 20, 22, 17); zocalo(ctx, k, 1, 34, 22, 3);
+    for (let x = 1; x < 23; x += 7) { for (let y = 0; y < 7; y++) R(ctx, O, x, 13 + y, Math.min(7, y + 2), 1); for (let y = 1; y < 7; y++) R(ctx, k.tejado[1], x + 1, 13 + y, Math.min(6, y), 1); R(ctx, k.vidrio[0], x + 6, 14, 1, 6); }
+    if (lado === 0) {
+      puerta(ctx, k, 8, 27, 7, 10);
+      R(ctx, O, 16, 26, 5, 11); R(ctx, k.metal[0], 17, 27, 3, 4); R(ctx, '#ff6a2a', 17, 28, 1, 1); R(ctx, '#ff6a2a', 19, 28, 1, 1); R(ctx, k.metal[2], 17, 31, 3, 3); R(ctx, O, 17, 34, 1, 3); R(ctx, O, 19, 34, 1, 3); // autómata de guardia
+      rueda(ctx, k, 4, 24, 2);
+    } else if (lado === 2) { ventana(ctx, k, 4, 25, 4, 4); ventana(ctx, k, 13, 25, 4, 4); barril(ctx, k, 3, 31); }
+    else { ventana(ctx, k, 5, 25, 5, 4); rueda(ctx, k, 16, 27, 3); }
+    if (k.era >= 5) luzEter(ctx, 26.5, 26); else farol(ctx, k, 23, 27);
+    cartel(ctx, k, 2, 20, 'engranaje', false);
+    return boca;
+  },
+  // v0.99.165: ASTILLERO DE ZEPELINES (5×2): cobertizo larguísimo y bajo, de bóveda alargada, abierto por un extremo con el
+  // morro del globo asomando; una torre de amarre pequeña al otro lado. Nada de casita: es casi todo techo curvo.
+  taller_zepelines(ctx: Ctx, k: Mat) {
+    const lado = k.lado ?? 0;
+    suelo(ctx, 0, 37, 32);
+    // bóveda alargada (de frente se ve larga; de lado, su boca redonda)
+    if (lado === 0 || lado === 2) {
+      R(ctx, O, 1, 24, 30, 13); R(ctx, O, 2, 22, 28, 2); R(ctx, O, 4, 21, 24, 1);
+      R(ctx, k.tejado[0], 2, 24, 28, 9); R(ctx, k.tejado[1], 3, 23, 26, 2); R(ctx, k.tejado[1], 5, 22, 22, 1);
+      for (let x = 4; x < 29; x += 4) R(ctx, k.madera[2], x, 23, 1, 10);
+      pared(ctx, k, 2, 33, 28, 4, k.madera);
+      if (lado === 0) { R(ctx, O, 24, 26, 7, 11); R(ctx, '#1a2230', 25, 27, 6, 10); R(ctx, k.metal[1], 25, 28, 5, 5); R(ctx, '#c8902c', 25, 30, 5, 1); } // boca con el morro del globo
+      else ventana(ctx, k, 13, 33, 5, 3);
+    } else {
+      for (let y = 0; y < 14; y++) { const f = (13.5 - y) / 14, hw = Math.round(13 * Math.sqrt(Math.max(0, 1 - f * f))); R(ctx, O, 16 - hw - 1, 23 + y, hw * 2 + 2, 1); R(ctx, k.tejado[y < 4 ? 1 : 0], 16 - hw, 23 + y, hw * 2, 1); }
+      if (lado === 1) { for (let y = 0; y < 10; y++) { const f = (9.5 - y) / 10, hw = Math.round(9 * Math.sqrt(Math.max(0, 1 - f * f))); R(ctx, '#1a2230', 16 - hw, 27 + y, hw * 2, 1); } circ(ctx, k.metal[1], 16, 31, 5); R(ctx, '#c8902c', 11, 31, 10, 1); }
+    }
+    // torre de amarre
+    const mx = lado === 2 ? 26 : 3;
+    R(ctx, O, mx, 10, 3, 14); R(ctx, k.metal[0], mx + 1, 11, 1, 12); R(ctx, O, mx - 1, 8, 5, 3); R(ctx, '#c8902c', mx, 9, 3, 1);
+    banderin(ctx, k, mx + 1, 2, 6);
+    if (k.era >= 5) luzEter(ctx, mx + 1, 7);
+    return;
+  },
   pozo_eter(ctx: Ctx, k: Mat) {
     suelo(ctx, 2, 37, 28);
     // torre de perforación de latón

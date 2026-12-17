@@ -5672,6 +5672,7 @@ function pintarPanel() {
     }
     if (b.obra <= 0 && b.tipo === 'cuartel') cuerpo += panelCuartel('cuartel') + panelArsenal() + panelExpediciones(); // v0.80 / v0.99.21
     if (b.obra <= 0 && b.tipo === 'hangar') cuerpo += panelCuartel('hangar');
+    if (b.obra <= 0 && (b.tipo === 'fabrica_automatas' || b.tipo === 'taller_zepelines')) cuerpo += panelCuartel(b.tipo); // v0.99.165
     if (b.obra <= 0 && b.tipo === 'aeropuerto') cuerpo += panelAeropuerto() + panelCuartel('aeropuerto'); // v0.99.162
     if (b.obra <= 0 && b.tipo === 'taller') cuerpo += panelCuartel('taller');
     if (b.obra <= 0 && b.tipo === 'garaje') cuerpo += panelCuartel('garaje');
@@ -5821,7 +5822,7 @@ $('panel-ed').addEventListener('click', (e) => {
       break;
     }
     case 'mover': if (b) empezarMover(b); break; // v0.99.163
-    case 'modulo': if (b && b.tipo === 'cuartel' && b.obra <= 0) anadirModulo(b, el.dataset.m as MOD.IdModulo); break; // v0.99.164
+    case 'modulo': if (b && MOD.esModular(b.tipo) && b.obra <= 0) anadirModulo(b, el.dataset.m as MOD.IdModulo); break; // v0.99.164
     case 'rotar':
       if (b) {
         const nr = ((b.rot ?? 0) + 1) % 4, a0 = HU.tam(b), a1 = HU.tam(b, nr);
@@ -5846,7 +5847,7 @@ $('panel-ed').addEventListener('click', (e) => {
       if ((C.DEFU[t].era ?? 1) > E.eraDe(eco)) break;
       if (ASC.esPolar(t) && !estado.z4.vuelo) { avisar('Es una tropa polar: antes tienen que rendírsete los cuatro reinos del hielo (Z4).', 'mal'); break; } // v0.99.150
       if (C.DEFU[t].tec && !TC.tiene(eco, C.DEFU[t].tec!)) { avisar(`Antes hay que investigar «${TC.TEC[C.DEFU[t].tec!].nombre}» en la Biblioteca.`, 'mal'); break; }
-      { const m = MOD.moduloDe(t); if (m && (C.DEFU[t].en ?? 'cuartel') === 'cuartel' && !MOD.modulosHechos(eco.edificios).has(m)) { avisar(`${C.DEFU[t].nombre}: antes añade a tu cuartel el módulo «${MOD.MODULOS[m].nombre}».`, 'mal'); break; } } // v0.99.164
+      { const m = MOD.moduloDe(t); if (m && !MOD.modulosHechos(eco.edificios).has(m)) { avisar(`${C.DEFU[t].nombre}: antes añade el módulo «${MOD.MODULOS[m].nombre}» a tu ${E.DEF[MOD.MODULOS[m].ed].nombre.toLowerCase()}.`, 'mal'); break; } } // v0.99.164
       if (C.NECESITA_CRIADERO.has(t) && !eco.edificios.some((x) => x.tipo === 'criadero' && x.obra <= 0)) { avisar(`${C.DEFU[t].nombre}: necesitas un Criadero de reptiles.`, 'mal'); break; }
       if (ARD.esBarco(t)) { const no = motivoBarco(t); if (no) { avisar(no, 'mal'); break; } }
       if (VZ.esVehZ4(t)) { const no = VZ.motivoZ4(t, estado.hielo.capitales.length); if (no) { avisar(no, 'mal'); break; } if (!IG.tienePara(eco, VZ.MAT_Z4[t])) { avisar(`${C.DEFU[t].nombre}: hace falta ${IG.textoMat(VZ.MAT_Z4[t])} (de tus colonias del norte).`, 'mal'); break; } } // v0.99.153
@@ -6107,7 +6108,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -7469,7 +7470,7 @@ const crujeT = new WeakMap<Unidad, number>();
 let avisoCrujeT = 0;
 function tickNorte(dt: number) {
   const z = estado.z4, ahora = Date.now(), m = estado.mil;
-  if (!estado.eco.modV) regalarModulos(); // v0.99.164: partidas viejas
+  if ((estado.eco.modV ?? 0) < 2) regalarModulos(); // v0.99.164-165: partidas viejas
   // los puestos avanzados son temporales: la hoguera se apaga y el puesto desaparece
   if (z.puestos?.length) {
     const { siguen, apagados } = FP.caducarPuestos(z.puestos, ahora);
@@ -8819,31 +8820,32 @@ function panelAeropuerto() {
     <div class="dato"><small>El convoy trae a la capital lo que sacan tus colonias del norte (como el carguero rompehielos, pero más a menudo). Un crucero artillado por cada dos de carga lo protege entero.</small></div>`;
 }
 /** v0.99.164: los módulos del cuartel: los que tienes y los que puedes añadir (hacen crecer el complejo). */
-function panelModulos(hechos: Set<MOD.IdModulo>, era: number) {
-  const fila = MOD.ORDEN_MODULOS.filter((id) => MOD.MODULOS[id].era <= era + 1).map((id) => {
+function panelModulos(hechos: Set<MOD.IdModulo>, era: number, ed: string) {
+  const fila = MOD.modulosDeEd(ed).filter((id) => MOD.MODULOS[id].era <= era + 1).map((id) => {
     const d = MOD.MODULOS[id], si = hechos.has(id), pronto = d.era > era;
     return si ? `<span class="chip" title="${d.desc}">✔ ${d.icono} ${d.nombre}</span>`
       : `<button data-acc="modulo" data-m="${id}" data-test="modulo-${id}" title="${d.desc}" ${!pronto && E.puedePagar(estado.eco, d.coste) ? '' : 'disabled'}>${d.icono} ${d.nombre}<small> · ${pronto ? `llega en la ${E.ERAS[d.era - 1].nombre}` : costeHtml(d.coste)}</small></button>`;
   }).join(' ');
-  return `<div class="dato">🏰 <b>Módulos del cuartel</b> <small>(cada clase de tropa necesita el suyo; se pegan al cuartel y el complejo crece: deja sitio de 2×2 a los lados o detrás)</small></div><div class="acciones modulos">${fila}</div>`;
+  if (!fila) return '';
+  return `<div class="dato">🏰 <b>Módulos ${ed === 'cuartel' ? 'del cuartel' : 'del taller'}</b> <small>(cada ${ed === 'cuartel' ? 'clase de tropa' : 'vehículo nuevo'} necesita el suyo; se pegan al edificio y el complejo crece: deja sitio de 2×2 a los lados o detrás)</small></div><div class="acciones modulos">${fila}</div>`;
 }
 /** v0.99.164: partidas de antes del cuartel modular: se regalan los módulos de las tropas que ya tienes (para no quitarte nada). */
 function regalarModulos() {
-  const eco = estado.eco, cu = eco.edificios.find((b) => b.tipo === 'cuartel');
+  const eco = estado.eco;
   const tipos = [...estado.mil.unidades.filter((u) => u.bando === 'rey').map((u) => u.tipo), ...estado.mil.cola.map((q) => q.tipo), ...(estado.mil.flota ?? []).map((u) => u.tipo)];
   const regalo = MOD.modulosRegalo(tipos);
-  if (regalo.length && !cu) return; // aún no hay cuartel: se mira otra vez más tarde
-  eco.modV = 1;
-  if (!cu || !regalo.length) return;
-  const [w, h] = HU.tam(cu);
+  if (regalo.some((id) => MOD.MODULOS[id].ed === 'cuartel') && !eco.edificios.some((b) => b.tipo === 'cuartel')) return; // aún no hay cuartel: se mira otra vez más tarde
+  const antes = eco.modV ?? 0; eco.modV = 2; // v0.99.165: 2 = también los talleres
+  const dados: MOD.IdModulo[] = [];
   for (const id of regalo) {
-    if ((cu.modulos ?? []).some((m) => m.id === id)) continue;
-    const usados = new Set((cu.modulos ?? []).map((m) => m.slot));
+    const cu = eco.edificios.find((b) => b.tipo === MOD.MODULOS[id].ed);
+    if (!cu || eco.edificios.some((b) => b.modulos?.some((m) => m.id === id))) continue;
+    const [w, h] = HU.tam(cu), usados = new Set((cu.modulos ?? []).map((m) => m.slot));
     let slot = -1;
     for (let i = 0; i < MOD.N_SLOTS && slot < 0; i++) if (!usados.has(i) && !motivoZona(MOD.slotRect(cu, w, h, i)!, cu.id, 'm')) slot = i;
-    (cu.modulos ??= []).push({ id, slot });
+    (cu.modulos ??= []).push({ id, slot }); dados.push(id);
   }
-  avisar(`🏰 Tu cuartel ahora es MODULAR: cada clase de tropa necesita su módulo. Te regalamos los de las tropas que ya tenías: ${regalo.map((id) => MOD.MODULOS[id].icono + ' ' + MOD.MODULOS[id].nombre).join(', ')}.`, 'bien');
+  if (dados.length) avisar(`🏰 ${antes ? 'Tus talleres de vehículos' : 'Tu cuartel'} ahora ${antes ? 'son' : 'es'} MODULAR${antes ? 'ES' : ''}: cada ${antes ? 'vehículo' : 'clase de tropa'} necesita su módulo. Te regalamos los de lo que ya tenías: ${dados.map((id) => MOD.MODULOS[id].icono + ' ' + MOD.MODULOS[id].nombre).join(', ')}.`, 'bien');
 }
 /** v0.99.164: añade un módulo al cuartel en el primer hueco libre. */
 function anadirModulo(b: Edificio, id: MOD.IdModulo) {
@@ -8860,21 +8862,21 @@ function anadirModulo(b: Edificio, id: MOD.IdModulo) {
       ?? (estado.eco.edificios.some((o) => o.id !== b.id && !CA.PISABLES.has(o.tipo) && solapan(r, HU.puertaRect(o))) ? 'Taparía la puerta de otro edificio.' : null);
     if (no) ultimo = no; else slot = i;
   }
-  if (slot < 0) return avisar(`No cabe el módulo junto a este cuartel (${ultimo}). Deja libre un hueco de 2×2 a un lado o detrás, o mueve el cuartel (↔ Mover).`, 'mal');
+  if (slot < 0) return avisar(`No cabe el módulo junto a este edificio (${ultimo}). Deja libre un hueco de 2×2 a un lado o detrás, o mueve el edificio (↔ Mover).`, 'mal');
   if (!E.pagar(estado.eco, d.coste)) return avisar('No tienes recursos suficientes.', 'mal');
   (b.modulos ??= []).push({ id, slot });
   A.sonar('terminado', 0.6, 300); if (JG.ajustes.destellos) rebotesEd.set(b.id, performance.now());
   { const r = MOD.slotRect(b, w, h, slot)!; JG.polvo(r.x + 1, r.y + 1.5, 14); }
-  avisar(`${d.icono} ${d.nombre} añadido al cuartel: ya puedes entrenar sus tropas.`, 'bien');
+  avisar(`${d.icono} ${d.nombre} añadido: ya puedes ${b.tipo === 'cuartel' ? 'entrenar sus tropas' : 'fabricar sus vehículos'}.`, 'bien');
   firmaPanel = ''; guardar();
 }
-function panelCuartel(edificio: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'puerto' | 'astillero' | 'aeropuerto' = 'cuartel') {
+function panelCuartel(edificio: NonNullable<C.DefU['en']> = 'cuartel') {
   const m = estado.mil, era = E.eraDe(estado.eco);
   const cola = m.cola.length ? `<div class="dato">En cola: <b>${m.cola.map((q) => C.DEFU[q.tipo].nombre).join(', ')}</b></div><div class="progreso"><div style="width:${Math.round((1 - m.cola[0].t / (C.DEFU[m.cola[0].tipo].entreno ?? 8)) * 100)}%"></div></div>` : '';
   const lista = C.ENTRENABLES.filter((t) => (C.DEFU[t].en ?? 'cuartel') === edificio && (C.DEFU[t].era ?? 1) <= era + 1 && (!ASC.esPolar(t) || estado.z4.vuelo) && (!VZ.esZ4(t) || !VZ.motivoZ4(t, estado.hielo.capitales.length))); // v0.99.150: las polares, con el vuelo polar; v0.99.153: las de la Z4, con su premio
   const hechos = MOD.modulosHechos(estado.eco.edificios); // v0.99.164
-  return `${edificio === 'cuartel' ? panelModulos(hechos, era) : ''}<div class="tropas">${lista.map((t) => {
-    const mod = edificio === 'cuartel' ? MOD.moduloDe(t) : null, sinModulo = !!mod && !hechos.has(mod);
+  return `${MOD.esModular(edificio) ? panelModulos(hechos, era, edificio) : ''}<div class="tropas">${lista.map((t) => {
+    const mod = MOD.moduloDe(t), sinModulo = !!mod && !hechos.has(mod);
     const d = C.DEFU[t], sinCriadero = C.NECESITA_CRIADERO.has(t) && !estado.eco.edificios.some((b) => b.tipo === 'criadero' && b.obra <= 0), sinTec = !!d.tec && !TC.tiene(estado.eco, d.tec), noBarco = ARD.esBarco(t) && (d.era ?? 1) <= era ? motivoBarco(t) : null, bloq = (d.era ?? 1) > era || sinCriadero || sinTec || !!noBarco || sinModulo;
     return `<button class="tropa ${bloq ? 'bloq' : ''}" data-acc="entrenar" data-u="${t}" data-test="entrenar-${t}" title="${d.desc}" ${!bloq && E.puedePagar(estado.eco, d.coste!) ? '' : 'disabled'}>
       <img src="${spriteU[t][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>${t in AX.TROPAS_NUEVAS ? `${AX.ESPECIALIDADES[AX.especialidadDe(t)].icono} ${AX.ESPECIALIDADES[AX.especialidadDe(t)].nombre} · ` : ''}Vida ${d.vida} · Ataque ${d.ataque}${d.distancia ? ' · a distancia' : ''}${d.vuela && !ARD.esBarco(t) ? ' · vuela' : ARD.esBarco(t) ? ` · ${ARD.BARCOS[t].clase} · tier ${ARD.BARCOS[t].tier}` : ''}${d.pvp ? ` · asalto ×${d.pvp}` : ''}</small><small>${sinModulo && (d.era ?? 1) <= era ? `🔒 Añade el módulo ${MOD.MODULOS[mod!].icono} ${MOD.MODULOS[mod!].nombre}` : noBarco ? `🔒 ${noBarco}` : sinCriadero ? '🔒 Necesitas un criadero' : sinTec && (d.era ?? 1) <= era ? `🔒 Investiga «${TC.TEC[d.tec!].nombre}»` : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!) + (VZ.esZ4(t) ? ` · <span style="color:${IG.tienePara(estado.eco, VZ.MAT_Z4[t]) ? '#9fdc7a' : '#ff9a80'}">${IG.textoMat(VZ.MAT_Z4[t])}</span>` : '')}</small></span></button>`;

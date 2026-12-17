@@ -57,7 +57,7 @@ export interface DefU {
   /** v0.21: multiplica su fuerza al asaltar ciudades (arietes). */
   asedio?: number;
   /** Edificio donde se entrena (cuartel si no se dice). */
-  en?: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'puerto' | 'astillero' | 'aeropuerto'; // v0.99.157: aeropuerto (edificio en v0.99.162)
+  en?: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'puerto' | 'astillero' | 'aeropuerto' | 'fabrica_automatas' | 'taller_zepelines'; // v0.99.157: aeropuerto (edificio en v0.99.162)
   /** v0.99.21: multiplica su fuerza al asaltar ciudades de otros jugadores (tropas de asalto). */
   pvp?: number;
   /** v0.99.150: cruza las turbulencias del norte (Z4) aunque vuele */
@@ -211,6 +211,14 @@ export const DEFU: Record<TipoU, DefU> = {
   ...DEF_FAUNA_POLAR, // v0.99.151
   ...DEF_Z4, // v0.99.153
 };
+/** v0.99.165 (pedido del usuario): cada familia de vehículos se fabrica en SU taller (antes salían del cuartel o del taller mecánico). */
+export const TALLER_DE: Partial<Record<TipoU, NonNullable<DefU['en']>>> = {
+  ariete: 'taller', catapulta: 'taller', artilleria: 'taller', obus: 'taller', // Taller de asedio
+  automata: 'fabrica_automatas', mecha: 'fabrica_automatas', lanzallamas_vapor: 'fabrica_automatas', // Fábrica de autómatas
+  globo_bombas: 'taller_zepelines', zepelin_cazador: 'taller_zepelines', zepelin_bombardero: 'taller_zepelines', // Astillero de zepelines
+  tanque: 'garaje', // Fábrica de tanques (el garaje, desde la era 4)
+};
+for (const [t, en] of Object.entries(TALLER_DE)) DEFU[t as TipoU] = { ...DEFU[t as TipoU], en };
 export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'arquero', 'lagarto_explorador', 'jinete', 'caballeria_raptor', 'triceratops_carga', 'ingeniero', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter', ...AS2.ORDEN_NUEVAS, ...CD.ORDEN_DINO, ...ORDEN_POLAR, ...ORDEN_Z4];
 /** Enemigos posibles en una horda según la era del jugador (se van sumando). */
 export function tiposHorda(era: number): TipoU[] {

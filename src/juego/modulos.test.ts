@@ -11,6 +11,14 @@ describe('cuartel modular', () => {
       if (m) expect(MD.MODULOS[m].era, `${t}: el módulo ${m} llega tarde`).toBeLessThanOrEqual(DEFU[t].era ?? 1);
     }
   });
+  it('v0.99.165: cada vehículo de un taller modular es su máquina base o pide un módulo DE ESE taller', () => {
+    for (const t of ENTRENABLES) {
+      const en = DEFU[t].en ?? 'cuartel', m = MD.moduloDe(t);
+      if (m) { expect(MD.MODULOS[m].ed, `${t}`).toBe(en); expect(MD.MODULOS[m].era, `${t}`).toBeLessThanOrEqual(DEFU[t].era ?? 1); }
+    }
+    for (const ed of ['taller', 'fabrica_automatas', 'taller_zepelines', 'garaje']) expect(ENTRENABLES.some((t) => DEFU[t].en === ed && !MD.moduloDe(t)), `${ed} sin máquina base`).toBe(true);
+    expect(DEFU.tanque.en).toBe('garaje'); expect(DEFU.ariete.en).toBe('taller'); expect(DEFU.automata.en).toBe('fabrica_automatas');
+  });
   it('al principio solo hay guerreros normales (nada a distancia ni montado sin módulo)', () => {
     for (const t of MD.BASE_CUARTEL) { expect(DEFU[t as keyof typeof DEFU].distancia).toBeFalsy(); expect(DEFU[t as keyof typeof DEFU].montura).toBeFalsy(); }
   });

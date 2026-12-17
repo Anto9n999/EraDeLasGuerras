@@ -6,17 +6,28 @@
 import type { TipoU } from './combate';
 import type { Recurso } from './economia';
 
-export type IdModulo = 'arqueria' | 'armas' | 'cuadras' | 'logia' | 'ingenieros' | 'foso' | 'polvorin' | 'nido';
-export interface DefModulo { nombre: string; icono: string; desc: string; era: number; coste: Partial<Record<Recurso, number>>; ed: 'cuartel' }
+export type IdModulo = 'arqueria' | 'armas' | 'cuadras' | 'logia' | 'ingenieros' | 'foso' | 'polvorin' | 'nido'
+  // v0.99.165: módulos de los talleres de vehículos (cada vehículo nuevo pide ampliar su taller)
+  | 'brazo_catapulta' | 'fundicion_canones' | 'forja_gigantes' | 'grada_zepelines' | 'cadena_blindados' | 'nave_acorazados' | 'forja_dragones';
+/** Edificios que crecen con módulos. */
+export type EdModular = 'cuartel' | 'taller' | 'fabrica_automatas' | 'taller_zepelines' | 'garaje' | 'hangar';
+export interface DefModulo { nombre: string; icono: string; desc: string; era: number; coste: Partial<Record<Recurso, number>>; ed: EdModular }
 export const MODULOS: Record<IdModulo, DefModulo> = {
   arqueria: { nombre: 'Galería de arqueros', icono: '🏹', desc: 'Dianas, parapetos y armeros de arcos: honderos, arqueros, guardabosques y ballesteros.', era: 1, coste: { madera: 120, piedra: 40, oro: 30 }, ed: 'cuartel' },
   cuadras: { nombre: 'Cuadras de guerra', icono: '🦎', desc: 'Cuadras para las monturas de los jinetes: exploradores, jinetes de raptor y toda la caballería de dinosaurios.', era: 1, coste: { madera: 160, piedra: 60, comida: 80, oro: 40 }, ed: 'cuartel' },
   armas: { nombre: 'Sala de armas', icono: '⚔', desc: 'Torre de esgrima y armería: espadachines, alabarderos, duelistas, asaltadores y la guardia real.', era: 2, coste: { piedra: 200, hierro: 80, oro: 80 }, ed: 'cuartel' },
   logia: { nombre: 'Logia de cazadores', icono: '🦌', desc: 'Pabellón de pieles y trofeos: los especialistas de cada tierra (nieve, selva, cumbres, pantano, ceniza) y los cazadores de bestias, gigantes, espíritus y máquinas.', era: 2, coste: { madera: 200, piedra: 80, oro: 80 }, ed: 'cuartel' },
-  ingenieros: { nombre: 'Taller de zapadores', icono: '🔧', desc: 'Grúa, banco de trabajo y explosivos: arietes, ingenieros, autómatas, zapadores, saboteadores y el tanque de vapor.', era: 2, coste: { madera: 200, piedra: 120, hierro: 100, oro: 100 }, ed: 'cuartel' },
+  ingenieros: { nombre: 'Taller de zapadores', icono: '🔧', desc: 'Grúa, banco de trabajo y explosivos: ingenieros, zapadores y saboteadores.', era: 3, coste: { madera: 200, piedra: 120, hierro: 100, oro: 100 }, ed: 'cuartel' },
   foso: { nombre: 'Foso de bestias', icono: '🦕', desc: 'Foso hundido con reja de hierro para las bestias de guerra: triceratops, anquilosaurios, rompedores, lomopólvoras y el cuerpo de asedio.', era: 2, coste: { piedra: 300, hierro: 120, comida: 150, oro: 100 }, ed: 'cuartel' },
   polvorin: { nombre: 'Polvorín de mosqueteros', icono: '💥', desc: 'Torre redonda de pólvora con barriles: granaderos, arcabuceros, mosqueteros y fusileros.', era: 3, coste: { piedra: 250, hierro: 150, carbon: 80, oro: 150 }, ed: 'cuartel' },
   nido: { nombre: 'Nido de jinetes del cielo', icono: '🪽', desc: 'Torre-percha con plataforma y nido: la Orden de Lomocielo, los jinetes de wyvern y de búho nival.', era: 3, coste: { piedra: 300, hierro: 150, oro: 250 }, ed: 'cuartel' },
+  brazo_catapulta: { nombre: 'Grada de catapultas', icono: '🪵', desc: 'Armazón de vigas y contrapesos junto al taller: catapultas de vapor.', era: 3, coste: { madera: 300, hierro: 120, laton: 40, oro: 120 }, ed: 'taller' },
+  fundicion_canones: { nombre: 'Fundición de cañones', icono: '💣', desc: 'Horno y molde de cañones: artillería y obuses de asedio.', era: 4, coste: { piedra: 300, hierro: 250, acero: 80, carbon: 120, oro: 200 }, ed: 'taller' },
+  forja_gigantes: { nombre: 'Forja de gigantes', icono: '🤖', desc: 'Andamio alto donde se montan los gigantes de acero: mechas y lanzallamas de vapor.', era: 4, coste: { hierro: 300, acero: 120, laton: 100, oro: 250 }, ed: 'fabrica_automatas' },
+  grada_zepelines: { nombre: 'Mástil de amarre', icono: '🎈', desc: 'Torre de amarre y grada larga: zepelines cazadores y bombarderos.', era: 4, coste: { hierro: 250, acero: 100, laton: 120, oro: 250 }, ed: 'taller_zepelines' },
+  cadena_blindados: { nombre: 'Cadena de blindados', icono: '🚙', desc: 'Nave de montaje con tejado de dientes de sierra: coches blindados y tanques ligeros y pesados.', era: 5, coste: { hierro: 400, acero: 200, laton: 150, oro: 400 }, ed: 'garaje' },
+  nave_acorazados: { nombre: 'Nave de acorazados', icono: '🛳', desc: 'Una bóveda más para los gigantes del aire: fortalezas volantes y acorazados celestes.', era: 5, coste: { hierro: 500, acero: 250, oro: 600 }, ed: 'hangar' },
+  forja_dragones: { nombre: 'Forja de dragones', icono: '🐉', desc: 'Cúpula de latón donde se ensamblan los dragones mecánicos.', era: 5, coste: { hierro: 400, acero: 200, laton: 200, eter: 60, oro: 500 }, ed: 'hangar' },
 };
 export const ORDEN_MODULOS = Object.keys(MODULOS) as IdModulo[];
 /** Tropas base del cuartel: no piden módulo (los «guerreros normales» del principio). */
@@ -29,7 +40,13 @@ export const MODULO_DE: Partial<Record<TipoU, IdModulo>> = {
   espadachin: 'armas', alabardero: 'armas', duelista: 'armas', guardia_real: 'armas', asaltador: 'armas',
   cazador_nieve: 'logia', guerrillero_selva: 'logia', montero: 'logia', batidor_pantano: 'logia', coracero_ceniza: 'logia', cazabestias: 'logia',
   matagigantes: 'logia', exorcista: 'logia', desguazador: 'logia',
-  ariete: 'ingenieros', ingeniero: 'ingenieros', automata: 'ingenieros', zapador: 'ingenieros', saboteador: 'ingenieros', tanque: 'ingenieros',
+  ingeniero: 'ingenieros', zapador: 'ingenieros', saboteador: 'ingenieros',
+  // v0.99.165: talleres de vehículos (lo que no sale aquí es la máquina base de su taller)
+  catapulta: 'brazo_catapulta', artilleria: 'fundicion_canones', obus: 'fundicion_canones',
+  mecha: 'forja_gigantes', lanzallamas_vapor: 'forja_gigantes',
+  zepelin_cazador: 'grada_zepelines', zepelin_bombardero: 'grada_zepelines',
+  coche_blindado: 'cadena_blindados', tanque_ligero: 'cadena_blindados', tanque_pesado: 'cadena_blindados',
+  fortaleza: 'nave_acorazados', acorazado_celeste: 'nave_acorazados', dragon: 'forja_dragones',
   triceratops_carga: 'foso', anquilosaurio: 'foso', rompedor: 'foso', lomo_polvora: 'foso', cuerpo_asedio: 'foso',
   granadero: 'polvorin', arcabucero: 'polvorin', mosquetero: 'polvorin', fusilero: 'polvorin',
   orden_cielo: 'nido', jinete_wyvern: 'nido', jinete_buho: 'nido',
@@ -52,9 +69,9 @@ export function slotRect(b: { x: number; y: number }, w: number, h: number, i: n
 }
 export const N_SLOTS = 8;
 /** Módulos que ya tienes (de todos tus cuarteles terminados). */
-export function modulosHechos(eds: readonly { tipo: string; obra: number; modulos?: ModuloHecho[] }[], ed = 'cuartel'): Set<IdModulo> {
+export function modulosHechos(eds: readonly { tipo: string; obra: number; modulos?: ModuloHecho[] }[]): Set<IdModulo> {
   const s = new Set<IdModulo>();
-  for (const b of eds) if (b.tipo === ed && b.obra <= 0) for (const m of b.modulos ?? []) s.add(m.id);
+  for (const b of eds) if (b.obra <= 0) for (const m of b.modulos ?? []) s.add(m.id);
   return s;
 }
 /** ¿Se puede entrenar ya esta tropa (por módulos)? */
@@ -63,3 +80,6 @@ export const tieneModulo = (t: string, hechos: Set<IdModulo>) => { const m = mod
 export function modulosRegalo(tipos: Iterable<string>): IdModulo[] {
   const s = new Set<IdModulo>(); for (const t of tipos) { const m = moduloDe(t); if (m) s.add(m); } return ORDEN_MODULOS.filter((m) => s.has(m));
 }
+/** Módulos que se le pueden poner a este edificio. */
+export const modulosDeEd = (ed: string) => ORDEN_MODULOS.filter((m) => MODULOS[m].ed === ed);
+export const esModular = (ed: string) => ORDEN_MODULOS.some((m) => MODULOS[m].ed === ed);

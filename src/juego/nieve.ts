@@ -34,7 +34,7 @@ export const LOCALES = new Set<string>(['trompapala', 'trineo_vapor', 'oruga_vap
 /** Peso de una tropa. `local` = nacida en el norte o de un tier nuevo. */
 export function pesoTropa(d: DefU, local: boolean): Peso {
   if (local || d.vuela) return 'local';
-  const maquina = d.en === 'taller' || d.en === 'garaje' || !!d.asedio;
+  const maquina = d.en === 'taller' || d.en === 'garaje' || !!d.asedio || (d.en === 'fabrica_automatas' && d.vida >= 300); // v0.99.165: los gigantes de la fábrica de autómatas siguen siendo pesados
   if (maquina) return 'pesado';
   if (d.montura) return d.vida <= 90 && d.vel >= 6.5 ? 'ligero' : 'pesado';
   return d.vida >= 300 ? 'medio' : 'ligero'; // infantería: la ligera pasa bien; los gigantes, no tanto

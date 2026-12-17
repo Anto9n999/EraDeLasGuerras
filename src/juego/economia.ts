@@ -31,7 +31,7 @@ export const RECURSOS_VAPOR: Recurso[] = ['carbon', 'cobre', 'laton'];
 export const NOMBRE_RECURSO: Record<Recurso, string> = { comida: 'Comida', madera: 'Madera', piedra: 'Piedra', hierro: 'Hierro', carbon: 'Carbón', cobre: 'Cobre', laton: 'Latón', acero: 'Acero', eter: 'Éter', oro: 'Oro' };
 export type Coste = Partial<Record<Recurso, number>>;
 
-export type TipoEd = 'forja_ascenso' | 'aeropuerto' | 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'almacen' | 'mercado' | 'cuartel' | 'torre' | 'criadero' | 'incubadora'
+export type TipoEd = 'forja_ascenso' | 'aeropuerto' | 'fabrica_automatas' | 'taller_zepelines' | 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'almacen' | 'mercado' | 'cuartel' | 'torre' | 'criadero' | 'incubadora'
   | 'biblioteca' | 'herreria' | 'forja' | 'canon' | 'fabrica' | 'banco' | 'hangar' | 'reloj' | 'embajada' | 'fundicion' | 'academia' | 'muralla' | 'puerto'
   | 'mina_carbon' | 'mina_cobre' | 'latoneria' | 'aceria' | 'taller' | 'tesla' | 'estacion' | 'pozo_eter' | 'garaje' | 'trampa' | 'taberna'
   | 'ayuntamiento' | 'campo_tiro' | 'arsenal' | 'ballesta' | 'foso' | 'gremio' | 'gabinete' | 'laboratorio'
@@ -201,7 +201,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   },
   latoneria: { nombre: 'Latonería', desc: 'Funde cobre con carbón: 8 de latón por minuto y nivel (gasta 8 de cobre y 4 de carbón). Contamina.', coste: { piedra: 400, hierro: 200, cobre: 60 }, obra: 30, trabajadores: 5, era: 3 },
   aceria: { nombre: 'Acería', desc: 'Convertidor de acero: sopla aire en el hierro fundido con carbón. 6 de acero por minuto y nivel (gasta 6 de hierro y 4 de carbón). El acero hace falta para las máquinas de la Era Industrial y del Éter. Contamina.', coste: { piedra: 600, hierro: 400, laton: 80, oro: 400 }, obra: 32, trabajadores: 5, era: 4 },
-  taller: { nombre: 'Taller mecánico', desc: 'Construye catapultas de vapor y pone filtros: −20 % de contaminación por nivel.', coste: { madera: 300, piedra: 300, hierro: 150, laton: 40 }, obra: 30, trabajadores: 4, era: 3 },
+  taller: { nombre: 'Taller de asedio', desc: 'Taller de las máquinas de asedio: arietes; con sus módulos, catapultas de vapor y luego artillería y obuses. Desde la era del vapor pone filtros: −20 % de contaminación por nivel.', coste: { madera: 300, piedra: 300, hierro: 150, laton: 40 }, obra: 30, trabajadores: 4, era: 2 },
   taberna: { nombre: 'Taberna del Dragón Dormido', desc: 'Cerveza, canciones y rumores: +8 de felicidad por nivel. Una por ciudad.', coste: { madera: 90, oro: 60 }, obra: 12, trabajadores: 1, unico: true },
   // v0.44: edificios del mapa mental (centro, militar y defensa); mejoran con la era (mejorasEra.ts)
   ayuntamiento: { nombre: 'Ayuntamiento', desc: 'Cobra los impuestos con orden: más oro de tus vecinos (sube con la era). Uno por ciudad.', coste: { madera: 200, piedra: 200, oro: 150 }, obra: 24, trabajadores: 2, unico: true },
@@ -227,7 +227,7 @@ export const DEF: Record<TipoEd, DefEd> = {
     nombre: 'Pozo de éter', desc: 'Extrae éter, el fluido azul que mueve las máquinas voladoras. Solo rinde junto a volcanes, cumbres, glaciares o tundra.', coste: { piedra: 600, hierro: 300, laton: 150, oro: 300 }, obra: 34, trabajadores: 4, era: 5,
     produce: { r: 'eter', porMin: 6, terreno: [T.VOLCAN, T.CUMBRE, T.GLACIAR, T.TUNDRA], radio: 5, modo: 'cerca' },
   },
-  garaje: { nombre: 'Garaje de blindados', desc: 'Construye coches blindados de vapor y éter: rápidos, duros y con ametralladora.', coste: { piedra: 500, hierro: 300, acero: 100, laton: 150, oro: 300 }, obra: 32, trabajadores: 4, era: 5 },
+  garaje: { nombre: 'Fábrica de tanques', desc: 'Fábrica de vehículos blindados: el tanque de vapor; con su Cadena de blindados, coches blindados y tanques ligeros y pesados; y los vehículos de vapor para la nieve.', coste: { piedra: 500, hierro: 300, acero: 100, laton: 150, oro: 300 }, obra: 32, trabajadores: 4, era: 4 },
   pesqueria: {
     nombre: 'Pesquería', desc: 'Barcas y redes: comida del agua. Tiene que tocar el mar, un lago o un río; cuanta más agua cerca, más pesca.', coste: { madera: 70 }, obra: 12, trabajadores: 3,
     produce: { r: 'comida', porMin: 16, terreno: [T.COSTA, T.LAGO, T.RIO, T.PROFUNDO], radio: 3, modo: 'cerca' },
@@ -294,11 +294,13 @@ export const DEF: Record<TipoEd, DefEd> = {
   estatua: { nombre: 'Estatua del Rey', desc: 'Tu Rey en piedra (y luego en bronce, hierro y latón): los vecinos se sienten orgullosos. Más ánimo con cada era. No necesita calle y se puede pisar.', coste: { piedra: 150, oro: 100 }, obra: 18, trabajadores: 1 },
   cuerpo_guardia: { nombre: 'Cuerpo de guardia', desc: 'Guardias con farol que vigilan su barrio de noche y luchan contra los monstruos nocturnos. Aquí se prepara el Elixir de la verdad para desenmascarar a los cambiapieles. Más guardias con cada era y nivel.', coste: { madera: 120, piedra: 100, oro: 80 }, obra: 18, trabajadores: 0 },
   aeropuerto: { nombre: 'Aeropuerto boreal', desc: 'Edificio de la ÉPOCA POLAR (lo abre el vuelo polar): hangar de bóveda de piedra azul y latón, torre de control con faro de éter y una PISTA LARGA de 14 casillas. Fabrica los cruceros boreales (de carga y artillado) y recibe el CONVOY AÉREO con lo de tus colonias del norte. Escóltalo: sin cruceros artillados, los dragones de escarcha roban parte de la carga.', coste: { hierro: 1500, acero: 800, laton: 600, carbon: 300, oro: 6000 }, obra: 60, trabajadores: 8 }, // v0.99.162: sin era (es de la época polar, como la forja)
+  fabrica_automatas: { nombre: 'Fábrica de autómatas', desc: 'Nave de vapor con una gran CHIMENEA-RELOJ: construye autómatas de vapor; con su Forja de gigantes, mechas y lanzallamas de vapor.', coste: { piedra: 300, hierro: 250, laton: 120, carbon: 80, oro: 400 }, obra: 34, trabajadores: 5, era: 3 }, // v0.99.165
+  taller_zepelines: { nombre: 'Astillero de zepelines', desc: 'Cobertizo larguísimo para los globos: globos de bombas; con su Mástil de amarre, zepelines cazadores y bombarderos.', coste: { madera: 300, hierro: 200, laton: 150, oro: 400 }, obra: 36, trabajadores: 5, era: 3 }, // v0.99.165
   forja_ascenso: { nombre: 'Forja del Ascenso', desc: 'Edificio de la ÉPOCA POLAR: copia de la forja de los Antiguos hallada en el continente helado (sólo se puede levantar después de descubrirla allí). Reconvierte una tropa ya hecha en otra de tier más alto de su misma naturaleza (el humano sigue humano, la máquina sigue máquina). También pone estabilizadores polares a tus voladores.', coste: { hierro: 600, acero: 300, carbon: 200, oro: 2500 }, obra: 45, trabajadores: 6, unico: true /* v0.99.159: sin era: es de la época polar (sólo la abre el hallazgo de la Z4) */ },
   hangar: { nombre: 'Hangar de dirigibles', desc: 'Construye dirigibles de guerra y dragones mecánicos: vuelan por encima de acantilados y ríos.', coste: { hierro: 500, acero: 200, oro: 1500 }, obra: 40, trabajadores: 6, era: 5 },
   reloj: { nombre: 'Gran Reloj', desc: 'MARAVILLA del mundo (solo una por ciudad): +25 % de producción, +100 de defensa y todos los reyes conectados lo verán. La obra más cara del juego.', coste: { piedra: 3000, hierro: 2000, oro: 8000 }, obra: 120, trabajadores: 10, era: 5, unico: true },
 };
-export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'ganaderia', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'forja_ascenso', 'aeropuerto', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'central_bomberos', 'jefatura', 'hospital_general', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio', 'domador', 'establo', 'corral', 'nido_dragones', 'trono', 'puesto', 'farola', 'estatua', 'cuerpo_guardia', 'molino', 'escuela', 'posada', 'lavadero', 'oficina_colonial', 'astillero', 'hospicio', 'vertedero', 'dique', 'cementerio', 'monumento', 'bodega', 'telar', 'joyeria', 'hipodromo', 'censo', 'aduana', 'refugio', 'puerta_ciudad', 'caldera', 'tuberias', ...FE_IDS];
+export const ORDEN_ED: TipoEd[] = ['casa', 'granja', 'ganaderia', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'forja_ascenso', 'aeropuerto', 'fabrica_automatas', 'taller_zepelines', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'central_bomberos', 'jefatura', 'hospital_general', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio', 'domador', 'establo', 'corral', 'nido_dragones', 'trono', 'puesto', 'farola', 'estatua', 'cuerpo_guardia', 'molino', 'escuela', 'posada', 'lavadero', 'oficina_colonial', 'astillero', 'hospicio', 'vertedero', 'dique', 'cementerio', 'monumento', 'bodega', 'telar', 'joyeria', 'hipodromo', 'censo', 'aduana', 'refugio', 'puerta_ciudad', 'caldera', 'tuberias', ...FE_IDS];
 export const NIVEL_MAX = 3;
 /** v0.99.53: las casas crecen en plantas (una familia por planta); desde la Era del Vapor admiten una cuarta planta. */
 export const nivelMax = (tipo: TipoEd, era = 1) => (tipo === 'casa' && era >= 3 ? 4 : NIVEL_MAX);
@@ -475,7 +477,9 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   muralla: { tec: 'murallas' },
   puerto: { tec: 'astilleros' },
   latoneria: { ed: ['mina_cobre', 'mina_carbon'] },
-  taller: { ed: ['latoneria'] },
+  taller: { ed: ['herreria'] }, // v0.99.165: taller de asedio desde la era 2 (antes pedía la latonería)
+  fabrica_automatas: { ed: ['latoneria'] },
+  taller_zepelines: { ed: ['latoneria'] },
   aceria: { ed: ['mina_carbon', 'fundicion'] },
   tesla: { ed: ['taller'], tec: 'electricidad' },
   pesqueria: { ed: ['granja'] },
