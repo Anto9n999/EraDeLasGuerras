@@ -17,7 +17,7 @@ Respuesta del usuario a la propuesta de v0.99.170 (resumida fielmente):
 3. **Turnos alargados** — SÍ pero **solo en las colonias**. Los accidentes **no se evitan**: se **curan en hospitales** para que no
    mueran. Si mueren muchos o hay demasiados descontentos, **la colonia se rebela y se independiza, quedándose todas las tropas
    de la colonia**. Aplicable a todas las colonias.
-4. Autómatas — (no dicho: queda pendiente / no aprobado).
+4. Autómatas — NO (el usuario lo descarta, 17-12-2026).
 5. **La Gran Ventisca** — SÍ.
 6. **Exploradores del hielo** — SÍ, también supervivientes y más cosas que se me ocurran, **pero los exploradores pueden morir**.
 7. **Refugiados** — SÍ, pero **con control: que no se sobrepueble**.
@@ -50,7 +50,7 @@ APROBADAS:
 - **G. Decisiones morales**, pero **solo mientras el Rey visita esa colonia o tiene la cámara encima** de ella.
 - **H. Facciones de colonos** (Ardientes / Escarchados).
 - **D. Congelación y prótesis** (Taller de Prótesis de latón).
-No aprobadas (por ahora): A, B, E, F, I, J, K, L. Autómatas (punto 4): sin respuesta.
+No aprobadas (por ahora): A, B, E, F, I, J, K, L. Autómatas (punto 4): NO.
 
 ## Orden actualizado
 mapas de colonia tipo Skylines (HECHO v0.99.175) → turnos/accidentes/hospital/revueltas (todas las colonias) → horario propio por colonia + Libro de Leyes (C)
