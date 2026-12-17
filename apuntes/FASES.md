@@ -251,3 +251,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.143 ✓ Boda jugable al final de cada historia con votos propios; protagonistas con su aspecto real en los interiores
 - v0.99.144 ✓ Retratos procedurales de las consortes de la corte (chicas corrientes); marco dorado para las protagonistas de historia
 - v0.99.145 ✓ Recuerdos de las esposas de historia en Tu harem y revivir la boda
+- v0.99.146 ✓ Retratos mejorados de las reinas de historia: piel clara, peinados largos/recogidos, pelos de colores y vestidos de gala

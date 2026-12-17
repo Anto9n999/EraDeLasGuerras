@@ -1,7 +1,8 @@
 /** v0.99.126: retratos en pixel art grande (64×64) para los personajes de las historias que te hablan. Se generan por
  *  capas (fondo, hombros, cuello, cabeza con sombreado, ojos, pelo y complementos) a partir de una ficha por personaje. */
-export type Peinado = 'largo' | 'corto' | 'mono' | 'trenza' | 'calvo' | 'melena' | 'capucha' | 'rizos' | 'coleta';
-export type Torso = 'vestido' | 'armadura' | 'tunica' | 'uniforme' | 'capa' | 'harapos';
+export type Peinado = 'largo' | 'corto' | 'mono' | 'trenza' | 'calvo' | 'melena' | 'capucha' | 'rizos' | 'coleta'
+  /** v0.99.146: peinados de las protagonistas */ | 'recogido' | 'dobleMono' | 'ondas' | 'trenzaCorona';
+export type Torso = 'vestido' | 'armadura' | 'tunica' | 'uniforme' | 'capa' | 'harapos' | /** v0.99.146 */ 'gala';
 export type Extra = 'corona' | 'tiara' | 'casco' | 'cicatriz' | 'barba' | 'bigote' | 'escamas' | 'cuernos' | 'monoculo' | 'gafas'
   | 'engranaje' | 'velo' | 'flor' | 'pendientes' | 'pluma' | 'tricornio' | 'copa' | 'ojera' | 'pintura' | 'collar' | 'rayo' | 'llave' | 'arrugas' | 'parche';
 export interface Ficha {
@@ -45,6 +46,10 @@ export function retrato(f: Ficha, clave?: string): HTMLCanvasElement {
     for (let y = 0; y < 44; y += 8) for (let x = (y / 8) % 2 ? 4 : 0; x < S; x += 8) px(x, y + 3, tono(ra.fondo2, -0.08));
   }
   // pelo de detrás
+  if (f.peinado === 'ondas') { // v0.99.146: melena larga ondulada, con volumen
+    elipse(cx, cy + 2, 17, 16, (x, y) => ((x + y) % 6 === 0 ? peloL : (x + y) % 5 === 0 ? peloS : pelo));
+    for (let y = cy + 8; y < 60; y++) { const o = Math.round(Math.sin(y / 2.2) * 1.5), w = 17 - (y - cy - 8) * 0.1; R(pelo, Math.round(cx - w) + o, y, 6, 1); R(peloS, Math.round(cx + w - 6) - o, y, 6, 1); if (y % 4 === 0) { px(Math.round(cx - w) + o + 2, y, peloL); px(Math.round(cx + w - 3) - o, y, peloL); } }
+  }
   if (f.peinado === 'largo' || f.peinado === 'trenza' || f.peinado === 'melena' || f.peinado === 'rizos') {
     const ancho = f.peinado === 'melena' ? 17 : f.peinado === 'rizos' ? 15 : 14;
     elipse(cx, cy + 1, ancho, 15, (x, y) => ((x + y) % 5 === 0 ? peloS : pelo));
@@ -54,8 +59,19 @@ export function retrato(f: Ficha, clave?: string): HTMLCanvasElement {
   // hombros y torso
   elipse(cx, 66, 27, 20, (x) => (x > cx + 12 ? ropaS : x < cx - 16 ? ropaL : ropa));
   if (f.torso === 'armadura') {
+    if (f.unica) elipse(cx, 66, 29, 21, (x, y) => (Math.abs(x - cx) > 18 || y > 61 ? (x > cx ? ropaS : ropa) : null)); // capa detrás
     elipse(cx - 15, 51, 9, 6, (x) => (x < cx - 18 ? '#e8e8f0' : '#a8acb8')); elipse(cx + 15, 51, 9, 6, (x) => (x > cx + 18 ? '#6a6e7a' : '#a8acb8'));
     R('#8a8e9a', cx - 9, 52, 18, 12); R('#c8ccd8', cx - 9, 52, 18, 2); R(f.ropa2, cx - 2, 54, 4, 10);
+    if (f.unica) { for (const sx of [-1, 1]) { for (let k = 0; k < 12; k++) px(cx + sx * (8 + k), 47 + Math.round(Math.abs(k - 6) * 0.35), f.ropa2); elipse(cx + sx * 15, 51, 2, 2, tono(f.ropa2, 0.3)); }
+      elipse(cx, 57, 3, 3, f.ropa2); px(cx, 57, '#ffffff'); for (let x = cx - 8; x <= cx + 8; x += 2) px(x, 63, f.ropa2); }
+  } else if (f.torso === 'gala') { // v0.99.146: vestido de gala, hombros descubiertos, mangas abullonadas y bordado
+    for (let y = 44; y < 56; y++) { const w = 16 - Math.max(0, y - 50) * 0.5; R(piel, Math.round(cx - w), y, Math.round(w * 2), 1); }
+    R(pielS, cx - 16, 52, 32, 1);
+    elipse(cx, 70, 22, 16, (x) => (x > cx + 10 ? ropaS : x < cx - 12 ? ropaL : ropa));
+    for (const sx of [-1, 1]) elipse(cx + sx * 19, 56, 7, 5, (x, y) => ((x + y) % 3 === 0 ? tono(f.ropa2, -0.1) : f.ropa2));
+    for (let x = cx - 16; x <= cx + 16; x++) { const y = 54 + Math.round(((x - cx) / 16) ** 2 * 2); px(x, y, f.ropa2); if ((x - cx) % 3 === 0) px(x, y + 2, tono(f.ropa2, 0.3)); }
+    R(f.ropa2, cx - 1, 56, 2, 8); for (let y = 57; y < 64; y += 3) { px(cx - 3, y, tono(f.ropa2, 0.3)); px(cx + 2, y, tono(f.ropa2, 0.3)); }
+    if (!ex.has('collar')) { for (let x = cx - 6; x <= cx + 6; x++) px(x, 47 + Math.round(((x - cx) / 6) ** 2 * -2 + 2), '#e8e0f0'); elipse(cx, 49, 1.5, 1.5, f.ropa2); }
   } else if (f.torso === 'vestido') {
     for (let y = 46; y < 58; y++) { const w = Math.max(0, 8 - (y - 46) * 0.7); R(piel, Math.round(cx - w), y, Math.round(w * 2), 1); }
     for (let x = cx - 14; x < cx + 14; x++) { const y = 46 + Math.round(Math.abs(x - cx) * 0.15); px(x, y + 12 - Math.round(Math.max(0, 8 - Math.abs(x - cx)) * 1.4), f.ropa2); }
@@ -128,6 +144,18 @@ export function retrato(f: Ficha, clave?: string): HTMLCanvasElement {
     case 'mono': flequillo(6); elipse(cx, cy - ry - 3, 6, 5, (x) => (x > cx + 2 ? peloS : pelo)); R(f.ropa2, cx - 6, cy - ry, 12, 1); break;
     case 'capucha': elipse(cx, cy - 4, rx + 4, ry - 2, (x, y) => (y < cy - 6 || Math.abs(x - cx) > rx - 2 ? (x > cx ? ropaS : ropa) : null)); R(tono(piel, -0.45), cx - rx + 2, cy - 6, rx * 2 - 4, 2); break;
     case 'calvo': R(pielL, cx - 4, cy - ry + 2, 4, 2); break;
+    case 'recogido': // moño alto con mechones a los lados y un pasador
+      flequillo(7); elipse(cx + 1, cy - ry - 4, 8, 6, (x, y) => ((x * 2 + y) % 5 === 0 ? peloL : x > cx + 4 ? peloS : pelo)); elipse(cx + 1, cy - ry - 4, 3, 2, peloS);
+      R(f.ropa2, cx + 6, cy - ry - 8, 2, 6); px(cx + 7, cy - ry - 9, tono(f.ropa2, 0.4));
+      for (const sx of [-1, 1]) for (let y = cy - 4; y < cy + 9; y++) px(cx + sx * (rx + 1) + (y % 3 === 0 ? sx : 0), y, y % 2 ? pelo : peloS); break;
+    case 'dobleMono': // dos moños con lazos
+      flequillo(7); for (const sx of [-1, 1]) { elipse(cx + sx * 9, cy - ry - 1, 5, 5, (x, y) => ((x + y) % 4 === 0 ? peloL : sx > 0 ? peloS : pelo)); R(f.ropa2, cx + sx * 9 - 3, cy - ry + 3, 6, 2); }
+      for (const sx of [-1, 1]) for (let y = cy - 2; y < cy + 12; y++) px(cx + sx * (rx + 1), y, pelo); break;
+    case 'ondas': flequillo(8); for (const sx of [-1, 1]) for (let y = cy - 6; y < cy + 16; y++) R(sx < 0 ? pelo : peloS, cx + sx * (rx + 1) - 1 + Math.round(Math.sin(y / 2) * sx), y, 3, 1);
+      if (f.unica) { elipse(cx - 8, cy - ry + 4, 2, 2, f.ropa2); px(cx - 8, cy - ry + 4, '#ffffff'); } break;
+    case 'trenzaCorona': // trenza que rodea la cabeza como una corona, y melena detrás
+      flequillo(6); for (let k = 0; k < 9; k++) elipse(cx - 12 + k * 3, cy - ry + 3 - Math.round(Math.sin((k / 8) * Math.PI) * 3), 2.5, 2, k % 2 ? pelo : peloL);
+      for (const sx of [-1, 1]) for (let y = cy - 4; y < cy + 14; y++) R(sx < 0 ? pelo : peloS, cx + sx * (rx + 1) - 1, y, 3, 1); break;
   }
   if (ra?.panuelo) { elipse(cx, cy - ry + 4, rx + 2, 7, (x, y) => (y < cy - ry + 7 ? ((x + y) % 4 === 0 ? tono(ra.panuelo!, 0.2) : ra.panuelo!) : null)); R(tono(ra.panuelo, -0.25), cx - rx - 1, cy - ry + 6, rx * 2 + 2, 1); }
   if (ra?.diadema) { R(ra.diadema, cx - rx + 1, cy - ry + 3, rx * 2 - 2, 1); R(tono(ra.diadema, 0.3), cx - rx + 2, cy - ry + 3, 3, 1); }
@@ -154,20 +182,21 @@ export function retrato(f: Ficha, clave?: string): HTMLCanvasElement {
 const F = (o: Partial<Ficha> & Pick<Ficha, 'peinado' | 'torso'>): Ficha => ({ piel: '#e8b890', pelo: '#5a3a1a', ojos: '#4a7aa8', ropa: '#6a4a8a', ropa2: '#e8c84a', fondo: '#3a3a5a', ...o });
 /** Las 14 protagonistas (por id de historia). */
 export const DAMAS: Record<string, Ficha> = {
-  marfil: F({ mujer: true, pelo: '#f2e8c8', ojos: '#3a8ac8', ropa: '#e8e4d8', ropa2: '#c8a040', fondo: '#8a7a4a', peinado: 'trenza', torso: 'armadura', extras: ['tiara', 'cicatriz'] }),
-  escudo: F({ mujer: true, pelo: '#1a1a22', ojos: '#5a6a8a', ropa: '#2a2a32', ropa2: '#3a5aa8', fondo: '#2a3a5a', peinado: 'corto', torso: 'armadura', extras: ['pendientes'] }),
-  jade: F({ mujer: true, piel: '#f2d0a8', pelo: '#1a1410', ojos: '#2a5a3a', ropa: '#4a9a6a', ropa2: '#ff9ac8', fondo: '#2a5a3a', peinado: 'mono', torso: 'tunica', extras: ['flor', 'collar'] }),
-  sal: F({ mujer: true, piel: '#d8a078', pelo: '#3a2a1a', ojos: '#3a7a9a', ropa: '#3a6a8a', ropa2: '#eef4f4', fondo: '#4a7a9a', peinado: 'coleta', torso: 'uniforme', extras: ['pendientes'] }),
-  vapor: F({ mujer: true, pelo: '#a83a1a', ojos: '#5a7a3a', ropa: '#8a3a2a', ropa2: '#c8963a', fondo: '#4a3a3a', peinado: 'rizos', torso: 'uniforme', extras: ['gafas'] }),
-  ambar: F({ mujer: true, pelo: '#e8b040', ojos: '#8a5a1a', ropa: '#a8402a', ropa2: '#f2c230', fondo: '#7a4a1a', peinado: 'largo', torso: 'vestido', extras: ['collar', 'pendientes'] }),
-  ceniza: F({ mujer: true, piel: '#c88a60', pelo: '#2a1a14', ojos: '#c85a1a', ropa: '#5a4a3e', ropa2: '#ff6a2a', fondo: '#4a2a1a', peinado: 'melena', torso: 'harapos', extras: ['pintura'] }),
-  laton: F({ mujer: true, piel: '#d8c0a8', pelo: '#5a4a3a', ojos: '#3a9ac8', ropa: '#6a5a42', ropa2: '#c8963a', fondo: '#4a3a2a', peinado: 'corto', torso: 'tunica', extras: ['engranaje', 'ojera'] }),
-  brea: F({ mujer: true, pelo: '#0a0a0a', ojos: '#8a5a2a', ropa: '#2a2a22', ropa2: '#ff9a3c', fondo: '#2a2a1e', peinado: 'largo', torso: 'capa', extras: ['copa'] }),
-  eter: F({ mujer: true, piel: '#f2dcd0', pelo: '#e8e8ff', ojos: '#a87aff', ropa: '#3a2e5a', ropa2: '#bfa8ff', fondo: '#2a1e4a', peinado: 'largo', torso: 'capa', extras: ['tiara'] }),
-  tormenta: F({ mujer: true, piel: '#d8a880', pelo: '#2a3a5a', ojos: '#5aa8e8', ropa: '#1e2a4a', ropa2: '#f2e040', fondo: '#1e2a4a', peinado: 'melena', torso: 'uniforme', extras: ['tricornio', 'rayo'] }),
-  legion: F({ mujer: true, piel: '#d8a078', pelo: '#3a2a22', ojos: '#5a4a3a', ropa: '#6a2a1e', ropa2: '#b8452e', fondo: '#3a2a22', peinado: 'corto', torso: 'armadura', extras: ['cicatriz', 'pluma'] }),
-  draconis: F({ mujer: true, especie: 'saurio', piel: '#4a8a5a', pelo: '#2a1414', ojos: '#e8d070', ropa: '#8a2a1e', ropa2: '#e8c84a', fondo: '#4a1a14', peinado: 'calvo', torso: 'capa', extras: ['cuernos', 'collar'] }),
-  corona: F({ mujer: true, pelo: '#e8d080', ojos: '#6a4a8a', ropa: '#6a4a8a', ropa2: '#e8d080', fondo: '#3a2a4a', peinado: 'largo', torso: 'vestido', extras: ['corona', 'llave'] }),
+  // v0.99.146: piel clara, peinados largos o recogidos (ninguna con el pelo corto), ropas de gala y pelos de colores
+  marfil: F({ mujer: true, piel: '#f8e2d0', pelo: '#f6eed8', ojos: '#3a8ac8', ropa: '#e8e4d8', ropa2: '#d8b048', fondo: '#8a7a4a', peinado: 'trenzaCorona', torso: 'armadura', extras: ['tiara', 'cicatriz'] }),
+  escudo: F({ mujer: true, piel: '#f6dccb', pelo: '#3a5ad8', ojos: '#5a6a9a', ropa: '#2a2a42', ropa2: '#6a9af2', fondo: '#2a3a5a', peinado: 'recogido', torso: 'armadura', extras: ['pendientes'] }),
+  jade: F({ mujer: true, piel: '#f8e0c8', pelo: '#141018', ojos: '#2a6a4a', ropa: '#3a9a6a', ropa2: '#ffb0d8', fondo: '#2a5a3a', peinado: 'dobleMono', torso: 'gala', extras: ['flor', 'collar'] }),
+  sal: F({ mujer: true, piel: '#f6dcc8', pelo: '#3ac8d0', ojos: '#2a7aa8', ropa: '#2a5a8a', ropa2: '#eef4f4', fondo: '#4a7a9a', peinado: 'ondas', torso: 'gala', extras: ['pendientes', 'collar'] }),
+  vapor: F({ mujer: true, piel: '#f8e0cc', pelo: '#c8401a', ojos: '#5a8a3a', ropa: '#7a3a2a', ropa2: '#d8a040', fondo: '#4a3a3a', peinado: 'recogido', torso: 'uniforme', extras: ['gafas'] }),
+  ambar: F({ mujer: true, piel: '#f8e4d0', pelo: '#f0b840', ojos: '#8a5a1a', ropa: '#a8302a', ropa2: '#f2c230', fondo: '#7a4a1a', peinado: 'ondas', torso: 'gala', extras: ['collar', 'pendientes'] }),
+  ceniza: F({ mujer: true, piel: '#f2d4bc', pelo: '#ff6a5a', ojos: '#c85a1a', ropa: '#8a2a1e', ropa2: '#ffb03a', fondo: '#4a2a1a', peinado: 'trenza', torso: 'gala', extras: ['pintura', 'pendientes', 'collar'] }),
+  laton: F({ mujer: true, piel: '#f6e0d0', pelo: '#4ad89a', ojos: '#3a9ac8', ropa: '#6a5a42', ropa2: '#d8a040', fondo: '#4a3a2a', peinado: 'dobleMono', torso: 'uniforme', extras: ['engranaje'] }),
+  brea: F({ mujer: true, piel: '#f8e2d4', pelo: '#9a4ad8', ojos: '#8a5a2a', ropa: '#2a2230', ropa2: '#ff9a3c', fondo: '#2a2a1e', peinado: 'ondas', torso: 'gala', extras: ['copa', 'collar'] }),
+  eter: F({ mujer: true, piel: '#f8e8e0', pelo: '#eae8ff', ojos: '#a87aff', ropa: '#3a2e5a', ropa2: '#bfa8ff', fondo: '#2a1e4a', peinado: 'trenzaCorona', torso: 'gala', extras: ['tiara'] }),
+  tormenta: F({ mujer: true, piel: '#f4dcc8', pelo: '#2a8aff', ojos: '#5aa8e8', ropa: '#1e2a4a', ropa2: '#f2e040', fondo: '#1e2a4a', peinado: 'ondas', torso: 'uniforme', extras: ['tricornio', 'rayo'] }),
+  legion: F({ mujer: true, piel: '#f4dccb', pelo: '#f25aa8', ojos: '#6a4a3a', ropa: '#6a2a1e', ropa2: '#d8a040', fondo: '#3a2a22', peinado: 'recogido', torso: 'armadura', extras: ['cicatriz', 'pluma'] }),
+  draconis: F({ mujer: true, especie: 'saurio', piel: '#7ab88a', pelo: '#c81a3a', ojos: '#e8d070', ropa: '#8a2a1e', ropa2: '#e8c84a', fondo: '#4a1a14', peinado: 'ondas', torso: 'gala', extras: ['cuernos', 'collar'] }),
+  corona: F({ mujer: true, piel: '#f8e4d4', pelo: '#f2d878', ojos: '#6a4a8a', ropa: '#6a4a8a', ropa2: '#e8d080', fondo: '#3a2a4a', peinado: 'recogido', torso: 'gala', extras: ['corona', 'llave'] }),
 };
 for (const d of Object.values(DAMAS)) d.unica = true; // v0.99.144: marco dorado: las de las historias son únicas
 /** Fichas de los personajes de las escenas de castillo (por `historia:actor`). */

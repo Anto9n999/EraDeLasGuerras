@@ -10,7 +10,7 @@ function figura(f: Ficha, dir: number, paso: number): HTMLCanvasElement {
   const R = (col: string, x: number, y: number, w: number, h: number) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
   const lado = dir >= 2, espalda = dir === 1, saurio = f.especie === 'saurio';
   const piel = saurio ? f.piel : f.piel, pelo = f.pelo, ropa = f.ropa, ropaL = tono(ropa, 0.25), ropaO = tono(ropa, -0.3), ribete = f.ropa2;
-  const largo = f.torso === 'vestido' || f.torso === 'capa' || f.torso === 'tunica';
+  const largo = f.torso === 'vestido' || f.torso === 'capa' || f.torso === 'tunica' || f.torso === 'gala';
   // piernas (dos pasos)
   const pz = '#2a2018';
   if (!largo) { if (paso) { R(pz, 5, 13, 2, 2); R(pz, 9, 12, 2, 2); } else { R(pz, 5, 12, 2, 2); R(pz, 9, 13, 2, 2); } }
@@ -41,6 +41,10 @@ function figura(f: Ficha, dir: number, paso: number): HTMLCanvasElement {
     else { R(pelo, 4, 2, 1, 3); R(pelo, 11, 2, 1, 3); }
     const pl = tono(pelo, 0.25);
     switch (P) {
+      case 'recogido': R(pelo, 6, 0, 4, 1); R(pl, 7, 0, 2, 1); if (!espalda) { R(pelo, 4, 3, 1, 4); R(pelo, 11, 3, 1, 4); } else R(pelo, 6, 2, 4, 2); R(ribete, 9, 0, 1, 1); break;
+      case 'dobleMono': R(pelo, 3, 0, 3, 3); R(pelo, 10, 0, 3, 3); R(pl, 4, 0, 1, 1); R(pl, 11, 0, 1, 1); R(ribete, 4, 2, 2, 1); R(ribete, 10, 2, 2, 1); break;
+      case 'trenzaCorona': R(pl, 5, 1, 6, 1); R(pelo, 5, 2, 1, 1); R(pelo, 10, 2, 1, 1); if (espalda) R(pelo, 5, 3, 6, 5); else if (!lado) { R(pelo, 4, 4, 1, 5); R(pelo, 11, 4, 1, 5); } break;
+      case 'ondas':
       case 'largo': case 'melena': if (!lado) { R(pelo, 4, 4, 1, P === 'melena' ? 5 : 6); R(pelo, 11, 4, 1, P === 'melena' ? 5 : 6); } else R(pelo, dir === 2 ? 4 : 10, 3, 2, 6); if (espalda) R(pelo, 4, 6, 8, 4); break;
       case 'trenza': if (espalda) R(pelo, 7, 7, 2, 6); else if (lado) R(pelo, dir === 2 ? 4 : 11, 5, 1, 6); else R(pelo, 11, 5, 1, 6); R(pl, 7, 1, 2, 1); break;
       case 'coleta': R(pelo, lado ? (dir === 2 ? 3 : 11) : 7, espalda ? 4 : 1, 2, espalda ? 5 : 1); break;
