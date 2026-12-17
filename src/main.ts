@@ -91,6 +91,9 @@ import * as FP from './juego/faunaPolar';
 import * as NV from './juego/nieve';
 import * as VZ from './juego/vehiculosZ4';
 import * as TPL from './juego/trenPolar';
+import * as TR2 from './juego/tiers';
+import * as PTI from './render/paletaTier';
+import * as MQ from './render/maquinas';
 import * as IG from './juego/confin';
 import * as IS from './juego/islas';
 import * as GA from './juego/arboles';
@@ -3881,13 +3884,13 @@ function dibujarDirigible(cx: number, cy: number, q: number, izq: boolean, id: n
   ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(cx, cy, 12 * q, 3 * q, 0, 0, Math.PI * 2); ctx.fill(); // sombra en el suelo
   const img = VH.spriteDirigible[eter ? 1 : 0][fotograma(id, 80)], by = cy - 14 * q + sube;
   pintarVeh(img, cx, by, k, izq);
-  humoVeh(img, [12, 18], cx, by, k, izq, id * 3 + 4);
+  humoVeh(img, [12, 18], cx, by, k, izq, id * 3 + 4, eter ? VAPOR_ETER : VAPOR); // v0.99.157: vapor de éter
 }
 /** v0.78: vehículo de carga del convoy (base en (cx, by)). `mineral` = vuelve cargado a la capital. v0.99.57: sprites nuevos. */
 function dibujarCarga(cx: number, by: number, q: number, ie: number, izq: boolean, id: number, mineral: boolean) {
   const k = q / ESCALA_VEHICULO, img = VH.spriteCarga[Math.max(0, Math.min(4, ie))][mineral ? 1 : 0][fotograma(id)];
   pintarVeh(img, cx, by, k, izq);
-  humoVeh(img, VH.HUMO_CARGA[ie], cx, by, k, izq, id * 5 + 2);
+  humoVeh(img, VH.HUMO_CARGA[ie], cx, by, k, izq, id * 5 + 2, ie >= 4 ? VAPOR_ETER : VAPOR);
 }
 /** Un vehículo de línea (dib 0-9 de modelos.ts) con la base en (cx, by) y el banderín del color de su línea. v0.99.57: sprites nuevos. */
 function dibujarVehiculo(cx: number, by: number, q: number, ie: number, izq: boolean, id: number, color = '#d8432e') {
@@ -3896,7 +3899,7 @@ function dibujarVehiculo(cx: number, by: number, q: number, ie: number, izq: boo
   const bx = cx + (izq ? 21 : -21) * k, top = by - img.height * k; // banderín en la trasera
   ctx.fillStyle = '#3a2a1a'; ctx.fillRect(Math.round(bx), Math.round(top - 3 * k), Math.max(1, Math.round(k)), Math.round(8 * k));
   ctx.fillStyle = color; ctx.fillRect(Math.round(izq ? bx - 4 * k + k : bx + k), Math.round(top - 3 * k), Math.round(4 * k), Math.round(3 * k));
-  humoVeh(img, VH.HUMO_LINEA[ie], cx, by, k, izq, id * 7 + 1);
+  humoVeh(img, VH.HUMO_LINEA[ie], cx, by, k, izq, id * 7 + 1, ie === 9 ? VAPOR_ETER : VAPOR);
 }
 
 /** v0.68: muros a tramos. Cada era su aspecto (empalizada, piedra, contrafuertes, ladrillo y hierro, latón de vapor), que
@@ -5043,7 +5046,7 @@ function actualizarCaravanas(dt: number) {
 function dibujarVia(b: Edificio) {
   const d = MC.salidaTren(b), [ax, ay] = aPantalla(cam, d.x, d.y), [bx, by] = aPantalla(cam, b.x + 1, b.y + 1.5);
   const L = Math.hypot(bx - ax, by - ay); if (L < 1) return;
-  const ux = (bx - ax) / L, uy = (by - ay) / L, nx = -uy, ny = ux, k = Math.max(1, cam.s / TS) * 0.5, sep = 7 * k;
+  const ux = (bx - ax) / L, uy = (by - ay) / L, nx = -uy, ny = ux, k = cam.s / TS, sep = 7 * k; // v0.99.157: a escala
   const tc = (cam.W / 2 - ax) * ux + (cam.H / 2 - ay) * uy, ini = Math.max(0, tc - cam.W), fin = Math.min(L, tc + cam.W); if (fin <= ini) return;
   ctx.strokeStyle = '#5a3c22'; ctx.lineWidth = Math.max(1, 2 * k);
   ctx.beginPath();
@@ -5061,12 +5064,12 @@ function dibujarVia(b: Edificio) {
 function dibujarEnvio(v: TR.Envio) {
   const p = TR.posicion(v), [sx, sy] = aPantalla(cam, p.x, p.y);
   if (sx < -200 || sy < -60 || sx > cam.W + 200 || sy > cam.H + 60) return;
-  const base = Math.max(1, cam.s / TS), kk = base * 0.5, izq = v.hasta.x < v.desde.x;
-  if (!v.medio && TC.tiene(estado.eco, 'dirigibles')) { dibujarDirigible(sx, sy, Math.max(1, cam.s / TS) * 0.75, izq, v.id, E.eraDe(estado.eco) >= 5); return; } // v0.79
+  const kk = cam.s / TS, izq = v.hasta.x < v.desde.x; // v0.99.157: a escala con las personas (antes al 50 %)
+  if (!v.medio && TC.tiene(estado.eco, 'dirigibles')) { dibujarDirigible(sx, sy, (cam.s / 16) * ESCALA_VEHICULO, izq, v.id, E.eraDe(estado.eco) >= 5); return; } // v0.79
   const sombra = (w: number) => { ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(sx, sy, w * kk, 3 * kk, 0, 0, Math.PI * 2); ctx.fill(); };
   if (v.medio === 'barco') { // v0.99.57: sprites nuevos (la línea de flotación, en la y 38 del dibujo)
     const d = Math.max(0, Math.min(5, v.dib ?? 0)), img = VH.spriteBarco[d][fotograma(v.id, 400)], by = sy + 6 * kk + (d === 5 ? -3 * kk : 0);
-    pintarVeh(img, sx, by, kk, izq); humoVeh(img, VH.HUMO_BARCO[d], sx, by, kk, izq, v.id * 7 + 1); return;
+    pintarVeh(img, sx, by, kk, izq); humoVeh(img, VH.HUMO_BARCO[d], sx, by, kk, izq, v.id * 7 + 1, d === 5 ? VAPOR_ETER : VAPOR); return;
   }
   if (v.medio === 'tren') { // v0.99.57: locomotora + los vagones enganchados, en fila detrás
     const [ax, ay] = aPantalla(cam, v.desde.x, v.desde.y), [bx, by2] = aPantalla(cam, v.hasta.x, v.hasta.y), L = Math.hypot(bx - ax, by2 - ay) || 1, ux = (bx - ax) / L, uy = (by2 - ay) / L;
@@ -5078,7 +5081,7 @@ function dibujarEnvio(v: TR.Envio) {
       ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(cx - 13 * kk, cy - 1 * kk, 26 * kk, 2 * kk);
       pintarVeh(VH.spriteVagon[vag[n]][fr], cx, cy + 1 * kk, kk, izq);
     }
-    sombra(18); pintarVeh(loco, sx, sy + 1 * kk, kk, izq); humoVeh(loco, VH.HUMO_LOCO[v.dib ?? 0], sx, sy + 1 * kk, kk, izq, v.id * 5 + 3);
+    sombra(18); pintarVeh(loco, sx, sy + 1 * kk, kk, izq); humoVeh(loco, VH.HUMO_LOCO[v.dib ?? 0], sx, sy + 1 * kk, kk, izq, v.id * 5 + 3, v.dib === 3 ? VAPOR_ETER : VAPOR);
     const fz = v.t / v.dur; // v0.99.58: bandidos a caballo junto al tren en mitad del viaje
     if (v.asalto && fz > 0.3 && fz < 0.75) { const sp = spriteU.saqueador[fotograma(v.id, 120)], k2 = cam.s / TS; for (let i = 0; i < 3; i++) { const dd = (10 + i * 18) * kk, bx = sx - ux * dd - uy * 14 * kk * (i % 2 ? 1 : -1), byy = sy - uy * dd + ux * 14 * kk * (i % 2 ? 1 : -1); pintarVeh(sp, bx, byy, k2, izq); }
       if (v.asalto === 'rechazado' && fotograma(v.id, 90)) { ctx.fillStyle = '#ffe680'; ctx.fillRect(sx - ux * 30 * kk - 2, sy - uy * 30 * kk - 14 * kk, 4, 4); } }
@@ -8816,6 +8819,33 @@ function spriteClan(tipo: C.TipoU, v: HO.Variante, fr: number): HTMLCanvasElemen
   cacheClan.set(key, c);
   return c;
 }
+/** v0.99.157: vapor blanco de las calderas (o azul del éter) saliendo de cada chimenea de la máquina. */
+const VAPOR = '#f4f1ea', VAPOR_ETER = '#a8ecff';
+function vaporUnidad(u: Unidad, spr: HTMLCanvasElement, x: number, top: number, k: number) {
+  if (cam.s < 6 || u.vida <= 0) return;
+  const t = u.tipo, eter = TR2.vaEter(t), col = eter ? VAPOR_ETER : VAPOR, sg = u.flip ? -1 : 1;
+  const ch = MQ.CHIMENEAS_U[t];
+  if (ch) ch.forEach(([cx, cy], i) => humo(x + (cx - spr.width / 2) * k * sg, top + cy * k, k * 1.1, u.id * 3 + i, col));
+  else if (eter || TR2.VAPOR_SIN_CHIMENEA.has(t)) humo(x - spr.width * 0.15 * k * sg, top + spr.height * 0.35 * k, k * 0.9, u.id * 3, col);
+  if (eter && Math.floor(performance.now() / 130 + u.id) % 3 === 0) { // chispas de éter alrededor del casco
+    const a = (performance.now() / 260 + u.id) % (Math.PI * 2);
+    ctx.fillStyle = '#c8f4ff'; ctx.fillRect(Math.round(x + Math.cos(a) * spr.width * 0.4 * k), Math.round(top + spr.height * (0.5 + Math.sin(a) * 0.3) * k), Math.max(1, Math.round(k)), Math.max(1, Math.round(k)));
+  }
+}
+/** v0.99.157: un volador de antes con estabilizadores polares se ve con la paleta polar (acero frío y plata) y escarcha. */
+const cachePolar = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+function spritePolarizado(src: HTMLCanvasElement) {
+  let c = cachePolar.get(src);
+  if (c) return c;
+  c = PTI.copiaTier(src, 4);
+  const g = c.getContext('2d')!;
+  g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#e8f4ff';
+  for (let x = 2; x < c.width - 2; x += 3) g.fillRect(x, Math.round(c.height * 0.2) + (x % 2), 1, 1);
+  g.fillStyle = '#9ad8ff'; g.fillRect(Math.round(c.width * 0.15), Math.round(c.height * 0.5), Math.round(c.width * 0.7), 1);
+  g.globalCompositeOperation = 'source-over';
+  cachePolar.set(src, c);
+  return c;
+}
 function dibujarUnidad(u: Unidad) {
   const s = cam.s;
   const [x, y] = aPantalla(cam, u.x, u.y);
@@ -8835,7 +8865,7 @@ function dibujarUnidad(u: Unidad) {
   const fr = vuela ? Math.floor(performance.now() / 160 + u.id) % 2 : agotada ? 0 : Math.floor(u.paso * 2) % 2;
   const bdU = u.bestia !== undefined && u.bando === 'rey' ? estado.establo.lista.find((b) => b.id === u.bestia)?.barda : undefined; // v0.99.45
   const spr0 = vh ? spriteClan(u.tipo, vh, fr) : u.rareza !== undefined && spriteB[u.tipo] ? spriteB[u.tipo][u.rareza][fr] : u.bando === 'rey' ? tropaPintada(spriteU[u.tipo][fr]) : spriteU[u.tipo][fr];
-  const spr = bdU ? conBarda(spr0, bdU, ASIENTO[u.tipo as Especie] ?? 0.5) : spr0;
+  const spr = bdU ? conBarda(spr0, bdU, ASIENTO[u.tipo as Especie] ?? 0.5) : u.polar && d.vuela && !d.polar ? spritePolarizado(spr0) : spr0; // v0.99.157: voladores con estabilizadores polares
   const trepando = (u.trepa ?? 0) > 0; // v0.99.8: escalador subiendo por su escala
   const sube = vuela ? ((u.pasaje ? 16 : 5) + Math.sin(performance.now() / 300 + u.id) * 1.5) * k : trepando ? (6 + Math.sin(performance.now() / 120) * 1.5) * k : 0;
   if (trepando) { // la escala apoyada en el muro
@@ -8867,6 +8897,7 @@ function dibujarUnidad(u: Unidad) {
   ctx.drawImage(spr, Math.round((-spr.width / 2) * k + em), 0, Math.round(spr.width * k), Math.round(spr.height * k));
   if (fl > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.8; for (let i = 0; i < 2; i++) ctx.drawImage(spr, Math.round((-spr.width / 2) * k + em), 0, Math.round(spr.width * k), Math.round(spr.height * k)); }
   ctx.restore();
+  vaporUnidad(u, spr, x, y - spr.height * k + 1 * k - sube, k); // v0.99.157: vapor de las calderas y del éter
   if (u.arma && s >= 6) { // v0.99.76: el arma que empuña (la misma pieza del arsenal que puede soltar)
     const pz = AR2.PIEZA_REY[u.arma];
     if (pz) { const M = AR2.colorMat(pz.material), cv = RQ.armaEnMano(pz.tipo, { M: M.color, L: M.luz, W: '#4a2e1a' });

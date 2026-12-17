@@ -3,7 +3,9 @@
 // Todas miran a la DERECHA y tocan el suelo abajo; los voladores llevan su sombra aparte (la pone main.ts al subirlos).
 // Dos fotogramas: orugas/ruedas/alas/hélices que se mueven.
 import type { TipoU } from '../juego/combate';
-import { type Ctx, R, P, circ, elipse, hacer, rueda, remaches, chimenea, ventanilla } from './vehiculos';
+import { type Ctx, R, P, circ, elipse, hacer, rueda, remaches, chimenea, ventanilla, registroChimeneas } from './vehiculos';
+import { tierMaquina } from '../juego/tiers';
+import { pintarTier } from './paletaTier';
 
 const HIERRO = '#4a4e58', HIERRO_L = '#6a707c', HIERRO_O = '#2c3038', LATON = '#c8902c', LATON_L = '#f2c230', LATON_O = '#8a6420';
 const ETER = '#5fc8f0', ETER_L = '#c8f4ff', MADERA = '#7a4a24', MADERA_L = '#a8703a', MADERA_O = '#4a2c14', LONA = '#d8ccb0';
@@ -66,6 +68,17 @@ function torreta(c: Ctx, x: number, y: number, w: number, l: number, dos = false
   canon(c, x + w - 1, y + 1, l, 1); if (dos) canon(c, x + w - 1, y + 2, l - 1, 1);
 }
 
+/** v0.99.157: casco de los cruceros boreales (carga y artillado): envoltura acorazada larguísima, cola, cuchilla y tres motores. */
+function cruceroBoreal(c: Ctx, fr: number) {
+  c.fillStyle = '#3a4654'; c.beginPath(); c.moveTo(16, 16); c.lineTo(0, 2); c.lineTo(6, 16); c.lineTo(0, 30); c.closePath(); c.fill(); R(c, '#9ad8ff', 2, 6, 1, 20);
+  elipse(c, '#5a6a7c', 58, 16, 46, 13); elipse(c, '#8a9aab', 55, 11, 38, 6); elipse(c, '#c8d4e0', 50, 8, 24, 2);
+  R(c, '#3a4654', 14, 24, 88, 3); for (let x = 16; x < 102; x += 7) { R(c, '#3a4654', x, 5, 1, 21); P(c, '#e8f4ff', x + 1, 6); }
+  R(c, '#9ad8ff', 12, 16, 92, 1); R(c, '#2a3440', 12, 17, 92, 1); for (let x = 30; x < 90; x += 4) P(c, '#ffffff', x, 3 + (x % 2));
+  c.fillStyle = '#2a3440'; c.beginPath(); c.moveTo(102, 8); c.lineTo(116, 16); c.lineTo(102, 25); c.closePath(); c.fill(); R(c, '#e8f4ff', 103, 12, 8, 1);
+  for (const x of [32, 58, 84]) R(c, '#2a3440', x, 26, 1, 6);
+  for (const [x, y] of [[20, 28], [96, 28]] as const) { R(c, '#4a5868', x - 4, y, 8, 4); R(c, '#9aaabb', x - 4, y, 8, 1); helice(c, x - 5, y + 2, fr, 4); }
+  chimenea(c, 44, 27, 3, '#2a3440', '#9ad8ff'); chimenea(c, 72, 27, 3, '#2a3440', '#9ad8ff');
+}
 const M: Partial<Record<TipoU, [number, number, (c: Ctx, fr: number) => void]>> = {
   // ---------------- blindados ----------------
   tanque: [28, 19, (c, fr) => { // carro de vapor: casco remachado, torreta con cañón y chimenea trasera
@@ -186,6 +199,111 @@ const M: Partial<Record<TipoU, [number, number, (c: Ctx, fr: number) => void]>> 
     R(c, HIERRO_O, 10, 17, 16, 5); R(c, HIERRO, 11, 17, 14, 1); for (const x of [13, 18, 23]) { R(c, '#1a1008', x, 19, 2, 2); P(c, '#ff6a2a', x, 19); }
     canon(c, 25, 19, 5, 1); helice(c, 9, 19, fr, 2);
     chimenea(c, 11, 15, 2, HIERRO_O, '#8a2a20'); // v0.99.153: chimenea (no lo mueve ningún animal)
+  }],
+  // ---------------- v0.99.157: VOLADORES POLARES (tier 4): acero plateado, azul hielo y calderas selladas ----------------
+  rompevientos: [76, 40, (c, fr) => { // Rompevientos: dirigible ACORAZADO enorme de placas de acero, cuchilla en el morro, aletas, barquilla con dos torretas
+    // timones de cola en cruz, grandes
+    c.fillStyle = '#3a4654'; c.beginPath(); c.moveTo(14, 13); c.lineTo(0, 1); c.lineTo(5, 13); c.lineTo(0, 25); c.closePath(); c.fill(); R(c, '#9ad8ff', 2, 5, 1, 16); R(c, '#6a7a8c', 3, 12, 9, 2);
+    // envoltura acorazada: placas solapadas con remaches
+    elipse(c, '#5a6a7c', 38, 13, 29, 10); elipse(c, '#8a9aab', 36, 9, 24, 5); elipse(c, '#c8d4e0', 33, 7, 15, 2);
+    R(c, '#3a4654', 11, 19, 54, 3); for (let x = 14; x < 64; x += 6) { R(c, '#3a4654', x, 4, 1, 16); P(c, '#e8f4ff', x + 1, 5); P(c, '#9aaabb', x + 3, 15); }
+    R(c, '#9ad8ff', 10, 13, 56, 1); R(c, '#2a3440', 10, 14, 56, 1); // franja azul hielo
+    R(c, '#4a5868', 24, 1, 26, 3); R(c, '#6a7a8c', 25, 1, 24, 1); for (let x = 26; x < 48; x += 4) P(c, '#e8f4ff', x, 0); // cresta dorsal con escarcha
+    // cuchilla rompevientos en el morro
+    c.fillStyle = '#2a3440'; c.beginPath(); c.moveTo(64, 4); c.lineTo(76, 13); c.lineTo(64, 22); c.closePath(); c.fill(); R(c, '#e8f4ff', 65, 8, 7, 1); R(c, '#c8d4e0', 66, 13, 8, 1); R(c, '#9ad8ff', 65, 18, 5, 1);
+    // aletas estabilizadoras laterales que se mueven con las turbulencias
+    c.fillStyle = '#4a5868'; c.beginPath(); c.moveTo(28, 19); c.lineTo(40, 19); c.lineTo(31, 27 + fr); c.closePath(); c.fill(); R(c, '#9ad8ff', 29, 20, 8, 1);
+    // barquilla blindada larga con calderas selladas y dos torretas
+    for (const x of [22, 36, 50]) R(c, '#2a3440', x, 21, 1, 6);
+    R(c, '#3a4654', 16, 27, 44, 8); R(c, '#6a7a8c', 17, 27, 42, 1); R(c, '#2a3440', 18, 34, 40, 1);
+    for (const x of [20, 26, 32, 38]) { circ(c, '#1a2028', x, 31, 1.8); P(c, fr ? '#ffb040' : '#ff8a30', x, 31); }
+    R(c, '#2a3440', 44, 25, 9, 4); R(c, '#6a7a8c', 45, 25, 7, 1); canon(c, 52, 26, 9, 2); // torreta de proa
+    R(c, '#2a3440', 18, 35, 8, 3); canon(c, 25, 36, 5, 1); // torreta ventral
+    R(c, '#1a2028', 40, 35, 6, 2); P(c, '#ffb040', 42, 36); // bodega de bombas
+    chimenea(c, 30, 23, 3, '#2a3440', '#9ad8ff'); chimenea(c, 41, 23, 3, '#2a3440', '#9ad8ff');
+    helice(c, 14, 31, fr, 4); helice(c, 10, 10, fr, 4); helice(c, 10, 17, fr ? 0 : 1, 3);
+  }],
+  halcon_escarcha: [46, 26, (c, fr) => { // Halcón de escarcha: ornitóptero polar con forma de ave de presa, alas de plumas de acero que baten
+    const ala = fr ? -1 : 1;
+    // ala lejana
+    c.fillStyle = '#6a7a8c'; c.beginPath(); c.moveTo(18, 11); c.lineTo(30, 11); c.lineTo(24 + ala * 2, 2 + (fr ? 0 : 14)); c.closePath(); c.fill();
+    // cola en abanico
+    c.fillStyle = '#4a5868'; c.beginPath(); c.moveTo(10, 12); c.lineTo(0, 7); c.lineTo(2, 13); c.lineTo(0, 19); c.closePath(); c.fill(); for (const y of [9, 13, 17]) R(c, '#c8d4e0', 2, y, 5, 1);
+    // fuselaje de ave: cuerpo plateado, pecho blanco, cabina-cúpula
+    elipse(c, '#8a9aab', 22, 14, 13, 4); elipse(c, '#c8d4e0', 21, 12, 10, 1.6); R(c, '#e8f4ff', 14, 16, 14, 1); remaches(c, 12, 32, 15, '#5a6a7c', 3);
+    elipse(c, '#9ad8ff', 26, 10, 3.5, 2.5); P(c, '#ffffff', 25, 9); R(c, '#e8c09a', 25, 10, 2, 2); // piloto en la cúpula
+    // cabeza con pico de acero y ojo-faro, cañón bajo el pico
+    elipse(c, '#6a7a8c', 36, 12, 4, 3); c.fillStyle = '#2a3440'; c.beginPath(); c.moveTo(39, 11); c.lineTo(46, 13); c.lineTo(39, 15); c.fill(); circ(c, '#ffe08a', 37, 11, 1); canon(c, 36, 16, 8, 1);
+    // ala cercana grande con plumas
+    c.fillStyle = '#9aaabb'; c.beginPath(); c.moveTo(14, 13); c.lineTo(30, 13); c.lineTo(20 + ala * 3, fr ? 0 : 26); c.closePath(); c.fill();
+    for (let k = 0; k < 4; k++) R(c, '#e8f4ff', 16 + k * 3, fr ? 12 - k * 3 : 14 + k * 3, 3, 1);
+    R(c, '#9ad8ff', 15, 13, 14, 1);
+    chimenea(c, 17, 9, 2, '#2a3440', '#9ad8ff');
+  }],
+  autogiro_ventisca: [46, 34, (c, fr) => { // Autogiro de ventisca: girocóptero blindado con rotor triple, cabina acorazada y dos ametralladoras de vapor
+    // rotor triple sobre el mástil (gira)
+    R(c, '#2a3440', 22, 4, 2, 9); R(c, '#4a5868', 19, 3, 8, 2);
+    if (fr) { R(c, '#c8d4e0', 0, 2, 46, 1); R(c, '#9aaabb', 8, 3, 30, 1); } else { R(c, '#c8d4e0', 6, 2, 34, 1); R(c, '#9aaabb', 14, 1, 18, 1); R(c, '#9aaabb', 2, 3, 12, 1); }
+    // cola larga con hélice y deriva
+    R(c, '#4a5868', 2, 16, 14, 3); R(c, '#6a7a8c', 2, 16, 14, 1); c.fillStyle = '#3a4654'; c.beginPath(); c.moveTo(2, 16); c.lineTo(4, 8); c.lineTo(8, 16); c.fill(); R(c, '#9ad8ff', 4, 11, 1, 4);
+    helice(c, 1, 17, fr, 4);
+    // cabina acorazada en cuña
+    c.fillStyle = '#6a7a8c'; c.beginPath(); c.moveTo(14, 12); c.lineTo(34, 12); c.lineTo(40, 19); c.lineTo(36, 26); c.lineTo(14, 26); c.closePath(); c.fill();
+    R(c, '#9aaabb', 15, 13, 18, 2); R(c, '#3a4654', 14, 22, 22, 4); remaches(c, 15, 35, 24, '#c8d4e0', 3);
+    R(c, '#9ad8ff', 30, 14, 5, 4); R(c, '#e8f4ff', 31, 14, 2, 1); R(c, '#e8c09a', 32, 16, 2, 2); // parabrisas y piloto
+    for (const x of [18, 23]) { circ(c, '#1a2028', x, 18, 1.5); P(c, fr ? '#ffb040' : '#ff8a30', x, 18); }
+    R(c, '#9ad8ff', 14, 21, 22, 1);
+    // ametralladoras de vapor dobles
+    canon(c, 36, 22, 9, 1); canon(c, 36, 24, 8, 1); if (fr) { P(c, '#ffd060', 45, 22); P(c, '#ffd060', 44, 24); }
+    // patines de aterrizaje
+    R(c, '#2a3440', 16, 26, 1, 5); R(c, '#2a3440', 32, 26, 1, 5); R(c, '#4a5868', 12, 31, 26, 1); R(c, '#4a5868', 37, 30, 2, 1);
+    chimenea(c, 27, 9, 2, '#2a3440', '#9ad8ff');
+  }],
+  crucero_carga: [116, 50, (c, fr) => { // Crucero de carga boreal: casco larguísimo y barquilla-almacén con contenedores, grúas y carga colgando
+    cruceroBoreal(c, fr);
+    R(c, '#3a4654', 26, 32, 64, 10); R(c, '#6a7a8c', 27, 32, 62, 1); R(c, '#2a3440', 28, 41, 60, 1); R(c, '#9ad8ff', 26, 36, 64, 1);
+    for (const [x, col] of [[30, '#b8322e'], [40, '#4a6a8a'], [50, '#c8a040'], [60, '#4a7a4a'], [70, '#b8322e']] as const) { R(c, col, x, 33, 9, 7); R(c, '#e8f4ff', x, 33, 9, 1); R(c, '#1a2028', x + 4, 34, 1, 6); } // contenedores
+    for (const x of [38, 66]) { R(c, '#2a3440', x, 42, 1, 4 + fr); R(c, '#7a5232', x - 3, 46 + fr, 7, 4); R(c, '#c8b890', x - 3, 46 + fr, 7, 1); } // fardos colgando de las grúas
+    R(c, '#4a5868', 80, 26, 10, 6); R(c, '#9ad8ff', 82, 27, 6, 2); // puente de mando
+  }],
+  crucero_artillado: [116, 50, (c, fr) => { // Crucero artillado boreal: el mismo casco gigante con una barquilla-batería de cuatro torretas y cohetes
+    cruceroBoreal(c, fr);
+    R(c, '#2a3440', 24, 32, 68, 10); R(c, '#5a6a7c', 25, 32, 66, 1); remaches(c, 26, 90, 40, '#c8d4e0', 3); R(c, '#9ad8ff', 24, 37, 68, 1);
+    for (const x of [30, 46, 62, 78]) { R(c, '#3a4654', x, 29, 9, 4); R(c, '#8a9aab', x + 1, 29, 7, 1); canon(c, x + 8, 30, 7, 1); canon(c, x + 8, 32, 6, 1); }
+    for (let x = 28; x < 88; x += 5) { R(c, '#1a2028', x, 42, 2, 2); P(c, '#ff8a30', x, 43); } // tubos de cohetes
+    if (fr) { P(c, '#ffd060', 45, 30); P(c, '#ffd060', 93, 30); }
+  }],
+  ciudadela_boreal: [104, 66, (c, fr) => { // Ciudadela boreal: una ciudad fortificada de acero que vuela bajo TRES envolturas acorazadas
+    // tres envolturas: la del fondo, la central (enorme) y la de delante
+    const env = (cx: number, cy: number, rx: number, ry: number, osc: string) => {
+      elipse(c, osc, cx, cy, rx, ry); elipse(c, '#8a9aab', cx - 2, cy - ry * 0.35, rx * 0.8, ry * 0.45); elipse(c, '#c8d4e0', cx - 4, cy - ry * 0.55, rx * 0.45, ry * 0.18);
+      R(c, '#9ad8ff', cx - rx + 3, cy, rx * 2 - 6, 1); for (let x = cx - rx + 5; x < cx + rx - 4; x += 6) { R(c, '#3a4654', x, cy - ry + 2, 1, ry * 2 - 3); P(c, '#e8f4ff', x + 1, cy - ry + 3); }
+    };
+    env(30, 12, 22, 8, '#4a5868'); env(74, 12, 22, 8, '#4a5868'); env(52, 16, 34, 12, '#5a6a7c');
+    for (let x = 26; x < 80; x += 4) P(c, '#ffffff', x, 3 + (x % 3)); // escarcha
+    // timones de cola y cuchilla de proa
+    c.fillStyle = '#3a4654'; c.beginPath(); c.moveTo(12, 16); c.lineTo(0, 4); c.lineTo(4, 16); c.lineTo(0, 28); c.closePath(); c.fill(); R(c, '#9ad8ff', 1, 9, 1, 14);
+    c.fillStyle = '#2a3440'; c.beginPath(); c.moveTo(92, 30); c.lineTo(104, 40); c.lineTo(92, 54); c.closePath(); c.fill(); R(c, '#e8f4ff', 93, 36, 8, 1); R(c, '#c8d4e0', 94, 41, 9, 1);
+    // cables y pilares hasta la plataforma
+    for (const x of [24, 40, 56, 72, 84]) R(c, '#2a3440', x, 24, 1, 10);
+    // plataforma fortificada: muralla con almenas, aspilleras y calderas
+    R(c, '#3a4654', 8, 38, 86, 16); R(c, '#6a7a8c', 9, 38, 84, 2); R(c, '#2a3440', 10, 52, 82, 2);
+    for (let x = 8; x < 94; x += 4) R(c, '#6a7a8c', x, 35, 2, 3);
+    for (let x = 12; x < 90; x += 6) { circ(c, '#1a2028', x, 46, 1.6); P(c, (x / 6 + fr) % 2 ? '#ffb040' : '#ff8a30', x, 46); }
+    remaches(c, 10, 92, 50, '#c8d4e0', 3); R(c, '#9ad8ff', 8, 42, 86, 1);
+    // casco inferior en quilla con luces
+    c.fillStyle = '#2a3440'; c.beginPath(); c.moveTo(12, 54); c.lineTo(90, 54); c.lineTo(80, 62); c.lineTo(22, 62); c.closePath(); c.fill();
+    for (let x = 26; x < 80; x += 8) P(c, '#9ad8ff', x, 58); R(c, '#1a2028', 48, 62, 8, 2); P(c, '#ffb040', 51, 63); // bodega de bombas
+    // torres: dos laterales con torreta y la del homenaje con bandera
+    for (const [x, h] of [[16, 10], [76, 10]] as const) { R(c, '#4a5868', x, 38 - h, 10, h); R(c, '#6a7a8c', x, 38 - h, 10, 1); for (let k = 0; k < 10; k += 3) R(c, '#6a7a8c', x + k, 36 - h, 2, 2); R(c, '#9ad8ff', x + 3, 32 - h + 6, 3, 2); }
+    canon(c, 86, 31, 12, 2); canon(c, 26, 30, 8, 1);
+    R(c, '#5a6a7c', 44, 22, 14, 16); R(c, '#8a9aab', 45, 22, 12, 2); for (let k = 0; k < 14; k += 3) R(c, '#8a9aab', 44 + k, 20, 2, 2);
+    for (const y of [26, 31]) { R(c, '#1a2028', 47, y, 3, 3); P(c, '#ffd27a', 48, y + 1); R(c, '#1a2028', 52, y, 3, 3); P(c, '#ffd27a', 53, y + 1); }
+    R(c, '#2a3440', 50, 10, 1, 10); R(c, '#b8322e', 51, 10, 7, 4); R(c, '#f2c230', 51, 12, 7, 1); // estandarte del Rey
+    // calderas con chimeneas (echan vapor)
+    for (const x of [32, 38, 64, 70]) chimenea(c, x, 31, 4, '#2a3440', '#9ad8ff');
+    // hélices a los lados
+    helice(c, 6, 44, fr, 5); helice(c, 6, 33, fr ? 0 : 1, 4); helice(c, 96, 26, fr, 4);
   }],
   globo_bombas: [22, 27, (c, fr) => { // globo de bombas: globo de lona a parches, barquilla de mimbre y bomba colgando
     circ(c, '#c8a868', 11, 9, 9); elipse(c, '#e8d0a0', 9, 6, 5, 3); R(c, '#b8402e', 3, 9, 17, 2); for (const [x, y] of [[6, 4], [14, 12], [5, 13]]) R(c, '#a8874a', x, y, 3, 2); // parches
@@ -387,6 +505,15 @@ const M: Partial<Record<TipoU, [number, number, (c: Ctx, fr: number) => void]>> 
 /** Crea los sprites nuevos de las máquinas (2 fotogramas cada una). */
 export function crearMaquinas(): Partial<Record<TipoU, HTMLCanvasElement[]>> {
   const out: Partial<Record<TipoU, HTMLCanvasElement[]>> = {};
-  for (const [t, [w, h, f]] of Object.entries(M) as [TipoU, [number, number, (c: Ctx, fr: number) => void]][]) out[t] = hacer(w, h, f);
+  for (const [t, [w, h, f]] of Object.entries(M) as [TipoU, [number, number, (c: Ctx, fr: number) => void]][]) {
+    registroChimeneas.on = true; registroChimeneas.l = [];
+    out[t] = hacer(w, h, f);
+    registroChimeneas.on = false;
+    if (registroChimeneas.l.length) CHIMENEAS_U[t] = registroChimeneas.l;
+    const tier = tierMaquina(t); // v0.99.157: la paleta de su tier (bronce, cobre, latón o polar)
+    if (tier) out[t]!.forEach((cv) => pintarTier(cv, tier));
+  }
   return out;
 }
+/** v0.99.157: bocas de chimenea de cada máquina (píxeles del sprite) para echar vapor. */
+export const CHIMENEAS_U: Partial<Record<TipoU, [number, number][]>> = {};

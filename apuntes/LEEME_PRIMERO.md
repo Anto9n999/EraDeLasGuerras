@@ -53,8 +53,9 @@ transporte que lleva a la infantería, tanque rompenieves que abre sendas, obús
 rompehielos de tier 4, el NUEVO TIER MÁXIMO (regla del usuario: superan en vida y ataque a todo lo anterior; el
 rompehielos del plano sigue aparte): corbeta, destructor «Espectro de latón» (casco furtivo en cuña), crucero de
 batalla rápido (acelera la flota) y carguero (trae solo lo de las colonias cada 10 min). Todos gastan petróleo de
-dinosaurio. (Tren polar hecho en v0.99.155-156, ver abajo.) SIGUIENTE: v0.99.157 = dirigibles crucero + aeropuerto de pista larga, 4 vistas (4.º);
-v0.99.158 = panteones del norte (uno por reino, retrato de grupo, nombre genérico inventado); v0.99.159 = 4 princesas
+dinosaurio. (Tren polar hecho en v0.99.155-156, ver abajo.) SIGUIENTE: v0.99.158 = AEROPUERTO de pista larga (4 vistas, rotable) donde se
+fabrican los cruceros boreales (ya definidos en v0.99.157 con en:'aeropuerto') + convoy aéreo de mercancías hasta la capital (4.º);
+v0.99.159 = panteones del norte (uno por reino, retrato de grupo, nombre genérico inventado); v0.99.160 = 4 princesas
 del norte para el harén (piden ≥1 princesa de historia en el linaje y ≥2 en el harén; encargos dificilísimos: flores
 rarísimas, cabeza de un monstruo, ropa con tejidos/joyas/zapatos de los extremos de cada zona).
 v0.99.154 (pulido): corbeta, crucero rápido y carguero polar redibujados al estilo del juego (madera, hierro, latón,
@@ -74,6 +75,15 @@ bóveda con lucernario), locomotora pesada de 76×34 (caldera enorme, tres rueda
 cabeza de mamut con colmillos). Cada sprite CON y SIN nieve: el juego elige según el suelo que pisa (conNieve en main, la
 misma regla que render/mapa.ts: glaciar/cumbre siempre; en invierno, tundra, taiga y alturas). El tren se dibuja a escala
 con el Rey y las tropas (cam.s/TS); apartadero más largo con una sola colonia.
+v0.99.157 (pedido del usuario): PALETA DE TIER (src/juego/tiers.ts + render/paletaTier.ts, test): toda máquina y barco tiene
+tier: 1 Bronce (eras 2-3, barcos t1), 2 Cobre (era 4, t2), 3 Latón (era 5, t3: el dibujo de siempre), 4 Polar (todo lo de la
+Z4: acero plateado y azul hielo). crearMaquinas recolorea el latón (y en el polar el hierro) al crear los sprites; el tren polar
+también. VAPOR: vehiculos.chimenea apunta cada boca (registroChimeneas) → MQ.CHIMENEAS_U; dibujarUnidad echa vapor blanco
+(o azul de éter si TR2.vaEter) y chispas de éter; vehículos de éter con vapor azul. Los voladores con estabilizadores polares se
+ven con paleta polar y escarcha (spritePolarizado). Voladores polares nuevos (ascenso.ts DEF_POLAR): Rompevientos rehecho y
+más fuerte (76×40), Halcón de escarcha (caza rapidísimo), Autogiro de ventisca (antiaéreo), Ciudadela boreal (104×66, la mayor;
+ascenso desde acorazado celeste y fortaleza), y los cruceros boreales de carga y artillado (116×50, en:'aeropuerto': aún no se
+pueden fabricar hasta que exista el aeropuerto). Convoyes de comercio y vía del sur, a escala (antes al 50 %).
 SIGUIENTE: seguir puliendo los modos historia antes de la Z4.
 - **Zonas del mundo (usuario, 15-12-2026):** Z1 = el continente donde se funda el castillo y la capital; Z2 = el Mar del Poniente (solo islas, oeste); Z3 = las Tierras Reinadas (zona final con ciudades enemigas, este). Barcos enemigos por zona en `src/juego/barcosEnemigos.ts`.
 - (15-12) Partida nueva+: QUITADA (v0.99.56). Más adelante se hará otro sistema; no rehacerla sin preguntar.

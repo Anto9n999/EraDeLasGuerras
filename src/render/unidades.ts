@@ -854,18 +854,7 @@ export function crearUnidades() {
   crearTropasNuevas();
   crearBestias();
   Object.assign(spriteU, crearMaquinas()); // v0.99.58: máquinas de guerra rehechas y dirigibles de guerra nuevos
-  // v0.99.150: el Rompevientos (tropa polar): el dirigible de guerra con casco de acero azulado, quillas y escarcha
-  spriteU.rompevientos = spriteU.dirigible.map((src) => {
-    const { c, ctx } = lienzo(src.width, src.height);
-    ctx.drawImage(src, 0, 0);
-    ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(90,138,176,0.45)'; ctx.fillRect(0, 0, c.width, c.height);
-    ctx.globalCompositeOperation = 'source-over';
-    const w = c.width, h = c.height;
-    for (let x = 3; x < w - 3; x += 4) R(ctx, '#e8f4ff', x, Math.round(h * 0.18), 2, 1); // escarcha en el lomo
-    R(ctx, '#2a3a4a', Math.round(w * 0.2), Math.round(h * 0.48), Math.round(w * 0.6), 1); // quilla de acero
-    R(ctx, '#9ad8ff', Math.round(w * 0.5), Math.round(h * 0.3), 2, 2); // caldera sellada
-    return c;
-  });
+  // v0.99.157: el Rompevientos tiene ya su dibujo propio en render/maquinas.ts
   Object.assign(spriteU, crearBarcosEnemigos()); // v0.99.62: 50 piratas de la Z2 y 10 navíos de la Z3
 }
 

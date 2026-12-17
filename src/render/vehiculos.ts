@@ -46,7 +46,10 @@ export function ventanilla(c: Ctx, x: number, y: number, w: number, h: number, l
 /** Chapa con remaches. */
 export function remaches(c: Ctx, x0: number, x1: number, y: number, col = '#f0d078', paso = 3) { for (let x = x0; x <= x1; x += paso) P(c, col, x, y); }
 /** Chimenea de vapor con boca acampanada. */
+/** v0.99.157: si está encendido, cada chimenea que se pinta apunta su boca (para echar vapor desde ahí). */
+export const registroChimeneas: { on: boolean; l: [number, number][] } = { on: false, l: [] };
 export function chimenea(c: Ctx, x: number, y: number, h: number, cuerpo = '#3a3e46', aro = '#c8902c') {
+  if (registroChimeneas.on && !registroChimeneas.l.some(([a, b]) => a === x + 1 && b === y - 2)) registroChimeneas.l.push([x + 1, y - 2]);
   R(c, cuerpo, x, y, 3, h); R(c, '#5a606a', x, y, 1, h); R(c, cuerpo, x - 1, y - 2, 5, 2); R(c, aro, x - 1, y - 2, 5, 1); R(c, aro, x, y + Math.floor(h / 2), 3, 1);
 }
 /** Saurio de tiro (lagarto grande) andando: fr cambia las patas. */
@@ -344,6 +347,7 @@ const VAGON: Record<TipoVagon, (c: Ctx, fr: number) => void> = {
 
 // ---------------- v0.99.156: TREN POLAR · locomotora 60×28 con caldera grande y vagones largos 46×28, cada uno CON y SIN nieve ----------------
 import type { TipoVagonPolar } from '../juego/trenPolar';
+import { pintarTier } from './paletaTier';
 const NIEVE = '#eef6ff', NIEVE_S = '#b8cce0';
 const clavos = (c: Ctx, cx: number, cy: number, r: number, fr: number) => { ruedaTren(c, cx, cy, r, fr, '#9ad8ff'); for (let a = 0; a < 4; a++) { const g = a * Math.PI / 2 + fr * 0.4; P(c, '#d8dce4', Math.round(cx + Math.cos(g) * (r + 0.6)), Math.round(cy + Math.sin(g) * (r + 0.6))); } };
 /** Nieve sobre un techo (sólo en la versión con nieve). */
@@ -510,8 +514,8 @@ export function crearVehiculos() {
   for (const f of LOCO) spriteLoco.push(hacer(40, 28, f));
   for (const k of Object.keys(VAGON) as TipoVagon[]) spriteVagon[k] = hacer(28, 28, VAGON[k]);
   spriteCaravana = hacer(36, 26, CARAVANA);
-  spriteLocoPolar = [false, true].map((nv) => hacer(ANCHO_LOCO_POLAR, ALTO_LOCO_POLAR, (c, fr) => LOCO_POLAR(c, fr, nv)));
-  for (const k of Object.keys(VAGON_POLAR) as TipoVagonPolar[]) spriteVagonPolar[k] = [false, true].map((nv) => hacer(ANCHO_VAGON_POLAR, 28, (c, fr) => VAGON_POLAR[k](c, fr, nv)));
+  spriteLocoPolar = [false, true].map((nv) => hacer(ANCHO_LOCO_POLAR, ALTO_LOCO_POLAR, (c, fr) => LOCO_POLAR(c, fr, nv)).map((cv) => pintarTier(cv, 4))); // v0.99.157: paleta polar
+  for (const k of Object.keys(VAGON_POLAR) as TipoVagonPolar[]) spriteVagonPolar[k] = [false, true].map((nv) => hacer(ANCHO_VAGON_POLAR, 28, (c, fr) => VAGON_POLAR[k](c, fr, nv)).map((cv) => pintarTier(cv, 4)));
   for (const f of CARGA) spriteCarga.push([hacer(44, 30, (c, fr) => f(c, fr, false)), hacer(44, 30, (c, fr) => f(c, fr, true))]);
   for (const e of [false, true]) spriteDirigible.push(hacer(44, 30, (c, fr) => DIRIGIBLE(c, fr, e)));
 }

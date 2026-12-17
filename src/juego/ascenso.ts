@@ -7,10 +7,15 @@
 import type { DefU, TipoU } from './combate';
 
 // ---------------- tropas polares ----------------
-export type TipoPolar = 'jinete_buho' | 'rompevientos';
+export type TipoPolar = 'jinete_buho' | 'rompevientos' | 'halcon_escarcha' | 'autogiro_ventisca' | 'ciudadela_boreal' | 'crucero_carga' | 'crucero_artillado'; // v0.99.157: + 3 voladores polares y los dos cruceros del 4.º reino
 export const DEF_POLAR: Record<TipoPolar, DefU & { polar: true }> = {
   jinete_buho: { nombre: 'Jinete de búho nival', desc: 'Un jinete con pieles sobre un búho gigante de las nieves: vuela entre las turbulencias del norte como si nada.', vida: 260, ataque: 22, alcance: 1.3, vel: 7.5, cd: 0.9, coste: { comida: 180, laton: 60, oro: 180 }, entreno: 22, era: 4, vuela: true, montura: true, polar: true, fuerte: ['ballestero', 'arquero', 'mosquetero'] },
-  rompevientos: { nombre: 'Rompevientos', desc: 'Dirigible blindado con quillas de acero y calderas selladas: corta las turbulencias polares. Bombardea desde arriba.', vida: 900, ataque: 40, alcance: 4.5, vel: 3.6, cd: 1.8, coste: { hierro: 300, acero: 220, carbon: 120, oro: 900 }, entreno: 40, era: 5, en: 'hangar', vuela: true, distancia: true, polar: true },
+  rompevientos: { nombre: 'Rompevientos', desc: 'Dirigible acorazado de placas de acero con cuchilla rompevientos, aletas estabilizadoras, calderas selladas y dos baterías: corta las turbulencias polares y bombardea desde arriba.', vida: 1400, ataque: 48, alcance: 5.5, vel: 3.8, cd: 1.8, coste: { hierro: 400, acero: 300, carbon: 160, oro: 1200 }, entreno: 44, era: 5, en: 'hangar', vuela: true, distancia: true, polar: true, fuerte: ['wyvern', 'tanque', 'dirigible_guerra'] },
+  halcon_escarcha: { nombre: 'Halcón de escarcha', desc: 'Ornitóptero polar de alas de acero plateado y caldera sellada: el volador más rápido del mundo. Cae en picado sobre los tiradores.', vida: 420, ataque: 30, alcance: 1.6, vel: 10, cd: 0.8, coste: { hierro: 160, acero: 90, carbon: 50, oro: 320 }, entreno: 20, era: 5, en: 'hangar', vuela: true, polar: true, fuerte: ['arquero', 'ballestero', 'mosquetero', 'fusilero', 'artilleria'] },
+  autogiro_ventisca: { nombre: 'Autogiro de ventisca', desc: 'Girocóptero blindado de rotor triple con ametralladoras de vapor: caza a todo lo que vuela, aunque haya ventisca.', vida: 620, ataque: 34, alcance: 5.5, vel: 7, cd: 1, coste: { hierro: 220, acero: 140, carbon: 80, oro: 520 }, entreno: 28, era: 5, en: 'hangar', vuela: true, distancia: true, polar: true, fuerte: ['wyvern', 'ornitoptero', 'dirigible_guerra', 'zepelin_cazador', 'dragon', 'jinete_wyvern'] },
+  crucero_carga: { nombre: 'Crucero de carga boreal', desc: 'Dirigible crucero de mercancías: larguísimo, pesado y blindado, con una barquilla-almacén de contenedores y grúas. Lleva convoyes de mercancías por el aire desde el norte hasta tu capital. Por su tamaño necesita aeropuerto con pista larga para despegar y aterrizar.', vida: 2200, ataque: 10, alcance: 4, vel: 3.2, cd: 2, coste: { hierro: 800, acero: 500, carbon: 300, oro: 2400 }, entreno: 60, era: 5, en: 'aeropuerto', vuela: true, distancia: true, polar: true },
+  crucero_artillado: { nombre: 'Crucero artillado boreal', desc: 'El hermano de guerra del crucero de carga: el mismo casco gigante, pero la barquilla es una batería de cuatro torretas y cohetes. Escolta los convoyes aéreos. Necesita aeropuerto con pista larga.', vida: 2600, ataque: 64, alcance: 7, vel: 3.2, cd: 2.2, coste: { hierro: 900, acero: 650, carbon: 300, oro: 3000 }, entreno: 64, era: 5, en: 'aeropuerto', vuela: true, distancia: true, polar: true, fuerte: ['wyvern', 'dirigible_guerra', 'zepelin_cazador', 'dragon', 'jinete_wyvern', 'acorazado_celeste'] },
+  ciudadela_boreal: { nombre: 'Ciudadela boreal', desc: 'Una ciudad fortificada de acero que vuela sobre tres envolturas acorazadas: torres con cañones, calderas que rugen y una cuchilla de proa que parte la ventisca. Lo más grande que ha surcado el cielo. Cuenta el triple al asaltar.', vida: 2800, ataque: 72, alcance: 7.5, vel: 2, cd: 2.6, coste: { hierro: 900, acero: 700, laton: 400, carbon: 300, oro: 3200 }, entreno: 70, era: 5, en: 'hangar', distancia: true, vuela: true, polar: true, asedio: 3, pvp: 3, fuerte: ['wyvern', 'jefe', 'tanque', 'dragon', 'tanque_pesado', 'acorazado_celeste'] },
 };
 export const ORDEN_POLAR = Object.keys(DEF_POLAR) as TipoPolar[];
 export const esPolar = (t: string): t is TipoPolar => t in DEF_POLAR;
@@ -68,6 +73,8 @@ export const ASCENSO: Partial<Record<TipoU, { a: TipoU; nat: Naturaleza }>> = {
   zepelin_bombardero: { a: 'acorazado_celeste', nat: 'maquina' },
   ornitoptero: { a: 'dragon', nat: 'maquina' },
   dirigible: { a: 'rompevientos', nat: 'maquina' },
+  acorazado_celeste: { a: 'ciudadela_boreal', nat: 'maquina' }, // v0.99.157
+  fortaleza: { a: 'ciudadela_boreal', nat: 'maquina' },
 };
 /** Lo que cuesta ascender: el 60 % de lo que cuesta la tropa nueva (la vieja se aprovecha). */
 export function costeAscenso(destino: Pick<DefU, 'coste'>): Partial<Record<string, number>> {

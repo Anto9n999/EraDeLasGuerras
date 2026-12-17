@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as ASC from './ascenso';
 import { DEFU, ENTRENABLES, type TipoU } from './combate';
 
-const MAQ = new Set(['automata', 'mecha', 'catapulta', 'artilleria', 'obus', 'coche_blindado', 'tanque_ligero', 'tanque', 'tanque_pesado', 'lanzallamas_vapor', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'dirigible', 'rompevientos', 'ornitoptero', 'dragon', 'acorazado_celeste']);
+const MAQ = new Set(['automata', 'mecha', 'catapulta', 'artilleria', 'obus', 'coche_blindado', 'tanque_ligero', 'tanque', 'tanque_pesado', 'lanzallamas_vapor', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'dirigible', 'rompevientos', 'ornitoptero', 'dragon', 'acorazado_celeste', 'fortaleza', 'ciudadela_boreal', 'halcon_escarcha', 'autogiro_ventisca']);
 describe('v0.99.150: Forja del Ascenso y vuelo polar', () => {
   it('cada ascenso mantiene la naturaleza: humano→humano, máquina→máquina, montado→montado y lo que vuela sigue volando', () => {
     for (const [t, s] of Object.entries(ASC.ASCENSO) as [TipoU, { a: TipoU; nat: ASC.Naturaleza }][]) {
