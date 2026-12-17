@@ -5433,7 +5433,7 @@ function botonEd(t: TipoEd) {
 }
 /** Edificios que se pueden levantar ya (sin candado, de tu era): para el contador de cada apartado. */
 const disponible = (t: TipoEd) => !E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1) && (E.DEF[t].era ?? 1) <= E.eraDe(estado.eco);
-const visibleEd = (t: TipoEd) => trucos.libre || (E.DEF[t].era ?? 1) <= E.eraDe(estado.eco) + 1;
+const visibleEd = (t: TipoEd) => trucos.libre || ((E.DEF[t].era ?? 1) <= E.eraDe(estado.eco) + 1 && (!E.REQUISITO[t]?.hallazgo || (estado.eco.hallazgos ?? []).includes(E.REQUISITO[t]!.hallazgo!))); // v0.99.159: lo que se descubre (la forja polar) no se ve antes
 function pintarMenu() {
   const m = $('menu-construir');
   if (m.hidden) return;

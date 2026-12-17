@@ -22,6 +22,7 @@ El historial completo de versiones está en `git log` y en `apuntes/FASES.md`: a
 - Nunca secretos en el repo. El código/cuenta de admin está en `apuntes/ADMIN.md` **solo en el PC** (no en git).
 
 ## Decisiones ya tomadas (no volver a preguntar)
+- (17-12-2026) La Forja del Ascenso es de la ÉPOCA POLAR (respuesta del usuario): sin era, sólo la abre el hallazgo en las ruinas de la Z4; se dibuja siempre con materiales polares (kit.MAT_POLAR) y no sale en el menú hasta descubrirla.
 - (17-12-2026) Respuestas del usuario: los edificios de las ciudades NPC se quedan con 1 cara (son decorado) · la Z4 va DESPUÉS de acabar bien los modos historia · las cartas de capítulo se pueden desactivar en Opciones (hecho v0.99.131) · las ciudades NPC tienen zona protegida (no se funda ciudad, colonia ni puesto en sus murallas ni en sus campos).
 - (17-12-2026) Quitado el botón genérico «💍 Boda real» de Imperios: las esposas sólo salen de los modos historia (las bodas de partidas antiguas se siguen viendo y dando su efecto).
 - (17-12-2026) Esposas alternativas «de la corte» (cortejo.ts, v0.99.122): hija del pueblo, de mercader, dama noble, hija de veterano, sabia y dama de la corte de otro jugador. Bonos pequeños: las de los modos historia siempre mejores (hay test). Una sola Reina entre todas.
@@ -53,9 +54,9 @@ transporte que lleva a la infantería, tanque rompenieves que abre sendas, obús
 rompehielos de tier 4, el NUEVO TIER MÁXIMO (regla del usuario: superan en vida y ataque a todo lo anterior; el
 rompehielos del plano sigue aparte): corbeta, destructor «Espectro de latón» (casco furtivo en cuña), crucero de
 batalla rápido (acelera la flota) y carguero (trae solo lo de las colonias cada 10 min). Todos gastan petróleo de
-dinosaurio. (Tren polar hecho en v0.99.155-156, ver abajo.) SIGUIENTE: v0.99.159 = AEROPUERTO de pista larga (4 vistas, rotable) donde se
+dinosaurio. (Tren polar hecho en v0.99.155-156, ver abajo.) SIGUIENTE: v0.99.160 = AEROPUERTO de pista larga (4 vistas, rotable) donde se
 fabrican los cruceros boreales (ya definidos en v0.99.157 con en:'aeropuerto') + convoy aéreo de mercancías hasta la capital (4.º);
-v0.99.160 = panteones del norte (uno por reino, retrato de grupo, nombre genérico inventado); v0.99.161 = 4 princesas
+v0.99.161 = panteones del norte (uno por reino, retrato de grupo, nombre genérico inventado); v0.99.162 = 4 princesas
 del norte para el harén (piden ≥1 princesa de historia en el linaje y ≥2 en el harén; encargos dificilísimos: flores
 rarísimas, cabeza de un monstruo, ropa con tejidos/joyas/zapatos de los extremos de cada zona).
 v0.99.154 (pulido): corbeta, crucero rápido y carguero polar redibujados al estilo del juego (madera, hierro, latón,
@@ -87,6 +88,9 @@ pueden fabricar hasta que exista el aeropuerto). Convoyes de comercio y vía del
 v0.99.158 (pedido del usuario): el caza (halcón de escarcha) y el helicóptero (autogiro de ventisca) quedan en reserva
 (ASC.POLAR_EN_RESERVA: definidos y dibujados, pero fuera de ENTRENABLES). Todos los vehículos a la escala de las tropas
 (s/TS): caravana (antes ×1,4), expediciones (×1,25), dirigible de comercio (×1,27) y carros de la cochera (×0,85).
+v0.99.159 (pedido del usuario: «es de la época polar»): Forja del Ascenso sin era (antes era 5 y salía en el aviso de la Era del
+Éter); la abre sólo el hallazgo de la Z4 (visibleEd esconde lo que pide un hallazgo no hecho). Dibujo con kit.MAT_POLAR en las 4
+vistas: sillería de hielo, tejado de acero plateado, nieve que sigue el frontón, carámbanos y nieve al pie. Coste sin éter (carbón).
 SIGUIENTE: seguir puliendo los modos historia antes de la Z4.
 - **Zonas del mundo (usuario, 15-12-2026):** Z1 = el continente donde se funda el castillo y la capital; Z2 = el Mar del Poniente (solo islas, oeste); Z3 = las Tierras Reinadas (zona final con ciudades enemigas, este). Barcos enemigos por zona en `src/juego/barcosEnemigos.ts`.
 - (15-12) Partida nueva+: QUITADA (v0.99.56). Más adelante se hará otro sistema; no rehacerla sin preguntar.

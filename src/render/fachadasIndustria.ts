@@ -1,7 +1,7 @@
 // v0.99.53 — INDUSTRIA Y TRANSPORTE rehechos con el kit: herrería, fundición, forja, minas de carbón y cobre,
 // latonería, taller, fábrica, acería, estación, puerto, cochera, garaje, hangar, pozo de éter, colonia y mina de extracción.
 import type { TipoEd } from '../juego/economia';
-import { type Ctx, type Mat, O, R, suelo, pared, zocalo, tejado, ventana, puerta, chimenea, tubo, farol, banderin, cartel, barril, caja, rueda, luzEter } from './kit';
+import { type Ctx, type Mat, O, R, suelo, pared, zocalo, tejado, ventana, puerta, chimenea, tubo, farol, banderin, cartel, barril, caja, rueda, luzEter, MAT_POLAR } from './kit';
 import type { Fachada } from './fachadas';
 
 const px = (ctx: Ctx, c: string, x: number, y: number) => R(ctx, c, x, y, 1, 1);
@@ -273,14 +273,15 @@ export const FACHADAS_INDUSTRIA = {
   },
   // v0.99.150: FORJA DEL ASCENSO (copia de la forja de los Antiguos de la Z4): nave de piedra azulada con un gran yunque
   // de éter delante, chimenea de hielo humeante y runas que brillan. De lado se ve el fuelle; por detrás, el pilón de temple.
-  forja_ascenso(ctx: Ctx, k: Mat) {
+  forja_ascenso(ctx: Ctx, k0: Mat) { // v0.99.159: es de la ÉPOCA POLAR: siempre con los materiales polares, nieve y carámbanos
+    const k: Mat = { ...MAT_POLAR, lado: k0.lado };
     suelo(ctx, 1, 37, 30);
     pared(ctx, k, 4, 19, 24, 17);
     zocalo(ctx, k, 4, 34, 24, 2);
     R(ctx, O, 4, 19, 24, 1); for (let x = 6; x < 27; x += 5) R(ctx, '#9ad8ff', x, 22, 2, 1); // friso de runas de escarcha
     const boca = chimenea(ctx, k, 21, 4, 9);
     tejado(ctx, k, 2, 9, 28, 11);
-    R(ctx, '#e8f4ff', 3, 9, 26, 1); // escarcha en el alero
+    if (k.lado !== 1 && k.lado !== 3) R(ctx, '#e8f4ff', 3, 9, 26, 1); // escarcha en el alero (de lado, el tejado es un frontón)
     if (!k.lado) { // frente: portón abierto con el fuego azul y el yunque de los Antiguos
       R(ctx, O, 11, 25, 10, 11); R(ctx, '#1a2a3a', 12, 26, 8, 10); R(ctx, '#3ab4d8', 13, 30, 6, 4); R(ctx, '#bff4ff', 15, 31, 2, 2);
       R(ctx, O, 6, 31, 6, 5); R(ctx, k.metal[0], 7, 32, 4, 2); R(ctx, k.metal[1], 8, 34, 2, 2); // yunque
@@ -293,6 +294,10 @@ export const FACHADAS_INDUSTRIA = {
       R(ctx, O, 6, 27, 9, 7); R(ctx, '#7a5030', 7, 28, 7, 5); R(ctx, '#a8743e', 7, 28, 7, 1); R(ctx, O, 15, 30, 3, 1);
       R(ctx, O, 19, 25, 6, 6); R(ctx, '#3ab4d8', 20, 26, 4, 4); R(ctx, '#bff4ff', 21, 27, 2, 2);
     }
+    if (k.lado === 1 || k.lado === 3) { for (let i = 0; i < 9; i++) R(ctx, i < 2 ? '#ffffff' : '#eef6ff', 15 - i, 10 + i, 2 + 2 * i > 6 ? 2 : 2 + 2 * i, 1), R(ctx, '#eef6ff', 15 + i, 10 + i, 2, 1); } // nieve siguiendo el frontón
+    else { R(ctx, '#eef6ff', 2, 8, 28, 2); R(ctx, '#ffffff', 5, 8, 6, 1); R(ctx, '#ffffff', 18, 8, 7, 1); } // nieve en el tejado
+    for (let x = 5; x < 28; x += 4) R(ctx, '#bfe8ff', x, 20, 1, 2 + (x % 3)); // carámbanos del alero
+    R(ctx, '#eef6ff', 1, 35, 30, 2); // nieve al pie
     luzEter(ctx, 16, 15);
     return boca;
   },

@@ -264,3 +264,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.156 ✓ tren polar rehecho: vagones largos y estilizados, locomotora pesada a escala, versión con y sin nieve
 - v0.99.157 ✓ paleta de tier en todas las máquinas, vapor y éter, voladores polares nuevos (halcón, autogiro, ciudadela boreal, cruceros de carga y artillado) y todo a escala
 - v0.99.158 ✓ caza y helicóptero polares en reserva; todos los vehículos a escala
+- v0.99.159 ✓ Forja del Ascenso de la época polar (sin era, aspecto polar en sus 4 vistas)
