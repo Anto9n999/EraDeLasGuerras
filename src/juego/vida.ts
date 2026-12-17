@@ -31,9 +31,13 @@ export function bloques(hor: Horario, f: Fase) {
   for (let h = 0; h < 24; h++) if (hs[h] === f && hs[(h + 23) % 24] !== f) n++;
   return n;
 }
+/** Mínimo de horas de trabajo al día (capital y colonias). */
+export const MIN_TRABAJO = 4;
+/** Rejilla de 24 horas escrita con letras: T trabajo, C comida, O ocio, D dormir. */
+export const rejilla = (s: string): Fase[] => [...s].map((c) => ({ T: 'trabajo', C: 'comida', O: 'fiesta', D: 'sueno' } as Record<string, Fase>)[c]);
 /** Horarios ya hechos para no tener que pintar hora a hora. */
 export const PLANTILLAS: Record<string, { nombre: string; horas: Fase[] }> = (() => {
-  const de = (s: string): Fase[] => [...s].map((c) => ({ T: 'trabajo', C: 'comida', O: 'fiesta', D: 'sueno' } as Record<string, Fase>)[c]);
+  const de = rejilla;
   return {
     normal: { nombre: 'Normal', horas: de('DDDDDDCTTTTTCTTTTTTOOODD') },
     duro: { nombre: 'Mucho trabajo', horas: de('DDDDDDTTTTTTCTTTTTTTTODD') },

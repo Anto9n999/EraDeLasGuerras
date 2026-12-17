@@ -11,6 +11,7 @@ import { retratoPanteon } from './render/panteonesNorte';
 import * as PRN from './juego/princesasNorte';
 import * as DC from './juego/dragonCaldera';
 import * as TN from './juego/turnos';
+import * as LYN from './juego/leyesNorte';
 /** v0.99.176: turnos de las colonias del norte (las mineras lo guardan en su Colonia) y colonias rebeldes. */
 interface TurnosCol { hielo: Partial<Record<string, TN.EstadoTurno & { enf?: number }>>; rebeldes: TN.Rebelde[]; sig: number }
 const nuevoTurnosCol = (): TurnosCol => ({ hielo: {}, rebeldes: [], sig: 1 });
@@ -420,6 +421,7 @@ function cargar(d: Datos | null) {
     estado.hielo = RH.normalizarHielo(d.hielo);
     estado.caldera = DC.normalizarDC(d.caldera);
     estado.turnos = normalizarTurnosCol(d.turnos);
+    estado.eco.leyesNorte = LYN.normalizarLeyes(estado.eco.leyesNorte); for (const col of Object.values(estado.eco.colonias ?? {})) if (col.tn) col.tn = TN.normalizarTurno(col.tn); // v0.99.177
     estado.descubierto = d.descubierto ?? {};
     niebla = NB.decodificar(d.niebla);
     if (d.nieblaVieja) niebla = NB.migrar(niebla, typeof d.nieblaVieja === 'number' ? d.nieblaVieja : 1024);
@@ -3378,7 +3380,8 @@ function moverCiudadanos(dt: number) {
     faseVida = fase;
     if (fase === 'fiesta') repartirCiudadanos();
   }
-  HB.actualizar(habitantes, fase, dt, transitable);
+  { const hora = CL.horaDe(Date.now()), cols = estado.eco.colonias; // v0.99.177: los de las colonias siguen el horario de SU colonia
+    HB.actualizar(habitantes, (h) => (h.col !== undefined && cols?.[h.col]?.tn ? VD.faseDe(hora, cols[h.col].tn!.horario) : fase), dt, transitable); }
   // v0.99: los parados buscan trabajo solos y las familias salen a hacer recados (agua, compra, templo, taberna)
   trabajoT += dt;
   if (trabajoT > 0.8 && estado.ciudad) {
@@ -5782,6 +5785,7 @@ function pintarPanel() {
         <p class="nota">Con más necesidades cubiertas cerca, la casa mejora sola poco a poco (hasta Mansión).</p>`;
     }
     if (b.obra <= 0 && b.tipo === 'colonia') cuerpo += panelColonia(b); // v0.78: miniciudad
+    if (b.obra <= 0 && b.tipo === 'oficina_colonial') cuerpo += panelLeyes(); // v0.99.177
     if (b.obra <= 0 && b.tipo === 'herreria') cuerpo += `<div class="dato">Tus tropas y torres pegan <b>+${Math.round((E.bonoAtaque(eco) - 1) * 100)} %</b></div>`;
     if (b.obra <= 0 && b.tipo === 'forja') cuerpo += `<div class="dato">Producción de la ciudad <b>+${Math.round((E.bonoProduccion(eco) - 1) * 100)} %</b></div>`;
     if (b.obra <= 0 && b.tipo === 'torre') cuerpo += `<div class="dato">Alcance <b>${9 + b.nivel} casillas</b> · daño <b>${(8 * (1 + 0.5 * (b.nivel - 1)) * E.bonoAtaque(eco)).toFixed(0)}</b> cada 1,2 s</div>`;
@@ -5865,7 +5869,8 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'remedio': { const t = el.dataset.v as IF.TipoInf, d = IF.INFILTRADOS[t]; if (!d) break; if (!E.pagar(estado.eco, d.remedio.coste)) { avisar(`No tienes recursos para ${d.remedio.nombre}.`, 'mal'); break; } IF.prepararRemedio(estado.noche, t); A.sonar('construir'); avisar(`${d.remedio.icono} ${d.remedio.nombre}: ${IF.DOSIS_REMEDIO} noches de protección contra el ${d.nombre.toLowerCase()}.`, 'bien'); guardar(); firmaPanel = ''; break; }
     case 'arsenal': { forjarArsenal(el.dataset.v ?? ''); firmaPanel = ''; break; } // v0.99.21
     case 'guarnicion': { if (b) moverTropas(b.id, +el.dataset.n!); break; }
-    case 'turno': { const col = b && estado.eco.colonias?.[b.id]; if (col) { turnoCol(col).turno = el.dataset.t as TN.Turno; firmaPanel = ''; } break; } // v0.99.176
+    case 'turno': case 'hora': case 'pincel': { const col = b && estado.eco.colonias?.[b.id]; if (col) { accHorario(turnoCol(col), el.dataset.acc!, el); firmaPanel = ''; } break; } // v0.99.177: horario de la colonia
+    case 'ley': { firmarLey(el.dataset.v as LYN.IdLey); firmaPanel = ''; break; } // v0.99.177
     case 'tren': { if (b) viajarEnTren(b, +el.dataset.x!, +el.dataset.y!, el.dataset.n ?? '?'); break; }
     case 'arbol': { abrirArbol('tec'); break; }
     case 'investigar': { investigarTec(el.dataset.tec as IdTec); break;
@@ -8997,7 +9002,7 @@ function botinPrincesa(clave: string) {
   avisar(`${l.que === 'monstruo' ? '💀' : '🌸'} ${p[l.que].nombre}: consigues ${txt}. Llévaselo a ${p.nombre} al Pabellón de las Princesas.`, 'bien'); firmaPanel = ''; guardar();
 }
 // ---------------- v0.99.173: GRAN CALDERA DEL DRAGÓN (colonias del norte) ----------------
-const multCaldera = (c: RH.ColoniaHielo) => DC.multColonia(DC.calorCaldera(estado.caldera, c.reino, Date.now())) * DC.multPob(estado.caldera, c.reino) * TN.multProd(estado.turnos.hielo[c.reino]); // calor y colonos vivos
+const multCaldera = (c: RH.ColoniaHielo) => DC.multColonia(DC.calorCaldera(estado.caldera, c.reino, Date.now())) * DC.multPob(estado.caldera, c.reino) * TN.multProd(estado.turnos.hielo[c.reino], leyesN()); // calor y colonos vivos
 /** La caldera se levanta a un lado de la colonia (fuera de la empalizada). */
 const posCaldera = (c: RH.ColoniaHielo) => ({ x: c.x + 14, y: c.y + 1 });
 function calderaCercaRey() {
@@ -9011,7 +9016,7 @@ function tickCaldera(dt: number) {
   const antes = new Map(estado.hielo.colonias.map((c) => [c.reino, DC.pobDe(estado.caldera, c.reino).n]));
   const avisos = [...DC.tickFrio(estado.caldera, estado.hielo.colonias.map((c) => c.reino), paso, Date.now()), ...DC.tick(estado.caldera, paso, Date.now(), (n) => { if ((estado.eco.rec.comida ?? 0) < n) return false; estado.eco.rec.comida -= n; return true; }, Math.random)];
   for (const a of avisos) { avisar(a, 'mal'); A.sonar('horda', 0.4); }
-  for (const c of estado.hielo.colonias) { const m = (antes.get(c.reino) ?? 0) - DC.pobDe(estado.caldera, c.reino).n; if (m > 0) TN.registrarMuertes(turnoHielo(c.reino), m); } // v0.99.176: los muertos de frío también enfadan
+  for (const c of estado.hielo.colonias) { const m = (antes.get(c.reino) ?? 0) - DC.pobDe(estado.caldera, c.reino).n; if (m > 0) TN.registrarMuertes(turnoHielo(c.reino), m, leyesN()); } // v0.99.176: los muertos de frío también enfadan
   if (avisos.length) { firmaPanel = ''; if (!$('dlg-caldera').hidden) pintarCaldera(); }
   tickTurnos(paso);
 }
@@ -9020,13 +9025,38 @@ const turnoHielo = (reino: string) => (estado.turnos.hielo[reino] ??= { ...TN.nu
 const turnoCol = (col: COL.Colonia) => (col.tn ??= TN.nuevoTurno());
 const COSTE_ENF = (n: number) => ({ piedra: 400 * n, hierro: 150 * n, oro: 300 * n });
 const MAX_ENF = 3;
-/** Bloque del panel: turno, heridos, ánimo. `attr` = atributo de los botones (data-acc o data-cal). */
+/** v0.99.177: leyes del norte firmadas (valen para todas las colonias; se guardan con la economía). */
+const leyesN = () => (estado.eco.leyesNorte ??= []);
+let pincelCol: VD.Fase = 'trabajo';
+/** Botones del horario de una colonia (attr = data-acc en el panel del edificio, data-cal en la caldera). */
+function accHorario(st: TN.EstadoTurno, acc: string, el: HTMLElement) {
+  if (acc === 'pincel') { pincelCol = el.dataset.f as VD.Fase; return; }
+  if (acc === 'turno') { const t = el.dataset.t as TN.Turno, m = TN.motivoTurno(t, leyesN()); if (m) avisar(m, 'mal'); else TN.ponerTurno(st, t); return; }
+  if (acc === 'hora') { const m = TN.pintar(st, +el.dataset.h!, pincelCol, leyesN()); if (m) avisar(m, 'mal'); }
+}
+/** Bloque del panel: horario propio, heridos, ánimo. `attr` = atributo de los botones (data-acc o data-cal). */
 function htmlTurno(s: TN.EstadoTurno, camas: number, attr: string, notaCamas: string) {
-  const d = TN.TURNOS[s.turno], col = s.descontento >= 70 ? '#ff8a7a' : s.descontento >= 40 ? '#ffd27a' : '#8fe08a';
-  return `<h4>⏱ Turno de trabajo</h4><div class="dato">${TN.IDS_TURNO.map((t) => `<button class="mini${t === s.turno ? ' activo primario' : ''}" ${attr}="turno" data-t="${t}" title="${TN.TURNOS[t].horas} h · producción ×${String(TN.TURNOS[t].prod).replace('.', ',')}">${TN.TURNOS[t].nombre} (${TN.TURNOS[t].horas} h)</button>`).join(' ')}</div>`
-    + `<div class="dato">Producción <b>×${String(d.prod).replace('.', ',')}</b> · accidentes ${s.turno === 'normal' ? 'muy raros' : s.turno === 'largo' ? 'frecuentes' : '¡muy frecuentes!'} · 🩹 heridos: <b>${s.heridos.length}</b> · 🛏 camas: <b>${camas}</b>${camas ? '' : ` <span style="color:#ff8a7a">(${notaCamas})</span>`}</div>`
-    + `<div class="dato">😠 Descontento: <b style="color:${col}">${Math.round(s.descontento)} %</b> · ✝ muertos recientes: <b>${Math.floor(s.muertos)}</b>/${TN.REVUELTA_MUERTOS} · colonos <b>${TN.etiqueta(s)}</b></div>`
-    + `<p class="nota">Los accidentes no se pueden evitar del todo: con cama de hospital el herido se cura y vuelve; sin cama, se muere. Si el descontento llega al 100 % o mueren ${TN.REVUELTA_MUERTOS} en poco tiempo, la colonia se rebela y se hace independiente con todas sus tropas. El turno normal calma a la gente.</p>`;
+  const ef = TN.efecto(s, leyesN()), max = LYN.efectos(leyesN()).maxTrabajo, actual = TN.turnoDe(s), hs = VD.horasDe(s.horario), ahora = Math.floor(CL.horaDe(Date.now()));
+  const col = s.descontento >= 70 ? '#ff8a7a' : s.descontento >= 40 ? '#ffd27a' : '#8fe08a', n = (x: number) => x.toFixed(2).replace('.', ',');
+  return `<h4>⏱ Horario de la colonia</h4><div class="dato">${TN.IDS_TURNO.map((t) => { const no = TN.motivoTurno(t, leyesN()); return `<button class="mini${t === actual ? ' activo primario' : ''}" ${attr}="turno" data-t="${t}" ${no ? `disabled title="${esc(no)}"` : ''}>${TN.TURNOS[t].nombre} (${TN.TURNOS[t].horas} h)</button>`; }).join(' ')}</div>`
+    + `<div class="horario">${hs.map((f, i) => `<button class="hora${i === ahora ? ' ahora' : ''}" ${attr}="hora" data-h="${i}" style="background:${VD.COLOR_FASE[f]}" title="${i} h: ${VD.NOMBRE_FASE[f]}">${i}</button>`).join('')}</div>`
+    + `<div class="dato">Pincel: ${VD.FASES.map((f) => `<button class="mini${f === pincelCol ? ' activo' : ''}" ${attr}="pincel" data-f="${f}" style="border-color:${VD.COLOR_FASE[f]}">${VD.NOMBRE_FASE[f]}</button>`).join(' ')} <small>(máx. ${max} h de trabajo por ley)</small></div>`
+    + `<div class="dato">⚒ Trabajo <b>${ef.trabajo} h</b> → producción <b>×${n(ef.prod)}</b> · accidentes ${ef.acc < 0.004 ? 'muy raros' : ef.acc < 0.012 ? 'frecuentes' : '¡muy frecuentes!'} · 🩹 heridos: <b>${s.heridos.length}</b> · 🛏 camas: <b>${camas * LYN.efectos(leyesN()).camasMult}</b>${camas ? '' : ` <span style="color:#ff8a7a">(${notaCamas})</span>`}</div>`
+    + `<div class="dato">😠 Descontento: <b style="color:${col}">${Math.round(s.descontento)} %</b> (${ef.animo > 0 ? '+' : ''}${ef.animo.toFixed(1).replace('.', ',')} %/min${ef.causas.length ? ': ' + ef.causas.join(', ') : ''}) · ✝ muertos recientes: <b>${Math.floor(s.muertos)}</b>/${TN.REVUELTA_MUERTOS} · colonos <b>${TN.etiqueta(s)}</b></div>`
+    + `<p class="nota">Cada colonia tiene su propio horario (la capital tiene el suyo en Ciudadanía). Más horas de trabajo = más producción, pero más accidentes y más enfado. Los accidentes no se evitan del todo: con cama de hospital el herido se cura; sin cama, se muere. Si el descontento llega al 100 % o mueren ${TN.REVUELTA_MUERTOS} en poco tiempo, la colonia se rebela y se independiza con sus tropas. Las leyes se firman en la Casa de Ultramar.</p>`;
+}
+/** v0.99.177: Libro de Leyes del Norte (en el panel de la Casa de Ultramar). */
+function panelLeyes() {
+  const ly = leyesN(), casa = estado.eco.edificios.some((b) => b.tipo === 'oficina_colonial' && b.obra <= 0);
+  return `<h4>📜 Libro de Leyes de las Colonias</h4><p class="nota">Valen para todas tus colonias (las mineras y las del norte). Una ley firmada no se puede derogar: piénsalo bien.</p>`
+    + LYN.IDS_LEY.map((id) => { const l = LYN.LEYES[id], hecha = ly.includes(id), no = hecha ? null : LYN.motivoFirmar(ly, id, estado.eco.rec.oro ?? 0, casa);
+      return `<div class="dato">${l.icono} <b>${l.nombre}</b>${hecha ? ' <b style="color:#8fe08a">✔ firmada</b>' : ''} · <small>${l.desc}</small>${hecha ? '' : `<br><button class="mini" data-acc="ley" data-v="${id}" ${no ? `disabled title="${esc(no)}"` : ''}>✒ Firmar (${l.oro} oro)</button>${no ? ` <small>${esc(no)}</small>` : ''}`}</div>`; }).join('');
+}
+function firmarLey(id: LYN.IdLey) {
+  const ly = leyesN(), no = LYN.motivoFirmar(ly, id, estado.eco.rec.oro ?? 0, estado.eco.edificios.some((b) => b.tipo === 'oficina_colonial' && b.obra <= 0));
+  if (no) { avisar(no, 'mal'); return; }
+  if (!confirm(`¿Firmar la ley «${LYN.LEYES[id].nombre}»? No se puede derogar.`)) return;
+  estado.eco.rec.oro -= LYN.LEYES[id].oro; ly.push(id); A.sonar('objetivo', 0.6); avisar(`📜 Ley firmada: ${LYN.LEYES[id].nombre}. ${LYN.LEYES[id].desc}`, 'bien'); guardar();
 }
 function camasColonia(id: number) { return estado.eco.edificios.reduce((a, b) => a + (b.colonia === id && b.obra <= 0 && (b.tipo === 'hospital' || b.tipo === 'hospital_general') ? TN.CAMAS[b.tipo] * b.nivel : 0), 0); }
 const camasHielo = (reino: string) => (turnoHielo(reino).enf ?? 0) * TN.CAMAS.enfermeria;
@@ -9034,13 +9064,13 @@ function tickTurnos(dt: number) {
   const eco = estado.eco;
   E.nucleosColonia(eco).forEach((b, i) => {
     const col = eco.colonias?.[b.id]; if (!col) return;
-    const s = turnoCol(col), r = TN.tickTurno(s, col.colonos, camasColonia(b.id), dt);
+    const s = turnoCol(col), r = TN.tickTurno(s, col.colonos, camasColonia(b.id), dt, Math.random, leyesN());
     col.colonos = Math.max(0, col.colonos - r.accidentes + r.curados);
     avisosTurno(`la colonia minera ${i + 1}`, s, r, camasColonia(b.id));
     if (r.revuelta) rebelarColonia(b, i + 1);
   });
   for (const c of [...estado.hielo.colonias]) {
-    const s = turnoHielo(c.reino), p = DC.pobDe(estado.caldera, c.reino as RH.IdHielo), r = TN.tickTurno(s, p.n, camasHielo(c.reino), dt);
+    const s = turnoHielo(c.reino), p = DC.pobDe(estado.caldera, c.reino as RH.IdHielo), r = TN.tickTurno(s, p.n, camasHielo(c.reino), dt, Math.random, leyesN());
     p.n = Math.max(0, Math.min(DC.POB_MAX, p.n - r.accidentes + r.curados));
     avisosTurno(`la colonia del ${RH.DEF_HIELO[c.reino].nombre}`, s, r, camasHielo(c.reino));
     if (r.revuelta) rebelarHielo(c);
@@ -9189,7 +9219,7 @@ $('dlg-caldera').addEventListener('click', (ev) => {
   const e = estado.caldera, id = Number(el.dataset.d), acc = el.dataset.cal, col = colCaldera;
   const no = (m: string | null, ok: string) => { if (m) avisar(m, 'mal'); else { A.sonar('objetivo', 0.5); avisar(ok, 'bien'); } };
   switch (acc) {
-    case 'turno': { if (!col) return; turnoHielo(col.reino).turno = el.dataset.t as TN.Turno; break; } // v0.99.176
+    case 'turno': case 'hora': case 'pincel': { if (!col) return; accHorario(turnoHielo(col.reino), acc!, el); break; } // v0.99.177
     case 'enf': { if (!col) return; const st = turnoHielo(col.reino), n = (st.enf ?? 0) + 1; if (n > MAX_ENF || !E.puedePagar(estado.eco, COSTE_ENF(n))) { avisar('Te falta material para la enfermería.', 'mal'); break; } E.pagar(estado.eco, COSTE_ENF(n)); st.enf = n; no(null, `⛑ Enfermería polar ${n > 1 ? `mejorada a nivel ${n}` : 'levantada'}: ${camasHielo(col.reino)} camas para los heridos.`); break; }
     case 'coger': { const d = DC.dragonDe(e, id); no(DC.coger(e, id), `🐉 Te cargas a ${d?.nombre} a cuestas. Llévalo hasta una colonia del norte y mételo en su Gran Caldera.`); break; }
     case 'dejar': no(DC.dejar(e), '🐉 Dejas el dragón en la jaula del castillo.'); break;
@@ -12860,7 +12890,8 @@ function vidaSocial(dt: number) {
   eco.ajusteAnimo = SO.causas(so, eco).reduce((a, x) => a + x.valor, 0) + PT.animoExtra(estado.peticiones) + PB.animo(estado.pueblo, PB.sinTecho(eco.poblacion, E.vivienda(eco, c)));
   tickPeticiones(paso);
   comprobarCampana();
-  eco.prodMult = SO.factorTrabajo(so) * (so.disturbios > 0 ? 0.5 : 1) * PB.factorTrabajo(estado.pueblo);
+  eco.trabajoCiudad = SO.factorTrabajo(so); // v0.99.177: el horario de la capital solo cuenta en la capital (cada colonia tiene el suyo)
+  eco.prodMult = (so.disturbios > 0 ? 0.5 : 1) * PB.factorTrabajo(estado.pueblo);
   eco.carneMult = SO.factorCarne(so);
   eco.oroMult = SO.suma(so, 'oro') + H.bonoEquipo(estado.reino).oro; // v0.45: el amuleto del mercader sube los impuestos (no crea oro)
   eco.comidaMult = SO.suma(so, 'comida');
@@ -13178,7 +13209,7 @@ function pintarCasillaHora(el: HTMLElement | null) {
   const h = estado.sociedad.horario, i = +b.dataset.hora!;
   if (VD.horasDe(h)[i] === pincelHora) return;
   const prueba = { ...h, horas: [...VD.horasDe(h)] }; prueba.horas[i] = pincelHora;
-  if (VD.horasTrabajo(prueba) < 4) { avisar('Necesitan al menos 4 horas de trabajo al día.', 'mal'); pintandoHoras = false; return; }
+  if (VD.horasTrabajo(prueba) < VD.MIN_TRABAJO) { avisar(`Necesitan al menos ${VD.MIN_TRABAJO} horas de trabajo al día.`, 'mal'); pintandoHoras = false; return; }
   VD.pintarHora(h, i, pincelHora);
   b.style.background = VD.COLOR_FASE[pincelHora];
   firmaCiu = '';
@@ -13386,9 +13417,9 @@ function pintarCiudadania() {
     <div class="dato">📍 Casas bien atendidas: 🚒 <b>${Math.round(EM.atendidas(eco, 'bomberos') * 100)} %</b> · 👮 <b>${Math.round(EM.atendidas(eco, 'comisaria') * 100)} %</b> · 🏥 <b>${Math.round(EM.atendidas(eco, 'hospital') * 100)} %</b></div>
     <div class="dato">⏱ Llegada media a las casas: 🚒 <b>${(t => (isFinite(t) ? Math.round(t) + ' s' : '—'))(EM.tiempoMedio(eco, 'bomberos'))}</b> · 👮 <b>${(t => (isFinite(t) ? Math.round(t) + ' s' : '—'))(EM.tiempoMedio(eco, 'comisaria'))}</b> · 🏥 <b>${(t => (isFinite(t) ? Math.round(t) + ' s' : '—'))(EM.tiempoMedio(eco, 'hospital'))}</b></div>
     <p class="nota">Construye Parque de bomberos, Comisaría y Hospital (menú «Emergencias»): cada uno mejora con la era. Cada servicio tiene un RADIO DE EFICACIA: con toda su fuerza hasta la mitad, cada vez menos hasta el borde y casi nada más allá; las casas lejanas necesitan otro servicio cerca. Las CENTRALES (Central de bomberos, Jefatura de policía, Hospital general) llegan el doble de lejos y tienen muchos más agentes.</p>
-    <h3>Horarios</h3>
+    <h3>Horario de la capital</h3>
     ${rejilla}
-    <div class="dato">⚒ Trabajo <b>${VD.horasTrabajo(h)} h</b> → producción <b>×${SO.factorTrabajo(so).toFixed(2)}</b></div>
+    <div class="dato">⚒ Trabajo <b>${VD.horasTrabajo(h)} h</b> → producción de la capital <b>×${SO.factorTrabajo(so).toFixed(2)}</b> <small>(cada colonia tiene su propio horario: ábrelo en su núcleo o en la Gran Caldera)</small></div>
     <p class="nota">Elige una actividad y toca (o arrastra por) las horas para pintarlas. <b>Dormir</b>: en casa, mejor de un tirón y al menos 7 h. <b>Comida</b>: comen en casa; sin ninguna hora de comida se enfadan. <b>Ocio</b>: fiesta en la plaza, taberna o templo (da oro; al menos 2 h). <b>Trabajo</b>: más horas = más producción, pero más de 14 h los agota.</p>
     <h3>Religiones</h3>${rels || '<p class="nota">Tus vecinos aún no siguen ninguna religión. Trata con otros imperios (regalos, comercio, alianzas) o funda la tuya.</p>'}
     <p class="nota">Sin religión: ${Math.round(SO.sinReligion(so) * 100)} %</p>${fundar}`;

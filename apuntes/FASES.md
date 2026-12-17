@@ -282,3 +282,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.174 ✓ el dragón de caldera se lleva a cuestas: jaula junto al castillo, el Rey lo transporta hasta cada colonia
 - v0.99.175 ✓ Mapas de información tipo Skylines (temperatura, relieve, tráfico, aire, belleza, precio del suelo → impuestos)
 - v0.99.176 ✓ Turnos, accidentes, hospital/enfermería y revueltas con independencia en todas las colonias
+- v0.99.177 ✓ Horario propio por colonia + Libro de Leyes de las Colonias + revisión de horarios (sin duplicados)

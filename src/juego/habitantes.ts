@@ -16,6 +16,8 @@ export type Oficio = 'campo' | 'lena' | 'pico' | 'pesca' | 'forja' | 'tienda' | 
 interface Punto { x: number; y: number }
 export interface Habitante extends AN.Andante {
   id: number; ed: number; oficio: Oficio; ropa: number; casa: Punto; puesto: Punto; fiesta?: Punto;
+  /** v0.99.177: id del núcleo de su colonia (sigue el horario de la colonia, no el de la capital) */
+  col?: number;
   /** v0.99.23: dónde se le ve mientras trabaja: ENCIMA de su puesto (en los surcos, en la torre…); null = dentro del edificio */
   sobre?: Sobre | null;
   /** 'casa' = dentro (no se dibuja), 'anda', 'trabaja', 'fiesta' */
@@ -68,7 +70,7 @@ const dist = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
  * sitio. `fiestas` = puntos de la plaza/taberna/templo (o vacío si no hay).
  */
 export function repartir(e: Economia, ciudad: Ciudad, viejos: Habitante[], tope: number, fiestas: Punto[], nivel?: (x: number, y: number) => number): Habitante[] {
-  const casas = e.edificios.filter((b) => b.tipo === 'casa' && activo(b)).map((b) => ({ x: b.x + 1, y: b.y + 2.3 }));
+  const casas = e.edificios.filter((b) => b.tipo === 'casa' && activo(b)).map((b) => ({ x: b.x + 1, y: b.y + 2.3, col: b.colonia }));
   const castillo = { x: ciudad.x + 0.5, y: ciudad.y + 1.6 };
   const porClave = new Map(viejos.map((h) => [`${h.ed}:${h.id % 1000}`, h]));
   const out: Habitante[] = [];
@@ -79,12 +81,14 @@ export function repartir(e: Economia, ciudad: Ciudad, viejos: Habitante[], tope:
       const puesto = puestoEn(b, i);
       // v0.91: mejor una casa en su mismo nivel del terreno (así no rodean un acantilado cada día); si no hay, la más cercana
       const np = nivel?.(Math.floor(puesto.x), Math.floor(puesto.y)), coste = (c: Punto) => dist(c, puesto) + (nivel && nivel(Math.floor(c.x), Math.floor(c.y)) !== np ? 1000 : 0);
-      const casa = casas.length ? casas.reduce((m, c) => (coste(c) < coste(m) ? c : m), casas[0]) : castillo;
+      const mias = casas.filter((c) => c.col === b.colonia); // v0.99.177: cada uno vive en su colonia (o en la capital)
+      const casa0 = mias.length ? mias.reduce((m, c) => (coste(c) < coste(m) ? c : m), mias[0]) : b.colonia === undefined ? castillo : { x: b.x + 1, y: b.y + 2.3 };
+      const casa = { x: casa0.x, y: casa0.y };
       const viejo = porClave.get(`${b.id}:${i}`);
       const fiesta = fiestas.length ? fiestas[out.length % fiestas.length] : undefined;
       const sobre = sobreEn(b, i);
-      if (viejo) { viejo.puesto = puesto; viejo.casa = casa; viejo.fiesta = fiesta; viejo.oficio = oficioDe(b.tipo); viejo.sobre = sobre; out.push(viejo); continue; }
-      out.push({ id: b.id * 1000 + i, ed: b.id, oficio: oficioDe(b.tipo), ropa: (b.id * 7 + i * 3) % 97, casa, puesto, fiesta, sobre, x: casa.x, y: casa.y, estado: 'casa', vel: 2.4 + ((b.id + i) % 5) * 0.15 });
+      if (viejo) { viejo.col = b.colonia; viejo.puesto = puesto; viejo.casa = casa; viejo.fiesta = fiesta; viejo.oficio = oficioDe(b.tipo); viejo.sobre = sobre; out.push(viejo); continue; }
+      out.push({ col: b.colonia, id: b.id * 1000 + i, ed: b.id, oficio: oficioDe(b.tipo), ropa: (b.id * 7 + i * 3) % 97, casa, puesto, fiesta, sobre, x: casa.x, y: casa.y, estado: 'casa', vel: 2.4 + ((b.id + i) % 5) * 0.15 });
     }
   }
   return out;
@@ -93,9 +97,9 @@ export function repartir(e: Economia, ciudad: Ciudad, viejos: Habitante[], tope:
 export const destinoDe = (h: Habitante, fase: Fase): Punto => (fase === 'trabajo' ? h.puesto : fase === 'fiesta' ? h.fiesta ?? h.casa : h.casa);
 
 /** Mueve a todos según la fase del día. Un vecino al que no hay camino espera en casa (no atraviesa acantilados). */
-export function actualizar(hab: Habitante[], fase: Fase, dt: number, pisable: Pisable) {
+export function actualizar(hab: Habitante[], fase: Fase | ((h: Habitante) => Fase), dt: number, pisable: Pisable) {
   for (const h of hab) {
-    const d = destinoDe(h, fase), k = `${d.x.toFixed(2)},${d.y.toFixed(2)}`;
+    const d = destinoDe(h, typeof fase === 'function' ? fase(h) : fase), k = `${d.x.toFixed(2)},${d.y.toFixed(2)}`;
     if (dist(h, d) < 0.15) {
       h.x = d.x; h.y = d.y; h.ruta = undefined; h.dest = k;
       h.estado = d === h.casa ? 'casa' : d === h.puesto ? 'trabaja' : 'fiesta';
