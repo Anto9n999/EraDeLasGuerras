@@ -280,3 +280,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.172 ✓ kraken mejorado, alas de dragón de verdad, guivernos bípedos, dragón de la luna propio, jinetes de búho y guiverno que se entienden
 - v0.99.173 ✓ Gran Caldera del Dragón en las colonias del norte: dos especies (ascuas Z3, albo Z4), calidad por la cabeza pintada, nidos, jaula, frío que mata colonos
 - v0.99.174 ✓ el dragón de caldera se lleva a cuestas: jaula junto al castillo, el Rey lo transporta hasta cada colonia
+- v0.99.175 ✓ Mapas de información tipo Skylines (temperatura, relieve, tráfico, aire, belleza, precio del suelo → impuestos)

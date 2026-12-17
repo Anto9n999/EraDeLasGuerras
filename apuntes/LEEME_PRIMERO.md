@@ -148,6 +148,7 @@ v0.99.173: GRAN CALDERA DEL DRAGÓN (Frostpunk 1, apuntes/FROSTPUNK.md). juego/d
 
 v0.99.174: el dragón de caldera se lleva FÍSICAMENTE (usuario). EstadoDC.llevando = el dragón que lleva el Rey a cuestas (se dibuja sobre él). Al capturarlo en un nido se lo queda el Rey (si ya lleva uno, va a la jaula). JAULA DE DRAGONES junto al castillo (ciudad +8,+2; E): coger/dejar/liberar. En la colonia: meter solo el que lleva el Rey (caldera vacía); sacar = el Rey se lo lleva. Cada colonia del norte necesita su caldera y su dragón (un dragón no puede estar en dos).
 
+- v0.99.175 ✓ Mapas de información tipo Cities: Skylines (botón 🗺 arriba a la derecha): temperatura, relieve, tráfico, calidad del aire, belleza y precio del suelo, en la ciudad y en TODAS las colonias (incluidas las del norte; la caldera del dragón calienta su zona). Lógica pura en src/juego/mapasInfo.ts (+test). Efecto jugable: las casas en suelo caro pagan hasta +30 % de impuestos (eco.sueloMult, cada 10 s). Siguiente de FROSTPUNK.md: turnos/accidentes/hospital/revueltas en colonias.
 SIGUIENTE: seguir puliendo los modos historia antes de la Z4.
 - **Zonas del mundo (usuario, 15-12-2026):** Z1 = el continente donde se funda el castillo y la capital; Z2 = el Mar del Poniente (solo islas, oeste); Z3 = las Tierras Reinadas (zona final con ciudades enemigas, este). Barcos enemigos por zona en `src/juego/barcosEnemigos.ts`.
 - (15-12) Partida nueva+: QUITADA (v0.99.56). Más adelante se hará otro sistema; no rehacerla sin preguntar.

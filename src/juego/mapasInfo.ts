@@ -1,0 +1,140 @@
+/** v0.99.175: mapas de información de la ciudad y de TODAS las colonias, al estilo de Cities: Skylines.
+ *  Seis capas que se pintan encima del mapa: temperatura, relieve, tráfico, calidad del aire, belleza y
+ *  precio del suelo. Módulo puro: main.ts le pasa el terreno, los edificios y la carga de las calles, y
+ *  aquí se calcula el valor de cada casilla de una ventana (por «sellos»: cada fuente suma en un círculo).
+ *  El precio del suelo sí cuenta en el juego: las casas en suelo caro pagan algo más de impuestos. */
+
+export type Capa = 'temperatura' | 'relieve' | 'trafico' | 'aire' | 'belleza' | 'precio';
+export const CAPAS: Capa[] = ['temperatura', 'relieve', 'trafico', 'aire', 'belleza', 'precio'];
+
+export interface InfoCapa { nombre: string; icono: string; bajo: string; alto: string; /** colores del degradado, de bajo a alto */ cols: [number, number, number][]; desc: string }
+export const INFO: Record<Capa, InfoCapa> = {
+  temperatura: { nombre: 'Temperatura', icono: '🌡', bajo: 'helado', alto: 'caluroso', cols: [[40, 70, 200], [110, 190, 255], [235, 235, 200], [255, 160, 60], [220, 40, 30]], desc: 'El clima de la zona más el calor de forjas, fábricas y la caldera del dragón. En la Z4, bajo cero los colonos se mueren de frío.' },
+  relieve: { nombre: 'Relieve', icono: '⛰', bajo: 'llano', alto: 'alto', cols: [[40, 110, 60], [140, 170, 80], [200, 170, 100], [150, 110, 80], [245, 245, 250]], desc: 'La altura del terreno por terrazas: las rampas unen niveles.' },
+  trafico: { nombre: 'Tráfico', icono: '🚦', bajo: 'vacía', alto: 'atascada', cols: [[60, 200, 90], [230, 220, 60], [240, 130, 40], [220, 30, 30]], desc: 'Las calles más usadas: rojo = atasco. Pon calzadas o líneas de transporte donde se atasque.' },
+  aire: { nombre: 'Calidad del aire', icono: '💨', bajo: 'limpio', alto: 'humo', cols: [[70, 200, 230], [150, 210, 120], [200, 180, 80], [130, 90, 60], [70, 50, 50]], desc: 'El humo de forjas, fábricas y minas. Los bosques y parques lo limpian; el taller pone filtros.' },
+  belleza: { nombre: 'Belleza', icono: '🌸', bajo: 'fea', alto: 'preciosa', cols: [[90, 80, 70], [160, 140, 110], [170, 210, 120], [80, 200, 120], [230, 120, 220]], desc: 'Parques, plazas, fuentes, templos, agua y bosques la suben; el ruido y el humo la bajan.' },
+  precio: { nombre: 'Precio del suelo', icono: '💰', bajo: 'barato', alto: 'caro', cols: [[60, 60, 120], [80, 140, 170], [120, 200, 120], [240, 210, 70], [255, 240, 160]], desc: 'Belleza + aire limpio + calles cerca del castillo − ruido. Las casas en suelo caro pagan hasta un 30 % más de impuestos.' },
+};
+
+/** Grados de cada bioma (índices de mundo.T). */
+const TEMP_BIOMA: Record<number, number> = { 0: 12, 1: 14, 2: 12, 3: 12, 4: 24, 5: 16, 6: 13, 7: 27, 8: 11, 9: 5, 10: -6, 11: 34, 12: 28, 13: -4, 14: 18, 15: 38, 16: -15, 17: 24, 18: 8, 19: 10, 20: 10, 21: 2, 22: 14, 23: 25, 24: 26, 25: 30, 26: 30, 27: 15, 28: 6, 29: 22, 30: 18, 31: 15, 32: 10, 33: -22 };
+/** Grados extra en el norte helado (y < 0): cuanto más al norte, más frío. */
+export const tempNorte = (y: number) => (y >= 0 ? 0 : -18 - Math.min(20, -y / 400));
+export const tempBioma = (tipo: number, y: number) => (TEMP_BIOMA[tipo] ?? 12) + tempNorte(y);
+
+/** Calor que da cada edificio (grados en su centro, radio 5). */
+export const CALOR: Record<string, number> = { forja: 10, fundicion: 12, aceria: 12, fabrica: 8, latoneria: 8, herreria: 6, horno: 6, panaderia: 4, banos: 5, estacion: 4, taberna: 2, castillo: 4 };
+/** Humo (aire sucio) de cada edificio, radio 8. */
+export const HUMO_MAPA: Record<string, number> = { forja: 4, fabrica: 6, latoneria: 5, aceria: 5, fundicion: 5, mina_carbon: 4, canon: 1, hangar: 3, estacion: 3, herreria: 2 };
+/** Belleza que da cada edificio, radio 6. */
+export const BELLO: Record<string, number> = { parque: 8, plaza: 6, fuente: 5, templo: 7, banos: 5, teatro: 5, jardin: 7, estatua: 6, monumento: 8, lavadero: 1, palacio: 6, castillo: 4, taberna: 2 };
+/** Ruido (de ambiente.ts) que quita belleza, radio 7. */
+export const RUIDO_MAPA: Record<string, number> = { fabrica: 3, forja: 3, fundicion: 3, aceria: 3, herreria: 2, taller: 2, latoneria: 2, aserradero: 2, cantera: 2, mina_carbon: 2, mina_cobre: 2, taberna: 2, hipodromo: 3, estacion: 3, puerto: 2, astillero: 2, arsenal: 2, campo_tiro: 2, tesla: 2 };
+
+export interface Fuente { tipo: string; x: number; y: number; nivel: number }
+export interface Entrada {
+  x0: number; y0: number; w: number; h: number;
+  tipoEn: (x: number, y: number) => number;
+  nivelEn: (x: number, y: number) => number;
+  edificios: readonly Fuente[];
+  /** casilla de calle (clave x,y → «x,y») → personas que pasan */
+  carga?: (x: number, y: number) => number;
+  /** capacidad de una calle (para el color del tráfico) */
+  capacidad?: number;
+  /** calderas de dragón: centro y grados extra */
+  calderas?: { x: number; y: number; grados: number }[];
+  /** castillo (centro) para la accesibilidad del precio */
+  castillo?: { x: number; y: number } | null;
+  /** filtros del taller (0..1 que se quita al humo) */
+  filtro?: number;
+}
+
+/** Suma `v·(1 − d/r)` en el círculo de radio r alrededor de (cx, cy). */
+function sello(a: Float32Array, e: Entrada, cx: number, cy: number, r: number, v: number) {
+  const xa = Math.max(0, Math.floor(cx - r - e.x0)), xb = Math.min(e.w - 1, Math.ceil(cx + r - e.x0));
+  const ya = Math.max(0, Math.floor(cy - r - e.y0)), yb = Math.min(e.h - 1, Math.ceil(cy + r - e.y0));
+  for (let j = ya; j <= yb; j++) for (let i = xa; i <= xb; i++) {
+    const d = Math.hypot(e.x0 + i + 0.5 - cx, e.y0 + j + 0.5 - cy);
+    if (d < r) a[j * e.w + i] += v * (1 - d / r);
+  }
+}
+const esAgua = (t: number) => t <= 3 || t === 17 || t === 32 || t === 33;
+const esArbol = (t: number) => t === 6 || t === 7 || t === 21 || t === 23 || t === 27;
+
+/** Valores crudos de una capa en la ventana (fila a fila). NaN = casilla sin dato (p. ej. sin calle en tráfico). */
+export function calcular(capa: Capa, e: Entrada): Float32Array {
+  const n = e.w * e.h, a = new Float32Array(n);
+  const cen = (b: Fuente) => [b.x + 1, b.y + 1] as const;
+  if (capa === 'relieve') { for (let j = 0; j < e.h; j++) for (let i = 0; i < e.w; i++) a[j * e.w + i] = e.nivelEn(e.x0 + i, e.y0 + j); return a; }
+  if (capa === 'trafico') {
+    for (let j = 0; j < e.h; j++) for (let i = 0; i < e.w; i++) { const c = e.carga?.(e.x0 + i, e.y0 + j) ?? -1; a[j * e.w + i] = c < 0 ? NaN : c; }
+    return a;
+  }
+  if (capa === 'temperatura') {
+    for (let j = 0; j < e.h; j++) for (let i = 0; i < e.w; i++) a[j * e.w + i] = tempBioma(e.tipoEn(e.x0 + i, e.y0 + j), e.y0 + j);
+    for (const b of e.edificios) { const g = CALOR[b.tipo]; if (g) { const [x, y] = cen(b); sello(a, e, x, y, 5, g * (0.6 + 0.4 * b.nivel)); } }
+    for (const c of e.calderas ?? []) sello(a, e, c.x, c.y, 14, c.grados);
+    return a;
+  }
+  const aire = () => {
+    const h = new Float32Array(n), f = 1 - Math.min(0.9, e.filtro ?? 0);
+    for (const b of e.edificios) { const v = HUMO_MAPA[b.tipo]; if (v) { const [x, y] = cen(b); sello(h, e, x, y, 8, v * b.nivel * f); } }
+    for (const b of e.edificios) if (b.tipo === 'parque' || b.tipo === 'jardin') { const [x, y] = cen(b); sello(h, e, x, y, 5, -3); }
+    for (let k = 0; k < n; k++) { if (esArbol(e.tipoEn(e.x0 + (k % e.w), e.y0 + Math.floor(k / e.w)))) h[k] -= 1; h[k] = Math.max(0, h[k]); }
+    return h;
+  };
+  const belleza = (humo: Float32Array) => {
+    const b2 = new Float32Array(n);
+    for (const b of e.edificios) { const [x, y] = cen(b); const v = BELLO[b.tipo]; if (v) sello(b2, e, x, y, 6, v * (0.7 + 0.3 * b.nivel)); const r = RUIDO_MAPA[b.tipo]; if (r) sello(b2, e, x, y, 7, -r * 1.5); }
+    for (let j = 0; j < e.h; j += 1) for (let i = 0; i < e.w; i++) {
+      const t = e.tipoEn(e.x0 + i, e.y0 + j); if (esAgua(t)) sello(b2, e, e.x0 + i + 0.5, e.y0 + j + 0.5, 3, 0.35); else if (esArbol(t)) b2[j * e.w + i] += 1.5;
+    }
+    for (let k = 0; k < n; k++) b2[k] -= humo[k] * 0.6;
+    return b2;
+  };
+  if (capa === 'aire') return aire();
+  const humo = aire(), bel = belleza(humo);
+  if (capa === 'belleza') return bel;
+  // precio: belleza + aire limpio + cerca del castillo y de una calle
+  const c = e.castillo;
+  for (let j = 0; j < e.h; j++) for (let i = 0; i < e.w; i++) {
+    const k = j * e.w + i, x = e.x0 + i, y = e.y0 + j;
+    const dc = c ? Math.hypot(x - c.x, y - c.y) : 60;
+    let calle = 0; if (e.carga) for (let dy = -2; dy <= 2 && !calle; dy++) for (let dx = -2; dx <= 2; dx++) if (e.carga(x + dx, y + dy) >= 0) { calle = 1; break; }
+    a[k] = 10 + bel[k] * 1.2 - humo[k] * 1.5 + Math.max(0, 12 - dc * 0.25) + calle * 4 - (esAgua(e.tipoEn(x, y)) ? 40 : 0);
+  }
+  return a;
+}
+
+/** Rango fijo de cada capa para el color (así el mismo valor tiene siempre el mismo color). */
+export function rango(capa: Capa, capacidad = 12): [number, number] {
+  switch (capa) {
+    case 'temperatura': return [-30, 40];
+    case 'relieve': return [0, 14];
+    case 'trafico': return [0, capacidad * 1.2];
+    case 'aire': return [0, 30];
+    case 'belleza': return [-10, 25];
+    case 'precio': return [0, 45];
+  }
+}
+/** Color de un valor (degradado entre los colores de la capa). */
+export function color(capa: Capa, v: number, capacidad?: number): [number, number, number] {
+  const [lo, hi] = rango(capa, capacidad), cols = INFO[capa].cols;
+  const t = Math.max(0, Math.min(1, (v - lo) / (hi - lo))) * (cols.length - 1), i = Math.min(cols.length - 2, Math.floor(t)), f = t - i;
+  return [0, 1, 2].map((q) => Math.round(cols[i][q] + (cols[i + 1][q] - cols[i][q]) * f)) as [number, number, number];
+}
+/** Texto del valor para la ventanita del ratón. */
+export function texto(capa: Capa, v: number): string {
+  if (Number.isNaN(v)) return capa === 'trafico' ? 'sin calle' : '—';
+  switch (capa) {
+    case 'temperatura': return `${Math.round(v)} °C`;
+    case 'relieve': return `nivel ${Math.round(v)}`;
+    case 'trafico': return `${Math.round(v)} personas`;
+    case 'aire': return v < 2 ? 'limpio' : v < 8 ? 'algo de humo' : v < 18 ? 'humo' : 'irrespirable';
+    case 'belleza': return v < 0 ? 'fea' : v < 6 ? 'normal' : v < 14 ? 'bonita' : 'preciosa';
+    case 'precio': return `${Math.round(v * 2)} oro/casilla`;
+  }
+}
+/** Multiplicador de impuestos de una casa según el precio del suelo (1 a 1,3). */
+export const multImpuesto = (precio: number) => 1 + Math.max(0, Math.min(0.3, (precio - 15) / 100));

@@ -79,6 +79,7 @@ import * as VH from './render/vehiculos';
 import * as FC from './juego/ferrocarril';
 import * as HC from './juego/hitosCiudad';
 import * as DI from './juego/distritos';
+import * as MPI from './juego/mapasInfo';
 import * as CF from './juego/confort';
 import * as COL from './juego/colonias';
 import * as EX from './juego/expediciones';
@@ -1944,6 +1945,65 @@ function pintarDistrito(x: number, y: number) {
   return DI.pintar(estado.eco, distritoSel, x, y);
 }
 /** v0.77: los distritos: casillas teñidas con su color (con la herramienta abierta) y su nombre en el centro. */
+// ---- v0.99.175: mapas de información (tipo Cities: Skylines) en la ciudad y en todas las colonias ----
+let capaInfo: MPI.Capa | null = null, sueloT = 3;
+let cacheInfo: { capa: MPI.Capa; x0: number; y0: number; w: number; h: number; vals: Float32Array; lienzo: HTMLCanvasElement; t: number } | null = null;
+/** Entrada de mapasInfo para una ventana de casillas. */
+function entradaInfo(x0: number, y0: number, w: number, h: number): MPI.Entrada {
+  const carga = analisisVial.carga, hay = new Set(estado.eco.caminos ?? []), ahora = Date.now();
+  return {
+    x0, y0, w, h, tipoEn: M.tipoEn, nivelEn: M.nivelEn,
+    edificios: estado.eco.edificios.filter((b) => b.obra <= 0),
+    carga: (x, y) => { const k = K.clave(x, y); return hay.has(k) ? carga.get(k) ?? 0 : -1; },
+    capacidad: K.capacidadCamino(E.eraDe(estado.eco)),
+    calderas: estado.hielo.colonias.map((c) => ({ ...posCaldera(c), grados: DC.calorCaldera(estado.caldera, c.reino, ahora) > 0 ? 18 + 12 * DC.calorCaldera(estado.caldera, c.reino, ahora) : 0 })).filter((c) => c.grados > 0),
+    castillo: estado.ciudad ? { x: estado.ciudad.x, y: estado.ciudad.y } : null,
+    filtro: Math.min(0.9, 0.1 * estado.eco.edificios.filter((b) => b.tipo === 'taller' && b.obra <= 0).reduce((a, b) => a + b.nivel, 0)),
+  };
+}
+/** Cada 10 s: precio del suelo medio de las casas → impuestos extra (hasta +30 %). */
+function actualizarSuelo() {
+  const c = estado.ciudad, casas = estado.eco.edificios.filter((b) => b.obra <= 0 && (b.tipo === 'casa' || b.tipo.startsWith('casa')));
+  if (!c || !casas.length) { estado.eco.sueloMult = 1; return; }
+  const r = Math.ceil(c.radio) + 4, x0 = Math.floor(c.x - r), y0 = Math.floor(c.y - r), w = 2 * r, h = 2 * r;
+  const v = MPI.calcular('precio', entradaInfo(x0, y0, w, h));
+  let suma = 0, n = 0;
+  for (const b of casas) { const i = b.x + 1 - x0, j = b.y + 1 - y0; if (i >= 0 && j >= 0 && i < w && j < h) { suma += MPI.multImpuesto(v[j * w + i]); n++; } }
+  estado.eco.sueloMult = n ? suma / n : 1;
+}
+function ponerCapaInfo(cp: MPI.Capa | null) { capaInfo = cp; cacheInfo = null; pintarLeyendaInfo(); }
+function pintarLeyendaInfo() {
+  const el = $('capas-info');
+  el.hidden = !capaInfo; $('b-capas').classList.toggle('activo', !!capaInfo);
+  if (!capaInfo) return;
+  const inf = MPI.INFO[capaInfo], grad = inf.cols.map((c) => `rgb(${c.join(',')})`).join(',');
+  const extra = capaInfo === 'precio' ? `<br><small>Impuestos de tus casas por el suelo: <b>+${Math.round(((estado.eco.sueloMult ?? 1) - 1) * 100)} %</b></small>` : '';
+  el.innerHTML = `<div>${MPI.CAPAS.map((k) => `<button class="bt mini${k === capaInfo ? ' activo' : ''}" data-capa="${k}" title="${esc(MPI.INFO[k].nombre)}">${MPI.INFO[k].icono}</button>`).join('')}<button class="bt mini" data-capa="">✕</button></div>`
+    + `<b>${inf.icono} ${inf.nombre}</b><div style="height:9px;margin:3px 0;background:linear-gradient(90deg,${grad});border:1px solid #0008"></div><div style="display:flex;justify-content:space-between;font-size:11px"><span>${inf.bajo}</span><span>${inf.alto}</span></div><small>${inf.desc}</small>${extra}<div id="capas-raton" style="font-size:12px;margin-top:3px"></div>`;
+}
+/** Pinta la capa elegida encima del mapa (una imagen de 1 píxel por casilla, ampliada). */
+function dibujarCapaInfo() {
+  if (!capaInfo) return;
+  const s = cam.s, x0 = Math.floor(cam.x - cam.W / 2 / s) - 1, y0 = Math.floor(cam.y - cam.H / 2 / s) - 1;
+  const w = Math.min(260, Math.ceil(cam.W / s) + 3), h = Math.min(200, Math.ceil(cam.H / s) + 3);
+  const ahora = performance.now();
+  if (!cacheInfo || cacheInfo.capa !== capaInfo || ahora - cacheInfo.t > 1500 || Math.abs(cacheInfo.x0 - x0) > 3 || Math.abs(cacheInfo.y0 - y0) > 3 || cacheInfo.w !== w || cacheInfo.h !== h) {
+    const ent = entradaInfo(x0, y0, w, h), vals = MPI.calcular(capaInfo, ent);
+    const lz = cacheInfo?.lienzo ?? document.createElement('canvas'); lz.width = w; lz.height = h;
+    const g = lz.getContext('2d')!, img = g.createImageData(w, h);
+    for (let k = 0; k < w * h; k++) {
+      const v = vals[k]; if (Number.isNaN(v)) continue;
+      const [r, gg, b] = MPI.color(capaInfo, v, ent.capacidad); img.data[k * 4] = r; img.data[k * 4 + 1] = gg; img.data[k * 4 + 2] = b; img.data[k * 4 + 3] = capaInfo === 'trafico' ? 230 : 150;
+    }
+    g.putImageData(img, 0, 0);
+    cacheInfo = { capa: capaInfo, x0, y0, w, h, vals, lienzo: lz, t: ahora };
+  }
+  const [px, py] = aPantalla(cam, cacheInfo.x0, cacheInfo.y0);
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(cacheInfo.lienzo, px, py, cacheInfo.w * s, cacheInfo.h * s); ctx.restore();
+  const tr = $('capas-raton');
+  if (tr && raton) { const i = Math.floor(raton.x) - cacheInfo.x0, j = Math.floor(raton.y) - cacheInfo.y0; tr.textContent = i >= 0 && j >= 0 && i < cacheInfo.w && j < cacheInfo.h ? `Bajo el ratón: ${MPI.texto(capaInfo, cacheInfo.vals[j * cacheInfo.w + i])}` : ''; }
+}
+
 function dibujarDistritos(nombres = false) {
   const ds = estado.eco.distritos;
   if (!ds?.length || cam.s < 3) return;
@@ -4918,6 +4978,8 @@ $('b-ayuda').onclick = () => abrirAyuda();
 const ctxLibro = { descubierto: () => estado.descubierto, sonar: (n: string) => A.sonar(n as never) };
 iniciarLibro(ctxLibro);
 $('b-libro').onclick = () => abrirLibro(ctxLibro);
+$('b-capas').onclick = () => ponerCapaInfo(capaInfo ? null : 'temperatura'); // v0.99.175
+$('capas-info').onclick = (ev) => { const b = (ev.target as HTMLElement).closest('[data-capa]') as HTMLElement | null; if (b) ponerCapaInfo((b.dataset.capa || null) as MPI.Capa | null); };
 $('b-cerrar-ayuda').onclick = () => cerrarAyuda();
 $('b-zoom-mas').onclick = () => { zoomObjetivo = Math.min(S_MAX, zoomObjetivo * 1.6); };
 $('b-zoom-menos').onclick = () => { zoomObjetivo = Math.max(S_MIN, zoomObjetivo / 1.6); };
@@ -6590,6 +6652,7 @@ function dibujar() {
   objs.sort((a, b) => a.y - b.y);
   for (const o of objs) o.f();
   dibujarConvoyes(true); // v0.79: los dirigibles de carga vuelan por encima de todo
+  dibujarCapaInfo(); // v0.99.175: mapas de información, encima de todo
   dibujarDistritos(true); // v0.77: los nombres de los barrios, por encima de los edificios
   pintarNiebla(ctx, cam.x - cam.W / 2 / cam.s, cam.y - cam.H / 2 / cam.s, cam.W / cam.s, cam.H / cam.s, cam.W, cam.H, 0.86);
   dibujarVentisca(); // v0.99.151
@@ -7518,6 +7581,7 @@ function tickNorte(dt: number) {
   }
   // las colonias del norte producen sus materiales
   tickCaldera(dt); // v0.99.173
+  if ((sueloT -= dt) <= 0) { sueloT = 10; actualizarSuelo(); } // v0.99.175
   if ((coloniasT -= dt) <= 0) { coloniasT = 2; for (const c of estado.hielo.colonias) RH.producirColonia(c, ahora, multColTot(estado.z4.trenPolar) * multCaldera(c)); }
   // la nieve vuelve a tapar las sendas viejas; las trompapalas abren otras
   if ((sendasT -= dt) <= 0) {
