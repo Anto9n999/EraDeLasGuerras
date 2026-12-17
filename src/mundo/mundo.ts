@@ -866,6 +866,15 @@ export const ALCANCE_MESETA = 3, VISTA_MESETA = 1.5;
 const despejados = new Set<number>();
 /** Casillas despejadas que hay que volver a dibujar (main.ts las vacía). */
 export const porRedibujar: [number, number][] = [];
+/** v0.99.124: recintos de las ciudades de los reinos NPC: dentro de sus murallas no se dibujan árboles ni matas (sólo decorado). */
+const urbanos: [number, number, number, number][] = [];
+export const esUrbano = (x: number, y: number) => urbanos.length > 0 && urbanos.some((r) => x >= r[0] && x < r[2] && y >= r[1] && y < r[3]);
+export function marcarUrbano(x0: number, y0: number, x1: number, y1: number) {
+  x0 = Math.floor(x0); y0 = Math.floor(y0); x1 = Math.ceil(x1); y1 = Math.ceil(y1);
+  if (urbanos.some((r) => r[0] === x0 && r[1] === y0)) return;
+  urbanos.push([x0, y0, x1, y1]);
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) porRedibujar.push([x, y]);
+}
 export const estaDespejado = (x: number, y: number) => despejados.size > 0 && despejados.has(claveCasilla(Math.floor(x), Math.floor(y)));
 export function despejar(x: number, y: number) {
   x = Math.floor(x); y = Math.floor(y);

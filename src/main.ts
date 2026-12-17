@@ -119,6 +119,8 @@ import * as MAT from './juego/matrimonios';
 import * as HIS from './juego/historias';
 import * as CRT from './juego/cortejo';
 import * as EJS from './juego/ejercitos';
+import * as CN from './juego/ciudadesNpc';
+import * as RCN from './render/ciudadesNpc';
 import * as FE50 from './juego/fe50';
 import * as COA from './juego/coaccion';
 import * as ESP from './juego/esperanza';
@@ -6280,9 +6282,9 @@ function dibujar() {
   }
   if (cam.s >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); objs.push({ y: p.ruta[i][1], f: () => dibujarCiudadano(p) }); } }
   for (const u of estado.mil.unidades) objs.push({ y: u.y, f: () => dibujarUnidad(u) });
-  for (const { d, p } of poblacionesVisibles()) objs.push({ y: p.y + 1.5, f: () => dibujarImperio(d, p) });
+  for (const { d, p } of poblacionesVisibles()) { objs.push({ y: p.y + 1.5 + (cam.s >= 5 ? CN.RADIO[p.capital ? 'capital' : 'aldea'] : 0), f: () => dibujarImperio(d, p) }); if (cam.s >= 5) piezasCiudad(objs, d.id, p.x, p.y, p.capital ? 'capital' : 'aldea'); }
   for (const k of campamentosVisibles()) objs.push({ y: k.y + 1, f: () => dibujarCampamento(k) });
-  for (const q of reinosVisibles()) objs.push({ y: q.y + 1.5, f: () => dibujarCiudadReino(q) });
+  for (const q of reinosVisibles()) { objs.push({ y: q.y + 1.5 + (cam.s >= 5 ? CN.RADIO[q.rango] : 0), f: () => dibujarCiudadReino(q) }); if (cam.s >= 5) piezasCiudad(objs, 'reino:' + q.reino, q.x, q.y, q.rango, RN.arrasada(estado.reinos, q.clave, Date.now())); }
   for (const g of gruposIslaVisibles()) objs.push({ y: g.g.y + 1.5, f: () => dibujarGrupoIsla(g.g, g.tipo) });
   for (const p of pasosVisibles()) objs.push({ y: p.y + 1, f: () => dibujarPaso(p) });
   for (const m of maravillasVisibles()) objs.push({ y: m.y + 3, f: () => dibujarMaravilla(m) });
@@ -8365,22 +8367,35 @@ function reinosVisibles() {
   if (w > 6000) return [];
   return RN.ciudadesEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h).filter((q) => visto(q.x, q.y));
 }
+/** v0.99.124: las ciudades de los reinos NPC, pieza a pieza (castillo, muralla, casas, plaza, taberna, mercado, emblema y puerto). */
+const trazadosNpc = new Map<string, CN.Pieza[]>();
+function trazadoNpc(x: number, y: number, rango: CN.Rango): CN.Pieza[] {
+  const k = `${Math.floor(x)},${Math.floor(y)},${rango}`, ya = trazadosNpc.get(k); if (ya) return ya;
+  let costa: { dx: number; dy: number } | null = null;
+  const R = CN.RADIO[rango];
+  if (R) for (let d = R + 1; d <= R + 7 && !costa; d++) for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a); if (MAR.navegable(M.tipoEn(x + dx * d, y + dy * d))) { costa = { dx, dy }; break; } }
+  const t = CN.trazado(rango, CN.semillaDe(x, y), costa); trazadosNpc.set(k, t);
+  const r = R || 3; M.marcarUrbano(x - r - 1, y - r - 1, x + r + 1, y + r + 2); // sin árboles dentro
+  return t;
+}
+function piezasCiudad(objs: { y: number; f: () => void }[], f: string, x: number, y: number, rango: CN.Rango, saqueada = false) {
+  for (const pz of trazadoNpc(x, y, rango)) {
+    const wx = x + pz.x, wy = y + pz.y + 1;
+    if (Math.abs(wx - cam.x) > cam.W / 2 / cam.s + 6 || Math.abs(wy - cam.y) > cam.H / 2 / cam.s + 8) continue;
+    objs.push({ y: pz.t === 'plaza' || pz.t === 'puerto' ? wy - 30 : wy, f: () => {
+      const spr = RCN.spritePieza(f, pz.t, pz.v), k = cam.s / TS, [px, py] = aPantalla(cam, wx, wy);
+      if (saqueada) ctx.globalAlpha = 0.55;
+      ctx.drawImage(spr, Math.round(px - (spr.width * k) / 2), Math.round(py - spr.height * k), Math.round(spr.width * k), Math.round(spr.height * k));
+      ctx.globalAlpha = 1;
+    } });
+  }
+}
 function dibujarCiudadReino(q: RN.CiudadReino) {
   const s = cam.s, [cx, cy] = aPantalla(cam, q.x, q.y), d = RN.DEF_REINO[q.reino];
   const saqueada = RN.arrasada(estado.reinos, q.clave, Date.now());
   if (s >= 5) {
-    const k = s / TS, base = cy + 1.5 * s;
-    const casas = q.rango === 'capital' ? 6 : q.rango === 'ciudad' ? 4 : 2, rad = q.rango === 'capital' ? 52 : q.rango === 'ciudad' ? 38 : 22;
-    for (let i = 0; i < casas; i++) { // casas de vapor alrededor
-      const a = (i / casas) * Math.PI * 2 + 0.4, hx = cx + Math.cos(a) * rad * k, hy = base + Math.sin(a) * rad * 0.45 * k;
-      ctx.drawImage(casaEra[4], Math.round(hx - 11 * k), Math.round(hy - 24 * k), Math.round(22 * k), Math.round(24 * k));
-    }
-    if (q.rango !== 'puesto') {
-      const spr = spriteCastillo[q.rango === 'capital' ? 4 : 2], w = q.rango === 'capital' ? 56 : 40, hh = q.rango === 'capital' ? 64 : 46;
-      ctx.drawImage(spr, Math.round(cx - (w / 2) * k), Math.round(base - hh * k), Math.round(w * k), Math.round(hh * k));
-    } else { ctx.fillStyle = '#2a1c14'; ctx.fillRect(Math.round(cx - 5 * k), Math.round(base - 30 * k), Math.round(10 * k), Math.round(30 * k)); ctx.fillStyle = '#6a625c'; ctx.fillRect(Math.round(cx - 4 * k), Math.round(base - 29 * k), Math.round(8 * k), Math.round(28 * k)); }
-    const top = base - (q.rango === 'capital' ? 64 : q.rango === 'ciudad' ? 46 : 30) * k;
-    ctx.fillStyle = saqueada ? '#555' : d.color; ctx.fillRect(Math.round(cx), Math.round(top - 12 * k), Math.max(2, 2 * k), Math.round(12 * k)); ctx.fillRect(Math.round(cx + 2 * k), Math.round(top - 12 * k), Math.round(9 * k), Math.round(6 * k));
+    const k = s / TS, R = CN.RADIO[q.rango], [, by] = aPantalla(cam, q.x, q.y + R + 1.5), base = by; // v0.99.124: la ciudad se dibuja pieza a pieza (piezasCiudad); aquí sólo humo y rótulos
+    const top = cy - (q.rango === 'capital' ? 5 : 3) * s;
     if (!saqueada) {
       humo(cx - 10 * k, top + 6 * k, k, 9, q.reino === 'eter' ? '#bfa8ff' : q.reino === 'brea' ? '#3a3a30' : '#8a8a8a');
       if (q.reino === 'eter') { const t = performance.now() / 400; ctx.fillStyle = `rgba(191,168,255,${0.35 + 0.25 * Math.sin(t)})`; ctx.beginPath(); ctx.arc(cx, top - 16 * k, 4 * k, 0, Math.PI * 2); ctx.fill(); }
@@ -8405,18 +8420,13 @@ function dibujarImperio(d: IM.ImperioDef, p: IM.Poblado) {
   const r = estado.imperios[d.id], act = IM.actitud(d, r);
   const col = act === 'hostil' ? '#ff6a4a' : act === 'amistoso' ? '#8affb0' : '#ffe08a';
   if (s >= 5) {
-    const k = (s / TS) * (p.capital ? 1.25 : 0.8);
-    const spr = p.capital ? spriteCastillo[4] : casaEra[Math.min(4, Math.max(0, E.eraDe(estado.eco) - 1))];
-    const w = p.capital ? 48 : 22, h = p.capital ? 56 : 24;
-    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(cx, cy + 1.5 * s, w * 0.5 * k, 3 * k, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.drawImage(spr, Math.round(cx - (w / 2) * k), Math.round(cy + 1.5 * s - h * k), Math.round(w * k), Math.round(h * k));
-    // estandarte del imperio
-    ctx.fillStyle = d.color; ctx.fillRect(Math.round(cx + (w / 2 - 2) * k), Math.round(cy + 1.5 * s - (h + 8) * k), Math.max(2, 2 * k), Math.round(10 * k));
-    ctx.fillRect(Math.round(cx + (w / 2) * k), Math.round(cy + 1.5 * s - (h + 8) * k), Math.round(7 * k), Math.round(5 * k));
-    if (p.capital) humo(cx - 8 * k, cy + 1.5 * s - (h - 2) * k, k, 11, '#8a8a8a');
-    rotulo(p.nombre, cx, cy + 1.5 * s + 6 * dpr, p.capital ? 15 : 12, d.color === '#6a625c' ? '#d8d0c8' : d.color);
-    if (p.capital) rotulo(`${d.nombre} · ${EMOJI_ACTITUD[act]}`, cx, cy + 1.5 * s + 22 * dpr, 12, col);
-    if (estado.influencia[IM.claveP(d, IM.poblados(d).indexOf(p))]) rotulo('⚑ En tu influencia', cx, cy + 1.5 * s + (p.capital ? 38 : 22) * dpr, 12, '#8affb0');
+    // v0.99.124: la ciudad se dibuja pieza a pieza (piezasCiudad); aquí sólo humo y rótulos, bajo la muralla
+    const k = s / TS, [, by] = aPantalla(cam, p.x, p.y + CN.RADIO[p.capital ? 'capital' : 'aldea'] + 0.5);
+    if (p.capital) humo(cx - 8 * k, cy - 4 * s, k, 11, '#8a8a8a');
+    const yb = by - 1.5 * s;
+    rotulo(p.nombre, cx, yb + 1.5 * s + 6 * dpr, p.capital ? 15 : 12, d.color === '#6a625c' ? '#d8d0c8' : d.color);
+    if (p.capital) rotulo(`${d.nombre} · ${EMOJI_ACTITUD[act]}`, cx, yb + 1.5 * s + 22 * dpr, 12, col);
+    if (estado.influencia[IM.claveP(d, IM.poblados(d).indexOf(p))]) rotulo('⚑ En tu influencia', cx, yb + 1.5 * s + (p.capital ? 38 : 22) * dpr, 12, '#8affb0');
   } else {
     const t = (p.capital ? 7 : 4) * dpr;
     ctx.fillStyle = '#10141a'; ctx.fillRect(cx - t - dpr, cy - t - dpr, t * 2 + 2 * dpr, t * 2 + 2 * dpr);

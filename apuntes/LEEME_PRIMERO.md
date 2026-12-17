@@ -24,7 +24,7 @@ El historial completo de versiones está en `git log` y en `apuntes/FASES.md`: a
 ## Decisiones ya tomadas (no volver a preguntar)
 - (17-12-2026) Quitado el botón genérico «💍 Boda real» de Imperios: las esposas sólo salen de los modos historia (las bodas de partidas antiguas se siguen viendo y dando su efecto).
 - (17-12-2026) Esposas alternativas «de la corte» (cortejo.ts, v0.99.122): hija del pueblo, de mercader, dama noble, hija de veterano, sabia y dama de la corte de otro jugador. Bonos pequeños: las de los modos historia siempre mejores (hay test). Una sola Reina entre todas.
-- (17-12-2026) Reinos NPC con identidad propia (en curso: v0.99.123 ejércitos · siguiente: ciudades con edificios propios · después: interiores de castillo con escenas guionizadas).
+- (17-12-2026) Reinos NPC con identidad propia (en curso: v0.99.123 ejércitos · v0.99.124 ciudades con edificios propios · siguiente: interiores de castillo con escenas guionizadas).
 - **Zonas del mundo (usuario, 15-12-2026):** Z1 = el continente donde se funda el castillo y la capital; Z2 = el Mar del Poniente (solo islas, oeste); Z3 = las Tierras Reinadas (zona final con ciudades enemigas, este). Barcos enemigos por zona en `src/juego/barcosEnemigos.ts`.
 - (15-12) Partida nueva+: QUITADA (v0.99.56). Más adelante se hará otro sistema; no rehacerla sin preguntar.
 - (15-12) Las rampas las ven y usan todos los jugadores (tabla era_rampas por semilla).
