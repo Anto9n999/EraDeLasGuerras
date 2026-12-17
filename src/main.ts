@@ -8282,7 +8282,8 @@ function aplicarPasoHistoria(r: HIS.Paso, coste?: HIS.Rec) {
   for (const [k, v] of Object.entries(r.premio)) rec[k] = (rec[k] ?? 0) + (v ?? 0);
   const id = estado.emerg.his.activa ?? r.final?.id;
   if (r.rel && id) { const q = estado.imperios[HIS.HISTORIAS[id].imperio]; if (q) q.rel = Math.max(-100, Math.min(100, q.rel + r.rel)); }
-  for (const m of r.avisos) avisar(m.texto, m.tipo);
+  for (const m of r.avisos) if (!(r.nueva && opcionCartas() && m.texto.includes(`Nueva historia: «${HIS.HISTORIAS[r.nueva].titulo}»`))) avisar(m.texto, m.tipo); // la historia nueva sale en su carta
+  if (r.nueva) nuevasPendientes.push(r.nueva);
   if (r.final) {
     finalPendiente = r.final; // v0.99.130: carta del final
     A.sonar(r.final.fin === 'tragico' ? 'derrota' : 'victoria');
@@ -8296,16 +8297,19 @@ function aplicarPasoHistoria(r: HIS.Paso, coste?: HIS.Rec) {
 // ---- v0.99.130: momentos narrativos del modo historia ----
 /** Final pendiente de mostrar (si llegó dentro del castillo o con otra carta abierta). */
 let finalPendiente: { id: HIS.IdHist; fin: HIS.IdFinal } | null = null;
+/** Historias recién descubiertas cuya carta aún no se ha enseñado. */
+const nuevasPendientes: HIS.IdHist[] = [];
 function urlDama(id: HIS.IdHist) { const f = RTR.DAMAS[id]; return f ? RTR.retrato(f, 'dama:' + id).toDataURL() : ''; }
 /** Carta grande: la protagonista cuenta el capítulo nuevo (o el final) con su retrato. */
-function mostrarCartaHistoria(id: HIS.IdHist, sub: string, titulo: string, texto: string, obj: string, triste = false) {
+function mostrarCartaHistoria(id: HIS.IdHist, sub: string, titulo: string, texto: string, obj: string, triste = false, extra?: { texto: string; f: () => void }) {
   const h = HIS.HISTORIAS[id], div = document.createElement('div');
   div.id = 'carta-his';
   div.innerHTML = `<div class="hoja"><img class="retr" src="${urlDama(id)}" alt="" ${triste ? 'style="filter:grayscale(1) brightness(0.8)"' : ''}><div><div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2>
     <div class="sub" style="text-transform:none;letter-spacing:0">${esc(h.dama.nombre)}, ${esc(h.dama.titulo)}</div><p></p><div class="obj">${esc(obj)}</div></div>
-    <div class="bot"><button class="primario" data-test="carta-his-ok">Continuar ▶</button></div></div>`;
+    <div class="bot">${extra ? `<button data-test="carta-his-extra" style="margin-right:8px">${esc(extra.texto)}</button>` : ''}<button class="primario" data-test="carta-his-ok">${extra ? 'Más tarde' : 'Continuar ▶'}</button></div></div>`;
   document.body.appendChild(div);
-  const pEl = div.querySelector('p')!, btn = div.querySelector('button')!;
+  const pEl = div.querySelector('p')!, btn = div.querySelector<HTMLButtonElement>('[data-test="carta-his-ok"]')!;
+  if (extra) div.querySelector<HTMLButtonElement>('[data-test="carta-his-extra"]')!.onclick = () => { n = texto.length; cerrar(); extra.f(); };
   let n = 0; const tipo = setInterval(() => { n = Math.min(texto.length, n + 2); pEl.textContent = texto.slice(0, n); if (n >= texto.length) clearInterval(tipo); }, 22);
   A.sonar('pagina', 0.6);
   const cerrar = () => {
@@ -8320,18 +8324,26 @@ function mostrarCartaHistoria(id: HIS.IdHist, sub: string, titulo: string, texto
 function revisarCartaHistoria() {
   if (enInicio || enCueva || document.getElementById('carta-his')) return;
   const k = estado.emerg.his;
-  if (!opcionCartas()) { finalPendiente = null; const a = k.activa, pa = a ? k.prog[a] : undefined; if (pa) pa.visto = pa.cap; return; }
+  if (!opcionCartas()) { finalPendiente = null; nuevasPendientes.length = 0; const a = k.activa, pa = a ? k.prog[a] : undefined; if (pa) pa.visto = pa.cap; return; }
   if (finalPendiente) {
     const { id, fin } = finalPendiente, h = HIS.HISTORIAS[id], f = h.finales[fin]; finalPendiente = null;
     const tb = HIS.textoBono(HIS.bonoFinal(id, fin));
     mostrarCartaHistoria(id, `${h.titulo} · ${fin === 'tragico' ? 'Final trágico' : 'Final'}`, f.titulo, f.texto, (f.esposa ? '💍 Se casa con el Rey. ' : '') + (tb ? 'Bono: ' + tb : ''), fin === 'tragico');
     return;
   }
+  const nv = nuevasPendientes.shift();
+  if (nv) { // v0.99.131: la protagonista de una historia nueva se presenta
+    const h = HIS.HISTORIAS[nv], c = ctxHistoria(), no = HIS.motivoNoEmpezar(k, nv, c);
+    mostrarCartaHistoria(nv, `Nueva historia · ${nombreImpH(h.imperio)}`, h.titulo, h.encuentro, no ? `Cuando puedas, empiézala desde Imperios (tecla I). Ahora: ${no}` : `${h.resumen} · ${HIS.NOMBRE_DINAMICA[h.dinamica]}`, false,
+      no ? undefined : { texto: k.activa ? '📖 Empezarla (pausa la actual)' : '📖 Empezarla ahora', f: () => { const e = HIS.empezar(k, nv, ctxHistoria()); if (e) return avisar(e, 'mal'); avisar(`📖 Empieza «${h.titulo}».`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); } });
+    return;
+  }
   const id = k.activa; if (!id) return;
   const p = k.prog[id], cap = HIS.capituloDe(k, id); if (!p || !cap || p.visto === p.cap) return;
   p.visto = p.cap;
   const h = HIS.HISTORIAS[id];
-  const obj = cap.obj.t === 'decidir' ? `⚖ Tendrás que decidir: «${cap.obj.a.texto}» o «${cap.obj.b.texto}».` : '🎯 ' + HIS.progreso(cap.obj, p, h.imperio, ctxHistoria()).texto;
+  const cas = escenaCastilloActiva();
+  const obj = cap.obj.t === 'decidir' ? `⚖ Tendrás que decidir: «${cap.obj.a.texto}» o «${cap.obj.b.texto}».${cas ? ` Se decide en persona en ${cas.e.sala} de ${cas.l.nombre} (sigue la flecha dorada); también puedes hacerlo por carta desde Imperios.` : ''}` : '🎯 ' + HIS.progreso(cap.obj, p, h.imperio, ctxHistoria()).texto;
   mostrarCartaHistoria(id, `${h.titulo} · Capítulo ${p.cap + 1} de ${h.caps.length}`, cap.titulo, cap.texto, obj);
 }
 /** Diario: capítulos ya jugados y decisiones tomadas. */
@@ -8350,6 +8362,7 @@ function pintarHisHud() {
   const box = $('his-hud'), k = estado.emerg.his, id = k.activa, cap = id ? HIS.capituloDe(k, id) : null;
   const vis = !enInicio && !!id && !!cap; box.hidden = !vis; if (!vis) { firmaHisHud = ''; return; }
   const h = HIS.HISTORIAS[id!], p = k.prog[id!]!, pr = cap!.obj.t === 'decidir' ? { texto: 'Toma la decisión' + (escenaCastilloActiva() ? ' en el castillo (flecha dorada)' : ''), frac: 0 } : HIS.progreso(cap!.obj, p, h.imperio, ctxHistoria());
+  if ($('guia').hidden) { const mo = $('mini-obj'), t = `📖 ${p.cap + 1}/${h.caps.length} · ${cap!.titulo}`; mo.hidden = false; if (mo.textContent !== t) mo.textContent = t; } // v0.99.131: en el móvil, la línea de objetivo muestra la historia
   const firma = `${id}${p.cap}${pr.texto}${Math.round(pr.frac * 50)}${hisHudPlegado}`;
   if (firma === firmaHisHud) return; firmaHisHud = firma;
   box.classList.toggle('plegada', hisHudPlegado);
@@ -9781,7 +9794,18 @@ function dibujarProyectiles() {
 function flechaHistoria() {
   const lu = lugarFlecha(); if (!lu || !estado.ciudad) return;
   const l = lu, [x, y] = aPantalla(cam, l.x, l.y), m = 40 * dpr;
-  if (x > m && y > m && x < cam.W - m && y < cam.H - m) { rotulo(`📖 ${lu.nombre}`, x, y - 40 * dpr, 13, '#ffe08a'); return; }
+  if (x > m && y > m && x < cam.W - m && y < cam.H - m) {
+    // v0.99.131: la zona de la guarnición (o el punto de encuentro) se ve en el suelo, con el progreso
+    const k = estado.emerg.his, id = k.activa, cap = id ? HIS.capituloDe(k, id) : null;
+    if (id && cap && (cap.obj.t === 'guarnicion' || cap.obj.t === 'estancia')) {
+      const rr = (cap.obj.t === 'guarnicion' ? HIS_RADIO : 2.5) * cam.s, t = performance.now() / 1000;
+      ctx.save(); ctx.setLineDash([8 * dpr, 6 * dpr]); ctx.lineDashOffset = -t * 20; ctx.lineWidth = 2 * dpr; ctx.strokeStyle = `rgba(255,210,74,${0.55 + 0.25 * Math.sin(t * 3)})`;
+      ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      const pr = HIS.progreso(cap.obj, k.prog[id]!, HIS.HISTORIAS[id].imperio, ctxHistoria());
+      rotulo(`⏳ ${Math.round(pr.frac * 100)} %`, x, y - 24 * dpr, 12, '#ffe08a');
+    }
+    rotulo(`📖 ${lu.nombre}`, x, y - 40 * dpr, 13, '#ffe08a'); return;
+  }
   const cx = cam.W / 2, cy = cam.H / 2, ang = Math.atan2(y - cy, x - cx);
   const t = Math.min((cam.W / 2 - m) / Math.abs(Math.cos(ang) || 1e-6), (cam.H / 2 - m) / Math.abs(Math.sin(ang) || 1e-6));
   const ax = cx + Math.cos(ang) * t, ay = cy + Math.sin(ang) * t;

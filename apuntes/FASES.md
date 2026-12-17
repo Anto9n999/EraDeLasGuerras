@@ -237,3 +237,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.129 ✓ Ciudades NPC con vida: barrios, arrabales, árboles, pozos, gente por las calles y guardias en las puertas
 - v0.99.130 ✓ Modo historia: carta con retrato de la protagonista en cada capítulo y final, recuadro fijo del capítulo y diario de decisiones
 - v0.99.131 ✓ Ciudades NPC: murallas continuas con almenas, foso, campiña (cultivos, molinos, almiares, granjas), más arrabales, zona protegida; ciudad en alerta o de fiesta según la historia; taberna de incógnito; opción para quitar las cartas de capítulo
+- v0.99.132 ✓ Modo historia: carta de historia nueva (empezarla con un botón), zona de guarnición visible con su progreso, objetivo de historia en el móvil
