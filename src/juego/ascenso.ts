@@ -17,7 +17,9 @@ export const DEF_POLAR: Record<TipoPolar, DefU & { polar: true }> = {
   crucero_artillado: { nombre: 'Crucero artillado boreal', desc: 'El hermano de guerra del crucero de carga: el mismo casco gigante, pero la barquilla es una batería de cuatro torretas y cohetes. Escolta los convoyes aéreos. Necesita aeropuerto con pista larga.', vida: 2600, ataque: 64, alcance: 7, vel: 3.2, cd: 2.2, coste: { hierro: 900, acero: 650, carbon: 300, oro: 3000 }, entreno: 64, era: 5, en: 'aeropuerto', vuela: true, distancia: true, polar: true, fuerte: ['wyvern', 'dirigible_guerra', 'zepelin_cazador', 'dragon', 'jinete_wyvern', 'acorazado_celeste'] },
   ciudadela_boreal: { nombre: 'Ciudadela boreal', desc: 'Una ciudad fortificada de acero que vuela sobre tres envolturas acorazadas: torres con cañones, calderas que rugen y una cuchilla de proa que parte la ventisca. Lo más grande que ha surcado el cielo. Cuenta el triple al asaltar.', vida: 2800, ataque: 72, alcance: 7.5, vel: 2, cd: 2.6, coste: { hierro: 900, acero: 700, laton: 400, carbon: 300, oro: 3200 }, entreno: 70, era: 5, en: 'hangar', distancia: true, vuela: true, polar: true, asedio: 3, pvp: 3, fuerte: ['wyvern', 'jefe', 'tanque', 'dragon', 'tanque_pesado', 'acorazado_celeste'] },
 };
-export const ORDEN_POLAR = Object.keys(DEF_POLAR) as TipoPolar[];
+/** v0.99.158 (pedido del usuario): el caza (halcón de escarcha) y el helicóptero (autogiro) quedan guardados, sin usar de momento. */
+export const POLAR_EN_RESERVA = new Set<TipoPolar>(['halcon_escarcha', 'autogiro_ventisca']);
+export const ORDEN_POLAR = (Object.keys(DEF_POLAR) as TipoPolar[]).filter((t) => !POLAR_EN_RESERVA.has(t));
 export const esPolar = (t: string): t is TipoPolar => t in DEF_POLAR;
 /** ¿Esta unidad cruza las turbulencias del norte? (lo que no vuela no las nota) */
 export const cruzaTurbulencias = (d: Pick<DefU, 'vuela'> & { polar?: boolean }, u: { polar?: boolean }) => !d.vuela || !!d.polar || !!u.polar;

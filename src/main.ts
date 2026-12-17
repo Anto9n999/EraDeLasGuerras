@@ -1240,7 +1240,7 @@ function dibujarCaravana(k: Caravana) {
   if (p.llegada || sx < -40 || sy < -40 || sx > cam.W + 40 || sy > cam.H + 40) return;
   const s = cam.s;
   if (s < 5) { ctx.fillStyle = k.asaltada ? '#8a8f98' : '#e8b84e'; ctx.fillRect(sx - 2 * dpr, sy - 2 * dpr, 4 * dpr, 4 * dpr); return; }
-  const kk = Math.max(1, s / TS) * 1.4, m = p.mira, paso = Math.floor(performance.now() / 180) % 2;
+  const kk = s / TS, m = p.mira, paso = Math.floor(performance.now() / 180) % 2; // v0.99.158: a escala (antes ×1,4)
   const R = (col: string, a: number, b: number, w: number, h: number) => { ctx.fillStyle = col; ctx.fillRect(Math.round(sx + (m > 0 ? a : -a - w) * kk), Math.round(sy + b * kk), Math.ceil(w * kk), Math.ceil(h * kk)); };
   R('rgba(0,0,0,0.25)', -10, -1, 22, 3);
   // carro
@@ -3431,7 +3431,7 @@ function dibujarCiudadano(p: Ciudadano) {
   if (s < 8) { ctx.fillStyle = fiel && asp!.ropa ? asp!.ropa : ROPA[p.ropa % ROPA.length]; ctx.fillRect(sx - 1 * dpr, sy - 1 * dpr, 2 * dpr, 2 * dpr); return; }
   // v1.4: con una cochera, parte de los porteadores van en vehículo (según la era)
   if (p.ropa % 3 === 0 && s >= 8 && estado.eco.edificios.some((b) => b.tipo === 'cochera' && b.obra <= 0)) {
-    const era = E.eraDe(estado.eco), k2 = Math.max(1, s / TS) * 0.85;
+    const era = E.eraDe(estado.eco), k2 = s / TS; // v0.99.158: a escala
     const col = ['#c8955a', '#9a6b3c', '#8e96a4', '#d8b040', '#7fe0ff'][Math.min(4, era - 1)];
     ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(sx - 7 * k2, sy - 1 * k2, 14 * k2, 2.4 * k2);
     ctx.fillStyle = '#20180f'; ctx.fillRect(sx - 8 * k2, sy - 8 * k2, 16 * k2, 7 * k2);
@@ -3718,7 +3718,7 @@ function actualizarExpediciones(dt: number) {
 function dibujarExpediciones() {
   const l = estado.eco.expediciones;
   if (!l?.length || cam.s < 3) return;
-  const s = cam.s, q = (s / 16) * 1.25, ahora = performance.now();
+  const s = cam.s, q = s / 16, ahora = performance.now(); // v0.99.158: a escala (antes ×1,25)
   for (const x of l) {
     const p = EX.posicion(x), [px, py] = aPantalla(cam, p.x + 0.5, p.y + 0.5);
     if (px < -3 * s || py < -3 * s || px > cam.W + 3 * s || py > cam.H + 3 * s) continue;
@@ -3880,7 +3880,7 @@ function humoVeh(img: HTMLCanvasElement, p: [number, number] | null | undefined,
 }
 const fotograma = (id: number, ms = 180) => Math.floor(performance.now() / ms + id) % 2;
 function dibujarDirigible(cx: number, cy: number, q: number, izq: boolean, id: number, eter: boolean) {
-  const k = (q * 32) / 44, sube = Math.sin(performance.now() / 600 + id) * 1.2 * k;
+  const k = q / ESCALA_VEHICULO, sube = Math.sin(performance.now() / 600 + id) * 1.2 * k; // v0.99.158: a escala como los demás vehículos
   ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(cx, cy, 12 * q, 3 * q, 0, 0, Math.PI * 2); ctx.fill(); // sombra en el suelo
   const img = VH.spriteDirigible[eter ? 1 : 0][fotograma(id, 80)], by = cy - 14 * q + sube;
   pintarVeh(img, cx, by, k, izq);

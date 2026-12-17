@@ -263,3 +263,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.155 ✓ tren polar (premio del 2.º reino): locomotora Mamut de vapor, 6 vagones polares, colonias como estaciones y vía en el mapa
 - v0.99.156 ✓ tren polar rehecho: vagones largos y estilizados, locomotora pesada a escala, versión con y sin nieve
 - v0.99.157 ✓ paleta de tier en todas las máquinas, vapor y éter, voladores polares nuevos (halcón, autogiro, ciudadela boreal, cruceros de carga y artillado) y todo a escala
+- v0.99.158 ✓ caza y helicóptero polares en reserva; todos los vehículos a escala
