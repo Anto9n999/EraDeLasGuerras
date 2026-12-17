@@ -45,6 +45,7 @@ fantasía (reptiles/dragones) + steampunk. Publicado en https://anto9n999.github
   (`ERA_DIB`, tipado con ese registro: si falta un dibujo, `tsc` falla). Aplicar el efecto donde toque (economia.ts,
   combate.ts, bestias.ts…). Los edificios que solo existen en una era no lo necesitan. Casas: `CASAS_ERA` (solo aspecto).
 - **Edificios y rotación (regla del usuario, 16-12-2026):** todo edificio nuevo se dibuja por TODOS sus lados (4 orientaciones: frente, derecha, trasera e izquierda) y se puede rotar en el modo construir y después de construido, como en los city builders. No se da por terminado un edificio sin sus 4 vistas.
+- **Formas variadas (regla del usuario, 17-12-2026):** haz edificios de distintos tamaños y formas (bóvedas, torres, cúpulas, naves largas, pistas…) para que destaquen; que no sea todo casitas con tejado a dos aguas.
 - **Retoques finales (regla del usuario, 16-12-2026):** al final, cuando el contenido esté hecho, edificios y mecánicas se desbloquean despacio según el tiempo activo de juego (monstruos nocturnos, incendios, policía, hordas… tardan en aparecer). Detalle en `apuntes/LEEME_PRIMERO.md` («PLAN DE RETOQUES FINALES»). No adelantarlo antes de acabar el contenido.
 - Reglas fijas del usuario: el mapa es procedural (semilla en `src/mundo/mundo.ts`) y está aprobado: ampliarlo,
   nunca rehacerlo. Sin monetización. Pixel art. Audio CC0.

@@ -46,7 +46,7 @@ function engranaje(ctx: Ctx, cx: number, cy: number, r: number, c: string) {
 }
 
 const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
-  forja_ascenso() { /* v0.99.150: se dibuja con el kit (fachadasIndustria.ts) */ },
+  forja_ascenso() { /* v0.99.150: se dibuja con el kit (fachadasIndustria.ts) */ }, aeropuerto() { /* v0.99.162: kit (fachadasIndustria.ts) */ },
   casa(ctx) {
     sombra(ctx, 4, 36, 26);
     muro(ctx, 5, 22, 24, 15, '#efe2c4', '#cdbd99');

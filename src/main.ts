@@ -3,6 +3,7 @@ import * as AE from './juego/armasEnemigas';
 import * as SA from './juego/sonidosArmas';
 import * as M from './mundo/mundo';
 import * as PA from './juego/parcelas';
+import * as AERO from './juego/aeropuerto';
 import * as GN from './juego/ganado';
 import * as AR from './mundo/arboles';
 import { spriteArbol } from './render/arboles';
@@ -1893,6 +1894,7 @@ function motivoNoCamino(x: number, y: number): string | null {
   if (x >= r.x && x < r.x + 3 && y >= r.y - 1 && y < r.y + 3) return 'Ahí está el castillo.';
   if (estado.eco.edificios.some((b) => HU.contiene(b, x, y))) return 'Ahí hay un edificio.';
   { const g = estado.eco.edificios.find((b) => PA.enParcela(b, x, y)); if (g) return `Ahí están los ${g.tipo === 'granja' ? 'campos de la granja' : 'corrales de la granja ganadera'}.`; } // v0.99.66
+  if (estado.eco.edificios.some((b) => AERO.enPista(b, x, y))) return 'Ahí está la pista del aeropuerto.'; // v0.99.162
   return null;
 }
 /** v0.68: dónde se puede levantar un tramo de muro o una puerta (las puertas sí van sobre un camino). */
@@ -3468,6 +3470,34 @@ function dibujarCiudadano(p: Ciudadano) {
   }
 }
 /** Los caminos se dibujan encima del mapa (cambian a menudo): tierra o empedrado; rojo si hay atasco. */
+/** v0.99.162: la pista larga del aeropuerto boreal: losas de piedra azul, bordes de latón, raya central y balizas de éter que parpadean en cadena. */
+function dibujarPista(pr: AERO.Rect, rot: number, alfa = 1) {
+  const s = cam.s; if (s < 1.5) return;
+  const [x, y] = aPantalla(cam, pr.x, pr.y), w = pr.w * s, h = pr.h * s;
+  if (x > cam.W || y > cam.H || x + w < 0 || y + h < 0) return;
+  const hor = AERO.pistaHorizontal(rot), u = s / 8, t = performance.now() / 1000;
+  ctx.save(); ctx.globalAlpha = alfa;
+  ctx.fillStyle = '#241a10'; ctx.fillRect(x - u / 2, y - u / 2, w + u, h + u);
+  ctx.fillStyle = '#4a5e74'; ctx.fillRect(x, y, w, h);
+  if (s >= 4) { // juntas de las losas
+    ctx.fillStyle = '#3a4c60';
+    if (hor) for (let i = 1; i < pr.w; i++) ctx.fillRect(x + i * s, y, Math.max(1, u / 2), h); else for (let j = 1; j < pr.h; j++) ctx.fillRect(x, y + j * s, w, Math.max(1, u / 2));
+  }
+  ctx.fillStyle = '#c8902c'; // bordes de latón
+  if (hor) { ctx.fillRect(x, y, w, u); ctx.fillRect(x, y + h - u, w, u); } else { ctx.fillRect(x, y, u, h); ctx.fillRect(x + w - u, y, u, h); }
+  ctx.fillStyle = '#e8eef4'; // raya central discontinua y umbrales
+  const n = hor ? pr.w : pr.h;
+  for (let i = 1; i < n - 1; i++) if (i % 2) { if (hor) ctx.fillRect(x + i * s + s * 0.15, y + h / 2 - u / 2, s * 0.7, u); else ctx.fillRect(x + w / 2 - u / 2, y + i * s + s * 0.15, u, s * 0.7); }
+  for (let k = 0; k < 4; k++) { if (hor) { ctx.fillRect(x + s * 0.2, y + u * 2 + k * (h - u * 4) / 4, s * 0.5, u); ctx.fillRect(x + w - s * 0.7, y + u * 2 + k * (h - u * 4) / 4, s * 0.5, u); } else { ctx.fillRect(x + u * 2 + k * (w - u * 4) / 4, y + s * 0.2, u, s * 0.5); ctx.fillRect(x + u * 2 + k * (w - u * 4) / 4, y + h - s * 0.7, u, s * 0.5); } }
+  if (s >= 3) for (let i = 0; i < n; i++) { // balizas de éter en los bordes, encendiéndose en cadena hacia el final de la pista
+    const on = ((t * 6 - i) % n + n) % n < 1.5;
+    ctx.fillStyle = on ? '#bff4ff' : '#3a8ad8';
+    const r = on ? u * 1.4 : u;
+    if (hor) { ctx.fillRect(x + (i + 0.5) * s - r / 2, y - r / 2, r, r); ctx.fillRect(x + (i + 0.5) * s - r / 2, y + h - r / 2, r, r); }
+    else { ctx.fillRect(x - r / 2, y + (n - i - 0.5) * s - r / 2, r, r); ctx.fillRect(x + w - r / 2, y + (n - i - 0.5) * s - r / 2, r, r); }
+  }
+  ctx.restore();
+}
 /** v0.99.66: los campos de las granjas y los corrales de las granjas ganaderas (su parcela, en el suelo). */
 function dibujarParcelas() {
   const s = cam.s;
@@ -4952,6 +4982,18 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ign
   if (tipo === 'mina_yac') { const q = vetaPara(x, y); if (typeof q === 'string') return q; }
   if (solapan(r, rectCastillo(c))) return 'Ocupado por el castillo.';
   if (estado.eco.edificios.some((b) => b.id !== ignorar && solapan(r, rectEd(b)))) return 'Ya hay un edificio ahí.';
+  // v0.99.162: la PISTA del aeropuerto (14×2): libre, en tierra, sin caminos ni edificios; y nada encima de una pista ya hecha
+  if (estado.eco.edificios.some((b) => b.id !== ignorar && b.tipo === 'aeropuerto' && solapan(r, AERO.pistaDe(b)))) return 'Ahí está la pista del aeropuerto.';
+  if (tipo === 'aeropuerto') {
+    const pr = AERO.pistaDe({ x, y, rot });
+    if (solapan(pr, rectCastillo(c))) return 'No cabe la pista: pisaría el castillo (gira el aeropuerto con R).';
+    for (let j = 0; j < pr.h; j++) for (let i = 0; i < pr.w; i++) {
+      const tx = pr.x + i, ty = pr.y + j, t = M.tipoEn(tx, ty);
+      if (M.VELOCIDAD[t] <= 0 || PROHIBIDO.has(t)) return 'No cabe la pista (14 casillas de tierra llana): gira el aeropuerto con R o busca más sitio.';
+      if (hayCamino(tx, ty) || MU.muroEn(estado.eco, tx, ty)) return 'La pista pisaría un camino o un muro (quítalo o gira el aeropuerto con R).';
+      if (estado.eco.edificios.some((b) => b.id !== ignorar && HU.contiene(b, tx, ty))) return 'La pista pisaría otro edificio (gira el aeropuerto con R o busca más sitio).';
+    }
+  }
   // v0.99.66: la granja y la ganadera traen su parcela (6×4): ni encima de otra parcela, ni de caminos, ni de agua
   { const pn = PA.parcelaDe({ tipo, x, y });
     const o = estado.eco.edificios.find((b) => solapan(pn, PA.parcelaDe(b)) && (PA.tieneParcela(tipo) || PA.tieneParcela(b.tipo)));
@@ -5584,6 +5626,7 @@ function pintarPanel() {
     }
     if (b.obra <= 0 && b.tipo === 'cuartel') cuerpo += panelCuartel('cuartel') + panelArsenal() + panelExpediciones(); // v0.80 / v0.99.21
     if (b.obra <= 0 && b.tipo === 'hangar') cuerpo += panelCuartel('hangar');
+    if (b.obra <= 0 && b.tipo === 'aeropuerto') cuerpo += panelAeropuerto() + panelCuartel('aeropuerto'); // v0.99.162
     if (b.obra <= 0 && b.tipo === 'taller') cuerpo += panelCuartel('taller');
     if (b.obra <= 0 && b.tipo === 'garaje') cuerpo += panelCuartel('garaje');
     if (b.obra <= 0 && b.tipo === 'ganaderia') cuerpo += panelGanaderia(b); // v0.99.64
@@ -6015,7 +6058,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), forja_ascenso: '#5a8ab0', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -6371,6 +6414,7 @@ function dibujar() {
   if (!c && !enInicio && eligiendoSitio && sitio) dibujarSitioCastillo();
   dibujarDistritos();
   dibujarParcelas(); // v0.99.66
+  for (const b of estado.eco.edificios) if (b.tipo === 'aeropuerto') dibujarPista(AERO.pistaDe(b), b.rot ?? 0, b.obra > 0 ? 0.45 : 1); // v0.99.162
   dibujarCaminos();
   dibujarLinea();
   dibujarConvoyes();
@@ -6460,6 +6504,7 @@ function dibujar() {
   dibujarMira();
   flechasHorda();
   flechaHistoria();
+  dibujarConvoy(); // v0.99.162
   dibujarClima();
   // fantasma del edificio a colocar
   const cr = colocando && (colocaMovil() ? fijoEd : casillaRaton());
@@ -6469,6 +6514,7 @@ function dibujar() {
     const [x, y] = aPantalla(cam, cr.x, cr.y);
     ctx.fillStyle = no ? 'rgba(220,60,40,0.35)' : 'rgba(120,220,90,0.35)';
     { const [gw, gh] = HU.tam({ tipo: colocando }, rotNuevo); ctx.fillRect(x, y, gw * s, gh * s); }
+    if (colocando === 'aeropuerto') { const pr = AERO.pistaDe({ x: cr.x, y: cr.y, rot: rotNuevo }), [qx, qy] = aPantalla(cam, pr.x, pr.y); ctx.fillRect(qx, qy, pr.w * s, pr.h * s); dibujarPista(pr, rotNuevo, 0.6); } // v0.99.162
     dibujarEdificio({ id: -1, tipo: colocando, x: cr.x, y: cr.y, nivel: 1, obra: 0, obraTotal: 1, factor: 1, rot: rotNuevo }, 0.7);
     if (colocando === 'farola') { // v0.99.11: el círculo que alumbrará y las casas que quedan dentro
       const r = ME.valorEra('farola', E.eraDe(estado.eco)) * s;
@@ -7378,6 +7424,16 @@ function tickNorte(dt: number) {
     for (const c of estado.hielo.colonias) { RH.producirColonia(c, ahora, TPL.multColonias(estado.z4.trenPolar)); for (const [k, v] of Object.entries(RH.recogerColonia(c))) mat[k as IG.IdMat] = (mat[k as IG.IdMat] ?? 0) + (v as number); }
     if (IG.textoMat(mat)) { IG.dar(estado.eco, mat); A.sonar('botin', 0.5); avisar(`🚢 El carguero rompehielos llega a tu puerto con lo de las colonias del norte: ${IG.textoMat(mat)}.`, 'bien'); firmaPanel = ''; guardar(); }
   }
+  // v0.99.162: el vuelo polar abre el aeropuerto boreal; el CONVOY AÉREO de los cruceros de carga trae lo de las colonias
+  if (z.vuelo && !(estado.eco.hallazgos ?? []).includes('vuelo_polar')) { estado.eco.hallazgos = [...new Set([...(estado.eco.hallazgos ?? []), 'vuelo_polar'])]; avisar('🛫 Con el vuelo polar ya puedes levantar el AEROPUERTO BOREAL (menú Cuarteles): hangar, torre de control y pista larga para los cruceros boreales y el convoy aéreo.', 'bien'); }
+  const conv = convoyAereo();
+  if (conv.cargas && estado.hielo.colonias.length && (convoyT -= dt) <= 0) {
+    convoyT = AERO.CICLO_CONVOY;
+    const mat: IG.Materiales = {};
+    for (const c of estado.hielo.colonias) { RH.producirColonia(c, ahora, TPL.multColonias(estado.z4.trenPolar)); for (const [k, v] of Object.entries(RH.recogerColonia(c))) mat[k as IG.IdMat] = (mat[k as IG.IdMat] ?? 0) + (v as number); }
+    const { llega, perdido } = AERO.cargaConvoy(mat as Record<string, number>, conv.cargas, conv.artillados);
+    if (IG.textoMat(llega as IG.Materiales)) { IG.dar(estado.eco, llega as IG.Materiales); A.sonar('botin', 0.5); avisar(`🛬 El convoy aéreo aterriza en el aeropuerto boreal con lo de las colonias del norte: ${IG.textoMat(llega as IG.Materiales)}.` + (perdido ? ` 🐉 Los dragones de escarcha asaltaron el convoy sin escolta y se llevaron parte: entrena ${AERO.escoltaNecesaria(conv.cargas)} crucero${AERO.escoltaNecesaria(conv.cargas) === 1 ? '' : 's'} artillado${AERO.escoltaNecesaria(conv.cargas) === 1 ? '' : 's'} para escoltarlo.` : ''), perdido ? 'mal' : 'bien'); firmaPanel = ''; guardar(); }
+  }
   // v0.99.155: el tren polar pasa por las colonias y trae lo que han sacado
   viajeTrenPolar(ahora);
   // el hielo de los fiordos se rompe bajo lo pesado (cruje antes: da tiempo a salir)
@@ -7554,6 +7610,14 @@ function flotaTipos(): string[] {
   return [...(m.flota ?? []).map((u) => u.tipo), ...m.unidades.filter((u) => u.bando === 'rey' && u.vida > 0 && ARD.esBarco(u.tipo)).map((u) => u.tipo)];
 }
 let orugas: Unidad[] = [], cargueroT: number = VZ.CICLO_CARGUERO;
+let convoyT: number = AERO.CICLO_CONVOY;
+/** v0.99.162: cruceros boreales vivos (el convoy sólo sale si hay aeropuerto terminado). */
+function convoyAereo() {
+  const aero = estado.eco.edificios.find((b) => b.tipo === 'aeropuerto' && E.activo(b));
+  if (!aero) return { aero: null, cargas: 0, artillados: 0 };
+  const vivos = (t: string) => estado.mil.unidades.filter((u) => u.bando === 'rey' && u.vida > 0 && u.tipo === t).length;
+  return { aero, cargas: vivos('crucero_carga'), artillados: vivos('crucero_artillado') };
+}
 const hayCarguero = () => flotaTipos().includes('carguero_polar');
 /** ¿Va subida a una oruga de vapor? (sólo la infantería que no es pesada) */
 const enOruga = (u: Unidad) => orugas.length > 0 && u.tipo !== 'oruga_vapor' && pesoU(u) !== 'pesado' && orugas.some((o) => Math.hypot(o.x - u.x, o.y - u.y) <= VZ.RADIO_ORUGA);
@@ -8653,7 +8717,41 @@ function panelAstillero() {
     <div class="dato"><small>Tier 1 → toma islas del Poniente · Tier 2 (pide ${ARD.SABERES_TIER2} saberes de islas) → brecha en las Tierras Reinadas · Tier 3 (pide materiales de las Reinadas) → hegemonía en el mar. La flota zarpa con el Rey y vuelve a puerto a repararse.</small></div>
     <div class="dato"><small>💥 <b>Bombardeo</b>: desde el agua tus barcos disparan salvas (alcance ${ARD.ALCANCE_BOMBARDEO}) a la guarnición de las ciudades costeras de las Tierras Reinadas; el tier 3 pega casi 5 veces más que el tier 1. 🏝 <b>Puerto avanzado</b>: junto a una isla conquistada la flota se repara sin volver. ☠ <b>Corsarios</b>: con ${ARD.MIN_MUELLES_ASALTO}+ muelles vendrán a quemarlos; los barcos atracados los rechazan (cada muelle aguanta ${ARD.vidaMuelle(E.eraDe(estado.eco))} en esta era).</small></div>`;
 }
-function panelCuartel(edificio: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'puerto' | 'astillero' = 'cuartel') {
+/** v0.99.162: en los últimos segundos del ciclo se ve llegar el convoy aéreo: los cruceros de carga bajan hacia la pista
+ *  (con los artillados de escolta a los lados), tocan tierra y ruedan hasta el hangar. */
+function dibujarConvoy() {
+  const c = convoyAereo();
+  if (!c.aero || !c.cargas || !estado.hielo.colonias.length || convoyT > AERO.VUELO_VISIBLE || cam.s < 3) return;
+  const p = 1 - Math.max(0, convoyT) / AERO.VUELO_VISIBLE, rot = c.aero.rot ?? 0, pr = AERO.pistaDe(c.aero), hor = AERO.pistaHorizontal(rot);
+  // dirección de aterrizaje: desde el final de la pista hacia el edificio
+  const lejos = rot === 2 ? -1 : 1;
+  const ini = hor ? { x: (rot === 2 ? pr.x : pr.x + pr.w) + lejos * 30, y: pr.y + 1 } : { x: pr.x + 1, y: pr.y - 30 };
+  const toca = hor ? { x: (rot === 2 ? pr.x + 2 : pr.x + pr.w - 2), y: pr.y + 1 } : { x: pr.x + 1, y: pr.y + 2 };
+  const fin = hor ? { x: (rot === 2 ? pr.x + pr.w - 4.5 : pr.x + 4.5), y: pr.y + 1 } : { x: pr.x + 1, y: pr.y + pr.h - 3 };
+  const q = p < 0.7 ? p / 0.7 : (p - 0.7) / 0.3, a = p < 0.7 ? ini : toca, b = p < 0.7 ? toca : fin;
+  const suave = p < 0.7 ? q : 1 - (1 - q) * (1 - q);
+  const k = cam.s / TS, izq = hor ? rot !== 2 : false, alt0 = p < 0.7 ? (1 - q) * 9 : 0;
+  const naves: { t: TipoU; dx: number; dy: number; alt: number }[] = [];
+  for (let i = 0; i < Math.min(3, c.cargas); i++) naves.push({ t: 'crucero_carga' as TipoU, dx: hor ? lejos * i * 8 : 0, dy: hor ? 0 : -i * 8, alt: alt0 });
+  for (let i = 0; i < Math.min(2, c.artillados); i++) naves.push({ t: 'crucero_artillado' as TipoU, dx: hor ? -lejos * 4 : (i ? 4 : -4), dy: hor ? (i ? 4 : -4) : -4, alt: 3 + alt0 }); // la escolta no aterriza: vuela al lado
+  for (const n of naves) {
+    const spr = spriteU[n.t]?.[Math.floor(performance.now() / 300) % 2]; if (!spr) continue;
+    const wx = a.x + (b.x - a.x) * suave + n.dx, wy = a.y + (b.y - a.y) * suave + n.dy;
+    const [sx, sy] = aPantalla(cam, wx, wy), w = spr.width * k, h = spr.height * k;
+    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(sx, sy, w * 0.4, k * 3, 0, 0, Math.PI * 2); ctx.fill(); // sombra
+    const top = sy - h - n.alt * cam.s;
+    ctx.save(); if (izq) { ctx.translate(sx * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(spr, Math.round(sx - w / 2), Math.round(top), Math.round(w), Math.round(h)); ctx.restore();
+  }
+}
+/** v0.99.162: el panel del aeropuerto: la pista y el convoy aéreo. */
+function panelAeropuerto() {
+  const c = convoyAereo(), nec = AERO.escoltaNecesaria(c.cargas), cols = estado.hielo.colonias.length;
+  const estadoC = !c.cargas ? 'sin cruceros de carga: entrena al menos uno aquí' : !cols ? 'no tienes colonias en el norte que vaciar' : `próximo en ${Math.ceil(Math.max(0, convoyT) / 60)} min`;
+  return `<div class="dato">🛫 Pista de ${AERO.PISTA_LARGO} casillas · convoy aéreo cada ${AERO.CICLO_CONVOY / 60} min: <b>${estadoC}</b></div>
+    <div class="dato">Cruceros de carga: <b>${c.cargas}</b>${c.cargas > 1 ? ` (×${AERO.multConvoy(c.cargas).toFixed(2)} de carga)` : ''} · artillados de escolta: <b>${c.artillados}</b> de ${nec} ${c.cargas ? (AERO.escoltado(c.cargas, c.artillados) ? '✔ escoltado' : `⚠ sin escolta suficiente: los dragones de escarcha se llevan el ${Math.round(AERO.PERDIDA_SIN_ESCOLTA * 100)} %`) : ''}</div>
+    <div class="dato"><small>El convoy trae a la capital lo que sacan tus colonias del norte (como el carguero rompehielos, pero más a menudo). Un crucero artillado por cada dos de carga lo protege entero.</small></div>`;
+}
+function panelCuartel(edificio: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'puerto' | 'astillero' | 'aeropuerto' = 'cuartel') {
   const m = estado.mil, era = E.eraDe(estado.eco);
   const cola = m.cola.length ? `<div class="dato">En cola: <b>${m.cola.map((q) => C.DEFU[q.tipo].nombre).join(', ')}</b></div><div class="progreso"><div style="width:${Math.round((1 - m.cola[0].t / (C.DEFU[m.cola[0].tipo].entreno ?? 8)) * 100)}%"></div></div>` : '';
   const lista = C.ENTRENABLES.filter((t) => (C.DEFU[t].en ?? 'cuartel') === edificio && (C.DEFU[t].era ?? 1) <= era + 1 && (!ASC.esPolar(t) || estado.z4.vuelo) && (!VZ.esZ4(t) || !VZ.motivoZ4(t, estado.hielo.capitales.length))); // v0.99.150: las polares, con el vuelo polar; v0.99.153: las de la Z4, con su premio
@@ -12008,6 +12106,7 @@ async function iniciar() {
   guardarNube: () => guardarNube(true),
   cuenta: () => N.cuentaActual(),
   construir: (t: TipoEd, x: number, y: number) => construir(t, x, y),
+  convoyYa: (p = 0.5) => { convoyT = AERO.VUELO_VISIBLE * (1 - p); }, // pruebas: el convoy aéreo, a mitad de su llegada
   cofre: (x: number, y: number, r: number) => soltarCofre(x, y, r as DR.Rareza, 'prueba'),
   encargo: (t: DR.TipoEncargo, n = 1) => encargo(t, n),
   fauna: () => faunaViva(),

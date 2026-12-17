@@ -1,7 +1,7 @@
 // v0.99.53 — INDUSTRIA Y TRANSPORTE rehechos con el kit: herrería, fundición, forja, minas de carbón y cobre,
 // latonería, taller, fábrica, acería, estación, puerto, cochera, garaje, hangar, pozo de éter, colonia y mina de extracción.
 import type { TipoEd } from '../juego/economia';
-import { type Ctx, type Mat, O, R, suelo, pared, zocalo, tejado, ventana, puerta, chimenea, tubo, farol, banderin, cartel, barril, caja, rueda, luzEter, MAT_POLAR } from './kit';
+import { type Ctx, type Mat, O, R, suelo, pared, zocalo, tejado, ventana, puerta, chimenea, tubo, farol, banderin, cartel, barril, caja, rueda, luzEter, MAT_POLAR, latonPolar, LAT, LAT_L, LAT_O } from './kit';
 import type { Fachada } from './fachadas';
 
 const px = (ctx: Ctx, c: string, x: number, y: number) => R(ctx, c, x, y, 1, 1);
@@ -294,17 +294,7 @@ export const FACHADAS_INDUSTRIA = {
       R(ctx, O, 19, 25, 6, 6); R(ctx, '#3ab4d8', 20, 26, 4, 4); R(ctx, '#bff4ff', 21, 27, 2, 2);
     }
     // v0.99.160: steampunk de fantasía sobre la piedra azul: latón, engranajes, manómetro, tubería de vapor y gárgolas de dragón
-    const LAT = '#c8902c', LAT_L = '#f2c230', LAT_O = '#8a6420';
-    const gargola = (x: number, y: number, dir: number) => { // cabeza de dragón de latón con cuernos que echa vapor azul
-      R(ctx, O, x - 1, y - 1, 5, 4); R(ctx, LAT, x, y, 3, 2); R(ctx, LAT_L, x, y, 3, 1); R(ctx, LAT_O, x + (dir > 0 ? 3 : -1), y + 1, 1, 1);
-      R(ctx, '#e8dcc0', x + (dir > 0 ? 0 : 2), y - 2, 1, 2); R(ctx, '#ff6a2a', x + 1, y, 1, 1); R(ctx, 'rgba(154,216,255,0.7)', x + (dir > 0 ? 4 : -3), y + 1, 2, 1);
-    };
-    const engranaje = (cx: number, cy: number, r: number) => {
-      ctx.fillStyle = O; ctx.beginPath(); ctx.arc(cx, cy, r + 1.5, 0, Math.PI * 2); ctx.fill();
-      for (let a = 0; a < 8; a++) R(ctx, LAT_O, Math.round(cx + Math.cos((a * Math.PI) / 4) * (r + 1)), Math.round(cy + Math.sin((a * Math.PI) / 4) * (r + 1)), 1, 1);
-      ctx.fillStyle = LAT; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); R(ctx, LAT_L, cx - 1, cy - r, 2, 1); R(ctx, O, cx, cy, 1, 1);
-    };
-    const manometro = (x: number, y: number) => { R(ctx, O, x - 1, y - 1, 5, 5); R(ctx, '#eef6ff', x, y, 3, 3); R(ctx, LAT, x - 1, y - 1, 5, 1); R(ctx, '#b8322e', x + 1, y, 1, 2); };
+    const { gargola, engranaje, manometro } = latonPolar(ctx);
     if (!k.lado) { // frente: engranaje, manómetro sobre el portón con su tubería hasta la chimenea
       engranaje(8, 24, 2); manometro(14, 21); R(ctx, O, 17, 21, 6, 3); R(ctx, LAT, 17, 22, 5, 1); R(ctx, LAT_L, 18, 22, 1, 1);
       gargola(1, 17, -1); gargola(28, 17, 1);
@@ -318,6 +308,58 @@ export const FACHADAS_INDUSTRIA = {
     }
     luzEter(ctx, 16, 15);
     return boca;
+  },
+  // v0.99.162: AEROPUERTO BOREAL (época polar, 6×3 + pista larga aparte): NO es una casita: hangar de BÓVEDA curva de
+  // pizarra con costillas de latón (el morro de un crucero asoma por el portón), TORRE DE CONTROL alta y delgada con
+  // cabina acristalada, faro de éter y antena, manga de viento y gárgolas-dragón. De lado se ve la nave larga; por detrás, la caldera.
+  aeropuerto(ctx: Ctx, k0: Mat) {
+    const k: Mat = { ...MAT_POLAR, lado: k0.lado };
+    const { gargola, engranaje, manometro } = latonPolar(ctx);
+    suelo(ctx, 0, 37, 32);
+    const lado = k.lado ?? 0;
+    // media elipse pixelada (sin bordes borrosos): filas de rectángulos
+    const cupula = (cx: number, base: number, rx: number, ry: number, c: string) => { for (let y = 0; y < ry; y++) { const f = (ry - y - 0.5) / ry, hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - f * f))); if (hw > 0) R(ctx, c, cx - hw, base - ry + y, hw * 2, 1); } };
+    // --- hangar ---
+    if (lado === 0 || lado === 2) { // bóveda vista de frente (o de espaldas): media elipse
+      const cx = 11, base = 23, rx = 11, ry = 13;
+      cupula(cx, base, rx + 1, ry + 1, O); cupula(cx, base, rx, ry, k.tejado[0]); cupula(cx - 1, base - 1, rx - 4, ry - 3, k.tejado[1]); cupula(cx - 3, base - 4, 3, ry - 6, k.metal[2]);
+      for (const a of [0.2, 0.4, 0.6, 0.8]) { const ang = Math.PI + a * Math.PI; R(ctx, LAT_O, Math.round(cx + Math.cos(ang) * (rx - 1)), Math.round(base + Math.sin(ang) * (ry - 1)), 2, 2); } // remaches de latón
+      pared(ctx, k, 0, 23, 22, 13); zocalo(ctx, k, 0, 34, 22, 2);
+      R(ctx, LAT, 0, 22, 22, 1); R(ctx, LAT_L, 0, 22, 22, 0.5);
+      if (lado === 0) { // portón en arco con el morro del crucero boreal
+        cupula(11, 26, 7, 6, O); R(ctx, O, 4, 26, 14, 10); cupula(11, 26, 6, 5, '#162230'); R(ctx, '#162230', 5, 26, 12, 10);
+        cupula(11, 28, 5, 4, k.metal[2]); R(ctx, k.metal[2], 6, 28, 10, 3); cupula(10, 28, 4, 3, k.metal[0]); R(ctx, k.metal[0], 6, 28, 8, 1); R(ctx, k.metal[1], 8, 25, 3, 1); // morro del dirigible
+        R(ctx, LAT, 6, 28, 10, 1); R(ctx, '#9ad8ff', 10, 31, 2, 1); R(ctx, O, 9, 32, 4, 3); R(ctx, LAT_O, 10, 33, 2, 1); // aro de latón y barquilla
+        for (const x of [4, 17]) { R(ctx, LAT_O, x, 26, 1, 10); } R(ctx, LAT, 4, 35, 14, 1); // carriles del portón
+        engranaje(11, 15, 2);
+      } else { // trasera: caldera de latón y talleres
+        ventana(ctx, k, 3, 26, 4, 4); ventana(ctx, k, 15, 26, 4, 4);
+        R(ctx, O, 8, 26, 7, 10); R(ctx, LAT, 9, 27, 5, 8); R(ctx, LAT_L, 9, 27, 1, 8); for (let y = 29; y < 35; y += 3) R(ctx, LAT_O, 9, y, 5, 1); manometro(10, 22);
+        engranaje(11, 15, 2);
+      }
+      gargola(-1, 20, -1); gargola(20, 20, 1);
+    } else { // de lado: la nave larga con la bóveda vista de perfil (lomo redondeado) y costillas de latón
+      R(ctx, O, 0, 14, 23, 10); R(ctx, O, 1, 12, 21, 2); R(ctx, O, 3, 11, 17, 1); // lomo redondeado
+      R(ctx, k.tejado[0], 1, 15, 21, 8); R(ctx, k.tejado[0], 2, 13, 19, 2); R(ctx, k.tejado[1], 4, 12, 15, 1); R(ctx, k.tejado[1], 2, 14, 19, 2); R(ctx, k.tejado[2], 1, 21, 21, 2);
+      for (let x = 3; x < 22; x += 4) { R(ctx, LAT_O, x, x < 4 || x > 18 ? 14 : 12, 1, x < 4 || x > 18 ? 9 : 11); R(ctx, LAT_L, x, 14, 1, 1); } // costillas
+      pared(ctx, k, 0, 23, 22, 13); zocalo(ctx, k, 0, 34, 22, 2); R(ctx, LAT, 0, 23, 22, 1);
+      for (const x of [2, 8, 14]) ventana(ctx, k, x, 26, 4, 4);
+      manometro(19, 27); R(ctx, O, 1, 31, 20, 2); R(ctx, LAT, 1, 31, 20, 1); // tubería de vapor a lo largo
+      gargola(-1, 21, -1);
+    }
+    // --- torre de control (siempre a la derecha del dibujo) ---
+    pared(ctx, k, 23, 12, 6, 24); zocalo(ctx, k, 22, 33, 8, 3);
+    for (const y of [17, 24, 30]) { R(ctx, O, 22, y, 8, 2); R(ctx, LAT, 23, y, 6, 1); } // aros de latón
+    R(ctx, O, 20, 4, 12, 9); R(ctx, k.zocalo[1], 21, 5, 10, 7); // cabina
+    for (const x of [22, 25, 28]) { R(ctx, k.vidrio[1], x, 6, 2, 4); R(ctx, k.vidrio[0], x, 6, 2, 3); }
+    R(ctx, LAT, 20, 11, 12, 1); R(ctx, O, 21, 2, 10, 2); R(ctx, k.tejado[1], 22, 2, 8, 2); // tejadillo
+    R(ctx, O, 25, 0, 2, 3); R(ctx, LAT_L, 25, 0, 2, 1); // pináculo del faro
+    if (lado !== 2) manometro(24, 20);
+    gargola(30, 9, 1);
+    // manga de viento en su mástil (y el faro de éter que guía a los cruceros)
+    R(ctx, O, 30, 14, 1, 22); R(ctx, '#ff7a2a', 31, 14, 1, 3); R(ctx, '#f4f1ea', 31, 15, 1, 1);
+    luzEter(ctx, 26, 1);
+    return;
   },
   pozo_eter(ctx: Ctx, k: Mat) {
     suelo(ctx, 2, 37, 28);

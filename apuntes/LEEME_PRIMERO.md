@@ -55,9 +55,7 @@ transporte que lleva a la infantería, tanque rompenieves que abre sendas, obús
 rompehielos de tier 4, el NUEVO TIER MÁXIMO (regla del usuario: superan en vida y ataque a todo lo anterior; el
 rompehielos del plano sigue aparte): corbeta, destructor «Espectro de latón» (casco furtivo en cuña), crucero de
 batalla rápido (acelera la flota) y carguero (trae solo lo de las colonias cada 10 min). Todos gastan petróleo de
-dinosaurio. (Tren polar hecho en v0.99.155-156, ver abajo.) SIGUIENTE: v0.99.162 = AEROPUERTO de pista larga (4 vistas, rotable) donde se
-fabrican los cruceros boreales (ya definidos en v0.99.157 con en:'aeropuerto') + convoy aéreo de mercancías hasta la capital (4.º);
-v0.99.163 = panteones del norte (uno por reino, retrato de grupo, nombre genérico inventado); v0.99.164 = 4 princesas
+dinosaurio. (Tren polar hecho en v0.99.155-156, ver abajo.) (Aeropuerto boreal hecho en v0.99.162, ver abajo.) SIGUIENTE: v0.99.163 = panteones del norte (uno por reino, retrato de grupo, nombre genérico inventado); v0.99.164 = 4 princesas
 del norte para el harén (piden ≥1 princesa de historia en el linaje y ≥2 en el harén; encargos dificilísimos: flores
 rarísimas, cabeza de un monstruo, ropa con tejidos/joyas/zapatos de los extremos de cada zona).
 v0.99.154 (pulido): corbeta, crucero rápido y carguero polar redibujados al estilo del juego (madera, hierro, latón,
@@ -95,6 +93,16 @@ vistas: sillería de hielo, tejado de acero plateado, nieve que sigue el frontó
 v0.99.160-161 (pedido del usuario): los edificios polares son de PIEDRA AZUL, no nevados (MAT_POLAR: sillería azul, pizarra,
 acero plateado; sin nieve ni carámbanos) y llevan detalles steampunk de fantasía en latón: engranajes, manómetro, tubería de
 vapor, caldera trasera y gárgolas-dragón en los aleros que echan vapor azul. Regla para todo edificio polar nuevo (aeropuerto…).
+v0.99.162: AEROPUERTO BOREAL (juego/aeropuerto.ts con test; dibujo en fachadasIndustria.aeropuerto, 4 vistas): edificio de la
+época polar de 6×3 (hangar de BÓVEDA curva con el morro de un crucero, torre de control alta con faro de éter, manga de viento,
+latón steampunk) + PISTA de 14×2 casillas pegada (sale a la derecha / izquierda / arriba según el giro; reservada: ni edificios
+ni caminos; dibujarPista con balizas de éter en cadena). Lo abre el vuelo polar (hallazgo 'vuelo_polar', se añade solo en
+tickNorte). Fabrica crucero_carga y crucero_artillado. CONVOY AÉREO cada 7 min (convoyAereo/dibujarConvoy en main): los
+cruceros de carga traen lo de las colonias del norte (+25 % por crucero extra, máx ×2); sin un artillado por cada dos de carga,
+los dragones de escarcha se llevan el 30 % (evitable). Se ve llegar y aterrizar en los últimos 30 s. Los adornos de latón
+están ahora en kit.latonPolar (gárgola, engranaje, manómetro) para todos los edificios polares.
+REGLA DEL USUARIO (17-12-2026): edificios de DISTINTOS TAMAÑOS Y FORMAS para que destaquen (bóvedas, torres, cúpulas, naves
+largas…), no todo casitas con tejado a dos aguas.
 SIGUIENTE: seguir puliendo los modos historia antes de la Z4.
 - **Zonas del mundo (usuario, 15-12-2026):** Z1 = el continente donde se funda el castillo y la capital; Z2 = el Mar del Poniente (solo islas, oeste); Z3 = las Tierras Reinadas (zona final con ciudades enemigas, este). Barcos enemigos por zona en `src/juego/barcosEnemigos.ts`.
 - (15-12) Partida nueva+: QUITADA (v0.99.56). Más adelante se hará otro sistema; no rehacerla sin preguntar.

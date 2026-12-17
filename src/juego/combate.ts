@@ -57,7 +57,7 @@ export interface DefU {
   /** v0.21: multiplica su fuerza al asaltar ciudades (arietes). */
   asedio?: number;
   /** Edificio donde se entrena (cuartel si no se dice). */
-  en?: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'puerto' | 'astillero' | 'aeropuerto'; // v0.99.157: aeropuerto (llega en la siguiente versión)
+  en?: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'puerto' | 'astillero' | 'aeropuerto'; // v0.99.157: aeropuerto (edificio en v0.99.162)
   /** v0.99.21: multiplica su fuerza al asaltar ciudades de otros jugadores (tropas de asalto). */
   pvp?: number;
   /** v0.99.150: cruza las turbulencias del norte (Z4) aunque vuele */

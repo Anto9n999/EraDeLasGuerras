@@ -291,3 +291,20 @@ export function luzEter(ctx: Ctx, x: number, y: number) {
   R(ctx, 'rgba(127,224,255,0.28)', x - 2, y - 2, 5, 5);
   R(ctx, O, x - 1, y - 1, 3, 3); R(ctx, '#7fe0ff', x, y, 1, 1);
 }
+
+/** v0.99.161-162: adornos STEAMPUNK de latón para los edificios polares (piedra azul): gárgola-dragón que echa vapor azul,
+ *  engranaje y manómetro. Para que todos los edificios de la época polar compartan el mismo estilo. */
+export const LAT = '#c8902c', LAT_L = '#f2c230', LAT_O = '#8a6420';
+export function latonPolar(ctx: Ctx) {
+  const gargola = (x: number, y: number, dir: number) => { // cabeza de dragón de latón con cuernos que echa vapor azul
+    R(ctx, O, x - 1, y - 1, 5, 4); R(ctx, LAT, x, y, 3, 2); R(ctx, LAT_L, x, y, 3, 1); R(ctx, LAT_O, x + (dir > 0 ? 3 : -1), y + 1, 1, 1);
+    R(ctx, '#e8dcc0', x + (dir > 0 ? 0 : 2), y - 2, 1, 2); R(ctx, '#ff6a2a', x + 1, y, 1, 1); R(ctx, 'rgba(154,216,255,0.7)', x + (dir > 0 ? 4 : -3), y + 1, 2, 1);
+  };
+  const engranaje = (cx: number, cy: number, r: number) => {
+    ctx.fillStyle = O; ctx.beginPath(); ctx.arc(cx, cy, r + 1.5, 0, Math.PI * 2); ctx.fill();
+    for (let a = 0; a < 8; a++) R(ctx, LAT_O, Math.round(cx + Math.cos((a * Math.PI) / 4) * (r + 1)), Math.round(cy + Math.sin((a * Math.PI) / 4) * (r + 1)), 1, 1);
+    ctx.fillStyle = LAT; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); R(ctx, LAT_L, cx - 1, cy - r, 2, 1); R(ctx, O, cx, cy, 1, 1);
+  };
+  const manometro = (x: number, y: number) => { R(ctx, O, x - 1, y - 1, 5, 5); R(ctx, '#eef6ff', x, y, 3, 3); R(ctx, LAT, x - 1, y - 1, 5, 1); R(ctx, '#b8322e', x + 1, y, 1, 2); };
+  return { gargola, engranaje, manometro };
+}
