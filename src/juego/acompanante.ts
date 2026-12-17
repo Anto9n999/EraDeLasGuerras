@@ -71,6 +71,8 @@ export function decir(c: Companera, id: IdHist, ev: Evento, ahora: number, azar 
   c.tEvento = ESPERA_EVENTO; c.tCharla = Math.max(c.tCharla, 40);
   return poner(c, f[ev], ahora);
 }
+/** Una pista de ayuda en el bocadillo (sin respetar las esperas). */
+export const pista = (c: Companera, t: string, ahora: number) => poner(c, t, ahora);
 function poner(c: Companera, t: string, ahora: number) { c.texto = t; c.hasta = ahora + DURA; return t; }
 /** Pasa el tiempo de las esperas y borra el bocadillo caducado. */
 export function tick(c: Companera, dt: number, ahora: number) {

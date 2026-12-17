@@ -43,3 +43,23 @@ export function epilogoDe(id: IdHist, fin: IdFinal, ciudad: string): Escena {
       { en: 'capilla', nombre: 'Recuerdo de su tierra', x: boda ? `${n} ha colocado aquí algo de su casa. Ya huele a hogar.` : `${n} ha dejado aquí algo suyo, por si vuelve.` },
       { en: 'armeria', nombre: 'Estandarte', x: h.finales[fin].texto.slice(0, 110) + '…' }] };
 }
+
+/** v0.99.148: LA ESPOSA VIVE EN TU CASTILLO. Visita libre al salón del trono: ella charla (una frase suya al azar de la historia + una de su rango). */
+export const FRASES_RANGO = {
+  reina: ['Hoy he despachado a tres embajadores. La corona pesa menos cuando se reparte.', 'El pueblo ya no me llama «la extranjera». Me llama «la Reina». Me gusta.', 'He leído las cuentas del reino. Hablaremos de ellas… después de cenar.', 'Cada vez que te veo salir con la espada, cuento los días hasta que vuelvas. No lo repitas.'],
+  consorte: ['No llevo corona, pero el reino me oye igual: aprendí que mandar es escuchar primero.', 'Dicen que la Reina es otra. Yo no me quejo: tengo tu confianza, y eso no se turna.', 'Me gusta este salón cuando no hay audiencias. Parece de verdad una casa.', 'Si necesitas consejo, no esperes a que te lo pida el trono.'],
+} as const;
+export function visitaDe(id: IdHist, reina: boolean, charla: string, azar = Math.random()): Escena {
+  const h = HISTORIAS[id], n = h.dama.nombre, lista = FRASES_RANGO[reina ? 'reina' : 'consorte'], r = lista[Math.floor(azar * lista.length) % lista.length];
+  return { id, cap: -4, sala: 'Tu salón del trono', lugar: 'castillo', enCasa: true, damaEn: 'trono', tras: { a: vacio, b: vacio }, actores: [G('g1', 'g1'), G('g2', 'g2')],
+    guion: [{ t: 'dice', q: 'narr', x: `${n} está en el salón del trono, ${reina ? 'sentada junto al trono, como Reina' : 'leyendo junto a una ventana'}. Alza la vista cuando entras.` },
+      { t: 'ir', a: 'arco', x: 'Entra en tu salón del trono.' }, { t: 'mueve', q: 'dama', a: 'izq' },
+      { t: 'habla', q: 'dama', x: `Habla con ${n}.` },
+      { t: 'dice', q: 'dama', x: r }, { t: 'dice', q: 'dama', x: charla },
+      { t: 'dice', q: 'rey', x: 'Me alegra tenerte aquí.' },
+      { t: 'dice', q: 'dama', x: 'Y a mí que vuelvas entero. Anda, el reino puede esperar un rato… un rato.' },
+      { t: 'efecto', e: 'luz' }, { t: 'cumple' }],
+    pistas: [{ en: 'biblio', nombre: 'Su libro', x: `Un libro de su tierra, con una flor seca entre las páginas. ${n} lo relee cuando cree que nadie la ve.` },
+      { en: 'capilla', nombre: 'Un retrato', x: 'Alguien ha pintado un retrato de los dos, algo torcido. La guardia jura que no sabe quién fue.' },
+      { en: 'armeria', nombre: 'Tu capa, remendada', x: 'Alguien ha cosido el desgarrón de tu capa. Con hilo de otro color. A propósito.' }] };
+}

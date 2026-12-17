@@ -9,19 +9,19 @@
 6. (PARA EL PC) Escenas en el móvil: revisar botones y textos de los interiores en pantalla pequeña.
 
 ## Ambiente
-7. Música propia de cada historia (CC0) en sus batallas y escenas.
-8. Sonidos en las escenas: pasos, puertas, campanas de la boda.
-9. Más expresiones en los retratos (sonríe, enfadada, triste) según lo que dice.
+7. ✓ Música propia de cada historia (CC0) en sus batallas y escenas.
+8. ✓ Sonidos en las escenas: pasos, puertas, campanas de la boda.
+9. ✓ Más expresiones en los retratos (sonríe, enfadada, triste) según lo que dice.
 
 ## Después de la boda
-10. La esposa vive en tu castillo: verla en el salón del trono y hablar con ella.
-11. Charla de la acompañante distinta cuando ya es tu esposa o tu Reina.
-12. Recompensa visible: un objeto o edificio único de cada historia.
+10. ✓ La esposa vive en tu castillo: verla en el salón del trono y hablar con ella.
+11. ✓ Charla de la acompañante distinta cuando ya es tu esposa o tu Reina.
+12. ✓ Recompensa visible: un objeto o edificio único de cada historia.
 
 ## Orden y ayuda
-13. Mapa de historias: cuáles has descubierto, dónde está cada una y cuáles faltan.
-14. Ayuda si llevas mucho tiempo atascado en un capítulo (la acompañante da una pista).
-15. Revisar qué pasa con dos historias a la vez o al cargar una partida a mitad de escena.
+13. ✓ Mapa de historias: cuáles has descubierto, dónde está cada una y cuáles faltan.
+14. ✓ Ayuda si llevas mucho tiempo atascado en un capítulo (la acompañante da una pista).
+15. ✓ Revisar qué pasa con dos historias a la vez o al cargar una partida a mitad de escena.
 
 ## Al final del todo (no antes)
 16. Desbloqueo lento de las historias según el tiempo de juego (ver PLAN DE RETOQUES FINALES).

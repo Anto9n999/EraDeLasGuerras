@@ -2,6 +2,7 @@
  *  castillo del reino, que tiene sus colores, su guardia y su emblema; se juega el guion de la gran decisión de la
  *  historia (diálogos con retrato, actores que caminan, objetivos de «ve aquí / habla con», efectos) y al final se elige
  *  delante de todos. Las pistas escondidas por las salas dan relación extra. */
+import * as EM from './juego/emociones';
 import * as EC from './juego/escenasCastillo';
 import * as CN from './juego/ciudadesNpc';
 import { spritePieza } from './render/ciudadesNpc';
@@ -67,6 +68,8 @@ function persona(asp: EC.Aspecto, est: CN.Estilo, color?: string) {
 }
 
 /** Plano del castillo pintado una vez a 16 px por casilla. */
+/** v0.99.148: sonido suave de cada interior (gente en la taberna y el almacén, fuego en el castillo y la tienda, campana lejana en el templo). */
+const AMBIENTE: Partial<Record<EC.Lugar, string>> = { taberna: 'gente', almacen: 'gente', castillo: 'fuego', tienda: 'fuego', templo: 'campana' };
 function pintarPlanta(pl: EC.Planta, f: string, lugar: EC.Lugar = 'castillo') {
   const tab = lugar === 'taberna', cas = lugar === 'castillo', tie = lugar === 'tienda', alm = lugar === 'almacen', tem = lugar === 'templo';
   const conMadera = tab || alm;
@@ -134,6 +137,7 @@ const CORTESANOS: Record<EC.Lugar, string[]> = { castillo: ['Cortesano', 'Criado
   almacen: ['Estibador', 'Mozo', 'Contable'], templo: ['Fiel', 'Novicio', 'Peregrino'] };
 // ---------------- escena ----------------
 export function iniciarCastillo(cx: ContextoCastillo) {
+  let ambT = 3;
   const e = cx.escena, lugar = e.lugar ?? 'castillo', PT = EC.puntos(lugar), NL = EC.NOMBRE_LUGAR[lugar];
   const pl = EC.planta(lugar), est = CN.estiloDe(cx.faccion), fondo = pintarPlanta(pl, cx.faccion, lugar);
   const sprAct = new Map<string, HTMLCanvasElement>(), guardiaS = cx.guardia();
@@ -203,12 +207,12 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   const nombreDe = (q: string) => q === 'narr' ? '' : q === 'rey' ? 'Tú' : actores.get(q)?.def?.nombre ?? q;
   const retratoDe = (q: string) => q === 'narr' ? '📜' : q === 'rey' ? '👑' : actores.get(q)?.def?.retrato ?? '❔';
   /** v0.99.126: retrato grande en pixel art (null para el narrador). */
-  const retratoImg = (q: string): HTMLCanvasElement | null => {
+  const retratoImg = (q: string, emo: EM.Emocion = 'normal'): HTMLCanvasElement | null => {
     if (q === 'narr') return null;
-    if (q === 'rey') return RT.retrato(RT.REY, 'rey');
-    if (q === 'dama') return RT.DAMAS[e.id] ? RT.retrato(RT.DAMAS[e.id], 'dama:' + e.id) : null;
+    if (q === 'rey') return RT.retrato(RT.REY, 'rey', emo);
+    if (q === 'dama') return RT.DAMAS[e.id] ? RT.retrato(RT.DAMAS[e.id], 'dama:' + e.id, emo) : null;
     const f = RT.ACTORES[`${e.id}:${q}`] ?? RT.fichaGenerica(actores.get(q)?.def?.aspecto ?? 'criado', est.techo, est.adorno, aclarar(est.muro, -0.4));
-    return RT.retrato(f, `${e.id}:${q}`);
+    return RT.retrato(f, `${e.id}:${q}`, emo);
   };
 
   /** Camino por casillas (BFS) para que los actores no atraviesen muros. */
@@ -308,6 +312,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     if (teclas.has('KeyA') || teclas.has('ArrowLeft')) mx -= 1; if (teclas.has('KeyD') || teclas.has('ArrowRight')) mx += 1;
     if (teclas.has('KeyW') || teclas.has('ArrowUp')) my -= 1; if (teclas.has('KeyS') || teclas.has('ArrowDown')) my += 1;
     rey.mov = false;
+    ambT -= dt; if (ambT <= 0) { ambT = 7 + Math.random() * 5; const amb = AMBIENTE[lugar]; if (amb) cx.sonar(amb, 0.22); } // v0.99.148: sonido de ambiente
     if (!bloqueado() && (mx || my)) {
       const l = Math.hypot(mx, my), v = 4.2 * dt, nx = rey.x + mx / l * v, ny = rey.y + my / l * v, r = 0.3;
       if (!solido(nx - r, rey.y) && !solido(nx + r, rey.y) && !solido(nx - r, rey.y + 0.25) && !solido(nx + r, rey.y + 0.25)) rey.x = nx;
@@ -399,7 +404,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     if (texto) {
       const bw = Math.min(W - 24, 900), bh = Math.max(120, Math.min(156, H * 0.24)), bx = (W - bw) / 2, by = H - bh - fr - 14;
       g.fillStyle = 'rgba(16,12,8,0.93)'; g.fillRect(bx, by, bw, bh); g.strokeStyle = est.adorno; g.lineWidth = 3; g.strokeRect(bx + 1.5, by + 1.5, bw - 3, bh - 3);
-      const rp = Math.min(128, bh - 24), ri = retratoImg(texto.q);
+      const rp = Math.min(128, bh - 24), ri = retratoImg(texto.q, texto.q === 'narr' ? 'normal' : EM.emocionDe(texto.x));
       if (ri) { g.imageSmoothingEnabled = false; g.drawImage(ri, bx + 12, by + 12, rp, rp); g.strokeStyle = est.adorno; g.strokeRect(bx + 12, by + 12, rp, rp); }
       else { g.fillStyle = aclarar(est.muro, -0.3); g.fillRect(bx + 12, by + 12, rp, rp); g.strokeStyle = est.adorno; g.strokeRect(bx + 12, by + 12, rp, rp); g.font = `${Math.round(rp * 0.5)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(retratoDe(texto.q), bx + 12 + rp / 2, by + 12 + rp / 2 + 2); }
       g.textAlign = 'left'; g.textBaseline = 'top';

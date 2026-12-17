@@ -253,3 +253,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.145 ✓ Recuerdos de las esposas de historia en Tu harem y revivir la boda
 - v0.99.146 ✓ Retratos mejorados de las reinas de historia: piel clara, peinados largos/recogidos, pelos de colores y vestidos de gala
 - v0.99.147 ✓ Perder = empezar la historia de nuevo, batalla final de Legión con su Legado, carta del villano con retrato y epílogo jugable
+- v0.99.148 ✓ Música por historia, ambiente, expresiones en retratos, esposa en tu castillo, estandartes, mapa de historias, pistas si te atascas

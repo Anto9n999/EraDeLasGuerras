@@ -1,5 +1,6 @@
 /** v0.99.126: retratos en pixel art grande (64×64) para los personajes de las historias que te hablan. Se generan por
  *  capas (fondo, hombros, cuello, cabeza con sombreado, ojos, pelo y complementos) a partir de una ficha por personaje. */
+import type { Emocion } from '../juego/emociones';
 export type Peinado = 'largo' | 'corto' | 'mono' | 'trenza' | 'calvo' | 'melena' | 'capucha' | 'rizos' | 'coleta'
   /** v0.99.146: peinados de las protagonistas */ | 'recogido' | 'dobleMono' | 'ondas' | 'trenzaCorona';
 export type Torso = 'vestido' | 'armadura' | 'tunica' | 'uniforme' | 'capa' | 'harapos' | /** v0.99.146 */ 'gala';
@@ -19,8 +20,8 @@ const cache = new Map<string, HTMLCanvasElement>();
 const hx = (h: string) => { const n = parseInt(h.slice(1, 7), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 export const tono = (h: string, f: number) => '#' + hx(h).map((v) => Math.max(0, Math.min(255, Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f))))).map((v) => v.toString(16).padStart(2, '0')).join('');
 
-export function retrato(f: Ficha, clave?: string): HTMLCanvasElement {
-  const k = clave ?? JSON.stringify(f); const ya = cache.get(k); if (ya) return ya;
+export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTMLCanvasElement {
+  const k = (clave ?? JSON.stringify(f)) + (emo === 'normal' ? '' : '#' + emo); const ya = cache.get(k); if (ya) return ya;
   const S = 64, c = document.createElement('canvas'); c.width = c.height = S;
   const g = c.getContext('2d')!;
   const px = (x: number, y: number, col: string) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
@@ -125,6 +126,22 @@ export function retrato(f: Ficha, clave?: string): HTMLCanvasElement {
   if (!sau) {
     const lab = aut ? '#3a3a42' : f.mujer ? '#b84a4a' : tono(piel, -0.35);
     const bw = ra?.bocaAncha ? 8 : 6; R(lab, cx - bw / 2, cy + 9, bw, 1); if (f.mujer) R(tono(lab, 0.25), cx - bw / 2 + 1, cy + 10, bw - 2, 1);
+    if (emo !== 'normal') { // v0.99.148: expresión (se redibuja la boca y las cejas)
+      const x0 = cx - bw / 2;
+      R(piel, x0 - 1, cy + 8, bw + 2, 4);
+      if (emo === 'alegre') { px(x0, cy + 8, lab); px(x0 + bw - 1, cy + 8, lab); R(lab, x0 + 1, cy + 9, bw - 2, 1); R('#f6f0f0', x0 + 2, cy + 10, bw - 4, 1); }
+      else if (emo === 'triste') { R(lab, x0 + 1, cy + 9, bw - 2, 1); px(x0, cy + 10, lab); px(x0 + bw - 1, cy + 10, lab); px(cx - 7, ojoY + 4, '#8ac8ff'); }
+      else if (emo === 'enfadada') { R(lab, x0 + 1, cy + 10, bw - 2, 1); R(tono('#e84a3a', 0.1), cx - 9, cy + 5, 3, 1); R(tono('#e84a3a', 0.1), cx + 6, cy + 5, 3, 1); }
+      else { R('#5a1a1a', cx - 1, cy + 9, 3, 2); R(lab, cx - 2, cy + 9, 1, 2); R(lab, cx + 2, cy + 9, 1, 2); }
+      if (emo !== 'alegre') for (const sg of [-1, 1]) {
+        const ox = (sg < 0 ? cx - 7 : cx + 3) + (ra?.ojosJuntos ? -sg : 0), y0 = ojoY - 4 + (ex.has('ojera') ? 1 : 0), col = sau ? pielO : peloS;
+        R(piel, ox - 1, y0 - 1, 6, 2);
+        const interior = sg < 0 ? [ox + 3, ox + 4] : [ox - 1, ox];
+        if (emo === 'enfadada') { R(col, ox, y0, 5, 1); R(col, interior[0], y0 + 1, 2, 1); }
+        else if (emo === 'triste') { R(col, ox, y0, 5, 1); R(col, interior[0], y0 - 1, 2, 1); }
+        else R(col, ox, y0 - 1, 5, 1);
+      }
+    }
     if (f.mujer && !aut) { const cr = ra ? 0.45 - ra.colorete * 0.15 : 0.3; R(tono('#e87a7a', cr), cx - 9, cy + 5, 3, 2); R(tono('#e87a7a', cr - 0.15), cx + 6, cy + 5, 3, 2); }
     if (ra?.pecas) for (const [a, b] of [[-8, 3], [-6, 4], [-9, 5], [-5, 2], [5, 3], [7, 4], [4, 4], [8, 2]]) px(cx + a, cy + b, tono(piel, -0.3));
     if (ra?.lunar) px(ra.lunar === 1 ? cx - 5 : cx + 5, cy + (ra.lunar === 1 ? 8 : 3), '#3a2018');

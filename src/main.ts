@@ -146,6 +146,8 @@ import * as VIL from './juego/villanos';
 import { spriteDama } from './render/acompanante';
 import * as EL from './juego/escenasLugares';
 import * as EEP from './juego/escenasEpilogo';
+import * as MH from './juego/musicaHistoria';
+import * as PAS from './juego/pistasAtasco';
 import * as HR from './juego/harem';
 import * as RHR from './render/harem';
 import * as DIO from './juego/dioses';
@@ -5803,7 +5805,7 @@ function actualizar(dt: number) {
     E.ajustarAsignacion(estado.eco);
     descubrirCerca(dt);
     moverFauna(dt); // v0.97
-    moverCompanera(dt); // v0.99.140
+    vigilarAtasco(dt); moverCompanera(dt); // v0.99.140
     vigilarVillano(); // v0.99.141
     recogerCofres(); // v0.95
     vidaSocial(dt);
@@ -6555,6 +6557,15 @@ function dibujarCastillo(c: Ciudad) {
     const k = (s / TS) * CASTILLO_K, [mx] = aPantalla(cam, rc.x + rc.w / 2, c.y); // v0.99.22: centrado en su huella
     ctx.drawImage(spr, Math.round(mx - (spr.width / 2) * k), Math.round(cy + 1.5 * s - (spr.height - 2) * k), Math.round(spr.width * k), Math.round(spr.height * k));
     dibujarBandera(miBandera(), mx + (spr.width / 2 + 3) * k, cy + 1.5 * s - 4 * k, k, 44 + tam * 2);
+    { // v0.99.148: un estandarte del color del pelo de cada esposa de historia sobre tu castillo
+      const es = estado.emerg.his.esposas.filter((id) => RTR.DAMAS[id]), top = cy + 1.5 * s - (spr.height - 2) * k, w = spr.width * k;
+      es.forEach((id, i) => {
+        const px0 = mx - w / 2 + w * (i + 1) / (es.length + 1), alto = 9 * k, ondea = Math.sin(performance.now() / 380 + i) * 0.8 * k;
+        ctx.fillStyle = '#5a4a3a'; ctx.fillRect(px0, top - alto, Math.max(1, k * 0.8), alto + k);
+        ctx.fillStyle = RTR.DAMAS[id].pelo; ctx.beginPath(); ctx.moveTo(px0 + k * 0.8, top - alto); ctx.lineTo(px0 + k * 5.5 + ondea, top - alto + 1.6 * k); ctx.lineTo(px0 + k * 0.8, top - alto + 3.2 * k); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#f2c230'; ctx.fillRect(px0 - k * 0.3, top - alto - k, k * 1.4, k);
+      });
+    }
     rotulo(`${c.nombre} · ${KS.nombreCastillo(c.nivel)}`, cx, cy + 1.5 * s + 6 * dpr, 15, '#fff3c4');
     if (seleccion === 'castillo') marco(rectCastillo(c).x, rectCastillo(c).y, CASTILLO_W, CASTILLO_H, '#fff3c4');
   } else {
@@ -6734,6 +6745,18 @@ function dibujarMira() {
 // ---------------- v0.99.140: la protagonista te acompaña ----------------
 let comp: AC.Companera | null = null, compId: HIS.IdHist | null = null;
 const compVisto = { cap: -1, ola: 0, llego: '', noche: false };
+/** v0.99.148: en pleno asalto no se cambia de historia (el resultado contaría en la otra). */
+const noCambiarHistoria = (): string | null => asaltoHis && estado.emerg.his.activa ? 'Hay un asalto en marcha: no puedes cambiar de historia hasta que acabe.' : null;
+const atascoHis = PAS.nuevoAtasco();
+/** v0.99.148: si llevas mucho en el mismo capítulo, la protagonista te da una pista (aviso + bocadillo). */
+function vigilarAtasco(dt: number) {
+  const k = estado.emerg.his, id = k.activa, p = id ? k.prog[id] : null;
+  if (!id || !p || p.fin || enInicio || enCueva || document.hidden) return;
+  if (!PAS.tickAtasco(atascoHis, `${id}:${p.cap}:${HIS.reinicios(p)}`, dt)) return;
+  const t = PAS.pistaAtasco(id, p.cap); if (!t) return;
+  avisar(`💡 ${HIS.HISTORIAS[id].dama.nombre}: «${t}»`, '');
+  if (comp && compId === id) AC.pista(comp, t, performance.now() / 1000);
+}
 function moverCompanera(dt: number) {
   const k = estado.emerg.his, id = k.activa, p = id ? k.prog[id] : null, r = estado.rey;
   if (!id || !p || p.fin || !opcionAcompana() || !estado.ciudad || estado.mil.rey.muerto > 0 || enCueva || estado.mil.navegando) { if (!id || !opcionAcompana()) { comp = null; compId = null; } return; }
@@ -6774,7 +6797,7 @@ function abrirBoda(id: HIS.IdHist, conEpilogo = false) {
 function abrirEpilogo(id: HIS.IdHist, aHarem = false) {
   const h = HIS.HISTORIAS[id], ci = estado.ciudad, fin = estado.emerg.his.prog[id]?.final;
   if (!ci || enCueva || !fin) { if (aHarem) abrirHarem(); return; }
-  enCueva = true; minando = null; teclas.clear(); A.musicaEscena('corte.mp3');
+  enCueva = true; minando = null; teclas.clear(); A.musicaEscena(MH.pistaDe(id));
   iniciarCastillo({
     escena: EEP.epilogoDe(id, fin, ci.nombre), faccion: 'jugador', reino: ci.nombre, dama: h.dama,
     opciones: { a: { texto: '', efecto: '' }, b: { texto: '', efecto: '' } },
@@ -8379,7 +8402,7 @@ function entrarCastillo() {
   const c = castilloCercaRey(); if (!c) return;
   const ob = HIS.capituloDe(estado.emerg.his, c.h.id)!.obj as Extract<HIS.Obj, { t: 'decidir' }>;
   const ej = EJS.ejercitoDe(c.h.imperio), elite = ej ? [...ej.elite, ...ej.inf].find((t) => !['dirigible_guerra', 'cieno_brea'].includes(t) && (spriteU[t]?.[0]?.width ?? 99) <= 22) : undefined;
-  enCueva = true; minando = null; teclas.clear(); A.musicaEscena('corte.mp3');
+  enCueva = true; minando = null; teclas.clear(); A.musicaEscena(MH.pistaDe(c.h.id));
   iniciarCastillo({
     escena: c.e, faccion: c.e.enCasa ? 'jugador' : c.h.imperio, reino: c.e.enCasa ? c.l.nombre : nombreImpH(c.h.imperio), dama: c.h.dama,
     opciones: { a: { texto: ob.a.texto, efecto: ob.a.efecto }, b: { texto: ob.b.texto, efecto: ob.b.efecto } },
@@ -8430,6 +8453,24 @@ function consejoActivo() {
   if (!id || !p || !cap || cap.obj.t !== 'operacion' || p.op !== undefined || !estado.ciudad) return null;
   return { id, p, cap, o: cap.obj };
 }
+/** v0.99.148: tu esposa de historia (la Reina, si lo es) está en tu salón del trono: E junto a tu ciudad para visitarla. */
+function esposaCercaRey(): { id: HIS.IdHist; reina: boolean } | null {
+  const c = estado.ciudad; if (!c || enCueva || estado.mil.rey.muerto > 0 || Math.hypot(estado.rey.x - c.x, estado.rey.y - c.y) > 5) return null;
+  const k = estado.emerg.his, ahora = Date.now() / 1000, lista = HR.consortes(k, estado.emerg.cor, ahora).filter((x) => x.tipo === 'historia' && x.luto <= 0);
+  const e = lista.find((x) => x.reina) ?? lista[0]; return e ? { id: e.id as HIS.IdHist, reina: e.reina } : null;
+}
+function entrarVisita() {
+  const e = esposaCercaRey(), ci = estado.ciudad; if (!e || !ci) return;
+  const h = HIS.HISTORIAS[e.id], ch = AC.FRASES[e.id].charla;
+  enCueva = true; minando = null; teclas.clear(); A.musicaEscena(MH.pistaDe(e.id));
+  iniciarCastillo({
+    escena: EEP.visitaDe(e.id, e.reina, ch[Math.floor(Math.random() * ch.length)]), faccion: 'jugador', reino: ci.nombre, dama: h.dama,
+    opciones: { a: { texto: '', efecto: '' }, b: { texto: '', efecto: '' } },
+    rey: spriteReyActual, guardia: () => null, sonar: (n, v) => A.sonar(n as never, v), elegir: () => null,
+    cumplir: () => { avisar(`💍 Pasas un rato con ${h.dama.nombre}.`, 'bien'); },
+    salir: () => { enCueva = false; teclas.clear(); A.musicaEscena(null); guardar(); },
+  });
+}
 function consejoCercaRey() {
   const c = estado.ciudad, a = consejoActivo(); if (!c || !a || enCueva || estado.mil.rey.muerto > 0) return null;
   return Math.hypot(estado.rey.x - c.x, estado.rey.y - c.y) <= 5 ? a : null;
@@ -8437,7 +8478,7 @@ function consejoCercaRey() {
 function entrarConsejo() {
   const a = consejoCercaRey(); if (!a) return;
   const h = HIS.HISTORIAS[a.id], c = ctxHistoria(), faltan = a.o.ayuda.filter((x) => c.eds(x.tipo) < 1).map((x) => x.nombre);
-  enCueva = true; minando = null; teclas.clear(); A.musicaEscena('corte.mp3');
+  enCueva = true; minando = null; teclas.clear(); A.musicaEscena(MH.pistaDe(a.id));
   iniciarCastillo({
     escena: ECO.consejoDe(a.id, a.p.cap, a.o, a.cap.texto, nombreImpH(h.imperio), HIS.probOperacion(a.o, c), faltan), faccion: 'jugador', reino: estado.ciudad!.nombre,
     dama: h.dama, opciones: { a: { texto: '', efecto: '' }, b: { texto: '', efecto: '' } },
@@ -8737,7 +8778,7 @@ function revisarCartaHistoria() {
     const c = ctxHistoria(), sig = HIS.IDS.find((i) => i !== id && !k.prog[i]?.fin && k.ofrecidas.includes(i) && !HIS.motivoNoEmpezar(k, i, c));
     const quedan = HIS.IDS.filter((i) => !k.ofrecidas.includes(i)).length;
     const mas = sig ? ` Te espera «${HIS.HISTORIAS[sig].titulo}» (${nombreImpH(HIS.HISTORIAS[sig].imperio)}).` : quedan ? ` Quedan ${quedan} historias por descubrir: viaja con el Rey a otros reinos.` : ' Has descubierto todas las historias.';
-    const siguiente = sig && !k.activa ? { texto: `📖 Empezar «${HIS.HISTORIAS[sig].titulo}»`, f: () => { const e = HIS.empezar(k, sig, ctxHistoria()); if (e) return avisar(e, 'mal'); avisar(`📖 Empieza «${HIS.HISTORIAS[sig!].titulo}».`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); } } : undefined;
+    const siguiente = sig && !k.activa ? { texto: `📖 Empezar «${HIS.HISTORIAS[sig].titulo}»`, f: () => { const e = noCambiarHistoria() ?? HIS.empezar(k, sig, ctxHistoria()); if (e) return avisar(e, 'mal'); avisar(`📖 Empieza «${HIS.HISTORIAS[sig!].titulo}».`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); } } : undefined;
     const boton = [f.esposa ? { texto: '💍 Ir a la boda', f: () => abrirBoda(id, true) } : { texto: '📖 Epílogo', f: () => abrirEpilogo(id) }, ...(siguiente ? [siguiente] : [])];
     mostrarCartaHistoria(id, `${h.titulo} · ${fin === 'tragico' ? 'Final trágico' : 'Final'}`, f.titulo, f.texto, (f.esposa ? '💍 Se casa con el Rey. ' : '') + (tb ? 'Bono: ' + tb + '.' : '') + mas, fin === 'tragico', boton);
     return;
@@ -8746,7 +8787,7 @@ function revisarCartaHistoria() {
   if (nv) { // v0.99.131: la protagonista de una historia nueva se presenta
     const h = HIS.HISTORIAS[nv], c = ctxHistoria(), no = HIS.motivoNoEmpezar(k, nv, c);
     mostrarCartaHistoria(nv, `Nueva historia · ${nombreImpH(h.imperio)}`, h.titulo, h.encuentro, no ? `Cuando puedas, empiézala desde Imperios (tecla I). Ahora: ${no}` : `${h.resumen} · ${HIS.NOMBRE_DINAMICA[h.dinamica]}`, false,
-      no ? undefined : { texto: k.activa ? '📖 Empezarla (pausa la actual)' : '📖 Empezarla ahora', f: () => { const e = HIS.empezar(k, nv, ctxHistoria()); if (e) return avisar(e, 'mal'); avisar(`📖 Empieza «${h.titulo}».`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); } });
+      no ? undefined : { texto: k.activa ? '📖 Empezarla (pausa la actual)' : '📖 Empezarla ahora', f: () => { const e = noCambiarHistoria() ?? HIS.empezar(k, nv, ctxHistoria()); if (e) return avisar(e, 'mal'); avisar(`📖 Empieza «${h.titulo}».`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); } });
     return;
   }
   const id = k.activa; if (!id) return;
@@ -8795,6 +8836,12 @@ function retratoCorte(origen: string, nombre: string, px = 40) {
   if (!u) { u = RTR.retrato(RTR.fichaCorte(origen, nombre), k).toDataURL(); retratosHTML.set(k, u); }
   return `<img src="${u}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px;margin-right:4px">`;
 }
+/** v0.99.148: «a unas N casillas al Noreste» desde el Rey. */
+function rumboA(x: number, y: number): string {
+  const dx = x - estado.rey.x, dy = y - estado.rey.y, d = Math.round(Math.hypot(dx, dy) / 10) * 10;
+  const pts = ['Este', 'Sureste', 'Sur', 'Suroeste', 'Oeste', 'Noroeste', 'Norte', 'Noreste'], i = Math.round(Math.atan2(dy, dx) / (Math.PI / 4) + 8) % 8;
+  return d < 20 ? 'está muy cerca de ti' : `a unas ${d} casillas al ${pts[i]}`;
+}
 function panelHistorias() {
   const k = estado.emerg.his, c = ctxHistoria();
   const act = k.activa ? HIS.HISTORIAS[k.activa] : null, cap = k.activa ? HIS.capituloDe(k, k.activa) : null;
@@ -8815,16 +8862,16 @@ function panelHistorias() {
       ? `<div class="nota">⚔ Ocurre en su reino (sigue la flecha dorada o la marca del minimapa). Lleva tu ejército: con el Rey a pie, en tren o a bordo del barco. Lo que dejes allí no defiende tu ciudad.${cap.obj.t === 'batalla' ? (tiendaCercaRey() ? ' <button class="mini primario" data-his="tienda">⛺ Entrar en tu tienda</button>' : ` ⛺ Junto al campamento enemigo está tu tienda de campaña: entra (E) y planea el ataque con tus capitanes (cada pista, −5 % de fuerza enemiga, hasta −15 %).${HIS.planBatalla(k) ? ` Plan hecho: <b>−${Math.round(HIS.planBatalla(k) * 100)} %</b>.` : ''}`) : ''}</div>`
       : cap.obj.t === 'entregar' ? (almacenActivo() ? `<div class="nota">📦 También puedes llevarlo en persona: ve con el Rey ${almacenActivo()!.q.t === 'puerto' ? 'al puerto' : 'al mercado'} de ${esc(almacenActivo()!.nombre)} y entra en el almacén (E): relación +${EL.REL_ENTREGA} y hasta +3 más.${almacenCercaRey() ? ' <button class="mini" data-his="almacen">📦 Entrar en el almacén</button>' : ''}</div>` : '')
       : cap.obj.t === 'rel' ? (temploActivo() ? `<div class="nota">🕯 Una ofrenda en el templo de ${esc(temploActivo()!.nombre)} ayuda: relación +${HIS.OFRENDA_REL} y hasta +3 más (una vez por capítulo). Ve con el Rey y entra (E).${temploCercaRey() ? ' <button class="mini" data-his="templo">🕯 Entrar en el templo</button>' : ''}</div>` : HIS.puedeOfrenda(k) ? '' : '<div class="nota">🕯 Ya hiciste la ofrenda de este capítulo.</div>') : '';
-    const aviso = act.hostil ? `<div class="nota" style="color:#ff8a70">☠ Reino hostil: golpes ${p.golpes}/${HIS.GOLPES_MAX} (un saqueo de tu ciudad o la muerte del Rey cuentan como golpe).</div>`
+    const aviso = (cap.obj.t === 'batalla' || cap.obj.t === 'asalto') ? `<div class="nota" style="color:#ff8a70">💀 Si te saquean la ciudad o cae el Rey en este capítulo, la historia empieza de nuevo desde el capítulo 1${HIS.reinicios(p) ? ` (derrotas: ${HIS.reinicios(p)})` : ''}.</div>`
       : c.rel(act.imperio) < -20 ? '<div class="nota" style="color:#ff8a70">⚠ Tu relación con este reino es muy mala: si se vuelve hostil, la historia acabará en tragedia.</div>' : '';
     cuerpo = `<div class="carta"><div class="quien">${retratoDama(act.id, 64)} <b>${esc(act.titulo)}</b> · ${HIS.NOMBRE_DINAMICA[act.dinamica]} · capítulo ${p.cap + 1}/${act.caps.length}: <b>${esc(cap.titulo)}</b></div><p class="nota" style="font-style:italic">${esc(cap.texto)}</p>${accion}${lejos}${aviso}${diarioHistoria(act.id, p)}</div>`;
   }
   const lista = HIS.IDS.map((id) => {
     const h = HIS.HISTORIAS[id], p = k.prog[id], imp = { nombre: nombreImpH(h.imperio) };
     if (!conocidoImpH(h.imperio)) return '';
-    if (p?.fin && p.final) { const f = h.finales[p.final], tb = HIS.textoBono(HIS.bonoFinal(id, p.final)); return `<details class="dato"><summary>${f.esposa ? '💍' : p.final === 'tragico' ? '🥀' : '📜'} <b>${esc(h.titulo)}</b> (${esc(imp.nombre)}) · final: <b>${esc(f.titulo)}</b>${tb ? ` · ${tb}` : ''}</summary><p class="nota">${esc(f.texto)}</p>${diarioHistoria(id, p)}</details>`; }
+    if (p?.fin && p.final) { const f = h.finales[p.final], tb = HIS.textoBono(HIS.bonoFinal(id, p.final)); return `<details class="dato"><summary>${f.esposa ? '💍' : p.final === 'tragico' ? '🥀' : '📜'} <b>${esc(h.titulo)}</b> (${esc(imp.nombre)}) · final: <b>${esc(f.titulo)}</b>${tb ? ` · ${tb}` : ''}</summary><p class="nota">${esc(f.texto)}</p><button class="mini" data-his="epilogo:${id}">📖 Ver el epílogo</button>${diarioHistoria(id, p)}</details>`; }
     if (k.activa === id) return '';
-    if (!k.ofrecidas.includes(id)) return `<div class="dato">❔ <i>Algo pasa en ${esc(imp.nombre)}: ve con el Rey a su reino para descubrirlo.</i></div>`;
+    if (!k.ofrecidas.includes(id)) { const l = lugarHistoria(h.imperio, 'capital'); return `<div class="dato">❔ <i>Algo pasa en ${esc(imp.nombre)}: ve con el Rey a su reino para descubrirlo.</i> <small>🧭 ${rumboA(l.pueblo.x, l.pueblo.y)}</small></div>`; }
     const no = HIS.motivoNoEmpezar(k, id, c);
     return `<div class="dato">${retratoDama(id)} <b>${esc(h.titulo)}</b> (${esc(imp.nombre)}, ${HIS.NOMBRE_TAM[h.tam]}) · ${HIS.NOMBRE_DINAMICA[h.dinamica]}${p ? ` · en pausa, capítulo ${p.cap + 1}` : ''} <small>${esc(h.resumen)}</small> <button class="mini" data-his="empezar:${id}" ${no ? `disabled title="${esc(no)}"` : ''}>${p ? '▶ Retomar' : '▶ Empezar'}</button></div>`;
   }).join('');
@@ -8836,7 +8883,8 @@ function panelHistorias() {
     const h = HIS.HISTORIAS[id], reina = k.reina === id, b = HIS.bonoFinal(id, k.prog[id]!.final!);
     return `<div class="dato">${retratoDama(id)} <b>${esc(h.dama.nombre)}</b>, ${esc(h.dama.titulo)} · ${reina ? '👑 <b>Reina</b>' : 'consorte (⅓ del bono)'} · ${HIS.textoBono(b)} ${reina ? '' : `<button class="mini" data-his="reina:${id}">👑 Hacerla Reina</button>`}</div>`;
   }).join('');
-  return `<h3>📖 Historias de los reinos</h3><p class="nota">Cada reino guarda una historia: se descubre yendo con el Rey a sus tierras. Dos grandes decisiones y 5 finales; sólo 3 acaban en boda. La Reina da su bono entero a tu mandato (mejor cuanto mayor es su reino); las demás esposas, un tercio. Sigues una historia cada vez.</p>${cuerpo}${lista}${esposas}${panelCorte()}`;
+  const resumenMapa = `<p class="nota">🗺 Historias: <b>${k.ofrecidas.length}/${HIS.IDS.length}</b> descubiertas · <b>${HIS.IDS.filter((i) => k.prog[i]?.fin).length}</b> terminadas${k.activa ? ' · 1 en curso' : ''}.${k.ofrecidas.length < HIS.IDS.length ? ' Las que faltan salen abajo con su rumbo.' : ' ¡Las has descubierto todas!'}</p>`;
+  return `<h3>📖 Historias de los reinos</h3>${resumenMapa}<p class="nota">Cada reino guarda una historia: se descubre yendo con el Rey a sus tierras. Dos grandes decisiones y 5 finales; sólo 3 acaban en boda. La Reina da su bono entero a tu mandato (mejor cuanto mayor es su reino); las demás esposas, un tercio. Sigues una historia cada vez.</p>${cuerpo}${lista}${esposas}${panelCorte()}`;
 }
 // ---------------- v0.99.136: TU HAREM ----------------
 let firmaHarem = '', relojHarem = 0;
@@ -8860,7 +8908,7 @@ function pintarHarem() {
   const rid = recuerdoHarem && k.prog[recuerdoHarem]?.final ? recuerdoHarem : null;
   const recuerdo = rid ? (() => { const h = HIS.HISTORIAS[rid], p = k.prog[rid]!, f = h.finales[p.final!];
     return `<div class="harem-recuerdo">${retratoDama(rid, 96)}<div><h3>📖 ${esc(h.titulo)} · ${esc(h.dama.nombre)}</h3><p class="nota"><i>${esc(h.encuentro)}</i></p><p class="nota">${esc(h.resumen)}</p>
-      <p class="nota">💍 <b>${esc(f.titulo)}</b>: ${esc(f.texto)}</p><p class="nota">«${esc(EL.VOTOS[rid])}»</p>${diarioHistoria(rid, p)}
+      <p class="nota">💍 <b>${esc(f.titulo)}</b>: ${esc(f.texto)}</p><p class="nota">«${esc(EL.VOTOS[rid])}»</p><p class="nota">🚩 Su estandarte ondea sobre tu castillo.</p>${diarioHistoria(rid, p)}
       <button class="mini primario" data-boda="${rid}">💍 Revivir la boda</button> <button class="mini" data-epilogo="${rid}">🏰 Revivir el epílogo</button> <button class="mini" data-recuerdo="">Cerrar</button></div></div>`; })() : '';
   $('harem-cuerpo').innerHTML = `<p class="nota">👑 ${esc(rey)} · generación ${estado.reino.linaje.generacion}${re ? ` · reina con <b>${esc(re.nombre)}</b>` : l.length ? ' · <b>sin Reina</b> (todas de luto)' : ''}.
     La Reina da su bono entero; las demás, un tercio. Puedes turnarlas${espera > 0 && re ? ` (próximo cambio en ${Math.ceil(espera / 60)} min)` : ''}.
@@ -9021,7 +9069,8 @@ $('dlg-imperios').addEventListener('click', (e) => {
   const hb = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-his]');
   if (hb) {
     const [acc, arg] = hb.dataset.his!.split(':'), k = estado.emerg.his, c = ctxHistoria();
-    if (acc === 'empezar') { const no = HIS.empezar(k, arg as HIS.IdHist, c); if (no) return avisar(no, 'mal'); avisar(`📖 Empieza «${HIS.HISTORIAS[arg as HIS.IdHist].titulo}».`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); pintarImperios(); return; }
+    if (acc === 'epilogo') { $('dlg-imperios').hidden = true; abrirEpilogo(arg as HIS.IdHist); return; }
+    if (acc === 'empezar') { const no = noCambiarHistoria() ?? HIS.empezar(k, arg as HIS.IdHist, c); if (no) return avisar(no, 'mal'); avisar(`📖 Empieza «${HIS.HISTORIAS[arg as HIS.IdHist].titulo}».`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); pintarImperios(); return; }
     if (acc === 'reina') { const no = HR.coronar(k, estado.emerg.cor, HR.claveHis(arg as HIS.IdHist), Date.now() / 1000); firmaHarem = ''; if (no) return avisar(no, 'mal'); avisar(`👑 ${HIS.HISTORIAS[arg as HIS.IdHist].dama.nombre} es ahora la Reina.`, 'bien'); firmaImperios = ''; guardar(); pintarImperios(); return; }
     if (acc === 'consejo') { $('dlg-imperios').hidden = true; entrarConsejo(); return; }
     if (acc === 'tienda' || acc === 'almacen' || acc === 'templo') { (document.querySelector('dialog[open]') as HTMLDialogElement | null)?.close(); $('dlg-imperios').hidden = true; (acc === 'tienda' ? entrarTienda : acc === 'almacen' ? entrarAlmacen : entrarTemplo)(); return; }
@@ -10185,6 +10234,7 @@ function accion() {
   if (consejoCercaRey()) return entrarConsejo();
   if (tiendaCercaRey()) return entrarTienda();
   if (almacenCercaRey()) return entrarAlmacen();
+  if (esposaCercaRey()) return entrarVisita();
   if (temploCercaRey()) return entrarTemplo();
   if (tabernaLibreCerca()) return entrarTabernaLibre();
   if (temploLibreCerca()) return entrarTemploLibre();
@@ -11077,6 +11127,7 @@ function pintarAccion() {
     else if (consejoCercaRey()) t = '🕵 Entrar en la sala del consejo de tu castillo (E)';
     else if (tiendaCercaRey()) t = '⛺ Entrar en tu tienda de campaña y planear el ataque (E)';
     else if (almacenCercaRey()) t = '📦 Entrar en el almacén y hacer la entrega en persona (E)';
+    else if (esposaCercaRey()) t = `💍 Visitar a ${HIS.HISTORIAS[esposaCercaRey()!.id].dama.nombre} en tu salón del trono (E)`;
     else if (temploCercaRey()) t = '🕯 Entrar en el templo y hacer una ofrenda (E)';
     else if (tabernaLibreCerca()) t = `🍺 Entrar en la taberna (E)`;
     else if (temploLibreCerca()) t = `🕯 Entrar en el templo (E)`;
