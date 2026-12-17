@@ -136,6 +136,8 @@ import * as DB from './juego/desbloqueos';
 import * as TU from './juego/tutorial';
 import * as PI from './juego/pistas';
 import { iniciarCueva } from './escenaCueva';
+import { iniciarCastillo } from './escenaCastillo';
+import * as EC from './juego/escenasCastillo';
 import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
 import * as JG from './render/jugo';
@@ -4398,7 +4400,7 @@ function dibujarMinimapa() {
   for (const c of cuevasConocidasLista()) if (c.x > v.x0 && c.x < v.x0 + v.L && c.y > v.y0 && c.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = '#111'; mctx.fillRect(c.x * kx - 2, c.y * ky - 2, 4, 4); mctx.fillStyle = '#c8b8f0'; mctx.fillRect(c.x * kx - 1, c.y * ky - 1, 2, 2); }
   for (const y of yacimientosConocidos()) if (y.x > v.x0 && y.x < v.x0 + v.L && y.y > v.y0 && y.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = MN.INFO[y.kind].color; mctx.fillRect(y.x * kx - 1.5, y.y * ky - 1.5, 3, 3); }
   for (const d of imperiosConocidos()) { const cp = IM.capital(d); if (visto(cp.x, cp.y) && cp.x > v.x0 && cp.x < v.x0 + v.L && cp.y > v.y0 && cp.y < v.y0 + v.L) { mctx.fillStyle = '#10141a'; mctx.fillRect(cp.x * kx - 4, cp.y * ky - 4, 8, 8); mctx.fillStyle = d.color; mctx.fillRect(cp.x * kx - 3, cp.y * ky - 3, 6, 6); } }
-  { const lu = HIS.lugarActivo(estado.emerg.his); if (lu) { const l = lugarHistoria(lu.imperio, lu.donde); if (l.x > v.x0 && l.x < v.x0 + v.L && l.y > v.y0 && l.y < v.y0 + v.L) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(l.x * kx - 4, l.y * ky - 4, 9, 9); mctx.fillStyle = '#ffd24a'; mctx.fillRect(l.x * kx - 3, l.y * ky - 3, 7, 7); } } } // v0.99.117
+  { const l = lugarFlecha(); if (l) { if (l.x > v.x0 && l.x < v.x0 + v.L && l.y > v.y0 && l.y < v.y0 + v.L) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(l.x * kx - 4, l.y * ky - 4, 9, 9); mctx.fillStyle = '#ffd24a'; mctx.fillRect(l.x * kx - 3, l.y * ky - 3, 7, 7); } } } // v0.99.117
   mctx.fillStyle = '#9cd8ff';
   for (const o of red.lista()) if (visto(o.vx, o.vy)) mctx.fillRect(o.vx * kx - 2, o.vy * ky - 2, 5, 5);
   mctx.fillStyle = '#c87a3a'; for (const x of estado.eco.expediciones ?? []) { const p = EX.posicion(x); mctx.fillRect(p.x * kx - 2, p.y * ky - 2, 4, 4); } // v0.80: expediciones mineras
@@ -8142,6 +8144,49 @@ function lugarHistoria(imp: string, donde: HIS.Donde) {
   }
   const l = { x, y, pueblo: { x: p.x, y: p.y }, nombre: p.nombre }; lugaresHis.set(k, l); return l;
 }
+/** v0.99.125: escena de castillo del capítulo actual (la gran decisión de la historia se puede tomar dentro de su castillo). */
+function escenaCastilloActiva(): { e: EC.Escena; h: HIS.Historia; l: { x: number; y: number; nombre: string } } | null {
+  const k = estado.emerg.his, id = k.activa, p = id ? k.prog[id] : null; if (!id || !p) return null;
+  const e = EC.escenaDe(id, p.cap); if (!e) return null;
+  const h = HIS.HISTORIAS[id], l = lugarHistoria(h.imperio, 'capital');
+  return { e, h, l: { x: l.pueblo.x, y: l.pueblo.y, nombre: l.nombre } };
+}
+function castilloCercaRey() {
+  const c = escenaCastilloActiva(); if (!c || estado.mil.rey.muerto > 0 || enCueva) return null;
+  return Math.hypot(estado.rey.x - c.l.x, estado.rey.y - c.l.y) <= EC.DIST_CASTILLO ? c : null;
+}
+/** Adónde apunta la flecha dorada de la historia: la batalla/guarnición o el castillo donde se decide. */
+function lugarFlecha(): { x: number; y: number; nombre: string } | null {
+  const lu = HIS.lugarActivo(estado.emerg.his);
+  if (lu) { const l = lugarHistoria(lu.imperio, lu.donde); return { x: l.x, y: l.y, nombre: lu.nombre }; }
+  const c = escenaCastilloActiva(); return c ? { x: c.l.x, y: c.l.y, nombre: `🏰 Castillo de ${c.l.nombre}` } : null;
+}
+function spriteReyActual(dir: number, fr: number) {
+  const sk = skinRey(), asp = estado.reino.aspecto, eqA = equipoVisto('armadura'), ropaA = eqA ? RQ.colorRopaArmadura(eqA.tipo, eqA.col.M) ?? asp.ropa : asp.ropa;
+  return (ropaA || asp.piel || asp.pelo ? reyPersonal(sk, ropaA, asp.piel, asp.pelo) : reyPiel[sk])[dir][fr];
+}
+function entrarCastillo() {
+  const c = castilloCercaRey(); if (!c) return;
+  const ob = HIS.capituloDe(estado.emerg.his, c.h.id)!.obj as Extract<HIS.Obj, { t: 'decidir' }>;
+  const ej = EJS.ejercitoDe(c.h.imperio), elite = ej ? [...ej.elite, ...ej.inf].find((t) => !['dirigible_guerra', 'cieno_brea'].includes(t) && (spriteU[t]?.[0]?.width ?? 99) <= 22) : undefined;
+  enCueva = true; minando = null; teclas.clear();
+  iniciarCastillo({
+    escena: c.e, faccion: c.h.imperio, reino: nombreImpH(c.h.imperio), dama: c.h.dama,
+    opciones: { a: { texto: ob.a.texto, efecto: ob.a.efecto }, b: { texto: ob.b.texto, efecto: ob.b.efecto } },
+    rey: spriteReyActual, guardia: () => (elite ? spriteU[elite]?.[0] ?? null : null),
+    sonar: (n, v) => A.sonar(n as never, v),
+    elegir: (cual, pistas) => {
+      const r = HIS.decidir(estado.emerg.his, ctxHistoria(), cual);
+      if (r.no) return r.no;
+      r.paso!.rel += EC.relExtra(pistas);
+      if (r.efecto) avisar(r.efecto, 'bien');
+      aplicarPasoHistoria(r.paso!, r.coste ?? {});
+      avisar(`🏰 Decidiste en persona en el castillo: relación +${EC.relExtra(pistas)}${pistas ? ` (${pistas} pista${pistas > 1 ? 's' : ''})` : ''}.`, 'bien');
+      return null;
+    },
+    salir: (res) => { enCueva = false; teclas.clear(); if (!res.eligio) avisar('🏰 Sales del castillo sin decidir. Puedes volver a entrar cuando quieras.'); guardar(); },
+  });
+}
 /** Campamento enemigo de la batalla de historia activa (lo defienden como un campamento; cada oleada, uno nuevo). */
 function campHistoria(): C.Campamento[] {
   const b = HIS.batallaActiva(estado.emerg.his); if (!b) return [];
@@ -8199,8 +8244,10 @@ function panelHistorias() {
       : cap.obj.t === 'operacion' && p.op === undefined ? `<button class="mini ${Object.entries(cap.obj.coste).every(([r, v]) => (c.rec[r] ?? 0) >= (v ?? 0)) ? 'primario' : ''}" data-his="operar">${esc(pr.texto)} · ▶ Lanzar</button>`
       : cap.obj.t === 'entregar' ? `<button class="mini ${pr.frac >= 1 ? 'primario' : ''}" data-his="entregar" ${pr.frac >= 1 ? '' : 'disabled'}>📦 ${esc(pr.texto)}</button>`
       : `<div class="dato">🎯 ${esc(pr.texto)} <b>${Math.round(pr.frac * 100)} %</b></div>`;
-    const solo = (cap.obj.t === 'batalla' && cap.obj.solo) || cap.obj.t === 'estancia';
-    const lejos = solo ? `<div class="nota">🗡 Ve SOLO con el Rey (sigue la flecha dorada): de incógnito, la guardia de la ciudad no te ataca. Si llevas soldados cerca, te descubren. Tu ciudad sigue funcionando sola mientras tanto.</div>`
+    const solo = (cap.obj.t === 'batalla' && cap.obj.solo) || cap.obj.t === 'estancia', cas = escenaCastilloActiva();
+    const lejos = cas ? (castilloCercaRey() ? `<div class="nota"><button class="mini primario" data-his="castillo">🏰 Entrar en el castillo de ${esc(cas.l.nombre)}</button> Decide en persona: relación +${EC.REL_PRESENCIA} y hasta +3 más por las pistas que encuentres dentro.</div>`
+      : `<div class="nota">🏰 Esta decisión se toma en ${esc(cas.e.sala)}: ve con el Rey al castillo de ${esc(cas.l.nombre)} (sigue la flecha dorada) y pulsa E al llegar. Decidir en persona da más relación. Si no puedes ir, decide por carta con los botones de arriba.</div>`)
+      : solo ? `<div class="nota">🗡 Ve SOLO con el Rey (sigue la flecha dorada): de incógnito, la guardia de la ciudad no te ataca. Si llevas soldados cerca, te descubren. Tu ciudad sigue funcionando sola mientras tanto.</div>`
       : cap.obj.t === 'operacion' || cap.obj.t === 'asalto' ? `<div class="nota">🏰 Se juega desde tu ciudad: ${cap.obj.t === 'operacion' ? 'paga la operación y espera el resultado; si falla, lo pierdes y puedes volver a intentarlo. Construir los edificios que ayudan sube la probabilidad.' : 'ten soldados, murallas, fosos y torres listos. Si llegan a saquearte, cuenta como golpe y lo vuelven a intentar.'}</div>`
       : cap.obj.t === 'batalla' || cap.obj.t === 'guarnicion'
       ? `<div class="nota">⚔ Ocurre en su reino (sigue la flecha dorada o la marca del minimapa). Lleva tu ejército: con el Rey a pie, en tren o a bordo del barco. Lo que dejes allí no defiende tu ciudad.</div>` : '';
@@ -8283,6 +8330,7 @@ $('dlg-imperios').addEventListener('click', (e) => {
     const [acc, arg] = hb.dataset.his!.split(':'), k = estado.emerg.his, c = ctxHistoria();
     if (acc === 'empezar') { const no = HIS.empezar(k, arg as HIS.IdHist, c); if (no) return avisar(no, 'mal'); avisar(`📖 Empieza «${HIS.HISTORIAS[arg as HIS.IdHist].titulo}».`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); pintarImperios(); return; }
     if (acc === 'reina') { const no = HIS.coronar(k, arg as HIS.IdHist, Date.now() / 1000); if (no) return avisar(no, 'mal'); avisar(`👑 ${HIS.HISTORIAS[arg as HIS.IdHist].dama.nombre} es ahora la Reina.`, 'bien'); firmaImperios = ''; guardar(); pintarImperios(); return; }
+    if (acc === 'castillo') { (document.querySelector('dialog[open]') as HTMLDialogElement | null)?.close(); entrarCastillo(); return; }
     if (acc === 'operar') { const o = HIS.lanzarOperacion(k, c); if (o.no) return avisar(o.no, 'mal'); A.sonar('objetivo', 0.5); aplicarPasoHistoria({ avisos: [{ texto: '🕵 Operación en marcha: tus agentes ya han salido.', tipo: 'bien' }], premio: {}, rel: 0 }, o.coste); return; }
     const r = acc === 'entregar' ? HIS.entregar(k, c) : HIS.decidir(k, c, arg as 'a' | 'b');
     if (r.no) return avisar(r.no, 'mal');
@@ -9386,6 +9434,7 @@ function accion() {
   if (kc) { void asaltarCaravanaUI(kc); return; }
   const al = alertaCercaRey();
   if (al) return defenderMina(al);
+  if (castilloCercaRey()) return entrarCastillo();
   const cu = cuevaCercaRey();
   if (cu) return entrarCueva(cu);
   const mz = mazmorraCercaRey();
@@ -9544,8 +9593,8 @@ function dibujarProyectiles() {
 /** Flecha en el borde de la pantalla hacia la horda cuando no se ve. */
 /** v0.99.117: flecha dorada hacia la batalla o guarnición de la historia activa. */
 function flechaHistoria() {
-  const lu = HIS.lugarActivo(estado.emerg.his); if (!lu || !estado.ciudad) return;
-  const l = lugarHistoria(lu.imperio, lu.donde), [x, y] = aPantalla(cam, l.x, l.y), m = 40 * dpr;
+  const lu = lugarFlecha(); if (!lu || !estado.ciudad) return;
+  const l = lu, [x, y] = aPantalla(cam, l.x, l.y), m = 40 * dpr;
   if (x > m && y > m && x < cam.W - m && y < cam.H - m) { rotulo(`📖 ${lu.nombre}`, x, y - 40 * dpr, 13, '#ffe08a'); return; }
   const cx = cam.W / 2, cy = cam.H / 2, ang = Math.atan2(y - cy, x - cx);
   const t = Math.min((cam.W / 2 - m) / Math.abs(Math.cos(ang) || 1e-6), (cam.H / 2 - m) / Math.abs(Math.sin(ang) || 1e-6));
@@ -10256,7 +10305,9 @@ function pintarAccion() {
   if (m.rey.muerto <= 0) {
     const u = C.capturable(m, r);
     const al = alertaCercaRey(), cuv = cuevaCercaRey(), yac = yacimientoCercaRey(), mzc = cuv ? null : mazmorraCercaRey();
+    const cas = castilloCercaRey();
     if (al) t = '🚨 Defender la mina (E)';
+    else if (cas) t = `🏰 Entrar en el castillo de ${cas.l.nombre} (E)`;
     else if (cuv) t = `🕳 Entrar en la cueva (E)`;
     else if (mzc) t = `🏚 Entrar en ${MZ.TEMAS[mzc.tema].nombre.toLowerCase()} · nivel ${MZ.nivelDe(estado.mazmorras, mzc)} (E)`;
     else if (yac) t = `⛏ Picar ${MI.MINERALES[yac.kind].nombre.toLowerCase()} (E)`;
