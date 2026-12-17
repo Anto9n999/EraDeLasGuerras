@@ -141,6 +141,8 @@ import * as EC from './juego/escenasCastillo';
 import * as ETB from './juego/escenasTaberna';
 import * as ECO from './juego/escenasConsejo';
 import * as EAU from './juego/escenasAudiencia';
+import * as AC from './juego/acompanante';
+import { spriteDama } from './render/acompanante';
 import * as EL from './juego/escenasLugares';
 import * as HR from './juego/harem';
 import * as RHR from './render/harem';
@@ -533,8 +535,12 @@ const opcionesClima = () => { try { return localStorage.getItem('era.clima') !==
 $<HTMLInputElement>('op-clima').checked = opcionesClima();
 $('op-clima').addEventListener('change', (e) => { try { localStorage.setItem('era.clima', (e.target as HTMLInputElement).checked ? 'si' : 'no'); } catch { /* sin almacenamiento */ } });
 // v0.99.131: las cartas de capítulo del modo historia se pueden quitar
+/** v0.99.140: la protagonista de la historia activa acompaña al Rey (se puede quitar). */
+const opcionAcompana = () => { try { return localStorage.getItem('era.acompana') !== 'no'; } catch { return true; } };
 const opcionCartas = () => { try { return localStorage.getItem('era.cartas') !== 'no'; } catch { return true; } };
 $<HTMLInputElement>('op-cartas').checked = opcionCartas();
+$<HTMLInputElement>('op-acompana').checked = opcionAcompana();
+$('op-acompana').addEventListener('change', (e) => { try { localStorage.setItem('era.acompana', (e.target as HTMLInputElement).checked ? 'si' : 'no'); } catch { /* sin almacenamiento */ } });
 $('op-cartas').addEventListener('change', (e) => { try { localStorage.setItem('era.cartas', (e.target as HTMLInputElement).checked ? 'si' : 'no'); } catch { /* sin almacenamiento */ } });
 $<HTMLInputElement>('op-tercera').checked = (() => { try { return localStorage.getItem('era.tercera') === 'si'; } catch { return false; } })();
 $('op-tercera').addEventListener('change', (e) => ponerTercera((e.target as HTMLInputElement).checked)); // v0.83
@@ -5795,6 +5801,7 @@ function actualizar(dt: number) {
     E.ajustarAsignacion(estado.eco);
     descubrirCerca(dt);
     moverFauna(dt); // v0.97
+    moverCompanera(dt); // v0.99.140
     recogerCofres(); // v0.95
     vidaSocial(dt);
     if (!$('dlg-mochila').hidden) pintarMochila();
@@ -6349,6 +6356,7 @@ function dibujar() {
     for (let i = 0; i < n; i++) { const [x, y] = sitioSinTecho(c, i); objs.push({ y, f: () => dibujarSinTecho(i, x, y) }); }
   }
   if (c && estado.mil.rey.muerto <= 0) objs.push({ y: estado.rey.y, f: dibujarRey });
+  if (comp && compId) objs.push({ y: comp.y, f: dibujarCompanera });
   for (const o of red.lista()) if (o.ciudad && visto(o.vx, o.vy)) objs.push({ y: o.vy, f: () => dibujarOtroRey(o) });
   objs.sort((a, b) => a.y - b.y);
   for (const o of objs) o.f();
@@ -6718,6 +6726,52 @@ function dibujarMira() {
   ctx.beginPath();
   ctx.arc(rx, ry, alc, a - 0.6, a + 0.6);
   ctx.stroke();
+  ctx.restore();
+}
+// ---------------- v0.99.140: la protagonista te acompaña ----------------
+let comp: AC.Companera | null = null, compId: HIS.IdHist | null = null;
+const compVisto = { cap: -1, ola: 0, llego: '', noche: false };
+function moverCompanera(dt: number) {
+  const k = estado.emerg.his, id = k.activa, p = id ? k.prog[id] : null, r = estado.rey;
+  if (!id || !p || p.fin || !opcionAcompana() || !estado.ciudad || estado.mil.rey.muerto > 0 || enCueva || estado.mil.navegando) { if (!id || !opcionAcompana()) { comp = null; compId = null; } return; }
+  if (!comp || compId !== id) { comp = AC.nueva(r.x - 0.8, r.y - 1); compId = id; compVisto.cap = p.cap; compVisto.ola = p.ola; compVisto.llego = ''; }
+  const ahora = performance.now() / 1000;
+  AC.seguir(comp, r.x, r.y, r.dir, VEL_REY * (r.moviendo ? 1.05 : 0.8), dt, (x, y) => transitable(x, y) && !MAR.navegable(M.tipoEn(x, y)));
+  AC.tick(comp, dt, ahora);
+  // qué comenta: capítulo nuevo, oleada vencida, Rey herido, horda cerca, llegada al sitio, la noche, o algo suyo
+  if (p.cap !== compVisto.cap) { compVisto.cap = p.cap; compVisto.ola = p.ola; AC.decir(comp, id, 'capitulo', ahora); return; }
+  if (p.ola > compVisto.ola) { compVisto.ola = p.ola; AC.decir(comp, id, 'ola', ahora); return; }
+  compVisto.ola = p.ola;
+  if (estado.mil.rey.vida < C.vidaRey(estado.mil) * 0.3 && AC.decir(comp, id, 'herido', ahora)) return;
+  if (estado.mil.unidades.some((u) => u.horda && Math.abs(u.x - r.x) < 16 && Math.abs(u.y - r.y) < 16) && AC.decir(comp, id, 'horda', ahora)) return;
+  const lu = lugarFlecha(), clave = `${p.cap}`;
+  if (lu && compVisto.llego !== clave && Math.hypot(lu.x - r.x, lu.y - r.y) < 7) { if (AC.decir(comp, id, 'llegar', ahora)) compVisto.llego = clave; return; }
+  const noche = esNocheAhora();
+  if (noche && !compVisto.noche) { if (AC.decir(comp, id, 'noche', ahora)) compVisto.noche = true; return; }
+  if (!noche) compVisto.noche = false;
+  if (!r.moviendo || Math.random() < 0.002) AC.decir(comp, id, 'charla', ahora);
+}
+function dibujarCompanera() {
+  if (!comp || !compId || cam.s < 5) return;
+  const spr = spriteDama(compId); if (!spr) return;
+  const [sx, sy] = aPantalla(cam, comp.x, comp.y); if (sx < -60 || sy < -60 || sx > cam.W + 60 || sy > cam.H + 60) return;
+  const k = Math.max(1, cam.s / TS), fr = comp.moviendo ? Math.floor(comp.paso * 1.6) % 2 : 0;
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(sx, sy, 5 * k, 2 * k, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.drawImage(spr[comp.dir][fr], Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
+  if (!comp.texto || !JG.ajustes.textos) return;
+  // bocadillo con su frase
+  const ahora = performance.now() / 1000, a = Math.min(1, (comp.hasta - ahora) * 2, (AC.DURA - (comp.hasta - ahora)) * 4);
+  const fs = Math.round(12 * dpr), maxW = 220 * dpr;
+  ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.font = `${fs}px ${getComputedStyle(document.body).fontFamily}`;
+  const pal = comp.texto.split(' '), lin: string[] = []; let l = '';
+  for (const w of pal) { const t = l ? l + ' ' + w : w; if (ctx.measureText(t).width > maxW && l) { lin.push(l); l = w; } else l = t; }
+  if (l) lin.push(l);
+  const w = Math.max(...lin.map((x) => ctx.measureText(x).width)) + 14 * dpr, h = lin.length * fs * 1.25 + 10 * dpr, bx = sx - w / 2, by = sy - 20 * k - h - 6 * dpr;
+  ctx.fillStyle = '#fff8e8'; ctx.strokeStyle = '#7a5a2a'; ctx.lineWidth = 1.5 * dpr;
+  ctx.beginPath(); ctx.roundRect(bx, by, w, h, 6 * dpr); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(sx - 5 * dpr, by + h - 1); ctx.lineTo(sx, by + h + 6 * dpr); ctx.lineTo(sx + 5 * dpr, by + h - 1); ctx.fill();
+  ctx.fillStyle = '#3a2614'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  lin.forEach((x, i) => ctx.fillText(x, sx, by + 5 * dpr + i * fs * 1.25));
   ctx.restore();
 }
 function dibujarRey() {
