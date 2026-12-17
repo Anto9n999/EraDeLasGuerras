@@ -7,7 +7,7 @@ import type { EspecieNueva } from '../juego/bestias';
 
 export type Forma = 'cuad' | 'bipedo' | 'ave' | 'pez' | 'serpiente' | 'bicho';
 export type Rasgo =
-  | 'cuernos' | 'astas' | 'melena' | 'trompa' | 'colmillos' | 'manchas' | 'rayas' | 'joroba' | 'lana' | 'alas' | 'alas-grandes' | 'alas-murcielago'
+  | 'cuernos' | 'astas' | 'melena' | 'trompa' | 'colmillos' | 'manchas' | 'rayas' | 'joroba' | 'lana' | 'alas' | 'alas-grandes' | 'alas-murcielago' | 'alas-plumas'
   | 'cresta' | 'vela' | 'placas' | 'orejas' | 'orejas-largas' | 'caparazon' | 'cola-espinas' | 'cola-escorpion' | 'cola-serpiente' | 'cola-larga'
   | 'cabeza-ave' | 'llamas' | 'hielo' | 'rayos' | 'ojo-grande' | 'lengua' | 'barba' | 'cresta-ave' | 'dientes' | 'chorro' | 'tentaculos' | 'aleta-alta'
   | 'mariposa' | 'libelula' | 'escorpion' | 'cangrejo' | 'abeja' | 'vuela' | 'cobra' | 'cascabel' | 'pelaje' | 'hocico-largo' | 'cola-curva' | 'cola-corta'
@@ -111,6 +111,37 @@ function aura(g: G, d: Dib, fr: number) {
 }
 
 function alas(g: G, d: Dib, fr: number, ax: number, ay: number, span: number) {
+  // v0.99.172: ala de verdad (no una vela): brazo con codo y muñeca, 3 dedos largos que abren la membrana y borde festoneado
+  // entre los dedos. Arriba (fotograma 0) se ve también el ala del otro lado; abajo (1) el ala baja y se echa hacia atrás.
+  // Con 'alas-plumas' es un ala de plumas en filas (dragón de la luna, grifos nobles).
+  const plumas = tiene(d, 'alas-plumas');
+  const hueso = tono(d.c1, -0.28), garra = d.c3 ?? BLANCO;
+  const mem = plumas ? d.c2 : tono(d.c2, -0.12), memLuz = tono(mem, 0.22), lejos = tono(mem, -0.3);
+  const s = span, up = fr === 0;
+  const kv = Math.min(1, (ay - 2) / (s * 1.1)); // si no cabe hacia arriba, el ala se abre más a lo ancho que a lo alto
+  const P = (fx: number, fy: number): [number, number] => [ax + s * fx * (fy < -0.3 ? 1 + (1 - kv) * 0.5 : 1), ay + s * fy * (fy < 0 ? kv : 1)];
+  const S = P(0.6, 0), E = up ? P(0.72, -0.55) : P(0.62, -0.3), W = up ? P(0.35, -1.05) : P(0.05, -0.55);
+  const F = up ? [P(-0.7, -0.95), P(-0.6, -0.45), P(-0.15, -0.05)] : [P(-0.95, -0.3), P(-0.75, 0.05), P(-0.2, 0.05)];
+  const mid = (a: [number, number], b: [number, number]): [number, number] => [(a[0] + b[0]) / 2 + (W[0] - (a[0] + b[0]) / 2) * 0.28, (a[1] + b[1]) / 2 + (W[1] - (a[1] + b[1]) / 2) * 0.28];
+  const borde: [number, number][] = [F[0], mid(F[0], F[1]), F[1], mid(F[1], F[2]), F[2], S, E];
+  const llenar = (dx: number, dy: number, col: string) => { for (let i = 0; i < borde.length - 1; i++) g.tri(W[0] + dx, W[1] + dy, borde[i][0] + dx, borde[i][1] + dy, borde[i + 1][0] + dx, borde[i + 1][1] + dy, col); };
+  if (up) llenar(4, -1, lejos); // el ala del otro lado, detrás
+  llenar(0, 0, mem);
+  if (plumas) { // filas de plumas: remeras largas abajo, cobertoras arriba
+    for (let k = 0; k <= 6; k++) { const t = k / 6, x = F[0][0] + (F[2][0] - F[0][0]) * t, y = F[0][1] + (F[2][1] - F[0][1]) * t; g.linea(Math.round(W[0] + (x - W[0]) * 0.45), Math.round(W[1] + (y - W[1]) * 0.45), Math.round(x), Math.round(y), k % 2 ? tono(mem, -0.18) : memLuz); }
+    g.linea(Math.round(W[0]), Math.round(W[1]), Math.round(S[0]), Math.round(S[1]), memLuz, 2);
+  } else {
+    for (let k = 0; k < 3; k++) g.linea(Math.round(W[0]), Math.round(W[1]), Math.round(F[k][0]), Math.round(F[k][1]), hueso); // dedos
+    g.linea(Math.round(W[0]) + 1, Math.round(W[1]) + 2, Math.round(F[1][0]) + 2, Math.round(F[1][1]) - 1, memLuz); // brillo de la membrana
+  }
+  g.linea(Math.round(S[0]), Math.round(S[1]), Math.round(E[0]), Math.round(E[1]), d.c1, 2); // brazo
+  g.linea(Math.round(E[0]), Math.round(E[1]), Math.round(W[0]), Math.round(W[1]), d.c1, 2); // antebrazo
+  g.p(Math.round(E[0]), Math.round(E[1]) - 1, tono(d.c1, 0.25));
+  g.r(W[0] - 1, W[1] - 2, 2, 2, garra); g.p(W[0] - 2, W[1] - 3, garra); // garra del pulgar
+}
+
+/** Ala de ave (la de antes: un triángulo con plumas largas), para pájaros y aves que vuelan. */
+function alasAve(g: G, d: Dib, fr: number, ax: number, ay: number, span: number) {
   // v0.99.38: ala con membrana, «dedos» (huesos) y borde festoneado; en los dos fotogramas se ve por encima del lomo
   const mem = tiene(d, 'alas-murcielago');
   const c = d.c2, e = d.c3 ?? tono(d.c1, -0.3), hueso = tono(d.c1, -0.15), lejos = tono(c, -0.25);
@@ -177,7 +208,7 @@ function cuad(g: G, d: Dib, fr: number, bip: boolean) {
   }
 
   // alas (detrás del cuerpo en el batido hacia arriba)
-  const nAlas = tiene(d, 'alas-grandes') ? Math.round(largo * 0.75) : (tiene(d, 'alas') || tiene(d, 'alas-murcielago')) ? Math.round(largo * 0.5) : 0;
+  const nAlas = tiene(d, 'alas-grandes') ? Math.round(largo * 1.05) : (tiene(d, 'alas') || tiene(d, 'alas-murcielago') || tiene(d, 'alas-plumas')) ? Math.round(largo * 0.8) : 0; // v0.99.172: alas más grandes que el lomo
   if (nAlas) alas(g, d, fr, bx + Math.round(largo * 0.3), by + 1, nAlas);
 
   // cuerpo
@@ -299,7 +330,7 @@ function ave(g: G, d: Dib, fr: number) {
   if (tiene(d, 'cola-larga')) for (let i = 0; i < Math.min(5, cola); i++) g.p(cx - rx - cola + 1 + i, cy + 1 + i % 2, c3);
   // alas traseras (batido arriba)
   const span = Math.max(5, Math.round(largo * 0.95));
-  if (vuela && fr === 0) alas(g, d, fr, cx - rx + 2, cy - 1, span);
+  if (vuela && fr === 0) alasAve(g, d, fr, cx - rx + 2, cy - 1, span);
   // patas
   if (!vuela) for (let i = 0; i < 2; i++) { const lx = cx - 1 + i * 2 + (fr === (i ? 0 : 1) ? 1 : -1); g.r(lx, cy + ry - 1, 1, patas + 1, c3); g.r(lx, cy + ry + patas - 1, 2, 1, c3); }
   // cuerpo
@@ -318,7 +349,7 @@ function ave(g: G, d: Dib, fr: number) {
   if (tiene(d, 'cresta')) { g.r(hx - 1, hy - 2, 2, 2, c3); g.p(hx - 2, hy - 3, c3); g.p(hx - 3, hy - 2, c3); }
   if (tiene(d, 'orejas')) { g.r(hx - 1, hy - 3, 2, 3, d.c1); g.r(hx + 2, hy - 3, 2, 3, d.c1); }
   // ala plegada / ala delantera
-  if (vuela) { if (fr === 1) alas(g, d, fr, cx - rx + 2, cy - 1, span); else { g.r(cx - 1, cy - 1, rx, 2, d.c2); } }
+  if (vuela) { if (fr === 1) alasAve(g, d, fr, cx - rx + 2, cy - 1, span); else { g.r(cx - 1, cy - 1, rx, 2, d.c2); } }
   else { g.elipse(cx - 1, cy + (fr ? 1 : 0), Math.max(2, rx - 2), Math.max(1, ry - 2), d.c2); }
   if (tiene(d, 'llamas') || tiene(d, 'hielo') || tiene(d, 'rayos')) aura(g, d, fr);
 }
@@ -676,7 +707,7 @@ export const FICHAS_BESTIAS: Record<EspecieNueva, Dib> = {
   espinosaurio: gr('#4a7a7a', '#c8dca0', '#d8502a', { f: 'cuad', w: 44, h: 30, largo: 26, alto: 9, patas: 6, cab: 7, hocico: 9, cuello: 3, cola: 14, r: ['vela', 'dientes', 'hocico-largo'] }),
   camaleon: gr('#6ac03a', '#d8f090', '#e0b020', { f: 'cuad', w: 22, h: 16, largo: 9, alto: 6, patas: 3, cab: 5, hocico: 1, cuello: 0, cola: 8, r: ['ojo-grande', 'lengua', 'cola-curva', 'cresta'] }),
   varano_gigante: gr('#8a7a4a', '#d8c88a', '#5a4a2a', { f: 'cuad', w: 34, h: 13, largo: 18, alto: 5, patas: 3, cab: 5, hocico: 5, cuello: 1, cola: 13, r: ['lengua', 'cola-larga', 'manchas'] }),
-  wyvern_cresta: gr('#9a4a5a', '#e0a0a8', '#f0c050', { f: 'cuad', w: 42, h: 36, largo: 18, alto: 8, patas: 8, cab: 6, hocico: 4, cuello: 5, cola: 14, r: ['alas', 'cuernos', 'cresta', 'cola-larga'] }),
+  wyvern_cresta: gr('#9a4a5a', '#e0a0a8', '#f0c050', { f: 'bipedo', w: 42, h: 36, largo: 18, alto: 8, patas: 8, cab: 6, hocico: 4, cuello: 5, cola: 14, r: ['alas', 'cuernos', 'cresta', 'cola-larga'] }),
   dragon_fuego: gr('#c8382a', '#f0a050', '#2a1a1a', { f: 'cuad', w: 46, h: 40, largo: 20, alto: 10, patas: 8, cab: 7, hocico: 5, cuello: 6, cola: 16, r: ['alas-grandes', 'cuernos', 'cresta', 'llamas', 'cola-larga'] }),
   dragon_hielo: gr('#7ab8e8', '#e0f4ff', '#ffffff', { f: 'cuad', w: 46, h: 40, largo: 20, alto: 10, patas: 8, cab: 7, hocico: 5, cuello: 6, cola: 16, r: ['alas-grandes', 'cuernos', 'cresta', 'hielo', 'cola-larga'] }),
   dragon_marino: gr('#2a9a9a', '#a8e8d8', '#1a5a7a', { f: 'cuad', w: 46, h: 34, largo: 22, alto: 9, patas: 6, cab: 7, hocico: 5, cuello: 7, cola: 18, r: ['cresta', 'cola-larga', 'dientes'] }),

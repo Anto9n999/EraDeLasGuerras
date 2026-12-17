@@ -162,3 +162,73 @@ const DIB: Record<TipoPrincesa, (fr: number) => HTMLCanvasElement> = {
 export function spritesBestiasNorte(): Record<TipoPrincesa, HTMLCanvasElement[]> {
   return Object.fromEntries(Object.entries(DIB).map(([t, f]) => [t, [f(0), f(1)]])) as Record<TipoPrincesa, HTMLCanvasElement[]>;
 }
+
+/** v0.99.172: KRAKEN redibujado con capas (pedido del usuario: «mejora el kraken»). Manto enorme y abultado con crestas y
+ *  manchas, ojos de pupila rasgada, pico, seis tentáculos con ventosas que se enroscan (dos detrás, dos a los lados y dos
+ *  delante saliendo del agua) y oleaje con espuma. */
+export function krakenFr(fr: number): HTMLCanvasElement {
+  const { c, capa, R } = lienzo(58, 42), o = '#0a0614', p = '#8a2a8a', d = '#5a1460', v = '#f4c8e0';
+  const ola = fr ? 1 : 0;
+  /** Tentáculo: una curva que sale del agua (x0) y se enrosca hacia dir; grosor de 5 a 1. */
+  const tent = (x0: number, dir: number, alto: number, fase: number, col: string, ventosas = true) => {
+    const pts: P[] = []; for (let t = 0; t <= 16; t++) { const k = t / 16; pts.push([x0 + dir * (Math.sin(k * 2.6 + fase + fr * 0.5) * 4 + k * k * 9), 37 - k * alto + (k > 0.8 ? (k - 0.8) * 25 : 0)]); }
+    capa(col, (g) => { for (let i = 0; i < pts.length - 1; i++) { g.lineWidth = 5 - (i / pts.length) * 4; g.beginPath(); g.moveTo(...pts[i]); g.lineTo(...pts[i + 1]); g.stroke(); } }, o);
+    if (ventosas) for (let i = 1; i < 12; i += 2) R(v, pts[i][0] - dir * (2 - i / 8), pts[i][1], 1, 1);
+  };
+  tent(14, -1, 24, 0.5, d, false); tent(44, 1, 26, 2.2, d, false); // los de detrás, más oscuros
+  capa(p, (g) => { g.beginPath(); g.ellipse(29, 19, 13, 13, 0, Math.PI, 0); g.lineTo(42, 27); g.quadraticCurveTo(29, 35, 16, 27); g.closePath(); g.fill(); g.beginPath(); g.ellipse(29, 10, 9, 6, 0, 0, Math.PI * 2); g.fill(); }, o, 0.35, 0.4); // manto
+  for (const [x, y, w] of [[23, 9, 3], [32, 11, 2], [19, 16, 2], [36, 17, 3], [27, 14, 2], [40, 22, 2], [17, 22, 2]]) { R(d, x, y, w, 2); R('#c86ac8', x, y, 1, 1); } // manchas
+  R('#c86ac8', 24, 6, 6, 1); R('#e0a0e0', 25, 6, 2, 1); R('#c86ac8', 21, 8, 2, 2); // brillo del manto
+  for (const ex of [21, 37]) { // ojos de pupila rasgada
+    capa('#f2c230', (g) => { g.beginPath(); g.ellipse(ex, 23, 3.5, 3, 0, 0, Math.PI * 2); g.fill(); }, o, 0.4, 0.3);
+    R(o, ex - 2, 23, 5, 1); R('#fff8c0', ex - 2, 21, 1, 1); R(d, ex - 3, 19, 7, 1); // pupila y párpado
+  }
+  capa('#3a2a1a', (g) => { g.beginPath(); g.moveTo(27, 28); g.lineTo(31, 28); g.lineTo(29, 32 + fr); g.closePath(); g.fill(); }, o); // pico
+  tent(16, -1, 17, 3.4, p); tent(42, 1, 18, 1.2, p); // los de los lados
+  tent(23, -1, 9, 2.0, p); tent(35, 1, 9, 0.2, p); // los de delante, cortos, asomando del agua
+  R('#1a4a80', 0, 37, 58, 5); R('#2a6aa0', 0, 37, 58, 2); R('#e8f4ff', 0, 37, 58, 1); // agua
+  for (let x = ola * 2; x < 58; x += 5) { R('#ffffff', x, 36, 2, 1); R('#bfe4ff', x + 1, 38, 2, 1); } // espuma
+  for (const x of [12, 22, 37, 46]) { R('#ffffff', x - 1, 35 - ola, 1, 1); R('#ffffff', x + 1, 34 + ola, 1, 1); } // salpicaduras alrededor de los tentáculos
+  return c;
+}
+
+// ---------------- v0.99.172: jinetes que se entienden (pedido del usuario) ----------------
+export interface PalJinete { casco: string; tela: string; capa: string; piel?: string; punta: string; pluma?: string }
+/** Dibuja un jinete montado (mirando a la derecha) sobre un sprite: casco con penacho, cara, capa al viento, brazo con lanza
+ *  y la pierna con bota colgando por el costado de la montura. (x, y) = esquina de arriba a la izquierda del jinete (12×17). */
+export function ponerJinete(cv: HTMLCanvasElement, x: number, y: number, pal: PalJinete, fr = 0) {
+  const { c, capa, R } = lienzo(cv.width, cv.height), piel = pal.piel ?? '#e8c8a0';
+  capa(pal.capa, poli([[x + 4, y + 6], [x - 3, y + 9 + fr], [x - 2, y + 13], [x + 4, y + 11]]), '#120c16', 0.2, 0.3); // capa al viento
+  capa('#5a3a22', linea([[x + 8, y + 15], [x + 13, y - 3]], 1.2), '#120c16', 0, 0); // asta de la lanza
+  capa(pal.punta, poli([[x + 12, y - 2], [x + 14, y - 7], [x + 14.5, y - 1]]), '#120c16'); // punta
+  capa('#3a2a1e', linea([[x + 5, y + 11], [x + 6, y + 16]], 2.5)); // pierna
+  capa(pal.tela, poli([[x + 3, y + 6], [x + 8, y + 6], [x + 8, y + 12], [x + 3, y + 12]])); // cuerpo
+  capa(pal.tela, linea([[x + 7, y + 8], [x + 10, y + 10]], 2)); // brazo hacia la lanza
+  capa(piel, poli([[x + 3, y + 2], [x + 8, y + 2], [x + 8, y + 6], [x + 3, y + 6]])); // cara
+  capa(pal.casco, junto(poli([[x + 2, y + 3], [x + 2, y], [x + 4, y - 1], [x + 8, y - 1], [x + 9, y + 1], [x + 9, y + 3]]))); // casco
+  if (pal.pluma) capa(pal.pluma, poli([[x + 3, y - 1], [x, y - 3], [x - 1, y + 1], [x + 2, y + 1]])); // penacho
+  R('#1a1010', x + 7, y + 3, 1, 1); R(tono(pal.casco, 0.4), x + 4, y, 3, 1); // ojo y brillo del casco
+  R('#c8901c', x + 3, y + 10, 5, 1); R(piel, x + 10, y + 10, 1, 1); // cinturón y mano
+  R('#1a1010', x + 5, y + 16, 3, 1); // bota
+  cv.getContext('2d')!.drawImage(c, 0, 0);
+  return cv;
+}
+const tono = (c: string, k: number) => { const [r, g, b] = hex(c); const f = (v: number) => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k).toString(16).padStart(2, '0'); return '#' + f(r) + f(g) + f(b); };
+
+/** Búho nival de guerra: cara redonda con disco facial, penachos, ojos enormes, pico, alas que baten y garras. */
+export function buhoFr(fr: number): HTMLCanvasElement {
+  const { c, capa, R } = lienzo(44, 40), up = fr === 0;
+  const ala = (dx: number, col: string) => capa(col, up ? poli([[16 + dx, 22], [2 + dx, 6], [0 + dx, 12], [4 + dx, 20], [8 + dx, 26], [18 + dx, 28]]) : poli([[16 + dx, 22], [1 + dx, 26], [2 + dx, 31], [8 + dx, 33], [18 + dx, 30]]), '#2a2a3a');
+  ala(5, '#a8b0bc'); // la del otro lado
+  capa('#e8ecf0', elip(20, 26, 11, 8), '#2a2a3a'); // cuerpo
+  capa('#c8901c', junto(linea([[17, 32], [16, 37]], 2), linea([[23, 32], [24, 37]], 2)), '#2a2a3a'); // patas
+  ala(0, '#f4f6fa');
+  capa('#f4f6fa', junto(elip(33, 17, 8, 8), poli([[27, 11], [28, 5], [31, 10]]), poli([[35, 10], [38, 4], [39, 11]])), '#2a2a3a'); // cabeza y penachos
+  capa('#ffffff', elip(34, 18, 6, 5), '#c8ccd4', 0, 0.1); // disco facial
+  for (const ex of [31, 37]) { R('#f2c230', ex - 1, 16, 3, 3); R('#1a1010', ex, 17, 1, 1); R('#ffffff', ex - 1, 16, 1, 1); } // ojos
+  R('#c8901c', 34, 19, 2, 2); R('#8a5a10', 35, 21, 1, 1); // pico
+  for (let i = 0; i < 9; i++) R('#7a8494', 6 + ((i * 7) % 24), (up ? 10 : 26) + ((i * 5) % 9), 1, 1); // motas de las alas
+  for (let i = 0; i < 6; i++) R('#9aa2b0', 13 + i * 3, 27 + (i % 2) * 2, 1, 1); // motas del pecho
+  R('#2a2a3a', 14, 37, 4, 1); R('#2a2a3a', 23, 37, 4, 1); // garras
+  return c;
+}

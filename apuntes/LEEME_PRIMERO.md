@@ -142,6 +142,8 @@ v0.99.170: retratos de las 4 princesas del norte rehechos con el mismo generador
 
 v0.99.171: Vargha (princesa colmillo) ya no lleva rayas azules bajo los ojos (parecían lágrimas): ahora una marca de plata en la frente.
 
+v0.99.172: kraken redibujado con capas (src/render/bestiasNorte.ts krakenFr: manto con manchas, ojos de pupila rasgada, pico, 6 tentáculos con ventosas, oleaje). Alas de dragón de verdad en criaturas.ts (brazo, codo, 3 dedos, membrana festoneada, más grandes; las aves siguen con alasAve), rasgo nuevo 'alas-plumas'. Guivernos (wyvern, jinete_wyvern, wyvern_cresta) ahora bípedos; dragón de la luna con dibujo propio (esbelto, alas de plumas, media luna). Jinetes claros con ponerJinete() (casco, cara, capa, lanza, pierna) y búho nival dibujado a mano (buhoFr).
+
 SIGUIENTE: seguir puliendo los modos historia antes de la Z4.
 - **Zonas del mundo (usuario, 15-12-2026):** Z1 = el continente donde se funda el castillo y la capital; Z2 = el Mar del Poniente (solo islas, oeste); Z3 = las Tierras Reinadas (zona final con ciudades enemigas, este). Barcos enemigos por zona en `src/juego/barcosEnemigos.ts`.
 - (15-12) Partida nueva+: QUITADA (v0.99.56). Más adelante se hará otro sistema; no rehacerla sin preguntar.
