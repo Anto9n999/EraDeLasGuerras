@@ -2,6 +2,8 @@
 // neutrales y amistosos). Con ellos hay diplomacia (regalos, paz, comercio, alianza, tributo) y UNO de ellos (el Imperio
 // Draconiano) es el responsable de las oleadas que atacan tu ciudad: debilitarlo rechazando sus hordas, o apaciguarlo.
 // Funciones puras (sin DOM): la ubicación sale del mundo procedural (misma para todos) y el estado se guarda en la partida.
+import * as EJS from './ejercitos';
+import type { TipoU } from './combate';
 import * as M from '../mundo/mundo';
 import { T } from '../mundo/mundo';
 
@@ -272,15 +274,15 @@ export function plazaDe(clave: string): { d: ImperioDef; p: Poblado; i: number }
 export const RADIO_INFLUENCIA = { capital: 160, aldea: 60 };
 export const sometido = (inf: Influencia, id: string) => !!inf[`plaza:${id}:0`];
 /** Poblados de imperios EN GUERRA contigo cuya guarnición debes vencer, cerca de un punto (se pasan al combate como campamentos). */
-export function plazasHostiles(e: EstadoImperios, inf: Influencia, cerca: { x: number; y: number }, radio: number): { clave: string; x: number; y: number; nivel: number }[] {
-  const out: { clave: string; x: number; y: number; nivel: number }[] = [];
+export function plazasHostiles(e: EstadoImperios, inf: Influencia, cerca: { x: number; y: number }, radio: number): { clave: string; x: number; y: number; nivel: number; guardia: TipoU[] }[] {
+  const out: { clave: string; x: number; y: number; nivel: number; guardia: TipoU[] }[] = [];
   for (const d of IMPERIOS) {
     const r = e[d.id];
     if (!r || actitud(d, r) !== 'hostil') continue;
     poblados(d).forEach((p, i) => {
       const clave = claveP(d, i);
       if (inf[clave] || Math.hypot(p.x - cerca.x, p.y - cerca.y) > radio) return;
-      out.push({ clave, x: p.x, y: p.y, nivel: p.capital ? 4 : d.vocacion === 'militar' ? 3 : 2 });
+      const nivel = p.capital ? 4 : d.vocacion === 'militar' ? 3 : 2; out.push({ clave, x: p.x, y: p.y, nivel, guardia: EJS.guarnicion(d.id, nivel) }); // v0.99.123: sus propios soldados
     });
   }
   return out;

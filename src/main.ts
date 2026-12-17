@@ -118,6 +118,7 @@ import * as NEU from './juego/neutrales';
 import * as MAT from './juego/matrimonios';
 import * as HIS from './juego/historias';
 import * as CRT from './juego/cortejo';
+import * as EJS from './juego/ejercitos';
 import * as FE50 from './juego/fe50';
 import * as COA from './juego/coaccion';
 import * as ESP from './juego/esperanza';
@@ -7359,7 +7360,7 @@ function actualizarCombate(dt: number) {
     transitable,
     tipoEn: M.tipoEn,
     planOleada: (o) => IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o, Math.random(), estado.influencia),
-    pasos: filtrarIncognito([...campHistoria(), ...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)]),
+    pasos: filtrarIncognito([...campHistoria(), ...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60).map((k) => ({ ...k, mult: EJS.escalaEra(E.eraDe(estado.eco)) })), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)]),
     migracion: ['primavera', 'otono'].includes(CL.estacionDe(Date.now())),
     global: EG.efectosGlobal(gActual?.ev),
     puente: hayPuente,

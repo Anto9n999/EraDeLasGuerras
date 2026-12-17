@@ -1,5 +1,6 @@
 // Pixel art de tropas, saurios y campamentos.
 import * as HN from '../juego/hordaNueva';
+import * as EJS from '../juego/ejercitos';
 import { crearMaquinas } from './maquinas';
 import { crearBarcosEnemigos } from './barcosEnemigos';
 import { arte, lienzo } from './sprites';
@@ -64,6 +65,44 @@ function engranajePeq(ctx: CanvasRenderingContext2D, x: number, y: number) { R(c
 function saurioArmado(pal: Record<string, string>, dib: (ctx: CanvasRenderingContext2D) => void, w = 19, h = 16) {
   const p = pS(pal);
   return conArma(arte(SAURIO, p), (ctx) => { R(ctx, p.o, 13, 9, 3, 3); R(ctx, p.G, 13, 10, 3, 1); R(ctx, p.l, 13, 10, 1, 1); dib(ctx); }, w, h);
+}
+/** v0.99.123: armas de los soldados de los reinos NPC (en la mano, a la derecha del cuerpo). */
+const ARMAS_EJ: Record<EJS.ArmaEj, (ctx: CanvasRenderingContext2D) => void> = {
+  lanza: (c) => { R(c, '#5a3a22', 14, 1, 1, 14); R(c, '#d8dce0', 13, 0, 3, 2); },
+  alabarda: (c) => { R(c, '#5a3a22', 14, 1, 1, 14); R(c, '#d8dce0', 12, 1, 4, 3); R(c, '#2a1c14', 15, 0, 1, 1); },
+  ballesta: (c) => { R(c, '#5a3a22', 11, 9, 5, 1); R(c, '#2a1c14', 15, 7, 1, 5); R(c, '#d8dce0', 12, 8, 3, 1); },
+  arco: (c) => { R(c, '#7a5a2a', 14, 4, 1, 10); R(c, '#7a5a2a', 13, 3, 1, 1); R(c, '#7a5a2a', 13, 14, 1, 1); R(c, '#e8e4d8', 13, 4, 1, 10); },
+  espada: (c) => { R(c, '#d8dce0', 14, 2, 1, 8); R(c, '#f2c230', 13, 9, 3, 1); R(c, '#5a3a22', 14, 10, 1, 2); },
+  alfanje: (c) => { R(c, '#d8dce0', 13, 4, 1, 6); R(c, '#d8dce0', 14, 3, 1, 3); R(c, '#2a1c14', 12, 10, 3, 1); },
+  arpon: (c) => { R(c, '#5a3a22', 9, 8, 7, 1); R(c, '#d8dce0', 15, 7, 1, 3); R(c, '#f2e040', 14, 7, 1, 1); },
+  mosquete: (c) => { R(c, '#5a3a22', 8, 9, 5, 2); R(c, '#3a3a42', 12, 8, 4, 1); R(c, '#c8963a', 9, 9, 1, 1); },
+  pistola: (c) => { R(c, '#3a3a42', 13, 9, 3, 1); R(c, '#5a3a22', 13, 10, 1, 2); R(c, '#d8dce0', 2, 6, 1, 7); },
+  baculo: (c) => { R(c, '#7a5a2a', 14, 0, 1, 16); R(c, '#4a9a6a', 13, 0, 3, 1); },
+  hacha: (c) => { R(c, '#5a3a22', 14, 4, 1, 10); R(c, '#a8b0b8', 12, 3, 3, 3); R(c, '#2a1c14', 12, 6, 1, 1); },
+  maza: (c) => { R(c, '#5a3a22', 14, 6, 1, 8); R(c, '#4a4a52', 13, 3, 3, 3); R(c, '#ff6a2a', 14, 4, 1, 1); },
+  antorcha: (c) => { R(c, '#5a3a22', 14, 6, 1, 7); R(c, '#ff6a2a', 13, 3, 3, 3); R(c, '#ffe040', 14, 3, 1, 2); },
+  escudo: (c) => { R(c, '#2a1c14', 9, 7, 7, 8); R(c, '#9ab0d0', 10, 8, 5, 6); R(c, '#e8e4d8', 12, 9, 1, 4); R(c, '#e8e4d8', 11, 10, 3, 1); },
+  llave: (c) => { R(c, '#c8963a', 14, 4, 1, 9); R(c, '#c8963a', 13, 2, 3, 2); R(c, '#2a1c14', 14, 2, 1, 1); },
+  daga: (c) => { R(c, '#bfa8ff', 14, 7, 1, 3); R(c, '#2a1c14', 13, 10, 3, 1); R(c, '#ffffff', 14, 7, 1, 1); },
+  jabalina: (c) => { R(c, '#5a3a22', 13, 2, 1, 11); R(c, '#4a4a52', 13, 0, 1, 2); R(c, '#4a4a52', 15, 4, 1, 9); },
+  bomba: (c) => { R(c, '#1a1a14', 12, 8, 4, 4); R(c, '#4a4a3a', 13, 9, 1, 1); R(c, '#ff9a3c', 14, 6, 1, 2); R(c, '#ffe040', 15, 5, 1, 1); },
+};
+/** v0.99.123: soldado de un reino NPC: el soldado de siempre con su uniforme, arma, cresta, capa o montura. */
+function soldadoEj(a: EJS.Aspecto): HTMLCanvasElement {
+  const pal = { ...P_BASE, H: a.H, h: a.h, C: a.C, c: a.c, ...(a.B ? { B: a.B } : {}), ...(a.s ? { s: a.s } : {}), ...(a.robot ? { e: '#ff9a3c' } : {}) };
+  const base = conArma(arte(SOLDADO, pal), (ctx) => {
+    if (a.capa) R(ctx, a.capa, 2, 8, 2, 7);
+    if (a.cresta) { R(ctx, a.cresta, 6, 0, 4, 1); R(ctx, a.cresta, 7, 1, 2, 1); }
+    if (a.robot) { R(ctx, '#ff9a3c', 7, 9, 2, 2); R(ctx, '#4a4a52', 11, 1, 1, 2); }
+    ARMAS_EJ[a.arma](ctx);
+  });
+  if (!a.montura) return base;
+  const { c, ctx } = lienzo(22, 20);
+  // caballo de perfil y el jinete encima (sin piernas)
+  R(ctx, '#2a1c14', 3, 11, 15, 6); R(ctx, a.montura, 4, 12, 13, 4); R(ctx, '#2a1c14', 15, 7, 6, 5); R(ctx, a.montura, 16, 8, 4, 3); R(ctx, '#2a1c14', 19, 9, 1, 1);
+  R(ctx, '#2a1c14', 2, 11, 2, 4); for (const x of [5, 8, 13, 16]) R(ctx, '#2a1c14', x, 16, 2, 4); R(ctx, a.c, 6, 12, 8, 2);
+  ctx.drawImage(base, 0, 0, 16, 13, 3, 0, 16, 13);
+  return c;
 }
 const subir = (c: HTMLCanvasElement) => { const { c: o, ctx } = lienzo(c.width, c.height); ctx.drawImage(c, 0, -1); return o; };
 
@@ -453,6 +492,8 @@ export function crearUnidades() {
     alas: (c) => { for (let i = 0; i < 6; i++) { R(c, '#2a1414', 6 - i, 2 + i, 2 + i, 1); R(c, '#7a3a2a', 7 - i, 3 + i, i, 1); } R(c, '#2a1414', 6, 1, 1, 7); R(c, '#ffb040', 3, 6, 1, 1); R(c, '#ffb040', 5, 4, 1, 1); R(c, '#ff6a1a', 17, 9, 2, 1); },
   };
   for (const t of HN.ORDEN_HORDA_NUEVA) { const d = HN.HORDA_NUEVA[t], sp = saurioArmado(d.pal, ARMAS_H[d.arma]); spriteU[t as TipoU] = [sp, subir(sp)]; }
+  // v0.99.123: soldados propios de cada reino NPC (juego/ejercitos.ts): su uniforme, su arma y sus adornos
+  for (const t of EJS.ORDEN_EJ) { const sp = soldadoEj(EJS.EJ[t].aspecto); spriteU[t as TipoU] = [sp, subir(sp)]; }
   const P_CHAMAN = { o: '#1a0f22', G: '#5a4a8a', g: '#3a2e66', e: '#7fe0ff', L: '#c0b0e0' };
   const chaman = saurioArmado(P_CHAMAN, (ctx) => { R(ctx, '#5a3a22', 16, 3, 1, 13); R(ctx, '#2a1c14', 15, 0, 3, 3); R(ctx, '#7fe0ff', 15, 0, 3, 3); R(ctx, '#ffffff', 16, 1, 1, 1); R(ctx, '#e8e0d0', 15, 4, 1, 1); R(ctx, '#e8e0d0', 17, 4, 1, 1); }); // báculo con orbe y colmillos
   const varano = (() => {

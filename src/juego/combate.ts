@@ -4,6 +4,7 @@ import { buscarRuta, lineaLibre } from './ruta';
 // cercano; el jugador decide dónde se lucha moviendo al Rey (el ejército le sigue) o dejándolo defender la ciudad.
 // Las bestias salvajes no mueren: al debilitarlas quedan agotadas y el Rey puede capturarlas.
 import * as HN from './hordaNueva';
+import * as EJS from './ejercitos';
 import * as AG from './armasGuerra';
 import * as NC from './nocturnos';
 import { factorSuministro } from './suministros';
@@ -35,6 +36,7 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | 'salamandra_ceniza' | 'polilla_arcana' | 'cangrejo_cristal' | 'cieno_brea' | 'rata_chatarra'
   | 'marino_bastion' | 'canonero_bastion' | 'capitan_bastion' | 'naufrago' | 'espectro_cripta' | 'golem_coral' | 'guardian_cripta'
   | 'pirata_tierra' | 'capitan_pirata' | 'cangrejo_titan' | 'fragata_pirata'
+  | import('./ejercitos').TipoEj // v0.99.123: soldados propios de cada reino NPC
   | AS2.TipoNuevo | LE2.TipoGuardian | import('./caballeriaDino').TipoDino; // v0.99.69: caballería de dinosaurios // v0.99.21: tropas nuevas (arsenal.ts)
 export type Bando = 'rey' | 'horda' | 'salvaje';
 /** v0.99.49: a esta distancia del Rey o de sus tropas, las bestias y guardias en reposo se despiertan. */
@@ -196,6 +198,7 @@ export const DEFU: Record<TipoU, DefU> = {
   ...BE.defusEnemigos(), // v0.99.62
   ...HN.defusHorda(), // v0.99.66
   ...CD.defusDino(), // v0.99.69
+  ...EJS.defusEjercitos(), // v0.99.123
 };
 export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'arquero', 'lagarto_explorador', 'jinete', 'caballeria_raptor', 'triceratops_carga', 'ingeniero', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter', ...AS2.ORDEN_NUEVAS, ...CD.ORDEN_DINO];
 /** Enemigos posibles en una horda según la era del jugador (se van sumando). */
@@ -717,7 +720,13 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         const x = ciudad.x + Math.cos(a) * r, y = ciudad.y + Math.sin(a) * r;
         if (transitable(x, y) && (intento > 30 || buscarRuta(x, y, ciudad.x, ciudad.y + 1, transitable, 8000, false))) { sx = x; sy = y; break; }
       }
-      {
+      if (EJS.hordaPropia(plan?.imperio)) {
+        // v0.99.123: si la manda un imperio o reino con ejército propio, la horda son SUS soldados
+        const tipos = EJS.tropa(plan!.imperio, n), m0 = (1 + 0.04 * Math.max(0, c.horda.oleada - 5)) * EJS.escalaEra(era);
+        for (const t of tipos) crear(c, t, 'horda', sx + (Math.random() - 0.5) * 4, sy + (Math.random() - 0.5) * 4, { horda: true, imperio: plan!.imperio, mult: m0 });
+        const cuenta: Record<string, number> = {}; for (const t of tipos) cuenta[DEFU[t].nombre] = (cuenta[DEFU[t].nombre] ?? 0) + 1;
+        sucesos.push({ tipo: 'horda', imperio: plan!.imperio, texto: `¡${plan!.texto} envía a su ejército contra tu ciudad! Vienen ${Object.entries(cuenta).map(([k, v]) => `${v} ${k.toLowerCase()}`).join(', ')}.`, desde: { x: sx, y: sy } });
+      } else {
         // v0.99.4: cada horda la trae un clan (hordas.ts), con su caudillo y su habilidad; si la manda un imperio, lo contrata él
         const ph = HO.planHorda(c.horda.oleada, era, n, Math.random, c.horda.clan);
         c.horda.clan = HO.siguienteClan(era, Math.random);
