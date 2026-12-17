@@ -27,3 +27,17 @@ Respuesta del usuario a la propuesta de v0.99.170 (resumida fielmente):
 v0.99.173 dragón de la caldera (especies, calidades, sprites, retratos grandes, edificio caldera en colonias de nieve) →
 mapas de colonia (temperatura + capas tipo Skylines) → turnos/accidentes/hospital/revuelta e independencia → ventisca →
 exploradores/supervivientes → refugiados con tope → proponer leyes del frío.
+
+## Ideas nuevas propuestas (17-12-2026, ESPERAN APROBACIÓN del usuario)
+A. Crías de dragón: dos dragones en el Criadero ponen un huevo; la cría hereda y mezcla la cabeza de los padres (puede salir más amarilla). Incubar = calor.
+B. Estufas de colonia: torrecitas con un dragoncito joven que alargan el calor a casas lejanas de la caldera grande.
+C. Libro de Leyes del Norte (dos ramas): Adaptación (sopa de serrín, turnos de 24 h, prótesis de latón, refugio comunal, cementerio de hielo/fosa común) y al final elegir camino: Guardia del Vapor (orden) o Culto de la Llama Dracónica (fe al dragón). Cada ley con ventaja y desventaja.
+D. Congelación y prótesis: colonos heridos por frío pierden un brazo; el Taller de Prótesis de latón les devuelve el trabajo.
+E. Invernadero de vapor: comida en la nieve si tiene calor; cazadores de focas y mamuts.
+F. Termómetro que baja: cada semana de juego el norte se enfría un poco más hasta «La Gran Helada»; hay que mejorar las calderas a tiempo (con aviso).
+G. Decisiones morales en las colonias: el niño perdido en la ventisca, los ancianos que piden calor, el ladrón de carbón… con consecuencias en esperanza y descontento.
+H. Facciones de colonos: los Ardientes (más dragones y fuego) y los Escarchados (adaptarse al frío) piden cosas; si las ignoras crece el descontento (enlaza con las revueltas).
+I. Faros de calor entre colonias: postas con fuego en el camino para que exploradores y caravanas no mueran de frío.
+J. Bóveda de semillas y archivos: conservarlos con calor da bonos permanentes; si se congelan se pierden (avisado antes).
+K. Ruinas heladas: ciudades antiguas congeladas para saquear carbón, latón y supervivientes.
+L. Dragón legendario dorado: cabeza 100 % amarilla, rarísimo; calienta dos colonias a la vez.
