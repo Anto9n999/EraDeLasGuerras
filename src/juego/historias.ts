@@ -176,7 +176,7 @@ export const HISTORIAS: Record<IdHist, Historia> = {
   ...HIST_MIXTAS,
 };
 
-export interface Prog { cap: number; /** v0.99.134: probabilidad extra de la operación en marcha (informes de la sala del consejo) */ opExtra?: number; /** v0.99.130: último capítulo cuya carta ya vio el jugador */ visto?: number; t: number; base: { hordas: number; abatidos: number }; marcas: ('a' | 'b')[]; fin: boolean; final?: IdFinal; /** oleadas vencidas en la batalla del capítulo */ ola: number; /** golpes (reinos hostiles): con GOLPES_MAX, final trágico */ golpes: number; /** peleas en solitario fallidas (cambia la clave del campamento) */ intento: number; /** operación secreta en marcha: segundos que le quedan */ op?: number; /** clave del asalto ya lanzado contra tu ciudad */ lanzado?: string }
+export interface Prog { cap: number; /** v0.99.135: plan de batalla hecho en la tienda de campaña (enemigo más débil en ese capítulo) */ plan?: { cap: number; v: number }; /** v0.99.135: capítulo en el que ya se hizo la ofrenda del templo */ ofrenda?: number; /** v0.99.134: probabilidad extra de la operación en marcha (informes de la sala del consejo) */ opExtra?: number; /** v0.99.130: último capítulo cuya carta ya vio el jugador */ visto?: number; t: number; base: { hordas: number; abatidos: number }; marcas: ('a' | 'b')[]; fin: boolean; final?: IdFinal; /** oleadas vencidas en la batalla del capítulo */ ola: number; /** golpes (reinos hostiles): con GOLPES_MAX, final trágico */ golpes: number; /** peleas en solitario fallidas (cambia la clave del campamento) */ intento: number; /** operación secreta en marcha: segundos que le quedan */ op?: number; /** clave del asalto ya lanzado contra tu ciudad */ lanzado?: string }
 export interface Historias { prog: Partial<Record<IdHist, Prog>>; activa: IdHist | null; esposas: IdHist[]; reina: IdHist | null; cambioReina: number; /** historias descubiertas (el Rey pasó por su reino) */ ofrecidas: IdHist[] }
 export const nuevasHistorias = (): Historias => ({ prog: {}, activa: null, esposas: [], reina: null, cambioReina: 0, ofrecidas: [] });
 export const GOLPES_MAX = 2;
@@ -185,7 +185,7 @@ export function normalizarHistorias(x?: Partial<Historias>): Historias {
   for (const id of IDS) {
     const p = x?.prog?.[id]; if (!p) continue;
     const n = HISTORIAS[id].caps.length;
-    prog[id] = { cap: Math.min(n - 1, +p.cap || 0), t: +p.t || 0, base: { hordas: p.base?.hordas ?? 0, abatidos: p.base?.abatidos ?? 0 }, marcas: Array.isArray(p.marcas) ? p.marcas.filter((m) => m === 'a' || m === 'b') : [], fin: !!p.fin, final: p.final && FINALES.includes(p.final) ? p.final : undefined, ola: +p.ola || 0, golpes: +p.golpes || 0, intento: +p.intento || 0, ...(typeof p.op === 'number' && p.op > 0 ? { op: p.op } : {}) };
+    prog[id] = { cap: Math.min(n - 1, +p.cap || 0), t: +p.t || 0, base: { hordas: p.base?.hordas ?? 0, abatidos: p.base?.abatidos ?? 0 }, marcas: Array.isArray(p.marcas) ? p.marcas.filter((m) => m === 'a' || m === 'b') : [], fin: !!p.fin, final: p.final && FINALES.includes(p.final) ? p.final : undefined, ola: +p.ola || 0, golpes: +p.golpes || 0, intento: +p.intento || 0, ...(typeof p.op === 'number' && p.op > 0 ? { op: p.op, ...(typeof p.opExtra === 'number' ? { opExtra: Math.max(0, Math.min(0.15, p.opExtra)) } : {}) } : {}), ...(p.plan && typeof p.plan.v === 'number' ? { plan: { cap: +p.plan.cap || 0, v: Math.max(0, Math.min(PLAN_MAX, p.plan.v)) } } : {}), ...(typeof p.ofrenda === 'number' ? { ofrenda: p.ofrenda } : {}) };
   }
   const ofrecidas = [...new Set([...(x?.ofrecidas ?? []), ...(Object.keys(prog) as IdHist[])])].filter((i) => IDS.includes(i));
   return { ...b, prog, ofrecidas, activa: x?.activa && IDS.includes(x.activa) && !prog[x.activa]?.fin ? x.activa : null, esposas: (x?.esposas ?? []).filter((i) => IDS.includes(i)), reina: x?.reina && IDS.includes(x.reina) ? x.reina : null, cambioReina: x?.cambioReina ?? 0 };
@@ -349,8 +349,21 @@ export function batallaActiva(s: Historias): { clave: string; imperio: string; d
   const id = s.activa, cap = id ? capituloDe(s, id) : null;
   if (!id || !cap || cap.obj.t !== 'batalla') return null;
   const p = s.prog[id]!;
-  return { clave: `hist:${id}:${p.cap}:${p.ola}:${p.intento}`, imperio: HISTORIAS[id].imperio, donde: cap.obj.donde, guardia: cap.obj.guardia, mult: cap.obj.mult, nombre: cap.obj.nombre, solo: !!cap.obj.solo };
+  return { clave: `hist:${id}:${p.cap}:${p.ola}:${p.intento}`, imperio: HISTORIAS[id].imperio, donde: cap.obj.donde, guardia: cap.obj.guardia, mult: cap.obj.mult * (1 - (p.plan && p.plan.cap === p.cap ? p.plan.v : 0)), nombre: cap.obj.nombre, solo: !!cap.obj.solo };
 }
+/** v0.99.135: cada pista del plan de batalla (tienda de campaña) quita un 5 % de fuerza al enemigo, hasta un 15 %. */
+export const PLAN_PISTA = 0.05, PLAN_MAX = 0.15;
+export function planBatalla(s: Historias): number { const id = s.activa, p = id ? s.prog[id] : null; return p?.plan && p.plan.cap === p.cap ? p.plan.v : 0; }
+/** Guarda el plan hecho en la tienda (vale para todas las oleadas del capítulo; si repites, se queda el mejor). */
+export function planear(s: Historias, pistas: number): boolean {
+  const id = s.activa, cap = id ? capituloDe(s, id) : null; if (!id || !cap || cap.obj.t !== 'batalla') return false;
+  const p = s.prog[id]!, v = Math.min(PLAN_MAX, Math.max(0, pistas) * PLAN_PISTA);
+  p.plan = { cap: p.cap, v: Math.max(v, planBatalla(s)) }; return true;
+}
+/** v0.99.135: ofrenda del templo en un capítulo de «relación»: una vez por capítulo. */
+export const OFRENDA_REL = 5;
+export function puedeOfrenda(s: Historias): boolean { const id = s.activa, cap = id ? capituloDe(s, id) : null; return !!id && !!cap && cap.obj.t === 'rel' && s.prog[id]!.ofrenda !== s.prog[id]!.cap; }
+export function hacerOfrenda(s: Historias): boolean { if (!puedeOfrenda(s)) return false; const p = s.prog[s.activa!]!; p.ofrenda = p.cap; return true; }
 /** Lugar de la historia activa (batalla o guarnición), para la flecha y el minimapa. */
 export function lugarActivo(s: Historias): { imperio: string; donde: Donde; nombre: string } | null {
   const id = s.activa, cap = id ? capituloDe(s, id) : null;

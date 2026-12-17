@@ -140,6 +140,7 @@ import { iniciarCastillo } from './escenaCastillo';
 import * as EC from './juego/escenasCastillo';
 import * as ETB from './juego/escenasTaberna';
 import * as ECO from './juego/escenasConsejo';
+import * as EL from './juego/escenasLugares';
 import * as RTR from './render/retratos';
 import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
@@ -6317,6 +6318,7 @@ function dibujar() {
   for (const u of estado.mil.unidades) objs.push({ y: u.y, f: () => dibujarUnidad(u) });
   for (const { d, p } of poblacionesVisibles()) { objs.push({ y: p.y + 1.5 + (cam.s >= 5 ? CN.RADIO[p.capital ? 'capital' : 'aldea'] : 0), f: () => dibujarImperio(d, p) }); if (cam.s >= 5) piezasCiudad(objs, d.id, p.x, p.y, p.capital ? 'capital' : 'aldea'); }
   for (const k of campamentosVisibles()) objs.push({ y: k.y + 1, f: () => dibujarCampamento(k) });
+  { const tH = tiendaActiva(); if (tH) objs.push({ y: tH.t.y + 0.5, f: dibujarTiendaHis }); } // v0.99.135
   for (const q of reinosVisibles()) { objs.push({ y: q.y + 1.5 + (cam.s >= 5 ? CN.RADIO[q.rango] : 0), f: () => dibujarCiudadReino(q) }); if (cam.s >= 5) piezasCiudad(objs, 'reino:' + q.reino, q.x, q.y, q.rango, RN.arrasada(estado.reinos, q.clave, Date.now())); }
   for (const g of gruposIslaVisibles()) objs.push({ y: g.g.y + 1.5, f: () => dibujarGrupoIsla(g.g, g.tipo) });
   for (const p of pasosVisibles()) objs.push({ y: p.y + 1, f: () => dibujarPaso(p) });
@@ -8200,15 +8202,18 @@ function castilloCercaRey() {
 }
 /** Adónde apunta la flecha dorada de la historia: la batalla/guarnición o el castillo donde se decide. */
 /** v0.99.131: la taberna de la ciudad de una historia (punto de encuentro de los capítulos de incógnito). */
-const tabernasHis = new Map<string, { x: number; y: number } | null>();
-function tabernaHistoria(imp: string, donde: HIS.Donde) {
-  const k = imp + ':' + donde; if (tabernasHis.has(k)) return tabernasHis.get(k)!;
+/** v0.99.135: pieza (taberna, puerto, mercado, templo…) de la ciudad de una historia: la primera de la lista que exista. */
+const piezasHis = new Map<string, { x: number; y: number; t: CN.TipoPieza } | null>();
+function piezaHistoria(imp: string, donde: HIS.Donde, tipos: CN.TipoPieza[]) {
+  const k = imp + ':' + donde + ':' + tipos.join(','); if (piezasHis.has(k)) return piezasHis.get(k)!;
   const p = esReinoH(imp) ? ciudadReinoH(imp.slice(6) as RN.IdReino, donde) : IM.poblados(IM.imperio(imp))[donde === 'capital' ? 0 : 1] ?? IM.poblados(IM.imperio(imp))[0];
   const rango: CN.Rango = esReinoH(imp) ? ((p as Partial<RN.CiudadReino>).rango ?? 'capital') : (p as IM.Poblado).capital ? 'capital' : 'aldea';
   const c = CN.ciudad(rango, CN.semillaDe(p.x, p.y), imp, (dx, dy) => { const qx = Math.floor(p.x) + dx + 0.5, qy = Math.floor(p.y) + dy + 0.5; return MAR.navegable(M.tipoEn(qx, qy)) ? 'agua' : transitable(qx, qy) ? 'tierra' : 'roca'; });
-  const t = c.piezas.find((q) => q.t === 'taberna'), r = t ? { x: Math.floor(p.x) + t.x, y: Math.floor(p.y) + t.y + 0.5 } : null;
-  tabernasHis.set(k, r); return r;
+  let r: { x: number; y: number; t: CN.TipoPieza } | null = null;
+  for (const tp of tipos) { const t = c.piezas.find((q) => q.t === tp); if (t) { r = { x: Math.floor(p.x) + t.x, y: Math.floor(p.y) + t.y + 0.5, t: tp }; break; } }
+  piezasHis.set(k, r); return r;
 }
+const tabernaHistoria = (imp: string, donde: HIS.Donde) => piezaHistoria(imp, donde, ['taberna']);
 function lugarFlecha(): { x: number; y: number; nombre: string } | null {
   const lu = HIS.lugarActivo(estado.emerg.his);
   if (lu) {
@@ -8298,13 +8303,15 @@ function entrarConsejo() {
   });
 }
 /** v0.99.133: taberna de cualquier ciudad NPC conocida junto al Rey (visita libre, con rumores). */
-function tabernaLibreCerca(): { f: string; nombre: string; x: number; y: number; hostil: boolean } | null {
+function tabernaLibreCerca() { return piezaLibreCerca('taberna'); }
+/** v0.99.135: pieza (taberna, templo…) de una ciudad NPC conocida junto al Rey. */
+function piezaLibreCerca(tipo: CN.TipoPieza): { f: string; nombre: string; x: number; y: number; hostil: boolean } | null {
   const r = estado.rey; if (enCueva || estado.mil.rey.muerto > 0) return null;
   const cand: { f: string; nombre: string; x: number; y: number; rango: CN.Rango }[] = [];
   for (const d of imperiosConocidos()) for (const p of IM.poblados(d)) if (Math.abs(p.x - r.x) < 40 && Math.abs(p.y - r.y) < 40) cand.push({ f: d.id, nombre: p.nombre, x: p.x, y: p.y, rango: p.capital ? 'capital' : 'aldea' });
   if (M.enReinadas(r.x)) for (const q of RN.ciudadesEn(r.x - 40, r.y - 40, r.x + 40, r.y + 40)) if (q.rango !== 'puesto' && visto(q.x, q.y) && !RN.arrasada(estado.reinos, q.clave, Date.now())) cand.push({ f: 'reino:' + q.reino, nombre: q.nombre, x: q.x, y: q.y, rango: q.rango });
   for (const c of cand) {
-    const t = ciudadNpc(c.x, c.y, c.rango, c.f).c.piezas.find((pz) => pz.t === 'taberna'); if (!t) continue;
+    const t = ciudadNpc(c.x, c.y, c.rango, c.f).c.piezas.find((pz) => pz.t === tipo); if (!t) continue;
     const tx = Math.floor(c.x) + t.x, ty = Math.floor(c.y) + t.y + 0.5;
     if (Math.hypot(r.x - tx, r.y - ty) <= 3.5) return { f: c.f, nombre: c.nombre, x: tx, y: ty, hostil: esReinoH(c.f) || IM.actitud(IM.imperio(c.f), estado.imperios[c.f]) === 'hostil' };
   }
@@ -8346,6 +8353,145 @@ function entrarTabernaLibre() {
       rec.oro -= 10; rondasPagadas.set(clave, Date.now());
       if (!esReinoH(t.f) && !t.hostil) { const q = estado.imperios[t.f]; if (q) q.rel = Math.min(100, q.rel + 2); avisar(`🍺 Has pagado una ronda en ${t.nombre} (−10 oro): relación +2.`, 'bien'); firmaImperios = ''; }
       else avisar(`🍺 Has pagado una ronda en ${t.nombre} (−10 oro). Aquí no te quieren, pero los rumores corren igual.`);
+    },
+    salir: () => { enCueva = false; teclas.clear(); A.musicaEscena(null); guardar(); },
+  });
+}
+// ---------------- v0.99.135: tienda de campaña, almacén y templo ----------------
+const tiendasHis = new Map<string, { x: number; y: number }>();
+/** Tienda de campaña del Rey frente a la batalla de historia activa (un poco más allá del campamento enemigo, del lado de fuera). */
+function tiendaActiva() {
+  const k = estado.emerg.his, id = k.activa, p = id ? k.prog[id] : null, b = HIS.batallaActiva(k), cap = id ? HIS.capituloDe(k, id) : null;
+  if (!id || !p || !b || !cap || cap.obj.t !== 'batalla') return null;
+  const l = lugarHistoria(b.imperio, b.donde), kk = b.imperio + ':' + b.donde;
+  let t = tiendasHis.get(kk);
+  if (!t) {
+    const a0 = Math.atan2(l.y - l.pueblo.y, l.x - l.pueblo.x); t = { x: l.x, y: l.y + 14 };
+    for (let n = 0; n < 60; n++) {
+      const a = a0 + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.12, r = 14 + Math.floor(n / 20) * 3, qx = l.x + Math.cos(a) * r, qy = l.y + Math.sin(a) * r;
+      if (transitable(qx, qy) && !MAR.navegable(M.tipoEn(qx, qy)) && transitable(qx, qy + 1)) { t = { x: Math.floor(qx) + 0.5, y: Math.floor(qy) + 0.5 }; break; }
+    }
+    tiendasHis.set(kk, t);
+  }
+  return { id, p, b, t, oleadas: cap.obj.oleadas, nombre: l.nombre };
+}
+function tiendaCercaRey() {
+  const t = tiendaActiva(); if (!t || enCueva || estado.mil.rey.muerto > 0) return null;
+  return Math.hypot(estado.rey.x - t.t.x, estado.rey.y - t.t.y) <= 3 ? t : null;
+}
+let spriteTiendaC: HTMLCanvasElement | null = null;
+/** Tienda de campaña (pixel art): lona a rayas, banderín y hoguera. */
+function spriteTienda() {
+  if (spriteTiendaC) return spriteTiendaC;
+  const { c, ctx: g } = lienzo(34, 30), R = (col: string, x: number, y: number, w: number, h: number) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  R('#00000040', 3, 26, 28, 4);
+  for (let i = 0; i < 18; i++) { const ins = Math.round(i * 13 / 18); R(i % 2 ? '#d8c49a' : '#c8b48a', 4 + ins, 27 - i, 26 - 2 * ins, 1); R('#a8946a', 4 + ins, 27 - i, 1, 1); R('#a8946a', 29 - ins, 27 - i, 1, 1); }
+  for (const x of [9, 16, 23]) R('#b8a47a', x, 12, 1, 15);
+  R('#2a1a10', 14, 17, 6, 10); R('#4a3a22', 15, 18, 4, 9); R('#c8b48a', 13, 17, 2, 10); // entrada abierta
+  R('#3a2a1a', 16, 0, 1, 10); R(estado.reino.aspecto.ropa || '#c83a3a', 17, 0, 7, 4); R('#00000033', 17, 3, 7, 1);
+  R('#6a4022', 0, 26, 3, 2); R('#ff8a2a', 1, 23, 2, 3); R('#ffe070', 1, 24, 1, 1);
+  spriteTiendaC = c; return c;
+}
+function dibujarTiendaHis() {
+  const t = tiendaActiva(); if (!t || cam.s < 3) return;
+  const spr = spriteTienda(), k = cam.s / TS, [px, py] = aPantalla(cam, t.t.x, t.t.y);
+  ctx.drawImage(spr, Math.round(px - spr.width * k / 2), Math.round(py - spr.height * k + 4 * k), Math.round(spr.width * k), Math.round(spr.height * k));
+  if (cam.s >= 8 && Math.hypot(estado.rey.x - t.t.x, estado.rey.y - t.t.y) < 18) rotulo(`⛺ Tu tienda${HIS.planBatalla(estado.emerg.his) ? ' ✓' : ''}`, px, py - spr.height * k - 4 * dpr, 11, '#ffe08a');
+}
+function entrarTienda() {
+  const t = tiendaCercaRey(); if (!t) return;
+  const h = HIS.HISTORIAS[t.id], tropas = t.b.guardia.map((u) => C.DEFU[u as C.TipoU]?.nombre?.toLowerCase()).filter((x): x is string => !!x);
+  enCueva = true; minando = null; teclas.clear(); A.musicaEscena('batalla.mp3');
+  iniciarCastillo({
+    escena: EL.tiendaDe(t.id, t.p.cap, { nombre: t.b.nombre, reino: nombreImpH(t.b.imperio), oleadas: t.oleadas, tropas, solo: t.b.solo }, HIS.planBatalla(estado.emerg.his)), faccion: 'jugador', reino: estado.ciudad?.nombre ?? 'tu reino',
+    dama: h.dama, opciones: { a: { texto: '', efecto: '' }, b: { texto: '', efecto: '' } },
+    rey: spriteReyActual, guardia: () => null, sonar: (n, v) => A.sonar(n as never, v), elegir: () => null,
+    cumplir: (pistas) => {
+      const k = estado.emerg.his, antes = HIS.planBatalla(k), b = HIS.batallaActiva(k); if (!HIS.planear(k, pistas) || !b) return;
+      const ahora = HIS.planBatalla(k);
+      if (ahora > antes) for (const u of estado.mil.unidades) if (u.campamento === b.clave && u.vida > 0) u.vida *= (1 - ahora) / (1 - antes); // también a los que ya están plantados
+      avisar(ahora > 0 ? `⛺ Plan de batalla listo: el enemigo pelea con un ${Math.round(ahora * 100)} % menos de fuerza en todo el capítulo.` : '⛺ Sin información no hay plan: busca las pistas en la tienda (mapa, prisionero, víveres) y vuelve a la mesa.', ahora > 0 ? 'bien' : undefined);
+    },
+    salir: () => { enCueva = false; teclas.clear(); A.musicaEscena(null); guardar(); },
+  });
+}
+/** Almacén del puerto (o lonja del mercado) de la capital de la historia en los capítulos de «entregar». */
+function almacenActivo() {
+  const k = estado.emerg.his, id = k.activa, p = id ? k.prog[id] : null, cap = id ? HIS.capituloDe(k, id) : null;
+  if (!id || !p || !cap || cap.obj.t !== 'entregar') return null;
+  const h = HIS.HISTORIAS[id], q = piezaHistoria(h.imperio, 'capital', ['puerto', 'mercado']); if (!q) return null;
+  return { id, p, h, rec: cap.obj.rec, q, nombre: lugarHistoria(h.imperio, 'capital').nombre };
+}
+function almacenCercaRey() {
+  const a = almacenActivo(); if (!a || enCueva || estado.mil.rey.muerto > 0) return null;
+  return Math.hypot(estado.rey.x - a.q.x, estado.rey.y - a.q.y) <= 3.5 ? a : null;
+}
+function entrarAlmacen() {
+  const a = almacenCercaRey(); if (!a) return;
+  if (ctxHistoria().hostil(a.h.imperio) && !reySinEscolta()) { avisar('📦 Es un reino hostil: con soldados cerca no te dejan entrar. Ve solo.', 'mal'); return; }
+  const c = ctxHistoria(), falta = Object.entries(a.rec).filter(([r, v]) => (c.rec[r] ?? 0) < (v ?? 0)).map(([r, v]) => `${(v ?? 0) - Math.floor(c.rec[r] ?? 0)} de ${r}`);
+  enCueva = true; minando = null; teclas.clear(); A.musicaEscena('mercado.mp3'); A.sonar('gente', 0.4);
+  iniciarCastillo({
+    escena: EL.almacenDe(a.id, a.p.cap, nombreImpH(a.h.imperio), HIS.textoRec(a.rec), falta.length ? falta.join(', ') : null, a.q.t === 'puerto'), faccion: a.h.imperio, reino: a.nombre,
+    dama: a.h.dama, opciones: { a: { texto: '', efecto: '' }, b: { texto: '', efecto: '' } },
+    rey: spriteReyActual, guardia: () => null, sonar: (n, v) => A.sonar(n as never, v), elegir: () => null,
+    cumplir: (pistas) => {
+      const r = HIS.entregar(estado.emerg.his, ctxHistoria()); if (r.no) { avisar(`📦 ${r.no}`, 'mal'); return; }
+      const extra = EL.REL_ENTREGA + Math.min(3, pistas) * EL.REL_ALMACEN; r.paso!.rel += extra;
+      r.paso!.avisos.unshift({ texto: `📦 Entregado en persona en el ${a.q.t === 'puerto' ? 'almacén del puerto' : 'mercado'} de ${a.nombre}: relación +${extra}.`, tipo: 'bien' });
+      aplicarPasoHistoria(r.paso!, r.coste ?? {});
+    },
+    salir: (res) => { enCueva = false; teclas.clear(); A.musicaEscena(null); if (!res.cumplio) avisar('📦 Sales sin cerrar la entrega. Puedes volver, o entregar desde el panel de la historia.'); guardar(); },
+  });
+}
+/** Templo mayor de la capital de la historia en los capítulos de «relación» (una ofrenda por capítulo). */
+function temploActivo() {
+  const k = estado.emerg.his, id = k.activa, p = id ? k.prog[id] : null, cap = id ? HIS.capituloDe(k, id) : null;
+  if (!id || !p || !cap || cap.obj.t !== 'rel' || !HIS.puedeOfrenda(k)) return null;
+  const h = HIS.HISTORIAS[id], q = piezaHistoria(h.imperio, 'capital', ['templo']); if (!q) return null;
+  return { id, p, h, n: cap.obj.n, q, nombre: lugarHistoria(h.imperio, 'capital').nombre };
+}
+function temploCercaRey() {
+  const a = temploActivo(); if (!a || enCueva || estado.mil.rey.muerto > 0) return null;
+  return Math.hypot(estado.rey.x - a.q.x, estado.rey.y - a.q.y) <= 3.5 ? a : null;
+}
+function entrarTemplo() {
+  const a = temploCercaRey(); if (!a) return;
+  const sube = HIS.OFRENDA_REL;
+  enCueva = true; minando = null; teclas.clear(); A.musicaEscena('lamento.mp3');
+  iniciarCastillo({
+    escena: EL.temploDe(a.id, a.p.cap, nombreImpH(a.h.imperio), ctxHistoria().rel(a.h.imperio), a.n, sube), faccion: a.h.imperio, reino: a.nombre,
+    dama: a.h.dama, opciones: { a: { texto: '', efecto: '' }, b: { texto: '', efecto: '' } },
+    rey: spriteReyActual, guardia: () => null, sonar: (n, v) => A.sonar(n as never, v), elegir: () => null,
+    cumplir: (pistas) => {
+      if (!HIS.hacerOfrenda(estado.emerg.his)) return;
+      const extra = sube + Math.min(3, pistas) * EL.REL_OFRENDA_PISTA;
+      aplicarPasoHistoria({ avisos: [{ texto: `🕯 Ofrenda en el templo de ${a.nombre}: relación +${extra}.`, tipo: 'bien' }], premio: {}, rel: extra });
+    },
+    salir: (res) => { enCueva = false; teclas.clear(); A.musicaEscena(null); if (!res.cumplio) avisar('🕯 Sales del templo sin hacer la ofrenda. Puedes volver a entrar.'); guardar(); },
+  });
+}
+/** Templo de cualquier ciudad conocida (visita libre: ofrenda de 20 de oro, +1 de relación cada 10 min). */
+function temploLibreCerca() { return piezaLibreCerca('templo'); }
+const ofrendasPagadas = new Map<string, number>();
+function entrarTemploLibre() {
+  const t = temploLibreCerca(); if (!t) return;
+  if (t.hostil && !reySinEscolta()) { avisar('🕯 Es una ciudad hostil: con soldados cerca te reconocerían. Aléjalos y entra solo.', 'mal'); return; }
+  const idH = HIS.IDS.find((id) => HIS.HISTORIAS[id].imperio === t.f) ?? 'marfil', clave = `${Math.round(t.x)},${Math.round(t.y)}`;
+  const puede = Date.now() - (ofrendasPagadas.get(clave) ?? 0) >= 600000;
+  const lore = HIS.IDS.filter((id) => HIS.HISTORIAS[id].imperio === t.f).map((id) => `Rezamos por ${HIS.HISTORIAS[id].dama.nombre}. ${HIS.HISTORIAS[id].resumen}`);
+  enCueva = true; minando = null; teclas.clear(); A.musicaEscena('lamento.mp3');
+  iniciarCastillo({
+    escena: EL.temploLibre(idH, `Templo de ${t.nombre}`, nombreImpH(t.f), puede, lore), faccion: t.f, reino: t.nombre,
+    dama: HIS.HISTORIAS[idH].dama, opciones: { a: { texto: '', efecto: '' }, b: { texto: '', efecto: '' } },
+    rey: spriteReyActual, guardia: () => null, sonar: (n, v) => A.sonar(n as never, v), elegir: () => null,
+    cumplir: () => {
+      const rec = estado.eco.rec as Record<string, number>;
+      if (!puede) return;
+      if ((rec.oro ?? 0) < EL.ORO_OFRENDA) { avisar(`🕯 No llevas ${EL.ORO_OFRENDA} de oro para la ofrenda.`, 'mal'); return; }
+      rec.oro -= EL.ORO_OFRENDA; ofrendasPagadas.set(clave, Date.now());
+      if (!esReinoH(t.f) && !t.hostil) { const q = estado.imperios[t.f]; if (q) q.rel = Math.min(100, q.rel + 1); avisar(`🕯 Ofrenda en el templo de ${t.nombre} (−${EL.ORO_OFRENDA} oro): relación +1.`, 'bien'); firmaImperios = ''; }
+      else avisar(`🕯 Ofrenda en el templo de ${t.nombre} (−${EL.ORO_OFRENDA} oro). Los sacerdotes la aceptan, aunque su rey no te quiera.`);
     },
     salir: () => { enCueva = false; teclas.clear(); A.musicaEscena(null); guardar(); },
   });
@@ -8509,7 +8655,9 @@ function panelHistorias() {
       : solo ? `<div class="nota">🗡 Ve SOLO con el Rey (sigue la flecha dorada): de incógnito, la guardia de la ciudad no te ataca. Si llevas soldados cerca, te descubren. Tu ciudad sigue funcionando sola mientras tanto.${tabernaActiva() ? (tabernaCercaRey() ? ` <button class="mini primario" data-his="taberna">🍺 Entrar en la taberna</button>` : ' 🍺 La flecha lleva a la taberna: entra (E) y encuéntrate con tu contacto para cumplir el capítulo al momento (o quédate en la ciudad el tiempo que pide).') : ''}</div>`
       : cap.obj.t === 'operacion' || cap.obj.t === 'asalto' ? `<div class="nota">🏰 Se juega desde tu ciudad: ${cap.obj.t === 'operacion' ? `paga la operación y espera el resultado; si falla, lo pierdes y puedes volver a intentarlo. Construir los edificios que ayudan sube la probabilidad. ${p.op === undefined ? (consejoCercaRey() ? '<button class="mini" data-his="consejo">🕵 Entrar en la sala del consejo</button>' : '🕵 O lleva al Rey a tu castillo y entra en la sala del consejo (E): leer los informes sube la probabilidad hasta un +15 %.') : ''}` : 'ten soldados, murallas, fosos y torres listos. Si llegan a saquearte, cuenta como golpe y lo vuelven a intentar.'}</div>`
       : cap.obj.t === 'batalla' || cap.obj.t === 'guarnicion'
-      ? `<div class="nota">⚔ Ocurre en su reino (sigue la flecha dorada o la marca del minimapa). Lleva tu ejército: con el Rey a pie, en tren o a bordo del barco. Lo que dejes allí no defiende tu ciudad.</div>` : '';
+      ? `<div class="nota">⚔ Ocurre en su reino (sigue la flecha dorada o la marca del minimapa). Lleva tu ejército: con el Rey a pie, en tren o a bordo del barco. Lo que dejes allí no defiende tu ciudad.${cap.obj.t === 'batalla' ? (tiendaCercaRey() ? ' <button class="mini primario" data-his="tienda">⛺ Entrar en tu tienda</button>' : ` ⛺ Junto al campamento enemigo está tu tienda de campaña: entra (E) y planea el ataque con tus capitanes (cada pista, −5 % de fuerza enemiga, hasta −15 %).${HIS.planBatalla(k) ? ` Plan hecho: <b>−${Math.round(HIS.planBatalla(k) * 100)} %</b>.` : ''}`) : ''}</div>`
+      : cap.obj.t === 'entregar' ? (almacenActivo() ? `<div class="nota">📦 También puedes llevarlo en persona: ve con el Rey ${almacenActivo()!.q.t === 'puerto' ? 'al puerto' : 'al mercado'} de ${esc(almacenActivo()!.nombre)} y entra en el almacén (E): relación +${EL.REL_ENTREGA} y hasta +3 más.${almacenCercaRey() ? ' <button class="mini" data-his="almacen">📦 Entrar en el almacén</button>' : ''}</div>` : '')
+      : cap.obj.t === 'rel' ? (temploActivo() ? `<div class="nota">🕯 Una ofrenda en el templo de ${esc(temploActivo()!.nombre)} ayuda: relación +${HIS.OFRENDA_REL} y hasta +3 más (una vez por capítulo). Ve con el Rey y entra (E).${temploCercaRey() ? ' <button class="mini" data-his="templo">🕯 Entrar en el templo</button>' : ''}</div>` : HIS.puedeOfrenda(k) ? '' : '<div class="nota">🕯 Ya hiciste la ofrenda de este capítulo.</div>') : '';
     const aviso = act.hostil ? `<div class="nota" style="color:#ff8a70">☠ Reino hostil: golpes ${p.golpes}/${HIS.GOLPES_MAX} (un saqueo de tu ciudad o la muerte del Rey cuentan como golpe).</div>`
       : c.rel(act.imperio) < -20 ? '<div class="nota" style="color:#ff8a70">⚠ Tu relación con este reino es muy mala: si se vuelve hostil, la historia acabará en tragedia.</div>' : '';
     cuerpo = `<div class="carta"><div class="quien">${retratoDama(act.id, 64)} <b>${esc(act.titulo)}</b> · ${HIS.NOMBRE_DINAMICA[act.dinamica]} · capítulo ${p.cap + 1}/${act.caps.length}: <b>${esc(cap.titulo)}</b></div><p class="nota" style="font-style:italic">${esc(cap.texto)}</p>${accion}${lejos}${aviso}${diarioHistoria(act.id, p)}</div>`;
@@ -8590,6 +8738,7 @@ $('dlg-imperios').addEventListener('click', (e) => {
     if (acc === 'empezar') { const no = HIS.empezar(k, arg as HIS.IdHist, c); if (no) return avisar(no, 'mal'); avisar(`📖 Empieza «${HIS.HISTORIAS[arg as HIS.IdHist].titulo}».`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); pintarImperios(); return; }
     if (acc === 'reina') { const no = HIS.coronar(k, arg as HIS.IdHist, Date.now() / 1000); if (no) return avisar(no, 'mal'); avisar(`👑 ${HIS.HISTORIAS[arg as HIS.IdHist].dama.nombre} es ahora la Reina.`, 'bien'); firmaImperios = ''; guardar(); pintarImperios(); return; }
     if (acc === 'consejo') { $('dlg-imperios').hidden = true; entrarConsejo(); return; }
+    if (acc === 'tienda' || acc === 'almacen' || acc === 'templo') { (document.querySelector('dialog[open]') as HTMLDialogElement | null)?.close(); $('dlg-imperios').hidden = true; (acc === 'tienda' ? entrarTienda : acc === 'almacen' ? entrarAlmacen : entrarTemplo)(); return; }
     if (acc === 'taberna') { (document.querySelector('dialog[open]') as HTMLDialogElement | null)?.close(); $('dlg-imperios').hidden = true; entrarTaberna(); return; }
     if (acc === 'castillo') { (document.querySelector('dialog[open]') as HTMLDialogElement | null)?.close(); entrarCastillo(); return; }
     if (acc === 'operar') { const o = HIS.lanzarOperacion(k, c); if (o.no) return avisar(o.no, 'mal'); A.sonar('objetivo', 0.5); aplicarPasoHistoria({ avisos: [{ texto: '🕵 Operación en marcha: tus agentes ya han salido.', tipo: 'bien' }], premio: {}, rel: 0 }, o.coste); return; }
@@ -8743,7 +8892,8 @@ function piezasCiudad(objs: { y: number; f: () => void }[], f: string, x: number
       if (saqueada) ctx.globalAlpha = 0.55;
       ctx.drawImage(spr, Math.round(px - (spr.width * k) / 2), Math.round(py - spr.height * k + bob), Math.round(spr.width * k), Math.round(spr.height * k));
       ctx.globalAlpha = 1;
-      if (pz.t === 'taberna' && !saqueada && cam.s >= 10 && Math.hypot(estado.rey.x - wx, estado.rey.y - wy) < 16) rotulo('🍺 Taberna', px, py - spr.height * k - 6 * dpr, 11, '#ffe08a'); // v0.99.133: se puede entrar
+      if ((pz.t === 'taberna' || pz.t === 'templo') && !saqueada && cam.s >= 10 && Math.hypot(estado.rey.x - wx, estado.rey.y - wy) < 16) rotulo(pz.t === 'templo' ? '🕯 Templo' : '🍺 Taberna', px, py - spr.height * k - 6 * dpr, 11, '#ffe08a');
+      if ((pz.t === 'puerto' || pz.t === 'mercado') && !saqueada && cam.s >= 8) { const al = almacenActivo(); if (al && Math.abs(al.q.x - wx) < 0.6 && Math.abs(al.q.y - wy - 0.5) < 0.6) rotulo('📦 Entrega aquí', px, py - spr.height * k - 6 * dpr, 11, '#ffe08a'); } // v0.99.135 // v0.99.133: se puede entrar
     } });
   }
 }
@@ -9747,7 +9897,11 @@ function accion() {
   if (castilloCercaRey()) return entrarCastillo();
   if (tabernaCercaRey()) return entrarTaberna();
   if (consejoCercaRey()) return entrarConsejo();
+  if (tiendaCercaRey()) return entrarTienda();
+  if (almacenCercaRey()) return entrarAlmacen();
+  if (temploCercaRey()) return entrarTemplo();
   if (tabernaLibreCerca()) return entrarTabernaLibre();
+  if (temploLibreCerca()) return entrarTemploLibre();
   const cu = cuevaCercaRey();
   if (cu) return entrarCueva(cu);
   const mz = mazmorraCercaRey();
@@ -10635,7 +10789,11 @@ function pintarAccion() {
     else if (cas) t = `🏰 Entrar en el castillo de ${cas.l.nombre} (E)`;
     else if (tabernaCercaRey()) t = '🍺 Entrar en la taberna, de incógnito (E)';
     else if (consejoCercaRey()) t = '🕵 Entrar en la sala del consejo de tu castillo (E)';
+    else if (tiendaCercaRey()) t = '⛺ Entrar en tu tienda de campaña y planear el ataque (E)';
+    else if (almacenCercaRey()) t = '📦 Entrar en el almacén y hacer la entrega en persona (E)';
+    else if (temploCercaRey()) t = '🕯 Entrar en el templo y hacer una ofrenda (E)';
     else if (tabernaLibreCerca()) t = `🍺 Entrar en la taberna (E)`;
+    else if (temploLibreCerca()) t = `🕯 Entrar en el templo (E)`;
     else if (cuv) t = `🕳 Entrar en la cueva (E)`;
     else if (mzc) t = `🏚 Entrar en ${MZ.TEMAS[mzc.tema].nombre.toLowerCase()} · nivel ${MZ.nivelDe(estado.mazmorras, mzc)} (E)`;
     else if (yac) t = `⛏ Picar ${MI.MINERALES[yac.kind].nombre.toLowerCase()} (E)`;
@@ -10777,7 +10935,7 @@ async function iniciar() {
     pasosCerca: (r = 60) => pasosCerca(r), maravillas: (x0: number, y0: number, x1: number, y1: number) => MV.sitiosEn(x0, y0, x1, y1, transitable, M.escaleraEn), accion: () => accion(), duenosPasos: () => refrescarPasos().then(() => [...duenosPasos.values()]),
     alianza: () => refrescarAlianzas().then(refrescarChatAlianza).then(() => ({ alianzas, miembros, invitaciones, chat: chatAl })),
   }, enPantalla: (x: number, y: number) => aPantalla(cam, x, y).map((v) => v / dpr), ponerCamino: (x: number, y: number) => ponerCamino(x, y), vial: () => { firmaVial = ''; actualizarVial(0); return analisisVial; }, ciudadanos: () => ciudadanos.length, talado: (x: number, y: number) => M.esTocon(x, y),
-  truco: (a: string) => truco(a), taberna: () => tabernaActiva()?.l ?? null, tabernaDe: (i: string, d: HIS.Donde) => tabernaHistoria(i, d), consejo: () => [!!consejoActivo(), !!consejoCercaRey()], esAdmin, probarCodigoAdmin, abrirTrucos,
+  truco: (a: string) => truco(a), taberna: () => tabernaActiva()?.l ?? null, tabernaDe: (i: string, d: HIS.Donde) => tabernaHistoria(i, d), consejo: () => [!!consejoActivo(), !!consejoCercaRey()], tienda: () => tiendaActiva()?.t ?? null, almacen: () => almacenActivo()?.q ?? null, templo: () => temploActivo()?.q ?? null, temploLibre: () => temploLibreCerca(), esAdmin, probarCodigoAdmin, abrirTrucos,
   sel: (id: number | null) => seleccionar(id), avanzarEra: () => E.avanzarEra(estado.eco, estado.ciudad!), abrirReinos, asaltar: (i = 0) => asaltar(red.lista()[i]), miFuerza, miDefensa,
   estacion: (e: CL.Estacion | null) => { climaForzado.estacion = e ?? undefined; climaT = 0; },
   ver: (x: number, y: number, s: number, modo: 'rey' | 'aerea' = 'aerea') => { cambiarModo(modo); cam.x = x; cam.y = y; cam.s = zoomObjetivo = s; },

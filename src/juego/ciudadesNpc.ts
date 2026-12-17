@@ -31,7 +31,7 @@ export const ESTILOS: Record<string, Estilo> = {
 };
 export const estiloDe = (f: string): Estilo => ESTILOS[f] ?? ESTILOS.escudo;
 
-export type TipoPieza = 'castillo' | 'torreon' | 'torre' | 'muralla' | 'puerta' | 'casa' | 'plaza' | 'taberna' | 'mercado' | 'firma' | 'puerto' | 'barco' | 'arbol' | 'pozo' | 'molino' | 'almiar';
+export type TipoPieza = 'castillo' | 'torreon' | 'torre' | 'muralla' | 'puerta' | 'casa' | 'plaza' | 'taberna' | 'mercado' | 'firma' | 'puerto' | 'barco' | 'arbol' | 'pozo' | 'molino' | 'almiar' | 'templo';
 /** Una pieza: posición (casillas, desde la casilla central de la ciudad) del pie de su dibujo, y variante.
  *  `v` en murallas (v0.99.131): máscara de vecinos — bits 1/2/4/8 muralla al N/E/S/O, 16/32/64/128 fuera de la ciudad al N/E/S/O,
  *  256/512/1024/2048 muralla en diagonal NE/SE/SO/NO (sin vecino recto entre medias). En casas, el modelo (0-4). */
@@ -226,6 +226,7 @@ export function ciudad(rango: Rango, semilla: number, f: string, terreno: Terren
   especial('taberna', 3, 2, [-4, 4]);
   if (rango !== 'aldea') especial('mercado', 3, 2, [4, 4]);
   if (grande) especial('firma', 3, 3, [r() < 0.5 ? -6 : 6, -3]);
+  if (rango !== 'aldea') especial('templo', 3, 3, [0, -8]); // v0.99.135: se puede entrar (ofrendas)
   /** Barrios: casas grandes (dos plantas) junto al castillo, humildes junto a la muralla. */
   const modelo = (x: number, y: number) => { const d = Math.hypot(x, y) / R; return d < 0.45 ? (r() < 0.65 ? 3 : 1) : d > 0.72 ? (r() < 0.5 ? 0 : 2) : Math.floor(r() * 4); };
   const anclas: [number, number][] = [];

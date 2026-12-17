@@ -8,10 +8,11 @@ import type { IdHist } from './historias';
 
 // ---------------- planta (igual para todos; cambian colores, guardias y el objeto propio del reino) ----------------
 export const SUELO = 0, MURO = 1, ALFOMBRA = 2, COLUMNA = 3, TRONO = 4, PUERTA = 5, MESA = 6, ESTANTE = 7, ARMERO = 8,
-  BRASERO = 9, FIRMA = 10, ESTANDARTE = 11, VENTANA = 12, MADERA = 13, BANCO = 14, BARRA = 15, BARRIL = 16, CHIMENEA = 17;
-export const SOLIDOS = new Set([MURO, COLUMNA, TRONO, MESA, ESTANTE, ARMERO, BRASERO, FIRMA, ESTANDARTE, VENTANA, BANCO, BARRA, BARRIL, CHIMENEA]);
+  BRASERO = 9, FIRMA = 10, ESTANDARTE = 11, VENTANA = 12, MADERA = 13, BANCO = 14, BARRA = 15, BARRIL = 16, CHIMENEA = 17,
+  CAJA = 18, ALTAR = 19, CATRE = 20;
+export const SOLIDOS = new Set([MURO, COLUMNA, TRONO, MESA, ESTANTE, ARMERO, BRASERO, FIRMA, ESTANDARTE, VENTANA, BANCO, BARRA, BARRIL, CHIMENEA, CAJA, ALTAR, CATRE]);
 /** v0.99.133: interiores que usa el motor de escenas (cada uno con su plano y los MISMOS nombres de puntos). */
-export type Lugar = 'castillo' | 'taberna';
+export type Lugar = 'castillo' | 'taberna' | 'tienda' | 'almacen' | 'templo';
 export const ANCHO = 27, ALTO = 24;
 export const PUNTOS = {
   puerta: { x: 13.5, y: 21.5 }, vestibulo: { x: 13.5, y: 18.5 }, arco: { x: 13.5, y: 14.5 }, centro: { x: 13.5, y: 9 },
@@ -31,9 +32,74 @@ export const PUNTOS_TABERNA: Record<Punto, { x: number; y: number }> = {
   biblio: { x: 5.5, y: 7.5 }, mapas: { x: 18.5, y: 2.5 }, armeria: { x: 19.5, y: 13.5 }, capilla: { x: 15.5, y: 13.5 },
   fuera_izq: { x: 1.5, y: 6.5 }, fuera_der: { x: 21.5, y: 8.5 },
 };
-export const puntos = (l: Lugar = 'castillo'): Record<Punto, { x: number; y: number }> => (l === 'taberna' ? PUNTOS_TABERNA : PUNTOS);
+/** v0.99.135: tienda de campaña del campamento antes de una batalla (mesa de guerra en el centro). */
+export const PUNTOS_TIENDA: Record<Punto, { x: number; y: number }> = {
+  puerta: { x: 8.5, y: 11.5 }, vestibulo: { x: 8.5, y: 9.5 }, arco: { x: 8.5, y: 8 }, centro: { x: 8.5, y: 6.5 },
+  alfombra: { x: 8.5, y: 7 }, pie_trono: { x: 8.5, y: 4 }, trono: { x: 8.5, y: 2.5 },
+  izq: { x: 5.5, y: 5.5 }, der: { x: 11.5, y: 5.5 }, izq2: { x: 4.5, y: 8.5 }, der2: { x: 12.5, y: 8.5 },
+  g1: { x: 6.5, y: 10.5 }, g2: { x: 10.5, y: 10.5 }, g3: { x: 4.5, y: 2.5 }, g4: { x: 12.5, y: 2.5 },
+  biblio: { x: 2.5, y: 3.5 }, mapas: { x: 10.5, y: 4.5 }, armeria: { x: 2.5, y: 6.5 }, capilla: { x: 14.5, y: 5.5 },
+  fuera_izq: { x: 1.5, y: 8.5 }, fuera_der: { x: 15.5, y: 7.5 },
+};
+/** v0.99.135: almacén del puerto / lonja del mercado (pasillos entre pilas de cajas, el intendente en su mostrador). */
+export const PUNTOS_ALMACEN: Record<Punto, { x: number; y: number }> = {
+  puerta: { x: 11.5, y: 14.5 }, vestibulo: { x: 11.5, y: 12.5 }, arco: { x: 11.5, y: 10 }, centro: { x: 11.5, y: 8.5 },
+  alfombra: { x: 11.5, y: 6 }, pie_trono: { x: 11.5, y: 3.5 }, trono: { x: 10.5, y: 1.5 },
+  izq: { x: 9.5, y: 5.5 }, der: { x: 13.5, y: 5.5 }, izq2: { x: 5.5, y: 9.5 }, der2: { x: 16.5, y: 9.5 },
+  g1: { x: 3.5, y: 13.5 }, g2: { x: 17.5, y: 13.5 }, g3: { x: 1.5, y: 1.5 }, g4: { x: 19.5, y: 2.5 },
+  biblio: { x: 5.5, y: 5.5 }, mapas: { x: 16.5, y: 5.5 }, armeria: { x: 4.5, y: 12.5 }, capilla: { x: 16.5, y: 12.5 },
+  fuera_izq: { x: 1.5, y: 8.5 }, fuera_der: { x: 20.5, y: 8.5 },
+};
+/** v0.99.135: templo (altar al fondo, bancos a los lados de la alfombra, columnas). */
+export const PUNTOS_TEMPLO: Record<Punto, { x: number; y: number }> = {
+  puerta: { x: 9.5, y: 18.5 }, vestibulo: { x: 9.5, y: 17 }, arco: { x: 9.5, y: 13.5 }, centro: { x: 9.5, y: 8.5 },
+  alfombra: { x: 9.5, y: 6 }, pie_trono: { x: 9.5, y: 3.5 }, trono: { x: 9.5, y: 1.5 },
+  izq: { x: 7.5, y: 3.5 }, der: { x: 11.5, y: 3.5 }, izq2: { x: 3.5, y: 9.5 }, der2: { x: 15.5, y: 9.5 },
+  g1: { x: 1.5, y: 17.5 }, g2: { x: 17.5, y: 17.5 }, g3: { x: 1.5, y: 1.5 }, g4: { x: 17.5, y: 1.5 },
+  biblio: { x: 2.5, y: 4.5 }, mapas: { x: 16.5, y: 4.5 }, armeria: { x: 1.5, y: 13.5 }, capilla: { x: 16.5, y: 13.5 },
+  fuera_izq: { x: 1.5, y: 9.5 }, fuera_der: { x: 17.5, y: 9.5 },
+};
+const TABLA_PUNTOS: Record<Lugar, Record<Punto, { x: number; y: number }>> = { castillo: PUNTOS, taberna: PUNTOS_TABERNA, tienda: PUNTOS_TIENDA, almacen: PUNTOS_ALMACEN, templo: PUNTOS_TEMPLO };
+export const puntos = (l: Lugar = 'castillo'): Record<Punto, { x: number; y: number }> => TABLA_PUNTOS[l] ?? PUNTOS;
 /** Nombre de cada interior para los textos («Sal de la taberna»…). */
-export const NOMBRE_LUGAR: Record<Lugar, { icono: string; de: string }> = { castillo: { icono: '🏰', de: 'del castillo' }, taberna: { icono: '🍺', de: 'de la taberna' } };
+export const NOMBRE_LUGAR: Record<Lugar, { icono: string; de: string }> = { castillo: { icono: '🏰', de: 'del castillo' }, taberna: { icono: '🍺', de: 'de la taberna' },
+  tienda: { icono: '⛺', de: 'de la tienda' }, almacen: { icono: '📦', de: 'del almacén' }, templo: { icono: '🕯', de: 'del templo' } };
+/** Ventanas de cada interior (de ahí salen los rayos de luz). */
+export const VENTANAS: Record<Lugar, [number, number][]> = { castillo: [[9, 0], [17, 0], [25, 2]], taberna: [[12, 0], [20, 0]], tienda: [], almacen: [[5, 0], [16, 0]], templo: [[4, 0], [14, 0]] };
+type Pon = { t: number[]; rect: (x0: number, y0: number, x1: number, y1: number, v: number) => void; pon: (x: number, y: number, v: number) => void };
+function lienzoPlanta(w: number, h: number): Pon {
+  const t = new Array<number>(w * h).fill(MURO);
+  return { t, rect: (x0, y0, x1, y1, v) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) t[y * w + x] = v; }, pon: (x, y, v) => { t[y * w + x] = v; } };
+}
+function plantaTienda(): Planta {
+  const w = 17, h = 13, { t, rect, pon } = lienzoPlanta(w, h);
+  rect(1, 1, 15, 11, SUELO); pon(8, 12, PUERTA); rect(8, 6, 8, 11, ALFOMBRA);
+  for (const x of [7, 8, 9]) pon(x, 5, MESA);                 // la mesa de guerra con el mapa
+  pon(8, 0, ESTANDARTE); pon(3, 0, ESTANDARTE); pon(13, 0, ESTANDARTE);
+  pon(1, 1, ARMERO); pon(1, 6, ARMERO); pon(15, 1, BARRIL); pon(15, 2, BARRIL);
+  pon(1, 10, CAJA); pon(2, 10, CAJA); pon(1, 9, CAJA);
+  pon(14, 10, CATRE); pon(15, 10, CATRE); pon(15, 4, BRASERO); pon(5, 1, MESA); pon(6, 1, MESA);
+  return { w, h, t };
+}
+function plantaAlmacen(): Planta {
+  const w = 22, h = 16, { t, rect, pon } = lienzoPlanta(w, h);
+  rect(1, 1, 20, 14, MADERA); pon(11, 15, PUERTA);
+  pon(10, 2, MESA); pon(11, 2, MESA); pon(9, 1, ESTANTE); pon(8, 1, ESTANTE); pon(13, 1, ESTANTE);
+  for (const y of [3, 7]) { rect(2, y, 8, y, CAJA); rect(13, y, 19, y, CAJA); }
+  rect(2, 11, 6, 11, CAJA); rect(15, 11, 19, 11, CAJA);
+  pon(1, 14, BARRIL); pon(2, 14, BARRIL); pon(20, 14, BARRIL); pon(20, 13, BARRIL); pon(14, 1, BARRIL); pon(15, 1, BARRIL);
+  pon(5, 0, VENTANA); pon(16, 0, VENTANA); pon(11, 0, ESTANDARTE);
+  return { w, h, t };
+}
+function plantaTemplo(): Planta {
+  const w = 19, h = 20, { t, rect, pon } = lienzoPlanta(w, h);
+  rect(1, 1, 17, 18, SUELO); pon(9, 19, PUERTA); rect(9, 3, 9, 18, ALFOMBRA);
+  rect(8, 2, 10, 2, ALTAR); pon(9, 0, ESTANDARTE); pon(6, 2, BRASERO); pon(12, 2, BRASERO);
+  for (const y of [5, 9, 13]) { pon(5, y, COLUMNA); pon(13, y, COLUMNA); }
+  for (const y of [7, 11, 15]) { rect(2, y, 7, y, BANCO); rect(11, y, 16, y, BANCO); }
+  pon(4, 0, VENTANA); pon(14, 0, VENTANA); pon(1, 18, BRASERO); pon(17, 18, BRASERO);
+  return { w, h, t };
+}
 function plantaTaberna(): Planta {
   const w = 24, h = 18, t = new Array<number>(w * h).fill(MURO);
   const rect = (x0: number, y0: number, x1: number, y1: number, v: number) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) t[y * w + x] = v; };
@@ -54,6 +120,9 @@ export interface Planta { w: number; h: number; t: number[] }
  *  armería y capilla) a los lados. */
 export function planta(l: Lugar = 'castillo'): Planta {
   if (l === 'taberna') return plantaTaberna();
+  if (l === 'tienda') return plantaTienda();
+  if (l === 'almacen') return plantaAlmacen();
+  if (l === 'templo') return plantaTemplo();
   const w = ANCHO, h = ALTO, t = new Array<number>(w * h).fill(MURO);
   const rect = (x0: number, y0: number, x1: number, y1: number, v: number) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) t[y * w + x] = v; };
   const pon = (x: number, y: number, v: number) => { t[y * w + x] = v; };

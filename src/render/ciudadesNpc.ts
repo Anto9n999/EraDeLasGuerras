@@ -87,6 +87,21 @@ function mercado(E: CN.Estilo): HTMLCanvasElement {
   }
   return c;
 }
+/** v0.99.135: templo (se puede entrar): nave con escalinata, rosetón y campanario. */
+function templo(E: CN.Estilo): HTMLCanvasElement {
+  const { c, ctx } = lienzo(40, 46), x = 5, w = 26, y = 22, h = 22;
+  if (E.tejado === 'tienda') { tejado(ctx, E, 'tienda', 4, 46, 32, 30); R(ctx, O, 18, 36, 5, 10); R(ctx, '#ffd070', 19, 38, 3, 6); R(ctx, '#e8dcc0', 19, 10, 2, 8); R(ctx, '#e8dcc0', 16, 12, 8, 2); return c; }
+  caja(ctx, E, x, y, w, h);
+  R(ctx, E.muroL, x + 2, y + 2, w - 4, 1); R(ctx, '#00000030', x, y + h - 1, w, 1);
+  R(ctx, O, x + 10, y + 10, 6, 12); R(ctx, E.madera, x + 11, y + 11, 4, 11); R(ctx, '#ffd070', x + 12, y + 13, 2, 1); // portón con luz de velas
+  R(ctx, O, x + 9, y + 3, 8, 6); for (const [k, col] of [[0, '#c83a3a'], [1, '#3a6ac8'], [2, '#e8c84a'], [3, '#3a9a5a']] as [number, string][]) R(ctx, col, x + 10 + (k % 2) * 3, y + 4 + Math.floor(k / 2) * 2, 3, 2); // rosetón
+  for (const vx of [x + 3, x + w - 6]) { R(ctx, O, vx - 1, y + 7, 5, 9); R(ctx, '#5a6a9a', vx, y + 8, 3, 7); R(ctx, '#ffd070', vx + 1, y + 10, 1, 3); }
+  R(ctx, E.muroL, x + 7, y + h, 12, 2); R(ctx, '#00000030', x + 7, y + h + 1, 12, 1);       // escalinata
+  tejado(ctx, E, E.tejado === 'cupula' ? 'cupula' : E.tejado === 'espinas' ? 'pico' : E.tejado, x, y, w, 10);
+  const tx = x + w - 8; caja(ctx, E, tx, 4, 7, y - 4); R(ctx, O, tx + 2, 8, 3, 5); R(ctx, '#c8963a', tx + 3, 10, 1, 2); // campanario con campana
+  R(ctx, O, tx + 3, 0, 1, 4); R(ctx, '#e8c84a', tx + 2, 1, 3, 1);
+  return c;
+}
 function plaza(E: CN.Estilo, fiesta = false): HTMLCanvasElement {
   if (fiesta) { // v0.99.131: guirnaldas de banderines (boda real)
     const base = plaza(E), { c, ctx } = lienzo(52, 44); ctx.drawImage(base, 0, 14);
@@ -320,7 +335,7 @@ const cache = new Map<string, HTMLCanvasElement>();
 export function spritePieza(f: string, t: CN.TipoPieza, v: number): HTMLCanvasElement {
   const k = `${f}|${t}|${v}`, ya = cache.get(k); if (ya) return ya;
   const E = CN.estiloDe(f);
-  const s = t === 'casa' ? casa(E, v) : t === 'taberna' ? taberna(E) : t === 'mercado' ? mercado(E) : t === 'plaza' ? plaza(E, v === 1) : t === 'castillo' ? castillo(E, false) : t === 'torreon' ? castillo(E, true)
+  const s = t === 'casa' ? casa(E, v) : t === 'taberna' ? taberna(E) : t === 'mercado' ? mercado(E) : t === 'templo' ? templo(E) : t === 'plaza' ? plaza(E, v === 1) : t === 'castillo' ? castillo(E, false) : t === 'torreon' ? castillo(E, true)
     : t === 'torre' ? torre(E, v === 0) : t === 'muralla' ? muralla(E, v) : t === 'puerta' ? puerta(E, v === 1) : t === 'molino' ? molino(E) : t === 'almiar' ? almiar() : t === 'puerto' ? puerto(E) : t === 'barco' ? barco(E, v === 1)
     : t === 'arbol' ? arbol(f, v) : t === 'pozo' ? pozo(E) : firma(E);
   cache.set(k, s); return s;

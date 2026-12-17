@@ -67,7 +67,8 @@ function persona(asp: EC.Aspecto, est: CN.Estilo, color?: string) {
 
 /** Plano del castillo pintado una vez a 16 px por casilla. */
 function pintarPlanta(pl: EC.Planta, f: string, lugar: EC.Lugar = 'castillo') {
-  const tab = lugar === 'taberna';
+  const tab = lugar === 'taberna', cas = lugar === 'castillo', tie = lugar === 'tienda', alm = lugar === 'almacen', tem = lugar === 'templo';
+  const conMadera = tab || alm;
   const est = CN.estiloDe(f), { c, g, R } = lz(pl.w * P, pl.h * P);
   const piedra = aclarar(est.muro, -0.45), piedraL = aclarar(est.muro, -0.35), madera = aclarar(est.madera, 0.15), maderaL = aclarar(est.madera, 0.3);
   const firma = spritePieza(f, 'firma', 0), tipoPiso = PISO[f] ?? 'marmol';
@@ -86,12 +87,13 @@ function pintarPlanta(pl: EC.Planta, f: string, lugar: EC.Lugar = 'castillo') {
   };
   for (let y = 0; y < pl.h; y++) for (let x = 0; x < pl.w; x++) {
     const t = pl.t[y * pl.w + x], X = x * P, Y = y * P, suelo = (y > 0 && pl.t[(y - 1) * pl.w + x] !== EC.MURO) || t !== EC.MURO;
-    const base = () => { const m = tab || t === EC.MADERA || (t !== EC.SUELO && t !== EC.ALFOMBRA && ((x < 7 || x > 19) && y < 13 || x > 17 && y > 15)); if (m) { R(madera, X, Y, P, P); R(maderaL, X, Y + 7, P, 1); R(maderaL, X + ((y % 2) * 8), Y, 1, 7); } else piso(X, Y, x, y); };
+    const base = () => { if (tie) { const h = ((x * 73856093) ^ (y * 19349663)) >>> 0; R('#6a5a3a', X, Y, P, P); R('#7a6a44', X + 1, Y + 1, P - 2, P - 2); if (h % 3 === 0) R('#5a7a32', X + 2 + (h % 9), Y + 3 + (h % 7), 2, 3); if (h % 5 === 1) R('#4a3a22', X + 6, Y + 9, 3, 2); return; } const m = conMadera || t === EC.MADERA || (cas && t !== EC.SUELO && t !== EC.ALFOMBRA && ((x < 7 || x > 19) && y < 13 || x > 17 && y > 15)); if (m) { R(madera, X, Y, P, P); R(maderaL, X, Y + 7, P, 1); R(maderaL, X + ((y % 2) * 8), Y, 1, 7); } else piso(X, Y, x, y); };
     switch (t) {
       case EC.MURO: {
         const abajoSuelo = y + 1 < pl.h && pl.t[(y + 1) * pl.w + x] !== EC.MURO;
+        if (tie) { R('#4a3e2a', X, Y, P, P); if (abajoSuelo) { R('#c8b48a', X, Y + 2, P, 14); R('#e0d0a8', X, Y + 2, P, 2); R('#a8946a', X + (x % 2 ? 15 : 0), Y + 2, 1, 14); R('#8a7a52', X, Y + 14, P, 2); } else { R('#b8a47a', X + 2, Y + 2, P - 4, P - 4); } break; }
         R(aclarar(est.muro, -0.6), X, Y, P, P);
-        if (abajoSuelo) { R(est.muro, X, Y + 4, P, 12); R(est.muroL, X, Y + 4, P, 2); if (!tab && ((y === 0 && x % 3 === 1 && x > 7 && x < 19) || (y === 1 && (x === 3 || x === 23)) || (y === 15 && (x === 4 || x === 21)))) { R(est.techo, X + 3, Y + 3, 10, 12); R(est.adorno, X + 3, Y + 3, 10, 2); R(est.adorno, X + 6, Y + 7, 4, 4); R(aclarar(est.techo, -0.3), X + 3, Y + 13, 2, 2); R(aclarar(est.techo, -0.3), X + 11, Y + 13, 2, 2); R('#e8c84a', X + 2, Y + 3, 12, 1); continue; } for (let k = 0; k < 2; k++) R('#00000030', X + (k * 8 + (y % 2) * 4) % 16, Y + 6, 1, 10); R('#00000030', X, Y + 10, P, 1); }
+        if (abajoSuelo) { R(est.muro, X, Y + 4, P, 12); R(est.muroL, X, Y + 4, P, 2); if (cas && ((y === 0 && x % 3 === 1 && x > 7 && x < 19) || (y === 1 && (x === 3 || x === 23)) || (y === 15 && (x === 4 || x === 21)))) { R(est.techo, X + 3, Y + 3, 10, 12); R(est.adorno, X + 3, Y + 3, 10, 2); R(est.adorno, X + 6, Y + 7, 4, 4); R(aclarar(est.techo, -0.3), X + 3, Y + 13, 2, 2); R(aclarar(est.techo, -0.3), X + 11, Y + 13, 2, 2); R('#e8c84a', X + 2, Y + 3, 12, 1); continue; } for (let k = 0; k < 2; k++) R('#00000030', X + (k * 8 + (y % 2) * 4) % 16, Y + 6, 1, 10); R('#00000030', X, Y + 10, P, 1); }
         void suelo; break;
       }
       case EC.SUELO: base(); break;
@@ -99,17 +101,23 @@ function pintarPlanta(pl: EC.Planta, f: string, lugar: EC.Lugar = 'castillo') {
       case EC.COLUMNA: base(); R('#00000040', X + 2, Y + 12, 13, 4); R(est.muroL, X + 3, Y - 10, 10, 24); R(est.muro, X + 9, Y - 10, 4, 24); R(est.adorno, X + 2, Y - 12, 12, 3); R(est.adorno, X + 2, Y + 12, 12, 2); break;
       case EC.TRONO: R(est.adorno, X, Y, P, P); R(aclarar(est.madera, -0.2), X + 1, Y - 12, 14, 26); R(est.techoL, X + 3, Y - 9, 10, 14); R('#e8c84a', X + 1, Y - 14, 14, 3); R('#e8c84a', X + 7, Y - 16, 2, 3); R(est.adorno, X + 2, Y + 4, 12, 5); break;
       case EC.PUERTA: R(aclarar(est.muro, -0.6), X, Y, P, P); R(est.madera, X + 1, Y, 14, P); R(aclarar(est.madera, 0.3), X + 7, Y, 2, P); R('#e8c84a', X + 10, Y + 7, 2, 2); break;
-      case EC.MESA: if (tab) { base(); R('#00000050', X + 1, Y + 12, 14, 4); R(aclarar(est.madera, -0.1), X, Y + 1, P, 10); R(maderaL, X, Y + 1, P, 2); R(aclarar(est.madera, -0.45), X + 2, Y + 11, 2, 4); R(aclarar(est.madera, -0.45), X + 12, Y + 11, 2, 4);
+      case EC.MESA: if (tab || alm) { base(); R('#00000050', X + 1, Y + 12, 14, 4); R(aclarar(est.madera, -0.1), X, Y + 1, P, 10); R(maderaL, X, Y + 1, P, 2); R(aclarar(est.madera, -0.45), X + 2, Y + 11, 2, 4); R(aclarar(est.madera, -0.45), X + 12, Y + 11, 2, 4);
           const hh = ((x * 31 + y * 17) % 3); R('#c8c8b0', X + 3 + hh, Y - 2, 4, 5); R('#f2e8c0', X + 3 + hh, Y - 3, 4, 1); R('#8a6a3a', X + 7 + hh, Y - 1, 1, 3); if (hh !== 1) { R('#3a6a2a', X + 10, Y - 4, 3, 7); R('#2a4a1a', X + 11, Y - 6, 1, 2); } break; }
         base(); R('#00000040', X + 1, Y + 12, 14, 3); R(madera, X, Y + 2, P, 9); R(maderaL, X, Y + 2, P, 2); R('#e8dcc0', X + 3, Y + 4, 6, 4); R('#c83a2a', X + 10, Y + 4, 2, 2); break;
-      case EC.ESTANTE: if (tab) { R(aclarar(est.muro, -0.6), X, Y, P, P); R(madera, X, Y - 8, P, 24); for (let k = 0; k < 3; k++) { R(maderaL, X, Y - 8 + k * 8 + 7, P, 1); for (let b = 0; b < 4; b++) { const col = ['#3a6a2a', '#8a2a2a', '#c8a24a', '#2a4a6a'][(b + k + x) % 4]; R(col, X + 1 + b * 4, Y - 6 + k * 8, 3, 6); R(col, X + 2 + b * 4, Y - 8 + k * 8, 1, 2); } } break; }
+      case EC.ESTANTE: if (tab || alm) { R(aclarar(est.muro, -0.6), X, Y, P, P); R(madera, X, Y - 8, P, 24); for (let k = 0; k < 3; k++) { R(maderaL, X, Y - 8 + k * 8 + 7, P, 1); for (let b = 0; b < 4; b++) { const col = ['#3a6a2a', '#8a2a2a', '#c8a24a', '#2a4a6a'][(b + k + x) % 4]; R(col, X + 1 + b * 4, Y - 6 + k * 8, 3, 6); R(col, X + 2 + b * 4, Y - 8 + k * 8, 1, 2); } } break; }
         R(aclarar(est.muro, -0.6), X, Y, P, P); R(madera, X, Y - 8, P, 24); for (let k = 0; k < 3; k++) { R(maderaL, X, Y - 8 + k * 8 + 7, P, 1); for (let b = 0; b < 5; b++) R(['#8a2a2a', '#2a4a8a', '#3a6a2a', '#8a6a2a', '#5a2a6a'][(b + k + x) % 5], X + 1 + b * 3, Y - 6 + k * 8, 2, 6); } break;
       case EC.ARMERO: base(); R(madera, X + 1, Y - 6, 14, 3); R(madera, X + 1, Y + 9, 14, 3); for (let k = 0; k < 3; k++) { R('#c8c8d0', X + 3 + k * 5, Y - 10, 1, 22); R('#8a8a92', X + 2 + k * 5, Y - 10, 3, 3); } break;
       case EC.BRASERO: base(); R('#2a2a2a', X + 4, Y + 6, 8, 8); R('#4a4a4a', X + 3, Y + 4, 10, 3); break;
       case EC.FIRMA: base(); R('#00000040', X - 4, Y + 10, 24, 6); g.drawImage(firma, X + 8 - 14, Y + 16 - 28, 28, 28 * firma.height / firma.width); break;
       case EC.ESTANDARTE: R(aclarar(est.muro, -0.6), X, Y, P, P); R(est.muro, X, Y + 4, P, 12); R(est.adorno, X + 3, Y + 2, 10, 13); R(aclarar(est.adorno, -0.3), X + 3, Y + 13, 10, 2); R(est.techoL, X + 6, Y + 5, 4, 4); break;
-      case EC.VENTANA: R(aclarar(est.muro, -0.6), X, Y, P, P); R(est.muro, X, Y + 4, P, 12); R('#8ab8e8', X + 4, Y + 5, 8, 9); R('#c8e0ff', X + 4, Y + 5, 3, 9); R(est.madera, X + 7, Y + 5, 2, 9); break;
+      case EC.VENTANA: if (tem) { R(aclarar(est.muro, -0.6), X, Y, P, P); R(est.muro, X, Y + 2, P, 14); R('#2a1a3a', X + 4, Y + 2, 8, 13); for (let k = 0; k < 6; k++) R(['#c83a3a', '#3a6ac8', '#e8c84a', '#3a9a5a', '#9a3ac8', '#e87a2a'][(k + x) % 6], X + 5 + (k % 2) * 3, Y + 4 + Math.floor(k / 2) * 4, 3, 3); R('#e8c84a', X + 4, Y + 1, 8, 1); break; }
+        R(aclarar(est.muro, -0.6), X, Y, P, P); R(est.muro, X, Y + 4, P, 12); R('#8ab8e8', X + 4, Y + 5, 8, 9); R('#c8e0ff', X + 4, Y + 5, 3, 9); R(est.madera, X + 7, Y + 5, 2, 9); break;
       case EC.MADERA: base(); break;
+      case EC.CAJA: { base(); const hh = (x * 7 + y * 13) % 3; R('#00000040', X + 1, Y + 12, 15, 4); R('#8a6a3a', X + 1, Y - 2, 14, 15); R('#a8844a', X + 1, Y - 2, 14, 2); R('#6a4a22', X + 1, Y + 5, 14, 1); R('#6a4a22', X + 7, Y - 2, 1, 15);
+        if (hh === 0) { R('#7a5a2a', X + 3, Y - 12, 10, 10); R('#9a7a42', X + 3, Y - 12, 10, 2); R('#5a3a1a', X + 7, Y - 12, 1, 10); } else if (hh === 1) { R('#d8c8a0', X + 3, Y - 7, 9, 6); R('#b8a880', X + 3, Y - 7, 9, 1); } break; }
+      case EC.ALTAR: base(); R('#00000050', X, Y + 12, P, 4); R(est.muroL, X, Y - 2, P, 14); R(aclarar(est.muroL, 0.2), X, Y - 3, P, 3); R(est.adorno, X, Y + 2, P, 6); R('#e8c84a', X, Y + 2, P, 1);
+        if (x % 2 === 1) { R('#e8c84a', X + 6, Y - 12, 4, 9); R('#e8c84a', X + 3, Y - 10, 10, 2); } else { R('#f2ecd8', X + 6, Y - 9, 3, 6); R('#ffd070', X + 7, Y - 11, 1, 2); } break;
+      case EC.CATRE: base(); R('#00000040', X, Y + 11, P, 4); R('#6a4a2a', X, Y + 2, P, 10); R('#8a7a5a', X, Y + 1, P, 8); R('#a8987a', X, Y + 1, P, 2); if (x % 2 === 0) R('#e8e0c8', X + 1, Y + 2, 6, 5); break;
       case EC.BARRA: base(); R('#00000050', X, Y + 12, P, 4); R(aclarar(est.madera, -0.15), X, Y - 2, P, 14); R(maderaL, X, Y - 3, P, 3); R(aclarar(est.madera, -0.4), X, Y + 4, P, 1); if (x % 3 === 0) { R('#c8a24a', X + 5, Y - 8, 4, 5); R('#ffffff', X + 5, Y - 9, 4, 1); } break;
       case EC.BARRIL: base(); R('#00000040', X + 2, Y + 12, 12, 4); R('#6a4022', X + 2, Y - 4, 12, 17); R('#8a5a30', X + 4, Y - 4, 3, 17); R('#3a3a3a', X + 2, Y - 1, 12, 2); R('#3a3a3a', X + 2, Y + 8, 12, 2); R('#4a2a12', X + 4, Y - 5, 8, 2); break;
       case EC.CHIMENEA: R(aclarar(est.muro, -0.6), X, Y, P, P); R(aclarar(est.muro, -0.2), X, Y - 12, P, 28); R(est.muroL, X, Y - 12, P, 2); R('#1a1010', X + (x % 2 ? 0 : 3), Y + 2, 13, 12); R('#3a2a20', X, Y + 13, P, 3); break;
@@ -120,6 +128,9 @@ function pintarPlanta(pl: EC.Planta, f: string, lugar: EC.Lugar = 'castillo') {
   return c;
 }
 
+/** v0.99.135: gente que pasea por cada interior. */
+const CORTESANOS: Record<EC.Lugar, string[]> = { castillo: ['Cortesano', 'Criado', 'Escriba'], taberna: ['Parroquiano', 'Moza', 'Juglar'], tienda: ['Soldado', 'Mensajero', 'Explorador'],
+  almacen: ['Estibador', 'Mozo', 'Contable'], templo: ['Fiel', 'Novicio', 'Peregrino'] };
 // ---------------- escena ----------------
 export function iniciarCastillo(cx: ContextoCastillo) {
   const e = cx.escena, lugar = e.lugar ?? 'castillo', PT = EC.puntos(lugar), NL = EC.NOMBRE_LUGAR[lugar];
@@ -132,7 +143,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   for (const a of e.actores) { actores.set(a.id, nuevo(a.id, a, PT[a.en])); }
   /** v0.99.126: cortesanos que pasean por el castillo (dan vida; no intervienen en el guion). */
   const PASEO: EC.Punto[] = ['izq2', 'der2', 'biblio', 'mapas', 'capilla', 'armeria', 'vestibulo', 'fuera_izq', 'fuera_der'];
-  const cortesanos: ActorV[] = (['noble', 'criado', 'consejero'] as EC.Aspecto[]).map((asp, k) => { const a = nuevo('cort' + k, { id: 'cort' + k, nombre: (lugar === 'taberna' ? ['Parroquiano', 'Moza', 'Juglar'] : ['Cortesano', 'Criado', 'Escriba'])[k], retrato: '🙂', aspecto: asp, en: PASEO[k * 3], color: k === 0 ? aclarar(est.techoL, -0.2) : undefined }, PT[PASEO[k * 3]]); a.saltoT = -(2 + k * 3); return a; });
+  const cortesanos: ActorV[] = ((lugar === 'tienda' ? ['guardia', 'criado', 'guardia'] : ['noble', 'criado', 'consejero']) as EC.Aspecto[]).map((asp, k) => { const a = nuevo('cort' + k, { id: 'cort' + k, nombre: CORTESANOS[lugar][k], retrato: '🙂', aspecto: asp, en: PASEO[k * 3], color: k === 0 ? aclarar(est.techoL, -0.2) : undefined }, PT[PASEO[k * 3]]); a.saltoT = -(2 + k * 3); return a; });
   for (const c of cortesanos) actores.set(c.id, c);
   const rey = { x: PT.puerta.x as number, y: PT.puerta.y as number, dir: 1 as Dir, paso: 0, mov: false };
   const encontradas = new Set<number>();
@@ -335,7 +346,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     e.pistas.forEach((p, k) => { if (encontradas.has(k)) return; const q = PT[p.en], a = 0.5 + 0.5 * Math.sin(anim * 4 + k); g.fillStyle = `rgba(255,240,160,${0.35 + a * 0.5})`; g.fillRect(sx(q.x) - Z, sy(q.y) - 6 * Z - a * 2 * Z, 2 * Z, 2 * Z); g.fillRect(sx(q.x) - 3 * Z, sy(q.y) - 5 * Z - a * 2 * Z, 6 * Z, Z * 0.6); });
     // rayos de luz de las ventanas
     g.save(); g.globalCompositeOperation = 'lighter';
-    for (const [wx, wy] of lugar === 'taberna' ? [[12, 0], [20, 0]] : [[9, 0], [17, 0], [25, 2]]) {
+    for (const [wx, wy] of EC.VENTANAS[lugar]) {
       const a = 0.05 + 0.02 * Math.sin(anim * 0.8 + wx), x0 = sx(wx), y0 = sy(wy + 1), dir = wx > 20 ? -1 : 0.35;
       g.fillStyle = `rgba(255,240,200,${a})`; g.beginPath(); g.moveTo(x0 + 3 * Z, y0); g.lineTo(x0 + 13 * Z, y0); g.lineTo(x0 + 13 * Z + dir * 5 * T, y0 + 6 * T); g.lineTo(x0 + 3 * Z + dir * 5 * T - 2 * T, y0 + 6 * T); g.closePath(); g.fill();
     }
@@ -406,7 +417,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     tick(dt); dibujar(); requestAnimationFrame(bucle);
   }
   cx.sonar('puerta', 0.7);
-  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__castillo = { ver: () => ({ fase, i, paso: pasoActual(), obj: objetivo(), rey: { ...rey }, pistas: encontradas.size }), ir: (x: number, y: number) => { rey.x = x; rey.y = y; } };
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__castillo = { ver: () => ({ fase, i, paso: pasoActual(), obj: objetivo(), rey: { ...rey }, pistas: encontradas.size, pistasPos: e.pistas.map((q) => PT[q.en]) }), ir: (x: number, y: number) => { rey.x = x; rey.y = y; } };
   empezarPaso();
   requestAnimationFrame(bucle);
   return { salir };
