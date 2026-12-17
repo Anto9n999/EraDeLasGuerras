@@ -55,7 +55,7 @@ transporte que lleva a la infantería, tanque rompenieves que abre sendas, obús
 rompehielos de tier 4, el NUEVO TIER MÁXIMO (regla del usuario: superan en vida y ataque a todo lo anterior; el
 rompehielos del plano sigue aparte): corbeta, destructor «Espectro de latón» (casco furtivo en cuña), crucero de
 batalla rápido (acelera la flota) y carguero (trae solo lo de las colonias cada 10 min). Todos gastan petróleo de
-dinosaurio. (Tren polar hecho en v0.99.155-156, ver abajo.) (Aeropuerto boreal hecho en v0.99.162, ver abajo.) SIGUIENTE: v0.99.163 = panteones del norte (uno por reino, retrato de grupo, nombre genérico inventado); v0.99.164 = 4 princesas
+dinosaurio. (Tren polar hecho en v0.99.155-156, ver abajo.) (Aeropuerto boreal hecho en v0.99.162, ver abajo.) SIGUIENTE: v0.99.164-165 = módulos del cuartel y talleres de vehículos (apuntes/PLAN_COMPLEJOS.md); v0.99.166 = panteones del norte (uno por reino, retrato de grupo, nombre genérico inventado); v0.99.167 = 4 princesas
 del norte para el harén (piden ≥1 princesa de historia en el linaje y ≥2 en el harén; encargos dificilísimos: flores
 rarísimas, cabeza de un monstruo, ropa con tejidos/joyas/zapatos de los extremos de cada zona).
 v0.99.154 (pulido): corbeta, crucero rápido y carguero polar redibujados al estilo del juego (madera, hierro, latón,
@@ -103,6 +103,11 @@ los dragones de escarcha se llevan el 30 % (evitable). Se ve llegar y aterrizar 
 están ahora en kit.latonPolar (gárgola, engranaje, manómetro) para todos los edificios polares.
 REGLA DEL USUARIO (17-12-2026): edificios de DISTINTOS TAMAÑOS Y FORMAS para que destaquen (bóvedas, torres, cúpulas, naves
 largas…), no todo casitas con tejado a dos aguas.
+v0.99.163 (pedido del usuario): REUBICAR edificios (juego/reubicar.ts con test): botón «↔ Mover (N oro)» en el panel; se coloca
+como uno nuevo (R gira, Esc cancela; `moviendo` en main, motivoNoColocar ignora el propio edificio y pide solo el oro). Cuesta el
+4 % de lo que costó (×1,25 por nivel extra, mín. 5, máx. 400 oro). No se mueven: mina de veta, colonia, puesto, trono.
+PEDIDOS NUEVOS anotados en apuntes/PLAN_COMPLEJOS.md: regla «cada mecánica, su edificio», talleres de vehículos por familia,
+cuartel modular y el INTERIOR DEL CASTILLO decorable (sin chocar con el modo historia).
 SIGUIENTE: seguir puliendo los modos historia antes de la Z4.
 - **Zonas del mundo (usuario, 15-12-2026):** Z1 = el continente donde se funda el castillo y la capital; Z2 = el Mar del Poniente (solo islas, oeste); Z3 = las Tierras Reinadas (zona final con ciudades enemigas, este). Barcos enemigos por zona en `src/juego/barcosEnemigos.ts`.
 - (15-12) Partida nueva+: QUITADA (v0.99.56). Más adelante se hará otro sistema; no rehacerla sin preguntar.

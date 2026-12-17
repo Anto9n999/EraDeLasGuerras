@@ -4,6 +4,7 @@ import * as SA from './juego/sonidosArmas';
 import * as M from './mundo/mundo';
 import * as PA from './juego/parcelas';
 import * as AERO from './juego/aeropuerto';
+import * as RU from './juego/reubicar';
 import * as GN from './juego/ganado';
 import * as AR from './mundo/arboles';
 import { spriteArbol } from './render/arboles';
@@ -316,6 +317,8 @@ const S_MIN = 0.05, S_MAX = 900; // v1.9.2: hasta 900 el Rey ocupa toda la panta
 
 // construcción / selección
 let colocando: TipoEd | null = null;
+/** v0.99.163: id del edificio que se está MOVIENDO (null = se está construyendo uno nuevo). */
+let moviendo: number | null = null;
 /** v0.55: en móvil, la casilla elegida con el dedo (se confirma con ✔ en la barra de abajo). */
 let fijoEd: { x: number; y: number } | null = null;
 const colocaMovil = () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || innerWidth < 720;
@@ -1672,7 +1675,7 @@ addEventListener('keydown', (e) => {
   if ((e.code === 'Enter' || e.code === 'NumpadEnter') && pintandoCamino && plan) { confirmarPlan(); return; }
   if (e.code === 'Escape' && moviendoCompania !== null) { moviendoCompania = null; avisar('Orden cancelada.'); return; }
   if (e.code === 'Escape' && tactico) { if (selTropas.size) { selTropas.clear(); avisar('Selección vacía. Esc otra vez para salir del modo táctico.'); } else alternarTactico(false); return; }
-  if (e.code === 'Escape') { if (eligiendoSitio) elegirSitio(false); else if (colocando) colocando = null; else if ($('menu-construir').hidden || !menuArriba()) { seleccionar(null); cerrarMenu(); } }
+  if (e.code === 'Escape') { if (eligiendoSitio) elegirSitio(false); else if (colocando) { colocando = null; moviendo = null; } else if ($('menu-construir').hidden || !menuArriba()) { seleccionar(null); cerrarMenu(); } }
   if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomObjetivo = Math.min(S_MAX, zoomObjetivo * 1.4);
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomObjetivo = Math.max(S_MIN, zoomObjetivo / 1.4);
   const dig = /^Digit([0-9])$/.exec(e.code);
@@ -4945,7 +4948,7 @@ function dentroTerritorio(px: number, py: number, tipo: string): boolean {
   const rc = radioColonia();
   return estado.eco.edificios.some((b) => b.tipo === 'colonia' && b.obra <= 0 && Math.hypot(px - (b.x + 1), py - (b.y + 1)) <= rc);
 }
-function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ignorar = -999): string | null {
+function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ignorar = moviendo ?? -999): string | null {
   const [fw, fh] = HU.tam({ tipo }, rot);
   for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) if (hayCamino(x + i, y + j)) return 'Ahí hay un camino (quítalo con la herramienta de caminos).';
   for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) if (MU.muroEn(estado.eco, x + i, y + j)) return 'Ahí hay un muro (quítalo con la herramienta de caminos y muros).';
@@ -5013,6 +5016,7 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ign
     if (tapa) return `Taparías la puerta de ${E.DEF[tapa.tipo].nombre.toLowerCase()} (deja una casilla libre delante).`;
   }
   if (dentroCiudad(x + 1, y + 1)) { const no = CA.motivoSinCalle(tipo, r, callesUnidas(), rectCastillo(c), todasCalles); if (no) return no; } // v0.99.7: todo edificio, con calle al castillo
+  if (moviendo !== null && ignorar === moviendo) { const mb = estado.eco.edificios.find((q) => q.id === moviendo); const cm = RU.costeMover(E.DEF[tipo].coste, mb?.nivel); return estado.eco.rec.oro >= cm ? null : `Mover cuesta ${cm} oro y no lo tienes.`; } // v0.99.163
   if (!E.puedePagar(estado.eco, E.DEF[tipo].coste)) return 'No tienes recursos suficientes.';
   return null;
 }
@@ -5375,7 +5379,31 @@ let festT = 0, ruidoT = 0, ruidoRes = { frac: 0, animo: 0 };
 const NOMBRES_LADO = ['de frente', 'mirando a la derecha', 'de espaldas', 'mirando a la izquierda'];
 function girarNuevo() { rotNuevo = (rotNuevo + 1) % 4; A.sonar('menu-abrir', 0.3, 500); avisar(`↻ Edificio ${NOMBRES_LADO[rotNuevo]} (R para girar)`, 'bien'); }
 $('ce-rot').onclick = girarNuevo;
+/** v0.99.163: empieza a mover un edificio ya hecho (se coloca como uno nuevo; Esc cancela). */
+function empezarMover(b: Edificio) {
+  if (!RU.puedeMoverse(b.tipo)) return avisar('Este edificio está atado a su sitio: no se puede mover.', 'mal');
+  if (pintandoCamino) alternarCaminos(false);
+  moviendo = b.id; colocando = b.tipo; rotNuevo = b.rot ?? 0; fijoEd = null; firmaBarraEd = ''; seleccionar(null);
+  avisar(`↔ Elige el nuevo sitio de ${E.DEF[b.tipo].nombre.toLowerCase()} (${RU.costeMover(E.DEF[b.tipo].coste, b.nivel)} oro) · R para girar · Esc para cancelar`);
+}
+function moverA(x: number, y: number) {
+  const b = estado.eco.edificios.find((q) => q.id === moviendo);
+  if (!b) { moviendo = null; colocando = null; return false; }
+  const no = motivoNoColocar(b.tipo, x, y, rotNuevo, b.id);
+  if (no) { avisar(no); return false; }
+  const cm = RU.costeMover(E.DEF[b.tipo].coste, b.nivel);
+  estado.eco.rec.oro -= cm;
+  JG.polvo(b.x + 1, b.y + 2, 12);
+  b.x = x; b.y = y; if (rotNuevo) b.rot = rotNuevo; else delete b.rot;
+  b.factor = E.factorTerreno(b.tipo, x, y, M.tipoEn);
+  A.sonar('construir'); if (JG.ajustes.destellos) rebotesEd.set(b.id, performance.now()); JG.polvo(x + 1, y + 2, 18);
+  avisar(`↔ ${E.DEF[b.tipo].nombre} movido (${cm} oro).`, 'bien');
+  moviendo = null; colocando = null; fijoEd = null; firmaVial = ''; firmaPanel = '';
+  guardar();
+  return true;
+}
 function construir(tipo: TipoEd, x: number, y: number) {
+  if (moviendo !== null) return moverA(x, y); // v0.99.163
   const no = motivoNoColocar(tipo, x, y);
   if (no) { avisar(no); return false; }
   const d = E.DEF[tipo];
@@ -5405,18 +5433,18 @@ function barraEd() {
   $('ce-texto').innerHTML = !fijoEd ? `Toca el mapa donde quieras <b>${nom.toLowerCase()}</b>` : no ? `<b class="mal">✖ ${no}</b>` : `<b class="bien">✔ ${nom}</b>: pulsa ✔ para construir`;
   $<HTMLButtonElement>('ce-ok').disabled = !fijoEd || !!no;
 }
-$('ce-no').onclick = () => { colocando = null; fijoEd = null; A.sonar('menu-cerrar'); };
+$('ce-no').onclick = () => { colocando = null; moviendo = null; fijoEd = null; A.sonar('menu-cerrar'); };
 $('ce-menu').onclick = () => { fijoEd = null; abrirMenu(); };
 $('ce-ok').onclick = () => {
   if (!colocando || !fijoEd) return;
-  if (construir(colocando, fijoEd.x, fijoEd.y)) { fijoEd = null; firmaBarraEd = ''; if (!E.puedePagar(estado.eco, E.DEF[colocando].coste)) colocando = null; }
+  if (construir(colocando, fijoEd.x, fijoEd.y)) { fijoEd = null; firmaBarraEd = ''; if (colocando && !E.puedePagar(estado.eco, E.DEF[colocando].coste)) colocando = null; }
 };
 function clicEnMundo(p: { x: number; y: number }) {
   if (eligiendoSitio && !estado.ciudad) { ponerSitio(p.x, p.y); return; }
   if (colocando && colocaMovil()) { fijoEd = anclaDe(p.x, p.y); firmaBarraEd = ''; return; } // v0.55: el dedo elige, ✔ construye
   if (colocando) {
     const c = casillaRaton();
-    if (c && construir(colocando, c.x, c.y) && !teclas.has('ShiftLeft') && !E.puedePagar(estado.eco, E.DEF[colocando].coste)) colocando = null;
+    if (c && construir(colocando, c.x, c.y) && colocando && !teclas.has('ShiftLeft') && !E.puedePagar(estado.eco, E.DEF[colocando].coste)) colocando = null;
     return;
   }
   const tx = Math.floor(p.x), ty = Math.floor(p.y);
@@ -5445,7 +5473,7 @@ function abrirMenu() {
 function cerrarMenu() {
   if (!$('menu-construir').hidden) A.sonar('menu-cerrar');
   $('menu-construir').hidden = true;
-  colocando = null;
+  colocando = null; moviendo = null;
   actualizarBotones();
 }
 function elegirEdificio(t: TipoEd) {
@@ -5453,7 +5481,7 @@ function elegirEdificio(t: TipoEd) {
   if (noEd) return avisar(noEd, 'mal');
   if (!E.puedePagar(estado.eco, E.DEF[t].coste)) return avisar(`No tienes recursos para ${E.DEF[t].nombre.toLowerCase()}: te falta ${falta(E.DEF[t].coste)}.`, 'mal');
   if (pintandoCamino) alternarCaminos(false); // v0.99.7: o se traza o se coloca
-  colocando = t; fijoEd = null; firmaBarraEd = '';
+  colocando = t; moviendo = null; fijoEd = null; firmaBarraEd = '';
   { const w = MCO.dondeEsta(t); if (w && !menuBusca) { menuAp = w.ap.id; menuSub = w.sub.id; firmaMenu = ''; } } // v0.99.9
   if (estado.modo === 'rey' && zoomObjetivo < 12) zoomObjetivo = 24;
   if (colocaMovil()) { $('menu-construir').hidden = true; actualizarBotones(); return; } // v0.55: deja el mapa libre para colocar
@@ -5619,7 +5647,7 @@ function pintarPanel() {
           <button data-acc="comprar" data-r="${r}" title="Pagas ${E.precioMercado(eco, r, 50, true, f)} oro">+50</button><button data-acc="vender" data-r="${r}" title="Te dan ${E.precioMercado(eco, r, 50, false, f)} oro">−50</button></div>`;
           }).join('')}<p class="sub">Los precios cambian cada 10 min y son los mismos para todos los reinos: compra cuando esté verde (barato) y vende cuando esté rojo (caro). Vender da la mitad.</p>${(() => { const pm = puebloMercader(); if (!pm || !estado.ciudad) return ''; const d = Math.hypot(pm.x - estado.ciudad.x, pm.y - estado.ciudad.y); return `<p class="nota">🐪 Nada llega por arte de magia: lo que compras (o el oro de lo que vendes) lo trae una caravana desde <b>${pm.nombre}</b>, a unos <b>${tiempoTexto(Math.max(TR.DUR_MIN, d / velCaravanas()))}</b> de viaje.</p>`; })()}</div>`;
         })();
-      cuerpo += `<div class="acciones"><button data-acc="rotar" title="Girar el edificio">↻ Girar (${NOMBRES_LADO[b.rot ?? 0]})</button></div>`;
+      cuerpo += `<div class="acciones"><button data-acc="rotar" title="Girar el edificio">↻ Girar (${NOMBRES_LADO[b.rot ?? 0]})</button>${RU.puedeMoverse(b.tipo) ? `<button data-acc="mover" data-test="mover-ed" title="Llevar el edificio a otro sitio (conserva nivel y trabajadores)">↔ Mover (${RU.costeMover(E.DEF[b.tipo].coste, b.nivel)} oro)</button>` : ''}</div>`;
       if (b.tipo === 'granja' || b.tipo === 'herreria') { const ax = ANX.ANEXOS[b.tipo]; cuerpo += b.anexo ? `<p class="sub">${ax.icono} <b>${ax.nombre}</b> ✓ — ${ax.desc}</p>` : `<div class="acciones"><button data-acc="anexo" ${E.puedePagar(eco, ax.coste) ? '' : 'disabled'}>${ax.icono} Ampliar: ${ax.nombre}</button><div class="costes">${costeHtml(ax.coste)}</div></div><p class="sub">${ax.desc}</p>`; }
       if (b.tipo === 'casa') cuerpo += b.patio ? `<p class="sub">🌻 Patio: <b>${PAT.ETAPAS[b.patio]}</b>${b.patio < 4 ? ' (crece solo)' : ''}</p>` : `<div class="acciones"><button data-acc="patio" ${E.puedePagar(eco, PAT.COSTE_PATIO) ? '' : 'disabled'}>🌻 Añadir patio</button><div class="costes">${costeHtml(PAT.COSTE_PATIO)}</div></div><p class="sub">El patio crece solo: huerto → gallinero → taller → colmena. Da comida, oro y ánimo.</p>`;
       if (sigCoste) cuerpo += `<div class="acciones"><button data-acc="mejorar" data-test="mejorar" ${E.puedePagar(eco, sigCoste) ? '' : 'disabled'}>Mejorar a nivel ${b.nivel + 1}</button><div class="costes">${costeHtml(sigCoste)}</div></div>`;
@@ -5774,6 +5802,7 @@ $('panel-ed').addEventListener('click', (e) => {
       }
       break;
     }
+    case 'mover': if (b) empezarMover(b); break; // v0.99.163
     case 'rotar':
       if (b) {
         const nr = ((b.rot ?? 0) + 1) % 4, a0 = HU.tam(b), a1 = HU.tam(b, nr);
