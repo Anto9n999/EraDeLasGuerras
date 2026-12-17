@@ -250,3 +250,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.142 ✓ Capítulos pasivos (aguantar/hordas) convertidos en asaltos de su enemigo; villano de la Legión (Tribuno Varro)
 - v0.99.143 ✓ Boda jugable al final de cada historia con votos propios; protagonistas con su aspecto real en los interiores
 - v0.99.144 ✓ Retratos procedurales de las consortes de la corte (chicas corrientes); marco dorado para las protagonistas de historia
+- v0.99.145 ✓ Recuerdos de las esposas de historia en Tu harem y revivir la boda

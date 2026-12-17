@@ -8818,7 +8818,7 @@ function panelHistorias() {
 let firmaHarem = '', relojHarem = 0;
 function pintarHarem() {
   const k = estado.emerg.his, co = estado.emerg.cor, ahora = Date.now() / 1000, l = HR.consortes(k, co, ahora);
-  const firma = JSON.stringify([l, Math.ceil(Math.max(0, k.cambioReina - ahora) / 60), estado.reino.linaje.generacion]);
+  const firma = JSON.stringify([l, Math.ceil(Math.max(0, k.cambioReina - ahora) / 60), estado.reino.linaje.generacion, recuerdoHarem]);
   if (firma === firmaHarem) return; firmaHarem = firma;
   const rey = `${H.nombreRey(estado.reino.linaje)}`, espera = k.cambioReina - ahora, re = l.find((c) => c.reina);
   const carta = (c: HR.Consorte) => {
@@ -8830,17 +8830,28 @@ function pintarHarem() {
       <div class="corona">${c.reina ? `<img src="${RHR.coronaPlata()}" alt="Corona de plata" width="48" height="28">` : ''}</div>
       <div class="ret">${ret}</div><div class="cojin"></div>
       <div class="placa"><div class="nom">${esc(c.nombre)}</div><div class="tit">${esc(c.titulo)}</div>
-      <div class="est">${estadoTxt}</div><div class="bono">${HIS.textoBono(bono) || '—'}</div>${boton}</div></div>`;
+      <div class="est">${estadoTxt}</div><div class="bono">${HIS.textoBono(bono) || '—'}</div>${boton}${c.tipo === 'historia' ? ` <button class="mini" data-recuerdo="${c.id}">📖 Recuerdos</button>` : ''}</div></div>`;
   };
+  // v0.99.145: recuerdos de una esposa con historia (lo que vivisteis, las decisiones y el final) y revivir la boda
+  const rid = recuerdoHarem && k.prog[recuerdoHarem]?.final ? recuerdoHarem : null;
+  const recuerdo = rid ? (() => { const h = HIS.HISTORIAS[rid], p = k.prog[rid]!, f = h.finales[p.final!];
+    return `<div class="harem-recuerdo">${retratoDama(rid, 96)}<div><h3>📖 ${esc(h.titulo)} · ${esc(h.dama.nombre)}</h3><p class="nota"><i>${esc(h.encuentro)}</i></p><p class="nota">${esc(h.resumen)}</p>
+      <p class="nota">💍 <b>${esc(f.titulo)}</b>: ${esc(f.texto)}</p><p class="nota">«${esc(EL.VOTOS[rid])}»</p>${diarioHistoria(rid, p)}
+      <button class="mini primario" data-boda="${rid}">💍 Revivir la boda</button> <button class="mini" data-recuerdo="">Cerrar</button></div></div>`; })() : '';
   $('harem-cuerpo').innerHTML = `<p class="nota">👑 ${esc(rey)} · generación ${estado.reino.linaje.generacion}${re ? ` · reina con <b>${esc(re.nombre)}</b>` : l.length ? ' · <b>sin Reina</b> (todas de luto)' : ''}.
     La Reina da su bono entero; las demás, un tercio. Puedes turnarlas${espera > 0 && re ? ` (próximo cambio en ${Math.ceil(espera / 60)} min)` : ''}.
     Si el Rey muere, su Reina guarda <b>luto ${HR.LUTO_REINA / 60} min</b> (sin bono ni corona) y el heredero reina con la siguiente de la fila.</p>
-    <div class="harem-sala" style="background-image:url(${RHR.fondoSala()})"><div class="harem-fila">${l.length ? l.map(carta).join('') : '<div class="harem-vacio">La sala está vacía… Cásate en los finales de boda de las historias de los reinos (📖 Imperios) o corteja a una dama de tu corte.</div>'}</div></div>`;
+    <div class="harem-sala" style="background-image:url(${RHR.fondoSala()})"><div class="harem-fila">${l.length ? l.map(carta).join('') : '<div class="harem-vacio">La sala está vacía… Cásate en los finales de boda de las historias de los reinos (📖 Imperios) o corteja a una dama de tu corte.</div>'}</div></div>${recuerdo}`;
 }
+let recuerdoHarem: HIS.IdHist | null = null;
 function abrirHarem() { firmaHarem = ''; pintarHarem(); $('dlg-harem').hidden = false; A.sonar('menu-abrir'); clearInterval(relojHarem); relojHarem = window.setInterval(() => { if ($('dlg-harem').hidden) clearInterval(relojHarem); else pintarHarem(); }, 1000); }
 $('b-harem').onclick = abrirHarem;
 $('b-cerrar-harem').onclick = () => { $('dlg-harem').hidden = true; clearInterval(relojHarem); };
 $('dlg-harem').addEventListener('click', (e) => {
+  const rc = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-recuerdo]');
+  if (rc) { recuerdoHarem = (rc.dataset.recuerdo || null) as HIS.IdHist | null; A.sonar('pagina', 0.5); pintarHarem(); return; }
+  const bo = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-boda]');
+  if (bo) { $('dlg-harem').hidden = true; clearInterval(relojHarem); abrirBoda(bo.dataset.boda as HIS.IdHist); return; }
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-harem]'); if (!b) { if (e.target === $('dlg-harem')) $('b-cerrar-harem').click(); return; }
   const no = HR.coronar(estado.emerg.his, estado.emerg.cor, b.dataset.harem!, Date.now() / 1000); if (no) return avisar(no, 'mal');
   const r = HR.reina(estado.emerg.his, estado.emerg.cor, Date.now() / 1000); avisar(`👑 ${r?.nombre} es ahora la Reina.`, 'bien'); A.sonar('objetivo', 0.5);

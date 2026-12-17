@@ -1127,3 +1127,8 @@ details.plegable[open] > summary.tec-titulo::before { content: "▾ "; }
 @media (max-width: 700px) { .dios { flex-basis: 170px; } .dios .ret img { width: 120px; height: 120px; } }
 .panteon-sala .harem-fila { justify-content: safe center; }
 .dios select.mini { background: #f2e8d8; color: #2a1a0a; border-radius: 4px; padding: 2px; }
+
+/* v0.99.145: recuerdos de una esposa con historia, en Tu harem */
+.harem-recuerdo { display: flex; gap: 14px; align-items: flex-start; margin-top: 12px; padding: 12px; border: 2px solid #c8a040; border-radius: 10px; background: rgba(40, 26, 14, 0.92); }
+.harem-recuerdo img { flex: none; border: 2px solid #f2c230; }
+.harem-recuerdo h3 { margin: 0 0 6px; color: #ffe08a; }
