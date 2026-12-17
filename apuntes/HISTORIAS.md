@@ -46,4 +46,4 @@ Tramas y decisiones detalladas: `apuntes/borrador_historias2.ts.txt` (las 9 nuev
    Escudo, Jade y Vapor con esta dinámica y añadir Sal.
 3. ✓ (v0.99.118) Sistema B (Rey aventurero) + Ceniza, Latón, Brea, Éter.
 4. ✓ (v0.99.119) Sistema C (enemistad desde casa: operaciones secretas, asaltos a tu ciudad, alianzas, gran choque) + Tormenta, Legión, Draconiano.
-5. Mixtas: Ámbar y Corona.
+5. ✓ (v0.99.120) Mixtas: Ámbar (incógnito en Puerto Ámbar + flota de Calista + Mordaunt desde casa) y Corona del Confín (las tres; era 5; 13 capítulos, gran final).

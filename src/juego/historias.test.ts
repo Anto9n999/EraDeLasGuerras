@@ -74,7 +74,22 @@ describe('modos historia', () => {
       expect(cs.some((c) => c.obj.t === 'pacto' && c.obj.con)).toBe(true);
       expect(['batalla', 'capitalReino', 'sometido']).toContain(ult);
     }
-    expect(H.HISTORIAS.draconis.caps.length).toBeGreaterThan(Math.max(...H.IDS.filter((i) => i !== 'draconis').map((i) => H.HISTORIAS[i].caps.length)));
+    expect(H.HISTORIAS.draconis.caps.length).toBeGreaterThan(Math.max(...H.IDS.filter((i) => i !== 'draconis' && i !== 'corona').map((i) => H.HISTORIAS[i].caps.length)));
+  });
+  it('mixtas (Ámbar y Corona): incógnito, ejército en su reino y enemistad desde casa; la Corona es el gran final', () => {
+    for (const id of ['ambar', 'corona'] as const) {
+      const cs = H.HISTORIAS[id].caps, ts = cs.map((c) => c.obj);
+      expect(H.HISTORIAS[id].dinamica).toBe('mixta');
+      expect(ts.some((o) => o.t === 'estancia')).toBe(true);
+      expect(ts.some((o) => o.t === 'batalla' && o.solo)).toBe(true);
+      expect(ts.some((o) => (o.t === 'batalla' && !o.solo) || o.t === 'guarnicion')).toBe(true);
+      expect(ts.some((o) => o.t === 'operacion')).toBe(true);
+      expect(ts.some((o) => o.t === 'asalto')).toBe(true);
+    }
+    const c = H.HISTORIAS.corona;
+    expect(c.hostil).toBe(true); expect(c.tam).toBe('imperio');
+    expect(c.caps.length).toBeGreaterThanOrEqual(Math.max(...H.IDS.map((i) => H.HISTORIAS[i].caps.length)));
+    expect(c.caps.some((k) => k.obj.t === 'era' && k.obj.n === 5)).toBe(true);
   });
   it('operación secreta: se paga, tarda, y si falla se pierde y se reintenta', () => {
     const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'tormenta', todo());

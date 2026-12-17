@@ -225,3 +225,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.117 ✓ Modos historia · ayuda militar: descubrir en su reino, batallas por oleadas, guarniciones, convoyes; Sal; bono por tamaño
 - v0.99.118 ✓ Modos historia · Rey aventurero: estancias de incógnito, peleas en solitario; Ceniza, Latón, Brea, Éter
 - v0.99.119 ✓ Historias · dinámica C «enemistad desde casa»: operaciones secretas (espías, sabotajes, bloqueos), asaltos y asesinos contra tu ciudad, alianzas y gran choque final. Historias de Tormenta, Legión de Ceniza y Draconiano.
+- v0.99.120 ✓ Historias mixtas: Ámbar rehecha (incógnito en Puerto Ámbar, flota de Calista, Mordaunt desde casa) y Corona del Confín «La Corona Rota» (gran final, 13 capítulos, era 5). Ya hay historia en los 14 reinos.

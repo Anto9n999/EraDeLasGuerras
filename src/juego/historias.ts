@@ -6,9 +6,10 @@
 import type { Recurso } from './economia';
 import { HIST_RPG } from './historiasRpg';
 import { HIST_ENEMISTAD } from './historiasEnemistad';
+import { HIST_MIXTAS } from './historiasMixtas';
 
-export type IdHist = 'marfil' | 'escudo' | 'ambar' | 'vapor' | 'jade' | 'sal' | 'ceniza' | 'laton' | 'brea' | 'eter' | 'tormenta' | 'legion' | 'draconis';
-export const IDS: IdHist[] = ['marfil', 'escudo', 'jade', 'sal', 'vapor', 'ambar', 'ceniza', 'laton', 'brea', 'eter', 'tormenta', 'legion', 'draconis'];
+export type IdHist = 'marfil' | 'escudo' | 'ambar' | 'vapor' | 'jade' | 'sal' | 'ceniza' | 'laton' | 'brea' | 'eter' | 'tormenta' | 'legion' | 'draconis' | 'corona';
+export const IDS: IdHist[] = ['marfil', 'escudo', 'jade', 'sal', 'vapor', 'ambar', 'ceniza', 'laton', 'brea', 'eter', 'tormenta', 'legion', 'draconis', 'corona'];
 /** Dinámicas (apuntes/HISTORIAS.md): A ayuda militar, B Rey aventurero, C enemistad desde casa, D mixta. */
 export type Dinamica = 'ayuda' | 'rpg' | 'enemistad' | 'mixta';
 export const NOMBRE_DINAMICA: Record<Dinamica, string> = { ayuda: '⚔ Ayuda militar', rpg: '🗡 Rey aventurero', enemistad: '🏰 Enemistad', mixta: '📖 Mixta' };
@@ -101,29 +102,6 @@ export const HISTORIAS: Record<IdHist, Historia> = {
       tragico: { titulo: 'El juicio del Escudo', esposa: false, bono: {}, texto: 'La Orden se volvió contra ti y capturó a Elowen en un camino. La juzgaron por desobediencia. Su escudo negro apareció colgado en las puertas de tu ciudad.' },
     },
   },
-  ambar: {
-    id: 'ambar', imperio: 'ambar', titulo: 'La Heredera del Ámbar', relMin: -10, dinamica: 'mixta', tam: 'grande', hostil: false, origen: 'imperio',
-    encuentro: 'En los muelles de la Liga del Ámbar, una joven vestida de luto discute a gritos con los cobradores que embargan los barcos de su familia. Es Calista Vell, heredera de una casa arruinada por un naufragio que, según ella, nunca ocurrió.',
-    resumen: 'El padre de una heredera mercante murió en un naufragio demasiado oportuno. Su fortuna ha desaparecido.',
-    dama: { nombre: 'Calista Vell', titulo: 'la Heredera del Ámbar', retrato: '🪙' },
-    caps: [
-      { titulo: 'Un contrato extraño', texto: 'Calista te sigue hasta tu reino con un baúl de libros de cuentas y ninguna intención de ser discreta: en la Liga nadie se atreve a contradecir a quien la arruinó. Necesita un mercado donde volver a empezar.', obj: { t: 'edificio', tipo: 'mercado', nombre: 'Mercado', n: 1 }, premio: { oro: 80 } },
-      { titulo: 'Libros de cuentas', texto: 'Calista extiende los libros de su padre sobre tu mesa. «Faltan mil barriles de ámbar. Nadie pierde mil barriles en un naufragio.» Paga a contables y a un viejo marinero que dice haberlo visto todo.', obj: { t: 'entregar', rec: { oro: 150 } }, premio: { madera: 120 } },
-      { titulo: 'La caravana fantasma', texto: 'El marinero habla de una caravana que salió de noche de Puerto Ámbar el día del naufragio. Para seguirla necesitas abrir tus caminos a la Liga: firma un tratado con ellos.', obj: { t: 'pacto' }, premio: { oro: 120 } },
-      { titulo: 'El socio', texto: 'La caravana lleva el sello del consejero Mordaunt, el hombre más rico de la Liga y socio del padre de Calista. Tienes pruebas suficientes para hundirlo… o para hacerle pagar en silencio.', obj: { t: 'decidir', a: { texto: 'Denunciarlo ante el consejo de la Liga', efecto: 'Escándalo en la Liga (relación −15), pero se hace justicia y Calista recupera su nombre.', rel: -15 }, b: { texto: 'Chantajearlo en secreto', efecto: 'Mordaunt paga 300 de oro por tu silencio. Calista sonríe: ha aprendido rápido.', rec: { oro: -300 } } } },
-      { titulo: 'Ciudad de mercaderes', texto: 'Con Mordaunt fuera de juego, los comerciantes de Calista se mudan a tu reino. Necesitan clientes: haz crecer la ciudad.', obj: { t: 'pob', n: 150 }, premio: { oro: 150 } },
-      { titulo: 'La subasta', texto: 'Los barcos de la casa Vell salen a subasta. Si los compras tú, Calista podrá devolver la vida a la flota de su padre… con tu bandera en las velas.', obj: { t: 'entregar', rec: { oro: 400, madera: 150 } }, premio: { cobre: 40 } },
-      { titulo: 'Un asiento en el consejo', texto: 'La Liga, impresionada, ofrece a Calista el asiento de Mordaunt en el consejo: la mujer más poderosa del comercio a los veinticinco años. Pero tendría que vivir en Puerto Ámbar.', obj: { t: 'decidir', a: { texto: 'Animarla a aceptar el asiento', efecto: 'La Liga celebra su nombramiento (relación +15).', rel: 15 }, b: { texto: 'Pedirle que se quede en tu reino', efecto: 'Calista rechaza el asiento. Hay quien en la Liga no lo perdona.', rel: -5 } } },
-      { titulo: 'Un brindis de ámbar', texto: 'Calista te invita a cenar en la cubierta del barco de su padre. «Mi familia siempre cerró sus mejores tratos con un brindis.» Para que la Liga lo bendiga, debe apreciarte de verdad.', obj: { t: 'rel', n: 70 } },
-    ],
-    finales: {
-      aa: { titulo: 'La Primera Consejera', esposa: false, bono: { oro: 0.08 }, texto: 'Calista ocupa el asiento del consejo y limpia la Liga de corruptos. No se casa contigo: brinda por vuestra amistad y te garantiza los mejores precios de todos los mares.' },
-      ab: { titulo: 'La heredera justa', esposa: true, bono: { oro: 0.15, animo: 2 }, texto: 'Calista rechaza el poder para casarse contigo. Lleva tus cuentas con una honradez que el pueblo admira: nadie roba en tu tesoro mientras ella vive.' },
-      ba: { titulo: 'La reina de las sombras doradas', esposa: true, bono: { oro: 0.25, animo: -1 }, texto: 'Calista se casa contigo con un vestido de seda de Mordaunt, pagado con su propio chantaje. Tus arcas rebosan; el pueblo murmura que en palacio todo tiene un precio.' },
-      bb: { titulo: 'La flota de ámbar', esposa: true, bono: { oro: 0.18, comida: 0.06 }, texto: 'Calista se queda contigo y relanza la flota de su padre bajo tu bandera. Los barcos de ámbar traen oro y comida de todos los puertos.' },
-      tragico: { titulo: 'El naufragio de los Vell', esposa: false, bono: {}, texto: 'Sin tu protección ante la Liga, Mordaunt recuperó el poder. El barco de Calista se hundió una noche sin tormenta. La historia se repitió.' },
-    },
-  },
   vapor: {
     id: 'vapor', imperio: 'vapor', titulo: 'Engranajes y Cenizas', relMin: 0, dinamica: 'ayuda', tam: 'mediano', hostil: false, origen: 'imperio',
     encuentro: 'Al llegar a la República del Vapor ves una columna de humo negro sobre Nueva Caldera: la Gran Caldera ha estallado y los Clanes de la Ceniza aprovechan el caos para atacar. Entre las ruinas, una ingeniera con las cejas quemadas dirige a los bomberos: Odalys Brasa.',
@@ -195,6 +173,7 @@ export const HISTORIAS: Record<IdHist, Historia> = {
   },
   ...HIST_RPG,
   ...HIST_ENEMISTAD,
+  ...HIST_MIXTAS,
 };
 
 export interface Prog { cap: number; t: number; base: { hordas: number; abatidos: number }; marcas: ('a' | 'b')[]; fin: boolean; final?: IdFinal; /** oleadas vencidas en la batalla del capítulo */ ola: number; /** golpes (reinos hostiles): con GOLPES_MAX, final trágico */ golpes: number; /** peleas en solitario fallidas (cambia la clave del campamento) */ intento: number; /** operación secreta en marcha: segundos que le quedan */ op?: number; /** clave del asalto ya lanzado contra tu ciudad */ lanzado?: string }

@@ -8151,7 +8151,7 @@ function tickAsaltoHistoria() {
 /** v0.99.118: de incógnito (historia del Rey aventurero, el Rey sin escolta), las guarniciones de esa ciudad no le atacan. */
 function filtrarIncognito(l: C.Campamento[]): C.Campamento[] {
   const id = estado.emerg.his.activa; if (!id) return l;
-  const h = HIS.HISTORIAS[id]; if (h.dinamica !== 'rpg' || !reySinEscolta()) return l;
+  const h = HIS.HISTORIAS[id]; if ((h.dinamica !== 'rpg' && h.dinamica !== 'mixta') || !reySinEscolta()) return l; // v0.99.120: también en las mixtas
   const ps = (['aldea', 'capital'] as const).map((d) => lugarHistoria(h.imperio, d).pueblo), lejos = (q: { x: number; y: number }) => ps.every((p) => Math.hypot(q.x - p.x, q.y - p.y) > 40);
   // los guardias que ya estaban fuera vuelven a la ciudad (salvo los que ya pelean, heridos)
   const m = estado.mil; m.unidades = m.unidades.filter((u) => u.bando === 'rey' || !u.campamento || u.campamento.startsWith('hist:') || lejos(u) || u.vida < C.vidaMax(u));
