@@ -7,6 +7,7 @@ import * as HN from './hordaNueva';
 import * as EJS from './ejercitos';
 import { DEF_POLAR, ORDEN_POLAR } from './ascenso';
 import { DEF_FAUNA_POLAR } from './faunaPolar';
+import { DEF_PRINCESA_ENEMIGOS } from './princesasNorte';
 import { DEF_Z4, ORDEN_Z4 } from './vehiculosZ4';
 import * as AG from './armasGuerra';
 import * as NC from './nocturnos';
@@ -41,6 +42,7 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | 'pirata_tierra' | 'capitan_pirata' | 'cangrejo_titan' | 'fragata_pirata'
   | import('./ascenso').TipoPolar // v0.99.150: tropas polares (Z4)
   | import('./faunaPolar').TipoFaunaPolar // v0.99.151: fauna y jefes del norte
+  | import('./princesasNorte').TipoPrincesa // v0.99.169: guardianes y monstruos de los encargos de las princesas del norte
   | import('./vehiculosZ4').TipoZ4 // v0.99.153: vehículos de vapor para la nieve y barcos de la Z4
   | import('./ejercitos').TipoEj // v0.99.123: soldados propios de cada reino NPC
   | AS2.TipoNuevo | LE2.TipoGuardian | import('./caballeriaDino').TipoDino; // v0.99.69: caballería de dinosaurios // v0.99.21: tropas nuevas (arsenal.ts)
@@ -209,6 +211,7 @@ export const DEFU: Record<TipoU, DefU> = {
   ...EJS.defusEjercitos(), // v0.99.123
   ...DEF_POLAR, // v0.99.150
   ...DEF_FAUNA_POLAR, // v0.99.151
+  ...DEF_PRINCESA_ENEMIGOS, // v0.99.169
   ...DEF_Z4, // v0.99.153
 };
 /** v0.99.165 (pedido del usuario): cada familia de vehículos se fabrica en SU taller (antes salían del cuartel o del taller mecánico). */
@@ -1133,6 +1136,11 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       }
       if (clave.startsWith('corsario:')) {
         sucesos.push({ tipo: 'corsarios', texto: '', clave, desde });
+        continue;
+      }
+      if (clave.startsWith('princesa:')) { // v0.99.169: jardines y guaridas de los encargos de las princesas del norte
+        c.arrasados[clave] = env.ahora + 20 * 60 * 1000;
+        sucesos.push({ tipo: 'fauna-vencida', texto: '', clave, desde });
         continue;
       }
       if (clave.startsWith('polar:') || clave.startsWith('leyhielo:')) { // v0.99.151: fauna y jefes legendarios del norte

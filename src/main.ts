@@ -8,6 +8,8 @@ import * as RU from './juego/reubicar';
 import * as MOD from './juego/modulos';
 import * as PN from './juego/panteonesNorte';
 import { retratoPanteon } from './render/panteonesNorte';
+import * as PRN from './juego/princesasNorte';
+import { retratoPrincesa } from './render/princesasNorte';
 import * as GN from './juego/ganado';
 import * as AR from './mundo/arboles';
 import { spriteArbol } from './render/arboles';
@@ -2735,6 +2737,7 @@ function reinoVencido(tipo: string, clave: string, desde?: { x: number; y: numbe
     if (desde) soltarCofre(desde.x, desde.y, DR.rarezaCofre('campamento', q.rango === 'capital' ? 3 : q.rango === 'ciudad' ? 2 : 1, Math.random()), 'campamento');
     estado.logros.campamentos++; hazana('campamento');
   } else {
+    if (clave.startsWith('princesa:')) { botinPrincesa(clave); return; } // v0.99.169
     if (clave.startsWith('polar:') || clave.startsWith('leyhielo:')) { botinNorte(clave); return; } // v0.99.151
     texto = '🦎 Criaturas de las Tierras Reinadas vencidas. Botín:';
     const f = RN.faunaDe(clave), mt = f ? IG.botinFauna(f.tipo, f.tier) : {};
@@ -5677,6 +5680,7 @@ function pintarPanel() {
     if (b.obra <= 0 && (b.tipo === 'fabrica_automatas' || b.tipo === 'taller_zepelines')) cuerpo += panelCuartel(b.tipo); // v0.99.165
     if (b.obra <= 0 && b.tipo === 'aeropuerto') cuerpo += panelAeropuerto() + panelCuartel('aeropuerto'); // v0.99.162
     if (b.obra <= 0 && b.tipo === 'santuario_norte') cuerpo += panelSantuario(b); // v0.99.166
+    if (b.obra <= 0 && b.tipo === 'pabellon_princesas') cuerpo += panelPabellon(); // v0.99.169
     if (b.obra <= 0 && b.tipo === 'taller') cuerpo += panelCuartel('taller');
     if (b.obra <= 0 && b.tipo === 'garaje') cuerpo += panelCuartel('garaje');
     if (b.obra <= 0 && b.tipo === 'ganaderia') cuerpo += panelGanaderia(b); // v0.99.64
@@ -5825,6 +5829,16 @@ $('panel-ed').addEventListener('click', (e) => {
       break;
     }
     case 'mover': if (b) empezarMover(b); break; // v0.99.163
+    case 'pedir-mano': { const id = el.dataset.p as RH.IdHielo, no = PRN.pedirMano(pnEst(), id, ctxPN()); if (no) avisar(no, 'mal'); else { const p = PRN.PRINCESAS[id]; A.sonar('objetivo', 0.6); avisar(`💌 ${p.nombre}, ${p.titulo.toLowerCase()}, acepta escucharte… si cumples sus tres encargos: el ramo, la cabeza y el vestido. Mira el Pabellón para saber dónde buscar.`, 'bien'); guardar(); } firmaPanel = ''; break; } // v0.99.169
+    case 'entregar-pn': { const id = el.dataset.p as RH.IdHielo, pz = el.dataset.pz as PRN.Pieza;
+      const no = PRN.entregar(pnEst(), id, pz, ctxPN(), (ped) => { for (const [k, n] of Object.entries(ped.item ?? {})) FL.quitar(estado.mochila, k as FL.IdItem, n!); if (ped.mat) IG.gastar(estado.eco, ped.mat as IG.Materiales); });
+      if (no) avisar(no, 'mal'); else { const p = PRN.PRINCESAS[id]; A.sonar('terminado', 0.7, 200); JG.confeti(estado.rey.x, estado.rey.y - 2, 40); avisar(`${pz === 'ramo' ? '💐' : pz === 'cabeza' ? '💀' : '👗'} ${p.nombre} recibe ${pz === 'ramo' ? 'el ramo' : pz === 'cabeza' ? 'la cabeza del monstruo' : 'el vestido'}.${PRN.encargosHechos(pnEst(), id) ? ' ¡Ha recibido los tres encargos: ya podéis celebrar la boda!' : ''}`, 'bien'); guardar(); }
+      firmaPanel = ''; break; }
+    case 'boda-pn': { const id = el.dataset.p as RH.IdHielo, co = estado.emerg.cor, esp = CRT.casarNorte(co, id); if (!esp) break;
+      const d = CRT.DEF[esp.origen]; estado.eco.rec.oro += d.dote; if (!estado.emerg.his.reina && !co.reina) co.reina = esp.origen;
+      A.sonar('victoria', 1); JG.confeti(estado.rey.x, estado.rey.y - 2, 160); JG.flotar(estado.rey.x, estado.rey.y - 3, '¡BODA EN EL NORTE!', '#bfe8ff', true);
+      avisar(`💍 El Rey se casa con ${esp.nombre}, ${d.titulo}. Su reino celebra la unión con una dote de ${d.dote} oro. ${co.reina === esp.origen ? 'Es tu Reina.' : 'Hazla Reina en el harén para tener su bono entero.'}`, 'bien');
+      firmaImperios = ''; firmaHarem = ''; firmaPanel = ''; guardar(); break; }
     case 'panteon': if (b && b.tipo === 'santuario_norte') { const id = el.dataset.p as RH.IdHielo; if (estado.hielo.capitales.includes(id)) { b.sant = { panteon: id }; A.sonar('terminado', 0.5, 200); avisar(`✶ El santuario honra ahora a ${PN.PANTEONES[id].nombre}.`, 'bien'); firmaPanel = ''; guardar(); } } break; // v0.99.166
     case 'modulo': if (b && MOD.esModular(b.tipo) && b.obra <= 0) anadirModulo(b, el.dataset.m as MOD.IdModulo); break; // v0.99.164
     case 'rotar':
@@ -6112,7 +6126,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -6537,6 +6551,7 @@ function dibujar() {
   for (const l of leyendasVisibles()) objs.push({ y: l.y + 0.5, f: () => dibujarLeyenda(l) });
   for (const p of estado.z4.puestos ?? []) if (Math.abs(p.x - cam.x) < cam.W / cam.s && Math.abs(p.y - cam.y) < cam.H / cam.s) objs.push({ y: p.y + 0.5, f: () => dibujarPuesto(p) }); // v0.99.151
   for (const g of jefesVisibles()) objs.push({ y: g.y + 1, f: () => dibujarGuarida(g) });
+  for (const l of lugaresPNVisibles()) objs.push({ y: l.y + 1, f: () => dibujarLugarPN(l) }); // v0.99.169
   if (estelaHielo.size) objs.push({ y: -1e9, f: dibujarEstelaHielo }); // v0.99.149: el canal del rompehielos, bajo todo lo demás
   if (sendas.size) objs.push({ y: -1e9 + 1, f: dibujarSendas }); // v0.99.152: sendas de las trompapalas
   for (const c of estado.hielo.colonias) if (Math.abs(c.x - cam.x) < cam.W / cam.s && Math.abs(c.y - cam.y) < cam.H / cam.s) objs.push({ y: c.y + 0.5, f: () => dibujarColoniaHielo(c) });
@@ -7475,6 +7490,13 @@ let avisoCrujeT = 0;
 function tickNorte(dt: number) {
   const z = estado.z4, ahora = Date.now(), m = estado.mil;
   if ((estado.eco.modV ?? 0) < 2) regalarModulos(); // v0.99.164-165: partidas viejas
+  { // v0.99.169: sangre real del linaje y el Pabellón de las Princesas
+    const e = pnEst(); if (estado.emerg.his.reina) e.sangre = true;
+    if (estado.hielo.capitales.length && estado.emerg.his.esposas.length >= PRN.ESPOSAS_HISTORIA_MIN && !(estado.eco.hallazgos ?? []).includes('princesas_norte')) {
+      estado.eco.hallazgos = [...new Set([...(estado.eco.hallazgos ?? []), 'princesas_norte'])];
+      avisar('💌 Las princesas del norte han oído hablar de tu harén y de tu fuerza: ya puedes levantar el PABELLÓN DE LAS PRINCESAS (menú Fe) para recibir a sus embajadas.', 'bien');
+    }
+  }
   if (estado.hielo.capitales.length && !(estado.eco.hallazgos ?? []).includes('santuario_norte')) { estado.eco.hallazgos = [...new Set([...(estado.eco.hallazgos ?? []), 'santuario_norte'])]; avisar('✶ Los dioses del norte te miran: ya puedes levantar el SANTUARIO DEL NORTE (menú Fe) y honrar al panteón del reino que se te ha rendido.', 'bien'); } // v0.99.166
   for (const b of estado.eco.edificios) { // v0.99.166: los santuarios pagan solos la ofrenda del siguiente ciclo si hay materiales
     if (b.tipo !== 'santuario_norte' || b.obra > 0 || !b.sant?.panteon) continue;
@@ -8344,7 +8366,7 @@ function actualizarCombate(dt: number) {
     transitable,
     tipoEn: M.tipoEn,
     planOleada: (o) => IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o, Math.random(), estado.influencia),
-    pasos: filtrarIncognito([...campHistoria(), ...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60).map((k) => ({ ...k, mult: EJS.escalaEra(E.eraDe(estado.eco)) })), ...RH.hostilesHielo(estado.hielo, estado.rey, 60, Date.now()), ...faunaNorteCerca(transitable), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)]),
+    pasos: filtrarIncognito([...campHistoria(), ...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60).map((k) => ({ ...k, mult: EJS.escalaEra(E.eraDe(estado.eco)) })), ...RH.hostilesHielo(estado.hielo, estado.rey, 60, Date.now()), ...faunaNorteCerca(transitable), ...lugaresPNCerca(), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)]),
     migracion: ['primavera', 'otono'].includes(CL.estacionDe(Date.now())),
     global: EG.efectosGlobal(gActual?.ev),
     puente: hayPuente,
@@ -8837,6 +8859,68 @@ function panelSantuario(b: Edificio) {
     <div class="dato"><small>${p.miembros.map((m) => `<b>${m.titulo}</b>: ${m.rasgo}`).join(' · ')}</small></div>
     <div class="dato">${ok ? `✔ <b>Bendición activa</b>: ${p.textoEfecto}${otro ? ' <small>(ya la da otro santuario: no se suma dos veces)</small>' : ''} · ${Math.ceil(((s.hasta ?? 0) - ahora) / 60000)} min de ofrenda pagada` : `⏸ Bendición en pausa: faltan ofrendas (${IG.textoMat(p.ofrenda)} cada ${PN.CICLO_OFRENDA / 60} min). Tráelas de tus colonias del norte.`}</div>
     ${rend.length > 1 ? `<div class="dato"><small>Cambiar de panteón:</small></div><div class="acciones">${elegir}</div>` : ''}`;
+}
+// ---------------- v0.99.169: las princesas del norte ----------------
+const pnEst = () => (estado.emerg.cor.norte ??= PRN.nuevoPN());
+function ctxPN(): PRN.CtxPN {
+  const co = estado.emerg.cor;
+  return { rendido: (id) => estado.hielo.capitales.includes(id), esposasHistoria: estado.emerg.his.esposas.length, casada: (id) => CRT.casada(co, PRN.origenDe(id)),
+    pabellon: estado.eco.edificios.some((b) => b.tipo === 'pabellon_princesas' && b.obra <= 0), item: (id) => FL.cuantos(estado.mochila, id), mat: (m) => IG.cuantos(estado.eco, m) };
+}
+const posPNcache = new Map<string, { x: number; y: number } | null>();
+function posPN(id: RH.IdHielo, que: 'jardin' | 'monstruo') {
+  const k = id + que;
+  if (!posPNcache.has(k)) { const c = RH.capitalDe(id); posPNcache.set(k, c ? PRN.posLugar(id, que, c, (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0) : null); }
+  return posPNcache.get(k)!;
+}
+/** Jardines escondidos y guaridas de los monstruos que aún hacen falta para algún encargo. */
+function lugaresPN(): PRN.LugarPN[] {
+  const e = pnEst(), out: PRN.LugarPN[] = [];
+  for (const id of PRN.ORDEN_PRINCESAS) for (const que of ['jardin', 'monstruo'] as const) {
+    if (!PRN.lugarActivo(e, id, que, CRT.casada(estado.emerg.cor, PRN.origenDe(id)))) continue;
+    const p = posPN(id, que); if (!p) continue;
+    const l = PRN.PRINCESAS[id][que]; out.push({ clave: PRN.claveLugar(id, que), reino: id, que, x: p.x, y: p.y, nombre: l.nombre, guardia: l.guardia });
+  }
+  return out;
+}
+function lugaresPNCerca() { const r = estado.rey; return lugaresPN().filter((l) => Math.hypot(l.x - r.x, l.y - r.y) <= 60).map((l) => ({ clave: l.clave, x: l.x, y: l.y, nivel: 6, guardia: l.guardia as TipoU[], mult: 1 })); }
+function lugaresPNVisibles() {
+  const w = cam.W / 2 / cam.s + 10, h = cam.H / 2 / cam.s + 10;
+  if (cam.s < 1.5 || cam.y - h > -M.BANQUISA) return [];
+  return lugaresPN().filter((l) => Math.abs(l.x - cam.x) < w && Math.abs(l.y - cam.y) < h);
+}
+function dibujarLugarPN(l: PRN.LugarPN) {
+  const [x, y] = aPantalla(cam, l.x, l.y), k = Math.max(1, cam.s / 16);
+  const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(h * k)); };
+  if (l.que === 'jardin') { const cs = ['#5ac8ff', '#ff6a3a', '#c8a0ff', '#ff3a5a', '#ffffff']; for (let i = 0; i < 9; i++) { const ax = -20 + i * 5, ay = (i % 3) * 3; px(ax, ay, 1, 5, '#3a7a5a'); px(ax - 1, ay - 2, 3, 2, cs[i % 5]); } }
+  else { px(-22, 4, 44, 4, '#5a6a7a'); px(-18, 2, 8, 2, '#f0e8d0'); px(10, 1, 10, 3, '#f0e8d0'); px(-4, -2, 8, 6, '#1a1a24'); }
+  if (cam.s >= 2) rotulo(`${l.que === 'jardin' ? '🌸' : '💀'} ${l.nombre} · encargo de ${PRN.PRINCESAS[l.reino].nombre}`, x, y - 34 * k, 12, '#ffd8f0');
+}
+function botinPrincesa(clave: string) {
+  const l = PRN.lugarDeClave(clave); if (!l) return;
+  const da = PRN.vencerLugar(pnEst(), clave), p = PRN.PRINCESAS[l.id], txt = Object.entries(da).map(([k, n]) => `${n} ${PRN.OBJETOS_N[k as PRN.IdObjN].icono} ${PRN.OBJETOS_N[k as PRN.IdObjN].nombre.toLowerCase()}`).join(', ');
+  A.sonar(l.que === 'monstruo' ? 'victoria' : 'botin', 1); if (l.que === 'monstruo') { JG.confeti(estado.rey.x, estado.rey.y - 2, 120); JG.flotar(estado.rey.x, estado.rey.y - 3, '¡MONSTRUO LEGENDARIO!', '#ffd8f0', true); }
+  avisar(`${l.que === 'monstruo' ? '💀' : '🌸'} ${p[l.que].nombre}: consigues ${txt}. Llévaselo a ${p.nombre} al Pabellón de las Princesas.`, 'bien'); firmaPanel = ''; guardar();
+}
+function panelPabellon() {
+  const e = pnEst(), c = ctxPN();
+  const nom = (id: FL.IdItem) => `${FL.ITEMS[id].icono} ${FL.ITEMS[id].nombre}`, nomM = (m: IG.IdMat) => `${IG.MATERIALES[m].icono} ${IG.MATERIALES[m].nombre}`;
+  const ICON: Record<PRN.Pieza, string> = { ramo: '💐 El ramo', cabeza: '💀 La cabeza', vestido: '👗 El vestido' };
+  const filas = PRN.ORDEN_PRINCESAS.map((id) => {
+    const p = PRN.PRINCESAS[id], en = e.enc[id];
+    const cab = `<div class="dato" style="overflow:hidden"><img src="${retratoPrincesa(id).toDataURL()}" alt="" width="72" height="72" style="image-rendering:pixelated;border-radius:6px;float:left;margin-right:8px"><b>${p.nombre}</b>, ${p.titulo} <small>(${RH.DEF_HIELO[id].icono} ${RH.DEF_HIELO[id].nombre})</small><br><small>${p.desc}</small><br><small>👑 Como Reina: ${p.textoBono} (consorte: un tercio).</small>`;
+    if (c.casada(id)) return `${cab}<br>💍 <b>Es tu esposa.</b></div>`;
+    if (!en) { const no = PRN.motivoPedir(e, id, c); return `${cab}<br><button class="mini ${no ? '' : 'primario'}" data-acc="pedir-mano" data-p="${id}" ${no ? 'disabled' : ''}>💌 Pedir su mano</button>${no ? ` <small>${esc(no)}</small>` : ''}</div>`; }
+    const piezas = PRN.PIEZAS.map((pz) => {
+      if (en[pz]) return `<div class="dato">${ICON[pz]} · ✔ entregado</div>`;
+      const rs = PRN.renglones(e, p.pedidos[pz], c, nom, nomM), no = PRN.puedeEntregar(e, id, pz, c);
+      return `<div class="dato">${ICON[pz]}<br><small><i>«${esc(p.textos[pz])}»</i></small><br><small>${rs.map(([t, n, k]) => `${n >= k ? '✔' : '·'} ${t} ${Math.min(n, k)}/${k}`).join(' · ')}</small> <button class="mini ${no ? '' : 'primario'}" data-acc="entregar-pn" data-p="${id}" data-pz="${pz}" ${no ? 'disabled' : ''}>Entregar</button></div>`;
+    }).join('');
+    const lugares = (['jardin', 'monstruo'] as const).map((que) => { const l = p[que], pos = posPN(id, que); return `${que === 'jardin' ? '🌸' : '💀'} <b>${l.nombre}</b> (${que === 'jardin' ? 'guardado por ' + PRN.DEF_PRINCESA_ENEMIGOS[l.guardia[0]].nombre.toLowerCase() + 's' : 'aquí vive el ' + PRN.DEF_PRINCESA_ENEMIGOS[p.monstruo.jefe].nombre}): ${l.desc}${pos ? ` 🧭 ${rumboA(pos.x, pos.y)}` : ''}`; }).join('<br>');
+    const boda = PRN.encargosHechos(e, id) ? `<div class="acciones"><button class="primario" data-acc="boda-pn" data-p="${id}">💍 Celebrar la boda con ${p.nombre}</button></div>` : '';
+    return `${cab}</div>${piezas}<div class="dato"><small>${lugares}</small></div>${boda}`;
+  }).join('<hr>');
+  return `<h3 class="tec-titulo">❄ Las princesas del norte</h3><p class="sub">Rendir su reino fue una muestra de fuerza, no un sometimiento: ellas deciden. Solo escuchan a un Rey con <b>sangre real de las historias</b> (${e.sangre ? '✔' : '✘'} una princesa de un modo historia ha sido tu Reina) y con <b>al menos ${PRN.ESPOSAS_HISTORIA_MIN} princesas de los modos historia</b> en su harén (tienes ${c.esposasHistoria}). Son las mejores reinas que existen.</p>${filas}`;
 }
 /** v0.99.162: el panel del aeropuerto: la pista y el convoy aéreo. */
 function panelAeropuerto() {
@@ -9764,6 +9848,7 @@ function retratoDama(id: HIS.IdHist, px = 40) {
   return u ? `<img src="${u}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px;margin-right:4px">` : HIS.HISTORIAS[id].dama.retrato;
 }
 function retratoCorte(origen: string, nombre: string, px = 40) {
+  const rn = PRN.reinoDeOrigen(origen); if (rn) return `<img src="${retratoPrincesa(rn).toDataURL()}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px;margin-right:4px">`; // v0.99.169
   const k = 'corte:' + origen + ':' + nombre; let u = retratosHTML.get(k);
   if (!u) { u = RTR.retrato(RTR.fichaCorte(origen, nombre), k).toDataURL(); retratosHTML.set(k, u); }
   return `<img src="${u}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px;margin-right:4px">`;
@@ -12603,13 +12688,14 @@ function vidaSocial(dt: number) {
           { const habiaLuto = Object.keys(k.luto ?? {}).length > 0, nr = HR.revisar(k, co, Date.now() / 1000); if (nr && habiaLuto) { avisar(`👑 ${nr.nombre} vuelve a ser la Reina.`, 'bien'); firmaImperios = ''; firmaHarem = ''; } } // v0.99.136 (y sólo hay una Reina)
           if (co.esposas.length) {
             const b = CRT.efectos(co, (o) => HR.deLuto(k, HR.claveCorte(o), Date.now() / 1000));
-            eco.prodMult = (eco.prodMult ?? 1) * (1 + b.prod); eco.oroMult = (eco.oroMult ?? 0) + b.oro; eco.ataqueMult = (eco.ataqueMult ?? 1) * (1 + b.ataque); eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + b.animo;
+            eco.prodMult = (eco.prodMult ?? 1) * (1 + b.prod); eco.oroMult = (eco.oroMult ?? 0) + b.oro; eco.ataqueMult = (eco.ataqueMult ?? 0) + b.ataque; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + b.animo; // v0.99.169: ataqueMult, comidaMult y consumoMult SUMAN (antes se multiplicaban por 0 y no hacían nada)
+            eco.comidaMult = (eco.comidaMult ?? 0) + b.comida; eco.consumoMult = (eco.consumoMult ?? 0) + b.consumo; // v0.99.169: las princesas del norte
           }
         }
         if (k.esposas.length || Object.values(k.prog).some((p) => p?.fin)) {
           const b = HIS.efectos(k);
-          eco.prodMult = (eco.prodMult ?? 1) * (1 + b.prod); eco.oroMult = (eco.oroMult ?? 0) + b.oro; eco.comidaMult = (eco.comidaMult ?? 1) * (1 + b.comida);
-          eco.ataqueMult = (eco.ataqueMult ?? 1) * (1 + b.ataque); eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + b.animo; eco.consumoMult = (eco.consumoMult ?? 1) * (1 + b.consumo);
+          eco.prodMult = (eco.prodMult ?? 1) * (1 + b.prod); eco.oroMult = (eco.oroMult ?? 0) + b.oro; eco.comidaMult = (eco.comidaMult ?? 0) + b.comida; // v0.99.169: suman (antes se multiplicaban)
+          eco.ataqueMult = (eco.ataqueMult ?? 0) + b.ataque; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + b.animo; eco.consumoMult = (eco.consumoMult ?? 0) + b.consumo;
         }
       }
     }

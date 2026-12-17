@@ -768,6 +768,19 @@ export function crearUnidades() {
     R(k, '#e8f4ff', W - 13, H - 3, 2, 2); R(k, '#e8f4ff', W - 2, H - 4, 2, 2); // nieve apartada
     return cv;
   });
+  // v0.99.169: guardianes y monstruos legendarios de los encargos de las princesas del norte
+  spriteU.centinela_carambano = dosFotogramas({ f: 'bipedo', w: 22, h: 30, c1: '#7aa8d0', c2: '#e8f6ff', c3: '#5ac8ff', largo: 8, alto: 14, patas: 7, cab: 5, cuello: 1, cola: 0, cuerno: '#e8f6ff', r: ['hielo', 'cuernos', 'placas', 'ojo-grande'] }).map((cv) => { const k = cv.getContext('2d')!; R(k, '#3a2a1a', cv.width - 4, 2, 1, cv.height - 4); R(k, '#bfeaff', cv.width - 5, 0, 3, 4); R(k, '#ffffff', cv.width - 4, 0, 1, 2); return cv; }) as [HTMLCanvasElement, HTMLCanvasElement];
+  spriteU.jabali_brasa = dosFotogramas({ f: 'cuad', w: 28, h: 18, c1: '#3a2418', c2: '#6a3a24', c3: '#ffd060', largo: 15, alto: 7, patas: 4, cab: 6, hocico: 3, cuello: 0, cola: 3, r: ['colmillos', 'pelaje', 'llamas', 'orejas', 'cola-corta'] });
+  spriteU.polilla_aurora = dosFotogramas({ f: 'bicho', w: 22, h: 18, c1: '#2a6a5a', c2: '#7affc8', c3: '#c8a0ff', largo: 8, alto: 5, patas: 2, cab: 3, cola: 2, r: ['mariposa', 'vuela', 'ojo-grande', 'rayos'] });
+  spriteU.lobo_sombra = dosFotogramas({ f: 'cuad', w: 26, h: 16, c1: '#141420', c2: '#2a2a3a', c3: '#ff2a2a', largo: 12, alto: 5, patas: 4, cab: 5, hocico: 4, cuello: 1, cola: 8, r: ['pelaje', 'orejas', 'cola-curva', 'dientes', 'ojo-grande'] });
+  const colosoFr = (fr: number) => { const g = golemFr({ o: '#14243a', f: '#5a8ab8', l: '#dff4ff', s: '#2a5a88', ojo: '#7affff' }, fr, (k) => {
+      for (const [x, h] of [[3, 5], [6, 7], [9, 4], [14, 4], [17, 7], [20, 5]] as [number, number][]) { R(k, '#14243a', x - 1, 5 - h, 3, h); R(k, '#bfeaff', x, 5 - h, 1, h); R(k, '#ffffff', x, 5 - h, 1, 1); } // corona de picos de hielo
+      R(k, '#dff4ff', 10, 7, 4, 3); R(k, '#ffffff', 10, 7, 1, 1); R(k, '#bfeaff', 7, 10, 1, 4); R(k, '#bfeaff', 16, 12, 1, 3); // barba de carámbanos y facetas
+    }); const { c, ctx } = lienzo(48, 50); ctx.imageSmoothingEnabled = false; ctx.drawImage(g, 0, 0, 48, 50); return c; };
+  spriteU.coloso_escarcha = [colosoFr(0), colosoFr(1)];
+  spriteU.behemot_tundra = dosFotogramas({ f: 'cuad', w: 70, h: 50, c1: '#1a1414', c2: '#3a2a2a', c3: '#4a3a34', largo: 34, alto: 18, patas: 12, cab: 13, hocico: 3, cuello: 0, cola: 6, cuerno: '#5a4a4a', r: ['cuernos', 'colmillos', 'lana', 'joroba', 'llamas', 'cola-corta'] });
+  spriteU.sierpe_aurora = dosFotogramas({ f: 'serpiente', w: 70, h: 40, c1: '#2a8a6a', c2: '#7affc8', c3: '#c8a0ff', largo: 40, alto: 8, cab: 9, hocico: 5, cola: 30, cuerno: '#e8fff4', r: ['vuela', 'cresta', 'rayos', 'cuernos', 'dientes', 'aleta-alta'] });
+  spriteU.lobo_siete_lunas = dosFotogramas({ f: 'cuad', w: 60, h: 40, c1: '#8a94a8', c2: '#e8eef8', c3: '#b8c4d8', largo: 28, alto: 12, patas: 10, cab: 11, hocico: 7, cuello: 2, cola: 16, r: ['pelaje', 'melena', 'orejas', 'cola-curva', 'dientes'] }).map((cv) => { const k = cv.getContext('2d')!; for (let i = 0; i < 7; i++) R(k, '#ffffff', cv.width - 16 + (i % 4) * 2, 10 + Math.floor(i / 4) * 2, 1, 1); return cv; }) as [HTMLCanvasElement, HTMLCanvasElement];
   spriteU.salamandra_ceniza = dosFotogramas({ f: 'cuad', w: 26, h: 12, c1: '#3a2a26', c2: '#ff7a2a', c3: '#ffd04a', largo: 12, alto: 4, patas: 2, cab: 4, hocico: 3, cuello: 0, cola: 10, r: ['llamas', 'cola-larga', 'ojo-grande'] });
   // v0.99.41: dragón (tuyo, con silla de latón y engranajes) y wyvern de la horda, con el generador de criaturas
   const conSilla = (cv: HTMLCanvasElement) => {

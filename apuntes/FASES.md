@@ -274,3 +274,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.166 ✓ Panteones del norte (4 grupos de dioses inventados con retrato de grupo) y Santuario del Norte con bendiciones por ofrendas
 - v0.99.167 ✓ retratos de los panteones del norte rehechos como escenas dinámicas distintas
 - v0.99.168 ✓ panteones del norte: 16 bustos con la calidad de los otros dioses
+- v0.99.169 ✓ princesas del norte: Pabellón, 3 encargos, 16 objetos y 8 enemigos nuevos; arreglado el bono de ataque/comida/consumo de las esposas

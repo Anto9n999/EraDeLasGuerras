@@ -430,6 +430,42 @@ export const FACHADAS_INDUSTRIA = {
     luzEter(ctx, 16, 2);
     return;
   },
+  // v0.99.169: PABELLÓN DE LAS PRINCESAS (4×3, polar): NO es una casa: un JARDÍN DE INVIERNO con una gran CÚPULA DE CRISTAL
+  // sobre costillas de latón (dentro se ven las flores raras del ramo) y, a un lado, una TORRE FINA de piedra azul con un
+  // mirador y una aguja con estandarte. Detrás, la caldera que calienta el invernadero.
+  pabellon_princesas(ctx: Ctx, k0: Mat) {
+    const k: Mat = { ...MAT_POLAR, lado: k0.lado };
+    const { gargola, engranaje, manometro } = latonPolar(ctx);
+    const lado = k.lado ?? 0, lat = lado % 2 === 1;
+    const cupula = (cx: number, base: number, rx: number, ry: number, c: string) => { for (let y = 0; y < ry; y++) { const f = (ry - y - 0.5) / ry, hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - f * f))); if (hw > 0) R(ctx, c, cx - hw, base - ry + y, hw * 2, 1); } };
+    suelo(ctx, 0, 37, 32);
+    // la torre (detrás en los lados; a la derecha de frente, a la izquierda por detrás)
+    const tx = lat ? 14 : lado === 2 ? 2 : 24, tw = lat ? 6 : 6;
+    R(ctx, O, tx - 1, 5, tw + 2, 32); R(ctx, k.pared[0], tx, 6, tw, 31); R(ctx, k.pared[1], tx, 6, 1, 31); R(ctx, k.pared[2], tx + tw - 1, 6, 1, 31);
+    for (const y of [12, 20, 28]) R(ctx, k.pared[2], tx, y, tw, 1);
+    R(ctx, O, tx - 2, 8, tw + 4, 3); R(ctx, LAT, tx - 1, 9, tw + 2, 1); // mirador
+    R(ctx, O, tx + 2, 14, 2, 4); R(ctx, '#bfeaff', tx + 2, 15, 2, 2); // ventana
+    R(ctx, O, tx + 1, 3, tw - 2, 5); R(ctx, k.tejado[0], tx + 2, 4, tw - 4, 4); // tejadillo de la aguja
+    R(ctx, LAT, tx + 2, 0, 2, 2); R(ctx, O, tx + 3, -2, 1, 3);
+    banderin(ctx, k, tx + 3, 0, 5, '#9ad8ff');
+    // zócalo de piedra azul del invernadero
+    const gx = lat ? 4 : lado === 2 ? 9 : 1, gw = lat ? 24 : 22, cx = gx + gw / 2;
+    R(ctx, O, gx - 1, 28, gw + 2, 9); R(ctx, k.zocalo[1], gx, 29, gw, 7); R(ctx, k.zocalo[0], gx, 29, gw, 1);
+    // la cúpula de cristal con costillas de latón
+    cupula(cx, 29, gw / 2 + 1, 19, O); cupula(cx, 29, gw / 2, 18, '#8ac8e8'); cupula(cx - 2, 27, gw / 2 - 4, 14, '#b8e4f8');
+    for (const dx of [-0.66, -0.33, 0, 0.33, 0.66]) { const x = Math.round(cx + dx * gw / 2), h = Math.round(18 * Math.sqrt(1 - dx * dx)); R(ctx, LAT_O, x, 29 - h, 1, h); }
+    for (const y of [16, 22]) { const f = (29 - y) / 18, hw = Math.round(gw / 2 * Math.sqrt(Math.max(0, 1 - f * f))); R(ctx, LAT, cx - hw, y, hw * 2, 1); }
+    R(ctx, O, cx - 2, 8, 4, 3); R(ctx, LAT, cx - 1, 9, 2, 1); R(ctx, '#7affc8', cx - 1, 7, 2, 2); // linterna de la cúpula
+    // flores raras dentro (se ven a través del cristal)
+    const flores = ['#5ac8ff', '#ff6a3a', '#c8a0ff', '#ff3a5a', '#ffffff', '#7affc8'];
+    for (let i = 0; i < 7; i++) { const x = gx + 3 + i * Math.floor((gw - 6) / 6); R(ctx, '#3a7a5a', x, 24, 1, 5); R(ctx, flores[i % 6], x - 1, 22 + (i % 2), 3, 2); R(ctx, '#ffffff', x, 22 + (i % 2), 1, 1); }
+    R(ctx, '#ffffff', cx - gw / 4, 14, 1, 4); R(ctx, '#ffffff', cx - gw / 4 + 1, 12, 1, 2); // brillo del cristal
+    if (lado === 0) { R(ctx, O, cx - 3, 29, 6, 8); R(ctx, LAT_O, cx - 2, 30, 4, 7); R(ctx, '#b8e4f8', cx - 1, 31, 2, 5); farol(ctx, k, cx - 6, 30); farol(ctx, k, cx + 5, 30); gargola(gx, 27, -1); }
+    if (lado === 2) { R(ctx, O, gx + gw - 8, 24, 8, 13); R(ctx, LAT, gx + gw - 7, 25, 6, 11); R(ctx, LAT_O, gx + gw - 7, 32, 6, 1); manometro(gx + gw - 4, 28); tubo(ctx, k, gx + gw - 7, 22, 6, 0); }
+    if (lat) { engranaje(gx + 4, 32, 2); engranaje(gx + gw - 4, 32, 2); }
+    luzEter(ctx, cx, 5);
+    return;
+  },
   pozo_eter(ctx: Ctx, k: Mat) {
     suelo(ctx, 2, 37, 28);
     // torre de perforación de latón
