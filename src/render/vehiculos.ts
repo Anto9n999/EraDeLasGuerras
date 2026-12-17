@@ -342,66 +342,110 @@ const VAGON: Record<TipoVagon, (c: Ctx, fr: number) => void> = {
   },
 };
 
-// ---------------- v0.99.155: TREN POLAR · locomotora 44×28 y vagones 28×28 (nieve en el techo, ruedas con clavos) ----------------
+// ---------------- v0.99.156: TREN POLAR · locomotora 60×28 con caldera grande y vagones largos 46×28, cada uno CON y SIN nieve ----------------
 import type { TipoVagonPolar } from '../juego/trenPolar';
 const NIEVE = '#eef6ff', NIEVE_S = '#b8cce0';
 const clavos = (c: Ctx, cx: number, cy: number, r: number, fr: number) => { ruedaTren(c, cx, cy, r, fr, '#9ad8ff'); for (let a = 0; a < 4; a++) { const g = a * Math.PI / 2 + fr * 0.4; P(c, '#d8dce4', Math.round(cx + Math.cos(g) * (r + 0.6)), Math.round(cy + Math.sin(g) * (r + 0.6))); } };
-const techoNieve = (c: Ctx, x: number, y: number, w: number) => { R(c, NIEVE, x, y, w, 2); R(c, NIEVE_S, x, y + 2, w, 1); for (let i = x + 2; i < x + w - 1; i += 5) P(c, NIEVE, i, y + 3); };
-const LOCO_POLAR = (c: Ctx, fr: number) => { // «Mamut de vapor»: caldera de hierro con aros de latón y pelaje en la cabina, quitanieves y cabeza de mamut con colmillos
-  R(c, '#2e343e', 11, 10, 22, 11); R(c, '#4a5260', 12, 11, 20, 2); for (const x of [15, 21, 27]) R(c, '#c8902c', x, 10, 1, 11); remaches(c, 13, 31, 18, '#8a929e');
-  R(c, '#7a3a22', 0, 4, 12, 17); R(c, '#9a4e2e', 1, 5, 10, 2); ventanilla(c, 3, 8, 6, 5, '#ffd27a', false); techoNieve(c, -1, 2, 14);
-  for (let x = 1; x < 11; x += 2) P(c, '#c8b08a', x, 15); R(c, '#a88a62', 0, 16, 12, 2); // pelaje de mamut sobre la cabina
-  circ(c, '#c8902c', 18, 9, 2.2); P(c, '#fff0b0', 17, 8); R(c, NIEVE, 16, 7, 4, 1);
-  chimenea(c, 27, 1, 9, '#2e343e', '#c8902c'); R(c, NIEVE, 26, 1, 5, 1);
-  // cabeza de mamut en el morro: frente peluda, ojo-faro y colmillos curvos
-  R(c, '#6a4a32', 32, 8, 6, 9); R(c, '#8a6a4a', 33, 8, 4, 2); circ(c, '#ffe08a', 35, 12, 1.4); P(c, '#ffffff', 35, 12);
-  c.strokeStyle = '#f0e8d0'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(36, 16); c.quadraticCurveTo(43, 17, 41, 10); c.stroke();
-  R(c, '#5a3a24', 37, 15, 2, 4); // trompa
-  // quitanieves en cuña de hierro con nieve saltando
-  c.fillStyle = '#5a6270'; c.beginPath(); c.moveTo(33, 19); c.lineTo(44, 26); c.lineTo(33, 26); c.fill(); R(c, '#c8902c', 34, 20, 1, 6);
-  if (fr) { P(c, NIEVE, 43, 21); P(c, NIEVE, 42, 19); } else { P(c, NIEVE, 43, 23); P(c, NIEVE, 41, 20); }
-  R(c, '#1a1a20', 1, 21, 33, 2); clavos(c, 6, 23, 3, fr); clavos(c, 15, 22, 4, fr); clavos(c, 25, 22, 4, fr); R(c, '#9aa0aa', 15, fr ? 21 : 23, 11, 1);
+/** Nieve sobre un techo (sólo en la versión con nieve). */
+const techoNieve = (c: Ctx, nv: boolean, x: number, y: number, w: number) => { if (!nv) return; R(c, NIEVE, x, y, w, 2); R(c, NIEVE_S, x, y + 2, w, 1); for (let i = x + 2; i < x + w - 1; i += 5) P(c, NIEVE, i, y + 3); };
+/** Bastidor y dos bogies de dos ejes (más estilizado que el vagón de dos ruedas). */
+const bogies = (c: Ctx, w: number, fr: number) => {
+  R(c, '#1a1a20', 2, 21, w - 4, 2); R(c, '#3a3e46', 0, 20, 3, 2); R(c, '#3a3e46', w - 3, 20, 3, 2); // topes
+  for (const x of [6, w - 14]) { R(c, '#2a2c32', x - 1, 22, 10, 2); clavos(c, x + 1, 24, 2.4, fr); clavos(c, x + 7, 24, 2.4, fr); }
 };
-const VAGON_POLAR: Record<TipoVagonPolar, (c: Ctx, fr: number) => void> = {
-  mercancias: (c, fr) => { // caja de madera oscura con aros de hierro, estufita y puerta con candado
-    R(c, '#5a3a22', 1, 8, 26, 13); R(c, '#7a5232', 2, 9, 24, 1); for (let x = 4; x < 26; x += 4) R(c, '#3e2814', x, 10, 1, 10); R(c, '#5a6270', 1, 12, 26, 1); R(c, '#5a6270', 1, 18, 26, 1);
-    R(c, '#3e2814', 10, 11, 8, 9); R(c, '#f2c230', 13, 15, 2, 2); techoNieve(c, 0, 5, 28); chimenea(c, 22, 1, 4, '#2e343e', '#c8902c');
-    R(c, '#1a1a20', 0, 21, 28, 2); clavos(c, 6, 23, 3, fr); clavos(c, 22, 23, 3, fr);
+/** Techo de coche en bóveda con lucernario: la silueta larga y fina. */
+const boveda = (c: Ctx, nv: boolean, x: number, y: number, w: number, col: string, luz: string) => {
+  R(c, col, x + 1, y, w - 2, 2); R(c, col, x, y + 2, w, 1); R(c, luz, x + 2, y, w - 4, 1);
+  R(c, col, x + 8, y - 2, w - 16, 2); for (let i = x + 10; i < x + w - 10; i += 4) P(c, '#ffe6a0', i, y - 1); // lucernario
+  techoNieve(c, nv, x + 8, y - 4, w - 16); if (nv) { R(c, NIEVE, x + 1, y, 7, 1); R(c, NIEVE, x + w - 8, y, 7, 1); }
+};
+const LOCO_POLAR = (c: Ctx, fr: number, nv: boolean) => { // v0.99.156 «Mamut de vapor» 76×34: locomotora pesada blindada, caldera enorme, tres ruedas motrices gigantes, cabeza de mamut y gran quitanieves
+  // ténder-cabina blindada con pelaje
+  R(c, '#6a3020', 0, 5, 16, 22); R(c, '#8a4228', 1, 6, 14, 2); ventanilla(c, 2, 9, 5, 6, '#ffd27a', false); ventanilla(c, 9, 9, 5, 6, '#ffd27a', false);
+  R(c, '#2a2018', -1, 3, 18, 3); R(c, '#c8902c', -1, 5, 18, 1); techoNieve(c, nv, -1, 1, 18);
+  for (let x = 1; x < 15; x += 2) { P(c, '#c8b08a', x, 18); P(c, '#a88a62', x + 1, 19); } R(c, '#a88a62', 0, 20, 16, 3); remaches(c, 1, 15, 24, '#c8902c', 2);
+  // caldera: cilindro enorme (18 px) con brillo, sombra, aros de latón y filas de remaches
+  R(c, '#2e343e', 16, 8, 44, 17); R(c, '#20242c', 16, 21, 44, 4); R(c, '#4e5868', 16, 10, 44, 4); R(c, '#7a8696', 17, 11, 42, 1);
+  P(c, '#2e343e', 16, 8); for (const x of [20, 28, 36, 44, 52]) { R(c, '#c8902c', x, 8, 2, 17); P(c, '#f2d250', x, 10); P(c, '#f2d250', x + 1, 11); }
+  remaches(c, 18, 58, 16, '#8a929e', 3); remaches(c, 18, 58, 22, '#5a6270', 3);
+  // caja de humos con puerta redonda y gran faro
+  R(c, '#1c2028', 60, 8, 6, 17); R(c, '#363c46', 61, 9, 4, 15); circ(c, '#2a2e36', 63, 16, 3.5); circ(c, '#c8902c', 63, 16, 1.6);
+  R(c, '#2e343e', 59, 3, 6, 5); circ(c, '#ffe08a', 64, 5, 2.4); circ(c, '#ffffff', 64, 5, 1); c.fillStyle = 'rgba(255,230,140,0.35)'; c.beginPath(); c.moveTo(66, 3); c.lineTo(76, 0); c.lineTo(76, 10); c.lineTo(66, 7); c.fill();
+  // domos de arena y vapor, silbato y chimenea ancha con corona
+  R(c, '#c8902c', 23, 4, 8, 4); R(c, '#f2d250', 24, 4, 6, 1); R(c, '#c8902c', 37, 4, 7, 4); R(c, '#f2d250', 38, 4, 5, 1); R(c, '#9aa0aa', 33, 3, 1, 5); R(c, '#e8e8e8', 32, 2, 3, 1);
+  R(c, '#2e343e', 50, 0, 6, 8); R(c, '#4a5260', 51, 0, 2, 8); R(c, '#2e343e', 48, -1, 10, 2); R(c, '#c8902c', 48, 1, 10, 1); R(c, '#c8902c', 49, 6, 8, 1);
+  if (nv) { R(c, NIEVE, 17, 7, 6, 1); R(c, NIEVE, 23, 3, 8, 1); R(c, NIEVE, 37, 3, 7, 1); R(c, NIEVE, 48, -2, 10, 1); R(c, NIEVE_S, 17, 8, 30, 1); }
+  // faldón blindado sobre las ruedas
+  R(c, '#3a404a', 16, 25, 44, 2); remaches(c, 17, 59, 25, '#c8902c', 4);
+  // cabeza de mamut: frente peluda, ojo, orejas, trompa y colmillos enormes
+  R(c, '#6a4a32', 66, 11, 6, 14); R(c, '#8a6a4a', 67, 11, 4, 2); R(c, '#5a3a24', 64, 12, 3, 7); circ(c, '#ffe08a', 69, 15, 1.2); P(c, '#1a1a20', 69, 15);
+  R(c, '#5a3a24', 70, 20, 3, 7); R(c, '#5a3a24', 71, 27, 2, 2);
+  c.strokeStyle = '#f0e8d0'; c.lineWidth = 2; c.beginPath(); c.moveTo(69, 22); c.quadraticCurveTo(79, 25, 76, 13); c.stroke();
+  c.strokeStyle = '#c8bca0'; c.lineWidth = 1; c.beginPath(); c.moveTo(69, 23); c.quadraticCurveTo(78, 26, 76, 15); c.stroke();
+  // quitanieves gigante en cuña con nervios de latón
+  c.fillStyle = '#5a6270'; c.beginPath(); c.moveTo(62, 26); c.lineTo(76, 33); c.lineTo(60, 33); c.fill(); for (const x of [63, 67]) R(c, '#c8902c', x, 27 + (x - 63) / 2, 1, 6 - (x - 63) / 2);
+  if (nv) { if (fr) { P(c, NIEVE, 75, 28); P(c, NIEVE, 74, 25); P(c, NIEVE, 76, 30); } else { P(c, NIEVE, 75, 30); P(c, NIEVE, 73, 27); P(c, NIEVE, 76, 26); } }
+  // bastidor, ruedas: trasera, tres motrices gigantes, guía; cilindro de vapor, biela y cruceta
+  R(c, '#1a1a20', 1, 27, 60, 2); clavos(c, 8, 30, 3, fr); clavos(c, 23, 27, 5.5, fr); clavos(c, 36, 27, 5.5, fr); clavos(c, 49, 27, 5.5, fr); clavos(c, 60, 30, 3, fr);
+  R(c, '#5a6270', 53, 24, 7, 5); R(c, '#7a8696', 53, 24, 7, 1); R(c, '#c8902c', 53, 28, 7, 1);
+  const by = fr ? 26 : 29; R(c, '#b8c0ca', 23, by, 27, 1); R(c, '#9aa0aa', 49, by - 1, 4, 3); P(c, '#f2d250', 23, by); P(c, '#f2d250', 36, by); P(c, '#f2d250', 49, by);
+  if (fr) { P(c, '#ffffff', 61, 26); P(c, '#e8eef4', 62, 25); } // vapor de los cilindros
+};
+const VAGON_POLAR: Record<TipoVagonPolar, (c: Ctx, fr: number, nv: boolean) => void> = {
+  mercancias: (c, fr, nv) => { // furgón largo de tablas oscuras con aros de hierro, dos puertas correderas y estufita
+    R(c, '#5a3a22', 2, 9, 42, 12); R(c, '#7a5232', 3, 10, 40, 1); for (let x = 5; x < 43; x += 3) R(c, '#46301a', x, 11, 1, 9);
+    R(c, '#5a6270', 2, 12, 42, 1); R(c, '#5a6270', 2, 18, 42, 1);
+    for (const x of [9, 27]) { R(c, '#3e2814', x, 11, 9, 9); R(c, '#7a5232', x, 11, 9, 1); R(c, '#f2c230', x + 4, 15, 2, 2); }
+    boveda(c, nv, 2, 6, 42, '#3a2a1a', '#5a4030'); chimenea(c, 38, 0, 4, '#2e343e', '#c8902c');
+    bogies(c, 46, fr);
   },
-  cisterna: (c, fr) => { // cisterna de petróleo de dinosaurio: depósito negro con huella de saurio ámbar
-    R(c, '#3a2a1a', 1, 18, 26, 3); elipse(c, '#1e1e24', 14, 13, 13, 6); elipse(c, '#3a3a44', 12, 10, 9, 2); remaches(c, 4, 24, 16, '#8a929e');
-    for (const [x, y] of [[11, 12], [14, 11], [17, 12], [14, 14]] as const) P(c, '#e8a030', x, y); R(c, '#e8a030', 13, 13, 3, 2);
-    R(c, '#2e343e', 12, 5, 4, 3); R(c, NIEVE, 5, 7, 18, 1); P(c, '#000', 2, 20 - fr);
-    R(c, '#1a1a20', 0, 21, 28, 2); clavos(c, 6, 23, 3, fr); clavos(c, 22, 23, 3, fr);
+  cisterna: (c, fr, nv) => { // cisterna larga: cilindro negro con aros, domo, escalerilla y huella de saurio ámbar
+    R(c, '#3a2a1a', 3, 18, 40, 3);
+    R(c, '#1e1e24', 5, 8, 36, 11); elipse(c, '#1e1e24', 5, 13.5, 3, 5.5); elipse(c, '#1e1e24', 41, 13.5, 3, 5.5);
+    R(c, '#3a3a44', 5, 9, 36, 2); R(c, '#4a4a56', 6, 9, 34, 1); for (const x of [10, 20, 26, 36]) R(c, '#8a929e', x, 8, 1, 11);
+    for (const [x, y] of [[21, 12], [23, 11], [25, 12], [23, 15]] as const) P(c, '#e8a030', x, y); R(c, '#e8a030', 22, 13, 3, 2);
+    R(c, '#2e343e', 21, 5, 5, 3); R(c, '#c8902c', 21, 5, 5, 1); R(c, '#9aa0aa', 13, 9, 1, 9); for (let y = 10; y < 18; y += 2) P(c, '#9aa0aa', 14, y);
+    if (nv) { R(c, NIEVE, 6, 7, 34, 1); R(c, NIEVE, 21, 4, 5, 1); }
+    bogies(c, 46, fr);
   },
-  colonos: (c, fr) => { // coche de colonos rojo con ventanillas encendidas, pieles y estufa
-    R(c, '#8a2e24', 1, 7, 26, 14); R(c, '#b84a3a', 2, 8, 24, 1); R(c, '#d8b040', 1, 17, 26, 1); techoNieve(c, 0, 4, 28);
-    for (let i = 0; i < 4; i++) ventanilla(c, 3 + i * 6, 10, 4, 5, '#ffe0a0', true, i);
-    chimenea(c, 4, 0, 4, '#2e343e', '#c8902c'); R(c, '#c8b08a', 1, 19, 26, 1);
-    R(c, '#1a1a20', 0, 21, 28, 2); clavos(c, 6, 23, 3, fr); clavos(c, 22, 23, 3, fr);
+  colonos: (c, fr, nv) => { // coche de colonos rojo y largo: seis ventanillas, bóveda con lucernario y plataformas
+    R(c, '#8a2e24', 3, 9, 40, 12); R(c, '#b84a3a', 4, 10, 38, 1); R(c, '#d8b040', 3, 17, 40, 1); R(c, '#5a1e18', 3, 19, 40, 2);
+    for (let i = 0; i < 6; i++) ventanilla(c, 6 + i * 6, 11, 4, 5, '#ffe0a0', true, i);
+    R(c, '#2a2018', 1, 10, 2, 11); R(c, '#2a2018', 43, 10, 2, 11); // plataformas de los extremos
+    boveda(c, nv, 3, 6, 40, '#4a1a14', '#6a2a20'); chimenea(c, 6, 0, 4, '#2e343e', '#c8902c');
+    bogies(c, 46, fr);
   },
-  blindado: (c, fr) => { // blindado polar: planchas gris hielo con aspilleras y escudo del Rey
-    R(c, '#5a6878', 1, 8, 26, 13); R(c, '#7a8a9a', 2, 9, 24, 1); remaches(c, 3, 25, 12, '#b8c8d8'); remaches(c, 3, 25, 19, '#b8c8d8');
-    for (const x of [4, 9, 19, 24]) R(c, '#14181e', x, 14, 2, 1); R(c, '#b8322e', 12, 12, 5, 5); R(c, '#f2c230', 14, 13, 1, 3);
-    techoNieve(c, 0, 6, 28);
-    R(c, '#1a1a20', 0, 21, 28, 2); clavos(c, 6, 23, 3, fr); clavos(c, 22, 23, 3, fr);
+  blindado: (c, fr, nv) => { // blindado polar: casamata de extremos inclinados, aspilleras, remaches y escudo del Rey
+    c.fillStyle = '#5a6878'; c.beginPath(); c.moveTo(2, 21); c.lineTo(6, 8); c.lineTo(40, 8); c.lineTo(44, 21); c.fill();
+    R(c, '#7a8a9a', 7, 9, 32, 1); remaches(c, 6, 40, 12, '#b8c8d8', 3); remaches(c, 4, 42, 19, '#b8c8d8', 3);
+    for (const x of [9, 14, 30, 35]) R(c, '#14181e', x, 14, 3, 1); R(c, '#b8322e', 20, 11, 6, 7); R(c, '#f2c230', 22, 12, 2, 5);
+    R(c, '#4a5868', 17, 5, 12, 3); R(c, '#14181e', 19, 6, 8, 1); // cúpula de vigía
+    if (nv) { R(c, NIEVE, 7, 7, 32, 1); R(c, NIEVE_S, 7, 8, 32, 1); R(c, NIEVE, 17, 4, 12, 1); }
+    bogies(c, 46, fr);
   },
-  artillado: (c, fr) => { // vagón artillado: plataforma blindada con torreta de dos cañones de vapor
-    R(c, '#4a5260', 1, 13, 26, 8); R(c, '#6a7282', 2, 14, 24, 1); remaches(c, 3, 25, 18, '#c8902c');
-    R(c, '#3a4250', 7, 6, 13, 7); R(c, '#5a6270', 8, 6, 11, 1); R(c, NIEVE, 7, 5, 13, 1); R(c, '#14181e', 10, 9, 3, 1);
-    R(c, '#2a2e36', 19, 7, 9, 2); R(c, '#2a2e36', 19, 10, 8, 2); R(c, '#c8902c', 26, 7, 1, 2); if (fr) { P(c, '#ffd060', 27, 8); P(c, '#c8c0b0', 27, 6); }
-    R(c, '#1a1a20', 0, 21, 28, 2); clavos(c, 6, 23, 3, fr); clavos(c, 22, 23, 3, fr);
+  artillado: (c, fr, nv) => { // vagón artillado: plataforma blindada baja, torreta grande de dos cañones y otra pequeña a popa
+    c.fillStyle = '#4a5260'; c.beginPath(); c.moveTo(2, 21); c.lineTo(4, 13); c.lineTo(42, 13); c.lineTo(44, 21); c.fill();
+    R(c, '#6a7282', 4, 14, 38, 1); remaches(c, 5, 41, 18, '#c8902c', 3);
+    R(c, '#3a4250', 18, 6, 16, 7); R(c, '#5a6270', 19, 6, 14, 1); R(c, '#14181e', 22, 9, 4, 1); c.fillStyle = '#3a4250'; c.beginPath(); c.arc(26, 7, 6, Math.PI, 0); c.fill();
+    R(c, '#2a2e36', 33, 7, 13, 2); R(c, '#2a2e36', 33, 10, 12, 2); R(c, '#c8902c', 44, 7, 1, 2); R(c, '#c8902c', 43, 10, 1, 2);
+    if (fr) { P(c, '#ffd060', 46, 8); P(c, '#c8c0b0', 46, 6); }
+    R(c, '#3a4250', 5, 9, 8, 4); R(c, '#2a2e36', 1, 10, 5, 1); // torreta de popa
+    if (nv) { R(c, NIEVE, 20, 0, 12, 1); R(c, NIEVE, 5, 8, 8, 1); R(c, NIEVE, 4, 12, 14, 1); }
+    bogies(c, 46, fr);
   },
-  tropas: (c, fr) => { // vagón de tropas calefactado: caja cerrada con ventanucos, soldados con gorro de piel y estufa
-    R(c, '#4a5a3a', 1, 9, 26, 12); R(c, '#6a7a4a', 2, 10, 24, 1); R(c, '#c8902c', 1, 9, 26, 1); techoNieve(c, 0, 6, 28);
-    for (let i = 0; i < 4; i++) { const x = 3 + i * 6; R(c, '#2a2018', x, 12, 4, 5); R(c, '#ffd890', x + 1, 13, 2, 3); R(c, '#e8c09a', x + 1, 15, 2, 1); R(c, '#c8b08a', x + 1, 13, 2, 1); }
-    chimenea(c, 23, 1, 5, '#2e343e', '#c8902c');
-    R(c, '#1a1a20', 0, 21, 28, 2); clavos(c, 6, 23, 3, fr); clavos(c, 22, 23, 3, fr);
+  tropas: (c, fr, nv) => { // coche de tropas verde y largo: ventanucos con soldados de gorro de piel, estufa
+    R(c, '#4a5a3a', 3, 9, 40, 12); R(c, '#6a7a4a', 4, 10, 38, 1); R(c, '#c8902c', 3, 17, 40, 1); R(c, '#2e3a24', 3, 19, 40, 2);
+    for (let i = 0; i < 6; i++) { const x = 6 + i * 6; R(c, '#2a2018', x, 11, 4, 5); R(c, '#ffd890', x + 1, 12, 2, 3); R(c, '#e8c09a', x + 1, 14, 2, 1); R(c, '#c8b08a', x + 1, 12, 2, 1); }
+    boveda(c, nv, 3, 6, 40, '#2e3a24', '#4a5a3a'); chimenea(c, 38, 0, 5, '#2e343e', '#c8902c');
+    bogies(c, 46, fr);
   },
 };
-export const HUMO_LOCO_POLAR: [number, number] = [28, 0];
-export let spriteLocoPolar: HTMLCanvasElement[] = [];
-export const spriteVagonPolar = {} as Record<TipoVagonPolar, HTMLCanvasElement[]>;
+export const ANCHO_LOCO_POLAR = 76, ALTO_LOCO_POLAR = 34, ANCHO_VAGON_POLAR = 46;
+export const HUMO_LOCO_POLAR: [number, number] = [53, -1];
+/** [nieve 0/1][fotograma] */
+export let spriteLocoPolar: HTMLCanvasElement[][] = [];
+/** [tipo][nieve 0/1][fotograma] */
+export const spriteVagonPolar = {} as Record<TipoVagonPolar, HTMLCanvasElement[][]>;
 
 // ---------------- CARAVANA (saurio de carga con fardos) · 36×26 ----------------
 const CARAVANA = (c: Ctx, fr: number) => {
@@ -466,8 +510,8 @@ export function crearVehiculos() {
   for (const f of LOCO) spriteLoco.push(hacer(40, 28, f));
   for (const k of Object.keys(VAGON) as TipoVagon[]) spriteVagon[k] = hacer(28, 28, VAGON[k]);
   spriteCaravana = hacer(36, 26, CARAVANA);
-  spriteLocoPolar = hacer(44, 28, LOCO_POLAR);
-  for (const k of Object.keys(VAGON_POLAR) as TipoVagonPolar[]) spriteVagonPolar[k] = hacer(28, 28, VAGON_POLAR[k]);
+  spriteLocoPolar = [false, true].map((nv) => hacer(ANCHO_LOCO_POLAR, ALTO_LOCO_POLAR, (c, fr) => LOCO_POLAR(c, fr, nv)));
+  for (const k of Object.keys(VAGON_POLAR) as TipoVagonPolar[]) spriteVagonPolar[k] = [false, true].map((nv) => hacer(ANCHO_VAGON_POLAR, 28, (c, fr) => VAGON_POLAR[k](c, fr, nv)));
   for (const f of CARGA) spriteCarga.push([hacer(44, 30, (c, fr) => f(c, fr, false)), hacer(44, 30, (c, fr) => f(c, fr, true))]);
   for (const e of [false, true]) spriteDirigible.push(hacer(44, 30, (c, fr) => DIRIGIBLE(c, fr, e)));
 }

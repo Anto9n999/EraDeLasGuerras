@@ -261,3 +261,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.153 ✓ Z4 fase 4b: vehículos de vapor para la nieve (premio 1.º) y barcos rompehielos tier 4, nuevo tier máximo (premio 3.º), con petróleo de dinosaurio
 - v0.99.154 ✓ barcos Z4 redibujados con la estética del juego (el destructor conserva su dibujo) y chimeneas en todos los vehículos sin animales
 - v0.99.155 ✓ tren polar (premio del 2.º reino): locomotora Mamut de vapor, 6 vagones polares, colonias como estaciones y vía en el mapa
+- v0.99.156 ✓ tren polar rehecho: vagones largos y estilizados, locomotora pesada a escala, versión con y sin nieve
