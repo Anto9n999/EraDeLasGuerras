@@ -35,7 +35,7 @@ Lógica pura en `src/juego/modulos.ts` con test que recorre TODAS las tropas ent
 ✔ tecnologías → Biblioteca · ✔ bestias → Criadero/Establo/Corral/Nido · ✔ panteón y rituales → Templo · ✔ Forja del Ascenso
 ✔ tren → Estación · ✔ tren polar → estación en la colonia · ✔ barcos → Astillero · ✔ vuelo polar (cruceros) → Aeropuerto
 ✔ armaduras → Arsenal · ✔ anexos/patios → su edificio · ✔ espías → sala del consejo del castillo
-✘ clases de tropa del cuartel → módulos (punto 2) · ✘ vehículos mezclados → talleres (punto 1)
+✔ clases de tropa del cuartel → módulos (v0.99.164) · ✘ vehículos mezclados → talleres (punto 1)
 ? recetario del reino, estabilizadores polares (hoy en la Forja: vale), expediciones (cuartel: vale) — revisar al tocar.
 
 ## 4. Interior del castillo decorable (idea anotada, para más adelante)
@@ -46,5 +46,5 @@ del consejo siguen siendo sus propias escenas; la decoración se ve de fondo per
 prioridad y las casillas que usan no se pueden ocupar con muebles.
 
 ## Orden
-v0.99.163 reubicar edificios (hecho) · v0.99.164 módulos del cuartel · v0.99.165 talleres de vehículos y sus módulos
+v0.99.163 reubicar edificios (hecho) · v0.99.164 módulos del cuartel (hecho) · v0.99.165 talleres de vehículos y sus módulos
 · luego panteones y princesas del norte · el interior del castillo cuando acabe la Z4.

@@ -55,7 +55,7 @@ transporte que lleva a la infantería, tanque rompenieves que abre sendas, obús
 rompehielos de tier 4, el NUEVO TIER MÁXIMO (regla del usuario: superan en vida y ataque a todo lo anterior; el
 rompehielos del plano sigue aparte): corbeta, destructor «Espectro de latón» (casco furtivo en cuña), crucero de
 batalla rápido (acelera la flota) y carguero (trae solo lo de las colonias cada 10 min). Todos gastan petróleo de
-dinosaurio. (Tren polar hecho en v0.99.155-156, ver abajo.) (Aeropuerto boreal hecho en v0.99.162, ver abajo.) SIGUIENTE: v0.99.164-165 = módulos del cuartel y talleres de vehículos (apuntes/PLAN_COMPLEJOS.md); v0.99.166 = panteones del norte (uno por reino, retrato de grupo, nombre genérico inventado); v0.99.167 = 4 princesas
+dinosaurio. (Tren polar hecho en v0.99.155-156, ver abajo.) (Aeropuerto boreal hecho en v0.99.162, ver abajo.) SIGUIENTE: v0.99.165 = talleres de vehículos por familia con sus módulos (apuntes/PLAN_COMPLEJOS.md); v0.99.166 = panteones del norte (uno por reino, retrato de grupo, nombre genérico inventado); v0.99.167 = 4 princesas
 del norte para el harén (piden ≥1 princesa de historia en el linaje y ≥2 en el harén; encargos dificilísimos: flores
 rarísimas, cabeza de un monstruo, ropa con tejidos/joyas/zapatos de los extremos de cada zona).
 v0.99.154 (pulido): corbeta, crucero rápido y carguero polar redibujados al estilo del juego (madera, hierro, latón,
@@ -108,6 +108,14 @@ como uno nuevo (R gira, Esc cancela; `moviendo` en main, motivoNoColocar ignora 
 4 % de lo que costó (×1,25 por nivel extra, mín. 5, máx. 400 oro). No se mueven: mina de veta, colonia, puesto, trono.
 PEDIDOS NUEVOS anotados en apuntes/PLAN_COMPLEJOS.md: regla «cada mecánica, su edificio», talleres de vehículos por familia,
 cuartel modular y el INTERIOR DEL CASTILLO decorable (sin chocar con el modo historia).
+v0.99.164: CUARTEL MODULAR (juego/modulos.ts con test; dibujos render/fachadasModulos.ts, 4 vistas y forma propia cada uno).
+El cuartel solo entrena lancero, rodelero, rompesaurios y cazasombras; cada clase pide su módulo (MODULO_DE): Galería de arqueros,
+Cuadras de guerra (e1), Sala de armas, Logia de cazadores, Taller de zapadores, Foso de bestias (e2), Polvorín, Nido del cielo (e3).
+Se compran en el panel del cuartel (panelModulos/anadirModulo) y se pegan en huecos 2×2 (slotRect: lados por la fila de abajo,
+detrás, más lejos; nunca la puerta). Edificio.modulos = [{id, slot}] (slot −1 = sin sitio). zonasExtra/motivoZona en main
+reúnen pista del aeropuerto + módulos: nada se construye ni se hace camino encima, y al mover o girar el edificio tienen que caber.
+Partidas viejas: regalarModulos (eco.modV) regala los módulos de las tropas que ya tenía el jugador. Tocar un módulo elige su cuartel.
+Las máquinas que aún entrena el cuartel (ariete, autómata, tanque…) van de momento en el Taller de zapadores: en v0.99.165 pasan a sus talleres.
 SIGUIENTE: seguir puliendo los modos historia antes de la Z4.
 - **Zonas del mundo (usuario, 15-12-2026):** Z1 = el continente donde se funda el castillo y la capital; Z2 = el Mar del Poniente (solo islas, oeste); Z3 = las Tierras Reinadas (zona final con ciudades enemigas, este). Barcos enemigos por zona en `src/juego/barcosEnemigos.ts`.
 - (15-12) Partida nueva+: QUITADA (v0.99.56). Más adelante se hará otro sistema; no rehacerla sin preguntar.

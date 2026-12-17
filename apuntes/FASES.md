@@ -269,3 +269,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.161 ✓ Forja del Ascenso: piedra azul con detalles steampunk de latón (engranajes, manómetro, caldera, gárgolas-dragón con vapor)
 - v0.99.162 ✓ Aeropuerto boreal: hangar de bóveda + torre de control + pista de 14 casillas; cruceros boreales y convoy aéreo con escolta
 - v0.99.163 ✓ Reubicar edificios (botón Mover, poco oro) · anotado plan de complejos militares, talleres por familia, cuartel modular e interior del castillo (PLAN_COMPLEJOS.md)
+- v0.99.164 ✓ Cuartel modular: 8 módulos (arqueros, cuadras, armas, logia, zapadores, foso, polvorín, nido) que hacen crecer el complejo

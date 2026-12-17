@@ -1142,3 +1142,7 @@ details.plegable[open] > summary.tec-titulo::before { content: "▾ "; }
 #carta-vil b { font-size: 16px; color: #ffd0c0; }
 #carta-vil p { margin: 4px 0 0; font-size: 13px; font-style: italic; }
 @keyframes vil-entra { from { opacity: 0; transform: translate(-50%, -16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+/* v0.99.164: módulos del cuartel */
+.chip { display: inline-block; margin: 2px; padding: 3px 7px; border-radius: 6px; background: rgba(95, 211, 90, 0.18); border: 1px solid rgba(95, 211, 90, 0.5); font-size: 0.85em; }
+.acciones.modulos { flex-wrap: wrap; }
+.acciones.modulos button small { opacity: 0.85; }

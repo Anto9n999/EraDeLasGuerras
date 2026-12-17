@@ -5,6 +5,7 @@ import * as M from './mundo/mundo';
 import * as PA from './juego/parcelas';
 import * as AERO from './juego/aeropuerto';
 import * as RU from './juego/reubicar';
+import * as MOD from './juego/modulos';
 import * as GN from './juego/ganado';
 import * as AR from './mundo/arboles';
 import { spriteArbol } from './render/arboles';
@@ -24,7 +25,9 @@ await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de
 const INICIO = M.inicio();
 import { crearTodo, rey as spritesRey, reyPiel, reyPersonal, PIELES_REY, TS, habitante, NUM_HABITANTES, lienzo } from './render/sprites';
 import * as BS from './juego/blason';
-import { vistaRot, crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho, casaPisos, bocaCasaPisos } from './render/edificios';
+import { vistaRot, crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho, casaPisos, bocaCasaPisos, componerLado, ED_W } from './render/edificios';
+import { FACHADAS_MODULO } from './render/fachadasModulos';
+import { mat as matEra } from './render/kit';
 import * as MP from './render/mapa';
 /** v0.99.78: dibujos de las casillas de camino (ver spriteCamino) */
 const cacheCamino = new Map<string, HTMLCanvasElement>();
@@ -1897,7 +1900,7 @@ function motivoNoCamino(x: number, y: number): string | null {
   if (x >= r.x && x < r.x + 3 && y >= r.y - 1 && y < r.y + 3) return 'Ahí está el castillo.';
   if (estado.eco.edificios.some((b) => HU.contiene(b, x, y))) return 'Ahí hay un edificio.';
   { const g = estado.eco.edificios.find((b) => PA.enParcela(b, x, y)); if (g) return `Ahí están los ${g.tipo === 'granja' ? 'campos de la granja' : 'corrales de la granja ganadera'}.`; } // v0.99.66
-  if (estado.eco.edificios.some((b) => AERO.enPista(b, x, y))) return 'Ahí está la pista del aeropuerto.'; // v0.99.162
+  if (enZonaExtra(x, y)) return 'Ahí está la pista del aeropuerto o un módulo del cuartel.'; // v0.99.162/164
   return null;
 }
 /** v0.68: dónde se puede levantar un tramo de muro o una puerta (las puertas sí van sobre un camino). */
@@ -4985,18 +4988,11 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ign
   if (tipo === 'mina_yac') { const q = vetaPara(x, y); if (typeof q === 'string') return q; }
   if (solapan(r, rectCastillo(c))) return 'Ocupado por el castillo.';
   if (estado.eco.edificios.some((b) => b.id !== ignorar && solapan(r, rectEd(b)))) return 'Ya hay un edificio ahí.';
-  // v0.99.162: la PISTA del aeropuerto (14×2): libre, en tierra, sin caminos ni edificios; y nada encima de una pista ya hecha
-  if (estado.eco.edificios.some((b) => b.id !== ignorar && b.tipo === 'aeropuerto' && solapan(r, AERO.pistaDe(b)))) return 'Ahí está la pista del aeropuerto.';
-  if (tipo === 'aeropuerto') {
-    const pr = AERO.pistaDe({ x, y, rot });
-    if (solapan(pr, rectCastillo(c))) return 'No cabe la pista: pisaría el castillo (gira el aeropuerto con R).';
-    for (let j = 0; j < pr.h; j++) for (let i = 0; i < pr.w; i++) {
-      const tx = pr.x + i, ty = pr.y + j, t = M.tipoEn(tx, ty);
-      if (M.VELOCIDAD[t] <= 0 || PROHIBIDO.has(t)) return 'No cabe la pista (14 casillas de tierra llana): gira el aeropuerto con R o busca más sitio.';
-      if (hayCamino(tx, ty) || MU.muroEn(estado.eco, tx, ty)) return 'La pista pisaría un camino o un muro (quítalo o gira el aeropuerto con R).';
-      if (estado.eco.edificios.some((b) => b.id !== ignorar && HU.contiene(b, tx, ty))) return 'La pista pisaría otro edificio (gira el aeropuerto con R o busca más sitio).';
-    }
-  }
+  // v0.99.162/164: nada encima de la pista del aeropuerto ni de los módulos del cuartel; y lo que trae el propio edificio tiene que caber
+  if (estado.eco.edificios.some((b) => b.id !== ignorar && zonasExtra(b).some((z) => solapan(r, z)))) return 'Ahí está la pista o un módulo de otro edificio.';
+  { const propio = estado.eco.edificios.find((b) => b.id === ignorar);
+    const zonas = [...(tipo === 'aeropuerto' ? [AERO.pistaDe({ x, y, rot })] : []), ...(propio ? rectsModulos(propio, x, y, rot) : [])];
+    for (const z of zonas) { const no = motivoZona(z, ignorar, tipo === 'aeropuerto' && z.w * z.h === AERO.PISTA_LARGO * AERO.PISTA_ANCHO ? 'La pista (14 casillas)' : 'Un módulo'); if (no) return `${no} Gira el edificio con R o busca más sitio.`; } }
   // v0.99.66: la granja y la ganadera traen su parcela (6×4): ni encima de otra parcela, ni de caminos, ni de agua
   { const pn = PA.parcelaDe({ tipo, x, y });
     const o = estado.eco.edificios.find((b) => solapan(pn, PA.parcelaDe(b)) && (PA.tieneParcela(tipo) || PA.tieneParcela(b.tipo)));
@@ -5379,6 +5375,28 @@ let festT = 0, ruidoT = 0, ruidoRes = { frac: 0, animo: 0 };
 const NOMBRES_LADO = ['de frente', 'mirando a la derecha', 'de espaldas', 'mirando a la izquierda'];
 function girarNuevo() { rotNuevo = (rotNuevo + 1) % 4; A.sonar('menu-abrir', 0.3, 500); avisar(`↻ Edificio ${NOMBRES_LADO[rotNuevo]} (R para girar)`, 'bien'); }
 $('ce-rot').onclick = girarNuevo;
+/** v0.99.164: huecos (2×2) de los módulos de un edificio puesto en (x, y, rot). */
+function rectsModulos(b: Pick<Edificio, 'tipo' | 'modulos'>, x: number, y: number, rot: number): MOD.Rect[] {
+  const [w, h] = HU.tam({ tipo: b.tipo }, rot), out: MOD.Rect[] = [];
+  for (const m of b.modulos ?? []) { if (m.slot < 0) continue; const r = MOD.slotRect({ x, y }, w, h, m.slot); if (r) out.push(r); }
+  return out;
+}
+/** v0.99.162/164: terreno extra que ocupa un edificio aparte de su huella: la pista del aeropuerto y los módulos del cuartel. */
+const zonasExtra = (b: Edificio): MOD.Rect[] => [...(b.tipo === 'aeropuerto' ? [AERO.pistaDe(b)] : []), ...rectsModulos(b, b.x, b.y, b.rot ?? 0)];
+const enZonaExtra = (x: number, y: number, ignorar = -999) => estado.eco.edificios.find((b) => b.id !== ignorar && zonasExtra(b).some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h));
+/** ¿Está libre este rectángulo para algo pegado a un edificio (pista, módulo)? null = sí. */
+function motivoZona(r: MOD.Rect, ignorar: number, que: string): string | null {
+  const c = estado.ciudad;
+  if (c && solapan(r, rectCastillo(c))) return `${que} pisaría el castillo.`;
+  for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) {
+    const tx = r.x + i, ty = r.y + j, t = M.tipoEn(tx, ty);
+    if (M.VELOCIDAD[t] <= 0 || PROHIBIDO.has(t)) return `${que} necesita tierra llana.`;
+    if (hayCamino(tx, ty) || MU.muroEn(estado.eco, tx, ty)) return `${que} pisaría un camino o un muro.`;
+    if (estado.eco.edificios.some((b) => b.id !== ignorar && HU.contiene(b, tx, ty))) return `${que} pisaría otro edificio.`;
+    if (enZonaExtra(tx, ty, ignorar)) return `${que} pisaría la pista o los módulos de otro edificio.`;
+  }
+  return null;
+}
 /** v0.99.163: empieza a mover un edificio ya hecho (se coloca como uno nuevo; Esc cancela). */
 function empezarMover(b: Edificio) {
   if (!RU.puedeMoverse(b.tipo)) return avisar('Este edificio está atado a su sitio: no se puede mover.', 'mal');
@@ -5448,7 +5466,7 @@ function clicEnMundo(p: { x: number; y: number }) {
     return;
   }
   const tx = Math.floor(p.x), ty = Math.floor(p.y);
-  const b = estado.eco.edificios.find((e) => HU.contiene(e, tx, ty));
+  const b = estado.eco.edificios.find((e) => HU.contiene(e, tx, ty)) ?? enZonaExtra(tx, ty); // v0.99.164: tocar un módulo o la pista elige su edificio
   if (b) return seleccionar(b.id);
   const c = estado.ciudad;
   if (c) { const r = rectCastillo(c); if (tx >= r.x && tx < r.x + r.w && ty >= r.y - 1 && ty < r.y + r.h) return seleccionar('castillo'); }
@@ -5803,10 +5821,11 @@ $('panel-ed').addEventListener('click', (e) => {
       break;
     }
     case 'mover': if (b) empezarMover(b); break; // v0.99.163
+    case 'modulo': if (b && b.tipo === 'cuartel' && b.obra <= 0) anadirModulo(b, el.dataset.m as MOD.IdModulo); break; // v0.99.164
     case 'rotar':
       if (b) {
         const nr = ((b.rot ?? 0) + 1) % 4, a0 = HU.tam(b), a1 = HU.tam(b, nr);
-        if (a0[0] !== a1[0] || a0[1] !== a1[1]) { // v0.99.108: al girar cambia la huella (4×3 → 3×4): tiene que caber
+        if (a0[0] !== a1[0] || a0[1] !== a1[1] || b.modulos?.length || b.tipo === 'aeropuerto') { // v0.99.108: al girar cambia la huella (4×3 → 3×4): tiene que caber (v0.99.164: y sus módulos/pista)
           const no = motivoNoColocar(b.tipo, b.x, b.y, nr, b.id);
           if (no && no !== 'No tienes recursos suficientes.') { avisar(`No se puede girar: ${no}`, 'mal'); break; }
         }
@@ -5827,6 +5846,7 @@ $('panel-ed').addEventListener('click', (e) => {
       if ((C.DEFU[t].era ?? 1) > E.eraDe(eco)) break;
       if (ASC.esPolar(t) && !estado.z4.vuelo) { avisar('Es una tropa polar: antes tienen que rendírsete los cuatro reinos del hielo (Z4).', 'mal'); break; } // v0.99.150
       if (C.DEFU[t].tec && !TC.tiene(eco, C.DEFU[t].tec!)) { avisar(`Antes hay que investigar «${TC.TEC[C.DEFU[t].tec!].nombre}» en la Biblioteca.`, 'mal'); break; }
+      { const m = MOD.moduloDe(t); if (m && (C.DEFU[t].en ?? 'cuartel') === 'cuartel' && !MOD.modulosHechos(eco.edificios).has(m)) { avisar(`${C.DEFU[t].nombre}: antes añade a tu cuartel el módulo «${MOD.MODULOS[m].nombre}».`, 'mal'); break; } } // v0.99.164
       if (C.NECESITA_CRIADERO.has(t) && !eco.edificios.some((x) => x.tipo === 'criadero' && x.obra <= 0)) { avisar(`${C.DEFU[t].nombre}: necesitas un Criadero de reptiles.`, 'mal'); break; }
       if (ARD.esBarco(t)) { const no = motivoBarco(t); if (no) { avisar(no, 'mal'); break; } }
       if (VZ.esVehZ4(t)) { const no = VZ.motivoZ4(t, estado.hielo.capitales.length); if (no) { avisar(no, 'mal'); break; } if (!IG.tienePara(eco, VZ.MAT_Z4[t])) { avisar(`${C.DEFU[t].nombre}: hace falta ${IG.textoMat(VZ.MAT_Z4[t])} (de tus colonias del norte).`, 'mal'); break; } } // v0.99.153
@@ -6267,6 +6287,22 @@ function dibujarConfort(b: Edificio, x: number, oy: number, k: number) {
   else { R2(25, -8 - bote, 1, 4, os); R2(26, -8 - bote, 2, 1, os); R2(24, -5 - bote, 2, 2, cl); } // nota musical
 }
 const rebotesEd = new Map<number, number>(), obraFx = new Map<number, number>();
+/** v0.99.164: sprites de los módulos del cuartel (por módulo, era y lado). */
+const spriteModulo = new Map<string, HTMLCanvasElement>();
+function spriteDeModulo(id: MOD.IdModulo, era: number, lado: number) {
+  const clave = `${id}/${era}/${lado}`; let c = spriteModulo.get(clave);
+  if (!c) { const l = lienzo(ED_W, ED_H); FACHADAS_MODULO[id](l.ctx, { ...matEra(era), lado }); c = lado ? componerLado(l.c, lado, null).c : l.c; spriteModulo.set(clave, c); }
+  return c;
+}
+/** v0.99.164: un módulo pegado al cuartel (bloque 2×2). */
+function dibujarModulo(b: Edificio, m: MOD.ModuloHecho, r: MOD.Rect, era: number) {
+  const s = cam.s, [x, y] = aPantalla(cam, r.x, r.y);
+  if (x > cam.W || y > cam.H + s * 2 || x + 2 * s < 0 || y + 3 * s < 0) return;
+  if (s < 5) { ctx.fillStyle = COLOR_ED.cuartel; ctx.fillRect(Math.round(x), Math.round(y), 2 * s, 2 * s); return; }
+  const k = s / TS, spr = spriteDeModulo(m.id, Math.min(5, Math.max(1, era)), b.rot ?? 0), top = y + 2 * s - ED_H * k;
+  ctx.drawImage(spr, Math.round(x), Math.round(top), Math.round(ED_W * k), Math.round(ED_H * k));
+  if (seleccion === b.id) marco(r.x, r.y, 2, 2, '#fff3c4');
+}
 function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
   const s = cam.s, [tw, th] = HU.tam(b); // v0.99.108: huella w×h (el dibujo se escala a lo ancho)
   const [x, y] = aPantalla(cam, b.x, b.y);
@@ -6472,6 +6508,7 @@ function dibujar() {
   objs.push({ y: 1e9, f: dibujarPistas });
   objs.push({ y: 1e9, f: dibujarEventosMapa });
   for (const q of estado.emerg.esc) objs.push({ y: q.y + q.h, f: () => dibujarEscombro(q) });
+  { const eraM = E.eraDe(estado.eco); for (const b of estado.eco.edificios) if (b.modulos?.length && !(b.obra > 0 && b.nivel === 1)) { const [w, h] = HU.tam(b); for (const m of b.modulos) { if (m.slot < 0) continue; const r = MOD.slotRect(b, w, h, m.slot); if (r) objs.push({ y: r.y + 2, f: () => dibujarModulo(b, m, r, eraM) }); } } } // v0.99.164
   for (const b of estado.eco.edificios) objs.push({ y: b.y + HU.tam(b)[1], f: () => { dibujarEdificio(b); if (b.patio) dibujarPatio(b); if (b.anexo) dibujarAnexo(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
   if (cam.s >= 4 && estado.ciudad) for (const o of estado.eco.obreros ?? []) objs.push({ y: o.y, f: () => dibujarObrero(o) });
   if (cam.s >= 2) { const aire = TC.tiene(estado.eco, 'dirigibles'); for (const v of estado.transporte.envios) objs.push({ y: TR.posicion(v).y + (aire && !v.medio ? 4 : 0), f: () => dibujarEnvio(v) }); } // v0.79: el dirigible va por encima
@@ -7432,6 +7469,7 @@ const crujeT = new WeakMap<Unidad, number>();
 let avisoCrujeT = 0;
 function tickNorte(dt: number) {
   const z = estado.z4, ahora = Date.now(), m = estado.mil;
+  if (!estado.eco.modV) regalarModulos(); // v0.99.164: partidas viejas
   // los puestos avanzados son temporales: la hoguera se apaga y el puesto desaparece
   if (z.puestos?.length) {
     const { siguen, apagados } = FP.caducarPuestos(z.puestos, ahora);
@@ -8780,14 +8818,66 @@ function panelAeropuerto() {
     <div class="dato">Cruceros de carga: <b>${c.cargas}</b>${c.cargas > 1 ? ` (×${AERO.multConvoy(c.cargas).toFixed(2)} de carga)` : ''} · artillados de escolta: <b>${c.artillados}</b> de ${nec} ${c.cargas ? (AERO.escoltado(c.cargas, c.artillados) ? '✔ escoltado' : `⚠ sin escolta suficiente: los dragones de escarcha se llevan el ${Math.round(AERO.PERDIDA_SIN_ESCOLTA * 100)} %`) : ''}</div>
     <div class="dato"><small>El convoy trae a la capital lo que sacan tus colonias del norte (como el carguero rompehielos, pero más a menudo). Un crucero artillado por cada dos de carga lo protege entero.</small></div>`;
 }
+/** v0.99.164: los módulos del cuartel: los que tienes y los que puedes añadir (hacen crecer el complejo). */
+function panelModulos(hechos: Set<MOD.IdModulo>, era: number) {
+  const fila = MOD.ORDEN_MODULOS.filter((id) => MOD.MODULOS[id].era <= era + 1).map((id) => {
+    const d = MOD.MODULOS[id], si = hechos.has(id), pronto = d.era > era;
+    return si ? `<span class="chip" title="${d.desc}">✔ ${d.icono} ${d.nombre}</span>`
+      : `<button data-acc="modulo" data-m="${id}" data-test="modulo-${id}" title="${d.desc}" ${!pronto && E.puedePagar(estado.eco, d.coste) ? '' : 'disabled'}>${d.icono} ${d.nombre}<small> · ${pronto ? `llega en la ${E.ERAS[d.era - 1].nombre}` : costeHtml(d.coste)}</small></button>`;
+  }).join(' ');
+  return `<div class="dato">🏰 <b>Módulos del cuartel</b> <small>(cada clase de tropa necesita el suyo; se pegan al cuartel y el complejo crece: deja sitio de 2×2 a los lados o detrás)</small></div><div class="acciones modulos">${fila}</div>`;
+}
+/** v0.99.164: partidas de antes del cuartel modular: se regalan los módulos de las tropas que ya tienes (para no quitarte nada). */
+function regalarModulos() {
+  const eco = estado.eco, cu = eco.edificios.find((b) => b.tipo === 'cuartel');
+  const tipos = [...estado.mil.unidades.filter((u) => u.bando === 'rey').map((u) => u.tipo), ...estado.mil.cola.map((q) => q.tipo), ...(estado.mil.flota ?? []).map((u) => u.tipo)];
+  const regalo = MOD.modulosRegalo(tipos);
+  if (regalo.length && !cu) return; // aún no hay cuartel: se mira otra vez más tarde
+  eco.modV = 1;
+  if (!cu || !regalo.length) return;
+  const [w, h] = HU.tam(cu);
+  for (const id of regalo) {
+    if ((cu.modulos ?? []).some((m) => m.id === id)) continue;
+    const usados = new Set((cu.modulos ?? []).map((m) => m.slot));
+    let slot = -1;
+    for (let i = 0; i < MOD.N_SLOTS && slot < 0; i++) if (!usados.has(i) && !motivoZona(MOD.slotRect(cu, w, h, i)!, cu.id, 'm')) slot = i;
+    (cu.modulos ??= []).push({ id, slot });
+  }
+  avisar(`🏰 Tu cuartel ahora es MODULAR: cada clase de tropa necesita su módulo. Te regalamos los de las tropas que ya tenías: ${regalo.map((id) => MOD.MODULOS[id].icono + ' ' + MOD.MODULOS[id].nombre).join(', ')}.`, 'bien');
+}
+/** v0.99.164: añade un módulo al cuartel en el primer hueco libre. */
+function anadirModulo(b: Edificio, id: MOD.IdModulo) {
+  const d = MOD.MODULOS[id];
+  if (MOD.modulosHechos(estado.eco.edificios).has(id)) return;
+  if (d.era > E.eraDe(estado.eco)) return avisar(`${d.nombre}: llega en la ${E.ERAS[d.era - 1].nombre}.`, 'mal');
+  const [w, h] = HU.tam(b), usados = new Set((b.modulos ?? []).map((m) => m.slot));
+  let slot = -1, ultimo = '';
+  for (let i = 0; i < MOD.N_SLOTS && slot < 0; i++) {
+    if (usados.has(i)) continue;
+    const r = MOD.slotRect(b, w, h, i)!;
+    const no = motivoZona(r, b.id, 'El módulo') ?? (!dentroTerritorio(r.x + 1, r.y + 1, b.tipo) ? 'El módulo quedaría fuera de tu territorio.' : null)
+      ?? (HU.puertaRect(b) && solapan(r, HU.puertaRect(b)) ? 'Taparía la puerta.' : null)
+      ?? (estado.eco.edificios.some((o) => o.id !== b.id && !CA.PISABLES.has(o.tipo) && solapan(r, HU.puertaRect(o))) ? 'Taparía la puerta de otro edificio.' : null);
+    if (no) ultimo = no; else slot = i;
+  }
+  if (slot < 0) return avisar(`No cabe el módulo junto a este cuartel (${ultimo}). Deja libre un hueco de 2×2 a un lado o detrás, o mueve el cuartel (↔ Mover).`, 'mal');
+  if (!E.pagar(estado.eco, d.coste)) return avisar('No tienes recursos suficientes.', 'mal');
+  (b.modulos ??= []).push({ id, slot });
+  A.sonar('terminado', 0.6, 300); if (JG.ajustes.destellos) rebotesEd.set(b.id, performance.now());
+  { const r = MOD.slotRect(b, w, h, slot)!; JG.polvo(r.x + 1, r.y + 1.5, 14); }
+  avisar(`${d.icono} ${d.nombre} añadido al cuartel: ya puedes entrenar sus tropas.`, 'bien');
+  firmaPanel = ''; guardar();
+}
 function panelCuartel(edificio: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'puerto' | 'astillero' | 'aeropuerto' = 'cuartel') {
   const m = estado.mil, era = E.eraDe(estado.eco);
   const cola = m.cola.length ? `<div class="dato">En cola: <b>${m.cola.map((q) => C.DEFU[q.tipo].nombre).join(', ')}</b></div><div class="progreso"><div style="width:${Math.round((1 - m.cola[0].t / (C.DEFU[m.cola[0].tipo].entreno ?? 8)) * 100)}%"></div></div>` : '';
   const lista = C.ENTRENABLES.filter((t) => (C.DEFU[t].en ?? 'cuartel') === edificio && (C.DEFU[t].era ?? 1) <= era + 1 && (!ASC.esPolar(t) || estado.z4.vuelo) && (!VZ.esZ4(t) || !VZ.motivoZ4(t, estado.hielo.capitales.length))); // v0.99.150: las polares, con el vuelo polar; v0.99.153: las de la Z4, con su premio
-  return `<div class="tropas">${lista.map((t) => {
-    const d = C.DEFU[t], sinCriadero = C.NECESITA_CRIADERO.has(t) && !estado.eco.edificios.some((b) => b.tipo === 'criadero' && b.obra <= 0), sinTec = !!d.tec && !TC.tiene(estado.eco, d.tec), noBarco = ARD.esBarco(t) && (d.era ?? 1) <= era ? motivoBarco(t) : null, bloq = (d.era ?? 1) > era || sinCriadero || sinTec || !!noBarco;
+  const hechos = MOD.modulosHechos(estado.eco.edificios); // v0.99.164
+  return `${edificio === 'cuartel' ? panelModulos(hechos, era) : ''}<div class="tropas">${lista.map((t) => {
+    const mod = edificio === 'cuartel' ? MOD.moduloDe(t) : null, sinModulo = !!mod && !hechos.has(mod);
+    const d = C.DEFU[t], sinCriadero = C.NECESITA_CRIADERO.has(t) && !estado.eco.edificios.some((b) => b.tipo === 'criadero' && b.obra <= 0), sinTec = !!d.tec && !TC.tiene(estado.eco, d.tec), noBarco = ARD.esBarco(t) && (d.era ?? 1) <= era ? motivoBarco(t) : null, bloq = (d.era ?? 1) > era || sinCriadero || sinTec || !!noBarco || sinModulo;
     return `<button class="tropa ${bloq ? 'bloq' : ''}" data-acc="entrenar" data-u="${t}" data-test="entrenar-${t}" title="${d.desc}" ${!bloq && E.puedePagar(estado.eco, d.coste!) ? '' : 'disabled'}>
-      <img src="${spriteU[t][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>${t in AX.TROPAS_NUEVAS ? `${AX.ESPECIALIDADES[AX.especialidadDe(t)].icono} ${AX.ESPECIALIDADES[AX.especialidadDe(t)].nombre} · ` : ''}Vida ${d.vida} · Ataque ${d.ataque}${d.distancia ? ' · a distancia' : ''}${d.vuela && !ARD.esBarco(t) ? ' · vuela' : ARD.esBarco(t) ? ` · ${ARD.BARCOS[t].clase} · tier ${ARD.BARCOS[t].tier}` : ''}${d.pvp ? ` · asalto ×${d.pvp}` : ''}</small><small>${noBarco ? `🔒 ${noBarco}` : sinCriadero ? '🔒 Necesitas un criadero' : sinTec && (d.era ?? 1) <= era ? `🔒 Investiga «${TC.TEC[d.tec!].nombre}»` : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!) + (VZ.esZ4(t) ? ` · <span style="color:${IG.tienePara(estado.eco, VZ.MAT_Z4[t]) ? '#9fdc7a' : '#ff9a80'}">${IG.textoMat(VZ.MAT_Z4[t])}</span>` : '')}</small></span></button>`;
+      <img src="${spriteU[t][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>${t in AX.TROPAS_NUEVAS ? `${AX.ESPECIALIDADES[AX.especialidadDe(t)].icono} ${AX.ESPECIALIDADES[AX.especialidadDe(t)].nombre} · ` : ''}Vida ${d.vida} · Ataque ${d.ataque}${d.distancia ? ' · a distancia' : ''}${d.vuela && !ARD.esBarco(t) ? ' · vuela' : ARD.esBarco(t) ? ` · ${ARD.BARCOS[t].clase} · tier ${ARD.BARCOS[t].tier}` : ''}${d.pvp ? ` · asalto ×${d.pvp}` : ''}</small><small>${sinModulo && (d.era ?? 1) <= era ? `🔒 Añade el módulo ${MOD.MODULOS[mod!].icono} ${MOD.MODULOS[mod!].nombre}` : noBarco ? `🔒 ${noBarco}` : sinCriadero ? '🔒 Necesitas un criadero' : sinTec && (d.era ?? 1) <= era ? `🔒 Investiga «${TC.TEC[d.tec!].nombre}»` : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!) + (VZ.esZ4(t) ? ` · <span style="color:${IG.tienePara(estado.eco, VZ.MAT_Z4[t]) ? '#9fdc7a' : '#ff9a80'}">${IG.textoMat(VZ.MAT_Z4[t])}</span>` : '')}</small></span></button>`;
   }).join('')}</div>${cola}`;
 }
 
