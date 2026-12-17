@@ -6559,6 +6559,7 @@ function dibujar() {
   for (const g of jefesVisibles()) objs.push({ y: g.y + 1, f: () => dibujarGuarida(g) });
   for (const l of lugaresPNVisibles()) objs.push({ y: l.y + 1, f: () => dibujarLugarPN(l) }); // v0.99.169
   for (const n of nidosDragonVisibles()) objs.push({ y: n.y + 1, f: () => dibujarNidoDragon(n) }); // v0.99.173
+  { const pj = posJaula(); if (pj && estado.caldera.dragones.length) objs.push({ y: pj.y + 0.5, f: dibujarJaula }); if (estado.caldera.llevando != null) objs.push({ y: estado.rey.y + 0.6, f: dibujarDragonEnMano }); } // v0.99.174
   if (estelaHielo.size) objs.push({ y: -1e9, f: dibujarEstelaHielo }); // v0.99.149: el canal del rompehielos, bajo todo lo demás
   if (sendas.size) objs.push({ y: -1e9 + 1, f: dibujarSendas }); // v0.99.152: sendas de las trompapalas
   for (const c of estado.hielo.colonias) if (Math.abs(c.x - cam.x) < cam.W / cam.s && Math.abs(c.y - cam.y) < cam.H / cam.s) { objs.push({ y: c.y + 0.5, f: () => dibujarColoniaHielo(c) }); objs.push({ y: c.y + 1.5, f: () => dibujarCalderaMapa(c) }); }
@@ -8955,59 +8956,101 @@ function capturaDragon(clave: string) {
   const r = DC.capturar(estado.caldera, clave, Date.now(), Math.random);
   if (typeof r === 'string') { avisar(`🐉 ${r}`, 'mal'); return; }
   A.sonar('victoria', 0.8); JG.confeti(estado.rey.x, estado.rey.y - 2, 80); JG.flotar(estado.rey.x, estado.rey.y - 3, '¡DRAGÓN CAPTURADO!', '#ffd060', true);
-  avisar(`🐉 ¡Has capturado a ${r.nombre}, ${DC.ESPECIES[r.esp].nombre.toLowerCase()} (${'★'.repeat(DC.estrellas(r))}, ${DC.NOMBRE_TINTE[r.tinte]} al ${r.cob} %)! Está en la jaula: mételo en la Gran Caldera de una colonia del norte.`, 'bien');
+  avisar(`🐉 ¡Has capturado a ${r.nombre}, ${DC.ESPECIES[r.esp].nombre.toLowerCase()} (${'★'.repeat(DC.estrellas(r))}, ${DC.NOMBRE_TINTE[r.tinte]} al ${r.cob} %)! ${estado.caldera.llevando === r.id ? 'Te lo llevas a cuestas: llévalo hasta una colonia del norte y mételo en su Gran Caldera.' : 'Ya llevas otro, así que este va a la jaula del castillo.'}`, 'bien');
   firmaPanel = ''; guardar();
 }
 let colCaldera: RH.ColoniaHielo | null = null;
-function abrirCaldera(col: RH.ColoniaHielo) { colCaldera = col; pintarCaldera(); $('dlg-caldera').hidden = false; A.sonar('menu-abrir'); }
-function cerrarCaldera() { $('dlg-caldera').hidden = true; colCaldera = null; }
+function abrirCaldera(col: RH.ColoniaHielo) { colCaldera = col; modoJaula = false; pintarCaldera(); $('dlg-caldera').hidden = false; A.sonar('menu-abrir'); }
+function cerrarCaldera() { $('dlg-caldera').hidden = true; colCaldera = null; modoJaula = false; }
 $('b-cerrar-caldera').onclick = () => cerrarCaldera();
 function fichaDragon(d: DC.DragonC, botones: string) {
   return `<div class="dato" style="overflow:hidden"><img src="${RDC.cabezaDragon(d, 56).toDataURL()}" alt="" width="56" height="56" style="image-rendering:pixelated;float:left;margin-right:8px;border-radius:6px;background:#2a2030"><b>${esc(d.nombre)}</b> · ${DC.ESPECIES[d.esp].nombre} <span style="color:#ffd060">${'★'.repeat(DC.estrellas(d))}${'☆'.repeat(5 - DC.estrellas(d))}</span><br><small>${DC.NOMBRE_TINTE[d.tinte]}${d.tinte === 'liso' ? '' : ` al ${d.cob} %`} · calor ${String(Math.round(DC.calor(d) * 100) / 100).replace('.', ',')} (+${Math.round((DC.multColonia(DC.calor(d)) - 1) * 100)} % a la colonia) · come ${DC.comida(d)} de comida/min</small><br>${botones}</div>`;
 }
+// v0.99.174: la JAULA DE DRAGONES está junto al castillo. El dragón hay que llevarlo físicamente: el Rey lo coge aquí
+// (o se lo queda al capturarlo), viaja con él a cuestas hasta la colonia y lo mete en su caldera.
+let modoJaula = false;
+const posJaula = () => { const c = estado.ciudad; return c ? { x: c.x + 8, y: c.y + 2 } : null; };
+function jaulaCercaRey() {
+  const p = posJaula(); if (!p || !estado.caldera.dragones.length || enCueva || estado.mil.rey.muerto > 0) return false;
+  return Math.hypot(estado.rey.x - p.x, estado.rey.y - p.y) <= 3;
+}
+function abrirJaula() { colCaldera = null; modoJaula = true; pintarCaldera(); $('dlg-caldera').hidden = false; A.sonar('menu-abrir'); }
+const dondeEsta = (id: number) => { const r = (Object.entries(estado.caldera.calderas) as [RH.IdHielo, DC.Caldera][]).find(([, c]) => c?.dragon === id)?.[0]; return r ? `en la caldera de la colonia del ${RH.DEF_HIELO[r].nombre}` : estado.caldera.llevando === id ? 'lo llevas tú encima' : 'en la jaula del castillo'; };
+function pintarJaula() {
+  const e = estado.caldera, lleva = DC.dragonDe(e, e.llevando);
+  $('caldera-titulo').textContent = '🐉 Jaula de dragones del castillo';
+  let h = `<div class="dato"><small>Aquí esperan los dragones capturados. Para calentar una colonia del norte, el Rey tiene que <b>llevar el dragón él mismo</b>: cógelo, viaja hasta la colonia y pulsa E junto a su Gran Caldera. Solo puede llevar uno a la vez, y mientras lo lleva no calienta nada.</small></div>`;
+  if (lleva) h += `<h3 class="tec-titulo">🐉 Lo llevas tú</h3>` + fichaDragon(lleva, `<button class="mini" data-cal="dejar">Dejarlo en la jaula</button>`);
+  h += `<h3 class="tec-titulo">🔒 Tus dragones (${e.dragones.length}/${DC.JAULA})</h3>`;
+  h += e.dragones.filter((d) => d.id !== e.llevando).map((d) => DC.enCaldera(e, d.id)
+    ? fichaDragon(d, `<small>🔥 Está ${dondeEsta(d.id)}.</small>`)
+    : fichaDragon(d, `<button class="mini ${lleva ? '' : 'primario'}" data-cal="coger" data-d="${d.id}" ${lleva ? 'disabled' : ''}>🐉 Llevármelo</button> <button class="mini" data-cal="liberar" data-d="${d.id}">Liberar</button>`)).join('') || '<div class="dato"><small>No hay más dragones.</small></div>';
+  $('caldera-cuerpo').innerHTML = h;
+}
 function pintarCaldera() {
+  if (modoJaula) return pintarJaula();
   const col = colCaldera; if (!col) return;
-  const e = estado.caldera, reino = col.reino, cal = e.calderas[reino], ahora = Date.now(), nomCol = `Colonia del ${RH.DEF_HIELO[reino].nombre}`;
+  $('caldera-titulo').textContent = '🐉 Gran Caldera del Dragón';
+  const e = estado.caldera, reino = col.reino, cal = e.calderas[reino], ahora = Date.now(), nomCol = `Colonia del ${RH.DEF_HIELO[reino].nombre}`, lleva = DC.dragonDe(e, e.llevando);
   const pob = DC.pobDe(e, reino), frioTxt = DC.calorCaldera(e, reino, ahora) > 0 ? `🔥 Hay calor: ${pob.n < DC.POB_MAX ? 'llegan colonos nuevos poco a poco.' : 'la colonia está llena.'}` : `<b style="color:#7ac8ff">🥶 ¡Pasan frío! Sin el calor de la caldera muere un colono cada ${DC.MUERE_S / 60} min.</b>`;
   let h = `<div class="dato">👥 Colonos: <b>${pob.n}/${DC.POB_MAX}</b> (la colonia saca un ${Math.round(DC.multPob(e, reino) * 100)} %) · ${frioTxt}</div>`;
   if (!cal) {
     const no = DC.motivoConstruir(e, reino, true, (r) => estado.eco.rec[r] ?? 0);
     h += `<div class="harem-sala" style="background-image:url(${RDC.laminaCaldera(null, 'dormido').toDataURL()});aspect-ratio:320/150;width:100%"></div>`;
-    h += `<div class="dato"><b>${nomCol}</b>: aún no tiene caldera. La Gran Caldera es una torre de piedra azul con un foso de brasas donde duerme un dragón: su calor hace que la colonia saque más. Solo se puede levantar en las colonias de la nieve.<br>Cuesta ${textoCoste(DC.COSTE_CALDERA)}.<br><button class="primario" data-cal="construir" ${no ? 'disabled' : ''}>🏗 Levantar la Gran Caldera</button>${no ? ` <small>${esc(no)}</small>` : ''}</div>`;
+    h += `<div class="dato"><b>${nomCol}</b>: aún no tiene caldera. La Gran Caldera es una torre de piedra azul con un foso de brasas donde duerme un dragón: su calor mantiene vivos a los colonos y hace que la colonia saque más. Solo se puede levantar en las colonias de la nieve, y cada colonia necesita la suya y su propio dragón.<br>Cuesta ${textoCoste(DC.COSTE_CALDERA)}.<br><button class="primario" data-cal="construir" ${no ? 'disabled' : ''}>🏗 Levantar la Gran Caldera</button>${no ? ` <small>${esc(no)}</small>` : ''}</div>`;
   } else {
     const d = DC.dragonDe(e, cal.dragon), hu = DC.humor(cal, ahora), calor = DC.calorCaldera(e, reino, ahora);
     h += `<div class="harem-sala" style="background-image:url(${RDC.laminaCaldera(d, hu === 'enfadado' ? 'enfadado' : 'dormido').toDataURL()});aspect-ratio:320/150;width:100%"></div>`;
     if (d) {
       const estadoTxt = hu === 'enfadado' ? `😡 <b style="color:#ff6a4a">¡ENFADADO!</b> No calienta durante ${Math.ceil((cal.enfadoFin - ahora) / 60000)} min.` : cal.sobreFin > ahora ? `🔥 <b>Sobrecargada</b>: el doble de calor ${Math.ceil((cal.sobreFin - ahora) / 1000)} s más (al acabar puede despertarse enfadado: ${Math.round(DC.riesgoEnfado(d) * 100)} %).` : `😴 Duerme tranquilo sobre las brasas.${cal.hambre > 0 ? ' <b style="color:#ffb040">Tiene hambre: falta comida en el granero.</b>' : ''}`;
       h += `<div class="dato">${nomCol} · calor ahora ${String(Math.round(calor * 100) / 100).replace('.', ',')} → la colonia saca <b>+${Math.round((DC.multColonia(calor) - 1) * 100)} %</b>.<br>${estadoTxt}</div>`;
-      h += fichaDragon(d, `<button class="mini ${hu === 'dormido' ? 'primario' : ''}" data-cal="sobre" ${hu !== 'dormido' ? 'disabled' : ''}>🔥 Sobrecargar (${DC.SOBRECARGA_S / 60} min ×2)</button> <button class="mini" data-cal="sacar">Sacarlo a la jaula</button>`);
-    } else h += `<div class="dato">${nomCol}: la caldera está <b>vacía y fría</b>. Mete un dragón de tu jaula.</div>`;
+      h += fichaDragon(d, `<button class="mini ${hu === 'dormido' ? 'primario' : ''}" data-cal="sobre" ${hu !== 'dormido' ? 'disabled' : ''}>🔥 Sobrecargar (${DC.SOBRECARGA_S / 60} min ×2)</button> <button class="mini" data-cal="sacar" ${lleva ? 'disabled' : ''}>Sacarlo (te lo llevas)</button>`);
+    } else h += `<div class="dato">${nomCol}: la caldera está <b>vacía y fría</b>. Trae un dragón: cógelo en la jaula del castillo (o captúralo en un nido) y vuelve aquí con él.</div>`;
   }
-  // la jaula
-  const libres = e.dragones.filter((x) => !DC.enCaldera(e, x.id));
-  h += `<h3 class="tec-titulo">🔒 Jaula de dragones (${e.dragones.length}/${DC.JAULA})</h3>`;
-  h += libres.length ? libres.map((x) => fichaDragon(x, `${cal ? `<button class="mini primario" data-cal="meter" data-d="${x.id}">Meter en esta caldera</button> ` : ''}<button class="mini" data-cal="liberar" data-d="${x.id}">Liberar</button>`)).join('') : '<div class="dato"><small>No tienes dragones libres.</small></div>';
-  // dónde cazarlos
+  if (lleva) h += `<h3 class="tec-titulo">🐉 Lo llevas tú</h3>` + fichaDragon(lleva, cal && cal.dragon == null ? `<button class="mini primario" data-cal="meter" data-d="${lleva.id}">Meterlo en esta caldera</button>` : `<small>${cal ? 'La caldera ya tiene dragón: saca el que hay para cambiarlo.' : 'Levanta antes la caldera.'}</small>`);
+  const resto = e.dragones.filter((x) => x.id !== e.llevando && x.id !== cal?.dragon);
+  if (resto.length) h += `<div class="dato"><small>Tus otros dragones: ${resto.map((x) => `${esc(x.nombre)} (${'★'.repeat(DC.estrellas(x))}, ${dondeEsta(x.id)})`).join(' · ')}.</small></div>`;
   const ns = nidos();
-  h += `<h3 class="tec-titulo">🧭 Nidos</h3><div class="dato"><small>Vence al dragón de un nido y queda rendido: va a tu jaula. El de ascuas vive en las Tierras Reinadas (Z3); el albo, blanco y más grande, en el continente helado (Z4), pero sus nidos solo aparecen cuando ya tienes una caldera con dragón. Un nido vacío tarda ${DC.NIDO_REAPARECE_S / 60} min en volver a tener dragón.</small>${ns.map((n) => `<br>🐉 ${DC.ESPECIES[DC.ESP_NIDO[n.z]].nombre}: 🧭 ${rumboA(n.x, n.y)}`).join('')}</div>`;
-  // catálogo de calidades
+  h += `<h3 class="tec-titulo">🧭 Nidos</h3><div class="dato"><small>Vence al dragón de un nido y queda rendido: el Rey se lo lleva a cuestas (si ya lleva otro, va a la jaula del castillo). El de ascuas vive en las Tierras Reinadas (Z3); el albo, blanco y más grande, en el continente helado (Z4), pero sus nidos solo aparecen cuando ya tienes una caldera con dragón. Un nido vacío tarda ${DC.NIDO_REAPARECE_S / 60} min en volver a tener dragón.</small>${ns.map((n) => `<br>🐉 ${DC.ESPECIES[DC.ESP_NIDO[n.z]].nombre}: 🧭 ${rumboA(n.x, n.y)}`).join('')}</div>`;
   const esp: DC.Especie = DC.nidosZ4Abiertos(e) ? 'albo' : 'ascuas';
   h += `<details><summary>📖 Calidades: cuanto más pintada y más amarilla la cabeza, mejor</summary><div class="dato">${DC.TINTES.filter((t) => t !== 'liso').map((t) => `<div><small>${DC.NOMBRE_TINTE[t]}</small><br>${DC.COBERTURAS.map((cb) => `<img src="${RDC.cabezaDragon({ esp, tinte: t, cob: cb }, 40).toDataURL()}" width="40" height="40" title="${cb} %" style="image-rendering:pixelated;background:#2a2030;border-radius:4px;margin:1px">`).join('')}</div>`).join('')}</div></details>`;
   $('caldera-cuerpo').innerHTML = h;
 }
 $('dlg-caldera').addEventListener('click', (ev) => {
-  const el = (ev.target as HTMLElement).closest<HTMLElement>('[data-cal]'); const col = colCaldera; if (!el || !col) return;
-  const e = estado.caldera, reino = col.reino, id = Number(el.dataset.d);
-  switch (el.dataset.cal) {
-    case 'construir': { const no = DC.motivoConstruir(e, reino, true, (r) => estado.eco.rec[r] ?? 0); if (no) { avisar(no, 'mal'); break; } E.pagar(estado.eco, { ...DC.COSTE_CALDERA }); DC.construir(e, reino); A.sonar('construir'); avisar(`🏗 Levantas la Gran Caldera en la colonia del ${RH.DEF_HIELO[reino].nombre}. Ahora falta un dragón: los de ascuas anidan en las Tierras Reinadas.`, 'bien'); break; }
-    case 'meter': { const no = DC.meter(e, reino, id); if (no) avisar(no, 'mal'); else { A.sonar('objetivo', 0.6); avisar(`🐉 ${DC.dragonDe(e, id)!.nombre} se enrosca sobre las brasas y se duerme. La colonia empieza a calentarse.`, 'bien'); } break; }
-    case 'sacar': DC.sacar(e, reino); break;
-    case 'sobre': { const no = DC.sobrecargar(e, reino, Date.now()); if (no) avisar(no, 'mal'); else { A.sonar('fuego', 0.6); avisar('🔥 ¡Sobrecarga! Los fogoneros abren todas las válvulas: el doble de calor un rato… y el dragón se revuelve en sueños.', 'bien'); } break; }
+  const el = (ev.target as HTMLElement).closest<HTMLElement>('[data-cal]'); if (!el) return;
+  const e = estado.caldera, id = Number(el.dataset.d), acc = el.dataset.cal, col = colCaldera;
+  const no = (m: string | null, ok: string) => { if (m) avisar(m, 'mal'); else { A.sonar('objetivo', 0.5); avisar(ok, 'bien'); } };
+  switch (acc) {
+    case 'coger': { const d = DC.dragonDe(e, id); no(DC.coger(e, id), `🐉 Te cargas a ${d?.nombre} a cuestas. Llévalo hasta una colonia del norte y mételo en su Gran Caldera.`); break; }
+    case 'dejar': no(DC.dejar(e), '🐉 Dejas el dragón en la jaula del castillo.'); break;
     case 'liberar': { const d = DC.dragonDe(e, id); if (d && confirm(`¿Liberar a ${d.nombre}? Se irá volando y no volverá.`)) { DC.liberar(e, id); avisar(`🐉 ${d.nombre} extiende las alas y se va.`); } break; }
+    case 'construir': { if (!col) return; const m = DC.motivoConstruir(e, col.reino, true, (r) => estado.eco.rec[r] ?? 0); if (m) { avisar(m, 'mal'); break; } E.pagar(estado.eco, { ...DC.COSTE_CALDERA }); DC.construir(e, col.reino); A.sonar('construir'); avisar(`🏗 Levantas la Gran Caldera en la colonia del ${RH.DEF_HIELO[col.reino].nombre}. Ahora trae un dragón: los de ascuas anidan en las Tierras Reinadas.`, 'bien'); break; }
+    case 'meter': { if (!col) return; const d = DC.dragonDe(e, id); no(DC.meter(e, col.reino, id), `🐉 Bajas a ${d?.nombre} al foso: se enrosca sobre las brasas y se duerme. La colonia empieza a calentarse.`); break; }
+    case 'sacar': { if (!col) return; no(DC.sacar(e, col.reino), '🐉 Sacas al dragón de la caldera y te lo llevas a cuestas. ¡La colonia se queda sin calor!'); break; }
+    case 'sobre': { if (!col) return; const m = DC.sobrecargar(e, col.reino, Date.now()); if (m) avisar(m, 'mal'); else { A.sonar('fuego', 0.6); avisar('🔥 ¡Sobrecarga! Los fogoneros abren todas las válvulas: el doble de calor un rato… y el dragón se revuelve en sueños.', 'bien'); } break; }
     default: return;
   }
   guardar(); firmaPanel = ''; pintarCaldera();
 });
+/** El dragón que lleva el Rey, a cuestas sobre él. */
+function dibujarDragonEnMano() {
+  const d = DC.dragonDe(estado.caldera, estado.caldera.llevando); if (!d) return;
+  const sp = spriteU[d.esp === 'albo' ? 'dragon_albo' : 'dragon_ascuas']?.[Math.floor(performance.now() / 400) % 2]; if (!sp) return;
+  const [x, y] = aPantalla(cam, estado.rey.x, estado.rey.y), k = Math.max(0.4, cam.s / 14), w = sp.width * k * 0.55, h = sp.height * k * 0.55;
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(sp, Math.round(x - w / 2), Math.round(y - 14 * k - h), Math.round(w), Math.round(h));
+  if (cam.s >= 2) rotulo(`🐉 ${d.nombre}`, x, y - 16 * k - h, 10, '#ffd8a0');
+}
+/** La jaula junto al castillo (solo si tienes algún dragón). */
+function dibujarJaula() {
+  const p = posJaula(); if (!p || !estado.caldera.dragones.length) return;
+  const [x, y] = aPantalla(cam, p.x, p.y), k = Math.max(1, cam.s / 8);
+  const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(h * k)); };
+  px(-14, 2, 28, 4, '#4a3a2a'); px(-14, -18, 28, 3, '#6a6a74'); px(-12, -22, 24, 4, '#8a6a2a');
+  for (let i = -13; i <= 12; i += 4) px(i, -15, 2, 18, '#5a5a64');
+  const quedan = estado.caldera.dragones.filter((d) => d.id !== estado.caldera.llevando && !DC.enCaldera(estado.caldera, d.id)).length;
+  if (quedan) { px(-6, -8, 12, 8, '#8a4a2e'); px(4, -11, 6, 4, '#8a4a2e'); px(8, -10, 1, 1, '#ffb030'); }
+  if (cam.s >= 2) rotulo(`🔒 Jaula de dragones (${quedan}) · E`, x, y - 26 * k, 11, '#ffd8a0');
+}
 /** La torre de la caldera junto a la colonia (o el solar señalado si aún no está). */
 function dibujarCalderaMapa(col: RH.ColoniaHielo) {
   const p = posCaldera(col), [x, y] = aPantalla(cam, p.x, p.y), k = Math.max(1, cam.s / 8), t = performance.now() / 140;
@@ -11403,6 +11446,7 @@ function accion() {
   if (almacenCercaRey()) return entrarAlmacen();
   if (esposaCercaRey()) return entrarVisita();
   if (antiguoCercaRey()) return excavar(); // v0.99.149
+  if (jaulaCercaRey()) return abrirJaula(); // v0.99.174
   { const cl = calderaCercaRey(); if (cl) return abrirCaldera(cl); } // v0.99.173
   { const col = coloniaCercaRey(); if (col) return trenPolarDisponible() ? abrirEstacionPolar(col) : recogerColoniaHielo(col); } // v0.99.152 (v0.99.155: estación polar)
   { const tp = trompapalaCercaRey(); if (tp) return domarTrompapala(tp); }
@@ -12301,6 +12345,7 @@ function pintarAccion() {
     else if (tiendaCercaRey()) t = '⛺ Entrar en tu tienda de campaña y planear el ataque (E)';
     else if (almacenCercaRey()) t = '📦 Entrar en el almacén y hacer la entrega en persona (E)';
     else if (antiguoCercaRey()) t = `⛏ Excavar «${antiguoCercaRey()!.nombre}» con arqueólogos (E · ${Z4.COSTE_EXCAVAR.oro} oro, ${Z4.COSTE_EXCAVAR.comida} comida)`;
+    else if (jaulaCercaRey()) t = estado.caldera.llevando != null ? '🔒 Jaula de dragones: dejar el que llevas o mirar los demás (E)' : '🔒 Jaula de dragones: coger uno para llevarlo a una colonia del norte (E)';
     else if (calderaCercaRey()) t = estado.caldera.calderas[calderaCercaRey()!.reino] ? '🐉 Entrar en la Gran Caldera del Dragón (E)' : `🏗 Levantar aquí la Gran Caldera del Dragón (E · ${textoCoste(DC.COSTE_CALDERA)})`;
     else if (coloniaCercaRey()) t = trenPolarDisponible() ? `🚆 Estación polar de la colonia: recoger, tren polar y viajar (E)` : `🏘 Recoger lo que ha sacado la colonia (E)`;
     else if (trompapalaCercaRey()) t = `🐘 Domar la trompapala (E · ${textoCoste(FP.COSTE_DOMAR_TP)}): abre sendas en la nieve para tus tropas`;

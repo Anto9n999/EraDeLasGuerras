@@ -50,13 +50,16 @@ export function generar(esp: Especie, id: number, azar: () => number): DragonC {
 // ---------------- calderas y jaula ----------------
 export type Humor = 'dormido' | 'despierto' | 'enfadado';
 export interface Caldera { dragon: number | null; sobreFin: number; enfadoFin: number; hambre: number }
-export interface EstadoDC { sig: number; dragones: DragonC[]; calderas: Partial<Record<IdHielo, Caldera>>; nidos: Record<string, number>; pob?: Partial<Record<IdHielo, Pob>> }
-export const nuevoDC = (): EstadoDC => ({ sig: 1, dragones: [], calderas: {}, nidos: {}, pob: {} });
+export interface EstadoDC { sig: number; dragones: DragonC[]; calderas: Partial<Record<IdHielo, Caldera>>; nidos: Record<string, number>; pob?: Partial<Record<IdHielo, Pob>>;
+  /** v0.99.174: el dragón que lleva el Rey encima (hay que llevarlo FÍSICAMENTE del castillo a la colonia). */
+  llevando?: number | null }
+export const nuevoDC = (): EstadoDC => ({ sig: 1, dragones: [], calderas: {}, nidos: {}, pob: {}, llevando: null });
 export function normalizarDC(x?: Partial<EstadoDC> | null): EstadoDC {
   const e = { ...nuevoDC(), ...(x ?? {}) };
   e.dragones = (Array.isArray(e.dragones) ? e.dragones : []).filter((d) => d && (d.esp === 'ascuas' || d.esp === 'albo') && TINTES.includes(d.tinte));
   e.calderas = { ...(e.calderas ?? {}) }; e.nidos = { ...(e.nidos ?? {}) }; e.pob = { ...(e.pob ?? {}) };
   for (const c of Object.values(e.calderas)) if (c && c.dragon != null && !e.dragones.some((d) => d.id === c.dragon)) c.dragon = null;
+  if (e.llevando == null || !e.dragones.some((d) => d.id === e.llevando) || enCaldera(e, e.llevando)) e.llevando = null;
   return e;
 }
 /** Dragones que caben en la jaula (los de las calderas también cuentan). */
@@ -78,14 +81,28 @@ export function motivoConstruir(e: EstadoDC, reino: IdHielo, tieneColonia: boole
   return null;
 }
 export const construir = (e: EstadoDC, reino: IdHielo) => { e.calderas[reino] = { dragon: null, sobreFin: 0, enfadoFin: 0, hambre: 0 }; };
-/** Mete (o cambia) el dragón de una caldera. Devuelve el error o null. */
+/** Mete en la caldera el dragón que lleva el Rey (tiene que haberlo traído él hasta la colonia). Devuelve el error o null. */
 export function meter(e: EstadoDC, reino: IdHielo, id: number): string | null {
   const c = e.calderas[reino]; if (!c) return 'Primero hay que levantar la Gran Caldera.';
-  if (!dragonDe(e, id)) return 'Ese dragón no está en tu jaula.';
-  if (enCaldera(e, id) && c.dragon !== id) return 'Ese dragón ya calienta otra colonia.';
-  c.dragon = id; c.sobreFin = 0; c.enfadoFin = 0; c.hambre = 0; return null;
+  if (e.llevando !== id) return 'Tienes que traerlo tú: cógelo en la jaula del castillo y llévalo hasta aquí.';
+  if (c.dragon != null) return 'Primero saca el dragón que hay en la caldera.';
+  c.dragon = id; c.sobreFin = 0; c.enfadoFin = 0; c.hambre = 0; e.llevando = null; return null;
 }
-export function sacar(e: EstadoDC, reino: IdHielo) { const c = e.calderas[reino]; if (c) c.dragon = null; }
+/** El Rey coge un dragón de la jaula del castillo para llevárselo. */
+export function coger(e: EstadoDC, id: number): string | null {
+  if (e.llevando != null) return 'Ya llevas un dragón: déjalo antes en la jaula o mételo en una caldera.';
+  if (!dragonDe(e, id)) return 'Ese dragón no está en tu jaula.';
+  if (enCaldera(e, id)) return 'Ese dragón está calentando una colonia.';
+  e.llevando = id; return null;
+}
+/** El Rey deja en la jaula el dragón que lleva. */
+export function dejar(e: EstadoDC): string | null { if (e.llevando == null) return 'No llevas ningún dragón.'; e.llevando = null; return null; }
+/** Saca el dragón de la caldera: el Rey se lo lleva encima (si no lleva ya otro). */
+export function sacar(e: EstadoDC, reino: IdHielo): string | null {
+  const c = e.calderas[reino]; if (!c || c.dragon == null) return 'No hay dragón en esta caldera.';
+  if (e.llevando != null) return 'Ya llevas otro dragón encima.';
+  e.llevando = c.dragon; c.dragon = null; return null;
+}
 /** Sobrecarga: el doble de calor un rato; al acabar puede despertarse ENFADADO (menos probable cuanto mejor es). */
 export function sobrecargar(e: EstadoDC, reino: IdHielo, ahora: number): string | null {
   const c = e.calderas[reino]; if (!c || c.dragon == null) return 'No hay dragón en la caldera.';
@@ -125,9 +142,11 @@ export function capturar(e: EstadoDC, clave: string, ahora: number, azar: () => 
   const n = nidoDeClave(clave); if (!n) return 'No es un nido.';
   e.nidos[clave] = ahora + NIDO_REAPARECE_S * 1000;
   if (e.dragones.length >= JAULA) return `La jaula está llena (${JAULA} dragones): libera alguno en la Gran Caldera para capturar más.`;
-  const d = generar(ESP_NIDO[n.z], e.sig++, azar); e.dragones.push(d); return d;
+  const d = generar(ESP_NIDO[n.z], e.sig++, azar); e.dragones.push(d);
+  if (e.llevando == null) e.llevando = d.id; // rendido, se lo lleva el Rey; si ya lleva otro, va a la jaula del castillo
+  return d;
 }
-export function liberar(e: EstadoDC, id: number) { for (const c of Object.values(e.calderas)) if (c?.dragon === id) c.dragon = null; e.dragones = e.dragones.filter((d) => d.id !== id); }
+export function liberar(e: EstadoDC, id: number) { if (e.llevando === id) e.llevando = null; for (const c of Object.values(e.calderas)) if (c?.dragon === id) c.dragon = null; e.dragones = e.dragones.filter((d) => d.id !== id); }
 /** Busca un sitio transitable cerca de (x, y) desplazado (dx, dy). */
 export function posNido(base: { x: number; y: number }, dx: number, dy: number, transitable: (x: number, y: number) => boolean): { x: number; y: number } | null {
   for (let r = 0; r <= 80; r += 4) for (let a = 0; a < 8; a++) {

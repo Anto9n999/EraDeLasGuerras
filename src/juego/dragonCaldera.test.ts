@@ -51,4 +51,17 @@ describe('dragones de caldera', () => {
     DC.tickFrio(e, ['escarcha'], DC.LLEGA_S, 0);
     expect(DC.pobDe(e, 'escarcha').n).toBe(DC.POB_MAX);
   });
+  it('el dragón hay que llevarlo encima: coger en el castillo, meter en la colonia, sacar', () => {
+    const e = DC.nuevoDC(); DC.construir(e, 'colmillo');
+    const a = DC.capturar(e, DC.claveNido('z3', 0), 0, () => 0.5) as DC.DragonC;
+    const b = DC.capturar(e, DC.claveNido('z3', 1), 0, () => 0.5) as DC.DragonC;
+    expect(e.llevando).toBe(a.id); // el primero lo lleva el Rey; el segundo va a la jaula
+    expect(DC.meter(e, 'colmillo', b.id)).toBeTruthy(); // no lo ha traído
+    expect(DC.coger(e, b.id)).toBeTruthy(); // ya lleva uno
+    expect(DC.meter(e, 'colmillo', a.id)).toBeNull(); expect(e.llevando).toBeNull();
+    expect(DC.coger(e, a.id)).toBeTruthy(); // está en la caldera
+    expect(DC.coger(e, b.id)).toBeNull(); expect(DC.meter(e, 'colmillo', b.id)).toBeTruthy(); // la caldera ya tiene dragón
+    expect(DC.dejar(e)).toBeNull(); expect(DC.sacar(e, 'colmillo')).toBeNull(); expect(e.llevando).toBe(a.id);
+    expect(DC.normalizarDC(JSON.parse(JSON.stringify(e))).llevando).toBe(a.id);
+  });
 });
