@@ -6,6 +6,8 @@ import * as PA from './juego/parcelas';
 import * as AERO from './juego/aeropuerto';
 import * as RU from './juego/reubicar';
 import * as MOD from './juego/modulos';
+import * as PN from './juego/panteonesNorte';
+import { retratoPanteon } from './render/panteonesNorte';
 import * as GN from './juego/ganado';
 import * as AR from './mundo/arboles';
 import { spriteArbol } from './render/arboles';
@@ -5674,6 +5676,7 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'hangar') cuerpo += panelCuartel('hangar');
     if (b.obra <= 0 && (b.tipo === 'fabrica_automatas' || b.tipo === 'taller_zepelines')) cuerpo += panelCuartel(b.tipo); // v0.99.165
     if (b.obra <= 0 && b.tipo === 'aeropuerto') cuerpo += panelAeropuerto() + panelCuartel('aeropuerto'); // v0.99.162
+    if (b.obra <= 0 && b.tipo === 'santuario_norte') cuerpo += panelSantuario(b); // v0.99.166
     if (b.obra <= 0 && b.tipo === 'taller') cuerpo += panelCuartel('taller');
     if (b.obra <= 0 && b.tipo === 'garaje') cuerpo += panelCuartel('garaje');
     if (b.obra <= 0 && b.tipo === 'ganaderia') cuerpo += panelGanaderia(b); // v0.99.64
@@ -5822,6 +5825,7 @@ $('panel-ed').addEventListener('click', (e) => {
       break;
     }
     case 'mover': if (b) empezarMover(b); break; // v0.99.163
+    case 'panteon': if (b && b.tipo === 'santuario_norte') { const id = el.dataset.p as RH.IdHielo; if (estado.hielo.capitales.includes(id)) { b.sant = { panteon: id }; A.sonar('terminado', 0.5, 200); avisar(`✶ El santuario honra ahora a ${PN.PANTEONES[id].nombre}.`, 'bien'); firmaPanel = ''; guardar(); } } break; // v0.99.166
     case 'modulo': if (b && MOD.esModular(b.tipo) && b.obra <= 0) anadirModulo(b, el.dataset.m as MOD.IdModulo); break; // v0.99.164
     case 'rotar':
       if (b) {
@@ -6108,7 +6112,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -7471,13 +7475,19 @@ let avisoCrujeT = 0;
 function tickNorte(dt: number) {
   const z = estado.z4, ahora = Date.now(), m = estado.mil;
   if ((estado.eco.modV ?? 0) < 2) regalarModulos(); // v0.99.164-165: partidas viejas
+  if (estado.hielo.capitales.length && !(estado.eco.hallazgos ?? []).includes('santuario_norte')) { estado.eco.hallazgos = [...new Set([...(estado.eco.hallazgos ?? []), 'santuario_norte'])]; avisar('✶ Los dioses del norte te miran: ya puedes levantar el SANTUARIO DEL NORTE (menú Fe) y honrar al panteón del reino que se te ha rendido.', 'bien'); } // v0.99.166
+  for (const b of estado.eco.edificios) { // v0.99.166: los santuarios pagan solos la ofrenda del siguiente ciclo si hay materiales
+    if (b.tipo !== 'santuario_norte' || b.obra > 0 || !b.sant?.panteon) continue;
+    const h = PN.renovar(b.sant, ahora, (m) => IG.tienePara(estado.eco, m));
+    if (h) { IG.gastar(estado.eco, PN.PANTEONES[b.sant.panteon].ofrenda); b.sant.hasta = h; firmaPanel = ''; }
+  }
   // los puestos avanzados son temporales: la hoguera se apaga y el puesto desaparece
   if (z.puestos?.length) {
     const { siguen, apagados } = FP.caducarPuestos(z.puestos, ahora);
     if (apagados.length) { z.puestos = siguen; avisar(`🔥 La hoguera de ${apagados.length === 1 ? 'un puesto avanzado se ha apagado: el puesto' : `${apagados.length} puestos avanzados se ha apagado: los puestos`} desaparece${apagados.length === 1 ? '' : 'n'}. Puedes montar otro (E).`, 'mal'); firmaPanel = ''; guardar(); }
   }
   // las colonias del norte producen sus materiales
-  if ((coloniasT -= dt) <= 0) { coloniasT = 2; for (const c of estado.hielo.colonias) RH.producirColonia(c, ahora, TPL.multColonias(estado.z4.trenPolar)); }
+  if ((coloniasT -= dt) <= 0) { coloniasT = 2; for (const c of estado.hielo.colonias) RH.producirColonia(c, ahora, multColTot(estado.z4.trenPolar)); }
   // la nieve vuelve a tapar las sendas viejas; las trompapalas abren otras
   if ((sendasT -= dt) <= 0) {
     NV.taparSendas(sendas, 0.5 - sendasT); sendasT = 0.5;
@@ -7489,7 +7499,7 @@ function tickNorte(dt: number) {
   if (estado.hielo.colonias.length && hayCarguero() && (cargueroT -= dt) <= 0) {
     cargueroT = VZ.CICLO_CARGUERO;
     const mat: IG.Materiales = {};
-    for (const c of estado.hielo.colonias) { RH.producirColonia(c, ahora, TPL.multColonias(estado.z4.trenPolar)); for (const [k, v] of Object.entries(RH.recogerColonia(c))) mat[k as IG.IdMat] = (mat[k as IG.IdMat] ?? 0) + (v as number); }
+    for (const c of estado.hielo.colonias) { RH.producirColonia(c, ahora, multColTot(estado.z4.trenPolar)); for (const [k, v] of Object.entries(RH.recogerColonia(c))) mat[k as IG.IdMat] = (mat[k as IG.IdMat] ?? 0) + (v as number); }
     if (IG.textoMat(mat)) { IG.dar(estado.eco, mat); A.sonar('botin', 0.5); avisar(`🚢 El carguero rompehielos llega a tu puerto con lo de las colonias del norte: ${IG.textoMat(mat)}.`, 'bien'); firmaPanel = ''; guardar(); }
   }
   // v0.99.162: el vuelo polar abre el aeropuerto boreal; el CONVOY AÉREO de los cruceros de carga trae lo de las colonias
@@ -7498,7 +7508,7 @@ function tickNorte(dt: number) {
   if (conv.cargas && estado.hielo.colonias.length && (convoyT -= dt) <= 0) {
     convoyT = AERO.CICLO_CONVOY;
     const mat: IG.Materiales = {};
-    for (const c of estado.hielo.colonias) { RH.producirColonia(c, ahora, TPL.multColonias(estado.z4.trenPolar)); for (const [k, v] of Object.entries(RH.recogerColonia(c))) mat[k as IG.IdMat] = (mat[k as IG.IdMat] ?? 0) + (v as number); }
+    for (const c of estado.hielo.colonias) { RH.producirColonia(c, ahora, multColTot(estado.z4.trenPolar)); for (const [k, v] of Object.entries(RH.recogerColonia(c))) mat[k as IG.IdMat] = (mat[k as IG.IdMat] ?? 0) + (v as number); }
     const { llega, perdido } = AERO.cargaConvoy(mat as Record<string, number>, conv.cargas, conv.artillados);
     if (IG.textoMat(llega as IG.Materiales)) { IG.dar(estado.eco, llega as IG.Materiales); A.sonar('botin', 0.5); avisar(`🛬 El convoy aéreo aterriza en el aeropuerto boreal con lo de las colonias del norte: ${IG.textoMat(llega as IG.Materiales)}.` + (perdido ? ` 🐉 Los dragones de escarcha asaltaron el convoy sin escolta y se llevaron parte: entrena ${AERO.escoltaNecesaria(conv.cargas)} crucero${AERO.escoltaNecesaria(conv.cargas) === 1 ? '' : 's'} artillado${AERO.escoltaNecesaria(conv.cargas) === 1 ? '' : 's'} para escoltarlo.` : ''), perdido ? 'mal' : 'bien'); firmaPanel = ''; guardar(); }
   }
@@ -7526,7 +7536,7 @@ function viajeTrenPolar(ahora: number) {
   if (!t.prox) { t.prox = ahora + TPL.cicloPolar(t) * 1000; return; }
   if (ahora < t.prox) return;
   t.prox = ahora + TPL.cicloPolar(t) * 1000;
-  for (const c of cols) RH.producirColonia(c, ahora, TPL.multColonias(t));
+  for (const c of cols) RH.producirColonia(c, ahora, multColTot(t));
   const mat = TPL.recoger(cols.map((c) => c.alm), TPL.capacidad(t));
   const pet = TPL.petroleoViaje(t, cols.some((c) => c.reino === 'mamut'));
   if (pet) mat.petroleo = (mat.petroleo ?? 0) + pet;
@@ -7617,7 +7627,7 @@ function destinosPolares(col: RH.ColoniaHielo) {
 function pintarEstacionPolar() {
   const col = colPolar; if (!col) return;
   const t = trenPolar(), eco = estado.eco, d = RH.DEF_HIELO[col.reino];
-  RH.producirColonia(col, Date.now(), TPL.multColonias(t));
+  RH.producirColonia(col, Date.now(), multColTot(t));
   const n = Object.values(col.alm).reduce((a, b) => a + (b ?? 0), 0);
   let h = `<div class="dato">🏘 <b>Colonia del ${esc(d.nombre)}</b>: ${n ? `<b>${IG.textoMat(col.alm)}</b> esperando` : 'produciendo…'} <button class="bt mini" data-tp="recoger" ${n ? '' : 'disabled'}>Recoger</button></div>`;
   if (!trenPolarDisponible()) h += `<p class="sub">🚆 El tren del sur no funciona aquí: la vía se hiela y la caldera se apaga. Cuando se te rindan dos reinos del norte te enseñarán a hacer el tren polar.</p>`;
@@ -7627,7 +7637,7 @@ function pintarEstacionPolar() {
   } else {
     const ciclo = TPL.cicloPolar(t), p = TPL.pesoPolar(t);
     h += `<div class="dato"><img src="${VH.spriteLocoPolar[1][0].toDataURL()}" alt="" style="height:26px;image-rendering:pixelated;vertical-align:middle"> ${t.vagones.map((v, i) => `<button class="bt mini" data-tp="quitar" data-i="${i}" title="${esc(VAGONES_TXT(v))}: desengancharlo"><img src="${VH.spriteVagonPolar[v][1][0].toDataURL()}" alt="" style="height:20px;image-rendering:pixelated;vertical-align:middle">✖</button>`).join('')}</div>`;
-    h += `<div class="dato">Peso ${String(Math.round(p * 10) / 10).replace('.', ',')} / potencia ${TPL.LOCO_POLAR.potencia} · ${isFinite(ciclo) ? `ruta por las colonias cada <b>${ciclo >= 600 ? `${Math.round(ciclo / 60)} min` : `${ciclo} s`}</b>${TPL.ratioPolar(t) > 0.8 ? ' (¡va muy cargado!)' : ''}${TPL.capacidad(t) ? ` (caben ${TPL.capacidad(t)} materiales)` : ' (sin vagones de mercancías no recoge nada)'}` : '<b style="color:#e05040">¡No arranca! Quita vagones.</b>'}${TPL.multColonias(t) > 1 ? ` · colonias ×${String(TPL.multColonias(t)).replace('.', ',')}` : ''} · riesgo de asalto ${Math.round(TPL.riesgoPolar(t) * 100)} %</div>`;
+    h += `<div class="dato">Peso ${String(Math.round(p * 10) / 10).replace('.', ',')} / potencia ${TPL.LOCO_POLAR.potencia} · ${isFinite(ciclo) ? `ruta por las colonias cada <b>${ciclo >= 600 ? `${Math.round(ciclo / 60)} min` : `${ciclo} s`}</b>${TPL.ratioPolar(t) > 0.8 ? ' (¡va muy cargado!)' : ''}${TPL.capacidad(t) ? ` (caben ${TPL.capacidad(t)} materiales)` : ' (sin vagones de mercancías no recoge nada)'}` : '<b style="color:#e05040">¡No arranca! Quita vagones.</b>'}${multColTot(t) > 1 ? ` · colonias ×${String(multColTot(t)).replace('.', ',')}` : ''} · riesgo de asalto ${Math.round(TPL.riesgoPolar(t) * 100)} %</div>`;
     h += `${TPL.ORDEN_VAGONES_POLARES.map((v) => { const dv = TPL.VAGONES_POLARES[v], ok = t.vagones.length < TPL.MAX_VAGONES_POLARES && E.puedePagar(eco, dv.coste) && IG.tienePara(eco, dv.mat);
       return `<div class="dato"><img src="${VH.spriteVagonPolar[v][1][0].toDataURL()}" alt="" style="height:24px;image-rendering:pixelated;vertical-align:middle"> <b>${esc(dv.nombre)}</b> <small>(peso ${String(dv.peso).replace('.', ',')})</small><br><small>${esc(dv.desc)}</small><br><button class="bt mini" data-tp="poner" data-v="${v}" ${ok ? '' : 'disabled'}>＋ Enganchar (${costeHtml(dv.coste)}${IG.textoMat(dv.mat) ? ', ' + IG.textoMat(dv.mat) : ''})</button></div>`; }).join('')}`;
     const dest = destinosPolares(col), r = estado.rey;
@@ -7679,6 +7689,11 @@ function flotaTipos(): string[] {
 }
 let orugas: Unidad[] = [], cargueroT: number = VZ.CICLO_CARGUERO;
 let convoyT: number = AERO.CICLO_CONVOY;
+/** v0.99.166: bendiciones activas de los panteones del norte (santuarios con ofrenda pagada). */
+const santuarios = () => estado.eco.edificios.filter((b) => b.tipo === 'santuario_norte' && b.obra <= 0 && b.sant).map((b) => b.sant!);
+const efectosNorte = () => PN.efectos(santuarios(), Date.now());
+/** Producción de las colonias del norte: coches de colonos del tren polar × bendición de los Padres de la Manada. */
+const multColTot = (t: Parameters<typeof TPL.multColonias>[0]) => TPL.multColonias(t) * (1 + efectosNorte().colonias);
 /** v0.99.162: cruceros boreales vivos (el convoy sólo sale si hay aeropuerto terminado). */
 function convoyAereo() {
   const aero = estado.eco.edificios.find((b) => b.tipo === 'aeropuerto' && E.activo(b));
@@ -7714,7 +7729,7 @@ function fundarColoniaHielo() {
   firmaPanel = ''; guardar();
 }
 function recogerColoniaHielo(col: RH.ColoniaHielo) {
-  RH.producirColonia(col, Date.now(), TPL.multColonias(estado.z4.trenPolar));
+  RH.producirColonia(col, Date.now(), multColTot(estado.z4.trenPolar));
   const mat = RH.recogerColonia(col);
   if (!IG.textoMat(mat)) return avisar(`🏘 La colonia aún no ha sacado nada nuevo (1 de cada material cada ${RH.PERIODO_COLONIA / 60} min).`);
   IG.dar(estado.eco, mat); A.sonar('botin');
@@ -7744,7 +7759,7 @@ function dibujarColoniaHielo(col: RH.ColoniaHielo) {
   px(-40, -30, 1, 26, '#3a2a1a'); px(-39, -30, 8, 5, '#b8322e'); px(-39, -26, 8, 1, '#f2c230');
   px(40, -30, 1, 26, '#3a2a1a'); px(41, -30, 8, 5, d.color);
   if (cam.s >= 2) {
-    RH.producirColonia(col, Date.now(), TPL.multColonias(estado.z4.trenPolar));
+    RH.producirColonia(col, Date.now(), multColTot(estado.z4.trenPolar));
     const n = Object.values(col.alm).reduce((a, b) => a + (b ?? 0), 0);
     rotulo(`🏘 Colonia del ${d.nombre}`, x, y - 40 * k, 12, '#ffe0a0');
     rotulo(n ? `${n} materiales esperando (E)` : 'produciendo…', x, y + 12 * k, 10, n ? '#9fdc7a' : '#c8d0d8');
@@ -7794,7 +7809,7 @@ function filasNorte() {
   const z = estado.z4, eco = estado.eco, c = FP.COSTE_ARMADURA_ESCARCHA;
   const puede = z.hecho.climatizada && IG.tienePara(eco, c.mat) && E.puedePagar(eco, c.rec as never);
   const mats = RH.ORDEN_HIELO.map((id) => `<br>${RH.DEF_HIELO[id].icono} ${RH.MAT_HIELO[id].map((m) => `<span title="${esc(IG.MATERIALES[m].nombre + ': ' + IG.MATERIALES[m].desc)}" style="opacity:${IG.cuantos(eco, m) ? 1 : 0.4}">${IG.MATERIALES[m].icono} ${IG.cuantos(eco, m)}</span>`).join(' · ')}`).join('');
-  const cols = estado.hielo.colonias.map((c) => { RH.producirColonia(c, Date.now(), TPL.multColonias(estado.z4.trenPolar)); const n = Object.values(c.alm).reduce((a, b) => a + (b ?? 0), 0); return `<br>· ${RH.DEF_HIELO[c.reino].icono} Colonia del ${RH.DEF_HIELO[c.reino].nombre} (${Math.round(c.x)}, ${Math.round(c.y)}): ${n ? `<b>${IG.textoMat(c.alm)}</b> esperando` : 'produciendo…'}`; }).join('');
+  const cols = estado.hielo.colonias.map((c) => { RH.producirColonia(c, Date.now(), multColTot(estado.z4.trenPolar)); const n = Object.values(c.alm).reduce((a, b) => a + (b ?? 0), 0); return `<br>· ${RH.DEF_HIELO[c.reino].icono} Colonia del ${RH.DEF_HIELO[c.reino].nombre} (${Math.round(c.x)}, ${Math.round(c.y)}): ${n ? `<b>${IG.textoMat(c.alm)}</b> esperando` : 'produciendo…'}`; }).join('');
   const minP = (p: FP.Puesto) => (p.fin ? Math.max(0, Math.ceil((p.fin - Date.now()) / 60000)) : FP.DURA_PUESTO / 60);
   return `<div class="dato">🧊 <b>Los 20 materiales del norte</b> (5 por reino; esenciales para la Z5)${mats}<br><small>Los primeros se cazan (mamuts, morsas, osos, lobos y los jefes legendarios) o se saquean; todos salen de las colonias.</small></div>
     <div class="dato">🏘 <b>Colonias del norte</b>: ${estado.hielo.colonias.length}/${RH.ORDEN_HIELO.length}${cols}<br><small>Una por reino rendido: pulsa E en tierra firme de ese reino, lejos de sus ciudades (${IG.textoMat(RH.COSTE_COLONIA.mat)}, ${textoCoste(RH.COSTE_COLONIA.rec)}). Saca 1 de cada uno de sus 5 materiales cada ${RH.PERIODO_COLONIA / 60} min (guarda hasta ${RH.TOPE_COLONIA}); ve a por ellos (E). Dentro no hace frío.</small></div>
@@ -8810,6 +8825,18 @@ function dibujarConvoy() {
     const top = sy - h - n.alt * cam.s;
     ctx.save(); if (izq) { ctx.translate(sx * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(spr, Math.round(sx - w / 2), Math.round(top), Math.round(w), Math.round(h)); ctx.restore();
   }
+}
+/** v0.99.166: el panel del santuario del norte: el retrato de grupo del panteón y su bendición. */
+function panelSantuario(b: Edificio) {
+  const s = (b.sant ??= {}), ahora = Date.now(), rend = estado.hielo.capitales;
+  const elegir = rend.map((id) => { const p = PN.PANTEONES[id]; return `<button data-acc="panteon" data-p="${id}" ${s.panteon === id ? 'disabled' : ''} title="${p.desc}">${RH.DEF_HIELO[id].icono} ${p.nombre}</button>`; }).join(' ');
+  if (!s.panteon) return `<div class="dato">✶ Elige a qué panteón del norte honra este santuario (solo los de los reinos que se te han rendido):</div><div class="acciones">${elegir}</div>`;
+  const p = PN.PANTEONES[s.panteon], ok = PN.bendice(s, ahora), otro = estado.eco.edificios.some((o) => o.id !== b.id && o.tipo === 'santuario_norte' && o.obra <= 0 && o.sant?.panteon === s.panteon && PN.bendice(o.sant!, ahora));
+  return `<div class="dato" style="text-align:center"><img src="${retratoPanteon(s.panteon).toDataURL()}" alt="" style="width:288px;max-width:100%;image-rendering:pixelated;border-radius:6px"><br><b>${p.nombre}</b> · <i>«${p.lema}»</i></div>
+    <div class="dato"><small>${p.desc}</small></div>
+    <div class="dato"><small>${p.miembros.map((m) => `<b>${m.titulo}</b>: ${m.rasgo}`).join(' · ')}</small></div>
+    <div class="dato">${ok ? `✔ <b>Bendición activa</b>: ${p.textoEfecto}${otro ? ' <small>(ya la da otro santuario: no se suma dos veces)</small>' : ''} · ${Math.ceil(((s.hasta ?? 0) - ahora) / 60000)} min de ofrenda pagada` : `⏸ Bendición en pausa: faltan ofrendas (${IG.textoMat(p.ofrenda)} cada ${PN.CICLO_OFRENDA / 60} min). Tráelas de tus colonias del norte.`}</div>
+    ${rend.length > 1 ? `<div class="dato"><small>Cambiar de panteón:</small></div><div class="acciones">${elegir}</div>` : ''}`;
 }
 /** v0.99.162: el panel del aeropuerto: la pista y el convoy aéreo. */
 function panelAeropuerto() {
@@ -12414,6 +12441,7 @@ function vidaSocial(dt: number) {
   { // v0.99.137: el panteón de tu religión
     const pa = estado.panteon; DIO.sincronizar(pa, so.propia ? so.propia.dogmas : null);
     const d = DIO.efectos(pa, SO.fe(so, 'r_propia')); eco.oroMult += d.oro; eco.comidaMult += d.comida; eco.consumoMult += d.consumo; eco.ataqueMult += d.ataque; eco.prodMult *= 1 + d.prod; eco.ajusteAnimo += d.animo;
+    { const n = efectosNorte(); eco.consumoMult += n.consumo; eco.prodMult *= 1 + n.prod; eco.ataqueMult += n.ataque; } // v0.99.166: bendiciones de los panteones del norte
     for (const id of Object.keys(pa.dioses) as DIO.IdDios[]) {
       const est = DIO.estadoDe(pa.dioses[id]!.favor), toca = DIO.faltaRitual(pa, id) <= 0 ? 'toca' : 'no', k = est + toca, ant = avisosDios.get(id);
       if (ant !== undefined && ant !== k) {

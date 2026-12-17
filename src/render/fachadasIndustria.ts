@@ -405,6 +405,31 @@ export const FACHADAS_INDUSTRIA = {
     if (k.era >= 5) luzEter(ctx, mx + 1, 7);
     return;
   },
+  // v0.99.166: SANTUARIO DEL NORTE (3×3, polar): NO es una casa: círculo de MENHIRES de piedra azul con runas, un OBELISCO
+  // central con aros de latón y un cristal de aurora en la punta, braseros de latón con fuego azul y gárgolas-dragón.
+  santuario_norte(ctx: Ctx, k0: Mat) {
+    const k: Mat = { ...MAT_POLAR, lado: k0.lado };
+    const { gargola, engranaje } = latonPolar(ctx);
+    const lado = k.lado ?? 0;
+    suelo(ctx, 0, 37, 32);
+    R(ctx, O, 1, 33, 30, 4); R(ctx, k.zocalo[1], 2, 33, 28, 3); R(ctx, k.zocalo[0], 2, 35, 28, 1); // losa circular
+    const menhir = (x: number, y: number, h: number, runa: boolean) => { R(ctx, O, x - 1, y - 1, 6, h + 1); R(ctx, k.pared[0], x, y, 4, h); R(ctx, k.pared[1], x, y, 1, h); R(ctx, k.pared[2], x + 3, y, 1, h); R(ctx, k.pared[1], x + 1, y - 1, 2, 1); if (runa) { R(ctx, '#9ad8ff', x + 1, y + 3, 2, 1); R(ctx, '#9ad8ff', x + 2, y + 4, 1, 2); } };
+    // menhires de detrás (más bajos), luego el obelisco, luego los de delante
+    const atras: [number, number][] = lado % 2 ? [[4, 22], [24, 22]] : [[3, 21], [11, 19], [17, 19], [25, 21]];
+    for (const [x, y] of atras) menhir(x, y, 33 - y, true);
+    R(ctx, O, 13, 4, 6, 30); R(ctx, k.pared[1], 14, 5, 4, 29); R(ctx, k.pared[2], 17, 5, 1, 29); // obelisco
+    for (const y of [10, 18, 26]) { R(ctx, O, 12, y, 8, 2); R(ctx, LAT, 13, y, 6, 1); }
+    R(ctx, O, 14, 0, 4, 5); R(ctx, '#7affc8', 15, 1, 2, 3); R(ctx, '#e8fff4', 15, 1, 1, 1); // cristal de aurora
+    if (lado === 0 || lado === 2) engranaje(16, 22, 2);
+    const delante: [number, number][] = lado % 2 ? [[9, 27], [19, 27]] : [[1, 27], [27, 27]];
+    for (const [x, y] of delante) menhir(x, y, 36 - y, lado !== 2);
+    // braseros de latón con fuego azul
+    for (const x of lado % 2 ? [4, 26] : [8, 22]) { R(ctx, O, x - 1, 29, 5, 6); R(ctx, LAT, x, 30, 3, 2); R(ctx, LAT_O, x + 1, 32, 1, 2); R(ctx, '#3ab4d8', x, 27, 3, 3); R(ctx, '#bff4ff', x + 1, 27, 1, 2); }
+    if (lado === 2) { R(ctx, O, 11, 30, 10, 4); R(ctx, k.zocalo[1], 12, 31, 8, 2); } // altar de ofrendas detrás
+    gargola(11, 13, -1); gargola(18, 13, 1);
+    luzEter(ctx, 16, 2);
+    return;
+  },
   pozo_eter(ctx: Ctx, k: Mat) {
     suelo(ctx, 2, 37, 28);
     // torre de perforación de latón
