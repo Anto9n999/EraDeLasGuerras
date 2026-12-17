@@ -173,6 +173,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   function salir() {
     if (fin) return; fin = true;
     removeEventListener('keydown', kd, true); removeEventListener('keyup', ku, true); removeEventListener('resize', rs); cv.remove(); ui.remove();
+    cx.sonar('puerta', 0.6);
     cx.salir({ eligio, pistas: encontradas.size });
   }
   const dice = (t: string) => { aviso = t; avisoT = 3.5; };
@@ -222,11 +223,11 @@ export function iniciarCastillo(cx: ContextoCastillo) {
       }
       case 'efecto': {
         espera = 0.9;
-        if (p.e === 'temblor') { temblor = 1; cx.sonar('obra', 0.5); }
+        if (p.e === 'temblor') { temblor = 1; cx.sonar(cx.faccion === 'tormenta' || cx.faccion === 'draconis' ? 'trueno' : 'obra', 0.6); }
         else if (p.e === 'oscuro') oscuro = 1.6;
         else if (p.e === 'luz') { luz = 1.4; cx.sonar('objetivo', 0.4); }
-        else if (p.e === 'campanas') { ondas.push({ t: 0 }, { t: -0.35 }); cx.sonar('terminado', 0.5); }
-        else { const c = EC.PUNTOS.centro, cols = p.e === 'fuego' ? ['#ff6a2a', '#ffb43a', '#ff3a1a'] : ['#ffe680', '#ffffff', '#8ad8ff']; for (let k = 0; k < 70; k++) parts.push({ x: c.x + (Math.random() - 0.5) * 8, y: c.y + (Math.random() - 0.5) * 9, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 3, t: 0.6 + Math.random(), col: cols[k % 3] }); cx.sonar(p.e === 'fuego' ? 'horda' : 'construir', 0.4); }
+        else if (p.e === 'campanas') { ondas.push({ t: 0 }, { t: -0.35 }); cx.sonar('campana', 0.7); }
+        else { const c = EC.PUNTOS.centro, cols = p.e === 'fuego' ? ['#ff6a2a', '#ffb43a', '#ff3a1a'] : ['#ffe680', '#ffffff', '#8ad8ff']; for (let k = 0; k < 70; k++) parts.push({ x: c.x + (Math.random() - 0.5) * 8, y: c.y + (Math.random() - 0.5) * 9, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 3, t: 0.6 + Math.random(), col: cols[k % 3] }); cx.sonar(p.e === 'fuego' ? 'fuego' : 'maquina', 0.6); }
         break;
       }
       case 'elige': fase = 'elige'; mostrarCartas(); break;
@@ -247,7 +248,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     if (fase !== 'elige') return;
     const no = cx.elegir(c, encontradas.size);
     if (no) { dice(no); cx.sonar('derrota', 0.3); return; }
-    eligio = c; cartas.style.display = 'none'; cx.sonar('victoria', 0.5);
+    eligio = c; cartas.style.display = 'none'; cx.sonar('victoria', 0.5); cx.sonar('aplauso', 0.35);
     fase = 'tras'; tras = e.tras[c]; i = 0; empezarPaso();
   }
   const pistaCerca = () => e.pistas.findIndex((p, k) => !encontradas.has(k) && Math.hypot(EC.PUNTOS[p.en].x - rey.x, EC.PUNTOS[p.en].y - rey.y) < 1.6);
@@ -257,9 +258,9 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     if (p?.t === 'dice') { if (texto && texto.t < p.x.length) texto.t = p.x.length; else if (texto) siguiente(); return; }
     if (pistaAbierta && texto) { if (texto.t < texto.x.length) texto.t = texto.x.length; else { texto = null; pistaAbierta = false; } return; }
     const k = pistaCerca();
-    if (k >= 0 && fase !== 'elige') { encontradas.add(k); const pi = e.pistas[k]; texto = { q: 'narr', x: `🔍 ${pi.nombre}: ${pi.x}`, t: 0 }; cx.sonar('botin', 0.4); pistaAbierta = true; }
+    if (k >= 0 && fase !== 'elige') { encontradas.add(k); const pi = e.pistas[k]; texto = { q: 'narr', x: `🔍 ${pi.nombre}: ${pi.x}`, t: 0 }; cx.sonar('pagina', 0.6); pistaAbierta = true; }
   }
-  let pistaAbierta = false;
+  let pistaAbierta = false, pasoT = 0;
 
   // ---- bucle ----
   function mueveActor(a: ActorV, dt: number) {
@@ -288,6 +289,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
       if (!solido(nx - r, rey.y) && !solido(nx + r, rey.y) && !solido(nx - r, rey.y + 0.25) && !solido(nx + r, rey.y + 0.25)) rey.x = nx;
       if (!solido(rey.x - r, ny) && !solido(rey.x + r, ny) && !solido(rey.x - r, ny + 0.25) && !solido(rey.x + r, ny + 0.25)) rey.y = ny;
       rey.dir = Math.abs(mx) > Math.abs(my) ? (mx > 0 ? 2 : 3) : (my > 0 ? 0 : 1); rey.paso += dt; rey.mov = true;
+      pasoT -= dt; if (pasoT <= 0) { pasoT = 0.36; cx.sonar('paso', 0.35); }
     }
     // el guion
     if (espera > 0) { espera -= dt; if (espera <= 0) siguiente(); return; }
@@ -391,7 +393,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     const dt = Math.min(0.05, (t - ult) / 1000); ult = t;
     tick(dt); dibujar(); requestAnimationFrame(bucle);
   }
-  cx.sonar('menu-abrir', 0.5);
+  cx.sonar('puerta', 0.7);
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__castillo = { ver: () => ({ fase, i, paso: pasoActual(), obj: objetivo(), rey: { ...rey }, pistas: encontradas.size }), ir: (x: number, y: number) => { rey.x = x; rey.y = y; } };
   empezarPaso();
   requestAnimationFrame(bucle);

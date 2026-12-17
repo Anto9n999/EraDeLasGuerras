@@ -5,16 +5,20 @@ const BASE = './'; // vite base './': rutas relativas a la página
 
 export type Efecto =
   | 'clic' | 'interruptor' | 'menu-abrir' | 'menu-cerrar' | 'construir' | 'obra' | 'terminado'
-  | 'golpe' | 'entrenar' | 'botin' | 'monedas' | 'horda' | 'objetivo' | 'derrota' | 'victoria';
+  | 'golpe' | 'entrenar' | 'botin' | 'monedas' | 'horda' | 'objetivo' | 'derrota' | 'victoria'
+  /** v0.99.128: escenas de castillo y ciudades NPC */
+  | 'puerta' | 'paso' | 'pagina' | 'campana' | 'fuego' | 'trueno' | 'gente' | 'gaviota' | 'aplauso' | 'maquina';
 
 const ARCHIVOS: Record<Efecto, string[]> = {
   clic: ['clic.wav'], interruptor: ['interruptor.wav'], 'menu-abrir': ['menu-abrir.ogg'], 'menu-cerrar': ['menu-cerrar.ogg'],
   construir: ['construir.ogg'], obra: ['obra.ogg'], terminado: ['terminado.ogg'], golpe: ['golpe1.ogg', 'golpe2.ogg', 'golpe3.ogg'],
   entrenar: ['entrenar.ogg'], botin: ['botin.ogg'], monedas: ['monedas.ogg'], horda: ['horda.ogg'], objetivo: ['objetivo.ogg'],
   derrota: ['derrota.ogg'], victoria: ['victoria.ogg'],
+  puerta: ['puerta.ogg'], paso: ['paso.ogg'], pagina: ['pagina.ogg'], campana: ['campana.ogg'], fuego: ['fuego.ogg'], trueno: ['trueno.ogg'],
+  gente: ['gente.ogg'], gaviota: ['gaviota.ogg'], aplauso: ['aplauso.ogg'], maquina: ['maquina.ogg'],
 };
 /** Volumen propio de cada efecto (algunos vienen muy fuertes). */
-const GANANCIA: Partial<Record<Efecto, number>> = { clic: 0.5, interruptor: 0.5, golpe: 0.45, horda: 0.8, 'menu-abrir': 0.7, 'menu-cerrar': 0.7 };
+const GANANCIA: Partial<Record<Efecto, number>> = { clic: 0.5, interruptor: 0.5, golpe: 0.45, horda: 0.8, 'menu-abrir': 0.7, 'menu-cerrar': 0.7, paso: 0.35, gente: 0.5, gaviota: 0.5, fuego: 0.6, maquina: 0.5 };
 /** v0.99.43: música de la ciudad por era (1-5): la primera pista es la propia de esa era. */
 export const CIUDAD_ERA: string[][] = [
   ['mercado.mp3', 'old-tower-inn.mp3', 'minstrel-dance.mp3'],
@@ -182,6 +186,8 @@ const musica = new (class {
   era = 1;
   /** v0.99.94: música de momento (noche en la ciudad, ceremonia real) */
   momento: 'noche' | 'fiesta' | null = null;
+  /** v0.99.128: música de escena (castillo, lamento): manda sobre todo lo demás mientras dure */
+  escena: string | null = null;
   pista = Math.floor(Math.random() * MUSICA.calma.length);
   fundido = 1; // 0..1 del elemento actual
   saliendo: HTMLAudioElement | null = null;
@@ -194,18 +200,20 @@ const musica = new (class {
   }
   tocar() {
     if (!this.activa || opciones.musica <= 0) return;
-    const lista = this.modo === 'batalla' ? MUSICA.batalla : this.momento && this.ctx === 'ciudad' ? [this.momento === 'fiesta' ? 'fiesta.mp3' : 'noche.mp3'] : this.ctx === 'ciudad' ? CIUDAD_ERA[this.era - 1] : LISTAS[this.ctx];
+    const lista = this.escena ? [this.escena] : this.modo === 'batalla' ? MUSICA.batalla : this.momento && this.ctx === 'ciudad' ? [this.momento === 'fiesta' ? 'fiesta.mp3' : 'noche.mp3'] : this.ctx === 'ciudad' ? CIUDAD_ERA[this.era - 1] : LISTAS[this.ctx];
     const nombre = lista[this.pista % lista.length];
     if (this.el) { this.saliendo?.pause(); this.saliendo = this.el; }
     const el = new Audio(`${BASE}musica/${nombre}`);
     el.preload = 'auto';
-    el.loop = this.modo === 'batalla';
+    el.loop = this.modo === 'batalla' || !!this.escena;
     el.volume = 0;
     el.addEventListener('ended', () => { if (el === this.el) { this.pista++; this.tocar(); } });
     void el.play().catch(() => { /* bloqueado hasta un gesto */ });
     this.el = el;
     this.fundido = 0;
+    if (this.escena) { this.fundido = 1; this.saliendo?.pause(); this.saliendo = null; this.aplicarVolumen(); } // en las escenas el bucle principal está parado: sin fundidos
   }
+  ponerEscena(n: string | null) { if (n === this.escena) return; this.escena = n; if (this.activa) { this.pista = 0; this.tocar(); } }
   /** Cambia la lista de calma; si suena calma, pasa a la nueva con fundido (salvo que siga siendo parecida). */
   contexto(c: Contexto) {
     if (c === this.ctx) return;
@@ -247,6 +255,8 @@ const musica = new (class {
 })();
 
 export const musicaBatalla = (si: boolean) => musica.cambiarModo(si ? 'batalla' : 'calma');
+/** v0.99.128: música propia de una escena (p. ej. «corte.mp3» dentro de un castillo); null para volver a la normal. */
+export const musicaEscena = (n: string | null) => musica.ponerEscena(n);
 export const pasoAudio = (dt: number) => musica.paso(dt);
 export const audioActivo = () => !!ac;
 /** v0.28: dónde está el Rey (cambia la música de calma). */

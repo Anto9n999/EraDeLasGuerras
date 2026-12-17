@@ -594,7 +594,19 @@ function actualizarClima() {
   const cc = estado.ciudad, dentro = cc && Math.hypot(r.x - cc.x, r.y - cc.y) < cc.radio + 2;
   A.eraMusica(E.eraDe(estado.eco)); // v0.99.43
   { const h = CL.horaDe(t); A.momentoMusica(estado.emerg.aco.ceremoniaFin > Date.now() ? 'fiesta' : h >= 21 || h < 5 ? 'noche' : null); } // v0.99.94
+  ambienteNpc(r.x, r.y); // v0.99.128
   A.contextoMusica(estado.mil.navegando ? 'mar' : dentro ? (['primavera', 'otono'].includes(CL.estacionDe(t)) ? 'cosecha' : 'ciudad') : 'campo');
+}
+/** v0.99.128: ambiente de las ciudades NPC: murmullo de gente cerca y gaviotas junto a los puertos. */
+function ambienteNpc(x: number, y: number) {
+  if (enCueva || estado.mil.rey.muerto > 0) return;
+  let cerca: { c: CN.Ciudad; d: number } | null = null;
+  for (const d of imperiosConocidos()) for (const p of IM.poblados(d)) { const dd = Math.hypot(p.x - x, p.y - y); if (dd < 30) { const e = ciudadNpc(p.x, p.y, p.capital ? 'capital' : 'aldea', d.id); if (!cerca || dd < cerca.d) cerca = { c: e.c, d: dd }; } }
+  if (x >= M.ANCHO_VIEJO) for (const q of RN.ciudadesEn(x - 30, y - 30, x + 30, y + 30)) { const dd = Math.hypot(q.x - x, q.y - y); if (dd < 30 && !RN.arrasada(estado.reinos, q.clave, Date.now())) { const e = ciudadNpc(q.x, q.y, q.rango, 'reino:' + q.reino); if (!cerca || dd < cerca.d) cerca = { c: e.c, d: dd }; } }
+  if (!cerca || cerca.d > cerca.c.R + 6) return;
+  const v = Math.max(0.08, 0.35 * (1 - cerca.d / (cerca.c.R + 6)));
+  A.sonar('gente', v, 8500);
+  if (cerca.c.costa && Math.random() < 0.3) A.sonar('gaviota', v, 6000);
 }
 /** v0.26b: al cambiar de estación llega una invasión (horda más grande, pronto). */
 function invasionDeTemporada(est: CL.Estacion) {
@@ -8170,7 +8182,7 @@ function entrarCastillo() {
   const c = castilloCercaRey(); if (!c) return;
   const ob = HIS.capituloDe(estado.emerg.his, c.h.id)!.obj as Extract<HIS.Obj, { t: 'decidir' }>;
   const ej = EJS.ejercitoDe(c.h.imperio), elite = ej ? [...ej.elite, ...ej.inf].find((t) => !['dirigible_guerra', 'cieno_brea'].includes(t) && (spriteU[t]?.[0]?.width ?? 99) <= 22) : undefined;
-  enCueva = true; minando = null; teclas.clear();
+  enCueva = true; minando = null; teclas.clear(); A.musicaEscena('corte.mp3');
   iniciarCastillo({
     escena: c.e, faccion: c.h.imperio, reino: nombreImpH(c.h.imperio), dama: c.h.dama,
     opciones: { a: { texto: ob.a.texto, efecto: ob.a.efecto }, b: { texto: ob.b.texto, efecto: ob.b.efecto } },
@@ -8185,7 +8197,7 @@ function entrarCastillo() {
       avisar(`🏰 Decidiste en persona en el castillo: relación +${EC.relExtra(pistas)}${pistas ? ` (${pistas} pista${pistas > 1 ? 's' : ''})` : ''}.`, 'bien');
       return null;
     },
-    salir: (res) => { enCueva = false; teclas.clear(); if (!res.eligio) avisar('🏰 Sales del castillo sin decidir. Puedes volver a entrar cuando quieras.'); guardar(); },
+    salir: (res) => { enCueva = false; teclas.clear(); A.musicaEscena(null); if (!res.eligio) avisar('🏰 Sales del castillo sin decidir. Puedes volver a entrar cuando quieras.'); guardar(); },
   });
 }
 /** Campamento enemigo de la batalla de historia activa (lo defienden como un campamento; cada oleada, uno nuevo). */
@@ -8229,7 +8241,11 @@ function aplicarPasoHistoria(r: HIS.Paso, coste?: HIS.Rec) {
   const id = estado.emerg.his.activa ?? r.final?.id;
   if (r.rel && id) { const q = estado.imperios[HIS.HISTORIAS[id].imperio]; if (q) q.rel = Math.max(-100, Math.min(100, q.rel + r.rel)); }
   for (const m of r.avisos) avisar(m.texto, m.tipo);
-  if (r.final) A.sonar(r.final.fin === 'tragico' ? 'derrota' : 'victoria');
+  if (r.final) {
+    A.sonar(r.final.fin === 'tragico' ? 'derrota' : 'victoria');
+    if (r.final.fin === 'tragico') { A.musicaEscena('lamento.mp3'); setTimeout(() => A.musicaEscena(null), 75000); } // v0.99.128: un lamento por la historia perdida
+    else if (HIS.HISTORIAS[r.final.id].finales[r.final.fin].esposa) { A.sonar('campana', 0.8); setTimeout(() => A.sonar('aplauso', 0.5), 600); } // boda
+  }
   else if (r.avisos.length) A.sonar('objetivo', 0.6);
   if (r.nueva) A.sonar('objetivo', 0.6);
   if (r.avisos.length || coste) { firmaImperios = ''; guardar(); if (!$('dlg-imperios').hidden) pintarImperios(); }

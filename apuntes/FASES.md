@@ -233,3 +233,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.125 ✓ Interiores de castillo de los reinos NPC con escenas guionizadas (14 escenas, pistas, decisión en persona)
 - v0.99.126 ✓ Retratos pixel art grandes de los personajes de las historias y esposas; interiores de castillo mejorados
 - v0.99.127 ✓ Ciudades NPC de verdad: calles (5 trazados), murallas con forma que siguen el terreno, más grandes, puertos con muelles y barcos
+- v0.99.128 ✓ Sonido y música CC0 para castillos, historias y ciudades NPC (créditos en public/CREDITOS.txt)
