@@ -7,7 +7,12 @@ export type Extra = 'corona' | 'tiara' | 'casco' | 'cicatriz' | 'barba' | 'bigot
 export interface Ficha {
   piel: string; pelo: string; ojos: string; ropa: string; ropa2: string; fondo: string;
   peinado: Peinado; torso: Torso; extras?: Extra[]; especie?: 'humano' | 'saurio' | 'automata'; mujer?: boolean;
+  /** v0.99.144: rasgos de las caras procedurales (consortes de la corte: chicas corrientes) */
+  rasgos?: Rasgos;
+  /** v0.99.144: protagonista de una historia: marco dorado (son únicas) */
+  unica?: boolean;
 }
+export interface Rasgos { ancho: number; alto: number; pecas: boolean; lunar: 0 | 1 | 2; colorete: number; cejaGruesa: boolean; bocaAncha: boolean; ojosJuntos: boolean; panuelo?: string; diadema?: string; fondo2: string }
 
 const cache = new Map<string, HTMLCanvasElement>();
 const hx = (h: string) => { const n = parseInt(h.slice(1, 7), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
@@ -34,7 +39,11 @@ export function retrato(f: Ficha, clave?: string): HTMLCanvasElement {
   // fondo: degradado vertical con viñeta
   for (let y = 0; y < S; y++) R(tono(f.fondo, 0.12 - y / S * 0.45), 0, y, S, 1);
   for (let r = 26; r > 8; r -= 3) elipse(32, 28, r, r, tono(f.fondo, 0.05 + (26 - r) * 0.008));
-  const cx = 32, cy = 27, rx = sau ? 12 : 11, ry = sau ? 12 : 13;
+  const ra = f.rasgos, cx = 32, cy = 27, rx = (sau ? 12 : 11) + (ra?.ancho ?? 0), ry = (sau ? 12 : 13) + (ra?.alto ?? 0);
+  if (ra) { // v0.99.144: fondo sencillo de habitación (pared y zócalo), nada de aureolas
+    R(ra.fondo2, 0, 0, S, S); R(tono(ra.fondo2, -0.18), 0, 44, S, S - 44); R(tono(ra.fondo2, 0.12), 0, 43, S, 1);
+    for (let y = 0; y < 44; y += 8) for (let x = (y / 8) % 2 ? 4 : 0; x < S; x += 8) px(x, y + 3, tono(ra.fondo2, -0.08));
+  }
   // pelo de detrás
   if (f.peinado === 'largo' || f.peinado === 'trenza' || f.peinado === 'melena' || f.peinado === 'rizos') {
     const ancho = f.peinado === 'melena' ? 17 : f.peinado === 'rizos' ? 15 : 14;
@@ -84,7 +93,7 @@ export function retrato(f: Ficha, clave?: string): HTMLCanvasElement {
   // ojos
   const ojoY = cy + 1;
   for (const s of [-1, 1]) {
-    const ox = s < 0 ? cx - 7 : cx + 3;
+    const ox = (s < 0 ? cx - 7 : cx + 3) + (ra?.ojosJuntos ? -s : 0);
     if (ex.has('parche') && s > 0) { R('#1a1414', ox - 1, ojoY - 1, 6, 4); R('#1a1414', cx - rx, ojoY - 4, rx * 2, 1); continue; }
     if (aut) { R('#1a1a22', ox, ojoY, 4, 3); R(f.ojos, ox + 1, ojoY + 1, 2, 1); px(ox + 1, ojoY, tono(f.ojos, 0.6)); continue; }
     R(sau ? '#e8d070' : '#f2f2ee', ox, ojoY, 4, 3);
@@ -92,15 +101,17 @@ export function retrato(f: Ficha, clave?: string): HTMLCanvasElement {
     else { R(f.ojos, ox + 1 + (s > 0 ? 0 : 1), ojoY, 2, 3); px(ox + 1 + (s > 0 ? 0 : 1) + (s > 0 ? 1 : 0), ojoY + 1, '#101010'); px(ox + 1 + (s > 0 ? 0 : 1), ojoY, '#ffffff'); }
     R(f.mujer ? '#2a1a1a' : pielO, ox, ojoY - 1, 4, 1); // párpado / pestañas
     if (f.mujer) px(s < 0 ? ox - 1 : ox + 4, ojoY - 1, '#2a1a1a');
-    R(sau ? pielO : peloS, ox - (s < 0 ? 1 : 0), ojoY - 4 + (ex.has('ojera') ? 1 : 0), 5, 1); // ceja
+    R(sau ? pielO : peloS, ox - (s < 0 ? 1 : 0), ojoY - 4 + (ex.has('ojera') ? 1 : 0), 5, ra?.cejaGruesa ? 2 : 1); // ceja
     if (ex.has('ojera')) R(pielS, ox, ojoY + 3, 4, 1);
   }
   // nariz y boca
   if (!sau && !aut) { px(cx, cy + 4, pielS); px(cx + 1, cy + 5, pielS); px(cx - 1, cy + 6, pielO); px(cx + 1, cy + 6, pielO); }
   if (!sau) {
     const lab = aut ? '#3a3a42' : f.mujer ? '#b84a4a' : tono(piel, -0.35);
-    R(lab, cx - 3, cy + 9, 6, 1); if (f.mujer) R(tono(lab, 0.25), cx - 2, cy + 10, 4, 1);
-    if (f.mujer && !aut) { R(tono('#e87a7a', 0.3), cx - 9, cy + 5, 3, 2); R(tono('#e87a7a', 0.15), cx + 6, cy + 5, 3, 2); }
+    const bw = ra?.bocaAncha ? 8 : 6; R(lab, cx - bw / 2, cy + 9, bw, 1); if (f.mujer) R(tono(lab, 0.25), cx - bw / 2 + 1, cy + 10, bw - 2, 1);
+    if (f.mujer && !aut) { const cr = ra ? 0.45 - ra.colorete * 0.15 : 0.3; R(tono('#e87a7a', cr), cx - 9, cy + 5, 3, 2); R(tono('#e87a7a', cr - 0.15), cx + 6, cy + 5, 3, 2); }
+    if (ra?.pecas) for (const [a, b] of [[-8, 3], [-6, 4], [-9, 5], [-5, 2], [5, 3], [7, 4], [4, 4], [8, 2]]) px(cx + a, cy + b, tono(piel, -0.3));
+    if (ra?.lunar) px(ra.lunar === 1 ? cx - 5 : cx + 5, cy + (ra.lunar === 1 ? 8 : 3), '#3a2018');
   }
   if (ex.has('arrugas')) { R(pielO, cx - 9, cy - 6, 4, 1); R(pielO, cx + 5, cy - 6, 4, 1); px(cx - 5, cy + 7, pielO); px(cx + 4, cy + 7, pielO); }
   if (ex.has('cicatriz')) for (let k = 0; k < 9; k++) px(cx + 2 + Math.floor(k / 2), cy - 4 + k, '#a83a3a');
@@ -118,6 +129,8 @@ export function retrato(f: Ficha, clave?: string): HTMLCanvasElement {
     case 'capucha': elipse(cx, cy - 4, rx + 4, ry - 2, (x, y) => (y < cy - 6 || Math.abs(x - cx) > rx - 2 ? (x > cx ? ropaS : ropa) : null)); R(tono(piel, -0.45), cx - rx + 2, cy - 6, rx * 2 - 4, 2); break;
     case 'calvo': R(pielL, cx - 4, cy - ry + 2, 4, 2); break;
   }
+  if (ra?.panuelo) { elipse(cx, cy - ry + 4, rx + 2, 7, (x, y) => (y < cy - ry + 7 ? ((x + y) % 4 === 0 ? tono(ra.panuelo!, 0.2) : ra.panuelo!) : null)); R(tono(ra.panuelo, -0.25), cx - rx - 1, cy - ry + 6, rx * 2 + 2, 1); }
+  if (ra?.diadema) { R(ra.diadema, cx - rx + 1, cy - ry + 3, rx * 2 - 2, 1); R(tono(ra.diadema, 0.3), cx - rx + 2, cy - ry + 3, 3, 1); }
   if (ex.has('flor')) { elipse(cx - 9, cy - 9, 3, 3, '#ff9ac8'); px(cx - 9, cy - 9, '#ffe060'); }
   if (ex.has('velo')) for (let y = cy - ry; y < cy + 16; y++) for (let x = cx - rx - 3; x < cx + rx + 3; x++) if ((x + y) % 2 === 0 && (Math.abs(x - cx) > rx - 3 || y < cy - ry + 4)) px(x, y, '#ffffff55');
   if (ex.has('cuernos')) for (const s of [-1, 1]) for (let k = 0; k < 8; k++) R(k < 4 ? '#e8dcc0' : '#c8b898', cx + s * (6 + k) - 1, cy - ry - k + 2, 3, 2);
@@ -130,8 +143,10 @@ export function retrato(f: Ficha, clave?: string): HTMLCanvasElement {
   if (ex.has('gafas')) { for (const s of [-1, 1]) { elipse(cx + s * 5, cy - ry + 5, 4, 3, '#5a3a1a'); elipse(cx + s * 5, cy - ry + 5, 2, 2, '#8ad8ff'); } R('#3a2a1a', cx - rx, cy - ry + 5, rx * 2, 1); }
   if (ex.has('monoculo')) { g.strokeStyle = '#e8c84a'; g.lineWidth = 1; g.strokeRect(cx + 2.5, ojoY - 1.5, 5, 5); R('#e8c84a', cx + 7, ojoY + 4, 1, 8); }
   if (ex.has('rayo')) { const z = [[cx - 12, cy - 14], [cx - 9, cy - 9], [cx - 12, cy - 8], [cx - 8, cy - 2]]; for (const [a, b] of z) R('#f2e040', a, b, 3, 2); }
-  // marco
-  g.strokeStyle = tono(f.fondo, -0.5); g.lineWidth = 2; g.strokeRect(1, 1, S - 2, S - 2);
+  // marco (las protagonistas de las historias, dorado con esquinas: son únicas)
+  if (f.unica) { g.strokeStyle = '#8a6a1a'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, S - 3, S - 3); g.strokeStyle = '#f2c230'; g.lineWidth = 1; g.strokeRect(1.5, 1.5, S - 3, S - 3);
+    for (const [a, b] of [[0, 0], [S - 5, 0], [0, S - 5], [S - 5, S - 5]]) { R('#f2c230', a, b, 5, 5); R('#fff3a0', a + 1, b + 1, 2, 2); R('#a87a1a', a + 3, b + 3, 1, 1); } }
+  else { g.strokeStyle = tono(f.fondo, -0.5); g.lineWidth = 2; g.strokeRect(1, 1, S - 2, S - 2); }
   cache.set(k, c); return c;
 }
 
@@ -154,6 +169,7 @@ export const DAMAS: Record<string, Ficha> = {
   draconis: F({ mujer: true, especie: 'saurio', piel: '#4a8a5a', pelo: '#2a1414', ojos: '#e8d070', ropa: '#8a2a1e', ropa2: '#e8c84a', fondo: '#4a1a14', peinado: 'calvo', torso: 'capa', extras: ['cuernos', 'collar'] }),
   corona: F({ mujer: true, pelo: '#e8d080', ojos: '#6a4a8a', ropa: '#6a4a8a', ropa2: '#e8d080', fondo: '#3a2a4a', peinado: 'largo', torso: 'vestido', extras: ['corona', 'llave'] }),
 };
+for (const d of Object.values(DAMAS)) d.unica = true; // v0.99.144: marco dorado: las de las historias son únicas
 /** Fichas de los personajes de las escenas de castillo (por `historia:actor`). */
 export const ACTORES: Record<string, Ficha> = {
   'marfil:corvan': F({ pelo: '#e8dcb0', ojos: '#3a8ac8', ropa: '#5a5a5a', ropa2: '#c8a040', fondo: '#4a3a2a', peinado: 'corto', torso: 'harapos', extras: ['cicatriz', 'ojera'] }),
@@ -192,18 +208,39 @@ export function fichaGenerica(aspecto: string, ropa: string, ropa2: string, fond
 /** El Rey (tú): corona y capa. */
 export const REY: Ficha = F({ pelo: '#5a3a1a', ojos: '#3a5a8a', ropa: '#8a2a2a', ropa2: '#e8c84a', fondo: '#3a2a1a', peinado: 'corto', torso: 'capa', extras: ['corona', 'barba'] });
 /** v0.99.126: retrato de una esposa de la corte: el origen da la ropa; el nombre, la piel, el pelo y los ojos. */
+/** v0.99.144: consortes de la corte: CHICAS CORRIENTES generadas a partir de su nombre (cara, pelo, ropa y fondo al
+ *  azar dentro del estilo de su origen). No llevan marco dorado: ése es de las protagonistas de las historias. */
 export function fichaCorte(origen: string, nombre: string): Ficha {
-  let h = 7; for (const ch of nombre) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const de = <T>(l: T[], k: number) => l[(h >>> k) % l.length];
-  const piel = de(['#f2d0b0', '#e8b890', '#d8a078', '#c08060', '#a87050', '#f2dcd0'], 0), pelo = de(['#1a1410', '#3a2a1a', '#5a3a1a', '#a83a1a', '#e8b040', '#f2e8c8', '#2a1a14'], 3), ojos = de(['#3a8ac8', '#5a7a3a', '#6a4a2a', '#3a3a3a', '#8a5a1a'], 6);
-  const peinado = de<Peinado>(['largo', 'trenza', 'mono', 'rizos', 'coleta', 'melena'], 9);
-  const base = { piel, pelo, ojos, mujer: true, peinado };
+  let h = 2166136261; for (const ch of origen + ':' + nombre) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const az = () => { h = (h + 0x6d2b79f5) >>> 0; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const de = <T,>(l: T[]) => l[Math.floor(az() * l.length)];
+  const hsl = (hh: number, ss: number, ll: number) => { const a = ss * Math.min(ll, 1 - ll), f = (n: number) => { const k = (n + hh / 30) % 12; return Math.round(255 * (ll - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return `#${f(0)}${f(8)}${f(4)}`; };
+  const rango = (a: number, b: number) => a + az() * (b - a);
+  const piel = de(['#f6dcc4', '#f2d0b0', '#e8c0a0', '#e8b890', '#d8a078', '#c89068', '#b07a58', '#8a5a40', '#f0d8c8']);
+  const pelo = de(['#1a1410', '#2a1a14', '#3a2a1a', '#5a3a1a', '#7a4a22', '#a85a2a', '#a83a1a', '#c89040', '#e8c070', '#f2e0b0', '#4a3a30']);
+  const ojos = de(['#3a8ac8', '#4a6aa8', '#5a7a3a', '#6a4a2a', '#3a3a3a', '#8a5a1a', '#5a8a8a']);
+  // ropa según el origen (tono, saturación y luz dentro de un rango)
+  const R0: Record<string, [number, number, number, number, number, number, Torso[]]> = {
+    pueblo: [20, 60, 0.18, 0.4, 0.3, 0.45, ['tunica', 'vestido']], mercader: [0, 50, 0.45, 0.7, 0.35, 0.5, ['vestido', 'vestido', 'tunica']],
+    noble: [200, 330, 0.35, 0.6, 0.28, 0.42, ['vestido', 'capa']], veterano: [40, 110, 0.15, 0.35, 0.28, 0.4, ['uniforme', 'tunica']],
+    sabia: [190, 240, 0.2, 0.45, 0.25, 0.4, ['capa', 'tunica']], extranjera: [150, 200, 0.3, 0.55, 0.3, 0.45, ['vestido', 'tunica']],
+  };
+  const [h0, h1, s0, s1, l0, l1, torsos] = R0[origen] ?? R0.extranjera;
+  const hue = rango(h0, h1), ropa = hsl(hue, rango(s0, s1), rango(l0, l1)), ropa2 = hsl((hue + rango(150, 210)) % 360, rango(0.2, 0.5), rango(0.65, 0.82));
+  const extras: Extra[] = [];
+  const quiza = (e: Extra, p: number) => { if (az() < p) extras.push(e); };
   switch (origen) {
-    case 'pueblo': return F({ ...base, ropa: '#8a6a4a', ropa2: '#d8c8a0', fondo: '#4a3a2a', torso: 'tunica', extras: ['flor'] });
-    case 'mercader': return F({ ...base, ropa: '#a8402a', ropa2: '#f2c230', fondo: '#6a3a1a', torso: 'vestido', extras: ['collar', 'pendientes'] });
-    case 'noble': return F({ ...base, ropa: '#4a3a8a', ropa2: '#e8d080', fondo: '#2a2a4a', torso: 'vestido', extras: ['tiara', 'collar'] });
-    case 'veterano': return F({ ...base, ropa: '#5a5a42', ropa2: '#c8a040', fondo: '#3a3a2a', torso: 'uniforme', peinado: 'coleta' });
-    case 'sabia': return F({ ...base, ropa: '#3a4a6a', ropa2: '#a8c8e8', fondo: '#1e2a3a', torso: 'capa', extras: ['monoculo'] });
-    default: return F({ ...base, ropa: '#2a6a6a', ropa2: '#e8e0f0', fondo: '#1a3a3a', torso: 'vestido', extras: ['velo', 'pendientes'] });
+    case 'pueblo': quiza('flor', 0.35); break;
+    case 'mercader': quiza('pendientes', 0.6); quiza('collar', 0.5); break;
+    case 'noble': quiza('collar', 0.6); quiza('pendientes', 0.5); break;
+    case 'veterano': quiza('cicatriz', 0.2); break;
+    case 'sabia': quiza('gafas', 0.35); break;
+    default: quiza('velo', 0.4); quiza('pendientes', 0.5);
   }
+  const rasgos: Rasgos = { ancho: Math.floor(rango(-1, 2)), alto: Math.floor(rango(-1, 2)), pecas: az() < 0.3, lunar: de([0, 0, 0, 1, 2] as const), colorete: Math.floor(rango(0, 3)),
+    cejaGruesa: az() < 0.3, bocaAncha: az() < 0.35, ojosJuntos: az() < 0.3,
+    panuelo: origen === 'pueblo' && az() < 0.4 ? hsl(rango(0, 360), 0.35, 0.5) : undefined,
+    diadema: (origen === 'mercader' || origen === 'noble') && az() < 0.4 ? de(['#e8c84a', '#c8c8d8', '#a83a4a', '#3a5aa8']) : undefined,
+    fondo2: hsl(rango(20, 50), rango(0.1, 0.25), rango(0.3, 0.45)) };
+  return F({ piel, pelo, ojos, mujer: true, peinado: de<Peinado>(['largo', 'largo', 'trenza', 'mono', 'rizos', 'coleta', 'melena', 'corto']), torso: de(torsos), ropa, ropa2, fondo: rasgos.fondo2, extras, rasgos });
 }
