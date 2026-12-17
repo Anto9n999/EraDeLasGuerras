@@ -31,7 +31,7 @@ export const ESTILOS: Record<string, Estilo> = {
 };
 export const estiloDe = (f: string): Estilo => ESTILOS[f] ?? ESTILOS.escudo;
 
-export type TipoPieza = 'castillo' | 'torreon' | 'torre' | 'muralla' | 'puerta' | 'casa' | 'plaza' | 'taberna' | 'mercado' | 'firma' | 'puerto' | 'barco';
+export type TipoPieza = 'castillo' | 'torreon' | 'torre' | 'muralla' | 'puerta' | 'casa' | 'plaza' | 'taberna' | 'mercado' | 'firma' | 'puerto' | 'barco' | 'arbol' | 'pozo';
 /** Una pieza: posición (casillas, desde la casilla central de la ciudad) del pie de su dibujo, y variante.
  *  `v` en murallas: 0 horizontal, 1 vertical; en casas, el modelo (0-4). */
 export interface Pieza { t: TipoPieza; x: number; y: number; v: number }
@@ -41,7 +41,9 @@ export const RADIO: Record<Rango, number> = { capital: 15, ciudad: 11, aldea: 8,
 /** Suelo pintado bajo los edificios: calles, plaza, muelles, canales, huertos y campos. */
 export type Suelo = 'calle' | 'plaza' | 'muelle' | 'canal' | 'puente' | 'huerto' | 'campo' | 'camino' | 'patio';
 export interface Baldosa { x: number; y: number; s: Suelo }
-export interface Ciudad { R: number; piezas: Pieza[]; suelo: Baldosa[]; traza: Traza; forma: Forma; costa: boolean }
+export interface Ciudad { R: number; piezas: Pieza[]; suelo: Baldosa[]; traza: Traza; forma: Forma; costa: boolean;
+  /** v0.99.129: guardias de las puertas (posición del pie) */
+  guardias: { x: number; y: number }[] }
 /** Trazado de las calles: rejilla romana, calles orgánicas, anillos y radios, canales o rejilla industrial. */
 export type Traza = 'romano' | 'organico' | 'radial' | 'canales' | 'industrial';
 /** Forma de la muralla. */
@@ -66,7 +68,7 @@ export function ciudad(rango: Rango, semilla: number, f: string, terreno: Terren
   if (rango === 'puesto') {
     piezas.push({ t: 'torre', x: 0.5, y: 1, v: 0 }, { t: 'casa', x: -1.5, y: 2.5, v: 0 }, { t: 'casa', x: 2.5, y: 2.2, v: 1 });
     for (let k = -3; k <= 3; k++) suelo.push({ x: k, y: 3, s: 'camino' });
-    return { R: 0, piezas, suelo, traza, forma, costa: false };
+    return { R: 0, piezas, suelo, traza, forma, costa: false, guardias: [] };
   }
   const R = RADIO[rango], N = R + 9, W = 2 * N + 1, id = (x: number, y: number) => (y + N) * W + (x + N);
   const en = (x: number, y: number) => x >= -N && x <= N && y >= -N && y <= N;
@@ -138,7 +140,7 @@ export function ciudad(rango: Rango, semilla: number, f: string, terreno: Terren
     for (let k = 0; k < (grande ? 7 : 4); k++) { const a = r() * 6.28, d = R * (0.3 + r() * 0.5), [x1, y1] = [Math.round(Math.cos(a) * d), Math.round(Math.sin(a) * d)]; if (interior(x1, y1)) meandro(x1, y1, Math.round(x1 * 0.4), Math.round(y1 * 0.4) + 2); }
   }
   // puertas: hueco en la muralla y camino hacia fuera
-  const huecos: { x: number; y: number; h: boolean }[] = [];
+  const huecos: { x: number; y: number; h: boolean }[] = [], caminoFuera: [number, number, number][] = [], guardias: { x: number; y: number }[] = [];
   for (const a of puertas) {
     let gx = 0, gy = 0, ok = false;
     for (let d = 0; d < N; d += 0.5) { const qx = Math.round(Math.cos(a) * d), qy = Math.round(Math.sin(a) * d); if (en(qx, qy) && muro[id(qx, qy)]) { gx = qx; gy = qy; ok = true; break; } if (!esDentro(qx, qy)) break; }
@@ -146,7 +148,9 @@ export function ciudad(rango: Rango, semilla: number, f: string, terreno: Terren
     const h = Math.abs(Math.sin(a)) > 0.7;
     for (let k = -1; k <= 1; k++) { const x = gx + (h ? k : 0), y = gy + (h ? 0 : k); if (en(x, y)) { muro[id(x, y)] = 0; if (esDentro(x, y)) calle[id(x, y)] = calle[id(x, y)] || 1; } }
     huecos.push({ x: gx, y: gy, h });
-    for (let d = 1; d <= 5; d++) { const x = Math.round(gx + Math.cos(a) * d), y = Math.round(gy + Math.sin(a) * d); if (tierra(x, y) && !esDentro(x, y)) suelo.push({ x, y, s: 'camino' }); }
+    const largo = rango === 'aldea' ? 5 : 9;
+    for (let d = 1; d <= largo; d++) { const x = Math.round(gx + Math.cos(a) * d), y = Math.round(gy + Math.sin(a) * d); if (!tierra(x, y) || esDentro(x, y)) break; suelo.push({ x, y, s: 'camino' }); caminoFuera.push([x, y, a]); }
+    const o = h ? [1.5, 0] : [0, 1.5]; guardias.push({ x: gx + 0.5 + Math.cos(a) * 1.4 + o[0], y: gy + 1 + Math.sin(a) * 1.4 + o[1] }, { x: gx + 0.5 + Math.cos(a) * 1.4 - o[0], y: gy + 1 + Math.sin(a) * 1.4 - o[1] });
   }
   // puerto: tramo de muralla junto al agua
   let costa = false;
@@ -199,6 +203,8 @@ export function ciudad(rango: Rango, semilla: number, f: string, terreno: Terren
   especial('taberna', 3, 2, [-4, 4]);
   if (rango !== 'aldea') especial('mercado', 3, 2, [4, 4]);
   if (grande) especial('firma', 3, 3, [r() < 0.5 ? -6 : 6, -3]);
+  /** Barrios: casas grandes (dos plantas) junto al castillo, humildes junto a la muralla. */
+  const modelo = (x: number, y: number) => { const d = Math.hypot(x, y) / R; return d < 0.45 ? (r() < 0.65 ? 3 : 1) : d > 0.72 ? (r() < 0.5 ? 0 : 2) : Math.floor(r() * 4); };
   const anclas: [number, number][] = [];
   for (let y = -N; y <= N; y++) for (let x = -N; x <= N; x++) if (interior(x, y)) anclas.push([x, y]);
   for (let k = anclas.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [anclas[k], anclas[j]] = [anclas[j], anclas[k]]; }
@@ -207,10 +213,29 @@ export function ciudad(rango: Rango, semilla: number, f: string, terreno: Terren
     const j = junto(x, y, 2, 2);
     if (pasada === 2 ? j !== 2 : pasada === 1 ? j !== 1 : j !== 0) continue;
     if (pasada === 0 && (rango === 'aldea' || r() < 0.25)) { for (let yy = y; yy < y + 2; yy++) for (let xx = x; xx < x + 2; xx++) { occ[id(xx, yy)] = 1; suelo.push({ x: xx, y: yy, s: 'huerto' }); } continue; }
-    ocupar(x, y, 2, 2); piezas.push({ t: 'casa', x: x + 1, y: y + 2, v: Math.floor(r() * 4) });
+    ocupar(x, y, 2, 2); piezas.push({ t: 'casa', x: x + 1, y: y + 2, v: modelo(x + 1, y + 1) });
   }
   // casas estrechas (una casilla de ancho) en los huecos que quedan junto a las calles
   if (rango !== 'aldea') for (const [x, y] of anclas) if (libre(x, y, 1, 2) && junto(x, y, 1, 2)) { ocupar(x, y, 1, 2); piezas.push({ t: 'casa', x: x + 0.5, y: y + 2, v: 4 }); }
+  // arrabales: casas humildes fuera de la muralla, a los lados de los caminos que salen de las puertas
+  const fuera = new Set<string>(suelo.map((b) => `${b.x},${b.y}`));
+  if (rango !== 'aldea') for (const [cx, cy, a] of caminoFuera) {
+    if (Math.hypot(cx, cy) < rho(a) + 3 || r() < 0.35) continue;
+    for (const lado of [-1, 1]) {
+      const px = Math.round(cx + Math.cos(a + Math.PI / 2) * 2 * lado), py = Math.round(cy + Math.sin(a + Math.PI / 2) * 2 * lado);
+      let ok = true; for (let yy = py - 1; yy <= py; yy++) for (let xx = px - 1; xx <= px; xx++) if (!tierra(xx, yy) || esDentro(xx, yy) || fuera.has(`${xx},${yy}`)) ok = false;
+      if (!ok || r() < 0.3) continue;
+      for (let yy = py - 1; yy <= py; yy++) for (let xx = px - 1; xx <= px; xx++) { fuera.add(`${xx},${yy}`); suelo.push({ x: xx, y: yy, s: 'patio' }); }
+      piezas.push({ t: 'casa', x: px, y: py + 1, v: r() < 0.5 ? 0 : 2 });
+    }
+  }
+  // árboles en los patios (parques) y pozos junto a las calles
+  for (const [x, y] of anclas) {
+    if (!interior(x, y) || occ[id(x, y)] || calle[id(x, y)]) continue;
+    const jc = junto(x, y, 1, 1);
+    if (!jc && r() < 0.22) { occ[id(x, y)] = 1; piezas.push({ t: 'arbol', x: x + 0.5, y: y + 1, v: Math.floor(r() * 3) }); }
+    else if (jc && r() < 0.035) { occ[id(x, y)] = 1; piezas.push({ t: 'pozo', x: x + 0.5, y: y + 1, v: 0 }); }
+  }
   // patios: el resto del interior (tierra pisada, gravilla), para que se lea como ciudad y no como prado
   const conSuelo = new Set(suelo.map((b) => `${b.x},${b.y}`));
   for (let y = -N; y <= N; y++) for (let x = -N; x <= N; x++) if (esDentro(x, y) && !calle[id(x, y)] && !conSuelo.has(`${x},${y}`)) suelo.push({ x, y, s: 'patio' });
@@ -222,7 +247,7 @@ export function ciudad(rango: Rango, semilla: number, f: string, terreno: Terren
     let ok = true; for (let y = cy; y < cy + hh && ok; y++) for (let x = cx; x < cx + w; x++) if (!tierra(x, y) || esDentro(x, y) || suelo.some((b) => b.x === x && b.y === y)) { ok = false; break; }
     if (ok) for (let y = cy; y < cy + hh; y++) for (let x = cx; x < cx + w; x++) suelo.push({ x, y, s: 'campo' });
   }
-  return { R, piezas, suelo, traza, forma, costa };
+  return { R, piezas, suelo, traza, forma, costa, guardias };
 }
 /** Semilla estable de una ciudad a partir de su posición. */
 export const semillaDe = (x: number, y: number) => (Math.floor(x) * 73856093) ^ (Math.floor(y) * 19349663);

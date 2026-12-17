@@ -8087,11 +8087,13 @@ function dibujarUnidad(u: Unidad) {
 }
 
 // ---------------- Nidos y bestias ----------------
+/** v0.99.129: nidos de bestias, nunca dentro de las ciudades NPC. */
+const nidosFuera = (x0: number, y0: number, x1: number, y1: number) => C.nidosEn(x0, y0, x1, y1, M.tipoEn, transitable).filter((n) => !M.esUrbano(n.x, n.y));
 function nidosVisibles() { return memoVista('nidos', nidosVisibles0); }
 function nidosVisibles0() {
   if (cam.s < 1.5) return [];
   const w = cam.W / 2 / cam.s + 4, h = cam.H / 2 / cam.s + 4;
-  return C.nidosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn, transitable)
+  return nidosFuera(cam.x - w, cam.y - h, cam.x + w, cam.y + h)
     .filter((n) => !estado.ciudad || Math.hypot(n.x - estado.ciudad.x, n.y - estado.ciudad.y) > estado.ciudad.radio + 10);
 }
 // ---------------- v1.2: imperios NPC (diplomacia, oleadas, mapa) ----------------
@@ -8444,19 +8446,48 @@ function reinosVisibles() {
   return RN.ciudadesEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h).filter((q) => visto(q.x, q.y));
 }
 /** v0.99.124: las ciudades de los reinos NPC, pieza a pieza (castillo, muralla, casas, plaza, taberna, mercado, emblema y puerto). */
-const ciudadesNpcCache = new Map<string, { c: CN.Ciudad; suelo: ReturnType<typeof RCN.sueloCiudad> | null }>();
+interface Paseante { x: number; y: number; tx: number; ty: number; dx: number; dy: number; ropa: number; dir: number; paso: number }
+const ciudadesNpcCache = new Map<string, { c: CN.Ciudad; suelo: ReturnType<typeof RCN.sueloCiudad> | null; calles: Set<string>; gente: Paseante[]; ult: number }>();
 /** v0.99.127: ciudad NPC completa (calles, muralla que sigue el terreno, puerto si toca el agua). */
 function ciudadNpc(x: number, y: number, rango: CN.Rango, f: string) {
   const k = `${Math.floor(x)},${Math.floor(y)},${rango}`, ya = ciudadesNpcCache.get(k); if (ya) return ya;
   const fx = Math.floor(x), fy = Math.floor(y);
   const terreno: CN.Terreno = (dx, dy) => { const qx = fx + dx + 0.5, qy = fy + dy + 0.5; return MAR.navegable(M.tipoEn(qx, qy)) ? 'agua' : transitable(qx, qy) ? 'tierra' : 'roca'; };
-  const c = CN.ciudad(rango, CN.semillaDe(x, y), f, terreno), e = { c, suelo: c.suelo.length ? RCN.sueloCiudad(f, c) : null };
+  const c = CN.ciudad(rango, CN.semillaDe(x, y), f, terreno);
+  const calles = new Set(c.suelo.filter((b) => b.s === 'calle' || b.s === 'plaza' || b.s === 'puente' || b.s === 'camino').map((b) => `${b.x},${b.y}`));
+  const lista = [...calles].map((k) => k.split(',').map(Number)), n = rango === 'capital' ? 16 : rango === 'ciudad' ? 10 : rango === 'aldea' ? 5 : 0;
+  const gente: Paseante[] = [];
+  for (let i = 0; i < n && lista.length; i++) { const [px, py] = lista[((i * 7919 + CN.semillaDe(x, y)) >>> 0) % lista.length]; gente.push({ x: px + 0.5, y: py + 0.5, tx: px, ty: py, dx: 0, dy: 1, ropa: (i * 5 + Math.abs(px * 3 + py)) % NUM_HABITANTES, dir: 0, paso: 0 }); }
+  const e = { c, suelo: c.suelo.length ? RCN.sueloCiudad(f, c) : null, calles, gente, ult: performance.now() };
   ciudadesNpcCache.set(k, e);
   const r = (c.R || 3) + 2; M.marcarUrbano(fx - r, fy - r, fx + r + 1, fy + r + 2); // sin árboles dentro
   return e;
 }
 function piezasCiudad(objs: { y: number; f: () => void }[], f: string, x: number, y: number, rango: CN.Rango, saqueada = false) {
-  const { c, suelo } = ciudadNpc(x, y, rango, f), fx = Math.floor(x), fy = Math.floor(y);
+  const e = ciudadNpc(x, y, rango, f), { c, suelo } = e, fx = Math.floor(x), fy = Math.floor(y);
+  // v0.99.129: gente paseando por las calles y guardias en las puertas
+  const ahora = performance.now(), dt = Math.min(0.1, (ahora - e.ult) / 1000); e.ult = ahora;
+  if (!saqueada) {
+    for (const g of e.gente) {
+      const ox = g.tx + 0.5 - g.x, oy = g.ty + 0.5 - g.y, d = Math.hypot(ox, oy), v = 1.1 * dt;
+      if (d <= v) {
+        g.x = g.tx + 0.5; g.y = g.ty + 0.5;
+        const op = [[g.dx, g.dy], [g.dx, g.dy], [g.dy, -g.dx], [-g.dy, g.dx], [-g.dx, -g.dy]].filter(([a, b]) => e.calles.has(`${g.tx + a},${g.ty + b}`));
+        const [a, b] = op.length ? op[Math.floor(Math.random() * op.length)] : [-g.dx, -g.dy];
+        g.dx = a; g.dy = b; g.tx += a; g.ty += b;
+      } else { g.x += ox / d * v; g.y += oy / d * v; g.paso += dt; }
+      g.dir = Math.abs(g.dx) > Math.abs(g.dy) ? (g.dx > 0 ? 2 : 3) : (g.dy > 0 ? 0 : 1);
+      const wx = fx + g.x, wy = fy + g.y;
+      if (Math.abs(wx - cam.x) > cam.W / 2 / cam.s + 2 || Math.abs(wy - cam.y) > cam.H / 2 / cam.s + 2) continue;
+      objs.push({ y: wy, f: () => { const k = cam.s / TS, [sx, sy] = aPantalla(cam, wx, wy); ctx.drawImage(habitante[g.ropa][g.dir][Math.floor(g.paso * 5) % 2], Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k)); } });
+    }
+    const tg = EJS.ejercitoDe(f)?.inf[0], sg = tg ? spriteU[tg]?.[0] : null;
+    if (sg) for (const q of c.guardias) {
+      const wx = fx + q.x, wy = fy + q.y;
+      if (Math.abs(wx - cam.x) > cam.W / 2 / cam.s + 2 || Math.abs(wy - cam.y) > cam.H / 2 / cam.s + 2) continue;
+      objs.push({ y: wy, f: () => { const k = cam.s / TS, [sx, sy] = aPantalla(cam, wx, wy); ctx.drawImage(sg, Math.round(sx - (sg.width * k) / 2), Math.round(sy - sg.height * k), Math.round(sg.width * k), Math.round(sg.height * k)); } });
+    }
+  }
   if (suelo) objs.push({ y: fy - c.R - 40, f: () => {
     const k = cam.s / TS, [px, py] = aPantalla(cam, fx + suelo.x0, fy + suelo.y0);
     ctx.imageSmoothingEnabled = false; if (saqueada) ctx.globalAlpha = 0.6;
@@ -9008,7 +9039,7 @@ function sincronizarEstablo() {
 }
 function nidosCercaDelRey() {
   const r = estado.rey;
-  return C.nidosEn(r.x - 4, r.y - 4, r.x + 4, r.y + 4, M.tipoEn, transitable);
+  return nidosFuera(r.x - 4, r.y - 4, r.x + 4, r.y + 4);
 }
 /** Tecla E: capturar la bestia agotada más cercana o coger un huevo del nido. */
 // ---------------- v1.5: cuevas ----------------
@@ -10368,7 +10399,7 @@ function pintarAccion() {
   if (t !== textoAccion) { textoAccion = t; btn.textContent = paraTactil(t); btn.hidden = !t; }
   // primera vez cerca de un nido: explicar la domesticación
   if (!estado.logros.nidoVisto && !enInicio) {
-    const n = C.nidosEn(r.x - 14, r.y - 14, r.x + 14, r.y + 14, M.tipoEn, transitable)[0];
+    const n = nidosFuera(r.x - 14, r.y - 14, r.x + 14, r.y + 14)[0];
     if (n) {
       estado.logros.nidoVisto = true;
       avisar(`¡Un nido de ${B.DEFE[n.especie].plural}! Debilita a una bestia hasta dejarla agotada y pulsa E junto a ella para capturarla.`);
@@ -10533,7 +10564,7 @@ async function iniciar() {
   accion: () => accion(),
   montura: () => alternarMontura(),
   alistar: (id: number) => alistar(id),
-  nidos: (radio = 300) => C.nidosEn(estado.rey.x - radio, estado.rey.y - radio, estado.rey.x + radio, estado.rey.y + radio, M.tipoEn, transitable),
+  nidos: (radio = 300) => nidosFuera(estado.rey.x - radio, estado.rey.y - radio, estado.rey.x + radio, estado.rey.y + radio),
   hojaBestias: () => { const k = 5, filas = Object.keys(spriteB); const cv = document.createElement('canvas'); cv.width = 6 * 30 * k; cv.height = filas.length * 20 * k; const g = cv.getContext('2d')!; g.imageSmoothingEnabled = false; g.fillStyle = '#67a845'; g.fillRect(0, 0, cv.width, cv.height); filas.forEach((esp, j) => spriteB[esp].forEach((fr, r) => fr.forEach((s, f) => g.drawImage(s, (r * 2 + f) * 30 * k, j * 20 * k, s.width * k, s.height * k)))); return cv.toDataURL(); },
 };
 

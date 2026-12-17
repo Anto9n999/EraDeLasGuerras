@@ -234,3 +234,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.126 ✓ Retratos pixel art grandes de los personajes de las historias y esposas; interiores de castillo mejorados
 - v0.99.127 ✓ Ciudades NPC de verdad: calles (5 trazados), murallas con forma que siguen el terreno, más grandes, puertos con muelles y barcos
 - v0.99.128 ✓ Sonido y música CC0 para castillos, historias y ciudades NPC (créditos en public/CREDITOS.txt)
+- v0.99.129 ✓ Ciudades NPC con vida: barrios, arrabales, árboles, pozos, gente por las calles y guardias en las puertas

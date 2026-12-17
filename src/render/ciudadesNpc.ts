@@ -145,6 +145,32 @@ function puerto(E: CN.Estilo): HTMLCanvasElement {
   R(ctx, O, 30, 9, 1, 8); R(ctx, E.adorno, 31, 9, 7, 6); R(ctx, '#ffffff55', 31, 9, 7, 1); R(ctx, O, 26, 16, 18, 1);
   return c;
 }
+/** v0.99.129: árbol de parque, con la especie del reino (cerezo en Jade, árbol muerto en Draconis, cristal en Éter…). */
+function arbol(f: string, v: number): HTMLCanvasElement {
+  const { c, ctx } = lienzo(20, 26);
+  const copa: Record<string, [string, string]> = { jade: ['#e88ab8', '#f8b8d8'], ambar: ['#d87a2a', '#f2a24a'], 'reino:eter': ['#8a6ae8', '#bfa8ff'], sal: ['#3a8a6a', '#5ab88a'], marfil: ['#4a8a3a', '#6ab04a'], 'reino:corona': ['#6a4a8a', '#9a7ab8'] };
+  ctx.fillStyle = '#00000030'; ctx.beginPath(); ctx.ellipse(10, 24, 7, 2, 0, 0, Math.PI * 2); ctx.fill();
+  if (f === 'draconis' || f === 'ceniza' || f === 'reino:brea' || f === 'reino:ceniza') { // árbol seco
+    R(ctx, O, 9, 8, 3, 16); R(ctx, '#4a3a2a', 10, 8, 1, 16); R(ctx, O, 5, 10, 5, 1); R(ctx, O, 4, 7, 1, 4); R(ctx, O, 12, 6, 5, 1); R(ctx, O, 16, 3, 1, 4); R(ctx, O, 11, 13, 4, 1);
+    return c;
+  }
+  if (f === 'reino:eter') { for (const [x, h] of [[6, 12], [10, 18], [14, 10]]) { R(ctx, O, x - 2, 24 - h, 5, h); R(ctx, '#8a6ae8', x - 1, 24 - h, 3, h); R(ctx, '#d8c8ff', x - 1, 24 - h, 1, h - 2); } return c; }
+  const [cc, cl] = copa[f] ?? ['#3a7a2a', '#5aa03a'];
+  R(ctx, O, 9, 14, 3, 10); R(ctx, '#6a4a2a', 10, 14, 1, 10);
+  const r0 = 7 + (v % 2);
+  ctx.fillStyle = O; ctx.beginPath(); ctx.arc(10, 10, r0 + 1, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = cc; ctx.beginPath(); ctx.arc(10, 10, r0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = cl; ctx.beginPath(); ctx.arc(8, 8, r0 * 0.55, 0, Math.PI * 2); ctx.fill();
+  if (v === 2) for (const [x, y] of [[6, 12], [13, 9], [10, 6]]) R(ctx, f === 'jade' ? '#ffffff' : '#e84a3a', x, y, 2, 2);
+  return c;
+}
+/** v0.99.129: pozo de piedra con tejadillo. */
+function pozo(E: CN.Estilo): HTMLCanvasElement {
+  const { c, ctx } = lienzo(16, 20);
+  R(ctx, O, 2, 12, 12, 8); R(ctx, E.muro, 3, 13, 10, 6); R(ctx, E.muroL, 3, 13, 10, 1); R(ctx, '#1a2a3a', 4, 13, 8, 2);
+  R(ctx, O, 3, 4, 1, 9); R(ctx, O, 12, 4, 1, 9); R(ctx, O, 2, 3, 12, 2); R(ctx, E.techo, 1, 2, 14, 2); R(ctx, E.madera, 7, 5, 2, 4);
+  return c;
+}
 /** v0.99.127: barco amarrado con la vela del reino. */
 function barco(E: CN.Estilo, espejo: boolean): HTMLCanvasElement {
   const { c, ctx } = lienzo(30, 26);
@@ -215,6 +241,7 @@ export function spritePieza(f: string, t: CN.TipoPieza, v: number): HTMLCanvasEl
   const k = `${f}|${t}|${v}`, ya = cache.get(k); if (ya) return ya;
   const E = CN.estiloDe(f);
   const s = t === 'casa' ? casa(E, v) : t === 'taberna' ? taberna(E) : t === 'mercado' ? mercado(E) : t === 'plaza' ? plaza(E) : t === 'castillo' ? castillo(E, false) : t === 'torreon' ? castillo(E, true)
-    : t === 'torre' ? torre(E, v === 0) : t === 'muralla' ? muralla(E, v === 1) : t === 'puerta' ? puerta(E) : t === 'puerto' ? puerto(E) : t === 'barco' ? barco(E, v === 1) : firma(E);
+    : t === 'torre' ? torre(E, v === 0) : t === 'muralla' ? muralla(E, v === 1) : t === 'puerta' ? puerta(E) : t === 'puerto' ? puerto(E) : t === 'barco' ? barco(E, v === 1)
+    : t === 'arbol' ? arbol(f, v) : t === 'pozo' ? pozo(E) : firma(E);
   cache.set(k, s); return s;
 }
