@@ -8228,8 +8228,8 @@ function pintarImperios() {
       const coste = IM.costeAccion(a, d, nv, r, pers), falta = !no && estado.eco.rec.oro < coste ? 'Te falta oro.' : '';
       return `<button class="mini ${no || falta ? '' : 'primario'}" data-imp="${d.id}" data-acc="${a}" ${no || falta ? 'disabled' : ''} title="${no || falta || ''}">${NOMBRE_ACCION[a]}${coste ? ` (${coste} oro)` : ''}</button>`;
     }).join(' ');
-    const boda = MAT.casada(estado.emerg.mat, d.id), nob = boda ? null : MAT.motivoNo(estado.emerg.mat, d.id, d.actitud === 'hostil', r.rel, r.pacto, estado.eco.rec.oro);
-    const bodaTxt = boda ? `<span class="nota">💍 Boda real${boda.heredero ? ' · 👶 heredero' : ` · heredero en ${Math.max(1, Math.ceil((MAT.NACE_T - boda.desde) / 60))} min`}</span>` : d.actitud === 'hostil' ? '' : `<button class="mini ${nob ? '' : 'primario'}" data-imp="${d.id}" data-acc="boda" ${nob ? 'disabled' : ''} title="${nob ?? 'Dote: ' + (d.vocacion === 'militar' ? '250 oro y 120 hierro' : '450 oro y 120 comida')}">💍 Boda real (${MAT.COSTE} oro)</button>`;
+    const boda = MAT.casada(estado.emerg.mat, d.id); // v0.99.121: ya no hay botón de boda (las esposas salen de los modos historia); las bodas de partidas antiguas se siguen viendo
+    const bodaTxt = boda ? `<span class="nota">💍 Boda real${boda.heredero ? ' · 👶 heredero' : ` · heredero en ${Math.max(1, Math.ceil((MAT.NACE_T - boda.desde) / 60))} min`}</span>` : '';
     const resp = d.oleadas ? `<div class="nota" style="color:#ff8a70">☠ Responsable de las oleadas que atacan tu ciudad · poder ${Math.round(r.poder)} %. Recházalas para debilitarlo; o págale tributo / pide la paz.</div>` : '';
     return `<div class="carta" style="border-left:4px solid ${d.color}"><div class="quien"><b style="color:${d.color}">${d.nombre}</b> · ${d.vocacion === 'militar' ? '⚔ Militar' : '🪙 Comercial'} · ${EMOJI_ACTITUD[act]}</div>
       <div class="nota">${d.lema} Capital: ${d.capital} (a ${dist} casillas).</div>
@@ -8274,16 +8274,10 @@ $('dlg-imperios').addEventListener('click', (e) => {
   }
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-imp]');
   if (!b) return;
-  const d = IM.imperio(b.dataset.imp!), a = b.dataset.acc as IM.AccionImp | 'ver' | 'boda';
+  const d = IM.imperio(b.dataset.imp!), a = b.dataset.acc as IM.AccionImp | 'ver';
   if (a === 'ver') { const cp = IM.capital(d); cerrarImperios(); estado.modo = 'aerea'; cam.x = cp.x; cam.y = cp.y; zoomObjetivo = 1.2; actualizarBotones(); return; }
   if (!estado.ciudad) return avisar('Funda tu ciudad primero.');
-  if (a === 'boda') {
-    const rb = estado.imperios[d.id], nb = MAT.motivoNo(estado.emerg.mat, d.id, d.actitud === 'hostil', rb.rel, rb.pacto, estado.eco.rec.oro);
-    if (nb) return avisar(nb, 'mal');
-    estado.eco.rec.oro -= MAT.COSTE; const dt = MAT.casar(estado.emerg.mat, d.id, d.vocacion);
-    estado.eco.rec.oro += dt.oro; estado.eco.rec.hierro += dt.hierro; estado.eco.rec.comida += dt.comida; rb.rel = Math.min(100, rb.rel + 15);
-    A.sonar('botin'); avisar(`💍 Boda real con ${d.nombre}: llega la dote (${dt.oro} oro${dt.hierro ? `, ${dt.hierro} hierro` : ''}${dt.comida ? `, ${dt.comida} comida` : ''}).`, 'bien'); guardar(); pintarImperios(); return;
-  }
+
   const pers = enPersona(d), r = estado.imperios[d.id], no = IM.motivoNo(a, d, r, Date.now(), pers);
   if (no) return avisar(no, 'mal');
   const coste = IM.costeAccion(a, d, E.tierCastillo(estado.ciudad.nivel), r, pers);
