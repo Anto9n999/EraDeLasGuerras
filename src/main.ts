@@ -141,6 +141,8 @@ import * as EC from './juego/escenasCastillo';
 import * as ETB from './juego/escenasTaberna';
 import * as ECO from './juego/escenasConsejo';
 import * as EL from './juego/escenasLugares';
+import * as HR from './juego/harem';
+import * as RHR from './render/harem';
 import * as RTR from './render/retratos';
 import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
@@ -7527,6 +7529,11 @@ function actualizarCombate(dt: number) {
       if (c) { estado.rey.x = c.x; estado.rey.y = c.y + 2.6; }
       avisar(`👑 El Rey ha caído en combate. Reina su heredero: ${H.heredar(estado.reino)}.`, 'mal');
       aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'El Rey ha caído')); // v0.99.117
+      { // v0.99.136: la Reina guarda luto; el heredero reina con la siguiente esposa
+        const hr = HR.alMorirRey(estado.emerg.his, estado.emerg.cor, Date.now() / 1000);
+        if (hr.luto) avisar(`🖤 ${hr.luto.nombre} guarda luto por el Rey caído (${HR.LUTO_REINA / 60} min sin bono ni corona). ${hr.nueva ? `El nuevo Rey reina con ${hr.nueva.nombre}.` : 'No hay otra esposa libre: el nuevo Rey reina sin Reina por ahora.'}`, 'mal');
+        firmaImperios = ''; firmaHarem = '';
+      }
       { const g = PB.reyMuere(estado.pueblo); if (g >= 20) avisar(`⚖️ El pueblo duda de la corona: el Rey ha caído ${PB.muertesRecientes(estado.pueblo)} veces en poco tiempo (paciencia −${g}). ¡Cuidado o te destronarán!`, 'mal'); }
       firmaRey = '';
       if (estado.mil.navegando) desembarcar(estado.rey.x, estado.rey.y, true);
@@ -8633,10 +8640,10 @@ function retratoDama(id: HIS.IdHist, px = 40) {
   let u = retratosHTML.get(id); if (!u) { const f = RTR.DAMAS[id]; u = f ? RTR.retrato(f, 'dama:' + id).toDataURL() : ''; retratosHTML.set(id, u); }
   return u ? `<img src="${u}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px;margin-right:4px">` : HIS.HISTORIAS[id].dama.retrato;
 }
-function retratoCorte(origen: string, nombre: string) {
+function retratoCorte(origen: string, nombre: string, px = 40) {
   const k = 'corte:' + origen + ':' + nombre; let u = retratosHTML.get(k);
   if (!u) { u = RTR.retrato(RTR.fichaCorte(origen, nombre), k).toDataURL(); retratosHTML.set(k, u); }
-  return `<img src="${u}" alt="" width="40" height="40" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px;margin-right:4px">`;
+  return `<img src="${u}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px;margin-right:4px">`;
 }
 function panelHistorias() {
   const k = estado.emerg.his, c = ctxHistoria();
@@ -8681,6 +8688,38 @@ function panelHistorias() {
   }).join('');
   return `<h3>📖 Historias de los reinos</h3><p class="nota">Cada reino guarda una historia: se descubre yendo con el Rey a sus tierras. Dos grandes decisiones y 5 finales; sólo 3 acaban en boda. La Reina da su bono entero a tu mandato (mejor cuanto mayor es su reino); las demás esposas, un tercio. Sigues una historia cada vez.</p>${cuerpo}${lista}${esposas}${panelCorte()}`;
 }
+// ---------------- v0.99.136: TU HAREM ----------------
+let firmaHarem = '', relojHarem = 0;
+function pintarHarem() {
+  const k = estado.emerg.his, co = estado.emerg.cor, ahora = Date.now() / 1000, l = HR.consortes(k, co, ahora);
+  const firma = JSON.stringify([l, Math.ceil(Math.max(0, k.cambioReina - ahora) / 60), estado.reino.linaje.generacion]);
+  if (firma === firmaHarem) return; firmaHarem = firma;
+  const rey = `${H.nombreRey(estado.reino.linaje)}`, espera = k.cambioReina - ahora, re = l.find((c) => c.reina);
+  const carta = (c: HR.Consorte) => {
+    const bono = c.tipo === 'historia' ? HIS.bonoFinal(c.id as HIS.IdHist, k.prog[c.id as HIS.IdHist]!.final!) : CRT.DEF[c.id as CRT.Origen].bono;
+    const ret = c.tipo === 'historia' ? retratoDama(c.id as HIS.IdHist, 84) : retratoCorte(c.id, c.nombre, 84);
+    const estadoTxt = c.luto > 0 ? `🖤 De luto · ${Math.ceil(c.luto / 60)} min` : c.reina ? '<b>Reina</b> · bono entero' : 'Consorte · ⅓ del bono';
+    const boton = c.reina || c.luto > 0 ? '' : `<button class="mini" data-harem="${c.clave}" ${espera > 0 && re ? `title="Espera ${Math.ceil(espera / 60)} min"` : ''}>👑 Hacerla Reina</button>`;
+    return `<div class="consorte${c.reina ? ' reina' : ''}${c.luto > 0 ? ' luto' : ''}">
+      <div class="corona">${c.reina ? `<img src="${RHR.coronaPlata()}" alt="Corona de plata" width="48" height="28">` : ''}</div>
+      <div class="ret">${ret}</div><div class="cojin"></div>
+      <div class="placa"><div class="nom">${esc(c.nombre)}</div><div class="tit">${esc(c.titulo)}</div>
+      <div class="est">${estadoTxt}</div><div class="bono">${HIS.textoBono(bono) || '—'}</div>${boton}</div></div>`;
+  };
+  $('harem-cuerpo').innerHTML = `<p class="nota">👑 ${esc(rey)} · generación ${estado.reino.linaje.generacion}${re ? ` · reina con <b>${esc(re.nombre)}</b>` : l.length ? ' · <b>sin Reina</b> (todas de luto)' : ''}.
+    La Reina da su bono entero; las demás, un tercio. Puedes turnarlas${espera > 0 && re ? ` (próximo cambio en ${Math.ceil(espera / 60)} min)` : ''}.
+    Si el Rey muere, su Reina guarda <b>luto ${HR.LUTO_REINA / 60} min</b> (sin bono ni corona) y el heredero reina con la siguiente de la fila.</p>
+    <div class="harem-sala" style="background-image:url(${RHR.fondoSala()})"><div class="harem-fila">${l.length ? l.map(carta).join('') : '<div class="harem-vacio">La sala está vacía… Cásate en los finales de boda de las historias de los reinos (📖 Imperios) o corteja a una dama de tu corte.</div>'}</div></div>`;
+}
+function abrirHarem() { firmaHarem = ''; pintarHarem(); $('dlg-harem').hidden = false; A.sonar('menu-abrir'); clearInterval(relojHarem); relojHarem = window.setInterval(() => { if ($('dlg-harem').hidden) clearInterval(relojHarem); else pintarHarem(); }, 1000); }
+$('b-harem').onclick = abrirHarem;
+$('b-cerrar-harem').onclick = () => { $('dlg-harem').hidden = true; clearInterval(relojHarem); };
+$('dlg-harem').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-harem]'); if (!b) { if (e.target === $('dlg-harem')) $('b-cerrar-harem').click(); return; }
+  const no = HR.coronar(estado.emerg.his, estado.emerg.cor, b.dataset.harem!, Date.now() / 1000); if (no) return avisar(no, 'mal');
+  const r = HR.reina(estado.emerg.his, estado.emerg.cor, Date.now() / 1000); avisar(`👑 ${r?.nombre} es ahora la Reina.`, 'bien'); A.sonar('objetivo', 0.5);
+  firmaImperios = ''; firmaHarem = ''; guardar(); pintarHarem();
+});
 function pintarImperios() {
   const nv = E.tierCastillo(estado.ciudad?.nivel ?? 1), ahora = Date.now();
   const firma = JSON.stringify([IM.IMPERIOS.map((d) => { const r = estado.imperios[d.id]; return [Math.round(r.rel), r.pacto, Math.round(r.poder), r.treguaHasta > ahora, Object.keys(r.ult).length]; }), Math.floor(estado.eco.rec.oro / 25), Math.floor(ahora / 5000)]);
@@ -8726,9 +8765,8 @@ $('dlg-imperios').addEventListener('click', (e) => {
     if (acc === 'cortejar') { const r = CRT.cortejar(co, arg as CRT.Origen, ctxCorte()); if (r.no) return avisar(r.no, 'mal'); estado.eco.rec.oro -= r.coste ?? 0; avisar(`💐 El Rey empieza a cortejar a ${r.nombre}. Si todo va bien, boda en ${CRT.CORTEJO_T / 60} min.`, 'bien'); A.sonar('objetivo', 0.5); }
     else if (acc === 'dejar') { CRT.abandonar(co); avisar('💔 El cortejo se ha roto.', 'mal'); }
     else if (acc === 'reina') {
-      if (ahora < k.cambioReina) return avisar(`Espera ${Math.ceil((k.cambioReina - ahora) / 60)} min para cambiar de Reina.`, 'mal');
-      co.reina = arg as CRT.Origen; k.reina = null; k.cambioReina = ahora + HIS.ESPERA_REINA;
-      avisar(`👑 ${co.esposas.find((x) => x.origen === arg)?.nombre} es ahora la Reina.`, 'bien');
+      const no = HR.coronar(k, co, HR.claveCorte(arg as CRT.Origen), ahora); if (no) return avisar(no, 'mal');
+      avisar(`👑 ${co.esposas.find((x) => x.origen === arg)?.nombre} es ahora la Reina.`, 'bien'); firmaHarem = '';
     }
     firmaImperios = ''; guardar(); pintarImperios(); return;
   }
@@ -8736,7 +8774,7 @@ $('dlg-imperios').addEventListener('click', (e) => {
   if (hb) {
     const [acc, arg] = hb.dataset.his!.split(':'), k = estado.emerg.his, c = ctxHistoria();
     if (acc === 'empezar') { const no = HIS.empezar(k, arg as HIS.IdHist, c); if (no) return avisar(no, 'mal'); avisar(`📖 Empieza «${HIS.HISTORIAS[arg as HIS.IdHist].titulo}».`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); pintarImperios(); return; }
-    if (acc === 'reina') { const no = HIS.coronar(k, arg as HIS.IdHist, Date.now() / 1000); if (no) return avisar(no, 'mal'); avisar(`👑 ${HIS.HISTORIAS[arg as HIS.IdHist].dama.nombre} es ahora la Reina.`, 'bien'); firmaImperios = ''; guardar(); pintarImperios(); return; }
+    if (acc === 'reina') { const no = HR.coronar(k, estado.emerg.cor, HR.claveHis(arg as HIS.IdHist), Date.now() / 1000); firmaHarem = ''; if (no) return avisar(no, 'mal'); avisar(`👑 ${HIS.HISTORIAS[arg as HIS.IdHist].dama.nombre} es ahora la Reina.`, 'bien'); firmaImperios = ''; guardar(); pintarImperios(); return; }
     if (acc === 'consejo') { $('dlg-imperios').hidden = true; entrarConsejo(); return; }
     if (acc === 'tienda' || acc === 'almacen' || acc === 'templo') { (document.querySelector('dialog[open]') as HTMLDialogElement | null)?.close(); $('dlg-imperios').hidden = true; (acc === 'tienda' ? entrarTienda : acc === 'almacen' ? entrarAlmacen : entrarTemplo)(); return; }
     if (acc === 'taberna') { (document.querySelector('dialog[open]') as HTMLDialogElement | null)?.close(); $('dlg-imperios').hidden = true; entrarTaberna(); return; }
@@ -11265,9 +11303,9 @@ function vidaSocial(dt: number) {
             avisar(`💍 El Rey se casa con ${rc.boda.nombre}, ${d.titulo}${rc.dote ? `. Dote: +${rc.dote} oro` : ''}. ${co.reina === rc.boda.origen ? 'Es tu Reina.' : 'Es consorte (un tercio de su bono).'}`, 'bien');
             A.sonar('victoria'); JG.confeti(estado.rey.x, estado.rey.y - 2, 60); firmaImperios = ''; guardar();
           }
-          if (k.reina && co.reina) co.reina = null; // sólo hay una Reina: si llega una de historia, manda ella
+          { const habiaLuto = Object.keys(k.luto ?? {}).length > 0, nr = HR.revisar(k, co, Date.now() / 1000); if (nr && habiaLuto) { avisar(`👑 ${nr.nombre} vuelve a ser la Reina.`, 'bien'); firmaImperios = ''; firmaHarem = ''; } } // v0.99.136 (y sólo hay una Reina)
           if (co.esposas.length) {
-            const b = CRT.efectos(co);
+            const b = CRT.efectos(co, (o) => HR.deLuto(k, HR.claveCorte(o), Date.now() / 1000));
             eco.prodMult = (eco.prodMult ?? 1) * (1 + b.prod); eco.oroMult = (eco.oroMult ?? 0) + b.oro; eco.ataqueMult = (eco.ataqueMult ?? 1) * (1 + b.ataque); eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + b.animo;
           }
         }

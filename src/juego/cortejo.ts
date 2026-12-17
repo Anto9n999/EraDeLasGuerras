@@ -63,10 +63,10 @@ export function tick(s: Corte, c: Ctx, dt: number): { boda?: Esposa; dote: numbe
   return { boda: e, dote: DEF[k.origen].dote };
 }
 /** Bonificación de las esposas de la corte: la Reina (si es de la corte) entera; las demás, un tercio. */
-export function efectos(s: Corte): Required<Bono> {
+export function efectos(s: Corte, deLuto: (o: Origen) => boolean = () => false): Required<Bono> {
   const t: Required<Bono> = { prod: 0, oro: 0, comida: 0, ataque: 0, animo: 0, consumo: 0 };
   for (const e of s.esposas) {
-    const k = e.origen === s.reina ? 1 : 1 / 3;
+    const k = deLuto(e.origen) ? 0 : e.origen === s.reina ? 1 : 1 / 3; // v0.99.136: de luto no ayuda
     for (const [key, v] of Object.entries(DEF[e.origen].bono)) t[key as keyof Bono] += (v ?? 0) * k;
   }
   t.animo = Math.round(t.animo); return t;

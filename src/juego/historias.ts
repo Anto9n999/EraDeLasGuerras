@@ -177,7 +177,7 @@ export const HISTORIAS: Record<IdHist, Historia> = {
 };
 
 export interface Prog { cap: number; /** v0.99.135: plan de batalla hecho en la tienda de campaña (enemigo más débil en ese capítulo) */ plan?: { cap: number; v: number }; /** v0.99.135: capítulo en el que ya se hizo la ofrenda del templo */ ofrenda?: number; /** v0.99.134: probabilidad extra de la operación en marcha (informes de la sala del consejo) */ opExtra?: number; /** v0.99.130: último capítulo cuya carta ya vio el jugador */ visto?: number; t: number; base: { hordas: number; abatidos: number }; marcas: ('a' | 'b')[]; fin: boolean; final?: IdFinal; /** oleadas vencidas en la batalla del capítulo */ ola: number; /** golpes (reinos hostiles): con GOLPES_MAX, final trágico */ golpes: number; /** peleas en solitario fallidas (cambia la clave del campamento) */ intento: number; /** operación secreta en marcha: segundos que le quedan */ op?: number; /** clave del asalto ya lanzado contra tu ciudad */ lanzado?: string }
-export interface Historias { prog: Partial<Record<IdHist, Prog>>; activa: IdHist | null; esposas: IdHist[]; reina: IdHist | null; cambioReina: number; /** historias descubiertas (el Rey pasó por su reino) */ ofrecidas: IdHist[] }
+export interface Historias { prog: Partial<Record<IdHist, Prog>>; activa: IdHist | null; esposas: IdHist[]; reina: IdHist | null; cambioReina: number; /** v0.99.136: esposas de luto tras la muerte del Rey (clave del harén → segundo en que acaba) */ luto?: Record<string, number>; /** historias descubiertas (el Rey pasó por su reino) */ ofrecidas: IdHist[] }
 export const nuevasHistorias = (): Historias => ({ prog: {}, activa: null, esposas: [], reina: null, cambioReina: 0, ofrecidas: [] });
 export const GOLPES_MAX = 2;
 export function normalizarHistorias(x?: Partial<Historias>): Historias {
@@ -188,7 +188,7 @@ export function normalizarHistorias(x?: Partial<Historias>): Historias {
     prog[id] = { cap: Math.min(n - 1, +p.cap || 0), t: +p.t || 0, base: { hordas: p.base?.hordas ?? 0, abatidos: p.base?.abatidos ?? 0 }, marcas: Array.isArray(p.marcas) ? p.marcas.filter((m) => m === 'a' || m === 'b') : [], fin: !!p.fin, final: p.final && FINALES.includes(p.final) ? p.final : undefined, ola: +p.ola || 0, golpes: +p.golpes || 0, intento: +p.intento || 0, ...(typeof p.op === 'number' && p.op > 0 ? { op: p.op, ...(typeof p.opExtra === 'number' ? { opExtra: Math.max(0, Math.min(0.15, p.opExtra)) } : {}) } : {}), ...(p.plan && typeof p.plan.v === 'number' ? { plan: { cap: +p.plan.cap || 0, v: Math.max(0, Math.min(PLAN_MAX, p.plan.v)) } } : {}), ...(typeof p.ofrenda === 'number' ? { ofrenda: p.ofrenda } : {}) };
   }
   const ofrecidas = [...new Set([...(x?.ofrecidas ?? []), ...(Object.keys(prog) as IdHist[])])].filter((i) => IDS.includes(i));
-  return { ...b, prog, ofrecidas, activa: x?.activa && IDS.includes(x.activa) && !prog[x.activa]?.fin ? x.activa : null, esposas: (x?.esposas ?? []).filter((i) => IDS.includes(i)), reina: x?.reina && IDS.includes(x.reina) ? x.reina : null, cambioReina: x?.cambioReina ?? 0 };
+  return { ...b, prog, ofrecidas, activa: x?.activa && IDS.includes(x.activa) && !prog[x.activa]?.fin ? x.activa : null, esposas: (x?.esposas ?? []).filter((i) => IDS.includes(i)), reina: x?.reina && IDS.includes(x.reina) ? x.reina : null, cambioReina: x?.cambioReina ?? 0, luto: Object.fromEntries(Object.entries(x?.luto ?? {}).filter(([k, v]) => typeof k === 'string' && typeof v === 'number' && v > 0)) };
 }
 
 /** Lo que la historia necesita saber de la partida en este momento. */
@@ -451,11 +451,11 @@ export function bonoFinal(id: IdHist, fin: IdFinal): Bono {
   return b;
 }
 /** Bonificación total del mandato: la Reina da su bono entero, cada otra esposa un tercio y los legados (finales sin boda) el suyo. */
-export function efectos(s: Historias): Required<Bono> {
+export function efectos(s: Historias, ahoraSeg = Date.now() / 1000): Required<Bono> {
   const t: Required<Bono> = { prod: 0, oro: 0, comida: 0, ataque: 0, animo: 0, consumo: 0 };
   for (const id of IDS) {
     const p = s.prog[id]; if (!p?.fin || !p.final) continue;
-    const f = HISTORIAS[id].finales[p.final], k = f.esposa ? (id === s.reina ? 1 : CONSORTE) : 1, b = bonoFinal(id, p.final);
+    const f = HISTORIAS[id].finales[p.final], k = f.esposa ? ((s.luto?.['h:' + id] ?? 0) > ahoraSeg ? 0 : id === s.reina ? 1 : CONSORTE) : 1, b = bonoFinal(id, p.final); // de luto no ayuda
     for (const key of Object.keys(t) as (keyof Bono)[]) t[key] += (b[key] ?? 0) * k;
   }
   t.animo = Math.round(t.animo);
@@ -464,6 +464,7 @@ export function efectos(s: Historias): Required<Bono> {
 export function coronar(s: Historias, id: IdHist, ahoraSeg: number): string | null {
   if (!s.esposas.includes(id)) return 'No es tu esposa.';
   if (s.reina === id) return 'Ya es la Reina.';
+  if ((s.luto?.['h:' + id] ?? 0) > ahoraSeg) return 'Está de luto por el Rey caído.';
   if (ahoraSeg < s.cambioReina) return `Espera ${Math.ceil((s.cambioReina - ahoraSeg) / 60)} min para cambiar de Reina.`;
   s.reina = id; s.cambioReina = ahoraSeg + ESPERA_REINA; return null;
 }

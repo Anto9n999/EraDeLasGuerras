@@ -1076,3 +1076,28 @@ details.plegable[open] > summary.tec-titulo::before { content: "▾ "; }
 .grupo-rey > summary { cursor: pointer; font-size: 12px; padding: 2px 0; list-style: none; }
 .grupo-rey > summary img { width: 16px; height: 16px; image-rendering: pixelated; vertical-align: middle; }
 .grupo-rey > summary .tenue { opacity: 0.65; font-size: 11px; }
+
+/* v0.99.136: TU HAREM — sala idílica con las esposas en fila */
+.caja.harem { width: min(1040px, 96vw); max-width: 96vw; }
+.harem-sala { position: relative; border-radius: 8px; border: 3px solid #8a6a42; background-size: 100% 100%; image-rendering: pixelated; overflow: hidden; box-shadow: inset 0 0 40px rgba(60, 30, 0, 0.35); }
+.harem-fila { display: flex; flex-wrap: nowrap; gap: 12px; overflow-x: auto; padding: 120px 18px 12px; align-items: stretch; min-height: 400px; box-sizing: border-box; scroll-snap-type: x mandatory; }
+.consorte { flex: 0 0 136px; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.consorte .corona { height: 30px; display: flex; align-items: flex-end; justify-content: center; }
+.consorte .corona img { image-rendering: pixelated; filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.9)); animation: brillo-corona 2.4s ease-in-out infinite; }
+@keyframes brillo-corona { 50% { transform: translateY(-2px); filter: drop-shadow(0 0 8px #ffffff); } }
+.consorte .ret img { margin: 0 !important; border-radius: 50% !important; border: 3px solid #c8a878; background: #f2e2c4; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35); }
+.consorte.reina .ret img { border-color: #dfe3ea; box-shadow: 0 0 14px rgba(230, 236, 255, 0.95), 0 3px 8px rgba(0, 0, 0, 0.35); }
+.consorte .cojin { width: 96px; height: 12px; margin-top: -5px; border-radius: 50%; background: radial-gradient(#e85a7a, #8a2a3a); box-shadow: 0 3px 4px rgba(0, 0, 0, 0.3); }
+.consorte .placa { flex: 1; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 5px 5px 6px; display: flex; flex-direction: column; align-items: center;
+  background: rgba(255, 246, 228, 0.86); border: 2px solid #c8a878; border-radius: 8px; color: #3a2a1a; }
+.consorte.reina .placa { border-color: #b8c0cc; background: rgba(248, 250, 255, 0.94); }
+.consorte .placa .mini { margin-top: auto; }
+.consorte .nom { font-weight: bold; font-size: 15px; }
+.consorte .tit { font-size: 12px; opacity: 0.8; }
+.consorte .est { font-size: 12px; margin-top: 3px; }
+.consorte .bono { font-size: 11px; color: #4a6a2a; margin: 2px 0 4px; }
+.consorte.luto .ret img, .consorte.luto .cojin { filter: grayscale(1) brightness(0.8); }
+.consorte.luto .placa { background: rgba(50, 50, 60, 0.85); color: #e8e8f0; border-color: #4a4a58; }
+.consorte.luto .bono { color: #b8b8c4; }
+.harem-vacio { margin: auto; max-width: 420px; padding: 14px; background: rgba(255, 246, 228, 0.88); border-radius: 10px; color: #3a2a1a; text-align: center; }
+@media (max-width: 700px) { .harem-fila { padding-top: 70px; min-height: 340px; } .consorte { flex-basis: 120px; } }
