@@ -117,6 +117,7 @@ import * as EDU from './juego/educacion';
 import * as NEU from './juego/neutrales';
 import * as MAT from './juego/matrimonios';
 import * as HIS from './juego/historias';
+import * as CRT from './juego/cortejo';
 import * as FE50 from './juego/fe50';
 import * as COA from './juego/coaccion';
 import * as ESP from './juego/esperanza';
@@ -8096,6 +8097,21 @@ function ctxHistoria(): HIS.Ctx {
     plazas: (i) => (esReinoH(i) ? 0 : IM.poblados_en_influencia(estado.influencia, i)), sometido: (i) => !esReinoH(i) && IM.sometido(estado.influencia, i), capitales: estado.reinos.capitales.length,
   };
 }
+/** v0.99.122: lo que el cortejo de las esposas de la corte necesita saber. */
+function ctxCorte(): CRT.Ctx {
+  const eco = estado.eco, r = estado.rey;
+  return { pob: eco.poblacion, felicidad: E.felicidad(eco), eds: (t) => eco.edificios.filter((b) => b.tipo === t && b.obra <= 0).length, nivel: estado.ciudad?.nivel ?? 1, abatidos: estado.logros.abatidos, oro: eco.rec.oro,
+    extranjera: estado.mil.rey.muerto > 0 ? null : todasVecinas().find((v) => Math.hypot(v.x - r.x, v.y - r.y) < 40)?.nombre ?? null };
+}
+function panelCorte(): string {
+  const co = estado.emerg.cor, c = ctxCorte();
+  const cj = co.cortejo ? `<div class="carta"><div class="quien">${CRT.DEF[co.cortejo.origen].icono} Cortejas a <b>${esc(co.cortejo.nombre)}</b>, ${CRT.DEF[co.cortejo.origen].titulo}</div><div class="dato">💐 Boda en ${Math.max(0, Math.ceil((CRT.CORTEJO_T - co.cortejo.t) / 60))} min${co.cortejo.origen === 'extranjera' || CRT.DEF[co.cortejo.origen].cond(c) ? '' : ` <span style="color:#ff8a70">(en pausa: vuelve a tener ${CRT.DEF[co.cortejo.origen].req})</span>`} <button class="mini" data-cor="dejar">Abandonar</button></div></div>` : '';
+  const lista = CRT.ORIGENES.filter((o) => !CRT.casada(co, o) && co.cortejo?.origen !== o).map((o) => {
+    const d = CRT.DEF[o], no = CRT.motivoNo(co, o, c);
+    return `<div class="dato">${d.icono} <b>Una ${d.titulo}</b> · ${HIS.textoBono(d.bono)}${d.coste ? ` · cortejo: ${d.coste} oro` : ''}${d.dote ? ` · dote: +${d.dote} oro` : ''} <small>${esc(d.texto)} Pide: ${esc(d.req)}.</small> <button class="mini ${no ? '' : 'primario'}" data-cor="cortejar:${o}" ${no ? `disabled title="${esc(no)}"` : ''}>💐 Cortejar</button></div>`;
+  }).join('');
+  return `<div class="rama-t">💐 Esposas de la corte</div><p class="nota">Otra forma de casar al Rey: con damas de tu propio reino o de la corte de otro jugador. Cada una pide algo de tu ciudad y su cortejo tarda ${CRT.CORTEJO_T / 60} min. Dan bonos más pequeños que las esposas de los modos historia (esas son siempre las mejores).</p>${cj}${lista}`;
+}
 /** v0.99.118: las historias de las Tierras Reinadas llevan «reino:<id>» en vez de un imperio. */
 const esReinoH = (i: string) => i.startsWith('reino:');
 const nombreImpH = (i: string) => (esReinoH(i) ? RN.DEF_REINO[i.slice(6) as RN.IdReino].nombre : IM.imperio(i).nombre);
@@ -8198,11 +8214,15 @@ function panelHistorias() {
     const no = HIS.motivoNoEmpezar(k, id, c);
     return `<div class="dato">${h.dama.retrato} <b>${esc(h.titulo)}</b> (${esc(imp.nombre)}, ${HIS.NOMBRE_TAM[h.tam]}) · ${HIS.NOMBRE_DINAMICA[h.dinamica]}${p ? ` · en pausa, capítulo ${p.cap + 1}` : ''} <small>${esc(h.resumen)}</small> <button class="mini" data-his="empezar:${id}" ${no ? `disabled title="${esc(no)}"` : ''}>${p ? '▶ Retomar' : '▶ Empezar'}</button></div>`;
   }).join('');
-  const esposas = k.esposas.length ? `<div class="rama-t">Esposas del Rey</div>` + k.esposas.map((id) => {
+  const co = estado.emerg.cor, esposasCorte = co.esposas.map((e) => {
+    const d = CRT.DEF[e.origen], reina = co.reina === e.origen;
+    return `<div class="dato">${d.icono} <b>${esc(e.nombre)}</b>, ${d.titulo} · ${reina ? '👑 <b>Reina</b>' : 'consorte (⅓ del bono)'} · ${HIS.textoBono(d.bono)} ${reina ? '' : `<button class="mini" data-cor="reina:${e.origen}">👑 Hacerla Reina</button>`}</div>`;
+  }).join('');
+  const esposas = (k.esposas.length || co.esposas.length ? `<div class="rama-t">Esposas del Rey</div>` : '') + esposasCorte + k.esposas.map((id) => {
     const h = HIS.HISTORIAS[id], reina = k.reina === id, b = HIS.bonoFinal(id, k.prog[id]!.final!);
     return `<div class="dato">${h.dama.retrato} <b>${esc(h.dama.nombre)}</b>, ${esc(h.dama.titulo)} · ${reina ? '👑 <b>Reina</b>' : 'consorte (⅓ del bono)'} · ${HIS.textoBono(b)} ${reina ? '' : `<button class="mini" data-his="reina:${id}">👑 Hacerla Reina</button>`}</div>`;
-  }).join('') : '';
-  return `<h3>📖 Historias de los reinos</h3><p class="nota">Cada reino guarda una historia: se descubre yendo con el Rey a sus tierras. Dos grandes decisiones y 5 finales; sólo 3 acaban en boda. La Reina da su bono entero a tu mandato (mejor cuanto mayor es su reino); las demás esposas, un tercio. Sigues una historia cada vez.</p>${cuerpo}${lista}${esposas}`;
+  }).join('');
+  return `<h3>📖 Historias de los reinos</h3><p class="nota">Cada reino guarda una historia: se descubre yendo con el Rey a sus tierras. Dos grandes decisiones y 5 finales; sólo 3 acaban en boda. La Reina da su bono entero a tu mandato (mejor cuanto mayor es su reino); las demás esposas, un tercio. Sigues una historia cada vez.</p>${cuerpo}${lista}${esposas}${panelCorte()}`;
 }
 function pintarImperios() {
   const nv = E.tierCastillo(estado.ciudad?.nivel ?? 1), ahora = Date.now();
@@ -8243,6 +8263,18 @@ function pintarImperios() {
 $('b-imperios').onclick = abrirImperios;
 $('b-cerrar-imperios').onclick = cerrarImperios;
 $('dlg-imperios').addEventListener('click', (e) => {
+  const cb = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-cor]'); // v0.99.122: esposas de la corte
+  if (cb) {
+    const [acc, arg] = cb.dataset.cor!.split(':'), co = estado.emerg.cor, k = estado.emerg.his, ahora = Date.now() / 1000;
+    if (acc === 'cortejar') { const r = CRT.cortejar(co, arg as CRT.Origen, ctxCorte()); if (r.no) return avisar(r.no, 'mal'); estado.eco.rec.oro -= r.coste ?? 0; avisar(`💐 El Rey empieza a cortejar a ${r.nombre}. Si todo va bien, boda en ${CRT.CORTEJO_T / 60} min.`, 'bien'); A.sonar('objetivo', 0.5); }
+    else if (acc === 'dejar') { CRT.abandonar(co); avisar('💔 El cortejo se ha roto.', 'mal'); }
+    else if (acc === 'reina') {
+      if (ahora < k.cambioReina) return avisar(`Espera ${Math.ceil((k.cambioReina - ahora) / 60)} min para cambiar de Reina.`, 'mal');
+      co.reina = arg as CRT.Origen; k.reina = null; k.cambioReina = ahora + HIS.ESPERA_REINA;
+      avisar(`👑 ${co.esposas.find((x) => x.origen === arg)?.nombre} es ahora la Reina.`, 'bien');
+    }
+    firmaImperios = ''; guardar(); pintarImperios(); return;
+  }
   const hb = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-his]');
   if (hb) {
     const [acc, arg] = hb.dataset.his!.split(':'), k = estado.emerg.his, c = ctxHistoria();
@@ -10676,6 +10708,21 @@ function vidaSocial(dt: number) {
         const k = estado.emerg.his;
         aplicarPasoHistoria(HIS.tick(k, ctxHistoria(), paso));
         tickAsaltoHistoria(); // v0.99.119
+        { // v0.99.122: esposas de la corte
+          const co = estado.emerg.cor, rc = CRT.tick(co, ctxCorte(), paso);
+          if (rc.boda) {
+            const d = CRT.DEF[rc.boda.origen];
+            if (!k.reina && !co.reina) co.reina = rc.boda.origen;
+            estado.eco.rec.oro += rc.dote;
+            avisar(`💍 El Rey se casa con ${rc.boda.nombre}, ${d.titulo}${rc.dote ? `. Dote: +${rc.dote} oro` : ''}. ${co.reina === rc.boda.origen ? 'Es tu Reina.' : 'Es consorte (un tercio de su bono).'}`, 'bien');
+            A.sonar('victoria'); JG.confeti(estado.rey.x, estado.rey.y - 2, 60); firmaImperios = ''; guardar();
+          }
+          if (k.reina && co.reina) co.reina = null; // sólo hay una Reina: si llega una de historia, manda ella
+          if (co.esposas.length) {
+            const b = CRT.efectos(co);
+            eco.prodMult = (eco.prodMult ?? 1) * (1 + b.prod); eco.oroMult = (eco.oroMult ?? 0) + b.oro; eco.ataqueMult = (eco.ataqueMult ?? 1) * (1 + b.ataque); eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + b.animo;
+          }
+        }
         if (k.esposas.length || Object.values(k.prog).some((p) => p?.fin)) {
           const b = HIS.efectos(k);
           eco.prodMult = (eco.prodMult ?? 1) * (1 + b.prod); eco.oroMult = (eco.oroMult ?? 0) + b.oro; eco.comidaMult = (eco.comidaMult ?? 1) * (1 + b.comida);

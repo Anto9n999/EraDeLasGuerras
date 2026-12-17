@@ -227,3 +227,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.119 ✓ Historias · dinámica C «enemistad desde casa»: operaciones secretas (espías, sabotajes, bloqueos), asaltos y asesinos contra tu ciudad, alianzas y gran choque final. Historias de Tormenta, Legión de Ceniza y Draconiano.
 - v0.99.120 ✓ Historias mixtas: Ámbar rehecha (incógnito en Puerto Ámbar, flota de Calista, Mordaunt desde casa) y Corona del Confín «La Corona Rota» (gran final, 13 capítulos, era 5). Ya hay historia en los 14 reinos.
 - v0.99.121 ✓ Quitado el botón genérico «💍 Boda real» de Imperios (las esposas salen de los modos historia).
+- v0.99.122 ✓ Esposas de la corte: 6 orígenes (pueblo, mercader, nobleza, veterano, sabia, dama de otro jugador), cortejo de 3 min, bonos menores que las de historia, una sola Reina entre todas.
