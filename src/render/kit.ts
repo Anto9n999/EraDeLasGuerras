@@ -23,8 +23,8 @@ export const MAT: Mat[] = [
   { era: 4, pared: ['#6e3e32', '#8e5646', '#4a2820'], zocalo: ['#5e646e', '#80868e', '#3e434a'], tejado: ['#868c94', '#b2b8c0', '#5a5f66'], madera: ['#4a4038', '#6a5e52', '#2e2822'], metal: ['#3e434c', '#6a717c', '#262a30'], adorno: ['#d8a028', '#f4c850', '#9a7018'], vidrio: ['#ffe27a', '#262a30'], bandera: '#d8a028' },
   { era: 5, pared: ['#e6d8b8', '#fff2d6', '#bca986'], zocalo: ['#b09a70', '#d0bc90', '#80704e'], tejado: ['#4e9a80', '#7fcab0', '#2e6a56'], madera: ['#6a4a2a', '#8a6a3e', '#46301a'], metal: ['#c89a3a', '#f2d070', '#8a6420'], adorno: ['#3a8ad8', '#7fe0ff', '#1e4a8a'], vidrio: ['#9ae8ff', '#6a4a1a'], bandera: '#3a8ad8' },
 ];
-/** v0.99.159: materiales de la ÉPOCA POLAR (Z4): sillería de hielo azulado, tejado de acero plateado, metal de plata y adornos azul hielo. */
-export const MAT_POLAR: Mat = { era: 5, pared: ['#a8bccc', '#d0e0ec', '#7a90a4'], zocalo: ['#6a7a8c', '#8a9aab', '#4a5868'], tejado: ['#8a9aab', '#c8d4e0', '#5a6a7c'], madera: ['#4a5868', '#6a7a8c', '#2a3440'], metal: ['#c8d4e0', '#eef6ff', '#8a9aab'], adorno: ['#3a8ad8', '#9ad8ff', '#1e4a8a'], vidrio: ['#9ae8ff', '#2a3440'], bandera: '#9ad8ff' };
+/** v0.99.160: materiales de la ÉPOCA POLAR (Z4): sillería de PIEDRA AZUL, tejado de pizarra azul oscura, metal de plata y adornos azul hielo (sin nieve: pedido del usuario). */
+export const MAT_POLAR: Mat = { era: 5, pared: ['#5a7898', '#7a9ab8', '#3e5670'], zocalo: ['#44566c', '#5e7088', '#2c3a4a'], tejado: ['#34485e', '#4e6680', '#22303e'], madera: ['#3a4a5c', '#52667c', '#26323e'], metal: ['#c8d4e0', '#eef6ff', '#8a9aab'], adorno: ['#3a8ad8', '#9ad8ff', '#1e4a8a'], vidrio: ['#9ae8ff', '#22303e'], bandera: '#9ad8ff' };
 export const mat = (era: number) => MAT[Math.min(4, Math.max(0, Math.floor(era) - 1))];
 
 export const R = (ctx: Ctx, c: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
