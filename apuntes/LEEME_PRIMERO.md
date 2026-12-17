@@ -53,8 +53,8 @@ transporte que lleva a la infantería, tanque rompenieves que abre sendas, obús
 rompehielos de tier 4, el NUEVO TIER MÁXIMO (regla del usuario: superan en vida y ataque a todo lo anterior; el
 rompehielos del plano sigue aparte): corbeta, destructor «Espectro de latón» (casco furtivo en cuña), crucero de
 batalla rápido (acelera la flota) y carguero (trae solo lo de las colonias cada 10 min). Todos gastan petróleo de
-dinosaurio. SIGUIENTE: v0.99.154 = tren polar con vagones (2.º) y dirigibles crucero + aeropuerto de pista larga, 4 vistas (4.º);
-v0.99.155 = panteones del norte (uno por reino, retrato de grupo, nombre genérico inventado); v0.99.156 = 4 princesas
+dinosaurio. (Tren polar hecho en v0.99.155, ver abajo.) SIGUIENTE: v0.99.156 = dirigibles crucero + aeropuerto de pista larga, 4 vistas (4.º);
+v0.99.157 = panteones del norte (uno por reino, retrato de grupo, nombre genérico inventado); v0.99.158 = 4 princesas
 del norte para el harén (piden ≥1 princesa de historia en el linaje y ≥2 en el harén; encargos dificilísimos: flores
 rarísimas, cabeza de un monstruo, ropa con tejidos/joyas/zapatos de los extremos de cada zona).
 v0.99.154 (pulido): corbeta, crucero rápido y carguero polar redibujados al estilo del juego (madera, hierro, latón,
@@ -62,6 +62,13 @@ chimeneas y mascarones de animales del norte); el destructor polar se queda con 
 Chimeneas en todo vehículo sin animal que lo mueva (ornitóptero, submarino, dirigibles, zepelines, tranvía de latón,
 aerobús, locomotora Wyvern, carro de éter, barco de éter...). Sin chimenea a propósito: veleros, cañón/obús/catapulta/
 ariete (empuja la tripulación), globo de bombas (aire caliente) y carros tirados por animales.
+v0.99.155 TREN POLAR (src/juego/trenPolar.ts + test; estado en z4.trenPolar): premio del 2.º reino rendido. El tren del
+sur no funciona en el norte. Cada colonia es una estación polar (E en la colonia abre #dlg-tren-polar: recoger, construir la
+locomotora «Mamut de vapor» con 6 de petróleo, enganchar vagones y viajar). Vagones: mercancías (cada ruta recoge solo
+20 materiales por vagón de todas las colonias), cisterna (+2 petróleo con la colonia del mamut), colonos (colonias ×1,25
+cada uno, tope 3), blindado (asaltos ÷3), artillado (fuego de cobertura −260 vida a 10 casillas al llegar) y tropas
+calefactado (+4 casillas de tropas, menos carbón). Peso/potencia 9 como el tren del sur. Destinos: tus otras colonias y
+las capitales de los reinos conocidos. Vía dibujada entre colonias (apartadero con una sola) y el tren recorriéndola.
 SIGUIENTE: seguir puliendo los modos historia antes de la Z4.
 - **Zonas del mundo (usuario, 15-12-2026):** Z1 = el continente donde se funda el castillo y la capital; Z2 = el Mar del Poniente (solo islas, oeste); Z3 = las Tierras Reinadas (zona final con ciudades enemigas, este). Barcos enemigos por zona en `src/juego/barcosEnemigos.ts`.
 - (15-12) Partida nueva+: QUITADA (v0.99.56). Más adelante se hará otro sistema; no rehacerla sin preguntar.

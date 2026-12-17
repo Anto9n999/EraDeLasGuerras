@@ -342,6 +342,67 @@ const VAGON: Record<TipoVagon, (c: Ctx, fr: number) => void> = {
   },
 };
 
+// ---------------- v0.99.155: TREN POLAR · locomotora 44×28 y vagones 28×28 (nieve en el techo, ruedas con clavos) ----------------
+import type { TipoVagonPolar } from '../juego/trenPolar';
+const NIEVE = '#eef6ff', NIEVE_S = '#b8cce0';
+const clavos = (c: Ctx, cx: number, cy: number, r: number, fr: number) => { ruedaTren(c, cx, cy, r, fr, '#9ad8ff'); for (let a = 0; a < 4; a++) { const g = a * Math.PI / 2 + fr * 0.4; P(c, '#d8dce4', Math.round(cx + Math.cos(g) * (r + 0.6)), Math.round(cy + Math.sin(g) * (r + 0.6))); } };
+const techoNieve = (c: Ctx, x: number, y: number, w: number) => { R(c, NIEVE, x, y, w, 2); R(c, NIEVE_S, x, y + 2, w, 1); for (let i = x + 2; i < x + w - 1; i += 5) P(c, NIEVE, i, y + 3); };
+const LOCO_POLAR = (c: Ctx, fr: number) => { // «Mamut de vapor»: caldera de hierro con aros de latón y pelaje en la cabina, quitanieves y cabeza de mamut con colmillos
+  R(c, '#2e343e', 11, 10, 22, 11); R(c, '#4a5260', 12, 11, 20, 2); for (const x of [15, 21, 27]) R(c, '#c8902c', x, 10, 1, 11); remaches(c, 13, 31, 18, '#8a929e');
+  R(c, '#7a3a22', 0, 4, 12, 17); R(c, '#9a4e2e', 1, 5, 10, 2); ventanilla(c, 3, 8, 6, 5, '#ffd27a', false); techoNieve(c, -1, 2, 14);
+  for (let x = 1; x < 11; x += 2) P(c, '#c8b08a', x, 15); R(c, '#a88a62', 0, 16, 12, 2); // pelaje de mamut sobre la cabina
+  circ(c, '#c8902c', 18, 9, 2.2); P(c, '#fff0b0', 17, 8); R(c, NIEVE, 16, 7, 4, 1);
+  chimenea(c, 27, 1, 9, '#2e343e', '#c8902c'); R(c, NIEVE, 26, 1, 5, 1);
+  // cabeza de mamut en el morro: frente peluda, ojo-faro y colmillos curvos
+  R(c, '#6a4a32', 32, 8, 6, 9); R(c, '#8a6a4a', 33, 8, 4, 2); circ(c, '#ffe08a', 35, 12, 1.4); P(c, '#ffffff', 35, 12);
+  c.strokeStyle = '#f0e8d0'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(36, 16); c.quadraticCurveTo(43, 17, 41, 10); c.stroke();
+  R(c, '#5a3a24', 37, 15, 2, 4); // trompa
+  // quitanieves en cuña de hierro con nieve saltando
+  c.fillStyle = '#5a6270'; c.beginPath(); c.moveTo(33, 19); c.lineTo(44, 26); c.lineTo(33, 26); c.fill(); R(c, '#c8902c', 34, 20, 1, 6);
+  if (fr) { P(c, NIEVE, 43, 21); P(c, NIEVE, 42, 19); } else { P(c, NIEVE, 43, 23); P(c, NIEVE, 41, 20); }
+  R(c, '#1a1a20', 1, 21, 33, 2); clavos(c, 6, 23, 3, fr); clavos(c, 15, 22, 4, fr); clavos(c, 25, 22, 4, fr); R(c, '#9aa0aa', 15, fr ? 21 : 23, 11, 1);
+};
+const VAGON_POLAR: Record<TipoVagonPolar, (c: Ctx, fr: number) => void> = {
+  mercancias: (c, fr) => { // caja de madera oscura con aros de hierro, estufita y puerta con candado
+    R(c, '#5a3a22', 1, 8, 26, 13); R(c, '#7a5232', 2, 9, 24, 1); for (let x = 4; x < 26; x += 4) R(c, '#3e2814', x, 10, 1, 10); R(c, '#5a6270', 1, 12, 26, 1); R(c, '#5a6270', 1, 18, 26, 1);
+    R(c, '#3e2814', 10, 11, 8, 9); R(c, '#f2c230', 13, 15, 2, 2); techoNieve(c, 0, 5, 28); chimenea(c, 22, 1, 4, '#2e343e', '#c8902c');
+    R(c, '#1a1a20', 0, 21, 28, 2); clavos(c, 6, 23, 3, fr); clavos(c, 22, 23, 3, fr);
+  },
+  cisterna: (c, fr) => { // cisterna de petróleo de dinosaurio: depósito negro con huella de saurio ámbar
+    R(c, '#3a2a1a', 1, 18, 26, 3); elipse(c, '#1e1e24', 14, 13, 13, 6); elipse(c, '#3a3a44', 12, 10, 9, 2); remaches(c, 4, 24, 16, '#8a929e');
+    for (const [x, y] of [[11, 12], [14, 11], [17, 12], [14, 14]] as const) P(c, '#e8a030', x, y); R(c, '#e8a030', 13, 13, 3, 2);
+    R(c, '#2e343e', 12, 5, 4, 3); R(c, NIEVE, 5, 7, 18, 1); P(c, '#000', 2, 20 - fr);
+    R(c, '#1a1a20', 0, 21, 28, 2); clavos(c, 6, 23, 3, fr); clavos(c, 22, 23, 3, fr);
+  },
+  colonos: (c, fr) => { // coche de colonos rojo con ventanillas encendidas, pieles y estufa
+    R(c, '#8a2e24', 1, 7, 26, 14); R(c, '#b84a3a', 2, 8, 24, 1); R(c, '#d8b040', 1, 17, 26, 1); techoNieve(c, 0, 4, 28);
+    for (let i = 0; i < 4; i++) ventanilla(c, 3 + i * 6, 10, 4, 5, '#ffe0a0', true, i);
+    chimenea(c, 4, 0, 4, '#2e343e', '#c8902c'); R(c, '#c8b08a', 1, 19, 26, 1);
+    R(c, '#1a1a20', 0, 21, 28, 2); clavos(c, 6, 23, 3, fr); clavos(c, 22, 23, 3, fr);
+  },
+  blindado: (c, fr) => { // blindado polar: planchas gris hielo con aspilleras y escudo del Rey
+    R(c, '#5a6878', 1, 8, 26, 13); R(c, '#7a8a9a', 2, 9, 24, 1); remaches(c, 3, 25, 12, '#b8c8d8'); remaches(c, 3, 25, 19, '#b8c8d8');
+    for (const x of [4, 9, 19, 24]) R(c, '#14181e', x, 14, 2, 1); R(c, '#b8322e', 12, 12, 5, 5); R(c, '#f2c230', 14, 13, 1, 3);
+    techoNieve(c, 0, 6, 28);
+    R(c, '#1a1a20', 0, 21, 28, 2); clavos(c, 6, 23, 3, fr); clavos(c, 22, 23, 3, fr);
+  },
+  artillado: (c, fr) => { // vagón artillado: plataforma blindada con torreta de dos cañones de vapor
+    R(c, '#4a5260', 1, 13, 26, 8); R(c, '#6a7282', 2, 14, 24, 1); remaches(c, 3, 25, 18, '#c8902c');
+    R(c, '#3a4250', 7, 6, 13, 7); R(c, '#5a6270', 8, 6, 11, 1); R(c, NIEVE, 7, 5, 13, 1); R(c, '#14181e', 10, 9, 3, 1);
+    R(c, '#2a2e36', 19, 7, 9, 2); R(c, '#2a2e36', 19, 10, 8, 2); R(c, '#c8902c', 26, 7, 1, 2); if (fr) { P(c, '#ffd060', 27, 8); P(c, '#c8c0b0', 27, 6); }
+    R(c, '#1a1a20', 0, 21, 28, 2); clavos(c, 6, 23, 3, fr); clavos(c, 22, 23, 3, fr);
+  },
+  tropas: (c, fr) => { // vagón de tropas calefactado: caja cerrada con ventanucos, soldados con gorro de piel y estufa
+    R(c, '#4a5a3a', 1, 9, 26, 12); R(c, '#6a7a4a', 2, 10, 24, 1); R(c, '#c8902c', 1, 9, 26, 1); techoNieve(c, 0, 6, 28);
+    for (let i = 0; i < 4; i++) { const x = 3 + i * 6; R(c, '#2a2018', x, 12, 4, 5); R(c, '#ffd890', x + 1, 13, 2, 3); R(c, '#e8c09a', x + 1, 15, 2, 1); R(c, '#c8b08a', x + 1, 13, 2, 1); }
+    chimenea(c, 23, 1, 5, '#2e343e', '#c8902c');
+    R(c, '#1a1a20', 0, 21, 28, 2); clavos(c, 6, 23, 3, fr); clavos(c, 22, 23, 3, fr);
+  },
+};
+export const HUMO_LOCO_POLAR: [number, number] = [28, 0];
+export let spriteLocoPolar: HTMLCanvasElement[] = [];
+export const spriteVagonPolar = {} as Record<TipoVagonPolar, HTMLCanvasElement[]>;
+
 // ---------------- CARAVANA (saurio de carga con fardos) · 36×26 ----------------
 const CARAVANA = (c: Ctx, fr: number) => {
   saurio(c, 6, 24, fr, '#b8904a', '#d8b070', '#e8d8a8');
@@ -405,6 +466,8 @@ export function crearVehiculos() {
   for (const f of LOCO) spriteLoco.push(hacer(40, 28, f));
   for (const k of Object.keys(VAGON) as TipoVagon[]) spriteVagon[k] = hacer(28, 28, VAGON[k]);
   spriteCaravana = hacer(36, 26, CARAVANA);
+  spriteLocoPolar = hacer(44, 28, LOCO_POLAR);
+  for (const k of Object.keys(VAGON_POLAR) as TipoVagonPolar[]) spriteVagonPolar[k] = hacer(28, 28, VAGON_POLAR[k]);
   for (const f of CARGA) spriteCarga.push([hacer(44, 30, (c, fr) => f(c, fr, false)), hacer(44, 30, (c, fr) => f(c, fr, true))]);
   for (const e of [false, true]) spriteDirigible.push(hacer(44, 30, (c, fr) => DIRIGIBLE(c, fr, e)));
 }

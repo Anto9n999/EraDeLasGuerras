@@ -90,6 +90,7 @@ import * as ASC from './juego/ascenso';
 import * as FP from './juego/faunaPolar';
 import * as NV from './juego/nieve';
 import * as VZ from './juego/vehiculosZ4';
+import * as TPL from './juego/trenPolar';
 import * as IG from './juego/confin';
 import * as IS from './juego/islas';
 import * as GA from './juego/arboles';
@@ -1624,6 +1625,7 @@ addEventListener('keydown', (e) => {
   if (!document.getElementById('cofre-abrir')?.hidden && document.getElementById('cofre-abrir')) { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); (document.querySelector('#cofre-abrir button') as HTMLButtonElement | null)?.click(); } return; }
   if (!$('dlg-mochila').hidden) { if (e.code === 'Escape' || (e.code === 'KeyU' && !escribiendo())) cerrarMochila(); return; }
   if (!$('dlg-imperios').hidden) { if (e.code === 'Escape' || (e.code === 'KeyI' && !escribiendo())) cerrarImperios(); return; }
+  if (!$('dlg-tren-polar').hidden) { if (e.code === 'Escape' || e.code === 'KeyE') cerrarEstacionPolar(); return; } // v0.99.155
   if (!$('dlg-informes').hidden) { if (e.code === 'Escape' || (e.code === 'KeyP' && !escribiendo())) $('dlg-informes').hidden = true; return; }
   if (!$('dlg-rey').hidden) { if (e.code === 'Escape' || (e.code === 'KeyY' && !escribiendo())) cerrarRey(); return; }
   if (!$('dlg-arbol').hidden) { if (e.code === 'Escape' || (e.code === 'KeyY' && e.shiftKey && !escribiendo())) cerrarArbol(); return; }
@@ -2291,10 +2293,10 @@ function panelEstacion(b: Edificio) {
     const no = !cerca ? 'Lleva al Rey a la estación' : estado.eco.rec.carbon < costeTren(d) ? 'Falta carbón' : '';
     return `<button class="tropa" data-acc="tren" data-x="${Math.round(v.x)}" data-y="${Math.round(v.y)}" data-n="${esc(v.nombre)}" data-test="tren-destino" ${no ? 'disabled' : ''}><span><b>🚂 ${esc(v.nombre)}</b><small>de ${esc(v.jugador)} · ${Math.round(d)} casillas</small><small>${no || `${costeTren(d)} de carbón`}</small></span></button>`;
   }).join('');
-  return `<p class="sub">El tren lleva al Rey y a las tropas que tiene cerca hasta las puertas de otro reino. Para volver, pulsa E en el apeadero.${b.nivel >= 2 ? ' Tren blindado de guardia: dispara a los enemigos.' : ' Al nivel 2 tendrás un tren blindado de guardia.'}</p><div class="tropas">${filas || '<p class="vacio">No conoces ningún otro reino todavía.</p>'}</div>`;
+  return `<p class="sub">El tren lleva al Rey y a las tropas que tiene cerca hasta las puertas de otro reino. Para volver, pulsa E en el apeadero. En el norte no funciona: la vía se hiela (allí hace falta el tren polar).${b.nivel >= 2 ? ' Tren blindado de guardia: dispara a los enemigos.' : ' Al nivel 2 tendrás un tren blindado de guardia.'}</p><div class="tropas">${filas || '<p class="vacio">No conoces ningún otro reino todavía.</p>'}</div>`;
 }
 /** Lleva al Rey (y a las tropas a 12 casillas) hasta un punto transitable a las puertas de otra ciudad. */
-function llevarEnTren(tx: number, ty: number, radio: number) {
+function llevarEnTren(tx: number, ty: number, radio: number, radioTropas = FC.radioTropas(estado.eco.tren)) {
   const r = estado.rey;
   let ax = tx, ay = ty + radio + 5;
   for (let k = 0; k < 64; k++) {
@@ -2302,7 +2304,7 @@ function llevarEnTren(tx: number, ty: number, radio: number) {
     const x = tx + Math.cos(a) * rr, y = ty + Math.sin(a) * rr;
     if (transitable(x, y) && !MAR.navegable(M.tipoEn(x, y))) { ax = Math.floor(x) + 0.5; ay = Math.floor(y) + 0.5; break; }
   }
-  const van = estado.mil.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - r.x, u.y - r.y) < FC.radioTropas(estado.eco.tren)); // v0.99.58: vagones de tropas
+  const van = estado.mil.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - r.x, u.y - r.y) < radioTropas); // v0.99.58: vagones de tropas
   van.forEach((u, i) => { u.x = ax + ((i % 4) - 1.5) * 0.9; u.y = ay + 1.5 + Math.floor(i / 4) * 0.9; });
   r.x = ax; r.y = ay;
   irAlRey();
@@ -6420,6 +6422,11 @@ function dibujar() {
   if (estelaHielo.size) objs.push({ y: -1e9, f: dibujarEstelaHielo }); // v0.99.149: el canal del rompehielos, bajo todo lo demás
   if (sendas.size) objs.push({ y: -1e9 + 1, f: dibujarSendas }); // v0.99.152: sendas de las trompapalas
   for (const c of estado.hielo.colonias) if (Math.abs(c.x - cam.x) < cam.W / cam.s && Math.abs(c.y - cam.y) < cam.H / cam.s) objs.push({ y: c.y + 0.5, f: () => dibujarColoniaHielo(c) });
+  if (estado.z4.trenPolar?.loco && estado.hielo.colonias.length && cam.y < 0) { // v0.99.155: la vía polar y el tren que la recorre
+    objs.push({ y: -1e9 + 2, f: dibujarViaPolar });
+    const q = posTrenPolar();
+    if (q && Math.abs(q.x - cam.x) < cam.W / cam.s + 20 && Math.abs(q.y - cam.y) < cam.H / cam.s + 20) objs.push({ y: q.y, f: () => dibujarTrenPolar(q) });
+  }
   for (const p of trompapalasVisibles()) objs.push({ y: p.y, f: () => dibujarTrompapalaSalvaje(p) });
   for (const yc of antiguosVisibles()) objs.push({ y: yc.y + 0.5, f: () => dibujarAntiguo(yc) }); // v0.99.149
   for (const n of nidosVisibles()) objs.push({ y: n.y + 0.6, f: () => dibujarNido(n) });
@@ -7353,7 +7360,7 @@ function tickNorte(dt: number) {
     if (apagados.length) { z.puestos = siguen; avisar(`🔥 La hoguera de ${apagados.length === 1 ? 'un puesto avanzado se ha apagado: el puesto' : `${apagados.length} puestos avanzados se ha apagado: los puestos`} desaparece${apagados.length === 1 ? '' : 'n'}. Puedes montar otro (E).`, 'mal'); firmaPanel = ''; guardar(); }
   }
   // las colonias del norte producen sus materiales
-  if ((coloniasT -= dt) <= 0) { coloniasT = 2; for (const c of estado.hielo.colonias) RH.producirColonia(c, ahora); }
+  if ((coloniasT -= dt) <= 0) { coloniasT = 2; for (const c of estado.hielo.colonias) RH.producirColonia(c, ahora, TPL.multColonias(estado.z4.trenPolar)); }
   // la nieve vuelve a tapar las sendas viejas; las trompapalas abren otras
   if ((sendasT -= dt) <= 0) {
     NV.taparSendas(sendas, 0.5 - sendasT); sendasT = 0.5;
@@ -7365,9 +7372,11 @@ function tickNorte(dt: number) {
   if (estado.hielo.colonias.length && hayCarguero() && (cargueroT -= dt) <= 0) {
     cargueroT = VZ.CICLO_CARGUERO;
     const mat: IG.Materiales = {};
-    for (const c of estado.hielo.colonias) { RH.producirColonia(c, ahora); for (const [k, v] of Object.entries(RH.recogerColonia(c))) mat[k as IG.IdMat] = (mat[k as IG.IdMat] ?? 0) + (v as number); }
+    for (const c of estado.hielo.colonias) { RH.producirColonia(c, ahora, TPL.multColonias(estado.z4.trenPolar)); for (const [k, v] of Object.entries(RH.recogerColonia(c))) mat[k as IG.IdMat] = (mat[k as IG.IdMat] ?? 0) + (v as number); }
     if (IG.textoMat(mat)) { IG.dar(estado.eco, mat); A.sonar('botin', 0.5); avisar(`🚢 El carguero rompehielos llega a tu puerto con lo de las colonias del norte: ${IG.textoMat(mat)}.`, 'bien'); firmaPanel = ''; guardar(); }
   }
+  // v0.99.155: el tren polar pasa por las colonias y trae lo que han sacado
+  viajeTrenPolar(ahora);
   // el hielo de los fiordos se rompe bajo lo pesado (cruje antes: da tiempo a salir)
   if (estado.rey.y < 0) for (const u of m.unidades) {
     if (u.bando !== 'rey' || u.vida <= 0 || u.y > NV.Y_HIELO_FIRME || enOruga(u)) continue;
@@ -7381,6 +7390,154 @@ function tickNorte(dt: number) {
     }
   }
 }
+// ---- v0.99.155: tren polar ----
+const trenPolar = () => (estado.z4.trenPolar ??= TPL.nuevoTrenPolar());
+const trenPolarDisponible = () => RH.recompensa(estado.hielo, 2);
+function viajeTrenPolar(ahora: number) {
+  const t = trenPolar(), cols = estado.hielo.colonias;
+  if (!TPL.arrancaPolar(t) || !cols.length) return;
+  if (!t.prox) { t.prox = ahora + TPL.cicloPolar(t) * 1000; return; }
+  if (ahora < t.prox) return;
+  t.prox = ahora + TPL.cicloPolar(t) * 1000;
+  for (const c of cols) RH.producirColonia(c, ahora, TPL.multColonias(t));
+  const mat = TPL.recoger(cols.map((c) => c.alm), TPL.capacidad(t));
+  const pet = TPL.petroleoViaje(t, cols.some((c) => c.reino === 'mamut'));
+  if (pet) mat.petroleo = (mat.petroleo ?? 0) + pet;
+  if (!IG.textoMat(mat)) return;
+  const r = TPL.asaltoPolar(t, Math.random(), Math.random());
+  if (r === 'robado') {
+    for (const k of Object.keys(mat) as IG.IdMat[]) mat[k] = Math.floor(mat[k]! * (1 - TPL.PERDIDA_POLAR));
+    avisar('🐺 ¡Una manada asaltó el tren polar en la vía y destrozó la mitad de la carga! Engancha vagones blindados o artillados para escoltarlo.', 'mal');
+  } else if (r === 'rechazado') avisar('🛡 Las fieras del hielo atacaron el tren polar, pero la escolta las rechazó.', 'bien');
+  if (!IG.textoMat(mat)) return;
+  IG.dar(estado.eco, mat); A.sonar('botin', 0.5);
+  avisar(`🚆 El tren polar «${TPL.LOCO_POLAR.nombre}» vuelve de su ruta por las colonias con: ${IG.textoMat(mat)}.`, 'bien');
+  firmaPanel = ''; guardar();
+}
+/** Recorrido de la vía polar: de colonia en colonia (en el orden en que las fundaste); con una sola, un apartadero. */
+function rutaPolar(): [number, number][] {
+  const cols = estado.hielo.colonias;
+  if (cols.length === 1) return [[cols[0].x - 8, cols[0].y + 5], [cols[0].x + 22, cols[0].y + 5]];
+  return cols.map((c) => [c.x, c.y + 5] as [number, number]);
+}
+/** Dónde va ahora el tren polar: va y vuelve por la vía a 8 casillas/s (con una colonia, quieto en el andén). */
+function posTrenPolar(): { x: number; y: number; dx: number; dy: number } | null {
+  const r = rutaPolar(), t = trenPolar();
+  if (r.length < 2) return null;
+  if (estado.hielo.colonias.length === 1 || !TPL.arrancaPolar(t)) { const [a, b] = r; return { x: a[0] + 18, y: a[1], dx: b[0] - a[0], dy: 0 }; }
+  const seg = r.slice(1).map((b, i) => Math.hypot(b[0] - r[i][0], b[1] - r[i][1])), L = seg.reduce((a, b) => a + b, 0);
+  if (L < 1) return null;
+  const vel = 8 * TPL.velPolar(t), per = (2 * L) / vel, tt = (performance.now() / 1000) % per, ida = tt < per / 2;
+  let d = ida ? tt * vel : (per - tt) * vel;
+  for (let i = 0; i < seg.length; i++) {
+    if (d > seg[i] && i < seg.length - 1) { d -= seg[i]; continue; }
+    const a = r[i], b = r[i + 1], f = Math.min(1, d / seg[i]), sg = ida ? 1 : -1;
+    return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, dx: (b[0] - a[0]) * sg, dy: (b[1] - a[1]) * sg };
+  }
+  return null;
+}
+function dibujarViaPolar() {
+  const r = rutaPolar(), s = cam.s;
+  if (r.length < 2 || s < 0.6) return;
+  const pts = r.map(([x, y]) => aPantalla(cam, x, y));
+  ctx.save(); ctx.lineCap = 'butt';
+  const linea = (w: number, col: string, dash: number[] = [], off = 0) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash); ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y + off) : ctx.moveTo(x, y + off))); ctx.stroke(); };
+  linea(Math.max(2, s * 1.1), 'rgba(70,60,50,0.55)'); // balasto
+  linea(Math.max(2, s * 0.9), '#4a3424', [Math.max(1, s * 0.25), Math.max(1, s * 0.35)]); // traviesas
+  ctx.setLineDash([]);
+  linea(Math.max(1, s * 0.12), '#9aa4b0', [], -s * 0.28); linea(Math.max(1, s * 0.12), '#9aa4b0', [], s * 0.28); // raíles
+  ctx.restore();
+  if (s >= 2) for (const c of estado.hielo.colonias) { // andén con farol en cada colonia
+    const [x, y] = aPantalla(cam, c.x + 12, c.y + 5), k = Math.max(1, s / 8);
+    ctx.fillStyle = '#6a5a48'; ctx.fillRect(x - 10 * k, y - 6 * k, 20 * k, 4 * k); ctx.fillStyle = '#eef6ff'; ctx.fillRect(x - 10 * k, y - 7 * k, 20 * k, 1 * k);
+    ctx.fillStyle = '#2e343e'; ctx.fillRect(x + 8 * k, y - 16 * k, 1 * k, 10 * k); ctx.fillStyle = '#ffd27a'; ctx.fillRect(x + 7 * k, y - 17 * k, 3 * k, 2 * k);
+  }
+}
+function dibujarTrenPolar(q: { x: number; y: number; dx: number; dy: number }) {
+  if (cam.s < 1) return;
+  const t = trenPolar(), [sx, sy] = aPantalla(cam, q.x, q.y), kk = Math.max(1, cam.s / TS) * 0.7, izq = q.dx < 0;
+  const L = Math.hypot(q.dx, q.dy) || 1, ux = q.dx / L, uy = q.dy / L, fr = fotograma(77, 140), mueve = estado.hielo.colonias.length > 1 && TPL.arrancaPolar(t);
+  for (let n = t.vagones.length - 1; n >= 0; n--) {
+    const dd = (44 / 2 + 28 * n + 14) * kk, cx = sx - ux * dd, cy = sy - uy * dd;
+    ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(cx - 13 * kk, cy - 1 * kk, 26 * kk, 2 * kk);
+    pintarVeh(VH.spriteVagonPolar[t.vagones[n]][mueve ? fr : 0], cx, cy + 1 * kk, kk, izq);
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(sx, sy, 20 * kk, 3 * kk, 0, 0, Math.PI * 2); ctx.fill();
+  const loco = VH.spriteLocoPolar[mueve ? fr : 0];
+  pintarVeh(loco, sx, sy + 1 * kk, kk, izq); humoVeh(loco, VH.HUMO_LOCO_POLAR, sx, sy + 1 * kk, kk, izq, 91);
+}
+/** La estación polar de una colonia: recoger a mano, montar el tren y viajar. */
+let colPolar: RH.ColoniaHielo | null = null;
+function abrirEstacionPolar(col: RH.ColoniaHielo) { colPolar = col; pintarEstacionPolar(); $('dlg-tren-polar').hidden = false; A.sonar('menu-abrir'); }
+function cerrarEstacionPolar() { $('dlg-tren-polar').hidden = true; colPolar = null; }
+function destinosPolares(col: RH.ColoniaHielo) {
+  const l: { nombre: string; x: number; y: number; radio: number; nota: string }[] = [];
+  for (const c of estado.hielo.colonias) if (c !== col) l.push({ nombre: `Colonia del ${RH.DEF_HIELO[c.reino].nombre}`, x: c.x, y: c.y, radio: 3, nota: 'tu colonia' });
+  for (const id of RH.ORDEN_HIELO) {
+    if (!estado.hielo.conocidos.includes(id) && !RH.rendido(estado.hielo, id)) continue;
+    const cap = RH.capitalDe(id);
+    if (cap) l.push({ nombre: cap.nombre, x: cap.x, y: cap.y, radio: 14, nota: RH.rendido(estado.hielo, id) ? `${RH.DEF_HIELO[id].nombre} · rendido` : `${RH.DEF_HIELO[id].nombre} · ¡enemigo!` });
+  }
+  return l.map((d) => ({ ...d, dist: Math.hypot(d.x - col.x, d.y - col.y) }));
+}
+function pintarEstacionPolar() {
+  const col = colPolar; if (!col) return;
+  const t = trenPolar(), eco = estado.eco, d = RH.DEF_HIELO[col.reino];
+  RH.producirColonia(col, Date.now(), TPL.multColonias(t));
+  const n = Object.values(col.alm).reduce((a, b) => a + (b ?? 0), 0);
+  let h = `<div class="dato">🏘 <b>Colonia del ${esc(d.nombre)}</b>: ${n ? `<b>${IG.textoMat(col.alm)}</b> esperando` : 'produciendo…'} <button class="bt mini" data-tp="recoger" ${n ? '' : 'disabled'}>Recoger</button></div>`;
+  if (!trenPolarDisponible()) h += `<p class="sub">🚆 El tren del sur no funciona aquí: la vía se hiela y la caldera se apaga. Cuando se te rindan dos reinos del norte te enseñarán a hacer el tren polar.</p>`;
+  else if (!t.loco) {
+    const c = TPL.COSTE_LOCO_POLAR, ok = IG.tienePara(eco, c.mat) && E.puedePagar(eco, c.rec);
+    h += `<p class="sub">🚆 <b>${TPL.LOCO_POLAR.nombre}</b>: ${TPL.LOCO_POLAR.desc} Tus colonias serán sus estaciones.</p><div class="fila"><button class="primario" data-tp="loco" ${ok ? '' : 'disabled'}>Construir la locomotora (${IG.textoMat(c.mat)}, ${costeHtml(c.rec)})</button></div>`;
+  } else {
+    const ciclo = TPL.cicloPolar(t), p = TPL.pesoPolar(t);
+    h += `<div class="dato"><img src="${VH.spriteLocoPolar[0].toDataURL()}" alt="" style="height:26px;image-rendering:pixelated;vertical-align:middle"> ${t.vagones.map((v, i) => `<button class="bt mini" data-tp="quitar" data-i="${i}" title="${esc(VAGONES_TXT(v))}: desengancharlo"><img src="${VH.spriteVagonPolar[v][0].toDataURL()}" alt="" style="height:20px;image-rendering:pixelated;vertical-align:middle">✖</button>`).join('')}</div>`;
+    h += `<div class="dato">Peso ${String(Math.round(p * 10) / 10).replace('.', ',')} / potencia ${TPL.LOCO_POLAR.potencia} · ${isFinite(ciclo) ? `ruta por las colonias cada <b>${ciclo >= 600 ? `${Math.round(ciclo / 60)} min` : `${ciclo} s`}</b>${TPL.ratioPolar(t) > 0.8 ? ' (¡va muy cargado!)' : ''}${TPL.capacidad(t) ? ` (caben ${TPL.capacidad(t)} materiales)` : ' (sin vagones de mercancías no recoge nada)'}` : '<b style="color:#e05040">¡No arranca! Quita vagones.</b>'}${TPL.multColonias(t) > 1 ? ` · colonias ×${String(TPL.multColonias(t)).replace('.', ',')}` : ''} · riesgo de asalto ${Math.round(TPL.riesgoPolar(t) * 100)} %</div>`;
+    h += `${TPL.ORDEN_VAGONES_POLARES.map((v) => { const dv = TPL.VAGONES_POLARES[v], ok = t.vagones.length < TPL.MAX_VAGONES_POLARES && E.puedePagar(eco, dv.coste) && IG.tienePara(eco, dv.mat);
+      return `<div class="dato"><img src="${VH.spriteVagonPolar[v][0].toDataURL()}" alt="" style="height:24px;image-rendering:pixelated;vertical-align:middle"> <b>${esc(dv.nombre)}</b> <small>(peso ${String(dv.peso).replace('.', ',')})</small><br><small>${esc(dv.desc)}</small><br><button class="bt mini" data-tp="poner" data-v="${v}" ${ok ? '' : 'disabled'}>＋ Enganchar (${costeHtml(dv.coste)}${IG.textoMat(dv.mat) ? ', ' + IG.textoMat(dv.mat) : ''})</button></div>`; }).join('')}`;
+    const dest = destinosPolares(col), r = estado.rey;
+    const cerca = Math.hypot(r.x - col.x, r.y - col.y) <= 8;
+    h += `<p class="sub">🚂 Viajar: el Rey sube al tren con las tropas a ${TPL.radioTropasPolar(t)} casillas${TPL.fuegoCobertura(t) ? ` y, al llegar, los cañones barren a los enemigos cercanos (−${TPL.fuegoCobertura(t)} de vida)` : ''}.</p>${dest.map((q) => { const cb = TPL.carbonViaje(t, q.dist), no = !cerca ? 'El Rey tiene que estar en la colonia' : !TPL.arrancaPolar(t) ? 'El tren no arranca' : eco.rec.carbon < cb ? 'Falta carbón' : '';
+      return `<div class="dato">🚆 <b>${esc(q.nombre)}</b> <small>${esc(q.nota)} · ${Math.round(q.dist)} casillas</small> <button class="bt mini" data-tp="viajar" data-x="${Math.round(q.x)}" data-y="${Math.round(q.y)}" data-r="${q.radio}" data-n="${esc(q.nombre)}" ${no ? 'disabled' : ''}>${no || `Viajar (${cb} de carbón)`}</button></div>`; }).join('') || '<p class="vacio">Funda más colonias o descubre los reinos helados para tener a dónde ir.</p>'}`;
+  }
+  $('tren-polar-cuerpo').innerHTML = h;
+}
+const VAGONES_TXT = (v: TPL.TipoVagonPolar) => TPL.VAGONES_POLARES[v].nombre;
+function accionEstacionPolar(el: HTMLElement) {
+  const col = colPolar, t = trenPolar(), eco = estado.eco;
+  if (!col) return;
+  switch (el.dataset.tp) {
+    case 'recoger': recogerColoniaHielo(col); break;
+    case 'loco': { const c = TPL.COSTE_LOCO_POLAR; if (!IG.tienePara(eco, c.mat) || !E.pagar(eco, c.rec)) return avisar('Te faltan materiales para la locomotora.', 'mal');
+      IG.gastar(eco, c.mat); t.loco = true; t.prox = 0; A.sonar('construir'); A.sonar('victoria', 0.6); JG.confeti(col.x, col.y - 1, 60);
+      avisar(`🚆 ¡La «${TPL.LOCO_POLAR.nombre}» ya echa humo! Engancha vagones: los de mercancías recogen solos lo de tus colonias.`, 'bien'); break; }
+    case 'poner': { const v = el.dataset.v as TPL.TipoVagonPolar, dv = TPL.VAGONES_POLARES[v]; if (!dv || t.vagones.length >= TPL.MAX_VAGONES_POLARES) return;
+      if (!IG.tienePara(eco, dv.mat) || !E.pagar(eco, dv.coste)) return avisar('Te faltan materiales para ese vagón.', 'mal');
+      IG.gastar(eco, dv.mat); t.vagones.push(v); A.sonar('construir');
+      if (!TPL.arrancaPolar(t)) avisar('⚠ Con ese vagón el tren polar ya no arranca: quita alguno.', 'mal'); break; }
+    case 'quitar': { const i = +el.dataset.i!, v = t.vagones[i]; if (!v) return; t.vagones.splice(i, 1);
+      for (const [r, q] of Object.entries(TPL.devolucionPolar(v)) as [Recurso, number][]) eco.rec[r] += q; break; }
+    case 'viajar': return viajarTrenPolar(col, +el.dataset.x!, +el.dataset.y!, +el.dataset.r!, el.dataset.n ?? '');
+  }
+  firmaPanel = ''; guardar(); pintarEstacionPolar();
+}
+function viajarTrenPolar(col: RH.ColoniaHielo, tx: number, ty: number, radio: number, nombre: string) {
+  const t = trenPolar(), r = estado.rey, cb = TPL.carbonViaje(t, Math.hypot(tx - col.x, ty - col.y));
+  if (Math.hypot(r.x - col.x, r.y - col.y) > 8) return avisar('🚆 El Rey tiene que estar en la colonia para subir al tren.', 'mal');
+  if (!TPL.arrancaPolar(t)) return avisar('🚆 El tren polar no arranca.', 'mal');
+  if (!E.pagar(estado.eco, { carbon: cb })) return avisar('🚆 Falta carbón para el viaje.', 'mal');
+  cerrarEstacionPolar();
+  const fin = llevarEnTren(tx, ty, radio, TPL.radioTropasPolar(t));
+  let barridos = 0;
+  const dano = TPL.fuegoCobertura(t);
+  if (dano) for (const u of estado.mil.unidades) if (u.bando !== 'rey' && u.vida > 0 && Math.hypot(u.x - fin.x, u.y - fin.y) <= TPL.RADIO_COBERTURA) { u.vida -= dano; barridos++; JG.flotar(u.x, u.y - 1, `-${dano}`, '#ffb060'); }
+  estado.logros.viajes++; A.sonar('victoria', 0.5);
+  avisar(`🚆 ¡Llegas en el tren polar a ${nombre}${fin.van ? ` con ${fin.van} tropa${fin.van === 1 ? '' : 's'}` : ''}!${barridos ? ` Los cañones del vagón artillado barren a ${barridos} enemigo${barridos === 1 ? '' : 's'}.` : ''}`, 'bien');
+  guardar();
+}
+$('b-cerrar-tren-polar').onclick = cerrarEstacionPolar;
+$('tren-polar-cuerpo').addEventListener('click', (e) => { const el = (e.target as HTMLElement).closest<HTMLElement>('[data-tp]'); if (el && !(el as HTMLButtonElement).disabled) accionEstacionPolar(el); });
 /** v0.99.153: tipos de la flota del Rey (atracada o navegando con él). */
 function flotaTipos(): string[] {
   const m = estado.mil;
@@ -7415,7 +7572,7 @@ function fundarColoniaHielo() {
   firmaPanel = ''; guardar();
 }
 function recogerColoniaHielo(col: RH.ColoniaHielo) {
-  RH.producirColonia(col, Date.now());
+  RH.producirColonia(col, Date.now(), TPL.multColonias(estado.z4.trenPolar));
   const mat = RH.recogerColonia(col);
   if (!IG.textoMat(mat)) return avisar(`🏘 La colonia aún no ha sacado nada nuevo (1 de cada material cada ${RH.PERIODO_COLONIA / 60} min).`);
   IG.dar(estado.eco, mat); A.sonar('botin');
@@ -7445,7 +7602,7 @@ function dibujarColoniaHielo(col: RH.ColoniaHielo) {
   px(-40, -30, 1, 26, '#3a2a1a'); px(-39, -30, 8, 5, '#b8322e'); px(-39, -26, 8, 1, '#f2c230');
   px(40, -30, 1, 26, '#3a2a1a'); px(41, -30, 8, 5, d.color);
   if (cam.s >= 2) {
-    RH.producirColonia(col, Date.now());
+    RH.producirColonia(col, Date.now(), TPL.multColonias(estado.z4.trenPolar));
     const n = Object.values(col.alm).reduce((a, b) => a + (b ?? 0), 0);
     rotulo(`🏘 Colonia del ${d.nombre}`, x, y - 40 * k, 12, '#ffe0a0');
     rotulo(n ? `${n} materiales esperando (E)` : 'produciendo…', x, y + 12 * k, 10, n ? '#9fdc7a' : '#c8d0d8');
@@ -7495,7 +7652,7 @@ function filasNorte() {
   const z = estado.z4, eco = estado.eco, c = FP.COSTE_ARMADURA_ESCARCHA;
   const puede = z.hecho.climatizada && IG.tienePara(eco, c.mat) && E.puedePagar(eco, c.rec as never);
   const mats = RH.ORDEN_HIELO.map((id) => `<br>${RH.DEF_HIELO[id].icono} ${RH.MAT_HIELO[id].map((m) => `<span title="${esc(IG.MATERIALES[m].nombre + ': ' + IG.MATERIALES[m].desc)}" style="opacity:${IG.cuantos(eco, m) ? 1 : 0.4}">${IG.MATERIALES[m].icono} ${IG.cuantos(eco, m)}</span>`).join(' · ')}`).join('');
-  const cols = estado.hielo.colonias.map((c) => { RH.producirColonia(c, Date.now()); const n = Object.values(c.alm).reduce((a, b) => a + (b ?? 0), 0); return `<br>· ${RH.DEF_HIELO[c.reino].icono} Colonia del ${RH.DEF_HIELO[c.reino].nombre} (${Math.round(c.x)}, ${Math.round(c.y)}): ${n ? `<b>${IG.textoMat(c.alm)}</b> esperando` : 'produciendo…'}`; }).join('');
+  const cols = estado.hielo.colonias.map((c) => { RH.producirColonia(c, Date.now(), TPL.multColonias(estado.z4.trenPolar)); const n = Object.values(c.alm).reduce((a, b) => a + (b ?? 0), 0); return `<br>· ${RH.DEF_HIELO[c.reino].icono} Colonia del ${RH.DEF_HIELO[c.reino].nombre} (${Math.round(c.x)}, ${Math.round(c.y)}): ${n ? `<b>${IG.textoMat(c.alm)}</b> esperando` : 'produciendo…'}`; }).join('');
   const minP = (p: FP.Puesto) => (p.fin ? Math.max(0, Math.ceil((p.fin - Date.now()) / 60000)) : FP.DURA_PUESTO / 60);
   return `<div class="dato">🧊 <b>Los 20 materiales del norte</b> (5 por reino; esenciales para la Z5)${mats}<br><small>Los primeros se cazan (mamuts, morsas, osos, lobos y los jefes legendarios) o se saquean; todos salen de las colonias.</small></div>
     <div class="dato">🏘 <b>Colonias del norte</b>: ${estado.hielo.colonias.length}/${RH.ORDEN_HIELO.length}${cols}<br><small>Una por reino rendido: pulsa E en tierra firme de ese reino, lejos de sus ciudades (${IG.textoMat(RH.COSTE_COLONIA.mat)}, ${textoCoste(RH.COSTE_COLONIA.rec)}). Saca 1 de cada uno de sus 5 materiales cada ${RH.PERIODO_COLONIA / 60} min (guarda hasta ${RH.TOPE_COLONIA}); ve a por ellos (E). Dentro no hace frío.</small></div>
@@ -10753,7 +10910,7 @@ function accion() {
   if (almacenCercaRey()) return entrarAlmacen();
   if (esposaCercaRey()) return entrarVisita();
   if (antiguoCercaRey()) return excavar(); // v0.99.149
-  { const col = coloniaCercaRey(); if (col) return recogerColoniaHielo(col); } // v0.99.152
+  { const col = coloniaCercaRey(); if (col) return trenPolarDisponible() ? abrirEstacionPolar(col) : recogerColoniaHielo(col); } // v0.99.152 (v0.99.155: estación polar)
   { const tp = trompapalaCercaRey(); if (tp) return domarTrompapala(tp); }
   if (coloniaPosible()) return fundarColoniaHielo();
   if (puestoPosible()) return montarPuesto(); // v0.99.151
@@ -11650,7 +11807,7 @@ function pintarAccion() {
     else if (tiendaCercaRey()) t = '⛺ Entrar en tu tienda de campaña y planear el ataque (E)';
     else if (almacenCercaRey()) t = '📦 Entrar en el almacén y hacer la entrega en persona (E)';
     else if (antiguoCercaRey()) t = `⛏ Excavar «${antiguoCercaRey()!.nombre}» con arqueólogos (E · ${Z4.COSTE_EXCAVAR.oro} oro, ${Z4.COSTE_EXCAVAR.comida} comida)`;
-    else if (coloniaCercaRey()) t = `🏘 Recoger lo que ha sacado la colonia (E)`;
+    else if (coloniaCercaRey()) t = trenPolarDisponible() ? `🚆 Estación polar de la colonia: recoger, tren polar y viajar (E)` : `🏘 Recoger lo que ha sacado la colonia (E)`;
     else if (trompapalaCercaRey()) t = `🐘 Domar la trompapala (E · ${textoCoste(FP.COSTE_DOMAR_TP)}): abre sendas en la nieve para tus tropas`;
     else if (coloniaPosible()) t = `🏘 Fundar aquí la colonia que te concede el ${RH.DEF_HIELO[RH.reinoHieloEn(estado.rey.x)].nombre} (E · ${IG.textoMat(RH.COSTE_COLONIA.mat)}, ${textoCoste(RH.COSTE_COLONIA.rec)})`;
     else if (puestoPosible()) t = `🔥 Montar un puesto avanzado con hoguera aquí (E · ${IG.textoMat(FP.COSTE_PUESTO.mat)}, ${textoCoste(FP.COSTE_PUESTO.rec)}): dentro no hace frío ni frena la ventisca`;

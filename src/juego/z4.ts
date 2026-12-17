@@ -5,6 +5,7 @@
  *    los Antiguos de las Tierras Reinadas (Z3). Cada excavación da un fragmento de plano; con FRAG_NEC se tiene el plano.
  *  · En la Z4 hace un frío que mata: sin armadura climatizada, el Rey y sus tropas pierden vida poco a poco. */
 import { ANCHO, ANCHO_VIEJO, ALTO, VELOCIDAD, T, azar, X_MIN, NORTE, BANQUISA } from '../mundo/mundo';
+import { normalizarTrenPolar } from './trenPolar';
 
 export type Saber = 'rompehielos' | 'climatizada';
 export const SABERES: Saber[] = ['rompehielos', 'climatizada'];
@@ -50,6 +51,8 @@ export interface EstadoZ4 {
   puestos?: { x: number; y: number; fin?: number }[];
   /** v0.99.152: trompapalas ya domadas (sus claves: no vuelven a salir salvajes) */
   domadas?: string[];
+  /** v0.99.155: el tren polar (trenPolar.ts) */
+  trenPolar?: import('./trenPolar').EstadoTrenPolar;
   /** ya se avisó de algo (para no repetir) */
   avisos?: string[];
 }
@@ -60,7 +63,7 @@ export function normalizarZ4(x?: Partial<EstadoZ4> | null): EstadoZ4 {
   const exc: Record<string, number> = {};
   for (const [k, v] of Object.entries(x.exc ?? {})) if (typeof v === 'number' && v >= 0) exc[k] = v;
   const frag = { rompehielos: Math.max(0, +(x.frag?.rompehielos ?? 0) || 0), climatizada: Math.max(0, +(x.frag?.climatizada ?? 0) || 0) };
-  return { exc, frag, hecho: { rompehielos: !!x.hecho?.rompehielos, climatizada: !!x.hecho?.climatizada }, vuelo: !!x.vuelo, forja: !!x.forja, escarcha: !!x.escarcha, puestos: Array.isArray(x.puestos) ? x.puestos.filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y) && p.y < 0).slice(0, 3).map((p) => ({ x: p.x, y: p.y, ...(Number.isFinite(p.fin) ? { fin: p.fin } : {}) })) : [], domadas: Array.isArray(x.domadas) ? x.domadas.filter((d) => typeof d === 'string') : [], avisos: Array.isArray(x.avisos) ? x.avisos.filter((a) => typeof a === 'string') : [] };
+  return { exc, frag, hecho: { rompehielos: !!x.hecho?.rompehielos, climatizada: !!x.hecho?.climatizada }, vuelo: !!x.vuelo, forja: !!x.forja, escarcha: !!x.escarcha, puestos: Array.isArray(x.puestos) ? x.puestos.filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y) && p.y < 0).slice(0, 3).map((p) => ({ x: p.x, y: p.y, ...(Number.isFinite(p.fin) ? { fin: p.fin } : {}) })) : [], domadas: Array.isArray(x.domadas) ? x.domadas.filter((d) => typeof d === 'string') : [], trenPolar: normalizarTrenPolar(x.trenPolar), avisos: Array.isArray(x.avisos) ? x.avisos.filter((a) => typeof a === 'string') : [] };
 }
 export const tienePlano = (z: EstadoZ4, s: Saber) => z.frag[s] >= FRAG_NEC;
 export const puedeRomperHielo = (z: EstadoZ4) => !!z.hecho.rompehielos;

@@ -157,7 +157,7 @@ export function materialesHielo(c: CiudadHielo): Materiales {
 /** v0.99.152: lo que te da cada reino según el ORDEN en que se rinde (el 1.º, el 2.º…). */
 export const RECOMPENSAS: { icono: string; nombre: string; desc: string }[] = [
   { icono: '🚜', nombre: 'Transportes de vapor para la nieve', desc: 'Trineo, oruga de transporte, tanque rompenieves y obús de orugas: no se hunden en la nieve ni rompen el hielo. En el Garaje de blindados, con petróleo de dinosaurio.' },
-  { icono: '🚆', nombre: 'Tren polar', desc: 'Una locomotora que sí funciona en el norte, con vagones blindados, de pasajeros, armados y de mercancías.' },
+  { icono: '🚆', nombre: 'Tren polar', desc: 'La locomotora «Mamut de vapor», la única que funciona en el norte: une tus colonias (cada una es una estación, pulsa E en ella) y te lleva a las puertas de los reinos helados. Vagones de mercancías (recogen solos lo de las colonias), cisterna de petróleo, colonos, blindado, artillado y de tropas.' },
   { icono: '⚓', nombre: 'Barcos de la Z4', desc: 'Corbeta, destructor, crucero de batalla rápido y carguero (trae lo de las colonias): todos rompehielos, tier 4, en el Astillero con petróleo de dinosaurio.' },
   { icono: '🛩', nombre: 'Dirigibles crucero y vuelo polar', desc: 'Dirigible de mercancías y su hermano artillado para convoyes aéreos hasta la capital (necesitan aeropuerto), y la tecnología de vuelo polar.' },
 ];
@@ -170,11 +170,11 @@ export interface ColoniaHielo { reino: IdHielo; x: number; y: number; alm: Mater
 export const PERIODO_COLONIA = 120, TOPE_COLONIA = 30, RADIO_COLONIA = 10, LEJOS_CIUDAD = 25;
 export const COSTE_COLONIA = { mat: { marfil: 6 } as Materiales, rec: { madera: 800, piedra: 600, comida: 600, oro: 1500 } } as const;
 /** Avanza la producción de la colonia hasta `ahora` (ms): +1 de cada material cada PERIODO_COLONIA s, hasta el tope. */
-export function producirColonia(c: ColoniaHielo, ahora: number) {
-  const n = Math.floor((ahora - c.t) / (PERIODO_COLONIA * 1000));
+export function producirColonia(c: ColoniaHielo, ahora: number, mult = 1) { // v0.99.155: `mult` = coches de colonos del tren polar
+  const per = (PERIODO_COLONIA * 1000) / Math.max(0.1, mult), n = Math.floor((ahora - c.t) / per);
   if (n <= 0) return;
   for (const m of MAT_HIELO[c.reino]) c.alm[m] = Math.min(TOPE_COLONIA, (c.alm[m] ?? 0) + n);
-  c.t = MAT_HIELO[c.reino].every((m) => (c.alm[m] ?? 0) >= TOPE_COLONIA) ? ahora : c.t + n * PERIODO_COLONIA * 1000;
+  c.t = MAT_HIELO[c.reino].every((m) => (c.alm[m] ?? 0) >= TOPE_COLONIA) ? ahora : c.t + n * per;
 }
 /** Vacía el almacén de la colonia (lo que se lleva el Rey o un convoy). */
 export function recogerColonia(c: ColoniaHielo): Materiales { const a = c.alm; c.alm = {}; return a; }
