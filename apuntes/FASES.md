@@ -246,3 +246,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.138 ✓ Audiencias en tu salón del trono (cada gran decisión en persona), flecha dorada en todos los capítulos, nombres de recursos
 - v0.99.139 ✓ Carta final de historia con siguiente paso (harem / siguiente historia) y pista para subir relación
 - v0.99.140 ✓ La protagonista de la historia acompaña al Rey por el mapa y comenta lo que pasa (opcional)
+- v0.99.141 ✓ Villanos con nombre en la batalla clave de cada historia

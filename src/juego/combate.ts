@@ -300,6 +300,8 @@ export interface Unidad {
   atasco?: number;
   id: number; tipo: TipoU; bando: Bando; x: number; y: number; vida: number; cd: number;
   campamento?: string; horda?: boolean; flip: boolean; paso: number; golpe: number;
+  /** v0.99.141: villano de historia con nombre propio */
+  nombre?: string;
   /** v0.52: capturada por el Rey (no deja trofeos) */
   capturada?: boolean;
   /** Bestias: nido de origen (salvajes), rareza y multiplicador de vida/ataque, id en el establo (domadas). */
@@ -413,7 +415,7 @@ export const esBestia = (t: TipoU) => (B.ESPECIES as string[]).includes(t);
 
 // ---------------- Campamentos (deterministas, repartidos por el mundo) ----------------
 export const CELDA_CAMP = 44;
-export interface Campamento { clave: string; x: number; y: number; nivel: number; /** v0.99.14: guarnición propia (ciudades de los reinos, fauna) y su fuerza. */ guardia?: TipoU[]; mult?: number; /** v0.99.28: variantes de clan de cada guardia (fortalezas) */ vars?: number[] }
+export interface Campamento { clave: string; x: number; y: number; nivel: number; /** v0.99.14: guarnición propia (ciudades de los reinos, fauna) y su fuerza. */ guardia?: TipoU[]; mult?: number; /** v0.99.28: variantes de clan de cada guardia (fortalezas) */ vars?: number[]; /** v0.99.141: villano con nombre que baja al campo (historias) */ jefe?: { tipo: TipoU; nombre: string; mult: number } }
 export function campamentosEn(x0: number, y0: number, x1: number, y1: number, transitable: (x: number, y: number) => boolean): Campamento[] {
   const out: Campamento[] = [];
   for (let j = Math.floor(y0 / CELDA_CAMP); j <= Math.floor(y1 / CELDA_CAMP); j++)
@@ -650,6 +652,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         const vi = k.vars?.[i], pv = vi !== undefined ? HO.VARIANTES[vi]?.papel.vida ?? 1 : 1;
         crear(c, t, 'horda', k.x + Math.cos(a) * rad, k.y + Math.sin(a) * rad * 0.75, { campamento: k.clave, ...(k.mult ? { mult: k.mult * pv } : {}), ...(vi !== undefined ? { var: vi } : {}) });
       });
+      if (k.jefe) crear(c, k.jefe.tipo, 'horda', k.x, k.y, { campamento: k.clave, mult: k.jefe.mult, nombre: k.jefe.nombre });
     }
   }
   // --- nidos de bestias cercanos: sus guardianes deambulan alrededor ---

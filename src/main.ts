@@ -142,6 +142,7 @@ import * as ETB from './juego/escenasTaberna';
 import * as ECO from './juego/escenasConsejo';
 import * as EAU from './juego/escenasAudiencia';
 import * as AC from './juego/acompanante';
+import * as VIL from './juego/villanos';
 import { spriteDama } from './render/acompanante';
 import * as EL from './juego/escenasLugares';
 import * as HR from './juego/harem';
@@ -2976,7 +2977,7 @@ $('dlg-rey').addEventListener('click', (e) => {
   if (que === 'coronar') { // v0.99.41
     if (!FN.coronar(estado.final, fotoFinal(), Date.now())) return avisar('Aún no cumples todo para coronarte.', 'mal');
     const quien = `${estado.reino.linaje.nombre || 'El soberano'} de ${estado.ciudad?.nombre ?? 'tu reino'}`;
-    anotarCronica('coronacion', quien); A.sonar('victoria'); JG.sacudir?.(6);
+    anotarCronica('coronacion', quien); A.sonar('victoria'); JG.sacudir(6);
     avisar(`👑 ¡${quien} es coronado Emperador! A lo lejos se oye un rugido: el Rey Saurio reúne a todas sus tribus. Desafíale desde el panel del Rey cuando estés listo.`, 'bien');
     guardar(); abrirRey(); return;
   }
@@ -5802,6 +5803,7 @@ function actualizar(dt: number) {
     descubrirCerca(dt);
     moverFauna(dt); // v0.97
     moverCompanera(dt); // v0.99.140
+    vigilarVillano(); // v0.99.141
     recogerCofres(); // v0.95
     vidaSocial(dt);
     if (!$('dlg-mochila').hidden) pintarMochila();
@@ -6750,6 +6752,23 @@ function moverCompanera(dt: number) {
   if (noche && !compVisto.noche) { if (AC.decir(comp, id, 'noche', ahora)) compVisto.noche = true; return; }
   if (!noche) compVisto.noche = false;
   if (!r.moviendo || Math.random() < 0.002) AC.decir(comp, id, 'charla', ahora);
+}
+/** v0.99.141: el villano de la historia entra en el campo (y cae): avisos, sonido y comentario de la protagonista. */
+let villanoVisto: { nombre: string; clave: string; id: HIS.IdHist } | null = null;
+function vigilarVillano() {
+  const u = estado.mil.unidades.find((x) => x.nombre && x.bando === 'horda');
+  const k = estado.emerg.his, id = k.activa;
+  if (u && id && (!villanoVisto || villanoVisto.nombre !== u.nombre)) {
+    const v = VIL.VILLANOS[id]; villanoVisto = { nombre: u.nombre!, clave: u.campamento ?? '', id };
+    if (v) { avisar(`☠ ${v.nombre}: «${v.entra}»`, 'mal'); A.sonar('horda', 0.6); JG.sacudir(6); }
+    return;
+  }
+  if (!u && villanoVisto) {
+    const b = HIS.batallaActiva(k), cayo = !b || b.clave !== villanoVisto.clave || (estado.mil.arrasados[villanoVisto.clave] ?? 0) > Date.now();
+    const v = VIL.VILLANOS[villanoVisto.id];
+    if (cayo && v) { avisar(`⚔ Cae ${v.nombre}: «${v.cae}»`, 'bien'); A.sonar('victoria', 0.7); if (comp && compId) AC.decir(comp, compId, 'ola', performance.now() / 1000); }
+    villanoVisto = null;
+  }
 }
 function dibujarCompanera() {
   if (!comp || !compId || cam.s < 5) return;
@@ -8092,7 +8111,7 @@ function dibujarUnidad(u: Unidad) {
   }
   if (u.legendario) { const g = ctx.createRadialGradient(x, y - s * 0.4, 0, x, y - s * 0.4, s * 1.1), al = 0.35 + Math.sin(performance.now() / 300 + u.id) * 0.1; g.addColorStop(0, `rgba(190,220,255,${al.toFixed(2)})`); g.addColorStop(1, 'rgba(190,220,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - s * 1.1, y - s * 1.5, s * 2.2, s * 2.2); } // v0.99.27: halo de guardián legendario
   const vh = HO.variante(u.var); // v0.99.4: enemigo de un clan de la horda
-  const esc = (u.tipo === 'jefe' ? 1.5 : (ESCALA_BESTIA[u.tipo] ?? 1)) * (vh?.papel.escala ?? 1) * (u.reySaurio ? 2.6 : 1); // v0.99.41: el Rey Saurio, enorme
+  const esc = (u.tipo === 'jefe' ? 1.5 : (ESCALA_BESTIA[u.tipo] ?? 1)) * (vh?.papel.escala ?? 1) * (u.reySaurio ? 2.6 : 1) * (u.nombre ? 1.35 : 1); // v0.99.141: el villano, más grande // v0.99.41: el Rey Saurio, enorme
   const k = (s / TS) * esc;
   const agotada = u.agotada! > 0;
   const vuela = d.vuela && !agotada;
@@ -8168,6 +8187,12 @@ function dibujarUnidad(u: Unidad) {
     ctx.fillStyle = vh.clan.color; ctx.fillRect(Math.round(bx + k), Math.round(arriba - 10 * k + ondea * 0.3), Math.round(6 * k), Math.round(5 * k));
     ctx.fillStyle = vh.clan.adorno; ctx.fillRect(Math.round(bx + 2.5 * k), Math.round(arriba - 8.8 * k + ondea * 0.3), Math.round(3 * k), Math.round(2 * k));
     rotulo(`👑 ${vh.nombre}`, x, arriba - 13 * k, 11, '#ffb4a0');
+  }
+  if (u.nombre && s >= 6) { // v0.99.141: villano de la historia: aura roja, nombre y su barra de vida siempre visible
+    const t = performance.now() / 1000; ctx.save(); ctx.strokeStyle = `rgba(255,60,40,${0.45 + 0.2 * Math.sin(t * 4)})`; ctx.lineWidth = 2 * dpr;
+    ctx.beginPath(); ctx.ellipse(x, y, 10 * k, 3.5 * k, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    rotulo(`☠ ${u.nombre}`, x, arriba - 12 * k, 12, '#ff9a80');
+    barraVida(x, arriba - 4 * k, 18 * k, u.vida / C.vidaMax(u), false); return;
   }
   const vmax = C.vidaMax(u);
   if (u.vida < vmax) barraVida(x, arriba - 2 * k, 12 * k, u.vida / vmax, u.bando === 'rey');
@@ -8585,7 +8610,8 @@ function campHistoria(): C.Campamento[] {
   const b = HIS.batallaActiva(estado.emerg.his); if (!b) return [];
   const l = lugarHistoria(b.imperio, b.donde), era = E.eraDe(estado.eco);
   if (b.solo && !(Math.hypot(estado.rey.x - l.x, estado.rey.y - l.y) < HIS_RADIO + 25 && reySinEscolta())) return []; // pelea en solitario: sólo si el Rey va solo
-  return [{ clave: b.clave, x: l.x, y: l.y, nivel: 4, guardia: b.guardia as C.TipoU[], mult: b.mult * (1 + (b.solo ? 0.15 : 0.3) * (era - 1)) }];
+  const k = estado.emerg.his, p = k.activa ? k.prog[k.activa] : null, vi = p ? VIL.villanoAhora(k.activa, p.cap, p.ola) : null, mult = b.mult * (1 + (b.solo ? 0.15 : 0.3) * (era - 1));
+  return [{ clave: b.clave, x: l.x, y: l.y, nivel: 4, guardia: b.guardia as C.TipoU[], mult, ...(vi ? { jefe: { tipo: vi.tipo, nombre: vi.nombre, mult: mult * vi.fuerza } } : {}) }];
 }
 /** v0.99.119: enemistad desde casa: el enemigo de la historia asalta tu ciudad (llega por el lado de su reino). */
 let asaltoHis = false;
