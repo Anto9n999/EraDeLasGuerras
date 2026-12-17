@@ -1,0 +1,108 @@
+/** v0.99.118: historias del REY AVENTURERO (dinámica B). El Rey vive de incógnito en una ciudad de un reino hostil:
+ *  estancias (quedarse allí sin tus tropas), peleas y duelos sólo con el Rey, sobornos, y al final tu ejército entra en
+ *  escena. Si llevas soldados cerca, te descubren: las peleas no cuentan y las guarniciones de la ciudad te atacan. */
+import type { Historia } from './historias';
+
+const G4 = ['saqueador', 'saqueador', 'saqueador', 'saqueador', 'lanzador', 'lanzador', 'lanzador', 'raptor', 'raptor', 'raptor', 'jefe', 'jefe'];
+export const HIST_RPG = {
+  ceniza: {
+    id: 'ceniza', imperio: 'ceniza', titulo: 'Hija del Fuego', relMin: -100, dinamica: 'rpg', tam: 'mediano', hostil: true, origen: 'imperio',
+    encuentro: 'En los campos negros de los Clanes de la Ceniza, tu Rey ve desde lejos una ejecución: una joven de ojos color brasa, atada a un poste, va a ser quemada por orden de su propio padre, el caudillo Gharr, por negarse a incendiar una aldea. Esa noche alguien corta sus cuerdas, y ella busca al forastero que la miraba.',
+    resumen: 'La hija del caudillo de los Clanes de la Ceniza escapa de la hoguera de su padre. Tu Rey, de incógnito, la ayuda a levantar una rebelión.',
+    dama: { nombre: 'Ashra Tizón', titulo: 'la Hija del Fuego', retrato: '🔥' },
+    caps: [
+      { titulo: 'Un forastero en Campo Negro', texto: 'Ashra se esconde entre los esclavos de una aldea de los Clanes. Sólo confiará en ti si vives como uno de ellos: quédate en la aldea con tu Rey, solo, sin un solo soldado que te delate.', obj: { t: 'estancia', nombre: 'la aldea de los Clanes', donde: 'aldea', seg: 180 }, premio: { oro: 80 } },
+      { titulo: 'Los cazadores de Gharr', texto: 'Los cazadores del caudillo registran la aldea casa por casa buscando a Ashra. Tu Rey sale a su encuentro en un callejón. Solo.', obj: { t: 'batalla', nombre: 'Cazadores de Gharr', donde: 'aldea', oleadas: 1, guardia: ['saqueador', 'saqueador', 'raptor'], mult: 0.8, solo: true }, premio: { hierro: 60 } },
+      { titulo: 'Armas para los rebeldes', texto: 'Ashra tiene un puñado de esclavos dispuestos a luchar, pero ni un arma. Manda desde tu reino oro para sobornar a los guardias y hierro para forjar lanzas en secreto.', obj: { t: 'entregar', rec: { oro: 150, hierro: 80 } }, premio: { acero: 10 } },
+      { titulo: 'El granero de Gharr', texto: 'Ashra quiere golpear donde duele: el granero del caudillo, que alimenta a sus guerreros… y también a los esclavos. «Si lo quemamos, Gharr pasará hambre. Y los míos también.»', obj: { t: 'decidir', a: { texto: 'Robar el grano y repartirlo entre la gente', efecto: 'Más lento, pero los esclavos empiezan a creer en Ashra… y en ti.' }, b: { texto: 'Quemar el granero', efecto: 'Las llamas se ven desde la fortaleza. Gharr ruge. Ashra mira el fuego sin pestañear.' } } },
+      { titulo: 'El campeón del caudillo', texto: 'Gharr ofrece una bolsa de oro a quien mate «al forastero». Su campeón te desafía delante de toda la aldea. Si rechazas o traes ayuda, nadie volverá a seguiros.', obj: { t: 'batalla', nombre: 'Duelo con el campeón', donde: 'aldea', oleadas: 1, guardia: ['jefe'], mult: 0.7, solo: true }, premio: { oro: 150 } },
+      { titulo: 'En la boca del lobo', texto: 'Para tomar la fortaleza hay que conocerla. Tu Rey se hace pasar por mercenario y vive en la Fortaleza de Ceniza, contando guardias y puertas. Sin escolta.', obj: { t: 'estancia', nombre: 'la Fortaleza de Ceniza', donde: 'capital', seg: 240 }, premio: { oro: 150 } },
+      { titulo: 'El desafío de Gharr', texto: 'Gharr descubre quién eres y te desafía a un duelo a muerte frente a todos los clanes. Ashra da un paso al frente: «Es mi padre. Es mi deuda.»', obj: { t: 'decidir', a: { texto: 'Dejar que Ashra luche', efecto: 'Ashra vence a su padre y le perdona la vida. Los clanes la miran de otra forma.' }, b: { texto: 'Luchar tú y quemar la fortaleza', efecto: 'Gharr cae. La fortaleza arde. Te llevas 250 de hierro.', rec: { hierro: -250 } } } },
+      { titulo: 'Asalto a la Fortaleza', texto: 'Los guerreros fieles a Gharr se atrincheran. Ya no hace falta esconderse: trae tu ejército a la Fortaleza de Ceniza.', obj: { t: 'batalla', nombre: 'Asalto a la Fortaleza de Ceniza', donde: 'capital', oleadas: 2, guardia: G4, mult: 1.3 }, premio: { oro: 250 } },
+      { titulo: 'Cenizas frías', texto: 'Los clanes que no aceptan a Ashra lanzan su último ataque contra tu ciudad.', obj: { t: 'hordas', n: 2 }, premio: { oro: 250 } },
+      { titulo: 'Sembrar en la ceniza', texto: 'Ashra quiere que su gente aprenda a sembrar en vez de quemar. Muchos vendrán a tu reino: haz sitio para ellos.', obj: { t: 'pob', n: 250 } },
+    ],
+    finales: {
+      aa: { titulo: 'La que dejó de quemar', esposa: true, bono: { comida: 0.1, animo: 3 }, texto: 'Ashra, que repartió el grano y perdonó a su padre, se casa contigo. Los clanes siembran trigo en los campos de ceniza y tu pueblo la llama «la Brasa Mansa».' },
+      ab: { titulo: 'Reina de las brasas', esposa: true, bono: { ataque: 0.12, prod: 0.06 }, texto: 'Ashra te vio quemar la fortaleza de su padre y se casó contigo igualmente: entre vosotros hay respeto y fuego. Los clanes supervivientes forjan para ti.' },
+      ba: { titulo: 'La caudilla', esposa: false, bono: { ataque: 0.05 }, texto: 'Ashra aprendió a quemar contigo y a perdonar sola. Se queda como caudilla de los clanes y jura no atacarte nunca, pero no se casa con nadie.' },
+      bb: { titulo: 'La fiera', esposa: true, bono: { ataque: 0.18, animo: -1 }, texto: 'Fuego y más fuego. Ashra se casa contigo sobre las ruinas humeantes de la fortaleza. Tus tropas pelean con un fuego que asusta.' },
+      tragico: { titulo: 'Ceniza a la ceniza', esposa: false, bono: {}, texto: 'Tu reino cayó dos veces. Gharr recuperó a su hija y terminó lo que había empezado en el poste.' },
+    },
+  },
+  laton: {
+    id: 'laton', imperio: 'reino:laton', titulo: 'El Corazón de Latón', relMin: -100, dinamica: 'rpg', tam: 'grande', hostil: true, origen: 'reino',
+    encuentro: 'En un callejón de una ciudad-fundición de la Hegemonía de Latón, una joven con el pecho haciendo tic-tac, cada vez más despacio, se desploma delante de tu Rey. Antes de cerrar los ojos susurra: «No dejes que me lleven a la fundición.»',
+    resumen: 'La hija del Hegemón de Latón vive gracias a un corazón mecánico que se está parando. Tu Rey, como un obrero más, organiza con ella la revuelta de las fundiciones.',
+    dama: { nombre: 'Ferra Biela', titulo: 'la del Corazón de Latón', retrato: '🫀' },
+    caps: [
+      { titulo: 'Un obrero más', texto: 'Ferra es la hija del Hegemón, pero vive escondida entre los obreros. Para estar cerca de ella, tu Rey trabaja de incógnito en la fundición. Ni un soldado a la vista.', obj: { t: 'estancia', nombre: 'la ciudad-fundición', donde: 'aldea', seg: 180 }, premio: { carbon: 100 } },
+      { titulo: 'Un corazón que late', texto: 'El tic-tac de Ferra es cada vez más lento. Tus herreros pueden repararlo, pero hay que pasar latón y cobre de contrabando desde tu reino.', obj: { t: 'entregar', rec: { laton: 60, cobre: 80 } }, premio: { oro: 200 } },
+      { titulo: 'Los capataces', texto: 'Dos capataces armados han visto a tu Rey entrar en el taller prohibido. Si llegan a dar la alarma, se acabó. Sal a su encuentro.', obj: { t: 'batalla', nombre: 'Los capataces', donde: 'aldea', oleadas: 1, guardia: ['fusilero_vapor', 'fusilero_vapor'], mult: 0.5, solo: true }, premio: { hierro: 120 } },
+      { titulo: 'El muelle real', texto: 'Al abrir el corazón de Ferra, tus herreros descubren un muelle real tan perfecto que podría mover todas tus fábricas. Habría que darle a ella uno peor.', obj: { t: 'decidir', a: { texto: 'Darle un corazón nuevo y mejor', efecto: 'Ferra respira hondo por primera vez en años.' }, b: { texto: 'Usar su muelle en tus fábricas', efecto: 'Tus fábricas ganan 150 de latón en piezas. Ferra vive… pero su corazón cojea.', rec: { laton: -150 } } } },
+      { titulo: 'La red de los obreros', texto: 'De noche, tu Rey y Ferra recorren los barracones hablando con los obreros, uno a uno. Hace falta tiempo, y que nadie vea un uniforme de tu reino.', obj: { t: 'estancia', nombre: 'los barracones', donde: 'aldea', seg: 300 }, premio: { acero: 20 } },
+      { titulo: 'El gólem guardián', texto: 'Un gólem de latón vigila la puerta de las cadenas. Hay que pararlo sin hacer ruido. Tu Rey, solo, contra una montaña de metal.', obj: { t: 'batalla', nombre: 'El gólem guardián', donde: 'aldea', oleadas: 1, guardia: ['golem_laton'], mult: 0.45, solo: true }, premio: { oro: 250 } },
+      { titulo: 'Los obreros encadenados', texto: 'Las cadenas están a tu alcance. Miles de obreros te miran. Ferra también: ella creció entre ellos.', obj: { t: 'decidir', a: { texto: 'Liberarlos', efecto: 'Los obreros rompen sus cadenas y muchos se unen a tu reino.' }, b: { texto: 'Quedarte las fundiciones tal y como están', efecto: 'Las fundiciones siguen funcionando para ti: 300 de hierro.', rec: { hierro: -300 } } } },
+      { titulo: 'La revuelta', texto: 'Suena la sirena: la revuelta ha empezado. La guarnición de la Hegemonía carga contra los barracones. Trae tu ejército a la ciudad-fundición: dos oleadas.', obj: { t: 'batalla', nombre: 'La revuelta de las fundiciones', donde: 'aldea', oleadas: 2, guardia: ['fusilero_vapor', 'fusilero_vapor', 'fusilero_vapor', 'golem_laton', 'caballero_vapor'], mult: 1 }, premio: { oro: 400 } },
+      { titulo: 'La Gran Fundición', texto: 'La capital de la Hegemonía, donde el Hegemón funde su nuevo heredero. Conquístala con tu ejército.', obj: { t: 'capitalReino' }, premio: { acero: 60 } },
+      { titulo: 'El último engranaje', texto: 'Los gólems que quedan sin dueño atacan todo lo que se mueve durante días. Aguanta con un ejército grande.', obj: { t: 'aguantar', seg: 600, soldados: 40 } },
+    ],
+    finales: {
+      aa: { titulo: 'El corazón libre', esposa: true, bono: { prod: 0.12, animo: 2 }, texto: 'Con un corazón nuevo y los obreros libres, Ferra se casa contigo. Su tic-tac suena ahora fuerte y alegre.' },
+      ab: { titulo: 'La Señora de las Fundiciones', esposa: true, bono: { prod: 0.18 }, texto: 'Ferra, con su corazón nuevo, dirige para ti las fundiciones de su padre. Se casa contigo entre chispas.' },
+      ba: { titulo: 'Corazón cojo', esposa: true, bono: { prod: 0.1, ataque: 0.08 }, texto: 'Su corazón late peor por tu culpa, pero liberaste a su gente. Ferra se casa contigo: «Prefiero vivir menos y bien.»' },
+      bb: { titulo: 'El latón no ama', esposa: false, bono: { prod: 0.05 }, texto: 'Le quitaste el corazón bueno y dejaste a su gente encadenada. Ferra se marcha. Sólo deja una nota: «Eres igual que mi padre.»' },
+      tragico: { titulo: 'Tic… tac…', esposa: false, bono: {}, texto: 'Tu reino cayó dos veces y no hubo nadie para darle cuerda a su corazón. Ferra se paró una noche, sin hacer ruido.' },
+    },
+  },
+  brea: {
+    id: 'brea', imperio: 'reino:brea', titulo: 'Oro Negro', relMin: -100, dinamica: 'rpg', tam: 'mediano', hostil: true, origen: 'reino',
+    encuentro: 'En una taberna de los pozos de brea, tu Rey ve cómo los matones de un barón le rompen la mesa a una mujer elegante que se niega a pagar «protección». Ella ni se inmuta. Es Umbra Betún, la heredera del Señorío, y busca a alguien que no tenga miedo.',
+    resumen: 'Los barones del Señorío de la Brea funcionan como una mafia. Su heredera quiere hundirlos desde dentro, y tu Rey entra en «la Familia» para ayudarla.',
+    dama: { nombre: 'Umbra Betún', titulo: 'la Baronesa de la Brea', retrato: '🛢️' },
+    caps: [
+      { titulo: 'Los matones de la taberna', texto: 'Los matones del barón se vuelven hacia tu Rey: «¿Y tú qué miras, forastero?» Umbra sonríe. Es una prueba.', obj: { t: 'batalla', nombre: 'Matones de la taberna', donde: 'aldea', oleadas: 1, guardia: ['saqueador', 'saqueador', 'saqueador'], mult: 0.9, solo: true }, premio: { oro: 120 } },
+      { titulo: 'Entrar en la Familia', texto: '«Los barones no son nobles, son una familia. Y las familias sólo confían en los suyos.» Tu Rey trabaja para la Familia en la ciudad de los pozos: cobros, recados, silencio. Sin escolta.', obj: { t: 'estancia', nombre: 'la ciudad de los pozos', donde: 'aldea', seg: 240 }, premio: { carbon: 120 } },
+      { titulo: 'El diezmo', texto: 'Para que la Familia te dé un nombre hay que pagar el diezmo. Umbra pone la mitad; la otra mitad, tú.', obj: { t: 'entregar', rec: { oro: 250 } }, premio: { hierro: 150 } },
+      { titulo: 'Los pozos', texto: 'Ya eres de la Familia. Umbra te enseña el mapa de los pozos: cerrarlos limpiaría la tierra y arruinaría a los barones; explotarlos te haría inmensamente rico, y a ellos también.', obj: { t: 'decidir', a: { texto: 'Cerrar los pozos que envenenan', efecto: 'La tierra empezará a sanar. Umbra sonríe. Los barones no.' }, b: { texto: 'Explotarlos para tu reino', efecto: 'Ganas 300 de oro en el primer cargamento. Umbra aparta la mirada.', rec: { oro: -300 } } } },
+      { titulo: 'Un ajuste de cuentas', texto: 'La Familia sospecha. El barón Fanmosa manda a sus hombres a «hablar» con tu Rey en un callejón.', obj: { t: 'batalla', nombre: 'Ajuste de cuentas', donde: 'aldea', oleadas: 1, guardia: ['legionario_ceniza', 'saqueador', 'saqueador'], mult: 0.7, solo: true }, premio: { oro: 200 } },
+      { titulo: 'El consejo de los barones', texto: 'Umbra consigue colarte en el consejo de los barones, en la capital del Señorío. Escucha, sonríe y no lleves a nadie.', obj: { t: 'estancia', nombre: 'la capital del Señorío', donde: 'capital', seg: 300 }, premio: { oro: 250 } },
+      { titulo: 'La rebelión de los barones', texto: 'Los barones descubren a Umbra. Algunos piden tierras a cambio de rendirse; otros afilan cuchillos.', obj: { t: 'decidir', a: { texto: 'Darles tierras a cambio de paz', efecto: 'Los barones se rinden, a regañadientes.' }, b: { texto: 'Aplastarlos', efecto: 'Los barones caen. Sus arcas son tuyas: 200 de oro.', rec: { oro: -200 } } } },
+      { titulo: 'La guerra de los pozos', texto: 'La Familia saca a sus bombarderos. Se acabó el disimulo: trae tu ejército a la ciudad de los pozos.', obj: { t: 'batalla', nombre: 'La guerra de los pozos', donde: 'aldea', oleadas: 2, guardia: ['bombardero_brea', 'legionario_ceniza', 'legionario_ceniza', 'saqueador', 'saqueador'], mult: 1 }, premio: { oro: 300 } },
+      { titulo: 'La Capital del Pozo', texto: 'Toma la capital del Señorío de la Brea, donde Umbra nació.', obj: { t: 'capitalReino' }, premio: { carbon: 200 } },
+      { titulo: 'Fuegos finales', texto: 'Los últimos barones lanzan sus hordas contra tu ciudad.', obj: { t: 'hordas', n: 2 } },
+    ],
+    finales: {
+      aa: { titulo: 'La tierra limpia', esposa: true, bono: { comida: 0.1, animo: 2 }, texto: 'Con los pozos cerrados y los barones en paz, Umbra se casa contigo. Donde había brea, ahora hay trigo.' },
+      ab: { titulo: 'La baronesa de hierro', esposa: true, bono: { ataque: 0.12, prod: 0.05 }, texto: 'Umbra, con los pozos cerrados y la Familia aplastada, se casa contigo. Nadie en el sur vuelve a levantar la voz.' },
+      ba: { titulo: 'Oro y ceniza', esposa: false, bono: { oro: 0.06 }, texto: 'Explotaste los pozos que ella quería cerrar. Umbra gobierna lo que queda del Señorío, te vende brea… y nunca te perdona.' },
+      bb: { titulo: 'La reina del oro negro', esposa: true, bono: { oro: 0.15, animo: -1 }, texto: 'Umbra se resigna a tu manera de ver el mundo y se casa contigo. Tus arcas se llenan de oro negro; tus ríos, también.' },
+      tragico: { titulo: 'Ardiendo en el pozo', esposa: false, bono: {}, texto: 'Tu reino cayó dos veces. La Familia atrapó a Umbra y la arrojó a su propio pozo en llamas.' },
+    },
+  },
+  eter: {
+    id: 'eter', imperio: 'reino:eter', titulo: 'El Velo de Éter', relMin: -100, dinamica: 'rpg', tam: 'grande', hostil: true, origen: 'reino',
+    encuentro: 'En el bosque arcano del Cónclave del Éter Velado, tu Rey encuentra a una mujer de túnica violeta escondida en un árbol hueco, con un libro encadenado al pecho. «Si me delatas, me matan. Si me ayudas, te enseño a cruzar el velo.»',
+    resumen: 'Una archimaga huye del Cónclave con un grimorio prohibido. Tu Rey se hace pasar por aprendiz para ayudarla desde dentro.',
+    dama: { nombre: 'Lumbria Aster', titulo: 'la Archimaga Renegada', retrato: '✨' },
+    caps: [
+      { titulo: 'Cazadores en el bosque', texto: 'Un arcanista del Cónclave sigue el rastro de éter de Lumbria hasta el árbol. Tu Rey le corta el paso. Solo.', obj: { t: 'batalla', nombre: 'Cazador de magos', donde: 'aldea', oleadas: 1, guardia: ['arcanista'], mult: 0.6, solo: true }, premio: { eter: 15 } },
+      { titulo: 'El aprendiz', texto: 'Lumbria te consigue una túnica de aprendiz. Para que nadie sospeche, tu Rey debe vivir y estudiar en una ciudad del Cónclave. Sin guardias: los aprendices no tienen escolta.', obj: { t: 'estancia', nombre: 'la ciudad del Cónclave', donde: 'aldea', seg: 240 }, premio: { oro: 200 } },
+      { titulo: 'Tinta de éter', texto: 'Para falsificar tus credenciales de aprendiz hace falta tinta de éter y un buen soborno al bibliotecario.', obj: { t: 'entregar', rec: { eter: 30, oro: 200 } }, premio: { acero: 20 } },
+      { titulo: 'El grimorio', texto: 'Lumbria lo ha descifrado: el grimorio contiene un hechizo para atar ejércitos enteros a la voluntad de un solo hombre. «Por eso huí. El Cónclave quería usarlo.»', obj: { t: 'decidir', a: { texto: 'Destruir el grimorio', efecto: 'El libro arde con llamas violetas. Lumbria respira aliviada.' }, b: { texto: 'Aprender el hechizo', efecto: 'Lumbria duda, pero te enseña. Tu poder crece. Ella ya no duerme bien.' } } },
+      { titulo: 'El examen del archimago', texto: 'Un archimago sospecha de ti y te somete a «un examen práctico»: sobrevivir a sus creaciones. Solo, por supuesto.', obj: { t: 'batalla', nombre: 'El examen', donde: 'aldea', oleadas: 1, guardia: ['arcanista', 'golem_cristal'], mult: 0.45, solo: true }, premio: { eter: 25 } },
+      { titulo: 'La Torre del Velo', texto: 'Aprobado. Te admiten en la Torre del Velo, en la capital, donde el Cónclave guarda sus secretos. Vive allí como uno más.', obj: { t: 'estancia', nombre: 'la Torre del Velo', donde: 'capital', seg: 300 }, premio: { oro: 300 } },
+      { titulo: 'La oferta del Cónclave', texto: 'El Cónclave descubre a Lumbria y le ofrece el perdón y un asiento en su consejo si vuelve con ellos.', obj: { t: 'decidir', a: { texto: 'Dejar que ella elija', efecto: 'Lumbria lo piensa toda la noche.' }, b: { texto: 'Prohibirle volver', efecto: 'Lumbria se queda. No sabes si por ti o por miedo.' } } },
+      { titulo: 'El velo se rasga', texto: 'El Cónclave te ha descubierto. Los arcanistas salen de sus torres. Trae tu ejército a la ciudad del Cónclave: dos oleadas.', obj: { t: 'batalla', nombre: 'El velo se rasga', donde: 'aldea', oleadas: 2, guardia: ['arcanista', 'arcanista', 'golem_cristal', 'fusilero_vapor', 'fusilero_vapor'], mult: 1 }, premio: { oro: 400 } },
+      { titulo: 'La Torre cae', texto: 'Conquista la capital del Cónclave del Éter Velado.', obj: { t: 'capitalReino' }, premio: { eter: 50 } },
+      { titulo: 'El velo se cierra', texto: 'Al caer la capital, el velo de éter se rompe y libera tormentas mágicas. Aguanta con un ejército grande mientras se calma.', obj: { t: 'aguantar', seg: 600, soldados: 40 } },
+    ],
+    finales: {
+      aa: { titulo: 'La maga libre', esposa: true, bono: { animo: 3, oro: 0.1 }, texto: 'Libre para elegir, Lumbria elige quedarse contigo. Se casa contigo bajo un cielo sin velo y enseña magia a tus niños.' },
+      ab: { titulo: 'La consejera del velo', esposa: false, bono: { oro: 0.06 }, texto: 'Lumbria vuelve al Cónclave para reformarlo desde dentro, sin el grimorio. Te escribe cada luna llena, pero no vuelve.' },
+      ba: { titulo: 'La hechicera de la guerra', esposa: true, bono: { prod: 0.1, ataque: 0.1 }, texto: 'Lumbria, guardiana del hechizo prohibido, se casa contigo. Jura no usarlo jamás… salvo para defenderte.' },
+      bb: { titulo: 'El ejército atado', esposa: true, bono: { ataque: 0.2, animo: -1 }, texto: 'Con el hechizo y Lumbria a tu lado, tus ejércitos obedecen como uno solo. Ella se casa contigo, pero su mirada se ha vuelto fría.' },
+      tragico: { titulo: 'El velo la reclama', esposa: false, bono: {}, texto: 'Tu reino cayó dos veces y el Cónclave encontró a Lumbria. La encerraron en un cristal de éter para siempre.' },
+    },
+  },
+} satisfies Record<string, Historia>;

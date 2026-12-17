@@ -3,8 +3,9 @@ import * as H from './historias';
 import { DEF } from './economia';
 import { IMPERIOS } from './imperios';
 import { DEFU } from './combate';
-const ctx = (x: Partial<H.Ctx> = {}): H.Ctx => ({ pob: 0, soldados: 0, eds: () => 0, rel: () => 0, pacto: () => 'ninguno', hordas: 0, abatidos: 0, era: 1, rec: {}, enPersona: () => false, hostil: () => false, reyCerca: () => false, tropasEn: () => 0, ...x });
-const todo = (x: Partial<H.Ctx> = {}) => ctx({ pob: 999, soldados: 99, eds: () => 9, rel: () => 99, pacto: () => 'alianza', era: 5, rec: { oro: 9999, madera: 9999, piedra: 9999, hierro: 9999, comida: 9999 }, enPersona: () => true, tropasEn: () => 99, ...x });
+import { REINOS } from './reinos';
+const ctx = (x: Partial<H.Ctx> = {}): H.Ctx => ({ pob: 0, soldados: 0, eds: () => 0, rel: () => 0, pacto: () => 'ninguno', hordas: 0, abatidos: 0, era: 1, rec: {}, enPersona: () => false, hostil: () => false, reyCerca: () => false, tropasEn: () => 0, reySoloEn: () => false, victorias: () => 0, capitalReino: () => false, plazas: () => 0, sometido: () => false, capitales: 0, ...x });
+const todo = (x: Partial<H.Ctx> = {}) => ctx({ pob: 999, soldados: 99, eds: () => 9, rel: () => 99, pacto: () => 'alianza', era: 5, rec: { oro: 9999, madera: 9999, piedra: 9999, hierro: 9999, comida: 9999, laton: 9999, cobre: 9999, eter: 9999, acero: 9999, carbon: 9999 }, enPersona: () => true, tropasEn: () => 99, reySoloEn: () => true, victorias: () => 99, capitalReino: () => true, plazas: () => 99, sometido: () => true, capitales: 99, ...x });
 function descubrir(s: H.Historias) { H.tick(s, ctx({ reyCerca: () => true }), 0); }
 function jugar(id: H.IdHist, eleccion: ('a' | 'b')[]) {
   const s = H.nuevasHistorias(); descubrir(s); let c = todo(); expect(H.empezar(s, id, c)).toBeNull();
@@ -14,7 +15,7 @@ function jugar(id: H.IdHist, eleccion: ('a' | 'b')[]) {
     c = todo({ hordas: vueltas * 10, abatidos: vueltas * 100 });
     if (cap.obj.t === 'decidir') H.decidir(s, c, eleccion[k++]);
     else if (cap.obj.t === 'entregar') H.entregar(s, c);
-    else if (cap.obj.t === 'batalla') H.campamentoVencido(s, H.batallaActiva(s)!.clave, c);
+    else if (cap.obj.t === 'batalla') H.campamentoVencido(s, H.batallaActiva(s)!.clave, cap.obj.solo ? { ...c, tropasEn: () => 0 } : c);
     else H.tick(s, c, 1000);
   }
   return s;
@@ -23,7 +24,7 @@ describe('modos historia', () => {
   it('cada historia: reino real, 5 finales con exactamente 3 bodas, 2 decisiones; edificios y tropas existen', () => {
     for (const id of H.IDS) {
       const h = H.HISTORIAS[id];
-      expect(IMPERIOS.some((d) => d.id === h.imperio)).toBe(true);
+      expect(h.imperio.startsWith('reino:') ? REINOS.some((r) => 'reino:' + r.id === h.imperio) : IMPERIOS.some((d) => d.id === h.imperio)).toBe(true);
       expect(H.FINALES.filter((f) => h.finales[f].esposa).length).toBe(3);
       expect(h.finales.tragico.esposa).toBe(false);
       expect(h.caps.filter((c) => c.obj.t === 'decidir').length).toBe(2);
@@ -40,6 +41,26 @@ describe('modos historia', () => {
       expect(cs.filter((c) => c.obj.t === 'batalla').length).toBeGreaterThanOrEqual(2);
       expect(cs.some((c) => c.obj.t === 'guarnicion')).toBe(true);
     }
+  });
+  it('Rey aventurero: estancias y peleas sólo con el Rey solo', () => {
+    for (const id of H.IDS.filter((i) => H.HISTORIAS[i].dinamica === 'rpg')) {
+      const cs = H.HISTORIAS[id].caps;
+      expect(cs.filter((c) => c.obj.t === 'estancia').length).toBeGreaterThanOrEqual(2);
+      expect(cs.filter((c) => c.obj.t === 'batalla' && c.obj.solo).length).toBeGreaterThanOrEqual(2);
+      expect(H.HISTORIAS[id].hostil).toBe(true); expect(cs.length).toBe(10);
+    }
+    const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'brea', todo());
+    const b = H.batallaActiva(s)!; expect(b.solo).toBe(true);
+    const r = H.campamentoVencido(s, b.clave, todo()); // con tropas cerca: no cuenta y cambia la clave
+    expect(r.avisos[0].tipo).toBe('mal'); expect(s.prog.brea!.cap).toBe(0); expect(H.batallaActiva(s)!.clave).not.toBe(b.clave);
+    H.campamentoVencido(s, H.batallaActiva(s)!.clave, todo({ tropasEn: () => 0 })); expect(s.prog.brea!.cap).toBe(1);
+    H.tick(s, todo({ reySoloEn: () => false }), 500); expect(s.prog.brea!.t).toBe(0);
+    H.tick(s, todo({ reySoloEn: () => true }), 500); expect(s.prog.brea!.cap).toBe(2);
+  });
+  it('reinos hostiles: dos golpes = final trágico', () => {
+    const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'laton', todo());
+    expect(H.golpe(s, 'Saqueo').avisos[0].tipo).toBe('mal'); H.golpe(s, 'Saqueo');
+    expect(s.prog.laton!.final).toBe('tragico'); expect(s.activa).toBeNull();
   });
   it('se descubren yendo con el Rey a su reino, no antes', () => {
     const s = H.nuevasHistorias();

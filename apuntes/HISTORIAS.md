@@ -44,6 +44,6 @@ Tramas y decisiones detalladas: `apuntes/borrador_historias2.ts.txt` (las 9 nuev
 1. ✓ Motor común (v0.99.116) + historias de Marfil, Escudo, Ámbar, Vapor y Jade (versión «clásica»).
 2. ✓ (v0.99.117) Sistema A (ayuda militar): el encuentro en su reino, batallas allí (campamentos de historia), guarniciones. Rehacer Marfil,
    Escudo, Jade y Vapor con esta dinámica y añadir Sal.
-3. Sistema B (Rey aventurero) + Ceniza, Latón, Brea, Éter.
+3. ✓ (v0.99.118) Sistema B (Rey aventurero) + Ceniza, Latón, Brea, Éter.
 4. Sistema C (enemistad) + Tormenta, Legión, Draconiano.
 5. Mixtas: Ámbar y Corona.

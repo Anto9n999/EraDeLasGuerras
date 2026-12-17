@@ -4,9 +4,10 @@
  *  protagonista: una ESPOSA con bonificaciones para todo el mandato. Una de ellas es la Reina (bono entero); las demás
  *  son consortes (un tercio del bono). Las decisiones cambian el final y la bonificación. Lógica pura (sin DOM). */
 import type { Recurso } from './economia';
+import { HIST_RPG } from './historiasRpg';
 
-export type IdHist = 'marfil' | 'escudo' | 'ambar' | 'vapor' | 'jade' | 'sal';
-export const IDS: IdHist[] = ['marfil', 'escudo', 'jade', 'sal', 'vapor', 'ambar'];
+export type IdHist = 'marfil' | 'escudo' | 'ambar' | 'vapor' | 'jade' | 'sal' | 'ceniza' | 'laton' | 'brea' | 'eter';
+export const IDS: IdHist[] = ['marfil', 'escudo', 'jade', 'sal', 'vapor', 'ambar', 'ceniza', 'laton', 'brea', 'eter'];
 /** Dinámicas (apuntes/HISTORIAS.md): A ayuda militar, B Rey aventurero, C enemistad desde casa, D mixta. */
 export type Dinamica = 'ayuda' | 'rpg' | 'enemistad' | 'mixta';
 export const NOMBRE_DINAMICA: Record<Dinamica, string> = { ayuda: '⚔ Ayuda militar', rpg: '🗡 Rey aventurero', enemistad: '🏰 Enemistad', mixta: '📖 Mixta' };
@@ -24,7 +25,12 @@ export type Obj =
   | { t: 'entregar'; rec: Rec } | { t: 'aguantar'; seg: number; soldados?: number } | { t: 'era'; n: number } | { t: 'visita' }
   | { t: 'decidir'; a: Opcion; b: Opcion }
   /** Ayuda militar: un campamento enemigo junto a su ciudad; hay que vencer `oleadas` grupos seguidos con tus tropas allí. */
-  | { t: 'batalla'; nombre: string; donde: Donde; oleadas: number; guardia: string[]; mult: number }
+  | { t: 'batalla'; nombre: string; donde: Donde; oleadas: number; guardia: string[]; mult: number; /** Rey aventurero: sólo cuenta si el Rey pelea solo */ solo?: boolean }
+  /** Rey aventurero: vivir de incógnito en su ciudad `seg` segundos, solo (sin tus tropas cerca). */
+  | { t: 'estancia'; nombre: string; donde: Donde; seg: number }
+  /** Conquistas: la capital de un reino de las Tierras Reinadas, ciudades saqueadas de ese reino, poblados tomados a un
+   *  imperio, su capital sometida, o capitales de las Tierras Reinadas en total. */
+  | { t: 'capitalReino' } | { t: 'victorias'; n: number } | { t: 'plazas'; n: number } | { t: 'sometido' } | { t: 'capitales'; n: number }
   /** Ayuda militar: tener al menos `soldados` tuyos junto a su ciudad durante `seg` segundos (el tiempo se para si no). */
   | { t: 'guarnicion'; nombre: string; donde: Donde; seg: number; soldados: number };
 export interface Capitulo { titulo: string; texto: string; obj: Obj; premio?: Rec }
@@ -34,6 +40,7 @@ export interface Bono { prod?: number; oro?: number; comida?: number; ataque?: n
 export type IdFinal = 'aa' | 'ab' | 'ba' | 'bb' | 'tragico';
 export const FINALES: IdFinal[] = ['aa', 'ab', 'ba', 'bb', 'tragico'];
 export interface Final { titulo: string; texto: string; esposa: boolean; bono: Bono }
+/** `imperio`: id del imperio NPC, o «reino:<id>» para los reinos de las Tierras Reinadas. */
 export interface Historia { id: IdHist; imperio: string; titulo: string; resumen: string; relMin: number; dinamica: Dinamica; tam: Tam; hostil: boolean; origen: 'imperio' | 'reino';
   /** Lo que pasa cuando el Rey llega a su reino: así se descubre la historia (nunca se presentan en tu puerta). */
   encuentro: string; caps: Capitulo[]; dama: { nombre: string; titulo: string; retrato: string }; finales: Record<IdFinal, Final> }
@@ -178,9 +185,10 @@ export const HISTORIAS: Record<IdHist, Historia> = {
       tragico: { titulo: 'El faro se derrumba', esposa: false, bono: {}, texto: 'El Gremio se volvió contra ti y mandó derribar el faro con Nerea dentro. Nunca volvió a encenderse.' },
     },
   },
+  ...HIST_RPG,
 };
 
-export interface Prog { cap: number; t: number; base: { hordas: number; abatidos: number }; marcas: ('a' | 'b')[]; fin: boolean; final?: IdFinal; /** oleadas vencidas en la batalla del capítulo */ ola: number; /** golpes (reinos hostiles): con GOLPES_MAX, final trágico */ golpes: number }
+export interface Prog { cap: number; t: number; base: { hordas: number; abatidos: number }; marcas: ('a' | 'b')[]; fin: boolean; final?: IdFinal; /** oleadas vencidas en la batalla del capítulo */ ola: number; /** golpes (reinos hostiles): con GOLPES_MAX, final trágico */ golpes: number; /** peleas en solitario fallidas (cambia la clave del campamento) */ intento: number }
 export interface Historias { prog: Partial<Record<IdHist, Prog>>; activa: IdHist | null; esposas: IdHist[]; reina: IdHist | null; cambioReina: number; /** historias descubiertas (el Rey pasó por su reino) */ ofrecidas: IdHist[] }
 export const nuevasHistorias = (): Historias => ({ prog: {}, activa: null, esposas: [], reina: null, cambioReina: 0, ofrecidas: [] });
 export const GOLPES_MAX = 2;
@@ -189,7 +197,7 @@ export function normalizarHistorias(x?: Partial<Historias>): Historias {
   for (const id of IDS) {
     const p = x?.prog?.[id]; if (!p) continue;
     const n = HISTORIAS[id].caps.length;
-    prog[id] = { cap: Math.min(n - 1, +p.cap || 0), t: +p.t || 0, base: { hordas: p.base?.hordas ?? 0, abatidos: p.base?.abatidos ?? 0 }, marcas: Array.isArray(p.marcas) ? p.marcas.filter((m) => m === 'a' || m === 'b') : [], fin: !!p.fin, final: p.final && FINALES.includes(p.final) ? p.final : undefined, ola: +p.ola || 0, golpes: +p.golpes || 0 };
+    prog[id] = { cap: Math.min(n - 1, +p.cap || 0), t: +p.t || 0, base: { hordas: p.base?.hordas ?? 0, abatidos: p.base?.abatidos ?? 0 }, marcas: Array.isArray(p.marcas) ? p.marcas.filter((m) => m === 'a' || m === 'b') : [], fin: !!p.fin, final: p.final && FINALES.includes(p.final) ? p.final : undefined, ola: +p.ola || 0, golpes: +p.golpes || 0, intento: +p.intento || 0 };
   }
   const ofrecidas = [...new Set([...(x?.ofrecidas ?? []), ...(Object.keys(prog) as IdHist[])])].filter((i) => IDS.includes(i));
   return { ...b, prog, ofrecidas, activa: x?.activa && IDS.includes(x.activa) && !prog[x.activa]?.fin ? x.activa : null, esposas: (x?.esposas ?? []).filter((i) => IDS.includes(i)), reina: x?.reina && IDS.includes(x.reina) ? x.reina : null, cambioReina: x?.cambioReina ?? 0 };
@@ -203,6 +211,9 @@ export interface Ctx {
   reyCerca: (imp: string) => boolean;
   /** tus soldados junto a su capital o a la aldea de la historia */
   tropasEn: (imp: string, donde: Donde) => number;
+  /** ¿está el Rey en ese sitio, vivo y sin tropas suyas cerca? (Rey aventurero) */
+  reySoloEn: (imp: string, donde: Donde) => boolean;
+  victorias: (imp: string) => number; capitalReino: (imp: string) => boolean; plazas: (imp: string) => number; sometido: (imp: string) => boolean; capitales: number;
 }
 
 export function motivoNoEmpezar(s: Historias, id: IdHist, c: Ctx): string | null {
@@ -214,7 +225,7 @@ export function motivoNoEmpezar(s: Historias, id: IdHist, c: Ctx): string | null
   if (!p && !h.hostil && c.rel(h.imperio) < h.relMin) return `Necesitas relación ${h.relMin} con ese reino.`;
   return null;
 }
-const nuevoProg = (c: Ctx): Prog => ({ cap: 0, t: 0, base: { hordas: c.hordas, abatidos: c.abatidos }, marcas: [], fin: false, ola: 0, golpes: 0 });
+const nuevoProg = (c: Ctx): Prog => ({ cap: 0, t: 0, base: { hordas: c.hordas, abatidos: c.abatidos }, marcas: [], fin: false, ola: 0, golpes: 0, intento: 0 });
 /** Empieza (o retoma) una historia. Sólo se sigue una a la vez: las demás quedan en pausa con su progreso. */
 export function empezar(s: Historias, id: IdHist, c: Ctx): string | null {
   const no = motivoNoEmpezar(s, id, c); if (no) return no;
@@ -225,7 +236,7 @@ export function empezar(s: Historias, id: IdHist, c: Ctx): string | null {
 export const capituloDe = (s: Historias, id: IdHist) => { const p = s.prog[id]; return p && !p.fin ? HISTORIAS[id].caps[p.cap] : null; };
 
 /** ¿Corre el reloj de este objetivo? (vigilias y guarniciones sólo con las tropas pedidas en su sitio) */
-const corre = (o: Obj, imp: string, c: Ctx) => (o.t === 'aguantar' ? !o.soldados || c.soldados >= o.soldados : o.t === 'guarnicion' ? c.tropasEn(imp, o.donde) >= o.soldados : false);
+const corre = (o: Obj, imp: string, c: Ctx) => (o.t === 'aguantar' ? !o.soldados || c.soldados >= o.soldados : o.t === 'guarnicion' ? c.tropasEn(imp, o.donde) >= o.soldados : o.t === 'estancia' ? c.reySoloEn(imp, o.donde) : false);
 /** ¿Cumplido el objetivo (los automáticos)? `entregar`, `decidir` y `batalla` se cumplen con botones o al vencer. */
 export function cumplido(o: Obj, p: Prog, imp: string, c: Ctx): boolean {
   switch (o.t) {
@@ -236,7 +247,12 @@ export function cumplido(o: Obj, p: Prog, imp: string, c: Ctx): boolean {
     case 'pacto': return o.alianza ? c.pacto(imp) === 'alianza' : c.pacto(imp) !== 'ninguno';
     case 'hordas': return c.hordas - p.base.hordas >= o.n;
     case 'abatidos': return c.abatidos - p.base.abatidos >= o.n;
-    case 'aguantar': case 'guarnicion': return p.t >= o.seg;
+    case 'aguantar': case 'guarnicion': case 'estancia': return p.t >= o.seg;
+    case 'capitalReino': return c.capitalReino(imp);
+    case 'victorias': return c.victorias(imp) >= o.n;
+    case 'plazas': return c.plazas(imp) >= o.n;
+    case 'sometido': return c.sometido(imp);
+    case 'capitales': return c.capitales >= o.n;
     case 'era': return c.era >= o.n;
     case 'visita': return c.enPersona(imp);
     default: return false;
@@ -255,7 +271,15 @@ export function progreso(o: Obj, p: Prog, imp: string, c: Ctx): { texto: string;
     case 'abatidos': { const n = c.abatidos - p.base.abatidos; return { texto: `Abate ${o.n} enemigos (${n}/${o.n})`, frac: f(n, o.n) }; }
     case 'aguantar': return { texto: `Aguanta ${Math.round(o.seg / 60)} min${o.soldados ? ` con ${o.soldados} soldados o más${c.soldados < o.soldados ? ` (tienes ${c.soldados}: el tiempo se para)` : ''}` : ''} (${reloj(p.t)})`, frac: f(p.t, o.seg) };
     case 'guarnicion': { const n = c.tropasEn(imp, o.donde); return { texto: `Guarnición en ${o.nombre}: ${o.soldados} soldados durante ${Math.round(o.seg / 60)} min (allí tienes ${n}${n < o.soldados ? ': el tiempo se para' : ''}) · ${reloj(p.t)}`, frac: f(p.t, o.seg) }; }
-    case 'batalla': return { texto: `${o.nombre}: vence ${o.oleadas > 1 ? `${o.oleadas} oleadas (${p.ola}/${o.oleadas})` : 'al enemigo'} con tus tropas junto a ${o.donde === 'capital' ? 'su capital' : 'su aldea'}`, frac: f(p.ola, o.oleadas) };
+    case 'batalla': return o.solo
+      ? { texto: `${o.nombre}: pelea SOLO con el Rey junto a ${o.donde === 'capital' ? 'su capital' : 'su ciudad'} (si llevas soldados, no aparecen)`, frac: f(p.ola, o.oleadas) }
+      : { texto: `${o.nombre}: vence ${o.oleadas > 1 ? `${o.oleadas} oleadas (${p.ola}/${o.oleadas})` : 'al enemigo'} con tus tropas junto a ${o.donde === 'capital' ? 'su capital' : 'su ciudad'}`, frac: f(p.ola, o.oleadas) };
+    case 'estancia': { const ok = c.reySoloEn(imp, o.donde); return { texto: `Vive de incógnito en ${o.nombre} ${Math.round(o.seg / 60)} min: el Rey allí y sin tropas cerca${ok ? '' : ' (ahora no: el tiempo se para)'} · ${reloj(p.t)}`, frac: f(p.t, o.seg) }; }
+    case 'capitalReino': return { texto: 'Conquista la capital de ese reino con tu ejército', frac: c.capitalReino(imp) ? 1 : 0 };
+    case 'victorias': return { texto: `Saquea ${o.n} ciudades de ese reino (${c.victorias(imp)})`, frac: f(c.victorias(imp), o.n) };
+    case 'plazas': return { texto: `Toma ${o.n} poblados de ese reino (${c.plazas(imp)})`, frac: f(c.plazas(imp), o.n) };
+    case 'sometido': return { texto: 'Toma su capital con tu ejército', frac: c.sometido(imp) ? 1 : 0 };
+    case 'capitales': return { texto: `Conquista ${o.n} capitales de las Tierras Reinadas (${c.capitales})`, frac: f(c.capitales, o.n) };
     case 'era': return { texto: `Alcanza la era ${o.n} (estás en la ${c.era})`, frac: f(c.era, o.n) };
     case 'visita': return { texto: 'Ve con el Rey a la capital del reino', frac: c.enPersona(imp) ? 1 : 0 };
     case 'entregar': return { texto: `Manda un convoy con ${textoRec(o.rec)}`, frac: falta(c.rec, o.rec) ? 0 : 1 };
@@ -302,16 +326,16 @@ export function tick(s: Historias, c: Ctx, dt: number): Paso {
   return r;
 }
 /** Batalla de la historia activa: dónde y con qué (para que main ponga el campamento). `clave` cambia en cada oleada. */
-export function batallaActiva(s: Historias): { clave: string; imperio: string; donde: Donde; guardia: string[]; mult: number; nombre: string } | null {
+export function batallaActiva(s: Historias): { clave: string; imperio: string; donde: Donde; guardia: string[]; mult: number; nombre: string; solo: boolean } | null {
   const id = s.activa, cap = id ? capituloDe(s, id) : null;
   if (!id || !cap || cap.obj.t !== 'batalla') return null;
   const p = s.prog[id]!;
-  return { clave: `hist:${id}:${p.cap}:${p.ola}`, imperio: HISTORIAS[id].imperio, donde: cap.obj.donde, guardia: cap.obj.guardia, mult: cap.obj.mult, nombre: cap.obj.nombre };
+  return { clave: `hist:${id}:${p.cap}:${p.ola}:${p.intento}`, imperio: HISTORIAS[id].imperio, donde: cap.obj.donde, guardia: cap.obj.guardia, mult: cap.obj.mult, nombre: cap.obj.nombre, solo: !!cap.obj.solo };
 }
 /** Lugar de la historia activa (batalla o guarnición), para la flecha y el minimapa. */
 export function lugarActivo(s: Historias): { imperio: string; donde: Donde; nombre: string } | null {
   const id = s.activa, cap = id ? capituloDe(s, id) : null;
-  if (!id || !cap || (cap.obj.t !== 'batalla' && cap.obj.t !== 'guarnicion')) return null;
+  if (!id || !cap || (cap.obj.t !== 'batalla' && cap.obj.t !== 'guarnicion' && cap.obj.t !== 'estancia')) return null;
   return { imperio: HISTORIAS[id].imperio, donde: cap.obj.donde, nombre: cap.obj.nombre };
 }
 /** Se ha vaciado un campamento de historia: oleada vencida (y, si era la última, capítulo superado). */
@@ -319,6 +343,7 @@ export function campamentoVencido(s: Historias, clave: string, c: Ctx): Paso {
   const r = vacio(), b = batallaActiva(s);
   if (!b || b.clave !== clave) return r;
   const id = s.activa!, p = s.prog[id]!, cap = capituloDe(s, id)!, o = cap.obj as Extract<Obj, { t: 'batalla' }>;
+  if (o.solo && c.tropasEn(b.imperio, o.donde) > 0) { p.intento++; r.avisos.push({ texto: `🗡 ${o.nombre}: te han visto con tus soldados. No cuenta: vuelve con el Rey solo.`, tipo: 'mal' }); return r; }
   p.ola++;
   if (p.ola >= o.oleadas) avanzar(s, id, c, r);
   else r.avisos.push({ texto: `⚔ ${o.nombre}: oleada ${p.ola}/${o.oleadas} vencida. ¡Llegan más!`, tipo: 'bien' });
