@@ -8,6 +8,23 @@ import { type Ctx, R, P, circ, elipse, hacer, rueda, remaches, chimenea, ventani
 const HIERRO = '#4a4e58', HIERRO_L = '#6a707c', HIERRO_O = '#2c3038', LATON = '#c8902c', LATON_L = '#f2c230', LATON_O = '#8a6420';
 const ETER = '#5fc8f0', ETER_L = '#c8f4ff', MADERA = '#7a4a24', MADERA_L = '#a8703a', MADERA_O = '#4a2c14', LONA = '#d8ccb0';
 
+/** v0.99.153: espolón rompehielos de hierro meteórico con púas escarchadas, en la proa (x = punta del casco). */
+function espolon(c: Ctx, x: number, y0: number, y1: number, fr: number) {
+  c.fillStyle = '#5a606a'; c.beginPath(); c.moveTo(x - 6, y0 + 2); c.lineTo(x + 3, Math.round((y0 + y1) / 2) + 2); c.lineTo(x - 5, y1 - 1); c.closePath(); c.fill();
+  R(c, '#9aa0aa', x - 5, y0 + 3, 6, 1); for (let y = y0 + 4; y < y1 - 2; y += 3) { P(c, '#c8d0dc', x - 2 + ((y / 3) % 2), y); P(c, '#e8f4ff', x - 1 + ((y / 3) % 2), y); }
+  if (fr) R(c, '#ffffff', x + 1, y1 - 3, 3, 1);
+}
+/** Palo con la vela recogida (para no engancharse en la ventisca), verga de latón y gallardete azul hielo. */
+function mastilPolar(c: Ctx, x: number, y: number, h: number, fr: number) {
+  R(c, MADERA_O, x, y, 1, h); R(c, LATON, x - 4, y + 3, 9, 1); R(c, LONA, x - 4, y + 4, 9, 2); R(c, '#b8a888', x - 4, y + 5, 9, 1); R(c, '#e8f4ff', x - 3, y + 3, 7, 1);
+  R(c, LATON, x - 3, y + Math.floor(h * 0.55), 7, 1); R(c, '#9ad8ff', x + 1, y + fr, 4, 2);
+}
+/** Mascarón de proa: cabeza de bestia del norte (oso, lobo, mamut o sierpe) mirando a la derecha. */
+function mascaron(c: Ctx, x: number, y: number, col: string, luz: string, fr: number, cuernos = false) {
+  c.fillStyle = col; c.beginPath(); c.moveTo(x - 4, y + 2); c.quadraticCurveTo(x + 2, y - 1, x + 2, y - 7); c.lineTo(x - 1, y - 7); c.quadraticCurveTo(x - 1, y - 2, x - 6, y + 1); c.fill();
+  R(c, col, x - 1, y - 10, 5, 4); R(c, luz, x - 1, y - 10, 5, 1); P(c, '#1a1008', x + 2, y - 9); R(c, luz, x + 4, y - 8, 1, 1);
+  if (cuernos) { R(c, '#e8f4ff', x - 1, y - 13, 1, 3); R(c, '#e8f4ff', x + 2, y - 13, 1, 3); P(c, '#ffffff', x + 4, y - 7 + fr); }
+}
 /** Oruga con ruedas de rodadura; los tacos avanzan con el fotograma. */
 function oruga(c: Ctx, x: number, y: number, w: number, h: number, fr: number) {
   R(c, '#24262c', x, y, w, h); R(c, '#3a3e46', x + 1, y + 1, w - 2, h - 2);
@@ -132,6 +149,7 @@ const M: Partial<Record<TipoU, [number, number, (c: Ctx, fr: number) => void]>> 
     R(c, LATON_O, 4, 9, 18, 4); R(c, LATON, 5, 9, 16, 1); R(c, LATON_L, 5, 9, 6, 1); R(c, LATON_O, 0, 10, 5, 1); R(c, LATON, 0, 9, 2, 3); // cuerpo y cola
     R(c, '#2a2018', 13, 7, 5, 3); R(c, '#e8c09a', 14, 7, 2, 2); R(c, ETER, 15, 7, 2, 1); // piloto con gafas
     P(c, ETER, 9, 11); helice(c, 23, 11, fr, 3);
+    chimenea(c, 6, 5, 4, HIERRO_O, LATON); // v0.99.153: chimenea (no lo mueve ningún animal)
   }],
   submarino: [28, 13, (c, fr) => { // submarino de latón: ojos de buey de éter, periscopio y hélice
     elipse(c, LATON_O, 14, 8, 12, 4); elipse(c, LATON, 13, 7, 10, 2.5); R(c, LATON_L, 6, 5, 12, 1); remaches(c, 5, 23, 10, '#fff0b0', 3);
@@ -140,6 +158,7 @@ const M: Partial<Record<TipoU, [number, number, (c: Ctx, fr: number) => void]>> 
     R(c, LATON_O, 25, 7, 2, 2); // espolón
     helice(c, 1, 8, fr, 2);
     R(c, 'rgba(255,255,255,0.45)', 4 + fr, 12, 3, 1); R(c, 'rgba(255,255,255,0.45)', 14 - fr, 12, 4, 1);
+    chimenea(c, 8, 2, 3, HIERRO_O, LATON); // v0.99.153: chimenea (no lo mueve ningún animal)
   }],
   fortaleza: [34, 28, (c, fr) => { // fortaleza voladora: castillo de hierro con almenas, torres y motores de éter
     R(c, HIERRO, 3, 9, 28, 11); R(c, HIERRO_L, 4, 9, 26, 1); remaches(c, 5, 29, 18, '#9aa0aa', 3); R(c, LATON, 3, 15, 28, 1);
@@ -150,6 +169,7 @@ const M: Partial<Record<TipoU, [number, number, (c: Ctx, fr: number) => void]>> 
     c.fillStyle = HIERRO_O; c.beginPath(); c.moveTo(3, 20); c.lineTo(31, 20); c.lineTo(24, 25); c.lineTo(10, 25); c.fill(); // quilla
     for (const x of [8, 17, 25]) { circ(c, LATON_O, x, 22, 2); circ(c, ETER, x, 22, 1.3); P(c, ETER_L, x, 23 + fr); } // motores de éter
     for (const x of [2, 31]) { R(c, LATON_O, x - 1, 12, 2, 2); helice(c, x === 2 ? 0 : 33, 13, fr, 3); }
+    chimenea(c, 5, 2, 5, HIERRO_O, LATON); chimenea(c, 26, 3, 4, HIERRO_O, LATON); // v0.99.153: chimenea (no lo mueve ningún animal)
   }],
   dirigible: [30, 21, (c, fr) => { // dirigible de guerra del reino: globo blindado con costillas de latón y barquilla artillada
     cola(c, 1, 7, 5, '#5a6a7a', '#8a9aaa');
@@ -157,6 +177,7 @@ const M: Partial<Record<TipoU, [number, number, (c: Ctx, fr: number) => void]>> 
     for (const x of [11, 20]) R(c, '#3a2a10', x, 12, 1, 4);
     R(c, MADERA_O, 9, 15, 14, 5); R(c, MADERA_L, 10, 15, 12, 1); for (const x of [12, 16]) ventanilla(c, x, 16, 2, 2, '#ffd27a', false);
     canon(c, 22, 17, 5, 1); canon(c, 7, 17, 3, 1); helice(c, 8, 17, fr, 2);
+    chimenea(c, 10, 13, 2, HIERRO_O, LATON); // v0.99.153: chimenea (no lo mueve ningún animal)
   }],
   dirigible_guerra: [34, 23, (c, fr) => { // dirigible enemigo: lona negra y roja, barquilla de hierro con bombas
     cola(c, 1, 8, 6, '#5a1a14', '#8a2a20');
@@ -164,6 +185,7 @@ const M: Partial<Record<TipoU, [number, number, (c: Ctx, fr: number) => void]>> 
     for (const x of [12, 23]) R(c, '#1a1008', x, 14, 1, 4);
     R(c, HIERRO_O, 10, 17, 16, 5); R(c, HIERRO, 11, 17, 14, 1); for (const x of [13, 18, 23]) { R(c, '#1a1008', x, 19, 2, 2); P(c, '#ff6a2a', x, 19); }
     canon(c, 25, 19, 5, 1); helice(c, 9, 19, fr, 2);
+    chimenea(c, 11, 15, 2, HIERRO_O, '#8a2a20'); // v0.99.153: chimenea (no lo mueve ningún animal)
   }],
   globo_bombas: [22, 27, (c, fr) => { // globo de bombas: globo de lona a parches, barquilla de mimbre y bomba colgando
     circ(c, '#c8a868', 11, 9, 9); elipse(c, '#e8d0a0', 9, 6, 5, 3); R(c, '#b8402e', 3, 9, 17, 2); for (const [x, y] of [[6, 4], [14, 12], [5, 13]]) R(c, '#a8874a', x, y, 3, 2); // parches
@@ -180,6 +202,7 @@ const M: Partial<Record<TipoU, [number, number, (c: Ctx, fr: number) => void]>> 
     for (const x of [12, 22]) R(c, '#3a2a10', x, 10, 1, 3);
     R(c, LATON_O, 10, 12, 15, 4); R(c, LATON, 11, 12, 13, 1); ventanilla(c, 19, 13, 3, 2, '#ffd27a', false);
     canon(c, 24, 13, 7, 1); canon(c, 24, 15, 6, 1); helice(c, 9, 14, fr, 2); helice(c, 33, 6, fr, 3);
+    chimenea(c, 11, 10, 2, HIERRO_O, LATON); // v0.99.153: chimenea (no lo mueve ningún animal)
   }],
   zepelin_bombardero: [36, 24, (c, fr) => { // zepelín bombardero: panza ancha, góndola con escotilla de bombas abierta
     cola(c, 1, 8, 7, '#4a5a3a', '#6a7a52');
@@ -188,6 +211,7 @@ const M: Partial<Record<TipoU, [number, number, (c: Ctx, fr: number) => void]>> 
     R(c, MADERA_O, 9, 17, 20, 5); R(c, MADERA_L, 10, 17, 18, 1); for (const x of [12, 16]) ventanilla(c, x, 18, 2, 2, '#ffd27a', false);
     R(c, HIERRO_O, 20, 21, 6, 1); for (const x of [21, 24]) { circ(c, '#24262c', x, 22 + fr, 1.3); } // bombas cayendo
     canon(c, 28, 19, 4, 1); helice(c, 8, 19, fr, 2);
+    chimenea(c, 10, 15, 2, HIERRO_O, LATON); // v0.99.153: chimenea (no lo mueve ningún animal)
   }],
   acorazado_celeste: [46, 34, (c, fr) => { // acorazado celeste: tres globos de latón sobre un buque con baterías y mascarón de dragón
     for (const [x, y, r] of [[11, 7, 7], [33, 7, 7], [22, 6, 9]] as const) globo(c, x, y, r + 2, r * 0.75, '#c8962c', '#f2d250', '#8a6018', '#7a5418');
@@ -199,12 +223,14 @@ const M: Partial<Record<TipoU, [number, number, (c: Ctx, fr: number) => void]>> 
     c.fillStyle = LATON; c.beginPath(); c.moveTo(40, 19); c.quadraticCurveTo(46, 16, 45, 11); c.lineTo(42, 12); c.quadraticCurveTo(43, 15, 38, 19); c.fill(); R(c, LATON_L, 42, 9, 4, 3); P(c, ETER, 44, 10); // mascarón de dragón
     for (const x of [12, 22, 32]) { circ(c, LATON_O, x, 29, 2); circ(c, ETER, x, 29, 1.2); P(c, ETER_L, x, 30 + fr); } // motores de éter
     helice(c, 1, 22, fr, 3); R(c, '#b8402e', 21, 0, 4, 2);
+    chimenea(c, 13, 12, 6, HIERRO_O, LATON); // v0.99.153: chimenea (no lo mueve ningún animal)
   }],
   // ---------------- v0.99.60: armada de guerra (3 tiers) ----------------
   patrulla: [30, 18, (c, fr) => { // tier 1 · patrullera: lancha de madera con una vela y un cañoncito a proa
     casco(c, 1, 29, 11, 17, MADERA, MADERA_L, MADERA_O, fr);
     mastil(c, 12, 1, 10, LONA, fr); canon(c, 22, 9, 6, 1); R(c, MADERA_O, 20, 9, 3, 2);
     R(c, LATON, 3, 13, 24, 1); P(c, ETER, 5, 9); R(c, MADERA_O, 3, 8, 4, 3);
+    chimenea(c, 17, 4, 7, HIERRO_O, LATON); // v0.99.153: chimenea (no lo mueve ningún animal)
   }],
   corbeta: [38, 24, (c, fr) => { // tier 1 · corbeta: dos palos, banda de cañones y chimenea de vapor
     casco(c, 1, 37, 15, 23, '#2c3a52', '#4a5c7a', '#1a2232', fr);
@@ -265,6 +291,7 @@ const M: Partial<Record<TipoU, [number, number, (c: Ctx, fr: number) => void]>> 
     torreta(c, 54, 23, 9, 12, true); torreta(c, 48, 20, 7, 9, true); torreta(c, 4, 23, 9, 8, true); torreta(c, 11, 20, 7, 7, true);
     c.fillStyle = LATON; c.beginPath(); c.moveTo(66, 29); c.quadraticCurveTo(72, 24, 70, 18); c.lineTo(67, 19); c.quadraticCurveTo(68, 24, 63, 29); c.fill(); R(c, LATON_L, 67, 16, 5, 3); P(c, ETER, 70, 17); // mascarón
     R(c, '#b8402e', 33, 3, 5, 2); R(c, LATON_O, 33, 3, 1, 7);
+    chimenea(c, 12, 12, 8, LATON_O, LATON_L); // v0.99.153: chimenea (no lo mueve ningún animal)
   }],
   // ---------------- v0.99.153: vehículos de vapor para la nieve y barcos rompehielos de la Z4 ----------------
   trineo_vapor: [28, 16, (c, fr) => { // patines largos, caldera pequeña, conductor con gorro de piel y ametralladora
@@ -304,15 +331,17 @@ const M: Partial<Record<TipoU, [number, number, (c: Ctx, fr: number) => void]>> 
     R(c, LATON, 29, 0, 3, 3); chimenea(c, 3, 4, 7, HIERRO_O, LATON);
     if (fr) R(c, '#c8c0b0', 31, 0, 2, 1);
   }],
-  corbeta_polar: [62, 36, (c, fr) => { // corbeta rompehielos: casco blanco y rojo, proa reforzada, dos torretas
-    casco(c, 1, 61, 22, 35, '#e8eef4', '#ffffff', '#b8402e', fr);
-    R(c, '#b8402e', 3, 30, 54, 3); R(c, HIERRO_O, 50, 22, 10, 9); R(c, '#9aa0aa', 51, 23, 8, 1); // proa reforzada
-    remaches(c, 4, 56, 26, '#9aa0aa', 3);
-    R(c, '#c8d0dc', 18, 14, 24, 8); R(c, '#ffffff', 19, 14, 22, 1); for (let x = 20; x < 40; x += 3) ventanilla(c, x, 16, 2, 2, '#ffd890', false);
-    R(c, '#3a4252', 28, 8, 10, 6); R(c, LATON_L, 28, 8, 10, 1); for (let x = 29; x < 37; x += 2) P(c, ETER, x, 10);
-    chimenea(c, 22, 5, 9, '#b8402e', LATON); torreta(c, 46, 17, 6, 9, true); torreta(c, 6, 17, 6, 6, true);
-    R(c, HIERRO_O, 33, 1, 1, 7); R(c, '#b8402e', 34, 1, 4, 2);
-    if (fr) { R(c, '#ffffff', 59, 33, 3, 1); P(c, '#bfe8ff', 60, 31); }
+  // Barcos de la Z4 (tier 4, el máximo): madera oscura y hierro remachado como los de siempre, latón, chimeneas de vapor,
+  // mascarones de bestias del norte y ESPOLONES DE HIERRO METEÓRICO con púas escarchadas para partir la banquisa.
+  corbeta_polar: [64, 40, (c, fr) => { // corbeta rompehielos: casco de madera forrado de hierro, dos palos, chimenea y mascarón de oso
+    casco(c, 1, 59, 25, 39, MADERA, MADERA_L, MADERA_O, fr);
+    R(c, HIERRO, 2, 33, 54, 3); R(c, HIERRO_L, 3, 33, 52, 1); remaches(c, 4, 54, 34, '#c8d0dc', 3); // forro de hierro en la flotación
+    R(c, LATON, 2, 27, 56, 1); for (let x = 8; x < 50; x += 6) { R(c, '#1a1008', x, 29, 2, 2); P(c, '#ffd27a', x, 29); } // troneras
+    espolon(c, 57, 27, 39, fr);
+    R(c, MADERA_O, 6, 19, 12, 6); R(c, MADERA_L, 6, 19, 12, 1); for (const x of [8, 12]) ventanilla(c, x, 21, 2, 2, '#ffd890', false); // camareta de popa
+    mastilPolar(c, 22, 3, 22, fr); mastilPolar(c, 42, 6, 19, fr);
+    chimenea(c, 31, 12, 13, HIERRO_O, LATON); torreta(c, 47, 21, 6, 8, true); torreta(c, 7, 15, 5, 4);
+    mascaron(c, 59, 25, '#f0f0ea', '#c8d0dc', fr); // oso blanco
   }],
   destructor_polar: [78, 40, (c, fr) => { // destructor furtivo: casco en cuña (la proa se mete hacia dentro), superestructura en pirámide, cañón largo y celdas de cohetes
     c.fillStyle = '#2a2a30'; c.beginPath(); c.moveTo(2, 26); c.lineTo(66, 26); c.lineTo(76, 39); c.lineTo(5, 39); c.closePath(); c.fill(); // la cuña
@@ -328,25 +357,30 @@ const M: Partial<Record<TipoU, [number, number, (c: Ctx, fr: number) => void]>> 
     R(c, '#3a3a44', 10, 18, 8, 5); P(c, ETER, 12, 20); P(c, ETER, 15, 20); // torre de popa
     if (fr) R(c, '#c8c0b0', 46, 5, 2, 2);
   }],
-  crucero_rapido: [72, 34, (c, fr) => { // crucero de batalla rápido: casco largo y fino, chimeneas inclinadas, tres torretas y gran ola de proa
-    casco(c, 1, 71, 22, 33, '#4a5262', '#6a7282', '#20242e', fr);
-    R(c, LATON, 3, 26, 64, 1); R(c, '#b8402e', 3, 31, 60, 1); remaches(c, 4, 64, 28, '#c8d0dc', 3);
-    R(c, '#4a5262', 20, 15, 26, 7); R(c, '#6a7282', 21, 15, 24, 1); for (let x = 22; x < 44; x += 3) ventanilla(c, x, 17, 2, 2, '#ffd890', false);
-    R(c, '#5a3a22', 36, 9, 8, 6); R(c, LATON_L, 36, 9, 8, 1); for (let x = 37; x < 43; x += 2) P(c, ETER, x, 11);
-    for (const x of [22, 28]) { c.fillStyle = HIERRO_O; c.beginPath(); c.moveTo(x, 15); c.lineTo(x - 3, 5); c.lineTo(x + 1, 5); c.lineTo(x + 4, 15); c.fill(); R(c, LATON, x - 3, 5, 4, 1); } // chimeneas inclinadas
-    torreta(c, 54, 18, 7, 11, true); torreta(c, 47, 16, 6, 7, true); torreta(c, 5, 18, 7, 7, true);
-    R(c, '#ffffff', 66 + fr, 30, 5, 2); R(c, '#bfe8ff', 64 - fr, 32, 7, 1); // ola de proa (va rápido)
-    R(c, HIERRO_O, 40, 2, 1, 7); R(c, '#b8402e', 41, 2, 4, 2);
+  crucero_rapido: [74, 38, (c, fr) => { // crucero de batalla rápido: casco largo y bajo de hierro y cobre, tres chimeneas inclinadas, dos torretas, hélice grande y ola de proa
+    casco(c, 1, 69, 24, 37, '#3a3e46', '#5a606a', '#1a1c20', fr);
+    R(c, '#b87333', 2, 27, 66, 2); R(c, '#e09a5a', 2, 27, 66, 1); remaches(c, 4, 64, 31, '#9aa0aa', 3); // banda de cobre
+    espolon(c, 67, 25, 37, fr);
+    R(c, '#4a4e58', 18, 17, 30, 7); R(c, '#6a707c', 19, 17, 28, 1); for (let x = 20; x < 46; x += 4) ventanilla(c, x, 19, 2, 2, '#ffd890', false);
+    R(c, MADERA_O, 38, 11, 9, 6); R(c, LATON_L, 38, 11, 9, 1); for (let x = 39; x < 46; x += 2) P(c, ETER, x, 13); // puente de madera
+    for (const x of [22, 28, 34]) { c.fillStyle = HIERRO_O; c.beginPath(); c.moveTo(x, 17); c.lineTo(x - 3, 6); c.lineTo(x + 1, 6); c.lineTo(x + 4, 17); c.fill(); R(c, LATON, x - 3, 6, 4, 1); R(c, LATON, x - 1, 11, 3, 1); }
+    torreta(c, 52, 19, 8, 11, true); torreta(c, 5, 19, 7, 7, true);
+    R(c, HIERRO_O, 43, 3, 1, 8); R(c, '#b8402e', 44, 3, 4, 2);
+    R(c, LATON_O, 0, 33, 2, 1); helice(c, 0, 34, fr, 3); // hélice de popa
+    R(c, '#ffffff', 68 + fr, 34, 4, 2); R(c, '#d8f0ff', 64 - fr, 36, 8, 1); // ola de proa
+    mascaron(c, 69, 24, LATON, LATON_L, fr); // lobo de latón
   }],
-  carguero_polar: [74, 42, (c, fr) => { // carguero rompehielos: casco ancho, bodegas con cajas, dos grúas y puente a popa
-    casco(c, 1, 73, 26, 41, '#3a4a3a', '#5a6a52', '#b8402e', fr);
-    R(c, '#b8402e', 3, 36, 66, 3); R(c, HIERRO_O, 62, 26, 10, 10); R(c, '#9aa0aa', 63, 27, 8, 1); remaches(c, 4, 66, 30, '#c8d0a0', 4);
-    const cajas = ['#b8402e', '#3a6a90', '#c8963a', '#5a8a4a', '#7a4a8a'];
-    for (let i = 0; i < 7; i++) { const x = 18 + i * 6, h = i % 2 ? 6 : 9; R(c, cajas[i % 5], x, 26 - h, 5, h); R(c, '#ffffff', x, 26 - h, 5, 1); R(c, '#1a1a1a', x + 2, 26 - h + 2, 1, h - 3); }
-    for (const x of [24, 46]) { R(c, LATON_O, x, 6, 2, 14); c.strokeStyle = LATON_O; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 1, 7); c.lineTo(x + 10, 10); c.stroke(); R(c, HIERRO_O, x + 9, 10, 1, 4 + fr); } // grúas
-    R(c, '#c8d0dc', 3, 12, 13, 14); R(c, '#ffffff', 4, 12, 11, 1); for (let y = 15; y < 24; y += 4) for (let x = 5; x < 15; x += 3) ventanilla(c, x, y, 2, 2, '#ffd890', false); // puente a popa
-    chimenea(c, 8, 3, 9, '#b8402e', LATON);
-    if (fr) { R(c, '#ffffff', 71, 39, 3, 1); P(c, '#bfe8ff', 72, 37); }
+  carguero_polar: [76, 46, (c, fr) => { // carguero rompehielos: casco de hierro remachado, fardos bajo lonas y cajas, grúas de madera, castillo de popa y dos chimeneas
+    casco(c, 1, 71, 30, 45, '#4a3a2a', '#6a5440', '#2a1e14', fr);
+    R(c, HIERRO, 2, 38, 66, 3); R(c, HIERRO_L, 3, 38, 64, 1); remaches(c, 4, 66, 39, '#c8d0dc', 3); R(c, LATON, 2, 32, 68, 1);
+    espolon(c, 69, 31, 45, fr);
+    for (const [x, w, h] of [[22, 10, 8], [34, 9, 6], [45, 11, 9], [58, 8, 5]] as const) { R(c, '#a8946a', x, 30 - h, w, h); R(c, '#d8ccb0', x + 1, 30 - h, w - 2, 1); R(c, '#7a6a4a', x, 30 - Math.ceil(h / 2), w, 1); R(c, '#5a3a1e', x + Math.floor(w / 2), 30 - h, 1, h); } // fardos bajo lonas
+    for (const x of [32, 55]) { R(c, MADERA, x, 25, 4, 5); R(c, MADERA_L, x, 25, 4, 1); P(c, MADERA_O, x + 1, 27); } // cajas
+    for (const x of [29, 52]) { R(c, MADERA_O, x, 8, 2, 22); c.strokeStyle = MADERA_O; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + 1, 9); c.lineTo(x + 12, 14); c.stroke(); R(c, '#3a2a10', x + 11, 14, 1, 5 + fr); R(c, LATON, x + 10, 19 + fr, 3, 2); } // grúas
+    R(c, MADERA_O, 3, 14, 16, 16); R(c, MADERA_L, 3, 14, 16, 1); R(c, LATON, 3, 21, 16, 1); for (const x of [5, 10, 15]) { ventanilla(c, x, 17, 2, 2, '#ffd890', false); ventanilla(c, x, 24, 2, 3, '#ffd890', false); } // castillo de popa
+    chimenea(c, 7, 4, 10, HIERRO_O, LATON); chimenea(c, 13, 6, 8, HIERRO_O, LATON);
+    R(c, HIERRO_O, 20, 1, 1, 13); R(c, '#9ad8ff', 21, 1, 5, 2);
+    mascaron(c, 71, 30, '#8a6040', '#f0e8d0', fr); // mamut con colmillos
   }],
 };
 

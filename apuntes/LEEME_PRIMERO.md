@@ -57,6 +57,11 @@ dinosaurio. SIGUIENTE: v0.99.154 = tren polar con vagones (2.º) y dirigibles cr
 v0.99.155 = panteones del norte (uno por reino, retrato de grupo, nombre genérico inventado); v0.99.156 = 4 princesas
 del norte para el harén (piden ≥1 princesa de historia en el linaje y ≥2 en el harén; encargos dificilísimos: flores
 rarísimas, cabeza de un monstruo, ropa con tejidos/joyas/zapatos de los extremos de cada zona).
+v0.99.154 (pulido): corbeta, crucero rápido y carguero polar redibujados al estilo del juego (madera, hierro, latón,
+chimeneas y mascarones de animales del norte); el destructor polar se queda con su dibujo anterior (al usuario le gustaba).
+Chimeneas en todo vehículo sin animal que lo mueva (ornitóptero, submarino, dirigibles, zepelines, tranvía de latón,
+aerobús, locomotora Wyvern, carro de éter, barco de éter...). Sin chimenea a propósito: veleros, cañón/obús/catapulta/
+ariete (empuja la tripulación), globo de bombas (aire caliente) y carros tirados por animales.
 SIGUIENTE: seguir puliendo los modos historia antes de la Z4.
 - **Zonas del mundo (usuario, 15-12-2026):** Z1 = el continente donde se funda el castillo y la capital; Z2 = el Mar del Poniente (solo islas, oeste); Z3 = las Tierras Reinadas (zona final con ciudades enemigas, este). Barcos enemigos por zona en `src/juego/barcosEnemigos.ts`.
 - (15-12) Partida nueva+: QUITADA (v0.99.56). Más adelante se hará otro sistema; no rehacerla sin preguntar.

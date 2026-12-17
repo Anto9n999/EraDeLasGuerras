@@ -120,6 +120,7 @@ const LINEA: ((c: Ctx, fr: number) => void)[] = [
     R(c, '#5fc8f0', 4, 22, 36, 1); circ(c, '#5fc8f0', 43, 15, 1.8); circ(c, '#c8f4ff', 43, 15, 0.8);
     circ(c, '#7a5418', 22, 5, 3); circ(c, '#e8c060', 22, 5, 2); P(c, '#7a5418', 22, 5); // engranaje
     rueda(c, 7, 27, 3, fr, '#5a4020', '#5fc8f0', '#7a5418'); rueda(c, 15, 27, 3, fr, '#5a4020', '#5fc8f0', '#7a5418'); rueda(c, 29, 27, 3, fr, '#5a4020', '#5fc8f0', '#7a5418'); rueda(c, 37, 27, 3, fr, '#5a4020', '#5fc8f0', '#7a5418');
+    chimenea(c, 38, 1, 6, '#7a5418', '#e8c060'); // v0.99.153
   },
   (c, fr) => { // 5 carro largo de saurio: dos saurios y carro entoldado largo
     saurio(c, 30, 29, fr); saurio(c, 21, 29, 1 - fr, '#4a8a3a', '#7ab850'); R(c, '#7a4a24', 16, 22, 6, 1);
@@ -161,6 +162,7 @@ const LINEA: ((c: Ctx, fr: number) => void)[] = [
     R(c, '#8a5a2a', 4, 19 - f, 36, 7); R(c, '#c87a3a', 5, 19 - f, 34, 1); for (let i = 0; i < 5; i++) ventanilla(c, 6 + i * 7, 20 - f, 5, 4, '#bff4ff', true, i);
     R(c, '#5fc8f0', 6, 26 - f, 32, 1); R(c, '#3a3e46', 40, 21 - f, 2, 3); R(c, '#c8c0b0', 42, 18 - f + (fr ? 2 : 0), 1, 5); // hélice
     R(c, 'rgba(95,200,240,0.4)', 10, 30, 26, 1);
+    chimenea(c, 35, 16 - f, 3, '#5a4020', '#e8c060'); // v0.99.153
   },
 ];
 
@@ -254,6 +256,7 @@ const BARCO_ETER = (c: Ctx, fr: number) => {
   c.strokeStyle = 'rgba(58,42,16,0.9)'; c.lineWidth = 1; c.beginPath(); c.moveTo(55, 12 - f); c.lineTo(70, 26 - f); c.stroke();
   // hélice de popa girando
   R(c, '#3a2a10', 2, 40 - f, 4, 1); R(c, '#e8c060', 1, fr ? 37 - f : 39 - f, 1, fr ? 7 : 3);
+    chimenea(c, 14, 18 - f, 7, '#7a5418', '#f2d250'); // v0.99.153
 };
 
 // ---------------- FERROCARRIL · locomotoras 40×28 y vagones 28×28, carril en y=26 ----------------
@@ -291,6 +294,7 @@ const LOCO: ((c: Ctx, fr: number) => void)[] = [
     R(c, '#4e9a80', 0, 4, 10, 17); R(c, '#7fcab0', 1, 5, 8, 2); ventanilla(c, 2, 8, 5, 5, '#bff4ff', false); R(c, '#7a5418', -1, 3, 12, 2);
     R(c, '#7a5418', 28, 3, 4, 8); circ(c, '#5fc8f0', 30, 3, 2.2); circ(c, '#c8f4ff', 30, 3, 1); circ(c, '#c8f4ff', 36, 15, 2);
     R(c, '#5fc8f0', 9, 20, 27, 1); R(c, '#5a4020', 2, 21, 34, 2); ruedaTren(c, 8, 23, 3, fr, '#5fc8f0'); ruedaTren(c, 18, 22, 4, fr, '#5fc8f0'); ruedaTren(c, 28, 22, 4, fr, '#5fc8f0');
+    chimenea(c, 22, 3, 7, '#7a5418', '#e8c060'); // v0.99.153
   },
 ];
 const VAGON: Record<TipoVagon, (c: Ctx, fr: number) => void> = {
@@ -346,10 +350,10 @@ const CARAVANA = (c: Ctx, fr: number) => {
 };
 
 /** Boca de la chimenea de cada vehículo de línea (píxeles del lienzo 48×32) para el humo; null si no echa humo. */
-export const HUMO_LINEA: ([number, number] | null)[] = [null, null, [37, 1], [39, -1], null, null, null, [40, 5], [4, 1], null];
-export const HUMO_LOCO: ([number, number] | null)[] = [[30, 0], [26, -1], [31, -2], null];
-export const HUMO_CARGA: ([number, number] | null)[] = [null, null, [36, 2], [31, 0], null];
-export const HUMO_BARCO: ([number, number] | null)[] = [null, null, null, [26, 3], [14, 6], null];
+export const HUMO_LINEA: ([number, number] | null)[] = [null, null, [37, 1], [39, -1], [39, -1], null, null, [40, 5], [4, 1], [36, 13]]; // v0.99.153: + tranvía de latón y aerobús
+export const HUMO_LOCO: ([number, number] | null)[] = [[30, 0], [26, -1], [31, -2], [23, 1]];
+export const HUMO_CARGA: ([number, number] | null)[] = [null, null, [36, 2], [31, 0], [29, 1]];
+export const HUMO_BARCO: ([number, number] | null)[] = [null, null, null, [26, 3], [14, 6], [15, 16]];
 // ---------------- CARROS DE MERCANCÍAS de la cochera (por era) y DIRIGIBLE de carga · 44×30 ----------------
 function montonCarga(c: Ctx, x: number, w: number, y: number, mineral: boolean) {
   if (mineral) { for (let i = 0; i < w; i += 3) { R(c, i % 2 ? '#6a6460' : '#8a8480', x + i, y - 3 - (i % 4 ? 1 : 0), 3, 4); } P(c, '#e8b830', x + 2, y - 3); P(c, '#c8ccd4', x + w - 3, y - 2); }
@@ -372,6 +376,7 @@ const CARGA: ((c: Ctx, fr: number, mineral: boolean) => void)[] = [
     R(c, '#b8862c', 26, 11, 15, 12); R(c, '#e8c060', 27, 12, 13, 2); remaches(c, 27, 39, 18, '#fff0b0'); ventanilla(c, 31, 13, 6, 4, '#bff4ff', true, 2); circ(c, '#5fc8f0', 40, 16, 1.6); R(c, '#4e9a80', 26, 8, 15, 3);
     R(c, '#7a5418', 1, 15, 24, 8); R(c, '#b8862c', 2, 16, 22, 1); R(c, '#5fc8f0', 2, 21, 22, 1); montonCarga(c, 3, 20, 15, m);
     for (const x of [7, 19, 33]) { rueda(c, x, 25, 3, fr, '#5a4020', '#5fc8f0', '#7a5418'); }
+    chimenea(c, 28, 3, 5, '#7a5418', '#e8c060'); // v0.99.153
   },
 ];
 const DIRIGIBLE = (c: Ctx, fr: number, eter: boolean) => {
@@ -383,6 +388,7 @@ const DIRIGIBLE = (c: Ctx, fr: number, eter: boolean) => {
   R(c, '#6a4424', 10, 21, 24, 6); R(c, '#a06a3a', 11, 21, 22, 1); for (const [x, col] of [[16, '#c8a060'], [21, '#b07a44'], [26, '#c8a060']] as const) R(c, col, x, 22, 4, 4);
   R(c, '#3a3c42', 11, 22, 4, 4); R(c, '#2a2c32', 12, 18, 2, 4); if (eter) circ(c, '#5fc8f0', 34, 24, 1.5);
   R(c, '#2a2c32', 8, 22 + fr, 1, 4 - fr); R(c, '#c8c0b0', 7, 23, 1, 2); // hélice
+    chimenea(c, 31, 18, 3, '#2a2c32', eter ? '#e8c060' : '#c8902c'); // v0.99.153
 };
 export const spriteCarga: HTMLCanvasElement[][][] = []; // [era-1][mineral 0/1][fotograma]
 export const spriteDirigible: HTMLCanvasElement[][] = []; // [éter 0/1][fotograma]
