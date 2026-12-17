@@ -414,15 +414,20 @@ export function asaltoAcabado(s: Historias, saqueado: boolean, c: Ctx): Paso {
   else r.avisos.push({ texto: `🛡 ${o.nombre}: asalto ${p.ola}/${o.oleadas} rechazado. Preparan otro: llegará en ${AVISO_ASALTO} s.`, tipo: 'bien' });
   return r;
 }
-/** Un golpe a tu reino (te saquean la ciudad o muere el Rey). En las historias de reinos hostiles, con GOLPES_MAX llega la tragedia. */
-export function golpe(s: Historias, motivo: string): Paso {
+/** v0.99.147 (pedido del usuario): PERDER = EMPEZAR DE NUEVO. Si te saquean la ciudad o cae el Rey en un capítulo de combate
+ *  (batalla, asalto o pelea en solitario), la historia vuelve a su capítulo 1 y se pierde todo el progreso. Las historias descubiertas se conservan.
+ *  `intento` sube en bloques de 1000 para que los campamentos nuevos no se confundan con los antiguos. */
+export function golpe(s: Historias, motivo: string, c?: Ctx): Paso {
   const r = vacio(), id = s.activa; if (!id) return r;
-  const h = HISTORIAS[id], p = s.prog[id]; if (!h.hostil || !p || p.fin) return r;
-  p.golpes++;
-  if (p.golpes >= GOLPES_MAX) terminar(s, id, 'tragico', r);
-  else r.avisos.push({ texto: `⚠ ${motivo}: golpe ${p.golpes}/${GOLPES_MAX} en «${h.titulo}». Uno más y la historia acabará en tragedia.`, tipo: 'mal' });
+  const h = HISTORIAS[id], p = s.prog[id], cap = capituloDe(s, id); if (!p || p.fin || !cap) return r;
+  if (cap.obj.t !== 'batalla' && cap.obj.t !== 'asalto') return r;
+  const n = reinicios(p) + 1;
+  s.prog[id] = { ...(c ? nuevoProg(c) : { cap: 0, t: 0, base: { hordas: 0, abatidos: 0 }, marcas: [], fin: false, ola: 0, golpes: 0, intento: 0 }), intento: n * 1000 };
+  r.avisos.push({ texto: `💀 ${motivo}: has perdido en «${h.titulo}». La historia empieza de nuevo desde el capítulo 1 (derrotas: ${n}).`, tipo: 'mal' });
   return r;
 }
+/** Cuántas veces has perdido y reiniciado esta historia. */
+export const reinicios = (p: Prog): number => Math.floor((p.intento || 0) / 1000);
 /** Botón «Entregar»: devuelve lo que hay que quitar del almacén (o un motivo). */
 export function entregar(s: Historias, c: Ctx): { coste?: Rec; paso?: Paso; no?: string } {
   const id = s.activa, cap = id ? capituloDe(s, id) : null;

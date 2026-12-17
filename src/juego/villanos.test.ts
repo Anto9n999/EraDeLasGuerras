@@ -13,8 +13,13 @@ describe('villanos en persona (v0.99.141)', () => {
       expect(DEFU[v.tipo], `${id}: ${v.tipo}`).toBeTruthy();
       expect(v.fuerza).toBeGreaterThan(1);
       expect(v.entra.length && v.cae.length).toBeTruthy();
+      for (const x of V.villanosDe(id)) { const ox = HISTORIAS[id].caps[x.cap].obj; expect(['batalla', 'asalto'].includes(ox.t), id + x.nombre).toBe(true); expect(DEFU[x.tipo]).toBeTruthy(); }
     }
     expect(n).toBe(IDS.length);
+  });
+  it('Legión tiene batalla final con el Legado', () => {
+    const v = V.villanosDe('legion')[1]; expect(HISTORIAS.legion.caps[v.cap].obj.t).toBe('batalla');
+    expect(V.villanoAhora('legion', v.cap, 2)).toBe(v); expect(V.villanoAhora('legion', v.cap, 0)).toBeNull();
   });
   it('sólo sale en la última oleada de su capítulo', () => {
     const v = V.VILLANOS.marfil!, ol = (HISTORIAS.marfil.caps[v.cap].obj as { oleadas: number }).oleadas;

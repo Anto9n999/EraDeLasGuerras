@@ -145,6 +145,7 @@ import * as AC from './juego/acompanante';
 import * as VIL from './juego/villanos';
 import { spriteDama } from './render/acompanante';
 import * as EL from './juego/escenasLugares';
+import * as EEP from './juego/escenasEpilogo';
 import * as HR from './juego/harem';
 import * as RHR from './render/harem';
 import * as DIO from './juego/dioses';
@@ -6754,7 +6755,7 @@ function moverCompanera(dt: number) {
   if (!r.moviendo || Math.random() < 0.002) AC.decir(comp, id, 'charla', ahora);
 }
 /** v0.99.143: la boda, en el templo de tu ciudad, al terminar una historia con final de boda. */
-function abrirBoda(id: HIS.IdHist) {
+function abrirBoda(id: HIS.IdHist, conEpilogo = false) {
   const h = HIS.HISTORIAS[id], ci = estado.ciudad; if (!ci || enCueva) { abrirHarem(); return; }
   enCueva = true; minando = null; teclas.clear(); A.musicaEscena('corte.mp3'); A.sonar('campana', 0.6);
   iniciarCastillo({
@@ -6765,23 +6766,45 @@ function abrirBoda(id: HIS.IdHist) {
     salir: (res) => {
       enCueva = false; teclas.clear(); A.musicaEscena(null);
       if (res.cumplio) { JG.confeti(ci.x, ci.y - 2, 80); JG.flotar(ci.x, ci.y - 3, `💍 ¡Viva ${h.dama.nombre}!`, '#ffe08a', true); avisar(`💍 ${ci.nombre} celebra la boda del Rey con ${h.dama.nombre}. Mírala en Tu harem.`, 'bien'); }
-      guardar(); abrirHarem();
+      guardar(); if (res.cumplio && conEpilogo) abrirEpilogo(id, true); else abrirHarem();
     },
+  });
+}
+/** v0.99.147: epílogo de una historia: escena corta en tu salón del trono (boda → primera mañana; legado → despedida; trágico → lo que queda). */
+function abrirEpilogo(id: HIS.IdHist, aHarem = false) {
+  const h = HIS.HISTORIAS[id], ci = estado.ciudad, fin = estado.emerg.his.prog[id]?.final;
+  if (!ci || enCueva || !fin) { if (aHarem) abrirHarem(); return; }
+  enCueva = true; minando = null; teclas.clear(); A.musicaEscena('corte.mp3');
+  iniciarCastillo({
+    escena: EEP.epilogoDe(id, fin, ci.nombre), faccion: 'jugador', reino: ci.nombre, dama: h.dama,
+    opciones: { a: { texto: '', efecto: '' }, b: { texto: '', efecto: '' } },
+    rey: spriteReyActual, guardia: () => null, sonar: (n, v) => A.sonar(n as never, v), elegir: () => null,
+    cumplir: () => { A.sonar(fin === 'tragico' ? 'campana' : 'aplauso', 0.5); },
+    salir: () => { enCueva = false; teclas.clear(); A.musicaEscena(null); guardar(); if (aHarem) abrirHarem(); },
   });
 }
 /** v0.99.141: el villano de la historia entra en el campo (y cae): avisos, sonido y comentario de la protagonista. */
 let villanoVisto: { nombre: string; u: Unidad; id: HIS.IdHist } | null = null;
+/** v0.99.147: carta de presentación del villano (con su retrato): sale arriba unos segundos, sin parar la batalla. */
+function cartaVillano(id: HIS.IdHist, v: VIL.Villano) {
+  if (!opcionCartas()) return;
+  const f = RTR.VILLANOS_FICHA[v.nombre]; if (!f) return;
+  document.getElementById('carta-vil')?.remove();
+  const d = document.createElement('div'); d.id = 'carta-vil';
+  d.innerHTML = `<img src="${RTR.retrato(f, 'vil:' + v.nombre).toDataURL()}" alt=""><div><div class="sub">☠ ${esc(HIS.HISTORIAS[id].titulo)}</div><b>${esc(v.nombre)}</b><p>«${esc(v.entra)}»</p></div>`;
+  document.body.appendChild(d); setTimeout(() => d.classList.add('fuera'), 6500); setTimeout(() => d.remove(), 7200);
+}
 function vigilarVillano() {
   const u = estado.mil.unidades.find((x) => x.nombre && x.bando === 'horda');
   const k = estado.emerg.his, id = k.activa;
   if (u && id && (!villanoVisto || villanoVisto.nombre !== u.nombre)) {
-    const v = VIL.VILLANOS[id]; villanoVisto = { nombre: u.nombre!, u, id };
-    if (v) { avisar(`☠ ${v.nombre}: «${v.entra}»`, 'mal'); A.sonar('horda', 0.6); JG.sacudir(6); }
+    const v = VIL.villanoPorNombre(id, u.nombre!); villanoVisto = { nombre: u.nombre!, u, id };
+    if (v) { cartaVillano(id, v); avisar(`☠ ${v.nombre}: «${v.entra}»`, 'mal'); A.sonar('horda', 0.6); JG.sacudir(6); }
     return;
   }
   if (!u && villanoVisto) {
     const cayo = villanoVisto.u.vida <= 0; // si sólo se ha ido (el Rey se alejó, saqueo), no ha caído
-    const v = VIL.VILLANOS[villanoVisto.id];
+    const v = VIL.villanoPorNombre(villanoVisto.id, villanoVisto.nombre);
     if (cayo && v) { avisar(`⚔ Cae ${v.nombre}: «${v.cae}»`, 'bien'); A.sonar('victoria', 0.7); if (comp && compId) AC.decir(comp, compId, 'ola', performance.now() / 1000); }
     villanoVisto = null;
   }
@@ -7523,7 +7546,7 @@ function actualizarCombate(dt: number) {
       firmaImperios = '';
     }
     estado.logros.hordas++;
-    if (saqueoJ) aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'Han saqueado tu ciudad')); // v0.99.117
+    if (saqueoJ) aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'Han saqueado tu ciudad', ctxHistoria())); // v0.99.117
     if (asaltoHis) { asaltoHis = false; aplicarPasoHistoria(HIS.asaltoAcabado(estado.emerg.his, saqueoJ, ctxHistoria())); } // v0.99.119
     TRC.cambiar(estado.traiciones, 'ceniza', saqueoJ ? -15 : 6); if (!saqueoJ) TRC.cambiar(estado.traiciones, 'escama', 2); // v0.99.40
     hazana('horda');
@@ -7623,7 +7646,7 @@ function actualizarCombate(dt: number) {
       avisar(s.texto);
       if (c) { estado.rey.x = c.x; estado.rey.y = c.y + 2.6; }
       avisar(`👑 El Rey ha caído en combate. Reina su heredero: ${H.heredar(estado.reino)}.`, 'mal');
-      aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'El Rey ha caído')); // v0.99.117
+      aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'El Rey ha caído', ctxHistoria())); // v0.99.117
       { // v0.99.136: la Reina guarda luto; el heredero reina con la siguiente esposa
         const hr = HR.alMorirRey(estado.emerg.his, estado.emerg.cor, Date.now() / 1000);
         if (hr.luto) avisar(`🖤 ${hr.luto.nombre} guarda luto por el Rey caído (${HR.LUTO_REINA / 60} min sin bono ni corona). ${hr.nueva ? `El nuevo Rey reina con ${hr.nueva.nombre}.` : 'No hay otra esposa libre: el nuevo Rey reina sin Reina por ahora.'}`, 'mal');
@@ -8682,15 +8705,16 @@ let finalPendiente: { id: HIS.IdHist; fin: HIS.IdFinal } | null = null;
 const nuevasPendientes: HIS.IdHist[] = [];
 function urlDama(id: HIS.IdHist) { const f = RTR.DAMAS[id]; return f ? RTR.retrato(f, 'dama:' + id).toDataURL() : ''; }
 /** Carta grande: la protagonista cuenta el capítulo nuevo (o el final) con su retrato. */
-function mostrarCartaHistoria(id: HIS.IdHist, sub: string, titulo: string, texto: string, obj: string, triste = false, extra?: { texto: string; f: () => void }) {
+function mostrarCartaHistoria(id: HIS.IdHist, sub: string, titulo: string, texto: string, obj: string, triste = false, extras?: { texto: string; f: () => void } | { texto: string; f: () => void }[]) {
+  const lista = extras ? (Array.isArray(extras) ? extras : [extras]) : [], extra = lista[0];
   const h = HIS.HISTORIAS[id], div = document.createElement('div');
   div.id = 'carta-his';
   div.innerHTML = `<div class="hoja"><img class="retr" src="${urlDama(id)}" alt="" ${triste ? 'style="filter:grayscale(1) brightness(0.8)"' : ''}><div><div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2>
     <div class="sub" style="text-transform:none;letter-spacing:0">${esc(h.dama.nombre)}, ${esc(h.dama.titulo)}</div><p></p><div class="obj">${esc(obj)}</div></div>
-    <div class="bot">${extra ? `<button data-test="carta-his-extra" style="margin-right:8px">${esc(extra.texto)}</button>` : ''}<button class="primario" data-test="carta-his-ok">${extra ? 'Más tarde' : 'Continuar ▶'}</button></div></div>`;
+    <div class="bot">${lista.map((x, i) => `<button data-test="carta-his-extra${i ? i + 1 : ''}" style="margin-right:8px">${esc(x.texto)}</button>`).join('')}<button class="primario" data-test="carta-his-ok">${extra ? 'Más tarde' : 'Continuar ▶'}</button></div></div>`;
   document.body.appendChild(div);
   const pEl = div.querySelector('p')!, btn = div.querySelector<HTMLButtonElement>('[data-test="carta-his-ok"]')!;
-  if (extra) div.querySelector<HTMLButtonElement>('[data-test="carta-his-extra"]')!.onclick = () => { n = texto.length; cerrar(); extra.f(); };
+  lista.forEach((x, i) => { div.querySelector<HTMLButtonElement>(`[data-test="carta-his-extra${i ? i + 1 : ''}"]`)!.onclick = () => { n = texto.length; cerrar(); x.f(); }; });
   let n = 0; const tipo = setInterval(() => { n = Math.min(texto.length, n + 2); pEl.textContent = texto.slice(0, n); if (n >= texto.length) clearInterval(tipo); }, 22);
   A.sonar('pagina', 0.6);
   const cerrar = () => {
@@ -8713,8 +8737,8 @@ function revisarCartaHistoria() {
     const c = ctxHistoria(), sig = HIS.IDS.find((i) => i !== id && !k.prog[i]?.fin && k.ofrecidas.includes(i) && !HIS.motivoNoEmpezar(k, i, c));
     const quedan = HIS.IDS.filter((i) => !k.ofrecidas.includes(i)).length;
     const mas = sig ? ` Te espera «${HIS.HISTORIAS[sig].titulo}» (${nombreImpH(HIS.HISTORIAS[sig].imperio)}).` : quedan ? ` Quedan ${quedan} historias por descubrir: viaja con el Rey a otros reinos.` : ' Has descubierto todas las historias.';
-    const boton = f.esposa ? { texto: '💍 Ir a la boda', f: () => abrirBoda(id) }
-      : sig && !k.activa ? { texto: `📖 Empezar «${HIS.HISTORIAS[sig].titulo}»`, f: () => { const e = HIS.empezar(k, sig, ctxHistoria()); if (e) return avisar(e, 'mal'); avisar(`📖 Empieza «${HIS.HISTORIAS[sig].titulo}».`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); } } : undefined;
+    const siguiente = sig && !k.activa ? { texto: `📖 Empezar «${HIS.HISTORIAS[sig].titulo}»`, f: () => { const e = HIS.empezar(k, sig, ctxHistoria()); if (e) return avisar(e, 'mal'); avisar(`📖 Empieza «${HIS.HISTORIAS[sig!].titulo}».`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); } } : undefined;
+    const boton = [f.esposa ? { texto: '💍 Ir a la boda', f: () => abrirBoda(id, true) } : { texto: '📖 Epílogo', f: () => abrirEpilogo(id) }, ...(siguiente ? [siguiente] : [])];
     mostrarCartaHistoria(id, `${h.titulo} · ${fin === 'tragico' ? 'Final trágico' : 'Final'}`, f.titulo, f.texto, (f.esposa ? '💍 Se casa con el Rey. ' : '') + (tb ? 'Bono: ' + tb + '.' : '') + mas, fin === 'tragico', boton);
     return;
   }
@@ -8837,7 +8861,7 @@ function pintarHarem() {
   const recuerdo = rid ? (() => { const h = HIS.HISTORIAS[rid], p = k.prog[rid]!, f = h.finales[p.final!];
     return `<div class="harem-recuerdo">${retratoDama(rid, 96)}<div><h3>📖 ${esc(h.titulo)} · ${esc(h.dama.nombre)}</h3><p class="nota"><i>${esc(h.encuentro)}</i></p><p class="nota">${esc(h.resumen)}</p>
       <p class="nota">💍 <b>${esc(f.titulo)}</b>: ${esc(f.texto)}</p><p class="nota">«${esc(EL.VOTOS[rid])}»</p>${diarioHistoria(rid, p)}
-      <button class="mini primario" data-boda="${rid}">💍 Revivir la boda</button> <button class="mini" data-recuerdo="">Cerrar</button></div></div>`; })() : '';
+      <button class="mini primario" data-boda="${rid}">💍 Revivir la boda</button> <button class="mini" data-epilogo="${rid}">🏰 Revivir el epílogo</button> <button class="mini" data-recuerdo="">Cerrar</button></div></div>`; })() : '';
   $('harem-cuerpo').innerHTML = `<p class="nota">👑 ${esc(rey)} · generación ${estado.reino.linaje.generacion}${re ? ` · reina con <b>${esc(re.nombre)}</b>` : l.length ? ' · <b>sin Reina</b> (todas de luto)' : ''}.
     La Reina da su bono entero; las demás, un tercio. Puedes turnarlas${espera > 0 && re ? ` (próximo cambio en ${Math.ceil(espera / 60)} min)` : ''}.
     Si el Rey muere, su Reina guarda <b>luto ${HR.LUTO_REINA / 60} min</b> (sin bono ni corona) y el heredero reina con la siguiente de la fila.</p>
@@ -8850,6 +8874,8 @@ $('b-cerrar-harem').onclick = () => { $('dlg-harem').hidden = true; clearInterva
 $('dlg-harem').addEventListener('click', (e) => {
   const rc = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-recuerdo]');
   if (rc) { recuerdoHarem = (rc.dataset.recuerdo || null) as HIS.IdHist | null; A.sonar('pagina', 0.5); pintarHarem(); return; }
+  const ep = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-epilogo]');
+  if (ep) { $('dlg-harem').hidden = true; clearInterval(relojHarem); abrirEpilogo(ep.dataset.epilogo as HIS.IdHist, true); return; }
   const bo = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-boda]');
   if (bo) { $('dlg-harem').hidden = true; clearInterval(relojHarem); abrirBoda(bo.dataset.boda as HIS.IdHist); return; }
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-harem]'); if (!b) { if (e.target === $('dlg-harem')) $('b-cerrar-harem').click(); return; }

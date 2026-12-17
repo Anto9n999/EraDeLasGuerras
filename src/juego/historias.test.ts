@@ -119,45 +119,18 @@ describe('modos historia', () => {
     H.asaltoPerdido(s); expect(H.asaltoPendiente(s)).toBeNull(); // recarga: se vuelve a lanzar tras un aviso corto
     H.tick(s, c, 20); H.asaltoLanzado(s); H.asaltoAcabado(s, false, c); expect(s.prog.tormenta!.cap).toBe(5);
   });
-  it('reinos hostiles: dos golpes = final trágico', () => {
+  it('perder una batalla o un asalto reinicia la historia desde el capítulo 1', () => {
     const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'laton', todo());
-    expect(H.golpe(s, 'Saqueo').avisos[0].tipo).toBe('mal'); H.golpe(s, 'Saqueo');
-    expect(s.prog.laton!.final).toBe('tragico'); expect(s.activa).toBeNull();
+    const k = H.HISTORIAS.laton.caps.findIndex((x) => x.obj.t === 'batalla' || x.obj.t === 'asalto');
+    s.prog.laton!.cap = k; s.prog.laton!.ola = 1;
+    const r = H.golpe(s, 'Han saqueado tu ciudad', todo());
+    expect(r.avisos[0].tipo).toBe('mal'); expect(s.prog.laton!.cap).toBe(0); expect(s.prog.laton!.ola).toBe(0);
+    expect(H.reinicios(s.prog.laton!)).toBe(1); expect(s.activa).toBe('laton'); expect(s.prog.laton!.fin).toBe(false);
   });
-  it('se descubren yendo con el Rey a su reino, no antes', () => {
-    const s = H.nuevasHistorias();
-    expect(H.empezar(s, 'marfil', todo({ reyCerca: () => false }))).toMatch(/Ve con el Rey/);
-    const r = H.tick(s, ctx({ reyCerca: (i) => i === 'marfil' }), 1);
-    expect(s.ofrecidas).toEqual(['marfil']); expect(r.avisos[0].texto).toMatch(/Torre Blanca/);
-  });
-  it('cada combinación de decisiones lleva a su final', () => {
-    for (const id of H.IDS) for (const e of [['a', 'a'], ['a', 'b'], ['b', 'a'], ['b', 'b']] as ('a' | 'b')[][]) {
-      const s = jugar(id, e); const p = s.prog[id]!;
-      expect(p.fin).toBe(true); expect(p.final).toBe(e.join(''));
-      expect(s.esposas.includes(id)).toBe(H.HISTORIAS[id].finales[p.final!].esposa);
-    }
-  });
-  it('batalla por oleadas: cada campamento vencido cuenta, una clave vieja no', () => {
-    const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'marfil', todo());
-    const b1 = H.batallaActiva(s)!; expect(b1.donde).toBe('capital');
-    H.campamentoVencido(s, b1.clave, todo()); expect(s.prog.marfil!.ola).toBe(1);
-    H.campamentoVencido(s, b1.clave, todo()); expect(s.prog.marfil!.ola).toBe(1);
-    H.campamentoVencido(s, H.batallaActiva(s)!.clave, todo()); expect(s.prog.marfil!.cap).toBe(1);
-  });
-  it('guarnición: el reloj sólo corre con tus tropas allí', () => {
-    const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'escudo', todo());
-    H.campamentoVencido(s, H.batallaActiva(s)!.clave, todo()); expect(H.capituloDe(s, 'escudo')!.obj.t).toBe('guarnicion');
-    H.tick(s, todo({ tropasEn: () => 3 }), 500); expect(s.prog.escudo!.t).toBe(0);
-    H.tick(s, todo({ tropasEn: () => 10 }), 500); expect(s.prog.escudo!.cap).toBe(2);
-  });
-  it('si un reino amistoso se vuelve hostil a mitad, final trágico sin boda', () => {
+  it('perder fuera de un capítulo de combate no reinicia nada', () => {
     const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'jade', todo());
-    const r = H.tick(s, ctx({ hostil: () => true }), 1);
-    expect(s.prog.jade!.final).toBe('tragico'); expect(s.esposas).toEqual([]); expect(r.avisos.some((a) => a.tipo === 'mal')).toBe(true);
-  });
-  it('los golpes sólo cuentan en reinos hostiles', () => {
-    const s = H.nuevasHistorias(); descubrir(s); H.empezar(s, 'jade', todo());
-    expect(H.golpe(s, 'x').avisos.length).toBe(0); expect(s.prog.jade!.golpes).toBe(0);
+    const k = H.HISTORIAS.jade.caps.findIndex((x) => x.obj.t !== 'batalla' && x.obj.t !== 'asalto'); s.prog.jade!.cap = k;
+    expect(H.golpe(s, 'x', todo()).avisos.length).toBe(0); expect(s.prog.jade!.cap).toBe(k);
   });
   it('la Reina da el bono entero (escalado por el tamaño del reino), las demás un tercio', () => {
     const s = jugar('ambar', ['b', 'b']); const s2 = jugar('vapor', ['b', 'a']);

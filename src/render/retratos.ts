@@ -229,6 +229,25 @@ export const ACTORES: Record<string, Ficha> = {
   'corona:relojero': F({ especie: 'automata', piel: '#a8a0b8', pelo: '#2a1e3a', ojos: '#ffd24a', ropa: '#4a3a5a', ropa2: '#e8d080', fondo: '#2a1e3a', peinado: 'calvo', torso: 'capa', extras: ['corona', 'monoculo'] }),
   'corona:cronista': F({ pelo: '#e8e8e8', ojos: '#4a3a5a', ropa: '#4a3a5a', ropa2: '#e8d080', fondo: '#3a2a4a', peinado: 'calvo', torso: 'tunica', extras: ['monoculo', 'arrugas', 'barba'] }),
 };
+/** v0.99.147: retratos de los villanos de las historias (por nombre), para la carta que sale cuando bajan al campo. */
+export const VILLANOS_FICHA: Record<string, Ficha> = {
+  'Gorrak Colmillo Rojo': F({ especie: 'saurio', piel: '#6a9a5a', pelo: '#2a1a1a', ojos: '#e8c030', ropa: '#5a2a2a', ropa2: '#c8a040', fondo: '#3a1a1a', peinado: 'calvo', torso: 'armadura', extras: ['cuernos', 'cicatriz', 'pintura'] }),
+  'Barbanegra el Desollador': F({ pelo: '#141414', ojos: '#3a2a1a', ropa: '#2a2a3a', ropa2: '#a8302a', fondo: '#1a2a3a', peinado: 'melena', torso: 'capa', extras: ['barba', 'parche', 'cicatriz'] }),
+  'Sombra Verde, rey de los saqueadores': F({ piel: '#c8a078', pelo: '#1a2a1a', ojos: '#8ad84a', ropa: '#2a5a3a', ropa2: '#c8a040', fondo: '#1a3a2a', peinado: 'capucha', torso: 'capa', extras: ['pintura', 'cicatriz'] }),
+  'Capitán Alquitrán': F({ piel: '#b88a68', pelo: '#2a2a2a', ojos: '#3a3a3a', ropa: '#2a2a3a', ropa2: '#c8963a', fondo: '#1a2a3a', peinado: 'coleta', torso: 'capa', extras: ['tricornio', 'barba'] }),
+  'Kharn Máscara de Hollín': F({ piel: '#8a7a6a', pelo: '#1a1a1a', ojos: '#ff6a2a', ropa: '#3a3a3a', ropa2: '#ff6a2a', fondo: '#2a1a1a', peinado: 'calvo', torso: 'armadura', extras: ['casco', 'cicatriz'] }),
+  'Rask, corsario de Mordaunt': F({ piel: '#c89870', pelo: '#6a3a1a', ojos: '#3a5a6a', ropa: '#6a2a2a', ropa2: '#f2c230', fondo: '#3a2a1a', peinado: 'largo', torso: 'capa', extras: ['tricornio', 'parche', 'bigote'] }),
+  'Gharr Tizón, el caudillo': ACTORES['ceniza:gharr'],
+  'Capataz mayor Ferrus': ACTORES['laton:capataz'],
+  'Barón Graso': ACTORES['brea:baron'],
+  'Archimago Vesper': ACTORES['eter:archimago'],
+  'Vharos el Trueno': ACTORES['tormenta:vharos'],
+  'Emperador Ignaroth': ACTORES['draconis:ignaroth'],
+  'Tribuno Varro': ACTORES['legion:tribuno'],
+  'Legado Magno Vexilo': F({ piel: '#d8a078', pelo: '#c8c8c8', ojos: '#8a3a2a', ropa: '#3a3a3a', ropa2: '#d8a040', fondo: '#3a2a2a', peinado: 'corto', torso: 'armadura', extras: ['casco', 'cicatriz', 'arrugas'] }),
+  'General Engranaje, mano del Rey Relojero': F({ especie: 'automata', piel: '#8a8a92', pelo: '#3a3a3a', ojos: '#ffd84a', ropa: '#4a3a2a', ropa2: '#c8963a', fondo: '#2a2a3a', peinado: 'calvo', torso: 'uniforme', extras: ['engranaje', 'monoculo'] }),
+};
+
 /** Ficha genérica para un guardia o un personaje sin ficha propia (colores del reino). */
 export function fichaGenerica(aspecto: string, ropa: string, ropa2: string, fondo: string): Ficha {
   if (aspecto === 'guardia') return F({ ropa: '#8a8e9a', ropa2, fondo, peinado: 'corto', torso: 'armadura', extras: ['casco'] });
