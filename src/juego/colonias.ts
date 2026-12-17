@@ -33,6 +33,8 @@ export interface Colonia {
   fortaleza?: number;
   /** v0.99.59: la fortaleza ha caído (economia.ts borra la colonia) */
   caida?: boolean;
+  /** v0.99.176: turno de trabajo, heridos, descontento y muertos recientes (turnos.ts) */
+  tn?: import('./turnos').EstadoTurno;
 }
 
 /** Comida por minuto de cada colono y de cada soldado (igual que en la capital). */

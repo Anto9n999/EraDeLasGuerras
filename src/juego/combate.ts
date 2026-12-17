@@ -1141,6 +1141,11 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         sucesos.push({ tipo: 'corsarios', texto: '', clave, desde });
         continue;
       }
+      if (clave.startsWith('rebelde:')) { // v0.99.176: colonia rebelde reconquistada
+        c.arrasados[clave] = env.ahora + 100 * 365 * 24 * 3600 * 1000;
+        sucesos.push({ tipo: 'fauna-vencida', texto: '', clave, desde });
+        continue;
+      }
       if (clave.startsWith('caldera:')) { // v0.99.173: nidos de dragones de caldera (el dragón queda rendido y se captura)
         c.arrasados[clave] = env.ahora + 30 * 60 * 1000;
         sucesos.push({ tipo: 'fauna-vencida', texto: '', clave, desde });

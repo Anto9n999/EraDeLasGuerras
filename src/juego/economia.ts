@@ -16,6 +16,7 @@ import * as MN from './minas';
 import * as CF from './confort';
 import * as DI from './distritos';
 import * as CO from './colonias';
+import * as TN from './turnos';
 import type { Investigacion, IdTec } from './tecnologia';
 
 export type Recurso = 'comida' | 'madera' | 'piedra' | 'hierro' | 'carbon' | 'cobre' | 'laton' | 'acero' | 'eter' | 'oro';
@@ -647,6 +648,7 @@ export function produccionColonias(e: Economia, ciudad: Ciudad): Map<number, { p
     if (!pr || pr.v <= 0) continue;
     let v = pr.v * (pr.r !== 'oro' ? pm : 1);
     if (pr.r === 'comida') v *= climaComida * (1 + (e.comidaMult ?? 0));
+    v *= TN.multProd(e.colonias[b.colonia]?.tn); // v0.99.176: turno largo o extremo
     o.prod[pr.r] = (o.prod[pr.r] ?? 0) + v;
   }
   return m;

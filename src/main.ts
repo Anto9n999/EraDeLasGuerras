@@ -10,6 +10,17 @@ import * as PN from './juego/panteonesNorte';
 import { retratoPanteon } from './render/panteonesNorte';
 import * as PRN from './juego/princesasNorte';
 import * as DC from './juego/dragonCaldera';
+import * as TN from './juego/turnos';
+/** v0.99.176: turnos de las colonias del norte (las mineras lo guardan en su Colonia) y colonias rebeldes. */
+interface TurnosCol { hielo: Partial<Record<string, TN.EstadoTurno & { enf?: number }>>; rebeldes: TN.Rebelde[]; sig: number }
+const nuevoTurnosCol = (): TurnosCol => ({ hielo: {}, rebeldes: [], sig: 1 });
+function normalizarTurnosCol(x?: Partial<TurnosCol> | null): TurnosCol {
+  const t = nuevoTurnosCol(); if (!x) return t;
+  for (const [k, v] of Object.entries(x.hielo ?? {})) t.hielo[k] = { ...TN.normalizarTurno(v), enf: typeof v?.enf === 'number' ? v.enf : 0 };
+  t.rebeldes = (x.rebeldes ?? []).filter((r) => r && typeof r.x === 'number').map((r) => ({ id: r.id, nombre: String(r.nombre ?? 'Colonia libre'), x: r.x, y: r.y, tropas: Array.isArray(r.tropas) ? r.tropas.map(String) : [], desde: r.desde ?? 0, hielo: !!r.hielo }));
+  t.sig = Math.max(x.sig ?? 1, ...t.rebeldes.map((r) => r.id + 1));
+  return t;
+}
 import * as RDC from './render/dragonCaldera';
 import { retratoPrincesa } from './render/princesasNorte';
 import * as GN from './juego/ganado';
@@ -256,6 +267,7 @@ const estado = {
   z4: Z4.nuevoZ4(),
   hielo: RH.nuevoHielo(), // v0.99.150: reinos del hielo (Z4)
   caldera: DC.nuevoDC(), // v0.99.173: dragones de caldera de las colonias del norte
+  turnos: nuevoTurnosCol(), // v0.99.176: turnos de las colonias del norte y colonias rebeldes
   /** v1.4: lo que ya has descubierto (animales, plantas, imperios…). */
   descubierto: {} as DS.Descubierto,
   /** v1.4: horario, ánimo, religiones. */
@@ -407,6 +419,7 @@ function cargar(d: Datos | null) {
     estado.z4 = Z4.normalizarZ4(d.z4);
     estado.hielo = RH.normalizarHielo(d.hielo);
     estado.caldera = DC.normalizarDC(d.caldera);
+    estado.turnos = normalizarTurnosCol(d.turnos);
     estado.descubierto = d.descubierto ?? {};
     niebla = NB.decodificar(d.niebla);
     if (d.nieblaVieja) niebla = NB.migrar(niebla, typeof d.nieblaVieja === 'number' ? d.nieblaVieja : 1024);
@@ -475,7 +488,7 @@ function cargar(d: Datos | null) {
 function datosPartida() {
   return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final };
+    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -2804,6 +2817,7 @@ function reinoVencido(tipo: string, clave: string, desde?: { x: number; y: numbe
   } else {
     if (clave.startsWith('princesa:')) { botinPrincesa(clave); return; } // v0.99.169
     if (clave.startsWith('caldera:')) { capturaDragon(clave); return; } // v0.99.173
+    if (clave.startsWith('rebelde:')) { rebeldeVencido(clave); return; } // v0.99.176
     if (clave.startsWith('polar:') || clave.startsWith('leyhielo:')) { botinNorte(clave); return; } // v0.99.151
     texto = '🦎 Criaturas de las Tierras Reinadas vencidas. Botín:';
     const f = RN.faunaDe(clave), mt = f ? IG.botinFauna(f.tipo, f.tier) : {};
@@ -3888,6 +3902,7 @@ function panelColonia(b: E.Edificio) {
     ${(() => { const nucs = E.nucleosColonia(eco), h = COL.hermanaDe(nucs, b.id); if (!h) return `<div class="dato">🤝 Sin colonia hermana (otra colonia a menos de ${COL.DIST_HERMANA} casillas compartiría comida y madera con esta).</div>`; // v0.90
       const n = nucs.findIndex((x) => x.id === h.id) + 1, lleva = h.id > b.id ? col : eco.colonias?.[h.id], u = lleva?.ultRuta;
       return `<div class="dato">🤝 Hermana de la colonia ${n} (a ${Math.round(h.dist)} casillas): con un carro se prestan comida y madera cuando a una le falta.${u ? ` Último reparto: ${lista(u.a === h.id ? u.ida : u.vuelta)} → allí · ${lista(u.a === h.id ? u.vuelta : u.ida)} → aquí` : ''}</div>`; })()}
+    ${htmlTurno(turnoCol(col), camasColonia(b.id), 'data-acc', 'construye un hospital dentro del círculo de la colonia')}
     <div class="dato">📦 Almacén: ${lista(col.alm)}</div>
     <div class="dato">⛏ Produce por minuto: ${lista(pc.prod)}</div>
     <div class="dato">🍞 Gasta por minuto: ${lista(k)} · reserva justa: ${lista(res)}</div>
@@ -5850,6 +5865,7 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'remedio': { const t = el.dataset.v as IF.TipoInf, d = IF.INFILTRADOS[t]; if (!d) break; if (!E.pagar(estado.eco, d.remedio.coste)) { avisar(`No tienes recursos para ${d.remedio.nombre}.`, 'mal'); break; } IF.prepararRemedio(estado.noche, t); A.sonar('construir'); avisar(`${d.remedio.icono} ${d.remedio.nombre}: ${IF.DOSIS_REMEDIO} noches de protección contra el ${d.nombre.toLowerCase()}.`, 'bien'); guardar(); firmaPanel = ''; break; }
     case 'arsenal': { forjarArsenal(el.dataset.v ?? ''); firmaPanel = ''; break; } // v0.99.21
     case 'guarnicion': { if (b) moverTropas(b.id, +el.dataset.n!); break; }
+    case 'turno': { const col = b && estado.eco.colonias?.[b.id]; if (col) { turnoCol(col).turno = el.dataset.t as TN.Turno; firmaPanel = ''; } break; } // v0.99.176
     case 'tren': { if (b) viajarEnTren(b, +el.dataset.x!, +el.dataset.y!, el.dataset.n ?? '?'); break; }
     case 'arbol': { abrirArbol('tec'); break; }
     case 'investigar': { investigarTec(el.dataset.tec as IdTec); break;
@@ -6571,6 +6587,7 @@ function dibujar() {
   dibujarLinea();
   dibujarConvoyes();
   dibujarBandidosColonias(); // v0.89
+  dibujarRebeldes(); // v0.99.176
   dibujarCarrosHermanas(); // v0.90
   dibujarExpediciones();
   dibujarCofres(); // v0.95
@@ -7811,10 +7828,14 @@ function coloniaCercaRey() { const r = estado.rey; return r.y < -M.BANQUISA && !
 function coloniaPosible() {
   const r = estado.rey;
   if (r.y > -M.BANQUISA || estado.mil.navegando || estado.mil.rey.muerto > 0) return false;
+  if (rebeldeDelReino(r.x)) return false; // v0.99.176: hay que reconquistar la colonia rebelde
   return !RH.motivoColonia(estado.hielo, r.x, r.y, tierraRey());
 }
+/** v0.99.176: colonia rebelde del norte en el reino de esa x (impide fundar otra hasta reconquistarla). */
+const rebeldeDelReino = (x: number) => estado.turnos.rebeldes.find((q) => q.hielo && RH.reinoHieloEn(q.x) === RH.reinoHieloEn(x)) ?? null;
 function fundarColoniaHielo() {
   const r = estado.rey, eco = estado.eco, c = RH.COSTE_COLONIA;
+  { const q = rebeldeDelReino(r.x); if (q) { avisar(`✊ ${q.nombre} sigue en rebeldía: reconquístala y volverá a ser tu colonia.`, 'mal'); return; } }
   if (!IG.tienePara(eco, c.mat)) return avisar(`Hace falta ${IG.textoMat(c.mat)} para levantar la colonia.`, 'mal');
   if (!E.pagar(eco, c.rec as never)) return avisar(`Faltan recursos: ${textoCoste(c.rec)}.`, 'mal');
   IG.gastar(eco, c.mat);
@@ -8439,7 +8460,7 @@ function actualizarCombate(dt: number) {
     transitable,
     tipoEn: M.tipoEn,
     planOleada: (o) => IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o, Math.random(), estado.influencia),
-    pasos: filtrarIncognito([...campHistoria(), ...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60).map((k) => ({ ...k, mult: EJS.escalaEra(E.eraDe(estado.eco)) })), ...RH.hostilesHielo(estado.hielo, estado.rey, 60, Date.now()), ...faunaNorteCerca(transitable), ...lugaresPNCerca(), ...nidosCerca(), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)]),
+    pasos: filtrarIncognito([...campHistoria(), ...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60).map((k) => ({ ...k, mult: EJS.escalaEra(E.eraDe(estado.eco)) })), ...RH.hostilesHielo(estado.hielo, estado.rey, 60, Date.now()), ...faunaNorteCerca(transitable), ...lugaresPNCerca(), ...nidosCerca(), ...rebeldesCerca(), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)]),
     migracion: ['primavera', 'otono'].includes(CL.estacionDe(Date.now())),
     global: EG.efectosGlobal(gActual?.ev),
     puente: hayPuente,
@@ -8976,7 +8997,7 @@ function botinPrincesa(clave: string) {
   avisar(`${l.que === 'monstruo' ? '💀' : '🌸'} ${p[l.que].nombre}: consigues ${txt}. Llévaselo a ${p.nombre} al Pabellón de las Princesas.`, 'bien'); firmaPanel = ''; guardar();
 }
 // ---------------- v0.99.173: GRAN CALDERA DEL DRAGÓN (colonias del norte) ----------------
-const multCaldera = (c: RH.ColoniaHielo) => DC.multColonia(DC.calorCaldera(estado.caldera, c.reino, Date.now())) * DC.multPob(estado.caldera, c.reino); // calor y colonos vivos
+const multCaldera = (c: RH.ColoniaHielo) => DC.multColonia(DC.calorCaldera(estado.caldera, c.reino, Date.now())) * DC.multPob(estado.caldera, c.reino) * TN.multProd(estado.turnos.hielo[c.reino]); // calor y colonos vivos
 /** La caldera se levanta a un lado de la colonia (fuera de la empalizada). */
 const posCaldera = (c: RH.ColoniaHielo) => ({ x: c.x + 14, y: c.y + 1 });
 function calderaCercaRey() {
@@ -8987,9 +9008,89 @@ let tCaldera = 0;
 function tickCaldera(dt: number) {
   if ((tCaldera += dt) < 1) return;
   const paso = tCaldera; tCaldera = 0;
+  const antes = new Map(estado.hielo.colonias.map((c) => [c.reino, DC.pobDe(estado.caldera, c.reino).n]));
   const avisos = [...DC.tickFrio(estado.caldera, estado.hielo.colonias.map((c) => c.reino), paso, Date.now()), ...DC.tick(estado.caldera, paso, Date.now(), (n) => { if ((estado.eco.rec.comida ?? 0) < n) return false; estado.eco.rec.comida -= n; return true; }, Math.random)];
   for (const a of avisos) { avisar(a, 'mal'); A.sonar('horda', 0.4); }
+  for (const c of estado.hielo.colonias) { const m = (antes.get(c.reino) ?? 0) - DC.pobDe(estado.caldera, c.reino).n; if (m > 0) TN.registrarMuertes(turnoHielo(c.reino), m); } // v0.99.176: los muertos de frío también enfadan
   if (avisos.length) { firmaPanel = ''; if (!$('dlg-caldera').hidden) pintarCaldera(); }
+  tickTurnos(paso);
+}
+// ---- v0.99.176: turnos de trabajo, accidentes, hospital y revueltas en TODAS las colonias ----
+const turnoHielo = (reino: string) => (estado.turnos.hielo[reino] ??= { ...TN.nuevoTurno(), enf: 0 });
+const turnoCol = (col: COL.Colonia) => (col.tn ??= TN.nuevoTurno());
+const COSTE_ENF = (n: number) => ({ piedra: 400 * n, hierro: 150 * n, oro: 300 * n });
+const MAX_ENF = 3;
+/** Bloque del panel: turno, heridos, ánimo. `attr` = atributo de los botones (data-acc o data-cal). */
+function htmlTurno(s: TN.EstadoTurno, camas: number, attr: string, notaCamas: string) {
+  const d = TN.TURNOS[s.turno], col = s.descontento >= 70 ? '#ff8a7a' : s.descontento >= 40 ? '#ffd27a' : '#8fe08a';
+  return `<h4>⏱ Turno de trabajo</h4><div class="dato">${TN.IDS_TURNO.map((t) => `<button class="mini${t === s.turno ? ' activo primario' : ''}" ${attr}="turno" data-t="${t}" title="${TN.TURNOS[t].horas} h · producción ×${String(TN.TURNOS[t].prod).replace('.', ',')}">${TN.TURNOS[t].nombre} (${TN.TURNOS[t].horas} h)</button>`).join(' ')}</div>`
+    + `<div class="dato">Producción <b>×${String(d.prod).replace('.', ',')}</b> · accidentes ${s.turno === 'normal' ? 'muy raros' : s.turno === 'largo' ? 'frecuentes' : '¡muy frecuentes!'} · 🩹 heridos: <b>${s.heridos.length}</b> · 🛏 camas: <b>${camas}</b>${camas ? '' : ` <span style="color:#ff8a7a">(${notaCamas})</span>`}</div>`
+    + `<div class="dato">😠 Descontento: <b style="color:${col}">${Math.round(s.descontento)} %</b> · ✝ muertos recientes: <b>${Math.floor(s.muertos)}</b>/${TN.REVUELTA_MUERTOS} · colonos <b>${TN.etiqueta(s)}</b></div>`
+    + `<p class="nota">Los accidentes no se pueden evitar del todo: con cama de hospital el herido se cura y vuelve; sin cama, se muere. Si el descontento llega al 100 % o mueren ${TN.REVUELTA_MUERTOS} en poco tiempo, la colonia se rebela y se hace independiente con todas sus tropas. El turno normal calma a la gente.</p>`;
+}
+function camasColonia(id: number) { return estado.eco.edificios.reduce((a, b) => a + (b.colonia === id && b.obra <= 0 && (b.tipo === 'hospital' || b.tipo === 'hospital_general') ? TN.CAMAS[b.tipo] * b.nivel : 0), 0); }
+const camasHielo = (reino: string) => (turnoHielo(reino).enf ?? 0) * TN.CAMAS.enfermeria;
+function tickTurnos(dt: number) {
+  const eco = estado.eco;
+  E.nucleosColonia(eco).forEach((b, i) => {
+    const col = eco.colonias?.[b.id]; if (!col) return;
+    const s = turnoCol(col), r = TN.tickTurno(s, col.colonos, camasColonia(b.id), dt);
+    col.colonos = Math.max(0, col.colonos - r.accidentes + r.curados);
+    avisosTurno(`la colonia minera ${i + 1}`, s, r, camasColonia(b.id));
+    if (r.revuelta) rebelarColonia(b, i + 1);
+  });
+  for (const c of [...estado.hielo.colonias]) {
+    const s = turnoHielo(c.reino), p = DC.pobDe(estado.caldera, c.reino as RH.IdHielo), r = TN.tickTurno(s, p.n, camasHielo(c.reino), dt);
+    p.n = Math.max(0, Math.min(DC.POB_MAX, p.n - r.accidentes + r.curados));
+    avisosTurno(`la colonia del ${RH.DEF_HIELO[c.reino].nombre}`, s, r, camasHielo(c.reino));
+    if (r.revuelta) rebelarHielo(c);
+  }
+}
+function avisosTurno(nom: string, s: TN.EstadoTurno, r: TN.Resultado, camas: number) {
+  if (r.accidentes) avisar(`⚠ Accidente en ${nom}: ${r.accidentes === 1 ? 'un colono herido' : `${r.accidentes} colonos heridos`}${camas ? ' (lo curan en el hospital)' : ' · ¡sin hospital se morirá!'}.`, camas ? '' : 'mal');
+  if (r.curados) avisar(`🩹 ${r.curados === 1 ? 'Un colono herido se ha curado' : `${r.curados} heridos se han curado`} en ${nom} y vuelve${r.curados === 1 ? '' : 'n'} al trabajo.`, 'bien');
+  if (r.muertos) { avisar(`✝ ${r.muertos === 1 ? 'Ha muerto un colono herido' : `Han muerto ${r.muertos} colonos heridos`} en ${nom}: no había cama en el hospital. Los demás se enfadan.`, 'mal'); A.sonar('horda', 0.3); }
+  if (r.avisar) { avisar(`✊ ¡Los colonos de ${nom} están al borde de la revuelta! Pon el turno normal, cura a los heridos o se harán independientes con todas sus tropas.`, 'mal'); A.sonar('horda', 0.6); }
+  if (r.accidentes || r.curados || r.muertos || r.avisar) firmaPanel = '';
+}
+function rebelarColonia(b: E.Edificio, n: number) {
+  const eco = estado.eco, col = eco.colonias?.[b.id]; if (!col) return;
+  const tropas = [...(col.tipos ?? [])]; while (tropas.length < col.tropas) tropas.push('lancero');
+  estado.turnos.rebeldes.push({ id: estado.turnos.sig++, nombre: `Colonia libre ${n}`, x: b.x + 1, y: b.y + 1, tropas, desde: Date.now() });
+  col.colonos = 0; col.tropas = 0; col.tipos = [];
+  eco.edificios = eco.edificios.filter((x) => x.id !== b.id && x.colonia !== b.id); delete eco.colonias![b.id];
+  avisar(`✊ ¡La colonia minera ${n} se ha rebelado! Se declara independiente y se queda con sus ${tropas.length} soldados. Puedes reconquistarla con tu ejército.`, 'mal'); A.sonar('horda', 1);
+  firmaPanel = '';
+}
+function rebelarHielo(c: RH.ColoniaHielo) {
+  estado.hielo.colonias = estado.hielo.colonias.filter((x) => x !== c);
+  delete estado.caldera.calderas[c.reino]; delete estado.turnos.hielo[c.reino]; // el dragón vuelve a la jaula del castillo
+  estado.turnos.rebeldes.push({ id: estado.turnos.sig++, nombre: `Colonia libre del ${RH.DEF_HIELO[c.reino].nombre}`, x: c.x, y: c.y, tropas: ['lancero', 'lancero', 'hondero', 'lancero', 'hondero', 'lancero'], desde: Date.now(), hielo: true });
+  avisar(`✊ ¡La colonia del ${RH.DEF_HIELO[c.reino].nombre} se ha rebelado y se declara independiente! Su dragón ha vuelto a la jaula. Reconquístala para recuperarla.`, 'mal'); A.sonar('horda', 1);
+  firmaPanel = '';
+}
+function rebeldesCerca() { const r = estado.rey, m = EJS.escalaEra(E.eraDe(estado.eco)); return estado.turnos.rebeldes.filter((q) => Math.hypot(q.x - r.x, q.y - r.y) <= 60).map((q) => ({ clave: TN.claveRebelde(q), x: q.x, y: q.y, nivel: 4, guardia: TN.guardiaRebelde(q).filter((t) => C.DEFU[t as TipoU]) as TipoU[], mult: m })); }
+function rebeldeVencido(clave: string) {
+  const id = TN.idDeClave(clave), q = estado.turnos.rebeldes.find((r) => r.id === id); if (!q) return;
+  estado.turnos.rebeldes = estado.turnos.rebeldes.filter((r) => r !== q);
+  const era = E.eraDe(estado.eco), botin = { oro: 200 * era, comida: 150 * era };
+  for (const [k, v] of Object.entries(botin)) estado.eco.rec[k as E.Recurso] = (estado.eco.rec[k as E.Recurso] ?? 0) + v;
+  if (q.hielo) { RH.fundarColonia(estado.hielo, q.x, q.y, Date.now()); avisar(`🏳 ${q.nombre} se rinde: vuelve a ser tu colonia (sin caldera: ¡llévale un dragón antes de que se hielen!). Botín: ${textoCoste(botin)}.`, 'bien'); }
+  else avisar(`🏳 ${q.nombre} se rinde y se disuelve. Botín: ${textoCoste(botin)}. Ya puedes fundar otra colonia allí.`, 'bien');
+  firmaPanel = '';
+}
+function dibujarRebeldes() {
+  if (cam.s < 1.5) return;
+  for (const q of estado.turnos.rebeldes) {
+    if (!visto(q.x, q.y)) continue;
+    const [x, y] = aPantalla(cam, q.x, q.y), k = Math.max(1, cam.s / 12), t = performance.now() / 300;
+    if (x < -80 || y < -80 || x > cam.W + 80 || y > cam.H + 80) continue;
+    const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(h * k)); };
+    for (let i = -16; i <= 14; i += 3) { px(i, -6 - (i % 2 ? 1 : 0), 2, 12, '#5a3a22'); px(i, -7 - (i % 2 ? 1 : 0), 2, 1, '#8a6a48'); } // empalizada
+    px(-10, -16, 9, 9, '#7a5a3a'); px(-11, -18, 11, 3, '#4a2a1a'); px(3, -14, 8, 7, '#7a5a3a'); px(2, -16, 10, 3, '#4a2a1a'); // chozas
+    px(-1, -30, 1, 24, '#3a2a1a'); const o = Math.round(Math.sin(t) * 1); px(0, -30 + o, 9, 6, '#b02020'); px(2, -28 + o, 4, 2, '#101010'); // bandera rebelde
+    if (cam.s >= 3) rotulo(`✊ ${q.nombre} (rebelde · ${q.tropas.length || 3} soldados)`, x, y + 12 * k, 12, '#ffb4a0');
+  }
 }
 // nidos donde se capturan: Z3 (cerca de las capitales de las Reinadas) y, con una caldera encendida, Z4
 const posNidoCache = new Map<string, { x: number; y: number } | null>();
@@ -9058,6 +9159,9 @@ function pintarCaldera() {
   const e = estado.caldera, reino = col.reino, cal = e.calderas[reino], ahora = Date.now(), nomCol = `Colonia del ${RH.DEF_HIELO[reino].nombre}`, lleva = DC.dragonDe(e, e.llevando);
   const pob = DC.pobDe(e, reino), frioTxt = DC.calorCaldera(e, reino, ahora) > 0 ? `🔥 Hay calor: ${pob.n < DC.POB_MAX ? 'llegan colonos nuevos poco a poco.' : 'la colonia está llena.'}` : `<b style="color:#7ac8ff">🥶 ¡Pasan frío! Sin el calor de la caldera muere un colono cada ${DC.MUERE_S / 60} min.</b>`;
   let h = `<div class="dato">👥 Colonos: <b>${pob.n}/${DC.POB_MAX}</b> (la colonia saca un ${Math.round(DC.multPob(e, reino) * 100)} %) · ${frioTxt}</div>`;
+  { const st = turnoHielo(reino), enf = st.enf ?? 0, no = enf >= MAX_ENF ? 'nivel máximo' : E.puedePagar(estado.eco, COSTE_ENF(enf + 1)) ? '' : 'te falta material';
+    h += htmlTurno(st, camasHielo(reino), 'data-cal', 'levanta una enfermería')
+      + `<div class="dato">⛑ Enfermería polar: <b>${enf ? `nivel ${enf} (${camasHielo(reino)} camas)` : 'sin construir'}</b> · ${enf < MAX_ENF ? `${enf ? 'mejorar' : 'levantar'}: ${textoCoste(COSTE_ENF(enf + 1))} <button class="mini" data-cal="enf" ${no ? 'disabled' : ''}>${enf ? '⬆ Mejorar' : '🏗 Levantar'}</button>${no ? ` <small>${no}</small>` : ''}` : 'al máximo'}</div>`; }
   if (!cal) {
     const no = DC.motivoConstruir(e, reino, true, (r) => estado.eco.rec[r] ?? 0);
     h += `<div class="harem-sala" style="background-image:url(${RDC.laminaCaldera(null, 'dormido').toDataURL()});aspect-ratio:320/150;width:100%"></div>`;
@@ -9085,6 +9189,8 @@ $('dlg-caldera').addEventListener('click', (ev) => {
   const e = estado.caldera, id = Number(el.dataset.d), acc = el.dataset.cal, col = colCaldera;
   const no = (m: string | null, ok: string) => { if (m) avisar(m, 'mal'); else { A.sonar('objetivo', 0.5); avisar(ok, 'bien'); } };
   switch (acc) {
+    case 'turno': { if (!col) return; turnoHielo(col.reino).turno = el.dataset.t as TN.Turno; break; } // v0.99.176
+    case 'enf': { if (!col) return; const st = turnoHielo(col.reino), n = (st.enf ?? 0) + 1; if (n > MAX_ENF || !E.puedePagar(estado.eco, COSTE_ENF(n))) { avisar('Te falta material para la enfermería.', 'mal'); break; } E.pagar(estado.eco, COSTE_ENF(n)); st.enf = n; no(null, `⛑ Enfermería polar ${n > 1 ? `mejorada a nivel ${n}` : 'levantada'}: ${camasHielo(col.reino)} camas para los heridos.`); break; }
     case 'coger': { const d = DC.dragonDe(e, id); no(DC.coger(e, id), `🐉 Te cargas a ${d?.nombre} a cuestas. Llévalo hasta una colonia del norte y mételo en su Gran Caldera.`); break; }
     case 'dejar': no(DC.dejar(e), '🐉 Dejas el dragón en la jaula del castillo.'); break;
     case 'liberar': { const d = DC.dragonDe(e, id); if (d && confirm(`¿Liberar a ${d.nombre}? Se irá volando y no volverá.`)) { DC.liberar(e, id); avisar(`🐉 ${d.nombre} extiende las alas y se va.`); } break; }
@@ -9120,6 +9226,10 @@ function dibujarCalderaMapa(col: RH.ColoniaHielo) {
   const p = posCaldera(col), [x, y] = aPantalla(cam, p.x, p.y), k = Math.max(1, cam.s / 8), t = performance.now() / 140;
   const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(h * k)); };
   const cal = estado.caldera.calderas[col.reino];
+  { const enf = estado.turnos.hielo[col.reino]?.enf ?? 0; if (enf) { // v0.99.176: enfermería polar (tienda de lona con cruz roja; más grande con el nivel)
+    const ox = -34, w = 14 + enf * 4; px(ox - w / 2, 2, w, 6, '#e8e4da'); for (let i = 0; i < 4; i++) px(ox - w / 2 + i * 2, 2 - (i + 1) * 2, w - i * 4, 2, i % 2 ? '#d8d2c4' : '#f0ece2');
+    px(ox - 1, -3, 3, 7, '#c8322e'); px(ox - 3, -1, 7, 3, '#c8322e'); px(ox - 2, 4, 4, 4, '#5a4a3a'); px(ox - w / 2 - 1, 8, w + 2, 1, '#8a8478');
+  } }
   if (!cal) { for (const [ax, ay] of [[-14, -2], [14, -2], [-14, 6], [14, 6]]) { px(ax, ay - 8, 2, 10, '#6a4a2a'); px(ax - 1, ay - 9, 4, 2, '#b8322e'); } if (cam.s >= 2) rotulo('🏗 Aquí puede ir la Gran Caldera (E)', x, y - 20 * k, 11, '#ffd8a0'); return; }
   const hu = DC.humor(cal, Date.now()), d = DC.dragonDe(estado.caldera, cal.dragon);
   px(-20, -4, 40, 12, '#3a4a5e'); // basamento
