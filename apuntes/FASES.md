@@ -248,3 +248,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.140 ✓ La protagonista de la historia acompaña al Rey por el mapa y comenta lo que pasa (opcional)
 - v0.99.141 ✓ Villanos con nombre en la batalla clave de cada historia
 - v0.99.142 ✓ Capítulos pasivos (aguantar/hordas) convertidos en asaltos de su enemigo; villano de la Legión (Tribuno Varro)
+- v0.99.143 ✓ Boda jugable al final de cada historia con votos propios; protagonistas con su aspecto real en los interiores

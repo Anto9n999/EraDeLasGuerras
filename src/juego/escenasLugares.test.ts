@@ -32,7 +32,7 @@ describe('v0.99.135: tienda de campaña, almacén y templo', () => {
   it('las escenas sólo usan actores que existen y acaban cumpliendo', () => {
     const es = [EL.tiendaDe('marfil', 0, { nombre: 'Fuerte', reino: 'X', oleadas: 2, tropas: ['Lancero'], solo: false }, 0),
       EL.almacenDe('marfil', 0, 'X', '100 oro', null, true), EL.almacenDe('marfil', 0, 'X', '100 oro', '50 oro', false),
-      EL.temploDe('marfil', 0, 'X', 10, 40, 5), EL.temploLibre('marfil', 'Templo', 'X', true, [])];
+      EL.temploDe('marfil', 0, 'X', 10, 40, 5), EL.temploLibre('marfil', 'Templo', 'X', true, []), ...H.IDS.map((id) => EL.bodaDe(id, 'Ciudad', 'Dama'))];
     for (const e of es) {
       const n = EC.nombres(e);
       for (const p of e.guion) if ('q' in p) expect(n.has(p.q), `${e.sala}: ${p.q}`).toBe(true);
@@ -60,5 +60,14 @@ describe('v0.99.135: tienda de campaña, almacén y templo', () => {
     const s2 = H.normalizarHistorias(JSON.parse(JSON.stringify(s))); expect(H.puedeOfrenda(s2)).toBe(false);
     s2.prog[id]!.cap++; s2.prog[id]!.ofrenda = 0;
     const { s: b } = en('batalla'); expect(H.puedeOfrenda(b)).toBe(false);
+  });
+  it('v0.99.143: cada protagonista tiene sus votos de boda y la boda va por puntos alcanzables', () => {
+    const { PT, idx, vis } = alcanzables('templo');
+    for (const id of H.IDS) {
+      expect(EL.VOTOS[id].length, id).toBeGreaterThan(20);
+      const e = EL.bodaDe(id, 'C', 'D');
+      for (const p of e.guion) if (p.t === 'ir' || p.t === 'mueve') expect(vis.has(idx(PT[p.a])), `${id} ${p.a}`).toBe(true);
+      expect(e.guion.some((p) => p.t === 'dice' && p.x === EL.VOTOS[id])).toBe(true);
+    }
   });
 });

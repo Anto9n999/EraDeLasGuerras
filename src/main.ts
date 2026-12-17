@@ -6753,6 +6753,22 @@ function moverCompanera(dt: number) {
   if (!noche) compVisto.noche = false;
   if (!r.moviendo || Math.random() < 0.002) AC.decir(comp, id, 'charla', ahora);
 }
+/** v0.99.143: la boda, en el templo de tu ciudad, al terminar una historia con final de boda. */
+function abrirBoda(id: HIS.IdHist) {
+  const h = HIS.HISTORIAS[id], ci = estado.ciudad; if (!ci || enCueva) { abrirHarem(); return; }
+  enCueva = true; minando = null; teclas.clear(); A.musicaEscena('corte.mp3'); A.sonar('campana', 0.6);
+  iniciarCastillo({
+    escena: EL.bodaDe(id, ci.nombre, h.dama.nombre), faccion: 'jugador', reino: ci.nombre, dama: h.dama,
+    opciones: { a: { texto: '', efecto: '' }, b: { texto: '', efecto: '' } },
+    rey: spriteReyActual, guardia: () => null, sonar: (n, v) => A.sonar(n as never, v), elegir: () => null,
+    cumplir: () => { A.sonar('aplauso', 0.7); },
+    salir: (res) => {
+      enCueva = false; teclas.clear(); A.musicaEscena(null);
+      if (res.cumplio) { JG.confeti(ci.x, ci.y - 2, 80); JG.flotar(ci.x, ci.y - 3, `💍 ¡Viva ${h.dama.nombre}!`, '#ffe08a', true); avisar(`💍 ${ci.nombre} celebra la boda del Rey con ${h.dama.nombre}. Mírala en Tu harem.`, 'bien'); }
+      guardar(); abrirHarem();
+    },
+  });
+}
 /** v0.99.141: el villano de la historia entra en el campo (y cae): avisos, sonido y comentario de la protagonista. */
 let villanoVisto: { nombre: string; u: Unidad; id: HIS.IdHist } | null = null;
 function vigilarVillano() {
@@ -8697,7 +8713,7 @@ function revisarCartaHistoria() {
     const c = ctxHistoria(), sig = HIS.IDS.find((i) => i !== id && !k.prog[i]?.fin && k.ofrecidas.includes(i) && !HIS.motivoNoEmpezar(k, i, c));
     const quedan = HIS.IDS.filter((i) => !k.ofrecidas.includes(i)).length;
     const mas = sig ? ` Te espera «${HIS.HISTORIAS[sig].titulo}» (${nombreImpH(HIS.HISTORIAS[sig].imperio)}).` : quedan ? ` Quedan ${quedan} historias por descubrir: viaja con el Rey a otros reinos.` : ' Has descubierto todas las historias.';
-    const boton = f.esposa ? { texto: '💍 Ver Tu harem', f: () => abrirHarem() }
+    const boton = f.esposa ? { texto: '💍 Ir a la boda', f: () => abrirBoda(id) }
       : sig && !k.activa ? { texto: `📖 Empezar «${HIS.HISTORIAS[sig].titulo}»`, f: () => { const e = HIS.empezar(k, sig, ctxHistoria()); if (e) return avisar(e, 'mal'); avisar(`📖 Empieza «${HIS.HISTORIAS[sig].titulo}».`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); } } : undefined;
     mostrarCartaHistoria(id, `${h.titulo} · ${fin === 'tragico' ? 'Final trágico' : 'Final'}`, f.titulo, f.texto, (f.esposa ? '💍 Se casa con el Rey. ' : '') + (tb ? 'Bono: ' + tb + '.' : '') + mas, fin === 'tragico', boton);
     return;

@@ -102,3 +102,46 @@ export const LORE_TEMPLO = [
   'Aquí se reza al Sol de Bronce, que según los viejos se apagará el día que no quede ni un rey honrado.',
   'Los sacerdotes guardan un libro con todas las guerras. Las últimas páginas están en blanco.',
 ];
+
+// ---------------- v0.99.143: la boda (al terminar una historia con final de boda) ----------------
+/** Votos de cada protagonista ante el altar. */
+export const VOTOS: Record<IdHist, string> = {
+  marfil: 'Juré a Marfil mi lanza. A ti te juro algo que pesa más: mi espalda. Nunca la daré a nadie más que a ti.',
+  escudo: 'No sé decir cosas bonitas. Sé esto: mientras yo viva, nadie te pondrá una mano encima. Ese es mi voto.',
+  jade: 'En Jade decimos que dos raíces que se cruzan sostienen la montaña. Seamos raíz, tú y yo.',
+  sal: 'Fui guardiana de un faro. Desde hoy, mi luz es para ti: para que siempre encuentres el camino a casa.',
+  vapor: 'He calculado todas las variables. Todas dan el mismo resultado: tú. Y no hay margen de error.',
+  ambar: 'Todo tiene un precio, decía mi padre. Esto no. Esto te lo doy gratis, para siempre.',
+  ceniza: 'Nací entre cenizas. Contigo aprendí que también se puede sembrar en ellas. Seré tu fuego, nunca tu incendio.',
+  laton: 'Tic… tac. Ya no late de miedo. Late por ti. Cada vuelta del muelle, hasta que se pare.',
+  brea: 'En la Familia los pactos se firman con sangre. Yo firmo este con algo más raro en mi casa: la verdad.',
+  eter: 'He leído mil grimorios y ninguno hablaba de esto. Tú eres el único hechizo que no quiero romper.',
+  tormenta: 'Ningún mar me ató. Ningún almirante. Hoy elijo un puerto, y ese puerto eres tú.',
+  legion: 'Serví a la Legión sin elegir. A ti te sirvo porque quiero. Y eso, rey mío, es mucho más fuerte.',
+  draconis: 'Los dragones se emparejan una vez en la vida. Mi padre lo olvidó. Yo no lo olvidaré nunca.',
+  corona: 'Odio saber la hora. Pero esta la recordaré siempre: el minuto exacto en que dejó de importarme el reloj.',
+};
+/** Ceremonia de boda en el templo de tu ciudad: un paseo hasta el altar, los votos, campanas. */
+export function bodaDe(id: IdHist, ciudad: string, dama: string): Escena {
+  return { id, cap: -2, lugar: 'templo', sala: 'La boda del Rey', enCasa: true, damaEn: 'izq',
+    actores: [{ ...SACERDOTE, nombre: 'Tu sacerdote' },
+      { id: 'inv1', nombre: 'Invitada', retrato: '👒', aspecto: 'noble', en: 'izq2' }, { id: 'inv2', nombre: 'Invitado', retrato: '🎩', aspecto: 'noble', en: 'der2' },
+      { id: 'inv3', nombre: 'Tu capitán', retrato: '🎖️', aspecto: 'guardia', en: 'g1' }, { id: 'inv4', nombre: 'Vecina', retrato: '🧺', aspecto: 'criado', en: 'g2' }],
+    guion: [{ t: 'dice', q: 'narr', x: `El templo de ${ciudad} está lleno: flores en cada banco y medio reino asomado a la puerta. Hoy se casa el Rey.` },
+      { t: 'ir', a: 'arco', x: 'Entra en el templo.' },
+      { t: 'dice', q: 'inv4', x: '¡Viva el Rey! ¡Y viva la novia!' },
+      { t: 'ir', a: 'alfombra', x: 'Camina por el pasillo hasta el altar.' },
+      { t: 'mueve', q: 'dama', a: 'der' },
+      { t: 'dice', q: 'sacerdote', x: `Estamos aquí para unir al Rey y a ${dama}. Que hable primero ella.` },
+      { t: 'habla', q: 'dama', x: `Escucha a ${dama}.` },
+      { t: 'dice', q: 'dama', x: VOTOS[id] },
+      { t: 'dice', q: 'rey', x: 'Sí, quiero. Hoy y todos los días de mi reinado.' },
+      { t: 'dice', q: 'sacerdote', x: 'Entonces, por el poder de los dioses de esta casa… ¡viva el Rey y su esposa!' },
+      { t: 'efecto', e: 'campanas' }, { t: 'efecto', e: 'luz' },
+      { t: 'gesto', q: 'inv1', g: 'salta' }, { t: 'gesto', q: 'inv4', g: 'salta' },
+      { t: 'cumple' }],
+    tras: vacio,
+    pistas: [{ en: 'capilla', nombre: 'Ramo de la novia', x: 'Flores de su tierra, traídas en secreto por su gente. Huelen a casa.' },
+      { en: 'biblio', nombre: 'Libro de bodas', x: 'Los nombres de todos los reyes casados en este templo. Ahora, también el tuyo.' },
+      { en: 'armeria', nombre: 'Regalo de los vecinos', x: 'Una manta tejida por las mujeres del barrio, con tu escudo bordado. Algo torcido. Perfecto.' }] };
+}

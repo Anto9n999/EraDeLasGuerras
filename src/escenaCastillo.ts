@@ -6,6 +6,7 @@ import * as EC from './juego/escenasCastillo';
 import * as CN from './juego/ciudadesNpc';
 import { spritePieza } from './render/ciudadesNpc';
 import * as RT from './render/retratos';
+import { spriteDama } from './render/acompanante';
 
 export interface OpcionCastillo { texto: string; efecto: string }
 export interface ContextoCastillo {
@@ -361,6 +362,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
       lista.push({ y: a.y, f: () => {
         const asp = a.def?.aspecto ?? 'criado';
         let sp: HTMLCanvasElement | null = asp === 'guardia' && guardiaS ? guardiaS : null;
+        if (a.id === 'dama') { const sd = spriteDama(e.id); if (sd) sp = sd[a.ruta.length ? a.dir : 0][a.ruta.length ? Math.floor(a.paso * 6) % 2 : 0]; } // v0.99.143: la protagonista con su aspecto
         if (!sp) { const k = a.id + asp; sp = sprAct.get(k) ?? persona(asp, est, a.def?.color); sprAct.set(k, sp); }
         const w = sp.width * Z, h = sp.height * Z, salto = a.saltoT > 0 && !a.id.startsWith('cort') ? Math.abs(Math.sin(a.saltoT * 12)) * 5 * Z : 0, bob = a.ruta.length ? Math.abs(Math.sin(a.paso * 10)) * Z : 0;
         const X = sx(a.x) - w / 2, Y = sy(a.y) - h + 2 * Z - salto - bob;
