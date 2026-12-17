@@ -263,7 +263,7 @@ export function progreso(o: Obj, p: Prog, imp: string, c: Ctx): { texto: string;
     case 'pob': return { texto: `Llega a ${o.n} vecinos (${Math.floor(c.pob)})`, frac: f(c.pob, o.n) };
     case 'soldados': return { texto: `Ten ${o.n} soldados (${c.soldados})`, frac: f(c.soldados, o.n) };
     case 'edificio': { const alt = o.alt && c.sinCosta ? ` (tu ciudad no da al mar: vale un ${o.alt.nombre})` : ''; return { texto: `Construye en tu ciudad: ${o.nombre}${alt} (${edsObj(o, c)}/${o.n})`, frac: f(edsObj(o, c), o.n) }; }
-    case 'rel': return { texto: `Relación ${o.n} con el reino (${Math.round(c.rel(imp))})`, frac: f(c.rel(imp), o.n) };
+    case 'rel': return { texto: `Relación ${o.n} con el reino (${Math.round(c.rel(imp))}): sube con regalos, tratados, visitas del Rey y una ofrenda en su templo`, frac: f(c.rel(imp), o.n) };
     case 'pacto': { const con = o.conNombre ? `con ${o.conNombre}` : 'con el reino'; return { texto: o.alianza ? `Firma una alianza ${con}` : `Firma un tratado ${con} (paz, comercio o alianza)`, frac: cumplido(o, p, imp, c) ? 1 : 0 }; }
     case 'hordas': { const n = c.hordas - p.base.hordas; return { texto: `Rechaza ${o.n} hordas (${n}/${o.n})`, frac: f(n, o.n) }; }
     case 'abatidos': { const n = c.abatidos - p.base.abatidos; return { texto: `Abate ${o.n} enemigos (${n}/${o.n})`, frac: f(n, o.n) }; }

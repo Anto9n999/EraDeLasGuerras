@@ -244,3 +244,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.136 ✓ Tu harem: sala con todas las esposas en fila, corona de plata para la Reina, luto de 30 min al morir el Rey y el heredero reina con la siguiente
 - v0.99.137 ✓ Panteón: cada combinación de dogmas da dioses (23 patrones, 12 mayores, Áxion sin dogmas), rituales, favor, retratos y panel Tu panteón
 - v0.99.138 ✓ Audiencias en tu salón del trono (cada gran decisión en persona), flecha dorada en todos los capítulos, nombres de recursos
+- v0.99.139 ✓ Carta final de historia con siguiente paso (harem / siguiente historia) y pista para subir relación
