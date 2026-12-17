@@ -138,6 +138,7 @@ import * as PI from './juego/pistas';
 import { iniciarCueva } from './escenaCueva';
 import { iniciarCastillo } from './escenaCastillo';
 import * as EC from './juego/escenasCastillo';
+import * as RTR from './render/retratos';
 import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
 import * as JG from './render/jugo';
@@ -8233,6 +8234,17 @@ function aplicarPasoHistoria(r: HIS.Paso, coste?: HIS.Rec) {
   if (r.nueva) A.sonar('objetivo', 0.6);
   if (r.avisos.length || coste) { firmaImperios = ''; guardar(); if (!$('dlg-imperios').hidden) pintarImperios(); }
 }
+/** v0.99.126: retrato pixel art de la protagonista de una historia (como <img>). */
+const retratosHTML = new Map<string, string>();
+function retratoDama(id: HIS.IdHist, px = 40) {
+  let u = retratosHTML.get(id); if (!u) { const f = RTR.DAMAS[id]; u = f ? RTR.retrato(f, 'dama:' + id).toDataURL() : ''; retratosHTML.set(id, u); }
+  return u ? `<img src="${u}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px;margin-right:4px">` : HIS.HISTORIAS[id].dama.retrato;
+}
+function retratoCorte(origen: string, nombre: string) {
+  const k = 'corte:' + origen + ':' + nombre; let u = retratosHTML.get(k);
+  if (!u) { u = RTR.retrato(RTR.fichaCorte(origen, nombre), k).toDataURL(); retratosHTML.set(k, u); }
+  return `<img src="${u}" alt="" width="40" height="40" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px;margin-right:4px">`;
+}
 function panelHistorias() {
   const k = estado.emerg.his, c = ctxHistoria();
   const act = k.activa ? HIS.HISTORIAS[k.activa] : null, cap = k.activa ? HIS.capituloDe(k, k.activa) : null;
@@ -8253,7 +8265,7 @@ function panelHistorias() {
       ? `<div class="nota">⚔ Ocurre en su reino (sigue la flecha dorada o la marca del minimapa). Lleva tu ejército: con el Rey a pie, en tren o a bordo del barco. Lo que dejes allí no defiende tu ciudad.</div>` : '';
     const aviso = act.hostil ? `<div class="nota" style="color:#ff8a70">☠ Reino hostil: golpes ${p.golpes}/${HIS.GOLPES_MAX} (un saqueo de tu ciudad o la muerte del Rey cuentan como golpe).</div>`
       : c.rel(act.imperio) < -20 ? '<div class="nota" style="color:#ff8a70">⚠ Tu relación con este reino es muy mala: si se vuelve hostil, la historia acabará en tragedia.</div>' : '';
-    cuerpo = `<div class="carta"><div class="quien">${act.dama.retrato} <b>${esc(act.titulo)}</b> · ${HIS.NOMBRE_DINAMICA[act.dinamica]} · capítulo ${p.cap + 1}/${act.caps.length}: <b>${esc(cap.titulo)}</b></div><p class="nota" style="font-style:italic">${esc(cap.texto)}</p>${accion}${lejos}${aviso}</div>`;
+    cuerpo = `<div class="carta"><div class="quien">${retratoDama(act.id, 64)} <b>${esc(act.titulo)}</b> · ${HIS.NOMBRE_DINAMICA[act.dinamica]} · capítulo ${p.cap + 1}/${act.caps.length}: <b>${esc(cap.titulo)}</b></div><p class="nota" style="font-style:italic">${esc(cap.texto)}</p>${accion}${lejos}${aviso}</div>`;
   }
   const lista = HIS.IDS.map((id) => {
     const h = HIS.HISTORIAS[id], p = k.prog[id], imp = { nombre: nombreImpH(h.imperio) };
@@ -8262,15 +8274,15 @@ function panelHistorias() {
     if (k.activa === id) return '';
     if (!k.ofrecidas.includes(id)) return `<div class="dato">❔ <i>Algo pasa en ${esc(imp.nombre)}: ve con el Rey a su reino para descubrirlo.</i></div>`;
     const no = HIS.motivoNoEmpezar(k, id, c);
-    return `<div class="dato">${h.dama.retrato} <b>${esc(h.titulo)}</b> (${esc(imp.nombre)}, ${HIS.NOMBRE_TAM[h.tam]}) · ${HIS.NOMBRE_DINAMICA[h.dinamica]}${p ? ` · en pausa, capítulo ${p.cap + 1}` : ''} <small>${esc(h.resumen)}</small> <button class="mini" data-his="empezar:${id}" ${no ? `disabled title="${esc(no)}"` : ''}>${p ? '▶ Retomar' : '▶ Empezar'}</button></div>`;
+    return `<div class="dato">${retratoDama(id)} <b>${esc(h.titulo)}</b> (${esc(imp.nombre)}, ${HIS.NOMBRE_TAM[h.tam]}) · ${HIS.NOMBRE_DINAMICA[h.dinamica]}${p ? ` · en pausa, capítulo ${p.cap + 1}` : ''} <small>${esc(h.resumen)}</small> <button class="mini" data-his="empezar:${id}" ${no ? `disabled title="${esc(no)}"` : ''}>${p ? '▶ Retomar' : '▶ Empezar'}</button></div>`;
   }).join('');
   const co = estado.emerg.cor, esposasCorte = co.esposas.map((e) => {
     const d = CRT.DEF[e.origen], reina = co.reina === e.origen;
-    return `<div class="dato">${d.icono} <b>${esc(e.nombre)}</b>, ${d.titulo} · ${reina ? '👑 <b>Reina</b>' : 'consorte (⅓ del bono)'} · ${HIS.textoBono(d.bono)} ${reina ? '' : `<button class="mini" data-cor="reina:${e.origen}">👑 Hacerla Reina</button>`}</div>`;
+    return `<div class="dato">${retratoCorte(e.origen, e.nombre)} <b>${esc(e.nombre)}</b>, ${d.titulo} · ${reina ? '👑 <b>Reina</b>' : 'consorte (⅓ del bono)'} · ${HIS.textoBono(d.bono)} ${reina ? '' : `<button class="mini" data-cor="reina:${e.origen}">👑 Hacerla Reina</button>`}</div>`;
   }).join('');
   const esposas = (k.esposas.length || co.esposas.length ? `<div class="rama-t">Esposas del Rey</div>` : '') + esposasCorte + k.esposas.map((id) => {
     const h = HIS.HISTORIAS[id], reina = k.reina === id, b = HIS.bonoFinal(id, k.prog[id]!.final!);
-    return `<div class="dato">${h.dama.retrato} <b>${esc(h.dama.nombre)}</b>, ${esc(h.dama.titulo)} · ${reina ? '👑 <b>Reina</b>' : 'consorte (⅓ del bono)'} · ${HIS.textoBono(b)} ${reina ? '' : `<button class="mini" data-his="reina:${id}">👑 Hacerla Reina</button>`}</div>`;
+    return `<div class="dato">${retratoDama(id)} <b>${esc(h.dama.nombre)}</b>, ${esc(h.dama.titulo)} · ${reina ? '👑 <b>Reina</b>' : 'consorte (⅓ del bono)'} · ${HIS.textoBono(b)} ${reina ? '' : `<button class="mini" data-his="reina:${id}">👑 Hacerla Reina</button>`}</div>`;
   }).join('');
   return `<h3>📖 Historias de los reinos</h3><p class="nota">Cada reino guarda una historia: se descubre yendo con el Rey a sus tierras. Dos grandes decisiones y 5 finales; sólo 3 acaban en boda. La Reina da su bono entero a tu mandato (mejor cuanto mayor es su reino); las demás esposas, un tercio. Sigues una historia cada vez.</p>${cuerpo}${lista}${esposas}${panelCorte()}`;
 }

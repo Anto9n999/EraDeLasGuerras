@@ -1,0 +1,209 @@
+/** v0.99.126: retratos en pixel art grande (64×64) para los personajes de las historias que te hablan. Se generan por
+ *  capas (fondo, hombros, cuello, cabeza con sombreado, ojos, pelo y complementos) a partir de una ficha por personaje. */
+export type Peinado = 'largo' | 'corto' | 'mono' | 'trenza' | 'calvo' | 'melena' | 'capucha' | 'rizos' | 'coleta';
+export type Torso = 'vestido' | 'armadura' | 'tunica' | 'uniforme' | 'capa' | 'harapos';
+export type Extra = 'corona' | 'tiara' | 'casco' | 'cicatriz' | 'barba' | 'bigote' | 'escamas' | 'cuernos' | 'monoculo' | 'gafas'
+  | 'engranaje' | 'velo' | 'flor' | 'pendientes' | 'pluma' | 'tricornio' | 'copa' | 'ojera' | 'pintura' | 'collar' | 'rayo' | 'llave' | 'arrugas' | 'parche';
+export interface Ficha {
+  piel: string; pelo: string; ojos: string; ropa: string; ropa2: string; fondo: string;
+  peinado: Peinado; torso: Torso; extras?: Extra[]; especie?: 'humano' | 'saurio' | 'automata'; mujer?: boolean;
+}
+
+const cache = new Map<string, HTMLCanvasElement>();
+const hx = (h: string) => { const n = parseInt(h.slice(1, 7), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+export const tono = (h: string, f: number) => '#' + hx(h).map((v) => Math.max(0, Math.min(255, Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f))))).map((v) => v.toString(16).padStart(2, '0')).join('');
+
+export function retrato(f: Ficha, clave?: string): HTMLCanvasElement {
+  const k = clave ?? JSON.stringify(f); const ya = cache.get(k); if (ya) return ya;
+  const S = 64, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d')!;
+  const px = (x: number, y: number, col: string) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+  const R = (col: string, x: number, y: number, w: number, h: number) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  /** Elipse rellena; `col` puede depender de la posición (sombreado). */
+  const elipse = (cx: number, cy: number, rx: number, ry: number, col: string | ((x: number, y: number) => string | null)) => {
+    for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+      const t = 1 - ((y + 0.5 - cy) / ry) ** 2; if (t < 0) continue;
+      const w = rx * Math.sqrt(t);
+      for (let x = Math.round(cx - w); x < Math.round(cx + w); x++) { const cc = typeof col === 'string' ? col : col(x, y); if (cc) px(x, y, cc); }
+    }
+  };
+  const ex = new Set(f.extras ?? []), sau = f.especie === 'saurio', aut = f.especie === 'automata';
+  const piel = f.piel, pielS = tono(piel, -0.22), pielL = tono(piel, 0.18), pielO = tono(piel, -0.4);
+  const pelo = f.pelo, peloS = tono(pelo, -0.3), peloL = tono(pelo, 0.25);
+  const ropa = f.ropa, ropaS = tono(ropa, -0.3), ropaL = tono(ropa, 0.22);
+  // fondo: degradado vertical con viñeta
+  for (let y = 0; y < S; y++) R(tono(f.fondo, 0.12 - y / S * 0.45), 0, y, S, 1);
+  for (let r = 26; r > 8; r -= 3) elipse(32, 28, r, r, tono(f.fondo, 0.05 + (26 - r) * 0.008));
+  const cx = 32, cy = 27, rx = sau ? 12 : 11, ry = sau ? 12 : 13;
+  // pelo de detrás
+  if (f.peinado === 'largo' || f.peinado === 'trenza' || f.peinado === 'melena' || f.peinado === 'rizos') {
+    const ancho = f.peinado === 'melena' ? 17 : f.peinado === 'rizos' ? 15 : 14;
+    elipse(cx, cy + 1, ancho, 15, (x, y) => ((x + y) % 5 === 0 ? peloS : pelo));
+    if (f.peinado !== 'trenza') for (let y = cy + 8; y < 54; y++) { const w = ancho - (y - cy - 8) * 0.12; R(pelo, Math.round(cx - w), y, 5, 1); R(peloS, Math.round(cx + w - 5), y, 5, 1); }
+  }
+  if (f.peinado === 'capucha') elipse(cx, cy + 1, 16, 17, ropaS);
+  // hombros y torso
+  elipse(cx, 66, 27, 20, (x) => (x > cx + 12 ? ropaS : x < cx - 16 ? ropaL : ropa));
+  if (f.torso === 'armadura') {
+    elipse(cx - 15, 51, 9, 6, (x) => (x < cx - 18 ? '#e8e8f0' : '#a8acb8')); elipse(cx + 15, 51, 9, 6, (x) => (x > cx + 18 ? '#6a6e7a' : '#a8acb8'));
+    R('#8a8e9a', cx - 9, 52, 18, 12); R('#c8ccd8', cx - 9, 52, 18, 2); R(f.ropa2, cx - 2, 54, 4, 10);
+  } else if (f.torso === 'vestido') {
+    for (let y = 46; y < 58; y++) { const w = Math.max(0, 8 - (y - 46) * 0.7); R(piel, Math.round(cx - w), y, Math.round(w * 2), 1); }
+    for (let x = cx - 14; x < cx + 14; x++) { const y = 46 + Math.round(Math.abs(x - cx) * 0.15); px(x, y + 12 - Math.round(Math.max(0, 8 - Math.abs(x - cx)) * 1.4), f.ropa2); }
+    R(f.ropa2, cx - 20, 58, 40, 1);
+  } else if (f.torso === 'uniforme') {
+    R(f.ropa2, cx - 6, 47, 12, 17); R(ropa, cx - 1, 47, 2, 17); for (let y = 50; y < 64; y += 4) { px(cx - 4, y, '#e8c84a'); px(cx + 3, y, '#e8c84a'); }
+    R('#e8c84a', cx - 22, 49, 8, 2); R('#e8c84a', cx + 14, 49, 8, 2);
+  } else if (f.torso === 'capa') {
+    elipse(cx, 66, 29, 21, (x, y) => (Math.abs(x - cx) > 10 || y > 60 ? (x > cx ? ropaS : ropa) : null)); R(f.ropa2, cx - 4, 47, 8, 3); px(cx, 48, '#e8c84a');
+  } else if (f.torso === 'tunica') {
+    for (let y = 46; y < 64; y++) { px(cx - 7 + Math.floor((y - 46) / 3), y, f.ropa2); px(cx + 6 - Math.floor((y - 46) / 3), y, f.ropa2); }
+  } else if (f.torso === 'harapos') {
+    for (let x = cx - 24; x < cx + 24; x += 3) R(ropaS, x, 58 + (x % 2), 2, 6); R(ropaL, cx - 10, 48, 4, 3);
+  }
+  if (ex.has('collar')) for (let x = cx - 7; x <= cx + 7; x++) px(x, 46 + Math.round(((x - cx) / 7) ** 2 * -3 + 3), '#e8c84a');
+  if (ex.has('engranaje')) { elipse(cx + 4, 56, 5, 5, '#c8963a'); elipse(cx + 4, 56, 2, 2, '#ff6a4a'); for (const [a, b] of [[0, -6], [0, 5], [-6, 0], [5, 0]]) R('#a87a2a', cx + 4 + a, 56 + b, 2, 2); }
+  if (ex.has('llave')) { R('#e8c84a', cx - 1, 50, 2, 9); R('#e8c84a', cx - 3, 49, 6, 2); R('#e8c84a', cx + 1, 56, 3, 1); }
+  // cuello
+  R(aut ? '#5a5a62' : pielS, cx - 4, cy + 10, 8, 9); R(aut ? '#6a6a72' : piel, cx - 4, cy + 10, 5, 9);
+  if (aut) for (let y = cy + 11; y < cy + 19; y += 2) R('#3a3a42', cx - 4, y, 8, 1);
+  // cabeza
+  const colCara = (x: number, y: number) => {
+    const dx = (x - cx) / rx, dy = (y - cy) / ry;
+    if (dx > 0.5 || dy > 0.72) return pielS;
+    if (dx < -0.45 && dy < 0.2) return pielL;
+    return piel;
+  };
+  elipse(cx, cy, rx, ry, colCara);
+  if (sau) { elipse(cx + 2, cy + 7, 9, 6, (x) => (x > cx + 6 ? pielS : piel)); R(pielO, cx + 3, cy + 7, 2, 1); R(pielO, cx + 8, cy + 7, 1, 1); for (let x = cx - 5; x < cx + 10; x++) px(x, cy + 11, pielO); }
+  if (aut) { for (let y = cy - 10; y < cy + 12; y += 5) for (let x = cx - 9; x < cx + 9; x += 6) px(x, y, tono(piel, -0.45)); R(tono(piel, -0.4), cx - rx + 1, cy, rx * 2 - 2, 1); }
+  // orejas
+  if (!sau && f.peinado !== 'capucha') { elipse(cx - rx, cy + 1, 2, 3, pielS); elipse(cx + rx, cy + 1, 2, 3, pielS); if (ex.has('pendientes')) { R('#e8c84a', cx - rx - 1, cy + 4, 2, 2); R('#e8c84a', cx + rx - 1, cy + 4, 2, 2); } }
+  if (ex.has('escamas') || sau) for (let y = cy - 9; y < cy + 6; y += 3) for (let x = cx - 9 + (y % 2) * 2; x < cx + 9; x += 4) if (Math.abs(x - cx) > (sau ? 2 : 5)) px(x, y, tono(piel, sau ? -0.18 : -0.12));
+  if (ex.has('pintura')) { R('#c8322a', cx - 8, cy + 3, 5, 1); R('#c8322a', cx + 3, cy + 3, 5, 1); R('#c8322a', cx - 1, cy - 9, 2, 6); }
+  // ojos
+  const ojoY = cy + 1;
+  for (const s of [-1, 1]) {
+    const ox = s < 0 ? cx - 7 : cx + 3;
+    if (ex.has('parche') && s > 0) { R('#1a1414', ox - 1, ojoY - 1, 6, 4); R('#1a1414', cx - rx, ojoY - 4, rx * 2, 1); continue; }
+    if (aut) { R('#1a1a22', ox, ojoY, 4, 3); R(f.ojos, ox + 1, ojoY + 1, 2, 1); px(ox + 1, ojoY, tono(f.ojos, 0.6)); continue; }
+    R(sau ? '#e8d070' : '#f2f2ee', ox, ojoY, 4, 3);
+    if (sau) R('#1a1a1a', ox + 2, ojoY, 1, 3);
+    else { R(f.ojos, ox + 1 + (s > 0 ? 0 : 1), ojoY, 2, 3); px(ox + 1 + (s > 0 ? 0 : 1) + (s > 0 ? 1 : 0), ojoY + 1, '#101010'); px(ox + 1 + (s > 0 ? 0 : 1), ojoY, '#ffffff'); }
+    R(f.mujer ? '#2a1a1a' : pielO, ox, ojoY - 1, 4, 1); // párpado / pestañas
+    if (f.mujer) px(s < 0 ? ox - 1 : ox + 4, ojoY - 1, '#2a1a1a');
+    R(sau ? pielO : peloS, ox - (s < 0 ? 1 : 0), ojoY - 4 + (ex.has('ojera') ? 1 : 0), 5, 1); // ceja
+    if (ex.has('ojera')) R(pielS, ox, ojoY + 3, 4, 1);
+  }
+  // nariz y boca
+  if (!sau && !aut) { px(cx, cy + 4, pielS); px(cx + 1, cy + 5, pielS); px(cx - 1, cy + 6, pielO); px(cx + 1, cy + 6, pielO); }
+  if (!sau) {
+    const lab = aut ? '#3a3a42' : f.mujer ? '#b84a4a' : tono(piel, -0.35);
+    R(lab, cx - 3, cy + 9, 6, 1); if (f.mujer) R(tono(lab, 0.25), cx - 2, cy + 10, 4, 1);
+    if (f.mujer && !aut) { R(tono('#e87a7a', 0.3), cx - 9, cy + 5, 3, 2); R(tono('#e87a7a', 0.15), cx + 6, cy + 5, 3, 2); }
+  }
+  if (ex.has('arrugas')) { R(pielO, cx - 9, cy - 6, 4, 1); R(pielO, cx + 5, cy - 6, 4, 1); px(cx - 5, cy + 7, pielO); px(cx + 4, cy + 7, pielO); }
+  if (ex.has('cicatriz')) for (let k = 0; k < 9; k++) px(cx + 2 + Math.floor(k / 2), cy - 4 + k, '#a83a3a');
+  if (ex.has('barba')) elipse(cx, cy + 10, 9, 6, (x, y) => (y > cy + 7 ? ((x + y) % 3 ? pelo : peloS) : null));
+  if (ex.has('bigote') || ex.has('barba')) { R(pelo, cx - 5, cy + 7, 4, 2); R(pelo, cx + 1, cy + 7, 4, 2); }
+  // pelo de delante
+  const flequillo = (alto: number) => elipse(cx, cy - ry + alto / 2 + 1, rx + 1, alto, (x, y) => (y < cy - ry + alto + (Math.abs(x - cx) > 6 ? 3 : 0) ? ((x * 3 + y) % 7 === 0 ? peloL : (x > cx + 5 ? peloS : pelo)) : null));
+  switch (f.peinado) {
+    case 'largo': case 'melena': flequillo(8); R(pelo, cx - rx - 1, cy - 6, 3, 18); R(peloS, cx + rx - 2, cy - 6, 3, 18); break;
+    case 'trenza': flequillo(7); for (let y = cy - 2; y < 58; y += 3) { elipse(cx + rx + 1 - (y > 44 ? 2 : 0), y, 3, 2, (y / 3) % 2 ? pelo : peloS); } break;
+    case 'corto': flequillo(6); break;
+    case 'coleta': flequillo(6); elipse(cx - rx - 3, cy - 4, 3, 7, pelo); break;
+    case 'rizos': flequillo(7); for (let k = 0; k < 9; k++) elipse(cx - 13 + k * 3.3, cy - ry + 2 + (k % 2) * 2, 3, 3, k % 2 ? pelo : peloL); break;
+    case 'mono': flequillo(6); elipse(cx, cy - ry - 3, 6, 5, (x) => (x > cx + 2 ? peloS : pelo)); R(f.ropa2, cx - 6, cy - ry, 12, 1); break;
+    case 'capucha': elipse(cx, cy - 4, rx + 4, ry - 2, (x, y) => (y < cy - 6 || Math.abs(x - cx) > rx - 2 ? (x > cx ? ropaS : ropa) : null)); R(tono(piel, -0.45), cx - rx + 2, cy - 6, rx * 2 - 4, 2); break;
+    case 'calvo': R(pielL, cx - 4, cy - ry + 2, 4, 2); break;
+  }
+  if (ex.has('flor')) { elipse(cx - 9, cy - 9, 3, 3, '#ff9ac8'); px(cx - 9, cy - 9, '#ffe060'); }
+  if (ex.has('velo')) for (let y = cy - ry; y < cy + 16; y++) for (let x = cx - rx - 3; x < cx + rx + 3; x++) if ((x + y) % 2 === 0 && (Math.abs(x - cx) > rx - 3 || y < cy - ry + 4)) px(x, y, '#ffffff55');
+  if (ex.has('cuernos')) for (const s of [-1, 1]) for (let k = 0; k < 8; k++) R(k < 4 ? '#e8dcc0' : '#c8b898', cx + s * (6 + k) - 1, cy - ry - k + 2, 3, 2);
+  if (ex.has('casco')) { elipse(cx, cy - 5, rx + 2, 10, (x, y) => (y < cy - 3 ? (x < cx - 4 ? '#e8e8f0' : x > cx + 5 ? '#6a6e7a' : '#a8acb8') : null)); R('#8a8e9a', cx - 1, cy - 4, 2, 10); R(f.ropa2, cx - 1, cy - ry - 6, 2, 5); }
+  if (ex.has('corona')) { R('#e8c84a', cx - 9, cy - ry - 1, 18, 4); for (let k = 0; k < 5; k++) R('#e8c84a', cx - 9 + k * 4, cy - ry - 4, 2, 3); R('#c83a3a', cx - 1, cy - ry, 2, 2); R('#fff3a0', cx - 9, cy - ry - 1, 18, 1); }
+  if (ex.has('tiara')) { R('#e8e0f0', cx - 8, cy - ry + 3, 16, 1); R('#8ad8ff', cx - 1, cy - ry + 1, 2, 2); }
+  if (ex.has('tricornio')) { R('#1a1a22', cx - 15, cy - ry + 1, 30, 3); elipse(cx, cy - ry - 1, 10, 5, '#22222c'); R('#e8c84a', cx - 15, cy - ry + 3, 30, 1); R(f.ropa2, cx - 1, cy - ry - 4, 2, 2); }
+  if (ex.has('copa')) { R('#1a1a1e', cx - 14, cy - ry + 2, 28, 2); R('#1a1a1e', cx - 8, cy - ry - 10, 16, 12); R(f.ropa2, cx - 8, cy - ry - 1, 16, 2); }
+  if (ex.has('pluma')) for (let k = 0; k < 10; k++) R(k % 2 ? '#e8e0d0' : '#c8322a', cx + 7 + Math.floor(k / 2), cy - ry - 6 - k, 2, 2);
+  if (ex.has('gafas')) { for (const s of [-1, 1]) { elipse(cx + s * 5, cy - ry + 5, 4, 3, '#5a3a1a'); elipse(cx + s * 5, cy - ry + 5, 2, 2, '#8ad8ff'); } R('#3a2a1a', cx - rx, cy - ry + 5, rx * 2, 1); }
+  if (ex.has('monoculo')) { g.strokeStyle = '#e8c84a'; g.lineWidth = 1; g.strokeRect(cx + 2.5, ojoY - 1.5, 5, 5); R('#e8c84a', cx + 7, ojoY + 4, 1, 8); }
+  if (ex.has('rayo')) { const z = [[cx - 12, cy - 14], [cx - 9, cy - 9], [cx - 12, cy - 8], [cx - 8, cy - 2]]; for (const [a, b] of z) R('#f2e040', a, b, 3, 2); }
+  // marco
+  g.strokeStyle = tono(f.fondo, -0.5); g.lineWidth = 2; g.strokeRect(1, 1, S - 2, S - 2);
+  cache.set(k, c); return c;
+}
+
+// ---------------- fichas de los personajes ----------------
+const F = (o: Partial<Ficha> & Pick<Ficha, 'peinado' | 'torso'>): Ficha => ({ piel: '#e8b890', pelo: '#5a3a1a', ojos: '#4a7aa8', ropa: '#6a4a8a', ropa2: '#e8c84a', fondo: '#3a3a5a', ...o });
+/** Las 14 protagonistas (por id de historia). */
+export const DAMAS: Record<string, Ficha> = {
+  marfil: F({ mujer: true, pelo: '#f2e8c8', ojos: '#3a8ac8', ropa: '#e8e4d8', ropa2: '#c8a040', fondo: '#8a7a4a', peinado: 'trenza', torso: 'armadura', extras: ['tiara', 'cicatriz'] }),
+  escudo: F({ mujer: true, pelo: '#1a1a22', ojos: '#5a6a8a', ropa: '#2a2a32', ropa2: '#3a5aa8', fondo: '#2a3a5a', peinado: 'corto', torso: 'armadura', extras: ['pendientes'] }),
+  jade: F({ mujer: true, piel: '#f2d0a8', pelo: '#1a1410', ojos: '#2a5a3a', ropa: '#4a9a6a', ropa2: '#ff9ac8', fondo: '#2a5a3a', peinado: 'mono', torso: 'tunica', extras: ['flor', 'collar'] }),
+  sal: F({ mujer: true, piel: '#d8a078', pelo: '#3a2a1a', ojos: '#3a7a9a', ropa: '#3a6a8a', ropa2: '#eef4f4', fondo: '#4a7a9a', peinado: 'coleta', torso: 'uniforme', extras: ['pendientes'] }),
+  vapor: F({ mujer: true, pelo: '#a83a1a', ojos: '#5a7a3a', ropa: '#8a3a2a', ropa2: '#c8963a', fondo: '#4a3a3a', peinado: 'rizos', torso: 'uniforme', extras: ['gafas'] }),
+  ambar: F({ mujer: true, pelo: '#e8b040', ojos: '#8a5a1a', ropa: '#a8402a', ropa2: '#f2c230', fondo: '#7a4a1a', peinado: 'largo', torso: 'vestido', extras: ['collar', 'pendientes'] }),
+  ceniza: F({ mujer: true, piel: '#c88a60', pelo: '#2a1a14', ojos: '#c85a1a', ropa: '#5a4a3e', ropa2: '#ff6a2a', fondo: '#4a2a1a', peinado: 'melena', torso: 'harapos', extras: ['pintura'] }),
+  laton: F({ mujer: true, piel: '#d8c0a8', pelo: '#5a4a3a', ojos: '#3a9ac8', ropa: '#6a5a42', ropa2: '#c8963a', fondo: '#4a3a2a', peinado: 'corto', torso: 'tunica', extras: ['engranaje', 'ojera'] }),
+  brea: F({ mujer: true, pelo: '#0a0a0a', ojos: '#8a5a2a', ropa: '#2a2a22', ropa2: '#ff9a3c', fondo: '#2a2a1e', peinado: 'largo', torso: 'capa', extras: ['copa'] }),
+  eter: F({ mujer: true, piel: '#f2dcd0', pelo: '#e8e8ff', ojos: '#a87aff', ropa: '#3a2e5a', ropa2: '#bfa8ff', fondo: '#2a1e4a', peinado: 'largo', torso: 'capa', extras: ['tiara'] }),
+  tormenta: F({ mujer: true, piel: '#d8a880', pelo: '#2a3a5a', ojos: '#5aa8e8', ropa: '#1e2a4a', ropa2: '#f2e040', fondo: '#1e2a4a', peinado: 'melena', torso: 'uniforme', extras: ['tricornio', 'rayo'] }),
+  legion: F({ mujer: true, piel: '#d8a078', pelo: '#3a2a22', ojos: '#5a4a3a', ropa: '#6a2a1e', ropa2: '#b8452e', fondo: '#3a2a22', peinado: 'corto', torso: 'armadura', extras: ['cicatriz', 'pluma'] }),
+  draconis: F({ mujer: true, especie: 'saurio', piel: '#4a8a5a', pelo: '#2a1414', ojos: '#e8d070', ropa: '#8a2a1e', ropa2: '#e8c84a', fondo: '#4a1a14', peinado: 'calvo', torso: 'capa', extras: ['cuernos', 'collar'] }),
+  corona: F({ mujer: true, pelo: '#e8d080', ojos: '#6a4a8a', ropa: '#6a4a8a', ropa2: '#e8d080', fondo: '#3a2a4a', peinado: 'largo', torso: 'vestido', extras: ['corona', 'llave'] }),
+};
+/** Fichas de los personajes de las escenas de castillo (por `historia:actor`). */
+export const ACTORES: Record<string, Ficha> = {
+  'marfil:corvan': F({ pelo: '#e8dcb0', ojos: '#3a8ac8', ropa: '#5a5a5a', ropa2: '#c8a040', fondo: '#4a3a2a', peinado: 'corto', torso: 'harapos', extras: ['cicatriz', 'ojera'] }),
+  'marfil:viejo': F({ pelo: '#f2f2f2', ojos: '#3a8ac8', ropa: '#c8a040', ropa2: '#ffffff', fondo: '#8a7a4a', peinado: 'corto', torso: 'capa', extras: ['corona', 'barba', 'arrugas'] }),
+  'escudo:senescal': F({ pelo: '#8a8a8a', ojos: '#5a6a8a', ropa: '#2a4a8a', ropa2: '#a8b0c0', fondo: '#2a3a5a', peinado: 'calvo', torso: 'armadura', extras: ['bigote', 'arrugas'] }),
+  'jade:abad': F({ piel: '#e8c098', pelo: '#e8e8e8', ojos: '#2a2a2a', ropa: '#c8862a', ropa2: '#a8302a', fondo: '#2a5a3a', peinado: 'calvo', torso: 'tunica', extras: ['arrugas', 'collar'] }),
+  'jade:enfermo': F({ piel: '#c8c098', pelo: '#3a2a1a', ojos: '#3a3a3a', ropa: '#6a5a3a', ropa2: '#4a3a2a', fondo: '#3a4a2a', peinado: 'corto', torso: 'harapos', extras: ['ojera'] }),
+  'sal:maestre': F({ piel: '#d8a078', pelo: '#8a8a8a', ojos: '#3a5a6a', ropa: '#3a6a8a', ropa2: '#e8c84a', fondo: '#4a7a9a', peinado: 'calvo', torso: 'capa', extras: ['barba', 'collar'] }),
+  'sal:contable': F({ pelo: '#3a2a1a', ojos: '#3a3a3a', ropa: '#4a4a52', ropa2: '#eef4f4', fondo: '#4a7a9a', peinado: 'corto', torso: 'uniforme', extras: ['monoculo'] }),
+  'vapor:consul': F({ pelo: '#3a3a3a', ojos: '#4a4a3a', ropa: '#3a3a42', ropa2: '#c8963a', fondo: '#4a3a3a', peinado: 'corto', torso: 'uniforme', extras: ['copa', 'bigote'] }),
+  'vapor:general': F({ pelo: '#5a5a5a', ojos: '#2a2a2a', ropa: '#5a2a1a', ropa2: '#c8963a', fondo: '#3a2a2a', peinado: 'calvo', torso: 'uniforme', extras: ['bigote', 'cicatriz', 'monoculo'] }),
+  'ambar:decana': F({ mujer: true, pelo: '#e8e8e8', ojos: '#8a5a1a', ropa: '#a8402a', ropa2: '#f2c230', fondo: '#7a4a1a', peinado: 'mono', torso: 'vestido', extras: ['arrugas', 'collar'] }),
+  'ambar:socio': F({ pelo: '#2a1a1a', ojos: '#3a3a2a', ropa: '#3a2a1a', ropa2: '#f2c230', fondo: '#5a3a1a', peinado: 'corto', torso: 'uniforme', extras: ['bigote', 'monoculo'] }),
+  'ceniza:gharr': F({ piel: '#b87a50', pelo: '#2a1a14', ojos: '#c85a1a', ropa: '#3a2e26', ropa2: '#ff6a2a', fondo: '#4a1a0a', peinado: 'melena', torso: 'harapos', extras: ['barba', 'pintura', 'cicatriz'] }),
+  'ceniza:chaman': F({ mujer: true, piel: '#a87050', pelo: '#e8e8e8', ojos: '#c85a1a', ropa: '#5a4a3e', ropa2: '#ff6a2a', fondo: '#4a2a1a', peinado: 'largo', torso: 'harapos', extras: ['pluma', 'arrugas', 'pintura'] }),
+  'laton:herrero': F({ pelo: '#3a2a1a', ojos: '#3a3a3a', ropa: '#6a4a2a', ropa2: '#c8963a', fondo: '#4a3a2a', peinado: 'calvo', torso: 'tunica', extras: ['gafas', 'barba'] }),
+  'laton:capataz': F({ pelo: '#1a1a1a', ojos: '#2a2a2a', ropa: '#3a3a3a', ropa2: '#c8963a', fondo: '#2a2a2a', peinado: 'corto', torso: 'uniforme', extras: ['bigote', 'cicatriz'] }),
+  'brea:baron': F({ pelo: '#1a1a14', ojos: '#3a2a1a', ropa: '#1a1a14', ropa2: '#ff9a3c', fondo: '#2a2a1e', peinado: 'calvo', torso: 'capa', extras: ['copa', 'bigote', 'monoculo'] }),
+  'brea:baron2': F({ pelo: '#5a4a3a', ojos: '#3a3a2a', ropa: '#3a3a2a', ropa2: '#ff9a3c', fondo: '#2a2a1e', peinado: 'corto', torso: 'uniforme', extras: ['copa', 'barba'] }),
+  'eter:archimago': F({ pelo: '#f2f2ff', ojos: '#a87aff', ropa: '#6a4aa8', ropa2: '#bfa8ff', fondo: '#2a1e4a', peinado: 'capucha', torso: 'capa', extras: ['barba', 'arrugas'] }),
+  'eter:aprendiz': F({ pelo: '#5a3a1a', ojos: '#5a4a8a', ropa: '#3a2e5a', ropa2: '#bfa8ff', fondo: '#2a1e4a', peinado: 'capucha', torso: 'tunica' }),
+  'tormenta:vharos': F({ piel: '#c89870', pelo: '#3a3a4a', ojos: '#5aa8e8', ropa: '#1e2a4a', ropa2: '#f2e040', fondo: '#1e2a3a', peinado: 'melena', torso: 'uniforme', extras: ['tricornio', 'barba', 'parche', 'ojera'] }),
+  'tormenta:capitan': F({ piel: '#b88a60', pelo: '#2a2a2a', ojos: '#3a5a8a', ropa: '#2a3a5a', ropa2: '#f2e040', fondo: '#1e2a4a', peinado: 'coleta', torso: 'uniforme', extras: ['bigote'] }),
+  'legion:tribuno': F({ piel: '#d8a078', pelo: '#3a3a3a', ojos: '#3a3a2a', ropa: '#6a2a1e', ropa2: '#b8452e', fondo: '#3a2a22', peinado: 'corto', torso: 'armadura', extras: ['casco'] }),
+  'legion:veterano': F({ piel: '#c89068', pelo: '#8a8a8a', ojos: '#3a3a2a', ropa: '#5a524a', ropa2: '#b8452e', fondo: '#3a2a22', peinado: 'calvo', torso: 'armadura', extras: ['cicatriz', 'barba', 'arrugas'] }),
+  'draconis:ignaroth': F({ especie: 'saurio', piel: '#8a2a1e', pelo: '#2a1414', ojos: '#ffd24a', ropa: '#2a1414', ropa2: '#e8c84a', fondo: '#3a0a0a', peinado: 'calvo', torso: 'capa', extras: ['cuernos', 'corona', 'cicatriz'] }),
+  'draconis:chaman': F({ especie: 'saurio', piel: '#5a7a3a', pelo: '#2a1414', ojos: '#e8d070', ropa: '#4a3a2a', ropa2: '#b8322e', fondo: '#3a1a14', peinado: 'capucha', torso: 'capa', extras: ['collar'] }),
+  'corona:relojero': F({ especie: 'automata', piel: '#a8a0b8', pelo: '#2a1e3a', ojos: '#ffd24a', ropa: '#4a3a5a', ropa2: '#e8d080', fondo: '#2a1e3a', peinado: 'calvo', torso: 'capa', extras: ['corona', 'monoculo'] }),
+  'corona:cronista': F({ pelo: '#e8e8e8', ojos: '#4a3a5a', ropa: '#4a3a5a', ropa2: '#e8d080', fondo: '#3a2a4a', peinado: 'calvo', torso: 'tunica', extras: ['monoculo', 'arrugas', 'barba'] }),
+};
+/** Ficha genérica para un guardia o un personaje sin ficha propia (colores del reino). */
+export function fichaGenerica(aspecto: string, ropa: string, ropa2: string, fondo: string): Ficha {
+  if (aspecto === 'guardia') return F({ ropa: '#8a8e9a', ropa2, fondo, peinado: 'corto', torso: 'armadura', extras: ['casco'] });
+  return F({ ropa, ropa2, fondo, peinado: aspecto === 'dama' ? 'largo' : 'corto', torso: aspecto === 'dama' ? 'vestido' : 'tunica', mujer: aspecto === 'dama' });
+}
+/** El Rey (tú): corona y capa. */
+export const REY: Ficha = F({ pelo: '#5a3a1a', ojos: '#3a5a8a', ropa: '#8a2a2a', ropa2: '#e8c84a', fondo: '#3a2a1a', peinado: 'corto', torso: 'capa', extras: ['corona', 'barba'] });
+/** v0.99.126: retrato de una esposa de la corte: el origen da la ropa; el nombre, la piel, el pelo y los ojos. */
+export function fichaCorte(origen: string, nombre: string): Ficha {
+  let h = 7; for (const ch of nombre) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const de = <T>(l: T[], k: number) => l[(h >>> k) % l.length];
+  const piel = de(['#f2d0b0', '#e8b890', '#d8a078', '#c08060', '#a87050', '#f2dcd0'], 0), pelo = de(['#1a1410', '#3a2a1a', '#5a3a1a', '#a83a1a', '#e8b040', '#f2e8c8', '#2a1a14'], 3), ojos = de(['#3a8ac8', '#5a7a3a', '#6a4a2a', '#3a3a3a', '#8a5a1a'], 6);
+  const peinado = de<Peinado>(['largo', 'trenza', 'mono', 'rizos', 'coleta', 'melena'], 9);
+  const base = { piel, pelo, ojos, mujer: true, peinado };
+  switch (origen) {
+    case 'pueblo': return F({ ...base, ropa: '#8a6a4a', ropa2: '#d8c8a0', fondo: '#4a3a2a', torso: 'tunica', extras: ['flor'] });
+    case 'mercader': return F({ ...base, ropa: '#a8402a', ropa2: '#f2c230', fondo: '#6a3a1a', torso: 'vestido', extras: ['collar', 'pendientes'] });
+    case 'noble': return F({ ...base, ropa: '#4a3a8a', ropa2: '#e8d080', fondo: '#2a2a4a', torso: 'vestido', extras: ['tiara', 'collar'] });
+    case 'veterano': return F({ ...base, ropa: '#5a5a42', ropa2: '#c8a040', fondo: '#3a3a2a', torso: 'uniforme', peinado: 'coleta' });
+    case 'sabia': return F({ ...base, ropa: '#3a4a6a', ropa2: '#a8c8e8', fondo: '#1e2a3a', torso: 'capa', extras: ['monoculo'] });
+    default: return F({ ...base, ropa: '#2a6a6a', ropa2: '#e8e0f0', fondo: '#1a3a3a', torso: 'vestido', extras: ['velo', 'pendientes'] });
+  }
+}

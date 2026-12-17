@@ -5,6 +5,7 @@
 import * as EC from './juego/escenasCastillo';
 import * as CN from './juego/ciudadesNpc';
 import { spritePieza } from './render/ciudadesNpc';
+import * as RT from './render/retratos';
 
 export interface OpcionCastillo { texto: string; efecto: string }
 export interface ContextoCastillo {
@@ -22,6 +23,9 @@ export interface ContextoCastillo {
 }
 
 const P = 16;
+type Piso = 'marmol' | 'tatami' | 'metal' | 'ceniza' | 'obsidiana' | 'cristal' | 'piedra';
+const PISO: Record<string, Piso> = { marfil: 'marmol', escudo: 'piedra', jade: 'tatami', sal: 'marmol', vapor: 'metal', ambar: 'marmol', ceniza: 'ceniza', tormenta: 'piedra',
+  draconis: 'obsidiana', 'reino:laton': 'metal', 'reino:eter': 'cristal', 'reino:brea': 'obsidiana', 'reino:ceniza': 'ceniza', 'reino:corona': 'marmol' };
 type Dir = 0 | 1 | 2 | 3;
 interface ActorV { def: EC.Actor | null; id: string; x: number; y: number; ruta: { x: number; y: number }[]; gesto: EC.Gesto | null; fuera: boolean; saltoT: number; dir: Dir; paso: number }
 
@@ -63,15 +67,28 @@ function persona(asp: EC.Aspecto, est: CN.Estilo, color?: string) {
 function pintarPlanta(pl: EC.Planta, f: string) {
   const est = CN.estiloDe(f), { c, g, R } = lz(pl.w * P, pl.h * P);
   const piedra = aclarar(est.muro, -0.45), piedraL = aclarar(est.muro, -0.35), madera = aclarar(est.madera, 0.15), maderaL = aclarar(est.madera, 0.3);
-  const firma = spritePieza(f, 'firma', 0);
+  const firma = spritePieza(f, 'firma', 0), tipoPiso = PISO[f] ?? 'marmol';
+  /** v0.99.126: cada reino tiene su suelo. */
+  const piso = (X: number, Y: number, x: number, y: number) => {
+    const h = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+    switch (tipoPiso) {
+      case 'marmol': { const a = (x + y) % 2 ? est.muroL : aclarar(est.muro, -0.08); R(aclarar(a, -0.15), X, Y, P, P); R(aclarar(a, -0.05), X + 1, Y + 1, P - 2, P - 2); if (h % 5 === 0) R(aclarar(a, -0.25), X + 3 + (h % 7), Y + 4, 5, 1); R('#ffffff22', X + 2, Y + 2, 4, 1); break; }
+      case 'tatami': R('#a8a070', X, Y, P, P); R('#c8c090', X + 1, Y + 1, P - 2, P - 2); for (let k = 2; k < P; k += 2) R('#b8b080', X + 1, Y + k, P - 2, 1); R('#2a4a2a', X, Y, P, 1); R('#2a4a2a', X, Y, 1, P); break;
+      case 'metal': R('#4a4a52', X, Y, P, P); R('#5a5a62', X + 1, Y + 1, P - 2, P - 2); for (const [a, b] of [[2, 2], [13, 2], [2, 13], [13, 13]]) R('#8a8a92', X + a, Y + b, 1, 1); if (h % 4 === 0) { R('#3a3a42', X + 4, Y + 6, 8, 4); for (let k = 5; k < 12; k += 2) R('#2a2a30', X + k, Y + 6, 1, 4); } break;
+      case 'ceniza': R(piedra, X, Y, P, P); R(piedraL, X + 1, Y + 1, 6, 6); R(piedraL, X + 9, Y + 8, 6, 7); if (h % 3 === 0) for (let k = 0; k < 6; k++) R('#00000040', X + 4 + k, Y + 9 + (k % 2), 1, 1); if (h % 7 === 0) R('#ff6a2a55', X + 7, Y + 7, 2, 2); break;
+      case 'obsidiana': R('#1a1214', X, Y, P, P); R('#241a1c', X + 1, Y + 1, P - 2, P - 2); if (h % 3 === 0) for (let k = 0; k < 10; k++) R('#8a1a10', X + 3 + k, Y + 4 + Math.round(Math.sin(k + h) * 2), 1, 1); break;
+      case 'cristal': R('#2a2244', X, Y, P, P); R((x + y) % 2 ? '#3a2e5a' : '#342a52', X + 1, Y + 1, P - 2, P - 2); if (h % 4 === 0) R('#bfa8ff', X + 7, Y + 7, 2, 2); R('#ffffff18', X + 1, Y + 1, P - 2, 1); break;
+      default: R((x + y) % 2 ? piedra : piedraL, X, Y, P, P); R('#00000022', X, Y + 15, P, 1);
+    }
+  };
   for (let y = 0; y < pl.h; y++) for (let x = 0; x < pl.w; x++) {
     const t = pl.t[y * pl.w + x], X = x * P, Y = y * P, suelo = (y > 0 && pl.t[(y - 1) * pl.w + x] !== EC.MURO) || t !== EC.MURO;
-    const base = () => { const m = t === EC.MADERA || (t !== EC.SUELO && t !== EC.ALFOMBRA && ((x < 7 || x > 19) && y < 13 || x > 17 && y > 15)); R(m ? madera : (x + y) % 2 ? piedra : piedraL, X, Y, P, P); if (m) { R(maderaL, X, Y + 7, P, 1); R(maderaL, X + ((y % 2) * 8), Y, 1, 7); } else R('#00000022', X, Y + 15, P, 1); };
+    const base = () => { const m = t === EC.MADERA || (t !== EC.SUELO && t !== EC.ALFOMBRA && ((x < 7 || x > 19) && y < 13 || x > 17 && y > 15)); if (m) { R(madera, X, Y, P, P); R(maderaL, X, Y + 7, P, 1); R(maderaL, X + ((y % 2) * 8), Y, 1, 7); } else piso(X, Y, x, y); };
     switch (t) {
       case EC.MURO: {
         const abajoSuelo = y + 1 < pl.h && pl.t[(y + 1) * pl.w + x] !== EC.MURO;
         R(aclarar(est.muro, -0.6), X, Y, P, P);
-        if (abajoSuelo) { R(est.muro, X, Y + 4, P, 12); R(est.muroL, X, Y + 4, P, 2); for (let k = 0; k < 2; k++) R('#00000030', X + (k * 8 + (y % 2) * 4) % 16, Y + 6, 1, 10); R('#00000030', X, Y + 10, P, 1); }
+        if (abajoSuelo) { R(est.muro, X, Y + 4, P, 12); R(est.muroL, X, Y + 4, P, 2); if ((y === 0 && x % 3 === 1 && x > 7 && x < 19) || (y === 1 && (x === 3 || x === 23)) || (y === 15 && (x === 4 || x === 21))) { R(est.techo, X + 3, Y + 3, 10, 12); R(est.adorno, X + 3, Y + 3, 10, 2); R(est.adorno, X + 6, Y + 7, 4, 4); R(aclarar(est.techo, -0.3), X + 3, Y + 13, 2, 2); R(aclarar(est.techo, -0.3), X + 11, Y + 13, 2, 2); R('#e8c84a', X + 2, Y + 3, 12, 1); continue; } for (let k = 0; k < 2; k++) R('#00000030', X + (k * 8 + (y % 2) * 4) % 16, Y + 6, 1, 10); R('#00000030', X, Y + 10, P, 1); }
         void suelo; break;
       }
       case EC.SUELO: base(); break;
@@ -102,6 +119,10 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   const nuevo = (id: string, def: EC.Actor | null, p: { x: number; y: number }): ActorV => ({ def, id, x: p.x, y: p.y, ruta: [], gesto: null, fuera: false, saltoT: 0, dir: 0, paso: 0 });
   actores.set('dama', nuevo('dama', { id: 'dama', nombre: cx.dama.nombre, retrato: cx.dama.retrato, aspecto: 'dama', en: 'vestibulo' }, { x: EC.PUNTOS.vestibulo.x - 1, y: EC.PUNTOS.vestibulo.y }));
   for (const a of e.actores) { actores.set(a.id, nuevo(a.id, a, EC.PUNTOS[a.en])); }
+  /** v0.99.126: cortesanos que pasean por el castillo (dan vida; no intervienen en el guion). */
+  const PASEO: EC.Punto[] = ['izq2', 'der2', 'biblio', 'mapas', 'capilla', 'armeria', 'vestibulo', 'fuera_izq', 'fuera_der'];
+  const cortesanos: ActorV[] = (['noble', 'criado', 'consejero'] as EC.Aspecto[]).map((asp, k) => { const a = nuevo('cort' + k, { id: 'cort' + k, nombre: ['Cortesano', 'Criado', 'Escriba'][k], retrato: '🙂', aspecto: asp, en: PASEO[k * 3], color: k === 0 ? aclarar(est.techoL, -0.2) : undefined }, EC.PUNTOS[PASEO[k * 3]]); a.saltoT = -(2 + k * 3); return a; });
+  for (const c of cortesanos) actores.set(c.id, c);
   const rey = { x: EC.PUNTOS.puerta.x as number, y: EC.PUNTOS.puerta.y as number, dir: 1 as Dir, paso: 0, mov: false };
   const encontradas = new Set<number>();
   let i = 0, fase: 'guion' | 'elige' | 'tras' | 'salida' = 'guion', tras: EC.Paso[] = [], eligio: 'a' | 'b' | null = null;
@@ -157,6 +178,14 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   const dice = (t: string) => { aviso = t; avisoT = 3.5; };
   const nombreDe = (q: string) => q === 'narr' ? '' : q === 'rey' ? 'Tú' : actores.get(q)?.def?.nombre ?? q;
   const retratoDe = (q: string) => q === 'narr' ? '📜' : q === 'rey' ? '👑' : actores.get(q)?.def?.retrato ?? '❔';
+  /** v0.99.126: retrato grande en pixel art (null para el narrador). */
+  const retratoImg = (q: string): HTMLCanvasElement | null => {
+    if (q === 'narr') return null;
+    if (q === 'rey') return RT.retrato(RT.REY, 'rey');
+    if (q === 'dama') return RT.DAMAS[e.id] ? RT.retrato(RT.DAMAS[e.id], 'dama:' + e.id) : null;
+    const f = RT.ACTORES[`${e.id}:${q}`] ?? RT.fichaGenerica(actores.get(q)?.def?.aspecto ?? 'criado', est.techo, est.adorno, aclarar(est.muro, -0.4));
+    return RT.retrato(f, `${e.id}:${q}`);
+  };
 
   /** Camino por casillas (BFS) para que los actores no atraviesen muros. */
   function ruta(de: { x: number; y: number }, a: { x: number; y: number }) {
@@ -172,7 +201,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     if (r.length) r[r.length - 1] = { x: a.x, y: a.y };
     return r;
   }
-  const quietos = () => [...actores.values()].every((a) => !a.ruta.length);
+  const quietos = () => [...actores.values()].every((a) => !a.ruta.length || a.id.startsWith('cort'));
   const pasoActual = (): EC.Paso | null => fase === 'guion' ? e.guion[i] ?? null : fase === 'tras' ? tras[i] ?? null : null;
   function siguiente() { i++; texto = null; empezarPaso(); }
   function empezarPaso() {
@@ -234,9 +263,9 @@ export function iniciarCastillo(cx: ContextoCastillo) {
 
   // ---- bucle ----
   function mueveActor(a: ActorV, dt: number) {
-    if (a.saltoT > 0) a.saltoT -= dt;
+    if (a.saltoT > 0 && !a.id.startsWith('cort')) a.saltoT -= dt;
     if (!a.ruta.length) return;
-    const o = a.ruta[0], dx = o.x - a.x, dy = o.y - a.y, d = Math.hypot(dx, dy), v = 3 * dt;
+    const o = a.ruta[0], dx = o.x - a.x, dy = o.y - a.y, d = Math.hypot(dx, dy), v = (a.id.startsWith('cort') ? 1.4 : 3) * dt;
     if (Math.abs(dx) > Math.abs(dy)) a.dir = dx > 0 ? 2 : 3; else a.dir = dy > 0 ? 0 : 1;
     a.paso += dt;
     if (d <= v) { a.x = o.x; a.y = o.y; a.ruta.shift(); } else { a.x += dx / d * v; a.y += dy / d * v; }
@@ -245,6 +274,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   function tick(dt: number) {
     anim += dt; if (avisoT > 0) avisoT -= dt; temblor = Math.max(0, temblor - dt); oscuro = Math.max(0, oscuro - dt); luz = Math.max(0, luz - dt);
     for (const a of actores.values()) mueveActor(a, dt);
+    for (const c of cortesanos) if (!c.ruta.length) { c.saltoT += dt; if (c.saltoT > 0) { c.saltoT = -(3 + Math.random() * 5); c.ruta = ruta(c, EC.PUNTOS[PASEO[Math.floor(Math.random() * PASEO.length)]]); } }
     for (const pa of parts) { pa.x += pa.vx * dt; pa.y += pa.vy * dt; pa.vy += 2 * dt; pa.t -= dt; }
     for (let k = parts.length - 1; k >= 0; k--) if (parts[k].t <= 0) parts.splice(k, 1);
     for (const o of ondas) o.t += dt; while (ondas.length && ondas[0].t > 1.6) ondas.shift();
@@ -289,6 +319,16 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     for (let k = 0; k < pl.t.length; k++) if (pl.t[k] === EC.BRASERO) { const x = k % pl.w, y = Math.floor(k / pl.w), fl = Math.sin(anim * 9 + k) * 2; g.fillStyle = '#ff8a2a'; g.fillRect(sx(x) + 5 * Z, sy(y) + (1 - fl * 0.2) * Z, 6 * Z, 4 * Z); g.fillStyle = '#ffe070'; g.fillRect(sx(x) + 7 * Z, sy(y) + (2 - fl * 0.3) * Z, 2 * Z, 2 * Z); g.fillStyle = 'rgba(255,170,80,0.10)'; g.beginPath(); g.arc(sx(x + 0.5), sy(y + 0.5), 2.2 * T, 0, Math.PI * 2); g.fill(); }
     // pistas sin encontrar: un brillo
     e.pistas.forEach((p, k) => { if (encontradas.has(k)) return; const q = EC.PUNTOS[p.en], a = 0.5 + 0.5 * Math.sin(anim * 4 + k); g.fillStyle = `rgba(255,240,160,${0.35 + a * 0.5})`; g.fillRect(sx(q.x) - Z, sy(q.y) - 6 * Z - a * 2 * Z, 2 * Z, 2 * Z); g.fillRect(sx(q.x) - 3 * Z, sy(q.y) - 5 * Z - a * 2 * Z, 6 * Z, Z * 0.6); });
+    // rayos de luz de las ventanas
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (const [wx, wy] of [[9, 0], [17, 0], [25, 2]]) {
+      const a = 0.05 + 0.02 * Math.sin(anim * 0.8 + wx), x0 = sx(wx), y0 = sy(wy + 1), dir = wx > 20 ? -1 : 0.35;
+      g.fillStyle = `rgba(255,240,200,${a})`; g.beginPath(); g.moveTo(x0 + 3 * Z, y0); g.lineTo(x0 + 13 * Z, y0); g.lineTo(x0 + 13 * Z + dir * 5 * T, y0 + 6 * T); g.lineTo(x0 + 3 * Z + dir * 5 * T - 2 * T, y0 + 6 * T); g.closePath(); g.fill();
+    }
+    g.restore();
+    // motas de polvo
+    g.fillStyle = 'rgba(255,240,200,0.35)';
+    for (let k = 0; k < 26; k++) { const mx = (k * 97.3 + anim * (3 + k % 4)) % (pl.w * 1.0), my = (k * 41.7 + Math.sin(anim * 0.5 + k) * 2) % pl.h; g.fillRect(sx(mx), sy(my), Z, Z); }
     // personajes por profundidad
     const lista: { y: number; f: () => void }[] = [];
     for (const a of actores.values()) {
@@ -297,7 +337,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
         const asp = a.def?.aspecto ?? 'criado';
         let sp: HTMLCanvasElement | null = asp === 'guardia' && guardiaS ? guardiaS : null;
         if (!sp) { const k = a.id + asp; sp = sprAct.get(k) ?? persona(asp, est, a.def?.color); sprAct.set(k, sp); }
-        const w = sp.width * Z, h = sp.height * Z, salto = a.saltoT > 0 ? Math.abs(Math.sin(a.saltoT * 12)) * 5 * Z : 0, bob = a.ruta.length ? Math.abs(Math.sin(a.paso * 10)) * Z : 0;
+        const w = sp.width * Z, h = sp.height * Z, salto = a.saltoT > 0 && !a.id.startsWith('cort') ? Math.abs(Math.sin(a.saltoT * 12)) * 5 * Z : 0, bob = a.ruta.length ? Math.abs(Math.sin(a.paso * 10)) * Z : 0;
         const X = sx(a.x) - w / 2, Y = sy(a.y) - h + 2 * Z - salto - bob;
         g.save();
         if (a.gesto === 'cae') { g.translate(sx(a.x), sy(a.y)); g.rotate(Math.PI / 2); g.globalAlpha = 0.85; g.drawImage(sp, -h / 2, -w / 2 - 2 * Z, w, h); }
@@ -330,10 +370,11 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     const pc = pistaCerca(); if (pc >= 0 && !texto && fase !== 'elige') { const q = EC.PUNTOS[e.pistas[pc].en]; g.font = `bold ${Math.max(13, Math.round(H * 0.022))}px sans-serif`; g.textAlign = 'center'; const t = tactil ? `🔍 ${e.pistas[pc].nombre}` : `🔍 ${e.pistas[pc].nombre} (E)`; const w = g.measureText(t).width + 16; g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(sx(q.x) - w / 2, sy(q.y) - T * 1.9, w, 24); g.fillStyle = '#ffe8a8'; g.fillText(t, sx(q.x), sy(q.y) - T * 1.9 + 5); g.textAlign = 'left'; }
     // caja de diálogo
     if (texto) {
-      const bw = Math.min(W - 24, 820), bh = Math.max(110, H * 0.2), bx = (W - bw) / 2, by = H - bh - fr - 14;
+      const bw = Math.min(W - 24, 900), bh = Math.max(120, Math.min(156, H * 0.24)), bx = (W - bw) / 2, by = H - bh - fr - 14;
       g.fillStyle = 'rgba(16,12,8,0.93)'; g.fillRect(bx, by, bw, bh); g.strokeStyle = est.adorno; g.lineWidth = 3; g.strokeRect(bx + 1.5, by + 1.5, bw - 3, bh - 3);
-      const rp = Math.min(84, bh - 26); g.fillStyle = aclarar(est.muro, -0.3); g.fillRect(bx + 12, by + 12, rp, rp); g.strokeStyle = est.adorno; g.strokeRect(bx + 12, by + 12, rp, rp);
-      g.font = `${Math.round(rp * 0.62)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(retratoDe(texto.q), bx + 12 + rp / 2, by + 12 + rp / 2 + 2);
+      const rp = Math.min(128, bh - 24), ri = retratoImg(texto.q);
+      if (ri) { g.imageSmoothingEnabled = false; g.drawImage(ri, bx + 12, by + 12, rp, rp); g.strokeStyle = est.adorno; g.strokeRect(bx + 12, by + 12, rp, rp); }
+      else { g.fillStyle = aclarar(est.muro, -0.3); g.fillRect(bx + 12, by + 12, rp, rp); g.strokeStyle = est.adorno; g.strokeRect(bx + 12, by + 12, rp, rp); g.font = `${Math.round(rp * 0.5)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(retratoDe(texto.q), bx + 12 + rp / 2, by + 12 + rp / 2 + 2); }
       g.textAlign = 'left'; g.textBaseline = 'top';
       const tx = bx + rp + 28, tw = bw - rp - 44, fs = Math.max(14, Math.min(19, Math.round(H * 0.026)));
       const nom = nombreDe(texto.q); if (nom) { g.font = `bold ${fs}px sans-serif`; g.fillStyle = est.adorno === '#1a1a14' ? '#ffd24a' : aclarar(est.adorno, 0.35); g.fillText(nom, tx, by + 14); }

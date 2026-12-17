@@ -231,3 +231,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.123 ✓ Ejércitos propios de cada reino NPC (ejercitos.ts): 32 soldados nuevos con su dibujo; guardan sus poblados y ciudades, salen en sus batallas de historia y forman sus hordas (las draconianas siguen siendo los clanes saurios). Escalan con la era.
 - v0.99.124 ✓ Ciudades de los reinos NPC con edificios propios (ciudadesNpc.ts + render/ciudadesNpc.ts): 14 estilos (materiales, tejados, emblema), castillo, muralla con torres y puerta, plaza, taberna, mercado, casas y puerto en la costa. Decorado: no bloquean (las batallas de historia son fuera, a 14+ casillas). Sin árboles dentro.
 - v0.99.125 ✓ Interiores de castillo de los reinos NPC con escenas guionizadas (14 escenas, pistas, decisión en persona)
+- v0.99.126 ✓ Retratos pixel art grandes de los personajes de las historias y esposas; interiores de castillo mejorados
