@@ -19,7 +19,9 @@ export interface ContextoCastillo {
   sonar(n: string, v?: number): void;
   /** Aplica la decisión en el motor de historias: devuelve un motivo si no se puede (p. ej. falta oro). */
   elegir(c: 'a' | 'b', pistas: number): string | null;
-  salir(r: { eligio: 'a' | 'b' | null; pistas: number }): void;
+  salir(r: { eligio: 'a' | 'b' | null; pistas: number; cumplio: boolean }): void;
+  /** v0.99.133: escenas sin decisión (taberna): se ha cumplido el objetivo del capítulo */
+  cumplir?(pistas: number): void;
 }
 
 const P = 16;
@@ -64,7 +66,8 @@ function persona(asp: EC.Aspecto, est: CN.Estilo, color?: string) {
 }
 
 /** Plano del castillo pintado una vez a 16 px por casilla. */
-function pintarPlanta(pl: EC.Planta, f: string) {
+function pintarPlanta(pl: EC.Planta, f: string, lugar: EC.Lugar = 'castillo') {
+  const tab = lugar === 'taberna';
   const est = CN.estiloDe(f), { c, g, R } = lz(pl.w * P, pl.h * P);
   const piedra = aclarar(est.muro, -0.45), piedraL = aclarar(est.muro, -0.35), madera = aclarar(est.madera, 0.15), maderaL = aclarar(est.madera, 0.3);
   const firma = spritePieza(f, 'firma', 0), tipoPiso = PISO[f] ?? 'marmol';
@@ -83,12 +86,12 @@ function pintarPlanta(pl: EC.Planta, f: string) {
   };
   for (let y = 0; y < pl.h; y++) for (let x = 0; x < pl.w; x++) {
     const t = pl.t[y * pl.w + x], X = x * P, Y = y * P, suelo = (y > 0 && pl.t[(y - 1) * pl.w + x] !== EC.MURO) || t !== EC.MURO;
-    const base = () => { const m = t === EC.MADERA || (t !== EC.SUELO && t !== EC.ALFOMBRA && ((x < 7 || x > 19) && y < 13 || x > 17 && y > 15)); if (m) { R(madera, X, Y, P, P); R(maderaL, X, Y + 7, P, 1); R(maderaL, X + ((y % 2) * 8), Y, 1, 7); } else piso(X, Y, x, y); };
+    const base = () => { const m = tab || t === EC.MADERA || (t !== EC.SUELO && t !== EC.ALFOMBRA && ((x < 7 || x > 19) && y < 13 || x > 17 && y > 15)); if (m) { R(madera, X, Y, P, P); R(maderaL, X, Y + 7, P, 1); R(maderaL, X + ((y % 2) * 8), Y, 1, 7); } else piso(X, Y, x, y); };
     switch (t) {
       case EC.MURO: {
         const abajoSuelo = y + 1 < pl.h && pl.t[(y + 1) * pl.w + x] !== EC.MURO;
         R(aclarar(est.muro, -0.6), X, Y, P, P);
-        if (abajoSuelo) { R(est.muro, X, Y + 4, P, 12); R(est.muroL, X, Y + 4, P, 2); if ((y === 0 && x % 3 === 1 && x > 7 && x < 19) || (y === 1 && (x === 3 || x === 23)) || (y === 15 && (x === 4 || x === 21))) { R(est.techo, X + 3, Y + 3, 10, 12); R(est.adorno, X + 3, Y + 3, 10, 2); R(est.adorno, X + 6, Y + 7, 4, 4); R(aclarar(est.techo, -0.3), X + 3, Y + 13, 2, 2); R(aclarar(est.techo, -0.3), X + 11, Y + 13, 2, 2); R('#e8c84a', X + 2, Y + 3, 12, 1); continue; } for (let k = 0; k < 2; k++) R('#00000030', X + (k * 8 + (y % 2) * 4) % 16, Y + 6, 1, 10); R('#00000030', X, Y + 10, P, 1); }
+        if (abajoSuelo) { R(est.muro, X, Y + 4, P, 12); R(est.muroL, X, Y + 4, P, 2); if (!tab && ((y === 0 && x % 3 === 1 && x > 7 && x < 19) || (y === 1 && (x === 3 || x === 23)) || (y === 15 && (x === 4 || x === 21)))) { R(est.techo, X + 3, Y + 3, 10, 12); R(est.adorno, X + 3, Y + 3, 10, 2); R(est.adorno, X + 6, Y + 7, 4, 4); R(aclarar(est.techo, -0.3), X + 3, Y + 13, 2, 2); R(aclarar(est.techo, -0.3), X + 11, Y + 13, 2, 2); R('#e8c84a', X + 2, Y + 3, 12, 1); continue; } for (let k = 0; k < 2; k++) R('#00000030', X + (k * 8 + (y % 2) * 4) % 16, Y + 6, 1, 10); R('#00000030', X, Y + 10, P, 1); }
         void suelo; break;
       }
       case EC.SUELO: base(); break;
@@ -96,15 +99,22 @@ function pintarPlanta(pl: EC.Planta, f: string) {
       case EC.COLUMNA: base(); R('#00000040', X + 2, Y + 12, 13, 4); R(est.muroL, X + 3, Y - 10, 10, 24); R(est.muro, X + 9, Y - 10, 4, 24); R(est.adorno, X + 2, Y - 12, 12, 3); R(est.adorno, X + 2, Y + 12, 12, 2); break;
       case EC.TRONO: R(est.adorno, X, Y, P, P); R(aclarar(est.madera, -0.2), X + 1, Y - 12, 14, 26); R(est.techoL, X + 3, Y - 9, 10, 14); R('#e8c84a', X + 1, Y - 14, 14, 3); R('#e8c84a', X + 7, Y - 16, 2, 3); R(est.adorno, X + 2, Y + 4, 12, 5); break;
       case EC.PUERTA: R(aclarar(est.muro, -0.6), X, Y, P, P); R(est.madera, X + 1, Y, 14, P); R(aclarar(est.madera, 0.3), X + 7, Y, 2, P); R('#e8c84a', X + 10, Y + 7, 2, 2); break;
-      case EC.MESA: base(); R('#00000040', X + 1, Y + 12, 14, 3); R(madera, X, Y + 2, P, 9); R(maderaL, X, Y + 2, P, 2); R('#e8dcc0', X + 3, Y + 4, 6, 4); R('#c83a2a', X + 10, Y + 4, 2, 2); break;
-      case EC.ESTANTE: R(aclarar(est.muro, -0.6), X, Y, P, P); R(madera, X, Y - 8, P, 24); for (let k = 0; k < 3; k++) { R(maderaL, X, Y - 8 + k * 8 + 7, P, 1); for (let b = 0; b < 5; b++) R(['#8a2a2a', '#2a4a8a', '#3a6a2a', '#8a6a2a', '#5a2a6a'][(b + k + x) % 5], X + 1 + b * 3, Y - 6 + k * 8, 2, 6); } break;
+      case EC.MESA: if (tab) { base(); R('#00000050', X + 1, Y + 12, 14, 4); R(aclarar(est.madera, -0.1), X, Y + 1, P, 10); R(maderaL, X, Y + 1, P, 2); R(aclarar(est.madera, -0.45), X + 2, Y + 11, 2, 4); R(aclarar(est.madera, -0.45), X + 12, Y + 11, 2, 4);
+          const hh = ((x * 31 + y * 17) % 3); R('#c8c8b0', X + 3 + hh, Y - 2, 4, 5); R('#f2e8c0', X + 3 + hh, Y - 3, 4, 1); R('#8a6a3a', X + 7 + hh, Y - 1, 1, 3); if (hh !== 1) { R('#3a6a2a', X + 10, Y - 4, 3, 7); R('#2a4a1a', X + 11, Y - 6, 1, 2); } break; }
+        base(); R('#00000040', X + 1, Y + 12, 14, 3); R(madera, X, Y + 2, P, 9); R(maderaL, X, Y + 2, P, 2); R('#e8dcc0', X + 3, Y + 4, 6, 4); R('#c83a2a', X + 10, Y + 4, 2, 2); break;
+      case EC.ESTANTE: if (tab) { R(aclarar(est.muro, -0.6), X, Y, P, P); R(madera, X, Y - 8, P, 24); for (let k = 0; k < 3; k++) { R(maderaL, X, Y - 8 + k * 8 + 7, P, 1); for (let b = 0; b < 4; b++) { const col = ['#3a6a2a', '#8a2a2a', '#c8a24a', '#2a4a6a'][(b + k + x) % 4]; R(col, X + 1 + b * 4, Y - 6 + k * 8, 3, 6); R(col, X + 2 + b * 4, Y - 8 + k * 8, 1, 2); } } break; }
+        R(aclarar(est.muro, -0.6), X, Y, P, P); R(madera, X, Y - 8, P, 24); for (let k = 0; k < 3; k++) { R(maderaL, X, Y - 8 + k * 8 + 7, P, 1); for (let b = 0; b < 5; b++) R(['#8a2a2a', '#2a4a8a', '#3a6a2a', '#8a6a2a', '#5a2a6a'][(b + k + x) % 5], X + 1 + b * 3, Y - 6 + k * 8, 2, 6); } break;
       case EC.ARMERO: base(); R(madera, X + 1, Y - 6, 14, 3); R(madera, X + 1, Y + 9, 14, 3); for (let k = 0; k < 3; k++) { R('#c8c8d0', X + 3 + k * 5, Y - 10, 1, 22); R('#8a8a92', X + 2 + k * 5, Y - 10, 3, 3); } break;
       case EC.BRASERO: base(); R('#2a2a2a', X + 4, Y + 6, 8, 8); R('#4a4a4a', X + 3, Y + 4, 10, 3); break;
       case EC.FIRMA: base(); R('#00000040', X - 4, Y + 10, 24, 6); g.drawImage(firma, X + 8 - 14, Y + 16 - 28, 28, 28 * firma.height / firma.width); break;
       case EC.ESTANDARTE: R(aclarar(est.muro, -0.6), X, Y, P, P); R(est.muro, X, Y + 4, P, 12); R(est.adorno, X + 3, Y + 2, 10, 13); R(aclarar(est.adorno, -0.3), X + 3, Y + 13, 10, 2); R(est.techoL, X + 6, Y + 5, 4, 4); break;
       case EC.VENTANA: R(aclarar(est.muro, -0.6), X, Y, P, P); R(est.muro, X, Y + 4, P, 12); R('#8ab8e8', X + 4, Y + 5, 8, 9); R('#c8e0ff', X + 4, Y + 5, 3, 9); R(est.madera, X + 7, Y + 5, 2, 9); break;
       case EC.MADERA: base(); break;
-      case EC.BANCO: base(); R('#00000040', X + 1, Y + 11, 14, 3); R(madera, X, Y + 4, P, 6); R(maderaL, X, Y + 4, P, 2); break;
+      case EC.BARRA: base(); R('#00000050', X, Y + 12, P, 4); R(aclarar(est.madera, -0.15), X, Y - 2, P, 14); R(maderaL, X, Y - 3, P, 3); R(aclarar(est.madera, -0.4), X, Y + 4, P, 1); if (x % 3 === 0) { R('#c8a24a', X + 5, Y - 8, 4, 5); R('#ffffff', X + 5, Y - 9, 4, 1); } break;
+      case EC.BARRIL: base(); R('#00000040', X + 2, Y + 12, 12, 4); R('#6a4022', X + 2, Y - 4, 12, 17); R('#8a5a30', X + 4, Y - 4, 3, 17); R('#3a3a3a', X + 2, Y - 1, 12, 2); R('#3a3a3a', X + 2, Y + 8, 12, 2); R('#4a2a12', X + 4, Y - 5, 8, 2); break;
+      case EC.CHIMENEA: R(aclarar(est.muro, -0.6), X, Y, P, P); R(aclarar(est.muro, -0.2), X, Y - 12, P, 28); R(est.muroL, X, Y - 12, P, 2); R('#1a1010', X + (x % 2 ? 0 : 3), Y + 2, 13, 12); R('#3a2a20', X, Y + 13, P, 3); break;
+      case EC.BANCO: if (tab) { base(); for (const ox of [1, 9]) { R('#00000040', X + ox, Y + 10, 6, 3); R(madera, X + ox, Y + 4, 6, 3); R(maderaL, X + ox, Y + 4, 6, 1); R(aclarar(est.madera, -0.4), X + ox + 1, Y + 7, 1, 5); R(aclarar(est.madera, -0.4), X + ox + 4, Y + 7, 1, 5); } break; }
+        base(); R('#00000040', X + 1, Y + 11, 14, 3); R(madera, X, Y + 4, P, 6); R(maderaL, X, Y + 4, P, 2); break;
     }
   }
   return c;
@@ -112,20 +122,21 @@ function pintarPlanta(pl: EC.Planta, f: string) {
 
 // ---------------- escena ----------------
 export function iniciarCastillo(cx: ContextoCastillo) {
-  const pl = EC.planta(), est = CN.estiloDe(cx.faccion), fondo = pintarPlanta(pl, cx.faccion), e = cx.escena;
+  const e = cx.escena, lugar = e.lugar ?? 'castillo', PT = EC.puntos(lugar), NL = EC.NOMBRE_LUGAR[lugar];
+  const pl = EC.planta(lugar), est = CN.estiloDe(cx.faccion), fondo = pintarPlanta(pl, cx.faccion, lugar);
   const sprAct = new Map<string, HTMLCanvasElement>(), guardiaS = cx.guardia();
   const solido = (x: number, y: number) => { const tx = Math.floor(x), ty = Math.floor(y); return tx < 0 || ty < 0 || tx >= pl.w || ty >= pl.h || EC.SOLIDOS.has(pl.t[ty * pl.w + tx]); };
   const actores = new Map<string, ActorV>();
   const nuevo = (id: string, def: EC.Actor | null, p: { x: number; y: number }): ActorV => ({ def, id, x: p.x, y: p.y, ruta: [], gesto: null, fuera: false, saltoT: 0, dir: 0, paso: 0 });
-  actores.set('dama', nuevo('dama', { id: 'dama', nombre: cx.dama.nombre, retrato: cx.dama.retrato, aspecto: 'dama', en: 'vestibulo' }, { x: EC.PUNTOS.vestibulo.x - 1, y: EC.PUNTOS.vestibulo.y }));
-  for (const a of e.actores) { actores.set(a.id, nuevo(a.id, a, EC.PUNTOS[a.en])); }
+  if (!e.sinDama) actores.set('dama', nuevo('dama', { id: 'dama', nombre: cx.dama.nombre, retrato: cx.dama.retrato, aspecto: 'dama', en: e.damaEn ?? 'vestibulo' }, e.damaEn ? PT[e.damaEn] : { x: PT.vestibulo.x - 1, y: PT.vestibulo.y }));
+  for (const a of e.actores) { actores.set(a.id, nuevo(a.id, a, PT[a.en])); }
   /** v0.99.126: cortesanos que pasean por el castillo (dan vida; no intervienen en el guion). */
   const PASEO: EC.Punto[] = ['izq2', 'der2', 'biblio', 'mapas', 'capilla', 'armeria', 'vestibulo', 'fuera_izq', 'fuera_der'];
-  const cortesanos: ActorV[] = (['noble', 'criado', 'consejero'] as EC.Aspecto[]).map((asp, k) => { const a = nuevo('cort' + k, { id: 'cort' + k, nombre: ['Cortesano', 'Criado', 'Escriba'][k], retrato: '🙂', aspecto: asp, en: PASEO[k * 3], color: k === 0 ? aclarar(est.techoL, -0.2) : undefined }, EC.PUNTOS[PASEO[k * 3]]); a.saltoT = -(2 + k * 3); return a; });
+  const cortesanos: ActorV[] = (['noble', 'criado', 'consejero'] as EC.Aspecto[]).map((asp, k) => { const a = nuevo('cort' + k, { id: 'cort' + k, nombre: (lugar === 'taberna' ? ['Parroquiano', 'Moza', 'Juglar'] : ['Cortesano', 'Criado', 'Escriba'])[k], retrato: '🙂', aspecto: asp, en: PASEO[k * 3], color: k === 0 ? aclarar(est.techoL, -0.2) : undefined }, PT[PASEO[k * 3]]); a.saltoT = -(2 + k * 3); return a; });
   for (const c of cortesanos) actores.set(c.id, c);
-  const rey = { x: EC.PUNTOS.puerta.x as number, y: EC.PUNTOS.puerta.y as number, dir: 1 as Dir, paso: 0, mov: false };
+  const rey = { x: PT.puerta.x as number, y: PT.puerta.y as number, dir: 1 as Dir, paso: 0, mov: false };
   const encontradas = new Set<number>();
-  let i = 0, fase: 'guion' | 'elige' | 'tras' | 'salida' = 'guion', tras: EC.Paso[] = [], eligio: 'a' | 'b' | null = null;
+  let i = 0, fase: 'guion' | 'elige' | 'tras' | 'salida' = 'guion', tras: EC.Paso[] = [], eligio: 'a' | 'b' | null = null, cumplio = false;
   let texto: { q: string; x: string; t: number } | null = null, espera = 0, temblor = 0, oscuro = 0, luz = 0, aviso = '', avisoT = 0, fin = false, ult = performance.now(), anim = 0;
   const parts: { x: number; y: number; vx: number; vy: number; t: number; col: string }[] = [];
   const ondas: { t: number }[] = [];
@@ -174,7 +185,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     if (fin) return; fin = true;
     removeEventListener('keydown', kd, true); removeEventListener('keyup', ku, true); removeEventListener('resize', rs); cv.remove(); ui.remove();
     cx.sonar('puerta', 0.6);
-    cx.salir({ eligio, pistas: encontradas.size });
+    cx.salir({ eligio, pistas: encontradas.size, cumplio });
   }
   const dice = (t: string) => { aviso = t; avisoT = 3.5; };
   const nombreDe = (q: string) => q === 'narr' ? '' : q === 'rey' ? 'Tú' : actores.get(q)?.def?.nombre ?? q;
@@ -210,11 +221,11 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     if (!p) { if (fase === 'tras') { fase = 'salida'; cx.sonar('objetivo', 0.4); } return; }
     switch (p.t) {
       case 'dice': texto = null; break;
-      case 'mueve': { const a = actores.get(p.q); if (a) { a.ruta = ruta(a, EC.PUNTOS[p.a]); a.gesto = a.gesto === 'rodilla' ? null : a.gesto; } siguiente(); break; }
+      case 'mueve': { const a = actores.get(p.q); if (a) { a.ruta = ruta(a, PT[p.a]); a.gesto = a.gesto === 'rodilla' ? null : a.gesto; } siguiente(); break; }
       case 'gesto': {
         const a = actores.get(p.q);
         if (a) {
-          if (p.g === 'sale') { a.gesto = null; a.ruta = ruta(a, EC.PUNTOS.puerta); a.fuera = true; }
+          if (p.g === 'sale') { a.gesto = null; a.ruta = ruta(a, PT.puerta); a.fuera = true; }
           else if (p.g === 'levanta') a.gesto = null;
           else if (p.g === 'salta') a.saltoT = 0.8;
           else { a.gesto = p.g; if (p.g === 'cae') cx.sonar('golpe', 0.5); }
@@ -227,10 +238,11 @@ export function iniciarCastillo(cx: ContextoCastillo) {
         else if (p.e === 'oscuro') oscuro = 1.6;
         else if (p.e === 'luz') { luz = 1.4; cx.sonar('objetivo', 0.4); }
         else if (p.e === 'campanas') { ondas.push({ t: 0 }, { t: -0.35 }); cx.sonar('campana', 0.7); }
-        else { const c = EC.PUNTOS.centro, cols = p.e === 'fuego' ? ['#ff6a2a', '#ffb43a', '#ff3a1a'] : ['#ffe680', '#ffffff', '#8ad8ff']; for (let k = 0; k < 70; k++) parts.push({ x: c.x + (Math.random() - 0.5) * 8, y: c.y + (Math.random() - 0.5) * 9, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 3, t: 0.6 + Math.random(), col: cols[k % 3] }); cx.sonar(p.e === 'fuego' ? 'fuego' : 'maquina', 0.6); }
+        else { const c = PT.centro, cols = p.e === 'fuego' ? ['#ff6a2a', '#ffb43a', '#ff3a1a'] : ['#ffe680', '#ffffff', '#8ad8ff']; for (let k = 0; k < 70; k++) parts.push({ x: c.x + (Math.random() - 0.5) * 8, y: c.y + (Math.random() - 0.5) * 9, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 3, t: 0.6 + Math.random(), col: cols[k % 3] }); cx.sonar(p.e === 'fuego' ? 'fuego' : 'maquina', 0.6); }
         break;
       }
       case 'elige': fase = 'elige'; mostrarCartas(); break;
+      case 'cumple': cumplio = true; cx.cumplir?.(encontradas.size); cx.sonar('victoria', 0.5); fase = 'salida'; break;
       case 'ir': case 'habla': cx.sonar('clic', 0.3); break;
     }
   }
@@ -251,7 +263,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     eligio = c; cartas.style.display = 'none'; cx.sonar('victoria', 0.5); cx.sonar('aplauso', 0.35);
     fase = 'tras'; tras = e.tras[c]; i = 0; empezarPaso();
   }
-  const pistaCerca = () => e.pistas.findIndex((p, k) => !encontradas.has(k) && Math.hypot(EC.PUNTOS[p.en].x - rey.x, EC.PUNTOS[p.en].y - rey.y) < 1.6);
+  const pistaCerca = () => e.pistas.findIndex((p, k) => !encontradas.has(k) && Math.hypot(PT[p.en].x - rey.x, PT[p.en].y - rey.y) < 1.6);
   function accion() {
     if (fin) return;
     const p = pasoActual();
@@ -275,7 +287,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   function tick(dt: number) {
     anim += dt; if (avisoT > 0) avisoT -= dt; temblor = Math.max(0, temblor - dt); oscuro = Math.max(0, oscuro - dt); luz = Math.max(0, luz - dt);
     for (const a of actores.values()) mueveActor(a, dt);
-    for (const c of cortesanos) if (!c.ruta.length) { c.saltoT += dt; if (c.saltoT > 0) { c.saltoT = -(3 + Math.random() * 5); c.ruta = ruta(c, EC.PUNTOS[PASEO[Math.floor(Math.random() * PASEO.length)]]); } }
+    for (const c of cortesanos) if (!c.ruta.length) { c.saltoT += dt; if (c.saltoT > 0) { c.saltoT = -(3 + Math.random() * 5); c.ruta = ruta(c, PT[PASEO[Math.floor(Math.random() * PASEO.length)]]); } }
     for (const pa of parts) { pa.x += pa.vx * dt; pa.y += pa.vy * dt; pa.vy += 2 * dt; pa.t -= dt; }
     for (let k = parts.length - 1; k >= 0; k--) if (parts[k].t <= 0) parts.splice(k, 1);
     for (const o of ondas) o.t += dt; while (ondas.length && ondas[0].t > 1.6) ondas.shift();
@@ -296,14 +308,14 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     const p = pasoActual();
     if (p?.t === 'dice') { if (!texto) { if (!quietos()) return; texto = { q: p.q, x: p.x, t: 0 }; } texto.t = Math.min(p.x.length, texto.t + dt * 45); }
     else if (pistaAbierta && texto) texto.t = Math.min(texto.x.length, texto.t + dt * 45);
-    else if (p?.t === 'ir') { const o = EC.PUNTOS[p.a]; if (Math.hypot(o.x - rey.x, o.y - rey.y) < 1.3) { cx.sonar('objetivo', 0.3); siguiente(); } }
+    else if (p?.t === 'ir') { const o = PT[p.a]; if (Math.hypot(o.x - rey.x, o.y - rey.y) < 1.3) { cx.sonar('objetivo', 0.3); siguiente(); } }
     else if (p?.t === 'habla') { const a = actores.get(p.q); if (a && Math.hypot(a.x - rey.x, a.y - rey.y) < 1.6) { rey.dir = Math.abs(a.x - rey.x) > Math.abs(a.y - rey.y) ? (a.x > rey.x ? 2 : 3) : (a.y > rey.y ? 0 : 1); siguiente(); } }
-    if (fase === 'salida' && Math.hypot(EC.PUNTOS.puerta.x - rey.x, EC.PUNTOS.puerta.y - rey.y) < 1.1) salir();
+    if (fase === 'salida' && Math.hypot(PT.puerta.x - rey.x, PT.puerta.y - rey.y) < 1.1) salir();
   }
   function objetivo(): { x: string; a?: { x: number; y: number } } | null {
     const p = pasoActual();
-    if (fase === 'salida') return { x: 'Sal del castillo por la puerta.', a: EC.PUNTOS.puerta };
-    if (p?.t === 'ir') return { x: p.x, a: EC.PUNTOS[p.a] };
+    if (fase === 'salida') return { x: `Sal ${NL.de} por la puerta.`, a: PT.puerta };
+    if (p?.t === 'ir') return { x: p.x, a: PT[p.a] };
     if (p?.t === 'habla') { const a = actores.get(p.q); return { x: p.x, a: a ? { x: a.x, y: a.y - 0.6 } : undefined }; }
     if (fase === 'elige') return { x: 'Decide: elige una de las dos cartas.' };
     return null;
@@ -318,12 +330,12 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     g.drawImage(fondo, -cxm, -cym, pl.w * T, pl.h * T);
     const sx = (x: number) => x * T - cxm, sy = (y: number) => y * T - cym;
     // fuego de braseros
-    for (let k = 0; k < pl.t.length; k++) if (pl.t[k] === EC.BRASERO) { const x = k % pl.w, y = Math.floor(k / pl.w), fl = Math.sin(anim * 9 + k) * 2; g.fillStyle = '#ff8a2a'; g.fillRect(sx(x) + 5 * Z, sy(y) + (1 - fl * 0.2) * Z, 6 * Z, 4 * Z); g.fillStyle = '#ffe070'; g.fillRect(sx(x) + 7 * Z, sy(y) + (2 - fl * 0.3) * Z, 2 * Z, 2 * Z); g.fillStyle = 'rgba(255,170,80,0.10)'; g.beginPath(); g.arc(sx(x + 0.5), sy(y + 0.5), 2.2 * T, 0, Math.PI * 2); g.fill(); }
+    for (let k = 0; k < pl.t.length; k++) if (pl.t[k] === EC.BRASERO || pl.t[k] === EC.CHIMENEA) { const x = k % pl.w, y = Math.floor(k / pl.w), fl = Math.sin(anim * 9 + k) * 2; g.fillStyle = '#ff8a2a'; g.fillRect(sx(x) + 5 * Z, sy(y) + (1 - fl * 0.2) * Z, 6 * Z, 4 * Z); g.fillStyle = '#ffe070'; g.fillRect(sx(x) + 7 * Z, sy(y) + (2 - fl * 0.3) * Z, 2 * Z, 2 * Z); g.fillStyle = 'rgba(255,170,80,0.10)'; g.beginPath(); g.arc(sx(x + 0.5), sy(y + 0.5), 2.2 * T, 0, Math.PI * 2); g.fill(); }
     // pistas sin encontrar: un brillo
-    e.pistas.forEach((p, k) => { if (encontradas.has(k)) return; const q = EC.PUNTOS[p.en], a = 0.5 + 0.5 * Math.sin(anim * 4 + k); g.fillStyle = `rgba(255,240,160,${0.35 + a * 0.5})`; g.fillRect(sx(q.x) - Z, sy(q.y) - 6 * Z - a * 2 * Z, 2 * Z, 2 * Z); g.fillRect(sx(q.x) - 3 * Z, sy(q.y) - 5 * Z - a * 2 * Z, 6 * Z, Z * 0.6); });
+    e.pistas.forEach((p, k) => { if (encontradas.has(k)) return; const q = PT[p.en], a = 0.5 + 0.5 * Math.sin(anim * 4 + k); g.fillStyle = `rgba(255,240,160,${0.35 + a * 0.5})`; g.fillRect(sx(q.x) - Z, sy(q.y) - 6 * Z - a * 2 * Z, 2 * Z, 2 * Z); g.fillRect(sx(q.x) - 3 * Z, sy(q.y) - 5 * Z - a * 2 * Z, 6 * Z, Z * 0.6); });
     // rayos de luz de las ventanas
     g.save(); g.globalCompositeOperation = 'lighter';
-    for (const [wx, wy] of [[9, 0], [17, 0], [25, 2]]) {
+    for (const [wx, wy] of lugar === 'taberna' ? [[12, 0], [20, 0]] : [[9, 0], [17, 0], [25, 2]]) {
       const a = 0.05 + 0.02 * Math.sin(anim * 0.8 + wx), x0 = sx(wx), y0 = sy(wy + 1), dir = wx > 20 ? -1 : 0.35;
       g.fillStyle = `rgba(255,240,200,${a})`; g.beginPath(); g.moveTo(x0 + 3 * Z, y0); g.lineTo(x0 + 13 * Z, y0); g.lineTo(x0 + 13 * Z + dir * 5 * T, y0 + 6 * T); g.lineTo(x0 + 3 * Z + dir * 5 * T - 2 * T, y0 + 6 * T); g.closePath(); g.fill();
     }
@@ -352,7 +364,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     lista.sort((a, b) => a.y - b.y).forEach((o) => o.f());
     // efectos
     for (const pa of parts) { g.fillStyle = pa.col; g.fillRect(sx(pa.x), sy(pa.y), 2 * Z, 2 * Z); }
-    for (const o of ondas) if (o.t > 0) { g.strokeStyle = `rgba(255,230,150,${1 - o.t / 1.6})`; g.lineWidth = 3 * Z; g.beginPath(); g.arc(sx(EC.PUNTOS.trono.x), sy(EC.PUNTOS.trono.y), o.t * 9 * T, 0, Math.PI * 2); g.stroke(); }
+    for (const o of ondas) if (o.t > 0) { g.strokeStyle = `rgba(255,230,150,${1 - o.t / 1.6})`; g.lineWidth = 3 * Z; g.beginPath(); g.arc(sx(PT.trono.x), sy(PT.trono.y), o.t * 9 * T, 0, Math.PI * 2); g.stroke(); }
     // luz de ventanas y velo general
     const vg = g.createRadialGradient(sx(rey.x), sy(rey.y), T * 2, sx(rey.x), sy(rey.y), Math.max(W, H) * 0.75);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
@@ -366,10 +378,10 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     if (fr) { g.fillStyle = '#000'; g.fillRect(0, 0, W, fr); g.fillRect(0, H - fr, W, fr); }
     // cabecera: sala y objetivo
     g.font = `bold ${Math.max(13, Math.round(H * 0.022))}px sans-serif`; g.textAlign = 'left'; g.textBaseline = 'top';
-    g.fillStyle = 'rgba(0,0,0,0.55)'; const tit = `🏰 ${e.sala} · ${cx.reino}`; g.fillRect(8, fr + 8, g.measureText(tit).width + 20, H * 0.022 + 14); g.fillStyle = '#ffe8a8'; g.fillText(tit, 18, fr + 15);
+    g.fillStyle = 'rgba(0,0,0,0.55)'; const tit = `${NL.icono} ${e.sala} · ${cx.reino}`; g.fillRect(8, fr + 8, g.measureText(tit).width + 20, H * 0.022 + 14); g.fillStyle = '#ffe8a8'; g.fillText(tit, 18, fr + 15);
     if (ob) { const t = `🎯 ${ob.x}`; g.font = `${Math.max(13, Math.round(H * 0.022))}px sans-serif`; const w = g.measureText(t).width + 20; g.fillStyle = 'rgba(40,28,12,0.85)'; g.fillRect(8, fr + H * 0.022 + 28, w, H * 0.022 + 14); g.fillStyle = '#fff'; g.fillText(t, 18, fr + H * 0.022 + 35); }
     { const t = `🔍 Pistas ${encontradas.size}/${e.pistas.length}`; g.font = `${Math.max(12, Math.round(H * 0.019))}px sans-serif`; g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(8, fr + H * 0.044 + 50, g.measureText(t).width + 16, H * 0.019 + 10); g.fillStyle = '#e8dcc0'; g.fillText(t, 16, fr + H * 0.044 + 55); }
-    const pc = pistaCerca(); if (pc >= 0 && !texto && fase !== 'elige') { const q = EC.PUNTOS[e.pistas[pc].en]; g.font = `bold ${Math.max(13, Math.round(H * 0.022))}px sans-serif`; g.textAlign = 'center'; const t = tactil ? `🔍 ${e.pistas[pc].nombre}` : `🔍 ${e.pistas[pc].nombre} (E)`; const w = g.measureText(t).width + 16; g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(sx(q.x) - w / 2, sy(q.y) - T * 1.9, w, 24); g.fillStyle = '#ffe8a8'; g.fillText(t, sx(q.x), sy(q.y) - T * 1.9 + 5); g.textAlign = 'left'; }
+    const pc = pistaCerca(); if (pc >= 0 && !texto && fase !== 'elige') { const q = PT[e.pistas[pc].en]; g.font = `bold ${Math.max(13, Math.round(H * 0.022))}px sans-serif`; g.textAlign = 'center'; const t = tactil ? `🔍 ${e.pistas[pc].nombre}` : `🔍 ${e.pistas[pc].nombre} (E)`; const w = g.measureText(t).width + 16; g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(sx(q.x) - w / 2, sy(q.y) - T * 1.9, w, 24); g.fillStyle = '#ffe8a8'; g.fillText(t, sx(q.x), sy(q.y) - T * 1.9 + 5); g.textAlign = 'left'; }
     // caja de diálogo
     if (texto) {
       const bw = Math.min(W - 24, 900), bh = Math.max(120, Math.min(156, H * 0.24)), bx = (W - bw) / 2, by = H - bh - fr - 14;

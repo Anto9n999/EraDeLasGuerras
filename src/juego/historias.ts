@@ -338,6 +338,12 @@ export function tick(s: Historias, c: Ctx, dt: number): Paso {
   if (cumplido(cap.obj, p, h.imperio, c)) avanzar(s, id, c, r);
   return r;
 }
+/** v0.99.133: el Rey ha hecho la escena de la taberna: la estancia de incógnito se da por cumplida (avanza en el siguiente tick). */
+export function completarEstancia(s: Historias): boolean {
+  const id = s.activa, cap = id ? capituloDe(s, id) : null;
+  if (!id || !cap || cap.obj.t !== 'estancia') return false;
+  const p = s.prog[id]!; p.t = Math.max(p.t, cap.obj.seg); return true;
+}
 /** Batalla de la historia activa: dónde y con qué (para que main ponga el campamento). `clave` cambia en cada oleada. */
 export function batallaActiva(s: Historias): { clave: string; imperio: string; donde: Donde; guardia: string[]; mult: number; nombre: string; solo: boolean } | null {
   const id = s.activa, cap = id ? capituloDe(s, id) : null;

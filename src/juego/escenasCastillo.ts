@@ -8,8 +8,10 @@ import type { IdHist } from './historias';
 
 // ---------------- planta (igual para todos; cambian colores, guardias y el objeto propio del reino) ----------------
 export const SUELO = 0, MURO = 1, ALFOMBRA = 2, COLUMNA = 3, TRONO = 4, PUERTA = 5, MESA = 6, ESTANTE = 7, ARMERO = 8,
-  BRASERO = 9, FIRMA = 10, ESTANDARTE = 11, VENTANA = 12, MADERA = 13, BANCO = 14;
-export const SOLIDOS = new Set([MURO, COLUMNA, TRONO, MESA, ESTANTE, ARMERO, BRASERO, FIRMA, ESTANDARTE, VENTANA, BANCO]);
+  BRASERO = 9, FIRMA = 10, ESTANDARTE = 11, VENTANA = 12, MADERA = 13, BANCO = 14, BARRA = 15, BARRIL = 16, CHIMENEA = 17;
+export const SOLIDOS = new Set([MURO, COLUMNA, TRONO, MESA, ESTANTE, ARMERO, BRASERO, FIRMA, ESTANDARTE, VENTANA, BANCO, BARRA, BARRIL, CHIMENEA]);
+/** v0.99.133: interiores que usa el motor de escenas (cada uno con su plano y los MISMOS nombres de puntos). */
+export type Lugar = 'castillo' | 'taberna';
 export const ANCHO = 27, ALTO = 24;
 export const PUNTOS = {
   puerta: { x: 13.5, y: 21.5 }, vestibulo: { x: 13.5, y: 18.5 }, arco: { x: 13.5, y: 14.5 }, centro: { x: 13.5, y: 9 },
@@ -20,11 +22,38 @@ export const PUNTOS = {
   fuera_izq: { x: 3.5, y: 10.5 }, fuera_der: { x: 23.5, y: 10.5 },
 } as const;
 export type Punto = keyof typeof PUNTOS;
+/** v0.99.133: la taberna (barra con el tabernero, chimenea, mesas y un reservado al fondo a la derecha). */
+export const PUNTOS_TABERNA: Record<Punto, { x: number; y: number }> = {
+  puerta: { x: 12.5, y: 15.5 }, vestibulo: { x: 12.5, y: 13.5 }, arco: { x: 12.5, y: 11 }, centro: { x: 11.5, y: 7.5 },
+  alfombra: { x: 11.5, y: 6 }, pie_trono: { x: 6.5, y: 5.5 }, trono: { x: 5.5, y: 2.5 },
+  izq: { x: 9.5, y: 6.5 }, der: { x: 13.5, y: 5.5 }, izq2: { x: 5.5, y: 10.5 }, der2: { x: 16.5, y: 8.5 },
+  g1: { x: 3.5, y: 13.5 }, g2: { x: 9.5, y: 13.5 }, g3: { x: 2.5, y: 2.5 }, g4: { x: 8.5, y: 2.5 },
+  biblio: { x: 5.5, y: 7.5 }, mapas: { x: 18.5, y: 2.5 }, armeria: { x: 19.5, y: 13.5 }, capilla: { x: 15.5, y: 13.5 },
+  fuera_izq: { x: 1.5, y: 6.5 }, fuera_der: { x: 21.5, y: 8.5 },
+};
+export const puntos = (l: Lugar = 'castillo'): Record<Punto, { x: number; y: number }> => (l === 'taberna' ? PUNTOS_TABERNA : PUNTOS);
+/** Nombre de cada interior para los textos («Sal de la taberna»…). */
+export const NOMBRE_LUGAR: Record<Lugar, { icono: string; de: string }> = { castillo: { icono: '🏰', de: 'del castillo' }, taberna: { icono: '🍺', de: 'de la taberna' } };
+function plantaTaberna(): Planta {
+  const w = 24, h = 18, t = new Array<number>(w * h).fill(MURO);
+  const rect = (x0: number, y0: number, x1: number, y1: number, v: number) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) t[y * w + x] = v; };
+  const pon = (x: number, y: number, v: number) => { t[y * w + x] = v; };
+  rect(1, 1, 22, 15, MADERA);
+  pon(12, 16, PUERTA);
+  rect(1, 4, 9, 4, BARRA); for (const x of [2, 3, 5, 6, 8]) pon(x, 1, ESTANTE); pon(1, 1, BARRIL); pon(9, 1, BARRIL);
+  pon(16, 1, CHIMENEA); pon(17, 1, CHIMENEA); pon(12, 0, VENTANA); pon(20, 0, VENTANA); pon(14, 0, ESTANDARTE);
+  for (const [x, y] of [[3, 8], [4, 8], [8, 11], [9, 11], [14, 7], [15, 7], [3, 12], [4, 12], [20, 6]]) pon(x, y, MESA);
+  for (const [x, y] of [[3, 9], [4, 9], [8, 12], [9, 12], [14, 8], [15, 8], [21, 6]]) pon(x, y, BANCO);
+  rect(17, 10, 22, 10, MURO); rect(17, 11, 17, 15, MURO); pon(17, 13, MADERA); // el reservado
+  pon(20, 12, MESA); pon(21, 12, MESA); pon(22, 11, BARRIL); pon(1, 15, BARRIL); pon(2, 15, BARRIL);
+  return { w, h, t };
+}
 
 export interface Planta { w: number; h: number; t: number[] }
 /** Mapa de casillas del castillo: salón del trono arriba, vestíbulo abajo y cuatro salas (biblioteca, sala de mapas,
  *  armería y capilla) a los lados. */
-export function planta(): Planta {
+export function planta(l: Lugar = 'castillo'): Planta {
+  if (l === 'taberna') return plantaTaberna();
   const w = ANCHO, h = ALTO, t = new Array<number>(w * h).fill(MURO);
   const rect = (x0: number, y0: number, x1: number, y1: number, v: number) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) t[y * w + x] = v; };
   const pon = (x: number, y: number, v: number) => { t[y * w + x] = v; };
@@ -62,9 +91,15 @@ export type Paso =
   | { t: 'habla'; q: string; x: string }
   | { t: 'gesto'; q: string; g: Gesto }
   | { t: 'efecto'; e: Efecto }
-  | { t: 'elige' };
+  | { t: 'elige' }
+  /** v0.99.133: fin de una escena sin decisión (taberna): cumple el objetivo del capítulo */
+  | { t: 'cumple' };
 export interface Pista { en: Punto; nombre: string; x: string }
-export interface Escena { id: IdHist; cap: number; sala: string; actores: Actor[]; guion: Paso[]; tras: { a: Paso[]; b: Paso[] }; pistas: Pista[] }
+export interface Escena { id: IdHist; cap: number; sala: string; actores: Actor[]; guion: Paso[]; tras: { a: Paso[]; b: Paso[] }; pistas: Pista[];
+  /** v0.99.133: interior (castillo si falta) y dónde espera la protagonista al entrar (vestíbulo si falta) */
+  lugar?: Lugar; damaEn?: Punto;
+  /** v0.99.133: visita libre (sin la protagonista de ninguna historia) */
+  sinDama?: boolean }
 /** «dama» (la protagonista de la historia) y «rey» (tú) existen siempre; «narr» es el narrador. */
 export const SIEMPRE = ['dama', 'rey', 'narr'];
 /** Distancia (casillas) a su capital a la que el Rey puede entrar en el castillo. */
