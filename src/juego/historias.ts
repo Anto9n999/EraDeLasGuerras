@@ -22,7 +22,7 @@ export type Donde = 'capital' | 'aldea';
 export type Rec = Partial<Record<Recurso, number>>;
 export interface Opcion { texto: string; efecto: string; rel?: number; rec?: Rec }
 export type Obj =
-  | { t: 'pob'; n: number } | { t: 'soldados'; n: number } | { t: 'edificio'; tipo: string; nombre: string; n: number }
+  | { t: 'pob'; n: number } | { t: 'soldados'; n: number } | { t: 'edificio'; tipo: string; nombre: string; n: number; /** v0.99.131: vale en su lugar si tu ciudad no da al mar */ alt?: { tipo: string; nombre: string } }
   | { t: 'rel'; n: number } | { t: 'pacto'; alianza?: boolean; /** pacto con OTRO imperio (enemistad: buscar aliados) */ con?: string; conNombre?: string } | { t: 'hordas'; n: number } | { t: 'abatidos'; n: number }
   | { t: 'entregar'; rec: Rec } | { t: 'aguantar'; seg: number; soldados?: number } | { t: 'era'; n: number } | { t: 'visita' }
   | { t: 'decidir'; a: Opcion; b: Opcion }
@@ -195,6 +195,8 @@ export function normalizarHistorias(x?: Partial<Historias>): Historias {
 export interface Ctx {
   pob: number; soldados: number; eds: (tipo: string) => number; rel: (imp: string) => number; pacto: (imp: string) => string; hordas: number; abatidos: number; era: number; rec: Record<string, number>;
   enPersona: (imp: string) => boolean; hostil: (imp: string) => boolean;
+  /** v0.99.131: tu ciudad no toca el mar (no puede tener puerto) */
+  sinCosta?: boolean;
   /** ¿está el Rey en ese reino o en sus alrededores? (así se descubre la historia) */
   reyCerca: (imp: string) => boolean;
   /** tus soldados junto a su capital o a la aldea de la historia */
@@ -228,11 +230,12 @@ export const capituloDe = (s: Historias, id: IdHist) => { const p = s.prog[id]; 
 /** ¿Corre el reloj de este objetivo? (vigilias y guarniciones sólo con las tropas pedidas en su sitio) */
 const corre = (o: Obj, imp: string, c: Ctx) => (o.t === 'asalto' ? true : o.t === 'aguantar' ? !o.soldados || c.soldados >= o.soldados : o.t === 'guarnicion' ? c.tropasEn(imp, o.donde) >= o.soldados : o.t === 'estancia' ? c.reySoloEn(imp, o.donde) : false);
 /** ¿Cumplido el objetivo (los automáticos)? `entregar`, `decidir` y `batalla` se cumplen con botones o al vencer. */
+const edsObj = (o: Extract<Obj, { t: 'edificio' }>, c: Ctx) => c.eds(o.tipo) + (o.alt && c.sinCosta ? c.eds(o.alt.tipo) : 0);
 export function cumplido(o: Obj, p: Prog, imp: string, c: Ctx): boolean {
   switch (o.t) {
     case 'pob': return c.pob >= o.n;
     case 'soldados': return c.soldados >= o.n;
-    case 'edificio': return c.eds(o.tipo) >= o.n;
+    case 'edificio': return edsObj(o, c) >= o.n;
     case 'rel': return c.rel(imp) >= o.n;
     case 'pacto': { const q = c.pacto(o.con ?? imp); return o.alianza ? q === 'alianza' : q !== 'ninguno'; }
     case 'hordas': return c.hordas - p.base.hordas >= o.n;
@@ -259,7 +262,7 @@ export function progreso(o: Obj, p: Prog, imp: string, c: Ctx): { texto: string;
   switch (o.t) {
     case 'pob': return { texto: `Llega a ${o.n} vecinos (${Math.floor(c.pob)})`, frac: f(c.pob, o.n) };
     case 'soldados': return { texto: `Ten ${o.n} soldados (${c.soldados})`, frac: f(c.soldados, o.n) };
-    case 'edificio': return { texto: `Construye en tu ciudad: ${o.nombre} (${c.eds(o.tipo)}/${o.n})`, frac: f(c.eds(o.tipo), o.n) };
+    case 'edificio': { const alt = o.alt && c.sinCosta ? ` (tu ciudad no da al mar: vale un ${o.alt.nombre})` : ''; return { texto: `Construye en tu ciudad: ${o.nombre}${alt} (${edsObj(o, c)}/${o.n})`, frac: f(edsObj(o, c), o.n) }; }
     case 'rel': return { texto: `Relación ${o.n} con el reino (${Math.round(c.rel(imp))})`, frac: f(c.rel(imp), o.n) };
     case 'pacto': { const con = o.conNombre ? `con ${o.conNombre}` : 'con el reino'; return { texto: o.alianza ? `Firma una alianza ${con}` : `Firma un tratado ${con} (paz, comercio o alianza)`, frac: cumplido(o, p, imp, c) ? 1 : 0 }; }
     case 'hordas': { const n = c.hordas - p.base.hordas; return { texto: `Rechaza ${o.n} hordas (${n}/${o.n})`, frac: f(n, o.n) }; }

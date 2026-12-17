@@ -214,7 +214,7 @@ button.tropa small { font-size: 13px; color: var(--tenue); display: flex; gap: 6
 #his-hud .pasos { height: 5px; background: #20160c; border-radius: 3px; margin: 5px 0 2px; overflow: hidden; }
 #his-hud .pasos div { height: 100%; background: #d8a7ff; transition: width 0.4s; }
 #his-hud.plegada .det { display: none; }
-#carta-his { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(8, 5, 2, 0.72); animation: entrar 0.4s; }
+#carta-his { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; background: rgba(8, 5, 2, 0.72); animation: entrar 0.4s; }
 #carta-his .hoja { width: min(620px, 94vw); max-height: 90vh; overflow-y: auto; background: linear-gradient(#2a1d10, #1a120a); border: 2px solid var(--latón); border-radius: 10px; padding: 18px; box-shadow: 0 10px 40px #000; display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; }
 #carta-his img.retr { image-rendering: pixelated; width: 160px; height: 160px; border: 2px solid var(--latón-osc); border-radius: 8px; background: #0e0905; }
 #carta-his .sub { color: var(--latón); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }

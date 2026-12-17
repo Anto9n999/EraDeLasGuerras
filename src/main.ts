@@ -521,6 +521,10 @@ function avisarTala(x: number, y: number) { if (red.enLinea) red.enviar({ tipo: 
 const opcionesClima = () => { try { return localStorage.getItem('era.clima') !== 'no'; } catch { return true; } };
 $<HTMLInputElement>('op-clima').checked = opcionesClima();
 $('op-clima').addEventListener('change', (e) => { try { localStorage.setItem('era.clima', (e.target as HTMLInputElement).checked ? 'si' : 'no'); } catch { /* sin almacenamiento */ } });
+// v0.99.131: las cartas de capítulo del modo historia se pueden quitar
+const opcionCartas = () => { try { return localStorage.getItem('era.cartas') !== 'no'; } catch { return true; } };
+$<HTMLInputElement>('op-cartas').checked = opcionCartas();
+$('op-cartas').addEventListener('change', (e) => { try { localStorage.setItem('era.cartas', (e.target as HTMLInputElement).checked ? 'si' : 'no'); } catch { /* sin almacenamiento */ } });
 $<HTMLInputElement>('op-tercera').checked = (() => { try { return localStorage.getItem('era.tercera') === 'si'; } catch { return false; } })();
 $('op-tercera').addEventListener('change', (e) => ponerTercera((e.target as HTMLInputElement).checked)); // v0.83
 // v0.96: efectos visuales que se pueden quitar uno a uno
@@ -4541,6 +4545,16 @@ function buscarSitioLibre() {
   }
   avisar('No encuentro un sitio libre cerca: prueba a mover la cámara a otro continente.', 'mal');
 }
+/** v0.99.131: ciudad NPC (de un imperio o de un reino) cuya zona protegida (muralla, arrabales y campos) está a menos de
+ *  `margen` casillas de (x, y). Ahí no se funda ciudad ni colonia ni se construye nada. */
+function ciudadNpcEn(x: number, y: number, margen = 0): { nombre: string; dist: number; zona: number } | null {
+  for (const d of IM.IMPERIOS) for (const p of IM.poblados(d)) {
+    const z = CN.zona(p.capital ? 'capital' : 'aldea') + margen; if (Math.abs(p.x - x) > z || Math.abs(p.y - y) > z) continue;
+    const dist = Math.hypot(p.x - x, p.y - y); if (dist < z) return { nombre: p.nombre, dist, zona: z };
+  }
+  if (x > M.ANCHO_VIEJO - 80) { const m = 40 + margen; for (const q of RN.ciudadesEn(x - m, y - m, x + m, y + m)) { const z = CN.zona(q.rango) + margen, dist = Math.hypot(q.x - x, q.y - y); if (dist < z) return { nombre: q.nombre, dist, zona: z }; } }
+  return null;
+}
 const FUNDABLE = new Set<number>([T.PRADERA, T.SABANA, T.BOSQUE, T.COLINA, T.DESIERTO, T.TUNDRA, T.SELVA, T.ARENA, T.VOLCAN, T.TAIGA, T.ESTEPA, T.TIERRAS_ROJAS]);
 /** ¿Se puede fundar con la casilla (tx, ty) como centro-abajo del castillo? */
 function motivoSitio(tx: number, ty: number): string | null {
@@ -4550,6 +4564,7 @@ function motivoSitio(tx: number, ty: number): string | null {
   for (let j = -2; j <= 1; j++)
     for (let i = -1; i <= 1; i++)
       if (!FUNDABLE.has(M.tipoEn(tx + i, ty + j))) return 'Terreno no apto: busca suelo firme y llano, lejos del agua y las cumbres.';
+  { const n = ciudadNpcEn(tx + 0.5, ty - 0.5, 30); if (n) return `Demasiado cerca de ${n.nombre}: sus murallas y sus campos tienen dueño (faltan ${Math.ceil(n.zona - n.dist)} casillas).`; } // v0.99.131
   const otra = V.ciudadDemasiadoCerca(tx + 0.5, ty - 0.5, todasVecinas(), miUid());
   if (otra) {
     const falta = Math.ceil(V.DIST_MIN - Math.hypot(otra.x - (tx + 0.5), otra.y - (ty - 0.5)));
@@ -4849,6 +4864,7 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ign
   const c = estado.ciudad;
   if (!c) return 'Primero funda tu ciudad.';
   { const pr = SO.prohibido(estado.sociedad, tipo); if (pr) return pr; }
+  if (tipo === 'colonia' || tipo === 'puesto') { const n = ciudadNpcEn(x + fw / 2, y + fh / 2, tipo === 'colonia' ? 14 : 4); if (n) return `Estas tierras son de ${n.nombre}: no puedes fundar ${tipo === 'colonia' ? 'una colonia' : 'un puesto'} en su ciudad ni en sus campos.`; } // v0.99.131 (lo ya construido en tu territorio no se toca)
   const r = rectEd({ tipo, x, y, rot });
   for (let j = 0; j < fh; j++)
     for (let i = 0; i < fw; i++) {
@@ -8103,6 +8119,15 @@ function abrirImperios() { if (bloqueada('imperios')) return; firmaImperios = ''
 function cerrarImperios() { $('dlg-imperios').hidden = true; }
 const NOMBRE_ACCION: Record<IM.AccionImp, string> = { guerra: '⚔ Declarar guerra', regalo: '🎁 Regalo', paz: '🕊 Pedir paz', comercio: '🪙 Ruta comercial', alianza: '🛡 Alianza', tributo: '💰 Pagar tributo', romper: '✖ Romper tratado' };
 /** v0.99.116: lo que las historias necesitan saber de la partida. */
+/** v0.99.131: ¿hay orilla para un puerto dentro de tu territorio? (cacheado por posición y radio) */
+let costaCache = '', costaVal = true;
+function costaPropia() {
+  const c = estado.ciudad; if (!c) return true;
+  const k = `${c.x},${c.y},${c.radio}`; if (k === costaCache) return costaVal;
+  costaCache = k; costaVal = false;
+  for (let y = Math.floor(c.y - c.radio); y <= c.y + c.radio && !costaVal; y++) for (let x = Math.floor(c.x - c.radio); x <= c.x + c.radio; x++) if (Math.hypot(x - c.x, y - c.y) <= c.radio - 1 && MAR.orillaPuerto(x, y, M.tipoEn)) { costaVal = true; break; }
+  return costaVal;
+}
 function ctxHistoria(): HIS.Ctx {
   const eco = estado.eco;
   return {
@@ -8114,6 +8139,7 @@ function ctxHistoria(): HIS.Ctx {
     tropasEn: (i, d) => { const l = lugarHistoria(i, d); return estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia && Math.hypot(u.x - l.x, u.y - l.y) < HIS_RADIO).length; },
     reySoloEn: (i, d) => { const l = lugarHistoria(i, d); return estado.mil.rey.muerto <= 0 && Math.hypot(estado.rey.x - l.pueblo.x, estado.rey.y - l.pueblo.y) < HIS_RADIO + 8 && reySinEscolta(); },
     victorias: (i) => (esReinoH(i) ? estado.reinos.victorias[i.slice(6) as RN.IdReino] ?? 0 : 0), capitalReino: (i) => esReinoH(i) && estado.reinos.capitales.includes(i.slice(6) as RN.IdReino),
+    sinCosta: !costaPropia(),
     plazas: (i) => (esReinoH(i) ? 0 : IM.poblados_en_influencia(estado.influencia, i)), sometido: (i) => !esReinoH(i) && IM.sometido(estado.influencia, i), capitales: estado.reinos.capitales.length,
   };
 }
@@ -8171,9 +8197,23 @@ function castilloCercaRey() {
   return Math.hypot(estado.rey.x - c.l.x, estado.rey.y - c.l.y) <= EC.DIST_CASTILLO ? c : null;
 }
 /** Adónde apunta la flecha dorada de la historia: la batalla/guarnición o el castillo donde se decide. */
+/** v0.99.131: la taberna de la ciudad de una historia (punto de encuentro de los capítulos de incógnito). */
+const tabernasHis = new Map<string, { x: number; y: number } | null>();
+function tabernaHistoria(imp: string, donde: HIS.Donde) {
+  const k = imp + ':' + donde; if (tabernasHis.has(k)) return tabernasHis.get(k)!;
+  const p = esReinoH(imp) ? ciudadReinoH(imp.slice(6) as RN.IdReino, donde) : IM.poblados(IM.imperio(imp))[donde === 'capital' ? 0 : 1] ?? IM.poblados(IM.imperio(imp))[0];
+  const rango: CN.Rango = esReinoH(imp) ? ((p as Partial<RN.CiudadReino>).rango ?? 'capital') : (p as IM.Poblado).capital ? 'capital' : 'aldea';
+  const c = CN.ciudad(rango, CN.semillaDe(p.x, p.y), imp, (dx, dy) => { const qx = Math.floor(p.x) + dx + 0.5, qy = Math.floor(p.y) + dy + 0.5; return MAR.navegable(M.tipoEn(qx, qy)) ? 'agua' : transitable(qx, qy) ? 'tierra' : 'roca'; });
+  const t = c.piezas.find((q) => q.t === 'taberna'), r = t ? { x: Math.floor(p.x) + t.x, y: Math.floor(p.y) + t.y + 0.5 } : null;
+  tabernasHis.set(k, r); return r;
+}
 function lugarFlecha(): { x: number; y: number; nombre: string } | null {
   const lu = HIS.lugarActivo(estado.emerg.his);
-  if (lu) { const l = lugarHistoria(lu.imperio, lu.donde); return { x: l.x, y: l.y, nombre: lu.nombre }; }
+  if (lu) {
+    const l = lugarHistoria(lu.imperio, lu.donde), k = estado.emerg.his, cap = k.activa ? HIS.capituloDe(k, k.activa) : null;
+    if (cap?.obj.t === 'estancia') { const t = tabernaHistoria(lu.imperio, lu.donde); if (t) return { x: t.x, y: t.y, nombre: `🍺 ${lu.nombre} · taberna de ${l.nombre}` }; } // v0.99.131: de incógnito, a la taberna
+    return { x: l.x, y: l.y, nombre: lu.nombre };
+  }
   const c = escenaCastilloActiva(); return c ? { x: c.l.x, y: c.l.y, nombre: `🏰 Castillo de ${c.l.nombre}` } : null;
 }
 function spriteReyActual(dir: number, fr: number) {
@@ -8280,6 +8320,7 @@ function mostrarCartaHistoria(id: HIS.IdHist, sub: string, titulo: string, texto
 function revisarCartaHistoria() {
   if (enInicio || enCueva || document.getElementById('carta-his')) return;
   const k = estado.emerg.his;
+  if (!opcionCartas()) { finalPendiente = null; const a = k.activa, pa = a ? k.prog[a] : undefined; if (pa) pa.visto = pa.cap; return; }
   if (finalPendiente) {
     const { id, fin } = finalPendiente, h = HIS.HISTORIAS[id], f = h.finales[fin]; finalPendiente = null;
     const tb = HIS.textoBono(HIS.bonoFinal(id, fin));
@@ -8303,7 +8344,7 @@ function diarioHistoria(id: HIS.IdHist, p: HIS.Prog) {
   }).join('');
   return filas ? `<details class="nota"><summary>📜 Diario: ${hasta} capítulo${hasta === 1 ? '' : 's'} vivido${hasta === 1 ? '' : 's'}</summary><ol style="padding-left:18px;margin:6px 0">${filas}</ol></details>` : '';
 }
-let firmaHisHud = '', hisHudPlegado = localStorage.getItem('his-hud-plegado') === '1';
+let firmaHisHud = '', hisHudPlegado = (() => { try { return localStorage.getItem('his-hud-plegado') === '1'; } catch { return false; } })();
 /** Recuadro fijo con el capítulo y el objetivo de la historia en curso. */
 function pintarHisHud() {
   const box = $('his-hud'), k = estado.emerg.his, id = k.activa, cap = id ? HIS.capituloDe(k, id) : null;
@@ -8316,7 +8357,7 @@ function pintarHisHud() {
     <div class="det"><div class="pasos"><div style="width:${Math.round(pr.frac * 100)}%"></div></div>🎯 ${esc(pr.texto)}</div>`;
 }
 $('his-hud').addEventListener('click', (e) => {
-  if ((e.target as HTMLElement).closest('[data-hh]')) { hisHudPlegado = !hisHudPlegado; localStorage.setItem('his-hud-plegado', hisHudPlegado ? '1' : '0'); pintarHisHud(); return; }
+  if ((e.target as HTMLElement).closest('[data-hh]')) { hisHudPlegado = !hisHudPlegado; try { localStorage.setItem('his-hud-plegado', hisHudPlegado ? '1' : '0'); } catch { /* sin almacenamiento */ } pintarHisHud(); return; }
   abrirImperios();
 });
 /** v0.99.126: retrato pixel art de la protagonista de una historia (como <img>). */
@@ -8530,12 +8571,22 @@ function ciudadNpc(x: number, y: number, rango: CN.Rango, f: string) {
   const r = (c.R || 3) + 2; M.marcarUrbano(fx - r, fy - r, fx + r + 1, fy + r + 2); // sin árboles dentro
   return e;
 }
+/** v0.99.131: ¿está esta ciudad NPC en alerta (batalla de historia a sus puertas) o de fiesta (boda real con su princesa)? */
+function estadoCiudadNpc(f: string, fx: number, fy: number): 'alerta' | 'fiesta' | null {
+  const k = estado.emerg.his, id = k.activa, cap = id ? HIS.capituloDe(k, id) : null;
+  if (id && cap && cap.obj.t === 'batalla' && HIS.HISTORIAS[id].imperio === f) { const l = lugarHistoria(f, cap.obj.donde); if (Math.floor(l.pueblo.x) === fx && Math.floor(l.pueblo.y) === fy) return 'alerta'; }
+  for (const h of HIS.IDS) { const hi = HIS.HISTORIAS[h]; if (hi.imperio !== f || !k.esposas.includes(h)) continue; const l = lugarHistoria(f, 'capital'); if (Math.floor(l.pueblo.x) === fx && Math.floor(l.pueblo.y) === fy) return 'fiesta'; }
+  return null;
+}
+const campanasAlerta = new Set<string>();
 function piezasCiudad(objs: { y: number; f: () => void }[], f: string, x: number, y: number, rango: CN.Rango, saqueada = false) {
   const e = ciudadNpc(x, y, rango, f), { c, suelo } = e, fx = Math.floor(x), fy = Math.floor(y);
+  const modo = saqueada ? null : estadoCiudadNpc(f, fx, fy), alerta = modo === 'alerta';
+  if (alerta) { const kc = `${fx},${fy}:${estado.emerg.his.activa}:${estado.emerg.his.activa ? estado.emerg.his.prog[estado.emerg.his.activa]?.cap : ''}`; if (!campanasAlerta.has(kc) && Math.hypot(estado.rey.x - fx, estado.rey.y - fy) < c.R + 20) { campanasAlerta.add(kc); A.sonar('campana', 0.7); avisar(`🔔 Tocan a rebato en la ciudad: las puertas se cierran y la gente se esconde. ¡Defiéndela!`); } }
   // v0.99.129: gente paseando por las calles y guardias en las puertas
   const ahora = performance.now(), dt = Math.min(0.1, (ahora - e.ult) / 1000); e.ult = ahora;
   if (!saqueada) {
-    for (const g of e.gente) {
+    if (!alerta) for (const g of e.gente) {
       const ox = g.tx + 0.5 - g.x, oy = g.ty + 0.5 - g.y, d = Math.hypot(ox, oy), v = 1.1 * dt;
       if (d <= v) {
         g.x = g.tx + 0.5; g.y = g.ty + 0.5;
@@ -8549,7 +8600,7 @@ function piezasCiudad(objs: { y: number; f: () => void }[], f: string, x: number
       objs.push({ y: wy, f: () => { const k = cam.s / TS, [sx, sy] = aPantalla(cam, wx, wy); ctx.drawImage(habitante[g.ropa][g.dir][Math.floor(g.paso * 5) % 2], Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k)); } });
     }
     const tg = EJS.ejercitoDe(f)?.inf[0], sg = tg ? spriteU[tg]?.[0] : null;
-    if (sg) for (const q of c.guardias) {
+    if (sg) for (const q of alerta ? [...c.guardias, ...c.guardias.map((g) => ({ x: g.x + 0.6, y: g.y + 0.5 }))] : c.guardias) { // v0.99.131: en alerta, guardia doble
       const wx = fx + q.x, wy = fy + q.y;
       if (Math.abs(wx - cam.x) > cam.W / 2 / cam.s + 2 || Math.abs(wy - cam.y) > cam.H / 2 / cam.s + 2) continue;
       objs.push({ y: wy, f: () => { const k = cam.s / TS, [sx, sy] = aPantalla(cam, wx, wy); ctx.drawImage(sg, Math.round(sx - (sg.width * k) / 2), Math.round(sy - sg.height * k), Math.round(sg.width * k), Math.round(sg.height * k)); } });
@@ -8564,7 +8615,7 @@ function piezasCiudad(objs: { y: number; f: () => void }[], f: string, x: number
     const wx = fx + pz.x, wy = fy + pz.y;
     if (Math.abs(wx - cam.x) > cam.W / 2 / cam.s + 6 || Math.abs(wy - cam.y) > cam.H / 2 / cam.s + 8) continue;
     objs.push({ y: pz.t === 'plaza' || pz.t === 'puerto' ? wy - 30 : pz.t === 'barco' ? wy - 0.5 : wy, f: () => {
-      const spr = RCN.spritePieza(f, pz.t, pz.v), k = cam.s / TS, [px, py] = aPantalla(cam, wx, wy);
+      const spr = RCN.spritePieza(f, pz.t, (pz.t === 'puerta' && alerta) || (pz.t === 'plaza' && modo === 'fiesta') ? 1 : pz.v), k = cam.s / TS, [px, py] = aPantalla(cam, wx, wy);
       const bob = pz.t === 'barco' ? Math.round(Math.sin(performance.now() / 700 + pz.x) * k) : 0;
       if (saqueada) ctx.globalAlpha = 0.55;
       ctx.drawImage(spr, Math.round(px - (spr.width * k) / 2), Math.round(py - spr.height * k + bob), Math.round(spr.width * k), Math.round(spr.height * k));
@@ -8835,6 +8886,7 @@ function faunaViva(): AnimalVivo[] {
   const zonas = w ? [[x0, y0, x1, y1], [r.x - 14, r.y - 14, r.x + 14, r.y + 14]] : [[r.x - 14, r.y - 14, r.x + 14, r.y + 14]];
   for (const [ax, ay, bx, by] of zonas) for (const a of FA.salvajesEn(ax, ay, bx, by, M.tipoEn, cazados, ms)) {
     if (vistos.has(a.clave)) continue;
+    if (FA.FAUNA[a.id].hab !== 'aire' && M.esUrbano(a.x, a.y)) continue; // v0.99.131: sin fieras sueltas dentro de las ciudades NPC
     vistos.add(a.clave);
     let v = faunaPorClave.get(a.clave);
     if (!v) {

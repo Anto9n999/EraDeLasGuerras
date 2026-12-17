@@ -167,4 +167,11 @@ describe('modos historia', () => {
     expect(H.coronar(s, 'vapor', 100)).toBeNull(); expect(H.efectos(s).prod).toBeCloseTo(0.18 * 1.3);
     expect(H.coronar(s, 'ambar', 200)).toMatch(/Espera/);
   });
+  it('v0.99.131: el puerto que pide Tormenta se cambia por un cuartel si tu ciudad no da al mar', () => {
+    const cap = H.HISTORIAS.tormenta.caps.find((c) => c.obj.t === 'edificio')!, o = cap.obj, p = { cap: 0, t: 0, base: { hordas: 0, abatidos: 0 }, marcas: [], fin: false, ola: 0, golpes: 0 } as unknown as H.Prog;
+    const eds = (t: string) => (t === 'cuartel' ? 1 : 0);
+    expect(H.cumplido(o, p, 'tormenta', ctx({ eds }))).toBe(false);
+    expect(H.cumplido(o, p, 'tormenta', ctx({ eds, sinCosta: true }))).toBe(true);
+    expect(H.progreso(o, p, 'tormenta', ctx({ eds, sinCosta: true })).texto).toContain('Cuartel');
+  });
 });
