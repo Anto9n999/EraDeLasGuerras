@@ -768,6 +768,14 @@ export function crearUnidades() {
     R(k, '#5a3a22', x + 4, y - 4, 1, 10); R(k, '#c8ccd2', x + 4, y - 6, 1, 2); // lanza
     return cv;
   }) as [HTMLCanvasElement, HTMLCanvasElement];
+  // v0.99.150: jinete de búho nival (tropa polar de la Z4): búho blanco moteado, jinete con pieles y lanza
+  spriteU.jinete_buho = dosFotogramas({ f: 'ave', w: 36, h: 26, c1: '#e8ecf0', c2: '#ffffff', c3: '#f2c230', largo: 13, alto: 8, cab: 7, cuello: 2, patas: 3, cola: 4, r: ['vuela', 'alas-grandes'] }).map((cv) => {
+    const k = cv.getContext('2d')!, x = Math.round(cv.width * 0.42), y = Math.round(cv.height * 0.5) - 9;
+    for (let i = 0; i < 7; i++) R(k, '#8a929a', 6 + ((i * 7) % 20), 12 + ((i * 5) % 7), 1, 1); // motas del plumaje
+    R(k, '#1a1410', x - 1, y - 1, 6, 10); R(k, '#d8dce0', x, y + 3, 4, 5); R(k, '#e8c8a0', x, y, 4, 3); R(k, '#f0f0ea', x - 1, y - 1, 6, 2); R(k, '#5a8ab0', x, y + 6, 4, 1); // jinete con capucha de piel
+    R(k, '#5a3a22', x + 4, y - 4, 1, 10); R(k, '#9ad8ff', x + 4, y - 6, 1, 2); // lanza de hielo
+    return cv;
+  }) as [HTMLCanvasElement, HTMLCanvasElement];
   spriteU.wyvern = dosFotogramas({ f: 'cuad', w: 32, h: 26, c1: '#7a2a2a', c2: '#d08060', c3: '#f2c230', largo: 13, alto: 6, patas: 5, cab: 5, hocico: 4, cuello: 4, cola: 12, cuerno: '#e8dcb8', r: ['alas', 'cuernos', 'cola-larga', 'dientes'] });
 
   // ---------------- v0.42: tropas nuevas ----------------
@@ -830,6 +838,18 @@ export function crearUnidades() {
   crearTropasNuevas();
   crearBestias();
   Object.assign(spriteU, crearMaquinas()); // v0.99.58: máquinas de guerra rehechas y dirigibles de guerra nuevos
+  // v0.99.150: el Rompevientos (tropa polar): el dirigible de guerra con casco de acero azulado, quillas y escarcha
+  spriteU.rompevientos = spriteU.dirigible.map((src) => {
+    const { c, ctx } = lienzo(src.width, src.height);
+    ctx.drawImage(src, 0, 0);
+    ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(90,138,176,0.45)'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.globalCompositeOperation = 'source-over';
+    const w = c.width, h = c.height;
+    for (let x = 3; x < w - 3; x += 4) R(ctx, '#e8f4ff', x, Math.round(h * 0.18), 2, 1); // escarcha en el lomo
+    R(ctx, '#2a3a4a', Math.round(w * 0.2), Math.round(h * 0.48), Math.round(w * 0.6), 1); // quilla de acero
+    R(ctx, '#9ad8ff', Math.round(w * 0.5), Math.round(h * 0.3), 2, 2); // caldera sellada
+    return c;
+  });
   Object.assign(spriteU, crearBarcosEnemigos()); // v0.99.62: 50 piratas de la Z2 y 10 navíos de la Z3
 }
 

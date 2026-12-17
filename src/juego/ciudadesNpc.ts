@@ -5,7 +5,8 @@
 
 export type Tejado = 'pico' | 'cupula' | 'plano' | 'pagoda' | 'tienda' | 'espinas' | 'chimenea' | 'engranaje' | 'cristal';
 export type Firma = 'nido' | 'hoguera' | 'pararrayos' | 'torre_blanca' | 'capilla' | 'lonja' | 'fabrica' | 'faro' | 'pagoda'
-  | 'engranaje' | 'aguja' | 'pozo_brea' | 'aguila' | 'reloj';
+  | 'engranaje' | 'aguja' | 'pozo_brea' | 'aguila' | 'reloj'
+  | 'trono_hielo' | 'colmillos' | 'circulo_aurora' | 'totem_lobo'; // v0.99.150: reinos del hielo
 export interface Estilo {
   /** paredes (y su luz), tejado (y su luz), madera/puertas, adorno (estandartes, ribetes) */
   muro: string; muroL: string; techo: string; techoL: string; madera: string; adorno: string;
@@ -28,6 +29,11 @@ export const ESTILOS: Record<string, Estilo> = {
   'reino:brea': { muro: '#3a3a30', muroL: '#5a5a48', techo: '#1a1a14', techoL: '#3a3a2a', madera: '#2a2218', adorno: '#ff9a3c', tejado: 'plano', firma: 'pozo_brea', nombreFirma: 'Torre de Perforación' },
   'reino:ceniza': { muro: '#5a524a', muroL: '#7a7068', techo: '#6a2a1e', techoL: '#b8452e', madera: '#3a2a22', adorno: '#b8452e', tejado: 'plano', firma: 'aguila', nombreFirma: 'Estandarte de la Legión', empalizada: true },
   'reino:corona': { muro: '#e8e0d0', muroL: '#ffffff', techo: '#6a4a8a', techoL: '#e8d080', madera: '#4a3a5a', adorno: '#e8d080', tejado: 'cupula', firma: 'reloj', nombreFirma: 'El Gran Reloj' },
+  // v0.99.150: reinos del hielo (Z4)
+  'hielo:escarcha': { muro: '#d8e8f4', muroL: '#ffffff', techo: '#5a8ab0', techoL: '#9ad8ff', madera: '#3a4a5a', adorno: '#9ad8ff', tejado: 'cristal', firma: 'trono_hielo', nombreFirma: 'Trono de Hielo' },
+  'hielo:mamut': { muro: '#6a4a2a', muroL: '#8a6a4a', techo: '#e8dcc0', techoL: '#ffffff', madera: '#4a3220', adorno: '#c8a878', tejado: 'tienda', firma: 'colmillos', nombreFirma: 'Arco de Colmillos', empalizada: true },
+  'hielo:aurora': { muro: '#e8f0f0', muroL: '#ffffff', techo: '#2a6a5a', techoL: '#7affc8', madera: '#1a3a4a', adorno: '#7affc8', tejado: 'cupula', firma: 'circulo_aurora', nombreFirma: 'Círculo de la Aurora' },
+  'hielo:colmillo': { muro: '#5a626a', muroL: '#7a828a', techo: '#c8d0d8', techoL: '#ffffff', madera: '#3a3a3a', adorno: '#c8d0d8', tejado: 'espinas', firma: 'totem_lobo', nombreFirma: 'Tótem del Lobo', empalizada: true },
 };
 export const estiloDe = (f: string): Estilo => ESTILOS[f] ?? ESTILOS.escudo;
 
@@ -58,6 +64,7 @@ export const TRAZAS: Record<string, [Traza, Forma]> = {
   draconis: ['organico', 'irregular'], ceniza: ['organico', 'irregular'], tormenta: ['organico', 'octogono'], marfil: ['romano', 'octogono'],
   escudo: ['romano', 'rect'], ambar: ['canales', 'irregular'], vapor: ['industrial', 'estrella'], sal: ['canales', 'circulo'], jade: ['radial', 'circulo'],
   'reino:laton': ['industrial', 'rect'], 'reino:eter': ['radial', 'estrella'], 'reino:brea': ['organico', 'irregular'], 'reino:ceniza': ['romano', 'rect'], 'reino:corona': ['radial', 'octogono'],
+  'hielo:escarcha': ['radial', 'estrella'], 'hielo:mamut': ['organico', 'circulo'], 'hielo:aurora': ['radial', 'circulo'], 'hielo:colmillo': ['organico', 'irregular'], // v0.99.150
 };
 /** Qué hay en cada casilla alrededor de la ciudad (coordenadas relativas a su casilla central). */
 export type Terreno = (x: number, y: number) => 'tierra' | 'agua' | 'roca';

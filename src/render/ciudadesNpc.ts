@@ -327,6 +327,16 @@ function firma(E: CN.Estilo): HTMLCanvasElement {
       R(ctx, '#e8d080', 13, 2, 10, 4); R(ctx, '#e8d080', 10, 4, 4, 2); R(ctx, '#e8d080', 22, 4, 4, 2); R(ctx, O, 17, 3, 2, 2); R(ctx, E.muro, 12, B - 4, 12, 4); break;
     case 'reloj': caja(ctx, E, 9, 10, 18, B - 10); tejado(ctx, E, 'cupula', 9, 10, 18, 8); ctx.fillStyle = O; ctx.beginPath(); ctx.arc(18, 22, 7, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff8e0'; ctx.beginPath(); ctx.arc(18, 22, 6, 0, Math.PI * 2); ctx.fill();
       R(ctx, O, 18, 17, 1, 5); R(ctx, O, 18, 22, 4, 1); R(ctx, E.adorno, 10, 34, 16, 2); R(ctx, '#bfa8ff', 15, 40, 6, 6); break;
+    // v0.99.150: reinos del hielo
+    case 'trono_hielo': for (const [x, h] of [[6, 30], [13, 44], [20, 52], [27, 38]] as const) { R(ctx, O, x - 1, B - h - 1, 7, h + 1); R(ctx, E.techoL, x, B - h, 5, h); R(ctx, '#ffffff', x + 1, B - h, 1, h - 4); R(ctx, E.techo, x + 3, B - h + 4, 2, h - 4); }
+      R(ctx, O, 11, B - 16, 14, 16); R(ctx, E.techo, 12, B - 15, 12, 15); R(ctx, '#e8f4ff', 14, B - 22, 8, 7); R(ctx, E.adorno, 16, B - 12, 4, 4); break;
+    case 'colmillos': for (const s of [-1, 1]) { ctx.strokeStyle = O; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(18 + s * 14, B); ctx.quadraticCurveTo(18 + s * 16, 14, 18 + s * 2, 8); ctx.stroke(); ctx.strokeStyle = '#f0e8d0'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(18 + s * 14, B); ctx.quadraticCurveTo(18 + s * 16, 14, 18 + s * 2, 8); ctx.stroke(); }
+      R(ctx, E.madera, 8, B - 6, 20, 6); R(ctx, '#ff8a2a', 15, B - 12, 6, 6); R(ctx, '#ffe040', 17, B - 14, 2, 4); break;
+    case 'circulo_aurora': for (let i = 0; i < 5; i++) { const x = 3 + i * 7, h = i === 2 ? 34 : 22 + (i % 2) * 6; R(ctx, O, x - 1, B - h - 1, 6, h + 1); R(ctx, E.muro, x, B - h, 4, h); R(ctx, '#7affc8', x + 1, B - h + 4, 2, 2); }
+      ctx.fillStyle = 'rgba(122,255,200,0.45)'; ctx.fillRect(0, 2, 36, 4); ctx.fillStyle = 'rgba(160,120,255,0.35)'; ctx.fillRect(4, 7, 28, 3); break;
+    case 'totem_lobo': R(ctx, O, 15, 10, 6, B - 10); R(ctx, E.madera, 16, 11, 4, B - 11);
+      R(ctx, O, 10, 6, 16, 12); R(ctx, '#d8dce0', 11, 7, 14, 10); R(ctx, '#d8dce0', 10, 2, 4, 5); R(ctx, '#d8dce0', 22, 2, 4, 5); R(ctx, '#2a3a4a', 14, 10, 2, 2); R(ctx, '#2a3a4a', 20, 10, 2, 2); R(ctx, '#ffffff', 15, 14, 6, 2);
+      R(ctx, E.adorno, 6, 24, 24, 10); R(ctx, O, 6, 24, 24, 1); R(ctx, '#5a626a', 9, 27, 18, 4); break;
   }
   return c;
 }

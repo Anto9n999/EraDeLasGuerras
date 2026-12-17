@@ -5,6 +5,7 @@ import { buscarRuta, lineaLibre } from './ruta';
 // Las bestias salvajes no mueren: al debilitarlas quedan agotadas y el Rey puede capturarlas.
 import * as HN from './hordaNueva';
 import * as EJS from './ejercitos';
+import { DEF_POLAR, ORDEN_POLAR } from './ascenso';
 import * as AG from './armasGuerra';
 import * as NC from './nocturnos';
 import { factorSuministro } from './suministros';
@@ -36,6 +37,7 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | 'salamandra_ceniza' | 'polilla_arcana' | 'cangrejo_cristal' | 'cieno_brea' | 'rata_chatarra'
   | 'marino_bastion' | 'canonero_bastion' | 'capitan_bastion' | 'naufrago' | 'espectro_cripta' | 'golem_coral' | 'guardian_cripta'
   | 'pirata_tierra' | 'capitan_pirata' | 'cangrejo_titan' | 'fragata_pirata'
+  | import('./ascenso').TipoPolar // v0.99.150: tropas polares (Z4)
   | import('./ejercitos').TipoEj // v0.99.123: soldados propios de cada reino NPC
   | AS2.TipoNuevo | LE2.TipoGuardian | import('./caballeriaDino').TipoDino; // v0.99.69: caballería de dinosaurios // v0.99.21: tropas nuevas (arsenal.ts)
 export type Bando = 'rey' | 'horda' | 'salvaje';
@@ -54,6 +56,8 @@ export interface DefU {
   en?: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'puerto' | 'astillero';
   /** v0.99.21: multiplica su fuerza al asaltar ciudades de otros jugadores (tropas de asalto). */
   pvp?: number;
+  /** v0.99.150: cruza las turbulencias del norte (Z4) aunque vuele */
+  polar?: boolean;
 }
 export const DEFU: Record<TipoU, DefU> = {
   lancero: { nombre: 'Lancero', desc: 'Infantería barata. Fuerte contra monturas.', vida: 45, ataque: 6, alcance: 1.1, vel: 4.2, cd: 1, coste: { comida: 30, madera: 20, oro: 5 }, entreno: 8, fuerte: ['jinete', 'raptor', 'triceratops'] },
@@ -199,8 +203,9 @@ export const DEFU: Record<TipoU, DefU> = {
   ...HN.defusHorda(), // v0.99.66
   ...CD.defusDino(), // v0.99.69
   ...EJS.defusEjercitos(), // v0.99.123
+  ...DEF_POLAR, // v0.99.150
 };
-export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'arquero', 'lagarto_explorador', 'jinete', 'caballeria_raptor', 'triceratops_carga', 'ingeniero', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter', ...AS2.ORDEN_NUEVAS, ...CD.ORDEN_DINO];
+export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'arquero', 'lagarto_explorador', 'jinete', 'caballeria_raptor', 'triceratops_carga', 'ingeniero', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter', ...AS2.ORDEN_NUEVAS, ...CD.ORDEN_DINO, ...ORDEN_POLAR];
 /** Enemigos posibles en una horda según la era del jugador (se van sumando). */
 export function tiposHorda(era: number): TipoU[] {
   return [...(['saqueador', 'lanzador', 'raptor', 'bruto', 'chaman', 'varano', 'wyvern'] as TipoU[]).filter((t) => (DEFU[t].era ?? 1) <= era), ...HN.hordaNuevaDe(era)]; // v0.99.66: + 16 nuevos
@@ -299,6 +304,8 @@ export interface Unidad {
   /** v0.68: s que lleva sin acercarse a su objetivo (un muro le cierra el paso) */
   atasco?: number;
   id: number; tipo: TipoU; bando: Bando; x: number; y: number; vida: number; cd: number;
+  /** v0.99.150: lleva estabilizadores polares (cruza las turbulencias de la Z4) */
+  polar?: boolean;
   campamento?: string; horda?: boolean; flip: boolean; paso: number; golpe: number;
   /** v0.99.141: villano de historia con nombre propio */
   nombre?: string;
@@ -423,7 +430,7 @@ export function campamentosEn(x0: number, y0: number, x1: number, y1: number, tr
       if (azar(i, j, 991) > 0.2) continue;
       const x = i * CELDA_CAMP + 8 + Math.floor(azar(i, j, 992) * (CELDA_CAMP - 16));
       const y = j * CELDA_CAMP + 8 + Math.floor(azar(i, j, 993) * (CELDA_CAMP - 16));
-      if (x >= ANCHO_VIEJO) continue; // v0.99.14: en las Tierras Reinadas no hay saurios: mandan los reinos
+      if (x >= ANCHO_VIEJO || y < 0) continue; // v0.99.14: en las Tierras Reinadas no hay saurios: mandan los reinos (v0.99.150: ni en el continente helado)
       let ok = true;
       for (let dy = -2; dy <= 2 && ok; dy++) for (let dx = -2; dx <= 2 && ok; dx++) ok = transitable(x + dx, y + dy);
       if (!ok) continue;
@@ -434,7 +441,7 @@ export function campamentosEn(x0: number, y0: number, x1: number, y1: number, tr
 /** Nidos de bestias en la zona, sin los que caen encima de un campamento saurio. */
 export function nidosEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number, transitable: (x: number, y: number) => boolean): Nido[] {
   const camps = campamentosEn(x0 - 14, y0 - 14, x1 + 14, y1 + 14, transitable);
-  return B.nidosEn(x0, y0, x1, y1, tipoEn, transitable).filter((n) => camps.every((k) => dist(k, n) > 14));
+  return B.nidosEn(x0, y0, x1, y1, tipoEn, transitable).filter((n) => n.y >= 0 && camps.every((k) => dist(k, n) > 14)); // v0.99.150: los dinosaurios no viven en el hielo
 }
 export function huevosEn(c: Combate, n: Nido, ahora: number) {
   return Math.max(0, B.huevosMax(n.nivel) - (c.nidos[n.clave] ?? []).filter((t) => t > ahora).length);
@@ -1109,6 +1116,11 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       }
       if (clave.startsWith('corsario:')) {
         sucesos.push({ tipo: 'corsarios', texto: '', clave, desde });
+        continue;
+      }
+      if (clave.startsWith('hielo:')) { // v0.99.150: ciudades de los reinos del hielo (Z4)
+        c.arrasados[clave] = env.ahora + 25 * 60 * 1000;
+        sucesos.push({ tipo: 'reino-saqueado', texto: '', clave, desde });
         continue;
       }
       if (clave.startsWith('reino:')) {

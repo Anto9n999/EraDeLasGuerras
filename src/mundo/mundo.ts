@@ -953,10 +953,11 @@ export function malezaDe(x: number, y: number): [number, number][] {
 }
 
 /** Tipo jugable de la casilla (acantilado, escalera y cascada incluidos). */
+/** v0.99.150: el índice dentro del trozo usa `& (CHUNK - 1)` (antes `%`, que con x o y negativas daba la casilla equivocada o nada). */
 export function tipoEn(x: number, y: number) {
   x = Math.floor(x); y = Math.floor(y);
   if (fuera(x, y)) return y < 0 ? T.MAR_HELADO : T.PROFUNDO;
-  const t = trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).tipos[(y % CHUNK) * CHUNK + (x % CHUNK)];
+  const t = trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).tipos[(y & (CHUNK - 1)) * CHUNK + (x & (CHUNK - 1))];
   if (talados.size && esArbolado(t) && talados.has(claveCasilla(x, y))) return T.PRADERA;
   if (despejados.size && esArbolado(t) && despejados.has(claveCasilla(x, y))) return T.PRADERA;
   return t;
@@ -967,12 +968,12 @@ export const esTocon = (x: number, y: number) => talados.size > 0 && talados.has
 export function sueloEn(x: number, y: number) {
   x = Math.floor(x); y = Math.floor(y);
   if (fuera(x, y)) return y < 0 ? T.MAR_HELADO : T.PROFUNDO;
-  return trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).suelo[(y % CHUNK) * CHUNK + (x % CHUNK)];
+  return trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).suelo[(y & (CHUNK - 1)) * CHUNK + (x & (CHUNK - 1))];
 }
 export function nivelEn(x: number, y: number) {
   x = Math.floor(x); y = Math.floor(y);
   if (fuera(x, y)) return 0;
-  return trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).nivel[(y % CHUNK) * CHUNK + (x % CHUNK)];
+  return trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).nivel[(y & (CHUNK - 1)) * CHUNK + (x & (CHUNK - 1))];
 }
 /** Compatibilidad: la casilla calculada. */
 export const casilla = tipoEn;
@@ -1063,13 +1064,13 @@ export function alcanzables(x: number, y: number, radio: number, tope = Infinity
 export function formaEn(x: number, y: number) {
   x = Math.floor(x); y = Math.floor(y);
   if (fuera(x, y)) return 0;
-  return trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).forma[(y % CHUNK) * CHUNK + (x % CHUNK)];
+  return trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).forma[(y & (CHUNK - 1)) * CHUNK + (x & (CHUNK - 1))];
 }
 /** Dirección de la escalera de la casilla (0 ninguna, 1 N, 2 E, 3 S, 4 O). */
 export function escaleraEn(x: number, y: number) {
   x = Math.floor(x); y = Math.floor(y);
   if (fuera(x, y)) return 0;
-  return trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).esc[(y % CHUNK) * CHUNK + (x % CHUNK)];
+  return trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).esc[(y & (CHUNK - 1)) * CHUNK + (x & (CHUNK - 1))];
 }
 
 // ---------------- Rampas hechas por el jugador (v0.99.53) ----------------

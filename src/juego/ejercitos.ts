@@ -14,7 +14,9 @@ export type TipoEj = 'incursor_ceniza' | 'incendiario_ceniza' | 'caudillo_ceniza
   | 'fusilero_republica' | 'automata_republica' | 'oficial_republica'
   | 'guardia_sal' | 'arponero_sal' | 'capitan_sal'
   | 'monje_jade' | 'arquero_jade' | 'maestro_jade'
-  | 'engranero_laton' | 'tirador_laton' | 'velado_eter' | 'zapador_brea' | 'fusilero_brea' | 'pretoriano_ceniza' | 'tirador_ceniza' | 'guardia_reloj';
+  | 'engranero_laton' | 'tirador_laton' | 'velado_eter' | 'zapador_brea' | 'fusilero_brea' | 'pretoriano_ceniza' | 'tirador_ceniza' | 'guardia_reloj'
+  | 'lancero_escarcha' | 'arquero_escarcha' | 'mago_escarcha' | 'hachero_mamut' | 'jabalinero_mamut' | 'jinete_oso'
+  | 'guardian_aurora' | 'vidente_aurora' | 'golem_hielo' | 'saqueador_colmillo' | 'ballestero_colmillo' | 'jinete_lobo';
 /** Paleta del soldado (casco H/h, ropa C/c, botas B/b, piel s) y adornos. */
 export interface Aspecto { H: string; h: string; C: string; c: string; B?: string; s?: string; arma: ArmaEj; cresta?: string; capa?: string; robot?: boolean; montura?: string }
 export interface DefEj extends DefU { aspecto: Aspecto }
@@ -65,6 +67,19 @@ export const EJ: Record<TipoEj, DefEj> = {
   pretoriano_ceniza: D('Pretoriano de la Legión', 'La guardia del Legado: escudo rojo y gladio.', 300, 19, 1.3, 4, 1, { H: '#2a2420', h: '#b8452e', C: '#3a302a', c: '#b8452e', arma: 'escudo', cresta: '#b8452e', capa: '#6a1a14' }, { fuerte: TIRADORES }),
   tirador_ceniza: D('Jabalinero de la Legión', 'Jabalinas de hierro ennegrecido.', 70, 13, 5, 4, 1.6, { H: '#3a302a', h: '#6a5a4a', C: '#4a3a30', c: '#b8452e', arma: 'jabalina' }, { distancia: true }),
   guardia_reloj: D('Guardia del Reloj', 'Alabarda con un péndulo por hoja.', 160, 17, 1.6, 4, 1.2, { H: '#e8d080', h: '#ffffff', C: '#6a4a8a', c: '#e8d080', arma: 'alabarda', cresta: '#bfa8ff' }),
+  // v0.99.150: Reinos del hielo (Z4): pieles blancas, hueso, luz de aurora y lobos
+  lancero_escarcha: D('Lancero de Escarcha', 'Lanza de hielo azul y pieles blancas: frena las cargas.', 120, 14, 1.6, 4.2, 1.1, { H: '#e8f4ff', h: '#9ad8ff', C: '#d8e4ec', c: '#5a8ab0', B: '#8a9aa8', s: '#f0d8c8', arma: 'lanza' }, { fuerte: ['caballeria_raptor', 'jinete', 'flanqueador'] }),
+  arquero_escarcha: D('Arquero de Escarcha', 'Flechas con punta de hielo que entumecen.', 80, 16, 6.5, 4.2, 1.6, { H: '#c8dcec', h: '#ffffff', C: '#e8f0f4', c: '#3a6a90', s: '#f0d8c8', arma: 'arco' }, { distancia: true }),
+  mago_escarcha: D('Mago de Escarcha', 'Congela el aire: ventiscas que hieren a todos los que pilla.', 520, 32, 5.5, 3.8, 1.6, { H: '#3a6a90', h: '#9ad8ff', C: '#e8f4ff', c: '#9ad8ff', s: '#f0d8c8', arma: 'baculo', cresta: '#ffffff', capa: '#5a8ab0' }, { distancia: true }),
+  hachero_mamut: D('Hachero del Mamut', 'Hacha de hueso de mamut y pieles pardas.', 140, 16, 1.2, 4.4, 1.05, { H: '#6a4a2a', h: '#e8dcc0', C: '#8a6a4a', c: '#5a3a22', s: '#e0b898', arma: 'hacha', cresta: '#e8dcc0' }),
+  jabalinero_mamut: D('Jabalinero del Mamut', 'Lanza jabalinas de colmillo a mucha distancia.', 85, 17, 6, 4.4, 1.7, { H: '#5a3a22', h: '#c8a878', C: '#7a5a3a', c: '#e8dcc0', s: '#e0b898', arma: 'jabalina' }, { distancia: true }),
+  jinete_oso: D('Jinete de oso de guerra', 'Un oso blanco acorazado con un cazador encima. Arrolla filas enteras.', 640, 34, 1.4, 5.2, 1.1, { H: '#5a3a22', h: '#e8dcc0', C: '#7a5a3a', c: '#c8a878', s: '#e0b898', arma: 'hacha', montura: '#f0f0ea' }, { montura: true }),
+  guardian_aurora: D('Guardián de la Aurora', 'Alabarda que brilla en verde. Escudo de luz.', 150, 15, 1.7, 4, 1.15, { H: '#2a4a5a', h: '#7affc8', C: '#e8f0f0', c: '#2a8a6a', s: '#f0d8c8', arma: 'alabarda' }),
+  vidente_aurora: D('Vidente de la Aurora', 'Lanza rayos de luz boreal que atraviesan armaduras.', 90, 20, 6, 4, 1.8, { H: '#1a3a4a', h: '#7affc8', C: '#1a3a4a', c: '#7affc8', s: '#f0d8c8', arma: 'baculo', capa: '#2a8a6a' }, { distancia: true }),
+  golem_hielo: D('Gólem de hielo', 'Un bloque de hielo vivo: las flechas rebotan y no siente el dolor.', 780, 30, 1.4, 3, 1.4, { H: '#9ad8ff', h: '#ffffff', C: '#bfe8ff', c: '#7ab8e0', B: '#5a8ab0', arma: 'maza', robot: true }, { fuerte: ['arquero', 'ballestero', 'mosquetero', 'fusilero', 'arcabucero'] }),
+  saqueador_colmillo: D('Saqueador del Colmillo', 'Espada corta y capa de lobo: ataca en manada.', 115, 15, 1.2, 4.8, 0.95, { H: '#a8b0b8', h: '#e8ecf0', C: '#5a626a', c: '#c8d0d8', s: '#e0c0a8', arma: 'espada', capa: '#a8b0b8' }),
+  ballestero_colmillo: D('Ballestero del Colmillo', 'Ballesta de hueso con virotes dentados.', 80, 18, 6, 4.4, 1.8, { H: '#5a626a', h: '#c8d0d8', C: '#4a5258', c: '#a8b0b8', s: '#e0c0a8', arma: 'ballesta' }, { distancia: true }),
+  jinete_lobo: D('Jinete de lobo gigante', 'Lobo blanco del tamaño de un caballo: rapidísimo contra los tiradores.', 560, 30, 1.3, 7, 0.9, { H: '#5a626a', h: '#e8ecf0', C: '#4a5258', c: '#c8d0d8', s: '#e0c0a8', arma: 'alfanje', montura: '#d8dce0', cresta: '#e8ecf0' }, { montura: true, fuerte: TIRADORES }),
 };
 export const ORDEN_EJ = Object.keys(EJ) as TipoEj[];
 export function defusEjercitos(): Record<TipoEj, DefU> { return EJ; }
@@ -86,6 +101,11 @@ export const EJERCITOS: Record<string, Ejercito> = {
   'reino:brea': { inf: ['zapador_brea'], tir: ['fusilero_brea', 'bombardero_brea'], elite: ['cieno_brea'] },
   'reino:ceniza': { inf: ['legionario_ceniza'], tir: ['tirador_ceniza'], elite: ['pretoriano_ceniza'] },
   'reino:corona': { inf: ['guardia_reloj', 'caballero_vapor'], tir: ['fusilero_vapor'], elite: ['dirigible_guerra'] },
+  // v0.99.150: reinos del hielo (Z4)
+  'hielo:escarcha': { inf: ['lancero_escarcha'], tir: ['arquero_escarcha'], elite: ['mago_escarcha'] },
+  'hielo:mamut': { inf: ['hachero_mamut'], tir: ['jabalinero_mamut'], elite: ['jinete_oso'] },
+  'hielo:aurora': { inf: ['guardian_aurora'], tir: ['vidente_aurora'], elite: ['golem_hielo'] },
+  'hielo:colmillo': { inf: ['saqueador_colmillo'], tir: ['ballestero_colmillo'], elite: ['jinete_lobo'] },
 };
 export const ejercitoDe = (f: string): Ejercito | null => EJERCITOS[f] ?? null;
 export const todos = (e: Ejercito) => [...e.inf, ...e.tir, ...e.elite];

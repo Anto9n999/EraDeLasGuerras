@@ -4,7 +4,7 @@
  *  · El rompehielos y la ARMADURA CLIMATIZADA son tecnologías perdidas: se recuperan con ARQUEOLOGÍA en los yacimientos de
  *    los Antiguos de las Tierras Reinadas (Z3). Cada excavación da un fragmento de plano; con FRAG_NEC se tiene el plano.
  *  · En la Z4 hace un frío que mata: sin armadura climatizada, el Rey y sus tropas pierden vida poco a poco. */
-import { ANCHO, ANCHO_VIEJO, ALTO, VELOCIDAD, T, azar } from '../mundo/mundo';
+import { ANCHO, ANCHO_VIEJO, ALTO, VELOCIDAD, T, azar, X_MIN, NORTE, BANQUISA } from '../mundo/mundo';
 
 export type Saber = 'rompehielos' | 'climatizada';
 export const SABERES: Saber[] = ['rompehielos', 'climatizada'];
@@ -41,8 +41,10 @@ export interface EstadoZ4 {
   frag: Record<Saber, number>;
   /** ya construido (el plano completo es frag >= FRAG_NEC) */
   hecho: Partial<Record<Saber, boolean>>;
-  /** vencidos los reinos del hielo: ya se puede volar a la Z4 */
+  /** vencidos los reinos del hielo: tecnología de VUELO POLAR (acondicionar voladores y entrenar tropas polares) */
   vuelo?: boolean;
+  /** v0.99.150: descubierta la Forja del Ascenso (ruinas de la Z4): ya se puede construir */
+  forja?: boolean;
   /** ya se avisó de algo (para no repetir) */
   avisos?: string[];
 }
@@ -53,7 +55,7 @@ export function normalizarZ4(x?: Partial<EstadoZ4> | null): EstadoZ4 {
   const exc: Record<string, number> = {};
   for (const [k, v] of Object.entries(x.exc ?? {})) if (typeof v === 'number' && v >= 0) exc[k] = v;
   const frag = { rompehielos: Math.max(0, +(x.frag?.rompehielos ?? 0) || 0), climatizada: Math.max(0, +(x.frag?.climatizada ?? 0) || 0) };
-  return { exc, frag, hecho: { rompehielos: !!x.hecho?.rompehielos, climatizada: !!x.hecho?.climatizada }, vuelo: !!x.vuelo, avisos: Array.isArray(x.avisos) ? x.avisos.filter((a) => typeof a === 'string') : [] };
+  return { exc, frag, hecho: { rompehielos: !!x.hecho?.rompehielos, climatizada: !!x.hecho?.climatizada }, vuelo: !!x.vuelo, forja: !!x.forja, avisos: Array.isArray(x.avisos) ? x.avisos.filter((a) => typeof a === 'string') : [] };
 }
 export const tienePlano = (z: EstadoZ4, s: Saber) => z.frag[s] >= FRAG_NEC;
 export const puedeRomperHielo = (z: EstadoZ4) => !!z.hecho.rompehielos;
@@ -63,14 +65,18 @@ export const vueloPermitido = (z: EstadoZ4) => !!z.vuelo;
 export const hielaAqui = (y: number) => y < 0;
 
 // ---------------- yacimientos de los Antiguos (Z3) ----------------
-export interface Yacimiento { clave: string; x: number; y: number; nombre: string; saber: Saber }
+export type Hallazgo = Saber | 'forja';
+export interface Yacimiento { clave: string; x: number; y: number; nombre: string; saber: Hallazgo }
+/** v0.99.150: ruinas de la Z4 (continente helado): esconden los planos de la Forja del Ascenso. */
+const NOMBRES_FORJA = ['Forja de los Gigantes', 'Yunque helado de los Antiguos', 'Fragua bajo el glaciar', 'Taller del Ascenso'];
 export const CELDA_YAC = 1800;
 const NOMBRES = ['Bóveda de los Antiguos', 'Puerto enterrado', 'Taller de la Escarcha', 'Archivo sumergido', 'Astillero fósil', 'Forja de vapor perdida', 'Cámara de los serpentines', 'Faro de los Primeros'];
 const cache = new Map<string, Yacimiento | null>();
 function yacDe(i: number, j: number, tipoEn: (x: number, y: number) => number): Yacimiento | null {
-  const x0 = i * CELDA_YAC, y0 = j * CELDA_YAC;
-  if (x0 < ANCHO_VIEJO + 1200 || x0 + CELDA_YAC > ANCHO - 1200 || y0 < 1200 || y0 + CELDA_YAC > ALTO - 1200) return null;
-  if (azar(i, j, 4401) > 0.55) return null;
+  const x0 = i * CELDA_YAC, y0 = j * CELDA_YAC, norte = y0 < 0;
+  if (norte) { if (x0 < X_MIN + 2500 || x0 + CELDA_YAC > ANCHO - 1200 || y0 < -NORTE + 600 || y0 + CELDA_YAC > -(BANQUISA + 900) || azar(i, j, 4411) > 0.3) return null; }
+  else if (x0 < ANCHO_VIEJO + 1200 || x0 + CELDA_YAC > ANCHO - 1200 || y0 < 1200 || y0 + CELDA_YAC > ALTO - 1200) return null;
+  if (!norte && azar(i, j, 4401) > 0.55) return null;
   const cx = x0 + 200 + Math.floor(azar(i, j, 4402) * (CELDA_YAC - 400)), cy = y0 + 200 + Math.floor(azar(i, j, 4403) * (CELDA_YAC - 400));
   for (let r = 0; r <= 90; r += 3)
     for (let a = 0; a < Math.max(1, r); a++) {
@@ -78,13 +84,14 @@ function yacDe(i: number, j: number, tipoEn: (x: number, y: number) => number): 
       let ok = true;
       for (let dy = -2; dy <= 2 && ok; dy++) for (let dx = -2; dx <= 2 && ok; dx++) { const t = tipoEn(x + dx, y + dy); ok = VELOCIDAD[t] > 0 && t !== T.RIO && t !== T.ESCALERA && t !== T.CALZADA; }
       if (!ok) continue;
+      if (norte) return { clave: `yac:${i},${j}`, x: x + 0.5, y: y + 0.5, nombre: NOMBRES_FORJA[Math.floor(azar(i, j, 4404) * NOMBRES_FORJA.length)], saber: 'forja' };
       return { clave: `yac:${i},${j}`, x: x + 0.5, y: y + 0.5, nombre: NOMBRES[Math.floor(azar(i, j, 4404) * NOMBRES.length)], saber: azar(i, j, 4405) < 0.5 ? 'rompehielos' : 'climatizada' };
     }
   return null;
 }
 export function yacimientosEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number): Yacimiento[] {
   const out: Yacimiento[] = [];
-  if (x1 < ANCHO_VIEJO) return out;
+  if (x1 < ANCHO_VIEJO && y0 >= 0) return out;
   for (let j = Math.floor(y0 / CELDA_YAC); j <= Math.floor(y1 / CELDA_YAC); j++)
     for (let i = Math.floor(x0 / CELDA_YAC); i <= Math.floor(x1 / CELDA_YAC); i++) {
       const k = i + ',' + j;
@@ -103,11 +110,12 @@ export function empezar(z: EstadoZ4, y: Yacimiento): string | null {
 }
 /** Avanza la excavación en marcha si el Rey está cerca (los arqueólogos no trabajan sin escolta).
  *  Devuelve el saber del fragmento encontrado al terminar (si el de ese yacimiento ya está completo, va al otro). */
-export function avanzar(z: EstadoZ4, y: Yacimiento | null, reyCerca: boolean, dt: number): { termina: boolean; saber?: Saber } {
+export function avanzar(z: EstadoZ4, y: Yacimiento | null, reyCerca: boolean, dt: number): { termina: boolean; saber?: Hallazgo } {
   if (!y || z.exc[y.clave] === undefined || z.exc[y.clave] >= DURA_EXCAVAR || !reyCerca) return { termina: false };
   z.exc[y.clave] += dt;
   if (z.exc[y.clave] < DURA_EXCAVAR) return { termina: false };
   z.exc[y.clave] = DURA_EXCAVAR;
+  if (y.saber === 'forja') { z.forja = true; return { termina: true, saber: 'forja' }; }
   const s: Saber = tienePlano(z, y.saber) ? SABERES.find((o) => !tienePlano(z, o)) ?? y.saber : y.saber;
   z.frag[s] = Math.min(FRAG_NEC, z.frag[s] + 1);
   return { termina: true, saber: s };

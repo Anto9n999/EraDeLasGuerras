@@ -271,6 +271,31 @@ export const FACHADAS_INDUSTRIA = {
     cartel(ctx, k, 23, 22, 'globo', false);
     return;
   },
+  // v0.99.150: FORJA DEL ASCENSO (copia de la forja de los Antiguos de la Z4): nave de piedra azulada con un gran yunque
+  // de éter delante, chimenea de hielo humeante y runas que brillan. De lado se ve el fuelle; por detrás, el pilón de temple.
+  forja_ascenso(ctx: Ctx, k: Mat) {
+    suelo(ctx, 1, 37, 30);
+    pared(ctx, k, 4, 19, 24, 17);
+    zocalo(ctx, k, 4, 34, 24, 2);
+    R(ctx, O, 4, 19, 24, 1); for (let x = 6; x < 27; x += 5) R(ctx, '#9ad8ff', x, 22, 2, 1); // friso de runas de escarcha
+    const boca = chimenea(ctx, k, 21, 4, 9);
+    tejado(ctx, k, 2, 9, 28, 11);
+    R(ctx, '#e8f4ff', 3, 9, 26, 1); // escarcha en el alero
+    if (!k.lado) { // frente: portón abierto con el fuego azul y el yunque de los Antiguos
+      R(ctx, O, 11, 25, 10, 11); R(ctx, '#1a2a3a', 12, 26, 8, 10); R(ctx, '#3ab4d8', 13, 30, 6, 4); R(ctx, '#bff4ff', 15, 31, 2, 2);
+      R(ctx, O, 6, 31, 6, 5); R(ctx, k.metal[0], 7, 32, 4, 2); R(ctx, k.metal[1], 8, 34, 2, 2); // yunque
+      R(ctx, '#7fe0ff', 8, 30, 1, 1); R(ctx, '#ffffff', 9, 29, 1, 1);
+      cartel(ctx, k, 22, 25, 'espada');
+    } else if (k.lado === 2) { // trasera: el pilón de temple y leña apilada
+      R(ctx, O, 9, 30, 14, 6); R(ctx, '#5a6a7a', 10, 31, 12, 4); R(ctx, '#9ad8ff', 11, 31, 10, 1);
+      ventana(ctx, k, 7, 24, 3, 3); ventana(ctx, k, 22, 24, 3, 3);
+    } else { // laterales: el gran fuelle de cuero y la ventana del horno
+      R(ctx, O, 6, 27, 9, 7); R(ctx, '#7a5030', 7, 28, 7, 5); R(ctx, '#a8743e', 7, 28, 7, 1); R(ctx, O, 15, 30, 3, 1);
+      R(ctx, O, 19, 25, 6, 6); R(ctx, '#3ab4d8', 20, 26, 4, 4); R(ctx, '#bff4ff', 21, 27, 2, 2);
+    }
+    luzEter(ctx, 16, 15);
+    return boca;
+  },
   pozo_eter(ctx: Ctx, k: Mat) {
     suelo(ctx, 2, 37, 28);
     // torre de perforación de latón

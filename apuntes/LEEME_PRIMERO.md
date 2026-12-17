@@ -33,7 +33,11 @@ v0.99.147 (lista en `apuntes/PULIR_HISTORIA.md`, puntos 2-5 hechos; 1 y 6 se dej
 v0.99.148 (PULIR_HISTORIA.md puntos 7-15 hechos): música propia por historia en sus escenas (`juego/musicaHistoria.ts`, sólo pistas CC0 ya incluidas) · sonido de ambiente en los interiores (`AMBIENTE` en escenaCastillo.ts) · EXPRESIONES en los retratos (`juego/emociones.ts` adivina la emoción de la frase; `RTR.retrato(f, clave, emo)`: alegre/triste/enfadada/sorpresa) · LA ESPOSA VIVE EN TU CASTILLO (`EEP.visitaDe`: E junto a tu ciudad, charla con frases de su historia y de su rango Reina/consorte; `esposaCercaRey`, `entrarVisita`) · ESTANDARTE del color de su pelo por cada esposa sobre tu castillo · resumen y rumbo («a unas N casillas al Noreste») de las historias sin descubrir en el panel · AYUDA SI TE ATASCAS (`juego/pistasAtasco.ts`: tras 7 min en el mismo capítulo, aviso + bocadillo con una pista según el objetivo) · botón «📖 Ver el epílogo» en las historias terminadas · no se puede cambiar de historia en pleno asalto. Queda el 16 (desbloqueo lento) para el final del todo.\n\nv0.99.149: Z4 fase 1 (ver apuntes/Z4.md): mundo ampliado al norte (y < 0): banquisa de mar helado con degradado, hielo
 roto junto al mundo e islitas; continente helado detrás. Yacimientos de los Antiguos en las Tierras Reinadas (E para
 excavar) → planos del ROMPEHIELOS y la ARMADURA CLIMATIZADA. Sólo el rompehielos cruza (rápido, ×4; su canal se vuelve a
-helar en 1 min). El frío mata sin armadura. Turbulencias: nada que vuele entra. SIGUIENTE: Z4 fase 2 (reinos del hielo).
+helar en 1 min). El frío mata sin armadura. Turbulencias: nada que vuele entra.
+v0.99.150: Z4 fase 2 (apuntes/Z4.md): 4 reinos hostiles del hielo (reinosHielo.ts) con ciudades y soldados propios;
+saquear sus 4 capitales da la TECNOLOGÍA de vuelo polar (estabilizadores para tus voladores + tropas polares). Forja del
+Ascenso (ascenso.ts): se descubre en ruinas del norte y reconvierte tropas a un tier más alto de su misma naturaleza.
+Arreglado tipoEn con coordenadas negativas. SIGUIENTE: Z4 fase 3 (fauna polar, hordas del hielo, tormentas).
 SIGUIENTE: seguir puliendo los modos historia antes de la Z4.
 - **Zonas del mundo (usuario, 15-12-2026):** Z1 = el continente donde se funda el castillo y la capital; Z2 = el Mar del Poniente (solo islas, oeste); Z3 = las Tierras Reinadas (zona final con ciudades enemigas, este). Barcos enemigos por zona en `src/juego/barcosEnemigos.ts`.
 - (15-12) Partida nueva+: QUITADA (v0.99.56). Más adelante se hará otro sistema; no rehacerla sin preguntar.
