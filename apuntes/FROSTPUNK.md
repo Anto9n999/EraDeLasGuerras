@@ -41,3 +41,17 @@ I. Faros de calor entre colonias: postas con fuego en el camino para que explora
 J. Bóveda de semillas y archivos: conservarlos con calor da bonos permanentes; si se congelan se pierden (avisado antes).
 K. Ruinas heladas: ciudades antiguas congeladas para saquear carbón, latón y supervivientes.
 L. Dragón legendario dorado: cabeza 100 % amarilla, rarísimo; calienta dos colonias a la vez.
+
+## Respuesta del usuario a las ideas A-L (17-12-2026)
+APROBADAS:
+- **C. Libro de Leyes del Norte**, pero que las leyes se hagan **modificando el HORARIO**: cada colonia, metrópoli, etc. tiene su
+  **propio horario** (turnos, horas de trabajo, de descanso, de comer…) y las leyes lo cambian. El horario actual de los vecinos
+  está en `src/juego/habitantes.ts` / `economia.ts` (test: `horario.test.ts`).
+- **G. Decisiones morales**, pero **solo mientras el Rey visita esa colonia o tiene la cámara encima** de ella.
+- **H. Facciones de colonos** (Ardientes / Escarchados).
+- **D. Congelación y prótesis** (Taller de Prótesis de latón).
+No aprobadas (por ahora): A, B, E, F, I, J, K, L. Autómatas (punto 4): sin respuesta.
+
+## Orden actualizado
+mapas de colonia tipo Skylines → turnos/accidentes/hospital/revueltas (todas las colonias) → horario propio por colonia + Libro de Leyes (C)
+→ facciones (H) → decisiones morales con el Rey/cámara presentes (G) → congelación y prótesis (D) → ventisca → exploradores → refugiados.
