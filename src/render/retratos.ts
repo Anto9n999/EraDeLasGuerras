@@ -13,6 +13,8 @@ export interface Ficha {
   rasgos?: Rasgos;
   /** v0.99.144: protagonista de una historia: marco dorado (son únicas) */
   unica?: boolean;
+  /** v0.99.170: princesa del norte (el siguiente tier): marco de plata y hielo, fondo de su reino, tocado y vestido más ricos */
+  norte?: 'escarcha' | 'mamut' | 'aurora' | 'colmillo';
 }
 export interface Rasgos { ancho: number; alto: number; pecas: boolean; lunar: 0 | 1 | 2; colorete: number; cejaGruesa: boolean; bocaAncha: boolean; ojosJuntos: boolean; panuelo?: string; diadema?: string; fondo2: string }
 
@@ -41,6 +43,11 @@ export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTML
   // fondo: degradado vertical con viñeta
   for (let y = 0; y < S; y++) R(tono(f.fondo, 0.12 - y / S * 0.45), 0, y, S, 1);
   for (let r = 26; r > 8; r -= 3) elipse(32, 28, r, r, tono(f.fondo, 0.05 + (26 - r) * 0.008));
+  const nt = f.norte;
+  if (nt === 'escarcha') for (const [a, b] of [[8, 10], [54, 8], [6, 34], [57, 30], [14, 22], [50, 20]]) { R('#ffffff', a - 2, b, 5, 1); R('#ffffff', a, b - 2, 1, 5); px(a, b, '#9ad8ff'); px(a - 1, b - 1, '#dff4ff'); px(a + 1, b + 1, '#dff4ff'); }
+  if (nt === 'mamut') { for (let k = 0; k < 14; k++) px((k * 23 + 5) % 64, (k * 17 + 7) % 40, k % 2 ? '#ffd060' : '#ff8a3a'); for (let x = 0; x < 64; x++) { const h = 6 + Math.round(Math.sin(x / 7) * 2 + Math.sin(x / 3) * 1); R(tono(f.fondo, -0.25), x, 64 - h - 14, 1, h); } }
+  if (nt === 'aurora') { for (const [y0, col, am] of [[6, '#3affa8', 3], [12, '#c8a0ff', 2], [17, '#7affc8', 2]] as [number, string, number][]) for (let x = 0; x < 64; x++) { const y = Math.round(y0 + Math.sin(x / 6 + y0) * am); R(tono(col, -0.45), x, y + 1, 1, 4); px(x, y, col); } for (let k = 0; k < 16; k++) px((k * 29 + 3) % 64, (k * 13 + 22) % 44, '#ffffff'); }
+  if (nt === 'colmillo') { elipse(50, 12, 9, 9, '#c8d0e8'); elipse(50, 12, 8, 8, '#eef2ff'); elipse(47, 10, 2, 2, '#d0d8ea'); elipse(53, 15, 2, 1.5, '#d0d8ea'); for (let k = 0; k < 12; k++) px((k * 19 + 2) % 40, (k * 11 + 3) % 30, '#ffffff'); for (let x = 0; x < 64; x += 5) for (let y = 0; y < 9; y++) R(tono(f.fondo, -0.4), x + 2 - Math.floor(y / 3), 36 + y, 1 + Math.floor(y / 3) * 2, 1); }
   const ra = f.rasgos, cx = 32, cy = 27, rx = (sau ? 12 : 11) + (ra?.ancho ?? 0), ry = (sau ? 12 : 13) + (ra?.alto ?? 0);
   if (ra) { // v0.99.144: fondo sencillo de habitación (pared y zócalo), nada de aureolas
     R(ra.fondo2, 0, 0, S, S); R(tono(ra.fondo2, -0.18), 0, 44, S, S - 44); R(tono(ra.fondo2, 0.12), 0, 43, S, 1);
@@ -57,6 +64,8 @@ export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTML
     if (f.peinado !== 'trenza') for (let y = cy + 8; y < 54; y++) { const w = ancho - (y - cy - 8) * 0.12; R(pelo, Math.round(cx - w), y, 5, 1); R(peloS, Math.round(cx + w - 5), y, 5, 1); }
   }
   if (f.peinado === 'capucha') elipse(cx, cy + 1, 16, 17, ropaS);
+  if (nt === 'mamut') { elipse(cx, cy + 2, 18, 19, (x, y) => ((x * 3 + y * 5) % 7 === 0 ? '#c8b898' : (x + y) % 4 === 0 ? '#f8f0e0' : '#e8dcc0')); for (const sx of [-1, 1]) elipse(cx + sx * 13, cy - 15, 4, 5, (x, y) => ((x + y) % 3 ? '#e8dcc0' : '#c8b898')); }
+  if (nt === 'colmillo') { elipse(cx, cy + 4, 17, 18, (x, y) => ((x * 2 + y) % 6 === 0 ? '#a8b0bc' : (x + y) % 5 === 0 ? '#f4f6fa' : '#d8dee6')); for (let y = cy + 8; y < 60; y++) { R(y % 3 ? '#d8dee6' : '#a8b0bc', cx - 18 + Math.round(Math.sin(y / 3)), y, 5, 1); R(y % 3 ? '#c8d0d8' : '#98a0ac', cx + 13 - Math.round(Math.sin(y / 3)), y, 5, 1); } }
   // hombros y torso
   elipse(cx, 66, 27, 20, (x) => (x > cx + 12 ? ropaS : x < cx - 16 ? ropaL : ropa));
   if (f.torso === 'armadura') {
@@ -90,6 +99,18 @@ export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTML
   if (ex.has('collar')) for (let x = cx - 7; x <= cx + 7; x++) px(x, 46 + Math.round(((x - cx) / 7) ** 2 * -3 + 3), '#e8c84a');
   if (ex.has('engranaje')) { elipse(cx + 4, 56, 5, 5, '#c8963a'); elipse(cx + 4, 56, 2, 2, '#ff6a4a'); for (const [a, b] of [[0, -6], [0, 5], [-6, 0], [5, 0]]) R('#a87a2a', cx + 4 + a, 56 + b, 2, 2); }
   if (ex.has('llave')) { R('#e8c84a', cx - 1, 50, 2, 9); R('#e8c84a', cx - 3, 49, 6, 2); R('#e8c84a', cx + 1, 56, 3, 1); }
+  if (nt) { // v0.99.170: bordados y joyas del siguiente tier
+    const g2 = f.ropa2, gL = tono(g2, 0.4), gem = nt === 'escarcha' ? '#5ac8ff' : nt === 'mamut' ? '#ff8a2a' : nt === 'aurora' ? '#7affc8' : '#9ad8ff';
+    for (let x = cx - 20; x <= cx + 20; x += 4) { const y = 62 - Math.round(Math.abs(x - cx) * 0.1); px(x, y, g2); px(x + 1, y - 1, gL); px(x + 2, y, g2); } // cenefa bordada abajo
+    for (const sx of [-1, 1]) { const ox = cx + sx * 9; elipse(ox, 59, 2, 2, g2); px(ox, 59, gem); for (let k = 0; k < 4; k++) px(ox + sx * (k + 2), 58 - (k % 2), gL); }
+    if (nt === 'escarcha') for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) { const x = cx + sx * (16 + k * 2), h = 4 + (k % 2) * 3; R('#1a2a44', x - 1, 51 - h, 3, h + 1); R('#dff6ff', x, 51 - h, 1, h); px(x, 51 - h, '#ffffff'); }
+    if (nt === 'mamut') { for (let x = cx - 17; x <= cx + 17; x++) { const y = 53 + Math.round(((x - cx) / 17) ** 2 * 2); px(x, y, x % 2 ? '#f8f0e0' : '#e8dcc0'); px(x, y + 1, (x + 1) % 3 ? '#e8dcc0' : '#c8b898'); } }
+    if (nt === 'aurora') for (const [a, b] of [[-12, 57], [-6, 61], [6, 60], [12, 56], [0, 62], [-15, 61], [15, 61]]) { px(cx + a, b, '#ffffff'); px(cx + a - 1, b, tono(gem, -0.2)); px(cx + a + 1, b, tono(gem, -0.2)); }
+    if (nt === 'colmillo') for (const sx of [-1, 1]) { elipse(cx + sx * 17, 52, 8, 5, (x, y) => ((x + y) % 3 === 0 ? '#a8b0bc' : '#e8eef4')); for (let k = 0; k < 3; k++) R('#f4f0d8', cx + sx * (12 + k * 3), 55, 1, 3); }
+    // collar de gala con colgante
+    for (let x = cx - 7; x <= cx + 7; x++) px(x, 46 + Math.round(((x - cx) / 7) ** 2 * -3 + 3), x % 2 ? '#e8e0f0' : g2);
+    R(tono(gem, -0.4), cx - 2, 49, 4, 4); R(gem, cx - 1, 49, 2, 3); px(cx - 1, 49, '#ffffff'); px(cx, 53, g2);
+  }
   // cuello
   R(aut ? '#5a5a62' : pielS, cx - 4, cy + 10, 8, 9); R(aut ? '#6a6a72' : piel, cx - 4, cy + 10, 5, 9);
   if (aut) for (let y = cy + 11; y < cy + 19; y += 2) R('#3a3a42', cx - 4, y, 8, 1);
@@ -188,7 +209,36 @@ export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTML
   if (ex.has('gafas')) { for (const s of [-1, 1]) { elipse(cx + s * 5, cy - ry + 5, 4, 3, '#5a3a1a'); elipse(cx + s * 5, cy - ry + 5, 2, 2, '#8ad8ff'); } R('#3a2a1a', cx - rx, cy - ry + 5, rx * 2, 1); }
   if (ex.has('monoculo')) { g.strokeStyle = '#e8c84a'; g.lineWidth = 1; g.strokeRect(cx + 2.5, ojoY - 1.5, 5, 5); R('#e8c84a', cx + 7, ojoY + 4, 1, 8); }
   if (ex.has('rayo')) { const z = [[cx - 12, cy - 14], [cx - 9, cy - 9], [cx - 12, cy - 8], [cx - 8, cy - 2]]; for (const [a, b] of z) R('#f2e040', a, b, 3, 2); }
+  if (nt === 'escarcha') { // corona alta de picos de hielo
+    R('#1a2a44', cx - 11, cy - ry, 22, 4); R('#bfeaff', cx - 10, cy - ry + 1, 20, 2); R('#ffffff', cx - 10, cy - ry + 1, 20, 1);
+    [[-8, 6], [-4, 9], [0, 14], [4, 9], [8, 6]].forEach(([dx, h]) => { for (let k = 0; k < h; k++) { const w = Math.max(1, 3 - Math.floor((k * 3) / h)); R('#1a2a44', cx + dx - Math.floor(w / 2) - 1, cy - ry - k, w + 2, 1); R(k % 3 ? '#bfeaff' : '#dff6ff', cx + dx - Math.floor(w / 2), cy - ry - k, w, 1); } px(cx + dx, cy - ry - h + 1, '#ffffff'); });
+    elipse(cx, cy - ry + 2, 2, 2, '#5ac8ff'); px(cx - 1, cy - ry + 1, '#ffffff');
+  }
+  if (nt === 'mamut') { // diadema de oro con ámbar y colgantes de marfil
+    R('#8a6a1a', cx - 11, cy - ry + 3, 22, 3); R('#f2c230', cx - 10, cy - ry + 3, 20, 2); R('#fff3a0', cx - 10, cy - ry + 3, 20, 1);
+    elipse(cx, cy - ry + 4, 2.5, 2.5, '#ff8a2a'); px(cx - 1, cy - ry + 3, '#ffe0a0');
+    for (const sx of [-1, 1]) { R('#f8f0e0', cx + sx * (rx + 1) - 1, cy + 3, 2, 5); px(cx + sx * (rx + 1) - (sx > 0 ? 0 : 1), cy + 8, '#e8dcc0'); }
+  }
+  if (nt === 'aurora') { // corona de luces flotantes y diadema de estrellas
+    R('#c8a0ff', cx - 9, cy - ry + 3, 18, 1); for (let k = 0; k < 7; k++) { const a = Math.PI * (1.1 + k * 0.13), x = Math.round(cx + Math.cos(a) * 15), y = Math.round(cy - 4 + Math.sin(a) * 15); elipse(x, y, 1.5, 1.5, k % 2 ? '#7affc8' : '#c8a0ff'); px(x, y, '#ffffff'); }
+    R('#ffffff', cx - 1, cy - ry + 1, 2, 3); R('#ffffff', cx - 2, cy - ry + 2, 4, 1);
+  }
+  if (nt === 'colmillo') { // la cabeza de la loba como capucha, con una luna de plata
+    elipse(cx, cy - ry + 2, rx + 3, 7, (x, y) => (y < cy - ry + 5 ? ((x + y) % 4 === 0 ? '#a8b0bc' : '#e8eef4') : null));
+    for (const sx of [-1, 1]) for (let k = 0; k < 7; k++) R(k < 2 ? '#e8eef4' : '#c8d0d8', cx + sx * (7 + Math.floor(k / 2)) - 1, cy - ry - 2 - k, 3 - Math.floor(k / 3), 1);
+    R('#c8d0d8', cx - 4, cy - ry + 2, 8, 4); R('#1a1a24', cx - 1, cy - ry + 5, 2, 1); px(cx - 3, cy - ry + 3, '#5ab8ff'); px(cx + 2, cy - ry + 3, '#5ab8ff');
+    for (const sx of [-1, 1]) R('#3a7ad8', cx + sx * 6 - 1, cy + 4, 3, 1);
+    elipse(cx, cy - ry - 3, 2, 2, '#eef2ff'); px(cx + 1, cy - ry - 4, tono(f.fondo, 0)); px(cx + 1, cy - ry - 3, tono(f.fondo, 0));
+  }
   // marco (las protagonistas de las historias, dorado con esquinas: son únicas)
+  if (nt) { // v0.99.170: marco de plata y hielo con gemas de su reino y una coronita arriba
+    const gem = nt === 'escarcha' ? '#5ac8ff' : nt === 'mamut' ? '#ff8a2a' : nt === 'aurora' ? '#7affc8' : '#9ad8ff';
+    g.strokeStyle = '#3a4a6a'; g.lineWidth = 4; g.strokeRect(2, 2, S - 4, S - 4); g.strokeStyle = '#e8f4ff'; g.lineWidth = 1; g.strokeRect(1.5, 1.5, S - 3, S - 3); g.strokeStyle = '#a8c0d8'; g.strokeRect(3.5, 3.5, S - 7, S - 7);
+    for (const [a, b] of [[0, 0], [S - 7, 0], [0, S - 7], [S - 7, S - 7]]) { R('#3a4a6a', a, b, 7, 7); R('#e8f4ff', a + 1, b + 1, 5, 5); R(gem, a + 2, b + 2, 3, 3); px(a + 2, b + 2, '#ffffff'); }
+    for (const a of [S / 2 - 1, 15, S - 17]) { R(gem, a, 1, 2, 2); R(gem, a, S - 3, 2, 2); R(gem, 1, a, 2, 2); R(gem, S - 3, a, 2, 2); }
+    R('#3a4a6a', cx - 6, 0, 12, 4); R('#e8f4ff', cx - 5, 1, 10, 2); for (let k = 0; k < 3; k++) px(cx - 4 + k * 4, 0, '#ffffff'); px(cx, 2, gem);
+    cache.set(k, c); return c;
+  }
   if (f.unica) { g.strokeStyle = '#8a6a1a'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, S - 3, S - 3); g.strokeStyle = '#f2c230'; g.lineWidth = 1; g.strokeRect(1.5, 1.5, S - 3, S - 3);
     for (const [a, b] of [[0, 0], [S - 5, 0], [0, S - 5], [S - 5, S - 5]]) { R('#f2c230', a, b, 5, 5); R('#fff3a0', a + 1, b + 1, 2, 2); R('#a87a1a', a + 3, b + 3, 1, 1); } }
   else { g.strokeStyle = tono(f.fondo, -0.5); g.lineWidth = 2; g.strokeRect(1, 1, S - 2, S - 2); }
@@ -216,6 +266,14 @@ export const DAMAS: Record<string, Ficha> = {
   corona: F({ mujer: true, piel: '#f8e4d4', pelo: '#f2d878', ojos: '#6a4a8a', ropa: '#6a4a8a', ropa2: '#e8d080', fondo: '#3a2a4a', peinado: 'recogido', torso: 'gala', extras: ['corona', 'llave'] }),
 };
 for (const d of Object.values(DAMAS)) d.unica = true; // v0.99.144: marco dorado: las de las historias son únicas
+/** v0.99.170: las cuatro princesas del norte (el siguiente tier de princesas): mismas caras que las de las historias, con tocado,
+ *  vestido de gala más rico, joyas, fondo de su reino y marco de plata y hielo. */
+export const PRINCESAS_NORTE: Record<'escarcha' | 'mamut' | 'aurora' | 'colmillo', Ficha> = {
+  escarcha: F({ mujer: true, norte: 'escarcha', piel: '#f8eef2', pelo: '#f4f8ff', ojos: '#3aa8e8', ropa: '#3a6aa8', ropa2: '#bfeaff', fondo: '#2a4a7a', peinado: 'ondas', torso: 'gala', extras: ['pendientes'] }),
+  mamut: F({ mujer: true, norte: 'mamut', piel: '#f8e6d6', pelo: '#b8602a', ojos: '#4a8a3a', ropa: '#8a3a22', ropa2: '#f2c230', fondo: '#6a3a1a', peinado: 'trenzaCorona', torso: 'gala' }),
+  aurora: F({ mujer: true, norte: 'aurora', piel: '#f8eef6', pelo: '#5af0b8', ojos: '#a87aff', ropa: '#1e4a5a', ropa2: '#c8a0ff', fondo: '#0e2a3a', peinado: 'ondas', torso: 'gala', extras: ['pendientes'] }),
+  colmillo: F({ mujer: true, norte: 'colmillo', piel: '#f6eaea', pelo: '#1a1a2a', ojos: '#4ab0ff', ropa: '#2a3a5a', ropa2: '#c8d0e0', fondo: '#1a1a2e', peinado: 'ondas', torso: 'gala', extras: ['pendientes'] }),
+};
 /** Fichas de los personajes de las escenas de castillo (por `historia:actor`). */
 export const ACTORES: Record<string, Ficha> = {
   'marfil:corvan': F({ pelo: '#e8dcb0', ojos: '#3a8ac8', ropa: '#5a5a5a', ropa2: '#c8a040', fondo: '#4a3a2a', peinado: 'corto', torso: 'harapos', extras: ['cicatriz', 'ojera'] }),
