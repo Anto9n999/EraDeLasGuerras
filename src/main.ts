@@ -8832,7 +8832,7 @@ function panelSantuario(b: Edificio) {
   const elegir = rend.map((id) => { const p = PN.PANTEONES[id]; return `<button data-acc="panteon" data-p="${id}" ${s.panteon === id ? 'disabled' : ''} title="${p.desc}">${RH.DEF_HIELO[id].icono} ${p.nombre}</button>`; }).join(' ');
   if (!s.panteon) return `<div class="dato">✶ Elige a qué panteón del norte honra este santuario (solo los de los reinos que se te han rendido):</div><div class="acciones">${elegir}</div>`;
   const p = PN.PANTEONES[s.panteon], ok = PN.bendice(s, ahora), otro = estado.eco.edificios.some((o) => o.id !== b.id && o.tipo === 'santuario_norte' && o.obra <= 0 && o.sant?.panteon === s.panteon && PN.bendice(o.sant!, ahora));
-  return `<div class="dato" style="text-align:center"><img src="${retratoPanteon(s.panteon).toDataURL()}" alt="" style="width:384px;max-width:100%;image-rendering:pixelated;border-radius:6px"><br><b>${p.nombre}</b> · <i>«${p.lema}»</i></div>
+  return `<div class="dato" style="text-align:center"><img src="${retratoPanteon(s.panteon).toDataURL()}" alt="" style="width:430px;max-width:100%;image-rendering:pixelated;border-radius:6px"><br><b>${p.nombre}</b> · <i>«${p.lema}»</i></div>
     <div class="dato"><small>${p.desc}</small></div>
     <div class="dato"><small>${p.miembros.map((m) => `<b>${m.titulo}</b>: ${m.rasgo}`).join(' · ')}</small></div>
     <div class="dato">${ok ? `✔ <b>Bendición activa</b>: ${p.textoEfecto}${otro ? ' <small>(ya la da otro santuario: no se suma dos veces)</small>' : ''} · ${Math.ceil(((s.hasta ?? 0) - ahora) / 60000)} min de ofrenda pagada` : `⏸ Bendición en pausa: faltan ofrendas (${IG.textoMat(p.ofrenda)} cada ${PN.CICLO_OFRENDA / 60} min). Tráelas de tus colonias del norte.`}</div>

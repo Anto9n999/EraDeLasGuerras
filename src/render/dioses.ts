@@ -2,8 +2,8 @@
  *  Cada parte (alas, cuerpo, cabeza, pelo…) se dibuja en su capa, se «pixeliza» (alfa 0/1), recibe luz arriba-izquierda,
  *  sombra abajo-derecha y un contorno oscuro: así se lee como pixel art hecho a mano. Los ojos y los brillos van encima. */
 const N = 96;
-type Pt = [number, number];
-class Capa {
+export type Pt = [number, number];
+export class Capa {
   c = document.createElement('canvas'); g: CanvasRenderingContext2D;
   constructor() { this.c.width = N; this.c.height = N; this.g = this.c.getContext('2d')!; }
   R(col: string, x: number, y: number, w: number, h: number) { this.g.fillStyle = col; this.g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
@@ -16,7 +16,7 @@ class Capa {
 }
 const hex = (c: string) => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 /** Pixeliza, da volumen (luz y sombra en el borde) y contorno. */
-function procesar(k: Capa, contorno = '#140a12', luz = 0.28, sombra = 0.32) {
+export function procesar(k: Capa, contorno = '#140a12', luz = 0.28, sombra = 0.32) {
   const im = k.g.getImageData(0, 0, N, N), d = im.data, a = (x: number, y: number) => (x < 0 || y < 0 || x >= N || y >= N ? 0 : d[(y * N + x) * 4 + 3]);
   for (let i = 3; i < d.length; i += 4) d[i] = d[i] >= 110 ? 255 : 0;
   const orig = new Uint8ClampedArray(d), oa = (x: number, y: number) => (x < 0 || y < 0 || x >= N || y >= N ? 0 : orig[(y * N + x) * 4 + 3]);
@@ -33,9 +33,9 @@ function procesar(k: Capa, contorno = '#140a12', luz = 0.28, sombra = 0.32) {
 interface Lienzo { fig: CanvasRenderingContext2D; det: Capa; parte: (f: (k: Capa) => void, contorno?: string) => void }
 
 // ---------------- piezas comunes ----------------
-const ojo = (k: Capa, x: number, y: number, iris: string, brillo = '#ffffff', ancho = 3) => { k.R('#f4efe6', x, y, ancho, 2); k.R(iris, x + ancho - 2, y, 2, 2); k.px(brillo, x + ancho - 2, y); };
-const ojoBrillante = (k: Capa, x: number, y: number, col: string, w = 3, h = 2) => { k.R(col, x, y, w, h); k.R('#ffffff', x + 1, y, 1, 1); k.g.fillStyle = col + '55'; k.g.fillRect(x - 1, y - 1, w + 2, h + 2); };
-const hombros = (k: Capa, col: string, ancho = 30, alto = 22, cuello = 0) => { k.poly(col, [[48 - ancho, N], [48 - ancho + 4, N - alto + 6], [48 - 10 - cuello, N - alto], [48 + 10 + cuello, N - alto], [48 + ancho - 4, N - alto + 6], [48 + ancho, N]]); };
+export const ojo = (k: Capa, x: number, y: number, iris: string, brillo = '#ffffff', ancho = 3) => { k.R('#f4efe6', x, y, ancho, 2); k.R(iris, x + ancho - 2, y, 2, 2); k.px(brillo, x + ancho - 2, y); };
+export const ojoBrillante = (k: Capa, x: number, y: number, col: string, w = 3, h = 2) => { k.R(col, x, y, w, h); k.R('#ffffff', x + 1, y, 1, 1); k.g.fillStyle = col + '55'; k.g.fillRect(x - 1, y - 1, w + 2, h + 2); };
+export const hombros = (k: Capa, col: string, ancho = 30, alto = 22, cuello = 0) => { k.poly(col, [[48 - ancho, N], [48 - ancho + 4, N - alto + 6], [48 - 10 - cuello, N - alto], [48 + 10 + cuello, N - alto], [48 + ancho - 4, N - alto + 6], [48 + ancho, N]]); };
 const halo = (L: Lienzo, cx: number, cy: number, r: number, col: string) => { const g = L.det.g; g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, cy, r, r * 0.35, 0, 0, Math.PI * 2); g.stroke(); g.strokeStyle = col + '55'; g.lineWidth = 5; g.stroke(); };
 const alasPluma = (k: Capa, col: string, col2: string, y = 52, abre = 1, plumas = 6) => {
   for (const s of [-1, 1]) {
@@ -44,10 +44,10 @@ const alasPluma = (k: Capa, col: string, col2: string, y = 52, abre = 1, plumas 
   }
 };
 const alasMurcielago = (k: Capa, col: string, y = 50) => { for (const s of [-1, 1]) { k.poly(col, [[48 + s * 14, y], [48 + s * 34, y - 34], [48 + s * 46, y - 26], [48 + s * 47, y + 10], [48 + s * 40, y + 4], [48 + s * 36, y + 16], [48 + s * 28, y + 8], [48 + s * 22, y + 20]]); } };
-const cuerno = (k: Capa, col: string, x: number, y: number, s: number, largo = 1) => k.poly(col, [[x, y], [x + s * 4, y - 3], [x + s * 12 * largo, y - 14 * largo], [x + s * 8 * largo, y - 22 * largo], [x + s * 10 * largo, y - 13 * largo], [x + s * 2, y + 3]]);
+export const cuerno = (k: Capa, col: string, x: number, y: number, s: number, largo = 1) => k.poly(col, [[x, y], [x + s * 4, y - 3], [x + s * 12 * largo, y - 14 * largo], [x + s * 8 * largo, y - 22 * largo], [x + s * 10 * largo, y - 13 * largo], [x + s * 2, y + 3]]);
 const corona = (k: Capa, col: string, cx: number, y: number, ancho = 18, puntas = 5, alto = 7) => { k.R(col, cx - ancho / 2, y, ancho, 4); for (let i = 0; i < puntas; i++) { const x = cx - ancho / 2 + (i + 0.5) * (ancho / puntas); k.poly(col, [[x - 2, y + 1], [x, y - alto + (i % 2) * 2], [x + 2, y + 1]]); } };
-const cara = (k: Capa, piel: string, cx = 48, cy = 42, rx = 11, ry = 13) => { k.elip(piel, cx, cy, rx, ry); k.R(piel, cx - 4, cy + 8, 8, 10); };
-const boca = (k: Capa, col: string, cx: number, y: number, w = 4) => k.R(col, cx - w / 2, y, w, 1);
+export const cara = (k: Capa, piel: string, cx = 48, cy = 42, rx = 11, ry = 13) => { k.elip(piel, cx, cy, rx, ry); k.R(piel, cx - 4, cy + 8, 8, 10); };
+export const boca = (k: Capa, col: string, cx: number, y: number, w = 4) => k.R(col, cx - w / 2, y, w, 1);
 
 // ---------------- los dioses ----------------
 const DIBUJO: Record<string, { fondo: [string, string]; deco: 'estrellas' | 'llamas' | 'hojas' | 'olas' | 'engranajes' | 'runas' | 'rayos' | 'flores' | 'monedas' | 'huesos' | 'humo'; f: (L: Lienzo) => void }> = {

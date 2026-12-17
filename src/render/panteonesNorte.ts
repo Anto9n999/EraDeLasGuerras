@@ -1,184 +1,240 @@
-// v0.99.166-167 — RETRATO DE GRUPO de cada panteón del norte (pixel art 128×80). v0.99.167 (pedido del usuario: «más
-// dinámicos, demasiado similares»): cada panteón es una ESCENA distinta con poses en movimiento, no cuatro muñecos en fila:
-//  · Señores del Invierno: la Reina Blanca flota con un halo de hielo, el Herrero golpea el yunque y saltan esquirlas,
-//    la Dama de la Ventisca corre con la capa al viento y el Guardián (un oso de hielo) se alza rugiendo.
-//  · Padres de la Manada: un mamut gigante barrita contra el atardecer, el Cazador lanza la jabalina, la Madre abre su
-//    manto de pieles y la Vieja aviva la hoguera de hueso.
-//  · Coro de la Aurora: el Ojo Estrellado mira desde el cielo, la Voz Verde canta con anillos de luz, el Tejedor tira de los
-//    hilos que forman la aurora y los Gemelos sostienen el sol y la luna espalda con espalda.
-//  · Jauría Eterna: el Alfa Gris salta delante de una luna enorme, la Loba aúlla en la roca, el Cuervo abre las alas y el
-//    Viejo Colmillo alza el hacha.
-// Todo se dibuja con formas nítidas (alfa umbralizado) y contorno oscuro, para que siga siendo pixel art.
+// v0.99.166-168 — RETRATO DE GRUPO de cada panteón del norte. v0.99.168 (pedido del usuario: «tienen que tener la calidad
+// de los otros dioses»): cada dios es un BUSTO hecho con la misma técnica que los dioses del panteón (render/dioses.ts):
+// capas pixelizadas con luz arriba-izquierda, sombra abajo-derecha y contorno oscuro, y los ojos y brillos encima.
+// Los cuatro bustos se juntan delante de un fondo propio de su reino (glaciares, atardecer, aurora, luna): los dos de los
+// lados un poco más atrás y más altos, los dos del centro delante. Cada uno tiene una silueta muy distinta (corona de hielo,
+// casco con cuernos, velo, oso; mamut, capucha de pieles, plumas, máscara de hueso; cintas de aurora, hilos, dos caras, ojo;
+// lobo con melena, piel de loba, cuervo, viejo tuerto con hacha).
 import type { IdHielo } from '../juego/reinosHielo';
+import { Capa, procesar, ojo, ojoBrillante, hombros, cuerno, cara, boca, type Pt } from './dioses';
 
-const W = 128, H = 80, O = '#120e16';
-type C = CanvasRenderingContext2D;
-type P = [number, number];
+const W = 172, H = 96;
+interface L { parte: (f: (k: Capa) => void, contorno?: string) => void; det: Capa }
+type Fig = (l: L) => void;
+
+// ---------------- Señores del Invierno ----------------
+const reinaBlanca: Fig = (l) => {
+  l.parte((k) => k.poly('#f4fbff', [[37, 30], [59, 30], [66, 66], [62, 92], [34, 92], [30, 66]]), '#2a4a7a');
+  l.parte((k) => { hombros(k, '#cfe6fa', 22, 22); for (let i = -2; i <= 2; i++) k.poly('#9ad8ff', [[48 + i * 7 - 3, 80], [48 + i * 7, 64 + Math.abs(i) * 3], [48 + i * 7 + 3, 80]]); }, '#2a4a7a');
+  l.parte((k) => cara(k, '#e4f0fa', 48, 43, 9, 11), '#2a4a7a');
+  l.parte((k) => k.poly('#ffffff', [[38, 36], [48, 30], [58, 36], [58, 44], [55, 38], [48, 35], [41, 38], [38, 46]]), '#2a4a7a');
+  l.parte((k) => { k.R('#bfeaff', 38, 30, 20, 3); for (let i = 0; i < 7; i++) { const x = 38.5 + i * 3.2, h = i === 3 ? 20 : i % 2 ? 9 : 14; k.poly('#bfeaff', [[x - 1.8, 31], [x, 31 - h], [x + 1.8, 31]]); } }, '#2a4a7a');
+  const d = l.det; ojoBrillante(d, 42, 42, '#5ac8ff', 3, 2); ojoBrillante(d, 51, 42, '#5ac8ff', 3, 2); boca(d, '#8aa8c8', 48, 50, 3);
+  d.elip('#5ac8ff', 48, 29, 1.5, 1.5); d.px('#ffffff', 48, 28); d.R('#ffffff99', 40, 14, 1, 6); d.R('#bfeaff', 46, 74, 4, 3); d.px('#ffffff', 47, 74);
+  for (const [x, y] of [[28, 20], [68, 26], [24, 50], [72, 52], [30, 36]] as Pt[]) { d.px('#ffffff', x, y); d.px('#ffffff99', x - 1, y); d.px('#ffffff99', x + 1, y); d.px('#ffffff99', x, y - 1); d.px('#ffffff99', x, y + 1); }
+};
+const herrero: Fig = (l) => {
+  l.parte((k) => { k.linea('#6a4a2a', [[26, 96], [24, 40]], 3); k.R('#9ab8d0', 15, 30, 18, 11); k.R('#cfeaff', 15, 30, 18, 3); }, '#1a2a3a');
+  l.parte((k) => { hombros(k, '#4a6a8a', 24, 24); k.elip('#6a8aa8', 29, 78, 9, 6); k.elip('#6a8aa8', 67, 78, 9, 6); }, '#1a2a3a');
+  l.parte((k) => cara(k, '#c8a890', 48, 45, 9, 10));
+  l.parte((k) => k.poly('#e8f4ff', [[38, 48], [58, 48], [57, 60], [54, 55], [52, 68], [48, 57], [44, 68], [42, 55], [39, 60]]), '#2a4a6a');
+  l.parte((k) => { k.elip('#7a98b8', 48, 37, 12, 8); k.R('#7a98b8', 36, 37, 24, 4); k.R('#5a7898', 47, 37, 2, 9); cuerno(k, '#cfeaff', 37, 36, -1, 0.75); cuerno(k, '#cfeaff', 59, 36, 1, 0.75); }, '#1a2a3a');
+  const d = l.det; ojo(d, 41, 44, '#3a6a9a'); ojo(d, 51, 44, '#3a6a9a'); d.R('#6a4a3a', 40, 42, 4, 1); d.R('#6a4a3a', 52, 42, 4, 1);
+  for (const x of [38, 43, 53, 58]) d.R('#e8c84a', x, 38, 1, 1); for (const [x, y] of [[24, 77], [29, 74], [34, 77], [62, 77], [67, 74], [72, 77]] as Pt[]) d.R('#e8c84a', x, y, 1, 1);
+  d.R('#e8c84a', 40, 86, 16, 2); d.R('#7fe0ff', 46, 85, 4, 4); d.R('#ffffff', 47, 85, 1, 1);
+};
+const damaVentisca: Fig = (l) => {
+  l.parte((k) => { k.curva('#dff0ff', [[24, 90], [16, 60], [26, 34], [44, 20]], 3); k.curva('#dff0ff', [[72, 90], [80, 62], [70, 40], [56, 30]], 2); }, '#6a8ab0');
+  l.parte((k) => k.poly('#b8d8f0', [[48, 18], [61, 28], [64, 58], [70, 96], [26, 96], [32, 58], [35, 28]]), '#2a4a7a');
+  l.parte((k) => k.elip('#1a2a44', 48, 43, 9, 11));
+  l.parte((k) => cara(k, '#eef6ff', 48, 44, 7, 8));
+  l.parte((k) => { k.poly('#ffffff', [[38, 47], [58, 47], [60, 55], [48, 59], [36, 55]]); k.poly('#ffffff', [[57, 52], [80, 44], [86, 50], [80, 52], [84, 56], [62, 58]]); }, '#4a6a9a');
+  const d = l.det; ojoBrillante(d, 43, 43, '#9ad8ff', 3, 1); ojoBrillante(d, 51, 43, '#9ad8ff', 3, 1);
+  const copo = (x: number, y: number) => { d.R('#ffffff', x - 2, y, 5, 1); d.R('#ffffff', x, y - 2, 1, 5); d.px('#9ad8ff', x, y); };
+  copo(48, 70); copo(20, 30); copo(76, 34); copo(30, 60); copo(66, 72); for (let i = 0; i < 6; i++) d.R('#ffffff88', 34 + i * 6, 22 + (i % 2) * 4, 3, 1);
+};
+const guardian: Fig = (l) => {
+  l.parte((k) => { for (const [b, t, c] of [[[24, 84], [20, 58], [32, 76]], [[72, 84], [76, 58], [64, 76]], [[32, 74], [30, 48], [40, 68]], [[64, 74], [66, 48], [56, 68]]] as Pt[][]) k.poly('#9ad8ff', [b, t, c]); }, '#2a4a7a');
+  l.parte((k) => hombros(k, '#8aa8c4', 26, 26), '#1a2a3a');
+  l.parte((k) => { k.elip('#b8d0e4', 35, 33, 5, 5); k.elip('#b8d0e4', 61, 33, 5, 5); k.elip('#b8d0e4', 48, 46, 15, 13); }, '#1a2a3a');
+  l.parte((k) => k.elip('#dbe8f4', 48, 54, 8, 6), '#1a2a3a');
+  const d = l.det; d.elip('#6a8aa8', 35, 33, 2, 2); d.elip('#6a8aa8', 61, 33, 2, 2); ojoBrillante(d, 39, 43, '#5ac8ff', 3, 2); ojoBrillante(d, 54, 43, '#5ac8ff', 3, 2);
+  d.elip('#1a2a3a', 48, 51, 3, 2); d.px('#8aa8c4', 47, 50); d.R('#2a3a4a', 48, 53, 1, 3); d.R('#2a3a4a', 44, 57, 9, 1); d.R('#ffffff', 44, 58, 1, 2); d.R('#ffffff', 52, 58, 1, 2);
+  d.R('#ffffff66', 38, 38, 6, 1); for (const [x, y] of [[20, 58], [30, 48], [66, 48], [76, 58]] as Pt[]) d.px('#ffffff', x, y + 2);
+};
+// ---------------- Padres de la Manada ----------------
+const granMamut: Fig = (l) => {
+  l.parte((k) => { k.curva('#f2c230', [[39, 58], [27, 70], [28, 86], [40, 84]], 4); k.curva('#f2c230', [[57, 58], [69, 70], [68, 86], [56, 84]], 4); }, '#5a3a04');
+  l.parte((k) => hombros(k, '#5a3a24', 28, 24), '#1a0a04');
+  l.parte((k) => { k.elip('#6a4a30', 30, 46, 8, 11); k.elip('#6a4a30', 66, 46, 8, 11); k.elip('#7a5638', 48, 41, 15, 14); k.elip('#7a5638', 48, 30, 11, 10); }, '#1a0a04');
+  l.parte((k) => k.curva('#7a5638', [[48, 48], [48, 64], [44, 76], [52, 86]], 7), '#1a0a04');
+  l.parte((k) => { k.R('#f2c230', 38, 27, 20, 3); k.poly('#f2c230', [[44, 27], [48, 17], [52, 27]]); }, '#5a3a04');
+  const d = l.det; ojo(d, 39, 42, '#2a1a0a'); ojo(d, 54, 42, '#2a1a0a'); d.R('#3a2010', 38, 40, 5, 1); d.R('#3a2010', 54, 40, 5, 1);
+  d.elip('#c83a2a', 48, 23, 1.5, 1.5); d.px('#ffffff', 48, 22); for (let i = 0; i < 4; i++) d.R('#4a2a14', 45, 58 + i * 6, 6, 1);
+  for (let i = 0; i < 9; i++) d.R('#3a2414', 24 + i * 6, 82 + (i % 2) * 3, 1, 8); d.R('#ffe8a0', 30, 70, 1, 4); d.R('#ffe8a0', 66, 70, 1, 4);
+};
+const madrePieles: Fig = (l) => {
+  l.parte((k) => { k.poly('#d8c098', [[34, 30], [31, 14], [41, 24]]); k.poly('#d8c098', [[62, 30], [65, 14], [55, 24]]); k.elip('#d8c098', 48, 42, 17, 18); }, '#3a2410');
+  l.parte((k) => { hombros(k, '#a8885a', 26, 24); k.R('#e8dcc0', 22, 82, 52, 5); }, '#3a2410');
+  l.parte((k) => k.elip('#5a3a24', 48, 42, 12, 13));
+  l.parte((k) => { k.linea('#5a3a24', [[39, 46], [37, 62], [38, 76]], 4); k.linea('#5a3a24', [[57, 46], [59, 62], [58, 76]], 4); }, '#2a1408');
+  l.parte((k) => cara(k, '#d8a882', 48, 44, 8, 10), '#3a1a08');
+  l.parte((k) => { for (let i = 0; i < 7; i++) { const x = 36 + i * 4, y = 76 + Math.abs(i - 3); k.poly('#f4f0d8', [[x - 1.5, y], [x, y + 5], [x + 1.5, y]]); } }, '#3a2410');
+  const d = l.det; ojo(d, 42, 43, '#5a3a1a'); ojo(d, 51, 43, '#5a3a1a'); d.R('#c87a5a', 41, 48, 2, 1); d.R('#c87a5a', 54, 48, 2, 1); d.R('#a85a4a', 46, 52, 4, 1); d.px('#a85a4a', 45, 51); d.px('#a85a4a', 50, 51);
+  d.R('#c83a2a', 36, 74, 4, 2); d.R('#c83a2a', 56, 74, 4, 2); for (let i = 0; i < 8; i++) d.R('#b8a078', 34 + i * 4, 26 + (i % 2) * 2, 1, 3); d.R('#c8a24a', 46, 30, 4, 2);
+};
+const cazador: Fig = (l) => {
+  l.parte((k) => { k.poly('#e8dcc0', [[44, 30], [36, 6], [46, 24]]); k.poly('#c83a2a', [[48, 28], [48, 2], [52, 26]]); k.poly('#e8dcc0', [[52, 30], [62, 8], [56, 28]]); }, '#3a1a08');
+  l.parte((k) => { k.linea('#8a6a3a', [[20, 96], [20, 10]], 2); k.poly('#c8d0d8', [[17, 12], [20, 0], [23, 12], [20, 16]]); }, '#1a0a04');
+  l.parte((k) => { hombros(k, '#6a4a30', 22, 22); k.linea('#3a2410', [[30, 80], [62, 96]], 3); }, '#1a0a04');
+  l.parte((k) => { k.elip('#2a1a0a', 48, 38, 10, 9); k.poly('#2a1a0a', [[56, 40], [66, 56], [60, 60], [56, 48]]); }, '#0a0400');
+  l.parte((k) => cara(k, '#c8946a', 48, 43, 8, 10), '#2a1408');
+  l.parte((k) => k.elip('#c8946a', 20, 62, 3, 4), '#2a1408');
+  const d = l.det; d.R('#c83a2a', 39, 40, 18, 2); d.R('#c83a2a', 47, 36, 2, 4); ojo(d, 42, 43, '#3a2a0a'); ojo(d, 51, 43, '#3a2a0a'); d.R('#2a1408', 41, 42, 4, 1); d.R('#2a1408', 51, 42, 4, 1);
+  d.R('#6a3a2a', 46, 51, 4, 1); d.R('#e8dcc0', 24, 84, 3, 3); d.R('#e8dcc0', 34, 88, 3, 3); d.R('#c8a24a', 64, 82, 4, 4); d.R('#ffffff99', 19, 4, 1, 6);
+};
+const viejaFuego: Fig = (l) => {
+  l.parte((k) => k.poly('#5a3a2a', [[48, 14], [63, 28], [66, 62], [72, 96], [24, 96], [30, 62], [33, 28]]), '#1a0a04');
+  l.parte((k) => k.elip('#1a0a04', 48, 42, 10, 12));
+  l.parte((k) => { cuerno(k, '#e8dcc0', 42, 32, -1, 0.65); cuerno(k, '#e8dcc0', 54, 32, 1, 0.65); k.elip('#e8dcc0', 48, 42, 8, 10); k.R('#e8dcc0', 43, 48, 10, 6); }, '#2a1a08');
+  l.parte((k) => { k.elip('#c8946a', 36, 80, 4, 3); k.elip('#c8946a', 60, 80, 4, 3); k.elip('#3a2a1a', 48, 84, 13, 5); }, '#1a0a04');
+  l.parte((k) => k.poly('#ff7a2a', [[38, 82], [41, 70], [45, 76], [48, 60], [52, 76], [56, 68], [59, 82]]), '#6a1a04');
+  const d = l.det; d.poly('#ffd060', [[42, 82], [45, 72], [48, 78], [51, 68], [54, 82]]); d.R('#1a0a04', 43, 39, 3, 3); d.R('#1a0a04', 50, 39, 3, 3); d.px('#ff8a2a', 44, 40); d.px('#ff8a2a', 51, 40);
+  d.R('#1a0a04', 47, 45, 2, 2); for (let i = 0; i < 5; i++) d.R('#1a0a04', 44 + i * 2, 51, 1, 2);
+  for (const [x, y] of [[40, 56], [56, 52], [46, 50], [60, 60], [36, 62], [52, 46]] as Pt[]) d.px(x % 4 ? '#ffd060' : '#ff8a2a', x, y);
+  for (let i = 0; i < 5; i++) d.R('#ff8a2a', 34 + i * 7, 90, 2, 1);
+};
+// ---------------- Coro de la Aurora ----------------
+const vozVerde: Fig = (l) => {
+  l.parte((k) => { const cs = ['#3affa8', '#c8a0ff', '#7affc8', '#a0f0ff', '#3affa8']; cs.forEach((c, i) => { const s = i - 2; k.curva(c, [[48 + s * 4, 34], [48 + s * 10, 18], [48 + s * 6, 8], [48 + s * 16, 0]], 3.5); }); }, '#0a3a2a');
+  l.parte((k) => { hombros(k, '#2a8a6a', 22, 22); k.poly('#7affc8', [[40, 74], [48, 92], [56, 74]]); }, '#0a2a1a');
+  l.parte((k) => cara(k, '#9af0c8', 48, 43, 8, 10), '#0a3a2a');
+  l.parte((k) => k.poly('#3affa8', [[39, 38], [48, 33], [57, 38], [57, 46], [53, 39], [43, 39], [39, 46]]), '#0a3a2a');
+  const d = l.det; d.R('#0a3a2a', 42, 44, 4, 1); d.px('#0a3a2a', 42, 43); d.R('#0a3a2a', 51, 44, 4, 1); d.px('#0a3a2a', 54, 43); d.elip('#0a2a1a', 48, 51, 2, 2.5); d.elip('#ffffff', 48, 36, 1.2, 1.2);
+  d.g.strokeStyle = '#e8fff4aa'; d.g.lineWidth = 1; for (let i = 1; i <= 3; i++) { d.g.beginPath(); d.g.arc(48, 51, 4 + i * 5, Math.PI * 0.15, Math.PI * 0.85); d.g.stroke(); }
+};
+const tejedor: Fig = (l) => {
+  l.parte((k) => k.poly('#2a6a5a', [[48, 12], [62, 30], [64, 60], [70, 96], [26, 96], [32, 60], [34, 30]]), '#0a1a1a');
+  l.parte((k) => k.elip('#0a1414', 48, 44, 8, 10));
+  l.parte((k) => { k.elip('#9ae8c8', 32, 72, 3, 3); k.elip('#9ae8c8', 64, 72, 3, 3); }, '#0a2a1a');
+  const d = l.det; ojoBrillante(d, 43, 43, '#c8a0ff', 3, 1); ojoBrillante(d, 51, 43, '#c8a0ff', 3, 1);
+  const cs = ['#7affc8', '#c8a0ff', '#3affa8', '#a0f0ff', '#ffd870'];
+  cs.forEach((c, i) => { d.g.strokeStyle = c; d.g.lineWidth = 1; d.g.beginPath(); d.g.moveTo(32, 72); d.g.quadraticCurveTo(18 - i * 2, 40, 4 + i * 6, 0); d.g.stroke(); d.g.beginPath(); d.g.moveTo(64, 72); d.g.quadraticCurveTo(78 + i * 2, 40, 92 - i * 6, 0); d.g.stroke(); });
+  for (const [x, y] of [[38, 66], [56, 70], [44, 82], [60, 86], [34, 88], [52, 76], [48, 24], [40, 92], [58, 94]] as Pt[]) { d.px('#ffffff', x, y); d.px('#a0f0ff88', x - 1, y); d.px('#a0f0ff88', x + 1, y); d.px('#a0f0ff88', x, y - 1); d.px('#a0f0ff88', x, y + 1); }
+  d.R('#c8a0ff', 36, 58, 24, 2); d.elip('#ffd870', 48, 59, 2, 2); d.px('#ffffff', 48, 58); for (let i = 0; i < 4; i++) d.R('#5ad8a8', 40 + i * 5, 26 + i * 0, 2, 1);
+};
+const gemelos: Fig = (l) => {
+  l.parte((k) => { for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; k.poly('#ffb040', [[30 + Math.cos(a - 0.3) * 9, 28 + Math.sin(a - 0.3) * 9], [30 + Math.cos(a) * 15, 28 + Math.sin(a) * 15], [30 + Math.cos(a + 0.3) * 9, 28 + Math.sin(a + 0.3) * 9]]); } k.elip('#ffd870', 30, 28, 9, 9); }, '#6a3a04');
+  l.parte((k) => { k.elip('#e8ecff', 66, 28, 10, 10); k.g.globalCompositeOperation = 'destination-out'; k.elip('#000', 71, 24, 8, 8); k.g.globalCompositeOperation = 'source-over'; }, '#2a3a6a');
+  l.parte((k) => { hombros(k, '#a0b8e8', 24, 22); k.poly('#ffd870', [[24, 96], [28, 80], [38, 74], [48, 74], [48, 96]]); }, '#1a1a3a');
+  l.parte((k) => { cara(k, '#f8d8a8', 41, 46, 7, 9); k.poly('#f2c230', [[33, 44], [41, 35], [49, 42], [47, 38], [41, 37], [34, 50]]); }, '#3a2a0a');
+  l.parte((k) => { cara(k, '#dfe6f4', 55, 46, 7, 9); k.poly('#ffffff', [[63, 44], [55, 35], [47, 42], [49, 38], [55, 37], [62, 50]]); }, '#2a2a4a');
+  const d = l.det; ojo(d, 37, 46, '#c8821a'); ojo(d, 56, 46, '#4a6ac8'); boca(d, '#c8645a', 41, 53, 3); boca(d, '#7a7aa8', 55, 53, 3);
+  d.R('#ffffff', 47, 74, 2, 22); d.elip('#ffd870', 48, 82, 2, 2); d.px('#ffffff', 30, 25); d.px('#ffffff', 62, 24);
+};
+const ojoEstrellado: Fig = (l) => {
+  l.parte((k) => { for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 - Math.PI / 2, r = i % 2 ? 16 : 24; k.poly('#e8fff4', [[48 + Math.cos(a - 0.12) * 12, 40 + Math.sin(a - 0.12) * 12], [48 + Math.cos(a) * r, 40 + Math.sin(a) * r], [48 + Math.cos(a + 0.12) * 12, 40 + Math.sin(a + 0.12) * 12]]); } }, '#1a4a4a');
+  l.parte((k) => { hombros(k, '#1a3a4a', 24, 24); k.poly('#2a5a6a', [[36, 74], [48, 96], [60, 74]]); }, '#0a1414');
+  l.parte((k) => k.elip('#2a5a5a', 48, 41, 13, 13), '#0a1414');
+  l.parte((k) => k.poly('#f4fff8', [[35, 41], [42, 35], [54, 35], [61, 41], [54, 47], [42, 47]]), '#0a2a2a');
+  const d = l.det; d.elip('#2a8a7a', 48, 41, 5, 5); d.elip('#7affc8', 48, 41, 3, 3); d.elip('#0a1a1a', 48, 41, 1.5, 1.5); d.R('#ffffff', 46, 39, 1, 1);
+  for (let i = 0; i < 4; i++) d.R('#0a2a2a', 38 + i * 6, 49, 1, 2);
+  for (const [x, y] of [[32, 80], [44, 86], [58, 82], [66, 90], [38, 92], [52, 92], [28, 90]] as Pt[]) { d.px('#ffffff', x, y); d.px('#a0f0ff88', x - 1, y); d.px('#a0f0ff88', x + 1, y); }
+  ojoBrillante(d, 30, 79, '#7affc8', 2, 1); ojoBrillante(d, 65, 79, '#7affc8', 2, 1);
+};
+// ---------------- Jauría Eterna ----------------
+const alfaGris: Fig = (l) => {
+  l.parte((k) => { const p: Pt[] = []; for (let i = 0; i <= 14; i++) { const a = Math.PI * (0.85 + i / 14 * 1.3), r = i % 2 ? 17 : 23; p.push([48 + Math.cos(a) * r, 50 + Math.sin(a) * r]); } p.push([66, 70], [30, 70]); k.poly('#a8b0bc', p); }, '#14141c');
+  l.parte((k) => { hombros(k, '#4a4a5a', 26, 22); k.R('#5a5a6a', 30, 74, 36, 5); }, '#14141c');
+  l.parte((k) => { k.poly('#c8d0d8', [[36, 38], [34, 20], [44, 32]]); k.poly('#c8d0d8', [[60, 38], [62, 20], [52, 32]]); k.elip('#c8d0d8', 48, 43, 12, 11); k.poly('#c8d0d8', [[41, 46], [55, 46], [53, 62], [43, 62]]); }, '#14141c');
+  l.parte((k) => k.poly('#eef2f6', [[43, 50], [53, 50], [52, 62], [44, 62]]), '#5a5a6a');
+  const d = l.det; d.R('#8a9098', 36, 24, 2, 6); d.R('#8a9098', 58, 24, 2, 6); ojoBrillante(d, 40, 42, '#ff3a2a', 4, 2); ojoBrillante(d, 52, 42, '#ff3a2a', 4, 2);
+  d.R('#5a5a6a', 46, 38, 4, 1); d.elip('#14141c', 48, 60, 3, 2); d.px('#8a8a9a', 47, 59); d.R('#14141c', 48, 62, 1, 2);
+  for (let i = 0; i < 6; i++) d.px('#c84a4a', 53 + i, 36 + i); for (let i = 0; i < 6; i++) d.poly('#c8d0d8', [[32 + i * 6, 74], [34 + i * 6, 70], [36 + i * 6, 74]]);
+  for (let i = 0; i < 5; i++) d.R('#c8d0d8', 32 + i * 8, 75, 1, 1);
+};
+const lobaLuna: Fig = (l) => {
+  l.parte((k) => k.poly('#e8eef4', [[33, 40], [35, 18], [41, 26], [48, 22], [55, 26], [61, 18], [63, 40], [67, 70], [62, 96], [34, 96], [29, 70]]), '#2a3a4a');
+  l.parte((k) => { hombros(k, '#5a6a8a', 22, 22); k.poly('#c8d0d8', [[30, 96], [32, 80], [40, 76], [36, 96]]); k.poly('#c8d0d8', [[66, 96], [64, 80], [56, 76], [60, 96]]); }, '#1a2a3a');
+  l.parte((k) => k.poly('#1a1a2a', [[38, 38], [58, 38], [60, 70], [54, 66], [42, 66], [36, 70]]));
+  l.parte((k) => cara(k, '#eef0f4', 48, 46, 8, 10), '#2a2a3a');
+  l.parte((k) => { k.elip('#c8d8ff', 48, 36, 4, 4); k.g.globalCompositeOperation = 'destination-out'; k.elip('#000', 50, 35, 3, 3); k.g.globalCompositeOperation = 'source-over'; }, '#2a3a6a');
+  const d = l.det; d.R('#9ad8ff', 40, 27, 2, 1); d.R('#9ad8ff', 55, 27, 2, 1); d.R('#2a3a4a', 46, 24, 4, 2);
+  ojo(d, 42, 46, '#5a8aca'); ojo(d, 51, 46, '#5a8aca'); d.R('#1a1a2a', 41, 44, 4, 1); d.R('#1a1a2a', 52, 44, 4, 1); d.R('#b85a7a', 46, 53, 4, 1); d.R('#c8d8ff', 36, 70, 1, 1);
+  for (let i = 0; i < 5; i++) d.R('#ffffff', 38 + i * 5, 80, 1, 2);
+};
+const cuervo: Fig = (l) => {
+  l.parte((k) => { for (const s of [-1, 1]) { const e = s > 0 ? 0.55 : 1, X = (v: number) => 48 + s * (12 + (v - 12) * e); k.poly('#2a2a3a', [[X(12), 70], [X(30), 34 + (1 - e) * 30], [X(44), 30 + (1 - e) * 30], [X(38), 50 + (1 - e) * 16], [X(44), 56 + (1 - e) * 12], [X(34), 66], [X(40), 76], [X(22), 84]]); } }, '#0a0a10');
+  l.parte((k) => hombros(k, '#2a2a34', 22, 22), '#0a0a10');
+  l.parte((k) => { k.poly('#3a3a4c', [[40, 30], [44, 20], [48, 28], [52, 18], [56, 30]]); k.elip('#3a3a4c', 48, 42, 10, 11); }, '#0a0a10');
+  l.parte((k) => k.poly('#c8902c', [[43, 45], [53, 45], [48, 64]]), '#3a2004');
+  const d = l.det; ojoBrillante(d, 41, 40, '#ff4a2a', 3, 2); ojoBrillante(d, 52, 40, '#ff4a2a', 3, 2); d.R('#ffe08a', 46, 46, 1, 6);
+  for (let i = 0; i < 5; i++) { d.R('#5a5a74', 48 - 16 - i * 5, 40 + i * 6, 3, 1); d.R('#5a5a74', 48 + 14 + i * 5, 40 + i * 6, 3, 1); }
+  d.g.strokeStyle = '#c8902c'; d.g.lineWidth = 1; d.g.beginPath(); d.g.arc(48, 70, 9, 0.2, Math.PI - 0.2); d.g.stroke(); d.R('#e8c84a', 46, 78, 4, 4); d.R('#c83a2a', 47, 79, 2, 2);
+};
+const viejoColmillo: Fig = (l) => {
+  l.parte((k) => { k.linea('#5a4030', [[74, 96], [72, 18]], 3); k.poly('#c8d4e0', [[72, 20], [86, 12], [88, 36], [72, 32]]); }, '#14141c');
+  l.parte((k) => { hombros(k, '#6a6a74', 24, 24); k.elip('#a8a8b4', 30, 78, 10, 6); k.elip('#a8a8b4', 66, 78, 10, 6); }, '#14141c');
+  l.parte((k) => { k.poly('#e8e8f0', [[37, 34], [48, 28], [59, 34], [62, 58], [57, 50], [39, 50], [34, 58]]); }, '#3a3a4a');
+  l.parte((k) => cara(k, '#c8a088', 48, 43, 9, 11), '#2a1a10');
+  l.parte((k) => k.poly('#f0f0f6', [[38, 48], [58, 48], [57, 64], [52, 76], [48, 70], [44, 76], [39, 64]]), '#3a3a4a');
+  const d = l.det; d.R('#1a1a1a', 40, 41, 6, 4); d.R('#1a1a1a', 36, 39, 24, 1); ojo(d, 51, 42, '#5a7aaa'); d.R('#e8e8f0', 50, 40, 5, 1);
+  d.R('#8a4a3a', 44, 36, 1, 3); d.R('#8a4a3a', 44, 46, 1, 3); d.R('#6a3a2a', 46, 51, 4, 1);
+  d.R('#c8902c', 43, 66, 3, 2); d.R('#c8902c', 50, 66, 3, 2); for (let i = 0; i < 6; i++) d.poly('#f4f0d8', [[32 + i * 6, 84], [34 + i * 6, 90], [36 + i * 6, 84]]);
+  d.R('#ffffff99', 76, 16, 6, 1);
+};
+
+const FIGURAS: Record<IdHielo, [Fig, Fig, Fig, Fig]> = {
+  escarcha: [reinaBlanca, herrero, damaVentisca, guardian],
+  mamut: [granMamut, madrePieles, cazador, viejaFuego],
+  aurora: [vozVerde, tejedor, gemelos, ojoEstrellado],
+  colmillo: [alfaGris, lobaLuna, cuervo, viejoColmillo],
+};
+
+// ---------------- fondos de cada reino ----------------
+type G = CanvasRenderingContext2D;
+function degradado(g: G, c1: string, c2: string, cx: number, cy: number) {
+  const gr = g.createRadialGradient(cx, cy, 4, cx, cy, 110); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const im = g.getImageData(0, 0, W, H), d = im.data; for (let i = 0; i < d.length; i += 4) for (let j = 0; j < 3; j++) d[i + j] = Math.round(d[i + j] / 16) * 16; g.putImageData(im, 0, 0);
+}
+const rnd = (s: number) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+const FONDO: Record<IdHielo, (g: G) => void> = {
+  escarcha: (g) => {
+    degradado(g, '#7ab8e8', '#0c1a34', 86, 30);
+    g.fillStyle = '#4a78a8'; g.beginPath(); g.moveTo(0, 70); [[14, 36], [30, 52], [52, 24], [72, 50], [96, 30], [118, 54], [140, 26], [160, 46], [172, 38], [172, 96], [0, 96]].forEach(([x, y]) => g.lineTo(x, y)); g.fill();
+    g.fillStyle = '#cfe6fa'; for (const [x, y] of [[14, 36], [52, 24], [96, 30], [140, 26]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6, y + 8); g.lineTo(x - 6, y + 8); g.fill(); }
+    const r = rnd(11); g.fillStyle = '#ffffff'; for (let i = 0; i < 50; i++) g.fillRect(Math.floor(r() * W), Math.floor(r() * H), 1, 1);
+  },
+  mamut: (g) => {
+    degradado(g, '#ffc86a', '#3a1424', 86, 50);
+    g.fillStyle = '#ffe8a0'; g.beginPath(); g.arc(86, 52, 22, 0, Math.PI * 2); g.fill(); g.fillStyle = '#ffd070'; g.fillRect(64, 54, 44, 2); g.fillRect(66, 60, 40, 2);
+    g.fillStyle = '#5a2a24'; g.beginPath(); g.moveTo(0, 74); [[30, 64], [60, 70], [100, 60], [140, 68], [172, 62], [172, 96], [0, 96]].forEach(([x, y]) => g.lineTo(x, y)); g.fill();
+    const r = rnd(7); for (let i = 0; i < 14; i++) { g.fillStyle = '#3a1a14'; const x = Math.floor(r() * W), y = 20 + Math.floor(r() * 30); g.fillRect(x, y, 2, 1); g.fillRect(x + 2, y - 1, 1, 1); g.fillRect(x - 1, y - 1, 1, 1); } // aves
+  },
+  aurora: (g) => {
+    degradado(g, '#1a4a4a', '#04080c', 86, 20);
+    const r = rnd(5); g.fillStyle = '#ffffff'; for (let i = 0; i < 60; i++) g.fillRect(Math.floor(r() * W), Math.floor(r() * H), 1, 1);
+    for (const [y0, col, amp] of [[10, '#3affa8', 7], [22, '#c8a0ff', 5], [32, '#7affc8', 6]] as const) for (let x = 0; x < W; x++) { const y = Math.round(y0 + Math.sin(x / 13 + y0) * amp); g.globalAlpha = 0.25; g.fillStyle = col; g.fillRect(x, y, 1, 14); g.globalAlpha = 0.6; g.fillRect(x, y, 1, 2); }
+    g.globalAlpha = 1;
+  },
+  colmillo: (g) => {
+    degradado(g, '#4a4a6a', '#08080e', 86, 34);
+    g.fillStyle = '#c8d0e888'; g.beginPath(); g.arc(86, 36, 34, 0, Math.PI * 2); g.fill(); g.fillStyle = '#eef2ff'; g.beginPath(); g.arc(86, 36, 30, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#d0d8ea'; for (const [x, y, r] of [[76, 28, 5], [96, 44, 6], [92, 22, 3]]) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#10101a'; for (let x = 0; x < W; x += 8) { g.beginPath(); g.moveTo(x, 80); g.lineTo(x + 4, 52 - (x % 3) * 5); g.lineTo(x + 8, 80); g.fill(); }
+    const r = rnd(3); g.fillStyle = '#ffffff'; for (let i = 0; i < 30; i++) g.fillRect(Math.floor(r() * W), Math.floor(r() * 50), 1, 1);
+  },
+};
+
+/** Un busto suelto (96×96, fondo transparente) con la técnica de los dioses. */
+function busto(f: Fig): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = 96; c.height = 96; const g = c.getContext('2d')!;
+  const det = new Capa();
+  f({ det, parte: (dib, contorno) => { const k = new Capa(); dib(k); procesar(k, contorno); g.drawImage(k.c, 0, 0); } });
+  g.drawImage(det.c, 0, 0); return c;
+}
 const cache = new Map<IdHielo, HTMLCanvasElement>();
-let mask: HTMLCanvasElement | null = null, tinte: HTMLCanvasElement | null = null;
-const lienzo = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
-const R = (c: C, col: string, x: number, y: number, w: number, h: number) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
-
-/** Dibuja una forma nítida (sin bordes borrosos) del color dado, con contorno oscuro de 1 píxel si `borde`. */
-function forma(c: C, col: string, dib: (s: C) => void, borde = true) {
-  mask ??= lienzo(); tinte ??= lienzo();
-  const m = mask.getContext('2d', { willReadFrequently: true })!, t = tinte.getContext('2d')!;
-  m.clearRect(0, 0, W, H); m.fillStyle = m.strokeStyle = '#fff'; m.lineCap = 'round'; m.lineJoin = 'round'; dib(m);
-  const d = m.getImageData(0, 0, W, H); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 100 ? 255 : 0; m.putImageData(d, 0, 0);
-  const pinta = (color: string, dx: number, dy: number) => { t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, W, H); t.drawImage(mask!, 0, 0); t.globalCompositeOperation = 'source-in'; t.fillStyle = color; t.fillRect(0, 0, W, H); t.globalCompositeOperation = 'source-over'; c.drawImage(tinte!, dx, dy); };
-  if (borde) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) pinta(O, dx, dy);
-  pinta(col, 0, 0);
-}
-const poli = (pts: P[]) => (s: C) => { s.beginPath(); s.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) s.lineTo(p[0], p[1]); s.closePath(); s.fill(); };
-const linea = (pts: P[], w: number) => (s: C) => { s.lineWidth = w; s.beginPath(); s.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) s.lineTo(p[0], p[1]); s.stroke(); };
-const elipse = (x: number, y: number, rx: number, ry: number, rot = 0) => (s: C) => { s.beginPath(); s.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); s.fill(); };
-const varias = (...fs: ((s: C) => void)[]) => (s: C) => { for (const f of fs) f(s); };
-/** Brillo suave en escalones (aura). */
-function aura(c: C, col: string, x: number, y: number, r: number) { for (let i = 4; i >= 1; i--) { c.globalAlpha = 0.12; c.fillStyle = col; c.beginPath(); c.arc(x, y, (r * i) / 4, 0, Math.PI * 2); c.fill(); } c.globalAlpha = 1; }
-function fondo(c: C, a: string, b: string) { for (let y = 0; y < H; y++) { const t = y / H; c.fillStyle = t < 0.33 ? a : t < 0.66 ? mezcla(a, b, 0.5) : b; c.fillRect(0, y, W, 1); } }
-function mezcla(a: string, b: string, t: number) { const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const [x, y] = [p(a), p(b)]; return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
-const estrellas = (c: C, n: number, col = '#ffffff') => { for (let i = 0; i < n; i++) R(c, col, (i * 53 + 7) % W, (i * 29 + 3) % 40, 1, 1); };
-
-/** Persona en pose: articulaciones a mano para que cada uno haga algo distinto. */
-interface Pose { cab: P; cue: P; cad: P; mI: P; mD: P; pI: P; pD: P; rodI?: P; rodD?: P }
-interface Ropa { ropa: string; piel?: string; falda?: string; capa?: P[]; capaCol?: string; pelo?: string; corona?: string; capucha?: string; ojos?: string; ancho?: number; barba?: string }
-function persona(c: C, p: Pose, r: Ropa) {
-  const piel = r.piel ?? '#ecd8c4', an = r.ancho ?? 6, hI: P = [p.cue[0] - 2, p.cue[1] + 1], hD: P = [p.cue[0] + 2, p.cue[1] + 1];
-  if (r.capa) forma(c, r.capaCol ?? r.ropa, poli(r.capa));
-  forma(c, mezcla(r.ropa, '#000000', 0.35), varias(linea([p.cad, p.rodI ?? p.pI, p.pI], 3.5), linea([p.cad, p.rodD ?? p.pD, p.pD], 3.5)));
-  if (r.falda) forma(c, r.falda, poli([[p.cad[0] - an / 2, p.cad[1] - 3], [p.cad[0] + an / 2, p.cad[1] - 3], [Math.max(p.pD[0], p.pI[0]) + 5, Math.max(p.pD[1], p.pI[1])], [Math.min(p.pD[0], p.pI[0]) - 5, Math.max(p.pD[1], p.pI[1])]]));
-  forma(c, r.ropa, linea([p.cue, p.cad], an));
-  forma(c, r.ropa, varias(linea([hI, p.mI], 3), linea([hD, p.mD], 3)));
-  forma(c, piel, varias(elipse(p.mI[0], p.mI[1], 1.5, 1.5), elipse(p.mD[0], p.mD[1], 1.5, 1.5)), false);
-  if (r.capucha) { forma(c, r.capucha, elipse(p.cab[0], p.cab[1], 5.5, 5.5)); forma(c, '#0a0810', elipse(p.cab[0], p.cab[1] + 1, 3.2, 3.2), false); if (r.ojos) { R(c, r.ojos, p.cab[0] - 2, p.cab[1], 1, 1); R(c, r.ojos, p.cab[0] + 1, p.cab[1], 1, 1); } }
-  else {
-    forma(c, piel, elipse(p.cab[0], p.cab[1], 4, 4));
-    if (r.pelo) forma(c, r.pelo, (s) => { s.beginPath(); s.arc(p.cab[0], p.cab[1], 4.3, Math.PI * 1.05, Math.PI * 1.95); s.lineTo(p.cab[0] + 4, p.cab[1] + 2); s.lineTo(p.cab[0] - 4, p.cab[1] + 2); s.fill(); }, false);
-    if (r.barba) forma(c, r.barba, poli([[p.cab[0] - 3, p.cab[1] + 1], [p.cab[0] + 3, p.cab[1] + 1], [p.cab[0], p.cab[1] + 8]]), false);
-    R(c, O, p.cab[0] - 2, p.cab[1], 1, 1); R(c, O, p.cab[0] + 1, p.cab[1], 1, 1);
-    if (r.ojos) { R(c, r.ojos, p.cab[0] - 2, p.cab[1], 1, 1); R(c, r.ojos, p.cab[0] + 1, p.cab[1], 1, 1); }
-  }
-  if (r.corona) for (let i = -1; i <= 1; i++) forma(c, r.corona, poli([[p.cab[0] + i * 3 - 1.5, p.cab[1] - 4], [p.cab[0] + i * 3 + 1.5, p.cab[1] - 4], [p.cab[0] + i * 3, p.cab[1] - 9 + Math.abs(i) * 2]]), false);
-}
-
-// ---------------- las cuatro escenas ----------------
-function escarcha(c: C) {
-  fondo(c, '#0c1c38', '#5a8ac0'); estrellas(c, 18);
-  forma(c, '#a8c8e8', poli([[0, 62], [18, 30], [30, 46], [48, 22], [66, 50], [84, 28], [104, 48], [128, 26], [128, 80], [0, 80]]), false); // glaciares
-  forma(c, '#e8f4ff', poli([[18, 30], [23, 38], [14, 38]]), false); forma(c, '#e8f4ff', poli([[48, 22], [54, 32], [42, 32]]), false); forma(c, '#e8f4ff', poli([[84, 28], [90, 36], [78, 36]]), false);
-  forma(c, '#dcecf8', poli([[0, 68], [128, 64], [128, 80], [0, 80]]), false);
-  // el Guardián: oso de hielo alzado, rugiendo, detrás a la derecha
-  forma(c, '#7aa2cc', varias(elipse(104, 46, 14, 20, 0.2), elipse(98, 24, 8, 7, -0.3), elipse(92, 22, 3, 3), elipse(104, 18, 3, 3)));
-  forma(c, '#7aa2cc', varias(linea([[96, 36], [84, 22], [80, 14]], 6), linea([[112, 36], [120, 22], [122, 14]], 6), linea([[98, 62], [96, 76]], 7), linea([[110, 62], [114, 76]], 7)));
-  forma(c, '#3a1a2a', poli([[90, 25], [97, 26], [93, 31]]), false); R(c, '#ffffff', 91, 25, 1, 2); R(c, '#ffffff', 95, 25, 1, 2); R(c, '#2a4a8a', 96, 21, 2, 1);
-  for (const [x, y] of [[78, 12], [80, 11], [82, 12], [120, 12], [122, 11], [124, 12]]) R(c, '#ffffff', x, y, 1, 2); // garras
-  forma(c, '#a8c8e8', elipse(100, 44, 6, 10, 0.2), false);
-  // la Dama de la Ventisca corre a la izquierda con la capa al viento
-  for (let i = 0; i < 7; i++) R(c, 'rgba(255,255,255,0.7)', 2 + i * 5, 40 + (i % 3) * 7, 10, 1); // ráfagas
-  persona(c, { cab: [22, 34], cue: [21, 39], cad: [18, 51], mI: [12, 46], mD: [32, 38], pI: [10, 66], rodI: [12, 59], pD: [26, 66], rodD: [24, 58] },
-    { ropa: '#9ac0e0', capucha: '#d8ecfa', ojos: '#9ad8ff', capa: [[20, 38], [0, 24], [2, 36], [0, 48], [14, 52]], capaCol: '#e8f6ff' });
-  // la Reina Blanca flota en el centro con los brazos en alto y su halo de hielo
-  aura(c, '#bfe8ff', 62, 30, 22);
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, x = 62 + Math.cos(a) * 11, y = 20 + Math.sin(a) * 9; forma(c, '#dff6ff', poli([[x, y - 3], [x + 1.5, y], [x, y + 3], [x - 1.5, y]])); }
-  persona(c, { cab: [62, 20], cue: [62, 25], cad: [62, 38], mI: [50, 10], mD: [74, 10], pI: [58, 58], pD: [66, 58] },
-    { ropa: '#f4fbff', falda: '#e2f2ff', pelo: '#ffffff', corona: '#9ad8ff', ancho: 7 });
-  for (let i = 0; i < 14; i++) { const a = i * 0.7, r = 4 + i * 1.3; R(c, '#ffffff', 50 + Math.cos(a) * r * 0.4, 8 - i * 0.2 + Math.sin(a) * r * 0.3, 1, 1); R(c, '#ffffff', 74 + Math.cos(-a) * r * 0.4, 8 + Math.sin(-a) * r * 0.3, 1, 1); } // espirales de nieve
-  // el Herrero del Granizo golpea el yunque de hielo, a la izquierda delante
-  forma(c, '#7aa8d0', poli([[34, 66], [52, 66], [50, 70], [46, 70], [46, 75], [40, 75], [40, 70], [36, 70]]));
-  persona(c, { cab: [44, 46], cue: [45, 51], cad: [48, 62], mI: [36, 40], mD: [38, 42], pI: [42, 76], rodI: [42, 69], pD: [56, 76], rodD: [54, 69] },
-    { ropa: '#5a7a9a', pelo: '#c8d4e0', barba: '#e8f0f8', ancho: 9 });
-  forma(c, '#c8d8e8', varias(linea([[37, 41], [30, 32]], 2), elipse(29, 30, 4, 3, -0.6))); // martillo en alto
-  for (let i = 0; i < 9; i++) { const a = -Math.PI * (0.1 + i * 0.1); R(c, '#e8fbff', 43 + Math.cos(a) * (6 + (i % 3) * 3), 65 + Math.sin(a) * (5 + (i % 2) * 4), 1, 2); } // esquirlas
-  for (let i = 0; i < 40; i++) R(c, '#ffffff', (i * 37) % W, (i * 17 + 5) % H, 1, 1); // nieve
-}
-function mamut(c: C) {
-  fondo(c, '#3a1a2a', '#e0884a');
-  aura(c, '#ffd27a', 34, 52, 24); forma(c, '#ffd88a', elipse(34, 52, 12, 12), false); // sol bajo
-  forma(c, '#6a3a28', poli([[0, 60], [30, 52], [60, 58], [96, 50], [128, 56], [128, 80], [0, 80]]), false);
-  forma(c, '#8a5a38', poli([[0, 70], [128, 66], [128, 80], [0, 80]]), false);
-  // el Gran Mamut, enorme, barritando con la trompa en alto
-  forma(c, '#5a3a28', varias(elipse(90, 40, 30, 20), elipse(66, 30, 12, 13), linea([[72, 52], [72, 72]], 8), linea([[88, 56], [88, 74]], 8), linea([[104, 54], [106, 74]], 8), linea([[116, 50], [118, 72]], 8)));
-  forma(c, '#7a5238', elipse(92, 32, 22, 9), false); // lomo con pelaje claro
-  forma(c, '#5a3a28', linea([[58, 34], [52, 44], [48, 34], [44, 20], [40, 12]], 6)); // trompa al cielo
-  forma(c, '#f2c230', varias(linea([[62, 40], [52, 50], [42, 46]], 3), linea([[68, 40], [60, 52], [50, 50]], 3))); // colmillos de oro
-  R(c, '#ffd870', 62, 26, 2, 2);
-  for (let i = 0; i < 5; i++) R(c, 'rgba(255,240,200,0.8)', 36 + i * 2, 8 - i, 2, 1); // barrito
-  // la Madre de las Pieles abre su manto
-  persona(c, { cab: [24, 40], cue: [24, 45], cad: [24, 58], mI: [8, 46], mD: [40, 46], pI: [20, 76], pD: [28, 76] },
-    { ropa: '#b89868', falda: '#c8a878', pelo: '#e8dcc0', ancho: 7, capa: [[24, 44], [8, 46], [2, 58], [10, 70], [24, 62], [38, 70], [46, 58], [40, 46]], capaCol: '#d8c098' });
-  for (let x = 6; x < 44; x += 5) R(c, '#8a6a48', x, 58 + Math.abs(x - 24) / 3, 2, 3);
-  // el Cazador Eterno lanza la jabalina, en carrera
-  forma(c, '#e8dcc0', linea([[56, 50], [104, 24]], 1.5)); forma(c, '#c8d0d8', poli([[104, 24], [99, 25], [102, 28]]));
-  persona(c, { cab: [52, 52], cue: [51, 57], cad: [46, 66], mI: [62, 60], mD: [40, 50], pI: [36, 78], rodI: [40, 72], pD: [56, 78], rodD: [54, 70] },
-    { ropa: '#6a4a30', pelo: '#3a2418', ancho: 6 });
-  // la Vieja del Fuego de Hueso aviva la hoguera
-  forma(c, '#e8dcc0', varias(linea([[108, 76], [118, 70]], 2), linea([[108, 70], [118, 76]], 2))); // huesos
-  forma(c, '#ff6a2a', poli([[106, 74], [110, 60], [113, 66], [116, 56], [119, 66], [122, 62], [120, 74]]));
-  forma(c, '#ffd060', poli([[110, 74], [113, 64], [116, 70], [118, 74]]), false);
-  for (let i = 0; i < 8; i++) R(c, i % 2 ? '#ffd060' : '#ff8a2a', 108 + ((i * 7) % 14), 52 - i * 4, 1, 1); // chispas
-  persona(c, { cab: [96, 58], cue: [97, 62], cad: [94, 72], mI: [106, 66], mD: [104, 62], pI: [90, 78], pD: [100, 78] },
-    { ropa: '#4a2a1a', capucha: '#6a3a2a', ojos: '#ff8a2a', ancho: 7 });
-}
-function aurora(c: C) {
-  fondo(c, '#04101a', '#0e2a2a'); estrellas(c, 40);
-  for (const [y0, col, amp] of [[14, '#3affa8', 8], [24, '#7affc8', 6], [8, '#c8a0ff', 5]] as const) for (let x = 0; x < W; x++) { const y = y0 + Math.sin(x / 11 + y0) * amp; c.globalAlpha = 0.4; R(c, col, x, y, 1, 12); c.globalAlpha = 0.7; R(c, col, x, y, 1, 2); } // cintas de aurora
-  c.globalAlpha = 1;
-  // el Ojo Estrellado en el cielo
-  aura(c, '#e8fff4', 64, 14, 16);
-  forma(c, '#e8fff4', poli([[48, 14], [56, 8], [72, 8], [80, 14], [72, 20], [56, 20]]));
-  forma(c, '#2a8a7a', elipse(64, 14, 5, 5), false); forma(c, '#0a1a1a', elipse(64, 14, 2.5, 2.5), false); R(c, '#ffffff', 62, 12, 1, 1);
-  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; R(c, '#e8fff4', 64 + Math.cos(a) * 20, 14 + Math.sin(a) * 9, 1, 1); }
-  forma(c, '#0e2a2a', poli([[0, 70], [40, 62], [80, 68], [128, 60], [128, 80], [0, 80]]), false);
-  // la Voz Verde canta, flotando, con anillos de luz
-  for (let i = 1; i <= 4; i++) { c.strokeStyle = 'rgba(122,255,200,0.6)'; c.lineWidth = 1; c.beginPath(); c.arc(20, 30, 4 + i * 5, -Math.PI * 0.9, -Math.PI * 0.1); c.stroke(); }
-  persona(c, { cab: [20, 32], cue: [21, 37], cad: [22, 50], mI: [8, 40], mD: [34, 36], pI: [16, 64], pD: [26, 66] },
-    { ropa: '#5ae8a8', falda: '#7affc8', pelo: '#e8fff4', ancho: 6 });
-  // el Tejedor de Luz tira de los hilos que se vuelven aurora
-  for (let i = 0; i < 5; i++) forma(c, ['#7affc8', '#c8a0ff', '#3affa8', '#a0f0ff', '#ffd870'][i], linea([[104, 42], [116 - i * 6, 30 - i * 3], [128, 14 + i * 4]], 1), false);
-  for (let i = 0; i < 4; i++) forma(c, ['#c8a0ff', '#7affc8', '#a0f0ff', '#3affa8'][i], linea([[92, 44], [80 - i * 4, 34 - i * 4], [70, 24 + i * 2]], 1), false);
-  persona(c, { cab: [98, 34], cue: [98, 39], cad: [98, 54], mI: [92, 44], mD: [104, 42], pI: [92, 70], pD: [104, 70] },
-    { ropa: '#3a8a7a', capucha: '#5ad8a8', ojos: '#e8fff4', falda: '#2a6a5a', ancho: 7 });
-  // los Gemelos del Alba, espalda con espalda, con el sol y la luna
-  aura(c, '#ffd870', 42, 48, 10); aura(c, '#c8d8ff', 82, 48, 10);
-  forma(c, '#ffd870', elipse(42, 48, 5, 5)); forma(c, '#e8ecff', elipse(82, 48, 5, 5)); forma(c, '#0e2a2a', elipse(84, 46, 4, 4), false);
-  persona(c, { cab: [56, 54], cue: [57, 59], cad: [58, 70], mI: [44, 52], mD: [60, 64], pI: [52, 79], pD: [60, 79] },
-    { ropa: '#ffd870', pelo: '#f2c230', ancho: 6 });
-  persona(c, { cab: [68, 54], cue: [67, 59], cad: [66, 70], mI: [80, 52], mD: [64, 64], pI: [72, 79], pD: [64, 79] },
-    { ropa: '#a0b8e8', pelo: '#e8ecff', ancho: 6 });
-}
-function colmillo(c: C) {
-  fondo(c, '#0a0a14', '#2a2a3a'); estrellas(c, 26);
-  aura(c, '#e8ecff', 34, 26, 30); forma(c, '#eef2ff', elipse(34, 26, 20, 20), false); forma(c, '#d0d8e8', varias(elipse(28, 20, 4, 3), elipse(40, 30, 5, 4), elipse(36, 16, 2, 2)), false); // luna enorme
-  for (let x = 0; x < W; x += 9) forma(c, '#141420', poli([[x, 66], [x + 4, 46 - (x % 3) * 4], [x + 8, 66]]), false); // pinos
-  forma(c, '#c8d0dc', poli([[0, 70], [128, 66], [128, 80], [0, 80]]), false);
-  // el Cuervo de las Batallas con las alas abiertas
-  aura(c, '#8a6aaa', 103, 14, 18); forma(c, '#3e3a56', varias(poli([[100, 14], [78, 4], [86, 12], [74, 14], [92, 18]]), poli([[106, 14], [128, 4], [120, 12], [128, 16], [112, 18]]), elipse(103, 16, 5, 3), poli([[106, 15], [112, 14], [107, 17]])));
-  R(c, '#c8902c', 110, 14, 2, 1); R(c, '#ff4a2a', 106, 15, 1, 1);
-  // la Loba de la Luna aúlla sobre la roca, contra la luna
-  forma(c, '#5a5a6a', poli([[6, 66], [12, 54], [30, 52], [36, 66]]));
-  persona(c, { cab: [24, 32], cue: [22, 37], cad: [20, 50], mI: [12, 38], mD: [30, 42], pI: [16, 54], pD: [26, 54] },
-    { ropa: '#e8eef4', capucha: '#c8d0d8', ojos: '#9ad8ff', ancho: 6, capa: [[22, 36], [8, 40], [10, 54], [24, 52]], capaCol: '#a8b0bc' });
-  forma(c, '#c8d0d8', poli([[22, 28], [30, 20], [28, 30]])); // hocico de la capucha al cielo
-  for (let i = 0; i < 4; i++) { c.strokeStyle = 'rgba(232,240,255,0.6)'; c.beginPath(); c.arc(30, 20, 4 + i * 3, -Math.PI * 0.6, -Math.PI * 0.1); c.stroke(); } // aullido
-  // el Alfa Gris salta en diagonal
-  for (let i = 0; i < 6; i++) R(c, 'rgba(200,208,216,0.6)', 34 + i * 2, 46 + i * 3, 12, 1); // estela
-  forma(c, '#c8d0d8', varias(elipse(70, 46, 18, 8, -0.35), elipse(88, 34, 7, 6, -0.4), poli([[92, 30], [102, 28], [94, 36]]), poli([[84, 28], [86, 20], [89, 28]]), poli([[52, 54], [38, 62], [54, 50]])));
-  forma(c, '#c8d0d8', varias(linea([[80, 44], [94, 50], [100, 46]], 4), linea([[76, 48], [86, 58], [92, 56]], 4), linea([[58, 52], [50, 64], [44, 70]], 4), linea([[62, 54], [58, 66], [52, 72]], 4)));
-  forma(c, '#e8eef4', elipse(70, 49, 12, 3, -0.35), false);
-  R(c, '#ff3a2a', 90, 31, 2, 1); forma(c, '#ffffff', poli([[96, 33], [101, 32], [97, 35]]), false);
-  // el Viejo Colmillo alza el hacha, delante a la derecha
-  persona(c, { cab: [112, 52], cue: [112, 57], cad: [112, 68], mI: [104, 60], mD: [120, 48], pI: [106, 79], rodI: [108, 74], pD: [118, 79] },
-    { ropa: '#7a7a84', pelo: '#e8e8f0', barba: '#e8e8f0', ancho: 8, capa: [[112, 56], [100, 54], [102, 72], [116, 66]], capaCol: '#a8a8b4' });
-  forma(c, '#5a4030', linea([[120, 48], [124, 32]], 2)); forma(c, '#c8d4e0', poli([[122, 30], [128, 28], [128, 38], [124, 36]]));
-}
-
-const ESCENA: Record<IdHielo, (c: C) => void> = { escarcha, mamut, aurora, colmillo };
+/** Retrato de grupo (172×96): los dos de los lados detrás y más altos, el jefe y el segundo delante. */
 export function retratoPanteon(id: IdHielo): HTMLCanvasElement {
   const ya = cache.get(id); if (ya) return ya;
-  const cv = lienzo(), c = cv.getContext('2d')!;
-  c.imageSmoothingEnabled = false;
-  ESCENA[id](c);
-  R(c, O, 0, 0, W, 1); R(c, O, 0, H - 1, W, 1); R(c, O, 0, 0, 1, H); R(c, O, W - 1, 0, 1, H);
-  cache.set(id, cv);
-  return cv;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d')!; g.imageSmoothingEnabled = false;
+  FONDO[id](g);
+  const [m0, m1, m2, m3] = FIGURAS[id];
+  for (const [f, x] of [[m2, -14], [m3, 90]] as [Fig, number][]) {
+    const b = busto(f), bg = b.getContext('2d')!; bg.globalCompositeOperation = 'source-atop'; bg.fillStyle = '#0a0a1a40'; bg.fillRect(0, 0, 96, 96);
+    g.drawImage(b, x, -8);
+  }
+  g.drawImage(busto(m1), 62, 4); g.drawImage(busto(m0), 18, 2);
+  g.fillStyle = '#00000066'; g.fillRect(0, 0, W, 1); g.fillRect(0, 0, 1, H); g.fillRect(0, H - 1, W, 1); g.fillRect(W - 1, 0, 1, H);
+  cache.set(id, cv); return cv;
 }

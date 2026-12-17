@@ -55,7 +55,7 @@ transporte que lleva a la infantería, tanque rompenieves que abre sendas, obús
 rompehielos de tier 4, el NUEVO TIER MÁXIMO (regla del usuario: superan en vida y ataque a todo lo anterior; el
 rompehielos del plano sigue aparte): corbeta, destructor «Espectro de latón» (casco furtivo en cuña), crucero de
 batalla rápido (acelera la flota) y carguero (trae solo lo de las colonias cada 10 min). Todos gastan petróleo de
-dinosaurio. (Tren polar hecho en v0.99.155-156, ver abajo.) (Aeropuerto boreal hecho en v0.99.162, ver abajo.) (Panteones del norte hechos en v0.99.166; retratos rehechos como escenas en v0.99.167.) SIGUIENTE: v0.99.168 = 4 princesas
+dinosaurio. (Tren polar hecho en v0.99.155-156, ver abajo.) (Aeropuerto boreal hecho en v0.99.162, ver abajo.) (Panteones del norte hechos en v0.99.166; retratos rehechos en v0.99.167 y como bustos de calidad de dios en v0.99.168.) SIGUIENTE: v0.99.169 = 4 princesas
 del norte para el harén (piden ≥1 princesa de historia en el linaje y ≥2 en el harén; encargos dificilísimos: flores
 rarísimas, cabeza de un monstruo, ropa con tejidos/joyas/zapatos de los extremos de cada zona).
 v0.99.154 (pulido): corbeta, crucero rápido y carguero polar redibujados al estilo del juego (madera, hierro, latón,
@@ -133,6 +133,8 @@ braseros de fuego azul, 4 vistas), que abre el primer reino rendido (hallazgo 's
 de un reino rendido (Edificio.sant) y paga solo la ofrenda (2 materiales de ese reino cada 10 min); sin ofrenda la bendición se
 pausa, sin castigo. El mismo panteón en dos santuarios no suma dos veces. Efectos en el bloque de dioses de main (efectosNorte).
 v0.99.167: retratos de los panteones del norte rehechos (128×80, src/render/panteonesNorte.ts). El usuario dijo que eran horribles y demasiado parecidos: ahora cada panteón es una ESCENA con poses en movimiento (ayudantes `forma` = alfa umbralizado + contorno, `persona` = articulaciones a mano). Escarcha: reina flotando con halo, herrero en el yunque, dama corriendo, oso de hielo alzado. Mamut: mamut barritando al atardecer, cazador lanzando, madre abriendo el manto, vieja en la hoguera. Aurora: ojo en el cielo, cantante con anillos, tejedor de hilos, gemelos sol/luna. Colmillo: luna enorme, loba aullando, alfa saltando, cuervo, viejo con hacha.
+
+v0.99.168: el usuario pidió que los panteones del norte tengan la CALIDAD de los otros dioses. Ahora cada uno de los 16 dioses es un busto 96×96 hecho con la técnica de render/dioses.ts (se exportaron Capa, procesar, ojo, ojoBrillante, hombros, cuerno, cara, boca): capas pixelizadas con luz, sombra y contorno. El retrato de grupo (172×96) pone 2 detrás (más altos y algo oscurecidos) y el jefe y el segundo delante, sobre un fondo de su reino (glaciares, sol poniente, aurora, luna llena).
 
 SIGUIENTE: seguir puliendo los modos historia antes de la Z4.
 - **Zonas del mundo (usuario, 15-12-2026):** Z1 = el continente donde se funda el castillo y la capital; Z2 = el Mar del Poniente (solo islas, oeste); Z3 = las Tierras Reinadas (zona final con ciudades enemigas, este). Barcos enemigos por zona en `src/juego/barcosEnemigos.ts`.
