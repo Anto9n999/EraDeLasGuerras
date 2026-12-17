@@ -176,7 +176,7 @@ export const HISTORIAS: Record<IdHist, Historia> = {
   ...HIST_MIXTAS,
 };
 
-export interface Prog { cap: number; /** v0.99.130: último capítulo cuya carta ya vio el jugador */ visto?: number; t: number; base: { hordas: number; abatidos: number }; marcas: ('a' | 'b')[]; fin: boolean; final?: IdFinal; /** oleadas vencidas en la batalla del capítulo */ ola: number; /** golpes (reinos hostiles): con GOLPES_MAX, final trágico */ golpes: number; /** peleas en solitario fallidas (cambia la clave del campamento) */ intento: number; /** operación secreta en marcha: segundos que le quedan */ op?: number; /** clave del asalto ya lanzado contra tu ciudad */ lanzado?: string }
+export interface Prog { cap: number; /** v0.99.134: probabilidad extra de la operación en marcha (informes de la sala del consejo) */ opExtra?: number; /** v0.99.130: último capítulo cuya carta ya vio el jugador */ visto?: number; t: number; base: { hordas: number; abatidos: number }; marcas: ('a' | 'b')[]; fin: boolean; final?: IdFinal; /** oleadas vencidas en la batalla del capítulo */ ola: number; /** golpes (reinos hostiles): con GOLPES_MAX, final trágico */ golpes: number; /** peleas en solitario fallidas (cambia la clave del campamento) */ intento: number; /** operación secreta en marcha: segundos que le quedan */ op?: number; /** clave del asalto ya lanzado contra tu ciudad */ lanzado?: string }
 export interface Historias { prog: Partial<Record<IdHist, Prog>>; activa: IdHist | null; esposas: IdHist[]; reina: IdHist | null; cambioReina: number; /** historias descubiertas (el Rey pasó por su reino) */ ofrecidas: IdHist[] }
 export const nuevasHistorias = (): Historias => ({ prog: {}, activa: null, esposas: [], reina: null, cambioReina: 0, ofrecidas: [] });
 export const GOLPES_MAX = 2;
@@ -330,7 +330,7 @@ export function tick(s: Historias, c: Ctx, dt: number): Paso {
     p.op -= dt;
     if (p.op <= 0) {
       p.op = undefined;
-      if ((c.azar ?? Math.random)() < probOperacion(cap.obj, c)) { r.avisos.push({ texto: `${cap.obj.icono} ${cap.obj.nombre}: ¡ha salido bien!`, tipo: 'bien' }); avanzar(s, id, c, r); }
+      if ((c.azar ?? Math.random)() < Math.min(0.95, probOperacion(cap.obj, c) + (p.opExtra ?? 0))) { r.avisos.push({ texto: `${cap.obj.icono} ${cap.obj.nombre}: ¡ha salido bien!`, tipo: 'bien' }); avanzar(s, id, c, r); }
       else { r.rel = -5; r.avisos.push({ texto: `${cap.obj.icono} ${cap.obj.nombre}: ha fracasado. Han descubierto a tus agentes (relación −5) y se ha perdido lo pagado. Puedes volver a intentarlo.`, tipo: 'mal' }); }
     }
     return r;
@@ -369,13 +369,13 @@ export function campamentoVencido(s: Historias, clave: string, c: Ctx): Paso {
   return r;
 }
 /** Botón «Lanzar» de una operación secreta: devuelve lo que cuesta (o un motivo). */
-export function lanzarOperacion(s: Historias, c: Ctx): { coste?: Rec; no?: string } {
+export function lanzarOperacion(s: Historias, c: Ctx, extra = 0): { coste?: Rec; no?: string } {
   const id = s.activa, cap = id ? capituloDe(s, id) : null;
   if (!id || !cap || cap.obj.t !== 'operacion') return { no: 'No hay ninguna operación que lanzar.' };
   const p = s.prog[id]!;
   if (p.op !== undefined) return { no: 'La operación ya está en marcha.' };
   if (falta(c.rec, cap.obj.coste)) return { no: `Te falta: ${textoRec(cap.obj.coste)}.` };
-  p.op = cap.obj.seg; return { coste: cap.obj.coste };
+  p.op = cap.obj.seg; p.opExtra = Math.max(0, Math.min(0.15, extra)); return { coste: cap.obj.coste };
 }
 /** Asalto de la historia activa listo para lanzarse contra tu ciudad (ya pasó el aviso y no se ha lanzado). */
 export function asaltoPendiente(s: Historias): { imperio: string; nombre: string; tropas: string[]; mult: number; asesinos: boolean } | null {

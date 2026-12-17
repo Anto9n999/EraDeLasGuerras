@@ -139,6 +139,7 @@ import { iniciarCueva } from './escenaCueva';
 import { iniciarCastillo } from './escenaCastillo';
 import * as EC from './juego/escenasCastillo';
 import * as ETB from './juego/escenasTaberna';
+import * as ECO from './juego/escenasConsejo';
 import * as RTR from './render/retratos';
 import { abrirLibro, cerrarLibro, libroAbierto, iniciarLibro } from './libro';
 import * as IX from './juego/indice';
@@ -8270,6 +8271,32 @@ function entrarTaberna() {
     salir: (res) => { enCueva = false; teclas.clear(); A.musicaEscena(null); if (!res.cumplio) avisar('🍺 Sales de la taberna sin terminar el encuentro. Puedes volver a entrar, o quedarte en la ciudad el tiempo que pide el capítulo.'); guardar(); },
   });
 }
+/** v0.99.134: sala del consejo de tu castillo para lanzar en persona la operación secreta del capítulo. */
+function consejoActivo() {
+  const k = estado.emerg.his, id = k.activa, p = id ? k.prog[id] : null, cap = id ? HIS.capituloDe(k, id) : null;
+  if (!id || !p || !cap || cap.obj.t !== 'operacion' || p.op !== undefined || !estado.ciudad) return null;
+  return { id, p, cap, o: cap.obj };
+}
+function consejoCercaRey() {
+  const c = estado.ciudad, a = consejoActivo(); if (!c || !a || enCueva || estado.mil.rey.muerto > 0) return null;
+  return Math.hypot(estado.rey.x - c.x, estado.rey.y - c.y) <= 5 ? a : null;
+}
+function entrarConsejo() {
+  const a = consejoCercaRey(); if (!a) return;
+  const h = HIS.HISTORIAS[a.id], c = ctxHistoria(), faltan = a.o.ayuda.filter((x) => c.eds(x.tipo) < 1).map((x) => x.nombre);
+  enCueva = true; minando = null; teclas.clear(); A.musicaEscena('corte.mp3');
+  iniciarCastillo({
+    escena: ECO.consejoDe(a.id, a.p.cap, a.o, a.cap.texto, nombreImpH(h.imperio), HIS.probOperacion(a.o, c), faltan), faccion: 'jugador', reino: estado.ciudad!.nombre,
+    dama: h.dama, opciones: { a: { texto: '', efecto: '' }, b: { texto: '', efecto: '' } },
+    rey: spriteReyActual, guardia: () => null, sonar: (n, v) => A.sonar(n as never, v), elegir: () => null,
+    cumplir: (pistas) => {
+      const ex = Math.min(3, pistas) * ECO.EXTRA_INFORME, o = HIS.lanzarOperacion(estado.emerg.his, ctxHistoria(), ex);
+      if (o.no) { avisar(`🕵 ${o.no}`, 'mal'); return; }
+      aplicarPasoHistoria({ avisos: [{ texto: `🕵 Operación en marcha desde la sala del consejo: tus agentes ya han salido${ex ? ` (informes leídos: +${Math.round(ex * 100)} % de éxito)` : ''}.`, tipo: 'bien' }], premio: {}, rel: 0 }, o.coste);
+    },
+    salir: () => { enCueva = false; teclas.clear(); A.musicaEscena(null); guardar(); },
+  });
+}
 /** v0.99.133: taberna de cualquier ciudad NPC conocida junto al Rey (visita libre, con rumores). */
 function tabernaLibreCerca(): { f: string; nombre: string; x: number; y: number; hostil: boolean } | null {
   const r = estado.rey; if (enCueva || estado.mil.rey.muerto > 0) return null;
@@ -8480,7 +8507,7 @@ function panelHistorias() {
     const lejos = cas ? (castilloCercaRey() ? `<div class="nota"><button class="mini primario" data-his="castillo">🏰 Entrar en el castillo de ${esc(cas.l.nombre)}</button> Decide en persona: relación +${EC.REL_PRESENCIA} y hasta +3 más por las pistas que encuentres dentro.</div>`
       : `<div class="nota">🏰 Esta decisión se toma en ${esc(cas.e.sala)}: ve con el Rey al castillo de ${esc(cas.l.nombre)} (sigue la flecha dorada) y pulsa E al llegar. Decidir en persona da más relación. Si no puedes ir, decide por carta con los botones de arriba.</div>`)
       : solo ? `<div class="nota">🗡 Ve SOLO con el Rey (sigue la flecha dorada): de incógnito, la guardia de la ciudad no te ataca. Si llevas soldados cerca, te descubren. Tu ciudad sigue funcionando sola mientras tanto.${tabernaActiva() ? (tabernaCercaRey() ? ` <button class="mini primario" data-his="taberna">🍺 Entrar en la taberna</button>` : ' 🍺 La flecha lleva a la taberna: entra (E) y encuéntrate con tu contacto para cumplir el capítulo al momento (o quédate en la ciudad el tiempo que pide).') : ''}</div>`
-      : cap.obj.t === 'operacion' || cap.obj.t === 'asalto' ? `<div class="nota">🏰 Se juega desde tu ciudad: ${cap.obj.t === 'operacion' ? 'paga la operación y espera el resultado; si falla, lo pierdes y puedes volver a intentarlo. Construir los edificios que ayudan sube la probabilidad.' : 'ten soldados, murallas, fosos y torres listos. Si llegan a saquearte, cuenta como golpe y lo vuelven a intentar.'}</div>`
+      : cap.obj.t === 'operacion' || cap.obj.t === 'asalto' ? `<div class="nota">🏰 Se juega desde tu ciudad: ${cap.obj.t === 'operacion' ? `paga la operación y espera el resultado; si falla, lo pierdes y puedes volver a intentarlo. Construir los edificios que ayudan sube la probabilidad. ${p.op === undefined ? (consejoCercaRey() ? '<button class="mini" data-his="consejo">🕵 Entrar en la sala del consejo</button>' : '🕵 O lleva al Rey a tu castillo y entra en la sala del consejo (E): leer los informes sube la probabilidad hasta un +15 %.') : ''}` : 'ten soldados, murallas, fosos y torres listos. Si llegan a saquearte, cuenta como golpe y lo vuelven a intentar.'}</div>`
       : cap.obj.t === 'batalla' || cap.obj.t === 'guarnicion'
       ? `<div class="nota">⚔ Ocurre en su reino (sigue la flecha dorada o la marca del minimapa). Lleva tu ejército: con el Rey a pie, en tren o a bordo del barco. Lo que dejes allí no defiende tu ciudad.</div>` : '';
     const aviso = act.hostil ? `<div class="nota" style="color:#ff8a70">☠ Reino hostil: golpes ${p.golpes}/${HIS.GOLPES_MAX} (un saqueo de tu ciudad o la muerte del Rey cuentan como golpe).</div>`
@@ -8562,6 +8589,7 @@ $('dlg-imperios').addEventListener('click', (e) => {
     const [acc, arg] = hb.dataset.his!.split(':'), k = estado.emerg.his, c = ctxHistoria();
     if (acc === 'empezar') { const no = HIS.empezar(k, arg as HIS.IdHist, c); if (no) return avisar(no, 'mal'); avisar(`📖 Empieza «${HIS.HISTORIAS[arg as HIS.IdHist].titulo}».`, 'bien'); A.sonar('objetivo', 0.5); firmaImperios = ''; guardar(); pintarImperios(); return; }
     if (acc === 'reina') { const no = HIS.coronar(k, arg as HIS.IdHist, Date.now() / 1000); if (no) return avisar(no, 'mal'); avisar(`👑 ${HIS.HISTORIAS[arg as HIS.IdHist].dama.nombre} es ahora la Reina.`, 'bien'); firmaImperios = ''; guardar(); pintarImperios(); return; }
+    if (acc === 'consejo') { $('dlg-imperios').hidden = true; entrarConsejo(); return; }
     if (acc === 'taberna') { (document.querySelector('dialog[open]') as HTMLDialogElement | null)?.close(); $('dlg-imperios').hidden = true; entrarTaberna(); return; }
     if (acc === 'castillo') { (document.querySelector('dialog[open]') as HTMLDialogElement | null)?.close(); entrarCastillo(); return; }
     if (acc === 'operar') { const o = HIS.lanzarOperacion(k, c); if (o.no) return avisar(o.no, 'mal'); A.sonar('objetivo', 0.5); aplicarPasoHistoria({ avisos: [{ texto: '🕵 Operación en marcha: tus agentes ya han salido.', tipo: 'bien' }], premio: {}, rel: 0 }, o.coste); return; }
@@ -9718,6 +9746,7 @@ function accion() {
   if (al) return defenderMina(al);
   if (castilloCercaRey()) return entrarCastillo();
   if (tabernaCercaRey()) return entrarTaberna();
+  if (consejoCercaRey()) return entrarConsejo();
   if (tabernaLibreCerca()) return entrarTabernaLibre();
   const cu = cuevaCercaRey();
   if (cu) return entrarCueva(cu);
@@ -10605,6 +10634,7 @@ function pintarAccion() {
     if (al) t = '🚨 Defender la mina (E)';
     else if (cas) t = `🏰 Entrar en el castillo de ${cas.l.nombre} (E)`;
     else if (tabernaCercaRey()) t = '🍺 Entrar en la taberna, de incógnito (E)';
+    else if (consejoCercaRey()) t = '🕵 Entrar en la sala del consejo de tu castillo (E)';
     else if (tabernaLibreCerca()) t = `🍺 Entrar en la taberna (E)`;
     else if (cuv) t = `🕳 Entrar en la cueva (E)`;
     else if (mzc) t = `🏚 Entrar en ${MZ.TEMAS[mzc.tema].nombre.toLowerCase()} · nivel ${MZ.nivelDe(estado.mazmorras, mzc)} (E)`;
@@ -10747,7 +10777,7 @@ async function iniciar() {
     pasosCerca: (r = 60) => pasosCerca(r), maravillas: (x0: number, y0: number, x1: number, y1: number) => MV.sitiosEn(x0, y0, x1, y1, transitable, M.escaleraEn), accion: () => accion(), duenosPasos: () => refrescarPasos().then(() => [...duenosPasos.values()]),
     alianza: () => refrescarAlianzas().then(refrescarChatAlianza).then(() => ({ alianzas, miembros, invitaciones, chat: chatAl })),
   }, enPantalla: (x: number, y: number) => aPantalla(cam, x, y).map((v) => v / dpr), ponerCamino: (x: number, y: number) => ponerCamino(x, y), vial: () => { firmaVial = ''; actualizarVial(0); return analisisVial; }, ciudadanos: () => ciudadanos.length, talado: (x: number, y: number) => M.esTocon(x, y),
-  truco: (a: string) => truco(a), taberna: () => tabernaActiva()?.l ?? null, tabernaDe: (i: string, d: HIS.Donde) => tabernaHistoria(i, d), esAdmin, probarCodigoAdmin, abrirTrucos,
+  truco: (a: string) => truco(a), taberna: () => tabernaActiva()?.l ?? null, tabernaDe: (i: string, d: HIS.Donde) => tabernaHistoria(i, d), consejo: () => [!!consejoActivo(), !!consejoCercaRey()], esAdmin, probarCodigoAdmin, abrirTrucos,
   sel: (id: number | null) => seleccionar(id), avanzarEra: () => E.avanzarEra(estado.eco, estado.ciudad!), abrirReinos, asaltar: (i = 0) => asaltar(red.lista()[i]), miFuerza, miDefensa,
   estacion: (e: CL.Estacion | null) => { climaForzado.estacion = e ?? undefined; climaT = 0; },
   ver: (x: number, y: number, s: number, modo: 'rey' | 'aerea' = 'aerea') => { cambiarModo(modo); cam.x = x; cam.y = y; cam.s = zoomObjetivo = s; },

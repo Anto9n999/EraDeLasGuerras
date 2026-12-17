@@ -239,3 +239,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.131 ✓ Ciudades NPC: murallas continuas con almenas, foso, campiña (cultivos, molinos, almiares, granjas), más arrabales, zona protegida; ciudad en alerta o de fiesta según la historia; taberna de incógnito; opción para quitar las cartas de capítulo
 - v0.99.132 ✓ Modo historia: carta de historia nueva (empezarla con un botón), zona de guarnición visible con su progreso, objetivo de historia en el móvil
 - v0.99.133 ✓ Interiores de taberna: 10 escenas para los capítulos de incógnito (cumplen el capítulo) y visita libre con rumores a la taberna de cualquier ciudad NPC
+- v0.99.134 ✓ Sala del consejo de tu castillo para las operaciones secretas del modo historia (informes que suben la probabilidad)
