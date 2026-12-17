@@ -8244,6 +8244,7 @@ function aplicarPasoHistoria(r: HIS.Paso, coste?: HIS.Rec) {
   if (r.rel && id) { const q = estado.imperios[HIS.HISTORIAS[id].imperio]; if (q) q.rel = Math.max(-100, Math.min(100, q.rel + r.rel)); }
   for (const m of r.avisos) avisar(m.texto, m.tipo);
   if (r.final) {
+    finalPendiente = r.final; // v0.99.130: carta del final
     A.sonar(r.final.fin === 'tragico' ? 'derrota' : 'victoria');
     if (r.final.fin === 'tragico') { A.musicaEscena('lamento.mp3'); setTimeout(() => A.musicaEscena(null), 75000); } // v0.99.128: un lamento por la historia perdida
     else if (HIS.HISTORIAS[r.final.id].finales[r.final.fin].esposa) { A.sonar('campana', 0.8); setTimeout(() => A.sonar('aplauso', 0.5), 600); } // boda
@@ -8252,6 +8253,72 @@ function aplicarPasoHistoria(r: HIS.Paso, coste?: HIS.Rec) {
   if (r.nueva) A.sonar('objetivo', 0.6);
   if (r.avisos.length || coste) { firmaImperios = ''; guardar(); if (!$('dlg-imperios').hidden) pintarImperios(); }
 }
+// ---- v0.99.130: momentos narrativos del modo historia ----
+/** Final pendiente de mostrar (si llegó dentro del castillo o con otra carta abierta). */
+let finalPendiente: { id: HIS.IdHist; fin: HIS.IdFinal } | null = null;
+function urlDama(id: HIS.IdHist) { const f = RTR.DAMAS[id]; return f ? RTR.retrato(f, 'dama:' + id).toDataURL() : ''; }
+/** Carta grande: la protagonista cuenta el capítulo nuevo (o el final) con su retrato. */
+function mostrarCartaHistoria(id: HIS.IdHist, sub: string, titulo: string, texto: string, obj: string, triste = false) {
+  const h = HIS.HISTORIAS[id], div = document.createElement('div');
+  div.id = 'carta-his';
+  div.innerHTML = `<div class="hoja"><img class="retr" src="${urlDama(id)}" alt="" ${triste ? 'style="filter:grayscale(1) brightness(0.8)"' : ''}><div><div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2>
+    <div class="sub" style="text-transform:none;letter-spacing:0">${esc(h.dama.nombre)}, ${esc(h.dama.titulo)}</div><p></p><div class="obj">${esc(obj)}</div></div>
+    <div class="bot"><button class="primario" data-test="carta-his-ok">Continuar ▶</button></div></div>`;
+  document.body.appendChild(div);
+  const pEl = div.querySelector('p')!, btn = div.querySelector('button')!;
+  let n = 0; const tipo = setInterval(() => { n = Math.min(texto.length, n + 2); pEl.textContent = texto.slice(0, n); if (n >= texto.length) clearInterval(tipo); }, 22);
+  A.sonar('pagina', 0.6);
+  const cerrar = () => {
+    if (n < texto.length) { n = texto.length; pEl.textContent = texto; clearInterval(tipo); return; }
+    clearInterval(tipo); div.remove(); document.removeEventListener('keydown', tecla, true); A.sonar('clic', 0.4);
+  };
+  const tecla = (e: KeyboardEvent) => { if (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar(); } };
+  btn.onclick = cerrar; div.onclick = (e) => { if (e.target === div) cerrar(); };
+  document.addEventListener('keydown', tecla, true);
+}
+/** Se llama a menudo: enseña la carta del capítulo nuevo si el jugador aún no la ha visto. */
+function revisarCartaHistoria() {
+  if (enInicio || enCueva || document.getElementById('carta-his')) return;
+  const k = estado.emerg.his;
+  if (finalPendiente) {
+    const { id, fin } = finalPendiente, h = HIS.HISTORIAS[id], f = h.finales[fin]; finalPendiente = null;
+    const tb = HIS.textoBono(HIS.bonoFinal(id, fin));
+    mostrarCartaHistoria(id, `${h.titulo} · ${fin === 'tragico' ? 'Final trágico' : 'Final'}`, f.titulo, f.texto, (f.esposa ? '💍 Se casa con el Rey. ' : '') + (tb ? 'Bono: ' + tb : ''), fin === 'tragico');
+    return;
+  }
+  const id = k.activa; if (!id) return;
+  const p = k.prog[id], cap = HIS.capituloDe(k, id); if (!p || !cap || p.visto === p.cap) return;
+  p.visto = p.cap;
+  const h = HIS.HISTORIAS[id];
+  const obj = cap.obj.t === 'decidir' ? `⚖ Tendrás que decidir: «${cap.obj.a.texto}» o «${cap.obj.b.texto}».` : '🎯 ' + HIS.progreso(cap.obj, p, h.imperio, ctxHistoria()).texto;
+  mostrarCartaHistoria(id, `${h.titulo} · Capítulo ${p.cap + 1} de ${h.caps.length}`, cap.titulo, cap.texto, obj);
+}
+/** Diario: capítulos ya jugados y decisiones tomadas. */
+function diarioHistoria(id: HIS.IdHist, p: HIS.Prog) {
+  const h = HIS.HISTORIAS[id], hasta = p.fin ? h.caps.length : p.cap; let d = 0;
+  const filas = h.caps.slice(0, hasta).map((c, i) => {
+    let dec = '';
+    if (c.obj.t === 'decidir') { const m = p.marcas[d++]; if (m) dec = `<br><b style="color:var(--latón)">⚖ Elegiste: ${esc(c.obj[m].texto)}</b>`; }
+    return `<li><b>${i + 1}. ${esc(c.titulo)}</b> <small>${esc(c.texto)}</small>${dec}</li>`;
+  }).join('');
+  return filas ? `<details class="nota"><summary>📜 Diario: ${hasta} capítulo${hasta === 1 ? '' : 's'} vivido${hasta === 1 ? '' : 's'}</summary><ol style="padding-left:18px;margin:6px 0">${filas}</ol></details>` : '';
+}
+let firmaHisHud = '', hisHudPlegado = localStorage.getItem('his-hud-plegado') === '1';
+/** Recuadro fijo con el capítulo y el objetivo de la historia en curso. */
+function pintarHisHud() {
+  const box = $('his-hud'), k = estado.emerg.his, id = k.activa, cap = id ? HIS.capituloDe(k, id) : null;
+  const vis = !enInicio && !!id && !!cap; box.hidden = !vis; if (!vis) { firmaHisHud = ''; return; }
+  const h = HIS.HISTORIAS[id!], p = k.prog[id!]!, pr = cap!.obj.t === 'decidir' ? { texto: 'Toma la decisión' + (escenaCastilloActiva() ? ' en el castillo (flecha dorada)' : ''), frac: 0 } : HIS.progreso(cap!.obj, p, h.imperio, ctxHistoria());
+  const firma = `${id}${p.cap}${pr.texto}${Math.round(pr.frac * 50)}${hisHudPlegado}`;
+  if (firma === firmaHisHud) return; firmaHisHud = firma;
+  box.classList.toggle('plegada', hisHudPlegado);
+  box.innerHTML = `<div class="cab"><img class="retr" src="${urlDama(id!)}" width="32" height="32" alt=""><div style="flex:1;min-width:0"><b>📖 ${esc(cap!.titulo)}</b><br><small>${esc(h.titulo)} · cap. ${p.cap + 1}/${h.caps.length}</small></div><button class="mini" data-hh="plegar" title="Plegar">${hisHudPlegado ? '+' : '–'}</button></div>
+    <div class="det"><div class="pasos"><div style="width:${Math.round(pr.frac * 100)}%"></div></div>🎯 ${esc(pr.texto)}</div>`;
+}
+$('his-hud').addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).closest('[data-hh]')) { hisHudPlegado = !hisHudPlegado; localStorage.setItem('his-hud-plegado', hisHudPlegado ? '1' : '0'); pintarHisHud(); return; }
+  abrirImperios();
+});
 /** v0.99.126: retrato pixel art de la protagonista de una historia (como <img>). */
 const retratosHTML = new Map<string, string>();
 function retratoDama(id: HIS.IdHist, px = 40) {
@@ -8283,12 +8350,12 @@ function panelHistorias() {
       ? `<div class="nota">⚔ Ocurre en su reino (sigue la flecha dorada o la marca del minimapa). Lleva tu ejército: con el Rey a pie, en tren o a bordo del barco. Lo que dejes allí no defiende tu ciudad.</div>` : '';
     const aviso = act.hostil ? `<div class="nota" style="color:#ff8a70">☠ Reino hostil: golpes ${p.golpes}/${HIS.GOLPES_MAX} (un saqueo de tu ciudad o la muerte del Rey cuentan como golpe).</div>`
       : c.rel(act.imperio) < -20 ? '<div class="nota" style="color:#ff8a70">⚠ Tu relación con este reino es muy mala: si se vuelve hostil, la historia acabará en tragedia.</div>' : '';
-    cuerpo = `<div class="carta"><div class="quien">${retratoDama(act.id, 64)} <b>${esc(act.titulo)}</b> · ${HIS.NOMBRE_DINAMICA[act.dinamica]} · capítulo ${p.cap + 1}/${act.caps.length}: <b>${esc(cap.titulo)}</b></div><p class="nota" style="font-style:italic">${esc(cap.texto)}</p>${accion}${lejos}${aviso}</div>`;
+    cuerpo = `<div class="carta"><div class="quien">${retratoDama(act.id, 64)} <b>${esc(act.titulo)}</b> · ${HIS.NOMBRE_DINAMICA[act.dinamica]} · capítulo ${p.cap + 1}/${act.caps.length}: <b>${esc(cap.titulo)}</b></div><p class="nota" style="font-style:italic">${esc(cap.texto)}</p>${accion}${lejos}${aviso}${diarioHistoria(act.id, p)}</div>`;
   }
   const lista = HIS.IDS.map((id) => {
     const h = HIS.HISTORIAS[id], p = k.prog[id], imp = { nombre: nombreImpH(h.imperio) };
     if (!conocidoImpH(h.imperio)) return '';
-    if (p?.fin && p.final) { const f = h.finales[p.final], tb = HIS.textoBono(HIS.bonoFinal(id, p.final)); return `<details class="dato"><summary>${f.esposa ? '💍' : p.final === 'tragico' ? '🥀' : '📜'} <b>${esc(h.titulo)}</b> (${esc(imp.nombre)}) · final: <b>${esc(f.titulo)}</b>${tb ? ` · ${tb}` : ''}</summary><p class="nota">${esc(f.texto)}</p></details>`; }
+    if (p?.fin && p.final) { const f = h.finales[p.final], tb = HIS.textoBono(HIS.bonoFinal(id, p.final)); return `<details class="dato"><summary>${f.esposa ? '💍' : p.final === 'tragico' ? '🥀' : '📜'} <b>${esc(h.titulo)}</b> (${esc(imp.nombre)}) · final: <b>${esc(f.titulo)}</b>${tb ? ` · ${tb}` : ''}</summary><p class="nota">${esc(f.texto)}</p>${diarioHistoria(id, p)}</details>`; }
     if (k.activa === id) return '';
     if (!k.ofrecidas.includes(id)) return `<div class="dato">❔ <i>Algo pasa en ${esc(imp.nombre)}: ve con el Rey a su reino para descubrirlo.</i></div>`;
     const no = HIS.motivoNoEmpezar(k, id, c);
@@ -10340,6 +10407,7 @@ function hud() {
   revisarDesbloqueos();
   pintarRPG();
   pintarGuia();
+  pintarHisHud(); revisarCartaHistoria();
   pintarBalance();
   const r = estado.rey;
   const tRey = M.tipoEn(r.x, r.y), arbolRey = AR.especieEn(tRey, Math.floor(r.x), Math.floor(r.y));

@@ -176,7 +176,7 @@ export const HISTORIAS: Record<IdHist, Historia> = {
   ...HIST_MIXTAS,
 };
 
-export interface Prog { cap: number; t: number; base: { hordas: number; abatidos: number }; marcas: ('a' | 'b')[]; fin: boolean; final?: IdFinal; /** oleadas vencidas en la batalla del capítulo */ ola: number; /** golpes (reinos hostiles): con GOLPES_MAX, final trágico */ golpes: number; /** peleas en solitario fallidas (cambia la clave del campamento) */ intento: number; /** operación secreta en marcha: segundos que le quedan */ op?: number; /** clave del asalto ya lanzado contra tu ciudad */ lanzado?: string }
+export interface Prog { cap: number; /** v0.99.130: último capítulo cuya carta ya vio el jugador */ visto?: number; t: number; base: { hordas: number; abatidos: number }; marcas: ('a' | 'b')[]; fin: boolean; final?: IdFinal; /** oleadas vencidas en la batalla del capítulo */ ola: number; /** golpes (reinos hostiles): con GOLPES_MAX, final trágico */ golpes: number; /** peleas en solitario fallidas (cambia la clave del campamento) */ intento: number; /** operación secreta en marcha: segundos que le quedan */ op?: number; /** clave del asalto ya lanzado contra tu ciudad */ lanzado?: string }
 export interface Historias { prog: Partial<Record<IdHist, Prog>>; activa: IdHist | null; esposas: IdHist[]; reina: IdHist | null; cambioReina: number; /** historias descubiertas (el Rey pasó por su reino) */ ofrecidas: IdHist[] }
 export const nuevasHistorias = (): Historias => ({ prog: {}, activa: null, esposas: [], reina: null, cambioReina: 0, ofrecidas: [] });
 export const GOLPES_MAX = 2;

@@ -29,7 +29,7 @@ html, body {
 [hidden] { display: none !important; }
 img { image-rendering: pixelated; }
 
-.panel, #hud-sup, #recursos, #horda, #evento-global, #ejercito, #guia, #balance, #menu-construir, #panel-ed, #acciones, #mapa-caja {
+.panel, #hud-sup, #recursos, #horda, #evento-global, #ejercito, #guia, #his-hud, #balance, #menu-construir, #panel-ed, #acciones, #mapa-caja {
   background: var(--panel); border: 2px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra);
 }
 
@@ -207,6 +207,22 @@ button.tropa small { font-size: 13px; color: var(--tenue); display: flex; gap: 6
 #guia { padding: 10px 12px; font-size: 14px; color: var(--tenue); animation: entrar 0.4s; border-color: var(--latón-osc); }
 #guia.plegada { padding: 0; border: none; background: none; box-shadow: none; }
 #guia.plegada button { width: 100%; font-size: 14px; text-align: left; padding: 6px 10px; }
+#his-hud { padding: 8px 10px; font-size: 13px; color: var(--tenue); border-color: var(--latón-osc); cursor: pointer; animation: entrar 0.4s; }
+#his-hud .cab { display: flex; align-items: center; gap: 8px; }
+#his-hud .cab img.retr { image-rendering: pixelated; border-radius: 4px; flex: none; }
+#his-hud .cab b { color: var(--tinta); font-size: 15px; }
+#his-hud .pasos { height: 5px; background: #20160c; border-radius: 3px; margin: 5px 0 2px; overflow: hidden; }
+#his-hud .pasos div { height: 100%; background: #d8a7ff; transition: width 0.4s; }
+#his-hud.plegada .det { display: none; }
+#carta-his { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(8, 5, 2, 0.72); animation: entrar 0.4s; }
+#carta-his .hoja { width: min(620px, 94vw); max-height: 90vh; overflow-y: auto; background: linear-gradient(#2a1d10, #1a120a); border: 2px solid var(--latón); border-radius: 10px; padding: 18px; box-shadow: 0 10px 40px #000; display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; }
+#carta-his img.retr { image-rendering: pixelated; width: 160px; height: 160px; border: 2px solid var(--latón-osc); border-radius: 8px; background: #0e0905; }
+#carta-his .sub { color: var(--latón); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+#carta-his h2 { margin: 2px 0 8px; color: var(--tinta); }
+#carta-his p { color: var(--tinta); font-size: 16px; line-height: 1.45; min-height: 5em; font-style: italic; }
+#carta-his .obj { color: var(--tenue); font-size: 14px; margin-top: 6px; }
+#carta-his .bot { grid-column: 1 / -1; text-align: right; }
+@media (max-width: 560px) { #carta-his .hoja { grid-template-columns: 1fr; justify-items: center; } #carta-his img.retr { width: 112px; height: 112px; } }
 #guia .cab { display: flex; align-items: center; gap: 8px; }
 #guia .cab b { color: var(--latón); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; flex: 1; }
 #guia .cab button { padding: 0 8px; font-size: 14px; line-height: 18px; }
