@@ -37,7 +37,10 @@ helar en 1 min). El frío mata sin armadura. Turbulencias: nada que vuele entra.
 v0.99.150: Z4 fase 2 (apuntes/Z4.md): 4 reinos hostiles del hielo (reinosHielo.ts) con ciudades y soldados propios;
 saquear sus 4 capitales da la TECNOLOGÍA de vuelo polar (estabilizadores para tus voladores + tropas polares). Forja del
 Ascenso (ascenso.ts): se descubre en ruinas del norte y reconvierte tropas a un tier más alto de su misma naturaleza.
-Arreglado tipoEn con coordenadas negativas. SIGUIENTE: Z4 fase 3 (fauna polar, hordas del hielo, tormentas).
+Arreglado tipoEn con coordenadas negativas.
+v0.99.151: Z4 fase 3 (apuntes/Z4.md): fauna polar y 2 jefes legendarios (faunaPolar.ts), materiales marfil y cristal de
+escarcha, ventiscas con aviso (se evitan con la armadura de escarcha o en un puesto avanzado), puestos avanzados con
+hoguera (E en el norte). SIGUIENTE: Z4 fase 4 (hordas del hielo, historias de la Z4, equilibrio).
 SIGUIENTE: seguir puliendo los modos historia antes de la Z4.
 - **Zonas del mundo (usuario, 15-12-2026):** Z1 = el continente donde se funda el castillo y la capital; Z2 = el Mar del Poniente (solo islas, oeste); Z3 = las Tierras Reinadas (zona final con ciudades enemigas, este). Barcos enemigos por zona en `src/juego/barcosEnemigos.ts`.
 - (15-12) Partida nueva+: QUITADA (v0.99.56). Más adelante se hará otro sistema; no rehacerla sin preguntar.

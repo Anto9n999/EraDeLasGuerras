@@ -28,7 +28,7 @@ describe('Z4: arqueología, rompehielos y frío (v0.99.149)', () => {
   }, 120000);
   it('se guarda y se carga', () => {
     const z = Z.nuevoZ4(); z.exc['yac:1,2'] = 50; z.frag.rompehielos = 2; z.hecho.climatizada = true;
-    expect(Z.normalizarZ4(JSON.parse(JSON.stringify(z)))).toEqual({ ...z, vuelo: false, forja: false, avisos: [], hecho: { rompehielos: false, climatizada: true } });
+    expect(Z.normalizarZ4(JSON.parse(JSON.stringify(z)))).toEqual({ ...z, vuelo: false, forja: false, escarcha: false, puestos: [], avisos: [], hecho: { rompehielos: false, climatizada: true } });
     expect(Z.normalizarZ4(null)).toEqual(Z.nuevoZ4());
   });
   it('siempre hace falta un rompehielos: sin él no se pasa del hielo roto de la orilla', () => {

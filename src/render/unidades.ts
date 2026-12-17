@@ -752,6 +752,13 @@ export function crearUnidades() {
     R(ctx, '#f2f06a', 10, 4, 2, 1); R(ctx, '#f2f06a', 13, 4, 1, 1); R(ctx, '#ffffff', 10, 4, 1, 1); return c; };
   spriteU.lamesombras = [lameFr(0), lameFr(1)];
   spriteU.rata_chatarra = dosFotogramas({ f: 'cuad', w: 20, h: 12, c1: '#6a6a72', c2: '#9a9aa2', c3: '#ff3a2a', largo: 9, alto: 4, patas: 2, cab: 4, hocico: 3, cuello: 0, cola: 8, r: ['orejas', 'ojo-grande', 'cola-curva', 'pelaje'] }).map((cv) => { const k = cv.getContext('2d')!; R(k, '#c8963a', 8, 5, 3, 1); R(k, '#4a4a52', 6, 4, 1, 1); R(k, '#c8963a', 11, 4, 1, 1); return cv; }) as [HTMLCanvasElement, HTMLCanvasElement];
+  // v0.99.151: fauna del norte (Z4) y sus dos jefes legendarios
+  spriteU.mamut_lanudo = dosFotogramas({ f: 'cuad', w: 40, h: 32, c1: '#5a3a22', c2: '#8a6040', c3: '#f0e8d0', largo: 20, alto: 12, patas: 7, cab: 8, hocico: 2, cuello: 0, cola: 4, r: ['trompa', 'colmillos', 'lana', 'joroba', 'cola-corta'] });
+  spriteU.oso_polar = dosFotogramas({ f: 'cuad', w: 30, h: 20, c1: '#c8ccd0', c2: '#f4f6f8', c3: '#1a1a1a', largo: 15, alto: 8, patas: 4, cab: 6, hocico: 3, cuello: 1, cola: 2, r: ['pelaje', 'orejas', 'cola-corta'] });
+  spriteU.lobo_blanco = dosFotogramas({ f: 'cuad', w: 24, h: 15, c1: '#a8b0b8', c2: '#e8ecf0', c3: '#7ab8e0', largo: 11, alto: 5, patas: 4, cab: 5, hocico: 4, cuello: 1, cola: 7, r: ['pelaje', 'orejas', 'cola-curva', 'dientes'] });
+  spriteU.morsa = dosFotogramas({ f: 'cuad', w: 30, h: 16, c1: '#6a4a3a', c2: '#a87a5a', c3: '#f0e8d0', largo: 18, alto: 7, patas: 1, cab: 6, hocico: 2, cuello: 0, cola: 4, r: ['colmillos', 'barba', 'cola-corta'] });
+  spriteU.mamut_ancestral = dosFotogramas({ f: 'cuad', w: 64, h: 48, c1: '#3a2a22', c2: '#6a5a4a', c3: '#bfe8ff', largo: 32, alto: 18, patas: 11, cab: 12, hocico: 3, cuello: 0, cola: 5, r: ['trompa', 'colmillos', 'lana', 'joroba', 'hielo', 'cola-corta'] });
+  spriteU.sierpe_escarcha = dosFotogramas({ f: 'cuad', w: 60, h: 44, c1: '#3a6a90', c2: '#bfe8ff', c3: '#ffffff', largo: 26, alto: 10, patas: 7, cab: 9, hocico: 6, cuello: 6, cola: 22, cuerno: '#e8f4ff', r: ['alas-grandes', 'cuernos', 'hielo', 'cola-larga', 'dientes', 'cresta'] });
   spriteU.salamandra_ceniza = dosFotogramas({ f: 'cuad', w: 26, h: 12, c1: '#3a2a26', c2: '#ff7a2a', c3: '#ffd04a', largo: 12, alto: 4, patas: 2, cab: 4, hocico: 3, cuello: 0, cola: 10, r: ['llamas', 'cola-larga', 'ojo-grande'] });
   // v0.99.41: dragón (tuyo, con silla de latón y engranajes) y wyvern de la horda, con el generador de criaturas
   const conSilla = (cv: HTMLCanvasElement) => {

@@ -139,6 +139,12 @@ export function botinHielo(c: CiudadHielo): { oro: number; hierro: number; carbo
   return { oro: Math.round(220 * k), hierro: Math.round(70 * k), carbon: Math.round(50 * k), comida: Math.round(60 * k) };
 }
 
+/** v0.99.151: materiales del norte del saqueo (marfil de los clanes, cristal de escarcha del Trono y la Aurora). */
+export function materialesHielo(c: CiudadHielo): Partial<Record<'marfil' | 'escarcha', number>> {
+  const n = { puesto: 2, ciudad: 4, capital: 10 }[c.rango] + (c.tier - 3);
+  return c.reino === 'mamut' ? { marfil: n } : c.reino === 'colmillo' ? { marfil: Math.ceil(n / 2), escarcha: Math.ceil(n / 2) } : { escarcha: n };
+}
+
 // ---------------- estado ----------------
 export interface EstadoHielo { arrasadas: Record<string, number>; victorias: Partial<Record<IdHielo, number>>; capitales: IdHielo[]; conocidos: IdHielo[] }
 export const nuevoHielo = (): EstadoHielo => ({ arrasadas: {}, victorias: {}, capitales: [], conocidos: [] });

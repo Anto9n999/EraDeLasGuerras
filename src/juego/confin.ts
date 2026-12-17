@@ -5,7 +5,7 @@
 import type { IdReino } from './reinos';
 import type { TipoU } from './combate';
 
-export type IdMat = 'laton' | 'eter' | 'brea' | 'cristal' | 'ascua' | 'sello';
+export type IdMat = 'laton' | 'eter' | 'brea' | 'cristal' | 'ascua' | 'sello' | 'marfil' | 'escarcha';
 export const MATERIALES: Record<IdMat, { nombre: string; icono: string; desc: string; de: string }> = {
   laton: { nombre: 'Latón templado', icono: '⚙', desc: 'Aleación de las fundiciones de la Hegemonía. Engranajes que no se gastan.', de: 'Hegemonía de Latón · ratas de chatarra' },
   eter: { nombre: 'Esencia de éter', icono: '✦', desc: 'Éter destilado en válvulas de vidrio. Brilla en la oscuridad.', de: 'Cónclave del Éter Velado · polillas arcanas' },
@@ -13,6 +13,9 @@ export const MATERIALES: Record<IdMat, { nombre: string; icono: string; desc: st
   cristal: { nombre: 'Cristal arcano', icono: '💎', desc: 'Cristal que guarda la magia. Afila, protege y calcula.', de: 'Cónclave y Corona · cangrejos de cristal' },
   ascua: { nombre: 'Ascua eterna', icono: '🔥', desc: 'Brasa de la Legión que nunca se apaga.', de: 'Legión de Ceniza · salamandras de ceniza' },
   sello: { nombre: 'Sello de la Corona', icono: '♛', desc: 'El sello de un gobernador del Confín. Solo lo tienen las capitales.', de: 'Capitales de los cinco reinos' },
+  // v0.99.151: materiales del norte (Z4)
+  marfil: { nombre: 'Marfil de mamut', icono: '🦷', desc: 'Colmillo de mamut o de morsa: no se astilla con el frío. Para los puestos avanzados y la armadura de escarcha.', de: 'Mamuts, morsas y los Clanes del Mamut (Z4)' },
+  escarcha: { nombre: 'Cristal de escarcha', icono: '❄', desc: 'Hielo que no se derrite nunca. Con él, la armadura climatizada aguanta las ventiscas.', de: 'Osos, lobos, el Trono de Escarcha y la Aurora (Z4)' },
 };
 export const ORDEN_MAT = Object.keys(MATERIALES) as IdMat[];
 export type Materiales = Partial<Record<IdMat, number>>;
