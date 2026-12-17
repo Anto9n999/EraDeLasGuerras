@@ -3,7 +3,7 @@
  *  firmar tratados, aguantar una vigilia…) y deja un premio. Al final de cada historia el Rey se casa con su
  *  protagonista: una ESPOSA con bonificaciones para todo el mandato. Una de ellas es la Reina (bono entero); las demás
  *  son consortes (un tercio del bono). Las decisiones cambian el final y la bonificación. Lógica pura (sin DOM). */
-import type { Recurso } from './economia';
+import { NOMBRE_RECURSO, type Recurso } from './economia';
 import { HIST_RPG } from './historiasRpg';
 import { HIST_ENEMISTAD } from './historiasEnemistad';
 import { HIST_MIXTAS } from './historiasMixtas';
@@ -290,7 +290,7 @@ export function progreso(o: Obj, p: Prog, imp: string, c: Ctx): { texto: string;
         : { texto: `🔥 ${o.nombre}: llegan a tu ciudad en ${reloj(Math.max(0, AVISO_ASALTO - p.t))}${o.oleadas > 1 ? ` (asalto ${p.ola + 1}/${o.oleadas})` : ''}: prepara murallas, torres y tropas`, frac: f(p.ola, o.oleadas) }; }
   }
 }
-export const textoRec = (r: Rec) => Object.entries(r).map(([k, v]) => `${v} ${k}`).join(', ');
+export const textoRec = (r: Rec) => Object.entries(r).map(([k, v]) => `${v} ${(NOMBRE_RECURSO[k as Recurso] ?? k).toLowerCase()}`).join(', ');
 const falta = (rec: Record<string, number>, r: Rec) => Object.entries(r).some(([k, v]) => (v ?? 0) > 0 && (rec[k] ?? 0) < (v ?? 0));
 
 export interface Paso { avisos: { texto: string; tipo: 'bien' | 'mal' }[]; premio: Rec; rel: number; final?: { id: IdHist; fin: IdFinal }; /** historia recién descubierta (para abrir su panel) */ nueva?: IdHist }

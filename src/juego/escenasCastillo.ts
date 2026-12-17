@@ -168,7 +168,9 @@ export interface Escena { id: IdHist; cap: number; sala: string; actores: Actor[
   /** v0.99.133: interior (castillo si falta) y dónde espera la protagonista al entrar (vestíbulo si falta) */
   lugar?: Lugar; damaEn?: Punto;
   /** v0.99.133: visita libre (sin la protagonista de ninguna historia) */
-  sinDama?: boolean }
+  sinDama?: boolean;
+  /** v0.99.138: audiencia en el salón del trono de TU castillo (se entra junto a tu ciudad, con los colores de tu reino) */
+  enCasa?: boolean }
 /** «dama» (la protagonista de la historia) y «rey» (tú) existen siempre; «narr» es el narrador. */
 export const SIEMPRE = ['dama', 'rey', 'narr'];
 /** Distancia (casillas) a su capital a la que el Rey puede entrar en el castillo. */

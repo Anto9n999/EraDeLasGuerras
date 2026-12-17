@@ -140,6 +140,7 @@ import { iniciarCastillo } from './escenaCastillo';
 import * as EC from './juego/escenasCastillo';
 import * as ETB from './juego/escenasTaberna';
 import * as ECO from './juego/escenasConsejo';
+import * as EAU from './juego/escenasAudiencia';
 import * as EL from './juego/escenasLugares';
 import * as HR from './juego/harem';
 import * as RHR from './render/harem';
@@ -8202,15 +8203,17 @@ function lugarHistoria(imp: string, donde: HIS.Donde) {
   const l = { x, y, pueblo: { x: p.x, y: p.y }, nombre: p.nombre }; lugaresHis.set(k, l); return l;
 }
 /** v0.99.125: escena de castillo del capítulo actual (la gran decisión de la historia se puede tomar dentro de su castillo). */
-function escenaCastilloActiva(): { e: EC.Escena; h: HIS.Historia; l: { x: number; y: number; nombre: string } } | null {
+function escenaCastilloActiva(): { e: EC.Escena; h: HIS.Historia; l: { x: number; y: number; nombre: string }; /** «el castillo de X» o «tu salón del trono» */ sitio: string } | null {
   const k = estado.emerg.his, id = k.activa, p = id ? k.prog[id] : null; if (!id || !p) return null;
+  const h = HIS.HISTORIAS[id], au = EAU.audienciaDe(id, p.cap);
+  if (au) { const c = estado.ciudad; if (!c) return null; return { e: au, h, l: { x: c.x, y: c.y, nombre: c.nombre }, sitio: 'tu salón del trono' }; } // v0.99.138: audiencia en casa
   const e = EC.escenaDe(id, p.cap); if (!e) return null;
-  const h = HIS.HISTORIAS[id], l = lugarHistoria(h.imperio, 'capital');
-  return { e, h, l: { x: l.pueblo.x, y: l.pueblo.y, nombre: l.nombre } };
+  const l = lugarHistoria(h.imperio, 'capital');
+  return { e, h, l: { x: l.pueblo.x, y: l.pueblo.y, nombre: l.nombre }, sitio: `el castillo de ${l.nombre}` };
 }
 function castilloCercaRey() {
   const c = escenaCastilloActiva(); if (!c || estado.mil.rey.muerto > 0 || enCueva) return null;
-  return Math.hypot(estado.rey.x - c.l.x, estado.rey.y - c.l.y) <= EC.DIST_CASTILLO ? c : null;
+  return Math.hypot(estado.rey.x - c.l.x, estado.rey.y - c.l.y) <= (c.e.enCasa ? EAU.DIST_AUDIENCIA : EC.DIST_CASTILLO) ? c : null;
 }
 /** Adónde apunta la flecha dorada de la historia: la batalla/guarnición o el castillo donde se decide. */
 /** v0.99.131: la taberna de la ciudad de una historia (punto de encuentro de los capítulos de incógnito). */
@@ -8233,7 +8236,22 @@ function lugarFlecha(): { x: number; y: number; nombre: string } | null {
     if (cap?.obj.t === 'estancia') { const t = tabernaHistoria(lu.imperio, lu.donde); if (t) return { x: t.x, y: t.y, nombre: `🍺 ${lu.nombre} · taberna de ${l.nombre}` }; } // v0.99.131: de incógnito, a la taberna
     return { x: l.x, y: l.y, nombre: lu.nombre };
   }
-  const c = escenaCastilloActiva(); return c ? { x: c.l.x, y: c.l.y, nombre: `🏰 Castillo de ${c.l.nombre}` } : null;
+  const c = escenaCastilloActiva(); if (c) return { x: c.l.x, y: c.l.y, nombre: c.e.enCasa ? `👑 Tu salón del trono (${c.h.dama.nombre} te espera)` : `🏰 Castillo de ${c.l.nombre}` };
+  // v0.99.138: la flecha también guía en el resto de capítulos (almacén, templo, tu castillo, la capital del reino…)
+  const k = estado.emerg.his, id = k.activa, p = id ? k.prog[id] : null, cap = id ? HIS.capituloDe(k, id) : null, ci = estado.ciudad;
+  if (!id || !p || !cap) return null;
+  const h = HIS.HISTORIAS[id], o = cap.obj;
+  const capital = (imp: string) => { const l = lugarHistoria(imp, 'capital'); return { x: l.pueblo.x, y: l.pueblo.y, nombre: l.nombre }; };
+  switch (o.t) {
+    case 'entregar': { const al = almacenActivo(); return al ? { x: al.q.x, y: al.q.y, nombre: `📦 Almacén de ${al.nombre} (o manda el convoy desde Imperios)` } : null; }
+    case 'rel': { const te = temploActivo(); return te ? { x: te.q.x, y: te.q.y, nombre: `🛕 Templo de ${te.nombre}: haz una ofrenda` } : null; }
+    case 'operacion': return ci && p.op === undefined ? { x: ci.x, y: ci.y, nombre: '🕵 Sala del consejo de tu castillo' } : null;
+    case 'asalto': return ci ? { x: ci.x, y: ci.y, nombre: `🛡 Defiende ${ci.nombre}` } : null;
+    case 'visita': case 'capitalReino': case 'sometido': { const l = capital(h.imperio); return { ...l, nombre: `${o.t === 'visita' ? '👑' : '⚔'} ${l.nombre}` }; }
+    case 'victorias': case 'plazas': { const l = capital(h.imperio); return { ...l, nombre: `⚔ Tierras de ${nombreImpH(h.imperio)}` }; }
+    case 'pacto': { const l = capital(o.con ?? h.imperio); return { ...l, nombre: `🤝 ${l.nombre}: en persona, los tratados salen más baratos` }; }
+    default: return null;
+  }
 }
 function spriteReyActual(dir: number, fr: number) {
   const sk = skinRey(), asp = estado.reino.aspecto, eqA = equipoVisto('armadura'), ropaA = eqA ? RQ.colorRopaArmadura(eqA.tipo, eqA.col.M) ?? asp.ropa : asp.ropa;
@@ -8245,9 +8263,9 @@ function entrarCastillo() {
   const ej = EJS.ejercitoDe(c.h.imperio), elite = ej ? [...ej.elite, ...ej.inf].find((t) => !['dirigible_guerra', 'cieno_brea'].includes(t) && (spriteU[t]?.[0]?.width ?? 99) <= 22) : undefined;
   enCueva = true; minando = null; teclas.clear(); A.musicaEscena('corte.mp3');
   iniciarCastillo({
-    escena: c.e, faccion: c.h.imperio, reino: nombreImpH(c.h.imperio), dama: c.h.dama,
+    escena: c.e, faccion: c.e.enCasa ? 'jugador' : c.h.imperio, reino: c.e.enCasa ? c.l.nombre : nombreImpH(c.h.imperio), dama: c.h.dama,
     opciones: { a: { texto: ob.a.texto, efecto: ob.a.efecto }, b: { texto: ob.b.texto, efecto: ob.b.efecto } },
-    rey: spriteReyActual, guardia: () => (elite ? spriteU[elite]?.[0] ?? null : null),
+    rey: spriteReyActual, guardia: () => (c.e.enCasa ? null : elite ? spriteU[elite]?.[0] ?? null : null),
     sonar: (n, v) => A.sonar(n as never, v),
     elegir: (cual, pistas) => {
       const r = HIS.decidir(estado.emerg.his, ctxHistoria(), cual);
@@ -8255,7 +8273,7 @@ function entrarCastillo() {
       r.paso!.rel += EC.relExtra(pistas);
       if (r.efecto) avisar(r.efecto, 'bien');
       aplicarPasoHistoria(r.paso!, r.coste ?? {});
-      avisar(`🏰 Decidiste en persona en el castillo: relación +${EC.relExtra(pistas)}${pistas ? ` (${pistas} pista${pistas > 1 ? 's' : ''})` : ''}.`, 'bien');
+      avisar(`${c.e.enCasa ? '👑 Decidiste en audiencia, en persona' : '🏰 Decidiste en persona en el castillo'}: relación +${EC.relExtra(pistas)}${pistas ? ` (${pistas} pista${pistas > 1 ? 's' : ''})` : ''}.`, 'bien');
       return null;
     },
     salir: (res) => { enCueva = false; teclas.clear(); A.musicaEscena(null); if (!res.eligio) avisar('🏰 Sales del castillo sin decidir. Puedes volver a entrar cuando quieras.'); guardar(); },
@@ -8609,7 +8627,7 @@ function revisarCartaHistoria() {
   p.visto = p.cap;
   const h = HIS.HISTORIAS[id];
   const cas = escenaCastilloActiva();
-  const obj = cap.obj.t === 'decidir' ? `⚖ Tendrás que decidir: «${cap.obj.a.texto}» o «${cap.obj.b.texto}».${cas ? ` Se decide en persona en ${cas.e.sala} de ${cas.l.nombre} (sigue la flecha dorada); también puedes hacerlo por carta desde Imperios.` : ''}` : '🎯 ' + HIS.progreso(cap.obj, p, h.imperio, ctxHistoria()).texto;
+  const obj = cap.obj.t === 'decidir' ? `⚖ Tendrás que decidir: «${cap.obj.a.texto}» o «${cap.obj.b.texto}».${cas ? ` Se decide en persona en ${cas.e.enCasa ? `${cas.sitio}, en ${cas.l.nombre}` : `${cas.e.sala} de ${cas.l.nombre}`} (sigue la flecha dorada); también puedes hacerlo por carta desde Imperios.` : ''}` : '🎯 ' + HIS.progreso(cap.obj, p, h.imperio, ctxHistoria()).texto;
   mostrarCartaHistoria(id, `${h.titulo} · Capítulo ${p.cap + 1} de ${h.caps.length}`, cap.titulo, cap.texto, obj);
 }
 /** Diario: capítulos ya jugados y decisiones tomadas. */
@@ -8627,7 +8645,7 @@ let firmaHisHud = '', hisHudPlegado = (() => { try { return localStorage.getItem
 function pintarHisHud() {
   const box = $('his-hud'), k = estado.emerg.his, id = k.activa, cap = id ? HIS.capituloDe(k, id) : null;
   const vis = !enInicio && !!id && !!cap; box.hidden = !vis; if (!vis) { firmaHisHud = ''; return; }
-  const h = HIS.HISTORIAS[id!], p = k.prog[id!]!, pr = cap!.obj.t === 'decidir' ? { texto: 'Toma la decisión' + (escenaCastilloActiva() ? ' en el castillo (flecha dorada)' : ''), frac: 0 } : HIS.progreso(cap!.obj, p, h.imperio, ctxHistoria());
+  const h = HIS.HISTORIAS[id!], p = k.prog[id!]!, pr = cap!.obj.t === 'decidir' ? { texto: 'Toma la decisión' + (escenaCastilloActiva() ? (escenaCastilloActiva()!.e.enCasa ? ' en tu salón del trono (flecha dorada)' : ' en el castillo (flecha dorada)') : ''), frac: 0 } : HIS.progreso(cap!.obj, p, h.imperio, ctxHistoria());
   if ($('guia').hidden) { const mo = $('mini-obj'), t = `📖 ${p.cap + 1}/${h.caps.length} · ${cap!.titulo}`; mo.hidden = false; if (mo.textContent !== t) mo.textContent = t; } // v0.99.131: en el móvil, la línea de objetivo muestra la historia
   const firma = `${id}${p.cap}${pr.texto}${Math.round(pr.frac * 50)}${hisHudPlegado}`;
   if (firma === firmaHisHud) return; firmaHisHud = firma;
@@ -8662,8 +8680,8 @@ function panelHistorias() {
       : cap.obj.t === 'entregar' ? `<button class="mini ${pr.frac >= 1 ? 'primario' : ''}" data-his="entregar" ${pr.frac >= 1 ? '' : 'disabled'}>📦 ${esc(pr.texto)}</button>`
       : `<div class="dato">🎯 ${esc(pr.texto)} <b>${Math.round(pr.frac * 100)} %</b></div>`;
     const solo = (cap.obj.t === 'batalla' && cap.obj.solo) || cap.obj.t === 'estancia', cas = escenaCastilloActiva();
-    const lejos = cas ? (castilloCercaRey() ? `<div class="nota"><button class="mini primario" data-his="castillo">🏰 Entrar en el castillo de ${esc(cas.l.nombre)}</button> Decide en persona: relación +${EC.REL_PRESENCIA} y hasta +3 más por las pistas que encuentres dentro.</div>`
-      : `<div class="nota">🏰 Esta decisión se toma en ${esc(cas.e.sala)}: ve con el Rey al castillo de ${esc(cas.l.nombre)} (sigue la flecha dorada) y pulsa E al llegar. Decidir en persona da más relación. Si no puedes ir, decide por carta con los botones de arriba.</div>`)
+    const lejos = cas ? (castilloCercaRey() ? `<div class="nota"><button class="mini primario" data-his="castillo">${cas.e.enCasa ? '👑' : '🏰'} Entrar en ${esc(cas.sitio)}</button> Decide en persona: relación +${EC.REL_PRESENCIA} y hasta +3 más por las pistas que encuentres dentro.</div>`
+      : `<div class="nota">${cas.e.enCasa ? `👑 Esta decisión se toma en audiencia, en ${esc(cas.sitio)}: lleva al Rey a ${esc(cas.l.nombre)} (sigue la flecha dorada)` : `🏰 Esta decisión se toma en ${esc(cas.e.sala)}: ve con el Rey al castillo de ${esc(cas.l.nombre)} (sigue la flecha dorada)`} y pulsa E al llegar. Decidir en persona da más relación. Si no puedes ir, decide por carta con los botones de arriba.</div>`)
       : solo ? `<div class="nota">🗡 Ve SOLO con el Rey (sigue la flecha dorada): de incógnito, la guardia de la ciudad no te ataca. Si llevas soldados cerca, te descubren. Tu ciudad sigue funcionando sola mientras tanto.${tabernaActiva() ? (tabernaCercaRey() ? ` <button class="mini primario" data-his="taberna">🍺 Entrar en la taberna</button>` : ' 🍺 La flecha lleva a la taberna: entra (E) y encuéntrate con tu contacto para cumplir el capítulo al momento (o quédate en la ciudad el tiempo que pide).') : ''}</div>`
       : cap.obj.t === 'operacion' || cap.obj.t === 'asalto' ? `<div class="nota">🏰 Se juega desde tu ciudad: ${cap.obj.t === 'operacion' ? `paga la operación y espera el resultado; si falla, lo pierdes y puedes volver a intentarlo. Construir los edificios que ayudan sube la probabilidad. ${p.op === undefined ? (consejoCercaRey() ? '<button class="mini" data-his="consejo">🕵 Entrar en la sala del consejo</button>' : '🕵 O lleva al Rey a tu castillo y entra en la sala del consejo (E): leer los informes sube la probabilidad hasta un +15 %.') : ''}` : 'ten soldados, murallas, fosos y torres listos. Si llegan a saquearte, cuenta como golpe y lo vuelven a intentar.'}</div>`
       : cap.obj.t === 'batalla' || cap.obj.t === 'guarnicion'
@@ -10914,7 +10932,7 @@ function pintarAccion() {
     const al = alertaCercaRey(), cuv = cuevaCercaRey(), yac = yacimientoCercaRey(), mzc = cuv ? null : mazmorraCercaRey();
     const cas = castilloCercaRey();
     if (al) t = '🚨 Defender la mina (E)';
-    else if (cas) t = `🏰 Entrar en el castillo de ${cas.l.nombre} (E)`;
+    else if (cas) t = cas.e.enCasa ? `👑 Entrar en tu salón del trono: audiencia con ${cas.h.dama.nombre} (E)` : `🏰 Entrar en el castillo de ${cas.l.nombre} (E)`;
     else if (tabernaCercaRey()) t = '🍺 Entrar en la taberna, de incógnito (E)';
     else if (consejoCercaRey()) t = '🕵 Entrar en la sala del consejo de tu castillo (E)';
     else if (tiendaCercaRey()) t = '⛺ Entrar en tu tienda de campaña y planear el ataque (E)';
