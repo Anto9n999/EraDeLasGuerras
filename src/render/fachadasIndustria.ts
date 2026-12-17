@@ -293,6 +293,29 @@ export const FACHADAS_INDUSTRIA = {
       R(ctx, O, 6, 27, 9, 7); R(ctx, '#7a5030', 7, 28, 7, 5); R(ctx, '#a8743e', 7, 28, 7, 1); R(ctx, O, 15, 30, 3, 1);
       R(ctx, O, 19, 25, 6, 6); R(ctx, '#3ab4d8', 20, 26, 4, 4); R(ctx, '#bff4ff', 21, 27, 2, 2);
     }
+    // v0.99.160: steampunk de fantasía sobre la piedra azul: latón, engranajes, manómetro, tubería de vapor y gárgolas de dragón
+    const LAT = '#c8902c', LAT_L = '#f2c230', LAT_O = '#8a6420';
+    const gargola = (x: number, y: number, dir: number) => { // cabeza de dragón de latón con cuernos que echa vapor azul
+      R(ctx, O, x - 1, y - 1, 5, 4); R(ctx, LAT, x, y, 3, 2); R(ctx, LAT_L, x, y, 3, 1); R(ctx, LAT_O, x + (dir > 0 ? 3 : -1), y + 1, 1, 1);
+      R(ctx, '#e8dcc0', x + (dir > 0 ? 0 : 2), y - 2, 1, 2); R(ctx, '#ff6a2a', x + 1, y, 1, 1); R(ctx, 'rgba(154,216,255,0.7)', x + (dir > 0 ? 4 : -3), y + 1, 2, 1);
+    };
+    const engranaje = (cx: number, cy: number, r: number) => {
+      ctx.fillStyle = O; ctx.beginPath(); ctx.arc(cx, cy, r + 1.5, 0, Math.PI * 2); ctx.fill();
+      for (let a = 0; a < 8; a++) R(ctx, LAT_O, Math.round(cx + Math.cos((a * Math.PI) / 4) * (r + 1)), Math.round(cy + Math.sin((a * Math.PI) / 4) * (r + 1)), 1, 1);
+      ctx.fillStyle = LAT; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); R(ctx, LAT_L, cx - 1, cy - r, 2, 1); R(ctx, O, cx, cy, 1, 1);
+    };
+    const manometro = (x: number, y: number) => { R(ctx, O, x - 1, y - 1, 5, 5); R(ctx, '#eef6ff', x, y, 3, 3); R(ctx, LAT, x - 1, y - 1, 5, 1); R(ctx, '#b8322e', x + 1, y, 1, 2); };
+    if (!k.lado) { // frente: engranaje, manómetro sobre el portón con su tubería hasta la chimenea
+      engranaje(8, 24, 2); manometro(14, 21); R(ctx, O, 17, 21, 6, 3); R(ctx, LAT, 17, 22, 5, 1); R(ctx, LAT_L, 18, 22, 1, 1);
+      gargola(1, 17, -1); gargola(28, 17, 1);
+    } else if (k.lado === 2) { // trasera: caldera de latón con remaches y manómetro
+      engranaje(16, 25, 2);
+      R(ctx, O, 25, 28, 7, 9); R(ctx, LAT, 26, 29, 5, 7); R(ctx, LAT_L, 26, 29, 1, 7); for (let y = 30; y < 36; y += 3) R(ctx, LAT_O, 26, y, 5, 1); manometro(27, 24);
+      gargola(1, 17, -1); gargola(28, 17, 1);
+    } else { // laterales: engranaje grande en el frontón, tubería que baja entre el fuelle y la ventana, manómetro sobre el fuelle
+      engranaje(16, 15, 3); R(ctx, O, 15, 19, 3, 9); R(ctx, LAT, 16, 19, 1, 8); manometro(8, 22);
+      gargola(2, 18, -1); gargola(27, 18, 1);
+    }
     luzEter(ctx, 16, 15);
     return boca;
   },

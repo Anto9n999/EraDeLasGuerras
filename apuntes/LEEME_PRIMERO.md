@@ -55,9 +55,9 @@ transporte que lleva a la infantería, tanque rompenieves que abre sendas, obús
 rompehielos de tier 4, el NUEVO TIER MÁXIMO (regla del usuario: superan en vida y ataque a todo lo anterior; el
 rompehielos del plano sigue aparte): corbeta, destructor «Espectro de latón» (casco furtivo en cuña), crucero de
 batalla rápido (acelera la flota) y carguero (trae solo lo de las colonias cada 10 min). Todos gastan petróleo de
-dinosaurio. (Tren polar hecho en v0.99.155-156, ver abajo.) SIGUIENTE: v0.99.161 = AEROPUERTO de pista larga (4 vistas, rotable) donde se
+dinosaurio. (Tren polar hecho en v0.99.155-156, ver abajo.) SIGUIENTE: v0.99.162 = AEROPUERTO de pista larga (4 vistas, rotable) donde se
 fabrican los cruceros boreales (ya definidos en v0.99.157 con en:'aeropuerto') + convoy aéreo de mercancías hasta la capital (4.º);
-v0.99.162 = panteones del norte (uno por reino, retrato de grupo, nombre genérico inventado); v0.99.163 = 4 princesas
+v0.99.163 = panteones del norte (uno por reino, retrato de grupo, nombre genérico inventado); v0.99.164 = 4 princesas
 del norte para el harén (piden ≥1 princesa de historia en el linaje y ≥2 en el harén; encargos dificilísimos: flores
 rarísimas, cabeza de un monstruo, ropa con tejidos/joyas/zapatos de los extremos de cada zona).
 v0.99.154 (pulido): corbeta, crucero rápido y carguero polar redibujados al estilo del juego (madera, hierro, latón,
@@ -92,6 +92,9 @@ v0.99.158 (pedido del usuario): el caza (halcón de escarcha) y el helicóptero 
 v0.99.159 (pedido del usuario: «es de la época polar»): Forja del Ascenso sin era (antes era 5 y salía en el aviso de la Era del
 Éter); la abre sólo el hallazgo de la Z4 (visibleEd esconde lo que pide un hallazgo no hecho). Dibujo con kit.MAT_POLAR en las 4
 vistas: sillería de hielo, tejado de acero plateado, nieve que sigue el frontón, carámbanos y nieve al pie. Coste sin éter (carbón).
+v0.99.160-161 (pedido del usuario): los edificios polares son de PIEDRA AZUL, no nevados (MAT_POLAR: sillería azul, pizarra,
+acero plateado; sin nieve ni carámbanos) y llevan detalles steampunk de fantasía en latón: engranajes, manómetro, tubería de
+vapor, caldera trasera y gárgolas-dragón en los aleros que echan vapor azul. Regla para todo edificio polar nuevo (aeropuerto…).
 SIGUIENTE: seguir puliendo los modos historia antes de la Z4.
 - **Zonas del mundo (usuario, 15-12-2026):** Z1 = el continente donde se funda el castillo y la capital; Z2 = el Mar del Poniente (solo islas, oeste); Z3 = las Tierras Reinadas (zona final con ciudades enemigas, este). Barcos enemigos por zona en `src/juego/barcosEnemigos.ts`.
 - (15-12) Partida nueva+: QUITADA (v0.99.56). Más adelante se hará otro sistema; no rehacerla sin preguntar.
