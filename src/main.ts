@@ -8140,7 +8140,7 @@ function lugarHistoria(imp: string, donde: HIS.Donde) {
   const ps = esReinoH(imp) ? [] : IM.poblados(IM.imperio(imp)), p = esReinoH(imp) ? ciudadReinoH(imp.slice(6) as RN.IdReino, donde) : donde === 'capital' ? ps[0] : ps[1] ?? ps[0];
   let x = p.x, y = p.y + 14;
   for (let n = 0; n < 96; n++) {
-    const a = (n / 24) * Math.PI * 2 + 0.7, r = 14 + Math.floor(n / 24) * 3, qx = p.x + Math.cos(a) * r, qy = p.y + Math.sin(a) * r;
+    const a = (n / 24) * Math.PI * 2 + 0.7, r = 22 + Math.floor(n / 24) * 3, qx = p.x + Math.cos(a) * r, qy = p.y + Math.sin(a) * r;
     if (transitable(qx, qy) && !MAR.navegable(M.tipoEn(qx, qy))) { x = Math.floor(qx) + 0.5; y = Math.floor(qy) + 0.5; break; }
   }
   const l = { x, y, pueblo: { x: p.x, y: p.y }, nombre: p.nombre }; lugaresHis.set(k, l); return l;
@@ -8428,24 +8428,32 @@ function reinosVisibles() {
   return RN.ciudadesEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h).filter((q) => visto(q.x, q.y));
 }
 /** v0.99.124: las ciudades de los reinos NPC, pieza a pieza (castillo, muralla, casas, plaza, taberna, mercado, emblema y puerto). */
-const trazadosNpc = new Map<string, CN.Pieza[]>();
-function trazadoNpc(x: number, y: number, rango: CN.Rango): CN.Pieza[] {
-  const k = `${Math.floor(x)},${Math.floor(y)},${rango}`, ya = trazadosNpc.get(k); if (ya) return ya;
-  let costa: { dx: number; dy: number } | null = null;
-  const R = CN.RADIO[rango];
-  if (R) for (let d = R + 1; d <= R + 7 && !costa; d++) for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a); if (MAR.navegable(M.tipoEn(x + dx * d, y + dy * d))) { costa = { dx, dy }; break; } }
-  const t = CN.trazado(rango, CN.semillaDe(x, y), costa); trazadosNpc.set(k, t);
-  const r = R || 3; M.marcarUrbano(x - r - 1, y - r - 1, x + r + 1, y + r + 2); // sin árboles dentro
-  return t;
+const ciudadesNpcCache = new Map<string, { c: CN.Ciudad; suelo: ReturnType<typeof RCN.sueloCiudad> | null }>();
+/** v0.99.127: ciudad NPC completa (calles, muralla que sigue el terreno, puerto si toca el agua). */
+function ciudadNpc(x: number, y: number, rango: CN.Rango, f: string) {
+  const k = `${Math.floor(x)},${Math.floor(y)},${rango}`, ya = ciudadesNpcCache.get(k); if (ya) return ya;
+  const fx = Math.floor(x), fy = Math.floor(y);
+  const terreno: CN.Terreno = (dx, dy) => { const qx = fx + dx + 0.5, qy = fy + dy + 0.5; return MAR.navegable(M.tipoEn(qx, qy)) ? 'agua' : transitable(qx, qy) ? 'tierra' : 'roca'; };
+  const c = CN.ciudad(rango, CN.semillaDe(x, y), f, terreno), e = { c, suelo: c.suelo.length ? RCN.sueloCiudad(f, c) : null };
+  ciudadesNpcCache.set(k, e);
+  const r = (c.R || 3) + 2; M.marcarUrbano(fx - r, fy - r, fx + r + 1, fy + r + 2); // sin árboles dentro
+  return e;
 }
 function piezasCiudad(objs: { y: number; f: () => void }[], f: string, x: number, y: number, rango: CN.Rango, saqueada = false) {
-  for (const pz of trazadoNpc(x, y, rango)) {
-    const wx = x + pz.x, wy = y + pz.y + 1;
+  const { c, suelo } = ciudadNpc(x, y, rango, f), fx = Math.floor(x), fy = Math.floor(y);
+  if (suelo) objs.push({ y: fy - c.R - 40, f: () => {
+    const k = cam.s / TS, [px, py] = aPantalla(cam, fx + suelo.x0, fy + suelo.y0);
+    ctx.imageSmoothingEnabled = false; if (saqueada) ctx.globalAlpha = 0.6;
+    ctx.drawImage(suelo.img, Math.round(px), Math.round(py), Math.round(suelo.img.width * k), Math.round(suelo.img.height * k)); ctx.globalAlpha = 1;
+  } });
+  for (const pz of c.piezas) {
+    const wx = fx + pz.x, wy = fy + pz.y;
     if (Math.abs(wx - cam.x) > cam.W / 2 / cam.s + 6 || Math.abs(wy - cam.y) > cam.H / 2 / cam.s + 8) continue;
-    objs.push({ y: pz.t === 'plaza' || pz.t === 'puerto' ? wy - 30 : wy, f: () => {
+    objs.push({ y: pz.t === 'plaza' || pz.t === 'puerto' ? wy - 30 : pz.t === 'barco' ? wy - 0.5 : wy, f: () => {
       const spr = RCN.spritePieza(f, pz.t, pz.v), k = cam.s / TS, [px, py] = aPantalla(cam, wx, wy);
+      const bob = pz.t === 'barco' ? Math.round(Math.sin(performance.now() / 700 + pz.x) * k) : 0;
       if (saqueada) ctx.globalAlpha = 0.55;
-      ctx.drawImage(spr, Math.round(px - (spr.width * k) / 2), Math.round(py - spr.height * k), Math.round(spr.width * k), Math.round(spr.height * k));
+      ctx.drawImage(spr, Math.round(px - (spr.width * k) / 2), Math.round(py - spr.height * k + bob), Math.round(spr.width * k), Math.round(spr.height * k));
       ctx.globalAlpha = 1;
     } });
   }

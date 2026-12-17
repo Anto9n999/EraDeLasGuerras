@@ -59,13 +59,14 @@ function caja(c: Ctx, E: CN.Estilo, x: number, y: number, w: number, h: number) 
 function bandera(c: Ctx, E: CN.Estilo, x: number, y: number) { R(c, O, x, y, 1, 9); R(c, E.adorno, x + 1, y, 6, 4); R(c, '#00000033', x + 1, y + 3, 6, 1); }
 
 function casa(E: CN.Estilo, v: number): HTMLCanvasElement {
-  const w = [18, 22, 16][v] ?? 18, { c, ctx } = lienzo(28, 30), x = (28 - w) / 2, alto = [11, 13, 10][v] ?? 11, y = 30 - alto;
+  const w = [18, 22, 16, 24, 14][v] ?? 18, { c, ctx } = lienzo(28, 30), x = (28 - w) / 2, alto = [11, 13, 10, 17, 19][v] ?? 11, y = 30 - alto;
   if (E.tejado === 'tienda') { // tiendas de pieles con humo y tótem
     tejado(ctx, E, 'tienda', x - 1, 30, w + 2, 20); R(ctx, O, 13, 22, 3, 8); R(ctx, '#ff6a2a', 14, 25, 1, 2); R(ctx, '#8a8a8a66', 13, 6, 2, 3); return c;
   }
   caja(ctx, E, x, y, w, alto);
   R(ctx, E.madera, x + w / 2 - 2, y + alto - 6, 4, 6); ventanas(ctx, x + 3, y + 3, Math.floor((w - 4) / 6), 6, v);
-  tejado(ctx, E, E.tejado === 'espinas' || E.tejado === 'cupula' ? 'pico' : E.tejado, x, y, w, [8, 9, 7][v] ?? 8);
+  if (v >= 3) { ventanas(ctx, x + 3, y + 9, Math.floor((w - 4) / 6), 6, v + 1); R(ctx, '#00000030', x, y + 7, w, 1); R(ctx, E.adorno, x - 1, y + 7, w + 2, 1); } // dos plantas
+  tejado(ctx, E, E.tejado === 'espinas' || E.tejado === 'cupula' ? 'pico' : E.tejado, x, y, w, [8, 9, 7, 8, 9][v] ?? 8);
   if (E.tejado === 'espinas') { R(ctx, '#e8dcc0', x - 1, y - 3, 1, 3); R(ctx, '#e8dcc0', x + w, y - 3, 1, 3); }
   return c;
 }
@@ -144,6 +145,42 @@ function puerto(E: CN.Estilo): HTMLCanvasElement {
   R(ctx, O, 30, 9, 1, 8); R(ctx, E.adorno, 31, 9, 7, 6); R(ctx, '#ffffff55', 31, 9, 7, 1); R(ctx, O, 26, 16, 18, 1);
   return c;
 }
+/** v0.99.127: barco amarrado con la vela del reino. */
+function barco(E: CN.Estilo, espejo: boolean): HTMLCanvasElement {
+  const { c, ctx } = lienzo(30, 26);
+  if (espejo) { ctx.translate(30, 0); ctx.scale(-1, 1); }
+  R(ctx, '#ffffff40', 2, 23, 26, 1);
+  R(ctx, O, 3, 17, 24, 6); R(ctx, E.madera, 4, 17, 22, 4); R(ctx, '#00000040', 4, 20, 22, 1); R(ctx, O, 25, 15, 3, 3); R(ctx, E.madera, 25, 16, 2, 2);
+  R(ctx, O, 13, 2, 1, 15); R(ctx, '#e8e0d0', 6, 4, 7, 10); R(ctx, E.adorno, 6, 7, 7, 3); R(ctx, '#e8e0d0', 14, 5, 6, 9); R(ctx, '#00000020', 18, 5, 2, 9);
+  R(ctx, E.adorno, 13, 0, 4, 2);
+  return c;
+}
+/** v0.99.127: suelo de la ciudad (calles, plaza, muelles, canales, huertos y campos) pintado en un solo lienzo. */
+export function sueloCiudad(f: string, c: CN.Ciudad): { img: HTMLCanvasElement; x0: number; y0: number } {
+  const E = CN.estiloDe(f), T = 16;
+  let x0 = 0, y0 = 0, x1 = 0, y1 = 0; for (const b of c.suelo) { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x); y1 = Math.max(y1, b.y); }
+  const { c: cv, ctx } = lienzo((x1 - x0 + 1) * T, (y1 - y0 + 1) * T);
+  const tierra = E.empalizada || f === 'draconis' || f === 'reino:brea', adoq = tierra ? '#7a6248' : mezcla(E.muro, '#8a8a80'), adoqL = tierra ? '#8a7258' : mezcla(E.muroL, '#a8a8a0');
+  const h = (x: number, y: number) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
+  for (const b of c.suelo) {
+    const X = (b.x - x0) * T, Y = (b.y - y0) * T, k = h(b.x, b.y);
+    switch (b.s) {
+      case 'calle': case 'camino':
+        if (b.s === 'camino' || tierra) { R(ctx, b.s === 'camino' ? '#8a7050' : adoq, X, Y, T, T); for (let i = 0; i < 5; i++) R(ctx, '#00000020', X + ((k >> (i * 3)) % 14), Y + ((k >> (i * 2 + 1)) % 14), 2, 1); }
+        else { R(ctx, adoq, X, Y, T, T); for (let yy = 0; yy < T; yy += 4) for (let xx = ((yy / 4) % 2) * 2; xx < T; xx += 4) R(ctx, (k + xx + yy) % 5 ? adoqL : adoq, X + xx, Y + yy, 3, 3); }
+        break;
+      case 'plaza': R(ctx, mezcla(E.muroL, '#e8e0d0'), X, Y, T, T); R(ctx, '#00000018', X, Y, T, 1); R(ctx, '#00000018', X, Y, 1, T); if ((b.x + b.y) % 2 === 0) R(ctx, mezcla(E.adorno, '#ffffff'), X + 6, Y + 6, 4, 4); break;
+      case 'muelle': R(ctx, '#3a2a1a', X, Y, T, T); for (let yy = 1; yy < T; yy += 4) R(ctx, (k >> yy) % 2 ? '#8a5a2a' : '#7a4e22', X, Y + yy, T, 3); R(ctx, '#2a1a0e', X, Y + T - 1, T, 1); R(ctx, '#2a1a0e', X + 1, Y + T - 3, 2, 3); R(ctx, '#2a1a0e', X + T - 3, Y + T - 3, 2, 3); break;
+      case 'canal': R(ctx, '#5a6a72', X, Y, T, T); R(ctx, '#2a5a8a', X, Y + 2, T, T - 4); R(ctx, '#4a7aaa', X + (k % 9), Y + 6, 5, 1); R(ctx, '#4a7aaa', X + ((k >> 4) % 9), Y + 10, 4, 1); break;
+      case 'puente': R(ctx, '#2a5a8a', X, Y, T, T); R(ctx, E.madera, X + 2, Y, T - 4, T); for (let yy = 0; yy < T; yy += 3) R(ctx, '#00000030', X + 2, Y + yy, T - 4, 1); R(ctx, '#2a1a0e', X + 1, Y, 1, T); R(ctx, '#2a1a0e', X + T - 2, Y, 1, T); break;
+      case 'patio': R(ctx, tierra ? '#52463a' : mezcla(adoq, '#7a7a5a'), X, Y, T, T); for (let i = 0; i < 4; i++) R(ctx, i % 2 ? '#00000018' : '#ffffff14', X + ((k >> (i * 4)) % 15), Y + ((k >> (i * 3 + 2)) % 15), 1, 1); if (k % 9 === 0) { R(ctx, '#5a7a3a', X + 4, Y + 9, 2, 2); R(ctx, '#6a8a42', X + 5, Y + 8, 1, 1); } break;
+      case 'huerto': R(ctx, '#4a3a22', X, Y, T, T); for (let yy = 2; yy < T; yy += 5) for (let xx = 1; xx < T; xx += 3) R(ctx, (k + xx) % 4 ? '#4a8a3a' : '#c84a3a', X + xx, Y + yy, 2, 2); break;
+      case 'campo': { const trigo = (Math.floor(b.x / 4) + Math.floor(b.y / 3)) % 2 === 0; R(ctx, trigo ? '#b89a4a' : '#5a7a32', X, Y, T, T); for (let yy = 1; yy < T; yy += 3) R(ctx, trigo ? '#d8ba5a' : '#6a9a3a', X, Y + yy, T, 1); break; }
+    }
+  }
+  return { img: cv, x0, y0 };
+}
+function mezcla(a: string, b: string) { const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round((v + B[i]) / 2).toString(16).padStart(2, '0')).join(''); }
 /** El edificio emblemático de cada reino. */
 function firma(E: CN.Estilo): HTMLCanvasElement {
   const { c, ctx } = lienzo(36, 56), B = 56;
@@ -178,6 +215,6 @@ export function spritePieza(f: string, t: CN.TipoPieza, v: number): HTMLCanvasEl
   const k = `${f}|${t}|${v}`, ya = cache.get(k); if (ya) return ya;
   const E = CN.estiloDe(f);
   const s = t === 'casa' ? casa(E, v) : t === 'taberna' ? taberna(E) : t === 'mercado' ? mercado(E) : t === 'plaza' ? plaza(E) : t === 'castillo' ? castillo(E, false) : t === 'torreon' ? castillo(E, true)
-    : t === 'torre' ? torre(E, v === 0) : t === 'muralla' ? muralla(E, v === 1) : t === 'puerta' ? puerta(E) : t === 'puerto' ? puerto(E) : firma(E);
+    : t === 'torre' ? torre(E, v === 0) : t === 'muralla' ? muralla(E, v === 1) : t === 'puerta' ? puerta(E) : t === 'puerto' ? puerto(E) : t === 'barco' ? barco(E, v === 1) : firma(E);
   cache.set(k, s); return s;
 }
