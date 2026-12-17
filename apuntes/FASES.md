@@ -272,3 +272,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.164 ✓ Cuartel modular: 8 módulos (arqueros, cuadras, armas, logia, zapadores, foso, polvorín, nido) que hacen crecer el complejo
 - v0.99.165 ✓ Talleres de vehículos por familia (asedio, autómatas, zepelines, tanques, hangar) con módulos para cada vehículo nuevo
 - v0.99.166 ✓ Panteones del norte (4 grupos de dioses inventados con retrato de grupo) y Santuario del Norte con bendiciones por ofrendas
+- v0.99.167 ✓ retratos de los panteones del norte rehechos como escenas dinámicas distintas
