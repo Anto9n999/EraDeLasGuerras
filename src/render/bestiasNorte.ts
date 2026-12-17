@@ -5,10 +5,10 @@
 import type { TipoPrincesa } from '../juego/princesasNorte';
 
 type G = CanvasRenderingContext2D;
-type P = [number, number];
-const hex = (c: string) => { const n = parseInt(c.slice(1, 7), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+export type P = [number, number];
+export const hex = (c: string) => { const n = parseInt(c.slice(1, 7), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 /** Un sprite de w×h al que se le van sumando capas. */
-function lienzo(w: number, h: number) {
+export function lienzo(w: number, h: number) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!;
   const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h; const t = tmp.getContext('2d', { willReadFrequently: true })!;
   /** Dibuja una capa: forma nítida + contorno + luz y sombra en el borde. */
@@ -28,10 +28,10 @@ function lienzo(w: number, h: number) {
   const R = (col: string, x: number, y: number, ww: number, hh: number) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.round(ww), Math.round(hh)); };
   return { c, g, capa, R };
 }
-const poli = (p: P[]) => (g: G) => { g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };
-const elip = (x: number, y: number, rx: number, ry: number, rot = 0) => (g: G) => { g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); g.fill(); };
-const linea = (p: P[], ancho: number) => (g: G) => { g.lineWidth = ancho; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
-const junto = (...fs: ((g: G) => void)[]) => (g: G) => { for (const f of fs) f(g); };
+export const poli = (p: P[]) => (g: G) => { g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };
+export const elip = (x: number, y: number, rx: number, ry: number, rot = 0) => (g: G) => { g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); g.fill(); };
+export const linea = (p: P[], ancho: number) => (g: G) => { g.lineWidth = ancho; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
+export const junto = (...fs: ((g: G) => void)[]) => (g: G) => { for (const f of fs) f(g); };
 
 // ---------------- guardianes de los jardines ----------------
 /** Caballero hueco de hielo con lanza de carámbano y yelmo con cresta de picos. */

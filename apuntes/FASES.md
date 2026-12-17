@@ -278,3 +278,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.170 ✓ retratos de princesas del norte al estilo de las del modo historia (mejores) + 8 monstruos de encargos redibujados a mano
 - v0.99.171 ✓ retoque: quitar las rayas azules bajo los ojos de Vargha (parecían lágrimas)
 - v0.99.172 ✓ kraken mejorado, alas de dragón de verdad, guivernos bípedos, dragón de la luna propio, jinetes de búho y guiverno que se entienden
+- v0.99.173 ✓ Gran Caldera del Dragón en las colonias del norte: dos especies (ascuas Z3, albo Z4), calidad por la cabeza pintada, nidos, jaula, frío que mata colonos

@@ -1,4 +1,5 @@
 // Pixel art de tropas, saurios y campamentos.
+import { spritesDragonCaldera } from './dragonCaldera';
 import { spritesBestiasNorte, krakenFr as krakenNuevo, ponerJinete, buhoFr } from './bestiasNorte';
 import * as HN from '../juego/hordaNueva';
 import * as EJS from '../juego/ejercitos';
@@ -745,7 +746,8 @@ export function crearUnidades() {
     R(k, '#e8f4ff', W - 13, H - 3, 2, 2); R(k, '#e8f4ff', W - 2, H - 4, 2, 2); // nieve apartada
     return cv;
   });
-  Object.assign(spriteU, spritesBestiasNorte()); // v0.99.169-170: guardianes y monstruos de los encargos de las princesas del norte (dibujados a mano)
+  Object.assign(spriteU, spritesBestiasNorte(), spritesDragonCaldera()); // v0.99.173: + dragones de caldera
+  // // v0.99.169-170: guardianes y monstruos de los encargos de las princesas del norte (dibujados a mano)
   spriteU.salamandra_ceniza = dosFotogramas({ f: 'cuad', w: 26, h: 12, c1: '#3a2a26', c2: '#ff7a2a', c3: '#ffd04a', largo: 12, alto: 4, patas: 2, cab: 4, hocico: 3, cuello: 0, cola: 10, r: ['llamas', 'cola-larga', 'ojo-grande'] });
   // v0.99.41: dragón (tuyo, con silla de latón y engranajes) y wyvern de la horda, con el generador de criaturas
   const conSilla = (cv: HTMLCanvasElement) => {
