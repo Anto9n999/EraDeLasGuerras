@@ -89,6 +89,7 @@ import * as RH from './juego/reinosHielo';
 import * as ASC from './juego/ascenso';
 import * as FP from './juego/faunaPolar';
 import * as NV from './juego/nieve';
+import * as VZ from './juego/vehiculosZ4';
 import * as IG from './juego/confin';
 import * as IS from './juego/islas';
 import * as GA from './juego/arboles';
@@ -5751,9 +5752,11 @@ $('panel-ed').addEventListener('click', (e) => {
       if (C.DEFU[t].tec && !TC.tiene(eco, C.DEFU[t].tec!)) { avisar(`Antes hay que investigar «${TC.TEC[C.DEFU[t].tec!].nombre}» en la Biblioteca.`, 'mal'); break; }
       if (C.NECESITA_CRIADERO.has(t) && !eco.edificios.some((x) => x.tipo === 'criadero' && x.obra <= 0)) { avisar(`${C.DEFU[t].nombre}: necesitas un Criadero de reptiles.`, 'mal'); break; }
       if (ARD.esBarco(t)) { const no = motivoBarco(t); if (no) { avisar(no, 'mal'); break; } }
+      if (VZ.esVehZ4(t)) { const no = VZ.motivoZ4(t, estado.hielo.capitales.length); if (no) { avisar(no, 'mal'); break; } if (!IG.tienePara(eco, VZ.MAT_Z4[t])) { avisar(`${C.DEFU[t].nombre}: hace falta ${IG.textoMat(VZ.MAT_Z4[t])} (de tus colonias del norte).`, 'mal'); break; } } // v0.99.153
       if (!MAQUINAS.has(t) && eco.poblacion <= 2) { avisar('Necesitas más ciudadanos: cada soldado sale de tu población.'); break; }
       if (!E.pagar(eco, C.DEFU[t].coste!)) { avisar('No tienes recursos suficientes.'); break; }
       if (!MAQUINAS.has(t)) eco.poblacion--;
+      if (VZ.esVehZ4(t)) IG.gastar(eco, VZ.MAT_Z4[t]);
       if (ARD.esBarco(t) && ARD.BARCOS[t].mat) { const d = IG.datos(eco); for (const [k, q] of Object.entries(ARD.BARCOS[t].mat!)) d.mat[k as IG.IdMat] = (d.mat[k as IG.IdMat] ?? 0) - (q as number); }
       C.entrenar(estado.mil, t);
       A.sonar('entrenar');
@@ -5926,7 +5929,7 @@ function actualizar(dt: number) {
     const ex = B.extrasRey(estado.establo, estado.eco), t = M.tipoEn(r.x, r.y), nav = !!estado.mil.navegando;
     const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula'), TC.tiene(estado.eco, 'casco_vapor'), TC.tiene(estado.eco, 'helice')) * (1 + GA.ef(estado.eco, 'barco')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) * (r.y < 0 && Z4.puedeRomperHielo(estado.z4) ? Z4.VEL_HIELO : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.velEn(r.x, r.y)) : M.velEn(r.x, r.y);
     const vel = (VEL_REY * (correr ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1) * frenoVentisca();
-    const vn = nieveRey(), nx = r.x + dx * vel * vn * dt, ny = r.y + dy * vel * vn * dt; // v0.99.152: la nieve del norte
+    const vn = nav ? VZ.velFlota(flotaTipos(), r.y < 0) : nieveRey(), nx = r.x + dx * vel * vn * dt, ny = r.y + dy * vel * vn * dt; // v0.99.152: la nieve del norte
     const pisa = (x: number, y: number) => (nav ? navegaRey(M.tipoEn(x, y)) && Z4.barcoPuedeEstar(y, Z4.puedeRomperHielo(estado.z4), M.DESHIELO) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y) || NV.hieloPisable(y, M.tipoEn(x, y))) && !MU.bloquea(estado.eco, x, y, false));
     // v0.99.7: los edificios tienen paredes (si el Rey ha quedado dentro de uno, puede salir)
     const toca = (x: number, y: number) => solido(x + 0.22, y) || solido(x - 0.22, y) || solido(x, y + 0.12) || solido(x, y - 0.25);
@@ -7132,7 +7135,8 @@ function tickZ4(dt: number) {
   // el rompehielos abre un canal que se vuelve a helar al cabo de un minuto (siempre hace falta rompehielos)
   for (const [k, t] of estelaHielo) { if (t - dt <= 0) estelaHielo.delete(k); else estelaHielo.set(k, t - dt); }
   if (m.navegando && r.y < 0 && Z4.puedeRomperHielo(z)) {
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const rc = VZ.radioCanal(flotaTipos()); // v0.99.153: con barcos de la Z4, el canal es más ancho
+    for (let dy = -rc; dy <= rc; dy++) for (let dx = -rc; dx <= rc; dx++) {
       const tx = Math.floor(r.x) + dx, ty = Math.floor(r.y) + dy;
       if (M.tipoEn(tx, ty) === M.T.MAR_HELADO) estelaHielo.set(M.claveXY(tx, ty), Z4.REHIELO + Math.random() * 8);
     }
@@ -7353,11 +7357,20 @@ function tickNorte(dt: number) {
   // la nieve vuelve a tapar las sendas viejas; las trompapalas abren otras
   if ((sendasT -= dt) <= 0) {
     NV.taparSendas(sendas, 0.5 - sendasT); sendasT = 0.5;
-    for (const u of m.unidades) if (u.bando === 'rey' && u.vida > 0 && u.tipo === 'trompapala' && u.y < NV.Y_NIEVE) NV.abrirSenda(sendas, u.x, u.y);
+    for (const u of m.unidades) if (u.bando === 'rey' && u.vida > 0 && (u.tipo === 'trompapala' || u.tipo === 'rompenieves') && u.y < NV.Y_NIEVE) NV.abrirSenda(sendas, u.x, u.y); // v0.99.153: + el tanque rompenieves
+  }
+  // v0.99.153: las orugas de vapor llevan a la infantería de alrededor
+  orugas = m.unidades.filter((u) => u.bando === 'rey' && u.vida > 0 && u.tipo === 'oruga_vapor' && u.y < 0);
+  // v0.99.153: el carguero rompehielos trae solo lo que sacan las colonias del norte
+  if (estado.hielo.colonias.length && hayCarguero() && (cargueroT -= dt) <= 0) {
+    cargueroT = VZ.CICLO_CARGUERO;
+    const mat: IG.Materiales = {};
+    for (const c of estado.hielo.colonias) { RH.producirColonia(c, ahora); for (const [k, v] of Object.entries(RH.recogerColonia(c))) mat[k as IG.IdMat] = (mat[k as IG.IdMat] ?? 0) + (v as number); }
+    if (IG.textoMat(mat)) { IG.dar(estado.eco, mat); A.sonar('botin', 0.5); avisar(`🚢 El carguero rompehielos llega a tu puerto con lo de las colonias del norte: ${IG.textoMat(mat)}.`, 'bien'); firmaPanel = ''; guardar(); }
   }
   // el hielo de los fiordos se rompe bajo lo pesado (cruje antes: da tiempo a salir)
   if (estado.rey.y < 0) for (const u of m.unidades) {
-    if (u.bando !== 'rey' || u.vida <= 0 || u.y > NV.Y_HIELO_FIRME) continue;
+    if (u.bando !== 'rey' || u.vida <= 0 || u.y > NV.Y_HIELO_FIRME || enOruga(u)) continue;
     const t = M.tipoEn(u.x, u.y);
     if (!NV.rompeHielo(pesoU(u), u.y, t, hayPuente(Math.floor(u.x), Math.floor(u.y)))) { crujeT.delete(u); continue; }
     const c = (crujeT.get(u) ?? 0) + dt; crujeT.set(u, c);
@@ -7368,9 +7381,19 @@ function tickNorte(dt: number) {
     }
   }
 }
+/** v0.99.153: tipos de la flota del Rey (atracada o navegando con él). */
+function flotaTipos(): string[] {
+  const m = estado.mil;
+  return [...(m.flota ?? []).map((u) => u.tipo), ...m.unidades.filter((u) => u.bando === 'rey' && u.vida > 0 && ARD.esBarco(u.tipo)).map((u) => u.tipo)];
+}
+let orugas: Unidad[] = [], cargueroT: number = VZ.CICLO_CARGUERO;
+const hayCarguero = () => flotaTipos().includes('carguero_polar');
+/** ¿Va subida a una oruga de vapor? (sólo la infantería que no es pesada) */
+const enOruga = (u: Unidad) => orugas.length > 0 && u.tipo !== 'oruga_vapor' && pesoU(u) !== 'pesado' && orugas.some((o) => Math.hypot(o.x - u.x, o.y - u.y) <= VZ.RADIO_ORUGA);
 /** Multiplicador de velocidad en la nieve para el combate (sólo tus tropas). */
 function nieveTropa(u: Unidad) {
   if (u.y > NV.Y_NIEVE || u.bando !== 'rey') return 1;
+  if (enOruga(u)) return 1;
   return NV.velEn(pesoU(u), u.y, M.tipoEn(u.x, u.y), despejado(u.x, u.y));
 }
 // ---- colonias ----
@@ -8401,7 +8424,7 @@ function cambiarOrden() {
 }
 
 /** Biblioteca: la era actual y cómo pasar a la siguiente. */
-const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'ariete', 'catapulta', 'artilleria', 'mecha', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter']);
+const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'ariete', 'catapulta', 'artilleria', 'mecha', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter', ...VZ.ORDEN_Z4]);
 function panelTecnologia() {
   const eco = estado.eco, s = TC.inv(eco), era = E.eraDe(eco);
   const act = s.actual ? `<div class="dato">Investigando <b>${TC.TEC[s.actual.id].nombre}</b> · faltan ${Math.ceil(s.actual.t)} s</div><div class="progreso"><div style="width:${Math.round((1 - s.actual.t / TC.TEC[s.actual.id].tiempo) * 100)}%"></div></div>` : '<div class="dato">Elige un avance para investigar (uno cada vez; con la Biblioteca a más nivel, más rápido).</div>';
@@ -8452,7 +8475,7 @@ const barcosGuerra = () => { const m = estado.mil; return (m.flota?.length ?? 0)
 /** v0.99.60: por qué no se puede botar ese barco (null = se puede). */
 function motivoBarco(t: ARD.TipoBarco) {
   const eco = estado.eco;
-  return ARD.motivoNo(t, { astillero: eco.edificios.some((b) => b.tipo === 'astillero' && b.obra <= 0), amarresLibres: ARD.amarres(eco.muelles?.length ?? 0) - barcosGuerra(), saberes: eco.saberes ?? {}, mat: eco.confin?.mat ?? {}, era: E.eraDe(eco), eraBarco: C.DEFU[t].era ?? 1 });
+  return ARD.motivoNo(t, { astillero: eco.edificios.some((b) => b.tipo === 'astillero' && b.obra <= 0), amarresLibres: ARD.amarres(eco.muelles?.length ?? 0) - barcosGuerra(), saberes: eco.saberes ?? {}, mat: eco.confin?.mat ?? {}, era: E.eraDe(eco), eraBarco: C.DEFU[t].era ?? 1, rendidos: estado.hielo.capitales.length });
 }
 /** v0.99.60: el panel del astillero: la flota y los muelles. */
 function panelAstillero() {
@@ -8466,11 +8489,11 @@ function panelAstillero() {
 function panelCuartel(edificio: 'cuartel' | 'hangar' | 'taller' | 'garaje' | 'puerto' | 'astillero' = 'cuartel') {
   const m = estado.mil, era = E.eraDe(estado.eco);
   const cola = m.cola.length ? `<div class="dato">En cola: <b>${m.cola.map((q) => C.DEFU[q.tipo].nombre).join(', ')}</b></div><div class="progreso"><div style="width:${Math.round((1 - m.cola[0].t / (C.DEFU[m.cola[0].tipo].entreno ?? 8)) * 100)}%"></div></div>` : '';
-  const lista = C.ENTRENABLES.filter((t) => (C.DEFU[t].en ?? 'cuartel') === edificio && (C.DEFU[t].era ?? 1) <= era + 1 && (!ASC.esPolar(t) || estado.z4.vuelo)); // v0.99.150: las polares, con el vuelo polar
+  const lista = C.ENTRENABLES.filter((t) => (C.DEFU[t].en ?? 'cuartel') === edificio && (C.DEFU[t].era ?? 1) <= era + 1 && (!ASC.esPolar(t) || estado.z4.vuelo) && (!VZ.esZ4(t) || !VZ.motivoZ4(t, estado.hielo.capitales.length))); // v0.99.150: las polares, con el vuelo polar; v0.99.153: las de la Z4, con su premio
   return `<div class="tropas">${lista.map((t) => {
     const d = C.DEFU[t], sinCriadero = C.NECESITA_CRIADERO.has(t) && !estado.eco.edificios.some((b) => b.tipo === 'criadero' && b.obra <= 0), sinTec = !!d.tec && !TC.tiene(estado.eco, d.tec), noBarco = ARD.esBarco(t) && (d.era ?? 1) <= era ? motivoBarco(t) : null, bloq = (d.era ?? 1) > era || sinCriadero || sinTec || !!noBarco;
     return `<button class="tropa ${bloq ? 'bloq' : ''}" data-acc="entrenar" data-u="${t}" data-test="entrenar-${t}" title="${d.desc}" ${!bloq && E.puedePagar(estado.eco, d.coste!) ? '' : 'disabled'}>
-      <img src="${spriteU[t][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>${t in AX.TROPAS_NUEVAS ? `${AX.ESPECIALIDADES[AX.especialidadDe(t)].icono} ${AX.ESPECIALIDADES[AX.especialidadDe(t)].nombre} · ` : ''}Vida ${d.vida} · Ataque ${d.ataque}${d.distancia ? ' · a distancia' : ''}${d.vuela && !ARD.esBarco(t) ? ' · vuela' : ARD.esBarco(t) ? ` · ${ARD.BARCOS[t].clase} · tier ${ARD.BARCOS[t].tier}` : ''}${d.pvp ? ` · asalto ×${d.pvp}` : ''}</small><small>${noBarco ? `🔒 ${noBarco}` : sinCriadero ? '🔒 Necesitas un criadero' : sinTec && (d.era ?? 1) <= era ? `🔒 Investiga «${TC.TEC[d.tec!].nombre}»` : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!)}</small></span></button>`;
+      <img src="${spriteU[t][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>${t in AX.TROPAS_NUEVAS ? `${AX.ESPECIALIDADES[AX.especialidadDe(t)].icono} ${AX.ESPECIALIDADES[AX.especialidadDe(t)].nombre} · ` : ''}Vida ${d.vida} · Ataque ${d.ataque}${d.distancia ? ' · a distancia' : ''}${d.vuela && !ARD.esBarco(t) ? ' · vuela' : ARD.esBarco(t) ? ` · ${ARD.BARCOS[t].clase} · tier ${ARD.BARCOS[t].tier}` : ''}${d.pvp ? ` · asalto ×${d.pvp}` : ''}</small><small>${noBarco ? `🔒 ${noBarco}` : sinCriadero ? '🔒 Necesitas un criadero' : sinTec && (d.era ?? 1) <= era ? `🔒 Investiga «${TC.TEC[d.tec!].nombre}»` : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!) + (VZ.esZ4(t) ? ` · <span style="color:${IG.tienePara(estado.eco, VZ.MAT_Z4[t]) ? '#9fdc7a' : '#ff9a80'}">${IG.textoMat(VZ.MAT_Z4[t])}</span>` : '')}</small></span></button>`;
   }).join('')}</div>${cola}`;
 }
 

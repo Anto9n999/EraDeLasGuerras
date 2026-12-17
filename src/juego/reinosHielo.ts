@@ -156,9 +156,9 @@ export function materialesHielo(c: CiudadHielo): Materiales {
 
 /** v0.99.152: lo que te da cada reino según el ORDEN en que se rinde (el 1.º, el 2.º…). */
 export const RECOMPENSAS: { icono: string; nombre: string; desc: string }[] = [
-  { icono: '🚜', nombre: 'Transportes de vapor para la nieve', desc: 'Orugas y trineos de vapor que no se hunden en la nieve ni rompen el hielo.' },
+  { icono: '🚜', nombre: 'Transportes de vapor para la nieve', desc: 'Trineo, oruga de transporte, tanque rompenieves y obús de orugas: no se hunden en la nieve ni rompen el hielo. En el Garaje de blindados, con petróleo de dinosaurio.' },
   { icono: '🚆', nombre: 'Tren polar', desc: 'Una locomotora que sí funciona en el norte, con vagones blindados, de pasajeros, armados y de mercancías.' },
-  { icono: '⚓', nombre: 'Barcos de la Z4', desc: 'Corbeta, destructor, crucero rápido y carguero: todos rompehielos y mejores que los de antes.' },
+  { icono: '⚓', nombre: 'Barcos de la Z4', desc: 'Corbeta, destructor, crucero de batalla rápido y carguero (trae lo de las colonias): todos rompehielos, tier 4, en el Astillero con petróleo de dinosaurio.' },
   { icono: '🛩', nombre: 'Dirigibles crucero y vuelo polar', desc: 'Dirigible de mercancías y su hermano artillado para convoyes aéreos hasta la capital (necesitan aeropuerto), y la tecnología de vuelo polar.' },
 ];
 /** ¿Tienes ya la recompensa número `n` (1-4)? = ¿se te han rendido ya `n` reinos? */

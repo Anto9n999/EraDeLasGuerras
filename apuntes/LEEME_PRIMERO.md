@@ -47,9 +47,13 @@ v0.99.152: Z4 fase 4a (apuntes/Z4.md, encargo largo del usuario). Puestos TEMPOR
 (RH.RECOMPENSAS: 1.º transportes de vapor para la nieve, 2.º tren polar, 3.º barcos de la Z4, 4.º dirigibles + vuelo
 polar). Nieve y hielo (nieve.ts): lo pesado de antes va lentísimo en la nieve y se hunde en el hielo de los fiordos;
 remedios: carreteras cerca del Rey, puentes sobre el hielo, tropas ligeras y la TROMPAPALA (se doma con E, abre sendas
-20 min). Arreglado: el miasma, las armadas y el daño del Confín ya no se cuelan en el norte. SIGUIENTE: v0.99.153 =
-premios 1.º (vapor nieve, usan petróleo) y 3.º (corbeta, destructor, crucero rápido, carguero rompehielos);
-v0.99.154 = tren polar con vagones (2.º) y dirigibles crucero + aeropuerto de pista larga, 4 vistas (4.º);
+20 min). Arreglado: el miasma, las armadas y el daño del Confín ya no se cuelan en el norte.
+v0.99.153 (vehiculosZ4.ts): premio del 1.er reino = 4 vehículos de vapor para la nieve en el Garaje (trineo, oruga de
+transporte que lleva a la infantería, tanque rompenieves que abre sendas, obús de orugas); premio del 3.º = 4 barcos
+rompehielos de tier 4, el NUEVO TIER MÁXIMO (regla del usuario: superan en vida y ataque a todo lo anterior; el
+rompehielos del plano sigue aparte): corbeta, destructor «Espectro de latón» (casco furtivo en cuña), crucero de
+batalla rápido (acelera la flota) y carguero (trae solo lo de las colonias cada 10 min). Todos gastan petróleo de
+dinosaurio. SIGUIENTE: v0.99.154 = tren polar con vagones (2.º) y dirigibles crucero + aeropuerto de pista larga, 4 vistas (4.º);
 v0.99.155 = panteones del norte (uno por reino, retrato de grupo, nombre genérico inventado); v0.99.156 = 4 princesas
 del norte para el harén (piden ≥1 princesa de historia en el linaje y ≥2 en el harén; encargos dificilísimos: flores
 rarísimas, cabeza de un monstruo, ropa con tejidos/joyas/zapatos de los extremos de cada zona).

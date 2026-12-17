@@ -30,7 +30,7 @@ export const DURA_SENDA = 20 * 60;
 export const RADIO_SENDA = 1.6;
 
 /** Tropas del norte o de los tiers nuevos (no se hunden). Se amplía con cada transporte nuevo de la Z4. */
-export const LOCALES = new Set<string>(['trompapala']);
+export const LOCALES = new Set<string>(['trompapala', 'trineo_vapor', 'oruga_vapor', 'rompenieves', 'obus_orugas']); // v0.99.153: + los vehículos de vapor de la Z4
 /** Peso de una tropa. `local` = nacida en el norte o de un tier nuevo. */
 export function pesoTropa(d: DefU, local: boolean): Peso {
   if (local || d.vuela) return 'local';

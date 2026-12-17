@@ -9,10 +9,13 @@ import type { TipoU } from './combate';
 import type { Recurso } from './economia';
 import type { IdSaber } from './islas';
 import type { Materiales, IdMat } from './confin';
+import type { TipoBarcoZ4 } from './vehiculosZ4';
 
-export type TipoBarco = 'patrulla' | 'corbeta' | 'transporte' | 'fragata_guerra' | 'crucero' | 'portazepelines' | 'acorazado' | 'leviatan_eter';
+export type TipoBarco = 'patrulla' | 'corbeta' | 'transporte' | 'fragata_guerra' | 'crucero' | 'portazepelines' | 'acorazado' | 'leviatan_eter' | TipoBarcoZ4;
 export interface DefBarco {
-  clase: string; tier: 1 | 2 | 3;
+  clase: string; tier: 1 | 2 | 3 | 4;
+  /** v0.99.153: tier 4 (Z4): premio de los reinos del hielo (orden de rendición que lo abre) */
+  premio?: number;
   /** plazas para tropas (a bordo del Rey) */
   carga: number;
   /** puede llevar máquinas (tanques, artillería…) */
@@ -31,6 +34,11 @@ export const BARCOS: Record<TipoBarco, DefBarco> = {
   portazepelines: { clase: 'Portazepelines', tier: 2, carga: 4, zepelines: 2 },
   acorazado: { clase: 'Acorazado', tier: 3, carga: 8, mat: { laton: 4, brea: 4 } },
   leviatan_eter: { clase: 'Acorazado de éter', tier: 3, carga: 10, vehiculos: true, zepelines: 1, mat: { eter: 6, cristal: 4, sello: 1 } },
+  // v0.99.153: tier 4, los barcos rompehielos de la Z4 (premio del 3.er reino del hielo que se rinde; vehiculosZ4.ts)
+  corbeta_polar: { clase: 'Corbeta rompehielos', tier: 4, carga: 6, premio: 3, mat: { petroleo: 6, hierro_meteorico: 3 } },
+  destructor_polar: { clase: 'Destructor', tier: 4, carga: 8, premio: 3, mat: { petroleo: 10, hierro_meteorico: 6, cobre_glacial: 4 } },
+  crucero_rapido: { clase: 'Crucero de batalla rápido', tier: 4, carga: 6, premio: 3, mat: { petroleo: 8, antracita: 4, barba_ballena: 2 } },
+  carguero_polar: { clase: 'Carguero rompehielos', tier: 4, carga: 22, vehiculos: true, premio: 3, mat: { petroleo: 5, lana_mamut: 3 } },
 };
 export const ORDEN_BARCOS = Object.keys(BARCOS) as TipoBarco[];
 export const esBarco = (t: string): t is TipoBarco => t in BARCOS;
@@ -51,14 +59,15 @@ export const costeMuelle = (era: number): Partial<Record<Recurso, number>> => (e
 
 /** Saberes de las islas que pide el tier 2 (hay que haber tomado islas de varios tipos). */
 export const SABERES_TIER2 = 2;
-export interface Progreso { astillero: boolean; amarresLibres: number; saberes: Partial<Record<IdSaber, number>>; mat: Materiales; era: number; eraBarco: number }
+export interface Progreso { astillero: boolean; amarresLibres: number; saberes: Partial<Record<IdSaber, number>>; mat: Materiales; era: number; eraBarco: number; /** reinos del hielo rendidos (tier 4) */ rendidos?: number }
 /** Por qué no se puede botar ese barco ahora (null = se puede). */
 export function motivoNo(t: TipoBarco, p: Progreso): string | null {
   const d = BARCOS[t];
   if (!p.astillero) return 'Necesitas un Astillero junto al Puerto.';
   if (p.era < p.eraBarco) return `Llega en una era posterior.`;
-  if (d.tier >= 2) { const n = Object.values(p.saberes).filter((v) => (v ?? 0) > 0).length; if (n < SABERES_TIER2) return `Tier 2: toma islas del Poniente con tu flota de tier 1 (tienes ${n} de ${SABERES_TIER2} saberes distintos).`; }
-  if (d.mat) for (const [m, q] of Object.entries(d.mat) as [IdMat, number][]) if ((p.mat[m] ?? 0) < q) return `Tier 3: faltan materiales de las Tierras Reinadas (${q} de ${m}).`;
+  if (d.premio !== undefined) { if ((p.rendidos ?? 0) < d.premio) return `Tier 4: es el premio del ${d.premio}.º reino del hielo que se te rinda (llevas ${p.rendidos ?? 0}).`; }
+  else if (d.tier >= 2) { const n = Object.values(p.saberes).filter((v) => (v ?? 0) > 0).length; if (n < SABERES_TIER2) return `Tier 2: toma islas del Poniente con tu flota de tier 1 (tienes ${n} de ${SABERES_TIER2} saberes distintos).`; }
+  if (d.mat) for (const [m, q] of Object.entries(d.mat) as [IdMat, number][]) if ((p.mat[m] ?? 0) < q) return d.tier === 4 ? `Tier 4: faltan materiales del norte (${q} de ${m}).` : `Tier 3: faltan materiales de las Tierras Reinadas (${q} de ${m}).`;
   if (p.amarresLibres <= 0) return 'No hay amarres libres: traza más muelles en el agua (3 casillas por barco).';
   return null;
 }
@@ -80,7 +89,7 @@ export type { TipoU };
  *  su alcance normal. Los de más tier pegan bastante más: el tier 1 apenas araña, el tier 3 arrasa la costa. */
 export const ALCANCE_BOMBARDEO = 16;
 export const CADENCIA_SALVA = 2.5;
-export const PODER_SALVA: Record<1 | 2 | 3, number> = { 1: 0.4, 2: 1.1, 3: 1.9 };
+export const PODER_SALVA: Record<1 | 2 | 3 | 4, number> = { 1: 0.4, 2: 1.1, 3: 1.9, 4: 2.6 };
 export const danoSalva = (t: TipoBarco, ataque: number, mult = 1) => Math.round(ataque * mult * PODER_SALVA[BARCOS[t].tier] * CADENCIA_SALVA * 0.5);
 /** Objetivo de una salva: el enemigo más cercano dentro del alcance que sea de una ciudad (o de un asalto). */
 export function objetivoSalva<T extends { x: number; y: number }>(barco: { x: number; y: number }, enemigos: T[]): T | null {
