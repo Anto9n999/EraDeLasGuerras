@@ -1,14 +1,18 @@
 // v0.43 — NIEBLA DE GUERRA: el mundo que tu reino aún no ha visto se ve oscuro. Se descubre por zonas de CELDA×CELDA
 // casillas al pasar el Rey, tus tropas o tu ciudad cerca. Se guarda con la partida (comprimido). Funciones puras.
-import { ALTO, ANCHO_TOTAL, OESTE } from '../mundo/mundo';
+import { ALTO_TOTAL, ANCHO_TOTAL, NORTE, OESTE } from '../mundo/mundo';
 
 export const CELDA = 32;
-export const CW = Math.ceil(ANCHO_TOTAL / CELDA), CH = Math.ceil(ALTO / CELDA);
+export const CW = Math.ceil(ANCHO_TOTAL / CELDA), CH = Math.ceil(ALTO_TOTAL / CELDA);
 /** v0.99.16: zonas al oeste del mundo viejo (Mar del Poniente): la columna 0 de la máscara es x = X_MIN. */
 export const OFF = OESTE / CELDA;
+/** v0.99.149: filas al norte del mundo viejo (la Z4): la fila 0 de la máscara es y = Y_MIN. */
+export const OFFN = NORTE / CELDA;
 /** Cuánto ve cada cosa (en casillas). */
 export const VISTA = { rey: 26, tropa: 14, explorador: 32, ciudad: 28 } as const;
-export const clave = (cx: number, cy: number) => cy * CW + cx + OFF;
+export const clave = (cx: number, cy: number) => (cy + OFFN) * CW + cx + OFF;
+/** v0.99.149: partidas de antes de la Z4 (mapaV < 4): sus claves no tenían las filas del norte. */
+export const migrarNorte = (vistas: Set<number>) => new Set([...vistas].map((k) => k + OFFN * CW));
 /** Zonas guardadas con un mundo de antes (cwViejo zonas de ancho, sin el Poniente: 1024 antes de la v0.99.13, 2048 antes de la v0.99.16) → claves de ahora. */
 export const migrar = (vistas: Set<number>, cwViejo = 1024) => new Set([...vistas].map((k) => clave(k % cwViejo, Math.floor(k / cwViejo))));
 
@@ -17,7 +21,7 @@ export function descubrir(vistas: Set<number>, x: number, y: number, radio: numb
   const nuevas: number[] = [];
   const r = radio + CELDA * 0.5; // basta con que la vista toque el centro de la zona
   const cx0 = Math.max(-OFF, Math.floor((x - r) / CELDA)), cx1 = Math.min(CW - 1 - OFF, Math.floor((x + r) / CELDA));
-  const cy0 = Math.max(0, Math.floor((y - r) / CELDA)), cy1 = Math.min(CH - 1, Math.floor((y + r) / CELDA));
+  const cy0 = Math.max(-OFFN, Math.floor((y - r) / CELDA)), cy1 = Math.min(CH - 1 - OFFN, Math.floor((y + r) / CELDA));
   for (let cy = cy0; cy <= cy1; cy++)
     for (let cx = cx0; cx <= cx1; cx++) {
       const k = clave(cx, cy);

@@ -79,7 +79,7 @@ export let vista: HTMLCanvasElement;
 // v1.9.1: la imagen del mundo entero tarda unos segundos en calcularse; se guarda en el navegador (IndexedDB)
 // y las siguientes veces se abre al instante. La clave incluye la semilla, la paleta y VISTA_V (súbela si cambia el generador).
 const VISTA_V = 1;
-const claveVista = () => `vista:${VISTA_V}:${M.SEMILLA}:${M.ANCHO}:${M.X_MIN}:${PASO_VISTA}:${COLOR_TIPO.join('')}`;
+const claveVista = () => `vista:${VISTA_V}:${M.SEMILLA}:${M.ANCHO}:${M.X_MIN}:${M.Y_MIN}:${PASO_VISTA}:${COLOR_TIPO.join('')}`;
 function bd(): Promise<IDBDatabase> {
   return new Promise((ok, mal) => {
     const rq = indexedDB.open('era-cache', 1);
@@ -104,7 +104,7 @@ async function guardarVista(datos: Uint8ClampedArray) {
 }
 
 export async function generarVista(progreso: (f: number) => void) {
-  const w = M.ANCHO_TOTAL / PASO_VISTA, h = M.ALTO / PASO_VISTA;
+  const w = M.ANCHO_TOTAL / PASO_VISTA, h = M.ALTO_TOTAL / PASO_VISTA;
   const { c, ctx } = lienzo(w, h);
   const img = ctx.createImageData(w, h);
   const guardada = await leerVista();
@@ -115,10 +115,11 @@ export async function generarVista(progreso: (f: number) => void) {
   let prev = new Int8Array(w), cur = new Int8Array(w);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const tx = M.X_MIN + x * PASO_VISTA + 8, ty = y * PASO_VISTA + 8;
+      const tx = M.X_MIN + x * PASO_VISTA + 8, ty = M.Y_MIN + y * PASO_VISTA + 8;
       const m = M.muestra(tx, ty);
       cur[x] = M.esAgua(m.tipo) && m.tipo !== T.RIO && m.tipo !== T.LAGO ? -1 : m.nivel;
       let [r, g, b] = colorSuelo(m.tipo, m.nivel);
+      if (m.tipo === T.MAR_HELADO) [r, g, b] = tonoHielo(tx, ty, 0.5);
       if (m.tipo === T.PROFUNDO) {
         const k = Math.min(1, Math.max(0, (0.45 - M.continente(tx, ty)) * 5));
         r += (AGUA_PROFUNDA[0] - r) * k; g += (AGUA_PROFUNDA[1] - g) * k; b += (AGUA_PROFUNDA[2] - b) * k;
@@ -203,7 +204,7 @@ function crearComarca(cx: number, cy: number) { return crearOrganico(cx, cy, 4, 
 // borde, en las casillas altas, que son las infranqueables); hacia los otros lados, un reborde de roca.
 // Las rampas se pintan con el color del propio suelo. Suelo de un color liso por bioma.
 const AGUA_COL: Record<number, number[]> = {
-  [T.PROFUNDO]: [36, 92, 160], [T.MAR_BRAVO]: [22, 62, 110], [T.COSTA]: [58, 124, 196], [T.LAGO]: [62, 134, 204], [T.RIO]: [70, 144, 212], [T.ARRECIFE]: [80, 170, 196], [T.CASCADA]: [70, 144, 212],
+  [T.PROFUNDO]: [36, 92, 160], [T.MAR_BRAVO]: [22, 62, 110], [T.COSTA]: [58, 124, 196], [T.LAGO]: [62, 134, 204], [T.RIO]: [70, 144, 212], [T.ARRECIFE]: [80, 170, 196], [T.CASCADA]: [70, 144, 212], [T.MAR_HELADO]: [214, 232, 242],
 };
 const hashP = (x: number, y: number) => M.azar(x, y, 909);
 /** Material de las rampas según el suelo: tierra en la hierba, arena en el desierto, nieve arriba, grava en la roca. */
@@ -286,6 +287,17 @@ function caraEn(m: Muestras, k: number) { const L = m.lev[k]; for (let d = 1; d 
 /** ¿Reborde de roca hacia el N, el E o el O? Devuelve a cuántas muestras (0 = no). */
 function rebordeEn(m: Muestras, k: number) { const rb = m.SPT >= 6 ? 3 : 1, L = m.lev[k], W = m.W; for (let d = 1; d <= rb; d++) if (m.lev[k - d * W] < L || m.lev[k - d] < L || m.lev[k + d] < L) return d; return 0; }
 
+/** v0.99.149: color del mar helado en una casilla: azul grisáceo junto al hielo roto del mundo, blanco hacia dentro y
+ *  junto a las costas del continente helado (como el mar normal, que se aclara cerca de tierra). */
+const tonosHielo = new Map<number, [number, number, number]>();
+export function tonoHielo(x: number, y: number, g: number): [number, number, number] {
+  if (tonosHielo.size > 40000) tonosHielo.clear();
+  const lejos = Math.min(1, Math.max(0, (-y) / (M.DESHIELO * 2.2)));
+  const costa = Math.min(1, Math.max(0, (M.continente(x, y) - 0.1) / 0.4));
+  const k = Math.min(1, lejos * 0.75 + costa * 0.45), j = g * 10;
+  return [150 + 80 * k + j, 186 + 52 * k + j, 214 + 30 * k + j];
+}
+
 function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco: boolean) {
   const N = M.CHUNK, mu = muestras(cx, cy, SPT), { t, F, MG, W, lev, levF, agua, til } = mu;
   const { c, ctx } = lienzo(N * SPT * PX, N * SPT * PX);
@@ -309,6 +321,14 @@ function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco:
         // espuma junto a la orilla y brillos sueltos
         const orilla = !agua[k - 1] || !agua[k + 1] || !agua[k - W] || !agua[k + W];
         if (orilla) { put(sx, sy, 214, 236, 248); continue; }
+        if (tipo === T.MAR_HELADO) { // v0.99.149: placas de hielo y grietas, con degradado (más azul junto al mar abierto, más blanco hacia tierra)
+          const tx = Math.floor(wx / SPT), ty = Math.floor(wy / SPT), kt = ty * 70000 + tx;
+          let tono = tonosHielo.get(kt);
+          if (!tono) { tono = tonoHielo(tx, ty, 0); tonosHielo.set(kt, tono); }
+          const g = hashP(wx >> 2, wy >> 2), gr = hashP(wx, wy >> 1) < 0.03;
+          if (gr) put(sx, sy, tono[0] - 64, tono[1] - 48, tono[2] - 38); else put(sx, sy, tono[0] + g * 18, tono[1] + g * 12, tono[2] + g * 8);
+          continue;
+        }
         if (tipo === T.MAR_BRAVO && hashP(wx >> 2, wy >> 1) < 0.06) { put(sx, sy, 226, 238, 250); continue; } // espuma de las olas
         const brillo = hashP(wx >> 1, wy) < 0.012 ? 1.25 : 1;
         put(sx, sy, col[0] * brillo, col[1] * brillo, col[2] * brillo);
@@ -553,9 +573,9 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
   ctx.fillStyle = `rgb(${AGUA_PROFUNDA.join(',')})`;
   ctx.fillRect(0, 0, cam.W, cam.H);
   // 1) el mundo entero, siempre debajo
-  const [vx, vy] = aPantalla(cam, M.X_MIN, 0);
+  const [vx, vy] = aPantalla(cam, M.X_MIN, M.Y_MIN);
   ctx.imageSmoothingEnabled = cam.s < 2 / PASO_VISTA;
-  ctx.drawImage(vista, vx, vy, M.ANCHO_TOTAL * cam.s, M.ALTO * cam.s);
+  ctx.drawImage(vista, vx, vy, M.ANCHO_TOTAL * cam.s, M.ALTO_TOTAL * cam.s);
   ctx.imageSmoothingEnabled = false;
   const nivel = nivelPara(cam.s);
   stats.pendientes = 0;
@@ -564,7 +584,7 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
   const tam = TAM[nivel];
   const x0 = Math.max(Math.floor(M.X_MIN / tam), Math.floor((cam.x - cam.W / 2 / cam.s) / tam));
   const x1 = Math.min(M.ANCHO / tam - 1, Math.floor((cam.x + cam.W / 2 / cam.s) / tam));
-  const y0 = Math.max(0, Math.floor((cam.y - cam.H / 2 / cam.s) / tam));
+  const y0 = Math.max(Math.floor(M.Y_MIN / tam), Math.floor((cam.y - cam.H / 2 / cam.s) / tam));
   const y1 = Math.min(M.ALTO / tam - 1, Math.floor((cam.y + cam.H / 2 / cam.s) / tam));
   const falta: [number, number, number][] = [];
   const pintar = (l: HTMLCanvasElement, ax: number, ay: number, t: number, sx0 = 0, sy0 = 0, sw = l.width, sh = l.height, wx = ax * t, wy = ay * t, ww = t, wh = t) => {

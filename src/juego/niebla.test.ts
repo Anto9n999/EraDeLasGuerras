@@ -42,3 +42,15 @@ describe('v0.99.16: niebla del Poniente', () => {
     expect(NB.descubierta(NB.migrar(viejo, 2048), 10 * 32 + 5, 3 * 32 + 5)).toBe(true);
   });
 });
+describe('v0.99.149: niebla de la Z4 (norte)', () => {
+  it('descubre zonas con y negativa y migra las partidas de antes', async () => {
+    const NB = await import('./niebla');
+    const v = new Set<number>();
+    expect(NB.descubrir(v, 5000, -3000, 26).length).toBeGreaterThan(0);
+    expect(NB.descubierta(v, 5000, -3000)).toBe(true);
+    expect(NB.descubierta(v, 5000, 3000)).toBe(false);
+    expect([...v].every((k) => k >= 0 && k < NB.CW * NB.CH)).toBe(true);
+    const antes = new Set([7 * NB.CW + 100 + NB.OFF]); // clave de antes: fila 7, columna 100
+    expect(NB.descubierta(NB.migrarNorte(antes), 100 * 32 + 5, 7 * 32 + 5)).toBe(true);
+  });
+});

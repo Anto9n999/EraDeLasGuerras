@@ -617,6 +617,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   arsenalG = env.arsenal; tipoEnG = env.tipoEn; bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1; aire = env.aire ?? { ataque: 1, armadura: 1, entreno: 1 }; antiaereo = env.antiaereo ?? 1; { const il = env.iluminado; aOscuras = env.noche && il ? (u) => (il(u.x, u.y) ? 1 : OSCURIDAD) : () => 1; }
   presupuestoRutas = 6;
   const sucesos: Suceso[] = [];
+  // v0.99.149: si algo de fuera del combate (el frío de la Z4) ha dejado al Rey sin vida, cae como en batalla
+  if (c.rey.muerto <= 0 && c.rey.vida <= 0) herirRey(c, 0, sucesos);
   const { rey, ciudad, transitable } = env;
   const cerrado = env.cerrado, pisaEnemigo = cerrado ? (x: number, y: number) => transitable(x, y) && !cerrado(x, y) : transitable;
   // v0.99.8: los escaladores pisan también los acantilados (despacio)

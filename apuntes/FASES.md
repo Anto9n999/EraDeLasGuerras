@@ -254,3 +254,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.146 ✓ Retratos mejorados de las reinas de historia: piel clara, peinados largos/recogidos, pelos de colores y vestidos de gala
 - v0.99.147 ✓ Perder = empezar la historia de nuevo, batalla final de Legión con su Legado, carta del villano con retrato y epílogo jugable
 - v0.99.148 ✓ Música por historia, ambiente, expresiones en retratos, esposa en tu castillo, estandartes, mapa de historias, pistas si te atascas
+- v0.99.149 ✓ Z4 fase 1: continente helado al norte, banquisa con degradado e islitas, arqueología (rompehielos y armadura climatizada), frío mortal, turbulencias

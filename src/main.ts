@@ -147,6 +147,7 @@ import { spriteDama } from './render/acompanante';
 import * as EL from './juego/escenasLugares';
 import * as EEP from './juego/escenasEpilogo';
 import * as MH from './juego/musicaHistoria';
+import * as Z4 from './juego/z4';
 import * as PAS from './juego/pistasAtasco';
 import * as HR from './juego/harem';
 import * as RHR from './render/harem';
@@ -230,6 +231,8 @@ const estado = {
   dip: { rel: {} as Record<string, Relacion>, asaltos: {} as Record<string, number>, fundada: 0, incursiones: {} as Record<string, number> | undefined, maravillas: {} as Record<string, number> | undefined },
   /** v1.3: mochila (plantas, restos de animales, platos y pociones) y efectos activos. */
   mochila: {} as FL.Mochila,
+  /** v0.99.149: la Z4 (arqueología, rompehielos, armadura climatizada) */
+  z4: Z4.nuevoZ4(),
   /** v1.4: lo que ya has descubierto (animales, plantas, imperios…). */
   descubierto: {} as DS.Descubierto,
   /** v1.4: horario, ánimo, religiones. */
@@ -376,9 +379,11 @@ function cargar(d: Datos | null) {
     estado.influencia = d.influencia ?? {};
     estado.transporte = d.transporte ?? TR.nuevoTransporte();
     estado.mochila = d.mochila ?? {};
+    estado.z4 = Z4.normalizarZ4(d.z4);
     estado.descubierto = d.descubierto ?? {};
     niebla = NB.decodificar(d.niebla);
     if (d.nieblaVieja) niebla = NB.migrar(niebla, typeof d.nieblaVieja === 'number' ? d.nieblaVieja : 1024);
+    else if (d.niebla !== undefined && (d.mapaV ?? 1) < 4) niebla = NB.migrarNorte(niebla); // v0.99.149: filas del norte (Z4)
     // partidas de antes de la niebla: lo de alrededor de tu ciudad ya lo conocías
     if (d.niebla === undefined && d.ciudad) NB.descubrir(niebla, d.ciudad.x, d.ciudad.y, 320);
     rehacerMascara();
@@ -441,7 +446,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, mapaV: 3, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
+  return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
     mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final };
 }
@@ -1521,7 +1526,7 @@ function guardarAlCerrar() {
 
 /** Si el Rey ha quedado en una casilla imposible, buscar la tierra transitable más cercana. */
 /** v0.99.16: ¿puede navegar el barco del Rey por este tipo de casilla? */
-function navegaRey(t: number) { return MAR.navegablePara(t, TC.tiene(estado.eco, 'casco_vapor')); }
+function navegaRey(t: number) { return MAR.navegablePara(t, TC.tiene(estado.eco, 'casco_vapor'), Z4.puedeRomperHielo(estado.z4)); }
 function asegurarSuelo() {
   const { x, y } = estado.rey;
   if (M.VELOCIDAD[M.tipoEn(x, y)] > 0) return;
@@ -1701,6 +1706,7 @@ async function truco(accion: string) {
     case 'rapido': trucos.rapido = !trucos.rapido; break;
     case 'horda': estado.mil.horda.proxima = 0; avisar('¡Horda ahora!', 'mal'); break;
     case 'inicio': { const [x, y] = M.inicio(); estado.rey.x = x + 0.5; estado.rey.y = y + 0.5; irAlRey(); break; }
+    case 'z4': { const z = estado.z4; z.frag.rompehielos = z.frag.climatizada = Z4.FRAG_NEC; z.hecho.rompehielos = z.hecho.climatizada = true; avisar('❄ Rompehielos y armaduras climatizadas', 'bien'); break; } // v0.99.149
     case 'lejos': { estado.rey.x = 1500 + Math.random() * (M.ANCHO - 3000); estado.rey.y = 1500 + Math.random() * (M.ALTO - 3000); asegurarSuelo(); irAlRey(); break; }
     case 'borrar':
     case 'cero': {
@@ -4369,7 +4375,7 @@ function cajaNiebla(cx0: number, cy0: number, cx1: number, cy1: number): number[
   if (cajaNieblaMemo.k === k && cajaNieblaMemo.n === niebla.size) return cajaNieblaMemo.v;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let cy = Math.max(0, cy0); cy < Math.min(NB.CH, cy1); cy++) for (let cx = Math.max(0, cx0); cx < Math.min(NB.CW, cx1); cx++)
-    if (!niebla.has(NB.clave(cx - NB.OFF, cy))) { if (cx < x0) x0 = cx; if (cx > x1) x1 = cx; if (cy < y0) y0 = cy; if (cy > y1) y1 = cy; }
+    if (!niebla.has(NB.clave(cx - NB.OFF, cy - NB.OFFN))) { if (cx < x0) x0 = cx; if (cx > x1) x1 = cx; if (cy < y0) y0 = cy; if (cy > y1) y1 = cy; }
   const v = x1 < x0 ? null : [x0, y0, x1, y1];
   cajaNieblaMemo = { k, n: niebla.size, v };
   return v;
@@ -4381,7 +4387,7 @@ function pintarNiebla(g: CanvasRenderingContext2D, x0: number, y0: number, w: nu
   g.imageSmoothingQuality = 'high';
   g.globalAlpha = alfa;
   // un borde de una zona más, para que el suavizado no deje costuras al llegar al filo de la máscara
-  const sx = (x0 - M.X_MIN) / NB.CELDA, sy = y0 / NB.CELDA, sw = w / NB.CELDA, sh = h / NB.CELDA;
+  const sx = (x0 - M.X_MIN) / NB.CELDA, sy = (y0 - M.Y_MIN) / NB.CELDA, sw = w / NB.CELDA, sh = h / NB.CELDA;
   const ax = Math.max(0, sx), ay = Math.max(0, sy), bx = Math.min(NB.CW, sx + sw), by = Math.min(NB.CH, sy + sh);
   // v0.99.49 (rendimiento): si todo lo que se ve ya está descubierto, no hay niebla que pintar (pintarla a pantalla completa
   // era lo que más costaba con la cámara cerca). Y en la vista grande, suavizado normal en vez de «alta calidad».
@@ -4404,7 +4410,7 @@ const mctx = mini.getContext('2d')!;
 const MINI_LADO = 2400; // casillas que abarca
 function ventanaMini() {
   const L = Math.min(MINI_LADO, M.ANCHO_TOTAL);
-  const x0 = Math.max(M.X_MIN, Math.min(M.ANCHO - L, cam.x - L / 2)), y0 = Math.max(0, Math.min(M.ALTO - L, cam.y - L / 2));
+  const x0 = Math.max(M.X_MIN, Math.min(M.ANCHO - L, cam.x - L / 2)), y0 = Math.max(M.Y_MIN, Math.min(M.ALTO - L, cam.y - L / 2));
   return { x0, y0, L };
 }
 mini.addEventListener('pointerdown', (e) => {
@@ -4420,7 +4426,7 @@ mini.addEventListener('pointerdown', (e) => {
 function dibujarMinimapa() {
   const v = ventanaMini(), P = M.ANCHO_TOTAL / vista.width;
   mctx.imageSmoothingEnabled = false;
-  mctx.drawImage(vista, (v.x0 - M.X_MIN) / P, v.y0 / P, v.L / P, v.L / P, 0, 0, mini.width, mini.height);
+  mctx.drawImage(vista, (v.x0 - M.X_MIN) / P, (v.y0 - M.Y_MIN) / P, v.L / P, v.L / P, 0, 0, mini.width, mini.height);
   pintarNiebla(mctx, v.x0, v.y0, v.L, v.L, mini.width, mini.height, 0.82);
   const kx = mini.width / v.L, ky = mini.height / v.L;
   mctx.save();
@@ -4435,6 +4441,7 @@ function dibujarMinimapa() {
   { const lg = lugarCampana(); if (lg && lg.x > v.x0 && lg.x < v.x0 + v.L && lg.y > v.y0 && lg.y < v.y0 + v.L) { mctx.fillStyle = '#000'; mctx.fillRect(lg.x * kx - 4, lg.y * ky - 4, 8, 8); mctx.fillStyle = Math.floor(performance.now() / 500) % 2 ? '#ffd84a' : '#fff6c0'; mctx.fillRect(lg.x * kx - 3, lg.y * ky - 3, 6, 6); } }
   for (const f of fortalezas()) if (DS.sabe(estado.descubierto, f.clave) && f.x > v.x0 && f.x < v.x0 + v.L && f.y > v.y0 && f.y < v.y0 + v.L) { const caida = estado.clanesCaidos.includes(f.clan); mctx.fillStyle = '#000'; mctx.fillRect(f.x * kx - 3.5, f.y * ky - 3.5, 7, 7); mctx.fillStyle = caida ? '#777' : HO.CLANES[f.ci].color; mctx.fillRect(f.x * kx - 2.5, f.y * ky - 2.5, 5, 5); }
   for (const z of mazmorrasConocidasLista()) if (z.x > v.x0 && z.x < v.x0 + v.L && z.y > v.y0 && z.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = '#111'; mctx.fillRect(z.x * kx - 2.5, z.y * ky - 2.5, 5, 5); mctx.fillStyle = '#e8a04a'; mctx.fillRect(z.x * kx - 1.5, z.y * ky - 1.5, 3, 3); }
+  if (v.x0 + v.L > M.ANCHO_VIEJO) for (const y of Z4.yacimientosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.tipoEn)) if (visto(y.x, y.y)) { mctx.fillStyle = '#111'; mctx.fillRect(y.x * kx - 3, y.y * ky - 3, 6, 6); mctx.fillStyle = Z4.estadoYac(estado.z4, y) === 'hecho' ? '#7a7a7a' : '#7fe0ff'; mctx.fillRect(y.x * kx - 2, y.y * ky - 2, 4, 4); } // v0.99.149: yacimientos de los Antiguos
   for (const c of cuevasConocidasLista()) if (c.x > v.x0 && c.x < v.x0 + v.L && c.y > v.y0 && c.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = '#111'; mctx.fillRect(c.x * kx - 2, c.y * ky - 2, 4, 4); mctx.fillStyle = '#c8b8f0'; mctx.fillRect(c.x * kx - 1, c.y * ky - 1, 2, 2); }
   for (const y of yacimientosConocidos()) if (y.x > v.x0 && y.x < v.x0 + v.L && y.y > v.y0 && y.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = MN.INFO[y.kind].color; mctx.fillRect(y.x * kx - 1.5, y.y * ky - 1.5, 3, 3); }
   for (const d of imperiosConocidos()) { const cp = IM.capital(d); if (visto(cp.x, cp.y) && cp.x > v.x0 && cp.x < v.x0 + v.L && cp.y > v.y0 && cp.y < v.y0 + v.L) { mctx.fillStyle = '#10141a'; mctx.fillRect(cp.x * kx - 4, cp.y * ky - 4, 8, 8); mctx.fillStyle = d.color; mctx.fillRect(cp.x * kx - 3, cp.y * ky - 3, 6, 6); } }
@@ -4581,6 +4588,7 @@ const FUNDABLE = new Set<number>([T.PRADERA, T.SABANA, T.BOSQUE, T.COLINA, T.DES
 function motivoSitio(tx: number, ty: number): string | null {
   if (estado.ciudad) return 'Ya eres rey de ' + estado.ciudad.nombre + '.';
   if (M.enPoniente(tx)) return 'Este es el Mar del Poniente: islas sin ley. Tu ciudad principal tiene que estar en el continente (puedes poner colonias en las islas vírgenes).'; // v0.99.16
+  if (M.enNorte(ty)) return 'Este es el continente helado del norte: aquí no se puede vivir. Tu ciudad principal tiene que estar en el continente.'; // v0.99.149
   if (M.enReinadas(tx)) return 'Estas son las Tierras Reinadas: ya tienen dueño. Tu ciudad principal tiene que estar al oeste del Estrecho del Confín.'; // v0.99.13
   for (let j = -2; j <= 1; j++)
     for (let i = -1; i <= 1; i++)
@@ -5555,7 +5563,8 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'puerto') { const m = MO.elegido('barco', E.eraDe(eco), eco.modelos), oro = Math.round(MC.oroLlegada('barco', b.nivel) * ME.valorEra(b.tipo, E.eraDe(eco)) * m.carga); cuerpo += `<p class="sub">⛵ Barco mercante: <b>${m.nombre}</b> — ${m.desc} Trae ${oro} oro cada ${m.cada} s.</p><div class="dato">${botonesModelo('barco')}</div>`; } // v0.99.54: modelos
     if (b.obra <= 0 && b.tipo === 'estacion') cuerpo += panelTren(b); // v0.99.57: locomotora y vagones
     if (b.obra <= 0 && b.tipo === 'estacion') cuerpo += panelEstacion(b);
-    if (b.obra <= 0 && b.tipo === 'biblioteca') cuerpo += panelBiblioteca() + panelTecnologia() + panelReliquias();
+    if (b.obra <= 0 && b.tipo === 'biblioteca') cuerpo += panelBiblioteca() + panelTecnologia() + panelReliquias() + panelZ4();
+    if (b.obra <= 0 && b.tipo === 'puerto') cuerpo += panelZ4(); // v0.99.149
     if (b.obra <= 0 && b.tipo === 'casa') { // v0.71: categoría y necesidades (Kingdoms Reborn)
       const cat = CF.categoria(b), cub = CF.cubiertas(eco, b), obj = CF.objetivo(eco, b);
       cuerpo += `<div class="dato">🏡 <b>${CF.CATEGORIAS[cat]}</b>${obj > cat ? ` · mejorando a ${CF.CATEGORIAS[obj]}…` : obj < cat ? ` · empeorando a ${CF.CATEGORIAS[obj]}…` : ''}${CF.EXTRA_VECINOS[cat] ? ` · +${CF.EXTRA_VECINOS[cat] * b.nivel} vecinos` : ''}${CF.EXTRA_IMPUESTOS[cat] ? ` · +${Math.round(CF.EXTRA_IMPUESTOS[cat] * 100)} % impuestos` : ''}</div>
@@ -5592,6 +5601,9 @@ $('panel-ed').addEventListener('click', (e) => {
   const b = typeof seleccion === 'number' ? eco.edificios.find((x) => x.id === seleccion) : undefined;
   switch (el.dataset.acc) {
     case 'cerrar': seleccionar(null); return;
+    case 'z4': { const sb = el.dataset.v as Z4.Saber, no = Z4.motivoConstruir(estado.z4, sb, hayPuerto()); if (no) { avisar(no, 'mal'); break; } // v0.99.149
+      if (!E.pagar(eco, Z4.COSTE_CONSTRUIR[sb] as never)) { avisar('Te faltan recursos.', 'mal'); break; }
+      estado.z4.hecho[sb] = true; A.sonar('victoria'); avisar(sb === 'rompehielos' ? '🧊 ¡Tu Puerto bota el ROMPEHIELOS! Ya puedes navegar por la banquisa del norte hacia el continente helado.' : '🧥 ¡Armaduras climatizadas para todo tu ejército! El frío de la Z4 ya no os hace daño.', 'bien'); firmaPanel = ''; guardar(); break; }
     case 'trab+': case 'trab-': { if (b) { E.asignar(eco, b.id, el.dataset.acc === 'trab+' ? 1 : -1); b.tope = el.dataset.acc === 'trab+' && (b.asig ?? 0) >= E.puestos(b) ? undefined : b.asig; } break; } // v0.99: lo puesto a mano es el tope del reparto automático
     case 'prio': { const p = +el.dataset.p!; if (b) b.prioridad = p === OB.PRIO_NORMAL ? undefined : p; else if (c.mejora) c.mejora.prioridad = p === OB.PRIO_NORMAL ? undefined : p; break; } // v0.70
     case 'loco': { const t = (eco.tren = FC.normalizar(eco.tren)), l = FC.LOCOS.find((x) => x.id === el.dataset.v); if (!l) break; // v0.99.57
@@ -5806,6 +5818,7 @@ function actualizar(dt: number) {
     descubrirCerca(dt);
     moverFauna(dt); // v0.97
     vigilarAtasco(dt); moverCompanera(dt); // v0.99.140
+    tickZ4(dt); // v0.99.149
     vigilarVillano(); // v0.99.141
     recogerCofres(); // v0.95
     vidaSocial(dt);
@@ -5859,10 +5872,10 @@ function actualizar(dt: number) {
   if (r.moviendo) {
     dx /= Math.max(1, m); dy /= Math.max(1, m);
     const ex = B.extrasRey(estado.establo, estado.eco), t = M.tipoEn(r.x, r.y), nav = !!estado.mil.navegando;
-    const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula'), TC.tiene(estado.eco, 'casco_vapor'), TC.tiene(estado.eco, 'helice')) * (1 + GA.ef(estado.eco, 'barco')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.velEn(r.x, r.y)) : M.velEn(r.x, r.y);
+    const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula'), TC.tiene(estado.eco, 'casco_vapor'), TC.tiene(estado.eco, 'helice')) * (1 + GA.ef(estado.eco, 'barco')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) * (r.y < 0 && Z4.puedeRomperHielo(estado.z4) ? Z4.VEL_HIELO : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.velEn(r.x, r.y)) : M.velEn(r.x, r.y);
     const vel = (VEL_REY * (correr ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1);
     const nx = r.x + dx * vel * dt, ny = r.y + dy * vel * dt;
-    const pisa = (x: number, y: number) => (nav ? navegaRey(M.tipoEn(x, y)) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y)) && !MU.bloquea(estado.eco, x, y, false));
+    const pisa = (x: number, y: number) => (nav ? navegaRey(M.tipoEn(x, y)) && Z4.barcoPuedeEstar(y, Z4.puedeRomperHielo(estado.z4), M.DESHIELO) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y)) && !MU.bloquea(estado.eco, x, y, false));
     // v0.99.7: los edificios tienen paredes (si el Rey ha quedado dentro de uno, puede salir)
     const toca = (x: number, y: number) => solido(x + 0.22, y) || solido(x - 0.22, y) || solido(x, y + 0.12) || solido(x, y - 0.25);
     const atascado = nav || toca(r.x, r.y), choca = (x: number, y: number) => !atascado && toca(x, y);
@@ -5938,7 +5951,7 @@ function actualizar(dt: number) {
     cam.y += (r.y - 0.5 - desfaseTercera() - cam.y) * f; // v0.83: en tercera persona la cámara mira por delante del Rey
   }
   cam.x = Math.max(M.X_MIN, Math.min(M.ANCHO, cam.x));
-  cam.y = Math.max(0, Math.min(M.ALTO, cam.y));
+  cam.y = Math.max(M.Y_MIN, Math.min(M.ALTO, cam.y));
 }
 
 // ---------------- Dibujo ----------------
@@ -6346,6 +6359,8 @@ function dibujar() {
   for (const t of tesorosVisibles()) objs.push({ y: t.y + 0.5, f: () => dibujarTesoro(t) });
   for (const z of santuariosVisibles()) objs.push({ y: z.y + 0.5, f: () => dibujarSantuario(z) });
   for (const l of leyendasVisibles()) objs.push({ y: l.y + 0.5, f: () => dibujarLeyenda(l) });
+  if (estelaHielo.size) objs.push({ y: -1e9, f: dibujarEstelaHielo }); // v0.99.149: el canal del rompehielos, bajo todo lo demás
+  for (const yc of antiguosVisibles()) objs.push({ y: yc.y + 0.5, f: () => dibujarAntiguo(yc) }); // v0.99.149
   for (const n of nidosVisibles()) objs.push({ y: n.y + 0.6, f: () => dibujarNido(n) });
   if (cam.s >= 5) for (const p of floraViva()) objs.push({ y: p.y, f: () => dibujarPlanta(p) });
   if (cam.s >= 3) for (const c of cuevasVisibles()) objs.push({ y: c.y + 0.5, f: () => dibujarCueva(c) });
@@ -7015,6 +7030,91 @@ function dibujarMuralla(cx: number, cy: number, r: number) {
   ctx.restore();
 }
 const pasosEnMundo = P.pasosEn;
+// ---------------- v0.99.149: la Z4 (continente helado), arqueología y frío ----------------
+function antiguosVisibles(): Z4.Yacimiento[] { return memoVista('yac', () => { if (cam.s < 1.2 || cam.x + cam.W / cam.s < M.ANCHO_VIEJO) return []; const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6; return Z4.yacimientosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn).filter((y) => visto(y.x, y.y)); }); }
+function antiguoCercaRey(): Z4.Yacimiento | null {
+  const r = estado.rey; if (!M.enReinadas(r.x) || estado.mil.rey.muerto > 0 || estado.mil.navegando) return null;
+  return Z4.yacimientosEn(r.x - Z4.PULSA_EXCAVAR, r.y - Z4.PULSA_EXCAVAR, r.x + Z4.PULSA_EXCAVAR, r.y + Z4.PULSA_EXCAVAR, M.tipoEn).find((y) => Z4.estadoYac(estado.z4, y) === 'virgen') ?? null;
+}
+/** Yacimiento con la excavación en marcha (se busca por su clave «yac:i,j»). */
+function antiguoEnMarcha(): Z4.Yacimiento | null {
+  const k = Z4.enMarcha(estado.z4); if (!k) return null;
+  const [i, j] = k.slice(4).split(',').map(Number), C0 = Z4.CELDA_YAC;
+  return Z4.yacimientosEn(i * C0, j * C0, (i + 1) * C0 - 1, (j + 1) * C0 - 1, M.tipoEn).find((y) => y.clave === k) ?? null;
+}
+function excavar() {
+  const y = antiguoCercaRey(); if (!y) return;
+  const no = Z4.enMarcha(estado.z4) ? 'Tus arqueólogos ya excavan en otro yacimiento: espera a que acaben.' : null; if (no) return avisar(no, 'mal');
+  if (!E.pagar(estado.eco, Z4.COSTE_EXCAVAR as never)) return avisar(`Hace falta ${Z4.COSTE_EXCAVAR.oro} de oro y ${Z4.COSTE_EXCAVAR.comida} de comida para pagar a los arqueólogos.`, 'mal');
+  Z4.empezar(estado.z4, y); A.sonar('obra', 0.6);
+  avisar(`⛏ Los arqueólogos empiezan a excavar «${y.nombre}». Quédate cerca (a menos de ${Z4.CERCA_EXCAVAR} casillas) para protegerlos: tardan ${Math.round(Z4.DURA_EXCAVAR / 60)} min.`, 'bien'); guardar();
+}
+let frioT = 0, turbT = 0, yacMarcha: Z4.Yacimiento | null = null;
+/** v0.99.149: el canal de hielo roto que abre el rompehielos (casilla → segundos que le quedan antes de volver a helarse). */
+const estelaHielo = new Map<number, number>();
+function tickZ4(dt: number) {
+  const z = estado.z4, r = estado.rey, m = estado.mil;
+  // excavación en marcha
+  if (Z4.enMarcha(z)) {
+    if (!yacMarcha || yacMarcha.clave !== Z4.enMarcha(z)) yacMarcha = antiguoEnMarcha();
+    const y = yacMarcha, cerca = !!y && m.rey.muerto <= 0 && Math.hypot(r.x - y.x, r.y - y.y) <= Z4.CERCA_EXCAVAR;
+    const res = Z4.avanzar(z, y, cerca, dt);
+    if (res.termina && res.saber) {
+      const s = res.saber, n = z.frag[s]; A.sonar('victoria', 0.7); JG.confeti(y!.x, y!.y - 1, 40);
+      avisar(n >= Z4.FRAG_NEC ? `📜 ¡Plano completo: ${Z4.NOMBRE_SABER[s]}! ${Z4.DESC_SABER[s]} Constrúyelo desde tu ${s === 'rompehielos' ? 'Puerto' : 'Puerto o tu Biblioteca'}.` : `📜 «${y!.nombre}»: un fragmento del plano del ${Z4.NOMBRE_SABER[s].toLowerCase()} (${n}/${Z4.FRAG_NEC}).`, 'bien');
+      yacMarcha = null; firmaPanel = ''; guardar();
+    }
+  }
+  // el rompehielos abre un canal que se vuelve a helar al cabo de un minuto (siempre hace falta rompehielos)
+  for (const [k, t] of estelaHielo) { if (t - dt <= 0) estelaHielo.delete(k); else estelaHielo.set(k, t - dt); }
+  if (m.navegando && r.y < 0 && Z4.puedeRomperHielo(z)) {
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const tx = Math.floor(r.x) + dx, ty = Math.floor(r.y) + dy;
+      if (M.tipoEn(tx, ty) === M.T.MAR_HELADO) estelaHielo.set(M.claveXY(tx, ty), Z4.REHIELO + Math.random() * 8);
+    }
+  }
+  // turbulencias: nada que vuele entra en la Z4 hasta vencer a sus reinos
+  if (!Z4.vueloPermitido(z)) for (const u of m.unidades) if (u.bando === 'rey' && C.DEFU[u.tipo].vuela && u.y < 1) {
+    u.y = 1.5; if ((turbT -= dt) <= 0) { turbT = 20; avisar('🌪 Turbulencias del norte: nada que vuele puede cruzar hacia el continente helado (hasta vencer a sus reinos).', 'mal'); }
+  }
+  // el frío de la Z4
+  if (Z4.hielaAqui(r.y) && !Z4.protegidoFrio(z) && m.rey.muerto <= 0 && !trucos.dios) {
+    const k = estado.mil.navegando ? Z4.FRIO_BARCO : 1;
+    m.rey.vida -= C.vidaRey(m) * Z4.FRIO_POR_SEG * k * dt; // si llega a 0, el combate lo da por caído (vuelve a su castillo)
+    for (const u of m.unidades) if (u.bando === 'rey' && u.y < 0 && !C.DEFU[u.tipo].vuela) u.vida -= C.vidaMax(u) * Z4.FRIO_POR_SEG * dt;
+    if ((frioT -= dt) <= 0) { frioT = 25; avisar(Z4.tienePlano(z, 'climatizada') ? '🥶 ¡Frío mortal! Construye las armaduras climatizadas (panel del Puerto o de la Biblioteca) o vuelve al sur.' : `🥶 ¡Frío mortal! Sin ARMADURAS CLIMATIZADAS, el Rey y sus tropas se congelan. Es una tecnología perdida: excava yacimientos en las Tierras Reinadas (${z.frag.climatizada}/${Z4.FRAG_NEC}).`, 'mal'); }
+  }
+}
+function dibujarEstelaHielo() {
+  const s = cam.s;
+  for (const [k, t] of estelaHielo) {
+    const [x, y] = M.deClaveXY(k), [sx, sy] = aPantalla(cam, x, y);
+    if (sx < -s || sy < -s || sx > canvas.width + s || sy > canvas.height + s) continue;
+    const f = Math.min(1, t / 15); // los últimos 15 s se va cerrando (vuelve el blanco)
+    const h = (Math.imul(k, 2654435761) >>> 24) / 256, ins = s * 0.18 * h; // bordes desiguales de hielo partido
+    ctx.fillStyle = `rgba(40,92,150,${0.85 * f})`; ctx.fillRect(Math.round(sx + ins * (h > 0.5 ? 1 : 0)), Math.round(sy + ins * (h < 0.5 ? 1 : 0)), Math.ceil(s - ins), Math.ceil(s - ins));
+    // placas de hielo flotando en el canal
+    if ((k & 3) === 0) { ctx.fillStyle = `rgba(226,240,248,${0.9 * f})`; ctx.fillRect(Math.round(sx + s * 0.2), Math.round(sy + s * 0.3), Math.ceil(s * 0.35), Math.ceil(s * 0.25)); }
+  }
+}
+function dibujarAntiguo(y: Z4.Yacimiento) {
+  const s = cam.s, [x, yy] = aPantalla(cam, y.x, y.y), k = Math.max(1, s / 16), est = Z4.estadoYac(estado.z4, y);
+  const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(yy + ay * k), Math.ceil(w * k), Math.ceil(h * k)); };
+  // un arco de piedra medio enterrado, con un engranaje antiguo
+  px(-16, -2, 32, 5, '#5a4a3a'); px(-15, -1, 30, 3, '#8a7a5e');
+  px(-12, -18, 5, 17, '#6a6a72'); px(7, -18, 5, 17, '#6a6a72'); px(-12, -21, 24, 4, '#7a7a84'); px(-11, -20, 22, 2, '#9a9aa6');
+  px(-3, -13, 6, 6, '#b8863a'); px(-1, -11, 2, 2, '#5a4020');
+  if (est === 'excavando') { px(13, -10, 1, 9, '#5a3a1a'); px(12, -11, 4, 2, '#8a8a8a'); const f = Math.min(1, (estado.z4.exc[y.clave] ?? 0) / Z4.DURA_EXCAVAR); px(-14, -28, 28, 3, '#1a1410'); px(-13, -27, 26 * f, 1, '#f2c230'); }
+  if (s >= 2) rotulo(`${y.nombre}${est === 'hecho' ? ' · excavado' : est === 'excavando' ? ' · excavando…' : ' · yacimiento de los Antiguos'}`, x, yy - 32 * k, 12, est === 'hecho' ? '#9a9a9a' : '#9fe0ff');
+}
+function panelZ4() {
+  const z = estado.z4, fila = (s: Z4.Saber) => {
+    const no = Z4.motivoConstruir(z, s, hayPuerto()), coste = Object.entries(Z4.COSTE_CONSTRUIR[s]).map(([r, v]) => `${v} ${E.NOMBRE_RECURSO[r as E.Recurso]?.toLowerCase() ?? r}`).join(', ');
+    return `<div class="dato">${s === 'rompehielos' ? '🧊' : '🧥'} <b>${Z4.NOMBRE_SABER[s]}</b> · plano ${Math.min(z.frag[s], Z4.FRAG_NEC)}/${Z4.FRAG_NEC}${z.hecho[s] ? ' · <b>✔ construido</b>' : ''}<br><small>${Z4.DESC_SABER[s]}</small>
+      ${z.hecho[s] ? '' : `<br><button class="mini ${no ? '' : 'primario'}" data-acc="z4" data-v="${s}" ${no ? `disabled title="${esc(no)}"` : ''}>Construir (${coste})</button>${no ? ` <small>${esc(no)}</small>` : ''}`}</div>`;
+  };
+  return `<h3 class="tec-titulo">❄ Tecnologías perdidas · el continente helado (Z4)</h3><p class="sub">Al norte del mundo, tras una banquisa que sólo cruza un rompehielos, está el continente helado. Sus planos se recuperan excavando los yacimientos de los Antiguos en las Tierras Reinadas (E junto a uno; ${Z4.COSTE_EXCAVAR.oro} de oro y ${Z4.COSTE_EXCAVAR.comida} de comida).</p>${Z4.SABERES.map(fila).join('')}`;
+}
 // ---------------- v0.22: el mar ----------------
 let avisoPuertoT = 0, piratasT = 0;
 const hayPuerto = () => estado.eco.edificios.some((b) => b.tipo === 'puerto' && b.obra <= 0);
@@ -7048,6 +7148,8 @@ function cambiarAguaTierra(x: number, y: number) {
     A.sonar('menu-abrir');
     avisar(`⛵ ¡Zarpas!${sube.length ? ` ${sube.length} tropa${sube.length === 1 ? '' : 's'} a bordo.` : ''}${flota.length ? ` ⚓ ${flota.length} barco${flota.length === 1 ? '' : 's'} de guerra te escolta${flota.length === 1 ? '' : 'n'}.` : ''}${quedan.length ? ` ${quedan.length} se quedan en tierra (no caben: ${ARD.llevaVehiculos(fl) ? 'más barcos' : 'las máquinas necesitan un transporte'}).` : ''} Camina hacia tierra para desembarcar.`, '');
     firmaEj = '';
+  } else if (t === T.MAR_HELADO && !Z4.puedeRomperHielo(estado.z4)) { // v0.99.149: la banquisa de la Z4
+    if (performance.now() - avisoPuertoT > 6000) { avisoPuertoT = performance.now(); avisar(Z4.tienePlano(estado.z4, 'rompehielos') ? '🧊 La banquisa del norte: tienes el plano del ROMPEHIELOS. Constrúyelo en tu Puerto (panel del Puerto).' : `🧊 Hielo hasta donde alcanza la vista: sólo un ROMPEHIELOS lo cruza. Es una tecnología perdida: excava yacimientos de los Antiguos en las Tierras Reinadas (${estado.z4.frag.rompehielos}/${Z4.FRAG_NEC} fragmentos del plano).`, 'mal'); }
   } else if (t === T.MAR_BRAVO && !TC.tiene(estado.eco, 'casco_vapor')) { // v0.99.16
     if (performance.now() - avisoPuertoT > 6000) { avisoPuertoT = performance.now(); avisar('🌊 Olas como casas: el MAR BRAVO del Poniente hunde los barcos de vela. Investiga «Casco de vapor» (navegación, era del Vapor) para cruzarlo.', 'mal'); }
   } else if (M.VELOCIDAD[t] > 0 && !MAR.navegable(t)) {
@@ -10235,6 +10337,7 @@ function accion() {
   if (tiendaCercaRey()) return entrarTienda();
   if (almacenCercaRey()) return entrarAlmacen();
   if (esposaCercaRey()) return entrarVisita();
+  if (antiguoCercaRey()) return excavar(); // v0.99.149
   if (temploCercaRey()) return entrarTemplo();
   if (tabernaLibreCerca()) return entrarTabernaLibre();
   if (temploLibreCerca()) return entrarTemploLibre();
@@ -11127,6 +11230,7 @@ function pintarAccion() {
     else if (consejoCercaRey()) t = '🕵 Entrar en la sala del consejo de tu castillo (E)';
     else if (tiendaCercaRey()) t = '⛺ Entrar en tu tienda de campaña y planear el ataque (E)';
     else if (almacenCercaRey()) t = '📦 Entrar en el almacén y hacer la entrega en persona (E)';
+    else if (antiguoCercaRey()) t = `⛏ Excavar «${antiguoCercaRey()!.nombre}» con arqueólogos (E · ${Z4.COSTE_EXCAVAR.oro} oro, ${Z4.COSTE_EXCAVAR.comida} comida)`;
     else if (esposaCercaRey()) t = `💍 Visitar a ${HIS.HISTORIAS[esposaCercaRey()!.id].dama.nombre} en tu salón del trono (E)`;
     else if (temploCercaRey()) t = '🕯 Entrar en el templo y hacer una ofrenda (E)';
     else if (tabernaLibreCerca()) t = `🍺 Entrar en la taberna (E)`;
