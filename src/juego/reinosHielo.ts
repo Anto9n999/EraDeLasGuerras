@@ -1,11 +1,13 @@
 // v0.99.150 — Z4 fase 2: LOS REINOS DEL HIELO. El continente helado del norte (y < 0, pasada la banquisa) es de cuatro
 // reinos hostiles que no negocian, como los del Confín (reinos.ts): sus ciudades son fortalezas con guarnición que se
-// pueden asaltar y saquear. Al saquear las CUATRO capitales se consigue la tecnología de VUELO POLAR (z4.vuelo): no deja
+// pueden asaltar y saquear. v0.99.152: al saquear su capital el reino SE RINDE (respeto, no destrucción): deja de
+// atacarte, te deja fundar una colonia y te da una recompensa según el orden. Con las CUATRO rendidas se consigue la tecnología de VUELO POLAR (z4.vuelo): no deja
 // volar sola, pero permite acondicionar los voladores que ya tienes y entrenar tropas nacidas para las turbulencias.
 // Todo es determinista (la semilla del mundo). Lógica pura.
 import { ANCHO, X_MIN, NORTE, BANQUISA, VELOCIDAD, azar, esAgua, tipoEn } from '../mundo/mundo';
 import type { TipoU } from './combate';
 import { multTier, type Rango } from './reinos';
+import type { IdMat, Materiales } from './confin';
 
 export type IdHielo = 'escarcha' | 'mamut' | 'aurora' | 'colmillo';
 export interface ReinoHielo {
@@ -16,7 +18,7 @@ export interface ReinoHielo {
   silabas: [string[], string[]];
 }
 const Y_SEM = -(BANQUISA + 3500);
-const ANCHO_N = ANCHO - (X_MIN + 2000), x4 = (i: number) => Math.round(X_MIN + 2000 + ANCHO_N * (i + 0.5) / 4);
+const ANCHO_N = ANCHO - (X_MIN + 2000), N_REINOS = 4, x4 = (i: number) => Math.round(X_MIN + 2000 + ANCHO_N * (i + 0.5) / N_REINOS);
 const G = (inf: TipoU, tir: TipoU, el: TipoU): Record<Rango, TipoU[]> => ({
   puesto: [inf, inf, tir, tir],
   ciudad: [inf, inf, inf, tir, tir, tir, el],
@@ -45,7 +47,7 @@ export const ORDEN_HIELO = REINOS_HIELO.map((r) => r.id);
 
 /** Reino del hielo de un punto del norte (por franjas de este a oeste). */
 export function reinoHieloEn(x: number): IdHielo {
-  const i = Math.max(0, Math.min(3, Math.floor((x - (X_MIN + 2000)) / (ANCHO_N / 4))));
+  const i = Math.max(0, Math.min(N_REINOS - 1, Math.floor((x - (X_MIN + 2000)) / (ANCHO_N / N_REINOS))));
   return REINOS_HIELO[i].id;
 }
 /** Dureza: el norte es la zona más dura del mundo (3-4; más al norte, más fuerte). */
@@ -139,21 +141,74 @@ export function botinHielo(c: CiudadHielo): { oro: number; hierro: number; carbo
   return { oro: Math.round(220 * k), hierro: Math.round(70 * k), carbon: Math.round(50 * k), comida: Math.round(60 * k) };
 }
 
-/** v0.99.151: materiales del norte del saqueo (marfil de los clanes, cristal de escarcha del Trono y la Aurora). */
-export function materialesHielo(c: CiudadHielo): Partial<Record<'marfil' | 'escarcha', number>> {
-  const n = { puesto: 2, ciudad: 4, capital: 10 }[c.rango] + (c.tier - 3);
-  return c.reino === 'mamut' ? { marfil: n } : c.reino === 'colmillo' ? { marfil: Math.ceil(n / 2), escarcha: Math.ceil(n / 2) } : { escarcha: n };
+/** v0.99.152: los 5 materiales de cada reino del hielo (4 reinos → los 20 materiales del norte). */
+export const MAT_HIELO: Record<IdHielo, [IdMat, IdMat, IdMat, IdMat, IdMat]> = {
+  escarcha: ['escarcha', 'plata_glacial', 'zafiro_hielo', 'sal_nieve', 'cobre_glacial'],
+  mamut: ['marfil', 'lana_mamut', 'ambar_fosil', 'hueso_fosil', 'petroleo'],
+  aurora: ['polvo_aurora', 'cuarzo_boreal', 'eter_frio', 'opalo_verde', 'gas_grieta'],
+  colmillo: ['piel_lobo', 'grasa_morsa', 'hierro_meteorico', 'barba_ballena', 'antracita'],
+};
+/** v0.99.151: materiales del norte del saqueo (v0.99.152: los dos primeros de los cuatro de su reino). */
+export function materialesHielo(c: CiudadHielo): Materiales {
+  const n = { puesto: 2, ciudad: 4, capital: 10 }[c.rango] + (c.tier - 3), [a, b] = MAT_HIELO[c.reino];
+  return { [a]: n, [b]: Math.ceil(n / 2) };
+}
+
+/** v0.99.152: lo que te da cada reino según el ORDEN en que se rinde (el 1.º, el 2.º…). */
+export const RECOMPENSAS: { icono: string; nombre: string; desc: string }[] = [
+  { icono: '🚜', nombre: 'Transportes de vapor para la nieve', desc: 'Orugas y trineos de vapor que no se hunden en la nieve ni rompen el hielo.' },
+  { icono: '🚆', nombre: 'Tren polar', desc: 'Una locomotora que sí funciona en el norte, con vagones blindados, de pasajeros, armados y de mercancías.' },
+  { icono: '⚓', nombre: 'Barcos de la Z4', desc: 'Corbeta, destructor, crucero rápido y carguero: todos rompehielos y mejores que los de antes.' },
+  { icono: '🛩', nombre: 'Dirigibles crucero y vuelo polar', desc: 'Dirigible de mercancías y su hermano artillado para convoyes aéreos hasta la capital (necesitan aeropuerto), y la tecnología de vuelo polar.' },
+];
+/** ¿Tienes ya la recompensa número `n` (1-4)? = ¿se te han rendido ya `n` reinos? */
+export const recompensa = (e: { capitales: IdHielo[] }, n: number) => e.capitales.length >= n;
+
+// ---------------- colonias del norte ----------------
+/** Una colonia en las tierras de un reino rendido: produce sus cinco materiales y los guarda hasta que vas a por ellos. */
+export interface ColoniaHielo { reino: IdHielo; x: number; y: number; alm: Materiales; t: number }
+export const PERIODO_COLONIA = 120, TOPE_COLONIA = 30, RADIO_COLONIA = 10, LEJOS_CIUDAD = 25;
+export const COSTE_COLONIA = { mat: { marfil: 6 } as Materiales, rec: { madera: 800, piedra: 600, comida: 600, oro: 1500 } } as const;
+/** Avanza la producción de la colonia hasta `ahora` (ms): +1 de cada material cada PERIODO_COLONIA s, hasta el tope. */
+export function producirColonia(c: ColoniaHielo, ahora: number) {
+  const n = Math.floor((ahora - c.t) / (PERIODO_COLONIA * 1000));
+  if (n <= 0) return;
+  for (const m of MAT_HIELO[c.reino]) c.alm[m] = Math.min(TOPE_COLONIA, (c.alm[m] ?? 0) + n);
+  c.t = MAT_HIELO[c.reino].every((m) => (c.alm[m] ?? 0) >= TOPE_COLONIA) ? ahora : c.t + n * PERIODO_COLONIA * 1000;
+}
+/** Vacía el almacén de la colonia (lo que se lleva el Rey o un convoy). */
+export function recogerColonia(c: ColoniaHielo): Materiales { const a = c.alm; c.alm = {}; return a; }
+export const coloniaEn = (e: EstadoHielo, x: number, y: number, r = RADIO_COLONIA) => e.colonias.find((c) => Math.hypot(c.x - x, c.y - y) <= r) ?? null;
+/** Por qué no se puede fundar aquí una colonia (null = se puede). */
+export function motivoColonia(e: EstadoHielo, x: number, y: number, tierra: boolean): string | null {
+  if (y > -BANQUISA) return 'Las colonias del norte se fundan en el continente helado.';
+  const id = reinoHieloEn(x), d = DEF_HIELO[id];
+  if (!e.capitales.includes(id)) return `Estas tierras son del ${d.nombre}: primero tiene que rendirse (saquea su capital).`;
+  if (e.colonias.some((c) => c.reino === id)) return `Ya tienes la colonia que te concedió el ${d.nombre}.`;
+  if (!tierra) return 'Hace falta tierra firme.';
+  if (ciudadesHieloEn(x - LEJOS_CIUDAD, y - LEJOS_CIUDAD, x + LEJOS_CIUDAD, y + LEJOS_CIUDAD).length) return 'Demasiado cerca de una ciudad del reino: aléjate un poco.';
+  return null;
+}
+export function fundarColonia(e: EstadoHielo, x: number, y: number, ahora: number): ColoniaHielo {
+  const c: ColoniaHielo = { reino: reinoHieloEn(x), x: Math.floor(x) + 0.5, y: Math.floor(y) + 0.5, alm: {}, t: ahora };
+  e.colonias.push(c);
+  return c;
 }
 
 // ---------------- estado ----------------
-export interface EstadoHielo { arrasadas: Record<string, number>; victorias: Partial<Record<IdHielo, number>>; capitales: IdHielo[]; conocidos: IdHielo[] }
-export const nuevoHielo = (): EstadoHielo => ({ arrasadas: {}, victorias: {}, capitales: [], conocidos: [] });
+/** `capitales` va en el orden en que se rindieron (→ RECOMPENSAS). */
+export interface EstadoHielo { arrasadas: Record<string, number>; victorias: Partial<Record<IdHielo, number>>; capitales: IdHielo[]; conocidos: IdHielo[]; colonias: ColoniaHielo[] }
+export const nuevoHielo = (): EstadoHielo => ({ arrasadas: {}, victorias: {}, capitales: [], conocidos: [], colonias: [] });
 export function normalizarHielo(e?: Partial<EstadoHielo> | null): EstadoHielo {
   const ok = (l: unknown) => (Array.isArray(l) ? l.filter((x): x is IdHielo => ORDEN_HIELO.includes(x)) : []);
-  return { arrasadas: { ...(e?.arrasadas ?? {}) }, victorias: { ...(e?.victorias ?? {}) }, capitales: ok(e?.capitales), conocidos: ok(e?.conocidos) };
+  const cols = (Array.isArray(e?.colonias) ? e!.colonias : []).filter((c) => c && ORDEN_HIELO.includes(c.reino) && Number.isFinite(c.x) && Number.isFinite(c.y))
+    .map((c) => ({ reino: c.reino, x: c.x, y: c.y, alm: { ...(c.alm ?? {}) }, t: Number.isFinite(c.t) ? c.t : 0 }));
+  return { arrasadas: { ...(e?.arrasadas ?? {}) }, victorias: { ...(e?.victorias ?? {}) }, capitales: [...new Set(ok(e?.capitales))], conocidos: ok(e?.conocidos),
+    colonias: cols.filter((c, i) => cols.findIndex((o) => o.reino === c.reino) === i) };
 }
 export const arrasadaHielo = (e: EstadoHielo, clave: string, ahora: number) => (e.arrasadas[clave] ?? 0) > ahora;
-/** ¿Has saqueado las cuatro capitales? (→ tecnología de vuelo polar) */
+/** ¿Se te han rendido los cuatro reinos? (→ tecnología de vuelo polar) */
+export const rendido = (e: EstadoHielo, id: IdHielo) => e.capitales.includes(id);
 export const todosVencidos = (e: EstadoHielo) => ORDEN_HIELO.every((id) => e.capitales.includes(id));
 /** El Rey ha vencido a la guarnición. Devuelve el aviso y si con esto caen todos los reinos (primera vez). */
 export function saquearHielo(e: EstadoHielo, c: CiudadHielo, ahora: number): { texto: string; vuelo: boolean } {
@@ -162,8 +217,9 @@ export function saquearHielo(e: EstadoHielo, c: CiudadHielo, ahora: number): { t
   const d = DEF_HIELO[c.reino], antes = todosVencidos(e);
   if (c.rango === 'capital' && !e.capitales.includes(c.reino)) {
     e.capitales.push(c.reino);
-    const faltan = ORDEN_HIELO.length - e.capitales.length;
-    return { texto: `👑 ¡Has saqueado ${c.nombre}, capital del ${d.nombre}!${faltan ? ` Quedan ${faltan} capital${faltan === 1 ? '' : 'es'} del hielo.` : ''}`, vuelo: !antes && todosVencidos(e) };
+    const faltan = ORDEN_HIELO.length - e.capitales.length, n = e.capitales.length, rc = RECOMPENSAS[n - 1];
+    return { texto: `🏳 ¡${c.nombre} ha caído! El ${d.nombre} se rinde ante tu fuerza: no es una conquista, es respeto. Sus ciudades ya no te atacarán, te dejan fundar UNA colonia en sus tierras (pulsa E en tierra firme, lejos de sus ciudades) y su princesa sabrá quién eres.`
+      + (rc ? ` Por ser el ${n}.º reino que se te rinde: ${rc.icono} ${rc.nombre}.` : '') + (faltan ? ` Quedan ${faltan} reino${faltan === 1 ? '' : 's'} del hielo.` : ''), vuelo: !antes && todosVencidos(e) };
   }
   return { texto: `${d.icono} ¡${c.rango === 'puesto' ? 'Puesto' : 'Ciudad'} de ${c.nombre} (${d.nombre}) saqueado!`, vuelo: false };
 }
@@ -171,7 +227,7 @@ export function saquearHielo(e: EstadoHielo, c: CiudadHielo, ahora: number): { t
 export function hostilesHielo(e: EstadoHielo, cerca: { x: number; y: number }, radio: number, ahora: number) {
   if (cerca.y - radio > -BANQUISA) return [];
   return ciudadesHieloEn(cerca.x - radio, cerca.y - radio, cerca.x + radio, cerca.y + radio)
-    .filter((c) => !arrasadaHielo(e, c.clave, ahora) && Math.hypot(c.x - cerca.x, c.y - cerca.y) <= radio)
+    .filter((c) => !rendido(e, c.reino) && !arrasadaHielo(e, c.clave, ahora) && Math.hypot(c.x - cerca.x, c.y - cerca.y) <= radio)
     .map((c) => ({ clave: c.clave, x: c.x, y: c.y, nivel: 4, guardia: guarnicionHielo(c), mult: multTier(c.tier) }));
 }
 /** El Rey pisa tierra de un reino del hielo: la primera vez, aviso de descubrimiento. */
@@ -181,5 +237,5 @@ export function pisarHielo(e: EstadoHielo, x: number, y: number, tierra: boolean
   if (e.conocidos.includes(id)) return null;
   e.conocidos.push(id);
   const d = DEF_HIELO[id];
-  return `${d.icono} Entras en tierras del ${d.nombre}: «${d.lema}» ${d.desc} Son hostiles: aquí sólo se asaltan ciudades. Saquea las cuatro capitales del hielo para conseguir la tecnología de vuelo polar.`;
+  return `${d.icono} Entras en tierras del ${d.nombre}: «${d.lema}» ${d.desc} ${rendido(e, id) ? 'Este reino ya se te rindió: aquí eres respetado.' : 'Son hostiles. Si saqueas su capital, el reino se rinde: te deja fundar una colonia y te da una recompensa según el orden (el 1.º, el 2.º…).'}`;
 }

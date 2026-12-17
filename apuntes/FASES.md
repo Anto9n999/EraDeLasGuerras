@@ -257,3 +257,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.149 ✓ Z4 fase 1: continente helado al norte, banquisa con degradado e islitas, arqueología (rompehielos y armadura climatizada), frío mortal, turbulencias
 - v0.99.150 ✓ Z4 fase 2: reinos del hielo, tecnología de vuelo polar (estabilizadores y tropas polares), Forja del Ascenso
 - v0.99.151 ✓ Z4 fase 3: fauna polar y jefes legendarios, marfil y cristal de escarcha, ventiscas, armadura de escarcha y puestos avanzados
+- v0.99.152 ✓ Z4 fase 4a: reinos del hielo que se rinden, colonias del norte (20 materiales, petróleo de dinosaurio), puestos temporales, nieve y hielo para lo pesado, trompapala

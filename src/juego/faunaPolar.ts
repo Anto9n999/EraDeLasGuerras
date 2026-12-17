@@ -8,7 +8,7 @@
 import { X_MIN, ANCHO, NORTE, BANQUISA, DESHIELO, T, azar } from '../mundo/mundo';
 import type { DefU, TipoU } from './combate';
 
-export type TipoFaunaPolar = 'mamut_lanudo' | 'oso_polar' | 'lobo_blanco' | 'morsa' | 'mamut_ancestral' | 'sierpe_escarcha';
+export type TipoFaunaPolar = 'mamut_lanudo' | 'oso_polar' | 'lobo_blanco' | 'morsa' | 'mamut_ancestral' | 'sierpe_escarcha' | 'trompapala';
 export const DEF_FAUNA_POLAR: Record<TipoFaunaPolar, DefU> = {
   mamut_lanudo: { nombre: 'Mamut lanudo', desc: 'Una montaña de lana y colmillos. Tranquilo hasta que lo enfadas.', vida: 900, ataque: 30, alcance: 1.5, vel: 3.2, cd: 1.6 },
   oso_polar: { nombre: 'Oso polar', desc: 'Zarpazos que parten escudos. Caza solo o en pareja.', vida: 420, ataque: 26, alcance: 1.2, vel: 4.6, cd: 1.1 },
@@ -16,6 +16,8 @@ export const DEF_FAUNA_POLAR: Record<TipoFaunaPolar, DefU> = {
   morsa: { nombre: 'Morsa', desc: 'Lenta en tierra, pero sus colmillos hacen daño de verdad.', vida: 300, ataque: 16, alcance: 1.1, vel: 2.6, cd: 1.3 },
   mamut_ancestral: { nombre: 'Mamut ancestral', desc: 'JEFE LEGENDARIO. El mamut más viejo del mundo: el hielo cruje bajo sus pasos.', vida: 5200, ataque: 70, alcance: 2, vel: 3, cd: 1.6 },
   sierpe_escarcha: { nombre: 'Sierpe de escarcha', desc: 'JEFE LEGENDARIO. Un dragón de hielo que duerme bajo el glaciar. Vuela y congela todo lo que toca.', vida: 4200, ataque: 64, alcance: 4, vel: 4.4, cd: 1.5, vuela: true, distancia: true },
+  // v0.99.152: animal raro y manso (no forma grupos): se doma y abre sendas en la nieve
+  trompapala: { nombre: 'Trompapala', desc: 'Animal raro del norte con una trompa ancha como una pala: aparta la nieve al andar y deja una senda por la que pasan las tropas normales (la nieve vuelve a los 20 min).', vida: 700, ataque: 8, alcance: 1.3, vel: 3.6, cd: 1.6 },
 };
 export const ORDEN_FAUNA_POLAR = Object.keys(DEF_FAUNA_POLAR) as TipoFaunaPolar[];
 
@@ -99,6 +101,7 @@ export const BOTIN_FAUNA: Record<TipoFaunaPolar, { mat: Partial<Record<MatNorte,
   morsa: { mat: { marfil: 2 }, oro: 40, comida: 120 },
   mamut_ancestral: { mat: { marfil: 20, escarcha: 5 }, oro: 1500, comida: 600 },
   sierpe_escarcha: { mat: { escarcha: 20, marfil: 5 }, oro: 1500, comida: 300 },
+  trompapala: { mat: {}, oro: 0, comida: 0 }, // no se caza: se doma
 };
 
 // ---------------- ventiscas ----------------
@@ -121,7 +124,14 @@ export const zonaVentisca = (y: number) => y < -DESHIELO;
 export const COSTE_ARMADURA_ESCARCHA = { mat: { escarcha: 15, marfil: 5 }, rec: { oro: 1200, carbon: 200 } } as const;
 export const MAX_PUESTOS = 3, RADIO_PUESTO = 14;
 export const COSTE_PUESTO = { mat: { marfil: 4 }, rec: { madera: 300, carbon: 120, comida: 200, oro: 400 } } as const;
-export interface Puesto { x: number; y: number }
+/** v0.99.152: los puestos son TEMPORALES: la hoguera se apaga a los 20 min y el puesto desaparece. */
+export const DURA_PUESTO = 20 * 60;
+export interface Puesto { x: number; y: number; /** ms en que se apaga (0 = aún sin poner) */ fin?: number }
+/** Puestos que siguen encendidos y los que se acaban de apagar. */
+export function caducarPuestos(ps: Puesto[], ahora: number): { siguen: Puesto[]; apagados: Puesto[] } {
+  for (const p of ps) if (!p.fin) p.fin = ahora + DURA_PUESTO * 1000;
+  return { siguen: ps.filter((p) => p.fin! > ahora), apagados: ps.filter((p) => p.fin! <= ahora) };
+}
 export const enPuesto = (ps: Puesto[] | undefined, x: number, y: number) => (ps ?? []).some((p) => Math.hypot(p.x - x, p.y - y) <= RADIO_PUESTO);
 /** Por qué no se puede montar un puesto aquí (null = se puede). */
 export function motivoPuesto(ps: Puesto[] | undefined, x: number, y: number, tierra: boolean): string | null {
@@ -130,4 +140,22 @@ export function motivoPuesto(ps: Puesto[] | undefined, x: number, y: number, tie
   if ((ps ?? []).some((p) => Math.hypot(p.x - x, p.y - y) < RADIO_PUESTO * 3)) return 'Ya tienes un puesto muy cerca.';
   if ((ps ?? []).length >= MAX_PUESTOS) return `Como mucho ${MAX_PUESTOS} puestos avanzados (desmonta uno desde el panel ❄).`;
   return null;
+}
+
+// ---------------- v0.99.152: la trompapala (animal raro que se doma) ----------------
+export const CELDA_TP = 900;
+export const COSTE_DOMAR_TP = { comida: 600, oro: 300 } as const;
+export interface Trompapala { clave: string; x: number; y: number }
+/** Trompapalas salvajes (muy pocas: 1 de cada 8 celdas, en tundra o taiga del continente). */
+export function trompapalasEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number): Trompapala[] {
+  const out: Trompapala[] = [];
+  if (y0 > -BANQUISA) return out;
+  for (let j = Math.floor(y0 / CELDA_TP); j <= Math.floor(Math.min(-1, y1) / CELDA_TP); j++)
+    for (let i = Math.floor(Math.max(X_MIN, x0) / CELDA_TP); i <= Math.floor(Math.min(ANCHO - 1, x1) / CELDA_TP); i++) {
+      if (azar(i, j, 9871) >= 0.125) continue;
+      const x = Math.floor(i * CELDA_TP + 100 + azar(i, j, 9872) * (CELDA_TP - 200)) + 0.5, y = Math.floor(j * CELDA_TP + 100 + azar(i, j, 9873) * (CELDA_TP - 200)) + 0.5;
+      const t = tipoEn(Math.floor(x), Math.floor(y));
+      if (y < -BANQUISA - 300 && y > -NORTE + 200 && (t === T.TUNDRA || t === T.TAIGA) && x >= x0 && x <= x1 && y >= y0 && y <= y1) out.push({ clave: `tp:${i},${j}`, x, y });
+    }
+  return out;
 }

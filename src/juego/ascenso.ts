@@ -1,5 +1,5 @@
 // v0.99.150 — Z4 fase 2: VUELO POLAR y FORJA DEL ASCENSO (lógica pura).
-//  · Vuelo polar: lo da saquear las cuatro capitales del hielo. NO hace volar a nada solo: deja (1) acondicionar con
+//  · Vuelo polar: lo da que se rindan los cuatro reinos del hielo. NO hace volar a nada solo: deja (1) acondicionar con
 //    estabilizadores los voladores que ya tienes y (2) entrenar tropas polares, que nacen preparadas para las turbulencias.
 //  · Forja del Ascenso: un edificio que se descubre en la Z4 (unas ruinas en el continente helado). Reconvierte una tropa
 //    ya hecha en otra de tier más alto DE SU MISMA NATURALEZA: un humano sigue siendo humano, un jinete sigue siendo

@@ -47,7 +47,9 @@ export interface EstadoZ4 {
   forja?: boolean;
   /** v0.99.151: armadura de escarcha (la ventisca ya no frena) y puestos avanzados con hoguera en el norte */
   escarcha?: boolean;
-  puestos?: { x: number; y: number }[];
+  puestos?: { x: number; y: number; fin?: number }[];
+  /** v0.99.152: trompapalas ya domadas (sus claves: no vuelven a salir salvajes) */
+  domadas?: string[];
   /** ya se avisó de algo (para no repetir) */
   avisos?: string[];
 }
@@ -58,7 +60,7 @@ export function normalizarZ4(x?: Partial<EstadoZ4> | null): EstadoZ4 {
   const exc: Record<string, number> = {};
   for (const [k, v] of Object.entries(x.exc ?? {})) if (typeof v === 'number' && v >= 0) exc[k] = v;
   const frag = { rompehielos: Math.max(0, +(x.frag?.rompehielos ?? 0) || 0), climatizada: Math.max(0, +(x.frag?.climatizada ?? 0) || 0) };
-  return { exc, frag, hecho: { rompehielos: !!x.hecho?.rompehielos, climatizada: !!x.hecho?.climatizada }, vuelo: !!x.vuelo, forja: !!x.forja, escarcha: !!x.escarcha, puestos: Array.isArray(x.puestos) ? x.puestos.filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y) && p.y < 0).slice(0, 3).map((p) => ({ x: p.x, y: p.y })) : [], avisos: Array.isArray(x.avisos) ? x.avisos.filter((a) => typeof a === 'string') : [] };
+  return { exc, frag, hecho: { rompehielos: !!x.hecho?.rompehielos, climatizada: !!x.hecho?.climatizada }, vuelo: !!x.vuelo, forja: !!x.forja, escarcha: !!x.escarcha, puestos: Array.isArray(x.puestos) ? x.puestos.filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y) && p.y < 0).slice(0, 3).map((p) => ({ x: p.x, y: p.y, ...(Number.isFinite(p.fin) ? { fin: p.fin } : {}) })) : [], domadas: Array.isArray(x.domadas) ? x.domadas.filter((d) => typeof d === 'string') : [], avisos: Array.isArray(x.avisos) ? x.avisos.filter((a) => typeof a === 'string') : [] };
 }
 export const tienePlano = (z: EstadoZ4, s: Saber) => z.frag[s] >= FRAG_NEC;
 export const puedeRomperHielo = (z: EstadoZ4) => !!z.hecho.rompehielos;

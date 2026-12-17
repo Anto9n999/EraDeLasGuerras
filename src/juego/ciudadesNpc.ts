@@ -33,7 +33,7 @@ export const ESTILOS: Record<string, Estilo> = {
   'hielo:escarcha': { muro: '#d8e8f4', muroL: '#ffffff', techo: '#5a8ab0', techoL: '#9ad8ff', madera: '#3a4a5a', adorno: '#9ad8ff', tejado: 'cristal', firma: 'trono_hielo', nombreFirma: 'Trono de Hielo' },
   'hielo:mamut': { muro: '#6a4a2a', muroL: '#8a6a4a', techo: '#e8dcc0', techoL: '#ffffff', madera: '#4a3220', adorno: '#c8a878', tejado: 'tienda', firma: 'colmillos', nombreFirma: 'Arco de Colmillos', empalizada: true },
   'hielo:aurora': { muro: '#e8f0f0', muroL: '#ffffff', techo: '#2a6a5a', techoL: '#7affc8', madera: '#1a3a4a', adorno: '#7affc8', tejado: 'cupula', firma: 'circulo_aurora', nombreFirma: 'Círculo de la Aurora' },
-  'hielo:colmillo': { muro: '#5a626a', muroL: '#7a828a', techo: '#c8d0d8', techoL: '#ffffff', madera: '#3a3a3a', adorno: '#c8d0d8', tejado: 'espinas', firma: 'totem_lobo', nombreFirma: 'Tótem del Lobo', empalizada: true },
+  'hielo:colmillo': { muro: '#5a626a', muroL: '#7a828a', techo: '#c8d0d8', techoL: '#ffffff', madera: '#3a3a3a', adorno: '#c8d0d8', tejado: 'espinas', firma: 'totem_lobo', nombreFirma: 'Tótem del Lobo', empalizada: true }
 };
 export const estiloDe = (f: string): Estilo => ESTILOS[f] ?? ESTILOS.escudo;
 

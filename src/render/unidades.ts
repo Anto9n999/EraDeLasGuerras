@@ -759,6 +759,15 @@ export function crearUnidades() {
   spriteU.morsa = dosFotogramas({ f: 'cuad', w: 30, h: 16, c1: '#6a4a3a', c2: '#a87a5a', c3: '#f0e8d0', largo: 18, alto: 7, patas: 1, cab: 6, hocico: 2, cuello: 0, cola: 4, r: ['colmillos', 'barba', 'cola-corta'] });
   spriteU.mamut_ancestral = dosFotogramas({ f: 'cuad', w: 64, h: 48, c1: '#3a2a22', c2: '#6a5a4a', c3: '#bfe8ff', largo: 32, alto: 18, patas: 11, cab: 12, hocico: 3, cuello: 0, cola: 5, r: ['trompa', 'colmillos', 'lana', 'joroba', 'hielo', 'cola-corta'] });
   spriteU.sierpe_escarcha = dosFotogramas({ f: 'cuad', w: 60, h: 44, c1: '#3a6a90', c2: '#bfe8ff', c3: '#ffffff', largo: 26, alto: 10, patas: 7, cab: 9, hocico: 6, cuello: 6, cola: 22, cuerno: '#e8f4ff', r: ['alas-grandes', 'cuernos', 'hielo', 'cola-larga', 'dientes', 'cresta'] });
+  // v0.99.152: la trompapala (animal raro del norte): lanuda, con la trompa acabada en una pala ancha de hueso
+  spriteU.trompapala = dosFotogramas({ f: 'cuad', w: 40, h: 30, c1: '#7a6a8a', c2: '#a89ab8', c3: '#e8e0d0', largo: 19, alto: 10, patas: 6, cab: 8, hocico: 2, cuello: 0, cola: 3, r: ['trompa', 'lana', 'orejas', 'cola-corta'] }).map((cv) => {
+    const k = cv.getContext('2d')!, W = cv.width, H = cv.height;
+    // la pala: una placa ancha y curva al final de la trompa, a ras de suelo
+    R(k, '#2a2430', W - 6, 18, 4, H - 22); R(k, '#7a6a8a', W - 5, 18, 2, H - 22); R(k, '#a89ab8', W - 5, 19, 1, H - 24); // la trompa, de la cabeza al suelo
+    R(k, '#3a3440', W - 12, H - 6, 12, 4); R(k, '#e8e0d0', W - 11, H - 5, 10, 2); R(k, '#ffffff', W - 11, H - 5, 10, 1); R(k, '#c8bca8', W - 11, H - 3, 10, 1);
+    R(k, '#e8f4ff', W - 13, H - 3, 2, 2); R(k, '#e8f4ff', W - 2, H - 4, 2, 2); // nieve apartada
+    return cv;
+  });
   spriteU.salamandra_ceniza = dosFotogramas({ f: 'cuad', w: 26, h: 12, c1: '#3a2a26', c2: '#ff7a2a', c3: '#ffd04a', largo: 12, alto: 4, patas: 2, cab: 4, hocico: 3, cuello: 0, cola: 10, r: ['llamas', 'cola-larga', 'ojo-grande'] });
   // v0.99.41: dragón (tuyo, con silla de latón y engranajes) y wyvern de la horda, con el generador de criaturas
   const conSilla = (cv: HTMLCanvasElement) => {

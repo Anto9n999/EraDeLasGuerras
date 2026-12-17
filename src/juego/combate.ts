@@ -478,6 +478,8 @@ export interface Entorno {
   refugios?: { x: number; y: number }[];
   /** v0.60: ¿hay puente en esta casilla? (cruzar un río por puente o vado no frena) */
   puente?: (x: number, y: number) => boolean;
+  /** v0.99.152: freno de la nieve del norte para tus tropas (1 = nada) */
+  nieve?: (u: Unidad) => number;
   /** v0.99.109: los ríos están helados (se cruzan sin frenar) */
   hielo?: boolean;
   /** v0.49: evento global activo (eventosGlobales.ts). */
@@ -941,6 +943,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     // v0.99.12: los monstruos que temen la luz huyen en cuanto entran en ella (de noche)
     if (u.nocturno && env.noche && env.iluminado?.(u.x, u.y) && NC.TEMEN_LUZ.has(u.tipo)) { u.vida = 0; u.fuera = true; sucesos.push({ tipo: 'espantado', texto: '', desde: { x: u.x, y: u.y } }); continue; }
     if (escala && env.tipoEn?.(Math.floor(u.x), Math.floor(u.y)) === T.ACANTILADO) lento *= AS.VEL_ACANTILADO; // trepando por la roca
+    if (u.bando === 'rey' && env.nieve && u.y < 0) lento *= env.nieve(u); // v0.99.152
     if (u.bando === 'rey') lento *= (arsenalG?.vel ?? 1) * (AS2.enSuTerreno(u.tipo, env.tipoEn?.(Math.floor(u.x), Math.floor(u.y))) ? AS2.BONO_TERRENO.vel : 1); // v0.99.21
     const anda = vuelaLibre ? mover(u, tx, ty, d.vel * corriendo * lento, dt, vuelo) : moverConRuta(u, tx, ty, d.vel * corriendo * lento, dt, escala ? pisaEscala : enemigoAPie ? pisaEnemigo : transitable);
     if (anda) u.paso += dt * d.vel * lento;

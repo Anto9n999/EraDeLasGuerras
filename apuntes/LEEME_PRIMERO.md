@@ -40,7 +40,19 @@ Ascenso (ascenso.ts): se descubre en ruinas del norte y reconvierte tropas a un 
 Arreglado tipoEn con coordenadas negativas.
 v0.99.151: Z4 fase 3 (apuntes/Z4.md): fauna polar y 2 jefes legendarios (faunaPolar.ts), materiales marfil y cristal de
 escarcha, ventiscas con aviso (se evitan con la armadura de escarcha o en un puesto avanzado), puestos avanzados con
-hoguera (E en el norte). SIGUIENTE: Z4 fase 4 (hordas del hielo, historias de la Z4, equilibrio).
+hoguera (E en el norte).
+v0.99.152: Z4 fase 4a (apuntes/Z4.md, encargo largo del usuario). Puestos TEMPORALES (20 min). Los reinos del hielo
+(siguen siendo 4, regla del usuario) SE RINDEN al saquear su capital: dejan de atacar, conceden UNA colonia en su tierra
+(E; produce sus 5 materiales: 20 materiales del norte en total, con el petróleo de dinosaurio) y premio por ORDEN
+(RH.RECOMPENSAS: 1.º transportes de vapor para la nieve, 2.º tren polar, 3.º barcos de la Z4, 4.º dirigibles + vuelo
+polar). Nieve y hielo (nieve.ts): lo pesado de antes va lentísimo en la nieve y se hunde en el hielo de los fiordos;
+remedios: carreteras cerca del Rey, puentes sobre el hielo, tropas ligeras y la TROMPAPALA (se doma con E, abre sendas
+20 min). Arreglado: el miasma, las armadas y el daño del Confín ya no se cuelan en el norte. SIGUIENTE: v0.99.153 =
+premios 1.º (vapor nieve, usan petróleo) y 3.º (corbeta, destructor, crucero rápido, carguero rompehielos);
+v0.99.154 = tren polar con vagones (2.º) y dirigibles crucero + aeropuerto de pista larga, 4 vistas (4.º);
+v0.99.155 = panteones del norte (uno por reino, retrato de grupo, nombre genérico inventado); v0.99.156 = 4 princesas
+del norte para el harén (piden ≥1 princesa de historia en el linaje y ≥2 en el harén; encargos dificilísimos: flores
+rarísimas, cabeza de un monstruo, ropa con tejidos/joyas/zapatos de los extremos de cada zona).
 SIGUIENTE: seguir puliendo los modos historia antes de la Z4.
 - **Zonas del mundo (usuario, 15-12-2026):** Z1 = el continente donde se funda el castillo y la capital; Z2 = el Mar del Poniente (solo islas, oeste); Z3 = las Tierras Reinadas (zona final con ciudades enemigas, este). Barcos enemigos por zona en `src/juego/barcosEnemigos.ts`.
 - (15-12) Partida nueva+: QUITADA (v0.99.56). Más adelante se hará otro sistema; no rehacerla sin preguntar.
