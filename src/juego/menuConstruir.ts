@@ -43,7 +43,7 @@ export const APARTADOS: Apartado[] = [
     { id: 'investigacion', nombre: 'Investigación', desc: 'Observatorios, gabinetes y laboratorios.', eds: ['observatorio', 'gabinete', 'laboratorio'] },
   ] },
   { id: 'ejercito', nombre: 'Ejército', icono: '⚔', desc: 'Donde se entrenan y arman tus tropas.', subs: [
-    { id: 'cuarteles', nombre: 'Cuarteles', desc: 'Entrenan soldados.', eds: ['cuartel', 'academia', 'campo_tiro', 'hangar', 'astillero', 'forja_ascenso', 'aeropuerto', 'fabrica_automatas', 'taller_zepelines'] },
+    { id: 'cuarteles', nombre: 'Cuarteles', desc: 'Entrenan soldados.', eds: ['cuartel', 'academia', 'campo_tiro', 'hangar', 'astillero', 'escuela_naval', 'forja_ascenso', 'aeropuerto', 'fabrica_automatas', 'taller_zepelines'] },
     { id: 'armeria', nombre: 'Armería', desc: 'Guarda armas y trofeos.', eds: ['arsenal'] },
   ] },
   { id: 'defensa', nombre: 'Defensa', icono: '🧱', desc: 'Murallas, fosos y torres: sin ellas, las hordas entran sin freno.', subs: [

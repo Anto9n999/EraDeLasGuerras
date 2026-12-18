@@ -210,7 +210,7 @@ const DIBUJO: Record<TipoEd, (ctx: Ctx) => void> = {
     R(ctx, O, 24, 26, 7, 3); R(ctx, '#7fb0c8', 25, 27, 5, 1); R(ctx, '#c4c9d0', 29, 26, 2, 1); // pescado
   },
   cochera(ctx) { COCHERA_DIB[0](ctx); },
-  molino() {}, monumento() {}, bodega() {}, telar() {}, joyeria() {}, escuela() {}, posada() {}, lavadero() {}, oficina_colonial() {}, astillero() {}, ganaderia() {}, ...(Object.fromEntries(FE_IDS.map((id) => [id, () => {}])) as Record<IdFe, () => void>), hospicio() {}, vertedero() {}, dique() {}, cementerio() {}, hipodromo() {}, censo() {}, aduana() {}, refugio() {}, puerta_ciudad() {}, caldera() {}, tuberias() {}, // v0.99.55: se dibujan en fachadasServicios.ts
+  molino() {}, monumento() {}, bodega() {}, telar() {}, joyeria() {}, escuela() {}, posada() {}, lavadero() {}, oficina_colonial() {}, astillero() {}, ganaderia() {}, ...(Object.fromEntries(FE_IDS.map((id) => [id, () => {}])) as Record<IdFe, () => void>), hospicio() {}, vertedero() {}, dique() {}, cementerio() {}, hipodromo() {}, censo() {}, aduana() {}, refugio() {}, escuela_naval() {}, puerta_ciudad() {}, caldera() {}, tuberias() {}, // v0.99.55: se dibujan en fachadasServicios.ts
   farola(ctx) { FAROLA_DIB[0](ctx); },
   cuerpo_guardia(ctx) { DIBUJO.comisaria(ctx); },
   estatua(ctx) { ESTATUA_DIB[0](ctx); },

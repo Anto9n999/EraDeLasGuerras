@@ -10,7 +10,7 @@ export const HUELLA: Record<string, [number, number]> = {
   central_bomberos: [4, 3], jefatura: [4, 3], hospital_general: [4, 3], hospital: [3, 2], bomberos: [3, 2], comisaria: [3, 2], hospicio: [3, 2],
   // gobierno y ciudad
   trono: [4, 3], ayuntamiento: [3, 3], teatro: [3, 3], universidad: [3, 3], biblioteca: [3, 2], banco: [3, 2], mercado: [3, 2], almacen: [3, 2],
-  fabrica: [3, 3], hipodromo: [4, 3], embajada: [3, 2], gremio: [3, 2], aduana: [3, 2], puerta_ciudad: [3, 2], cementerio: [3, 3],
+  fabrica: [3, 3], hipodromo: [4, 3], embajada: [3, 2], gremio: [3, 2], aduana: [3, 2], escuela_naval: [3, 2], puerta_ciudad: [3, 2], cementerio: [3, 3],
   // industria
   fundicion: [3, 2], forja: [3, 2], aceria: [3, 2], herreria: [3, 2], aserradero: [3, 2], cantera: [3, 2], bodega: [3, 2], telar: [3, 2], joyeria: [3, 2],
   // fe

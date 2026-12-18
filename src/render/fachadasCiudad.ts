@@ -171,6 +171,31 @@ export const FACHADAS_CIUDAD = {
     return;
   },
   // refugio: cueva con puerta de tablas (1) → sótano de piedra (2) → búnker de hierro (3) → búnker de hormigón (4) → cúpula del éter (5)
+  // v0.99.252 escuela de capitanes de navío: nave larga de aulas + torre-faro con mástil de señales y aparejo.
+  // pilotos con mástil de troncos (1) → escuela de piedra con cúpula de vigía (2) → academia de vapor con chimenea (3) → academia de acero con reloj (4) → almirantazgo del éter
+  escuela_naval(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    R(ctx, O, 0, 34, 32, 3); R(ctx, '#2e5a8a', 1, 35, 30, 1); // muelle de prácticas con agua
+    pared(ctx, k, 2, 22, 19, 13); if (k.era > 1) zocalo(ctx, k, 2, 33, 19, 2);
+    tejado(ctx, k, 0, 17, 23, 6);
+    for (const x of [4, 9, 14]) ventana(ctx, k, x, 25, 3, 4);
+    puerta(ctx, k, 17, 27, 3, 7);
+    // torre de vigía redonda
+    R(ctx, O, 21, 9, 9, 26); R(ctx, k.era >= 4 ? k.metal[1] : k.era >= 2 ? '#b8b0a0' : k.madera[1], 22, 10, 7, 24);
+    for (let y = 14; y < 32; y += 5) R(ctx, O, 23, y, 2, 2);
+    if (k.era >= 2) { ctx.fillStyle = O; ctx.beginPath(); ctx.arc(25.5, 9, 5, Math.PI, 0); ctx.fill(); ctx.fillStyle = k.era >= 5 ? '#7fe0ff' : k.era >= 3 ? '#d8b040' : '#4a8a7a'; ctx.beginPath(); ctx.arc(25.5, 9, 4, Math.PI, 0); ctx.fill(); }
+    else { R(ctx, O, 20, 7, 11, 3); R(ctx, k.madera[2], 21, 8, 9, 1); }
+    // mástil de señales con banderas y aparejo hasta la nave
+    R(ctx, O, 25, 0, 1, 6); R(ctx, '#c8322e', 26, 1, 4, 2); R(ctx, '#f2c230', 26, 3, 3, 1);
+    ctx.strokeStyle = O; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(25, 1); ctx.lineTo(3, 18); ctx.moveTo(25, 2); ctx.lineTo(12, 17); ctx.stroke();
+    // maqueta de barco en el muelle
+    R(ctx, O, 4, 33, 9, 2); R(ctx, k.madera[1], 5, 33, 7, 1); R(ctx, O, 8, 28, 1, 5); R(ctx, '#e8e4d8', 9, 29, 3, 3);
+    if (k.era >= 3) chimenea(ctx, k, 4, 12, 6);
+    if (k.era === 4) { circ(ctx, O, 11, 20, 2); circ(ctx, '#f0ece0', 11, 20, 1); }
+    if (k.era === 5) { luzEter(ctx, 25, 6); luzEter(ctx, 8, 24); }
+    cartel(ctx, k, 7, k.era === 1 ? 19 : 18, 'ancla', k.era === 1);
+    return;
+  },
   refugio(ctx: Ctx, k: Mat) {
     suelo(ctx, 0, 37, 32);
     ctx.fillStyle = O; ctx.beginPath(); ctx.ellipse(16, 37, 15, 17, 0, Math.PI, 0); ctx.fill();
