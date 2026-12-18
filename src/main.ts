@@ -1814,8 +1814,21 @@ function actualizarHudRpg(dt: number) {
     h = document.createElement('div'); h.id = 'hud-rpg';
     h.innerHTML = '<div class="hr-retrato"><img alt=""></div><div class="hr-cuerpo"><div class="hr-nom"><b></b><small></small></div><div class="hr-vida"><i class="hr-eco"></i><i class="hr-ll"></i><span></span></div><div class="hr-xp"><i></i></div></div>';
     document.body.appendChild(h);
+    // v0.99.213: barra de acciones: cada una con su dibujo y su tecla
+    const acc = document.createElement('div'); acc.className = 'hr-acciones';
+    acc.innerHTML = ([['atacar', 'espadas', 'Espacio', 'Atacar con el arma (o clic)'], ['esquiva', 'esquiva', 'Mayús', 'Esquiva: toque corto de Mayús. Te lanzas hacia donde vas y nada te hiere durante el salto. Gasta resistencia'], ['guardia', 'escudo', 'Q', 'Guardia: mantén Q para parar los golpes de frente con el escudo (o el arma). Gasta resistencia; sin ella se rompe la guardia'], ['ordenes', 'bandera', 'T', 'Órdenes: mantén T, apunta a una orden y suelta'], ['equipo', 'mochila', 'Tab', 'Equipo del Rey: armas, escudo, armadura y amuleto']] as const)
+      .map(([id, ico, k, t]) => `<button class="hr-acc" data-acc-rpg="${id}" title="${t}"><img src="${iconoUI(ico)}" alt=""><i></i><kbd>${k}</kbd></button>`).join('');
+    acc.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-acc-rpg]'); if (!b) return; const id = b.dataset.accRpg; if (id === 'atacar') atacarRey(); else if (id === 'esquiva') dashRey(); else if (id === 'ordenes') abrirRueda(); else if (id === 'equipo') abrirEquipoRey(); else avisar('Mantén Q para ponerte en guardia.', ''); });
+    h.appendChild(acc);
     h.querySelector('.hr-retrato')!.addEventListener('click', abrirEquipoRey); (h.querySelector('.hr-retrato') as HTMLElement).title = 'Equipo del Rey (Tab)';
     h.querySelector('.hr-nom')!.appendChild($('rpg-efectos')); h.appendChild($('rpg-rapido')); // efectos y cinturón de objetos rápidos (1-9)
+  }
+  { // estado de las acciones (recarga, sin resistencia, guardia puesta o rota)
+    const q = (id: string) => h!.querySelector<HTMLElement>(`[data-acc-rpg="${id}"]`)!;
+    const pon = (id: string, carga: number, on: boolean, mal: boolean) => { const b = q(id); (b.firstElementChild!.nextElementSibling as HTMLElement).style.height = `${Math.round(Math.max(0, Math.min(1, carga)) * 100)}%`; b.classList.toggle('on', on); b.classList.toggle('mal', mal); };
+    pon('atacar', estado.mil.rey.cd / C.ESPADA.cd, false, estado.mil.rey.muerto > 0);
+    pon('esquiva', dashCd / RPG.DASH.cd, dashT > 0, resRey.v < RPG.RES.dash);
+    pon('guardia', guardiaRotaT / 1.2, bloqueando(), guardiaRotaT > 0 || resRey.v < 1);
   }
   const sk = skinRey();
   if (sk !== hudRpgSk) { hudRpgSk = sk; (h.querySelector('.hr-retrato img') as HTMLImageElement).src = reyPiel[sk][0][0].toDataURL(); }
@@ -1884,7 +1897,7 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyY') abrirRey();
   if (e.code === 'KeyI') abrirImperios();
   if (e.code === 'KeyU') abrirMochila();
-  if (e.code === 'KeyT') gritoDeGuerra();
+  if (e.code === 'KeyT' && !e.repeat) { if (estado.modo === 'rey' && estado.ciudad) abrirRueda(); else gritoDeGuerra(); } // v0.99.213: en la vista RPG, rueda de órdenes
   if (e.code === 'KeyK') alternarCaminos();
   if (e.code === 'F9') { e.preventDefault(); abrirTrucos(); }
   teclas.add(e.code);
@@ -1918,6 +1931,7 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => {
   teclas.delete(e.code);
   if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && performance.now() - shiftT < 220) dashRey(); // toque corto de Mayús = esquiva
+  if (e.code === 'KeyT') cerrarRueda(true);
 });
 addEventListener('blur', () => teclas.clear());
 
@@ -7900,6 +7914,63 @@ function dibujarGuardia(x: number, y: number, k: number, dir: number) {
   ctx.fillStyle = col.D; ctx.fillRect(ex + 2 * k, ey + 2 * k, 2 * k, 2 * k);
 }
 const escudoVisto = (): { M: string; L: string; D: string } => { const e = estado.reino.equipo.escudo ? EQ.ESCUDO[estado.reino.equipo.escudo] : null, m = e ? EQ.MATS_ESCUDO[e.material] : null; return m ? { M: m.color, L: m.luz, D: estado.reino.aspecto.estandarte } : { M: '#8a5a2a', L: '#b8804a', D: '#c8c8d0' }; };
+// ---------------- v0.99.213: RUEDA DE ÓRDENES (mantener T, como en ARK): se suelta T sobre la orden ----------------
+const ORDENES_RUEDA: { id: string; ico: string; nombre: string; desc: string }[] = [
+  { id: 'seguir', ico: 'bandera', nombre: 'Seguidme', desc: 'Todo el ejército sigue al Rey.' },
+  { id: 'carga', ico: 'espadas', nombre: '¡A la carga!', desc: 'Atacan al enemigo más cercano al cursor.' },
+  { id: 'ir', ico: 'flecha', nombre: 'Id allí', desc: 'Marchan al punto del cursor.' },
+  { id: 'quietos', ico: 'escudo', nombre: 'Mantened la posición', desc: 'Se quedan donde están.' },
+  { id: 'ami', ico: 'trono', nombre: '¡A mí!', desc: 'Se reagrupan junto al Rey.' },
+  { id: 'defender', ico: 'aldea', nombre: 'Defended la ciudad', desc: 'Vuelven a proteger la ciudad.' },
+  { id: 'grito', ico: 'cuerno', nombre: 'Grito de guerra', desc: '+30 % de ataque durante 12 s.' },
+  { id: 'mando', ico: 'lista', nombre: 'Formaciones', desc: 'Abre la cadena de mando y las formaciones.' },
+];
+let ruedaSel = -1, ruedaPunto: { x: number; y: number } | null = null, ruedaCx = 0, ruedaCy = 0;
+function abrirRueda() {
+  let w = document.getElementById('rueda');
+  if (!w) {
+    w = document.createElement('div'); w.id = 'rueda';
+    const R = 118;
+    w.innerHTML = `<div class="rd-disco">${ORDENES_RUEDA.map((o, i) => { const a = (i / ORDENES_RUEDA.length) * Math.PI * 2 - Math.PI / 2; return `<button class="rd-op" data-rd="${i}" style="left:${Math.round(Math.cos(a) * R)}px;top:${Math.round(Math.sin(a) * R)}px"><img src="${iconoUI(o.ico)}" alt=""><b>${o.nombre}</b></button>`; }).join('')}<div class="rd-centro"><b>Órdenes</b><small>Suelta T sobre una</small></div></div>`;
+    w.addEventListener('pointermove', (e) => marcarRueda(e.clientX, e.clientY));
+    w.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-rd]'); if (b) { ruedaSel = +b.dataset.rd!; cerrarRueda(true); } else cerrarRueda(false); });
+    document.body.append(w);
+  }
+  ruedaPunto = raton ? { ...raton } : null; ruedaSel = -1; ruedaCx = innerWidth / 2; ruedaCy = innerHeight / 2;
+  w.hidden = false; botonRey = -1; marcarRueda(-1, -1); A.sonar('menu-abrir', 0.6);
+}
+function marcarRueda(x: number, y: number) {
+  const w = document.getElementById('rueda'); if (!w) return;
+  const dx = x - ruedaCx, dy = y - ruedaCy;
+  if (x >= 0 && Math.hypot(dx, dy) > 40) { const n = ORDENES_RUEDA.length; ruedaSel = Math.round(((Math.atan2(dy, dx) + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2 / n)) % n; }
+  w.querySelectorAll<HTMLElement>('.rd-op').forEach((b, i) => b.classList.toggle('sel', i === ruedaSel));
+  const o = ORDENES_RUEDA[ruedaSel], c = w.querySelector('.rd-centro')!;
+  c.innerHTML = o ? `<b>${o.nombre}</b><small>${o.desc}</small>` : '<b>Órdenes</b><small>Suelta T sobre una</small>';
+}
+function cerrarRueda(ejecutar: boolean) {
+  const w = document.getElementById('rueda'); if (!w || w.hidden) return;
+  w.hidden = true;
+  if (ejecutar && ruedaSel >= 0) ordenRueda(ORDENES_RUEDA[ruedaSel].id);
+}
+function ordenRueda(id: string) {
+  const m = estado.mil, mias = m.unidades.filter((u) => u.bando === 'rey' && u.vida > 0), ids = mias.map((u) => u.id), r = estado.rey;
+  if (id === 'grito') return gritoDeGuerra();
+  if (id === 'mando') return abrirMando();
+  if (!mias.length) return avisar('No tienes tropas a las que dar órdenes.', '');
+  const p = ruedaPunto ?? { x: r.x, y: r.y };
+  A.sonar('horda', 0.35);
+  if (id === 'seguir' || id === 'defender') { C.quitarOrdenes(m); m.orden = id; avisar(id === 'seguir' ? '«¡Seguidme!»: el ejército va con el Rey.' : '«¡Defended la ciudad!»', 'bien'); }
+  else if (id === 'ir') { C.ordenarMover(m, ids, p.x, p.y); JG.flotar(p.x, p.y - 1, '¡Aquí!', '#fff3c4'); }
+  else if (id === 'ami') C.ordenarMover(m, ids, r.x, r.y + 1.5);
+  else if (id === 'quietos') for (const u of mias) C.ordenarMover(m, [u.id], u.x, u.y);
+  else if (id === 'carga') {
+    const e = m.unidades.filter((u) => u.bando !== 'rey' && u.vida > 0 && Math.hypot(u.x - p.x, u.y - p.y) < 30).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+    if (!e) return avisar('No hay enemigos cerca del cursor.', '');
+    C.ordenarAtacar(m, ids, e.id); JG.flotar(e.x, e.y - 1.5, '¡A por él!', '#ff8a70');
+  }
+  pintarEjercito(true);
+}
+
 // ---------------- v0.99.212: EQUIPO DEL REY ESTILO SOULS (Tab o clic en el retrato) ----------------
 let eqHueco: EQ.HuecoRey = 'larga', eqVer: string | null = null;
 const huecoDe = (h: EQ.HuecoRey): string | null | undefined => { const e = estado.reino.equipo; return h === 'larga' ? e.arma : h === 'armadura' ? e.armadura : h === 'amuleto' ? e.amuleto : e[h]; };

@@ -29,6 +29,14 @@ export const MAPAS: Record<string, string[]> = {
   frasco: ['......oooo......', '......onno......', '......oooo......', '.......oWo......', '.......oWo......', '......oWWWo.....', '.....oWWWWWo....', '....oWWWWWWWo...', '...oWRRRRRRRWo..', '...oRrRRRRRRRo..', '...oRRRRRrRRRo..', '...oRRRRRRRRRo..', '...oRRRrRRRRRo..', '....oRRRRRRRo...', '.....ooooooo....', '................'],
   plato: ['................', '................', '.....oooooo.....', '....oMMMMmMo....', '...oMMmMMMMMo...', '...oMMMMMMMDo...', '....oDDDDDDo....', '.oooooooooooooo.', 'oWWWWWWWWWWWWWWo', 'oSWWWWWWWWWWWWSo', '.oSSWWWWWWWWSSo.', '..ooSSSSSSSSoo..', '....oooooooo....', '................', '................', '................'],
   pergamino: ['................', '.oooooooooooo...', 'oNWWWWWWWWWWNo..', 'oNoWWWWWWWWWNo..', '.oWWkkkkkkWWo...', '.oWWWWWWWWWWo...', '.oWWkkkkkWWWo...', '.oWWWWWWWWWWo...', '.oWWkkkkkkkWo...', '.oWWWWWWWWWWo...', '.oWWkkkWWWWWo...', '.oWWWWWWWWWWo...', 'oNWWWWWWWWWWNo..', 'oNoooooooooNo...', '.oooooooooooo...', '................'],
+  // v0.99.213: barra de acciones del Rey
+  esquiva: ['............', '......kk....', '.....kYYk...', '.....kkkk...', 'k...kRRk....', '.k.kRRRRk...', 'kk..kRRkRk..', '...kRRk.k...', '..kNk.kNk...', '.kNk...kNk..', 'kk.......kk.', '............'],
+  mochila: ['....kkkk....', '...kN..Nk...', '..kkkkkkkk..', '.kNNNNNNNNk.', '.kNMMMMMMNk.', '.kNMkyykMNk.', '.kNMMMMMMNk.', '.kNNNNNNNNk.', '.kNMMMMMMNk.', '.kNNNNNNNNk.', '..kkkkkkkk..', '............'],
+  // v0.99.213: rueda de órdenes
+  bandera: ['..k.........', '..kkkkkkk...', '..kRRRRRRk..', '..kRrrrrRRk.', '..kRRRRRRk..', '..kkkkkkk...', '..k.........', '..k.........', '..k.........', '..k.........', '.kkk........', 'kkkkk.......'],
+  cuerno: ['............', '..........kk', '........kkYk', '......kkYYYk', '....kkYYYYk.', '..kkYYYYYk..', '.kYYYYyYk...', 'kYYyyyYk....', 'kYYyyYk.....', '.kkYYk......', '...kk.......', '............'],
+  flecha: ['.....kk.....', '....kGGk....', '...kGGGGk...', '..kGGGGGGk..', '.kkkkGGkkkk.', '....kGGk....', '....kGGk....', '....kGGk....', '....kkkk....', '...k....k...', '..k..kk..k..', '...kkkkkk...'],
+  escudo: ['.kkkkkkkkkk.', '.kSSSSSSSSk.', '.kSWWWWWWSk.', '.kSWRRRRWSk.', '.kSWRRRRWSk.', '.kSWWRRWWSk.', '.kSSWRRWSSk.', '..kSSWWSSk..', '..kkSSSSkk..', '...kkSSkk...', '....kkkk....', '............'],
   aldea: ['............', '...kk...kk..', '..krrk.krrk.', '.krrrrkrrrrk', 'kkkkkkkkkkkk', '.kwwk..kwwk.', '.kwnk..knwk.', '.kwnkkkknwk.', '.kkkkkkkkkk.', '............', '............', '............'],
 };
 const cache = new Map<string, string>();
