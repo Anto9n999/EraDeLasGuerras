@@ -30,3 +30,14 @@ describe('árbol genealógico gráfico (v0.99.233)', () => {
     expect(r.find((x) => x.familia === 'Pino')!.n).toBe(1);
   });
 });
+
+describe('el Rey del jugador en el árbol (v0.99.239)', () => {
+  it('sale con su Reina y, al morir, su hijo es el nuevo Rey', () => {
+    const f = F.nuevasFamilias();
+    const rey = F.sincronizarRey(f, { nombre: 'Aldric I', dinastia: 'Escama', esposa: { nombre: 'Lía', titulo: 'del Pueblo' } }, () => 0.5);
+    expect(rey.esRey).toBe(true); expect(F.porId(f, rey.pareja)!.nombre).toBe('Lía');
+    const hijo = F.reyMuere(f, 'Aldric II', () => 0.5)!;
+    expect(rey.vivo).toBe(false); expect(hijo.esRey).toBe(true); const lia = f.gente.find((p) => p.nombre === 'Lía')!; expect(hijo.padres).toEqual([rey.id, lia.id]); expect(lia.vivo).toBe(true);
+    const ramas = F.arbolesPorFamilia(f); expect(ramas[0].familia).toBe('Escama'); expect(ramas[0].gen).toBe(2);
+  });
+});

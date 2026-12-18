@@ -5619,13 +5619,19 @@ function avatarGen(p: FAM.Persona): string {
 }
 function tarjetaGen(p: FAM.Persona): string {
   const tr = p.trato ? ` · ${p.trato}` : '';
-  return `<div class="gen-p ${p.sexo}${p.vivo ? '' : ' muerto'}${p.realeza ? ' real' : ''}${p.fama >= 25 ? ' famoso' : ''}" title="${esc(p.nombre)} ${esc(p.familia)} · ${p.edad} años · ${esc(p.oficio)}${p.vivo ? '' : ' (fallecido)'}${p.fama >= 25 ? ` · fama ${Math.round(p.fama)}` : ''}${tr}">
+  return `<div class="gen-p ${p.sexo}${p.vivo ? '' : ' muerto'}${p.realeza ? ' real' : ''}${p.esRey ? ' esrey' : ''}${p.fueRey ? ' fuerey' : ''}${p.fama >= 25 ? ' famoso' : ''}" title="${esc(p.nombre)} ${esc(p.familia)} · ${p.edad} años · ${esc(p.oficio)}${p.vivo ? '' : ' (fallecido)'}${p.fama >= 25 ? ` · fama ${Math.round(p.fama)}` : ''}${tr}">
     <span class="gen-marco"><img src="${avatarGen(p)}" alt="">${p.fama >= 25 ? '<i class="gen-estrella"></i>' : ''}</span><span class="gen-cinta"><b>${p.vivo ? '' : '† '}${esc(p.nombre)}</b><small>${p.edad} años · ${esc(p.oficio)}</small></span></div>`;
 }
 function nodoGen(n: FAM.NodoArbol): string {
   return `<li><div class="gen-par">${tarjetaGen(n.p)}${n.pa ? `<span class="gen-anillo"><img src="${iconoUI('anillo')}" alt="casados"></span>${tarjetaGen(n.pa)}` : ''}</div>${n.hijos.length ? `<ul>${n.hijos.map(nodoGen).join('')}</ul>` : ''}</li>`;
 }
+/** v0.99.239: el Rey actual y su Reina, para el árbol genealógico */
+function datosReal(): FAM.DatosReal {
+  const lj = estado.reino.linaje, ahora = Date.now() / 1000, es = HR.reina(estado.emerg.his, estado.emerg.cor, ahora) ?? HR.consortes(estado.emerg.his, estado.emerg.cor, ahora)[0];
+  return { nombre: H.nombreRey(lj).replace(` de ${lj.dinastia}`, ''), dinastia: lj.dinastia, esposa: es ? { nombre: es.nombre, titulo: es.titulo } : null };
+}
 function abrirGenealogia() {
+  if (estado.ciudad && estado.eco.poblacion >= 8) FAM.sincronizarRey(estado.emerg.fam, datosReal());
   let d = document.getElementById('dlg-genealogia');
   if (!d) {
     d = document.createElement('div'); d.id = 'dlg-genealogia'; d.className = 'dlg';
@@ -9835,6 +9841,7 @@ function actualizarCombate(dt: number) {
       if (c) { estado.rey.x = c.x; estado.rey.y = c.y + 2.6; }
       { const madre = HR.reina(estado.emerg.his, estado.emerg.cor, Date.now() / 1000) ?? HR.consortes(estado.emerg.his, estado.emerg.cor, Date.now() / 1000)[0];
         const nuevo = H.heredar(estado.reino);
+        FAM.reyMuere(estado.emerg.fam, datosReal().nombre); // v0.99.239: el difunto y su hijo, en el árbol
         avisar(`👑 El Rey ha caído en combate. Su hijo, ${nuevo}${madre ? `, hijo de ${madre.nombre}` : ''}, toma la corona.`, 'mal'); // v0.99.238: renaces como tu hijo
         JG.flotar(estado.rey.x, estado.rey.y - 2.4, `¡Larga vida a ${nuevo}!`, '#ffe070', true); }
       aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'El Rey ha caído', ctxHistoria())); // v0.99.117
@@ -14659,6 +14666,7 @@ function vidaSocial(dt: number) {
     { // v0.99.88: familias y dinastía
       if (estado.ciudad && !enInicio) {
         const rf = FAM.tick(estado.emerg.fam, paso, eco.poblacion, E.felicidad(eco), !!estado.ciudad);
+        if (eco.poblacion >= 8 && estado.ciudad) FAM.sincronizarRey(estado.emerg.fam, datosReal()); // v0.99.239: el Rey en el árbol
         
         for (const m of rf.avisos) avisar(m, /muere|luto/.test(m) ? 'mal' : 'bien');
         if (rf.avisos.length) { firmaCiu = ''; guardar(); }

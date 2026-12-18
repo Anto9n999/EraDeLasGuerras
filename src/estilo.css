@@ -2115,3 +2115,8 @@ body.m-rey #b-accion, body.m-rey #b-grito { bottom: 170px !important; }
 .caja label.cp-libre { display: inline-flex !important; gap: 4px; font-size: 11px; color: #4a3420; }
 /* v0.99.238: aviso de que el Rey no tiene heredero */
 #hud-rpg.dia .hr-nom small.soltero { color: #ff9a80 !important; animation: agBajo 1.2s steps(2) infinite; cursor: help; }
+/* v0.99.239: el Rey del jugador (y los que reinaron) en el árbol */
+.gen-p.esrey .gen-marco { width: 64px; height: 64px; box-shadow: 0 0 0 2px #4a3010, 0 0 14px #ffd84a, 0 3px 5px #0004; }
+.gen-p.esrey .gen-marco img { width: 56px !important; height: 56px !important; }
+.gen-p.esrey .gen-cinta::before { content: 'REY'; display: block; font: 800 8px system-ui, sans-serif; letter-spacing: 2px; color: #ffe070; }
+.gen-p.fuerey .gen-cinta::before { content: 'REINÓ'; display: block; font: 800 8px system-ui, sans-serif; letter-spacing: 2px; color: #e8e0d0; }
