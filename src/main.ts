@@ -2055,7 +2055,7 @@ function actualizarHudRpg(dt: number) {
   const firma = `${Math.round(v)}|${Math.round(vmax)}|${nv}|${estado.reino.linaje.nombre}|${Math.round(f * 300)}|${Math.round(ecoVida * 300)}|${Math.round(fx * 100)}`;
   if (firma === hudRpgFirma) return; hudRpgFirma = firma;
   h.querySelector('.hr-nom b')!.textContent = estado.reino.linaje.nombre;
-  h.querySelector('.hr-nom small')!.textContent = H.tituloDe(nv); h.querySelector('.hr-nv')!.textContent = String(nv); // v0.99.232: el nivel, en su insignia
+  { const soltero = !HR.consortes(estado.emerg.his, estado.emerg.cor, Date.now() / 1000).length; const sm = h.querySelector<HTMLElement>('.hr-nom small')!; sm.textContent = H.tituloDe(nv) + (soltero ? ' · sin heredero' : ''); sm.classList.toggle('soltero', soltero); sm.title = soltero ? 'Sin esposa no hay heredero: si el Rey muere, se acaba la partida. Cásate en el Palacio.' : ''; } h.querySelector('.hr-nv')!.textContent = String(nv); // v0.99.232: el nivel, en su insignia
   (h.querySelector('.hr-ll') as HTMLElement).style.height = `${f * 100}%`;
   (h.querySelector('.hr-eco') as HTMLElement).style.height = `${ecoVida * 100}%`;
   h.querySelector('.hr-vida span')!.textContent = `${Math.ceil(v)}`;
@@ -9826,8 +9826,17 @@ function actualizarCombate(dt: number) {
       }
     } else if (s.tipo === 'rey-muere') {
       avisar(s.texto);
+      // v0.99.238: SIN ESPOSA NO HAY HEREDERO: si el Rey muere soltero, se acaba la dinastía (fin de la partida)
+      if (!HR.consortes(estado.emerg.his, estado.emerg.cor, Date.now() / 1000).length && (TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado)) {
+        const lj = estado.reino.linaje;
+        gameOver(`${H.nombreRey(lj)} ha muerto sin esposa y sin hijos. La Dinastía ${lj.dinastia} se extingue tras ${lj.generacion} generación${lj.generacion > 1 ? 'es' : ''}.`, 'dinastia');
+        return;
+      }
       if (c) { estado.rey.x = c.x; estado.rey.y = c.y + 2.6; }
-      avisar(`👑 El Rey ha caído en combate. Reina su heredero: ${H.heredar(estado.reino)}.`, 'mal');
+      { const madre = HR.reina(estado.emerg.his, estado.emerg.cor, Date.now() / 1000) ?? HR.consortes(estado.emerg.his, estado.emerg.cor, Date.now() / 1000)[0];
+        const nuevo = H.heredar(estado.reino);
+        avisar(`👑 El Rey ha caído en combate. Su hijo, ${nuevo}${madre ? `, hijo de ${madre.nombre}` : ''}, toma la corona.`, 'mal'); // v0.99.238: renaces como tu hijo
+        JG.flotar(estado.rey.x, estado.rey.y - 2.4, `¡Larga vida a ${nuevo}!`, '#ffe070', true); }
       aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'El Rey ha caído', ctxHistoria())); // v0.99.117
       { // v0.99.136: la Reina guarda luto; el heredero reina con la siguiente esposa
         const hr = HR.alMorirRey(estado.emerg.his, estado.emerg.cor, Date.now() / 1000);
@@ -13447,15 +13456,16 @@ function tickPueblo(dt: number) {
   }
 }
 let finPartida = false;
-function gameOver(motivo: string) {
+function gameOver(motivo: string, tipo: 'trono' | 'dinastia' = 'trono') {
   if (finPartida) return;
   finPartida = true;
   A.sonar('derrota'); A.musicaBatalla(false);
   const c = estado.ciudad, pb = estado.pueblo, min = Math.round(pb.reloj / 60);
+  $('dlg-fin').querySelector('h2')!.textContent = tipo === 'dinastia' ? 'Fin de la dinastía' : 'Has perdido el trono'; // v0.99.238
   $('fin-cuerpo').innerHTML = `<p class="fin-motivo">${motivo}</p>
-    <p>El pueblo de <b>${c?.nombre ?? 'tu ciudad'}</b> se ha levantado y ha destronado a su Rey.</p>
+    <p>${tipo === 'dinastia' ? `Sin nadie que herede la corona, <b>${esc(estado.reino.linaje.imperio ?? c?.nombre ?? 'tu reino')}</b> se deshace en luchas por el trono.` : `El pueblo de <b>${c?.nombre ?? 'tu ciudad'}</b> se ha levantado y ha destronado a su Rey.`}</p>
     <p class="dato">👥 Récord de vecinos: <b>${pb.popMax}</b> · 🏰 Castillo nivel <b>${c?.nivel ?? 1}</b> · ⏳ Reinado: <b>${min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`}</b></p>
-    <p class="nota">Para que no vuelva a pasar: da casa a todos, que no pasen hambre, que estén contentos y no dejes que el Rey muera una y otra vez.</p>`;
+    <p class="nota">${tipo === 'dinastia' ? 'Para que no vuelva a pasar: cásate pronto (Palacio → Harén / corte, o en las historias de los reinos). Con esposa, si el Rey muere, su hijo toma la corona.' : 'Para que no vuelva a pasar: da casa a todos, que no pasen hambre, que estén contentos y no dejes que el Rey muera una y otra vez.'}</p>`;
   $('dlg-fin').hidden = false;
 }
 async function empezarDeCero() {
@@ -13979,6 +13989,7 @@ function jugar() {
   if (!estado.ciudad && !estado.reino.linaje.bautizado && !pruebas.has('sinbautizo')) { bautizarImperio(); return; } // v0.99.234
   enInicio = false;
   document.body.classList.remove("en-inicio");
+  setTimeout(() => { if (!enInicio && !finPartida && !HR.consortes(estado.emerg.his, estado.emerg.cor, Date.now() / 1000).length) avisar('👑 Tu Rey no tiene esposa: si muere, no habrá heredero y se acabará la partida. Cásate en el Palacio (corte o historias de los reinos).', 'mal'); }, 25000); // v0.99.238
   cam.x = camGuardada.x; cam.y = camGuardada.y; cam.s = zoomObjetivo = camGuardada.s;
   if (estado.modo === 'rey') { cam.x = estado.rey.x; cam.y = estado.rey.y; }
   $('inicio').classList.add('fuera');
