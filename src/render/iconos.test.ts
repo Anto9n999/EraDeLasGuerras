@@ -21,3 +21,12 @@ describe('v0.99.6 iconos propios en pixel art', () => {
     expect(IC.tieneEmoji('sin nada')).toBe(false);
   });
 });
+describe('v0.99.264: sin emoticonos', () => {
+  it('quita los emojis sin icono propio y deja los símbolos normales', async () => {
+    const IC = await import('./iconos');
+    expect(IC.quitarEmojis('🐉 Gran Caldera 😡')).toBe('Gran Caldera ');
+    expect(IC.quitarEmojis('★★☆ · 50 % © ok')).toBe('★★☆ · 50 % © ok');
+    const con = IC.EMOJIS[0];
+    expect(IC.quitarSueltos(`${con} sí 🫠 no`)).toBe(`${con} sí no`);
+  });
+});

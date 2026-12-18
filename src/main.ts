@@ -8955,6 +8955,7 @@ function pintarDetalleEq() {
   el.innerHTML = `<div class="eqr-det-cab">${iconoEquipo(id, eqHueco, 48)}<div><b>${esc(x.nombre)}</b><small style="color:${col}">${AR2.RAREZAS_ARS[x.rareza] ?? ''}</small></div></div><p>${esc(x.desc)}</p>${extra}`;
 }
 function rotulo(t: string, x: number, y: number, tam: number, color: string, cursiva = false) {
+  t = IC.quitarEmojis(t); // v0.99.264: sin emoticonos
   ctx.font = `${cursiva ? 'italic ' : ''}700 ${Math.round((tam + 1) * dpr)}px 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -15020,7 +15021,7 @@ async function iniciar() {
   crearFauna();
   crearFlora();
   iconosAcciones(); montarDock();
-  IC.vigilar(); // v0.99.6: los emojis de la interfaz se cambian por iconos pixel art propios
+  IC.vigilar(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticonos · v0.99.6: los emojis de la interfaz se cambian por iconos pixel art propios
   // la cuenta y la partida de la nube se piden mientras se dibuja el mundo
   const partida = elegirPartida().catch(() => leerLocal(CLAVE));
   await generarVista((f) => { $('carga-barra').style.width = `${Math.round(f * 100)}%`; });

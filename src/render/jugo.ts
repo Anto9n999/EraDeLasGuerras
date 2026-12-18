@@ -70,6 +70,7 @@ export function estallido(x: number, y: number, n: number, colores: string[], fu
 /** Texto que sube y se desvanece («+5 🪵», «-12», «¡NIVEL 4!»). */
 export function flotar(x: number, y: number, texto: string, color = '#fff3c4', grande = false) {
   if (!ajustes.textos) return;
+  texto = IC.quitarSueltos(texto); // v0.99.264: sin emoticonos
   if (estado.textos.length >= MAX_T) estado.textos.shift();
   // si hay otro texto justo ahí, se apila encima para que no se tapen
   let yy = y;

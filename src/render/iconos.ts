@@ -138,6 +138,13 @@ export const NOMBRES = Object.keys(ARTE);
 export const _ARTE = ARTE, _PAL = PAL, _DE_EMOJI = DE_EMOJI;
 export const EMOJIS = Object.keys(DE_EMOJI);
 const RE = new RegExp(`(${EMOJIS.map((e) => e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\uFE0F?`, 'gu');
+/** v0.99.264 (regla del usuario: PROHIBIDOS los emoticonos): todo emoji que no tenga icono pixel art propio se borra. */
+const PICTO = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*\s?/gu;
+const quitable = (m: string) => m.codePointAt(0)! > 0x2100;
+/** Quita TODOS los emojis (para textos que se escriben en el canvas, donde no se pueden poner iconos). */
+export const quitarEmojis = (t: string) => t.replace(PICTO, (m) => (quitable(m) ? '' : m));
+/** Quita los emojis que no tienen icono pixel art (los que sí lo tienen se cambian por su icono). */
+export const quitarSueltos = (t: string) => t.replace(PICTO, (m) => (!quitable(m) || DE_EMOJI[m.replace(/\uFE0F|\s/g, '')] ? m : ''));
 /** ¿Tiene algún emoji con icono? */
 export const tieneEmoji = (t: string) => { RE.lastIndex = 0; return RE.test(t); };
 /** Cambia en un HTML los emojis conocidos por su icono. */
@@ -146,10 +153,12 @@ export function iconizar(html: string): string {
 }
 /** Cambia los emojis de un nodo de texto por iconos (sin tocar el resto). */
 function iconizarTexto(n: Text) {
+  const pa = n.parentElement;
+  if (!pa || pa.closest('script,style,textarea,input,[data-sin-iconos]')) return;
+  const limpio = quitarSueltos(n.data); if (limpio !== n.data) n.data = limpio;
   const t = n.data;
   if (!tieneEmoji(t)) return;
-  const pa = n.parentElement;
-  if (!pa || pa.closest('script,style,textarea,input,option,title,[data-sin-iconos]')) return;
+  if (pa.closest('option,title')) { n.data = quitarEmojis(t); return; }
   const f = document.createDocumentFragment();
   let i = 0;
   RE.lastIndex = 0;
@@ -185,7 +194,7 @@ export function vigilar(raiz: HTMLElement = document.body) {
 /** Dibuja en el canvas el icono de un emoji, centrado en (x, y) y de `tam` píxeles; si no tiene icono, escribe el emoji. */
 export function pintarEmoji(ctx: CanvasRenderingContext2D, e: string, x: number, y: number, tam: number) {
   const c = iconoDeEmoji(e);
-  if (!c) { ctx.font = `${Math.round(tam)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e, x, y); return; }
+  if (!c) return; // v0.99.264: sin icono propio no se pinta nada (nada de emoticonos)
   const t = Math.max(12, Math.round(tam / 12) * 12), suave = ctx.imageSmoothingEnabled;
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(c, Math.round(x - t / 2), Math.round(y - t / 2), t, t);
@@ -197,4 +206,12 @@ export function emojiInicial(t: string): [string, string] | null {
   const m = RE.exec(t);
   if (!m || m.index !== 0) return null;
   return [m[1], t.slice(m[0].length).trimStart()];
+}
+/** v0.99.264: todo texto escrito en un canvas pasa sin emoticonos (regla del usuario). Se llama una vez al arrancar. */
+export function sinEmojisEnCanvas() {
+  const P = CanvasRenderingContext2D.prototype as unknown as Record<string, (t: string, ...r: number[]) => unknown>;
+  for (const k of ['fillText', 'strokeText', 'measureText']) {
+    const orig = P[k];
+    P[k] = function (this: CanvasRenderingContext2D, t: string, ...r: number[]) { return orig.call(this, typeof t === 'string' && t.length && /[^\x00-\u2100]/.test(t) ? quitarEmojis(t) : t, ...r); };
+  }
 }
