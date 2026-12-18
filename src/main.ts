@@ -241,6 +241,7 @@ import * as FED from './juego/fichaEdificio'; // v0.99.195
 import * as EG from './juego/eventosGlobales';
 import { crearCastillos, spriteCastillo, castilloDe } from './render/castillos';
 import { spriteMineral, imgMineral } from './render/minerales';
+import { imgItem } from './render/itemsPixel';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
@@ -6545,7 +6546,7 @@ function pintarInventarioRec(todo = false) {
   }).join('');
   else html = items(invPest === 'ingredientes' ? ['ingrediente'] : ['comida', 'pocion', 'mejora']).map((id) => {
     const it = FL.ITEMS[id], n = FL.cuantos(estado.mochila, id);
-    return fila(`<img src="${iconoUI(ICO_TIPO_ITEM[it.tipo])}" alt="">`, it.nombre, it.desc, `<b>${n}</b>`, 'i:' + id, true);
+    return fila(imgItem(id, `<img src="${iconoUI(ICO_TIPO_ITEM[it.tipo])}" alt="">`), it.nombre, it.desc, `<b>${n}</b>`, 'i:' + id, true);
   }).join('');
   el.innerHTML = html;
 }
@@ -6561,7 +6562,7 @@ function pintarFijados() {
       const [tp, id] = k.split(':');
       if (tp === 'm') { const m = MI.MINERALES[id]; if (!m) return ''; return `<div class="rec" title="${m.nombre}: mineral de nivel ${m.tier} (${MI.NOMBRE_TIER[m.tier]}). Lo que llevas."><span class="rec-img">${imgMineral(id, 32)}</span><b data-fij="${k}">0</b><small>${MI.NOMBRE_TIER[m.tier].toLowerCase()}</small></div>`; }
       const it = FL.ITEMS[id as FL.IdItem]; if (!it) return '';
-      return `<div class="rec" title="${it.nombre}: ${it.desc}"><img src="${iconoUI(ICO_TIPO_ITEM[it.tipo])}" alt=""><b data-fij="${k}">0</b><small>${it.nombre.toLowerCase()}</small></div>`;
+      return `<div class="rec" title="${it.nombre}: ${it.desc}">${imgItem(id, `<img src="${iconoUI(ICO_TIPO_ITEM[it.tipo])}" alt="">`, 24)}<b data-fij="${k}">0</b><small>${it.nombre.toLowerCase()}</small></div>`;
     }).join('');
   }
   if (performance.now() - fijadosT < 400) return; fijadosT = performance.now();
