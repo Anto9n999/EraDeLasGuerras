@@ -12,13 +12,14 @@ import * as PRN from './juego/princesasNorte';
 import * as DC from './juego/dragonCaldera';
 import * as TN from './juego/turnos';
 import * as VN from './juego/vidaNorte';
+import * as VV from './juego/viveresNorte';
 import * as LYN from './juego/leyesNorte';
 /** v0.99.176: turnos de las colonias del norte (las mineras lo guardan en su Colonia) y colonias rebeldes. */
-interface TurnosCol { hielo: Partial<Record<string, TN.EstadoTurno & { enf?: number } & VN.ColNorte>>; rebeldes: TN.Rebelde[]; sig: number; /** v0.99.179: facciones, petición y Gran Ventisca */ norte: VN.EstadoNorte }
+interface TurnosCol { hielo: Partial<Record<string, TN.EstadoTurno & { enf?: number; /** v0.99.251: víveres, caza, ganado, agua y medicinales */ viv?: VV.Viveres } & VN.ColNorte>>; rebeldes: TN.Rebelde[]; sig: number; /** v0.99.179: facciones, petición y Gran Ventisca */ norte: VN.EstadoNorte }
 const nuevoTurnosCol = (): TurnosCol => ({ hielo: {}, rebeldes: [], sig: 1, norte: VN.nuevoNorte() });
 function normalizarTurnosCol(x?: Partial<TurnosCol> | null): TurnosCol {
   const t = nuevoTurnosCol(); if (!x) return t;
-  for (const [k, v] of Object.entries(x.hielo ?? {})) t.hielo[k] = { ...VN.normalizarCol(v), ...TN.normalizarTurno(v), enf: typeof v?.enf === 'number' ? v.enf : 0 };
+  for (const [k, v] of Object.entries(x.hielo ?? {})) t.hielo[k] = { ...VN.normalizarCol(v), ...TN.normalizarTurno(v), enf: typeof v?.enf === 'number' ? v.enf : 0, viv: VV.normalizar(v?.viv) };
   t.norte = VN.normalizarNorte(x.norte);
   t.rebeldes = (x.rebeldes ?? []).filter((r) => r && typeof r.x === 'number').map((r) => ({ id: r.id, nombre: String(r.nombre ?? 'Colonia libre'), x: r.x, y: r.y, tropas: Array.isArray(r.tropas) ? r.tropas.map(String) : [], desde: r.desde ?? 0, hielo: !!r.hielo }));
   t.sig = Math.max(x.sig ?? 1, ...t.rebeldes.map((r) => r.id + 1));
@@ -5797,6 +5798,7 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ign
   const c = estado.ciudad;
   if (!c) return 'Primero funda tu ciudad.';
   { const pr = SO.prohibido(estado.sociedad, tipo); if (pr) return pr; }
+  if (tipo === 'granja' && y < -M.BANQUISA) return 'En el continente helado no se puede cultivar nada: la comida llega de tus otras tierras, de la caza o del ganado (Concejo de la colonia).'; // v0.99.251
   if (tipo === 'colonia' || tipo === 'puesto') { const n = ciudadNpcEn(x + fw / 2, y + fh / 2, tipo === 'colonia' ? 14 : 4); if (n) return `Estas tierras son de ${n.nombre}: no puedes fundar ${tipo === 'colonia' ? 'una colonia' : 'un puesto'} en su ciudad ni en sus campos.`; } // v0.99.131 (lo ya construido en tu territorio no se toca)
   const r = rectEd({ tipo, x, y, rot });
   for (let j = 0; j < fh; j++)
@@ -9098,6 +9100,20 @@ function dibujarColoniaHielo(col: RH.ColoniaHielo) {
     colmillo: () => { px(30, -22, 2, 16, '#3a2a1a'); px(26, -24, 10, 6, '#d8dce0'); },
   };
   icon[col.reino]();
+  { // v0.99.251: lo que el jugador ha levantado para comer: casa de caza, corral polar, pozo e invernadero medicinal
+    const v = viveresDe(col.reino);
+    if (v.caza) { // casa de caza: cabaña baja de troncos con cornamenta en la puerta y pieles tendidas
+      px(-62, -14, 18, 10, '#5a3e22'); for (let i = 0; i < 4; i++) px(-63 + i, -15 - i, 20 - i * 2, 1, i < 2 ? '#e8f4ff' : '#7a4a2a');
+      px(-55, -10, 4, 6, '#2a1a10'); px(-57, -18, 1, 3, '#e8e0c8'); px(-50, -18, 1, 3, '#e8e0c8'); px(-56, -16, 6, 1, '#e8e0c8');
+      px(-70, -16, 1, 12, '#3a2a1a'); px(-66, -16, 1, 12, '#3a2a1a'); px(-70, -16, 5, 1, '#3a2a1a'); px(-69, -15, 3, 6, '#c8b08a');
+    }
+    if (v.corral) { // corral: valla y bueyes almizcleros peludos
+      for (let i = -22; i <= 22; i += 5) px(i, 10, 1, 5, '#5a3e26'); px(-22, 11, 45, 1, '#5a3e26');
+      for (let b = 0; b < Math.min(4, v.bueyes ?? 0); b++) { const bx = -18 + b * 10; px(bx, 13, 7, 4, '#4a3424'); px(bx + 6, 12, 3, 3, '#3a2818'); px(bx + 1, 17, 1, 2, '#2a1a10'); px(bx + 5, 17, 1, 2, '#2a1a10'); px(bx + 7, 11, 2, 1, '#e8e0c8'); }
+    }
+    if (v.pozo) { px(48, -10, 8, 6, '#7a7a82'); px(48, -16, 1, 6, '#3a2a1a'); px(55, -16, 1, 6, '#3a2a1a'); px(47, -17, 10, 2, '#e8f4ff'); }
+    if (v.invernadero) { ctx.fillStyle = 'rgba(170,230,255,0.55)'; ctx.beginPath(); ctx.arc(x + 62 * k, y - 4 * k, 8 * k, Math.PI, 0); ctx.fill(); px(56, -6, 12, 2, '#4a8a4a'); px(59, -8, 2, 2, '#6ac86a'); px(64, -9, 2, 3, '#6ac86a'); }
+  }
   // estandarte tuyo y el del reino que te la concedió
   px(-40, -30, 1, 26, '#3a2a1a'); px(-39, -30, 8, 5, '#b8322e'); px(-39, -26, 8, 1, '#f2c230');
   px(40, -30, 1, 26, '#3a2a1a'); px(41, -30, 8, 5, d.color);
@@ -10284,9 +10300,64 @@ function tickCaldera(dt: number) {
   const antes = new Map(estado.hielo.colonias.map((c) => [c.reino, DC.pobDe(estado.caldera, c.reino).n]));
   const avisos = [...DC.tickFrio(estado.caldera, estado.hielo.colonias.map((c) => c.reino), paso, Date.now(), () => (enVentisca() ? VN.CALOR_VENTISCA : 0), (r) => DC.POB_MAX - (turnoHielo(r).mancos ?? 0)), ...DC.tick(estado.caldera, paso, Date.now(), (n) => { if ((estado.eco.rec.comida ?? 0) < n) return false; estado.eco.rec.comida -= n; return true; }, Math.random)];
   for (const a of avisos) { avisar(a, 'mal'); A.sonar('horda', 0.4); }
+  tickViveres(paso);
   for (const c of estado.hielo.colonias) { const m = (antes.get(c.reino) ?? 0) - DC.pobDe(estado.caldera, c.reino).n; if (m > 0) TN.registrarMuertes(turnoHielo(c.reino), m, leyesN()); } // v0.99.176: los muertos de frío también enfadan
   if (avisos.length) { firmaPanel = ''; if (!$('dlg-caldera').hidden) pintarCaldera(); }
   tickTurnos(paso);
+}
+// ---- v0.99.251: la comida en el norte: no se cultiva; se manda desde tus tierras, se caza o se cría ganado ----
+const viveresDe = (reino: string) => (turnoHielo(reino).viv ??= VV.nuevos());
+const medicinalCol = (c: RH.ColoniaHielo) => VV.zonaMedicinal(RH.tierHielo(c.y));
+function tickViveres(dt: number) {
+  for (const c of estado.hielo.colonias) {
+    const v = viveresDe(c.reino), p = DC.pobDe(estado.caldera, c.reino), nom = `la colonia del ${RH.DEF_HIELO[c.reino].nombre}`, antesViv = v.viv;
+    const r = VV.paso(v, p.n, DC.calorCaldera(estado.caldera, c.reino, Date.now()), dt, medicinalCol(c));
+    const muertos = Math.min(p.n, r.muertosHambre + r.muertosCaza);
+    if (muertos) { p.n -= muertos; TN.registrarMuertes(turnoHielo(c.reino), muertos, leyesN()); firmaPanel = ''; }
+    if (r.muertosHambre) avisar(`✝ Un colono de ${nom} ha muerto de ${r.sinAgua ? 'sed: haz un pozo o enciende la caldera para derretir nieve' : 'hambre: manda víveres, caza o cría ganado'}.`, 'mal');
+    if (r.muertosCaza) { avisar(`✝ ${r.muertosCaza === 1 ? 'Un cazador' : `${r.muertosCaza} cazadores`} de ${nom} no ${r.muertosCaza === 1 ? 'ha' : 'han'} vuelto: las bestias del hielo ${r.muertosCaza === 1 ? 'lo' : 'los'} han matado. Dales mejores armas en la Casa de caza.`, 'mal'); A.sonar('horda', 0.3); }
+    if (r.salvados) avisar(`🌿 Las plantas medicinales han salvado a ${r.salvados === 1 ? 'un cazador herido' : `${r.salvados} cazadores heridos`} de ${nom}.`, 'bien');
+    if (antesViv > 0 && v.viv <= 0) { avisar(`🍖 ¡${nom[0].toUpperCase() + nom.slice(1)} se ha quedado sin víveres! En la nieve no crece nada: manda comida desde tus tierras, caza o cría ganado.`, 'mal'); firmaPanel = ''; }
+    if (r.carne || r.medicina) firmaPanel = '';
+  }
+}
+function htmlViveres(c: RH.ColoniaHielo) {
+  const v = viveresDe(c.reino), p = DC.pobDe(estado.caldera, c.reino), cal = DC.calorCaldera(estado.caldera, c.reino, Date.now()), eco = estado.eco;
+  const tren = !!estado.z4.trenPolar?.loco, envio = VV.costeEnvio(tren), min = VV.minutosQueDuran(v, p.n), med = medicinalCol(c);
+  const btn = (acc: string, txt: string, coste?: Record<string, number> | null, extra = '') => `<button class="mini${coste ? '' : ' primario'}" data-cal="${acc}" ${extra} ${coste && !E.puedePagar(eco, coste as never) ? 'disabled' : ''}>${txt}${coste ? ` (${textoCoste(coste as never)})` : ''}</button>`;
+  let h = `<h4>🍖 Víveres y agua</h4><div class="dato">En la nieve <b>no se puede cultivar nada</b>: la comida llega de tus otras tierras, de la caza o del ganado.</div>`;
+  h += `<div class="dato">Víveres: <b>${Math.floor(v.viv)}</b>/${VV.TOPE_VIV} · ${p.n} colonos comen ${(p.n * VV.COME * 60).toFixed(0)}/min · ${min === Infinity ? '<b style="color:#9fdc7a">el ganado da para todos</b>' : `duran <b>${Math.floor(min)} min</b>`}${v.viv <= 0 ? ' · <b style="color:#ff8070">¡HAMBRE!</b>' : ''}</div>`;
+  h += `<div class="dato">${btn('viv-enviar', `📦 Mandar ${VV.ENVIO} víveres desde tus tierras`, envio)}${tren ? ' · llegan en el tren polar sin flete' : ' · sin tren polar se paga flete'}</div>`;
+  h += `<div class="dato">💧 Agua: ${VV.tieneAgua(v, cal) ? `<b style="color:#9fdc7a">sí</b> (${v.pozo ? 'pozo' : 'nieve derretida con la caldera'})` : '<b style="color:#ff8070">¡NO! Enciende la caldera o haz un pozo</b>'} ${v.pozo ? '' : btn('viv-pozo', '⛏ Pozo', VV.COSTE_POZO)}</div>`;
+  h += `<h4>🏹 Casa de caza</h4>`;
+  if (!v.caza) h += `<div class="dato">Los colonos salen a cazar las bestias del hielo para comer. ¡Sin buenas armas muchos no vuelven! ${btn('viv-caza', 'Levantar la Casa de caza', VV.COSTE_CAZA)}</div>`;
+  else {
+    const a = VV.ARMAS_CAZA[v.arma ?? 0], sig = VV.ARMAS_CAZA[(v.arma ?? 0) + 1];
+    h += `<div class="dato">Cazadores: <b>${v.cazadores ?? 0}</b>/${VV.MAX_CAZADORES} ${btn('viv-caz', '−', null, 'data-n="-1"')} ${btn('viv-caz', '+', null, 'data-n="1"')} · cada salida (${VV.CICLO_CAZA / 60 | 0} min y medio) traen ${Math.round(VV.CARNE * a.carne)} víveres cada uno</div>`;
+    h += `<div class="dato">Armas: <b>${a.nombre}</b> · mueren en cada salida <b style="color:${a.muere > 0.1 ? '#ff8070' : '#9fdc7a'}">${Math.round(a.muere * 100)} %</b>${sig ? ` ${btn('viv-arma', `Mejorar a ${sig.nombre}`, sig.coste as never)}` : ' · las mejores'}</div>`;
+  }
+  h += `<h4>🐂 Corral polar</h4>`;
+  h += !v.corral ? `<div class="dato">Bueyes almizcleros del propio norte: dan leche y carne sin parar. ${btn('viv-corral', 'Levantar el corral', VV.COSTE_CORRAL)}</div>`
+    : `<div class="dato">Bueyes: <b>${v.bueyes ?? 0}</b>/${VV.MAX_BUEYES} · dan ${((v.bueyes ?? 0) * VV.LECHE * 60).toFixed(0)} víveres/min ${(v.bueyes ?? 0) < VV.MAX_BUEYES ? btn('viv-buey', 'Comprar un buey', VV.COSTE_BUEY) : ''}</div>`;
+  h += `<h4>🌿 Invernadero medicinal</h4>`;
+  h += !med ? `<div class="dato">Aquí no crece nada. Las plantas medicinales solo se dan en lo más al norte del continente helado.</div>`
+    : !v.invernadero ? `<div class="dato">Lo único que crece en el hielo: plantas medicinales que salvan a los cazadores heridos. ${btn('viv-inv', 'Levantar el invernadero', VV.COSTE_INVERNADERO)}</div>`
+    : `<div class="dato">Medicinas: <b>${v.medicinas ?? 0}</b>/${VV.TOPE_MEDICINA} (una cada ${VV.CICLO_MEDICINA / 60} min y medio). Cada una salva a un cazador que iba a morir.</div>`;
+  return h;
+}
+function accViveres(col: RH.ColoniaHielo, acc: string, el: HTMLElement): boolean {
+  const v = viveresDe(col.reino), eco = estado.eco, paga = (c: Record<string, number> | null | undefined) => { if (!c) return true; if (!E.puedePagar(eco, c as never)) { avisar('Te faltan recursos.', 'mal'); return false; } E.pagar(eco, c as never); return true; };
+  switch (acc) {
+    case 'viv-enviar': if (v.viv >= VV.TOPE_VIV) { avisar('El almacén de víveres está lleno.', ''); return true; } if (paga(VV.costeEnvio(!!estado.z4.trenPolar?.loco))) { v.viv = Math.min(VV.TOPE_VIV, v.viv + VV.ENVIO); avisar(`📦 Llegan ${VV.ENVIO} víveres de tus tierras a la colonia.`, 'bien'); } return true;
+    case 'viv-pozo': if (!v.pozo && paga(VV.COSTE_POZO)) { v.pozo = true; avisar('⛏ Pozo excavado: la colonia tiene agua aunque se apague la caldera.', 'bien'); A.sonar('construir'); } return true;
+    case 'viv-caza': if (!v.caza && paga(VV.COSTE_CAZA)) { v.caza = true; v.cazadores = 2; avisar('🏹 Casa de caza levantada: salen 2 cazadores con lanzas de hueso. ¡Mejora sus armas o morirán a menudo!', 'bien'); A.sonar('construir'); } return true;
+    case 'viv-caz': { const n = (v.cazadores ?? 0) + (+el.dataset.n! || 0); v.cazadores = Math.max(0, Math.min(VV.MAX_CAZADORES, n, DC.pobDe(estado.caldera, col.reino).n)); return true; }
+    case 'viv-arma': { const sig = VV.ARMAS_CAZA[(v.arma ?? 0) + 1]; if (sig && paga(sig.coste as never)) { v.arma = (v.arma ?? 0) + 1; avisar(`🏹 Los cazadores ya llevan ${sig.nombre.toLowerCase()}: mueren mucho menos y traen más carne.`, 'bien'); } return true; }
+    case 'viv-corral': if (!v.corral && paga(VV.COSTE_CORRAL)) { v.corral = true; v.bueyes = 2; avisar('🐂 Corral polar levantado con 2 bueyes almizcleros.', 'bien'); A.sonar('construir'); } return true;
+    case 'viv-buey': if ((v.bueyes ?? 0) < VV.MAX_BUEYES && paga(VV.COSTE_BUEY)) { v.bueyes = (v.bueyes ?? 0) + 1; avisar('🐂 Un buey almizclero más en el corral.', 'bien'); } return true;
+    case 'viv-inv': if (!v.invernadero && medicinalCol(col) && paga(VV.COSTE_INVERNADERO)) { v.invernadero = true; avisar('🌿 Invernadero medicinal levantado: lo único que crece en el hielo.', 'bien'); A.sonar('construir'); } return true;
+  }
+  return false;
 }
 // ---- v0.99.176: turnos de trabajo, accidentes, hospital y revueltas en TODAS las colonias ----
 const turnoHielo = (reino: string) => (estado.turnos.hielo[reino] ??= { ...TN.nuevoTurno(), enf: 0 });
@@ -10561,6 +10632,7 @@ function pintarConcejo() {
   { const st = turnoHielo(reino), enf = st.enf ?? 0, no = enf >= MAX_ENF ? 'nivel máximo' : E.puedePagar(estado.eco, COSTE_ENF(enf + 1)) ? '' : 'te falta material';
     h += htmlTurno(st, camasHielo(reino), 'data-cal', 'levanta una enfermería')
       + `<div class="dato">⛑ Enfermería polar: <b>${enf ? `nivel ${enf} (${camasHielo(reino)} camas)` : 'sin construir'}</b> · ${enf < MAX_ENF ? `${enf ? 'mejorar' : 'levantar'}: ${textoCoste(COSTE_ENF(enf + 1))} <button class="mini" data-cal="enf" ${no ? 'disabled' : ''}>${enf ? '⬆ Mejorar' : '🏗 Levantar'}</button>${no ? ` <small>${no}</small>` : ''}` : 'al máximo'}</div>`; }
+  h += htmlViveres(col); // v0.99.251
   h += htmlVidaNorte(col); // v0.99.179
   $('caldera-cuerpo').innerHTML = h;
 }
@@ -10620,6 +10692,7 @@ $('dlg-caldera').addEventListener('click', (ev) => {
     case 'turno': case 'hora': case 'pincel': { if (!col) return; accHorario(turnoHielo(col.reino), acc!, el); break; } // v0.99.177
     case 'recoger': { if (!col) return; recogerColoniaHielo(col); break; } // v0.99.178
     case 'dilema': case 'pet': case 'taller': case 'protesis': case 'explorar': case 'refug-si': case 'refug-no': { if (!col) return; accVidaNorte(col, acc!, el); break; } // v0.99.179
+    case 'viv-enviar': case 'viv-pozo': case 'viv-caza': case 'viv-caz': case 'viv-arma': case 'viv-corral': case 'viv-buey': case 'viv-inv': { if (!col) return; accViveres(col, acc!, el); guardar(); break; } // v0.99.251
     case 'estacion': { if (!col) return; cerrarCaldera(); abrirEstacionPolar(col); return; }
     case 'enf': { if (!col) return; const st = turnoHielo(col.reino), n = (st.enf ?? 0) + 1; if (n > MAX_ENF || !E.puedePagar(estado.eco, COSTE_ENF(n))) { avisar('Te falta material para la enfermería.', 'mal'); break; } E.pagar(estado.eco, COSTE_ENF(n)); st.enf = n; no(null, `⛑ Enfermería polar ${n > 1 ? `mejorada a nivel ${n}` : 'levantada'}: ${camasHielo(col.reino)} camas para los heridos.`); break; }
     case 'coger': { const d = DC.dragonDe(e, id); no(DC.coger(e, id), `🐉 Te cargas a ${d?.nombre} a cuestas. Llévalo hasta una colonia del norte y mételo en su Gran Caldera.`); break; }
