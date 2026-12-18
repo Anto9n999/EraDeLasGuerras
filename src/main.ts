@@ -188,6 +188,7 @@ import * as Z4 from './juego/z4';
 import * as PAS from './juego/pistasAtasco';
 import * as HR from './juego/harem';
 import * as DCO from './juego/decoracion'; // v0.99.180
+import * as BQ from './juego/bosques'; // v0.99.181
 import * as RHR from './render/harem';
 import * as DIO from './juego/dioses';
 import * as RDI from './render/dioses';
@@ -4311,6 +4312,24 @@ function sumarMadera(v: number) {
   const cap = estado.ciudad ? E.capacidad(estado.eco, estado.ciudad) : 500;
   estado.eco.rec.madera = Math.min(Math.max(cap, estado.eco.rec.madera), estado.eco.rec.madera + v);
 }
+/** v0.99.181: ¿hay un aserradero con vivero del guardabosques cerca? */
+const viveroCerca = (x: number, y: number) => estado.eco.edificios.some((b) => b.tipo === 'aserradero' && b.vivero && b.obra <= 0 && Math.hypot(b.x - x, b.y - y) <= BQ.RADIO_VIVERO);
+function densidadTala(x: number, y: number) { const a = M.talaAlrededor(x, y, BQ.RADIO_TALA); return BQ.densidad(a.tocones, a.vivos); }
+const tiempoRebrote = (x: number, y: number, perdido: boolean) => { const v = viveroCerca(x, y); return perdido && !v ? Infinity : BQ.tiempoRebrote(densidadTala(x, y), v); };
+/** Panel del aserradero: cómo está su bosque y el vivero. */
+function panelBosque(b: E.Edificio) {
+  const [w, h] = HU.tam(b), d = densidadTala(b.x + w / 2, b.y + h / 2), est = BQ.estadoBosque(d, viveroCerca(b.x + w / 2, b.y + h / 2));
+  let s = `<div class="seccion"><b>🌲 Bosque de alrededor</b><div>${BQ.TEXTO_BOSQUE[est]}</div><div class="pista">Talado: ${Math.round(d * 100)} % · por encima del ${Math.round(BQ.SUFRE * 100)} % rebrota despacio y del ${Math.round(BQ.PIERDE * 100)} % se pierde.</div>`;
+  if (!b.vivero) s += `<button data-acc="vivero" ${E.puedePagar(estado.eco, BQ.COSTE_VIVERO) ? '' : 'disabled'}>🌱 Plantar vivero del guardabosques (${textoCoste(BQ.COSTE_VIVERO)})</button><div class="pista">Replanta lo talado a ${BQ.RADIO_VIVERO} casillas: el bosque nunca se pierde y rebrota antes.</div>`;
+  return s + '</div>';
+}
+/** Arriates de plantones junto al aserradero con vivero. */
+function dibujarVivero(b: E.Edificio) {
+  const [, h] = HU.tam(b), [x, y] = aPantalla(cam, b.x - 0.2, b.y + h - 0.1), k = Math.max(1, cam.s / 8);
+  const px = (ax: number, ay: number, w: number, hh: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(hh * k)); };
+  px(-2, -3, 14, 5, '#5a3a22'); px(-1, -2, 12, 3, '#3a2a18');
+  for (let i = 0; i < 3; i++) { px(i * 4, -8, 1, 6, '#6a4a2a'); px(i * 4 - 1, -10, 3, 3, '#3f8a3a'); px(i * 4, -11, 1, 1, '#6ac25a'); }
+}
 /** Los aserraderos talan los árboles de alrededor (sus leñadores) y su rendimiento sigue al bosque que queda. */
 let talaT = 0;
 function talarAserraderos(dt: number) {
@@ -4318,7 +4337,7 @@ function talarAserraderos(dt: number) {
   talaT += dt;
   if (talaT < 5) return;
   talaT = 0;
-  for (const [x, y] of M.rebrotar()) invalidar(x, y);
+  for (const [x, y] of M.rebrotar(Date.now(), tiempoRebrote)) invalidar(x, y); // v0.99.181: el bosque se recupera o se pierde
   for (const b of estado.eco.edificios) {
     if (b.tipo !== 'aserradero' || !E.activo(b)) continue;
     // un árbol cada ~25 s por nivel (5 s × probabilidad)
@@ -5736,7 +5755,7 @@ function pintarPanel() {
     const d = E.DEF[b.tipo];
     const prod = E.produccionEd(b, E.eraDe(eco)) * ef;
     const sigCoste = b.nivel < E.nivelMax(b.tipo, E.eraDe(eco)) ? E.costeMejora(b.tipo, b.nivel) : null;
-    firma = `${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'forja_ascenso' ? firmaForja() : ''}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' || b.tipo === 'astillero' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length + (b.tipo === 'astillero' ? `|${estado.mil.flota?.length}|${eco.muelles?.length}` : '') : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}-${b.tipo === 'casa' ? CF.categoria(b) + ':' + CF.objetivo(eco, b) : ''}-${b.tipo === 'colonia' ? firmaColonia(b.id) : ''}-${b.tipo === 'cuartel' ? firmaExp() : ''}-${JSON.stringify(eco.modelos ?? {})}`;
+    firma = `${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'forja_ascenso' ? firmaForja() : ''}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' || b.tipo === 'astillero' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length + (b.tipo === 'astillero' ? `|${estado.mil.flota?.length}|${eco.muelles?.length}` : '') : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}-${b.tipo === 'casa' ? CF.categoria(b) + ':' + CF.objetivo(eco, b) : ''}-${b.tipo === 'colonia' ? firmaColonia(b.id) : ''}-${b.tipo === 'aserradero' ? Math.round(densidadTala(b.x, b.y) * 20) + ':' + +E.puedePagar(eco, BQ.COSTE_VIVERO) + ':' + !!b.vivero : ''}-${b.tipo === 'cuartel' ? firmaExp() : ''}-${JSON.stringify(eco.modelos ?? {})}`;
     let cuerpo = '';
     if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado">${textoObra(b.id, b.falta)}</div>${botonesPrioridad(b.prioridad)}`;
     else {
@@ -5777,6 +5796,7 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'taller') cuerpo += panelCuartel('taller');
     if (b.obra <= 0 && b.tipo === 'garaje') cuerpo += panelCuartel('garaje');
     if (b.obra <= 0 && b.tipo === 'ganaderia') cuerpo += panelGanaderia(b); // v0.99.64
+    if (b.obra <= 0 && b.tipo === 'aserradero') cuerpo += panelBosque(b); // v0.99.181
     if (b.obra <= 0 && b.tipo === 'astillero') cuerpo += panelAstillero() + panelCuartel('astillero'); // v0.99.60
     if (b.obra <= 0 && b.tipo === 'puerto' && E.eraDe(estado.eco) >= 2) cuerpo += panelCuartel('puerto'); // v0.99.21: tropas de mar desde la era 2
     if (b.obra <= 0 && b.tipo === 'puerto') { const m = MO.elegido('barco', E.eraDe(eco), eco.modelos), oro = Math.round(MC.oroLlegada('barco', b.nivel) * ME.valorEra(b.tipo, E.eraDe(eco)) * m.carga); cuerpo += `<p class="sub">⛵ Barco mercante: <b>${m.nombre}</b> — ${m.desc} Trae ${oro} oro cada ${m.cada} s.</p><div class="dato">${botonesModelo('barco')}</div>`; } // v0.99.54: modelos
@@ -5935,6 +5955,7 @@ $('panel-ed').addEventListener('click', (e) => {
       A.sonar('victoria', 1); JG.confeti(estado.rey.x, estado.rey.y - 2, 160); JG.flotar(estado.rey.x, estado.rey.y - 3, '¡BODA EN EL NORTE!', '#bfe8ff', true);
       avisar(`💍 El Rey se casa con ${esp.nombre}, ${d.titulo}. Su reino celebra la unión con una dote de ${d.dote} oro. ${co.reina === esp.origen ? 'Es tu Reina.' : 'Hazla Reina en el harén para tener su bono entero.'}`, 'bien');
       firmaImperios = ''; firmaHarem = ''; firmaPanel = ''; guardar(); break; }
+    case 'vivero': if (b && b.tipo === 'aserradero' && !b.vivero && E.puedePagar(estado.eco, BQ.COSTE_VIVERO)) { E.pagar(estado.eco, BQ.COSTE_VIVERO); b.vivero = true; A.sonar('terminado', 0.5, 200); avisar('🌱 Vivero plantado: el guardabosques replantará el bosque de alrededor.', 'bien'); firmaPanel = ''; guardar(); } break; // v0.99.181
     case 'panteon': if (b && b.tipo === 'santuario_norte') { const id = el.dataset.p as RH.IdHielo; if (estado.hielo.capitales.includes(id)) { b.sant = { panteon: id }; A.sonar('terminado', 0.5, 200); avisar(`✶ El santuario honra ahora a ${PN.PANTEONES[id].nombre}.`, 'bien'); firmaPanel = ''; guardar(); } } break; // v0.99.166
     case 'modulo': if (b && MOD.esModular(b.tipo) && b.obra <= 0) anadirModulo(b, el.dataset.m as MOD.IdModulo); break; // v0.99.164
     case 'rotar':
@@ -6625,7 +6646,7 @@ function dibujar() {
   objs.push({ y: 1e9, f: dibujarEventosMapa });
   for (const q of estado.emerg.esc) objs.push({ y: q.y + q.h, f: () => dibujarEscombro(q) });
   { const eraM = E.eraDe(estado.eco); for (const b of estado.eco.edificios) if (b.modulos?.length && !(b.obra > 0 && b.nivel === 1)) { const [w, h] = HU.tam(b); for (const m of b.modulos) { if (m.slot < 0) continue; const r = MOD.slotRect(b, w, h, m.slot); if (r) objs.push({ y: r.y + 2, f: () => dibujarModulo(b, m, r, eraM) }); } } } // v0.99.164
-  for (const b of estado.eco.edificios) objs.push({ y: b.y + HU.tam(b)[1], f: () => { dibujarEdificio(b); if (b.patio) dibujarPatio(b); if (b.anexo) dibujarAnexo(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
+  for (const b of estado.eco.edificios) objs.push({ y: b.y + HU.tam(b)[1], f: () => { dibujarEdificio(b); if (b.patio) dibujarPatio(b); if (b.vivero) dibujarVivero(b); if (b.anexo) dibujarAnexo(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
   if (cam.s >= 4 && estado.ciudad) for (const o of estado.eco.obreros ?? []) objs.push({ y: o.y, f: () => dibujarObrero(o) });
   if (cam.s >= 2) { const aire = TC.tiene(estado.eco, 'dirigibles'); for (const v of estado.transporte.envios) objs.push({ y: TR.posicion(v).y + (aire && !v.medio ? 4 : 0), f: () => dibujarEnvio(v) }); } // v0.79: el dirigible va por encima
   if (cam.s >= 4 && estado.ciudad) {

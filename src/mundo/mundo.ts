@@ -805,10 +805,29 @@ export function talar(x: number, y: number, ahora = Date.now()) {
   return true;
 }
 /** Quita los talados que ya han rebrotado; devuelve sus casillas (para redibujarlas). */
-export function rebrotar(ahora = Date.now()): [number, number][] {
+export function rebrotar(ahora = Date.now(), tiempo?: (x: number, y: number, perdido: boolean) => number): [number, number][] {
   const out: [number, number][] = [];
-  for (const [k, t] of talados) if (ahora - t > REBROTE) { talados.delete(k); out.push(deClaveXY(k)); }
+  for (const [k, t] of talados) {
+    if (!tiempo) { if (t >= 0 && ahora - t > REBROTE) { talados.delete(k); out.push(deClaveXY(k)); } continue; }
+    if (t >= 0 && ahora - t <= REBROTE * 0.5) continue;
+    const [x, y] = deClaveXY(k), tt = tiempo(x, y, t < 0);
+    // v0.99.181: un claro PERDIDO (t < 0) solo vuelve si alguien replanta: entonces el reloj empieza de nuevo
+    if (t < 0) { if (tt < Infinity) talados.set(k, ahora); continue; }
+    if (tt === Infinity) { talados.set(k, -1); continue; }
+    if (ahora - t > tt) { talados.delete(k); out.push([x, y]); }
+  }
   return out;
+}
+/** v0.99.181: tocones y árboles vivos en un radio (para saber si el bosque se recupera o se pierde). */
+export function talaAlrededor(cx: number, cy: number, r: number): { tocones: number; vivos: number } {
+  let tocones = 0, vivos = 0; cx = Math.floor(cx); cy = Math.floor(cy);
+  for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
+    if (fuera(x, y)) continue;
+    const t = trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).tipos[(y & (CHUNK - 1)) * CHUNK + (x & (CHUNK - 1))];
+    if (!hayArbol(t, x, y) || despejados.has(claveCasilla(x, y))) continue;
+    if (talados.has(claveCasilla(x, y))) tocones++; else vivos++;
+  }
+  return { tocones, vivos };
 }
 /** Para guardar y cargar la partida. */
 export const taladosLista = () => [...talados.entries()];
