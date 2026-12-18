@@ -87,3 +87,23 @@ export function bajadaRio(x: number, y: number, esRio: (x: number, y: number) =>
   }
   return mejor ? { dx: mejor.dx, dy: mejor.dy } : null;
 }
+/** v0.99.267: CORRIENTES DE ÉTER: ríos de luz azul que cruzan el cielo de este a oeste (o al revés) por todo el mundo.
+ *  Volando dentro de una (montura voladora), a favor vas un 60 % más rápido y en contra un 30 % más lento, y te arrastra.
+ *  Se ven en el cielo desde la Era del Éter (o mientras vuelas). Deterministas, iguales para todos. */
+export const N_ETER = 14, ANCHO_ETER = 18, ALTO_MUNDO = 32768 + 16384;
+export interface CorrEter { k: number; sentido: 1 | -1 }
+const yEter = (k: number, x: number) => -16384 + ((k + 0.5) / N_ETER) * ALTO_MUNDO + Math.sin(x / (900 + k * 130) + k * 1.7) * 420 + Math.sin(x / 260 + k) * 60;
+/** Corriente de éter en (x, y) o null; `dx, dy` es la dirección (unidad) del flujo. */
+export function corrienteEter(x: number, y: number): { k: number; dx: number; dy: number; centro: number } | null {
+  const k = Math.round(((y + 16384) / ALTO_MUNDO) * N_ETER - 0.5);
+  for (const kk of [k - 1, k, k + 1]) {
+    if (kk < 0 || kk >= N_ETER) continue;
+    const yc = yEter(kk, x), d = Math.abs(y - yc);
+    if (d > ANCHO_ETER) continue;
+    const s = kk % 2 ? -1 : 1, pend = (yEter(kk, x + 1) - yc) * s, m = Math.hypot(1, pend);
+    return { k: kk, dx: s / m, dy: pend / m, centro: 1 - d / ANCHO_ETER };
+  }
+  return null;
+}
+export const yCorrienteEter = yEter;
+export function eterFavor(c: { dx: number; dy: number }, ux: number, uy: number): number { const p = c.dx * ux + c.dy * uy; return p >= 0 ? 1 + 0.6 * p : 1 + 0.3 * p; }

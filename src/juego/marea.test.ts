@@ -40,3 +40,11 @@ describe('v0.99.266: islas de marea y ríos', () => {
     expect(MRA.bajadaRio(10, 10, () => true, () => 5)).toBeNull();
   });
 });
+describe('v0.99.267: corrientes de éter', () => {
+  it('hay corrientes que empujan a favor y frenan en contra', () => {
+    const y = MRA.yCorrienteEter(3, 5000), c = MRA.corrienteEter(5000, y)!;
+    expect(c).not.toBeNull(); expect(c.dx).toBeLessThan(0); expect(MRA.eterFavor(c, c.dx, c.dy)).toBeCloseTo(1.6); expect(MRA.eterFavor(c, -c.dx, -c.dy)).toBeCloseTo(0.7);
+    expect(MRA.corrienteEter(5000, y + MRA.ANCHO_ETER + 5)).toBeNull();
+    expect(MRA.corrienteEter(5000, MRA.yCorrienteEter(4, 5000))!.dx).toBeGreaterThan(0); // la siguiente va al revés (k=3 va al oeste)
+  });
+});
