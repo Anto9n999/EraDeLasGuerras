@@ -311,3 +311,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.203: avisos temporales que se pausan con el cursor
 - v0.99.204: panel de recursos claro + Más + ajustes arriba + modo Rey último
 - v0.99.205: inventario de recursos con selección de lo que se ve
+- v0.99.206: inventario completo + botones de arriba nuevos

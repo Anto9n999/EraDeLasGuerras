@@ -1,7 +1,7 @@
 // v0.99.202: iconos de pixel art para la interfaz (barra de mando, menús). El usuario no quiere emoticonos:
 // cada icono es un mapa de 12×12 caracteres; cada letra es un color de la paleta y el punto, transparente.
 const PALETA: Record<string, string> = {
-  k: '#2a1a0c', y: '#c8901e', Y: '#f0cf7a', b: '#3f6ea8', B: '#86b4dc', g: '#4f8a3a', G: '#8cc06a',
+  k: '#2a1a0c', o: '#2a1a0c', W: '#fbf6e8', M: '#c0642e', m: '#e89a5a', D: '#8a3e1a', y: '#c8901e', Y: '#f0cf7a', b: '#3f6ea8', B: '#86b4dc', g: '#4f8a3a', G: '#8cc06a',
   w: '#f3e7c8', r: '#a8402a', R: '#d4664a', s: '#6e6e78', S: '#c8c8d0', n: '#7a5230', N: '#b07c48', p: '#8a4aa0',
 };
 export const MAPAS: Record<string, string[]> = {
@@ -25,6 +25,10 @@ export const MAPAS: Record<string, string[]> = {
   candado: ['............', '....kkkk....', '...kSkkSk...', '...kk..kk...', '...kk..kk...', '..kkkkkkkk..', '..kyYYYYyk..', '..kyyykyyk..', '..kyyykyyk..', '..kyyyyyyk..', '..kkkkkkkk..', '............'],
   espadas: ['k.........k.', 'kSk.....kSk.', '.kSk...kSk..', '..kSk.kSk...', '...kSkSk....', '....kSk.....', '...kSkSk....', '..kSk.kSk...', '.kNk...kNk..', 'kyk.....kyk.', 'kNk.....kNk.', '.k.......k..'],
   engranajes: ['..........k.k...', '....k.k..kSkSk..', '...kSkSk.kSSSk..', '..kkSSSkkkSkSkk.', '..kSSkSSk.kSk...', '...kSSSk...k....', '..kSkSkSk.......', '...k.k.k.yk.yk..', '.........kyykyk.', '.......kyyyyyyk.', '......kyyykkyyyk', '.......kyyk.kyyk', '......kyyyk.kyyk', '.......kyyykyyk.', '........kykkyk..', '.........k..k...'],
+  hoja: ['................', '..........ooo...', '........ooGGGo..', '......ooGGgGGo..', '.....oGGGgGGGo..', '....oGGGgGGGGo..', '...oGGGgGGGGo...', '...oGGgGGGGGo...', '..oGGgGGGGGo....', '..oGgGGGGoo.....', '..ogGGGoo.......', '.onoooo.........', '.on.............', 'on..............', 'o...............', '................'],
+  frasco: ['......oooo......', '......onno......', '......oooo......', '.......oWo......', '.......oWo......', '......oWWWo.....', '.....oWWWWWo....', '....oWWWWWWWo...', '...oWRRRRRRRWo..', '...oRrRRRRRRRo..', '...oRRRRRrRRRo..', '...oRRRRRRRRRo..', '...oRRRrRRRRRo..', '....oRRRRRRRo...', '.....ooooooo....', '................'],
+  plato: ['................', '................', '.....oooooo.....', '....oMMMMmMo....', '...oMMmMMMMMo...', '...oMMMMMMMDo...', '....oDDDDDDo....', '.oooooooooooooo.', 'oWWWWWWWWWWWWWWo', 'oSWWWWWWWWWWWWSo', '.oSSWWWWWWWWSSo.', '..ooSSSSSSSSoo..', '....oooooooo....', '................', '................', '................'],
+  pergamino: ['................', '.oooooooooooo...', 'oNWWWWWWWWWWNo..', 'oNoWWWWWWWWWNo..', '.oWWkkkkkkWWo...', '.oWWWWWWWWWWo...', '.oWWkkkkkWWWo...', '.oWWWWWWWWWWo...', '.oWWkkkkkkkWo...', '.oWWWWWWWWWWo...', '.oWWkkkWWWWWo...', '.oWWWWWWWWWWo...', 'oNWWWWWWWWWWNo..', 'oNoooooooooNo...', '.oooooooooooo...', '................'],
   aldea: ['............', '...kk...kk..', '..krrk.krrk.', '.krrrrkrrrrk', 'kkkkkkkkkkkk', '.kwwk..kwwk.', '.kwnk..knwk.', '.kwnkkkknwk.', '.kkkkkkkkkk.', '............', '............', '............'],
 };
 const cache = new Map<string, string>();
@@ -36,4 +40,49 @@ export function iconoUI(n: keyof typeof MAPAS | string): string {
   const g = c.getContext('2d'); if (!g) return '';
   m.forEach((fila, y) => [...fila].forEach((ch, x) => { const col = PALETA[ch]; if (col) { g.fillStyle = col; g.fillRect(x * 2, y * 2, 2, 2); } }));
   const url = c.toDataURL(); cache.set(n, url); return url;
+}
+
+// ---------- v0.99.206: iconos de calidad hechos con geometría (pixel a pixel, con sombreado y contorno) ----------
+type Celda = string | null;
+function pintar(grid: Celda[][], escala: number): string {
+  const h = grid.length, w = grid[0].length;
+  const c = document.createElement('canvas'); c.width = w * escala; c.height = h * escala;
+  const g = c.getContext('2d'); if (!g) return '';
+  // contorno: celda vacía con vecina llena → tinta oscura
+  const out = grid.map((f, y) => f.map((v, x) => v ?? ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => grid[y + dy]?.[x + dx]) ? '#2a1a0c' : null)));
+  out.forEach((f, y) => f.forEach((v, x) => { if (v) { g.fillStyle = v; g.fillRect(x * escala, y * escala, escala, escala); } }));
+  return c.toDataURL();
+}
+const vacia = (n: number): Celda[][] => Array.from({ length: n }, () => Array<Celda>(n).fill(null));
+/** Varios engranajes (botón de Ajustes). 22×22 a 2×. */
+export function iconoEngranajes(): string {
+  const k = 'engranajes2'; const hit = cache.get(k); if (hit) return hit; if (typeof document === 'undefined') return '';
+  const N = 24, grid = vacia(N);
+  const ruedas = [
+    { cx: 17, cy: 7.2, ro: 5.8, ri: 3.6, h: 1.4, n: 6, rot: 0.26, luz: '#f8e09a', med: '#dcaa3e', osc: '#946418' },
+    { cx: 10, cy: 14.4, ro: 8.6, ri: 5.8, h: 2.2, n: 8, rot: 0.2, luz: '#f2f4f8', med: '#b8bec9', osc: '#666e7e' },
+  ];
+  for (const r of ruedas) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = x + 0.5 - r.cx, dy = y + 0.5 - r.cy, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    const dentro = d < r.ri || (d < r.ro && Math.cos(r.n * (a + r.rot)) > 0.1);
+    if (!dentro) continue;
+    if (d < r.h) { grid[y][x] = null; continue; }
+    const l = (-dx - dy) / (d || 1);
+    grid[y][x] = d < r.h + 1.1 ? r.osc : l > 0.3 ? r.luz : l < -0.4 ? r.osc : r.med;
+  }
+  const u = pintar(grid, 2); cache.set(k, u); return u;
+}
+/** Medalla de latón con «?» (botón de Ayuda). 22×22 a 2×. */
+export function iconoAyuda(): string {
+  const k = 'ayuda2'; const hit = cache.get(k); if (hit) return hit; if (typeof document === 'undefined') return '';
+  const N = 22, grid = vacia(N), c = 10.5;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = x + 0.5 - c - 0.5, dy = y + 0.5 - c - 0.5, d = Math.hypot(dx, dy);
+    if (d > 9.6) continue;
+    const l = (-dx - dy) / (d || 1);
+    grid[y][x] = d > 8.4 ? (l > 0 ? '#f6dc8a' : '#9a6a1c') : d > 7.6 ? '#b8862a' : l > 0.5 && d > 4 ? '#f8e6a8' : '#e2b84e';
+  }
+  const Q = ['.kkkkk.', 'kk...kk', 'kk...kk', '.....kk', '....kk.', '...kk..', '...kk..', '.......', '...kk..', '...kk..'];
+  Q.forEach((f, y) => [...f].forEach((ch, x) => { if (ch === 'k') grid[6 + y][8 + x] = '#4a2a0c'; }));
+  const u = pintar(grid, 2); cache.set(k, u); return u;
 }

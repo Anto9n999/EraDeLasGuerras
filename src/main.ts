@@ -171,7 +171,7 @@ import * as DB from './juego/desbloqueos';
 import * as TU from './juego/tutorial';
 import * as PI from './juego/pistas';
 import { iniciarCueva } from './escenaCueva';
-import { iconoUI } from './render/iconosUI'; // v0.99.202: iconos pixel art (sin emoticonos)
+import { iconoUI, iconoAyuda, iconoEngranajes } from './render/iconosUI'; // v0.99.202: iconos pixel art (sin emoticonos)
 import { iniciarCastillo as iniciarCastilloBase } from './escenaCastillo';
 /** v0.99.180: toda escena en TU salón del trono (visitas, audiencias, consejo) muestra tus muebles. */
 const iniciarCastillo = (cx: Parameters<typeof iniciarCastilloBase>[0]) => iniciarCastilloBase(cx.escena.enCasa && (cx.escena.lugar ?? 'castillo') === 'castillo' && !cx.deco ? { ...cx, deco: decoCastillo(false) } : cx);
@@ -5165,10 +5165,12 @@ function montarDock() {
   d.append($('b-vista')); // v0.99.202/204: modo Rey siempre a la vista (V), al final
   // v0.99.204: ajustes arriba a la derecha (botón grande de tuercas) con ayuda y pantalla completa al lado
   const sup = $('botones-sup');
-  for (const [id, ico] of [['b-ayuda', 'ayuda'], ['b-pantalla', 'pantalla'], ['b-opciones', 'engranajes']] as const) {
-    const b = $(id); b.textContent = ''; b.innerHTML = `<img src="${iconoUI(ico)}" alt="">`; b.classList.add('sup-ico'); sup.append(b);
+  // v0.99.206: arriba a la derecha solo Ayuda y Ajustes (iconos hechos con geometría); pantalla completa va DENTRO de Ajustes
+  for (const [id, url, txt] of [['b-ayuda', iconoAyuda(), 'Ayuda'], ['b-opciones', iconoEngranajes(), 'Ajustes']] as const) {
+    const b = $(id); b.innerHTML = `<img src="${url}" alt=""><span>${txt}</span>`; b.classList.add('sup-ico'); b.title = id === 'b-ayuda' ? 'Ayuda: controles y teclas (H)' : 'Ajustes: sonido, pantalla, cuenta (O)'; sup.append(b);
   }
   $('b-opciones').classList.add('sup-ajustes');
+  { const bp = $('b-pantalla'); bp.className = ''; bp.removeAttribute('title'); bp.innerHTML = `<img src="${iconoUI('pantalla')}" alt=""> Pantalla completa`; bp.classList.add('op-pantalla'); $('b-repetir-tut').before(bp); }
   document.body.append(d);
   d.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
@@ -6397,7 +6399,7 @@ $('panel-ed').addEventListener('click', (e) => {
 }
 // ---------------- Barra de recursos ----------------
 /** v0.99.205: materiales que se ven en el panel de la izquierda (se eligen en el Inventario de recursos). */
-const recVisibles = new Set<E.Recurso>(JSON.parse(localStorage.getItem('era.recVisibles') ?? '["comida","madera","piedra","oro"]') as E.Recurso[]);
+const recVisibles = new Set<string>(JSON.parse(localStorage.getItem('era.recVisibles') ?? '["comida","madera","piedra","oro"]') as string[]);
 function disponibleRec(r: E.Recurso) {
   const eco = estado.eco, era = E.eraDe(eco);
   if (E.RECURSOS_VAPOR.includes(r) && era < 3 && !E.RECURSOS_VAPOR.some((x) => eco.rec[x] >= 1)) return false;
@@ -6405,31 +6407,76 @@ function disponibleRec(r: E.Recurso) {
   if (E.RECURSOS_INDUSTRIA.includes(r) && era < 4 && eco.rec[r] < 1) return false;
   return true;
 }
-let invRecT = 0;
+let invRecT = 0, invPest: 'materiales' | 'minerales' | 'ingredientes' | 'preparados' = 'materiales';
+const ICO_TIPO_ITEM: Record<FL.TipoItem, string> = { ingrediente: 'hoja', comida: 'plato', pocion: 'frasco', mejora: 'pergamino' };
+/** v0.99.206: TODO lo que tiene el reino: materiales, 100 minerales, ingredientes y preparados; «A la vista» fija cualquiera a la izquierda. */
 function abrirInventarioRec() {
   let d = document.getElementById('dlg-inv-rec');
   if (!d) {
     d = document.createElement('div'); d.id = 'dlg-inv-rec'; d.className = 'dlg';
-    d.addEventListener('click', (e) => { if (e.target === d || (e.target as HTMLElement).closest('[data-cerrar-inv]')) d!.hidden = true; });
+    d.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (e.target === d || t.closest('[data-cerrar-inv]')) { d!.hidden = true; return; }
+      const p = t.closest<HTMLElement>('[data-inv-pest]'); if (p) { invPest = p.dataset.invPest as typeof invPest; A.sonar('clic'); pintarInventarioRec(true); }
+    });
     d.addEventListener('change', (e) => {
       const c = (e.target as HTMLElement).closest<HTMLInputElement>('[data-ver]'); if (!c) return;
-      const r = c.dataset.ver as E.Recurso; if (c.checked) recVisibles.add(r); else recVisibles.delete(r);
-      localStorage.setItem('era.recVisibles', JSON.stringify([...recVisibles])); A.sonar('clic');
+      const r = c.dataset.ver!; if (c.checked) recVisibles.add(r); else recVisibles.delete(r);
+      localStorage.setItem('era.recVisibles', JSON.stringify([...recVisibles])); A.sonar('clic'); fijadosFirma = '';
     });
     document.body.append(d);
   }
-  d.innerHTML = `<div class="caja inv-rec"><h2>Inventario de recursos</h2><p>Todo lo que guarda tu reino. Marca <b>A la vista</b> en los que quieras ver siempre a la izquierda.</p><div id="inv-rec-lista"></div><div class="fila"><button class="primario" data-cerrar-inv>Cerrar</button></div></div>`;
-  d.hidden = false; A.sonar('menu-abrir'); pintarInventarioRec();
+  d.innerHTML = `<div class="caja inv-rec"><h2>Inventario de recursos</h2><p>Todo lo que guarda tu reino. Marca <b>A la vista</b> en lo que quieras ver siempre a la izquierda.</p><nav class="inv-pests"></nav><div id="inv-rec-lista"></div><div class="fila"><button class="primario" data-cerrar-inv>Cerrar</button></div></div>`;
+  d.hidden = false; A.sonar('menu-abrir'); pintarInventarioRec(true);
 }
-function pintarInventarioRec() {
+function pintarInventarioRec(todo = false) {
   const el = document.getElementById('inv-rec-lista'); const c = estado.ciudad; if (!el || !c) return;
-  const eco = estado.eco, t = E.tasas(eco, c), cap = E.capacidad(eco, c);
-  el.innerHTML = E.RECURSOS.map((r) => {
-    const v = Math.floor(eco.rec[r]), ok = disponibleRec(r), ya = el.querySelector<HTMLInputElement>(`[data-ver="${r}"]`);
-    return `<div class="inv-fila ${ok ? '' : 'apagada'}"><img src="${iconoRecurso[r]}" alt=""><div class="inv-nom"><b>${E.NOMBRE_RECURSO[r]}</b><small>${ok ? DESC_REC[r] ?? '' : 'Aún no lo conoces: llega en eras más avanzadas.'}</small></div>
-      <div class="inv-cant"><b>${v}</b>${r === 'oro' ? '' : `<small>/${cap}</small>`}<small class="${t[r] < 0 ? 'neg' : 'pos'}">${t[r] >= 0 ? '+' : ''}${t[r].toFixed(0)}/min</small></div>
-      <label class="inv-ver"><input type="checkbox" data-ver="${r}" ${(ya ? ya.checked : recVisibles.has(r)) ? 'checked' : ''}> A la vista</label></div>`;
+  const eco = estado.eco, t = E.tasas(eco, c), cap = E.capacidad(eco, c), eq = estado.equipo;
+  const marcado = (k: string) => { const ya = el.querySelector<HTMLInputElement>(`[data-ver="${k}"]`); return todo || !ya ? recVisibles.has(k) : ya.checked; };
+  const casilla = (k: string, ok = true) => ok ? `<label class="inv-ver"><input type="checkbox" data-ver="${k}" ${marcado(k) ? 'checked' : ''}> A la vista</label>` : '<span></span>';
+  const fila = (img: string, nom: string, desc: string, cant: string, k: string, ok: boolean) => `<div class="inv-fila ${ok ? '' : 'apagada'}">${img}<div class="inv-nom"><b>${nom}</b><small>${desc}</small></div><div class="inv-cant">${cant}</div>${casilla(k, ok)}</div>`;
+  const items = (tipos: FL.TipoItem[]) => (Object.keys(FL.ITEMS) as FL.IdItem[]).filter((id) => tipos.includes(FL.ITEMS[id].tipo));
+  const nIng = items(['ingrediente']).filter((id) => FL.cuantos(estado.mochila, id) > 0).length, nPre = items(['comida', 'pocion', 'mejora']).filter((id) => FL.cuantos(estado.mochila, id) > 0).length;
+  const nMin = Object.keys(eq.minerales).filter((k) => eq.minerales[k] > 0).length;
+  const pests = document.querySelector('#dlg-inv-rec .inv-pests');
+  if (pests && todo) pests.innerHTML = ([['materiales', 'Materiales', E.RECURSOS.filter(disponibleRec).length, E.RECURSOS.length], ['minerales', 'Minerales', nMin, MI.IDS_MINERALES.length], ['ingredientes', 'Ingredientes', nIng, items(['ingrediente']).length], ['preparados', 'Preparados', nPre, items(['comida', 'pocion', 'mejora']).length]] as const)
+    .map(([id, n, a, b]) => `<button class="inv-pest ${invPest === id ? 'activo' : ''}" data-inv-pest="${id}">${n} <i>${a}/${b}</i></button>`).join('');
+  let html = '';
+  if (invPest === 'materiales') html = E.RECURSOS.map((r) => {
+    const ok = disponibleRec(r), v = Math.floor(eco.rec[r]);
+    return fila(`<img src="${iconoRecurso[r]}" alt="">`, E.NOMBRE_RECURSO[r], ok ? DESC_REC[r] ?? '' : 'Aún no lo conoces: llega en eras más avanzadas.', `<b>${v}</b>${r === 'oro' ? '' : `<small>/${cap}</small>`}<small class="${t[r] < 0 ? 'neg' : 'pos'}">${t[r] >= 0 ? '+' : ''}${t[r].toFixed(0)}/min</small>`, r, ok);
   }).join('');
+  else if (invPest === 'minerales') html = MI.NOMBRE_TIER.map((nt, tier) => {
+    const ids = MI.minerales(tier), vistos = ids.filter((k) => eq.vistos?.[k]).length;
+    return `<h4 class="inv-tier">${nt} <small>nivel ${tier} · conocidos ${vistos}/${ids.length} · se pica con pico de nivel ${tier}+</small></h4>` + ids.map((k) => {
+      const m = MI.MINERALES[k], ok = !!eq.vistos?.[k], n = eq.minerales[k] ?? 0, pico = MI.PICOS.find((p) => p.receta.some((x) => x.mineral === k));
+      const uso = `Al picarlo da ${Math.round(m.mult * 2 * 10) / 10} de ${E.NOMBRE_RECURSO[m.rec].toLowerCase()} por pieza${pico ? ` · hace falta para el ${pico.nombre.toLowerCase()}` : ''}${tier >= 4 ? ' · lo piden las ofrendas de los templos' : ''}.`;
+      return fila(ok ? imgMineral(k, 32) : `<span class="inv-nada">?</span>`, ok ? m.nombre : 'Sin descubrir', ok ? uso : `Búscalo en ${MI.terrenoDe(m).length ? 'su terreno' : 'cuevas'} con un pico de nivel ${tier}.`, `<b>${n}</b>`, 'm:' + k, ok);
+    }).join('');
+  }).join('');
+  else html = items(invPest === 'ingredientes' ? ['ingrediente'] : ['comida', 'pocion', 'mejora']).map((id) => {
+    const it = FL.ITEMS[id], n = FL.cuantos(estado.mochila, id);
+    return fila(`<img src="${iconoUI(ICO_TIPO_ITEM[it.tipo])}" alt="">`, it.nombre, it.desc, `<b>${n}</b>`, 'i:' + id, true);
+  }).join('');
+  el.innerHTML = html;
+}
+/** fijados a la izquierda que no son materiales básicos (minerales, ingredientes, preparados) */
+let fijadosFirma = '', fijadosT = 0;
+function pintarFijados() {
+  const caja = document.getElementById('rec-fijados'); if (!caja) return;
+  const ks = [...recVisibles].filter((k) => k.includes(':'));
+  const firma = ks.join(',');
+  if (firma !== fijadosFirma) {
+    fijadosFirma = firma;
+    caja.innerHTML = ks.map((k) => {
+      const [tp, id] = k.split(':');
+      if (tp === 'm') { const m = MI.MINERALES[id]; if (!m) return ''; return `<div class="rec" title="${m.nombre}: mineral de nivel ${m.tier} (${MI.NOMBRE_TIER[m.tier]}). Lo que llevas."><span class="rec-img">${imgMineral(id, 32)}</span><b data-fij="${k}">0</b><small>${MI.NOMBRE_TIER[m.tier].toLowerCase()}</small></div>`; }
+      const it = FL.ITEMS[id as FL.IdItem]; if (!it) return '';
+      return `<div class="rec" title="${it.nombre}: ${it.desc}"><img src="${iconoUI(ICO_TIPO_ITEM[it.tipo])}" alt=""><b data-fij="${k}">0</b><small>${it.nombre.toLowerCase()}</small></div>`;
+    }).join('');
+  }
+  if (performance.now() - fijadosT < 400) return; fijadosT = performance.now();
+  caja.querySelectorAll<HTMLElement>('[data-fij]').forEach((b) => { const [tp, id] = b.dataset.fij!.split(':'); b.textContent = `${tp === 'm' ? estado.equipo.minerales[id] ?? 0 : FL.cuantos(estado.mochila, id as FL.IdItem)}`; });
 }
 const DESC_REC: Partial<Record<E.Recurso, string>> = { comida: 'la come tu gente; si falta, pasan hambre.', madera: 'para casi todas las obras.', piedra: 'para murallas y edificios sólidos.', oro: 'impuestos y comercio; paga tropas y mejoras.', hierro: 'armas, herramientas y máquinas.', carbon: 'combustible de fundiciones y vapor.', cobre: 'tuberías y piezas de vapor.', laton: 'engranajes y aparatos (cobre + hierro).', acero: 'blindajes y estructuras grandes.', eter: 'energía misteriosa de la última era.' };
 {
@@ -6440,6 +6487,7 @@ const DESC_REC: Partial<Record<E.Recurso, string>> = { comida: 'la come tu gente
     `<div class="rec" title="Habitantes: ciudadanos / plazas de vivienda. Construye casas para que crezca"><img id="ico-pob" alt=""><b id="r-pob">0</b><small id="t-pob">habitantes</small></div>` +
     `<div class="rec" id="rec-casa" title="Casas: vecinos con casa / plazas de vivienda. Los que no tienen casa duermen a la puerta del castillo; si en 2 días no les das casa, se manifiestan."><img id="ico-casa" alt=""><b id="r-casa">0</b><small id="t-casa"></small></div>` +
     `<div class="rec" id="rec-pac" hidden title="Paciencia del pueblo: baja si la ciudad se vacía, si están muy descontentos, si se manifiestan o si el Rey muere una y otra vez. Si llega a 0, te destronan y se acaba la partida."><img id="ico-pac" alt=""><b id="r-pac">100 %</b><small id="t-pac" class="neg">paciencia</small></div>` +
+    `<div id="rec-fijados"></div>` +
     `<button id="rec-mas" class="rec-mas" title="Inventario de recursos: todo lo que tienes; elige qué se ve aquí"><img src="${iconoUI('lista')}" alt=""><span>Inventario de recursos</span><em>›</em></button>`;
   $('rec-mas').onclick = abrirInventarioRec;
 }
@@ -6475,6 +6523,7 @@ function pintarRecursos() {
     tt.textContent = `${t[r] >= 0 ? '+' : ''}${t[r].toFixed(0)}/min`;
     tt.className = t[r] < 0 ? 'neg' : '';
   }
+  pintarFijados();
   if (document.getElementById('dlg-inv-rec')?.hidden === false && performance.now() - invRecT > 1000) { invRecT = performance.now(); pintarInventarioRec(); }
   const ip = $<HTMLImageElement>('ico-pob');
   if (!ip.src) { ip.src = iconoPanel.gente; $<HTMLImageElement>('ico-casa').src = iconoPanel.casa; $<HTMLImageElement>('ico-pac').src = iconoPanel.paciencia; }
