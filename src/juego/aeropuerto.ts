@@ -1,4 +1,4 @@
-// v0.99.162 — AEROPUERTO BOREAL (lógica pura). Edificio de la época polar: lo abre el VUELO POLAR (los cuatro reinos del
+// v0.99.162 — AEROPUERTO BOREAL (lógica pura). Edificio de la Era Polar: lo abre el VUELO POLAR (los cuatro reinos del
 // hielo rendidos = 4.ª recompensa). Es grande (6×3) y trae su PISTA LARGA pegada (14×2 casillas): en la pista no se puede
 // construir ni hacer caminos. Allí se fabrican los cruceros boreales (de carga y artillado) y desde allí sale el CONVOY
 // AÉREO: cada pocos minutos los cruceros de carga traen a la capital lo que sacan tus colonias del norte.

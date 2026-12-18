@@ -213,6 +213,7 @@ import * as HO from './juego/hordas';
 import * as MD from './juego/mando';
 import * as DST from './juego/destacamentos';
 import * as BG from './juego/bagajes';
+import * as VM from './juego/viveresMar';
 import { imgBagaje, spriteBagaje } from './render/bagajes';
 import * as IN from './render/insignias';
 import * as IC from './render/iconos';
@@ -8872,6 +8873,22 @@ function filasNorte() {
 let avisoPuertoT = 0, piratasT = 0;
 const hayPuerto = () => estado.eco.edificios.some((b) => b.tipo === 'puerto' && b.obra <= 0);
 /** El Rey choca con agua (a pie) o con tierra (en barco): embarca o desembarca si se puede. */
+/** v0.99.218: víveres de la travesía (viveresMar.ts): los barcos grandes los llevan en la bodega, hasta 24 h. */
+const flotaNav = () => estado.mil.unidades.filter((u) => u.bando === 'rey' && ARD.esBarco(u.tipo)).map((u) => u.tipo as string);
+function viveresMar(dt: number, enPuerto: boolean) {
+  const m = estado.mil, tr = (m.travesia ??= { viv: VM.MAX_MAR, hambre: 0 }), cap = VM.capacidadMar(flotaNav()), antes = tr.viv;
+  const muertos = VM.actualizarMar(tr, dt, cap, enPuerto);
+  if (antes > 600 && tr.viv <= 600) avisar('⛵ Quedan víveres en la bodega para 10 minutos. Busca un puerto avanzado o vuelve a casa.', 'mal');
+  if (antes > 0 && tr.viv <= 0) avisar('⛵ ¡Sin víveres a bordo! En 1 h tus tropas empezarán a morir de hambre.', 'mal');
+  for (let i = 0; i < muertos; i++) { const l = m.abordo ?? [], k = l.findIndex((u) => !u.bestia); if (k < 0) break; l.splice(k, 1); avisar('☠ Un soldado ha muerto de hambre a bordo.', 'mal'); }
+}
+/** Al zarpar: se llena la bodega pagando comida. */
+function llenarBodega() {
+  const m = estado.mil, cap = VM.capacidadMar((m.flota ?? []).map((u) => u.tipo)), n = (m.abordo ?? []).length + 1;
+  const tr = (m.travesia ??= { viv: 0, hambre: 0 }), coste = VM.comidaLlenar(tr.viv, cap, n), paga = Math.min(coste, Math.max(0, Math.floor(estado.eco.rec.comida)));
+  estado.eco.rec.comida -= paga; tr.viv = Math.min(cap, tr.viv + (coste ? (cap - tr.viv) * (paga / coste) : 0)); tr.hambre = 0;
+  return `víveres para ${Math.floor(tr.viv / 3600)} h${cap >= VM.MAX_MAR ? ' (bodega de barco grande)' : ' (sin barco grande: máx. 6 h)'}`;
+}
 function cambiarAguaTierra(x: number, y: number) {
   const r = estado.rey, t = M.tipoEn(x, y);
   if (!estado.mil.navegando) {
@@ -8888,6 +8905,7 @@ function cambiarAguaTierra(x: number, y: number) {
     m.abordo = [...(m.abordo ?? []), ...sube];
     m.unidades = m.unidades.filter((u) => !sube.includes(u));
     m.navegando = true;
+    const txtViv = llenarBodega();
     estado.logros.navegado = true;
     r.x = x; r.y = y;
     // la flota atracada zarpa con el Rey, y los portazepelines despegan sus cazas
@@ -8899,7 +8917,7 @@ function cambiarAguaTierra(x: number, y: number) {
       m.unidades.push(z); zepTemp.add(z.id);
     }
     A.sonar('menu-abrir');
-    avisar(`⛵ ¡Zarpas!${sube.length ? ` ${sube.length} tropa${sube.length === 1 ? '' : 's'} a bordo.` : ''}${flota.length ? ` ⚓ ${flota.length} barco${flota.length === 1 ? '' : 's'} de guerra te escolta${flota.length === 1 ? '' : 'n'}.` : ''}${quedan.length ? ` ${quedan.length} se quedan en tierra (no caben: ${ARD.llevaVehiculos(fl) ? 'más barcos' : 'las máquinas necesitan un transporte'}).` : ''} Camina hacia tierra para desembarcar.`, '');
+    avisar(`⛵ ¡Zarpas con ${txtViv}!${sube.length ? ` ${sube.length} tropa${sube.length === 1 ? '' : 's'} a bordo.` : ''}${flota.length ? ` ⚓ ${flota.length} barco${flota.length === 1 ? '' : 's'} de guerra te escolta${flota.length === 1 ? '' : 'n'}.` : ''}${quedan.length ? ` ${quedan.length} se quedan en tierra (no caben: ${ARD.llevaVehiculos(fl) ? 'más barcos' : 'las máquinas necesitan un transporte'}).` : ''} Camina hacia tierra para desembarcar.`, '');
     firmaEj = '';
   } else if (t === T.MAR_HELADO && !Z4.puedeRomperHielo(estado.z4)) { // v0.99.149: la banquisa de la Z4
     if (performance.now() - avisoPuertoT > 6000) { avisoPuertoT = performance.now(); avisar(Z4.tienePlano(estado.z4, 'rompehielos') ? '🧊 La banquisa del norte: tienes el plano del ROMPEHIELOS. Constrúyelo en tu Puerto (panel del Puerto).' : `🧊 Hielo hasta donde alcanza la vista: sólo un ROMPEHIELOS lo cruza. Es una tecnología perdida: excava yacimientos de los Antiguos en las Tierras Reinadas (${estado.z4.frag.rompehielos}/${Z4.FRAG_NEC} fragmentos del plano).`, 'mal'); }
@@ -8914,6 +8932,7 @@ function desembarcar(x: number, y: number, silencio = false) {
   const m = estado.mil, l = m.abordo ?? [];
   m.navegando = false;
   m.abordo = [];
+  { const ids = new Set(l.map((u) => u.id)), hay = (m.travesia?.viv ?? 0) > 0; for (const c of estado.mando.companias) if (c.miembros.some((id) => ids.has(id))) { c.hambre = 0; if (hay) c.viv = DST.capacidad(c.miembros.length, BG.cargaDe(c)); } } // v0.99.218: al desembarcar cargan sus víveres de la bodega
   l.forEach((u, i) => {
     let px = x, py = y;
     for (let k = 0; k < 12; k++) {
@@ -9101,6 +9120,7 @@ function actualizarArmada(dt: number) {
   // puerto avanzado: cerca de una isla conquistada, la flota se repara sin volver a casa
   const r = estado.rey, isla = ARD.puertoAvanzado(r.x, r.y, IS.islasCerca(r.x - 400, r.y - 400, r.x + 400, r.y + 400), estado.islas.conquistadas);
   if ((isla?.clave ?? '') !== puertoIsla) { puertoIsla = isla?.clave ?? ''; if (isla && m.unidades.some((u) => u.bando === 'rey' && ARD.esBarco(u.tipo))) avisar(`⚓ Puerto avanzado de ${isla.nombre}: tu flota se repara aquí sin volver a casa.`, 'bien'); }
+  viveresMar(dt, !!isla);
   const enemigos = m.unidades.filter(bombardeable);
   for (const u of m.unidades) {
     if (u.bando !== 'rey' || !ARD.esBarco(u.tipo)) continue;

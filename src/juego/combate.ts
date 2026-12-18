@@ -379,6 +379,8 @@ export interface Combate {
   captura: { id: number; t: number } | null;
   /** v0.22: el Rey va en barco y estas tropas van a bordo (fuera del mapa). */
   navegando?: boolean;
+  /** v0.99.218: víveres de la travesía (viveresMar.ts) */
+  travesia?: { viv: number; hambre: number };
   abordo?: Unidad[];
   /** v0.99.60: barcos de guerra atracados en el puerto (armada.ts) */
   flota?: Unidad[];

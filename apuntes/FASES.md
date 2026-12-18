@@ -323,3 +323,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.215: pulido vista RPG (dock a la derecha, HUD x2, zoom fijo) ✓
 - v0.99.216: víveres con bagajes por era (incl. polar), HUD más pequeño, lomos de libros
 - v0.99.217: bagajes más currados; Era Polar = era 6
+- v0.99.218: zepelín repostador; víveres de barco 24 h; Era Polar = era 6

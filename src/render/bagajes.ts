@@ -80,14 +80,18 @@ const DIB: Record<IdBagaje, (r: R, fr: number) => void> = {
     caja(r, 37, 12, 5, 5, '#6a6a40', '#8a8a5a', '#3a3a22'); r(41, 13, 1, 2, '#f0e080'); r(38, 16, 4, 1, '#2a2a20'); r(40, 9, 1, 3, '#4a4a40'); // morro, faro y escape
     for (const cx of [6, 14, 33]) rueda(r, cx, 21, 4, fr, '#141414', '#7a7a7a', '#2a2a2a');
   },
-  barcaza_eter: (r, fr) => { // plataforma de madera que flota sobre tres cristales de éter, barandilla de latón, cajas y un timón
-    const y = fr ? 1 : 0;
-    r(2, 13 + y, 38, 4, '#5a3a2a'); r(2, 13 + y, 38, 1, '#8a6040'); for (let x = 5; x < 40; x += 5) r(x, 14 + y, 1, 3, '#3a2418'); r(0, 14 + y, 2, 2, '#5a3a2a'); r(40, 14 + y, 2, 2, '#5a3a2a'); r(4, 17 + y, 34, 1, '#3a2418');
-    caja(r, 5, 6 + y, 8, 7, '#a07a40', '#c8a060', '#6a4a22'); r(5, 9 + y, 8, 1, '#6a4a22'); caja(r, 14, 8 + y, 6, 5, '#a07a40', '#c8a060', '#6a4a22');
-    caja(r, 21, 5 + y, 8, 8, '#6a7a8a', '#9aaaba', '#3a4a5a'); r(22, 7 + y, 6, 1, '#c8a040'); r(22, 10 + y, 6, 1, '#c8a040'); // cofre de hierro
-    r(33, 7 + y, 1, 6, '#6a4a22'); r(31, 6 + y, 5, 1, '#8a6a3a'); r(33, 5 + y, 1, 1, '#c8a040'); // timón
-    r(2, 10 + y, 38, 1, '#c8a040'); for (const x of [2, 12, 22, 31, 39]) r(x, 10 + y, 1, 3, '#c8a040');
-    for (const cx of [8, 20, 32]) { r(cx, 18 + y, 4, 3, '#9a5ad8'); r(cx + 1, 21 + y, 2, 2, '#7a3ab8'); r(cx + 1, 18 + y, 1, 3, '#e0b0ff'); r(cx - 1, 24 + y - fr, 6, 1, '#b07af040'); r(cx, 23 + y, 4, 1, '#c890ff60'); }
+  zepelin_repostador: (r, fr) => { // dirigible cisterna de latón: globo con costillas, timones de cola, góndola con hélice y la MANGUERA con su cesta de repostaje colgando hacia la compañía
+    const o = fr ? 1 : 0;
+    for (let y = 0; y < 11; y++) { const half = Math.round(Math.sqrt(1 - ((y - 5) / 5.6) ** 2) * 17); r(22 - half, y, half * 2, 1, y < 3 ? '#e0c890' : y < 7 ? '#c8a86a' : '#8a7040'); } // globo
+    for (const x of [11, 17, 23, 29]) r(x, 1, 1, 9, '#8a6a3a'); r(6, 5, 32, 1, '#a07a40'); r(9, 2, 5, 1, '#f8ecc0'); // costillas y brillo
+    r(2, 1, 4, 3, '#6a2a22'); r(2, 7, 4, 3, '#6a2a22'); r(1, 4, 5, 3, '#8a3a2a'); r(1, 5, 2, 1, '#c8a040'); // timones de cola
+    r(30, 4, 5, 3, '#a83a2a'); r(31, 5, 3, 1, '#e8e0c8'); // escudo del reino en el morro
+    r(15, 11, 1, 2, '#5a3a1a'); r(27, 11, 1, 2, '#5a3a1a'); caja(r, 14, 13, 16, 4, '#6a4a2a', '#8a6a3a', '#3a2418'); for (const x of [17, 21, 25]) r(x, 14, 2, 2, '#a0d0e8'); // cables y góndola
+    r(30, 14, 1, 2, '#3a3a3a'); r(31, 13 + o, 1, 1, '#c8c8c8'); r(31, 16 - o, 1, 1, '#c8c8c8'); // hélice
+    r(11, 14, 3, 2, '#c8a040'); r(11, 14, 3, 1, '#e8c860'); // carrete de la manguera
+    const pts: [number, number][] = [[11, 16], [10, 17], [9, 18], [8 - o, 19], [7 - o, 20], [6 - o, 21], [5 - o, 22]];
+    for (const [x, y] of pts) r(x, y, 1, 1, '#2a2a2a'); // manguera (se mece)
+    r(2 - o, 22, 5, 1, '#c8a040'); r(2 - o, 23, 1, 2, '#c8a040'); r(6 - o, 23, 1, 2, '#c8a040'); r(3 - o, 23, 3, 2, '#5a4a3a'); r(3 - o, 25, 3, 1, '#c8a040'); r(4 - o, 23, 1, 1, '#e0c070'); // cesta de repostaje con víveres
   },
   trineo_perros: (r, fr) => { // trineo de patines curvos con fardos bajo piel y tres perros blancos de tiro; proa de piedra azul polar
     r(1, 11, 17, 4, '#7a5a3a'); r(1, 11, 17, 1, '#9a7a52'); r(1, 14, 17, 1, '#4a3422'); // caja

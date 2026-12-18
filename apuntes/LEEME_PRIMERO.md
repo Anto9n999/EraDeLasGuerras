@@ -25,6 +25,7 @@ Otros apuntes vigentes: `PREGUNTAS.md` (dudas para el usuario), `HISTORIAS.md` (
 
 
 ## Decisiones ya tomadas (no volver a preguntar)
+- (18-12-2026) Todo lo que se desbloquea con la Z4 se llama «ERA POLAR» y es la ERA 6 (respuesta del usuario; se llega por la Z4, no por la Biblioteca).
 - (17-12-2026) Los edificios polares nuevos son de PIEDRA AZUL (kit.MAT_POLAR), no nevados (respuesta del usuario).
 - (17-12-2026) La Forja del Ascenso es de la ÉPOCA POLAR (respuesta del usuario): sin era, sólo la abre el hallazgo en las ruinas de la Z4; se dibuja siempre con materiales polares (kit.MAT_POLAR) y no sale en el menú hasta descubrirla.
 - (17-12-2026) Respuestas del usuario: los edificios de las ciudades NPC se quedan con 1 cara (son decorado) · la Z4 va DESPUÉS de acabar bien los modos historia · las cartas de capítulo se pueden desactivar en Opciones (hecho v0.99.131) · las ciudades NPC tienen zona protegida (no se funda ciudad, colonia ni puesto en sus murallas ni en sus campos).
@@ -123,6 +124,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.215: pulido RPG: sin botones +/− en la vista RPG; los botones de abajo (Ejército, Palacio, Mundo, Vista aérea) pasan a la derecha encima del minimapa; HUD de vida y acciones al doble de tamaño; cámara por defecto muy cerca del Rey (zoom 80) y no se puede alejar de 40.
 - v0.99.216: víveres por tiempo (1 h sin nada, máx. 6 h) y BAGAJES (juego/bagajes.ts + render/bagajes.ts): porteador y acémila (era 1), carro de bueyes (2), carreta de vapor (3), camión (4), barcaza de éter (5), trineo de perros y oruga polar (época polar); los viejos siempre se pueden fabricar; cada uno en su edificio; en la nieve solo los polares/éter cargan entero. HUD a ×1,5 y botones de la derecha como lomos de libros.
 - v0.99.217: bagajes redibujados a 44×28 con contorno automático, luces, sombras, ruedas de radios que giran y bestias con patas animadas. La ERA POLAR cuenta como ERA 6 (bagajes.ERA_POLAR, «Era Polar»); se alcanza con los hallazgos de la Z4. Pregunta abierta en PREGUNTAS: hacerla era 6 completa en la Biblioteca.
+- v0.99.218: la barcaza de éter pasa a ser el ZEPELÍN REPOSTADOR (taller de zepelines; baja víveres con manguera y cesta, como un avión cisterna). VÍVERES EN EL MAR (juego/viveresMar.ts): los barcos grandes llevan los víveres en la bodega y aguantan 24 h (sin barco grande, 6 h); se llena al zarpar pagando comida y gratis en puertos avanzados; sin víveres, 1 h y luego mueren; al desembarcar las compañías cargan de la bodega. Textos: «Era Polar» (era 6) = todo lo de la Z4.
   (grupos vía faunaPolar.ts), dibujos en render/vidaPolar.ts, render/bestiarioPolar.ts y render/humanoidesPolar.ts (pincel de humanoides).
 - v0.99.180-189: salón del trono decorable · bosques que rebrotan o se pierden · escenas en el móvil · clima por bioma ·
   volcanes · migraciones · trabajo infantil · bandas y mafias · plaza mayor que crece · puentes habitados.

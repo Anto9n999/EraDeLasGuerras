@@ -273,7 +273,7 @@ export const FACHADAS_INDUSTRIA = {
   },
   // v0.99.150: FORJA DEL ASCENSO (copia de la forja de los Antiguos de la Z4): nave de piedra azulada con un gran yunque
   // de éter delante, chimenea de hielo humeante y runas que brillan. De lado se ve el fuelle; por detrás, el pilón de temple.
-  forja_ascenso(ctx: Ctx, k0: Mat) { // v0.99.159: es de la ÉPOCA POLAR: siempre con los materiales polares (v0.99.160: piedra azul, sin nieve)
+  forja_ascenso(ctx: Ctx, k0: Mat) { // v0.99.159: es de la ERA POLAR (era 6): siempre con los materiales polares (v0.99.160: piedra azul, sin nieve)
     const k: Mat = { ...MAT_POLAR, lado: k0.lado };
     suelo(ctx, 1, 37, 30);
     pared(ctx, k, 4, 19, 24, 17);
@@ -309,7 +309,7 @@ export const FACHADAS_INDUSTRIA = {
     luzEter(ctx, 16, 15);
     return boca;
   },
-  // v0.99.162: AEROPUERTO BOREAL (época polar, 6×3 + pista larga aparte): NO es una casita: hangar de BÓVEDA curva de
+  // v0.99.162: AEROPUERTO BOREAL (Era Polar, 6×3 + pista larga aparte): NO es una casita: hangar de BÓVEDA curva de
   // pizarra con costillas de latón (el morro de un crucero asoma por el portón), TORRE DE CONTROL alta y delgada con
   // cabina acristalada, faro de éter y antena, manga de viento y gárgolas-dragón. De lado se ve la nave larga; por detrás, la caldera.
   aeropuerto(ctx: Ctx, k0: Mat) {
