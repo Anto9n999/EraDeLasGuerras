@@ -53,8 +53,9 @@ export function motivoNoPatente(r: Reputacion): string | null {
   if (r.respeto < 50 || r.temor < 30) return 'Te contratan solo si te respetan (50) y te temen (30).';
   return null;
 }
-export interface Oferta { id: 'coral' | 'capitan' | 'medico' | 'tributo' | 'patente'; nombre: string; oro: number; texto: string }
+export interface Oferta { id: 'mapa' | 'coral' | 'capitan' | 'medico' | 'tributo' | 'patente'; nombre: string; oro: number; texto: string }
 export const OFERTAS: Oferta[] = [
+  { id: 'mapa', nombre: 'Mapa de naufragio', oro: 250, texto: 'Lleva a un pecio hundido con tesoro (bajan los buzos de la Escuela de Capitanes).' },
   { id: 'coral', nombre: 'Comprar 5 de coral', oro: 140, texto: 'Coral vivo del mercado, para el Molino de coral.' },
   { id: 'capitan', nombre: 'Contratar un capitán mercenario', oro: 450, texto: 'Te vende su trozo de la Carta de Mareas (uno por puerto).' },
   { id: 'medico', nombre: 'Médico de a bordo', oro: 60, texto: 'Cura del todo al Rey.' },
