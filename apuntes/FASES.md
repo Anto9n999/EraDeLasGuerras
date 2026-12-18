@@ -331,3 +331,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.223: HUD del Rey integrado estilo Diablo
 - v0.99.224: HUD del Rey: iconos 24×24, arma/escudo equipados, recarga circular
 - v0.99.225: estados visibles en enemigos y bestias (icono + partículas de quemadura/veneno/sangrado/frío/aturdido, ardeTipo), icono pequeño del efecto que puede hacerte cada enemigo, maná para las varas de éter (RPG.MANA, barra en el HUD) y elixir de éter (alquimia).
+- v0.99.226: aguante a la mitad + SEGUNDA ESFERA al lado (src/juego/ritmoArma.ts): maná con vara, balas/flechas con arma de disparo (cargador que se recarga solo), vida del escudo (se rompe 6 s), o RUEDA DE RITMO cuerpo a cuerpo sin escudo (arma larga = 2 trozos): golpear en la marca = crítico, si no golpe pesado; 20 patrones con su dibujo en el centro, cambian tras cada golpe.

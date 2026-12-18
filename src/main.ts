@@ -215,6 +215,8 @@ import * as MD from './juego/mando';
 import * as DST from './juego/destacamentos';
 import * as BG from './juego/bagajes';
 import * as EA from './juego/estadosAlterados';
+import * as RIT from './juego/ritmoArma';
+import { GOLPE_BASE } from './juego/armasGuerra';
 import * as VM from './juego/viveresMar';
 import { imgBagaje, spriteBagaje } from './render/bagajes';
 import * as IN from './render/insignias';
@@ -1808,6 +1810,10 @@ function defensaRey(d: number, desde?: { x: number; y: number }): number {
   if (!bloqueando() || !desde) return d;
   const r = estado.rey, [vx, vy] = DIRV[r.dir];
   const b = RPG.danoBloqueado(d, true, RPG.deFrente(r.x, r.y, vx, vy, desde.x, desde.y), resRey, paradaRey());
+  if (escudoUsable() && b.dano < d) { // v0.99.226: lo parado lo aguanta el escudo; si se queda sin vida, se rompe un rato
+    escudoVida.v -= d - b.dano; escudoVida.sinGolpe = 0;
+    if (escudoVida.v <= 0) { escudoVida.v = 0; escudoVida.roto = 6; JG.flotar(r.x, r.y - 2, '¡Escudo roto!', '#ff8a70', true); A.sonar('golpe', 1); JG.sacudir(0.4); JG.estallido(r.x + vx * 0.6, r.y - 0.6, 18, ['#c8a060', '#6a4a20', '#e8e0d0'], 6, { g: 10, vida: 0.6, t: 0.14 }); }
+  }
   if (b.roto) { guardiaRotaT = 1.2; JG.flotar(r.x, r.y - 1.6, '¡Guardia rota!', '#ff8a70', true); A.sonar('golpe', 0.9); JG.sacudir(0.45); JG.paron(0.12); JG.estallido(r.x + vx * 0.6, r.y - 0.6, 16, JG.COLOR.chispas, 6, { g: 8, vida: 0.5, t: 0.14 }); }
   else if (b.dano < d) { JG.flotar(r.x, r.y - 1.6, 'Parado', '#e8f0ff'); A.sonar('clic', 0.7); JG.chispas(r.x + vx * 0.6, r.y - 0.6 + vy * 0.3, 10); JG.paron(0.05); JG.sacudir(0.12); } // v0.99.221: chispas y parón
   return b.dano;
@@ -1816,7 +1822,7 @@ function defensaRey(d: number, desde?: { x: number; y: number }): number {
 const paradaRey = () => EQ.paradaDe(escudoUsable());
 /** v0.99.221: el escudo solo cuenta si va con arma corta o cuchillo (regla del usuario) */
 function motivoEscudoArma(): string | null { const e = estado.reino.equipo; return EQ.motivoNoEscudoArma(e.arma ? claseDe(e.arma) : null, !!e.corta, !!e.cuchillo); }
-const escudoUsable = () => (estado.reino.equipo.escudo && !motivoEscudoArma() ? estado.reino.equipo.escudo : null);
+const escudoUsable = () => (estado.reino.equipo.escudo && !motivoEscudoArma() && escudoVida.roto <= 0 ? estado.reino.equipo.escudo : null); // v0.99.226: roto, no para
 // ---------------- v0.99.221: CONSUMIBLES RÁPIDOS (R curar, F resistencia): usan lo mejor que lleve el Rey en la mochila.
 // Los remedios flojos (venda, infusión…) se hacen en cualquier sitio desde la mochila; los buenos, en la Taberna o el
 // Laboratorio alquímico (FL.ED_LUGAR). Al curarse, la vida sube poco a poco y el Rey va más lento: hay que buscar el hueco.
@@ -1827,7 +1833,36 @@ let velEstado = 1, partEstT = 0;
 // v0.99.225: maná del Rey (lo gastan las varas de éter)
 const manaRey = { v: RPG.MANA.max };
 const manaMaxRey = () => RPG.manaMax(H.nivelDe(estado.reino.xp));
-const llevaVara = () => { const a = estado.reino.equipo.arma; return !!a && RPG.esVara(AR2.PIEZA_REY[a]?.tipo); };
+// v0.99.226: SEGUNDA ESFERA (al lado del aguante): según lo que lleves, enseña el MANÁ (vara), las BALAS (arma de
+// disparo), la VIDA DEL ESCUDO (escudo con arma corta o cuchillo) o la RUEDA DE RITMO (cuerpo a cuerpo sin escudo;
+// con arma larga, dos trozos). Acertar el ritmo = crítico; fallarlo = golpe pesado. El patrón cambia tras cada golpe.
+type ModoSegunda = 'mana' | 'balas' | 'escudo' | 'rueda' | 'rueda2';
+function modoSegunda(): ModoSegunda {
+  const a = estado.reino.equipo.arma, pz = a ? AR2.PIEZA_REY[a] : undefined;
+  if (RPG.esVara(pz?.tipo)) return 'mana';
+  if (pz?.golpe?.forma === 'disparo') return 'balas';
+  if (escudoUsable() && escudoVida.roto <= 0) return 'escudo';
+  return a && claseDe(a) === 'larga' ? 'rueda2' : 'rueda';
+}
+const ritmo = { p: 3, t: 0, ini: 0.5, aviso: 0, ok: 0 };
+const vMulRitmo = () => { const g = golpeArmaRey(); return Math.max(0.7, Math.min(1.3, 0.55 / Math.max(0.3, g.cd))); }; // las armas lentas giran más despacio
+const anguloRitmo = () => RIT.angulo(RIT.PATRONES[ritmo.p], ritmo.t, ritmo.ini, vMulRitmo());
+const golpeArmaRey = () => { const a = estado.reino.equipo.arma; return (a ? AR2.PIEZA_REY[a]?.golpe : undefined) ?? GOLPE_BASE; };
+const municion = { v: 8, sinDisparar: 9 };
+/** balas (o flechas) del cargador: las armas lentas cargan menos */
+const cargadorMax = () => { const g = golpeArmaRey(); return g.cd >= 0.8 ? 4 : g.cd >= 0.5 ? 8 : 12; };
+const nombreMunicion = () => { const a = estado.reino.equipo.arma, t = a ? AR2.PIEZA_REY[a]?.tipo ?? '' : ''; return /arco|ballesta|jabalina|boomerang|chakram/.test(t) ? 'flechas' : 'balas'; };
+const escudoVida = { v: 100, roto: 0, sinGolpe: 9 };
+const escudoMax = () => { const e = estado.reino.equipo.escudo; return 40 + 6 * ((e ? (EQ.ESCUDO as Record<string, { vida?: number }>)[e]?.vida : 0) ?? 10); };
+function actualizarSegunda(dt: number) {
+  ritmo.t += dt; ritmo.ok = Math.max(0, ritmo.ok - dt);
+  municion.sinDisparar += dt;
+  const mx = cargadorMax();
+  if (municion.v > mx) municion.v = mx;
+  if (municion.sinDisparar > (municion.v < 1 ? 0.6 : 1.2)) municion.v = Math.min(mx, municion.v + dt / (municion.v < 1 ? 0.25 : 0.5)); // recarga sola
+  escudoVida.sinGolpe += dt; escudoVida.roto = Math.max(0, escudoVida.roto - dt);
+  if (escudoVida.sinGolpe > 2) escudoVida.v = Math.min(escudoMax(), escudoVida.v + 8 * dt);
+}
 const aturdidoRey = () => estRey.t.aturdir ?? 0;
 function golpeAlRey(u: Unidad, dmg: number) {
   const zona = EA.zonaEn(u.x, u.y, M.ANCHO_VIEJO), d = C.DEFU[u.tipo as TipoU], desc = d?.desc ?? '';
@@ -1862,6 +1897,7 @@ function actualizarConsumibles(dt: number) {
   if (bebiendoT > 0) { const p = Math.min(dt, bebiendoT) / DUR_BEBER; bebiendoT -= dt; if (r.muerto <= 0) r.vida = Math.min(C.vidaRey(estado.mil), r.vida + curaPend * p); }
   if (FL.activo(estado.efectos, 'aliento', Date.now())) RPG.recuperar(resRey, dt * (FL.MULT.aliento - 1), bloqueando());
   manaRey.v = Math.min(manaMaxRey(), manaRey.v + RPG.MANA.regen * dt);
+  actualizarSegunda(dt); // v0.99.226
   { // estados alterados: daño con el tiempo, lentitud, aturdimiento, peor aguante con veneno y sus partículas
     const ea = EA.actualizar(estRey, dt); velEstado = ea.vel;
     { const z = EA.zonaEn(estado.rey.x, estado.rey.y, M.ANCHO_VIEJO); if (z > (estado.reino.zonaMax ?? 1)) { estado.reino.zonaMax = z; if (z >= 2) avisar(`Has llegado a la zona ${z}: en la Herrería ya puedes forjar armas de efecto de esta zona.`, 'bien'); } }
@@ -1882,13 +1918,95 @@ let vidaAntes = 0, avisoManaT = 0;
 const NOMBRE_ACC: Record<string, string> = { cura: 'Curarse', vigor: 'Aguante', atacar: 'Atacar', esquiva: 'Esquivar', guardia: 'Bloquear', ordenes: 'Órdenes', equipo: 'Equipo' };
 /** v0.99.211: HUD de la vista RPG (arriba a la izquierda): retrato, nombre, nivel, vida con «eco» del daño y experiencia */
 let hudRpgSk = -1, ecoVida = 1, ecoEspera = 0, hudRpgFirma = '';
+/** v0.99.226: dibuja la segunda esfera del HUD (maná, balas, vida del escudo o rueda de ritmo) en su lienzo de 64×64. */
+const TEXTO_SEGUNDA: Record<ModoSegunda, string> = {
+  mana: 'Maná: lo gastan las varas de éter; se recupera solo o con el elixir de éter',
+  balas: 'Munición: cada disparo gasta una; si no disparas, se recarga sola',
+  escudo: 'Vida del escudo: lo que paras lo aguanta él; si llega a 0 se rompe unos segundos',
+  rueda: 'Rueda de ritmo: golpea cuando el trozo pasa por la marca de arriba = ¡CRÍTICO! Si no, golpe pesado (más lento). El dibujo del centro es el camino que hará; cambia tras cada golpe',
+  rueda2: 'Rueda de ritmo (arma larga, dos trozos): golpea cuando cualquiera pasa por la marca de arriba = ¡CRÍTICO! Si no, golpe pesado. El dibujo del centro es el camino que hará',
+};
+const COL_PASO = ['#ffd860', '#ff8a5a', '#8ad0ff', '#b8f080', '#e0a0ff'];
+function dibujarSegunda(cv: HTMLCanvasElement, el: HTMLElement) {
+  const g = cv.getContext('2d')!, m = modoSegunda(), C2 = 32, t = performance.now() / 1000;
+  if (el.dataset.m !== m) { el.dataset.m = m; el.title = TEXTO_SEGUNDA[m]; el.className = `hr-orbe hr-segunda m-${m}`; }
+  g.clearRect(0, 0, 64, 64); g.imageSmoothingEnabled = false;
+  // vidrio
+  const fondo = g.createRadialGradient(C2, 26, 4, C2, C2, 31); fondo.addColorStop(0, '#2a2234'); fondo.addColorStop(1, '#07040a');
+  g.fillStyle = fondo; g.beginPath(); g.arc(C2, C2, 31, 0, Math.PI * 2); g.fill();
+  const span = el.querySelector('span')!;
+  if (m === 'mana') {
+    const f = manaRey.v / manaMaxRey(), nivel = 62 - f * 60;
+    g.save(); g.beginPath(); g.arc(C2, C2, 30, 0, Math.PI * 2); g.clip();
+    const li = g.createLinearGradient(0, nivel, 0, 64); li.addColorStop(0, '#a8e8ff'); li.addColorStop(0.3, '#3a8ae0'); li.addColorStop(1, '#10306a');
+    g.fillStyle = li; g.beginPath(); g.moveTo(0, 64);
+    for (let x = 0; x <= 64; x += 4) g.lineTo(x, nivel + Math.sin(t * 3 + x / 7) * 1.5);
+    g.lineTo(64, 64); g.fill();
+    g.fillStyle = '#ffffff50'; for (let i = 0; i < 4; i++) { const y = 62 - ((t * 9 + i * 17) % 60); if (y > nivel) g.fillRect(14 + i * 11, Math.round(y), 2, 2); } // burbujas
+    g.restore();
+    span.textContent = String(Math.round(manaRey.v));
+  } else if (m === 'balas') {
+    const mx = cargadorMax(), v = municion.v, col = mx > 8 ? 4 : mx > 4 ? 4 : 2, filas = Math.ceil(mx / col), fl = nombreMunicion() === 'flechas';
+    const w = fl ? 4 : 5, hh = fl ? 14 : 10, gx = 3, gy = 3, x0 = C2 - (col * (w + gx) - gx) / 2, y0 = C2 - (filas * (hh + gy) - gy) / 2;
+    for (let i = 0; i < mx; i++) {
+      const x = Math.round(x0 + (i % col) * (w + gx)), y = Math.round(y0 + Math.floor(i / col) * (hh + gy)), lleno = i < Math.floor(v), parcial = !lleno && i < v;
+      g.fillStyle = '#000'; g.fillRect(x - 1, y - 1, w + 2, hh + 2);
+      if (fl) { g.fillStyle = lleno ? '#c89a5a' : '#3a2a1a'; g.fillRect(x + 1, y + 3, 2, hh - 3); g.fillStyle = lleno ? '#e0e0e8' : '#2a2a30'; g.fillRect(x, y, 4, 3); g.fillStyle = lleno ? '#d04a3a' : '#2a1a1a'; g.fillRect(x, y + hh - 3, 4, 3); }
+      else { g.fillStyle = lleno ? '#f0c860' : parcial ? '#806030' : '#2a2018'; g.fillRect(x, y + 3, w, hh - 3); g.fillStyle = lleno ? '#c8c8d0' : '#2a2a30'; g.fillRect(x + 1, y, w - 2, 3); if (lleno) { g.fillStyle = '#fff4c0'; g.fillRect(x + 1, y + 4, 1, hh - 5); } }
+    }
+    if (v < 1) { g.fillStyle = '#ffd890'; g.font = 'bold 9px system-ui'; g.textAlign = 'center'; g.fillText('RECARGA', C2, 60 - Math.round(Math.sin(t * 8))); }
+    span.textContent = `${Math.floor(v)}/${mx}`;
+  } else if (m === 'escudo') {
+    const f = escudoVida.v / escudoMax();
+    const forma = (dx = 0) => { g.beginPath(); g.moveTo(14 + dx, 12); g.lineTo(50 - dx, 12); g.lineTo(50 - dx, 30); g.quadraticCurveTo(48, 46, C2, 56 - dx); g.quadraticCurveTo(16, 46, 14 + dx, 30); g.closePath(); };
+    g.fillStyle = '#000'; forma(-2); g.fill();
+    g.fillStyle = '#2a2420'; forma(); g.fill();
+    g.save(); forma(); g.clip();
+    const li = g.createLinearGradient(0, 12, 0, 56); li.addColorStop(0, f > 0.35 ? '#e8e0c8' : '#ffb090'); li.addColorStop(1, f > 0.35 ? '#8a7a5a' : '#a03a2a');
+    g.fillStyle = li; g.fillRect(0, 56 - f * 44, 64, 64);
+    g.fillStyle = '#00000040'; g.fillRect(C2 - 1, 12, 2, 44); g.fillRect(14, 24, 36, 2); // cruz del blasón
+    if (f < 0.5) { g.strokeStyle = '#1a0a0a'; g.lineWidth = 1; g.beginPath(); g.moveTo(22, 14); g.lineTo(28, 26); g.lineTo(24, 34); if (f < 0.25) { g.moveTo(44, 18); g.lineTo(38, 30); g.lineTo(42, 40); } g.stroke(); } // grietas
+    g.restore();
+    g.strokeStyle = '#d8b060'; g.lineWidth = 2; forma(); g.stroke();
+    span.textContent = String(Math.round(escudoVida.v));
+  } else {
+    const doble = m === 'rueda2', a = anguloRitmo(), pat = RIT.PATRONES[ritmo.p], R = 25, A0 = -Math.PI / 2;
+    const ok = RIT.acierta(a, doble);
+    // pista
+    g.strokeStyle = '#000'; g.lineWidth = 8; g.beginPath(); g.arc(C2, C2, R, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = '#3a2e22'; g.lineWidth = 6; g.beginPath(); g.arc(C2, C2, R, 0, Math.PI * 2); g.stroke();
+    for (let i = 0; i < 16; i++) { const an = (i / 16) * Math.PI * 2; g.fillStyle = '#5a4a36'; g.fillRect(Math.round(C2 + Math.cos(an) * R) - 1, Math.round(C2 + Math.sin(an) * R) - 1, 2, 2); }
+    // la marca (ventana de crítico), arriba
+    g.strokeStyle = ok ? '#fff4a0' : '#a07a30'; g.lineWidth = 8; g.beginPath(); g.arc(C2, C2, R, A0 - RIT.VENTANA * Math.PI * 2, A0 + RIT.VENTANA * Math.PI * 2); g.stroke();
+    g.fillStyle = ok ? '#fff4a0' : '#d8a040'; g.beginPath(); g.moveTo(C2 - 4, 0); g.lineTo(C2 + 4, 0); g.lineTo(C2, 5); g.fill();
+    // el trozo (o los dos) que gira
+    for (const off of doble ? [0, 0.5] : [0]) {
+      const c = A0 + ((a + off) % 1) * Math.PI * 2, mitad = RIT.TROZO * Math.PI;
+      g.strokeStyle = ok ? '#ffffff' : '#e8483a'; g.lineWidth = 6; g.beginPath(); g.arc(C2, C2, R, c - mitad, c + mitad); g.stroke();
+      g.strokeStyle = ok ? '#ffe070' : '#ff9a70'; g.lineWidth = 2; g.beginPath(); g.arc(C2, C2, R - 1, c - mitad, c + mitad); g.stroke();
+    }
+    // en el centro, el dibujo del patrón: un anillo por paso (de fuera a dentro), con su sentido y sus vueltas
+    pat.pasos.forEach((p, i) => {
+      const r = 15 - i * 3.2, sw = Math.min(Math.abs(p.giro), 1) * Math.PI * 2 * 0.94, dirn = Math.sign(p.giro), ini = A0;
+      g.strokeStyle = COL_PASO[i % COL_PASO.length]; g.lineWidth = 2;
+      g.beginPath(); g.arc(C2, C2, r, ini, ini + sw * dirn, dirn < 0); g.stroke();
+      const fin = ini + sw * dirn, px = C2 + Math.cos(fin) * r, py = C2 + Math.sin(fin) * r, tx = -Math.sin(fin) * dirn, ty = Math.cos(fin) * dirn;
+      g.fillStyle = g.strokeStyle; g.beginPath(); g.moveTo(px + tx * 3, py + ty * 3); g.lineTo(px - ty * 2.5, py + tx * 2.5); g.lineTo(px + ty * 2.5, py - tx * 2.5); g.fill(); // punta de flecha
+      if (Math.abs(p.giro) > 1) { g.font = 'bold 7px system-ui'; g.textAlign = 'center'; g.fillText(`×${Math.abs(p.giro)}`, C2 + (dirn > 0 ? 7 : -7), C2 + 3 + i * 0); }
+    });
+    if (ritmo.ok > 0) { g.globalAlpha = ritmo.ok * 2; g.strokeStyle = '#fff4a0'; g.lineWidth = 3; g.beginPath(); g.arc(C2, C2, 30, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
+    span.textContent = pat.nombre;
+  }
+  // brillo del vidrio
+  g.fillStyle = '#ffffff22'; g.beginPath(); g.ellipse(24, 16, 12, 6, -0.5, 0, Math.PI * 2); g.fill();
+}
 function actualizarHudRpg(dt: number) {
   let h = document.getElementById('hud-rpg');
   if (!h) {
     h = document.createElement('div'); h.id = 'hud-rpg';
     // v0.99.223: HUD INTEGRADO estilo Diablo: una sola pieza abajo en el centro: esfera de vida, barra de acciones y el rayo del aguante
     h.className = 'dia';
-    h.innerHTML = '<div class="hr-orbe hr-vida"><div class="hr-vidrio"><i class="hr-eco"></i><i class="hr-ll"></i></div><span></span></div><div class="hr-centro"><div class="hr-cab"><div class="hr-retrato"><img alt=""></div><div class="hr-nom"><b></b><small></small></div><div class="hr-estados"></div></div><div class="hr-slots"></div><div class="hr-mana" title="Maná (éter): lo gastan las varas de éter; se recupera solo o con el elixir de éter"><i></i><span></span></div><div class="hr-xp"><i></i></div></div><div class="hr-orbe hr-aguante"><div class="hr-vidrio"><i class="hr-ag"></i></div><span></span></div>';
+    h.innerHTML = '<div class="hr-orbe hr-vida"><div class="hr-vidrio"><i class="hr-eco"></i><i class="hr-ll"></i></div><span></span></div><div class="hr-centro"><div class="hr-cab"><div class="hr-retrato"><img alt=""></div><div class="hr-nom"><b></b><small></small></div><div class="hr-estados"></div></div><div class="hr-slots"></div><div class="hr-xp"><i></i></div></div><div class="hr-orbe hr-aguante"><div class="hr-vidrio"><i class="hr-ag"></i></div><span></span></div><div class="hr-orbe hr-segunda"><canvas width="64" height="64"></canvas><span></span></div>';
     document.body.appendChild(h);
     // v0.99.213: barra de acciones: cada una con su dibujo y su tecla
     const acc = document.createElement('div'); acc.className = 'hr-acciones';
@@ -1904,7 +2022,7 @@ function actualizarHudRpg(dt: number) {
     const el = h.querySelector<HTMLElement>('.hr-estados')!;
     if (el.dataset.f !== f) { el.dataset.f = f; el.innerHTML = act.map((id) => { const d = EA.DEF_ESTADO[id]; return `<span class="hr-est" style="--c:${d.color}" title="${d.nombre}: ${d.desc} ${d.cura}"><img src="${iconoUI('e_' + id)}" alt=""><b>${id === 'sangrado' ? `${estRey.cargas}/3` : Math.ceil(estRey.t[id] ?? 0)}</b></span>`; }).join(''); }
   }
-  { const mm = manaMaxRey(), con = llevaVara(); h.classList.toggle('con-mana', con); if (con) { (h.querySelector('.hr-mana i') as HTMLElement).style.width = `${(manaRey.v / mm) * 100}%`; h.querySelector('.hr-mana span')!.textContent = `${Math.floor(manaRey.v)} / ${mm}`; } }
+  dibujarSegunda(h.querySelector<HTMLCanvasElement>('.hr-segunda canvas')!, h.querySelector<HTMLElement>('.hr-segunda')!); // v0.99.226
   { const ag = h.querySelector<HTMLElement>('.hr-ag')!; ag.style.setProperty('--f', `${(resRey.v / RPG.RES.max) * 100}%`); h.querySelector('.hr-aguante span')!.textContent = String(Math.round(resRey.v)); h.querySelector('.hr-aguante')!.classList.toggle('bajo', resRey.v < RPG.RES.dash); }
   { // estado de las acciones (recarga, sin resistencia, guardia puesta o rota)
     const q = (id: string) => h!.querySelector<HTMLElement>(`[data-acc-rpg="${id}"]`)!;
@@ -4475,7 +4593,22 @@ function atacarRey(hacia?: [number, number] | null) {
   const pz = estado.reino.equipo.arma ? AR2.PIEZA_REY[estado.reino.equipo.arma] : undefined, g = pz?.golpe; // v0.99.65: cada arma golpea a su manera
   const vara = RPG.esVara(pz?.tipo); // v0.99.225: las varas gastan maná
   if (vara && estado.mil.rey.cd <= 0 && manaRey.v < RPG.MANA.vara) { if (performance.now() - avisoManaT > 1500) { avisoManaT = performance.now(); JG.flotar(r.x, r.y - 2, 'Sin maná', '#8ac8ff'); A.sonar('golpe', 0.3); } return; }
-  const n0 = C.espadazo(estado.mil, r, r.dir, hacia?.[0], hacia?.[1], (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0, g, pz?.efectos);
+  const ms = estado.modo === 'rey' ? modoSegunda() : null; // v0.99.226
+  if (ms === 'balas' && estado.mil.rey.cd <= 0 && municion.v < 1) { if (performance.now() - avisoManaT > 1200) { avisoManaT = performance.now(); JG.flotar(r.x, r.y - 2, `Recargando ${nombreMunicion()}…`, '#ffd890'); A.sonar('clic', 0.4); } return; }
+  let gg = g, ritmoOk = false;
+  if ((ms === 'rueda' || ms === 'rueda2') && estado.mil.rey.cd <= 0) {
+    ritmoOk = RIT.acierta(anguloRitmo(), ms === 'rueda2');
+    if (ritmoOk) C.golpeRey.critico = true;
+    else { const b = g ?? GOLPE_BASE; gg = { ...b, mult: b.mult * RIT.PESADO.mult, cd: b.cd * RIT.PESADO.cd, empuje: b.empuje * RIT.PESADO.empuje }; }
+  }
+  const n0 = C.espadazo(estado.mil, r, r.dir, hacia?.[0], hacia?.[1], (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0, gg, pz?.efectos);
+  C.golpeRey.critico = false;
+  if (n0 >= 0 && ms === 'balas') { municion.v = Math.max(0, municion.v - 1); municion.sinDisparar = 0; }
+  if (n0 >= 0 && (ms === 'rueda' || ms === 'rueda2')) { // el patrón cambia tras cada golpe
+    ritmo.p = RIT.otroPatron(ritmo.p, Math.random); ritmo.t = 0; ritmo.ini = 0.25 + Math.random() * 0.5; ritmo.ok = ritmoOk ? 0.5 : 0;
+    if (ritmoOk) { JG.flotar(r.x, r.y - 2.4, '¡A RITMO!', '#ffe070', true); JG.anillo(r.x, r.y, '#ffe070', 1.4, 0.3); }
+    else JG.flotar(r.x, r.y - 2, 'Pesado', '#d8c8a8');
+  }
   if (vara && n0 >= 0) { manaRey.v -= RPG.MANA.vara; JG.estallido(r.x, r.y - 1, 6, ['#5fc8f0', '#c8f4ff'], 2, { g: -2, vida: 0.4, t: 0.1 }); }
   if (n0 >= 0 && estado.reino.equipo.corta) estado.mil.rey.cd *= 1 - EQ.VEL_GOLPE_CORTA; // v0.99.212: con arma corta se golpea más rápido
   if (n0 < 0) return; // recargando

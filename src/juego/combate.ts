@@ -272,7 +272,7 @@ export function espadazo(c: Combate, rey: { x: number; y: number }, dir: number,
   let n = 0; criticos = 0;
   for (const { e, dx, dy, d } of blancos) {
     let dmg = base;
-    if (efectos.includes('critico') && Math.random() < 0.25) { dmg *= 2; criticos++; }
+    if (golpeRey.critico || (efectos.includes('critico') && Math.random() < 0.25)) { dmg *= 2; criticos++; } // v0.99.226: o acertando el ritmo de la rueda
     if (efectos.includes('bendito') && e.nocturno) dmg *= 1.5;
     herir(e, dmg, pendientes, g.forma === 'disparo');
     aplicarEfectos(c, e, dmg, efectos);
@@ -297,6 +297,8 @@ export function espadazo(c: Combate, rey: { x: number; y: number }, dir: number,
 }
 /** v0.99.65: golpes críticos del último golpe del Rey (para el sonido y el número en pantalla). */
 export let criticos = 0;
+/** v0.99.226: el próximo golpe del Rey es crítico seguro (acierto en la rueda de ritmo). */
+export const golpeRey = { critico: false };
 /** v0.99.65: efectos especiales de las armas del Rey. */
 function aplicarEfectos(c: Combate, e: Unidad, dmg: number, ef: AG.EfectoArma[]) {
   for (const x of ef) {
