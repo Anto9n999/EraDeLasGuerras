@@ -5,7 +5,7 @@ import type { Recurso } from './economia';
 export interface Mineral { id: string; nombre: string; tier: number; color: string; peso: number; rec: Recurso; mult: number; amb: Ambiente[]; icono: string }
 export type Ambiente = 'roca' | 'arido' | 'humedo' | 'volcan' | 'frio' | 'llano' | 'cueva';
 export const TERRENO_AMB: Record<Exclude<Ambiente, 'cueva'>, number[]> = {
-  roca: [T.COLINA, T.MONTANA, T.CUMBRE, T.TAIGA, T.ESTEPA],
+  roca: [T.COLINA, T.MONTANA, T.ALTA_MONTANA, T.CUMBRE, T.TAIGA, T.ESTEPA],
   arido: [T.DESIERTO, T.TIERRAS_ROJAS, T.SABANA],
   humedo: [T.CIENAGA, T.MANGLAR, T.SELVA],
   volcan: [T.VOLCAN],

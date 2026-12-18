@@ -29,8 +29,10 @@ export const T = {
   MAR_HELADO: 33,
   // v0.99.190: biomas nuevos del continente helado (Z4)
   BOSQUE_ESCARCHA: 34, GEISERES: 35, TURBERA_HELADA: 36, AGUJAS_HIELO: 37, ESTEPA_MAMUT: 38,
+  // v0.99.191: alta montaña de las cordilleras (terrazas de roca con muchos acantilados seguidos)
+  ALTA_MONTANA: 39,
 } as const;
-export const NUM_TIPOS = 39;
+export const NUM_TIPOS = 40;
 /** v0.99.190: los cinco biomas propios del norte. */
 export const BIOMAS_POLARES: readonly number[] = [T.BOSQUE_ESCARCHA, T.GEISERES, T.TURBERA_HELADA, T.AGUJAS_HIELO, T.ESTEPA_MAMUT];
 
@@ -39,10 +41,10 @@ export const NOMBRE_TIPO = [
   'Montaña', 'Cumbre', 'Desierto', 'Sabana', 'Tundra', 'Ciénaga', 'Tierra volcánica', 'Glaciar', 'Arrecife',
   'Acantilado', 'Rampa', 'Cascada', 'Taiga', 'Estepa', 'Manglar', 'Tierras rojas', 'Abismo',
   'Yermo de ceniza', 'Bosque arcano', 'Campos de cristal', 'Ciénaga de brea', 'Chatarral', 'Calzada de latón', 'Mar bravo', 'Mar helado',
-  'Bosque de escarcha', 'Campos de géiseres', 'Turbera helada', 'Agujas de hielo', 'Estepa del mamut',
+  'Bosque de escarcha', 'Campos de géiseres', 'Turbera helada', 'Agujas de hielo', 'Estepa del mamut', 'Alta montaña',
 ];
 /** Multiplicador de velocidad a pie (0 = infranqueable). */
-export const VELOCIDAD = [0, 0, 0, 0.35, 0.9, 1, 0.75, 0.6, 0.85, 0.6, 0.45, 0.8, 0.95, 0.8, 0.5, 0.7, 0, 0, 0, 0.75, 0, 0.7, 0.95, 0.55, 0.8, 0, 0.8, 0.65, 0.6, 0.4, 0.7, 1.05, 0, 0, 0.7, 0.75, 0.5, 0.55, 0.9];
+export const VELOCIDAD = [0, 0, 0, 0.35, 0.9, 1, 0.75, 0.6, 0.85, 0.6, 0.45, 0.8, 0.95, 0.8, 0.5, 0.7, 0, 0, 0, 0.75, 0, 0.7, 0.95, 0.55, 0.8, 0, 0.8, 0.65, 0.6, 0.4, 0.7, 1.05, 0, 0, 0.7, 0.75, 0.5, 0.55, 0.9, 0.6];
 export const esAgua = (t: number) => t <= 3 || t === T.ARRECIFE || t === T.CASCADA || t === T.MAR_BRAVO || t === T.MAR_HELADO;
 
 // ---------------- Dimensiones ----------------
@@ -252,10 +254,43 @@ function alturaBase(x: number, y: number, c = continente(x, y)) {
 }
 /** Altura continua medida en niveles (la terraza de un punto es su parte entera). Bajo el mar, 0. Con los valles de los ríos. */
 export function alturaNiveles(x: number, y: number, c = continente(x, y)) {
-  const h = alturaBase(x, y, c);
+  const h = c < 0.5 ? alturaBase(x, y, c) : Math.min(NIVEL_MAX + 0.99, alturaBase(x, y, c) + alzaCordillera(x, y, c));
   return c < 0.5 ? h : Math.min(h, techoRio(x, y));
 }
 const nivelDe = (h: number) => clamp(Math.floor(h), 0, NIVEL_MAX);
+// ---------------- v0.99.191: cordilleras (bioma de montaña) ----------------
+// Zonas grandes, siempre fuera del mundo original aprobado, donde el relieve sube en escalones estrechos hasta una cresta:
+// muchos acantilados seguidos, pocas rampas, ibones (lagos pequeños) en las terrazas y glaciares en las del norte.
+// No toca la hidrografía (los ríos que cruzan una cordillera la cortan en cañones).
+/** Capitales de los imperios NPC (juego/imperios.ts): sus tierras no se levantan (sus poblados no se mueven). */
+const CAPITALES_NPC = [[21627, 12388], [28153, 3996], [4096, 19424], [28648, 20521], [20563, 20528], [20480, 4096], [12312, 28713], [19677, 28821], [28672, 28672]];
+export function fuerzaCordillera(x: number, y: number) {
+  if (x < 0) return 0;
+  let lejos = 1;
+  if (y >= 0 && x < ANCHO_VIEJO) lejos = suave(0, 1500, Math.max(x - BASE, y - BASE));
+  if (lejos <= 0) return 0;
+  if (y >= 0) for (const [px, py] of CAPITALES_NPC) { const d = Math.hypot(x - px, y - py); if (d < 1100) lejos *= suave(600, 1100, d); }
+  if (lejos <= 0) return 0;
+  return suave(0.63, 0.69, fbm(x / 2000, y / 2000, S + 240, 2)) * lejos;
+}
+function alzaCordillera(x: number, y: number, c: number) {
+  const z = fuerzaCordillera(x, y);
+  if (z <= 0) return 0;
+  const cresta = 1 - Math.abs(fbm(x / 150, y / 150, S + 241, 3) * 2 - 1);
+  return z * suave(0.5, 0.58, c) * (Math.pow(cresta, 1.8) * 9 + 0.5);
+}
+export const CELDA_IBON = 44;
+/** ¿Hay un ibón (lago de montaña pequeño) en esta casilla? Solo en las terrazas de una cordillera; el agua no pasa de su terraza. */
+function ibonEn(x: number, y: number, nivel: number) {
+  if (nivel < 2 || nivel >= NIVEL_NIEVE) return false;
+  const cx = Math.floor(x / CELDA_IBON), cy = Math.floor(y / CELDA_IBON);
+  if (azar(cx, cy, 260) > 0.5) return false;
+  const ox = cx * CELDA_IBON + 8 + azar(cx, cy, 261) * (CELDA_IBON - 16), oy = cy * CELDA_IBON + 8 + azar(cx, cy, 262) * (CELDA_IBON - 16);
+  const r = 1.8 + azar(cx, cy, 263) * 2.6 + (fbm(x / 3, y / 3, S + 264, 2) - 0.5) * 1.6;
+  if (Math.hypot(x + 0.5 - ox, y + 0.5 - oy) > r) return false;
+  if (fuerzaCordillera(ox, oy) < 0.4) return false;
+  return nivelDe(alturaNiveles(ox, oy)) === nivel;
+}
 
 // ---------------- Hidrografía: ríos que bajan por la ladera y lagos en las hondonadas ----------------
 // Rejilla gruesa (1 celda = 32 casillas): cada celda vierte a una vecina y el agua siempre acaba en el mar.
@@ -543,6 +578,7 @@ export const HERMANOS: Record<number, number[]> = {
   [T.CENIZA]: [T.VOLCAN, T.DESIERTO], [T.BOSQUE_ARCANO]: [T.BOSQUE, T.SELVA], [T.CRISTALES]: [T.COLINA, T.MONTANA], [T.BREA]: [T.CIENAGA, T.MANGLAR], [T.CHATARRAL]: [T.ESTEPA, T.SABANA], [T.CALZADA]: [T.ARENA],
   // v0.99.190: los biomas del norte solo heredan la vida del frío (nada de bichos del sur en el hielo)
   [T.BOSQUE_ESCARCHA]: [T.TAIGA], [T.GEISERES]: [T.TUNDRA], [T.TURBERA_HELADA]: [T.TUNDRA], [T.AGUJAS_HIELO]: [T.CUMBRE], [T.ESTEPA_MAMUT]: [T.TUNDRA],
+  [T.ALTA_MONTANA]: [T.MONTANA, T.CUMBRE],
 };
 export function ampliarTerreno(l: number[]): number[] {
   const out = [...l];
@@ -559,6 +595,7 @@ export const NIVEL_NIEVE = 10;
 function bioma(x: number, y: number, nivel: number, c: number): number {
   if (y < 0) return biomaNorte(x, y, nivel);
   const b = biomaBase(x, y, nivel, c);
+  if (nivel >= 4 && b !== T.CUMBRE && b !== T.GLACIAR && fuerzaCordillera(x, y) > 0.3) return nivel <= 5 && fbm(x / 60, y / 60, S + 242, 2) > 0.58 ? T.TAIGA : T.ALTA_MONTANA;
   if (x >= ANCHO_VIEJO) return biomaReinado(x, y, nivel, b);
   if (x < 0) { // v0.99.16: islas del Poniente
     const q = islaCerca(x, y), ti = q?.isla.tipo;
@@ -581,6 +618,8 @@ function bioma(x: number, y: number, nivel: number, c: number): number {
 function biomaNorte(x: number, y: number, nivel: number): number {
   if (nivel >= NIVEL_NIEVE - 1) return T.CUMBRE;
   const n = fbm(x / 13, y / 13, S + 223, 2), g = fbm(x / 420, y / 420, S + 224, 3), bosque = fbm(x / 260, y / 260, S + 225, 3);
+  // v0.99.191: cordilleras del norte: lenguas de glaciar que bajan por las terrazas altas
+  if (nivel >= 4 && fuerzaCordillera(x, y) > 0.3) return fbm(x / 70, y / 70, S + 243, 3) > 0.44 - (nivel - 4) * 0.04 ? T.GLACIAR : T.ALTA_MONTANA;
   if (nivel >= 6) return n < 0.3 ? T.GLACIAR : T.MONTANA;
   if (g > 0.6 || -y > NORTE - 1800) return T.GLACIAR; // casquetes de hielo y el extremo norte
   // v0.99.190: biomas propios del norte (ampliación: salen de la tundra, la taiga y las colinas de antes)
@@ -669,6 +708,7 @@ function clasificar(x: number, y: number, h: number, c: number): number {
   if (!Number.isNaN(lagoEn(x, y, h))) return T.LAGO;
   const r = rioEn(x, y);
   if (r >= 0 && r <= nivel) { nivelRio = r; return T.RIO; }
+  if (ibonEn(x, y, nivel)) return T.LAGO;
   const b = bioma(x, y, nivel, cf);
   return (b === T.VOLCAN || b === T.CENIZA) && enAbismo(x, y) ? T.ABISMO : b;
 }
@@ -687,7 +727,7 @@ function enAbismo(x: number, y: number) {
 }
 /** Nivel de una casilla ya clasificada (el agua del mar a 0, los lagos a su superficie, los ríos a su cauce). */
 function nivelClasificado(t: number, x: number, y: number, h: number) {
-  return t <= 1 || t === T.ARRECIFE ? 0 : t === T.LAGO ? nivelDe(lagoEn(x, y, h)) : t === T.RIO ? nivelRio : nivelDe(h);
+  return t <= 1 || t === T.ARRECIFE ? 0 : t === T.LAGO ? nivelDe(Number.isNaN(lagoEn(x, y, h)) ? h : lagoEn(x, y, h)) : t === T.RIO ? nivelRio : nivelDe(h);
 }
 /** Casilla "en bruto" (sin acantilados): tipo de suelo y nivel. Para vistas lejanas. */
 export function muestra(x: number, y: number): { tipo: number; nivel: number } {
@@ -763,7 +803,7 @@ function calcularTrozo(cx: number, cy: number): Trozo {
     const l1 = k + dx * NP + dy, l2 = k - dx * NP - dy; // vecinos a lo largo del borde
     const i = k % NP, j = (k / NP) | 0;
     const u = dx === 0 ? x0 + i : y0 + j, v = dx === 0 ? y0 + j : x0 + i;
-    const P = PERIODO_ESC[d], bloque = Math.floor(u / P);
+    const P = PERIODO_ESC[d] * (fuerzaCordillera(x0 + i, y0 + j) > 0.3 ? 4 : 1), bloque = Math.floor(u / P);
     const off = Math.floor(hash(bloque, v * 4 + d, S + 50) * (P - ANCHO_RAMPA));
     const pos = u - bloque * P;
     if (pos >= off && pos < off + ANCHO_RAMPA && llano(abajo) && llano(arriba) && niv[arriba] === niv[k] &&
@@ -1025,7 +1065,7 @@ const PREFIJO: Partial<Record<number, string>> = {
   [T.VOLCAN]: 'Volcanes de', [T.GLACIAR]: 'Hielos de', [T.ARENA]: 'Costa de', [T.LAGO]: 'Lago', [T.RIO]: 'Vega de',
   [T.TAIGA]: 'Taiga de', [T.ESTEPA]: 'Estepa de', [T.MANGLAR]: 'Manglar de', [T.TIERRAS_ROJAS]: 'Tierras rojas de',
   [T.CENIZA]: 'Yermo de', [T.BOSQUE_ARCANO]: 'Bosque arcano de', [T.CRISTALES]: 'Cristales de', [T.BREA]: 'Brea de', [T.CHATARRAL]: 'Chatarral de',
-  [T.BOSQUE_ESCARCHA]: 'Bosque blanco de', [T.GEISERES]: 'Fumarolas de', [T.TURBERA_HELADA]: 'Turbera de', [T.AGUJAS_HIELO]: 'Agujas de', [T.ESTEPA_MAMUT]: 'Pastos de',
+  [T.BOSQUE_ESCARCHA]: 'Bosque blanco de', [T.GEISERES]: 'Fumarolas de', [T.TURBERA_HELADA]: 'Turbera de', [T.AGUJAS_HIELO]: 'Agujas de', [T.ESTEPA_MAMUT]: 'Pastos de', [T.ALTA_MONTANA]: 'Sierra de',
 };
 export interface Nombre { texto: string; x: number; y: number; tipo: 'mar' | 'lugar' }
 let nombresCache: Nombre[] | null = null;

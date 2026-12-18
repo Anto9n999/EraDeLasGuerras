@@ -36,7 +36,7 @@ export interface Mazmorra { clave: string; x: number; y: number; tema: Tema; niv
 const TERRENO_MAZ: number[] = [T.PRADERA, T.BOSQUE, T.SELVA, T.COLINA, T.DESIERTO, T.SABANA, T.TUNDRA, T.CIENAGA, T.TAIGA, T.ESTEPA, T.TIERRAS_ROJAS, T.CENIZA, T.BOSQUE_ARCANO, T.CRISTALES, T.CHATARRAL, T.MONTANA, T.VOLCAN];
 function temaDe(t: number, u: number): Tema {
   if (u < 0.35) return ORDEN_TEMAS[Math.floor(u / 0.35 * 5) % 5];
-  if (t === T.CHATARRAL || t === T.TIERRAS_ROJAS || t === T.MONTANA) return 'forja';
+  if (t === T.CHATARRAL || t === T.TIERRAS_ROJAS || t === T.MONTANA || t === T.ALTA_MONTANA) return 'forja';
   if (t === T.SELVA || t === T.CIENAGA || t === T.DESIERTO || t === T.SABANA) return 'templo';
   if (t === T.BOSQUE || t === T.TAIGA || t === T.BOSQUE_ARCANO) return 'nido';
   if (t === T.CENIZA || t === T.VOLCAN || t === T.CRISTALES) return 'cubil';

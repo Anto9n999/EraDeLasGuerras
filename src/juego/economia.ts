@@ -178,11 +178,11 @@ export const DEF: Record<TipoEd, DefEd> = {
   },
   cantera: {
     nombre: 'Cantera', desc: 'Extrae piedra. Necesita colinas o montañas cerca.', coste: { madera: 60 }, obra: 16, trabajadores: 5,
-    produce: { r: 'piedra', porMin: 28, terreno: [T.COLINA, T.MONTANA, T.CUMBRE], radio: 4, modo: 'cerca' },
+    produce: { r: 'piedra', porMin: 28, terreno: [T.COLINA, T.MONTANA, T.ALTA_MONTANA, T.CUMBRE], radio: 4, modo: 'cerca' },
   },
   mina: {
     nombre: 'Mina de hierro', desc: 'Extrae hierro. Necesita montañas o tierra volcánica cerca.', coste: { madera: 80, piedra: 40 }, obra: 22, trabajadores: 6,
-    produce: { r: 'hierro', porMin: 16, terreno: [T.MONTANA, T.CUMBRE, T.VOLCAN, T.COLINA], radio: 4, modo: 'cerca' },
+    produce: { r: 'hierro', porMin: 16, terreno: [T.MONTANA, T.ALTA_MONTANA, T.CUMBRE, T.VOLCAN, T.COLINA], radio: 4, modo: 'cerca' },
   },
   almacen: { nombre: 'Almacén', desc: 'Guarda 600 más de cada recurso.', coste: { madera: 80, piedra: 40 }, obra: 15, trabajadores: 2, almacen: 600 },
   mercado: { nombre: 'Mercado', desc: 'Compra y vende recursos a cambio de oro.', coste: { madera: 100, piedra: 60 }, obra: 18, trabajadores: 3 },
@@ -196,11 +196,11 @@ export const DEF: Record<TipoEd, DefEd> = {
   muralla: { nombre: 'Muralla', desc: 'Rodea tu territorio con una muralla con puertas: +60 de defensa por nivel y las hordas saquean la mitad.', coste: { piedra: 800, madera: 200, hierro: 100 }, obra: 40, trabajadores: 2, era: 2, unico: true },
   mina_carbon: {
     nombre: 'Mina de carbón', desc: 'Saca carbón: lo queman las máquinas de vapor (forjas, fábricas, latonerías). Mejor junto a colinas, montañas o ciénagas. Contamina.', coste: { madera: 300, piedra: 200, hierro: 80 }, obra: 26, trabajadores: 5, era: 3,
-    produce: { r: 'carbon', porMin: 14, terreno: [T.COLINA, T.MONTANA, T.CIENAGA, T.VOLCAN, T.MANGLAR], radio: 4, modo: 'cerca' },
+    produce: { r: 'carbon', porMin: 14, terreno: [T.COLINA, T.MONTANA, T.ALTA_MONTANA, T.CIENAGA, T.VOLCAN, T.MANGLAR], radio: 4, modo: 'cerca' },
   },
   mina_cobre: {
     nombre: 'Mina de cobre', desc: 'Saca cobre (para el latón). Mejor junto a desiertos, sabanas, colinas o montañas.', coste: { madera: 300, piedra: 200, hierro: 80 }, obra: 26, trabajadores: 5, era: 3,
-    produce: { r: 'cobre', porMin: 12, terreno: [T.DESIERTO, T.SABANA, T.COLINA, T.MONTANA, T.TIERRAS_ROJAS], radio: 4, modo: 'cerca' },
+    produce: { r: 'cobre', porMin: 12, terreno: [T.DESIERTO, T.SABANA, T.COLINA, T.MONTANA, T.ALTA_MONTANA, T.TIERRAS_ROJAS], radio: 4, modo: 'cerca' },
   },
   latoneria: { nombre: 'Latonería', desc: 'Funde cobre con carbón: 8 de latón por minuto y nivel (gasta 8 de cobre y 4 de carbón). Contamina.', coste: { piedra: 400, hierro: 200, cobre: 60 }, obra: 30, trabajadores: 5, era: 3 },
   aceria: { nombre: 'Acería', desc: 'Convertidor de acero: sopla aire en el hierro fundido con carbón. 6 de acero por minuto y nivel (gasta 6 de hierro y 4 de carbón). El acero hace falta para las máquinas de la Era Industrial y del Éter. Contamina.', coste: { piedra: 600, hierro: 400, laton: 80, oro: 400 }, obra: 32, trabajadores: 5, era: 4 },

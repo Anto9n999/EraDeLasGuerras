@@ -153,6 +153,7 @@ const de = (...fams: Fam[]) => fams.flatMap((f) => f.map((t) => grupo(t, f)));
 export const GRUPOS_BP: Partial<Record<number, { tipo: TipoBP; n: number; con?: { tipo: TipoBP; n: number } }[]>> = {
   [T.CUMBRE]: de(YETIS),
   [T.MONTANA]: de(YETIS),
+  [T.ALTA_MONTANA]: de(YETIS),
   [T.COLINA]: de(YETIS, AUTOMATAS),
   [T.AGUJAS_HIELO]: de(ESPIRITUS, YETIS),
   [T.TUNDRA]: de(VENTISCA, SIERPES, AUTOMATAS),

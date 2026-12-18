@@ -65,11 +65,13 @@ const ROCA_TIERRA = mk('#a8744e', '#6e4a32', '#cf9a6c', '#3b2a1f');
 const ROCA_ARENISCA = mk('#c4955a', '#8f6538', '#e2bb80', '#4a3420');
 const ROCA_GRIS = mk('#8f8579', '#5e554c', '#b9afa0', '#2f2a25');
 const ROCA_NIEVE = mk('#9aa6b4', '#66707e', '#e6eef6', '#2f343c');
+const ROCA_SIERRA = mk('#6a6258', '#3a342e', '#a09888', '#1a1612'); // v0.99.191: paredes oscuras de las cordilleras
 const ROCA_VOLCAN = mk('#5a4640', '#3a2c28', '#7d655c', '#1e1513');
 function rocaDe(suelo: number, nivel: number): Roca {
   if (suelo === T.DESIERTO || suelo === T.ARENA || suelo === T.SABANA || suelo === T.TIERRAS_ROJAS) return ROCA_ARENISCA;
   if (suelo === T.CUMBRE || suelo === T.GLACIAR) return ROCA_NIEVE;
   if (suelo === T.VOLCAN) return ROCA_VOLCAN;
+  if (suelo === T.ALTA_MONTANA) return ROCA_SIERRA;
   if (suelo === T.MONTANA || suelo === T.TUNDRA || nivel >= 4) return ROCA_GRIS;
   return ROCA_TIERRA;
 }
@@ -211,7 +213,7 @@ const hashP = (x: number, y: number) => M.azar(x, y, 909);
 function materialRampa(suelo: number): number[] {
   if (suelo === T.DESIERTO || suelo === T.ARENA || suelo === T.SABANA) return [222, 190, 120];
   if (suelo === T.CUMBRE || suelo === T.GLACIAR || suelo === T.TUNDRA || suelo === T.BOSQUE_ESCARCHA || suelo === T.AGUJAS_HIELO || suelo === T.ESTEPA_MAMUT) return [236, 240, 246];
-  if (suelo === T.MONTANA || suelo === T.VOLCAN) return [150, 138, 120];
+  if (suelo === T.MONTANA || suelo === T.VOLCAN || suelo === T.ALTA_MONTANA) return [150, 138, 120];
   return [176, 138, 90];
 }
 /** v0.99.78: las muestras de un trozo (altura entera y con decimales, agua y casilla de cada muestra), compartidas
@@ -518,6 +520,7 @@ function spriteDe(tipo: number, x: number, y: number): HTMLCanvasElement | null 
     case T.GEISERES: return h < 0.04 ? deco.geiser : h < 0.12 ? deco.piedras : h < 0.16 ? deco.hierbaSeca : null;
     case T.TURBERA_HELADA: return h < 0.08 ? deco.charcoHelado : h < 0.16 ? deco.juncos : h < 0.2 ? deco.hierbaSeca : null;
     case T.AGUJAS_HIELO: return h < 0.06 ? deco.agujaHielo : h < 0.1 ? deco.cristal : h < 0.13 ? deco.nieve : null;
+    case T.ALTA_MONTANA: return h < 0.04 ? deco.pinoTorcido : h < 0.09 ? deco.canchal : h < 0.14 ? deco.roca : h < 0.2 ? deco.piedras : null;
     case T.ESTEPA_MAMUT: return h < 0.14 ? deco.hierbaNieve : h < 0.16 ? deco.hueso : h < 0.2 ? deco.piedras : null;
     case T.COLINA: return h < 0.02 ? arbolEst(h * 2, x, y) : h < 0.1 ? deco.mata : h < 0.2 ? (seca ? deco.hierbaSeca : deco.hierba) : h < 0.24 + FLORIDO() ? floresEst(h, x, y) : null;
     case T.DESIERTO: return h < 0.015 ? deco.cactus : h < 0.05 ? deco.piedras : h < 0.07 ? deco.hierbaSeca : null;

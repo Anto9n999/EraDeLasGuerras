@@ -22,7 +22,7 @@ describe('v0.99.149: la Z4, el continente helado del norte', () => {
     expect(isla).toBeGreaterThan(0);
     for (let i = 0; i < 600; i++) {
       const x = 3000 + ((i * 7919) % 58000), y = -M.BANQUISA - 900 - ((i * 104729) % 3600), t = M.muestra(x, y).tipo;
-      if (!M.esAgua(t)) { tierra++; if ([T.GLACIAR, T.TUNDRA, T.TAIGA, T.CUMBRE, T.MONTANA, T.COLINA, ...M.BIOMAS_POLARES].includes(t as never)) frio++; }
+      if (!M.esAgua(t)) { tierra++; if ([T.GLACIAR, T.TUNDRA, T.TAIGA, T.CUMBRE, T.MONTANA, T.COLINA, T.ALTA_MONTANA, ...M.BIOMAS_POLARES].includes(t as never)) frio++; }
     }
     expect(tierra).toBeGreaterThan(200); expect(frio).toBe(tierra);
   });
