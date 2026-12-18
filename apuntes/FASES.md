@@ -304,3 +304,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.196: paleta nueva del menú + botón 🎨 de temas
 - v0.99.197: menú de papel + índices de carpeta + plegado
 - v0.99.198: menú solo de papel viejo
+- v0.99.199: papel viejo en toda la interfaz + subapartados desplegables
