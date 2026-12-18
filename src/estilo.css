@@ -1896,3 +1896,7 @@ body.m-rey #b-accion, body.m-rey #b-grito { bottom: 170px !important; }
 #hud-rpg.dia .hr-orbe.hr-aguante > span, #hud-rpg.dia .hr-segunda > span { font-size: 11px !important; bottom: -10px; }
 #hud-rpg.dia .hr-segunda.m-rueda > span, #hud-rpg.dia .hr-segunda.m-rueda2 > span { color: #ffe070; font-size: 10px !important; white-space: nowrap; }
 #hud-rpg.dia .hr-mana { display: none !important; }
+/* v0.99.227: aguante arriba y la segunda esfera (magia, balas, escudo, ritmo) en diagonal, abajo a la derecha */
+#hud-rpg.dia .hr-aguante { align-self: flex-start; margin-top: -6px; margin-bottom: 0; }
+#hud-rpg.dia .hr-segunda { align-self: flex-end; margin-left: -18px; margin-bottom: 2px; }
+#hud-rpg.dia .hr-segunda::before { left: 0; top: 4px; width: 14px; height: 14px; transform: rotate(-45deg); }
