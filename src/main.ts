@@ -7930,7 +7930,7 @@ function dibujarPuestoComp(cp: MD.Compania) {
   // el bagaje cargado junto al puesto (cada transporte con su dibujo)
   let i = 0;
   for (const [id, cu] of Object.entries(BG.bagajeDe(cp))) for (let j = 0; j < Math.min(3, cu ?? 0) && i < 6; j++, i++) {
-    const sp = spriteBagaje(id as BG.IdBagaje, Math.floor(performance.now() / 400) % 2), ax = x + (6 + (i % 3) * 12) * k, ay = y + (3 + Math.floor(i / 3) * 8) * k, kk = k * 0.5;
+    const sp = spriteBagaje(id as BG.IdBagaje, Math.floor(performance.now() / 400) % 2), ax = x + (6 + (i % 3) * 13) * k, ay = y + (4 + Math.floor(i / 3) * 9) * k, kk = k * 0.4;
     ctx.drawImage(sp, Math.round(ax), Math.round(ay - sp.height * kk), Math.round(sp.width * kk), Math.round(sp.height * kk));
   }
 }
