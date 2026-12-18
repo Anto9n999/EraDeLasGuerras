@@ -194,6 +194,7 @@ import * as MGR from './juego/migraciones'; // v0.99.185
 import * as TI from './juego/trabajoInfantil'; // v0.99.186
 import * as BND from './juego/bandas'; // v0.99.187
 import * as PZ from './juego/plazaMayor'; // v0.99.188
+import * as PH from './juego/puentesHab'; // v0.99.189
 import * as RHR from './render/harem';
 import * as DIO from './juego/dioses';
 import * as RDI from './render/dioses';
@@ -705,6 +706,17 @@ function dibujarGuaridaBanda() {
   const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(h * k)); };
   px(-14, -10, 28, 12, '#3a2a1e'); px(-16, -14, 32, 5, '#2a1e16'); px(-12, -18, 24, 4, '#4a3424'); px(-3, -6, 6, 8, '#120c08'); px(8, -24, 2, 10, '#5a4a3a'); px(10, -24, 7, 5, '#6a1a1a');
   if (cam.s >= 2) rotulo('🦹 Guarida de la banda', x, y - 30 * k, 11, '#ff9a8a');
+}
+/** v0.99.189: puentes habitados: el Rey sobre un puente pulsa E para levantar una casa (o pasarla a tienda). */
+function puenteHabCerca() {
+  if (enCueva || !estado.ciudad || estado.mil.rey.muerto > 0) return false;
+  const x = Math.floor(estado.rey.x), y = Math.floor(estado.rey.y);
+  return hayPuente(x, y) && PH.motivo(estado.eco.puentesHab ?? [], K.clave(x, y), true, [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => hayPuente(x + a, y + b)).length) === null;
+}
+function poblarPuente() {
+  const x = Math.floor(estado.rey.x), y = Math.floor(estado.rey.y), k = K.clave(x, y), l = (estado.eco.puentesHab ??= []), q = PH.siguiente(l, k);
+  if (!q) return; if (!E.pagar(estado.eco, PH.COSTE[q])) { avisar('Te faltan recursos.', 'mal'); return; }
+  PH.construir(l, k); A.sonar('construir' as never, 0.5); avisar(q === 'casa' ? '🏠 Una casa colgada sobre el puente: +4 de vivienda.' : '🏪 La casa del puente abre tienda: +2 % de oro.', 'bien'); guardar();
 }
 /** v0.99.188: piezas de la plaza mayor según lo que pasa en la ciudad. */
 const piezasPlaza = () => PZ.piezas({ hordas: estado.logros.hordas, mercado: estado.eco.edificios.some((b) => b.tipo === 'mercado' && E.activo(b)), fiesta: FES.enCurso(estado.emerg.fes, Date.now()), detenidos: estado.emerg.detenidos, vencidas: estado.bandas.vencidas });
@@ -2463,12 +2475,13 @@ function quitarPuente(x: number, y: number) {
   const l = estado.eco.puentes ?? [], i = l.indexOf(K.clave(x, y));
   if (i < 0) return false;
   l.splice(i, 1);
+  if (estado.eco.puentesHab) estado.eco.puentesHab = estado.eco.puentesHab.filter((q) => q.k !== K.clave(x, y)); // v0.99.189: se van con el puente
   return true;
 }
 function dibujarPuentes() {
   const l = estado.eco.puentes;
   if (!l?.length || cam.s < 1.5) return;
-  const s = cam.s, w = cam.W / 2 / s + 2, h = cam.H / 2 / s + 2;
+  const s = cam.s, w = cam.W / 2 / s + 2, h = cam.H / 2 / s + 2, h0 = h;
   for (const k of l) {
     const [x, y] = K.deClave(k);
     if (Math.abs(x - cam.x) > w || Math.abs(y - cam.y) > h) continue;
@@ -2483,6 +2496,14 @@ function dibujarPuentes() {
       ctx.fillStyle = '#8a92a0'; for (let i = 0; i < 4; i++) ctx.fillRect(px, py + s * (0.12 + i * 0.22), s, Math.max(1, s * 0.06));
       ctx.fillStyle = '#2a2e36'; ctx.fillRect(px, py, s, Math.max(1, s * 0.08)); ctx.fillRect(px, py + s * 0.92, s, Math.max(1, s * 0.08));
     }
+  }
+  // v0.99.189: casas y tiendas sobre el puente (a los lados; el camino pasa por el medio)
+  for (const h of estado.eco.puentesHab ?? []) {
+    const [x, y] = K.deClave(h.k); if (Math.abs(x - cam.x) > w || Math.abs(y - cam.y) > h0) continue;
+    const [px, py] = aPantalla(cam, x, y), f = (ax: number, ay: number, ww: number, hh: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(px + ax * s, py + ay * s, Math.max(1, ww * s), Math.max(1, hh * s)); };
+    f(0.05, -0.55, 0.9, 0.85, '#1a1410'); f(0.1, -0.5, 0.8, 0.75, h.t === 'casa' ? '#d8c8a0' : '#c8b088'); for (const vx of [0.1, 0.45, 0.8]) f(vx, -0.5, 0.06, 0.75, '#5a3a22');
+    f(0, -0.85, 1, 0.35, h.t === 'casa' ? '#8a3a2a' : '#3a5a8a'); f(0.2, -0.3, 0.18, 0.18, '#ffe08a'); f(0.62, -0.3, 0.18, 0.18, '#ffe08a');
+    if (h.t === 'tienda') { for (let i = 0; i < 4; i++) f(0.05 + i * 0.225, 0.2, 0.22, 0.12, i % 2 ? '#f4ecd8' : '#d8432e'); }
   }
 }
 const miEstacion = () => estado.eco.edificios.find((b) => b.tipo === 'estacion' && b.obra <= 0) ?? null;
@@ -11980,6 +12001,7 @@ function accion() {
   if (tabernaLibreCerca()) return entrarTabernaLibre();
   if (temploLibreCerca()) return entrarTemploLibre();
   if (salonCercaRey()) return entrarSalon(); // v0.99.180
+  if (puenteHabCerca()) return poblarPuente(); // v0.99.189
   const cu = cuevaCercaRey();
   if (cu) return entrarCueva(cu);
   const mz = mazmorraCercaRey();
@@ -12881,6 +12903,7 @@ function pintarAccion() {
     else if (tabernaLibreCerca()) t = `🍺 Entrar en la taberna (E)`;
     else if (temploLibreCerca()) t = `🕯 Entrar en el templo (E)`;
     else if (salonCercaRey()) t = '🏰 Entrar en tu salón del trono y decorarlo (E)';
+    else if (puenteHabCerca()) { const q = PH.siguiente(estado.eco.puentesHab ?? [], K.clave(Math.floor(estado.rey.x), Math.floor(estado.rey.y)))!; t = `${q === 'casa' ? '🏠 Levantar una casa sobre el puente (+4 vivienda)' : '🏪 Convertirla en tienda (+2 % oro)'} (E · ${textoCoste(PH.COSTE[q])})`; }
     else if (cuv) t = `🕳 Entrar en la cueva (E)`;
     else if (mzc) t = `🏚 Entrar en ${MZ.TEMAS[mzc.tema].nombre.toLowerCase()} · nivel ${MZ.nivelDe(estado.mazmorras, mzc)} (E)`;
     else if (yac) t = `⛏ Picar ${MI.MINERALES[yac.kind].nombre.toLowerCase()} (E)`;
@@ -13306,6 +13329,7 @@ function vidaSocial(dt: number) {
       const dv = datosVida(eco);
       eco.oroMult = (eco.oroMult ?? 0) + VC2.bonoSuelo(dv.edificios) + VC2.turismo(dv.edificios).bonoOro;
       eco.prodMult = (eco.prodMult ?? 1) * (1 + VC2.censo(dv).bonoProd);
+      eco.oroMult += PH.bonoOro(eco.puentesHab); // v0.99.189
       if (hayPlaza()) { const ep = PZ.efectos(piezasPlaza()); eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ep.animo; eco.oroMult += ep.oro; } // v0.99.188
       eco.manoExtra = TI.extra(eco.poblacion, !!estado.sociedad.infantil); if (estado.sociedad.infantil) eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + TI.ANIMO; // v0.99.186
       const nv = nivEra(eco);
