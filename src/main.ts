@@ -5117,13 +5117,16 @@ function actualizarBotones() {
    clics), cada pestaña abre una hoja con los suyos. En Ciudad sale además la lista de tus colonias para ir a ellas. */
 const GRUPOS_DOCK: { id: string; ico: string; nombre: string; ids: string[] }[] = [
   { id: 'ciudad', ico: '🏰', nombre: 'Ciudad', ids: ['b-ciudad', 'b-ciudadania', 'b-caminos', 'b-capas', 'b-diario'] },
-  { id: 'ejercito', ico: '⚔', nombre: 'Ejército', ids: ['b-orden', 'b-tactico', 'b-mando', 'b-rey', 'b-corona', 'b-mochila', 'b-arbol'] },
-  { id: 'mundo', ico: '🌍', nombre: 'Mundo', ids: ['b-imperios', 'b-reinos', 'b-libro', 'b-panteon', 'b-harem'] },
+  { id: 'ejercito', ico: '⚔', nombre: 'Ejército', ids: ['b-orden', 'b-tactico', 'b-mando', 'b-rey', 'b-mochila', 'b-arbol'] },
+  { id: 'palacio', ico: '👑', nombre: 'Palacio', ids: ['b-corona', 'b-salon', 'b-harem', 'b-panteon', 'b-genealogia'] }, // v0.99.201
+  { id: 'mundo', ico: '🌍', nombre: 'Mundo', ids: ['b-imperios', 'b-reinos', 'b-libro'] },
   { id: 'mas', ico: '☰', nombre: 'Más', ids: ['b-vista', 'b-pantalla', 'b-ayuda', 'b-opciones'] },
 ];
 let dockAbierto: string | null = null;
 function montarDock() {
   if (document.getElementById('dock')) return;
+  $('b-genealogia').onclick = abrirGenealogia;
+  $('b-salon').onclick = () => { if (!estado.ciudad) return; if (salonCercaRey()) return entrarSalon(); avisar('Lleva al Rey junto a tu castillo para entrar en el salón del trono (E).'); };
   const d = document.createElement('nav'); d.id = 'dock'; d.dataset.test = 'dock';
   d.append($('b-elegir'), $('b-fundar'), $('b-construir'));
   for (const g of GRUPOS_DOCK) {
@@ -5153,6 +5156,17 @@ function montarDock() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dockAbierto) abrirDock(null); });
   actualizarDock();
 }
+/** v0.99.201: árbol genealógico y dinastía en su propia hoja (antes solo dentro de Ciudadanos). */
+function abrirGenealogia() {
+  let d = document.getElementById('dlg-genealogia');
+  if (!d) {
+    d = document.createElement('div'); d.id = 'dlg-genealogia'; d.className = 'dlg';
+    d.addEventListener('click', (e) => { if (e.target === d || (e.target as HTMLElement).closest('[data-cerrar-gen]')) d!.hidden = true; });
+    document.body.append(d);
+  }
+  d.innerHTML = `<div class="caja" style="max-width:640px"><h2>🌳 Árbol genealógico</h2>${panelFamilias().replace("<details>", "<details open>")}<div class="fila"><button class="primario" data-cerrar-gen>Cerrar</button></div></div>`;
+  d.hidden = false; A.sonar('menu-abrir');
+}
 function abrirDock(g: string | null) {
   dockAbierto = g;
   document.querySelectorAll<HTMLElement>('#dock .dk-grupo').forEach((w) => {
@@ -5167,6 +5181,8 @@ function pintarColoniasDock() {
   el.innerHTML = cols.length ? `<h6>🏘 Colonias (${cols.length})</h6>` + cols.map((b, i) => `<button class="dk-col" data-colonia="${b.id}">🏘 <span>Colonia ${i + 1}</span><small>${Math.round(b.x)}, ${Math.round(b.y)}</small></button>`).join('') : '';
 }
 function actualizarDock() {
+  const sinC = !estado.ciudad; const g = document.getElementById('b-genealogia'), sa = document.getElementById('b-salon');
+  if (g) g.hidden = sinC; if (sa) sa.hidden = sinC;
   document.querySelectorAll<HTMLElement>('#dock .dk-grupo').forEach((w) => {
     const bs = [...w.querySelectorAll<HTMLElement>('.dk-lista > button')];
     const hayCol = w.dataset.g === 'ciudad' && estado.eco.edificios.some((b) => b.tipo === 'colonia' && b.obra <= 0);

@@ -1391,3 +1391,4 @@ body.en-inicio #dock, body.colocando-castillo #dock, body.colocando-ed #dock, bo
 }
 @media (min-width: 1000px) { #b-accion { bottom: 76px; } }
 #dock .dk-hoja button.acc, #dock .dk-col { justify-content: flex-start; } #dock .dk-hoja button.acc span { text-align: left; }
+#dock .dk-grupo[data-g="palacio"] { --ind: #d9bf74; }

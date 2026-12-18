@@ -306,3 +306,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.198: menú solo de papel viejo
 - v0.99.199: papel viejo en toda la interfaz + subapartados desplegables
 - v0.99.200: barra de mando abajo (pocas pestañas, colonias incluidas)
+- v0.99.201: pestaña Palacio (rey, salón, harén, panteón, árbol genealógico)
