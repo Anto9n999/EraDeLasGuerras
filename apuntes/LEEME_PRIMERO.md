@@ -85,8 +85,6 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 
 ## PENDIENTE (lo único que queda anotado)
-- **Ciudad vertical en acantilados** (mapa mental): casas colgadas de las paredes de roca con escaleras y montacargas de vapor.
-  Edificios nuevos: 5 eras × 4 vistas.
 - **IA DE ENEMIGOS Y EJÉRCITO (pedido del usuario, 18-12-2026; anotado, sin empezar).** Preguntó por una red neuronal; se le
   recomendó NO usar una de verdad (hay que entrenarla, es imprevisible, pesa con cientos de unidades) y en su lugar:
   (1) IA por puntuación (utility AI): cada unidad valora atacar/huir/flanquear/curarse/proteger y elige; arqueros atrás,
@@ -94,7 +92,9 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   arqueros traen escudos, si defiendes siempre un lado atacan por otro, si el Rey va delante van a por él.
   (3) Tu ejército con más cabeza: protegen al Rey, forman por clase, retiran heridos, persiguen solo si es seguro.
   Recomendado: hacer (2)+(3). Pendiente de que el usuario confirme si quiere eso o probar una red neuronal real en un enemigo.
-- **Mejorar los menús** (pedido del usuario sin concretar): más claros, menos ruido, mejor en el móvil.
+- ~~Mejorar los menús~~ HECHO (18-12-2026, según el usuario: HUD Diablo, placa del Rey, árbol, creador…).
+- **Para cuando el usuario esté en el PC** (no hacerlo en la nube): lo de abajo (servidor, probar historias, repo privado).
+- ~~Ciudad vertical en acantilados~~ DESCARTADO por el usuario (18-12-2026).
 - Necesitan servidor/otros jugadores: rutas comerciales entre jugadores (asaltar/escoltar caravanas) · eventos de servidor
   (invasión gigante cooperativa).
 - Modos historia: probarlos a mano de principio a fin (en el PC). Historias de la Z4 (opcional).
