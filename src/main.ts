@@ -33,6 +33,8 @@ import * as NB from './juego/niebla';
 import * as OB from './juego/obras';
 import * as AN from './juego/andar';
 import * as RPG from './juego/rpg';
+import * as EQ from './juego/equipoRey';
+import { imgEscudo, spriteEscudo } from './render/escudos';
 import * as HB from './juego/habitantes';
 import * as TP from './juego/transportistas';
 import * as TR from './juego/transporte';
@@ -1803,7 +1805,7 @@ function defensaRey(d: number, desde?: { x: number; y: number }): number {
   return b.dano;
 }
 /** cuánto para el bloqueo: sin escudo, con el arma (60 %); con escudo, lo que diga el escudo */
-let paradaRey = () => 0.6;
+const paradaRey = () => EQ.paradaDe(estado.reino.equipo.escudo);
 /** v0.99.211: HUD de la vista RPG (arriba a la izquierda): retrato, nombre, nivel, vida con «eco» del daño y experiencia */
 let hudRpgSk = -1, ecoVida = 1, ecoEspera = 0, hudRpgFirma = '';
 function actualizarHudRpg(dt: number) {
@@ -1812,6 +1814,7 @@ function actualizarHudRpg(dt: number) {
     h = document.createElement('div'); h.id = 'hud-rpg';
     h.innerHTML = '<div class="hr-retrato"><img alt=""></div><div class="hr-cuerpo"><div class="hr-nom"><b></b><small></small></div><div class="hr-vida"><i class="hr-eco"></i><i class="hr-ll"></i><span></span></div><div class="hr-xp"><i></i></div></div>';
     document.body.appendChild(h);
+    h.querySelector('.hr-retrato')!.addEventListener('click', abrirEquipoRey); (h.querySelector('.hr-retrato') as HTMLElement).title = 'Equipo del Rey (Tab)';
     h.querySelector('.hr-nom')!.appendChild($('rpg-efectos')); h.appendChild($('rpg-rapido')); // efectos y cinturón de objetos rápidos (1-9)
   }
   const sk = skinRey();
@@ -1873,6 +1876,8 @@ addEventListener('keydown', (e) => {
   if (['KeyB', 'KeyK', 'KeyG'].includes(e.code) && estado.modo === 'rey' && estado.ciudad && !escribiendo()) { cambiarModo('aerea'); avisar('Vista libre: construye y organiza la defensa. Pulsa V para volver al Rey.'); }
   if (['KeyU', 'KeyY'].includes(e.code) && estado.modo === 'aerea' && !escribiendo()) cambiarModo('rey');
   if (e.code === 'KeyQ' && estado.modo !== 'rey') verCiudad();
+  if (e.code === 'Escape' && document.getElementById('dlg-equipo-rey')?.hidden === false) { $('dlg-equipo-rey').hidden = true; return; }
+  if (e.code === 'Tab' && estado.modo === 'rey' && estado.ciudad) { e.preventDefault(); const dq = document.getElementById('dlg-equipo-rey'); if (dq && !dq.hidden) { dq.hidden = true; A.sonar('menu-cerrar'); } else abrirEquipoRey(); }
   if (e.code === 'KeyR' && colocando && !escribiendo()) girarNuevo();
   else if (e.code === 'KeyR') abrirReinos();
   if (e.code === 'KeyY' && e.shiftKey) abrirArbol();
@@ -4355,6 +4360,7 @@ function atacarRey(hacia?: [number, number] | null) {
   const antesJ = new Map<number, Unidad>(); for (const u of estado.mil.unidades) antesJ.set(u.id, { ...u });
   const pz = estado.reino.equipo.arma ? AR2.PIEZA_REY[estado.reino.equipo.arma] : undefined, g = pz?.golpe; // v0.99.65: cada arma golpea a su manera
   const n0 = C.espadazo(estado.mil, r, r.dir, hacia?.[0], hacia?.[1], (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0, g, pz?.efectos);
+  if (n0 >= 0 && estado.reino.equipo.corta) estado.mil.rey.cd *= 1 - EQ.VEL_GOLPE_CORTA; // v0.99.212: con arma corta se golpea más rápido
   if (n0 < 0) return; // recargando
   { // v0.99.194: el Rey también golpea murallas, puertas y edificios de las ciudades enemigas
     const ang0 = estado.mil.rey.angulo ?? 0, ex = estructurasEnv(), p = ex?.cerca(r.x + Math.cos(ang0) * 0.9, r.y + Math.sin(ang0) * 0.9, 1.6);
@@ -7849,6 +7855,11 @@ function dibujarRey() {
       if (r.moviendo) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(rx + (br > 0 ? 6 : -8) * k), Math.round(ry - 8 * k + hund), Math.round(k), Math.round(k)); }
     } else ctx.drawImage(spr, Math.round(rx - 8 * k), Math.round(ry - 15 * k - alto - rebote * k), Math.round(16 * k), Math.round(16 * k));
     if (bloqueando()) dibujarGuardia(rx, ry - alto, k, r.dir);
+    else if (estado.reino.equipo.escudo && !nada && !nav) { // v0.99.212: el escudo colgado del brazo o a la espalda
+      const ec = spriteEscudo(estado.reino.equipo.escudo, estado.reino.aspecto.estandarte), t = r.dir === 1 ? 8 : 7;
+      const ox = r.dir === 0 ? -8 : r.dir === 1 ? -4 : r.dir === 2 ? -7 : 0, oy = r.dir === 1 ? -12 : -10;
+      ctx.drawImage(ec, Math.round(rx + ox * k), Math.round(ry + oy * k - alto - rebote * k), Math.round(t * k), Math.round(t * k));
+    }
     if (eqA) RQ.adornoArmadura(ctx, eqA.tipo, eqA.col, rx - 8 * k, ry - 15 * k - alto, k, r.dir, performance.now());
     if (sk >= 5) { const col = { oro: '#f2c230', hierro: '#a9b0bb', laton: '#d8b040', eter: '#7fe0ff' }[estado.reino.aspecto.corona]; ctx.fillStyle = col; ctx.fillRect(Math.round(rx - 3 * k), Math.round(ry - 16 * k - alto), Math.round(6 * k), Math.round(2 * k)); ctx.fillRect(Math.round(rx - 3 * k), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); ctx.fillRect(Math.round(rx), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); ctx.fillRect(Math.round(rx + 2 * k), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); }
     if (gritoHasta > Date.now()) { ctx.save(); ctx.strokeStyle = 'rgba(255,90,50,0.7)'; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.arc(rx, ry - 6 * k, (12 + Math.sin(performance.now() / 120) * 2) * k, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
@@ -7888,7 +7899,93 @@ function dibujarGuardia(x: number, y: number, k: number, dir: number) {
   ctx.fillStyle = col.L; ctx.fillRect(ex, ey, 6 * k, k); ctx.fillRect(ex, ey, k, 6 * k);
   ctx.fillStyle = col.D; ctx.fillRect(ex + 2 * k, ey + 2 * k, 2 * k, 2 * k);
 }
-let escudoVisto = (): { M: string; L: string; D: string } => ({ M: '#8a5a2a', L: '#b8804a', D: '#c8c8d0' });
+const escudoVisto = (): { M: string; L: string; D: string } => { const e = estado.reino.equipo.escudo ? EQ.ESCUDO[estado.reino.equipo.escudo] : null, m = e ? EQ.MATS_ESCUDO[e.material] : null; return m ? { M: m.color, L: m.luz, D: estado.reino.aspecto.estandarte } : { M: '#8a5a2a', L: '#b8804a', D: '#c8c8d0' }; };
+// ---------------- v0.99.212: EQUIPO DEL REY ESTILO SOULS (Tab o clic en el retrato) ----------------
+let eqHueco: EQ.HuecoRey = 'larga', eqVer: string | null = null;
+const huecoDe = (h: EQ.HuecoRey): string | null | undefined => { const e = estado.reino.equipo; return h === 'larga' ? e.arma : h === 'armadura' ? e.armadura : h === 'amuleto' ? e.amuleto : e[h]; };
+function iconoEquipo(id: string | null | undefined, h: EQ.HuecoRey, tam = 40): string {
+  if (!id) return `<span class="eqr-vacio" style="width:${tam}px;height:${tam}px"></span>`;
+  if (h === 'escudo') return imgEscudo(id, estado.reino.aspecto.estandarte, tam);
+  const u = AR2.PIEZA_REY[id] ? iconoPieza(id) : iconoUI(h === 'armadura' ? 'muro' : h === 'amuleto' ? 'anillo' : 'espadas');
+  return `<img src="${u}" alt="" style="width:${tam}px;height:${tam}px;image-rendering:pixelated">`;
+}
+const claseDe = (id: string) => EQ.claseArma(AR2.PIEZA_REY[id]?.tipo);
+/** Lo que puede ir en un hueco: lo forjado (o, en los escudos, los 30). */
+function opcionesHueco(h: EQ.HuecoRey): string[] {
+  const r = estado.reino;
+  if (h === 'escudo') return EQ.ESCUDOS.map((e) => e.id);
+  const f = (r.forjadas ?? []).filter((id) => H.EQUIPO[id]);
+  if (h === 'armadura' || h === 'amuleto') return f.filter((id) => H.EQUIPO[id].hueco === h);
+  return f.filter((id) => H.EQUIPO[id].hueco === 'arma' && EQ.cabeEn(claseDe(id), h));
+}
+function datosItem(id: string, h: EQ.HuecoRey): { nombre: string; desc: string; rareza: number; nivel: number } {
+  if (h === 'escudo') { const e = EQ.ESCUDO[id]; return { nombre: e.nombre, desc: e.desc, rareza: e.rareza, nivel: e.nivel }; }
+  const d = H.EQUIPO[id]; return { nombre: d.nombre, desc: d.desc, rareza: AR2.PIEZA_REY[id]?.rareza ?? 0, nivel: d.nivel };
+}
+function abrirEquipoRey() {
+  let d = document.getElementById('dlg-equipo-rey');
+  if (!d) {
+    d = document.createElement('div'); d.id = 'dlg-equipo-rey'; d.className = 'dlg';
+    d.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (e.target === d || t.closest('[data-eqr-cerrar]')) { d!.hidden = true; A.sonar('menu-cerrar'); return; }
+      const hb = t.closest<HTMLElement>('[data-eqr-hueco]'); if (hb) { eqHueco = hb.dataset.eqrHueco as EQ.HuecoRey; eqVer = null; A.sonar('clic'); pintarEquipoRey(); return; }
+      const it = t.closest<HTMLElement>('[data-eqr-item]'); if (it) { usarItemEquipo(it.dataset.eqrItem!); return; }
+    });
+    d.addEventListener('pointerover', (e) => { const it = (e.target as HTMLElement).closest<HTMLElement>('[data-eqr-item]'); if (it && it.dataset.eqrItem !== eqVer) { eqVer = it.dataset.eqrItem!; pintarDetalleEq(); } });
+    document.body.append(d);
+  }
+  d.hidden = false; A.sonar('menu-abrir'); pintarEquipoRey();
+}
+function usarItemEquipo(id: string) {
+  const r = estado.reino, e = r.equipo, h = eqHueco;
+  if (id === '-') { if (h === 'larga') e.arma = null; else if (h === 'armadura') e.armadura = null; else if (h === 'amuleto') e.amuleto = null; else e[h] = null; A.sonar('clic'); pintarEquipoRey(); firmaRey = ''; return; }
+  if (h === 'escudo') {
+    const tiene = r.escudos ??= [];
+    if (!tiene.includes(id)) {
+      const no = EQ.motivoNoEscudo(id, H.nivelDe(r.xp), E.tiene(estado.eco, 'herreria'), (c) => E.puedePagar(estado.eco, c), tiene);
+      if (no) { avisar(`${EQ.ESCUDO[id].nombre}: ${no}.`, 'mal'); return; }
+      E.pagar(estado.eco, EQ.ESCUDO[id].coste); tiene.push(id); avisar(`La Herrería forja: ${EQ.ESCUDO[id].nombre}.`, 'bien');
+    }
+    e.escudo = id;
+  } else {
+    // la misma pieza no puede ir en dos huecos a la vez
+    if (h !== 'larga' && e.arma === id) e.arma = null;
+    if (h !== 'corta' && e.corta === id) e.corta = null;
+    if (h !== 'cuchillo' && e.cuchillo === id) e.cuchillo = null;
+    if (h === 'larga') e.arma = id; else if (h === 'armadura') e.armadura = id; else if (h === 'amuleto') e.amuleto = id; else e[h] = id;
+  }
+  A.sonar('entrenar'); firmaRey = ''; pintarEquipoRey();
+}
+function pintarEquipoRey() {
+  const d = document.getElementById('dlg-equipo-rey'); if (!d) return;
+  const r = estado.reino, nv = H.nivelDe(r.xp), b = H.bonoEquipo(r), ex = estado.mil.reyExtra;
+  const sk = skinRey(), pj = reyPiel[sk][0][0].toDataURL();
+  const huecos = EQ.HUECOS_REY.map((x) => { const id = huecoDe(x.id); return `<button class="eqr-hueco ${eqHueco === x.id ? 'activo' : ''}" data-eqr-hueco="${x.id}" title="${x.nombre}: ${x.desc}">${iconoEquipo(id, x.id, 40)}<span><small>${x.nombre}</small><b>${id ? esc(datosItem(id, x.id).nombre) : '—'}</b></span></button>`; }).join('');
+  const ops = opcionesHueco(eqHueco), puesto = huecoDe(eqHueco), mios = eqHueco === 'escudo' ? new Set(r.escudos ?? []) : null;
+  const lista = `<button class="eqr-item quitar" data-eqr-item="-" title="Quitar">${'<span class="eqr-vacio" style="width:36px;height:36px"></span>'}<small>Nada</small></button>` + ops.map((id) => {
+    const x = datosItem(id, eqHueco), mio = !mios || mios.has(id), no = !mio ? EQ.motivoNoEscudo(id, nv, E.tiene(estado.eco, 'herreria'), (c) => E.puedePagar(estado.eco, c), [...(r.escudos ?? [])]) : null;
+    return `<button class="eqr-item r${x.rareza} ${puesto === id ? 'puesto' : ''} ${mio ? '' : 'nomio'}" data-eqr-item="${id}" title="${esc(x.nombre)}${mio ? '' : no ? ' · ' + no : ' · forjar'}">${iconoEquipo(id, eqHueco, 36)}${mio ? '' : `<em><img src="${iconoUI(no ? 'candado' : 'martillo')}" alt=""></em>`}</button>`;
+  }).join('');
+  d.innerHTML = `<div class="caja eqr"><h2>Equipo del Rey</h2>
+    <div class="eqr-grid">
+      <div class="eqr-pj"><div class="eqr-figura"><img src="${pj}" alt=""></div><b>${esc(H.nombreRey(r.linaje))}</b><small>Nivel ${nv} · ${H.tituloDe(nv)}</small>
+        <dl><dt>Vida</dt><dd>${Math.round(C.vidaRey(estado.mil))}</dd><dt>Ataque del equipo</dt><dd>+${b.ataque}</dd><dt>Guardia</dt><dd>${Math.round(paradaRey() * 100)} %</dd><dt>Velocidad</dt><dd>${b.vel >= 0 ? '+' : ''}${Math.round(b.vel * 100)} %</dd>${ex ? '' : ''}</dl></div>
+      <div class="eqr-huecos">${huecos}</div>
+      <div class="eqr-der"><h3>${EQ.HUECOS_REY.find((x) => x.id === eqHueco)!.nombre}</h3><p class="eqr-ayuda">${EQ.HUECOS_REY.find((x) => x.id === eqHueco)!.desc}</p><div class="eqr-lista">${lista}</div><div class="eqr-detalle"></div></div>
+    </div>
+    <p class="eqr-pie"><kbd>Tab</kbd> abrir/cerrar · <kbd>Mayús</kbd> toque: esquiva · <kbd>Q</kbd> mantener: guardia · <kbd>T</kbd> mantener: órdenes</p>
+    <div class="fila"><button class="primario" data-eqr-cerrar>Cerrar</button></div></div>`;
+  pintarDetalleEq();
+}
+function pintarDetalleEq() {
+  const el = document.querySelector('#dlg-equipo-rey .eqr-detalle'); if (!el) return;
+  const id = eqVer ?? huecoDe(eqHueco);
+  if (!id || id === '-') { el.innerHTML = '<p class="eqr-ayuda">Pasa el ratón por una pieza para ver qué hace.</p>'; return; }
+  const x = datosItem(id, eqHueco), col = AR2.COLOR_RAREZA_ARS[x.rareza] ?? '#d8d0c0';
+  const extra = eqHueco === 'escudo' && !(estado.reino.escudos ?? []).includes(id) ? `<p class="eqr-coste">Se forja en la Herrería · nivel ${x.nivel} · ${Object.entries(EQ.ESCUDO[id].coste).map(([k, n]) => `${n} ${E.NOMBRE_RECURSO[k as E.Recurso]?.toLowerCase() ?? k}`).join(', ')}</p>` : '';
+  el.innerHTML = `<div class="eqr-det-cab">${iconoEquipo(id, eqHueco, 48)}<div><b>${esc(x.nombre)}</b><small style="color:${col}">${AR2.RAREZAS_ARS[x.rareza] ?? ''}</small></div></div><p>${esc(x.desc)}</p>${extra}`;
+}
 function rotulo(t: string, x: number, y: number, tam: number, color: string, cursiva = false) {
   ctx.font = `${cursiva ? 'italic ' : ''}700 ${Math.round((tam + 1) * dpr)}px 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif`;
   ctx.textAlign = 'center';
@@ -12080,7 +12177,7 @@ function cazar(a: AnimalVivo): boolean {
     estado.eco.rec.oro = Math.min(cap, estado.eco.rec.oro + (c.oro ?? 0) * k);
   }
   { const m = hechoSoc({ t: 'cazar', peso: FA.FAUNA[a.id].peso, cat: FA.FAUNA[a.id].cat, id: a.id }); if (m) avisar(m, 'mal'); }
-  const botin = FL.botinFauna(a.id, doble);
+  const botin = FL.botinFauna(a.id, doble || (!!estado.reino.equipo.cuchillo && Math.random() < EQ.BOTIN_CUCHILLO)); // v0.99.212: el cuchillo despieza mejor
   registrar('fauna', a.id, FA.FAUNA[a.id].nombre, k);
   encargo('cazar');
   for (const [it, n] of botin) FL.dar(estado.mochila, it, n);

@@ -1603,3 +1603,33 @@ body.m-rey #hud-rpg { flex-wrap: wrap; max-width: 330px; }
 #hud-rpg #rpg-rapido button:hover { border-color: #e8c050; }
 #hud-rpg #rpg-rapido kbd { position: absolute; left: 1px; top: -1px; font: 700 9px system-ui; color: #c8a050; background: none; border: 0; padding: 0; }
 #hud-rpg #rpg-rapido small { position: absolute; right: 2px; bottom: 0; font: 700 10px system-ui; color: #fff4e0; text-shadow: 1px 1px 0 #000; }
+/* ===== v0.99.212: EQUIPO DEL REY (estilo souls, en papel viejo) ===== */
+.eqr { width: min(980px, calc(100vw - 24px)); }
+.eqr-grid { display: grid; grid-template-columns: 210px 250px 1fr; gap: 14px; align-items: start; }
+.eqr-pj { text-align: center; padding: 10px; background: rgba(90,60,30,.08); border: 1px solid var(--borde); border-radius: 4px; }
+.eqr-figura { height: 150px; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 85%, rgba(58,42,20,.25), transparent 60%); }
+.eqr-figura img { width: 128px; height: 128px; image-rendering: pixelated; }
+.eqr-pj b { display: block; font-size: 16px; } .eqr-pj > small { color: var(--tenue); }
+.eqr-pj dl { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; margin: 10px 0 0; text-align: left; font-size: 13px; }
+.eqr-pj dt { color: var(--tenue); } .eqr-pj dd { margin: 0; font-weight: 700; }
+.eqr-huecos { display: grid; gap: 6px; }
+.eqr-hueco { display: flex; align-items: center; gap: 8px; padding: 5px 8px; text-align: left; background: var(--papel, var(--panel)); border: 2px solid var(--borde); border-radius: 4px; cursor: pointer; }
+.eqr-hueco.activo { border-color: var(--latón); box-shadow: inset 0 0 0 1px var(--latón); }
+.eqr-hueco img, .eqr-vacio { flex: none; }
+.eqr-vacio { display: inline-block; border: 2px dashed #a8895a; border-radius: 4px; opacity: .6; }
+.eqr-hueco span { display: flex; flex-direction: column; min-width: 0; } .eqr-hueco small { font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: var(--latón); font-weight: 700; }
+.eqr-hueco b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eqr-der h3 { margin: 0; } .eqr-ayuda { font-size: 12.5px; color: var(--tenue); margin: 2px 0 8px; }
+.eqr-lista { display: grid; grid-template-columns: repeat(auto-fill, 48px); gap: 5px; max-height: 236px; overflow: auto; padding: 2px; }
+.eqr-item { position: relative; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; background: rgba(90,60,30,.1); border: 2px solid #a8895a; border-radius: 4px; cursor: pointer; }
+.eqr-item.r1 { border-color: #5a9a4a; } .eqr-item.r2 { border-color: #3a78c8; } .eqr-item.r3 { border-color: #9a4ad0; } .eqr-item.r4 { border-color: #c89a10; } .eqr-item.r5 { border-color: #d04a2a; }
+.eqr-item.puesto { box-shadow: 0 0 0 2px var(--tinta), inset 0 0 8px rgba(242,194,48,.6); }
+.eqr-item.nomio img:first-child { filter: grayscale(.8); opacity: .55; }
+.eqr-item.quitar small { position: absolute; bottom: 1px; font-size: 9px; color: var(--tenue); }
+.eqr-item em { position: absolute; right: -2px; bottom: -2px; } .eqr-item em img { width: 16px !important; height: 16px !important; }
+.eqr-detalle { margin-top: 10px; padding: 8px 10px; border-top: 1px dashed #a8895a; min-height: 90px; }
+.eqr-det-cab { display: flex; gap: 10px; align-items: center; } .eqr-det-cab b { display: block; font-size: 15px; } .eqr-det-cab small { font-weight: 700; }
+.eqr-detalle p { margin: 6px 0 0; font-size: 13px; } .eqr-coste { color: var(--latón); font-weight: 700; }
+.eqr-pie { font-size: 12px; color: var(--tenue); text-align: center; margin: 10px 0 0; }
+#hud-rpg .hr-retrato { cursor: pointer; }
+@media (max-width: 820px) { .eqr-grid { grid-template-columns: 1fr; } .eqr-figura { height: 90px; } .eqr-figura img { width: 72px; height: 72px; } }

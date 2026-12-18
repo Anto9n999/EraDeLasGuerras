@@ -5,11 +5,13 @@ import type { Coste } from './economia';
 import type { Mochila } from './flora';
 import { PIEZAS } from './armeria';
 import { PIEZAS_REY } from './arsenalRey';
+import { ESCUDO, PARTE_CORTA, PARTE_CUCHILLO } from './equipoRey';
 
 export interface Aspecto extends Blason { capa: string; corona: 'oro' | 'hierro' | 'laton' | 'eter'; estandarte: string }
 export interface Linaje { dinastia: string; nombre: string; generacion: number }
 export interface DatosRey {
-  xp: number; aspecto: Aspecto; equipo: { arma: IdEquipo | null; armadura: IdEquipo | null; amuleto: IdEquipo | null };
+  xp: number; aspecto: Aspecto; equipo: { arma: IdEquipo | null; armadura: IdEquipo | null; amuleto: IdEquipo | null; /** v0.99.212 */ corta?: IdEquipo | null; cuchillo?: IdEquipo | null; escudo?: string | null };
+  /** v0.99.212: escudos forjados */ escudos?: string[];
   linaje: Linaje; heroes: { tipo: IdHeroe; caido: number }[]; gritoCd: number;
   /** v0.92: piezas ya forjadas (se puede volver a ponerlas gratis) */ forjadas?: string[];
 }
@@ -60,6 +62,10 @@ export function bonoEquipo(r: DatosRey) {
     const d = EQUIPO[id];
     b.ataque += d.ataque ?? 0; b.vida += d.vida ?? 0; b.vel += d.vel ?? 0; b.oro += d.oro ?? 0;
   }
+  // v0.99.212: segunda arma, cuchillo y escudo (equipoRey.ts)
+  for (const [id, parte] of [[r.equipo.corta, PARTE_CORTA], [r.equipo.cuchillo, PARTE_CUCHILLO]] as [string | null | undefined, number][]) if (id && EQUIPO[id]) b.ataque += Math.round((EQUIPO[id].ataque ?? 0) * parte);
+  const es = r.equipo.escudo ? ESCUDO[r.equipo.escudo] : undefined;
+  if (es) { b.vida += es.vida; b.vel += es.vel; }
   return b;
 }
 
