@@ -276,7 +276,11 @@ export function fuerzaCordillera(x: number, y: number) {
 function alzaCordillera(x: number, y: number, c: number) {
   const z = fuerzaCordillera(x, y);
   if (z <= 0) return 0;
-  const cresta = 1 - Math.abs(fbm(x / 150, y / 150, S + 241, 3) * 2 - 1);
+  // v0.99.192: casi siempre escalones apretados (cresta pequeña); a ratos, zonas de terrazas anchas como antes
+  const ancho = suave(0.56, 0.64, fbm(x / 700, y / 700, S + 244, 2));
+  const apretada = ancho >= 1 ? 0 : 1 - Math.abs(fbm(x / 85, y / 85, S + 245, 3) * 2 - 1);
+  const amplia = ancho <= 0 ? 0 : 1 - Math.abs(fbm(x / 150, y / 150, S + 241, 3) * 2 - 1);
+  const cresta = apretada + (amplia - apretada) * ancho;
   return z * suave(0.5, 0.58, c) * (Math.pow(cresta, 1.8) * 9 + 0.5);
 }
 export const CELDA_IBON = 44;

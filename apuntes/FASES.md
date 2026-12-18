@@ -297,3 +297,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.189 ✓ Puentes habitados (juego/puentesHab.ts): el Rey, sobre un puente de 2+ casillas, pulsa E para levantar una casa (+4 vivienda; 60 madera, 40 piedra, 20 oro) y otra vez para convertirla en tienda (+2 % oro). Máx. 24; el camino sigue pasando; si se quita el puente se van con él.
 - v0.99.190 ✓ Vida del continente helado: 5 biomas polares nuevos (bosque de escarcha, campos de géiseres, turbera helada, agujas de hielo, estepa del mamut), 107 animales y 50 plantas que solo viven en el norte (+5 ingredientes y 2 recetas: caldo del norte, elixir de la aurora) y 100 enemigos en 8 familias con élites escoltadas y botín de materiales del norte (yetis y autómatas con pincel humanoide propio)
 - v0.99.191: bioma de montaña (cordilleras)
+- v0.99.192: cordilleras más apretadas
