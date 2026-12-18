@@ -1,10 +1,16 @@
+import { FAUNA_NORTE } from './vidaPolar';
 // v1.9.4: escalas reales. El Rey mide 1,75 m y su dibujo 16 píxeles (a 1 casilla = 16 px), así que 1 m ≈ 9,14 px.
 // `LARGO_M` = lado más largo visible de cada animal (largo si va a cuatro patas, alto si es una ave/jirafa), en metros.
 // El tamaño con el que se dibuja sale de aquí (ya NO de `tam`, que ahora solo decide el botín).
 export const PX_POR_METRO = 16 / 1.75;
 export const ALTO_REY_M = 1.75;
 
+/** v0.99.190: medidas de los animales del norte (las grandes, a mano; el resto, por su tamaño en casillas). */
+const LARGO_NORTE: Record<string, number> = { ballena_boreal: 18, ballena_aurora: 20, beluga: 4.5, elefante_marino: 5, leon_marino: 2.6, foca_leopardo: 3.2, mamut_cristal: 5, mamutillo: 2.2,
+  rinoceronte_lanudo: 3.8, megaloceros: 3, bisonte_estepa: 3.2, camello_lanudo: 3.2, uro_lanudo: 2.9, perezoso_gigante: 4, oso_cavernas: 3, oso_termal: 2.4, oso_escarcha: 2.6, tigre_sable: 2.5,
+  leon_cavernas: 2.6, alce_blanco: 3, alce_aurora: 3, unicornio_escarcha: 2.4, grifo_nival: 2.6, caballo_estepa: 2.2, caribu: 2.1, yeti_menor: 1.9 };
 export const LARGO_M: Record<string, number> = {
+  ...Object.fromEntries(Object.entries(FAUNA_NORTE).map(([id, f]) => [id, LARGO_NORTE[id] ?? Math.round(f.tam * 150) / 100])),
   corzo: 1.2, comadreja: 0.3, mofeta: 0.5, gineta: 0.55, coati: 0.6, quokka: 0.5, wombat: 1.0, lagarto_ocelado: 0.6, abubilla: 0.3, urogallo: 0.85, perdiz: 0.35, codorniz: 0.2, ciervo_cristal: 2.0, lobo_eter: 1.5, jabali_vapor: 1.5, tortuga_laton: 0.9, // v0.99.66
   buey: 2.6, conejo_casero: 0.45, pavo_casero: 1.0, alpaca: 1.5, uro: 2.9, muflon: 1.2, gallo_bankiva: 0.5, asno_salvaje: 2.0, gato_montes: 0.75, anade: 0.55, ansar: 0.8, // v0.99.64
   gallina: 0.45, gallo: 0.5, pato: 0.55, ganso: 0.8, oveja: 1.2, cabra: 1.1, cerdo: 1.5, vaca: 2.4, caballo: 2.4, burro: 1.8,
@@ -72,6 +78,7 @@ export const escalaMontura = (id: string) => Math.min(1.5, ESCALA_BESTIA[id] ?? 
 
 /** Plantas recolectables: factor sobre su dibujo base según la forma (una flor no mide 1,5 m; un árbol frutal sí varios). */
 export const ESCALA_FLORA: Record<string, number> = {
+  cristal: 0.75, liquen: 0.45, // v0.99.190
   flor: 0.5, seta: 0.45, hierba: 0.6, junco: 0.85, arbusto: 0.9, cultivo: 0.7, acuatica: 0.8, cactus: 1.1, arbol: 1.6, palmera: 1.7,
 };
 export const escalaPropia = new WeakMap<object, number>();

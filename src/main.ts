@@ -631,7 +631,7 @@ let gAvisadoProx = 0, gAnunciado = 0;
 /** Para las pruebas: forzar el tiempo y la luz. */
 const climaForzado: { tiempo?: CL.Tiempo; luz?: number; estacion?: CL.Estacion } = {};
 const estAhora = (): CL.Estacion => climaForzado.estacion ?? CL.estacionDe(Date.now());
-const FRIOS = new Set<number>([T.TUNDRA, T.GLACIAR, T.CUMBRE]);
+const FRIOS = new Set<number>([T.TUNDRA, T.GLACIAR, T.CUMBRE, T.BOSQUE_ESCARCHA, T.TURBERA_HELADA, T.AGUJAS_HIELO, T.ESTEPA_MAMUT]);
 /** v0.99.183: zona de clima de cada bioma (tormentas de arena, ventiscas y monzones). */
 const SECOS = new Set<number>([T.DESIERTO, T.SABANA]), HUMEDOS = new Set<number>([T.SELVA, T.CIENAGA, T.MANGLAR]);
 const zonaClima = (t: number): CL.Zona => (SECOS.has(t) ? 'seco' : FRIOS.has(t) || t === T.TAIGA ? 'frio' : HUMEDOS.has(t) ? 'humedo' : 'templado');
@@ -4903,7 +4903,7 @@ function ciudadNpcEn(x: number, y: number, margen = 0): { nombre: string; dist: 
   if (x > M.ANCHO_VIEJO - 80) { const m = 40 + margen; for (const q of RN.ciudadesEn(x - m, y - m, x + m, y + m)) { const z = CN.zona(q.rango) + margen, dist = Math.hypot(q.x - x, q.y - y); if (dist < z) return { nombre: q.nombre, dist, zona: z }; } }
   return null;
 }
-const FUNDABLE = new Set<number>([T.PRADERA, T.SABANA, T.BOSQUE, T.COLINA, T.DESIERTO, T.TUNDRA, T.SELVA, T.ARENA, T.VOLCAN, T.TAIGA, T.ESTEPA, T.TIERRAS_ROJAS]);
+const FUNDABLE = new Set<number>([T.PRADERA, T.SABANA, T.BOSQUE, T.COLINA, T.DESIERTO, T.TUNDRA, T.SELVA, T.ARENA, T.VOLCAN, T.TAIGA, T.ESTEPA, T.TIERRAS_ROJAS, T.BOSQUE_ESCARCHA, T.GEISERES, T.TURBERA_HELADA, T.ESTEPA_MAMUT]);
 /** ¿Se puede fundar con la casilla (tx, ty) como centro-abajo del castillo? */
 function motivoSitio(tx: number, ty: number): string | null {
   if (estado.ciudad) return 'Ya eres rey de ' + estado.ciudad.nombre + '.';
@@ -7728,7 +7728,7 @@ const despejado = (x: number, y: number) => hayCamino(Math.floor(x), Math.floor(
 /** El peso en la nieve de una tropa tuya. */
 function pesoU(u: Unidad): NV.Peso {
   const d = C.DEFU[u.tipo];
-  return NV.pesoTropa(d, NV.LOCALES.has(u.tipo) || u.tipo in FP.DEF_FAUNA_POLAR || !!d.polar || ASC.esPolar(u.tipo));
+  return NV.pesoTropa(d, NV.LOCALES.has(u.tipo) || u.tipo in FP.DEF_FAUNA_POLAR || u.tipo in FP.DEF_BESTIARIO_POLAR || !!d.polar || ASC.esPolar(u.tipo));
 }
 /** El peso de la montura del Rey (a pie: no se hunde). */
 function pesoRey(): NV.Peso {
@@ -7883,7 +7883,7 @@ function dibujarViaPolar() {
 /** v0.99.156: ¿hay nieve bajo este punto de la pantalla? (el tren polar lleva nieve encima sólo donde nieva) */
 function conNieve(px: number, py: number) { // la misma regla que el dibujo del suelo (render/mapa.ts): nieve en glaciar y cumbre siempre; en invierno, también en tundra, taiga y alturas
   const x = Math.floor(cam.x + (px - cam.W / 2) / cam.s), y = Math.floor(cam.y + (py - cam.H / 2) / cam.s), t = M.tipoEn(x, y);
-  if (t === T.GLACIAR || t === T.CUMBRE) return true;
+  if (t === T.GLACIAR || t === T.CUMBRE || t === T.AGUJAS_HIELO || t === T.BOSQUE_ESCARCHA || t === T.ESTEPA_MAMUT) return true;
   return estacionMapa() === 'invierno' && !M.esAgua(t) && (t === T.TUNDRA || t === T.TAIGA || M.nivelEn(x, y) >= 2);
 }
 function dibujarTrenPolar(q: { x: number; y: number; dx: number; dy: number }) {

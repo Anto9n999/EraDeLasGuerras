@@ -1,6 +1,7 @@
 // v1.1 — Generador de sprites de criaturas en pixel art. Cada criatura es una ficha (Dib) con forma, tamaño, colores y
 // rasgos (astas, melena, alas, trompa, vela…); se dibuja en 2 fotogramas (andar / aletear / nadar) con contorno automático.
 // Así hay decenas de animales distintos sin dibujar cada uno a mano. Los sprites miran a la derecha (el juego los voltea).
+import { FICHAS_NORTE } from './vidaPolar';
 import { lienzo } from './sprites';
 import type { IdFauna } from '../juego/fauna';
 import type { EspecieNueva } from '../juego/bestias';
@@ -455,6 +456,7 @@ export const dosFotogramas = (d: Dib): HTMLCanvasElement[] => [dibujar(d, 0), di
 const gr = (c1: string, c2: string, c3: string | undefined, d: Partial<Dib> & Pick<Dib, 'f' | 'w' | 'h'>): Dib => ({ c1, c2, c3, ...d } as Dib);
 /** Animales de granja y salvajes. Tipado con el catálogo: si falta una ficha, tsc avisa. */
 export const FICHAS: Record<IdFauna, Dib> = {
+  ...FICHAS_NORTE, // v0.99.190: animales del continente helado (render/vidaPolar.ts)
   // ---- granja ----
   gallina: gr('#f4efe4', '#d8cfc0', '#e8a020', { f: 'ave', w: 14, h: 14, largo: 8, alto: 6, cab: 4, cuello: 1, patas: 3, cola: 3, r: ['cresta-ave'] }),
   gallo: gr('#b8501e', '#2a6a5a', '#e8a020', { f: 'ave', w: 17, h: 17, largo: 9, alto: 7, cab: 4, cuello: 2, patas: 4, cola: 6, r: ['cresta-ave', 'cola-larga'] }),

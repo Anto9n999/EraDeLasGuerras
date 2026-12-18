@@ -1,4 +1,7 @@
 // Pixel art de tropas, saurios y campamentos.
+import { DIB_BP } from './bestiarioPolar';
+import { PINCEL_BP } from './humanoidesPolar';
+import { IDS_BP } from '../juego/bestiarioPolar';
 import { spritesDragonCaldera } from './dragonCaldera';
 import { spritesBestiasNorte, krakenFr as krakenNuevo, ponerJinete, buhoFr } from './bestiasNorte';
 import * as HN from '../juego/hordaNueva';
@@ -733,6 +736,7 @@ export function crearUnidades() {
   // v0.99.151: fauna del norte (Z4) y sus dos jefes legendarios
   spriteU.mamut_lanudo = dosFotogramas({ f: 'cuad', w: 40, h: 32, c1: '#5a3a22', c2: '#8a6040', c3: '#f0e8d0', largo: 20, alto: 12, patas: 7, cab: 8, hocico: 2, cuello: 0, cola: 4, r: ['trompa', 'colmillos', 'lana', 'joroba', 'cola-corta'] });
   spriteU.oso_polar = dosFotogramas({ f: 'cuad', w: 30, h: 20, c1: '#c8ccd0', c2: '#f4f6f8', c3: '#1a1a1a', largo: 15, alto: 8, patas: 4, cab: 6, hocico: 3, cuello: 1, cola: 2, r: ['pelaje', 'orejas', 'cola-corta'] });
+  for (const t of IDS_BP) spriteU[t] = PINCEL_BP[t] ? [PINCEL_BP[t](0), PINCEL_BP[t](1)] : dosFotogramas(DIB_BP[t]); // v0.99.190: los 100 enemigos del continente helado (humanoides con su propio pincel)
   spriteU.lobo_blanco = dosFotogramas({ f: 'cuad', w: 24, h: 15, c1: '#a8b0b8', c2: '#e8ecf0', c3: '#7ab8e0', largo: 11, alto: 5, patas: 4, cab: 5, hocico: 4, cuello: 1, cola: 7, r: ['pelaje', 'orejas', 'cola-curva', 'dientes'] });
   spriteU.morsa = dosFotogramas({ f: 'cuad', w: 30, h: 16, c1: '#6a4a3a', c2: '#a87a5a', c3: '#f0e8d0', largo: 18, alto: 7, patas: 1, cab: 6, hocico: 2, cuello: 0, cola: 4, r: ['colmillos', 'barba', 'cola-corta'] });
   spriteU.mamut_ancestral = dosFotogramas({ f: 'cuad', w: 64, h: 48, c1: '#3a2a22', c2: '#6a5a4a', c3: '#bfe8ff', largo: 32, alto: 18, patas: 11, cab: 12, hocico: 3, cuello: 0, cola: 5, r: ['trompa', 'colmillos', 'lana', 'joroba', 'hielo', 'cola-corta'] });

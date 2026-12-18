@@ -27,17 +27,22 @@ export const T = {
   MAR_BRAVO: 32,
   // v0.99.149: Z4, la banquisa del océano helado del norte (solo la cruzan los rompehielos)
   MAR_HELADO: 33,
+  // v0.99.190: biomas nuevos del continente helado (Z4)
+  BOSQUE_ESCARCHA: 34, GEISERES: 35, TURBERA_HELADA: 36, AGUJAS_HIELO: 37, ESTEPA_MAMUT: 38,
 } as const;
-export const NUM_TIPOS = 34;
+export const NUM_TIPOS = 39;
+/** v0.99.190: los cinco biomas propios del norte. */
+export const BIOMAS_POLARES: readonly number[] = [T.BOSQUE_ESCARCHA, T.GEISERES, T.TURBERA_HELADA, T.AGUJAS_HIELO, T.ESTEPA_MAMUT];
 
 export const NOMBRE_TIPO = [
   'Océano', 'Aguas costeras', 'Lago', 'Río', 'Playa', 'Pradera', 'Bosque', 'Selva', 'Colinas',
   'Montaña', 'Cumbre', 'Desierto', 'Sabana', 'Tundra', 'Ciénaga', 'Tierra volcánica', 'Glaciar', 'Arrecife',
   'Acantilado', 'Rampa', 'Cascada', 'Taiga', 'Estepa', 'Manglar', 'Tierras rojas', 'Abismo',
   'Yermo de ceniza', 'Bosque arcano', 'Campos de cristal', 'Ciénaga de brea', 'Chatarral', 'Calzada de latón', 'Mar bravo', 'Mar helado',
+  'Bosque de escarcha', 'Campos de géiseres', 'Turbera helada', 'Agujas de hielo', 'Estepa del mamut',
 ];
 /** Multiplicador de velocidad a pie (0 = infranqueable). */
-export const VELOCIDAD = [0, 0, 0, 0.35, 0.9, 1, 0.75, 0.6, 0.85, 0.6, 0.45, 0.8, 0.95, 0.8, 0.5, 0.7, 0, 0, 0, 0.75, 0, 0.7, 0.95, 0.55, 0.8, 0, 0.8, 0.65, 0.6, 0.4, 0.7, 1.05, 0, 0];
+export const VELOCIDAD = [0, 0, 0, 0.35, 0.9, 1, 0.75, 0.6, 0.85, 0.6, 0.45, 0.8, 0.95, 0.8, 0.5, 0.7, 0, 0, 0, 0.75, 0, 0.7, 0.95, 0.55, 0.8, 0, 0.8, 0.65, 0.6, 0.4, 0.7, 1.05, 0, 0, 0.7, 0.75, 0.5, 0.55, 0.9];
 export const esAgua = (t: number) => t <= 3 || t === T.ARRECIFE || t === T.CASCADA || t === T.MAR_BRAVO || t === T.MAR_HELADO;
 
 // ---------------- Dimensiones ----------------
@@ -536,6 +541,8 @@ export function lagoEn(x: number, y: number, h: number) {
 export const HERMANOS: Record<number, number[]> = {
   [T.TAIGA]: [T.BOSQUE, T.TUNDRA], [T.ESTEPA]: [T.PRADERA, T.SABANA], [T.MANGLAR]: [T.CIENAGA, T.SELVA], [T.TIERRAS_ROJAS]: [T.DESIERTO, T.COLINA],
   [T.CENIZA]: [T.VOLCAN, T.DESIERTO], [T.BOSQUE_ARCANO]: [T.BOSQUE, T.SELVA], [T.CRISTALES]: [T.COLINA, T.MONTANA], [T.BREA]: [T.CIENAGA, T.MANGLAR], [T.CHATARRAL]: [T.ESTEPA, T.SABANA], [T.CALZADA]: [T.ARENA],
+  // v0.99.190: los biomas del norte solo heredan la vida del frío (nada de bichos del sur en el hielo)
+  [T.BOSQUE_ESCARCHA]: [T.TAIGA], [T.GEISERES]: [T.TUNDRA], [T.TURBERA_HELADA]: [T.TUNDRA], [T.AGUJAS_HIELO]: [T.CUMBRE], [T.ESTEPA_MAMUT]: [T.TUNDRA],
 };
 export function ampliarTerreno(l: number[]): number[] {
   const out = [...l];
@@ -576,7 +583,13 @@ function biomaNorte(x: number, y: number, nivel: number): number {
   const n = fbm(x / 13, y / 13, S + 223, 2), g = fbm(x / 420, y / 420, S + 224, 3), bosque = fbm(x / 260, y / 260, S + 225, 3);
   if (nivel >= 6) return n < 0.3 ? T.GLACIAR : T.MONTANA;
   if (g > 0.6 || -y > NORTE - 1800) return T.GLACIAR; // casquetes de hielo y el extremo norte
-  if (bosque > 0.56 && nivel <= 4) return T.TAIGA;
+  // v0.99.190: biomas propios del norte (ampliación: salen de la tundra, la taiga y las colinas de antes)
+  const fuego = fbm(x / 340, y / 340, S + 226, 3), agua = fbm(x / 300, y / 300, S + 227, 3), pasto = fbm(x / 480, y / 480, S + 228, 3);
+  if (g > 0.53 && nivel >= 3) return T.AGUJAS_HIELO; // borde de los casquetes: agujas de hielo azul
+  if (fuego > 0.68 && nivel <= 4) return T.GEISERES; // calor de la tierra: el único sitio sin nieve del norte
+  if (bosque > 0.56 && nivel <= 4) return bosque > 0.64 ? T.BOSQUE_ESCARCHA : T.TAIGA;
+  if (agua > 0.62 && nivel <= 2) return T.TURBERA_HELADA;
+  if (pasto > 0.6 && nivel <= 3) return T.ESTEPA_MAMUT;
   return n > 0.82 ? T.COLINA : T.TUNDRA;
 }
 /** v0.99.13: biomas de las Tierras Reinadas: hostiles, steampunk y arcanos. Las montañas y el agua se quedan. */
@@ -792,9 +805,9 @@ const fuera = (x: number, y: number) => x < X_MIN || y < Y_MIN || x >= ANCHO || 
 export const REBROTE = 20 * 60 * 1000;
 const talados = new Map<number, number>();
 const claveCasilla = claveXY;
-export const esArbolado = (t: number) => t === T.BOSQUE || t === T.SELVA || t === T.TAIGA || t === T.MANGLAR;
+export const esArbolado = (t: number) => t === T.BOSQUE || t === T.SELVA || t === T.TAIGA || t === T.MANGLAR || t === T.BOSQUE_ESCARCHA;
 /** v1.9.6: fracción de casillas de cada bioma con árbol (los árboles miden ~2 casillas: así el bosque tiene claros y no es un manto). */
-export const FRAC_ARBOL: Record<number, number> = { [T.BOSQUE]: 0.17, [T.SELVA]: 0.2, [T.TAIGA]: 0.07, [T.MANGLAR]: 0.1 };
+export const FRAC_ARBOL: Record<number, number> = { [T.BOSQUE]: 0.17, [T.SELVA]: 0.2, [T.TAIGA]: 0.07, [T.MANGLAR]: 0.1, [T.BOSQUE_ESCARCHA]: 0.12 };
 /** ¿Hay un árbol dibujado en esta casilla? (mismo azar que el dibujo del mapa; solo se tala donde se ve un árbol). */
 export const hayArbol = (t: number, x: number, y: number) => { const f = FRAC_ARBOL[t]; return f !== undefined && azar(Math.floor(x), Math.floor(y), 77) >= 1 - f; };
 /** Tala la casilla (si es bosque o selva con árbol). Devuelve true si había árbol. */
@@ -1012,6 +1025,7 @@ const PREFIJO: Partial<Record<number, string>> = {
   [T.VOLCAN]: 'Volcanes de', [T.GLACIAR]: 'Hielos de', [T.ARENA]: 'Costa de', [T.LAGO]: 'Lago', [T.RIO]: 'Vega de',
   [T.TAIGA]: 'Taiga de', [T.ESTEPA]: 'Estepa de', [T.MANGLAR]: 'Manglar de', [T.TIERRAS_ROJAS]: 'Tierras rojas de',
   [T.CENIZA]: 'Yermo de', [T.BOSQUE_ARCANO]: 'Bosque arcano de', [T.CRISTALES]: 'Cristales de', [T.BREA]: 'Brea de', [T.CHATARRAL]: 'Chatarral de',
+  [T.BOSQUE_ESCARCHA]: 'Bosque blanco de', [T.GEISERES]: 'Fumarolas de', [T.TURBERA_HELADA]: 'Turbera de', [T.AGUJAS_HIELO]: 'Agujas de', [T.ESTEPA_MAMUT]: 'Pastos de',
 };
 export interface Nombre { texto: string; x: number; y: number; tipo: 'mar' | 'lugar' }
 let nombresCache: Nombre[] | null = null;

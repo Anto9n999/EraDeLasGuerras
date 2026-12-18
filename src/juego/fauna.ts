@@ -3,6 +3,7 @@
 // para todos) y sin estado: la posición sale de la hora, así no hace falta guardar ni sincronizar nada.
 // Funciones puras (sin DOM). Los dibujos están en render/criaturas.ts y los sonidos en audio.ts (voz).
 import { azar, T, ampliarTerreno, heredarDensidad } from '../mundo/mundo';
+import { FAUNA_NORTE } from './vidaPolar';
 
 export type Voz =
   | 'rugido' | 'chillido' | 'siseo' | 'mugido' | 'balido' | 'cloqueo' | 'oink' | 'relincho' | 'aullido' | 'gruñido'
@@ -24,6 +25,8 @@ export interface DefFauna {
   /** Tamaño aproximado en casillas (para la sombra y la distancia de caza). */
   tam: number;
   desc: string;
+  /** v0.99.190: solo vive en el continente helado (y < 0). */
+  soloNorte?: boolean;
 }
 
 const A = (nombre: string, plural: string, cat: Categoria, voz: Voz, hab: Habitat, terreno: number[], peso: number, huye: boolean, caza: DefFauna['caza'], tam: number, desc: string): DefFauna =>
@@ -32,6 +35,7 @@ const { PRADERA: PR, BOSQUE: BO, SELVA: SE, COLINA: CO, MONTANA: MO, CUMBRE: CU,
 
 /** Todos los animales (de granja y salvajes). La clave es el id del sprite (render/criaturas.ts). */
 export const FAUNA = {
+  ...FAUNA_NORTE, // v0.99.190: 107 animales del continente helado (vidaPolar.ts)
   // ---- granja ----
   gallina: A('Gallina', 'gallinas', 'granja', 'cloqueo', 'tierra', [], 0, false, null, 0.6, 'Pone huevos todo el día.'),
   gallo: A('Gallo', 'gallos', 'granja', 'cacareo', 'tierra', [], 0, false, null, 0.7, 'Despierta a toda la granja.'),
@@ -340,8 +344,8 @@ export function paseo(hx: number, hy: number, semilla: number, ms: number, radio
 export const CELDA_FAUNA = 11;
 export interface Salvaje { clave: string; id: IdFauna; x: number; y: number; semilla: number }
 /** Elige especie para un terreno según pesos (null si ninguna vive ahí). */
-export function especieSalvaje(tipo: number, r: number): IdFauna | null {
-  const c = SALVAJES.filter((id) => FAUNA[id].terreno.includes(tipo));
+export function especieSalvaje(tipo: number, r: number, norte = false): IdFauna | null {
+  const c = SALVAJES.filter((id) => (FAUNA[id].terreno as number[]).includes(tipo) && (norte || !(FAUNA[id] as DefFauna).soloNorte));
   const total = c.reduce((a, id) => a + FAUNA[id].peso, 0);
   if (!total) return null;
   let u = r * total;
@@ -351,6 +355,8 @@ export function especieSalvaje(tipo: number, r: number): IdFauna | null {
 /** Densidad por terreno (probabilidad de que una celda tenga animales). */
 const DENSIDAD: Record<number, number> = { [PR]: 0.55, [BO]: 0.55, [SE]: 0.6, [SA]: 0.6, [DE]: 0.3, [CO]: 0.4, [MO]: 0.3, [CU]: 0.15, [TU]: 0.35, [CI]: 0.5, [VO]: 0.2, [AR]: 0.45, [LA]: 0.5, [RI]: 0.4, [CT]: 0.4, [PF]: 0.22 };
 heredarDensidad(DENSIDAD);
+DENSIDAD[T.MAR_HELADO] = 0.18; // v0.99.190: focas, pingüinos y aves sobre la banquisa
+DENSIDAD[T.GEISERES] = 0.5; DENSIDAD[T.TURBERA_HELADA] = 0.45; DENSIDAD[T.BOSQUE_ESCARCHA] = 0.45; DENSIDAD[T.ESTEPA_MAMUT] = 0.5; DENSIDAD[T.AGUJAS_HIELO] = 0.25;
 /** Animales salvajes de la zona: 1 o 2 por celda, siempre los mismos. `cazados` = claves cazadas (y hasta cuándo). */
 export function salvajesEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number, cazados?: { get(clave: string): number | undefined }, ahora = 0): Salvaje[] {
   const out: Salvaje[] = [];
@@ -361,7 +367,7 @@ export function salvajesEn(x0: number, y0: number, x1: number, y1: number, tipoE
         const hx = i * CELDA_FAUNA + 1 + azar(i, j, 8822 + k) * (CELDA_FAUNA - 2), hy = j * CELDA_FAUNA + 1 + azar(i, j, 8830 + k) * (CELDA_FAUNA - 2);
         const t = tipoEn(Math.floor(hx), Math.floor(hy));
         if (azar(i, j, 8840 + k) > (DENSIDAD[t] ?? 0)) continue;
-        const id = especieSalvaje(t, azar(i, j, 8850 + k));
+        const id = especieSalvaje(t, azar(i, j, 8850 + k), hy < 0);
         if (!id) continue;
         const clave = `f${i},${j},${k}`;
         if (cazados && (cazados.get(clave) ?? 0) > ahora) continue;

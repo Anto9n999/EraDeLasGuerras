@@ -7,6 +7,9 @@
 //  · PUESTOS AVANZADOS: campamentos con hoguera que monta el Rey en el norte: dentro no hace frío ni frena la ventisca.
 import { X_MIN, ANCHO, NORTE, BANQUISA, DESHIELO, T, azar } from '../mundo/mundo';
 import type { DefU, TipoU } from './combate';
+import { GRUPOS_BP, BOTIN_BP, type TipoBP } from './bestiarioPolar';
+export { DEF_BESTIARIO_POLAR } from './bestiarioPolar';
+import type { IdMat } from './confin';
 
 export type TipoFaunaPolar = 'mamut_lanudo' | 'oso_polar' | 'lobo_blanco' | 'morsa' | 'mamut_ancestral' | 'sierpe_escarcha' | 'trompapala';
 export const DEF_FAUNA_POLAR: Record<TipoFaunaPolar, DefU> = {
@@ -23,12 +26,15 @@ export const ORDEN_FAUNA_POLAR = Object.keys(DEF_FAUNA_POLAR) as TipoFaunaPolar[
 
 // ---------------- grupos de fauna ----------------
 export const CELDA_FP = 40;
-const GRUPOS: Partial<Record<number, { tipo: TipoFaunaPolar; n: number }[]>> = {
+type GrupoDef = { tipo: TipoFaunaPolar | TipoBP; n: number; con?: { tipo: TipoBP; n: number } };
+const GRUPOS: Partial<Record<number, GrupoDef[]>> = {
   [T.TUNDRA]: [{ tipo: 'lobo_blanco', n: 4 }, { tipo: 'mamut_lanudo', n: 2 }],
   [T.TAIGA]: [{ tipo: 'lobo_blanco', n: 5 }, { tipo: 'oso_polar', n: 2 }],
   [T.GLACIAR]: [{ tipo: 'oso_polar', n: 2 }],
   [T.COLINA]: [{ tipo: 'mamut_lanudo', n: 2 }, { tipo: 'oso_polar', n: 1 }],
 };
+// v0.99.190: el bestiario del norte se suma a los grupos de siempre en cada bioma
+for (const [t, l] of Object.entries(GRUPOS_BP)) GRUPOS[+t] = [...(GRUPOS[+t] ?? []), ...l!];
 export interface GrupoPolar { clave: string; x: number; y: number; nivel: number; guardia: TipoU[]; mult: number }
 /** Grupos de fauna polar (deterministas) en un rectángulo: van como campamentos de clave «polar:i,j». */
 export function faunaPolarEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number, transitable: (x: number, y: number) => boolean): GrupoPolar[] {
@@ -42,12 +48,12 @@ export function faunaPolarEn(x0: number, y0: number, x1: number, y1: number, tip
       const enIsla = -y < BANQUISA; // islitas de la banquisa: morsas
       const g = enIsla ? { tipo: 'morsa' as const, n: 3 } : (() => { const l = GRUPOS[tipoEn(x, y)]; return l ? l[Math.floor(azar(i, j, 8804) * l.length)] : null; })();
       if (!g) continue;
-      out.push({ clave: `polar:${i},${j}`, x: x + 0.5, y: y + 0.5, nivel: 1, guardia: Array(g.n).fill(g.tipo), mult: 1 + (-y > BANQUISA + 4000 ? 0.4 : 0) });
+      out.push({ clave: `polar:${i},${j}`, x: x + 0.5, y: y + 0.5, nivel: 1, guardia: [...Array(g.n).fill(g.tipo), ...('con' in g && g.con ? Array(g.con.n).fill(g.con.tipo) : [])], mult: 1 + (-y > BANQUISA + 4000 ? 0.4 : 0) });
     }
   return out;
 }
 /** Qué había en un grupo (por su clave), para el botín. */
-export function grupoDe(clave: string, tipoEn: (x: number, y: number) => number): TipoFaunaPolar | null {
+export function grupoDe(clave: string, tipoEn: (x: number, y: number) => number): TipoFaunaPolar | TipoBP | null {
   const m = /^polar:(-?\d+),(-?\d+)$/.exec(clave);
   if (!m) return null;
   const i = Number(m[1]), j = Number(m[2]);
@@ -94,7 +100,8 @@ export function jefeDeClave(clave: string, transitable: (x: number, y: number) =
 
 // ---------------- botín: los materiales del norte ----------------
 export type MatNorte = 'marfil' | 'escarcha';
-export const BOTIN_FAUNA: Record<TipoFaunaPolar, { mat: Partial<Record<MatNorte, number>>; oro: number; comida: number }> = {
+export const BOTIN_FAUNA: Record<TipoFaunaPolar | TipoBP, { mat: Partial<Record<IdMat, number>>; oro: number; comida: number }> = {
+  ...BOTIN_BP, // v0.99.190
   mamut_lanudo: { mat: { marfil: 3 }, oro: 60, comida: 180 },
   oso_polar: { mat: { escarcha: 1 }, oro: 50, comida: 90 },
   lobo_blanco: { mat: { escarcha: 1 }, oro: 40, comida: 60 },

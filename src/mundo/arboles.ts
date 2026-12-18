@@ -156,6 +156,7 @@ function zonaArbol(tipo: number, x: number, y: number, h: number): Zona | null {
     case T.BOSQUE: return hayArbol(tipo, x, y) ? (temperatura(x, y, 0) < 0.4 ? 'frio' : 'templado') : null;
     case T.SELVA: return hayArbol(tipo, x, y) ? 'selva' : null;
     case T.TAIGA: return hayArbol(tipo, x, y) ? 'frio' : null;
+    case T.BOSQUE_ESCARCHA: return null; // v0.99.190: árboles de escarcha propios (render/mapa.ts)
     case T.MANGLAR: return hayArbol(tipo, x, y) ? 'pantano' : null;
     case T.TUNDRA: return h < 0.03 ? 'frio' : null;
     case T.COLINA: return h < 0.02 ? 'montana' : null;

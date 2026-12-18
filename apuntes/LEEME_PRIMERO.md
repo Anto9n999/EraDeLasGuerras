@@ -95,6 +95,8 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - **PLAN DE RETOQUES FINALES — DESBLOQUEO LENTO (pedido del usuario, 16-12-2026).** Cuando todo el contenido esté hecho y pasemos a los retoques finales, hay que hacer que edificios Y mecánicas se desbloqueen despacio, para que el jugador tenga tiempo de adaptarse. No solo edificios: también mecánicas (monstruos nocturnos, incendios y policía, calamidades, espías, rumores, facciones, plagas, etc.). Ejemplos: los monstruos nocturnos empiezan a aparecer al buen rato de empezar la partida; los incendios, la delincuencia y la policía no se activan ni se necesitan hasta que el jugador haya avanzado; así con todo. Las hordas deben ir a la par del TIEMPO ACTIVO que el jugador lleva jugando (no del reloj real). Método: una tabla única de «tiempo activo / nivel de ciudad / era mínima» por mecánica y edificio, y que cada mecánica la consulte antes de activarse. NO hacerlo todavía: primero terminar el contenido.
 
 ## Últimas versiones
+- v0.99.190: vida del norte: biomas polares (mundo.BIOMAS_POLARES), fauna y flora en juego/vidaPolar.ts (soloNorte), enemigos en juego/bestiarioPolar.ts
+  (grupos vía faunaPolar.ts), dibujos en render/vidaPolar.ts, render/bestiarioPolar.ts y render/humanoidesPolar.ts (pincel de humanoides).
 - v0.99.180-189: salón del trono decorable · bosques que rebrotan o se pierden · escenas en el móvil · clima por bioma ·
   volcanes · migraciones · trabajo infantil · bandas y mafias · plaza mayor que crece · puentes habitados.
 - (18-12) El artifact del mapa mental (slug a1cadff5-…) ya NO existe en esta cuenta: la copia buena es `apuntes/MAPA_MENTAL.html`.

@@ -10,6 +10,7 @@ export const COLOR_TIPO = [
   '#5a5550', '#2e3a5a', '#7a8ab0', '#24201c', '#6a5a48', '#b8863a',
   '#163e6e',
   '#cfe4ee', // v0.99.149: mar helado (banquisa)
+  '#d8e6ee', '#4a4a52', '#8a7a8a', '#a8d0ec', '#d8d0b0', // v0.99.190: escarcha, géiseres, turbera, agujas, estepa del mamut
 ];
 
 export function lienzo(w: number, h: number) {
@@ -82,6 +83,12 @@ const MOTIVOS: Record<number, Motivo> = {
   [T.MAR_BRAVO]: (ctx, r) => { for (let i = 0; i < 3; i++) { const x = Math.floor(r(i) * 11), y = Math.floor(r(i + 9) * 14); px(ctx, '#0e2e56', x, y + 1, 5, 1); px(ctx, '#e8f2ff', x + 1, y, 3, 1); } },
   [T.MAR_HELADO]: (ctx, r) => { motas(['#e4f0f6', '#b8d4e2', '#f6fbff'], 12)(ctx, r, 0); const x = Math.floor(r(40) * 10), y = Math.floor(r(41) * 13) + 1; px(ctx, '#8ab4ca', x, y, 5, 1); px(ctx, '#8ab4ca', x + 4, y + 1, 1, 1); },
   [T.CALZADA]: (ctx) => { px(ctx, '#8a5a24', 0, 0, 16, 1); px(ctx, '#8a5a24', 0, 15, 16, 1); for (const x of [0, 8]) px(ctx, '#d8a850', x + 1, 2, 6, 12); px(ctx, '#5a4636', 7, 1, 2, 14); for (const y of [4, 11]) { px(ctx, '#f0c870', 3, y, 1, 1); px(ctx, '#f0c870', 11, y, 1, 1); } },
+  // v0.99.190: biomas del norte
+  [T.BOSQUE_ESCARCHA]: (ctx, r) => { motas(['#c8dae6', '#e8f2f8', '#b0c8da'], 12)(ctx, r, 0); const x = Math.floor(r(40) * 11) + 1, y = Math.floor(r(41) * 12) + 2; px(ctx, '#ffffff', x, y, 2, 1); px(ctx, '#8ab0ca', x + 1, y + 1, 1, 1); },
+  [T.GEISERES]: (ctx, r, v) => { motas(['#3a3a42', '#55555e', '#4a4248'], 12)(ctx, r, 0); const x = Math.floor(r(40) * 9) + 2, y = Math.floor(r(41) * 9) + 3; px(ctx, '#2a8a9a', x, y, 4, 2); px(ctx, '#6ad8e0', x + 1, y, 2, 1); px(ctx, '#d8c070', x - 1, y + 2, 6, 1); if (v === 1) px(ctx, '#e8eef2', x + 1, y - 2, 1, 1); },
+  [T.TURBERA_HELADA]: (ctx, r) => { motas(['#7a6a78', '#94848e', '#6a5a5e'], 12)(ctx, r, 0); const x = Math.floor(r(40) * 9) + 1, y = Math.floor(r(41) * 11) + 2; px(ctx, '#c0dcea', x, y, 6, 2); px(ctx, '#f0f8ff', x + 1, y, 3, 1); px(ctx, '#5a7a4a', x + 7, y - 1, 1, 3); },
+  [T.AGUJAS_HIELO]: (ctx, r) => { motas(['#9ac8e8', '#bfe2f6', '#86b4d8'], 12)(ctx, r, 0); const x = Math.floor(r(40) * 12) + 2, y = Math.floor(r(41) * 8) + 4; px(ctx, '#e8f8ff', x, y, 1, 4); px(ctx, '#5a8ac0', x + 1, y + 1, 1, 3); },
+  [T.ESTEPA_MAMUT]: (ctx, r) => { motas(['#e8e4d4', '#c8b880', '#f0ece0'], 12)(ctx, r, 0); for (let i = 0; i < 4; i++) { const x = Math.floor(r(i) * 15), y = Math.floor(r(i + 6) * 12) + 3; px(ctx, '#a89050', x, y, 1, 2); px(ctx, '#d8c070', x, y - 1, 1, 1); } },
 };
 
 /** tiles[tipo][variante] = canvas 16x16 */
@@ -136,7 +143,7 @@ const JUNCOS = ['.g...g..', '.g.g.g..', '.gGg.gG.', 'gGgGggG.', 'GgGgGgGg'];
 const P_JUNCOS = { g: '#5e7a32', G: '#8aa64a' };
 const ROCA = ['..kkk...', '.kLLDk..', 'kLLDDDk.', 'kkkkkkk.'];
 
-export const deco = {} as Record<'macizo' | 'pinoVerde' | 'arbolDesnudo' | 'arbolEscarcha' | 'arbolCerezo' | 'arbolBlanco' | 'arbolFlorido' | 'arbolOtonoN' | 'arbolOtonoA' | 'arbolOtonoR' | 'arbolOtonoV' | 'floresRosa' | 'floresAzul' | 'floresVerano' | 'hojas' | 'setasSuelo' | 'macizoNieve' | 'arbol' | 'selva' | 'pino' | 'monte' | 'cumbre' | 'colina' | 'cactus' | 'acacia' | 'juncos' | 'roca' | 'mata' | 'flores' | 'hierba' | 'hierbaSeca' | 'piedras' | 'nieve' | 'helecho' | 'tocon' | 'manglar' | 'vado' | 'charca' | 'arbolArcano' | 'cristal' | 'chatarra' | 'tuberia' | 'tocoCeniza' | 'burbujaBrea', HTMLCanvasElement>;
+export const deco = {} as Record<'macizo' | 'pinoVerde' | 'arbolDesnudo' | 'arbolEscarcha' | 'arbolCerezo' | 'arbolBlanco' | 'arbolFlorido' | 'arbolOtonoN' | 'arbolOtonoA' | 'arbolOtonoR' | 'arbolOtonoV' | 'floresRosa' | 'floresAzul' | 'floresVerano' | 'hojas' | 'setasSuelo' | 'macizoNieve' | 'arbol' | 'selva' | 'pino' | 'monte' | 'cumbre' | 'colina' | 'cactus' | 'acacia' | 'juncos' | 'roca' | 'mata' | 'flores' | 'hierba' | 'hierbaSeca' | 'piedras' | 'nieve' | 'helecho' | 'tocon' | 'manglar' | 'vado' | 'charca' | 'arbolArcano' | 'cristal' | 'chatarra' | 'tuberia' | 'tocoCeniza' | 'burbujaBrea' | 'geiser' | 'agujaHielo' | 'charcoHelado' | 'hierbaNieve' | 'hueso', HTMLCanvasElement>;
 const MATA = ['...gGGg..', '..gGHHGg.', '.gGGGGGGg', 'gGGGGGGgg', '.gggggg..'];
 const P_MATA = { g: '#2f6b2a', G: '#3f8a34', H: '#6cb04e' };
 const FLORES = ['.y.....r.', 'yYy...rRr', '.y..w..r.', '.g.wWw.g.', '.g..w..g.', '..g.g.g..'];
@@ -167,6 +174,12 @@ export function crearDeco() {
   deco.tuberia = arte(['........', 'kkkkkkkk', 'GgggggGk', 'GgggggGk', 'kkkkkkkk', '..k..k..', '..k..k..'], { k: '#2a2622', G: '#6a727e', g: '#9aa4b0' });
   deco.tocoCeniza = arte(['..kk..', '.kddk.', 'kddddk', 'kdrddk', 'kkkkkk'], { k: '#141010', d: '#3a3430', r: '#c8401e' });
   deco.burbujaBrea = arte(['.kkk.', 'kgggk', 'kgwgk', '.kkk.'], { k: '#0a0806', g: '#2e2620', w: '#6a8a9a' });
+  // v0.99.190: adornos de los biomas del norte
+  deco.geiser = arte(['....ww.....', '...wWWw.w..', '..wWWWwwWw.', '...wWWWWw..', '....wWw....', '.....w.....', '...bbbbb...', '..bccccccb.', '.bccCCcccb.', 'kbccccccbbk', 'kkddddddkkk'], { w: '#ffffff', W: '#dfe8ee', b: '#2a8a9a', c: '#6ad8e0', C: '#c8fff8', d: '#d8c070', k: '#2a2a30' });
+  deco.agujaHielo = arte(['.....w......', '.....w......', '....wB......', '....wBb.....', '....wBb..w..', '...wBBb..wb.', '...wBBb..wb.', '...wBBb.wBb.', '..wBBBbbwBb.', '..wBBBb.wBbb', '.wBBBBbbwBBb', '.wBBBBbwBBBb', 'wBBBBBbwBBBb', 'wBBBBBbwBBBb', 'kkkkkkkkkkkk'], { w: '#ffffff', B: '#a8dcff', b: '#5a8ac0', k: '#3a5070' });
+  deco.charcoHelado = arte(['.kkkkk..', 'kwwbbbk.', 'kwbbbbbk', '.kbbbwk.', '..kkkk..'], { k: '#5a4a52', w: '#ffffff', b: '#b8dcee' });
+  deco.hierbaNieve = arte(['.y..y.', '.d.yd.', 'yd.dd.', 'dd.dd.', 'wwwwww'], { y: '#e8d080', d: '#a88a48', w: '#f4f8fa' });
+  deco.hueso = arte(['.ww....', 'wwww...', '..www..', '...www.', '....wwW'], { w: '#efe6cc', W: '#c8bca0' });
   deco.selva = arte(ARBOL, P_SELVA);
   deco.manglar = arte(MANGLAR, { ...P_SELVA, g: '#2a6a3a', G: '#3a8a4a', H: '#7ac060' });
   deco.pino = arte(PINO, P_PINO_NIEVE);

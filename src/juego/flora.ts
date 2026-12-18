@@ -6,6 +6,7 @@ import { azar, T, ampliarTerreno, heredarDensidad } from '../mundo/mundo';
 import { FAUNA, type IdFauna } from './fauna';
 import type { Estacion } from './clima';
 import { rarezaDe } from './descubrimiento';
+import { PLANTAS_NORTE } from './vidaPolar';
 import { SETAS_REALES, SETAS_FANTASIA, FLORES_PRIMAVERA, FLORES_VERANO } from './plantasEstacion';
 
 // ---------------- Objetos ----------------
@@ -64,6 +65,12 @@ export const ITEMS = {
   fosil: I('Fósil', '🦴', 'ingrediente', 'Hueso petrificado de dinosaurio antiguo: corazas muy duras.'),
   perla: I('Perla', '⚪', 'ingrediente', 'Rara: pociones mayores.'),
   grasa: I('Grasa', '🧈', 'ingrediente', 'Para guisos y abono.'),
+  // v0.99.190: del continente helado
+  seta_escarcha: I('Seta de escarcha', '🍄', 'ingrediente', 'Fresca y medicinal: crece en el bosque de escarcha.'),
+  raiz_geiser: I('Raíz de géiser', '🫚', 'ingrediente', 'Picante: calienta el cuerpo entero.'),
+  flor_turbera: I('Rocío de la turbera', '🌺', 'ingrediente', 'Gotas brillantes de una planta carnívora del norte.'),
+  liquen_aurora: I('Liquen de la aurora', '🌌', 'ingrediente', 'Brilla con los colores de la aurora: pociones del norte.'),
+  baya_glaciar: I('Baya del glaciar', '🫐', 'ingrediente', 'Cruje como hielo picado.'),
   // ---- platos ----
   estofado: I('Estofado', '🍲', 'comida', 'Cura un 30 % y regenera 40 s.'),
   tortilla: I('Tortilla', '🍳', 'comida', 'Cura un 25 %.'),
@@ -71,6 +78,7 @@ export const ITEMS = {
   brocheta: I('Brocheta', '🍢', 'comida', 'Fuerza 60 s.'),
   sopa: I('Sopa de pescado', '🍜', 'comida', 'Cura un 20 % y piel de piedra 60 s.'),
   banquete: I('Banquete real', '🍽', 'comida', 'Cura del todo y +20 % de comida en la ciudad durante 10 min.'),
+  caldo_norte: I('Caldo del norte', '🥣', 'comida', 'Cura un 40 % y regenera 60 s. Quita el frío del cuerpo.'),
   guiso_setas: I('Guiso de setas', '🍲', 'comida', 'Cura un 35 % y regenera 40 s. Plato de otoño.'),
   // ---- pociones ----
   pocion_vida: I('Poción de vida', '🧪', 'pocion', 'Cura un 60 % de la vida del Rey.'),
@@ -84,6 +92,7 @@ export const ITEMS = {
   // v0.52: con trofeos de bestias
   elixir_ambar: I('Elixir de ámbar', '🟠', 'pocion', 'Corres más y te curas solo durante 3 min.'),
   polvo_fosil: I('Polvo de fósil', '🦴', 'pocion', 'Piel de piedra durante 4 min (recibes menos daño).'),
+  elixir_aurora: I('Elixir de la aurora', '🌌', 'pocion', 'Corres más y recibes menos daño durante 2 min.'),
   pocion_setas: I('Elixir de setas', '🍶', 'pocion', '+35 % de ataque y celeridad 60 s. Sabe fatal.'),
   // ---- mejoras de comida para la ciudad ----
   abono: I('Abono', '💩', 'mejora', '+30 % de comida en la ciudad durante 10 min.'),
@@ -115,6 +124,8 @@ export const USO: Partial<Record<IdItem, { cura?: number; efectos?: Partial<Reco
   sopa: { cura: 0.2, efectos: { piedra: 60 } },
   banquete: { cura: 1, efectos: { banquete: 600 } },
   guiso_setas: { cura: 0.35, efectos: { regeneracion: 40 } },
+  caldo_norte: { cura: 0.4, efectos: { regeneracion: 60 } },
+  elixir_aurora: { efectos: { celeridad: 120, piedra: 120 } },
   pocion_setas: { efectos: { fuerza: 60, celeridad: 60 } },
   pocion_vida: { cura: 0.6 },
   pocion_vida_mayor: { cura: 1 },
@@ -152,6 +163,8 @@ export const RECETAS: Receta[] = [
   R('sopa', { pescado: 2, junco: 1, leche: 1 }, 0, 'cocina'),
   R('banquete', { carne: 2, manzana: 2, uva: 1, coco: 1, miel: 1 }, 60, 'cocina'),
   R('guiso_setas', { seta_comestible: 2, trufa: 1 }, 0, 'cocina'),
+  R('caldo_norte', { raiz_geiser: 1, carne: 1, seta_escarcha: 1 }, 0, 'cocina'), // v0.99.190
+  R('elixir_aurora', { liquen_aurora: 1, baya_glaciar: 1, flor_turbera: 1 }, 40), // v0.99.190
   R('pocion_setas', { seta_magica: 2, seta_venenosa: 1 }, 25),
   R('pocion_vida', { hierba_curativa: 2, baya_roja: 1, miel: 1 }, 20),
   R('pocion_vida_mayor', { hierba_curativa: 3, flor_luna: 1, cuerno: 1, miel: 1 }, 80),
@@ -180,7 +193,7 @@ export function hacer(m: Mochila, oro: number, r: Receta): boolean {
 }
 
 // ---------------- Plantas del mapa ----------------
-export type Forma = 'flor' | 'hierba' | 'seta' | 'arbusto' | 'arbol' | 'cactus' | 'acuatica' | 'cultivo' | 'palmera' | 'junco';
+export type Forma = 'flor' | 'hierba' | 'seta' | 'arbusto' | 'arbol' | 'cactus' | 'acuatica' | 'cultivo' | 'palmera' | 'junco' | 'cristal' | 'liquen'; // v0.99.190: cristal y liquen (norte)
 export interface DefPlanta {
   nombre: string; forma: Forma; terreno: number[]; peso: number; da: [IdItem, number]; extra?: [IdItem, number, number]; // [item, cantidad, prob]
   regrow: number; // minutos
@@ -188,12 +201,14 @@ export interface DefPlanta {
   desc: string;
   /** v1.9: solo existe en estas estaciones; `rar` = peso para la rareza (si no, `peso`); `fantasia` = especie imaginaria. */
   est?: readonly Estacion[]; rar?: number; fantasia?: boolean;
+  /** v0.99.190: solo crece en el continente helado (y < 0). */ soloNorte?: boolean;
 }
 const { PRADERA: PR, BOSQUE: BO, SELVA: SE, COLINA: CO, MONTANA: MO, CUMBRE: CU, DESIERTO: DE, SABANA: SA, TUNDRA: TU, CIENAGA: CI, VOLCAN: VO, ARENA: AR, LAGO: LA, RIO: RI } = T;
 const P = (nombre: string, forma: Forma, terreno: number[], peso: number, da: [IdItem, number], regrow: number, c1: string, c2: string, desc: string, extra?: DefPlanta['extra']): DefPlanta =>
   ({ nombre, forma, terreno: ampliarTerreno(terreno), peso, da, regrow, c1, c2, desc, extra });
 
 export const PLANTAS: Record<string, DefPlanta> = {
+  ...PLANTAS_NORTE, // v0.99.190: 50 plantas del continente helado (vidaPolar.ts)
   // v1.4: plantas propias de los biomas nuevos
   liquen_taiga: P('Líquen de taiga', 'hierba', [T.TAIGA], 7, ['cardo', 1], 8, '#9ab88a', '#d8e8c8', 'Cubre los troncos fríos.'),
   baya_escarcha: P('Baya de escarcha', 'arbusto', [T.TAIGA], 3, ['flor_hielo', 1], 14, '#4a6ab8', '#e8f0ff', 'Dulce y helada: pociones de hielo.'),
@@ -245,8 +260,9 @@ export const CELDA_FLORA = 6;
 export interface PlantaMapa { clave: string; id: IdPlanta; x: number; y: number }
 const DENSIDAD: Record<number, number> = { [PR]: 0.5, [BO]: 0.5, [SE]: 0.55, [CO]: 0.4, [MO]: 0.22, [CU]: 0.08, [DE]: 0.22, [SA]: 0.45, [TU]: 0.22, [CI]: 0.5, [VO]: 0.12, [AR]: 0.2, [LA]: 0.35, [RI]: 0.3 };
 heredarDensidad(DENSIDAD);
-export function plantaEn(tipo: number, r: number, est?: Estacion): IdPlanta | null {
-  const c = IDS_PLANTAS.filter((id) => (PLANTAS[id].terreno as number[]).includes(tipo) && enEstacion(id, est));
+DENSIDAD[T.GEISERES] = 0.45; DENSIDAD[T.TURBERA_HELADA] = 0.4; DENSIDAD[T.BOSQUE_ESCARCHA] = 0.35; DENSIDAD[T.ESTEPA_MAMUT] = 0.3; DENSIDAD[T.AGUJAS_HIELO] = 0.18; // v0.99.190
+export function plantaEn(tipo: number, r: number, est?: Estacion, norte = false): IdPlanta | null {
+  const c = IDS_PLANTAS.filter((id) => (PLANTAS[id].terreno as number[]).includes(tipo) && enEstacion(id, est) && (norte || !PLANTAS[id].soloNorte));
   const total = c.reduce((a, id) => a + PLANTAS[id].peso, 0);
   if (!total) return null;
   let u = r * total;
@@ -261,7 +277,7 @@ export function plantasEn(x0: number, y0: number, x1: number, y1: number, tipoEn
       const x = i * CELDA_FLORA + 0.5 + azar(i, j, 9201) * (CELDA_FLORA - 1), y = j * CELDA_FLORA + 0.5 + azar(i, j, 9202) * (CELDA_FLORA - 1);
       const t = tipoEn(Math.floor(x), Math.floor(y));
       if (azar(i, j, 9203) > (DENSIDAD[t] ?? 0) * 0.5) continue;
-      const id = plantaEn(t, azar(i, j, 9204), est);
+      const id = plantaEn(t, azar(i, j, 9204), est, y < 0);
       if (!id) continue;
       const clave = `p${i},${j}`;
       if (cogidas && (cogidas.get(clave) ?? 0) > ahora) continue;

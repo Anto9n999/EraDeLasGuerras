@@ -7,6 +7,7 @@ import * as HN from './hordaNueva';
 import * as EJS from './ejercitos';
 import { DEF_POLAR, ORDEN_POLAR } from './ascenso';
 import { DEF_FAUNA_POLAR } from './faunaPolar';
+import { DEF_BESTIARIO_POLAR } from './bestiarioPolar';
 import { DEF_PRINCESA_ENEMIGOS } from './princesasNorte';
 import { DEF_DRAGON_CALDERA } from './dragonCaldera';
 import { DEF_Z4, ORDEN_Z4 } from './vehiculosZ4';
@@ -43,6 +44,7 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | 'pirata_tierra' | 'capitan_pirata' | 'cangrejo_titan' | 'fragata_pirata'
   | import('./ascenso').TipoPolar // v0.99.150: tropas polares (Z4)
   | import('./faunaPolar').TipoFaunaPolar // v0.99.151: fauna y jefes del norte
+  | import('./bestiarioPolar').TipoBP // v0.99.190: los 100 enemigos del continente helado
   | 'dragon_ascuas' | 'dragon_albo' // v0.99.173: dragones de caldera en sus nidos
   | import('./princesasNorte').TipoPrincesa // v0.99.169: guardianes y monstruos de los encargos de las princesas del norte
   | import('./vehiculosZ4').TipoZ4 // v0.99.153: vehículos de vapor para la nieve y barcos de la Z4
@@ -213,6 +215,7 @@ export const DEFU: Record<TipoU, DefU> = {
   ...EJS.defusEjercitos(), // v0.99.123
   ...DEF_POLAR, // v0.99.150
   ...DEF_FAUNA_POLAR, // v0.99.151
+  ...DEF_BESTIARIO_POLAR, // v0.99.190
   ...DEF_PRINCESA_ENEMIGOS, // v0.99.169
   ...DEF_DRAGON_CALDERA, // v0.99.173
   ...DEF_Z4, // v0.99.153
