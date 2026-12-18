@@ -31,3 +31,10 @@ describe('armas de efecto', () => {
     expect(EQUIPO.re_sangrado_2).toBeTruthy();
   });
 });
+import * as RPG from './rpg';
+describe('maná de las varas', () => {
+  it('crece con el nivel y solo lo gastan las varas', () => {
+    expect(RPG.manaMax(1)).toBe(100); expect(RPG.manaMax(11)).toBe(130);
+    expect(RPG.esVara('vara_eter')).toBe(true); expect(RPG.esVara('espada')).toBe(false);
+  });
+});

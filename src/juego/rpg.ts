@@ -42,3 +42,8 @@ export function deFrente(rx: number, ry: number, dirX: number, dirY: number, ax:
   const dx = ax - rx, dy = ay - ry, m = Math.hypot(dx, dy) * Math.hypot(dirX, dirY);
   return m === 0 || (dx * dirX + dy * dirY) / m > 0.2;
 }
+
+/** v0.99.225: MANÁ (éter) del Rey: lo gastan las varas de éter; se recupera solo y con el elixir de éter. */
+export const MANA = { max: 100, porNivel: 3, regen: 9, vara: 18 };
+export const manaMax = (nivel: number) => MANA.max + MANA.porNivel * Math.max(0, nivel - 1);
+export const esVara = (tipo?: string) => !!tipo && tipo.startsWith('vara_');

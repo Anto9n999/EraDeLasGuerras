@@ -330,3 +330,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.222: controles cómodos del Rey, estados alterados por zona, 18 armas de efecto, barra integrada
 - v0.99.223: HUD del Rey integrado estilo Diablo
 - v0.99.224: HUD del Rey: iconos 24×24, arma/escudo equipados, recarga circular
+- v0.99.225: estados visibles en enemigos y bestias (icono + partículas de quemadura/veneno/sangrado/frío/aturdido, ardeTipo), icono pequeño del efecto que puede hacerte cada enemigo, maná para las varas de éter (RPG.MANA, barra en el HUD) y elixir de éter (alquimia).

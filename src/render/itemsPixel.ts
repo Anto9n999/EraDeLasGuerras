@@ -18,7 +18,7 @@ export function spriteItem(id: string): HTMLCanvasElement | null {
   return consumible(id);
 }
 // v0.99.221: dibujos pixel de lo que se PREPARA (pociones, platos, remedios): frasco con su color, cuenco, venda, cecina…
-const LIQ: Record<string, string> = { pocion_vida: '#d83a3a', pocion_vida_mayor: '#ff2a5a', pocion_vigor: '#4ac85a', pocion_celeridad: '#5ac8e8', pocion_fuerza: '#e87a2a', pocion_piedra: '#9a9aa8', pocion_calma: '#c8a0e8', pocion_cazador: '#c8c83a', elixir_ambar: '#f0a020', polvo_fosil: '#d8c8a0', elixir_aurora: '#7af0d0', pocion_setas: '#a04ac8', infusion: '#e8a050', antidoto: '#5ac84a', tonico_vigor: '#f2d030' };
+const LIQ: Record<string, string> = { pocion_vida: '#d83a3a', pocion_vida_mayor: '#ff2a5a', pocion_vigor: '#4ac85a', pocion_celeridad: '#5ac8e8', pocion_fuerza: '#e87a2a', pocion_piedra: '#9a9aa8', pocion_calma: '#c8a0e8', pocion_cazador: '#c8c83a', elixir_ambar: '#f0a020', polvo_fosil: '#d8c8a0', elixir_aurora: '#7af0d0', pocion_setas: '#a04ac8', infusion: '#e8a050', antidoto: '#5ac84a', elixir_eter: '#5fc8f0', tonico_vigor: '#f2d030' };
 const SOPA: Record<string, string> = { estofado: '#8a4a2a', sopa: '#d8c890', guiso_setas: '#7a5a3a', caldo_norte: '#c89a5a', abono: '#5a4a2a', conserva: '#e07a3a' };
 const cacheC = new Map<string, HTMLCanvasElement | null>();
 function consumible(id: string): HTMLCanvasElement | null {

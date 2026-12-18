@@ -300,9 +300,9 @@ export let criticos = 0;
 /** v0.99.65: efectos especiales de las armas del Rey. */
 function aplicarEfectos(c: Combate, e: Unidad, dmg: number, ef: AG.EfectoArma[]) {
   for (const x of ef) {
-    if (x === 'sangrado') { e.arde = Math.max(e.arde ?? 0, 3); e.ardeDps = Math.max(e.ardeDps ?? 0, dmg * 0.15); }
-    else if (x === 'quemadura') { e.arde = Math.max(e.arde ?? 0, 4); e.ardeDps = Math.max(e.ardeDps ?? 0, dmg * 0.22); }
-    else if (x === 'veneno') { e.arde = Math.max(e.arde ?? 0, 6); e.ardeDps = Math.max(e.ardeDps ?? 0, dmg * 0.1); }
+    if (x === 'sangrado') { e.arde = Math.max(e.arde ?? 0, 3); e.ardeDps = Math.max(e.ardeDps ?? 0, dmg * 0.15); e.ardeTipo = 'sangrado'; }
+    else if (x === 'quemadura') { e.arde = Math.max(e.arde ?? 0, 4); e.ardeDps = Math.max(e.ardeDps ?? 0, dmg * 0.22); e.ardeTipo = 'quemadura'; }
+    else if (x === 'veneno') { e.arde = Math.max(e.arde ?? 0, 6); e.ardeDps = Math.max(e.ardeDps ?? 0, dmg * 0.1); e.ardeTipo = 'veneno'; }
     else if (x === 'aturdir') { e.aturde = 1.1; e.cd = Math.max(e.cd, 1.1); }
     else if (x === 'congelar') e.frio = Math.max(e.frio ?? 0, 2.5);
     else if (x === 'robo') c.rey.vida = Math.min(vidaRey(c), c.rey.vida + dmg * 0.12);
@@ -353,7 +353,7 @@ export interface Unidad {
   xp?: number;
   /** v0.99.4: enemigo de horda con clan (hordas.ts) y segundos congelado (clan de la Escarcha) */
   var?: number; frio?: number;
-  /** v0.99.65: sangra, arde o está envenenada (s que le quedan y daño por segundo) y aturdida (s) */ arde?: number; ardeDps?: number; aturde?: number;
+  /** v0.99.65: sangra, arde o está envenenada (s que le quedan y daño por segundo) y aturdida (s) */ arde?: number; ardeDps?: number; aturde?: number; /** v0.99.225: qué le hace daño con el tiempo (para dibujarlo) */ ardeTipo?: 'sangrado' | 'quemadura' | 'veneno';
   /** v0.99.5: efecto de su oficial y su formación (mando.ts): ataque, defensa y velocidad */
   fa?: number; fd?: number; fv?: number;
   /** v0.99.8 asedio: tropas que lleva un transporte volador (variantes de clan), s que le quedan trepando y dónde cae */

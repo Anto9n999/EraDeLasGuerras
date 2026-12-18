@@ -1881,3 +1881,8 @@ body.m-rey #b-accion, body.m-rey #b-grito { bottom: 170px !important; }
 #hud-rpg.dia .hr-aguante::before { left: -16px; clip-path: polygon(0 20%, 100% 0, 100% 100%, 0 80%); }
 #hud-rpg.dia .hr-acc, #hud-rpg.dia #rpg-rapido button { flex: none !important; }
 #hud-rpg.dia #rpg-rapido { flex-wrap: nowrap !important; flex: none !important; margin: 0 6px !important; padding: 0 8px !important; border-left: 2px solid #7a5a2488 !important; border-right: 2px solid #7a5a2488 !important; }
+/* v0.99.225: barra de MANÁ (solo con una vara de éter equipada), encima de la experiencia */
+#hud-rpg.dia .hr-mana { display: none; position: relative; height: 9px; margin: 0 -28px 2px; background: #0a0610; border-top: 1px solid #3a5a8a; }
+#hud-rpg.dia.con-mana .hr-mana { display: block; }
+#hud-rpg.dia .hr-mana i { display: block; height: 100%; background: linear-gradient(180deg, #a8e8ff, #3a8ae0 50%, #1a4a9a); box-shadow: 0 0 6px #5fc8f0; transition: width .1s; }
+#hud-rpg.dia .hr-mana span { position: absolute; inset: 0; text-align: center; font: 800 8px/9px system-ui, sans-serif; color: #e8f6ff; text-shadow: 0 0 2px #000, 1px 1px 0 #000; }

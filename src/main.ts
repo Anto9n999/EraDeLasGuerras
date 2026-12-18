@@ -1824,6 +1824,10 @@ let bebiendoT = 0, curaPend = 0, usoCd = 0;
 // v0.99.222: estados alterados del Rey (estadosAlterados.ts)
 const estRey = EA.nuevoEstado();
 let velEstado = 1, partEstT = 0;
+// v0.99.225: maná del Rey (lo gastan las varas de éter)
+const manaRey = { v: RPG.MANA.max };
+const manaMaxRey = () => RPG.manaMax(H.nivelDe(estado.reino.xp));
+const llevaVara = () => { const a = estado.reino.equipo.arma; return !!a && RPG.esVara(AR2.PIEZA_REY[a]?.tipo); };
 const aturdidoRey = () => estRey.t.aturdir ?? 0;
 function golpeAlRey(u: Unidad, dmg: number) {
   const zona = EA.zonaEn(u.x, u.y, M.ANCHO_VIEJO), d = C.DEFU[u.tipo as TipoU], desc = d?.desc ?? '';
@@ -1857,6 +1861,7 @@ function actualizarConsumibles(dt: number) {
   const r = estado.mil.rey; usoCd = Math.max(0, usoCd - dt);
   if (bebiendoT > 0) { const p = Math.min(dt, bebiendoT) / DUR_BEBER; bebiendoT -= dt; if (r.muerto <= 0) r.vida = Math.min(C.vidaRey(estado.mil), r.vida + curaPend * p); }
   if (FL.activo(estado.efectos, 'aliento', Date.now())) RPG.recuperar(resRey, dt * (FL.MULT.aliento - 1), bloqueando());
+  manaRey.v = Math.min(manaMaxRey(), manaRey.v + RPG.MANA.regen * dt);
   { // estados alterados: daño con el tiempo, lentitud, aturdimiento, peor aguante con veneno y sus partículas
     const ea = EA.actualizar(estRey, dt); velEstado = ea.vel;
     { const z = EA.zonaEn(estado.rey.x, estado.rey.y, M.ANCHO_VIEJO); if (z > (estado.reino.zonaMax ?? 1)) { estado.reino.zonaMax = z; if (z >= 2) avisar(`Has llegado a la zona ${z}: en la Herrería ya puedes forjar armas de efecto de esta zona.`, 'bien'); } }
@@ -1872,7 +1877,7 @@ function actualizarConsumibles(dt: number) {
   v.classList.toggle('bajo', r.muerto <= 0 && r.vida < vmax * 0.25);
   vidaAntes = r.vida;
 }
-let vidaAntes = 0;
+let vidaAntes = 0, avisoManaT = 0;
 /** v0.99.221: nombre corto bajo cada acción (el usuario no entendía los iconos) */
 const NOMBRE_ACC: Record<string, string> = { cura: 'Curarse', vigor: 'Aguante', atacar: 'Atacar', esquiva: 'Esquivar', guardia: 'Bloquear', ordenes: 'Órdenes', equipo: 'Equipo' };
 /** v0.99.211: HUD de la vista RPG (arriba a la izquierda): retrato, nombre, nivel, vida con «eco» del daño y experiencia */
@@ -1883,7 +1888,7 @@ function actualizarHudRpg(dt: number) {
     h = document.createElement('div'); h.id = 'hud-rpg';
     // v0.99.223: HUD INTEGRADO estilo Diablo: una sola pieza abajo en el centro: esfera de vida, barra de acciones y el rayo del aguante
     h.className = 'dia';
-    h.innerHTML = '<div class="hr-orbe hr-vida"><div class="hr-vidrio"><i class="hr-eco"></i><i class="hr-ll"></i></div><span></span></div><div class="hr-centro"><div class="hr-cab"><div class="hr-retrato"><img alt=""></div><div class="hr-nom"><b></b><small></small></div><div class="hr-estados"></div></div><div class="hr-slots"></div><div class="hr-xp"><i></i></div></div><div class="hr-orbe hr-aguante"><div class="hr-vidrio"><i class="hr-ag"></i></div><span></span></div>';
+    h.innerHTML = '<div class="hr-orbe hr-vida"><div class="hr-vidrio"><i class="hr-eco"></i><i class="hr-ll"></i></div><span></span></div><div class="hr-centro"><div class="hr-cab"><div class="hr-retrato"><img alt=""></div><div class="hr-nom"><b></b><small></small></div><div class="hr-estados"></div></div><div class="hr-slots"></div><div class="hr-mana" title="Maná (éter): lo gastan las varas de éter; se recupera solo o con el elixir de éter"><i></i><span></span></div><div class="hr-xp"><i></i></div></div><div class="hr-orbe hr-aguante"><div class="hr-vidrio"><i class="hr-ag"></i></div><span></span></div>';
     document.body.appendChild(h);
     // v0.99.213: barra de acciones: cada una con su dibujo y su tecla
     const acc = document.createElement('div'); acc.className = 'hr-acciones';
@@ -1899,6 +1904,7 @@ function actualizarHudRpg(dt: number) {
     const el = h.querySelector<HTMLElement>('.hr-estados')!;
     if (el.dataset.f !== f) { el.dataset.f = f; el.innerHTML = act.map((id) => { const d = EA.DEF_ESTADO[id]; return `<span class="hr-est" style="--c:${d.color}" title="${d.nombre}: ${d.desc} ${d.cura}"><img src="${iconoUI('e_' + id)}" alt=""><b>${id === 'sangrado' ? `${estRey.cargas}/3` : Math.ceil(estRey.t[id] ?? 0)}</b></span>`; }).join(''); }
   }
+  { const mm = manaMaxRey(), con = llevaVara(); h.classList.toggle('con-mana', con); if (con) { (h.querySelector('.hr-mana i') as HTMLElement).style.width = `${(manaRey.v / mm) * 100}%`; h.querySelector('.hr-mana span')!.textContent = `${Math.floor(manaRey.v)} / ${mm}`; } }
   { const ag = h.querySelector<HTMLElement>('.hr-ag')!; ag.style.setProperty('--f', `${(resRey.v / RPG.RES.max) * 100}%`); h.querySelector('.hr-aguante span')!.textContent = String(Math.round(resRey.v)); h.querySelector('.hr-aguante')!.classList.toggle('bajo', resRey.v < RPG.RES.dash); }
   { // estado de las acciones (recarga, sin resistencia, guardia puesta o rota)
     const q = (id: string) => h!.querySelector<HTMLElement>(`[data-acc-rpg="${id}"]`)!;
@@ -4467,7 +4473,10 @@ function atacarRey(hacia?: [number, number] | null) {
   if (hacia) mirarHacia(hacia);
   const antesJ = new Map<number, Unidad>(); for (const u of estado.mil.unidades) antesJ.set(u.id, { ...u });
   const pz = estado.reino.equipo.arma ? AR2.PIEZA_REY[estado.reino.equipo.arma] : undefined, g = pz?.golpe; // v0.99.65: cada arma golpea a su manera
+  const vara = RPG.esVara(pz?.tipo); // v0.99.225: las varas gastan maná
+  if (vara && estado.mil.rey.cd <= 0 && manaRey.v < RPG.MANA.vara) { if (performance.now() - avisoManaT > 1500) { avisoManaT = performance.now(); JG.flotar(r.x, r.y - 2, 'Sin maná', '#8ac8ff'); A.sonar('golpe', 0.3); } return; }
   const n0 = C.espadazo(estado.mil, r, r.dir, hacia?.[0], hacia?.[1], (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0, g, pz?.efectos);
+  if (vara && n0 >= 0) { manaRey.v -= RPG.MANA.vara; JG.estallido(r.x, r.y - 1, 6, ['#5fc8f0', '#c8f4ff'], 2, { g: -2, vida: 0.4, t: 0.1 }); }
   if (n0 >= 0 && estado.reino.equipo.corta) estado.mil.rey.cd *= 1 - EQ.VEL_GOLPE_CORTA; // v0.99.212: con arma corta se golpea más rápido
   if (n0 < 0) return; // recargando
   { // v0.99.194: el Rey también golpea murallas, puertas y edificios de las ciudades enemigas
@@ -10750,6 +10759,24 @@ function spritePolarizado(src: HTMLCanvasElement) {
   cachePolar.set(src, c);
   return c;
 }
+/** v0.99.225: lo que le pasa a una unidad (arde, sangra, envenenada, congelada, aturdida) y, en los enemigos, el efecto
+ *  que puede hacerle al Rey: iconos pixel sobre la cabeza y partículas de su color. */
+const imgEst = new Map<string, HTMLImageElement>();
+const imagenEst = (id: string) => { let i = imgEst.get(id); if (!i) { i = new Image(); i.src = iconoUI('e_' + id); imgEst.set(id, i); } return i; };
+function marcasEstado(u: Unidad, x: number, arriba: number, k: number) {
+  const act: EA.IdEstado[] = [];
+  if (u.arde && u.ardeTipo) act.push(u.ardeTipo); else if (u.arde) act.push('quemadura');
+  if (u.frio) act.push('congelar');
+  if (u.aturde) act.push('aturdir');
+  const tam = Math.round(6 * k);
+  act.forEach((id, i) => { const im = imagenEst(id); if (im.complete) ctx.drawImage(im, Math.round(x + (i - (act.length - 1) / 2) * (tam + k) - tam / 2), Math.round(arriba - 4 * k - tam), tam, tam); });
+  if (act.length && Math.random() < 0.18) { const c = EA.DEF_ESTADO[act[0]].color; JG.estallido(u.x + (Math.random() - 0.5) * 0.5, u.y - 0.3 - Math.random() * 0.6, 2, [c, act[0] === 'quemadura' ? '#ffe070' : '#ffffff'], 1.2, { g: act[0] === 'sangrado' ? 4 : -2, vida: 0.5, t: 0.1 }); }
+  // enemigo con arma de efecto: su icono pequeño, a un lado (en la Z1 solo los que lo tienen por naturaleza)
+  if (estado.modo === 'rey' && u.bando !== 'rey' && !act.length) {
+    const z = EA.zonaEn(u.x, u.y, M.ANCHO_VIEJO), d = C.DEFU[u.tipo as TipoU], nat = EA.efectoNatural(u.tipo, d?.desc ?? '');
+    if (nat || z >= 2) { const im = imagenEst(nat ?? EA.efectoDeEnemigo(u.tipo, d?.desc ?? '')); const t2 = Math.round(4 * k); if (im.complete) { ctx.globalAlpha = 0.85; ctx.drawImage(im, Math.round(x + 6 * k), Math.round(arriba - 2 * k - t2), t2, t2); ctx.globalAlpha = 1; } }
+  }
+}
 function dibujarUnidad(u: Unidad) {
   const s = cam.s;
   const [x, y] = aPantalla(cam, u.x, u.y);
@@ -10810,6 +10837,7 @@ function dibujarUnidad(u: Unidad) {
         ctx.drawImage(cv, Math.round(-RQ.PUNO_X * sc), Math.round(-RQ.PUNO_Y * sc), Math.round(32 * sc), Math.round(32 * sc)); ctx.restore(); } }
   }
   const arriba = y - spr.height * k - sube;
+  if (s >= 6) marcasEstado(u, x, arriba, k); // v0.99.225: estados visibles (también en bestias salvajes)
   if (u.bando === 'rey' && s >= 10) { // v0.41: estrellas de rango de las tropas veteranas
     const r = C.rangoDe(u);
     if (r) { ctx.fillStyle = '#ffd84a'; ctx.strokeStyle = '#5a3a10'; ctx.lineWidth = Math.max(1, dpr); const t = Math.max(3, k * 2.2); for (let i = 0; i < r; i++) { const sx = x + (i - (r - 1) / 2) * t * 1.6, sy = arriba - t * 2.2; ctx.beginPath(); for (let j = 0; j < 10; j++) { const a = -Math.PI / 2 + j * Math.PI / 5, rr = j % 2 ? t * 0.45 : t; ctx.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); } }
@@ -12131,6 +12159,7 @@ function usarObjeto(id: FL.IdItem) {
   limpiarEstados(FL.USO[id]?.limpia); // v0.99.222
   if (r.cura) estado.mil.rey.vida = Math.min(vmax, estado.mil.rey.vida + vmax * r.cura);
   if (r.vigor) { resRey.v = Math.min(RPG.RES.max, resRey.v + RPG.RES.max * r.vigor); resRey.espera = 0; } // v0.99.221
+  if (r.mana) manaRey.v = Math.min(manaMaxRey(), manaRey.v + manaMaxRey() * r.mana); // v0.99.225
   { const carne = ['estofado', 'brocheta', 'banquete'].includes(id), dulce = ['pastel', 'banquete', 'miel'].includes(id); if (carne || dulce) { const m = hechoSoc({ t: 'comer', carne, dulce }); if (m) avisar(m, 'mal'); } } // v0.99.137: lo dulce también cuenta (Totehl)
   A.sonar('botin', 0.7, 100);
   avisar(`Usas ${FL.ITEMS[id].nombre.toLowerCase()}: ${FL.ITEMS[id].desc}`, 'bien');
