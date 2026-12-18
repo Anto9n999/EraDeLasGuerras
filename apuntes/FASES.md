@@ -337,3 +337,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.229: dibujos de pociones, comidas y remedios a 32×32 con contorno (venda con cruz, cecina atada, taza humeante, cuenco con cuchara, frascos redondos/altos con burbujas); cinturón a 32 px.
 - v0.99.230: HUD RPG variante C (elegida): el aguante es una media luna dorada que abraza la esfera de vida (parpadea si no llega para esquivar); a la derecha, la segunda esfera grande (magia/balas/escudo/rueda de ritmo, lienzo 128 px).
 - v0.99.231: HUD RPG: fuera el rombo rojo; en su sitio, placa del Rey sobre el borde de la barra (medallón grande con retrato, cartela con nombre y nivel, remache).
+- v0.99.232: placa del Rey: corona sobre el medallón, insignia azul de nivel, cinta roja con cola de golondrina, título y barra de experiencia en la cartela.

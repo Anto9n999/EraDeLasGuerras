@@ -2006,7 +2006,7 @@ function actualizarHudRpg(dt: number) {
     h = document.createElement('div'); h.id = 'hud-rpg';
     // v0.99.223: HUD INTEGRADO estilo Diablo: una sola pieza abajo en el centro: esfera de vida, barra de acciones y el rayo del aguante
     h.className = 'dia';
-    h.innerHTML = '<div class="hr-orbe hr-vida"><svg class="hr-arco" viewBox="0 0 140 140" title="Aguante"><defs><linearGradient id="g-ag" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#c88a10"/><stop offset=".6" stop-color="#f2d030"/><stop offset="1" stop-color="#fff4a0"/></linearGradient></defs><path class="a-borde" pathLength="100" d="M24.75 115.25 A64 64 0 1 1 131.82 53.44"/><path class="a-fondo" pathLength="100" d="M24.75 115.25 A64 64 0 1 1 131.82 53.44"/><path class="a-ll" pathLength="100" d="M24.75 115.25 A64 64 0 1 1 131.82 53.44"/></svg><b class="hr-agn" title="Aguante (resistencia): correr, esquivar y bloquear la gastan"></b><div class="hr-vidrio"><i class="hr-eco"></i><i class="hr-ll"></i></div><span></span></div><div class="hr-centro"><div class="hr-cab"><div class="hr-retrato"><img alt=""></div><div class="hr-nom"><b></b><small></small></div><div class="hr-estados"></div></div><div class="hr-slots"></div><div class="hr-xp"><i></i></div></div><div class="hr-orbe hr-segunda"><canvas width="128" height="128"></canvas><span></span></div>';
+    h.innerHTML = '<div class="hr-orbe hr-vida"><svg class="hr-arco" viewBox="0 0 140 140" title="Aguante"><defs><linearGradient id="g-ag" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#c88a10"/><stop offset=".6" stop-color="#f2d030"/><stop offset="1" stop-color="#fff4a0"/></linearGradient></defs><path class="a-borde" pathLength="100" d="M24.75 115.25 A64 64 0 1 1 131.82 53.44"/><path class="a-fondo" pathLength="100" d="M24.75 115.25 A64 64 0 1 1 131.82 53.44"/><path class="a-ll" pathLength="100" d="M24.75 115.25 A64 64 0 1 1 131.82 53.44"/></svg><b class="hr-agn" title="Aguante (resistencia): correr, esquivar y bloquear la gastan"></b><div class="hr-vidrio"><i class="hr-eco"></i><i class="hr-ll"></i></div><span></span></div><div class="hr-centro"><div class="hr-cab"><i class="hr-corona"></i><div class="hr-retrato"><img alt=""></div><em class="hr-nv"></em><div class="hr-nom"><b></b><small></small><span class="hr-xpm"><i></i></span></div><div class="hr-estados"></div></div><div class="hr-slots"></div><div class="hr-xp"><i></i></div></div><div class="hr-orbe hr-segunda"><canvas width="128" height="128"></canvas><span></span></div>';
     document.body.appendChild(h);
     // v0.99.213: barra de acciones: cada una con su dibujo y su tecla
     const acc = document.createElement('div'); acc.className = 'hr-acciones';
@@ -2052,13 +2052,13 @@ function actualizarHudRpg(dt: number) {
   const firma = `${Math.round(v)}|${Math.round(vmax)}|${nv}|${estado.reino.linaje.nombre}|${Math.round(f * 300)}|${Math.round(ecoVida * 300)}|${Math.round(fx * 100)}`;
   if (firma === hudRpgFirma) return; hudRpgFirma = firma;
   h.querySelector('.hr-nom b')!.textContent = estado.reino.linaje.nombre;
-  h.querySelector('.hr-nom small')!.textContent = `Nv ${nv} · ${H.tituloDe(nv)}`;
+  h.querySelector('.hr-nom small')!.textContent = H.tituloDe(nv); h.querySelector('.hr-nv')!.textContent = String(nv); // v0.99.232: el nivel, en su insignia
   (h.querySelector('.hr-ll') as HTMLElement).style.height = `${f * 100}%`;
   (h.querySelector('.hr-eco') as HTMLElement).style.height = `${ecoVida * 100}%`;
   h.querySelector('.hr-vida span')!.textContent = `${Math.ceil(v)}`;
   (h.querySelector('.hr-vida') as HTMLElement).title = `Vida ${Math.ceil(v)} / ${Math.round(vmax)}`;
   h.classList.toggle('poca', f < 0.3);
-  (h.querySelector('.hr-xp i') as HTMLElement).style.width = `${fx * 100}%`;
+  (h.querySelector('.hr-xp i') as HTMLElement).style.width = `${fx * 100}%`; (h.querySelector('.hr-xpm i') as HTMLElement).style.width = `${fx * 100}%`;
   h.title = `Vida del Rey ${Math.ceil(v)}/${Math.round(vmax)} · experiencia ${Math.round(fx * 100)} % del nivel ${nv + 1}`;
 }
 const escribiendo = () => document.activeElement instanceof HTMLInputElement && ['text', 'email', 'password'].includes(document.activeElement.type);

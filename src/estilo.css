@@ -1953,3 +1953,24 @@ body.m-rey #b-accion, body.m-rey #b-grito { bottom: 170px !important; }
 #hud-rpg.dia .hr-nom { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
 #hud-rpg.dia .hr-nom b { font-size: 15px !important; color: #ffe8b0; letter-spacing: .6px; text-shadow: 0 1px 0 #000, 0 0 6px #c8a05066; }
 #hud-rpg.dia .hr-nom small { font-size: 10px !important; color: #d8b060; text-transform: uppercase; letter-spacing: 1px; }
+/* v0.99.232: placa del Rey más trabajada: corona sobre el medallón, insignia de nivel, cinta con puntas plegadas y experiencia en la cartela */
+#hud-rpg.dia .hr-cab { top: -36px; height: 42px !important; padding: 0 30px 0 74px !important; border-radius: 4px; overflow: visible;
+  background: linear-gradient(180deg, #7a2a22 0, #5a1a16 45%, #3a0e0c 100%); box-shadow: inset 0 0 0 1px #0a0604, inset 0 2px 0 #b8504a, inset 0 -2px 0 #2a0806, 0 0 0 2px #d8b060, 0 0 0 4px #1a120c, 0 5px 8px #000a; }
+/* puntas de la cinta (cola de golondrina) */
+#hud-rpg.dia .hr-cab::before, #hud-rpg.dia .hr-cab::after { display: block !important; content: ''; position: absolute; top: 8px; width: 22px; height: 30px; margin: 0; border-radius: 0; z-index: -1;
+  background: linear-gradient(180deg, #5a1a16, #2a0806); box-shadow: none; }
+#hud-rpg.dia .hr-cab::after { right: -22px; clip-path: polygon(0 0, 100% 0, 62% 50%, 100% 100%, 0 100%); }
+#hud-rpg.dia .hr-cab::before { left: 10px; width: 1px; opacity: 0; }
+#hud-rpg.dia .hr-retrato { left: -14px; width: 66px !important; height: 66px !important; margin: -33px 0 0 !important; z-index: 2;
+  background: radial-gradient(circle at 50% 30%, #8a7ab0, #3a2a5a 60%, #1a1030); box-shadow: inset 0 0 0 3px #0a0604, inset 0 0 12px #000, 0 0 0 3px #f0d070, 0 0 0 5px #8a6020, 0 0 0 6px #f0d070, 0 0 0 8px #1a120c, 0 4px 8px #000c; }
+#hud-rpg.dia .hr-retrato img { width: 60px !important; height: 60px !important; margin: 8px 0 0 !important; }
+#hud-rpg.dia .hr-corona { position: absolute; left: 6px; top: -26px; width: 26px; height: 16px; z-index: 3; pointer-events: none;
+  background: linear-gradient(180deg, #fff0a0, #e8b830 50%, #8a5a10); filter: drop-shadow(0 0 0 #1a120c) drop-shadow(1px 1px 0 #1a120c) drop-shadow(-1px -1px 0 #1a120c);
+  clip-path: polygon(0 100%, 0 30%, 22% 60%, 35% 10%, 50% 50%, 65% 10%, 78% 60%, 100% 30%, 100% 100%); }
+#hud-rpg.dia .hr-nv { position: absolute; left: 36px; bottom: -10px; z-index: 4; min-width: 22px; height: 22px; padding: 0 3px; box-sizing: border-box; border-radius: 50%; font: 800 12px/22px system-ui, sans-serif; font-style: normal; text-align: center;
+  color: #fff; text-shadow: 0 1px 0 #000; background: radial-gradient(circle at 35% 30%, #7ab8ff, #2a5ab8 60%, #0a2050); box-shadow: 0 0 0 2px #f0d070, 0 0 0 3px #1a120c; }
+#hud-rpg.dia .hr-nom { gap: 2px; }
+#hud-rpg.dia .hr-nom b { font-size: 16px !important; color: #fff0c8; text-shadow: 0 1px 0 #000, 0 0 8px #ffb04066; }
+#hud-rpg.dia .hr-nom small { color: #f0c870 !important; }
+#hud-rpg.dia .hr-xpm { display: block; width: 110px; height: 4px; background: #1a0604; box-shadow: 0 0 0 1px #0a0604, 0 1px 0 #b8504a; }
+#hud-rpg.dia .hr-xpm i { display: block; height: 100%; background: linear-gradient(90deg, #6aa8e0, #c8ecff); box-shadow: 0 0 4px #8ac8ff; }
