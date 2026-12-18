@@ -2158,7 +2158,7 @@ body.m-rey #b-accion, body.m-rey #b-grito { bottom: 170px !important; }
 /* v0.99.243: «Tus padres» (entre «Funda tu imperio» y el creador): mismo pergamino y latón que el bautizo */
 #dlg-padres { z-index: 60; }
 body:has(#dlg-padres:not([hidden])) #tut { display: none; }
-#dlg-padres .pad-caja { position: relative; max-width: min(860px, 96vw) !important; max-height: 94vh; overflow: auto; text-align: center; padding-top: 22px !important;
+#dlg-padres .pad-caja, #dlg-itg .pad-caja { position: relative; max-width: min(860px, 96vw) !important; max-height: 94vh; overflow: auto; text-align: center; padding-top: 22px !important;
   background: radial-gradient(ellipse at 50% 0, #fbf0d4, #ecd8a8 70%, #dcc08a) !important; box-shadow: 0 0 0 3px #8a6a30, 0 0 0 5px #3a2410, 0 0 0 7px #c8a050, 0 12px 30px #000a !important; }
 #dlg-padres .pad-caja::before, #dlg-padres .pad-caja::after { content: ''; position: absolute; width: 34px; height: 34px; pointer-events: none;
   background: linear-gradient(135deg, #fff0b0, #c89a3a 40%, #6a4a18); clip-path: polygon(0 0, 100% 0, 100% 22%, 22% 22%, 22% 100%, 0 100%); }
@@ -2221,3 +2221,12 @@ body:has(#dlg-padres:not([hidden])) #tut { display: none; }
 .pad-marco { width: 86px !important; height: 104px !important; }
 .pad-marco img { width: 104px !important; height: 104px !important; border-radius: 0 !important; filter: sepia(.35) saturate(.85) contrast(1.06) brightness(.97); }
 .pad-corona { bottom: 2px !important; }
+/* v0.99.253: interrogatorio del calabozo (mismo pergamino que el de los padres) */
+#dlg-itg { z-index: 60; }
+#dlg-itg .pad-caja { position: relative; max-width: min(520px, 94vw) !important; text-align: center; }
+.itg-barra { position: relative; height: 22px; margin: 14px 8px; border: 2px solid #3a2a1a; background: #c8503a; border-radius: 4px; }
+.itg-verde { position: absolute; top: 0; bottom: 0; background: #5aa84a; }
+.itg-aguja { position: absolute; top: -6px; bottom: -6px; width: 3px; margin-left: -1px; background: #1a1410; }
+.itg-op { display: block; width: 100%; margin: 6px 0; }
+.itg-serie { font-size: 34px; min-height: 44px; letter-spacing: 6px; }
+#dlg-itg .itg-op + .itg-op { margin-top: 4px; }

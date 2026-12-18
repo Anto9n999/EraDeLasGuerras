@@ -91,6 +91,8 @@ export function ciudadDeCelda(i: number, j: number): CiudadReino | null {
   cacheCelda.set(k, out);
   return out;
 }
+/** v0.99.253: la capital de un reino (para los mapas que confiesan los piratas). */
+export function capitalReino(id: IdReino): CiudadReino | null { const r = DEF_REINO[id]; return ciudadDeCelda(Math.floor(r.semilla[0] / CELDA_REINO), Math.floor(r.semilla[1] / CELDA_REINO)); }
 /** Ciudades de los reinos dentro de un rectángulo. */
 export function ciudadesEn(x0: number, y0: number, x1: number, y1: number): CiudadReino[] {
   const out: CiudadReino[] = [];

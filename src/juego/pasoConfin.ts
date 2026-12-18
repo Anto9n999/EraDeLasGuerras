@@ -17,7 +17,7 @@ export function motivoNo(e: EstadoPaso, escuela: boolean): string | null {
   if (e.cruzado) return null;
   const falta: string[] = [];
   if (!escuela) falta.push('una Escuela de Capitanes de Navío en tu ciudad');
-  if (e.mareas < FRAGMENTOS) falta.push(`la Carta de Mareas completa (tienes ${e.mareas}/${FRAGMENTOS} fragmentos: los guardan los capitanes piratas del Poniente)`);
+  if (e.mareas < FRAGMENTOS) falta.push(`la Carta de Mareas completa (tienes ${e.mareas}/${FRAGMENTOS} fragmentos: sácaselos en el Calabozo a los capitanes piratas del Poniente)`);
   return falta.length ? `🌊 Las olas del Estrecho del Confín te echan atrás. Para cruzar a las Tierras Reinadas hace falta ${falta.join(' y ')}.` : null;
 }
 /** Empuje del oleaje: devuelve la x a la que vuelve el Rey (o null si no hay que tocarla). */

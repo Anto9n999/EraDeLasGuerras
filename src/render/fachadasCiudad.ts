@@ -196,6 +196,26 @@ export const FACHADAS_CIUDAD = {
     cartel(ctx, k, 7, k.era === 1 ? 19 : 18, 'ancla', k.era === 1);
     return;
   },
+  // v0.99.253 calabozo: bloque bajo y macizo semienterrado con torreón redondo y rejas; empalizada con cepo (1) →
+  // mazmorra de piedra (2) → prisión de hierro con remaches (3) → penal de acero con focos (4) → celdas de éter
+  calabozo(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    if (k.era === 1) { for (let x = 1; x < 31; x += 3) { R(ctx, O, x, 20, 3, 17); R(ctx, k.madera[1], x + 1, 21, 1, 16); px(ctx, O, x + 1, 19); } R(ctx, O, 8, 29, 16, 3); R(ctx, k.madera[2], 9, 30, 14, 1); for (const x of [11, 15, 19]) R(ctx, O, x, 30, 2, 2); cartel(ctx, k, 11, 14, 'casco', true); return; }
+    // bloque macizo
+    R(ctx, O, 1, 20, 22, 17); R(ctx, k.era >= 3 ? k.metal[2] : '#8a8478', 2, 21, 20, 16);
+    for (let y = 23; y < 36; y += 4) R(ctx, k.era >= 3 ? k.metal[1] : '#6a6458', 2, y, 20, 1);
+    for (const x of [4, 10, 16]) { R(ctx, O, x, 25, 4, 4); for (let i = 0; i < 4; i += 2) R(ctx, '#2a2a30', x + i, 25, 1, 4); }
+    R(ctx, O, 9, 31, 6, 6); R(ctx, k.era >= 3 ? k.metal[0] : k.madera[1], 10, 32, 4, 5);
+    if (k.era >= 3) for (let x = 3; x < 22; x += 3) px(ctx, '#d8d0b8', x, 21);
+    // torreón redondo
+    R(ctx, O, 21, 8, 10, 29); R(ctx, k.era >= 3 ? k.metal[1] : '#9a9488', 22, 9, 8, 28);
+    for (let x = 21; x <= 29; x += 3) R(ctx, O, x, 5, 2, 4);
+    R(ctx, O, 24, 15, 3, 5); R(ctx, '#2a2a30', 25, 15, 1, 5);
+    if (k.era >= 4) { R(ctx, O, 25, 2, 2, 4); R(ctx, '#fff0a0', 26, 2, 1, 2); ctx.fillStyle = 'rgba(255,240,160,0.18)'; ctx.beginPath(); ctx.moveTo(26, 3); ctx.lineTo(10, 18); ctx.lineTo(16, 20); ctx.fill(); }
+    if (k.era === 5) { luzEter(ctx, 12, 27); luzEter(ctx, 26, 12); }
+    cartel(ctx, k, 7, 18, 'casco', false);
+    return;
+  },
   refugio(ctx: Ctx, k: Mat) {
     suelo(ctx, 0, 37, 32);
     ctx.fillStyle = O; ctx.beginPath(); ctx.ellipse(16, 37, 15, 17, 0, Math.PI, 0); ctx.fill();
