@@ -86,3 +86,13 @@ export function iconoAyuda(): string {
   Q.forEach((f, y) => [...f].forEach((ch, x) => { if (ch === 'k') grid[6 + y][8 + x] = '#4a2a0c'; }));
   const u = pintar(grid, 2); cache.set(k, u); return u;
 }
+
+/** v0.99.208: cabeza de saurio con los colores de su clan (recuadro de la horda). 16×16 a 2×. */
+export function iconoClan(color: string, adorno: string): string {
+  const k = 'clan:' + color + adorno; const hit = cache.get(k); if (hit) return hit; if (typeof document === 'undefined') return '';
+  const m = ['................', '................', '....oooooo......', '...oCCCCCCoo....', '..oCCAoCCCCCo...', '..oCCooCCCCCCo..', '.oCCCCCCCCCCCCo.', '.oCCCCCCCCWoWoWo', '.oCCCCCCooooooo.', '.oCCCCCCoWoWoWo.', '..oCCCCCCooooo..', '..oCCCCCCo......', '...oCCCCo.......', '...oAAAAo.......', '....oooo........', '................'];
+  const pal: Record<string, string> = { o: '#2a1a0c', C: color, A: adorno, W: '#fbf6e8' };
+  const c = document.createElement('canvas'); c.width = 32; c.height = 32; const g = c.getContext('2d'); if (!g) return '';
+  m.forEach((f, y) => [...f].forEach((ch, x) => { const col = pal[ch]; if (col) { g.fillStyle = col; g.fillRect(x * 2, y * 2, 2, 2); } }));
+  const u = c.toDataURL(); cache.set(k, u); return u;
+}
