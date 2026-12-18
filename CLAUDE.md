@@ -18,6 +18,7 @@ fantasía (reptiles/dragones) + steampunk. Publicado en https://anto9n999.github
    y la versión actual) SOLO cuando estés a punto de quedarte sin tokens/contexto, no en cada versión.
 
 ## Ahorrar tokens
+- **Norma del usuario (18-12-2026):** en el chat, MEGARRESUMEN (no la explicación entera). No inventar trabajo: seguir con lo anotado que no necesite al usuario, con calidad pero optimizado.
 - **Norma del usuario (18-12-2026): hay pocos tokens, aprovecharlos al máximo.** Respuestas cortas, sin releer archivos ni repetir
   comprobaciones, capturas solo si hacen falta, salidas de comandos recortadas (grep/tail/head), y trabajo útil en cada paso.
 - LEEME_PRIMERO.md es corto y basta para empezar; no leas FASES.md ni MAPA_MENTAL.html enteros

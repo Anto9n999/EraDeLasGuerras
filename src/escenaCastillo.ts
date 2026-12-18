@@ -179,18 +179,19 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   document.body.appendChild(ui);
   const tactil = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
   let joy = { x: 0, y: 0 };
+  const mandos: HTMLElement[] = []; // v0.99.182: se esconden al decorar (tapan la barra de muebles)
   if (tactil) {
     const base = document.createElement('div'), knob = document.createElement('div');
     base.style.cssText = 'position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,0.10);border:2px solid rgba(255,255,255,0.3);pointer-events:auto;touch-action:none';
     knob.style.cssText = 'position:absolute;left:45px;top:45px;width:50px;height:50px;border-radius:50%;background:rgba(255,232,160,0.55);border:2px solid #fff6';
-    base.appendChild(knob); ui.appendChild(base);
+    base.appendChild(knob); ui.appendChild(base); mandos.push(base);
     const mover = (ev: PointerEvent) => { const b = base.getBoundingClientRect(); let dx = ev.clientX - (b.left + 70), dy = ev.clientY - (b.top + 70); const l = Math.hypot(dx, dy), m = 55; if (l > m) { dx = dx / l * m; dy = dy / l * m; } knob.style.left = 45 + dx + 'px'; knob.style.top = 45 + dy + 'px'; joy = Math.hypot(dx, dy) > 12 ? { x: dx / m, y: dy / m } : { x: 0, y: 0 }; };
     base.addEventListener('pointerdown', (ev) => { base.setPointerCapture(ev.pointerId); mover(ev); });
     base.addEventListener('pointermove', (ev) => { if (base.hasPointerCapture(ev.pointerId)) mover(ev); });
     const suelta = () => { joy = { x: 0, y: 0 }; knob.style.left = knob.style.top = '45px'; };
     base.addEventListener('pointerup', suelta); base.addEventListener('pointercancel', suelta);
     const b = document.createElement('button'); b.textContent = '🔍'; b.style.cssText = 'position:absolute;right:calc(24px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;font-size:32px;background:rgba(40,28,16,0.8);color:#fff;border:3px solid #c8a24a;pointer-events:auto;touch-action:none';
-    b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); accion(); }); ui.appendChild(b);
+    b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); accion(); }); ui.appendChild(b); mandos.push(b);
   }
   const btnSalir = document.createElement('button'); btnSalir.textContent = '🚪 Salir';
   btnSalir.style.cssText = 'position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));padding:6px 12px;font-size:15px;background:rgba(40,28,16,0.85);color:#fff;border:2px solid #c8a24a;border-radius:8px;pointer-events:auto';
@@ -201,15 +202,17 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   barraDeco.style.cssText = 'position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;flex-wrap:wrap;justify-content:center;gap:6px;width:min(96vw,900px);padding:8px;background:rgba(24,18,12,0.92);border:2px solid #c8a040;border-radius:10px;pointer-events:auto;color:#f2ead8;font-size:13px';
   ui.appendChild(barraDeco);
   const pintarBarra = () => {
-    const cat = cx.deco?.catalogo?.() ?? [];
-    barraDeco.innerHTML = `<div style="width:100%;text-align:center">🪑 <b>Decorar</b>: elige un mueble y toca el suelo · toca un mueble puesto para quitarlo · las casillas rojas son de las historias</div>`
-      + cat.map((m) => `<button data-m="${m.id}" title="${m.como.replace(/"/g, '&quot;')}" style="padding:4px 8px;border-radius:6px;border:2px solid ${m.id === selMueble ? '#ffd24a' : '#6a5a3a'};background:${m.n ? 'rgba(60,44,24,0.95)' : 'rgba(30,24,18,0.7)'};color:${m.n ? '#fff' : '#888'};cursor:pointer;font-size:13px">${m.icono} ${m.nombre} ×${m.n}</button>`).join('');
+    const cat = cx.deco?.catalogo?.() ?? [], estrecho = innerWidth < 600;
+    // v0.99.182: en el móvil, una sola fila que se desliza, con iconos (el nombre sale en la ayuda y al pulsarlo)
+    barraDeco.style.flexWrap = estrecho ? 'nowrap' : 'wrap'; barraDeco.style.overflowX = estrecho ? 'auto' : ''; barraDeco.style.justifyContent = estrecho ? 'flex-start' : 'center';
+    barraDeco.innerHTML = (estrecho ? '' : `<div style="width:100%;text-align:center">🪑 <b>Decorar</b>: elige un mueble y toca el suelo · toca un mueble puesto para quitarlo · las casillas rojas son de las historias</div>`)
+      + cat.map((m) => `<button data-m="${m.id}" title="${m.como.replace(/"/g, '&quot;')}" style="padding:4px 8px;border-radius:6px;border:2px solid ${m.id === selMueble ? '#ffd24a' : '#6a5a3a'};background:${m.n ? 'rgba(60,44,24,0.95)' : 'rgba(30,24,18,0.7)'};color:${m.n ? '#fff' : '#888'};cursor:pointer;font-size:13px;flex:none">${m.icono}${estrecho ? '' : ' ' + m.nombre} ×${m.n}</button>`).join('');
   };
-  barraDeco.addEventListener('click', (ev) => { const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-m]'); if (!b) return; ev.stopPropagation(); selMueble = b.dataset.m as IdMueble; cx.sonar('clic', 0.3); pintarBarra(); });
+  barraDeco.addEventListener('click', (ev) => { const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-m]'); if (!b) return; ev.stopPropagation(); selMueble = b.dataset.m as IdMueble; cx.sonar('clic', 0.3); pintarBarra(); if (innerWidth < 600) { const m = cx.deco?.catalogo?.().find((q) => q.id === selMueble); if (m) dice(`${m.icono} ${m.nombre} ×${m.n}${m.n ? '' : ' · ' + m.como}`); } });
   if (cx.deco?.poner) {
     const bd = document.createElement('button'); bd.textContent = '🪑 Decorar';
     bd.style.cssText = 'position:absolute;right:calc(110px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));padding:6px 12px;font-size:15px;background:rgba(40,28,16,0.85);color:#ffe8a8;border:2px solid #c8a040;border-radius:8px;cursor:pointer;pointer-events:auto';
-    bd.addEventListener('click', (ev) => { ev.stopPropagation(); decorando = !decorando; bd.textContent = decorando ? '✔ Hecho' : '🪑 Decorar'; barraDeco.style.display = decorando ? 'flex' : 'none'; if (decorando) pintarBarra(); });
+    bd.addEventListener('click', (ev) => { ev.stopPropagation(); decorando = !decorando; bd.textContent = decorando ? '✔ Hecho' : '🪑 Decorar'; barraDeco.style.display = decorando ? 'flex' : 'none'; for (const m of mandos) m.style.display = decorando ? 'none' : ''; if (decorando) pintarBarra(); });
     ui.appendChild(bd);
   }
   function tocarDeco(ev: MouseEvent) {
@@ -301,6 +304,8 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   }
   function mostrarCartas() {
     cartas.style.display = 'flex'; cartas.innerHTML = '';
+    // v0.99.182: en el móvil las dos cartas van una encima de otra y por encima de los mandos táctiles
+    cartas.style.flexDirection = innerWidth < 600 ? 'column' : 'row'; cartas.style.bottom = tactil ? '190px' : '6%';
     for (const c of ['a', 'b'] as const) {
       const o = cx.opciones[c], b = document.createElement('button');
       b.style.cssText = `flex:1;text-align:left;padding:12px 14px;border-radius:10px;border:3px solid ${est.adorno};background:rgba(24,18,12,0.94);color:#fff;font-size:15px;cursor:pointer`;
@@ -379,7 +384,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     const W = cv.width, H = cv.height, Z = decorando ? Math.min(W / (pl.w * P), (H - barraDeco.offsetHeight - 70) / (pl.h * P)) : Math.max(2, Math.floor(Math.min(W / (17 * P), H / (12 * P)))), T = P * Z; // v0.99.180: al decorar se ve la sala entera
     let cxm = rey.x * T - W / 2, cym = rey.y * T - H / 2;
     cxm = Math.max(Math.min(cxm, pl.w * T - W), 0) - Math.max(0, (W - pl.w * T) / 2); cym = Math.max(Math.min(cym, pl.h * T - H), 0) - Math.max(0, (H - pl.h * T) / 2);
-    if (decorando) cym = -56;
+    if (decorando) cym = -Math.max(56, (H - barraDeco.offsetHeight - pl.h * T) / 2);
     if (temblor > 0) { cxm += (Math.random() - 0.5) * 10 * temblor; cym += (Math.random() - 0.5) * 10 * temblor; }
     g.fillStyle = '#0a0806'; g.fillRect(0, 0, W, H);
     g.imageSmoothingEnabled = false;
@@ -438,19 +443,23 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     if (fr) { g.fillStyle = '#000'; g.fillRect(0, 0, W, fr); g.fillRect(0, H - fr, W, fr); }
     // cabecera: sala y objetivo
     g.font = `bold ${Math.max(13, Math.round(H * 0.022))}px sans-serif`; g.textAlign = 'left'; g.textBaseline = 'top';
-    g.fillStyle = 'rgba(0,0,0,0.55)'; const tit = `${NL.icono} ${e.sala} · ${cx.reino}`; g.fillRect(8, fr + 8, g.measureText(tit).width + 20, H * 0.022 + 14); g.fillStyle = '#ffe8a8'; g.fillText(tit, 18, fr + 15);
+    g.fillStyle = 'rgba(0,0,0,0.55)'; const tit = e.sala.includes(cx.reino) ? `${NL.icono} ${e.sala}` : `${NL.icono} ${e.sala} · ${cx.reino}`; g.fillRect(8, fr + 8, g.measureText(tit).width + 20, H * 0.022 + 14); g.fillStyle = '#ffe8a8'; g.fillText(tit, 18, fr + 15);
     if (ob) { const t = `🎯 ${ob.x}`; g.font = `${Math.max(13, Math.round(H * 0.022))}px sans-serif`; const w = g.measureText(t).width + 20; g.fillStyle = 'rgba(40,28,12,0.85)'; g.fillRect(8, fr + H * 0.022 + 28, w, H * 0.022 + 14); g.fillStyle = '#fff'; g.fillText(t, 18, fr + H * 0.022 + 35); }
-    { const t = `🔍 Pistas ${encontradas.size}/${e.pistas.length}`; g.font = `${Math.max(12, Math.round(H * 0.019))}px sans-serif`; g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(8, fr + H * 0.044 + 50, g.measureText(t).width + 16, H * 0.019 + 10); g.fillStyle = '#e8dcc0'; g.fillText(t, 16, fr + H * 0.044 + 55); }
+    if (e.pistas.length) { const t = `🔍 Pistas ${encontradas.size}/${e.pistas.length}`; g.font = `${Math.max(12, Math.round(H * 0.019))}px sans-serif`; g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(8, fr + H * 0.044 + 50, g.measureText(t).width + 16, H * 0.019 + 10); g.fillStyle = '#e8dcc0'; g.fillText(t, 16, fr + H * 0.044 + 55); }
     const pc = pistaCerca(); if (pc >= 0 && !texto && fase !== 'elige') { const q = PT[e.pistas[pc].en]; g.font = `bold ${Math.max(13, Math.round(H * 0.022))}px sans-serif`; g.textAlign = 'center'; const t = tactil ? `🔍 ${e.pistas[pc].nombre}` : `🔍 ${e.pistas[pc].nombre} (E)`; const w = g.measureText(t).width + 16; g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(sx(q.x) - w / 2, sy(q.y) - T * 1.9, w, 24); g.fillStyle = '#ffe8a8'; g.fillText(t, sx(q.x), sy(q.y) - T * 1.9 + 5); g.textAlign = 'left'; }
     // caja de diálogo (no al decorar: la barra de muebles ocupa ese sitio)
     if (texto && !decorando) {
-      const bw = Math.min(W - 24, 900), bh = Math.max(120, Math.min(156, H * 0.24)), bx = (W - bw) / 2, by = H - bh - fr - 14;
+      // v0.99.182: en el móvil la caja crece con el texto y se pone encima del joystick y del botón de acción
+      const estrecho = W < 600, fs = Math.max(14, Math.min(19, Math.round(H * 0.026))), rp0 = estrecho ? 56 : 128, bw = Math.min(W - 24, 900), tw = bw - Math.min(rp0, 132) - 44;
+      g.font = `${texto.q === 'narr' ? 'italic ' : ''}${fs}px sans-serif`;
+      let nl = 1; { let l = ''; for (const p of texto.x.split(' ')) { const pr = l ? l + ' ' + p : p; if (g.measureText(pr).width > tw) { nl++; l = p; } else l = pr; } }
+      const nom0 = nombreDe(texto.q), bh = Math.max(estrecho ? 80 : 120, Math.min(estrecho ? H * 0.5 : 156, 28 + (nom0 ? fs + 8 : 0) + nl * (fs + 5))), bx = (W - bw) / 2, by = H - bh - fr - 14 - (tactil ? 170 : 0);
       g.fillStyle = 'rgba(16,12,8,0.93)'; g.fillRect(bx, by, bw, bh); g.strokeStyle = est.adorno; g.lineWidth = 3; g.strokeRect(bx + 1.5, by + 1.5, bw - 3, bh - 3);
-      const rp = Math.min(128, bh - 24), ri = retratoImg(texto.q, texto.q === 'narr' ? 'normal' : EM.emocionDe(texto.x));
+      const rp = Math.min(rp0, bh - 24), ri = retratoImg(texto.q, texto.q === 'narr' ? 'normal' : EM.emocionDe(texto.x));
       if (ri) { g.imageSmoothingEnabled = false; g.drawImage(ri, bx + 12, by + 12, rp, rp); g.strokeStyle = est.adorno; g.strokeRect(bx + 12, by + 12, rp, rp); }
       else { g.fillStyle = aclarar(est.muro, -0.3); g.fillRect(bx + 12, by + 12, rp, rp); g.strokeStyle = est.adorno; g.strokeRect(bx + 12, by + 12, rp, rp); g.font = `${Math.round(rp * 0.5)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(retratoDe(texto.q), bx + 12 + rp / 2, by + 12 + rp / 2 + 2); }
       g.textAlign = 'left'; g.textBaseline = 'top';
-      const tx = bx + rp + 28, tw = bw - rp - 44, fs = Math.max(14, Math.min(19, Math.round(H * 0.026)));
+      const tx = bx + rp + 28;
       const nom = nombreDe(texto.q); if (nom) { g.font = `bold ${fs}px sans-serif`; g.fillStyle = est.adorno === '#1a1a14' ? '#ffd24a' : aclarar(est.adorno, 0.35); g.fillText(nom, tx, by + 14); }
       g.font = `${texto.q === 'narr' ? 'italic ' : ''}${fs}px sans-serif`; g.fillStyle = '#f2ead8';
       const palabras = texto.x.slice(0, Math.floor(texto.t)).split(' '); let lin = '', yy = by + 14 + (nom ? fs + 8 : 0);

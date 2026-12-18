@@ -6,7 +6,7 @@
 3. ✓ Legión no tiene batalla propia: su villano solo sale en un asalto. Darle una batalla final.
 4. ✓ Carta de presentación del villano con retrato cuando entra en escena (muchos no tienen retrato).
 5. ✓ Epílogo jugable: una escena corta tras el final (la reina en tu castillo, el reino aliado…), no solo la carta.
-6. (PARA EL PC) Escenas en el móvil: revisar botones y textos de los interiores en pantalla pequeña.
+6. ✓ (v0.99.182, emulado) Escenas en el móvil: revisar botones y textos de los interiores en pantalla pequeña.
 
 ## Ambiente
 7. ✓ Música propia de cada historia (CC0) en sus batallas y escenas.
