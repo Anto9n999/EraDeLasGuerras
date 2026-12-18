@@ -299,3 +299,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.191: bioma de montaña (cordilleras)
 - v0.99.192: cordilleras más apretadas
 - v0.99.193: cordilleras en el mapa original, sin tocar estructuras
+- v0.99.194: ciudades del norte ×2 + asaltos destructibles + botín único

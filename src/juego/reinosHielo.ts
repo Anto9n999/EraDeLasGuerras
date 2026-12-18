@@ -54,6 +54,9 @@ export function reinoHieloEn(x: number): IdHielo {
 export const tierHielo = (y: number) => (-y > BANQUISA + 4200 ? 4 : 3);
 
 export const CELDA_HIELO = 1400;
+/** v0.99.194: las ciudades del hielo son el DOBLE de grandes que las del resto del mundo (radio de su muralla); los puestos, aldeas amuralladas. */
+export const RADIO_HIELO: Record<Rango, number> = { capital: 30, ciudad: 22, puesto: 16 };
+export const rangoCiudad = (r: Rango): 'capital' | 'ciudad' | 'aldea' => (r === 'puesto' ? 'aldea' : r);
 export interface CiudadHielo { clave: string; reino: IdHielo; nombre: string; x: number; y: number; rango: Rango; tier: number }
 const firme = (x: number, y: number) => { const t = tipoEn(x, y); return VELOCIDAD[t] > 0 && !esAgua(t); };
 /** Un sitio firme de 7×7 en la celda (o null). */
@@ -133,7 +136,7 @@ export function capitalDe(id: IdHielo): CiudadHielo | null { const c = celdaCapi
 export function guarnicionHielo(c: CiudadHielo): TipoU[] {
   const base = [...DEF_HIELO[c.reino].guardia[c.rango]];
   for (let t = 1; t < c.tier; t++) base.push(base[t % base.length]);
-  return base;
+  return [...base, ...base]; // v0.99.194: ciudad doble, guarnición doble
 }
 export const REPOBLAR_MIN: Record<Rango, number> = { puesto: 25, ciudad: 50, capital: 150 };
 export function botinHielo(c: CiudadHielo): { oro: number; hierro: number; carbon: number; comida: number } {
@@ -167,7 +170,7 @@ export const recompensa = (e: { capitales: IdHielo[] }, n: number) => e.capitale
 // ---------------- colonias del norte ----------------
 /** Una colonia en las tierras de un reino rendido: produce sus cinco materiales y los guarda hasta que vas a por ellos. */
 export interface ColoniaHielo { reino: IdHielo; x: number; y: number; alm: Materiales; t: number }
-export const PERIODO_COLONIA = 120, TOPE_COLONIA = 30, RADIO_COLONIA = 10, LEJOS_CIUDAD = 25;
+export const PERIODO_COLONIA = 120, TOPE_COLONIA = 30, RADIO_COLONIA = 10, LEJOS_CIUDAD = 50; // v0.99.194: ciudades dobles
 export const COSTE_COLONIA = { mat: { marfil: 6 } as Materiales, rec: { madera: 800, piedra: 600, comida: 600, oro: 1500 } } as const;
 /** Avanza la producción de la colonia hasta `ahora` (ms): +1 de cada material cada PERIODO_COLONIA s, hasta el tope. */
 export function producirColonia(c: ColoniaHielo, ahora: number, mult = 1) { // v0.99.155: `mult` = coches de colonos del tren polar

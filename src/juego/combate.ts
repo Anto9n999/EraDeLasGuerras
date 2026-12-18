@@ -550,6 +550,13 @@ export interface Entorno {
   visto?: (x: number, y: number) => boolean;
   /** v0.20c: fortalezas de paso cercanas (se defienden como campamentos de nivel 4; al vaciarlas se toma el paso). */
   pasos?: Campamento[];
+  /** v0.99.194: asalto a ciudades NPC (asaltoCiudad.ts): piezas que cierran el paso a TUS tropas, que se pueden derribar, y torres enemigas que disparan */
+  estructuras?: {
+    cerrada: (x: number, y: number) => boolean;
+    cerca: (x: number, y: number, r: number) => { x: number; y: number } | null;
+    golpear: (x: number, y: number, d: number) => void;
+    torres: { id: string; x: number; y: number; alcance: number; dano: number; cd: number }[];
+  };
   ahora: number; // ms (Date.now)
 }
 export type TipoSuceso = 'campana' | 'fortaleza' | 'espantado' | 'farola-quemada' | 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'reino-saqueado' | 'fauna-vencida' | 'isla-vencida' | 'corsarios' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo' | 'historia';
@@ -652,6 +659,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   // v0.99.149: si algo de fuera del combate (el frío de la Z4) ha dejado al Rey sin vida, cae como en batalla
   if (c.rey.muerto <= 0 && c.rey.vida <= 0) herirRey(c, 0, sucesos);
   const { rey, ciudad, transitable } = env;
+  const estr = env.estructuras, pisaRey = estr ? (x: number, y: number) => transitable(x, y) && !estr.cerrada(x, y) : transitable; // v0.99.194
   const cerrado = env.cerrado, pisaEnemigo = cerrado ? (x: number, y: number) => transitable(x, y) && !cerrado(x, y) : transitable;
   // v0.99.8: los escaladores pisan también los acantilados (despacio)
   const pisaEscala = (x: number, y: number) => (transitable(x, y) || env.tipoEn?.(Math.floor(x), Math.floor(y)) === T.ACANTILADO) && !cerrado?.(x, y);
@@ -859,7 +867,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       continue;
     }
     // objetivo
-    let obj: Unidad | 'rey' | null = null, dObj = Infinity;
+    let obj: Unidad | 'rey' | null = null, dObj = Infinity, pz: { x: number; y: number } | null = null;
     // orden táctica de ataque: va a por ese enemigo esté donde esté (si ya no existe, se olvida la orden)
     const foco = u.foco !== undefined ? c.unidades.find((e) => e.id === u.foco && e.vida > 0) : undefined;
     if (u.foco !== undefined && !foco) { delete u.foco; if (u.orden) u.orden = { x: u.x, y: u.y }; }
@@ -919,6 +927,18 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         }
       } else { tx = o.x; ty = o.y; }
       u.flip = o.x < u.x;
+    } else if (u.bando === 'rey' && estr && !retirada && (!u.orden || dist(u, u.orden) < 4) && (pz = estr.cerca(u.x, u.y, d.distancia ? 9 : 7)) && (!ancla || dist(pz, ancla) < correa + 6)) {
+      // v0.99.194: sin enemigos a mano, tus tropas derriban la ciudad (murallas, torres, casas…); las de asedio, mucho más
+      const de = dist(u, pz);
+      if (de <= d.alcance + 0.9) {
+        tx = u.x; ty = u.y; u.flip = pz.x < u.x;
+        if (u.cd <= 0) {
+          u.cd = d.cd; u.golpe = 0.15; enCombate = true;
+          estr.golpear(pz.x, pz.y, d.ataque * (u.mult ?? 1) * bonoRey * (d.asedio ?? 1) ** 2 * (u.bando === 'rey' ? factorMoral(moral) : 1));
+          if (d.distancia) c.proyectiles.push({ x: u.x, y: u.y - 0.5, tx: pz.x, ty: pz.y - 0.8, t: 0, dur: de / 12, lanza: u.tipo === 'lanzador' });
+          else sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y } });
+        }
+      } else { tx = pz.x; ty = pz.y; }
     } else if (retirada) {
       tx = rey.x; ty = rey.y + 1;
     } else if (u.bando === 'rey' && u.orden) {
@@ -965,7 +985,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (escala && env.tipoEn?.(Math.floor(u.x), Math.floor(u.y)) === T.ACANTILADO) lento *= AS.VEL_ACANTILADO; // trepando por la roca
     if (u.bando === 'rey' && env.nieve && u.y < 0) lento *= env.nieve(u); // v0.99.152
     if (u.bando === 'rey') lento *= (arsenalG?.vel ?? 1) * (AS2.enSuTerreno(u.tipo, env.tipoEn?.(Math.floor(u.x), Math.floor(u.y))) ? AS2.BONO_TERRENO.vel : 1); // v0.99.21
-    const anda = vuelaLibre ? mover(u, tx, ty, d.vel * corriendo * lento, dt, vuelo) : moverConRuta(u, tx, ty, d.vel * corriendo * lento, dt, escala ? pisaEscala : enemigoAPie ? pisaEnemigo : transitable);
+    const anda = vuelaLibre ? mover(u, tx, ty, d.vel * corriendo * lento, dt, vuelo) : moverConRuta(u, tx, ty, d.vel * corriendo * lento, dt, escala ? pisaEscala : enemigoAPie ? pisaEnemigo : u.bando === 'rey' && !d.vuela ? pisaRey : transitable);
     if (anda) u.paso += dt * d.vel * lento;
     // v0.68: un enemigo que no se acerca a su objetivo porque un muro le cierra el paso, lo golpea hasta romperlo
     if (enemigoAPie && env.golpearMuro && env.muroCerca && d0 > 1.5) {
@@ -978,6 +998,13 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         if (al) { u.trepa = AS.tiempoTrepa(foso, env.era ?? 1) * (env.trepaExtra ?? 1) * (u.tipo === 'trepatejados' ? (foso ? 0.6 : 0.25) : u.tipo === 'torre_asedio' ? 0.5 : 1); u.trepaA = al; u.flip = m[0] + 0.5 < u.x; }
         else env.golpearMuro(m[0], m[1], d.ataque * (u.mult ?? 1) * dt);
       } else if (m) { env.golpearMuro(m[0], m[1], d.ataque * (u.mult ?? 1) * dt * (u.tipo === 'ariete_saurio' ? AS.GOLPE_ARIETE : 1)); u.flip = m[0] + 0.5 < u.x; u.paso += dt * 3; }
+    }
+    // v0.99.194: tu tropa atascada contra una muralla enemiga la golpea hasta abrir brecha
+    if (u.bando === 'rey' && estr && !d.vuela && d0 > 1.5) {
+      const avance = d0 - Math.hypot(tx - u.x, ty - u.y);
+      u.atasco = avance < d.vel * lento * dt * 0.25 ? (u.atasco ?? 0) + dt : Math.max(0, (u.atasco ?? 0) - dt * 0.5);
+      const m = u.atasco > 0.8 ? estr.cerca(u.x, u.y, 1.8) : null;
+      if (m) { estr.golpear(m.x, m.y, d.ataque * (u.mult ?? 1) * bonoRey * (d.asedio ?? 1) ** 2 * dt / Math.max(0.5, d.cd)); u.flip = m.x < u.x; u.paso += dt * 3; }
     }
     if (Math.abs(tx - u.x) > 0.1 && !obj) u.flip = tx < u.x;
   }
@@ -1015,6 +1042,17 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     }
   }
 
+  // --- v0.99.194: torres de las ciudades enemigas: disparan a tus tropas y al Rey ---
+  if (estr) for (const t of estr.torres) {
+    const k = 'enemiga:' + t.id, cd = (torreCd.get(k) ?? 0) - dt;
+    if (cd > 0) { torreCd.set(k, cd); continue; }
+    let mejor: Unidad | null = null, dm = t.alcance;
+    for (const e of c.unidades) { if (e.bando !== 'rey' || e.vida <= 0) continue; const de = dist(e, t); if (de < dm) { mejor = e; dm = de; } }
+    const alRey = reyVivo && dist(rey, t) < Math.min(dm, t.alcance);
+    if (alRey) { herirRey(c, t.dano, sucesos, 'perforante'); c.proyectiles.push({ x: t.x, y: t.y - 2.4, tx: rey.x, ty: rey.y - 0.5, t: 0, dur: dist(rey, t) / 14, lanza: true }); }
+    else if (mejor) { herir(mejor, t.dano, sucesos, true); c.proyectiles.push({ x: t.x, y: t.y - 2.4, tx: mejor.x, ty: mejor.y - 0.5, t: 0, dur: dm / 14, lanza: true }); }
+    torreCd.set(k, alRey || mejor ? t.cd : 0.3);
+  }
   // --- torres ---
   for (const t of env.torres) {
     const k = t.id ?? `torre${t.x},${t.y}`;
