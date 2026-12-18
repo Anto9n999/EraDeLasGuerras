@@ -2212,3 +2212,12 @@ body:has(#dlg-padres:not([hidden])) #tut { display: none; }
 #dlg-padres .fila { justify-content: center; gap: 8px; }
 @media (max-width: 720px) { .pad-huecos { flex-direction: column; } .pad-hueco { width: 100%; } }
 .pad-galeria { max-height: 40vh; overflow: auto; }
+/* v0.99.243b: los padres como cuadros al óleo con marco ovalado dorado (no como las cartas de las princesas) */
+.pad-foto, .pad-marco { border-radius: 50% / 46% !important; background: radial-gradient(ellipse at 50% 35%, #5a4a3a, #2a1e14) !important;
+  box-shadow: 0 0 0 3px #c8a050, 0 0 0 5px #6a4a18, 0 0 0 6px #e8c870, 0 3px 6px #0006 !important; overflow: hidden; }
+.pad-carta.noble .pad-foto, .pad-hueco.noble .pad-marco { box-shadow: 0 0 0 3px #e8c060, 0 0 0 5px #6a4a18, 0 0 0 6px #ffe080, 0 3px 6px #0006 !important; }
+.pad-foto { width: 72px !important; height: 86px !important; }
+.pad-foto img { width: 84px !important; height: 84px !important; border-radius: 0 !important; filter: sepia(.35) saturate(.85) contrast(1.06) brightness(.97); }
+.pad-marco { width: 86px !important; height: 104px !important; }
+.pad-marco img { width: 104px !important; height: 104px !important; border-radius: 0 !important; filter: sepia(.35) saturate(.85) contrast(1.06) brightness(.97); }
+.pad-corona { bottom: 2px !important; }

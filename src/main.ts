@@ -13938,7 +13938,7 @@ function pintarPadres() {
   const lista = padLado === 'padre' ? PD.PADRES_H : PD.MADRES, elegido = padSel[padLado];
   const no = PD.motivoNo(padSel.padre, padSel.madre), b = PD.bonosDe(padSel.padre, padSel.madre);
   d.innerHTML = `<div class="caja pad-caja"><h2>Tus padres</h2>
-    <p class="nota">Antes de reinar tuviste unos padres. Elige a tu padre y a tu madre: cada uno te deja <b>habilidades distintas</b> para toda la partida. Al menos uno tiene que ser <b>noble</b>.</p>
+    <p class="nota">Antes de reinar tuviste unos padres. Elige a tu padre y a tu madre: cada uno te deja <b>habilidades distintas</b> según su oficio, y todos valen lo mismo (nobles o no). Al menos uno tiene que ser <b>noble</b>: sin sangre noble no hay corona.</p>
     <div class="pad-huecos">${ficha(padSel.padre, 'padre')}<div class="pad-anillo"><img src="${iconoUI('linaje')}" alt=""></div>${ficha(padSel.madre, 'madre')}</div>
     <div class="pad-pestanas"><button class="${padLado === 'padre' ? 'sel' : ''}" data-pad="lado" data-v="padre">Padres (${PD.PADRES_H.length})</button><button class="${padLado === 'madre' ? 'sel' : ''}" data-pad="lado" data-v="madre">Madres (${PD.MADRES.length})</button></div>
     <div class="pad-galeria">${lista.map((x) => `<button class="pad-carta${elegido === x.id ? ' sel' : ''}${x.noble ? ' noble' : ''}" data-pad="elige" data-v="${x.id}" data-test="padre-${x.id}" title="${esc(x.desc)}">
