@@ -1938,3 +1938,18 @@ body.m-rey #b-accion, body.m-rey #b-grito { bottom: 170px !important; }
 #hud-rpg.dia .hr-arco .a-fondo { stroke-width: 8; stroke: #2a1e0c; }
 #hud-rpg.dia .hr-arco .a-ll { stroke-width: 6; }
 #hud-rpg.dia .hr-agn { left: -26px; bottom: auto; top: 30px; }
+/* v0.99.231: fuera el rombo; en su sitio, la PLACA del Rey: medallón con su retrato y cartela con nombre y nivel, montada sobre el borde de la barra */
+#hud-rpg.dia .hr-centro::before { display: none !important; }
+#hud-rpg.dia .hr-cab { position: absolute !important; left: 50%; top: -30px; transform: translateX(-50%); z-index: 5; height: 36px !important; margin: 0 !important; padding: 0 16px 0 58px !important; gap: 10px;
+  display: flex; align-items: center; white-space: nowrap; border-radius: 8px;
+  background: linear-gradient(180deg, #5a4028, #2a1a0e 70%, #1a1008); box-shadow: inset 0 0 0 1px #0a0604, inset 0 2px 0 #8a6a40, 0 0 0 2px #c8a050, 0 0 0 4px #1a120c, 0 4px 6px #0008; }
+#hud-rpg.dia .hr-cab::before, #hud-rpg.dia .hr-cab::after { content: ''; position: absolute; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff0b0, #a8803a 60%, #4a3010); box-shadow: 0 0 0 1px #0a0604; }
+#hud-rpg.dia .hr-cab::after { right: 6px; }
+#hud-rpg.dia .hr-cab::before { display: none; }
+#hud-rpg.dia .hr-retrato { position: absolute !important; left: -8px; top: 50%; width: 58px !important; height: 58px !important; margin: -29px 0 0 !important; border-radius: 50%; overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #6a5a8a, #2a1e3a 70%); box-shadow: inset 0 0 0 3px #0a0604, 0 0 0 3px #e8c060, 0 0 0 5px #6a4a20, 0 0 0 7px #1a120c, 0 3px 6px #000a; }
+#hud-rpg.dia .hr-retrato:hover { box-shadow: inset 0 0 0 3px #0a0604, 0 0 0 3px #fff0a0, 0 0 0 5px #8a6a30, 0 0 0 7px #1a120c, 0 0 10px #ffe070; }
+#hud-rpg.dia .hr-retrato img { width: 52px !important; height: 52px !important; margin: 6px 0 0 !important; object-fit: cover; object-position: 50% 10%; image-rendering: pixelated; }
+#hud-rpg.dia .hr-nom { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+#hud-rpg.dia .hr-nom b { font-size: 15px !important; color: #ffe8b0; letter-spacing: .6px; text-shadow: 0 1px 0 #000, 0 0 6px #c8a05066; }
+#hud-rpg.dia .hr-nom small { font-size: 10px !important; color: #d8b060; text-transform: uppercase; letter-spacing: 1px; }
