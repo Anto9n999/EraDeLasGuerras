@@ -20,3 +20,10 @@ describe('v0.99.259: mareas, tormentas y corrientes', () => {
     expect(MRA.tormentas(1100)[0].x).toBeLessThan(s.x); // avanzan hacia el oeste
   });
 });
+describe('v0.99.265: viento', () => {
+  it('a favor ayuda y en contra frena; cambia con el tiempo', () => {
+    const t = 1000, v = MRA.viento(t);
+    expect(MRA.vientoFavor(t, v.dx, v.dy)).toBeGreaterThanOrEqual(1); expect(MRA.vientoFavor(t, -v.dx, -v.dy)).toBeLessThanOrEqual(1);
+    expect(MRA.viento(t + 600).dx).not.toBeCloseTo(v.dx, 3); expect(MRA.textoViento(t)).toContain('Viento hacia');
+  });
+});

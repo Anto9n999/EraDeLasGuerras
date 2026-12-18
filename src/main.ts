@@ -3543,9 +3543,9 @@ const ahoraMar = () => Date.now() / 1000;
 const cascoReforzado = () => TC.tiene(estado.eco, 'casco_vapor') || (tieneEscuelaNaval() && E.eraDe(estado.eco) >= 3);
 /** Multiplicador de la velocidad del barco: corriente a favor o en contra, tormenta y encallar con bajamar. */
 function factorMar(x: number, y: number, dx: number, dy: number): number {
-  const bestias = FM.velBarco(estado.fauna); // v0.99.262: bestias marinas domadas tiran del barco
-  if (x >= 0) return bestias;
   const t = ahoraMar(), m = Math.hypot(dx, dy) || 1;
+  const bestias = FM.velBarco(estado.fauna) * MRA.vientoFavor(t, dx / m, dy / m); // v0.99.262: bestias domadas · v0.99.265: viento en todos los mares
+  if (x >= 0) return bestias;
   let f = MRA.aFavor(MRA.corriente(x, y), dx / m, dy / m);
   if (MRA.tormentaEn(x, y, t)) f *= 0.6;
   if (MRA.esBajamar(t) && M.tipoEn(x, y) === M.T.COSTA) f *= MRA.ENCALLA;
@@ -3571,7 +3571,17 @@ function derivaMar(r: { x: number; y: number }, dt: number) {
     if (performance.now() > marAvisoT) { marAvisoT = performance.now() + 20000; avisar('Bajamar: el barco encalla en los bajíos y va muy lento, pero tus marineros recogen marisco. Busca aguas profundas o espera a la pleamar.', ''); }
   }
 }
+function dibujarViento() { // v0.99.265: rosa del viento cuando navegas o vuelas
+  if (!estado.mil.navegando && !monturaVuela()) return;
+  const t = ahoraMar(), v = MRA.viento(t), x = cam.W - 70 * dpr, y = 150 * dpr, L = 22 * dpr;
+  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.arc(x, y, L + 6 * dpr, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#e8f4ff'; ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.moveTo(x - v.dx * L, y - v.dy * L); ctx.lineTo(x + v.dx * L, y + v.dy * L); ctx.stroke();
+  const a = Math.atan2(v.dy, v.dx); ctx.fillStyle = '#e8f4ff'; ctx.beginPath(); ctx.moveTo(x + v.dx * L, y + v.dy * L); ctx.lineTo(x + Math.cos(a + 2.6) * L * 0.5 + v.dx * L * 0.6, y + Math.sin(a + 2.6) * L * 0.5 + v.dy * L * 0.6); ctx.lineTo(x + Math.cos(a - 2.6) * L * 0.5 + v.dx * L * 0.6, y + Math.sin(a - 2.6) * L * 0.5 + v.dy * L * 0.6); ctx.fill();
+  ctx.font = `bold ${10 * dpr}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(MRA.textoViento(t).replace('Viento hacia el ', 'al ').replace(/, /, ' · '), x, y + L + 18 * dpr);
+  ctx.restore();
+}
 function dibujarMarea() {
+  dibujarViento();
   const w = cam.W / 2 / cam.s, h = cam.H / 2 / cam.s;
   if (cam.x - w >= 0) return;
   const t = ahoraMar(), ms = performance.now();
@@ -7595,7 +7605,7 @@ function actualizar(dt: number) {
     const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula'), TC.tiene(estado.eco, 'casco_vapor'), TC.tiene(estado.eco, 'helice')) * (1 + GA.ef(estado.eco, 'barco')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) * (tieneEscuelaNaval() ? 1 + 0.05 * ME.valorEra('escuela_naval', E.eraDe(estado.eco)) : 1) * (r.y < 0 && Z4.puedeRomperHielo(estado.z4) ? Z4.VEL_HIELO : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.velEn(r.x, r.y)) : estado.modo === 'rey' ? RPG.velBioma(t, M.velEn(r.x, r.y)) : M.velEn(r.x, r.y); // v0.99.211: biomas parecidos
     const vel0 = (VEL_REY * (correrRey ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1) * frenoVentisca() * (bebiendoT > 0 ? LENTO_BEBER : 1) * velEstado * alturaRey().vel; // v0.99.235: la altura
     const vel = dashT > 0 ? RPG.DASH.dist / RPG.DASH.dur : vel0 * (bloqueando() ? 0.45 : 1); // v0.99.211: esquiva y guardia
-    const vn = nav ? VZ.velFlota(flotaTipos(), r.y < 0) * factorMar(r.x, r.y, dx, dy) : nieveRey(), nx = r.x + dx * vel * vn * dt, ny = r.y + dy * vel * vn * dt; // v0.99.152: la nieve del norte
+    const vn = nav ? VZ.velFlota(flotaTipos(), r.y < 0) * factorMar(r.x, r.y, dx, dy) : nieveRey() * (monturaVuela() ? MRA.vientoFavor(ahoraMar(), dx, dy) : 1), nx = r.x + dx * vel * vn * dt, ny = r.y + dy * vel * vn * dt; // v0.99.152: la nieve del norte
     const pisa = (x: number, y: number) => (nav ? navegaRey(M.tipoEn(x, y)) && Z4.barcoPuedeEstar(y, Z4.puedeRomperHielo(estado.z4), M.DESHIELO) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y) || NV.hieloPisable(y, M.tipoEn(x, y))) && !cerradaAsalto(x, y) && !MU.bloquea(estado.eco, x, y, false));
     // v0.99.7: los edificios tienen paredes (si el Rey ha quedado dentro de uno, puede salir)
     const toca = (x: number, y: number) => solido(x + 0.22, y) || solido(x - 0.22, y) || solido(x, y + 0.12) || solido(x, y - 0.25);

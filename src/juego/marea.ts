@@ -51,3 +51,19 @@ export function efectoTormenta(s: Tormenta, x: number, y: number, reforzado: boo
   return { vel: 0.6, empuje: { dx: (giro.dx - 0.6) * (0.4 + cerca), dy: giro.dy * (0.4 + cerca) }, dano: reforzado ? 0 : 2 + 6 * cerca, rayo: Math.sin(t * 7 + s.k) > 0.985 };
 }
 export const MARISCO = { cada: 6, oro: 4 } as const;
+/** v0.99.265: VIENTO para todo el mundo: cambia de dirección poco a poco (una vuelta cada ~40 min) y de fuerza.
+ *  Empuja a los barcos (en todos los mares) y a las monturas voladoras: a favor hasta +25 %, en contra hasta -20 %. */
+export function viento(t: number): { dx: number; dy: number; fuerza: number } {
+  const a = (t / 2400) * Math.PI * 2 + Math.sin(t / 700) * 0.8, f = 0.5 + 0.5 * Math.sin(t / 333);
+  return { dx: Math.cos(a), dy: Math.sin(a), fuerza: f };
+}
+export function vientoFavor(t: number, ux: number, uy: number): number {
+  const v = viento(t), p = (v.dx * ux + v.dy * uy) * v.fuerza; // -1 .. 1
+  return p >= 0 ? 1 + 0.25 * p : 1 + 0.2 * p;
+}
+const RUMBOS = ['Este', 'Sureste', 'Sur', 'Suroeste', 'Oeste', 'Noroeste', 'Norte', 'Noreste'];
+/** «sopla hacia el Oeste, fuerte». */
+export function textoViento(t: number): string {
+  const v = viento(t), i = Math.round(Math.atan2(v.dy, v.dx) / (Math.PI / 4) + 8) % 8;
+  return `Viento hacia el ${RUMBOS[i]}, ${v.fuerza > 0.66 ? 'fuerte' : v.fuerza > 0.33 ? 'moderado' : 'flojo'}`;
+}
