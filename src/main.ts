@@ -236,6 +236,7 @@ import * as VC from './juego/vecindario';
 import * as KS from './juego/castillo';
 import * as EV from './juego/eventosEstacion';
 import * as ASLT from './juego/asaltoCiudad'; // v0.99.194
+import * as FED from './juego/fichaEdificio'; // v0.99.195
 import * as EG from './juego/eventosGlobales';
 import { crearCastillos, spriteCastillo, castilloDe } from './render/castillos';
 import { spriteMineral, imgMineral } from './render/minerales';
@@ -5699,7 +5700,7 @@ function construir(tipo: TipoEd, x: number, y: number) {
   estado.eco.edificios.push({ id: estado.eco.sigId++, asig: 0, tipo, x, y, nivel: 1, obra: d.obra, obraTotal: d.obra, factor: E.factorTerreno(tipo, x, y, M.tipoEn), falta: E.materiales(d.coste), despejar: M.malezaDe(x, y), ...(rotNuevo ? { rot: rotNuevo } : {}) });
   if (tipo === 'mina_yac') { const q = vetaPara(x, y); const nb = estado.eco.edificios[estado.eco.edificios.length - 1]; if (typeof q !== 'string') { nb.yac = { clave: q.clave, kind: q.kind, riq: q.riq, x: q.x, y: q.y }; avisar(`⛏ Mina sobre ${MN.INFO[q.kind].nombre.toLowerCase()} (${MN.RIQUEZA[q.riq].toLowerCase()}). Asígnale mineros y ten madera para los puntales.`, 'bien'); } }
   { const m = hechoSoc({ t: 'construir', tipo }); if (m) avisar(m, 'mal'); }
-  A.sonar('construir');
+  A.sonar('construir'); apuntarReciente(tipo); // v0.99.195
   { const nb = estado.eco.edificios[estado.eco.edificios.length - 1]; if (JG.ajustes.destellos) rebotesEd.set(nb.id, performance.now()); JG.polvo(x + 1, y + 2, 18); JG.estallido(x + 1, y + 2, 10, JG.COLOR.polvo, 4, { g: 6, vida: 0.5, t: 0.2 }); JG.sacudir(0.1); }
   guardar();
   return true;
@@ -5759,7 +5760,7 @@ function abrirMenu() {
 }
 function cerrarMenu() {
   if (!$('menu-construir').hidden) A.sonar('menu-cerrar');
-  $('menu-construir').hidden = true;
+  $('menu-construir').hidden = true; cerrarFicha();
   colocando = null; moviendo = null;
   actualizarBotones();
 }
@@ -5782,89 +5783,156 @@ function falta(c: Coste) {
 }
 // v0.99.9: menú por apartados → subapartados → edificios (src/juego/menuConstruir.ts), con migas de pan y buscador
 let menuAp: string | null = null, menuSub: string | null = null, menuBusca = '';
+// v0.99.195: MENÚ DE CONSTRUIR NUEVO (estilo Cities: Skylines / Los Sims): pestañas de apartados siempre a la vista,
+// subapartados en píldoras, tarjetas grandes con la «foto» de lo que vas a colocar y una FICHA al pasar el ratón
+// (o al mantener pulsado en el móvil) con sus 4 vistas, coste, producción, requisitos y mejoras de era (fichaEdificio.ts).
+const fotoCache = new Map<string, string>();
+function fotoEd(t: TipoEd, lado = 0) {
+  const k = `${t}:${lado}:${E.eraDe(estado.eco)}`; let u = fotoCache.get(k);
+  if (!u) { const ie = Math.min(4, Math.max(0, E.eraDe(estado.eco) - 1)), spr = (esRehecho(t) ? spriteEdEra[t]?.[ie] : t === 'casa' ? casaEra[ie] : spriteEra[t as 'granja']?.[ie]) ?? spriteEd[t]; u = (lado ? vistaRot(spr, lado).c : spr).toDataURL(); fotoCache.set(k, u); }
+  return u;
+}
+let menuSoloPuedo = localStorage.getItem('era.menuPuedo') === '1';
+const recientesEd = (): TipoEd[] => { try { return (JSON.parse(localStorage.getItem('era.recientes') ?? '[]') as TipoEd[]).filter((t) => E.DEF[t]); } catch { return []; } };
+function apuntarReciente(t: TipoEd) { try { localStorage.setItem('era.recientes', JSON.stringify([t, ...recientesEd().filter((x) => x !== t)].slice(0, 12))); } catch { /* sin almacenamiento */ } }
 function botonEd(t: TipoEd) {
-  const tecla = (x: TipoEd) => { const i = E.ORDEN_ED.indexOf(x); return i < 0 ? '' : i < 10 ? String((i + 1) % 10) : '⇧' + (i - 9); };
-  const dd = E.DEF[t], bloq = trucos.libre && !dd.unico ? null : E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1), pronto = (dd.era ?? 1) > E.eraDe(estado.eco), puede = E.puedePagar(estado.eco, dd.coste);
-  return `<button class="ed ${colocando === t ? 'activo' : ''} ${puede ? '' : 'caro'}" data-ed="${t}" data-test="ed-${t}" ${bloq ? 'disabled' : ''} title="${bloq ?? ''}">
-    ${tecla(t) ? `<kbd>${tecla(t)}</kbd>` : ''}<img src="${spriteEd[t].toDataURL()}" alt=""><b>${dd.nombre}</b><small>${pronto ? `🔒 Era ${dd.era}` : bloq?.startsWith('🔒') ? '🔒 Bloqueado' : bloq ? 'Ya construido' : costeHtml(dd.coste)}</small></button>`;
+  const tecla = (x: TipoEd) => { const i = E.ORDEN_ED.indexOf(x); return i < 0 || i >= 10 ? '' : String((i + 1) % 10); };
+  const dd = E.DEF[t], fi = FED.fichaEdificio(t, estado.eco, estado.ciudad?.nivel ?? 1, trucos.libre), bloq = fi.estado === 'era' || fi.estado === 'bloqueado' || fi.estado === 'hecho';
+  const sello = fi.estado === 'era' ? `<span class="ed2-sello">🔒 Era ${fi.era}</span>` : fi.estado === 'bloqueado' ? '<span class="ed2-sello">🔒</span>' : fi.estado === 'hecho' ? '<span class="ed2-sello ok">✔ Tuyo</span>' : '';
+  return `<button class="ed2 ${colocando === t ? 'activo' : ''} ${fi.estado}" data-ed="${t}" data-test="ed-${t}" ${bloq ? 'aria-disabled="true"' : ''}>
+    ${tecla(t) ? `<kbd>${tecla(t)}</kbd>` : ''}${sello}<span class="ed2-foto"><img src="${fotoEd(t)}" alt=""></span><b>${dd.nombre}</b><small>${fi.estado === 'era' ? fi.nombreEra : costeHtml(dd.coste)}</small></button>`;
 }
 /** Edificios que se pueden levantar ya (sin candado, de tu era): para el contador de cada apartado. */
 const disponible = (t: TipoEd) => !E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1) && (E.DEF[t].era ?? 1) <= E.eraDe(estado.eco);
 const visibleEd = (t: TipoEd) => trucos.libre || ((E.DEF[t].era ?? 1) <= E.eraDe(estado.eco) + 1 && (!E.REQUISITO[t]?.hallazgo || (estado.eco.hallazgos ?? []).includes(E.REQUISITO[t]!.hallazgo!))); // v0.99.159: lo que se descubre (la forja polar) no se ve antes
+const filtroPuedo = (t: TipoEd) => !menuSoloPuedo || (disponible(t) && E.puedePagar(estado.eco, E.DEF[t].coste));
 function pintarMenu() {
   const m = $('menu-construir');
   if (m.hidden) return;
-  if (m.dataset.v !== '2') { // esqueleto fijo (el buscador no se repinta para no perder lo escrito)
-    m.dataset.v = '2';
-    m.innerHTML = `<div class="titulo">Construir <span id="mc-migas"></span><input id="mc-busca" type="search" placeholder="🔍 Buscar edificio…" autocomplete="off"><button data-cerrar>Cerrar · Esc</button></div><div id="mc-cuerpo"></div><div class="detalle" id="mc-detalle"></div>`;
+  if (m.dataset.v !== '3') { // esqueleto fijo (el buscador no se repinta para no perder lo escrito)
+    m.dataset.v = '3';
+    m.innerHTML = `<div class="mc-cabeza"><b class="mc-titulo">🔨 Construir</b><span id="mc-migas"></span><input id="mc-busca" type="search" placeholder="🔍 Buscar…" autocomplete="off">
+      <label class="mc-filtro" title="Ocultar lo que aún no puedes construir o pagar"><input type="checkbox" id="mc-puedo" ${menuSoloPuedo ? 'checked' : ''}> Solo lo que puedo pagar</label><button data-cerrar title="Cerrar (Esc)">✖</button></div>
+      <nav id="mc-cats" class="mc-cats"></nav><nav id="mc-subs" class="mc-subs"></nav><div id="mc-cuerpo"></div><div class="detalle" id="mc-detalle"></div>`;
     ($('mc-busca') as HTMLInputElement).addEventListener('input', (e) => { menuBusca = (e.target as HTMLInputElement).value; firmaMenu = ''; pintarMenu(); });
+    ($('mc-puedo') as HTMLInputElement).addEventListener('change', (e) => { menuSoloPuedo = (e.target as HTMLInputElement).checked; localStorage.setItem('era.menuPuedo', menuSoloPuedo ? '1' : '0'); firmaMenu = ''; pintarMenu(); });
   }
-  const firma = E.ORDEN_ED.map((t) => +E.puedePagar(estado.eco, E.DEF[t].coste) + (E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1) ?? '')).join('') + colocando + edDetalle + menuAp + menuSub + menuBusca;
+  if (!menuAp) menuAp = localStorage.getItem('era.menuAp') ?? 'ciudad';
+  if (!menuSub) menuSub = 'todo';
+  const firma = E.ORDEN_ED.map((t) => +E.puedePagar(estado.eco, E.DEF[t].coste) + (E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1) ?? '')).join('') + colocando + edDetalle + menuAp + menuSub + menuBusca + menuSoloPuedo + E.eraDe(estado.eco);
   if (firma === firmaMenu) return;
   firmaMenu = firma;
-  const ap = MCO.apartado(menuAp), sb = MCO.sub(ap, menuSub);
-  $('mc-migas').innerHTML = `<button class="miga" data-ir="raiz">Apartados</button>${ap ? ` › <button class="miga" data-ir="ap">${ap.icono} ${ap.nombre}</button>` : ''}${sb ? ` › <b>${sb.nombre}</b>` : ''}`;
+  const rec = recientesEd().filter(visibleEd);
+  const ap = menuAp === 'recientes' ? null : MCO.apartado(menuAp), sb = ap && menuSub !== 'todo' ? MCO.sub(ap, menuSub) : null;
+  // pestañas de apartados (siempre a la vista)
+  $('mc-cats').innerHTML = (rec.length ? `<button class="mc-cat ${menuAp === 'recientes' ? 'activo' : ''}" data-ap="recientes"><span class="mc-ico">🕘</span><b>Recientes</b></button>` : '') + MCO.APARTADOS.map((a) => {
+    const eds = MCO.edificiosDe(a), n = eds.filter(disponible).length, puede = eds.some((t) => disponible(t) && E.puedePagar(estado.eco, E.DEF[t].coste));
+    return `<button class="mc-cat ${a.id === menuAp ? 'activo' : ''} ${puede ? 'puede' : ''}" data-ap="${a.id}" data-test="ap-${a.id}" title="${esc(a.desc)}"><span class="mc-ico">${a.icono}</span><b>${a.nombre}</b>${n ? `<i>${n}</i>` : ''}</button>`;
+  }).join('');
+  // subapartados
+  $('mc-subs').innerHTML = ap ? `<button class="mc-sub ${!sb ? 'activo' : ''}" data-sub="todo">Todo</button>` + ap.subs.map((x) => {
+    const n = x.eds.filter(disponible).length, ico = x.herramienta ? (x.herramienta === 'muros' ? '🧱 ' : x.herramienta === 'rampas' ? '⛰ ' : '🛤 ') : '';
+    return `<button class="mc-sub ${sb?.id === x.id ? 'activo' : ''} ${x.herramienta ? 'herr' : ''} ${n || x.herramienta ? '' : 'vacio'}" data-sub="${x.id}" data-test="sub-${x.id}" title="${esc(x.desc)}">${ico}${x.nombre}${n ? ` <i>${n}</i>` : ''}</button>`;
+  }).join('') : '';
+  $('mc-migas').innerHTML = ap ? `${ap.icono} ${ap.nombre}${sb ? ` › <b>${sb.nombre}</b>` : ''}` : menuAp === 'recientes' ? '🕘 Lo último que has construido' : '';
   let html = '';
   const q = MCO.normal(menuBusca.trim());
+  const tarjetas = (l: TipoEd[], vacio: string) => { const v = l.filter(filtroPuedo); return v.length ? `<div class="mc-tira">${v.map(botonEd).join('')}</div>` : `<div class="mc-vacio">${l.length ? 'Nada que puedas pagar ahora aquí. Quita el filtro para verlo todo.' : vacio}</div>`; };
   if (q) {
-    const l = MCO.APARTADOS.flatMap((a) => a.subs.flatMap((x) => x.eds)).filter((t) => visibleEd(t) && MCO.normal(E.DEF[t].nombre).includes(q));
-    html = l.length ? `<div class="lista">${l.map(botonEd).join('')}</div>` : '<div class="mc-vacio">Ningún edificio se llama así.</div>';
-  } else if (!ap) {
-    html = `<div class="mc-tarjetas">${MCO.APARTADOS.map((a) => {
-      const eds = MCO.edificiosDe(a), n = eds.filter(disponible).length, puede = eds.some((t) => disponible(t) && E.puedePagar(estado.eco, E.DEF[t].coste));
-      return `<button class="mc-tarjeta ${puede ? 'puede' : ''}" data-ap="${a.id}" data-test="ap-${a.id}"><span class="mc-ico">${a.icono}</span><b>${a.nombre}</b><small>${a.desc}</small><i>${n ? `${n} disponible${n > 1 ? 's' : ''}` : `🔒 ${eds.length} por desbloquear`}</i></button>`;
-    }).join('')}</div>`;
-  } else if (!sb) {
-    html = `<div class="mc-tarjetas">${ap.subs.map((x) => {
-      const eds = x.eds.filter(visibleEd), n = x.eds.filter(disponible).length;
-      const img = x.herramienta ? `<span class="mc-ico">${x.herramienta === 'muros' ? '🧱' : x.herramienta === 'rampas' ? '⛰' : '🛤'}</span>` : eds[0] ? `<img src="${spriteEd[eds[0]].toDataURL()}" alt="">` : '<span class="mc-ico">🔒</span>';
-      return `<button class="mc-tarjeta sub ${n || x.herramienta ? 'puede' : ''}" data-sub="${x.id}" data-test="sub-${x.id}">${img}<b>${x.nombre}</b><small>${x.desc}</small><i>${x.herramienta ? 'Abrir herramienta' : n ? `${n} de ${x.eds.length}` : `🔒 ${x.eds.length} por desbloquear`}</i></button>`;
-    }).join('')}</div>`;
-  } else {
-    const l = sb.eds.filter(visibleEd);
-    html = l.length ? `<div class="lista">${l.map(botonEd).join('')}</div>` : '<div class="mc-vacio">Aún no hay nada aquí: llega en eras futuras.</div>';
-  }
+    const l = MCO.APARTADOS.flatMap((a) => a.subs.flatMap((x) => x.eds)).filter((t) => visibleEd(t) && (MCO.normal(E.DEF[t].nombre).includes(q) || MCO.normal(E.DEF[t].desc).includes(q)));
+    html = tarjetas([...new Set(l)], 'Nada se llama así.');
+  } else if (menuAp === 'recientes') html = tarjetas(rec, 'Aún no has construido nada.');
+  else if (ap && !sb) {
+    html = ap.subs.map((x) => {
+      if (x.herramienta) return `<div class="mc-grupo"><h4>${x.nombre}</h4><button class="mc-herr" data-sub="${x.id}">${x.herramienta === 'muros' ? '🧱' : x.herramienta === 'rampas' ? '⛰' : '🛤'} <b>${x.nombre}</b><small>${x.desc}</small></button></div>`;
+      const l = x.eds.filter((t) => visibleEd(t) && filtroPuedo(t));
+      return l.length ? `<div class="mc-grupo"><h4>${x.nombre} <small>${x.desc}</small></h4><div class="mc-tira">${l.map(botonEd).join('')}</div></div>` : '';
+    }).join('') || '<div class="mc-vacio">Aún no hay nada aquí: llega en eras futuras.</div>';
+  } else if (sb) html = tarjetas(sb.eds.filter(visibleEd), 'Aún no hay nada aquí: llega en eras futuras.');
   $('mc-cuerpo').innerHTML = html;
-  const det = edDetalle ?? colocando, d = det ? E.DEF[det] : null, f = d ? falta(d.coste) : '';
-  $('mc-detalle').innerHTML = d && det ? `<b>${d.nombre}.</b> ${d.desc}${E.motivoNoEdificio(estado.eco, det, estado.ciudad?.nivel ?? 1) ? ` <span class="falta">${E.motivoNoEdificio(estado.eco, det, estado.ciudad?.nivel ?? 1)}</span>` : f ? ` <span class="falta">Te falta: ${f}.</span>` : ''}` : ap ? `<b>${ap.nombre}.</b> ${sb ? sb.desc : ap.desc}` : 'Elige un apartado. Recuerda: todo edificio tiene que tocar una calle que llegue al castillo.';
+  const det = edDetalle ?? colocando;
+  $('mc-detalle').innerHTML = det ? `<b>${E.DEF[det].nombre}.</b> ${E.DEF[det].desc}` : ap ? `${ap.desc} <span class="mc-pista">Pasa el ratón (o mantén pulsado) sobre un edificio para ver su ficha.</span>` : '<span class="mc-pista">Pasa el ratón (o mantén pulsado) sobre un edificio para ver su ficha.</span>';
 }
+/** Ficha flotante de un edificio: sus cuatro vistas, coste (lo que tienes y lo que falta), datos, requisitos y mejora de era. */
+function pintarFicha(t: TipoEd, ancla: HTMLElement | null, movil: boolean) {
+  const f = FED.fichaEdificio(t, estado.eco, estado.ciudad?.nivel ?? 1, trucos.libre), el = $('mc-ficha');
+  const vistas = [0, 1, 2, 3].map((l) => `<img src="${fotoEd(t, l)}" alt="" title="${['Frente', 'Derecha', 'Trasera', 'Izquierda'][l]}">`).join('');
+  const est = { ok: ['bien', '✔ Puedes construirlo'], caro: ['mal', '✖ No te llega'], bloqueado: ['mal', '🔒 Bloqueado'], era: ['mal', `🔒 Era ${f.era}`], hecho: ['tenue', '✔ Ya lo tienes'] }[f.estado];
+  el.innerHTML = `<div class="fi-cab"><div class="fi-foto"><img src="${fotoEd(t)}" alt=""></div><div><b class="fi-nombre">${f.nombre}</b><span class="fi-era">Era ${f.era} · ${f.nombreEra}${f.unico ? ' · ⭐ Único' : ''}</span><span class="fi-est ${est[0]}">${est[1]}</span></div></div>
+    <div class="fi-vistas">${vistas}</div><p class="fi-desc">${f.desc}</p>
+    <div class="fi-coste">${f.coste.length ? f.coste.map((c) => `<span class="${c.falta ? 'falta' : ''}" title="Tienes ${c.tienes}"><img src="${iconoRecurso[c.r]}" alt="">${c.n}${c.falta ? `<small>−${c.falta}</small>` : ''}</span>`).join('') : '<span>Gratis</span>'}</div>
+    <dl class="fi-datos">${f.datos.map((d) => `<dt>${d.icono} ${d.etiqueta}</dt><dd class="${d.bien ? 'bien' : d.mal ? 'mal' : ''}">${d.valor}</dd>`).join('')}</dl>
+    ${f.mejoraAhora ? `<div class="fi-mejora"><b>⏫ Con tu era:</b> ${f.mejoraAhora}${f.mejoraSiguiente ? `<br><small>En la siguiente era: ${f.mejoraSiguiente}</small>` : ''}</div>` : ''}
+    ${f.motivo ? `<div class="fi-motivo">${f.motivo}</div>` : ''}
+    ${movil ? `<div class="fi-botones"><button data-fi-cerrar>Volver</button>${f.estado === 'ok' ? `<button class="fi-construir" data-fi-ed="${t}">🔨 Construir</button>` : ''}</div>` : '<div class="fi-pie">Clic para colocar · R para girar · Mayús para poner varios</div>'}`;
+  el.hidden = false; el.classList.toggle('movil', movil);
+  if (!movil && ancla) {
+    const r = ancla.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+    let x = r.left + r.width / 2 - w / 2, y = r.top - h - 10;
+    if (y < 8) y = Math.min(innerHeight - h - 8, r.bottom + 10);
+    x = Math.max(8, Math.min(innerWidth - w - 8, x));
+    el.style.left = `${Math.round(x)}px`; el.style.top = `${Math.round(y)}px`;
+  } else { el.style.left = ''; el.style.top = ''; }
+}
+const cerrarFicha = () => { const el = document.getElementById('mc-ficha'); if (el) el.hidden = true; };
 /** v0.99.9: el tutorial señala un edificio del menú; si está dentro de otro apartado, señala el camino hasta él. */
 function focoMenu(sel: string | null): string | null {
   const m = sel?.match(/^\[data-ed="(\w+)"\]$/);
   if (!m || document.querySelector(sel!)) return sel;
   const w = MCO.dondeEsta(m[1] as TipoEd);
   if (!w) return sel;
-  return menuAp !== w.ap.id ? (menuAp ? '[data-ir="raiz"]' : `[data-ap="${w.ap.id}"]`) : `[data-sub="${w.sub.id}"]`;
+  return menuAp !== w.ap.id ? `[data-ap="${w.ap.id}"]` : `[data-sub="${w.sub.id}"]`;
 }
 /** Sube un nivel en el menú (Esc). true si había adónde subir. */
 function menuArriba() {
+  cerrarFicha();
   if (menuBusca) { menuBusca = ''; ($('mc-busca') as HTMLInputElement).value = ''; }
-  else if (menuSub) menuSub = null;
-  else if (menuAp) menuAp = null;
+  else if (menuSub && menuSub !== 'todo') menuSub = 'todo';
   else return false;
   firmaMenu = ''; pintarMenu(); A.sonar('menu-cerrar');
   return true;
 }
-$('menu-construir').addEventListener('pointerover', (e) => {
-  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ed]');
-  const t = (b?.dataset.ed as TipoEd) ?? null;
-  if (t && t !== edDetalle) { edDetalle = t; pintarMenu(); }
-});
-$('menu-construir').addEventListener('click', (e) => {
-  if ((e.target as HTMLElement).closest('[data-cerrar]')) return cerrarMenu();
-  const ir = (e.target as HTMLElement).closest<HTMLElement>('[data-ir]');
-  if (ir) { if (ir.dataset.ir === 'raiz') menuAp = null; menuSub = null; menuBusca = ''; ($('mc-busca') as HTMLInputElement).value = ''; firmaMenu = ''; A.sonar('menu-abrir'); return pintarMenu(); }
-  const ap = (e.target as HTMLElement).closest<HTMLElement>('[data-ap]');
-  if (ap) { menuAp = ap.dataset.ap!; menuSub = null; edDetalle = null; firmaMenu = ''; A.sonar('menu-abrir'); return pintarMenu(); }
-  const sb = (e.target as HTMLElement).closest<HTMLElement>('[data-sub]');
-  if (sb) {
-    const x = MCO.sub(MCO.apartado(menuAp), sb.dataset.sub!);
-    if (x?.herramienta) { cerrarMenu(); alternarCaminos(true); trazo = x.herramienta === 'muros' ? 'muro' : x.herramienta === 'rampas' ? 'rampa' : 'camino'; barraTrazo(); return; } // murallas y calles se trazan
-    menuSub = sb.dataset.sub!; edDetalle = null; firmaMenu = ''; A.sonar('menu-abrir'); return pintarMenu();
-  }
-  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ed]');
-  if (b) elegirEdificio(b.dataset.ed as TipoEd);
-});
+{ // ficha: al pasar el ratón (escritorio) o al mantener pulsado (móvil)
+  const fi = document.createElement('div'); fi.id = 'mc-ficha'; fi.className = 'panel'; fi.hidden = true; document.body.appendChild(fi);
+  fi.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('[data-fi-cerrar]')) { cerrarFicha(); return; }
+    const b = t.closest<HTMLElement>('[data-fi-ed]'); if (b) { cerrarFicha(); elegirEdificio(b.dataset.fiEd as TipoEd); }
+  });
+  let pulsa: ReturnType<typeof setTimeout> | null = null, largo = false;
+  const mc = $('menu-construir');
+  mc.addEventListener('pointerover', (e) => {
+    if ((e as PointerEvent).pointerType === 'touch') return;
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ed]'), t = (b?.dataset.ed as TipoEd) ?? null;
+    if (!t) return;
+    if (t !== edDetalle) { edDetalle = t; firmaMenu = ''; pintarMenu(); }
+    pintarFicha(t, mc.querySelector<HTMLElement>(`[data-ed="${t}"]`), false);
+  });
+  mc.addEventListener('pointerout', (e) => { if ((e as PointerEvent).pointerType !== 'touch' && !(e.relatedTarget as HTMLElement | null)?.closest?.('[data-ed]')) cerrarFicha(); });
+  mc.addEventListener('pointerdown', (e) => {
+    largo = false;
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ed]');
+    if (!b || e.pointerType === 'mouse') return;
+    pulsa = setTimeout(() => { largo = true; edDetalle = b.dataset.ed as TipoEd; pintarFicha(edDetalle, null, true); navigator.vibrate?.(15); }, 420);
+  });
+  const soltar = () => { if (pulsa) clearTimeout(pulsa); pulsa = null; };
+  mc.addEventListener('pointerup', soltar); mc.addEventListener('pointercancel', soltar); mc.addEventListener('scroll', soltar, true);
+  mc.addEventListener('contextmenu', (e) => { if ((e.target as HTMLElement).closest('[data-ed]')) e.preventDefault(); });
+  mc.addEventListener('click', (e) => {
+    if (largo) { largo = false; e.preventDefault(); return; } // fue una pulsación larga: solo la ficha
+    if ((e.target as HTMLElement).closest('[data-cerrar]')) return cerrarMenu();
+    const apB = (e.target as HTMLElement).closest<HTMLElement>('[data-ap]');
+    if (apB) { menuAp = apB.dataset.ap!; menuSub = 'todo'; menuBusca = ''; ($('mc-busca') as HTMLInputElement).value = ''; edDetalle = null; if (menuAp !== 'recientes') localStorage.setItem('era.menuAp', menuAp); firmaMenu = ''; A.sonar('menu-abrir'); cerrarFicha(); return pintarMenu(); }
+    const sbB = (e.target as HTMLElement).closest<HTMLElement>('[data-sub]');
+    if (sbB) {
+      const x = MCO.sub(MCO.apartado(menuAp), sbB.dataset.sub!);
+      if (x?.herramienta) { cerrarMenu(); alternarCaminos(true); trazo = x.herramienta === 'muros' ? 'muro' : x.herramienta === 'rampas' ? 'rampa' : 'camino'; barraTrazo(); return; } // murallas y calles se trazan
+      menuSub = sbB.dataset.sub!; edDetalle = null; firmaMenu = ''; A.sonar('menu-abrir'); cerrarFicha(); return pintarMenu();
+    }
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ed]');
+    if (b) { cerrarFicha(); elegirEdificio(b.dataset.ed as TipoEd); }
+  });
+}
 
 function seleccionar(s: typeof seleccion) {
   if (s !== null && s !== seleccion) A.sonar('menu-abrir');
