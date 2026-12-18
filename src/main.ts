@@ -1880,22 +1880,25 @@ function actualizarHudRpg(dt: number) {
   let h = document.getElementById('hud-rpg');
   if (!h) {
     h = document.createElement('div'); h.id = 'hud-rpg';
-    h.innerHTML = '<div class="hr-retrato"><img alt=""></div><div class="hr-cuerpo"><div class="hr-nom"><b></b><small></small></div><div class="hr-vida"><i class="hr-eco"></i><i class="hr-ll"></i><span></span></div><div class="hr-xp"><i></i></div><div class="hr-estados"></div></div>';
+    // v0.99.223: HUD INTEGRADO estilo Diablo: una sola pieza abajo en el centro: esfera de vida, barra de acciones y el rayo del aguante
+    h.className = 'dia';
+    h.innerHTML = '<div class="hr-orbe hr-vida"><div class="hr-vidrio"><i class="hr-eco"></i><i class="hr-ll"></i></div><span></span></div><div class="hr-centro"><div class="hr-cab"><div class="hr-retrato"><img alt=""></div><div class="hr-nom"><b></b><small></small></div><div class="hr-estados"></div></div><div class="hr-slots"></div><div class="hr-xp"><i></i></div></div><div class="hr-orbe hr-aguante"><div class="hr-vidrio"><i class="hr-ag"></i></div><span></span></div>';
     document.body.appendChild(h);
     // v0.99.213: barra de acciones: cada una con su dibujo y su tecla
     const acc = document.createElement('div'); acc.className = 'hr-acciones';
     acc.innerHTML = ([['cura', 'cura', 'R', 'Curarse: usa lo mejor para curar que lleves en la mochila'], ['vigor', 'vigor', 'F', 'Aguante: usa lo mejor para la resistencia que lleves en la mochila'], ['atacar', 'espadas', 'Clic', 'Atacar: clic izquierdo hacia el ratón (mantén para seguir golpeando)'], ['esquiva', 'esquiva', 'Espacio', 'Esquiva: Espacio (o toque corto de Mayús). Te lanzas hacia donde vas y nada te hiere durante el salto. Gasta resistencia'], ['guardia', 'escudo', 'Clic D.', 'Guardia: mantén el clic derecho (o Q) para parar los golpes de frente con el escudo (o el arma). Gasta resistencia; sin ella se rompe la guardia'], ['ordenes', 'bandera', 'T', 'Órdenes: mantén T, apunta a una orden y suelta'], ['equipo', 'mochila', 'Tab', 'Equipo del Rey: armas, escudo, armadura y amuleto']] as const)
       .map(([id, ico, k, t]) => `<button class="hr-acc" data-acc-rpg="${id}" title="${t}"><img src="${iconoUI(ico)}" alt=""><i></i>${id === 'cura' || id === 'vigor' ? '<b class="hr-cargas"></b>' : ''}<kbd>${k}</kbd><em>${NOMBRE_ACC[id]}</em></button>`).join('');
     acc.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-acc-rpg]'); if (!b) return; const id = b.dataset.accRpg; if (id === 'cura' || id === 'vigor') usarRapido(id); else if (id === 'atacar') atacarRey(); else if (id === 'esquiva') dashRey(); else if (id === 'ordenes') abrirRueda(); else if (id === 'equipo') abrirEquipoRey(); else avisar('Mantén Q para ponerte en guardia.', ''); });
-    h.appendChild(acc);
+    h.querySelector('.hr-slots')!.appendChild(acc);
     h.querySelector('.hr-retrato')!.addEventListener('click', abrirEquipoRey); (h.querySelector('.hr-retrato') as HTMLElement).title = 'Equipo del Rey (Tab)';
-    h.querySelector('.hr-nom')!.appendChild($('rpg-efectos')); h.appendChild($('rpg-rapido')); // efectos y cinturón de objetos rápidos (1-9)
+    h.querySelector('.hr-nom')!.appendChild($('rpg-efectos')); acc.insertBefore($('rpg-rapido'), acc.children[2]); // efectos y cinturón de objetos rápidos (1-9)
   }
   { // v0.99.222: estados alterados con su icono, su tiempo y lo que los quita
     const act = EA.activos(estRey), f = act.map((id) => `${id}${Math.ceil(estRey.t[id] ?? 0)}${id === 'sangrado' ? estRey.cargas : ''}`).join();
     const el = h.querySelector<HTMLElement>('.hr-estados')!;
     if (el.dataset.f !== f) { el.dataset.f = f; el.innerHTML = act.map((id) => { const d = EA.DEF_ESTADO[id]; return `<span class="hr-est" style="--c:${d.color}" title="${d.nombre}: ${d.desc} ${d.cura}"><img src="${iconoUI('e_' + id)}" alt=""><b>${id === 'sangrado' ? `${estRey.cargas}/3` : Math.ceil(estRey.t[id] ?? 0)}</b></span>`; }).join(''); }
   }
+  { const ag = h.querySelector<HTMLElement>('.hr-ag')!; ag.style.setProperty('--f', `${(resRey.v / RPG.RES.max) * 100}%`); h.querySelector('.hr-aguante span')!.textContent = String(Math.round(resRey.v)); h.querySelector('.hr-aguante')!.classList.toggle('bajo', resRey.v < RPG.RES.dash); }
   { // estado de las acciones (recarga, sin resistencia, guardia puesta o rota)
     const q = (id: string) => h!.querySelector<HTMLElement>(`[data-acc-rpg="${id}"]`)!;
     const pon = (id: string, carga: number, on: boolean, mal: boolean) => { const b = q(id); (b.firstElementChild!.nextElementSibling as HTMLElement).style.height = `${Math.round(Math.max(0, Math.min(1, carga)) * 100)}%`; b.classList.toggle('on', on); b.classList.toggle('mal', mal); };
@@ -1920,9 +1923,10 @@ function actualizarHudRpg(dt: number) {
   if (firma === hudRpgFirma) return; hudRpgFirma = firma;
   h.querySelector('.hr-nom b')!.textContent = estado.reino.linaje.nombre;
   h.querySelector('.hr-nom small')!.textContent = `Nv ${nv} · ${H.tituloDe(nv)}`;
-  (h.querySelector('.hr-ll') as HTMLElement).style.width = `${f * 100}%`;
-  (h.querySelector('.hr-eco') as HTMLElement).style.width = `${ecoVida * 100}%`;
-  h.querySelector('.hr-vida span')!.textContent = `${Math.ceil(v)} / ${Math.round(vmax)}`;
+  (h.querySelector('.hr-ll') as HTMLElement).style.height = `${f * 100}%`;
+  (h.querySelector('.hr-eco') as HTMLElement).style.height = `${ecoVida * 100}%`;
+  h.querySelector('.hr-vida span')!.textContent = `${Math.ceil(v)}`;
+  (h.querySelector('.hr-vida') as HTMLElement).title = `Vida ${Math.ceil(v)} / ${Math.round(vmax)}`;
   h.classList.toggle('poca', f < 0.3);
   (h.querySelector('.hr-xp i') as HTMLElement).style.width = `${fx * 100}%`;
   h.title = `Vida del Rey ${Math.ceil(v)}/${Math.round(vmax)} · experiencia ${Math.round(fx * 100)} % del nivel ${nv + 1}`;
