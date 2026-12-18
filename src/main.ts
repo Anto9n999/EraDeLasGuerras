@@ -46,7 +46,8 @@ import { tamCastillo, rectDeCastillo, LARGO_M, escalaPara, CASTILLO_K, CASTILLO_
 import { T } from './mundo/mundo';
 await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de calcular el punto de inicio
 const INICIO = M.inicio();
-import { PEINADOS, BARBAS, MARCAS, OJOS } from './render/sprites';
+import { PEINADOS, BARBAS, MARCAS, OJOS, COMPLEMENTOS } from './render/sprites';
+import { retratoRey } from './render/retratoRey';
 import { crearTodo, rey as spritesRey, reyPiel, reyPersonal, SEQ_CORRER, PIELES_REY, TS, habitante, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
 import * as BS from './juego/blason';
 import { vistaRot, crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoPanel, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho, casaPisos, bocaCasaPisos, componerLado, ED_W } from './render/edificios';
@@ -5219,7 +5220,7 @@ function controlActual() {
 let skinT = 0, skinV = 5;
 /** Aspecto del soberano (se recalcula una vez por segundo). */
 /** v0.99.235: sprites del Rey con sus colores y rasgos del creador de personaje */
-function spritesReyAsp(sk: number, ropa?: string) { const a = estado.reino.aspecto; return ropa || a.piel || a.pelo || a.peinado || a.barba || a.marca || a.ojos ? reyPersonal(sk, ropa, a.piel, a.pelo, { peinado: a.peinado, barba: a.barba, marca: a.marca, ojos: a.ojos }) : reyPiel[sk]; }
+function spritesReyAsp(sk: number, ropa?: string) { const a = estado.reino.aspecto; return ropa || a.piel || a.pelo || a.peinado || a.barba || a.marca || a.ojos || a.complemento ? reyPersonal(sk, ropa, a.piel, a.pelo, { peinado: a.peinado, barba: a.barba, marca: a.marca, ojos: a.ojos, complemento: a.complemento }) : reyPiel[sk]; }
 const alturaRey = () => RPG.alturaDe(estado.reino.aspecto.altura);
 function skinRey() { const t = performance.now(); if (t - skinT > 1000) { skinT = t; skinV = estado.ciudad ? rangoRey().skin : 0; } return skinV; }
 function rangoRey() { const c = estado.ciudad; return KS.rangoDe(c?.nivel ?? 1, E.eraDe(estado.eco), controlActual()); }
@@ -13884,26 +13885,30 @@ function crearPersonaje() {
       if (campo === 'listo') { d!.hidden = true; A.tintineo('subir', 1.2); jugar(); return; }
       if (campo === 'azar') {
         const al = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)];
-        Object.assign(a, { piel: al(BS.PIELES), pelo: al(BS.PELOS), ropa: al(BS.ROPAS), peinado: al(Object.keys(PEINADOS)), barba: al(Object.keys(BARBAS)), marca: al(Object.keys(MARCAS)), ojos: al(OJOS), altura: al([-2, -1, 0, 1, 2]) });
+        Object.assign(a, { piel: al(BS.PIELES), pelo: al(BS.PELOS), ropa: al(BS.ROPAS), peinado: al(Object.keys(PEINADOS)), barba: al(Object.keys(BARBAS)), marca: al(Object.keys(MARCAS)), complemento: al(Object.keys(COMPLEMENTOS)), ojos: al(OJOS), altura: al([-2, -1, 0, 1, 2]) });
       } else if (campo === 'altura') a.altura = Number(v);
       else (a as unknown as Record<string, string>)[campo] = v;
       A.sonar('clic'); pintarCreador();
     });
+    d.addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if (t.dataset.cpLibre) { (a as unknown as Record<string, string>)[t.dataset.cpLibre] = t.value; refrescarVistaCreador(); } });
+    d.addEventListener('change', (e) => { const t = e.target as HTMLInputElement; if (t.dataset.cpLibre) pintarCreador(); });
   }
-  a.peinado ??= 'corto'; a.barba ??= 'ninguna'; a.marca ??= 'nada'; a.ojos ??= OJOS[0]; a.altura ??= 0;
+  a.peinado ??= 'corto'; a.barba ??= 'ninguna'; a.marca ??= 'nada'; a.complemento ??= 'nada'; a.ojos ??= OJOS[0]; a.altura ??= 0;
   pintarCreador(); d.hidden = false; A.sonar('menu-abrir');
 }
 function pintarCreador() {
   const d = $('dlg-creador'), a = estado.reino.aspecto, al = RPG.alturaDe(a.altura), sp = spritesReyAsp(0, a.ropa);
   const pct = (x: number) => `${x >= 1 ? '+' : ''}${Math.round((x - 1) * 100)} %`;
-  const colores = (campo: string, lista: string[]) => lista.map((c) => `<button class="cp-col${(a as unknown as Record<string, string>)[campo] === c ? ' sel' : ''}" data-cp="${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('');
+  const colores = (campo: string, lista: string[]) => { const act = (a as unknown as Record<string, string>)[campo], libre = !!act && !lista.includes(act);
+    return lista.map((c) => `<button class="cp-col${act === c ? ' sel' : ''}" data-cp="${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('') + `<label class="cp-libre${libre ? ' sel' : ''}" title="Cualquier color"><input type="color" data-cp-libre="${campo}" value="${act && /^#[0-9a-f]{6}$/i.test(act) ? act : '#888888'}"><span>Otro…</span></label>`; };
   const opciones = (campo: string, mapa: Record<string, string>) => Object.entries(mapa).map(([k, n]) => `<button class="cp-op${(a as unknown as Record<string, string>)[campo] === k ? ' sel' : ''}" data-cp="${campo}" data-v="${k}">${n}</button>`).join('');
   const vista = (dir: number) => { const c = sp[dir][0]; return `<img src="${c.toDataURL()}" alt="" style="width:${Math.round(96 * al.escala)}px;height:${Math.round(96 * al.escala)}px">`; };
   d.innerHTML = `<div class="caja cp-caja"><h2>Crea a tu ${esc(estado.reino.linaje.nombre)}</h2>
     <div class="cp-cuerpo">
-      <div class="cp-vista"><div class="cp-escenario"><i class="cp-regla"></i>${vista(0)}${vista(2)}${vista(1)}</div>
+      <div class="cp-vista"><div class="cp-retrato"><img id="cp-ret" alt=""></div><div class="cp-escenario"><i class="cp-regla"></i><span id="cp-vistas">${vista(0)}${vista(2)}${vista(1)}</span></div>
         <div class="cp-stats"><b>${al.nombre}</b><span>Vida <em class="${al.vida >= 1 ? 'mas' : 'menos'}">${pct(al.vida)}</em></span><span>Fuerza <em class="${al.fuerza >= 1 ? 'mas' : 'menos'}">${pct(al.fuerza)}</em></span><span>Velocidad <em class="${al.vel >= 1 ? 'mas' : 'menos'}">${pct(al.vel)}</em></span><span>Espera entre esquivas <em class="${al.esquiva <= 1 ? 'mas' : 'menos'}">${pct(al.esquiva)}</em></span></div>
-        <button class="cp-op" data-cp="azar">Al azar</button></div>
+        <div class="cp-ficha"><div><small>Imperio</small><b>${esc(estado.reino.linaje.imperio ?? '—')}</b></div><div><small>Capital</small><b>${esc(estado.reino.linaje.capital ?? '—')}</b></div><div><small>Dinastía</small><b>${esc(estado.reino.linaje.dinastia)}</b></div><div><small>Generación</small><b>I</b></div></div>
+        <button class="cp-op cp-azar" data-cp="azar">Todo al azar</button></div>
       <div class="cp-opts">
         <div class="cp-fila"><h4>Altura</h4><div>${RPG.ALTURAS.map((x) => `<button class="cp-op cp-alt${(a.altura ?? 0) === x.id ? ' sel' : ''}" data-cp="altura" data-v="${x.id}"><i style="height:${Math.round(10 + (x.id + 2) * 4)}px"></i>${x.nombre}</button>`).join('')}</div><small>Más alto: más vida y fuerza, pero más lento. Más bajo: más rápido y esquiva antes, pero más frágil. No se puede cambiar después.</small></div>
         <div class="cp-fila"><h4>Piel</h4><div>${colores('piel', BS.PIELES)}</div></div>
@@ -13911,9 +13916,16 @@ function pintarCreador() {
         <div class="cp-fila"><h4>Marca en la cara</h4><div>${opciones('marca', MARCAS)}</div></div>
         <div class="cp-fila"><h4>Pelo</h4><div>${colores('pelo', BS.PELOS)}</div><div>${opciones('peinado', PEINADOS)}</div></div>
         <div class="cp-fila"><h4>Barba</h4><div>${opciones('barba', BARBAS)}</div></div>
+        <div class="cp-fila"><h4>Complemento</h4><div>${opciones('complemento', COMPLEMENTOS)}</div></div>
         <div class="cp-fila"><h4>Ropa</h4><div>${colores('ropa', BS.ROPAS)}</div></div>
       </div></div>
     <div class="fila"><button class="primario grande" data-cp="listo">¡Que empiece el reinado!</button></div></div>`;
+  refrescarVistaCreador();
+}
+function refrescarVistaCreador() {
+  const a = estado.reino.aspecto, al = RPG.alturaDe(a.altura), sp = spritesReyAsp(0, a.ropa), im = document.getElementById('cp-ret') as HTMLImageElement | null;
+  if (im) im.src = retratoRey({ ...a }).toDataURL();
+  const vs = document.getElementById('cp-vistas'); if (vs) vs.innerHTML = [0, 2, 1].map((dir) => `<img src="${sp[dir][0].toDataURL()}" alt="" style="width:${Math.round(96 * al.escala)}px;height:${Math.round(96 * al.escala)}px">`).join('');
 }
 /** v0.99.234: al empezar una partida nueva: nombre del IMPERIO, de la CAPITAL y del PRIMER REY (y su dinastía). */
 const SUG_IMPERIO = ['Imperio de Escama', 'Reino del Vapor', 'Corona de Basalto', 'Dominio del Dragón', 'Imperio Ferrolumbre', 'Reino de las Calderas'];
