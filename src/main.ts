@@ -1614,10 +1614,10 @@ function pintarRed() {
     lleno: 'Mundo lleno', 'sin-red': 'Sin conexión',
   };
   el.className = red.enLinea ? 'en-linea' : red.estado === 'conectando' ? 'conectando' : '';
-  el.innerHTML = `<i></i>${txt[red.estado]}`;
-  el.title = red.enLinea
+  el.innerHTML = `<img src="${iconoUI('mundo')}" alt=""><i></i>`; // v0.99.209: solo símbolo
+  el.title = txt[red.estado] + '\n' + (red.enLinea
     ? `Reyes conectados ahora:\n· ${miNombre()} (tú${red.estado === 'anfitrion' ? ', anfitrión' : ''})\n${red.lista().map((o) => '· ' + o.nombre).join('\n')}`
-    : 'El mundo es compartido: cuando haya otros reyes conectados los verás aquí (máximo 4 a la vez).';
+    : 'El mundo es compartido: cuando haya otros reyes conectados los verás aquí (máximo 4 a la vez).');
 }
 /** Ciudades ajenas: las de la nube y las de los reyes conectados ahora (estas mandan, son más recientes). */
 function todasVecinas(): CiudadPublica[] {
@@ -5258,6 +5258,7 @@ function montarDock() {
     const b = $(id); b.innerHTML = `<img src="${url}" alt=""><span>${txt}</span>`; b.classList.add('sup-ico'); b.title = id === 'b-ayuda' ? 'Ayuda: controles y teclas (H)' : 'Ajustes: sonido, pantalla, cuenta (O)'; sup.append(b);
   }
   $('b-opciones').classList.add('sup-ajustes');
+  $('b-opciones').after($('red')); // v0.99.209: conexión junto a Ajustes
   { const bp = $('b-pantalla'); bp.className = ''; bp.removeAttribute('title'); bp.innerHTML = `<img src="${iconoUI('pantalla')}" alt=""> Pantalla completa`; bp.classList.add('op-pantalla'); $('b-repetir-tut').before(bp); }
   document.body.append(d);
   d.addEventListener('click', (e) => {
@@ -10181,10 +10182,9 @@ function pintarHorda(t: number, atacando: boolean) {
   // v0.99.208: recuadro de la horda rehecho: retrato del clan, cuenta atrás grande con barra, defensas y desplegable
   if (!atacando && t > hordaIni) hordaIni = t;
   const pct = atacando ? 100 : Math.max(0, Math.min(100, 100 - (t / Math.max(1, hordaIni)) * 100));
-  h.innerHTML = `<div class="hd-cab"><img class="hd-clan" src="${iconoClan(cl.color, cl.adorno)}" alt=""><div class="hd-txt"><small>${atacando ? 'Ahora mismo' : 'Próxima horda'}</small><b class="hd-t">${atacando ? '¡Atacan!' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`}</b></div><em class="hd-flecha">${hordaAbierta ? '▾' : '▸'}</em></div>`
-    + `<span class="hd-def d${df.nivel}" title="Defensa: ${AS.TEXTO_DEFENSA[df.nivel]}"><img src="${iconoUI('muro')}" alt="">Defensa: ${AS.CORTO_DEFENSA[df.nivel].replace(/^¡|!$/g, '')}</span>`
-    + `<div class="hd-barra"><i style="width:${pct}%"></i></div><div class="hd-clan-n">Clan <b>${cl.nombre}</b> · ${cl.texto}</div>`
-    + (hordaAbierta ? `<div class="hd-mas"><div><span>Contra ellos</span> ${cl.contra}</div><div><span>Tu muralla</span> ${df.cerrada ? 'cerrada' : 'abierta: entran por el hueco'} · ${df.fosos} fosos · ${df.torres} torres</div><div><span>Bestiario</span> ${HO.conocidos(estado.cronica)}/${HO.CLANES.length} clanes conocidos</div><button class="hd-preparar" data-hd-preparar>Preparar defensas</button></div>` : '');
+  h.innerHTML = `<div class="hd-cab"><img class="hd-clan" src="${iconoClan(cl.color, cl.adorno)}" alt=""><div class="hd-txt"><small>${atacando ? 'Ahora mismo' : 'Próxima horda'}</small><b class="hd-t">${atacando ? '¡Atacan!' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`}</b></div><span class="hd-def d${df.nivel}" title="Defensa: ${AS.TEXTO_DEFENSA[df.nivel]}"><img src="${iconoUI('muro')}" alt=""></span><em class="hd-flecha">${hordaAbierta ? '▾' : '▸'}</em></div>`
+    + `<div class="hd-barra"><i style="width:${pct}%"></i></div>`
+    + (hordaAbierta ? `<div class="hd-mas"><div class="hd-clan-n">Clan <b>${cl.nombre}</b> · ${cl.texto}</div><div><span>Contra ellos</span> ${cl.contra}</div><div><span>Tu muralla</span> ${df.cerrada ? 'cerrada' : 'abierta: entran por el hueco'} · ${df.fosos} fosos · ${df.torres} torres</div><div><span>Bestiario</span> ${HO.conocidos(estado.cronica)}/${HO.CLANES.length} clanes conocidos</div><button class="hd-preparar" data-hd-preparar>Preparar defensas</button></div>` : '');
   void colDef;
 }
 let hordaIni = 0, hordaAbierta = false;

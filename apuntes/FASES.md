@@ -314,3 +314,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.206: inventario completo + botones de arriba nuevos
 - v0.99.207: letrero de madera, horda arriba, minimapa del Rey
 - v0.99.208: recuadro de la horda rehecho
+- v0.99.209: horda compacta + conexión como símbolo junto a Ajustes ✓

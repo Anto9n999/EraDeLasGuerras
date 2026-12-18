@@ -1547,3 +1547,25 @@ body:not(.m-rey) #mapa-caja { background: none !important; border: none !importa
 #horda .hd-txt small { white-space: nowrap; }
 #horda .hd-flecha { margin-left: auto; }
 #horda .hd-def { margin: 6px 0 0; display: flex; width: fit-content; }
+/* v0.99.209: conexión = solo símbolo junto a Ajustes */
+#botones-sup #red { flex: 0 0 auto; position: relative; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%; font-size: 0; gap: 0; background: var(--papel, var(--panel)); border: 2px solid var(--borde); box-shadow: var(--tostado, none); cursor: pointer; }
+#botones-sup #red img { width: 32px; height: 32px; image-rendering: pixelated; opacity: .55; filter: grayscale(.7); }
+#botones-sup #red.en-linea img { opacity: 1; filter: none; }
+#botones-sup #red.conectando img { opacity: .85; filter: grayscale(.3); }
+#botones-sup #red i { position: absolute; right: 1px; bottom: 1px; width: 11px; height: 11px; border: 2px solid var(--tinta); }
+#botones-sup #red:hover { border-color: #8a3a1e; }
+@media (max-width: 999px) { #botones-sup #red { width: 40px; height: 40px; } #botones-sup #red img { width: 28px; height: 28px; } }
+/* v0.99.209: horda compacta: una fila (clan, tiempo, defensa, flecha) + barra fina; el resto en el desplegable */
+#horda { padding: 5px 8px 6px !important; min-width: 0; }
+#horda .hd-cab { gap: 6px; }
+#horda .hd-clan { width: 28px; height: 28px; }
+#horda .hd-txt { flex-direction: row; align-items: baseline; gap: 6px; }
+#horda .hd-txt small { font-size: 10px; }
+#horda .hd-t { font-size: 19px !important; }
+#horda .hd-def { margin: 0 0 0 auto; padding: 2px; width: auto; }
+#horda .hd-def img { width: 16px; height: 16px; }
+#horda .hd-flecha { margin-left: 0; }
+#horda .hd-barra { height: 4px; margin: 5px 0 0; }
+#horda .hd-mas .hd-clan-n { font-size: 12px; }
+#botones-sup #red img { opacity: .9; filter: saturate(.6); }
+#botones-sup #red:not(.en-linea):not(.conectando) i { background: #c0301a; }
