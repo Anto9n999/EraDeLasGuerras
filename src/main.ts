@@ -43,7 +43,7 @@ import { tamCastillo, rectDeCastillo, LARGO_M, escalaPara, CASTILLO_K, CASTILLO_
 import { T } from './mundo/mundo';
 await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de calcular el punto de inicio
 const INICIO = M.inicio();
-import { crearTodo, rey as spritesRey, reyPiel, reyPersonal, PIELES_REY, TS, habitante, NUM_HABITANTES, lienzo } from './render/sprites';
+import { crearTodo, rey as spritesRey, reyPiel, reyPersonal, PIELES_REY, TS, habitante, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
 import * as BS from './juego/blason';
 import { vistaRot, crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoPanel, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho, casaPisos, bocaCasaPisos, componerLado, ED_W } from './render/edificios';
 import { FACHADAS_MODULO } from './render/fachadasModulos';
@@ -4757,7 +4757,94 @@ mini.addEventListener('pointerdown', (e) => {
   cam.y = my;
   e.stopPropagation();
 });
+/* v0.99.207: MINIMAPA DEL REY (solo en modo Rey): mapa de papel de los alrededores del Rey, biomas con colores
+   suaves, líneas de nivel (topografía) y chinchetas con nombre de lo que hay cerca (tu ciudad, colonias, otros reinos…). */
+const MR_LADO = 360, MR_G = 128; // casillas que abarca y muestras por lado
+let mrNiebla: HTMLCanvasElement | null = null;
+let mrFondo: ImageData | null = null, mrCx = NaN, mrCy = NaN;
+const PAPEL_MR = [230, 212, 171];
+function colorMapaRey(t: number): [number, number, number] {
+  const h = COLOR_TIPO[t] ?? '#999999', c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const agua = t === M.T.PROFUNDO || t === M.T.COSTA || t === M.T.LAGO || t === M.T.RIO || t === M.T.MAR_BRAVO || t === M.T.ARRECIFE;
+  const k = agua ? 0.25 : 0.32; // mezcla con el papel: colores apagados de atlas
+  return [0, 1, 2].map((i) => Math.round(c[i] * (1 - k) + PAPEL_MR[i] * k)) as [number, number, number];
+}
+function fondoMapaRey(cx: number, cy: number) {
+  const W = mini.width, celda = W / MR_G, paso = MR_LADO / MR_G, x0 = cx - MR_LADO / 2, y0 = cy - MR_LADO / 2;
+  const img = mctx.createImageData(W, W), d = img.data, niv: number[] = [], tip: number[] = [];
+  for (let j = 0; j < MR_G; j++) for (let i = 0; i < MR_G; i++) { const x = x0 + (i + 0.5) * paso, y = y0 + (j + 0.5) * paso; tip.push(M.tipoEn(x, y)); niv.push(M.nivelEn(x, y)); }
+  for (let j = 0; j < MR_G; j++) for (let i = 0; i < MR_G; i++) {
+    const k = j * MR_G + i, [r, g, b] = colorMapaRey(tip[k]);
+    const linea = (i < MR_G - 1 && niv[k + 1] !== niv[k]) || (j < MR_G - 1 && niv[k + MR_G] !== niv[k]);
+    for (let py = Math.floor(j * celda); py < Math.floor((j + 1) * celda); py++) for (let px = Math.floor(i * celda); px < Math.floor((i + 1) * celda); px++) {
+      const o = (py * W + px) * 4, borde = linea && (px === Math.floor((i + 1) * celda) - 1 || py === Math.floor((j + 1) * celda) - 1);
+      const f = borde ? 0.55 : 1; d[o] = r * f; d[o + 1] = g * f; d[o + 2] = b * f; d[o + 3] = 255;
+    }
+  }
+  return img;
+}
+function chincheta(g: CanvasRenderingContext2D, x: number, y: number, color: string, nombre?: string) {
+  g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(x, y + 1, 3, 1.4, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = color; g.strokeStyle = '#2a1a0c'; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(x, y); g.lineTo(x - 4.5, y - 8); g.arc(x, y - 10, 5, Math.PI * 0.82, Math.PI * 0.18); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#fff8e0'; g.beginPath(); g.arc(x, y - 10.5, 1.8, 0, Math.PI * 2); g.fill();
+  if (!nombre) return;
+  g.font = 'bold 10px Georgia, serif'; const w = g.measureText(nombre).width + 8, lx = Math.max(2, Math.min(mini.width - w - 2, x - w / 2)), ly = y - 28;
+  g.fillStyle = 'rgba(246,234,208,0.92)'; g.strokeStyle = '#8a6a3a'; g.lineWidth = 1; g.fillRect(lx, ly, w, 13); g.strokeRect(lx + 0.5, ly + 0.5, w - 1, 12);
+  g.fillStyle = '#3a2a14'; g.textBaseline = 'middle'; g.fillText(nombre, lx + 4, ly + 7);
+}
+function dibujarMinimapaRey() {
+  const r = estado.rey, W = mini.width;
+  if (!mrFondo || Math.hypot(r.x - mrCx, r.y - mrCy) > MR_LADO / 12) { mrCx = Math.round(r.x); mrCy = Math.round(r.y); mrFondo = fondoMapaRey(mrCx, mrCy); }
+  // el fondo se calcula centrado en (mrCx, mrCy); se desplaza lo que el Rey se haya movido desde entonces
+  const k = W / MR_LADO, ox = (mrCx - r.x) * k, oy = (mrCy - r.y) * k;
+  mctx.fillStyle = '#e6d4ab'; mctx.fillRect(0, 0, W, W);
+  mctx.putImageData(mrFondo, Math.round(ox), Math.round(oy));
+  const x0 = r.x - MR_LADO / 2, y0 = r.y - MR_LADO / 2;
+  { // niebla de papel: lo que no has explorado sale como papel en blanco (no negro)
+    const nc = mrNiebla ??= document.createElement('canvas'); nc.width = W; nc.height = W; const ng = nc.getContext('2d')!;
+    ng.clearRect(0, 0, W, W); pintarNiebla(ng, x0, y0, MR_LADO, MR_LADO, W, W, 1);
+    ng.globalCompositeOperation = 'source-in'; ng.fillStyle = '#e9dcbc'; ng.fillRect(0, 0, W, W); ng.globalCompositeOperation = 'source-over';
+    mctx.globalAlpha = 0.94; mctx.drawImage(nc, 0, 0); mctx.globalAlpha = 1;
+  }
+  const dentro = (x: number, y: number) => x > x0 && x < x0 + MR_LADO && y > y0 && y < y0 + MR_LADO;
+  const P = (x: number, y: number) => [(x - x0) * k, (y - y0) * k] as const;
+  if (performance.now() - mrPinsT > 600) { mrPinsT = performance.now(); mrPins = pinsMapaRey(x0, y0, dentro); }
+  // primero las chinchetas sin nombre, luego las que lo llevan (encima)
+  for (const [x, y, c, n] of mrPins) { const [px, py] = P(x, y); chincheta(mctx, px, py, c, n); }
+  mrResto(r, W, dentro);
+}
+let mrPins: [number, number, string, string?][] = [], mrPinsT = 0;
+function pinsMapaRey(x0: number, y0: number, dentro: (x: number, y: number) => boolean) {
+  void x0; void y0;
+  const pins: [number, number, string, string?][] = [];
+  for (const c of cuevasConocidasLista()) if (dentro(c.x, c.y)) pins.push([c.x, c.y, '#4a4a52']);
+  for (const z of mazmorrasConocidasLista()) if (dentro(z.x, z.y)) pins.push([z.x, z.y, '#2a2a30', 'Mazmorra']);
+  for (const ce of ciudadesEnemigasCerca(MR_LADO)) if (dentro(ce.x, ce.y) && visto(ce.x, ce.y)) pins.push([ce.x, ce.y, '#c8402a', ce.nombre]);
+  for (const v of todasVecinas()) if (dentro(v.x, v.y)) pins.push([v.x, v.y, '#3f6ea8', v.nombre]);
+  for (const d of imperiosConocidos()) { const cp = IM.capital(d); if (dentro(cp.x, cp.y) && visto(cp.x, cp.y)) pins.push([cp.x, cp.y, '#8a4aa0', d.nombre]); }
+  for (const b of estado.eco.edificios) if (b.tipo === 'colonia' && b.obra <= 0 && dentro(b.x, b.y)) pins.push([b.x + 1, b.y + 1, '#d8903a', 'Colonia']);
+  { const l = lugarFlecha(); if (l && dentro(l.x, l.y)) pins.push([l.x, l.y, '#f2c230', l.nombre]); }
+  if (estado.ciudad && dentro(estado.ciudad.x, estado.ciudad.y)) pins.push([estado.ciudad.x, estado.ciudad.y, '#b8322e', estado.ciudad.nombre]);
+  return pins.sort((a, b) => (a[3] ? 1 : 0) - (b[3] ? 1 : 0));
+}
+function mrResto(r: { x: number; y: number }, W: number, dentro: (x: number, y: number) => boolean) {
+  // tu ciudad fuera del mapa: flecha en el borde que apunta hacia ella
+  if (estado.ciudad && !dentro(estado.ciudad.x, estado.ciudad.y)) {
+    const a = Math.atan2(estado.ciudad.y - r.y, estado.ciudad.x - r.x), R = W / 2 - 12;
+    const fx = W / 2 + Math.cos(a) * R, fy = W / 2 + Math.sin(a) * R;
+    mctx.save(); mctx.translate(fx, fy); mctx.rotate(a); mctx.fillStyle = '#b8322e'; mctx.strokeStyle = '#2a1a0c'; mctx.lineWidth = 1.5;
+    mctx.beginPath(); mctx.moveTo(8, 0); mctx.lineTo(-6, -6); mctx.lineTo(-3, 0); mctx.lineTo(-6, 6); mctx.closePath(); mctx.fill(); mctx.stroke(); mctx.restore();
+  }
+  // el Rey: punto dorado con anillo, en el centro
+  mctx.fillStyle = '#f2c230'; mctx.strokeStyle = '#2a1a0c'; mctx.lineWidth = 2;
+  mctx.beginPath(); mctx.arc(W / 2, W / 2, 5, 0, Math.PI * 2); mctx.fill(); mctx.stroke();
+  // rosa de los vientos mínima y marco
+  mctx.fillStyle = '#3a2a14'; mctx.font = 'bold 11px Georgia, serif'; mctx.textAlign = 'center'; mctx.fillText('N', W - 14, 14); mctx.textAlign = 'start';
+  mctx.strokeStyle = '#8a6a3a'; mctx.lineWidth = 3; mctx.strokeRect(1.5, 1.5, W - 3, W - 3);
+}
 function dibujarMinimapa() {
+  if (estado.modo === 'rey') return dibujarMinimapaRey();
   const v = ventanaMini(), P = M.ANCHO_TOTAL / vista.width;
   mctx.imageSmoothingEnabled = false;
   mctx.drawImage(vista, (v.x0 - M.X_MIN) / P, (v.y0 - M.Y_MIN) / P, v.L / P, v.L / P, 0, 0, mini.width, mini.height);
@@ -5165,6 +5252,7 @@ function montarDock() {
   d.append($('b-vista')); // v0.99.202/204: modo Rey siempre a la vista (V), al final
   // v0.99.204: ajustes arriba a la derecha (botón grande de tuercas) con ayuda y pantalla completa al lado
   const sup = $('botones-sup');
+  if (matchMedia('(min-width: 1000px)').matches) $('lado-der').prepend($('horda')); // v0.99.207: horda encima de Ajustes
   // v0.99.206: arriba a la derecha solo Ayuda y Ajustes (iconos hechos con geometría); pantalla completa va DENTRO de Ajustes
   for (const [id, url, txt] of [['b-ayuda', iconoAyuda(), 'Ayuda'], ['b-opciones', iconoEngranajes(), 'Ajustes']] as const) {
     const b = $(id); b.innerHTML = `<img src="${url}" alt=""><span>${txt}</span>`; b.classList.add('sup-ico'); b.title = id === 'b-ayuda' ? 'Ayuda: controles y teclas (H)' : 'Ajustes: sonido, pantalla, cuenta (O)'; sup.append(b);

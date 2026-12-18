@@ -1490,3 +1490,29 @@ body.en-inicio #dock, body.colocando-castillo #dock, body.colocando-ed #dock, bo
 #botones-sup button.sup-ico { height: 40px; padding: 0 10px 0 3px; gap: 4px; font-size: 12px; }
 #botones-sup button.sup-ico img { width: 32px; height: 32px; }
 #botones-sup button.sup-ajustes img { width: 40px; height: 40px; margin: -4px 0; }
+/* ===== v0.99.207: letrero de MADERA del reino (destaca sobre el papel), minimapa solo en modo Rey ===== */
+#hud-sup {
+  max-width: none; padding: 8px 14px 8px 8px; border: 2px solid #2e1a0a !important; border-radius: 6px !important; color: #f6e7c4;
+  background:
+    radial-gradient(circle at 8px 8px, #e8c060 0 2px, #6a4a18 2.5px, transparent 3.2px),
+    radial-gradient(circle at calc(100% - 8px) 8px, #e8c060 0 2px, #6a4a18 2.5px, transparent 3.2px),
+    radial-gradient(circle at 8px calc(100% - 8px), #e8c060 0 2px, #6a4a18 2.5px, transparent 3.2px),
+    radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), #e8c060 0 2px, #6a4a18 2.5px, transparent 3.2px),
+    repeating-linear-gradient(178deg, transparent 0 7px, #00000018 7px 8px, transparent 8px 15px, #ffffff0d 15px 16px),
+    linear-gradient(180deg, #8a5a2e, #6a4220 55%, #54341a) !important;
+  box-shadow: inset 0 1px 0 #c89a5a, inset 0 -2px 0 #3a220e, inset 0 0 0 1px #a8743e55, 0 3px 0 #2a1608, 0 8px 18px #0006 !important;
+}
+#hud-sup .escudo { width: 52px; height: 52px; background: radial-gradient(circle at 40% 35%, #f6dc8a, #c8901e 70%, #8a6010); border: 2px solid #2e1a0a; box-shadow: inset 0 0 0 2px #fff3c455, 0 2px 0 #2a1608; }
+#hud-sup .escudo img { width: 34px; height: 34px; image-rendering: pixelated; }
+#hud-sup .reino { min-width: 0; flex: 1; }
+.nombre-reino { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; color: #ffd98a !important; text-shadow: 0 2px 0 #2a1608, 0 0 6px #0006 !important; font-size: 21px !important; line-height: 1.1; }
+.nombre-reino small { display: block; margin: 1px 0 0 !important; font-size: 12.5px !important; color: #f0dcb0 !important; text-shadow: 0 1px 0 #2a1608; font-weight: 400; }
+#hud-sup .info { flex-wrap: wrap !important; white-space: normal !important; overflow: visible !important; gap: 2px 8px; margin-top: 3px; font-size: 12.5px; color: #e8d2a6 !important; }
+#hud-sup .info span { white-space: nowrap; }
+/* minimapa: solo con el Rey (en la vista aérea no sirve: ya ves el mapa) */
+body:not(.m-rey) #minimapa { display: none; }
+body:not(.m-rey) #mapa-caja { background: none !important; border: none !important; box-shadow: none !important; padding: 0; min-width: 0; min-height: 0; }
+#minimapa { image-rendering: auto; border-radius: 3px; }
+/* la horda, arriba a la derecha encima de Ayuda/Ajustes */
+#lado-der > #horda { position: static; width: 100%; box-sizing: border-box; justify-content: center; flex: none; }
+#hud-sup .info span { white-space: normal !important; color: #e8d2a6 !important; overflow: visible !important; text-overflow: clip !important; max-width: none !important; }
