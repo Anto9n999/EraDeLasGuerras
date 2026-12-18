@@ -1658,3 +1658,13 @@ body.m-rey #hud-rpg { top: auto; bottom: 14px; align-items: flex-end; }
 @media (max-width: 999px) { body.m-rey #hud-rpg { bottom: 92px; } }
 #rueda .rd-op { box-shadow: none !important; }
 #hud-rpg .hr-acc { background: radial-gradient(circle at 40% 35%, #f0e2c0, #c8aa74); }
+/* v0.99.214: selector de compañía en la rueda */
+#rueda .rd-disco::before { left: -195px; top: -195px; width: 390px; height: 390px; background: radial-gradient(circle, transparent 62px, rgba(230,212,171,.9) 63px, rgba(214,192,146,.92) 193px, #7a5a24 194px); }
+#rueda .rd-comps { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); width: min(760px, 96vw); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+#rueda .rd-comps > small { flex-basis: 100%; text-align: center; color: #f2e2b8; font-size: 12px; text-shadow: 1px 1px 0 #000; }
+#rueda .rd-comp { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 5px 10px 5px 26px; text-align: left; background: var(--papel, var(--panel)); border: 2px solid var(--borde); border-radius: 5px; color: var(--tinta); cursor: pointer; max-width: 240px; }
+#rueda .rd-comp kbd { position: absolute; left: 6px; top: 6px; font: 700 10px system-ui; }
+#rueda .rd-comp b { font-size: 12.5px; } #rueda .rd-comp span { font-size: 10.5px; color: var(--tenue); } #rueda .rd-comp em { font-style: normal; font-size: 10.5px; color: #3a6a1e; font-weight: 700; }
+#rueda .rd-comp.sel { border-color: var(--latón); box-shadow: 0 0 0 2px #e8c050; }
+#rueda .rd-comp.hambre em { color: #b0301a; }
+.cp-viveres { font-size: 12px; color: #3a6a1e; font-weight: 700; margin: 2px 0 4px; } .cp-viveres.mal { color: #b0301a; }

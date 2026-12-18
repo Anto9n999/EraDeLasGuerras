@@ -211,6 +211,7 @@ import * as PT from './juego/peticiones';
 import * as PB from './juego/pueblo';
 import * as HO from './juego/hordas';
 import * as MD from './juego/mando';
+import * as DST from './juego/destacamentos';
 import * as IN from './render/insignias';
 import * as IC from './render/iconos';
 import * as CA from './juego/calles';
@@ -1924,6 +1925,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomObjetivo = Math.min(S_MAX, zoomObjetivo * 1.4);
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomObjetivo = Math.max(S_MIN, zoomObjetivo / 1.4);
   const dig = /^Digit([0-9])$/.exec(e.code);
+  if (dig && document.getElementById('rueda')?.hidden === false) { elegirCompRueda(+dig[1] - 1); return; } // con la rueda abierta, 1-9 elige compañía
   if (dig && $('menu-construir').hidden && estado.modo === 'rey' && !escribiendo()) { const c = consumibles()[(+dig[1] + 9) % 10]; if (c) usarObjeto(c); }
   if (dig && !$('menu-construir').hidden) { const t = E.ORDEN_ED[(+dig[1] + 9) % 10 + (teclas.has('ShiftLeft') ? 10 : 0)]; if (t) elegirEdificio(t); }
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
@@ -7324,6 +7326,7 @@ function dibujar() {
     for (let i = 0; i < n; i++) { const [x, y] = sitioSinTecho(c, i); objs.push({ y, f: () => dibujarSinTecho(i, x, y) }); }
   }
   if (c && estado.mil.rey.muerto <= 0) objs.push({ y: estado.rey.y, f: dibujarRey });
+  for (const cp of estado.mando.companias) if (cp.mision && visto(cp.mision.x, cp.mision.y)) { const q = cp; objs.push({ y: q.mision!.y, f: () => dibujarPuestoComp(q) }); } // v0.99.214
   if (comp && compId) objs.push({ y: comp.y, f: dibujarCompanera });
   for (const o of red.lista()) if (o.ciudad && visto(o.vx, o.vy)) objs.push({ y: o.vy, f: () => dibujarOtroRey(o) });
   objs.sort((a, b) => a.y - b.y);
@@ -7894,15 +7897,32 @@ function dibujarRey() {
   }
 }
 
-/** v0.99.211: anillo de resistencia junto al Rey (tipo Zelda): solo se ve al gastarla; rojo si queda poca o se rompió la guardia. */
+/** v0.99.215: resistencia = un RAYO junto al Rey (lo pidió el usuario): se vacía al gastarla y se llena de abajo arriba;
+ *  solo se ve cuando no está llena; parpadea en rojo si queda poca o se rompió la guardia. */
+const RAYO = ['....##', '...##.', '..##..', '.####.', '..##..', '.##...', '##....'];
 function anilloResistencia(x: number, y: number, k: number) {
   if (resRey.v >= RPG.RES.max - 0.5 && guardiaRotaT <= 0) return;
-  const f = resRey.v / RPG.RES.max, rr = 4 * k, poca = f < 0.25 || guardiaRotaT > 0;
-  ctx.save(); ctx.lineCap = 'butt';
-  ctx.lineWidth = 3 * k; ctx.strokeStyle = 'rgba(20,14,6,0.75)'; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.stroke();
-  ctx.lineWidth = 2 * k; ctx.strokeStyle = poca ? (Math.floor(performance.now() / 150) % 2 ? '#ff5a3a' : '#c0301a') : resRey.espera > 0 ? '#9ad86a' : '#6ad04a';
-  ctx.beginPath(); ctx.arc(x, y, rr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f); ctx.stroke();
+  const f = resRey.v / RPG.RES.max, poca = f < 0.25 || guardiaRotaT > 0, px = Math.max(1, Math.round(k * 1.15));
+  const lleno = poca ? (Math.floor(performance.now() / 150) % 2 ? '#ff5a3a' : '#c0301a') : resRey.espera > 0 ? '#f2d84a' : '#ffe86a';
+  const x0 = Math.round(x - 3 * px), y0 = Math.round(y - 4 * px), h = RAYO.length, corte = h - f * h;
+  for (let fy = 0; fy < h; fy++) for (let fx = 0; fx < 6; fx++) {
+    if (RAYO[fy][fx] !== '#') continue;
+    const vecino = (dx: number, dy: number) => RAYO[fy + dy]?.[fx + dx] === '#';
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) if (!vecino(dx, dy)) { ctx.fillStyle = '#241a10'; ctx.fillRect(x0 + (fx + dx) * px, y0 + (fy + dy) * px, px, px); }
+  }
+  for (let fy = 0; fy < h; fy++) for (let fx = 0; fx < 6; fx++) if (RAYO[fy][fx] === '#') { ctx.fillStyle = fy >= corte ? lleno : '#4a3a26'; ctx.fillRect(x0 + fx * px, y0 + fy * px, px, px); }
+}
+/** v0.99.214: el enclave o punto de control de una compañía: estandarte, círculo de vigilancia y víveres. */
+function dibujarPuestoComp(cp: MD.Compania) {
+  const mi = cp.mision!, [x, y] = aPantalla(cam, mi.x, mi.y), k = Math.max(1, cam.s / TS), ctl = mi.tipo === 'control';
+  ctx.save();
+  ctx.strokeStyle = ctl ? 'rgba(242,194,48,0.55)' : 'rgba(120,180,255,0.5)'; ctx.setLineDash([4 * k, 4 * k]); ctx.lineWidth = Math.max(1, k * 0.7);
+  ctx.beginPath(); ctx.ellipse(x, y, (ctl ? 10 : 8) * cam.s, (ctl ? 10 : 8) * cam.s * 0.6, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+  if (ctl) { ctx.fillStyle = '#6a4424'; ctx.fillRect(x - 9 * k, y - 4 * k, 18 * k, 2 * k); ctx.fillStyle = '#c8302a'; for (let i = 0; i < 4; i++) ctx.fillRect(x - 8 * k + i * 5 * k, y - 4 * k, 2 * k, 2 * k); } // barrera
+  ctx.fillStyle = '#3a2a14'; ctx.fillRect(Math.round(x), Math.round(y - 16 * k), Math.max(1, Math.round(k)), Math.round(16 * k));
+  ctx.fillStyle = estado.reino.aspecto.estandarte; ctx.fillRect(Math.round(x + k), Math.round(y - 16 * k), Math.round(7 * k), Math.round(5 * k));
   ctx.restore();
+  if (cam.s >= 6) rotulo(`${cp.nombre} · ${DST.estadoViveres(cp)}`, x, y - 19 * k, 10, (cp.prov ?? 1) < 0.3 ? '#ff8a70' : '#f2e2b8');
 }
 /** v0.99.211: el Rey en guardia: el escudo (o el arma cruzada) delante, hacia donde mira. */
 function dibujarGuardia(x: number, y: number, k: number, dir: number) {
@@ -7915,29 +7935,45 @@ function dibujarGuardia(x: number, y: number, k: number, dir: number) {
 }
 const escudoVisto = (): { M: string; L: string; D: string } => { const e = estado.reino.equipo.escudo ? EQ.ESCUDO[estado.reino.equipo.escudo] : null, m = e ? EQ.MATS_ESCUDO[e.material] : null; return m ? { M: m.color, L: m.luz, D: estado.reino.aspecto.estandarte } : { M: '#8a5a2a', L: '#b8804a', D: '#c8c8d0' }; };
 // ---------------- v0.99.213: RUEDA DE ÓRDENES (mantener T, como en ARK): se suelta T sobre la orden ----------------
-const ORDENES_RUEDA: { id: string; ico: string; nombre: string; desc: string }[] = [
-  { id: 'seguir', ico: 'bandera', nombre: 'Seguidme', desc: 'Todo el ejército sigue al Rey.' },
-  { id: 'carga', ico: 'espadas', nombre: '¡A la carga!', desc: 'Atacan al enemigo más cercano al cursor.' },
-  { id: 'ir', ico: 'flecha', nombre: 'Id allí', desc: 'Marchan al punto del cursor.' },
-  { id: 'quietos', ico: 'escudo', nombre: 'Mantened la posición', desc: 'Se quedan donde están.' },
-  { id: 'ami', ico: 'trono', nombre: '¡A mí!', desc: 'Se reagrupan junto al Rey.' },
-  { id: 'defender', ico: 'aldea', nombre: 'Defended la ciudad', desc: 'Vuelven a proteger la ciudad.' },
+const ORDENES_RUEDA: { id: string; ico: string; nombre: string; desc: string; oficial?: boolean }[] = [
+  { id: 'seguir', ico: 'bandera', nombre: 'Seguidme', desc: 'Las tropas sin oficial (y la compañía elegida) siguen al Rey.' },
+  { id: 'carga', ico: 'espadas', nombre: '¡A la carga!', desc: 'La compañía ataca al enemigo más cercano al cursor.', oficial: true },
+  { id: 'ir', ico: 'flecha', nombre: 'Id allí', desc: 'La compañía marcha al punto del cursor.', oficial: true },
+  { id: 'guardia', ico: 'escudo', nombre: 'Proteged esto', desc: 'La compañía se queda protegiendo el enclave del cursor. Lejos de casa gasta víveres.', oficial: true },
+  { id: 'control', ico: 'mapa', nombre: 'Punto de control', desc: 'La compañía monta un puesto de control en el cursor y vigila el paso. Gasta víveres.', oficial: true },
+  { id: 'convoy', ico: 'plato', nombre: 'Enviar víveres', desc: 'Manda un convoy con comida a la compañía apostada.', oficial: true },
+  { id: 'ami', ico: 'trono', nombre: '¡A mí!', desc: 'La compañía se reagrupa junto al Rey y lo escolta.', oficial: true },
+  { id: 'defender', ico: 'aldea', nombre: 'Al castillo', desc: 'Las tropas sin oficial (y la compañía elegida) vuelven a defender el castillo.' },
   { id: 'grito', ico: 'cuerno', nombre: 'Grito de guerra', desc: '+30 % de ataque durante 12 s.' },
-  { id: 'mando', ico: 'lista', nombre: 'Formaciones', desc: 'Abre la cadena de mando y las formaciones.' },
+  { id: 'mando', ico: 'lista', nombre: 'Oficiales', desc: 'Nombra oficiales, forma compañías y elige formaciones.' },
 ];
+let ruedaComp = 0;
+const compsRueda = () => estado.mando.companias.filter((c) => miembrosDe(c).length > 0);
+function elegirCompRueda(i: number) {
+  const cs = compsRueda(); if (!cs.length) return;
+  ruedaComp = ((i % cs.length) + cs.length) % cs.length; A.sonar('clic', 0.5); pintarCompsRueda();
+}
+function pintarCompsRueda() {
+  const el = document.querySelector('#rueda .rd-comps'); if (!el) return;
+  const cs = compsRueda();
+  el.innerHTML = cs.length ? `<small>Compañía (1-9 o rueda del ratón)</small>` + cs.map((c, i) => `<button class="rd-comp ${i === ruedaComp ? 'sel' : ''} ${(c.prov ?? 1) < 0.3 ? 'hambre' : ''}" data-rd-comp="${i}"><kbd>${i + 1}</kbd><b>${esc(c.nombre)}</b><span>${MD.rango(c.rango).nombre} ${esc(c.oficial)} · ${miembrosDe(c).length} soldados${c.escolta ? ' · escolta' : c.mision ? (c.mision.tipo === 'guardia' ? ' · protege un enclave' : ' · punto de control') : ''}</span>${c.escolta ? '' : `<em>${DST.estadoViveres(c)}</em>`}</button>`).join('')
+    : '<small>Sin oficiales: las tropas solo te siguen o defienden el castillo. Nombra oficiales para dividir el ejército.</small>';
+}
 let ruedaSel = -1, ruedaPunto: { x: number; y: number } | null = null, ruedaCx = 0, ruedaCy = 0;
 function abrirRueda() {
   let w = document.getElementById('rueda');
   if (!w) {
     w = document.createElement('div'); w.id = 'rueda';
-    const R = 118;
-    w.innerHTML = `<div class="rd-disco">${ORDENES_RUEDA.map((o, i) => { const a = (i / ORDENES_RUEDA.length) * Math.PI * 2 - Math.PI / 2; return `<button class="rd-op" data-rd="${i}" style="left:${Math.round(Math.cos(a) * R)}px;top:${Math.round(Math.sin(a) * R)}px"><img src="${iconoUI(o.ico)}" alt=""><b>${o.nombre}</b></button>`; }).join('')}<div class="rd-centro"><b>Órdenes</b><small>Suelta T sobre una</small></div></div>`;
+    const R = 140;
+    w.innerHTML = `<div class="rd-disco">${ORDENES_RUEDA.map((o, i) => { const a = (i / ORDENES_RUEDA.length) * Math.PI * 2 - Math.PI / 2; return `<button class="rd-op" data-rd="${i}" style="left:${Math.round(Math.cos(a) * R)}px;top:${Math.round(Math.sin(a) * R)}px"><img src="${iconoUI(o.ico)}" alt=""><b>${o.nombre}</b></button>`; }).join('')}<div class="rd-centro"><b>Órdenes</b><small>Suelta T sobre una</small></div></div><div class="rd-comps"></div>`;
     w.addEventListener('pointermove', (e) => marcarRueda(e.clientX, e.clientY));
-    w.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-rd]'); if (b) { ruedaSel = +b.dataset.rd!; cerrarRueda(true); } else cerrarRueda(false); });
+    w.addEventListener('wheel', (e) => { e.preventDefault(); elegirCompRueda(ruedaComp + (e.deltaY > 0 ? 1 : -1)); }, { passive: false });
+    w.addEventListener('click', (e) => { const bc = (e.target as HTMLElement).closest<HTMLElement>('[data-rd-comp]'); if (bc) { elegirCompRueda(+bc.dataset.rdComp!); return; } const b = (e.target as HTMLElement).closest<HTMLElement>('[data-rd]'); if (b) { ruedaSel = +b.dataset.rd!; cerrarRueda(true); } else cerrarRueda(false); });
     document.body.append(w);
   }
   ruedaPunto = raton ? { ...raton } : null; ruedaSel = -1; ruedaCx = innerWidth / 2; ruedaCy = innerHeight / 2;
-  w.hidden = false; botonRey = -1; marcarRueda(-1, -1); A.sonar('menu-abrir', 0.6);
+  if (ruedaComp >= compsRueda().length) ruedaComp = 0;
+  w.hidden = false; botonRey = -1; marcarRueda(-1, -1); pintarCompsRueda(); A.sonar('menu-abrir', 0.6);
 }
 function marcarRueda(x: number, y: number) {
   const w = document.getElementById('rueda'); if (!w) return;
@@ -7953,22 +7989,62 @@ function cerrarRueda(ejecutar: boolean) {
   if (ejecutar && ruedaSel >= 0) ordenRueda(ORDENES_RUEDA[ruedaSel].id);
 }
 function ordenRueda(id: string) {
-  const m = estado.mil, mias = m.unidades.filter((u) => u.bando === 'rey' && u.vida > 0), ids = mias.map((u) => u.id), r = estado.rey;
+  const m = estado.mil, r = estado.rey, cs = compsRueda(), comp = cs[ruedaComp];
   if (id === 'grito') return gritoDeGuerra();
   if (id === 'mando') return abrirMando();
-  if (!mias.length) return avisar('No tienes tropas a las que dar órdenes.', '');
+  const o = ORDENES_RUEDA.find((x) => x.id === id)!;
+  if (o.oficial && !comp) return avisar('Para dividir el ejército hacen falta OFICIALES: sin oficial, las tropas solo te siguen o se quedan junto al castillo. Nómbralos en «Oficiales».', 'mal');
   const p = ruedaPunto ?? { x: r.x, y: r.y };
   A.sonar('horda', 0.35);
-  if (id === 'seguir' || id === 'defender') { C.quitarOrdenes(m); m.orden = id; avisar(id === 'seguir' ? '«¡Seguidme!»: el ejército va con el Rey.' : '«¡Defended la ciudad!»', 'bien'); }
-  else if (id === 'ir') { C.ordenarMover(m, ids, p.x, p.y); JG.flotar(p.x, p.y - 1, '¡Aquí!', '#fff3c4'); }
-  else if (id === 'ami') C.ordenarMover(m, ids, r.x, r.y + 1.5);
-  else if (id === 'quietos') for (const u of mias) C.ordenarMover(m, [u.id], u.x, u.y);
-  else if (id === 'carga') {
-    const e = m.unidades.filter((u) => u.bando !== 'rey' && u.vida > 0 && Math.hypot(u.x - p.x, u.y - p.y) < 30).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
-    if (!e) return avisar('No hay enemigos cerca del cursor.', '');
-    C.ordenarAtacar(m, ids, e.id); JG.flotar(e.x, e.y - 1.5, '¡A por él!', '#ff8a70');
+  const sinOficial = () => { const enComp = new Set(estado.mando.companias.flatMap((c) => c.miembros)); return m.unidades.filter((u) => tropaPropia(u) && !enComp.has(u.id)).map((u) => u.id); };
+  if (id === 'seguir' || id === 'defender') {
+    C.quitarOrdenes(m, sinOficial()); m.orden = id;
+    if (comp) { delete comp.mision; comp.escolta = id === 'seguir'; if (id === 'defender' && estado.ciudad) formar(comp, estado.ciudad.x, estado.ciudad.y + 3); }
+    avisar(id === 'seguir' ? '«¡Seguidme!»' : '«¡Al castillo!»: defienden la ciudad.', 'bien');
+  } else if (comp) {
+    const ids = miembrosDe(comp).map((u) => u.id), quien = `${MD.rango(comp.rango).nombre} ${comp.oficial}`;
+    if (id === 'ir') { comp.escolta = false; delete comp.mision; formar(comp, p.x, p.y); JG.flotar(p.x, p.y - 1, `${comp.nombre}: ¡en marcha!`, '#fff3c4'); }
+    else if (id === 'ami') { delete comp.mision; comp.escolta = true; }
+    else if (id === 'guardia' || id === 'control') {
+      comp.escolta = false; comp.mision = { tipo: id, x: p.x, y: p.y }; formar(comp, p.x, p.y);
+      avisar(`${quien}: «${comp.nombre} ${id === 'guardia' ? 'protegerá este enclave' : 'monta un punto de control aquí'}». Lejos de casa gastan víveres: mándales convoyes o pasarán hambre.`, 'bien');
+    } else if (id === 'convoy') {
+      if (!comp.mision) return avisar(`${comp.nombre} no está apostada: los convoyes van a compañías que protegen un enclave o un punto de control.`, 'mal');
+      if (comp.convoy) return avisar(`Ya va un convoy hacia ${comp.nombre}.`, '');
+      const n = ids.length, coste = DST.costeConvoy(n), c0 = estado.ciudad;
+      if (!c0 || estado.eco.rec.comida < coste) return avisar(`El convoy necesita ${coste} de comida.`, 'mal');
+      estado.eco.rec.comida -= coste; DST.mandarConvoy(comp, Math.hypot(comp.mision.x - c0.x, comp.mision.y - c0.y));
+      avisar(`Sale un convoy con ${coste} de comida hacia ${comp.nombre}: llega en ${comp.convoy!.t} s.`, 'bien');
+    } else if (id === 'carga') {
+      const e = m.unidades.filter((u) => u.bando !== 'rey' && u.vida > 0 && Math.hypot(u.x - p.x, u.y - p.y) < 30).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+      if (!e) return avisar('No hay enemigos cerca del cursor.', '');
+      comp.escolta = false; C.ordenarAtacar(m, ids, e.id); JG.flotar(e.x, e.y - 1.5, '¡A por él!', '#ff8a70');
+    }
   }
-  pintarEjercito(true);
+  firmaMando = ''; pintarEjercito(true);
+}
+/** v0.99.214: cada 0,8 s: las compañías apostadas vigilan su sitio y todas las que van por libre gastan víveres. */
+let avisoHambre = 0;
+function aplicarDestacamentos(dt: number) {
+  const c0 = estado.ciudad, md = estado.mando; if (!c0) return;
+  const puestos = estado.eco.edificios.filter((b) => b.tipo === 'puesto' && E.activo(b)).map((b) => ({ x: b.x + 1, y: b.y + 1.5 }));
+  for (const c of md.companias) {
+    const us = miembrosDe(c); if (!us.length) continue;
+    const ce = centroDe(us), mi = c.mision;
+    if (mi) { // vigilan: al enemigo que se acerque a su sitio, a por él; si no, vuelven a su puesto
+      const rad = mi.tipo === 'control' ? 10 : 8;
+      const e = estado.mil.unidades.filter((u) => u.bando !== 'rey' && u.vida > 0 && Math.hypot(u.x - mi.x, u.y - mi.y) < rad).sort((a, b) => Math.hypot(a.x - mi.x, a.y - mi.y) - Math.hypot(b.x - mi.x, b.y - mi.y))[0];
+      if (e) { if (!us.some((u) => u.foco === e.id)) C.ordenarAtacar(estado.mil, us.map((u) => u.id), e.id); }
+      else if (!us.some((u) => u.foco) && (!c.destino || Math.hypot(c.destino.x - mi.x, c.destino.y - mi.y) > 1)) formar(c, mi.x, mi.y);
+    }
+    if (c.escolta) continue; // la escolta come con el Rey (suministros de siempre)
+    const abast = SU.abastecido(ce, c0, puestos), enPuesto = !!mi && Math.hypot(ce.x - mi.x, ce.y - mi.y) <= DST.RADIO_PUESTO;
+    const antes = c.prov ?? 1, r = DST.actualizar(c, dt, abast, enPuesto, us.length);
+    if (r.llega) avisar(`El convoy ha llegado a ${c.nombre}: tienen víveres para ${Math.round((c.reserva ?? 0) / 60)} min.`, 'bien');
+    if (antes > 0.25 && (c.prov ?? 1) <= 0.25 && performance.now() > avisoHambre) { avisoHambre = performance.now() + 20000; avisar(`${c.nombre} se queda sin víveres: mándales un convoy (rueda T → Enviar víveres) o tráelos a casa.`, 'mal'); }
+    for (let i = 0; i < r.muertos; i++) { const u = us[us.length - 1 - i]; if (u) { u.vida = 0; JG.flotar(u.x, u.y - 1, 'Muere de hambre', '#ff8a70'); } }
+    if (r.muertos) avisar(`${c.nombre}: ${r.muertos === 1 ? 'un soldado ha muerto' : `${r.muertos} soldados han muerto`} de hambre.`, 'mal');
+  }
 }
 
 // ---------------- v0.99.212: EQUIPO DEL REY ESTILO SOULS (Tab o clic en el retrato) ----------------
@@ -9471,6 +9547,7 @@ function aplicarMando(dt: number) {
   escoltaT -= dt;
   if (escoltaT <= 0) {
     escoltaT = 0.8;
+    aplicarDestacamentos(0.8);
     const r = estado.rey;
     for (const c of md.companias) if (c.escolta && c.miembros.length) {
       // la escolta forma detrás del Rey, mirando hacia donde va
@@ -9560,6 +9637,7 @@ function pintarMando() {
     }).join('');
     return `<div class="compania" style="--col:${IN.COLOR_COMPANIA[ci % IN.COLOR_COMPANIA.length]}">
       <div class="cp-cab">${img(IN.insignia(cp.rango, 3), 'ins')}<div><b>${cp.nombre}</b><br><small>${r.nombre} ${cp.oficial} · ${n}/${r.mando} soldados · ataque ×${ef.ataque.toFixed(2)} · defensa ×${ef.defensa.toFixed(2)}${ef.vel !== 1 ? ` · marcha ×${ef.vel.toFixed(2)}` : ''}${cp.escolta ? ' · <i>escolta al Rey</i>' : ''}</small></div></div>
+      ${cp.escolta ? '' : `<div class="cp-viveres ${(cp.prov ?? 1) < 0.3 ? 'mal' : ''}">${cp.mision ? (cp.mision.tipo === 'guardia' ? 'Protege un enclave' : 'Punto de control') + ' · ' : ''}${DST.estadoViveres(cp)}</div>`}
       <div class="formas">${forms}</div>
       <div class="fila cp-acc">
         <button class="mini primario" data-mover="${cp.id}" ${n ? '' : 'disabled'}>Mover a…</button>
@@ -9649,7 +9727,11 @@ function ordenTactica(p: { x: number; y: number } | null, puedeElegir: boolean, 
     return;
   }
   if (!selTropas.size) { avisar('Primero elige tropas: clic sobre ellas o arrastra un recuadro.'); return; }
-  const ids = [...selTropas], malo = C.enemigoEn(m, p.x, p.y);
+  // v0.99.214: solo las tropas con OFICIAL (en una compañía) se pueden mandar lejos; las demás siguen al Rey o guardan el castillo
+  const conOficial = new Set(estado.mando.companias.flatMap((c) => c.miembros));
+  const ids = [...selTropas].filter((id) => conOficial.has(id)), malo = C.enemigoEn(m, p.x, p.y);
+  if (!ids.length) { avisar('Esas tropas no tienen oficial: solo te siguen o se quedan junto al castillo. Nombra oficiales (Ejército → Mando) para dividir el ejército.', 'mal'); return; }
+  if (ids.length < selTropas.size) avisar(`${selTropas.size - ids.length} tropa(s) sin oficial se quedan como estaban.`, '');
   if (malo) { C.ordenarAtacar(m, ids, malo.id); avisar(`⚔ ¡A por él! ${ids.length} tropa${ids.length > 1 ? 's' : ''} atacan`); }
   else { C.ordenarMover(m, ids, p.x, p.y); avisar(`🚩 ${ids.length} tropa${ids.length > 1 ? 's' : ''} van a esa posición y la defienden`); }
   marcaOrden = { x: malo ? malo.x : p.x, y: malo ? malo.y : p.y, hasta: performance.now() + 1200, ataque: !!malo };

@@ -54,6 +54,10 @@ export interface Compania {
   destino?: { x: number; y: number }; ang: number;
   /** escolta al Rey: la formación le sigue a donde vaya */
   escolta?: boolean;
+  /** v0.99.214: destacamento: protege un enclave o hace de punto de control (destacamentos.ts) */
+  mision?: { tipo: 'guardia' | 'control'; x: number; y: number };
+  /** víveres 0-1, segundos de comida guardados en su puesto, convoy en camino y hambre acumulada */
+  prov?: number; reserva?: number; convoy?: { t: number; seg: number }; hambre?: number;
 }
 export interface Mando { companias: Compania[]; sig: number }
 export const nuevo = (): Mando => ({ companias: [], sig: 1 });
