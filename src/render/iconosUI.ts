@@ -32,7 +32,7 @@ export const MAPAS: Record<string, string[]> = {
   plato: ['................', '................', '.....oooooo.....', '....oMMMMmMo....', '...oMMmMMMMMo...', '...oMMMMMMMDo...', '....oDDDDDDo....', '.oooooooooooooo.', 'oWWWWWWWWWWWWWWo', 'oSWWWWWWWWWWWWSo', '.oSSWWWWWWWWSSo.', '..ooSSSSSSSSoo..', '....oooooooo....', '................', '................', '................'],
   pergamino: ['................', '.oooooooooooo...', 'oNWWWWWWWWWWNo..', 'oNoWWWWWWWWWNo..', '.oWWkkkkkkWWo...', '.oWWWWWWWWWWo...', '.oWWkkkkkWWWo...', '.oWWWWWWWWWWo...', '.oWWkkkkkkkWo...', '.oWWWWWWWWWWo...', '.oWWkkkWWWWWo...', '.oWWWWWWWWWWo...', 'oNWWWWWWWWWWNo..', 'oNoooooooooNo...', '.oooooooooooo...', '................'],
   // v0.99.213: barra de acciones del Rey
-  esquiva: ['............', '......kk....', '.....kYYk...', '.....kkkk...', 'k...kRRk....', '.k.kRRRRk...', 'kk..kRRkRk..', '...kRRk.k...', '..kNk.kNk...', '.kNk...kNk..', 'kk.......kk.', '............'],
+  esquiva: ['......kk....', '.....kmmk...', '.....kmmk...', 'ss...kkk....', '....kRRRk...', 'sss.kRRRRkk.', '....kRRk....', 'ss..kRRk....', '...kDDkDk...', '..kDk..kDk..', '.kDk....kDk.', '.kk......kk.'],
   mochila: ['....kkkk....', '...kN..Nk...', '..kkkkkkkk..', '.kNNNNNNNNk.', '.kNMMMMMMNk.', '.kNMkyykMNk.', '.kNMMMMMMNk.', '.kNNNNNNNNk.', '.kNMMMMMMNk.', '.kNNNNNNNNk.', '..kkkkkkkk..', '............'],
   // v0.99.213: rueda de órdenes
   bandera: ['..k.........', '..kkkkkkk...', '..kRRRRRRk..', '..kRrrrrRRk.', '..kRRRRRRk..', '..kkkkkkk...', '..k.........', '..k.........', '..k.........', '..k.........', '.kkk........', 'kkkkk.......'],

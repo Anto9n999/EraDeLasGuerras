@@ -214,7 +214,6 @@ import * as MD from './juego/mando';
 import * as DST from './juego/destacamentos';
 import * as BG from './juego/bagajes';
 import * as VM from './juego/viveresMar';
-import * as FR from './juego/frascos';
 import { imgBagaje, spriteBagaje } from './render/bagajes';
 import * as IN from './render/insignias';
 import * as IC from './render/iconos';
@@ -249,7 +248,7 @@ import * as FED from './juego/fichaEdificio'; // v0.99.195
 import * as EG from './juego/eventosGlobales';
 import { crearCastillos, spriteCastillo, castilloDe } from './render/castillos';
 import { spriteMineral, imgMineral } from './render/minerales';
-import { imgItem } from './render/itemsPixel';
+import { imgItem, spriteItem } from './render/itemsPixel';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
@@ -1800,48 +1799,54 @@ function dashRey() {
   if (!RPG.gastar(resRey, RPG.RES.dash)) { A.sonar('golpe', 0.3); return; }
   const m = Math.hypot(ultDX, ultDY) || 1;
   dashX = ultDX / m; dashY = ultDY / m; dashT = RPG.DASH.dur; invulT = RPG.DASH.invul; dashCd = RPG.DASH.cd;
-  A.sonar('clic', 0.5);
+  A.sonar('clic', 0.5); JG.polvo(estado.rey.x, estado.rey.y, 12); JG.estallido(estado.rey.x, estado.rey.y - 0.5, 6, ['#ffffff', '#e8f0ff'], 2, { g: 0, vida: 0.25, t: 0.12 }); // v0.99.221: nube y estela
 }
 function defensaRey(d: number, desde?: { x: number; y: number }): number {
   if (invulT > 0) return 0; // esquivando: invulnerable
   if (!bloqueando() || !desde) return d;
   const r = estado.rey, [vx, vy] = DIRV[r.dir];
   const b = RPG.danoBloqueado(d, true, RPG.deFrente(r.x, r.y, vx, vy, desde.x, desde.y), resRey, paradaRey());
-  if (b.roto) { guardiaRotaT = 1.2; JG.flotar(r.x, r.y - 1.6, '¡Guardia rota!', '#ff8a70'); A.sonar('golpe', 0.9); }
-  else if (b.dano < d) { JG.flotar(r.x, r.y - 1.6, 'Parado', '#e8f0ff'); A.sonar('clic', 0.7); }
+  if (b.roto) { guardiaRotaT = 1.2; JG.flotar(r.x, r.y - 1.6, '¡Guardia rota!', '#ff8a70', true); A.sonar('golpe', 0.9); JG.sacudir(0.45); JG.paron(0.12); JG.estallido(r.x + vx * 0.6, r.y - 0.6, 16, JG.COLOR.chispas, 6, { g: 8, vida: 0.5, t: 0.14 }); }
+  else if (b.dano < d) { JG.flotar(r.x, r.y - 1.6, 'Parado', '#e8f0ff'); A.sonar('clic', 0.7); JG.chispas(r.x + vx * 0.6, r.y - 0.6 + vy * 0.3, 10); JG.paron(0.05); JG.sacudir(0.12); } // v0.99.221: chispas y parón
   return b.dano;
 }
 /** cuánto para el bloqueo: sin escudo, con el arma (60 %); con escudo, lo que diga el escudo */
-const paradaRey = () => EQ.paradaDe(estado.reino.equipo.escudo);
-// ---------------- v0.99.220: FRASCOS DEL REY (frascos.ts): R cura, F vigor; se rellenan en casa ----------------
-let bebiendoT = 0, vigorT = 0, frascoCd = 0, rellenoT = 0;
-const eraRey = () => BG.eraEfectiva(E.eraDe(estado.eco), polarAbierta());
-const frascosRey = () => (estado.reino.frascos ??= FR.nuevos(eraRey()));
-const CURAS = (): Record<string, number> => Object.fromEntries(Object.entries(FL.USO).filter(([, u]) => u.cura && !u.efectos).map(([id, u]) => [id, u.cura ?? 0]));
-function beberFrasco(id: FR.IdFrasco) {
-  const r = estado.mil.rey; if (r.muerto > 0 || frascoCd > 0 || bebiendoT > 0) return;
-  const f = frascosRey();
-  if (id === 'cura') {
-    if (r.vida >= C.vidaRey(estado.mil)) return avisar('El Rey ya tiene toda la vida.');
-    if (!FR.beber(f, 'cura')) { const p = FR.mejorCura(CURAS(), (x) => FL.cuantos(estado.mochila, x as FL.IdItem)); if (p) usarObjeto(p as FL.IdItem); else { avisar('La cantimplora está vacía: vuelve a la ciudad o a un puesto para rellenarla.', 'mal'); A.sonar('golpe', 0.3); } return; }
-    bebiendoT = FR.FRASCO.cura.dur; JG.flotar(estado.rey.x, estado.rey.y - 1.6, 'Bebes…', '#ff9a8a');
-  } else {
-    if (!FR.beber(f, 'vigor')) { avisar('No te queda tónico de vigor: se rellena en la ciudad o en un puesto.', 'mal'); A.sonar('golpe', 0.3); return; }
-    resRey.v = RPG.RES.max; resRey.espera = 0; vigorT = FR.FRASCO.vigor.dur; JG.flotar(estado.rey.x, estado.rey.y - 1.6, '¡Vigor!', '#f2d870');
-  }
-  frascoCd = FR.FRASCO[id].cd; A.sonar('botin', 0.6, id === 'cura' ? 60 : 160);
+const paradaRey = () => EQ.paradaDe(escudoUsable());
+/** v0.99.221: el escudo solo cuenta si va con arma corta o cuchillo (regla del usuario) */
+function motivoEscudoArma(): string | null { const e = estado.reino.equipo; return EQ.motivoNoEscudoArma(e.arma ? claseDe(e.arma) : null, !!e.corta, !!e.cuchillo); }
+const escudoUsable = () => (estado.reino.equipo.escudo && !motivoEscudoArma() ? estado.reino.equipo.escudo : null);
+// ---------------- v0.99.221: CONSUMIBLES RÁPIDOS (R curar, F resistencia): usan lo mejor que lleve el Rey en la mochila.
+// Los remedios flojos (venda, infusión…) se hacen en cualquier sitio desde la mochila; los buenos, en la Taberna o el
+// Laboratorio alquímico (FL.ED_LUGAR). Al curarse, la vida sube poco a poco y el Rey va más lento: hay que buscar el hueco.
+let bebiendoT = 0, curaPend = 0, usoCd = 0;
+const LENTO_BEBER = 0.45, DUR_BEBER = 1;
+function motivoLugar(r: FL.Receta): string | null { const ed = FL.ED_LUGAR[r.lugar]; return ed && !edListo(ed) ? `Se prepara en: ${E.DEF[ed].nombre} (constrúyela).` : null; }
+function usarRapido(que: 'cura' | 'vigor') {
+  const rr = estado.mil.rey; if (rr.muerto > 0 || usoCd > 0 || bebiendoT > 0) return;
+  if (que === 'cura' && rr.vida >= C.vidaRey(estado.mil)) { JG.flotar(estado.rey.x, estado.rey.y - 1.6, 'Vida llena', '#e8f0ff'); return; }
+  const id = FL.mejorPara(estado.mochila, que);
+  if (!id) { avisar(que === 'cura' ? 'No llevas nada para curarte. Desde la mochila puedes hacer vendas; las pociones buenas, en el Laboratorio alquímico.' : 'No llevas nada para la resistencia. Desde la mochila puedes hacer infusiones; el tónico, en el Laboratorio alquímico; la cecina, en la Taberna.', 'mal'); A.sonar('golpe', 0.3); return; }
+  const u = FL.usar(estado.mochila, estado.efectos, id, Date.now(), E.duracionPociones(estado.eco)); if (!u) return;
+  const x = estado.rey.x, y = estado.rey.y;
+  if (u.cura) { curaPend = C.vidaRey(estado.mil) * u.cura; bebiendoT = DUR_BEBER; JG.estallido(x, y - 0.8, 14, ['#ff8a7a', '#ffd0c0', '#e04a3a'], 3, { g: -1.5, vida: 0.8 }); }
+  if (u.vigor) { resRey.v = Math.min(RPG.RES.max, resRey.v + RPG.RES.max * u.vigor); resRey.espera = 0; JG.estallido(x, y - 0.8, 14, ['#f2d870', '#fff4c0', '#c8a040'], 3, { g: -1.5, vida: 0.8 }); JG.anillo(x, y, '#f2d870', 1.6, 0.35); }
+  JG.flotar(x, y - 1.8, FL.ITEMS[id].nombre, que === 'cura' ? '#ff9a8a' : '#f2d870');
+  usoCd = 0.5; A.sonar('botin', 0.6, que === 'cura' ? 60 : 160); firmaMochila = '';
 }
-function actualizarFrascos(dt: number) {
-  const r = estado.mil.rey; frascoCd = Math.max(0, frascoCd - dt);
-  if (bebiendoT > 0) { const p = Math.min(dt, bebiendoT); bebiendoT -= dt; if (r.muerto <= 0) r.vida = Math.min(C.vidaRey(estado.mil), r.vida + C.vidaRey(estado.mil) * FR.FRASCO.cura.cura * (p / FR.FRASCO.cura.dur)); }
-  if (vigorT > 0) { vigorT -= dt; RPG.recuperar(resRey, dt * (FR.FRASCO.vigor.regenMult - 1), bloqueando()); }
-  rellenoT -= dt;
-  if (rellenoT <= 0 && estado.ciudad) {
-    rellenoT = 1;
-    const puestos = estado.eco.edificios.filter((b) => b.tipo === 'puesto' && E.activo(b)).map((b) => ({ x: b.x + 1, y: b.y + 1.5 }));
-    if (SU.abastecido({ x: estado.rey.x, y: estado.rey.y }, estado.ciudad, puestos) && FR.rellenar(frascosRey(), eraRey())) { avisar('Rellenas la cantimplora y el tónico de vigor.', 'bien'); A.sonar('clic', 0.5); }
-  }
+function actualizarConsumibles(dt: number) {
+  const r = estado.mil.rey; usoCd = Math.max(0, usoCd - dt);
+  if (bebiendoT > 0) { const p = Math.min(dt, bebiendoT) / DUR_BEBER; bebiendoT -= dt; if (r.muerto <= 0) r.vida = Math.min(C.vidaRey(estado.mil), r.vida + curaPend * p); }
+  if (FL.activo(estado.efectos, 'aliento', Date.now())) RPG.recuperar(resRey, dt * (FL.MULT.aliento - 1), bloqueando());
+  // jugo: borde rojo al recibir daño y latido con poca vida
+  let v = document.getElementById('rpg-dano'); if (!v) { v = document.createElement('div'); v.id = 'rpg-dano'; document.body.appendChild(v); }
+  const vmax = C.vidaRey(estado.mil), perdida = vidaAntes - r.vida;
+  if (perdida > 0.5 && r.muerto <= 0) { v.classList.remove('golpe'); void v.offsetWidth; v.classList.add('golpe'); if (perdida > vmax * 0.08) JG.sacudir(Math.min(0.4, 0.1 + perdida / vmax)); }
+  v.classList.toggle('bajo', r.muerto <= 0 && r.vida < vmax * 0.25);
+  vidaAntes = r.vida;
 }
+let vidaAntes = 0;
+/** v0.99.221: nombre corto bajo cada acción (el usuario no entendía los iconos) */
+const NOMBRE_ACC: Record<string, string> = { cura: 'Curarse', vigor: 'Aguante', atacar: 'Atacar', esquiva: 'Esquivar', guardia: 'Bloquear', ordenes: 'Órdenes', equipo: 'Equipo' };
 /** v0.99.211: HUD de la vista RPG (arriba a la izquierda): retrato, nombre, nivel, vida con «eco» del daño y experiencia */
 let hudRpgSk = -1, ecoVida = 1, ecoEspera = 0, hudRpgFirma = '';
 function actualizarHudRpg(dt: number) {
@@ -1852,9 +1857,9 @@ function actualizarHudRpg(dt: number) {
     document.body.appendChild(h);
     // v0.99.213: barra de acciones: cada una con su dibujo y su tecla
     const acc = document.createElement('div'); acc.className = 'hr-acciones';
-    acc.innerHTML = ([['cura', 'cura', 'R', 'Cantimplora de curación: cura el 40 % de la vida poco a poco (mientras bebes vas más lento). Se rellena en la ciudad o en un puesto. Vacía: bebe la mejor poción de la mochila'], ['vigor', 'vigor', 'F', 'Tónico de vigor: llena la resistencia y la recupera mucho más deprisa durante 15 s. Se rellena en la ciudad o en un puesto'], ['atacar', 'espadas', 'Espacio', 'Atacar con el arma (o clic)'], ['esquiva', 'esquiva', 'Mayús', 'Esquiva: toque corto de Mayús. Te lanzas hacia donde vas y nada te hiere durante el salto. Gasta resistencia'], ['guardia', 'escudo', 'Q', 'Guardia: mantén Q para parar los golpes de frente con el escudo (o el arma). Gasta resistencia; sin ella se rompe la guardia'], ['ordenes', 'bandera', 'T', 'Órdenes: mantén T, apunta a una orden y suelta'], ['equipo', 'mochila', 'Tab', 'Equipo del Rey: armas, escudo, armadura y amuleto']] as const)
-      .map(([id, ico, k, t]) => `<button class="hr-acc" data-acc-rpg="${id}" title="${t}"><img src="${iconoUI(ico)}" alt=""><i></i>${id === 'cura' || id === 'vigor' ? '<b class="hr-cargas"></b>' : ''}<kbd>${k}</kbd></button>`).join('');
-    acc.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-acc-rpg]'); if (!b) return; const id = b.dataset.accRpg; if (id === 'cura' || id === 'vigor') beberFrasco(id); else if (id === 'atacar') atacarRey(); else if (id === 'esquiva') dashRey(); else if (id === 'ordenes') abrirRueda(); else if (id === 'equipo') abrirEquipoRey(); else avisar('Mantén Q para ponerte en guardia.', ''); });
+    acc.innerHTML = ([['cura', 'cura', 'R', 'Curarse: usa lo mejor para curar que lleves en la mochila'], ['vigor', 'vigor', 'F', 'Aguante: usa lo mejor para la resistencia que lleves en la mochila'], ['atacar', 'espadas', 'Espacio', 'Atacar con el arma (o clic)'], ['esquiva', 'esquiva', 'Mayús', 'Esquiva: toque corto de Mayús. Te lanzas hacia donde vas y nada te hiere durante el salto. Gasta resistencia'], ['guardia', 'escudo', 'Q', 'Guardia: mantén Q para parar los golpes de frente con el escudo (o el arma). Gasta resistencia; sin ella se rompe la guardia'], ['ordenes', 'bandera', 'T', 'Órdenes: mantén T, apunta a una orden y suelta'], ['equipo', 'mochila', 'Tab', 'Equipo del Rey: armas, escudo, armadura y amuleto']] as const)
+      .map(([id, ico, k, t]) => `<button class="hr-acc" data-acc-rpg="${id}" title="${t}"><img src="${iconoUI(ico)}" alt=""><i></i>${id === 'cura' || id === 'vigor' ? '<b class="hr-cargas"></b>' : ''}<kbd>${k}</kbd><em>${NOMBRE_ACC[id]}</em></button>`).join('');
+    acc.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-acc-rpg]'); if (!b) return; const id = b.dataset.accRpg; if (id === 'cura' || id === 'vigor') usarRapido(id); else if (id === 'atacar') atacarRey(); else if (id === 'esquiva') dashRey(); else if (id === 'ordenes') abrirRueda(); else if (id === 'equipo') abrirEquipoRey(); else avisar('Mantén Q para ponerte en guardia.', ''); });
     h.appendChild(acc);
     h.querySelector('.hr-retrato')!.addEventListener('click', abrirEquipoRey); (h.querySelector('.hr-retrato') as HTMLElement).title = 'Equipo del Rey (Tab)';
     h.querySelector('.hr-nom')!.appendChild($('rpg-efectos')); h.appendChild($('rpg-rapido')); // efectos y cinturón de objetos rápidos (1-9)
@@ -1865,10 +1870,13 @@ function actualizarHudRpg(dt: number) {
     pon('atacar', estado.mil.rey.cd / C.ESPADA.cd, false, estado.mil.rey.muerto > 0);
     pon('esquiva', dashCd / RPG.DASH.cd, dashT > 0, resRey.v < RPG.RES.dash);
     pon('guardia', guardiaRotaT / 1.2, bloqueando(), guardiaRotaT > 0 || resRey.v < 1);
-    const f = frascosRey(); // v0.99.220: frascos con sus cargas
-    pon('cura', frascoCd / FR.FRASCO.cura.cd, bebiendoT > 0, f.cura <= 0 && !FR.mejorCura(CURAS(), (id) => FL.cuantos(estado.mochila, id as FL.IdItem)));
-    pon('vigor', frascoCd / FR.FRASCO.vigor.cd, vigorT > 0, f.vigor <= 0);
-    q('cura').querySelector('.hr-cargas')!.textContent = String(f.cura); q('vigor').querySelector('.hr-cargas')!.textContent = String(f.vigor);
+    for (const que of ['cura', 'vigor'] as const) { // v0.99.221: lo que se usará y cuántos quedan
+      const id = FL.mejorPara(estado.mochila, que), n = FL.cuantosPara(estado.mochila, que), b = q(que);
+      pon(que, usoCd / 0.5, que === 'cura' && bebiendoT > 0, !id);
+      b.querySelector('.hr-cargas')!.textContent = String(n);
+      const im = b.querySelector('img')!, src = id ? (spriteItem(id)?.toDataURL() ?? '') : '';
+      const clave = id ?? '-'; if (b.dataset.usa !== clave) { b.dataset.usa = clave; im.src = src || iconoUI(que); b.title = (que === 'cura' ? 'Curarse (R): ' : 'Resistencia (F): ') + (id ? `usará ${FL.ITEMS[id].nombre} — ${FL.ITEMS[id].desc}` : 'no llevas nada; haz remedios desde la mochila o en la Taberna y el Laboratorio'); }
+    }
   }
   const sk = skinRey();
   if (sk !== hudRpgSk) { hudRpgSk = sk; (h.querySelector('.hr-retrato img') as HTMLImageElement).src = reyPiel[sk][0][0].toDataURL(); }
@@ -1932,9 +1940,9 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && document.getElementById('dlg-equipo-rey')?.hidden === false) { $('dlg-equipo-rey').hidden = true; return; }
   if (e.code === 'Tab' && estado.modo === 'rey' && estado.ciudad) { e.preventDefault(); const dq = document.getElementById('dlg-equipo-rey'); if (dq && !dq.hidden) { dq.hidden = true; A.sonar('menu-cerrar'); } else abrirEquipoRey(); }
   if (e.code === 'KeyR' && colocando && !escribiendo()) girarNuevo();
-  else if (e.code === 'KeyR' && estado.modo === 'rey' && !escribiendo()) beberFrasco('cura'); // v0.99.220
+  else if (e.code === 'KeyR' && estado.modo === 'rey' && !escribiendo()) usarRapido('cura'); // v0.99.221
   else if (e.code === 'KeyR') abrirReinos();
-  if (e.code === 'KeyF' && estado.modo === 'rey' && estado.ciudad && !e.repeat && !escribiendo()) beberFrasco('vigor');
+  if (e.code === 'KeyF' && estado.modo === 'rey' && estado.ciudad && !e.repeat && !escribiendo()) usarRapido('vigor');
   if (e.code === 'KeyY' && e.shiftKey) abrirArbol();
   else if (e.code === 'KeyY') abrirRey();
   if (e.code === 'KeyI') abrirImperios();
@@ -6822,13 +6830,13 @@ function actualizar(dt: number) {
   r.moviendo = m > 0.1 && estado.mil.rey.muerto <= 0;
   // correr gasta resistencia (como en los souls); sin resistencia, se anda
   const correrRey = correr && r.moviendo && dashT <= 0 && resRey.v > 1 && !bloqueando() && (shiftT === 0 || performance.now() - shiftT > 220);
-  if (estado.modo === 'rey') { if (correrRey && !estado.mil.navegando) RPG.gastar(resRey, RPG.RES.correr * dt, true); RPG.recuperar(resRey, dt, bloqueando()); actualizarFrascos(dt); actualizarHudRpg(dt); }
+  if (estado.modo === 'rey') { if (correrRey && !estado.mil.navegando) RPG.gastar(resRey, RPG.RES.correr * dt, true); RPG.recuperar(resRey, dt, bloqueando()); actualizarConsumibles(dt); actualizarHudRpg(dt); }
   if (r.moviendo && dashT <= 0) { ultDX = dx; ultDY = dy; }
   if (r.moviendo) {
     dx /= Math.max(1, m); dy /= Math.max(1, m);
     const ex = B.extrasRey(estado.establo, estado.eco), t = M.tipoEn(r.x, r.y), nav = !!estado.mil.navegando;
     const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula'), TC.tiene(estado.eco, 'casco_vapor'), TC.tiene(estado.eco, 'helice')) * (1 + GA.ef(estado.eco, 'barco')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) * (r.y < 0 && Z4.puedeRomperHielo(estado.z4) ? Z4.VEL_HIELO : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.velEn(r.x, r.y)) : estado.modo === 'rey' ? RPG.velBioma(t, M.velEn(r.x, r.y)) : M.velEn(r.x, r.y); // v0.99.211: biomas parecidos
-    const vel0 = (VEL_REY * (correrRey ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1) * frenoVentisca() * (bebiendoT > 0 ? FR.FRASCO.cura.lento : 1);
+    const vel0 = (VEL_REY * (correrRey ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1) * frenoVentisca() * (bebiendoT > 0 ? LENTO_BEBER : 1);
     const vel = dashT > 0 ? RPG.DASH.dist / RPG.DASH.dur : vel0 * (bloqueando() ? 0.45 : 1); // v0.99.211: esquiva y guardia
     const vn = nav ? VZ.velFlota(flotaTipos(), r.y < 0) : nieveRey(), nx = r.x + dx * vel * vn * dt, ny = r.y + dy * vel * vn * dt; // v0.99.152: la nieve del norte
     const pisa = (x: number, y: number) => (nav ? navegaRey(M.tipoEn(x, y)) && Z4.barcoPuedeEstar(y, Z4.puedeRomperHielo(estado.z4), M.DESHIELO) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y) || NV.hieloPisable(y, M.tipoEn(x, y))) && !cerradaAsalto(x, y) && !MU.bloquea(estado.eco, x, y, false));
@@ -7913,8 +7921,8 @@ function dibujarRey() {
       if (r.moviendo) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(rx + (br > 0 ? 6 : -8) * k), Math.round(ry - 8 * k + hund), Math.round(k), Math.round(k)); }
     } else ctx.drawImage(spr, Math.round(rx - 8 * k), Math.round(ry - 15 * k - alto - rebote * k), Math.round(16 * k), Math.round(16 * k));
     if (bloqueando()) dibujarGuardia(rx, ry - alto, k, r.dir);
-    else if (estado.reino.equipo.escudo && !nada && !nav) { // v0.99.212: el escudo colgado del brazo o a la espalda
-      const ec = spriteEscudo(estado.reino.equipo.escudo, estado.reino.aspecto.estandarte), t = r.dir === 1 ? 8 : 7;
+    else if (escudoUsable() && !nada && !nav) { // v0.99.212: el escudo colgado del brazo o a la espalda
+      const ec = spriteEscudo(escudoUsable()!, estado.reino.aspecto.estandarte), t = r.dir === 1 ? 8 : 7;
       const ox = r.dir === 0 ? -8 : r.dir === 1 ? -4 : r.dir === 2 ? -7 : 0, oy = r.dir === 1 ? -12 : -10;
       ctx.drawImage(ec, Math.round(rx + ox * k), Math.round(ry + oy * k - alto - rebote * k), Math.round(t * k), Math.round(t * k));
     }
@@ -7982,7 +7990,7 @@ function dibujarGuardia(x: number, y: number, k: number, dir: number) {
   ctx.fillStyle = col.L; ctx.fillRect(ex, ey, 6 * k, k); ctx.fillRect(ex, ey, k, 6 * k);
   ctx.fillStyle = col.D; ctx.fillRect(ex + 2 * k, ey + 2 * k, 2 * k, 2 * k);
 }
-const escudoVisto = (): { M: string; L: string; D: string } => { const e = estado.reino.equipo.escudo ? EQ.ESCUDO[estado.reino.equipo.escudo] : null, m = e ? EQ.MATS_ESCUDO[e.material] : null; return m ? { M: m.color, L: m.luz, D: estado.reino.aspecto.estandarte } : { M: '#8a5a2a', L: '#b8804a', D: '#c8c8d0' }; };
+const escudoVisto = (): { M: string; L: string; D: string } => { const e = escudoUsable() ? EQ.ESCUDO[escudoUsable()!] : null, m = e ? EQ.MATS_ESCUDO[e.material] : null; return m ? { M: m.color, L: m.luz, D: estado.reino.aspecto.estandarte } : { M: '#8a5a2a', L: '#b8804a', D: '#c8c8d0' }; };
 // ---------------- v0.99.213: RUEDA DE ÓRDENES (mantener T, como en ARK): se suelta T sobre la orden ----------------
 const ORDENES_RUEDA: { id: string; ico: string; nombre: string; desc: string; oficial?: boolean }[] = [
   { id: 'seguir', ico: 'bandera', nombre: 'Seguidme', desc: 'Las tropas sin oficial (y la compañía elegida) siguen al Rey.' },
@@ -8145,6 +8153,7 @@ function usarItemEquipo(id: string) {
       if (no) { avisar(`${EQ.ESCUDO[id].nombre}: ${no}.`, 'mal'); return; }
       E.pagar(estado.eco, EQ.ESCUDO[id].coste); tiene.push(id); avisar(`La Herrería forja: ${EQ.ESCUDO[id].nombre}.`, 'bien');
     }
+    { const no = motivoEscudoArma(); if (no) { avisar(`${EQ.ESCUDO[id].nombre}: ${no}.`, 'mal'); A.sonar('golpe', 0.3); pintarEquipoRey(); return; } }
     e.escudo = id;
   } else {
     // la misma pieza no puede ir en dos huecos a la vez
@@ -8152,6 +8161,7 @@ function usarItemEquipo(id: string) {
     if (h !== 'corta' && e.corta === id) e.corta = null;
     if (h !== 'cuchillo' && e.cuchillo === id) e.cuchillo = null;
     if (h === 'larga') e.arma = id; else if (h === 'armadura') e.armadura = id; else if (h === 'amuleto') e.amuleto = id; else e[h] = id;
+    if (e.escudo && motivoEscudoArma()) { e.escudo = null; avisar('Con un arma larga no se puede llevar escudo: te lo cuelgas a la espalda (desequipado).', 'mal'); } // v0.99.221
   }
   A.sonar('entrenar'); firmaRey = ''; pintarEquipoRey();
 }
@@ -12076,6 +12086,7 @@ function usarObjeto(id: FL.IdItem) {
   const r = FL.usar(estado.mochila, estado.efectos, id, Date.now(), E.duracionPociones(estado.eco));
   if (!r) return;
   if (r.cura) estado.mil.rey.vida = Math.min(vmax, estado.mil.rey.vida + vmax * r.cura);
+  if (r.vigor) { resRey.v = Math.min(RPG.RES.max, resRey.v + RPG.RES.max * r.vigor); resRey.espera = 0; } // v0.99.221
   { const carne = ['estofado', 'brocheta', 'banquete'].includes(id), dulce = ['pastel', 'banquete', 'miel'].includes(id); if (carne || dulce) { const m = hechoSoc({ t: 'comer', carne, dulce }); if (m) avisar(m, 'mal'); } } // v0.99.137: lo dulce también cuenta (Totehl)
   A.sonar('botin', 0.7, 100);
   avisar(`Usas ${FL.ITEMS[id].nombre.toLowerCase()}: ${FL.ITEMS[id].desc}`, 'bien');
@@ -12096,7 +12107,7 @@ function pintarMochila() {
   const inv = (t: FL.TipoItem[]) => FL.IDS_ITEMS.filter((id) => t.includes(FL.ITEMS[id].tipo) && FL.cuantos(estado.mochila, id) > 0);
   const fila = (id: FL.IdItem) => { const d = FL.ITEMS[id], u = FL.USO[id]; return `<div class="carta"><div class="quien">${d.icono} <b>${d.nombre}</b> ×${FL.cuantos(estado.mochila, id)} ${u ? `<button class="mini primario" data-uso="${id}">Usar</button>` : ''}</div><div class="nota">${d.desc}</div></div>`; };
   const rec = FL.RECETAS.map((r) => {
-    const d = FL.ITEMS[r.id], no = FL.puedeHacer(estado.mochila, estado.eco.rec.oro, r);
+    const d = FL.ITEMS[r.id], no = motivoLugar(r) ?? FL.puedeHacer(estado.mochila, estado.eco.rec.oro, r);
     const ing = Object.entries(r.ingredientes).map(([k, n]) => `${FL.ITEMS[k as FL.IdItem].icono}${FL.cuantos(estado.mochila, k as FL.IdItem)}/${n}`).join(' ');
     return `<div class="carta"><div class="quien">${d.icono} <b>${d.nombre}</b> <span class="nota">${FL.NOMBRE_LUGAR[r.lugar]}</span> <button class="mini ${no ? '' : 'primario'}" data-hacer="${r.id}" ${no ? 'disabled' : ''} title="${no ?? ''}">Preparar${r.oro ? ` (${r.oro} oro)` : ''}</button></div><div class="nota">${ing} · ${d.desc}</div></div>`;
   }).join('');
@@ -12151,6 +12162,7 @@ $('dlg-mochila').addEventListener('click', (e) => {
   if (u) usarObjeto(u.dataset.uso as FL.IdItem);
   if (h) {
     const r = FL.RECETAS.find((x) => x.id === h.dataset.hacer)!;
+    { const no = motivoLugar(r); if (no) return avisar(no, 'mal'); }
     if (FL.puedeHacer(estado.mochila, estado.eco.rec.oro, r)) return;
     estado.eco.rec.oro -= r.oro ?? 0;
     FL.hacer(estado.mochila, 1e9, r);

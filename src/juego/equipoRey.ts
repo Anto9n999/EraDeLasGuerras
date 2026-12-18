@@ -62,3 +62,10 @@ export function motivoNoEscudo(id: string, nivelRey: number, hayHerreria: boolea
   if (!puedePagar(e.coste)) return 'Faltan recursos';
   return null;
 }
+
+/** v0.99.221 (regla del usuario): el escudo SOLO se lleva con arma corta o cuchillo; con un arma larga (de dos manos) no. */
+export function motivoNoEscudoArma(principal: 'larga' | 'corta' | 'cuchillo' | null, hayCorta: boolean, hayCuchillo: boolean): string | null {
+  if (principal === 'larga') return 'el escudo solo se lleva con arma corta o cuchillo: quita el arma larga';
+  if (!principal && !hayCorta && !hayCuchillo) return 'el escudo solo se lleva con arma corta o cuchillo: equipa una';
+  return null;
+}

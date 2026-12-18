@@ -94,6 +94,11 @@ export const ITEMS = {
   polvo_fosil: I('Polvo de fósil', '🦴', 'pocion', 'Piel de piedra durante 4 min (recibes menos daño).'),
   elixir_aurora: I('Elixir de la aurora', '🌌', 'pocion', 'Corres más y recibes menos daño durante 2 min.'),
   pocion_setas: I('Elixir de setas', '🍶', 'pocion', '+35 % de ataque y celeridad 60 s. Sabe fatal.'),
+  // v0.99.221: consumibles del modo RPG (resistencia) y remedios de campo que se hacen desde la mochila
+  venda: I('Venda de hierbas', '🩹', 'pocion', 'Remedio de campo: cura un 15 %.'),
+  infusion: I('Infusión de amapola', '🍵', 'pocion', 'Remedio de campo: devuelve la mitad de la resistencia.'),
+  tonico_vigor: I('Tónico de vigor', '⚗', 'pocion', 'Llena la resistencia y la recupera casi el doble de rápido 20 s.'),
+  cecina: I('Cecina', '🥩', 'comida', 'Carne curada: devuelve un 60 % de resistencia y cura un 10 %.'),
   // ---- mejoras de comida para la ciudad ----
   abono: I('Abono', '💩', 'mejora', '+30 % de comida en la ciudad durante 10 min.'),
   conserva: I('Conserva', '🫙', 'mejora', '+15 % de comida en la ciudad durante 30 min.'),
@@ -111,12 +116,17 @@ export function quitar(m: Mochila, id: IdItem, n = 1): boolean {
 }
 
 // ---------------- Efectos (lo que dura tras usar algo) ----------------
-export type IdEfecto = 'regeneracion' | 'celeridad' | 'fuerza' | 'piedra' | 'cazador' | 'banquete' | 'abono' | 'conserva';
-export const NOMBRE_EFECTO: Record<IdEfecto, string> = { regeneracion: '💚 Regeneración', celeridad: '💨 Celeridad', fuerza: '💪 Fuerza', piedra: '🛡 Piel de piedra', cazador: '🎯 Cazador', banquete: '🍽 Banquete', abono: '🌱 Abono', conserva: '🫙 Conserva' };
+export type IdEfecto = 'aliento' | 'regeneracion' | 'celeridad' | 'fuerza' | 'piedra' | 'cazador' | 'banquete' | 'abono' | 'conserva';
+export const NOMBRE_EFECTO: Record<IdEfecto, string> = { aliento: 'Aliento', regeneracion: '💚 Regeneración', celeridad: '💨 Celeridad', fuerza: '💪 Fuerza', piedra: '🛡 Piel de piedra', cazador: '🎯 Cazador', banquete: '🍽 Banquete', abono: '🌱 Abono', conserva: '🫙 Conserva' };
 export type Efectos = Partial<Record<IdEfecto, number>>; // hasta cuándo (ms)
 export const activo = (e: Efectos, id: IdEfecto, ahora: number) => (e[id] ?? 0) > ahora;
 /** Lo que hace usar cada objeto: curar una fracción de la vida y/o dar efectos con duración (segundos). */
-export const USO: Partial<Record<IdItem, { cura?: number; efectos?: Partial<Record<IdEfecto, number>> }>> = {
+/** `vigor`: fracción de la resistencia del Rey que devuelve al momento (v0.99.221) */
+export const USO: Partial<Record<IdItem, { cura?: number; vigor?: number; efectos?: Partial<Record<IdEfecto, number>> }>> = {
+  venda: { cura: 0.15 },
+  infusion: { vigor: 0.5 },
+  tonico_vigor: { vigor: 1, efectos: { aliento: 20 } },
+  cecina: { vigor: 0.6, cura: 0.1 },
   estofado: { cura: 0.3, efectos: { regeneracion: 40 } },
   tortilla: { cura: 0.25 },
   pastel: { cura: 0.15, efectos: { celeridad: 60 } },
@@ -140,26 +150,31 @@ export const USO: Partial<Record<IdItem, { cura?: number; efectos?: Partial<Reco
   abono: { efectos: { abono: 600 } },
   conserva: { efectos: { conserva: 1800 } },
 };
-export const MULT = { celeridad: 1.4, fuerza: 1.35, piedra: 0.6, regeneracionPorSeg: 0.02, banquete: 1.2, abono: 1.3, conserva: 1.15, cazadorDist: 1.6 };
+export const MULT = { aliento: 1.8, celeridad: 1.4, fuerza: 1.35, piedra: 0.6, regeneracionPorSeg: 0.02, banquete: 1.2, abono: 1.3, conserva: 1.15, cazadorDist: 1.6 };
 /** Multiplicador de producción de comida de la ciudad según los efectos activos (el mayor, sin sumarlos). */
 export const bonoComida = (e: Efectos, ahora: number) => Math.max(activo(e, 'abono', ahora) ? MULT.abono : 1, activo(e, 'banquete', ahora) ? MULT.banquete : 1, activo(e, 'conserva', ahora) ? MULT.conserva : 1);
 /** Usa un objeto: devuelve lo que cura (fracción) y aplica efectos. null si no se puede usar. */
-export function usar(m: Mochila, e: Efectos, id: IdItem, ahora: number, duracion = 1): { cura: number } | null {
+export function usar(m: Mochila, e: Efectos, id: IdItem, ahora: number, duracion = 1): { cura: number; vigor: number } | null {
   const u = USO[id];
   if (!u || cuantos(m, id) < 1) return null;
   quitar(m, id);
   for (const [k, seg] of Object.entries(u.efectos ?? {}) as [IdEfecto, number][]) e[k] = Math.max(e[k] ?? 0, ahora) + seg * 1000 * duracion;
-  return { cura: u.cura ?? 0 };
+  return { cura: u.cura ?? 0, vigor: u.vigor ?? 0 };
 }
 
 // ---------------- Recetas ----------------
-export interface Receta { id: IdItem; ingredientes: Mochila; oro?: number; lugar: 'cocina' | 'alquimia' | 'granja' }
+/** v0.99.221: 'campo' = remedio sencillo que el Rey hace desde la mochila en cualquier sitio; los demás piden su edificio */
+export interface Receta { id: IdItem; ingredientes: Mochila; oro?: number; lugar: 'campo' | 'cocina' | 'alquimia' | 'granja' }
 const R = (id: IdItem, ingredientes: Mochila, oro = 0, lugar: Receta['lugar'] = 'alquimia'): Receta => ({ id, ingredientes, oro, lugar });
 export const RECETAS: Receta[] = [
   R('estofado', { carne: 1, calabaza: 1, castana: 1 }, 0, 'cocina'),
-  R('tortilla', { huevo: 2, aceituna: 1 }, 0, 'cocina'),
+  R('tortilla', { huevo: 2, aceituna: 1 }, 0, 'campo'),
+  R('venda', { hierba_curativa: 1, flor_blanca: 1 }, 0, 'campo'),
+  R('infusion', { amapola: 1, flor_blanca: 1 }, 0, 'campo'),
+  R('cecina', { carne: 2 }, 0, 'cocina'),
+  R('tonico_vigor', { amapola: 2, flor_sol: 1, miel: 1 }, 15),
   R('pastel', { baya_azul: 2, huevo: 1, trigo: 1, miel: 1 }, 0, 'cocina'),
-  R('brocheta', { carne: 2, seta_roja: 1 }, 0, 'cocina'),
+  R('brocheta', { carne: 2, seta_roja: 1 }, 0, 'campo'),
   R('sopa', { pescado: 2, junco: 1, leche: 1 }, 0, 'cocina'),
   R('banquete', { carne: 2, manzana: 2, uva: 1, coco: 1, miel: 1 }, 60, 'cocina'),
   R('guiso_setas', { seta_comestible: 2, trufa: 1 }, 0, 'cocina'),
@@ -179,7 +194,15 @@ export const RECETAS: Receta[] = [
   R('abono', { calabaza: 1, trigo: 1, grasa: 1 }, 0, 'granja'),
   R('conserva', { manzana: 2, miel: 1, aceituna: 1 }, 10, 'granja'),
 ];
-export const NOMBRE_LUGAR: Record<Receta['lugar'], string> = { cocina: '🍳 Cocina', alquimia: '⚗ Alquimia', granja: '🌱 Granja' };
+export const NOMBRE_LUGAR: Record<Receta['lugar'], string> = { campo: 'Mochila (en cualquier sitio)', cocina: 'Cocina de la Taberna', alquimia: 'Laboratorio alquímico', granja: 'Granja' };
+/** edificio que hace falta para cada lugar (v0.99.221; null = en cualquier sitio) */
+export const ED_LUGAR: Record<Receta['lugar'], 'taberna' | 'laboratorio' | 'granja' | null> = { campo: null, cocina: 'taberna', alquimia: 'laboratorio', granja: 'granja' };
+/** Mejor objeto de la mochila para curar (`cura`) o para la resistencia (`vigor`), o null. */
+export function mejorPara(m: Mochila, que: 'cura' | 'vigor'): IdItem | null {
+  return (Object.entries(USO) as [IdItem, { cura?: number; vigor?: number }][]).filter(([id, u]) => (u[que] ?? 0) > 0 && cuantos(m, id) > 0).sort((a, b) => (b[1][que] ?? 0) - (a[1][que] ?? 0))[0]?.[0] ?? null;
+}
+/** Cuántos objetos de la mochila sirven para eso. */
+export const cuantosPara = (m: Mochila, que: 'cura' | 'vigor') => (Object.entries(USO) as [IdItem, { cura?: number; vigor?: number }][]).filter(([, u]) => (u[que] ?? 0) > 0).reduce((a, [id]) => a + cuantos(m, id), 0);
 export function puedeHacer(m: Mochila, oro: number, r: Receta): string | null {
   for (const [k, n] of Object.entries(r.ingredientes) as [IdItem, number][]) if (cuantos(m, k) < n) return `Falta ${ITEMS[k].nombre.toLowerCase()} (${cuantos(m, k)}/${n})`;
   if (oro < (r.oro ?? 0)) return `Faltan ${(r.oro ?? 0) - Math.floor(oro)} de oro`;

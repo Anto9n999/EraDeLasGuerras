@@ -10,8 +10,6 @@ import { ESCUDO, PARTE_CORTA, PARTE_CUCHILLO } from './equipoRey';
 export interface Aspecto extends Blason { capa: string; corona: 'oro' | 'hierro' | 'laton' | 'eter'; estandarte: string }
 export interface Linaje { dinastia: string; nombre: string; generacion: number }
 export interface DatosRey {
-  /** v0.99.220: cargas de los frascos del Rey (frascos.ts) */
-  frascos?: { cura: number; vigor: number };
   xp: number; aspecto: Aspecto; equipo: { arma: IdEquipo | null; armadura: IdEquipo | null; amuleto: IdEquipo | null; /** v0.99.212 */ corta?: IdEquipo | null; cuchillo?: IdEquipo | null; escudo?: string | null };
   /** v0.99.212: escudos forjados */ escudos?: string[];
   linaje: Linaje; heroes: { tipo: IdHeroe; caido: number }[]; gritoCd: number;

@@ -326,3 +326,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.218: zepelín repostador; víveres de barco 24 h; Era Polar = era 6
 - v0.99.219: libros del modo rey en pixel art pastel
 - v0.99.220: frascos del Rey (curación R, vigor F)
+- v0.99.221: RPG con consumibles de verdad (taberna/laboratorio/mochila), escudo solo con arma corta, más jugo, acciones con nombre

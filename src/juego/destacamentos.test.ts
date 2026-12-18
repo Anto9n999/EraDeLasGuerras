@@ -49,3 +49,22 @@ describe('bagajes', () => {
     expect(B.cambiar(c, 'oruga_polar', -1)).toBe(false);
   });
 });
+import * as FL from './flora';
+import { motivoNoEscudoArma } from './equipoRey';
+describe('consumibles del Rey y escudo', () => {
+  it('elige el mejor objeto para curar o para la resistencia', () => {
+    const m: FL.Mochila = { venda: 2, pocion_vida: 1, infusion: 1, cecina: 1 };
+    expect(FL.mejorPara(m, 'cura')).toBe('pocion_vida');
+    expect(FL.mejorPara(m, 'vigor')).toBe('cecina');
+    expect(FL.cuantosPara(m, 'vigor')).toBe(2);
+    expect(FL.mejorPara({}, 'cura')).toBe(null);
+    expect(FL.ED_LUGAR.campo).toBe(null);
+    expect(FL.RECETAS.find((r) => r.id === 'venda')!.lugar).toBe('campo');
+  });
+  it('el escudo solo con arma corta o cuchillo', () => {
+    expect(motivoNoEscudoArma('larga', true, true)).not.toBe(null);
+    expect(motivoNoEscudoArma('corta', false, false)).toBe(null);
+    expect(motivoNoEscudoArma(null, false, true)).toBe(null);
+    expect(motivoNoEscudoArma(null, false, false)).not.toBe(null);
+  });
+});
