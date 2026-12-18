@@ -325,3 +325,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.217: bagajes más currados; Era Polar = era 6
 - v0.99.218: zepelín repostador; víveres de barco 24 h; Era Polar = era 6
 - v0.99.219: libros del modo rey en pixel art pastel
+- v0.99.220: frascos del Rey (curación R, vigor F)

@@ -5,6 +5,8 @@ const PALETA: Record<string, string> = {
   w: '#f3e7c8', r: '#a8402a', R: '#d4664a', s: '#6e6e78', S: '#c8c8d0', n: '#7a5230', N: '#b07c48', p: '#8a4aa0',
 };
 export const MAPAS: Record<string, string[]> = {
+  cura: ['....kkkk....', '....kNNk....', '....kwwk....', '...kkwwkk...', '..kwwwwwwk..', '.kwRRRRRRwk.', '.kRRRRRRRRk.', '.kRRWRRRRrk.', '.kRRRRRRrrk.', '.krRRRRrrrk.', '..krrrrrrk..', '...kkkkkk...'],
+  vigor: ['....kkkk....', '....kNNk....', '....kwwk....', '...kkwwkk...', '..kwwwwwwk..', '.kwYYkYYYwk.', '.kYYkkYYYYk.', '.kYkkkkkYYk.', '.kYYYkkYYyk.', '.kyYYkYYyyk.', '..kyyyyyyk..', '...kkkkkk...'],
   mundo: ['....kkkk....', '..kkbbggkk..', '.kbbbggggbk.', '.kbggggbbbk.', 'kbbggggbbbbk', 'kbbbgggbbbbk', 'kbbbbggggbbk', 'kbbbbbgggbbk', '.kbbbbbggbk.', '.kbbbbbbbbk.', '..kkbbbbkk..', '....kkkk....'],
   engranaje: ['.....kk.....', '..kk.kk.kk..', '..kSkSSkSk..', '...kSSSSk...', '.kkSSkkSSkk.', 'kkSSk..kSSkk', 'kkSSk..kSSkk', '.kkSSkkSSkk.', '...kSSSSk...', '..kSkSSkSk..', '..kk.kk.kk..', '.....kk.....'],
   libro: ['............', '.kkkk..kkkk.', 'kwwwwkkwwwwk', 'kwkkwkkwkkwk', 'kwwwwkkwwwwk', 'kwkkwkkwkkwk', 'kwwwwkkwwwwk', 'kwkkwkkwkkwk', 'kwwwwkkwwwwk', 'knnnnkknnnnk', '.kkkkkkkkkk.', '............'],

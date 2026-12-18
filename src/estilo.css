@@ -1734,3 +1734,9 @@ body.m-rey #hud-rpg { transform: scale(1.5); }
   body.m-rey #dock .dk-tab img, body.m-rey #dock > button.acc img { image-rendering: pixelated; filter: drop-shadow(1px 1px 0 #3a2a2060); }
   body.m-rey #dock > button.acc kbd { background: var(--oro) !important; color: #3a2418 !important; box-shadow: 0 0 0 2px #3a2a20; border-radius: 0 !important; font-family: var(--f-titulo); }
 }
+/* v0.99.220: frascos del Rey (R cura, F vigor) con sus cargas */
+#hud-rpg .hr-acc[data-acc-rpg="cura"], #hud-rpg .hr-acc[data-acc-rpg="vigor"] { border-color: #7a4a2a; }
+#hud-rpg .hr-acc[data-acc-rpg="vigor"] { margin-right: 10px; }
+#hud-rpg .hr-cargas { position: absolute; right: 2px; top: 1px; font: 700 12px/1 var(--f-titulo); color: #fff4d8; text-shadow: 1px 1px 0 #000, -1px 0 0 #000; z-index: 2; }
+#hud-rpg .hr-cargas { right: -6px !important; top: -6px !important; min-width: 18px; height: 18px; line-height: 18px !important; text-align: center; font-size: 13px !important; background: #3a2418; border: 2px solid #e8d4a0; text-shadow: none !important; }
+#hud-rpg .hr-acc.mal .hr-cargas { background: #8a2a1a; }
