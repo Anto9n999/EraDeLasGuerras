@@ -192,6 +192,7 @@ import * as BQ from './juego/bosques'; // v0.99.181
 import * as VLC from './juego/volcanes'; // v0.99.183
 import * as MGR from './juego/migraciones'; // v0.99.185
 import * as TI from './juego/trabajoInfantil'; // v0.99.186
+import * as BND from './juego/bandas'; // v0.99.187
 import * as RHR from './render/harem';
 import * as DIO from './juego/dioses';
 import * as RDI from './render/dioses';
@@ -277,6 +278,7 @@ const estado = {
   z4: Z4.nuevoZ4(),
   hielo: RH.nuevoHielo(), // v0.99.150: reinos del hielo (Z4)
   deco: DCO.nuevaDeco(), // v0.99.180: muebles del salón del trono
+  bandas: BND.nuevasBandas(), // v0.99.187
   caldera: DC.nuevoDC(), // v0.99.173: dragones de caldera de las colonias del norte
   turnos: nuevoTurnosCol(), // v0.99.176: turnos de las colonias del norte y colonias rebeldes
   /** v1.4: lo que ya has descubierto (animales, plantas, imperios…). */
@@ -431,6 +433,7 @@ function cargar(d: Datos | null) {
     estado.hielo = RH.normalizarHielo(d.hielo);
     estado.caldera = DC.normalizarDC(d.caldera);
     estado.deco = DCO.normalizarDeco(d.deco);
+    estado.bandas = BND.normalizarBandas(d.bandas);
     estado.turnos = normalizarTurnosCol(d.turnos);
     estado.eco.leyesNorte = LYN.normalizarLeyes(estado.eco.leyesNorte); for (const col of Object.values(estado.eco.colonias ?? {})) if (col.tn) col.tn = TN.normalizarTurno(col.tn); // v0.99.177
     estado.descubierto = d.descubierto ?? {};
@@ -499,7 +502,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
+  return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
     mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos };
 }
@@ -669,6 +672,37 @@ function tickMigracion(t: number) {
   migraAncla.x = pos.x; migraAncla.y = pos.y;
   migraPisa = !mur && MGR.pisando(pos, c.x, c.y, c.radio) && estado.mil.unidades.some((u) => u.zona === 'migra' && u.bando === 'salvaje' && u.vida > 0 && !(u.agotada! > 0));
   if (migraPisa && !migraPisaVisto) { migraPisaVisto = true; avisar('🦬 ¡La manada pisotea tus campos! −25 % comida mientras siga en la ciudad.', 'mal'); }
+}
+/** v0.99.187: bandas y mafias: guarida a las afueras con jefe y matones; hay que asaltarla. */
+let bandaSpawn = false, ultRobado = -1;
+function tickBandas(dt: number, eco: Economia) {
+  const c = estado.ciudad; if (!c || enInicio) return;
+  const k = estado.bandas, ahora = Date.now() / 1000;
+  const pol = eco.edificios.filter((b) => E.activo(b) && (b.tipo === 'comisaria' || b.tipo === 'jefatura')).reduce((a, b) => a + (b.tipo === 'jefatura' ? 3 : 1), 0);
+  if (BND.tick(k, dt, ahora, BND.caldo(E.felicidad(eco), estado.emerg.crimen, pol, eco.poblacion))) {
+    let g = BND.sitioGuarida(c.x, c.y, c.radio, Math.floor(ahora));
+    for (let i = 1; i < 24 && !transitable(g.x, g.y); i++) g = BND.sitioGuarida(c.x, c.y, c.radio, Math.floor(ahora) + i);
+    k.activa = { x: g.x, y: g.y, robado: 0 }; bandaSpawn = false;
+    avisar('🦹 La pobreza y la falta de policía han dado alas a una BANDA: ha montado su guarida a las afueras. El crimen no bajará hasta que la asaltes con el Rey y tus tropas (o pon policía y da trabajo para que no vuelva).', 'mal'); guardar();
+  }
+  const b = k.activa; if (!b) { ultRobado = -1; return; }
+  estado.emerg.crimen = Math.max(estado.emerg.crimen, BND.CRIMEN_SUELO);
+  if (ultRobado >= 0) b.robado += Math.max(0, estado.emerg.robado - ultRobado); ultRobado = estado.emerg.robado;
+  const vivos = estado.mil.unidades.filter((u) => u.zona === 'banda' && u.vida > 0).length;
+  if (!vivos && bandaSpawn) { const botin = BND.vencer(k, ahora); eco.rec.oro += botin; bandaSpawn = false; A.sonar('victoria', 0.8); avisar(`🏆 ¡Guarida asaltada! La banda cae, el crimen se hunde y recuperas ${botin} oro del botín.`, 'bien'); estado.emerg.crimen = Math.max(0, estado.emerg.crimen - 40); guardar(); return; }
+  if (!vivos) { // la banda (al empezar o al cargar la partida)
+    const casa = { x: b.x, y: b.y };
+    C.crearUnidad(estado.mil, 'jefe', 'horda', b.x, b.y, { zona: 'banda', casa });
+    for (let i = 0; i < BND.MATONES; i++) C.crearUnidad(estado.mil, 'saqueador', 'horda', b.x + (Math.random() - 0.5) * 4, b.y + (Math.random() - 0.5) * 4, { zona: 'banda', casa });
+    bandaSpawn = true;
+  }
+}
+function dibujarGuaridaBanda() {
+  const b = estado.bandas.activa; if (!b) return;
+  const [x, y] = aPantalla(cam, b.x, b.y), k = Math.max(1, cam.s / 8);
+  const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(h * k)); };
+  px(-14, -10, 28, 12, '#3a2a1e'); px(-16, -14, 32, 5, '#2a1e16'); px(-12, -18, 24, 4, '#4a3424'); px(-3, -6, 6, 8, '#120c08'); px(8, -24, 2, 10, '#5a4a3a'); px(10, -24, 7, 5, '#6a1a1a');
+  if (cam.s >= 2) rotulo('🦹 Guarida de la banda', x, y - 30 * k, 11, '#ff9a8a');
 }
 /** Humo (aviso) o columna de fuego (erupción) sobre el cráter. */
 function dibujarVolcan() {
@@ -6740,6 +6774,7 @@ function dibujar() {
   for (const g of jefesVisibles()) objs.push({ y: g.y + 1, f: () => dibujarGuarida(g) });
   for (const l of lugaresPNVisibles()) objs.push({ y: l.y + 1, f: () => dibujarLugarPN(l) }); // v0.99.169
   for (const n of nidosDragonVisibles()) objs.push({ y: n.y + 1, f: () => dibujarNidoDragon(n) }); // v0.99.173
+  if (estado.bandas.activa) objs.push({ y: estado.bandas.activa.y + 0.5, f: dibujarGuaridaBanda }); // v0.99.187
   if (volcanCiudad && volcanFase !== 'calma') objs.push({ y: volcanCiudad.y + 0.5, f: dibujarVolcan }); // v0.99.183
   { const pj = posJaula(); if (pj && estado.caldera.dragones.length) objs.push({ y: pj.y + 0.5, f: dibujarJaula }); if (estado.caldera.llevando != null) objs.push({ y: estado.rey.y + 0.6, f: dibujarDragonEnMano }); } // v0.99.174
   if (estelaHielo.size) objs.push({ y: -1e9, f: dibujarEstelaHielo }); // v0.99.149: el canal del rompehielos, bajo todo lo demás
@@ -13220,6 +13255,7 @@ function vidaSocial(dt: number) {
   {
     const av = EM.tick(estado.emerg, eco, SO.animoTotal(so, eco), SO.capacidadAgua(eco) >= Math.floor(eco.poblacion), paso, Math.random, E.desbloqueado(eco, 'bomberos', estado.ciudad!.nivel));
     for (const m of av) avisar(m, /apaga|detiene|Un hospital/.test(m) ? 'bien' : 'mal');
+    tickBandas(paso, eco); // v0.99.187
     if (av.length) { firmaPanel = ''; guardar(); }
     { // v1.9.7: detectives
       const c = estado.ciudad;

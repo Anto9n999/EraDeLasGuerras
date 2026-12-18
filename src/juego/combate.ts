@@ -735,7 +735,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     }
   }
   // despawn de guardias lejanos (el campamento o el nido se quedan intactos)
-  c.unidades = c.unidades.filter((u) => (!u.campamento && !u.nido && !u.zona) || u.zona === 'migra' || dist(u, rey) < 75 || (ciudad !== null && dist(u, ciudad) < ciudad.radio));
+  c.unidades = c.unidades.filter((u) => (!u.campamento && !u.nido && !u.zona) || u.zona === 'migra' || u.zona === 'banda' || dist(u, rey) < 75 || (ciudad !== null && dist(u, ciudad) < ciudad.radio));
 
   // --- hordas contra la ciudad ---
   if (ciudad) {
