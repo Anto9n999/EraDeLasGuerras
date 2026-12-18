@@ -67,3 +67,23 @@ export function textoViento(t: number): string {
   const v = viento(t), i = Math.round(Math.atan2(v.dy, v.dx) / (Math.PI / 4) + 8) % 8;
   return `Viento hacia el ${RUMBOS[i]}, ${v.fuerza > 0.66 ? 'fuerte' : v.fuerza > 0.33 ? 'moderado' : 'flojo'}`;
 }
+/** v0.99.266: ISLAS DE MAREA: algunas islas del Poniente están rodeadas de arrecifes que solo dejan desembarcar con BAJAMAR.
+ *  A cambio, en ellas hay un tesoro de bajamar que se recoge una vez por cada bajamar (más oro cuanto más al oeste). */
+const hs = (i: number, j: number, s: number) => { const v = Math.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+export const esIslaDeMarea = (l: { i: number; j: number; tipo: string; pueblo?: string }) =>
+  (l.tipo === 'virgen' || l.tipo === 'salvaje' || l.tipo === 'santuario' || l.tipo === 'mazmorra') && hs(l.i, l.j, 9301) < 0.3;
+/** Número de la bajamar actual (sirve para saber si ya se recogió el tesoro de esta). */
+export const cicloMarea = (t: number) => Math.floor((t - PERIODO_MAREA * 0.75) / PERIODO_MAREA);
+export const tesoroBajamar = (x: number) => 80 * Math.max(1, Math.min(4, 1 + Math.floor(-x / 4096)));
+/** v0.99.266: CORRIENTE DE LOS RÍOS: el agua baja hacia donde el terreno es más bajo. `bajada` es la dirección (unidad)
+ *  hacia la casilla de río vecina más baja, o null si no hay pendiente. */
+export const VEL_RIO = 0.7;
+export function bajadaRio(x: number, y: number, esRio: (x: number, y: number) => boolean, altura: (x: number, y: number) => number, paso = 3): { dx: number; dy: number } | null {
+  const h0 = altura(x, y); let mejor: { dx: number; dy: number; h: number } | null = null;
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a), nx = Math.round(x + dx * paso), ny = Math.round(y + dy * paso);
+    if (!esRio(nx, ny)) continue;
+    const h = altura(nx, ny); if (h < h0 - 1e-6 && (!mejor || h < mejor.h)) mejor = { dx, dy, h };
+  }
+  return mejor ? { dx: mejor.dx, dy: mejor.dy } : null;
+}

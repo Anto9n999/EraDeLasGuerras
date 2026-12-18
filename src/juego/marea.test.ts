@@ -27,3 +27,16 @@ describe('v0.99.265: viento', () => {
     expect(MRA.viento(t + 600).dx).not.toBeCloseTo(v.dx, 3); expect(MRA.textoViento(t)).toContain('Viento hacia');
   });
 });
+describe('v0.99.266: islas de marea y ríos', () => {
+  it('hay islas de marea y el tesoro se renueva con cada bajamar', () => {
+    let n = 0; for (let i = 0; i < 200; i++) if (MRA.esIslaDeMarea({ i: -i, j: i % 20, tipo: 'virgen' })) n++;
+    expect(n).toBeGreaterThan(20); expect(n).toBeLessThan(110);
+    expect(MRA.esIslaDeMarea({ i: 1, j: 1, tipo: 'pirata' })).toBe(false);
+    expect(MRA.cicloMarea(MRA.PERIODO_MAREA * 2)).toBe(MRA.cicloMarea(MRA.PERIODO_MAREA * 2 + 10));
+    expect(MRA.tesoroBajamar(-15000)).toBeGreaterThan(MRA.tesoroBajamar(-100));
+  });
+  it('el río baja hacia la casilla más baja', () => {
+    const b = MRA.bajadaRio(10, 10, (x, y) => y === 10, (x) => x)!; expect(b.dx).toBeLessThan(-0.9);
+    expect(MRA.bajadaRio(10, 10, () => true, () => 5)).toBeNull();
+  });
+});

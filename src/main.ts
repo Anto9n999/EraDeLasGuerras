@@ -312,6 +312,7 @@ const estado = {
   bandas: BND.nuevasBandas(), // v0.99.187
   caldera: DC.nuevoDC(), // v0.99.173: dragones de caldera de las colonias del norte
   hijos: HJ.nuevo(), // v0.99.256: hijos e hijas del Rey
+  bajamar: {} as Record<string, number>, // v0.99.266: tesoros de bajamar recogidos (isla -> ciclo)
   fauna: FM.nuevo(), // v0.99.262: fauna y bestias marinas
   nauf: NF.nuevo(), // v0.99.261: mapas de naufragio
   piratas: PL.nuevo(), // v0.99.260: reputación con los piratas
@@ -477,7 +478,7 @@ function cargar(d: Datos | null) {
     estado.turnos = normalizarTurnosCol(d.turnos);
     estado.paso = PCF.normalizar(d.paso);
     estado.calabozo = CZ.normalizar(d.calabozo);
-    estado.hijos = HJ.normalizar(d.hijos); estado.piratas = PL.normalizar(d.piratas); estado.nauf = NF.normalizar(d.nauf); estado.fauna = FM.normalizar(d.fauna);
+    estado.hijos = HJ.normalizar(d.hijos); estado.piratas = PL.normalizar(d.piratas); estado.nauf = NF.normalizar(d.nauf); estado.fauna = FM.normalizar(d.fauna); estado.bajamar = d.bajamar ?? {};
     estado.eco.leyesNorte = LYN.normalizarLeyes(estado.eco.leyesNorte); for (const col of Object.values(estado.eco.colonias ?? {})) if (col.tn) col.tn = TN.normalizarTurno(col.tn); // v0.99.177
     estado.descubierto = d.descubierto ?? {};
     niebla = NB.decodificar(d.niebla);
@@ -549,7 +550,7 @@ function cargar(d: Datos | null) {
 function datosPartida() {
   return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna };
+    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -3544,7 +3545,8 @@ const cascoReforzado = () => TC.tiene(estado.eco, 'casco_vapor') || (tieneEscuel
 /** Multiplicador de la velocidad del barco: corriente a favor o en contra, tormenta y encallar con bajamar. */
 function factorMar(x: number, y: number, dx: number, dy: number): number {
   const t = ahoraMar(), m = Math.hypot(dx, dy) || 1;
-  const bestias = FM.velBarco(estado.fauna) * MRA.vientoFavor(t, dx / m, dy / m); // v0.99.262: bestias domadas · v0.99.265: viento en todos los mares
+  let bestias = FM.velBarco(estado.fauna) * MRA.vientoFavor(t, dx / m, dy / m); // v0.99.262: bestias domadas · v0.99.265: viento en todos los mares
+  const cr = corrienteRio(x, y); if (cr) bestias *= MRA.aFavor({ dx: cr.dx * 0.6, dy: cr.dy * 0.6 }, dx / m, dy / m); // v0.99.266: río abajo más rápido, río arriba más lento
   if (x >= 0) return bestias;
   let f = MRA.aFavor(MRA.corriente(x, y), dx / m, dy / m);
   if (MRA.tormentaEn(x, y, t)) f *= 0.6;
@@ -3552,7 +3554,20 @@ function factorMar(x: number, y: number, dx: number, dy: number): number {
   return f * bestias;
 }
 let marAvisoT = 0, mariscoT = 0, rayoT = 0;
+const altRio = new Map<number, number>();
+function alturaRio(x: number, y: number) { const k = (y + 70000) * 140000 + x + 70000; let h = altRio.get(k); if (h === undefined) { if (altRio.size > 5000) altRio.clear(); h = M.alturaNiveles(x, y); altRio.set(k, h); } return h; }
+function corrienteRio(x: number, y: number) { const rx = Math.round(x), ry = Math.round(y); return M.tipoEn(rx, ry) === M.T.RIO ? MRA.bajadaRio(rx, ry, (a, b) => M.tipoEn(a, b) === M.T.RIO, alturaRio) : null; }
+function tickBajamar() { // v0.99.266: tesoro de las islas de marea, a pie y con bajamar
+  const r = estado.rey, t = ahoraMar(); if (estado.mil.navegando || r.x >= 0 || !MRA.esBajamar(t)) return;
+  const q = M.islaCerca(r.x, r.y); if (!q || q.d > 0.85 || !MRA.esIslaDeMarea(q.isla)) return;
+  const c = MRA.cicloMarea(t); if (estado.bajamar[q.isla.clave] === c) return;
+  estado.bajamar[q.isla.clave] = c; const oro = MRA.tesoroBajamar(q.isla.x); estado.eco.rec.oro += oro; IG.dar(estado.eco, { coral: 1 });
+  A.sonar('botin', 0.7); JG.flotar(r.x, r.y - 2, `+${oro} oro (tesoro de bajamar)`, '#ffd34a', true);
+  avisar(`Con la marea baja asoman las rocas de ${q.isla.nombre}: encuentras un tesoro de bajamar (+${oro} oro y coral). Volverá a haber otro en la próxima bajamar.`, 'bien'); guardar();
+}
 function derivaMar(r: { x: number; y: number }, dt: number) {
+  const cr = corrienteRio(r.x, r.y); // v0.99.266: los ríos arrastran río abajo
+  if (cr) { const nx = r.x + cr.dx * MRA.VEL_RIO * dt, ny = r.y + cr.dy * MRA.VEL_RIO * dt; if (navegaRey(M.tipoEn(nx, r.y))) r.x = nx; if (navegaRey(M.tipoEn(r.x, ny))) r.y = ny; return; }
   if (r.x >= 0) return;
   const t = ahoraMar(), c = MRA.corriente(r.x, r.y), st = MRA.tormentaEn(r.x, r.y, t);
   let ddx = c.dx * 0.5, ddy = c.dy * 0.5;
@@ -3595,6 +3610,13 @@ function dibujarMarea() {
     for (let k = 0; k < 160; k++) { const a = (k * 2.399) % (Math.PI * 2), d = Math.sqrt((k * 0.618) % 1) * R, px = sx + Math.cos(a) * d, py = sy + Math.sin(a) * d + ((ms / 3 + k * 37) % 24) - 12; ctx.moveTo(px, py); ctx.lineTo(px - 3, py + 9); }
     ctx.stroke();
     if (Math.sin(t * 7 + st.k) > 0.985) { ctx.fillStyle = 'rgba(255,255,240,0.25)'; ctx.fillRect(sx - R, sy - R, R * 2, R * 2); }
+  }
+  for (const l of IS.islasCerca(cam.x - w, cam.y - h, cam.x + w, cam.y + h)) { // v0.99.266: arrecifes de las islas de marea
+    if (!MRA.esIslaDeMarea(l)) continue;
+    const [sx, sy] = aPantalla(cam, l.x, l.y), baja = MRA.esBajamar(t);
+    ctx.strokeStyle = baja ? 'rgba(220,200,150,0.75)' : `rgba(255,255,255,${0.45 + 0.2 * Math.sin(ms / 400)})`; ctx.lineWidth = Math.max(2, cam.s * (baja ? 1.2 : 0.5)); ctx.setLineDash(baja ? [] : [cam.s * 2, cam.s * 1.5]);
+    ctx.beginPath(); ctx.ellipse(sx, sy, l.rx * 1.22 * cam.s, l.ry * 1.22 * cam.s, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    if (cam.s >= 1.5) rotulo(baja ? 'Bajamar: se puede desembarcar' : `Arrecifes: desembarco con bajamar (${Math.ceil(MRA.hastaBajamar(t) / 60)} min)`, sx, sy - l.ry * 1.22 * cam.s - 10 * dpr, 11, baja ? '#ffe08a' : '#cfeaff');
   }
   if (cam.s >= 1.2) { // flechas de corriente en el agua
     const paso = 16, x0 = Math.floor((cam.x - w) / paso) * paso, y0 = Math.floor((cam.y - h) / paso) * paso;
@@ -3661,7 +3683,7 @@ function htmlDormitorio(l: HR.Consorte[]): string {
       <div class="placa"><div class="nom">${esc(c.nombre)}</div><div class="tit">${esc(c.titulo)}</div><div class="est">${est}</div>${boton}</div></div>`;
   };
   return `<p class="nota">Pasa la noche con una esposa y en ${HJ.EMBARAZO / 60} min nacerá vuestro hijo. Cada esposa da como mucho un hijo y una hija.</p>
-    <div class="harem-sala" style="background-image:url(${RHR.fondoDormitorio()})"><div class="harem-fila">${l.length ? l.map(carta).join('') : '<div class="harem-vacio">Aún no tienes esposas.</div>'}</div></div>`;
+    <div class="harem-sala harem-salita" style="background-image:url(${RHR.fondoDormitorio()})"><div class="harem-fila">${l.length ? l.map(carta).join('') : '<div class="harem-vacio">Aún no tienes esposas.</div>'}</div></div>`;
 }
 function htmlComedor(): string {
   const L = estado.hijos.lista;
@@ -3670,13 +3692,13 @@ function htmlComedor(): string {
     const n = HJ.fuerza(h), estrellas = '★'.repeat(h.nivel) + '☆'.repeat(5 - h.nivel), bebe = HJ.esBebe(h);
     const des = bebe ? `<div class="est">Bebé · 18 años en ${Math.ceil(h.bebe! / 60)} min</div>`
       : h.destino ? `<div class="est"><b>${HJ.DESTINOS[h.destino].nombre}${h.con ? ` (${esc(h.con)})` : ''}</b></div><div class="bono">${HJ.DESTINOS[h.destino].texto(n)}</div>`
-      : `<div class="est">18 años · sin destino</div>` + HJ.ORDEN_DESTINOS.map((d) => { const no = HJ.motivoNo(estado.hijos, h, d, junto); return no && (no.startsWith('Solo los chicos') || no.startsWith('Su madre')) ? '' : `<button class="mini" data-hijo="${h.id}" data-d="${d}" ${no ? `disabled title="${esc(no)}"` : `title="${esc(HJ.DESTINOS[d].texto(n))}"`}>${HJ.DESTINOS[d].nombre}</button>`; }).join('');
+      : `<div class="est">18 años · elige su destino:</div><div class="hijo-destinos">` + HJ.ORDEN_DESTINOS.map((d) => { const no = HJ.motivoNo(estado.hijos, h, d, junto); return no && (no.startsWith('Solo los chicos') || no.startsWith('Su madre')) ? '' : `<button class="mini" data-hijo="${h.id}" data-d="${d}" ${no ? `disabled title="${esc(no)}"` : `title="${esc(HJ.DESTINOS[d].texto(n))}"`}>${HJ.DESTINOS[d].corto}</button>`; }).join('') + '</div>';
     return `<div class="consorte hijo"><div class="corona"></div><div class="ret">${retratoHijo(h)}</div><div class="cojin"></div>
       <div class="placa"><div class="nom">${esc(h.nombre)}</div><div class="tit">${bebe ? (h.mujer ? 'Princesita' : 'Principito') : h.mujer ? 'Princesa' : 'Príncipe'}, hij${h.mujer ? 'a' : 'o'} de ${esc(h.madreNombre)}</div>
       <div class="tit" title="valía según la madre">${estrellas}${HJ.esNoble(h) ? '' : ' · plebeyo'}</div>${des}</div></div>`;
   };
   return `<p class="nota">Toda la familia a la mesa. Los hijos de madre noble valen para todo; los chicos pueden ser oficiales o héroes (un héroe por esposa). Los de madre plebeya solo sirven para bodas, con la mitad de efecto. Las bodas sirven para la diplomacia.</p>
-    <div class="harem-sala" style="background-image:url(${RHR.fondoComedor()})"><div class="harem-fila">${L.length ? L.map(carta).join('') : '<div class="harem-vacio">La mesa está vacía. Pasa la noche con una esposa en el Dormitorio.</div>'}</div></div>`;
+    <div class="harem-sala harem-salita" style="background-image:url(${RHR.fondoComedor()})"><div class="harem-fila">${L.length ? L.map(carta).join('') : '<div class="harem-vacio">La mesa está vacía. Pasa la noche con una esposa en el Dormitorio.</div>'}</div></div>`;
 }
 let salaHarem: 'sala' | 'dormitorio' | 'comedor' = 'sala';
 // ---- v0.99.254: coral del Poniente y pasta de coral ----
@@ -9755,6 +9777,9 @@ function cambiarAguaTierra(x: number, y: number) {
   } else if (t === T.MAR_BRAVO && !TC.tiene(estado.eco, 'casco_vapor')) { // v0.99.16
     if (performance.now() - avisoPuertoT > 6000) { avisoPuertoT = performance.now(); avisar('🌊 Olas como casas: el MAR BRAVO del Poniente hunde los barcos de vela. Investiga «Casco de vapor» (navegación, era del Vapor) para cruzarlo.', 'mal'); }
   } else if (M.VELOCIDAD[t] > 0 && !MAR.navegable(t)) {
+    if (x < 0 && !MRA.esBajamar(ahoraMar())) { const q = M.islaCerca(x, y); if (q && MRA.esIslaDeMarea(q.isla)) { // v0.99.266: islas de marea
+      if (performance.now() > marAvisoT) { marAvisoT = performance.now() + 8000; avisar(`Los arrecifes de ${q.isla.nombre} solo dejan desembarcar con bajamar (en ${Math.ceil(MRA.hastaBajamar(ahoraMar()) / 60)} min).`, 'mal'); }
+      return; } }
     r.x = x; r.y = y;
     desembarcar(x, y);
   }
@@ -10821,7 +10846,7 @@ let tCaldera = 0;
 function tickCaldera(dt: number) {
   if ((tCaldera += dt) < 1) return;
   const paso = tCaldera; tCaldera = 0;
-  PL.tick(estado.piratas, paso); tickBuceo(paso); tickFaros(paso); CZ.tick(estado.calabozo, paso); if (estado.calabozo.presos.some((p) => p.espera > 0)) firmaPanel = ''; // v0.99.253
+  PL.tick(estado.piratas, paso); tickBuceo(paso); tickFaros(paso); tickBajamar(); CZ.tick(estado.calabozo, paso); if (estado.calabozo.presos.some((p) => p.espera > 0)) firmaPanel = ''; // v0.99.253
   tickMolinoCoral(paso); // v0.99.254
   tickHijos(paso); // v0.99.256
   const antes = new Map(estado.hielo.colonias.map((c) => [c.reino, DC.pobDe(estado.caldera, c.reino).n]));
