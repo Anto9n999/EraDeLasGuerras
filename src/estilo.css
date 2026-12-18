@@ -1424,3 +1424,6 @@ body.en-inicio #dock, body.colocando-castillo #dock, body.colocando-ed #dock, bo
 }
 @media (max-width: 999px) { #dock > button.acc, #dock .dk-grupo { flex: 1 1 0; min-width: 0; } #dock .dk-tab b, #dock > button.acc span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; } }
 @media (max-width: 999px) { #dock > #b-construir, #dock > #b-vista { min-width: 0; height: 58px; } #dock .dk-tab b, #dock > button.acc span { font-size: 10.5px !important; } }
+/* v0.99.203: los avisos se pueden señalar con el cursor (así no se van) */
+#aviso .toast { pointer-events: auto; transition: opacity .4s, transform .4s; }
+#aviso .toast.fuera { pointer-events: none; }

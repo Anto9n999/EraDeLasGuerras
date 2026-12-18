@@ -5052,11 +5052,23 @@ function avisar(t: string, tipo?: 'bien' | 'mal' | '') {
   el.className = 'toast ' + tipo;
   el.textContent = t;
   caja.appendChild(el);
-  while (caja.children.length > 3) caja.firstElementChild!.remove();
-  const dura = Math.min(7000, 2600 + t.length * 45);
-  setTimeout(() => el.classList.add('fuera'), dura);
-  setTimeout(() => el.remove(), dura + 450);
+  while (caja.children.length > (avisosParados ? 6 : 3)) caja.firstElementChild!.remove();
+  // v0.99.203: dura unos segundos y se va; con el cursor encima de los avisos se paran TODOS (así no se mueven),
+  // y al quitarlo vuelven a contar desde cero
+  const dura = Math.min(6000, 2500 + t.length * 35);
+  let t1 = 0, t2 = 0;
+  const parar = () => { clearTimeout(t1); clearTimeout(t2); el.classList.remove('fuera'); };
+  const contar = () => { parar(); t1 = window.setTimeout(() => el.classList.add('fuera'), dura); t2 = window.setTimeout(() => el.remove(), dura + 450); };
+  (el as HTMLElement & { parar?: () => void; contar?: () => void }).parar = parar;
+  (el as HTMLElement & { parar?: () => void; contar?: () => void }).contar = contar;
+  el.addEventListener('pointerenter', () => { avisosParados = true; for (const v of caja.children) (v as HTMLElement & { parar?: () => void }).parar?.(); });
+  el.addEventListener('pointerleave', () => window.setTimeout(() => {
+    if (caja.querySelector('.toast:hover')) return;
+    avisosParados = false; for (const v of caja.children) (v as HTMLElement & { contar?: () => void }).contar?.();
+  }, 60));
+  if (avisosParados) parar(); else contar();
 }
+let avisosParados = false;
 /** Progreso del jugador (lo que leen los desbloqueos de interfaz). */
 function progresoUI(): DB.Progreso {
   const eco = estado.eco, c = estado.ciudad;
