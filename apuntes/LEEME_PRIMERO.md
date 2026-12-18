@@ -156,6 +156,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.240: bonos de altura suaves (máx. ±4 % vida/fuerza/velocidad/esquiva), siguen equilibrados.
 - v0.99.241: «Funda tu imperio»: campos de nombre como placas de pergamino con marco de latón, letra con serifa grande en tinta oscura, etiquetas con línea y botón de azar dorado (antes crema + blanco).
 - v0.99.242: «Funda tu imperio» más mimado: título en cinta roja, icono pixel en cada campo (bandera, aldea, trono, linaje), marco de latón y proclama de los heraldos que se escribe en vivo con los nombres.
+- v0.99.243: «Tus padres» entre «Funda tu imperio» y el creador de personaje (juego/padres.ts + test): 15 padres y 15 madres con retrato grande del generador de las princesas (render/retratos.ts; sin sprite en el mapa), al menos uno noble, bonos que suman en habilidades.ts (ataque, vida, velocidad, impuestos, obras, felicidad, venta, investigación, capturas, recursos, bestias, tropas) y contexto narrativo al azar según la pareja (reino.padres). Partidas de antes: se eligen una vez al entrar. Estilo pergamino y latón del bautizo.
   (grupos vía faunaPolar.ts), dibujos en render/vidaPolar.ts, render/bestiarioPolar.ts y render/humanoidesPolar.ts (pincel de humanoides).
 - v0.99.180-189: salón del trono decorable · bosques que rebrotan o se pierden · escenas en el móvil · clima por bioma ·
   volcanes · migraciones · trabajo infantil · bandas y mafias · plaza mayor que crece · puentes habitados.

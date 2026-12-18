@@ -2155,3 +2155,60 @@ body.m-rey #b-accion, body.m-rey #b-grito { bottom: 170px !important; }
   background: linear-gradient(180deg, #fbf2d8, #f0dfb4); box-shadow: inset 0 0 0 1px #c8a868, inset 0 0 18px #c8a06844; border-left: 4px double #a87a30; border-right: 4px double #a87a30; }
 #dlg-bautizo .bau-proclama small { display: block; font: 800 9px system-ui, sans-serif; font-style: normal; letter-spacing: 2px; text-transform: uppercase; color: #a07040; margin-bottom: 3px; }
 #dlg-bautizo .bau-proclama b { color: #7a1a12; font-style: normal; }
+/* v0.99.243: «Tus padres» (entre «Funda tu imperio» y el creador): mismo pergamino y latón que el bautizo */
+#dlg-padres { z-index: 60; }
+body:has(#dlg-padres:not([hidden])) #tut { display: none; }
+#dlg-padres .pad-caja { position: relative; max-width: min(860px, 96vw) !important; max-height: 94vh; overflow: auto; text-align: center; padding-top: 22px !important;
+  background: radial-gradient(ellipse at 50% 0, #fbf0d4, #ecd8a8 70%, #dcc08a) !important; box-shadow: 0 0 0 3px #8a6a30, 0 0 0 5px #3a2410, 0 0 0 7px #c8a050, 0 12px 30px #000a !important; }
+#dlg-padres .pad-caja::before, #dlg-padres .pad-caja::after { content: ''; position: absolute; width: 34px; height: 34px; pointer-events: none;
+  background: linear-gradient(135deg, #fff0b0, #c89a3a 40%, #6a4a18); clip-path: polygon(0 0, 100% 0, 100% 22%, 22% 22%, 22% 100%, 0 100%); }
+#dlg-padres .pad-caja::before { left: 6px; top: 6px; }
+#dlg-padres .pad-caja::after { right: 6px; bottom: 6px; transform: rotate(180deg); }
+#dlg-padres .pad-caja h2 { display: inline-block; padding: 6px 34px 8px; margin: 2px auto 6px; color: #fff0c8 !important; text-shadow: 0 2px 0 #3a0e0c;
+  background: linear-gradient(180deg, #a83a2a, #6a1a16); box-shadow: inset 0 2px 0 #d8604a, inset 0 -2px 0 #3a0806, 0 0 0 2px #e8c060, 0 0 0 4px #3a2410; border-radius: 3px; }
+#dlg-padres .pad-caja h2::after { display: none !important; }
+#dlg-padres .nota { color: #5a3a1a; font-size: 13px; margin: 4px 0 10px; }
+#dlg-padres .nota b { color: #7a1a12; }
+.pad-huecos { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0 10px; }
+.pad-hueco { display: flex; align-items: center; gap: 10px; width: 330px; padding: 8px; text-align: left; cursor: pointer; border-radius: 8px;
+  border: 2px solid #8a6a30 !important; background: linear-gradient(180deg, #f6e8c4, #e6cf98) !important; color: #3a1e0a !important; box-shadow: 0 2px 0 #c8a868, inset 0 1px 0 #fff6d8 !important; }
+.pad-hueco.activo { border-color: #e8b830 !important; box-shadow: 0 0 0 3px #e8b83066, 0 0 12px #e8b83088 !important; }
+.pad-marco { flex: none; width: 96px; height: 96px; border-radius: 10px; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 40%, #fff8e0, #e8d4a0 60%, #c8a868); box-shadow: inset 0 0 0 3px #8a6a40, inset 0 0 0 5px #e8c060, inset 0 0 0 6px #5a3a10; }
+.pad-hueco.noble .pad-marco { box-shadow: inset 0 0 0 3px #8a6a40, inset 0 0 0 5px #ffd84a, inset 0 0 0 6px #5a3a10, 0 0 10px #ffd84a88; }
+.pad-marco img { width: 88px; height: 88px; image-rendering: pixelated; border-radius: 6px; }
+.pad-marco span { font: 800 40px Georgia, serif; color: #a8885a; }
+.pad-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.pad-info small { font: 800 10px system-ui, sans-serif; letter-spacing: 1.5px; text-transform: uppercase; color: #a07040; }
+.pad-info b { font: 700 18px Georgia, serif; color: #3a1e0a; }
+.pad-info i { font: italic 13px Georgia, serif; color: #6a3a1a; }
+.pad-info em { font-style: normal; font-size: 12px; font-weight: 700; color: #2a6a2a; }
+.pad-anillo { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 40% 35%, #c84a3a, #6a1a16); box-shadow: 0 0 0 3px #e8c060, 0 0 0 5px #5a3a10; }
+.pad-anillo img { width: 22px; height: 22px; image-rendering: pixelated; }
+.pad-pestanas { display: flex; justify-content: center; gap: 4px; margin-bottom: -2px; }
+.pad-pestanas button { padding: 6px 18px !important; border-radius: 8px 8px 0 0 !important; border: 2px solid #8a6a30 !important; border-bottom: 0 !important; background: #d8c08a !important; color: #5a3a1a !important; font: 800 12px system-ui, sans-serif !important; letter-spacing: 1px; text-transform: uppercase; }
+.pad-pestanas button.sel { background: #f3e2b8 !important; color: #7a1a12 !important; }
+.pad-galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 10px; border-radius: 8px; background: #f3e2b8; box-shadow: inset 0 0 0 2px #8a6a30, inset 0 2px 8px #7a5a2a44; }
+.pad-carta { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 6px !important; cursor: pointer; border-radius: 8px !important;
+  border: 1px solid #b8a070 !important; background: #fffaf0 !important; color: #3a1e0a !important; box-shadow: 0 2px 0 #c8a868 !important; transition: transform .1s; }
+.pad-carta:hover { transform: translateY(-2px); }
+.pad-carta.sel { border: 2px solid #5a3a1a !important; background: #fff0c8 !important; box-shadow: 0 0 0 3px #e8c060, 0 4px 10px #7a5a2a66 !important; }
+.pad-foto { position: relative; width: 84px; height: 84px; border-radius: 8px; display: grid; place-items: center; margin-bottom: 3px;
+  background: radial-gradient(circle at 50% 40%, #fff8e0, #e8d4a0 60%, #c8a868); box-shadow: inset 0 0 0 2px #8a6a40, inset 0 0 0 3px #e8c060; }
+.pad-carta.noble .pad-foto { box-shadow: inset 0 0 0 2px #8a6a40, inset 0 0 0 4px #ffd84a; }
+.pad-foto img { width: 76px; height: 76px; image-rendering: pixelated; border-radius: 5px; }
+.pad-corona { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); padding: 1px 6px; border-radius: 3px; font: 800 8px system-ui, sans-serif; letter-spacing: 1.5px;
+  color: #fff0c8; background: linear-gradient(180deg, #a83a2a, #6a1a16); box-shadow: 0 0 0 1px #e8c060; }
+.pad-carta b { font: 700 14px Georgia, serif; margin-top: 4px; }
+.pad-carta i { font: italic 11px Georgia, serif; color: #6a3a1a; line-height: 1.2; }
+.pad-carta em { font-style: normal; font-size: 10.5px; font-weight: 700; color: #2a6a2a; line-height: 1.25; margin-top: 2px; }
+.pad-hereda { margin: 10px 0 6px; padding: 8px 12px; border-radius: 6px; background: linear-gradient(180deg, #8a2a22, #5a1a16); box-shadow: 0 0 0 2px #e8c060, 0 0 0 3px #3a0e0c; }
+.pad-hereda small { display: block; font: 800 9px system-ui, sans-serif; letter-spacing: 2px; text-transform: uppercase; color: #f0c870; }
+.pad-hereda b { color: #fff0c8; font-size: 14px; }
+.pad-hereda .mal { display: block; color: #ffb0a0 !important; font-weight: 700; font-size: 12px; margin-top: 3px; }
+.pad-proclama { margin: 10px 0 4px; padding: 12px 16px; border-radius: 4px; text-align: center; font: italic 15px/1.5 Georgia, serif; color: #4a2a10;
+  background: linear-gradient(180deg, #fbf2d8, #f0dfb4); box-shadow: inset 0 0 0 1px #c8a868, inset 0 0 18px #c8a06844; border-left: 4px double #a87a30; border-right: 4px double #a87a30; }
+.pad-proclama small { display: block; font: 800 9px system-ui, sans-serif; font-style: normal; letter-spacing: 2px; text-transform: uppercase; color: #a07040; margin-bottom: 3px; }
+#dlg-padres .fila { justify-content: center; gap: 8px; }
+@media (max-width: 720px) { .pad-huecos { flex-direction: column; } .pad-hueco { width: 100%; } }
+.pad-galeria { max-height: 40vh; overflow: auto; }

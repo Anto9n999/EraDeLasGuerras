@@ -16,6 +16,7 @@ export interface DatosRey {
   /** v0.99.212: escudos forjados */ escudos?: string[];
   linaje: Linaje; heroes: { tipo: IdHeroe; caido: number }[]; gritoCd: number;
   /** v0.92: piezas ya forjadas (se puede volver a ponerlas gratis) */ forjadas?: string[];
+  /** v0.99.243: padre y madre elegidos al empezar (padres.ts) */ padres?: import('./padres').Origen;
 }
 export const nuevoRey = (): DatosRey => ({
   xp: 0, aspecto: { capa: '#b8322e', corona: 'oro', estandarte: '#b8322e' }, equipo: { arma: null, armadura: null, amuleto: null },

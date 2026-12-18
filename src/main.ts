@@ -135,6 +135,7 @@ import * as ET from './juego/eter';
 import * as CL from './juego/clima';
 import * as LY from './juego/leyendas';
 import * as H from './juego/heroes';
+import * as PD from './juego/padres';
 import * as DS from './juego/descubrimiento';
 import * as VD from './juego/vida';
 import * as SO from './juego/sociedad';
@@ -7143,7 +7144,7 @@ function actualizar(dt: number) {
   }
   estado.eco.fieras = estado.establo.lista.length;
   const ex = B.extrasRey(estado.establo, estado.eco);
-  { const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); const hb = HL.reyExtra(estado.eco); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida') + hb.vida + IG.reyExtra(estado.eco).vida + GA.ef(estado.eco, 'rey_vida'), ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') + hb.ataque + IG.reyExtra(estado.eco).ataque + GA.ef(estado.eco, 'rey_ataque') }; { const al = alturaRey(), rx = estado.mil.reyExtra; rx.vida = (C.REY.vida + rx.vida) * al.vida - C.REY.vida; rx.ataque = (C.REY.ataque + rx.ataque) * al.fuerza - C.REY.ataque; } /* v0.99.235: la altura */ }
+  { estado.eco.padres = estado.reino.padres; const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); const hb = HL.reyExtra(estado.eco); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida') + hb.vida + IG.reyExtra(estado.eco).vida + GA.ef(estado.eco, 'rey_vida'), ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') + hb.ataque + IG.reyExtra(estado.eco).ataque + GA.ef(estado.eco, 'rey_ataque') }; { const al = alturaRey(), rx = estado.mil.reyExtra; rx.vida = (C.REY.vida + rx.vida) * al.vida - C.REY.vida; rx.ataque = (C.REY.ataque + rx.ataque) * al.fuerza - C.REY.ataque; } /* v0.99.235: la altura */ }
   actualizarHeroes(dt);
   estado.mil.rey.vida = Math.min(estado.mil.rey.vida, C.vidaRey(estado.mil));
   actualizarCombate(dt);
@@ -13889,6 +13890,62 @@ function animarPortada() {
   };
   requestAnimationFrame(paso);
 }
+/** v0.99.243: LOS PADRES DEL REY, entre «Funda tu imperio» y el creador de personaje. 15 padres y 15 madres con retrato
+ *  grande (el generador de las princesas, render/retratos.ts; no tienen sprite en el mapa). Al menos uno noble. Cada uno da
+ *  bonos (padres.ts, los lee habilidades.ts). Al confirmar, un pequeño contexto narrativo al azar según la pareja. */
+let padFlujo = true, padSel = { padre: '', madre: '' }, padLado: 'padre' | 'madre' = 'padre', padPaso: 'elegir' | 'historia' = 'elegir';
+const retratoPadreUrl = (d: PD.DefPadre) => RTR.retrato({ ...d.aspecto, mujer: d.mujer } as unknown as RTR.Ficha, 'padre:' + d.id).toDataURL();
+function elegirPadres() {
+  if (estado.reino.padres) { crearPersonaje(); return; }
+  let d = document.getElementById('dlg-padres');
+  if (!d) {
+    d = document.createElement('div'); d.id = 'dlg-padres'; d.className = 'dlg';
+    document.body.append(d);
+    d.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-pad]'); if (!b) return;
+      const que = b.dataset.pad!, v = b.dataset.v ?? '';
+      if (que === 'lado') padLado = v as 'padre' | 'madre';
+      else if (que === 'elige') { const x = PD.POR_ID[v]; if (!x) return; padSel[x.mujer ? 'madre' : 'padre'] = v; if (!x.mujer && !padSel.madre) padLado = 'madre'; else if (x.mujer && !padSel.padre) padLado = 'padre'; }
+      else if (que === 'azar') { padSel = PD.alAzar(); }
+      else if (que === 'ok') {
+        if (PD.motivoNo(padSel.padre, padSel.madre)) return;
+        estado.reino.padres = { ...padSel, contexto: PD.contexto(padSel.padre, padSel.madre) };
+        estado.eco.padres = estado.reino.padres; padPaso = 'historia'; A.tintineo('subir', 1); pintarPadres(); return;
+      } else if (que === 'volver') { delete estado.reino.padres; padPaso = 'elegir'; }
+      else if (que === 'seguir') { d!.hidden = true; A.tintineo('subir', 1.1); if (padFlujo) crearPersonaje(); else guardar(); return; }
+      A.sonar('clic'); pintarPadres();
+    });
+  }
+  padPaso = 'elegir'; pintarPadres(); d.hidden = false; A.sonar('menu-abrir');
+}
+function pintarPadres() {
+  const d = $('dlg-padres');
+  const ficha = (id: string, lado: 'padre' | 'madre') => {
+    const x = PD.POR_ID[id];
+    const sel = padPaso === 'elegir' && padLado === lado ? ' activo' : '';
+    if (!x) return `<button class="pad-hueco vacio${sel}" data-pad="lado" data-v="${lado}"><div class="pad-marco"><span>?</span></div><div class="pad-info"><small>${lado === 'padre' ? 'Tu padre' : 'Tu madre'}</small><b>Sin elegir</b><em>Elige abajo</em></div></button>`;
+    return `<button class="pad-hueco${sel}${x.noble ? ' noble' : ''}" data-pad="lado" data-v="${lado}"><div class="pad-marco"><img src="${retratoPadreUrl(x)}" alt=""></div><div class="pad-info"><small>${lado === 'padre' ? 'Tu padre' : 'Tu madre'} · ${x.noble ? 'noble' : 'plebeyo'}</small><b>${x.nombre}</b><i>${x.titulo}</i><em>${PD.textoBonos(x.bonos)}</em></div></button>`;
+  };
+  if (padPaso === 'historia' && estado.reino.padres) {
+    const o = estado.reino.padres;
+    d.innerHTML = `<div class="caja pad-caja"><h2>Tu historia</h2>
+      <div class="pad-huecos">${ficha(o.padre, 'padre')}<div class="pad-anillo"><img src="${iconoUI('linaje')}" alt=""></div>${ficha(o.madre, 'madre')}</div>
+      <div class="pad-proclama"><small>Así lo cuentan los cronistas:</small>${esc(o.contexto)}</div>
+      <div class="pad-hereda"><small>Lo que heredas de tus padres</small><b>${PD.textoBonos(PD.bonosDe(o.padre, o.madre))}</b></div>
+      <div class="fila"><button data-pad="volver">Elegir otros</button><button class="primario grande" data-pad="seguir" data-test="padres-seguir">Crear a tu personaje</button></div></div>`;
+    return;
+  }
+  const lista = padLado === 'padre' ? PD.PADRES_H : PD.MADRES, elegido = padSel[padLado];
+  const no = PD.motivoNo(padSel.padre, padSel.madre), b = PD.bonosDe(padSel.padre, padSel.madre);
+  d.innerHTML = `<div class="caja pad-caja"><h2>Tus padres</h2>
+    <p class="nota">Antes de reinar tuviste unos padres. Elige a tu padre y a tu madre: cada uno te deja <b>habilidades distintas</b> para toda la partida. Al menos uno tiene que ser <b>noble</b>.</p>
+    <div class="pad-huecos">${ficha(padSel.padre, 'padre')}<div class="pad-anillo"><img src="${iconoUI('linaje')}" alt=""></div>${ficha(padSel.madre, 'madre')}</div>
+    <div class="pad-pestanas"><button class="${padLado === 'padre' ? 'sel' : ''}" data-pad="lado" data-v="padre">Padres (${PD.PADRES_H.length})</button><button class="${padLado === 'madre' ? 'sel' : ''}" data-pad="lado" data-v="madre">Madres (${PD.MADRES.length})</button></div>
+    <div class="pad-galeria">${lista.map((x) => `<button class="pad-carta${elegido === x.id ? ' sel' : ''}${x.noble ? ' noble' : ''}" data-pad="elige" data-v="${x.id}" data-test="padre-${x.id}" title="${esc(x.desc)}">
+      <div class="pad-foto"><img src="${retratoPadreUrl(x)}" alt="">${x.noble ? `<span class="pad-corona">NOBLE</span>` : ''}</div><b>${x.nombre}</b><i>${x.titulo}</i><em>${PD.textoBonos(x.bonos)}</em></button>`).join('')}</div>
+    <div class="pad-hereda"><small>Heredas</small><b>${Object.keys(b).length ? PD.textoBonos(b) : '—'}</b>${no && padSel.padre && padSel.madre ? `<span class="mal">${no}</span>` : ''}</div>
+    <div class="fila"><button data-pad="azar">Al azar</button><button class="primario grande" data-pad="ok" data-test="padres-ok" ${no ? 'disabled' : ''}>Confirmar a mis padres</button></div></div>`;
+}
 /** v0.99.235: CREADOR DE PERSONAJE al empezar: cara (ojos, marcas, barba), pelo (color y peinado), piel, ropa y ALTURA
  *  (más alto = más vida y fuerza pero más lento; más bajo = más rápido y esquiva antes; RPG.ALTURAS, equilibrado). */
 function crearPersonaje() {
@@ -13978,7 +14035,7 @@ function bautizarImperio() {
       if (malo) { avisar(`«${malo}» no está permitido: elige otro nombre.`, 'mal'); return; }
       Object.assign(estado.reino.linaje, { imperio, capital, nombre: rey, dinastia: din, bautizado: true });
       $<HTMLInputElement>('nombre-ciudad').value = capital;
-      d!.hidden = true; A.tintineo('subir', 1); crearPersonaje(); // v0.99.235: luego, el creador de personaje
+      d!.hidden = true; A.tintineo('subir', 1); padFlujo = true; elegirPadres(); // v0.99.243: luego los padres y después el creador de personaje
     };
     d.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') $('bau-ok').click(); });
     d.addEventListener('input', proclamaBautizo);
@@ -14001,6 +14058,7 @@ function jugar() {
   A.desbloquear();
   A.sonar('clic');
   if (!estado.ciudad && !estado.reino.linaje.bautizado && !pruebas.has('sinbautizo')) { bautizarImperio(); return; } // v0.99.234
+  if (!estado.reino.padres && !pruebas.has('sinbautizo')) setTimeout(() => { padFlujo = false; elegirPadres(); }, 800); // v0.99.243: partidas de antes: elegir padres una vez
   enInicio = false;
   document.body.classList.remove("en-inicio");
   setTimeout(() => { if (!enInicio && !finPartida && !HR.consortes(estado.emerg.his, estado.emerg.cor, Date.now() / 1000).length) avisar('👑 Tu Rey no tiene esposa: si muere, no habrá heredero y se acabará la partida. Cásate en el Palacio (corte o historias de los reinos).', 'mal'); }, 25000); // v0.99.238
