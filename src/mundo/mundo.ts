@@ -267,14 +267,33 @@ const CAPITALES_NPC = [[21627, 12388], [28153, 3996], [4096, 19424], [28648, 205
 export function fuerzaCordillera(x: number, y: number) {
   if (x < 0) return 0;
   let lejos = 1;
-  if (y >= 0 && x < ANCHO_VIEJO) lejos = suave(0, 1500, Math.max(x - BASE, y - BASE));
+  // v0.99.193: también en el mundo original, salvo junto al inicio (donde nacen las ciudades nuevas)
+  if (y >= 0 && x < BASE && y < BASE) lejos = suave(2500, 3500, Math.hypot(x - BASE / 2, y - BASE / 2));
   if (lejos <= 0) return 0;
   if (y >= 0) for (const [px, py] of CAPITALES_NPC) { const d = Math.hypot(x - px, y - py); if (d < 1100) lejos *= suave(600, 1100, d); }
   if (lejos <= 0) return 0;
   return suave(0.63, 0.69, fbm(x / 2000, y / 2000, S + 240, 2)) * lejos;
 }
+// v0.99.193: terreno protegido: donde ya había estructuras de una partida antes de las cordilleras, el suelo no se levanta
+const CELDA_PROT = 256, protegidos = new Map<number, [number, number][]>();
+const clavePro = (cx: number, cy: number) => (cy + 100) * 1000 + cx + 100;
+export function protegerTerreno(pts: Iterable<readonly [number, number]>) {
+  for (const [x, y] of pts) {
+    const k = clavePro(Math.floor(x / CELDA_PROT), Math.floor(y / CELDA_PROT));
+    const l = protegidos.get(k) ?? []; if (!l.some(([a, b]) => Math.abs(a - x) < 16 && Math.abs(b - y) < 16)) l.push([Math.round(x), Math.round(y)]); protegidos.set(k, l);
+  }
+  trozos.clear();
+}
+export const protegidosLista = () => [...protegidos.values()].flat();
+function lejosDeProtegidos(x: number, y: number) {
+  if (!protegidos.size) return 1;
+  const cx = Math.floor(x / CELDA_PROT), cy = Math.floor(y / CELDA_PROT);
+  let d = Infinity;
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const [a, b] of protegidos.get(clavePro(cx + i, cy + j)) ?? []) d = Math.min(d, Math.hypot(x - a, y - b));
+  return suave(60, 160, d);
+}
 function alzaCordillera(x: number, y: number, c: number) {
-  const z = fuerzaCordillera(x, y);
+  const z = fuerzaCordillera(x, y) * lejosDeProtegidos(x, y);
   if (z <= 0) return 0;
   // v0.99.192: casi siempre escalones apretados (cresta pequeña); a ratos, zonas de terrazas anchas como antes
   const ancho = suave(0.56, 0.64, fbm(x / 700, y / 700, S + 244, 2));
@@ -599,7 +618,7 @@ export const NIVEL_NIEVE = 10;
 function bioma(x: number, y: number, nivel: number, c: number): number {
   if (y < 0) return biomaNorte(x, y, nivel);
   const b = biomaBase(x, y, nivel, c);
-  if (nivel >= 4 && b !== T.CUMBRE && b !== T.GLACIAR && fuerzaCordillera(x, y) > 0.3) return nivel <= 5 && fbm(x / 60, y / 60, S + 242, 2) > 0.58 ? T.TAIGA : T.ALTA_MONTANA;
+  if (nivel >= 4 && b !== T.CUMBRE && b !== T.GLACIAR && fuerzaCordillera(x, y) > 0.3) return nivel <= 5 && fbm(x / 60, y / 60, S + 242, 2) > 0.58 ? (Math.hypot(x - BASE / 2, y - BASE / 2) < 5200 ? T.BOSQUE : T.TAIGA) : T.ALTA_MONTANA;
   if (x >= ANCHO_VIEJO) return biomaReinado(x, y, nivel, b);
   if (x < 0) { // v0.99.16: islas del Poniente
     const q = islaCerca(x, y), ti = q?.isla.tipo;

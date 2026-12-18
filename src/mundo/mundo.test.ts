@@ -187,7 +187,6 @@ describe('v0.99.16: Mar del Poniente (oeste)', () => {
 describe('cordilleras (v0.99.191)', () => {
   it('lejos del mundo original: alta montaña, muchos acantilados, pocas rampas e ibones', () => {
     expect(M.fuerzaCordillera(M.BASE / 2, M.BASE / 2)).toBe(0);
-    expect(M.fuerzaCordillera(M.BASE - 10, M.BASE - 10)).toBe(0);
     let cx = 0, cy = 0;
     for (let y = M.BASE + 2000; y < M.ALTO && !cx; y += 400) for (let x = 0; x < M.ANCHO_VIEJO; x += 400) if (M.fuerzaCordillera(x, y) > 0.95 && M.continente(x, y) > 0.55) { cx = x; cy = y; break; }
     expect(cx).toBeGreaterThan(0);

@@ -98,6 +98,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.190: vida del norte: biomas polares (mundo.BIOMAS_POLARES), fauna y flora en juego/vidaPolar.ts (soloNorte), enemigos en juego/bestiarioPolar.ts
 - v0.99.191: cordilleras (bioma de montaña, T.ALTA_MONTANA): mundo.fuerzaCordillera (fuera del cuadrante original y de las capitales NPC), alzaCordillera solo en alturaNiveles (no toca la hidrografía), rampas ×4 más raras, ibones (ibonEn), glaciares en las del norte; paredes ROCA_SIERRA; decos canchal y pinoTorcido
 - v0.99.192: cordilleras casi siempre de escalones apretados (cresta /85) y a ratos terrazas anchas (/150), mezcladas por ruido /700 en alzaCordillera
+- v0.99.193: cordilleras también en el mundo original (menos 2500-3500 casillas alrededor del inicio y las capitales NPC). Terreno protegido: al cargar una partida vieja, M.protegerTerreno(ciudad + edificios) deja el suelo como estaba a 60-160 casillas; se guarda una vez en la partida (terrenoViejo). Ojo: estructuras de OTROS jugadores online no se protegen (solo la zona del inicio)
   (grupos vía faunaPolar.ts), dibujos en render/vidaPolar.ts, render/bestiarioPolar.ts y render/humanoidesPolar.ts (pincel de humanoides).
 - v0.99.180-189: salón del trono decorable · bosques que rebrotan o se pierden · escenas en el móvil · clima por bioma ·
   volcanes · migraciones · trabajo infantil · bandas y mafias · plaza mayor que crece · puentes habitados.
