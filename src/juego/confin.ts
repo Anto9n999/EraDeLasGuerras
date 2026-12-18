@@ -8,7 +8,9 @@ import type { TipoU } from './combate';
 export type IdMat = 'laton' | 'eter' | 'brea' | 'cristal' | 'ascua' | 'sello' | 'marfil' | 'escarcha'
   // v0.99.152: los 20 materiales del norte (5 por reino del hielo; marfil y escarcha ya estaban)
   | 'plata_glacial' | 'zafiro_hielo' | 'sal_nieve' | 'lana_mamut' | 'ambar_fosil' | 'hueso_fosil' | 'polvo_aurora' | 'cuarzo_boreal' | 'eter_frio'
-  | 'opalo_verde' | 'piel_lobo' | 'grasa_morsa' | 'hierro_meteorico' | 'barba_ballena' | 'petroleo' | 'antracita' | 'cobre_glacial' | 'gas_grieta';
+  | 'opalo_verde' | 'piel_lobo' | 'grasa_morsa' | 'hierro_meteorico' | 'barba_ballena' | 'petroleo' | 'antracita' | 'cobre_glacial' | 'gas_grieta'
+  // v0.99.254: coral del Poniente y la pasta que une los materiales del Confín
+  | 'coral' | 'pasta_coral';
 export const MATERIALES: Record<IdMat, { nombre: string; icono: string; desc: string; de: string }> = {
   laton: { nombre: 'Latón templado', icono: '⚙', desc: 'Aleación de las fundiciones de la Hegemonía. Engranajes que no se gastan.', de: 'Hegemonía de Latón · ratas de chatarra' },
   eter: { nombre: 'Esencia de éter', icono: '✦', desc: 'Éter destilado en válvulas de vidrio. Brilla en la oscuridad.', de: 'Cónclave del Éter Velado · polillas arcanas' },
@@ -16,6 +18,9 @@ export const MATERIALES: Record<IdMat, { nombre: string; icono: string; desc: st
   cristal: { nombre: 'Cristal arcano', icono: '💎', desc: 'Cristal que guarda la magia. Afila, protege y calcula.', de: 'Cónclave y Corona · cangrejos de cristal' },
   ascua: { nombre: 'Ascua eterna', icono: '🔥', desc: 'Brasa de la Legión que nunca se apaga.', de: 'Legión de Ceniza · salamandras de ceniza' },
   sello: { nombre: 'Sello de la Corona', icono: '♛', desc: 'El sello de un gobernador del Confín. Solo lo tienen las capitales.', de: 'Capitales de los cinco reinos' },
+  // v0.99.254: del Mar del Poniente (Z2)
+  coral: { nombre: 'Coral vivo', icono: '🪸', desc: 'Coral rosado de los arrecifes del Poniente. Molido en el Molino de coral da la pasta que une los materiales del Confín.', de: 'Islas salvajes, santuarios y aldeas costeras del Poniente' },
+  pasta_coral: { nombre: 'Pasta de coral', icono: '🧱', desc: 'Argamasa de coral molido y cal: lo único que une el latón, el éter, la brea y el cristal del Confín sin que se rajen. Imprescindible para los Ingenios y los últimos niveles del castillo.', de: 'Molino de coral (con coral del Poniente)' },
   // v0.99.151: materiales del norte (Z4)
   marfil: { nombre: 'Marfil de mamut', icono: '🦷', desc: 'Colmillo de mamut o de morsa: no se astilla con el frío. Para los puestos avanzados y la armadura de escarcha.', de: 'Mamuts, morsas y los Clanes del Mamut (Z4)' },
   escarcha: { nombre: 'Cristal de escarcha', icono: '❄', desc: 'Hielo que no se derrite nunca. Con él, la armadura climatizada aguanta las ventiscas.', de: 'Osos, lobos, el Trono de Escarcha y la Aurora (Z4)' },
@@ -76,6 +81,9 @@ export const CASTILLO_CONFIN: Record<number, Materiales> = {
   14: { eter: 12, cristal: 10, ascua: 8 },
   15: { laton: 20, eter: 20, cristal: 15, brea: 15, ascua: 15, sello: 1 },
 };
+// v0.99.254: sin pasta de coral no se pueden unir los materiales del Confín
+export const PASTA_CASTILLO: Record<number, number> = { 13: 4, 14: 6, 15: 10 };
+for (const [n, p] of Object.entries(PASTA_CASTILLO)) CASTILLO_CONFIN[+n].pasta_coral = p;
 export const pideCastillo = (nivel: number): Materiales => CASTILLO_CONFIN[nivel] ?? {};
 
 // ---------------- Ingenios del Confín (árbol) ----------------
@@ -105,6 +113,11 @@ export const ING: Record<IdIng, DefIng> = {
   corona: { nombre: 'Corona del Confín', icono: '♛', rama: 'corona', fila: 2, desc: 'La cima: +10 % de ataque de tus tropas, +100 de vida del Rey y +5 de felicidad.', coste: { sello: 3, cristal: 20, eter: 20 }, requiere: ['ingeniero_real', 'blindaje', 'rayo', 'fuego_griego', 'forja_ascuas'] },
 };
 export const ORDEN_ING = Object.keys(ING) as IdIng[];
+// v0.99.254: cada Ingenio del Confín necesita pasta de coral para unir sus materiales (más en las filas altas)
+export const pastaIng = (fila: number) => 2 + 2 * fila;
+for (const d of Object.values(ING)) d.coste.pasta_coral = pastaIng(d.fila);
+/** Molino de coral: cada tanto convierte coral + piedra en pasta. */
+export const MOLINO = { coral: 2, piedra: 40, cada: 45 };
 export const tiene = (e: ConConfin, id: IdIng) => !!e.confin?.ingenios.includes(id);
 export function motivoNo(e: ConConfin, id: IdIng): string | null {
   const d = ING[id];

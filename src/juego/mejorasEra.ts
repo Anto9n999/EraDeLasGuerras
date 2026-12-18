@@ -130,6 +130,8 @@ export const MEJORAS = {
     valores: [1, 1.3, 1.7, 2.2, 3], texto: (v) => `tus barcos +${Math.round(5 * v)} % de velocidad · capitanes que cruzan el Estrecho de las Olas` },
   calabozo: { nombres: ['Cepo y empalizada', 'Mazmorra de piedra', 'Prisión de hierro', 'Penal de acero', 'Celdas de éter'],
     valores: [1, 1.4, 1.9, 2.5, 3.2], texto: (v) => `${Math.round(1.5 + v)} celdas para presos` },
+  molino_coral: { nombres: ['Molino de rueda', 'Molino de piedra', 'Trituradora de vapor', 'Trituradora de acero', 'Molino de éter'],
+    valores: [1, 1.4, 1.9, 2.5, 3.2], texto: (v) => `muele ${Math.round(v)} de pasta cada vez` },
   tuberias: { nombres: ['Acueducto de madera', 'Cañería de plomo', 'Válvulas de latón', 'Colector de acero', 'Red de éter'],
     valores: [1, 1.2, 1.5, 2, 3], texto: (v) => `fábricas +${Math.round(5 * v)} % de producción por nivel` },
   lavadero: { nombres: ['Lavadero del arroyo', 'Lavadero de piedra', 'Lavandería de vapor', 'Lavandería de rodillos', 'Lavandería del éter'],

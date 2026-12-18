@@ -19,7 +19,7 @@ describe('Materiales e Ingenios del Confín (v0.99.15)', () => {
     const e: IG.ConConfin = {};
     expect(IG.motivoNo(e, 'golems_obreros')).toContain('Antes');
     expect(IG.construir(e, 'engranajes')).toBe(false);
-    IG.dar(e, { laton: 30, brea: 10 });
+    IG.dar(e, { laton: 30, brea: 10, pasta_coral: 20 }); // v0.99.254: también pasta de coral
     expect(IG.construir(e, 'engranajes')).toBe(true);
     expect(IG.cuantos(e, 'laton')).toBe(24);
     expect(IG.obras(e)).toBeCloseTo(1.15);

@@ -216,6 +216,28 @@ export const FACHADAS_CIUDAD = {
     cartel(ctx, k, 7, 18, 'casco', false);
     return;
   },
+  // v0.99.254 molino de coral: nave baja junto a una gran rueda de paletas (o trituradora), montones de coral rosa y sacos de pasta.
+  // rueda de madera (1) → molino de piedra (2) → trituradora de vapor (3) → trituradora de acero (4) → molino de éter
+  molino_coral(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    R(ctx, O, 0, 33, 12, 4); R(ctx, '#2e5a8a', 1, 34, 10, 2); // canal
+    // gran rueda
+    const rx = 7, ry = 25;
+    circ(ctx, O, rx, ry, 8); circ(ctx, k.era >= 3 ? k.metal[1] : k.madera[1], rx, ry, 7); circ(ctx, O, rx, ry, 2);
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; R(ctx, O, Math.round(rx + Math.cos(a) * 6), Math.round(ry + Math.sin(a) * 6), 2, 2); }
+    // nave
+    pared(ctx, k, 13, 20, 17, 17); if (k.era > 1) zocalo(ctx, k, 13, 35, 17, 2);
+    tejado(ctx, k, 11, 14, 21, 7);
+    ventana(ctx, k, 16, 24, 3, 3); puerta(ctx, k, 23, 28, 4, 9);
+    if (k.era >= 3) chimenea(ctx, k, 26, 4, 7);
+    // coral rosa y sacos de pasta
+    for (const [x, y] of [[13, 33], [16, 34]]) { R(ctx, O, x, y - 3, 4, 4); R(ctx, '#f07a8a', x + 1, y - 2, 2, 2); px(ctx, '#ffb0b8', x + 1, y - 3); }
+    for (const x of [28, 30]) { R(ctx, O, x - 1, 31, 3, 6); R(ctx, '#e8dcc0', x, 32, 1, 4); }
+    if (k.era === 4) R(ctx, O, 13, 19, 17, 1);
+    if (k.era === 5) { luzEter(ctx, rx, ry); luzEter(ctx, 20, 18); }
+    cartel(ctx, k, 15, 12, 'piedra', false);
+    return;
+  },
   refugio(ctx: Ctx, k: Mat) {
     suelo(ctx, 0, 37, 32);
     ctx.fillStyle = O; ctx.beginPath(); ctx.ellipse(16, 37, 15, 17, 0, Math.PI, 0); ctx.fill();
