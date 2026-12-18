@@ -17,6 +17,7 @@ import * as PCF from './juego/pasoConfin';
 import * as MRA from './juego/marea';
 import * as PL from './juego/puertosLibres';
 import * as NF from './juego/naufragios';
+import * as FM from './juego/faunaMarina';
 import * as CZ from './juego/calabozo';
 import * as NCV from './juego/noblesCautivos';
 import * as HJ from './juego/hijos';
@@ -311,6 +312,7 @@ const estado = {
   bandas: BND.nuevasBandas(), // v0.99.187
   caldera: DC.nuevoDC(), // v0.99.173: dragones de caldera de las colonias del norte
   hijos: HJ.nuevo(), // v0.99.256: hijos e hijas del Rey
+  fauna: FM.nuevo(), // v0.99.262: fauna y bestias marinas
   nauf: NF.nuevo(), // v0.99.261: mapas de naufragio
   piratas: PL.nuevo(), // v0.99.260: reputación con los piratas
   calabozo: CZ.nuevo(), // v0.99.253: presos piratas, misiones de secuestro e interrogatorios
@@ -475,7 +477,7 @@ function cargar(d: Datos | null) {
     estado.turnos = normalizarTurnosCol(d.turnos);
     estado.paso = PCF.normalizar(d.paso);
     estado.calabozo = CZ.normalizar(d.calabozo);
-    estado.hijos = HJ.normalizar(d.hijos); estado.piratas = PL.normalizar(d.piratas); estado.nauf = NF.normalizar(d.nauf);
+    estado.hijos = HJ.normalizar(d.hijos); estado.piratas = PL.normalizar(d.piratas); estado.nauf = NF.normalizar(d.nauf); estado.fauna = FM.normalizar(d.fauna);
     estado.eco.leyesNorte = LYN.normalizarLeyes(estado.eco.leyesNorte); for (const col of Object.values(estado.eco.colonias ?? {})) if (col.tn) col.tn = TN.normalizarTurno(col.tn); // v0.99.177
     estado.descubierto = d.descubierto ?? {};
     niebla = NB.decodificar(d.niebla);
@@ -547,7 +549,7 @@ function cargar(d: Datos | null) {
 function datosPartida() {
   return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf };
+    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -3355,6 +3357,59 @@ function oleajeConfin(r: { x: number; y: number }) {
   } else if (r.x >= M.ANCHO_VIEJO) { P.cruzado = true; avisar('¡Tus capitanes leen la Carta de Mareas y cruzáis el Estrecho de las Olas! Ya puedes ir y venir a las Tierras Reinadas.', 'bien'); A.sonar('victoria', 0.7); guardar(); }
 }
 /** Olas enormes en el Estrecho del Confín (solo se ven mientras no lo hayas cruzado). */
+// ---- v0.99.262: fauna marina y bestias marinas ----
+const tipoMarFauna = (x: number, y: number) => { const t = M.tipoEn(x, y); return t === M.T.PROFUNDO ? 'mar' as const : t === M.T.COSTA ? 'costa' as const : null; };
+function faunaEn(x0: number, y0: number, x1: number, y1: number): FM.Animal[] {
+  const out: FM.Animal[] = [], t = ahoraMar(), ahora = Date.now() / 1000;
+  for (let j = Math.floor(y0 / FM.CELDA) - 1; j <= Math.floor(y1 / FM.CELDA) + 1; j++) for (let i = Math.floor(x0 / FM.CELDA) - 1; i <= Math.floor(x1 / FM.CELDA) + 1; i++) {
+    const a = FM.animalDe(i, j, tipoMarFauna); if (!a || !FM.libre(estado.fauna, a.clave, ahora)) continue;
+    FM.mover(a, t); if (tipoMarFauna(a.x, a.y) && a.x >= x0 && a.x <= x1 && a.y >= y0 && a.y <= y1) out.push(a);
+  }
+  return out;
+}
+function faunaCercaRey(radio: number) { const r = estado.rey; return faunaEn(r.x - radio, r.y - radio, r.x + radio, r.y + radio).sort((a, b) => Math.hypot(a.x - r.x, a.y - r.y) - Math.hypot(b.x - r.x, b.y - r.y)); }
+function faunaE(): boolean {
+  if (!estado.mil.navegando) return false;
+  const a = faunaCercaRey(FM.RADIO_E).find((x) => FM.ESPECIES[x.especie].cazable); if (!a) return false;
+  const d = FM.ESPECIES[a.especie], ahora = Date.now() / 1000;
+  if (d.domable && !FM.motivoNoDomar(estado.fauna, a, B.hayPlaza(estado.establo, estado.eco))) {
+    if (FM.domar(estado.fauna, a, ahora, Math.random)) { A.sonar('victoria', 0.6); avisar(`¡Domas a la ${d.nombre.toLowerCase()}! Ahora tira de tu barco: +10 % de velocidad (${estado.fauna.domadas.length}/${FM.MAX_DOMADAS}).`, 'bien'); }
+    else { A.sonar('golpe', 0.7); estado.mil.rey.vida = Math.max(1, estado.mil.rey.vida - (d.muerde ?? 5) * 2); avisar(`La ${d.nombre.toLowerCase()} se revuelve, te muerde y huye a las profundidades. Volverá en unos minutos.`, 'mal'); }
+    guardar(); return true;
+  }
+  const b = FM.cazar(estado.fauna, a, ahora, E.eraDe(estado.eco)); if (!b) return false;
+  estado.eco.rec.comida += b.comida; estado.eco.rec.oro += b.oro; A.sonar('botin', 0.7);
+  JG.flotar(a.x, a.y - 1, `+${b.comida} comida${b.oro ? ` +${b.oro} oro` : ''}`, '#c8f0ff');
+  avisar(`Tus marineros cazan: ${d.nombre.toLowerCase()}. +${b.comida} de comida${b.oro ? ` y ${b.oro} de oro` : ''}.`, 'bien'); guardar(); return true;
+}
+let mordiscoT = 0;
+function mordiscosMar(r: { x: number; y: number }, dt: number) {
+  if ((mordiscoT -= dt) > 0) return;
+  mordiscoT = 1;
+  const a = faunaCercaRey(FM.RADIO_MORDISCO).find((x) => FM.ESPECIES[x.especie].muerde); if (!a) return;
+  const d = FM.ESPECIES[a.especie]; estado.mil.rey.vida = Math.max(1, estado.mil.rey.vida - d.muerde!);
+  JG.flotar(r.x, r.y - 1.6, `-${d.muerde}`, '#ff5a48'); A.sonar('golpe', 0.5);
+  if (performance.now() > marAvisoT) { marAvisoT = performance.now() + 12000; avisar(`¡${d.nombre}! Muerde el casco y al Rey. Aléjate o cázalo (E).`, 'mal'); }
+}
+function dibujarFauna() {
+  if (cam.s < 1.5) return;
+  const w = cam.W / 2 / cam.s, h = cam.H / 2 / cam.s, ms = performance.now(), cerca = estado.mil.navegando ? faunaCercaRey(FM.RADIO_E).find((x) => FM.ESPECIES[x.especie].cazable) : null;
+  for (const a of faunaEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h)) {
+    const [sx, sy] = aPantalla(cam, a.x, a.y), k = cam.s / 8, R = (x: number, y: number, ww: number, hh: number, col: string) => { ctx.fillStyle = col; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.ceil(ww * k), Math.ceil(hh * k)); };
+    const f = Math.sin(ms / 500 + a.ax), dir = Math.cos(ahoraMar() / 9 + a.ax) < 0 ? 1 : -1;
+    switch (a.especie) {
+      case 'peces': for (let n = 0; n < 7; n++) R(((n * 5) % 13) - 6 + f * 2, ((n * 3) % 7) - 3, 3, 1, n % 2 ? '#d8e8f0' : '#a8c8d8'); break;
+      case 'delfin': { const y = -Math.max(0, Math.sin(ms / 400 + a.ax)) * 6; R(-5, y, 10, 3, '#6a7a8a'); R(-2, y - 2, 3, 2, '#6a7a8a'); R(-5 * dir - 1, y + 1, 2, 2, '#4a5a6a'); R(-3, y + 2, 6, 1, '#c8d0d8'); break; }
+      case 'tortuga': R(-4, -2, 8, 5, '#3a6a3a'); R(-3, -1, 6, 3, '#5a8a4a'); R(4 * dir, 0, 3 * dir, 2, '#8aa86a'); R(-4, 2, 2, 1, '#8aa86a'); R(2, 2, 2, 1, '#8aa86a'); break;
+      case 'foca': R(-5, -2, 10, 4, '#7a7a82'); R(4 * dir, -3, 3 * dir, 3, '#8a8a92'); R(-5, -1, 10, 1, '#9a9aa2'); break;
+      case 'ballena': { R(-16, -3, 32, 7, '#2a3a4a'); R(-14, 2, 28, 2, '#8a9aa8'); R(16 * dir, -5, 5 * dir, 5, '#2a3a4a'); if (Math.sin(ms / 900 + a.ax) > 0.6) { R(-1, -12, 2, 8, '#e8f4ff'); R(-3, -13, 6, 2, '#e8f4ff'); } break; }
+      case 'tiburon': R(-1, -6, 3, 6, '#5a6470'); R(0, -8, 1, 2, '#5a6470'); R(-6, 0, 12, 1, 'rgba(255,255,255,0.5)'); break;
+      case 'serpiente': for (let n = 0; n < 6; n++) { const yy = Math.sin(ms / 300 + n) * 3; R(n * 4 - 12, yy - 2, 4, 4, n === 0 ? '#2a8a6a' : '#1a6a5a'); if (n === 0) R(-12, yy - 1, 1, 1, '#ffe04a'); } break;
+      case 'kraken': R(-5, -6, 10, 8, '#8a2a4a'); R(-3, -4, 2, 2, '#ffe04a'); R(1, -4, 2, 2, '#ffe04a'); for (let n = 0; n < 4; n++) R(-8 + n * 5, 2 + Math.round(Math.sin(ms / 250 + n) * 2), 2, 5, '#6a1a3a'); break;
+    }
+    if (cerca && a.clave === cerca.clave && cam.s >= 2) rotulo(`${FM.ESPECIES[a.especie].nombre} (E: ${FM.ESPECIES[a.especie].domable && !FM.motivoNoDomar(estado.fauna, a, B.hayPlaza(estado.establo, estado.eco)) ? 'domar' : 'cazar'})`, sx, sy - 14 * k, 11, '#c8f0ff');
+  }
+}
 // ---- v0.99.261: mapas de naufragio y buzos ----
 const valorEscuela = () => (tieneEscuelaNaval() ? ME.valorEra('escuela_naval', E.eraDe(estado.eco)) : 0);
 function darMapaNaufragio() { const x0 = estado.rey.x < 0 ? estado.rey.x : -2000, y0 = estado.rey.x < 0 ? estado.rey.y : M.ALTO / 2; const p = NF.nuevoMapa(estado.nauf, x0, y0, (x, y) => M.tipoEn(x, y) === M.T.PROFUNDO, Math.random); if (p) { firmaPanel = ''; guardar(); } return p; }
@@ -3469,12 +3524,13 @@ const ahoraMar = () => Date.now() / 1000;
 const cascoReforzado = () => TC.tiene(estado.eco, 'casco_vapor') || (tieneEscuelaNaval() && E.eraDe(estado.eco) >= 3);
 /** Multiplicador de la velocidad del barco: corriente a favor o en contra, tormenta y encallar con bajamar. */
 function factorMar(x: number, y: number, dx: number, dy: number): number {
-  if (x >= 0) return 1;
+  const bestias = FM.velBarco(estado.fauna); // v0.99.262: bestias marinas domadas tiran del barco
+  if (x >= 0) return bestias;
   const t = ahoraMar(), m = Math.hypot(dx, dy) || 1;
   let f = MRA.aFavor(MRA.corriente(x, y), dx / m, dy / m);
   if (MRA.tormentaEn(x, y, t)) f *= 0.6;
   if (MRA.esBajamar(t) && M.tipoEn(x, y) === M.T.COSTA) f *= MRA.ENCALLA;
-  return f;
+  return f * bestias;
 }
 let marAvisoT = 0, mariscoT = 0, rayoT = 0;
 function derivaMar(r: { x: number; y: number }, dt: number) {
@@ -7531,7 +7587,7 @@ function actualizar(dt: number) {
     else r.dir = dy > 0 ? 0 : 1;
     if (Math.abs(dx) > 0.2) reyMiraIzq = dx < 0;
   }
-  if (estado.mil.navegando && estado.mil.rey.muerto <= 0) derivaMar(r, dt); // v0.99.259: corrientes y tormentas
+  if (estado.mil.navegando && estado.mil.rey.muerto <= 0) { derivaMar(r, dt); mordiscosMar(r, dt); } // v0.99.259: corrientes y tormentas
 
   actualizarClima();
   if (estado.ciudad && !enInicio) { recogerPistas(dt); actualizarEventosMapa(dt); }
@@ -13728,6 +13784,7 @@ function accion() {
   if (asediarPaso()) return;
   if (entrarPuertoLibre()) return; // v0.99.260
   if (bucearPecio()) return; // v0.99.261
+  if (faunaE()) return; // v0.99.262
   if (aportarMaravilla()) return;
   if (volverEnTren()) return;
   if (recogerSantuario()) return;
@@ -13921,7 +13978,7 @@ function dibujarMarcasJefe() {
 }
 function dibujarProyectiles() {
   dibujarMarcasJefe();
-  dibujarOlasConfin(); dibujarMarea(); dibujarPecios();
+  dibujarOlasConfin(); dibujarMarea(); dibujarFauna(); dibujarPecios();
   for (const p of estado.mil.proyectiles) {
     const f = Math.min(1, p.t / p.dur);
     const wx = p.x + (p.tx - p.x) * f, wy = p.y + (p.ty - p.y) * f - Math.sin(f * Math.PI) * 0.8;
