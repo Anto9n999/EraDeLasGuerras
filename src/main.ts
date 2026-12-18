@@ -5751,7 +5751,7 @@ function alternarMenu() { if ($('menu-construir').hidden) abrirMenu(); else cerr
 function abrirMenu() {
   if (!estado.ciudad) return avisar('Primero funda tu ciudad (F).');
   seleccionar(null);
-  $('menu-construir').hidden = false;
+  $('menu-construir').hidden = false; $('menu-construir').classList.toggle('plegado', menuPlegado);
   edDetalle = null;
   actualizarBotones();
   A.sonar('menu-abrir');
@@ -5792,9 +5792,11 @@ function fotoEd(t: TipoEd, lado = 0) {
   if (!u) { const ie = Math.min(4, Math.max(0, E.eraDe(estado.eco) - 1)), spr = (esRehecho(t) ? spriteEdEra[t]?.[ie] : t === 'casa' ? casaEra[ie] : spriteEra[t as 'granja']?.[ie]) ?? spriteEd[t]; u = (lado ? vistaRot(spr, lado).c : spr).toDataURL(); fotoCache.set(k, u); }
   return u;
 }
-const TEMAS_MENU = ['pizarra', 'noche', 'bosque', 'pergamino', 'laton'];
-const NOMBRE_TEMA: Record<string, string> = { pizarra: 'Pizarra', noche: 'Noche', bosque: 'Bosque', pergamino: 'Pergamino', laton: 'Latón' };
-document.body.dataset.temaMenu = localStorage.getItem('era.temaMenu') ?? 'pizarra';
+const TEMAS_MENU = ['papel', 'pizarra', 'noche', 'bosque', 'pergamino', 'laton'];
+const NOMBRE_TEMA: Record<string, string> = { papel: 'Papel', pizarra: 'Pizarra', noche: 'Noche', bosque: 'Bosque', pergamino: 'Pergamino', laton: 'Latón' };
+document.body.dataset.temaMenu = localStorage.getItem('era.temaMenu') ?? 'papel';
+let menuPlegado = localStorage.getItem('era.menuPlegado') === '1';
+function plegarMenu(si: boolean) { menuPlegado = si; localStorage.setItem('era.menuPlegado', si ? '1' : '0'); $('menu-construir').classList.toggle('plegado', si); cerrarFicha(); A.sonar(si ? 'menu-cerrar' : 'menu-abrir'); }
 let menuSoloPuedo = localStorage.getItem('era.menuPuedo') === '1';
 const recientesEd = (): TipoEd[] => { try { return (JSON.parse(localStorage.getItem('era.recientes') ?? '[]') as TipoEd[]).filter((t) => E.DEF[t]); } catch { return []; } };
 function apuntarReciente(t: TipoEd) { try { localStorage.setItem('era.recientes', JSON.stringify([t, ...recientesEd().filter((x) => x !== t)].slice(0, 12))); } catch { /* sin almacenamiento */ } }
@@ -5815,11 +5817,11 @@ function pintarMenu() {
   if (m.dataset.v !== '3') { // esqueleto fijo (el buscador no se repinta para no perder lo escrito)
     m.dataset.v = '3';
     m.innerHTML = `<div class="mc-cabeza"><b class="mc-titulo">🔨 Construir</b><span id="mc-migas"></span><input id="mc-busca" type="search" placeholder="🔍 Buscar…" autocomplete="off">
-      <label class="mc-filtro" title="Ocultar lo que aún no puedes construir o pagar"><input type="checkbox" id="mc-puedo" ${menuSoloPuedo ? 'checked' : ''}> Solo lo que puedo pagar</label><button id="mc-tema" title="Cambiar colores del menú">🎨</button><button data-cerrar title="Cerrar (Esc)">✖</button></div>
+      <label class="mc-filtro" title="Ocultar lo que aún no puedes construir o pagar"><input type="checkbox" id="mc-puedo" ${menuSoloPuedo ? 'checked' : ''}> Solo lo que puedo pagar</label><button id="mc-tema" title="Cambiar colores del menú">🎨</button><button data-plegar title="Plegar: deja solo los índices">▾</button><button data-cerrar title="Cerrar (Esc)">✖</button></div>
       <nav id="mc-cats" class="mc-cats"></nav><nav id="mc-subs" class="mc-subs"></nav><div id="mc-cuerpo"></div><div class="detalle" id="mc-detalle"></div>`;
     ($('mc-busca') as HTMLInputElement).addEventListener('input', (e) => { menuBusca = (e.target as HTMLInputElement).value; firmaMenu = ''; pintarMenu(); });
     $('mc-tema').addEventListener('click', () => {
-      const i = (TEMAS_MENU.indexOf(document.body.dataset.temaMenu ?? 'pizarra') + 1) % TEMAS_MENU.length;
+      const i = (TEMAS_MENU.indexOf(document.body.dataset.temaMenu ?? 'papel') + 1) % TEMAS_MENU.length;
       document.body.dataset.temaMenu = TEMAS_MENU[i]; localStorage.setItem('era.temaMenu', TEMAS_MENU[i]);
       avisar(`🎨 Colores del menú: ${NOMBRE_TEMA[TEMAS_MENU[i]]}`);
     });
@@ -5929,7 +5931,10 @@ function menuArriba() {
   mc.addEventListener('click', (e) => {
     if (largo) { largo = false; e.preventDefault(); return; } // fue una pulsación larga: solo la ficha
     if ((e.target as HTMLElement).closest('[data-cerrar]')) return cerrarMenu();
+    if ((e.target as HTMLElement).closest('[data-plegar]')) return plegarMenu(true);
     const apB = (e.target as HTMLElement).closest<HTMLElement>('[data-ap]');
+    if (apB && menuPlegado) { plegarMenu(false); if (apB.dataset.ap === menuAp) return; }
+    else if (apB && apB.dataset.ap === menuAp && !menuBusca) return plegarMenu(true);
     if (apB) { menuAp = apB.dataset.ap!; menuSub = 'todo'; menuBusca = ''; ($('mc-busca') as HTMLInputElement).value = ''; edDetalle = null; if (menuAp !== 'recientes') localStorage.setItem('era.menuAp', menuAp); firmaMenu = ''; A.sonar('menu-abrir'); cerrarFicha(); return pintarMenu(); }
     const sbB = (e.target as HTMLElement).closest<HTMLElement>('[data-sub]');
     if (sbB) {

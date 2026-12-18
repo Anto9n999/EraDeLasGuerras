@@ -302,3 +302,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.194: ciudades del norte ×2 + asaltos destructibles + botín único
 - v0.99.195: menú de construir nuevo con fichas
 - v0.99.196: paleta nueva del menú + botón 🎨 de temas
+- v0.99.197: menú de papel + índices de carpeta + plegado
