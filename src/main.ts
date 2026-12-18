@@ -13908,7 +13908,7 @@ function pintarRPG() {
     const cs = consumibles().slice(0, 9), firma = cs.map((id) => id + FL.cuantos(estado.mochila, id)).join();
     if (firma !== firmaRapido) {
       firmaRapido = firma;
-      $('rpg-rapido').innerHTML = cs.map((id, i) => `<button data-rapido="${id}" title="${FL.ITEMS[id].nombre}: ${FL.ITEMS[id].desc}"><kbd>${i + 1}</kbd>${imgItem(id, FL.ITEMS[id].icono, 22)}<small>${FL.cuantos(estado.mochila, id)}</small></button>`).join('');
+      $('rpg-rapido').innerHTML = cs.map((id, i) => `<button data-rapido="${id}" title="${FL.ITEMS[id].nombre}: ${FL.ITEMS[id].desc}"><kbd>${i + 1}</kbd>${imgItem(id, FL.ITEMS[id].icono, 32)}<small>${FL.cuantos(estado.mochila, id)}</small></button>`).join('');
     }
   } else {
     const c = estado.ciudad;

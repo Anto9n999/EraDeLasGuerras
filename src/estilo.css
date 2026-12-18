@@ -1915,3 +1915,7 @@ body.m-rey #b-accion, body.m-rey #b-grito { bottom: 170px !important; }
 #hud-rpg.dia .hr-par > .hr-orbe::before { display: none; }
 #hud-rpg.dia .hr-par > .hr-aguante > span { bottom: auto !important; top: -13px !important; }
 #hud-rpg.dia .hr-par > .hr-segunda > span { bottom: -12px !important; }
+/* v0.99.229: objetos del cinturón a 32 px (dibujos nuevos de 32×32, sin escalar) */
+#hud-rpg.dia #rpg-rapido button { width: 42px !important; height: 42px !important; }
+#hud-rpg.dia #rpg-rapido img { width: 32px !important; height: 32px !important; image-rendering: pixelated; }
+#hud-rpg.dia .hr-acc[data-acc-rpg="cura"] img, #hud-rpg.dia .hr-acc[data-acc-rpg="vigor"] img { image-rendering: pixelated; }

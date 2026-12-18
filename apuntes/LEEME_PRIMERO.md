@@ -135,6 +135,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.226: aguante a la mitad + SEGUNDA ESFERA al lado (src/juego/ritmoArma.ts): maná con vara, balas/flechas con arma de disparo (cargador que se recarga solo), vida del escudo (se rompe 6 s), o RUEDA DE RITMO cuerpo a cuerpo sin escudo (arma larga = 2 trozos): golpear en la marca = crítico, si no golpe pesado; 20 patrones con su dibujo en el centro, cambian tras cada golpe.
 - v0.99.227: HUD RPG: esfera de aguante arriba y la segunda (magia/balas/escudo/ritmo) en diagonal, abajo a la derecha.
 - v0.99.228: HUD RPG: aguante y segunda esfera integrados en un solo engaste de latón (espejo de la esfera de vida), en diagonal con gema central.
+- v0.99.229: dibujos de pociones, comidas y remedios a 32×32 con contorno (venda con cruz, cecina atada, taza humeante, cuenco con cuchara, frascos redondos/altos con burbujas); cinturón a 32 px.
   (grupos vía faunaPolar.ts), dibujos en render/vidaPolar.ts, render/bestiarioPolar.ts y render/humanoidesPolar.ts (pincel de humanoides).
 - v0.99.180-189: salón del trono decorable · bosques que rebrotan o se pierden · escenas en el móvil · clima por bioma ·
   volcanes · migraciones · trabajo infantil · bandas y mafias · plaza mayor que crece · puentes habitados.
