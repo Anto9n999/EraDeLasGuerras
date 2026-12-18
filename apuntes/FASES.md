@@ -335,3 +335,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.227: HUD RPG: esfera de aguante arriba y la segunda (magia/balas/escudo/ritmo) en diagonal, abajo a la derecha.
 - v0.99.228: HUD RPG: aguante y segunda esfera integrados en un solo engaste de latón (espejo de la esfera de vida), en diagonal con gema central.
 - v0.99.229: dibujos de pociones, comidas y remedios a 32×32 con contorno (venda con cruz, cecina atada, taza humeante, cuenco con cuchara, frascos redondos/altos con burbujas); cinturón a 32 px.
+- v0.99.230: HUD RPG variante C (elegida): el aguante es una media luna dorada que abraza la esfera de vida (parpadea si no llega para esquivar); a la derecha, la segunda esfera grande (magia/balas/escudo/rueda de ritmo, lienzo 128 px).

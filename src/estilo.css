@@ -1919,3 +1919,22 @@ body.m-rey #b-accion, body.m-rey #b-grito { bottom: 170px !important; }
 #hud-rpg.dia #rpg-rapido button { width: 42px !important; height: 42px !important; }
 #hud-rpg.dia #rpg-rapido img { width: 32px !important; height: 32px !important; image-rendering: pixelated; }
 #hud-rpg.dia .hr-acc[data-acc-rpg="cura"] img, #hud-rpg.dia .hr-acc[data-acc-rpg="vigor"] img { image-rendering: pixelated; }
+/* v0.99.230 (variante C elegida): el AGUANTE es una media luna que abraza la esfera de vida; a la derecha, la segunda esfera grande */
+#hud-rpg.dia .hr-arco { position: absolute; left: -11px; top: -11px; width: 140px; height: 140px; z-index: 3; overflow: visible; pointer-events: none; }
+#hud-rpg.dia .hr-arco path { fill: none; stroke-linecap: round; }
+#hud-rpg.dia .hr-arco .a-borde { stroke: #1a120c; stroke-width: 13; }
+#hud-rpg.dia .hr-arco .a-fondo { stroke: #3a2a14; stroke-width: 9; }
+#hud-rpg.dia .hr-arco .a-ll { stroke: url(#g-ag); stroke-width: 7; stroke-dasharray: 100 100; transition: stroke-dasharray .12s; filter: drop-shadow(0 0 3px #f2d03088); }
+#hud-rpg.dia .hr-vida.ag-bajo .hr-arco .a-ll { stroke: #ff7a4a; animation: agBajo .5s steps(2) infinite; }
+@keyframes agBajo { 50% { opacity: .55; } }
+#hud-rpg.dia .hr-agn { position: absolute; left: -10px; bottom: 2px; z-index: 4; min-width: 26px; padding: 1px 4px; border-radius: 8px; background: #1a120c; box-shadow: 0 0 0 1px #c8a050;
+  font: 800 11px/14px system-ui, sans-serif; color: #ffe070; text-align: center; }
+#hud-rpg.dia .hr-vida.ag-bajo .hr-agn { color: #ff8a70; }
+#hud-rpg.dia .hr-segunda { width: 118px !important; height: 118px !important; padding: 7px !important; margin: 0 0 0 -22px !important; align-self: auto !important; }
+#hud-rpg.dia .hr-segunda::before { display: block !important; left: -16px; top: 50%; width: 22px; height: 30px; transform: translateY(-50%); clip-path: polygon(0 20%, 100% 0, 100% 100%, 0 80%); }
+#hud-rpg.dia .hr-segunda > span { bottom: -4px !important; font-size: 12px !important; }
+#hud-rpg.dia .hr-arco { left: -23px; top: -23px; width: 164px; height: 164px; }
+#hud-rpg.dia .hr-arco .a-borde { stroke-width: 12; }
+#hud-rpg.dia .hr-arco .a-fondo { stroke-width: 8; stroke: #2a1e0c; }
+#hud-rpg.dia .hr-arco .a-ll { stroke-width: 6; }
+#hud-rpg.dia .hr-agn { left: -26px; bottom: auto; top: 30px; }

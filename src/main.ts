@@ -1930,7 +1930,7 @@ const COL_PASO = ['#ffd860', '#ff8a5a', '#8ad0ff', '#b8f080', '#e0a0ff'];
 function dibujarSegunda(cv: HTMLCanvasElement, el: HTMLElement) {
   const g = cv.getContext('2d')!, m = modoSegunda(), C2 = 32, t = performance.now() / 1000;
   if (el.dataset.m !== m) { el.dataset.m = m; el.title = TEXTO_SEGUNDA[m]; el.className = `hr-orbe hr-segunda m-${m}`; }
-  g.clearRect(0, 0, 64, 64); g.imageSmoothingEnabled = false;
+  g.setTransform(cv.width / 64, 0, 0, cv.width / 64, 0, 0); g.clearRect(0, 0, 64, 64); g.imageSmoothingEnabled = false;
   // vidrio
   const fondo = g.createRadialGradient(C2, 26, 4, C2, C2, 31); fondo.addColorStop(0, '#2a2234'); fondo.addColorStop(1, '#07040a');
   g.fillStyle = fondo; g.beginPath(); g.arc(C2, C2, 31, 0, Math.PI * 2); g.fill();
@@ -2006,7 +2006,7 @@ function actualizarHudRpg(dt: number) {
     h = document.createElement('div'); h.id = 'hud-rpg';
     // v0.99.223: HUD INTEGRADO estilo Diablo: una sola pieza abajo en el centro: esfera de vida, barra de acciones y el rayo del aguante
     h.className = 'dia';
-    h.innerHTML = '<div class="hr-orbe hr-vida"><div class="hr-vidrio"><i class="hr-eco"></i><i class="hr-ll"></i></div><span></span></div><div class="hr-centro"><div class="hr-cab"><div class="hr-retrato"><img alt=""></div><div class="hr-nom"><b></b><small></small></div><div class="hr-estados"></div></div><div class="hr-slots"></div><div class="hr-xp"><i></i></div></div><div class="hr-par"><div class="hr-orbe hr-aguante"><div class="hr-vidrio"><i class="hr-ag"></i></div><span></span></div><div class="hr-orbe hr-segunda"><canvas width="64" height="64"></canvas><span></span></div></div>';
+    h.innerHTML = '<div class="hr-orbe hr-vida"><svg class="hr-arco" viewBox="0 0 140 140" title="Aguante"><defs><linearGradient id="g-ag" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#c88a10"/><stop offset=".6" stop-color="#f2d030"/><stop offset="1" stop-color="#fff4a0"/></linearGradient></defs><path class="a-borde" pathLength="100" d="M24.75 115.25 A64 64 0 1 1 131.82 53.44"/><path class="a-fondo" pathLength="100" d="M24.75 115.25 A64 64 0 1 1 131.82 53.44"/><path class="a-ll" pathLength="100" d="M24.75 115.25 A64 64 0 1 1 131.82 53.44"/></svg><b class="hr-agn" title="Aguante (resistencia): correr, esquivar y bloquear la gastan"></b><div class="hr-vidrio"><i class="hr-eco"></i><i class="hr-ll"></i></div><span></span></div><div class="hr-centro"><div class="hr-cab"><div class="hr-retrato"><img alt=""></div><div class="hr-nom"><b></b><small></small></div><div class="hr-estados"></div></div><div class="hr-slots"></div><div class="hr-xp"><i></i></div></div><div class="hr-orbe hr-segunda"><canvas width="128" height="128"></canvas><span></span></div>';
     document.body.appendChild(h);
     // v0.99.213: barra de acciones: cada una con su dibujo y su tecla
     const acc = document.createElement('div'); acc.className = 'hr-acciones';
@@ -2023,7 +2023,7 @@ function actualizarHudRpg(dt: number) {
     if (el.dataset.f !== f) { el.dataset.f = f; el.innerHTML = act.map((id) => { const d = EA.DEF_ESTADO[id]; return `<span class="hr-est" style="--c:${d.color}" title="${d.nombre}: ${d.desc} ${d.cura}"><img src="${iconoUI('e_' + id)}" alt=""><b>${id === 'sangrado' ? `${estRey.cargas}/3` : Math.ceil(estRey.t[id] ?? 0)}</b></span>`; }).join(''); }
   }
   dibujarSegunda(h.querySelector<HTMLCanvasElement>('.hr-segunda canvas')!, h.querySelector<HTMLElement>('.hr-segunda')!); // v0.99.226
-  { const ag = h.querySelector<HTMLElement>('.hr-ag')!; ag.style.setProperty('--f', `${(resRey.v / RPG.RES.max) * 100}%`); h.querySelector('.hr-aguante span')!.textContent = String(Math.round(resRey.v)); h.querySelector('.hr-aguante')!.classList.toggle('bajo', resRey.v < RPG.RES.dash); }
+  { const f = Math.max(0, Math.min(1, resRey.v / RPG.RES.max)); (h.querySelector('.hr-arco .a-ll') as SVGPathElement).style.strokeDasharray = `${(f * 100).toFixed(1)} 100`; const n = h.querySelector<HTMLElement>('.hr-agn')!; n.textContent = String(Math.round(resRey.v)); h.querySelector('.hr-vida')!.classList.toggle('ag-bajo', resRey.v < RPG.RES.dash); } // v0.99.230: el aguante, anillo alrededor de la vida
   { // estado de las acciones (recarga, sin resistencia, guardia puesta o rota)
     const q = (id: string) => h!.querySelector<HTMLElement>(`[data-acc-rpg="${id}"]`)!;
     const pon = (id: string, carga: number, on: boolean, mal: boolean) => { const b = q(id); b.style.setProperty('--cd', `${Math.round(Math.max(0, Math.min(1, carga)) * 360)}deg`); b.classList.toggle('on', on); b.classList.toggle('mal', mal); };
