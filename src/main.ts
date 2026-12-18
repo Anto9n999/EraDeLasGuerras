@@ -191,6 +191,7 @@ import * as DCO from './juego/decoracion'; // v0.99.180
 import * as BQ from './juego/bosques'; // v0.99.181
 import * as VLC from './juego/volcanes'; // v0.99.183
 import * as MGR from './juego/migraciones'; // v0.99.185
+import * as TI from './juego/trabajoInfantil'; // v0.99.186
 import * as RHR from './render/harem';
 import * as DIO from './juego/dioses';
 import * as RDI from './render/dioses';
@@ -6167,6 +6168,7 @@ function actualizar(dt: number) {
   if (!enInicio && estado.modo === 'rey') zoomObjetivo = Math.max(14, Math.min(S_MAX, zoomObjetivo)); // RPG: cámara cercana (hasta primer plano del Rey)
   if (!enInicio) {
     IM.deriva(estado.imperios, dt);
+    if (estado.sociedad.infantil) for (const r of Object.values(estado.imperios)) if (r && typeof r === 'object' && 'rel' in r) (r as IM.RelImperio).rel = TI.fama((r as IM.RelImperio).rel, dt, true); // v0.99.186: mala fama
     actualizarMochila(dt);
     revisarPiezasUI(dt);
     E.ajustarAsignacion(estado.eco);
@@ -13250,6 +13252,7 @@ function vidaSocial(dt: number) {
       const dv = datosVida(eco);
       eco.oroMult = (eco.oroMult ?? 0) + VC2.bonoSuelo(dv.edificios) + VC2.turismo(dv.edificios).bonoOro;
       eco.prodMult = (eco.prodMult ?? 1) * (1 + VC2.censo(dv).bonoProd);
+      eco.manoExtra = TI.extra(eco.poblacion, !!estado.sociedad.infantil); if (estado.sociedad.infantil) eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + TI.ANIMO; // v0.99.186
       const nv = nivEra(eco);
       eco.oroMult += 0.03 * (nv.censo ?? 0); // v0.99.95: oficina del censo
       if (E.eraDe(eco) >= 3 && nv.fabrica) eco.prodMult *= 0.92 + Math.min(0.2, 0.05 * (nv.tuberias ?? 0)); // v0.99.95: red de vapor
@@ -13370,7 +13373,7 @@ function vidaSocial(dt: number) {
           for (const b of eco.edificios) if (EDU.PIDEN[b.tipo] && E.activo(b)) puestos[b.tipo] = (puestos[b.tipo] ?? 0) + (b.asig !== undefined ? b.asig : Math.round(E.DEF[b.tipo].trabajadores * (1 + 0.5 * (b.nivel - 1))));
           eduEnt = { poblacion: eco.poblacion, escuelas: niv('escuela'), academias: niv('academia'), universidades: niv('universidad'), puestos };
         }
-        EDU.tick(estado.emerg.edu, eduEnt, paso);
+        EDU.tick(estado.emerg.edu, eduEnt, paso * TI.factorEstudios(!!estado.sociedad.infantil));
         const fe = EDU.efectos(estado.emerg.edu, eduEnt);
         eco.prodMult = (eco.prodMult ?? 1) * (1 + fe.prod); eco.oroMult = (eco.oroMult ?? 0) + fe.oro;
       }
@@ -13556,7 +13559,8 @@ function panelEducacion() {
   const k = estado.emerg.edu, e = eduEnt, d = EDU.demanda(e), cob = EDU.cobertura(k, e);
   const filas = EDU.NIVELES.map((n) => `<div class="dato">${EDU.NOMBRE[n]}: <b>${Math.floor(k.titulados[n])}</b> titulados${d[n] ? ` · piden <b>${d[n]}</b>` : ''}</div>`).join('');
   const falta = d.basico + d.medio + d.superior > 0 && cob < 1;
-  return `<h3>Estudios</h3>${filas}<div class="dato">Oficios cubiertos: <b>${Math.round(cob * 100)} %</b>${falta ? ' · <b class="mal">faltan vecinos con estudios (rinden menos)</b>' : ''}</div>
+  const inf = !!estado.sociedad.infantil;
+  return `<h3>Estudios</h3>${filas}<div class="dato">👧 Trabajo infantil: <b class="${inf ? 'mal' : ''}">${inf ? 'PERMITIDO' : 'prohibido'}</b> <button data-infantil="1">${inf ? 'Prohibirlo' : 'Permitirlo'}</button><br><small>${inf ? `+${TI.extra(estado.eco.poblacion, true)} trabajadores hoy, pero los titulados se forman al ${Math.round(TI.EDU_MULT * 100)} %, ánimo ${TI.ANIMO} y los reinos te miran peor.` : `Permitirlo daría +${TI.extra(estado.eco.poblacion, true)} trabajadores, a cambio de menos titulados mañana, ánimo ${TI.ANIMO} y mala fama.`}</small></div><div class="dato">Oficios cubiertos: <b>${Math.round(cob * 100)} %</b>${falta ? ' · <b class="mal">faltan vecinos con estudios (rinden menos)</b>' : ''}</div>
     <p class="nota">La escuela forma estudios básicos, la academia medios y la universidad superiores (cada nivel necesita titulados del anterior). Bancos, fábricas, hospitales, laboratorios y otros oficios piden estudios: forma a tu gente antes de abrirlos.</p>`;
 }
 function panelAmbiente() {
@@ -13701,6 +13705,7 @@ $('dlg-ciudadania').addEventListener('click', (e) => {
   { const ab = t.closest<HTMLElement>('[data-aud]');
     if (ab) { const r = FAC.resolver(estado.emerg.fac, ab.dataset.aud === 'si', estado.eco.rec as unknown as Record<string, number>); if (r.ok && r.gasto) for (const [rr, v] of Object.entries(r.gasto)) estado.eco.rec[rr as Recurso] -= v; avisar(r.aviso, r.ok ? 'bien' : 'mal'); guardar(); firmaCiu = ''; pintarCiudadania(); return; } }
   if (t.closest('[data-neu]')) { const [acc, id] = (t.closest('[data-neu]') as HTMLElement).dataset.neu!.split(':'), a = estado.emerg.neu.aldeas[+id], rec = estado.eco.rec; const r = acc === 'ayudar' ? NEU.ayudar(a, rec) : acc === 'proteger' ? NEU.proteger(a, rec) : NEU.anexionar(a, rec); if (r.ok && r.coste) { for (const kk of Object.keys(r.coste) as (keyof NEU.Rec)[]) rec[kk] -= r.coste[kk] ?? 0; A.sonar('objetivo', 0.6); } avisar(r.aviso, r.ok ? 'bien' : 'mal'); guardar(); firmaCiu = ''; pintarCiudadania(); return; }
+  if (t.closest('[data-infantil]')) { estado.sociedad.infantil = !estado.sociedad.infantil; avisar(estado.sociedad.infantil ? '👧 Permites el trabajo infantil: más brazos hoy, menos estudios mañana y mala fama.' : '🏫 Prohíbes el trabajo infantil: los niños vuelven a la escuela.', estado.sociedad.infantil ? 'mal' : 'bien'); cacheVida.t = 0; guardar(); }
   if (t.closest('[data-fes]')) { const est = estAhora() as FES.EstFes, r = FES.celebrar(estado.emerg.fes, est, CL.indiceEstacion(Date.now()), Date.now(), { comida: estado.eco.rec.comida, oro: estado.eco.rec.oro }, estado.eco.poblacion); if (r.ok && r.coste) { estado.eco.rec.comida -= r.coste.comida; estado.eco.rec.oro -= r.coste.oro; A.sonar('objetivo', 0.6); } avisar(r.aviso, r.ok ? 'bien' : 'mal'); guardar(); firmaCiu = ''; pintarCiudadania(); return; }
   if (t.closest('[data-esc]')) { const rec = ESC.reciclarTodo(estado.emerg.esc); for (const [r, v] of Object.entries(rec)) estado.eco.rec[r as Recurso] += v; avisar(`♻ Reciclas los escombros: ${Object.entries(rec).map(([r, v]) => `${v} ${r}`).join(', ') || 'nada'}.`, 'bien'); A.sonar('obra'); guardar(); firmaCiu = ''; pintarCiudadania(); return; }
   if (t.closest('[data-sitio]')) { const k = estado.emerg.sit; k.racion = !k.racion; avisar(k.racion ? '🍞 Racionamiento activado.' : 'Racionamiento terminado.', 'bien'); guardar(); firmaCiu = ''; pintarCiudadania(); return; }

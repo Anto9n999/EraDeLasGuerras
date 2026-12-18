@@ -20,6 +20,8 @@ export const RELIGIONES_IMP: Religion[] = [
   { id: 'r_jade', nombre: 'Jardín de Jade', dogmas: ['ecologista', 'vegetariana', 'color_verde'], imperio: 'jade' },
 ];
 export interface Sociedad {
+  /** v0.99.186: trabajo infantil permitido */
+  infantil?: boolean;
   horario: Horario;
   /** fracción de los vecinos que sigue cada religión (el resto no tiene religión) */
   fieles: Record<string, number>;
