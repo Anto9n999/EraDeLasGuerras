@@ -5792,6 +5792,9 @@ function fotoEd(t: TipoEd, lado = 0) {
   if (!u) { const ie = Math.min(4, Math.max(0, E.eraDe(estado.eco) - 1)), spr = (esRehecho(t) ? spriteEdEra[t]?.[ie] : t === 'casa' ? casaEra[ie] : spriteEra[t as 'granja']?.[ie]) ?? spriteEd[t]; u = (lado ? vistaRot(spr, lado).c : spr).toDataURL(); fotoCache.set(k, u); }
   return u;
 }
+const TEMAS_MENU = ['pizarra', 'noche', 'bosque', 'pergamino', 'laton'];
+const NOMBRE_TEMA: Record<string, string> = { pizarra: 'Pizarra', noche: 'Noche', bosque: 'Bosque', pergamino: 'Pergamino', laton: 'Latón' };
+document.body.dataset.temaMenu = localStorage.getItem('era.temaMenu') ?? 'pizarra';
 let menuSoloPuedo = localStorage.getItem('era.menuPuedo') === '1';
 const recientesEd = (): TipoEd[] => { try { return (JSON.parse(localStorage.getItem('era.recientes') ?? '[]') as TipoEd[]).filter((t) => E.DEF[t]); } catch { return []; } };
 function apuntarReciente(t: TipoEd) { try { localStorage.setItem('era.recientes', JSON.stringify([t, ...recientesEd().filter((x) => x !== t)].slice(0, 12))); } catch { /* sin almacenamiento */ } }
@@ -5812,9 +5815,14 @@ function pintarMenu() {
   if (m.dataset.v !== '3') { // esqueleto fijo (el buscador no se repinta para no perder lo escrito)
     m.dataset.v = '3';
     m.innerHTML = `<div class="mc-cabeza"><b class="mc-titulo">🔨 Construir</b><span id="mc-migas"></span><input id="mc-busca" type="search" placeholder="🔍 Buscar…" autocomplete="off">
-      <label class="mc-filtro" title="Ocultar lo que aún no puedes construir o pagar"><input type="checkbox" id="mc-puedo" ${menuSoloPuedo ? 'checked' : ''}> Solo lo que puedo pagar</label><button data-cerrar title="Cerrar (Esc)">✖</button></div>
+      <label class="mc-filtro" title="Ocultar lo que aún no puedes construir o pagar"><input type="checkbox" id="mc-puedo" ${menuSoloPuedo ? 'checked' : ''}> Solo lo que puedo pagar</label><button id="mc-tema" title="Cambiar colores del menú">🎨</button><button data-cerrar title="Cerrar (Esc)">✖</button></div>
       <nav id="mc-cats" class="mc-cats"></nav><nav id="mc-subs" class="mc-subs"></nav><div id="mc-cuerpo"></div><div class="detalle" id="mc-detalle"></div>`;
     ($('mc-busca') as HTMLInputElement).addEventListener('input', (e) => { menuBusca = (e.target as HTMLInputElement).value; firmaMenu = ''; pintarMenu(); });
+    $('mc-tema').addEventListener('click', () => {
+      const i = (TEMAS_MENU.indexOf(document.body.dataset.temaMenu ?? 'pizarra') + 1) % TEMAS_MENU.length;
+      document.body.dataset.temaMenu = TEMAS_MENU[i]; localStorage.setItem('era.temaMenu', TEMAS_MENU[i]);
+      avisar(`🎨 Colores del menú: ${NOMBRE_TEMA[TEMAS_MENU[i]]}`);
+    });
     ($('mc-puedo') as HTMLInputElement).addEventListener('change', (e) => { menuSoloPuedo = (e.target as HTMLInputElement).checked; localStorage.setItem('era.menuPuedo', menuSoloPuedo ? '1' : '0'); firmaMenu = ''; pintarMenu(); });
   }
   if (!menuAp) menuAp = localStorage.getItem('era.menuAp') ?? 'ciudad';
