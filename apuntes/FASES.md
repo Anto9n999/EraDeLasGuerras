@@ -316,3 +316,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.208: recuadro de la horda rehecho
 - v0.99.209: horda compacta + conexión como símbolo junto a Ajustes ✓
 - v0.99.210: inventario con sprites de planta/animal por objeto ✓
+- v0.99.211: vista RPG (HUD, resistencia, esquiva, bloqueo, nado, correr 4 fotogramas, biomas) ✓

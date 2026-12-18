@@ -311,6 +311,8 @@ function aplicarEfectos(c: Combate, e: Unidad, dmg: number, ef: AG.EfectoArma[])
 /** Bono de ataque del bando del Rey (herrerías); lo fija el juego cada fotograma. */
 let bonoRey = 1;
 let reduccionRey = 1;
+/** v0.99.211: esquiva (invulnerable) y bloqueo del Rey en la vista RPG: recibe el daño y de dónde viene, y devuelve el que llega. */
+let defensaRey: ((dmg: number, desde?: { x: number; y: number }) => number) | undefined;
 let resistRey: Partial<Record<AG.TipoDano, number>> | undefined, espinasRey = 0;
 let bonoDist = 1, armadura = 1, aire = { ataque: 1, armadura: 1, entreno: 1 }, antiaereo = 1;
 /** v0.99.11: daño de las torres contra un enemigo a oscuras de noche (= luces.ts OSCURIDAD_TORRES). */
@@ -540,6 +542,7 @@ export interface Entorno {
   migracion?: boolean;
   /** v1.3: multiplicador del daño que recibe el Rey (poción de piel de piedra: 0,6). */
   reduccionRey?: number;
+  /** v0.99.211: esquiva y bloqueo del Rey */ defensaRey?: (dmg: number, desde?: { x: number; y: number }) => number;
   /** v0.99.18: miasma de las Tierras Reinadas: vida que pierde el Rey por segundo. */
   miasma?: number;
   /** v0.41: nivel de altura de una casilla (terrazas): desde arriba se pega más fuerte. */
@@ -651,7 +654,7 @@ function herir(u: Unidad, dmg: number, sucesos: Suceso[], distancia = false) {
 /** Avanza el combate. Devuelve sucesos para la interfaz y la economía. */
 export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[] {
   bonoRey = env.bonoAtaque ?? 1;
-  reduccionRey = env.reduccionRey ?? 1;
+  reduccionRey = env.reduccionRey ?? 1; defensaRey = env.defensaRey;
   resistRey = env.resistRey; espinasRey = env.espinasRey ?? 0;
   arsenalG = env.arsenal; tipoEnG = env.tipoEn; bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1; aire = env.aire ?? { ataque: 1, armadura: 1, entreno: 1 }; antiaereo = env.antiaereo ?? 1; { const il = env.iluminado; aOscuras = env.noche && il ? (u) => (il(u.x, u.y) ? 1 : OSCURIDAD) : () => 1; }
   presupuestoRutas = 6;
@@ -909,7 +912,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
           if (u.bando === 'rey' || obj === 'rey' || obj.bando === 'rey') enCombate = true;
           if (d.distancia) c.proyectiles.push({ x: u.x, y: u.y - 0.5, tx: o.x, ty: o.y - 0.5, t: 0, dur: dObj / 12, lanza: u.tipo === 'lanzador', veneno: u.tipo === 'basilisco' });
           else sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y }, arma: u.arma || undefined });
-          if (obj === 'rey') { herirRey(c, dmg, sucesos, u.arma ? AE.danoArma(u.arma) : AG.tipoDanoDe(u.tipo, !!d.distancia)); if (espinasRey && !d.distancia) herir(u, dmg * espinasRey, sucesos); } // v0.99.65: resistencias y púas
+          if (obj === 'rey') { herirRey(c, dmg, sucesos, u.arma ? AE.danoArma(u.arma) : AG.tipoDanoDe(u.tipo, !!d.distancia), u); if (espinasRey && !d.distancia) herir(u, dmg * espinasRey, sucesos); } // v0.99.65: resistencias y púas
           else {
             herir(obj, dmg, sucesos, !!d.distancia);
             { const ar = CD.especialDe(u.tipo)?.area; if (ar) for (const v of c.unidades) if (v !== obj && v.vida > 0 && hostiles(u.bando, v) && dist(v, obj) < CD.AREA_RADIO) herir(v, dmg * ar, sucesos, !!d.distancia); } // v0.99.69: salpica
@@ -1049,7 +1052,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     let mejor: Unidad | null = null, dm = t.alcance;
     for (const e of c.unidades) { if (e.bando !== 'rey' || e.vida <= 0) continue; const de = dist(e, t); if (de < dm) { mejor = e; dm = de; } }
     const alRey = reyVivo && dist(rey, t) < Math.min(dm, t.alcance);
-    if (alRey) { herirRey(c, t.dano, sucesos, 'perforante'); c.proyectiles.push({ x: t.x, y: t.y - 2.4, tx: rey.x, ty: rey.y - 0.5, t: 0, dur: dist(rey, t) / 14, lanza: true }); }
+    if (alRey) { herirRey(c, t.dano, sucesos, 'perforante', t); c.proyectiles.push({ x: t.x, y: t.y - 2.4, tx: rey.x, ty: rey.y - 0.5, t: 0, dur: dist(rey, t) / 14, lanza: true }); }
     else if (mejor) { herir(mejor, t.dano, sucesos, true); c.proyectiles.push({ x: t.x, y: t.y - 2.4, tx: mejor.x, ty: mejor.y - 0.5, t: 0, dur: dm / 14, lanza: true }); }
     torreCd.set(k, alRey || mejor ? t.cd : 0.3);
   }
@@ -1252,8 +1255,9 @@ function campAncla(u: Unidad, camps: Campamento[]) {
   return camps.find((k) => k.clave === u.campamento) ?? null;
 }
 
-function herirRey(c: Combate, dmg: number, sucesos: Suceso[], tipo: AG.TipoDano = 'filo') {
+function herirRey(c: Combate, dmg: number, sucesos: Suceso[], tipo: AG.TipoDano = 'filo', desde?: { x: number; y: number }) {
   if (c.rey.muerto > 0) return;
+  if (defensaRey && dmg > 0) { dmg = defensaRey(dmg, desde); if (dmg <= 0) return; }
   c.rey.vida -= dmg * reduccionRey * (1 - (resistRey?.[tipo] ?? 0)); // v0.99.65: la armadura para su tipo de daño
   // los golpes retrasan la captura (no la cortan)
   if (c.captura) c.captura.t = Math.min(CAPTURA_S, c.captura.t + 0.25);

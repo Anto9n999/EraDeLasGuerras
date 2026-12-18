@@ -267,6 +267,11 @@ const REY_LADO = [
 ];
 const LADO_A = ['....obbo.obbo...', '...obbo...obbo..', '...oo......oo...'];
 const LADO_B = ['.....obbbbo.....', '.....obbbbo.....', '.....oooooo.....'];
+// v0.99.211: más fotogramas al correr: pies juntos (de frente) y zancada con la otra pierna (de lado)
+const PIES_M = ['....oo....oo....', '................'];
+const LADO_C = ['.....obbo.obo...', '....obbo...obo..', '....oo.....oo...'];
+/** Orden de los 4 fotogramas al correr: 0 zancada, 2 paso, 1 zancada contraria, 3 paso. */
+export const SEQ_CORRER = [0, 2, 1, 3];
 
 /** rey[direccion][frame]: direccion 0 abajo, 1 arriba, 2 derecha, 3 izquierda */
 export const rey: HTMLCanvasElement[][] = [];
@@ -327,11 +332,15 @@ function hacerPiel(k: PielRey, extra: Record<string, string> = {}) {
   const arriba = [...k.cab, ...REY_ARRIBA.slice(3)];
   const lado = [...k.cab.map((f) => '.' + f.slice(0, 15)), ...REY_LADO.slice(3)];
   const P = { ...pal, H: k.hebilla };
+  return cuatroFotos(abajo, arriba, lado, P);
+}
+/** [dir][fotograma]: 0 y 1 como siempre (los demás dibujos los usan); 2 y 3 los nuevos para correr. */
+function cuatroFotos(abajo: string[], arriba: string[], lado: string[], P: Record<string, string>) {
   return [
-    [arte([...abajo, ...PIES_A], P), arte([...abajo, ...PIES_B], P)],
-    [arte([...arriba, ...PIES_A], P), arte([...arriba, ...PIES_B], P)],
-    [arte([...lado, ...LADO_A], P), arte([...lado, ...LADO_B], P)],
-    [arte(espejo([...lado, ...LADO_A]), P), arte(espejo([...lado, ...LADO_B]), P)],
+    [arte([...abajo, ...PIES_A], P), arte([...abajo, ...PIES_B], P), arte([...abajo, ...PIES_M], P), arte([...abajo, ...PIES_M], P)],
+    [arte([...arriba, ...PIES_A], P), arte([...arriba, ...PIES_B], P), arte([...arriba, ...PIES_M], P), arte([...arriba, ...PIES_M], P)],
+    [arte([...lado, ...LADO_A], P), arte([...lado, ...LADO_C], P), arte([...lado, ...LADO_B], P), arte([...lado, ...LADO_B], P)],
+    [arte(espejo([...lado, ...LADO_A]), P), arte(espejo([...lado, ...LADO_C]), P), arte(espejo([...lado, ...LADO_B]), P), arte(espejo([...lado, ...LADO_B]), P)],
   ];
 }
 function crearReyPieles() {
@@ -341,12 +350,7 @@ function crearReyPieles() {
     const arriba = [...k.cab, ...REY_ARRIBA.slice(3)];
     const lado = [...k.cab.map((f) => '.' + f.slice(0, 15)), ...REY_LADO.slice(3)];
     const P = { ...pal, H: k.hebilla };
-    reyPiel[i] = [
-      [arte([...abajo, ...PIES_A], P), arte([...abajo, ...PIES_B], P)],
-      [arte([...arriba, ...PIES_A], P), arte([...arriba, ...PIES_B], P)],
-      [arte([...lado, ...LADO_A], P), arte([...lado, ...LADO_B], P)],
-      [arte(espejo([...lado, ...LADO_A]), P), arte(espejo([...lado, ...LADO_B]), P)],
-    ];
+    reyPiel[i] = cuatroFotos(abajo, arriba, lado, P);
   });
 }
 

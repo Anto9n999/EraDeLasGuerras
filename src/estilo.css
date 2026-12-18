@@ -1569,3 +1569,37 @@ body:not(.m-rey) #mapa-caja { background: none !important; border: none !importa
 #horda .hd-mas .hd-clan-n { font-size: 12px; }
 #botones-sup #red img { opacity: .9; filter: saturate(.6); }
 #botones-sup #red:not(.en-linea):not(.conectando) i { background: #c0301a; }
+/* ===== v0.99.211: VISTA RPG: sin menús de construcción ni panel izquierdo; HUD del Rey en pixel art ===== */
+body.m-rey #hud-sup, body.m-rey #recursos, body.m-rey #col-izq, body.m-rey #balance, body.m-rey #guia, body.m-rey #ejercito,
+body.m-rey #b-construir, body.m-rey #b-elegir, body.m-rey #b-fundar, body.m-rey #menu-construir { display: none !important; }
+#hud-rpg { display: none; }
+body.m-rey #hud-rpg { display: flex; position: fixed; left: 14px; top: 14px; z-index: 6; align-items: center; gap: 0; pointer-events: auto; font-family: var(--f-titulo, Georgia, serif); }
+#hud-rpg .hr-retrato { width: 64px; height: 64px; flex: none; display: grid; place-items: center; position: relative; z-index: 2;
+  background: radial-gradient(circle at 40% 35%, #5a4630, #241a10 75%); border: 3px solid #c8a050;
+  box-shadow: 0 0 0 2px #241a10, 0 0 0 4px #7a5a24, 0 3px 6px #0008; clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px); }
+#hud-rpg .hr-retrato img { width: 48px; height: 48px; image-rendering: pixelated; margin-top: 4px; }
+#hud-rpg .hr-cuerpo { margin-left: -6px; padding: 5px 10px 6px 14px; min-width: 230px; background: linear-gradient(180deg, #3a2a1a, #241a10); border: 2px solid #7a5a24; border-left: 0;
+  box-shadow: inset 0 1px 0 #6a5030, 0 3px 6px #0008; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%); }
+#hud-rpg .hr-nom { display: flex; align-items: baseline; gap: 8px; color: #f2e2b8; line-height: 1; margin-bottom: 4px; }
+#hud-rpg .hr-nom b { font-size: 15px; letter-spacing: .5px; text-shadow: 1px 1px 0 #000; }
+#hud-rpg .hr-nom small { font-size: 11px; color: #c8a050; }
+#hud-rpg .hr-vida { position: relative; height: 14px; width: 200px; background: #140c06; border: 2px solid #0a0604; box-shadow: 0 0 0 1px #8a6a34; overflow: hidden; }
+#hud-rpg .hr-vida i { position: absolute; left: 0; top: 0; bottom: 0; }
+#hud-rpg .hr-eco { background: #e8c050; transition: none; }
+#hud-rpg .hr-ll { background: linear-gradient(180deg, #ff6a5a 0 2px, #d02a22 2px 9px, #8a1410 9px);
+  box-shadow: inset -1px 0 0 #ffb0a0; }
+#hud-rpg .hr-vida::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 19px, #0006 19px 20px); pointer-events: none; }
+#hud-rpg .hr-vida span { position: absolute; right: 4px; top: -1px; font: 700 10px/14px 'Atkinson Hyperlegible', system-ui, sans-serif; color: #fff4e0; text-shadow: 1px 1px 0 #000; z-index: 1; }
+#hud-rpg.poca .hr-ll { animation: latido 0.8s infinite; }
+#hud-rpg .hr-xp { height: 4px; width: 200px; margin-top: 3px; background: #140c06; border: 1px solid #0a0604; }
+#hud-rpg .hr-xp i { display: block; height: 100%; background: linear-gradient(90deg, #6aa8e0, #b8e0ff); }
+@media (max-width: 999px) { body.m-rey #hud-rpg { top: max(8px, env(safe-area-inset-top)); left: 8px; transform: scale(.8); transform-origin: top left; } }
+body.m-rey #rpg, body.m-rey .dk-grupo[data-g="ciudad"] { display: none !important; }
+body.m-rey #hud-rpg { flex-wrap: wrap; max-width: 330px; }
+#hud-rpg #rpg-efectos { font-size: 11px; color: #9ad86a; margin-left: auto; }
+#hud-rpg #rpg-rapido { flex-basis: 100%; display: flex; gap: 4px; margin: 6px 0 0 4px; }
+#hud-rpg #rpg-rapido:empty { display: none; }
+#hud-rpg #rpg-rapido button { position: relative; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; background: radial-gradient(circle, #4a3a26, #1e150c); border: 2px solid #7a5a24; box-shadow: 0 0 0 1px #0a0604, 0 2px 4px #0008; border-radius: 3px; cursor: pointer; }
+#hud-rpg #rpg-rapido button:hover { border-color: #e8c050; }
+#hud-rpg #rpg-rapido kbd { position: absolute; left: 1px; top: -1px; font: 700 9px system-ui; color: #c8a050; background: none; border: 0; padding: 0; }
+#hud-rpg #rpg-rapido small { position: absolute; right: 2px; bottom: 0; font: 700 10px system-ui; color: #fff4e0; text-shadow: 1px 1px 0 #000; }
