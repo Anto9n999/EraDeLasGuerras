@@ -95,12 +95,12 @@ export function vencer(e: EstadoIslas, clave: string, ahora: number): Resultado 
   const grupos = gruposDe(l), quedan = grupos.filter((g) => !vencido(e, g.clave, ahora));
   const g = grupos.find((x) => x.clave === clave);
   const oro = g?.botin;
-  if (quedan.length) return { oro, texto: `⚔ ${g?.nombre ?? 'Grupo'} de ${l.nombre} vencido. Quedan ${quedan.length}: ${quedan.map((x) => x.nombre.toLowerCase()).join(', ')}.`, n: 0, isla: l, primera: false, completa: false };
+  if (quedan.length) return { oro, texto: `${g?.nombre ?? 'Grupo'} de ${l.nombre} vencido. Quedan ${quedan.length}: ${quedan.map((x) => x.nombre.toLowerCase()).join(', ')}.`, n: 0, isla: l, primera: false, completa: false };
   const primera = !e.conquistadas.includes(l.clave);
   if (primera) e.conquistadas.push(l.clave);
   const saber = SABER_DE[l.tipo], n = (primera ? 3 : 1) * tierIsla(l);
   const s = saber ? SABERES[saber] : null;
-  return { oro, texto: `🏝 ¡${l.nombre} es tuya${primera ? ' por primera vez' : ' otra vez'}!${s ? ` Encuentras ${n} ${s.icono} ${s.nombre.toLowerCase()}.` : ''}`, saber, n, isla: l, primera, completa: true };
+  return { oro, texto: `¡${l.nombre} es tuya${primera ? ' por primera vez' : ' otra vez'}!${s ? ` Encuentras ${n} ${s.icono} ${s.nombre.toLowerCase()}.` : ''}`, saber, n, isla: l, primera, completa: true };
 }
 /** El Rey pisa una isla nueva: aviso de lo que hay. */
 export function pisar(e: EstadoIslas, x: number, y: number): string | null {
@@ -110,15 +110,15 @@ export function pisar(e: EstadoIslas, x: number, y: number): string | null {
   e.vistas.push(q.isla.clave);
   const l = q.isla, t = tierIsla(l);
   const txt: Record<TipoIsla, string> = {
-    fortaleza: `🏰 ${l.nombre}: un bastión con infantería de marina y cañones. Toma sus torres y su ciudadela.`,
-    mazmorra: `💀 ${l.nombre}: una cripta hundida. Recorre sus salas hasta la cámara del guardián.`,
-    pirata: `☠ ${l.nombre}: guarida de corsarios. Su capitán guarda las cartas del mar.`,
-    salvaje: `🦀 ${l.nombre}: aquí anidan cangrejos titánicos.`,
-    santuario: `🗿 ${l.nombre}: un santuario arcano. Espectros guardan el altar.`,
-    virgen: `🌴 ${l.nombre}: tierra libre y tranquila. Puedes fundar aquí una colonia.`,
+    fortaleza: `${l.nombre}: un bastión con infantería de marina y cañones. Toma sus torres y su ciudadela.`,
+    mazmorra: `${l.nombre}: una cripta hundida. Recorre sus salas hasta la cámara del guardián.`,
+    pirata: `${l.nombre}: guarida de corsarios. Su capitán guarda las cartas del mar.`,
+    salvaje: `${l.nombre}: aquí anidan cangrejos titánicos.`,
+    santuario: `${l.nombre}: un santuario arcano. Espectros guardan el altar.`,
+    virgen: `${l.nombre}: tierra libre y tranquila. Puedes fundar aquí una colonia.`,
   };
   const pu = l.pueblo ? ` Hay ${PUEBLOS[l.pueblo].texto}` : '';
-  return `${txt[l.tipo]}${pu}${l.tipo !== 'virgen' || l.pueblo ? ` Peligro: ${'☠'.repeat(t)}` : ''}`;
+  return `${txt[l.tipo]}${pu}${l.tipo !== 'virgen' || l.pueblo ? ` Peligro: ${t} de 5.` : ''}`;
 }
 
 // ---------------- Saberes (se guardan con la economía: los usan los árboles) ----------------

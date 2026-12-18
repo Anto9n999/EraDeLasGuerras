@@ -973,7 +973,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     // v0.99.249: JEFES CON MUCHOS ATAQUES: preparan un ataque especial (avisado en el suelo) y lo sueltan
     if (!escapa && (u.jcast || obj) && esJefeU(u)) {
       const vf = u.vida / vidaMax(u), fam = AJ.familiaDe(u.tipo, papelU);
-      if (!u.furia && AJ.enFuria(vf)) { u.furia = true; sucesos.push({ tipo: 'aviso', texto: `😡 ¡${u.nombre ?? DEFU[u.tipo].nombre} entra en FURIA: ataca mucho más a menudo!`, desde: { x: u.x, y: u.y } }); }
+      if (!u.furia && AJ.enFuria(vf)) { u.furia = true; sucesos.push({ tipo: 'aviso', texto: `¡${u.nombre ?? DEFU[u.tipo].nombre} entra en FURIA: ataca mucho más a menudo!`, desde: { x: u.x, y: u.y } }); }
       if (u.jcast) {
         u.jcast.t -= dt; u.golpe = 0.1;
         if (u.jcast.t > 0) continue; // quieto mientras lo prepara: es el momento de esquivar o de pegarle

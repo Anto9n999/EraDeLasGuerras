@@ -5,11 +5,20 @@ const madre = (id: string, tipo: 'historia' | 'corte' = 'corte'): HJ.Madre => ({
 describe('v0.99.256: hijos del Rey', () => {
   it('cada esposa da como mucho un hijo y una hija', () => {
     const e = HJ.nuevo(), m = [madre('pueblo')];
-    expect(HJ.tick(e, m, HJ.NACE[0] - 1, Math.random)).toHaveLength(0);
+    expect(HJ.tick(e, m, 9999, Math.random)).toHaveLength(0); // sin noche en el Dormitorio no hay hijos
+    expect(HJ.concebir(e, m[0].clave)).toBeNull(); expect(HJ.concebir(e, m[0].clave)).toContain('espera');
+    expect(HJ.tick(e, m, HJ.EMBARAZO - 1, Math.random)).toHaveLength(0);
     expect(HJ.tick(e, m, 1, Math.random)).toHaveLength(1);
-    HJ.tick(e, m, HJ.NACE[1], Math.random);
-    for (let i = 0; i < 10; i++) HJ.tick(e, m, 9999, Math.random);
+    HJ.concebir(e, m[0].clave); HJ.tick(e, m, HJ.EMBARAZO, Math.random);
+    expect(HJ.concebir(e, m[0].clave)).toContain('hija');
     expect(e.lista).toHaveLength(2); expect(e.lista[0].mujer).not.toBe(e.lista[1].mujer);
+  });
+  it('v0.99.257: es bebé una hora de juego y no se puede usar; luego tiene 18 años', () => {
+    const e = HJ.nuevo(), m = [madre('noble')]; HJ.concebir(e, m[0].clave);
+    const [h] = HJ.tick(e, m, HJ.EMBARAZO, Math.random);
+    expect(HJ.esBebe(h)).toBe(true); expect(HJ.motivoNo(e, h, 'nobles', null)).toContain('bebé');
+    HJ.tick(e, m, HJ.BEBE_S - 1, Math.random); expect(HJ.esBebe(h)).toBe(true);
+    HJ.tick(e, m, 1, Math.random); expect(HJ.esBebe(h)).toBe(false); expect(HJ.motivoNo(e, h, 'nobles', null)).toBeNull();
   });
   it('la calidad depende de la madre: princesas de la Z3 y la Z4, las mejores', () => {
     expect(HJ.nivelMadre('corte', 'pueblo')).toBe(1); expect(HJ.nivelMadre('corte', 'noble')).toBe(2);

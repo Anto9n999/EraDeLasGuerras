@@ -42,7 +42,7 @@ export interface Aguante { tipo: 'aguante'; desde: number; ancho: number; vel: n
 export interface Mentira { tipo: 'mentira'; frases: string[]; falsa: number; pista: string }
 export interface Secuencia { tipo: 'secuencia'; serie: number[] }
 export type Reto = Aguante | Mentira | Secuencia;
-export const GESTOS = ['👁', '✋', '👄', '💧'];
+export const GESTOS = ['Ojo', 'Mano', 'Boca', 'Sudor'];
 const HECHOS: [string, string, string][] = [ // [lo que ya sabes, verdad, mentira]
   ['Su barco se llama «La Gaviota Negra».', 'Mi barco es la Gaviota Negra, la más rápida del Poniente.', 'Nunca he tenido barco: soy pescador.'],
   ['Le detuvieron en una guarida pirata.', 'Me cogisteis en la guarida, por un descuido.', 'Me cogisteis paseando por la playa de mi aldea.'],

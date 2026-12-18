@@ -18,7 +18,7 @@ export function motivoNo(e: EstadoPaso, escuela: boolean): string | null {
   const falta: string[] = [];
   if (!escuela) falta.push('una Escuela de Capitanes de Navío en tu ciudad');
   if (e.mareas < FRAGMENTOS) falta.push(`la Carta de Mareas completa (tienes ${e.mareas}/${FRAGMENTOS} fragmentos: sácaselos en el Calabozo a los capitanes piratas del Poniente)`);
-  return falta.length ? `🌊 Las olas del Estrecho del Confín te echan atrás. Para cruzar a las Tierras Reinadas hace falta ${falta.join(' y ')}.` : null;
+  return falta.length ? `Las olas del Estrecho del Confín te echan atrás. Para cruzar a las Tierras Reinadas hace falta ${falta.join(' y ')}.` : null;
 }
 /** Empuje del oleaje: devuelve la x a la que vuelve el Rey (o null si no hay que tocarla). */
 export const empuje = (e: EstadoPaso, escuela: boolean, x: number): number | null => (x > TOPE_X && x < ANCHO_VIEJO + 400 && motivoNo(e, escuela) ? TOPE_X : null);

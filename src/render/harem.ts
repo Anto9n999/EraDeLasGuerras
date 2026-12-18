@@ -60,3 +60,53 @@ export function coronaPlata(): string {
   R('#3a6ae8', 11, 9, 2, 2); R('#9ad0ff', 11, 9, 1, 1); R('#c83a5a', 5, 10, 2, 1); R('#c83a5a', 17, 10, 2, 1); R('#9ad0ff', 11, 1, 2, 1);
   corona = c.toDataURL(); return corona;
 }
+/** v0.99.257: el Dormitorio (cama con dosel, ventanal de noche y velas) y el Comedor (mesa larga, chimenea y tapices). */
+let dormi: string | null = null, come: string | null = null;
+export function fondoDormitorio(): string {
+  if (dormi) return dormi;
+  const W = 320, H = 150, suelo = 96, { c, R } = lz(W, H);
+  R('#4a2a4a', 0, 0, W, suelo); for (let x = 0; x < W; x += 12) R('#5a3458', x, 0, 6, suelo); // pared de terciopelo a rayas
+  R('#3a1a32', 0, suelo - 10, W, 10); R('#8a5a2a', 0, suelo - 10, W, 1);
+  // ventanal de noche con luna y estrellas
+  R('#6a4a2a', 20, 12, 52, 62); R('#141a3a', 23, 15, 46, 56);
+  for (const [a, b] of [[28, 22], [40, 18], [60, 30], [33, 44], [55, 50], [64, 20]]) R('#ffffff', a, b, 1, 1);
+  R('#f2ecc8', 50, 22, 8, 8); R('#141a3a', 53, 21, 6, 6); R('#6a4a2a', 45, 15, 2, 56); R('#6a4a2a', 23, 40, 46, 2);
+  // cama grande con dosel en el centro
+  const bx = 110, bw = 100;
+  R('#5a3018', bx - 4, 10, 6, suelo + 30 - 10); R('#5a3018', bx + bw - 2, 10, 6, suelo + 30 - 10); // postes
+  R('#8a1a3a', bx - 8, 8, bw + 16, 8); R('#c8a040', bx - 8, 15, bw + 16, 2); // dosel
+  for (const sx of [bx - 8, bx + bw - 6]) for (let y = 16; y < suelo + 10; y++) R(y % 6 < 3 ? '#a82a4a' : '#8a1a3a', sx, y, 14 - Math.round((y - 16) * 0.05), 1); // cortinas
+  R('#6a3a1a', bx, 40, bw, 30); R('#8a5a2a', bx + 4, 44, bw - 8, 22); // cabecero
+  R('#f2ecf2', bx + 4, suelo - 14, bw - 8, 44); R('#d8d0e0', bx + 4, suelo + 24, bw - 8, 6); // sábanas
+  R('#ffffff', bx + 10, suelo - 22, 34, 12); R('#ffffff', bx + bw - 44, suelo - 22, 34, 12); R('#e8e0ec', bx + 10, suelo - 12, 34, 2); R('#e8e0ec', bx + bw - 44, suelo - 12, 34, 2); // almohadas
+  R('#a82a4a', bx + 4, suelo + 2, bw - 8, 22); R('#c84a6a', bx + 4, suelo + 2, bw - 8, 3); for (let x = bx + 8; x < bx + bw - 8; x += 8) R('#e8c84a', x, suelo + 12, 3, 2); // colcha
+  // mesillas con velas
+  for (const mx of [bx - 30, bx + bw + 16]) { R('#6a3a1a', mx, suelo - 6, 16, 20); R('#8a5a2a', mx, suelo - 6, 16, 3); R('#f2ecd8', mx + 6, suelo - 14, 4, 8); R('#ffc84a', mx + 7, suelo - 18, 2, 4); R('#fff2a0', mx + 7, suelo - 17, 2, 2); for (let r = 1; r < 5; r++) R('rgba(255,200,90,0.06)', mx + 8 - r * 5, suelo - 16 - r * 4, r * 10, r * 8); }
+  // alfombra y suelo de madera
+  for (let y = suelo; y < H; y += 5) R(y % 10 ? '#6a4a2a' : '#5a3a20', 0, y, W, 5);
+  R('#3a5a8a', 20, suelo + 34, W - 40, 16); R('#e8c84a', 22, suelo + 36, W - 44, 1); R('#e8c84a', 22, suelo + 47, W - 44, 1);
+  // cuna al pie, a la derecha
+  R('#b8844a', 250, suelo + 2, 40, 14); R('#8a5a2a', 250, suelo + 2, 40, 2); R('#8a5a2a', 252, suelo + 16, 3, 8); R('#8a5a2a', 285, suelo + 16, 3, 8); R('#f2c8d8', 254, suelo - 2, 32, 5);
+  dormi = c.toDataURL(); return dormi;
+}
+export function fondoComedor(): string {
+  if (come) return come;
+  const W = 320, H = 150, suelo = 96, { c, R } = lz(W, H);
+  R('#c8a878', 0, 0, W, suelo); for (let y = 0; y < suelo; y += 10) for (let x = (y / 10) % 2 ? 10 : 0; x < W; x += 20) R('#bc9c6c', x, y, 19, 9); // sillería
+  R('#6a4a2a', 0, 0, W, 6); for (let x = 0; x < W; x += 40) R('#5a3a1a', x, 0, 8, 14); // vigas
+  // chimenea en el centro
+  R('#8a8078', 130, 22, 60, suelo - 22); R('#a09890', 126, 22, 68, 6); R('#2a1a10', 142, 48, 36, suelo - 48);
+  R('#ff8a2a', 148, suelo - 14, 24, 10); R('#ffd04a', 153, suelo - 18, 14, 8); R('#fff2a0', 157, suelo - 16, 6, 4);
+  // tapices con el estandarte
+  for (const tx of [40, 240]) { R('#8a1a2a', tx, 14, 36, 54); R('#e8c84a', tx, 14, 36, 2); R('#e8c84a', tx + 15, 30, 6, 16); R('#e8c84a', tx + 10, 36, 16, 4); for (let k = 0; k < 6; k++) R('#e8c84a', tx + 2 + k * 6, 68, 3, 4); }
+  // candelabros de pared
+  for (const lx of [100, 214]) { R('#c8a040', lx, 40, 6, 3); R('#f2ecd8', lx + 1, 34, 4, 6); R('#ffc84a', lx + 2, 30, 2, 4); }
+  // suelo de losas
+  for (let y = suelo; y < H; y += 9) for (let x = 0; x < W; x += 18) R(((x / 18) + (y - suelo) / 9) % 2 ? '#8a7a6a' : '#7a6a5a', x + ((y / 9) % 2) * 9, y, 18, 9);
+  // mesa larga con mantel, platos y copas
+  R('#5a3018', 20, suelo + 8, W - 40, 6); R('#f2ecd8', 16, suelo - 2, W - 32, 12); R('#d8d0bc', 16, suelo + 8, W - 32, 3);
+  for (let x = 30; x < W - 30; x += 26) { R('#e8e8f0', x, suelo + 1, 10, 3); R('#c8a040', x + 14, suelo - 6, 2, 7); R('#a82a3a', x + 13, suelo - 8, 4, 3); }
+  R('#c8a040', 150, suelo - 12, 20, 12); R('#e85a3a', 153, suelo - 16, 4, 4); R('#f2c230', 158, suelo - 17, 4, 5); R('#7ac84a', 163, suelo - 15, 4, 3); // frutero
+  for (const lx of [24, W - 30]) R('#5a3018', lx, suelo + 14, 6, H - suelo - 14);
+  come = c.toDataURL(); return come;
+}

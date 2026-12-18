@@ -17,6 +17,8 @@ export interface Ficha {
   norte?: 'escarcha' | 'mamut' | 'aurora' | 'colmillo';
   /** v0.99.245: gente mayor (los padres del Rey): frente surcada, patas de gallo, bolsas, surcos de la nariz y mejillas hundidas */
   viejo?: boolean;
+  /** v0.99.257: hijos e hijas del Rey (18 años): cara más pequeña y redonda, ojos con más brillo, colorete y boca pequeña */
+  joven?: boolean;
 }
 export interface Rasgos { ancho: number; alto: number; pecas: boolean; lunar: 0 | 1 | 2; colorete: number; cejaGruesa: boolean; bocaAncha: boolean; ojosJuntos: boolean; panuelo?: string; diadema?: string; fondo2: string }
 
@@ -50,7 +52,7 @@ export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTML
   if (nt === 'mamut') { for (let k = 0; k < 14; k++) px((k * 23 + 5) % 64, (k * 17 + 7) % 40, k % 2 ? '#ffd060' : '#ff8a3a'); for (let x = 0; x < 64; x++) { const h = 6 + Math.round(Math.sin(x / 7) * 2 + Math.sin(x / 3) * 1); R(tono(f.fondo, -0.25), x, 64 - h - 14, 1, h); } }
   if (nt === 'aurora') { for (const [y0, col, am] of [[6, '#3affa8', 3], [12, '#c8a0ff', 2], [17, '#7affc8', 2]] as [number, string, number][]) for (let x = 0; x < 64; x++) { const y = Math.round(y0 + Math.sin(x / 6 + y0) * am); R(tono(col, -0.45), x, y + 1, 1, 4); px(x, y, col); } for (let k = 0; k < 16; k++) px((k * 29 + 3) % 64, (k * 13 + 22) % 44, '#ffffff'); }
   if (nt === 'colmillo') { elipse(50, 12, 9, 9, '#c8d0e8'); elipse(50, 12, 8, 8, '#eef2ff'); elipse(47, 10, 2, 2, '#d0d8ea'); elipse(53, 15, 2, 1.5, '#d0d8ea'); for (let k = 0; k < 12; k++) px((k * 19 + 2) % 40, (k * 11 + 3) % 30, '#ffffff'); for (let x = 0; x < 64; x += 5) for (let y = 0; y < 9; y++) R(tono(f.fondo, -0.4), x + 2 - Math.floor(y / 3), 36 + y, 1 + Math.floor(y / 3) * 2, 1); }
-  const ra = f.rasgos, cx = 32, cy = 27, rx = (sau ? 12 : 11) + (ra?.ancho ?? 0), ry = (sau ? 12 : 13) + (ra?.alto ?? 0);
+  const ra = f.rasgos, cx = 32, cy = 27, rx = (sau ? 12 : 11) + (ra?.ancho ?? 0) - (f.joven ? 1 : 0), ry = (sau ? 12 : 13) + (ra?.alto ?? 0) - (f.joven ? 2 : 0);
   if (ra) { // v0.99.144: fondo sencillo de habitación (pared y zócalo), nada de aureolas
     R(ra.fondo2, 0, 0, S, S); R(tono(ra.fondo2, -0.18), 0, 44, S, S - 44); R(tono(ra.fondo2, 0.12), 0, 43, S, 1);
     for (let y = 0; y < 44; y += 8) for (let x = (y / 8) % 2 ? 4 : 0; x < S; x += 8) px(x, y + 3, tono(ra.fondo2, -0.08));
@@ -138,7 +140,7 @@ export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTML
     if (aut) { R('#1a1a22', ox, ojoY, 4, 3); R(f.ojos, ox + 1, ojoY + 1, 2, 1); px(ox + 1, ojoY, tono(f.ojos, 0.6)); continue; }
     R(sau ? '#e8d070' : '#f2f2ee', ox, ojoY, 4, 3);
     if (sau) R('#1a1a1a', ox + 2, ojoY, 1, 3);
-    else { R(f.ojos, ox + 1 + (s > 0 ? 0 : 1), ojoY, 2, 3); px(ox + 1 + (s > 0 ? 0 : 1) + (s > 0 ? 1 : 0), ojoY + 1, '#101010'); px(ox + 1 + (s > 0 ? 0 : 1), ojoY, '#ffffff'); }
+    else { R(f.ojos, ox + 1 + (s > 0 ? 0 : 1), ojoY, 2, 3); px(ox + 1 + (s > 0 ? 0 : 1) + (s > 0 ? 1 : 0), ojoY + 1, '#101010'); px(ox + 1 + (s > 0 ? 0 : 1), ojoY, '#ffffff'); if (f.joven) { px(ox + 2 + (s > 0 ? 0 : 1), ojoY + 2, '#ffffff'); R(f.ojos, ox + 1 + (s > 0 ? 0 : 1), ojoY + 3, 2, 1); } }
     R(f.mujer ? '#2a1a1a' : pielO, ox, ojoY - 1, 4, 1); // párpado / pestañas
     if (f.mujer) px(s < 0 ? ox - 1 : ox + 4, ojoY - 1, '#2a1a1a');
     R(sau ? pielO : peloS, ox - (s < 0 ? 1 : 0), ojoY - 4 + (ex.has('ojera') ? 1 : 0), 5, ra?.cejaGruesa ? 2 : 1); // ceja
@@ -148,7 +150,7 @@ export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTML
   if (!sau && !aut) { px(cx, cy + 4, pielS); px(cx + 1, cy + 5, pielS); px(cx - 1, cy + 6, pielO); px(cx + 1, cy + 6, pielO); }
   if (!sau) {
     const lab = aut ? '#3a3a42' : f.mujer ? '#b84a4a' : tono(piel, -0.35);
-    const bw = ra?.bocaAncha ? 8 : 6; R(lab, cx - bw / 2, cy + 9, bw, 1); if (f.mujer) R(tono(lab, 0.25), cx - bw / 2 + 1, cy + 10, bw - 2, 1);
+    const bw = (ra?.bocaAncha ? 8 : 6) - (f.joven ? 2 : 0); R(lab, cx - bw / 2, cy + 9, bw, 1); if (f.mujer) R(tono(lab, 0.25), cx - bw / 2 + 1, cy + 10, bw - 2, 1);
     if (emo !== 'normal') { // v0.99.148: expresión (se redibuja la boca y las cejas)
       const x0 = cx - bw / 2;
       R(piel, x0 - 1, cy + 8, bw + 2, 4);
@@ -165,6 +167,7 @@ export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTML
         else R(col, ox, y0 - 1, 5, 1);
       }
     }
+    if (f.joven && !f.mujer && !aut) { R(tono('#e87a7a', 0.55), cx - 9, cy + 5, 3, 1); R(tono('#e87a7a', 0.45), cx + 6, cy + 5, 3, 1); }
     if (f.mujer && !aut) { const cr = ra ? 0.45 - ra.colorete * 0.15 : 0.3; R(tono('#e87a7a', cr), cx - 9, cy + 5, 3, 2); R(tono('#e87a7a', cr - 0.15), cx + 6, cy + 5, 3, 2); }
     if (ra?.pecas) for (const [a, b] of [[-8, 3], [-6, 4], [-9, 5], [-5, 2], [5, 3], [7, 4], [4, 4], [8, 2]]) px(cx + a, cy + b, tono(piel, -0.3));
     if (ra?.lunar) px(ra.lunar === 1 ? cx - 5 : cx + 5, cy + (ra.lunar === 1 ? 8 : 3), '#3a2018');
@@ -377,4 +380,55 @@ export function fichaCorte(origen: string, nombre: string): Ficha {
     diadema: (origen === 'mercader' || origen === 'noble') && az() < 0.4 ? de(['#e8c84a', '#c8c8d8', '#a83a4a', '#3a5aa8']) : undefined,
     fondo2: hsl(rango(20, 50), rango(0.1, 0.25), rango(0.3, 0.45)) };
   return F({ piel, pelo, ojos, mujer: true, peinado: de<Peinado>(['largo', 'largo', 'trenza', 'mono', 'rizos', 'coleta', 'melena', 'corto']), torso: de(torsos), ropa, ropa2, fondo: rasgos.fondo2, extras, rasgos });
+}
+
+/** v0.99.257: ficha de un hijo o una hija del Rey a partir de la de su madre (ya preparada para cada esposa): se le parece
+ *  (piel, ojos, colores de su casa, fondo de su tierra) pero con 18 años; los chicos, con pelo corto y ropa de príncipe. */
+export function fichaHijo(m: Ficha, mujer: boolean, sem: number): Ficha {
+  const h = (n: number) => (((sem * 9301 + n * 49297 + 1) % 233280) + 233280) % 233280 / 233280;
+  const fuera: Extra[] = ['corona', 'arrugas', 'ojera', 'cicatriz', 'barba', 'bigote', 'parche', 'monoculo', 'copa', 'casco', 'tricornio', 'gafas'];
+  let extras = (m.extras ?? []).filter((e) => !fuera.includes(e));
+  const base: Ficha = { ...m, joven: true, viejo: false, unica: false };
+  if (mujer) {
+    if (!extras.includes('tiara') && !extras.includes('flor')) extras = [...extras, h(1) < 0.5 ? 'flor' : 'tiara'];
+    return { ...base, mujer: true, extras, torso: m.torso === 'armadura' || m.torso === 'uniforme' || m.torso === 'harapos' ? 'vestido' : m.torso };
+  }
+  extras = extras.filter((e) => !['tiara', 'velo', 'flor', 'pendientes', 'collar'].includes(e));
+  const pein: Peinado[] = ['corto', 'rizos', 'melena', 'corto'];
+  return { ...base, mujer: false, extras, peinado: m.peinado === 'calvo' ? 'calvo' : m.peinado === 'capucha' ? 'capucha' : pein[Math.floor(h(2) * pein.length)],
+    norte: undefined, torso: m.torso === 'armadura' ? 'armadura' : h(3) < 0.5 ? 'tunica' : 'capa', pelo: h(4) < 0.35 ? '#5a3a1a' : m.pelo,
+    rasgos: m.rasgos ? { ...m.rasgos, panuelo: undefined, diadema: undefined, colorete: 0 } : undefined };
+}
+/** v0.99.257: el bebé envuelto en su trapo (el color del trapo y el mechón de pelo salen de su madre). */
+export function retratoBebe(m: Ficha, mujer: boolean, clave: string): HTMLCanvasElement {
+  const k = 'bebe:' + clave; const ya = cache.get(k); if (ya) return ya;
+  const S = 64, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d')!;
+  const px = (x: number, y: number, col: string) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+  const R = (col: string, x: number, y: number, w: number, hh: number) => { g.fillStyle = col; g.fillRect(x, y, w, hh); };
+  const elipse = (cx: number, cy: number, rx: number, ry: number, col: string | ((x: number, y: number) => string | null)) => {
+    for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) { const t = 1 - ((y + 0.5 - cy) / ry) ** 2; if (t < 0) continue; const w = rx * Math.sqrt(t);
+      for (let x = Math.round(cx - w); x < Math.round(cx + w); x++) { const cc = typeof col === 'string' ? col : col(x, y); if (cc) px(x, y, cc); } }
+  };
+  for (let y = 0; y < S; y++) R(tono(m.fondo, 0.2 - y / S * 0.4), 0, y, S, 1);
+  for (let r = 24; r > 8; r -= 4) elipse(32, 30, r, r, tono(m.fondo, 0.1 + (24 - r) * 0.01));
+  // cuna de mimbre
+  elipse(32, 58, 28, 9, (x, y) => ((x + y) % 4 === 0 ? '#8a5a2a' : (x - y) % 4 === 0 ? '#b8844a' : '#a87038'));
+  R('#6a4018', 4, 56, 56, 1);
+  // trapo (fardo) con pliegues
+  const trapo = mujer ? '#f2c8d8' : '#c8dcf2', trS = tono(trapo, -0.18), trL = tono(trapo, 0.4);
+  elipse(32, 42, 17, 16, (x) => (x > 40 ? trS : x < 22 ? trL : trapo));
+  for (let k = 0; k < 4; k++) for (let x = 18; x < 47; x++) { const y = 40 + k * 5 + Math.round(Math.sin(x / 4 + k) * 1.2); if (Math.abs(x - 32) < 15 - k) px(x, y, trS); }
+  R(tono(m.ropa2, 0), 20, 49, 24, 2); px(32, 50, '#ffffff'); // lazo con el color de la casa de su madre
+  // capucha del trapo alrededor de la cara
+  elipse(32, 27, 13, 12, (x) => (x > 38 ? trS : trapo));
+  // cara redonda, ojos cerrados, mofletes
+  const piel = m.especie === 'automata' ? '#f0d8c0' : m.piel, pS = tono(piel, -0.18), pO = tono(piel, -0.45);
+  elipse(32, 28, 9, 8.5, (x, y) => (x > 37 || y > 33 ? pS : piel));
+  R(tono(m.pelo, 0.05), 29, 20, 6, 2); px(33, 19, m.pelo); px(34, 18, m.pelo); // mechón
+  for (const ox of [27, 34]) { px(ox, 27, pO); R(pO, ox + 1, 28, 2, 1); px(ox + 3, 27, pO); } // ojos cerrados
+  R(tono('#e87a7a', 0.35), 25, 30, 3, 2); R(tono('#e87a7a', 0.35), 37, 30, 3, 2);
+  px(32, 30, pS); R(tono('#e87a7a', -0.1), 31, 32, 2, 1); // naricilla y boca
+  // estrellitas de sueño
+  for (const [a, b] of [[50, 12], [55, 7], [12, 14]]) { px(a, b, '#ffffff'); px(a - 1, b, '#fff0c0'); px(a + 1, b, '#fff0c0'); px(a, b - 1, '#fff0c0'); px(a, b + 1, '#fff0c0'); }
+  cache.set(k, c); return c;
 }

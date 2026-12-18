@@ -3328,7 +3328,7 @@ function miasmaRey() {
   const r = estado.rey;
   if (!M.enReinadas(r.x) || r.y < 0 || estado.mil.rey.muerto > 0) return 0; // v0.99.152: en el norte helado (Z4) no hay miasma del Confín
   const f = GA.miasma(estado.eco, RN.tierEn(r.x), RN.reinoEn(r.x, r.y) === 'corona');
-  if (f > 0 && performance.now() - avisoMiasmaT > 15000) { avisoMiasmaT = performance.now(); avisar(`☣ El MIASMA del Confín te quema los pulmones (${Math.round(f * 100)} % de vida por segundo). Hace falta la «${RN.reinoEn(r.x, r.y) === 'corona' && GA.ef(estado.eco, 'mascara') ? 'Máscara del archimago' : 'Máscara de éter'}» del Árbol del Poniente (saberes de las islas del oeste).`, 'mal'); }
+  if (f > 0 && performance.now() - avisoMiasmaT > 15000) { avisoMiasmaT = performance.now(); avisar(`El MIASMA del Confín te quema los pulmones (${Math.round(f * 100)} % de vida por segundo). Hace falta la «${RN.reinoEn(r.x, r.y) === 'corona' && GA.ef(estado.eco, 'mascara') ? 'Máscara del archimago' : 'Máscara de éter'}» del Árbol del Poniente (saberes de las islas del oeste).`, 'mal'); }
   return f * C.vidaRey(estado.mil);
 }
 /** Puntos de renombre de los grandes árboles. */
@@ -3347,7 +3347,7 @@ function oleajeConfin(r: { x: number; y: number }) {
   if (nx != null) {
     r.x = nx;
     if (performance.now() > avisoOlasT) { avisoOlasT = performance.now() + 6000; avisar(PCF.motivoNo(P, tieneEscuelaNaval())!, 'mal'); A.sonar('golpe', 0.5); }
-  } else if (r.x >= M.ANCHO_VIEJO) { P.cruzado = true; avisar('🌊 ¡Tus capitanes leen la Carta de Mareas y cruzáis el Estrecho de las Olas! Ya puedes ir y venir a las Tierras Reinadas.', 'bien'); A.sonar('victoria', 0.7); guardar(); }
+  } else if (r.x >= M.ANCHO_VIEJO) { P.cruzado = true; avisar('¡Tus capitanes leen la Carta de Mareas y cruzáis el Estrecho de las Olas! Ya puedes ir y venir a las Tierras Reinadas.', 'bien'); A.sonar('victoria', 0.7); guardar(); }
 }
 /** Olas enormes en el Estrecho del Confín (solo se ven mientras no lo hayas cruzado). */
 function dibujarOlasConfin() {
@@ -3365,26 +3365,56 @@ function dibujarOlasConfin() {
   }
   ctx.restore();
 }
-// ---- v0.99.256: hijos e hijas del Rey ----
+// ---- v0.99.256: hijos e hijas del Rey (v0.99.257: Dormitorio, Comedor, retratos y bebés) ----
 function tickHijos(dt: number) {
   const l = HR.consortes(estado.emerg.his, estado.emerg.cor, Date.now() / 1000).map((c) => ({ clave: c.clave, tipo: c.tipo, id: c.id, nombre: c.nombre }));
+  const crecian = estado.hijos.lista.filter((h) => HJ.esBebe(h));
   for (const h of HJ.tick(estado.hijos, l, dt, Math.random)) {
     A.sonar('victoria', 0.5); JG.flotar(estado.rey.x, estado.rey.y - 3, h.mujer ? '¡HA NACIDO UNA PRINCESA!' : '¡HA NACIDO UN PRÍNCIPE!', '#ffd8f0', true);
-    avisar(`👶 ${h.madreNombre} ha dado a luz ${h.mujer ? 'a una niña' : 'a un niño'}: ${h.nombre}. ${HJ.esNoble(h) ? 'Sangre noble: valdrá para todo.' : 'Su madre no es noble: valdrá para bodas, no para la guerra.'} Decide su destino en el harén (👶 Hijos).`, 'bien');
+    avisar(`${h.madreNombre} ha dado a luz ${h.mujer ? 'a una niña' : 'a un niño'}: ${h.nombre}. ${HJ.esNoble(h) ? 'Sangre noble: valdrá para todo.' : 'Su madre no es noble: valdrá para bodas, no para la guerra.'} Será un bebé durante ${HJ.BEBE_S / 60} min; luego tendrá 18 años (Harén, Comedor).`, 'bien');
     firmaHarem = ''; guardar();
   }
+  for (const h of crecian) if (!HJ.esBebe(h)) { avisar(`${h.nombre} ya tiene 18 años: decide su destino en el Comedor del harén.`, 'bien'); firmaHarem = ''; guardar(); }
 }
-function htmlHijos(): string {
-  const L = estado.hijos.lista; if (!L.length) return `<h3 class="harem-hijos-t">👶 Hijos</h3><p class="nota">Aún no tienes hijos. Cada esposa da un hijo y una hija con el tiempo (el primero a los ${HJ.NACE[0] / 60} min de boda).</p>`;
-  const junto = estado.mil.rey.muerto > 0 ? null : todasVecinas().find((v) => Math.hypot(v.x - estado.rey.x, v.y - estado.rey.y) < 40)?.nombre ?? null;
-  const fila = (h: HJ.Hijo) => {
-    const n = HJ.fuerza(h), estrellas = '★'.repeat(h.nivel) + '☆'.repeat(5 - h.nivel);
-    const des = h.destino ? `<b>${HJ.DESTINOS[h.destino].icono} ${HJ.DESTINOS[h.destino].nombre}${h.con ? ` (${esc(h.con)})` : ''}</b> · ${HJ.DESTINOS[h.destino].texto(n)}`
-      : HJ.ORDEN_DESTINOS.map((d) => { const no = HJ.motivoNo(estado.hijos, h, d, junto); return no && (no.startsWith('Solo los chicos') || no.startsWith('Su madre')) ? '' : `<button class="mini" data-hijo="${h.id}" data-d="${d}" ${no ? `disabled title="${esc(no)}"` : `title="${esc(HJ.DESTINOS[d].texto(n))}"`}>${HJ.DESTINOS[d].icono} ${HJ.DESTINOS[d].nombre}</button>`; }).join(' ');
-    return `<div class="dato">${h.mujer ? '👧' : '👦'} <b>${esc(h.nombre)}</b> · hij${h.mujer ? 'a' : 'o'} de ${esc(h.madreNombre)} · <span title="valía según la madre">${estrellas}</span>${HJ.esNoble(h) ? '' : ' <small>(plebeya: solo bodas, la mitad de efecto)</small>'}<br>${des}</div>`;
+/** Ficha de retrato de la madre (la misma que en el harén): dama de historia, princesa del norte o dama de la corte. */
+function fichaMadre(h: HJ.Hijo): RTR.Ficha {
+  if (h.madre.startsWith('h:')) { const f = RTR.DAMAS[h.madre.slice(2) as HIS.IdHist]; if (f) return f; }
+  const origen = h.madre.slice(2), rn = PRN.reinoDeOrigen(origen);
+  return rn ? RTR.PRINCESAS_NORTE[rn] : RTR.fichaCorte(origen, h.madreNombre);
+}
+function retratoHijo(h: HJ.Hijo, px = 84) {
+  const k = 'hijo:' + h.id + (HJ.esBebe(h) ? ':b' : ''); let u = retratosHTML.get(k);
+  if (!u) { const m = fichaMadre(h); u = (HJ.esBebe(h) ? RTR.retratoBebe(m, h.mujer, String(h.id)) : RTR.retrato(RTR.fichaHijo(m, h.mujer, h.id * 7 + h.nombre.length), k)).toDataURL(); retratosHTML.set(k, u); }
+  return `<img src="${u}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px">`;
+}
+function htmlDormitorio(l: HR.Consorte[]): string {
+  const carta = (c: HR.Consorte) => {
+    const ret = c.tipo === 'historia' ? retratoDama(c.id as HIS.IdHist, 84) : retratoCorte(c.id, c.nombre, 84);
+    const emb = estado.hijos.emb[c.clave], no = HJ.motivoNoNoche(estado.hijos, c.clave), hechos = HJ.suyos(estado.hijos, c.clave).length;
+    const est = c.luto > 0 ? `De luto · ${Math.ceil(c.luto / 60)} min` : emb !== undefined ? `<b>Espera un hijo</b> · nace en ${Math.ceil(emb / 60)} min` : hechos >= 2 ? 'Te ha dado un hijo y una hija' : `${hechos} de 2 hijos`;
+    const boton = c.luto > 0 || no ? '' : `<button class="mini primario" data-noche="${c.clave}">Pasar la noche</button>`;
+    return `<div class="consorte${c.luto > 0 ? ' luto' : ''}"><div class="corona"></div><div class="ret">${ret}</div><div class="cojin"></div>
+      <div class="placa"><div class="nom">${esc(c.nombre)}</div><div class="tit">${esc(c.titulo)}</div><div class="est">${est}</div>${boton}</div></div>`;
   };
-  return `<h3 class="harem-hijos-t">👶 Hijos (${L.length})</h3><p class="nota">Los hijos de madre noble valen para todo; los chicos pueden ser oficiales o héroes (un héroe por esposa). Las bodas sirven para la diplomacia.</p>${L.map(fila).join('')}`;
+  return `<p class="nota">Pasa la noche con una esposa y en ${HJ.EMBARAZO / 60} min nacerá vuestro hijo. Cada esposa da como mucho un hijo y una hija.</p>
+    <div class="harem-sala" style="background-image:url(${RHR.fondoDormitorio()})"><div class="harem-fila">${l.length ? l.map(carta).join('') : '<div class="harem-vacio">Aún no tienes esposas.</div>'}</div></div>`;
 }
+function htmlComedor(): string {
+  const L = estado.hijos.lista;
+  const junto = estado.mil.rey.muerto > 0 ? null : todasVecinas().find((v) => Math.hypot(v.x - estado.rey.x, v.y - estado.rey.y) < 40)?.nombre ?? null;
+  const carta = (h: HJ.Hijo) => {
+    const n = HJ.fuerza(h), estrellas = '★'.repeat(h.nivel) + '☆'.repeat(5 - h.nivel), bebe = HJ.esBebe(h);
+    const des = bebe ? `<div class="est">Bebé · 18 años en ${Math.ceil(h.bebe! / 60)} min</div>`
+      : h.destino ? `<div class="est"><b>${HJ.DESTINOS[h.destino].nombre}${h.con ? ` (${esc(h.con)})` : ''}</b></div><div class="bono">${HJ.DESTINOS[h.destino].texto(n)}</div>`
+      : `<div class="est">18 años · sin destino</div>` + HJ.ORDEN_DESTINOS.map((d) => { const no = HJ.motivoNo(estado.hijos, h, d, junto); return no && (no.startsWith('Solo los chicos') || no.startsWith('Su madre')) ? '' : `<button class="mini" data-hijo="${h.id}" data-d="${d}" ${no ? `disabled title="${esc(no)}"` : `title="${esc(HJ.DESTINOS[d].texto(n))}"`}>${HJ.DESTINOS[d].nombre}</button>`; }).join('');
+    return `<div class="consorte hijo"><div class="corona"></div><div class="ret">${retratoHijo(h)}</div><div class="cojin"></div>
+      <div class="placa"><div class="nom">${esc(h.nombre)}</div><div class="tit">${bebe ? (h.mujer ? 'Princesita' : 'Principito') : h.mujer ? 'Princesa' : 'Príncipe'}, hij${h.mujer ? 'a' : 'o'} de ${esc(h.madreNombre)}</div>
+      <div class="tit" title="valía según la madre">${estrellas}${HJ.esNoble(h) ? '' : ' · plebeyo'}</div>${des}</div></div>`;
+  };
+  return `<p class="nota">Toda la familia a la mesa. Los hijos de madre noble valen para todo; los chicos pueden ser oficiales o héroes (un héroe por esposa). Los de madre plebeya solo sirven para bodas, con la mitad de efecto. Las bodas sirven para la diplomacia.</p>
+    <div class="harem-sala" style="background-image:url(${RHR.fondoComedor()})"><div class="harem-fila">${L.length ? L.map(carta).join('') : '<div class="harem-vacio">La mesa está vacía. Pasa la noche con una esposa en el Dormitorio.</div>'}</div></div>`;
+}
+let salaHarem: 'sala' | 'dormitorio' | 'comedor' = 'sala';
 // ---- v0.99.254: coral del Poniente y pasta de coral ----
 let molinoT = 0;
 function tickMolinoCoral(dt: number) {
@@ -3398,18 +3428,18 @@ function tickMolinoCoral(dt: number) {
 }
 function panelMolinoCoral(): string {
   const eco = estado.eco, n = Math.max(1, Math.round(ME.valorEra('molino_coral', E.eraDe(eco))));
-  return `<h4>🪸 Molino de coral</h4><div class="dato">Coral: <b>${IG.cuantos(eco, 'coral')}</b> · pasta de coral: <b>${IG.cuantos(eco, 'pasta_coral')}</b></div><p class="sub">Cada ${IG.MOLINO.cada} s muele hasta ${n} de pasta (cada una: ${IG.MOLINO.coral} 🪸 coral + ${IG.MOLINO.piedra} de piedra). El coral solo se saca en el Mar del Poniente: islas salvajes, santuarios y aldeas costeras. La pasta une los materiales del Confín: la piden todos los Ingenios y los niveles 13-15 del castillo.</p>`;
+  return `<h4>Molino de coral</h4><div class="dato">Coral: <b>${IG.cuantos(eco, 'coral')}</b> · pasta de coral: <b>${IG.cuantos(eco, 'pasta_coral')}</b></div><p class="sub">Cada ${IG.MOLINO.cada} s muele hasta ${n} de pasta (cada una: ${IG.MOLINO.coral} coral + ${IG.MOLINO.piedra} de piedra). El coral solo se saca en el Mar del Poniente: islas salvajes, santuarios y aldeas costeras. La pasta une los materiales del Confín: la piden todos los Ingenios y los niveles 13-15 del castillo.</p>`;
 }
 // ---- v0.99.253: CALABOZO: secuestros e interrogatorios ----
 const calabozoB = () => estado.eco.edificios.find((b) => b.tipo === 'calabozo' && E.activo(b));
 const celdasCalabozo = () => CZ.capacidad(ME.valorEra('calabozo', E.eraDe(estado.eco)));
 function capturarCapitan(g: IS.GrupoIsla, isla: string) {
   const C = estado.calabozo, mision = C.mision?.clave === g.clave;
-  if (!calabozoB()) { avisar(`☠ El capitán pirata de ${isla} se rinde, pero no tienes dónde encerrarlo: construye un CALABOZO para secuestrar capitanes y sacarles la Carta de Mareas.`, 'mal'); return; }
+  if (!calabozoB()) { avisar(`El capitán pirata de ${isla} se rinde, pero no tienes dónde encerrarlo: construye un CALABOZO para secuestrar capitanes y sacarles la Carta de Mareas.`, 'mal'); return; }
   const p = CZ.capturar(C, isla, celdasCalabozo(), Math.random, mision);
-  if (!p) { avisar(`☠ El calabozo está lleno: el capitán de ${isla} se escapa. Interroga a los que tienes para hacer sitio.`, 'mal'); return; }
-  if (mision) { C.mision = null; estado.eco.rec.oro += CZ.BOTIN_MISION; avisar(`🎯 ¡Misión cumplida! Secuestras a ${p.nombre} y cobras ${CZ.BOTIN_MISION} de oro de la recompensa. Es un pez gordo: hablará más fácil.`, 'bien'); }
-  else avisar(`⛓ Secuestras a ${p.nombre}, capitán pirata de ${isla}. Interrógalo en el Calabozo.`, 'bien');
+  if (!p) { avisar(`El calabozo está lleno: el capitán de ${isla} se escapa. Interroga a los que tienes para hacer sitio.`, 'mal'); return; }
+  if (mision) { C.mision = null; estado.eco.rec.oro += CZ.BOTIN_MISION; avisar(`¡Misión cumplida! Secuestras a ${p.nombre} y cobras ${CZ.BOTIN_MISION} de oro de la recompensa. Es un pez gordo: hablará más fácil.`, 'bien'); }
+  else avisar(`Secuestras a ${p.nombre}, capitán pirata de ${isla}. Interrógalo en el Calabozo.`, 'bien');
   A.sonar('botin'); firmaPanel = '';
 }
 function encargarMision() {
@@ -3422,7 +3452,7 @@ function encargarMision() {
   if (!mejor) { avisar('No se sabe de ningún capitán pirata a tiro. Explora el Mar del Poniente.', ''); return; }
   C.mision = { clave: mejor.g.clave, isla: mejor.l.nombre, x: mejor.g.x, y: mejor.g.y };
   NB.descubrir(niebla, mejor.g.x, mejor.g.y, 40);
-  avisar(`🎯 Misión de secuestro: el capitán de ${mejor.l.nombre} (${mejor.g.nombre}). Vence a su guardia y tráelo vivo: recompensa de ${CZ.BOTIN_MISION} de oro. Está marcado en el mapa.`, 'bien');
+  avisar(`Misión de secuestro: el capitán de ${mejor.l.nombre} (${mejor.g.nombre}). Vence a su guardia y tráelo vivo: recompensa de ${CZ.BOTIN_MISION} de oro. Está marcado en el mapa.`, 'bien');
   firmaPanel = '';
 }
 function encargarRescate() {
@@ -3437,7 +3467,7 @@ function encargarRescate() {
   if (!mejor) { avisar('Los piratas no tienen ninguna guarida en pie cerca: explora más el Poniente.', ''); return; }
   C.pistasNobles--; C.rescate = { isla: mejor.l.clave, nombre: mejor.l.nombre, id, x: mejor.l.x, y: mejor.l.y };
   NB.descubrir(niebla, mejor.l.x, mejor.l.y, 60);
-  avisar(`👑 Según la pista, los piratas de ${mejor.l.nombre} tienen secuestrado a ${NCV.CAUTIVOS[id].nombre}. Vence a todos sus piratas para rescatarlo (marcado en el mapa).`, 'bien');
+  avisar(`Según la pista, los piratas de ${mejor.l.nombre} tienen secuestrado a ${NCV.CAUTIVOS[id].nombre}. Vence a todos sus piratas para rescatarlo (marcado en el mapa).`, 'bien');
   firmaPanel = '';
 }
 function nobleRescatado(isla: M.Isla) {
@@ -3449,22 +3479,22 @@ function nobleRescatado(isla: M.Isla) {
     if (esp) {
       const dd = CRT.DEF[esp.origen]; estado.eco.rec.oro += dd.dote; if (!estado.emerg.his.reina && !co.reina) co.reina = esp.origen;
       A.sonar('victoria', 1); JG.confeti(estado.rey.x, estado.rey.y - 2, 140); JG.flotar(estado.rey.x, estado.rey.y - 3, '¡RESCATE Y BODA!', '#ffd8a0', true);
-      avisar(d.mujer ? `💍 ¡Rescatas a ${d.nombre}! Agradecida, acepta casarse con el Rey (dote: ${dd.dote} oro). ${co.reina === esp.origen ? 'Es tu Reina.' : 'Hazla Reina en el harén para tener su bono entero.'}` : `💍 ¡Rescatas al ${d.nombre}! En agradecimiento te da la mano de su hija, ${d.hija} (dote: ${dd.dote} oro). ${co.reina === esp.origen ? 'Es tu Reina.' : 'Hazla Reina en el harén para tener su bono entero.'}`, 'bien');
+      avisar(d.mujer ? `¡Rescatas a ${d.nombre}! Agradecida, acepta casarse con el Rey (dote: ${dd.dote} oro). ${co.reina === esp.origen ? 'Es tu Reina.' : 'Hazla Reina en el harén para tener su bono entero.'}` : `¡Rescatas al ${d.nombre}! En agradecimiento te da la mano de su hija, ${d.hija} (dote: ${dd.dote} oro). ${co.reina === esp.origen ? 'Es tu Reina.' : 'Hazla Reina en el harén para tener su bono entero.'}`, 'bien');
       firmaHarem = ''; firmaImperios = ''; firmaPanel = ''; guardar(); return;
     }
   }
   estado.eco.rec.oro += res.oro;
-  avisar(`👑 ¡Rescatas a ${d.nombre}! ${d.mujer ? 'Prefiere volver con su familia' : 'Su hija ya está prometida'}, pero te paga ${res.oro} de oro de recompensa.`, 'bien');
+  avisar(`¡Rescatas a ${d.nombre}! ${d.mujer ? 'Prefiere volver con su familia' : 'Su hija ya está prometida'}, pero te paga ${res.oro} de oro de recompensa.`, 'bien');
   A.sonar('botin'); firmaPanel = ''; guardar();
 }
 function panelCalabozo(): string {
   const C = estado.calabozo, cap = celdasCalabozo();
-  let h = `<h4>⛓ Presos (${C.presos.length}/${cap})</h4>`;
+  let h = `<h4>Presos (${C.presos.length}/${cap})</h4>`;
   if (!C.presos.length) h += `<p class="sub">Vacío. Vence al capitán de una guarida o de un nido pirata del Poniente y lo traerás aquí.</p>`;
-  for (const p of C.presos) h += `<div class="dato">☠ <b>${esc(p.nombre)}</b> (de ${esc(p.isla)})${p.importante ? ' · 🎯 pez gordo' : ''} · ${['blando', 'duro', 'durísimo'][p.rudeza]}${p.fallos ? ` · ${p.fallos}/${CZ.MAX_FALLOS} sin hablar` : ''} ${p.espera > 0 ? `<small>descansa ${Math.ceil(p.espera)} s</small>` : `<button class="mini primario" data-acc="interrogar" data-v="${p.id}">Interrogar</button>`}</div>`;
-  h += `<h4>🎯 Misión de secuestro</h4><div class="dato">${C.mision ? `Objetivo: el capitán de <b>${esc(C.mision.isla)}</b>. Recompensa: ${CZ.BOTIN_MISION} de oro. <button class="mini" data-acc="mision-no">Cancelar</button>` : `<button class="mini primario" data-acc="mision">Encargar un secuestro</button> (el capitán pirata más cercano)`}</div>`;
-  { const R = C.rescate; h += `<h4>👑 Nobles secuestrados</h4><div class="dato">${R ? `Tienen a <b>${esc(NCV.CAUTIVOS[R.id].nombre)}</b> en <b>${esc(R.nombre)}</b> (marcado en el mapa): vence a todos sus piratas para rescatarlo. <button class="mini" data-acc="rescate-no">Olvidarlo</button>` : C.pistasNobles > 0 ? `<button class="mini primario" data-acc="rescate">Ir a rescatar a un noble</button> (gasta 1 pista)` : 'Sin pistas: sácaselas a los presos.'} · rescatados: <b>${(C.rescatados ?? []).length}/${NCV.ORDEN_CAUTIVOS.length}</b></div>`; } // v0.99.255
-  h += `<h4>📜 Lo que has sacado</h4><div class="dato">🗺 Carta de Mareas: <b>${estado.paso.mareas}/${PCF.FRAGMENTOS}</b> · 🧭 mapas de reinos: <b>${C.mapas.length}/${RN.REINOS.length}</b>${C.mapas.length ? ` (${C.mapas.map((m) => RN.DEF_REINO[m].nombre).join(', ')})` : ''} · 👑 pistas de nobles secuestrados: <b>${C.pistasNobles}</b></div>`;
+  for (const p of C.presos) h += `<div class="dato"><b>${esc(p.nombre)}</b> (de ${esc(p.isla)})${p.importante ? ' · pez gordo' : ''} · ${['blando', 'duro', 'durísimo'][p.rudeza]}${p.fallos ? ` · ${p.fallos}/${CZ.MAX_FALLOS} sin hablar` : ''} ${p.espera > 0 ? `<small>descansa ${Math.ceil(p.espera)} s</small>` : `<button class="mini primario" data-acc="interrogar" data-v="${p.id}">Interrogar</button>`}</div>`;
+  h += `<h4>Misión de secuestro</h4><div class="dato">${C.mision ? `Objetivo: el capitán de <b>${esc(C.mision.isla)}</b>. Recompensa: ${CZ.BOTIN_MISION} de oro. <button class="mini" data-acc="mision-no">Cancelar</button>` : `<button class="mini primario" data-acc="mision">Encargar un secuestro</button> (el capitán pirata más cercano)`}</div>`;
+  { const R = C.rescate; h += `<h4>Nobles secuestrados</h4><div class="dato">${R ? `Tienen a <b>${esc(NCV.CAUTIVOS[R.id].nombre)}</b> en <b>${esc(R.nombre)}</b> (marcado en el mapa): vence a todos sus piratas para rescatarlo. <button class="mini" data-acc="rescate-no">Olvidarlo</button>` : C.pistasNobles > 0 ? `<button class="mini primario" data-acc="rescate">Ir a rescatar a un noble</button> (gasta 1 pista)` : 'Sin pistas: sácaselas a los presos.'} · rescatados: <b>${(C.rescatados ?? []).length}/${NCV.ORDEN_CAUTIVOS.length}</b></div>`; } // v0.99.255
+  h += `<h4>Lo que has sacado</h4><div class="dato">Carta de Mareas: <b>${estado.paso.mareas}/${PCF.FRAGMENTOS}</b> · mapas de reinos: <b>${C.mapas.length}/${RN.REINOS.length}</b>${C.mapas.length ? ` (${C.mapas.map((m) => RN.DEF_REINO[m].nombre).join(', ')})` : ''} · pistas de nobles secuestrados: <b>${C.pistasNobles}</b></div>`;
   return h;
 }
 // diálogo del interrogatorio
@@ -3491,7 +3521,7 @@ function pintarItg() {
     else if (t.tipo === 'mentira') cuerpo += `<p>Sabes que: <b>${t.pista}</b></p>` + t.frases.map((f, i) => `<button class="itg-op" data-itg="frase" data-v="${i}">«${f}»</button>`).join('');
     else { const mostrando = performance.now() - itg.t0 < 900 * t.serie.length + 600; cuerpo += mostrando ? `<p class="itg-serie" id="itg-serie">${CZ.GESTOS[t.serie[Math.min(t.serie.length - 1, Math.floor((performance.now() - itg.t0) / 900))]]}</p><p class="sub">Míralo bien…</p>` : `<p class="itg-serie">${itg.resp.map((v) => CZ.GESTOS[v]).join(' ') || '…'}</p>` + CZ.GESTOS.map((g, i) => `<button class="itg-op" data-itg="gesto" data-v="${i}">${g}</button>`).join(''); }
   }
-  d.innerHTML = `<div class="caja pad-caja"><h3>⛓ Interrogatorio${p ? ` · ${esc(p.nombre)}` : ''}</h3>${cuerpo}${itg.fin ? '' : '<p><button class="mini" data-itg="cerrar">Dejarlo para otro rato</button></p>'}</div>`;
+  d.innerHTML = `<div class="caja pad-caja"><h3>Interrogatorio${p ? ` · ${esc(p.nombre)}` : ''}</h3>${cuerpo}${itg.fin ? '' : '<p><button class="mini" data-itg="cerrar">Dejarlo para otro rato</button></p>'}</div>`;
   cancelAnimationFrame(itgRaf);
   if (!itg.fin && (t.tipo === 'aguante' || t.tipo === 'secuencia')) {
     const paso = () => {
@@ -3523,10 +3553,10 @@ function accItg(que: string, v: string) {
     itg.fin = galeras ? `${esc(p.nombre)} no suelta palabra. Lo mandas a remar a galeras.` : `${esc(p.nombre)} aguanta y no dice nada (${itg.aciertos}/${CZ.RONDAS}). Vuelve a intentarlo cuando descanse.`;
   } else {
     const txt = rec.map((x) => {
-      if (x.tipo === 'carta') { PCF.darFragmento(estado.paso); return `🗺 un fragmento de la CARTA DE MAREAS (${estado.paso.mareas}/${PCF.FRAGMENTOS})`; }
-      if (x.tipo === 'mapa') { const c = RN.capitalReino(x.reino); if (c) NB.descubrir(niebla, c.x, c.y, 160); return `🧭 un mapa de las Tierras Reinadas: la capital de ${RN.DEF_REINO[x.reino].nombre}${c ? ` (${c.nombre}) ya sale en tu mapa` : ''}`; }
-      if (x.tipo === 'noble') return '👑 el paradero de un noble secuestrado por los piratas';
-      estado.eco.rec.oro += x.oro; return `💰 un escondite con ${x.oro} de oro`;
+      if (x.tipo === 'carta') { PCF.darFragmento(estado.paso); return `un fragmento de la CARTA DE MAREAS (${estado.paso.mareas}/${PCF.FRAGMENTOS})`; }
+      if (x.tipo === 'mapa') { const c = RN.capitalReino(x.reino); if (c) NB.descubrir(niebla, c.x, c.y, 160); return `un mapa de las Tierras Reinadas: la capital de ${RN.DEF_REINO[x.reino].nombre}${c ? ` (${c.nombre}) ya sale en tu mapa` : ''}`; }
+      if (x.tipo === 'noble') return 'el paradero de un noble secuestrado por los piratas';
+      estado.eco.rec.oro += x.oro; return `un escondite con ${x.oro} de oro`;
     });
     estado.eco.rec.oro += CZ.RESCATE;
     itg.fin = `¡${esc(p.nombre)} confiesa!<br>${txt.join('<br>')}<br><small>Luego cobras ${CZ.RESCATE} de oro por su rescate y queda libre su celda.</small>`;
@@ -10537,10 +10567,10 @@ function tickViveres(dt: number) {
     const r = VV.paso(v, p.n, DC.calorCaldera(estado.caldera, c.reino, Date.now()), dt, medicinalCol(c));
     const muertos = Math.min(p.n, r.muertosHambre + r.muertosCaza);
     if (muertos) { p.n -= muertos; TN.registrarMuertes(turnoHielo(c.reino), muertos, leyesN()); firmaPanel = ''; }
-    if (r.muertosHambre) avisar(`✝ Un colono de ${nom} ha muerto de ${r.sinAgua ? 'sed: haz un pozo o enciende la caldera para derretir nieve' : 'hambre: manda víveres, caza o cría ganado'}.`, 'mal');
-    if (r.muertosCaza) { avisar(`✝ ${r.muertosCaza === 1 ? 'Un cazador' : `${r.muertosCaza} cazadores`} de ${nom} no ${r.muertosCaza === 1 ? 'ha' : 'han'} vuelto: las bestias del hielo ${r.muertosCaza === 1 ? 'lo' : 'los'} han matado. Dales mejores armas en la Casa de caza.`, 'mal'); A.sonar('horda', 0.3); }
-    if (r.salvados) avisar(`🌿 Las plantas medicinales han salvado a ${r.salvados === 1 ? 'un cazador herido' : `${r.salvados} cazadores heridos`} de ${nom}.`, 'bien');
-    if (antesViv > 0 && v.viv <= 0) { avisar(`🍖 ¡${nom[0].toUpperCase() + nom.slice(1)} se ha quedado sin víveres! En la nieve no crece nada: manda comida desde tus tierras, caza o cría ganado.`, 'mal'); firmaPanel = ''; }
+    if (r.muertosHambre) avisar(`Un colono de ${nom} ha muerto de ${r.sinAgua ? 'sed: haz un pozo o enciende la caldera para derretir nieve' : 'hambre: manda víveres, caza o cría ganado'}.`, 'mal');
+    if (r.muertosCaza) { avisar(`${r.muertosCaza === 1 ? 'Un cazador' : `${r.muertosCaza} cazadores`} de ${nom} no ${r.muertosCaza === 1 ? 'ha' : 'han'} vuelto: las bestias del hielo ${r.muertosCaza === 1 ? 'lo' : 'los'} han matado. Dales mejores armas en la Casa de caza.`, 'mal'); A.sonar('horda', 0.3); }
+    if (r.salvados) avisar(`Las plantas medicinales han salvado a ${r.salvados === 1 ? 'un cazador herido' : `${r.salvados} cazadores heridos`} de ${nom}.`, 'bien');
+    if (antesViv > 0 && v.viv <= 0) { avisar(`¡${nom[0].toUpperCase() + nom.slice(1)} se ha quedado sin víveres! En la nieve no crece nada: manda comida desde tus tierras, caza o cría ganado.`, 'mal'); firmaPanel = ''; }
     if (r.carne || r.medicina) firmaPanel = '';
   }
 }
@@ -10548,21 +10578,21 @@ function htmlViveres(c: RH.ColoniaHielo) {
   const v = viveresDe(c.reino), p = DC.pobDe(estado.caldera, c.reino), cal = DC.calorCaldera(estado.caldera, c.reino, Date.now()), eco = estado.eco;
   const tren = !!estado.z4.trenPolar?.loco, envio = VV.costeEnvio(tren), min = VV.minutosQueDuran(v, p.n), med = medicinalCol(c);
   const btn = (acc: string, txt: string, coste?: Record<string, number> | null, extra = '') => `<button class="mini${coste ? '' : ' primario'}" data-cal="${acc}" ${extra} ${coste && !E.puedePagar(eco, coste as never) ? 'disabled' : ''}>${txt}${coste ? ` (${textoCoste(coste as never)})` : ''}</button>`;
-  let h = `<h4>🍖 Víveres y agua</h4><div class="dato">En la nieve <b>no se puede cultivar nada</b>: la comida llega de tus otras tierras, de la caza o del ganado.</div>`;
+  let h = `<h4>Víveres y agua</h4><div class="dato">En la nieve <b>no se puede cultivar nada</b>: la comida llega de tus otras tierras, de la caza o del ganado.</div>`;
   h += `<div class="dato">Víveres: <b>${Math.floor(v.viv)}</b>/${VV.TOPE_VIV} · ${p.n} colonos comen ${(p.n * VV.COME * 60).toFixed(0)}/min · ${min === Infinity ? '<b style="color:#9fdc7a">el ganado da para todos</b>' : `duran <b>${Math.floor(min)} min</b>`}${v.viv <= 0 ? ' · <b style="color:#ff8070">¡HAMBRE!</b>' : ''}</div>`;
-  h += `<div class="dato">${btn('viv-enviar', `📦 Mandar ${VV.ENVIO} víveres desde tus tierras`, envio)}${tren ? ' · llegan en el tren polar sin flete' : ' · sin tren polar se paga flete'}</div>`;
-  h += `<div class="dato">💧 Agua: ${VV.tieneAgua(v, cal) ? `<b style="color:#9fdc7a">sí</b> (${v.pozo ? 'pozo' : 'nieve derretida con la caldera'})` : '<b style="color:#ff8070">¡NO! Enciende la caldera o haz un pozo</b>'} ${v.pozo ? '' : btn('viv-pozo', '⛏ Pozo', VV.COSTE_POZO)}</div>`;
-  h += `<h4>🏹 Casa de caza</h4>`;
+  h += `<div class="dato">${btn('viv-enviar', `Mandar ${VV.ENVIO} víveres desde tus tierras`, envio)}${tren ? ' · llegan en el tren polar sin flete' : ' · sin tren polar se paga flete'}</div>`;
+  h += `<div class="dato">Agua: ${VV.tieneAgua(v, cal) ? `<b style="color:#9fdc7a">sí</b> (${v.pozo ? 'pozo' : 'nieve derretida con la caldera'})` : '<b style="color:#ff8070">¡NO! Enciende la caldera o haz un pozo</b>'} ${v.pozo ? '' : btn('viv-pozo', 'Pozo', VV.COSTE_POZO)}</div>`;
+  h += `<h4>Casa de caza</h4>`;
   if (!v.caza) h += `<div class="dato">Los colonos salen a cazar las bestias del hielo para comer. ¡Sin buenas armas muchos no vuelven! ${btn('viv-caza', 'Levantar la Casa de caza', VV.COSTE_CAZA)}</div>`;
   else {
     const a = VV.ARMAS_CAZA[v.arma ?? 0], sig = VV.ARMAS_CAZA[(v.arma ?? 0) + 1];
     h += `<div class="dato">Cazadores: <b>${v.cazadores ?? 0}</b>/${VV.MAX_CAZADORES} ${btn('viv-caz', '−', null, 'data-n="-1"')} ${btn('viv-caz', '+', null, 'data-n="1"')} · cada salida (${VV.CICLO_CAZA / 60 | 0} min y medio) traen ${Math.round(VV.CARNE * a.carne)} víveres cada uno</div>`;
     h += `<div class="dato">Armas: <b>${a.nombre}</b> · mueren en cada salida <b style="color:${a.muere > 0.1 ? '#ff8070' : '#9fdc7a'}">${Math.round(a.muere * 100)} %</b>${sig ? ` ${btn('viv-arma', `Mejorar a ${sig.nombre}`, sig.coste as never)}` : ' · las mejores'}</div>`;
   }
-  h += `<h4>🐂 Corral polar</h4>`;
+  h += `<h4>Corral polar</h4>`;
   h += !v.corral ? `<div class="dato">Bueyes almizcleros del propio norte: dan leche y carne sin parar. ${btn('viv-corral', 'Levantar el corral', VV.COSTE_CORRAL)}</div>`
     : `<div class="dato">Bueyes: <b>${v.bueyes ?? 0}</b>/${VV.MAX_BUEYES} · dan ${((v.bueyes ?? 0) * VV.LECHE * 60).toFixed(0)} víveres/min ${(v.bueyes ?? 0) < VV.MAX_BUEYES ? btn('viv-buey', 'Comprar un buey', VV.COSTE_BUEY) : ''}</div>`;
-  h += `<h4>🌿 Invernadero medicinal</h4>`;
+  h += `<h4>Invernadero medicinal</h4>`;
   h += !med ? `<div class="dato">Aquí no crece nada. Las plantas medicinales solo se dan en lo más al norte del continente helado.</div>`
     : !v.invernadero ? `<div class="dato">Lo único que crece en el hielo: plantas medicinales que salvan a los cazadores heridos. ${btn('viv-inv', 'Levantar el invernadero', VV.COSTE_INVERNADERO)}</div>`
     : `<div class="dato">Medicinas: <b>${v.medicinas ?? 0}</b>/${VV.TOPE_MEDICINA} (una cada ${VV.CICLO_MEDICINA / 60} min y medio). Cada una salva a un cazador que iba a morir.</div>`;
@@ -10571,14 +10601,14 @@ function htmlViveres(c: RH.ColoniaHielo) {
 function accViveres(col: RH.ColoniaHielo, acc: string, el: HTMLElement): boolean {
   const v = viveresDe(col.reino), eco = estado.eco, paga = (c: Record<string, number> | null | undefined) => { if (!c) return true; if (!E.puedePagar(eco, c as never)) { avisar('Te faltan recursos.', 'mal'); return false; } E.pagar(eco, c as never); return true; };
   switch (acc) {
-    case 'viv-enviar': if (v.viv >= VV.TOPE_VIV) { avisar('El almacén de víveres está lleno.', ''); return true; } if (paga(VV.costeEnvio(!!estado.z4.trenPolar?.loco))) { v.viv = Math.min(VV.TOPE_VIV, v.viv + VV.ENVIO); avisar(`📦 Llegan ${VV.ENVIO} víveres de tus tierras a la colonia.`, 'bien'); } return true;
-    case 'viv-pozo': if (!v.pozo && paga(VV.COSTE_POZO)) { v.pozo = true; avisar('⛏ Pozo excavado: la colonia tiene agua aunque se apague la caldera.', 'bien'); A.sonar('construir'); } return true;
-    case 'viv-caza': if (!v.caza && paga(VV.COSTE_CAZA)) { v.caza = true; v.cazadores = 2; avisar('🏹 Casa de caza levantada: salen 2 cazadores con lanzas de hueso. ¡Mejora sus armas o morirán a menudo!', 'bien'); A.sonar('construir'); } return true;
+    case 'viv-enviar': if (v.viv >= VV.TOPE_VIV) { avisar('El almacén de víveres está lleno.', ''); return true; } if (paga(VV.costeEnvio(!!estado.z4.trenPolar?.loco))) { v.viv = Math.min(VV.TOPE_VIV, v.viv + VV.ENVIO); avisar(`Llegan ${VV.ENVIO} víveres de tus tierras a la colonia.`, 'bien'); } return true;
+    case 'viv-pozo': if (!v.pozo && paga(VV.COSTE_POZO)) { v.pozo = true; avisar('Pozo excavado: la colonia tiene agua aunque se apague la caldera.', 'bien'); A.sonar('construir'); } return true;
+    case 'viv-caza': if (!v.caza && paga(VV.COSTE_CAZA)) { v.caza = true; v.cazadores = 2; avisar('Casa de caza levantada: salen 2 cazadores con lanzas de hueso. ¡Mejora sus armas o morirán a menudo!', 'bien'); A.sonar('construir'); } return true;
     case 'viv-caz': { const n = (v.cazadores ?? 0) + (+el.dataset.n! || 0); v.cazadores = Math.max(0, Math.min(VV.MAX_CAZADORES, n, DC.pobDe(estado.caldera, col.reino).n)); return true; }
-    case 'viv-arma': { const sig = VV.ARMAS_CAZA[(v.arma ?? 0) + 1]; if (sig && paga(sig.coste as never)) { v.arma = (v.arma ?? 0) + 1; avisar(`🏹 Los cazadores ya llevan ${sig.nombre.toLowerCase()}: mueren mucho menos y traen más carne.`, 'bien'); } return true; }
-    case 'viv-corral': if (!v.corral && paga(VV.COSTE_CORRAL)) { v.corral = true; v.bueyes = 2; avisar('🐂 Corral polar levantado con 2 bueyes almizcleros.', 'bien'); A.sonar('construir'); } return true;
-    case 'viv-buey': if ((v.bueyes ?? 0) < VV.MAX_BUEYES && paga(VV.COSTE_BUEY)) { v.bueyes = (v.bueyes ?? 0) + 1; avisar('🐂 Un buey almizclero más en el corral.', 'bien'); } return true;
-    case 'viv-inv': if (!v.invernadero && medicinalCol(col) && paga(VV.COSTE_INVERNADERO)) { v.invernadero = true; avisar('🌿 Invernadero medicinal levantado: lo único que crece en el hielo.', 'bien'); A.sonar('construir'); } return true;
+    case 'viv-arma': { const sig = VV.ARMAS_CAZA[(v.arma ?? 0) + 1]; if (sig && paga(sig.coste as never)) { v.arma = (v.arma ?? 0) + 1; avisar(`Los cazadores ya llevan ${sig.nombre.toLowerCase()}: mueren mucho menos y traen más carne.`, 'bien'); } return true; }
+    case 'viv-corral': if (!v.corral && paga(VV.COSTE_CORRAL)) { v.corral = true; v.bueyes = 2; avisar('Corral polar levantado con 2 bueyes almizcleros.', 'bien'); A.sonar('construir'); } return true;
+    case 'viv-buey': if ((v.bueyes ?? 0) < VV.MAX_BUEYES && paga(VV.COSTE_BUEY)) { v.bueyes = (v.bueyes ?? 0) + 1; avisar('Un buey almizclero más en el corral.', 'bien'); } return true;
+    case 'viv-inv': if (!v.invernadero && medicinalCol(col) && paga(VV.COSTE_INVERNADERO)) { v.invernadero = true; avisar('Invernadero medicinal levantado: lo único que crece en el hielo.', 'bien'); A.sonar('construir'); } return true;
   }
   return false;
 }
@@ -10603,22 +10633,22 @@ function htmlTurno(s: TN.EstadoTurno, camas: number, attr: string, notaCamas: st
   return `<h4>⏱ Horario de la colonia</h4><div class="dato">${TN.IDS_TURNO.map((t) => { const no = TN.motivoTurno(t, leyesN()); return `<button class="mini${t === actual ? ' activo primario' : ''}" ${attr}="turno" data-t="${t}" ${no ? `disabled title="${esc(no)}"` : ''}>${TN.TURNOS[t].nombre} (${TN.TURNOS[t].horas} h)</button>`; }).join(' ')}</div>`
     + `<div class="horario">${hs.map((f, i) => `<button class="hora${i === ahora ? ' ahora' : ''}" ${attr}="hora" data-h="${i}" style="background:${VD.COLOR_FASE[f]}" title="${i} h: ${VD.NOMBRE_FASE[f]}">${i}</button>`).join('')}</div>`
     + `<div class="dato">Pincel: ${VD.FASES.map((f) => `<button class="mini${f === pincelCol ? ' activo' : ''}" ${attr}="pincel" data-f="${f}" style="border-color:${VD.COLOR_FASE[f]}">${VD.NOMBRE_FASE[f]}</button>`).join(' ')} <small>(máx. ${max} h de trabajo por ley)</small></div>`
-    + `<div class="dato">⚒ Trabajo <b>${ef.trabajo} h</b> → producción <b>×${n(ef.prod)}</b> · accidentes ${ef.acc < 0.004 ? 'muy raros' : ef.acc < 0.012 ? 'frecuentes' : '¡muy frecuentes!'} · 🩹 heridos: <b>${s.heridos.length}</b> · 🛏 camas: <b>${camas * LYN.efectos(leyesN()).camasMult}</b>${camas ? '' : ` <span style="color:var(--mal)">(${notaCamas})</span>`}</div>`
-    + `<div class="dato">😠 Descontento: <b style="color:${col}">${Math.round(s.descontento)} %</b> (${ef.animo > 0 ? '+' : ''}${ef.animo.toFixed(1).replace('.', ',')} %/min${ef.causas.length ? ': ' + ef.causas.join(', ') : ''}) · ✝ muertos recientes: <b>${Math.floor(s.muertos)}</b>/${TN.REVUELTA_MUERTOS} · colonos <b>${TN.etiqueta(s)}</b></div>`
+    + `<div class="dato">Trabajo <b>${ef.trabajo} h</b> → producción <b>×${n(ef.prod)}</b> · accidentes ${ef.acc < 0.004 ? 'muy raros' : ef.acc < 0.012 ? 'frecuentes' : '¡muy frecuentes!'} · heridos: <b>${s.heridos.length}</b> · camas: <b>${camas * LYN.efectos(leyesN()).camasMult}</b>${camas ? '' : ` <span style="color:var(--mal)">(${notaCamas})</span>`}</div>`
+    + `<div class="dato">Descontento: <b style="color:${col}">${Math.round(s.descontento)} %</b> (${ef.animo > 0 ? '+' : ''}${ef.animo.toFixed(1).replace('.', ',')} %/min${ef.causas.length ? ': ' + ef.causas.join(', ') : ''}) · muertos recientes: <b>${Math.floor(s.muertos)}</b>/${TN.REVUELTA_MUERTOS} · colonos <b>${TN.etiqueta(s)}</b></div>`
     + `<p class="nota">Cada colonia tiene su propio horario (la capital tiene el suyo en Ciudadanía). Más horas de trabajo = más producción, pero más accidentes y más enfado. Los accidentes no se evitan del todo: con cama de hospital el herido se cura; sin cama, se muere. Si el descontento llega al 100 % o mueren ${TN.REVUELTA_MUERTOS} en poco tiempo, la colonia se rebela y se independiza con sus tropas. Las leyes se firman en la Casa de Ultramar.</p>`;
 }
 /** v0.99.177: Libro de Leyes del Norte (en el panel de la Casa de Ultramar). */
 function panelLeyes() {
   const ly = leyesN(), casa = estado.eco.edificios.some((b) => b.tipo === 'oficina_colonial' && b.obra <= 0);
-  return `<h4>📜 Libro de Leyes de las Colonias</h4><p class="nota">Valen para todas tus colonias (las mineras y las del norte). Una ley firmada no se puede derogar: piénsalo bien.</p>`
+  return `<h4>Libro de Leyes de las Colonias</h4><p class="nota">Valen para todas tus colonias (las mineras y las del norte). Una ley firmada no se puede derogar: piénsalo bien.</p>`
     + LYN.IDS_LEY.map((id) => { const l = LYN.LEYES[id], hecha = ly.includes(id), no = hecha ? null : LYN.motivoFirmar(ly, id, estado.eco.rec.oro ?? 0, casa);
-      return `<div class="dato">${l.icono} <b>${l.nombre}</b>${hecha ? ' <b style="color:var(--bien)">✔ firmada</b>' : ''} · <small>${l.desc}</small>${hecha ? '' : `<br><button class="mini" data-acc="ley" data-v="${id}" ${no ? `disabled title="${esc(no)}"` : ''}>✒ Firmar (${l.oro} oro)</button>${no ? ` <small>${esc(no)}</small>` : ''}`}</div>`; }).join('');
+      return `<div class="dato">${l.icono} <b>${l.nombre}</b>${hecha ? ' <b style="color:var(--bien)">firmada</b>' : ''} · <small>${l.desc}</small>${hecha ? '' : `<br><button class="mini" data-acc="ley" data-v="${id}" ${no ? `disabled title="${esc(no)}"` : ''}>Firmar (${l.oro} oro)</button>${no ? ` <small>${esc(no)}</small>` : ''}`}</div>`; }).join('');
 }
 function firmarLey(id: LYN.IdLey) {
   const ly = leyesN(), no = LYN.motivoFirmar(ly, id, estado.eco.rec.oro ?? 0, estado.eco.edificios.some((b) => b.tipo === 'oficina_colonial' && b.obra <= 0));
   if (no) { avisar(no, 'mal'); return; }
   if (!confirm(`¿Firmar la ley «${LYN.LEYES[id].nombre}»? No se puede derogar.`)) return;
-  estado.eco.rec.oro -= LYN.LEYES[id].oro; ly.push(id); A.sonar('objetivo', 0.6); avisar(`📜 Ley firmada: ${LYN.LEYES[id].nombre}. ${LYN.LEYES[id].desc}`, 'bien'); guardar();
+  estado.eco.rec.oro -= LYN.LEYES[id].oro; ly.push(id); A.sonar('objetivo', 0.6); avisar(`Ley firmada: ${LYN.LEYES[id].nombre}. ${LYN.LEYES[id].desc}`, 'bien'); guardar();
 }
 function camasColonia(id: number) { return estado.eco.edificios.reduce((a, b) => a + (b.colonia === id && b.obra <= 0 && (b.tipo === 'hospital' || b.tipo === 'hospital_general') ? TN.CAMAS[b.tipo] * b.nivel : 0), 0); }
 const camasHielo = (reino: string) => (turnoHielo(reino).enf ?? 0) * TN.CAMAS.enfermeria;
@@ -12039,40 +12069,46 @@ function panelHistorias() {
 let firmaHarem = '', relojHarem = 0;
 function pintarHarem() {
   const k = estado.emerg.his, co = estado.emerg.cor, ahora = Date.now() / 1000, l = HR.consortes(k, co, ahora);
-  const firma = JSON.stringify([l, Math.ceil(Math.max(0, k.cambioReina - ahora) / 60), estado.reino.linaje.generacion, recuerdoHarem, estado.hijos.lista]);
+  const firma = JSON.stringify([l, Math.ceil(Math.max(0, k.cambioReina - ahora) / 60), estado.reino.linaje.generacion, recuerdoHarem, salaHarem, estado.hijos.lista.map((h) => [h.id, h.destino, Math.ceil((h.bebe ?? 0) / 60)]), Object.entries(estado.hijos.emb).map(([c, v]) => c + Math.ceil(v / 60))]);
   if (firma === firmaHarem) return; firmaHarem = firma;
   const rey = `${H.nombreRey(estado.reino.linaje)}`, espera = k.cambioReina - ahora, re = l.find((c) => c.reina);
   const carta = (c: HR.Consorte) => {
     const bono = c.tipo === 'historia' ? HIS.bonoFinal(c.id as HIS.IdHist, k.prog[c.id as HIS.IdHist]!.final!) : CRT.DEF[c.id as CRT.Origen].bono;
     const ret = c.tipo === 'historia' ? retratoDama(c.id as HIS.IdHist, 84) : retratoCorte(c.id, c.nombre, 84);
-    const estadoTxt = c.luto > 0 ? `🖤 De luto · ${Math.ceil(c.luto / 60)} min` : c.reina ? '<b>Reina</b> · bono entero' : 'Consorte · ⅓ del bono';
-    const boton = c.reina || c.luto > 0 ? '' : `<button class="mini" data-harem="${c.clave}" ${espera > 0 && re ? `title="Espera ${Math.ceil(espera / 60)} min"` : ''}>👑 Hacerla Reina</button>`;
+    const estadoTxt = c.luto > 0 ? `De luto · ${Math.ceil(c.luto / 60)} min` : c.reina ? '<b>Reina</b> · bono entero' : 'Consorte · ⅓ del bono';
+    const boton = c.reina || c.luto > 0 ? '' : `<button class="mini" data-harem="${c.clave}" ${espera > 0 && re ? `title="Espera ${Math.ceil(espera / 60)} min"` : ''}>Hacerla Reina</button>`;
     return `<div class="consorte${c.reina ? ' reina' : ''}${c.luto > 0 ? ' luto' : ''}">
       <div class="corona">${c.reina ? `<img src="${RHR.coronaPlata()}" alt="Corona de plata" width="48" height="28">` : ''}</div>
       <div class="ret">${ret}</div><div class="cojin"></div>
       <div class="placa"><div class="nom">${esc(c.nombre)}</div><div class="tit">${esc(c.titulo)}</div>
-      <div class="est">${estadoTxt}</div><div class="bono">${HIS.textoBono(bono) || '—'}</div>${boton}${c.tipo === 'historia' ? ` <button class="mini" data-recuerdo="${c.id}">📖 Recuerdos</button>` : ''}</div></div>`;
+      <div class="est">${estadoTxt}</div><div class="bono">${HIS.textoBono(bono) || '—'}</div>${boton}${c.tipo === 'historia' ? ` <button class="mini" data-recuerdo="${c.id}">Recuerdos</button>` : ''}</div></div>`;
   };
   // v0.99.145: recuerdos de una esposa con historia (lo que vivisteis, las decisiones y el final) y revivir la boda
   const rid = recuerdoHarem && k.prog[recuerdoHarem]?.final ? recuerdoHarem : null;
   const recuerdo = rid ? (() => { const h = HIS.HISTORIAS[rid], p = k.prog[rid]!, f = h.finales[p.final!];
-    return `<div class="harem-recuerdo">${retratoDama(rid, 96)}<div><h3>📖 ${esc(h.titulo)} · ${esc(h.dama.nombre)}</h3><p class="nota"><i>${esc(h.encuentro)}</i></p><p class="nota">${esc(h.resumen)}</p>
-      <p class="nota">💍 <b>${esc(f.titulo)}</b>: ${esc(f.texto)}</p><p class="nota">«${esc(EL.VOTOS[rid])}»</p><p class="nota">🚩 Su estandarte ondea sobre tu castillo.</p>${diarioHistoria(rid, p)}
-      <button class="mini primario" data-boda="${rid}">💍 Revivir la boda</button> <button class="mini" data-epilogo="${rid}">🏰 Revivir el epílogo</button> <button class="mini" data-recuerdo="">Cerrar</button></div></div>`; })() : '';
-  $('harem-cuerpo').innerHTML = `<p class="nota">👑 ${esc(rey)} · generación ${estado.reino.linaje.generacion}${re ? ` · reina con <b>${esc(re.nombre)}</b>` : l.length ? ' · <b>sin Reina</b> (todas de luto)' : ''}.
+    return `<div class="harem-recuerdo">${retratoDama(rid, 96)}<div><h3>${esc(h.titulo)} · ${esc(h.dama.nombre)}</h3><p class="nota"><i>${esc(h.encuentro)}</i></p><p class="nota">${esc(h.resumen)}</p>
+      <p class="nota"><b>${esc(f.titulo)}</b>: ${esc(f.texto)}</p><p class="nota">«${esc(EL.VOTOS[rid])}»</p><p class="nota">Su estandarte ondea sobre tu castillo.</p>${diarioHistoria(rid, p)}
+      <button class="mini primario" data-boda="${rid}">Revivir la boda</button> <button class="mini" data-epilogo="${rid}">Revivir el epílogo</button> <button class="mini" data-recuerdo="">Cerrar</button></div></div>`; })() : '';
+  const pest = `<div class="harem-pest">${([['sala', 'Sala del trono'], ['dormitorio', 'Dormitorio'], ['comedor', `Comedor (${estado.hijos.lista.length})`]] as const).map(([id, n]) => `<button class="mini${salaHarem === id ? ' primario' : ''}" data-sala="${id}">${n}</button>`).join('')}</div>`;
+  if (salaHarem !== 'sala') { $('harem-cuerpo').innerHTML = pest + (salaHarem === 'dormitorio' ? htmlDormitorio(l) : htmlComedor()); return; }
+  $('harem-cuerpo').innerHTML = pest + `<p class="nota">${esc(rey)} · generación ${estado.reino.linaje.generacion}${re ? ` · reina con <b>${esc(re.nombre)}</b>` : l.length ? ' · <b>sin Reina</b> (todas de luto)' : ''}.
     La Reina da su bono entero; las demás, un tercio. Puedes turnarlas${espera > 0 && re ? ` (próximo cambio en ${Math.ceil(espera / 60)} min)` : ''}.
     Si el Rey muere, su Reina guarda <b>luto ${HR.LUTO_REINA / 60} min</b> (sin bono ni corona) y el heredero reina con la siguiente de la fila.</p>
-    <div class="harem-sala" style="background-image:url(${RHR.fondoSala()})"><div class="harem-fila">${l.length ? l.map(carta).join('') : '<div class="harem-vacio">La sala está vacía… Cásate en los finales de boda de las historias de los reinos (📖 Imperios) o corteja a una dama de tu corte.</div>'}</div></div>${recuerdo}<div class="harem-hijos">${htmlHijos()}</div>`;
+    <div class="harem-sala" style="background-image:url(${RHR.fondoSala()})"><div class="harem-fila">${l.length ? l.map(carta).join('') : '<div class="harem-vacio">La sala está vacía… Cásate en los finales de boda de las historias de los reinos (Imperios) o corteja a una dama de tu corte.</div>'}</div></div>${recuerdo}`;
 }
 let recuerdoHarem: HIS.IdHist | null = null; // (v0.99.256: los hijos se pintan al final del harén)
 function abrirHarem() { firmaHarem = ''; pintarHarem(); $('dlg-harem').hidden = false; A.sonar('menu-abrir'); clearInterval(relojHarem); relojHarem = window.setInterval(() => { if ($('dlg-harem').hidden) clearInterval(relojHarem); else pintarHarem(); }, 1000); }
 $('b-harem').onclick = abrirHarem;
 $('b-cerrar-harem').onclick = () => { $('dlg-harem').hidden = true; clearInterval(relojHarem); };
 $('dlg-harem').addEventListener('click', (e) => {
+  const sl = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-sala]'); // v0.99.257: salas del harén
+  if (sl) { salaHarem = sl.dataset.sala as typeof salaHarem; A.sonar('pagina', 0.5); firmaHarem = ''; pintarHarem(); return; }
+  const nc = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-noche]');
+  if (nc) { const r = HJ.concebir(estado.hijos, nc.dataset.noche!); if (r) return avisar(r, 'mal'); A.sonar('objetivo', 0.5); avisar(`Pasáis la noche juntos. En ${HJ.EMBARAZO / 60} min nacerá vuestro hijo.`, 'bien'); firmaHarem = ''; guardar(); pintarHarem(); return; }
   const hj = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-hijo]'); // v0.99.256
   if (hj) { const h = estado.hijos.lista.find((x) => x.id === +hj.dataset.hijo!); if (!h) return; const junto = todasVecinas().find((v) => Math.hypot(v.x - estado.rey.x, v.y - estado.rey.y) < 40)?.nombre ?? null;
     const r = HJ.asignar(estado.hijos, h, hj.dataset.d as HJ.Destino, junto); if (r.no) return avisar(r.no, 'mal');
-    estado.eco.rec.oro += r.dote; A.sonar('objetivo', 0.6); avisar(`${HJ.DESTINOS[h.destino!].icono} ${h.nombre}: ${HJ.DESTINOS[h.destino!].nombre.toLowerCase()}. ${HJ.DESTINOS[h.destino!].texto(HJ.fuerza(h))}.`, 'bien'); firmaHarem = ''; guardar(); pintarHarem(); return; }
+    estado.eco.rec.oro += r.dote; A.sonar('objetivo', 0.6); avisar(`${h.nombre}: ${HJ.DESTINOS[h.destino!].nombre.toLowerCase()}. ${HJ.DESTINOS[h.destino!].texto(HJ.fuerza(h))}.`, 'bien'); firmaHarem = ''; guardar(); pintarHarem(); return; }
   const rc = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-recuerdo]');
   if (rc) { recuerdoHarem = (rc.dataset.recuerdo || null) as HIS.IdHist | null; A.sonar('pagina', 0.5); pintarHarem(); return; }
   const ep = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-epilogo]');
@@ -13683,7 +13719,7 @@ function dibujarMarcasJefe() {
   const k = cam.s / TS;
   for (const m of ms) {
     const f = Math.max(0, Math.min(1, 1 - m.t / m.dur));
-    { const [nx, ny] = aPantalla(cam, m.x, m.y); ctx.save(); ctx.font = `bold ${Math.round(Math.max(10, 6 * k))}px monospace`; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.fillStyle = '#ff8070'; const tx = '⚠ ' + m.nombre; ctx.strokeText(tx, nx, ny - 26 * k); ctx.fillText(tx, nx, ny - 26 * k); ctx.restore(); }
+    { const [nx, ny] = aPantalla(cam, m.x, m.y); ctx.save(); ctx.font = `bold ${Math.round(Math.max(10, 6 * k))}px monospace`; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.fillStyle = '#ff8070'; const tx = '' + m.nombre; ctx.strokeText(tx, nx, ny - 26 * k); ctx.fillText(tx, nx, ny - 26 * k); ctx.restore(); }
     ctx.save();
     for (const z of m.zs) {
       const [x, y] = aPantalla(cam, z.x, z.y), r = z.r * TS * k;

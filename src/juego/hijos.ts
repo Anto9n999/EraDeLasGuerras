@@ -6,16 +6,31 @@
  *  su hijo). Hijos e hijas se casan para la diplomacia: con nobles, mercaderes, un reino vecino u otro jugador.
  *  (Nota interna: el heredero que toma la corona al morir el Rey NO es uno de estos hijos; eso va aparte.) */
 export type Destino = 'oficial' | 'heroe' | 'nobles' | 'mercaderes' | 'reino' | 'jugador';
-export interface Hijo { id: number; nombre: string; mujer: boolean; madre: string; madreNombre: string; nivel: number; destino?: Destino; con?: string }
-export interface EstadoHijos { lista: Hijo[]; t: Record<string, number>; sig: number }
-export const nuevo = (): EstadoHijos => ({ lista: [], t: {}, sig: 1 });
+/** v0.99.257: `bebe` = segundos de juego que le quedan de bebé (envuelto en su trapo, no se puede usar); a 0 ya tiene 18 años. */
+export interface Hijo { id: number; nombre: string; mujer: boolean; madre: string; madreNombre: string; nivel: number; destino?: Destino; con?: string; bebe?: number }
+/** v0.99.257: `emb` = embarazos en curso (clave de la madre -> segundos que faltan), desde el Dormitorio. */
+export interface EstadoHijos { lista: Hijo[]; t: Record<string, number>; sig: number; emb: Record<string, number> }
+export const nuevo = (): EstadoHijos => ({ lista: [], t: {}, sig: 1, emb: {} });
 export function normalizar(x?: Partial<EstadoHijos> | null): EstadoHijos {
   const e = { ...nuevo(), ...(x ?? {}) };
   e.lista = (e.lista ?? []).filter((h) => h && typeof h.id === 'number' && typeof h.madre === 'string');
-  e.t = e.t ?? {}; return e;
+  e.t = e.t ?? {}; e.emb = e.emb ?? {}; return e;
 }
-/** Minutos de matrimonio para cada hijo (1.º y 2.º). */
-export const NACE = [10 * 60, 20 * 60];
+/** v0.99.257: el embarazo dura 5 min de juego y el bebé tarda 1 hora de juego en ser mayor de edad (18 años). */
+export const EMBARAZO = 5 * 60, BEBE_S = 60 * 60;
+export const esBebe = (h: Hijo) => (h.bebe ?? 0) > 0;
+export const suyos = (e: EstadoHijos, clave: string) => e.lista.filter((h) => h.madre === clave);
+/** Por qué no puede quedarse embarazada esta noche (o null si puede). */
+export function motivoNoNoche(e: EstadoHijos, clave: string): string | null {
+  if (e.emb[clave] !== undefined) return 'Ya espera un hijo.';
+  if (suyos(e, clave).length >= 2) return 'Ya te ha dado un hijo y una hija.';
+  return null;
+}
+/** Pasar la noche en el Dormitorio: empieza el embarazo. */
+export function concebir(e: EstadoHijos, clave: string): string | null {
+  const no = motivoNoNoche(e, clave); if (no) return no;
+  e.emb[clave] = EMBARAZO; return null;
+}
 /** Nivel de la madre (1-5) según de dónde viene. `tipo` y `id` son los del harén. */
 export function nivelMadre(tipo: 'historia' | 'corte', id: string): number {
   if (tipo === 'historia') return 4; // princesas de las historias de los reinos
@@ -28,29 +43,30 @@ export const esNoble = (h: Hijo) => h.nivel >= 2;
 export const NOMBRES_H = ['Alarico', 'Bermudo', 'Ciro', 'Darío', 'Elías', 'Fadrique', 'Gonzalo', 'Héctor', 'Íñigo', 'Julián', 'León', 'Martín', 'Nuño', 'Osorio', 'Pelayo', 'Rodrigo', 'Sancho', 'Tristán'];
 export const NOMBRES_M = ['Aldonza', 'Blanca', 'Constanza', 'Dulce', 'Elvira', 'Fátima', 'Guiomar', 'Inés', 'Jimena', 'Leonor', 'Mencía', 'Nuria', 'Oria', 'Sancha', 'Teresa', 'Urraca', 'Violante', 'Ximena'];
 export interface Madre { clave: string; tipo: 'historia' | 'corte'; id: string; nombre: string }
-/** Avanza el tiempo de matrimonio de cada esposa y hace nacer a sus hijos. Devuelve los recién nacidos. */
+/** Avanza los embarazos (nacen los bebés) y el crecimiento de los bebés. Devuelve los recién nacidos. */
 export function tick(e: EstadoHijos, madres: Madre[], dt: number, r: () => number): Hijo[] {
   const out: Hijo[] = [];
+  for (const h of e.lista) if (h.bebe) h.bebe = Math.max(0, h.bebe - dt);
   for (const m of madres) {
-    const suyos = e.lista.filter((h) => h.madre === m.clave);
-    if (suyos.length >= 2) continue;
-    const t = (e.t[m.clave] = (e.t[m.clave] ?? 0) + dt);
-    if (t < NACE[suyos.length]) continue;
-    const mujer = suyos.length ? !suyos[0].mujer : r() < 0.5;
+    if (e.emb[m.clave] === undefined) continue;
+    if ((e.emb[m.clave] -= dt) > 0) continue;
+    delete e.emb[m.clave];
+    const ya = suyos(e, m.clave); if (ya.length >= 2) continue;
+    const mujer = ya.length ? !ya[0].mujer : r() < 0.5;
     const ns = mujer ? NOMBRES_M : NOMBRES_H, usados = new Set(e.lista.map((h) => h.nombre));
     const libres = ns.filter((n) => !usados.has(n)), nombre = (libres.length ? libres : ns)[Math.floor(r() * (libres.length || ns.length))];
-    const h: Hijo = { id: e.sig++, nombre, mujer, madre: m.clave, madreNombre: m.nombre, nivel: nivelMadre(m.tipo, m.id) };
+    const h: Hijo = { id: e.sig++, nombre, mujer, madre: m.clave, madreNombre: m.nombre, nivel: nivelMadre(m.tipo, m.id), bebe: BEBE_S };
     e.lista.push(h); out.push(h);
   }
   return out;
 }
-export const DESTINOS: Record<Destino, { nombre: string; icono: string; guerra: boolean; soloChico?: boolean; texto: (n: number) => string }> = {
-  oficial: { nombre: 'Oficial del ejército', icono: '🎖', guerra: true, soloChico: true, texto: (n) => `+${n} % de ataque de tus tropas` },
-  heroe: { nombre: 'Héroe', icono: '⚔', guerra: true, soloChico: true, texto: (n) => `el Rey +${2 * n} de ataque y +${15 * n} de vida (lucha a su lado)` },
-  nobles: { nombre: 'Boda con una casa noble', icono: '🎖', guerra: false, texto: (n) => `los nobles se calman: +${n} de felicidad` },
-  mercaderes: { nombre: 'Boda con mercaderes', icono: '💰', guerra: false, texto: (n) => `+${n} % de impuestos` },
-  reino: { nombre: 'Boda con un reino vecino', icono: '🏰', guerra: false, texto: (n) => `dote de ${150 * n} oro y +${n} % de obras` },
-  jugador: { nombre: 'Boda con la corte de otro jugador', icono: '🕊', guerra: false, texto: (n) => `dote de ${200 * n} oro y +${n} % de ataque de tus tropas` },
+export const DESTINOS: Record<Destino, { nombre: string; guerra: boolean; soloChico?: boolean; texto: (n: number) => string }> = {
+  oficial: { nombre: 'Oficial del ejército', guerra: true, soloChico: true, texto: (n) => `+${n} % de ataque de tus tropas` },
+  heroe: { nombre: 'Héroe', guerra: true, soloChico: true, texto: (n) => `el Rey +${2 * n} de ataque y +${15 * n} de vida (lucha a su lado)` },
+  nobles: { nombre: 'Boda con una casa noble', guerra: false, texto: (n) => `los nobles se calman: +${n} de felicidad` },
+  mercaderes: { nombre: 'Boda con mercaderes', guerra: false, texto: (n) => `+${n} % de impuestos` },
+  reino: { nombre: 'Boda con un reino vecino', guerra: false, texto: (n) => `dote de ${150 * n} oro y +${n} % de obras` },
+  jugador: { nombre: 'Boda con la corte de otro jugador', guerra: false, texto: (n) => `dote de ${200 * n} oro y +${n} % de ataque de tus tropas` },
 };
 export const ORDEN_DESTINOS = Object.keys(DESTINOS) as Destino[];
 /** Fuerza de un hijo para un destino: los plebeyos valen la mitad (y no van a la guerra). */
@@ -58,6 +74,7 @@ export const fuerza = (h: Hijo) => (esNoble(h) ? h.nivel : 0.5);
 export function motivoNo(e: EstadoHijos, h: Hijo, d: Destino, junto: string | null): string | null {
   const D = DESTINOS[d];
   if (h.destino) return 'Ya tiene su destino.';
+  if (esBebe(h)) return 'Aún es un bebé.';
   if (D.soloChico && h.mujer) return 'Solo los chicos.';
   if (D.guerra && !esNoble(h)) return 'Su madre no es noble: no sirve para la guerra.';
   if (d === 'heroe' && e.lista.some((x) => x.madre === h.madre && x.destino === 'heroe')) return 'Cada esposa da un solo héroe.';
