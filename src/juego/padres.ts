@@ -8,7 +8,7 @@ export type ClaveBono = 'ataque' | 'vida' | 'vel' | 'impuestos' | 'obras' | 'fel
 export type Bonos = Partial<Record<ClaveBono, number>>;
 
 /** Cómo se dibuja: ficha del generador de retratos grandes (render/retratos.ts, el de las princesas). Solo retrato: no salen en el mapa. */
-export interface AspectoPadre { peinado: string; torso: string; extras: string[]; rasgos?: Record<string, unknown>; ropa: string; ropa2: string; fondo: string; piel: string; pelo: string; ojos: string }
+export interface AspectoPadre { viejo?: boolean; peinado: string; torso: string; extras: string[]; rasgos?: Record<string, unknown>; ropa: string; ropa2: string; fondo: string; piel: string; pelo: string; ojos: string }
 export interface DefPadre {
   id: string; mujer: boolean; noble: boolean; nombre: string; titulo: string; oficio: string;
   desc: string; bonos: Bonos; aspecto: AspectoPadre; /** frase para el contexto: «tu padre/madre …» */ frase: string;
@@ -17,8 +17,9 @@ export interface DefPadre {
 const P = (peinado: string, torso: string, extras: string[], ropa: string, ropa2: string, fondo: string, piel: string, pelo: string, ojos: string): AspectoPadre => ({ peinado, torso, extras, ropa, ropa2, fondo, piel, pelo, ojos });
 
 /** v0.99.243 (pedido del usuario): TODOS LOS PADRES VALEN LO MISMO, nobles o no: cada uno da 2 «dosis» del mismo valor;
- *  un especialista pone las dos en lo suyo (+doble) y uno más completo reparte. La elección es de estilo de juego, no de poder. */
-export const DOSIS: Record<ClaveBono, number> = { ataque: 4, vida: 40, vel: 0.06, impuestos: 0.06, obras: 0.08, felicidad: 3, venta: 0.06, investigacion: 0.08, captura: 0.07, recurso: 0.06, bestias: 0.08, tropas: 0.05 };
+ *  un especialista pone las dos en lo suyo (+doble) y uno más completo reparte. La elección es de estilo de juego, no de poder.
+ *  v0.99.245 (usuario): es SOLO UNA PEQUEÑA AYUDA: cifras bajas, y los porcentajes se SUMAN sobre la base (no multiplican). */
+export const DOSIS: Record<ClaveBono, number> = { ataque: 2, vida: 20, vel: 0.02, impuestos: 0.02, obras: 0.03, felicidad: 1, venta: 0.02, investigacion: 0.03, captura: 0.02, recurso: 0.02, bestias: 0.03, tropas: 0.02 };
 const dosis = (a: ClaveBono, b: ClaveBono): Bonos => (a === b ? { [a]: DOSIS[a] * 2 } : { [a]: DOSIS[a], [b]: DOSIS[b] });
 /** Cuántas dosis da un padre (siempre 2: hay test). */
 export const dosisDe = (b: Bonos) => (Object.entries(b) as [ClaveBono, number][]).reduce((t, [k, v]) => t + v / DOSIS[k], 0);
@@ -206,5 +207,11 @@ for (const d of PADRES) {
   const a = d.aspecto;
   a.rasgos = { ancho: Math.floor(az() * 3) - 1 + (d.mujer ? 0 : 1), alto: Math.floor(az() * 3) - 1, pecas: az() < 0.25, lunar: az() < 0.7 ? 0 : az() < 0.5 ? 1 : 2, colorete: d.mujer ? Math.floor(az() * 2) : 0,
     cejaGruesa: !d.mujer || az() < 0.3, bocaAncha: az() < 0.45, ojosJuntos: az() < 0.35, fondo2: a.fondo };
-  if (!a.extras.includes('arrugas') && az() < 0.75) a.extras.push('arrugas');
+  if (!a.extras.includes('arrugas')) a.extras.push('arrugas');
+  if (az() < 0.6) a.extras.push('ojera');
+  // v0.99.245 (pedido del usuario): TIENEN QUE VERSE VIEJOS: canas (el pelo se mezcla con gris o blanco) y cara de mayor
+  const gris = az() < 0.4 ? '#f0ece4' : '#b8b4ac', mezcla = 0.55 + az() * 0.35;
+  const hx = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  a.pelo = '#' + hx(a.pelo).map((v, i) => Math.round(v + (hx(gris)[i] - v) * mezcla).toString(16).padStart(2, '0')).join('');
+  a.viejo = true;
 }

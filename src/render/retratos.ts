@@ -15,6 +15,8 @@ export interface Ficha {
   unica?: boolean;
   /** v0.99.170: princesa del norte (el siguiente tier): marco de plata y hielo, fondo de su reino, tocado y vestido más ricos */
   norte?: 'escarcha' | 'mamut' | 'aurora' | 'colmillo';
+  /** v0.99.245: gente mayor (los padres del Rey): frente surcada, patas de gallo, bolsas, surcos de la nariz y mejillas hundidas */
+  viejo?: boolean;
 }
 export interface Rasgos { ancho: number; alto: number; pecas: boolean; lunar: 0 | 1 | 2; colorete: number; cejaGruesa: boolean; bocaAncha: boolean; ojosJuntos: boolean; panuelo?: string; diadema?: string; fondo2: string }
 
@@ -168,6 +170,15 @@ export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTML
     if (ra?.lunar) px(ra.lunar === 1 ? cx - 5 : cx + 5, cy + (ra.lunar === 1 ? 8 : 3), '#3a2018');
   }
   if (ex.has('arrugas')) { R(pielO, cx - 9, cy - 6, 4, 1); R(pielO, cx + 5, cy - 6, 4, 1); px(cx - 5, cy + 7, pielO); px(cx + 4, cy + 7, pielO); }
+  if (f.viejo) {
+    const sur = tono(piel, -0.22), luz = tono(piel, 0.12);
+    for (const dy of [-9, -11]) { R(sur, cx - 6, cy + dy, 5, 1); R(sur, cx + 2, cy + dy, 5, 1); px(cx - 1, cy + dy + 1, sur); } // frente surcada
+    for (const sg of [-1, 1]) { const ex0 = sg < 0 ? cx - 10 : cx + 9; px(ex0, cy - 1, sur); px(ex0, cy + 1, sur); px(ex0 + sg, cy, sur); } // patas de gallo
+    R(sur, cx - 8, cy + 2, 4, 1); R(sur, cx + 4, cy + 2, 4, 1); R(luz, cx - 8, cy + 3, 4, 1); R(luz, cx + 4, cy + 3, 4, 1); // bolsas bajo los ojos
+    for (let k = 0; k < 4; k++) { px(cx - 4 - (k > 1 ? 1 : 0), cy + 4 + k, sur); px(cx + 3 + (k > 1 ? 1 : 0), cy + 4 + k, sur); } // surcos de la nariz a la boca
+    R(sur, cx - 10, cy + 5, 1, 3); R(sur, cx + 9, cy + 5, 1, 3); // mejillas hundidas
+    R(sur, cx - 2, cy + 12, 4, 1); // papada
+  }
   if (ex.has('cicatriz')) for (let k = 0; k < 9; k++) px(cx + 2 + Math.floor(k / 2), cy - 4 + k, '#a83a3a');
   if (ex.has('barba')) elipse(cx, cy + 10, 9, 6, (x, y) => (y > cy + 7 ? ((x + y) % 3 ? pelo : peloS) : null));
   if (ex.has('bigote') || ex.has('barba')) { R(pelo, cx - 5, cy + 7, 4, 2); R(pelo, cx + 1, cy + 7, 4, 2); }

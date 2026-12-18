@@ -25,14 +25,17 @@ describe('padres del Rey (v0.99.83)', () => {
   });
   it('los bonos de los padres se suman a los del árbol de habilidades', () => {
     const e = { padres: { padre: 'duque_frontera', madre: 'princesa_escamas', contexto: '' } };
-    expect(HL.reyExtra(e)).toEqual({ ataque: 8, vida: 80 });
+    expect(HL.reyExtra(e)).toEqual({ ataque: 4, vida: 40 });
     const f = { habil: ['recaudador'], padres: { padre: 'conde_mercader', madre: 'baronesa_tesorera', contexto: '' } };
-    expect(HL.impuestos(f)).toBeCloseTo(0.28);
-    expect(HL.venta(f)).toBeCloseTo(0.06);
+    expect(HL.impuestos(f)).toBeCloseTo(0.16);
+    expect(HL.venta(f)).toBeCloseTo(0.02);
     const g = { padres: { padre: 'granjero', madre: 'archiduquesa_cosechas', contexto: '' } };
-    expect(HL.recurso(g, 'comida')).toBeCloseTo(0.18);
+    expect(HL.recurso(g, 'comida')).toBeCloseTo(0.06);
     expect(HL.recurso(g, 'oro')).toBe(0);
     expect(HL.obras({})).toBe(1);
+    // pequeña ayuda: ningún padre da más de un 6 % ni más de 4 de ataque / 40 de vida, y los porcentajes suman sobre la base
+    for (const p of PD.PADRES) for (const [k, v] of Object.entries(p.bonos)) expect(v).toBeLessThanOrEqual(k === 'ataque' ? 4 : k === 'vida' ? 40 : k === 'felicidad' ? 2 : 0.06);
+    expect(HL.obras({ habil: ['arquitecto'], padres: { padre: 'lord_vapor', madre: 'curandera', contexto: '' } })).toBeCloseTo(1.21);
   });
   it('el contexto nombra a los dos padres y cambia con el azar', () => {
     const a = PD.contexto('herrero', 'gran_sacerdotisa', () => 0), b = PD.contexto('herrero', 'gran_sacerdotisa', () => 0.99);

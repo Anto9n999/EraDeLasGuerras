@@ -69,11 +69,11 @@ export const reyExtra = (e: ConHab) => ({
 });
 export const ataqueTropas = (e: ConHab) => (tiene(e, 'maestro_armas') ? 0.1 : 0) + PD.bono(e, 'tropas');
 export const impuestos = (e: ConHab) => (tiene(e, 'recaudador') ? 0.1 : 0) + PD.bono(e, 'impuestos');
-export const obras = (e: ConHab) => (tiene(e, 'arquitecto') ? 1.15 : 1) * (1 + PD.bono(e, 'obras'));
+export const obras = (e: ConHab) => (tiene(e, 'arquitecto') ? 1.15 : 1) + PD.bono(e, 'obras');
 export const felicidad = (e: ConHab) => (tiene(e, 'carisma') ? 5 : 0) + PD.bono(e, 'felicidad');
 export const venta = (e: ConHab) => (tiene(e, 'mercader') ? 0.08 : 0) + PD.bono(e, 'venta');
-export const investigacion = (e: ConHab) => (tiene(e, 'rey_sabio') ? 1.2 : 1) * (1 + PD.bono(e, 'investigacion'));
-export const velocidad = (e: ConHab) => (tiene(e, 'botas') ? 1.1 : 1) * (tiene(e, 'trotamundos') ? 1.1 : 1) * (1 + PD.bono(e, 'vel'));
+export const investigacion = (e: ConHab) => (tiene(e, 'rey_sabio') ? 1.2 : 1) + PD.bono(e, 'investigacion');
+export const velocidad = (e: ConHab) => (tiene(e, 'botas') ? 1.1 : 1) * (tiene(e, 'trotamundos') ? 1.1 : 1) + PD.bono(e, 'vel');
 export const captura = (e: ConHab) => (tiene(e, 'domador') ? 0.1 : 0) + PD.bono(e, 'captura');
 export const recurso = (e: ConHab, r: string) => (r === 'comida' || r === 'madera' || r === 'piedra' ? (tiene(e, 'recolector') ? 0.08 : 0) + PD.bono(e, 'recurso') : 0);
-export const vidaBestias = (e: ConHab) => (tiene(e, 'senor_bestias') ? 1.15 : 1) * (1 + PD.bono(e, 'bestias'));
+export const vidaBestias = (e: ConHab) => (tiene(e, 'senor_bestias') ? 1.15 : 1) + PD.bono(e, 'bestias');
