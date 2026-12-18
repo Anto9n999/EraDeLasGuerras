@@ -15,6 +15,7 @@ import * as VN from './juego/vidaNorte';
 import * as VV from './juego/viveresNorte';
 import * as PCF from './juego/pasoConfin';
 import * as MRA from './juego/marea';
+import * as PL from './juego/puertosLibres';
 import * as CZ from './juego/calabozo';
 import * as NCV from './juego/noblesCautivos';
 import * as HJ from './juego/hijos';
@@ -309,6 +310,7 @@ const estado = {
   bandas: BND.nuevasBandas(), // v0.99.187
   caldera: DC.nuevoDC(), // v0.99.173: dragones de caldera de las colonias del norte
   hijos: HJ.nuevo(), // v0.99.256: hijos e hijas del Rey
+  piratas: PL.nuevo(), // v0.99.260: reputación con los piratas
   calabozo: CZ.nuevo(), // v0.99.253: presos piratas, misiones de secuestro e interrogatorios
   paso: PCF.nuevo(), // v0.99.252: Estrecho de las Olas (Carta de Mareas)
   turnos: nuevoTurnosCol(), // v0.99.176: turnos de las colonias del norte y colonias rebeldes
@@ -471,7 +473,7 @@ function cargar(d: Datos | null) {
     estado.turnos = normalizarTurnosCol(d.turnos);
     estado.paso = PCF.normalizar(d.paso);
     estado.calabozo = CZ.normalizar(d.calabozo);
-    estado.hijos = HJ.normalizar(d.hijos);
+    estado.hijos = HJ.normalizar(d.hijos); estado.piratas = PL.normalizar(d.piratas);
     estado.eco.leyesNorte = LYN.normalizarLeyes(estado.eco.leyesNorte); for (const col of Object.values(estado.eco.colonias ?? {})) if (col.tn) col.tn = TN.normalizarTurno(col.tn); // v0.99.177
     estado.descubierto = d.descubierto ?? {};
     niebla = NB.decodificar(d.niebla);
@@ -543,7 +545,7 @@ function cargar(d: Datos | null) {
 function datosPartida() {
   return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos };
+    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -3351,6 +3353,74 @@ function oleajeConfin(r: { x: number; y: number }) {
   } else if (r.x >= M.ANCHO_VIEJO) { P.cruzado = true; avisar('¡Tus capitanes leen la Carta de Mareas y cruzáis el Estrecho de las Olas! Ya puedes ir y venir a las Tierras Reinadas.', 'bien'); A.sonar('victoria', 0.7); guardar(); }
 }
 /** Olas enormes en el Estrecho del Confín (solo se ven mientras no lo hayas cruzado). */
+// ---- v0.99.260: puertos libres y reputación pirata ----
+function darFragmentoMareas() { PCF.darFragmento(estado.paso); return `Carta de Mareas: ${estado.paso.mareas}/${PCF.FRAGMENTOS}.`; }
+function puertoCerca(): M.Isla | null {
+  if (!estado.mil.navegando || estado.rey.x >= 0) return null;
+  const q = M.islaCerca(estado.rey.x, estado.rey.y); if (!q || !PL.esPuertoLibre(q.isla)) return null;
+  return Math.hypot(estado.rey.x - q.isla.x, estado.rey.y - q.isla.y) < Math.max(q.isla.rx, q.isla.ry) + PL.RADIO_PUERTO ? q.isla : null;
+}
+let puertoAbierto: M.Isla | null = null;
+function entrarPuertoLibre(): boolean {
+  const l = puertoCerca(); if (!l) return false;
+  if (PL.cerrado(estado.piratas)) { avisar(`${PL.nombrePuerto(l)} te cierra las puertas: los piratas te odian. Paga tributo o libera presos para que te respeten.`, 'mal'); return true; }
+  puertoAbierto = l;
+  let d = document.getElementById('dlg-puerto');
+  if (!d) {
+    d = document.createElement('div'); d.id = 'dlg-puerto'; d.className = 'dlg'; document.body.append(d);
+    d.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-pto]'); if (b) accPuerto(b.dataset.pto!); });
+  }
+  d.hidden = false; A.sonar('menu-abrir'); pintarPuerto(); return true;
+}
+function htmlFamaPirata(): string {
+  const r = estado.piratas, f = PL.fama(r);
+  return `<div class="dato">Piratas: temor <b>${Math.round(r.temor)}</b> · respeto <b>${Math.round(r.respeto)}</b>${r.patente > 0 ? ` · patente ${Math.ceil(r.patente / 60)} min` : ''}<br><small>${PL.TEXTO_FAMA[f]}</small></div>`;
+}
+function pintarPuerto() {
+  const d = document.getElementById('dlg-puerto'), l = puertoAbierto; if (!d || !l) return;
+  const r = estado.piratas, oro = estado.eco.rec.oro, yaCap = r.capitanes.includes(l.clave) || estado.paso.mareas >= PCF.FRAGMENTOS;
+  const filas = PL.OFERTAS.map((o) => {
+    const coste = o.id === 'tributo' || o.id === 'patente' ? o.oro : PL.precio(r, o.oro);
+    const no = o.id === 'patente' ? PL.motivoNoPatente(r) : o.id === 'capitan' && yaCap ? 'Ya no queda capitán que venda su trozo aquí.' : oro < coste ? 'No tienes oro suficiente.' : null;
+    return `<div class="dato"><b>${o.nombre}</b> · ${coste} oro<br><small>${o.texto}</small><br><button class="mini${no ? '' : ' primario'}" data-pto="${o.id}" ${no ? `disabled title="${esc(no)}"` : ''}>${no ? esc(no) : 'Comprar'}</button></div>`;
+  }).join('');
+  d.innerHTML = `<div class="caja pad-caja"><h3>${esc(PL.nombrePuerto(l))}</h3><p class="sub">Ciudad libre: aquí no manda ningún reino. Mercaderes, contrabandistas y piratas comercian en paz.</p>${htmlFamaPirata()}${filas}<p><button class="mini" data-pto="cerrar">Zarpar</button></p></div>`;
+}
+function accPuerto(id: string) {
+  const l = puertoAbierto, r = estado.piratas;
+  if (id === 'cerrar' || !l) { document.getElementById('dlg-puerto')!.hidden = true; puertoAbierto = null; return; }
+  const o = PL.OFERTAS.find((x) => x.id === id); if (!o) return;
+  const coste = o.id === 'tributo' || o.id === 'patente' ? o.oro : PL.precio(r, o.oro);
+  if (o.id === 'patente') { const no = PL.motivoNoPatente(r); if (no) return avisar(no, 'mal'); }
+  if (estado.eco.rec.oro < coste) return avisar('No tienes oro suficiente.', 'mal');
+  estado.eco.rec.oro -= coste; A.sonar('objetivo', 0.6);
+  if (o.id === 'coral') { IG.dar(estado.eco, { coral: 5 }); PL.aplicar(r, 'comerciar'); avisar('Compras 5 de coral vivo.', 'bien'); }
+  else if (o.id === 'capitan') { r.capitanes.push(l.clave); PL.aplicar(r, 'comerciar'); avisar(`Un capitán mercenario te vende su trozo de la Carta de Mareas. ${darFragmentoMareas()}`, 'bien'); }
+  else if (o.id === 'medico') { estado.mil.rey.vida = C.vidaRey(estado.mil); PL.aplicar(r, 'comerciar'); avisar('El médico de a bordo te deja como nuevo.', 'bien'); }
+  else if (o.id === 'tributo') { PL.aplicar(r, 'tributo'); avisar('La Hermandad acepta tu tributo: los piratas te respetan más.', 'bien'); }
+  else { r.patente = PL.PATENTE.dura; avisar('Patente de corso: los piratas te contratan durante 30 min. No te atacarán y sacarás más botín de las islas.', 'bien'); }
+  guardar(); firmaPanel = ''; pintarPuerto();
+}
+function puertosVisibles(): M.Isla[] {
+  if (cam.x - cam.W / 2 / cam.s > 0 || cam.s < 1.5) return [];
+  const w = cam.W / 2 / cam.s + 40, h = cam.H / 2 / cam.s + 40;
+  return IS.islasCerca(cam.x - w, cam.y - h, cam.x + w, cam.y + h).filter((l) => PL.esPuertoLibre(l) && visto(l.x, l.y));
+}
+function dibujarPuertoLibre(l: M.Isla) {
+  const s = cam.s, [cx, cy] = aPantalla(cam, l.x, l.y), k = s / TS, base = cy + 1.5 * s;
+  if (s < 5) { const t = 4 * dpr; ctx.fillStyle = '#10141a'; ctx.fillRect(cx - t - dpr, cy - t - dpr, t * 2 + 2 * dpr, t * 2 + 2 * dpr); ctx.fillStyle = '#e8c84a'; ctx.fillRect(cx - t, cy - t, t * 2, t * 2); rotulo(PL.nombrePuerto(l), cx, cy - 8 * dpr, 11, '#ffe08a'); return; }
+  const R = (x: number, y: number, w: number, hh: number, col: string) => { ctx.fillStyle = col; ctx.fillRect(Math.round(cx + x * k), Math.round(base + y * k), Math.ceil(w * k), Math.ceil(hh * k)); };
+  // muelles largos con barcos de muchas banderas, almacenes, una torre del mercado con cúpula y la casa de la aduana
+  R(-60, 4, 120, 3, '#6a5034'); for (let x = -56; x <= 56; x += 14) R(x, 4, 2, 6, '#3a2a1a');
+  for (const [x, col] of [[-50, '#c83a3a'], [-14, '#3a6ac8'], [26, '#2a8a4a']] as [number, string][]) { R(x, 8, 22, 5, '#5a3a22'); R(x + 2, 7, 18, 1, '#8a6a42'); R(x + 10, -10, 1, 17, '#2a1c14'); R(x + 11, -10, 7, 5, col); }
+  for (const [x, w, hh, techo] of [[-48, 18, 14, '#8a3a2a'], [-26, 14, 20, '#5a4a7a'], [16, 20, 12, '#6a4a2a'], [40, 14, 16, '#3a6a5a']] as [number, number, number, string][]) {
+    R(x - 1, -hh - 1, w + 2, hh + 1, '#2a1c14'); R(x, -hh, w, hh, '#c8a878'); R(x + 3, -7, 4, 7, '#3a2a1a'); R(x + w - 6, -hh + 4, 3, 3, '#ffe08a');
+    for (let i = 0; i < 5; i++) R(x - 1 + i, -hh - 5 + i, w + 2 - i * 2, 1, techo);
+  }
+  R(-8, -40, 16, 40, '#2a1c14'); R(-7, -39, 14, 39, '#d8c8a8'); R(-3, -12, 6, 12, '#3a2a1a'); R(-4, -30, 3, 4, '#ffe08a'); R(1, -30, 3, 4, '#ffe08a');
+  ctx.fillStyle = '#c8963a'; ctx.beginPath(); ctx.arc(Math.round(cx), Math.round(base - 40 * k), 8 * k, Math.PI, 0); ctx.fill(); R(-1, -56, 2, 8, '#2a1c14'); R(1, -56, 8, 5, '#f2f2e8');
+  if (s >= 3) rotulo(`${PL.nombrePuerto(l)}${puertoCerca() === l ? ' (E)' : ''}`, cx, base - 62 * k, 12, '#ffe08a');
+}
 // ---- v0.99.259: mareas, tormentas y corrientes del Poniente ----
 const ahoraMar = () => Date.now() / 1000;
 const cascoReforzado = () => TC.tiene(estado.eco, 'casco_vapor') || (tieneEscuelaNaval() && E.eraDe(estado.eco) >= 3);
@@ -3503,6 +3573,7 @@ function capturarCapitan(g: IS.GrupoIsla, isla: string) {
   const C = estado.calabozo, mision = C.mision?.clave === g.clave;
   if (!calabozoB()) { avisar(`El capitán pirata de ${isla} se rinde, pero no tienes dónde encerrarlo: construye un CALABOZO para secuestrar capitanes y sacarles la Carta de Mareas.`, 'mal'); return; }
   const p = CZ.capturar(C, isla, celdasCalabozo(), Math.random, mision);
+  if (p) PL.aplicar(estado.piratas, 'secuestro'); // v0.99.260
   if (!p) { avisar(`El calabozo está lleno: el capitán de ${isla} se escapa. Interroga a los que tienes para hacer sitio.`, 'mal'); return; }
   if (mision) { C.mision = null; estado.eco.rec.oro += CZ.BOTIN_MISION; avisar(`¡Misión cumplida! Secuestras a ${p.nombre} y cobras ${CZ.BOTIN_MISION} de oro de la recompensa. Es un pez gordo: hablará más fácil.`, 'bien'); }
   else avisar(`Secuestras a ${p.nombre}, capitán pirata de ${isla}. Interrógalo en el Calabozo.`, 'bien');
@@ -3555,7 +3626,7 @@ function nobleRescatado(isla: M.Isla) {
 }
 function panelCalabozo(): string {
   const C = estado.calabozo, cap = celdasCalabozo();
-  let h = `<h4>Presos (${C.presos.length}/${cap})</h4>`;
+  let h = htmlFamaPirata() + `<h4>Presos (${C.presos.length}/${cap})</h4>`;
   if (!C.presos.length) h += `<p class="sub">Vacío. Vence al capitán de una guarida o de un nido pirata del Poniente y lo traerás aquí.</p>`;
   for (const p of C.presos) h += `<div class="dato"><b>${esc(p.nombre)}</b> (de ${esc(p.isla)})${p.importante ? ' · pez gordo' : ''} · ${['blando', 'duro', 'durísimo'][p.rudeza]}${p.fallos ? ` · ${p.fallos}/${CZ.MAX_FALLOS} sin hablar` : ''} ${p.espera > 0 ? `<small>descansa ${Math.ceil(p.espera)} s</small>` : `<button class="mini primario" data-acc="interrogar" data-v="${p.id}">Interrogar</button>`}</div>`;
   h += `<h4>Misión de secuestro</h4><div class="dato">${C.mision ? `Objetivo: el capitán de <b>${esc(C.mision.isla)}</b>. Recompensa: ${CZ.BOTIN_MISION} de oro. <button class="mini" data-acc="mision-no">Cancelar</button>` : `<button class="mini primario" data-acc="mision">Encargar un secuestro</button> (el capitán pirata más cercano)`}</div>`;
@@ -3624,7 +3695,7 @@ function accItg(que: string, v: string) {
       if (x.tipo === 'noble') return 'el paradero de un noble secuestrado por los piratas';
       estado.eco.rec.oro += x.oro; return `un escondite con ${x.oro} de oro`;
     });
-    estado.eco.rec.oro += CZ.RESCATE;
+    estado.eco.rec.oro += CZ.RESCATE; PL.aplicar(estado.piratas, 'interrogar'); PL.aplicar(estado.piratas, 'liberar');
     itg.fin = `¡${esc(p.nombre)} confiesa!<br>${txt.join('<br>')}<br><small>Luego cobras ${CZ.RESCATE} de oro por su rescate y queda libre su celda.</small>`;
     A.sonar('victoria', 0.6);
   }
@@ -3636,7 +3707,8 @@ function islaVencida(clave: string, desde?: { x: number; y: number }) {
   if (!r) return;
   { const g = IS.gruposDe(r.isla).find((x) => x.clave === clave); if (g?.guardia.includes('capitan_pirata')) capturarCapitan(g, r.isla.nombre);
     if (g && (r.isla.tipo === 'salvaje' || r.isla.tipo === 'santuario' || g.pueblo === 'aldea')) { const n = 2 + IS.tierIsla(r.isla) + Math.floor(Math.random() * 3); IG.dar(estado.eco, { coral: n }); avisar(`🪸 Sacas ${n} de coral vivo de los arrecifes de ${r.isla.nombre}.`, 'bien'); } } // v0.99.253-254
-  if (r.oro) { estado.eco.rec.oro += r.oro; JG.flotar(r.isla.x, r.isla.y - 1, `+${r.oro} oro del botín`, '#ffd34a', true); avisar(`💰 Saqueas el pueblo de ${r.isla.nombre}: +${r.oro} de oro.`, 'bien'); }
+  if (r.isla.tipo === 'pirata' || IS.gruposDe(r.isla).find((x) => x.clave === clave)?.pueblo === 'nido') PL.aplicar(estado.piratas, 'guarida'); // v0.99.260
+  if (r.oro) { r.oro = Math.round(r.oro * PL.botinIslas(estado.piratas)); estado.eco.rec.oro += r.oro; JG.flotar(r.isla.x, r.isla.y - 1, `+${r.oro} oro del botín`, '#ffd34a', true); avisar(`💰 Saqueas el pueblo de ${r.isla.nombre}: +${r.oro} de oro.`, 'bien'); }
   if (r.completa) {
     nobleRescatado(r.isla); // v0.99.255
     if (r.saber) IS.darSaber(estado.eco, r.saber, r.n);
@@ -3649,7 +3721,7 @@ function islaVencida(clave: string, desde?: { x: number; y: number }) {
 }
 function corsariosHundidos(desde?: { x: number; y: number }) {
   const x = desde?.x ?? estado.rey.x, b = IS.botinCorsarios(x);
-  estado.eco.rec.oro += b.oro;
+  estado.eco.rec.oro += b.oro; PL.aplicar(estado.piratas, 'hundir');
   const carta = Math.random() < 0.5;
   if (carta) IS.darSaber(estado.eco, 'mar', 1);
   A.sonar('victoria');
@@ -6119,6 +6191,7 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ign
   if (tipo === 'colonia') {
     if (Math.hypot(x + 1 - c.x, y + 1 - c.y) < c.radio + 25) return 'Una colonia se funda lejos de tu ciudad (a más de 25 casillas de tu territorio).';
     const isla = M.enPoniente(x) ? M.islaCerca(x, y) : null; // v0.99.16: en el Poniente, solo en islas vírgenes (sin límite de distancia)
+    if (isla && PL.esPuertoLibre(isla.isla)) return `${PL.nombrePuerto(isla.isla)} es un puerto libre: nadie puede colonizarlo.`;
     if (isla && isla.isla.tipo !== 'virgen') return `${isla.isla.nombre} no es tierra libre: solo se fundan colonias en las islas vírgenes del Poniente.`;
     if (!isla && Math.hypot(x - c.x, y - c.y) > 400) return 'Demasiado lejos de tu ciudad (máx. 400 casillas).';
     if (estado.eco.edificios.some((b) => b.tipo === 'colonia' && Math.hypot(b.x - x, b.y - y) < 16)) return 'Ya hay una colonia muy cerca.';
@@ -7902,6 +7975,7 @@ function dibujar() {
   for (const q of hieloVisibles()) { objs.push({ y: q.y + 1.5 + (cam.s >= 5 ? RH.RADIO_HIELO[q.rango] : 0), f: () => dibujarCiudadHielo(q) }); if (cam.s >= 5) piezasCiudad(objs, 'hielo:' + q.reino, q.x, q.y, RH.rangoCiudad(q.rango), RH.arrasadaHielo(estado.hielo, q.clave, Date.now()), RH.RADIO_HIELO[q.rango]); } // v0.99.150
   for (const q of reinosVisibles()) { objs.push({ y: q.y + 1.5 + (cam.s >= 5 ? CN.RADIO[q.rango] : 0), f: () => dibujarCiudadReino(q) }); if (cam.s >= 5) piezasCiudad(objs, 'reino:' + q.reino, q.x, q.y, q.rango, RN.arrasada(estado.reinos, q.clave, Date.now())); }
   for (const g of gruposIslaVisibles()) objs.push({ y: g.g.y + 1.5, f: () => dibujarGrupoIsla(g.g, g.tipo) });
+  for (const l of puertosVisibles()) objs.push({ y: l.y + 3, f: () => dibujarPuertoLibre(l) }); // v0.99.260
   for (const p of pasosVisibles()) objs.push({ y: p.y + 1, f: () => dibujarPaso(p) });
   for (const m of maravillasVisibles()) objs.push({ y: m.y + 3, f: () => dibujarMaravilla(m) });
   for (const t of tesorosVisibles()) objs.push({ y: t.y + 0.5, f: () => dibujarTesoro(t) });
@@ -9782,7 +9856,7 @@ function actualizarMar(dt: number) {
     }
   } else if (!m.unidades.some((u) => u.tipo === 'pirata' || u.tipo === 'fragata_pirata' || (u.bando !== 'rey' && BE.esBarcoEnemigo(u.tipo))) && MAR.altaMar(r.x, r.y, M.tipoEn)) {
     piratasT += dt;
-    if (M.enPoniente(r.x) && piratasT >= IS.ESPERA_CORSARIOS) { // v0.99.17: corsarios del Poniente, más a menudo y con fragatas
+    if (M.enPoniente(r.x) && piratasT >= IS.ESPERA_CORSARIOS * PL.esperaCorsarios(estado.piratas)) { // v0.99.17: corsarios del Poniente, más a menudo y con fragatas
       piratasT = 0;
       for (let k = 0; k < 16; k++) {
         const a = Math.random() * Math.PI * 2, x = r.x + Math.cos(a) * 10, y = r.y + Math.sin(a) * 10;
@@ -10614,7 +10688,7 @@ let tCaldera = 0;
 function tickCaldera(dt: number) {
   if ((tCaldera += dt) < 1) return;
   const paso = tCaldera; tCaldera = 0;
-  CZ.tick(estado.calabozo, paso); if (estado.calabozo.presos.some((p) => p.espera > 0)) firmaPanel = ''; // v0.99.253
+  PL.tick(estado.piratas, paso); CZ.tick(estado.calabozo, paso); if (estado.calabozo.presos.some((p) => p.espera > 0)) firmaPanel = ''; // v0.99.253
   tickMolinoCoral(paso); // v0.99.254
   tickHijos(paso); // v0.99.256
   const antes = new Map(estado.hielo.colonias.map((c) => [c.reino, DC.pobDe(estado.caldera, c.reino).n]));
@@ -13607,6 +13681,7 @@ function accion() {
   const m = estado.mil, r = estado.rey, est = estado.establo;
   if (m.captura || m.rey.muerto > 0) return;
   if (asediarPaso()) return;
+  if (entrarPuertoLibre()) return; // v0.99.260
   if (aportarMaravilla()) return;
   if (volverEnTren()) return;
   if (recogerSantuario()) return;
@@ -14870,7 +14945,7 @@ async function iniciar() {
     temporada: () => { hazana('jefe'); subidaT = -1e9; comprobarLogros(); return estado.logros.temporada; },
     leyendas: (r: number) => ({ jefes: LY.guaridasEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn), ruinas: LY.ruinasEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn) }),
     santuarios: (r: number) => ET.santuariosEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn),
-    mar: { piratasYa: () => { piratasT = MAR.ESPERA_PIRATAS; }, tesoros: (r: number) => MAR.tesorosEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn) },
+    mar: { puertos: () => M.islas().filter(PL.esPuertoLibre).map((l) => ({ x: l.x, y: l.y, rx: l.rx, ry: l.ry, n: PL.nombrePuerto(l) })), piratasYa: () => { piratasT = MAR.ESPERA_PIRATAS; }, tesoros: (r: number) => MAR.tesorosEn(estado.rey.x - r, estado.rey.y - r, estado.rey.x + r, estado.rey.y + r, M.tipoEn) },
     pasosCerca: (r = 60) => pasosCerca(r), maravillas: (x0: number, y0: number, x1: number, y1: number) => MV.sitiosEn(x0, y0, x1, y1, transitable, M.escaleraEn), accion: () => accion(), duenosPasos: () => refrescarPasos().then(() => [...duenosPasos.values()]),
     alianza: () => refrescarAlianzas().then(refrescarChatAlianza).then(() => ({ alianzas, miembros, invitaciones, chat: chatAl })),
   }, enPantalla: (x: number, y: number) => aPantalla(cam, x, y).map((v) => v / dpr), ponerCamino: (x: number, y: number) => ponerCamino(x, y), vial: () => { firmaVial = ''; actualizarVial(0); return analisisVial; }, ciudadanos: () => ciudadanos.length, talado: (x: number, y: number) => M.esTocon(x, y),
