@@ -6396,19 +6396,52 @@ $('panel-ed').addEventListener('click', (e) => {
   document.addEventListener('pointerout', (e) => { if (dueño && !dueño.contains((e as PointerEvent).relatedTarget as Node)) ocultar(); });
 }
 // ---------------- Barra de recursos ----------------
+/** v0.99.205: materiales que se ven en el panel de la izquierda (se eligen en el Inventario de recursos). */
+const recVisibles = new Set<E.Recurso>(JSON.parse(localStorage.getItem('era.recVisibles') ?? '["comida","madera","piedra","oro"]') as E.Recurso[]);
+function disponibleRec(r: E.Recurso) {
+  const eco = estado.eco, era = E.eraDe(eco);
+  if (E.RECURSOS_VAPOR.includes(r) && era < 3 && !E.RECURSOS_VAPOR.some((x) => eco.rec[x] >= 1)) return false;
+  if (E.RECURSOS_ETER.includes(r) && era < 5 && eco.rec[r] < 1) return false;
+  if (E.RECURSOS_INDUSTRIA.includes(r) && era < 4 && eco.rec[r] < 1) return false;
+  return true;
+}
+let invRecT = 0;
+function abrirInventarioRec() {
+  let d = document.getElementById('dlg-inv-rec');
+  if (!d) {
+    d = document.createElement('div'); d.id = 'dlg-inv-rec'; d.className = 'dlg';
+    d.addEventListener('click', (e) => { if (e.target === d || (e.target as HTMLElement).closest('[data-cerrar-inv]')) d!.hidden = true; });
+    d.addEventListener('change', (e) => {
+      const c = (e.target as HTMLElement).closest<HTMLInputElement>('[data-ver]'); if (!c) return;
+      const r = c.dataset.ver as E.Recurso; if (c.checked) recVisibles.add(r); else recVisibles.delete(r);
+      localStorage.setItem('era.recVisibles', JSON.stringify([...recVisibles])); A.sonar('clic');
+    });
+    document.body.append(d);
+  }
+  d.innerHTML = `<div class="caja inv-rec"><h2>Inventario de recursos</h2><p>Todo lo que guarda tu reino. Marca <b>A la vista</b> en los que quieras ver siempre a la izquierda.</p><div id="inv-rec-lista"></div><div class="fila"><button class="primario" data-cerrar-inv>Cerrar</button></div></div>`;
+  d.hidden = false; A.sonar('menu-abrir'); pintarInventarioRec();
+}
+function pintarInventarioRec() {
+  const el = document.getElementById('inv-rec-lista'); const c = estado.ciudad; if (!el || !c) return;
+  const eco = estado.eco, t = E.tasas(eco, c), cap = E.capacidad(eco, c);
+  el.innerHTML = E.RECURSOS.map((r) => {
+    const v = Math.floor(eco.rec[r]), ok = disponibleRec(r), ya = el.querySelector<HTMLInputElement>(`[data-ver="${r}"]`);
+    return `<div class="inv-fila ${ok ? '' : 'apagada'}"><img src="${iconoRecurso[r]}" alt=""><div class="inv-nom"><b>${E.NOMBRE_RECURSO[r]}</b><small>${ok ? DESC_REC[r] ?? '' : 'Aún no lo conoces: llega en eras más avanzadas.'}</small></div>
+      <div class="inv-cant"><b>${v}</b>${r === 'oro' ? '' : `<small>/${cap}</small>`}<small class="${t[r] < 0 ? 'neg' : 'pos'}">${t[r] >= 0 ? '+' : ''}${t[r].toFixed(0)}/min</small></div>
+      <label class="inv-ver"><input type="checkbox" data-ver="${r}" ${(ya ? ya.checked : recVisibles.has(r)) ? 'checked' : ''}> A la vista</label></div>`;
+  }).join('');
+}
 const DESC_REC: Partial<Record<E.Recurso, string>> = { comida: 'la come tu gente; si falta, pasan hambre.', madera: 'para casi todas las obras.', piedra: 'para murallas y edificios sólidos.', oro: 'impuestos y comercio; paga tropas y mejoras.', hierro: 'armas, herramientas y máquinas.', carbon: 'combustible de fundiciones y vapor.', cobre: 'tuberías y piezas de vapor.', laton: 'engranajes y aparatos (cobre + hierro).', acero: 'blindajes y estructuras grandes.', eter: 'energía misteriosa de la última era.' };
 {
   // v0.99.204: a la vista solo lo importante (comida, madera, piedra, oro, gente y casas); lo demás, en «Más»
   const fila = (r: E.Recurso) => `<div class="rec" title="${E.NOMBRE_RECURSO[r]}: ${DESC_REC[r] ?? ''} Lo que tienes / lo que cabe en tus almacenes, y lo que ganas por minuto."><img id="ico-${r}" alt=""><b id="r-${r}">0</b><small id="t-${r}"></small></div>`;
-  const IMPORTANTES: E.Recurso[] = ['comida', 'madera', 'piedra', 'oro'];
-  $('recursos').innerHTML = IMPORTANTES.map(fila).join('') +
+  // v0.99.205: a la izquierda, solo los materiales que el jugador elija en el Inventario de recursos (por defecto los básicos)
+  $('recursos').innerHTML = E.RECURSOS.map(fila).join('') +
     `<div class="rec" title="Habitantes: ciudadanos / plazas de vivienda. Construye casas para que crezca"><img id="ico-pob" alt=""><b id="r-pob">0</b><small id="t-pob">habitantes</small></div>` +
     `<div class="rec" id="rec-casa" title="Casas: vecinos con casa / plazas de vivienda. Los que no tienen casa duermen a la puerta del castillo; si en 2 días no les das casa, se manifiestan."><img id="ico-casa" alt=""><b id="r-casa">0</b><small id="t-casa"></small></div>` +
     `<div class="rec" id="rec-pac" hidden title="Paciencia del pueblo: baja si la ciudad se vacía, si están muy descontentos, si se manifiestan o si el Rey muere una y otra vez. Si llega a 0, te destronan y se acaba la partida."><img id="ico-pac" alt=""><b id="r-pac">100 %</b><small id="t-pac" class="neg">paciencia</small></div>` +
-    `<button id="rec-mas" class="rec-mas" title="Más: el resto de materiales (hierro, carbón, cobre, latón, acero, éter)"><span>Más</span><i id="rec-mas-n"></i><em>▸</em></button>` +
-    `<div id="rec-extra" ${localStorage.getItem('era.recMas') === '1' ? '' : 'hidden'}>${E.RECURSOS.filter((r) => !IMPORTANTES.includes(r)).map(fila).join('')}</div>`;
-  $('rec-mas').classList.toggle('abierto', localStorage.getItem('era.recMas') === '1');
-  $('rec-mas').onclick = () => { const x = $('rec-extra'); x.hidden = !x.hidden; $('rec-mas').classList.toggle('abierto', !x.hidden); localStorage.setItem('era.recMas', x.hidden ? '0' : '1'); };
+    `<button id="rec-mas" class="rec-mas" title="Inventario de recursos: todo lo que tienes; elige qué se ve aquí"><img src="${iconoUI('lista')}" alt=""><span>Inventario de recursos</span><em>›</em></button>`;
+  $('rec-mas').onclick = abrirInventarioRec;
 }
 /** v0.94: cuando un recurso da un salto (caravana, botín, cosecha), su casilla late y suelta un «+N». */
 const recPrevio = new Map<string, number>();
@@ -6431,7 +6464,7 @@ function pintarRecursos() {
   const eco = estado.eco, t = E.tasas(eco, c), cap = E.capacidad(eco, c);
   const conVapor = E.eraDe(eco) >= 3 || E.RECURSOS_VAPOR.some((r) => eco.rec[r] >= 1);
   for (const r of E.RECURSOS) {
-    (($('r-' + r).parentElement) as HTMLElement).hidden = (E.RECURSOS_VAPOR.includes(r) && !conVapor) || (E.RECURSOS_ETER.includes(r) && E.eraDe(eco) < 5 && eco.rec[r] < 1) || (E.RECURSOS_INDUSTRIA.includes(r) && E.eraDe(eco) < 4 && eco.rec[r] < 1);
+    (($('r-' + r).parentElement) as HTMLElement).hidden = !recVisibles.has(r) || (E.RECURSOS_VAPOR.includes(r) && !conVapor) || (E.RECURSOS_ETER.includes(r) && E.eraDe(eco) < 5 && eco.rec[r] < 1) || (E.RECURSOS_INDUSTRIA.includes(r) && E.eraDe(eco) < 4 && eco.rec[r] < 1);
     const ico = $<HTMLImageElement>('ico-' + r);
     if (!ico.src) ico.src = iconoRecurso[r];
     const v = Math.floor(eco.rec[r]);
@@ -6442,7 +6475,7 @@ function pintarRecursos() {
     tt.textContent = `${t[r] >= 0 ? '+' : ''}${t[r].toFixed(0)}/min`;
     tt.className = t[r] < 0 ? 'neg' : '';
   }
-  { const vis = [...$('rec-extra').children].filter((x) => !(x as HTMLElement).hidden).length; $('rec-mas').hidden = !vis; $('rec-mas-n').textContent = `${vis}`; }
+  if (document.getElementById('dlg-inv-rec')?.hidden === false && performance.now() - invRecT > 1000) { invRecT = performance.now(); pintarInventarioRec(); }
   const ip = $<HTMLImageElement>('ico-pob');
   if (!ip.src) { ip.src = iconoPanel.gente; $<HTMLImageElement>('ico-casa').src = iconoPanel.casa; $<HTMLImageElement>('ico-pac').src = iconoPanel.paciencia; }
   const viv = E.vivienda(eco, c), pobN = Math.floor(eco.poblacion), sinCasa = PB.sinTecho(pobN, viv);

@@ -1449,3 +1449,17 @@ body.en-inicio #dock, body.colocando-castillo #dock, body.colocando-ed #dock, bo
 #botones-sup button.sup-ajustes img { width: 32px; height: 32px; }
 #botones-sup { align-items: center; }
 #botones-sup #red { flex: 1 1 100%; justify-content: flex-end; display: flex; }
+/* v0.99.205: Inventario de recursos */
+.rec-mas img { width: 20px; height: 20px; image-rendering: pixelated; }
+.rec-mas span { flex: 1; text-align: left; }
+.inv-rec { width: min(560px, calc(100vw - 32px)); }
+#inv-rec-lista { display: grid; gap: 4px; margin: 6px 0 12px; }
+.inv-fila { display: grid; grid-template-columns: 36px 1fr auto auto; gap: 10px; align-items: center; padding: 4px 8px; background: #efe2c2aa; border: 1px solid #c4ab7c; border-radius: 3px; }
+.inv-fila img { width: 32px; height: 32px; image-rendering: pixelated; }
+.inv-nom b { display: block; font-size: 15px; }
+.inv-nom small { color: var(--tenue); font-size: 12px; }
+.inv-cant { text-align: right; white-space: nowrap; }
+.inv-cant b { font-size: 16px; } .inv-cant small { color: var(--apagado); } .inv-cant small.pos { display: block; color: var(--bien); } .inv-cant small.neg { display: block; color: var(--mal); }
+.inv-ver { display: flex !important; align-items: center; gap: 4px; font-size: 12px !important; white-space: nowrap; cursor: pointer; }
+.inv-fila.apagada { opacity: .55; }
+@media (max-width: 520px) { .inv-fila { grid-template-columns: 32px 1fr auto; } .inv-ver { grid-column: 2 / 4; justify-self: end; } }
