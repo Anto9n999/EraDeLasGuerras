@@ -2006,7 +2006,7 @@ function actualizarHudRpg(dt: number) {
     h = document.createElement('div'); h.id = 'hud-rpg';
     // v0.99.223: HUD INTEGRADO estilo Diablo: una sola pieza abajo en el centro: esfera de vida, barra de acciones y el rayo del aguante
     h.className = 'dia';
-    h.innerHTML = '<div class="hr-orbe hr-vida"><div class="hr-vidrio"><i class="hr-eco"></i><i class="hr-ll"></i></div><span></span></div><div class="hr-centro"><div class="hr-cab"><div class="hr-retrato"><img alt=""></div><div class="hr-nom"><b></b><small></small></div><div class="hr-estados"></div></div><div class="hr-slots"></div><div class="hr-xp"><i></i></div></div><div class="hr-orbe hr-aguante"><div class="hr-vidrio"><i class="hr-ag"></i></div><span></span></div><div class="hr-orbe hr-segunda"><canvas width="64" height="64"></canvas><span></span></div>';
+    h.innerHTML = '<div class="hr-orbe hr-vida"><div class="hr-vidrio"><i class="hr-eco"></i><i class="hr-ll"></i></div><span></span></div><div class="hr-centro"><div class="hr-cab"><div class="hr-retrato"><img alt=""></div><div class="hr-nom"><b></b><small></small></div><div class="hr-estados"></div></div><div class="hr-slots"></div><div class="hr-xp"><i></i></div></div><div class="hr-par"><div class="hr-orbe hr-aguante"><div class="hr-vidrio"><i class="hr-ag"></i></div><span></span></div><div class="hr-orbe hr-segunda"><canvas width="64" height="64"></canvas><span></span></div></div>';
     document.body.appendChild(h);
     // v0.99.213: barra de acciones: cada una con su dibujo y su tecla
     const acc = document.createElement('div'); acc.className = 'hr-acciones';
