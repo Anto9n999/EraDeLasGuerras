@@ -309,3 +309,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.201: pestaña Palacio (rey, salón, harén, panteón, árbol genealógico)
 - v0.99.202: iconos pixel art sin emoticonos, modo Rey fijo, pestañas claras
 - v0.99.203: avisos temporales que se pausan con el cursor
+- v0.99.204: panel de recursos claro + Más + ajustes arriba + modo Rey último

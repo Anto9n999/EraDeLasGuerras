@@ -45,7 +45,7 @@ await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de
 const INICIO = M.inicio();
 import { crearTodo, rey as spritesRey, reyPiel, reyPersonal, PIELES_REY, TS, habitante, NUM_HABITANTES, lienzo } from './render/sprites';
 import * as BS from './juego/blason';
-import { vistaRot, crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho, casaPisos, bocaCasaPisos, componerLado, ED_W } from './render/edificios';
+import { vistaRot, crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoPanel, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho, casaPisos, bocaCasaPisos, componerLado, ED_W } from './render/edificios';
 import { FACHADAS_MODULO } from './render/fachadasModulos';
 import { mat as matEra } from './render/kit';
 import * as MP from './render/mapa';
@@ -5133,7 +5133,6 @@ const GRUPOS_DOCK: { id: string; ico: () => string; nombre: string; que: string;
   { id: 'ejercito', ico: () => iconoUI('espadas'), nombre: 'Ejército', que: 'Tropas, órdenes, Rey', ids: ['b-orden', 'b-tactico', 'b-mando', 'b-rey', 'b-mochila', 'b-arbol'] },
   { id: 'palacio', ico: () => iconoCorona, nombre: 'Palacio', que: 'Trono, harén, linaje', ids: ['b-corona', 'b-salon', 'b-harem', 'b-panteon', 'b-genealogia'] }, // v0.99.201
   { id: 'mundo', ico: () => iconoUI('mundo'), nombre: 'Mundo', que: 'Imperios, reinos, libro', ids: ['b-imperios', 'b-reinos', 'b-libro'] },
-  { id: 'mas', ico: () => iconoUI('engranaje'), nombre: 'Opciones', que: 'Ajustes, ayuda, pantalla', ids: ['b-pantalla', 'b-ayuda', 'b-opciones'] },
 ];
 let dockAbierto: string | null = null;
 const ICONO_BOTON: Record<string, string> = { 'b-pantalla': 'pantalla', 'b-ayuda': 'ayuda', 'b-opciones': 'engranaje', 'b-capas': 'mapa', 'b-diario': 'lista', 'b-harem': 'anillo', 'b-panteon': 'tridente', 'b-libro': 'libro', 'b-genealogia': 'linaje', 'b-salon': 'trono' };
@@ -5148,7 +5147,7 @@ function montarDock() {
   $('b-genealogia').onclick = abrirGenealogia;
   $('b-salon').onclick = () => { if (!estado.ciudad) return; if (salonCercaRey()) return entrarSalon(); avisar('Lleva al Rey junto a tu castillo para entrar en el salón del trono (E).'); };
   const d = document.createElement('nav'); d.id = 'dock'; d.dataset.test = 'dock';
-  d.append($('b-elegir'), $('b-fundar'), $('b-construir'), $('b-vista')); // v0.99.202: modo Rey siempre a la vista (V)
+  d.append($('b-elegir'), $('b-fundar'), $('b-construir')); // v0.99.204: el modo Rey va el ÚLTIMO de la hilera (abajo)
   for (const g of GRUPOS_DOCK) {
     const w = document.createElement('div'); w.className = 'dk-grupo'; w.dataset.g = g.id;
     w.innerHTML = `<button class="dk-tab" data-dk="${g.id}" title="${g.nombre}: ${g.que}"><img src="${g.ico()}" alt=""><b>${g.nombre}</b><small>${g.que}</small></button><div class="dk-hoja" hidden><h5>${g.nombre}</h5><div class="dk-lista"></div>${g.id === 'ciudad' ? '<div class="dk-colonias"></div>' : ''}</div>`;
@@ -5163,6 +5162,13 @@ function montarDock() {
     }
     d.append(w);
   }
+  d.append($('b-vista')); // v0.99.202/204: modo Rey siempre a la vista (V), al final
+  // v0.99.204: ajustes arriba a la derecha (botón grande de tuercas) con ayuda y pantalla completa al lado
+  const sup = $('botones-sup');
+  for (const [id, ico] of [['b-ayuda', 'ayuda'], ['b-pantalla', 'pantalla'], ['b-opciones', 'engranajes']] as const) {
+    const b = $(id); b.textContent = ''; b.innerHTML = `<img src="${iconoUI(ico)}" alt="">`; b.classList.add('sup-ico'); sup.append(b);
+  }
+  $('b-opciones').classList.add('sup-ajustes');
   document.body.append(d);
   d.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
@@ -6368,12 +6374,41 @@ $('panel-ed').addEventListener('click', (e) => {
   pintarPanel();
 });
 
-// ---------------- Barra de recursos ----------------
+// v0.99.204: cartel de ayuda propio (papel) al pasar el cursor por cualquier cosa con «title»: sale al momento y se lee mejor
 {
-  $('recursos').innerHTML = E.RECURSOS.map((r) => `<div class="rec" title="${E.NOMBRE_RECURSO[r]}: lo que tienes / lo que cabe en tus almacenes, y lo que ganas por minuto"><img id="ico-${r}" alt=""><b id="r-${r}">0</b><small id="t-${r}"></small></div>`).join('') +
-    `<div class="rec" title="Población: ciudadanos / plazas de vivienda. Construye casas para que crezca"><img id="ico-pob" alt=""><b id="r-pob">0</b><small id="t-pob">habitantes</small></div>` +
-    `<div class="rec" id="rec-casa" title="Casas: vecinos con casa / plazas de vivienda. Los que no tienen casa duermen a la puerta del castillo; si en 2 días no les das casa, se manifiestan."><span class="ico-emo">🏠</span><b id="r-casa">0</b><small id="t-casa"></small></div>` +
-    `<div class="rec" id="rec-pac" hidden title="Paciencia del pueblo: baja si la ciudad se vacía, si están muy descontentos, si se manifiestan o si el Rey muere una y otra vez. Si llega a 0, te destronan y se acaba la partida."><span class="ico-emo">⚖️</span><b id="r-pac">100 %</b><small id="t-pac" class="neg">paciencia</small></div>`;
+  const tip = document.createElement('div'); tip.id = 'tip'; tip.hidden = true; document.body.append(tip);
+  let dueño: HTMLElement | null = null;
+  const ocultar = () => { tip.hidden = true; dueño = null; };
+  document.addEventListener('pointerover', (e) => {
+    if ((e as PointerEvent).pointerType === 'touch') return;
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[title], [data-tip]'); if (!el) return ocultar();
+    if (el.title) { el.dataset.tip = el.title; el.removeAttribute('title'); }
+    const t = el.dataset.tip; if (!t) return ocultar();
+    dueño = el; const k = t.indexOf(':');
+    tip.innerHTML = k > 0 && k < 40 ? `<b>${esc(t.slice(0, k))}</b>${esc(t.slice(k + 1))}` : esc(t);
+    tip.hidden = false;
+    const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = r.right + 10, y = r.top + r.height / 2 - h / 2;
+    if (x + w > innerWidth - 6) { x = r.left + r.width / 2 - w / 2; y = r.top - h - 8; if (y < 6) y = r.bottom + 8; }
+    tip.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, x))}px`; tip.style.top = `${Math.max(6, Math.min(innerHeight - h - 6, y))}px`;
+  });
+  document.addEventListener('pointerdown', ocultar);
+  document.addEventListener('pointerout', (e) => { if (dueño && !dueño.contains((e as PointerEvent).relatedTarget as Node)) ocultar(); });
+}
+// ---------------- Barra de recursos ----------------
+const DESC_REC: Partial<Record<E.Recurso, string>> = { comida: 'la come tu gente; si falta, pasan hambre.', madera: 'para casi todas las obras.', piedra: 'para murallas y edificios sólidos.', oro: 'impuestos y comercio; paga tropas y mejoras.', hierro: 'armas, herramientas y máquinas.', carbon: 'combustible de fundiciones y vapor.', cobre: 'tuberías y piezas de vapor.', laton: 'engranajes y aparatos (cobre + hierro).', acero: 'blindajes y estructuras grandes.', eter: 'energía misteriosa de la última era.' };
+{
+  // v0.99.204: a la vista solo lo importante (comida, madera, piedra, oro, gente y casas); lo demás, en «Más»
+  const fila = (r: E.Recurso) => `<div class="rec" title="${E.NOMBRE_RECURSO[r]}: ${DESC_REC[r] ?? ''} Lo que tienes / lo que cabe en tus almacenes, y lo que ganas por minuto."><img id="ico-${r}" alt=""><b id="r-${r}">0</b><small id="t-${r}"></small></div>`;
+  const IMPORTANTES: E.Recurso[] = ['comida', 'madera', 'piedra', 'oro'];
+  $('recursos').innerHTML = IMPORTANTES.map(fila).join('') +
+    `<div class="rec" title="Habitantes: ciudadanos / plazas de vivienda. Construye casas para que crezca"><img id="ico-pob" alt=""><b id="r-pob">0</b><small id="t-pob">habitantes</small></div>` +
+    `<div class="rec" id="rec-casa" title="Casas: vecinos con casa / plazas de vivienda. Los que no tienen casa duermen a la puerta del castillo; si en 2 días no les das casa, se manifiestan."><img id="ico-casa" alt=""><b id="r-casa">0</b><small id="t-casa"></small></div>` +
+    `<div class="rec" id="rec-pac" hidden title="Paciencia del pueblo: baja si la ciudad se vacía, si están muy descontentos, si se manifiestan o si el Rey muere una y otra vez. Si llega a 0, te destronan y se acaba la partida."><img id="ico-pac" alt=""><b id="r-pac">100 %</b><small id="t-pac" class="neg">paciencia</small></div>` +
+    `<button id="rec-mas" class="rec-mas" title="Más: el resto de materiales (hierro, carbón, cobre, latón, acero, éter)"><span>Más</span><i id="rec-mas-n"></i><em>▸</em></button>` +
+    `<div id="rec-extra" ${localStorage.getItem('era.recMas') === '1' ? '' : 'hidden'}>${E.RECURSOS.filter((r) => !IMPORTANTES.includes(r)).map(fila).join('')}</div>`;
+  $('rec-mas').classList.toggle('abierto', localStorage.getItem('era.recMas') === '1');
+  $('rec-mas').onclick = () => { const x = $('rec-extra'); x.hidden = !x.hidden; $('rec-mas').classList.toggle('abierto', !x.hidden); localStorage.setItem('era.recMas', x.hidden ? '0' : '1'); };
 }
 /** v0.94: cuando un recurso da un salto (caravana, botín, cosecha), su casilla late y suelta un «+N». */
 const recPrevio = new Map<string, number>();
@@ -6407,12 +6442,13 @@ function pintarRecursos() {
     tt.textContent = `${t[r] >= 0 ? '+' : ''}${t[r].toFixed(0)}/min`;
     tt.className = t[r] < 0 ? 'neg' : '';
   }
+  { const vis = [...$('rec-extra').children].filter((x) => !(x as HTMLElement).hidden).length; $('rec-mas').hidden = !vis; $('rec-mas-n').textContent = `${vis}`; }
   const ip = $<HTMLImageElement>('ico-pob');
-  if (!ip.src) ip.src = iconoCorona;
+  if (!ip.src) { ip.src = iconoPanel.gente; $<HTMLImageElement>('ico-casa').src = iconoPanel.casa; $<HTMLImageElement>('ico-pac').src = iconoPanel.paciencia; }
   const viv = E.vivienda(eco, c), pobN = Math.floor(eco.poblacion), sinCasa = PB.sinTecho(pobN, viv);
   $('r-pob').textContent = `${pobN}`;
   $('r-casa').textContent = `${Math.min(pobN, viv)}/${viv}`;
-  { const tc = $('t-casa'); tc.textContent = sinCasa ? `🛏 ${sinCasa} sin casa${estado.pueblo.manif ? ' ✊' : ''}` : `${viv - pobN} libres`; tc.className = sinCasa ? 'neg' : ''; }
+  { const tc = $('t-casa'); tc.textContent = sinCasa ? `${sinCasa} sin casa${estado.pueblo.manif ? ' · protestan' : ''}` : `${viv - pobN} libres`; tc.className = sinCasa ? 'neg' : ''; }
   { const pc = Math.round(estado.pueblo.paciencia), rp = $('rec-pac'); rp.hidden = pc >= 100; $('r-pac').textContent = `${pc} %`; rp.classList.toggle('peligro', pc <= 25); }
   const fel = E.felicidad(eco), cont = E.contaminacion(eco);
   const tp = $('r-pob').parentElement as HTMLElement;
@@ -6420,7 +6456,7 @@ function pintarRecursos() {
   tp.title = `Habitantes / viviendas. Felicidad ${fel} %${cont ? ` (contaminación ${cont})` : ''}: por debajo del 60 % se pagan menos impuestos y por debajo del 30 % no llega gente nueva.` +
     `\nClases: 🔧 ${cl.n.ingeniero} ingenieros (desgaste −${Math.round((1 - cl.desgaste) * 100)} %) · 🦎 ${cl.n.domador} domadores (crías +${Math.round(cl.crias * 100)} %) · 👑 ${cl.n.noble} nobles (impuestos +${Math.round(cl.oro * 100)} %)`;
   const tpob = $('t-pob');
-  if (tpob) { tpob.textContent = `${fel >= 70 ? '😊' : fel >= 45 ? '😐' : fel >= 25 ? '😠' : '🔥'} ${fel} %`; tpob.className = fel < 45 ? 'neg' : ''; }
+  if (tpob) { tpob.textContent = `${fel >= 70 ? 'contentos' : fel >= 45 ? 'tranquilos' : fel >= 25 ? 'enfadados' : 'furiosos'} ${fel} %`; tpob.className = fel < 45 ? 'neg' : ''; }
 }
 
 // ---------------- Simulación ----------------

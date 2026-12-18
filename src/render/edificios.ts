@@ -1402,6 +1402,8 @@ export const esRehecho = (t: string) => t in spriteEdEra;
 /** v0.99.53: casas por era y por plantas: casaPisos[era-1][pisos-1] y la boca de su chimenea. */
 export const casaPisos: HTMLCanvasElement[][] = [], bocaCasaPisos: ([number, number] | null)[][] = [];
 export const iconoRecurso = {} as Record<Recurso, string>;
+/** v0.99.204: iconos 16×16 del panel de la izquierda (habitantes, casas, paciencia) */
+export const iconoPanel = {} as Record<'gente' | 'casa' | 'paciencia', string>;
 export let iconoCorona = '';
 
 export function crearEdificios() {
@@ -1433,18 +1435,25 @@ export function crearEdificios() {
   R(ctx, '#d6ccbc', 8, 31, 6, 4); R(ctx, '#b07a44', 18, 32, 8, 2);
   andamio = c;
 
+  // v0.99.204: iconos de recursos a 16×16 (antes 8×8) para que se entienda qué es cada uno
   const ICONOS: Record<Recurso, [string[], Record<string, string>]> = {
-    comida: [['...gg...', '..gyyg..', '.gyyyyg.', '.gyyyyg.', '..gyyg..', '...gg...', '...gg...', '..g..g..'], { g: '#5a7a1e', y: '#e8c84a' }],
-    madera: [['........', '.oooooo.', 'oBbbbbBo', 'oBbLLbBo', 'oBbbbbBo', '.oooooo.', '........', '........'], { o: '#3e2816', B: '#7d5230', b: '#a8743e', L: '#e0b47a' }],
-    piedra: [['........', '..oooo..', '.oLLlLo.', 'oLLlllDo', 'olllllDo', 'oDlllDDo', '.oooooo.', '........'], { o: '#3a3229', L: '#d6ccbc', l: '#b3a796', D: '#7e7264' }],
-    hierro: [['........', '........', '..oooooo', '.oLLLLlo', 'oLlllllo', 'oDDDDDDo', 'oooooooo', '........'], { o: '#2a2e36', L: '#e4e8ee', l: '#a9b0bb', D: '#6a7280' }],
-    carbon: [['........', '..oo....', '.oKKo.o.', 'oKkKKoKo', 'oKKkKKKo', '.oKKKko.', '..oooo..', '........'], { o: '#0e0c0a', K: '#2a2622', k: '#5a5450' }],
-    cobre: [['........', '...oo...', '..oCCo..', '.oCcCCo.', 'oCCCcCCo', 'oCCCCCDo', '.oooooo.', '........'], { o: '#4a2410', C: '#d8783a', c: '#f4b07a', D: '#9a4a22' }],
-    laton: [['........', '.oooooo.', 'oYYyyyyo', 'oyDyyDyo', 'oyyDDyyo', 'oDDDDDDo', '.oooooo.', '........'], { o: '#4a3410', Y: '#fff0a0', y: '#d8b040', D: '#a8801c' }],
-    acero: [['........', '........', 'oooooooo', 'oLLLLLLo', 'olllllDo', 'oooooooo', '.oLLLLo.', '.oooooo.'], { o: '#1e242c', L: '#c8d4e0', l: '#8a9aac', D: '#5a6676' }],
-    eter: [['...oo...', '..oAAo..', '.oAaaAo.', 'oAaWaaAo', 'oAaaaaAo', '.oAaaAo.', '..oAAo..', '...oo...'], { o: '#1a2a4a', A: '#3a8ad8', a: '#7fe0ff', W: '#ffffff' }],
-    oro: [['..oooo..', '.oYYYyo.', 'oYYyyyCo', 'oYyCCyCo', 'oYyyyyCo', 'oyyyyCCo', '.oCCCCo.', '..oooo..'], { o: '#6a4a10', Y: '#fff0a0', y: '#f2c230', C: '#c8901c' }],
+    comida: [["................", "....oooo........", "...oMMMMoo......", "..oMmMMMMMo.....", ".oMmMMMMMMMo....", ".oMMMMMMMMMo....", ".oMMMMMMMMDo....", ".oMMMMMMMDDo....", "..oMMMMMDDo.....", "...oDDDDDoBo....", "....oooooBWBo...", ".........oBWBoo.", "..........oBWWBo", "..........oBWWBo", "...........oBBo.", "............oo.."], {"o": "#3a1e0c", "M": "#c0642e", "m": "#e89a5a", "D": "#8a3e1a", "B": "#d8cdb4", "W": "#fbf6e8"}],
+    madera: [["................", ".oooooooooooooo.", "oLLLobbbbbbbbbbo", "oLlLLobBbbbbbBbo", "oLLlLobbbbbbbbbo", "oLlLLobbbBbbbbbo", "oLLLobbbbbbbbbbo", ".oooooooooooooo.", ".oooooooooooooo.", "oLLLobbbbbbbbbbo", "oLlLLobbbbBbbbbo", "oLLlLobbBbbbbbbo", "oLlLLobbbbbbBbbo", "oLLLobbbbbbbbbbo", ".oooooooooooooo.", "................"], {"o": "#3e2816", "b": "#a8743e", "B": "#7d5230", "L": "#e8c48a", "l": "#b8844a"}],
+    piedra: [["................", "................", ".....oooooo.....", "....oLLLLLlo....", "....oLlllllo....", "....oDDDDDDo....", "..oooooooooooo..", ".oLLLLlooLLLLlo.", ".oLllllooLllllo.", ".oDDDDDooDDDDDo.", "oooooooooooooooo", "oLLLLloLLLLLloLo", "oLlllloLlllllolo", "oDDDDDoDDDDDDoDo", "oooooooooooooooo", "................"], {"o": "#3a3229", "L": "#e4dccc", "l": "#b8ac9a", "D": "#7e7264"}],
+    hierro: [["................", "................", "................", ".....oooooooo...", "....oLLLLLLLLo..", "...oLLllllllDo..", "..oLllllllllDo..", ".ooooooooooooo..", ".oLLLLLLLLo.....", "oLLllllllLLo....", "oLllllllllDDo...", "oDDDDDDDDDDDo...", "oddddddddddddo..", "oooooooooooooo..", "................", "................"], {"o": "#1e2228", "L": "#eef2f6", "l": "#a9b0bb", "D": "#6a7280", "d": "#4a525e"}],
+    carbon: [["................", "................", ".......ooo......", "......oKkKo.....", ".....oKKKkKo....", "...oooKKKKKo....", "..oKkKoKKKooo...", "..oKKKKoooKkKo..", ".oKKkKKKoKKKKKo.", ".oKKKKKKoKKkKKo.", "oKkKKKKoKKKKKKKo", "oKKKKkKoKKKkKKKo", "oKKKKKKKKKKKKKKo", ".oooooooooooooo.", "................", "................"], {"o": "#000000", "K": "#2e2a26", "k": "#6a6460"}],
+    cobre: [["................", "................", "......oooo......", ".....oCCCCo.....", "....oCcCCCDo....", "...oCccCCCCDo...", "..oCCcCCCCCDDo..", "..oCCCCCCCCCDo..", ".ooCCCCCCCCDDoo.", "oRRoCCCCCCDDoRRo", "oRrRooooooooRrRo", "oRRRRRrRRRRRRRRo", "oRrRRRRRRRrRRRRo", ".oooooooooooooo.", "................", "................"], {"o": "#3a1a08", "C": "#d8783a", "c": "#f8c08a", "D": "#9a4a22", "R": "#8a7a68", "r": "#b0a090"}],
+    laton: [["................", "......oooo......", "..oo..oYYo..oo..", ".oYYooYyyYooYYo.", ".oYyyyyyyyyyyYo.", "..oyyyyyyyyyyo..", ".ooyyyoooooyyyoo", "oYyyyo.....oyyyo", "oYyyyo.....oyyDo", ".ooyyyoooooyyDoo", "..oyyyyyyyyyDo..", ".oYyyyyyyyyyDDo.", ".oYDooYyyDooDDo.", "..oo..oDDo..oo..", "......oooo......", "................"], {"o": "#4a3410", "Y": "#fff0a0", "y": "#d8b040", "D": "#a8801c"}],
+    acero: [["................", "................", "oooooooooooooooo", "oLLLLLLLLLLLLLLo", "olllllllllllllDo", "ooooooLlDoooooo.", ".....oLlDo......", ".....oLlDo......", ".....oLlDo......", ".....oLlDo......", "ooooooLlDoooooo.", "oLLLLLLLLLLLLLLo", "olllllllllllllDo", "oooooooooooooooo", "................", "................"], {"o": "#1e242c", "L": "#dce6f0", "l": "#8a9aac", "D": "#5a6676"}],
+    eter: [[".......oo.......", "......oWAo......", ".....oWaaAo.....", "....oWaaaaAo....", "...oAaWaaaaAo...", "...oAaaaaaaAo...", "..oAaaaaaaaaAo..", "..oAaWaaaaaaAo..", "..oAaaaaaaaaAo..", "...oAaaaaaaAo...", "...oAaaaaaaAo...", "....oAaaaaAo....", ".....oAaaAo.....", "......oAAo......", ".......oo.......", "................"], {"o": "#1a2a4a", "A": "#3a8ad8", "a": "#7fe0ff", "W": "#ffffff"}],
+    oro: [["................", "......oooooo....", ".....oYYYYyCo...", ".....oyyyyyyo...", ".....oCCCCCCo...", "....oooooooooo..", "...oYYYYYyyyCo..", "...oyyyyyyyyyo..", "..ooCCCCCCCCCo..", ".oYYYYYYyyyCoo..", ".oyyyyyyyyyyyo..", ".oCCCCCCCCCCCo..", ".oYYYYYyyyyyCo..", ".oyyyyyyyyyyyo..", ".oCCCCCCCCCCCo..", ".ooooooooooooo.."], {"o": "#6a4a10", "Y": "#fff0a0", "y": "#f2c230", "C": "#c8901c"}],
   };
   for (const r of Object.keys(ICONOS) as Recurso[]) iconoRecurso[r] = arte(...ICONOS[r]).toDataURL();
+  const PANEL: Record<'gente' | 'casa' | 'paciencia', [string[], Record<string, string>]> = {
+    gente: [["................", ".....oooo.......", "....oSSSSo......", "....oSeSeo......", "....oSSSSo......", ".....oSSo..oooo.", "...oooooooooSSSo", "..oRRRRRRooSeSeo", ".oRRrRRRRRooSSo.", ".oRRrRRRRRoBBBBo", ".oSoRRRRRoBBbBBo", ".oSoRRRRRoBbBBBo", "...oNNNNNoBBBBBo", "...oNooNNooNNNo.", "...oNo.oNo.oNo..", "...ooo.ooo.ooo.."], {"o": "#2a1a0c", "S": "#e8b890", "e": "#2a1a0c", "R": "#b8402e", "r": "#e07050", "B": "#3f6ea8", "b": "#86b4dc", "N": "#6a4a2a"}],
+    casa: [["................", ".......oo.......", "......oRRo..oo..", ".....oRRRRo.oSo.", "....oRRrRRRooSo.", "...oRRrRRRRRRSo.", "..oRRRRRRRrRRRo.", ".oRRRRRRRRRRRRRo", "oooooooooooooooo", ".oWWWWWWWWWWWWo.", ".oWooWWWWWooWWo.", ".oWoBWWnnWoBWWo.", ".oWooWWnnWooWWo.", ".oWWWWWnnWWWWWo.", ".oooooooooooooo.", "................"], {"o": "#3a1e0c", "R": "#a8402a", "r": "#d4664a", "W": "#efe2c2", "B": "#86b4dc", "n": "#7a5230", "S": "#8a8a92"}],
+    paciencia: [[".......oo.......", "......oYYo......", ".......oo.......", ".oooooooooooooo.", ".oYYYYYYYYYYYYo.", ".ooo...oo...ooo.", ".oYo...oo...oYo.", "oYoYo..oo..oYoYo", "oY.Yo..oo..oY.Yo", "oYYYo..oo..oYYYo", ".ooo...oo...ooo.", ".......oo.......", ".....oooooo.....", "....oYYYYYYo....", "....oooooooo....", "................"], {"o": "#4a3410", "Y": "#d8b040"}],
+  };
+  for (const k of Object.keys(PANEL) as (keyof typeof PANEL)[]) iconoPanel[k] = arte(...PANEL[k]).toDataURL();
   iconoCorona = arte(['........', 'o..o..o.', 'oYoYoYo.', 'oYYYYYo.', 'oYrYrYo.', 'oCCCCCo.', 'ooooooo.', '........'], { o: '#6a4a10', Y: '#f2c230', C: '#c8901c', r: '#b8322e' }).toDataURL();
 }

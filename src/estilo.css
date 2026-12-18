@@ -1427,3 +1427,25 @@ body.en-inicio #dock, body.colocando-castillo #dock, body.colocando-ed #dock, bo
 /* v0.99.203: los avisos se pueden señalar con el cursor (así no se van) */
 #aviso .toast { pointer-events: auto; transition: opacity .4s, transform .4s; }
 #aviso .toast.fuera { pointer-events: none; }
+/* ===== v0.99.204: panel de recursos claro (iconos 16×16 a 2×), «Más», cartel de ayuda y ajustes arriba ===== */
+#recursos .rec img { width: 32px !important; height: 32px !important; image-rendering: pixelated; object-fit: contain; }
+@media (min-width: 1000px) { #recursos .rec { grid-template-columns: 34px 1fr auto !important; padding: 2px 8px !important; min-height: 34px; align-items: center; } }
+#recursos .rec b { font-size: 16px; }
+.rec-mas { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 2px; padding: 4px 10px; font-size: 13px; font-weight: 700; color: var(--tenue);
+  background: transparent; border: 1px dashed #a8895a; border-radius: 3px; box-shadow: none; }
+.rec-mas i { font-style: normal; font-size: 11px; padding: 0 6px; border-radius: 8px; background: #dcc79c; color: var(--tinta); }
+.rec-mas em { margin-left: auto; font-style: normal; transition: transform .15s; }
+.rec-mas.abierto em { transform: rotate(90deg); }
+.rec-mas:hover { background: #efe2c2; color: var(--tinta); }
+#rec-extra { display: flex; flex-direction: column; gap: 0; }
+#rec-extra[hidden] { display: none; }
+#tip { position: fixed; z-index: 300; max-width: 280px; padding: 6px 10px; font-size: 13px; line-height: 1.35; color: var(--tinta); pointer-events: none;
+  background: var(--papel); border: 1px solid #a8895a; border-radius: 3px; box-shadow: var(--tostado), 0 6px 16px #0005; }
+#tip[hidden] { display: none; }
+#tip b { display: block; color: #8a3a1e; font-size: 14px; margin-bottom: 1px; }
+#botones-sup button.sup-ico { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border-radius: 6px; }
+#botones-sup button.sup-ico img { width: 24px; height: 24px; image-rendering: pixelated; }
+#botones-sup button.sup-ajustes { width: 52px; height: 52px; }
+#botones-sup button.sup-ajustes img { width: 32px; height: 32px; }
+#botones-sup { align-items: center; }
+#botones-sup #red { flex: 1 1 100%; justify-content: flex-end; display: flex; }

@@ -24,14 +24,15 @@ export const MAPAS: Record<string, string[]> = {
   camino: ['....kNNk....', '....kNNk....', '...kNNNNk...', '...kNNNNk...', '..kNNNNNNk..', '..kNNYNNNk..', '.kNNNNNNNNk.', '.kNNNNYNNNk.', 'kNNNNNNNNNNk', 'kNNNNNNNNNNk', 'kNNNNNYNNNNk', 'kNNNNNNNNNNk'],
   candado: ['............', '....kkkk....', '...kSkkSk...', '...kk..kk...', '...kk..kk...', '..kkkkkkkk..', '..kyYYYYyk..', '..kyyykyyk..', '..kyyykyyk..', '..kyyyyyyk..', '..kkkkkkkk..', '............'],
   espadas: ['k.........k.', 'kSk.....kSk.', '.kSk...kSk..', '..kSk.kSk...', '...kSkSk....', '....kSk.....', '...kSkSk....', '..kSk.kSk...', '.kNk...kNk..', 'kyk.....kyk.', 'kNk.....kNk.', '.k.......k..'],
+  engranajes: ['..........k.k...', '....k.k..kSkSk..', '...kSkSk.kSSSk..', '..kkSSSkkkSkSkk.', '..kSSkSSk.kSk...', '...kSSSk...k....', '..kSkSkSk.......', '...k.k.k.yk.yk..', '.........kyykyk.', '.......kyyyyyyk.', '......kyyykkyyyk', '.......kyyk.kyyk', '......kyyyk.kyyk', '.......kyyykyyk.', '........kykkyk..', '.........k..k...'],
   aldea: ['............', '...kk...kk..', '..krrk.krrk.', '.krrrrkrrrrk', 'kkkkkkkkkkkk', '.kwwk..kwwk.', '.kwnk..knwk.', '.kwnkkkknwk.', '.kkkkkkkkkk.', '............', '............', '............'],
 };
 const cache = new Map<string, string>();
-/** dataURL del icono (24×24, cada píxel del mapa a 2×2). */
+/** dataURL del icono (cada píxel del mapa a 2×2: 12×12 → 24×24, 16×16 → 32×32). */
 export function iconoUI(n: keyof typeof MAPAS | string): string {
   const hit = cache.get(n); if (hit) return hit;
   const m = MAPAS[n]; if (!m || typeof document === 'undefined') return '';
-  const c = document.createElement('canvas'); c.width = 24; c.height = 24;
+  const c = document.createElement('canvas'); c.width = m[0].length * 2; c.height = m.length * 2;
   const g = c.getContext('2d'); if (!g) return '';
   m.forEach((fila, y) => [...fila].forEach((ch, x) => { const col = PALETA[ch]; if (col) { g.fillStyle = col; g.fillRect(x * 2, y * 2, 2, 2); } }));
   const url = c.toDataURL(); cache.set(n, url); return url;
