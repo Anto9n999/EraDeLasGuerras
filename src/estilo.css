@@ -1837,3 +1837,47 @@ body.m-rey #hud-rpg.dia { left: 50% !important; right: auto !important; top: aut
 body.m-rey #b-accion, body.m-rey #b-grito { bottom: 170px !important; }
 @media (max-width: 999px) { body.m-rey #b-accion, body.m-rey #b-grito { bottom: 120px !important; } }
 #hud-rpg.dia #rpg-rapido { flex: 1; justify-content: center; border-right: 0; border-left: 0; }
+/* ===== v0.99.224: GRAN MEJORA de las casillas de habilidad (iconos 24×24, marco de latón biselado, recarga en círculo) ===== */
+#hud-rpg.dia .hr-acciones { gap: 9px !important; padding: 14px 4px 18px !important; }
+#hud-rpg.dia .hr-acc { width: 54px !important; height: 54px !important; border: 0 !important; border-radius: 6px !important;
+  background: radial-gradient(circle at 50% 38%, #4a3a26 0, #241a10 62%, #120c06 100%) !important;
+  box-shadow: inset 0 0 0 2px #0a0604, inset 0 0 0 3px #5a4420, inset 0 3px 6px #0009, 0 0 0 2px #c8a050, 0 0 0 3px #f0cf7a55, 0 0 0 4px #0a0604, 0 3px 0 4px #0006 !important; }
+#hud-rpg.dia .hr-acc::before { content: ''; position: absolute; inset: 3px; border-radius: 4px; background: linear-gradient(180deg, #ffffff18, #ffffff00 45%); pointer-events: none; z-index: 2; }
+#hud-rpg.dia .hr-acc img { width: 42px !important; height: 42px !important; image-rendering: pixelated; filter: drop-shadow(0 2px 0 #000a) !important; position: relative; z-index: 1; }
+#hud-rpg.dia .hr-acc i { position: absolute !important; inset: 3px !important; height: auto !important; border-radius: 4px !important; z-index: 2; pointer-events: none;
+  background: conic-gradient(rgba(10,6,2,.75) var(--cd, 0deg), transparent 0) !important; }
+#hud-rpg.dia .hr-acc:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 2px #0a0604, inset 0 0 0 3px #8a6a30, inset 0 3px 6px #0009, 0 0 0 2px #f0cf7a, 0 0 10px 3px #f0cf7a88, 0 0 0 4px #0a0604 !important; }
+#hud-rpg.dia .hr-acc.on { animation: hrOn .5s ease-in-out infinite alternate; }
+@keyframes hrOn { to { box-shadow: inset 0 0 0 2px #0a0604, inset 0 0 0 3px #f0cf7a, inset 0 0 14px #f0cf7a66, 0 0 0 2px #fff4c0, 0 0 14px 4px #f0cf7a, 0 0 0 4px #0a0604 !important; } }
+#hud-rpg.dia .hr-acc.mal img { opacity: .4; filter: grayscale(1) drop-shadow(0 2px 0 #000a) !important; }
+#hud-rpg.dia .hr-acc kbd { top: -11px !important; z-index: 3; padding: 0 4px !important; font: 800 10px/13px system-ui, sans-serif !important; color: #2a1a0c !important;
+  background: linear-gradient(180deg, #fff0b8, #e0b850 60%, #a8802a) !important; border: 1px solid #1a100a !important; border-radius: 3px !important; box-shadow: 0 1px 0 #0008; }
+#hud-rpg.dia .hr-acc kbd.raton { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; top: -14px !important; }
+#hud-rpg.dia .hr-acc kbd.raton img { width: 14px !important; height: 20px !important; filter: drop-shadow(0 1px 0 #000) !important; }
+#hud-rpg.dia .hr-acc em { bottom: -17px !important; font: 700 10px/1 var(--f-titulo) !important; color: #f0cf7a !important; letter-spacing: .3px; }
+/* redomas: anillo de color y cristal */
+#hud-rpg.dia .hr-acc[data-acc-rpg="cura"], #hud-rpg.dia .hr-acc[data-acc-rpg="vigor"] { width: 60px !important; height: 60px !important; border-radius: 50% !important; }
+#hud-rpg.dia .hr-acc[data-acc-rpg="cura"] { box-shadow: inset 0 0 0 2px #0a0604, inset 0 0 0 4px #c8504a, inset 0 4px 8px #000a, 0 0 0 2px #f0cf7a, 0 0 0 4px #0a0604, 0 3px 0 4px #0006 !important; background: radial-gradient(circle at 50% 38%, #5a2a22, #200c08 70%) !important; }
+#hud-rpg.dia .hr-acc[data-acc-rpg="vigor"] { box-shadow: inset 0 0 0 2px #0a0604, inset 0 0 0 4px #d8b040, inset 0 4px 8px #000a, 0 0 0 2px #f0cf7a, 0 0 0 4px #0a0604, 0 3px 0 4px #0006 !important; background: radial-gradient(circle at 50% 38%, #5a4a22, #201808 70%) !important; }
+#hud-rpg.dia .hr-acc[data-acc-rpg="cura"]::before, #hud-rpg.dia .hr-acc[data-acc-rpg="vigor"]::before, #hud-rpg.dia .hr-acc[data-acc-rpg="cura"] i, #hud-rpg.dia .hr-acc[data-acc-rpg="vigor"] i { border-radius: 50% !important; }
+#hud-rpg.dia .hr-acc[data-acc-rpg="cura"] img, #hud-rpg.dia .hr-acc[data-acc-rpg="vigor"] img { width: 40px !important; height: 40px !important; }
+#hud-rpg.dia .hr-cargas { z-index: 3; width: 20px; height: 20px; line-height: 17px !important; background: radial-gradient(circle at 40% 35%, #5a3a22, #1a100a) !important; border: 2px solid #f0cf7a !important; color: #fff4d8; font-size: 12px !important; }
+/* panel central: remaches de latón, escudo del reino en lo alto y molduras */
+#hud-rpg.dia .hr-centro { padding: 6px 34px 5px !important; border: 3px solid #8a6a30 !important; border-bottom: 0 !important; border-radius: 14px 14px 0 0 !important;
+  background: radial-gradient(circle, #f0cf7a 0 2px, #6a4a20 3px, transparent 4px) 8px 8px / calc(100% - 16px) calc(100% - 16px) no-repeat,
+              radial-gradient(circle, #f0cf7a 0 2px, #6a4a20 3px, transparent 4px) calc(100% - 8px) 8px / 16px 16px no-repeat,
+              repeating-linear-gradient(90deg, #ffffff05 0 2px, transparent 2px 7px),
+              linear-gradient(180deg, #46321e, #2a1e12 55%, #1a120a) !important;
+  box-shadow: inset 0 0 0 1px #0a0604, inset 0 3px 0 #6a5030, inset 0 -8px 16px #0008, 0 -2px 0 #0a0604 !important; }
+#hud-rpg.dia .hr-centro::before { content: ''; position: absolute; left: 50%; top: -15px; width: 26px; height: 26px; transform: translateX(-50%) rotate(45deg); z-index: 3;
+  background: radial-gradient(circle at 40% 35%, #ff8a70, #b8322e 55%, #5a1010); box-shadow: 0 0 0 2px #f0cf7a, 0 0 0 4px #0a0604, 0 0 10px #ff6a4a88; }
+#hud-rpg.dia .hr-cab { padding-right: 20px; }
+#hud-rpg.dia #rpg-rapido button { width: 36px !important; height: 36px !important; border: 0 !important; box-shadow: inset 0 0 0 2px #0a0604, inset 0 0 0 3px #5a4420, 0 0 0 2px #a8803a, 0 0 0 3px #0a0604 !important; border-radius: 4px !important; }
+#hud-rpg.dia #rpg-rapido img { width: 26px !important; height: 26px !important; }
+/* las esferas un poco más grandes, con garras de latón que las unen al panel */
+#hud-rpg.dia .hr-orbe { width: 118px !important; height: 118px !important; }
+#hud-rpg.dia .hr-orbe::before { content: ''; position: absolute; top: 50%; width: 22px; height: 30px; transform: translateY(-50%); z-index: -1; background: linear-gradient(180deg, #f0cf7a, #8a6a30 60%, #5a4420); box-shadow: 0 0 0 2px #0a0604; }
+#hud-rpg.dia .hr-vida::before { right: -16px; clip-path: polygon(0 0, 100% 20%, 100% 80%, 0 100%); }
+#hud-rpg.dia .hr-aguante::before { left: -16px; clip-path: polygon(0 20%, 100% 0, 100% 100%, 0 80%); }
+#hud-rpg.dia .hr-acc, #hud-rpg.dia #rpg-rapido button { flex: none !important; }
+#hud-rpg.dia #rpg-rapido { flex-wrap: nowrap !important; flex: none !important; margin: 0 6px !important; padding: 0 8px !important; border-left: 2px solid #7a5a2488 !important; border-right: 2px solid #7a5a2488 !important; }

@@ -329,3 +329,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.221: RPG con consumibles de verdad (taberna/laboratorio/mochila), escudo solo con arma corta, más jugo, acciones con nombre
 - v0.99.222: controles cómodos del Rey, estados alterados por zona, 18 armas de efecto, barra integrada
 - v0.99.223: HUD del Rey integrado estilo Diablo
+- v0.99.224: HUD del Rey: iconos 24×24, arma/escudo equipados, recarga circular

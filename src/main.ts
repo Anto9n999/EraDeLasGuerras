@@ -70,6 +70,7 @@ import * as IF from './juego/infiltrados';
 import * as ARD from './juego/armada';
 import * as AR2 from './juego/arsenalRey';
 import { iconoPieza } from './render/arsenalRey';
+import { iconoHab, iconoRaton } from './render/iconosHab';
 import * as BE from './juego/barcosEnemigos';
 import * as MUE from './render/muelles';
 import * as RR from './juego/recetario';
@@ -1887,7 +1888,7 @@ function actualizarHudRpg(dt: number) {
     // v0.99.213: barra de acciones: cada una con su dibujo y su tecla
     const acc = document.createElement('div'); acc.className = 'hr-acciones';
     acc.innerHTML = ([['cura', 'cura', 'R', 'Curarse: usa lo mejor para curar que lleves en la mochila'], ['vigor', 'vigor', 'F', 'Aguante: usa lo mejor para la resistencia que lleves en la mochila'], ['atacar', 'espadas', 'Clic', 'Atacar: clic izquierdo hacia el ratón (mantén para seguir golpeando)'], ['esquiva', 'esquiva', 'Espacio', 'Esquiva: Espacio (o toque corto de Mayús). Te lanzas hacia donde vas y nada te hiere durante el salto. Gasta resistencia'], ['guardia', 'escudo', 'Clic D.', 'Guardia: mantén el clic derecho (o Q) para parar los golpes de frente con el escudo (o el arma). Gasta resistencia; sin ella se rompe la guardia'], ['ordenes', 'bandera', 'T', 'Órdenes: mantén T, apunta a una orden y suelta'], ['equipo', 'mochila', 'Tab', 'Equipo del Rey: armas, escudo, armadura y amuleto']] as const)
-      .map(([id, ico, k, t]) => `<button class="hr-acc" data-acc-rpg="${id}" title="${t}"><img src="${iconoUI(ico)}" alt=""><i></i>${id === 'cura' || id === 'vigor' ? '<b class="hr-cargas"></b>' : ''}<kbd>${k}</kbd><em>${NOMBRE_ACC[id]}</em></button>`).join('');
+      .map(([id, ico, k, t]) => `<button class="hr-acc" data-acc-rpg="${id}" title="${t}"><img src="${iconoHab(id) || iconoUI(ico)}" alt=""><i></i>${id === 'cura' || id === 'vigor' ? '<b class="hr-cargas"></b>' : ''}${k === 'Clic' || k === 'Clic D.' ? `<kbd class="raton"><img src="${iconoRaton(k === 'Clic' ? 'izq' : 'der')}" alt="${k}"></kbd>` : `<kbd>${k}</kbd>`}<em>${NOMBRE_ACC[id]}</em></button>`).join('');
     acc.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-acc-rpg]'); if (!b) return; const id = b.dataset.accRpg; if (id === 'cura' || id === 'vigor') usarRapido(id); else if (id === 'atacar') atacarRey(); else if (id === 'esquiva') dashRey(); else if (id === 'ordenes') abrirRueda(); else if (id === 'equipo') abrirEquipoRey(); else avisar('Mantén Q para ponerte en guardia.', ''); });
     h.querySelector('.hr-slots')!.appendChild(acc);
     h.querySelector('.hr-retrato')!.addEventListener('click', abrirEquipoRey); (h.querySelector('.hr-retrato') as HTMLElement).title = 'Equipo del Rey (Tab)';
@@ -1901,16 +1902,21 @@ function actualizarHudRpg(dt: number) {
   { const ag = h.querySelector<HTMLElement>('.hr-ag')!; ag.style.setProperty('--f', `${(resRey.v / RPG.RES.max) * 100}%`); h.querySelector('.hr-aguante span')!.textContent = String(Math.round(resRey.v)); h.querySelector('.hr-aguante')!.classList.toggle('bajo', resRey.v < RPG.RES.dash); }
   { // estado de las acciones (recarga, sin resistencia, guardia puesta o rota)
     const q = (id: string) => h!.querySelector<HTMLElement>(`[data-acc-rpg="${id}"]`)!;
-    const pon = (id: string, carga: number, on: boolean, mal: boolean) => { const b = q(id); (b.firstElementChild!.nextElementSibling as HTMLElement).style.height = `${Math.round(Math.max(0, Math.min(1, carga)) * 100)}%`; b.classList.toggle('on', on); b.classList.toggle('mal', mal); };
+    const pon = (id: string, carga: number, on: boolean, mal: boolean) => { const b = q(id); b.style.setProperty('--cd', `${Math.round(Math.max(0, Math.min(1, carga)) * 360)}deg`); b.classList.toggle('on', on); b.classList.toggle('mal', mal); };
     pon('atacar', estado.mil.rey.cd / C.ESPADA.cd, false, estado.mil.rey.muerto > 0);
     pon('esquiva', dashCd / RPG.DASH.cd, dashT > 0, resRey.v < RPG.RES.dash);
     pon('guardia', guardiaRotaT / 1.2, bloqueando(), guardiaRotaT > 0 || resRey.v < 1);
+    { // v0.99.224: Atacar enseña tu arma y Bloquear tu escudo (o el arma con la que paras)
+      const arma = estado.reino.equipo.arma ?? estado.reino.equipo.corta ?? null, esc = escudoUsable(), ba = q('atacar'), bg = q('guardia');
+      if (ba.dataset.v !== String(arma)) { ba.dataset.v = String(arma); ba.querySelector('img')!.src = arma && AR2.PIEZA_REY[arma] ? iconoPieza(arma) : iconoHab('atacar'); }
+      if (bg.dataset.v !== String(esc)) { bg.dataset.v = String(esc); bg.querySelector('img')!.src = esc ? spriteEscudo(esc, estado.reino.aspecto.estandarte).toDataURL() : iconoHab('guardia'); bg.title = esc ? `Bloquear con ${EQ.ESCUDO[esc].nombre} (clic derecho o Q)` : 'Bloquear con el arma (para menos; el escudo solo va con arma corta o cuchillo)'; }
+    }
     for (const que of ['cura', 'vigor'] as const) { // v0.99.221: lo que se usará y cuántos quedan
       const id = FL.mejorPara(estado.mochila, que), n = FL.cuantosPara(estado.mochila, que), b = q(que);
       pon(que, usoCd / 0.5, que === 'cura' && bebiendoT > 0, !id);
       b.querySelector('.hr-cargas')!.textContent = String(n);
       const im = b.querySelector('img')!, src = id ? (spriteItem(id)?.toDataURL() ?? '') : '';
-      const clave = id ?? '-'; if (b.dataset.usa !== clave) { b.dataset.usa = clave; im.src = src || iconoUI(que); b.title = (que === 'cura' ? 'Curarse (R): ' : 'Resistencia (F): ') + (id ? `usará ${FL.ITEMS[id].nombre} — ${FL.ITEMS[id].desc}` : 'no llevas nada; haz remedios desde la mochila o en la Taberna y el Laboratorio'); }
+      const clave = id ?? '-'; if (b.dataset.usa !== clave) { b.dataset.usa = clave; im.src = src || iconoHab(que); b.title = (que === 'cura' ? 'Curarse (R): ' : 'Resistencia (F): ') + (id ? `usará ${FL.ITEMS[id].nombre} — ${FL.ITEMS[id].desc}` : 'no llevas nada; haz remedios desde la mochila o en la Taberna y el Laboratorio'); }
     }
   }
   const sk = skinRey();
