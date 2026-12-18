@@ -64,4 +64,10 @@ describe('IA con cabeza (v0.99.246)', () => {
     expect(IA.seDesbanda(3, 10, false)).toBe(true); expect(IA.seDesbanda(3, 10, true)).toBe(false); expect(IA.seDesbanda(5, 10, false)).toBe(false);
     expect(IA.huyeBestia(0.2, false)).toBe(true); expect(IA.huyeBestia(0.2, true)).toBe(false);
   });
+  it('tercera capa (v0.99.248): aprenden que confías en las torres', () => {
+    const m = IA.nuevaMemoria();
+    for (let i = 0; i < 6; i++) IA.observarTorres(m, 20, 10);
+    expect(IA.pesosPapel(m).coloso).toBeGreaterThan(1.8);
+    expect(IA.lecciones(m).join(' ')).toMatch(/torres/);
+  });
 });

@@ -3836,7 +3836,8 @@ function moverCiudadanos(dt: number) {
     if (fase === 'fiesta') repartirCiudadanos();
   }
   { const hora = CL.horaDe(Date.now()), cols = estado.eco.colonias; // v0.99.177: los de las colonias siguen el horario de SU colonia
-    HB.actualizar(habitantes, (h) => (h.col !== undefined && cols?.[h.col]?.tn ? VD.faseDe(hora, cols[h.col].tn!.horario) : fase), dt, transitable); }
+    const malos = estado.mil.unidades.filter((u) => u.vida > 0 && (u.bando === 'horda' || u.horda)); // v0.99.248: los vecinos huyen a casa si hay enemigos cerca
+    HB.actualizar(habitantes, (h) => (h.col !== undefined && cols?.[h.col]?.tn ? VD.faseDe(hora, cols[h.col].tn!.horario) : fase), dt, transitable, malos.length ? (x, y) => malos.some((u) => Math.abs(u.x - x) < 8 && Math.abs(u.y - y) < 8) : undefined); }
   // v0.99: los parados buscan trabajo solos y las familias salen a hacer recados (agua, compra, templo, taberna)
   trabajoT += dt;
   if (trabajoT > 0.8 && estado.ciudad) {

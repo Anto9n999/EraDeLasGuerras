@@ -16,6 +16,7 @@ export interface Memoria {
   /** derrotas de las hordas por cada lado (N, E, S, O), que se van olvidando */ fallos: [number, number, number, number];
   /** lado por el que llegó la última horda y si consiguió saquear */ ultimoLado?: number; saqueo?: boolean;
   /** hordas que han visto tu ejército */ vistas: number;
+  /** v0.99.248: cuánto confías en las torres (torres por cada enemigo de la horda, de 0 a 1) */ torres?: number;
 }
 export const nuevaMemoria = (): Memoria => ({ distancia: 0, caballeria: 0, maquinas: 0, reyDelante: 0, fallos: [0, 0, 0, 0], vistas: 0 });
 /** Cuánto pesa lo último que ven frente a lo que recordaban (media que se olvida). */
@@ -33,19 +34,21 @@ export function observarEjercito(m: Memoria, tropas: Tropa[]) {
   m.maquinas += (f('maquina') - m.maquinas) * APRENDE;
   m.vistas++;
 }
+/** v0.99.248: al salir, cuentan tus torres frente a su tamaño. */
+export function observarTorres(m: Memoria, torres: number, tamHorda: number) { const v = Math.min(1, torres / Math.max(1, tamHorda)); m.torres = (m.torres ?? 0) + (v - (m.torres ?? 0)) * APRENDE; }
 /** Cada segundo de batalla: ¿está el Rey peleando delante? (muy despacio: una costumbre, no un momento) */
 export function notarRey(m: Memoria, delante: boolean, dt: number) { m.reyDelante += ((delante ? 1 : 0) - m.reyDelante) * Math.min(1, dt * 0.02); }
 
 /** Multiplicadores del peso de cada papel de la horda (hordas.ts PAPELES) según lo aprendido. */
 export function pesosPapel(m: Memoria): Record<string, number> {
   const s = (v: number) => Math.max(0, v - 0.15) / 0.85; // por debajo del 15 % ni lo notan
-  const d = s(m.distancia), c = s(m.caballeria), q = s(m.maquinas), r = s(m.reyDelante);
+  const d = s(m.distancia), c = s(m.caballeria), q = s(m.maquinas), r = s(m.reyDelante), t = s(m.torres ?? 0);
   return {
-    escudero: 1 + 2.5 * d, // escudos contra tus flechas
+    escudero: 1 + 2.5 * d + 1.5 * t, // escudos contra tus flechas y tus torres
     rastreador: 1 + 1.5 * d + 1.5 * r, // rápidos que rodean y van a por tus tiradores (o a por el Rey)
     tirador: 1 + 1.5 * c + 1 * r, // disparan a tus jinetes y al Rey
     berserker: 1 + 2 * q, // se lanzan contra tus máquinas
-    coloso: 1 + 0.8 * q,
+    coloso: 1 + 0.8 * q + 1.2 * t, // los que aguantan el castigo de las torres
     lanzador: 1 + 0.6 * c,
   };
 }
@@ -74,6 +77,7 @@ export function lecciones(m: Memoria, ladoElegido?: number, torresPorLado?: numb
   const t: string[] = [];
   if (m.distancia > UMBRAL) t.push('traen escuderos y rastreadores contra tus tiradores');
   if (m.caballeria > UMBRAL) t.push('traen más tiradores contra tus jinetes');
+  if ((m.torres ?? 0) > UMBRAL + 0.15) t.push('traen escuderos y colosos que aguantan tus torres');
   if (m.maquinas > UMBRAL) t.push('traen berserkers para destrozar tus máquinas');
   if (m.reyDelante > UMBRAL + 0.1) t.push('saben que tu Rey pelea en primera fila e irán a por él');
   if (ladoElegido !== undefined && torresPorLado && m.vistas >= 2) {

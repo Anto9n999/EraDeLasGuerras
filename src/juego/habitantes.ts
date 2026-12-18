@@ -97,9 +97,11 @@ export function repartir(e: Economia, ciudad: Ciudad, viejos: Habitante[], tope:
 export const destinoDe = (h: Habitante, fase: Fase): Punto => (fase === 'trabajo' ? h.puesto : fase === 'fiesta' ? h.fiesta ?? h.casa : h.casa);
 
 /** Mueve a todos según la fase del día. Un vecino al que no hay camino espera en casa (no atraviesa acantilados). */
-export function actualizar(hab: Habitante[], fase: Fase | ((h: Habitante) => Fase), dt: number, pisable: Pisable) {
+/** v0.99.248 (IA): `peligro` = ¿hay enemigos cerca de este punto? Entonces el vecino deja lo que hace y corre a esconderse en casa. */
+export function actualizar(hab: Habitante[], fase: Fase | ((h: Habitante) => Fase), dt: number, pisable: Pisable, peligro?: (x: number, y: number) => boolean) {
   for (const h of hab) {
-    const d = destinoDe(h, typeof fase === 'function' ? fase(h) : fase), k = `${d.x.toFixed(2)},${d.y.toFixed(2)}`;
+    const huye = h.estado !== 'casa' && !!peligro?.(h.x, h.y);
+    const d = huye ? h.casa : destinoDe(h, typeof fase === 'function' ? fase(h) : fase), k = `${d.x.toFixed(2)},${d.y.toFixed(2)}`;
     if (dist(h, d) < 0.15) {
       h.x = d.x; h.y = d.y; h.ruta = undefined; h.dest = k;
       h.estado = d === h.casa ? 'casa' : d === h.puesto ? 'trabaja' : 'fiesta';
@@ -113,6 +115,6 @@ export function actualizar(hab: Habitante[], fase: Fase | ((h: Habitante) => Fas
       h.dest = k;
     }
     h.estado = 'anda';
-    if (AN.avanzar(h, h.vel * dt)) { h.x = d.x; h.y = d.y; }
+    if (AN.avanzar(h, h.vel * (huye ? 1.8 : 1) * dt)) { h.x = d.x; h.y = d.y; }
   }
 }

@@ -777,6 +777,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       IA.asentarHorda(mem);
       IA.observarEjercito(mem, c.unidades.filter((u) => u.bando === 'rey' && u.vida > 0).map((u) => ({ distancia: !!DEFU[u.tipo].distancia, montada: NECESITA_CRIADERO.has(u.tipo), maquina: MAQUINAS.has(u.tipo) })));
       const torresLado = [0, 0, 0, 0]; for (const t of env.torres) torresLado[IA.ladoDe(t.x - ciudad.x, t.y - ciudad.y)]++;
+      IA.observarTorres(mem, env.torres.length, n);
       const lado = IA.elegirLado(mem, torresLado, Math.random); mem.ultimoLado = lado;
       const aprendido = IA.lecciones(mem, lado, torresLado), notaIA = aprendido.length ? ` 🧠 Tus espías avisan: han aprendido de ti y ${aprendido.join('; ')}.` : '';
       let sx = ciudad.x, sy = ciudad.y;
