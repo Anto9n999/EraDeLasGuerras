@@ -189,6 +189,7 @@ import * as PAS from './juego/pistasAtasco';
 import * as HR from './juego/harem';
 import * as DCO from './juego/decoracion'; // v0.99.180
 import * as BQ from './juego/bosques'; // v0.99.181
+import * as VLC from './juego/volcanes'; // v0.99.183
 import * as RHR from './render/harem';
 import * as DIO from './juego/dioses';
 import * as RDI from './render/dioses';
@@ -630,6 +631,31 @@ const zonaClima = (t: number): CL.Zona => (SECOS.has(t) ? 'seco' : FRIOS.has(t) 
 const tiempoAqui = (x: number, y: number, t: number) => { const ti = M.tipoEn(x, y); return CL.tiempoEn(x, y, t, FRIOS.has(ti), zonaClima(ti)); };
 const protegidaDe = (tc: CL.Tiempo) => CL.esTemporal(tc) && estado.eco.edificios.some((b) => b.obra <= 0 && CL.TEMPORAL[tc].protege.includes(b.tipo));
 let temporalVisto = '', temporalAvisado = -1;
+/** v0.99.183: volcán activo cerca de tu ciudad (25 casillas): avisa con temblores y, al estallar, prende fuego a lo cercano. */
+let volcanCiudad: { x: number; y: number } | null = null, volcanClave = '', volcanFase: 'calma' | 'aviso' | 'erupcion' = 'calma', volcanN = -1;
+function tickVolcan(t: number) {
+  const c = estado.ciudad; if (!c || enInicio) { volcanCiudad = null; return; }
+  const k = `${Math.floor(c.x)},${Math.floor(c.y)}`;
+  if (k !== volcanClave) { volcanClave = k; volcanCiudad = VLC.volcanCerca(c.x, c.y, 25, (x, y) => M.tipoEn(x, y) === T.VOLCAN); }
+  const v = volcanCiudad; if (!v) return;
+  const obs = estado.eco.edificios.some((b) => b.tipo === 'observatorio' && b.obra <= 0), f = VLC.fase(v.x, v.y, t, obs);
+  if (f.f === 'aviso' && volcanFase === 'calma') avisar(`🌋 El volcán tiembla y echa humo: erupción en ${Math.ceil(f.falta / 60000)} min. Aparta lo que esté a ${VLC.RADIO_ERUPCION} casillas del cráter o ten bomberos.${obs ? '' : ' (Un Observatorio avisa mucho antes.)'}`, 'mal');
+  if (f.f === 'erupcion' && volcanN !== f.n) {
+    volcanN = f.n;
+    const bomb = estado.eco.edificios.filter((b) => (b.tipo === 'bomberos' || b.tipo === 'central_bomberos') && b.obra <= 0).length;
+    const arden = VLC.quemados(v, estado.eco.edificios.filter((b) => b.obra <= 0 && !estado.emerg.incendios.some((i) => i.ed === b.id)), bomb);
+    for (const b of arden) estado.emerg.incendios.push({ ed: b.id, f: 30 });
+    if (volcanFase !== 'erupcion') avisar(`🌋 ¡ERUPCIÓN! ${arden.length ? `Lluvia de fuego: arden ${arden.length} edificio${arden.length > 1 ? 's' : ''}.` : 'La lava no alcanza tu ciudad.'}${bomb ? ' Tus bomberos frenan parte del fuego.' : ''}`, arden.length ? 'mal' : 'bien');
+  }
+  volcanFase = f.f;
+}
+/** Humo (aviso) o columna de fuego (erupción) sobre el cráter. */
+function dibujarVolcan() {
+  const v = volcanCiudad; if (!v || volcanFase === 'calma') return;
+  const [x, y] = aPantalla(cam, v.x + 0.5, v.y + 0.5), k = Math.max(1, cam.s / 8), an = performance.now() / 1000;
+  for (let i = 0; i < 8; i++) { const h = ((an * 0.4 + i / 8) % 1); ctx.fillStyle = volcanFase === 'erupcion' ? `rgba(${200 + 55 * (1 - h)},${80 * (1 - h)},20,${0.8 * (1 - h)})` : `rgba(90,90,90,${0.6 * (1 - h)})`; const r = (4 + h * 10) * k; ctx.beginPath(); ctx.arc(x + Math.sin(i * 2.1 + an) * 4 * k * h, y - h * 60 * k, r, 0, Math.PI * 2); ctx.fill(); }
+  if (volcanFase === 'erupcion') { ctx.fillStyle = 'rgba(255,90,20,0.25)'; ctx.beginPath(); ctx.arc(x, y, VLC.RADIO_ERUPCION * cam.s, 0, Math.PI * 2); ctx.fill(); }
+}
 /** Avisa cuando un temporal llega a la ciudad y, 6 min antes, cuando se acerca (para prepararse). */
 function avisosTemporal(t: number) {
   const c = estado.ciudad; if (!c || enInicio) return;
@@ -644,7 +670,7 @@ function actualizarClima() {
   climaT = t;
   const r = estado.rey, c = estado.ciudad;
   tiempoRey = climaForzado.tiempo ?? tiempoAqui(r.x, r.y, t);
-  avisosTemporal(t); // v0.99.183
+  avisosTemporal(t); tickVolcan(t); // v0.99.183
   { // eventos de temporada
     const nuevo = EV.eventoEn(t);
     if (nuevo?.ev.id !== evActual?.ev.id) {
@@ -6692,6 +6718,7 @@ function dibujar() {
   for (const g of jefesVisibles()) objs.push({ y: g.y + 1, f: () => dibujarGuarida(g) });
   for (const l of lugaresPNVisibles()) objs.push({ y: l.y + 1, f: () => dibujarLugarPN(l) }); // v0.99.169
   for (const n of nidosDragonVisibles()) objs.push({ y: n.y + 1, f: () => dibujarNidoDragon(n) }); // v0.99.173
+  if (volcanCiudad && volcanFase !== 'calma') objs.push({ y: volcanCiudad.y + 0.5, f: dibujarVolcan }); // v0.99.183
   { const pj = posJaula(); if (pj && estado.caldera.dragones.length) objs.push({ y: pj.y + 0.5, f: dibujarJaula }); if (estado.caldera.llevando != null) objs.push({ y: estado.rey.y + 0.6, f: dibujarDragonEnMano }); } // v0.99.174
   if (estelaHielo.size) objs.push({ y: -1e9, f: dibujarEstelaHielo }); // v0.99.149: el canal del rompehielos, bajo todo lo demás
   if (sendas.size) objs.push({ y: -1e9 + 1, f: dibujarSendas }); // v0.99.152: sendas de las trompapalas

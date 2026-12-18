@@ -1,5 +1,6 @@
 // Economía de la ciudad-estado: recursos, edificios, población. Funciones puras (sin DOM) para poder probarlas
 // y, más adelante, ejecutarlas en el host de la partida online.
+import { volcanCerca, RADIO_FERTIL, BONO_FERTIL } from './volcanes';
 import * as ANX from './anexos';
 import { FE_IDS, FE, eraMin, esUnico, coste as costeFe, type IdFe } from './fe50';
 import * as PA from './parcelas';
@@ -778,7 +779,8 @@ export function factorTerreno(tipo: TipoEd, x: number, y: number, tipoEn: (x: nu
       if (p.terreno.includes(tipoEn(x + i, y + j))) n++;
     }
   // v0.63: en tierra de delta los campos rinden un 30 % más (limo del río)
-  if (p.modo === 'fertil') return (0.4 + 0.8 * (n / total)) * (p.r === 'comida' && esDelta(x + 1, y + 1) ? 1.3 : 1);
+  // v0.99.183: la ceniza de un volcán cercano abona la tierra (+30 %)
+  if (p.modo === 'fertil') return (0.4 + 0.8 * (n / total)) * (p.r === 'comida' && esDelta(x + 1, y + 1) ? 1.3 : 1) * (p.r === 'comida' && volcanCerca(x + 1, y + 1, RADIO_FERTIL, (a, b) => { const t = tipoEn(a, b); return t === T.VOLCAN || t === T.CENIZA; }) ? BONO_FERTIL : 1);
   // v0.65: en el fondo de un cañón la roca está a la vista: minas y canteras rinden un 25 % más
   const canon = (p.r === 'piedra' || p.r === 'hierro') && esCanon(x + 1, y + 1) ? BONO_CANON : 1;
   return Math.min(1.5, Math.max(0.1, n / 14)) * canon;
