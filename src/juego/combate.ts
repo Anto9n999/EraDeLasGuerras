@@ -926,7 +926,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     // orden táctica de ataque: va a por ese enemigo esté donde esté (si ya no existe, se olvida la orden)
     const foco = u.foco !== undefined ? c.unidades.find((e) => e.id === u.foco && e.vida > 0) : undefined;
     if (u.foco !== undefined && !foco) { delete u.foco; if (u.orden) u.orden = { x: u.x, y: u.y }; }
-    const aggro = u.bando === 'rey' ? (u.tipo === 'lagarto_explorador' ? 12 : 8) : u.tipo === 'pirata' || u.tipo === 'fragata_pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan' || u.tipo === 'dragon_ancestral' ? 18 : u.campamento ? 7 : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5;
+    const aggro = u.bando === 'rey' ? (u.tipo === 'lagarto_explorador' ? 12 : 8) : u.tipo === 'pirata' || u.tipo === 'fragata_pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan' || u.tipo === 'dragon_ancestral' ? 18 : u.campamento ? (u.tipo === 'pirata_tierra' || u.tipo === 'capitan_pirata' ? 11 : 7) : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5;
     // v0.99.246: cada unidad PUNTÚA a sus posibles objetivos y elige el mejor (ia.ts), en vez de ir siempre al más cercano
     const papelU = u.var !== undefined ? HO.variante(u.var)?.papel.id : undefined, mem = c.ia;
     const aggroU = aggro + (u.bando === 'salvaje' && (u.nido || u.zona) && manadaHerida.has(String(u.nido ?? u.zona)) ? IA.ALERTA_MANADA : 0); // v0.99.247: la manada defiende a los suyos

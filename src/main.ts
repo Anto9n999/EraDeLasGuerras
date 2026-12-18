@@ -3328,6 +3328,7 @@ function renombreRey() {
 function islaVencida(clave: string, desde?: { x: number; y: number }) {
   const r = IS.vencer(estado.islas, clave, Date.now());
   if (!r) return;
+  if (r.oro) { estado.eco.rec.oro += r.oro; JG.flotar(r.isla.x, r.isla.y - 1, `+${r.oro} oro del botín`, '#ffd34a', true); avisar(`💰 Saqueas el pueblo de ${r.isla.nombre}: +${r.oro} de oro.`, 'bien'); }
   if (r.completa) {
     if (r.saber) IS.darSaber(estado.eco, r.saber, r.n);
     A.sonar('victoria'); JG.confeti(r.isla.x, r.isla.y - 2, r.primera ? 120 : 50); JG.flotar(r.isla.x, r.isla.y - 3, r.primera ? '¡ISLA CONQUISTADA!' : '¡ISLA LIMPIA!', '#ffe680', true);
@@ -11977,11 +11978,11 @@ $('dlg-imperios').addEventListener('click', (e) => {
 /** v0.99.17: construcciones de las islas del Poniente (torres, criptas, campamentos corsarios, altares). */
 function gruposIslaVisibles() {
   if (cam.x - cam.W / 2 / cam.s > 0 || cam.s < 1.5) return [];
-  const w = cam.W / 2 / cam.s + 30, h = cam.H / 2 / cam.s + 30, out: { g: IS.GrupoIsla; tipo: M.TipoIsla }[] = [];
-  for (const l of IS.islasCerca(cam.x - w, cam.y - h, cam.x + w, cam.y + h)) for (const g of IS.gruposDe(l)) if (Math.abs(g.x - cam.x) < w && Math.abs(g.y - cam.y) < h && visto(g.x, g.y)) out.push({ g, tipo: l.tipo });
+  const w = cam.W / 2 / cam.s + 30, h = cam.H / 2 / cam.s + 30, out: { g: IS.GrupoIsla; tipo: M.TipoIsla | M.PuebloIsla }[] = [];
+  for (const l of IS.islasCerca(cam.x - w, cam.y - h, cam.x + w, cam.y + h)) for (const g of IS.gruposDe(l)) if (Math.abs(g.x - cam.x) < w && Math.abs(g.y - cam.y) < h && visto(g.x, g.y)) out.push({ g, tipo: g.pueblo ?? l.tipo });
   return out;
 }
-function dibujarGrupoIsla(g: IS.GrupoIsla, tipo: M.TipoIsla) {
+function dibujarGrupoIsla(g: IS.GrupoIsla, tipo: M.TipoIsla | M.PuebloIsla) {
   const s = cam.s, [cx, cy] = aPantalla(cam, g.x, g.y), libre = IS.vencido(estado.islas, g.clave, Date.now());
   if (s < 5) { const t = 4 * dpr; ctx.fillStyle = '#10141a'; ctx.fillRect(cx - t - dpr, cy - t - dpr, t * 2 + 2 * dpr, t * 2 + 2 * dpr); ctx.fillStyle = libre ? '#555' : tipo === 'pirata' ? '#1a1a1a' : tipo === 'mazmorra' ? '#5a3a8a' : tipo === 'santuario' ? '#8a6aff' : '#c8963a'; ctx.fillRect(cx - t, cy - t, t * 2, t * 2); return; }
   const k = s / TS, base = cy + 1.5 * s;
@@ -12001,6 +12002,29 @@ function dibujarGrupoIsla(g: IS.GrupoIsla, tipo: M.TipoIsla) {
     if (!libre) { const t = performance.now() / 400; ctx.fillStyle = `rgba(191,168,255,${0.4 + 0.3 * Math.sin(t)})`; ctx.beginPath(); ctx.arc(cx, base - 38 * k, 4 * k, 0, Math.PI * 2); ctx.fill(); }
   } else if (tipo === 'salvaje') {
     for (const [x, y] of [[-8, -3], [4, -2], [-2, -6]]) { R(x, y, 6, 3, '#e8e0d0'); R(x + 1, y + 1, 4, 1, '#c8b89a'); }
+  } else if (tipo === 'aldea' || (tipo === 'fortin' && g.nombre.startsWith('Pueblo'))) {
+    // v0.99.250: aldea de pescadores: casitas de madera de distintas alturas, una con tejado redondo, redes y barca
+    const casa = (x: number, w: number, h: number, techo: string, redondo = false) => { R(x - 1, -h - 1, w + 2, h + 1, '#2a1c14'); R(x, -h, w, h, '#b8936a'); R(x + 2, -6, 3, 6, '#3a2a1a'); R(x + w - 5, -h + 3, 3, 3, libre ? '#333' : '#ffd890');
+      if (redondo) { ctx.fillStyle = techo; ctx.beginPath(); ctx.arc(Math.round(cx + (x + w / 2) * k), Math.round(base - h * k), (w / 2 + 1) * k, Math.PI, 0); ctx.fill(); }
+      else for (let i = 0; i < 5; i++) R(x - 1 + i, -h - 5 + i, w + 2 - i * 2, 1, techo); };
+    casa(-22, 12, 12, '#8a3a2a'); casa(-6, 10, 17, '#4a5a7a', true); casa(8, 14, 10, '#6a4a2a');
+    R(-26, 2, 52, 2, '#6a5034'); for (const x of [-24, -10, 6, 20]) R(x, 2, 1, 4, '#3a2a1a'); // embarcadero
+    R(24, 0, 9, 3, '#5a3a22'); R(25, -1, 7, 1, '#7a5a3a'); // barca
+    if (!libre) humo(cx - 2 * k, base - 22 * k, k, 7, '#c8c4bc');
+  } else if (tipo === 'fortin') {
+    // fortín: empalizada + torre redonda con cúpula de cobre y cañón
+    for (let x = -22; x <= 22; x += 3) R(x, -10, 2, 10, '#5a3a22');
+    R(-7, -34, 14, 34, '#2a1c14'); R(-6, -33, 12, 33, '#9a8a78'); R(-5, -24, 3, 4, '#1a1410'); R(2, -14, 3, 4, '#1a1410');
+    ctx.fillStyle = '#4a8a7a'; ctx.beginPath(); ctx.arc(cx, base - 34 * k, 8 * k, Math.PI, 0); ctx.fill();
+    R(-1, -48, 2, 6, '#2a1c14'); R(8, -28, 10, 3, '#2a2a30'); R(16, -29, 3, 5, '#1a1a1e');
+    R(1, -60, 1, 12, '#2a1c14'); R(2, -60, 8, 5, libre ? '#555' : '#2a5a8a');
+  } else if (tipo === 'nido') {
+    // nido de piratas: chozas sobre pilotes, calavera en la bandera y hogueras
+    const choza = (x: number, w: number) => { for (const px of [x, x + w - 2]) R(px, -6, 2, 6, '#3a2a1a'); R(x - 1, -18, w + 2, 12, '#2a1c14'); R(x, -17, w, 11, '#7a5a3a'); for (let i = 0; i < 6; i++) R(x - 2 + i, -24 + i, w + 4 - i * 2, 1, '#c8a860'); R(x + w / 2 - 2, -14, 4, 6, '#1a1410'); };
+    choza(-24, 14); choza(4, 18);
+    R(-6, -46, 1, 46, '#2a1c14'); R(-5, -46, 12, 8, '#141414'); R(-1, -44, 4, 3, '#e8e4d8'); R(0, -41, 2, 1, '#e8e4d8');
+    if (!libre) { const t = performance.now() / 120; ctx.fillStyle = `rgba(255,${140 + 40 * Math.sin(t)},40,0.9)`; ctx.fillRect(Math.round(cx - 12 * k), Math.round(base - 5 * k), Math.ceil(4 * k), Math.ceil(4 * k)); }
+    R(-14, 0, 6, 2, '#3a2a1a');
   }
   rotulo(g.nombre, cx, base + 6 * dpr, 12, libre ? '#aaa' : '#ffcf9a');
   if (libre) rotulo('Vencido · se rearma', cx, base + 20 * dpr, 11, '#aaa');

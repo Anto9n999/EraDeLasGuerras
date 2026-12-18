@@ -7,7 +7,7 @@ describe('Islas del Poniente (v0.99.17)', () => {
   const todas = M.islas();
   const de = (t: M.TipoIsla) => todas.find((l) => l.tipo === t)!;
   it('cada tipo de isla tiene sus defensores (las vírgenes, ninguno)', () => {
-    expect(IS.gruposDe(de('virgen'))).toEqual([]);
+    expect(IS.gruposDe(de('virgen')).every((g) => g.pueblo)).toBe(true); // v0.99.250: en las vírgenes solo defienden los pueblos
     expect(IS.gruposDe(de('mazmorra')).length).toBe(4);
     for (const t of ['fortaleza', 'mazmorra', 'pirata', 'salvaje', 'santuario'] as M.TipoIsla[]) for (const g of IS.gruposDe(de(t))) for (const u of g.guardia) expect(DEFU[u], u).toBeDefined();
   });
@@ -38,5 +38,24 @@ describe('Islas del Poniente (v0.99.17)', () => {
     expect(IS.pisar(e, l.x, l.y)).toContain('corsarios');
     expect(IS.pisar(e, l.x, l.y)).toBeNull();
     expect(IS.flotaCorsaria(-15000).length).toBeGreaterThan(IS.flotaCorsaria(-1000).length);
+  });
+});
+
+describe('v0.99.250: pueblos de las islas del Poniente', () => {
+  it('cerca de la mitad de las islas está habitada (pueblos + guaridas) y los pueblos dan oro', async () => {
+    const { islaDeCelda } = await import('../mundo/mundo');
+    let n = 0, hab = 0, nidos = 0;
+    for (let i = -40; i < 0; i++) for (let j = 0; j < 40; j++) { const l = islaDeCelda(i, j); if (!l) continue; n++; if (l.pueblo || l.tipo === 'pirata') hab++; if (l.pueblo === 'nido') nidos++;
+      if (l.pueblo) { const g = IS.gruposDe(l).filter((x) => x.pueblo); expect(g.length).toBeGreaterThan(0); expect(g.every((x) => (x.botin ?? 0) > 0)).toBe(true); } }
+    expect(n).toBeGreaterThan(50);
+    expect(hab / n).toBeGreaterThan(0.4); expect(hab / n).toBeLessThan(0.62);
+    expect(nidos).toBeGreaterThan(0);
+  });
+  it('vencer un pueblo da su botín', async () => {
+    const { islaDeCelda } = await import('../mundo/mundo');
+    let l = null; for (let i = -40; i < 0 && !l; i++) for (let j = 0; j < 40 && !l; j++) { const x = islaDeCelda(i, j); if (x?.pueblo === 'nido') l = x; }
+    const g = IS.gruposDe(l!).find((x) => x.pueblo)!;
+    const r = IS.vencer(IS.nuevo(), g.clave, Date.now());
+    expect(r?.oro).toBe(g.botin);
   });
 });

@@ -85,7 +85,6 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 
 ## PENDIENTE (lo único que queda anotado)
-- **SIGUIENTE (pedido 18-12):** en el Poniente (Z2), la mitad de las islas con pueblos: aldeas costeras, pequeñas fortalezas-pueblo y algunas guaridas de piratas agresivos con buen botín. Ampliar mundo.ts (una capa nueva en las islas, sin rehacer el mapa). La capital solo en la Z1 (ya es así: se funda al empezar); las colonias en cualquier zona, la Z1 incluida.
 - ~~**IA DE ENEMIGOS Y EJÉRCITO**~~ HECHO en v0.99.246 (juego/ia.ts). Historia: Preguntó por una red neuronal; se le
   recomendó NO usar una de verdad (hay que entrenarla, es imprevisible, pesa con cientos de unidades) y en su lugar:
   (1) IA por puntuación (utility AI): cada unidad valora atacar/huir/flanquear/curarse/proteger y elige; arqueros atrás,
@@ -164,6 +163,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.247: IA, segunda capa (ia.ts + test): fuego concentrado (los tiradores de ambos bandos prefieren al que ya atacan otros, Unidad.apunta); la horda marcha en bloque (el que se adelanta espera) y rastreadores/jinetes flanquean por un lado (puntoFlanco); tiradores enemigos se apartan del cuerpo a cuerpo y el chamán se queda detrás; desbandada sin caudillo con menos del 40 % (los heridos huyen, aviso); bestias malheridas huyen 6 s (no las legendarias ni jefes) y la manada atacada ve más lejos para defender a los suyos.
 - v0.99.248: IA, tercera capa: los vecinos dejan lo que hacen y corren a esconderse en casa si hay enemigos cerca (habitantes.actualizar con peligro); las hordas aprenden que confías en las torres y traen escuderos y colosos (Memoria.torres, observarTorres, aviso de espías).
 - v0.99.249: los jefes tienen muchos ataques (ataquesJefe.ts): 12 especiales repartidos en 5 familias (bestia, guerrero, mar, mago, máquina): barrido, embestida, onda, aliento, lluvia, salto, refuerzos, curarse, rugido, remolino, veneno y rayo. Cada uno se avisa con una zona roja en el suelo (y su nombre) para poder esquivarlo; con menos de la mitad de vida entran en FURIA y atacan más a menudo.
+- v0.99.250: pueblos en las islas del Poniente (Z2): el 80 % de las islas salvajes y vírgenes tienen aldea costera (milicia, casitas, embarcadero y barca), fortín-pueblo (empalizada, torre con cúpula y cañón) o nido de piratas (chozas sobre pilotes, bandera con calavera). Contando las guaridas, la mitad de las islas está habitada. Cada grupo da oro al caer (más en los nidos), y los piratas de tierra son agresivos: atacan desde más lejos. La capital sigue solo en la Z1; las colonias van en cualquier zona.
   (grupos vía faunaPolar.ts), dibujos en render/vidaPolar.ts, render/bestiarioPolar.ts y render/humanoidesPolar.ts (pincel de humanoides).
 - v0.99.180-189: salón del trono decorable · bosques que rebrotan o se pierden · escenas en el móvil · clima por bioma ·
   volcanes · migraciones · trabajo infantil · bandas y mafias · plaza mayor que crece · puentes habitados.

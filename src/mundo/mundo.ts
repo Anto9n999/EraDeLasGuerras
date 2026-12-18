@@ -176,7 +176,9 @@ function continenteNorte(x: number, y: number) {
 
 // ---------------- v0.99.16: islas del Mar del Poniente ----------------
 export type TipoIsla = 'fortaleza' | 'mazmorra' | 'pirata' | 'virgen' | 'salvaje' | 'santuario';
-export interface Isla { clave: string; i: number; j: number; x: number; y: number; rx: number; ry: number; tipo: TipoIsla; nombre: string }
+/** v0.99.250: pueblos de las islas: aldea costera, fortín-pueblo o nido de piratas agresivos (con la guarida, la mitad de las islas está habitada) */
+export type PuebloIsla = 'aldea' | 'fortin' | 'nido';
+export interface Isla { clave: string; i: number; j: number; x: number; y: number; rx: number; ry: number; tipo: TipoIsla; nombre: string; pueblo?: PuebloIsla }
 export const CELDA_ISLA = 1500;
 const cacheIsla = new Map<number, Isla | null>();
 const SIL_ISLA = [['Tor', 'Mar', 'Esco', 'Gav', 'Nie', 'Cal', 'Bru', 'Pel', 'Ancl', 'Coral'], ['tuga', 'vela', 'llera', 'iota', 'bla', 'cala', 'ma', 'ícano', 'ada', 'ina']];
@@ -194,6 +196,7 @@ export function islaDeCelda(i: number, j: number): Isla | null {
     const x = Math.floor(x0 + 260 + hash(i, j, 8805) * (CELDA_ISLA - 520)), y = Math.floor(y0 + 260 + hash(i, j, 8806) * (CELDA_ISLA - 520));
     const nombre = `${NOMBRE_ISLA[tipo]} ${SIL_ISLA[0][Math.floor(hash(i, j, 8807) * 10)]}${SIL_ISLA[1][Math.floor(hash(i, j, 8808) * 10)]}`;
     isla = { clave: `isla:${i},${j}`, i, j, x, y, rx, ry, tipo, nombre };
+    if ((tipo === 'virgen' || tipo === 'salvaje') && hash(i, j, 8809) < 0.8) { const p = hash(i, j, 8810); isla.pueblo = p < 0.45 ? 'aldea' : p < 0.78 ? 'fortin' : 'nido'; }
   }
   cacheIsla.set(k, isla);
   return isla;

@@ -3,7 +3,7 @@
 // fondo, las guaridas piratas tienen corsarios y su capitán, las islas salvajes, cangrejos titánicos, y los santuarios,
 // espectros que guardan un altar. Al vencer todos los grupos de una isla se gana su SABER (la primera vez, triple):
 // los saberes desbloquean las ramas del Poniente en los árboles (v0.99.18), necesarias para las Tierras Reinadas.
-import { islaCerca, islaDeCelda, CELDA_ISLA, type Isla, type TipoIsla } from '../mundo/mundo';
+import { islaCerca, islaDeCelda, CELDA_ISLA, type Isla, type TipoIsla, type PuebloIsla } from '../mundo/mundo';
 import type { TipoU } from './combate';
 
 export type IdSaber = 'tactica' | 'arcano' | 'mar' | 'antiguo' | 'bestias';
@@ -45,16 +45,27 @@ const GRUPOS: Record<Exclude<TipoIsla, 'virgen'>, { dx: number; dy: number; trop
     { dx: 0, dy: 0, nombre: 'Altar del santuario', tropas: ['espectro_cripta', 'espectro_cripta', 'espectro_cripta', 'golem_coral'] },
   ],
 };
-export interface GrupoIsla { clave: string; isla: string; x: number; y: number; nivel: number; guardia: TipoU[]; mult: number; nombre: string }
+/** v0.99.250: los pueblos de las islas: milicia que defiende su aldea, fortines con cañón y nidos de piratas agresivos; dan oro al caer */
+export const PUEBLOS: Record<PuebloIsla, { nombre: string; texto: string; botin: number; grupos: { dx: number; dy: number; tropas: TipoU[]; nombre: string }[] }> = {
+  aldea: { nombre: 'Aldea costera', botin: 120, texto: 'una aldea de pescadores con su milicia. Si la tomas, paga tributo en oro.', grupos: [{ dx: 0.1, dy: 0.3, nombre: 'Aldea costera', tropas: ['marino_bastion', 'pirata_tierra'] }] },
+  fortin: { nombre: 'Fortín costero', botin: 260, texto: 'un pueblo amurallado con fortín y cañón. Guarda un buen cofre.', grupos: [{ dx: 0.05, dy: 0.3, nombre: 'Pueblo del fortín', tropas: ['marino_bastion', 'marino_bastion'] }, { dx: -0.2, dy: -0.2, nombre: 'Fortín costero', tropas: ['marino_bastion', 'canonero_bastion', 'capitan_bastion'] }] },
+  nido: { nombre: 'Nido de piratas', botin: 450, texto: '¡un nido de piratas agresivos! Atacan a quien se acerque, pero guardan un gran botín.', grupos: [{ dx: 0.15, dy: 0.3, nombre: 'Nido de piratas', tropas: ['pirata_tierra', 'pirata_tierra', 'pirata_tierra', 'canonero_bastion'] }, { dx: -0.25, dy: -0.15, nombre: 'Casa del botín', tropas: ['pirata_tierra', 'pirata_tierra', 'capitan_pirata'] }] },
+};
+export interface GrupoIsla { clave: string; isla: string; x: number; y: number; nivel: number; guardia: TipoU[]; mult: number; nombre: string; pueblo?: PuebloIsla; botin?: number }
 /** Grupos de defensores de una isla (claves "isla:i,j:n"). */
 export function gruposDe(l: Isla): GrupoIsla[] {
-  if (l.tipo === 'virgen') return [];
   const tier = tierIsla(l);
-  return GRUPOS[l.tipo].map((g, n) => {
+  const base = l.tipo === 'virgen' ? [] : GRUPOS[l.tipo];
+  const pue = l.pueblo ? PUEBLOS[l.pueblo].grupos.map((g, n) => {
+    const tropas = [...g.tropas];
+    for (let t = 1; t < tier; t++) tropas.push(g.tropas[t % g.tropas.length]);
+    return { clave: `${l.clave}:${base.length + n}`, isla: l.clave, x: l.x + 0.5 + g.dx * l.rx, y: l.y + 0.5 + g.dy * l.ry, nivel: l.pueblo === 'nido' ? 5 : 3, guardia: tropas, mult: multIsla(tier), nombre: g.nombre, pueblo: l.pueblo, botin: Math.round((PUEBLOS[l.pueblo!].botin * tier) / PUEBLOS[l.pueblo!].grupos.length) };
+  }) : [];
+  return [...base.map((g, n) => {
     const tropas = [...g.tropas];
     for (let t = 1; t < tier; t++) tropas.push(g.tropas[t % g.tropas.length]);
     return { clave: `${l.clave}:${n}`, isla: l.clave, x: l.x + 0.5 + g.dx * l.rx, y: l.y + 0.5 + g.dy * l.ry, nivel: 4, guardia: tropas, mult: multIsla(tier), nombre: g.nombre };
-  });
+  }), ...pue];
 }
 export function islaDeClave(clave: string): Isla | null {
   const m = /^isla:(-?\d+),(-?\d+)/.exec(clave);
@@ -75,7 +86,7 @@ export function hostilesCerca(e: EstadoIslas, cerca: { x: number; y: number }, r
   if (!q) return [];
   return gruposDe(q.isla).filter((g) => !vencido(e, g.clave, ahora) && Math.hypot(g.x - cerca.x, g.y - cerca.y) <= radio);
 }
-export interface Resultado { texto: string; saber?: IdSaber; n: number; isla: Isla; primera: boolean; completa: boolean }
+export interface Resultado { /** v0.99.250: oro del pueblo vencido */ oro?: number; texto: string; saber?: IdSaber; n: number; isla: Isla; primera: boolean; completa: boolean }
 /** Un grupo ha caído. Si era el último de la isla, se gana su saber (triple la primera vez). */
 export function vencer(e: EstadoIslas, clave: string, ahora: number): Resultado | null {
   const l = islaDeClave(clave);
@@ -83,12 +94,13 @@ export function vencer(e: EstadoIslas, clave: string, ahora: number): Resultado 
   e.vencidos[clave] = ahora + REARME_MIN * 60 * 1000;
   const grupos = gruposDe(l), quedan = grupos.filter((g) => !vencido(e, g.clave, ahora));
   const g = grupos.find((x) => x.clave === clave);
-  if (quedan.length) return { texto: `⚔ ${g?.nombre ?? 'Grupo'} de ${l.nombre} vencido. Quedan ${quedan.length}: ${quedan.map((x) => x.nombre.toLowerCase()).join(', ')}.`, n: 0, isla: l, primera: false, completa: false };
+  const oro = g?.botin;
+  if (quedan.length) return { oro, texto: `⚔ ${g?.nombre ?? 'Grupo'} de ${l.nombre} vencido. Quedan ${quedan.length}: ${quedan.map((x) => x.nombre.toLowerCase()).join(', ')}.`, n: 0, isla: l, primera: false, completa: false };
   const primera = !e.conquistadas.includes(l.clave);
   if (primera) e.conquistadas.push(l.clave);
   const saber = SABER_DE[l.tipo], n = (primera ? 3 : 1) * tierIsla(l);
   const s = saber ? SABERES[saber] : null;
-  return { texto: `🏝 ¡${l.nombre} es tuya${primera ? ' por primera vez' : ' otra vez'}!${s ? ` Encuentras ${n} ${s.icono} ${s.nombre.toLowerCase()}.` : ''}`, saber, n, isla: l, primera, completa: true };
+  return { oro, texto: `🏝 ¡${l.nombre} es tuya${primera ? ' por primera vez' : ' otra vez'}!${s ? ` Encuentras ${n} ${s.icono} ${s.nombre.toLowerCase()}.` : ''}`, saber, n, isla: l, primera, completa: true };
 }
 /** El Rey pisa una isla nueva: aviso de lo que hay. */
 export function pisar(e: EstadoIslas, x: number, y: number): string | null {
@@ -105,7 +117,8 @@ export function pisar(e: EstadoIslas, x: number, y: number): string | null {
     santuario: `🗿 ${l.nombre}: un santuario arcano. Espectros guardan el altar.`,
     virgen: `🌴 ${l.nombre}: tierra libre y tranquila. Puedes fundar aquí una colonia.`,
   };
-  return `${txt[l.tipo]}${l.tipo !== 'virgen' ? ` Peligro: ${'☠'.repeat(t)}` : ''}`;
+  const pu = l.pueblo ? ` Hay ${PUEBLOS[l.pueblo].texto}` : '';
+  return `${txt[l.tipo]}${pu}${l.tipo !== 'virgen' || l.pueblo ? ` Peligro: ${'☠'.repeat(t)}` : ''}`;
 }
 
 // ---------------- Saberes (se guardan con la economía: los usan los árboles) ----------------
