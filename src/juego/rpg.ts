@@ -47,3 +47,16 @@ export function deFrente(rx: number, ry: number, dirX: number, dirY: number, ax:
 export const MANA = { max: 100, porNivel: 3, regen: 9, vara: 18 };
 export const manaMax = (nivel: number) => MANA.max + MANA.porNivel * Math.max(0, nivel - 1);
 export const esVara = (tipo?: string) => !!tipo && tipo.startsWith('vara_');
+
+// v0.99.235: ALTURA del Rey (se elige al crear el personaje). Más alto = más vida y fuerza pero más lento; más bajo = más
+// rápido (y esquiva antes) pero más frágil. Equilibrado: «poder» ≈ √(vida·fuerza)·velocidad se queda en ~1 en todas.
+export interface Altura { id: number; nombre: string; escala: number; vida: number; fuerza: number; vel: number; esquiva: number }
+export const ALTURAS: Altura[] = [
+  { id: -2, nombre: 'Muy bajo', escala: 0.84, vida: 0.84, fuerza: 0.86, vel: 1.16, esquiva: 0.8 },
+  { id: -1, nombre: 'Bajo', escala: 0.92, vida: 0.92, fuerza: 0.93, vel: 1.08, esquiva: 0.9 },
+  { id: 0, nombre: 'Normal', escala: 1, vida: 1, fuerza: 1, vel: 1, esquiva: 1 },
+  { id: 1, nombre: 'Alto', escala: 1.08, vida: 1.08, fuerza: 1.07, vel: 0.93, esquiva: 1.1 },
+  { id: 2, nombre: 'Muy alto', escala: 1.16, vida: 1.16, fuerza: 1.14, vel: 0.87, esquiva: 1.2 },
+];
+export const alturaDe = (id?: number) => ALTURAS.find((a) => a.id === (id ?? 0)) ?? ALTURAS[2];
+export const poderAltura = (a: Altura) => Math.sqrt(a.vida * a.fuerza) * a.vel;

@@ -2068,3 +2068,25 @@ body.m-rey #b-accion, body.m-rey #b-grito { bottom: 170px !important; }
 .gen-p.real.muerto .gen-cinta { background: linear-gradient(180deg, #8a7a70, #5a4e48) !important; }
 .gen-p.real.muerto .gen-cinta b, .gen-p.real.muerto .gen-cinta small { color: #f0e8dc !important; }
 .gen-gens small { letter-spacing: 0; font-size: 7px; }
+/* v0.99.235: creador de personaje */
+.cp-caja { max-width: min(920px, 96vw) !important; }
+.cp-cuerpo { display: flex; gap: 16px; flex-wrap: wrap; }
+.cp-vista { flex: 0 0 370px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.cp-escenario { position: relative; width: 370px; height: 150px; display: flex; align-items: flex-end; justify-content: center; gap: 2px; padding-bottom: 12px; box-sizing: border-box; border-radius: 10px;
+  background: linear-gradient(180deg, #cfe6f2 0 62%, #9ac870 62% 74%, #7aa858 74%); box-shadow: inset 0 0 0 2px #8a6a40, inset 0 -10px 0 #6a9048; }
+.cp-escenario img { image-rendering: pixelated; display: block; filter: drop-shadow(0 3px 0 #0003); }
+.cp-regla { position: absolute; left: 8px; bottom: 12px; width: 6px; height: 112px; background: repeating-linear-gradient(0deg, #6a4a20 0 2px, #e8d8b0 2px 14px); box-shadow: 0 0 0 1px #4a3018; }
+.cp-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; width: 100%; padding: 8px 10px; box-sizing: border-box; border-radius: 8px; background: #fbf4e2; box-shadow: inset 0 0 0 1px #b8a070; font-size: 12px; color: #4a3420; }
+.cp-stats b { grid-column: 1 / -1; font-size: 14px; color: #5a1a16; }
+.cp-stats em { font-style: normal; font-weight: 800; }
+.cp-stats .mas { color: #2a7a2a; } .cp-stats .menos { color: #b8322e; }
+.cp-opts { flex: 1 1 380px; display: flex; flex-direction: column; gap: 8px; max-height: 60vh; overflow: auto; padding-right: 4px; }
+.cp-fila h4 { margin: 0 0 3px; font-size: 12px; color: #6a4a20; text-transform: uppercase; letter-spacing: 1px; }
+.cp-fila > div { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 3px; }
+.cp-fila small { display: block; font-size: 11px; color: #7a6040; }
+.cp-op { padding: 4px 9px; border-radius: 6px; border: 1px solid #b8a070; background: #fffaf0; color: #4a3420; font: 600 12px system-ui, sans-serif; cursor: pointer; }
+.cp-op.sel { background: #5a3a1a; color: #fff4d8; border-color: #3a2410; }
+.cp-alt { display: inline-flex; align-items: flex-end; gap: 5px; }
+.cp-alt i { display: inline-block; width: 5px; background: currentColor; border-radius: 2px 2px 0 0; opacity: .7; }
+.cp-col { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fffaf0; box-shadow: 0 0 0 1px #8a6a40; cursor: pointer; padding: 0; }
+.cp-col.sel { box-shadow: 0 0 0 2px #5a3a1a, 0 0 0 4px #e8c060; }

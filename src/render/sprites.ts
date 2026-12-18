@@ -314,23 +314,63 @@ export const PIELES_REY: PielRey[] = [
 export const reyPiel: HTMLCanvasElement[][][] = [];
 /** v0.99.20: el Rey con los colores que elige el jugador (ropa, piel, pelo), sobre la piel de su rango. */
 const cachePersonal = new Map<string, HTMLCanvasElement[][]>();
-export function reyPersonal(sk: number, ropa?: string, piel?: string, pelo?: string) {
-  const clave = `${sk}|${ropa}|${piel}|${pelo}`;
+/** v0.99.235: rasgos del creador de personaje (peinado, barba, marca de la cara y color de ojos) */
+export interface RasgosRey { peinado?: string; barba?: string; marca?: string; ojos?: string }
+export const PEINADOS: Record<string, string> = { corto: 'Corto', largo: 'Melena', calvo: 'Rapado', rizado: 'Rizado', coleta: 'Coleta' };
+export const BARBAS: Record<string, string> = { ninguna: 'Sin barba', bigote: 'Bigote', perilla: 'Perilla', barba: 'Barba', larga: 'Barba larga' };
+export const MARCAS: Record<string, string> = { nada: 'Ninguna', cicatriz: 'Cicatriz', pintura: 'Pintura de guerra', pecas: 'Pecas', escamas: 'Escamas de dragón' };
+export const OJOS: string[] = ['#2a1c14', '#3a6ab8', '#3a8a4a', '#8a5a2a', '#e8a020', '#8a2ac8'];
+const pon = (f: string, i: number, c: string) => (i >= 0 && i < f.length ? f.slice(0, i) + c + f.slice(i + 1) : f);
+/** cambia las filas de la cabeza (3-7) según los rasgos; vista: 0 de frente, 1 de espaldas, 2 de lado */
+function rasgosFilas(filas: string[], r: RasgosRey, vista: 0 | 1 | 2): string[] {
+  const f = filas.slice();
+  const cambia = (y: number, fn: (x: string) => string) => { f[y] = fn(f[y]); };
+  const pe = r.peinado ?? 'corto', ba = r.barba ?? 'ninguna', ma = r.marca ?? 'nada';
+  if (pe === 'calvo') for (let y = 3; y <= 6; y++) cambia(y, (x) => x.replace(/h/g, 's'));
+  if (pe === 'rizado') cambia(3, (x) => x.replace(/h/g, (_m, i: number) => (i % 2 ? 'j' : 'h')));
+  if (pe === 'largo' || pe === 'coleta') {
+    if (vista === 0) { for (const y of [5, 6]) cambia(y, (x) => pon(pon(x, 4, 'h'), 11, 'h')); if (pe === 'largo') cambia(7, (x) => pon(pon(x, 3, 'h'), 12, 'h')); }
+    else if (vista === 1) { cambia(7, (x) => (pe === 'largo' ? x.replace(/o/g, 'h') : pon(pon(x, 7, 'j'), 8, 'j'))); }
+    else { cambia(6, (x) => pon(x, 5, 'h')); cambia(7, (x) => (pe === 'largo' ? pon(pon(x, 5, 'h'), 6, 'h') : pon(x, 4, 'j'))); }
+  }
+  if (vista === 0) {
+    if (ba === 'bigote') cambia(6, (x) => pon(pon(pon(pon(x, 6, 'j'), 7, 'j'), 8, 'j'), 9, 'j'));
+    if (ba === 'perilla') { cambia(6, (x) => pon(pon(x, 7, 'j'), 8, 'j')); cambia(7, (x) => pon(pon(x, 7, 'j'), 8, 'j')); }
+    if (ba === 'barba' || ba === 'larga') { cambia(6, (x) => x.replace(/s/g, (_m, i: number) => (i >= 5 && i <= 10 && i !== 7 && i !== 8 ? 'j' : 's'))); cambia(7, (x) => x.replace(/o/g, (_m, i: number) => (i >= 5 && i <= 10 ? 'j' : 'o'))); }
+    if (ba === 'larga') cambia(8, (x) => pon(pon(x, 7, 'j'), 8, 'j'));
+    if (ma === 'cicatriz') { cambia(4, (x) => pon(x, 10, 'x')); cambia(6, (x) => pon(x, 10, 'x')); }
+    if (ma === 'pintura') { cambia(6, (x) => pon(pon(pon(pon(x, 4, 'p'), 5, 'p'), 10, 'p'), 11, 'p')); }
+    if (ma === 'pecas') { cambia(6, (x) => pon(pon(x, 5, 'x'), 10, 'x')); cambia(4, (x) => pon(x, 7, 'x')); }
+    if (ma === 'escamas') { cambia(4, (x) => pon(pon(x, 5, 'z'), 10, 'z')); cambia(6, (x) => pon(pon(x, 4, 'z'), 11, 'z')); }
+  } else if (vista === 2) {
+    if (ba !== 'ninguna') cambia(6, (x) => pon(pon(x, 10, 'j'), 11, 'j'));
+    if (ba === 'barba' || ba === 'larga') { cambia(6, (x) => pon(x, 9, 'j')); cambia(7, (x) => pon(pon(x, 9, 'j'), 10, 'j')); }
+    if (ma === 'cicatriz') cambia(4, (x) => pon(x, 9, 'x'));
+    if (ma === 'pintura') cambia(6, (x) => pon(pon(x, 7, 'p'), 8, 'p'));
+    if (ma === 'pecas') cambia(6, (x) => pon(x, 8, 'x'));
+    if (ma === 'escamas') cambia(5, (x) => pon(x, 7, 'z'));
+  }
+  return f;
+}
+export function reyPersonal(sk: number, ropa?: string, piel?: string, pelo?: string, rasgos: RasgosRey = {}) {
+  const clave = `${sk}|${ropa}|${piel}|${pelo}|${rasgos.peinado}|${rasgos.barba}|${rasgos.marca}|${rasgos.ojos}`;
   let v = cachePersonal.get(clave);
   if (!v) {
     const k = PIELES_REY[sk], osc = (h: string) => { const n = parseInt(h.slice(1), 16); return '#' + [16, 8, 0].map((d) => Math.round(((n >> d) & 255) * 0.7).toString(16).padStart(2, '0')).join(''); };
-    const extra = { ...(ropa ? { r: ropa, R: osc(ropa) } : {}), ...(piel ? { s: piel } : {}), ...(pelo ? { h: pelo } : {}) };
-    v = hacerPiel(k, extra);
+    const pel = pelo ?? P_REY.h, pi = piel ?? P_REY.s;
+    const extra = { ...(ropa ? { r: ropa, R: osc(ropa) } : {}), ...(piel ? { s: piel } : {}), ...(pelo ? { h: pelo } : {}), j: osc(pel), x: osc(pi), p: '#2a6ad8', z: '#3a9a5a', ...(rasgos.ojos ? { e: rasgos.ojos } : {}) };
+    v = hacerPiel(k, extra, rasgos);
     if (cachePersonal.size > 40) cachePersonal.clear();
     cachePersonal.set(clave, v);
   }
   return v;
 }
-function hacerPiel(k: PielRey, extra: Record<string, string> = {}) {
+function hacerPiel(k: PielRey, extra: Record<string, string> = {}, rasgos?: RasgosRey) {
   const pal = { ...P_REY, r: k.r, R: k.R, w: k.w, c: k.c, C: k.C, ...k.extra, ...extra };
-  const abajo = [...k.cab, ...REY_ABAJO.slice(3)].map((f, j) => (j === 10 ? f.replace('cc', 'HH') : f));
-  const arriba = [...k.cab, ...REY_ARRIBA.slice(3)];
-  const lado = [...k.cab.map((f) => '.' + f.slice(0, 15)), ...REY_LADO.slice(3)];
+  let abajo = [...k.cab, ...REY_ABAJO.slice(3)].map((f, j) => (j === 10 ? f.replace('cc', 'HH') : f));
+  let arriba = [...k.cab, ...REY_ARRIBA.slice(3)];
+  let lado = [...k.cab.map((f) => '.' + f.slice(0, 15)), ...REY_LADO.slice(3)];
+  if (rasgos) { abajo = rasgosFilas(abajo, rasgos, 0); arriba = rasgosFilas(arriba, rasgos, 1); lado = rasgosFilas(lado, rasgos, 2); }
   const P = { ...pal, H: k.hebilla };
   return cuatroFotos(abajo, arriba, lado, P);
 }

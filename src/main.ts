@@ -46,6 +46,7 @@ import { tamCastillo, rectDeCastillo, LARGO_M, escalaPara, CASTILLO_K, CASTILLO_
 import { T } from './mundo/mundo';
 await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de calcular el punto de inicio
 const INICIO = M.inicio();
+import { PEINADOS, BARBAS, MARCAS, OJOS } from './render/sprites';
 import { crearTodo, rey as spritesRey, reyPiel, reyPersonal, SEQ_CORRER, PIELES_REY, TS, habitante, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
 import * as BS from './juego/blason';
 import { vistaRot, crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoPanel, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho, casaPisos, bocaCasaPisos, componerLado, ED_W } from './render/edificios';
@@ -1802,7 +1803,7 @@ function dashRey() {
   if (estado.modo !== 'rey' || dashCd > 0 || estado.mil.rey.muerto > 0 || estado.mil.navegando || aturdidoRey() > 0) return;
   if (!RPG.gastar(resRey, RPG.RES.dash)) { A.sonar('golpe', 0.3); return; }
   const m = Math.hypot(ultDX, ultDY) || 1;
-  dashX = ultDX / m; dashY = ultDY / m; dashT = RPG.DASH.dur; invulT = RPG.DASH.invul; dashCd = RPG.DASH.cd;
+  dashX = ultDX / m; dashY = ultDY / m; dashT = RPG.DASH.dur; invulT = RPG.DASH.invul; dashCd = RPG.DASH.cd * alturaRey().esquiva;
   A.sonar('clic', 0.5); if (estRey.t.quemadura) { EA.limpiar(estRey, ['quemadura']); JG.flotar(estado.rey.x, estado.rey.y - 1.8, 'Apagado', '#ffd0a0'); } JG.polvo(estado.rey.x, estado.rey.y, 12); JG.estallido(estado.rey.x, estado.rey.y - 0.5, 6, ['#ffffff', '#e8f0ff'], 2, { g: 0, vida: 0.25, t: 0.12 }); // v0.99.221: nube y estela
 }
 function defensaRey(d: number, desde?: { x: number; y: number }): number {
@@ -1917,7 +1918,7 @@ let vidaAntes = 0, avisoManaT = 0;
 /** v0.99.221: nombre corto bajo cada acción (el usuario no entendía los iconos) */
 const NOMBRE_ACC: Record<string, string> = { cura: 'Curarse', vigor: 'Aguante', atacar: 'Atacar', esquiva: 'Esquivar', guardia: 'Bloquear', ordenes: 'Órdenes', equipo: 'Equipo' };
 /** v0.99.211: HUD de la vista RPG (arriba a la izquierda): retrato, nombre, nivel, vida con «eco» del daño y experiencia */
-let hudRpgSk = -1, ecoVida = 1, ecoEspera = 0, hudRpgFirma = '';
+let hudRpgSk = '',  ecoVida = 1, ecoEspera = 0, hudRpgFirma = '';
 /** v0.99.226: dibuja la segunda esfera del HUD (maná, balas, vida del escudo o rueda de ritmo) en su lienzo de 64×64. */
 const TEXTO_SEGUNDA: Record<ModoSegunda, string> = {
   mana: 'Maná: lo gastan las varas de éter; se recupera solo o con el elixir de éter',
@@ -2044,7 +2045,7 @@ function actualizarHudRpg(dt: number) {
     }
   }
   const sk = skinRey();
-  if (sk !== hudRpgSk) { hudRpgSk = sk; (h.querySelector('.hr-retrato img') as HTMLImageElement).src = reyPiel[sk][0][0].toDataURL(); }
+  if (sk + JSON.stringify(estado.reino.aspecto) !== hudRpgSk) { hudRpgSk = sk + JSON.stringify(estado.reino.aspecto); (h.querySelector('.hr-retrato img') as HTMLImageElement).src = spritesReyAsp(sk, estado.reino.aspecto.ropa)[0][0].toDataURL(); }
   const vmax = C.vidaRey(estado.mil), v = Math.max(0, estado.mil.rey.vida), f = Math.max(0, Math.min(1, v / vmax));
   if (f < ecoVida) { ecoEspera -= dt; if (ecoEspera <= 0) ecoVida = Math.max(f, ecoVida - dt * 0.6); } else { ecoVida = f; ecoEspera = 0.6; }
   if (f >= ecoVida - 0.001) ecoEspera = 0.6;
@@ -5217,6 +5218,9 @@ function controlActual() {
 }
 let skinT = 0, skinV = 5;
 /** Aspecto del soberano (se recalcula una vez por segundo). */
+/** v0.99.235: sprites del Rey con sus colores y rasgos del creador de personaje */
+function spritesReyAsp(sk: number, ropa?: string) { const a = estado.reino.aspecto; return ropa || a.piel || a.pelo || a.peinado || a.barba || a.marca || a.ojos ? reyPersonal(sk, ropa, a.piel, a.pelo, { peinado: a.peinado, barba: a.barba, marca: a.marca, ojos: a.ojos }) : reyPiel[sk]; }
+const alturaRey = () => RPG.alturaDe(estado.reino.aspecto.altura);
 function skinRey() { const t = performance.now(); if (t - skinT > 1000) { skinT = t; skinV = estado.ciudad ? rangoRey().skin : 0; } return skinV; }
 function rangoRey() { const c = estado.ciudad; return KS.rangoDe(c?.nivel ?? 1, E.eraDe(estado.eco), controlActual()); }
 /** Lista de lo que pide la siguiente mejora del castillo, con ✔ / ✘. */
@@ -7066,7 +7070,7 @@ function actualizar(dt: number) {
     dx /= Math.max(1, m); dy /= Math.max(1, m);
     const ex = B.extrasRey(estado.establo, estado.eco), t = M.tipoEn(r.x, r.y), nav = !!estado.mil.navegando;
     const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula'), TC.tiene(estado.eco, 'casco_vapor'), TC.tiene(estado.eco, 'helice')) * (1 + GA.ef(estado.eco, 'barco')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) * (r.y < 0 && Z4.puedeRomperHielo(estado.z4) ? Z4.VEL_HIELO : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.velEn(r.x, r.y)) : estado.modo === 'rey' ? RPG.velBioma(t, M.velEn(r.x, r.y)) : M.velEn(r.x, r.y); // v0.99.211: biomas parecidos
-    const vel0 = (VEL_REY * (correrRey ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1) * frenoVentisca() * (bebiendoT > 0 ? LENTO_BEBER : 1) * velEstado;
+    const vel0 = (VEL_REY * (correrRey ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1) * frenoVentisca() * (bebiendoT > 0 ? LENTO_BEBER : 1) * velEstado * alturaRey().vel; // v0.99.235: la altura
     const vel = dashT > 0 ? RPG.DASH.dist / RPG.DASH.dur : vel0 * (bloqueando() ? 0.45 : 1); // v0.99.211: esquiva y guardia
     const vn = nav ? VZ.velFlota(flotaTipos(), r.y < 0) : nieveRey(), nx = r.x + dx * vel * vn * dt, ny = r.y + dy * vel * vn * dt; // v0.99.152: la nieve del norte
     const pisa = (x: number, y: number) => (nav ? navegaRey(M.tipoEn(x, y)) && Z4.barcoPuedeEstar(y, Z4.puedeRomperHielo(estado.z4), M.DESHIELO) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y) || NV.hieloPisable(y, M.tipoEn(x, y))) && !cerradaAsalto(x, y) && !MU.bloquea(estado.eco, x, y, false));
@@ -7131,7 +7135,7 @@ function actualizar(dt: number) {
   }
   estado.eco.fieras = estado.establo.lista.length;
   const ex = B.extrasRey(estado.establo, estado.eco);
-  { const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); const hb = HL.reyExtra(estado.eco); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida') + hb.vida + IG.reyExtra(estado.eco).vida + GA.ef(estado.eco, 'rey_vida'), ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') + hb.ataque + IG.reyExtra(estado.eco).ataque + GA.ef(estado.eco, 'rey_ataque') };  }
+  { const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); const hb = HL.reyExtra(estado.eco); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida') + hb.vida + IG.reyExtra(estado.eco).vida + GA.ef(estado.eco, 'rey_vida'), ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') + hb.ataque + IG.reyExtra(estado.eco).ataque + GA.ef(estado.eco, 'rey_ataque') }; { const al = alturaRey(), rx = estado.mil.reyExtra; rx.vida = (C.REY.vida + rx.vida) * al.vida - C.REY.vida; rx.ataque = (C.REY.ataque + rx.ataque) * al.fuerza - C.REY.ataque; } /* v0.99.235: la altura */ }
   actualizarHeroes(dt);
   estado.mil.rey.vida = Math.min(estado.mil.rey.vida, C.vidaRey(estado.mil));
   actualizarCombate(dt);
@@ -8112,7 +8116,7 @@ function dibujarRey() {
     const fr = r.moviendo ? SEQ_CORRER[Math.floor(r.paso * 2.4) % 4] : 0, rebote = r.moviendo && fr >= 2 ? 1 : 0;
     const nada = RPG.nadando(M.tipoEn(r.x, r.y), !!estado.mil.navegando) && !B.montura(estado.establo);
     const sk = skinRey(), asp = estado.reino.aspecto, eqA = equipoVisto('armadura'), ropaA = eqA ? RQ.colorRopaArmadura(eqA.tipo, eqA.col.M) ?? asp.ropa : asp.ropa; // v0.99.75: la armadura puesta tiñe la ropa
-    const spr = (ropaA || asp.piel || asp.pelo ? reyPersonal(sk, ropaA, asp.piel, asp.pelo) : reyPiel[sk])[r.dir][fr]; // v0.99.20: colores propios
+    const spr = spritesReyAsp(sk, ropaA)[r.dir][fr]; // v0.99.20: colores propios
     const k = Math.max(1, s / TS);
     const mont = B.montura(estado.establo);
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
@@ -8149,7 +8153,7 @@ function dibujarRey() {
       for (let i = 0; i < 2; i++) { const f = (t * 0.9 + i * 0.5) % 1; ctx.globalAlpha = 1 - f; ctx.beginPath(); ctx.ellipse(rx, ry - 5 * k + hund, (6 + f * 6) * k, (2 + f * 2) * k, 0, 0, Math.PI * 2); ctx.stroke(); }
       ctx.globalAlpha = 1;
       if (r.moviendo) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(rx + (br > 0 ? 6 : -8) * k), Math.round(ry - 8 * k + hund), Math.round(k), Math.round(k)); }
-    } else ctx.drawImage(spr, Math.round(rx - 8 * k), Math.round(ry - 15 * k - alto - rebote * k), Math.round(16 * k), Math.round(16 * k));
+    } else { const ea = mont ? 1 : alturaRey().escala; ctx.drawImage(spr, Math.round(rx - 8 * k * ea), Math.round(ry - 15 * k * ea - (1 - ea) * k - alto - rebote * k), Math.round(16 * k * ea), Math.round(16 * k * ea)); } // v0.99.235: más alto o más bajo
     if (bloqueando()) dibujarGuardia(rx, ry - alto, k, r.dir);
     else if (escudoUsable() && !nada && !nav) { // v0.99.212: el escudo colgado del brazo o a la espalda
       const ec = spriteEscudo(escudoUsable()!, estado.reino.aspecto.estandarte), t = r.dir === 1 ? 8 : 7;
@@ -11192,7 +11196,7 @@ function lugarFlecha(): { x: number; y: number; nombre: string } | null {
 }
 function spriteReyActual(dir: number, fr: number) {
   const sk = skinRey(), asp = estado.reino.aspecto, eqA = equipoVisto('armadura'), ropaA = eqA ? RQ.colorRopaArmadura(eqA.tipo, eqA.col.M) ?? asp.ropa : asp.ropa;
-  return (ropaA || asp.piel || asp.pelo ? reyPersonal(sk, ropaA, asp.piel, asp.pelo) : reyPiel[sk])[dir][fr];
+  return spritesReyAsp(sk, ropaA)[dir][fr];
 }
 function entrarCastillo() {
   const c = castilloCercaRey(); if (!c) return;
@@ -13866,6 +13870,51 @@ function animarPortada() {
   };
   requestAnimationFrame(paso);
 }
+/** v0.99.235: CREADOR DE PERSONAJE al empezar: cara (ojos, marcas, barba), pelo (color y peinado), piel, ropa y ALTURA
+ *  (más alto = más vida y fuerza pero más lento; más bajo = más rápido y esquiva antes; RPG.ALTURAS, equilibrado). */
+function crearPersonaje() {
+  let d = document.getElementById('dlg-creador');
+  const a = estado.reino.aspecto;
+  if (!d) {
+    d = document.createElement('div'); d.id = 'dlg-creador'; d.className = 'dlg';
+    document.body.append(d);
+    d.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-cp]'); if (!b) return;
+      const campo = b.dataset.cp!, v = b.dataset.v ?? '';
+      if (campo === 'listo') { d!.hidden = true; A.tintineo('subir', 1.2); jugar(); return; }
+      if (campo === 'azar') {
+        const al = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)];
+        Object.assign(a, { piel: al(BS.PIELES), pelo: al(BS.PELOS), ropa: al(BS.ROPAS), peinado: al(Object.keys(PEINADOS)), barba: al(Object.keys(BARBAS)), marca: al(Object.keys(MARCAS)), ojos: al(OJOS), altura: al([-2, -1, 0, 1, 2]) });
+      } else if (campo === 'altura') a.altura = Number(v);
+      else (a as unknown as Record<string, string>)[campo] = v;
+      A.sonar('clic'); pintarCreador();
+    });
+  }
+  a.peinado ??= 'corto'; a.barba ??= 'ninguna'; a.marca ??= 'nada'; a.ojos ??= OJOS[0]; a.altura ??= 0;
+  pintarCreador(); d.hidden = false; A.sonar('menu-abrir');
+}
+function pintarCreador() {
+  const d = $('dlg-creador'), a = estado.reino.aspecto, al = RPG.alturaDe(a.altura), sp = spritesReyAsp(0, a.ropa);
+  const pct = (x: number) => `${x >= 1 ? '+' : ''}${Math.round((x - 1) * 100)} %`;
+  const colores = (campo: string, lista: string[]) => lista.map((c) => `<button class="cp-col${(a as unknown as Record<string, string>)[campo] === c ? ' sel' : ''}" data-cp="${campo}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('');
+  const opciones = (campo: string, mapa: Record<string, string>) => Object.entries(mapa).map(([k, n]) => `<button class="cp-op${(a as unknown as Record<string, string>)[campo] === k ? ' sel' : ''}" data-cp="${campo}" data-v="${k}">${n}</button>`).join('');
+  const vista = (dir: number) => { const c = sp[dir][0]; return `<img src="${c.toDataURL()}" alt="" style="width:${Math.round(96 * al.escala)}px;height:${Math.round(96 * al.escala)}px">`; };
+  d.innerHTML = `<div class="caja cp-caja"><h2>Crea a tu ${esc(estado.reino.linaje.nombre)}</h2>
+    <div class="cp-cuerpo">
+      <div class="cp-vista"><div class="cp-escenario"><i class="cp-regla"></i>${vista(0)}${vista(2)}${vista(1)}</div>
+        <div class="cp-stats"><b>${al.nombre}</b><span>Vida <em class="${al.vida >= 1 ? 'mas' : 'menos'}">${pct(al.vida)}</em></span><span>Fuerza <em class="${al.fuerza >= 1 ? 'mas' : 'menos'}">${pct(al.fuerza)}</em></span><span>Velocidad <em class="${al.vel >= 1 ? 'mas' : 'menos'}">${pct(al.vel)}</em></span><span>Espera entre esquivas <em class="${al.esquiva <= 1 ? 'mas' : 'menos'}">${pct(al.esquiva)}</em></span></div>
+        <button class="cp-op" data-cp="azar">Al azar</button></div>
+      <div class="cp-opts">
+        <div class="cp-fila"><h4>Altura</h4><div>${RPG.ALTURAS.map((x) => `<button class="cp-op cp-alt${(a.altura ?? 0) === x.id ? ' sel' : ''}" data-cp="altura" data-v="${x.id}"><i style="height:${Math.round(10 + (x.id + 2) * 4)}px"></i>${x.nombre}</button>`).join('')}</div><small>Más alto: más vida y fuerza, pero más lento. Más bajo: más rápido y esquiva antes, pero más frágil. No se puede cambiar después.</small></div>
+        <div class="cp-fila"><h4>Piel</h4><div>${colores('piel', BS.PIELES)}</div></div>
+        <div class="cp-fila"><h4>Ojos</h4><div>${colores('ojos', OJOS)}</div></div>
+        <div class="cp-fila"><h4>Marca en la cara</h4><div>${opciones('marca', MARCAS)}</div></div>
+        <div class="cp-fila"><h4>Pelo</h4><div>${colores('pelo', BS.PELOS)}</div><div>${opciones('peinado', PEINADOS)}</div></div>
+        <div class="cp-fila"><h4>Barba</h4><div>${opciones('barba', BARBAS)}</div></div>
+        <div class="cp-fila"><h4>Ropa</h4><div>${colores('ropa', BS.ROPAS)}</div></div>
+      </div></div>
+    <div class="fila"><button class="primario grande" data-cp="listo">¡Que empiece el reinado!</button></div></div>`;
+}
 /** v0.99.234: al empezar una partida nueva: nombre del IMPERIO, de la CAPITAL y del PRIMER REY (y su dinastía). */
 const SUG_IMPERIO = ['Imperio de Escama', 'Reino del Vapor', 'Corona de Basalto', 'Dominio del Dragón', 'Imperio Ferrolumbre', 'Reino de las Calderas'];
 const SUG_CAPITAL = ['Nueva Corona', 'Villavapor', 'Bastión', 'Puerto Engranaje', 'Escamadura', 'Altoforno'];
@@ -13893,7 +13942,7 @@ function bautizarImperio() {
       if (malo) { avisar(`«${malo}» no está permitido: elige otro nombre.`, 'mal'); return; }
       Object.assign(estado.reino.linaje, { imperio, capital, nombre: rey, dinastia: din, bautizado: true });
       $<HTMLInputElement>('nombre-ciudad').value = capital;
-      d!.hidden = true; A.tintineo('subir', 1); jugar();
+      d!.hidden = true; A.tintineo('subir', 1); crearPersonaje(); // v0.99.235: luego, el creador de personaje
     };
     d.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') $('bau-ok').click(); });
   }

@@ -38,3 +38,12 @@ describe('maná de las varas', () => {
     expect(RPG.esVara('vara_eter')).toBe(true); expect(RPG.esVara('espada')).toBe(false);
   });
 });
+
+import { ALTURAS, poderAltura, alturaDe } from './rpg';
+describe('altura del Rey (v0.99.235)', () => {
+  it('equilibrada: más alto = más vida y fuerza pero más lento', () => {
+    for (const a of ALTURAS) expect(Math.abs(poderAltura(a) - 1)).toBeLessThan(0.02);
+    for (let i = 1; i < ALTURAS.length; i++) { expect(ALTURAS[i].vida).toBeGreaterThan(ALTURAS[i - 1].vida); expect(ALTURAS[i].vel).toBeLessThan(ALTURAS[i - 1].vel); }
+    expect(alturaDe(undefined).nombre).toBe('Normal');
+  });
+});
