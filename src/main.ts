@@ -193,6 +193,7 @@ import * as VLC from './juego/volcanes'; // v0.99.183
 import * as MGR from './juego/migraciones'; // v0.99.185
 import * as TI from './juego/trabajoInfantil'; // v0.99.186
 import * as BND from './juego/bandas'; // v0.99.187
+import * as PZ from './juego/plazaMayor'; // v0.99.188
 import * as RHR from './render/harem';
 import * as DIO from './juego/dioses';
 import * as RDI from './render/dioses';
@@ -685,6 +686,7 @@ function tickBandas(dt: number, eco: Economia) {
     k.activa = { x: g.x, y: g.y, robado: 0 }; bandaSpawn = false;
     avisar('🦹 La pobreza y la falta de policía han dado alas a una BANDA: ha montado su guarida a las afueras. El crimen no bajará hasta que la asaltes con el Rey y tus tropas (o pon policía y da trabajo para que no vuelva).', 'mal'); guardar();
   }
+  if (hayPlaza()) estado.emerg.crimen = Math.max(0, estado.emerg.crimen - PZ.efectos(piezasPlaza()).crimenMin * dt / 60); // v0.99.188: la picota
   const b = k.activa; if (!b) { ultRobado = -1; return; }
   estado.emerg.crimen = Math.max(estado.emerg.crimen, BND.CRIMEN_SUELO);
   if (ultRobado >= 0) b.robado += Math.max(0, estado.emerg.robado - ultRobado); ultRobado = estado.emerg.robado;
@@ -703,6 +705,21 @@ function dibujarGuaridaBanda() {
   const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(h * k)); };
   px(-14, -10, 28, 12, '#3a2a1e'); px(-16, -14, 32, 5, '#2a1e16'); px(-12, -18, 24, 4, '#4a3424'); px(-3, -6, 6, 8, '#120c08'); px(8, -24, 2, 10, '#5a4a3a'); px(10, -24, 7, 5, '#6a1a1a');
   if (cam.s >= 2) rotulo('🦹 Guarida de la banda', x, y - 30 * k, 11, '#ff9a8a');
+}
+/** v0.99.188: piezas de la plaza mayor según lo que pasa en la ciudad. */
+const piezasPlaza = () => PZ.piezas({ hordas: estado.logros.hordas, mercado: estado.eco.edificios.some((b) => b.tipo === 'mercado' && E.activo(b)), fiesta: FES.enCurso(estado.emerg.fes, Date.now()), detenidos: estado.emerg.detenidos, vencidas: estado.bandas.vencidas });
+const hayPlaza = () => estado.eco.edificios.some((b) => b.tipo === 'plaza' && E.activo(b));
+const panelPlaza = () => `<div class="seccion"><b>🏛 La plaza crece con tu ciudad</b>${PZ.texto(piezasPlaza()).map((t) => `<div>${t}</div>`).join('')}</div>`;
+function dibujarPiezasPlaza(b: E.Edificio) {
+  const p = piezasPlaza(), [w, h] = HU.tam(b), k = Math.max(1, cam.s / 8);
+  const [x0, y0] = aPantalla(cam, b.x, b.y + h - 0.2);
+  const px = (ax: number, ay: number, ww: number, hh: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x0 + ax * k), Math.round(y0 + ay * k), Math.ceil(ww * k), Math.ceil(hh * k)); };
+  const W = w * 8;
+  // escala pequeña (1 unidad = 1/8 de casilla): estatuas en las esquinas de atrás, puestos delante, guirnaldas arriba y la picota a un lado
+  for (let i = 0; i < p.estatuas; i++) { const x = [1, W - 4, W / 2 - 1.5][i]; px(x, -13, 3, 1.5, '#5a5a62'); px(x + 0.5, -17, 2, 4, '#b0b0b8'); px(x + 0.5, -18, 2, 1, '#d0d0d8'); }
+  for (let i = 0; i < p.puestos; i++) { const x = 2.5 + i * 4; px(x, -3, 3, 2, '#7a5a3a'); px(x - 0.5, -4.5, 4, 1.5, ['#d8432e', '#3a8ad8', '#e8b83a'][i]); }
+  if (p.guirnaldas) for (let x = 0; x < W; x += 2) px(x, -21 + Math.abs(((x / 2) % 4) - 2) * 0.5, 1, 1, ['#ff5a5a', '#ffd24a', '#5ad8ff', '#8aff6a'][(x / 2) % 4]);
+  if (p.picota) { const x = W - 1.5; px(x, -8, 1, 8, '#4a3424'); px(x - 1.5, -7.5, 4, 1, '#6a4a2e'); }
 }
 /** Humo (aviso) o columna de fuego (erupción) sobre el cráter. */
 function dibujarVolcan() {
@@ -5857,7 +5874,7 @@ function pintarPanel() {
     const d = E.DEF[b.tipo];
     const prod = E.produccionEd(b, E.eraDe(eco)) * ef;
     const sigCoste = b.nivel < E.nivelMax(b.tipo, E.eraDe(eco)) ? E.costeMejora(b.tipo, b.nivel) : null;
-    firma = `${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'forja_ascenso' ? firmaForja() : ''}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' || b.tipo === 'astillero' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length + (b.tipo === 'astillero' ? `|${estado.mil.flota?.length}|${eco.muelles?.length}` : '') : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}-${b.tipo === 'casa' ? CF.categoria(b) + ':' + CF.objetivo(eco, b) : ''}-${b.tipo === 'colonia' ? firmaColonia(b.id) : ''}-${b.tipo === 'aserradero' ? Math.round(densidadTala(b.x, b.y) * 20) + ':' + +E.puedePagar(eco, BQ.COSTE_VIVERO) + ':' + !!b.vivero : ''}-${b.tipo === 'cuartel' ? firmaExp() : ''}-${JSON.stringify(eco.modelos ?? {})}`;
+    firma = `${b.id}-${b.nivel}-${b.asig}-${eco.picosMin?.[b.id] ?? ''}-${b.yac ? Math.floor(MN.quedan(estado.minas, b.yac) / 40) + '-' + (estado.minas.cerradas[b.id] ? 1 : 0) : ''}-${E.libres(eco)}-${b.obra > 0}-${b.vial?.toFixed(2)}-${E.eraDe(eco)}-${b.tipo === 'forja_ascenso' ? firmaForja() : ''}-${b.tipo === 'biblioteca' ? E.motivoNoEra(eco, c) + (eco.tec?.hechas.join() ?? '') + Math.ceil(eco.tec?.actual?.t ?? 0) + E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() : ''}-${b.tipo === 'cuartel' || b.tipo === 'hangar' || b.tipo === 'taller' || b.tipo === 'garaje' || b.tipo === 'puerto' || b.tipo === 'astillero' ? C.ENTRENABLES.map((t) => +E.puedePagar(eco, C.DEFU[t].coste!)).join('') + estado.mil.cola.length + (b.tipo === 'astillero' ? `|${estado.mil.flota?.length}|${eco.muelles?.length}` : '') : ''}-${sigCoste ? +E.puedePagar(eco, sigCoste) : ''}-${prod.toFixed(1)}-${b.tipo === 'mercado' ? E.RECURSOS.map((r) => Math.floor(eco.rec[r] / 50)).join() + MG.minutosParaCambio(Date.now()) : ''}-${b.tipo === 'criadero' || b.tipo === 'incubadora' ? firmaEstablo() : ''}-${b.tipo === 'casa' ? CF.categoria(b) + ':' + CF.objetivo(eco, b) : ''}-${b.tipo === 'colonia' ? firmaColonia(b.id) : ''}-${b.tipo === 'plaza' ? JSON.stringify(piezasPlaza()) : ''}-${b.tipo === 'aserradero' ? Math.round(densidadTala(b.x, b.y) * 20) + ':' + +E.puedePagar(eco, BQ.COSTE_VIVERO) + ':' + !!b.vivero : ''}-${b.tipo === 'cuartel' ? firmaExp() : ''}-${JSON.stringify(eco.modelos ?? {})}`;
     let cuerpo = '';
     if (b.obra > 0) cuerpo = `<div class="dato">${b.nivel > 1 ? 'Mejorando…' : 'En obras…'}</div><div class="progreso"><div id="obra-barra" style="width:${Math.round((1 - b.obra / b.obraTotal) * 100)}%"></div></div><div class="dato" id="obra-estado">${textoObra(b.id, b.falta)}</div>${botonesPrioridad(b.prioridad)}`;
     else {
@@ -5899,6 +5916,7 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'garaje') cuerpo += panelCuartel('garaje');
     if (b.obra <= 0 && b.tipo === 'ganaderia') cuerpo += panelGanaderia(b); // v0.99.64
     if (b.obra <= 0 && b.tipo === 'aserradero') cuerpo += panelBosque(b); // v0.99.181
+    if (b.obra <= 0 && b.tipo === 'plaza') cuerpo += panelPlaza(); // v0.99.188
     if (b.obra <= 0 && b.tipo === 'astillero') cuerpo += panelAstillero() + panelCuartel('astillero'); // v0.99.60
     if (b.obra <= 0 && b.tipo === 'puerto' && E.eraDe(estado.eco) >= 2) cuerpo += panelCuartel('puerto'); // v0.99.21: tropas de mar desde la era 2
     if (b.obra <= 0 && b.tipo === 'puerto') { const m = MO.elegido('barco', E.eraDe(eco), eco.modelos), oro = Math.round(MC.oroLlegada('barco', b.nivel) * ME.valorEra(b.tipo, E.eraDe(eco)) * m.carga); cuerpo += `<p class="sub">⛵ Barco mercante: <b>${m.nombre}</b> — ${m.desc} Trae ${oro} oro cada ${m.cada} s.</p><div class="dato">${botonesModelo('barco')}</div>`; } // v0.99.54: modelos
@@ -6749,7 +6767,7 @@ function dibujar() {
   objs.push({ y: 1e9, f: dibujarEventosMapa });
   for (const q of estado.emerg.esc) objs.push({ y: q.y + q.h, f: () => dibujarEscombro(q) });
   { const eraM = E.eraDe(estado.eco); for (const b of estado.eco.edificios) if (b.modulos?.length && !(b.obra > 0 && b.nivel === 1)) { const [w, h] = HU.tam(b); for (const m of b.modulos) { if (m.slot < 0) continue; const r = MOD.slotRect(b, w, h, m.slot); if (r) objs.push({ y: r.y + 2, f: () => dibujarModulo(b, m, r, eraM) }); } } } // v0.99.164
-  for (const b of estado.eco.edificios) objs.push({ y: b.y + HU.tam(b)[1], f: () => { dibujarEdificio(b); if (b.patio) dibujarPatio(b); if (b.vivero) dibujarVivero(b); if (b.anexo) dibujarAnexo(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
+  for (const b of estado.eco.edificios) objs.push({ y: b.y + HU.tam(b)[1], f: () => { dibujarEdificio(b); if (b.patio) dibujarPatio(b); if (b.vivero) dibujarVivero(b); if (b.tipo === 'plaza' && b.obra <= 0) dibujarPiezasPlaza(b); if (b.anexo) dibujarAnexo(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
   if (cam.s >= 4 && estado.ciudad) for (const o of estado.eco.obreros ?? []) objs.push({ y: o.y, f: () => dibujarObrero(o) });
   if (cam.s >= 2) { const aire = TC.tiene(estado.eco, 'dirigibles'); for (const v of estado.transporte.envios) objs.push({ y: TR.posicion(v).y + (aire && !v.medio ? 4 : 0), f: () => dibujarEnvio(v) }); } // v0.79: el dirigible va por encima
   if (cam.s >= 4 && estado.ciudad) {
@@ -13288,6 +13306,7 @@ function vidaSocial(dt: number) {
       const dv = datosVida(eco);
       eco.oroMult = (eco.oroMult ?? 0) + VC2.bonoSuelo(dv.edificios) + VC2.turismo(dv.edificios).bonoOro;
       eco.prodMult = (eco.prodMult ?? 1) * (1 + VC2.censo(dv).bonoProd);
+      if (hayPlaza()) { const ep = PZ.efectos(piezasPlaza()); eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ep.animo; eco.oroMult += ep.oro; } // v0.99.188
       eco.manoExtra = TI.extra(eco.poblacion, !!estado.sociedad.infantil); if (estado.sociedad.infantil) eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + TI.ANIMO; // v0.99.186
       const nv = nivEra(eco);
       eco.oroMult += 0.03 * (nv.censo ?? 0); // v0.99.95: oficina del censo
