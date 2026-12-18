@@ -1,0 +1,142 @@
+// v0.99.246: IA CON CABEZA (pedido del usuario; en lugar de una red neuronal, que habría que entrenar, sería imprevisible
+// y pesaría con cientos de unidades). Dos partes, ambas sin entrenar y baratas:
+//  (1) DECISIONES POR PUNTUACIÓN («utility AI»): cada unidad puntúa a sus posibles objetivos y elige el mejor
+//      (tu ejército protege al Rey y remata heridos; los rápidos del enemigo rodean y van a por tus tiradores…),
+//      los heridos se retiran, los tiradores no se dejan pegar y nadie persigue a lo loco.
+//  (2) ENEMIGOS QUE APRENDEN DE TI: una MEMORIA con medias que se van olvidando poco a poco (como un jugador que se fija
+//      en tus costumbres). Si usas muchos tiradores traen escuderos y rastreadores; si defiendes siempre un lado, atacan
+//      por el más flojo; si tu Rey va siempre delante, van a por él. Al llegar la horda te avisan de lo que han aprendido.
+
+/** Lo que los enemigos recuerdan de ti (0 = nada, 1 = siempre). Se guarda con el combate. */
+export interface Memoria {
+  /** parte de tu ejército que pelea a distancia */ distancia: number;
+  /** parte que va montada (jinetes, raptores, dinosaurios) */ caballeria: number;
+  /** parte que son máquinas de guerra */ maquinas: number;
+  /** cuánto pelea tu Rey en primera línea */ reyDelante: number;
+  /** derrotas de las hordas por cada lado (N, E, S, O), que se van olvidando */ fallos: [number, number, number, number];
+  /** lado por el que llegó la última horda y si consiguió saquear */ ultimoLado?: number; saqueo?: boolean;
+  /** hordas que han visto tu ejército */ vistas: number;
+}
+export const nuevaMemoria = (): Memoria => ({ distancia: 0, caballeria: 0, maquinas: 0, reyDelante: 0, fallos: [0, 0, 0, 0], vistas: 0 });
+/** Cuánto pesa lo último que ven frente a lo que recordaban (media que se olvida). */
+export const APRENDE = 0.3;
+/** A partir de aquí una costumbre «se nota» y cambian de plan. */
+export const UMBRAL = 0.35;
+
+export interface Tropa { distancia: boolean; montada: boolean; maquina: boolean }
+/** Al salir una horda, miran tu ejército y lo apuntan. */
+export function observarEjercito(m: Memoria, tropas: Tropa[]) {
+  if (!tropas.length) return;
+  const n = tropas.length, f = (k: keyof Tropa) => tropas.filter((t) => t[k]).length / n;
+  m.distancia += (f('distancia') - m.distancia) * APRENDE;
+  m.caballeria += (f('montada') - m.caballeria) * APRENDE;
+  m.maquinas += (f('maquina') - m.maquinas) * APRENDE;
+  m.vistas++;
+}
+/** Cada segundo de batalla: ¿está el Rey peleando delante? (muy despacio: una costumbre, no un momento) */
+export function notarRey(m: Memoria, delante: boolean, dt: number) { m.reyDelante += ((delante ? 1 : 0) - m.reyDelante) * Math.min(1, dt * 0.02); }
+
+/** Multiplicadores del peso de cada papel de la horda (hordas.ts PAPELES) según lo aprendido. */
+export function pesosPapel(m: Memoria): Record<string, number> {
+  const s = (v: number) => Math.max(0, v - 0.15) / 0.85; // por debajo del 15 % ni lo notan
+  const d = s(m.distancia), c = s(m.caballeria), q = s(m.maquinas), r = s(m.reyDelante);
+  return {
+    escudero: 1 + 2.5 * d, // escudos contra tus flechas
+    rastreador: 1 + 1.5 * d + 1.5 * r, // rápidos que rodean y van a por tus tiradores (o a por el Rey)
+    tirador: 1 + 1.5 * c + 1 * r, // disparan a tus jinetes y al Rey
+    berserker: 1 + 2 * q, // se lanzan contra tus máquinas
+    coloso: 1 + 0.8 * q,
+    lanzador: 1 + 0.6 * c,
+  };
+}
+
+/** Lado (0 N, 1 E, 2 S, 3 O) de un punto respecto a la ciudad. */
+export const ladoDe = (dx: number, dy: number) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0);
+/** Ángulo del centro de cada lado (en el mismo sistema que Math.atan2(dy, dx)). */
+export const ANGULO_LADO = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
+
+/** Antes de elegir lado: la horda anterior, ¿ganó o perdió? (las derrotas de un lado se recuerdan; las viejas se olvidan) */
+export function asentarHorda(m: Memoria) {
+  for (let i = 0; i < 4; i++) m.fallos[i] *= 0.7;
+  if (m.ultimoLado !== undefined) m.fallos[m.ultimoLado] = m.saqueo ? Math.max(0, m.fallos[m.ultimoLado] - 1) : m.fallos[m.ultimoLado] + 1;
+  m.saqueo = false;
+}
+/** Elige lado: el más flojo (menos torres y menos derrotas allí). Un 30 % de las veces, al azar: que no sean previsibles. */
+export function elegirLado(m: Memoria, torresPorLado: number[], r: () => number): number {
+  if (m.vistas < 2 || r() < 0.3) return Math.floor(r() * 4) % 4;
+  let mejor = 0, pMejor = Infinity;
+  for (let i = 0; i < 4; i++) { const p = (torresPorLado[i] ?? 0) + 2 * m.fallos[i] + r() * 0.5; if (p < pMejor) { pMejor = p; mejor = i; } }
+  return mejor;
+}
+
+/** Lo que te cuentan tus espías al llegar la horda: qué han aprendido de ti. */
+export function lecciones(m: Memoria, ladoElegido?: number, torresPorLado?: number[]): string[] {
+  const t: string[] = [];
+  if (m.distancia > UMBRAL) t.push('traen escuderos y rastreadores contra tus tiradores');
+  if (m.caballeria > UMBRAL) t.push('traen más tiradores contra tus jinetes');
+  if (m.maquinas > UMBRAL) t.push('traen berserkers para destrozar tus máquinas');
+  if (m.reyDelante > UMBRAL + 0.1) t.push('saben que tu Rey pelea en primera fila e irán a por él');
+  if (ladoElegido !== undefined && torresPorLado && m.vistas >= 2) {
+    const min = Math.min(...torresPorLado), max = Math.max(...torresPorLado);
+    if (max - min >= 2 && torresPorLado[ladoElegido] === min) t.push(`atacan por el ${['norte', 'este', 'sur', 'oeste'][ladoElegido]}, tu lado más flojo`);
+  }
+  return t;
+}
+
+// ---------------- (1) decisiones por puntuación ----------------
+export interface InfoObjetivo {
+  dist: number; /** vida que le queda (0-1) */ vida: number; distancia: boolean; montada: boolean; maquina: boolean;
+  /** está a menos de 3 casillas del Rey (le amenaza) */ juntoRey: boolean; /** papel de la horda (rastreador, chaman…) */ papel?: string; esRey?: boolean;
+}
+export interface InfoAtacante { bando: 'rey' | 'enemigo'; distancia: boolean; papel?: string; aggro: number }
+/** Puntuación de un objetivo (más alta = mejor). La distancia siempre cuenta, para no cruzar el mapa por un capricho. */
+export function puntuar(a: InfoAtacante, o: InfoObjetivo, m?: Memoria): number {
+  let p = -o.dist;
+  if (a.bando === 'rey') {
+    if (o.juntoRey) p += 6; // proteger al Rey, lo primero
+    p += 3 * (1 - o.vida); // rematar al herido
+    if (o.papel === 'chaman') p += 2.5; // los que curan, primero
+    if (a.distancia && (o.distancia || o.papel === 'chaman')) p += 2; // tirador contra tirador
+    if (!a.distancia && o.distancia) p += 1; // el de a pie, a por quien dispara cerca
+  } else {
+    const flanco = a.papel === 'rastreador' || a.papel === 'jinete';
+    if (flanco && o.distancia) p += 5; // rodear y caer sobre los tiradores
+    if (a.papel === 'berserker' && o.maquina) p += 4;
+    if (a.papel === 'tirador' && o.montada) p += 3;
+    if (o.esRey && m) p += 5 * Math.max(0, m.reyDelante - 0.2); // si el Rey va siempre delante, a por él
+    p += 1.5 * (1 - o.vida);
+  }
+  return p;
+}
+
+/** ¿Se retira este soldado herido? (con un 25 % o menos de vida y enemigos cerca, mientras tenga a quién volver) */
+export const debeRetirarse = (vida: number, enemigosCerca: number, retirandose: boolean) => (retirandose ? vida < 0.6 : vida <= 0.25 && enemigosCerca > 0);
+/** Curación de un herido retirado lejos de la pelea (fracción de la vida máxima por segundo). */
+export const CURA_RETIRADO = 0.03;
+/** ¿Se aparta el tirador? (un enemigo cuerpo a cuerpo encima y él dispara de lejos) */
+export const debeApartarse = (alcance: number, distEnemigoCuerpo: number) => alcance >= 3 && distEnemigoCuerpo < 1.6;
+/** ¿Perseguir? No, si el objetivo se mete entre muchos más enemigos de los amigos que tienes al lado. */
+export const persecucionSegura = (enemigosJuntoObjetivo: number, amigosJuntoAMi: number) => enemigosJuntoObjetivo <= amigosJuntoAMi + 2;
+
+/** Formación por clase alrededor de `base`: cuerpo a cuerpo delante (hacia el peligro), tiradores detrás.
+ *  Sin peligro a la vista: cuerpo a cuerpo en el anillo de fuera y tiradores dentro, junto al Rey. */
+export function formacion(nCuerpo: number, nDist: number, base: { x: number; y: number }, frente: { x: number; y: number } | null): { cuerpo: { x: number; y: number }[]; dist: { x: number; y: number }[] } {
+  const cuerpo: { x: number; y: number }[] = [], dist: { x: number; y: number }[] = [];
+  if (frente) {
+    const a0 = Math.atan2(frente.y, frente.x);
+    const arco = (n: number, r0: number, sentido: 1 | -1, out: { x: number; y: number }[]) => {
+      for (let i = 0; i < n; i++) {
+        const fila = Math.floor(i / 7), k = i % 7, enFila = Math.min(7, n - fila * 7);
+        const a = a0 + (sentido < 0 ? Math.PI : 0) + (enFila > 1 ? (k / (enFila - 1) - 0.5) * 1.6 : 0), r = r0 + fila * 1.1;
+        out.push({ x: base.x + Math.cos(a) * r, y: base.y + Math.sin(a) * r * 0.8 });
+      }
+    };
+    arco(nCuerpo, 2, 1, cuerpo); arco(nDist, 1.8, -1, dist);
+  } else {
+    const anillo = (n: number, r0: number, out: { x: number; y: number }[]) => {
+      for (let i = 0; i < n; i++) { const ani = Math.floor(i / 8), a = ((i % 8) / 8) * Math.PI * 2 + ani * 0.4, r = r0 + ani * 1.1; out.push({ x: base.x + Math.cos(a) * r, y: base.y + Math.sin(a) * r * 0.8 }); }
+    };
+    anillo(nDist, 1.6, dist); anillo(nCuerpo, 1.6 + Math.ceil(nDist / 8) * 1.1 + 0.6, cuerpo);
+  }
+  return { cuerpo, dist };
+}

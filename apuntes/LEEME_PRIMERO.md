@@ -85,7 +85,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 
 ## PENDIENTE (lo único que queda anotado)
-- **IA DE ENEMIGOS Y EJÉRCITO (pedido del usuario, 18-12-2026; anotado, sin empezar).** Preguntó por una red neuronal; se le
+- ~~**IA DE ENEMIGOS Y EJÉRCITO**~~ HECHO en v0.99.246 (juego/ia.ts). Historia: Preguntó por una red neuronal; se le
   recomendó NO usar una de verdad (hay que entrenarla, es imprevisible, pesa con cientos de unidades) y en su lugar:
   (1) IA por puntuación (utility AI): cada unidad valora atacar/huir/flanquear/curarse/proteger y elige; arqueros atrás,
   heridos se retiran, rápidos rodean. (2) Enemigos que APRENDEN de ti (pesos adaptativos sin entrenar): si usas muchos
@@ -159,6 +159,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.243: «Tus padres» entre «Funda tu imperio» y el creador de personaje (juego/padres.ts + test): 15 padres y 15 madres con retrato grande del generador de las princesas (render/retratos.ts; sin sprite en el mapa), al menos uno noble, bonos que suman en habilidades.ts (ataque, vida, velocidad, impuestos, obras, felicidad, venta, investigación, capturas, recursos, bestias, tropas) y contexto narrativo al azar según la pareja (reino.padres). Partidas de antes: se eligen una vez al entrar. Estilo pergamino y latón del bautizo.
 - v0.99.244: padres equilibrados (pedido del usuario): todos valen 2 «dosis» iguales (padres.DOSIS; especialista = doble de lo suyo), nobles o no, con test; aspecto propio y no de princesa: caras con rasgos fijos por padre, gente madura (arrugas), sin vestidos de gala, en cuadros al óleo con marco ovalado dorado y tono sepia.
 - v0.99.245: padres VIEJOS (canas mezcladas con gris/blanco, arrugas, ojeras; retratos.ts Ficha.viejo: frente surcada, patas de gallo, bolsas, surcos y mejillas hundidas) y bonos como PEQUEÑA AYUDA (usuario): dosis bajas (2 ataque, 20 vida, 2-3 %, 1 felicidad; máx. 6 % por padre) y los porcentajes suman sobre la base en habilidades.ts, no multiplican (test).
+- v0.99.246: IA CON CABEZA (juego/ia.ts + test; en vez de red neuronal). Decisiones por puntuación: cada unidad puntúa objetivos (tu ejército protege al Rey, remata heridos, va a por chamanes; rastreadores/jinetes enemigos rodean y caen sobre tus tiradores, berserkers a por máquinas, tiradores a por jinetes); formación por clase (cuerpo a cuerpo delante hacia el peligro, tiradores detrás); heridos ≤25 % se retiran tras el Rey y se curan; tiradores se apartan del cuerpo a cuerpo; no persiguen si el objetivo se mete entre muchos. ENEMIGOS QUE APRENDEN (Combate.ia, memoria que se olvida): tiradores→escuderos y rastreadores, jinetes→tiradores, máquinas→berserkers (planHorda con pesos), Rey en primera fila→van a por él, atacan por el lado con menos torres y recuerdan dónde perdieron; los espías lo cuentan al llegar la horda.
   (grupos vía faunaPolar.ts), dibujos en render/vidaPolar.ts, render/bestiarioPolar.ts y render/humanoidesPolar.ts (pincel de humanoides).
 - v0.99.180-189: salón del trono decorable · bosques que rebrotan o se pierden · escenas en el móvil · clima por bioma ·
   volcanes · migraciones · trabajo infantil · bandas y mafias · plaza mayor que crece · puentes habitados.

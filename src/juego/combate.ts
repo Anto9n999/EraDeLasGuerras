@@ -22,6 +22,7 @@ import * as BE from './barcosEnemigos';
 import type { Coste, Recurso } from './economia';
 import * as B from './bestias';
 import * as HO from './hordas';
+import * as IA from './ia';
 import * as AS from './asedio';
 import type { EfectosGlobal } from './eventosGlobales';
 import { danoTorre, alcanceTorre, valorEra } from './mejorasEra';
@@ -325,6 +326,7 @@ let aOscuras: (u: Unidad) => number = () => 1;
 let arsenalG: Entorno['arsenal'] | undefined, tipoEnG: ((x: number, y: number) => number) | undefined;
 
 export interface Unidad {
+  /** v0.99.246: herido que se ha retirado a recuperarse (ia.ts) */ retira?: boolean;
   /** v0.99.69: cuándo pegó por última vez (para la carga de la caballería de dinosaurios) */
   cargaT?: number;
   /** v0.99.49: en reposo (nadie la ve ni hay nadie cerca) */
@@ -375,6 +377,8 @@ export interface Combate {
   cola: { tipo: TipoU; t: number }[];
   /** v0.99.4: `clan` = el clan que traerá la próxima horda (se sabe de antemano para prepararse) */
   horda: { proxima: number; oleada: number; clan?: string };
+  /** v0.99.246: lo que los enemigos han aprendido de ti (ia.ts) */
+  ia?: IA.Memoria;
   arrasados: Record<string, number>; // campamento o nido -> marca de tiempo en que vuelve a aparecer
   rey: { vida: number; cd: number; muerto: number; tajo?: number; angulo?: number };
   /** Nido -> marcas de tiempo en que se repone cada huevo cogido. */
@@ -767,10 +771,17 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       c.horda.oleada++;
       const era = env.era ?? 1;
       const n = Math.max(2, Math.round(tamHorda(c.horda.oleada, Math.min(3, 1 + Math.floor((ciudad.nivel - 1) / 5)), era) * (plan?.mult ?? 1) * (env.global?.horda ?? 1) * (env.retoHorda ?? 1)));
+      // v0.99.246: antes de salir, la horda mira tu ejército y tus defensas, y recuerda cómo le fue la última vez
+      const mem = (c.ia ??= IA.nuevaMemoria());
+      IA.asentarHorda(mem);
+      IA.observarEjercito(mem, c.unidades.filter((u) => u.bando === 'rey' && u.vida > 0).map((u) => ({ distancia: !!DEFU[u.tipo].distancia, montada: NECESITA_CRIADERO.has(u.tipo), maquina: MAQUINAS.has(u.tipo) })));
+      const torresLado = [0, 0, 0, 0]; for (const t of env.torres) torresLado[IA.ladoDe(t.x - ciudad.x, t.y - ciudad.y)]++;
+      const lado = IA.elegirLado(mem, torresLado, Math.random); mem.ultimoLado = lado;
+      const aprendido = IA.lecciones(mem, lado, torresLado), notaIA = aprendido.length ? ` 🧠 Tus espías avisan: han aprendido de ti y ${aprendido.join('; ')}.` : '';
       let sx = ciudad.x, sy = ciudad.y;
       for (let intento = 0; intento < 40; intento++) {
         // si ataca un imperio, la horda llega por el lado donde está su capital
-        const a = plan ? Math.atan2(plan.origen.y - ciudad.y, plan.origen.x - ciudad.x) + (Math.random() - 0.5) * (intento > 20 ? 6 : 1.2) : Math.random() * Math.PI * 2, r = ciudad.radio + 16;
+        const a = plan ? Math.atan2(plan.origen.y - ciudad.y, plan.origen.x - ciudad.x) + (Math.random() - 0.5) * (intento > 20 ? 6 : 1.2) : IA.ANGULO_LADO[lado] + (Math.random() - 0.5) * (intento > 20 ? 6 : 1.4), r = ciudad.radio + 16;
         const x = ciudad.x + Math.cos(a) * r, y = ciudad.y + Math.sin(a) * r;
         if (transitable(x, y) && (intento > 30 || buscarRuta(x, y, ciudad.x, ciudad.y + 1, transitable, 8000, false))) { sx = x; sy = y; break; }
       }
@@ -780,9 +791,10 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         for (const t of tipos) crear(c, t, 'horda', sx + (Math.random() - 0.5) * 4, sy + (Math.random() - 0.5) * 4, { horda: true, imperio: plan!.imperio, mult: m0 });
         const cuenta: Record<string, number> = {}; for (const t of tipos) cuenta[DEFU[t].nombre] = (cuenta[DEFU[t].nombre] ?? 0) + 1;
         sucesos.push({ tipo: 'horda', imperio: plan!.imperio, texto: `¡${plan!.texto} envía a su ejército contra tu ciudad! Vienen ${Object.entries(cuenta).map(([k, v]) => `${v} ${k.toLowerCase()}`).join(', ')}.`, desde: { x: sx, y: sy } });
+        sucesos[sucesos.length - 1].texto += notaIA; // v0.99.246
       } else {
         // v0.99.4: cada horda la trae un clan (hordas.ts), con su caudillo y su habilidad; si la manda un imperio, lo contrata él
-        const ph = HO.planHorda(c.horda.oleada, era, n, Math.random, c.horda.clan);
+        const ph = HO.planHorda(c.horda.oleada, era, n, Math.random, c.horda.clan, IA.pesosPapel(mem));
         c.horda.clan = HO.siguienteClan(era, Math.random);
         for (const vi of ph.variantes) {
           const v = HO.VARIANTES[vi];
@@ -803,19 +815,25 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         const jefe = HO.VARIANTES[ph.variantes[0]].papel.id === 'caudillo';
         const quien = plan?.texto ? `¡${plan.texto} envía al clan ${ph.clan.nombre} contra tu ciudad!` : `¡El clan ${ph.clan.nombre} ataca!`;
         sucesos.push({ tipo: 'horda', clan: ph.clan.id, imperio: plan?.imperio, texto: `${quien}${jefe ? ` Los guía ${ph.caudillo}.` : ''} Vienen ${HO.resumen(ph)}${extra.length ? `, y además ${extra.join(', ')}` : ''}. ⚠ ${ph.clan.texto.charAt(0).toUpperCase() + ph.clan.texto.slice(1)}. 💡 Contra ellos: ${ph.clan.contra}.`, desde: { x: sx, y: sy } });
+        sucesos[sucesos.length - 1].texto += notaIA; // v0.99.246
       }
     }
   }
 
+  // v0.99.246: los enemigos se fijan en si tu Rey pelea en primera fila (mientras hay horda)
+  if (ciudad && reyVivo && c.ia) { let hay = false, cerca = false; for (const u of c.unidades) if (u.horda && u.vida > 0) { hay = true; if (dist(u, rey) < 6) { cerca = true; break; } } if (hay) IA.notarRey(c.ia, cerca, dt); }
   // --- unidades ---
   const deRey = c.unidades.filter((u) => u.bando === 'rey' && !u.orden);
   const slots = new Map<number, { x: number; y: number }>();
-  deRey.forEach((u, i) => {
-    const anillo = Math.floor(i / 8), a = (i % 8) / 8 * Math.PI * 2 + anillo * 0.4;
-    const r = 1.8 + anillo * 1.2;
+  { // v0.99.246: formación por clase (ia.ts): cuerpo a cuerpo delante, hacia el peligro; tiradores detrás, junto al Rey
     const base = c.orden === 'defender' && ciudad ? { x: ciudad.x, y: ciudad.y + 2.5 } : rey;
-    slots.set(u.id, { x: base.x + Math.cos(a) * r, y: base.y + Math.sin(a) * r * 0.8 });
-  });
+    let fx = 0, fy = 0, nf = 0;
+    for (const e of c.unidades) if (e.vida > 0 && e.bando !== 'rey' && hostiles('rey', e) && Math.abs(e.x - base.x) < 18 && Math.abs(e.y - base.y) < 18) { fx += e.x - base.x; fy += e.y - base.y; nf++; }
+    const cuerpo = deRey.filter((u) => !DEFU[u.tipo].distancia), lejos = deRey.filter((u) => DEFU[u.tipo].distancia);
+    const fm = IA.formacion(cuerpo.length, lejos.length, base, nf && Math.hypot(fx, fy) > 0.5 ? { x: fx / nf, y: fy / nf } : null);
+    cuerpo.forEach((u, i) => slots.set(u.id, fm.cuerpo[i]));
+    lejos.forEach((u, i) => slots.set(u.id, fm.dist[i]));
+  }
   const nidoDe = (u: Unidad) => nidos.find((n) => n.clave === u.nido) ?? null;
 
   // v0.99.49: reposo. Las bestias de nidos y zonas y los guardias de campamento que nadie ve y que no tienen a nadie
@@ -881,27 +899,50 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     const foco = u.foco !== undefined ? c.unidades.find((e) => e.id === u.foco && e.vida > 0) : undefined;
     if (u.foco !== undefined && !foco) { delete u.foco; if (u.orden) u.orden = { x: u.x, y: u.y }; }
     const aggro = u.bando === 'rey' ? (u.tipo === 'lagarto_explorador' ? 12 : 8) : u.tipo === 'pirata' || u.tipo === 'fragata_pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan' || u.tipo === 'dragon_ancestral' ? 18 : u.campamento ? 7 : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5;
+    // v0.99.246: cada unidad PUNTÚA a sus posibles objetivos y elige el mejor (ia.ts), en vez de ir siempre al más cercano
+    const papelU = u.var !== undefined ? HO.variante(u.var)?.papel.id : undefined, mem = c.ia;
+    const yo: IA.InfoAtacante = { bando: u.bando === 'rey' ? 'rey' : 'enemigo', distancia: !!d.distancia, papel: papelU, aggro };
+    let pObj = -Infinity;
     for (const e of c.unidades) {
       if (!hostiles(u.bando, e)) continue;
       const de = dist(u, e);
-      if (de < dObj && de < aggro) { obj = e; dObj = de; }
+      if (de >= aggro) continue;
+      const de2 = DEFU[e.tipo];
+      const p = IA.puntuar(yo, { dist: de, vida: e.vida / vidaMax(e), distancia: !!de2.distancia, montada: NECESITA_CRIADERO.has(e.tipo), maquina: MAQUINAS.has(e.tipo), juntoRey: u.bando === 'rey' && reyVivo && dist(e, rey) < 3, papel: e.var !== undefined ? HO.variante(e.var)?.papel.id : undefined }, mem);
+      if (p > pObj) { obj = e; dObj = de; pObj = p; }
     }
-    if (foco) { obj = foco; dObj = dist(u, foco); }
+    if (foco) { obj = foco; dObj = dist(u, foco); pObj = Infinity; }
     if (u.bando !== 'rey' && reyVivo) {
       const dr = dist(u, rey);
-      if (dr < aggro && dr < dObj) { obj = 'rey'; dObj = dr; }
+      if (dr < aggro && IA.puntuar(yo, { dist: dr, vida: c.rey.vida / vidaRey(c), distancia: false, montada: false, maquina: false, juntoRey: false, esRey: true }, mem) > pObj) { obj = 'rey'; dObj = dr; }
+    }
+    // v0.99.246: no perseguir a uno que se mete entre muchos más enemigos de los amigos que tienes al lado
+    if (u.bando === 'rey' && obj && obj !== 'rey' && !foco && dObj > d.alcance + 3) {
+      let enem = 0, amig = 0;
+      for (const v of c.unidades) { if (v.vida <= 0) continue; if (hostiles('rey', v) && dist(v, obj) < 3) enem++; else if (v.bando === 'rey' && v !== u && dist(v, u) < 3) amig++; }
+      if (!IA.persecucionSegura(enem, amig)) obj = null;
     }
     // correa: no alejarse demasiado de su sitio
     const ancla = u.bando === 'rey' && u.orden ? u.orden : u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad : rey) : u.campamento ? campAncla(u, camps) : u.nido ? nidoDe(u) : u.zona ? u.casa ?? null : null;
     const correa = u.bando === 'rey' && u.orden ? 5 : u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad.radio + 2 : 14) : u.nido || u.zona ? 11 : 16;
     if (ancla && obj && !foco && dist(u, ancla) > correa) obj = null;
     // moral por los suelos: los heridos se retiran junto al Rey
-    const retirada = u.bando === 'rey' && reyVivo && moral < MORAL_HUIDA && u.vida < vidaMax(u) * 0.5;
+    let retirada = u.bando === 'rey' && reyVivo && moral < MORAL_HUIDA && u.vida < vidaMax(u) * 0.5;
+    // v0.99.246: el herido grave se retira detrás del Rey y se recupera allí; vuelve cuando está a más de la mitad
+    if (u.bando === 'rey' && reyVivo && !foco && !MAQUINAS.has(u.tipo)) {
+      let cerca = 0; for (const v of c.unidades) if (v.vida > 0 && hostiles('rey', v) && dist(v, u) < 5) { cerca++; break; }
+      u.retira = IA.debeRetirarse(u.vida / vidaMax(u), cerca, !!u.retira) || undefined;
+      if (u.retira) { retirada = true; if (!cerca && dist(u, rey) < 4) u.vida = Math.min(vidaMax(u), u.vida + vidaMax(u) * IA.CURA_RETIRADO * dt); }
+    }
     if (retirada) obj = null;
     if (u.bando !== 'rey' && (u.campamento || u.nido || u.zona) && !obj && ancla && dist(u, ancla) > 3) u.vida = Math.min(vidaMax(u), u.vida + dt * 4);
 
     let tx: number, ty: number, lento = 1;
-    if (obj) {
+    // v0.99.246: el tirador al que se le echa encima uno cuerpo a cuerpo da unos pasos atrás antes de volver a disparar
+    if (obj && obj !== 'rey' && u.bando === 'rey' && !DEFU[obj.tipo].distancia && IA.debeApartarse(d.alcance, dObj) && u.cd > 0) {
+      const k = 2 / Math.max(0.3, dObj);
+      tx = u.x + (u.x - obj.x) * k; ty = u.y + (u.y - obj.y) * k; u.flip = obj.x < u.x;
+    } else if (obj) {
       const o = obj === 'rey' ? rey : obj;
       // a las bestias grandes se las alcanza antes (son más anchas)
       const alc = d.alcance + (obj !== 'rey' && (obj.tipo === 'triceratops' || obj.tipo === 'iguana') ? 0.45 : 0);
@@ -965,6 +1006,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       tx = ciudad.x; ty = ciudad.y + 1;
       if (dist(u, ciudad) < 2.5) {
         // saquea y huye
+        if (c.ia) c.ia.saqueo = true; // v0.99.246: la horda recuerda por dónde le salió bien
         const vh = HO.variante(u.var);
         sucesos.push({ tipo: 'saqueo', texto: vh?.clan.hab === 'incendia' ? '🔥 ¡Los saurios de la Ceniza saquean y prenden fuego a la ciudad!' : '¡Los saurios saquean tus almacenes!', fraccion: 0.06, imperio: u.imperio, fuego: vh?.clan.hab === 'incendia' });
         u.vida = 0; u.fuera = true;

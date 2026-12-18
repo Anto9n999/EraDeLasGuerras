@@ -53,18 +53,20 @@ export interface PlanHorda { clan: Clan; variantes: number[]; caudillo: string }
  * Elige el clan (uno de los que tu era ya permite; los nuevos salen más) y los enemigos de la horda.
  * `r` es un azar en [0,1). La 1.ª posición es el caudillo a partir de la 3.ª oleada.
  */
-export function planHorda(oleada: number, era: number, n: number, r: () => number, fijo?: string): PlanHorda {
+/** v0.99.246: `pesos` = multiplicadores por papel según lo que la horda ha aprendido de ti (ia.ts pesosPapel). */
+export function planHorda(oleada: number, era: number, n: number, r: () => number, fijo?: string, pesos?: Record<string, number>): PlanHorda {
   const elegido = CLANES.find((c) => c.id === fijo && c.era <= era && !caidos.has(c.id));
   const sig = elegido ? '' : siguienteClan(era, r);
   const clan = elegido ?? CLANES.find((c) => c.id === sig)!;
   const ci = CLANES.indexOf(clan);
   const papeles = PAPELES.filter((p) => p.peso > 0 && (p.id !== 'coloso' || era > clan.era || oleada >= 8));
-  const total = papeles.reduce((a, p) => a + p.peso, 0);
+  const peso = (p: Papel) => p.peso * (pesos?.[p.id] ?? 1);
+  const total = papeles.reduce((a, p) => a + peso(p), 0);
   const out: number[] = [];
   for (let i = 0; i < n; i++) {
     if (i === 0 && oleada >= 3) { out.push(ci * PAPELES.length + PAPELES.findIndex((p) => p.id === 'caudillo')); continue; }
     let y = r() * total, pp = papeles[0];
-    for (const p of papeles) { y -= p.peso; if (y <= 0) { pp = p; break; } }
+    for (const p of papeles) { y -= peso(p); if (y <= 0) { pp = p; break; } }
     out.push(ci * PAPELES.length + PAPELES.indexOf(pp));
   }
   const caudillo = `${NOMBRES_CAUDILLO[Math.floor(r() * NOMBRES_CAUDILLO.length)]} ${TITULOS[Math.floor(r() * TITULOS.length)]}`;
