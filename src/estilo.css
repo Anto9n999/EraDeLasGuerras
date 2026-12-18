@@ -1149,16 +1149,6 @@ details.plegable[open] > summary.tec-titulo::before { content: "▾ "; }
 
 /* ---------------- v0.99.195: menú de construir nuevo (pestañas, tarjetas con foto y ficha flotante) ----------------
    v0.99.196: colores por variables y temas a elegir (botón 🎨 del menú): pizarra (por defecto), noche, bosque, pergamino y latón. */
-#menu-construir, #mc-ficha {
-  --m-f1: #232b36; --m-f2: #171c24; --m-borde: #4c5d74; --m-linea: #3a4758; --m-acento: #6cc4f0; --m-acento2: #2f7fb0; --m-sobre-acento: #0c1a24;
-  --m-texto: #e9eef4; --m-tenue: #a3b1c2; --m-apagado: #6f7f92; --m-t1: #2c3644; --m-t2: #222a35; --m-tborde: #3c4a5c;
-  --m-ok: #8fdc8a; --m-mal: #ff8a7a; --m-pista: #26303d; --m-sombra: #0b0e13;
-  --m-foto: radial-gradient(ellipse at 50% 88%, #5f9a52 0 34%, #3c6a3a 35% 54%, #1d3426 76%);
-}
-body[data-tema-menu="noche"] :is(#menu-construir, #mc-ficha) { --m-f1: #262240; --m-f2: #15132a; --m-borde: #5a4f8a; --m-linea: #3e3766; --m-acento: #f2c45a; --m-acento2: #b08a2a; --m-sobre-acento: #2a1e05; --m-texto: #f1ecff; --m-tenue: #b7addb; --m-apagado: #7e74a6; --m-t1: #2f2a50; --m-t2: #221e3c; --m-tborde: #463e72; --m-pista: #2a2548; --m-sombra: #0a0814; }
-body[data-tema-menu="bosque"] :is(#menu-construir, #mc-ficha) { --m-f1: #22302a; --m-f2: #141e19; --m-borde: #4f6e5a; --m-linea: #36503f; --m-acento: #9ee07a; --m-acento2: #4f9a3a; --m-sobre-acento: #10240a; --m-texto: #eef6ea; --m-tenue: #a9c2ad; --m-apagado: #708a76; --m-t1: #2a3a31; --m-t2: #1f2c25; --m-tborde: #3e5848; --m-pista: #26342d; --m-sombra: #08100c; }
-body[data-tema-menu="pergamino"] :is(#menu-construir, #mc-ficha) { --m-f1: #f3ead6; --m-f2: #e4d6b6; --m-borde: #b8955a; --m-linea: #d2bd92; --m-acento: #a8482a; --m-acento2: #7a2e18; --m-sobre-acento: #fff4e6; --m-texto: #33240f; --m-tenue: #6e5a3a; --m-apagado: #9a8560; --m-t1: #fbf4e4; --m-t2: #efe3c8; --m-tborde: #cdb68a; --m-ok: #2f7a2a; --m-mal: #b0301a; --m-pista: #e9dcbf; --m-sombra: #8a7450; }
-body[data-tema-menu="laton"] :is(#menu-construir, #mc-ficha) { --m-f1: #3a2716; --m-f2: #24170c; --m-borde: #a77a2c; --m-linea: #6a4a22; --m-acento: #e8b84e; --m-acento2: #a77a2c; --m-sobre-acento: #2a1a08; --m-texto: #f8efdc; --m-tenue: #cdb994; --m-apagado: #8f7c5c; --m-t1: #3e2a16; --m-t2: #2a1c0e; --m-tborde: #5a3e20; --m-pista: #2e1f10; --m-sombra: #140c06; }
 #menu-construir[data-v="3"] { display: flex; flex-direction: column; gap: 6px; padding: 0; overflow: hidden; color: var(--m-texto); background: linear-gradient(180deg, var(--m-f1), var(--m-f2)); border: 2px solid var(--m-borde); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08); }
 #menu-construir[data-v="3"][hidden] { display: none; }
 .mc-cabeza { display: flex; align-items: center; gap: 10px; padding: 8px 10px 0; flex-wrap: wrap; }
@@ -1257,53 +1247,48 @@ body[data-tema-menu="laton"] :is(#menu-construir, #mc-ficha) { --m-f1: #3a2716; 
 @media (pointer: coarse) and (max-height: 500px) {
   #menu-construir[data-v="3"] { left: auto; right: 8px; top: 8px; bottom: 8px; width: min(480px, 62vw); max-height: none; border-radius: 12px; }
 }
-/* v0.99.197: tema «Papel» (por defecto): el menú es un taco de hojas, las pestañas son índices de carpeta de colores
+/* v0.99.198: único tema, papel viejo (antes v0.99.197 «Papel»): el menú es un taco de hojas, las pestañas son índices de carpeta de colores
    y, plegado (botón ▾ o pulsando la pestaña abierta), solo asoman los índices abajo. */
-body[data-tema-menu="papel"] :is(#menu-construir, #mc-ficha), body:not([data-tema-menu]) :is(#menu-construir, #mc-ficha) {
-  --m-f1: #fbf6ea; --m-f2: #f3ead6; --m-borde: #cdbb98; --m-linea: #c9d6e8; --m-acento: #b0412e; --m-acento2: #8a2f20; --m-sobre-acento: #fff8ee;
-  --m-texto: #2e2516; --m-tenue: #6b5d45; --m-apagado: #9a8b70; --m-t1: #fffdf7; --m-t2: #fbf5e7; --m-tborde: #ddd0b4;
-  --m-ok: #2e7d32; --m-mal: #b3261e; --m-pista: #efe6d0; --m-sombra: #b9a98a;
-  --m-foto: radial-gradient(ellipse at 50% 88%, #8fbf6a 0 34%, #6c9e52 35% 54%, #c9dcb0 76%);
+#menu-construir, #mc-ficha {
+  --m-f1: #eadbb6; --m-f2: #dcc79c; --m-borde: #a8895a; --m-linea: #b89a68; --m-acento: #8a3a1e; --m-acento2: #6a2a14; --m-sobre-acento: #f6ead0;
+  --m-texto: #3a2a14; --m-tenue: #6e5634; --m-apagado: #937a52; --m-t1: #efe2c2; --m-t2: #e2d0a6; --m-tborde: #b99d6c;
+  --m-ok: #3d6b25; --m-mal: #9e2a16; --m-pista: #dfcb9f; --m-sombra: #a68654;
+  --m-foto: radial-gradient(ellipse at 50% 88%, #8aa35a 0 34%, #6e8848 35% 54%, #cdbb8a 76%);
 }
-/* la hoja: rayada como un cuaderno, con dos hojas debajo asomando */
-body[data-tema-menu="papel"] #menu-construir[data-v="3"] {
-  border: 1px solid #cdbb98; border-radius: 4px 4px 10px 10px; overflow: visible;
-  background: repeating-linear-gradient(180deg, transparent 0 25px, #c9d6e8aa 25px 26px), linear-gradient(90deg, transparent 0 34px, #e8a9a0 34px 35px, transparent 35px), linear-gradient(180deg, #fffaf0, #f6eedb);
-  box-shadow: 4px 5px 0 -1px #f1e7d1, 4px 5px 0 0 #cdbb98, 8px 10px 0 -1px #e9dcc0, 8px 10px 0 0 #c4b08a, 0 14px 30px #0006;
+/* la hoja: papel viejo amarillento, con manchas y bordes tostados */
+#menu-construir[data-v="3"] {
+  border: 1px solid #a8895a; border-radius: 3px; overflow: visible;
+  background: radial-gradient(ellipse at 12% 20%, #b8925a2a 0 8%, transparent 22%), radial-gradient(ellipse at 82% 70%, #9a74402e 0 6%, transparent 18%), radial-gradient(ellipse at 60% 10%, #a0804a1c 0 10%, transparent 26%), linear-gradient(180deg, #eadbb6, #dcc79c);
+  box-shadow: inset 0 0 28px #8a5e2a66, inset 0 0 4px #6b4a2266, 3px 4px 0 -1px #d8c294, 3px 4px 0 0 #a8895a, 0 14px 30px #0006;
 }
-body[data-tema-menu="papel"] #menu-construir[data-v="3"] #mc-cuerpo { padding-left: 44px; }
-body[data-tema-menu="papel"] .mc-titulo { font-family: Georgia, 'Times New Roman', serif; font-style: italic; color: #8a2f20; }
-body[data-tema-menu="papel"] .mc-grupo h4 { font-family: Georgia, serif; border-bottom: 2px solid #b0412e55; }
-body[data-tema-menu="papel"] .mc-cabeza #mc-busca { background: #fffdf7; border-color: #cdbb98; }
-body[data-tema-menu="papel"] .mc-cabeza button { background: #fffdf7; border-color: #cdbb98; box-shadow: 0 1px 0 #b9a98a; }
-/* tarjetas como fichas de cartulina con una tira de celo */
-body[data-tema-menu="papel"] .ed2 { border-radius: 3px; border-color: #e0d3b6; box-shadow: 1px 2px 0 #cbbb98, 0 3px 6px #0002; }
-body[data-tema-menu="papel"] .ed2:nth-child(odd) { transform: rotate(-.6deg); }
-body[data-tema-menu="papel"] .ed2:nth-child(even) { transform: rotate(.5deg); }
-body[data-tema-menu="papel"] .ed2:hover { transform: translateY(-3px) rotate(0); box-shadow: 2px 6px 0 #cbbb98, 0 8px 14px #0003; }
-body[data-tema-menu="papel"] .ed2::before { content: ''; position: absolute; top: -5px; left: 50%; width: 34px; height: 10px; transform: translateX(-50%) rotate(-3deg); background: #f5e9a8b0; box-shadow: 0 1px 1px #0001; z-index: 2; }
-body[data-tema-menu="papel"] .ed2-foto { border-radius: 2px; border: 3px solid #fff; box-shadow: 0 1px 2px #0003; }
-body[data-tema-menu="papel"] .ed2-sello { background: #fffdf7e6; color: #8a2f20; border: 1px solid #cdbb98; }
-body[data-tema-menu="papel"] .ed2-sello.ok { color: #2e7d32; }
-body[data-tema-menu="papel"] .mc-sub { border-radius: 3px; background: #fffdf7; }
-body[data-tema-menu="papel"] .mc-sub.activo { background: #f5e08a; color: #3a2c08; border-color: #c9a93a; box-shadow: 0 1px 0 #b39424; }
-body[data-tema-menu="papel"] .mc-sub.activo i { color: #3a2c08; }
-/* la ficha: hoja suelta con un clip */
-body[data-tema-menu="papel"] #mc-ficha { border: 1px solid #cdbb98; border-radius: 3px; background: linear-gradient(180deg, #fffdf7, #f6eedb); box-shadow: 3px 4px 0 #e9dcc0, 0 12px 26px #0005; }
-body[data-tema-menu="papel"] #mc-ficha::before { content: '📎'; position: absolute; top: -14px; right: 18px; font-size: 26px; transform: rotate(20deg); }
-body[data-tema-menu="papel"] .fi-nombre { font-family: Georgia, serif; }
+.mc-titulo { font-family: Georgia, 'Times New Roman', serif; font-style: italic; color: #8a2f20; }
+.mc-grupo h4 { font-family: Georgia, serif; border-bottom: 2px solid #b0412e55; }
+.mc-cabeza #mc-busca { background: #efe2c2; border-color: #a8895a; }
+.mc-cabeza button { background: #efe2c2; border-color: #a8895a; box-shadow: 0 1px 0 #a68654; }
+/* tarjetas: recortes de papel viejo */
+.ed2 { border-radius: 3px; background: linear-gradient(180deg, #efe2c2, #e2d0a6); border-color: #b99d6c; box-shadow: 1px 2px 0 #a68654, 0 3px 6px #0002; }
+.ed2:hover { transform: translateY(-3px); box-shadow: 2px 6px 0 #a68654, 0 8px 14px #0003; }
+.ed2-foto { border-radius: 2px; box-shadow: inset 0 0 8px #6b4a2255; }
+.ed2-sello { background: #efe2c2e6; color: #8a2f20; border: 1px solid #a8895a; }
+.ed2-sello.ok { color: #2e7d32; }
+.mc-sub { border-radius: 3px; background: #efe2c2; }
+.mc-sub.activo { background: #f5e08a; color: #3a2c08; border-color: #c9a93a; box-shadow: 0 1px 0 #b39424; }
+.mc-sub.activo i { color: #3a2c08; }
+/* la ficha: hoja suelta de papel viejo */
+#mc-ficha { border: 1px solid #a8895a; border-radius: 3px; background: radial-gradient(ellipse at 85% 15%, #9a74402a 0 8%, transparent 22%), linear-gradient(180deg, #eadbb6, #dcc79c); box-shadow: inset 0 0 22px #8a5e2a66, 0 12px 26px #0005; }
+.fi-nombre { font-family: Georgia, serif; }
 
 /* índices de carpeta (todas las paletas): pestañas con forma de solapa que se solapan un poco */
 #menu-construir[data-v="3"] .mc-cats { gap: 0; padding: 0 12px; border-bottom: none; overflow-y: hidden; }
 #menu-construir[data-v="3"] .mc-cat { margin-right: -6px; padding: 5px 14px 4px; border-radius: 9px 9px 0 0; clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 100%, 0 100%); z-index: 1; }
 #menu-construir[data-v="3"] .mc-cat.activo { z-index: 3; transform: translateY(2px); }
-body[data-tema-menu="papel"] .mc-cat { opacity: 1; color: #3a2e1c; border: none; background: var(--ind); box-shadow: inset 0 -6px 8px -6px #0003; }
-body[data-tema-menu="papel"] .mc-cat:nth-child(6n+1) { --ind: #f2d58a; } body[data-tema-menu="papel"] .mc-cat:nth-child(6n+2) { --ind: #f3b3a6; }
-body[data-tema-menu="papel"] .mc-cat:nth-child(6n+3) { --ind: #a9cdeb; } body[data-tema-menu="papel"] .mc-cat:nth-child(6n+4) { --ind: #b7dca0; }
-body[data-tema-menu="papel"] .mc-cat:nth-child(6n+5) { --ind: #d4bde8; } body[data-tema-menu="papel"] .mc-cat:nth-child(6n+6) { --ind: #f6c690; }
-body[data-tema-menu="papel"] .mc-cat.activo { color: #2e2516; background: linear-gradient(var(--ind) 0 5px, #fffaf0 5px); box-shadow: none; }
-body[data-tema-menu="papel"] .mc-cat i { background: #b0412e; color: #fff; }
-body[data-tema-menu="papel"] .mc-cats { border-bottom: 1px solid #cdbb98; }
+.mc-cat { opacity: 1; color: #3a2a14; border: none; background: var(--ind); box-shadow: inset 0 -6px 8px -6px #0003; }
+.mc-cat:nth-child(6n+1) { --ind: #d9bf74; } .mc-cat:nth-child(6n+2) { --ind: #d49a86; }
+.mc-cat:nth-child(6n+3) { --ind: #9fb4bf; } .mc-cat:nth-child(6n+4) { --ind: #a9b98a; }
+.mc-cat:nth-child(6n+5) { --ind: #b9a3b4; } .mc-cat:nth-child(6n+6) { --ind: #d6a670; }
+.mc-cat.activo { color: #2e2516; background: linear-gradient(var(--ind) 0 5px, #e8d8b0 5px); box-shadow: none; }
+.mc-cat i { background: #b0412e; color: #fff; }
+.mc-cats { border-bottom: 1px solid #a8895a; }
 
 /* plegado: solo los índices asomando por abajo */
 #menu-construir[data-v="3"].plegado { top: auto !important; bottom: 0 !important; max-height: none; background: none !important; border: none !important; box-shadow: none !important; overflow: visible; pointer-events: none; }
@@ -1312,3 +1297,4 @@ body[data-tema-menu="papel"] .mc-cats { border-bottom: 1px solid #cdbb98; }
 #menu-construir[data-v="3"].plegado .mc-cat.activo { transform: none; }
 #menu-construir[data-v="3"].plegado .mc-cat:hover { transform: translateY(-6px); }
 @media (pointer: coarse) and (max-height: 500px) { #menu-construir[data-v="3"].plegado { top: auto; } }
+#menu-construir[data-v="3"] .ed2:hover, #menu-construir[data-v="3"] .ed2.activo { background: linear-gradient(180deg, #f3e8cc, #e6d4ab); color: var(--m-texto); }
