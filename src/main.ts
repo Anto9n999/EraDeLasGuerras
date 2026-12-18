@@ -5109,7 +5109,71 @@ function actualizarBotones() {
   $('b-tactico').classList.toggle('activo', tactico);
   $('recursos').hidden = !c;
   $('horda').hidden = !c;
+  actualizarDock();
   $('nombre-reino').innerHTML = c ? `${esc(c.nombre)}<small>nivel ${c.nivel} · ${E.ERAS[E.eraDe(estado.eco) - 1].nombre}</small>` : 'Sin reino';
+}
+/* v0.99.200: BARRA DE MANDO abajo (dock). Los botones de arriba a la derecha y la rejilla de acciones se juntan en
+   pocas pestañas: Construir (directo), Ciudad, Ejército, Mundo y Más. Se MUEVEN los botones de siempre (mismos atajos y
+   clics), cada pestaña abre una hoja con los suyos. En Ciudad sale además la lista de tus colonias para ir a ellas. */
+const GRUPOS_DOCK: { id: string; ico: string; nombre: string; ids: string[] }[] = [
+  { id: 'ciudad', ico: '🏰', nombre: 'Ciudad', ids: ['b-ciudad', 'b-ciudadania', 'b-caminos', 'b-capas', 'b-diario'] },
+  { id: 'ejercito', ico: '⚔', nombre: 'Ejército', ids: ['b-orden', 'b-tactico', 'b-mando', 'b-rey', 'b-corona', 'b-mochila', 'b-arbol'] },
+  { id: 'mundo', ico: '🌍', nombre: 'Mundo', ids: ['b-imperios', 'b-reinos', 'b-libro', 'b-panteon', 'b-harem'] },
+  { id: 'mas', ico: '☰', nombre: 'Más', ids: ['b-vista', 'b-pantalla', 'b-ayuda', 'b-opciones'] },
+];
+let dockAbierto: string | null = null;
+function montarDock() {
+  if (document.getElementById('dock')) return;
+  const d = document.createElement('nav'); d.id = 'dock'; d.dataset.test = 'dock';
+  d.append($('b-elegir'), $('b-fundar'), $('b-construir'));
+  for (const g of GRUPOS_DOCK) {
+    const w = document.createElement('div'); w.className = 'dk-grupo'; w.dataset.g = g.id;
+    w.innerHTML = `<button class="dk-tab" data-dk="${g.id}" title="${g.nombre}"><i>${g.ico}</i><b>${g.nombre}</b></button><div class="dk-hoja" hidden><h5>${g.ico} ${g.nombre}</h5><div class="dk-lista"></div>${g.id === 'ciudad' ? '<div class="dk-colonias"></div>' : ''}</div>`;
+    const lista = w.querySelector('.dk-lista')!;
+    for (const id of g.ids) {
+      const b = document.getElementById(id); if (!b) continue;
+      if (b.classList.contains('redondo')) { // botón redondo de arriba: pasa a fila con su nombre
+        const ico = b.textContent ?? ''; b.classList.remove('redondo'); b.classList.add('acc', 'dk-ico');
+        b.innerHTML = `<i>${ico}</i><span>${(b.title || '').replace(/\s*\(.*$/, '').split(':')[0]}</span>${/\(([^)]{1,3})\)/.test(b.title) ? `<kbd>${/\(([^)]{1,3})\)/.exec(b.title)![1]}</kbd>` : ''}`;
+      }
+      lista.append(b);
+    }
+    d.append(w);
+  }
+  document.body.append(d);
+  d.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const tab = t.closest<HTMLElement>('[data-dk]');
+    if (tab) { abrirDock(dockAbierto === tab.dataset.dk ? null : tab.dataset.dk!); return; }
+    const col = t.closest<HTMLElement>('[data-colonia]');
+    if (col) { const b = estado.eco.edificios.find((x) => x.id === +col.dataset.colonia!); abrirDock(null); if (b && camaraLibre()) { cam.x = b.x + 1; cam.y = b.y + 1; if (zoomObjetivo < 16) zoomObjetivo = 24; seleccionar(b.id); } return; }
+    if (t.closest('.dk-hoja button')) abrirDock(null); // al usar un botón, la hoja se cierra
+  });
+  document.addEventListener('pointerdown', (e) => { if (dockAbierto && !(e.target as HTMLElement).closest('#dock')) abrirDock(null); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dockAbierto) abrirDock(null); });
+  actualizarDock();
+}
+function abrirDock(g: string | null) {
+  dockAbierto = g;
+  document.querySelectorAll<HTMLElement>('#dock .dk-grupo').forEach((w) => {
+    const si = w.dataset.g === g; (w.querySelector('.dk-hoja') as HTMLElement).hidden = !si; w.classList.toggle('abierto', si);
+  });
+  if (g === 'ciudad') pintarColoniasDock();
+  if (g) A.sonar('clic');
+}
+function pintarColoniasDock() {
+  const el = document.querySelector('#dock .dk-colonias'); if (!el) return;
+  const cols = estado.eco.edificios.filter((b) => b.tipo === 'colonia' && b.obra <= 0);
+  el.innerHTML = cols.length ? `<h6>🏘 Colonias (${cols.length})</h6>` + cols.map((b, i) => `<button class="dk-col" data-colonia="${b.id}">🏘 <span>Colonia ${i + 1}</span><small>${Math.round(b.x)}, ${Math.round(b.y)}</small></button>`).join('') : '';
+}
+function actualizarDock() {
+  document.querySelectorAll<HTMLElement>('#dock .dk-grupo').forEach((w) => {
+    const bs = [...w.querySelectorAll<HTMLElement>('.dk-lista > button')];
+    const hayCol = w.dataset.g === 'ciudad' && estado.eco.edificios.some((b) => b.tipo === 'colonia' && b.obra <= 0);
+    w.hidden = !hayCol && bs.every((b) => b.hidden);
+    w.classList.toggle('nuevo', bs.some((b) => !b.hidden && b.classList.contains('nuevo')));
+    w.classList.toggle('activo', bs.some((b) => !b.hidden && b.classList.contains('activo')));
+  });
 }
 /** Iconos pixel art de la barra de acciones (se hacen una vez, tras crear los sprites). */
 function iconosAcciones() {
@@ -13179,7 +13243,7 @@ async function iniciar() {
   crearUnidades(); VH.crearVehiculos(); // v0.99.57
   crearFauna();
   crearFlora();
-  iconosAcciones();
+  iconosAcciones(); montarDock();
   IC.vigilar(); // v0.99.6: los emojis de la interfaz se cambian por iconos pixel art propios
   // la cuenta y la partida de la nube se piden mientras se dibuja el mundo
   const partida = elegirPartida().catch(() => leerLocal(CLAVE));
