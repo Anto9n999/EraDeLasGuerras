@@ -153,6 +153,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.237: el Rey con el doble de píxeles (32×32, src/render/reyHD.ts): 4 direcciones × 4 fotogramas, tocado por rango (gorro, yelmo, boina, coronas…), capa, cinturón con hebilla, brazos y piernas animados, y todos los rasgos del creador (peinado, barba, ojos, marcas, complementos). Se dibuja en el mismo hueco (también en el castillo interior).
 - v0.99.238: si el Rey muere SIN ESPOSA, fin de la partida («Fin de la dinastía», gameOver tipo 'dinastia'; no en el tutorial). Con esposa, renaces como su hijo (siguiente generación, 80 % de experiencia, aviso con la madre). Aviso a los 25 s de jugar si no está casado y «sin heredero» parpadeando en la placa del HUD.
 - v0.99.239: el Rey del jugador en el árbol genealógico (FAM.sincronizarRey/reyMuere, Persona.esRey/fueRey): sale con su Reina en la familia de su dinastía; al morir queda como «REINÓ» y su hijo con la Reina aparece como nuevo «REY». El Rey no muere de viejo ni se casa solo.
+- v0.99.240: bonos de altura suaves (máx. ±4 % vida/fuerza/velocidad/esquiva), siguen equilibrados.
   (grupos vía faunaPolar.ts), dibujos en render/vidaPolar.ts, render/bestiarioPolar.ts y render/humanoidesPolar.ts (pincel de humanoides).
 - v0.99.180-189: salón del trono decorable · bosques que rebrotan o se pierden · escenas en el móvil · clima por bioma ·
   volcanes · migraciones · trabajo infantil · bandas y mafias · plaza mayor que crece · puentes habitados.
