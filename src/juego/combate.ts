@@ -327,6 +327,7 @@ let arsenalG: Entorno['arsenal'] | undefined, tipoEnG: ((x: number, y: number) =
 
 export interface Unidad {
   /** v0.99.246: herido que se ha retirado a recuperarse (ia.ts) */ retira?: boolean;
+  /** v0.99.247 (ia.ts): a quién apunta (fuego concentrado), huida de bestia (s), horda en desbandada, punto de flanqueo */ apunta?: number; huida?: number; huye?: boolean; flanco?: { x: number; y: number } | null;
   /** v0.99.69: cuándo pegó por última vez (para la carga de la caballería de dinosaurios) */
   cargaT?: number;
   /** v0.99.49: en reposo (nadie la ve ni hay nadie cerca) */
@@ -376,7 +377,7 @@ export interface Combate {
   unidades: Unidad[]; proyectiles: Proyectil[]; sigId: number; orden: 'seguir' | 'defender';
   cola: { tipo: TipoU; t: number }[];
   /** v0.99.4: `clan` = el clan que traerá la próxima horda (se sabe de antemano para prepararse) */
-  horda: { proxima: number; oleada: number; clan?: string };
+  horda: { proxima: number; oleada: number; clan?: string; /** v0.99.247: tamaño al salir y si ya se desbandó */ inicial?: number; desbandada?: boolean };
   /** v0.99.246: lo que los enemigos han aprendido de ti (ia.ts) */
   ia?: IA.Memoria;
   arrasados: Record<string, number>; // campamento o nido -> marca de tiempo en que vuelve a aparecer
@@ -792,6 +793,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         const cuenta: Record<string, number> = {}; for (const t of tipos) cuenta[DEFU[t].nombre] = (cuenta[DEFU[t].nombre] ?? 0) + 1;
         sucesos.push({ tipo: 'horda', imperio: plan!.imperio, texto: `¡${plan!.texto} envía a su ejército contra tu ciudad! Vienen ${Object.entries(cuenta).map(([k, v]) => `${v} ${k.toLowerCase()}`).join(', ')}.`, desde: { x: sx, y: sy } });
         sucesos[sucesos.length - 1].texto += notaIA; // v0.99.246
+        c.horda.inicial = c.unidades.filter((x) => x.horda && x.vida > 0).length; c.horda.desbandada = false; // v0.99.247
       } else {
         // v0.99.4: cada horda la trae un clan (hordas.ts), con su caudillo y su habilidad; si la manda un imperio, lo contrata él
         const ph = HO.planHorda(c.horda.oleada, era, n, Math.random, c.horda.clan, IA.pesosPapel(mem));
@@ -816,12 +818,28 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         const quien = plan?.texto ? `¡${plan.texto} envía al clan ${ph.clan.nombre} contra tu ciudad!` : `¡El clan ${ph.clan.nombre} ataca!`;
         sucesos.push({ tipo: 'horda', clan: ph.clan.id, imperio: plan?.imperio, texto: `${quien}${jefe ? ` Los guía ${ph.caudillo}.` : ''} Vienen ${HO.resumen(ph)}${extra.length ? `, y además ${extra.join(', ')}` : ''}. ⚠ ${ph.clan.texto.charAt(0).toUpperCase() + ph.clan.texto.slice(1)}. 💡 Contra ellos: ${ph.clan.contra}.`, desde: { x: sx, y: sy } });
         sucesos[sucesos.length - 1].texto += notaIA; // v0.99.246
+        c.horda.inicial = c.unidades.filter((x) => x.horda && x.vida > 0).length; c.horda.desbandada = false; // v0.99.247
       }
     }
   }
 
   // v0.99.246: los enemigos se fijan en si tu Rey pelea en primera fila (mientras hay horda)
   if (ciudad && reyVivo && c.ia) { let hay = false, cerca = false; for (const u of c.unidades) if (u.horda && u.vida > 0) { hay = true; if (dist(u, rey) < 6) { cerca = true; break; } } if (hay) IA.notarRey(c.ia, cerca, dt); }
+  // v0.99.247: datos de grupo para la IA (ia.ts): quién apunta a quién, la marcha de la horda, su caudillo, manadas atacadas
+  const atacantes = new Map<number, number>(), manadaHerida = new Set<string>();
+  let hordaVivos = 0, caudilloVivo = false, sumaD = 0;
+  for (const u of c.unidades) {
+    if (u.vida <= 0) continue;
+    if (u.apunta !== undefined) atacantes.set(u.apunta, (atacantes.get(u.apunta) ?? 0) + 1);
+    if (u.horda) { hordaVivos++; if (ciudad) sumaD += dist(u, ciudad); if (u.var !== undefined && HO.variante(u.var)?.papel.id === 'caudillo') caudilloVivo = true; }
+    if (u.bando === 'salvaje' && (u.nido || u.zona) && u.vida < vidaMax(u) * 0.98) manadaHerida.add(String(u.nido ?? u.zona));
+  }
+  const centroD = hordaVivos ? sumaD / hordaVivos : 0;
+  if (ciudad && !c.horda.desbandada && IA.seDesbanda(hordaVivos, c.horda.inicial ?? 0, caudilloVivo)) {
+    c.horda.desbandada = true; let n = 0;
+    for (const u of c.unidades) if (u.horda && u.vida > 0 && IA.huyeHerido(u.vida / vidaMax(u))) { u.huye = true; n++; }
+    if (n) sucesos.push({ tipo: 'aviso', texto: `🏳 ¡Sin su caudillo y diezmada, la horda se desbanda! ${n} enemigo${n > 1 ? 's' : ''} heridos huyen.` });
+  }
   // --- unidades ---
   const deRey = c.unidades.filter((u) => u.bando === 'rey' && !u.orden);
   const slots = new Map<number, { x: number; y: number }>();
@@ -901,20 +919,21 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     const aggro = u.bando === 'rey' ? (u.tipo === 'lagarto_explorador' ? 12 : 8) : u.tipo === 'pirata' || u.tipo === 'fragata_pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan' || u.tipo === 'dragon_ancestral' ? 18 : u.campamento ? 7 : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5;
     // v0.99.246: cada unidad PUNTÚA a sus posibles objetivos y elige el mejor (ia.ts), en vez de ir siempre al más cercano
     const papelU = u.var !== undefined ? HO.variante(u.var)?.papel.id : undefined, mem = c.ia;
-    const yo: IA.InfoAtacante = { bando: u.bando === 'rey' ? 'rey' : 'enemigo', distancia: !!d.distancia, papel: papelU, aggro };
+    const aggroU = aggro + (u.bando === 'salvaje' && (u.nido || u.zona) && manadaHerida.has(String(u.nido ?? u.zona)) ? IA.ALERTA_MANADA : 0); // v0.99.247: la manada defiende a los suyos
+    const yo: IA.InfoAtacante = { bando: u.bando === 'rey' ? 'rey' : 'enemigo', distancia: !!d.distancia, papel: papelU, aggro: aggroU };
     let pObj = -Infinity;
     for (const e of c.unidades) {
       if (!hostiles(u.bando, e)) continue;
       const de = dist(u, e);
-      if (de >= aggro) continue;
+      if (de >= aggroU) continue;
       const de2 = DEFU[e.tipo];
-      const p = IA.puntuar(yo, { dist: de, vida: e.vida / vidaMax(e), distancia: !!de2.distancia, montada: NECESITA_CRIADERO.has(e.tipo), maquina: MAQUINAS.has(e.tipo), juntoRey: u.bando === 'rey' && reyVivo && dist(e, rey) < 3, papel: e.var !== undefined ? HO.variante(e.var)?.papel.id : undefined }, mem);
+      const p = (d.distancia ? IA.bonoFoco((atacantes.get(e.id) ?? 0) - (u.apunta === e.id ? 1 : 0)) : 0) + IA.puntuar(yo, { dist: de, vida: e.vida / vidaMax(e), distancia: !!de2.distancia, montada: NECESITA_CRIADERO.has(e.tipo), maquina: MAQUINAS.has(e.tipo), juntoRey: u.bando === 'rey' && reyVivo && dist(e, rey) < 3, papel: e.var !== undefined ? HO.variante(e.var)?.papel.id : undefined }, mem);
       if (p > pObj) { obj = e; dObj = de; pObj = p; }
     }
     if (foco) { obj = foco; dObj = dist(u, foco); pObj = Infinity; }
     if (u.bando !== 'rey' && reyVivo) {
       const dr = dist(u, rey);
-      if (dr < aggro && IA.puntuar(yo, { dist: dr, vida: c.rey.vida / vidaRey(c), distancia: false, montada: false, maquina: false, juntoRey: false, esRey: true }, mem) > pObj) { obj = 'rey'; dObj = dr; }
+      if (dr < aggroU && IA.puntuar(yo, { dist: dr, vida: c.rey.vida / vidaRey(c), distancia: false, montada: false, maquina: false, juntoRey: false, esRey: true }, mem) > pObj) { obj = 'rey'; dObj = dr; }
     }
     // v0.99.246: no perseguir a uno que se mete entre muchos más enemigos de los amigos que tienes al lado
     if (u.bando === 'rey' && obj && obj !== 'rey' && !foco && dObj > d.alcance + 3) {
@@ -935,13 +954,22 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (u.retira) { retirada = true; if (!cerca && dist(u, rey) < 4) u.vida = Math.min(vidaMax(u), u.vida + vidaMax(u) * IA.CURA_RETIRADO * dt); }
     }
     if (retirada) obj = null;
+    // v0.99.247: la bestia malherida huye unos segundos (la legendaria no); la horda desbandada se va
+    if (u.bando === 'salvaje' && !u.huida && IA.huyeBestia(u.vida / vidaMax(u), (u.rareza ?? 0) >= 2 || !!u.nombre) && obj) u.huida = IA.HUIDA_BESTIA;
+    let escapa: { x: number; y: number } | null = null;
+    if (u.huida) { u.huida = Math.max(0, u.huida - dt); if (obj) { const o = obj === 'rey' ? rey : obj; escapa = { x: u.x + (u.x - o.x) * 3, y: u.y + (u.y - o.y) * 3 }; } obj = null; if (!u.huida && u.vida < vidaMax(u) * 0.25) u.vida = vidaMax(u) * 0.25; }
+    if (u.huye && ciudad) { obj = null; escapa = { x: u.x + (u.x - ciudad.x), y: u.y + (u.y - ciudad.y) }; if (dist(u, ciudad) > ciudad.radio + 28) { u.vida = 0; u.fuera = true; continue; } }
+    u.apunta = obj && obj !== 'rey' ? obj.id : undefined; // fuego concentrado (lo leen los demás el siguiente fotograma)
     if (u.bando !== 'rey' && (u.campamento || u.nido || u.zona) && !obj && ancla && dist(u, ancla) > 3) u.vida = Math.min(vidaMax(u), u.vida + dt * 4);
 
     let tx: number, ty: number, lento = 1;
     // v0.99.246: el tirador al que se le echa encima uno cuerpo a cuerpo da unos pasos atrás antes de volver a disparar
-    if (obj && obj !== 'rey' && u.bando === 'rey' && !DEFU[obj.tipo].distancia && IA.debeApartarse(d.alcance, dObj) && u.cd > 0) {
-      const k = 2 / Math.max(0.3, dObj);
-      tx = u.x + (u.x - obj.x) * k; ty = u.y + (u.y - obj.y) * k; u.flip = obj.x < u.x;
+    // v0.99.247: también los tiradores enemigos, y el chamán enemigo se queda siempre detrás de los suyos
+    const cuerpoObj = obj === 'rey' || (!!obj && !DEFU[obj.tipo].distancia);
+    if (escapa) { tx = escapa.x; ty = escapa.y; u.flip = tx < u.x; }
+    else if (obj && ((cuerpoObj && IA.debeApartarse(d.alcance, dObj) && u.cd > 0 && (u.bando === 'rey' || !!u.horda)) || (papelU === 'chaman' && dObj < IA.DIST_CHAMAN))) {
+      const o = obj === 'rey' ? rey : obj, k = 2 / Math.max(0.3, dObj);
+      tx = u.x + (u.x - o.x) * k; ty = u.y + (u.y - o.y) * k; u.flip = o.x < u.x;
     } else if (obj) {
       const o = obj === 'rey' ? rey : obj;
       // a las bestias grandes se las alcanza antes (son más anchas)
@@ -1004,6 +1032,12 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (df < 1.44) { sucesos.push({ tipo: 'farola-quemada', texto: '', clave: String(f.id), desde: { x: f.x, y: f.y } }); u.vida = 0; u.fuera = true; continue; }
     } else if (u.horda && ciudad) {
       tx = ciudad.x; ty = ciudad.y + 1;
+      // v0.99.247: los rápidos rodean por un lado; el resto marcha en bloque (el que se adelanta espera a los suyos)
+      const dc = dist(u, ciudad);
+      if ((papelU === 'rastreador' || papelU === 'jinete') && u.flanco !== null && dc > ciudad.radio + 2) {
+        u.flanco ??= IA.puntoFlanco(ciudad, u, u.id % 2 ? 1 : -1);
+        if (dist(u, u.flanco) < 2.5) u.flanco = null; else { tx = u.flanco.x; ty = u.flanco.y; }
+      } else if (dc > ciudad.radio + 4 && IA.debeEsperar(dc, centroD)) lento = 0.35;
       if (dist(u, ciudad) < 2.5) {
         // saquea y huye
         if (c.ia) c.ia.saqueo = true; // v0.99.246: la horda recuerda por dónde le salió bien

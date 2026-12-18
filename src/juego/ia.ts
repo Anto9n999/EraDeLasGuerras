@@ -140,3 +140,25 @@ export function formacion(nCuerpo: number, nDist: number, base: { x: number; y: 
   }
   return { cuerpo, dist };
 }
+
+// ---------------- v0.99.247: segunda capa ----------------
+/** Fuego concentrado: los tiradores prefieren al que ya están atacando otros (hasta 3), para tumbarlo antes. */
+export const bonoFoco = (atacantes: number) => 1.5 * Math.min(3, atacantes);
+/** Marcha en bloque: el que va por delante del grupo (más de 4 casillas más cerca del objetivo que el centro) espera. */
+export const debeEsperar = (distYo: number, distCentro: number) => distYo < distCentro - 4;
+/** Punto de flanqueo: a un lado (±70°) de la dirección por la que llega la horda, fuera de la muralla. */
+export function puntoFlanco(ciudad: { x: number; y: number; radio: number }, desde: { x: number; y: number }, sentido: 1 | -1) {
+  const a = Math.atan2(desde.y - ciudad.y, desde.x - ciudad.x) + sentido * 1.2, r = ciudad.radio + 6;
+  return { x: ciudad.x + Math.cos(a) * r, y: ciudad.y + Math.sin(a) * r };
+}
+/** Desbandada: sin caudillo y con menos del 40 % de la horda en pie, los heridos (menos de la mitad de vida) huyen. */
+export const seDesbanda = (vivos: number, iniciales: number, caudilloVivo: boolean) => !caudilloVivo && iniciales >= 4 && vivos < iniciales * 0.4;
+export const huyeHerido = (vida: number) => vida < 0.5;
+/** Bestia salvaje malherida que huye (las legendarias y los jefes no huyen). */
+export const huyeBestia = (vida: number, legendaria: boolean) => !legendaria && vida < 0.25;
+/** Segundos que dura la huida de una bestia; luego se recupera y vuelve a su sitio. */
+export const HUIDA_BESTIA = 6;
+/** Manada: si atacan a una de las suyas, las demás del mismo nido o zona ven más lejos (radio extra). */
+export const ALERTA_MANADA = 7;
+/** El chamán enemigo se queda detrás: a menos de esta distancia de su objetivo, retrocede. */
+export const DIST_CHAMAN = 3.5;

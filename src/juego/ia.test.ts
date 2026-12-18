@@ -56,4 +56,12 @@ describe('IA con cabeza (v0.99.246)', () => {
     expect(f.cuerpo.every((p) => p.x > 0)).toBe(true); // delante, hacia el peligro
     expect(f.dist.every((p) => p.x < 0)).toBe(true); // detrás
   });
+  it('segunda capa (v0.99.247): fuego concentrado, marcha en bloque, flanqueo, desbandada y bestias con instinto', () => {
+    expect(IA.bonoFoco(2)).toBeGreaterThan(IA.bonoFoco(0)); expect(IA.bonoFoco(10)).toBe(IA.bonoFoco(3));
+    expect(IA.debeEsperar(10, 20)).toBe(true); expect(IA.debeEsperar(18, 20)).toBe(false);
+    const c = { x: 0, y: 0, radio: 10 }, f = IA.puntoFlanco(c, { x: 30, y: 0 }, 1);
+    expect(Math.hypot(f.x, f.y)).toBeCloseTo(16); expect(f.y).toBeGreaterThan(5); // a un lado, no de frente
+    expect(IA.seDesbanda(3, 10, false)).toBe(true); expect(IA.seDesbanda(3, 10, true)).toBe(false); expect(IA.seDesbanda(5, 10, false)).toBe(false);
+    expect(IA.huyeBestia(0.2, false)).toBe(true); expect(IA.huyeBestia(0.2, true)).toBe(false);
+  });
 });
