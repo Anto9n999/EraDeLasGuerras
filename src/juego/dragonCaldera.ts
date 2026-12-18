@@ -175,16 +175,16 @@ export const pobDe = (e: EstadoDC & { pob?: Partial<Record<IdHielo, Pob>> }, rei
 /** Parte de la producción que se mantiene según los colonos que quedan. */
 export const multPob = (e: EstadoDC, reino: IdHielo) => pobDe(e, reino).n / POB_MAX;
 /** Avanza el frío de las colonias (`reinos` = las que existen). Devuelve los avisos. */
-export function tickFrio(e: EstadoDC, reinos: IdHielo[], dt: number, ahora: number): string[] {
+export function tickFrio(e: EstadoDC, reinos: IdHielo[], dt: number, ahora: number, minCalor: (r: IdHielo) => number = () => 0, tope: (r: IdHielo) => number = () => POB_MAX): string[] {
   const out: string[] = [];
   for (const r of reinos) {
-    const p = pobDe(e, r), cal = calorCaldera(e, r, ahora);
-    if (cal <= 0) {
+    const p = pobDe(e, r), cal = calorCaldera(e, r, ahora), min = minCalor(r);
+    if (cal <= min) { // v0.99.179: en la Gran Ventisca hace falta más calor (min > 0)
       p.vuelta = 0; if (p.n <= 0) continue;
       p.frio += dt;
-      if (p.frio >= MUERE_S) { p.frio = 0; p.n--; out.push(p.n > 0 ? `🥶 Un colono de la colonia del norte ha muerto de frío (quedan ${p.n}/${POB_MAX}). ¡Hace falta el calor de la Gran Caldera!` : '🥶 La colonia del norte se ha quedado vacía: todos sus colonos han muerto de frío. Calienta la caldera para que vuelva gente.'); }
+      if (p.frio >= MUERE_S) { p.frio = 0; p.n--; out.push(p.n > 0 ? (cal > 0 ? `🌨 La Gran Ventisca se ha llevado a un colono: su caldera no calienta bastante (quedan ${p.n}/${POB_MAX}). ¡Sobrecárgala o pon un dragón mejor!` : `🥶 Un colono de la colonia del norte ha muerto de frío (quedan ${p.n}/${POB_MAX}). ¡Hace falta el calor de la Gran Caldera!`) : '🥶 La colonia del norte se ha quedado vacía: todos sus colonos han muerto de frío. Calienta la caldera para que vuelva gente.'); }
     } else {
-      p.frio = 0; if (p.n >= POB_MAX) continue;
+      p.frio = 0; if (p.n >= tope(r)) continue;
       p.vuelta += dt * Math.min(3, cal);
       if (p.vuelta >= LLEGA_S) { p.vuelta = 0; p.n++; }
     }

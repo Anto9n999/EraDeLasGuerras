@@ -54,4 +54,4 @@ No aprobadas (por ahora): A, B, E, F, I, J, K, L. Autómatas (punto 4): NO.
 
 ## Orden actualizado
 mapas de colonia tipo Skylines (HECHO v0.99.175) → turnos/accidentes/hospital/revueltas (HECHO v0.99.176) → horario propio por colonia + Libro de Leyes (C) (HECHO v0.99.177)
-→ facciones (H) → decisiones morales con el Rey/cámara presentes (G) → congelación y prótesis (D) → ventisca → exploradores → refugiados.
+→ facciones, dilemas, prótesis, ventisca, exploradores y refugiados (TODO HECHO v0.99.179).

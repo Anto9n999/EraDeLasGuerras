@@ -81,21 +81,21 @@ export function efecto(s: EstadoTurno | undefined, leyes: readonly string[] = []
 }
 export const multProd = (s: EstadoTurno | undefined, leyes: readonly string[] = []) => efecto(s, leyes).prod;
 
-export interface Resultado { accidentes: number; curados: number; muertos: number; avisar: boolean; revuelta: boolean }
+export interface Resultado { accidentes: number; curados: number; muertos: number; avisar: boolean; revuelta: boolean; /** v0.99.179: pierden un brazo (congelación, o tratamiento radical sin cama): viven pero no trabajan */ mancos: number }
 /** Avanza `dt` segundos. `trabajan` = colonos que están trabajando (los heridos ya no cuentan). */
-export function tickTurno(s: EstadoTurno, trabajan: number, camas: number, dt: number, azar: () => number = Math.random, leyes: readonly string[] = []): Resultado {
-  const r: Resultado = { accidentes: 0, curados: 0, muertos: 0, avisar: false, revuelta: false };
+export function tickTurno(s: EstadoTurno, trabajan: number, camas: number, dt: number, azar: () => number = Math.random, leyes: readonly string[] = [], extra: { congela?: number; accMult?: number } = {}): Resultado {
+  const r: Resultado = { accidentes: 0, curados: 0, muertos: 0, avisar: false, revuelta: false, mancos: 0 };
   const ef = efLeyes(leyes), d = efecto(s, leyes, ef), plazas = camas * ef.camasMult;
   // accidentes: se acumula la probabilidad y salta cuando toca (un poco de azar para que no sea un reloj)
-  s.acc += Math.max(0, trabajan) * d.acc * (dt / 60) * (0.5 + azar());
-  while (s.acc >= 1 && trabajan - r.accidentes > 0) { s.acc -= 1; r.accidentes++; s.heridos.push({ t: 0 }); }
+  s.acc += Math.max(0, trabajan) * d.acc * (extra.accMult ?? 1) * (dt / 60) * (0.5 + azar());
+  while (s.acc >= 1 && trabajan - r.accidentes > 0) { s.acc -= 1; r.accidentes++; if (azar() < (extra.congela ?? 0)) r.mancos++; else s.heridos.push({ t: 0 }); } // v0.99.179: en el frío, congelaciones
   if (trabajan - r.accidentes <= 0) s.acc = Math.min(s.acc, 1);
   // heridos: los primeros `plazas` se curan; los demás se van apagando
   const siguen: Herido[] = [];
   s.heridos.forEach((h, i) => {
     h.t += dt;
     if (i < plazas) { if (h.t >= CURA_S * ef.curaMult) { r.curados++; return; } }
-    else if (h.t >= MUERE_S) { r.muertos++; return; }
+    else if (h.t >= MUERE_S) { if (leyes.includes('tratamiento_radical')) r.mancos++; else r.muertos++; return; } // v0.99.179: amputar salva la vida
     siguen.push(h);
   });
   s.heridos = siguen;

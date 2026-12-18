@@ -284,3 +284,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.176 ✓ Turnos, accidentes, hospital/enfermería y revueltas con independencia en todas las colonias
 - v0.99.177 ✓ Horario propio por colonia + Libro de Leyes de las Colonias + revisión de horarios (sin duplicados)
 - v0.99.178 ✓ Concejo de la colonia del norte (horario fuera de la caldera)
+- v0.99.179 ✓ Facciones, dilemas morales, congelación y prótesis, Gran Ventisca, exploradores y refugiados en las colonias del norte

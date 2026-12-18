@@ -11,13 +11,15 @@ import { retratoPanteon } from './render/panteonesNorte';
 import * as PRN from './juego/princesasNorte';
 import * as DC from './juego/dragonCaldera';
 import * as TN from './juego/turnos';
+import * as VN from './juego/vidaNorte';
 import * as LYN from './juego/leyesNorte';
 /** v0.99.176: turnos de las colonias del norte (las mineras lo guardan en su Colonia) y colonias rebeldes. */
-interface TurnosCol { hielo: Partial<Record<string, TN.EstadoTurno & { enf?: number }>>; rebeldes: TN.Rebelde[]; sig: number }
-const nuevoTurnosCol = (): TurnosCol => ({ hielo: {}, rebeldes: [], sig: 1 });
+interface TurnosCol { hielo: Partial<Record<string, TN.EstadoTurno & { enf?: number } & VN.ColNorte>>; rebeldes: TN.Rebelde[]; sig: number; /** v0.99.179: facciones, petición y Gran Ventisca */ norte: VN.EstadoNorte }
+const nuevoTurnosCol = (): TurnosCol => ({ hielo: {}, rebeldes: [], sig: 1, norte: VN.nuevoNorte() });
 function normalizarTurnosCol(x?: Partial<TurnosCol> | null): TurnosCol {
   const t = nuevoTurnosCol(); if (!x) return t;
-  for (const [k, v] of Object.entries(x.hielo ?? {})) t.hielo[k] = { ...TN.normalizarTurno(v), enf: typeof v?.enf === 'number' ? v.enf : 0 };
+  for (const [k, v] of Object.entries(x.hielo ?? {})) t.hielo[k] = { ...VN.normalizarCol(v), ...TN.normalizarTurno(v), enf: typeof v?.enf === 'number' ? v.enf : 0 };
+  t.norte = VN.normalizarNorte(x.norte);
   t.rebeldes = (x.rebeldes ?? []).filter((r) => r && typeof r.x === 'number').map((r) => ({ id: r.id, nombre: String(r.nombre ?? 'Colonia libre'), x: r.x, y: r.y, tropas: Array.isArray(r.tropas) ? r.tropas.map(String) : [], desde: r.desde ?? 0, hielo: !!r.hielo }));
   t.sig = Math.max(x.sig ?? 1, ...t.rebeldes.map((r) => r.id + 1));
   return t;
@@ -7510,7 +7512,8 @@ let ventAviso = '', ventFuerza = 0;
 function ventiscaAqui() { return FP.zonaVentisca(estado.rey.y) ? FP.ventisca(Date.now() / 1000) : { fase: 'calma' as const, fuerza: 0, falta: 0 }; }
 function tickVentisca(dt: number) {
   const v = ventiscaAqui();
-  ventFuerza += ((v.fase === 'ventisca' ? v.fuerza : 0) - ventFuerza) * Math.min(1, dt * 2);
+  const gran = enVentisca() && cam.y < -M.BANQUISA ? 0.75 : 0; // v0.99.179: la Gran Ventisca se ve en todo el norte
+  ventFuerza += (Math.max(gran, v.fase === 'ventisca' ? v.fuerza : 0) - ventFuerza) * Math.min(1, dt * 2);
   if (v.fase !== ventAviso) {
     ventAviso = v.fase;
     if (v.fase === 'aviso') avisar(`🌨 ¡Se acerca una ventisca! Llega en ${v.falta} s: frena al Rey y apenas se ve. ${estado.z4.escarcha ? 'Tu armadura de escarcha te protege.' : 'Refúgiate en un puesto avanzado o mejora la armadura con cristal de escarcha.'}`, 'mal');
@@ -9002,7 +9005,7 @@ function botinPrincesa(clave: string) {
   avisar(`${l.que === 'monstruo' ? '💀' : '🌸'} ${p[l.que].nombre}: consigues ${txt}. Llévaselo a ${p.nombre} al Pabellón de las Princesas.`, 'bien'); firmaPanel = ''; guardar();
 }
 // ---------------- v0.99.173: GRAN CALDERA DEL DRAGÓN (colonias del norte) ----------------
-const multCaldera = (c: RH.ColoniaHielo) => DC.multColonia(DC.calorCaldera(estado.caldera, c.reino, Date.now())) * DC.multPob(estado.caldera, c.reino) * TN.multProd(estado.turnos.hielo[c.reino], leyesN()); // calor y colonos vivos
+const multCaldera = (c: RH.ColoniaHielo) => DC.multColonia(DC.calorCaldera(estado.caldera, c.reino, Date.now())) * DC.multPob(estado.caldera, c.reino) * TN.multProd(estado.turnos.hielo[c.reino], leyesN()) * VN.bonoArdientes(estado.turnos.norte); // calor y colonos vivos
 /** La caldera se levanta a un lado de la colonia (fuera de la empalizada). */
 const posCaldera = (c: RH.ColoniaHielo) => ({ x: c.x + 14, y: c.y + 1 });
 function calderaCercaRey() {
@@ -9014,7 +9017,7 @@ function tickCaldera(dt: number) {
   if ((tCaldera += dt) < 1) return;
   const paso = tCaldera; tCaldera = 0;
   const antes = new Map(estado.hielo.colonias.map((c) => [c.reino, DC.pobDe(estado.caldera, c.reino).n]));
-  const avisos = [...DC.tickFrio(estado.caldera, estado.hielo.colonias.map((c) => c.reino), paso, Date.now()), ...DC.tick(estado.caldera, paso, Date.now(), (n) => { if ((estado.eco.rec.comida ?? 0) < n) return false; estado.eco.rec.comida -= n; return true; }, Math.random)];
+  const avisos = [...DC.tickFrio(estado.caldera, estado.hielo.colonias.map((c) => c.reino), paso, Date.now(), () => (enVentisca() ? VN.CALOR_VENTISCA : 0), (r) => DC.POB_MAX - (turnoHielo(r).mancos ?? 0)), ...DC.tick(estado.caldera, paso, Date.now(), (n) => { if ((estado.eco.rec.comida ?? 0) < n) return false; estado.eco.rec.comida -= n; return true; }, Math.random)];
   for (const a of avisos) { avisar(a, 'mal'); A.sonar('horda', 0.4); }
   for (const c of estado.hielo.colonias) { const m = (antes.get(c.reino) ?? 0) - DC.pobDe(estado.caldera, c.reino).n; if (m > 0) TN.registrarMuertes(turnoHielo(c.reino), m, leyesN()); } // v0.99.176: los muertos de frío también enfadan
   if (avisos.length) { firmaPanel = ''; if (!$('dlg-caldera').hidden) pintarCaldera(); }
@@ -9066,15 +9069,130 @@ function tickTurnos(dt: number) {
     const col = eco.colonias?.[b.id]; if (!col) return;
     const s = turnoCol(col), r = TN.tickTurno(s, col.colonos, camasColonia(b.id), dt, Math.random, leyesN());
     col.colonos = Math.max(0, col.colonos - r.accidentes + r.curados);
+    if (r.mancos) { eco.poblacion += r.mancos; avisar(`🦾 ${r.mancos === 1 ? 'Un colono amputado vuelve' : `${r.mancos} colonos amputados vuelven`} a la capital: ya no pueden trabajar en la mina.`, 'mal'); } // v0.99.179
     avisosTurno(`la colonia minera ${i + 1}`, s, r, camasColonia(b.id));
     if (r.revuelta) rebelarColonia(b, i + 1);
   });
+  const N = estado.turnos.norte, vent = enVentisca(), ahora = Date.now();
   for (const c of [...estado.hielo.colonias]) {
-    const s = turnoHielo(c.reino), p = DC.pobDe(estado.caldera, c.reino as RH.IdHielo), r = TN.tickTurno(s, p.n, camasHielo(c.reino), dt, Math.random, leyesN());
-    p.n = Math.max(0, Math.min(DC.POB_MAX, p.n - r.accidentes + r.curados));
+    const s = turnoHielo(c.reino), p = DC.pobDe(estado.caldera, c.reino as RH.IdHielo), frio = DC.calorCaldera(estado.caldera, c.reino, ahora) <= (vent ? VN.CALOR_VENTISCA : 0);
+    const r = TN.tickTurno(s, p.n, camasHielo(c.reino), dt, Math.random, leyesN(), { congela: frio || vent ? VN.CONGELA : 0, accMult: vent ? 2 : 1 });
+    p.n = Math.max(0, Math.min(DC.POB_MAX - (s.mancos ?? 0) - r.mancos, p.n - r.accidentes + r.curados));
+    s.mancos = (s.mancos ?? 0) + r.mancos;
+    s.descontento = Math.max(0, s.descontento - VN.calmaEscarchados(N) * (dt / 60)); // v0.99.179: los Escarchados calman
     avisosTurno(`la colonia del ${RH.DEF_HIELO[c.reino].nombre}`, s, r, camasHielo(c.reino));
+    if (r.mancos) avisar(`🦾 ${r.mancos === 1 ? 'Un colono ha perdido un brazo' : `${r.mancos} colonos han perdido un brazo`} en la colonia del ${RH.DEF_HIELO[c.reino].nombre}${frio || vent ? ' por congelación' : ''}. ${s.taller ? 'Llévalos al Taller de Prótesis del Concejo.' : 'Sin un Taller de Prótesis no pueden volver a trabajar.'}`, 'mal');
+    tickColNorte(c, s, p, dt);
     if (r.revuelta) rebelarHielo(c);
   }
+  tickFacciones(dt);
+  tickGranVentisca(dt);
+}
+// ---- v0.99.179: vida en las colonias del norte (facciones, dilemas, prótesis, ventisca, exploradores, refugiados) ----
+const enVentisca = () => estado.hielo.colonias.length > 0 && VN.faseVentisca(estado.turnos.norte.vent).fase === 'ventisca';
+const nomColN = (c: RH.ColoniaHielo) => `la colonia del ${RH.DEF_HIELO[c.reino].nombre}`;
+/** ¿El Rey está en la colonia o la cámara encima? (los dilemas solo salen así) */
+function presente(c: RH.ColoniaHielo) {
+  const r = estado.rey, enRey = Math.hypot(r.x - c.x, r.y - c.y) <= 25;
+  const enCam = cam.s >= 2 && Math.abs(cam.x - c.x) < cam.W / 2 / cam.s && Math.abs(cam.y - c.y) < cam.H / 2 / cam.s;
+  return enRey || enCam;
+}
+function tickColNorte(c: RH.ColoniaHielo, s: TN.EstadoTurno & VN.ColNorte, p: DC.Pob, dt: number) {
+  // dilemas: solo con el Rey o la cámara presentes
+  if (!s.dilema && presente(c)) {
+    s.presencia = (s.presencia ?? 0) + dt;
+    if (s.presencia >= VN.CADA_DILEMA) { s.presencia = 0; s.dilema = VN.IDS_DILEMA[Math.floor(Math.random() * VN.IDS_DILEMA.length)]; avisar(`⚖ ${VN.DILEMAS[s.dilema].titulo} en ${nomColN(c)}: tienes que decidir (se abre el Concejo).`, 'mal'); A.sonar('menu-abrir'); abrirConcejo(c); }
+  }
+  // exploradores
+  if (s.exp) {
+    s.exp.t += dt;
+    if (s.exp.t >= VN.DURA_EXPEDICION) {
+      const b = VN.volver(s.exp.n, enVentisca()); s.exp = null;
+      const libres = DC.POB_MAX - (s.mancos ?? 0) - p.n, vuelven = Math.min(b.vuelven, Math.max(0, libres)), sup = Math.min(b.supervivientes, Math.max(0, libres - vuelven));
+      p.n += vuelven + sup;
+      if (b.muertos) TN.registrarMuertes(s, b.muertos, leyesN());
+      const mat: IG.Materiales = {}; if (b.mat) for (const m of RH.MAT_HIELO[c.reino]) mat[m] = (mat[m] ?? 0) + b.mat; IG.dar(estado.eco, mat);
+      avisar(`🧭 Vuelven los exploradores de ${nomColN(c)}: ${b.vuelven}${b.muertos ? ` (✝ ${b.muertos} no han vuelto)` : ''}${sup ? ` · traen ${sup} superviviente${sup === 1 ? '' : 's'}` : ''}${b.mat ? ` · ${IG.textoMat(mat)}` : ''}${!sup && !b.mat ? ' · no han encontrado nada' : ''}.`, b.muertos ? 'mal' : 'bien');
+      firmaPanel = '';
+    }
+  }
+  // refugiados
+  if (s.refug) { s.refug.t += dt; if (s.refug.t >= VN.ESPERAN_S) { avisar(`🚶 Los refugiados de ${nomColN(c)} se han cansado de esperar y se van.`); s.refug = null; } }
+  else { s.refT = (s.refT ?? VN.CADA_REFUGIADOS) - dt; if (s.refT <= 0) { s.refT = VN.CADA_REFUGIADOS; s.refug = VN.llegan(); avisar(`🚶 Llegan ${s.refug.n} refugiados a ${nomColN(c)}${s.refug.heridos ? ` (${s.refug.heridos} heridos)` : ''}: decide en el Concejo si entran.`); } }
+}
+function ctxPeticion(): VN.CtxPeticion {
+  const ahora = Date.now(), cols = estado.hielo.colonias, e = estado.caldera;
+  return {
+    colonias: cols.length,
+    sobrecargadas: cols.filter((c) => (e.calderas[c.reino]?.sobreFin ?? 0) > ahora).length,
+    albos: cols.filter((c) => DC.dragonDe(e, e.calderas[c.reino]?.dragon)?.esp === 'albo').length,
+    conCalor: cols.filter((c) => DC.calorCaldera(e, c.reino, ahora) > 0).length,
+    conEnfermeria: cols.filter((c) => (turnoHielo(c.reino).enf ?? 0) > 0).length,
+    maxTrabajo: Math.max(0, ...cols.map((c) => TN.efecto(turnoHielo(c.reino), leyesN()).trabajo)),
+    leyes: leyesN(),
+  };
+}
+function efectoPeticion(ok: boolean, id: VN.IdPeticion) {
+  const f = VN.FACCIONES[VN.PETICIONES[id].faccion];
+  for (const c of estado.hielo.colonias) { const s = turnoHielo(c.reino); if (ok) s.descontento = Math.max(0, s.descontento - VN.PREMIO_PET.calma); else s.descontento = Math.min(100, s.descontento + VN.CASTIGO_PET.enfado); }
+  avisar(ok ? `${f.icono} Los ${f.nombre} están contentos: «${VN.PETICIONES[id].texto}» ✔. Las colonias del norte se calman.` : `${f.icono} Los ${f.nombre} se sienten ignorados («${VN.PETICIONES[id].texto}»): crece el descontento en el norte.`, ok ? 'bien' : 'mal');
+  firmaPanel = '';
+}
+function tickFacciones(dt: number) {
+  const r = VN.tickPeticion(estado.turnos.norte, dt, ctxPeticion());
+  if (r.nueva) { const d = VN.PETICIONES[r.nueva], f = VN.FACCIONES[d.faccion]; avisar(`${f.icono} Los ${f.nombre} piden: «${d.texto}» (tienes ${VN.PLAZO_PET / 60} min; míralo en el Concejo de una colonia).`); A.sonar('menu-abrir'); }
+  if (r.cumplida) efectoPeticion(true, r.cumplida);
+  if (r.fallida) efectoPeticion(false, r.fallida);
+}
+function tickGranVentisca(dt: number) {
+  const N = estado.turnos.norte; if (!estado.hielo.colonias.length) return;
+  const antes = VN.faseVentisca(N.vent).fase; N.vent.t += dt; const f = VN.faseVentisca(N.vent);
+  if (f.fase !== antes) {
+    if (f.fase === 'aviso') { avisar(`🌨 ¡Se acerca la GRAN VENTISCA! Llega en ${Math.ceil(f.falta / 60)} min y dura ${VN.DURA_VENTISCA / 60}: las calderas necesitarán mucho más calor (sobrecárgalas o pon un dragón mejor), habrá más accidentes y congelaciones.`, 'mal'); A.sonar('horda', 0.8); }
+    else if (f.fase === 'ventisca') { avisar('🌨 ¡La Gran Ventisca azota las colonias del norte!', 'mal'); A.sonar('horda', 1); }
+    else avisar('🌤 La Gran Ventisca ha pasado.', 'bien');
+    firmaPanel = '';
+  }
+}
+/** Bloque del Concejo con todo lo de la vida en el norte. */
+function htmlVidaNorte(c: RH.ColoniaHielo) {
+  const s = turnoHielo(c.reino), N = estado.turnos.norte, p = DC.pobDe(estado.caldera, c.reino), libres = DC.POB_MAX - (s.mancos ?? 0) - p.n, fv = VN.faseVentisca(N.vent);
+  let h = '';
+  if (s.dilema) { const d = VN.DILEMAS[s.dilema], op = (k: 'a' | 'b') => { const o = d[k], no = o.coste && !E.puedePagar(estado.eco, o.coste as never); return `<button class="${k === 'a' ? 'primario' : ''}" data-cal="dilema" data-v="${k}" ${no ? 'disabled title="Te falta material"' : ''}>${esc(o.texto)}</button>`; };
+    h += `<div class="dato" style="border:1px solid #d8b040;padding:6px;border-radius:6px">⚖ <b>${d.titulo}</b><br>${d.texto}<br>${op('a')} ${op('b')}</div>`; }
+  h += `<h4>🌨 Gran Ventisca</h4><div class="dato">${fv.fase === 'ventisca' ? `<b style="color:#7ac8ff">¡AHORA! Quedan ${Math.ceil(fv.falta / 60)} min.</b>` : fv.fase === 'aviso' ? `<b style="color:#ffd27a">Llega en ${Math.ceil(fv.falta / 60)} min.</b>` : `La próxima, en unos ${Math.ceil((fv.falta + VN.AVISO_VENTISCA) / 60)} min.`} Durante la ventisca la caldera tiene que dar al menos <b>${String(VN.CALOR_VENTISCA).replace('.', ',')}</b> de calor (ahora da ${DC.calorCaldera(estado.caldera, c.reino, Date.now()).toFixed(1).replace('.', ',')}), hay el doble de accidentes y muchos son congelaciones.</div>`;
+  h += `<h4>⚑ Facciones</h4>` + (['ardientes', 'escarchados'] as VN.Faccion[]).map((f) => `<div class="dato">${VN.FACCIONES[f].icono} <b>${VN.FACCIONES[f].nombre}</b>: apoyo <b>${Math.round(N.apoyo[f])} %</b> · <small>${VN.FACCIONES[f].desc} ${VN.FACCIONES[f].bono}</small></div>`).join('');
+  if (N.pet) { const d = VN.PETICIONES[N.pet.id], f = VN.FACCIONES[d.faccion], no = d.paga && !E.puedePagar(estado.eco, d.paga as never);
+    h += `<div class="dato">${f.icono} Los ${f.nombre} piden: <b>${d.texto}</b> · quedan ${Math.ceil((VN.PLAZO_PET - N.pet.t) / 60)} min${d.paga ? ` <button class="mini primario" data-cal="pet" ${no ? 'disabled' : ''}>Entregar</button>` : ' <small>(se cumple sola al hacerlo)</small>'}</div>`; }
+  h += `<h4>🦾 Taller de Prótesis</h4><div class="dato">Mancos: <b>${s.mancos ?? 0}</b> (no trabajan y ocupan plaza) · ${s.taller ? `prótesis de latón: ${textoCoste(VN.COSTE_PROTESIS)} <button class="mini" data-cal="protesis" ${(s.mancos ?? 0) && E.puedePagar(estado.eco, VN.COSTE_PROTESIS) ? '' : 'disabled'}>🦾 Poner una</button>` : `levantar el taller: ${textoCoste(VN.COSTE_TALLER)} <button class="mini" data-cal="taller" ${E.puedePagar(estado.eco, VN.COSTE_TALLER) ? '' : 'disabled'}>🏗 Levantar</button>`}</div>`;
+  h += `<h4>🧭 Exploradores</h4><div class="dato">${s.exp ? `Hay ${s.exp.n} fuera; vuelven en ${Math.ceil((VN.DURA_EXPEDICION - s.exp.t) / 60)} min.` : `Manda colonos a la nieve: pueden traer supervivientes o materiales… o no volver (${Math.round(VN.MUERE_EXPLORADOR * 100)} % cada uno; el doble en la ventisca). ${[2, 3, 4].map((n) => `<button class="mini" data-cal="explorar" data-n="${n}" ${p.n > n ? '' : 'disabled'}>Mandar ${n}</button>`).join(' ')}`}</div>`;
+  h += `<h4>🚶 Refugiados</h4><div class="dato">${s.refug ? `Esperan <b>${s.refug.n}</b> a la puerta${s.refug.heridos ? ` (${s.refug.heridos} heridos)` : ''} · caben <b>${VN.caben(s.refug, libres)}</b> (tope ${DC.POB_MAX} colonos) · <button class="mini primario" data-cal="refug-si" ${libres > 0 ? '' : 'disabled'}>Dejar entrar a ${VN.caben(s.refug, libres)}</button> <button class="mini" data-cal="refug-no">Rechazarlos</button>` : 'Nadie espera ahora. Cuando lleguen, solo entrarán los que quepan: la colonia no se llena de más.'}</div>`;
+  return h;
+}
+/** Botones del Concejo de la vida en el norte. Devuelve true si lo ha manejado. */
+function accVidaNorte(col: RH.ColoniaHielo, acc: string, el: HTMLElement) {
+  const s = turnoHielo(col.reino), N = estado.turnos.norte, p = DC.pobDe(estado.caldera, col.reino);
+  switch (acc) {
+    case 'dilema': {
+      const d = s.dilema && VN.DILEMAS[s.dilema]; if (!d) return true;
+      const o = d[el.dataset.v === 'b' ? 'b' : 'a'];
+      if (o.coste) { if (!E.puedePagar(estado.eco, o.coste as never)) { avisar('Te falta material.', 'mal'); return true; } E.pagar(estado.eco, o.coste as never); }
+      s.descontento = Math.max(0, Math.min(100, s.descontento + o.descontento));
+      if (o.muertos) { const m = Math.min(p.n, o.muertos); p.n -= m; TN.registrarMuertes(s, m, leyesN()); }
+      if (o.heridos) { const m = Math.min(p.n, o.heridos); p.n -= m; for (let i = 0; i < m; i++) s.heridos.push({ t: 0 }); }
+      if (o.curar) { p.n += s.heridos.length; s.heridos = []; }
+      if (o.colonos) p.n += Math.max(0, Math.min(o.colonos, DC.POB_MAX - (s.mancos ?? 0) - p.n));
+      VN.apoyar(N, o.apoyo); s.dilema = null;
+      avisar(`⚖ ${d.titulo}: ${o.texto}.`, o.descontento <= 0 ? 'bien' : 'mal'); return true;
+    }
+    case 'pet': { const pet = N.pet && VN.PETICIONES[N.pet.id]; if (!pet?.paga || !E.puedePagar(estado.eco, pet.paga as never)) return true; E.pagar(estado.eco, pet.paga as never); const id = N.pet!.id; VN.resolver(N, true); efectoPeticion(true, id); return true; }
+    case 'taller': { if (s.taller || !E.puedePagar(estado.eco, VN.COSTE_TALLER)) return true; E.pagar(estado.eco, VN.COSTE_TALLER); s.taller = true; avisar('🦾 Taller de Prótesis de latón levantado: los mancos pueden volver a trabajar.', 'bien'); A.sonar('construir'); return true; }
+    case 'protesis': { if (!s.taller || !(s.mancos ?? 0) || !E.puedePagar(estado.eco, VN.COSTE_PROTESIS)) return true; E.pagar(estado.eco, VN.COSTE_PROTESIS); s.mancos!--; p.n++; avisar('🦾 Un colono estrena brazo de latón y vuelve al trabajo.', 'bien'); return true; }
+    case 'explorar': { const n = +el.dataset.n!; if (s.exp || p.n <= n) return true; p.n -= n; s.exp = { n, t: 0 }; avisar(`🧭 Salen ${n} exploradores a la nieve. Vuelven en ${VN.DURA_EXPEDICION / 60} min… si vuelven.`); return true; }
+    case 'refug-si': { const r = s.refug; if (!r) return true; const libres = DC.POB_MAX - (s.mancos ?? 0) - p.n, k = VN.caben(r, libres), her = Math.min(r.heridos, k); p.n += k - her; for (let i = 0; i < her; i++) s.heridos.push({ t: 0 }); s.refug = null; s.descontento = Math.max(0, s.descontento - 3); VN.apoyar(N, { escarchados: 3 }); avisar(`🚶 Entran ${k} refugiados${her ? ` (${her} heridos van a la enfermería)` : ''}${r.n > k ? `; ${r.n - k} no caben y siguen su camino` : ''}.`, 'bien'); return true; }
+    case 'refug-no': { s.refug = null; s.descontento = Math.min(100, s.descontento + 4); VN.apoyar(N, { escarchados: -4 }); avisar('🚶 Los refugiados se marchan a la nieve. A los Escarchados no les ha gustado.', 'mal'); return true; }
+  }
+  return false;
 }
 function avisosTurno(nom: string, s: TN.EstadoTurno, r: TN.Resultado, camas: number) {
   if (r.accidentes) avisar(`⚠ Accidente en ${nom}: ${r.accidentes === 1 ? 'un colono herido' : `${r.accidentes} colonos heridos`}${camas ? ' (lo curan en el hospital)' : ' · ¡sin hospital se morirá!'}.`, camas ? '' : 'mal');
@@ -9178,6 +9296,7 @@ function pintarConcejo() {
   { const st = turnoHielo(reino), enf = st.enf ?? 0, no = enf >= MAX_ENF ? 'nivel máximo' : E.puedePagar(estado.eco, COSTE_ENF(enf + 1)) ? '' : 'te falta material';
     h += htmlTurno(st, camasHielo(reino), 'data-cal', 'levanta una enfermería')
       + `<div class="dato">⛑ Enfermería polar: <b>${enf ? `nivel ${enf} (${camasHielo(reino)} camas)` : 'sin construir'}</b> · ${enf < MAX_ENF ? `${enf ? 'mejorar' : 'levantar'}: ${textoCoste(COSTE_ENF(enf + 1))} <button class="mini" data-cal="enf" ${no ? 'disabled' : ''}>${enf ? '⬆ Mejorar' : '🏗 Levantar'}</button>${no ? ` <small>${no}</small>` : ''}` : 'al máximo'}</div>`; }
+  h += htmlVidaNorte(col); // v0.99.179
   $('caldera-cuerpo').innerHTML = h;
 }
 const posJaula = () => { const c = estado.ciudad; return c ? { x: c.x + 8, y: c.y + 2 } : null; };
@@ -9235,6 +9354,7 @@ $('dlg-caldera').addEventListener('click', (ev) => {
   switch (acc) {
     case 'turno': case 'hora': case 'pincel': { if (!col) return; accHorario(turnoHielo(col.reino), acc!, el); break; } // v0.99.177
     case 'recoger': { if (!col) return; recogerColoniaHielo(col); break; } // v0.99.178
+    case 'dilema': case 'pet': case 'taller': case 'protesis': case 'explorar': case 'refug-si': case 'refug-no': { if (!col) return; accVidaNorte(col, acc!, el); break; } // v0.99.179
     case 'estacion': { if (!col) return; cerrarCaldera(); abrirEstacionPolar(col); return; }
     case 'enf': { if (!col) return; const st = turnoHielo(col.reino), n = (st.enf ?? 0) + 1; if (n > MAX_ENF || !E.puedePagar(estado.eco, COSTE_ENF(n))) { avisar('Te falta material para la enfermería.', 'mal'); break; } E.pagar(estado.eco, COSTE_ENF(n)); st.enf = n; no(null, `⛑ Enfermería polar ${n > 1 ? `mejorada a nivel ${n}` : 'levantada'}: ${camasHielo(col.reino)} camas para los heridos.`); break; }
     case 'coger': { const d = DC.dragonDe(e, id); no(DC.coger(e, id), `🐉 Te cargas a ${d?.nombre} a cuestas. Llévalo hasta una colonia del norte y mételo en su Gran Caldera.`); break; }
@@ -9276,6 +9396,10 @@ function dibujarCalderaMapa(col: RH.ColoniaHielo) {
     const ox = -34, w = 14 + enf * 4; px(ox - w / 2, 2, w, 6, '#e8e4da'); for (let i = 0; i < 4; i++) px(ox - w / 2 + i * 2, 2 - (i + 1) * 2, w - i * 4, 2, i % 2 ? '#d8d2c4' : '#f0ece2');
     px(ox - 1, -3, 3, 7, '#c8322e'); px(ox - 3, -1, 7, 3, '#c8322e'); px(ox - 2, 4, 4, 4, '#5a4a3a'); px(ox - w / 2 - 1, 8, w + 2, 1, '#8a8478');
   } }
+  if (estado.turnos.hielo[col.reino]?.taller) { // v0.99.179: Taller de Prótesis de latón (cabaña de piedra azul con engranaje y chimenea)
+    const ox = -56; px(ox - 9, -4, 18, 12, '#5a7898'); px(ox - 10, -7, 20, 3, '#3a4a5a'); px(ox + 4, -13, 3, 7, '#4a4a52'); px(ox + 4, -15 - Math.round(Math.sin(t) * 1), 3, 2, '#c8c8c8');
+    px(ox - 6, 1, 5, 7, '#2a2a32'); const g = Math.round(t) % 2; px(ox + 1, -1, 6, 6, '#d8b040'); px(ox + 3, 1, 2, 2, '#5a4a20'); px(ox + (g ? 0 : 6), 1, 1, 2, '#d8b040'); px(ox - 9, 8, 18, 1, '#8a8478');
+  }
   if (!cal) { for (const [ax, ay] of [[-14, -2], [14, -2], [-14, 6], [14, 6]]) { px(ax, ay - 8, 2, 10, '#6a4a2a'); px(ax - 1, ay - 9, 4, 2, '#b8322e'); } if (cam.s >= 2) rotulo('🏗 Aquí puede ir la Gran Caldera (E)', x, y - 20 * k, 11, '#ffd8a0'); return; }
   const hu = DC.humor(cal, Date.now()), d = DC.dragonDe(estado.caldera, cal.dragon);
   px(-20, -4, 40, 12, '#3a4a5e'); // basamento

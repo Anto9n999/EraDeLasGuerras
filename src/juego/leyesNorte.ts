@@ -9,7 +9,7 @@ export const LEYES: Record<IdLey, Ley> = {
   turnos_largos: { nombre: 'Turnos largos', icono: '⏱', desc: 'El horario de las colonias puede tener hasta 14 h de trabajo (sin ley, 10 h).', oro: 400 },
   turno_emergencia: { nombre: 'Turno de emergencia', icono: '🚨', desc: 'Hasta 18 h de trabajo. Cada hora por encima de 14 enfada el doble.', oro: 900, requiere: 'turnos_largos' },
   casa_curacion: { nombre: 'Casa de curación', icono: '🛏', desc: 'Cada cama atiende a dos heridos, pero se curan más despacio (×1,5).', oro: 500, contra: 'tratamiento_radical' },
-  tratamiento_radical: { nombre: 'Tratamiento radical', icono: '🪚', desc: 'Los heridos con cama se curan en la mitad de tiempo, pero a la gente le da miedo: +0,3 % de descontento por minuto.', oro: 500, contra: 'casa_curacion' },
+  tratamiento_radical: { nombre: 'Tratamiento radical', icono: '🪚', desc: 'Los heridos con cama se curan en la mitad de tiempo y a los que no tienen cama se les amputa en vez de dejarlos morir (con el Taller de Prótesis vuelven a trabajar). A la gente le da miedo: +0,3 % de descontento por minuto.', oro: 500, contra: 'casa_curacion' },
   cementerio: { nombre: 'Cementerio', icono: '✝', desc: 'Enterrar a los muertos con respeto: cada muerto enfada la mitad.', oro: 600, contra: 'fosa_nieve' },
   fosa_nieve: { nombre: 'Fosa en la nieve', icono: '❄', desc: 'Barata: cada muerto enfada un 25 % menos y se olvida antes.', oro: 200, contra: 'cementerio' },
   arena_pelea: { nombre: 'Arena de peleas', icono: '🥊', desc: 'Las horas de ocio calman el doble, pero hay un 10 % más de accidentes.', oro: 350, contra: 'taberna_colonos' },
