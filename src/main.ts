@@ -360,6 +360,8 @@ const cam: Camara = { x: estado.rey.x, y: estado.rey.y, s: 32, W: 0, H: 0 };
 /** Cámara de la partida mientras la pantalla de inicio enseña el mundo. */
 let camGuardada = { x: cam.x, y: cam.y, s: 32 };
 let zoomObjetivo = 32;
+/** v0.99.215: zoom de la vista RPG: por defecto bastante cerca del Rey, y no se puede alejar más de ZOOM_RPG_MIN */
+const ZOOM_RPG = 80, ZOOM_RPG_MIN = 40;
 const S_MIN = 0.05, S_MAX = 900; // v1.9.2: hasta 900 el Rey ocupa toda la pantalla
 
 // construcción / selección
@@ -4587,7 +4589,7 @@ function cambiarModo(m?: 'rey' | 'aerea') {
   if (!estado.ciudad) { estado.modo = 'aerea'; return; }
   if ((m ?? (estado.modo === 'rey' ? 'aerea' : 'rey')) === 'aerea' && bloqueada('vista')) return;
   estado.modo = m ?? (estado.modo === 'rey' ? 'aerea' : 'rey');
-  if (estado.modo === 'rey') { irAlRey(); colocando = null; /* v0.99.211: en la vista RPG no se construye */ zoomObjetivo = Math.max(44, Math.min(64, zoomObjetivo)); /* v0.99.211: cámara de RPG, cerca del Rey */ } else if (zoomObjetivo > 14) zoomObjetivo = 12; // la vista libre empieza más abierta
+  if (estado.modo === 'rey') { irAlRey(); colocando = null; /* v0.99.211: en la vista RPG no se construye */ zoomObjetivo = ZOOM_RPG; /* v0.99.215: cámara de RPG, cerca del Rey */ } else if (zoomObjetivo > 14) zoomObjetivo = 12; // la vista libre empieza más abierta
   actualizarBotones();
 }
 /** C / Inicio: lleva la cámara al Rey. La vista solo cambia con la V (v0.18). */
@@ -6716,7 +6718,7 @@ function actualizar(dt: number) {
   if (finPartida) return; // v0.99.4: el reino ha caído
   actualizarSolidos();
   if (!enInicio) cicloNoche(dt); // v0.99.12
-  if (!enInicio && estado.modo === 'rey') zoomObjetivo = Math.max(14, Math.min(S_MAX, zoomObjetivo)); // RPG: cámara cercana (hasta primer plano del Rey)
+  if (!enInicio && estado.modo === 'rey') zoomObjetivo = Math.max(ZOOM_RPG_MIN, Math.min(S_MAX, zoomObjetivo)); // v0.99.215: en la vista RPG no se aleja demasiado // RPG: cámara cercana (hasta primer plano del Rey)
   if (!enInicio) {
     IM.deriva(estado.imperios, dt);
     if (estado.sociedad.infantil) for (const r of Object.values(estado.imperios)) if (r && typeof r === 'object' && 'rel' in r) (r as IM.RelImperio).rel = TI.fama((r as IM.RelImperio).rel, dt, true); // v0.99.186: mala fama

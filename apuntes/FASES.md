@@ -320,3 +320,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.212: equipo del Rey estilo souls + 30 escudos ✓
 - v0.99.213: rueda de órdenes (T) + barra de acciones con teclas ✓
 - v0.99.214: destacamentos con oficiales (enclave, punto de control, víveres, convoyes) + rayo de resistencia ✓
+- v0.99.215: pulido vista RPG (dock a la derecha, HUD x2, zoom fijo) ✓

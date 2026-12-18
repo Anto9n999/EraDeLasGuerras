@@ -1668,3 +1668,18 @@ body.m-rey #hud-rpg { top: auto; bottom: 14px; align-items: flex-end; }
 #rueda .rd-comp.sel { border-color: var(--latón); box-shadow: 0 0 0 2px #e8c050; }
 #rueda .rd-comp.hambre em { color: #b0301a; }
 .cp-viveres { font-size: 12px; color: #3a6a1e; font-weight: 700; margin: 2px 0 4px; } .cp-viveres.mal { color: #b0301a; }
+/* ===== v0.99.215: pulido de la vista RPG ===== */
+body.m-rey .zoom { display: none !important; }
+body.m-rey #hud-rpg { transform: scale(2); transform-origin: bottom left; }
+@media (max-width: 999px) { body.m-rey #hud-rpg { transform: scale(1.1); } }
+/* el dock, a la derecha, encima del minimapa */
+@media (min-width: 1000px) {
+  body.m-rey #dock { left: auto; right: 12px; bottom: 232px; transform: none; flex-direction: column; align-items: stretch; gap: 6px; padding: 0; width: 196px; }
+  body.m-rey #dock .dk-tab, body.m-rey #dock > button.acc { width: 100% !important; min-width: 0 !important; height: 48px !important; display: grid !important; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; justify-items: start; padding: 4px 10px !important; border-radius: 6px !important; text-align: left; }
+  body.m-rey #dock .dk-tab img, body.m-rey #dock > button.acc img { grid-row: 1 / 3; width: 30px !important; height: 30px !important; }
+  body.m-rey #dock .dk-tab b, body.m-rey #dock > button.acc span { align-self: end; }
+  body.m-rey #dock .dk-tab small, body.m-rey #dock > button.acc small { align-self: start; }
+  body.m-rey #dock > button.acc:hover, body.m-rey #dock .dk-tab:hover { transform: translateX(-4px); }
+  body.m-rey #dock .dk-hoja { bottom: auto; top: 0; left: auto; right: calc(100% + 8px); transform: none; }
+}
+body.m-rey #dock > #b-construir, body.m-rey #dock > #b-elegir, body.m-rey #dock > #b-fundar { display: none !important; }
