@@ -58,6 +58,7 @@ export interface Compania {
   mision?: { tipo: 'guardia' | 'control'; x: number; y: number };
   /** víveres 0-1, segundos de comida guardados en su puesto, convoy en camino y hambre acumulada */
   prov?: number; reserva?: number; convoy?: { t: number; seg: number }; hambre?: number;
+  /** v0.99.216: segundos de víveres que cargan y acémilas (mulas de carga) que los llevan */ viv?: number; acemilas?: number; /** v0.99.216: transportes de víveres (bagajes.ts) */ bagaje?: Partial<Record<import('./bagajes').IdBagaje, number>>;
 }
 export interface Mando { companias: Compania[]; sig: number }
 export const nuevo = (): Mando => ({ companias: [], sig: 1 });

@@ -212,6 +212,8 @@ import * as PB from './juego/pueblo';
 import * as HO from './juego/hordas';
 import * as MD from './juego/mando';
 import * as DST from './juego/destacamentos';
+import * as BG from './juego/bagajes';
+import { imgBagaje, spriteBagaje } from './render/bagajes';
 import * as IN from './render/insignias';
 import * as IC from './render/iconos';
 import * as CA from './juego/calles';
@@ -7924,8 +7926,16 @@ function dibujarPuestoComp(cp: MD.Compania) {
   ctx.fillStyle = '#3a2a14'; ctx.fillRect(Math.round(x), Math.round(y - 16 * k), Math.max(1, Math.round(k)), Math.round(16 * k));
   ctx.fillStyle = estado.reino.aspecto.estandarte; ctx.fillRect(Math.round(x + k), Math.round(y - 16 * k), Math.round(7 * k), Math.round(5 * k));
   ctx.restore();
-  if (cam.s >= 6) rotulo(`${cp.nombre} · ${DST.estadoViveres(cp)}`, x, y - 19 * k, 10, (cp.prov ?? 1) < 0.3 ? '#ff8a70' : '#f2e2b8');
+  if (cam.s >= 6) rotulo(`${cp.nombre} · ${DST.estadoViveres(cp)}`, x, y - 19 * k, 10, DST.enApuros(cp) ? '#ff8a70' : '#f2e2b8');
+  // el bagaje cargado junto al puesto (cada transporte con su dibujo)
+  let i = 0;
+  for (const [id, cu] of Object.entries(BG.bagajeDe(cp))) for (let j = 0; j < Math.min(3, cu ?? 0) && i < 6; j++, i++) {
+    const sp = spriteBagaje(id as BG.IdBagaje, Math.floor(performance.now() / 400) % 2), ax = x + (6 + (i % 3) * 12) * k, ay = y + (3 + Math.floor(i / 3) * 8) * k, kk = k * 0.5;
+    ctx.drawImage(sp, Math.round(ax), Math.round(ay - sp.height * kk), Math.round(sp.width * kk), Math.round(sp.height * kk));
+  }
 }
+const polarAbierta = () => BG.epocaPolar(estado.eco) || !!estado.z4.vuelo;
+const edListo = (t: E.TipoEd) => estado.eco.edificios.some((b) => b.tipo === t && E.activo(b));
 /** v0.99.211: el Rey en guardia: el escudo (o el arma cruzada) delante, hacia donde mira. */
 function dibujarGuardia(x: number, y: number, k: number, dir: number) {
   const [vx, vy] = DIRV[dir], ex = Math.round(x + vx * 6 * k - 3 * k), ey = Math.round(y - 9 * k + vy * 3 * k);
@@ -7958,7 +7968,7 @@ function elegirCompRueda(i: number) {
 function pintarCompsRueda() {
   const el = document.querySelector('#rueda .rd-comps'); if (!el) return;
   const cs = compsRueda();
-  el.innerHTML = cs.length ? `<small>Compañía (1-9 o rueda del ratón)</small>` + cs.map((c, i) => `<button class="rd-comp ${i === ruedaComp ? 'sel' : ''} ${(c.prov ?? 1) < 0.3 ? 'hambre' : ''}" data-rd-comp="${i}"><kbd>${i + 1}</kbd><b>${esc(c.nombre)}</b><span>${MD.rango(c.rango).nombre} ${esc(c.oficial)} · ${miembrosDe(c).length} soldados${c.escolta ? ' · escolta' : c.mision ? (c.mision.tipo === 'guardia' ? ' · protege un enclave' : ' · punto de control') : ''}</span>${c.escolta ? '' : `<em>${DST.estadoViveres(c)}</em>`}</button>`).join('')
+  el.innerHTML = cs.length ? `<small>Compañía (1-9 o rueda del ratón)</small>` + cs.map((c, i) => `<button class="rd-comp ${i === ruedaComp ? 'sel' : ''} ${DST.enApuros(c) ? 'hambre' : ''}" data-rd-comp="${i}"><kbd>${i + 1}</kbd><b>${esc(c.nombre)}</b><span>${MD.rango(c.rango).nombre} ${esc(c.oficial)} · ${miembrosDe(c).length} soldados${c.escolta ? ' · escolta' : c.mision ? (c.mision.tipo === 'guardia' ? ' · protege un enclave' : ' · punto de control') : ''}</span>${c.escolta ? '' : `<em>${DST.estadoViveres(c)}</em>`}</button>`).join('')
     : '<small>Sin oficiales: las tropas solo te siguen o defienden el castillo. Nombra oficiales para dividir el ejército.</small>';
 }
 let ruedaSel = -1, ruedaPunto: { x: number; y: number } | null = null, ruedaCx = 0, ruedaCy = 0;
@@ -8041,9 +8051,11 @@ function aplicarDestacamentos(dt: number) {
     }
     if (c.escolta) continue; // la escolta come con el Rey (suministros de siempre)
     const abast = SU.abastecido(ce, c0, puestos), enPuesto = !!mi && Math.hypot(ce.x - mi.x, ce.y - mi.y) <= DST.RADIO_PUESTO;
-    const antes = c.prov ?? 1, r = DST.actualizar(c, dt, abast, enPuesto, us.length);
-    if (r.llega) avisar(`El convoy ha llegado a ${c.nombre}: tienen víveres para ${Math.round((c.reserva ?? 0) / 60)} min.`, 'bien');
-    if (antes > 0.25 && (c.prov ?? 1) <= 0.25 && performance.now() > avisoHambre) { avisoHambre = performance.now() + 20000; avisar(`${c.nombre} se queda sin víveres: mándales un convoy (rueda T → Enviar víveres) o tráelos a casa.`, 'mal'); }
+    const antesV = c.viv ?? 1, antesH = c.hambre ?? 0, r = DST.actualizar(c, dt, abast, enPuesto, us.length, estado.eco.rec.comida, FRIOS.has(M.tipoEn(Math.round(ce.x), Math.round(ce.y))));
+    estado.eco.rec.comida = Math.max(0, estado.eco.rec.comida - r.gasto);
+    if (r.llega) avisar(`El convoy ha llegado a ${c.nombre}: comida para ${Math.round((c.reserva ?? 0) / 60)} min en su puesto.`, 'bien');
+    if (antesV > 0 && (c.viv ?? 0) <= 0 && !abast && performance.now() > avisoHambre) { avisoHambre = performance.now() + 20000; avisar(`${c.nombre} se ha quedado sin víveres: aguantan 1 h. Mándales un convoy (rueda T → Enviar víveres), dales acémilas o tráelos a casa.`, 'mal'); }
+    if (antesH < DST.AGUANTE - 600 && (c.hambre ?? 0) >= DST.AGUANTE - 600) avisar(`${c.nombre}: ¡en 10 min empezarán a morir de hambre!`, 'mal');
     for (let i = 0; i < r.muertos; i++) { const u = us[us.length - 1 - i]; if (u) { u.vida = 0; JG.flotar(u.x, u.y - 1, 'Muere de hambre', '#ff8a70'); } }
     if (r.muertos) avisar(`${c.nombre}: ${r.muertos === 1 ? 'un soldado ha muerto' : `${r.muertos} soldados han muerto`} de hambre.`, 'mal');
   }
@@ -9639,7 +9651,9 @@ function pintarMando() {
     }).join('');
     return `<div class="compania" style="--col:${IN.COLOR_COMPANIA[ci % IN.COLOR_COMPANIA.length]}">
       <div class="cp-cab">${img(IN.insignia(cp.rango, 3), 'ins')}<div><b>${cp.nombre}</b><br><small>${r.nombre} ${cp.oficial} · ${n}/${r.mando} soldados · ataque ×${ef.ataque.toFixed(2)} · defensa ×${ef.defensa.toFixed(2)}${ef.vel !== 1 ? ` · marcha ×${ef.vel.toFixed(2)}` : ''}${cp.escolta ? ' · <i>escolta al Rey</i>' : ''}</small></div></div>
-      ${cp.escolta ? '' : `<div class="cp-viveres ${(cp.prov ?? 1) < 0.3 ? 'mal' : ''}">${cp.mision ? (cp.mision.tipo === 'guardia' ? 'Protege un enclave' : 'Punto de control') + ' · ' : ''}${DST.estadoViveres(cp)}</div>`}
+      <div class="cp-mulas"><span>Bagaje: carga <b>${Math.round(BG.cargaDe(cp))}</b> de ${DST.cargaParaMax(n)} soldados·hora para víveres de 6 h (sin bagaje aguantan 1 h)</span></div>
+      <div class="cp-bagajes">${BG.ORDEN_BAGAJES.filter((id) => BG.abierto(id, E.eraDe(estado.eco), polarAbierta()) || (BG.bagajeDe(cp)[id] ?? 0)).map((id) => { const d = BG.BAGAJES[id], k = BG.bagajeDe(cp)[id] ?? 0, mot = BG.motivoNo(id, estado.eco, edListo); return `<div class="bg-fila" title="${d.desc} Carga ${d.carga} soldados·hora${d.nieve ? '; no se atasca en la nieve' : '; en la nieve carga la mitad'}. Se fabrica en: ${E.DEF[d.ed].nombre}. Cuesta ${Object.entries(d.coste).map(([r, v]) => `${v} ${r}`).join(', ')}.">${imgBagaje(id)}<span>${d.nombre} <b>×${k}</b></span><button class="mini" data-bagaje="${cp.id}" data-id="${id}" data-mas="0" ${k ? '' : 'disabled'}>−</button><button class="mini" data-bagaje="${cp.id}" data-id="${id}" data-mas="1" ${mot ? `disabled title="${mot}"` : ''}>+</button></div>`; }).join('')}</div>
+      ${cp.escolta ? '' : `<div class="cp-viveres ${DST.enApuros(cp) ? 'mal' : ''}">${cp.mision ? (cp.mision.tipo === 'guardia' ? 'Protege un enclave' : 'Punto de control') + ' · ' : ''}${DST.estadoViveres(cp)}</div>`}
       <div class="formas">${forms}</div>
       <div class="fila cp-acc">
         <button class="mini primario" data-mover="${cp.id}" ${n ? '' : 'disabled'}>Mover a…</button>
@@ -9679,6 +9693,14 @@ $('dlg-mando').addEventListener('click', (e) => {
     const c = cp('comp'); c.formacion = t.dataset.form as MD.IdFormacion;
     if (c.destino) formar(c, c.destino.x, c.destino.y, c.ang);
     A.sonar('clic', 0.6);
+  } else if (t.dataset.bagaje) { // v0.99.216: fabricar o soltar transportes de víveres (bagajes.ts)
+    const c = cp('bagaje'), id = t.dataset.id as BG.IdBagaje, mas = t.dataset.mas === '1';
+    if (mas) {
+      const mot = BG.motivoNo(id, estado.eco, edListo); if (mot) return avisar(mot, 'mal');
+      for (const [r, v] of Object.entries(BG.BAGAJES[id].coste)) estado.eco.rec[r as E.Recurso] -= v ?? 0;
+      BG.cambiar(c, id, 1);
+    } else BG.cambiar(c, id, -1);
+    A.sonar('clic', 0.6); firmaMando = '';
   } else if (t.dataset.mover) {
     moviendoCompania = +t.dataset.mover; $('dlg-mando').hidden = true;
     avisar('🚩 Haz clic en el mapa donde quieras a la compañía (sobre un enemigo = atacarlo). Clic derecho o Esc = cancelar.');

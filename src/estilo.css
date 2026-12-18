@@ -1683,3 +1683,33 @@ body.m-rey #hud-rpg { transform: scale(2); transform-origin: bottom left; }
   body.m-rey #dock .dk-hoja { bottom: auto; top: 0; left: auto; right: calc(100% + 8px); transform: none; }
 }
 body.m-rey #dock > #b-construir, body.m-rey #dock > #b-elegir, body.m-rey #dock > #b-fundar { display: none !important; }
+.cp-mulas { display: flex; align-items: center; gap: 6px; font-size: 12px; margin: 2px 0; } .cp-mulas span { flex: 1; }
+/* ===== v0.99.216: vida más pequeña y los botones de la derecha como LOMOS DE LIBROS apilados sobre el mapa ===== */
+body.m-rey #hud-rpg { transform: scale(1.5); }
+@media (max-width: 999px) { body.m-rey #hud-rpg { transform: scale(1); } }
+@media (min-width: 1000px) {
+  body.m-rey #dock { bottom: 226px; gap: 0; width: 200px; filter: drop-shadow(0 3px 3px #0006); }
+  body.m-rey #dock .dk-tab, body.m-rey #dock > button.acc {
+    --lomo: #5a2a22; position: relative; height: 34px !important; padding: 0 14px !important; grid-template-columns: 22px 1fr auto !important; grid-template-rows: 1fr !important; column-gap: 8px !important;
+    border: 0 !important; border-radius: 3px 6px 6px 3px !important; color: #f2d890 !important;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--lomo) 70%, #fff) 0, var(--lomo) 22%, var(--lomo) 70%, color-mix(in srgb, var(--lomo) 60%, #000) 100%) !important;
+    box-shadow: inset 7px 0 0 -4px #c8a040, inset 10px 0 0 -4px color-mix(in srgb, var(--lomo) 60%, #000), inset -7px 0 0 -4px #c8a040, inset -10px 0 0 -4px color-mix(in srgb, var(--lomo) 60%, #000), 0 1px 0 #0008 !important;
+  }
+  body.m-rey #dock .dk-grupo:nth-child(odd) .dk-tab { margin-left: 6px; width: calc(100% - 6px) !important; }
+  body.m-rey #dock .dk-grupo:nth-child(3n) .dk-tab { margin-left: 12px; width: calc(100% - 16px) !important; }
+  body.m-rey #dock .dk-grupo[data-g="ejercito"] .dk-tab { --lomo: #6a2420; }
+  body.m-rey #dock .dk-grupo[data-g="palacio"] .dk-tab { --lomo: #2a3a62; }
+  body.m-rey #dock .dk-grupo[data-g="mundo"] .dk-tab { --lomo: #2e5230; }
+  body.m-rey #dock > button.acc { --lomo: #4a3020; }
+  body.m-rey #dock .dk-tab img, body.m-rey #dock > button.acc img { grid-row: 1 !important; width: 22px !important; height: 22px !important; }
+  body.m-rey #dock .dk-tab b, body.m-rey #dock > button.acc span { align-self: center !important; font: 700 13px Georgia, 'Times New Roman', serif !important; letter-spacing: 1px; text-transform: uppercase; color: #f2d890 !important; text-shadow: 0 1px 0 #000a; }
+  body.m-rey #dock .dk-tab small, body.m-rey #dock > button.acc small { display: none !important; }
+  body.m-rey #dock > button.acc kbd { position: static !important; align-self: center; background: #c8a040; color: #241a10; border: 0; }
+  body.m-rey #dock .dk-grupo.abierto .dk-tab, body.m-rey #dock .dk-grupo.activo .dk-tab, body.m-rey #dock > button.acc.activo { transform: translateX(-8px) !important; }
+  body.m-rey #dock > button.acc:hover, body.m-rey #dock .dk-tab:hover { transform: translateX(-6px) !important; }
+  body.m-rey #dock .dk-grupo.nuevo .dk-tab::after, body.m-rey #dock > button.acc.nuevo::after { top: -4px; left: auto; right: -4px; }
+}
+.cp-bagajes { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; margin: 2px 0 4px; }
+.cp-bagajes .bg-fila { display: flex; align-items: center; gap: 5px; font-size: 12px; }
+.cp-bagajes .bg-fila span { flex: 1; }
+.cp-bagajes img { image-rendering: pixelated; }

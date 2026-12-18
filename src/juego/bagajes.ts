@@ -1,0 +1,49 @@
+// v0.99.216 — BAGAJES (idea del usuario): con qué cargan sus víveres las compañías destacadas. Cada era abre un
+// transporte nuevo (la ÉPOCA POLAR también) y los de eras anteriores se pueden seguir fabricando siempre.
+// Cada uno se fabrica en su edificio (regla «cada mecánica, su edificio»). Lógica pura.
+import type { Compania } from './mando';
+import type { Economia, Recurso, TipoEd } from './economia';
+
+export type IdBagaje = 'porteador' | 'acemila' | 'carro_bueyes' | 'carreta_vapor' | 'camion' | 'barcaza_eter' | 'trineo_perros' | 'oruga_polar';
+/** era que lo abre (1-5) o 'polar' (la época polar: lo abre llegar al continente helado) */
+export type EraBagaje = number | 'polar';
+export interface DefBagaje { nombre: string; era: EraBagaje; /** soldados·hora de comida que carga */ carga: number; coste: Partial<Record<Recurso, number>>; /** edificio donde se fabrica */ ed: TipoEd; desc: string; /** en la nieve y el hielo carga entera (los demás, la mitad) */ nieve?: boolean }
+export const BAGAJES: Record<IdBagaje, DefBagaje> = {
+  porteador: { nombre: 'Porteador', era: 1, carga: 8, coste: { oro: 15, comida: 10 }, ed: 'cuartel', desc: 'Un mozo con un cesto a la espalda. Barato y va por cualquier sitio.' },
+  acemila: { nombre: 'Acémila', era: 1, carga: 20, coste: { oro: 30, comida: 10 }, ed: 'establo', desc: 'Mula con alforjas: el bagaje clásico.' },
+  carro_bueyes: { nombre: 'Carro de bueyes', era: 2, carga: 50, coste: { oro: 60, madera: 40, comida: 20 }, ed: 'establo', desc: 'Carro de dos ruedas tirado por bueyes. Lento pero carga mucho.' },
+  carreta_vapor: { nombre: 'Carreta de vapor', era: 3, carga: 110, coste: { oro: 150, hierro: 60, carbon: 30 }, ed: 'garaje', desc: 'Locomóvil de caldera con remolque de lona.' },
+  camion: { nombre: 'Camión de intendencia', era: 4, carga: 220, coste: { oro: 300, hierro: 120, acero: 30 }, ed: 'garaje', desc: 'Camión de motor con caja cubierta.' },
+  barcaza_eter: { nombre: 'Barcaza de éter', era: 5, carga: 350, coste: { oro: 500, acero: 80, eter: 40 }, ed: 'hangar', desc: 'Pequeña plataforma que flota sobre cristales de éter: no le importan ríos ni barro.', nieve: true },
+  trineo_perros: { nombre: 'Trineo de perros', era: 'polar', carga: 70, coste: { oro: 80, madera: 30, comida: 30 }, ed: 'establo', desc: 'Trineo con perros de tiro: en la nieve no se atasca.', nieve: true },
+  oruga_polar: { nombre: 'Oruga polar', era: 'polar', carga: 260, coste: { oro: 400, hierro: 100, acero: 60, carbon: 40 }, ed: 'garaje', desc: 'Tractor de orugas con caldera de piedra azul: arrastra un trineo de carga por el hielo.', nieve: true },
+};
+export const ORDEN_BAGAJES = Object.keys(BAGAJES) as IdBagaje[];
+/** ¿Ha llegado el reino a la época polar? (algún hallazgo del continente helado) */
+export const epocaPolar = (e: Pick<Economia, 'hallazgos'>) => (e.hallazgos ?? []).some((h) => ['forja', 'vuelo_polar', 'santuario_norte', 'princesas_norte'].includes(h));
+/** ¿Está abierto ese transporte? Los de eras anteriores siguen abiertos siempre. */
+export const abierto = (id: IdBagaje, era: number, polar: boolean) => { const d = BAGAJES[id].era; return d === 'polar' ? polar : era >= d; };
+/** Motivo por el que no se puede fabricar (o null). */
+export function motivoNo(id: IdBagaje, e: Economia, edificioListo: (t: TipoEd) => boolean): string | null {
+  const d = BAGAJES[id];
+  if (!abierto(id, e.era ?? 1, epocaPolar(e))) return d.era === 'polar' ? 'Se abre en la época polar (llega al continente helado).' : `Se abre en la era ${d.era}.`;
+  if (!edificioListo(d.ed)) return `Hace falta un edificio: ${d.ed}.`;
+  for (const [r, n] of Object.entries(d.coste)) if ((e.rec[r as Recurso] ?? 0) < (n ?? 0)) return `Falta ${r}.`;
+  return null;
+}
+/** Bagaje de una compañía (las acémilas sueltas de antes cuentan como acémilas). */
+export const bagajeDe = (c: Compania): Partial<Record<IdBagaje, number>> => ({ ...(c.bagaje ?? {}), acemila: (c.bagaje?.acemila ?? 0) + (c.acemilas ?? 0) });
+/** Soldados·hora de comida que puede cargar (en la nieve, los que no son de nieve cargan la mitad). */
+export function cargaDe(c: Compania, enNieve = false): number {
+  let s = 0;
+  for (const [id, n] of Object.entries(bagajeDe(c))) { const d = BAGAJES[id as IdBagaje]; if (d && n) s += n * d.carga * (enNieve && !d.nieve ? 0.5 : 1); }
+  return s;
+}
+/** Total de bestias/vehículos de la compañía. */
+export const totalBagaje = (c: Compania) => Object.values(bagajeDe(c)).reduce((a, n) => a + (n ?? 0), 0);
+/** Añade (+1) o retira (−1) un transporte; pasa las acémilas viejas al bagaje. */
+export function cambiar(c: Compania, id: IdBagaje, d: 1 | -1): boolean {
+  const b = bagajeDe(c); c.acemilas = 0;
+  if (d < 0 && !(b[id] ?? 0)) { c.bagaje = b; return false; }
+  b[id] = (b[id] ?? 0) + d; c.bagaje = b; return true;
+}
