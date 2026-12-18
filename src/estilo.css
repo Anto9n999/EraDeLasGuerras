@@ -1713,3 +1713,24 @@ body.m-rey #hud-rpg { transform: scale(1.5); }
 .cp-bagajes .bg-fila { display: flex; align-items: center; gap: 5px; font-size: 12px; }
 .cp-bagajes .bg-fila span { flex: 1; }
 .cp-bagajes img { image-rendering: pixelated; }
+/* ===== v0.99.219: lomos de libro en PIXEL ART con colores pastel (pedido del usuario) ===== */
+@media (min-width: 1000px) {
+  body.m-rey #dock { filter: drop-shadow(3px 3px 0 #3a2a2040) !important; gap: 2px !important; }
+  body.m-rey #dock .dk-tab, body.m-rey #dock > button.acc {
+    --lomo: #c9a27e; --luz: color-mix(in srgb, var(--lomo) 55%, #fff8e8); --som: color-mix(in srgb, var(--lomo) 72%, #4a3020); --oro: #f3dc98; --oro2: #c8a460;
+    image-rendering: pixelated; border-radius: 0 !important; height: 32px !important; color: #3a2418 !important;
+    clip-path: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px));
+    background:
+      linear-gradient(90deg, transparent 6px, var(--oro2) 6px, var(--oro) 8px, var(--oro) 10px, var(--oro2) 10px, var(--oro2) 12px, transparent 12px, transparent calc(100% - 12px), var(--oro2) calc(100% - 12px), var(--oro) calc(100% - 10px), var(--oro) calc(100% - 8px), var(--oro2) calc(100% - 8px), var(--oro2) calc(100% - 6px), transparent calc(100% - 6px)),
+      linear-gradient(180deg, #3a2a20 0 2px, var(--luz) 2px 6px, var(--lomo) 6px 12px, color-mix(in srgb, var(--lomo) 88%, #fff) 12px 14px, var(--lomo) 14px 24px, var(--som) 24px 30px, #3a2a20 30px) !important;
+    box-shadow: inset 2px 0 0 #3a2a20, inset -2px 0 0 #3a2a20 !important;
+  }
+  body.m-rey #dock .dk-tab::before, body.m-rey #dock > button.acc::before { content: ''; position: absolute; inset: 8px 22px auto auto; width: 4px; height: 2px; background: #fff8e8; opacity: .55; box-shadow: -6px 0 0 #fff8e880; pointer-events: none; }
+  body.m-rey #dock .dk-grupo[data-g="ejercito"] .dk-tab { --lomo: #d99a94; }
+  body.m-rey #dock .dk-grupo[data-g="palacio"] .dk-tab { --lomo: #9fb0da; }
+  body.m-rey #dock .dk-grupo[data-g="mundo"] .dk-tab { --lomo: #a3c49a; }
+  body.m-rey #dock > button.acc { --lomo: #dcc08e; }
+  body.m-rey #dock .dk-tab b, body.m-rey #dock > button.acc span { font: 600 14px var(--f-titulo) !important; letter-spacing: 1px; text-transform: uppercase; color: #3a2418 !important; text-shadow: 1px 1px 0 var(--luz) !important; }
+  body.m-rey #dock .dk-tab img, body.m-rey #dock > button.acc img { image-rendering: pixelated; filter: drop-shadow(1px 1px 0 #3a2a2060); }
+  body.m-rey #dock > button.acc kbd { background: var(--oro) !important; color: #3a2418 !important; box-shadow: 0 0 0 2px #3a2a20; border-radius: 0 !important; font-family: var(--f-titulo); }
+}
