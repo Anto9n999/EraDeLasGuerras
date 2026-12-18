@@ -171,6 +171,7 @@ import * as DB from './juego/desbloqueos';
 import * as TU from './juego/tutorial';
 import * as PI from './juego/pistas';
 import { iniciarCueva } from './escenaCueva';
+import { iconoUI } from './render/iconosUI'; // v0.99.202: iconos pixel art (sin emoticonos)
 import { iniciarCastillo as iniciarCastilloBase } from './escenaCastillo';
 /** v0.99.180: toda escena en TU salón del trono (visitas, audiencias, consejo) muestra tus muebles. */
 const iniciarCastillo = (cx: Parameters<typeof iniciarCastilloBase>[0]) => iniciarCastilloBase(cx.escena.enCasa && (cx.escena.lugar ?? 'castillo') === 'castillo' && !cx.deco ? { ...cx, deco: decoCastillo(false) } : cx);
@@ -5090,7 +5091,7 @@ function actualizarBotones() {
   document.body.classList.toggle('sin-castillo', !c);
   document.body.classList.toggle('m-rey', estado.modo === 'rey');
   document.body.classList.toggle('m-aerea', estado.modo === 'aerea');
-  $('b-vista').querySelector('span')!.textContent = estado.modo === 'rey' ? 'Ciudad y defensa' : 'Modo Rey (RPG)';
+  $('b-vista').querySelector('span')!.textContent = estado.modo === 'rey' ? 'Vista aérea' : 'Modo Rey';
   $('b-vista').classList.toggle('activo', estado.modo === 'aerea');
   $('b-fundar').hidden = true;
   pintarColocarCastillo();
@@ -5115,29 +5116,36 @@ function actualizarBotones() {
 /* v0.99.200: BARRA DE MANDO abajo (dock). Los botones de arriba a la derecha y la rejilla de acciones se juntan en
    pocas pestañas: Construir (directo), Ciudad, Ejército, Mundo y Más. Se MUEVEN los botones de siempre (mismos atajos y
    clics), cada pestaña abre una hoja con los suyos. En Ciudad sale además la lista de tus colonias para ir a ellas. */
-const GRUPOS_DOCK: { id: string; ico: string; nombre: string; ids: string[] }[] = [
-  { id: 'ciudad', ico: '🏰', nombre: 'Ciudad', ids: ['b-ciudad', 'b-ciudadania', 'b-caminos', 'b-capas', 'b-diario'] },
-  { id: 'ejercito', ico: '⚔', nombre: 'Ejército', ids: ['b-orden', 'b-tactico', 'b-mando', 'b-rey', 'b-mochila', 'b-arbol'] },
-  { id: 'palacio', ico: '👑', nombre: 'Palacio', ids: ['b-corona', 'b-salon', 'b-harem', 'b-panteon', 'b-genealogia'] }, // v0.99.201
-  { id: 'mundo', ico: '🌍', nombre: 'Mundo', ids: ['b-imperios', 'b-reinos', 'b-libro'] },
-  { id: 'mas', ico: '☰', nombre: 'Más', ids: ['b-vista', 'b-pantalla', 'b-ayuda', 'b-opciones'] },
+const GRUPOS_DOCK: { id: string; ico: () => string; nombre: string; que: string; ids: string[] }[] = [
+  { id: 'ciudad', ico: () => spriteCastillo[4].toDataURL(), nombre: 'Ciudad', que: 'Vecinos, caminos, colonias', ids: ['b-ciudad', 'b-ciudadania', 'b-caminos', 'b-capas', 'b-diario'] },
+  { id: 'ejercito', ico: () => iconoUI('espadas'), nombre: 'Ejército', que: 'Tropas, órdenes, Rey', ids: ['b-orden', 'b-tactico', 'b-mando', 'b-rey', 'b-mochila', 'b-arbol'] },
+  { id: 'palacio', ico: () => iconoCorona, nombre: 'Palacio', que: 'Trono, harén, linaje', ids: ['b-corona', 'b-salon', 'b-harem', 'b-panteon', 'b-genealogia'] }, // v0.99.201
+  { id: 'mundo', ico: () => iconoUI('mundo'), nombre: 'Mundo', que: 'Imperios, reinos, libro', ids: ['b-imperios', 'b-reinos', 'b-libro'] },
+  { id: 'mas', ico: () => iconoUI('engranaje'), nombre: 'Opciones', que: 'Ajustes, ayuda, pantalla', ids: ['b-pantalla', 'b-ayuda', 'b-opciones'] },
 ];
 let dockAbierto: string | null = null;
+const ICONO_BOTON: Record<string, string> = { 'b-pantalla': 'pantalla', 'b-ayuda': 'ayuda', 'b-opciones': 'engranaje', 'b-capas': 'mapa', 'b-diario': 'lista', 'b-harem': 'anillo', 'b-panteon': 'tridente', 'b-libro': 'libro', 'b-genealogia': 'linaje', 'b-salon': 'trono' };
+/** icono de cada apartado del menú de construir: la foto de su primer edificio (como en los city builders) */
+const ICO_AP_ED: Record<string, TipoEd> = {};
+function icoApartado(a: { id: string; subs: { eds: TipoEd[] }[] }) {
+  const t = ICO_AP_ED[a.id] ?? a.subs.find((x) => x.eds.length)?.eds[0];
+  return t ? fotoEd(t) : iconoUI('martillo');
+}
 function montarDock() {
   if (document.getElementById('dock')) return;
   $('b-genealogia').onclick = abrirGenealogia;
   $('b-salon').onclick = () => { if (!estado.ciudad) return; if (salonCercaRey()) return entrarSalon(); avisar('Lleva al Rey junto a tu castillo para entrar en el salón del trono (E).'); };
   const d = document.createElement('nav'); d.id = 'dock'; d.dataset.test = 'dock';
-  d.append($('b-elegir'), $('b-fundar'), $('b-construir'));
+  d.append($('b-elegir'), $('b-fundar'), $('b-construir'), $('b-vista')); // v0.99.202: modo Rey siempre a la vista (V)
   for (const g of GRUPOS_DOCK) {
     const w = document.createElement('div'); w.className = 'dk-grupo'; w.dataset.g = g.id;
-    w.innerHTML = `<button class="dk-tab" data-dk="${g.id}" title="${g.nombre}"><i>${g.ico}</i><b>${g.nombre}</b></button><div class="dk-hoja" hidden><h5>${g.ico} ${g.nombre}</h5><div class="dk-lista"></div>${g.id === 'ciudad' ? '<div class="dk-colonias"></div>' : ''}</div>`;
+    w.innerHTML = `<button class="dk-tab" data-dk="${g.id}" title="${g.nombre}: ${g.que}"><img src="${g.ico()}" alt=""><b>${g.nombre}</b><small>${g.que}</small></button><div class="dk-hoja" hidden><h5>${g.nombre}</h5><div class="dk-lista"></div>${g.id === 'ciudad' ? '<div class="dk-colonias"></div>' : ''}</div>`;
     const lista = w.querySelector('.dk-lista')!;
     for (const id of g.ids) {
       const b = document.getElementById(id); if (!b) continue;
       if (b.classList.contains('redondo')) { // botón redondo de arriba: pasa a fila con su nombre
-        const ico = b.textContent ?? ''; b.classList.remove('redondo'); b.classList.add('acc', 'dk-ico');
-        b.innerHTML = `<i>${ico}</i><span>${(b.title || '').replace(/\s*\(.*$/, '').split(':')[0]}</span>${/\(([^)]{1,3})\)/.test(b.title) ? `<kbd>${/\(([^)]{1,3})\)/.exec(b.title)![1]}</kbd>` : ''}`;
+        b.classList.remove('redondo'); b.classList.add('acc', 'dk-ico');
+        b.innerHTML = `<img src="${iconoUI(ICONO_BOTON[id] ?? 'lista')}" alt=""><span>${(b.title || '').replace(/\s*\(.*$/, '').split(':')[0]}</span>${/\(([^)]{1,3})\)/.test(b.title) ? `<kbd>${/\(([^)]{1,3})\)/.exec(b.title)![1]}</kbd>` : ''}`;
       }
       lista.append(b);
     }
@@ -5164,7 +5172,7 @@ function abrirGenealogia() {
     d.addEventListener('click', (e) => { if (e.target === d || (e.target as HTMLElement).closest('[data-cerrar-gen]')) d!.hidden = true; });
     document.body.append(d);
   }
-  d.innerHTML = `<div class="caja" style="max-width:640px"><h2>🌳 Árbol genealógico</h2>${panelFamilias().replace("<details>", "<details open>")}<div class="fila"><button class="primario" data-cerrar-gen>Cerrar</button></div></div>`;
+  d.innerHTML = `<div class="caja" style="max-width:640px"><h2>Árbol genealógico</h2>${panelFamilias().replace("<details>", "<details open>")}<div class="fila"><button class="primario" data-cerrar-gen>Cerrar</button></div></div>`;
   d.hidden = false; A.sonar('menu-abrir');
 }
 function abrirDock(g: string | null) {
@@ -5178,7 +5186,7 @@ function abrirDock(g: string | null) {
 function pintarColoniasDock() {
   const el = document.querySelector('#dock .dk-colonias'); if (!el) return;
   const cols = estado.eco.edificios.filter((b) => b.tipo === 'colonia' && b.obra <= 0);
-  el.innerHTML = cols.length ? `<h6>🏘 Colonias (${cols.length})</h6>` + cols.map((b, i) => `<button class="dk-col" data-colonia="${b.id}">🏘 <span>Colonia ${i + 1}</span><small>${Math.round(b.x)}, ${Math.round(b.y)}</small></button>`).join('') : '';
+  el.innerHTML = cols.length ? `<h6>Colonias (${cols.length})</h6>` + cols.map((b, i) => `<button class="dk-col" data-colonia="${b.id}"><img src="${iconoUI('aldea')}" alt=""> <span>Colonia ${i + 1}</span><small>${Math.round(b.x)}, ${Math.round(b.y)}</small></button>`).join('') : '';
 }
 function actualizarDock() {
   const sinC = !estado.ciudad; const g = document.getElementById('b-genealogia'), sa = document.getElementById('b-salon');
@@ -5881,7 +5889,7 @@ function apuntarReciente(t: TipoEd) { try { localStorage.setItem('era.recientes'
 function botonEd(t: TipoEd) {
   const tecla = (x: TipoEd) => { const i = E.ORDEN_ED.indexOf(x); return i < 0 || i >= 10 ? '' : String((i + 1) % 10); };
   const dd = E.DEF[t], fi = FED.fichaEdificio(t, estado.eco, estado.ciudad?.nivel ?? 1, trucos.libre), bloq = fi.estado === 'era' || fi.estado === 'bloqueado' || fi.estado === 'hecho';
-  const sello = fi.estado === 'era' ? `<span class="ed2-sello">🔒 Era ${fi.era}</span>` : fi.estado === 'bloqueado' ? '<span class="ed2-sello">🔒</span>' : fi.estado === 'hecho' ? '<span class="ed2-sello ok">✔ Tuyo</span>' : '';
+  const sello = fi.estado === 'era' ? `<span class="ed2-sello"><img src="${iconoUI('candado')}" alt=""> Era ${fi.era}</span>` : fi.estado === 'bloqueado' ? `<span class="ed2-sello"><img src="${iconoUI('candado')}" alt=""></span>` : fi.estado === 'hecho' ? '<span class="ed2-sello ok">Tuyo</span>' : '';
   return `<button class="ed2 ${colocando === t ? 'activo' : ''} ${fi.estado}" data-ed="${t}" data-test="ed-${t}" ${bloq ? 'aria-disabled="true"' : ''}>
     ${tecla(t) ? `<kbd>${tecla(t)}</kbd>` : ''}${sello}<span class="ed2-foto"><img src="${fotoEd(t)}" alt=""></span><b>${dd.nombre}</b><small>${fi.estado === 'era' ? fi.nombreEra : costeHtml(dd.coste)}</small></button>`;
 }
@@ -5894,8 +5902,8 @@ function pintarMenu() {
   if (m.hidden) return;
   if (m.dataset.v !== '3') { // esqueleto fijo (el buscador no se repinta para no perder lo escrito)
     m.dataset.v = '3';
-    m.innerHTML = `<div class="mc-cabeza"><b class="mc-titulo">🔨 Construir</b><span id="mc-migas"></span><input id="mc-busca" type="search" placeholder="🔍 Buscar…" autocomplete="off">
-      <label class="mc-filtro" title="Ocultar lo que aún no puedes construir o pagar"><input type="checkbox" id="mc-puedo" ${menuSoloPuedo ? 'checked' : ''}> Solo lo que puedo pagar</label><button data-plegar title="Plegar: deja solo los índices">▾</button><button data-cerrar title="Cerrar (Esc)">✖</button></div>
+    m.innerHTML = `<div class="mc-cabeza"><b class="mc-titulo"><img class="mc-tico" src="${iconoUI('martillo')}" alt=""> Construir</b><span id="mc-migas"></span><input id="mc-busca" type="search" placeholder="Buscar…" autocomplete="off">
+      <label class="mc-filtro" title="Ocultar lo que aún no puedes construir o pagar"><input type="checkbox" id="mc-puedo" ${menuSoloPuedo ? 'checked' : ''}> Solo lo que puedo pagar</label><button data-plegar title="Plegar: deja solo los índices">▾</button><button data-cerrar title="Cerrar (Esc)">×</button></div>
       <nav id="mc-cats" class="mc-cats"></nav><nav id="mc-subs" class="mc-subs"></nav><div id="mc-cuerpo"></div><div class="detalle" id="mc-detalle"></div>`;
     ($('mc-busca') as HTMLInputElement).addEventListener('input', (e) => { menuBusca = (e.target as HTMLInputElement).value; firmaMenu = ''; pintarMenu(); });
     ($('mc-puedo') as HTMLInputElement).addEventListener('change', (e) => { menuSoloPuedo = (e.target as HTMLInputElement).checked; localStorage.setItem('era.menuPuedo', menuSoloPuedo ? '1' : '0'); firmaMenu = ''; pintarMenu(); });
@@ -5908,16 +5916,16 @@ function pintarMenu() {
   const rec = recientesEd().filter(visibleEd);
   const ap = menuAp === 'recientes' ? null : MCO.apartado(menuAp), sb = ap && menuSub !== 'todo' ? MCO.sub(ap, menuSub) : null;
   // pestañas de apartados (siempre a la vista)
-  $('mc-cats').innerHTML = (rec.length ? `<button class="mc-cat ${menuAp === 'recientes' ? 'activo' : ''}" data-ap="recientes"><span class="mc-ico">🕘</span><b>Recientes</b></button>` : '') + MCO.APARTADOS.map((a) => {
+  $('mc-cats').innerHTML = (rec.length ? `<button class="mc-cat ${menuAp === 'recientes' ? 'activo' : ''}" data-ap="recientes"><span class="mc-ico"><img src="${iconoUI('reloj')}" alt=""></span><b>Recientes</b></button>` : '') + MCO.APARTADOS.map((a) => {
     const eds = MCO.edificiosDe(a), n = eds.filter(disponible).length, puede = eds.some((t) => disponible(t) && E.puedePagar(estado.eco, E.DEF[t].coste));
-    return `<button class="mc-cat ${a.id === menuAp ? 'activo' : ''} ${puede ? 'puede' : ''}" data-ap="${a.id}" data-test="ap-${a.id}" title="${esc(a.desc)}"><span class="mc-ico">${a.icono}</span><b>${a.nombre}</b>${n ? `<i>${n}</i>` : ''}</button>`;
+    return `<button class="mc-cat ${a.id === menuAp ? 'activo' : ''} ${puede ? 'puede' : ''}" data-ap="${a.id}" data-test="ap-${a.id}" title="${esc(a.desc)}"><span class="mc-ico"><img src="${icoApartado(a)}" alt=""></span><b>${a.nombre}</b>${n ? `<i>${n}</i>` : ''}</button>`;
   }).join('');
   // subapartados
   $('mc-subs').innerHTML = ap ? `<button class="mc-sub ${!sb ? 'activo' : ''}" data-sub="todo">Todo</button>` + ap.subs.map((x) => {
-    const n = x.eds.filter(disponible).length, ico = x.herramienta ? (x.herramienta === 'muros' ? '🧱 ' : x.herramienta === 'rampas' ? '⛰ ' : '🛤 ') : '';
+    const n = x.eds.filter(disponible).length, ico = x.herramienta ? `<img class="mc-sico" src="${iconoUI(x.herramienta === 'muros' ? 'muro' : x.herramienta === 'rampas' ? 'rampa' : 'camino')}" alt="">` : '';
     return `<button class="mc-sub ${sb?.id === x.id ? 'activo' : ''} ${x.herramienta ? 'herr' : ''} ${n || x.herramienta ? '' : 'vacio'}" data-sub="${x.id}" data-test="sub-${x.id}" title="${esc(x.desc)}">${ico}${x.nombre}${n ? ` <i>${n}</i>` : ''}</button>`;
   }).join('') : '';
-  $('mc-migas').innerHTML = ap ? `${ap.icono} ${ap.nombre}${sb ? ` › <b>${sb.nombre}</b>` : ''}` : menuAp === 'recientes' ? '🕘 Lo último que has construido' : '';
+  $('mc-migas').innerHTML = ap ? `${ap.nombre}${sb ? ` › <b>${sb.nombre}</b>` : ''}` : menuAp === 'recientes' ? 'Lo último que has construido' : '';
   let html = '';
   const q = MCO.normal(menuBusca.trim());
   const tarjetas = (l: TipoEd[], vacio: string) => { const v = l.filter(filtroPuedo); return v.length ? `<div class="mc-tira">${v.map(botonEd).join('')}</div>` : `<div class="mc-vacio">${l.length ? 'Nada que puedas pagar ahora aquí. Quita el filtro para verlo todo.' : vacio}</div>`; };
@@ -5927,7 +5935,7 @@ function pintarMenu() {
   } else if (menuAp === 'recientes') html = tarjetas(rec, 'Aún no has construido nada.');
   else if (ap && !sb) {
     html = ap.subs.map((x) => {
-      if (x.herramienta) return `<div class="mc-grupo ${gruposPlegados.has(menuAp + ':' + x.id) ? 'cerrado' : ''}"><h4 data-grupo="${menuAp}:${x.id}">${x.nombre}</h4><button class="mc-herr" data-sub="${x.id}">${x.herramienta === 'muros' ? '🧱' : x.herramienta === 'rampas' ? '⛰' : '🛤'} <b>${x.nombre}</b><small>${x.desc}</small></button></div>`;
+      if (x.herramienta) return `<div class="mc-grupo ${gruposPlegados.has(menuAp + ':' + x.id) ? 'cerrado' : ''}"><h4 data-grupo="${menuAp}:${x.id}">${x.nombre}</h4><button class="mc-herr" data-sub="${x.id}"><img src="${iconoUI(x.herramienta === 'muros' ? 'muro' : x.herramienta === 'rampas' ? 'rampa' : 'camino')}" alt=""> <b>${x.nombre}</b><small>${x.desc}</small></button></div>`;
       const l = x.eds.filter((t) => visibleEd(t) && filtroPuedo(t));
       return l.length ? `<div class="mc-grupo ${gruposPlegados.has(menuAp + ':' + x.id) && !menuBusca ? 'cerrado' : ''}"><h4 data-grupo="${menuAp}:${x.id}">${x.nombre} <i class="mc-n">${l.length}</i> <small>${x.desc}</small></h4><div class="mc-tira">${l.map(botonEd).join('')}</div></div>` : '';
     }).join('') || '<div class="mc-vacio">Aún no hay nada aquí: llega en eras futuras.</div>';
@@ -5940,14 +5948,14 @@ function pintarMenu() {
 function pintarFicha(t: TipoEd, ancla: HTMLElement | null, movil: boolean) {
   const f = FED.fichaEdificio(t, estado.eco, estado.ciudad?.nivel ?? 1, trucos.libre), el = $('mc-ficha');
   const vistas = [0, 1, 2, 3].map((l) => `<img src="${fotoEd(t, l)}" alt="" title="${['Frente', 'Derecha', 'Trasera', 'Izquierda'][l]}">`).join('');
-  const est = { ok: ['bien', '✔ Puedes construirlo'], caro: ['mal', '✖ No te llega'], bloqueado: ['mal', '🔒 Bloqueado'], era: ['mal', `🔒 Era ${f.era}`], hecho: ['tenue', '✔ Ya lo tienes'] }[f.estado];
-  el.innerHTML = `<div class="fi-cab"><div class="fi-foto"><img src="${fotoEd(t)}" alt=""></div><div><b class="fi-nombre">${f.nombre}</b><span class="fi-era">Era ${f.era} · ${f.nombreEra}${f.unico ? ' · ⭐ Único' : ''}</span><span class="fi-est ${est[0]}">${est[1]}</span></div></div>
+  const est = { ok: ['bien', 'Puedes construirlo'], caro: ['mal', 'No te llega'], bloqueado: ['mal', 'Bloqueado'], era: ['mal', `Se abre en la era ${f.era}`], hecho: ['tenue', 'Ya lo tienes'] }[f.estado];
+  el.innerHTML = `<div class="fi-cab"><div class="fi-foto"><img src="${fotoEd(t)}" alt=""></div><div><b class="fi-nombre">${f.nombre}</b><span class="fi-era">Era ${f.era} · ${f.nombreEra}${f.unico ? ' · Único' : ''}</span><span class="fi-est ${est[0]}">${est[1]}</span></div></div>
     <div class="fi-vistas">${vistas}</div><p class="fi-desc">${f.desc}</p>
     <div class="fi-coste">${f.coste.length ? f.coste.map((c) => `<span class="${c.falta ? 'falta' : ''}" title="Tienes ${c.tienes}"><img src="${iconoRecurso[c.r]}" alt="">${c.n}${c.falta ? `<small>−${c.falta}</small>` : ''}</span>`).join('') : '<span>Gratis</span>'}</div>
-    <dl class="fi-datos">${f.datos.map((d) => `<dt>${d.icono} ${d.etiqueta}</dt><dd class="${d.bien ? 'bien' : d.mal ? 'mal' : ''}">${d.valor}</dd>`).join('')}</dl>
-    ${f.mejoraAhora ? `<div class="fi-mejora"><b>⏫ Con tu era:</b> ${f.mejoraAhora}${f.mejoraSiguiente ? `<br><small>En la siguiente era: ${f.mejoraSiguiente}</small>` : ''}</div>` : ''}
+    <dl class="fi-datos">${f.datos.map((d) => `<dt>${d.etiqueta}</dt><dd class="${d.bien ? 'bien' : d.mal ? 'mal' : ''}">${d.valor}</dd>`).join('')}</dl>
+    ${f.mejoraAhora ? `<div class="fi-mejora"><b>Con tu era:</b> ${f.mejoraAhora}${f.mejoraSiguiente ? `<br><small>En la siguiente era: ${f.mejoraSiguiente}</small>` : ''}</div>` : ''}
     ${f.motivo ? `<div class="fi-motivo">${f.motivo}</div>` : ''}
-    ${movil ? `<div class="fi-botones"><button data-fi-cerrar>Volver</button>${f.estado === 'ok' ? `<button class="fi-construir" data-fi-ed="${t}">🔨 Construir</button>` : ''}</div>` : '<div class="fi-pie">Clic para colocar · R para girar · Mayús para poner varios</div>'}`;
+    ${movil ? `<div class="fi-botones"><button data-fi-cerrar>Volver</button>${f.estado === 'ok' ? `<button class="fi-construir" data-fi-ed="${t}">Construir</button>` : ''}</div>` : '<div class="fi-pie">Clic para colocar · R para girar · Mayús para poner varios</div>'}`;
   el.hidden = false; el.classList.toggle('movil', movil);
   if (!movil && ancla) {
     const r = ancla.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;

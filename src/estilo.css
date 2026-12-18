@@ -1392,3 +1392,35 @@ body.en-inicio #dock, body.colocando-castillo #dock, body.colocando-ed #dock, bo
 @media (min-width: 1000px) { #b-accion { bottom: 76px; } }
 #dock .dk-hoja button.acc, #dock .dk-col { justify-content: flex-start; } #dock .dk-hoja button.acc span { text-align: left; }
 #dock .dk-grupo[data-g="palacio"] { --ind: #d9bf74; }
+/* v0.99.202: iconos de pixel art en vez de emoticonos */
+.mc-cat .mc-ico img { width: 28px; height: 28px; object-fit: contain; image-rendering: pixelated; display: block; }
+.mc-titulo .mc-tico { width: 18px; height: 18px; image-rendering: pixelated; vertical-align: -3px; }
+.mc-sub .mc-sico { width: 14px; height: 14px; image-rendering: pixelated; vertical-align: -2px; }
+.mc-herr img { width: 28px; height: 28px; image-rendering: pixelated; }
+.ed2-sello img { width: 10px; height: 10px; image-rendering: pixelated; vertical-align: -1px; }
+#dock .dk-tab img { width: 28px; height: 28px; object-fit: contain; image-rendering: pixelated; }
+#dock .dk-col img { width: 20px; height: 20px; image-rendering: pixelated; }
+#dock > #b-vista { --ind: #c9a3a0; min-width: 96px; height: 60px; z-index: 2; }
+#dock > #b-vista.activo { --ind: #e3c07a; }
+/* v0.99.202: pestañas de la barra más claras: icono grande, nombre y debajo qué hay dentro */
+#dock .dk-tab { min-width: 112px; height: 64px; padding: 5px 14px 4px; }
+#dock .dk-tab img { width: 30px; height: 30px; }
+#dock .dk-tab b { font-size: 13px !important; letter-spacing: .2px; }
+#dock .dk-tab small { display: block; font-size: 10px; line-height: 1.1; color: var(--tenue); white-space: nowrap; }
+#dock > button.acc { height: 64px; min-width: 104px; }
+#dock > button.acc img { width: 30px; height: 30px; }
+#dock > button.acc::before { display: block; font-size: 10px; color: var(--tenue); white-space: nowrap; order: 3; line-height: 1.1; }
+#dock > #b-construir::before { content: 'Casas, talleres, murallas'; }
+#dock > #b-vista::before { content: 'Vuelve a la ciudad'; }
+#dock > #b-vista.activo::before { content: 'Controla al Rey'; }
+#menu-construir[data-v="3"] { bottom: 68px !important; }
+#menu-construir[data-v="3"].plegado { bottom: 66px !important; }
+@media (min-width: 1000px) { #b-accion { bottom: 82px; } }
+@media (max-width: 999px) {
+  #dock .dk-tab, #dock > button.acc { min-width: 0; height: 58px; padding: 4px 3px 3px; }
+  #dock .dk-tab small, #dock > button.acc::before { display: none; }
+  #dock .dk-tab b, #dock > button.acc span { font-size: 11px !important; }
+  #dock .dk-tab img, #dock > button.acc img { width: 26px; height: 26px; }
+}
+@media (max-width: 999px) { #dock > button.acc, #dock .dk-grupo { flex: 1 1 0; min-width: 0; } #dock .dk-tab b, #dock > button.acc span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; } }
+@media (max-width: 999px) { #dock > #b-construir, #dock > #b-vista { min-width: 0; height: 58px; } #dock .dk-tab b, #dock > button.acc span { font-size: 10.5px !important; } }
