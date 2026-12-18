@@ -190,6 +190,7 @@ import * as HR from './juego/harem';
 import * as DCO from './juego/decoracion'; // v0.99.180
 import * as BQ from './juego/bosques'; // v0.99.181
 import * as VLC from './juego/volcanes'; // v0.99.183
+import * as MGR from './juego/migraciones'; // v0.99.185
 import * as RHR from './render/harem';
 import * as DIO from './juego/dioses';
 import * as RDI from './render/dioses';
@@ -649,6 +650,25 @@ function tickVolcan(t: number) {
   }
   volcanFase = f.f;
 }
+/** v0.99.185: migraciones de bestias que cruzan tus tierras (cazar, domesticar o desviar con murallas). */
+let migraVista = -1, migraAncla: { x: number; y: number } | null = null, migraPisa = false, migraPisaVisto = false;
+function tickMigracion(t: number) {
+  const c = estado.ciudad; migraPisa = false; if (!c || enInicio) return;
+  const est = CL.estacionDe(t), m = MGR.migracionEn(t, est === 'primavera' || est === 'otono');
+  const fuera = () => { if (!migraAncla) return; estado.mil.unidades = estado.mil.unidades.filter((u) => !(u.zona === 'migra' && u.bando === 'salvaje')); migraAncla = null; migraPisaVisto = false; };
+  if (!m || t > m.fin) { if (migraAncla) avisar('🦬 La manada migratoria se aleja de tus tierras.'); fuera(); return; }
+  const mur = estado.eco.edificios.some((b) => b.tipo === 'muralla' && b.obra <= 0);
+  if (t < m.ini) { if (m.ini - t <= MGR.AVISO && migraVista !== m.n) { migraVista = m.n; avisar(`🦬 Una manada migratoria cruzará tus tierras en ${Math.ceil((m.ini - t) / 60000)} min. ${mur ? 'Tus murallas la desviarán alrededor de la ciudad.' : 'Si pasa por la ciudad pisoteará los campos (−25 % comida): cázala, domestícala o desvíala con murallas.'}`, mur ? 'bien' : 'mal'); } return; }
+  const pos = MGR.posicion(m, c.x, c.y, t, mur, c.radio);
+  if (!migraAncla) {
+    migraAncla = { ...pos };
+    const esp = B.especieDe(M.tipoEn(c.x, c.y), Math.random()) ?? B.especieDe(M.tipoEn(pos.x, pos.y), Math.random());
+    if (esp) for (let i = 0; i < m.tam; i++) { const r = B.rarezaSalvaje(); C.crearUnidad(estado.mil, esp as C.TipoU, 'salvaje', pos.x + (Math.random() - 0.5) * 4, pos.y + (Math.random() - 0.5) * 4, { zona: 'migra', casa: migraAncla, rareza: r, mult: B.MULT_RAREZA[r] }); }
+  }
+  migraAncla.x = pos.x; migraAncla.y = pos.y;
+  migraPisa = !mur && MGR.pisando(pos, c.x, c.y, c.radio) && estado.mil.unidades.some((u) => u.zona === 'migra' && u.bando === 'salvaje' && u.vida > 0 && !(u.agotada! > 0));
+  if (migraPisa && !migraPisaVisto) { migraPisaVisto = true; avisar('🦬 ¡La manada pisotea tus campos! −25 % comida mientras siga en la ciudad.', 'mal'); }
+}
 /** Humo (aviso) o columna de fuego (erupción) sobre el cráter. */
 function dibujarVolcan() {
   const v = volcanCiudad; if (!v || volcanFase === 'calma') return;
@@ -670,7 +690,7 @@ function actualizarClima() {
   climaT = t;
   const r = estado.rey, c = estado.ciudad;
   tiempoRey = climaForzado.tiempo ?? tiempoAqui(r.x, r.y, t);
-  avisosTemporal(t); tickVolcan(t); // v0.99.183
+  avisosTemporal(t); tickVolcan(t); tickMigracion(t); // v0.99.183-185
   { // eventos de temporada
     const nuevo = EV.eventoEn(t);
     if (nuevo?.ev.id !== evActual?.ev.id) {
@@ -700,7 +720,7 @@ function actualizarClima() {
   if (c && !enInicio && E.sinLena(estado.eco) && t - avisoLenaT > 90000) { avisoLenaT = t; avisar('🥶 ¡Sin madera! Las casas pasan frío y el ánimo cae. Pon más aserraderos o talar leña.', 'mal'); }
   const efe = EV.efectosDe(evActual?.ev ?? null);
   E.ponerEstacion(estAhora() === 'invierno' ? efe.lena * CR.efectos(estado.crisis).lena : 0, efe.oro, efe.felicidad); // v0.99.33: invierno largo
-  E.ponerClima((c ? (() => { const tc = tiempoAqui(c.x, c.y, t); return CL.factorComida(t, tc, protegidaDe(tc)); })() : 1) * FL.bonoComida(estado.efectos, t) * efe.comida);
+  E.ponerClima((c ? (() => { const tc = tiempoAqui(c.x, c.y, t); return CL.factorComida(t, tc, protegidaDe(tc)) * (migraPisa ? MGR.PISOTEO : 1); })() : 1) * FL.bonoComida(estado.efectos, t) * efe.comida);
   const ie = CL.indiceEstacion(t);
   if (estacionVista >= 0 && ie !== estacionVista) {
     const est = CL.estacionDe(t);

@@ -735,7 +735,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     }
   }
   // despawn de guardias lejanos (el campamento o el nido se quedan intactos)
-  c.unidades = c.unidades.filter((u) => (!u.campamento && !u.nido && !u.zona) || dist(u, rey) < 75 || (ciudad !== null && dist(u, ciudad) < ciudad.radio));
+  c.unidades = c.unidades.filter((u) => (!u.campamento && !u.nido && !u.zona) || u.zona === 'migra' || dist(u, rey) < 75 || (ciudad !== null && dist(u, ciudad) < ciudad.radio));
 
   // --- hordas contra la ciudad ---
   if (ciudad) {
@@ -802,7 +802,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   // cerca (ni el Rey ni sus tropas) se quedan quietos sin pensar: no buscan objetivo ni ruta. Se despiertan solos.
   const deReyTodas = c.unidades.filter((u) => u.bando === 'rey' && u.vida > 0);
   const enReposo = (u: Unidad) => {
-    if (!(u.nido || u.zona || u.campamento) || u.horda || u.vida < vidaMax(u) || dist(u, rey) < DESPIERTA) return false;
+    if (!(u.nido || u.zona || u.campamento) || u.zona === 'migra' || u.horda || u.vida < vidaMax(u) || dist(u, rey) < DESPIERTA) return false;
     if (env.visto?.(u.x, u.y)) return false;
     for (const r of deReyTodas) if (dist(u, r) < DESPIERTA) return false;
     return true;
