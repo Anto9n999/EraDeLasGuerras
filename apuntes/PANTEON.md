@@ -1,4 +1,4 @@
-# PANTEÓN — plan de los dioses (v0.99.137)
+# PANTEÓN — plan de los dioses (v0.99.137, plan vigente)
 
 Pedido del usuario (17-12-2026): cada combinación posible de dogmas de TU religión da un dios o varios. 0 dogmas da el
 dios del Cientifismo (también pide culto). Algunos dioses piden cosas (rituales, prohibiciones). Panel «Tu panteón»

@@ -1,8 +1,3 @@
-# Preguntas para el usuario
-Se hacen al principio del siguiente mensaje (sin pararse a esperar). Al responder: pasar la decisión a
-«Decisiones ya tomadas» de LEEME_PRIMERO.md y borrarla de aquí.
+# Preguntas pendientes para el usuario
 
 1. **Código privado**: cuando vuelva al PC (a partir del 20-12), preguntarle si pasamos el repositorio a privado.
-3. **Edificios nuevos que piden dibujo por eras** (regla del usuario: cada edificio nuevo se dibuja distinto en las 5 eras): hospicio/comedor social, vertedero, diques, hipódromo, censo, cementerio, calderas de barrio, tuberías de vapor, aduana, cárcel propia, refugios. De momento las calamidades se frenan con edificios que ya existen. ¿Los hago ya (es mucho dibujo) o prefieres elegir cuáles?
-4. **Lo que queda del mapa mental y por qué no lo hice** (decidir/orden): (a) necesita DIBUJO por eras (regla de edificios): hospicio, vertedero, diques, hipódromo, censo, cementerio, calderas, tuberías de vapor, refugios, casa con patio, puentes levadizos, ampliar edificios hacia los lados, 50 edificios de fe; (b) necesita servidor/otros jugadores: rutas comerciales entre jugadores, eventos de servidor (invasión gigante); (c) necesita audio CC0 (música por era) o arte nocturno (ciudad viva de noche); (d) sistemas grandes que conviene planear contigo: asedios con máquinas, ciudad sitiada, veteranía de tropas, lujos por clase con cadenas, audiencias/facciones completas, misiones con historia y matrimonios diplomáticos (opcionales), pueblos neutrales colonizables, reconstrucción con escombros, río helado. ¿Por cuál sigo?
-5. Ideas tipo Frostpunk: RESPONDIDO (ver apuntes/FROSTPUNK.md). Ideas A-L: aprobadas C (vía horario propio por colonia), G (solo con el Rey o la cámara en la colonia), H y D. Autómatas (punto 4): NO (respuesta del usuario 17-12-2026).
