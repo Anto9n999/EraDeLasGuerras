@@ -23,6 +23,7 @@ import type { Coste, Recurso } from './economia';
 import * as B from './bestias';
 import * as HO from './hordas';
 import * as IA from './ia';
+import * as AJ from './ataquesJefe';
 import * as AS from './asedio';
 import type { EfectosGlobal } from './eventosGlobales';
 import { danoTorre, alcanceTorre, valorEra } from './mejorasEra';
@@ -327,6 +328,7 @@ let arsenalG: Entorno['arsenal'] | undefined, tipoEnG: ((x: number, y: number) =
 
 export interface Unidad {
   /** v0.99.246: herido que se ha retirado a recuperarse (ia.ts) */ retira?: boolean;
+  /** v0.99.249: ataques especiales del jefe (ataquesJefe.ts): el que está preparando, espera, usados, último, furia */ jcast?: { id: AJ.IdAtaque; t: number; zs: AJ.Zona[] }; jcd?: number; jusados?: string[]; jult?: string; furia?: boolean;
   /** v0.99.247 (ia.ts): a quién apunta (fuego concentrado), huida de bestia (s), horda en desbandada, punto de flanqueo */ apunta?: number; huida?: number; huye?: boolean; flanco?: { x: number; y: number } | null;
   /** v0.99.69: cuándo pegó por última vez (para la carga de la caballería de dinosaurios) */
   cargaT?: number;
@@ -380,6 +382,8 @@ export interface Combate {
   horda: { proxima: number; oleada: number; clan?: string; /** v0.99.247: tamaño al salir y si ya se desbandó */ inicial?: number; desbandada?: boolean };
   /** v0.99.246: lo que los enemigos han aprendido de ti (ia.ts) */
   ia?: IA.Memoria;
+  /** v0.99.249: avisos en el suelo de los ataques de los jefes (se dibujan en main.ts) */
+  marcas?: { zs: AJ.Zona[]; t: number; dur: number; nombre: string; x: number; y: number; visto?: boolean }[];
   arrasados: Record<string, number>; // campamento o nido -> marca de tiempo en que vuelve a aparecer
   rey: { vida: number; cd: number; muerto: number; tajo?: number; angulo?: number };
   /** Nido -> marcas de tiempo en que se repone cada huevo cogido. */
@@ -663,6 +667,10 @@ function herir(u: Unidad, dmg: number, sucesos: Suceso[], distancia = false) {
 }
 
 /** Avanza el combate. Devuelve sucesos para la interfaz y la economía. */
+/** v0.99.249: ¿es un jefe? (con nombre propio, caudillo de horda, jefe de mundo o de mar, o bestia legendaria) */
+const JEFES_MUNDO = new Set(['dragon_ancestral', 'kraken', 'leviatan', 'jefe']);
+export const esJefeU = (u: Unidad) => u.bando !== 'rey' && (!!u.nombre || JEFES_MUNDO.has(u.tipo) || BE.esJefeMar(u.tipo) || (u.var !== undefined && HO.variante(u.var)?.papel.id === 'caudillo'));
+const SECUAZ: Record<AJ.Familia, TipoU> = { bestia: 'raptor', guerrero: 'saqueador', mar: 'pirata', mago: 'saqueador', maquina: 'saqueador' };
 export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[] {
   bonoRey = env.bonoAtaque ?? 1;
   reduccionRey = env.reduccionRey ?? 1; defensaRey = env.defensaRey; golpeAlRey = env.golpeAlRey;
@@ -670,6 +678,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   arsenalG = env.arsenal; tipoEnG = env.tipoEn; bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1; aire = env.aire ?? { ataque: 1, armadura: 1, entreno: 1 }; antiaereo = env.antiaereo ?? 1; { const il = env.iluminado; aOscuras = env.noche && il ? (u) => (il(u.x, u.y) ? 1 : OSCURIDAD) : () => 1; }
   presupuestoRutas = 6;
   const sucesos: Suceso[] = [];
+  if (c.marcas?.length) { for (const m of c.marcas) m.t -= dt; c.marcas = c.marcas.filter((m) => m.t > -0.25); }
   // v0.99.149: si algo de fuera del combate (el frío de la Z4) ha dejado al Rey sin vida, cae como en batalla
   if (c.rey.muerto <= 0 && c.rey.vida <= 0) herirRey(c, 0, sucesos);
   const { rey, ciudad, transitable } = env;
@@ -961,6 +970,46 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (u.huida) { u.huida = Math.max(0, u.huida - dt); if (obj) { const o = obj === 'rey' ? rey : obj; escapa = { x: u.x + (u.x - o.x) * 3, y: u.y + (u.y - o.y) * 3 }; } obj = null; if (!u.huida && u.vida < vidaMax(u) * 0.25) u.vida = vidaMax(u) * 0.25; }
     if (u.huye && ciudad) { obj = null; escapa = { x: u.x + (u.x - ciudad.x), y: u.y + (u.y - ciudad.y) }; if (dist(u, ciudad) > ciudad.radio + 28) { u.vida = 0; u.fuera = true; continue; } }
     u.apunta = obj && obj !== 'rey' ? obj.id : undefined; // fuego concentrado (lo leen los demás el siguiente fotograma)
+    // v0.99.249: JEFES CON MUCHOS ATAQUES: preparan un ataque especial (avisado en el suelo) y lo sueltan
+    if (!escapa && (u.jcast || obj) && esJefeU(u)) {
+      const vf = u.vida / vidaMax(u), fam = AJ.familiaDe(u.tipo, papelU);
+      if (!u.furia && AJ.enFuria(vf)) { u.furia = true; sucesos.push({ tipo: 'aviso', texto: `😡 ¡${u.nombre ?? DEFU[u.tipo].nombre} entra en FURIA: ataca mucho más a menudo!`, desde: { x: u.x, y: u.y } }); }
+      if (u.jcast) {
+        u.jcast.t -= dt; u.golpe = 0.1;
+        if (u.jcast.t > 0) continue; // quieto mientras lo prepara: es el momento de esquivar o de pegarle
+        const at = AJ.ATAQUES[u.jcast.id], zs = u.jcast.zs, dmg = d.ataque * (u.mult ?? 1) * at.mult * (u.arma ? AE.multArma(u.arma) : 1);
+        u.jcast = undefined;
+        if (at.forma === 'propio') {
+          if (at === AJ.ATAQUES.curar) u.vida = Math.min(vidaMax(u), u.vida + vidaMax(u) * AJ.CURA);
+          else if (at === AJ.ATAQUES.refuerzos) for (let k = 0; k < AJ.REFUERZOS; k++) { const a = (k / AJ.REFUERZOS) * Math.PI * 2; crear(c, SECUAZ[fam], u.bando, u.x + Math.cos(a) * 1.5, u.y + Math.sin(a) * 1.2, { horda: u.horda, campamento: u.campamento, imperio: u.imperio, mult: Math.max(0.6, (u.mult ?? 1) * 0.4) }); }
+          else for (const v of c.unidades) if (v !== u && v.vida > 0 && v.bando === u.bando && dist(v, u) < at.radio) v.vida = Math.min(vidaMax(v), v.vida + vidaMax(v) * 0.15); // rugido: anima y cura a los suyos
+        } else {
+          if (reyVivo && AJ.dentro(zs, rey.x, rey.y)) herirRey(c, dmg, sucesos, at.efecto === 'arde' ? 'fuego' as AG.TipoDano : AG.tipoDanoDe(u.tipo, false), u);
+          for (const v of c.unidades) if (v.vida > 0 && hostiles(u.bando, v) && AJ.dentro(zs, v.x, v.y)) {
+            herir(v, dmg, sucesos);
+            if (at.efecto === 'aturde') v.aturde = Math.max(v.aturde ?? 0, 1.2);
+            else if (at.efecto === 'arde' || at.efecto === 'veneno') { v.arde = 4; v.ardeDps = Math.max(v.ardeDps ?? 0, dmg * 0.12); }
+            else if (at.efecto === 'empuja') { const dd = dist(v, u) || 1, nx = v.x + ((v.x - u.x) / dd) * 1.5, ny = v.y + ((v.y - u.y) / dd) * 1.5; if (transitable(nx, ny)) { v.x = nx; v.y = ny; } }
+          }
+          const fin = zs[zs.length - 1];
+          if ((at === AJ.ATAQUES.embestida || at === AJ.ATAQUES.salto) && fin && transitable(fin.x, fin.y)) { u.x = fin.x; u.y = fin.y; }
+          sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y } });
+        }
+        continue;
+      }
+      u.jcd = (u.jcd ?? 2.5) - dt;
+      if (u.jcd <= 0 && obj) {
+        const o = obj === 'rey' ? rey : obj, id = AJ.elegir(fam, dObj, vf, u.jusados ?? [], u.jult, Math.random);
+        u.jcd = AJ.esperaEspecial(vf);
+        if (id) {
+          const at = AJ.ATAQUES[id], zs = AJ.zonas(id, u, o, Math.random);
+          u.jcast = { id, t: at.aviso, zs }; u.jult = id; if (at.unaVez) (u.jusados ??= []).push(id);
+          (c.marcas ??= []).push({ zs, t: at.aviso, dur: at.aviso, nombre: at.nombre, x: u.x, y: u.y });
+          u.flip = o.x < u.x;
+          continue;
+        }
+      }
+    }
     if (u.bando !== 'rey' && (u.campamento || u.nido || u.zona) && !obj && ancla && dist(u, ancla) > 3) u.vida = Math.min(vidaMax(u), u.vida + dt * 4);
 
     let tx: number, ty: number, lento = 1;

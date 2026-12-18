@@ -13351,7 +13351,26 @@ function barraVida(x: number, y: number, w: number, f: number, propia: boolean) 
   ctx.fillStyle = propia ? '#7dd05a' : '#e0462a';
   ctx.fillRect(x - w / 2, y, w * Math.max(0, f), h);
 }
+/** v0.99.249: avisos en el suelo de los ataques de los jefes: zona roja que se llena hasta que golpea */
+function dibujarMarcasJefe() {
+  const ms = estado.mil.marcas; if (!ms?.length) return;
+  const k = cam.s / TS;
+  for (const m of ms) {
+    const f = Math.max(0, Math.min(1, 1 - m.t / m.dur));
+    { const [nx, ny] = aPantalla(cam, m.x, m.y); ctx.save(); ctx.font = `bold ${Math.round(Math.max(10, 6 * k))}px monospace`; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.fillStyle = '#ff8070'; const tx = '⚠ ' + m.nombre; ctx.strokeText(tx, nx, ny - 26 * k); ctx.fillText(tx, nx, ny - 26 * k); ctx.restore(); }
+    ctx.save();
+    for (const z of m.zs) {
+      const [x, y] = aPantalla(cam, z.x, z.y), r = z.r * TS * k;
+      ctx.globalAlpha = 0.18 + 0.12 * Math.sin(performance.now() / 70);
+      ctx.fillStyle = '#ff2a1a'; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.ellipse(x, y, r * f, r * f * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ffb0a0'; ctx.lineWidth = Math.max(1, k); ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
 function dibujarProyectiles() {
+  dibujarMarcasJefe();
   for (const p of estado.mil.proyectiles) {
     const f = Math.min(1, p.t / p.dur);
     const wx = p.x + (p.tx - p.x) * f, wy = p.y + (p.ty - p.y) * f - Math.sin(f * Math.PI) * 0.8;
