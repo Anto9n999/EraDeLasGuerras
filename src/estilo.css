@@ -2230,3 +2230,7 @@ body:has(#dlg-padres:not([hidden])) #tut { display: none; }
 .itg-op { display: block; width: 100%; margin: 6px 0; }
 .itg-serie { font-size: 34px; min-height: 44px; letter-spacing: 6px; }
 #dlg-itg .itg-op + .itg-op { margin-top: 4px; }
+/* v0.99.256: hijos del Rey en el harén */
+.harem-hijos { margin-top: 10px; text-align: left; }
+.harem-hijos .dato { margin: 6px 0; line-height: 1.6; }
+.harem-hijos-t { margin: 8px 0 2px; }

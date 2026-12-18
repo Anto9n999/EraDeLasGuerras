@@ -1,0 +1,38 @@
+import { describe, it, expect } from 'vitest';
+import * as HJ from './hijos';
+
+const madre = (id: string, tipo: 'historia' | 'corte' = 'corte'): HJ.Madre => ({ clave: (tipo === 'historia' ? 'h:' : 'c:') + id, tipo, id, nombre: 'Madre ' + id });
+describe('v0.99.256: hijos del Rey', () => {
+  it('cada esposa da como mucho un hijo y una hija', () => {
+    const e = HJ.nuevo(), m = [madre('pueblo')];
+    expect(HJ.tick(e, m, HJ.NACE[0] - 1, Math.random)).toHaveLength(0);
+    expect(HJ.tick(e, m, 1, Math.random)).toHaveLength(1);
+    HJ.tick(e, m, HJ.NACE[1], Math.random);
+    for (let i = 0; i < 10; i++) HJ.tick(e, m, 9999, Math.random);
+    expect(e.lista).toHaveLength(2); expect(e.lista[0].mujer).not.toBe(e.lista[1].mujer);
+  });
+  it('la calidad depende de la madre: princesas de la Z3 y la Z4, las mejores', () => {
+    expect(HJ.nivelMadre('corte', 'pueblo')).toBe(1); expect(HJ.nivelMadre('corte', 'noble')).toBe(2);
+    expect(HJ.nivelMadre('corte', 'cautiva_ondina')).toBe(3); expect(HJ.nivelMadre('historia', 'x')).toBe(4); expect(HJ.nivelMadre('corte', 'norte_mamut')).toBe(5);
+  });
+  it('los hijos de madre plebeya no van a la guerra; las chicas no son oficiales', () => {
+    const e = HJ.nuevo();
+    const ple: HJ.Hijo = { id: 1, nombre: 'A', mujer: false, madre: 'c:pueblo', madreNombre: 'M', nivel: 1 };
+    const nob: HJ.Hijo = { id: 2, nombre: 'B', mujer: true, madre: 'c:noble', madreNombre: 'M', nivel: 2 };
+    e.lista.push(ple, nob);
+    expect(HJ.motivoNo(e, ple, 'oficial', null)).toContain('no es noble');
+    expect(HJ.motivoNo(e, nob, 'oficial', null)).toContain('chicos');
+    expect(HJ.motivoNo(e, ple, 'mercaderes', null)).toBeNull();
+    expect(HJ.motivoNo(e, nob, 'jugador', null)).toContain('jugador');
+    expect(HJ.asignar(e, nob, 'reino', null).dote).toBe(300);
+    expect(HJ.asignar(e, ple, 'mercaderes', null).dote).toBe(0);
+    const ef = HJ.efectos(e); expect(ef.obras).toBeCloseTo(0.02); expect(ef.impuestos).toBeCloseTo(0.005);
+  });
+  it('un solo héroe por esposa, con bonos según la madre', () => {
+    const e = HJ.nuevo(), h: HJ.Hijo = { id: 1, nombre: 'C', mujer: false, madre: 'c:norte_mamut', madreNombre: 'M', nivel: 5 };
+    e.lista.push(h); HJ.asignar(e, h, 'heroe', null);
+    expect(HJ.efectos(e).ataqueRey).toBe(10); expect(HJ.efectos(e).vidaRey).toBe(75);
+    const h2: HJ.Hijo = { id: 2, nombre: 'D', mujer: false, madre: 'c:norte_mamut', madreNombre: 'M', nivel: 5 };
+    e.lista.push(h2); expect(HJ.motivoNo(e, h2, 'heroe', null)).toContain('solo héroe');
+  });
+});

@@ -37,7 +37,7 @@ export const HAB: Record<IdHab, DefHab> = {
 export const ORDEN_HAB = Object.keys(HAB) as IdHab[];
 
 /** v0.99.83: los padres del Rey (padres.ts) suman sus bonos a estos mismos efectos. */
-type ConHab = { habil?: string[]; padres?: PD.Origen };
+type ConHab = { habil?: string[]; padres?: PD.Origen; /** v0.99.256: lo que dan los hijos del Rey */ hijosEf?: import('./hijos').Efectos };
 export const tiene = (e: ConHab, id: IdHab) => !!e.habil?.includes(id);
 export const costeDe = (id: IdHab) => HAB[id].coste ?? 1;
 /** Puntos ganados con el nivel del Rey (1 por nivel a partir del 2). */
@@ -64,13 +64,13 @@ export function olvidar(e: ConHab) { e.habil = []; }
 
 // ---------------- efectos ----------------
 export const reyExtra = (e: ConHab) => ({
-  ataque: (tiene(e, 'filo') ? 4 : 0) + (tiene(e, 'hoja_dragon') ? 8 : 0) + PD.bono(e, 'ataque'),
-  vida: (tiene(e, 'coraza') ? 40 : 0) + (tiene(e, 'piel_escamas') ? 80 : 0) + PD.bono(e, 'vida'),
+  ataque: (tiene(e, 'filo') ? 4 : 0) + (tiene(e, 'hoja_dragon') ? 8 : 0) + PD.bono(e, 'ataque') + (e.hijosEf?.ataqueRey ?? 0),
+  vida: (tiene(e, 'coraza') ? 40 : 0) + (tiene(e, 'piel_escamas') ? 80 : 0) + PD.bono(e, 'vida') + (e.hijosEf?.vidaRey ?? 0),
 });
-export const ataqueTropas = (e: ConHab) => (tiene(e, 'maestro_armas') ? 0.1 : 0) + PD.bono(e, 'tropas');
-export const impuestos = (e: ConHab) => (tiene(e, 'recaudador') ? 0.1 : 0) + PD.bono(e, 'impuestos');
-export const obras = (e: ConHab) => (tiene(e, 'arquitecto') ? 1.15 : 1) + PD.bono(e, 'obras');
-export const felicidad = (e: ConHab) => (tiene(e, 'carisma') ? 5 : 0) + PD.bono(e, 'felicidad');
+export const ataqueTropas = (e: ConHab) => (tiene(e, 'maestro_armas') ? 0.1 : 0) + PD.bono(e, 'tropas') + (e.hijosEf?.tropas ?? 0);
+export const impuestos = (e: ConHab) => (tiene(e, 'recaudador') ? 0.1 : 0) + PD.bono(e, 'impuestos') + (e.hijosEf?.impuestos ?? 0);
+export const obras = (e: ConHab) => (tiene(e, 'arquitecto') ? 1.15 : 1) + PD.bono(e, 'obras') + (e.hijosEf?.obras ?? 0);
+export const felicidad = (e: ConHab) => (tiene(e, 'carisma') ? 5 : 0) + PD.bono(e, 'felicidad') + (e.hijosEf?.felicidad ?? 0);
 export const venta = (e: ConHab) => (tiene(e, 'mercader') ? 0.08 : 0) + PD.bono(e, 'venta');
 export const investigacion = (e: ConHab) => (tiene(e, 'rey_sabio') ? 1.2 : 1) + PD.bono(e, 'investigacion');
 export const velocidad = (e: ConHab) => (tiene(e, 'botas') ? 1.1 : 1) * (tiene(e, 'trotamundos') ? 1.1 : 1) + PD.bono(e, 'vel');

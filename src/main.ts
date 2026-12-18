@@ -16,6 +16,7 @@ import * as VV from './juego/viveresNorte';
 import * as PCF from './juego/pasoConfin';
 import * as CZ from './juego/calabozo';
 import * as NCV from './juego/noblesCautivos';
+import * as HJ from './juego/hijos';
 import * as LYN from './juego/leyesNorte';
 /** v0.99.176: turnos de las colonias del norte (las mineras lo guardan en su Colonia) y colonias rebeldes. */
 interface TurnosCol { hielo: Partial<Record<string, TN.EstadoTurno & { enf?: number; /** v0.99.251: víveres, caza, ganado, agua y medicinales */ viv?: VV.Viveres } & VN.ColNorte>>; rebeldes: TN.Rebelde[]; sig: number; /** v0.99.179: facciones, petición y Gran Ventisca */ norte: VN.EstadoNorte }
@@ -306,6 +307,7 @@ const estado = {
   deco: DCO.nuevaDeco(), // v0.99.180: muebles del salón del trono
   bandas: BND.nuevasBandas(), // v0.99.187
   caldera: DC.nuevoDC(), // v0.99.173: dragones de caldera de las colonias del norte
+  hijos: HJ.nuevo(), // v0.99.256: hijos e hijas del Rey
   calabozo: CZ.nuevo(), // v0.99.253: presos piratas, misiones de secuestro e interrogatorios
   paso: PCF.nuevo(), // v0.99.252: Estrecho de las Olas (Carta de Mareas)
   turnos: nuevoTurnosCol(), // v0.99.176: turnos de las colonias del norte y colonias rebeldes
@@ -468,6 +470,7 @@ function cargar(d: Datos | null) {
     estado.turnos = normalizarTurnosCol(d.turnos);
     estado.paso = PCF.normalizar(d.paso);
     estado.calabozo = CZ.normalizar(d.calabozo);
+    estado.hijos = HJ.normalizar(d.hijos);
     estado.eco.leyesNorte = LYN.normalizarLeyes(estado.eco.leyesNorte); for (const col of Object.values(estado.eco.colonias ?? {})) if (col.tn) col.tn = TN.normalizarTurno(col.tn); // v0.99.177
     estado.descubierto = d.descubierto ?? {};
     niebla = NB.decodificar(d.niebla);
@@ -539,7 +542,7 @@ function cargar(d: Datos | null) {
 function datosPartida() {
   return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo };
+    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -3361,6 +3364,26 @@ function dibujarOlasConfin() {
     ctx.globalAlpha = 0.3 + 0.6 * fuerza * f; ctx.fillRect(Math.round(sx - cam.s * 0.9), Math.round(sy), Math.ceil(cam.s * 1.8 * (0.5 + fuerza)), Math.max(1, Math.round(cam.s * 0.18)));
   }
   ctx.restore();
+}
+// ---- v0.99.256: hijos e hijas del Rey ----
+function tickHijos(dt: number) {
+  const l = HR.consortes(estado.emerg.his, estado.emerg.cor, Date.now() / 1000).map((c) => ({ clave: c.clave, tipo: c.tipo, id: c.id, nombre: c.nombre }));
+  for (const h of HJ.tick(estado.hijos, l, dt, Math.random)) {
+    A.sonar('victoria', 0.5); JG.flotar(estado.rey.x, estado.rey.y - 3, h.mujer ? '¡HA NACIDO UNA PRINCESA!' : '¡HA NACIDO UN PRÍNCIPE!', '#ffd8f0', true);
+    avisar(`👶 ${h.madreNombre} ha dado a luz ${h.mujer ? 'a una niña' : 'a un niño'}: ${h.nombre}. ${HJ.esNoble(h) ? 'Sangre noble: valdrá para todo.' : 'Su madre no es noble: valdrá para bodas, no para la guerra.'} Decide su destino en el harén (👶 Hijos).`, 'bien');
+    firmaHarem = ''; guardar();
+  }
+}
+function htmlHijos(): string {
+  const L = estado.hijos.lista; if (!L.length) return `<h3 class="harem-hijos-t">👶 Hijos</h3><p class="nota">Aún no tienes hijos. Cada esposa da un hijo y una hija con el tiempo (el primero a los ${HJ.NACE[0] / 60} min de boda).</p>`;
+  const junto = estado.mil.rey.muerto > 0 ? null : todasVecinas().find((v) => Math.hypot(v.x - estado.rey.x, v.y - estado.rey.y) < 40)?.nombre ?? null;
+  const fila = (h: HJ.Hijo) => {
+    const n = HJ.fuerza(h), estrellas = '★'.repeat(h.nivel) + '☆'.repeat(5 - h.nivel);
+    const des = h.destino ? `<b>${HJ.DESTINOS[h.destino].icono} ${HJ.DESTINOS[h.destino].nombre}${h.con ? ` (${esc(h.con)})` : ''}</b> · ${HJ.DESTINOS[h.destino].texto(n)}`
+      : HJ.ORDEN_DESTINOS.map((d) => { const no = HJ.motivoNo(estado.hijos, h, d, junto); return no && (no.startsWith('Solo los chicos') || no.startsWith('Su madre')) ? '' : `<button class="mini" data-hijo="${h.id}" data-d="${d}" ${no ? `disabled title="${esc(no)}"` : `title="${esc(HJ.DESTINOS[d].texto(n))}"`}>${HJ.DESTINOS[d].icono} ${HJ.DESTINOS[d].nombre}</button>`; }).join(' ');
+    return `<div class="dato">${h.mujer ? '👧' : '👦'} <b>${esc(h.nombre)}</b> · hij${h.mujer ? 'a' : 'o'} de ${esc(h.madreNombre)} · <span title="valía según la madre">${estrellas}</span>${HJ.esNoble(h) ? '' : ' <small>(plebeya: solo bodas, la mitad de efecto)</small>'}<br>${des}</div>`;
+  };
+  return `<h3 class="harem-hijos-t">👶 Hijos (${L.length})</h3><p class="nota">Los hijos de madre noble valen para todo; los chicos pueden ser oficiales o héroes (un héroe por esposa). Las bodas sirven para la diplomacia.</p>${L.map(fila).join('')}`;
 }
 // ---- v0.99.254: coral del Poniente y pasta de coral ----
 let molinoT = 0;
@@ -7345,7 +7368,7 @@ function actualizar(dt: number) {
   }
   estado.eco.fieras = estado.establo.lista.length;
   const ex = B.extrasRey(estado.establo, estado.eco);
-  { estado.eco.padres = estado.reino.padres; const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); const hb = HL.reyExtra(estado.eco); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida') + hb.vida + IG.reyExtra(estado.eco).vida + GA.ef(estado.eco, 'rey_vida'), ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') + hb.ataque + IG.reyExtra(estado.eco).ataque + GA.ef(estado.eco, 'rey_ataque') }; { const al = alturaRey(), rx = estado.mil.reyExtra; rx.vida = (C.REY.vida + rx.vida) * al.vida - C.REY.vida; rx.ataque = (C.REY.ataque + rx.ataque) * al.fuerza - C.REY.ataque; } /* v0.99.235: la altura */ }
+  { estado.eco.padres = estado.reino.padres; estado.eco.hijosEf = HJ.efectos(estado.hijos); const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); const hb = HL.reyExtra(estado.eco); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida') + hb.vida + IG.reyExtra(estado.eco).vida + GA.ef(estado.eco, 'rey_vida'), ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') + hb.ataque + IG.reyExtra(estado.eco).ataque + GA.ef(estado.eco, 'rey_ataque') }; { const al = alturaRey(), rx = estado.mil.reyExtra; rx.vida = (C.REY.vida + rx.vida) * al.vida - C.REY.vida; rx.ataque = (C.REY.ataque + rx.ataque) * al.fuerza - C.REY.ataque; } /* v0.99.235: la altura */ }
   actualizarHeroes(dt);
   estado.mil.rey.vida = Math.min(estado.mil.rey.vida, C.vidaRey(estado.mil));
   actualizarCombate(dt);
@@ -10496,6 +10519,7 @@ function tickCaldera(dt: number) {
   const paso = tCaldera; tCaldera = 0;
   CZ.tick(estado.calabozo, paso); if (estado.calabozo.presos.some((p) => p.espera > 0)) firmaPanel = ''; // v0.99.253
   tickMolinoCoral(paso); // v0.99.254
+  tickHijos(paso); // v0.99.256
   const antes = new Map(estado.hielo.colonias.map((c) => [c.reino, DC.pobDe(estado.caldera, c.reino).n]));
   const avisos = [...DC.tickFrio(estado.caldera, estado.hielo.colonias.map((c) => c.reino), paso, Date.now(), () => (enVentisca() ? VN.CALOR_VENTISCA : 0), (r) => DC.POB_MAX - (turnoHielo(r).mancos ?? 0)), ...DC.tick(estado.caldera, paso, Date.now(), (n) => { if ((estado.eco.rec.comida ?? 0) < n) return false; estado.eco.rec.comida -= n; return true; }, Math.random)];
   for (const a of avisos) { avisar(a, 'mal'); A.sonar('horda', 0.4); }
@@ -12015,7 +12039,7 @@ function panelHistorias() {
 let firmaHarem = '', relojHarem = 0;
 function pintarHarem() {
   const k = estado.emerg.his, co = estado.emerg.cor, ahora = Date.now() / 1000, l = HR.consortes(k, co, ahora);
-  const firma = JSON.stringify([l, Math.ceil(Math.max(0, k.cambioReina - ahora) / 60), estado.reino.linaje.generacion, recuerdoHarem]);
+  const firma = JSON.stringify([l, Math.ceil(Math.max(0, k.cambioReina - ahora) / 60), estado.reino.linaje.generacion, recuerdoHarem, estado.hijos.lista]);
   if (firma === firmaHarem) return; firmaHarem = firma;
   const rey = `${H.nombreRey(estado.reino.linaje)}`, espera = k.cambioReina - ahora, re = l.find((c) => c.reina);
   const carta = (c: HR.Consorte) => {
@@ -12038,13 +12062,17 @@ function pintarHarem() {
   $('harem-cuerpo').innerHTML = `<p class="nota">👑 ${esc(rey)} · generación ${estado.reino.linaje.generacion}${re ? ` · reina con <b>${esc(re.nombre)}</b>` : l.length ? ' · <b>sin Reina</b> (todas de luto)' : ''}.
     La Reina da su bono entero; las demás, un tercio. Puedes turnarlas${espera > 0 && re ? ` (próximo cambio en ${Math.ceil(espera / 60)} min)` : ''}.
     Si el Rey muere, su Reina guarda <b>luto ${HR.LUTO_REINA / 60} min</b> (sin bono ni corona) y el heredero reina con la siguiente de la fila.</p>
-    <div class="harem-sala" style="background-image:url(${RHR.fondoSala()})"><div class="harem-fila">${l.length ? l.map(carta).join('') : '<div class="harem-vacio">La sala está vacía… Cásate en los finales de boda de las historias de los reinos (📖 Imperios) o corteja a una dama de tu corte.</div>'}</div></div>${recuerdo}`;
+    <div class="harem-sala" style="background-image:url(${RHR.fondoSala()})"><div class="harem-fila">${l.length ? l.map(carta).join('') : '<div class="harem-vacio">La sala está vacía… Cásate en los finales de boda de las historias de los reinos (📖 Imperios) o corteja a una dama de tu corte.</div>'}</div></div>${recuerdo}<div class="harem-hijos">${htmlHijos()}</div>`;
 }
-let recuerdoHarem: HIS.IdHist | null = null;
+let recuerdoHarem: HIS.IdHist | null = null; // (v0.99.256: los hijos se pintan al final del harén)
 function abrirHarem() { firmaHarem = ''; pintarHarem(); $('dlg-harem').hidden = false; A.sonar('menu-abrir'); clearInterval(relojHarem); relojHarem = window.setInterval(() => { if ($('dlg-harem').hidden) clearInterval(relojHarem); else pintarHarem(); }, 1000); }
 $('b-harem').onclick = abrirHarem;
 $('b-cerrar-harem').onclick = () => { $('dlg-harem').hidden = true; clearInterval(relojHarem); };
 $('dlg-harem').addEventListener('click', (e) => {
+  const hj = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-hijo]'); // v0.99.256
+  if (hj) { const h = estado.hijos.lista.find((x) => x.id === +hj.dataset.hijo!); if (!h) return; const junto = todasVecinas().find((v) => Math.hypot(v.x - estado.rey.x, v.y - estado.rey.y) < 40)?.nombre ?? null;
+    const r = HJ.asignar(estado.hijos, h, hj.dataset.d as HJ.Destino, junto); if (r.no) return avisar(r.no, 'mal');
+    estado.eco.rec.oro += r.dote; A.sonar('objetivo', 0.6); avisar(`${HJ.DESTINOS[h.destino!].icono} ${h.nombre}: ${HJ.DESTINOS[h.destino!].nombre.toLowerCase()}. ${HJ.DESTINOS[h.destino!].texto(HJ.fuerza(h))}.`, 'bien'); firmaHarem = ''; guardar(); pintarHarem(); return; }
   const rc = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-recuerdo]');
   if (rc) { recuerdoHarem = (rc.dataset.recuerdo || null) as HIS.IdHist | null; A.sonar('pagina', 0.5); pintarHarem(); return; }
   const ep = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-epilogo]');
