@@ -171,7 +171,9 @@ import * as DB from './juego/desbloqueos';
 import * as TU from './juego/tutorial';
 import * as PI from './juego/pistas';
 import { iniciarCueva } from './escenaCueva';
-import { iniciarCastillo } from './escenaCastillo';
+import { iniciarCastillo as iniciarCastilloBase } from './escenaCastillo';
+/** v0.99.180: toda escena en TU salón del trono (visitas, audiencias, consejo) muestra tus muebles. */
+const iniciarCastillo = (cx: Parameters<typeof iniciarCastilloBase>[0]) => iniciarCastilloBase(cx.escena.enCasa && (cx.escena.lugar ?? 'castillo') === 'castillo' && !cx.deco ? { ...cx, deco: decoCastillo(false) } : cx);
 import * as EC from './juego/escenasCastillo';
 import * as ETB from './juego/escenasTaberna';
 import * as ECO from './juego/escenasConsejo';
@@ -185,6 +187,7 @@ import * as MH from './juego/musicaHistoria';
 import * as Z4 from './juego/z4';
 import * as PAS from './juego/pistasAtasco';
 import * as HR from './juego/harem';
+import * as DCO from './juego/decoracion'; // v0.99.180
 import * as RHR from './render/harem';
 import * as DIO from './juego/dioses';
 import * as RDI from './render/dioses';
@@ -269,6 +272,7 @@ const estado = {
   /** v0.99.149: la Z4 (arqueología, rompehielos, armadura climatizada) */
   z4: Z4.nuevoZ4(),
   hielo: RH.nuevoHielo(), // v0.99.150: reinos del hielo (Z4)
+  deco: DCO.nuevaDeco(), // v0.99.180: muebles del salón del trono
   caldera: DC.nuevoDC(), // v0.99.173: dragones de caldera de las colonias del norte
   turnos: nuevoTurnosCol(), // v0.99.176: turnos de las colonias del norte y colonias rebeldes
   /** v1.4: lo que ya has descubierto (animales, plantas, imperios…). */
@@ -422,6 +426,7 @@ function cargar(d: Datos | null) {
     estado.z4 = Z4.normalizarZ4(d.z4);
     estado.hielo = RH.normalizarHielo(d.hielo);
     estado.caldera = DC.normalizarDC(d.caldera);
+    estado.deco = DCO.normalizarDeco(d.deco);
     estado.turnos = normalizarTurnosCol(d.turnos);
     estado.eco.leyesNorte = LYN.normalizarLeyes(estado.eco.leyesNorte); for (const col of Object.values(estado.eco.colonias ?? {})) if (col.tn) col.tn = TN.normalizarTurno(col.tn); // v0.99.177
     estado.descubierto = d.descubierto ?? {};
@@ -490,7 +495,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
+  return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
     mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos };
 }
@@ -9998,6 +10003,37 @@ function entrarVisita() {
     salir: () => { enCueva = false; teclas.clear(); A.musicaEscena(null); guardar(); },
   });
 }
+/** v0.99.180: el salón del trono de TU castillo se decora con muebles y trofeos ganados jugando. */
+function ctxDeco(): DCO.CtxDeco {
+  const lg = estado.logros, k = estado.emerg.his, eds = estado.eco.edificios;
+  return { era: E.eraDe(estado.eco), jefes: lg.jefes, capturas: lg.capturas, tesoros: lg.tesoros, ruinas: lg.ruinas, hordas: lg.hordas,
+    reinas: HR.consortes(k, estado.emerg.cor, Date.now() / 1000).length, dragones: estado.caldera.dragones.length, reinosHielo: estado.hielo.capitales.length,
+    barcos: eds.filter((b) => b.obra <= 0 && (b.tipo === 'puerto' || b.tipo === 'astillero')).length, historias: Object.values(k.prog).filter((p) => p?.fin).length };
+}
+/** Muebles para una escena en tu castillo. Con `editar`, el botón «Decorar» deja ponerlos y quitarlos. */
+function decoCastillo(editar: boolean): NonNullable<Parameters<typeof iniciarCastillo>[0]['deco']> {
+  const pl = EC.planta('castillo'), res = DCO.reservadas(pl);
+  const d = { piezas: () => estado.deco.piezas, reservadas: res };
+  if (!editar) return d;
+  return { ...d,
+    catalogo: () => { const l = DCO.libres(estado.deco, ctxDeco()); return DCO.IDS_MUEBLE.map((id) => ({ id, icono: DCO.MUEBLES[id].icono, nombre: DCO.MUEBLES[id].nombre, n: l[id], como: DCO.MUEBLES[id].como })); },
+    poner: (id: DCO.IdMueble, x: number, y: number) => { const no = DCO.poner(estado.deco, ctxDeco(), pl, id, x, y); if (!no) { A.sonar('construir' as never, 0.4); guardar(); } return no; },
+    quitar: (x: number, y: number) => { const id = DCO.quitar(estado.deco, x, y); if (id) guardar(); return null; } };
+}
+function salonCercaRey() {
+  const c = estado.ciudad; if (!c || enCueva || estado.mil.rey.muerto > 0 || escenaCastilloActiva()?.e.enCasa) return false;
+  return Math.hypot(estado.rey.x - c.x, estado.rey.y - c.y) <= 3;
+}
+function entrarSalon() {
+  const ci = estado.ciudad; if (!ci) return;
+  enCueva = true; minando = null; teclas.clear();
+  iniciarCastillo({
+    escena: EEP.salonPropio(ci.nombre), faccion: 'jugador', reino: ci.nombre, dama: HIS.HISTORIAS.marfil.dama, deco: decoCastillo(true),
+    opciones: { a: { texto: '', efecto: '' }, b: { texto: '', efecto: '' } },
+    rey: spriteReyActual, guardia: () => null, sonar: (n, v) => A.sonar(n as never, v), elegir: () => null, cumplir: () => {},
+    salir: () => { enCueva = false; teclas.clear(); guardar(); },
+  });
+}
 function consejoCercaRey() {
   const c = estado.ciudad, a = consejoActivo(); if (!c || !a || enCueva || estado.mil.rey.muerto > 0) return null;
   return Math.hypot(estado.rey.x - c.x, estado.rey.y - c.y) <= 5 ? a : null;
@@ -11799,6 +11835,7 @@ function accion() {
   if (temploCercaRey()) return entrarTemplo();
   if (tabernaLibreCerca()) return entrarTabernaLibre();
   if (temploLibreCerca()) return entrarTemploLibre();
+  if (salonCercaRey()) return entrarSalon(); // v0.99.180
   const cu = cuevaCercaRey();
   if (cu) return entrarCueva(cu);
   const mz = mazmorraCercaRey();
@@ -12699,6 +12736,7 @@ function pintarAccion() {
     else if (temploCercaRey()) t = '🕯 Entrar en el templo y hacer una ofrenda (E)';
     else if (tabernaLibreCerca()) t = `🍺 Entrar en la taberna (E)`;
     else if (temploLibreCerca()) t = `🕯 Entrar en el templo (E)`;
+    else if (salonCercaRey()) t = '🏰 Entrar en tu salón del trono y decorarlo (E)';
     else if (cuv) t = `🕳 Entrar en la cueva (E)`;
     else if (mzc) t = `🏚 Entrar en ${MZ.TEMAS[mzc.tema].nombre.toLowerCase()} · nivel ${MZ.nivelDe(estado.mazmorras, mzc)} (E)`;
     else if (yac) t = `⛏ Picar ${MI.MINERALES[yac.kind].nombre.toLowerCase()} (E)`;

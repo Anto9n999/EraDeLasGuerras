@@ -285,3 +285,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.177 ✓ Horario propio por colonia + Libro de Leyes de las Colonias + revisión de horarios (sin duplicados)
 - v0.99.178 ✓ Concejo de la colonia del norte (horario fuera de la caldera)
 - v0.99.179 ✓ Facciones, dilemas morales, congelación y prótesis, Gran Ventisca, exploradores y refugiados en las colonias del norte
+- v0.99.180 ✓ Salón del trono decorable: junto a tu ciudad, E entra en tu salón; botón «🪑 Decorar» con 16 muebles y trofeos que se ganan jugando (macetas, alfombras, librerías por historias, armaduras, trofeos de bestia, cabezas de caudillo, retratos de reinas, estatua, fuente, reloj, órgano de vapor, barco en botella, cráneo de dragón, globo, colmillos de mamut). Las casillas de las historias (y sus vecinas) quedan reservadas y siempre queda camino: no choca con visitas ni audiencias, que también muestran tus muebles.

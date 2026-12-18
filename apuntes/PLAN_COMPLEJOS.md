@@ -38,7 +38,7 @@ Lógica pura en `src/juego/modulos.ts` con test que recorre TODAS las tropas ent
 ✔ clases de tropa del cuartel → módulos (v0.99.164) · ✔ vehículos → talleres por familia con módulos (v0.99.165)
 ? recetario del reino, estabilizadores polares (hoy en la Forja: vale), expediciones (cuartel: vale) — revisar al tocar.
 
-## 4. Interior del castillo decorable (idea anotada, para más adelante)
+## 4. ✓ Interior del castillo decorable (HECHO en v0.99.180: src/juego/decoracion.ts)
 Escena del interior de TU castillo (motor de escenas, como la sala del consejo) que el jugador decora a su gusto: muebles y
 adornos que se ganan con logros (macetas con las plantas rarísimas encontradas, trofeos de bestias y villanos, armaduras,
 cuadros de las reinas…), y un sitio físico para el harén. NO debe chocar con el modo historia: las audiencias y la sala

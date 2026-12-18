@@ -8,6 +8,8 @@ import * as CN from './juego/ciudadesNpc';
 import { spritePieza } from './render/ciudadesNpc';
 import * as RT from './render/retratos';
 import { spriteDama } from './render/acompanante';
+import { spriteMueble } from './render/muebles';
+import type { IdMueble } from './juego/decoracion';
 
 export interface OpcionCastillo { texto: string; efecto: string }
 export interface ContextoCastillo {
@@ -24,6 +26,14 @@ export interface ContextoCastillo {
   salir(r: { eligio: 'a' | 'b' | null; pistas: number; cumplio: boolean }): void;
   /** v0.99.133: escenas sin decisión (taberna): se ha cumplido el objetivo del capítulo */
   cumplir?(pistas: number): void;
+  /** v0.99.180: muebles de TU castillo (se ven en todas las escenas de tu salón). Con `poner`, hay botón «Decorar». */
+  deco?: {
+    piezas(): { id: IdMueble; x: number; y: number }[];
+    reservadas?: ReadonlySet<number>;
+    catalogo?(): { id: IdMueble; nombre: string; icono: string; n: number; como: string }[];
+    poner?(id: IdMueble, x: number, y: number): string | null;
+    quitar?(x: number, y: number): string | null;
+  };
 }
 
 const P = 16;
@@ -141,7 +151,9 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   const e = cx.escena, lugar = e.lugar ?? 'castillo', PT = EC.puntos(lugar), NL = EC.NOMBRE_LUGAR[lugar];
   const pl = EC.planta(lugar), est = CN.estiloDe(cx.faccion), fondo = pintarPlanta(pl, cx.faccion, lugar);
   const sprAct = new Map<string, HTMLCanvasElement>(), guardiaS = cx.guardia();
-  const solido = (x: number, y: number) => { const tx = Math.floor(x), ty = Math.floor(y); return tx < 0 || ty < 0 || tx >= pl.w || ty >= pl.h || EC.SOLIDOS.has(pl.t[ty * pl.w + tx]); };
+  /** v0.99.180: casillas con muebles (se recalcula cada fotograma) */
+  let ocupadas = new Set<number>();
+  const solido = (x: number, y: number) => { const tx = Math.floor(x), ty = Math.floor(y); return tx < 0 || ty < 0 || tx >= pl.w || ty >= pl.h || EC.SOLIDOS.has(pl.t[ty * pl.w + tx]) || ocupadas.has(ty * pl.w + tx); };
   const actores = new Map<string, ActorV>();
   const nuevo = (id: string, def: EC.Actor | null, p: { x: number; y: number }): ActorV => ({ def, id, x: p.x, y: p.y, ruta: [], gesto: null, fuera: false, saltoT: 0, dir: 0, paso: 0 });
   if (!e.sinDama) actores.set('dama', nuevo('dama', { id: 'dama', nombre: cx.dama.nombre, retrato: cx.dama.retrato, aspecto: 'dama', en: e.damaEn ?? 'vestibulo' }, e.damaEn ? PT[e.damaEn] : { x: PT.vestibulo.x - 1, y: PT.vestibulo.y }));
@@ -183,6 +195,31 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   const btnSalir = document.createElement('button'); btnSalir.textContent = '🚪 Salir';
   btnSalir.style.cssText = 'position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));padding:6px 12px;font-size:15px;background:rgba(40,28,16,0.85);color:#fff;border:2px solid #c8a24a;border-radius:8px;pointer-events:auto';
   btnSalir.addEventListener('click', () => salir()); ui.appendChild(btnSalir);
+  // v0.99.180: modo decorar (solo en tu castillo)
+  let decorando = false, selMueble: IdMueble | null = null, camUlt = { cxm: 0, cym: 0, T: 32 };
+  const barraDeco = document.createElement('div');
+  barraDeco.style.cssText = 'position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;flex-wrap:wrap;justify-content:center;gap:6px;width:min(96vw,900px);padding:8px;background:rgba(24,18,12,0.92);border:2px solid #c8a040;border-radius:10px;pointer-events:auto;color:#f2ead8;font-size:13px';
+  ui.appendChild(barraDeco);
+  const pintarBarra = () => {
+    const cat = cx.deco?.catalogo?.() ?? [];
+    barraDeco.innerHTML = `<div style="width:100%;text-align:center">🪑 <b>Decorar</b>: elige un mueble y toca el suelo · toca un mueble puesto para quitarlo · las casillas rojas son de las historias</div>`
+      + cat.map((m) => `<button data-m="${m.id}" title="${m.como.replace(/"/g, '&quot;')}" style="padding:4px 8px;border-radius:6px;border:2px solid ${m.id === selMueble ? '#ffd24a' : '#6a5a3a'};background:${m.n ? 'rgba(60,44,24,0.95)' : 'rgba(30,24,18,0.7)'};color:${m.n ? '#fff' : '#888'};cursor:pointer;font-size:13px">${m.icono} ${m.nombre} ×${m.n}</button>`).join('');
+  };
+  barraDeco.addEventListener('click', (ev) => { const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-m]'); if (!b) return; ev.stopPropagation(); selMueble = b.dataset.m as IdMueble; cx.sonar('clic', 0.3); pintarBarra(); });
+  if (cx.deco?.poner) {
+    const bd = document.createElement('button'); bd.textContent = '🪑 Decorar';
+    bd.style.cssText = 'position:absolute;right:calc(110px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));padding:6px 12px;font-size:15px;background:rgba(40,28,16,0.85);color:#ffe8a8;border:2px solid #c8a040;border-radius:8px;cursor:pointer;pointer-events:auto';
+    bd.addEventListener('click', (ev) => { ev.stopPropagation(); decorando = !decorando; bd.textContent = decorando ? '✔ Hecho' : '🪑 Decorar'; barraDeco.style.display = decorando ? 'flex' : 'none'; if (decorando) pintarBarra(); });
+    ui.appendChild(bd);
+  }
+  function tocarDeco(ev: MouseEvent) {
+    const r = cv.getBoundingClientRect(), px = (ev.clientX - r.left) * (cv.width / r.width), py = (ev.clientY - r.top) * (cv.height / r.height);
+    const tx = Math.floor((px + camUlt.cxm) / camUlt.T), ty = Math.floor((py + camUlt.cym) / camUlt.T);
+    const hay = cx.deco?.piezas().some((q) => q.x === tx && q.y === ty);
+    const no = hay ? cx.deco?.quitar?.(tx, ty) ?? null : selMueble ? cx.deco?.poner?.(selMueble, tx, ty) ?? null : 'Elige primero un mueble de la barra.';
+    if (no) { dice(no); cx.sonar('derrota', 0.25); } else cx.sonar(hay ? 'clic' : 'construir', 0.4);
+    pintarBarra();
+  }
   const cartas = document.createElement('div');
   cartas.style.cssText = 'position:absolute;left:50%;bottom:6%;transform:translateX(-50%);display:none;gap:14px;width:min(94vw,760px);pointer-events:auto';
   ui.appendChild(cartas);
@@ -195,7 +232,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   };
   const ku = (ev: KeyboardEvent) => { teclas.delete(ev.code); if (!fin) ev.stopImmediatePropagation(); };
   addEventListener('keydown', kd, true); addEventListener('keyup', ku, true);
-  cv.addEventListener('mousedown', () => accion());
+  cv.addEventListener('mousedown', (ev) => { if (decorando) tocarDeco(ev); else accion(); });
 
   function salir() {
     if (fin) return; fin = true;
@@ -218,7 +255,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   /** Camino por casillas (BFS) para que los actores no atraviesen muros. */
   function ruta(de: { x: number; y: number }, a: { x: number; y: number }) {
     const ini = Math.floor(de.y) * pl.w + Math.floor(de.x), obj = Math.floor(a.y) * pl.w + Math.floor(a.x), prev = new Map<number, number>([[ini, -1]]), cola = [ini];
-    const libre = (j: number) => j === obj || !EC.SOLIDOS.has(pl.t[j]);
+    const libre = (j: number) => j === obj || (!EC.SOLIDOS.has(pl.t[j]) && !ocupadas.has(j));
     while (cola.length) {
       const k = cola.shift()!; if (k === obj) break;
       const x = k % pl.w, y = Math.floor(k / pl.w);
@@ -301,6 +338,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   }
   const bloqueado = () => { const p = pasoActual(); return fase === 'elige' || p?.t === 'dice' || p?.t === 'gesto' || p?.t === 'efecto' || (pistaAbierta && !!texto); };
   function tick(dt: number) {
+    if (cx.deco) ocupadas = new Set(cx.deco.piezas().map((q) => q.y * pl.w + q.x));
     anim += dt; if (avisoT > 0) avisoT -= dt; temblor = Math.max(0, temblor - dt); oscuro = Math.max(0, oscuro - dt); luz = Math.max(0, luz - dt);
     for (const a of actores.values()) mueveActor(a, dt);
     for (const c of cortesanos) if (!c.ruta.length) { c.saltoT += dt; if (c.saltoT > 0) { c.saltoT = -(3 + Math.random() * 5); c.ruta = ruta(c, PT[PASEO[Math.floor(Math.random() * PASEO.length)]]); } }
@@ -338,14 +376,17 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     return null;
   }
   function dibujar() {
-    const W = cv.width, H = cv.height, Z = Math.max(2, Math.floor(Math.min(W / (17 * P), H / (12 * P)))), T = P * Z;
+    const W = cv.width, H = cv.height, Z = decorando ? Math.min(W / (pl.w * P), (H - barraDeco.offsetHeight - 70) / (pl.h * P)) : Math.max(2, Math.floor(Math.min(W / (17 * P), H / (12 * P)))), T = P * Z; // v0.99.180: al decorar se ve la sala entera
     let cxm = rey.x * T - W / 2, cym = rey.y * T - H / 2;
     cxm = Math.max(Math.min(cxm, pl.w * T - W), 0) - Math.max(0, (W - pl.w * T) / 2); cym = Math.max(Math.min(cym, pl.h * T - H), 0) - Math.max(0, (H - pl.h * T) / 2);
+    if (decorando) cym = -56;
     if (temblor > 0) { cxm += (Math.random() - 0.5) * 10 * temblor; cym += (Math.random() - 0.5) * 10 * temblor; }
     g.fillStyle = '#0a0806'; g.fillRect(0, 0, W, H);
     g.imageSmoothingEnabled = false;
     g.drawImage(fondo, -cxm, -cym, pl.w * T, pl.h * T);
     const sx = (x: number) => x * T - cxm, sy = (y: number) => y * T - cym;
+    camUlt = { cxm, cym, T };
+    if (decorando) { const res = cx.deco?.reservadas; for (let k = 0; k < pl.t.length; k++) { if (pl.t[k] !== EC.SUELO) continue; const x = k % pl.w, y = Math.floor(k / pl.w); if (res?.has(k)) { g.fillStyle = 'rgba(200,40,30,0.38)'; g.fillRect(sx(x) + 1, sy(y) + 1, T - 2, T - 2); } else { g.strokeStyle = 'rgba(120,255,120,0.75)'; g.lineWidth = 2; g.strokeRect(sx(x) + 2, sy(y) + 2, T - 4, T - 4); } } }
     // fuego de braseros
     for (let k = 0; k < pl.t.length; k++) if (pl.t[k] === EC.BRASERO || pl.t[k] === EC.CHIMENEA) { const x = k % pl.w, y = Math.floor(k / pl.w), fl = Math.sin(anim * 9 + k) * 2; g.fillStyle = '#ff8a2a'; g.fillRect(sx(x) + 5 * Z, sy(y) + (1 - fl * 0.2) * Z, 6 * Z, 4 * Z); g.fillStyle = '#ffe070'; g.fillRect(sx(x) + 7 * Z, sy(y) + (2 - fl * 0.3) * Z, 2 * Z, 2 * Z); g.fillStyle = 'rgba(255,170,80,0.10)'; g.beginPath(); g.arc(sx(x + 0.5), sy(y + 0.5), 2.2 * T, 0, Math.PI * 2); g.fill(); }
     // pistas sin encontrar: un brillo
@@ -378,6 +419,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
         g.restore();
       } });
     }
+    for (const q of cx.deco?.piezas() ?? []) lista.push({ y: q.y + (q.id === 'alfombra' ? -0.9 : 0.6), f: () => { const sp = spriteMueble(q.id, est.adorno); g.drawImage(sp, sx(q.x), sy(q.y + 1) - sp.height * Z, sp.width * Z, sp.height * Z); } });
     lista.push({ y: rey.y, f: () => { const sp = cx.rey(rey.dir, rey.mov ? Math.floor(rey.paso * 8) % 2 : 0), w = sp.width * Z, h = sp.height * Z; g.drawImage(sp, sx(rey.x) - w / 2, sy(rey.y) - h + 2 * Z, w, h); } });
     lista.sort((a, b) => a.y - b.y).forEach((o) => o.f());
     // efectos
@@ -400,8 +442,8 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     if (ob) { const t = `🎯 ${ob.x}`; g.font = `${Math.max(13, Math.round(H * 0.022))}px sans-serif`; const w = g.measureText(t).width + 20; g.fillStyle = 'rgba(40,28,12,0.85)'; g.fillRect(8, fr + H * 0.022 + 28, w, H * 0.022 + 14); g.fillStyle = '#fff'; g.fillText(t, 18, fr + H * 0.022 + 35); }
     { const t = `🔍 Pistas ${encontradas.size}/${e.pistas.length}`; g.font = `${Math.max(12, Math.round(H * 0.019))}px sans-serif`; g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(8, fr + H * 0.044 + 50, g.measureText(t).width + 16, H * 0.019 + 10); g.fillStyle = '#e8dcc0'; g.fillText(t, 16, fr + H * 0.044 + 55); }
     const pc = pistaCerca(); if (pc >= 0 && !texto && fase !== 'elige') { const q = PT[e.pistas[pc].en]; g.font = `bold ${Math.max(13, Math.round(H * 0.022))}px sans-serif`; g.textAlign = 'center'; const t = tactil ? `🔍 ${e.pistas[pc].nombre}` : `🔍 ${e.pistas[pc].nombre} (E)`; const w = g.measureText(t).width + 16; g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(sx(q.x) - w / 2, sy(q.y) - T * 1.9, w, 24); g.fillStyle = '#ffe8a8'; g.fillText(t, sx(q.x), sy(q.y) - T * 1.9 + 5); g.textAlign = 'left'; }
-    // caja de diálogo
-    if (texto) {
+    // caja de diálogo (no al decorar: la barra de muebles ocupa ese sitio)
+    if (texto && !decorando) {
       const bw = Math.min(W - 24, 900), bh = Math.max(120, Math.min(156, H * 0.24)), bx = (W - bw) / 2, by = H - bh - fr - 14;
       g.fillStyle = 'rgba(16,12,8,0.93)'; g.fillRect(bx, by, bw, bh); g.strokeStyle = est.adorno; g.lineWidth = 3; g.strokeRect(bx + 1.5, by + 1.5, bw - 3, bh - 3);
       const rp = Math.min(128, bh - 24), ri = retratoImg(texto.q, texto.q === 'narr' ? 'normal' : EM.emocionDe(texto.x));

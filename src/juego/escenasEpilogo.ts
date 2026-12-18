@@ -63,3 +63,11 @@ export function visitaDe(id: IdHist, reina: boolean, charla: string, azar = Math
       { en: 'capilla', nombre: 'Un retrato', x: 'Alguien ha pintado un retrato de los dos, algo torcido. La guardia jura que no sabe quién fue.' },
       { en: 'armeria', nombre: 'Tu capa, remendada', x: 'Alguien ha cosido el desgarrón de tu capa. Con hilo de otro color. A propósito.' }] };
 }
+
+/** v0.99.180: tu salón del trono, sin visita: para pasearlo y DECORARLO con los muebles ganados. */
+export function salonPropio(reino: string): Escena {
+  return { id: 'marfil', cap: -5, sala: `Salón del trono de ${reino}`, lugar: 'castillo', enCasa: true, sinDama: true, tras: { a: vacio, b: vacio }, actores: [G('g1', 'g1'), G('g2', 'g2')],
+    guion: [{ t: 'dice', q: 'narr', x: 'Tu salón del trono. Pulsa «🪑 Decorar» para colocar los muebles y trofeos que has ganado (las casillas rojas se dejan libres para las visitas y audiencias). Sal por la puerta cuando quieras.' },
+      { t: 'cumple' }],
+    pistas: [] };
+}
