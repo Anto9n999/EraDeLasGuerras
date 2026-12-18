@@ -6,7 +6,8 @@ import type { IdReino } from './reinos';
 
 export interface Preso { id: number; nombre: string; isla: string; /** 0-2: cuanto más duro, más difícil que hable */ rudeza: number; fallos: number; espera: number; importante?: boolean }
 export interface Mision { clave: string; isla: string; x: number; y: number }
-export interface EstadoCalabozo { presos: Preso[]; sig: number; mision: Mision | null; mapas: IdReino[]; pistasNobles: number; confesiones: number }
+export interface Rescate { isla: string; nombre: string; id: import('./noblesCautivos').IdCautivo; x: number; y: number }
+export interface EstadoCalabozo { presos: Preso[]; sig: number; mision: Mision | null; mapas: IdReino[]; pistasNobles: number; confesiones: number; /** v0.99.255 */ rescate?: Rescate | null; rescatados?: string[] }
 export const nuevo = (): EstadoCalabozo => ({ presos: [], sig: 1, mision: null, mapas: [], pistasNobles: 0, confesiones: 0 });
 export function normalizar(x?: Partial<EstadoCalabozo> | null): EstadoCalabozo {
   const e = { ...nuevo(), ...(x ?? {}) };

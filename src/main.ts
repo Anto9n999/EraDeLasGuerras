@@ -15,6 +15,7 @@ import * as VN from './juego/vidaNorte';
 import * as VV from './juego/viveresNorte';
 import * as PCF from './juego/pasoConfin';
 import * as CZ from './juego/calabozo';
+import * as NCV from './juego/noblesCautivos';
 import * as LYN from './juego/leyesNorte';
 /** v0.99.176: turnos de las colonias del norte (las mineras lo guardan en su Colonia) y colonias rebeldes. */
 interface TurnosCol { hielo: Partial<Record<string, TN.EstadoTurno & { enf?: number; /** v0.99.251: víveres, caza, ganado, agua y medicinales */ viv?: VV.Viveres } & VN.ColNorte>>; rebeldes: TN.Rebelde[]; sig: number; /** v0.99.179: facciones, petición y Gran Ventisca */ norte: VN.EstadoNorte }
@@ -3401,12 +3402,45 @@ function encargarMision() {
   avisar(`🎯 Misión de secuestro: el capitán de ${mejor.l.nombre} (${mejor.g.nombre}). Vence a su guardia y tráelo vivo: recompensa de ${CZ.BOTIN_MISION} de oro. Está marcado en el mapa.`, 'bien');
   firmaPanel = '';
 }
+function encargarRescate() {
+  const C = estado.calabozo; if (C.pistasNobles <= 0 || C.rescate) return;
+  const id = NCV.siguiente(C.rescatados ?? [], Math.random); if (!id) { avisar('Ya has rescatado a todos los nobles secuestrados.', 'bien'); return; }
+  const r = estado.rey, R0 = 12000; let mejor: { l: M.Isla; d: number } | null = null;
+  for (const l of IS.islasCerca(Math.min(-1, r.x) - R0, r.y - R0, -1, r.y + R0)) {
+    if (!(l.tipo === 'pirata' || l.pueblo === 'nido')) continue;
+    if (IS.gruposDe(l).every((g) => IS.vencido(estado.islas, g.clave, Date.now()))) continue;
+    const d = Math.hypot(l.x - r.x, l.y - r.y); if (!mejor || d < mejor.d) mejor = { l, d };
+  }
+  if (!mejor) { avisar('Los piratas no tienen ninguna guarida en pie cerca: explora más el Poniente.', ''); return; }
+  C.pistasNobles--; C.rescate = { isla: mejor.l.clave, nombre: mejor.l.nombre, id, x: mejor.l.x, y: mejor.l.y };
+  NB.descubrir(niebla, mejor.l.x, mejor.l.y, 60);
+  avisar(`👑 Según la pista, los piratas de ${mejor.l.nombre} tienen secuestrado a ${NCV.CAUTIVOS[id].nombre}. Vence a todos sus piratas para rescatarlo (marcado en el mapa).`, 'bien');
+  firmaPanel = '';
+}
+function nobleRescatado(isla: M.Isla) {
+  const C = estado.calabozo, R = C.rescate; if (!R || R.isla !== isla.clave) return;
+  const d = NCV.CAUTIVOS[R.id], res = NCV.rescatar(R.id, Math.random);
+  C.rescate = null; (C.rescatados ??= []).push(R.id);
+  if (res.boda) {
+    const co = estado.emerg.cor, esp = CRT.casarCautiva(co, R.id);
+    if (esp) {
+      const dd = CRT.DEF[esp.origen]; estado.eco.rec.oro += dd.dote; if (!estado.emerg.his.reina && !co.reina) co.reina = esp.origen;
+      A.sonar('victoria', 1); JG.confeti(estado.rey.x, estado.rey.y - 2, 140); JG.flotar(estado.rey.x, estado.rey.y - 3, '¡RESCATE Y BODA!', '#ffd8a0', true);
+      avisar(d.mujer ? `💍 ¡Rescatas a ${d.nombre}! Agradecida, acepta casarse con el Rey (dote: ${dd.dote} oro). ${co.reina === esp.origen ? 'Es tu Reina.' : 'Hazla Reina en el harén para tener su bono entero.'}` : `💍 ¡Rescatas al ${d.nombre}! En agradecimiento te da la mano de su hija, ${d.hija} (dote: ${dd.dote} oro). ${co.reina === esp.origen ? 'Es tu Reina.' : 'Hazla Reina en el harén para tener su bono entero.'}`, 'bien');
+      firmaHarem = ''; firmaImperios = ''; firmaPanel = ''; guardar(); return;
+    }
+  }
+  estado.eco.rec.oro += res.oro;
+  avisar(`👑 ¡Rescatas a ${d.nombre}! ${d.mujer ? 'Prefiere volver con su familia' : 'Su hija ya está prometida'}, pero te paga ${res.oro} de oro de recompensa.`, 'bien');
+  A.sonar('botin'); firmaPanel = ''; guardar();
+}
 function panelCalabozo(): string {
   const C = estado.calabozo, cap = celdasCalabozo();
   let h = `<h4>⛓ Presos (${C.presos.length}/${cap})</h4>`;
   if (!C.presos.length) h += `<p class="sub">Vacío. Vence al capitán de una guarida o de un nido pirata del Poniente y lo traerás aquí.</p>`;
   for (const p of C.presos) h += `<div class="dato">☠ <b>${esc(p.nombre)}</b> (de ${esc(p.isla)})${p.importante ? ' · 🎯 pez gordo' : ''} · ${['blando', 'duro', 'durísimo'][p.rudeza]}${p.fallos ? ` · ${p.fallos}/${CZ.MAX_FALLOS} sin hablar` : ''} ${p.espera > 0 ? `<small>descansa ${Math.ceil(p.espera)} s</small>` : `<button class="mini primario" data-acc="interrogar" data-v="${p.id}">Interrogar</button>`}</div>`;
   h += `<h4>🎯 Misión de secuestro</h4><div class="dato">${C.mision ? `Objetivo: el capitán de <b>${esc(C.mision.isla)}</b>. Recompensa: ${CZ.BOTIN_MISION} de oro. <button class="mini" data-acc="mision-no">Cancelar</button>` : `<button class="mini primario" data-acc="mision">Encargar un secuestro</button> (el capitán pirata más cercano)`}</div>`;
+  { const R = C.rescate; h += `<h4>👑 Nobles secuestrados</h4><div class="dato">${R ? `Tienen a <b>${esc(NCV.CAUTIVOS[R.id].nombre)}</b> en <b>${esc(R.nombre)}</b> (marcado en el mapa): vence a todos sus piratas para rescatarlo. <button class="mini" data-acc="rescate-no">Olvidarlo</button>` : C.pistasNobles > 0 ? `<button class="mini primario" data-acc="rescate">Ir a rescatar a un noble</button> (gasta 1 pista)` : 'Sin pistas: sácaselas a los presos.'} · rescatados: <b>${(C.rescatados ?? []).length}/${NCV.ORDEN_CAUTIVOS.length}</b></div>`; } // v0.99.255
   h += `<h4>📜 Lo que has sacado</h4><div class="dato">🗺 Carta de Mareas: <b>${estado.paso.mareas}/${PCF.FRAGMENTOS}</b> · 🧭 mapas de reinos: <b>${C.mapas.length}/${RN.REINOS.length}</b>${C.mapas.length ? ` (${C.mapas.map((m) => RN.DEF_REINO[m].nombre).join(', ')})` : ''} · 👑 pistas de nobles secuestrados: <b>${C.pistasNobles}</b></div>`;
   return h;
 }
@@ -3485,6 +3519,7 @@ function islaVencida(clave: string, desde?: { x: number; y: number }) {
     if (g && (r.isla.tipo === 'salvaje' || r.isla.tipo === 'santuario' || g.pueblo === 'aldea')) { const n = 2 + IS.tierIsla(r.isla) + Math.floor(Math.random() * 3); IG.dar(estado.eco, { coral: n }); avisar(`🪸 Sacas ${n} de coral vivo de los arrecifes de ${r.isla.nombre}.`, 'bien'); } } // v0.99.253-254
   if (r.oro) { estado.eco.rec.oro += r.oro; JG.flotar(r.isla.x, r.isla.y - 1, `+${r.oro} oro del botín`, '#ffd34a', true); avisar(`💰 Saqueas el pueblo de ${r.isla.nombre}: +${r.oro} de oro.`, 'bien'); }
   if (r.completa) {
+    nobleRescatado(r.isla); // v0.99.255
     if (r.saber) IS.darSaber(estado.eco, r.saber, r.n);
     A.sonar('victoria'); JG.confeti(r.isla.x, r.isla.y - 2, r.primera ? 120 : 50); JG.flotar(r.isla.x, r.isla.y - 3, r.primera ? '¡ISLA CONQUISTADA!' : '¡ISLA LIMPIA!', '#ffe680', true);
     if (desde) soltarCofre(desde.x, desde.y, DR.rarezaCofre('jefe', r.primera ? 3 : 2, Math.random()), 'jefe');
@@ -6860,6 +6895,8 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'interrogar': { interrogar(+el.dataset.v!); break; } // v0.99.253
     case 'mision': { encargarMision(); break; }
     case 'mision-no': { estado.calabozo.mision = null; firmaPanel = ''; break; }
+    case 'rescate': { encargarRescate(); break; } // v0.99.255
+    case 'rescate-no': { estado.calabozo.rescate = null; firmaPanel = ''; break; }
     case 'turno': case 'hora': case 'pincel': { const col = b && estado.eco.colonias?.[b.id]; if (col) { accHorario(turnoCol(col), el.dataset.acc!, el); firmaPanel = ''; } break; } // v0.99.177: horario de la colonia
     case 'ley': { firmarLey(el.dataset.v as LYN.IdLey); firmaPanel = ''; break; } // v0.99.177
     case 'tren': { if (b) viajarEnTren(b, +el.dataset.x!, +el.dataset.y!, el.dataset.n ?? '?'); break; }
@@ -12262,6 +12299,7 @@ function dibujarGrupoIsla(g: IS.GrupoIsla, tipo: M.TipoIsla | M.PuebloIsla) {
     R(-14, 0, 6, 2, '#3a2a1a');
   }
   rotulo(g.nombre, cx, base + 6 * dpr, 12, libre ? '#aaa' : '#ffcf9a');
+  if (estado.calabozo.rescate?.isla === g.isla) rotulo('👑 Aquí tienen a un noble secuestrado', cx, base - 78 * (s / TS), 12, '#ffd870'); // v0.99.255
   if (estado.calabozo.mision?.clave === g.clave) rotulo('🎯 Misión: secuestra a su capitán', cx, base - 64 * (s / TS), 12, '#ff9a6a'); // v0.99.253
   if (libre) rotulo('Vencido · se rearma', cx, base + 20 * dpr, 11, '#aaa');
 }

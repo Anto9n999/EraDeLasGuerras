@@ -5,12 +5,13 @@
  *  Lógica pura (sin DOM). */
 import type { Bono } from './historias';
 import * as PRN from './princesasNorte';
+import * as NC from './noblesCautivos';
 
-export type Origen = 'pueblo' | 'mercader' | 'noble' | 'veterano' | 'sabia' | 'extranjera' | PRN.OrigenNorte;
+export type Origen = 'pueblo' | 'mercader' | 'noble' | 'veterano' | 'sabia' | 'extranjera' | PRN.OrigenNorte | NC.OrigenCautiva;
 /** Las de la corte que se cortejan aquí (las princesas del norte se piden en su Pabellón: v0.99.169). */
 export const ORIGENES: Origen[] = ['pueblo', 'mercader', 'noble', 'veterano', 'sabia', 'extranjera'];
 export const ORIGENES_NORTE: Origen[] = PRN.ORDEN_PRINCESAS.map(PRN.origenDe);
-const TODOS: Origen[] = [...ORIGENES, ...ORIGENES_NORTE];
+const TODOS: Origen[] = [...ORIGENES, ...ORIGENES_NORTE, ...NC.ORIGENES_CAUTIVAS];
 /** Lo que el cortejo necesita saber de la partida. */
 export interface Ctx {
   pob: number; felicidad: number; eds: (tipo: string) => number; nivel: number; abatidos: number; oro: number;
@@ -29,6 +30,8 @@ export const DEF: Record<Origen, DefOrigen> = {
   veterano: { icono: '⚔', titulo: 'hija de un veterano', texto: 'La hija de tu capitán más veterano. Creció en el cuartel: tus soldados la respetan como a una de ellos.', req: 'una Academia de oficiales y 150 enemigos abatidos', cond: (c) => c.eds('academia') > 0 && c.abatidos >= 150, coste: 100, dote: 0, bono: { ataque: 0.05 }, nombres: ['Sancha Hojafirme', 'Aldonza Escudoviejo', 'Jimena Lanzarrota', 'Toda Garrafiel'] },
   sabia: { icono: '📚', titulo: 'sabia de la corte', texto: 'Una erudita de tu biblioteca o tu universidad. Ordena los talleres y los almacenes como si fueran libros.', req: 'una Biblioteca o una Universidad', cond: (c) => c.eds('biblioteca') > 0 || c.eds('universidad') > 0, coste: 200, dote: 0, bono: { prod: 0.05 }, nombres: ['Maestra Hipatia Lumbre', 'Maestra Oria Tintaclara', 'Maestra Brígida Estrellera', 'Maestra Ada Engranaje'] },
   ...(Object.fromEntries(PRN.ORDEN_PRINCESAS.map((id) => { const p = PRN.PRINCESAS[id]; return [PRN.origenDe(id), { icono: '❄', titulo: p.titulo.toLowerCase(), texto: p.desc, req: 'cumplir sus tres encargos en el Pabellón de las Princesas', cond: () => false, coste: 0, dote: 5000, bono: p.bono, nombres: [p.nombre] }]; })) as unknown as Record<PRN.OrigenNorte, DefOrigen>),
+  // v0.99.255: nobles rescatadas de los piratas del Poniente (boda al rescatarlas)
+  ...(Object.fromEntries(NC.ORDEN_CAUTIVOS.map((id) => { const c = NC.CAUTIVOS[id]; return [NC.origenDe(id), { icono: '⚓', titulo: c.titulo, texto: c.desc, req: 'rescatarla de los piratas (pistas del Calabozo)', cond: () => false, coste: 0, dote: Math.round(c.oro / 2), bono: c.bono, nombres: [NC.novia(id)] } as DefOrigen]; })) as Record<NC.OrigenCautiva, DefOrigen>),
   extranjera: { icono: '🕊', titulo: 'dama de un reino vecino', texto: 'Una dama de la corte de otro jugador. La conoces si tu Rey visita su castillo: la boda abre caminos entre los dos reinos.', req: 'el Rey junto al castillo de otro jugador', cond: (c) => !!c.extranjera, coste: 300, dote: 0, bono: { oro: 0.03, ataque: 0.03 }, nombres: ['Dama Aurora', 'Dama Celeste', 'Dama Violante', 'Dama Brisa'] },
 };
 /** Segundos de cortejo (sólo corren mientras se cumple lo que pide su origen). */
@@ -62,6 +65,11 @@ export function cortejar(s: Corte, o: Origen, c: Ctx, azar: () => number = Math.
 export function casarNorte(s: Corte, id: import('./reinosHielo').IdHielo): Esposa | null {
   const o = PRN.origenDe(id); if (casada(s, o) || !s.norte || !PRN.encargosHechos(s.norte, id)) return null;
   const e = { origen: o, nombre: PRN.PRINCESAS[id].nombre }; s.esposas.push(e); return e;
+}
+/** v0.99.255: boda con una noble rescatada de los piratas. */
+export function casarCautiva(s: Corte, id: NC.IdCautivo): Esposa | null {
+  const o = NC.origenDe(id); if (casada(s, o)) return null;
+  const e = { origen: o, nombre: NC.novia(id) }; s.esposas.push(e); return e;
 }
 export function abandonar(s: Corte) { s.cortejo = null; }
 /** Avanza el cortejo. La dama extranjera no necesita que el Rey se quede allí: basta con haberla conocido. */
