@@ -17,3 +17,16 @@ describe('familias', () => {
     expect(F.bonoOficios(f).oro).toBe(0.05); expect(F.bonoOficios(F.nuevasFamilias()).prod).toBe(0);
   });
 });
+
+import { arbolesPorFamilia } from './familias';
+describe('árbol genealógico gráfico (v0.99.233)', () => {
+  it('agrupa por familia con parejas, hijos y nietos', () => {
+    const P = (id: number, familia: string, extra: Partial<import('./familias').Persona> = {}) => ({ id, nombre: 'N' + id, familia, sexo: 'm' as const, edad: 60 - id, oficio: 'x', vivo: true, fama: 0, ...extra });
+    const f = { gente: [P(1, 'Roca', { pareja: 2 }), P(2, 'Vado', { pareja: 1, sexo: 'f' }), P(3, 'Roca', { padres: [1, 2] }), P(4, 'Roca', { padres: [3, 9] }), P(5, 'Pino')], sig: 6, t: 0, hist: [], bodasReales: 0 };
+    const r = arbolesPorFamilia(f);
+    expect(r[0].familia).toBe('Roca'); expect(r[0].gen).toBe(3); expect(r[0].n).toBe(4);
+    expect(r[0].raices[0].pa?.id).toBe(2);
+    expect(r.find((x) => x.familia === 'Vado')).toBeUndefined(); // la esposa va con su marido, no sale sola
+    expect(r.find((x) => x.familia === 'Pino')!.n).toBe(1);
+  });
+});

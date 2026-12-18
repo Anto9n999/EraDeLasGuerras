@@ -1974,3 +1974,48 @@ body.m-rey #b-accion, body.m-rey #b-grito { bottom: 170px !important; }
 #hud-rpg.dia .hr-nom small { color: #f0c870 !important; }
 #hud-rpg.dia .hr-xpm { display: block; width: 110px; height: 4px; background: #1a0604; box-shadow: 0 0 0 1px #0a0604, 0 1px 0 #b8504a; }
 #hud-rpg.dia .hr-xpm i { display: block; height: 100%; background: linear-gradient(90deg, #6aa8e0, #c8ecff); box-shadow: 0 0 4px #8ac8ff; }
+/* v0.99.233: ÁRBOL GENEALÓGICO GRÁFICO (papel, líneas de tinta, retratos pixel) */
+#dlg-genealogia .gen-caja { max-width: min(1100px, 96vw) !important; width: 96vw; }
+.gen-cab { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 0 0 8px; border-radius: 8px; background: linear-gradient(180deg, #f6ecd2, #e8d8b0); box-shadow: inset 0 0 0 1px #b8a070; }
+.gen-cab b { display: block; font-size: 16px; color: #5a1a16; }
+.gen-cab small { color: #6a5030; }
+.gen-escudo { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50% 50% 46% 46%; background: radial-gradient(circle at 40% 35%, #a83a2a, #5a1a16); box-shadow: 0 0 0 2px #e8c060, 0 0 0 3px #5a3a10; }
+.gen-escudo img { width: 24px; height: 24px; image-rendering: pixelated; }
+.gen-fams { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; max-height: 76px; overflow: auto; }
+.gen-fam { padding: 3px 8px; border-radius: 12px; border: 1px solid #b8a070; background: #fbf4e2; color: #4a3420; font: 600 12px system-ui, sans-serif; cursor: pointer; }
+.gen-fam small { color: #8a7050; font-weight: 400; }
+.gen-fam.sel { background: #5a3a1a; color: #fff4d8; border-color: #3a2410; }
+.gen-fam.sel small { color: #e8c890; }
+.gen-fam.real { border-color: #c8a040; box-shadow: inset 0 0 0 1px #e8c060; }
+.gen-lienzo { overflow: auto; max-height: 58vh; padding: 14px 8px 18px; border-radius: 8px;
+  background: radial-gradient(ellipse at 50% 0, #fffaf0, #f0e2c0 70%, #e0cc9c); box-shadow: inset 0 0 0 1px #b8a070, inset 0 0 30px #c8a87055; }
+.gen-arbol, .gen-arbol ul { display: flex; justify-content: center; position: relative; margin: 0; padding: 0; width: max-content; min-width: 100%; }
+.gen-arbol ul { padding-top: 18px; min-width: 0; }
+.gen-arbol li { list-style: none; position: relative; padding: 18px 5px 0; display: flex; flex-direction: column; align-items: center; }
+.gen-arbol > li { padding-top: 0; margin: 0 14px; }
+.gen-arbol li::before, .gen-arbol li::after { content: ''; position: absolute; top: 0; right: 50%; width: 50%; height: 18px; border-top: 2px solid #8a6a40; }
+.gen-arbol li::after { right: auto; left: 50%; border-left: 2px solid #8a6a40; }
+.gen-arbol > li::before, .gen-arbol > li::after { display: none; }
+.gen-arbol li:only-child::before { display: none; }
+.gen-arbol li:only-child::after { border-top: 0; }
+.gen-arbol li:first-child::before, .gen-arbol li:last-child::after { border: 0 none; }
+.gen-arbol li:last-child::before { border-right: 2px solid #8a6a40; border-radius: 0 8px 0 0; }
+.gen-arbol li:first-child::after { border-radius: 8px 0 0 0; }
+.gen-arbol li:only-child::after { border-radius: 0; }
+.gen-arbol ul::before { content: ''; position: absolute; top: 0; left: 50%; height: 18px; border-left: 2px solid #8a6a40; }
+.gen-par { display: flex; align-items: center; gap: 0; }
+.gen-anillo { width: 22px; height: 2px; background: #c8a040; position: relative; }
+.gen-anillo img { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; transform: translate(-50%, -50%); image-rendering: pixelated; background: #fbf4e2; border-radius: 50%; box-shadow: 0 0 0 1px #c8a040; }
+.gen-p { position: relative; width: 84px; padding: 4px 3px 4px; border-radius: 8px; text-align: center; background: #fffaf0; box-shadow: 0 0 0 1px #8a6a40, 0 2px 0 #c8b088, 0 3px 4px #0002; }
+.gen-p.m { border-top: 4px solid #4a7ab8; }
+.gen-p.f { border-top: 4px solid #c85a8a; }
+.gen-p.real { background: linear-gradient(180deg, #fff4d0, #f6e0a0); box-shadow: 0 0 0 2px #c8a040, 0 2px 0 #a07a20, 0 3px 6px #c8a04066; }
+.gen-p.muerto { background: #e8e2d6; opacity: .78; filter: saturate(.3); }
+.gen-p img { display: block; width: 40px; height: 40px; margin: 0 auto 2px; image-rendering: pixelated; border-radius: 50%; background: #e8dcc0; box-shadow: inset 0 0 0 1px #b8a070; }
+.gen-p b { display: block; font-size: 12px; color: #3a2410; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gen-p small { display: block; font-size: 10px; color: #7a6040; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gen-estrella { position: absolute; right: 3px; top: 3px; width: 10px; height: 10px; background: #e8b830; clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 36%); }
+.gen-ley { display: flex; flex-wrap: wrap; gap: 12px; margin: 6px 2px 0; font-size: 11px; color: #6a5030; }
+.gen-ley i { display: inline-block; width: 12px; height: 8px; margin-right: 4px; border-radius: 2px; vertical-align: middle; }
+.gen-ley .m { background: #4a7ab8; } .gen-ley .f { background: #c85a8a; } .gen-ley .r { background: #e8c060; box-shadow: 0 0 0 1px #a07a20; } .gen-ley .x { background: #b8b0a0; } .gen-ley .s { background: #e8b830; clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 36%); width: 10px; height: 10px; }
+.gen-hist { margin-top: 8px; padding: 6px 10px; border-left: 3px solid #c8a040; background: #fbf4e2; font-size: 11px; color: #5a4028; max-height: 80px; overflow: auto; }

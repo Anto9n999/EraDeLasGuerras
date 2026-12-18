@@ -84,3 +84,31 @@ export function arbol(f: Familias): { texto: string; nivel: number }[] {
 
 /** Bono de las profesiones raras (máx. +5 %). */
 export const bonoOficios = (f: Familias) => { let oro = 0, prod = 0; for (const p of vivos(f)) { const r = RARAS[p.oficio]; if (r && p.edad >= 16) { oro += r.oro; prod += r.prod; } } return { oro: Math.min(0.05, oro), prod: Math.min(0.05, prod) }; };
+
+// v0.99.233: ÁRBOL GENEALÓGICO GRÁFICO: cada familia con sus parejas, hijos, nietos… (para dibujarlo como un árbol de verdad)
+export interface NodoArbol { p: Persona; pa?: Persona; hijos: NodoArbol[] }
+export interface RamaFamilia { familia: string; real: boolean; raices: NodoArbol[]; n: number; gen: number }
+export function arbolesPorFamilia(f: Familias): RamaFamilia[] {
+  const visto = new Set<number>();
+  const hijosDe = (a: number, b?: number) => f.gente.filter((q) => q.padres && (q.padres.includes(a) || (b !== undefined && q.padres.includes(b))));
+  const crea = (p: Persona): NodoArbol => {
+    visto.add(p.id); const pa = porId(f, p.pareja); if (pa) visto.add(pa.id);
+    return { p, pa, hijos: hijosDe(p.id, pa?.id).filter((h) => !visto.has(h.id)).sort((x, y) => y.edad - x.edad).map(crea) };
+  };
+  const cuenta = (n: NodoArbol): number => 1 + (n.pa ? 1 : 0) + n.hijos.reduce((s, h) => s + cuenta(h), 0);
+  const prof = (n: NodoArbol): number => 1 + Math.max(0, ...n.hijos.map(prof));
+  // raíces: sin padres conocidos (o con padres que ya no están en la lista)
+  const raices = f.gente.filter((p) => !p.padres || !porId(f, p.padres[0]) && !porId(f, p.padres[1]));
+  // primero los que más descendencia tienen, para que el árbol salga entero desde el más antiguo
+  const desc = (p: Persona): number => { const hs = hijosDe(p.id, p.pareja); return hs.length + hs.reduce((s, h) => s + desc(h), 0); };
+  raices.sort((a, b) => desc(b) - desc(a) || b.edad - a.edad);
+  const por = new Map<string, RamaFamilia>();
+  for (const r of raices) {
+    if (visto.has(r.id)) continue;
+    const n = crea(r), fam = r.familia;
+    const rama = por.get(fam) ?? { familia: fam, real: false, raices: [], n: 0, gen: 0 };
+    rama.raices.push(n); rama.n += cuenta(n); rama.gen = Math.max(rama.gen, prof(n)); rama.real ||= !!(r.realeza || n.pa?.realeza);
+    por.set(fam, rama);
+  }
+  return [...por.values()].sort((a, b) => Number(b.real) - Number(a.real) || b.n - a.n);
+}

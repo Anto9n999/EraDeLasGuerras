@@ -5585,15 +5585,59 @@ function montarDock() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dockAbierto) abrirDock(null); });
   actualizarDock();
 }
-/** v0.99.201: árbol genealógico y dinastía en su propia hoja (antes solo dentro de Ciudadanos). */
+/** v0.99.233: ÁRBOL GENEALÓGICO GRÁFICO: elige familia (la Casa Real, la primera) y se ve el árbol entero:
+ *  los más antiguos arriba, sus parejas al lado y debajo hijos, nietos… unidos con líneas, cada uno con su retrato pixel. */
+let genFam = '';
+const avataresGen = new Map<string, string>();
+function avatarGen(p: FAM.Persona): string {
+  const k = `${p.id}|${p.vivo}|${p.edad >= 60 ? 'v' : p.edad < 14 ? 'n' : 'a'}|${p.realeza ? 1 : 0}`;
+  let u = avataresGen.get(k); if (u) return u;
+  const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d')!;
+  const h = (t: string) => { let x = 7; for (const ch of t) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return x; };
+  const r = (x: number, y: number, w: number, hh: number, col: string) => { g.fillStyle = col; g.fillRect(x, y, w, hh); };
+  const PEL = ['#2a1a0c', '#5a3a1a', '#8a5a2a', '#c89a4a', '#e8d070', '#a83a1a', '#1a1a2a'], PIEL = ['#f3d2a8', '#e0b088', '#c08a5a', '#8a5a3a'];
+  const ROPA = ['#3a6ab0', '#b03a3a', '#3a8a4a', '#8a4aa0', '#c88a2a', '#2a8a8a', '#6a6a7a'];
+  const hp = h(p.nombre + p.id), hf = h(p.familia), viejo = p.edad >= 60, nino = p.edad < 14;
+  const pelo = viejo ? '#d8d8d8' : PEL[hp % PEL.length], piel = PIEL[hf % PIEL.length], ropa = p.realeza ? '#7a1a2a' : ROPA[hf % ROPA.length];
+  const o = nino ? 2 : 0;
+  r(3, 11 + o / 2, 10, 5, '#1a120c'); r(4, 12 + o / 2, 8, 4, ropa); r(7, 12 + o / 2, 2, 2, piel); if (p.realeza) r(4, 12 + o / 2, 8, 1, '#e8c060');
+  r(4, 3 + o, 8, 9 - o, '#1a120c'); r(5, 4 + o, 6, 7 - o, piel);
+  r(4, 2 + o, 8, 3, pelo); r(4, 4 + o, 1, 2, pelo); r(11, 4 + o, 1, 2, pelo);
+  if (p.sexo === 'f') { r(3, 4 + o, 2, 7 - o, pelo); r(11, 4 + o, 2, 7 - o, pelo); }
+  else if (!nino && hp % 3 === 0) r(5, 9, 6, 2, pelo); // barba
+  r(6, 7, 1, 1, '#1a120c'); r(9, 7, 1, 1, '#1a120c');
+  if (p.realeza) { r(5, 0 + o, 6, 2, '#e8c060'); r(5, 0 + o, 1, 1, '#fff0a0'); r(7, -1 + o, 2, 1, '#e8c060'); r(10, 0 + o, 1, 1, '#fff0a0'); }
+  if (!p.vivo) { const d = g.getImageData(0, 0, 16, 16); for (let i = 0; i < d.data.length; i += 4) { const m = (d.data[i] + d.data[i + 1] + d.data[i + 2]) / 3; d.data[i] = d.data[i + 1] = d.data[i + 2] = m * 0.8 + 30; } g.putImageData(d, 0, 0); }
+  u = c.toDataURL(); avataresGen.set(k, u); return u;
+}
+function tarjetaGen(p: FAM.Persona): string {
+  const tr = p.trato ? ` · ${p.trato}` : '';
+  return `<div class="gen-p ${p.sexo}${p.vivo ? '' : ' muerto'}${p.realeza ? ' real' : ''}${p.fama >= 25 ? ' famoso' : ''}" title="${esc(p.nombre)} ${esc(p.familia)} · ${p.edad} años · ${esc(p.oficio)}${p.vivo ? '' : ' (fallecido)'}${p.fama >= 25 ? ` · fama ${Math.round(p.fama)}` : ''}${tr}">
+    <img src="${avatarGen(p)}" alt=""><b>${p.vivo ? '' : '† '}${esc(p.nombre)}</b><small>${p.edad} · ${esc(p.oficio)}</small>${p.fama >= 25 ? '<i class="gen-estrella"></i>' : ''}</div>`;
+}
+function nodoGen(n: FAM.NodoArbol): string {
+  return `<li><div class="gen-par">${tarjetaGen(n.p)}${n.pa ? `<span class="gen-anillo"><img src="${iconoUI('anillo')}" alt="casados"></span>${tarjetaGen(n.pa)}` : ''}</div>${n.hijos.length ? `<ul>${n.hijos.map(nodoGen).join('')}</ul>` : ''}</li>`;
+}
 function abrirGenealogia() {
   let d = document.getElementById('dlg-genealogia');
   if (!d) {
     d = document.createElement('div'); d.id = 'dlg-genealogia'; d.className = 'dlg';
-    d.addEventListener('click', (e) => { if (e.target === d || (e.target as HTMLElement).closest('[data-cerrar-gen]')) d!.hidden = true; });
+    d.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement, b = t.closest<HTMLElement>('[data-gen-fam]');
+      if (b) { genFam = b.dataset.genFam!; abrirGenealogia(); return; }
+      if (t === d || t.closest('[data-cerrar-gen]')) d!.hidden = true;
+    });
     document.body.append(d);
   }
-  d.innerHTML = `<div class="caja" style="max-width:640px"><h2>Árbol genealógico</h2>${panelFamilias().replace("<details>", "<details open>")}<div class="fila"><button class="primario" data-cerrar-gen>Cerrar</button></div></div>`;
+  const f = estado.emerg.fam, ramas = FAM.arbolesPorFamilia(f), lj = estado.reino.linaje, hr = FAM.herederos(f);
+  if (!ramas.some((r) => r.familia === genFam)) genFam = ramas[0]?.familia ?? '';
+  const sel = ramas.find((r) => r.familia === genFam);
+  const cab = `<div class="gen-cab"><div class="gen-escudo"><img src="${iconoUI('linaje')}" alt=""></div><div><b>Dinastía ${esc(lj.dinastia)}</b><small>En el trono: ${esc(lj.nombre)} · generación ${lj.generacion} · ${FAM.vivos(f).length} vecinos con nombre${hr.length ? ` · herederos: ${hr.map((x) => esc(x.nombre)).join(', ')}` : ''}</small></div></div>`;
+  const cuerpo = !ramas.length ? '<p class="nota">Cuando la ciudad tenga 8 vecinos, aparecerán familias con nombre y su árbol.</p>'
+    : `<div class="gen-fams">${ramas.slice(0, 40).map((r) => `<button class="gen-fam${r.familia === genFam ? ' sel' : ''}${r.real ? ' real' : ''}" data-gen-fam="${esc(r.familia)}">${r.real ? 'Casa Real · ' : ''}${esc(r.familia)} <small>${r.n} · ${r.gen} gen.</small></button>`).join('')}</div>
+      <div class="gen-lienzo"><ul class="gen-arbol">${sel ? sel.raices.map(nodoGen).join('') : ''}</ul></div>
+      <div class="gen-ley"><span><i class="m"></i>hombre</span><span><i class="f"></i>mujer</span><span><i class="r"></i>realeza</span><span><i class="x"></i>fallecido</span><span><i class="s"></i>famoso</span></div>`;
+  d.innerHTML = `<div class="caja gen-caja"><h2>Árbol genealógico</h2>${cab}${cuerpo}${f.hist.length ? `<div class="gen-hist">${f.hist.slice(0, 5).map((t) => `<div>${esc(t)}</div>`).join('')}</div>` : ''}<div class="fila"><button class="primario" data-cerrar-gen>Cerrar</button></div></div>`;
   d.hidden = false; A.sonar('menu-abrir');
 }
 function abrirDock(g: string | null) {

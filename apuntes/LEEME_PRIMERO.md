@@ -139,6 +139,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.230: HUD RPG variante C (elegida): el aguante es una media luna dorada que abraza la esfera de vida (parpadea si no llega para esquivar); a la derecha, la segunda esfera grande (magia/balas/escudo/rueda de ritmo, lienzo 128 px).
 - v0.99.231: HUD RPG: fuera el rombo rojo; en su sitio, placa del Rey sobre el borde de la barra (medallón grande con retrato, cartela con nombre y nivel, remache).
 - v0.99.232: placa del Rey: corona sobre el medallón, insignia azul de nivel, cinta roja con cola de golondrina, título y barra de experiencia en la cartela.
+- v0.99.233: árbol genealógico gráfico (FAM.arbolesPorFamilia): familias en pestañas (Casa Real primero), árbol entero de padres a nietos con líneas, parejas unidas por anillo, retrato pixel de cada uno (pelo/piel/ropa por familia, corona, canas, gris si murió), famosos con estrella, leyenda, cabecera de la dinastía y crónica.
   (grupos vía faunaPolar.ts), dibujos en render/vidaPolar.ts, render/bestiarioPolar.ts y render/humanoidesPolar.ts (pincel de humanoides).
 - v0.99.180-189: salón del trono decorable · bosques que rebrotan o se pierden · escenas en el móvil · clima por bioma ·
   volcanes · migraciones · trabajo infantil · bandas y mafias · plaza mayor que crece · puentes habitados.
