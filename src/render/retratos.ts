@@ -391,11 +391,12 @@ export function fichaHijo(m: Ficha, mujer: boolean, sem: number): Ficha {
   const base: Ficha = { ...m, joven: true, viejo: false, unica: false };
   if (mujer) {
     if (!extras.includes('tiara') && !extras.includes('flor')) extras = [...extras, h(1) < 0.5 ? 'flor' : 'tiara'];
-    return { ...base, mujer: true, extras, torso: m.torso === 'armadura' || m.torso === 'uniforme' || m.torso === 'harapos' ? 'vestido' : m.torso };
+    const largos: Peinado[] = ['largo', 'trenza', 'melena', 'ondas', 'rizos'];
+    const peinado = largos.includes(m.peinado) ? m.peinado : largos[Math.floor(h(5) * largos.length)];
+    return { ...base, mujer: true, extras, peinado, torso: m.torso === 'armadura' || m.torso === 'uniforme' || m.torso === 'harapos' ? 'vestido' : m.torso };
   }
   extras = extras.filter((e) => !['tiara', 'velo', 'flor', 'pendientes', 'collar'].includes(e));
-  const pein: Peinado[] = ['corto', 'rizos', 'melena', 'corto'];
-  return { ...base, mujer: false, extras, peinado: m.peinado === 'calvo' ? 'calvo' : m.peinado === 'capucha' ? 'capucha' : pein[Math.floor(h(2) * pein.length)],
+  return { ...base, mujer: false, extras, peinado: 'corto',
     norte: undefined, torso: m.torso === 'armadura' ? 'armadura' : h(3) < 0.5 ? 'tunica' : 'capa', pelo: h(4) < 0.35 ? '#5a3a1a' : m.pelo,
     rasgos: m.rasgos ? { ...m.rasgos, panuelo: undefined, diadema: undefined, colorete: 0 } : undefined };
 }
