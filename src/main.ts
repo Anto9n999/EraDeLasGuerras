@@ -213,6 +213,7 @@ import * as HO from './juego/hordas';
 import * as MD from './juego/mando';
 import * as DST from './juego/destacamentos';
 import * as BG from './juego/bagajes';
+import * as EA from './juego/estadosAlterados';
 import * as VM from './juego/viveresMar';
 import { imgBagaje, spriteBagaje } from './render/bagajes';
 import * as IN from './render/insignias';
@@ -1793,13 +1794,13 @@ const teclas = new Set<string>();
 const resRey = RPG.nuevaRes();
 let dashT = 0, dashCd = 0, invulT = 0, dashX = 0, dashY = 1, shiftT = 0, guardiaRotaT = 0, ultDX = 0, ultDY = 1;
 const DIRV: [number, number][] = [[0, 1], [0, -1], [1, 0], [-1, 0]];
-const bloqueando = () => estado.modo === 'rey' && teclas.has('KeyQ') && guardiaRotaT <= 0 && estado.mil.rey.muerto <= 0 && !estado.mil.navegando;
+const bloqueando = () => estado.modo === 'rey' && (teclas.has('KeyQ') || botonRey === 3) && guardiaRotaT <= 0 && estado.mil.rey.muerto <= 0 && !estado.mil.navegando;
 function dashRey() {
-  if (estado.modo !== 'rey' || dashCd > 0 || estado.mil.rey.muerto > 0 || estado.mil.navegando) return;
+  if (estado.modo !== 'rey' || dashCd > 0 || estado.mil.rey.muerto > 0 || estado.mil.navegando || aturdidoRey() > 0) return;
   if (!RPG.gastar(resRey, RPG.RES.dash)) { A.sonar('golpe', 0.3); return; }
   const m = Math.hypot(ultDX, ultDY) || 1;
   dashX = ultDX / m; dashY = ultDY / m; dashT = RPG.DASH.dur; invulT = RPG.DASH.invul; dashCd = RPG.DASH.cd;
-  A.sonar('clic', 0.5); JG.polvo(estado.rey.x, estado.rey.y, 12); JG.estallido(estado.rey.x, estado.rey.y - 0.5, 6, ['#ffffff', '#e8f0ff'], 2, { g: 0, vida: 0.25, t: 0.12 }); // v0.99.221: nube y estela
+  A.sonar('clic', 0.5); if (estRey.t.quemadura) { EA.limpiar(estRey, ['quemadura']); JG.flotar(estado.rey.x, estado.rey.y - 1.8, 'Apagado', '#ffd0a0'); } JG.polvo(estado.rey.x, estado.rey.y, 12); JG.estallido(estado.rey.x, estado.rey.y - 0.5, 6, ['#ffffff', '#e8f0ff'], 2, { g: 0, vida: 0.25, t: 0.12 }); // v0.99.221: nube y estela
 }
 function defensaRey(d: number, desde?: { x: number; y: number }): number {
   if (invulT > 0) return 0; // esquivando: invulnerable
@@ -1819,6 +1820,23 @@ const escudoUsable = () => (estado.reino.equipo.escudo && !motivoEscudoArma() ? 
 // Los remedios flojos (venda, infusión…) se hacen en cualquier sitio desde la mochila; los buenos, en la Taberna o el
 // Laboratorio alquímico (FL.ED_LUGAR). Al curarse, la vida sube poco a poco y el Rey va más lento: hay que buscar el hueco.
 let bebiendoT = 0, curaPend = 0, usoCd = 0;
+// v0.99.222: estados alterados del Rey (estadosAlterados.ts)
+const estRey = EA.nuevoEstado();
+let velEstado = 1, partEstT = 0;
+const aturdidoRey = () => estRey.t.aturdir ?? 0;
+function golpeAlRey(u: Unidad, dmg: number) {
+  const zona = EA.zonaEn(u.x, u.y, M.ANCHO_VIEJO), d = C.DEFU[u.tipo as TipoU], desc = d?.desc ?? '';
+  const natural = !!EA.efectoNatural(u.tipo, desc), id = EA.efectoDeEnemigo(u.tipo, desc);
+  if (!EA.aplica(zona, Math.random(), natural)) return;
+  const r = estado.mil.rey, vmax = C.vidaRey(estado.mil), x = estado.rey.x, y = estado.rey.y, de = EA.DEF_ESTADO[id];
+  const res = EA.aplicar(estRey, id, dmg, zona, vmax);
+  if (res.inmediato) r.vida -= res.inmediato;
+  if (res.aguante) resRey.v *= 1 - res.aguante;
+  JG.flotar(x, y - 2.1, res.desgarro ? '¡DESGARRO!' : id === 'sangrado' ? `Sangrado ${estRey.cargas}/3` : de.nombre, de.color, res.desgarro);
+  JG.estallido(x, y - 0.7, res.desgarro ? 24 : 10, [de.color, '#ffffff'], res.desgarro ? 6 : 3, { g: 4, vida: 0.5, t: 0.14 });
+  if (res.desgarro || id === 'aturdir' || id === 'rayo') { JG.sacudir(0.35); JG.paron(0.08); }
+}
+function limpiarEstados(ids: readonly string[] | undefined) { if (ids?.length) EA.limpiar(estRey, ids as EA.IdEstado[]); }
 const LENTO_BEBER = 0.45, DUR_BEBER = 1;
 function motivoLugar(r: FL.Receta): string | null { const ed = FL.ED_LUGAR[r.lugar]; return ed && !edListo(ed) ? `Se prepara en: ${E.DEF[ed].nombre} (constrúyela).` : null; }
 function usarRapido(que: 'cura' | 'vigor') {
@@ -1827,6 +1845,7 @@ function usarRapido(que: 'cura' | 'vigor') {
   const id = FL.mejorPara(estado.mochila, que);
   if (!id) { avisar(que === 'cura' ? 'No llevas nada para curarte. Desde la mochila puedes hacer vendas; las pociones buenas, en el Laboratorio alquímico.' : 'No llevas nada para la resistencia. Desde la mochila puedes hacer infusiones; el tónico, en el Laboratorio alquímico; la cecina, en la Taberna.', 'mal'); A.sonar('golpe', 0.3); return; }
   const u = FL.usar(estado.mochila, estado.efectos, id, Date.now(), E.duracionPociones(estado.eco)); if (!u) return;
+  limpiarEstados(FL.USO[id]?.limpia);
   const x = estado.rey.x, y = estado.rey.y;
   if (u.cura) { curaPend = C.vidaRey(estado.mil) * u.cura; bebiendoT = DUR_BEBER; JG.estallido(x, y - 0.8, 14, ['#ff8a7a', '#ffd0c0', '#e04a3a'], 3, { g: -1.5, vida: 0.8 }); }
   if (u.vigor) { resRey.v = Math.min(RPG.RES.max, resRey.v + RPG.RES.max * u.vigor); resRey.espera = 0; JG.estallido(x, y - 0.8, 14, ['#f2d870', '#fff4c0', '#c8a040'], 3, { g: -1.5, vida: 0.8 }); JG.anillo(x, y, '#f2d870', 1.6, 0.35); }
@@ -1837,6 +1856,14 @@ function actualizarConsumibles(dt: number) {
   const r = estado.mil.rey; usoCd = Math.max(0, usoCd - dt);
   if (bebiendoT > 0) { const p = Math.min(dt, bebiendoT) / DUR_BEBER; bebiendoT -= dt; if (r.muerto <= 0) r.vida = Math.min(C.vidaRey(estado.mil), r.vida + curaPend * p); }
   if (FL.activo(estado.efectos, 'aliento', Date.now())) RPG.recuperar(resRey, dt * (FL.MULT.aliento - 1), bloqueando());
+  { // estados alterados: daño con el tiempo, lentitud, aturdimiento, peor aguante con veneno y sus partículas
+    const ea = EA.actualizar(estRey, dt); velEstado = ea.vel;
+    { const z = EA.zonaEn(estado.rey.x, estado.rey.y, M.ANCHO_VIEJO); if (z > (estado.reino.zonaMax ?? 1)) { estado.reino.zonaMax = z; if (z >= 2) avisar(`Has llegado a la zona ${z}: en la Herrería ya puedes forjar armas de efecto de esta zona.`, 'bien'); } }
+    if (r.muerto > 0) EA.limpiar(estRey, EA.ORDEN_ESTADOS); else if (ea.dano) r.vida -= ea.dano;
+    if (ea.regenAguante < 1 && resRey.espera <= 0) resRey.v = Math.max(0, resRey.v - RPG.RES.regen * (1 - ea.regenAguante) * dt);
+    partEstT -= dt;
+    if (partEstT <= 0) { partEstT = 0.22; const x = estado.rey.x, y = estado.rey.y; for (const id of EA.activos(estRey)) { const c = EA.DEF_ESTADO[id].color; JG.estallido(x + (Math.random() - 0.5) * 0.6, y - 0.4 - Math.random() * 0.8, 2, [c, id === 'quemadura' ? '#ffe070' : '#ffffff'], 1.2, { g: id === 'sangrado' ? 4 : -2, vida: 0.6, t: 0.1 }); } }
+  }
   // jugo: borde rojo al recibir daño y latido con poca vida
   let v = document.getElementById('rpg-dano'); if (!v) { v = document.createElement('div'); v.id = 'rpg-dano'; document.body.appendChild(v); }
   const vmax = C.vidaRey(estado.mil), perdida = vidaAntes - r.vida;
@@ -1853,16 +1880,21 @@ function actualizarHudRpg(dt: number) {
   let h = document.getElementById('hud-rpg');
   if (!h) {
     h = document.createElement('div'); h.id = 'hud-rpg';
-    h.innerHTML = '<div class="hr-retrato"><img alt=""></div><div class="hr-cuerpo"><div class="hr-nom"><b></b><small></small></div><div class="hr-vida"><i class="hr-eco"></i><i class="hr-ll"></i><span></span></div><div class="hr-xp"><i></i></div></div>';
+    h.innerHTML = '<div class="hr-retrato"><img alt=""></div><div class="hr-cuerpo"><div class="hr-nom"><b></b><small></small></div><div class="hr-vida"><i class="hr-eco"></i><i class="hr-ll"></i><span></span></div><div class="hr-xp"><i></i></div><div class="hr-estados"></div></div>';
     document.body.appendChild(h);
     // v0.99.213: barra de acciones: cada una con su dibujo y su tecla
     const acc = document.createElement('div'); acc.className = 'hr-acciones';
-    acc.innerHTML = ([['cura', 'cura', 'R', 'Curarse: usa lo mejor para curar que lleves en la mochila'], ['vigor', 'vigor', 'F', 'Aguante: usa lo mejor para la resistencia que lleves en la mochila'], ['atacar', 'espadas', 'Espacio', 'Atacar con el arma (o clic)'], ['esquiva', 'esquiva', 'Mayús', 'Esquiva: toque corto de Mayús. Te lanzas hacia donde vas y nada te hiere durante el salto. Gasta resistencia'], ['guardia', 'escudo', 'Q', 'Guardia: mantén Q para parar los golpes de frente con el escudo (o el arma). Gasta resistencia; sin ella se rompe la guardia'], ['ordenes', 'bandera', 'T', 'Órdenes: mantén T, apunta a una orden y suelta'], ['equipo', 'mochila', 'Tab', 'Equipo del Rey: armas, escudo, armadura y amuleto']] as const)
+    acc.innerHTML = ([['cura', 'cura', 'R', 'Curarse: usa lo mejor para curar que lleves en la mochila'], ['vigor', 'vigor', 'F', 'Aguante: usa lo mejor para la resistencia que lleves en la mochila'], ['atacar', 'espadas', 'Clic', 'Atacar: clic izquierdo hacia el ratón (mantén para seguir golpeando)'], ['esquiva', 'esquiva', 'Espacio', 'Esquiva: Espacio (o toque corto de Mayús). Te lanzas hacia donde vas y nada te hiere durante el salto. Gasta resistencia'], ['guardia', 'escudo', 'Clic D.', 'Guardia: mantén el clic derecho (o Q) para parar los golpes de frente con el escudo (o el arma). Gasta resistencia; sin ella se rompe la guardia'], ['ordenes', 'bandera', 'T', 'Órdenes: mantén T, apunta a una orden y suelta'], ['equipo', 'mochila', 'Tab', 'Equipo del Rey: armas, escudo, armadura y amuleto']] as const)
       .map(([id, ico, k, t]) => `<button class="hr-acc" data-acc-rpg="${id}" title="${t}"><img src="${iconoUI(ico)}" alt=""><i></i>${id === 'cura' || id === 'vigor' ? '<b class="hr-cargas"></b>' : ''}<kbd>${k}</kbd><em>${NOMBRE_ACC[id]}</em></button>`).join('');
     acc.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-acc-rpg]'); if (!b) return; const id = b.dataset.accRpg; if (id === 'cura' || id === 'vigor') usarRapido(id); else if (id === 'atacar') atacarRey(); else if (id === 'esquiva') dashRey(); else if (id === 'ordenes') abrirRueda(); else if (id === 'equipo') abrirEquipoRey(); else avisar('Mantén Q para ponerte en guardia.', ''); });
     h.appendChild(acc);
     h.querySelector('.hr-retrato')!.addEventListener('click', abrirEquipoRey); (h.querySelector('.hr-retrato') as HTMLElement).title = 'Equipo del Rey (Tab)';
     h.querySelector('.hr-nom')!.appendChild($('rpg-efectos')); h.appendChild($('rpg-rapido')); // efectos y cinturón de objetos rápidos (1-9)
+  }
+  { // v0.99.222: estados alterados con su icono, su tiempo y lo que los quita
+    const act = EA.activos(estRey), f = act.map((id) => `${id}${Math.ceil(estRey.t[id] ?? 0)}${id === 'sangrado' ? estRey.cargas : ''}`).join();
+    const el = h.querySelector<HTMLElement>('.hr-estados')!;
+    if (el.dataset.f !== f) { el.dataset.f = f; el.innerHTML = act.map((id) => { const d = EA.DEF_ESTADO[id]; return `<span class="hr-est" style="--c:${d.color}" title="${d.nombre}: ${d.desc} ${d.cura}"><img src="${iconoUI('e_' + id)}" alt=""><b>${id === 'sangrado' ? `${estRey.cargas}/3` : Math.ceil(estRey.t[id] ?? 0)}</b></span>`; }).join(''); }
   }
   { // estado de las acciones (recarga, sin resistencia, guardia puesta o rota)
     const q = (id: string) => h!.querySelector<HTMLElement>(`[data-acc-rpg="${id}"]`)!;
@@ -1940,8 +1972,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && document.getElementById('dlg-equipo-rey')?.hidden === false) { $('dlg-equipo-rey').hidden = true; return; }
   if (e.code === 'Tab' && estado.modo === 'rey' && estado.ciudad) { e.preventDefault(); const dq = document.getElementById('dlg-equipo-rey'); if (dq && !dq.hidden) { dq.hidden = true; A.sonar('menu-cerrar'); } else abrirEquipoRey(); }
   if (e.code === 'KeyR' && colocando && !escribiendo()) girarNuevo();
-  else if (e.code === 'KeyR' && estado.modo === 'rey' && !escribiendo()) usarRapido('cura'); // v0.99.221
-  else if (e.code === 'KeyR') abrirReinos();
+  else if (e.code === 'KeyR' && estado.modo === 'rey' && !escribiendo()) usarRapido('cura'); // v0.99.222: R = girar al colocar / curarse en modo rey; Reinos va en el libro Mundo (sin tecla en ningún modo)
   if (e.code === 'KeyF' && estado.modo === 'rey' && estado.ciudad && !e.repeat && !escribiendo()) usarRapido('vigor');
   if (e.code === 'KeyY' && e.shiftKey) abrirArbol();
   else if (e.code === 'KeyY') abrirRey();
@@ -1961,7 +1992,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyZ' && !e.repeat) alternarTactico();
   if (e.code === 'KeyP' && !e.repeat) abrirInformes();
   if (e.code === 'KeyE') accion();
-  if ((e.code === 'Space' || e.code === 'KeyJ') && !e.repeat) atacarRey();
+  if (e.code === 'Space' && !e.repeat) { if (estado.modo === 'rey') dashRey(); else atacarRey(); } // v0.99.222: en modo rey, Espacio = esquivar (atacar = clic)
+  if (e.code === 'KeyJ' && !e.repeat) atacarRey();
   if (e.code === 'KeyX' && !e.repeat) hachazo();
   if (e.code === 'KeyM') alternarMontura();
   if (e.code === 'KeyL' && !escribiendo()) { abrirLibro(ctxLibro); return; }
@@ -3457,6 +3489,7 @@ $('dlg-rey').addEventListener('click', (e) => {
     if ((r.forjadas ?? []).includes(v)) { r.equipo[d.hueco] = v; A.sonar('entrenar'); avisar(`Tu Rey se pone: ${d.nombre}.`, 'bien'); firmaRey = ''; return; }
     if (AR2.PIEZA_REY[v]?.soloBotin) return avisar(`${d.nombre} no se forja: sale en cofres${AR2.PIEZA_REY[v].unica ? ' (es la pieza única de un jefe de mar)' : ''}.`, 'mal');
     { const er = AR2.PIEZA_REY[v]?.era; if (er && E.eraDe(estado.eco) < er) return avisar(`${d.nombre} solo se puede forjar desde la ${E.ERAS[er - 1].nombre}.`, 'mal'); } // v0.99.72
+    { const zn = AR2.PIEZA_REY[v]?.zona; if (zn && (r.zonaMax ?? 1) < zn) return avisar(`${d.nombre}: tu Rey aún no ha llegado a la zona ${zn} (${['', '', 'Mar del Poniente', 'Tierras Reinadas', 'Norte helado'][zn]}).`, 'mal'); } // v0.99.222
     if (H.nivelDe(r.xp) < d.nivel) return avisar(`Tu Rey necesita nivel ${d.nivel}.`, 'mal');
     { const rc = AR2.PIEZA_REY[v]?.receta, f = rc ? FU.faltaReceta(rc, almacenFusion()) : []; if (f.length) return avisar(`Para fundirla faltan: ${f.join(', ')}. Pica minerales, tala árboles de esa especie y caza ese animal.`, 'mal'); }
     if (!tieneTrofeos(v)) return avisar(`Faltan trofeos: ${textoTrofeos(v).replace(/<[^>]+>/g, '')}. Caza, avista y mira tus granjas.`, 'mal');
@@ -4419,7 +4452,7 @@ function resistArmadura(): { resistRey?: Partial<Record<import('./juego/armasGue
   return p ? { resistRey: p.resist, espinasRey: p.espinas } : {};
 }
 function atacarRey(hacia?: [number, number] | null) {
-  if (enInicio || estado.mil.rey.muerto > 0) return;
+  if (enInicio || estado.mil.rey.muerto > 0 || aturdidoRey() > 0) return;
   const r = estado.rey;
   if (hacia) mirarHacia(hacia);
   const antesJ = new Map<number, Unidad>(); for (const u of estado.mil.unidades) antesJ.set(u.id, { ...u });
@@ -4717,7 +4750,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (estado.modo === 'rey' && punteros.size === 1 && !colocando && !enInicio) {
     const v = haciaRaton(raton);
     const arbol = !!raton && !!arbolCerca(raton.x, raton.y) && !!v && Math.hypot(v[0], v[1]) < 2.6;
-    if (e.button === 2 || (e.pointerType !== 'mouse' && arbol)) { botonRey = 2; hachazo(v); } else if (e.button === 0) { botonRey = 0; atacarRey(v); }
+    if ((e.button === 2 && arbol) || (e.pointerType !== 'mouse' && arbol)) { botonRey = 2; hachazo(v); } else if (e.button === 2) { botonRey = 3; } else if (e.button === 0) { botonRey = 0; atacarRey(v); } // v0.99.222: clic derecho = bloquear (sobre un árbol, hacha)
     arrastre = null;
     return;
   }
@@ -6805,7 +6838,7 @@ function actualizar(dt: number) {
   let dx = 0, dy = 0;
   const k = teclas;
   // modo Rey: con el botón del ratón pulsado se sigue golpeando (la recarga marca el ritmo)
-  if (estado.modo === 'rey' && botonRey >= 0 && estado.mil.rey.cd <= 0) { const v = haciaRaton(); if (botonRey === 2) hachazo(v); else atacarRey(v); }
+  if (estado.modo === 'rey' && botonRey >= 0 && botonRey !== 3 && estado.mil.rey.cd <= 0 && aturdidoRey() <= 0) { const v = haciaRaton(); if (botonRey === 2) hachazo(v); else atacarRey(v); }
   if (k.has('KeyW') || k.has('ArrowUp')) dy -= 1;
   if (k.has('KeyS') || k.has('ArrowDown')) dy += 1;
   if (k.has('KeyA') || k.has('ArrowLeft')) dx -= 1;
@@ -6836,7 +6869,7 @@ function actualizar(dt: number) {
     dx /= Math.max(1, m); dy /= Math.max(1, m);
     const ex = B.extrasRey(estado.establo, estado.eco), t = M.tipoEn(r.x, r.y), nav = !!estado.mil.navegando;
     const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula'), TC.tiene(estado.eco, 'casco_vapor'), TC.tiene(estado.eco, 'helice')) * (1 + GA.ef(estado.eco, 'barco')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) * (r.y < 0 && Z4.puedeRomperHielo(estado.z4) ? Z4.VEL_HIELO : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.velEn(r.x, r.y)) : estado.modo === 'rey' ? RPG.velBioma(t, M.velEn(r.x, r.y)) : M.velEn(r.x, r.y); // v0.99.211: biomas parecidos
-    const vel0 = (VEL_REY * (correrRey ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1) * frenoVentisca() * (bebiendoT > 0 ? LENTO_BEBER : 1);
+    const vel0 = (VEL_REY * (correrRey ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1) * frenoVentisca() * (bebiendoT > 0 ? LENTO_BEBER : 1) * velEstado;
     const vel = dashT > 0 ? RPG.DASH.dist / RPG.DASH.dur : vel0 * (bloqueando() ? 0.45 : 1); // v0.99.211: esquiva y guardia
     const vn = nav ? VZ.velFlota(flotaTipos(), r.y < 0) : nieveRey(), nx = r.x + dx * vel * vn * dt, ny = r.y + dy * vel * vn * dt; // v0.99.152: la nieve del norte
     const pisa = (x: number, y: number) => (nav ? navegaRey(M.tipoEn(x, y)) && Z4.barcoPuedeEstar(y, Z4.puedeRomperHielo(estado.z4), M.DESHIELO) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y) || NV.hieloPisable(y, M.tipoEn(x, y))) && !cerradaAsalto(x, y) && !MU.bloquea(estado.eco, x, y, false));
@@ -9450,7 +9483,7 @@ function actualizarCombate(dt: number) {
     era: E.eraDe(eco),
     velEntreno: ME.velEntreno(E.eraDe(eco)),
     ...resistArmadura(),
-    defensaRey, reduccionRey: RT.multDanoRey(estado.retos) * (FL.activo(estado.efectos, 'piedra', Date.now()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
+    defensaRey, golpeAlRey, reduccionRey: RT.multDanoRey(estado.retos) * (FL.activo(estado.efectos, 'piedra', Date.now()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
     miasma: miasmaRey(),
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
     bonoCaptura: B.bonoDomador(eco) + HL.captura(eco) + GA.ef(eco, 'captura'), antiaereo: TC.antiaereo(eco), trepaExtra: TC.trepaExtra(eco), // v0.99.10
@@ -12085,6 +12118,7 @@ function usarObjeto(id: FL.IdItem) {
   if (u?.cura && !u.efectos && estado.mil.rey.vida >= vmax) return avisar('El Rey ya tiene toda la vida.');
   const r = FL.usar(estado.mochila, estado.efectos, id, Date.now(), E.duracionPociones(estado.eco));
   if (!r) return;
+  limpiarEstados(FL.USO[id]?.limpia); // v0.99.222
   if (r.cura) estado.mil.rey.vida = Math.min(vmax, estado.mil.rey.vida + vmax * r.cura);
   if (r.vigor) { resRey.v = Math.min(RPG.RES.max, resRey.v + RPG.RES.max * r.vigor); resRey.espera = 0; } // v0.99.221
   { const carne = ['estofado', 'brocheta', 'banquete'].includes(id), dulce = ['pastel', 'banquete', 'miel'].includes(id); if (carne || dulce) { const m = hechoSoc({ t: 'comer', carne, dulce }); if (m) avisar(m, 'mal'); } } // v0.99.137: lo dulce también cuenta (Totehl)

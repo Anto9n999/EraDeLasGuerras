@@ -98,6 +98,7 @@ export const ITEMS = {
   venda: I('Venda de hierbas', '🩹', 'pocion', 'Remedio de campo: cura un 15 %.'),
   infusion: I('Infusión de amapola', '🍵', 'pocion', 'Remedio de campo: devuelve la mitad de la resistencia.'),
   tonico_vigor: I('Tónico de vigor', '⚗', 'pocion', 'Llena la resistencia y la recupera casi el doble de rápido 20 s.'),
+  antidoto: I('Antídoto', '🧪', 'pocion', 'Quita el veneno y cura un 10 %.'),
   cecina: I('Cecina', '🥩', 'comida', 'Carne curada: devuelve un 60 % de resistencia y cura un 10 %.'),
   // ---- mejoras de comida para la ciudad ----
   abono: I('Abono', '💩', 'mejora', '+30 % de comida en la ciudad durante 10 min.'),
@@ -122,8 +123,9 @@ export type Efectos = Partial<Record<IdEfecto, number>>; // hasta cuándo (ms)
 export const activo = (e: Efectos, id: IdEfecto, ahora: number) => (e[id] ?? 0) > ahora;
 /** Lo que hace usar cada objeto: curar una fracción de la vida y/o dar efectos con duración (segundos). */
 /** `vigor`: fracción de la resistencia del Rey que devuelve al momento (v0.99.221) */
-export const USO: Partial<Record<IdItem, { cura?: number; vigor?: number; efectos?: Partial<Record<IdEfecto, number>> }>> = {
-  venda: { cura: 0.15 },
+export const USO: Partial<Record<IdItem, { cura?: number; vigor?: number; efectos?: Partial<Record<IdEfecto, number>>; /** v0.99.222: estados alterados que quita */ limpia?: ('quemadura' | 'veneno' | 'sangrado' | 'congelar')[] }>> = {
+  venda: { cura: 0.15, limpia: ['sangrado'] },
+  antidoto: { cura: 0.1, limpia: ['veneno'] },
   infusion: { vigor: 0.5 },
   tonico_vigor: { vigor: 1, efectos: { aliento: 20 } },
   cecina: { vigor: 0.6, cura: 0.1 },
@@ -172,6 +174,7 @@ export const RECETAS: Receta[] = [
   R('venda', { hierba_curativa: 1, flor_blanca: 1 }, 0, 'campo'),
   R('infusion', { amapola: 1, flor_blanca: 1 }, 0, 'campo'),
   R('cecina', { carne: 2 }, 0, 'cocina'),
+  R('antidoto', { hierba_curativa: 1, loto: 1 }, 10),
   R('tonico_vigor', { amapola: 2, flor_sol: 1, miel: 1 }, 15),
   R('pastel', { baya_azul: 2, huevo: 1, trigo: 1, miel: 1 }, 0, 'cocina'),
   R('brocheta', { carne: 2, seta_roja: 1 }, 0, 'campo'),

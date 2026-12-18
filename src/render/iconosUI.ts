@@ -2,9 +2,16 @@
 // cada icono es un mapa de 12×12 caracteres; cada letra es un color de la paleta y el punto, transparente.
 const PALETA: Record<string, string> = {
   k: '#2a1a0c', o: '#2a1a0c', W: '#fbf6e8', M: '#c0642e', m: '#e89a5a', D: '#8a3e1a', y: '#c8901e', Y: '#f0cf7a', b: '#3f6ea8', B: '#86b4dc', g: '#4f8a3a', G: '#8cc06a',
-  w: '#f3e7c8', r: '#a8402a', R: '#d4664a', s: '#6e6e78', S: '#c8c8d0', n: '#7a5230', N: '#b07c48', p: '#8a4aa0',
+  w: '#f3e7c8', r: '#a8402a', R: '#d4664a', s: '#6e6e78', S: '#c8c8d0', n: '#7a5230', N: '#b07c48', p: '#8a4aa0', P: '#c8a0ff', c: '#d8283a',
 };
 export const MAPAS: Record<string, string[]> = {
+  e_quemadura: ['.....k......', '....kYk.....', '...kYmk..k..', '...kmmk.kYk.', '..kmmYmkkmk.', '..kmYYmmmmk.', '.kMmYYYmmMk.', '.kMmYWYYmMk.', '.kMmYWWYmMk.', '.kDMmYYmMDk.', '..kDMMMMDk..', '...kkkkkk...'],
+  e_veneno: ['.....kk.....', '....kGGk....', '....kGGk....', '...kGGGGk...', '..kGGWGGgk..', '..kGWGGGgk..', '.kGGGGGGggk.', '.kGGGGGgggk.', '.kgGGGggggk.', '..kggggggk..', '...kkkkkk...', '............'],
+  e_sangrado: ['.....k......', '....kck.....', '....kck.....', '...kcRck....', '...kcRck..k.', '..kcRRcck.kc', '..kcRWcck..k', '..kccRcck...', '...kcccck...', '....kkkk....', '.k........k.', 'kck......kck'],
+  e_congelar: ['.....kk.....', '..k..BB..k..', '.kBk.BB.kBk.', '..kBkBBkBk..', '...kBWWBk...', 'kBBBWWWWBBBk', 'kBBBWWWWBBBk', '...kBWWBk...', '..kBkBBkBk..', '.kBk.BB.kBk.', '..k..BB..k..', '.....kk.....'],
+  e_aturdir: ['..k.....k...', '.kYk...kYk..', 'kYYYk.kYYYk.', '.kYk...kYk..', '..k.kk..k...', '...kSSk.....', '..kSSSSk....', '..kSkkSk....', '..kSSSSk....', '...kSSk..k..', '....kk..kYk.', '.........k..'],
+  e_rayo: ['......kkk...', '.....kPPk...', '....kPPk....', '...kPPk.....', '..kPPPkkk...', '.kPWPPPPk...', '.kkkkPPk....', '....kPPk....', '...kPPk.....', '...kPk......', '..kPk.......', '..kk........'],
+  antidoto: ['....kkkk....', '....kNNk....', '....kwwk....', '...kkwwkk...', '..kwwwwwwk..', '.kwGGGGGGwk.', '.kGGWGGGGGk.', '.kGGkkkGGgk.', '.kGGGkGGggk.', '.kgGGkGgggk.', '..kggggggk..', '...kkkkkk...'],
   cura: ['....kkkk....', '....kNNk....', '....kwwk....', '...kkwwkk...', '..kwwwwwwk..', '.kwRRRRRRwk.', '.kRRRRRRRRk.', '.kRRWRRRRrk.', '.kRRRRRRrrk.', '.krRRRRrrrk.', '..krrrrrrk..', '...kkkkkk...'],
   vigor: ['....kkkk....', '....kNNk....', '....kwwk....', '...kkwwkk...', '..kwwwwwwk..', '.kwYYkYYYwk.', '.kYYkkYYYYk.', '.kYkkkkkYYk.', '.kYYYkkYYyk.', '.kyYYkYYyyk.', '..kyyyyyyk..', '...kkkkkk...'],
   mundo: ['....kkkk....', '..kkbbggkk..', '.kbbbggggbk.', '.kbggggbbbk.', 'kbbggggbbbbk', 'kbbbgggbbbbk', 'kbbbbggggbbk', 'kbbbbbgggbbk', '.kbbbbbggbk.', '.kbbbbbbbbk.', '..kkbbbbkk..', '....kkkk....'],

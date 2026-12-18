@@ -327,3 +327,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.219: libros del modo rey en pixel art pastel
 - v0.99.220: frascos del Rey (curación R, vigor F)
 - v0.99.221: RPG con consumibles de verdad (taberna/laboratorio/mochila), escudo solo con arma corta, más jugo, acciones con nombre
+- v0.99.222: controles cómodos del Rey, estados alterados por zona, 18 armas de efecto, barra integrada

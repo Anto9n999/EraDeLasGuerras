@@ -49,7 +49,8 @@ export interface PiezaRey { id: string; hueco: 'arma' | 'armadura'; nombre: stri
   mat?: Materiales; tier?: number; golpe?: Golpe; efectos?: EfectoArma[]; resist?: Partial<Record<TipoDano, number>>; espinas?: number;
   /** v0.99.67 (fusiones.ts): receta de fusión (minerales + madera de una especie + trofeos de un animal) */
   receta?: Receta; madera?: number;
-  /** v0.99.72: era mínima del reino para forjarla */ era?: number }
+  /** v0.99.72: era mínima del reino para forjarla */ era?: number;
+  /** v0.99.222: zona del mundo a la que tiene que haber llegado el Rey (2 Poniente, 3 Tierras Reinadas, 4 Norte) */ zona?: number }
 
 const ORDEN_MAT = Object.keys(MATERIALES_ARS) as IdMaterial[];
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -81,7 +82,28 @@ export const UNICAS: PiezaRey[] = [
   { id: 'ru_escamas_ceniza', hueco: 'armadura', nombre: 'Escamas de Lava de la Almiranta Ascua', desc: '+250 de vida · +4 % velocidad', nivel: 1, coste: {}, vida: 250, vel: 0.04, rareza: 5, material: 'hueso', tipo: 'escamas', soloBotin: true, unica: 'z3_ceniza' },
   { id: 'ru_placas_corona', hueco: 'armadura', nombre: 'Armadura del Gran Almirante de la Corona', desc: '+360 de vida', nivel: 1, coste: {}, vida: 360, rareza: 5, material: 'eter', tipo: 'placas', soloBotin: true, unica: 'z3_corona' },
 ];
-export const PIEZAS_REY: PiezaRey[] = [...generar(), ...UNICAS, ...PIEZAS_GUERRA, ...PIEZAS_FUSION]; // v0.99.65: + 400 de la armería de guerra
+/** v0.99.222: ARMAS DE EFECTO (pedido del usuario): cada una lleva su efecto (quemar, veneno, sangrado, congelar,
+ *  aturdir, descarga). Se forjan a partir de la Z2; cuanto mejores, más lejos tiene que haber llegado el Rey. */
+const NOMBRE_EF_ARMA: Record<string, string> = { quemadura: 'quema', veneno: 'envenena', sangrado: 'hace sangrar', congelar: 'congela', aturdir: 'aturde', rayo: 'descarga en cadena' };
+const EF_ARMAS: [EfectoArma, IdTipoArma, [string, string, string]][] = [
+  ['quemadura', 'espada', ['Espada de brasas', 'Hoja del volcán', 'Filo de la caldera boreal']],
+  ['veneno', 'sable', ['Sable de la ciénaga', 'Colmillo de basilisco', 'Aguijón de la turbera helada']],
+  ['sangrado', 'hacha', ['Hacha dentada', 'Desgarradora de las Reinadas', 'Hacha de colmillo de mamut']],
+  ['congelar', 'lanza', ['Lanza de escarcha', 'Pica del glaciar', 'Lanza de la aurora']],
+  ['aturdir', 'maza', ['Maza rompecráneos', 'Maza del trueno sordo', 'Maza de hierro meteórico']],
+  ['rayo', 'martillo', ['Martillo de chispas', 'Martillo tesla', 'Martillo de la tormenta polar']],
+];
+const TIER_EF = [
+  { zona: 2, mult: 2.4, nivel: 7, rareza: 3, material: 'acero', coste: { acero: 60, hierro: 80, oro: 400 } },
+  { zona: 3, mult: 3.4, nivel: 12, rareza: 4, material: 'hueso', coste: { acero: 120, hierro: 100, oro: 900 } },
+  { zona: 4, mult: 4.6, nivel: 16, rareza: 5, material: 'eter', coste: { acero: 200, eter: 80, oro: 1600 } },
+];
+const ZONA_NOMBRE = ['', '', 'el Mar del Poniente (Z2)', 'las Tierras Reinadas (Z3)', 'el Norte helado (Z4)'];
+export const PIEZAS_EFECTO: PiezaRey[] = EF_ARMAS.flatMap(([ef, tipo, nombres]) => TIER_EF.map((t, i) => {
+  const d = TIPOS_ARMA[tipo], ataque = Math.round(d.ataque * t.mult);
+  return { id: `re_${ef}_${i + 1}`, hueco: 'arma' as const, nombre: nombres[i], desc: `+${ataque} de ataque · ${NOMBRE_EF_ARMA[ef]} · se forja tras llegar a ${ZONA_NOMBRE[t.zona]}`, nivel: t.nivel, coste: t.coste, ataque, vel: d.vel, rareza: t.rareza, material: t.material, tipo, soloBotin: false, efectos: [ef], zona: t.zona };
+}));
+export const PIEZAS_REY: PiezaRey[] = [...generar(), ...UNICAS, ...PIEZAS_EFECTO, ...PIEZAS_GUERRA, ...PIEZAS_FUSION]; // v0.99.65: + 400 de la armería de guerra
 /** Nombre de cada tipo (para agrupar el arsenal). */
 export function nombreTipo(t: string): string {
   return (TIPOS_ARMA as Record<string, { nombre: string }>)[t]?.nombre ?? (TIPOS_ARMADURA as Record<string, { nombre: string }>)[t]?.nombre ?? (TIPOS_GUERRA as Record<string, { nombre: string }>)[t]?.nombre ?? (TIPOS_ARM as Record<string, { nombre: string }>)[t]?.nombre ?? t;
