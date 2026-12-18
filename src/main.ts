@@ -3357,6 +3357,25 @@ function oleajeConfin(r: { x: number; y: number }) {
   } else if (r.x >= M.ANCHO_VIEJO) { P.cruzado = true; avisar('¡Tus capitanes leen la Carta de Mareas y cruzáis el Estrecho de las Olas! Ya puedes ir y venir a las Tierras Reinadas.', 'bien'); A.sonar('victoria', 0.7); guardar(); }
 }
 /** Olas enormes en el Estrecho del Confín (solo se ven mientras no lo hayas cruzado). */
+// ---- v0.99.263: faros de señales (mercantes y avisos de tormenta) ----
+let farosT = 0, avisoFaroT = 0;
+const farosActivos = () => estado.eco.edificios.filter((b) => b.tipo === 'faro_costa' && E.activo(b));
+function tickFaros(dt: number) {
+  const fs = farosActivos(); if (!fs.length) return;
+  const v = ME.valorEra('faro_costa', E.eraDe(estado.eco));
+  if ((farosT += dt) >= 60) {
+    farosT = 0; const oro = Math.round(15 * v) * fs.length; estado.eco.rec.oro += oro;
+    const b = fs[Math.floor(Math.random() * fs.length)]; JG.flotar(b.x + 1, b.y - 1, `Mercante: +${oro} oro`, '#ffe08a');
+  }
+  const r = estado.rey; if (!estado.mil.navegando || r.x >= 0 || performance.now() < avisoFaroT) return;
+  const alcance = 150 + 60 * v, t = ahoraMar();
+  const st = MRA.tormentas(t).find((s) => { const d = Math.hypot(s.x - r.x, s.y - r.y); return d > s.r && d < s.r + alcance; });
+  if (st) { avisoFaroT = performance.now() + 60000; avisar(`Tu farero avisa por señales: una tormenta ${rumboA(st.x, st.y)}. Avanza hacia el oeste: apártate de su camino.`, 'mal'); }
+}
+function panelFaro(): string {
+  const n = farosActivos().length, v = ME.valorEra('faro_costa', E.eraDe(estado.eco));
+  return `<h4>Faro de señales</h4><div class="dato">Faros encendidos: <b>${n}</b>/4 · mercantes: <b>+${Math.round(15 * v) * n} oro</b> cada minuto</div><p class="sub">Su luz atrae a los barcos mercantes que comercian con tu ciudad. Además, cuando navegas por el Poniente, los fareros te avisan por señales de las tormentas a menos de ${Math.round(150 + 60 * v)} casillas.</p>`;
+}
 // ---- v0.99.262: fauna marina y bestias marinas ----
 const tipoMarFauna = (x: number, y: number) => { const t = M.tipoEn(x, y); return t === M.T.PROFUNDO ? 'mar' as const : t === M.T.COSTA ? 'costa' as const : null; };
 function faunaEn(x0: number, y0: number, x1: number, y1: number): FM.Animal[] {
@@ -6287,7 +6306,8 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ign
       const t = M.tipoEn(x + i, y + j);
       if (M.VELOCIDAD[t] <= 0 || PROHIBIDO.has(t)) return 'No se puede construir sobre ' + M.NOMBRE_TIPO[t].toLowerCase() + '.';
     }
-  if ((tipo === 'puerto' || tipo === 'pesqueria' || tipo === 'astillero') && !MAR.orillaPuerto(x, y, M.tipoEn)) return `${tipo === 'puerto' ? 'El puerto' : tipo === 'astillero' ? 'El astillero' : 'La pesquería'} tiene que tocar el agua (mar, lago o río).`;
+  if (tipo === 'faro_costa' && estado.eco.edificios.filter((b) => b.tipo === 'faro_costa').length >= 4) return 'Como mucho 4 faros de señales.';
+  if ((tipo === 'puerto' || tipo === 'pesqueria' || tipo === 'astillero' || tipo === 'faro_costa') && !MAR.orillaPuerto(x, y, M.tipoEn)) return `${tipo === 'puerto' ? 'El puerto' : tipo === 'astillero' ? 'El astillero' : 'La pesquería'} tiene que tocar el agua (mar, lago o río).`;
   if (tipo === 'colonia') {
     if (Math.hypot(x + 1 - c.x, y + 1 - c.y) < c.radio + 25) return 'Una colonia se funda lejos de tu ciudad (a más de 25 casillas de tu territorio).';
     const isla = M.enPoniente(x) ? M.islaCerca(x, y) : null; // v0.99.16: en el Poniente, solo en islas vírgenes (sin límite de distancia)
@@ -7090,6 +7110,7 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'estacion') cuerpo += panelEstacion(b);
     if (b.obra <= 0 && b.tipo === 'biblioteca') cuerpo += panelBiblioteca() + panelTecnologia() + panelReliquias() + panelZ4();
     if (b.obra <= 0 && b.tipo === 'escuela_naval') cuerpo += panelBuzos(); // v0.99.261
+    if (b.obra <= 0 && b.tipo === 'faro_costa') cuerpo += panelFaro(); // v0.99.263
     if (b.obra <= 0 && b.tipo === 'calabozo') cuerpo += panelCalabozo(); // v0.99.253
     if (b.obra <= 0 && b.tipo === 'molino_coral') cuerpo += panelMolinoCoral(); // v0.99.254
     if (b.obra <= 0 && b.tipo === 'puerto') cuerpo += panelZ4(); // v0.99.149
@@ -7657,7 +7678,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', escuela_naval: '#2e5a8a', calabozo: '#5a5a62', molino_coral: '#f07a8a', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', escuela_naval: '#2e5a8a', calabozo: '#5a5a62', molino_coral: '#f07a8a', faro_costa: '#e8d8b8', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -10789,7 +10810,7 @@ let tCaldera = 0;
 function tickCaldera(dt: number) {
   if ((tCaldera += dt) < 1) return;
   const paso = tCaldera; tCaldera = 0;
-  PL.tick(estado.piratas, paso); tickBuceo(paso); CZ.tick(estado.calabozo, paso); if (estado.calabozo.presos.some((p) => p.espera > 0)) firmaPanel = ''; // v0.99.253
+  PL.tick(estado.piratas, paso); tickBuceo(paso); tickFaros(paso); CZ.tick(estado.calabozo, paso); if (estado.calabozo.presos.some((p) => p.espera > 0)) firmaPanel = ''; // v0.99.253
   tickMolinoCoral(paso); // v0.99.254
   tickHijos(paso); // v0.99.256
   const antes = new Map(estado.hielo.colonias.map((c) => [c.reino, DC.pobDe(estado.caldera, c.reino).n]));
@@ -15706,7 +15727,7 @@ function panelJusticia(eco: Economia) {
   return `<h3>Justicia, espías y el pueblo</h3>${JUS.filas(estado.emerg.jus, entJus(eco)).map((x) => `<div class="dato">${x}</div>`).join('')}`;
 }
 /** v0.99.95: niveles de edificios por tipo; los que mejoran con la era cuentan nivel × su valor de la era. */
-const ESCALADOS = new Set<string>(['hospicio', 'vertedero', 'dique', 'cementerio', 'monumento', 'bodega', 'telar', 'joyeria', 'censo', 'aduana', 'refugio', 'puerta_ciudad', 'caldera', 'tuberias', 'escuela_naval', 'calabozo', 'molino_coral']);
+const ESCALADOS = new Set<string>(['hospicio', 'vertedero', 'dique', 'cementerio', 'monumento', 'bodega', 'telar', 'joyeria', 'censo', 'aduana', 'refugio', 'puerta_ciudad', 'caldera', 'tuberias', 'escuela_naval', 'calabozo', 'molino_coral', 'faro_costa']);
 function nivEra(eco: Economia): Record<string, number> {
   const niv: Record<string, number> = {}, era = E.eraDe(eco);
   for (const b of eco.edificios) if (E.activo(b)) niv[b.tipo] = (niv[b.tipo] ?? 0) + b.nivel * (ESCALADOS.has(b.tipo) ? ME.valorEra(b.tipo as Parameters<typeof ME.valorEra>[0], era) : 1);

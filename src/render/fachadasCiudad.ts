@@ -238,6 +238,20 @@ export const FACHADAS_CIUDAD = {
     cartel(ctx, k, 15, 12, 'piedra', false);
     return;
   },
+  faro_costa(ctx: Ctx, k: Mat) { // v0.99.263: torre alta y estrecha sobre las rocas; la luz cambia con la era
+    suelo(ctx, 0, 37, 32);
+    for (const [x, w] of [[3, 9], [20, 10], [9, 14]] as [number, number][]) { R(ctx, O, x, 31, w, 6); R(ctx, '#7a7a80', x + 1, 32, w - 2, 5); R(ctx, '#9a9aa2', x + 1, 32, w - 2, 1); } // rocas
+    const pie = k.era >= 3 ? k.metal[1] : k.zocalo[1], banda = k.era >= 2 ? '#c83a3a' : k.madera[1];
+    for (let y = 9; y < 33; y++) { const w = 6 + Math.round((y - 9) * 0.18); R(ctx, O, 16 - w / 2 - 1, y, w + 2, 1); R(ctx, (Math.floor((y - 9) / 5) % 2 && k.era >= 2) ? banda : pie, 16 - w / 2, y, w, 1); }
+    puerta(ctx, k, 14, 28, 4, 5); ventana(ctx, k, 15, 18, 2, 3);
+    R(ctx, O, 11, 7, 10, 2); R(ctx, k.era >= 4 ? k.metal[0] : '#3a3a40', 12, 7, 8, 1); // balcón
+    R(ctx, O, 13, 2, 6, 5); R(ctx, k.era === 5 ? '#9ad8ff' : k.era >= 3 ? '#fff2a0' : '#ff9a3a', 14, 3, 4, 3); // linterna
+    R(ctx, O, 12, 1, 8, 1); px(ctx, O, 16, 0);
+    if (k.era >= 3) { ctx.fillStyle = k.era === 5 ? 'rgba(154,216,255,0.35)' : 'rgba(255,240,160,0.3)'; ctx.beginPath(); ctx.moveTo(18, 4); ctx.lineTo(32, 0); ctx.lineTo(32, 9); ctx.closePath(); ctx.fill(); }
+    if (k.era === 1) { px(ctx, '#ffd04a', 15, 2); px(ctx, '#ff6a2a', 16, 1); }
+    if (k.era === 5) luzEter(ctx, 16, 4);
+    return;
+  },
   refugio(ctx: Ctx, k: Mat) {
     suelo(ctx, 0, 37, 32);
     ctx.fillStyle = O; ctx.beginPath(); ctx.ellipse(16, 37, 15, 17, 0, Math.PI, 0); ctx.fill();

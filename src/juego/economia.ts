@@ -39,7 +39,7 @@ export type TipoEd = 'forja_ascenso' | 'aeropuerto' | 'santuario_norte' | 'pabel
   | 'mina_carbon' | 'mina_cobre' | 'latoneria' | 'aceria' | 'taller' | 'tesla' | 'estacion' | 'pozo_eter' | 'garaje' | 'trampa' | 'taberna'
   | 'ayuntamiento' | 'campo_tiro' | 'arsenal' | 'ballesta' | 'foso' | 'gremio' | 'gabinete' | 'laboratorio'
   | 'domador' | 'establo' | 'corral' | 'nido_dragones' | 'trono' | 'puesto' | 'farola' | 'estatua' | 'cuerpo_guardia'
-  | 'coloso' | 'fosil' | 'faro' | 'templo' | 'plaza' | 'banos' | 'pesqueria' | 'universidad' | 'observatorio' | 'fuente' | 'parque' | 'despensa' | 'cochera' | 'teatro' | 'bomberos' | 'comisaria' | 'hospital' | 'central_bomberos' | 'jefatura' | 'hospital_general' | 'mina_yac' | 'colonia' | 'molino' | 'escuela' | 'posada' | 'lavadero' | 'ganaderia' | 'oficina_colonial' | 'astillero' | 'hospicio' | 'vertedero' | 'dique' | 'cementerio' | 'monumento' | 'bodega' | 'telar' | 'joyeria' | 'hipodromo' | 'censo' | 'aduana' | 'refugio' | 'puerta_ciudad' | 'caldera' | 'tuberias' | 'escuela_naval' | 'calabozo' | 'molino_coral' | IdFe;
+  | 'coloso' | 'fosil' | 'faro' | 'templo' | 'plaza' | 'banos' | 'pesqueria' | 'universidad' | 'observatorio' | 'fuente' | 'parque' | 'despensa' | 'cochera' | 'teatro' | 'bomberos' | 'comisaria' | 'hospital' | 'central_bomberos' | 'jefatura' | 'hospital_general' | 'mina_yac' | 'colonia' | 'molino' | 'escuela' | 'posada' | 'lavadero' | 'ganaderia' | 'oficina_colonial' | 'astillero' | 'hospicio' | 'vertedero' | 'dique' | 'cementerio' | 'monumento' | 'bodega' | 'telar' | 'joyeria' | 'hipodromo' | 'censo' | 'aduana' | 'refugio' | 'puerta_ciudad' | 'caldera' | 'tuberias' | 'escuela_naval' | 'calabozo' | 'molino_coral' | 'faro_costa' | IdFe;
 
 export interface DefEd {
   nombre: string;
@@ -275,6 +275,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   tuberias: { nombre: 'Red de tuberías de vapor', desc: 'Lleva vapor a las fábricas: sin red producen menos; con ella, más.', coste: { hierro: 100, laton: 60 }, obra: 18, trabajadores: 1, era: 3, unico: true },
   escuela_naval: { nombre: 'Escuela de Capitanes de Navío', desc: 'Forma capitanes que saben cruzar el oleaje: imprescindible (con la Carta de Mareas) para pasar el Estrecho del Confín a las Tierras Reinadas. Tus barcos navegan más rápido.', coste: { madera: 400, piedra: 300, hierro: 80, oro: 600 }, obra: 30, trabajadores: 3, era: 2, unico: true },
   calabozo: { nombre: 'Calabozo', desc: 'Encierra a los capitanes piratas que captures y sácales la verdad: fragmentos de la Carta de Mareas, mapas de los reinos de las Tierras Reinadas y el paradero de nobles secuestrados. Encarga aquí misiones de secuestro.', coste: { piedra: 350, hierro: 120, oro: 300 }, obra: 24, trabajadores: 2, era: 2, unico: true },
+  faro_costa: { nombre: 'Faro de señales', desc: 'Torre de luz en la costa (máx. 4). Atrae BARCOS MERCANTES que dejan oro cada minuto, y su farero te AVISA de las tormentas que se acercan cuando navegas por el Poniente.', coste: { madera: 200, piedra: 350, hierro: 40, oro: 250 }, obra: 18, trabajadores: 1, era: 2 },
   molino_coral: { nombre: 'Molino de coral', desc: 'Muele el coral vivo del Poniente con cal y lo convierte en PASTA DE CORAL: lo único que une los materiales del Confín (Ingenios y castillo 13-15).', coste: { madera: 300, piedra: 400, hierro: 60, oro: 300 }, obra: 22, trabajadores: 3, era: 2, unico: true },
   escuela: { nombre: 'Escuela', desc: 'Los niños aprenden a leer: da Educación a las casas cercanas: una necesidad más para que suban de categoría.', coste: { madera: 70, piedra: 50, oro: 30 }, obra: 14, trabajadores: 1 },
   ganaderia: { nombre: 'Granja ganadera', desc: 'Corrales, establos y pastos para el GANADO: un cercado por especie. Solo cría animales que el Rey haya DOMESTICADO antes (acércate a un uro, un muflón, un jabalí… con comida y pulsa E). Cada animal da el doble que suelto en una granja. Trae su PARCELA de corrales (2 casillas a cada lado y detrás): 3 corrales, 5 desde el nivel 2.', coste: { madera: 120, piedra: 30, oro: 30 }, obra: 16, trabajadores: 3 },
@@ -525,6 +526,7 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   escuela_naval: { ed: ['puerto'] },
   calabozo: { ed: ['cuartel'] },
   molino_coral: { ed: ['puerto'] },
+  faro_costa: { ed: ['puerto'] },
   vertedero: { casas: 6 },
   dique: { casas: 6 },
   cementerio: { casas: 10 },

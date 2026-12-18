@@ -29,7 +29,7 @@ export const APARTADOS: Apartado[] = [
     { id: 'eter', nombre: 'Éter', desc: 'La energía de la última era.', eds: ['pozo_eter', 'garaje'] },
   ] },
   { id: 'comercio', nombre: 'Comercio y transporte', icono: '💰', desc: 'Mercados, bancos, puertos, trenes y colonias.', subs: [
-    { id: 'comercio', nombre: 'Comercio', desc: 'Compra, venta y oro.', eds: ['mercado', 'banco', 'puerto', 'molino_coral'] },
+    { id: 'comercio', nombre: 'Comercio', desc: 'Compra, venta y oro.', eds: ['mercado', 'banco', 'puerto', 'molino_coral', 'faro_costa'] },
     { id: 'transporte', nombre: 'Transporte', desc: 'Carros, trenes y estaciones.', eds: ['cochera', 'estacion'] },
     { id: 'caminos', nombre: 'Calles y caminos', desc: 'Todo edificio necesita una calle que llegue al castillo.', eds: [], herramienta: 'caminos' },
     { id: 'rampas', nombre: 'Rampas', desc: 'Talla una rampa en un acantilado para subir y bajar sin rodear.', eds: [], herramienta: 'rampas' },
