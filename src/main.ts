@@ -13950,6 +13950,11 @@ const SUG_IMPERIO = ['Imperio de Escama', 'Reino del Vapor', 'Corona de Basalto'
 const SUG_CAPITAL = ['Nueva Corona', 'Villavapor', 'Bastión', 'Puerto Engranaje', 'Escamadura', 'Altoforno'];
 const SUG_REY = ['Aldric', 'Bermudo', 'Ramiro', 'Urraca', 'Sancha', 'Ordoño', 'Elvira', 'Fruela'];
 const SUG_DINASTIA = ['Escama', 'Cobrefuego', 'Valdeceniza', 'Pernoforja', 'Garra Alta', 'Brasaluna'];
+/** v0.99.242: la proclama que se va escribiendo con los nombres elegidos */
+function proclamaBautizo() {
+  const v = (id: string) => esc($<HTMLInputElement>(id).value.trim() || '…');
+  $('bau-proclama').innerHTML = `<small>Así lo proclaman los heraldos:</small>«Yo, <b>${v('bau-rey')} I</b> de la Casa <b>${v('bau-dinastia')}</b>, soberano de <b>${v('bau-imperio')}</b>, alzo mi trono en <b>${v('bau-capital')}</b>.»`;
+}
 function bautizarImperio() {
   let d = document.getElementById('dlg-bautizo');
   const al = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
@@ -13957,14 +13962,15 @@ function bautizarImperio() {
     d = document.createElement('div'); d.id = 'dlg-bautizo'; d.className = 'dlg';
     d.innerHTML = `<div class="caja bau-caja"><div class="bau-sello"><img src="${iconoUI('linaje')}" alt=""></div><h2>Funda tu imperio</h2>
       <p class="nota">Antes de empezar, pon nombre a tu historia. Podrás leerlo en el árbol genealógico y en las crónicas.</p>
-      <label class="bau-campo"><span>Nombre del imperio</span><div><input id="bau-imperio" maxlength="28"><button class="mini" data-bau-azar="imperio" title="Otro al azar">⟳</button></div></label>
-      <label class="bau-campo"><span>Nombre de la capital</span><div><input id="bau-capital" maxlength="24"><button class="mini" data-bau-azar="capital" title="Otro al azar">⟳</button></div></label>
-      <label class="bau-campo"><span>Tu primer rey o reina</span><div><input id="bau-rey" maxlength="18"><button class="mini" data-bau-azar="rey" title="Otro al azar">⟳</button></div></label>
-      <label class="bau-campo"><span>Su dinastía (apellido de la casa real)</span><div><input id="bau-dinastia" maxlength="18"><button class="mini" data-bau-azar="dinastia" title="Otro al azar">⟳</button></div></label>
+      <label class="bau-campo"><span>Nombre del imperio</span><div><i class="bau-ico"><img src="${iconoUI('bandera')}" alt=""></i><input id="bau-imperio" maxlength="28"><button class="mini" data-bau-azar="imperio" title="Otro al azar">⟳</button></div></label>
+      <label class="bau-campo"><span>Nombre de la capital</span><div><i class="bau-ico"><img src="${iconoUI('aldea')}" alt=""></i><input id="bau-capital" maxlength="24"><button class="mini" data-bau-azar="capital" title="Otro al azar">⟳</button></div></label>
+      <label class="bau-campo"><span>Tu primer rey o reina</span><div><i class="bau-ico"><img src="${iconoUI('trono')}" alt=""></i><input id="bau-rey" maxlength="18"><button class="mini" data-bau-azar="rey" title="Otro al azar">⟳</button></div></label>
+      <label class="bau-campo"><span>Su dinastía (apellido de la casa real)</span><div><i class="bau-ico"><img src="${iconoUI('linaje')}" alt=""></i><input id="bau-dinastia" maxlength="18"><button class="mini" data-bau-azar="dinastia" title="Otro al azar">⟳</button></div></label>
+      <div class="bau-proclama" id="bau-proclama"></div>
       <div class="fila"><button class="primario grande" id="bau-ok">Empezar el reinado</button></div></div>`;
     document.body.append(d);
     const SUG: Record<string, string[]> = { imperio: SUG_IMPERIO, capital: SUG_CAPITAL, rey: SUG_REY, dinastia: SUG_DINASTIA };
-    d.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-bau-azar]'); if (b) { e.preventDefault(); $<HTMLInputElement>('bau-' + b.dataset.bauAzar).value = al(SUG[b.dataset.bauAzar!]); A.sonar('clic'); } });
+    d.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-bau-azar]'); if (b) { e.preventDefault(); $<HTMLInputElement>('bau-' + b.dataset.bauAzar).value = al(SUG[b.dataset.bauAzar!]); A.sonar('clic'); proclamaBautizo(); } });
     $('bau-ok').onclick = () => {
       const v = (id: string, def: string) => $<HTMLInputElement>(id).value.trim().replace(/\s+/g, ' ') || def;
       const imperio = v('bau-imperio', 'Imperio de Escama'), capital = v('bau-capital', 'Nueva Corona'), rey = v('bau-rey', 'Aldric'), din = v('bau-dinastia', 'Escama');
@@ -13975,11 +13981,12 @@ function bautizarImperio() {
       d!.hidden = true; A.tintineo('subir', 1); crearPersonaje(); // v0.99.235: luego, el creador de personaje
     };
     d.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') $('bau-ok').click(); });
+    d.addEventListener('input', proclamaBautizo);
   }
   const lj = estado.reino.linaje;
   $<HTMLInputElement>('bau-imperio').value = lj.imperio ?? al(SUG_IMPERIO); $<HTMLInputElement>('bau-capital').value = lj.capital ?? al(SUG_CAPITAL);
   $<HTMLInputElement>('bau-rey').value = lj.nombre ?? al(SUG_REY); $<HTMLInputElement>('bau-dinastia').value = lj.dinastia ?? al(SUG_DINASTIA);
-  d.hidden = false; A.sonar('menu-abrir'); $<HTMLInputElement>('bau-imperio').focus();
+  proclamaBautizo(); d.hidden = false; A.sonar('menu-abrir'); $<HTMLInputElement>('bau-imperio').focus();
 }
 function jugar() {
   if (!enInicio || $('inicio-menu').hidden) return;

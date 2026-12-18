@@ -347,3 +347,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.239: el Rey del jugador en el árbol genealógico (FAM.sincronizarRey/reyMuere, Persona.esRey/fueRey): sale con su Reina en la familia de su dinastía; al morir queda como «REINÓ» y su hijo con la Reina aparece como nuevo «REY». El Rey no muere de viejo ni se casa solo.
 - v0.99.240: bonos de altura suaves (máx. ±4 % vida/fuerza/velocidad/esquiva), siguen equilibrados.
 - v0.99.241: «Funda tu imperio»: campos de nombre como placas de pergamino con marco de latón, letra con serifa grande en tinta oscura, etiquetas con línea y botón de azar dorado (antes crema + blanco).
+- v0.99.242: «Funda tu imperio» más mimado: título en cinta roja, icono pixel en cada campo (bandera, aldea, trono, linaje), marco de latón y proclama de los heraldos que se escribe en vivo con los nombres.
