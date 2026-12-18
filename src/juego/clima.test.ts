@@ -42,3 +42,20 @@ describe('mundo vivo: clima (v0.26)', () => {
     expect(E.defensaMaravillas(e)).toBe(150);
   });
 });
+
+import * as CL2 from './clima';
+describe('clima por bioma (v0.99.183)', () => {
+  const buscar = (zona: CL2.Zona, est: CL2.Estacion) => { const e = CL2.ESTACIONES.indexOf(est); for (let k = 0; k < 400; k++) { const t = (e + 4 * k) * CL2.ESTACION_MS + 1000; for (let b = 0; b < 15; b++) { const tt = t + b * CL2.BLOQUE; const w = CL2.tiempoEn(100, 100, tt, false, zona); if (CL2.esTemporal(w)) return w; } } return null; };
+  it('cada bioma tiene su temporal en su estación', () => {
+    expect(buscar('seco', 'verano')).toBe('arena');
+    expect(buscar('frio', 'invierno')).toBe('ventisca');
+    expect(buscar('humedo', 'primavera')).toBe('monzon');
+    expect(buscar('templado', 'verano')).toBeNull();
+    expect(buscar('seco', 'invierno')).toBeNull();
+  });
+  it('estar preparado evita perder comida', () => {
+    const t = CL2.ESTACION_MS + 1; // verano
+    expect(CL2.factorComida(t, 'arena', false)).toBeLessThan(CL2.factorComida(t, 'arena', true));
+    expect(CL2.factorComida(t, 'arena', true)).toBe(CL2.factorComida(t, 'despejado'));
+  });
+});

@@ -624,12 +624,27 @@ let gAvisadoProx = 0, gAnunciado = 0;
 const climaForzado: { tiempo?: CL.Tiempo; luz?: number; estacion?: CL.Estacion } = {};
 const estAhora = (): CL.Estacion => climaForzado.estacion ?? CL.estacionDe(Date.now());
 const FRIOS = new Set<number>([T.TUNDRA, T.GLACIAR, T.CUMBRE]);
+/** v0.99.183: zona de clima de cada bioma (tormentas de arena, ventiscas y monzones). */
+const SECOS = new Set<number>([T.DESIERTO, T.SABANA]), HUMEDOS = new Set<number>([T.SELVA, T.CIENAGA, T.MANGLAR]);
+const zonaClima = (t: number): CL.Zona => (SECOS.has(t) ? 'seco' : FRIOS.has(t) || t === T.TAIGA ? 'frio' : HUMEDOS.has(t) ? 'humedo' : 'templado');
+const tiempoAqui = (x: number, y: number, t: number) => { const ti = M.tipoEn(x, y); return CL.tiempoEn(x, y, t, FRIOS.has(ti), zonaClima(ti)); };
+const protegidaDe = (tc: CL.Tiempo) => CL.esTemporal(tc) && estado.eco.edificios.some((b) => b.obra <= 0 && CL.TEMPORAL[tc].protege.includes(b.tipo));
+let temporalVisto = '', temporalAvisado = -1;
+/** Avisa cuando un temporal llega a la ciudad y, 6 min antes, cuando se acerca (para prepararse). */
+function avisosTemporal(t: number) {
+  const c = estado.ciudad; if (!c || enInicio) return;
+  const ahora = tiempoAqui(c.x, c.y, t), sig = CL.BLOQUE * (Math.floor(t / CL.BLOQUE) + 1), luego = tiempoAqui(c.x, c.y, sig + 1);
+  if (CL.esTemporal(ahora) && temporalVisto !== ahora) { const d = CL.TEMPORAL[ahora]; avisar(`${d.icono} ${CL.NOMBRE_TIEMPO[ahora]} en tu ciudad: ${d.texto}${protegidaDe(ahora) ? ', pero estás preparado y no pierdes comida.' : ` (−20 % comida). Lo evita ${d.nombreProtege}.`}`, protegidaDe(ahora) ? 'bien' : 'mal'); }
+  temporalVisto = CL.esTemporal(ahora) ? ahora : '';
+  if (CL.esTemporal(luego) && luego !== ahora && temporalAvisado !== sig) { temporalAvisado = sig; const d = CL.TEMPORAL[luego]; if (!protegidaDe(luego)) avisar(`${d.icono} Se acerca ${CL.NOMBRE_TIEMPO[luego].toLowerCase()} (en ${Math.ceil((sig - t) / 60000)} min). Prepárate con ${d.nombreProtege}.`, 'mal'); }
+}
 function actualizarClima() {
   const t = Date.now();
   if (t - climaT < 1000) return;
   climaT = t;
   const r = estado.rey, c = estado.ciudad;
-  tiempoRey = climaForzado.tiempo ?? CL.tiempoEn(r.x, r.y, t, FRIOS.has(M.tipoEn(r.x, r.y)));
+  tiempoRey = climaForzado.tiempo ?? tiempoAqui(r.x, r.y, t);
+  avisosTemporal(t); // v0.99.183
   { // eventos de temporada
     const nuevo = EV.eventoEn(t);
     if (nuevo?.ev.id !== evActual?.ev.id) {
@@ -659,7 +674,7 @@ function actualizarClima() {
   if (c && !enInicio && E.sinLena(estado.eco) && t - avisoLenaT > 90000) { avisoLenaT = t; avisar('🥶 ¡Sin madera! Las casas pasan frío y el ánimo cae. Pon más aserraderos o talar leña.', 'mal'); }
   const efe = EV.efectosDe(evActual?.ev ?? null);
   E.ponerEstacion(estAhora() === 'invierno' ? efe.lena * CR.efectos(estado.crisis).lena : 0, efe.oro, efe.felicidad); // v0.99.33: invierno largo
-  E.ponerClima((c ? CL.factorComida(t, CL.tiempoEn(c.x, c.y, t, FRIOS.has(M.tipoEn(c.x, c.y)))) : 1) * FL.bonoComida(estado.efectos, t) * efe.comida);
+  E.ponerClima((c ? (() => { const tc = tiempoAqui(c.x, c.y, t); return CL.factorComida(t, tc, protegidaDe(tc)); })() : 1) * FL.bonoComida(estado.efectos, t) * efe.comida);
   const ie = CL.indiceEstacion(t);
   if (estacionVista >= 0 && ie !== estacionVista) {
     const est = CL.estacionDe(t);
@@ -722,19 +737,25 @@ function dibujarClima() {
   if (gActual?.ev.tinte) { ctx.fillStyle = gActual.ev.tinte; ctx.fillRect(0, 0, W, H); } // v0.49: tinte del evento global
   if (!opcionesClima()) return;
   const tiempo = tiempoRey;
-  if (tiempo === 'lluvia' || tiempo === 'tormenta' || tiempo === 'nieve') {
-    const n = tiempo === 'nieve' ? 140 : tiempo === 'tormenta' ? 260 : 170;
+  if (tiempo === 'arena') { // v0.99.183: tormenta de arena: neblina ocre y granos de lado
+    ctx.fillStyle = 'rgba(190,140,70,0.3)'; ctx.fillRect(0, 0, W, H);
+    while (gotas.length < 220) gotas.push({ x: Math.random() * W, y: Math.random() * H, v: 0.6 + Math.random() * 0.8 }); gotas.length = 220;
+    ctx.fillStyle = 'rgba(140,90,35,0.8)'; for (const g of gotas) { g.x += 10 * g.v * dpr; g.y += Math.sin((g.x + g.v * 90) / 60) * 0.8; if (g.x > W) { g.x = -6; g.y = Math.random() * H; } ctx.fillRect(g.x, g.y, 8 * dpr, 2 * dpr); }
+  }
+  if (tiempo === 'lluvia' || tiempo === 'tormenta' || tiempo === 'nieve' || tiempo === 'ventisca' || tiempo === 'monzon') {
+    const nv = tiempo === 'nieve' || tiempo === 'ventisca', n = tiempo === 'ventisca' ? 320 : tiempo === 'nieve' ? 140 : tiempo === 'monzon' ? 380 : tiempo === 'tormenta' ? 260 : 170;
     while (gotas.length < n) gotas.push({ x: Math.random() * W, y: Math.random() * H, v: 0.6 + Math.random() * 0.8 });
     gotas.length = n;
     ctx.save();
-    if (tiempo === 'nieve') { ctx.fillStyle = 'rgba(255,255,255,0.85)'; for (const g of gotas) { g.y += 1.2 * g.v * dpr; g.x += Math.sin((g.y + g.v * 100) / 40) * 0.5; if (g.y > H) { g.y = -4; g.x = Math.random() * W; } ctx.fillRect(g.x, g.y, 3 * dpr, 3 * dpr); } }
+    if (nv) { const lado = tiempo === 'ventisca' ? 6 : 0; ctx.fillStyle = 'rgba(255,255,255,0.85)'; for (const g of gotas) { g.y += (lado ? 3 : 1.2) * g.v * dpr; g.x += Math.sin((g.y + g.v * 100) / 40) * 0.5 + lado * g.v * dpr; if (g.x > W) g.x -= W; if (g.y > H) { g.y = -4; g.x = Math.random() * W; } ctx.fillRect(g.x, g.y, 3 * dpr, 3 * dpr); } }
     else { ctx.strokeStyle = 'rgba(200,225,255,0.8)'; ctx.lineWidth = 1.6 * dpr; ctx.beginPath(); for (const g of gotas) { g.y += 9 * g.v * dpr; g.x -= 2 * g.v * dpr; if (g.y > H) { g.y = -10; g.x = Math.random() * W * 1.2; } ctx.moveTo(g.x, g.y); ctx.lineTo(g.x - 3 * dpr, g.y + 13 * dpr); } ctx.stroke(); }
     ctx.restore();
-    if (tiempo === 'tormenta' && Math.random() < 0.004) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(0, 0, W, H); }
+    if ((tiempo === 'tormenta' || tiempo === 'monzon') && Math.random() < 0.004) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(0, 0, W, H); }
   }
   if (tiempo === 'despejado' || tiempo === 'niebla') dibujarParticulasEstacion(luz);
   if (tiempo === 'niebla') { ctx.fillStyle = 'rgba(230,235,240,0.28)'; ctx.fillRect(0, 0, W, H); }
-  if (tiempo === 'lluvia' || tiempo === 'tormenta') { ctx.fillStyle = 'rgba(30,40,60,0.2)'; ctx.fillRect(0, 0, W, H); }
+  if (tiempo === 'lluvia' || tiempo === 'tormenta' || tiempo === 'monzon') { ctx.fillStyle = tiempo === 'monzon' ? 'rgba(20,40,50,0.32)' : 'rgba(30,40,60,0.2)'; ctx.fillRect(0, 0, W, H); }
+  if (tiempo === 'ventisca') { ctx.fillStyle = 'rgba(220,230,245,0.3)'; ctx.fillRect(0, 0, W, H); }
   if (CL.estacionDe(t) === 'invierno') { ctx.fillStyle = 'rgba(200,220,255,0.07)'; ctx.fillRect(0, 0, W, H); }
   if (luz < 1) { ctx.fillStyle = lunaHoy ? `rgba(60,6,10,${((1 - luz) * 0.55).toFixed(3)})` : `rgba(12,18,48,${((1 - luz) * 0.5).toFixed(3)})`; ctx.fillRect(0, 0, W, H); }
   if (lunaHoy && luz < 0.6) dibujarLunaRoja(Math.min(1, (0.6 - luz) / 0.3));

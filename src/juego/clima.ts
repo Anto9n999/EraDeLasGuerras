@@ -25,14 +25,24 @@ export function luzDe(t: number) {
 }
 export const esDeNoche = (t: number) => luzDe(t) < 0.35;
 
-export type Tiempo = 'despejado' | 'lluvia' | 'nieve' | 'niebla' | 'tormenta';
-export const NOMBRE_TIEMPO: Record<Tiempo, string> = { despejado: 'Despejado', lluvia: 'Lluvia', nieve: 'Nieve', niebla: 'Niebla', tormenta: 'Tormenta' };
+export type Tiempo = 'despejado' | 'lluvia' | 'nieve' | 'niebla' | 'tormenta' | 'arena' | 'ventisca' | 'monzon';
+export const NOMBRE_TIEMPO: Record<Tiempo, string> = { despejado: 'Despejado', lluvia: 'Lluvia', nieve: 'Nieve', niebla: 'Niebla', tormenta: 'Tormenta', arena: 'Tormenta de arena', ventisca: 'Ventisca', monzon: 'Monzón' };
+/** v0.99.183: clima marcado por bioma (mapa mental). Cada temporal tiene su edificio que lo previene. */
+export type Zona = 'templado' | 'seco' | 'frio' | 'humedo';
+export type Temporal = 'arena' | 'ventisca' | 'monzon';
+export const TEMPORAL: Record<Temporal, { zona: Zona; estaciones: Estacion[]; prob: number; icono: string; protege: string[]; nombreProtege: string; texto: string }> = {
+  arena: { zona: 'seco', estaciones: ['verano', 'primavera'], prob: 0.25, icono: '🌪', protege: ['parque'], nombreProtege: 'un Parque (sus árboles hacen de cortavientos)', texto: 'la arena entierra los cultivos' },
+  ventisca: { zona: 'frio', estaciones: ['invierno', 'otono'], prob: 0.3, icono: '🌨', protege: ['caldera', 'refugio'], nombreProtege: 'una Caldera de barrio o un Refugio', texto: 'el frío hiela los campos y la gente no sale' },
+  monzon: { zona: 'humedo', estaciones: ['primavera', 'otono'], prob: 0.3, icono: '⛈', protege: ['dique'], nombreProtege: 'un Dique', texto: 'las lluvias torrenciales anegan los campos' },
+};
+export const esTemporal = (t: Tiempo): t is Temporal => t === 'arena' || t === 'ventisca' || t === 'monzon';
 /** Bloques de 6 minutos y regiones de 600 casillas: el tiempo cambia por zonas y a ratos. */
-const BLOQUE = 6 * 60 * 1000, REGION = 600;
+export const BLOQUE = 6 * 60 * 1000, REGION = 600;
 /** Tiempo que hace en (x, y). `frio` = la casilla es fría (tundra, glaciar, cumbre) → nieva en vez de llover. */
-export function tiempoEn(x: number, y: number, t: number, frio = false): Tiempo {
+export function tiempoEn(x: number, y: number, t: number, frio = false, zona: Zona = 'templado'): Tiempo {
   const b = Math.floor(t / BLOQUE), i = Math.floor(x / REGION), j = Math.floor(y / REGION);
   const est = estacionDe(t);
+  for (const k of ['arena', 'ventisca', 'monzon'] as const) { const d = TEMPORAL[k]; if (d.zona === zona && d.estaciones.includes(est) && azar(i * 13 + b, j * 7 - b, 4244) < d.prob) return k; }
   const r = azar(i * 31 + b, j * 17 - b, 4242);
   const pLluvia = est === 'otono' ? 0.4 : est === 'primavera' ? 0.3 : est === 'invierno' ? 0.35 : 0.15;
   if (r < pLluvia) return frio || est === 'invierno' ? 'nieve' : azar(i, j + b, 4243) < 0.2 ? 'tormenta' : 'lluvia';
@@ -46,6 +56,10 @@ export const EFECTO: Record<Tiempo, { vel: number; comida: number }> = {
   tormenta: { vel: 0.8, comida: 1.05 },
   nieve: { vel: 0.75, comida: 0.85 },
   niebla: { vel: 0.95, comida: 1 },
+  arena: { vel: 0.7, comida: 0.8 },
+  ventisca: { vel: 0.6, comida: 0.8 },
+  monzon: { vel: 0.8, comida: 0.8 },
 };
 /** Multiplicador total de comida en una ciudad. */
-export const factorComida = (t: number, tiempo: Tiempo) => COMIDA_ESTACION[estacionDe(t)] * EFECTO[tiempo].comida;
+/** `protegido`: la ciudad tiene el edificio que frena ese temporal (entonces no quita comida). */
+export const factorComida = (t: number, tiempo: Tiempo, protegido = false) => COMIDA_ESTACION[estacionDe(t)] * (esTemporal(tiempo) && protegido ? 1 : EFECTO[tiempo].comida);
