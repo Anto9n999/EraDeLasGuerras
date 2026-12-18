@@ -14,6 +14,7 @@ import * as TN from './juego/turnos';
 import * as VN from './juego/vidaNorte';
 import * as VV from './juego/viveresNorte';
 import * as PCF from './juego/pasoConfin';
+import * as MRA from './juego/marea';
 import * as CZ from './juego/calabozo';
 import * as NCV from './juego/noblesCautivos';
 import * as HJ from './juego/hijos';
@@ -3350,6 +3351,71 @@ function oleajeConfin(r: { x: number; y: number }) {
   } else if (r.x >= M.ANCHO_VIEJO) { P.cruzado = true; avisar('¡Tus capitanes leen la Carta de Mareas y cruzáis el Estrecho de las Olas! Ya puedes ir y venir a las Tierras Reinadas.', 'bien'); A.sonar('victoria', 0.7); guardar(); }
 }
 /** Olas enormes en el Estrecho del Confín (solo se ven mientras no lo hayas cruzado). */
+// ---- v0.99.259: mareas, tormentas y corrientes del Poniente ----
+const ahoraMar = () => Date.now() / 1000;
+const cascoReforzado = () => TC.tiene(estado.eco, 'casco_vapor') || (tieneEscuelaNaval() && E.eraDe(estado.eco) >= 3);
+/** Multiplicador de la velocidad del barco: corriente a favor o en contra, tormenta y encallar con bajamar. */
+function factorMar(x: number, y: number, dx: number, dy: number): number {
+  if (x >= 0) return 1;
+  const t = ahoraMar(), m = Math.hypot(dx, dy) || 1;
+  let f = MRA.aFavor(MRA.corriente(x, y), dx / m, dy / m);
+  if (MRA.tormentaEn(x, y, t)) f *= 0.6;
+  if (MRA.esBajamar(t) && M.tipoEn(x, y) === M.T.COSTA) f *= MRA.ENCALLA;
+  return f;
+}
+let marAvisoT = 0, mariscoT = 0, rayoT = 0;
+function derivaMar(r: { x: number; y: number }, dt: number) {
+  if (r.x >= 0) return;
+  const t = ahoraMar(), c = MRA.corriente(r.x, r.y), st = MRA.tormentaEn(r.x, r.y, t);
+  let ddx = c.dx * 0.5, ddy = c.dy * 0.5;
+  if (st) {
+    const ef = MRA.efectoTormenta(st, r.x, r.y, cascoReforzado(), t); ddx += ef.empuje.dx; ddy += ef.empuje.dy;
+    if (ef.dano > 0) { estado.mil.rey.vida = Math.max(1, estado.mil.rey.vida - ef.dano * dt); if (JG.ajustes.destellos && Math.random() < dt * 2) reyHerido = 0.2; }
+    if (ef.rayo && performance.now() > rayoT) { rayoT = performance.now() + 1500; A.sonar('golpe', 0.7); JG.sacudir(0.4); }
+    if (performance.now() > marAvisoT) { marAvisoT = performance.now() + 15000; avisar(ef.dano > 0 ? 'Una tormenta zarandea tu barco: las olas te hieren. Sal de ella o refuerza el casco (casco de vapor, o Escuela de Capitanes en la era 3).' : 'Una tormenta te arrastra, pero tu casco reforzado aguanta.', ef.dano > 0 ? 'mal' : ''); }
+  }
+  const nx = r.x + ddx * dt, ny = r.y + ddy * dt;
+  if (navegaRey(M.tipoEn(nx, r.y))) r.x = nx;
+  if (navegaRey(M.tipoEn(r.x, ny))) r.y = ny;
+  if (MRA.esBajamar(t) && M.tipoEn(r.x, r.y) === M.T.COSTA) { // encallado en un bajío: se marisca
+    mariscoT += dt;
+    if (mariscoT >= MRA.MARISCO.cada) { mariscoT = 0; estado.eco.rec.oro += MRA.MARISCO.oro; JG.flotar(r.x, r.y - 1, `+${MRA.MARISCO.oro} oro (marisco)`, '#ffe08a'); }
+    if (performance.now() > marAvisoT) { marAvisoT = performance.now() + 20000; avisar('Bajamar: el barco encalla en los bajíos y va muy lento, pero tus marineros recogen marisco. Busca aguas profundas o espera a la pleamar.', ''); }
+  }
+}
+function dibujarMarea() {
+  const w = cam.W / 2 / cam.s, h = cam.H / 2 / cam.s;
+  if (cam.x - w >= 0) return;
+  const t = ahoraMar(), ms = performance.now();
+  ctx.save();
+  for (const st of MRA.tormentas(t)) { // nubarrones y lluvia
+    if (Math.abs(st.x - cam.x) > w + st.r || Math.abs(st.y - cam.y) > h + st.r) continue;
+    const [sx, sy] = aPantalla(cam, st.x, st.y), R = st.r * cam.s;
+    const gr = ctx.createRadialGradient(sx, sy, R * 0.2, sx, sy, R); gr.addColorStop(0, 'rgba(20,24,40,0.55)'); gr.addColorStop(1, 'rgba(20,24,40,0)');
+    ctx.fillStyle = gr; ctx.fillRect(sx - R, sy - R, R * 2, R * 2);
+    ctx.strokeStyle = 'rgba(190,210,240,0.45)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let k = 0; k < 160; k++) { const a = (k * 2.399) % (Math.PI * 2), d = Math.sqrt((k * 0.618) % 1) * R, px = sx + Math.cos(a) * d, py = sy + Math.sin(a) * d + ((ms / 3 + k * 37) % 24) - 12; ctx.moveTo(px, py); ctx.lineTo(px - 3, py + 9); }
+    ctx.stroke();
+    if (Math.sin(t * 7 + st.k) > 0.985) { ctx.fillStyle = 'rgba(255,255,240,0.25)'; ctx.fillRect(sx - R, sy - R, R * 2, R * 2); }
+  }
+  if (cam.s >= 1.2) { // flechas de corriente en el agua
+    const paso = 16, x0 = Math.floor((cam.x - w) / paso) * paso, y0 = Math.floor((cam.y - h) / paso) * paso;
+    ctx.strokeStyle = 'rgba(220,245,255,0.35)'; ctx.lineWidth = Math.max(1, cam.s * 0.15); ctx.beginPath();
+    for (let y = y0; y <= cam.y + h; y += paso) for (let x = x0; x <= Math.min(0, cam.x + w); x += paso) {
+      if (!M.esAgua(M.tipoEn(x, y))) continue;
+      const c = MRA.corriente(x, y), fase = ((ms / 1000) * 0.6 + (x + y) * 0.05) % 1, L = 5;
+      const [ax, ay] = aPantalla(cam, x + c.dx * L * fase, y + c.dy * L * fase), [bx, by] = aPantalla(cam, x + c.dx * L * (fase + 0.4), y + c.dy * L * (fase + 0.4));
+      ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+    }
+    ctx.stroke();
+  }
+  if (estado.mil.navegando && estado.rey.x < 0) { // la marea, arriba
+    const baja = MRA.esBajamar(t), txt = baja ? 'BAJAMAR: cuidado con los bajíos' : `Marea ${Math.round(MRA.nivel(t) * 100)} % · bajamar en ${Math.ceil(MRA.hastaBajamar(t) / 60)} min`;
+    ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,0.55)'; const tw = ctx.measureText(txt).width;
+    ctx.fillRect(cam.W / 2 - tw / 2 - 8, 64, tw + 16, 20); ctx.fillStyle = baja ? '#ffd27a' : '#cfeaff'; ctx.fillText(txt, cam.W / 2, 79);
+  }
+  ctx.restore();
+}
 function dibujarOlasConfin() {
   if (estado.paso.cruzado || cam.s < 1.5) return;
   const w = cam.W / 2 / cam.s, h = cam.H / 2 / cam.s;
@@ -7334,7 +7400,7 @@ function actualizar(dt: number) {
     const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula'), TC.tiene(estado.eco, 'casco_vapor'), TC.tiene(estado.eco, 'helice')) * (1 + GA.ef(estado.eco, 'barco')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) * (tieneEscuelaNaval() ? 1 + 0.05 * ME.valorEra('escuela_naval', E.eraDe(estado.eco)) : 1) * (r.y < 0 && Z4.puedeRomperHielo(estado.z4) ? Z4.VEL_HIELO : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.velEn(r.x, r.y)) : estado.modo === 'rey' ? RPG.velBioma(t, M.velEn(r.x, r.y)) : M.velEn(r.x, r.y); // v0.99.211: biomas parecidos
     const vel0 = (VEL_REY * (correrRey ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1) * frenoVentisca() * (bebiendoT > 0 ? LENTO_BEBER : 1) * velEstado * alturaRey().vel; // v0.99.235: la altura
     const vel = dashT > 0 ? RPG.DASH.dist / RPG.DASH.dur : vel0 * (bloqueando() ? 0.45 : 1); // v0.99.211: esquiva y guardia
-    const vn = nav ? VZ.velFlota(flotaTipos(), r.y < 0) : nieveRey(), nx = r.x + dx * vel * vn * dt, ny = r.y + dy * vel * vn * dt; // v0.99.152: la nieve del norte
+    const vn = nav ? VZ.velFlota(flotaTipos(), r.y < 0) * factorMar(r.x, r.y, dx, dy) : nieveRey(), nx = r.x + dx * vel * vn * dt, ny = r.y + dy * vel * vn * dt; // v0.99.152: la nieve del norte
     const pisa = (x: number, y: number) => (nav ? navegaRey(M.tipoEn(x, y)) && Z4.barcoPuedeEstar(y, Z4.puedeRomperHielo(estado.z4), M.DESHIELO) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y) || NV.hieloPisable(y, M.tipoEn(x, y))) && !cerradaAsalto(x, y) && !MU.bloquea(estado.eco, x, y, false));
     // v0.99.7: los edificios tienen paredes (si el Rey ha quedado dentro de uno, puede salir)
     const toca = (x: number, y: number) => solido(x + 0.22, y) || solido(x - 0.22, y) || solido(x, y + 0.12) || solido(x, y - 0.25);
@@ -7347,6 +7413,7 @@ function actualizar(dt: number) {
     else r.dir = dy > 0 ? 0 : 1;
     if (Math.abs(dx) > 0.2) reyMiraIzq = dx < 0;
   }
+  if (estado.mil.navegando && estado.mil.rey.muerto <= 0) derivaMar(r, dt); // v0.99.259: corrientes y tormentas
 
   actualizarClima();
   if (estado.ciudad && !enInicio) { recogerPistas(dt); actualizarEventosMapa(dt); }
@@ -13733,7 +13800,7 @@ function dibujarMarcasJefe() {
 }
 function dibujarProyectiles() {
   dibujarMarcasJefe();
-  dibujarOlasConfin();
+  dibujarOlasConfin(); dibujarMarea();
   for (const p of estado.mil.proyectiles) {
     const f = Math.min(1, p.t / p.dur);
     const wx = p.x + (p.tx - p.x) * f, wy = p.y + (p.ty - p.y) * f - Math.sin(f * Math.PI) * 0.8;
