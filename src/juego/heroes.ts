@@ -8,7 +8,7 @@ import { PIEZAS_REY } from './arsenalRey';
 import { ESCUDO, PARTE_CORTA, PARTE_CUCHILLO } from './equipoRey';
 
 export interface Aspecto extends Blason { capa: string; corona: 'oro' | 'hierro' | 'laton' | 'eter'; estandarte: string }
-export interface Linaje { dinastia: string; nombre: string; generacion: number }
+export interface Linaje { dinastia: string; nombre: string; generacion: number; /** v0.99.234: nombre del imperio y de la capital elegidos al empezar */ imperio?: string; capital?: string; bautizado?: boolean }
 export interface DatosRey {
   /** v0.99.222: zona más lejana a la que ha llegado (1-4; armas de efecto) */
   zonaMax?: number;

@@ -2019,3 +2019,52 @@ body.m-rey #b-accion, body.m-rey #b-grito { bottom: 170px !important; }
 .gen-ley i { display: inline-block; width: 12px; height: 8px; margin-right: 4px; border-radius: 2px; vertical-align: middle; }
 .gen-ley .m { background: #4a7ab8; } .gen-ley .f { background: #c85a8a; } .gen-ley .r { background: #e8c060; box-shadow: 0 0 0 1px #a07a20; } .gen-ley .x { background: #b8b0a0; } .gen-ley .s { background: #e8b830; clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 36%); width: 10px; height: 10px; }
 .gen-hist { margin-top: 8px; padding: 6px 10px; border-left: 3px solid #c8a040; background: #fbf4e2; font-size: 11px; color: #5a4028; max-height: 80px; overflow: auto; }
+/* v0.99.234: árbol genealógico como pergamino iluminado: medallones con marco, cintas con el nombre, ramas de tinta,
+   números de generación a la izquierda y un árbol dibujado de fondo */
+.gen-imp { display: block; font-style: normal; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: #8a5a20; }
+.gen-lienzo { position: relative; padding: 18px 10px 22px 70px !important; border: 3px double #8a6a40;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%23a08050' stroke-opacity='.18' stroke-width='6' stroke-linecap='round'%3E%3Cpath d='M100 200 C100 150 96 120 100 90 M100 120 C80 100 60 96 40 70 M100 110 C120 92 140 90 160 66 M100 90 C92 70 80 50 70 30 M100 90 C110 66 120 48 132 28 M60 86 C46 84 30 80 20 70 M140 82 C156 80 170 76 182 64'/%3E%3C/g%3E%3Cg fill='%23a08050' fill-opacity='.10'%3E%3Ccircle cx='40' cy='62' r='22'/%3E%3Ccircle cx='70' cy='28' r='24'/%3E%3Ccircle cx='132' cy='26' r='24'/%3E%3Ccircle cx='162' cy='60' r='22'/%3E%3Ccircle cx='100' cy='40' r='26'/%3E%3C/g%3E%3C/svg%3E") center bottom / min(640px, 90%) auto no-repeat,
+    radial-gradient(ellipse at 50% 0, #fffaf0, #f2e4c2 60%, #e2cc98) !important; }
+.gen-int { position: relative; min-width: max-content; }
+.gen-gens { position: absolute; left: -64px; top: 0; bottom: 0; width: 54px; }
+.gen-gens span { position: absolute; left: 0; width: 50px; height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 2px solid #c8a87088;
+  font: 700 22px/1 Georgia, serif; color: #7a4a20; text-shadow: 0 1px 0 #fff8; }
+.gen-gens small { font: 600 8px system-ui, sans-serif; letter-spacing: 1px; text-transform: uppercase; color: #a08050; margin-top: 3px; }
+.gen-arbol li::before, .gen-arbol li::after, .gen-arbol ul::before { border-color: #7a5230 !important; border-width: 3px !important; }
+.gen-arbol ul, .gen-arbol li { padding-top: 20px !important; }
+.gen-arbol > li { padding-top: 0 !important; }
+.gen-arbol li::before, .gen-arbol li::after, .gen-arbol ul::before { height: 20px !important; }
+.gen-p { width: 96px !important; height: 100px; padding: 0 !important; background: none !important; box-shadow: none !important; border: 0 !important; display: flex; flex-direction: column; align-items: center; }
+.gen-p.muerto { opacity: .85; filter: none; }
+.gen-marco { position: relative; display: block; width: 58px; height: 58px; border-radius: 50%; padding: 4px; box-sizing: border-box; z-index: 1;
+  background: conic-gradient(from 200deg, #e8d0a0, #8a6a40, #c8a870, #6a4a28, #e8d0a0); box-shadow: 0 0 0 2px #4a3018, 0 3px 5px #0004; }
+.gen-p.m .gen-marco { background: conic-gradient(from 200deg, #a8c8f0, #3a5a8a, #7aa0d0, #2a4070, #a8c8f0); }
+.gen-p.f .gen-marco { background: conic-gradient(from 200deg, #f0b8d0, #8a3a5a, #d87aa0, #6a2a48, #f0b8d0); }
+.gen-p.real .gen-marco { background: conic-gradient(from 200deg, #fff0a0, #a87a20, #f0c850, #7a5010, #fff0a0); box-shadow: 0 0 0 2px #4a3010, 0 0 10px #f0c85088, 0 3px 5px #0004; }
+.gen-p.real .gen-marco::before { content: ''; position: absolute; left: 50%; top: -11px; width: 22px; height: 13px; transform: translateX(-50%);
+  background: linear-gradient(180deg, #fff0a0, #e8b830 55%, #8a5a10); clip-path: polygon(0 100%, 0 30%, 22% 60%, 35% 0, 50% 50%, 65% 0, 78% 60%, 100% 30%, 100% 100%); filter: drop-shadow(0 1px 0 #4a3010); }
+.gen-p.muerto .gen-marco { background: conic-gradient(from 200deg, #d8d0c0, #6a6258, #b0a898, #4a443c, #d8d0c0); }
+.gen-marco img { width: 50px !important; height: 50px !important; margin: 0 !important; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #fffaf0, #d8c8a0) !important; box-shadow: inset 0 0 0 1px #0003 !important; }
+.gen-p.muerto .gen-marco img { background: #cfc8ba !important; }
+.gen-estrella { right: -4px !important; top: -2px !important; width: 14px !important; height: 14px !important; filter: drop-shadow(0 1px 0 #4a3010); }
+.gen-cinta { position: relative; margin-top: -6px; padding: 7px 8px 3px; min-width: 84px; max-width: 96px; box-sizing: border-box; border-radius: 3px; text-align: center;
+  background: linear-gradient(180deg, #fffaf0, #efe0bc); box-shadow: 0 0 0 1px #8a6a40, 0 2px 0 #c8b088; }
+.gen-p.real .gen-cinta { background: linear-gradient(180deg, #8a2a22, #5a1a16); box-shadow: 0 0 0 1px #3a0e0c, 0 0 0 2px #e8c060; }
+.gen-p.real .gen-cinta b { color: #fff0c8 !important; }
+.gen-p.real .gen-cinta small { color: #f0c870 !important; }
+.gen-p.muerto .gen-cinta { background: linear-gradient(180deg, #ece6da, #d8d0c0); }
+.gen-anillo { width: 26px !important; height: 3px !important; margin-top: -40px; background: #c8a040 !important; }
+.gen-anillo img { width: 18px !important; height: 18px !important; }
+/* diálogo de bautizo del imperio */
+.bau-caja { max-width: 460px !important; text-align: center; }
+.bau-sello { width: 56px; height: 56px; margin: -4px auto 4px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #c84a3a, #6a1a16); box-shadow: 0 0 0 3px #e8c060, 0 0 0 5px #5a3a10, 0 4px 8px #0005; }
+.bau-sello img { width: 32px; height: 32px; image-rendering: pixelated; }
+.bau-campo { display: block; text-align: left; margin: 8px 0; }
+.bau-campo > span { display: block; font-size: 12px; font-weight: 700; color: #6a4a20; margin-bottom: 3px; }
+.bau-campo > div { display: flex; gap: 6px; }
+.bau-campo input { flex: 1; min-width: 0; padding: 7px 10px; font-size: 15px; border-radius: 6px; border: 1px solid #b8a070; background: #fffaf0; color: #3a2410; }
+.bau-campo .mini { font-size: 16px; padding: 0 10px; }
+.gen-p.real.muerto .gen-cinta { background: linear-gradient(180deg, #8a7a70, #5a4e48) !important; }
+.gen-p.real.muerto .gen-cinta b, .gen-p.real.muerto .gen-cinta small { color: #f0e8dc !important; }
+.gen-gens small { letter-spacing: 0; font-size: 7px; }

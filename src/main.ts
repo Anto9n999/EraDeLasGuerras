@@ -5365,6 +5365,7 @@ async function abrirFundar() {
   $('dlg-lugar').innerHTML = `<span class="valoracion"><span>Bioma</span><b>${biomaSitio(sitio!.tx, sitio!.ty)}</b></span>`;
   $('dlg-fundar').hidden = false;
   const inp = $<HTMLInputElement>('nombre-ciudad');
+  if (estado.reino.linaje.capital && (!inp.value || inp.value === 'Nueva Corona')) inp.value = estado.reino.linaje.capital; // v0.99.234: la capital elegida al empezar
   inp.focus();
   inp.select();
 }
@@ -5613,7 +5614,7 @@ function avatarGen(p: FAM.Persona): string {
 function tarjetaGen(p: FAM.Persona): string {
   const tr = p.trato ? ` · ${p.trato}` : '';
   return `<div class="gen-p ${p.sexo}${p.vivo ? '' : ' muerto'}${p.realeza ? ' real' : ''}${p.fama >= 25 ? ' famoso' : ''}" title="${esc(p.nombre)} ${esc(p.familia)} · ${p.edad} años · ${esc(p.oficio)}${p.vivo ? '' : ' (fallecido)'}${p.fama >= 25 ? ` · fama ${Math.round(p.fama)}` : ''}${tr}">
-    <img src="${avatarGen(p)}" alt=""><b>${p.vivo ? '' : '† '}${esc(p.nombre)}</b><small>${p.edad} · ${esc(p.oficio)}</small>${p.fama >= 25 ? '<i class="gen-estrella"></i>' : ''}</div>`;
+    <span class="gen-marco"><img src="${avatarGen(p)}" alt="">${p.fama >= 25 ? '<i class="gen-estrella"></i>' : ''}</span><span class="gen-cinta"><b>${p.vivo ? '' : '† '}${esc(p.nombre)}</b><small>${p.edad} años · ${esc(p.oficio)}</small></span></div>`;
 }
 function nodoGen(n: FAM.NodoArbol): string {
   return `<li><div class="gen-par">${tarjetaGen(n.p)}${n.pa ? `<span class="gen-anillo"><img src="${iconoUI('anillo')}" alt="casados"></span>${tarjetaGen(n.pa)}` : ''}</div>${n.hijos.length ? `<ul>${n.hijos.map(nodoGen).join('')}</ul>` : ''}</li>`;
@@ -5632,10 +5633,10 @@ function abrirGenealogia() {
   const f = estado.emerg.fam, ramas = FAM.arbolesPorFamilia(f), lj = estado.reino.linaje, hr = FAM.herederos(f);
   if (!ramas.some((r) => r.familia === genFam)) genFam = ramas[0]?.familia ?? '';
   const sel = ramas.find((r) => r.familia === genFam);
-  const cab = `<div class="gen-cab"><div class="gen-escudo"><img src="${iconoUI('linaje')}" alt=""></div><div><b>Dinastía ${esc(lj.dinastia)}</b><small>En el trono: ${esc(lj.nombre)} · generación ${lj.generacion} · ${FAM.vivos(f).length} vecinos con nombre${hr.length ? ` · herederos: ${hr.map((x) => esc(x.nombre)).join(', ')}` : ''}</small></div></div>`;
+  const cab = `<div class="gen-cab"><div class="gen-escudo"><img src="${iconoUI('linaje')}" alt=""></div><div>${lj.imperio ? `<em class="gen-imp">${esc(lj.imperio)}${lj.capital ? ` · capital ${esc(lj.capital)}` : ''}</em>` : ''}<b>Dinastía ${esc(lj.dinastia)}</b><small>En el trono: ${esc(lj.nombre)} · generación ${lj.generacion} · ${FAM.vivos(f).length} vecinos con nombre${hr.length ? ` · herederos: ${hr.map((x) => esc(x.nombre)).join(', ')}` : ''}</small></div></div>`;
   const cuerpo = !ramas.length ? '<p class="nota">Cuando la ciudad tenga 8 vecinos, aparecerán familias con nombre y su árbol.</p>'
     : `<div class="gen-fams">${ramas.slice(0, 40).map((r) => `<button class="gen-fam${r.familia === genFam ? ' sel' : ''}${r.real ? ' real' : ''}" data-gen-fam="${esc(r.familia)}">${r.real ? 'Casa Real · ' : ''}${esc(r.familia)} <small>${r.n} · ${r.gen} gen.</small></button>`).join('')}</div>
-      <div class="gen-lienzo"><ul class="gen-arbol">${sel ? sel.raices.map(nodoGen).join('') : ''}</ul></div>
+      <div class="gen-lienzo"><div class="gen-int"><div class="gen-gens">${Array.from({ length: sel?.gen ?? 0 }, (_, i) => `<span style="top:${i * 140}px">${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][i] ?? i + 1}<small>generación</small></span>`).join('')}</div><ul class="gen-arbol">${sel ? sel.raices.map(nodoGen).join('') : ''}</ul></div></div>
       <div class="gen-ley"><span><i class="m"></i>hombre</span><span><i class="f"></i>mujer</span><span><i class="r"></i>realeza</span><span><i class="x"></i>fallecido</span><span><i class="s"></i>famoso</span></div>`;
   d.innerHTML = `<div class="caja gen-caja"><h2>Árbol genealógico</h2>${cab}${cuerpo}${f.hist.length ? `<div class="gen-hist">${f.hist.slice(0, 5).map((t) => `<div>${esc(t)}</div>`).join('')}</div>` : ''}<div class="fila"><button class="primario" data-cerrar-gen>Cerrar</button></div></div>`;
   d.hidden = false; A.sonar('menu-abrir');
@@ -13865,6 +13866,42 @@ function animarPortada() {
   };
   requestAnimationFrame(paso);
 }
+/** v0.99.234: al empezar una partida nueva: nombre del IMPERIO, de la CAPITAL y del PRIMER REY (y su dinastía). */
+const SUG_IMPERIO = ['Imperio de Escama', 'Reino del Vapor', 'Corona de Basalto', 'Dominio del Dragón', 'Imperio Ferrolumbre', 'Reino de las Calderas'];
+const SUG_CAPITAL = ['Nueva Corona', 'Villavapor', 'Bastión', 'Puerto Engranaje', 'Escamadura', 'Altoforno'];
+const SUG_REY = ['Aldric', 'Bermudo', 'Ramiro', 'Urraca', 'Sancha', 'Ordoño', 'Elvira', 'Fruela'];
+const SUG_DINASTIA = ['Escama', 'Cobrefuego', 'Valdeceniza', 'Pernoforja', 'Garra Alta', 'Brasaluna'];
+function bautizarImperio() {
+  let d = document.getElementById('dlg-bautizo');
+  const al = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+  if (!d) {
+    d = document.createElement('div'); d.id = 'dlg-bautizo'; d.className = 'dlg';
+    d.innerHTML = `<div class="caja bau-caja"><div class="bau-sello"><img src="${iconoUI('linaje')}" alt=""></div><h2>Funda tu imperio</h2>
+      <p class="nota">Antes de empezar, pon nombre a tu historia. Podrás leerlo en el árbol genealógico y en las crónicas.</p>
+      <label class="bau-campo"><span>Nombre del imperio</span><div><input id="bau-imperio" maxlength="28"><button class="mini" data-bau-azar="imperio" title="Otro al azar">⟳</button></div></label>
+      <label class="bau-campo"><span>Nombre de la capital</span><div><input id="bau-capital" maxlength="24"><button class="mini" data-bau-azar="capital" title="Otro al azar">⟳</button></div></label>
+      <label class="bau-campo"><span>Tu primer rey o reina</span><div><input id="bau-rey" maxlength="18"><button class="mini" data-bau-azar="rey" title="Otro al azar">⟳</button></div></label>
+      <label class="bau-campo"><span>Su dinastía (apellido de la casa real)</span><div><input id="bau-dinastia" maxlength="18"><button class="mini" data-bau-azar="dinastia" title="Otro al azar">⟳</button></div></label>
+      <div class="fila"><button class="primario grande" id="bau-ok">Empezar el reinado</button></div></div>`;
+    document.body.append(d);
+    const SUG: Record<string, string[]> = { imperio: SUG_IMPERIO, capital: SUG_CAPITAL, rey: SUG_REY, dinastia: SUG_DINASTIA };
+    d.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-bau-azar]'); if (b) { e.preventDefault(); $<HTMLInputElement>('bau-' + b.dataset.bauAzar).value = al(SUG[b.dataset.bauAzar!]); A.sonar('clic'); } });
+    $('bau-ok').onclick = () => {
+      const v = (id: string, def: string) => $<HTMLInputElement>(id).value.trim().replace(/\s+/g, ' ') || def;
+      const imperio = v('bau-imperio', 'Imperio de Escama'), capital = v('bau-capital', 'Nueva Corona'), rey = v('bau-rey', 'Aldric'), din = v('bau-dinastia', 'Escama');
+      const malo = [imperio, capital, rey, din].find((n) => nombreOfensivo(n));
+      if (malo) { avisar(`«${malo}» no está permitido: elige otro nombre.`, 'mal'); return; }
+      Object.assign(estado.reino.linaje, { imperio, capital, nombre: rey, dinastia: din, bautizado: true });
+      $<HTMLInputElement>('nombre-ciudad').value = capital;
+      d!.hidden = true; A.tintineo('subir', 1); jugar();
+    };
+    d.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') $('bau-ok').click(); });
+  }
+  const lj = estado.reino.linaje;
+  $<HTMLInputElement>('bau-imperio').value = lj.imperio ?? al(SUG_IMPERIO); $<HTMLInputElement>('bau-capital').value = lj.capital ?? al(SUG_CAPITAL);
+  $<HTMLInputElement>('bau-rey').value = lj.nombre ?? al(SUG_REY); $<HTMLInputElement>('bau-dinastia').value = lj.dinastia ?? al(SUG_DINASTIA);
+  d.hidden = false; A.sonar('menu-abrir'); $<HTMLInputElement>('bau-imperio').focus();
+}
 function jugar() {
   if (!enInicio || $('inicio-menu').hidden) return;
   const pruebas = new URLSearchParams(location.search);
@@ -13877,6 +13914,7 @@ function jugar() {
   }
   A.desbloquear();
   A.sonar('clic');
+  if (!estado.ciudad && !estado.reino.linaje.bautizado && !pruebas.has('sinbautizo')) { bautizarImperio(); return; } // v0.99.234
   enInicio = false;
   document.body.classList.remove("en-inicio");
   cam.x = camGuardada.x; cam.y = camGuardada.y; cam.s = zoomObjetivo = camGuardada.s;
