@@ -425,7 +425,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
       } });
     }
     for (const q of cx.deco?.piezas() ?? []) lista.push({ y: q.y + (q.id === 'alfombra' ? -0.9 : 0.6), f: () => { const sp = spriteMueble(q.id, est.adorno); g.drawImage(sp, sx(q.x), sy(q.y + 1) - sp.height * Z, sp.width * Z, sp.height * Z); } });
-    lista.push({ y: rey.y, f: () => { const sp = cx.rey(rey.dir, rey.mov ? Math.floor(rey.paso * 8) % 2 : 0), w = sp.width * Z, h = sp.height * Z; g.drawImage(sp, sx(rey.x) - w / 2, sy(rey.y) - h + 2 * Z, w, h); } });
+    lista.push({ y: rey.y, f: () => { const sp = cx.rey(rey.dir, rey.mov ? Math.floor(rey.paso * 8) % 2 : 0), w = 16 * Z, h = 16 * Z; /* v0.99.237: el Rey HD (32 px) ocupa lo mismo */ g.drawImage(sp, sx(rey.x) - w / 2, sy(rey.y) - h + 2 * Z, w, h); } });
     lista.sort((a, b) => a.y - b.y).forEach((o) => o.f());
     // efectos
     for (const pa of parts) { g.fillStyle = pa.col; g.fillRect(sx(pa.x), sy(pa.y), 2 * Z, 2 * Z); }

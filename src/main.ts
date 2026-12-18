@@ -48,7 +48,8 @@ await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de
 const INICIO = M.inicio();
 import { PEINADOS, BARBAS, MARCAS, OJOS, COMPLEMENTOS } from './render/sprites';
 import { retratoRey } from './render/retratoRey';
-import { crearTodo, rey as spritesRey, reyPiel, reyPersonal, SEQ_CORRER, PIELES_REY, TS, habitante, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
+import { reyHD } from './render/reyHD';
+import { crearTodo, rey as spritesRey, reyPiel, SEQ_CORRER, PIELES_REY, TS, habitante, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
 import * as BS from './juego/blason';
 import { vistaRot, crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoPanel, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho, casaPisos, bocaCasaPisos, componerLado, ED_W } from './render/edificios';
 import { FACHADAS_MODULO } from './render/fachadasModulos';
@@ -5220,7 +5221,7 @@ function controlActual() {
 let skinT = 0, skinV = 5;
 /** Aspecto del soberano (se recalcula una vez por segundo). */
 /** v0.99.235: sprites del Rey con sus colores y rasgos del creador de personaje */
-function spritesReyAsp(sk: number, ropa?: string) { const a = estado.reino.aspecto; return ropa || a.piel || a.pelo || a.peinado || a.barba || a.marca || a.ojos || a.complemento ? reyPersonal(sk, ropa, a.piel, a.pelo, { peinado: a.peinado, barba: a.barba, marca: a.marca, ojos: a.ojos, complemento: a.complemento }) : reyPiel[sk]; }
+function spritesReyAsp(sk: number, ropa?: string) { const a = estado.reino.aspecto; return reyHD(PIELES_REY[sk], sk, { ropa, piel: a.piel, pelo: a.pelo, ojos: a.ojos, peinado: a.peinado, barba: a.barba, marca: a.marca, complemento: a.complemento }); } // v0.99.237: el Rey, a 32×32
 const alturaRey = () => RPG.alturaDe(estado.reino.aspecto.altura);
 function skinRey() { const t = performance.now(); if (t - skinT > 1000) { skinT = t; skinV = estado.ciudad ? rangoRey().skin : 0; } return skinV; }
 function rangoRey() { const c = estado.ciudad; return KS.rangoDe(c?.nivel ?? 1, E.eraDe(estado.eco), controlActual()); }
@@ -8147,7 +8148,7 @@ function dibujarRey() {
     }
     if (nada) { // v0.99.211: nadando: solo asoma de cintura para arriba, brazadas y ondas
       const t = performance.now() / 1000, br = Math.sin(t * 7), hund = Math.round((5 + (br > 0 ? 1 : 0)) * k);
-      ctx.drawImage(spr, 0, 0, 16, 10, Math.round(rx - 8 * k), Math.round(ry - 15 * k + hund), Math.round(16 * k), Math.round(10 * k));
+      ctx.drawImage(spr, 0, 0, spr.width, spr.width * 10 / 16, Math.round(rx - 8 * k), Math.round(ry - 15 * k + hund), Math.round(16 * k), Math.round(10 * k));
       ctx.fillStyle = '#f0c8a0'; // brazos que reman
       ctx.fillRect(Math.round(rx + (br > 0 ? -7 : 5) * k), Math.round(ry - 6 * k + hund - (br > 0 ? 2 : 0) * k), Math.round(2 * k), Math.round(2 * k));
       ctx.strokeStyle = 'rgba(230,245,255,0.75)'; ctx.lineWidth = Math.max(1, k * 0.8);
