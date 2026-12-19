@@ -15,19 +15,21 @@ import { TEC, RAMAS, ORDEN_TEC } from './tecnologia';
 import { HAB, ORDEN_HAB, RAMAS_HAB } from './habilidades';
 import { NODOS as NODOS_ARB, previo as previoArb, ARBOLES } from './arboles';
 import type { IdSaber } from './islas';
+import { esPolar } from './ascenso';
+import { PIEZA_REY } from './arsenalRey';
 import type { IdMat } from './confin';
 
 export type IdSector = 'ciudad' | 'oficios' | 'saber' | 'ejercito' | 'bestias' | 'mar' | 'armas' | 'armaduras' | 'rey';
 export const SECTORES: { id: IdSector; nombre: string; color: string; fama: string; pista: string }[] = [
-  { id: 'ciudad', nombre: 'Ciudad', color: '#e2a04f', fama: 'ciudad', pista: 'Gobierno, ocio, fe, servicios y defensas. Fama: construir y que crezca tu pueblo.' },
-  { id: 'oficios', nombre: 'Oficios', color: '#c8b04a', fama: 'ciudad', pista: 'Comida, madera, minas, talleres, comercio y transporte. Fama: construir y que crezca tu pueblo.' },
-  { id: 'saber', nombre: 'Saber', color: '#7fb0e8', fama: 'saber', pista: 'Bibliotecas y tecnologías. Los edificios se pagan con fama de ciudad; las tecnologías, con fama de saber (una parte de toda la fama que ganas, y más con bibliotecas y sabios).' },
-  { id: 'ejercito', nombre: 'Ejército', color: '#d85a4a', fama: 'ejercito', pista: 'Cuarteles, cada tropa y el arsenal del ejército. Fama: entrenar tropas y que tu ejército venza.' },
-  { id: 'bestias', nombre: 'Bestias', color: '#6ac07a', fama: 'bestias', pista: 'Criar, domar y montar. Los edificios se pagan con fama de ciudad; el saber de las bestias, con fama de bestias (cazar, domar y cabalgar).' },
-  { id: 'mar', nombre: 'Mar', color: '#4a9ad8', fama: 'mar', pista: 'Puertos, barcos y el Poniente. Los puertos se pagan con fama de ciudad y las tropas de mar con la de ejército; las mejoras del mar, con fama de mar (navegar).' },
-  { id: 'armas', nombre: 'Armas del Rey', color: '#e8e0d0', fama: 'combate', pista: 'Cada arma del Rey. Abrir un tipo de arma: fama de combate. Sus piezas: fama de ese tipo, que se gana golpeando con él.' },
-  { id: 'armaduras', nombre: 'Armaduras', color: '#a8a8b8', fama: 'combate', pista: 'Cada armadura del Rey. Abrir un tipo: fama de combate. Sus piezas: fama de ese tipo, que se gana recibiendo golpes con ella puesta.' },
-  { id: 'rey', nombre: 'Rey', color: '#c070ff', fama: 'rey', pista: 'Habilidades, amuletos y el árbol del Rey. Fama: lo que gana tu Rey (experiencia y caminar).' },
+  { id: 'ciudad', nombre: 'Ciudad', color: '#e6a55a', fama: 'ciudad', pista: 'Gobierno, ocio, fe, servicios y defensas. Fama: construir y que crezca tu pueblo.' },
+  { id: 'oficios', nombre: 'Oficios', color: '#bcc25e', fama: 'ciudad', pista: 'Comida, madera, minas, talleres, comercio y transporte. Fama: construir y que crezca tu pueblo.' },
+  { id: 'saber', nombre: 'Saber', color: '#82b4ec', fama: 'saber', pista: 'Bibliotecas y tecnologías. Los edificios se pagan con fama de ciudad; las tecnologías, con fama de saber (una parte de toda la fama que ganas, y más con bibliotecas y sabios).' },
+  { id: 'ejercito', nombre: 'Ejército', color: '#e8735e', fama: 'ejercito', pista: 'Cuarteles, cada tropa y el arsenal del ejército. Fama: entrenar tropas y que tu ejército venza.' },
+  { id: 'bestias', nombre: 'Bestias', color: '#6cc48c', fama: 'bestias', pista: 'Criar, domar y montar. Los edificios se pagan con fama de ciudad; el saber de las bestias, con fama de bestias (cazar, domar y cabalgar).' },
+  { id: 'mar', nombre: 'Mar', color: '#4fc0c8', fama: 'mar', pista: 'Puertos, barcos y el Poniente. Los puertos se pagan con fama de ciudad y las tropas de mar con la de ejército; las mejoras del mar, con fama de mar (navegar).' },
+  { id: 'armas', nombre: 'Armas del Rey', color: '#ece3cf', fama: 'combate', pista: 'Cada arma del Rey. Abrir un tipo de arma: fama de combate. Sus piezas: fama de ese tipo, que se gana golpeando con él.' },
+  { id: 'armaduras', nombre: 'Armaduras', color: '#a7aed0', fama: 'combate', pista: 'Cada armadura del Rey. Abrir un tipo: fama de combate. Sus piezas: fama de ese tipo, que se gana recibiendo golpes con ella puesta.' },
+  { id: 'rey', nombre: 'Rey', color: '#bb8fe8', fama: 'rey', pista: 'Habilidades, amuletos y el árbol del Rey. Fama: lo que gana tu Rey (experiencia y caminar).' },
 ];
 export const SECTOR: Record<IdSector, (typeof SECTORES)[number]> = Object.fromEntries(SECTORES.map((s) => [s.id, s])) as never;
 
@@ -189,6 +191,17 @@ function construir(): NodoS[] {
 }
 
 export const NODOS_S: NodoS[] = construir();
+/** v0.99.286: la ERA POLAR (era 6) es la del continente helado: no se llega desde la Biblioteca sino con los hallazgos del norte.
+ *  Son suyos los edificios que abre un hallazgo, las tropas polares y las piezas del Rey del Norte helado (zona 4). */
+export const ERA_POLAR = 6;
+for (const n of NODOS_S) if ((n.tipo === 'ed' && REQUISITO[n.ref as TipoEd]?.hallazgo) || (n.tipo === 'tropa' && esPolar(n.ref)) || (n.tipo === 'pieza' && PIEZA_REY[n.ref]?.zona === 4)) n.era = ERA_POLAR;
+// lo que colgaba de un punto polar sin serlo pasa a colgar del abuelo (si no, abrir la Escuela abriría el Santuario del Norte)
+{ const P = new Map(NODOS_S.map((n) => [n.id, n]));
+  for (const n of NODOS_S) { let pa = n.padre ? P.get(n.padre) : undefined; while (pa && pa.era === ERA_POLAR && n.era !== ERA_POLAR) { n.padre = pa.padre; pa = n.padre ? P.get(n.padre) : undefined; } }
+  for (const n of NODOS_S) n.prof = n.padre ? P.get(n.padre)!.prof + 1 : 0; } // en orden: el padre siempre va antes
+export const nombreEra = (e: number) => (e === ERA_POLAR ? 'Era Polar' : ['', 'Era Tribal', 'Era del Hierro', 'Era del Vapor', 'Era Industrial', 'Era del Éter'][e] ?? `Era ${e}`);
+/** ¿Está abierta esa era para este reino? (la Polar va aparte: llega con el continente helado) */
+export const eraAbierta = (e: number, c: { era: number; polar?: boolean }) => (e === ERA_POLAR ? !!c.polar : e <= c.era);
 export const NODO_S: Record<string, NodoS> = Object.fromEntries(NODOS_S.map((n) => [n.id, n]));
 export const HIJOS: Record<string, string[]> = {};
 for (const n of NODOS_S) if (n.padre) (HIJOS[n.padre] ??= []).push(n.id);
@@ -274,6 +287,13 @@ export function alcanzarHitos(s: Saber, pob: number, era: number): Hito[] {
   if (nuevos.length) s.ap = [...ap];
   return nuevos;
 }
+/** v0.99.286: los edificios de la Era Polar se saben al hacer su hallazgo en el continente helado. Devuelve sus nombres. */
+export function alcanzarHallazgos(s: Saber, hallazgos: readonly string[]): string[] {
+  const nuevos: string[] = [], ap = new Set(s.ap);
+  for (const n of NODOS_S) if (n.tipo === 'ed' && n.era === ERA_POLAR && !ap.has(n.id) && hallazgos.includes(REQUISITO[n.ref as TipoEd]?.hallazgo ?? '')) { for (const a of antepasados(n.id)) ap.add(a); nuevos.push(n.nombre); }
+  if (nuevos.length) s.ap = [...ap];
+  return nuevos;
+}
 /** El siguiente hito por lograr (o null). */
 export const siguienteHito = (s: Saber) => HITOS[s.hitos ?? 0] ?? null;
 export const famaDe = (s: Saber, pool: string) => s.fama?.[pool] ?? 0;
@@ -285,16 +305,17 @@ export function nombrePool(pool: string): string {
   return { ciudad: 'fama de ciudad', saber: 'fama de saber', ejercito: 'fama de ejército', bestias: 'fama de bestias', mar: 'fama de mar', combate: 'fama de combate', rey: 'fama del Rey' }[pool] ?? 'fama';
 }
 
-export interface Ctx { era: number; puedePagar?: (c: Coste) => boolean; tieneSaberes?: (s: Partial<Record<IdSaber, number>>) => boolean; tieneMat?: (m: Partial<Record<IdMat, number>>) => boolean }
+export interface Ctx { era: number; /** v0.99.286: ya ha llegado a la Era Polar */ polar?: boolean; puedePagar?: (c: Coste) => boolean; tieneSaberes?: (s: Partial<Record<IdSaber, number>>) => boolean; tieneMat?: (m: Partial<Record<IdMat, number>>) => boolean }
 /** Por qué no se puede aprender (o null si se puede). */
 export function motivoNo(s: Saber, id: string, c: Ctx): string | null {
   const n = NODO_S[id]; if (!n) return 'No existe.';
   if (sabido(s, id)) return 'Ya lo sabes.';
+  if (n.tipo === 'ed' && n.era === ERA_POLAR) return `Llega en la Era Polar: ${REQUISITO[n.ref as TipoEd]?.hallazgo === 'forja' ? 'descubre la forja de los Antiguos en las ruinas del continente helado' : 'se abre con lo que logres en el continente helado (reinos del hielo, vuelo polar, princesas del norte)'}.`;
   if (n.tipo === 'ed') { const h = HITOS[HITO_DE[id]]; return h ? `Se abre solo al llegar a ${h.pob} habitantes (hito «${h.nombre}»${h.era > 1 ? `, en la ${['', 'Era Tribal', 'Era del Hierro', 'Era del Vapor', 'Era Industrial', 'Era del Éter'][h.era]}` : ''}).` : 'Se abre con la población.'; }
   if (n.padre && !sabido(s, n.padre)) return `Antes aprende «${NODO_S[n.padre].nombre}».`;
   const falta = n.req.filter((r) => NODO_S[r] && !sabido(s, r));
   if (falta.length) return `Antes ${falta.map((r) => NODO_S[r].tipo === 'ed' ? `ten «${NODO_S[r].nombre}» (llega con la población)` : `aprende «${NODO_S[r].nombre}»`).join(' y ')}.`;
-  if (n.era > c.era) return `Llega en la era ${n.era}.`;
+  if (!eraAbierta(n.era, c)) return `Llega en la ${nombreEra(n.era)}${n.era === ERA_POLAR ? ' (en el continente helado)' : ''}.`;
   normalizar(s);
   if ((s.pd ?? 0) < n.coste) return `Te faltan puntos: tienes ${s.pd ?? 0} de ${n.coste}. Se ganan al subir de nivel.`;
   if (n.recursos && c.puedePagar && !c.puedePagar(n.recursos)) return 'Faltan recursos.';

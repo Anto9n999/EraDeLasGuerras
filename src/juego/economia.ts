@@ -598,7 +598,7 @@ export const desbloqueado = (e: Economia, tipo: TipoEd, nivelCastillo = 1) => (D
 /** v0.99.281: lo aprendido en el Árbol del Saber. `ap` = nodos sabidos; `fama` = fama por rama (se gasta al aprender). */
 export interface Saber { ap: string[]; fama: Record<string, number>;
   /** v0.99.284 (como Cities Skylines): experiencia del reino, nivel alcanzado, puntos por gastar y hitos de población logrados */
-  xp?: number; nivel?: number; pd?: number; hitos?: number }
+  xp?: number; nivel?: number; pd?: number; hitos?: number; /** v0.99.286: ya se avisó de la Era Polar */ polar?: boolean }
 const cacheSaber = new WeakMap<string[], { n: number; s: Set<string> }>();
 /** ¿Sabe este nodo del Árbol del Saber? Sin árbol (pruebas, IA, partidas sin él) todo vale. */
 export function sabe(e: { saber?: Saber }, id: string): boolean {

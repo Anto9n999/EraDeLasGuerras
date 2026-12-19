@@ -3995,7 +3995,7 @@ function iconoSaber(n: SAB.NodoS): CanvasImageSource | null {
   if (v instanceof HTMLImageElement) v.onload = () => { /* se ve al volver a pintar */ };
   iconoSaberC.set(n.id, v); return v;
 }
-const ctxSaber = (): SAB.Ctx => { const eco = estado.eco; return { era: E.eraDe(eco), puedePagar: (c) => E.puedePagar(eco, c), tieneSaberes: (sb) => Object.entries(sb).every(([k, q]) => (eco.saberes?.[k as keyof typeof eco.saberes] ?? 0) >= (q as number)), tieneMat: (m) => IG.tienePara(eco, m) }; };
+const ctxSaber = (): SAB.Ctx => { const eco = estado.eco; return { era: E.eraDe(eco), polar: polarAbierta(), puedePagar: (c) => E.puedePagar(eco, c), tieneSaberes: (sb) => Object.entries(sb).every(([k, q]) => (eco.saberes?.[k as keyof typeof eco.saberes] ?? 0) >= (q as number)), tieneMat: (m) => IG.tienePara(eco, m) }; };
 /** Aprende un punto: cobra fama, recursos, saberes y materiales, y lo aplica (tecnologías, habilidades y mejoras del reino). */
 function aprenderSaber(id: string): string | null {
   const eco = estado.eco, s = eco.saber; if (!s) return 'Funda antes tu ciudad.';
@@ -6176,7 +6176,7 @@ function actualizarBotones() {
   $('recursos').hidden = !c;
   $('horda').hidden = !c;
   actualizarDock();
-  $('nombre-reino').innerHTML = c ? `${esc(c.nombre)}<small>nivel ${c.nivel} · ${E.ERAS[E.eraDe(estado.eco) - 1].nombre}</small>` : 'Sin reino';
+  $('nombre-reino').innerHTML = c ? `${esc(c.nombre)}<small>nivel ${c.nivel} · ${E.ERAS[E.eraDe(estado.eco) - 1].nombre}${polarAbierta() ? ' · Era Polar' : ''}</small>` : 'Sin reino';
 }
 /* v0.99.200: BARRA DE MANDO abajo (dock). Los botones de arriba a la derecha y la rejilla de acciones se juntan en
    pocas pestañas: Construir (directo), Ciudad, Ejército, Mundo y Más. Se MUEVEN los botones de siempre (mismos atajos y
@@ -6861,6 +6861,13 @@ function mirarHitos(dt: number) {
     const ns = h.eds.map((id) => SAB.NODO_S[id].nombre);
     A.sonar('victoria');
     avisar(`Hito «${h.nombre}» (${h.pob} habitantes): ${ns.length ? 'ya puedes construir ' + ns.join(', ') + '. ' : ''}+${SAB.puntosHito(h)} puntos de saber.`, 'bien');
+  }
+  // v0.99.286: la Era Polar llega con el continente helado; sus edificios, con cada hallazgo
+  const pol = SAB.alcanzarHallazgos(s, eco.hallazgos ?? []);
+  if (pol.length) avisar(`Era Polar: ya puedes construir ${pol.join(', ')}.`, 'bien');
+  if (polarAbierta() && !s.polar) {
+    s.polar = true; A.sonar('victoria'); anotarCronica('era', 'Era Polar');
+    avisar('¡Tu pueblo entra en la Era Polar! Piedra azul, latón y éter: en el Árbol del Saber se abre el anillo del continente helado.', 'bien');
   }
 }
 /** Partidas de antes del árbol: se sabe todo lo que ya se tenía o se podía hacer en su era. */
@@ -10871,15 +10878,20 @@ function panelTecnologia() {
 }
 function panelBiblioteca() {
   const eco = estado.eco, c = estado.ciudad!, n = E.eraDe(eco), sig = E.ERAS[n];
-  const eras = E.ERAS.map((e, i) => `<div class="era-paso ${i + 1 < n ? 'hecha' : i + 1 === n ? 'actual' : ''}"><b>${i + 1}</b><span>${e.nombre}</span></div>`).join('');
-  if (!sig) return `<div class="eras">${eras}</div><p class="sub">Has llegado a la última era. ¡Construye el Gran Reloj!</p>`;
+  // v0.99.286: la sexta, la Era Polar, no se compra aquí: llega con el continente helado
+  const pol = polarAbierta();
+  const eras = E.ERAS.map((e, i) => `<div class="era-paso ${i + 1 < n || pol ? 'hecha' : i + 1 === n ? 'actual' : ''}"><b>${i + 1}</b><span>${e.nombre}</span></div>`).join('')
+    + `<div class="era-paso polar ${pol ? 'actual' : ''}"><b>6</b><span>Era Polar</span></div>`;
+  const textoPolar = pol ? '<p class="sub">Estás en la <b>Era Polar</b>: la del continente helado (piedra azul, latón y éter).</p>'
+    : '<p class="sub">La <b>Era Polar</b> no se alcanza aquí: llega al descubrir el continente helado del norte (rinde a sus reinos del hielo, logra el vuelo polar o encuentra la forja de los Antiguos). Puede llegar en cualquier era.</p>';
+  if (!sig) return `<div class="eras">${eras}</div><p class="sub">Has llegado a la última era de la Biblioteca. ¡Construye el Gran Reloj!</p>${textoPolar}`;
   const no = E.motivoNoEra(eco, c);
   const nuevos = E.ORDEN_ED.filter((t) => E.DEF[t].era === n + 1).map((t) => E.DEF[t].nombre).concat(C.ENTRENABLES.filter((t) => C.DEFU[t].era === n + 1).map((t) => C.DEFU[t].nombre));
   return `<div class="eras">${eras}</div>
     <div class="dato">Siguiente: <b>${sig.nombre}</b> — ${sig.lema}</div>
     <div class="dato">Desbloquea: <b>${nuevos.join(', ')}</b></div>
     <div class="dato">Requisitos: castillo nivel ${sig.castillo}${sig.requiere ? ` y ${E.DEF[sig.requiere].nombre.toLowerCase()}` : ''}</div>
-    <p class="sub">Ojo: las hordas de cada era son más grandes y traen enemigos nuevos.</p>
+    <p class="sub">Ojo: las hordas de cada era son más grandes y traen enemigos nuevos.</p>${textoPolar}
     <div class="acciones"><button data-acc="avanzar-era" data-test="avanzar-era" class="primario" ${no ? `disabled title="${esc(no)}"` : ''}>Avanzar a la ${sig.nombre}</button><div class="costes">${costeHtml(sig.coste)}</div>${no ? `<div class="dato" style="color:#9a5a20">${no}</div>` : ''}</div>`;
 }
 /** v0.99.21: armas y armaduras para TODO el ejército (se forjan una vez y se equipan). */
