@@ -60,7 +60,7 @@ import { retratoRey } from './render/retratoRey';
 import { reyHD } from './render/reyHD';
 import { crearTodo, rey as spritesRey, reyPiel, SEQ_CORRER, PIELES_REY, TS, habitante, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
 import * as BS from './juego/blason';
-import { vistaRot, crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoPanel, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho, casaPisos, bocaCasaPisos, componerLado, ED_W } from './render/edificios';
+import { vistaRot, crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoPanel, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho, casaPisos, bocaCasaPisos, componerLado, ED_W, molinoGira } from './render/edificios';
 import { FACHADAS_MODULO } from './render/fachadasModulos';
 import { mat as matEra } from './render/kit';
 import * as MP from './render/mapa';
@@ -7989,7 +7989,8 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
   const final = pisos > 1 && casaPisos[iEra] ? casaPisos[iEra][pisos - 1] : rehecho ? spriteEdEra[b.tipo]![iEra] : b.tipo === 'casa' ? casaEra[Math.min(4, Math.max(0, era - 1))] : spriteEra[b.tipo as 'granja']?.[Math.min(4, Math.max(0, era - 1))] ?? spriteEd[b.tipo];
   const bo0 = pisos > 1 && bocaCasaPisos[iEra] ? bocaCasaPisos[iEra][pisos - 1] : rehecho ? bocaEra[b.tipo]![iEra] : null;
   const vr = b.rot && !(b.obra > 0 && b.nivel === 1) ? vistaRot(final, b.rot, bo0) : null; // v0.99.103: edificio rotado
-  const spr = b.obra > 0 && b.nivel === 1 ? andamio : vr ? vr.c : final;
+  const gira = b.tipo === 'molino' && b.obra <= 0 && s >= 8 ? molinoGira(era, b.rot ?? 0, E.activo(b) ? Math.floor(performance.now() / 140 + b.id) : 0) : null; // v0.99.279: aspas que giran (paradas si no trabaja)
+  const spr = b.obra > 0 && b.nivel === 1 ? andamio : gira ?? (vr ? vr.c : final);
   if (spr === andamio && b.id >= 0 && alfa === 1) { // v0.99.1: el edificio se levanta desde el suelo por tramos, con el andamio delante
     const prog = b.despejar?.length ? 0 : Math.max(0, Math.min(1, 1 - b.obra / b.obraTotal)), tramos = Math.floor(prog * 8) / 8;
     const top = y + th * s - ED_H * k, hVis = ED_H * k * tramos;

@@ -1400,6 +1400,16 @@ export function vistaRot(spr: HTMLCanvasElement, lado: number, boca: [number, nu
   return arr[l]!;
 }
 export const esRehecho = (t: string) => t in spriteEdEra;
+/** v0.99.279: el molino de viento (era 1) y el de éter (era 5) con las aspas girando: fotograma `n` (0-5) visto desde `lado`. Null en las otras eras. */
+const molinoCache = new Map<string, HTMLCanvasElement>();
+export function molinoGira(era: number, lado: number, n: number): HTMLCanvasElement | null {
+  const e = Math.max(era, DEF.molino.era ?? 1); if (e !== 1 && e !== 5) return null;
+  lado = ((lado % 4) + 4) % 4; n = ((n % 6) + 6) % 6;
+  const clave = `${e}${lado}${n}`; let c = molinoCache.get(clave); if (c) return c;
+  const l = lienzo(ED_W, ED_H), f = FACHADAS.molino as Fachada, bo = f(l.ctx, { ...mat(e), lado, aspa: n }) ?? null;
+  if (lado) { tipoActual = 'molino'; c = componerLado(l.c, lado, bo).c; } else { asentar(l.c, bo); c = l.c; }
+  molinoCache.set(clave, c); return c;
+}
 /** v0.99.53: casas por era y por plantas: casaPisos[era-1][pisos-1] y la boca de su chimenea. */
 export const casaPisos: HTMLCanvasElement[][] = [], bocaCasaPisos: ([number, number] | null)[][] = [];
 export const iconoRecurso = {} as Record<Recurso, string>;

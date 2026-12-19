@@ -87,9 +87,11 @@ export const FACHADAS_SERVICIOS = {
       R(ctx, k.pared[1], 19, 14, 2, 21); tejado(ctx, k, 9, 6, 14, 8);
       puerta(ctx, k, 14, 29, 4, 6); ventana(ctx, k, 15, 20, 2, 3);
       const t = k.era === 5 ? '#5fc8f0' : '#f0e8d0', m = k.era === 5 ? '#b8862c' : '#7a4e2a'; // aspas en cruz con lona
+      if (k.aspa === undefined) {
       R(ctx, O, 15, 0, 3, 23); R(ctx, O, 4, 9, 25, 3); R(ctx, m, 16, 1, 1, 21); R(ctx, m, 5, 10, 23, 1);
       R(ctx, O, 17, 0, 4, 9); R(ctx, t, 18, 1, 2, 7); R(ctx, O, 12, 13, 4, 9); R(ctx, t, 13, 14, 2, 7);
       R(ctx, O, 4, 6, 9, 4); R(ctx, t, 5, 7, 7, 2); R(ctx, O, 20, 11, 9, 4); R(ctx, t, 21, 12, 7, 2);
+      } else aspasGiro(ctx, k.aspa, t, m); // v0.99.279: las aspas giran (6 fases de 15 grados)
       R(ctx, O, 15, 9, 3, 3); R(ctx, k.adorno[0], 16, 10, 1, 1);
       if (k.era === 5) { luzEter(ctx, 16, 10); tubo(ctx, k, 24, 22, 13); }
     } else if (k.era === 2) { // aceña: casa de piedra junto al agua con la rueda
@@ -516,3 +518,14 @@ export const FACHADAS_SERVICIOS = {
     return;
   },
 } satisfies Partial<Record<TipoEd, Fachada>>;
+
+/** v0.99.279: las cuatro aspas del molino a un ángulo, a píxel entero: primero los contornos, luego la lona y el palo. */
+function aspasGiro(ctx: Ctx, fase: number, lona: string, palo: string) {
+  const cx = 16.5, cy = 10.5, L = 11.5, pts = (f: (x: number, y: number) => void, a: number, t0: number, t1: number, w0: number, w1: number) => {
+    const dx = Math.cos(a), dy = Math.sin(a);
+    for (let t = t0; t <= t1; t += 0.5) for (let w = w0; w <= w1; w += 0.5) f(Math.floor(cx + dx * t - dy * w), Math.floor(cy + dy * t + dx * w));
+  };
+  const angs = [0, 1, 2, 3].map((i) => -Math.PI / 2 + i * Math.PI / 2 + (fase * Math.PI) / 12);
+  for (const a of angs) { pts((x, y) => R(ctx, O, x - 1, y - 1, 3, 3), a, 0, L, 0, 0); pts((x, y) => R(ctx, O, x - 1, y - 1, 3, 3), a, 3, L - 1, 1, 2.5); }
+  for (const a of angs) { pts((x, y) => R(ctx, lona, x, y, 1, 1), a, 3.5, L - 1.5, 1.5, 2.5); pts((x, y) => R(ctx, palo, x, y, 1, 1), a, 0.5, L - 0.5, 0, 0); }
+}

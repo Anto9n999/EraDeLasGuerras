@@ -11,6 +11,8 @@ type Tono = [string, string, string]; // base, luz, sombra
 export interface Mat {
   /** v0.99.103: lado desde el que se ve el edificio: 0 frente · 1 derecha · 2 trasera · 3 izquierda (sin definir = frente) */
   lado?: number;
+  /** v0.99.279: fase de giro de las aspas del molino (0-5, de 15 en 15 grados); sin definir = aspas quietas en cruz */
+  aspa?: number;
   era: number;
   pared: Tono; zocalo: Tono; tejado: Tono; madera: Tono; metal: Tono; adorno: Tono;
   vidrio: [string, string]; // encendido, marco
