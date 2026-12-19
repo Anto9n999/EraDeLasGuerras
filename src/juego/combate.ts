@@ -1,3 +1,4 @@
+import * as INS from './instruccion';
 import * as AE from './armasEnemigas';
 import { buscarRuta, lineaLibre } from './ruta';
 // Ejército, campamentos de saurios, hordas y bestias salvajes. Combate automático: cada unidad busca al enemigo más
@@ -324,6 +325,8 @@ let bonoDist = 1, armadura = 1, aire = { ataque: 1, armadura: 1, entreno: 1 }, a
 export const OSCURIDAD = 0.7;
 let aOscuras: (u: Unidad) => number = () => 1;
 /** v0.99.21: armas y armaduras del ejército (arsenal.ts) y el terreno (para las tropas de bioma). */
+/** v0.99.288: escuelas de instrucción que tiene el Rey (instruccion.ts) */
+let escuelasG: ReadonlySet<string> = new Set();
 let arsenalG: Entorno['arsenal'] | undefined, tipoEnG: ((x: number, y: number) => number) | undefined;
 
 export interface Unidad {
@@ -358,6 +361,8 @@ export interface Unidad {
   foco?: number;
   /** v0.41: enemigos vencidos por esta tropa (sube de rango: Recluta → Veterana → Élite → Heroica). */
   xp?: number;
+  /** v0.99.288: grado de instrucción (Academia de oficiales; instruccion.ts) */
+  ins?: number;
   /** v0.99.4: enemigo de horda con clan (hordas.ts) y segundos congelado (clan de la Escarcha) */
   var?: number; frio?: number;
   /** v0.99.65: sangra, arde o está envenenada (s que le quedan y daño por segundo) y aturdida (s) */ arde?: number; ardeDps?: number; aturde?: number; /** v0.99.225: qué le hace daño con el tiempo (para dibujarlo) */ ardeTipo?: 'sangrado' | 'quemadura' | 'veneno';
@@ -457,7 +462,7 @@ export function nuevoCombate(): Combate {
   return { unidades: [], proyectiles: [], sigId: 1, orden: 'seguir', cola: [], horda: { proxima: PRIMERA_HORDA, oleada: 0 }, arrasados: {}, rey: { vida: REY.vida, cd: 0, muerto: 0 }, nidos: {}, captura: null, reyExtra: { vida: 0, ataque: 0 } };
 }
 
-export const vidaMax = (u: Unidad) => DEFU[u.tipo].vida * (u.mult ?? 1) * (u.bando === 'rey' ? bonoRango(u).vida : 1);
+export const vidaMax = (u: Unidad) => DEFU[u.tipo].vida * (u.mult ?? 1) * (u.bando === 'rey' ? bonoRango(u).vida * (u.ins ? INS.bono(u, !!DEFU[u.tipo].distancia, escuelasG).vida : 1) : 1);
 export const esBestia = (t: TipoU) => (B.ESPECIES as string[]).includes(t);
 
 // ---------------- Campamentos (deterministas, repartidos por el mundo) ----------------
@@ -530,6 +535,8 @@ export interface Entorno {
   bonoAtaque?: number;
   /** v0.44: Campo de tiro (×daño de tus tropas a distancia) y Arsenal (×daño que reciben tus tropas). */
   bonoDistancia?: number;
+  /** v0.99.288: escuelas de instrucción hechas (módulos de la Academia) */
+  escuelas?: ReadonlySet<string>;
   armadura?: number;
   /** v0.82: rama Aviación: ×ataque, ×daño recibido y ×ritmo de entreno de tus unidades voladoras */
   aire?: { ataque: number; armadura: number; entreno: number };
@@ -638,7 +645,7 @@ function mover(u: { x: number; y: number }, tx: number, ty: number, vel: number,
 function danio(atac: Unidad, obj: TipoU | 'rey', bandoObj?: Bando) {
   const d = DEFU[atac.tipo];
   const extra = atac.bando === 'rey' ? (arsenalG?.ataque(obj, bandoObj) ?? 1) * (AS2.enSuTerreno(atac.tipo, tipoEnG?.(Math.floor(atac.x), Math.floor(atac.y))) ? AS2.BONO_TERRENO.ataque : 1) : 1; // v0.99.21
-  return extra * (atac.fa ?? 1) * d.ataque * (atac.var !== undefined ? HO.factorAtaque(HO.variante(atac.var), atac.vida / vidaMax(atac)) : atac.mult ?? 1) * (obj !== 'rey' && d.fuerte?.includes(obj) ? 1.6 : 1) * (atac.bando === 'rey' ? bonoRey * bonoRango(atac).ataque * (d.distancia ? bonoDist : 1) * (d.vuela ? aire.ataque : 1) : 1);
+  return extra * (atac.fa ?? 1) * d.ataque * (atac.var !== undefined ? HO.factorAtaque(HO.variante(atac.var), atac.vida / vidaMax(atac)) : atac.mult ?? 1) * (obj !== 'rey' && d.fuerte?.includes(obj) ? 1.6 : 1) * (atac.bando === 'rey' ? bonoRey * bonoRango(atac).ataque * (atac.ins ? INS.bono(atac, !!d.distancia, escuelasG).ataque : 1) * (d.distancia ? bonoDist : 1) * (d.vuela ? aire.ataque : 1) : 1);
 }
 
 /** ¿Puede `a` elegir a `b` como objetivo? */
@@ -676,7 +683,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   bonoRey = env.bonoAtaque ?? 1;
   reduccionRey = env.reduccionRey ?? 1; defensaRey = env.defensaRey; golpeAlRey = env.golpeAlRey;
   resistRey = env.resistRey; espinasRey = env.espinasRey ?? 0;
-  arsenalG = env.arsenal; tipoEnG = env.tipoEn; bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1; aire = env.aire ?? { ataque: 1, armadura: 1, entreno: 1 }; antiaereo = env.antiaereo ?? 1; { const il = env.iluminado; aOscuras = env.noche && il ? (u) => (il(u.x, u.y) ? 1 : OSCURIDAD) : () => 1; }
+  escuelasG = env.escuelas ?? escuelasG; arsenalG = env.arsenal; tipoEnG = env.tipoEn; bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1; aire = env.aire ?? { ataque: 1, armadura: 1, entreno: 1 }; antiaereo = env.antiaereo ?? 1; { const il = env.iluminado; aOscuras = env.noche && il ? (u) => (il(u.x, u.y) ? 1 : OSCURIDAD) : () => 1; }
   presupuestoRutas = 6;
   const sucesos: Suceso[] = [];
   if (c.marcas?.length) { for (const m of c.marcas) m.t -= dt; c.marcas = c.marcas.filter((m) => m.t > -0.25); }

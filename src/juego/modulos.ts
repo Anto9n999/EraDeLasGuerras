@@ -8,9 +8,11 @@ import type { Recurso } from './economia';
 
 export type IdModulo = 'arqueria' | 'armas' | 'cuadras' | 'logia' | 'ingenieros' | 'foso' | 'polvorin' | 'nido'
   // v0.99.165: módulos de los talleres de vehículos (cada vehículo nuevo pide ampliar su taller)
-  | 'brazo_catapulta' | 'fundicion_canones' | 'forja_gigantes' | 'grada_zepelines' | 'cadena_blindados' | 'nave_acorazados' | 'forja_dragones';
+  | 'brazo_catapulta' | 'fundicion_canones' | 'forja_gigantes' | 'grada_zepelines' | 'cadena_blindados' | 'nave_acorazados' | 'forja_dragones'
+  // v0.99.288: facultades de la Universidad (tipos de estudios) y escuelas de instrucción de la Academia de oficiales
+  | 'ingenieria' | 'medicina' | 'leyes' | 'ciencias' | 'artes' | 'maniobras' | 'esgrima' | 'tiro' | 'tacticas' | 'estado_mayor';
 /** Edificios que crecen con módulos. */
-export type EdModular = 'cuartel' | 'taller' | 'fabrica_automatas' | 'taller_zepelines' | 'garaje' | 'hangar';
+export type EdModular = 'cuartel' | 'taller' | 'fabrica_automatas' | 'taller_zepelines' | 'garaje' | 'hangar' | 'universidad' | 'academia';
 export interface DefModulo { nombre: string; icono: string; desc: string; era: number; coste: Partial<Record<Recurso, number>>; ed: EdModular }
 export const MODULOS: Record<IdModulo, DefModulo> = {
   arqueria: { nombre: 'Galería de arqueros', icono: '🏹', desc: 'Dianas, parapetos y armeros de arcos: honderos, arqueros, guardabosques y ballesteros.', era: 1, coste: { madera: 120, piedra: 40, oro: 30 }, ed: 'cuartel' },
@@ -28,6 +30,18 @@ export const MODULOS: Record<IdModulo, DefModulo> = {
   cadena_blindados: { nombre: 'Cadena de blindados', icono: '🚙', desc: 'Nave de montaje con tejado de dientes de sierra: coches blindados y tanques ligeros y pesados.', era: 5, coste: { hierro: 400, acero: 200, laton: 150, oro: 400 }, ed: 'garaje' },
   nave_acorazados: { nombre: 'Nave de acorazados', icono: '🛳', desc: 'Una bóveda más para los gigantes del aire: fortalezas volantes y acorazados celestes.', era: 5, coste: { hierro: 500, acero: 250, oro: 600 }, ed: 'hangar' },
   forja_dragones: { nombre: 'Forja de dragones', icono: '🐉', desc: 'Cúpula de latón donde se ensamblan los dragones mecánicos.', era: 5, coste: { hierro: 400, acero: 200, laton: 200, eter: 60, oro: 500 }, ed: 'hangar' },
+  // v0.99.288: FACULTADES (Universidad): cada una forma especialistas de un tipo
+  ingenieria: { nombre: 'Facultad de Ingeniería', icono: '⚙', desc: 'Aulas con maquetas y una grúa de prácticas: forma ingenieros, que suben la producción de todo (hasta +10 %).', era: 3, coste: { piedra: 300, hierro: 120, laton: 60, oro: 250 }, ed: 'universidad' },
+  medicina: { nombre: 'Facultad de Medicina', icono: '⚕', desc: 'Pabellón blanco con anfiteatro de disección: forma médicos, que bajan los enfermos (hasta −35 %).', era: 3, coste: { piedra: 300, madera: 150, oro: 250 }, ed: 'universidad' },
+  leyes: { nombre: 'Facultad de Leyes y Comercio', icono: '⚖', desc: 'Pórtico de columnas con biblioteca de leyes: forma juristas y mercaderes, que suben el oro (hasta +8 %).', era: 3, coste: { piedra: 350, oro: 300 }, ed: 'universidad' },
+  ciencias: { nombre: 'Facultad de Ciencias', icono: '⚗', desc: 'Torre con cúpula de cristal y alambiques: forma científicos, que dan más experiencia al reino (hasta +25 %).', era: 4, coste: { piedra: 300, hierro: 150, laton: 120, oro: 350 }, ed: 'universidad' },
+  artes: { nombre: 'Facultad de Bellas Artes', icono: '🎨', desc: 'Taller de techo de dientes de sierra con estatuas: forma artistas, que alegran la ciudad (hasta +5 de ánimo).', era: 4, coste: { piedra: 250, madera: 200, oro: 300 }, ed: 'universidad' },
+  // v0.99.288: ESCUELAS DE INSTRUCCIÓN (Academia de oficiales): instruyen a las tropas que descansan en el reino
+  maniobras: { nombre: 'Campo de maniobras', icono: '🚩', desc: 'Explanada con empalizada y torre de señales: las tropas que descansan en el reino se instruyen (grado 1: +7 % vida y ataque).', era: 2, coste: { madera: 200, piedra: 80, oro: 100 }, ed: 'academia' },
+  esgrima: { nombre: 'Sala de esgrima', icono: '🤺', desc: 'Nave alta con maniquíes y armeros: cada grado de instrucción da +5 % de ataque más a las tropas de cuerpo a cuerpo.', era: 2, coste: { piedra: 200, hierro: 80, oro: 120 }, ed: 'academia' },
+  tiro: { nombre: 'Galería de tiro', icono: '🎯', desc: 'Galería larga con dianas al fondo: cada grado de instrucción da +5 % de ataque más a las tropas de distancia.', era: 2, coste: { madera: 200, piedra: 120, oro: 120 }, ed: 'academia' },
+  tacticas: { nombre: 'Escuela de tácticas', icono: '🗺', desc: 'Torre redonda con mesa de mapas: la instrucción llega al grado 2 (Adiestrada).', era: 3, coste: { piedra: 300, hierro: 120, oro: 250 }, ed: 'academia' },
+  estado_mayor: { nombre: 'Estado mayor', icono: '🎖', desc: 'Cúpula con mástil de banderas: la instrucción llega al grado 3 (Disciplinada).', era: 4, coste: { piedra: 400, hierro: 200, laton: 120, oro: 450 }, ed: 'academia' },
 };
 export const ORDEN_MODULOS = Object.keys(MODULOS) as IdModulo[];
 /** Tropas base del cuartel: no piden módulo (los «guerreros normales» del principio). */

@@ -4,9 +4,9 @@
 export type Nivel = 'basico' | 'medio' | 'superior';
 export const NIVELES: Nivel[] = ['basico', 'medio', 'superior'];
 export const NOMBRE: Record<Nivel, string> = { basico: 'Básicos (escuela)', medio: 'Medios (academia)', superior: 'Superiores (universidad)' };
-export interface Educacion { titulados: Record<Nivel, number>; resto: Record<Nivel, number> }
+export interface Educacion { titulados: Record<Nivel, number>; resto: Record<Nivel, number>; /** v0.99.288: especialistas de cada facultad */ campus?: Campus }
 export const nuevaEducacion = (): Educacion => ({ titulados: { basico: 0, medio: 0, superior: 0 }, resto: { basico: 0, medio: 0, superior: 0 } });
-export const normalizarEducacion = (x?: Partial<Educacion>): Educacion => { const b = nuevaEducacion(); return { titulados: { ...b.titulados, ...(x?.titulados ?? {}) }, resto: { ...b.resto, ...(x?.resto ?? {}) } }; };
+export const normalizarEducacion = (x?: Partial<Educacion>): Educacion => { const b = nuevaEducacion(); return { titulados: { ...b.titulados, ...(x?.titulados ?? {}) }, resto: { ...b.resto, ...(x?.resto ?? {}) }, campus: { esp: { ...(x?.campus?.esp ?? {}) } } }; };
 /** Estudios mínimos que piden los trabajadores de cada edificio (los que no salen no piden nada). */
 export const PIDEN: Record<string, Nivel> = {
   mercado: 'basico', banco: 'medio', biblioteca: 'basico', escuela: 'medio', hospital: 'medio', hospital_general: 'superior', comisaria: 'basico', jefatura: 'medio',
@@ -43,3 +43,34 @@ export const efectos = (s: Educacion, e: Ent): Efectos => {
   const d = demanda(e), hay = d.basico + d.medio + d.superior > 0;
   return { prod: hay ? -0.14 * (1 - cobertura(s, e)) : 0, oro: Math.min(0.08, s.titulados.superior * 0.002) };
 };
+
+// ---------------- v0.99.288: FACULTADES (tipos de estudios, al estilo de un campus) ----------------
+/** La Universidad crece con FACULTADES (módulos pegados al edificio). Cada una forma ESPECIALISTAS a partir de los
+ *  titulados superiores, y cada especialidad mejora una cosa distinta del reino. */
+export type IdFacultad = 'ingenieria' | 'medicina' | 'leyes' | 'ciencias' | 'artes';
+export const FACULTADES: Record<IdFacultad, { nombre: string; titulo: string; efecto: string; max: number }> = {
+  ingenieria: { nombre: 'Facultad de Ingeniería', titulo: 'Ingenieros', efecto: 'producción de todos los edificios', max: 0.1 },
+  medicina: { nombre: 'Facultad de Medicina', titulo: 'Médicos', efecto: 'enfermos curados cada minuto', max: 0.35 },
+  leyes: { nombre: 'Facultad de Leyes y Comercio', titulo: 'Juristas y mercaderes', efecto: 'oro de impuestos y comercio', max: 0.08 },
+  ciencias: { nombre: 'Facultad de Ciencias', titulo: 'Científicos', efecto: 'experiencia del reino (subes de nivel antes)', max: 0.25 },
+  artes: { nombre: 'Facultad de Bellas Artes', titulo: 'Artistas', efecto: 'ánimo de la ciudad', max: 5 },
+};
+export const IDS_FACULTAD = Object.keys(FACULTADES) as IdFacultad[];
+/** Especialistas que hacen falta para el efecto completo de una facultad. */
+export const ESP_LLENO = 30;
+export interface Campus { esp: Partial<Record<IdFacultad, number>> }
+/** Especialistas que se gradúan por minuto en cada facultad (según los niveles de la Universidad). */
+export const ritmoFacultad = (nivelUni: number) => 0.6 * nivelUni;
+/** Los superiores se reparten entre las facultades abiertas: ninguna puede tener más especialistas que su parte. */
+export function tickCampus(c: Campus, abiertas: readonly IdFacultad[], superiores: number, nivelUni: number, dt: number) {
+  if (!abiertas.length) return;
+  const parte = superiores / abiertas.length;
+  for (const f of IDS_FACULTAD) {
+    const v = c.esp[f] ?? 0;
+    if (!abiertas.includes(f)) { if (v) c.esp[f] = Math.max(0, v - dt / 60); continue; } // sin facultad se van jubilando
+    c.esp[f] = Math.min(parte, v + (ritmoFacultad(nivelUni) * dt) / 60);
+    if (v > parte) c.esp[f] = parte;
+  }
+}
+/** Lo que da cada facultad ahora (0 → nada, `max` → lleno). */
+export const efectoFacultad = (c: Campus, f: IdFacultad) => FACULTADES[f].max * Math.min(1, (c.esp[f] ?? 0) / ESP_LLENO);

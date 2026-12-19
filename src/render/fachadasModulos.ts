@@ -2,7 +2,7 @@
 // materiales de la era (kit) y cada una con FORMA PROPIA (regla del usuario: que no sea todo casitas). 4 vistas con k.lado:
 // 0 frente · 1/3 lados (componerLado los estrecha y voltea) · 2 trasera.
 import type { IdModulo } from '../juego/modulos';
-import { type Ctx, type Mat, O, R, suelo, pared, zocalo, tejado, ventana, puerta, banderin, barril, caja, luzEter, farol, chimenea, rueda } from './kit';
+import { type Ctx, type Mat, O, R, suelo, pared, zocalo, tejado, ventana, puerta, banderin, barril, caja, luzEter, farol, chimenea, rueda, LAT, LAT_L } from './kit';
 
 const circ = (ctx: Ctx, c: string, x: number, y: number, r: number) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
 /** Diana redonda sobre un caballete. */
@@ -190,5 +190,111 @@ export const FACHADAS_MODULO: Record<IdModulo, (ctx: Ctx, k: Mat) => void> = {
     if (lado === 0) { R(ctx, O, 10, 26, 12, 9); R(ctx, k.metal[2], 11, 27, 10, 7); R(ctx, '#ff6a2a', 13, 29, 2, 1); R(ctx, '#ff6a2a', 18, 29, 2, 1); R(ctx, '#e8dcc0', 12, 33, 1, 2); R(ctx, '#e8dcc0', 19, 33, 1, 2); R(ctx, k.metal[0], 9, 24, 2, 3); R(ctx, k.metal[0], 21, 24, 2, 3); }
     else ventana(ctx, k, 13, 27, 6, 4);
     luzEter(ctx, 16, 7);
+  },
+  // ---------------- v0.99.288: FACULTADES de la Universidad ----------------
+  // ingeniería: nave ancha y baja con grúa de prácticas encima y una rueda dentada en la fachada
+  ingenieria(ctx, k) {
+    suelo(ctx, 0, 37, 32);
+    const lado = k.lado ?? 0;
+    pared(ctx, k, 1, 22, 30, 15); zocalo(ctx, k, 1, 35, 30, 2); tejado(ctx, k, -1, 16, 34, 7);
+    R(ctx, O, 22, 2, 2, 16); R(ctx, k.metal[1], 23, 3, 1, 14); R(ctx, O, 10, 2, 16, 2); R(ctx, k.metal[0], 11, 2, 14, 1); R(ctx, O, 12, 4, 1, 6); caja(ctx, k, 10, 9, 5, 3); // grúa
+    if (lado === 0) { rueda(ctx, k, 8, 28, 4); puerta(ctx, k, 17, 29, 6, 8); ventana(ctx, k, 25, 26, 4, 4); }
+    else if (lado === 2) { ventana(ctx, k, 6, 26, 5, 4); ventana(ctx, k, 20, 26, 5, 4); }
+    else { rueda(ctx, k, 16, 28, 4); }
+    if (k.era === 5) luzEter(ctx, 23, 6);
+  },
+  // medicina: pabellón blanco de dos alturas con anfiteatro redondo detrás (media cúpula) y cruz verde
+  medicina(ctx, k) {
+    suelo(ctx, 0, 37, 32);
+    const lado = k.lado ?? 0, bl = ['#e8e4d8', '#f6f2e6', '#c8c2b0'] as [string, string, string];
+    for (let y = 0; y < 10; y++) { const f = (9.5 - y) / 10, hw = Math.round(11 * Math.sqrt(Math.max(0, 1 - f * f))); R(ctx, O, 16 - hw - 1, 8 + y, hw * 2 + 2, 1); R(ctx, k.tejado[y < 4 ? 1 : 0], 16 - hw, 8 + y, hw * 2, 1); }
+    pared(ctx, k, 3, 17, 26, 20, bl); zocalo(ctx, k, 3, 35, 26, 2); R(ctx, O, 2, 16, 28, 2);
+    if (lado === 0) { R(ctx, O, 13, 19, 6, 6); R(ctx, '#3aa860', 15, 20, 2, 4); R(ctx, '#3aa860', 14, 21, 4, 2); puerta(ctx, k, 13, 29, 6, 8); ventana(ctx, k, 5, 21, 4, 4); ventana(ctx, k, 23, 21, 4, 4); ventana(ctx, k, 5, 29, 4, 4); ventana(ctx, k, 23, 29, 4, 4); }
+    else { for (const x of [6, 14, 22]) { ventana(ctx, k, x, 21, 4, 4); ventana(ctx, k, x, 29, 4, 4); } }
+  },
+  // leyes y comercio: pórtico clásico de columnas con frontón triangular y escalinata
+  leyes(ctx, k) {
+    suelo(ctx, 0, 37, 32);
+    const lado = k.lado ?? 0;
+    pared(ctx, k, 3, 18, 26, 17, k.zocalo);
+    for (let y = 8; y < 16; y++) { const hw = Math.round(((y - 7) / 8) * 15); R(ctx, O, 16 - hw - 1, y, hw * 2 + 2, 1); R(ctx, k.zocalo[y < 12 ? 1 : 0], 16 - hw, y, hw * 2, 1); }
+    R(ctx, O, 0, 15, 32, 3); R(ctx, k.zocalo[1], 1, 16, 30, 1);
+    if (lado !== 2) for (const x of lado === 0 ? [3, 9, 15, 21, 27] : [5, 14, 23]) { R(ctx, O, x, 18, 3, 16); R(ctx, '#ece6d4', x + 1, 18, 1, 16); }
+    else { ventana(ctx, k, 7, 22, 4, 5); ventana(ctx, k, 21, 22, 4, 5); }
+    R(ctx, O, 1, 34, 30, 3); R(ctx, k.zocalo[1], 2, 34, 28, 1); R(ctx, k.zocalo[0], 2, 35, 28, 1); // escalinata
+    if (lado === 0) { R(ctx, O, 14, 10, 4, 3); R(ctx, LAT_L, 15, 11, 2, 1); } // balanza en el frontón
+  },
+  // ciencias: torre estrecha con cúpula de cristal (observatorio de laboratorio) y alambique al pie
+  ciencias(ctx, k) {
+    suelo(ctx, 0, 37, 32);
+    const lado = k.lado ?? 0;
+    pared(ctx, k, 9, 14, 14, 23); zocalo(ctx, k, 9, 35, 14, 2);
+    for (let y = 0; y < 9; y++) { const f = (8.5 - y) / 9, hw = Math.round(8 * Math.sqrt(Math.max(0, 1 - f * f))); R(ctx, O, 16 - hw - 1, 5 + y, hw * 2 + 2, 1); R(ctx, y % 3 === 0 ? '#bfe6f0' : '#7ec4dc', 16 - hw, 5 + y, hw * 2, 1); }
+    R(ctx, O, 15, 2, 2, 4);
+    if (lado === 0) { ventana(ctx, k, 14, 18, 4, 4); puerta(ctx, k, 13, 29, 6, 8); R(ctx, O, 24, 29, 6, 8); circ(ctx, '#6ad0a0', 27, 34, 2.4); R(ctx, k.metal[1], 26, 29, 2, 3); R(ctx, '#9ff0c0', 26, 33, 1, 1); }
+    else { ventana(ctx, k, 14, 18, 4, 4); ventana(ctx, k, 14, 26, 4, 4); }
+    if (k.era === 5) luzEter(ctx, 16, 9);
+  },
+  // bellas artes: taller de techo en dientes de sierra (luz del norte) con una estatua y un caballete
+  artes(ctx, k) {
+    suelo(ctx, 0, 37, 32);
+    const lado = k.lado ?? 0;
+    pared(ctx, k, 1, 22, 30, 15); zocalo(ctx, k, 1, 35, 30, 2);
+    for (const x0 of [1, 11, 21]) for (let i = 0; i < 10; i++) { const h = Math.round(i * 0.8); R(ctx, O, x0 + i, 20 - h, 1, h + 2); R(ctx, i > 6 ? '#bfe6f0' : k.tejado[1], x0 + i, 21 - h, 1, h + 1); }
+    if (lado === 0) { R(ctx, O, 3, 26, 6, 11); R(ctx, '#d8d2c4', 4, 27, 4, 3); R(ctx, '#d8d2c4', 5, 30, 2, 6); puerta(ctx, k, 13, 29, 6, 8); R(ctx, O, 23, 27, 6, 10); R(ctx, '#f4ecd8', 24, 28, 4, 4); R(ctx, '#d8432e', 25, 29, 1, 1); R(ctx, '#3a8ad8', 26, 30, 1, 1); R(ctx, O, 25, 32, 1, 5); }
+    else if (lado === 2) { ventana(ctx, k, 6, 26, 5, 4); ventana(ctx, k, 21, 26, 5, 4); }
+    else { R(ctx, O, 13, 26, 6, 11); R(ctx, '#d8d2c4', 14, 27, 4, 3); R(ctx, '#d8d2c4', 15, 30, 2, 6); }
+  },
+  // ---------------- v0.99.288: ESCUELAS DE INSTRUCCIÓN de la Academia de oficiales ----------------
+  // campo de maniobras: explanada con empalizada de troncos puntiagudos y torre de señales de madera
+  maniobras(ctx, k) {
+    suelo(ctx, 0, 37, 32);
+    const lado = k.lado ?? 0;
+    for (let x = 0; x < 32; x += 3) { R(ctx, O, x, 26, 3, 11); R(ctx, k.madera[1], x + 1, 27, 1, 10); R(ctx, O, x + 1, 25, 1, 1); }
+    R(ctx, O, 22, 6, 8, 20); R(ctx, k.madera[0], 23, 7, 6, 19); R(ctx, k.madera[2], 23, 12, 6, 1); R(ctx, k.madera[2], 23, 18, 6, 1); tejado(ctx, k, 20, 2, 12, 5);
+    banderin(ctx, k, 26, 0, 6, '#d8432e');
+    if (lado === 0) { R(ctx, '#3a2a18', 8, 27, 7, 10); R(ctx, O, 3, 20, 1, 6); R(ctx, k.bandera, 4, 20, 4, 3); }
+    else if (lado === 2) { R(ctx, O, 6, 20, 1, 6); R(ctx, k.bandera, 7, 20, 4, 3); }
+  },
+  // sala de esgrima: nave alta y estrecha de piedra con ventanales y maniquí con espadas cruzadas
+  esgrima(ctx, k) {
+    suelo(ctx, 0, 37, 32);
+    const lado = k.lado ?? 0;
+    pared(ctx, k, 4, 12, 24, 25, k.zocalo); zocalo(ctx, k, 4, 35, 24, 2); tejado(ctx, k, 2, 5, 28, 8);
+    if (lado === 0) {
+      ventana(ctx, k, 7, 16, 4, 8); ventana(ctx, k, 21, 16, 4, 8); puerta(ctx, k, 13, 28, 6, 9);
+      R(ctx, O, 12, 15, 1, 9); R(ctx, O, 19, 15, 1, 9); R(ctx, '#d8d8e0', 13, 16, 6, 1); R(ctx, '#d8d8e0', 13, 22, 6, 1); R(ctx, LAT, 15, 18, 2, 2); // espadas
+      R(ctx, O, 0, 27, 4, 10); R(ctx, k.metal[1], 1, 28, 2, 4); R(ctx, k.madera[0], 1, 32, 2, 5); // maniquí
+    } else { ventana(ctx, k, 8, 16, 4, 8); ventana(ctx, k, 20, 16, 4, 8); ventana(ctx, k, 14, 27, 4, 5); }
+  },
+  // galería de tiro: galería muy larga y baja, abierta por delante, con dianas al fondo
+  tiro(ctx, k) {
+    suelo(ctx, 0, 37, 32);
+    const lado = k.lado ?? 0;
+    R(ctx, O, 0, 24, 32, 13); pared(ctx, k, 1, 25, 30, 12, k.madera); tejado(ctx, k, -1, 19, 34, 6);
+    if (lado === 0) { R(ctx, '#2a1a10', 2, 27, 28, 8); diana(ctx, 4, 27); diana(ctx, 14, 27); diana(ctx, 24, 27); R(ctx, O, 1, 34, 30, 2); R(ctx, k.madera[2], 2, 34, 28, 1); }
+    else if (lado === 2) { ventana(ctx, k, 5, 28, 4, 3); ventana(ctx, k, 22, 28, 4, 3); }
+    else { diana(ctx, 12, 27); }
+  },
+  // escuela de tácticas: torre redonda con almenas y una mesa de mapas al pie
+  tacticas(ctx, k) {
+    suelo(ctx, 0, 37, 32);
+    const lado = k.lado ?? 0;
+    R(ctx, O, 7, 10, 18, 27); pared(ctx, k, 8, 11, 16, 26, k.zocalo); R(ctx, 'rgba(0,0,0,0.18)', 19, 11, 5, 26); R(ctx, 'rgba(255,255,255,0.12)', 9, 11, 3, 26);
+    for (let x = 7; x < 25; x += 4) { R(ctx, O, x, 6, 3, 5); R(ctx, k.zocalo[1], x + 1, 7, 1, 3); }
+    if (lado === 0) { ventana(ctx, k, 14, 15, 4, 5); puerta(ctx, k, 13, 29, 6, 8); R(ctx, O, 25, 31, 7, 3); R(ctx, '#e8d8a8', 26, 31, 5, 1); R(ctx, '#3a8ad8', 27, 31, 1, 1); R(ctx, O, 26, 34, 1, 3); R(ctx, O, 30, 34, 1, 3); }
+    else { ventana(ctx, k, 14, 15, 4, 5); ventana(ctx, k, 14, 25, 4, 5); }
+    banderin(ctx, k, 15, 0, 6);
+  },
+  // estado mayor: edificio noble con cúpula dorada y mástil alto de banderas
+  estado_mayor(ctx, k) {
+    suelo(ctx, 0, 37, 32);
+    const lado = k.lado ?? 0;
+    pared(ctx, k, 2, 20, 28, 17, k.zocalo); zocalo(ctx, k, 2, 35, 28, 2); R(ctx, O, 1, 19, 30, 2);
+    for (let y = 0; y < 10; y++) { const f = (9.5 - y) / 10, hw = Math.round(9 * Math.sqrt(Math.max(0, 1 - f * f))); R(ctx, O, 16 - hw - 1, 10 + y, hw * 2 + 2, 1); R(ctx, y < 4 ? LAT_L : LAT, 16 - hw, 10 + y, hw * 2, 1); }
+    R(ctx, O, 15, 0, 2, 11); R(ctx, k.bandera, 17, 1, 6, 4); R(ctx, '#d8432e', 17, 5, 4, 2);
+    if (lado === 0) { puerta(ctx, k, 13, 28, 6, 9); ventana(ctx, k, 5, 24, 4, 5); ventana(ctx, k, 23, 24, 4, 5); }
+    else { ventana(ctx, k, 7, 24, 4, 5); ventana(ctx, k, 21, 24, 4, 5); }
+    if (k.era === 5) luzEter(ctx, 16, 13);
   },
 };

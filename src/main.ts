@@ -166,6 +166,7 @@ import * as FES from './juego/festivales';
 import * as FAC from './juego/facciones';
 import * as AMB from './juego/ambiente';
 import * as EDU from './juego/educacion';
+import * as INS from './juego/instruccion';
 import * as NEU from './juego/neutrales';
 import * as MAT from './juego/matrimonios';
 import * as HIS from './juego/historias';
@@ -6851,6 +6852,7 @@ const ICONO_REC: Record<E.Recurso, string> = { comida: '🌾', madera: '🪵', p
 /** v0.99.281: Árbol del Saber: suma fama a una rama (como en Albion, se gana haciendo) */
 function famaS(pool: string, n: number) {
   const s = estado.eco.saber; if (!s || !estado.ciudad) return;
+  const cp = estado.emerg.edu.campus; if (cp) n *= 1 + EDU.efectoFacultad(cp, 'ciencias'); // v0.99.288: científicos
   if (SAB.ganar(s, pool, n) > 0) { A.sonar('victoria'); avisar(`Tu reino sube al nivel ${s.nivel}: tienes ${s.pd} puntos para el Árbol del Saber.`, 'bien'); } // v0.99.284
 }
 /** v0.99.284: hitos de población (como Cities: Skylines): al llegar a cierta gente se abren edificios nuevos y dan puntos */
@@ -6897,7 +6899,7 @@ function obraTerminada(b: Edificio) {
 }
 /** v0.99.103: orientación con la que se coloca el siguiente edificio (0 frente · 1 derecha · 2 trasera · 3 izquierda). */
 let rotNuevo = 0;
-let eduEnt: EDU.Ent = { poblacion: 0, escuelas: 0, academias: 0, universidades: 0, puestos: {} }, eduT = 0;
+let eduEnt: EDU.Ent = { poblacion: 0, escuelas: 0, academias: 0, universidades: 0, puestos: {} }, eduT = 0, insT = 0;
 let festT = 0, ruidoT = 0, ruidoRes = { frac: 0, animo: 0 };
 const NOMBRES_LADO = ['de frente', 'mirando a la derecha', 'de espaldas', 'mirando a la izquierda'];
 function girarNuevo() { rotNuevo = (rotNuevo + 1) % 4; A.sonar('menu-abrir', 0.3, 500); avisar(`↻ Edificio ${NOMBRES_LADO[rotNuevo]} (R para girar)`, 'bien'); }
@@ -7277,6 +7279,7 @@ function pintarPanel() {
       if (b.tipo === 'casa') cuerpo += b.patio ? `<p class="sub">🌻 Patio: <b>${PAT.ETAPAS[b.patio]}</b>${b.patio < 4 ? ' (crece solo)' : ''}</p>` : `<div class="acciones"><button data-acc="patio" ${E.puedePagar(eco, PAT.COSTE_PATIO) ? '' : 'disabled'}>🌻 Añadir patio</button><div class="costes">${costeHtml(PAT.COSTE_PATIO)}</div></div><p class="sub">El patio crece solo: huerto → gallinero → taller → colmena. Da comida, oro y ánimo.</p>`;
       if (sigCoste) cuerpo += `<div class="acciones"><button data-acc="mejorar" data-test="mejorar" ${E.puedePagar(eco, sigCoste) ? '' : 'disabled'}>Mejorar a nivel ${b.nivel + 1}</button><div class="costes">${costeHtml(sigCoste)}</div></div>`;
     }
+    if (b.obra <= 0 && (b.tipo === 'universidad' || b.tipo === 'academia')) cuerpo += panelEstudios(b.tipo); // v0.99.288
     if (b.obra <= 0 && b.tipo === 'cuartel') cuerpo += panelCuartel('cuartel') + panelArsenal() + panelExpediciones(); // v0.80 / v0.99.21
     if (b.obra <= 0 && b.tipo === 'hangar') cuerpo += panelCuartel('hangar');
     if (b.obra <= 0 && (b.tipo === 'fabrica_automatas' || b.tipo === 'taller_zepelines')) cuerpo += panelCuartel(b.tipo); // v0.99.165
@@ -10431,6 +10434,7 @@ function actualizarCombate(dt: number) {
     ...resistArmadura(),
     defensaRey, golpeAlRey, reduccionRey: RT.multDanoRey(estado.retos) * (FL.activo(estado.efectos, 'piedra', Date.now()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
     miasma: miasmaRey(),
+    escuelas: MOD.modulosHechos(eco.edificios), // v0.99.288
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
     bonoCaptura: B.bonoDomador(eco) + HL.captura(eco) + GA.ef(eco, 'captura'), antiaereo: TC.antiaereo(eco), trepaExtra: TC.trepaExtra(eco), // v0.99.10
     noche: luzAhora() < 0.35, visto: enCamara, retoHorda: RT.multHorda(estado.retos), iluminado: (x: number, y: number) => lucesCiudad().ilum(x, y) || faroleroCerca(x, y), farolas: farolasEncendidas(), // v0.99.11 / v0.99.19
@@ -11520,6 +11524,7 @@ function panelModulos(hechos: Set<MOD.IdModulo>, era: number, ed: string) {
       : `<button data-acc="modulo" data-m="${id}" data-test="modulo-${id}" title="${d.desc}" ${!pronto && E.puedePagar(estado.eco, d.coste) ? '' : 'disabled'}>${d.icono} ${d.nombre}<small> · ${pronto ? `llega en la ${E.ERAS[d.era - 1].nombre}` : costeHtml(d.coste)}</small></button>`;
   }).join(' ');
   if (!fila) return '';
+  if (ed === 'universidad' || ed === 'academia') return `<div class="dato">🏰 <b>${ed === 'universidad' ? 'Facultades' : 'Escuelas de instrucción'}</b> <small>(se pegan al edificio: deja sitio de 2×2 a los lados o detrás)</small></div><div class="acciones">${fila}</div>`;
   return `<div class="dato">🏰 <b>Módulos ${ed === 'cuartel' ? 'del cuartel' : 'del taller'}</b> <small>(cada ${ed === 'cuartel' ? 'clase de tropa' : 'vehículo nuevo'} necesita el suyo; se pegan al edificio y el complejo crece: deja sitio de 2×2 a los lados o detrás)</small></div><div class="acciones modulos">${fila}</div>`;
 }
 /** v0.99.164: partidas de antes del cuartel modular: se regalan los módulos de las tropas que ya tienes (para no quitarte nada). */
@@ -11601,6 +11606,7 @@ function pintarEjercito(forzar = false) {
     ${sold ? `<div class="fila-e" title="La moral sube al vencer y baja cuando caen soldados. Alta: pegan más fuerte. Muy baja: los heridos se retiran. Cerca del Rey luchan mejor."><b>Moral</b><span class="barra-vida moral"><span style="width:${Math.round((m.moral ?? C.MORAL_INICIAL) * 100)}%;background:${(m.moral ?? C.MORAL_INICIAL) < 0.3 ? '#d8502a' : (m.moral ?? C.MORAL_INICIAL) > 0.8 ? '#f0c030' : '#7ac850'}"></span></span></div>` : ''}
     ${sold ? `<div class="fila-e" title="Provisiones: se gastan lejos de tu territorio y de tus puestos avanzados (duran ${SU.DURA / 60} min). Sin ellas las tropas pegan menos. En casa se reponen con comida del almacén."><b>Provisiones</b><span class="barra-vida moral"><span style="width:${Math.round((m.suministro ?? 1) * 100)}%;background:${(m.suministro ?? 1) < SU.ESCASEZ ? '#d8502a' : '#c8a050'}"></span></span></div>` : ''}
     ${vets ? `<div class="fila-e" title="Las tropas suben de rango al vencer enemigos: +12 % de ataque y +10 % de vida por rango"><b>Veteranos</b><span>${C.RANGOS.slice(1).map((r, i) => { const k = m.unidades.filter((u) => u.bando === 'rey' && C.rangoDe(u) === i + 1).length; return k ? `${'⭐'.repeat(i + 1)} ${k}` : ''; }).filter(Boolean).join(' · ')}</span></div>` : ''}
+    ${sold && m.unidades.some((u) => u.bando === 'rey' && (u.ins ?? 0) >= 1) ? `<div class="fila-e" title="Instrucción de la Academia de oficiales: +7 % de vida y ataque por grado"><b>Instrucción</b><span>${INS.GRADOS.slice(1).map((g, i) => `${g} ${m.unidades.filter((u) => u.bando === 'rey' && INS.grado(u) === i + 1).length}`).join(' · ')}</span></div>` : ''}
     ${m.informes?.length ? `<div class="fila-e"><b>Informes</b><span><a href="#" id="ver-informes">📜 ${m.informes.length} · P</a></span></div>` : ''}`;
   $('ver-informes')?.addEventListener('click', (e) => { e.preventDefault(); abrirInformes(); });
   pintarHorda(t, atacando);
@@ -15811,6 +15817,21 @@ function vidaSocial(dt: number) {
         EDU.tick(estado.emerg.edu, eduEnt, paso * TI.factorEstudios(!!estado.sociedad.infantil));
         const fe = EDU.efectos(estado.emerg.edu, eduEnt);
         eco.prodMult = (eco.prodMult ?? 1) * (1 + fe.prod); eco.oroMult = (eco.oroMult ?? 0) + fe.oro;
+        { // v0.99.288: facultades de la Universidad (especialistas) e instrucción de tropas en la Academia
+          const hechos = MOD.modulosHechos(eco.edificios), cp = (estado.emerg.edu.campus ??= { esp: {} });
+          EDU.tickCampus(cp, EDU.IDS_FACULTAD.filter((f) => hechos.has(f)), estado.emerg.edu.titulados.superior, eduEnt.universidades, paso);
+          const ef = (f: EDU.IdFacultad) => EDU.efectoFacultad(cp, f);
+          eco.prodMult *= 1 + ef('ingenieria'); eco.oroMult += ef('leyes'); eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + Math.round(ef('artes'));
+          if (ef('medicina') > 0) estado.emerg.enfermos = Math.max(0, estado.emerg.enfermos * (1 - (ef('medicina') * paso) / 60));
+          insT -= paso;
+          if (insT <= 0) {
+            insT = 3;
+            const nivAca = eco.edificios.filter((b) => b.tipo === 'academia' && E.activo(b)).reduce((a, b) => a + b.nivel, 0);
+            const alumnos = estado.mil.unidades.filter((u) => u.bando === 'rey' && u.vida > 0 && u.foco === undefined && dentroTerritorio(u.x, u.y, 'casa'));
+            const sube = INS.tick(alumnos, hechos, nivAca, 3);
+            if (sube.length) avisar(`Academia: ${sube.length === 1 ? `tu ${C.DEFU[sube[0].tipo].nombre.toLowerCase()} pasa` : `${sube.length} tropas pasan`} a ${INS.GRADOS[INS.grado(sube[0])]} (más vida y ataque).`, 'bien');
+          }
+        }
       }
     }
     { // v0.99.112: higiene y ruido
@@ -15989,6 +16010,23 @@ function panelNeutrales() {
       <button class="mini" data-neu="ayudar:${a.id}">🎁 Ayudar</button> <button class="mini" data-neu="proteger:${a.id}">🛡 Proteger</button>${a.anexada ? '' : ` <button class="mini" data-neu="anexar:${a.id}">🏴 Anexionar</button>`}</div>`;
   }).join('');
   return `<h3>Pueblos libres</h3>${filas}<p class="nota">Ayudar: ${NEU.AYUDA.comida} comida + ${NEU.AYUDA.madera} madera. Proteger: ${NEU.GUARDIA.oro} oro (${NEU.GUARDIA.seg / 60} min sin que los bandidos les hagan daño). Anexionar: lealtad ${NEU.ANEXION.lealtad}+ y ${NEU.ANEXION.oro} oro, ${NEU.ANEXION.piedra} piedra, ${NEU.ANEXION.comida} comida; luego pagan tributo.</p>`;
+}
+/** v0.99.288: ficha de la Universidad (facultades y especialistas) o de la Academia (escuelas e instrucción de tropas). */
+function panelEstudios(ed: 'universidad' | 'academia') {
+  const eco = estado.eco, era = E.eraDe(eco), hechos = MOD.modulosHechos(eco.edificios);
+  if (ed === 'universidad') {
+    const cp = estado.emerg.edu.campus ?? { esp: {} }, sup = Math.floor(estado.emerg.edu.titulados.superior);
+    const filas = EDU.IDS_FACULTAD.filter((f) => hechos.has(f)).map((f) => { const d = EDU.FACULTADES[f], v = EDU.efectoFacultad(cp, f), n = Math.floor(cp.esp[f] ?? 0);
+      return `<div class="dato">${MOD.MODULOS[f].icono} <b>${d.titulo}</b>: ${n}/${EDU.ESP_LLENO} · ${d.efecto} <b>+${f === 'artes' ? Math.round(v) : Math.round(v * 100) + ' %'}</b></div>`; }).join('');
+    return `<h3>Estudios superiores</h3>${panelModulos(hechos, era, 'universidad')}${filas || '<p class="nota">Aún no hay facultades.</p>'}
+      <p class="nota">Cada facultad convierte titulados superiores (${sup} ahora) en especialistas de su ramo; se reparten entre las facultades abiertas. Más niveles de Universidad, más rápido se gradúan.</p>`;
+  }
+  const tope = INS.tope(hechos), propias = estado.mil.unidades.filter((u) => u.bando === 'rey' && u.vida > 0);
+  const cuenta = INS.GRADOS.map((g, i) => `${g} <b>${propias.filter((u) => INS.grado(u) === i).length}</b>`).join(' · ');
+  const nivAca = eco.edificios.filter((b) => b.tipo === 'academia' && E.activo(b)).reduce((a, b) => a + b.nivel, 0);
+  return `<h3>Instrucción de tropas</h3>${panelModulos(hechos, era, 'academia')}
+    <div class="dato">Grado máximo: <b>${INS.GRADOS[tope]}</b> · plazas: <b>${INS.plazas(nivAca)}</b> tropas a la vez</div><div class="dato">${cuenta}</div>
+    <p class="nota">Las tropas que descansan dentro de tu territorio se instruyen solas (un grado cada ${Math.round(1 / INS.GRADO_MIN)} min). Cada grado: +7 % de vida y de ataque${hechos.has('esgrima') ? '; +5 % más de ataque cuerpo a cuerpo' : ''}${hechos.has('tiro') ? '; +5 % más de ataque a distancia' : ''}. Es aparte del rango, que se gana venciendo.</p>`;
 }
 function panelEducacion() {
   const k = estado.emerg.edu, e = eduEnt, d = EDU.demanda(e), cob = EDU.cobertura(k, e);
