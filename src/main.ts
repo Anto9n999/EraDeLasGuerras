@@ -163,6 +163,7 @@ import * as SIT from './juego/sitio';
 import * as VET from './juego/veteranos';
 import * as LUJ from './juego/lujos';
 import * as HU from './juego/huella';
+import * as PLT from './juego/plataformas';
 import * as ESC from './juego/escombros';
 import * as FES from './juego/festivales';
 import * as FAC from './juego/facciones';
@@ -4774,6 +4775,37 @@ function dibujarCiudadano(p: Ciudadano) {
 }
 /** Los caminos se dibujan encima del mapa (cambian a menudo): tierra o empedrado; rojo si hay atasco. */
 /** v0.99.162: la pista larga del aeropuerto boreal: losas de piedra azul, bordes de latón, raya central y balizas de éter que parpadean en cadena. */
+/** v0.99.298: plataforma de secuoya: una cubierta de 4×4 casillas levantada ALTURA casillas sobre el tronco de un árbol gigante
+ *  (la pintamos a mano: la vista de frente de los edificios no da para una cubierta de tanta profundidad). */
+function dibujarPlataforma(b: Edificio) {
+  const s = cam.s, L = PLT.LADO_PLATAFORMA, alt = PLT.ALTURA * s, w = L * s, [x, y] = aPantalla(cam, b.x, b.y);
+  if (x > cam.W || y > cam.H || x + w < 0 || y + w < -alt) return;
+  const top = y - alt, u = s / 8;
+  ctx.save(); ctx.globalAlpha = b.obra > 0 ? 0.55 : 1;
+  if (s < 5) { ctx.fillStyle = '#8a5a32'; ctx.fillRect(x, top, w, w); ctx.restore(); return; }
+  const grosor = 0.45 * s, borde = top + w, suelo = y + w - 0.15 * s;
+  ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(x + u, suelo - u, w - 2 * u, 2.5 * u);
+  // tronco rojizo en el centro y dos postes en las esquinas delanteras
+  const tw = 1.3 * s, tx = x + (w - tw) / 2, ty = borde + grosor - u;
+  ctx.fillStyle = '#241a10'; ctx.fillRect(tx - u, ty, tw + 2 * u, suelo - ty + u);
+  ctx.fillStyle = '#8a4a2a'; ctx.fillRect(tx, ty, tw, suelo - ty);
+  ctx.fillStyle = '#a8603a'; ctx.fillRect(tx + u, ty, 2 * u, suelo - ty); ctx.fillStyle = '#5e2e18'; ctx.fillRect(tx + tw - 3 * u, ty, 2 * u, suelo - ty);
+  for (let yy = ty + 2 * u; yy < suelo - 3 * u; yy += 4 * u) { ctx.fillStyle = '#6e3820'; ctx.fillRect(tx + 4 * u, yy, u, 2 * u); ctx.fillRect(tx + tw - 6 * u, yy + 2 * u, u, 2 * u); }
+  ctx.fillStyle = '#8a4a2a'; ctx.fillRect(tx - 2 * u, suelo - 2 * u, tw + 4 * u, 2 * u); // raíces
+  for (const px of [x + 0.15 * s, x + w - 0.4 * s]) { ctx.fillStyle = '#241a10'; ctx.fillRect(px - u, ty - u, 2.2 * u + 0.25 * s, suelo - ty + u); ctx.fillStyle = '#a07040'; ctx.fillRect(px, ty, 0.25 * s, suelo - ty - u); }
+  // escalera de cuerda al frente
+  const ex = x + w * 0.72; for (let yy = ty; yy < suelo - u; yy += 0.4 * s) { ctx.fillStyle = '#241a10'; ctx.fillRect(ex, yy, 0.55 * s, 2 * u); ctx.fillStyle = '#d8c090'; ctx.fillRect(ex + u, yy, 0.55 * s - 2 * u, u); }
+  ctx.fillStyle = '#8a6a3a'; ctx.fillRect(ex, ty, u, suelo - ty - u); ctx.fillRect(ex + 0.55 * s - u, ty, u, suelo - ty - u);
+  // cubierta: canto delantero y cara de tablones
+  ctx.fillStyle = '#241a10'; ctx.fillRect(x - u, top - u, w + 2 * u, w + grosor + 2 * u);
+  ctx.fillStyle = '#d0a060'; ctx.fillRect(x, top, w, w);
+  ctx.fillStyle = '#a87c44'; for (let i = 1; i < L * 2; i++) ctx.fillRect(x, top + i * 0.5 * s, w, Math.max(1, u / 2));
+  ctx.fillStyle = '#e8c080'; ctx.fillRect(x, top, w, Math.max(1, u));
+  ctx.fillStyle = '#8a5e30'; ctx.fillRect(x, borde, w, grosor); ctx.fillStyle = '#6a4620'; ctx.fillRect(x, borde + grosor - u, w, u);
+  // barandilla trasera y laterales (bajas, para no tapar lo de encima)
+  ctx.fillStyle = '#c89858'; ctx.fillRect(x, top - 0.25 * s, w, 0.2 * s); for (const px of [x, x + w * 0.33, x + w * 0.66, x + w - u * 1.5]) ctx.fillRect(px, top - 0.25 * s, u * 1.5, 0.3 * s);
+  ctx.restore();
+}
 function dibujarPista(pr: AERO.Rect, rot: number, alfa = 1) {
   const s = cam.s; if (s < 1.5) return;
   const [x, y] = aPantalla(cam, pr.x, pr.y), w = pr.w * s, h = pr.h * s;
@@ -6587,7 +6619,11 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ign
   }
   if (tipo === 'mina_yac') { const q = vetaPara(x, y); if (typeof q === 'string') return q; }
   if (solapan(r, rectCastillo(c))) return 'Ocupado por el castillo.';
-  if (estado.eco.edificios.some((b) => b.id !== ignorar && solapan(r, rectEd(b)))) return 'Ya hay un edificio ahí.';
+  // v0.99.298: plataformas en secuoyas: en el bosque de secuoyas se levanta una plataforma, y ENCIMA van casas, almacenes, torres y tabernas
+  if (tipo === 'plataforma_secuoya') { const m = PLT.motivoSitioPlataforma(x, y, M.tipoEn, M.hayArbol, M.estaDespejado); if (m) return m; }
+  const plat = PLT.EN_PLATAFORMA.has(tipo) ? PLT.plataformaQueContiene(estado.eco.edificios, r, ignorar) : null;
+  if (PLT.EN_PLATAFORMA.has(tipo) && !plat && PLT.tocaPlataformaSinCaber(estado.eco.edificios, r)) return 'Encima de una plataforma el edificio tiene que caber entero (la plataforma mide 4×4): gíralo con R o ponlo fuera.';
+  if (estado.eco.edificios.some((b) => b.id !== ignorar && b !== plat && solapan(r, rectEd(b)))) return 'Ya hay un edificio ahí.';
   // v0.99.162/164: nada encima de la pista del aeropuerto ni de los módulos del cuartel; y lo que trae el propio edificio tiene que caber
   if (estado.eco.edificios.some((b) => b.id !== ignorar && zonasExtra(b).some((z) => solapan(r, z)))) return 'Ahí está la pista o un módulo de otro edificio.';
   { const propio = estado.eco.edificios.find((b) => b.id === ignorar);
@@ -6605,13 +6641,13 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ign
     }
     if (solapan(pn, rectCastillo(c))) return 'No cabe: la parcela pisaría el castillo.'; }
   { const rc = rectCastillo(c); if (solapan(r, { x: rc.x, y: rc.y + rc.h, w: rc.w, h: 2 })) return 'Delante de la puerta del castillo hay que dejar paso.'; } // v0.99.7
-  if (!CA.PISABLES.has(tipo)) { // v0.99.7: los edificios son sólidos: ninguna puerta puede quedar tapada
+  if (!plat && !CA.PISABLES.has(tipo)) { // v0.99.7: los edificios son sólidos (lo que va sobre una plataforma se sube por su escalera): ninguna puerta puede quedar tapada
     const puerta = HU.puertaRect({ tipo, x, y }, rot);
     if (estado.eco.edificios.some((b) => b.id !== ignorar && !CA.PISABLES.has(b.tipo) && solapan(puerta, rectEd(b)))) return 'La puerta quedaría tapada por otro edificio (deja una casilla libre delante).';
     const tapa = estado.eco.edificios.find((b) => b.id !== ignorar && !CA.PISABLES.has(b.tipo) && solapan(r, HU.puertaRect(b)));
     if (tapa) return `Taparías la puerta de ${E.DEF[tapa.tipo].nombre.toLowerCase()} (deja una casilla libre delante).`;
   }
-  if (dentroCiudad(x + 1, y + 1)) { const no = CA.motivoSinCalle(tipo, r, callesUnidas(), rectCastillo(c), todasCalles); if (no) return no; } // v0.99.7: todo edificio, con calle al castillo
+  if (!plat && dentroCiudad(x + 1, y + 1)) { const no = CA.motivoSinCalle(tipo, r, callesUnidas(), rectCastillo(c), todasCalles); if (no) return no; } // v0.99.7: todo edificio, con calle al castillo
   if (moviendo !== null && ignorar === moviendo) { const mb = estado.eco.edificios.find((q) => q.id === moviendo); const cm = RU.costeMover(E.DEF[tipo].coste, mb?.nivel); return estado.eco.rec.oro >= cm ? null : `Mover cuesta ${cm} oro y no lo tienes.`; } // v0.99.163
   if (!E.puedePagar(estado.eco, E.DEF[tipo].coste)) return 'No tienes recursos suficientes.';
   return null;
@@ -7638,6 +7674,7 @@ $('panel-ed').addEventListener('click', (e) => {
       break;
     }
     case 'derribar':
+      if (b && b.tipo === 'plataforma_secuoya' && PLT.encimaDe(eco.edificios, b, (e) => HU.tam(e)).length) { avisar('Derriba antes lo que hay construido encima de la plataforma.', 'mal'); break; }
       A.sonar('obra');
       if (b) {
         for (const r of E.RECURSOS) eco.rec[r] += Math.floor((E.DEF[b.tipo].coste[r] ?? 0) / 2);
@@ -7999,7 +8036,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), fuerte_ladrillo: '#a84a3a', hilanderia: '#b8603a', galeria_comercial: '#c8a86a', colegio_eter: '#8ab8e8', destileria_eter: '#c87a3a', jardin_flotante: '#6ac88a', bastion_nieve: '#7a9ab8', invernadero_termal: '#8ac8a8', banos_termales: '#9ad8e8', forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', escuela_naval: '#2e5a8a', calabozo: '#5a5a62', molino_coral: '#f07a8a', faro_costa: '#e8d8b8', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), plataforma_secuoya: '#8a5a32', fuerte_ladrillo: '#a84a3a', hilanderia: '#b8603a', galeria_comercial: '#c8a86a', colegio_eter: '#8ab8e8', destileria_eter: '#c87a3a', jardin_flotante: '#6ac88a', bastion_nieve: '#7a9ab8', invernadero_termal: '#8ac8a8', banos_termales: '#9ad8e8', forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', escuela_naval: '#2e5a8a', calabozo: '#5a5a62', molino_coral: '#f07a8a', faro_costa: '#e8d8b8', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -8403,7 +8440,17 @@ function dibujar() {
   objs.push({ y: 1e9, f: dibujarEventosMapa });
   for (const q of estado.emerg.esc) objs.push({ y: q.y + q.h, f: () => dibujarEscombro(q) });
   { const eraM = E.eraDe(estado.eco); for (const b of estado.eco.edificios) if (b.modulos?.length && !(b.obra > 0 && b.nivel === 1)) { const [w, h] = HU.tam(b); for (const m of b.modulos) { if (m.slot < 0) continue; const r = MOD.slotRect(b, w, h, m.slot); if (r) objs.push({ y: r.y + 2, f: () => dibujarModulo(b, m, r, eraM) }); } } } // v0.99.164
-  for (const b of estado.eco.edificios) objs.push({ y: b.y + HU.tam(b)[1], f: () => { dibujarEdificio(b); if (b.patio) dibujarPatio(b); if (b.vivero) dibujarVivero(b); if (b.tipo === 'plaza' && b.obra <= 0) dibujarPiezasPlaza(b); if (b.anexo) dibujarAnexo(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
+  { // v0.99.298: plataformas en secuoyas: lo que va encima se pinta después y levantado
+    const lista = estado.eco.edificios, hayPlat = lista.some((e) => e.tipo === 'plataforma_secuoya');
+    if (hayPlat) for (const b of lista) {
+      const plat = b.tipo === 'plataforma_secuoya' ? null : PLT.plataformaDe(lista, b, HU.tam(b));
+      if (b.tipo === 'plataforma_secuoya') objs.push({ y: b.y + PLT.LADO_PLATAFORMA, f: () => dibujarPlataforma(b) });
+      else if (plat) objs.push({ y: PLT.claveY(b, HU.tam(b)[1], plat), f: () => { ctx.save(); ctx.translate(0, -PLT.ALTURA * cam.s); dibujarEdificio(b); ctx.restore(); } });
+    }
+  }
+  const sobrePlat = new Set<number>(); // lo ya dibujado arriba
+  if (estado.eco.edificios.some((e) => e.tipo === 'plataforma_secuoya')) for (const b of estado.eco.edificios) if (b.tipo === 'plataforma_secuoya' || PLT.plataformaDe(estado.eco.edificios, b, HU.tam(b))) sobrePlat.add(b.id);
+  for (const b of estado.eco.edificios) if (!sobrePlat.has(b.id)) objs.push({ y: b.y + HU.tam(b)[1], f: () => { dibujarEdificio(b); if (b.patio) dibujarPatio(b); if (b.vivero) dibujarVivero(b); if (b.tipo === 'plaza' && b.obra <= 0) dibujarPiezasPlaza(b); if (b.anexo) dibujarAnexo(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
   if (cam.s >= 4 && estado.ciudad) for (const o of estado.eco.obreros ?? []) objs.push({ y: o.y, f: () => dibujarObrero(o) });
   if (cam.s >= 2) { const aire = TC.tiene(estado.eco, 'dirigibles'); for (const v of estado.transporte.envios) objs.push({ y: TR.posicion(v).y + (aire && !v.medio ? 4 : 0), f: () => dibujarEnvio(v) }); } // v0.79: el dirigible va por encima
   if (cam.s >= 4 && estado.ciudad) {

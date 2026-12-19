@@ -1,7 +1,7 @@
 // v0.99.163 — REUBICAR EDIFICIOS (pedido del usuario): mover un edificio ya construido a otro sitio, como en los city
 // builders. Cuesta un poco de oro (un pequeño porcentaje de lo que costó), nunca un reto. Lógica pura.
 /** Lo que está atado a su sitio y no se puede mover (vetas, colonias y puestos lejanos, el castillo). */
-export const NO_MOVIBLES = new Set<string>(['mina_yac', 'colonia', 'puesto', 'trono']);
+export const NO_MOVIBLES = new Set<string>(['mina_yac', 'colonia', 'puesto', 'trono', 'plataforma_secuoya']);
 export const puedeMoverse = (tipo: string) => !NO_MOVIBLES.has(tipo);
 /** Porcentaje del coste del edificio que se paga en oro al moverlo. */
 export const PORCENTAJE = 0.04;

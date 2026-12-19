@@ -8,6 +8,7 @@ import { FACHADAS_INDUSTRIA } from './fachadasIndustria';
 import { FACHADAS_HIELO } from './fachadasHielo';
 import { FACHADAS_ETER } from './fachadasEter';
 import { FACHADAS_INDUSTRIAL } from './fachadasIndustrial';
+import { FACHADAS_ARBOL } from './fachadasArbol';
 import { FACHADAS_BESTIAS } from './fachadasBestias';
 import { FACHADAS_CIUDAD } from './fachadasCiudad';
 import { FACHADAS_FE } from './fachadasFe';
@@ -270,7 +271,7 @@ export function casaAlta(ctx: Ctx, k: Mat, pisos: number): [number, number] {
 }
 const px = (ctx: Ctx, c: string, x: number, y: number) => R(ctx, c, x, y, 1, 1);
 
-export const FACHADAS = { ...BASE, ...FACHADAS_MILITAR, ...FACHADAS_SERVICIOS, ...FACHADAS_INDUSTRIA, ...FACHADAS_BESTIAS, ...FACHADAS_CIUDAD, ...FACHADAS_FE, ...FACHADAS_HIELO, ...FACHADAS_ETER, ...FACHADAS_INDUSTRIAL };
+export const FACHADAS = { ...BASE, ...FACHADAS_MILITAR, ...FACHADAS_SERVICIOS, ...FACHADAS_INDUSTRIA, ...FACHADAS_BESTIAS, ...FACHADAS_CIUDAD, ...FACHADAS_FE, ...FACHADAS_HIELO, ...FACHADAS_ETER, ...FACHADAS_INDUSTRIAL, ...FACHADAS_ARBOL };
 export type TipoRehecho = keyof typeof FACHADAS;
 export const REHECHOS = Object.keys(FACHADAS) as TipoRehecho[];
 void valla;

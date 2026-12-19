@@ -35,7 +35,7 @@ export const RECURSOS_VAPOR: Recurso[] = ['carbon', 'cobre', 'laton'];
 export const NOMBRE_RECURSO: Record<Recurso, string> = { comida: 'Comida', madera: 'Madera', piedra: 'Piedra', hierro: 'Hierro', carbon: 'Carbón', cobre: 'Cobre', laton: 'Latón', acero: 'Acero', eter: 'Éter', oro: 'Oro' };
 export type Coste = Partial<Record<Recurso, number>>;
 
-export type TipoEd = 'fuerte_ladrillo' | 'hilanderia' | 'galeria_comercial' | 'colegio_eter' | 'destileria_eter' | 'jardin_flotante' | 'bastion_nieve' | 'invernadero_termal' | 'banos_termales' | 'forja_ascenso' | 'aeropuerto' | 'santuario_norte' | 'pabellon_princesas' | 'fabrica_automatas' | 'taller_zepelines' | 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'almacen' | 'mercado' | 'cuartel' | 'torre' | 'criadero' | 'incubadora'
+export type TipoEd = 'plataforma_secuoya' | 'fuerte_ladrillo' | 'hilanderia' | 'galeria_comercial' | 'colegio_eter' | 'destileria_eter' | 'jardin_flotante' | 'bastion_nieve' | 'invernadero_termal' | 'banos_termales' | 'forja_ascenso' | 'aeropuerto' | 'santuario_norte' | 'pabellon_princesas' | 'fabrica_automatas' | 'taller_zepelines' | 'casa' | 'granja' | 'aserradero' | 'cantera' | 'mina' | 'almacen' | 'mercado' | 'cuartel' | 'torre' | 'criadero' | 'incubadora'
   | 'biblioteca' | 'herreria' | 'forja' | 'canon' | 'fabrica' | 'banco' | 'hangar' | 'reloj' | 'embajada' | 'fundicion' | 'academia' | 'muralla' | 'puerto'
   | 'mina_carbon' | 'mina_cobre' | 'latoneria' | 'aceria' | 'taller' | 'tesla' | 'estacion' | 'pozo_eter' | 'garaje' | 'trampa' | 'taberna'
   | 'ayuntamiento' | 'campo_tiro' | 'arsenal' | 'ballesta' | 'foso' | 'gremio' | 'gabinete' | 'laboratorio'
@@ -308,6 +308,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   pabellon_princesas: { nombre: 'Pabellón de las Princesas', desc: 'Edificio de la ERA POLAR (era 6): un JARDÍN DE INVIERNO con cúpula de cristal y costillas de latón, junto a una torre fina de piedra azul con un mirador. Aquí recibes a las embajadas de las PRINCESAS DEL NORTE, les pides la mano y les entregas sus tres encargos (el ramo, la cabeza del monstruo y el vestido de los cuatro extremos del mundo).', coste: { piedra: 900, hierro: 300, laton: 300, oro: 4000 }, obra: 50, trabajadores: 6, unico: true }, // v0.99.169
   // v0.99.292: más edificios de la ERA INDUSTRIAL
   fuerte_ladrillo: { nombre: 'Fuerte de ladrillo', desc: 'Cuartel largo de ladrillo rojo con una TORRE DEL RELOJ en medio y un patio de armas delante. Entrena la INFANTERÍA DE LAS FÁBRICAS: infantes de línea, tiradores de élite, ametralladores de vapor, coraceros de acero, pelotones de morteros y húsares de carabina.', coste: { piedra: 400, hierro: 250, carbon: 100, oro: 600 }, obra: 32, trabajadores: 5, era: 4, unico: true },
+  plataforma_secuoya: { nombre: 'Plataforma de secuoya', desc: 'Una cubierta de tablones sobre las ramas bajas de una secuoya gigante (solo en el bosque de secuoyas). Encima se construyen casas, almacenes, torres de vigía y tabernas: una ciudad en las copas, a salvo de las bestias del suelo.', coste: { madera: 160, piedra: 20, oro: 30 }, obra: 16, trabajadores: 0 },
   hilanderia: { nombre: 'Hilandería', desc: 'Nave larguísima de muchas ventanas con techo de dientes de sierra y una chimenea muy alta: hila y teje telas que se venden fuera. Da oro (gasta 1 de carbón por minuto).', coste: { madera: 300, piedra: 250, hierro: 150, oro: 300 }, obra: 26, trabajadores: 6, era: 4, produce: { r: 'oro', porMin: 12, terreno: [], radio: 0, modo: 'fijo' } },
   galeria_comercial: { nombre: 'Galería comercial', desc: 'Pasaje cubierto con bóveda de hierro y cristal y tiendas a los dos lados: la gente pasea y compra. +10 de felicidad por nivel.', coste: { piedra: 300, hierro: 200, laton: 60, oro: 400 }, obra: 24, trabajadores: 3, era: 4 },
   // v0.99.291: más edificios de la ERA DEL ÉTER
@@ -487,6 +488,7 @@ export const REQUISITO: Partial<Record<TipoEd, Requisito>> = {
   santuario_norte: { ed: ['templo'], hallazgo: 'santuario_norte' }, // v0.99.166: lo abre el primer reino del hielo que se rinde
   aeropuerto: { ed: ['hangar'], hallazgo: 'vuelo_polar' }, // v0.99.162: lo abre el vuelo polar (4.ª recompensa del norte)
   forja_ascenso: { ed: ['cuartel'], hallazgo: 'forja' },
+  plataforma_secuoya: { ed: ['aserradero'] }, // v0.99.298
   fuerte_ladrillo: { ed: ['cuartel'] }, hilanderia: { ed: ['fabrica'] }, galeria_comercial: { ed: ['mercado'] }, // v0.99.292
   colegio_eter: { ed: ['cuartel', 'universidad'] }, destileria_eter: { ed: ['latoneria'] }, jardin_flotante: { ed: ['parque'] }, // v0.99.291
   bastion_nieve: { ed: ['cuartel'], hallazgo: 'era_polar' }, invernadero_termal: { ed: ['granja'], hallazgo: 'era_polar' }, banos_termales: { ed: ['banos'], hallazgo: 'era_polar' }, // v0.99.290 // v0.99.150: se descubre en las ruinas de la Z4

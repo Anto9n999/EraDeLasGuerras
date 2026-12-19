@@ -403,3 +403,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.295: Monstruos nocturnos según los habitantes del pueblo y 5 nuevos con mecánicas propias (ratas que comen la comida, espectro que prende fuego, madre que suelta crías, aullador que aturde, ánima que cura) + 2 pócimas.
 - v0.99.296: Biomas exclusivos por zona: pilares, islas de acantilado y volcánicas, bosque hundido (Z2); grieta de dragones, cañones, bosque de pilares (Z3); icebergs y montañas de hielo (Z4); secuoyas (Z1)
 - v0.99.297: 20 aves exclusivas de los pilares (con aves gigantes montables) y 16 dragones nuevos de la grieta de dragones
+- v0.99.298: Plataformas en secuoyas: bosque de secuoyas gigantes y plataforma de tablones donde se construyen casas, almacenes, torres y tabernas; idea de la Z5 (cuevas y galerías) escrita
