@@ -76,4 +76,76 @@ function cambiapiel(fr: number) {
   return c;
 }
 
-export const NOCTURNOS_HD: Record<string, (fr: number) => HTMLCanvasElement> = { bruma, ahogapozos, carcoma, cieno_brea: cienoBrea, polilla: polillaBrasa, cambiapiel };
+// ---------------- v0.99.295: monstruos nocturnos nuevos ----------------
+/** Rata de sombra: rata negra flaca, lomo erizado, ojos rojos y cola pelada. */
+function rataSombra(fr: number) {
+  const { c, capa, R } = lienzo(18, 11), a = fr ? 1 : 0;
+  capa('#c89a9a', linea([[4, 7], [1, 6 - a], [0, 3]], 1), '#2a1418', 0.1, 0.1); // cola
+  capa('#22202a', junto(elip(8, 7, 5, 3), elip(13, 6, 3, 2.5)), '#08060c', 0.25, 0.3);
+  capa('#3a3446', poli([[5, 4], [7, 2], [8, 4], [10, 2], [11, 4]]), '#08060c'); // lomo erizado
+  R('#22202a', 16, 6, 2, 1); R('#e8a0a0', 17, 6, 1, 1); // hocico
+  R('#3a3446', 12, 3, 2, 2); R('#ff2a2a', 14, 5, 1, 1); R('#ffd0d0', 14, 5, 1, 0.5);
+  for (const [x, y] of [[5 + a, 10], [8 - a, 10], [11 + a, 10], [13 - a, 9]]) R('#08060c', x, y - 1, 1, 2); // patas
+  return c;
+}
+/** Espectro de la fragua: fantasma de brasas, hollín y una mano encendida. */
+function tizon(fr: number) {
+  const { c, capa, R } = lienzo(18, 24), a = fr ? 1 : 0;
+  capa('#3a2a26', poli([[4, 8], [14, 8], [15, 18], [12, 22 - a], [9, 19], [6, 23 - a], [3, 18]]), '#120808', 0.2, 0.3);
+  capa('#ff7a2a', junto(poli([[5, 9], [13, 9], [12, 15], [9, 13], [6, 15]]), linea([[14, 11], [17, 8 + a]], 2)), '#5a1808', 0.35, 0.2);
+  capa('#4a3a34', elip(9, 6, 5, 5), '#120808', 0.3, 0.25);
+  R('#ffd04a', 6, 5, 2, 2); R('#ffd04a', 10, 5, 2, 2); R('#ffffff', 6, 5, 1, 1); R('#ffffff', 10, 5, 1, 1);
+  for (const [x, y] of [[8, 1 - a], [11, 0 + a], [5, 2], [16, 5 + a]]) { R('#ffb040', x, Math.max(0, y), 1, 2); R('#ff5a1a', x, Math.max(0, y) + 2, 1, 1); } // chispas
+  R('#ffe08a', 16, 7 + a, 2, 2);
+  return c;
+}
+/** Madre de la camada: araña-lagarto gorda con crías pegadas a la espalda. */
+function madreCamada(fr: number) {
+  const { c, capa, R } = lienzo(32, 22), a = fr ? 1 : 0;
+  for (let i = 0; i < 4; i++) {
+    const x = 8 + i * 5, s = (i + fr) % 2 ? 1 : -1;
+    capa('#2a1e1a', junto(linea([[x, 13], [x - 4, 16], [x - 5, 21 + (s > 0 ? 0 : -1)]], 2), linea([[x + 2, 13], [x + 5, 17], [x + 6, 21 + (s > 0 ? -1 : 0)]], 2)), '#0a0606', 0.15, 0.2);
+  }
+  capa('#5a2a3a', elip(15, 11, 10, 6), '#160810', 0.25, 0.3);
+  capa('#7a3a4a', elip(26, 11, 4, 3.5), '#160810', 0.3, 0.25);
+  R('#ffe060', 27, 10, 1, 1); R('#ffe060', 29, 10, 1, 1); R('#ffe060', 28, 12, 1, 1);
+  R('#e8dcc8', 29, 13, 1, 2); R('#e8dcc8', 27, 13, 1, 2); // colmillos
+  for (const [x, y] of [[9, 6 - a], [13, 5], [17, 5 + a], [21, 6], [11, 8], [19, 8 - a]]) { R('#9a5a6a', x, y, 3, 2); R('#ffe060', x + 2, y, 1, 1); } // crías
+  return c;
+}
+/** Cría de la camada: araña-lagarto pequeña y rápida. */
+function criaCamada(fr: number) {
+  const { c, capa, R } = lienzo(14, 10), a = fr ? 1 : 0;
+  capa('#2a1e1a', junto(linea([[4, 6], [1, 9 - a]], 1), linea([[7, 6], [6, 9 + a - 1]], 1), linea([[9, 6], [12, 9 - a]], 1)), '#0a0606', 0.1, 0.1);
+  capa('#9a5a6a', junto(elip(6, 5, 4, 2.5), elip(11, 5, 2, 2)), '#160810', 0.3, 0.25);
+  R('#ffe060', 11, 4, 1, 1); R('#ffe060', 12, 5, 1, 1);
+  return c;
+}
+/** Aullador del campanario: murciélago-lagarto con alas de piel y la boca abierta. */
+function aullador(fr: number) {
+  const { c, capa, R } = lienzo(30, 20), a = fr ? 1 : 0;
+  const ala = a ? [[15, 9], [3, 2], [5, 8], [1, 11], [9, 12]] : [[15, 9], [2, 12], [6, 14], [3, 17], [11, 14]];
+  capa('#4a3a5a', junto(poli(ala as [number, number][]), poli((ala as [number, number][]).map(([x, y]) => [30 - x, y]))), '#120c1a', 0.2, 0.3);
+  capa('#2e2438', elip(15, 11, 4, 5), '#0a0612', 0.3, 0.25);
+  capa('#3e3050', elip(15, 5, 3.5, 3), '#0a0612', 0.3, 0.2);
+  R('#3e3050', 12, 1, 1, 3); R('#3e3050', 18, 1, 1, 3); // orejas
+  R('#c8a8ff', 13, 4, 1, 1); R('#c8a8ff', 17, 4, 1, 1);
+  R('#1a0a10', 14, 6, 3, 2); R('#ff9ab0', 15, 7, 1, 1); // boca abierta
+  if (!a) for (const [x, y] of [[21, 4], [23, 2], [8, 4], [6, 2]]) R('#c8a8ff', x, y, 1, 1); // ondas del aullido
+  return c;
+}
+/** Ánima del osario: espíritu de huesos con un farol verde que cura. */
+function animero(fr: number) {
+  const { c, capa, R } = lienzo(18, 24), a = fr ? 1 : 0;
+  capa('#5a7a6a', poli([[4, 9], [13, 9], [14, 21], [11, 19 - a], [8, 22], [5, 19 + a], [3, 21]]), '#0e1a14', 0.3, 0.3);
+  capa('#e8e0c8', elip(9, 6, 4, 4.5), '#2a2418', 0.3, 0.3);
+  R('#1a1410', 7, 5, 2, 2); R('#1a1410', 10, 5, 2, 2); R('#7aff9a', 7, 5, 1, 1); R('#7aff9a', 10, 5, 1, 1); R('#1a1410', 8, 9, 3, 1);
+  for (let y = 11; y < 18; y += 2) R('#e8e0c8', 6, y, 6, 1); // costillas
+  capa('#3a2a1a', linea([[14, 10], [16, 14 + a]], 1), '#120c08', 0.1, 0.1);
+  capa('#7aff9a', elip(16, 16 + a, 1.6, 2), '#1a4a2a', 0.4, 0.2); // farol verde
+  R('#d8ffe0', 16, 15 + a, 1, 1);
+  return c;
+}
+
+export const NOCTURNOS_HD: Record<string, (fr: number) => HTMLCanvasElement> = { bruma, ahogapozos, carcoma, cieno_brea: cienoBrea, polilla: polillaBrasa, cambiapiel,
+  rata_sombra: rataSombra, tizon, madre_camada: madreCamada, cria_camada: criaCamada, aullador, animero };

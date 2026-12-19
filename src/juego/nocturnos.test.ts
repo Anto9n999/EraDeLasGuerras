@@ -84,3 +84,33 @@ describe('luna roja (v0.99.26)', () => {
     expect(NC.premioLuna(40, 2, 1).esquirlas).toBe(2);
   });
 });
+
+describe('v0.99.295: los monstruos llegan con los habitantes y tienen mecánicas nuevas', () => {
+  it('cuantos más habitantes, más nivel de noche (y nunca baja)', () => {
+    let ant = 0;
+    for (let p = 0; p <= 1000; p += 5) { const n = NC.nivelNoche(p); expect(n).toBeGreaterThanOrEqual(ant); ant = n; }
+    expect(NC.nivelNoche(0)).toBe(1);
+    expect(NC.nivelNoche(1000)).toBeGreaterThan(30);
+    for (const t of NC.ORDEN_NOC) expect(NC.nivelNoche(NC.pobDe(t))).toBeGreaterThanOrEqual(NC.NOCTURNOS[t].dia);
+  });
+  it('un pueblo pequeño no recibe a los monstruos grandes; uno grande, sí', () => {
+    const peq = NC.incursion(NC.nivelNoche(40), 7);
+    expect(peq.lamesombras).toBeGreaterThan(0);
+    expect(peq.madre_camada ?? 0).toBe(0); expect(peq.animero ?? 0).toBe(0); expect(peq.rata_sombra ?? 0).toBe(0);
+    const tipos = new Set<string>();
+    for (let cal = 1; cal <= 12; cal++) for (const t of Object.keys(NC.incursion(NC.nivelNoche(500), cal))) tipos.add(t);
+    for (const t of ['rata_sombra', 'tizon', 'madre_camada', 'aullador', 'animero']) expect(tipos.has(t)).toBe(true);
+    expect(NC.pobDe('animero')).toBeGreaterThan(NC.pobDe('rata_sombra'));
+    expect(NC.pobDe('rata_sombra')).toBeGreaterThan(NC.pobDe('lamesombras'));
+  });
+  it('mecánicas: aullido, cera, cura del ánima y pócimas nuevas', () => {
+    expect(NC.aturde(3, false)).toBe(true);
+    expect(NC.aturde(3, true)).toBe(false);
+    expect(NC.aturde(NC.AULLIDO_R + 1, false)).toBe(false);
+    expect(NC.curaAnima(10, 50, 2, 1)).toBe(10 + NC.ANIMA_CURA);
+    expect(NC.curaAnima(49, 50, 2, 1)).toBe(50);
+    expect(NC.curaAnima(10, 50, NC.ANIMA_R + 1, 1)).toBe(10);
+    const n = NC.nuevaNoche(); n.pocimas.azufre = 1; n.pocimas.cera = 1;
+    expect(NC.beberPocimas(n, { rata_sombra: 5, aullador: 1 }, 2).sort()).toEqual(['azufre', 'cera']);
+  });
+});

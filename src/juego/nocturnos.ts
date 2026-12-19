@@ -4,7 +4,7 @@
 import { DIA_MS } from './clima';
 import { INFILTRADOS, ORDEN_INF, type TipoInf } from './infiltrados';
 
-export type TipoNoc = 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'polilla' | 'bruma' | TipoInf;
+export type TipoNoc = 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'polilla' | 'bruma' | 'rata_sombra' | 'tizon' | 'madre_camada' | 'aullador' | 'animero' | TipoInf;
 export interface DefNoc { nombre: string; icono: string; desc: string; contra: string; dia: number }
 export const NOCTURNOS: Record<TipoNoc, DefNoc> = {
   lamesombras: { nombre: 'Lamesombras', icono: '🌑', dia: 2, desc: 'Manchas de sombra con ojos que reptan por las calles a oscuras y roban comida de las casas.', contra: 'La luz: huyen en cuanto entran en el círculo de una farola, el castillo o una taberna.' },
@@ -14,6 +14,12 @@ export const NOCTURNOS: Record<TipoNoc, DefNoc> = {
   // v0.99.19: más monstruos (plan de 100 horas)
   polilla: { nombre: 'Polilla de brasa', icono: '🦋', dia: 8, desc: 'Polillas grandes como gatos con las alas encendidas. La luz las ATRAE: vuelan a las farolas y las queman hasta el amanecer.', contra: 'Son frágiles: torres y guardias cerca de las farolas. Cuantas más farolas, más repartidas van.' },
   bruma: { nombre: 'Bruma ciega', icono: '🌫', dia: 10, desc: 'Una niebla viva que avanza despacio. Las farolas que toca se apagan, y entonces vuelven los lamesombras.', contra: 'Los golpes la atraviesan (recibe un tercio del daño) salvo los de guardias con Ojo de lechuza.' },
+  // v0.99.295: más monstruos, cada uno con su mecánica (llegan con más habitantes)
+  rata_sombra: { nombre: 'Ratas de sombra', icono: '🐀', dia: 9, desc: 'Una plaga de ratas negras de ojos rojos. Son flojas, pero muchas: mientras haya ratas dentro de la ciudad, se comen la comida de tus almacenes.', contra: 'Matarlas deprisa (torres y guardias) o el Humo de azufre del Cuerpo de guardia: esa noche se asfixian poco a poco.' },
+  tizon: { nombre: 'Espectro de la fragua', icono: '🔥', dia: 11, desc: 'Un fantasma de brasas y hollín. No va a por los vecinos: PRENDE FUEGO a los edificios que toca, uno tras otro.', contra: 'Bomberos y pozos para apagar, y cazarlo antes de que llegue a las casas (murallas, fosos y torres en las afueras).' },
+  madre_camada: { nombre: 'Madre de la camada', icono: '🕷', dia: 15, desc: 'Una araña-lagarto enorme y lenta con la espalda llena de crías. Cuando muere, SUELTA 4 CRÍAS rápidas que siguen atacando.', contra: 'Torres con cañón o tesla (daño en área) y tropas esperando a las crías.' },
+  aullador: { nombre: 'Aullador del campanario', icono: '🦇', dia: 18, desc: 'Un murciélago-lagarto que vuela por encima de las murallas. Cada pocos segundos AÚLLA: tus soldados de alrededor se quedan aturdidos sin atacar.', contra: 'Torres y tiradores desde lejos (el aullido solo llega a 4 casillas) o Tapones de cera para los guardias.' },
+  animero: { nombre: 'Ánima del osario', icono: '💀', dia: 22, desc: 'Un espíritu de huesos que se queda detrás de los demás y CURA a los monstruos que tiene cerca. Ataca desde lejos.', contra: 'Matarla la primera: jinetes y tiradores que lleguen hasta ella. Sin ella, los demás caen mucho antes.' },
   // v0.99.68: los infiltrados (como el cambiapiel, se esconden en la ciudad): infiltrados.ts
   ...(Object.fromEntries(ORDEN_INF.map((t) => { const d = INFILTRADOS[t]; return [t, { nombre: d.nombre, icono: d.icono, dia: d.dia, desc: `${d.entra} ${d.hace}`, contra: `${d.remedio.icono} ${d.remedio.nombre} (Cuerpo de guardia): ${d.remedio.desc}` }]; })) as Record<TipoInf, DefNoc>),
 };
@@ -25,17 +31,43 @@ export const RADIO_BRUMA = 3.5;
 /** Daño que se quita la Bruma ciega (divisor) sin Ojo de lechuza. */
 export const ESQUIVA_BRUMA = 3;
 
+// ---------------- v0.99.295: los monstruos llegan con los HABITANTES ----------------
+/** «Nivel de la noche» según los habitantes del pueblo (hace el papel del antiguo día del reino): cuanta más gente,
+ *  más monstruos y más distintos. Puntos (habitantes → nivel). */
+const NIVEL_POB: [number, number][] = [[0, 1], [15, 2], [30, 4], [50, 6], [80, 8], [100, 9], [120, 10], [140, 11], [160, 12], [220, 15], [300, 18], [400, 22], [600, 30]];
+export function nivelNoche(pob: number): number {
+  const p = Math.max(0, pob);
+  for (let i = 1; i < NIVEL_POB.length; i++) {
+    const [p0, n0] = NIVEL_POB[i - 1], [p1, n1] = NIVEL_POB[i];
+    if (p < p1) return Math.floor(n0 + ((p - p0) / (p1 - p0)) * (n1 - n0));
+  }
+  const [pu, nu] = NIVEL_POB[NIVEL_POB.length - 1];
+  return Math.floor(nu + (p - pu) / 25);
+}
+/** Habitantes que hacen falta para un nivel (para el bestiario: «aparece con N habitantes»). */
+export function pobDeNivel(nivel: number): number {
+  for (let p = 0; p < 5000; p++) if (nivelNoche(p) >= nivel) return p;
+  return 5000;
+}
+export const pobDe = (t: TipoNoc) => pobDeNivel(NOCTURNOS[t].dia);
+
 /** Día de tu reino (1 = el de la fundación). Un día del juego = DIA_MS. */
 export const diaDe = (fundada: number, ahora: number) => (fundada > 0 ? 1 + Math.max(0, Math.floor((ahora - fundada) / DIA_MS)) : 1);
 
-/** Cuántos de cada uno vienen esta noche. Sube con los días. */
-export function incursion(dia: number): Partial<Record<TipoNoc, number>> {
+/** Cuántos de cada uno vienen esta noche. `dia` = nivel de la noche (v0.99.295: sale de los habitantes, `nivelNoche`);
+ *  `cal` = día del calendario (los que no vienen todas las noches se turnan con él). */
+export function incursion(dia: number, cal = dia): Partial<Record<TipoNoc, number>> {
   const r: Partial<Record<TipoNoc, number>> = {};
   if (dia >= NOCTURNOS.lamesombras.dia) r.lamesombras = Math.min(24, 2 + Math.floor(dia * 0.8));
   if (dia >= NOCTURNOS.trepatejados.dia) r.trepatejados = Math.min(14, 1 + Math.floor((dia - 6) * 0.5));
-  if (dia >= NOCTURNOS.acechador.dia && dia % 3 === 0) r.acechador = Math.min(4, 1 + Math.floor((dia - 12) / 9));
-  if (dia >= NOCTURNOS.polilla.dia && dia % 2 === 0) r.polilla = Math.min(16, 3 + Math.floor((dia - 8) * 0.6));
-  if (dia >= NOCTURNOS.bruma.dia && dia % 4 === 2) r.bruma = Math.min(5, 1 + Math.floor((dia - 10) / 8));
+  if (dia >= NOCTURNOS.acechador.dia && cal % 3 === 0) r.acechador = Math.min(4, 1 + Math.floor((dia - 12) / 9));
+  if (dia >= NOCTURNOS.polilla.dia && cal % 2 === 0) r.polilla = Math.min(16, 3 + Math.floor((dia - 8) * 0.6));
+  if (dia >= NOCTURNOS.bruma.dia && cal % 4 === 2) r.bruma = Math.min(5, 1 + Math.floor((dia - 10) / 8));
+  if (dia >= NOCTURNOS.rata_sombra.dia) r.rata_sombra = Math.min(30, 4 + Math.floor((dia - 9) * 1.2));
+  if (dia >= NOCTURNOS.tizon.dia && cal % 2 === 1) r.tizon = Math.min(6, 1 + Math.floor((dia - 11) / 4));
+  if (dia >= NOCTURNOS.madre_camada.dia && cal % 3 === 1) r.madre_camada = Math.min(3, 1 + Math.floor((dia - 15) / 10));
+  if (dia >= NOCTURNOS.aullador.dia && cal % 2 === 0) r.aullador = Math.min(3, 1 + Math.floor((dia - 18) / 8));
+  if (dia >= NOCTURNOS.animero.dia && cal % 3 === 2) r.animero = Math.min(2, 1 + Math.floor((dia - 22) / 12));
   return r;
 }
 
@@ -46,11 +78,13 @@ export const nuevaNoche = (): Noche => ({ impostores: 0, elixir: 0, vistos: [], 
 export const normalizar = (n?: Partial<Noche> | null): Noche => ({ ...nuevaNoche(), ...(n ?? {}), pocimas: { ...(n?.pocimas ?? {}) }, inf: { ...(n?.inf ?? {}) }, rem: { ...(n?.rem ?? {}) } });
 
 // ---------------- v0.99.19: pócimas de los guardias (cada una contra un monstruo) ----------------
-export type IdPocima = 'lechuza' | 'toro' | 'sabueso';
+export type IdPocima = 'lechuza' | 'toro' | 'sabueso' | 'azufre' | 'cera';
 export interface DefPocima { nombre: string; icono: string; contra: TipoNoc; desc: string; coste: Partial<Record<'comida' | 'oro' | 'madera' | 'hierro' | 'piedra', number>> }
 export const POCIMAS: Record<IdPocima, DefPocima> = {
   lechuza: { nombre: 'Ojo de lechuza', icono: '🦉', contra: 'bruma', desc: 'Vista nocturna: los guardias ven dentro de la Bruma ciega y le hacen daño completo.', coste: { comida: 40, oro: 60 } },
   toro: { nombre: 'Sangre de toro', icono: '🐂', contra: 'acechador', desc: 'Valor: esa noche tus guardias pegan un 60 % más (lo justo para tumbar a un Acechador).', coste: { comida: 80, oro: 70 } },
+  azufre: { nombre: 'Humo de azufre', icono: '💨', contra: 'rata_sombra', desc: 'Los guardias ahúman los almacenes: esa noche las ratas de sombra se asfixian poco a poco.', coste: { comida: 30, oro: 50, piedra: 20 } },
+  cera: { nombre: 'Tapones de cera', icono: '🕯', contra: 'aullador', desc: 'Los soldados se tapan los oídos: esa noche el aullido no los aturde.', coste: { comida: 20, oro: 60 } },
   sabueso: { nombre: 'Hocico de sabueso', icono: '🐕', contra: 'cambiapiel', desc: 'Olfato: +25 % de probabilidad de oler a un cambiapiel (y lo huelen incluso sin Elixir, a medias).', coste: { comida: 50, oro: 50 } },
 };
 export const ORDEN_POCIMAS = Object.keys(POCIMAS) as IdPocima[];
@@ -102,8 +136,8 @@ export const esLunaRoja = (dia: number, cada = 10) => dia >= cada && dia % cada 
 export const diasHastaLuna = (dia: number, cada = 10) => (dia < cada ? cada - dia : (cada - (dia % cada)) % cada);
 export const MULT_LUNA = 2.5, VIDA_LUNA = 1.3;
 /** La incursión de una noche de luna roja: lo de siempre ×2,5 y, si no tocaba, al menos lamesombras y trepatejados. */
-export function incursionLuna(dia: number): Partial<Record<TipoNoc, number>> {
-  const base = incursion(dia), out: Partial<Record<TipoNoc, number>> = {};
+export function incursionLuna(dia: number, cal = dia): Partial<Record<TipoNoc, number>> {
+  const base = incursion(dia, cal), out: Partial<Record<TipoNoc, number>> = {};
   for (const t of ORDEN_NOC) { const n = base[t] ?? 0, v = Math.round(n * MULT_LUNA); if (v) out[t] = v; }
   out.lamesombras = Math.max(out.lamesombras ?? 0, 8 + dia / 2 | 0);
   out.trepatejados = Math.max(out.trepatejados ?? 0, 3 + dia / 10 | 0);
@@ -115,3 +149,19 @@ export function premioLuna(dia: number, era: number, abatidas: number): { oro: n
   const f = abatidas >= 0.8 ? 1 : 0.5;
   return { oro: Math.round((150 + dia * 8) * Math.max(1, era) * f), esquirlas: Math.max(1, Math.round((1 + Math.floor(dia / 30)) * f)) };
 }
+
+// ---------------- v0.99.295: las mecánicas de los monstruos nuevos ----------------
+/** Comida por segundo que se come cada rata de sombra dentro de la ciudad; vida por segundo que pierde con Humo de azufre. */
+export const RATA_COME = 0.4, RATA_AZUFRE = 4;
+/** El Espectro de la fragua prende un edificio a esta distancia y espera este tiempo para el siguiente. */
+export const TIZON_DIST = 1.6, TIZON_T = 12;
+/** Crías que suelta la Madre de la camada al morir. */
+export const CRIAS = 4;
+/** Aullido: cada cuánto, a qué distancia y cuánto tiempo deja aturdidos a tus soldados. */
+export const AULLIDO_T = 6, AULLIDO_R = 4, AULLIDO_ATURDE = 2.5;
+/** Ánima del osario: radio y vida por segundo que cura a los monstruos de alrededor. */
+export const ANIMA_R = 4.5, ANIMA_CURA = 6;
+/** Aullido: ¿quedan aturdidos los soldados a esta distancia? */
+export const aturde = (d: number, cera: boolean) => !cera && d <= AULLIDO_R;
+/** Cura del ánima a un monstruo: no pasa de su vida máxima ni cura a otras ánimas ni a sí misma. */
+export function curaAnima(vida: number, max: number, d: number, dt: number) { return d > ANIMA_R ? vida : Math.min(max, vida + ANIMA_CURA * dt); }

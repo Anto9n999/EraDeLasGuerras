@@ -43,7 +43,7 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | 'dragon_marino' | 'dragon_tormenta' | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera' | 'llama_llamas'
   | 'arquero' | 'lagarto_explorador' | 'caballeria_raptor' | 'triceratops_carga' | 'ingeniero'
   | 'escalador' | 'globo_saurio' | 'aeronave_saurio' | 'ariete_saurio' | 'torre_asedio'
-  | 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'guardia' | 'polilla' | 'bruma' | 'mimocofre' | 'sosias' | 'carcoma' | 'ahogapozos' | 'usurpador'
+  | 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'guardia' | 'polilla' | 'bruma' | 'rata_sombra' | 'tizon' | 'madre_camada' | 'cria_camada' | 'aullador' | 'animero' | 'mimocofre' | 'sosias' | 'carcoma' | 'ahogapozos' | 'usurpador'
   | 'fusilero_vapor' | 'golem_laton' | 'caballero_vapor' | 'arcanista' | 'golem_cristal' | 'bombardero_brea' | 'legionario_ceniza' | 'dirigible_guerra' | 'archimago'
   | 'salamandra_ceniza' | 'polilla_arcana' | 'cangrejo_cristal' | 'cieno_brea' | 'rata_chatarra'
   | 'marino_bastion' | 'canonero_bastion' | 'capitan_bastion' | 'naufrago' | 'espectro_cripta' | 'golem_coral' | 'guardian_cripta'
@@ -178,9 +178,16 @@ export const DEFU: Record<TipoU, DefU> = {
   ahogapozos: { nombre: 'Ahogapozos', desc: 'Agua que respira con forma de ahogado: frena y envenena.', vida: 110, ataque: 11, alcance: 1.6, vel: 3.4, cd: 1.1 },
   usurpador: { nombre: 'Usurpador', desc: 'El falso consejero, sin máscara: alto, con capa y garras doradas.', vida: 220, ataque: 20, alcance: 1.3, vel: 4.2, cd: 1 },
   acechador: { nombre: 'Acechador del pantano', desc: 'Bestia enorme de las ciénagas. No teme la luz.', vida: 900, ataque: 28, alcance: 1.6, vel: 2.6, cd: 1.6 },
-  guardia: { nombre: 'Guardia de la ciudad', desc: 'Vigila su barrio con un farol. Fuerte contra los monstruos de la noche.', vida: 80, ataque: 8, alcance: 1.2, vel: 4.6, cd: 1, fuerte: ['lamesombras', 'trepatejados', 'cambiapiel', 'acechador', 'polilla', 'bruma', 'mimocofre', 'sosias', 'carcoma', 'ahogapozos', 'usurpador'] },
+  guardia: { nombre: 'Guardia de la ciudad', desc: 'Vigila su barrio con un farol. Fuerte contra los monstruos de la noche.', vida: 80, ataque: 8, alcance: 1.2, vel: 4.6, cd: 1, fuerte: ['lamesombras', 'trepatejados', 'cambiapiel', 'acechador', 'polilla', 'bruma', 'mimocofre', 'sosias', 'carcoma', 'ahogapozos', 'usurpador', 'rata_sombra', 'tizon', 'madre_camada', 'cria_camada', 'aullador', 'animero'] },
   // v0.99.19: más monstruos de la noche
   polilla: { nombre: 'Polilla de brasa', desc: 'Polilla enorme de alas encendidas. La luz la atrae: quema farolas.', vida: 18, ataque: 3, alcance: 1, vel: 5.5, cd: 1, vuela: true },
+  // v0.99.295: monstruos nocturnos nuevos (sus mecánicas: nocturnos.ts + main.ts)
+  rata_sombra: { nombre: 'Rata de sombra', desc: 'Plaga de ratas negras: se comen la comida de tus almacenes mientras estén en la ciudad.', vida: 14, ataque: 2, alcance: 1, vel: 5.2, cd: 0.8 },
+  tizon: { nombre: 'Espectro de la fragua', desc: 'Fantasma de brasas: prende fuego a los edificios que toca.', vida: 70, ataque: 6, alcance: 1.2, vel: 3.6, cd: 1.2 },
+  madre_camada: { nombre: 'Madre de la camada', desc: 'Araña-lagarto enorme: al morir suelta cuatro crías.', vida: 600, ataque: 18, alcance: 1.5, vel: 2.2, cd: 1.4 },
+  cria_camada: { nombre: 'Cría de la camada', desc: 'Cría rápida de la Madre de la camada.', vida: 40, ataque: 6, alcance: 1, vel: 5, cd: 0.9 },
+  aullador: { nombre: 'Aullador del campanario', desc: 'Vuela sobre las murallas; su aullido aturde a tus soldados cercanos.', vida: 180, ataque: 10, alcance: 1.2, vel: 3.4, cd: 1.2, vuela: true },
+  animero: { nombre: 'Ánima del osario', desc: 'Espíritu de huesos que cura a los monstruos de alrededor y ataca desde lejos.', vida: 120, ataque: 9, alcance: 5, vel: 3, cd: 1.6, distancia: true },
   bruma: { nombre: 'Bruma ciega', desc: 'Niebla viva que apaga las farolas que toca. Los golpes la atraviesan.', vida: 160, ataque: 5, alcance: 1.4, vel: 1.6, cd: 1.5 },
   // v0.99.14: Reinos del Confín (Tierras Reinadas): vapor y éter
   fusilero_vapor: { nombre: 'Fusilero de vapor', desc: 'Fusil de aire a presión de largo alcance.', vida: 70, ataque: 11, alcance: 6.5, vel: 3.8, cd: 1.6, distancia: true, fuerte: ['lancero', 'espadachin'] },
@@ -1096,6 +1103,10 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       for (const g of env.farolas) { const dg = (g.x - u.x) ** 2 + (g.y - u.y) ** 2; if (dg < df) { df = dg; f = g; } }
       tx = f.x; ty = f.y;
       if (df < 1.44) { sucesos.push({ tipo: 'farola-quemada', texto: '', clave: String(f.id), desde: { x: f.x, y: f.y } }); u.vida = 0; u.fuera = true; continue; }
+    } else if (u.tipo === 'rata_sombra' && u.horda && ciudad) {
+      // v0.99.295: las ratas no saquean y huyen: se quedan correteando por la ciudad (main.ts les hace comerse la comida)
+      if (!u.rumbo || u.rumbo.t <= 0 || dist(u, u.rumbo) < 0.4) { const a = Math.random() * Math.PI * 2, r = Math.random() * Math.max(2, ciudad.radio * 0.7); u.rumbo = { x: ciudad.x + Math.cos(a) * r, y: ciudad.y + Math.sin(a) * r, t: 2 + Math.random() * 3 }; }
+      u.rumbo.t -= dt; tx = u.rumbo.x; ty = u.rumbo.y;
     } else if (u.horda && ciudad) {
       tx = ciudad.x; ty = ciudad.y + 1;
       // v0.99.247: los rápidos rodean por un lado; el resto marcha en bloque (el que se adelanta espera a los suyos)
