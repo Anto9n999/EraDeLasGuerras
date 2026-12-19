@@ -2,7 +2,7 @@
 import { DIB_BP } from './bestiarioPolar';
 import { PINCEL_BP } from './humanoidesPolar';
 import { NOCTURNOS_HD } from './nocturnosHD';
-import { BESTIAS_HD } from './bestiasHD';
+import { BESTIAS_HD, mamut } from './bestiasHD';
 import { IDS_BP } from '../juego/bestiarioPolar';
 import { spritesDragonCaldera } from './dragonCaldera';
 import { spritesBestiasNorte, krakenFr as krakenNuevo, ponerJinete, buhoFr } from './bestiasNorte';
@@ -844,6 +844,20 @@ export function crearUnidades() {
   // v0.99.157: el Rompevientos tiene ya su dibujo propio en render/maquinas.ts
   Object.assign(spriteU, crearBarcosEnemigos()); // v0.99.62: 50 piratas de la Z2 y 10 navíos de la Z3
   for (const [t, f] of Object.entries(BESTIAS_HD)) spriteU[t as TipoU] = [f(0), f(1)]; // v0.99.277: mamuts y mantis a mano
+  // v0.99.290: tropas de tierra de la Era Polar (Bastión de las nieves)
+  spriteU.jinete_mamut = [0, 1].map((fr) => {
+    const m = mamut(44, { pelo: '#7a5236', colmillo: '#f4ecd8' }, fr), { c, ctx } = lienzo(m.width, m.height + 12);
+    ctx.drawImage(m, 0, 12);
+    const x = Math.round(m.width * 0.5), y = 12 + Math.round(m.height * 0.12);
+    R(ctx, '#2a1c14', x - 4, y - 1, 13, 4); R(ctx, '#b8322e', x - 3, y, 11, 2); R(ctx, '#f2c230', x - 3, y, 11, 1); // manta de guerra
+    for (const xx of [x - 3, x + 7]) { R(ctx, '#2a1c14', xx, y + 2, 1, 6); R(ctx, '#c8901c', xx, y + 8, 2, 1); } // correas
+    return ponerJinete(c, x - 2, y - 14, { casco: '#e8e8f0', tela: '#5a8ab0', capa: '#2e4a6a', punta: '#bfe8ff', pluma: '#9ad8ff' }, fr);
+  }) as [HTMLCanvasElement, HTMLCanvasElement];
+  spriteU.oso_guerra = dosFotogramas({ f: 'cuad', w: 32, h: 22, c1: '#cfd4d8', c2: '#f8fafc', c3: '#1a1a1a', largo: 16, alto: 9, patas: 5, cab: 6, hocico: 3, cuello: 1, cola: 1, r: ['orejas', 'pelaje', 'cola-corta'] }).map((cv) => {
+    const k = cv.getContext('2d')!, x = Math.round(cv.width * 0.3), y = Math.round(cv.height * 0.32);
+    R(k, '#2a1c14', x - 1, y - 1, 12, 5); R(k, '#7a4a2a', x, y, 10, 3); R(k, '#8a92a0', x + 1, y, 3, 2); R(k, '#8a92a0', x + 6, y, 3, 2); R(k, '#d8dce4', x + 1, y, 3, 1); R(k, '#d8dce4', x + 6, y, 3, 1); // barda de cuero y placas
+    return cv;
+  }) as [HTMLCanvasElement, HTMLCanvasElement];
 }
 
 // ---------------- v0.99.21: tropas nuevas (arsenal.ts) ----------------
@@ -898,6 +912,11 @@ const NUEVAS: [TipoU, string, string, string, string, Arma, ((ctx: CanvasRenderi
   ['arponero', '#5a6a7a', '#8a9aaa', '#3a8ab0', '#2a6a8a', 'arpon'],
   ['abordador', '#7a2a2a', '#a83a3a', '#2a3a5a', '#1a2a44', 'hacha'],
   ['artillero_naval', '#1f3a66', '#2f4a7a', '#2f4a7a', '#1f3a66', 'canon'],
+  // v0.99.290: tropas de tierra de la Era Polar: gorros de piel, capas blancas, hielo y latón
+  ['lancero_glaciar', '#e8e8f0', '#ffffff', '#5a8ab0', '#3a6a90', 'lanza', (ctx) => { R(ctx, '#bfe8ff', 12, 0, 3, 2); R(ctx, '#f4f6f8', 2, 8, 2, 6); }],
+  ['hachero_escarcha', '#9ab8d0', '#d8ecf8', '#6a7a8a', '#4a5a6a', 'hacha', (ctx) => { R(ctx, '#bfe8ff', 14, 3, 2, 4); R(ctx, '#e8e8f0', 5, 0, 6, 1); }],
+  ['tirador_ventisca', '#f0f0f4', '#ffffff', '#e0e4ec', '#b8c0cc', 'arcabuz', (ctx) => { R(ctx, '#c8901c', 11, 7, 3, 1); R(ctx, '#9ad8ff', 13, 7, 1, 1); }],
+  ['guardia_aurora', '#c8902c', '#f2c230', '#5a7898', '#3e5670', 'escudo', (ctx) => { R(ctx, '#6ae0a0', 2, 8, 2, 1); R(ctx, '#b88ae8', 2, 10, 2, 1); R(ctx, '#9ad8ff', 7, 0, 2, 2); }],
 ];
 function crearTropasNuevas() {
   for (const [t, H, h, C, c, arma, extra] of NUEVAS) {

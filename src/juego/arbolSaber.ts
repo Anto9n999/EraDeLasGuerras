@@ -16,6 +16,7 @@ import { HAB, ORDEN_HAB, RAMAS_HAB } from './habilidades';
 import { NODOS as NODOS_ARB, previo as previoArb, ARBOLES } from './arboles';
 import type { IdSaber } from './islas';
 import { esPolar } from './ascenso';
+import { esHielo } from './tropasHielo';
 import { PIEZA_REY } from './arsenalRey';
 import type { IdMat } from './confin';
 
@@ -216,7 +217,7 @@ export const NODOS_S: NodoS[] = construir();
 /** v0.99.286: la ERA POLAR (era 6) es la del continente helado: no se llega desde la Biblioteca sino con los hallazgos del norte.
  *  Son suyos los edificios que abre un hallazgo, las tropas polares y las piezas del Rey del Norte helado (zona 4). */
 export const ERA_POLAR = 6;
-for (const n of NODOS_S) if (n.id.startsWith('rs:') ? n.era > 5 : (n.tipo === 'ed' && REQUISITO[n.ref as TipoEd]?.hallazgo) || (n.tipo === 'tropa' && esPolar(n.ref)) || (n.tipo === 'pieza' && PIEZA_REY[n.ref]?.zona === 4)
+for (const n of NODOS_S) if (n.id.startsWith('rs:') ? n.era > 5 : (n.tipo === 'ed' && REQUISITO[n.ref as TipoEd]?.hallazgo) || (n.tipo === 'tropa' && (esPolar(n.ref) || esHielo(n.ref))) || (n.tipo === 'pieza' && PIEZA_REY[n.ref]?.zona === 4)
   // v0.99.289: tecnologías, arsenal y escalones altos de los grandes árboles del continente helado
   || (n.tipo === 'tec' && !!TEC[n.ref as keyof typeof TEC]?.polar) || (n.tipo === 'ax' && !!((ARMAS as Record<string, { polar?: boolean }>)[n.ref] ?? (ARMADURAS as Record<string, { polar?: boolean }>)[n.ref])?.polar)
   || (n.tipo === 'arb' && (NODOS_ARB.find((x) => x.id === n.ref)?.fila ?? 0) >= 7)) n.era = ERA_POLAR;
@@ -343,7 +344,7 @@ export interface Ctx { era: number; /** v0.99.286: ya ha llegado a la Era Polar 
 export function motivoNo(s: Saber, id: string, c: Ctx): string | null {
   const n = NODO_S[id]; if (!n) return 'No existe.';
   if (sabido(s, id)) return 'Ya lo sabes.';
-  if (n.tipo === 'ed' && n.era === ERA_POLAR) return `Llega en la Era Polar: ${REQUISITO[n.ref as TipoEd]?.hallazgo === 'forja' ? 'descubre la forja de los Antiguos en las ruinas del continente helado' : 'se abre con lo que logres en el continente helado (reinos del hielo, vuelo polar, princesas del norte)'}.`;
+  if (n.tipo === 'ed' && n.era === ERA_POLAR) return `Llega en la Era Polar: ${REQUISITO[n.ref as TipoEd]?.hallazgo === 'era_polar' ? 'se abre en cuanto tu pueblo entre en la Era Polar (al llegar al continente helado)' : REQUISITO[n.ref as TipoEd]?.hallazgo === 'forja' ? 'descubre la forja de los Antiguos en las ruinas del continente helado' : 'se abre con lo que logres en el continente helado (reinos del hielo, vuelo polar, princesas del norte)'}.`;
   if (n.tipo === 'ed') { const h = HITOS[HITO_DE[id]]; return h ? `Se abre solo al llegar a ${h.pob} habitantes (hito «${h.nombre}»${h.era > 1 ? `, en la ${['', 'Era Tribal', 'Era del Hierro', 'Era del Vapor', 'Era Industrial', 'Era del Éter'][h.era]}` : ''}).` : 'Se abre con la población.'; }
   if (n.padre && !sabido(s, n.padre)) return `Antes aprende «${NODO_S[n.padre].nombre}».`;
   const falta = n.req.filter((r) => NODO_S[r] && !sabido(s, r));

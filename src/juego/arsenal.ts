@@ -2,6 +2,7 @@
 // y armas y armaduras para TODO el ejército (se forjan una vez en el cuartel y se equipan). Lógica pura.
 import type { DefU, TipoU, Bando } from './combate';
 import { T, BIOMAS_POLARES } from '../mundo/mundo';
+import { DEF_HIELO } from './tropasHielo';
 
 export type Especialidad = 'generica' | 'bioma' | 'monstruo' | 'pvp' | 'mar';
 export const ESPECIALIDADES: Record<Especialidad, { nombre: string; icono: string; desc: string }> = {
@@ -58,7 +59,7 @@ export const TROPAS_NUEVAS: Record<TipoNuevo, DefNueva> = {
 export const ORDEN_NUEVAS = Object.keys(TROPAS_NUEVAS) as TipoNuevo[];
 export const especialidadDe = (t: string): Especialidad => (TROPAS_NUEVAS as Record<string, DefNueva>)[t]?.esp ?? 'generica';
 /** ¿Está en su terreno? (tropas de bioma) */
-export const enSuTerreno = (t: string, tipoCasilla: number | undefined) => tipoCasilla !== undefined && !!(TROPAS_NUEVAS as Record<string, DefNueva>)[t]?.terreno?.includes(tipoCasilla);
+export const enSuTerreno = (t: string, tipoCasilla: number | undefined) => tipoCasilla !== undefined && !!((TROPAS_NUEVAS as Record<string, DefNueva>)[t]?.terreno ?? (DEF_HIELO as Record<string, { terreno?: readonly number[] }>)[t]?.terreno)?.includes(tipoCasilla); // v0.99.290: + tropas del hielo
 export const BONO_TERRENO = { ataque: 1.35, vel: 1.2 };
 /** Las tropas de mar: a bordo, cada una es un cañón más del barco (nivel = su fuerza). */
 export const esDeMar = (t: string) => especialidadDe(t) === 'mar';
