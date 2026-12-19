@@ -5,11 +5,16 @@
 // si cae hacia los lados o el norte). Solo se cambia de nivel por las ESCALERAS. Los ríos que bajan
 // de nivel forman CASCADAS.
 
+import { leerModo, semillaDe } from '../juego/modos';
+
 export const SEMILLA_ORIGINAL = 20261212;
 export const CLAVE_SEMILLA = 'era-de-las-guerras.semilla';
-/** La semilla: la original, o la que diga la nube / el administrador (guardada en este navegador). */
+/** La semilla: en el modo Mundial, la original o la que diga la nube / el administrador (guardada en este navegador);
+ *  v0.99.293: en Un jugador y en Privado, la del mapa elegido (el actual = la original, o una procedural). */
 export const SEMILLA = (() => {
-  try { const v = Number(globalThis.localStorage?.getItem(CLAVE_SEMILLA)); return Number.isFinite(v) && v > 0 ? v : SEMILLA_ORIGINAL; } catch { return SEMILLA_ORIGINAL; }
+  let mundial = SEMILLA_ORIGINAL;
+  try { const v = Number(globalThis.localStorage?.getItem(CLAVE_SEMILLA)); if (Number.isFinite(v) && v > 0) mundial = v; } catch { /* nada */ }
+  try { return semillaDe(leerModo(globalThis.localStorage), mundial, SEMILLA_ORIGINAL); } catch { return mundial; }
 })();
 
 // ---------------- Tipos de casilla ----------------

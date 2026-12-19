@@ -94,6 +94,7 @@ import type { Especie, Nido } from './juego/bestias';
 import * as G from './juego/guia';
 import * as A from './audio';
 import * as N from './red/nube';
+import * as MJ from './juego/modos';
 import * as V from './juego/vecinos';
 import * as SP from './juego/espionaje';
 import * as ME from './juego/mejorasEra';
@@ -420,7 +421,14 @@ let resumenAusencia = '';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Datos = { t?: number } & Record<string, any>;
 /** Clave del guardado local: la del invitado o una por cuenta (copia de la nube por si falla la red). */
-const claveLocal = () => (N.cuentaActual() ? `${CLAVE}.${N.cuentaActual()!.uid}` : CLAVE);
+/** v0.99.293: el modo de juego de esta sesión (se elige en la portada; cambiarlo recarga la página). Sin elegir: Mundial. */
+const MODO_JUEGO: MJ.ConfigModo = MJ.leerModo(globalThis.localStorage) ?? { ...MJ.MUNDIAL };
+N.usarMundoCompartido(MJ.usaMundoCompartido(MODO_JUEGO));
+const claveLocal = () => {
+  const suf = MJ.sufijoGuardado(MODO_JUEGO); // Un jugador y Privado: su propio guardado en este navegador
+  if (suf) return N.cuentaActual() && MODO_JUEGO.modo === 'privado' ? `${CLAVE}.${suf}.${N.cuentaActual()!.uid}` : `${CLAVE}.${suf}`;
+  return N.cuentaActual() ? `${CLAVE}.${N.cuentaActual()!.uid}` : CLAVE;
+};
 function leerLocal(clave: string): Datos | null {
   try { return JSON.parse(localStorage.getItem(clave) ?? 'null'); } catch { return null; }
 }
@@ -1688,6 +1696,7 @@ const firmaDatos = (d: ReturnType<typeof datosPartida>) =>
 /** Pide un guardado en la nube en breve (tras fundar, construir, mejorar…). */
 function guardarNubePronto() { nubePronto = performance.now() + 1500; }
 async function guardarNube(forzar = false) {
+  if (!N.mundoCompartido()) return; // v0.99.293: Un jugador y Privado se guardan en este navegador
   if (!N.cuentaActual() || !listoParaGuardar || nubeEnCurso || nubeCaida) return;
   const d = datosPartida();
   const f = firmaDatos(d);
@@ -1721,7 +1730,7 @@ function miCiudadPublica(): N.MiCiudad | null {
 }
 async function publicarMiCiudad(): Promise<N.ResultadoCiudad> {
   const m = miCiudadPublica();
-  if (!m || !N.cuentaActual() || nubeCaida) return { ok: true };
+  if (!m || !N.cuentaActual() || nubeCaida || !N.mundoCompartido()) return { ok: true };
   const f = JSON.stringify([m, N.cuentaActual()!.nombre]);
   if (f === firmaCiudadPub) return { ok: true };
   const r = await N.publicarCiudad(m);
@@ -14749,6 +14758,8 @@ const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 /** Partida con la que arrancar: la de la cuenta (nube o su copia local, la más reciente) o la del invitado. */
 async function elegirPartida(): Promise<Datos | null> {
   const cu = await N.iniciarCuenta();
+  if (cu) void N.publicarPerfil().catch(() => {}); // v0.99.293: para que te encuentren tus amigos
+  if (!N.mundoCompartido()) return leerLocal(claveLocal()); // v0.99.293: Un jugador / Privado
   if (!cu) return leerLocal(CLAVE);
   const local = leerLocal(claveLocal());
   const nube = await N.cargarPartida();
@@ -14769,9 +14780,9 @@ function pintarCuentaInicio() {
   const reinos = vecinas.length + (cu && estado.ciudad ? 1 : 0);
   const mundo = vecinasCargadas ? `<p class="mundo-info">Reinos en el mundo: <b>${reinos}</b></p>` : '';
   el.innerHTML = cu
-    ? `<p>Rey <b>${esc(cu.nombre)}</b> · ${nubeCaida ? '<span class="alerta">sin conexión con la nube: esta sesión se guarda solo aquí</span>' : 'partida guardada en la nube'}</p>
+    ? `<p>Rey <b>${esc(cu.nombre)}</b> · ${nubeCaida ? '<span class="alerta">sin conexión con la nube: esta sesión se guarda solo aquí</span>' : N.mundoCompartido() ? 'partida guardada en la nube' : 'en este modo la partida se guarda en este navegador'}</p>
        <button data-cuenta="salir" class="mini" data-test="cerrar-sesion">Cerrar sesión</button>${mundo}`
-    : `<p>Para jugar necesitas una cuenta (gratis): tu reino se guarda en la nube y tu ciudad aparece en el mundo de todos.</p>
+    : `<p>${MJ.necesitaCuenta(MODO_JUEGO) ? 'Para jugar necesitas una cuenta (gratis): tu reino se guarda en la nube y tu ciudad aparece en el mundo de todos.' : 'En Un jugador no hace falta cuenta. Con cuenta puedes jugar con amigos (Multijugador privado) y en el Mundial.'}</p>
        <div class="fila-cuenta"><button data-cuenta="entrar" data-test="entrar">Entrar</button><button data-cuenta="crear" data-test="crear-cuenta">Crear cuenta</button></div>${mundo}`;
 }
 document.addEventListener('click', (e) => {
@@ -14784,6 +14795,7 @@ document.addEventListener('click', (e) => {
 
 function abrirCuenta(modo: 'entrar' | 'crear') {
   $('dlg-opciones').hidden = true;
+  $('dlg-modos').hidden = true;
   modoCuenta = modo;
   const crear = modo === 'crear';
   $('cuenta-titulo').textContent = crear ? 'Crear cuenta' : 'Entrar';
@@ -14840,6 +14852,157 @@ async function cerrarSesion() {
 $('b-cu-ok').onclick = () => void enviarCuenta();
 $('b-cu-cancelar').onclick = cerrarCuenta;
 $('b-cu-cambiar').onclick = () => abrirCuenta(modoCuenta === 'crear' ? 'entrar' : 'crear');
+
+// ---------------- v0.99.293: modos de juego (Un jugador, Multijugador privado, Mundial) ----------------
+function pintarModosInicio() {
+  $('modo-actual').innerHTML = `Modo: <b>${esc(MJ.describir(MODO_JUEGO))}</b>`;
+  for (const b of document.querySelectorAll<HTMLElement>('#modos-inicio [data-modo]')) b.classList.toggle('activo', b.dataset.modo === MODO_JUEGO.modo);
+}
+/** Cambia de modo: se guarda lo de ahora, se apunta el nuevo y se recarga (cada modo tiene su mapa y su guardado). */
+function cambiarModoJuego(c: MJ.ConfigModo) {
+  try { guardarLocal(); } catch { /* nada */ }
+  listoParaGuardar = false; // que nada escriba la partida de este modo en la ranura del otro
+  try { localStorage.setItem(MJ.CLAVE_MODO, JSON.stringify(c)); sessionStorage.setItem('era.autojugar', '1'); } catch { /* nada */ }
+  location.reload();
+}
+const mismoModo = (a: MJ.ConfigModo, b: MJ.ConfigModo) => MJ.sufijoGuardado(a) === MJ.sufijoGuardado(b);
+function errorModos(t = '') { const e = $('modos-error'); e.textContent = t; e.hidden = !t; }
+/** Partidas procedurales de Un jugador que hay en este navegador. */
+function partidasProcedurales(): { semilla: number; nombre: string; t: number }[] {
+  const out: { semilla: number; nombre: string; t: number }[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) ?? '', m = k.match(/\.solo\.p(\d+)$/);
+      if (!m || !k.startsWith(CLAVE)) continue;
+      const d = leerLocal(k);
+      out.push({ semilla: Number(m[1]), nombre: d?.ciudad?.nombre ?? 'sin ciudad', t: d?.t ?? 0 });
+    }
+  } catch { /* nada */ }
+  return out.sort((a, b) => b.t - a.t);
+}
+let pintandoModos = 0;
+async function abrirModo(modo: MJ.Modo) {
+  A.sonar('menu-abrir');
+  errorModos();
+  $('modos-titulo').textContent = MJ.NOMBRE_MODO[modo];
+  $('modos-texto').textContent = MJ.DESC_MODO[modo];
+  const cuerpo = $('modos-cuerpo');
+  $('dlg-modos').hidden = false;
+  const ahora = (c: MJ.ConfigModo) => (mismoModo(c, MODO_JUEGO) ? ' (la de ahora)' : '');
+  if (modo === 'solo') {
+    const act: MJ.ConfigModo = { modo: 'solo', mapa: 'actual', semilla: 0 };
+    const procs = partidasProcedurales();
+    cuerpo.innerHTML = `<h3>Elige el mapa</h3>
+      <div class="opcion"><p><b>${MJ.NOMBRE_MAPA.actual}</b>${ahora(act)}<br>El mapa de siempre, el mismo que el del modo Mundial.</p><button class="primario" data-mj="solo-actual" data-test="solo-actual">Jugar</button></div>
+      <div class="opcion"><p><b>${MJ.NOMBRE_MAPA.procedural} nuevo</b><br>Otro mundo hecho al azar, con las mismas zonas: el continente en el centro, el Mar del Poniente al oeste, las Tierras Reinadas al este y el norte helado.</p><button data-mj="solo-nuevo" data-test="solo-procedural">Crear</button></div>
+      ${procs.length ? '<h3>Tus mapas procedurales</h3>' + procs.map((p) => `<div class="opcion"><p><b>Mapa n.º ${p.semilla}</b>${ahora({ modo: 'solo', mapa: 'procedural', semilla: p.semilla })}<br>Ciudad: ${esc(String(p.nombre))}</p><button data-mj="solo-p" data-semilla="${p.semilla}">Seguir</button></div>`).join('') : ''}
+      <p class="vacio">Un jugador no necesita conexión: la partida se guarda en este navegador.</p>`;
+    return;
+  }
+  if (modo === 'mundial') {
+    cuerpo.innerHTML = `<div class="opcion"><p><b>El mundo de todos</b>${ahora(MJ.MUNDIAL)}<br>Un único servidor para todos los jugadores, con el mapa del mundo: asaltos, alianzas, comercio, maravillas y temporadas. Hace falta cuenta.</p><button class="primario" data-mj="mundial" data-test="entrar-mundial">Entrar</button></div>`;
+    return;
+  }
+  // Multijugador privado: amigos y salas
+  if (!N.nubeConfigurada) { cuerpo.innerHTML = '<p class="vacio">Este juego no tiene conexión con la nube configurada.</p>'; return; }
+  const cu = N.cuentaActual();
+  if (!cu) { cuerpo.innerHTML = `<p>Para jugar con amigos necesitas una cuenta (gratis).</p><div class="botones"><button data-cuenta="entrar">Entrar</button><button data-cuenta="crear">Crear cuenta</button></div>`; return; }
+  const n = ++pintandoModos;
+  cuerpo.innerHTML = '<p class="vacio">Cargando amigos y partidas…</p>';
+  const [lista, salas] = await Promise.all([N.listarAmistades(), N.misSalas()]);
+  if (n !== pintandoModos || $('dlg-modos').hidden) return;
+  if (!lista || !salas) { cuerpo.innerHTML = '<p class="vacio">No se pudo conectar con la nube. Prueba otra vez en un momento.</p>'; return; }
+  const vista = MJ.vistaAmigos(lista, cu.uid);
+  const nombres = await N.nombresDe([...new Set([...vista.map((v) => v.uid), ...salas.flatMap((s) => s.invitados)])]);
+  if (n !== pintandoModos) return;
+  const nom = (uid: string) => esc(nombres[uid] ?? 'Rey desconocido');
+  const amigos = vista.filter((v) => v.estado === 'amigo');
+  const marcas = (sel: string[], grupo: string) => amigos.length
+    ? `<div class="marcas">${amigos.map((a) => `<label><input type="checkbox" data-grupo="${grupo}" value="${a.uid}"${sel.includes(a.uid) ? ' checked' : ''}> ${nom(a.uid)}</label>`).join('')}</div>`
+    : '<p class="vacio">Aún no tienes amigos para invitar: añádelos abajo.</p>';
+  const filaSala = (s: N.SalaPrivada) => {
+    const mia = s.anfitrion === cu.uid, cfg: MJ.ConfigModo = { modo: 'privado', mapa: s.mapa, semilla: s.semilla, sala: s.codigo, anfitrion: mia };
+    const mapa = s.mapa === 'procedural' ? `${MJ.NOMBRE_MAPA.procedural} n.º ${s.semilla}` : MJ.NOMBRE_MAPA.actual;
+    return `<div class="opcion" style="display:block"><p><b>Sala ${s.codigo}</b>${ahora(cfg)} · ${mia ? 'eres el anfitrión' : `anfitrión: ${esc(s.anfitrionNombre)}`} · ${mapa}<br>Invitados: ${s.invitados.map(nom).join(', ') || 'nadie todavía'}</p>
+      ${mia ? `<details><summary>Invitar a amigos</summary>${marcas(s.invitados, 'sala-' + s.codigo)}<div class="botones"><button data-mj="invitar" data-sala="${s.codigo}">Guardar invitados</button><button data-mj="borrar-sala" data-sala="${s.codigo}">Borrar la sala</button></div></details>` : ''}
+      <div class="botones"><button class="primario" data-mj="entrar-sala" data-sala="${s.codigo}" data-test="entrar-sala">${mia ? 'Abrir mi partida (anfitrión)' : 'Unirme'}</button></div></div>`;
+  };
+  cuerpo.innerHTML = `<h3>Tus partidas privadas</h3>
+    ${salas.length ? salas.map(filaSala).join('') : '<p class="vacio">No tienes partidas privadas. Crea una abajo o pide a un amigo que te invite.</p>'}
+    <h3>Crear una partida privada (tú haces de anfitrión)</h3>
+    <div class="opcion" style="display:block">
+      <p>Mapa: <label><input type="radio" name="mj-mapa" value="actual" checked> ${MJ.NOMBRE_MAPA.actual}</label> <label><input type="radio" name="mj-mapa" value="procedural"> ${MJ.NOMBRE_MAPA.procedural}</label></p>
+      <p>Invitar:</p>${marcas([], 'nueva')}
+      <div class="botones"><button class="primario" data-mj="crear-sala" data-test="crear-sala">Crear partida</button></div>
+      <p class="vacio">Tus amigos entran cuando quieran mientras haya alguien dentro; si tú estás, haces de anfitrión. Cada uno guarda su reino en su navegador.</p>
+    </div>
+    <h3>Amigos</h3>
+    ${vista.length ? vista.map((v) => `<div class="opcion"><p><b>${nom(v.uid)}</b> · ${v.estado === 'amigo' ? 'amigo' : v.estado === 'me-pide' ? 'quiere ser tu amigo' : 'esperando a que acepte'}</p><div class="botones">${v.estado === 'me-pide' ? `<button class="primario" data-mj="aceptar" data-uid="${v.uid}">Aceptar</button>` : ''}<button data-mj="quitar" data-uid="${v.uid}">${v.estado === 'amigo' ? 'Quitar' : v.estado === 'me-pide' ? 'Rechazar' : 'Cancelar'}</button></div></div>`).join('') : '<p class="vacio">Aún no tienes amigos.</p>'}
+    <h3>Añadir amigo</h3>
+    <div class="botones"><input id="mj-buscar" type="text" maxlength="20" placeholder="Nombre de Rey" data-test="buscar-amigo" style="flex:1"><button data-mj="buscar" data-test="b-buscar-amigo">Buscar</button></div>
+    <div id="mj-resultados"></div>
+    <p class="vacio">Tu nombre de Rey es <b>${esc(cu.nombre)}</b>: dáselo a tus amigos para que te encuentren.</p>`;
+}
+function marcados(grupo: string): string[] {
+  return [...document.querySelectorAll<HTMLInputElement>(`#modos-cuerpo input[data-grupo="${grupo}"]:checked`)].map((i) => i.value);
+}
+async function accionModo(b: HTMLElement) {
+  const a = b.dataset.mj!;
+  errorModos();
+  if (a === 'solo-actual') return cambiarModoJuego({ modo: 'solo', mapa: 'actual', semilla: 0 });
+  if (a === 'solo-nuevo') return cambiarModoJuego({ modo: 'solo', mapa: 'procedural', semilla: MJ.nuevaSemilla() });
+  if (a === 'solo-p') return cambiarModoJuego({ modo: 'solo', mapa: 'procedural', semilla: Number(b.dataset.semilla) });
+  if (a === 'mundial') {
+    if (N.nubeConfigurada && !N.cuentaActual()) { $('dlg-modos').hidden = true; abrirCuenta('entrar'); return; }
+    return cambiarModoJuego({ ...MJ.MUNDIAL });
+  }
+  (b as HTMLButtonElement).disabled = true;
+  try {
+    if (a === 'buscar') {
+      const t = $<HTMLInputElement>('mj-buscar').value;
+      const r = await N.buscarJugadores(t);
+      $('mj-resultados').innerHTML = r === null ? '<p class="vacio">Sin conexión con la nube.</p>' : r.length
+        ? r.map((p) => `<div class="opcion"><p><b>${esc(p.nombre)}</b></p><button data-mj="pedir" data-uid="${p.uid}">Pedir amistad</button></div>`).join('')
+        : '<p class="vacio">No hay ningún Rey con ese nombre.</p>';
+      return;
+    }
+    if (a === 'pedir') { const e = await N.pedirAmistad(b.dataset.uid!); if (e) return errorModos(e); avisar('Petición de amistad enviada.'); }
+    else if (a === 'aceptar') { if (!(await N.aceptarAmistad(b.dataset.uid!))) return errorModos('No se pudo aceptar.'); }
+    else if (a === 'quitar') { if (!(await N.quitarAmistad(b.dataset.uid!))) return errorModos('No se pudo quitar.'); }
+    else if (a === 'crear-sala') {
+      const proc = document.querySelector<HTMLInputElement>('#modos-cuerpo input[name="mj-mapa"]:checked')?.value === 'procedural';
+      const codigo = MJ.nuevoCodigo(), semilla = proc ? MJ.nuevaSemilla() : 0;
+      const e = await N.guardarSala({ codigo, mapa: proc ? 'procedural' : 'actual', semilla, invitados: marcados('nueva') });
+      if (e) return errorModos(e);
+      return cambiarModoJuego({ modo: 'privado', mapa: proc ? 'procedural' : 'actual', semilla, sala: codigo, anfitrion: true });
+    } else if (a === 'invitar') {
+      const s = await N.leerSala(b.dataset.sala!);
+      if (!s) return errorModos('No se encontró la sala.');
+      const e = await N.guardarSala({ codigo: s.codigo, mapa: s.mapa, semilla: s.semilla, invitados: marcados('sala-' + s.codigo) });
+      if (e) return errorModos(e);
+      avisar('Invitaciones guardadas.');
+    } else if (a === 'borrar-sala') {
+      if (!confirm('¿Borrar esta partida privada? Tus amigos ya no podrán entrar.')) return;
+      await N.borrarSala(b.dataset.sala!);
+    } else if (a === 'entrar-sala') {
+      const s = await N.leerSala(b.dataset.sala!);
+      if (!s) return errorModos(s === null ? 'Esa sala ya no existe.' : 'Sin conexión con la nube.');
+      const cfg: MJ.ConfigModo = { modo: 'privado', mapa: s.mapa, semilla: s.semilla, sala: s.codigo, anfitrion: s.anfitrion === N.cuentaActual()?.uid };
+      if (mismoModo(cfg, MODO_JUEGO)) { $('dlg-modos').hidden = true; jugar(); return; }
+      return cambiarModoJuego(cfg);
+    }
+    void abrirModo('privado');
+  } finally { (b as HTMLButtonElement).disabled = false; }
+}
+document.addEventListener('click', (e) => {
+  const t = e.target as HTMLElement;
+  const m = t.closest<HTMLElement>('#modos-inicio [data-modo]');
+  if (m) { void abrirModo(m.dataset.modo as MJ.Modo); return; }
+  const b = t.closest<HTMLElement>('#modos-cuerpo [data-mj]');
+  if (b && !(b as HTMLButtonElement).disabled) void accionModo(b);
+});
+$('b-modos-cerrar').onclick = () => { $('dlg-modos').hidden = true; pintandoModos++; };
+$('modos-cuerpo').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter' && (e.target as HTMLElement).id === 'mj-buscar') { e.stopPropagation(); document.querySelector<HTMLElement>('[data-mj="buscar"]')?.click(); } });
 
 // ---------------- Pantalla de inicio y opciones ----------------
 /** v0.99.43: pantalla de título animada: dragones, wyverns y una aeronave de vapor cruzan el cielo y suben brasas. */
@@ -15030,11 +15193,11 @@ function bautizarImperio() {
   proclamaBautizo(); d.hidden = false; A.sonar('menu-abrir'); $<HTMLInputElement>('bau-imperio').focus();
 }
 function jugar() {
-  if (!enInicio || $('inicio-menu').hidden) return;
+  if (!enInicio || $('inicio-menu').hidden || !$('dlg-modos').hidden) return;
   const pruebas = new URLSearchParams(location.search);
   // ?sinred y ?sala= solo saltan la cuenta en el ordenador de desarrollo (pruebas); en la web publicada, cuenta sí o sí
   const local = ['localhost', '127.0.0.1'].includes(location.hostname);
-  if (N.nubeConfigurada && !N.cuentaActual() && !(local && (pruebas.has('sinred') || pruebas.has('sala')))) {
+  if (N.nubeConfigurada && MJ.necesitaCuenta(MODO_JUEGO) && !N.cuentaActual() && !(local && (pruebas.has('sinred') || pruebas.has('sala')))) {
     abrirCuenta('crear');
     $('cuenta-texto').textContent = 'Para jugar necesitas una cuenta: así tu reino se guarda en la nube y los demás reyes te reconocen.';
     return;
@@ -15050,9 +15213,11 @@ function jugar() {
   if (estado.modo === 'rey') { cam.x = estado.rey.x; cam.y = estado.rey.y; }
   $('inicio').classList.add('fuera');
   const qs = new URLSearchParams(location.search);
+  const salaModo = MJ.salaRed(MODO_JUEGO); // v0.99.293: null = Un jugador (sin red); texto = sala privada
   if (qs.get('sala')) red.usarSala('eradelasguerras-' + qs.get('sala'));
+  else if (salaModo) red.usarSala(salaModo);
   else if (M.SEMILLA !== M.SEMILLA_ORIGINAL) red.usarSala('eradelasguerras-mundo-s' + M.SEMILLA);
-  if (!qs.has('sinred')) red.conectar();
+  if (!qs.has('sinred') && salaModo !== null) red.conectar();
   setTimeout(() => $('inicio').remove(), 600);
   actualizarBotones();
   if (resumenAusencia) avisar(resumenAusencia);
@@ -15377,7 +15542,9 @@ async function iniciar() {
   $('inicio-carga').hidden = true;
   $('inicio-menu').hidden = false;
   $('b-jugar').textContent = estado.ciudad ? `Continuar · ${estado.ciudad.nombre}` : 'Jugar';
+  pintarModosInicio(); // v0.99.293
   $('b-jugar').focus();
+  try { if (sessionStorage.getItem('era.autojugar')) { sessionStorage.removeItem('era.autojugar'); setTimeout(jugar, 300); } } catch { /* nada */ }
   setInterval(guardarLocal, 2000);
   try { if (N.cuentaActual() && localStorage.getItem(CLAVE + '.subir') === N.cuentaActual()!.uid) void guardarNube(true); } catch { /* nada */ }
   addEventListener('pagehide', () => { guardarAlCerrar(); red.parar(); });

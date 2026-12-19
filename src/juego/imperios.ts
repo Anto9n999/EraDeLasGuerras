@@ -83,11 +83,20 @@ const POSICIONES: Record<string, number[][]> = {
 export function poblados(def: ImperioDef): Poblado[] {
   let c = cacheUb.get(def.id);
   if (c) return c;
-  const fijo = POSICIONES[def.id];
+  const fijo = M.SEMILLA === M.SEMILLA_ORIGINAL ? POSICIONES[def.id] : undefined; // v0.99.293: en un mapa procedural se buscan
+  if (!fijo) c = deCache(def);
+  if (c) { cacheUb.set(def.id, c); return c; }
   c = fijo ? fijo.map((q, i) => ({ nombre: i === 0 ? def.capital : def.aldeas[i - 1] ?? def.aldeas[0], x: q[0] + 0.5, y: q[1] + 0.5, capital: i === 0 })) : buscarPoblados(def);
   cacheUb.set(def.id, c);
+  if (!fijo) aCache(def, c);
   return c;
 }
+/** v0.99.293: en un mapa procedural la búsqueda tarda: se recuerda en este navegador (por semilla). */
+const claveUb = (def: ImperioDef) => `era.poblados.${M.SEMILLA}.${def.id}`;
+function deCache(def: ImperioDef): Poblado[] | undefined {
+  try { const v = JSON.parse(globalThis.localStorage?.getItem(claveUb(def)) ?? 'null'); return Array.isArray(v) && v.length ? (v as Poblado[]) : undefined; } catch { return undefined; }
+}
+function aCache(def: ImperioDef, c: Poblado[]) { try { globalThis.localStorage?.setItem(claveUb(def), JSON.stringify(c)); } catch { /* nada */ } }
 export const capital = (def: ImperioDef) => poblados(def)[0];
 /** Radio (casillas) del territorio de un imperio, para dibujarlo. */
 export const RADIO_TERRITORIO = 420;

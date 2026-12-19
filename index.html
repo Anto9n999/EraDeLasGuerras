@@ -389,6 +389,16 @@
     </div>
   </div>
 
+  <div id="dlg-modos" class="dlg" hidden>
+    <div class="caja modos">
+      <h2 id="modos-titulo"></h2>
+      <p id="modos-texto"></p>
+      <div id="modos-cuerpo"></div>
+      <p id="modos-error" class="error" hidden></p>
+      <div class="fila"><button id="b-modos-cerrar" data-test="modos-cerrar">Cerrar</button></div>
+    </div>
+  </div>
+
   <div id="inicio">
     <div class="portada">
       <h1>Era de las Guerras</h1>
@@ -399,6 +409,14 @@
       </div>
       <div id="inicio-menu" hidden>
         <button id="b-jugar" class="primario grande" data-test="jugar">Jugar</button>
+        <div id="modos-inicio" data-test="modos-inicio">
+          <p id="modo-actual"></p>
+          <div class="fila-modos">
+            <button data-modo="solo" data-test="modo-solo">Un jugador</button>
+            <button data-modo="privado" data-test="modo-privado">Multijugador privado</button>
+            <button data-modo="mundial" data-test="modo-mundial">Mundial</button>
+          </div>
+        </div>
         <div id="cuenta-inicio" data-test="cuenta-inicio"></div>
         <button id="b-opciones-inicio" data-test="opciones">Opciones</button>
         <button id="b-creditos" data-test="creditos">Créditos</button>
