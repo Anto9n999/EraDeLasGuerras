@@ -14,6 +14,7 @@ import { arte, lienzo } from './sprites';
 import type { TipoU } from '../juego/combate';
 import { ESPECIES_NUEVAS } from '../juego/bestias';
 import * as CD from '../juego/caballeriaDino';
+import { marcarArma } from './animar';
 import { FICHAS_BESTIAS, dosFotogramas, variar, colorHuevoNuevo, tono } from './criaturas';
 /** v0.99.38: completa la paleta de un saurio (luz, dientes y cresta) a partir de su color. */
 const pS = (p: Record<string, string>): Record<string, string> => ({ l: tono(p.G, 0.28), d: "#f0e8d0", K: p.e, ...p });
@@ -63,7 +64,9 @@ export let tienda: HTMLCanvasElement;
 function conArma(base: HTMLCanvasElement, dib: (ctx: CanvasRenderingContext2D) => void, w = 16, h = 16) {
   const { c, ctx } = lienzo(w, h);
   ctx.drawImage(base, 0, 0);
+  const antes = ctx.getImageData(0, 0, w, h).data;
   dib(ctx);
+  marcarArma(c, antes, Math.round(w * 0.56)); // v0.99.282: el arma se anima como pieza propia
   return c;
 }
 const R = (ctx: CanvasRenderingContext2D, col: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };

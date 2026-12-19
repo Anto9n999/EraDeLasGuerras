@@ -8490,7 +8490,7 @@ function tropaPintada(spr: HTMLCanvasElement) {
       if (!t || !dest) continue;
       const [r, g, b] = BS.tintar(d[i], d[i + 1], d[i + 2], dest, t); d[i] = r; d[i + 1] = g; d[i + 2] = b;
     }
-    l.ctx.putImageData(img, 0, 0); c = l.c; m.clear(); m.set(clave, c);
+    l.ctx.putImageData(img, 0, 0); c = ANM.heredaArma(spr, l.c); m.clear(); m.set(clave, c);
   }
   return c;
 }
@@ -11703,7 +11703,7 @@ function spriteClan(tipo: C.TipoU, v: HO.Variante, fr: number): HTMLCanvasElemen
   g.globalAlpha = 0.5; g.fillStyle = v.clan.color; g.fillRect(0, 0, c.width, c.height);
   // pintura de guerra: una franja del color de adorno a la altura de la cabeza
   g.globalAlpha = 0.85; g.fillStyle = v.clan.adorno; g.fillRect(0, Math.round(c.height * 0.3), c.width, Math.max(1, Math.round(c.height * 0.06)));
-  cacheClan.set(key, c);
+  cacheClan.set(key, ANM.heredaArma(base, c));
   return c;
 }
 /** v0.99.157: vapor blanco de las calderas (o azul del éter) saliendo de cada chimenea de la máquina. */
