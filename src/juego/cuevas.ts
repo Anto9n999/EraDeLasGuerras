@@ -5,7 +5,7 @@ import * as MI from './minerales';
 // ---------------- entradas en el mapa ----------------
 export const CELDA_CUEVA = 56;
 export interface Cueva { clave: string; x: number; y: number; prof: number; semilla: number }
-const TERRENO_CUEVA: number[] = [T.COLINA, T.MONTANA, T.ALTA_MONTANA, T.CUMBRE, T.VOLCAN, T.TAIGA, T.ESTEPA, T.TIERRAS_ROJAS, T.DESIERTO, T.TUNDRA, T.GLACIAR];
+const TERRENO_CUEVA: number[] = [T.COLINA, T.MONTANA, T.ALTA_MONTANA, T.CUMBRE, T.VOLCAN, T.TAIGA, T.ESTEPA, T.TIERRAS_ROJAS, T.DESIERTO, T.TUNDRA, T.GLACIAR, T.PILAR, T.ISLA_ACANTILADO, T.ISLA_VOLCANICA, T.CANON, T.MONTANA_HIELO, T.GRIETA_DRAGONES];
 export const claveCueva = (ci: number, cj: number) => `c:${ci}:${cj}`;
 /** Profundidad 1-5 según la distancia al centro (más lejos, más profunda y más peligrosa). */
 export function cuevaDe(ci: number, cj: number, tipoEn: (x: number, y: number) => number, centro = 8192): Cueva | null {

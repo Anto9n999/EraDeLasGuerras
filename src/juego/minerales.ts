@@ -5,11 +5,11 @@ import type { Recurso } from './economia';
 export interface Mineral { id: string; nombre: string; tier: number; color: string; peso: number; rec: Recurso; mult: number; amb: Ambiente[]; icono: string }
 export type Ambiente = 'roca' | 'arido' | 'humedo' | 'volcan' | 'frio' | 'llano' | 'cueva';
 export const TERRENO_AMB: Record<Exclude<Ambiente, 'cueva'>, number[]> = {
-  roca: [T.COLINA, T.MONTANA, T.ALTA_MONTANA, T.CUMBRE, T.TAIGA, T.ESTEPA],
+  roca: [T.COLINA, T.MONTANA, T.ALTA_MONTANA, T.CUMBRE, T.TAIGA, T.ESTEPA, T.PILAR, T.ISLA_ACANTILADO, T.CANON, T.MONTANA_HIELO, T.BOSQUE_PILARES],
   arido: [T.DESIERTO, T.TIERRAS_ROJAS, T.SABANA],
   humedo: [T.CIENAGA, T.MANGLAR, T.SELVA],
-  volcan: [T.VOLCAN],
-  frio: [T.TUNDRA, T.TAIGA, T.CUMBRE],
+  volcan: [T.VOLCAN, T.ISLA_VOLCANICA, T.GRIETA_DRAGONES],
+  frio: [T.TUNDRA, T.TAIGA, T.CUMBRE, T.ESTEPA_MAMUT, T.BOSQUE_ESCARCHA, T.MONTANA_HIELO, T.ICEBERG],
   llano: [T.PRADERA, T.ESTEPA, T.BOSQUE],
 };
 export const NOMBRE_TIER = ['Común', 'Básico', 'Metálico', 'Duro', 'Noble', 'Precioso', 'Mágico', 'Arcano', 'Legendario', 'Primigenio'];

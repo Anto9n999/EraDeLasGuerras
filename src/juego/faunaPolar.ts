@@ -31,6 +31,10 @@ const GRUPOS: Partial<Record<number, GrupoDef[]>> = {
   [T.TUNDRA]: [{ tipo: 'lobo_blanco', n: 4 }, { tipo: 'mamut_lanudo', n: 2 }],
   [T.TAIGA]: [{ tipo: 'lobo_blanco', n: 5 }, { tipo: 'oso_polar', n: 2 }],
   [T.GLACIAR]: [{ tipo: 'oso_polar', n: 2 }],
+  // v0.99.296: la Z4 ya no tiene tundra ni taiga: sus grupos pasan a la estepa del mamut y al bosque de escarcha
+  [T.ESTEPA_MAMUT]: [{ tipo: 'lobo_blanco', n: 4 }, { tipo: 'mamut_lanudo', n: 2 }],
+  [T.BOSQUE_ESCARCHA]: [{ tipo: 'lobo_blanco', n: 5 }, { tipo: 'oso_polar', n: 2 }],
+  [T.MONTANA_HIELO]: [{ tipo: 'oso_polar', n: 1 }],
   [T.COLINA]: [{ tipo: 'mamut_lanudo', n: 2 }, { tipo: 'oso_polar', n: 1 }],
 };
 // v0.99.190: el bestiario del norte se suma a los grupos de siempre en cada bioma
@@ -162,7 +166,7 @@ export function trompapalasEn(x0: number, y0: number, x1: number, y1: number, ti
       if (azar(i, j, 9871) >= 0.125) continue;
       const x = Math.floor(i * CELDA_TP + 100 + azar(i, j, 9872) * (CELDA_TP - 200)) + 0.5, y = Math.floor(j * CELDA_TP + 100 + azar(i, j, 9873) * (CELDA_TP - 200)) + 0.5;
       const t = tipoEn(Math.floor(x), Math.floor(y));
-      if (y < -BANQUISA - 300 && y > -NORTE + 200 && (t === T.TUNDRA || t === T.TAIGA) && x >= x0 && x <= x1 && y >= y0 && y <= y1) out.push({ clave: `tp:${i},${j}`, x, y });
+      if (y < -BANQUISA - 300 && y > -NORTE + 200 && (t === T.TUNDRA || t === T.TAIGA || t === T.ESTEPA_MAMUT || t === T.BOSQUE_ESCARCHA) && x >= x0 && x <= x1 && y >= y0 && y <= y1) out.push({ clave: `tp:${i},${j}`, x, y });
     }
   return out;
 }

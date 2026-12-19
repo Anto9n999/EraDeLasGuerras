@@ -6,7 +6,7 @@ import { T, BIOMAS_POLARES } from '../mundo/mundo';
 
 export type TipoHielo = 'lancero_glaciar' | 'hachero_escarcha' | 'tirador_ventisca' | 'guardia_aurora' | 'oso_guerra' | 'jinete_mamut';
 /** Donde se mueven como en casa. */
-export const TIERRA_HIELO: readonly number[] = [...BIOMAS_POLARES, T.TUNDRA, T.GLACIAR, T.TAIGA, T.MAR_HELADO];
+export const TIERRA_HIELO: readonly number[] = [...BIOMAS_POLARES, T.TUNDRA, T.GLACIAR, T.TAIGA, T.MAR_HELADO, T.MONTANA_HIELO, T.ICEBERG];
 type DefHielo = DefU & { hielo: true; terreno: readonly number[] };
 const d = (x: Omit<DefU, 'en' | 'era'>): DefHielo => ({ ...x, en: 'bastion_nieve', era: 5, hielo: true, terreno: TIERRA_HIELO });
 export const DEF_HIELO: Record<TipoHielo, DefHielo> = {

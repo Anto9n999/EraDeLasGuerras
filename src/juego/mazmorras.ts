@@ -37,7 +37,7 @@ export const CELDA_MAZ = 150;
 export interface Mazmorra { clave: string; x: number; y: number; tema: Tema; nivel: number; semilla: number;
   /** v0.99.271: mazmorra errante (aparece un rato y se va): zona y hasta cuándo (segundos de reloj real) */ errante?: { zona: BZ.Zona; hasta: number };
   /** v0.99.271: tamaño de la cuadrícula de salas (ancho x alto): de 2x2 (4 salas) a 7x5 (35 salas) */ tam?: [number, number] }
-const TERRENO_MAZ: number[] = [T.PRADERA, T.BOSQUE, T.SELVA, T.COLINA, T.DESIERTO, T.SABANA, T.TUNDRA, T.CIENAGA, T.TAIGA, T.ESTEPA, T.TIERRAS_ROJAS, T.CENIZA, T.BOSQUE_ARCANO, T.CRISTALES, T.CHATARRAL, T.MONTANA, T.VOLCAN];
+const TERRENO_MAZ: number[] = [T.PRADERA, T.BOSQUE, T.SELVA, T.COLINA, T.DESIERTO, T.SABANA, T.TUNDRA, T.CIENAGA, T.TAIGA, T.ESTEPA, T.TIERRAS_ROJAS, T.CENIZA, T.BOSQUE_ARCANO, T.PRADO_MARINO, T.CANON, T.ESTEPA_MAMUT, T.CRISTALES, T.CHATARRAL, T.MONTANA, T.VOLCAN];
 function temaDe(t: number, u: number): Tema {
   if (u < 0.35) return ORDEN_TEMAS[Math.floor(u / 0.35 * 5) % 5];
   if (t === T.CHATARRAL || t === T.TIERRAS_ROJAS || t === T.MONTANA || t === T.ALTA_MONTANA) return 'forja';

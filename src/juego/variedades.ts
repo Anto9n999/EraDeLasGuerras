@@ -121,7 +121,7 @@ export const claveArbol = (id: string) => 'a:' + id;
 export function zonaDe(d: DefArbol): 'frio' | 'templado' | 'selva' | 'sabana' | 'desierto' | 'pantano' | 'costa' | 'volcan' | 'montana' | 'magico' {
   if (d.fantasia) return 'magico';
   const b = d.biomas[0];
-  return b === T.TAIGA || b === T.TUNDRA ? 'frio' : b === T.MONTANA || b === T.COLINA ? 'montana' : b === T.SELVA ? 'selva'
+  return b === T.TAIGA || b === T.TUNDRA || b === T.ESTEPA_MAMUT || b === T.BOSQUE_ESCARCHA || b === T.MONTANA_HIELO ? 'frio' : b === T.MONTANA || b === T.COLINA ? 'montana' : b === T.SELVA ? 'selva'
     : b === T.SABANA || b === T.TIERRAS_ROJAS || b === T.ESTEPA ? 'sabana' : b === T.DESIERTO || b === T.ARENA ? 'desierto'
     : b === T.CIENAGA ? 'pantano' : b === T.MANGLAR ? 'costa' : b === T.VOLCAN ? 'volcan' : 'templado';
 }

@@ -36,8 +36,12 @@ export const T = {
   BOSQUE_ESCARCHA: 34, GEISERES: 35, TURBERA_HELADA: 36, AGUJAS_HIELO: 37, ESTEPA_MAMUT: 38,
   // v0.99.191: alta montaña de las cordilleras (terrazas de roca con muchos acantilados seguidos)
   ALTA_MONTANA: 39,
+  // v0.99.296: biomas EXCLUSIVOS de cada zona. Z2 (Poniente): islas de acantilado, islas volcánicas, bosque hundido, pilares, prado marino.
+  ISLA_ACANTILADO: 40, ISLA_VOLCANICA: 41, BOSQUE_SUMERGIDO: 42, PILAR: 43, PRADO_MARINO: 50,
+  // Z3 (Reinadas): grieta de dragones, cañones y bosque de pilares. Z4 (Norte): icebergs y montañas de hielo. Z1: secuoyas.
+  GRIETA_DRAGONES: 44, CANON: 45, BOSQUE_PILARES: 46, ICEBERG: 47, MONTANA_HIELO: 48, SECUOYAS: 49,
 } as const;
-export const NUM_TIPOS = 40;
+export const NUM_TIPOS = 51;
 /** v0.99.190: los cinco biomas propios del norte. */
 export const BIOMAS_POLARES: readonly number[] = [T.BOSQUE_ESCARCHA, T.GEISERES, T.TURBERA_HELADA, T.AGUJAS_HIELO, T.ESTEPA_MAMUT];
 
@@ -47,9 +51,10 @@ export const NOMBRE_TIPO = [
   'Acantilado', 'Rampa', 'Cascada', 'Taiga', 'Estepa', 'Manglar', 'Tierras rojas', 'Abismo',
   'Yermo de ceniza', 'Bosque arcano', 'Campos de cristal', 'Ciénaga de brea', 'Chatarral', 'Calzada de latón', 'Mar bravo', 'Mar helado',
   'Bosque de escarcha', 'Campos de géiseres', 'Turbera helada', 'Agujas de hielo', 'Estepa del mamut', 'Alta montaña',
+  'Isla de acantilados', 'Isla volcánica', 'Bosque hundido', 'Cima de pilar', 'Grieta de dragones', 'Cañones', 'Bosque de pilares', 'Iceberg', 'Montaña de hielo', 'Secuoyas', 'Prado marino',
 ];
 /** Multiplicador de velocidad a pie (0 = infranqueable). */
-export const VELOCIDAD = [0, 0, 0, 0.35, 0.9, 1, 0.75, 0.6, 0.85, 0.6, 0.45, 0.8, 0.95, 0.8, 0.5, 0.7, 0, 0, 0, 0.75, 0, 0.7, 0.95, 0.55, 0.8, 0, 0.8, 0.65, 0.6, 0.4, 0.7, 1.05, 0, 0, 0.7, 0.75, 0.5, 0.55, 0.9, 0.6];
+export const VELOCIDAD = [0, 0, 0, 0.35, 0.9, 1, 0.75, 0.6, 0.85, 0.6, 0.45, 0.8, 0.95, 0.8, 0.5, 0.7, 0, 0, 0, 0.75, 0, 0.7, 0.95, 0.55, 0.8, 0, 0.8, 0.65, 0.6, 0.4, 0.7, 1.05, 0, 0, 0.7, 0.75, 0.5, 0.55, 0.9, 0.6, 0.8, 0.7, 0.45, 0.9, 0.7, 0.8, 0.65, 0.6, 0.45, 0.7, 1];
 export const esAgua = (t: number) => t <= 3 || t === T.ARRECIFE || t === T.CASCADA || t === T.MAR_BRAVO || t === T.MAR_HELADO;
 
 // ---------------- Dimensiones ----------------
@@ -173,8 +178,8 @@ function continenteNorte(x: number, y: number) {
   if (b < 1) c -= (1 - Math.max(0, b)) * (1 - Math.max(0, b)) * 1.3;
   // islitas de decoración sueltas por la banquisa (lejos del hielo roto y del continente)
   if (d > DESHIELO + 300 && d < BANQUISA - 300 && c < 0.4) {
-    const isl = fbm(x / 140, y / 140, S + 205, 3), zona = fbm(x / 1500, y / 1500, S + 206, 2);
-    if (zona > 0.55 && isl > 0.74) return 0.5 + (isl - 0.74) * 2;
+    const isl = fbm(x / 110, y / 110, S + 205, 3), zona = fbm(x / 1500, y / 1500, S + 206, 2);
+    if (zona > 0.42 && isl > 0.7) return 0.5 + (isl - 0.7) * 2.6; // v0.99.296: icebergs
   }
   return c;
 }
@@ -224,14 +229,49 @@ export function islaCerca(x: number, y: number): { isla: Isla; d: number } | nul
   }
   return mejor;
 }
+// ---------------- v0.99.296: biomas exclusivos del Poniente (Z2) ----------------
+export type SaborIsla = 'acantilado' | 'volcanica' | 'hundida';
+/** Algunas islas vírgenes y salvajes tienen un carácter propio: acantilados, volcán o bosque hundido. */
+export function saborIsla(i: Isla): SaborIsla | null {
+  if (i.tipo !== 'virgen' && i.tipo !== 'salvaje') return null;
+  const r = hash(i.i, i.j, 8820);
+  return r < 0.34 ? 'acantilado' : r < 0.67 ? 'volcanica' : i.pueblo ? 'acantilado' : 'hundida';
+}
+/** Distancia a la isla en «radios» con el borde irregular (< 1 = dentro). */
+function dIsla(x: number, y: number, q: { isla: Isla; d: number }) {
+  const ang = Math.atan2(y - q.isla.y, x - q.isla.x), borde = 1 + (fbm(Math.cos(ang) * 2 + q.isla.i * 7, Math.sin(ang) * 2 + q.isla.j * 7, S + 70, 3) - 0.5) * 0.7;
+  return q.d / borde;
+}
+export interface Pilar { d: number; alto: number; r: number }
+const pilarOk = new Map<number, boolean>();
+/** Pilares: columnas estrechas de roca en medio del mar, con terrazas y una explanada arriba. Hay un archipiélago de ellos
+ *  (zona densa) y algunos sueltos. Tamaños distintos: radio 3 a 9, altura de 3 a 9 terrazas. */
+export function pilarPoniente(x: number, y: number): Pilar | null {
+  if (x >= -1200 || x < X_MIN + 1500 || y < 1500 || y > ALTO - 1500) return null;
+  const densa = fbm(x / 1600, y / 1600, S + 264, 2) > 0.5, celda = densa ? 44 : 120, prob = densa ? 0.55 : 0.07, sem = densa ? 8830 : 8840;
+  const ci = Math.floor(x / celda), cj = Math.floor(y / celda);
+  if (hash(ci, cj, sem) >= prob) return null;
+  const r = 3 + hash(ci, cj, sem + 1) * 6;
+  const px = ci * celda + r + 1 + hash(ci, cj, sem + 2) * (celda - 2 * r - 2), py = cj * celda + r + 1 + hash(ci, cj, sem + 3) * (celda - 2 * r - 2);
+  const d = Math.hypot(x + 0.5 - px, y + 0.5 - py) / r * (1 + (fbm(x / 4, y / 4, S + 265, 2) - 0.5) * 0.3);
+  if (d >= 1) return null;
+  const k = cj * 100003 + ci * 2 + (densa ? 1 : 0);
+  let ok = pilarOk.get(k);
+  if (ok === undefined) { const q = islaCerca(px, py); ok = !q || q.d > 1.5; pilarOk.set(k, ok); }
+  if (!ok) return null;
+  return { d, r, alto: 3 + (r - 3) / 6 * 4 + hash(ci, cj, sem + 4) * 2.4 };
+}
+/** Altura de un pilar en un punto: la ladera sube en terrazas y arriba queda una explanada llana (d < 0,28). */
+export const alturaPilar = (p: Pilar) => p.alto * Math.min(1, (1 - p.d) / 0.72) + 0.2;
 function continentePoniente(x: number, y: number) {
   const q = islaCerca(x, y);
   let c = 0.25;
   if (q) {
-    const ang = Math.atan2(y - q.isla.y, x - q.isla.x), borde = 1 + (fbm(Math.cos(ang) * 2 + q.isla.i * 7, Math.sin(ang) * 2 + q.isla.j * 7, S + 70, 3) - 0.5) * 0.7;
-    const d = q.d / borde;
+    const d = dIsla(x, y, q);
     c = Math.max(c, 0.5 + (1 - d) * (q.isla.tipo === 'fortaleza' || q.isla.tipo === 'mazmorra' ? 0.5 : 0.3));
   }
+  const pil = pilarPoniente(x, y);
+  if (pil) c = Math.max(c, 0.53 + (1 - pil.d) * 0.1);
   const b = Math.min(x - X_MIN, y, ALTO - y) / 1200; // el borde del mundo es océano
   if (b < 1) c -= (1 - b) * (1 - b) * 0.7;
   return c;
@@ -258,8 +298,86 @@ function altura(x: number, y: number, c: number) {
 /** Altura en niveles del relieve «en bruto», antes de que los ríos excaven su valle (la usa la hidrografía). */
 function alturaBase(x: number, y: number, c = continente(x, y)) {
   if (c < 0.5) return 0;
-  return Math.min(NIVEL_MAX + 0.99, altura(x, y, c) * 2.3);
+  let h = Math.min(NIVEL_MAX + 0.99, altura(x, y, c) * 2.3);
+  if (y < 0) h = alturaNorte(x, y, h);
+  else if (x < 0) h = alturaPoniente(x, y, h);
+  else if (x >= ANCHO_VIEJO) h = alturaReinado(x, y, h);
+  return h;
 }
+/** v0.99.296: el relieve propio del Poniente: pilares, islas de acantilado, volcanes y bosque hundido (llano). */
+function alturaPoniente(x: number, y: number, h: number) {
+  const pil = pilarPoniente(x, y);
+  if (pil) return Math.min(NIVEL_MAX + 0.99, Math.max(h, alturaPilar(pil)));
+  const q = islaCerca(x, y);
+  if (!q || q.d > 1.4) return h;
+  const sabor = saborIsla(q.isla);
+  if (!sabor) return h;
+  const d = dIsla(x, y, q);
+  if (sabor === 'hundida') return Math.min(h, 0.85);
+  if (sabor === 'acantilado') return Math.min(NIVEL_MAX + 0.99, h + 4.4 * suave(0.95, 0.82, d)); // meseta con paredes casi verticales
+  const cono = 6 * Math.pow(Math.max(0, 1 - d / 0.8), 1.25), crater = 2.6 * suave(0.16, 0.05, d); // volcán con cráter
+  return Math.min(NIVEL_MAX + 0.99, Math.max(0.6, h + cono - crater));
+}
+/** v0.99.296: relieve de las Reinadas: cañones (mesetas de paredes rectas), bosque de pilares y las grietas de dragones. */
+function alturaReinado(x: number, y: number, h: number) {
+  const g = grietaDragones(x, y);
+  if (g < 1) h += 4.2 * suave(0.55, 0.8, g) * (1 - suave(0.9, 1, g)); // un anillo de roca alrededor de la hondonada
+  const cn = canonRegion(x, y);
+  if (cn > 0) h += 2.8 * suave(0.5, 0.52, fbm(x / 90, y / 90, S + 262, 3)) * cn + 2.6 * suave(0.6, 0.62, fbm(x / 140, y / 140, S + 266, 3)) * cn;
+  if (bosquePilaresRegion(x, y) > 0) { const p = pilarReinado(x, y); if (p) h = Math.max(h, 1 + alturaPilar(p)); }
+  return Math.min(NIVEL_MAX + 0.99, h);
+}
+/** Z3: fuerza (0 a 1) de la zona de cañones. */
+export const canonRegion = (x: number, y: number) => suave(0.58, 0.64, fbm(x / 900, y / 900, S + 261, 3));
+export const bosquePilaresRegion = (x: number, y: number) => fbm(x / 800, y / 800, S + 263, 3) > 0.6 ? 1 : 0;
+/** Pilares del bosque de pilares: más pequeños y juntos (radio 2 a 4,5). */
+export function pilarReinado(x: number, y: number): Pilar | null {
+  const celda = 20, ci = Math.floor(x / celda), cj = Math.floor(y / celda);
+  if (hash(ci, cj, 8850) >= 0.5) return null;
+  const r = 2 + hash(ci, cj, 8851) * 2.5;
+  const px = ci * celda + r + 1 + hash(ci, cj, 8852) * (celda - 2 * r - 2), py = cj * celda + r + 1 + hash(ci, cj, 8853) * (celda - 2 * r - 2);
+  const d = Math.hypot(x + 0.5 - px, y + 0.5 - py) / r;
+  return d >= 1 ? null : { d, r, alto: 3 + hash(ci, cj, 8854) * 4, };
+}
+/** Z3: las grietas de dragones. Cada una es una hondonada enorme (radio 260 a 420) rodeada de roca, con simas dentro.
+ *  Devuelve la distancia al centro en radios (< 1 = dentro). */
+const CELDA_GRIETA = 6000;
+const grietaCentros = new Map<number, { x: number; y: number; r: number } | null>();
+/** El centro de la grieta de una celda (o null si no hay o cae en el mar). */
+function grietaDeCelda(a: number, b: number) {
+  const k = b * 1000 + a;
+  if (grietaCentros.has(k)) return grietaCentros.get(k)!;
+  let g: { x: number; y: number; r: number } | null = null;
+  if (hash(a, b, 8860) < 0.85) {
+    const x = a * CELDA_GRIETA + 700 + hash(a, b, 8862) * (CELDA_GRIETA - 1400), y = b * CELDA_GRIETA + 700 + hash(a, b, 8863) * (CELDA_GRIETA - 1400);
+    if (x >= ANCHO_VIEJO + 1800 && x <= ANCHO - 1800 && y >= 1800 && y <= ALTO - 1800 && continente(x, y) > 0.58) g = { x: Math.round(x), y: Math.round(y), r: Math.round(260 + hash(a, b, 8861) * 160) };
+  }
+  grietaCentros.set(k, g);
+  return g;
+}
+export function grietaDragones(x: number, y: number): number {
+  if (x < ANCHO_VIEJO + 1000 || x > ANCHO - 1000 || y < 1000 || y > ALTO - 1000) return 9;
+  const ci = Math.floor(x / CELDA_GRIETA), cj = Math.floor(y / CELDA_GRIETA);
+  let mejor = 9;
+  for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+    const a = ci + di, b = cj + dj, g = grietaDeCelda(a, b);
+    if (!g) continue;
+    const ang = Math.atan2(y - g.y, x - g.x), borde = 1 + (fbm(Math.cos(ang) * 1.6 + a * 5, Math.sin(ang) * 1.6 + b * 5, S + 267, 3) - 0.5) * 0.5;
+    const d = Math.hypot((x - g.x) / 1.35, y - g.y) / g.r / borde; // alargadas de oeste a este
+    if (d < mejor) mejor = d;
+  }
+  return mejor;
+}
+export const centrosGrietas = (): { x: number; y: number; r: number }[] => {
+  const out: { x: number; y: number; r: number }[] = [];
+  for (let b = 0; b < ALTO / CELDA_GRIETA; b++) for (let a = Math.floor(ANCHO_VIEJO / CELDA_GRIETA); a < ANCHO / CELDA_GRIETA; a++) { const g = grietaDeCelda(a, b); if (g) out.push(g); }
+  return out;
+};
+/** v0.99.296: relieve del Norte: los icebergs (islotes de hielo con paredes) en la banquisa. */
+function alturaNorte(x: number, y: number, h: number) {
+  return enBandaIceberg(y) ? Math.min(NIVEL_MAX + 0.99, h + 1.4) : h;
+}
+export const enBandaIceberg = (y: number) => -y > DESHIELO + 300 && -y < BANQUISA - 300;
 /** Altura continua medida en niveles (la terraza de un punto es su parte entera). Bajo el mar, 0. Con los valles de los ríos. */
 export function alturaNiveles(x: number, y: number, c = continente(x, y)) {
   const h = c < 0.5 ? alturaBase(x, y, c) : Math.min(NIVEL_MAX + 0.99, alturaBase(x, y, c) + alzaCordillera(x, y, c));
@@ -610,6 +728,10 @@ export const HERMANOS: Record<number, number[]> = {
   // v0.99.190: los biomas del norte solo heredan la vida del frío (nada de bichos del sur en el hielo)
   [T.BOSQUE_ESCARCHA]: [T.TAIGA], [T.GEISERES]: [T.TUNDRA], [T.TURBERA_HELADA]: [T.TUNDRA], [T.AGUJAS_HIELO]: [T.CUMBRE], [T.ESTEPA_MAMUT]: [T.TUNDRA],
   [T.ALTA_MONTANA]: [T.MONTANA, T.CUMBRE],
+  // v0.99.296: los biomas exclusivos heredan la vida de sus parecidos
+  [T.ISLA_ACANTILADO]: [T.COLINA, T.MONTANA], [T.ISLA_VOLCANICA]: [T.VOLCAN], [T.BOSQUE_SUMERGIDO]: [T.MANGLAR, T.CIENAGA], [T.PILAR]: [T.MONTANA, T.CUMBRE], [T.PRADO_MARINO]: [T.PRADERA, T.COLINA],
+  [T.GRIETA_DRAGONES]: [T.CENIZA, T.VOLCAN], [T.CANON]: [T.TIERRAS_ROJAS, T.DESIERTO], [T.BOSQUE_PILARES]: [T.BOSQUE_ARCANO, T.BOSQUE],
+  [T.ICEBERG]: [T.GLACIAR], [T.MONTANA_HIELO]: [T.CUMBRE, T.GLACIAR], [T.SECUOYAS]: [T.BOSQUE],
 };
 export function ampliarTerreno(l: number[]): number[] {
   const out = [...l];
@@ -626,17 +748,15 @@ export const NIVEL_NIEVE = 10;
 function bioma(x: number, y: number, nivel: number, c: number): number {
   if (y < 0) return biomaNorte(x, y, nivel);
   const b = biomaBase(x, y, nivel, c);
-  if (nivel >= 4 && b !== T.CUMBRE && b !== T.GLACIAR && fuerzaCordillera(x, y) > 0.3) return nivel <= 5 && fbm(x / 60, y / 60, S + 242, 2) > 0.58 ? (Math.hypot(x - BASE / 2, y - BASE / 2) < 5200 ? T.BOSQUE : T.TAIGA) : T.ALTA_MONTANA;
-  if (x >= ANCHO_VIEJO) return biomaReinado(x, y, nivel, b);
-  if (x < 0) { // v0.99.16: islas del Poniente
-    const q = islaCerca(x, y), ti = q?.isla.tipo;
-    if (b === T.CUMBRE || b === T.GLACIAR) return b;
-    if (ti === 'mazmorra' && nivel >= 1) return fbm(x / 60, y / 60, S + 71, 2) > 0.45 ? T.VOLCAN : T.TIERRAS_ROJAS;
-    if (ti === 'pirata' && b !== T.MONTANA) return nivel <= 1 ? T.ARENA : T.SELVA;
-    if (ti === 'santuario' && b !== T.ARENA) return T.BOSQUE_ARCANO;
-    return b;
+  if (x >= ANCHO_VIEJO && grietaDragones(x, y) < 1.02) return biomaReinado(x, y, nivel, b);
+  if (nivel >= 4 && b !== T.CUMBRE && b !== T.GLACIAR && fuerzaCordillera(x, y) > 0.3) {
+    const r = nivel <= 5 && fbm(x / 60, y / 60, S + 242, 2) > 0.58 ? (Math.hypot(x - BASE / 2, y - BASE / 2) < 5200 ? T.BOSQUE : T.TAIGA) : T.ALTA_MONTANA;
+    return x >= ANCHO_VIEJO ? (r === T.ALTA_MONTANA ? T.CANON : T.BOSQUE_ARCANO) : r; // v0.99.296: en las Reinadas, la sierra son cañones
   }
+  if (x >= ANCHO_VIEJO) return biomaReinado(x, y, nivel, b);
+  if (x < 0) return biomaPoniente(x, y, nivel, b);
   if (Math.hypot(x - BASE / 2, y - BASE / 2) < 5200) return b;
+  if (b === T.BOSQUE && nivel <= 4 && fbm(x / 500, y / 500, S + 260, 3) > 0.6) return T.SECUOYAS; // v0.99.296: secuoyas gigantes
   const t = temperatura(x, y, nivel), h = humedad(x, y), n2 = fbm(x / 90, y / 90, S + 50, 2);
   if (b === T.BOSQUE && t < 0.42) return T.TAIGA;
   if (b === T.TUNDRA && n2 > 0.62) return T.TAIGA;
@@ -645,35 +765,57 @@ function bioma(x: number, y: number, nivel: number, c: number): number {
   if ((b === T.DESIERTO && n2 > 0.5) || (b === T.COLINA && t > 0.6 && h < 0.4)) return T.TIERRAS_ROJAS;
   return b;
 }
+/** v0.99.296: Z2. Todo el suelo del Poniente es suyo: pilares, islas de acantilado, islas volcánicas, bosque hundido y prado marino. */
+function biomaPoniente(x: number, y: number, nivel: number, b: number): number {
+  if (pilarPoniente(x, y)) return nivel >= 1 ? T.PILAR : b === T.ARENA ? T.ARENA : T.PILAR;
+  if (b === T.ARENA) return b;
+  const q = islaCerca(x, y), ti = q?.isla.tipo, sabor = q && q.d < 1.4 ? saborIsla(q.isla) : null;
+  if (sabor === 'volcanica' || (ti === 'mazmorra' && nivel >= 1)) return T.ISLA_VOLCANICA;
+  if (sabor === 'acantilado' && nivel >= 1) return T.ISLA_ACANTILADO;
+  if (sabor === 'hundida' || b === T.SELVA || b === T.CIENAGA || b === T.MANGLAR || ((b === T.BOSQUE || b === T.TAIGA) && nivel <= 1)) return T.BOSQUE_SUMERGIDO;
+  if (b === T.MONTANA || b === T.ALTA_MONTANA || b === T.VOLCAN) return T.ISLA_ACANTILADO;
+  if (b === T.CUMBRE || b === T.GLACIAR) return b;
+  return T.PRADO_MARINO;
+}
 /** v0.99.149: biomas del continente helado: glaciares, tundra, taiga y cumbres (sin playas: la costa es hielo). */
 function biomaNorte(x: number, y: number, nivel: number): number {
   if (nivel >= NIVEL_NIEVE - 1) return T.CUMBRE;
   const n = fbm(x / 13, y / 13, S + 223, 2), g = fbm(x / 420, y / 420, S + 224, 3), bosque = fbm(x / 260, y / 260, S + 225, 3);
   // v0.99.191: cordilleras del norte: lenguas de glaciar que bajan por las terrazas altas
-  if (nivel >= 4 && fuerzaCordillera(x, y) > 0.3) return fbm(x / 70, y / 70, S + 243, 3) > 0.44 - (nivel - 4) * 0.04 ? T.GLACIAR : T.ALTA_MONTANA;
-  if (nivel >= 6) return n < 0.3 ? T.GLACIAR : T.MONTANA;
+  if (enBandaIceberg(y)) return T.ICEBERG; // v0.99.296
+  if (nivel >= 4 && fuerzaCordillera(x, y) > 0.3) return fbm(x / 70, y / 70, S + 243, 3) > 0.44 - (nivel - 4) * 0.04 ? T.GLACIAR : T.MONTANA_HIELO;
+  if (nivel >= 6) return n < 0.3 ? T.GLACIAR : T.MONTANA_HIELO;
   if (g > 0.6 || -y > NORTE - 1800) return T.GLACIAR; // casquetes de hielo y el extremo norte
   // v0.99.190: biomas propios del norte (ampliación: salen de la tundra, la taiga y las colinas de antes)
   const fuego = fbm(x / 340, y / 340, S + 226, 3), agua = fbm(x / 300, y / 300, S + 227, 3), pasto = fbm(x / 480, y / 480, S + 228, 3);
   if (g > 0.53 && nivel >= 3) return T.AGUJAS_HIELO; // borde de los casquetes: agujas de hielo azul
   if (fuego > 0.68 && nivel <= 4) return T.GEISERES; // calor de la tierra: el único sitio sin nieve del norte
-  if (bosque > 0.56 && nivel <= 4) return bosque > 0.64 ? T.BOSQUE_ESCARCHA : T.TAIGA;
+  if (bosque > 0.56 && nivel <= 4) return T.BOSQUE_ESCARCHA;
   if (agua > 0.62 && nivel <= 2) return T.TURBERA_HELADA;
   if (pasto > 0.6 && nivel <= 3) return T.ESTEPA_MAMUT;
-  return n > 0.82 ? T.COLINA : T.TUNDRA;
+  return n > 0.82 ? T.MONTANA_HIELO : T.ESTEPA_MAMUT;
 }
 /** v0.99.13: biomas de las Tierras Reinadas: hostiles, steampunk y arcanos. Las montañas y el agua se quedan. */
 function biomaReinado(x: number, y: number, nivel: number, b: number): number {
-  if (b === T.CUMBRE || b === T.GLACIAR || b === T.MONTANA) return b;
+  if (b === T.CUMBRE) return b;
+  if (b === T.GLACIAR) return T.CRISTALES;
+  // v0.99.296: Z3 solo tiene biomas propios (nada de pradera ni bosque del mundo viejo)
+  const gr = grietaDragones(x, y);
+  if (gr < 1.02) return T.GRIETA_DRAGONES;
+  if (b === T.ARENA) return b;
+  if (b === T.MONTANA) return T.CANON;
   const n2 = fbm(x / 90, y / 90, S + 50, 2);
+  if (bosquePilaresRegion(x, y) && nivel <= 6) return T.BOSQUE_PILARES;
+  if (canonRegion(x, y) > 0.5) return T.CANON;
   const arcano = fbm(x / 700, y / 700, S + 90, 3), chatarra = fbm(x / 520, y / 520, S + 91, 3), cristal = fbm(x / 380, y / 380, S + 92, 3);
-  if (b === T.VOLCAN || ((b === T.DESIERTO || b === T.SABANA) && n2 > 0.42)) return T.CENIZA;
+  if (b === T.VOLCAN || b === T.DESIERTO || b === T.SABANA || b === T.TIERRAS_ROJAS) return b === T.TIERRAS_ROJAS || n2 > 0.55 ? T.CANON : T.CENIZA;
   if (b === T.CIENAGA || b === T.MANGLAR || (nivel <= 1 && n2 > 0.66)) return T.BREA;
   if (cristal > 0.63 && nivel >= 2) return T.CRISTALES;
-  if ((b === T.BOSQUE || b === T.SELVA || b === T.TAIGA) && arcano > 0.47) return T.BOSQUE_ARCANO;
-  if (chatarra > 0.58 && b !== T.BOSQUE && b !== T.SELVA) return T.CHATARRAL;
-  if (b === T.TUNDRA && n2 > 0.55) return T.CENIZA;
-  return b === T.PRADERA && arcano > 0.6 ? T.BOSQUE_ARCANO : b;
+  if ((b === T.BOSQUE || b === T.SELVA || b === T.TAIGA) && arcano > 0.4) return T.BOSQUE_ARCANO;
+  if (chatarra > 0.5 && b !== T.BOSQUE && b !== T.SELVA) return T.CHATARRAL;
+  if (b === T.BOSQUE || b === T.SELVA || b === T.TAIGA) return T.BOSQUE_ARCANO;
+  if (b === T.TUNDRA || b === T.COLINA) return n2 > 0.5 ? T.CRISTALES : T.CENIZA;
+  return arcano > 0.55 ? T.BOSQUE_ARCANO : n2 > 0.5 ? T.CHATARRAL : T.CENIZA; // pradera, estepa…
 }
 // ---------------- v0.99.13: calzadas de latón sobre el Estrecho del Confín ----------------
 /** Cada calzada cruza el mar de oeste a este a una latitud: empieza en la última tierra del mundo viejo. */
@@ -741,7 +883,7 @@ function clasificar(x: number, y: number, h: number, c: number): number {
   if (r >= 0 && r <= nivel) { nivelRio = r; return T.RIO; }
   if (ibonEn(x, y, nivel)) return T.LAGO;
   const b = bioma(x, y, nivel, cf);
-  return (b === T.VOLCAN || b === T.CENIZA) && enAbismo(x, y) ? T.ABISMO : b;
+  return (b === T.VOLCAN || b === T.CENIZA || b === T.GRIETA_DRAGONES) && enAbismo(x, y) ? T.ABISMO : b;
 }
 /** v0.66: ¿cae en una grieta de abismo? En celdas de 36×36, a veces, una grieta recta de ~2 casillas de ancho. */
 const CELDA_ABISMO = 36;
@@ -876,9 +1018,9 @@ const fuera = (x: number, y: number) => x < X_MIN || y < Y_MIN || x >= ANCHO || 
 export const REBROTE = 20 * 60 * 1000;
 const talados = new Map<number, number>();
 const claveCasilla = claveXY;
-export const esArbolado = (t: number) => t === T.BOSQUE || t === T.SELVA || t === T.TAIGA || t === T.MANGLAR || t === T.BOSQUE_ESCARCHA;
+export const esArbolado = (t: number) => t === T.BOSQUE || t === T.SELVA || t === T.TAIGA || t === T.MANGLAR || t === T.BOSQUE_ESCARCHA || t === T.BOSQUE_SUMERGIDO || t === T.BOSQUE_PILARES || t === T.SECUOYAS;
 /** v1.9.6: fracción de casillas de cada bioma con árbol (los árboles miden ~2 casillas: así el bosque tiene claros y no es un manto). */
-export const FRAC_ARBOL: Record<number, number> = { [T.BOSQUE]: 0.17, [T.SELVA]: 0.2, [T.TAIGA]: 0.07, [T.MANGLAR]: 0.1, [T.BOSQUE_ESCARCHA]: 0.12 };
+export const FRAC_ARBOL: Record<number, number> = { [T.BOSQUE]: 0.17, [T.SELVA]: 0.2, [T.TAIGA]: 0.07, [T.MANGLAR]: 0.1, [T.BOSQUE_ESCARCHA]: 0.12, [T.BOSQUE_SUMERGIDO]: 0.2, [T.BOSQUE_PILARES]: 0.07, [T.SECUOYAS]: 0.045 };
 /** ¿Hay un árbol dibujado en esta casilla? (mismo azar que el dibujo del mapa; solo se tala donde se ve un árbol). */
 export const hayArbol = (t: number, x: number, y: number) => { const f = FRAC_ARBOL[t]; return f !== undefined && azar(Math.floor(x), Math.floor(y), 77) >= 1 - f; };
 /** Tala la casilla (si es bosque o selva con árbol). Devuelve true si había árbol. */
@@ -1097,6 +1239,8 @@ const PREFIJO: Partial<Record<number, string>> = {
   [T.TAIGA]: 'Taiga de', [T.ESTEPA]: 'Estepa de', [T.MANGLAR]: 'Manglar de', [T.TIERRAS_ROJAS]: 'Tierras rojas de',
   [T.CENIZA]: 'Yermo de', [T.BOSQUE_ARCANO]: 'Bosque arcano de', [T.CRISTALES]: 'Cristales de', [T.BREA]: 'Brea de', [T.CHATARRAL]: 'Chatarral de',
   [T.BOSQUE_ESCARCHA]: 'Bosque blanco de', [T.GEISERES]: 'Fumarolas de', [T.TURBERA_HELADA]: 'Turbera de', [T.AGUJAS_HIELO]: 'Agujas de', [T.ESTEPA_MAMUT]: 'Pastos de', [T.ALTA_MONTANA]: 'Sierra de',
+  [T.ISLA_ACANTILADO]: 'Acantilados de', [T.ISLA_VOLCANICA]: 'Volcán de', [T.BOSQUE_SUMERGIDO]: 'Bosque hundido de', [T.PILAR]: 'Pilares de', [T.PRADO_MARINO]: 'Prados de',
+  [T.GRIETA_DRAGONES]: 'Grieta de', [T.CANON]: 'Cañones de', [T.BOSQUE_PILARES]: 'Bosque de pilares de', [T.ICEBERG]: 'Iceberg de', [T.MONTANA_HIELO]: 'Cordillera helada de', [T.SECUOYAS]: 'Secuoyas de',
 };
 export interface Nombre { texto: string; x: number; y: number; tipo: 'mar' | 'lugar' }
 let nombresCache: Nombre[] | null = null;
