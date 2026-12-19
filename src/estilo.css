@@ -2237,3 +2237,4 @@ body:has(#dlg-padres:not([hidden])) #tut { display: none; }
 .hijo-destinos .mini { margin: 0 !important; font-size: 10px; padding: 3px 2px; line-height: 1.1; min-height: 0; }
 .harem-salita .consorte .placa { background: rgba(255, 248, 232, 0.88); backdrop-filter: blur(1px); }
 .harem-salita .harem-fila { padding-top: 150px; }
+body.m-aerea #aviso { top: 118px !important; } /* v0.99.270: los avisos debajo del cartel de la próxima oleada */

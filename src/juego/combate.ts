@@ -440,7 +440,8 @@ function cerrarBatalla(c: Combate, ahora: number, reyMuerto: boolean, sucesos: S
   c.batalla = null;
   const nv = Object.values(b.vencidos).reduce((a, n) => a + n, 0), nc = Object.values(b.caidos).reduce((a, n) => a + n, 0);
   if (!nv && !nc) return;
-  const resultado: Informe['resultado'] = reyMuerto ? 'derrota' : nv > 0 && nv >= nc ? 'victoria' : nc > nv ? 'derrota' : 'tablas';
+  const hordaViva = c.unidades.some((u) => u.horda && u.vida > 0); // v0.99.270: no es victoria si la horda sigue en pie
+  const resultado: Informe['resultado'] = reyMuerto ? 'derrota' : nv > 0 && nv >= nc && !hordaViva ? 'victoria' : nc > nv ? 'derrota' : 'tablas';
   (c.informes ??= []).unshift({ inicio: b.inicio, fin: ahora, x: b.x, y: b.y, vencidos: b.vencidos, caidos: b.caidos, ascensos: b.ascensos, moralMin: b.moralMin, resultado });
   c.informes.length = Math.min(c.informes.length, 10);
   sucesos.push({ tipo: 'informe', texto: '' });

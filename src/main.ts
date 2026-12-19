@@ -14855,7 +14855,7 @@ function pintarRPG() {
     const torres = estado.eco.edificios.filter((b) => b.tipo === 'torre' && b.obra <= 0).length, tropas = m.unidades.filter((u) => u.bando === 'rey' && !u.bestia).length;
     const activa = m.unidades.some((u) => u.horda);
     const quien = IM.IMPERIOS.filter((d) => d.oleadas || IM.actitud(d, estado.imperios[d.id]) === 'hostil').filter((d) => { const q = estado.imperios[d.id]; return q.pacto === 'ninguno' && q.treguaHasta <= ahora && !IM.sometido(estado.influencia, d.id); }).map((d) => (DS.sabe(estado.descubierto, DS.claveImperio(d.id)) ? d.nombre : 'un enemigo desconocido'));
-    $('defensa-hud').innerHTML = `${activa ? '<span class="peligro">⚔ ¡Oleada en curso!</span>' : `Próxima oleada en <b>${mm}</b>${quien.length ? '' : ' (todos apaciguados: pospuesta)'}`} · Defensa <b>${miDefensa()}</b> · 🗼 ${torres} torres · 🛡 ${tropas} tropas${quien.length ? `<br><small>Amenaza: ${quien.join(', ')}</small>` : ''}`;
+    $('defensa-hud').innerHTML = `${activa ? '<span class="peligro">⚔ ¡Oleada en curso!</span>' : `Próxima oleada en <b>${mm}</b>${quien.length ? '' : ' (todos apaciguados: pospuesta)'}`} · Defensa <b>${miDefensa()}</b> · 🗼 ${torres} torres · 🛡 ${tropas} tropas${quien.length ? `<br><small>Amenaza: ${(() => { const nd = quien.filter((q) => q === 'un enemigo desconocido').length, sab = quien.filter((q) => q !== 'un enemigo desconocido'); return [...sab, ...(nd ? [nd === 1 ? 'un enemigo desconocido' : `${nd} enemigos desconocidos`] : [])].join(', '); })()}</small>` : ''}`;
   }
 }
 let firmaRapido = '';
