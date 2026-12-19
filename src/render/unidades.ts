@@ -853,6 +853,9 @@ export function crearUnidades() {
     for (const xx of [x - 3, x + 7]) { R(ctx, '#2a1c14', xx, y + 2, 1, 6); R(ctx, '#c8901c', xx, y + 8, 2, 1); } // correas
     return ponerJinete(c, x - 2, y - 14, { casco: '#e8e8f0', tela: '#5a8ab0', capa: '#2e4a6a', punta: '#bfe8ff', pluma: '#9ad8ff' }, fr);
   }) as [HTMLCanvasElement, HTMLCanvasElement];
+  spriteU.jinete_grifo = dosFotogramas({ f: 'cuad', w: 38, h: 32, c1: '#e8eef8', c2: '#ffffff', c3: '#3a6ab0', largo: 17, alto: 8, patas: 7, cab: 6, hocico: 0, cuello: 4, cola: 9, r: ['alas', 'cabeza-ave', 'cola-larga'] }).map((cv, fr) => {
+    conSilla(cv); return ponerJinete(cv, Math.round(cv.width * 0.42), Math.round(cv.height * 0.5) - 13, { casco: '#c8902c', tela: '#2e5a8a', capa: '#1e3a5a', punta: '#7fe0ff', pluma: '#7fe0ff' }, fr); // v0.99.291
+  }) as [HTMLCanvasElement, HTMLCanvasElement];
   spriteU.oso_guerra = dosFotogramas({ f: 'cuad', w: 32, h: 22, c1: '#cfd4d8', c2: '#f8fafc', c3: '#1a1a1a', largo: 16, alto: 9, patas: 5, cab: 6, hocico: 3, cuello: 1, cola: 1, r: ['orejas', 'pelaje', 'cola-corta'] }).map((cv) => {
     const k = cv.getContext('2d')!, x = Math.round(cv.width * 0.3), y = Math.round(cv.height * 0.32);
     R(k, '#2a1c14', x - 1, y - 1, 12, 5); R(k, '#7a4a2a', x, y, 10, 3); R(k, '#8a92a0', x + 1, y, 3, 2); R(k, '#8a92a0', x + 6, y, 3, 2); R(k, '#d8dce4', x + 1, y, 3, 1); R(k, '#d8dce4', x + 6, y, 3, 1); // barda de cuero y placas
@@ -917,6 +920,12 @@ const NUEVAS: [TipoU, string, string, string, string, Arma, ((ctx: CanvasRenderi
   ['hachero_escarcha', '#9ab8d0', '#d8ecf8', '#6a7a8a', '#4a5a6a', 'hacha', (ctx) => { R(ctx, '#bfe8ff', 14, 3, 2, 4); R(ctx, '#e8e8f0', 5, 0, 6, 1); }],
   ['tirador_ventisca', '#f0f0f4', '#ffffff', '#e0e4ec', '#b8c0cc', 'arcabuz', (ctx) => { R(ctx, '#c8901c', 11, 7, 3, 1); R(ctx, '#9ad8ff', 13, 7, 1, 1); }],
   ['guardia_aurora', '#c8902c', '#f2c230', '#5a7898', '#3e5670', 'escudo', (ctx) => { R(ctx, '#6ae0a0', 2, 8, 2, 1); R(ctx, '#b88ae8', 2, 10, 2, 1); R(ctx, '#9ad8ff', 7, 0, 2, 2); }],
+  // v0.99.291: tropas de la Era del Éter: latón, cristal y brillo azul
+  ['fusilero_eter', '#3a4a6a', '#5a6a8a', '#2e5a8a', '#1e3a5a', 'arcabuz', (ctx) => { R(ctx, '#7fe0ff', 12, 8, 3, 1); R(ctx, '#c8901c', 6, 0, 4, 1); }],
+  ['caballero_eter', '#c8902c', '#f2c230', '#8a6420', '#5a4214', 'espada', (ctx) => { R(ctx, '#7fe0ff', 6, 9, 1, 3); R(ctx, '#7fe0ff', 9, 9, 1, 3); R(ctx, '#dff8ff', 13, 3, 1, 3); }],
+  ['tejedor_eter', '#2a3a5a', '#3a5a8a', '#3a4a8a', '#24306a', 'farol', (ctx) => { R(ctx, '#7fe0ff', 12, 8, 3, 3); R(ctx, '#dff8ff', 13, 9, 1, 1); R(ctx, '#c8901c', 6, 9, 4, 1); }],
+  ['guardia_rayo', '#8a92a0', '#c4c9d0', '#b8642a', '#8a4a1c', 'escudo', (ctx) => { R(ctx, '#7fe0ff', 2, 9, 2, 2); R(ctx, '#fff8a0', 1, 7, 1, 1); R(ctx, '#fff8a0', 4, 12, 1, 1); }],
+  ['lanzarrayos', '#5a4a3a', '#7a6a5a', '#4a5a4a', '#2e3a2e', 'canon', (ctx) => { R(ctx, '#7fe0ff', 14, 9, 2, 2); R(ctx, '#c8901c', 10, 13, 1, 3); R(ctx, '#c8901c', 13, 13, 1, 3); }],
 ];
 function crearTropasNuevas() {
   for (const [t, H, h, C, c, arma, extra] of NUEVAS) {

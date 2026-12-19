@@ -4,7 +4,7 @@
  *  queda en la fila de abajo. */
 export const HUELLA: Record<string, [number, number]> = {
   // guerra
-  cuartel: [4, 3], bastion_nieve: [4, 3], invernadero_termal: [4, 2], banos_termales: [3, 3], // v0.99.290
+  cuartel: [4, 3], colegio_eter: [3, 3], destileria_eter: [3, 3], jardin_flotante: [3, 3], bastion_nieve: [4, 3], invernadero_termal: [4, 2], banos_termales: [3, 3], // v0.99.290
   arsenal: [3, 3], academia: [3, 3], campo_tiro: [4, 3], cuerpo_guardia: [3, 2], hangar: [4, 3], aeropuerto: [6, 3], santuario_norte: [3, 3], pabellon_princesas: [4, 3], fabrica_automatas: [3, 3], taller_zepelines: [5, 2], garaje: [3, 2], cochera: [3, 2],
   fortaleza_templaria: [3, 3], orden_caballeros: [3, 3], taller: [3, 2],
   // emergencias y salud
