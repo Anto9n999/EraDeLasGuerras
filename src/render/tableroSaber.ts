@@ -1,0 +1,169 @@
+// v0.99.281: el tablero del ÁRBOL DEL SABER (como el de Albion): la Corona en el centro y las ramas saliendo en todas
+// direcciones. Se arrastra para moverse, se acerca con la rueda o pellizcando, y al tocar un punto se ve qué da y cuánto cuesta.
+import * as SAB from '../juego/arbolSaber';
+import type { Saber } from '../juego/economia';
+
+export interface OpcTablero {
+  saber: () => Saber; ctx: () => SAB.Ctx;
+  /** aprende (cobra lo que haga falta y aplica el efecto); devuelve un texto de error o null */
+  aprender: (id: string) => string | null;
+  icono: (n: SAB.NodoS) => CanvasImageSource | null;
+  sonar: (n: string) => void;
+  /** botón extra en la cabecera (bestiario e ingenios) */ extra?: { texto: string; f: () => void };
+}
+interface Pos { x: number; y: number; a: number }
+let pos: Record<string, Pos> | null = null, radioMax = 0;
+
+/** Reparto en círculo: cada hoja ocupa un trozo de ángulo; el padre queda en el medio de sus hijos. Los anillos se separan
+ *  lo justo para que los puntos de un mismo anillo no se pisen. */
+function colocar() {
+  if (pos) return pos;
+  const hojas: Record<string, number> = {};
+  const contar = (id: string): number => { const h = SAB.HIJOS[id] ?? []; return (hojas[id] = h.length ? h.reduce((a, c) => a + contar(c), 0) : 1); };
+  contar('raiz');
+  const ang: Record<string, number> = {};
+  const repartir = (id: string, a0: number, a1: number) => {
+    ang[id] = (a0 + a1) / 2; const h = SAB.HIJOS[id] ?? []; let a = a0; const tot = hojas[id];
+    for (const c of h) { const da = ((a1 - a0) * hojas[c]) / tot; repartir(c, a, a + da); a += da; }
+  };
+  // cada sector recibe un trozo de la rueda según su tamaño, sin que los grandes se coman a los pequeños
+  const secs = SAB.HIJOS.raiz, pesos = secs.map((s) => Math.sqrt(hojas[s]) + 4), tot = pesos.reduce((a, b) => a + b, 0);
+  let a = -Math.PI / 2; ang.raiz = 0;
+  secs.forEach((s, i) => { const da = (Math.PI * 2 * pesos[i]) / tot; repartir(s, a + da * 0.02, a + da * 0.98); a += da; });
+  // radio de cada anillo: distancia fija (las ramas salen en línea, como radios de una rueda); los primeros, algo más juntos
+  const maxP = Math.max(...SAB.NODOS_S.map((n) => n.prof)), radio: number[] = [0];
+  for (let d = 1; d <= maxP; d++) radio[d] = d === 1 ? 150 : d === 2 ? 330 : radio[d - 1] + (d === 3 ? 230 : 120);
+  radioMax = radio[radio.length - 1];
+  pos = {};
+  // las ramas con muchos hijos se escalonan en tres filas (cada hijo arrastra su escalón a todo lo que cuelga de él)
+  const extra: Record<string, number> = { raiz: 0 };
+  for (const n of SAB.NODOS_S) { if (!n.padre) continue; const h = SAB.HIJOS[n.padre], i = h.indexOf(n.id); extra[n.id] = (extra[n.padre] ?? 0) + (h.length > 5 && n.prof > 1 ? (i % 3) * 70 : 0); }
+  for (const n of SAB.NODOS_S) { const r = radio[n.prof] + (extra[n.id] ?? 0), t = ang[n.id]; pos[n.id] = { x: Math.cos(t) * r, y: Math.sin(t) * r, a: t }; }
+  radioMax += Math.max(...Object.values(extra));
+  return pos;
+}
+
+const estadoDe = (s: Saber, id: string, ctx: SAB.Ctx) => SAB.sabido(s, id) ? 2 : SAB.motivoNo(s, id, ctx) === null ? 1 : (SAB.NODO_S[id].padre && SAB.sabido(s, SAB.NODO_S[id].padre!)) ? 0.5 : 0;
+
+export function abrirTablero(o: OpcTablero): () => void {
+  const P = colocar();
+  const fondo = document.createElement('div'); fondo.className = 'tab-saber'; fondo.dataset.test = 'tablero-saber';
+  fondo.innerHTML = `<canvas></canvas>
+    <div class="ts-cab"><b>Árbol del Saber</b><span class="ts-cuenta"></span><input class="ts-busca" placeholder="Buscar (espada, cuartel, arquero...)" data-test="saber-busca"><button class="ts-centro">Centro</button>${o.extra ? '<button class="ts-extra">' + o.extra.texto + '</button>' : ''}<button class="ts-cerrar primario">Cerrar · Esc</button></div>
+    <div class="ts-fama"></div><div class="ts-ficha" hidden></div>`;
+  document.body.appendChild(fondo);
+  const cv = fondo.querySelector('canvas')!, g = cv.getContext('2d')!, ficha = fondo.querySelector<HTMLDivElement>('.ts-ficha')!;
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  let W = 0, H = 0, cx = 0, cy = 0, z = 0, sel = '', marcados = new Set<string>(), pedido = 0;
+  const tam = () => { W = cv.width = Math.round(innerWidth * dpr); H = cv.height = Math.round(innerHeight * dpr); cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px'; };
+  tam(); z = (Math.min(W, H) / 2 / 900); // empieza viendo el centro y los primeros anillos
+  const pinta = () => { if (!pedido) pedido = requestAnimationFrame(dibujar); };
+  const aPant = (x: number, y: number) => [W / 2 + (x - cx) * z, H / 2 + (y - cy) * z];
+
+  function dibujar() {
+    pedido = 0;
+    const s = o.saber(), ctx = o.ctx();
+    g.fillStyle = '#120e0a'; g.fillRect(0, 0, W, H);
+    // anillos de fondo
+    g.strokeStyle = 'rgba(255,230,180,0.04)'; g.lineWidth = 1;
+    for (let r = 400; r < radioMax + 400; r += 400) { const [x, y] = aPant(0, 0); g.beginPath(); g.arc(x, y, r * z, 0, Math.PI * 2); g.stroke(); }
+    const m = 40 * dpr, dentro = (x: number, y: number) => x > -m && y > -m && x < W + m && y < H + m;
+    // ramas
+    for (const n of SAB.NODOS_S) {
+      if (!n.padre) continue;
+      const a = P[n.id], b = P[n.padre], [x1, y1] = aPant(a.x, a.y), [x2, y2] = aPant(b.x, b.y);
+      if (!dentro(x1, y1) && !dentro(x2, y2)) continue;
+      const sab = SAB.sabido(s, n.id), col = n.sector ? SAB.SECTOR[n.sector].color : '#fff';
+      g.strokeStyle = sab ? col : 'rgba(200,190,170,0.18)'; g.lineWidth = Math.max(1, (sab ? 2.2 : 1.2) * Math.min(1.5, z * 2) * dpr);
+      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    }
+    // puntos
+    const rp = Math.max(2.5 * dpr, Math.min(24 * dpr, 11 * z)), conIcono = rp > 9 * dpr, conNombre = rp > 15 * dpr;
+    g.textAlign = 'center'; g.textBaseline = 'top'; g.font = `${Math.round(11 * dpr)}px sans-serif`;
+    for (const n of SAB.NODOS_S) {
+      const p = P[n.id], [x, y] = aPant(p.x, p.y); if (!dentro(x, y)) continue;
+      const e = estadoDe(s, n.id, ctx), col = n.sector ? SAB.SECTOR[n.sector].color : '#f2c230';
+      const grande = n.tipo === 'raiz' ? 2.4 : n.tipo === 'sector' ? 1.8 : n.tipo === 'grupo' ? 1.25 : 1, r = rp * grande;
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
+      g.fillStyle = e === 2 ? col : e === 1 ? '#2a2216' : '#18140f'; g.fill();
+      g.lineWidth = Math.max(1, (e === 1 ? 2.5 : 1.3) * dpr);
+      g.strokeStyle = e === 1 ? '#ffe680' : e === 2 ? '#fff6dc' : e === 0.5 ? 'rgba(220,200,160,0.55)' : 'rgba(160,150,130,0.35)'; g.stroke();
+      if (marcados.has(n.id)) { g.strokeStyle = '#7fe0ff'; g.lineWidth = 3 * dpr; g.beginPath(); g.arc(x, y, r + 4 * dpr, 0, Math.PI * 2); g.stroke(); }
+      if (n.id === sel) { g.strokeStyle = '#ffffff'; g.lineWidth = 3 * dpr; g.beginPath(); g.arc(x, y, r + 6 * dpr, 0, Math.PI * 2); g.stroke(); }
+      if (conIcono) {
+        const ic = o.icono(n);
+        if (ic) { const k = r * 1.35, w = (ic as HTMLCanvasElement).width || 16, h = (ic as HTMLCanvasElement).height || 16, f = k / Math.max(w, h);
+          g.save(); g.beginPath(); g.arc(x, y, r - 1, 0, Math.PI * 2); g.clip(); g.imageSmoothingEnabled = false; g.globalAlpha = e === 0 ? 0.35 : e === 0.5 ? 0.6 : 1;
+          g.drawImage(ic, x - (w * f) / 2, y - (h * f) / 2, w * f, h * f); g.restore(); }
+      }
+      if (conNombre || n.tipo === 'sector' || n.tipo === 'raiz') {
+        g.fillStyle = e === 2 ? '#fff6dc' : e === 1 ? '#ffe680' : 'rgba(220,210,190,0.6)';
+        const t = n.nombre.length > 22 ? n.nombre.slice(0, 21) + '…' : n.nombre;
+        g.strokeStyle = 'rgba(0,0,0,0.85)'; g.lineWidth = 3 * dpr; g.strokeText(t, x, y + r + 3 * dpr); g.fillText(t, x, y + r + 3 * dpr);
+      }
+    }
+    // cabecera: cuántos sabes y la fama de cada sector
+    fondo.querySelector('.ts-cuenta')!.textContent = `${s.ap.length} de ${SAB.total()} puntos aprendidos`;
+    const pools = [...new Set(SAB.SECTORES.map((x) => x.fama))];
+    const html = pools.map((p) => `<span>${SAB.nombrePool(p).replace(/^fama (de |del )?/, '')}: <b>${Math.floor(SAB.famaDe(s, p))}</b></span>`).join('');
+    const fm = fondo.querySelector('.ts-fama')!; if (fm.innerHTML !== html) fm.innerHTML = html;
+  }
+
+  function mostrar(id: string) {
+    sel = id; const n = SAB.NODO_S[id], s = o.saber(), ctx = o.ctx(), no = SAB.motivoNo(s, id, ctx), sab = SAB.sabido(s, id);
+    if (!n) { ficha.hidden = true; return; }
+    const sec = n.sector ? SAB.SECTOR[n.sector] : null;
+    const rec = n.recursos ? Object.entries(n.recursos).filter(([, v]) => v).map(([k, v]) => `${v} de ${k}`).join(', ') : '';
+    const req = n.req.filter((r) => SAB.NODO_S[r]).map((r) => `<span class="${SAB.sabido(s, r) ? 'ok' : 'no'}">${SAB.NODO_S[r].nombre}</span>`).join(', ');
+    ficha.innerHTML = `<h3 style="color:${sec?.color ?? '#f2c230'}">${n.nombre}</h3><p class="sub">${sec ? sec.nombre : 'Centro'} · ${({ raiz: 'centro', sector: 'sector', grupo: 'rama', ed: 'edificio', pieza: 'pieza del Rey', tropa: 'tropa', ax: 'arsenal del ejército', tec: 'tecnología', hab: 'habilidad del Rey', arb: 'mejora del reino' } as Record<string, string>)[n.tipo]}${n.era > 1 ? ` · era ${n.era}` : ''}</p>
+      <p>${n.desc || ''}</p>
+      ${n.coste ? `<p>Cuesta <b>${n.coste}</b> de ${SAB.nombrePool(n.pool)} (tienes ${Math.floor(SAB.famaDe(s, n.pool))}).${rec ? ` Y ${rec}.` : ''}</p>` : ''}
+      ${req ? `<p class="sub">También pide: ${req}</p>` : ''}
+      ${sab ? '<p class="ok"><b>Ya lo sabes.</b></p>' : `<button class="primario ts-aprender" data-test="saber-aprender" ${no ? 'disabled' : ''}>Aprender</button>${no ? `<p class="no">${no}</p>` : ''}`}`;
+    ficha.hidden = false;
+    ficha.querySelector('.ts-aprender')?.addEventListener('click', () => {
+      const err = o.aprender(id); if (err) { o.sonar('error'); ficha.querySelector('.no')?.remove(); ficha.insertAdjacentHTML('beforeend', `<p class="no">${err}</p>`); return; }
+      o.sonar('victoria'); mostrar(id); pinta();
+    });
+    pinta();
+  }
+  const irA = (id: string, acercar = true) => { const p = P[id]; if (!p) return; cx = p.x; cy = p.y; if (acercar) z = Math.max(z, 1.1); mostrar(id); };
+
+  // ratón y dedos: arrastrar, rueda/pellizco, tocar
+  const dedos = new Map<number, { x: number; y: number }>(); let movido = 0, dist0 = 0, z0 = 0;
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); dedos.set(e.pointerId, { x: e.clientX, y: e.clientY }); movido = 0; if (dedos.size === 2) { const [a, b] = [...dedos.values()]; dist0 = Math.hypot(a.x - b.x, a.y - b.y); z0 = z; } });
+  cv.addEventListener('pointermove', (e) => {
+    const d = dedos.get(e.pointerId); if (!d) return;
+    if (dedos.size === 2) { d.x = e.clientX; d.y = e.clientY; const [a, b] = [...dedos.values()]; z = Math.max(0.03, Math.min(2.5, z0 * Math.hypot(a.x - b.x, a.y - b.y) / Math.max(1, dist0))); movido = 99; pinta(); return; }
+    const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; movido += Math.abs(dx) + Math.abs(dy);
+    cx -= (dx * dpr) / z; cy -= (dy * dpr) / z; pinta();
+  });
+  const suelta = (e: PointerEvent) => {
+    if (dedos.size === 1 && movido < 6) { // un toque: el punto más cercano
+      const mx = e.clientX * dpr, my = e.clientY * dpr; let mejor = '', md = 1e9;
+      for (const n of SAB.NODOS_S) { const p = P[n.id], [x, y] = aPant(p.x, p.y), dd = Math.hypot(x - mx, y - my); if (dd < md) { md = dd; mejor = n.id; } }
+      if (md < Math.max(18 * dpr, 14 * z * 1.6)) { mostrar(mejor); o.sonar('clic'); } else { sel = ''; ficha.hidden = true; pinta(); }
+    }
+    dedos.delete(e.pointerId);
+  };
+  cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', (e) => dedos.delete(e.pointerId));
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); const f = Math.exp(-e.deltaY * 0.0015), mx = e.clientX * dpr, my = e.clientY * dpr;
+    const wx = cx + (mx - W / 2) / z, wy = cy + (my - H / 2) / z; z = Math.max(0.03, Math.min(2.5, z * f)); cx = wx - (mx - W / 2) / z; cy = wy - (my - H / 2) / z; pinta(); }, { passive: false });
+  const busca = fondo.querySelector<HTMLInputElement>('.ts-busca')!;
+  busca.addEventListener('input', () => {
+    const q = busca.value.trim().toLowerCase(); marcados = new Set(q.length >= 2 ? SAB.NODOS_S.filter((n) => n.nombre.toLowerCase().includes(q)).map((n) => n.id) : []);
+    const s = o.saber(), primero = [...marcados].sort((a, b) => estadoDe(s, b, o.ctx()) - estadoDe(s, a, o.ctx()))[0]; if (primero) irA(primero, false); pinta();
+  });
+  busca.addEventListener('keydown', (e) => e.stopPropagation());
+  fondo.querySelector('.ts-centro')!.addEventListener('click', () => { cx = cy = 0; z = Math.min(W, H) / 2 / 900; pinta(); });
+  const cerrar = () => { removeEventListener('resize', alCambiar); removeEventListener('keydown', tecla, true); if (pedido) cancelAnimationFrame(pedido); fondo.remove(); };
+  const alCambiar = () => { tam(); pinta(); };
+  const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); cerrar(); } };
+  fondo.querySelector('.ts-cerrar')!.addEventListener('click', cerrar);
+  fondo.querySelector('.ts-extra')?.addEventListener('click', () => { cerrar(); o.extra!.f(); });
+  addEventListener('resize', alCambiar); addEventListener('keydown', tecla, true);
+  // empieza mirando lo que se puede aprender ya, si hay algo
+  { const s = o.saber(), c = o.ctx(), ya = SAB.NODOS_S.find((n) => n.tipo !== 'grupo' && SAB.motivoNo(s, n.id, c) === null) ?? SAB.NODOS_S.find((n) => SAB.motivoNo(s, n.id, c) === null); if (ya) { cx = P[ya.id].x * 0.5; cy = P[ya.id].y * 0.5; } }
+  pinta();
+  return cerrar;
+}

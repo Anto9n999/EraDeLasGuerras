@@ -200,6 +200,8 @@ import * as AC from './juego/acompanante';
 import * as VIL from './juego/villanos';
 import { spriteDama } from './render/acompanante';
 import * as ANM from './render/animar';
+import * as SAB from './juego/arbolSaber';
+import { abrirTablero } from './render/tableroSaber';
 import { FAUNA_HD } from './render/bestiasHD';
 import * as EL from './juego/escenasLugares';
 import * as EEP from './juego/escenasEpilogo';
@@ -1896,6 +1898,7 @@ function actualizarSegunda(dt: number) {
 }
 const aturdidoRey = () => estRey.t.aturdir ?? 0;
 function golpeAlRey(u: Unidad, dmg: number) {
+  { const ar = estado.reino.equipo.armadura; famaS((ar && SAB.NODO_S['pz:' + ar]?.pool) || 'combate', dmg * 0.6); } // v0.99.281: fama de la armadura puesta
   const zona = EA.zonaEn(u.x, u.y, M.ANCHO_VIEJO), d = C.DEFU[u.tipo as TipoU], desc = d?.desc ?? '';
   const natural = !!EA.efectoNatural(u.tipo, desc), id = EA.efectoDeEnemigo(u.tipo, desc);
   if (!EA.aplica(zona, Math.random(), natural)) return;
@@ -3065,6 +3068,7 @@ function panelLogros() {
 // ---------------- v0.27: el Rey y sus héroes ----------------
 let gritoHasta = 0, firmaRey = '';
 function ganarXp(n: number) {
+  famaS('rey', n);
   const r = estado.reino, antes = H.nivelDe(r.xp);
   r.xp += n;
   const ahora = H.nivelDe(r.xp);
@@ -3975,8 +3979,45 @@ function bestiarioHtml() {
 }
 // ---------------- v0.99.10: ÁRBOLES (tecnologías + habilidades del Rey) ----------------
 let arbolGrande: GA.IdArbol = 'poniente';
-let arbolPest: 'tec' | 'hab' | 'bes' | 'ing' | 'gra' = 'tec', arbolRama: TC.Rama = 'militar', arbolSel = '', firmaArbol = '';
-function abrirArbol(p?: 'tec' | 'hab' | 'bes' | 'ing' | 'gra') { if (p) arbolPest = p; firmaArbol = ''; pintarArbol(); $('dlg-arbol').hidden = false; A.sonar('menu-abrir'); }
+let arbolPest: 'tec' | 'hab' | 'bes' | 'ing' | 'gra' = 'bes', arbolRama: TC.Rama = 'militar', arbolSel = '', firmaArbol = '';
+// ---------------- v0.99.281: ÁRBOL DEL SABER (un único árbol para aprenderlo todo) ----------------
+const iconoSaberC = new Map<string, CanvasImageSource | null>();
+function imgDe(url: string) { const im = new Image(); im.src = url; return im; }
+function iconoSaber(n: SAB.NodoS): CanvasImageSource | null {
+  let v = iconoSaberC.get(n.id); if (v !== undefined) return v;
+  v = n.tipo === 'ed' ? spriteEd[n.ref as TipoEd] ?? null
+    : n.tipo === 'pieza' ? (AR2.PIEZA_REY[n.ref] ? imgDe(iconoPieza(n.ref)) : imgDe(iconoUI(n.sector === 'rey' ? 'anillo' : n.sector === 'armaduras' ? 'escudo' : 'espadas')))
+    : n.tipo === 'tropa' ? spriteU[n.ref as TipoU]?.[0] ?? null
+    : imgDe(iconoUI(n.tipo === 'tec' ? 'libro' : n.tipo === 'hab' ? 'linaje' : n.tipo === 'arb' ? 'pergamino' : n.tipo === 'ax' ? (n.ref in AX.ARMAS ? 'espadas' : 'escudo') : n.tipo === 'raiz' ? 'trono'
+      : n.sector === 'armas' ? 'espadas' : n.sector === 'armaduras' ? 'escudo' : n.sector === 'ejercito' ? 'bandera' : n.sector === 'mar' ? 'tridente' : n.sector === 'bestias' ? 'cuerno' : n.sector === 'saber' ? 'libro' : n.sector === 'rey' ? 'linaje' : n.sector === 'oficios' ? 'martillo' : 'aldea'));
+  if (v instanceof HTMLImageElement) v.onload = () => { /* se ve al volver a pintar */ };
+  iconoSaberC.set(n.id, v); return v;
+}
+const ctxSaber = (): SAB.Ctx => { const eco = estado.eco; return { era: E.eraDe(eco), puedePagar: (c) => E.puedePagar(eco, c), tieneSaberes: (sb) => Object.entries(sb).every(([k, q]) => (eco.saberes?.[k as keyof typeof eco.saberes] ?? 0) >= (q as number)), tieneMat: (m) => IG.tienePara(eco, m) }; };
+/** Aprende un punto: cobra fama, recursos, saberes y materiales, y lo aplica (tecnologías, habilidades y mejoras del reino). */
+function aprenderSaber(id: string): string | null {
+  const eco = estado.eco, s = eco.saber; if (!s) return 'Funda antes tu ciudad.';
+  const c = ctxSaber(), no = SAB.motivoNo(s, id, c); if (no) return no;
+  const n = SAB.NODO_S[id];
+  if (n.recursos && !E.pagar(eco, n.recursos)) return 'Faltan recursos.';
+  SAB.aprender(s, id, c);
+  for (const [k, q] of Object.entries(n.saberes ?? {})) (eco.saberes as Record<string, number>)[k] = ((eco.saberes as Record<string, number>)[k] ?? 0) - (q as number);
+  if (n.mat) IG.gastar(eco, n.mat);
+  if (n.tipo === 'tec' && !TC.tiene(eco, n.ref as TC.IdTec)) TC.inv(eco).hechas.push(n.ref as TC.IdTec);
+  if (n.tipo === 'hab') (eco.habil ??= []).push(n.ref as never);
+  if (n.tipo === 'arb') (eco.arboles ??= []).push(n.ref);
+  avisar(`Aprendido: ${n.nombre}.`, 'bien'); firmaPanel = ''; firmaArbol = ''; guardar();
+  return null;
+}
+function abrirSaber() {
+  asegurarSaber();
+  if (!estado.eco.saber) return avisar('Funda antes tu ciudad para empezar a aprender.', 'mal');
+  A.sonar('menu-abrir');
+  abrirTablero({ saber: () => estado.eco.saber!, ctx: ctxSaber, aprender: aprenderSaber, icono: iconoSaber, sonar: (n) => A.sonar(n as never), extra: { texto: 'Bestiario e ingenios', f: () => abrirArbol('bes') } });
+}
+function abrirArbol(p?: 'tec' | 'hab' | 'bes' | 'ing' | 'gra') {
+  if (!p || p === 'tec' || p === 'hab' || p === 'gra') { abrirSaber(); return; } // v0.99.281: los árboles viejos son ahora el Árbol del Saber
+  if (p) arbolPest = p; firmaArbol = ''; pintarArbol(); $('dlg-arbol').hidden = false; A.sonar('menu-abrir'); }
 function cerrarArbol() { $('dlg-arbol').hidden = true; }
 /** Qué abre un avance: edificios y tropas que lo piden. */
 function abreTec(id: IdTec) {
@@ -4008,7 +4049,7 @@ function pintarArbol() {
   if (firma === firmaArbol) return;
   firmaArbol = firma;
   const libres = HL.puntosLibres(eco, nivel);
-  let h = `<div class="arb-pest"><button data-arb="pest" data-v="tec" class="${arbolPest === 'tec' ? 'activo' : ''}">🔬 Tecnologías <small>${s.hechas.length}/${TC.ORDEN_TEC.length}</small></button><button data-arb="pest" data-v="hab" class="${arbolPest === 'hab' ? 'activo' : ''}">⭐ Habilidades del Rey ${libres > 0 ? `<i class="arb-pts">${libres}</i>` : ''}</button><button data-arb="pest" data-v="gra" data-test="grandes" class="${arbolPest === 'gra' ? 'activo' : ''}">🌳 Grandes árboles <small>${eco.arboles?.length ?? 0}/${GA.NODOS.length}</small>${renombreRey() - GA.gastados(eco) > 0 ? ` <i class="arb-pts">${renombreRey() - GA.gastados(eco)}</i>` : ''}</button><button data-arb="pest" data-v="ing" data-test="ingenios" class="${arbolPest === 'ing' ? 'activo' : ''}">⚙ Ingenios del Confín <small>${eco.confin?.ingenios.length ?? 0}/${IG.ORDEN_ING.length}</small></button><button data-arb="pest" data-v="bes" data-test="bestiario" class="${arbolPest === 'bes' ? 'activo' : ''}">📖 Bestiario</button></div>`;
+  let h = `<div class="arb-pest"><button data-arb="pest" data-v="tec" data-test="abrir-saber">Árbol del Saber</button><button data-arb="pest" data-v="ing" data-test="ingenios" class="${arbolPest === 'ing' ? 'activo' : ''}">⚙ Ingenios del Confín <small>${eco.confin?.ingenios.length ?? 0}/${IG.ORDEN_ING.length}</small></button><button data-arb="pest" data-v="bes" data-test="bestiario" class="${arbolPest === 'bes' ? 'activo' : ''}">📖 Bestiario</button></div>`;
   if (arbolPest === 'bes') h += bestiarioHtml();
   else if (arbolPest === 'ing') h += ingeniosHtml();
   else if (arbolPest === 'gra') h += grandesHtml();
@@ -4044,7 +4085,7 @@ $('dlg-arbol').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-arb]');
   if (!b || b.disabled) return;
   const que = b.dataset.arb!, v = b.dataset.v ?? '', eco = estado.eco;
-  if (que === 'pest') arbolPest = v as 'tec' | 'hab' | 'bes' | 'ing' | 'gra';
+  if (que === 'pest') { if (v === 'tec' || v === 'hab' || v === 'gra') { cerrarArbol(); abrirSaber(); return; } arbolPest = v as 'bes' | 'ing'; } // v0.99.281
   else if (que === 'grande') arbolGrande = v as GA.IdArbol;
   else if (que === 'nodo') {
     if (!GA.aprender(eco, v, renombreRey())) return;
@@ -4221,6 +4262,7 @@ $('dlg-rey').addEventListener('click', (e) => {
   } else if (que === 'equipo') {
     const d = H.EQUIPO[v], p = ARM.PIEZA[v];
     if ((r.forjadas ?? []).includes(v)) { r.equipo[d.hueco] = v; A.sonar('entrenar'); avisar(`Tu Rey se pone: ${d.nombre}.`, 'bien'); firmaRey = ''; return; }
+    if (!E.sabe(estado.eco, 'pz:' + v) && SAB.NODO_S['pz:' + v]) return avisar(`${d.nombre}: apréndela antes en el Árbol del Saber (rama ${SAB.NODO_S['pz:' + v].sector === 'armaduras' ? 'Armaduras' : SAB.NODO_S['pz:' + v].sector === 'rey' ? 'Rey' : 'Armas del Rey'}).`, 'mal'); // v0.99.281
     if (AR2.PIEZA_REY[v]?.soloBotin) return avisar(`${d.nombre} no se forja: sale en cofres${AR2.PIEZA_REY[v].unica ? ' (es la pieza única de un jefe de mar)' : ''}.`, 'mal');
     { const er = AR2.PIEZA_REY[v]?.era; if (er && E.eraDe(estado.eco) < er) return avisar(`${d.nombre} solo se puede forjar desde la ${E.ERAS[er - 1].nombre}.`, 'mal'); } // v0.99.72
     { const zn = AR2.PIEZA_REY[v]?.zona; if (zn && (r.zonaMax ?? 1) < zn) return avisar(`${d.nombre}: tu Rey aún no ha llegado a la zona ${zn} (${['', '', 'Mar del Poniente', 'Tierras Reinadas', 'Norte helado'][zn]}).`, 'mal'); } // v0.99.222
@@ -5205,6 +5247,7 @@ function atacarRey(hacia?: [number, number] | null) {
     else { const b = g ?? GOLPE_BASE; gg = { ...b, mult: b.mult * RIT.PESADO.mult, cd: b.cd * RIT.PESADO.cd, empuje: b.empuje * RIT.PESADO.empuje }; }
   }
   const n0 = C.espadazo(estado.mil, r, r.dir, hacia?.[0], hacia?.[1], (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0, gg, pz?.efectos);
+  if (n0 > 0) { famaS('combate', n0 * 3); const ea = estado.reino.equipo.arma; famaS((ea && SAB.NODO_S['pz:' + ea]?.pool) || 'combate', n0 * 6); } // v0.99.281: fama del arma con la que golpeas
   C.golpeRey.critico = false;
   if (n0 >= 0 && ms === 'balas') { municion.v = Math.max(0, municion.v - 1); municion.sinDisparar = 0; }
   if (n0 >= 0 && (ms === 'rueda' || ms === 'rueda2')) { // el patrón cambia tras cada golpe
@@ -5287,6 +5330,7 @@ function jugoCombate(antes: Map<number, Unidad>, reyAntes: number, delRey = fals
     if (vivos.has(id)) continue;
     if (a.fuera || C.salieron.has(id)) continue; // v0.99.8
     if (visto(a.x, a.y) && !C.DEFU[a.tipo]?.vuela && caidos.length < 60) caidos.push({ u: a, t: performance.now() }); // v0.99.276: animación de muerte: no murió: saqueó y huyó, o aterrizó su transporte (v0.99.57: no cuenta para la racha)
+    if (a.bando !== 'rey') famaS(a.bando === 'salvaje' ? 'bestias' : 'ejercito', 2 + C.DEFU[a.tipo as TipoU]?.vida / 40 || 2); // v0.99.281: cada enemigo abatido da fama
     if (a.var !== undefined && a.bando === 'horda') vencidoDeClan(a);
     if (a.arma && a.bando !== 'rey') soltarArmaEnemiga(a); // v0.99.76
     if (a.nocturno && a.bando === 'horda' && (NC.ORDEN_NOC as string[]).includes(a.tipo)) { const ab = (estado.noche.abatidos ??= []); if (!ab.includes(a.tipo)) { ab.push(a.tipo); bestiarioCache = null; avisar(`📖 Primera vez que abates ${NC.NOCTURNOS[a.tipo as NC.TipoNoc].nombre.toLowerCase()} (${ab.length}/${NC.ORDEN_NOC.length} criaturas de la noche).`, 'bien'); } }
@@ -6005,7 +6049,7 @@ async function confirmarFundar(): Promise<boolean> {
       return false;
     }
   }
-  estado.eco = E.nuevaEconomia();
+  estado.eco = E.nuevaEconomia(); estado.eco.saber = SAB.nuevo(); // v0.99.281: Árbol del Saber
   estado.mil = C.nuevoCombate();
   sincronizarEstablo();
   // el Rey aparece por fin: a la puerta del castillo
@@ -6118,7 +6162,7 @@ function actualizarBotones() {
   $('b-elegir').classList.toggle('activo', eligiendoSitio);
   const ab = (id: string, p: DB.IdPieza) => { const b = $(id); b.hidden = !estado.desbloqueado[p]; b.classList.toggle('nuevo', !!estado.desbloqueado[p] && ahoraNuevo(p)); };
   $('b-ciudad').hidden = !c;
-  ab('b-construir', 'construir'); ab('b-caminos', 'caminos'); ab('b-orden', 'orden'); ab('b-mochila', 'mochila'); ab('b-ciudadania', 'ciudadanos'); ab('b-corona', 'rey'); ab('b-arbol', 'rey'); ab('b-imperios', 'imperios'); ab('b-reinos', 'reinos'); ab('b-vista', 'vista');
+  ab('b-construir', 'construir'); ab('b-caminos', 'caminos'); ab('b-orden', 'orden'); ab('b-mochila', 'mochila'); ab('b-ciudadania', 'ciudadanos'); ab('b-corona', 'rey'); ab('b-arbol', 'construir'); ab('b-imperios', 'imperios'); ab('b-reinos', 'reinos'); ab('b-vista', 'vista');
   $('mapa-caja').classList.toggle('oculto-prog', !estado.desbloqueado.minimapa);
   $('b-construir').classList.toggle('activo', !$('menu-construir').hidden);
   $('b-caminos').classList.toggle('activo', pintandoCamino);
@@ -6137,7 +6181,7 @@ function actualizarBotones() {
    clics), cada pestaña abre una hoja con los suyos. En Ciudad sale además la lista de tus colonias para ir a ellas. */
 const GRUPOS_DOCK: { id: string; ico: () => string; nombre: string; que: string; ids: string[] }[] = [
   { id: 'ciudad', ico: () => spriteCastillo[4].toDataURL(), nombre: 'Ciudad', que: 'Vecinos, caminos, colonias', ids: ['b-ciudad', 'b-ciudadania', 'b-caminos', 'b-capas', 'b-diario'] },
-  { id: 'ejercito', ico: () => iconoUI('espadas'), nombre: 'Ejército', que: 'Tropas, órdenes, Rey', ids: ['b-orden', 'b-tactico', 'b-mando', 'b-rey', 'b-mochila', 'b-arbol'] },
+  { id: 'ejercito', ico: () => iconoUI('espadas'), nombre: 'Ejército', que: 'Tropas, órdenes, Rey', ids: ['b-orden', 'b-tactico', 'b-mando', 'b-rey', 'b-mochila'] },
   { id: 'palacio', ico: () => iconoCorona, nombre: 'Palacio', que: 'Trono, harén, linaje', ids: ['b-corona', 'b-salon', 'b-harem', 'b-panteon', 'b-genealogia'] }, // v0.99.201
   { id: 'mundo', ico: () => iconoUI('mundo'), nombre: 'Mundo', que: 'Imperios, reinos, libro', ids: ['b-imperios', 'b-reinos', 'b-libro'] },
 ];
@@ -6154,7 +6198,7 @@ function montarDock() {
   $('b-genealogia').onclick = abrirGenealogia;
   $('b-salon').onclick = () => { if (!estado.ciudad) return; if (salonCercaRey()) return entrarSalon(); avisar('Lleva al Rey junto a tu castillo para entrar en el salón del trono (E).'); };
   const d = document.createElement('nav'); d.id = 'dock'; d.dataset.test = 'dock';
-  d.append($('b-elegir'), $('b-fundar'), $('b-construir')); // v0.99.204: el modo Rey va el ÚLTIMO de la hilera (abajo)
+  d.append($('b-elegir'), $('b-fundar'), $('b-construir'), $('b-arbol')); // v0.99.281: el Árbol del Saber, a mano como Construir // v0.99.204: el modo Rey va el ÚLTIMO de la hilera (abajo)
   for (const g of GRUPOS_DOCK) {
     const w = document.createElement('div'); w.className = 'dk-grupo'; w.dataset.g = g.id;
     w.innerHTML = `<button class="dk-tab" data-dk="${g.id}" title="${g.nombre}: ${g.que}"><img src="${g.ico()}" alt=""><b>${g.nombre}</b><small>${g.que}</small></button><div class="dk-hoja" hidden><h5>${g.nombre}</h5><div class="dk-lista"></div>${g.id === 'ciudad' ? '<div class="dk-colonias"></div>' : ''}</div>`;
@@ -6800,7 +6844,23 @@ for (let i = 0; i < AR.ESPECIES.length; i++) for (const est of ['verano', 'otono
 const stockPrev = new Map<number, number>(), popPrev = new Map<number, number>();
 const ICONO_REC: Record<E.Recurso, string> = { comida: '🌾', madera: '🪵', piedra: '🪨', hierro: '⛓', carbon: '⚫', cobre: '🟠', laton: '🟡', acero: '🔩', eter: '💠', oro: '🪙' };
 /** v0.94: fiesta al acabar una obra: confeti, anillo dorado, rebote y una campanita. */
+/** v0.99.281: Árbol del Saber: suma fama a una rama (como en Albion, se gana haciendo) */
+function famaS(pool: string, n: number) { const s = estado.eco.saber; if (s && estado.ciudad) SAB.ganar(s, pool, n); }
+/** Partidas de antes del árbol: se sabe todo lo que ya se tenía o se podía hacer en su era. */
+function asegurarSaber() {
+  if (estado.eco.saber || !estado.ciudad) return;
+  const eco = estado.eco, era = E.eraDe(eco), ya: string[] = [];
+  for (const t of E.ORDEN_ED) if (eco.edificios.some((b) => b.tipo === t) || !E.motivoNoEdificio(eco, t, estado.ciudad.nivel ?? 1)) ya.push('ed:' + t);
+  for (const t of C.ENTRENABLES) if ((C.DEFU[t].era ?? 1) <= era || estado.mil.unidades.some((u) => u.tipo === t && u.bando === 'rey')) ya.push('tr:' + t);
+  for (const id of estado.reino.forjadas ?? []) ya.push('pz:' + id);
+  for (const id of eco.tec?.hechas ?? []) ya.push('tec:' + id);
+  for (const id of eco.habil ?? []) ya.push('hab:' + id);
+  for (const id of eco.arboles ?? []) ya.push('arb:' + id);
+  for (const id of eco.arsenal?.forjadas ?? []) ya.push('ax:' + id);
+  eco.saber = SAB.migrar(ya, era);
+}
 function obraTerminada(b: Edificio) {
+  { const d = E.DEF[b.tipo], c = Object.values(d.coste ?? {}).reduce((a: number, v) => a + (v as number), 0); famaS('ciudad', 15 + c / 20); }
   if (JG.ajustes.destellos) rebotesEd.set(b.id, performance.now());
   encargo('construir');
   if (!visto(b.x, b.y)) return;
@@ -7394,8 +7454,9 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'entrenar': {
       const t = el.dataset.u as TipoU;
       if ((C.DEFU[t].era ?? 1) > E.eraDe(eco)) break;
+      if (!E.sabe(eco, 'tr:' + t)) { avisar(`${C.DEFU[t].nombre}: apréndela antes en el Árbol del Saber.`, 'mal'); break; } // v0.99.281
       if (ASC.esPolar(t) && !estado.z4.vuelo) { avisar('Es una tropa polar: antes tienen que rendírsete los cuatro reinos del hielo (Z4).', 'mal'); break; } // v0.99.150
-      if (C.DEFU[t].tec && !TC.tiene(eco, C.DEFU[t].tec!)) { avisar(`Antes hay que investigar «${TC.TEC[C.DEFU[t].tec!].nombre}» en la Biblioteca.`, 'mal'); break; }
+      if (C.DEFU[t].tec && !TC.tiene(eco, C.DEFU[t].tec!)) { avisar(`Antes hay que investigar «${TC.TEC[C.DEFU[t].tec!].nombre}» en el Árbol del Saber.`, 'mal'); break; }
       { const m = MOD.moduloDe(t); if (m && !MOD.modulosHechos(eco.edificios).has(m)) { avisar(`${C.DEFU[t].nombre}: antes añade el módulo «${MOD.MODULOS[m].nombre}» a tu ${E.DEF[MOD.MODULOS[m].ed].nombre.toLowerCase()}.`, 'mal'); break; } } // v0.99.164
       if (C.NECESITA_CRIADERO.has(t) && !eco.edificios.some((x) => x.tipo === 'criadero' && x.obra <= 0)) { avisar(`${C.DEFU[t].nombre}: necesitas un Criadero de reptiles.`, 'mal'); break; }
       if (ARD.esBarco(t)) { const no = motivoBarco(t); if (no) { avisar(no, 'mal'); break; } }
@@ -7405,7 +7466,7 @@ $('panel-ed').addEventListener('click', (e) => {
       if (!MAQUINAS.has(t)) eco.poblacion--;
       if (VZ.esVehZ4(t)) IG.gastar(eco, VZ.MAT_Z4[t]);
       if (ARD.esBarco(t) && ARD.BARCOS[t].mat) { const d = IG.datos(eco); for (const [k, q] of Object.entries(ARD.BARCOS[t].mat!)) d.mat[k as IG.IdMat] = (d.mat[k as IG.IdMat] ?? 0) - (q as number); }
-      C.entrenar(estado.mil, t);
+      C.entrenar(estado.mil, t); famaS('ejercito', 6 * E.eraDe(eco)); // v0.99.281
       A.sonar('entrenar');
       break;
     }
@@ -7615,8 +7676,18 @@ function pintarRecursos() {
 
 // ---------------- Simulación ----------------
 const VEL_REY = 6;
+let saberPos: [number, number] | null = null;
+function famaTiempo(dt: number) { // v0.99.281: fama por tiempo (pueblo y sabios) y por camino recorrido (a pie, a lomos o navegando)
+  asegurarSaber(); const eco = estado.eco; if (!eco.saber || !estado.ciudad) return;
+  famaS('ciudad', eco.poblacion * 0.02 * dt);
+  const sabios = eco.edificios.filter((b) => (b.tipo === 'biblioteca' || b.tipo === 'universidad' || b.tipo === 'observatorio' || b.tipo === 'gabinete' || b.tipo === 'laboratorio') && E.activo(b)).length;
+  if (sabios) famaS('saber', sabios * 0.15 * dt);
+  const r = estado.rey, d = saberPos ? Math.hypot(r.x - saberPos[0], r.y - saberPos[1]) : 0; saberPos = [r.x, r.y];
+  if (d > 0 && d < 3) famaS(estado.mil.navegando ? 'mar' : B.montura(estado.establo) ? 'bestias' : 'rey', d * (estado.mil.navegando ? 0.6 : 0.25));
+}
 function actualizar(dt: number) {
   A.pasoAudio(dt);
+  famaTiempo(dt);
   red.paso(dt);
   if (finPartida) return; // v0.99.4: el reino ha caído
   actualizarSolidos();
@@ -9815,7 +9886,7 @@ function cambiarAguaTierra(x: number, y: number) {
   if (!estado.mil.navegando) {
     if (!MAR.navegable(t) || estado.mil.rey.muerto > 0) return;
     if (!hayPuerto()) {
-      if (performance.now() - avisoPuertoT > 8000) { avisoPuertoT = performance.now(); avisar(TC.tiene(estado.eco, 'astilleros') ? '⛵ Construye un Puerto en la orilla para poder navegar.' : '⛵ Para navegar hace falta un Puerto (investiga «Astilleros» en la Biblioteca).'); }
+      if (performance.now() - avisoPuertoT > 8000) { avisoPuertoT = performance.now(); avisar(TC.tiene(estado.eco, 'astilleros') ? '⛵ Construye un Puerto en la orilla para poder navegar.' : '⛵ Para navegar hace falta un Puerto (aprende «Astilleros» en el Árbol del Saber).'); }
       return;
     }
     const m = estado.mil;
@@ -10805,6 +10876,7 @@ function forjarArsenal(id: string) {
   const eco = estado.eco, a = AX.arsenal(eco), d = AX.defPieza(id);
   if (!d) return;
   if (!a.forjadas.includes(id)) {
+    if (!E.sabe(eco, 'ax:' + id)) return avisar(`${d.nombre}: apréndela antes en el Árbol del Saber (Ejército).`, 'mal'); // v0.99.281
     const no = AX.motivoNoForjar(eco, id, E.eraDe(eco), (c) => E.puedePagar(eco, c as E.Coste));
     if (no) return avisar(no, 'mal');
     E.pagar(eco, d.coste as E.Coste); a.forjadas.push(id); A.sonar('construir');
@@ -11463,9 +11535,9 @@ function panelCuartel(edificio: NonNullable<C.DefU['en']> = 'cuartel') {
   const hechos = MOD.modulosHechos(estado.eco.edificios); // v0.99.164
   return `${MOD.esModular(edificio) ? panelModulos(hechos, era, edificio) : ''}<div class="tropas">${lista.map((t) => {
     const mod = MOD.moduloDe(t), sinModulo = !!mod && !hechos.has(mod);
-    const d = C.DEFU[t], sinCriadero = C.NECESITA_CRIADERO.has(t) && !estado.eco.edificios.some((b) => b.tipo === 'criadero' && b.obra <= 0), sinTec = !!d.tec && !TC.tiene(estado.eco, d.tec), noBarco = ARD.esBarco(t) && (d.era ?? 1) <= era ? motivoBarco(t) : null, bloq = (d.era ?? 1) > era || sinCriadero || sinTec || !!noBarco || sinModulo;
+    const d = C.DEFU[t], sinCriadero = C.NECESITA_CRIADERO.has(t) && !estado.eco.edificios.some((b) => b.tipo === 'criadero' && b.obra <= 0), sinTec = !!d.tec && !TC.tiene(estado.eco, d.tec), noBarco = ARD.esBarco(t) && (d.era ?? 1) <= era ? motivoBarco(t) : null, sinSaber = !E.sabe(estado.eco, 'tr:' + t), bloq = (d.era ?? 1) > era || sinCriadero || sinTec || !!noBarco || sinModulo || sinSaber; // v0.99.281
     return `<button class="tropa ${bloq ? 'bloq' : ''}" data-acc="entrenar" data-u="${t}" data-test="entrenar-${t}" title="${d.desc}" ${!bloq && E.puedePagar(estado.eco, d.coste!) ? '' : 'disabled'}>
-      <img src="${spriteU[t][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>${t in AX.TROPAS_NUEVAS ? `${AX.ESPECIALIDADES[AX.especialidadDe(t)].icono} ${AX.ESPECIALIDADES[AX.especialidadDe(t)].nombre} · ` : ''}Vida ${d.vida} · Ataque ${d.ataque}${d.distancia ? ' · a distancia' : ''}${d.vuela && !ARD.esBarco(t) ? ' · vuela' : ARD.esBarco(t) ? ` · ${ARD.BARCOS[t].clase} · tier ${ARD.BARCOS[t].tier}` : ''}${d.pvp ? ` · asalto ×${d.pvp}` : ''}</small><small>${sinModulo && (d.era ?? 1) <= era ? `🔒 Añade el módulo ${MOD.MODULOS[mod!].icono} ${MOD.MODULOS[mod!].nombre}` : noBarco ? `🔒 ${noBarco}` : sinCriadero ? '🔒 Necesitas un criadero' : sinTec && (d.era ?? 1) <= era ? `🔒 Investiga «${TC.TEC[d.tec!].nombre}»` : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!) + (VZ.esZ4(t) ? ` · <span style="color:${IG.tienePara(estado.eco, VZ.MAT_Z4[t]) ? 'var(--bien)' : '#ff9a80'}">${IG.textoMat(VZ.MAT_Z4[t])}</span>` : '')}</small></span></button>`;
+      <img src="${spriteU[t][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>${t in AX.TROPAS_NUEVAS ? `${AX.ESPECIALIDADES[AX.especialidadDe(t)].icono} ${AX.ESPECIALIDADES[AX.especialidadDe(t)].nombre} · ` : ''}Vida ${d.vida} · Ataque ${d.ataque}${d.distancia ? ' · a distancia' : ''}${d.vuela && !ARD.esBarco(t) ? ' · vuela' : ARD.esBarco(t) ? ` · ${ARD.BARCOS[t].clase} · tier ${ARD.BARCOS[t].tier}` : ''}${d.pvp ? ` · asalto ×${d.pvp}` : ''}</small><small>${sinModulo && (d.era ?? 1) <= era ? `🔒 Añade el módulo ${MOD.MODULOS[mod!].icono} ${MOD.MODULOS[mod!].nombre}` : noBarco ? `🔒 ${noBarco}` : sinCriadero ? '🔒 Necesitas un criadero' : sinSaber && (d.era ?? 1) <= era ? 'Apréndela en el Árbol del Saber' : sinTec && (d.era ?? 1) <= era ? `Aprende «${TC.TEC[d.tec!].nombre}» en el Árbol del Saber` : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!) + (VZ.esZ4(t) ? ` · <span style="color:${IG.tienePara(estado.eco, VZ.MAT_Z4[t]) ? 'var(--bien)' : '#ff9a80'}">${IG.textoMat(VZ.MAT_Z4[t])}</span>` : '')}</small></span></button>`;
   }).join('')}</div>${cola}`;
 }
 

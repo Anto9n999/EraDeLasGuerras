@@ -2251,3 +2251,19 @@ body.m-aerea #aviso { top: 118px !important; } /* v0.99.270: los avisos debajo d
 .arma-inv em { font-style: normal; font-size: 10px; color: #ffd24a; }
 .arma-inv.puesta { box-shadow: 0 0 0 2px #ffd24a inset; }
 .arma-inv:disabled { opacity: 0.45; cursor: default; }
+
+/* v0.99.281: Árbol del Saber (tablero redondo a pantalla completa) */
+.tab-saber { position: fixed; inset: 0; z-index: 60; background: #120e0a; touch-action: none; }
+.tab-saber canvas { position: absolute; inset: 0; cursor: grab; }
+.tab-saber .ts-cab { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; color: #f4e6c8; pointer-events: none; }
+.tab-saber .ts-cab > * { pointer-events: auto; }
+.tab-saber .ts-cab b { font-size: 18px; color: #f2c230; text-shadow: 0 2px 0 #000; }
+.tab-saber .ts-cuenta { font-size: 13px; opacity: 0.85; }
+.tab-saber .ts-busca { flex: 1; min-width: 140px; max-width: 320px; padding: 6px 8px; background: #241a10; color: #f4e6c8; border: 1px solid #6a5434; border-radius: 6px; }
+.tab-saber .ts-cerrar { margin-left: auto; }
+.tab-saber .ts-fama { position: absolute; left: 8px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px 12px; max-width: 60%; font-size: 12px; color: #d8c8a8; background: rgba(20, 14, 8, 0.8); padding: 6px 10px; border-radius: 8px; pointer-events: none; }
+.tab-saber .ts-fama b { color: #ffe680; }
+.tab-saber .ts-ficha { position: absolute; right: 8px; top: 56px; width: min(340px, calc(100% - 16px)); max-height: calc(100% - 120px); overflow: auto; background: rgba(28, 20, 12, 0.95); border: 2px solid #6a5434; border-radius: 10px; padding: 10px 12px; color: #f4e6c8; }
+.tab-saber .ts-ficha h3 { margin: 0 0 2px; }
+.tab-saber .ts-ficha .ok { color: #9ae08a; } .tab-saber .ts-ficha .no { color: #ff9a80; }
+.tab-saber .ts-ficha button { width: 100%; margin-top: 6px; }
