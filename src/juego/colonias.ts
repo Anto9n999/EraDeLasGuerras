@@ -4,6 +4,7 @@
  *  Un convoy va y viene a la capital: lleva a la colonia la comida y la madera justas para aguantar hasta
  *  el siguiente viaje (con un pequeño margen) y trae a la capital todo lo que sobra. */
 import type { Recurso } from './economia';
+import { bonos as bonosVirrey, type Virrey } from './virrey';
 
 export type Almacen = Partial<Record<Recurso, number>>;
 export interface Colonia {
@@ -35,6 +36,8 @@ export interface Colonia {
   caida?: boolean;
   /** v0.99.176: turno de trabajo, heridos, descontento y muertos recientes (turnos.ts) */
   tn?: import('./turnos').EstadoTurno;
+  /** v0.99.294: el virrey que la gobierna (virrey.ts) */
+  vir?: Virrey;
 }
 
 /** Comida por minuto de cada colono y de cada soldado (igual que en la capital). */
@@ -122,7 +125,7 @@ export function paso(c: Colonia, nombre: string, prod: Almacen, puntales: number
   // hambre: si no queda comida, cada HAMBRE_T segundos vuelve un colono a la capital (o deserta un soldado)
   if ((k.comida ?? 0) > 0 && (c.alm.comida ?? 0) <= 0) {
     c.hambre = (c.hambre ?? 0) + dt;
-    if (c.hambre >= HAMBRE_T) {
+    if (c.hambre >= HAMBRE_T * bonosVirrey(c.vir).hambre) {
       c.hambre = 0;
       if (c.colonos > 0) { c.colonos--; vuelven++; avisos.push(`🍞 ¡Hambre en ${nombre}! Un colono vuelve a la capital.`); }
       else if (c.tropas > 0) { c.tropas--; c.tipos?.pop(); avisos.push(`🍞 ¡Hambre en ${nombre}! Un soldado de la guarnición deserta.`); }
@@ -135,7 +138,8 @@ export function paso(c: Colonia, nombre: string, prod: Almacen, puntales: number
     const res = reserva(c, puntales, durSeg), x = intercambio(c, res, capital, carga, valor);
     // la carga sale del almacén de la colonia; si no hay escolta suficiente, los bandidos pueden robar parte por el camino
     for (const r of Object.keys(x.aCiudad) as Recurso[]) c.alm[r] = (c.alm[r] ?? 0) - (x.aCiudad[r] ?? 0);
-    const asalto = !aereo && c.tropas < ESCOLTA && suma(x.aCiudad) > 0 && azar() < 0.4 * (1 - c.tropas / ESCOLTA);
+    const escolta = bonosVirrey(c.vir).escolta && c.tropas >= 1 ? 0 : ESCOLTA; // v0.99.294: un oficial de virrey escolta con un soldado
+    const asalto = !aereo && c.tropas < escolta && suma(x.aCiudad) > 0 && azar() < 0.4 * (1 - c.tropas / ESCOLTA);
     if (asalto) {
       for (const r of Object.keys(x.aCiudad) as Recurso[]) x.aCiudad[r] = Math.floor((x.aCiudad[r] ?? 0) * (1 - ROBO));
       avisos.push(`🗡 ¡Bandidos asaltan el convoy de ${nombre}! Roban la mitad de la carga. Deja al menos ${ESCOLTA} soldados de escolta.`);
@@ -164,7 +168,7 @@ export const DEF_TORRE = 3;
 export const fuerzaBandidos = (c: Colonia) => 2 + Math.floor(suma(c.alm) / 150);
 /** v0.99.59: la fortaleza colonial: vida, lo que defiende por sí sola, daño por cada bandido de más y lo que se repara por minuto. */
 export const VIDA_FORTALEZA = 100, DEF_FORTALEZA = 4, DANO_BANDIDO = 12, REPARA_MIN = 4;
-export const defensaColonia = (c: Colonia, torres: number) => c.tropas + DEF_TORRE * torres + DEF_FORTALEZA;
+export const defensaColonia = (c: Colonia, torres: number) => c.tropas + DEF_TORRE * torres + DEF_FORTALEZA + bonosVirrey(c.vir).defensa;
 const nuevoPlazo = (azar: () => number) => BANDIDOS_T * (0.7 + 0.6 * azar());
 
 /** Avanza el reloj de los bandidos. Avisa AVISO_BANDIDOS segundos antes; al llegar, se mide fuerza contra defensa:
@@ -174,7 +178,7 @@ export function bandidos(c: Colonia, nombre: string, torres: number, dt: number,
   if (c.bandidos === undefined) c.bandidos = nuevoPlazo(azar);
   const antes = c.bandidos;
   c.bandidos -= dt;
-  c.fortaleza = Math.min(VIDA_FORTALEZA, (c.fortaleza ?? VIDA_FORTALEZA) + (REPARA_MIN * dt) / 60); // v0.99.59: los colonos la reparan poco a poco
+  c.fortaleza = Math.min(VIDA_FORTALEZA, (c.fortaleza ?? VIDA_FORTALEZA) + (REPARA_MIN * bonosVirrey(c.vir).repara * dt) / 60); // v0.99.59: los colonos la reparan poco a poco
   const f = fuerzaBandidos(c), d = defensaColonia(c, torres);
   if (antes > AVISO_BANDIDOS && c.bandidos <= AVISO_BANDIDOS)
     av.push(`🗡 Se ven bandidos cerca de ${nombre}: unos ${f}. Su defensa es ${d}${d >= f ? ' (debería aguantar)' : ': ¡manda soldados o levanta torres!'}.`);

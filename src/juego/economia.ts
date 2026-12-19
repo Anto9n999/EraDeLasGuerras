@@ -18,6 +18,7 @@ import * as MN from './minas';
 import * as CF from './confort';
 import * as DI from './distritos';
 import * as CO from './colonias';
+import * as VR from './virrey';
 import * as TN from './turnos';
 import type { Investigacion, IdTec } from './tecnologia';
 
@@ -687,6 +688,7 @@ export function produccionColonias(e: Economia, ciudad: Ciudad): Map<number, { p
     let v = pr.v * (pr.r !== 'oro' ? pm : 1);
     if (pr.r === 'comida') v *= climaComida * (1 + (e.comidaMult ?? 0));
     v *= TN.multProd(e.colonias[b.colonia]?.tn, e.leyesNorte); // v0.99.177: el horario PROPIO de la colonia
+    v *= 1 + VR.bonos(e.colonias[b.colonia]?.vir).prod; // v0.99.294: el virrey
     o.prod[pr.r] = (o.prod[pr.r] ?? 0) + v;
   }
   return m;
@@ -744,7 +746,7 @@ export function simularColonias(e: Economia, ciudad: Ciudad, dt: number, azar: (
     if (!col) return;
     const p = pc.get(c.id) ?? { prod: {}, puntales: 0 };
     const dur = CO.duracion(Math.hypot(c.x + 1 - ciudad.x, c.y + 1 - ciudad.y), era, col.camino, aereo);
-    const r = CO.paso(col, `la colonia ${i + 1}`, p.prod, p.puntales, dt, dur, CO.cargaConvoy(era, aereo), e.rec, cap, PRECIO, azar, aereo);
+    const r = CO.paso(col, `la colonia ${i + 1}`, p.prod, p.puntales, dt, dur, Math.round(CO.cargaConvoy(era, aereo) * (1 + VR.bonos(col.vir).carga)), e.rec, cap, PRECIO, azar, aereo);
     e.poblacion += r.vuelven;
     av.push(...r.avisos);
     const torres = e.edificios.filter((b) => b.colonia === c.id && (b.tipo === 'torre' || b.tipo === 'ballesta') && activo(b)).length; // v0.89

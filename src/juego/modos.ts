@@ -15,7 +15,13 @@ export interface ConfigModo {
   sala?: string;
   /** solo en Privado: true si este jugador es el anfitrión */
   anfitrion?: boolean;
+  /** v0.99.294: solo en Un jugador: la ranura de guardado (varias partidas a la vez) */
+  partida?: string;
 }
+/** v0.99.294: una partida guardada de Un jugador (índice en este navegador). */
+export interface PartidaSolo { id: string; nombre: string; mapa: TipoMapa; semilla: number; creada: number }
+export const CLAVE_PARTIDAS = 'era.partidas.solo';
+export const MAX_PARTIDAS = 12;
 export const CLAVE_MODO = 'era.modo';
 export const NOMBRE_MODO: Record<Modo, string> = { solo: 'Un jugador', privado: 'Multijugador privado', mundial: 'Mundial' };
 export const NOMBRE_MAPA: Record<TipoMapa, string> = { actual: 'Mapa del mundo', procedural: 'Mapa procedural' };
@@ -43,7 +49,7 @@ export function normalizarModo(x: unknown): ConfigModo | null {
   if (modo === 'privado') {
     if (!codigoValido(o.sala)) return null;
     c.sala = o.sala; c.anfitrion = !!o.anfitrion;
-  }
+  } else c.partida = idValido(o.partida) ? o.partida : idLegado(c); // las de v0.99.293 (una por mapa) siguen valiendo
   return c;
 }
 export function leerModo(store: Pick<Storage, 'getItem'> | undefined): ConfigModo | null {
@@ -57,7 +63,7 @@ export function semillaDe(c: ConfigModo | null, semillaMundial: number, original
 /** Cada modo (y cada mapa o sala) tiene su propio guardado: no se pisan. '' = el de siempre (Mundial). */
 export function sufijoGuardado(c: ConfigModo | null): string {
   if (!c || c.modo === 'mundial') return '';
-  if (c.modo === 'solo') return c.mapa === 'procedural' ? `solo.p${c.semilla}` : 'solo.actual';
+  if (c.modo === 'solo') return `solo.${c.partida ?? idLegado(c)}`;
   return `priv.${c.sala}`;
 }
 /** Sala de la red en tiempo real: null = sin red (Un jugador); undefined = la del mundo de siempre. */
@@ -80,6 +86,22 @@ export function limpiarCodigo(t: string): string { return t.toUpperCase().replac
 export function codigoValido(t: unknown): t is string {
   return typeof t === 'string' && t.length === LARGO_CODIGO && [...t].every((ch) => LETRAS.includes(ch));
 }
+const idLegado = (c: Pick<ConfigModo, 'mapa' | 'semilla'>) => (c.mapa === 'procedural' ? `p${c.semilla}` : 'actual');
+const idValido = (t: unknown): t is string => typeof t === 'string' && /^[a-z0-9]{1,24}$/.test(t);
+export const nuevoIdPartida = (ahora: number, azar: () => number = Math.random) => 'r' + ahora.toString(36) + Math.floor(azar() * 1296).toString(36);
+/** Índice de partidas de Un jugador; `existe(sufijo)` dice si hay guardado (para recuperar las de antes del índice). */
+export function leerPartidas(store: Pick<Storage, 'getItem'> | undefined, legado: { id: string; mapa: TipoMapa; semilla: number; nombre: string; creada: number }[] = []): PartidaSolo[] {
+  let l: PartidaSolo[] = [];
+  try { const v = JSON.parse(store?.getItem(CLAVE_PARTIDAS) ?? '[]'); if (Array.isArray(v)) l = v.filter((p) => p && idValido(p.id) && typeof p.nombre === 'string'); } catch { /* nada */ }
+  for (const g of legado) if (!l.some((p) => p.id === g.id)) l.push({ ...g });
+  return l.sort((a, b) => b.creada - a.creada);
+}
+export function motivoNoNuevaPartida(l: readonly PartidaSolo[], nombre: string): string | null {
+  if (!nombre.trim()) return 'Ponle un nombre a la partida.';
+  if (l.length >= MAX_PARTIDAS) return `Como mucho ${MAX_PARTIDAS} partidas: borra alguna.`;
+  return null;
+}
+export const configDePartida = (p: PartidaSolo): ConfigModo => ({ modo: 'solo', mapa: p.mapa, semilla: p.mapa === 'procedural' ? p.semilla : 0, partida: p.id });
 export function describir(c: ConfigModo | null): string {
   if (!c || c.modo === 'mundial') return NOMBRE_MODO.mundial;
   const mapa = c.mapa === 'procedural' ? `${NOMBRE_MAPA.procedural} (n.º ${c.semilla})` : NOMBRE_MAPA.actual;

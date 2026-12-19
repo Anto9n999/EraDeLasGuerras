@@ -8,7 +8,7 @@
 import * as AM from './armasMazmorra';
 export type Destino = 'oficial' | 'heroe' | 'nobles' | 'mercaderes' | 'reino' | 'jugador';
 /** v0.99.257: `bebe` = segundos de juego que le quedan de bebé (envuelto en su trapo, no se puede usar); a 0 ya tiene 18 años. */
-export interface Hijo { id: number; nombre: string; mujer: boolean; madre: string; madreNombre: string; nivel: number; destino?: Destino; con?: string; bebe?: number }
+export interface Hijo { id: number; nombre: string; mujer: boolean; madre: string; madreNombre: string; nivel: number; destino?: Destino; con?: string; bebe?: number; /** v0.99.294: id de la colonia que gobierna como virrey */ virrey?: number }
 /** v0.99.257: `emb` = embarazos en curso (clave de la madre -> segundos que faltan), desde el Dormitorio. */
 export interface EstadoHijos { lista: Hijo[]; t: Record<string, number>; sig: number; emb: Record<string, number> }
 export const nuevo = (): EstadoHijos => ({ lista: [], t: {}, sig: 1, emb: {} });
@@ -75,6 +75,7 @@ export const fuerza = (h: Hijo) => (esNoble(h) ? h.nivel : 0.5);
 export function motivoNo(e: EstadoHijos, h: Hijo, d: Destino, junto: string | null): string | null {
   const D = DESTINOS[d];
   if (h.destino) return 'Ya tiene su destino.';
+  if (h.virrey !== undefined) return 'Gobierna una colonia como virrey.';
   if (esBebe(h)) return 'Aún es un bebé.';
   if (D.soloChico && h.mujer) return 'Solo los chicos.';
   if (D.guerra && !esNoble(h)) return 'Su madre no es noble: no sirve para la guerra.';

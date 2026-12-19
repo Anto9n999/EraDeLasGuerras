@@ -415,9 +415,9 @@ export async function quitarAmistad(uid: string): Promise<boolean> {
   const r = await conLimite(db().from('era_amistades').delete().or(`and(de.eq.${cuenta.uid},a.eq.${uid}),and(de.eq.${uid},a.eq.${cuenta.uid})`), 8000, null);
   return !!r && !r.error;
 }
-export interface SalaPrivada { codigo: string; anfitrion: string; anfitrionNombre: string; mapa: 'actual' | 'procedural'; semilla: number; invitados: string[]; creada: number }
+export interface SalaPrivada { codigo: string; nombre: string; anfitrion: string; anfitrionNombre: string; mapa: 'actual' | 'procedural'; semilla: number; invitados: string[]; creada: number }
 const deSala = (f: Record<string, unknown>): SalaPrivada => ({
-  codigo: f.codigo as string, anfitrion: f.anfitrion as string, anfitrionNombre: f.anfitrion_nombre as string,
+  codigo: f.codigo as string, nombre: String(f.nombre ?? ''), anfitrion: f.anfitrion as string, anfitrionNombre: f.anfitrion_nombre as string,
   mapa: f.mapa === 'procedural' ? 'procedural' : 'actual', semilla: Number(f.semilla) || 0, invitados: (f.invitados as string[]) ?? [], creada: Date.parse(f.creada as string),
 });
 /** Las salas donde soy anfitrión o me han invitado. */
@@ -433,7 +433,7 @@ export async function leerSala(codigo: string): Promise<SalaPrivada | null | und
   if (!r || r.error) return undefined;
   return r.data ? deSala(r.data) : null;
 }
-export async function guardarSala(s: { codigo: string; mapa: 'actual' | 'procedural'; semilla: number; invitados: string[] }): Promise<string | null> {
+export async function guardarSala(s: { codigo: string; nombre: string; mapa: 'actual' | 'procedural'; semilla: number; invitados: string[] }): Promise<string | null> {
   if (!cuenta) return 'Necesitas una cuenta.';
   const r = await conLimite(db().from('era_salas_privadas').upsert({ ...s, anfitrion: cuenta.uid, anfitrion_nombre: cuenta.nombre }), 8000, null);
   if (!r) return 'Sin conexión con la nube.';

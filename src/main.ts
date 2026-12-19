@@ -21,6 +21,7 @@ import * as FM from './juego/faunaMarina';
 import * as CZ from './juego/calabozo';
 import * as NCV from './juego/noblesCautivos';
 import * as HJ from './juego/hijos';
+import * as VR from './juego/virrey';
 import * as LYN from './juego/leyesNorte';
 /** v0.99.176: turnos de las colonias del norte (las mineras lo guardan en su Colonia) y colonias rebeldes. */
 interface TurnosCol { hielo: Partial<Record<string, TN.EstadoTurno & { enf?: number; /** v0.99.251: víveres, caza, ganado, agua y medicinales */ viv?: VV.Viveres } & VN.ColNorte>>; rebeldes: TN.Rebelde[]; sig: number; /** v0.99.179: facciones, petición y Gran Ventisca */ norte: VN.EstadoNorte }
@@ -3694,6 +3695,60 @@ function dibujarOlasConfin() {
   ctx.restore();
 }
 // ---- v0.99.256: hijos e hijas del Rey (v0.99.257: Dormitorio, Comedor, retratos y bebés) ----
+// ---- v0.99.294: virreyes de las colonias: piden solos colonos y soldados a la capital ----
+function tickVirreyes(dt: number) {
+  const eco = estado.eco, cols = eco.colonias;
+  if (!cols || !estado.ciudad) return;
+  for (const n of E.nucleosColonia(eco)) {
+    const col = cols[n.id], v = col?.vir;
+    if (!col || !v || !VR.toca(v, dt)) continue;
+    const tor = eco.edificios.filter((x) => x.colonia === n.id && (x.tipo === 'torre' || x.tipo === 'ballesta') && E.activo(x)).length;
+    const libres = estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia && !C.DEFU[u.tipo].vuela && u.tipo !== 'submarino').length;
+    const q = VR.encargos(v, col, { puestos: E.puestosColonia(eco, n.id), plazas: E.plazasColonia(eco, n.id), poblacion: eco.poblacion, libres, fuerza: COL.fuerzaBandidos(col), defensa: COL.defensaColonia(col, tor), escolta: COL.ESCOLTA });
+    const c = q.colonos > 0 ? E.moverColonos(eco, n.id, q.colonos) : 0;
+    if (q.tropas > 0) moverTropas(n.id, q.tropas, true);
+    if (c > 0 || q.tropas > 0) { firmaPanel = ''; JG.flotar(n.x + 1, n.y, `Virrey ${v.nombre}: ${[c ? `+${c} colonos` : '', q.tropas ? `+${q.tropas} soldados` : ''].filter(Boolean).join(', ')}`, '#ffe08a'); }
+  }
+}
+function nombrarVirrey(b: E.Edificio, v: string) {
+  const col = estado.eco.colonias?.[b.id];
+  if (!col || col.vir) return;
+  const [t, idS] = v.split(':'), id = +idS;
+  if (t === 'h') {
+    const h = estado.hijos.lista.find((x) => x.id === id);
+    if (!h) return;
+    const no = VR.motivoNoHijo(h, VR.ocupados(estado.eco.colonias, 'hijo')); if (no) { avisar(no, 'mal'); return; }
+    col.vir = VR.deHijo(h); h.virrey = b.id;
+  } else {
+    const cp = estado.mando.companias.find((x) => x.id === id);
+    if (!cp) return;
+    const no = VR.motivoNoOficial(cp); if (no) { avisar(no, 'mal'); return; }
+    col.vir = VR.deOficial(cp);
+    estado.mando.companias = estado.mando.companias.filter((x) => x !== cp); // el oficial deja su compañía (sus soldados quedan sueltos)
+  }
+  A.tintineo('subir', 1);
+  avisar(`Nombrado virrey: ${col.vir.nombre} gobierna la colonia. ${VR.textoBonos(col.vir)}.`, 'bien');
+  firmaPanel = ''; guardar();
+}
+function quitarVirrey(b: E.Edificio) {
+  const col = estado.eco.colonias?.[b.id], v = col?.vir;
+  if (!col || !v) return;
+  if (!confirm(v.tipo === 'oficial' ? `¿Destituir a ${v.nombre}? Un oficial destituido se retira del ejército.` : `¿Destituir a ${v.nombre}? Volverá a la corte.`)) return;
+  if (v.tipo !== 'oficial') { const h = estado.hijos.lista.find((x) => x.id === v.ref); if (h) delete h.virrey; }
+  delete col.vir; firmaPanel = ''; guardar();
+}
+function htmlVirrey(b: E.Edificio, col: COL.Colonia) {
+  const v = col.vir;
+  if (v) return `<div class="dato">👑 Virrey: <b>${esc(v.nombre)}</b> (${VR.NOMBRE_TIPO[v.tipo]}${v.tipo === 'oficial' ? `, ${MD.RANGOS[Math.min(MD.RANGOS.length - 1, v.nivel)].nombre.toLowerCase()}` : ''}) · ${VR.textoBonos(v)}</div>
+    <div class="dato">Se encarga solo de: <button class="mini${v.auto.colonos ? ' primario' : ''}" data-acc="virrey-auto" data-v="colonos">${v.auto.colonos ? '✓ ' : ''}pedir colonos</button> <button class="mini${v.auto.guarnicion ? ' primario' : ''}" data-acc="virrey-auto" data-v="guarnicion">${v.auto.guarnicion ? '✓ ' : ''}pedir soldados</button> <button class="mini peligro" data-acc="virrey-quitar">Destituir</button></div>`;
+  const usados = VR.ocupados(estado.eco.colonias, 'hijo');
+  const hijos = estado.hijos.lista.filter((h) => !VR.motivoNoHijo(h, usados));
+  const ofis = estado.mando.companias.filter((c) => !VR.motivoNoOficial(c));
+  const cand = [...hijos.map((h) => `<button class="mini" data-acc="virrey" data-v="h:${h.id}" title="${esc(VR.textoBonos(VR.deHijo(h)))}">${h.mujer ? 'Hija' : 'Hijo'}: ${esc(h.nombre)}</button>`),
+    ...ofis.map((c) => `<button class="mini" data-acc="virrey" data-v="o:${c.id}" title="${esc(VR.textoBonos(VR.deOficial(c)))}">${MD.rango(c.rango).nombre} ${esc(c.oficial)}</button>`)];
+  return `<div class="dato">👑 Sin virrey. Un virrey gobierna la colonia por ti (pide solo colonos y soldados) y da ventajas según quién sea: hijo (producción), hija (carga y aguante) u oficial veterano, de teniente para arriba (defensa y escolta).</div>
+    <div class="dato">${cand.length ? 'Nombrar: ' + cand.join(' ') : '<span style="color:var(--apagado)">No tienes a nadie para el cargo: hace falta un hijo o una hija mayor sin otro destino, o un oficial de teniente para arriba (Mando).</span>'}</div>`;
+}
 function tickHijos(dt: number) {
   const l = HR.consortes(estado.emerg.his, estado.emerg.cor, Date.now() / 1000).map((c) => ({ clave: c.clave, tipo: c.tipo, id: c.id, nombre: c.nombre }));
   const crecian = estado.hijos.lista.filter((h) => HJ.esBebe(h));
@@ -4977,14 +5032,14 @@ function dibujarExpediciones() {
   }
 }
 /** v0.78: soldados que van a la guarnición de una colonia (dejan el ejército) o vuelven al castillo. */
-function moverTropas(id: number, n: number) {
+function moverTropas(id: number, n: number, callado = false) {
   const col = estado.eco.colonias?.[id], c = estado.ciudad;
   if (!col || !c) return;
   if (n > 0) {
     const libres = estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia && !C.DEFU[u.tipo].vuela && u.tipo !== 'submarino');
-    if (!libres.length) { avisar('No tienes soldados a pie para mandar (entrénalos en el cuartel).'); return; }
+    if (!libres.length) { if (!callado) avisar('No tienes soldados a pie para mandar (entrénalos en el cuartel).'); return; }
     for (const u of libres.slice(0, n)) { estado.mil.unidades = estado.mil.unidades.filter((x) => x !== u); col.tropas++; (col.tipos ??= []).push(u.tipo); }
-    A.sonar('menu-abrir');
+    if (!callado) A.sonar('menu-abrir');
   } else {
     for (let i = 0; i < -n && col.tropas > 0; i++) {
       col.tropas--;
@@ -5004,6 +5059,7 @@ function panelColonia(b: E.Edificio) {
   const ic = (r: string) => E.NOMBRE_RECURSO[r as Recurso] ?? r, lista = (a: COL.Almacen) => (Object.keys(a) as Recurso[]).filter((r) => (a[r] ?? 0) >= 1).map((r) => `${ic(r)} ${Math.floor(a[r]!)}`).join(' · ') || '—';
   const ida = col.viaje < dur / 2, falta = Math.ceil(ida ? dur / 2 - col.viaje : dur - col.viaje);
   return `<h4>🏕 Miniciudad minera</h4>
+    ${htmlVirrey(b, col)}
     <div class="dato">👷 Colonos: <b>${col.colonos}</b> de ${pl} plazas · ${pu} puestos de trabajo · rinden al <b>${Math.round((col.ef ?? 0) * 100)} %</b></div>
     <div class="dato"><button class="mini" data-acc="colonos" data-n="1">＋1</button> <button class="mini" data-acc="colonos" data-n="5">＋5</button> <button class="mini primario" data-acc="colonos" data-n="justos" title="Manda los colonos justos para cubrir los puestos">Los justos</button> <button class="mini" data-acc="colonos" data-n="-1">－1</button></div>
     <div class="dato">🛡 Guarnición: <b>${col.tropas}</b> soldados${aereo ? ' · el convoy vuela: los bandidos no lo alcanzan' : col.tropas < COL.ESCOLTA ? ` <span style="color:var(--mal)">(con menos de ${COL.ESCOLTA}, los bandidos pueden asaltar el convoy)</span>` : ' · el convoy va escoltado'}</div>
@@ -7407,6 +7463,9 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'remedio': { const t = el.dataset.v as IF.TipoInf, d = IF.INFILTRADOS[t]; if (!d) break; if (!E.pagar(estado.eco, d.remedio.coste)) { avisar(`No tienes recursos para ${d.remedio.nombre}.`, 'mal'); break; } IF.prepararRemedio(estado.noche, t); A.sonar('construir'); avisar(`${d.remedio.icono} ${d.remedio.nombre}: ${IF.DOSIS_REMEDIO} noches de protección contra el ${d.nombre.toLowerCase()}.`, 'bien'); guardar(); firmaPanel = ''; break; }
     case 'arsenal': { forjarArsenal(el.dataset.v ?? ''); firmaPanel = ''; break; } // v0.99.21
     case 'guarnicion': { if (b) moverTropas(b.id, +el.dataset.n!); break; }
+    case 'virrey': { if (b) nombrarVirrey(b, el.dataset.v ?? ''); break; } // v0.99.294
+    case 'virrey-quitar': { if (b) quitarVirrey(b); break; }
+    case 'virrey-auto': { const v = b && estado.eco.colonias?.[b.id]?.vir, k = el.dataset.v as 'colonos' | 'guarnicion'; if (v && (k === 'colonos' || k === 'guarnicion')) { v.auto[k] = !v.auto[k]; firmaPanel = ''; } break; }
     case 'interrogar': { interrogar(+el.dataset.v!); break; } // v0.99.253
     case 'mision': { encargarMision(); break; }
     case 'mision-no': { estado.calabozo.mision = null; firmaPanel = ''; break; }
@@ -11047,6 +11106,7 @@ function tickCaldera(dt: number) {
   PL.tick(estado.piratas, paso); tickBuceo(paso); tickFaros(paso); tickBajamar(); CZ.tick(estado.calabozo, paso); if (estado.calabozo.presos.some((p) => p.espera > 0)) firmaPanel = ''; // v0.99.253
   tickMolinoCoral(paso); // v0.99.254
   tickHijos(paso); // v0.99.256
+  tickVirreyes(paso); // v0.99.294
   const antes = new Map(estado.hielo.colonias.map((c) => [c.reino, DC.pobDe(estado.caldera, c.reino).n]));
   const avisos = [...DC.tickFrio(estado.caldera, estado.hielo.colonias.map((c) => c.reino), paso, Date.now(), () => (enVentisca() ? VN.CALOR_VENTISCA : 0), (r) => DC.POB_MAX - (turnoHielo(r).mancos ?? 0)), ...DC.tick(estado.caldera, paso, Date.now(), (n) => { if ((estado.eco.rec.comida ?? 0) < n) return false; estado.eco.rec.comida -= n; return true; }, Math.random)];
   for (const a of avisos) { avisar(a, 'mal'); A.sonar('horda', 0.4); }
@@ -14867,18 +14927,19 @@ function cambiarModoJuego(c: MJ.ConfigModo) {
 }
 const mismoModo = (a: MJ.ConfigModo, b: MJ.ConfigModo) => MJ.sufijoGuardado(a) === MJ.sufijoGuardado(b);
 function errorModos(t = '') { const e = $('modos-error'); e.textContent = t; e.hidden = !t; }
-/** Partidas procedurales de Un jugador que hay en este navegador. */
-function partidasProcedurales(): { semilla: number; nombre: string; t: number }[] {
-  const out: { semilla: number; nombre: string; t: number }[] = [];
+/** v0.99.294: partidas de Un jugador (índice + las de antes del índice), con el nombre de su ciudad. */
+function partidasSolo(): (MJ.PartidaSolo & { ciudad: string; t: number })[] {
+  const legado: MJ.PartidaSolo[] = [];
   try {
     for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i) ?? '', m = k.match(/\.solo\.p(\d+)$/);
-      if (!m || !k.startsWith(CLAVE)) continue;
-      const d = leerLocal(k);
-      out.push({ semilla: Number(m[1]), nombre: d?.ciudad?.nombre ?? 'sin ciudad', t: d?.t ?? 0 });
+      const k = localStorage.key(i) ?? '', m = k.startsWith(CLAVE + '.solo.') ? k.slice(CLAVE.length + 6).match(/^(actual|p(\d+))$/) : null;
+      if (m) legado.push({ id: m[1], nombre: m[2] ? 'Mapa procedural' : 'Mapa del mundo', mapa: m[2] ? 'procedural' : 'actual', semilla: m[2] ? Number(m[2]) : 0, creada: 0 });
     }
   } catch { /* nada */ }
-  return out.sort((a, b) => b.t - a.t);
+  return MJ.leerPartidas(globalThis.localStorage, legado).map((p) => { const d = leerLocal(`${CLAVE}.solo.${p.id}`); return { ...p, ciudad: d?.ciudad?.nombre ?? '', t: d?.t ?? 0 }; });
+}
+function guardarIndicePartidas(l: MJ.PartidaSolo[]) {
+  try { localStorage.setItem(MJ.CLAVE_PARTIDAS, JSON.stringify(l.map(({ id, nombre, mapa, semilla, creada }) => ({ id, nombre, mapa, semilla, creada })))); } catch { /* nada */ }
 }
 let pintandoModos = 0;
 async function abrirModo(modo: MJ.Modo) {
@@ -14890,13 +14951,20 @@ async function abrirModo(modo: MJ.Modo) {
   $('dlg-modos').hidden = false;
   const ahora = (c: MJ.ConfigModo) => (mismoModo(c, MODO_JUEGO) ? ' (la de ahora)' : '');
   if (modo === 'solo') {
-    const act: MJ.ConfigModo = { modo: 'solo', mapa: 'actual', semilla: 0 };
-    const procs = partidasProcedurales();
-    cuerpo.innerHTML = `<h3>Elige el mapa</h3>
-      <div class="opcion"><p><b>${MJ.NOMBRE_MAPA.actual}</b>${ahora(act)}<br>El mapa de siempre, el mismo que el del modo Mundial.</p><button class="primario" data-mj="solo-actual" data-test="solo-actual">Jugar</button></div>
-      <div class="opcion"><p><b>${MJ.NOMBRE_MAPA.procedural} nuevo</b><br>Otro mundo hecho al azar, con las mismas zonas: el continente en el centro, el Mar del Poniente al oeste, las Tierras Reinadas al este y el norte helado.</p><button data-mj="solo-nuevo" data-test="solo-procedural">Crear</button></div>
-      ${procs.length ? '<h3>Tus mapas procedurales</h3>' + procs.map((p) => `<div class="opcion"><p><b>Mapa n.º ${p.semilla}</b>${ahora({ modo: 'solo', mapa: 'procedural', semilla: p.semilla })}<br>Ciudad: ${esc(String(p.nombre))}</p><button data-mj="solo-p" data-semilla="${p.semilla}">Seguir</button></div>`).join('') : ''}
-      <p class="vacio">Un jugador no necesita conexión: la partida se guarda en este navegador.</p>`;
+    const l = partidasSolo(), fecha = (t: number) => (t ? new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : '');
+    cuerpo.innerHTML = `<h3>Nueva partida</h3>
+      <div class="opcion" style="display:block">
+        <p><input id="mj-nombre-partida" type="text" maxlength="24" placeholder="Nombre de la partida" value="Partida ${l.length + 1}" data-test="nombre-partida"></p>
+        <p>Mapa: <label><input type="radio" name="mj-mapa-solo" value="actual" checked> <span><b>${MJ.NOMBRE_MAPA.actual}</b> (el de siempre)</span></label><br>
+        <label><input type="radio" name="mj-mapa-solo" value="procedural" data-test="solo-mapa-procedural"> <span><b>${MJ.NOMBRE_MAPA.procedural}</b>: otro mundo al azar con las mismas zonas (continente en el centro, Mar del Poniente al oeste, Tierras Reinadas al este y el norte helado)</span></label></p>
+        <div class="botones"><button class="primario" data-mj="solo-nueva" data-test="solo-nueva">Crear partida</button></div>
+      </div>
+      <h3>Tus partidas (${l.length}/${MJ.MAX_PARTIDAS})</h3>
+      ${l.length ? l.map((p) => { const cfg = MJ.configDePartida(p), abierta = mismoModo(cfg, MODO_JUEGO);
+        return `<div class="opcion"><p><b>${esc(p.nombre)}</b>${abierta ? ' (la de ahora)' : ''}<br>${p.mapa === 'procedural' ? `${MJ.NOMBRE_MAPA.procedural} n.º ${p.semilla}` : MJ.NOMBRE_MAPA.actual}${p.ciudad ? ` · ciudad: ${esc(p.ciudad)}` : ' · sin ciudad todavía'}${p.t ? ` · ${fecha(p.t)}` : ''}</p>
+          <div class="botones"><button class="primario" data-mj="solo-seguir" data-id="${p.id}" data-test="solo-seguir">${abierta ? 'Jugar' : 'Seguir'}</button>${abierta ? '' : `<button data-mj="solo-borrar" data-id="${p.id}">Borrar</button>`}</div></div>`; }).join('')
+        : '<p class="vacio">Aún no tienes partidas de Un jugador.</p>'}
+      <p class="vacio">Un jugador no necesita conexión: cada partida se guarda aparte en este navegador.</p>`;
     return;
   }
   if (modo === 'mundial') {
@@ -14923,14 +14991,15 @@ async function abrirModo(modo: MJ.Modo) {
   const filaSala = (s: N.SalaPrivada) => {
     const mia = s.anfitrion === cu.uid, cfg: MJ.ConfigModo = { modo: 'privado', mapa: s.mapa, semilla: s.semilla, sala: s.codigo, anfitrion: mia };
     const mapa = s.mapa === 'procedural' ? `${MJ.NOMBRE_MAPA.procedural} n.º ${s.semilla}` : MJ.NOMBRE_MAPA.actual;
-    return `<div class="opcion" style="display:block"><p><b>Sala ${s.codigo}</b>${ahora(cfg)} · ${mia ? 'eres el anfitrión' : `anfitrión: ${esc(s.anfitrionNombre)}`} · ${mapa}<br>Invitados: ${s.invitados.map(nom).join(', ') || 'nadie todavía'}</p>
+    return `<div class="opcion" style="display:block"><p><b>${esc(s.nombre || 'Partida privada')}</b> · sala ${s.codigo}${ahora(cfg)} · ${mia ? 'eres el anfitrión' : `anfitrión: ${esc(s.anfitrionNombre)}`} · ${mapa}<br>Invitados: ${s.invitados.map(nom).join(', ') || 'nadie todavía'}</p>
       ${mia ? `<details><summary>Invitar a amigos</summary>${marcas(s.invitados, 'sala-' + s.codigo)}<div class="botones"><button data-mj="invitar" data-sala="${s.codigo}">Guardar invitados</button><button data-mj="borrar-sala" data-sala="${s.codigo}">Borrar la sala</button></div></details>` : ''}
       <div class="botones"><button class="primario" data-mj="entrar-sala" data-sala="${s.codigo}" data-test="entrar-sala">${mia ? 'Abrir mi partida (anfitrión)' : 'Unirme'}</button></div></div>`;
   };
   cuerpo.innerHTML = `<h3>Tus partidas privadas</h3>
     ${salas.length ? salas.map(filaSala).join('') : '<p class="vacio">No tienes partidas privadas. Crea una abajo o pide a un amigo que te invite.</p>'}
-    <h3>Crear una partida privada (tú haces de anfitrión)</h3>
+    <h3>Nueva partida privada (tú haces de anfitrión; puedes tener varias)</h3>
     <div class="opcion" style="display:block">
+      <p><input id="mj-nombre-sala" type="text" maxlength="24" placeholder="Nombre de la partida" value="Partida con amigos ${salas.filter((x) => x.anfitrion === cu.uid).length + 1}"></p>
       <p>Mapa: <label><input type="radio" name="mj-mapa" value="actual" checked> ${MJ.NOMBRE_MAPA.actual}</label> <label><input type="radio" name="mj-mapa" value="procedural"> ${MJ.NOMBRE_MAPA.procedural}</label></p>
       <p>Invitar:</p>${marcas([], 'nueva')}
       <div class="botones"><button class="primario" data-mj="crear-sala" data-test="crear-sala">Crear partida</button></div>
@@ -14949,9 +15018,22 @@ function marcados(grupo: string): string[] {
 async function accionModo(b: HTMLElement) {
   const a = b.dataset.mj!;
   errorModos();
-  if (a === 'solo-actual') return cambiarModoJuego({ modo: 'solo', mapa: 'actual', semilla: 0 });
-  if (a === 'solo-nuevo') return cambiarModoJuego({ modo: 'solo', mapa: 'procedural', semilla: MJ.nuevaSemilla() });
-  if (a === 'solo-p') return cambiarModoJuego({ modo: 'solo', mapa: 'procedural', semilla: Number(b.dataset.semilla) });
+  if (a === 'solo-nueva') {
+    const l = partidasSolo(), nombre = $<HTMLInputElement>('mj-nombre-partida').value.trim().slice(0, 24);
+    const no = MJ.motivoNoNuevaPartida(l, nombre); if (no) return errorModos(no);
+    const proc = document.querySelector<HTMLInputElement>('#modos-cuerpo input[name="mj-mapa-solo"]:checked')?.value === 'procedural';
+    const p: MJ.PartidaSolo = { id: MJ.nuevoIdPartida(Date.now()), nombre, mapa: proc ? 'procedural' : 'actual', semilla: proc ? MJ.nuevaSemilla() : 0, creada: Date.now() };
+    guardarIndicePartidas([p, ...l]);
+    return cambiarModoJuego(MJ.configDePartida(p));
+  }
+  if (a === 'solo-seguir' || a === 'solo-borrar') {
+    const l = partidasSolo(), p = l.find((x) => x.id === b.dataset.id); if (!p) return;
+    const cfg = MJ.configDePartida(p);
+    if (a === 'solo-seguir') { if (mismoModo(cfg, MODO_JUEGO)) { $('dlg-modos').hidden = true; jugar(); return; } return cambiarModoJuego(cfg); }
+    if (!confirm(`¿Borrar la partida «${p.nombre}»? No se puede deshacer.`)) return;
+    try { localStorage.removeItem(`${CLAVE}.${MJ.sufijoGuardado(cfg)}`); } catch { /* nada */ }
+    guardarIndicePartidas(l.filter((x) => x.id !== p.id)); void abrirModo('solo'); return;
+  }
   if (a === 'mundial') {
     if (N.nubeConfigurada && !N.cuentaActual()) { $('dlg-modos').hidden = true; abrirCuenta('entrar'); return; }
     return cambiarModoJuego({ ...MJ.MUNDIAL });
@@ -14972,13 +15054,14 @@ async function accionModo(b: HTMLElement) {
     else if (a === 'crear-sala') {
       const proc = document.querySelector<HTMLInputElement>('#modos-cuerpo input[name="mj-mapa"]:checked')?.value === 'procedural';
       const codigo = MJ.nuevoCodigo(), semilla = proc ? MJ.nuevaSemilla() : 0;
-      const e = await N.guardarSala({ codigo, mapa: proc ? 'procedural' : 'actual', semilla, invitados: marcados('nueva') });
+      const nombre = $<HTMLInputElement>('mj-nombre-sala').value.trim().slice(0, 24) || 'Partida privada';
+      const e = await N.guardarSala({ codigo, nombre, mapa: proc ? 'procedural' : 'actual', semilla, invitados: marcados('nueva') });
       if (e) return errorModos(e);
       return cambiarModoJuego({ modo: 'privado', mapa: proc ? 'procedural' : 'actual', semilla, sala: codigo, anfitrion: true });
     } else if (a === 'invitar') {
       const s = await N.leerSala(b.dataset.sala!);
       if (!s) return errorModos('No se encontró la sala.');
-      const e = await N.guardarSala({ codigo: s.codigo, mapa: s.mapa, semilla: s.semilla, invitados: marcados('sala-' + s.codigo) });
+      const e = await N.guardarSala({ codigo: s.codigo, nombre: s.nombre, mapa: s.mapa, semilla: s.semilla, invitados: marcados('sala-' + s.codigo) });
       if (e) return errorModos(e);
       avisar('Invitaciones guardadas.');
     } else if (a === 'borrar-sala') {

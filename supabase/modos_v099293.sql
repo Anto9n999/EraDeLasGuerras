@@ -71,3 +71,6 @@ create policy "era salas: borrar la mía" on public.era_salas_privadas for delet
 grant select, insert, update on public.era_perfiles to authenticated;
 grant select, insert, update, delete on public.era_amistades to authenticated;
 grant select, insert, update, delete on public.era_salas_privadas to authenticated;
+
+-- v0.99.294: cada partida privada con su nombre (el anfitrión puede tener varias)
+alter table public.era_salas_privadas add column if not exists nombre text not null default '' check (char_length(nombre) <= 24);
