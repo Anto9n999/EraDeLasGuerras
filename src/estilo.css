@@ -1834,7 +1834,7 @@ body.m-rey #hud-rpg.dia { left: 50% !important; right: auto !important; top: aut
   background: linear-gradient(to top, #c88a10 0, #f2c230 calc(var(--f, 100%) - 8%), #fff4a0 var(--f, 100%), #3a2a1088 var(--f, 100%)) !important; filter: drop-shadow(0 0 4px #f2c23088); }
 #hud-rpg.dia .hr-aguante .hr-vidrio::before { display: none; }
 /* v0.99.223: el aviso de acción (E) y el grito, por encima del HUD integrado */
-body.m-rey #b-accion, body.m-rey #b-grito { bottom: 170px !important; }
+body.m-rey #b-accion, body.m-rey #b-grito { bottom: 222px !important; /* v0.99.268: encima de la placa del Rey */ }
 @media (max-width: 999px) { body.m-rey #b-accion, body.m-rey #b-grito { bottom: 120px !important; } }
 #hud-rpg.dia #rpg-rapido { flex: 1; justify-content: center; border-right: 0; border-left: 0; }
 /* ===== v0.99.224: GRAN MEJORA de las casillas de habilidad (iconos 24×24, marco de latón biselado, recarga en círculo) ===== */

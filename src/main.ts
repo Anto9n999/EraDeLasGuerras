@@ -813,7 +813,7 @@ function actualizarClima() {
       gAnunciado = g?.desde ?? 0;
       if (g) {
         avisar(`${g.ev.icono} EVENTO GLOBAL · ${g.ev.nombre}: ${g.ev.texto} (todo el mundo, ${Math.round(EG.DURACION_G / 60000)} min)`, g.ev.id === 'gran_invasion' || g.ev.id === 'luna_sangre' ? 'mal' : 'bien');
-        if (g.ev.id === 'gran_invasion' && estado.ciudad) estado.mil.horda.proxima = Math.min(estado.mil.horda.proxima, 40);
+        if (g.ev.id === 'gran_invasion' && estado.ciudad && estado.mil.horda.oleada > 0) estado.mil.horda.proxima = Math.min(estado.mil.horda.proxima, 40);
         A.sonar('horda');
       } else if (gActual) avisar(`${gActual.ev.icono} Termina el evento global: ${gActual.ev.nombre}.`);
     }
@@ -10418,7 +10418,13 @@ function actualizarCombate(dt: number) {
     } else if (s.tipo === 'rey-muere') {
       avisar(s.texto);
       // v0.99.238: SIN ESPOSA NO HAY HEREDERO: si el Rey muere soltero, se acaba la dinastía (fin de la partida)
-      if (!HR.consortes(estado.emerg.his, estado.emerg.cor, Date.now() / 1000).length && (TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado)) {
+      const soltero = !HR.consortes(estado.emerg.his, estado.emerg.cor, Date.now() / 1000).length;
+      if (soltero && estado.pueblo.reloj < GRACIA_DINASTIA) { // v0.99.268: la primera hora de reinado no se acaba la dinastía
+        if (c) { estado.rey.x = c.x; estado.rey.y = c.y + 2.6; }
+        avisar(`El Rey ha caído, pero se recupera en su castillo. Aviso: pasada la primera hora de reinado, si muere sin esposa se acaba la dinastía (quedan ${Math.ceil((GRACIA_DINASTIA - estado.pueblo.reloj) / 60)} min). Cásate pronto: Palacio, Harén.`, 'mal');
+        return;
+      }
+      if (soltero && (TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado)) {
         const lj = estado.reino.linaje;
         gameOver(`${H.nombreRey(lj)} ha muerto sin esposa y sin hijos. La Dinastía ${lj.dinastia} se extingue tras ${lj.generacion} generación${lj.generacion > 1 ? 'es' : ''}.`, 'dinastia');
         return;
@@ -14166,6 +14172,8 @@ function tickPueblo(dt: number) {
   }
 }
 let finPartida = false;
+/** v0.99.268: segundos de reinado antes de que morir soltero acabe la dinastía. */
+const GRACIA_DINASTIA = 3600;
 function gameOver(motivo: string, tipo: 'trono' | 'dinastia' = 'trono') {
   if (finPartida) return;
   finPartida = true;
