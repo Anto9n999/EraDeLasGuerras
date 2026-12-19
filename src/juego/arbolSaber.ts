@@ -199,21 +199,84 @@ export function antepasados(id: string): string[] {
   while (n) { r.push(n.id); n = n.padre ? NODO_S[n.padre] : (undefined as never); }
   return r;
 }
+/* ---------- v0.99.284: CÓMO SE GANA EL SABER (como Cities: Skylines) ----------
+   - Los EDIFICIOS no se compran: se abren solos al llegar a cierta POBLACIÓN (hitos: Aldea, Villa, Burgo...), cada uno en su era.
+   - Lo demás (tropas, armas y armaduras del Rey, arsenal, tecnologías, habilidades, mejoras) se compra con PUNTOS, que se ganan
+     al SUBIR DE NIVEL: todo lo que haces (construir, crecer, pelear, entrenar, cazar, navegar) da experiencia al reino.
+   - Cada hito de población da además unos puntos. El árbol se dibuja en anillos, uno por era. */
+export interface Hito { pob: number; nombre: string; era: number; eds: string[] }
+const POB_ERA: number[][] = [[10, 16, 24, 34, 46, 60, 78, 100], [125, 155, 190, 230, 280], [340, 410, 490, 580, 680], [800, 950, 1120, 1300], [1500, 1800, 2150, 2600]];
+const NOMBRES_HITO = ['Campamento', 'Caserío', 'Aldea', 'Aldea grande', 'Pueblo', 'Villa', 'Villa próspera', 'Burgo', 'Burgo amurallado', 'Ciudad', 'Ciudad mercante', 'Ciudad libre', 'Ciudad grande',
+  'Capital', 'Capital de vapor', 'Gran capital', 'Urbe', 'Urbe industrial', 'Metrópolis', 'Gran metrópolis', 'Corte real', 'Ciudad del éter', 'Ciudad celeste', 'Joya del reino', 'Maravilla del mundo', 'Centro del mundo'];
+/** edificios que hacen falta para pasar de era: van en el primer hito de su era */
+const CLAVE = ['biblioteca', 'cuartel', 'herreria', 'muralla', 'forja', 'fabrica'];
+export const HITOS: Hito[] = (() => {
+  const L: Hito[] = []; let k = 0;
+  POB_ERA.forEach((pobs, i) => {
+    const era = i + 1;
+    const eds = NODOS_S.filter((n) => n.tipo === 'ed' && n.era === era && !INI.has(n.id))
+      .sort((a, b) => +CLAVE.includes(b.ref) - +CLAVE.includes(a.ref) || Object.values(DEF[a.ref as TipoEd].coste ?? {}).reduce((x, v) => x + (v ?? 0), 0) - Object.values(DEF[b.ref as TipoEd].coste ?? {}).reduce((x, v) => x + (v ?? 0), 0));
+    pobs.forEach((pob, j) => L.push({ pob, nombre: NOMBRES_HITO[k++] ?? `Hito ${k}`, era, eds: eds.slice(Math.round((j * eds.length) / pobs.length), Math.round(((j + 1) * eds.length) / pobs.length)).map((n) => n.id) }));
+  });
+  return L;
+})();
+/** en qué hito se abre cada edificio */
+export const HITO_DE: Record<string, number> = {};
+HITOS.forEach((h, i) => { for (const id of h.eds) HITO_DE[id] = i; });
+/** Puntos que cuesta un punto del árbol (los edificios no cuestan: van por hitos). */
+export function puntosDe(n: NodoS): number {
+  if (n.tipo === 'raiz' || n.tipo === 'sector' || n.tipo === 'ed') return 0;
+  if (n.tipo === 'pieza' || n.tipo === 'grupo') return 1;
+  return 1 + Math.floor((n.era - 1) / 2);
+}
+for (const n of NODOS_S) n.coste = puntosDe(n);
+/** Experiencia para llegar a un nivel, y puntos que da cada nivel. */
+export const xpPara = (nivel: number) => Math.round(30 * Math.pow(Math.max(0, nivel - 1), 2.6));
+export const puntosNivel = (nivel: number) => 3 + Math.floor(nivel / 4);
+export const puntosHito = (h: Hito) => 2 + h.era;
+export const NIVEL_MAX = 150;
+export function nivelDe(xp: number) { let n = 1; while (n < NIVEL_MAX && xp >= xpPara(n + 1)) n++; return n; }
+
 /** Lo que se sabe al empezar una partida. */
 export function nuevo(): Saber {
   const ap = new Set<string>(['raiz', ...SECTORES.map((s) => 'sec:' + s.id)]);
   for (const id of INICIALES) if (NODO_S[id]) for (const a of antepasados(id)) ap.add(a);
-  return { ap: [...ap], fama: { ciudad: 250, combate: 80, ejercito: 120, saber: 40 } }; // un empujón para los primeros pasos
+  return { ap: [...ap], fama: {}, xp: 0, nivel: 1, pd: 4, hitos: 0 }; // un empujón para los primeros pasos
+}
+/** Saberes de las versiones con fama (v0.99.281-283): la fama ganada pasa a ser experiencia. */
+export function normalizar(s: Saber) {
+  if (s.xp !== undefined) return;
+  s.xp = Object.entries(s.fama ?? {}).reduce((a, [k, v]) => a + (k.includes(':') ? 0 : v), 0);
+  s.nivel = nivelDe(s.xp); s.hitos = 0;
+  let pd = 4; for (let l = 2; l <= s.nivel; l++) pd += puntosNivel(l); s.pd = pd;
 }
 export const sabido = (s: Saber, id: string) => s.ap.includes(id);
 
-/** Suma fama a una rama. Una décima parte va también al Saber (todo lo que haces enseña algo). */
-export function ganar(s: Saber, pool: string, n: number) {
-  if (!(n > 0)) return;
-  s.fama[pool] = (s.fama[pool] ?? 0) + n;
-  if (pool !== 'saber') s.fama.saber = (s.fama.saber ?? 0) + n * 0.1;
+/** Suma experiencia al reino (la rama da igual; las de cada arma o armadura cuentan la mitad, porque repiten la de combate).
+ *  Devuelve cuántos niveles se han subido (cada uno da puntos). */
+export function ganar(s: Saber, pool: string, n: number): number {
+  if (!(n > 0)) return 0;
+  normalizar(s);
+  s.xp = (s.xp ?? 0) + (pool.includes(':') ? n * 0.5 : n);
+  const antes = s.nivel ?? 1, ahora = nivelDe(s.xp);
+  if (ahora > antes) { for (let l = antes + 1; l <= ahora; l++) s.pd = (s.pd ?? 0) + puntosNivel(l); s.nivel = ahora; }
+  return ahora - antes;
 }
-export const famaDe = (s: Saber, pool: string) => s.fama[pool] ?? 0;
+/** Abre los hitos de población alcanzados (en la era que toca): sus edificios se saben solos y dan puntos. */
+export function alcanzarHitos(s: Saber, pob: number, era: number): Hito[] {
+  normalizar(s);
+  const nuevos: Hito[] = [], ap = new Set(s.ap);
+  while ((s.hitos ?? 0) < HITOS.length) {
+    const h = HITOS[s.hitos ?? 0]; if (pob < h.pob || era < h.era) break;
+    for (const id of h.eds) for (const a of antepasados(id)) ap.add(a);
+    s.pd = (s.pd ?? 0) + puntosHito(h); s.hitos = (s.hitos ?? 0) + 1; nuevos.push(h);
+  }
+  if (nuevos.length) s.ap = [...ap];
+  return nuevos;
+}
+/** El siguiente hito por lograr (o null). */
+export const siguienteHito = (s: Saber) => HITOS[s.hitos ?? 0] ?? null;
+export const famaDe = (s: Saber, pool: string) => s.fama?.[pool] ?? 0;
 
 /** Nombre legible de una rama de fama. */
 export function nombrePool(pool: string): string {
@@ -227,28 +290,30 @@ export interface Ctx { era: number; puedePagar?: (c: Coste) => boolean; tieneSab
 export function motivoNo(s: Saber, id: string, c: Ctx): string | null {
   const n = NODO_S[id]; if (!n) return 'No existe.';
   if (sabido(s, id)) return 'Ya lo sabes.';
+  if (n.tipo === 'ed') { const h = HITOS[HITO_DE[id]]; return h ? `Se abre solo al llegar a ${h.pob} habitantes (hito «${h.nombre}»${h.era > 1 ? `, en la ${['', 'Era Tribal', 'Era del Hierro', 'Era del Vapor', 'Era Industrial', 'Era del Éter'][h.era]}` : ''}).` : 'Se abre con la población.'; }
   if (n.padre && !sabido(s, n.padre)) return `Antes aprende «${NODO_S[n.padre].nombre}».`;
   const falta = n.req.filter((r) => NODO_S[r] && !sabido(s, r));
-  if (falta.length) return `Antes aprende ${falta.map((r) => `«${NODO_S[r].nombre}»`).join(' y ')}.`;
+  if (falta.length) return `Antes ${falta.map((r) => NODO_S[r].tipo === 'ed' ? `ten «${NODO_S[r].nombre}» (llega con la población)` : `aprende «${NODO_S[r].nombre}»`).join(' y ')}.`;
   if (n.era > c.era) return `Llega en la era ${n.era}.`;
-  if (famaDe(s, n.pool) < n.coste) return `Te falta ${nombrePool(n.pool)}: ${Math.floor(famaDe(s, n.pool))} de ${n.coste}.`;
+  normalizar(s);
+  if ((s.pd ?? 0) < n.coste) return `Te faltan puntos: tienes ${s.pd ?? 0} de ${n.coste}. Se ganan al subir de nivel.`;
   if (n.recursos && c.puedePagar && !c.puedePagar(n.recursos)) return 'Faltan recursos.';
   if (n.saberes && c.tieneSaberes && !c.tieneSaberes(n.saberes)) return 'Faltan saberes de las islas del Poniente.';
   if (n.mat && c.tieneMat && !c.tieneMat(n.mat)) return 'Faltan materiales del Confín.';
   return null;
 }
-/** Aprende el punto (gasta la fama; los recursos los cobra quien llama). */
+/** Aprende el punto (gasta los puntos; los recursos los cobra quien llama). */
 export function aprender(s: Saber, id: string, c: Ctx): boolean {
   if (motivoNo(s, id, c)) return false;
-  const n = NODO_S[id]; s.fama[n.pool] = famaDe(s, n.pool) - n.coste; s.ap.push(id); return true;
+  const n = NODO_S[id]; s.pd = (s.pd ?? 0) - n.coste; s.ap.push(id); return true;
 }
 
-/** Partidas de antes del árbol: se sabe todo lo que ya se tenía (y lo que hay por encima), y algo de fama para seguir. */
+/** Partidas de antes del árbol: se sabe todo lo que ya se tenía (y lo que hay por encima), y un nivel según la era. */
 export function migrar(ya: string[], era: number): Saber {
   const s = nuevo(), ap = new Set(s.ap);
   for (const id of ya) if (NODO_S[id]) for (const a of antepasados(id)) ap.add(a);
   s.ap = [...ap];
-  for (const sc of SECTORES) s.fama[sc.fama] = (s.fama[sc.fama] ?? 0) + 150 * era * era;
+  ganar(s, 'ciudad', xpPara(1 + era * 6));
   return s;
 }
 /** Cuántos puntos tiene el árbol y cuántos se saben. */

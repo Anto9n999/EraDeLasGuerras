@@ -25,21 +25,30 @@ describe('Árbol del Saber', () => {
     expect(s.ap).toContain('pz:ra_espada_bronce');
     expect(s.ap.filter((x) => x.startsWith('tr:'))).toEqual([]);
   });
-  it('se aprende con la fama de su rama, que se gasta; la espada pide su tipo y la herrería', () => {
-    const s = AS.nuevo(), c = { era: 5 }; s.fama = {};
-    const ase = 'ed:aserradero';
-    expect(AS.motivoNo(s, ase, c)).toMatch(/Antes aprende/); expect(AS.motivoNo(s, AS.NODO_S[ase].padre!, c)).toMatch(/fama de ciudad/);
-    AS.ganar(s, 'ciudad', 100000);
-    expect(AS.aprender(s, AS.NODO_S[ase].padre!, c) || AS.sabido(s, AS.NODO_S[ase].padre!)).toBe(true);
-    expect(AS.aprender(s, ase, c)).toBe(true);
-    expect(s.fama.ciudad).toBeLessThan(100000);
-    const fam = AS.NODO_S['fam:fuego'];
-    expect(fam.req).toContain('ed:herreria');
-    expect(AS.motivoNo(s, 'fam:fuego', c)).toMatch(/Herrer/);
+  it('los edificios llegan con la población (hitos) y dan puntos; lo demás se compra con puntos de nivel', () => {
+    const s = AS.nuevo(), c = { era: 5 };
+    expect(AS.motivoNo(s, 'ed:aserradero', c)).toMatch(/habitantes/);
+    const h = AS.HITO_DE['ed:aserradero']; expect(h).toBeGreaterThanOrEqual(0);
+    const pd0 = s.pd!;
+    AS.alcanzarHitos(s, AS.HITOS[h].pob, AS.HITOS[h].era);
+    expect(AS.sabido(s, 'ed:aserradero')).toBe(true);
+    expect(s.pd!).toBeGreaterThan(pd0);
+    // las armas de fuego piden la herrería, que también llega con la población
+    expect(AS.NODO_S['fam:fuego'].req).toContain('ed:herreria');
+    expect(AS.motivoNo(AS.nuevo(), 'fam:fuego', c)).toMatch(/Herrer/);
   });
-  it('gana fama de saber con todo lo demás', () => { const s = AS.nuevo(), a = s.fama.saber ?? 0; AS.ganar(s, 'combate', 100); expect(s.fama.saber).toBe(a + 10); });
+  it('la experiencia sube el nivel y cada nivel da puntos', () => {
+    const s = AS.nuevo(), pd = s.pd!;
+    expect(AS.ganar(s, 'ciudad', AS.xpPara(5))).toBe(4);
+    expect(s.nivel).toBe(5); expect(s.pd).toBe(pd + [2, 3, 4, 5].reduce((a, l) => a + AS.puntosNivel(l), 0));
+  });
+  it('los hitos van de era en era y los edificios clave llegan los primeros de su era', () => {
+    for (let i = 1; i < AS.HITOS.length; i++) { expect(AS.HITOS[i].pob).toBeGreaterThan(AS.HITOS[i - 1].pob); expect(AS.HITOS[i].era).toBeGreaterThanOrEqual(AS.HITOS[i - 1].era); }
+    for (const t of ['biblioteca', 'herreria', 'forja', 'fabrica']) { const h = AS.HITOS[AS.HITO_DE['ed:' + t]]; expect(h, t).toBeTruthy(); expect(AS.HITOS.findIndex((x) => x.era === h.era)).toBe(AS.HITO_DE['ed:' + t]); }
+    const s = AS.nuevo(); AS.alcanzarHitos(s, 100000, 1); expect(AS.HITOS[s.hitos!].era).toBe(2);
+  });
   it('los edificios se pagan con fama de ciudad y las tropas con la de ejército', () => { expect(AS.NODO_S['ed:puerto'].pool).toBe('ciudad'); expect(AS.NODO_S['tr:arquero'].pool).toBe('ejercito'); expect(AS.NODO_S['tec:formacion'].pool).toBe('ejercito'); });
-  it('al empezar se puede aprender algo ya (el aserradero en dos pasos)', () => { const s = AS.nuevo(), c = { era: 1 }; const g = AS.NODO_S['ed:aserradero'].padre!; expect(AS.aprender(s, g, c)).toBe(true); expect(AS.aprender(s, 'ed:aserradero', c)).toBe(true); });
+  it('al empezar se puede aprender algo ya (una pieza del Rey con los puntos iniciales)', () => { const s = AS.nuevo(), c = { era: 1 }; const n = AS.NODOS_S.find((x) => x.tipo !== 'ed' && AS.motivoNo(s, x.id, c) === null); expect(n).toBeTruthy(); expect(AS.aprender(s, n!.id, c)).toBe(true); });
   it('los edificios no aprendidos no se pueden construir', () => {
     const e = { edificios: [], rec: {}, saber: AS.nuevo() } as unknown as Economia;
     expect(motivoNoEdificio(e, 'aserradero')).toMatch(/Árbol del Saber/);

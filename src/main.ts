@@ -4013,7 +4013,7 @@ function abrirSaber() {
   asegurarSaber();
   if (!estado.eco.saber) return avisar('Funda antes tu ciudad para empezar a aprender.', 'mal');
   A.sonar('menu-abrir');
-  abrirTablero({ saber: () => estado.eco.saber!, ctx: ctxSaber, aprender: aprenderSaber, icono: iconoSaber, sonar: (n) => A.sonar(n as never), extra: { texto: 'Bestiario e ingenios', f: () => abrirArbol('bes') } });
+  abrirTablero({ saber: () => estado.eco.saber!, ctx: ctxSaber, aprender: aprenderSaber, icono: iconoSaber, sonar: (n) => A.sonar(n as never), pob: () => estado.eco.poblacion, extra: { texto: 'Bestiario e ingenios', f: () => abrirArbol('bes') } });
 }
 function abrirArbol(p?: 'tec' | 'hab' | 'bes' | 'ing' | 'gra') {
   if (!p || p === 'tec' || p === 'hab' || p === 'gra') { abrirSaber(); return; } // v0.99.281: los árboles viejos son ahora el Árbol del Saber
@@ -6845,7 +6845,21 @@ const stockPrev = new Map<number, number>(), popPrev = new Map<number, number>()
 const ICONO_REC: Record<E.Recurso, string> = { comida: '🌾', madera: '🪵', piedra: '🪨', hierro: '⛓', carbon: '⚫', cobre: '🟠', laton: '🟡', acero: '🔩', eter: '💠', oro: '🪙' };
 /** v0.94: fiesta al acabar una obra: confeti, anillo dorado, rebote y una campanita. */
 /** v0.99.281: Árbol del Saber: suma fama a una rama (como en Albion, se gana haciendo) */
-function famaS(pool: string, n: number) { const s = estado.eco.saber; if (s && estado.ciudad) SAB.ganar(s, pool, n); }
+function famaS(pool: string, n: number) {
+  const s = estado.eco.saber; if (!s || !estado.ciudad) return;
+  if (SAB.ganar(s, pool, n) > 0) { A.sonar('victoria'); avisar(`Tu reino sube al nivel ${s.nivel}: tienes ${s.pd} puntos para el Árbol del Saber.`, 'bien'); } // v0.99.284
+}
+/** v0.99.284: hitos de población (como Cities: Skylines): al llegar a cierta gente se abren edificios nuevos y dan puntos */
+let hitoT = 0;
+function mirarHitos(dt: number) {
+  hitoT -= dt; if (hitoT > 0) return; hitoT = 1;
+  const eco = estado.eco, s = eco.saber; if (!s || !estado.ciudad) return;
+  for (const h of SAB.alcanzarHitos(s, eco.poblacion, E.eraDe(eco))) {
+    const ns = h.eds.map((id) => SAB.NODO_S[id].nombre);
+    A.sonar('victoria');
+    avisar(`Hito «${h.nombre}» (${h.pob} habitantes): ${ns.length ? 'ya puedes construir ' + ns.join(', ') + '. ' : ''}+${SAB.puntosHito(h)} puntos de saber.`, 'bien');
+  }
+}
 /** Partidas de antes del árbol: se sabe todo lo que ya se tenía o se podía hacer en su era. */
 function asegurarSaber() {
   if (estado.eco.saber || !estado.ciudad) return;
@@ -7679,6 +7693,7 @@ const VEL_REY = 6;
 let saberPos: [number, number] | null = null;
 function famaTiempo(dt: number) { // v0.99.281: fama por tiempo (pueblo y sabios) y por camino recorrido (a pie, a lomos o navegando)
   asegurarSaber(); const eco = estado.eco; if (!eco.saber || !estado.ciudad) return;
+  SAB.normalizar(eco.saber); mirarHitos(dt);
   famaS('ciudad', eco.poblacion * 0.02 * dt);
   const sabios = eco.edificios.filter((b) => (b.tipo === 'biblioteca' || b.tipo === 'universidad' || b.tipo === 'observatorio' || b.tipo === 'gabinete' || b.tipo === 'laboratorio') && E.activo(b)).length;
   if (sabios) famaS('saber', sabios * 0.15 * dt);

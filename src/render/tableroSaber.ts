@@ -1,7 +1,7 @@
 // v0.99.281: el tablero del ÁRBOL DEL SABER (como el de Albion): la Corona en el centro y las ramas saliendo en todas
 // direcciones. Se arrastra para moverse, se acerca con la rueda o pellizcando, y al tocar un punto se ve qué da y cuánto cuesta.
 import * as SAB from '../juego/arbolSaber';
-import type { Saber } from '../juego/economia';
+import { ERAS, type Saber } from '../juego/economia';
 
 export interface OpcTablero {
   saber: () => Saber; ctx: () => SAB.Ctx;
@@ -9,10 +9,13 @@ export interface OpcTablero {
   aprender: (id: string) => string | null;
   icono: (n: SAB.NodoS) => CanvasImageSource | null;
   sonar: (n: string) => void;
+  /** habitantes ahora (para el siguiente hito de población) */ pob?: () => number;
   /** botón extra en la cabecera (bestiario e ingenios) */ extra?: { texto: string; f: () => void };
 }
 interface Pos { x: number; y: number; a: number }
 let pos: Record<string, Pos> | null = null, radioMax = 0;
+/** v0.99.284: anillo de cada era (radio donde empieza y donde acaba) */
+const bandas: { era: number; r0: number; r1: number }[] = [];
 
 /** Reparto en círculo: cada hoja ocupa un trozo de ángulo; el padre queda en el medio de sus hijos. Los anillos se separan
  *  lo justo para que los puntos de un mismo anillo no se pisen. */
@@ -43,10 +46,13 @@ function colocar() {
     return false;
   };
   meter('raiz');
-  const orden = SAB.NODOS_S.filter((n) => n.padre).sort((p, q) => p.prof - q.prof || ang[p.id] - ang[q.id]);
+  // v0.99.284: cada era es un anillo: lo de la era 2 empieza donde acaba todo lo de la era 1, y así hasta la 5
+  const eraEf: Record<string, number> = { raiz: 1 };
+  for (const n of SAB.NODOS_S) if (n.padre) eraEf[n.id] = Math.max(n.era, eraEf[n.padre] ?? 1);
+  const orden = SAB.NODOS_S.filter((n) => n.padre).sort((p, q) => eraEf[p.id] - eraEf[q.id] || p.prof - q.prof || ang[p.id] - ang[q.id]);
   // anillos: cada nivel lo justo más lejos que el anterior para que sus puntos (cada uno en su trozo de rueda) quepan sin tocarse
   const porProf: number[][] = [];
-  for (const n of orden) (porProf[n.prof] ??= []).push(ang[n.id]);
+  for (const n of orden) if (eraEf[n.id] === 1) (porProf[n.prof] ??= []).push(ang[n.id]);
   const anillo: number[] = [0];
   for (let d = 1; d < porProf.length; d++) {
     const a = (porProf[d] ?? []).slice().sort((x, y) => x - y); let gap = Math.PI * 2;
@@ -55,13 +61,17 @@ function colocar() {
     const lado = d === 1 ? 2 * 20 + 40 : 2 * 14 + HUECO + 4;
     anillo[d] = Math.max(anillo[d - 1] + (d === 1 ? 230 : d === 2 ? 190 : 64), Math.min(d === 1 ? 1e9 : 900, lado / Math.max(1e-4, 2 * Math.sin(gap / 2))));
   }
+  let eraAct = 1, ini = 0; bandas.length = 0;
   for (const n of orden) {
-    const t = ang[n.id], rn = RADIO_N(n);
-    const pa = pos[n.padre!]; let r = Math.max(anillo[n.prof], Math.hypot(pa.x, pa.y) + (n.prof <= 2 ? 190 : 64));
+    const t = ang[n.id], rn = RADIO_N(n), e = eraEf[n.id];
+    if (e !== eraAct) { const fin = Math.max(radioMax + 70, ini + 420); bandas.push({ era: eraAct, r0: ini, r1: fin }); ini = fin; radioMax = fin; eraAct = e; }
+    const pa = pos[n.padre!], rpa = Math.hypot(pa.x, pa.y);
+    let r = e === 1 ? Math.max(anillo[n.prof] ?? 0, rpa + (n.prof <= 2 ? 190 : 64)) : Math.max(ini + 80, rpa + 64);
     for (let k = 0; k < 4000 && pisa(Math.cos(t) * r, Math.sin(t) * r, rn); k++) r += 6;
     pos[n.id] = { x: Math.cos(t) * r, y: Math.sin(t) * r, a: t }; meter(n.id);
     if (r > radioMax) radioMax = r;
   }
+  { const fin = Math.max(radioMax + 70, ini + 420); bandas.push({ era: eraAct, r0: ini, r1: fin }); radioMax = fin; }
   return pos;
 }
 
@@ -89,8 +99,25 @@ export function abrirTablero(o: OpcTablero): () => void {
     const s = o.saber(), ctx = o.ctx();
     g.fillStyle = '#120e0a'; g.fillRect(0, 0, W, H);
     // anillos de fondo
-    g.strokeStyle = 'rgba(255,230,180,0.04)'; g.lineWidth = 1;
-    for (let r = 400; r < radioMax + 400; r += 400) { const [x, y] = aPant(0, 0); g.beginPath(); g.arc(x, y, r * z, 0, Math.PI * 2); g.stroke(); }
+    // v0.99.284: un anillo por era; las que aún no han llegado, en sombra; el borde de la era actual, dorado
+    { const [ox, oy] = aPant(0, 0);
+      for (let i = bandas.length - 1; i >= 0; i--) {
+        const b = bandas[i], cerrada = b.era > ctx.era;
+        g.beginPath(); g.arc(ox, oy, b.r1 * z, 0, Math.PI * 2);
+        g.fillStyle = cerrada ? '#0b0907' : ['#1d1710', '#1a1812', '#16181a', '#1a1616', '#17141c'][(b.era - 1) % 5]; g.fill();
+        g.strokeStyle = b.era === ctx.era ? 'rgba(242,194,48,0.75)' : cerrada ? 'rgba(160,140,110,0.18)' : 'rgba(255,230,180,0.22)';
+        g.lineWidth = (b.era === ctx.era ? 3 : 1.5) * dpr; g.setLineDash(cerrada ? [8 * dpr, 8 * dpr] : []); g.stroke(); g.setLineDash([]);
+      }
+      g.beginPath(); g.arc(ox, oy, (bandas[0]?.r0 ?? 0) * z, 0, Math.PI * 2); g.fillStyle = '#120e0a'; g.fill();
+      // el nombre de cada era, arriba y abajo de su anillo
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `bold ${Math.round(Math.max(11, Math.min(22, 40 * z)) * dpr)}px serif`;
+      for (const b of bandas) {
+        const r = b.r1 * z - 14 * dpr; if (r < 60 * dpr || r - b.r0 * z < 30 * dpr) continue;
+        const t = (ERAS[b.era - 1]?.nombre ?? 'Era ' + b.era) + (b.era > ctx.era ? ' · cerrada' : b.era === ctx.era ? ' · ahora' : '');
+        g.fillStyle = b.era > ctx.era ? 'rgba(180,160,130,0.45)' : b.era === ctx.era ? 'rgba(242,194,48,0.9)' : 'rgba(255,240,210,0.55)';
+        for (const sg of [-1, 1]) g.fillText(t, ox, oy + sg * r);
+      }
+    }
     const m = 40 * dpr, dentro = (x: number, y: number) => x > -m && y > -m && x < W + m && y < H + m;
     // ramas
     for (const n of SAB.NODOS_S) {
@@ -109,6 +136,7 @@ export function abrirTablero(o: OpcTablero): () => void {
       const p = P[n.id], [x, y] = aPant(p.x, p.y); if (!dentro(x, y)) continue;
       const e = estadoDe(s, n.id, ctx), col = n.sector ? SAB.SECTOR[n.sector].color : '#f2c230';
       const grande = n.tipo === 'raiz' ? 2.4 : n.tipo === 'sector' ? 1.8 : n.tipo === 'grupo' ? 1.25 : 1, r = rp * grande;
+      g.globalAlpha = n.era > ctx.era ? 0.45 : 1;
       g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
       g.fillStyle = e === 2 ? col : e === 1 ? '#2a2216' : '#18140f'; g.fill();
       g.lineWidth = Math.max(1, (e === 1 ? 2.5 : 1.3) * dpr);
@@ -121,6 +149,7 @@ export function abrirTablero(o: OpcTablero): () => void {
           g.save(); g.beginPath(); g.arc(x, y, r - 1, 0, Math.PI * 2); g.clip(); g.imageSmoothingEnabled = false; g.globalAlpha = e === 0 ? 0.35 : e === 0.5 ? 0.6 : 1;
           g.drawImage(ic, x - (w * f) / 2, y - (h * f) / 2, w * f, h * f); g.restore(); }
       }
+      g.globalAlpha = 1;
       if (conNombre || n.tipo === 'sector' || n.tipo === 'raiz') rotulos.push({ n, x, y: y + r + 3 * dpr, e });
     }
     // v0.99.283: los nombres no se pisan: primero el centro, los sectores, el elegido y los grupos; los que no caben, se esconden
@@ -136,8 +165,12 @@ export function abrirTablero(o: OpcTablero): () => void {
     }
     // cabecera: cuántos sabes y la fama de cada sector
     fondo.querySelector('.ts-cuenta')!.textContent = `${s.ap.length} de ${SAB.total()} puntos aprendidos`;
-    const pools = [...new Set(SAB.SECTORES.map((x) => x.fama))];
-    const html = pools.map((p) => `<span>${SAB.nombrePool(p).replace(/^fama (de |del )?/, '')}: <b>${Math.floor(SAB.famaDe(s, p))}</b></span>`).join('');
+    // v0.99.284: nivel del reino, experiencia, puntos por gastar y siguiente hito de población
+    SAB.normalizar(s);
+    const nv = s.nivel ?? 1, x0 = SAB.xpPara(nv), x1 = SAB.xpPara(nv + 1), pr = Math.max(0, Math.min(1, ((s.xp ?? 0) - x0) / Math.max(1, x1 - x0))), hs = SAB.siguienteHito(s), pob = Math.floor(o.pob?.() ?? 0);
+    const html = `<span>Nivel <b>${nv}</b></span><span class="ts-barra"><i style="width:${Math.round(pr * 100)}%"></i></span><span>${Math.floor(s.xp ?? 0)} / ${x1} de experiencia</span>`
+      + `<span class="ts-pd">Puntos: <b>${s.pd ?? 0}</b></span>`
+      + (hs ? `<span>Siguiente hito: <b>${hs.nombre}</b> (${Math.min(pob, hs.pob)} / ${hs.pob} habitantes${hs.era > ctx.era ? ', en la ' + ERAS[hs.era - 1].nombre : ''}): ${hs.eds.length} edificios</span>` : '<span>Todos los hitos logrados</span>');
     const fm = fondo.querySelector('.ts-fama')!; if (fm.innerHTML !== html) fm.innerHTML = html;
   }
 
@@ -149,9 +182,9 @@ export function abrirTablero(o: OpcTablero): () => void {
     const req = n.req.filter((r) => SAB.NODO_S[r]).map((r) => `<span class="${SAB.sabido(s, r) ? 'ok' : 'no'}">${SAB.NODO_S[r].nombre}</span>`).join(', ');
     ficha.innerHTML = `<h3 style="color:${sec?.color ?? '#f2c230'}">${n.nombre}</h3><p class="sub">${sec ? sec.nombre : 'Centro'} · ${({ raiz: 'centro', sector: 'sector', grupo: 'rama', ed: 'edificio', pieza: 'pieza del Rey', tropa: 'tropa', ax: 'arsenal del ejército', tec: 'tecnología', hab: 'habilidad del Rey', arb: 'mejora del reino' } as Record<string, string>)[n.tipo]}${n.era > 1 ? ` · era ${n.era}` : ''}</p>
       <p>${n.desc || ''}</p>
-      ${n.coste ? `<p>Cuesta <b>${n.coste}</b> de ${SAB.nombrePool(n.pool)} (tienes ${Math.floor(SAB.famaDe(s, n.pool))}).${rec ? ` Y ${rec}.` : ''}</p>` : ''}
+      ${n.tipo === 'ed' ? `<p>Los edificios no se compran: llegan con la población.${rec ? ` Al aprender pide ${rec}.` : ''}</p>` : n.coste ? `<p>Cuesta <b>${n.coste}</b> punto${n.coste > 1 ? 's' : ''} (tienes ${s.pd ?? 0}).${rec ? ` Y ${rec}.` : ''}</p>` : ''}
       ${req ? `<p class="sub">También pide: ${req}</p>` : ''}
-      ${sab ? '<p class="ok"><b>Ya lo sabes.</b></p>' : `<button class="primario ts-aprender" data-test="saber-aprender" ${no ? 'disabled' : ''}>Aprender</button>${no ? `<p class="no">${no}</p>` : ''}`}`;
+      ${sab ? '<p class="ok"><b>Ya lo sabes.</b></p>' : n.tipo === 'ed' ? `<p class="no">${no}</p>` : `<button class="primario ts-aprender" data-test="saber-aprender" ${no ? 'disabled' : ''}>Aprender</button>${no ? `<p class="no">${no}</p>` : ''}`}`;
     ficha.hidden = false;
     ficha.querySelector('.ts-aprender')?.addEventListener('click', () => {
       const err = o.aprender(id); if (err) { o.sonar('error'); ficha.querySelector('.no')?.remove(); ficha.insertAdjacentHTML('beforeend', `<p class="no">${err}</p>`); return; }

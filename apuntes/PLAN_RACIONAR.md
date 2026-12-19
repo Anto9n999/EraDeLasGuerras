@@ -45,3 +45,6 @@
 3. Tabla de hitos con los anillos del árbol cerrados por tiempo activo.
 4. Mecánicas colgadas de la tabla de hitos, con aviso previo.
 5. Recomendados y avisos.
+
+## Lo que eligió el usuario (19-12-2026) y se hizo en v0.99.284
+Organización como estaba, anillos por era, edificios por hitos de población y puntos al subir de nivel (como Cities: Skylines), sin tiempo de estudio. La tabla de mecánicas por tiempo activo sigue pendiente para los retoques finales.

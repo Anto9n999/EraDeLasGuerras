@@ -2267,3 +2267,8 @@ body.m-aerea #aviso { top: 118px !important; } /* v0.99.270: los avisos debajo d
 .tab-saber .ts-ficha h3 { margin: 0 0 2px; }
 .tab-saber .ts-ficha .ok { color: #9ae08a; } .tab-saber .ts-ficha .no { color: #ff9a80; }
 .tab-saber .ts-ficha button { width: 100%; margin-top: 6px; }
+/* v0.99.284: barra de nivel del reino en el Árbol del Saber */
+.tab-saber .ts-fama { align-items: center; max-width: 80%; font-size: 13px; }
+.tab-saber .ts-barra { display: inline-block; width: 140px; height: 8px; background: #2a2216; border: 1px solid #6a5a3a; border-radius: 4px; overflow: hidden; }
+.tab-saber .ts-barra i { display: block; height: 100%; background: linear-gradient(90deg, #c89a2a, #ffe680); }
+.tab-saber .ts-pd { padding: 1px 8px; border-radius: 6px; background: #3a2a10; border: 1px solid #c89a2a; }

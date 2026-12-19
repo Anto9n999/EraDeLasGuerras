@@ -595,7 +595,9 @@ export const desbloqueado = (e: Economia, tipo: TipoEd, nivelCastillo = 1) => (D
 
 /** ¿Se puede construir este edificio ya? (era, requisitos y maravillas únicas) */
 /** v0.99.281: lo aprendido en el Árbol del Saber. `ap` = nodos sabidos; `fama` = fama por rama (se gasta al aprender). */
-export interface Saber { ap: string[]; fama: Record<string, number> }
+export interface Saber { ap: string[]; fama: Record<string, number>;
+  /** v0.99.284 (como Cities Skylines): experiencia del reino, nivel alcanzado, puntos por gastar y hitos de población logrados */
+  xp?: number; nivel?: number; pd?: number; hitos?: number }
 const cacheSaber = new WeakMap<string[], { n: number; s: Set<string> }>();
 /** ¿Sabe este nodo del Árbol del Saber? Sin árbol (pruebas, IA, partidas sin él) todo vale. */
 export function sabe(e: { saber?: Saber }, id: string): boolean {
@@ -605,7 +607,7 @@ export function sabe(e: { saber?: Saber }, id: string): boolean {
 }
 export function motivoNoEdificio(e: Economia, tipo: TipoEd, nivelCastillo = 99): string | null {
   const d = DEF[tipo];
-  if (!sabe(e, 'ed:' + tipo)) return 'Apréndelo antes en el Árbol del Saber.';
+  if (!sabe(e, 'ed:' + tipo)) return 'Aún no: se abre al llegar a más habitantes (mira los hitos en el Árbol del Saber).';
   const f = faltaRequisito(e, REQUISITO[tipo], nivelCastillo);
   if ((d.era ?? 1) <= eraDe(e) && f) return `🔒 Necesitas: ${f}.`;
   if ((d.era ?? 1) > eraDe(e)) return `Se desbloquea en la ${ERAS[(d.era ?? 1) - 1].nombre}.`;
