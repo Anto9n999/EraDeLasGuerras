@@ -1,8 +1,7 @@
 
-  VITE v8.4.2  ready in 297 ms
+  VITE v8.4.2  ready in 165 ms
 
-  ➜  Local:   http://localhost:5200/
+  ➜  Local:   http://localhost:5199/
   ➜  Network: use --host to expose
-11:24:28 PM [vite] (client) page reload src/render/mapa.ts
-11:25:28 PM [vite] (client) page reload src/render/mapa.ts
-11:26:36 PM [vite] (client) page reload src/render/mapa.ts
+9:08:05 PM [vite] (client) page reload package.json
+9:08:05 PM [vite] (client) page reload apuntes/MAPA_MENTAL.html

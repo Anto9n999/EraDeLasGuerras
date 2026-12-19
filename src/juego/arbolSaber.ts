@@ -216,7 +216,10 @@ export const NODOS_S: NodoS[] = construir();
 /** v0.99.286: la ERA POLAR (era 6) es la del continente helado: no se llega desde la Biblioteca sino con los hallazgos del norte.
  *  Son suyos los edificios que abre un hallazgo, las tropas polares y las piezas del Rey del Norte helado (zona 4). */
 export const ERA_POLAR = 6;
-for (const n of NODOS_S) if (n.id.startsWith('rs:') ? n.era > 5 : (n.tipo === 'ed' && REQUISITO[n.ref as TipoEd]?.hallazgo) || (n.tipo === 'tropa' && esPolar(n.ref)) || (n.tipo === 'pieza' && PIEZA_REY[n.ref]?.zona === 4)) n.era = ERA_POLAR;
+for (const n of NODOS_S) if (n.id.startsWith('rs:') ? n.era > 5 : (n.tipo === 'ed' && REQUISITO[n.ref as TipoEd]?.hallazgo) || (n.tipo === 'tropa' && esPolar(n.ref)) || (n.tipo === 'pieza' && PIEZA_REY[n.ref]?.zona === 4)
+  // v0.99.289: tecnologías, arsenal y escalones altos de los grandes árboles del continente helado
+  || (n.tipo === 'tec' && !!TEC[n.ref as keyof typeof TEC]?.polar) || (n.tipo === 'ax' && !!((ARMAS as Record<string, { polar?: boolean }>)[n.ref] ?? (ARMADURAS as Record<string, { polar?: boolean }>)[n.ref])?.polar)
+  || (n.tipo === 'arb' && (NODOS_ARB.find((x) => x.id === n.ref)?.fila ?? 0) >= 7)) n.era = ERA_POLAR;
 // lo que colgaba de un punto polar sin serlo pasa a colgar del abuelo (si no, abrir la Escuela abriría el Santuario del Norte)
 { const P = new Map(NODOS_S.map((n) => [n.id, n]));
   for (const n of NODOS_S) { let pa = n.padre ? P.get(n.padre) : undefined; while (pa && pa.era === ERA_POLAR && n.era !== ERA_POLAR) { n.padre = pa.padre; pa = n.padre ? P.get(n.padre) : undefined; } }

@@ -3002,7 +3002,7 @@ function premioLeyenda(tipo: 'jefe' | 'ruina', clave: string) {
     if ('reliquia' in p) { tengo.push(p.reliquia); avisar(`🏺 ¡Ruinas exploradas! Encuentras una reliquia: ${LY.RELIQUIA[p.reliquia].nombre} (${LY.RELIQUIA[p.reliquia].desc}).`, 'bien'); }
     else {
       const s = TC.inv(eco);
-      const libre = TC.ORDEN_TEC.find((id) => !s.hechas.includes(id) && (!TC.TEC[id].requiere || s.hechas.includes(TC.TEC[id].requiere!)));
+      const libre = TC.ORDEN_TEC.find((id) => !s.hechas.includes(id) && !TC.TEC[id].polar && (!TC.TEC[id].requiere || s.hechas.includes(TC.TEC[id].requiere!)));
       if (libre) { s.hechas.push(libre); if (s.actual?.id === libre) s.actual = null; avisar(`📜 ¡Ruinas exploradas! Encuentras los planos de «${TC.TEC[libre].nombre}»: ya lo sabes, sin investigar.`, 'bien'); }
       else { dar({ oro: 1500 }); avisar('📜 ¡Ruinas exploradas! Planos que ya conocías: los vendes por 1500 de oro.', 'bien'); }
     }
@@ -10438,7 +10438,7 @@ function actualizarCombate(dt: number) {
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
     bonoCaptura: B.bonoDomador(eco) + HL.captura(eco) + GA.ef(eco, 'captura'), antiaereo: TC.antiaereo(eco), trepaExtra: TC.trepaExtra(eco), // v0.99.10
     noche: luzAhora() < 0.35, visto: enCamara, retoHorda: RT.multHorda(estado.retos), iluminado: (x: number, y: number) => lucesCiudad().ilum(x, y) || faroleroCerca(x, y), farolas: farolasEncendidas(), // v0.99.11 / v0.99.19
-    arsenal: { ataque: (o, b) => AX.multAtaque(eco, o, b), recibe: (t) => AX.multRecibido(eco, t), vel: AX.multVel(eco) }, // v0.99.21
+    arsenal: { ataque: (o, b, t) => AX.multAtaque(eco, o, b, t), recibe: (t) => AX.multRecibido(eco, t), vel: AX.multVel(eco) }, // v0.99.21
     bonoAtaque: E.bonoAtaque(eco) * (FL.activo(estado.efectos, 'fuerza', Date.now()) ? FL.MULT.fuerza : 1) * (H.heroeActivo(estado.reino, 'general', Date.now()) ? 1.15 : 1) * (gritoHasta > Date.now() ? 1 + H.GRITO.bono : 1),
     cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 2.5 } : null, // v0.99.7: salen por la puerta (el cuartel es sólido)
     transitable,

@@ -19,9 +19,13 @@ export type IdTec =
   | 'apuntalado' | 'sondeo' | 'ventilacion' | 'guardia_minera' | 'taladros'
   | 'runas' | 'alquimia' | 'eter_arcano'
   | 'globos' | 'aerodromos' | 'escuadrillas'
-  | 'torsion' | 'antiaereo' | 'polvora' | 'fusiles' | 'fosos_hondos' | 'electricidad' | 'mecanica' | 'banca' | 'dramaturgia' | 'ley' | 'medicina';
+  | 'torsion' | 'antiaereo' | 'polvora' | 'fusiles' | 'fosos_hondos' | 'electricidad' | 'mecanica' | 'banca' | 'dramaturgia' | 'ley' | 'medicina'
+  // v0.99.289: Era del Éter y Era Polar
+  | 'motores_eter' | 'telegrafo_eter' | 'acorazado_eter' | 'bolsa_eter' | 'invernaderos_eter' | 'sueros_eter'
+  | 'calderas_polares' | 'brujula_aurora' | 'forja_hielo' | 'rutas_banquisa' | 'pesca_polar' | 'saber_antiguos';
 
-export interface DefTec { rama: Rama; nombre: string; desc: string; coste: Coste; tiempo: number; era: number; requiere?: IdTec }
+export interface DefTec { rama: Rama; nombre: string; desc: string; coste: Coste; tiempo: number; era: number; requiere?: IdTec;
+  /** v0.99.289: mejoras sueltas (se suman con las de los grandes árboles) y avance del continente helado (Era Polar) */ ef?: Partial<Record<AR.Efecto, number>>; polar?: boolean }
 
 export const RAMAS: { id: Rama; nombre: string; icono: string }[] = [
   { id: 'militar', nombre: 'Militar', icono: '⚔' },
@@ -80,8 +84,23 @@ export const TEC: Record<IdTec, DefTec> = {
   dramaturgia: { rama: 'sociedad', nombre: 'Dramaturgia', desc: 'Obras y comedias: desbloquea el Teatro.', coste: { madera: 100, oro: 100 }, tiempo: 40, era: 1 },
   ley: { rama: 'sociedad', nombre: 'Código de leyes', desc: 'Leyes escritas y alguaciles: desbloquea la Comisaría.', coste: { madera: 120, piedra: 80, oro: 120 }, tiempo: 50, era: 1, requiere: 'dramaturgia' },
   medicina: { rama: 'sociedad', nombre: 'Medicina', desc: 'Remedios de hierbas y cirujanos: desbloquea el Hospital.', coste: { madera: 150, comida: 150, oro: 200 }, tiempo: 70, era: 2, requiere: 'ley' },
+  // v0.99.289: ERA DEL ÉTER (mejoras de verdad, se suman a las de los grandes árboles)
+  motores_eter: { rama: 'ingenieria', nombre: 'Motores de éter', desc: 'Grúas y montacargas movidos por éter: las obras van un 20 % más rápido.', coste: { acero: 250, laton: 200, eter: 60, oro: 700 }, tiempo: 160, era: 5, requiere: 'mecanica', ef: { obras: 0.2 } },
+  telegrafo_eter: { rama: 'arcano', nombre: 'Telégrafo de éter', desc: 'Los sabios del reino se hablan al instante: la investigación va un 20 % más rápido y el reino gana +4 de felicidad.', coste: { cobre: 300, laton: 200, eter: 80, oro: 800 }, tiempo: 170, era: 5, requiere: 'eter_arcano', ef: { investigacion: 0.2, felicidad: 4 } },
+  acorazado_eter: { rama: 'militar', nombre: 'Blindaje de éter', desc: 'Placas cargadas de éter para los soldados: +12 % de ataque de tus tropas y +60 de vida del Rey.', coste: { acero: 350, eter: 100, oro: 900 }, tiempo: 180, era: 5, requiere: 'fusiles', ef: { tropas_ataque: 0.12, rey_vida: 60 } },
+  bolsa_eter: { rama: 'economia', nombre: 'Bolsa del éter', desc: 'Cotizaciones por tubo neumático: +12 % de impuestos y +5 % en las ventas.', coste: { laton: 250, eter: 60, oro: 1000 }, tiempo: 160, era: 5, requiere: 'banca', ef: { impuestos: 0.12, venta: 0.05 } },
+  invernaderos_eter: { rama: 'economia', nombre: 'Invernaderos de éter', desc: 'Lámparas de éter sobre los cultivos: +15 % de comida y +5 % de todos los recursos.', coste: { madera: 400, laton: 150, eter: 60, oro: 700 }, tiempo: 150, era: 5, requiere: 'bolsa_eter', ef: { comida: 0.15, recurso: 0.05 } },
+  sueros_eter: { rama: 'bestias', nombre: 'Sueros de éter', desc: 'Tónicos para las bestias de guerra: +20 % de vida de tus bestias y +8 % de captura.', coste: { comida: 400, eter: 80, oro: 700 }, tiempo: 150, era: 5, requiere: 'bardas', ef: { vida_bestias: 0.2, captura: 0.08 } },
+  // v0.99.289: ERA POLAR (se aprenden al llegar al continente helado)
+  calderas_polares: { rama: 'ingenieria', nombre: 'Calderas polares', desc: 'Calderas que no se hielan: las obras van otro 20 % más rápido y se recoge un 8 % más de todo.', coste: { acero: 400, laton: 300, eter: 120, oro: 1200 }, tiempo: 200, era: 5, requiere: 'motores_eter', polar: true, ef: { obras: 0.2, recurso: 0.08 } },
+  brujula_aurora: { rama: 'navegacion', nombre: 'Brújula de la aurora', desc: 'Guía por las luces del cielo: tu Rey va un 12 % más rápido y tu barco un 20 %.', coste: { laton: 300, eter: 100, oro: 1000 }, tiempo: 180, era: 5, requiere: 'helice', polar: true, ef: { rey_vel: 0.12, barco: 0.2 } },
+  forja_hielo: { rama: 'militar', nombre: 'Forja del hielo eterno', desc: 'Armas templadas en hielo que nunca se funde: +15 % de ataque de tus tropas y +6 de ataque del Rey.', coste: { acero: 500, eter: 150, oro: 1400 }, tiempo: 220, era: 5, requiere: 'acorazado_eter', polar: true, ef: { tropas_ataque: 0.15, rey_ataque: 6 } },
+  rutas_banquisa: { rama: 'economia', nombre: 'Rutas de la banquisa', desc: 'Caravanas en trineo entre los pueblos del norte: +15 % de impuestos y +8 % en las ventas.', coste: { madera: 500, laton: 200, eter: 80, oro: 1200 }, tiempo: 200, era: 5, requiere: 'invernaderos_eter', polar: true, ef: { impuestos: 0.15, venta: 0.08 } },
+  pesca_polar: { rama: 'bestias', nombre: 'Domadores del polo', desc: 'Lo que se aprende de mamuts y osos blancos: +25 % de vida de tus bestias, +10 % de captura y +10 % de comida.', coste: { comida: 600, eter: 100, oro: 1000 }, tiempo: 200, era: 5, requiere: 'sueros_eter', polar: true, ef: { vida_bestias: 0.25, captura: 0.1, comida: 0.1 } },
+  saber_antiguos: { rama: 'arcano', nombre: 'Saber de los Antiguos', desc: 'Lo que guardan las ruinas del continente helado: la investigación va un 25 % más rápido, +6 de felicidad y +80 de vida del Rey.', coste: { laton: 300, eter: 200, oro: 1500 }, tiempo: 240, era: 5, requiere: 'telegrafo_eter', polar: true, ef: { investigacion: 0.25, felicidad: 6, rey_vida: 80 } },
 };
 export const ORDEN_TEC: IdTec[] = Object.keys(TEC) as IdTec[];
+for (const id of ORDEN_TEC) if (TEC[id].ef) AR.EF_TEC[id] = TEC[id].ef!; // v0.99.289: los grandes árboles suman estos efectos
 
 /** Estado de investigación guardado dentro de la economía. */
 export interface Investigacion { hechas: IdTec[]; actual: { id: IdTec; t: number } | null }
@@ -99,6 +118,7 @@ export function motivoNoInvestigar(e: Economia, id: IdTec, eraActual: number, ha
   if (s.actual) return `Ya estás investigando ${TEC[s.actual.id].nombre}.`;
   if (d.requiere && !s.hechas.includes(d.requiere)) return `Antes: ${TEC[d.requiere].nombre}.`;
   if (d.era > eraActual) return `Llega en la era ${d.era}.`;
+  if (d.polar && !e.saber?.polar) return 'Llega en la Era Polar (en el continente helado).';
   return null;
 }
 /** Empieza a investigar (cobra). Devuelve false si no se puede o no alcanza. */

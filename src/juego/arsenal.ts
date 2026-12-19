@@ -1,7 +1,7 @@
 // v0.99.21: ARSENAL. Muchas tropas nuevas especializadas (genéricas, de bioma, cazamonstruos, de PvP y de mar)
 // y armas y armaduras para TODO el ejército (se forjan una vez en el cuartel y se equipan). Lógica pura.
 import type { DefU, TipoU, Bando } from './combate';
-import { T } from '../mundo/mundo';
+import { T, BIOMAS_POLARES } from '../mundo/mundo';
 
 export type Especialidad = 'generica' | 'bioma' | 'monstruo' | 'pvp' | 'mar';
 export const ESPECIALIDADES: Record<Especialidad, { nombre: string; icono: string; desc: string }> = {
@@ -67,8 +67,8 @@ export const nivelABordo = (t: string) => ((TROPAS_NUEVAS as Record<string, DefN
 // ---------------- armas y armaduras del ejército ----------------
 export type Contra = 'nocturnos' | 'saurios' | 'bestias' | 'arcanos' | 'vapor' | 'piratas' | 'gigantes';
 const CONTRA: Record<Contra, TipoU[]> = { nocturnos: NOCTURNOS, saurios: SAURIOS, bestias: BESTIAS, arcanos: ARCANOS, vapor: VAPOR, piratas: PIRATAS, gigantes: GIGANTES };
-export interface DefArma { nombre: string; icono: string; desc: string; era: number; coste: Partial<Record<string, number>>; ataque?: number; contra?: Contra; vsContra?: number; pvp?: number; terreno?: number[]; vsTerreno?: number }
-export interface DefArmadura { nombre: string; icono: string; desc: string; era: number; coste: Partial<Record<string, number>>; recibe: number; vel?: number; terreno?: number[]; recibeTerreno?: number; mar?: number; pvp?: number }
+export interface DefArma { /** v0.99.289: se aprende en la Era Polar */ polar?: boolean; nombre: string; icono: string; desc: string; era: number; coste: Partial<Record<string, number>>; ataque?: number; contra?: Contra; vsContra?: number; pvp?: number; terreno?: number[]; vsTerreno?: number }
+export interface DefArmadura { /** v0.99.289 */ polar?: boolean; nombre: string; icono: string; desc: string; era: number; coste: Partial<Record<string, number>>; recibe: number; vel?: number; terreno?: number[]; recibeTerreno?: number; mar?: number; pvp?: number }
 export const ARMAS = {
   lanzas_fresno: { nombre: 'Lanzas de fresno', icono: '🪵', era: 1, desc: '+8 % de ataque.', coste: { madera: 150, oro: 40 }, ataque: 1.08 },
   filos_plata: { nombre: 'Filos de plata', icono: '🌙', era: 1, desc: '+60 % contra los monstruos de la noche.', coste: { hierro: 60, oro: 120 }, contra: 'nocturnos', vsContra: 1.6 },
@@ -81,6 +81,14 @@ export const ARMAS = {
   balas_eter: { nombre: 'Balas de éter', icono: '✦', era: 4, desc: '+50 % contra gólems y espíritus arcanos.', coste: { laton: 120, eter: 40, oro: 120 }, contra: 'arcanos', vsContra: 1.5 },
   llaves_desguace: { nombre: 'Llaves de desguace', icono: '🔧', era: 4, desc: '+50 % contra las máquinas de vapor del Confín.', coste: { hierro: 250, laton: 100 }, contra: 'vapor', vsContra: 1.5 },
   hojas_engranaje: { nombre: 'Hojas de engranaje', icono: '⚙', era: 5, desc: '+25 % de ataque.', coste: { acero: 200, laton: 150, eter: 40, oro: 200 }, ataque: 1.25 },
+  // v0.99.289: más arsenal de la Era del Éter
+  lanzas_rayo: { nombre: 'Lanzas de rayo', icono: '⚡', era: 5, desc: '+20 % de ataque y +60 % contra las máquinas de vapor.', coste: { acero: 250, cobre: 150, eter: 60, oro: 250 }, ataque: 1.2, contra: 'vapor', vsContra: 1.6 },
+  exorcizadores: { nombre: 'Fusiles exorcistas', icono: '✷', era: 5, desc: '+20 % de ataque y +70 % contra gólems y espíritus arcanos.', coste: { acero: 200, laton: 150, eter: 80, oro: 300 }, ataque: 1.2, contra: 'arcanos', vsContra: 1.7 },
+  sables_duelo_eter: { nombre: 'Sables de duelo de éter', icono: '🤺', era: 5, desc: '+20 % de ataque y fuerza ×1,35 al asaltar a otros jugadores.', coste: { acero: 250, eter: 60, oro: 350 }, ataque: 1.2, pvp: 1.35 },
+  // v0.99.289: Era Polar (se aprenden en el continente helado)
+  hachas_escarcha: { nombre: 'Hachas de escarcha', icono: '❄', era: 5, polar: true, desc: '+28 % de ataque; en los biomas del norte, un 20 % más.', coste: { acero: 300, eter: 80, oro: 400 }, ataque: 1.28, terreno: [...BIOMAS_POLARES, T.TUNDRA, T.GLACIAR], vsTerreno: 1.2 },
+  arpones_mamut: { nombre: 'Arpones de mamut', icono: '🦣', era: 5, polar: true, desc: '+25 % de ataque y +70 % contra bestias gigantes.', coste: { acero: 300, madera: 300, eter: 60, oro: 350 }, ataque: 1.25, contra: 'gigantes', vsContra: 1.7 },
+  filos_aurora: { nombre: 'Filos de la aurora', icono: '✺', era: 5, polar: true, desc: '+35 % de ataque: el mejor acero del mundo.', coste: { acero: 450, laton: 200, eter: 150, oro: 600 }, ataque: 1.35 },
 } satisfies Record<string, DefArma>;
 export const ARMADURAS = {
   cuero: { nombre: 'Cuero curtido', icono: '🟫', era: 1, desc: '−8 % de daño recibido.', coste: { comida: 80, madera: 60 }, recibe: 0.92 },
@@ -92,6 +100,13 @@ export const ARMADURAS = {
   coraza_laton: { nombre: 'Coraza de latón', icono: '🏰', era: 3, desc: '−18 % y defensa ×1,2 frente a asaltos de otros jugadores.', coste: { laton: 120, hierro: 120, oro: 100 }, recibe: 0.82, pvp: 1.2 },
   traje_ceniza: { nombre: 'Traje de ceniza', icono: '🌋', era: 4, desc: '−15 %; en volcanes, ceniza y chatarrales −35 %.', coste: { hierro: 150, carbon: 100, laton: 60 }, recibe: 0.85, terreno: [T.VOLCAN, T.CENIZA, T.CHATARRAL, T.BREA], recibeTerreno: 0.65 },
   malla_eter: { nombre: 'Malla de éter', icono: '✧', era: 5, desc: '−35 % de daño recibido.', coste: { acero: 250, eter: 80, oro: 250 }, recibe: 0.65 },
+  // v0.99.289: más armaduras de la Era del Éter
+  coraza_resortes: { nombre: 'Coraza de resortes', icono: '🌀', era: 5, desc: '−25 % de daño recibido y +12 % de velocidad.', coste: { acero: 250, laton: 200, eter: 50, oro: 250 }, recibe: 0.75, vel: 1.12 },
+  escudos_eter: { nombre: 'Escudos de éter', icono: '🔰', era: 5, desc: '−30 % y defensa ×1,3 frente a asaltos de otros jugadores.', coste: { acero: 300, eter: 80, oro: 350 }, recibe: 0.7, pvp: 1.3 },
+  // v0.99.289: Era Polar
+  pieles_oso_blanco: { nombre: 'Pieles de oso blanco', icono: '🐻', era: 5, polar: true, desc: '−30 %; en los biomas del norte −50 %.', coste: { comida: 400, acero: 200, eter: 60, oro: 350 }, recibe: 0.7, terreno: [...BIOMAS_POLARES, T.TUNDRA, T.GLACIAR, T.MAR_HELADO], recibeTerreno: 0.5 },
+  placas_hielo: { nombre: 'Placas de hielo eterno', icono: '🧊', era: 5, polar: true, desc: '−42 % de daño recibido, pero −6 % de velocidad.', coste: { acero: 400, eter: 120, oro: 500 }, recibe: 0.58, vel: 0.94 },
+  manto_aurora: { nombre: 'Manto de la aurora', icono: '🌌', era: 5, polar: true, desc: '−38 % de daño recibido y +8 % de velocidad.', coste: { acero: 400, laton: 250, eter: 150, oro: 650 }, recibe: 0.62, vel: 1.08 },
 } satisfies Record<string, DefArmadura>;
 export type IdArma = keyof typeof ARMAS;
 export type IdArmadura = keyof typeof ARMADURAS;
@@ -124,10 +139,11 @@ export function equipar(e: ConArsenal, id: string): boolean {
 }
 
 /** Multiplicador de ataque de TUS tropas contra `objetivo` (arma del ejército). */
-export function multAtaque(e: ConArsenal, objetivo: TipoU | 'rey', bandoObj?: Bando): number {
+export function multAtaque(e: ConArsenal, objetivo: TipoU | 'rey', bandoObj?: Bando, tipoCasilla?: number): number {
   const d = arma(e);
   if (!d) return 1;
   let m = d.ataque ?? 1;
+  if (d.terreno && tipoCasilla !== undefined && d.terreno.includes(tipoCasilla)) m *= d.vsTerreno ?? 1; // v0.99.289
   if (d.contra && objetivo !== 'rey' && (CONTRA[d.contra].includes(objetivo) || (d.contra === 'bestias' && bandoObj === 'salvaje'))) m *= d.vsContra ?? 1;
   return m;
 }

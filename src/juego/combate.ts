@@ -546,7 +546,7 @@ export interface Entorno {
   noche?: boolean;
   iluminado?: (x: number, y: number) => boolean;
   /** v0.99.21: armas y armaduras del ejército: ×ataque contra un objetivo, ×daño recibido según el terreno, ×velocidad */
-  arsenal?: { ataque: (obj: TipoU | 'rey', bando?: Bando) => number; recibe: (tipoCasilla?: number) => number; vel: number };
+  arsenal?: { ataque: (obj: TipoU | 'rey', bando?: Bando, tipoCasilla?: number) => number; recibe: (tipoCasilla?: number) => number; vel: number };
   /** v0.99.19: farolas encendidas (las Polillas de brasa vuelan hacia ellas) */
   farolas?: { id: number; x: number; y: number }[];
   trepaExtra?: number;
@@ -644,7 +644,8 @@ function mover(u: { x: number; y: number }, tx: number, ty: number, vel: number,
 
 function danio(atac: Unidad, obj: TipoU | 'rey', bandoObj?: Bando) {
   const d = DEFU[atac.tipo];
-  const extra = atac.bando === 'rey' ? (arsenalG?.ataque(obj, bandoObj) ?? 1) * (AS2.enSuTerreno(atac.tipo, tipoEnG?.(Math.floor(atac.x), Math.floor(atac.y))) ? AS2.BONO_TERRENO.ataque : 1) : 1; // v0.99.21
+  const casilla = atac.bando === 'rey' ? tipoEnG?.(Math.floor(atac.x), Math.floor(atac.y)) : undefined;
+  const extra = atac.bando === 'rey' ? (arsenalG?.ataque(obj, bandoObj, casilla) ?? 1) * (AS2.enSuTerreno(atac.tipo, casilla) ? AS2.BONO_TERRENO.ataque : 1) : 1; // v0.99.21
   return extra * (atac.fa ?? 1) * d.ataque * (atac.var !== undefined ? HO.factorAtaque(HO.variante(atac.var), atac.vida / vidaMax(atac)) : atac.mult ?? 1) * (obj !== 'rey' && d.fuerte?.includes(obj) ? 1.6 : 1) * (atac.bando === 'rey' ? bonoRey * bonoRango(atac).ataque * (atac.ins ? INS.bono(atac, !!d.distancia, escuelasG).ataque : 1) * (d.distancia ? bonoDist : 1) * (d.vuela ? aire.ataque : 1) : 1);
 }
 

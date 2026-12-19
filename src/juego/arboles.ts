@@ -27,27 +27,27 @@ export const ARBOLES: { id: IdArbol; nombre: string; icono: string; pista: strin
 type Rama = { rama: string; icono: string; ef: Partial<Record<Efecto, number>>; nombres: string[]; saber?: IdSaber; mat?: IdMat };
 const RAMAS: Record<IdArbol, Rama[]> = {
   rey: [
-    { rama: 'Espada', icono: '🗡', ef: { rey_ataque: 3 }, nombres: ['Filo templado', 'Estocada', 'Mandoble', 'Hoja de vapor', 'Tajo de éter', 'Espada del Confín'], mat: 'ascua' },
-    { rama: 'Coraza', icono: '🛡', ef: { rey_vida: 25 }, nombres: ['Cuero curtido', 'Cota de malla', 'Placas remachadas', 'Coraza de latón', 'Blindaje engranado', 'Armadura del Confín'], mat: 'laton' },
-    { rama: 'Caminos', icono: '🥾', ef: { rey_vel: 0.03 }, nombres: ['Paso largo', 'Botas herradas', 'Atajos', 'Botas de muelle', 'Zancada de vapor', 'Viajero de los mundos'] },
+    { rama: 'Espada', icono: '🗡', ef: { rey_ataque: 3 }, nombres: ['Filo templado', 'Estocada', 'Mandoble', 'Hoja de vapor', 'Tajo de éter', 'Espada del Confín', 'Hoja de éter cantor', 'Filo de escarcha', 'Espada de la aurora'], mat: 'ascua' },
+    { rama: 'Coraza', icono: '🛡', ef: { rey_vida: 25 }, nombres: ['Cuero curtido', 'Cota de malla', 'Placas remachadas', 'Coraza de latón', 'Blindaje engranado', 'Armadura del Confín', 'Coraza de éter vivo', 'Placas de hielo eterno', 'Armadura del polo'], mat: 'laton' },
+    { rama: 'Caminos', icono: '🥾', ef: { rey_vel: 0.03 }, nombres: ['Paso largo', 'Botas herradas', 'Atajos', 'Botas de muelle', 'Zancada de vapor', 'Viajero de los mundos', 'Pasos de éter', 'Raquetas de los antiguos', 'Andar sobre la ventisca'] },
   ],
   ejercito: [
-    { rama: 'Disciplina', icono: '🎖', ef: { tropas_ataque: 0.03 }, nombres: ['Instrucción', 'Orden cerrado', 'Veteranos', 'Fuego por descargas', 'Escuela de oficiales', 'Estado mayor'], saber: 'tactica' },
-    { rama: 'Bestias de guerra', icono: '🦖', ef: { vida_bestias: 0.04 }, nombres: ['Corrales firmes', 'Bardas de cuero', 'Bardas de hierro', 'Domadores veteranos', 'Bestias acorazadas', 'Señor de los titanes'], saber: 'bestias' },
-    { rama: 'Capturas', icono: '🪢', ef: { captura: 0.03 }, nombres: ['Lazos', 'Redes lastradas', 'Cebos', 'Jaulas de hierro', 'Silbato de domador', 'Cazador de leyendas'], saber: 'bestias' },
+    { rama: 'Disciplina', icono: '🎖', ef: { tropas_ataque: 0.03 }, nombres: ['Instrucción', 'Orden cerrado', 'Veteranos', 'Fuego por descargas', 'Escuela de oficiales', 'Estado mayor', 'Mando por telégrafo de éter', 'Disciplina del hielo', 'Ejército de la aurora'], saber: 'tactica' },
+    { rama: 'Bestias de guerra', icono: '🦖', ef: { vida_bestias: 0.04 }, nombres: ['Corrales firmes', 'Bardas de cuero', 'Bardas de hierro', 'Domadores veteranos', 'Bestias acorazadas', 'Señor de los titanes', 'Bestias de éter', 'Mamuts de guerra', 'Señor de las bestias del polo'], saber: 'bestias' },
+    { rama: 'Capturas', icono: '🪢', ef: { captura: 0.03 }, nombres: ['Lazos', 'Redes lastradas', 'Cebos', 'Jaulas de hierro', 'Silbato de domador', 'Cazador de leyendas', 'Redes de éter', 'Trampas de hielo', 'Cazador del fin del mundo'], saber: 'bestias' },
   ],
   ciudad: [
-    { rama: 'Tesoro', icono: '💰', ef: { impuestos: 0.03 }, nombres: ['Libros de cuentas', 'Recaudadores', 'Casa de la moneda', 'Bolsa de comercio', 'Banca de vapor', 'Tesoro real'] },
-    { rama: 'Mercados', icono: '⚖', ef: { venta: 0.02 }, nombres: ['Pesos justos', 'Ferias', 'Lonjas', 'Gremios mercantes', 'Compañías de ultramar', 'Monopolio real'], saber: 'mar' },
-    { rama: 'Pueblo', icono: '🎭', ef: { felicidad: 1.5 }, nombres: ['Fiestas', 'Plazas', 'Fuentes', 'Teatros', 'Óperas de vapor', 'Edad dorada'] },
-    { rama: 'Obras', icono: '🏗', ef: { obras: 0.04 }, nombres: ['Andamios', 'Grúas de madera', 'Grúas de vapor', 'Prefabricados', 'Brigadas de autómatas', 'Arquitectura del Confín'], mat: 'laton' },
-    { rama: 'Cosechas', icono: '🌾', ef: { recurso: 0.025 }, nombres: ['Rotación', 'Arados de hierro', 'Molinos', 'Trilladoras de vapor', 'Abonos de brea', 'Tierra prometida'], mat: 'brea' },
-    { rama: 'Sabios', icono: '📚', ef: { investigacion: 0.04 }, nombres: ['Escribas', 'Copistas', 'Imprentas', 'Academias', 'Calculadoras de engranajes', 'Biblioteca del mundo'], saber: 'antiguo' },
+    { rama: 'Tesoro', icono: '💰', ef: { impuestos: 0.03 }, nombres: ['Libros de cuentas', 'Recaudadores', 'Casa de la moneda', 'Bolsa de comercio', 'Banca de vapor', 'Tesoro real', 'Banca del éter', 'Oro de los glaciares', 'Tesoro del polo'] },
+    { rama: 'Mercados', icono: '⚖', ef: { venta: 0.02 }, nombres: ['Pesos justos', 'Ferias', 'Lonjas', 'Gremios mercantes', 'Compañías de ultramar', 'Monopolio real', 'Lonjas aéreas', 'Rutas del hielo', 'Mercado de las auroras'], saber: 'mar' },
+    { rama: 'Pueblo', icono: '🎭', ef: { felicidad: 1.5 }, nombres: ['Fiestas', 'Plazas', 'Fuentes', 'Teatros', 'Óperas de vapor', 'Edad dorada', 'Faroles de éter', 'Fiestas de la aurora', 'Paz de las nieves'] },
+    { rama: 'Obras', icono: '🏗', ef: { obras: 0.04 }, nombres: ['Andamios', 'Grúas de madera', 'Grúas de vapor', 'Prefabricados', 'Brigadas de autómatas', 'Arquitectura del Confín', 'Andamios flotantes', 'Muros de hielo prensado', 'Ciudad de cristal'], mat: 'laton' },
+    { rama: 'Cosechas', icono: '🌾', ef: { recurso: 0.025 }, nombres: ['Rotación', 'Arados de hierro', 'Molinos', 'Trilladoras de vapor', 'Abonos de brea', 'Tierra prometida', 'Invernaderos de éter', 'Granjas termales', 'Vergel bajo el hielo'], mat: 'brea' },
+    { rama: 'Sabios', icono: '📚', ef: { investigacion: 0.04 }, nombres: ['Escribas', 'Copistas', 'Imprentas', 'Academias', 'Calculadoras de engranajes', 'Biblioteca del mundo', 'Máquinas pensantes', 'Archivos de los antiguos', 'Saber de la aurora'], saber: 'antiguo' },
   ],
   mar: [
-    { rama: 'Navegación', icono: '⛵', ef: { barco: 0.06 }, nombres: ['Velas latinas', 'Cartas náuticas', 'Calderas marinas', 'Ruedas de paletas', 'Turbinas de vapor', 'Señor del mar bravo'], saber: 'mar' },
-    { rama: 'Corso', icono: '☠', ef: { impuestos: 0.02, venta: 0.01 }, nombres: ['Patentes de corso', 'Presas', 'Puertos francos', 'Rutas del oro', 'Flota corsaria', 'Almirante corsario'], saber: 'mar' },
-    { rama: 'Islas', icono: '🏝', ef: { comida: 0.04 }, nombres: ['Pesquerías', 'Salazones', 'Especias', 'Plantaciones', 'Factorías', 'Imperio de las islas'], saber: 'bestias' },
+    { rama: 'Navegación', icono: '⛵', ef: { barco: 0.06 }, nombres: ['Velas latinas', 'Cartas náuticas', 'Calderas marinas', 'Ruedas de paletas', 'Turbinas de vapor', 'Señor del mar bravo', 'Hélices de éter', 'Rompehielos de guerra', 'Señor del mar helado'], saber: 'mar' },
+    { rama: 'Corso', icono: '☠', ef: { impuestos: 0.02, venta: 0.01 }, nombres: ['Patentes de corso', 'Presas', 'Puertos francos', 'Rutas del oro', 'Flota corsaria', 'Almirante corsario', 'Corsarios del aire', 'Saqueo de la banquisa', 'Rey corsario del norte'], saber: 'mar' },
+    { rama: 'Islas', icono: '🏝', ef: { comida: 0.04 }, nombres: ['Pesquerías', 'Salazones', 'Especias', 'Plantaciones', 'Factorías', 'Imperio de las islas', 'Pesca con éter', 'Balleneros polares', 'Despensa del océano helado'], saber: 'bestias' },
   ],
   poniente: [], // a mano, abajo
 };
@@ -101,7 +101,7 @@ const NOMBRE_EF: Record<Efecto, (v: number) => string> = {
 export const textoNodo = (n: Nodo) => n.desc ?? (Object.entries(n.ef) as [Efecto, number][]).map(([e, v]) => NOMBRE_EF[e](v)).join(', ') + '.';
 
 // ---------------- Estado y compra ----------------
-export interface ConArboles { arboles?: string[]; saberes?: Partial<Record<IdSaber, number>>; confin?: { mat: Partial<Record<IdMat, number>>; ingenios: string[] } }
+export interface ConArboles { /** v0.99.289: tecnologías (sus efectos se suman aquí) */ tec?: { hechas: readonly string[] }; arboles?: string[]; saberes?: Partial<Record<IdSaber, number>>; confin?: { mat: Partial<Record<IdMat, number>>; ingenios: string[] } }
 export const tiene = (e: ConArboles, id: string) => !!e.arboles?.includes(id);
 export const gastados = (e: ConArboles) => (e.arboles ?? []).reduce((s, id) => s + (NODO[id]?.puntos ?? 0), 0);
 /** Lo que pide antes un nodo: el escalón de debajo de su rama. */
@@ -125,10 +125,13 @@ export function aprender(e: ConArboles, id: string, renombre: number) {
   (e.arboles ??= []).push(id);
   return true;
 }
+/** v0.99.289: efectos de las tecnologías que dan mejoras sueltas (los rellena tecnologia.ts). */
+export const EF_TEC: Record<string, Partial<Record<Efecto, number>>> = {};
 /** Suma de un efecto de todos los nodos aprendidos. */
 export function ef(e: ConArboles, k: Efecto) {
   let s = 0;
   for (const id of e.arboles ?? []) s += NODO[id]?.ef[k] ?? 0;
+  for (const id of e.tec?.hechas ?? []) s += EF_TEC[id]?.[k] ?? 0; // v0.99.289
   return s;
 }
 /** Renombre: los puntos de los grandes árboles. */
