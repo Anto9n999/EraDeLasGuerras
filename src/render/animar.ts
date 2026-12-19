@@ -7,8 +7,19 @@
  *  - herido (2): destello claro y retroceso, luego tinte rojo.
  *  - muerte (4): se tambalea hacia atrás, se dobla y cae tumbado (giro exacto de 90 grados, sin emborronar).
  *  Los sprites miran a la derecha. Todo va en caché por dibujo. */
-export type Anim = 'reposo' | 'andar' | 'ataque' | 'disparo' | 'herido' | 'muerte';
-export const FOTOGRAMAS: Record<Anim, number> = { reposo: 4, andar: 4, ataque: 3, disparo: 3, herido: 2, muerte: 4 };
+export type Anim = 'reposo' | 'andar' | 'ataque' | 'estocada' | 'mazazo' | 'embestida' | 'disparo' | 'herido' | 'muerte';
+export const FOTOGRAMAS: Record<Anim, number> = { reposo: 4, andar: 4, ataque: 3, estocada: 3, mazazo: 3, embestida: 3, disparo: 3, herido: 2, muerte: 4 };
+/** v0.99.278: cada cuerpo a cuerpo golpea a su manera: tajo (espadas, por defecto), estocada (lanzas y picas: el brazo sale recto),
+ *  mazazo (mazas, hachas, martillos y grandullones: se echa atrás y descarga de arriba abajo) y embestida (bestias y jinetes: todo el cuerpo se lanza). */
+export type Gesto = 'ataque' | 'estocada' | 'mazazo' | 'embestida';
+const RE_BESTIA = /^(raptor|iguana|triceratops|trex|estegosaurio|braquiosaurio|espinosaurio|anquilosaurio|varano|wyvern|grifo|hidra|manticora|llama_llamas|quimera|dragon|draco|pterodactilo|salamandra|cangrejo|rata|lobo|oso|morsa|mamut|trompapala|huargo|tigre|rinoceronte|dientes_sable|hiena|lince|gloton|uro|aguila|arana|ciervo|jabali|sapo|escorpion|tortuga|sanguijuela|rana|nube|serpiente|cocodrilo|garza|gusano|wyrm|sierpe|escarabajo|mantis|escolopendra|polilla|abeja|hormiga|halcon|buho|madre_manada|behemot|carcoma|ahogapozos|bruma|cieno|arpia|automata_perro)|jinete|caballeria|bestia|perro|sabueso|fiera/;
+const RE_MAZA = /maza|martillo|hach|garrote|bruto|ogro|troll|gigante|golem|coloso|yeti|ariete|rompe|matagigantes|desguazador|mecha|automata|^ent_|senor_bosque|musgoso|minotauro|berserk|verdugo|ciclope|titan|aparecido|carambano/;
+const RE_LANZA = /lanc|lanza|pica|alabard|tridente|arpon|legionario|pretoriano|hoplita|falange|duelista|centinela|guardia_real|infante|montaraz|cazador|monje/;
+export function gesto(tipo: string, bestia = false): Gesto {
+  if (bestia || RE_BESTIA.test(tipo)) return 'embestida';
+  if (RE_MAZA.test(tipo)) return 'mazazo';
+  return RE_LANZA.test(tipo) ? 'estocada' : 'ataque';
+}
 
 interface Datos { w: number; h: number; d: Uint8ClampedArray; x0: number; x1: number; y0: number; y1: number }
 const datos = new WeakMap<HTMLCanvasElement, Datos>();
@@ -40,13 +51,13 @@ const idx = (D: Datos, x: number, y: number) => (x < 0 || y < 0 || x >= D.w || y
 const cintura = (D: Datos) => D.y0 + Math.round((D.y1 - D.y0 + 1) * 0.52);
 
 /** La mitad de arriba desplazada (dx por fila según la inclinación, dy en bloque); la de abajo quieta debajo. */
-function torso(D: Datos, pad: number, dy: number, inclina: number, mueveTodo = 0): HTMLCanvasElement {
+function torso(D: Datos, pad: number, dy: number, inclina: number, mueveTodo = 0, desliza = 0): HTMLCanvasElement {
   const cut = cintura(D), alto = Math.max(1, cut - D.y0);
   return hacer(D, D.w + pad * 2, D.h, (x, y) => {
     const sx = x - pad - mueveTodo;
     // arriba: de qué fila viene (bajada en bloque) y cuánto se inclina esa fila
     const yu = y - dy;
-    if (yu >= D.y0 && yu < cut) { const dx = Math.round((inclina * (cut - yu)) / alto); const i = idx(D, sx - dx, yu); if (i >= 0) return i; }
+    if (yu >= D.y0 && yu < cut) { const dx = Math.round((inclina * (cut - yu)) / alto) + desliza; const i = idx(D, sx - dx, yu); if (i >= 0) return i; }
     return y >= cut ? idx(D, sx, y) : -1;
   });
 }
@@ -63,11 +74,14 @@ export function fotograma(base: HTMLCanvasElement[], a: Anim, i: number, inerte 
     if (a === 'andar') c = src;
     else if (a === 'muerte') c = hacer(D, D.w, D.h, (x, y) => idx(D, x, y - i * u * 2), (p, _x, y) => { const f = 0.75 - i * 0.12; const ch = (y * 7 + i) % 5 === 0; return [p[0] * f + (ch ? 40 : 0), p[1] * f * 0.85, p[2] * f * 0.8, p[3]]; });
     else if (a === 'herido') c = hacer(D, D.w, D.h, (x, y) => idx(D, x + u, y), (p) => (i ? [Math.min(255, p[0] + 40), p[1] * 0.8, p[2] * 0.8, p[3]] : [p[0] + (255 - p[0]) * 0.65, p[1] + (255 - p[1]) * 0.65, p[2] + (255 - p[2]) * 0.65, p[3]]));
-    else if (a === 'ataque' || a === 'disparo') c = i === 1 ? hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - u * 2, y)) : hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - u, y));
+    else if (a !== 'reposo') c = i === 1 ? hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - u * 2, y)) : hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - u, y));
     else c = src; // reposo: quieta
   } else if (a === 'reposo') c = i < 2 ? src : torso(D, 0, u, 0);
   else if (a === 'andar') c = i % 2 ? hacer(D, D.w, D.h, (x, y) => idx(D, x, y + u)) : src;
   else if (a === 'ataque') c = torso(D, u * 4, i === 1 ? 0 : 0, [-u * 2, u * 3, u][i], i === 1 ? u : 0);
+  else if (a === 'estocada') c = torso(D, u * 4, 0, 0, i === 1 ? u : 0, [-u, u * 3, u][i]); // el brazo y el arma salen rectos
+  else if (a === 'mazazo') c = torso(D, u * 4, i ? u : 0, [-u * 3, u * 4, u * 2][i]); // atrás, descarga de arriba abajo, rebote
+  else if (a === 'embestida') c = torso(D, u * 4, 0, [-u, u, 0][i], [-u, u * 3, u][i], [0, u, 0][i]); // todo el cuerpo se agacha atrás y se lanza
   else if (a === 'disparo') c = i === 0 ? torso(D, u * 2, 0, -u) : i === 1 ? hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - u + u, y)) : hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - u, y));
   else if (a === 'herido') {
     c = hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - u * 2, y), (p) => (i ? [Math.min(255, p[0] * 0.8 + 70), p[1] * 0.7, p[2] * 0.7, p[3]] : [p[0] + (255 - p[0]) * 0.7, p[1] + (255 - p[1]) * 0.7, p[2] + (255 - p[2]) * 0.7, p[3]]));

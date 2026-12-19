@@ -8715,9 +8715,9 @@ function dibujarCompanera() {
   if (!comp || !compId || cam.s < 5) return;
   const spr = spriteDama(compId); if (!spr) return;
   const [sx, sy] = aPantalla(cam, comp.x, comp.y); if (sx < -60 || sy < -60 || sx > cam.W + 60 || sy > cam.H + 60) return;
-  const k = Math.max(1, cam.s / TS), fr = comp.moviendo ? Math.floor(comp.paso * 1.6) % 2 : 0;
+  const k = Math.max(1, cam.s / TS);
   ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(sx, sy, 5 * k, 2 * k, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.drawImage(spr[comp.dir][fr], Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
+  ctx.drawImage(ANM.fotograma(spr[comp.dir], comp.moviendo ? 'andar' : 'reposo', comp.moviendo ? Math.floor(comp.paso * 3.2) % 4 : ANM.fotogramaReposo(performance.now() / 1000, 4)), Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
   if (!comp.texto || !JG.ajustes.textos) return;
   // bocadillo con su frase
   const ahora = performance.now() / 1000, a = Math.min(1, (comp.hasta - ahora) * 2, (AC.DURA - (comp.hasta - ahora)) * 4);
@@ -9760,8 +9760,7 @@ function domarTrompapala(p: FP.Trompapala) {
   firmaPanel = ''; guardar();
 }
 function dibujarTrompapalaSalvaje(p: FP.Trompapala) {
-  const im = spriteU.trompapala?.[Math.floor(performance.now() / 600) % 2];
-  if (!im) return;
+  const b = spriteU.trompapala; if (!b) return; const im = ANM.fotograma(b, 'reposo', ANM.fotogramaReposo(performance.now() / 1000, 9)); // v0.99.278: respira mientras pace
   const [x, y] = aPantalla(cam, p.x, p.y), k = Math.max(1, cam.s / 10);
   ctx.drawImage(im, Math.round(x - (im.width * k) / 2), Math.round(y - im.height * k), Math.round(im.width * k), Math.round(im.height * k));
   if (cam.s >= 3) rotulo('🐘 Trompapala salvaje (mansa)', x, y - im.height * k - 6, 10, '#e8f4ff');
@@ -11732,7 +11731,7 @@ function dibujarUnidad(u: Unidad) {
   const vuela = d.vuela && !agotada;
   const fl = destelloU.get(u.id) ?? 0; // v0.94: al recibir un golpe destella (v0.99.276: con su animación de herido)
   // v0.99.276: animación según lo que hace: herido, atacando, andando o quieto (respira)
-  const [an, fi] = vuela ? ['andar' as const, (Math.floor(performance.now() / 160 + u.id) % 2) * 2] : fl > 0 ? ['herido' as const, fl > 0.06 ? 0 : 1] : u.golpe > 0 ? [d.distancia ? 'disparo' as const : 'ataque' as const, u.golpe > 0.1 ? 0 : u.golpe > 0.05 ? 1 : 2] : !agotada && seMueve(u.id, u.paso) ? ['andar' as const, Math.floor(u.paso * 4) % 4] : ['reposo' as const, ANM.fotogramaReposo(performance.now() / 1000, u.id)];
+  const [an, fi] = vuela ? ['andar' as const, (Math.floor(performance.now() / 160 + u.id) % 2) * 2] : fl > 0 ? ['herido' as const, fl > 0.06 ? 0 : 1] : u.golpe > 0 ? [d.distancia ? 'disparo' as const : ANM.gesto(u.tipo, u.rareza !== undefined && !!spriteB[u.tipo as Especie]), u.golpe > 0.1 ? 0 : u.golpe > 0.05 ? 1 : 2] : !agotada && seMueve(u.id, u.paso) ? ['andar' as const, Math.floor(u.paso * 4) % 4] : ['reposo' as const, ANM.fotogramaReposo(performance.now() / 1000, u.id)];
   const spr = sprUnidad(u, an, fi);
   const trepando = (u.trepa ?? 0) > 0; // v0.99.8: escalador subiendo por su escala
   const sube = vuela ? ((u.pasaje ? 16 : 5) + Math.sin(performance.now() / 300 + u.id) * 1.5) * k : trepando ? (6 + Math.sin(performance.now() / 120) * 1.5) * k : 0;
@@ -13519,7 +13518,7 @@ function dibujarNido(n: Nido) {
   ctx.drawImage(spriteNido, Math.round(x - 20 * kk), Math.round(y - 13 * kk), Math.round(40 * kk), Math.round(22 * kk));
   const hv = C.huevosEn(estado.mil, n, Date.now());
   const sh = spriteHuevo[n.especie];
-  for (let i = 0; i < hv; i++) ctx.drawImage(sh, Math.round(x + (i - (hv - 1) / 2) * 7 * kk - 3 * kk), Math.round(y - 9 * kk + (i % 2) * kk), Math.round(6 * kk), Math.round(8 * kk));
+  for (let i = 0; i < hv; i++) ctx.drawImage(sh, Math.round(x + (i - (hv - 1) / 2) * 7 * kk - 3 * kk + (Math.sin(performance.now() / 90 + i * 2) > 0.2 && Math.sin(performance.now() / 1300 + i * 3) > 0.7 ? (Math.floor(performance.now() / 90) % 2 ? kk : -kk) : 0)), Math.round(y - 9 * kk + (i % 2) * kk), Math.round(6 * kk), Math.round(8 * kk));
   const d = B.DEFE[n.especie];
   rotulo(`Nido de ${d.plural} · ${'I'.repeat(n.nivel)}`, x, y - 1.7 * s, 12, '#d8ffc0');
   if (hv && Math.hypot(n.x - estado.rey.x, n.y - estado.rey.y) <= C.DIST_HUEVO) rotulo('E: coger huevo', x, y + 1.2 * s, 12, '#fff3c4');

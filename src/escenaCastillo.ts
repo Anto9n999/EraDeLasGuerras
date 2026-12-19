@@ -3,6 +3,7 @@
  *  historia (diálogos con retrato, actores que caminan, objetivos de «ve aquí / habla con», efectos) y al final se elige
  *  delante de todos. Las pistas escondidas por las salas dan relación extra. */
 import * as EM from './juego/emociones';
+import * as ANM from './render/animar';
 import * as EC from './juego/escenasCastillo';
 import * as CN from './juego/ciudadesNpc';
 import { spritePieza } from './render/ciudadesNpc';
@@ -453,6 +454,8 @@ export function iniciarCastillo(cx: ContextoCastillo) {
         let sp: HTMLCanvasElement | null = asp === 'guardia' && guardiaS ? guardiaS : null;
         if (a.id === 'dama') { const sd = spriteDama(e.id); if (sd) sp = sd[a.ruta.length ? a.dir : 0][a.ruta.length ? Math.floor(a.paso * 6) % 2 : 0]; } // v0.99.143: la protagonista con su aspecto
         if (!sp) { const k = a.id + asp; sp = sprAct.get(k) ?? persona(asp, est, a.def?.color); sprAct.set(k, sp); }
+        if (a.id !== 'dama' && a.gesto !== 'cae' && a.gesto !== 'rodilla') sp = ANM.fotograma([sp], a.ruta.length ? 'andar' : 'reposo', a.ruta.length ? Math.floor(a.paso * 8) % 4 : ANM.fotogramaReposo(anim, a.id.length + a.x)); // v0.99.278: andan y respiran
+        else if (a.id === 'dama' && !a.ruta.length) sp = ANM.fotograma([sp], 'reposo', ANM.fotogramaReposo(anim, 2));
         const w = sp.width * Z, h = sp.height * Z, salto = a.saltoT > 0 && !a.id.startsWith('cort') ? Math.abs(Math.sin(a.saltoT * 12)) * 5 * Z : 0, bob = a.ruta.length ? Math.abs(Math.sin(a.paso * 10)) * Z : 0;
         const X = sx(a.x) - w / 2, Y = sy(a.y) - h + 2 * Z - salto - bob;
         g.save();
@@ -463,7 +466,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
       } });
     }
     for (const q of cx.deco?.piezas() ?? []) { const co = DCO.colocacion(q.id); lista.push({ y: co === 'plano' ? -999 + q.y : co === 'pared' ? q.y + 0.4 : q.y + 0.6, f: () => { const sp = spritePiezaDeco(q.id, est.adorno); g.drawImage(sp, sx(q.x), sy(q.y + 1) - sp.height * Z, sp.width * Z, sp.height * Z); } }); }
-    lista.push({ y: rey.y, f: () => { const sp = cx.rey(rey.dir, rey.mov ? Math.floor(rey.paso * 8) % 2 : 0), w = 16 * Z, h = 16 * Z; /* v0.99.237: el Rey HD (32 px) ocupa lo mismo */ g.drawImage(sp, sx(rey.x) - w / 2, sy(rey.y) - h + 2 * Z, w, h); } });
+    lista.push({ y: rey.y, f: () => { const sp = rey.mov ? cx.rey(rey.dir, Math.floor(rey.paso * 8) % 2) : ANM.fotograma([cx.rey(rey.dir, 0)], 'reposo', ANM.fotogramaReposo(anim, 0)), w = 16 * Z, h = 16 * Z; /* v0.99.237: el Rey HD (32 px) ocupa lo mismo */ g.drawImage(sp, sx(rey.x) - w / 2, sy(rey.y) - h + 2 * Z, w, h); } });
     lista.sort((a, b) => a.y - b.y).forEach((o) => o.f());
     // efectos
     for (const pa of parts) { g.fillStyle = pa.col; g.fillRect(sx(pa.x), sy(pa.y), 2 * Z, 2 * Z); }
