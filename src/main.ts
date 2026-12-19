@@ -236,6 +236,7 @@ import * as DST from './juego/destacamentos';
 import * as BG from './juego/bagajes';
 import * as EA from './juego/estadosAlterados';
 import * as RIT from './juego/ritmoArma';
+import * as RTM from './juego/ritmo';
 import { GOLPE_BASE } from './juego/armasGuerra';
 import * as VM from './juego/viveresMar';
 import { imgBagaje, spriteBagaje } from './render/bagajes';
@@ -808,7 +809,7 @@ function actualizarClima() {
   climaT = t;
   const r = estado.rey, c = estado.ciudad;
   tiempoRey = climaForzado.tiempo ?? tiempoAqui(r.x, r.y, t);
-  avisosTemporal(t); tickVolcan(t); tickMigracion(t); // v0.99.183-185
+  avisosTemporal(t); if (RTM.activa(estado.eco, 'naturaleza')) { tickVolcan(t); tickMigracion(t); } // v0.99.183-185
   { // eventos de temporada
     const nuevo = EV.eventoEn(t);
     if (nuevo?.ev.id !== evActual?.ev.id) {
@@ -3138,6 +3139,7 @@ function cicloNoche(dt: number) {
   eraNoche = noche;
   const n = estado.noche, dia = diaReino();
   if (noche) {
+    if (!RTM.activa(eco, 'noches')) return; // v0.99.285: los monstruos de la noche llegan con el tiempo
     if (n.ultimaNoche === dia) return; // ya pasó esta noche (recargar la página no repite la incursión)
     n.ultimaNoche = dia;
     // impostores entre los vecinos nuevos
@@ -3146,7 +3148,7 @@ function cicloNoche(dt: number) {
     n.impostores += NC.llegaImpostor(dia, nuevos, Math.random);
     const guardias = estado.mil.unidades.filter((u) => u.tipo === 'guardia' && u.vida > 0).length;
     // v0.99.19: los guardias beben la pócima contra lo que viene esta noche
-    lunaHoy = NC.esLunaRoja(dia, RT.cadaLuna(estado.retos)); lunaIds = [];
+    lunaHoy = RTM.activa(eco, 'luna') && NC.esLunaRoja(dia, RT.cadaLuna(estado.retos)); lunaIds = [];
     const inc = ED.ajustarNoche(lunaHoy ? NC.incursionLuna(dia) : NC.incursion(dia), 1 + ED.efectos(estado.edictos).noche), bebidas = NC.beberPocimas(n, inc, guardias);
     lechuzaHoy = bebidas.includes('lechuza');
     if (bebidas.includes('toro')) for (const u of estado.mil.unidades) if (u.tipo === 'guardia' && u.vida > 0) u.fa = NC.ATAQUE_TORO;
@@ -4013,7 +4015,7 @@ function abrirSaber() {
   asegurarSaber();
   if (!estado.eco.saber) return avisar('Funda antes tu ciudad para empezar a aprender.', 'mal');
   A.sonar('menu-abrir');
-  abrirTablero({ saber: () => estado.eco.saber!, ctx: ctxSaber, aprender: aprenderSaber, icono: iconoSaber, sonar: (n) => A.sonar(n as never), pob: () => estado.eco.poblacion, extra: { texto: 'Bestiario e ingenios', f: () => abrirArbol('bes') } });
+  abrirTablero({ saber: () => estado.eco.saber!, ctx: ctxSaber, aprender: aprenderSaber, icono: iconoSaber, sonar: (n) => A.sonar(n as never), pob: () => estado.eco.poblacion, novedad: () => { const x = RTM.siguiente(estado.eco); return x ? `Próxima novedad: <b>${x.d.nombre}</b> (${x.faltan ? `en unos ${x.faltan} min de juego` : 'cuando crezca tu pueblo'})` : ''; }, extra: { texto: 'Bestiario e ingenios', f: () => abrirArbol('bes') } });
 }
 function abrirArbol(p?: 'tec' | 'hab' | 'bes' | 'ing' | 'gra') {
   if (!p || p === 'tec' || p === 'hab' || p === 'gra') { abrirSaber(); return; } // v0.99.281: los árboles viejos son ahora el Árbol del Saber
@@ -6049,7 +6051,7 @@ async function confirmarFundar(): Promise<boolean> {
       return false;
     }
   }
-  estado.eco = E.nuevaEconomia(); estado.eco.saber = SAB.nuevo(); // v0.99.281: Árbol del Saber
+  estado.eco = E.nuevaEconomia(); estado.eco.saber = SAB.nuevo(); RTM.iniciar(estado.eco, true); // v0.99.281: Árbol del Saber
   estado.mil = C.nuevoCombate();
   sincronizarEstablo();
   // el Rey aparece por fin: a la puerta del castillo
@@ -6850,7 +6852,8 @@ function famaS(pool: string, n: number) {
   if (SAB.ganar(s, pool, n) > 0) { A.sonar('victoria'); avisar(`Tu reino sube al nivel ${s.nivel}: tienes ${s.pd} puntos para el Árbol del Saber.`, 'bien'); } // v0.99.284
 }
 /** v0.99.284: hitos de población (como Cities: Skylines): al llegar a cierta gente se abren edificios nuevos y dan puntos */
-let hitoT = 0;
+let hitoT = 0, ultEntrada = performance.now();
+for (const ev of ['keydown', 'pointerdown', 'wheel', 'touchstart']) addEventListener(ev, () => { ultEntrada = performance.now(); }, { passive: true, capture: true });
 function mirarHitos(dt: number) {
   hitoT -= dt; if (hitoT > 0) return; hitoT = 1;
   const eco = estado.eco, s = eco.saber; if (!s || !estado.ciudad) return;
@@ -7694,6 +7697,9 @@ let saberPos: [number, number] | null = null;
 function famaTiempo(dt: number) { // v0.99.281: fama por tiempo (pueblo y sabios) y por camino recorrido (a pie, a lomos o navegando)
   asegurarSaber(); const eco = estado.eco; if (!eco.saber || !estado.ciudad) return;
   SAB.normalizar(eco.saber); mirarHitos(dt);
+  // v0.99.285: el ritmo del reino: cuenta el tiempo de juego activo y avisa de lo que va llegando
+  RTM.iniciar(eco, false);
+  if (!enInicio && !document.hidden && performance.now() - ultEntrada < 180000) for (const m of RTM.paso(eco, dt)) { avisar(m, m.startsWith('Pronto') ? '' : 'mal'); A.sonar('menu-abrir'); }
   famaS('ciudad', eco.poblacion * 0.02 * dt);
   const sabios = eco.edificios.filter((b) => (b.tipo === 'biblioteca' || b.tipo === 'universidad' || b.tipo === 'observatorio' || b.tipo === 'gabinete' || b.tipo === 'laboratorio') && E.activo(b)).length;
   if (sabios) famaS('saber', sabios * 0.15 * dt);
@@ -10424,7 +10430,7 @@ function actualizarCombate(dt: number) {
     cuartel: cuartel ? { x: cuartel.x + 1, y: cuartel.y + 2.5 } : null, // v0.99.7: salen por la puerta (el cuartel es sólido)
     transitable,
     tipoEn: M.tipoEn,
-    planOleada: (o) => IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o, Math.random(), estado.influencia),
+    planOleada: (o) => !RTM.activa(estado.eco, 'hordas') ? { pospone: 30 } as ReturnType<typeof IM.planOleada> : IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o, Math.random(), estado.influencia),
     estructuras: (actualizarAsaltos(), estructurasEnv()), // v0.99.194
     pasos: filtrarIncognito([...campHistoria(), ...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60).map((k) => ({ ...k, mult: EJS.escalaEra(E.eraDe(estado.eco)) })), ...RH.hostilesHielo(estado.hielo, estado.rey, 60, Date.now()), ...faunaNorteCerca(transitable), ...lugaresPNCerca(), ...nidosCerca(), ...rebeldesCerca(), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)]),
     migracion: ['primavera', 'otono'].includes(CL.estacionDe(Date.now())),
@@ -15603,7 +15609,7 @@ function vidaSocial(dt: number) {
     if (cm.nuevas.length + cm.recuperadas.length + cm.perdidas.length) { firmaPanel = ''; guardar(); }
     { // v0.99.33: crisis de temporada
       const almacen = Math.max(0, ...eco.edificios.filter((b) => b.tipo === 'almacen' && b.obra <= 0).map((b) => b.nivel));
-      const r = CR.tick(estado.crisis, { pob: Math.floor(eco.poblacion), dia: diaReino(), estacion: estAhora(), tiene: (t) => E.tiene(eco, t), nivelAlmacen: almacen }, paso);
+      const r = !RTM.activa(eco, 'crisis') ? null : CR.tick(estado.crisis, { pob: Math.floor(eco.poblacion), dia: diaReino(), estacion: estAhora(), tiene: (t) => E.tiene(eco, t), nivelAlmacen: almacen }, paso);
       if (r?.suceso === 'empieza') {
         const d = CR.CRISIS[r.id], a = estado.crisis.activa!, perd = CR.perdidaInicial(r.id, eco.rec.comida, a.suave);
         if (perd) eco.rec.comida -= perd;
@@ -15619,7 +15625,7 @@ function vidaSocial(dt: number) {
       const pr = CJ.tick(estado.consejeros, Math.floor(eco.poblacion), diaReino(), E.eraDe(eco), paso);
       if (pr) { const d = CJ.CONSEJEROS[pr.quien]; avisar(`${d.icono} ${d.nombre}, tu ${d.cargo}, tiene un plan. Míralo en «Tu ciudad pide».`); A.sonar('menu-abrir'); firmaBalance = ''; }
     }
-    tickTraiciones(paso); eco.ajusteAnimo += TRC.animo(estado.traiciones); // v0.99.40
+    if (RTM.activa(eco, 'traiciones')) tickTraiciones(paso); eco.ajusteAnimo += TRC.animo(estado.traiciones); // v0.99.40
     const rb = RB.efectos(estado.rumbos); eco.oroMult += rb.oro; eco.comidaMult += rb.comida; eco.ataqueMult += rb.ataque; eco.prodMult *= 1 + rb.prod; eco.ajusteAnimo += rb.animo; // v0.99.32: caminos de era
     const mb = MDL.bonos(estado.medallas); eco.oroMult += mb.oro; eco.comidaMult += mb.comida; eco.ataqueMult += mb.ataque; eco.prodMult *= 1 + mb.prod; eco.ajusteAnimo += mb.animo;
   }
@@ -15628,9 +15634,9 @@ function vidaSocial(dt: number) {
   { const m = SO.tickMisioneros(so, estado.imperios, paso, Math.random); if (m) avisar(m, ''); }
   tickPueblo(paso);
   {
-    const av = EM.tick(estado.emerg, eco, SO.animoTotal(so, eco), SO.capacidadAgua(eco) >= Math.floor(eco.poblacion), paso, Math.random, E.desbloqueado(eco, 'bomberos', estado.ciudad!.nivel));
+    const av = EM.tick(estado.emerg, eco, SO.animoTotal(so, eco), SO.capacidadAgua(eco) >= Math.floor(eco.poblacion), paso, Math.random, E.desbloqueado(eco, 'bomberos', estado.ciudad!.nivel) && RTM.activa(eco, 'incendios'), RTM.activa(eco, 'crimen'));
     for (const m of av) avisar(m, /apaga|detiene|Un hospital/.test(m) ? 'bien' : 'mal');
-    tickBandas(paso, eco); // v0.99.187
+    if (RTM.activa(eco, 'crimen')) tickBandas(paso, eco); // v0.99.187
     if (av.length) { firmaPanel = ''; guardar(); }
     { // v1.9.7: detectives
       const c = estado.ciudad;
@@ -15650,7 +15656,7 @@ function vidaSocial(dt: number) {
     { // v0.99.85: calamidades prevenibles
       const ci = ciudadCal(eco), k = estado.emerg.cal;
       if (estado.ciudad && !enInicio) {
-        const rc = CAL.tick(k, ci, paso, Date.now());
+        const rc = RTM.activa(eco, 'calamidades') ? CAL.tick(k, ci, paso, Date.now()) : { avisos: [] as string[] } as ReturnType<typeof CAL.tick>;
         if (rc.perdida) { eco.rec.comida = Math.max(0, eco.rec.comida * (1 - rc.perdida.comida)); eco.rec.madera = Math.max(0, eco.rec.madera * (1 - rc.perdida.madera)); eco.poblacion = Math.max(1, eco.poblacion - rc.perdida.pob); }
         if (rc.crimen) estado.emerg.crimen = Math.min(100, estado.emerg.crimen + rc.crimen);
         for (const m of rc.avisos) avisar(m, 'mal');
@@ -15673,7 +15679,7 @@ function vidaSocial(dt: number) {
     { // v0.99.88: justicia y espionaje
       const en = entJus(eco), j = estado.emerg.jus;
       if (estado.ciudad && !enInicio) {
-        const rj = JUS.tick(j, en, paso);
+        const rj = RTM.activa(eco, 'espias') ? JUS.tick(j, en, paso) : { oro: 0, avisos: [] as string[] } as unknown as ReturnType<typeof JUS.tick>;
         eco.rec.oro = Math.max(0, (eco.rec.oro ?? 0) + rj.oro);
         if (rj.mapa) { const pt = puntoLejano(34 + Math.random() * 12); if (pt) EVM.crearTesoro(eventosMapa, pt, Date.now()); }
         if (rj.crimen) estado.emerg.crimen = Math.max(0, Math.min(100, estado.emerg.crimen + rj.crimen));

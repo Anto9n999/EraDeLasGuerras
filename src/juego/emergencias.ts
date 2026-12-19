@@ -164,7 +164,7 @@ export function efectos(em: Emergencias) {
 }
 
 /** Avanza dt segundos. Devuelve avisos para el jugador. `azar()` debe dar valores en [0,1). */
-export function tick(em: Emergencias, e: E.Economia, animo: number, aguaOk: boolean, dt: number, azar: () => number, fuegoPosible = true): string[] {
+export function tick(em: Emergencias, e: E.Economia, animo: number, aguaOk: boolean, dt: number, azar: () => number, fuegoPosible = true, crimenPosible = true): string[] {
   const av: string[] = [];
   const min = dt / 60;
   // ---- incendios
@@ -189,7 +189,7 @@ export function tick(em: Emergencias, e: E.Economia, animo: number, aguaOk: bool
     }
   }
   // ---- delincuencia
-  const objetivo = riesgoCrimen(e, animo);
+  const objetivo = crimenPosible ? riesgoCrimen(e, animo) : 0; // v0.99.285: sin delincuencia hasta que llega su momento (ritmo.ts)
   em.crimen = Math.max(0, Math.min(100, em.crimen + Math.sign(objetivo - em.crimen) * Math.min(Math.abs(objetivo - em.crimen), 4 * min)));
   const del = delincuentes(em, e.poblacion);
   if (del > 0 && em.crimen >= 20) {

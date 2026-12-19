@@ -1,74 +1,55 @@
-// Simulación de la primera hora de un jugador "razonable" (sin DOM) para revisar el ritmo:
-// cuándo llega cada edificio, cuánta gente hay, cuántos soldados cuando llega cada horda.
-import * as E from './economia';
-import * as C from './combate';
-import * as G from './guia';
-import type { TipoEd } from './economia';
+// v0.99.285: EL RITMO DEL REINO. Las mecánicas que ponen las cosas difíciles no llegan todas de golpe: cada una se activa cuando
+// el jugador lleva un rato JUGANDO DE VERDAD (tiempo activo: con la ventana delante y tocando algo, no el reloj real)
+// y su ciudad tiene cierta gente. Avisa unos minutos antes para que dé tiempo a prepararse. Una sola tabla para todo.
+import type { Economia } from './economia';
 
-export interface Informe {
-  hitos: { t: number; texto: string }[];
-  muestras: { min: number; pob: number; viv: number; soldados: number; rec: Record<E.Recurso, number> }[];
-  hordas: { min: number; saurios: number; soldados: number; torres: number; saqueo: number }[];
-}
-
-/** Plan del bot: lo que haría alguien que sigue la guía y después va mejorando. */
-const PLAN: (TipoEd | 'soldado' | 'castillo' | `mejorar:${TipoEd}`)[] = [
-  'casa', 'granja', 'aserradero', 'casa', 'cuartel', 'soldado', 'soldado', 'soldado', 'cantera', 'granja', 'casa',
-  'aserradero', 'torre', 'almacen', 'soldado', 'soldado', 'mina', 'casa', 'mercado', 'mejorar:granja', 'soldado', 'soldado',
-  'castillo', 'casa', 'mejorar:aserradero', 'mejorar:cantera', 'soldado', 'soldado', 'torre', 'mejorar:casa', 'casa', 'granja',
-  'soldado', 'soldado', 'mejorar:granja', 'mejorar:mina', 'soldado', 'soldado', 'mejorar:almacen', 'mejorar:torre',
+export type IdRitmo = 'hordas' | 'incendios' | 'noches' | 'crisis' | 'crimen' | 'luna' | 'calamidades' | 'naturaleza' | 'traiciones' | 'espias';
+export interface DefRitmo { id: IdRitmo; nombre: string; min: number; pob: number; aviso: string; llega: string }
+/** minutos de juego activo y habitantes que hacen falta (las dos cosas); desde la Era del Vapor todo está activo */
+export const RITMO: DefRitmo[] = [
+  { id: 'hordas', nombre: 'Hordas de saurios', min: 10, pob: 0, aviso: 'Los saurios de la horda rondan tus tierras: levanta empalizada y entrena lanceros.', llega: 'Las hordas de saurios ya atacan tu ciudad.' },
+  { id: 'incendios', nombre: 'Incendios', min: 25, pob: 20, aviso: 'Con tanta gente y tanta leña, pronto habrá incendios: piensa en un parque de bomberos y en pozos.', llega: 'Desde ahora puede haber incendios.' },
+  { id: 'noches', nombre: 'Monstruos de la noche', min: 40, pob: 25, aviso: 'De noche se oyen cosas raras fuera de la muralla: pronto llegarán los monstruos nocturnos y los impostores. Un cuerpo de guardia ayuda.', llega: 'Las noches ya traen monstruos e impostores.' },
+  { id: 'crisis', nombre: 'Crisis de temporada', min: 60, pob: 35, aviso: 'Los viejos del pueblo temen un mal año: guarda comida en el almacén.', llega: 'Ya puede haber crisis de temporada (sequías, heladas, plagas).' },
+  { id: 'crimen', nombre: 'Delincuencia y bandas', min: 80, pob: 50, aviso: 'Con la riqueza llegan los ladrones: pronto hará falta policía.', llega: 'Ya hay delincuencia: si el pueblo está pobre y sin policía, crecerán las bandas.' },
+  { id: 'luna', nombre: 'Lunas rojas', min: 110, pob: 60, aviso: 'Los sabios ven la luna teñirse de rojo: pronto habrá noches de luna roja, mucho más peligrosas.', llega: 'Ya puede salir la luna roja.' },
+  { id: 'calamidades', nombre: 'Calamidades', min: 140, pob: 80, aviso: 'Tus consejeros temen inundaciones, epidemias y derrumbes: prepara la ciudad.', llega: 'Ya puede haber calamidades (se previenen con los edificios adecuados).' },
+  { id: 'naturaleza', nombre: 'Volcanes y migraciones', min: 170, pob: 90, aviso: 'La tierra tiembla y las manadas se mueven: pronto llegarán erupciones y migraciones de bestias.', llega: 'Ya hay erupciones y migraciones de bestias.' },
+  { id: 'espias', nombre: 'Justicia y espionaje', min: 200, pob: 110, aviso: 'Otros reinos empiezan a mandar espías: pronto harán falta juzgados y cárcel.', llega: 'Ya hay espías, contrabando y presos que juzgar.' },
+  { id: 'traiciones', nombre: 'Traiciones', min: 240, pob: 140, aviso: 'Hay murmullos en la corte: alguien podría traicionarte pronto.', llega: 'Ya puede haber traiciones en la corte.' },
 ];
-const FACTOR: Partial<Record<TipoEd, number>> = { granja: 1, aserradero: 0.9, cantera: 0.7, mina: 0.6 };
-/** Defensa aproximada: cada soldado frena a un saurio, una torre a 2,5 y el Rey a 2. */
-const defensa = (soldados: number, torres: number) => soldados + torres * 2.5 + 2;
+export const RIT: Record<IdRitmo, DefRitmo> = Object.fromEntries(RITMO.map((r) => [r.id, r])) as never;
+/** minutos de aviso antes de que llegue */
+export const AVISO_MIN = 5;
+/** era desde la que todo está activo (por si alguien avanza muy deprisa) */
+export const ERA_TODO = 3;
 
-export function simularPrimeraHora(conGuia = true, minutos = 60): Informe {
-  const eco = E.nuevaEconomia();
-  const ciudad: E.Ciudad = { nombre: 'Bot', x: 0, y: 0, radio: E.CASTILLO[0].radio, nivel: 1 };
-  const inf: Informe = { hitos: [], muestras: [], hordas: [] };
-  const guia = G.nuevaGuia();
-  let paso = 0, esperando = 0, soldados = 0, proximaHorda = C.PRIMERA_HORDA, oleada = 0;
-  for (let t = 0; t < minutos * 60; t++) {
-    const p = PLAN[paso];
-    if (p) {
-      let hecho = false;
-      if (p === 'soldado') {
-        const cu = eco.edificios.find((b) => b.tipo === 'cuartel' && E.activo(b));
-        if (cu && eco.poblacion > 2 && E.pagar(eco, C.DEFU.lancero.coste!)) { eco.poblacion--; soldados++; hecho = true; }
-      } else if (p === 'castillo') {
-        const sig = E.CASTILLO[ciudad.nivel];
-        if (sig && !E.motivoNoCastillo(eco, ciudad) && E.pagar(eco, sig.coste)) { ciudad.nivel++; ciudad.radio = sig.radio; hecho = true; }
-      } else if (p.startsWith('mejorar:')) {
-        const tipo = p.slice(8) as TipoEd;
-        const b = eco.edificios.filter((x) => x.tipo === tipo && E.activo(x) && x.nivel < E.nivelMax(x.tipo, E.eraDe(eco))).sort((a, b) => a.nivel - b.nivel)[0];
-        if (!b) hecho = true;
-        else if (E.pagar(eco, E.costeMejora(tipo, b.nivel))) { b.nivel++; b.obraTotal = b.obra = E.obraMejora(tipo, b.nivel); hecho = true; }
-      } else if (E.pagar(eco, E.DEF[p as TipoEd].coste)) {
-        const tipo = p as TipoEd, d = E.DEF[tipo];
-        eco.edificios.push({ id: eco.sigId++, tipo, x: 0, y: 0, nivel: 1, obra: d.obra, obraTotal: d.obra, factor: FACTOR[tipo] ?? 1 });
-        hecho = true;
-      }
-      if (hecho) { inf.hitos.push({ t, texto: p }); paso++; esperando = 0; }
-      else if (++esperando > 360) { inf.hitos.push({ t, texto: `ATASCADO en ${p}` }); paso++; esperando = 0; }
-    }
-    eco.soldados = soldados;
-    E.simular(eco, ciudad, 1);
-    proximaHorda--;
-    if (proximaHorda <= 0) {
-      oleada++;
-      proximaHorda = C.ENTRE_HORDAS;
-      const saurios = C.tamHorda(oleada, E.tierCastillo(ciudad.nivel)), torres = eco.edificios.filter((b) => b.tipo === 'torre' && E.activo(b)).length;
-      const pasan = Math.max(0, Math.ceil(saurios - defensa(soldados, torres)));
-      const saqueo = 1 - Math.pow(0.94, pasan);
-      for (const r of E.RECURSOS) eco.rec[r] = Math.floor(eco.rec[r] * (1 - saqueo));
-      soldados = Math.max(0, soldados - Math.floor(saurios / 3)); // bajas
-      inf.hordas.push({ min: +(t / 60).toFixed(1), saurios, soldados, torres, saqueo: Math.round(saqueo * 100) });
-    }
-    if (conGuia)
-      for (const s of G.comprobar(guia, { ciudad, eco, soldados, hordasSuperadas: oleada, campamentos: 0 })) {
-        inf.hitos.push({ t, texto: `  ✔ guía: ${s.titulo}` });
-      }
-    if (t % 300 === 299) inf.muestras.push({ min: Math.round((t + 1) / 60), pob: eco.poblacion, viv: E.vivienda(eco, ciudad), soldados, rec: Object.fromEntries(E.RECURSOS.map((r) => [r, Math.floor(eco.rec[r])])) as Record<E.Recurso, number> });
+const minutos = (e: Economia) => (e.tActivo ?? 0) / 60;
+/** ¿Está ya activa esta mecánica? Sin ritmo guardado (pruebas, partidas sin ciudad) todo está activo. */
+export function activa(e: Economia, id: IdRitmo): boolean {
+  if (e.tActivo === undefined) return true;
+  const d = RIT[id];
+  return (e.era ?? 1) >= ERA_TODO || (minutos(e) >= d.min && e.poblacion >= d.pob);
+}
+/** Suma tiempo activo y devuelve los avisos nuevos (lo que llega pronto y lo que ya llegó), una sola vez cada uno. */
+export function paso(e: Economia, dt: number): string[] {
+  if (e.tActivo === undefined) return [];
+  e.tActivo += dt;
+  const vistos = (e.ritmoVisto ??= []), av: string[] = [];
+  for (const d of RITMO) {
+    if (!vistos.includes('a:' + d.id) && !activa(e, d.id) && minutos(e) >= d.min - AVISO_MIN && e.poblacion >= d.pob * 0.8) { vistos.push('a:' + d.id); av.push(`Pronto: ${d.aviso}`); }
+    if (!vistos.includes('l:' + d.id) && activa(e, d.id)) { vistos.push('l:' + d.id, 'a:' + d.id); av.push(`${d.nombre}: ${d.llega}`); }
   }
-  return inf;
+  return av;
+}
+/** Partidas de antes del ritmo: si ya tenían algo de ciudad, todo sigue como estaba (activo y sin avisos). */
+export function iniciar(e: Economia, nueva: boolean) {
+  if (e.tActivo !== undefined) return;
+  if (nueva || (e.poblacion < 30 && (e.era ?? 1) === 1 && e.edificios.length < 12)) { e.tActivo = 0; e.ritmoVisto = []; return; }
+  e.tActivo = 60 * 60 * 10; e.ritmoVisto = RITMO.flatMap((d) => ['a:' + d.id, 'l:' + d.id]);
+}
+/** La siguiente novedad y cuántos minutos faltan (para mostrarlo). */
+export function siguiente(e: Economia): { d: DefRitmo; faltan: number } | null {
+  const d = RITMO.find((r) => !activa(e, r.id)); if (!d) return null;
+  return { d, faltan: Math.max(0, Math.ceil(d.min - minutos(e))) };
 }
