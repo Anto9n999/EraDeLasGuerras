@@ -27,22 +27,46 @@ function colocar() {
     for (const c of h) { const da = ((a1 - a0) * hojas[c]) / tot; repartir(c, a, a + da); a += da; }
   };
   // cada sector recibe un trozo de la rueda según su tamaño, sin que los grandes se coman a los pequeños
-  const secs = SAB.HIJOS.raiz, pesos = secs.map((s) => Math.sqrt(hojas[s]) + 4), tot = pesos.reduce((a, b) => a + b, 0);
+  const secs = SAB.HIJOS.raiz, pesos = secs.map((s) => hojas[s] + 4), tot = pesos.reduce((a, b) => a + b, 0);
   let a = -Math.PI / 2; ang.raiz = 0;
   secs.forEach((s, i) => { const da = (Math.PI * 2 * pesos[i]) / tot; repartir(s, a + da * 0.02, a + da * 0.98); a += da; });
-  // radio de cada anillo: distancia fija (las ramas salen en línea, como radios de una rueda); los primeros, algo más juntos
-  const maxP = Math.max(...SAB.NODOS_S.map((n) => n.prof)), radio: number[] = [0];
-  for (let d = 1; d <= maxP; d++) radio[d] = d === 1 ? 150 : d === 2 ? 330 : radio[d - 1] + (d === 3 ? 230 : 120);
-  radioMax = radio[radio.length - 1];
-  pos = {};
-  // las ramas con muchos hijos se escalonan en tres filas (cada hijo arrastra su escalón a todo lo que cuelga de él)
-  const extra: Record<string, number> = { raiz: 0 };
-  for (const n of SAB.NODOS_S) { if (!n.padre) continue; const h = SAB.HIJOS[n.padre], i = h.indexOf(n.id); extra[n.id] = (extra[n.padre] ?? 0) + (h.length > 5 && n.prof > 1 ? (i % 3) * 70 : 0); }
-  for (const n of SAB.NODOS_S) { const r = radio[n.prof] + (extra[n.id] ?? 0), t = ang[n.id]; pos[n.id] = { x: Math.cos(t) * r, y: Math.sin(t) * r, a: t }; }
-  radioMax += Math.max(...Object.values(extra));
+  // v0.99.283: cada punto sale de su padre en línea recta (mismo ángulo de rama) y, si pisaría a otro, se aleja un poco más
+  // por su misma rama hasta que haya hueco: nunca se superponen dos puntos.
+  pos = { raiz: { x: 0, y: 0, a: 0 } };
+  const rejilla = new Map<string, string[]>(), CEL = 80, clave = (x: number, y: number) => `${Math.floor(x / CEL)},${Math.floor(y / CEL)}`;
+  const meter = (id: string) => { const p = pos![id], k = clave(p.x, p.y); const l = rejilla.get(k); if (l) l.push(id); else rejilla.set(k, [id]); };
+  const pisa = (x: number, y: number, r: number) => {
+    const gx = Math.floor(x / CEL), gy = Math.floor(y / CEL);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of rejilla.get(`${gx + i},${gy + j}`) ?? []) {
+      const q = pos![o], m = r + RADIO_N(SAB.NODO_S[o]) + HUECO; if ((q.x - x) ** 2 + (q.y - y) ** 2 < m * m) return true;
+    }
+    return false;
+  };
+  meter('raiz');
+  const orden = SAB.NODOS_S.filter((n) => n.padre).sort((p, q) => p.prof - q.prof || ang[p.id] - ang[q.id]);
+  // anillos: cada nivel lo justo más lejos que el anterior para que sus puntos (cada uno en su trozo de rueda) quepan sin tocarse
+  const porProf: number[][] = [];
+  for (const n of orden) (porProf[n.prof] ??= []).push(ang[n.id]);
+  const anillo: number[] = [0];
+  for (let d = 1; d < porProf.length; d++) {
+    const a = (porProf[d] ?? []).slice().sort((x, y) => x - y); let gap = Math.PI * 2;
+    for (let i = 1; i < a.length; i++) gap = Math.min(gap, a[i] - a[i - 1]);
+    if (a.length > 1) gap = Math.min(gap, a[0] + Math.PI * 2 - a[a.length - 1]);
+    const lado = d === 1 ? 2 * 20 + 40 : 2 * 14 + HUECO + 4;
+    anillo[d] = Math.max(anillo[d - 1] + (d === 1 ? 230 : d === 2 ? 190 : 64), Math.min(d === 1 ? 1e9 : 900, lado / Math.max(1e-4, 2 * Math.sin(gap / 2))));
+  }
+  for (const n of orden) {
+    const t = ang[n.id], rn = RADIO_N(n);
+    const pa = pos[n.padre!]; let r = Math.max(anillo[n.prof], Math.hypot(pa.x, pa.y) + (n.prof <= 2 ? 190 : 64));
+    for (let k = 0; k < 4000 && pisa(Math.cos(t) * r, Math.sin(t) * r, rn); k++) r += 6;
+    pos[n.id] = { x: Math.cos(t) * r, y: Math.sin(t) * r, a: t }; meter(n.id);
+    if (r > radioMax) radioMax = r;
+  }
   return pos;
 }
 
+/** tamaño de cada punto en el mundo (el centro y los sectores, más grandes) y hueco mínimo entre dos */
+const RADIO_N = (n: SAB.NodoS) => (n.tipo === 'raiz' ? 26 : n.tipo === 'sector' ? 20 : n.tipo === 'grupo' ? 14 : 11), HUECO = 9;
 const estadoDe = (s: Saber, id: string, ctx: SAB.Ctx) => SAB.sabido(s, id) ? 2 : SAB.motivoNo(s, id, ctx) === null ? 1 : (SAB.NODO_S[id].padre && SAB.sabido(s, SAB.NODO_S[id].padre!)) ? 0.5 : 0;
 
 export function abrirTablero(o: OpcTablero): () => void {
@@ -78,8 +102,9 @@ export function abrirTablero(o: OpcTablero): () => void {
       g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
     }
     // puntos
-    const rp = Math.max(2.5 * dpr, Math.min(24 * dpr, 11 * z)), conIcono = rp > 9 * dpr, conNombre = rp > 15 * dpr;
+    const rp = Math.max(1.5 * dpr, Math.min(24 * dpr, 11 * z)), conIcono = rp > 9 * dpr, conNombre = rp > 15 * dpr;
     g.textAlign = 'center'; g.textBaseline = 'top'; g.font = `${Math.round(11 * dpr)}px sans-serif`;
+    const rotulos: { n: SAB.NodoS; x: number; y: number; e: number }[] = [];
     for (const n of SAB.NODOS_S) {
       const p = P[n.id], [x, y] = aPant(p.x, p.y); if (!dentro(x, y)) continue;
       const e = estadoDe(s, n.id, ctx), col = n.sector ? SAB.SECTOR[n.sector].color : '#f2c230';
@@ -96,11 +121,18 @@ export function abrirTablero(o: OpcTablero): () => void {
           g.save(); g.beginPath(); g.arc(x, y, r - 1, 0, Math.PI * 2); g.clip(); g.imageSmoothingEnabled = false; g.globalAlpha = e === 0 ? 0.35 : e === 0.5 ? 0.6 : 1;
           g.drawImage(ic, x - (w * f) / 2, y - (h * f) / 2, w * f, h * f); g.restore(); }
       }
-      if (conNombre || n.tipo === 'sector' || n.tipo === 'raiz') {
-        g.fillStyle = e === 2 ? '#fff6dc' : e === 1 ? '#ffe680' : 'rgba(220,210,190,0.6)';
-        const t = n.nombre.length > 22 ? n.nombre.slice(0, 21) + '…' : n.nombre;
-        g.strokeStyle = 'rgba(0,0,0,0.85)'; g.lineWidth = 3 * dpr; g.strokeText(t, x, y + r + 3 * dpr); g.fillText(t, x, y + r + 3 * dpr);
-      }
+      if (conNombre || n.tipo === 'sector' || n.tipo === 'raiz') rotulos.push({ n, x, y: y + r + 3 * dpr, e });
+    }
+    // v0.99.283: los nombres no se pisan: primero el centro, los sectores, el elegido y los grupos; los que no caben, se esconden
+    const pri = (q: (typeof rotulos)[number]) => (q.n.tipo === 'raiz' ? 0 : q.n.tipo === 'sector' ? 1 : q.n.id === sel ? 2 : q.n.tipo === 'grupo' ? 3 : q.e === 1 ? 4 : 5);
+    rotulos.sort((p, q) => pri(p) - pri(q));
+    const ocupado: number[][] = [], alto = 13 * dpr;
+    for (const q of rotulos) {
+      const t = q.n.nombre.length > 22 ? q.n.nombre.slice(0, 21) + '…' : q.n.nombre, w = g.measureText(t).width + 6 * dpr, x0 = q.x - w / 2;
+      if (ocupado.some((o) => x0 < o[2] && x0 + w > o[0] && q.y < o[3] && q.y + alto > o[1])) continue;
+      ocupado.push([x0, q.y, x0 + w, q.y + alto]);
+      g.fillStyle = q.e === 2 ? '#fff6dc' : q.e === 1 ? '#ffe680' : 'rgba(220,210,190,0.6)';
+      g.strokeStyle = 'rgba(0,0,0,0.85)'; g.lineWidth = 3 * dpr; g.strokeText(t, q.x, q.y); g.fillText(t, q.x, q.y);
     }
     // cabecera: cuántos sabes y la fama de cada sector
     fondo.querySelector('.ts-cuenta')!.textContent = `${s.ap.length} de ${SAB.total()} puntos aprendidos`;
