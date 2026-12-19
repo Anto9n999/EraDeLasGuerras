@@ -1,14 +1,15 @@
 /** v0.99.276: ANIMACIONES DE LOS SERES VIVOS en pixel art, sacadas del dibujo de cada uno (los 2 fotogramas de andar).
  *  Todo se mueve a PÍXEL ENTERO, nada se escala ni se emborrona, como un animador de sprites:
  *  - reposo (4): respira; la mitad de arriba baja 1 px y vuelve (más píxeles en los sprites grandes).
- *  - andar (4): zancada, bote, otra zancada, bote.
- *  - ataque (3): se echa atrás (preparación), se lanza hacia delante (golpe) y vuelve.
- *  - disparo (3): los de distancia apuntan (se echan atrás), retroceden con el disparo y vuelven.
- *  - herido (2): destello claro y retroceso, luego tinte rojo.
+ *  - andar (4): el cuerpo baja cuando el pie toca el suelo y sube en el paso (v0.99.280), con los pies siempre apoyados.
+ *  - golpes (4, v0.99.280): preparación (justo antes de golpear), golpe muy rápido con estela, final mantenido y vuelta.
+ *    Tajo, estocada, mazazo o embestida según el arma o el cuerpo (ver `gesto`). Los tiempos van en `fotogramaGolpe`.
+ *  - disparo (4): apunta, retrocede con el disparo, mantiene y vuelve.
+ *  - herido (2): destello blanco puro y retroceso, luego tinte rojo.
  *  - muerte (4): se tambalea hacia atrás, se dobla y cae tumbado (giro exacto de 90 grados, sin emborronar).
  *  Los sprites miran a la derecha. Todo va en caché por dibujo. */
 export type Anim = 'reposo' | 'andar' | 'ataque' | 'estocada' | 'mazazo' | 'embestida' | 'disparo' | 'herido' | 'muerte';
-export const FOTOGRAMAS: Record<Anim, number> = { reposo: 4, andar: 4, ataque: 3, estocada: 3, mazazo: 3, embestida: 3, disparo: 3, herido: 2, muerte: 4 };
+export const FOTOGRAMAS: Record<Anim, number> = { reposo: 4, andar: 4, ataque: 4, estocada: 4, mazazo: 4, embestida: 4, disparo: 4, herido: 2, muerte: 4 };
 /** v0.99.278: cada cuerpo a cuerpo golpea a su manera: tajo (espadas, por defecto), estocada (lanzas y picas: el brazo sale recto),
  *  mazazo (mazas, hachas, martillos y grandullones: se echa atrás y descarga de arriba abajo) y embestida (bestias y jinetes: todo el cuerpo se lanza). */
 export type Gesto = 'ataque' | 'estocada' | 'mazazo' | 'embestida';
@@ -62,6 +63,37 @@ function torso(D: Datos, pad: number, dy: number, inclina: number, mueveTodo = 0
   });
 }
 
+/** Poses de cada golpe: [bajada, inclinación, todo el cuerpo, desliza] para preparación, golpe, final mantenido y vuelta. */
+const GOLPES: Partial<Record<Anim, (u: number) => number[][]>> = {
+  ataque: (u) => [[0, -u * 2, -u, 0], [0, u * 3, u, 0], [u, u * 3, u, 0], [0, u, 0, 0]], // tajo
+  estocada: (u) => [[0, 0, -u, -u], [0, 0, u, u * 3], [0, 0, u, u * 3], [0, 0, 0, u]], // el brazo sale recto
+  mazazo: (u) => [[0, -u * 3, 0, 0], [u, u * 4, 0, 0], [u * 2, u * 4, 0, 0], [0, u * 2, 0, 0]], // atrás, descarga, se hunde con el peso, vuelve
+  embestida: (u) => [[0, -u, -u * 2, 0], [0, u, u * 3, u], [0, 0, u * 3, u], [0, 0, u, 0]], // se agacha atrás y se lanza
+};
+/** Estela del golpe (un solo fotograma, el de más velocidad), como en los juegos de pixel art: solo donde no hay cuerpo.
+ *  Tajo y mazazo: arco de barrido delante (de arriba hacia delante); estocada: rayas rectas hacia delante a la altura del brazo;
+ *  embestida: rayas de velocidad detrás. Grosor de 1 px en los pequeños, más en los grandes; puntas más finas. */
+function estela(c: HTMLCanvasElement, a: Anim, u: number): HTMLCanvasElement {
+  const w = c.width, h = c.height, g = c.getContext('2d', { willReadFrequently: true })!, im = g.getImageData(0, 0, w, h), d = im.data;
+  let x0 = w, x1 = -1, y0 = h, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return c;
+  const H = y1 - y0 + 1, pon = (x: number, y: number, f: number) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= w || y >= h) return; const k = (y * w + x) * 4; if (d[k + 3]) return; d[k] = 255; d[k + 1] = 250; d[k + 2] = 225; d[k + 3] = Math.round(120 + 110 * f); };
+  const arco = (cx: number, cy: number, r: number, a0: number, a1: number) => {
+    for (let t = 0; t <= 1; t += 0.02) { const an = a0 + (a1 - a0) * t, f = Math.sin(Math.PI * t), grueso = Math.max(1, Math.round(u * 1.6 * f)); for (let q = 0; q < grueso; q++) pon(cx + Math.cos(an) * (r - q), cy + Math.sin(an) * (r - q), f); }
+  };
+  const cx = (x0 + x1) / 2;
+  if (a === 'ataque') arco(cx, y0 + H * 0.5, H * 0.58, -Math.PI * 0.45, Math.PI * 0.2);
+  else if (a === 'mazazo') arco(cx + u, y0 + H * 0.62, H * 0.66, -Math.PI * 0.55, Math.PI * 0.05);
+  else if (a === 'estocada') { for (const [fy, l] of [[0.38, 5], [0.5, 7], [0.62, 4]] as const) { const y = Math.round(y0 + H * fy); for (let x = 0; x < l * u; x++) pon(cx + u * 2 + x, y, 1 - x / (l * u)); } }
+  else for (const [fy, l] of [[0.25, 4], [0.42, 6], [0.6, 3]] as const) { // embestida: detrás de la espalda
+    const y = Math.round(y0 + H * fy); let xb = x0; while (xb < x1 && !d[(y * w + xb) * 4 + 3]) xb++;
+    for (let x = 1; x <= l * u; x++) pon(xb - u - x, y, 1 - x / (l * u));
+  }
+  g.putImageData(im, 0, 0); return c;
+}
+/** Fotograma del golpe según los milisegundos desde que golpeó (-1 = ya acabó): golpe rápido, final mantenido, vuelta. */
+export const fotogramaGolpe = (ms: number) => (ms < 70 ? 1 : ms < 230 ? 2 : ms < 340 ? 3 : -1);
 const cache = new WeakMap<HTMLCanvasElement, Map<string, HTMLCanvasElement>>();
 /** Fotograma i de la animación `a` a partir de los fotogramas base de andar. `inerte`: máquinas y vehículos (no respiran). */
 export function fotograma(base: HTMLCanvasElement[], a: Anim, i: number, inerte = false): HTMLCanvasElement {
@@ -74,17 +106,19 @@ export function fotograma(base: HTMLCanvasElement[], a: Anim, i: number, inerte 
     if (a === 'andar') c = src;
     else if (a === 'muerte') c = hacer(D, D.w, D.h, (x, y) => idx(D, x, y - i * u * 2), (p, _x, y) => { const f = 0.75 - i * 0.12; const ch = (y * 7 + i) % 5 === 0; return [p[0] * f + (ch ? 40 : 0), p[1] * f * 0.85, p[2] * f * 0.8, p[3]]; });
     else if (a === 'herido') c = hacer(D, D.w, D.h, (x, y) => idx(D, x + u, y), (p) => (i ? [Math.min(255, p[0] + 40), p[1] * 0.8, p[2] * 0.8, p[3]] : [p[0] + (255 - p[0]) * 0.65, p[1] + (255 - p[1]) * 0.65, p[2] + (255 - p[2]) * 0.65, p[3]]));
-    else if (a !== 'reposo') c = i === 1 ? hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - u * 2, y)) : hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - u, y));
+    else if (a !== 'reposo') c = hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - [0, 2, 2, 1][i] * u, y)); // retrocede, sacudida, se mantiene, vuelve
     else c = src; // reposo: quieta
   } else if (a === 'reposo') c = i < 2 ? src : torso(D, 0, u, 0);
-  else if (a === 'andar') c = i % 2 ? hacer(D, D.w, D.h, (x, y) => idx(D, x, y + u)) : src;
-  else if (a === 'ataque') c = torso(D, u * 4, i === 1 ? 0 : 0, [-u * 2, u * 3, u][i], i === 1 ? u : 0);
-  else if (a === 'estocada') c = torso(D, u * 4, 0, 0, i === 1 ? u : 0, [-u, u * 3, u][i]); // el brazo y el arma salen rectos
-  else if (a === 'mazazo') c = torso(D, u * 4, i ? u : 0, [-u * 3, u * 4, u * 2][i]); // atrás, descarga de arriba abajo, rebote
-  else if (a === 'embestida') c = torso(D, u * 4, 0, [-u, u, 0][i], [-u, u * 3, u][i], [0, u, 0][i]); // todo el cuerpo se agacha atrás y se lanza
-  else if (a === 'disparo') c = i === 0 ? torso(D, u * 2, 0, -u) : i === 1 ? hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - u + u, y)) : hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - u, y));
-  else if (a === 'herido') {
-    c = hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - u * 2, y), (p) => (i ? [Math.min(255, p[0] * 0.8 + 70), p[1] * 0.7, p[2] * 0.7, p[3]] : [p[0] + (255 - p[0]) * 0.7, p[1] + (255 - p[1]) * 0.7, p[2] + (255 - p[2]) * 0.7, p[3]]));
+  // v0.99.280: al andar, el cuerpo baja cuando el pie toca el suelo (fotogramas pares) y sube después; los pies nunca flotan
+  else if (a === 'andar') c = i % 2 ? src : torso(D, 0, u, 0);
+  else if (a === 'disparo') c = i === 0 ? torso(D, u * 2, 0, -u) : i === 1 ? torso(D, u * 2, 0, -u * 2, -u) : i === 2 ? torso(D, u * 2, 0, -u) : torso(D, u * 2, 0, 0);
+  else if (GOLPES[a]) {
+    // 0 preparación · 1 golpe (con estela) · 2 se mantiene al final · 3 vuelve. Mismo margen en todos para que la estela cuadre.
+    const P = GOLPES[a]!(u), pad = u * 5, f = (q: number[]) => torso(D, pad, q[0], q[1], q[2], q[3]);
+    c = i === 1 ? estela(f(P[1]), a, u) : f(P[i]);
+  }
+  else if (a === 'herido') { // destello blanco puro (un instante) y luego rojo, echado hacia atrás
+    c = hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - u * 2, y), (p) => (i ? [Math.min(255, p[0] * 0.8 + 70), p[1] * 0.7, p[2] * 0.7, p[3]] : [255, 255, 255, p[3]]));
   } else { // muerte
     if (i < 2) c = torso(D, u * 6, i * u, -u * (i ? 5 : 2));
     else {

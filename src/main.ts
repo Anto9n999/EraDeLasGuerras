@@ -11680,6 +11680,17 @@ function marcasEstado(u: Unidad, x: number, arriba: number, k: number) {
   }
 }
 /** v0.99.276: ¿se ha movido hace poco? (para elegir entre andar y respirar) */
+/** v0.99.280: cuándo dio su último golpe cada unidad (el golpe se ve por tiempos, no por fotogramas iguales) */
+const golpeT = new Map<number, { g: number; t: number }>();
+function golpeAnim(u: Unidad): number {
+  const ahora = performance.now(), v = golpeT.get(u.id);
+  if (!v) { golpeT.set(u.id, { g: u.golpe, t: u.golpe > 0 ? ahora : -1e9 }); return -1; }
+  if (u.golpe > v.g + 0.01) v.t = ahora;
+  v.g = u.golpe; if (golpeT.size > 3000) golpeT.clear();
+  return ANM.fotogramaGolpe(ahora - v.t);
+}
+/** a punto de golpear otra vez (está peleando, quieto y casi recargado): se prepara */
+const preparaGolpe = (u: Unidad) => { const v = golpeT.get(u.id); return !!v && performance.now() - v.t < 3000 && u.cd < 0.18; };
 const pasoVisto = new Map<number, { p: number; t: number }>();
 function seMueve(id: number, paso: number): boolean {
   const ahora = performance.now(), v = pasoVisto.get(id);
@@ -11732,7 +11743,8 @@ function dibujarUnidad(u: Unidad) {
   const vuela = d.vuela && !agotada;
   const fl = destelloU.get(u.id) ?? 0; // v0.94: al recibir un golpe destella (v0.99.276: con su animación de herido)
   // v0.99.276: animación según lo que hace: herido, atacando, andando o quieto (respira)
-  const [an, fi] = vuela ? ['andar' as const, (Math.floor(performance.now() / 160 + u.id) % 2) * 2] : fl > 0 ? ['herido' as const, fl > 0.06 ? 0 : 1] : u.golpe > 0 ? [d.distancia ? 'disparo' as const : ANM.gesto(u.tipo, u.rareza !== undefined && !!spriteB[u.tipo as Especie]), u.golpe > 0.1 ? 0 : u.golpe > 0.05 ? 1 : 2] : !agotada && seMueve(u.id, u.paso) ? ['andar' as const, Math.floor(u.paso * 4) % 4] : ['reposo' as const, ANM.fotogramaReposo(performance.now() / 1000, u.id)];
+  const gs = golpeAnim(u), ges = d.distancia ? 'disparo' as const : ANM.gesto(u.tipo, u.rareza !== undefined && !!spriteB[u.tipo as Especie]), mueve = !agotada && seMueve(u.id, u.paso);
+  const [an, fi] = vuela ? ['andar' as const, (Math.floor(performance.now() / 160 + u.id) % 2) * 2 + 1] : fl > 0 ? ['herido' as const, fl > 0.06 ? 0 : 1] : gs >= 0 ? [ges, gs] : mueve ? ['andar' as const, Math.floor(u.paso * 4) % 4] : preparaGolpe(u) ? [ges, 0] : ['reposo' as const, ANM.fotogramaReposo(performance.now() / 1000, u.id)]; // v0.99.280: preparación, golpe rápido con estela, final sostenido y vuelta
   const spr = sprUnidad(u, an, fi);
   const trepando = (u.trepa ?? 0) > 0; // v0.99.8: escalador subiendo por su escala
   const sube = vuela ? ((u.pasaje ? 16 : 5) + Math.sin(performance.now() / 300 + u.id) * 1.5) * k : trepando ? (6 + Math.sin(performance.now() / 120) * 1.5) * k : 0;
