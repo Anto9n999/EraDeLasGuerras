@@ -1,23 +1,25 @@
 /** v0.99.24: mazmorras. Ruinas con escalera repartidas por el mapa; dentro, salas unidas por pasillos,
  *  una llave escondida, la puerta del jefe, cofres, pinchos y antorchas. Se recorren con la escena de cueva.
  *  Cada vez que se vence al jefe, la mazmorra se rearma más difícil (nivel +1) y con mejor botín. Solo lógica. */
-import { azar, T } from '../mundo/mundo';
+import { azar, T, esAgua } from '../mundo/mundo';
 import * as CU from './cuevas';
+import * as BZ from './bestiarioMazmorras';
 
 // ---------------- casillas propias (se suman a las de cueva) ----------------
-export const Cofre = 10, Llave = 11, Puerta = 12, Pinchos = 13, Antorcha = 14, CofreAbierto = 15;
+export const Cofre = 10, Llave = 11, Puerta = 12, Pinchos = 13, Antorcha = 14, CofreAbierto = 15, Decor = 16;
 
 // ---------------- temas ----------------
-export type Tema = 'cripta' | 'templo' | 'forja' | 'nido' | 'cubil';
-export interface DefTema { nombre: string; suelo: [string, string]; pared: [string, string]; junta: string; bichos: string[]; jefe: string; desc: string }
-export const TEMAS: Record<Tema, DefTema> = {
+export type Tema = 'cripta' | 'templo' | 'forja' | 'nido' | 'cubil' | BZ.TemaZona;
+export interface DefTema { decor?: BZ.Decor; zona?: BZ.Zona; nombre: string; suelo: [string, string]; pared: [string, string]; junta: string; bichos: string[]; jefe: string; desc: string }
+export const TEMAS = {
   cripta: { nombre: 'Cripta olvidada', suelo: ['#3e3a40', '#36323a'], pared: ['#5a5560', '#4c4852'], junta: '#2a262e', bichos: ['esqueleto_minero', 'zombi_derrumbe', 'espiritu_minero', 'banshee_de_la_mina', 'devorador_de_luz', 'gas_viviente'], jefe: 'rey_esqueleto', desc: 'Muertos que no descansan y un rey sin corona.' },
   templo: { nombre: 'Templo de la Sierpe', suelo: ['#4a4a30', '#42422a'], pared: ['#7a6a3a', '#6a5c32'], junta: '#3a3220', bichos: ['serpiente_ciega', 'ciempies_gigante', 'anguila_electrica', 'ojo_de_oscuridad', 'basilisco', 'slime_acido'], jefe: 'gran_sierpe', desc: 'Un culto de reptiles adora a una sierpe gigantesca.' },
   forja: { nombre: 'Forja enana en ruinas', suelo: ['#463a32', '#3e332c'], pared: ['#6a5040', '#5a4436'], junta: '#2e241e', bichos: ['golem_de_barro', 'escarabajo_acero', 'gargola_pedrera', 'elemental_de_fuego', 'guardian_runico', 'kobold_tunelero'], jefe: 'coloso_de_vapor', desc: 'Calderas apagadas y autómatas de latón que aún vigilan.' },
   nido: { nombre: 'Nido de la Madre', suelo: ['#38362a', '#302e24'], pared: ['#545038', '#48442e'], junta: '#26241a', bichos: ['arana_palida', 'tarantula_cripta', 'murcielago_vampiro', 'rata_gigante', 'ciempies_gigante', 'grillo_cavernicola'], jefe: 'madre_del_nido', desc: 'Telarañas, huevos y algo enorme que teje en la oscuridad.' },
   cubil: { nombre: 'Cubil del Dragón', suelo: ['#4a2e28', '#422822'], pared: ['#6a3a30', '#5a3028'], junta: '#2a1612', bichos: ['kobold_tunelero', 'gnomo_del_abismo', 'elemental_de_fuego', 'salamandra_gris', 'gargola_pedrera', 'quimera_subterranea'], jefe: 'dragon_antiguo', desc: 'Oro fundido, huesos y un dragón dormido sobre su tesoro.' },
-};
-export const ORDEN_TEMAS = Object.keys(TEMAS) as Tema[];
+} as unknown as Record<Tema, DefTema>;
+for (const t of BZ.ORDEN_TEMAS_ZONA) (TEMAS as Record<string, DefTema>)[t] = BZ.TEMAS_ZONA[t]; // v0.99.271: los 10 tipos de las mazmorras errantes
+export const ORDEN_TEMAS = (Object.keys(TEMAS) as Tema[]).filter((t) => !BZ.TEMAS_ZONA[t as BZ.TemaZona]);
 
 // jefes: se registran como criaturas para que la escena de cueva los dibuje y los mueva (no salen en las cuevas)
 const JEFES: CU.Criatura[] = [
@@ -32,7 +34,9 @@ export const IDS_JEFES = JEFES.map((j) => j.id);
 
 // ---------------- entradas en el mapa ----------------
 export const CELDA_MAZ = 150;
-export interface Mazmorra { clave: string; x: number; y: number; tema: Tema; nivel: number; semilla: number }
+export interface Mazmorra { clave: string; x: number; y: number; tema: Tema; nivel: number; semilla: number;
+  /** v0.99.271: mazmorra errante (aparece un rato y se va): zona y hasta cuándo (segundos de reloj real) */ errante?: { zona: BZ.Zona; hasta: number };
+  /** v0.99.271: tamaño de la cuadrícula de salas (ancho x alto): de 2x2 (4 salas) a 7x5 (35 salas) */ tam?: [number, number] }
 const TERRENO_MAZ: number[] = [T.PRADERA, T.BOSQUE, T.SELVA, T.COLINA, T.DESIERTO, T.SABANA, T.TUNDRA, T.CIENAGA, T.TAIGA, T.ESTEPA, T.TIERRAS_ROJAS, T.CENIZA, T.BOSQUE_ARCANO, T.CRISTALES, T.CHATARRAL, T.MONTANA, T.VOLCAN];
 function temaDe(t: number, u: number): Tema {
   if (u < 0.35) return ORDEN_TEMAS[Math.floor(u / 0.35 * 5) % 5];
@@ -63,7 +67,38 @@ export function mazmorrasEn(x0: number, y0: number, x1: number, y1: number, tipo
     }
   return out;
 }
-export const mazmorraPorClave = (clave: string, tipoEn: (x: number, y: number) => number, centro = 8192) => { const [, a, b] = clave.split(':'); return mazmorraDe(+a, +b, tipoEn, centro); };
+export const mazmorraPorClave = (clave: string, tipoEn: (x: number, y: number) => number, centro = 8192) => { const [k, a, b, c] = clave.split(':'); return k === 'e' ? errante(+a, +b, +c, tipoEn) : mazmorraDe(+a, +b, tipoEn, centro); };
+
+// ---------------- v0.99.271: MAZMORRAS ERRANTES ----------------
+/** Van apareciendo en sitios vacíos de las 4 zonas: cada hora salen nuevas y cada una dura 3 horas. Iguales para todos. */
+export const CELDA_ERR = 260, HORA_ERR = 3600, VIDA_ERR = 3, PROB_ERR = 0.16;
+const NO_ERR: number[] = [T.ACANTILADO, T.ESCALERA, T.CASCADA, T.ABISMO, T.CUMBRE, T.CALZADA, T.GLACIAR];
+export const pisableErr = (t: number) => !esAgua(t) && !NO_ERR.includes(t);
+const NIVEL_ZONA: Record<BZ.Zona, [number, number]> = { 1: [2, 6], 2: [4, 9], 3: [7, 12], 4: [9, 15] };
+/** La errante de la celda (ci, cj) nacida en la hora `hora`, o null. */
+export function errante(ci: number, cj: number, hora: number, tipoEn: (x: number, y: number) => number): Mazmorra | null {
+  const s = 7000 + (hora % 100000);
+  if (azar(ci, cj, s) > PROB_ERR) return null;
+  const x = ci * CELDA_ERR + 8 + Math.floor(azar(ci, cj, s + 1) * (CELDA_ERR - 16)), y = cj * CELDA_ERR + 8 + Math.floor(azar(ci, cj, s + 2) * (CELDA_ERR - 16));
+  if (!pisableErr(tipoEn(x, y))) return null;
+  const zona = BZ.zonaDe(x, y), temas = BZ.temasDeZona(zona), [n0, n1] = NIVEL_ZONA[zona];
+  const tema = temas[Math.floor(azar(ci, cj, s + 3) * temas.length) % temas.length];
+  const nivel = n0 + Math.floor(azar(ci, cj, s + 4) * (n1 - n0 + 1));
+  const tam: [number, number] = [2 + Math.floor(azar(ci, cj, s + 5) * 6), 2 + Math.floor(azar(ci, cj, s + 6) * 4)];
+  return { clave: `e:${ci}:${cj}:${hora}`, x, y, tema, nivel, semilla: Math.floor(azar(ci, cj, s + 7) * 1e9), errante: { zona, hasta: (hora + VIDA_ERR) * HORA_ERR }, tam };
+}
+/** Errantes vivas ahora (segundos de reloj real) en el rectángulo; `libre` descarta sitios con ciudades, ruinas u otras estructuras. */
+export function errantesEn(x0: number, y0: number, x1: number, y1: number, ahora: number, tipoEn: (x: number, y: number) => number, libre: (x: number, y: number) => boolean = () => true): Mazmorra[] {
+  const out: Mazmorra[] = [], h = Math.floor(ahora / HORA_ERR);
+  for (let cj = Math.floor(y0 / CELDA_ERR); cj <= Math.floor(y1 / CELDA_ERR); cj++)
+    for (let ci = Math.floor(x0 / CELDA_ERR); ci <= Math.floor(x1 / CELDA_ERR); ci++)
+      for (let hora = h - VIDA_ERR + 1; hora <= h; hora++) {
+        const m = errante(ci, cj, hora, tipoEn);
+        if (m && m.x >= x0 && m.x <= x1 && m.y >= y0 && m.y <= y1 && libre(m.x, m.y)) { out.push(m); break; }
+      }
+  return out;
+}
+export const minutosRestantes = (m: Mazmorra, ahora: number) => (m.errante ? Math.max(0, Math.ceil((m.errante.hasta - ahora) / 60)) : Infinity);
 
 // ---------------- progreso guardado ----------------
 export interface EstadoMazmorras { vencidas: Record<string, number>; jefes: number; cofres: number }
@@ -93,7 +128,7 @@ export interface Interior extends CU.MapaCueva { salas: Sala[]; jefeSala: number
 const CELDA = 13;
 /** Genera el interior: siempre igual para la misma mazmorra y nivel. */
 export function generar(m: Mazmorra, nivel: number): Interior {
-  const r = rng(m.semilla + nivel * 7919), gw = Math.min(6, 3 + Math.floor(nivel / 2)), gh = nivel >= 4 ? 4 : 3;
+  const r = rng(m.semilla + nivel * 7919), gw = m.tam ? m.tam[0] : Math.min(6, 3 + Math.floor(nivel / 2)), gh = m.tam ? m.tam[1] : nivel >= 4 ? 4 : 3;
   const w = gw * CELDA + 2, h = gh * CELDA + 2, n = w * h, t = new Uint8Array(n).fill(CU.Pared);
   const set = (x: number, y: number, v: number) => { if (x > 0 && y > 0 && x < w - 1 && y < h - 1) t[y * w + x] = v; };
   // salas: una por celda de la cuadrícula
@@ -148,10 +183,12 @@ export function generar(m: Mazmorra, nivel: number): Interior {
     const es = esquinas(s); for (let k = 0; k < nc; k++) { const [x, y] = es[Math.floor(r() * 4)]; if (t[y * w + x] === CU.Suelo) { t[y * w + x] = Cofre; tesoros.push(y * w + x); } }
     if (i !== jefeSala && r() < 0.4 + nivel * 0.04) { const y = s.y + 1 + Math.floor(r() * Math.max(1, s.h - 2)); for (let x = s.x + 1; x < s.x + s.w - 1; x++) if (t[y * w + x] === CU.Suelo && r() < 0.75) t[y * w + x] = Pinchos; }
   });
+  // v0.99.271: decoración propia del tipo (no estorba al paso)
+  if (TEMAS[m.tema].decor) salas.forEach((s, i) => { if (i === ent) return; const nd = 1 + Math.floor(r() * 3); for (let k = 0; k < nd; k++) { const x = s.x + 1 + Math.floor(r() * Math.max(1, s.w - 2)), y = s.y + 1 + Math.floor(r() * Math.max(1, s.h - 2)); if (t[y * w + x] === CU.Suelo) t[y * w + x] = Decor; } });
   // criaturas: 2-4 por sala según el nivel, y el jefe dormido en su sala
   const tema = TEMAS[m.tema], mult = multNivel(nivel), bichos: CU.Bicho[] = [];
   const pool = tema.bichos.map((id) => CU.CRIATURAS[id]).filter(Boolean);
-  const fuertes = (c: CU.Criatura) => c.minProf <= Math.max(1, Math.min(5, nivel)) + 1;
+  const fuertes = (c: CU.Criatura) => c.minProf <= Math.max(1, Math.min(5, m.errante ? Math.ceil(nivel / 3) : nivel)) + 1;
   const vale = pool.filter(fuertes).length ? pool.filter(fuertes) : pool;
   let id = 0;
   salas.forEach((s, i) => {

@@ -214,6 +214,7 @@ import * as BND from './juego/bandas'; // v0.99.187
 import * as PZ from './juego/plazaMayor'; // v0.99.188
 import * as PH from './juego/puentesHab'; // v0.99.189
 import * as RHR from './render/harem';
+import { iconoArmaMaz } from './render/iconosArmasMaz';
 import * as DIO from './juego/dioses';
 import * as RDI from './render/dioses';
 import * as RTR from './render/retratos';
@@ -238,6 +239,8 @@ import * as CA from './juego/calles';
 import * as AS from './juego/asedio';
 import * as AX from './juego/arsenal';
 import * as MZ from './juego/mazmorras';
+import * as BZ from './juego/bestiarioMazmorras';
+import * as AM from './juego/armasMazmorra';
 import * as ED from './juego/edictos';
 import * as LE from './juego/legendarios';
 import * as FO from './juego/fortalezas';
@@ -312,6 +315,7 @@ const estado = {
   bandas: BND.nuevasBandas(), // v0.99.187
   caldera: DC.nuevoDC(), // v0.99.173: dragones de caldera de las colonias del norte
   hijos: HJ.nuevo(), // v0.99.256: hijos e hijas del Rey
+  armasMaz: AM.nuevo(), // v0.99.271: armas de mazmorra (solo salen de las grietas)
   bajamar: {} as Record<string, number>, // v0.99.266: tesoros de bajamar recogidos (isla -> ciclo)
   fauna: FM.nuevo(), // v0.99.262: fauna y bestias marinas
   nauf: NF.nuevo(), // v0.99.261: mapas de naufragio
@@ -478,7 +482,7 @@ function cargar(d: Datos | null) {
     estado.turnos = normalizarTurnosCol(d.turnos);
     estado.paso = PCF.normalizar(d.paso);
     estado.calabozo = CZ.normalizar(d.calabozo);
-    estado.hijos = HJ.normalizar(d.hijos); estado.piratas = PL.normalizar(d.piratas); estado.nauf = NF.normalizar(d.nauf); estado.fauna = FM.normalizar(d.fauna); estado.bajamar = d.bajamar ?? {};
+    estado.hijos = HJ.normalizar(d.hijos); estado.piratas = PL.normalizar(d.piratas); estado.nauf = NF.normalizar(d.nauf); estado.fauna = FM.normalizar(d.fauna); estado.bajamar = d.bajamar ?? {}; estado.armasMaz = AM.normalizar(d.armasMaz);
     estado.eco.leyesNorte = LYN.normalizarLeyes(estado.eco.leyesNorte); for (const col of Object.values(estado.eco.colonias ?? {})) if (col.tn) col.tn = TN.normalizarTurno(col.tn); // v0.99.177
     estado.descubierto = d.descubierto ?? {};
     niebla = NB.decodificar(d.niebla);
@@ -550,7 +554,7 @@ function cargar(d: Datos | null) {
 function datosPartida() {
   return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar };
+    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz };
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -3717,7 +3721,26 @@ function htmlComedor(): string {
   return `<p class="nota">Toda la familia a la mesa. Los hijos de madre noble valen para todo; los chicos pueden ser oficiales o héroes (un héroe por esposa). Los de madre plebeya solo sirven para bodas, con la mitad de efecto. Las bodas sirven para la diplomacia.</p>
     <div class="harem-sala harem-salita" style="background-image:url(${RHR.fondoComedor()})"><div class="harem-fila">${L.length ? L.map(carta).join('') : '<div class="harem-vacio">La mesa está vacía. Pasa la noche con una esposa en el Dormitorio.</div>'}</div></div>`;
 }
-let salaHarem: 'sala' | 'dormitorio' | 'comedor' = 'sala';
+let salaHarem: 'sala' | 'dormitorio' | 'comedor' | 'armas' = 'sala';
+/** v0.99.271: armería de armas de mazmorra: quién lleva cada una (el Rey o un hijo héroe/oficial). */
+function htmlArmasMaz(): string {
+  const am = estado.armasMaz, porId = new Map<string, number>();
+  for (const id of am.tengo) porId.set(id, (porId.get(id) ?? 0) + 1);
+  const portadores = estado.hijos.lista.filter((h) => !HJ.esBebe(h) && (h.destino === 'heroe' || h.destino === 'oficial' || h.destino === 'jugador'));
+  const quien = (id: string) => [am.rey === id ? 'el Rey' : '', ...portadores.filter((h) => am.hijo[String(h.id)] === id).map((h) => esc(h.nombre))].filter(Boolean);
+  const filas = [...porId.keys()].sort((a, b) => AM.ARMA_MAZ[b].grado - AM.ARMA_MAZ[a].grado).map((id) => {
+    const a = AM.ARMA_MAZ[id], t = AM.TIPOS_MAZ[a.tipo], n = porId.get(id)!, lib = AM.libres(am, id), q = quien(id);
+    const bots = (am.rey === id ? `<button class="mini" data-amaz-rey="">Quitar al Rey</button>` : lib > 0 ? `<button class="mini primario" data-amaz-rey="${id}">Al Rey</button>` : '')
+      + (lib > 0 ? portadores.filter((h) => am.hijo[String(h.id)] !== id).map((h) => `<button class="mini" data-amaz-hijo="${h.id}" data-amaz="${id}" title="${esc(HJ.DESTINOS[h.destino!].nombre)}">A ${esc(h.nombre)}</button>`).join('') : '');
+    return `<div class="amaz" style="border-left-color:${AM.COLOR_CALIDAD[a.calidad]}"><img src="${iconoArmaMaz(a, 48)}" width="48" height="48" alt="">
+      <div class="amaz-txt"><b>${esc(a.nombre)}</b> <span class="amaz-cal" style="background:${AM.COLOR_CALIDAD[a.calidad]}">${AM.CALIDADES[a.calidad]}</span>${n > 1 ? ` <b>x${n}</b>` : ''}
+      <div class="sub">${t.nombre} · ${BZ.NOMBRE_ZONA[a.zona]}</div><div class="bono">${AM.textoArma(a)}</div>${q.length ? `<div class="sub">La lleva: <b>${q.join(', ')}</b></div>` : ''}</div>
+      <div class="amaz-bots">${bots}</div></div>`;
+  }).join('');
+  const quitar = portadores.filter((h) => am.hijo[String(h.id)]).map((h) => `<button class="mini" data-amaz-hijo="${h.id}" data-amaz="">Quitar a ${esc(h.nombre)}</button>`).join('');
+  return `<p class="nota">Las armas de mazmorra no se fabrican: solo salen de las grietas que se abren por el mapa (el jefe siempre suelta una; los cofres, a veces). Cada zona tiene sus tipos. Un hijo héroe armado da al Rey el 60 % de su ataque y vida; un hijo oficial reparte su fuerza entre las tropas.</p>
+    ${quitar ? `<div class="hijo-destinos">${quitar}</div>` : ''}<div class="amaz-lista">${filas || '<div class="harem-vacio">Aún no tienes ninguna. Busca grietas brillantes lejos de tu ciudad.</div>'}</div>`;
+}
 // ---- v0.99.254: coral del Poniente y pasta de coral ----
 let molinoT = 0;
 function tickMolinoCoral(dt: number) {
@@ -7710,7 +7733,7 @@ function actualizar(dt: number) {
   }
   estado.eco.fieras = estado.establo.lista.length;
   const ex = B.extrasRey(estado.establo, estado.eco);
-  { estado.eco.padres = estado.reino.padres; estado.eco.hijosEf = HJ.efectos(estado.hijos); const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); const hb = HL.reyExtra(estado.eco); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida') + hb.vida + IG.reyExtra(estado.eco).vida + GA.ef(estado.eco, 'rey_vida'), ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') + hb.ataque + IG.reyExtra(estado.eco).ataque + GA.ef(estado.eco, 'rey_ataque') }; { const al = alturaRey(), rx = estado.mil.reyExtra; rx.vida = (C.REY.vida + rx.vida) * al.vida - C.REY.vida; rx.ataque = (C.REY.ataque + rx.ataque) * al.fuerza - C.REY.ataque; } /* v0.99.235: la altura */ }
+  { estado.eco.padres = estado.reino.padres; estado.eco.hijosEf = HJ.efectos(estado.hijos, estado.armasMaz); { const ef = estado.eco.hijosEf, br = AM.bonoRey(estado.armasMaz); ef.ataqueRey += br.ataque; ef.vidaRey += br.vida; ef.tropas += br.tropas * 0.01; } /* v0.99.271 */ const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); const hb = HL.reyExtra(estado.eco); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida') + hb.vida + IG.reyExtra(estado.eco).vida + GA.ef(estado.eco, 'rey_vida'), ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') + hb.ataque + IG.reyExtra(estado.eco).ataque + GA.ef(estado.eco, 'rey_ataque') }; { const al = alturaRey(), rx = estado.mil.reyExtra; rx.vida = (C.REY.vida + rx.vida) * al.vida - C.REY.vida; rx.ataque = (C.REY.ataque + rx.ataque) * al.fuerza - C.REY.ataque; } /* v0.99.235: la altura */ }
   actualizarHeroes(dt);
   estado.mil.rey.vida = Math.min(estado.mil.rey.vida, C.vidaRey(estado.mil));
   actualizarCombate(dt);
@@ -12412,8 +12435,8 @@ function pintarHarem() {
     return `<div class="harem-recuerdo">${retratoDama(rid, 96)}<div><h3>${esc(h.titulo)} · ${esc(h.dama.nombre)}</h3><p class="nota"><i>${esc(h.encuentro)}</i></p><p class="nota">${esc(h.resumen)}</p>
       <p class="nota"><b>${esc(f.titulo)}</b>: ${esc(f.texto)}</p><p class="nota">«${esc(EL.VOTOS[rid])}»</p><p class="nota">Su estandarte ondea sobre tu castillo.</p>${diarioHistoria(rid, p)}
       <button class="mini primario" data-boda="${rid}">Revivir la boda</button> <button class="mini" data-epilogo="${rid}">Revivir el epílogo</button> <button class="mini" data-recuerdo="">Cerrar</button></div></div>`; })() : '';
-  const pest = `<div class="harem-pest">${([['sala', 'Sala del trono'], ['dormitorio', 'Dormitorio'], ['comedor', `Comedor (${estado.hijos.lista.length})`]] as const).map(([id, n]) => `<button class="mini${salaHarem === id ? ' primario' : ''}" data-sala="${id}">${n}</button>`).join('')}</div>`;
-  if (salaHarem !== 'sala') { $('harem-cuerpo').innerHTML = pest + (salaHarem === 'dormitorio' ? htmlDormitorio(l) : htmlComedor()); return; }
+  const pest = `<div class="harem-pest">${([['sala', 'Sala del trono'], ['dormitorio', 'Dormitorio'], ['comedor', `Comedor (${estado.hijos.lista.length})`], ['armas', `Armería (${estado.armasMaz.tengo.length})`]] as const).map(([id, n]) => `<button class="mini${salaHarem === id ? ' primario' : ''}" data-sala="${id}">${n}</button>`).join('')}</div>`;
+  if (salaHarem !== 'sala') { $('harem-cuerpo').innerHTML = pest + (salaHarem === 'dormitorio' ? htmlDormitorio(l) : salaHarem === 'armas' ? htmlArmasMaz() : htmlComedor()); return; }
   $('harem-cuerpo').innerHTML = pest + `<p class="nota">${esc(rey)} · generación ${estado.reino.linaje.generacion}${re ? ` · reina con <b>${esc(re.nombre)}</b>` : l.length ? ' · <b>sin Reina</b> (todas de luto)' : ''}.
     La Reina da su bono entero; las demás, un tercio. Puedes turnarlas${espera > 0 && re ? ` (próximo cambio en ${Math.ceil(espera / 60)} min)` : ''}.
     Si el Rey muere, su Reina guarda <b>luto ${HR.LUTO_REINA / 60} min</b> (sin bono ni corona) y el heredero reina con la siguiente de la fila.</p>
@@ -12432,6 +12455,10 @@ $('dlg-harem').addEventListener('click', (e) => {
   if (hj) { const h = estado.hijos.lista.find((x) => x.id === +hj.dataset.hijo!); if (!h) return; const junto = todasVecinas().find((v) => Math.hypot(v.x - estado.rey.x, v.y - estado.rey.y) < 40)?.nombre ?? null;
     const r = HJ.asignar(estado.hijos, h, hj.dataset.d as HJ.Destino, junto); if (r.no) return avisar(r.no, 'mal');
     estado.eco.rec.oro += r.dote; A.sonar('objetivo', 0.6); avisar(`${h.nombre}: ${HJ.DESTINOS[h.destino!].nombre.toLowerCase()}. ${HJ.DESTINOS[h.destino!].texto(HJ.fuerza(h))}.`, 'bien'); firmaHarem = ''; guardar(); pintarHarem(); return; }
+  const ar = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-amaz-rey]'); // v0.99.271
+  if (ar) { const r = AM.equiparRey(estado.armasMaz, ar.dataset.amazRey || null); if (r) return avisar(r, 'mal'); A.sonar('objetivo', 0.5); firmaHarem = ''; guardar(); pintarHarem(); return; }
+  const ah = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-amaz-hijo]');
+  if (ah) { const r = AM.darAHijo(estado.armasMaz, +ah.dataset.amazHijo!, ah.dataset.amaz || null); if (r) return avisar(r, 'mal'); A.sonar('objetivo', 0.5); firmaHarem = ''; guardar(); pintarHarem(); return; }
   const rc = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-recuerdo]');
   if (rc) { recuerdoHarem = (rc.dataset.recuerdo || null) as HIS.IdHist | null; A.sonar('pagina', 0.5); pintarHarem(); return; }
   const ep = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-epilogo]');
@@ -13676,14 +13703,23 @@ function fortalezasHtml() {
 // ---------------- v0.99.24: mazmorras ----------------
 let mazCache: MZ.Mazmorra[] = [], mazT = 0, mazConocidasN = -1, mazConocidas: MZ.Mazmorra[] = [];
 function mazmorrasVisibles(rey = false): MZ.Mazmorra[] {
-  if (rey) { const r = estado.rey; return MZ.mazmorrasEn(r.x - 16, r.y - 16, r.x + 16, r.y + 16, M.tipoEn, M.BASE / 2); }
+  if (rey) { const r = estado.rey; return conErrantes(MZ.mazmorrasEn(r.x - 16, r.y - 16, r.x + 16, r.y + 16, M.tipoEn, M.BASE / 2), r.x - 16, r.y - 16, r.x + 16, r.y + 16); }
   const ahora = performance.now();
   if (ahora - mazT < 300) return mazCache;
   mazT = ahora;
   const w = cam.W / 2 / cam.s + 3, h = cam.H / 2 / cam.s + 3;
-  mazCache = cam.s >= 3 && w < 400 ? MZ.mazmorrasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn, M.BASE / 2) : [];
+  mazCache = cam.s >= 3 && w < 400 ? conErrantes(MZ.mazmorrasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn, M.BASE / 2), cam.x - w, cam.y - h, cam.x + w, cam.y + h) : [];
   return mazCache;
 }
+/** v0.99.271: añade las mazmorras errantes vivas, lejos de la ciudad y de las mazmorras fijas; las de jefe vencido se cierran. */
+function conErrantes(fijas: MZ.Mazmorra[], x0: number, y0: number, x1: number, y1: number): MZ.Mazmorra[] {
+  const c = estado.ciudad;
+  const libre = (x: number, y: number) => (!c || Math.hypot(x - c.x, y - c.y) > 28) && !fijas.some((f) => Math.hypot(f.x - x, f.y - y) < 12);
+  const err = MZ.errantesEn(x0, y0, x1, y1, Date.now() / 1000, M.tipoEn, libre).filter((z) => !MZ.veces(estado.mazmorras, z.clave));
+  return err.length ? [...fijas, ...err] : fijas;
+}
+const errVistas = new Set<string>();
+const sabeMaz = (z: MZ.Mazmorra) => (z.errante ? errVistas.has(z.clave) : DS.sabe(estado.descubierto, z.clave));
 function mazmorrasConocidasLista(): MZ.Mazmorra[] {
   const ks = Object.keys(estado.descubierto).filter((k) => k.startsWith('z:'));
   if (ks.length !== mazConocidasN) { mazConocidasN = ks.length; mazConocidas = ks.map((k) => MZ.mazmorraPorClave(k, M.tipoEn, M.BASE / 2)).filter((z): z is MZ.Mazmorra => !!z); }
@@ -13691,11 +13727,12 @@ function mazmorrasConocidasLista(): MZ.Mazmorra[] {
 }
 function mazmorraCercaRey(): MZ.Mazmorra | null {
   const r = estado.rey;
-  return mazmorrasVisibles(true).filter((z) => DS.sabe(estado.descubierto, z.clave) && Math.hypot(z.x + 0.5 - r.x, z.y + 0.8 - r.y) <= 2.8)[0] ?? null;
+  return mazmorrasVisibles(true).filter((z) => sabeMaz(z) && Math.hypot(z.x + 0.5 - r.x, z.y + 0.8 - r.y) <= 2.8)[0] ?? null;
 }
 /** Entrada de mazmorra en el mapa: ruina de piedra con columnas, arco y escalera que baja; del color de su tema. */
 function dibujarMazmorra(z: MZ.Mazmorra) {
-  if (!DS.sabe(estado.descubierto, z.clave)) return;
+  if (!sabeMaz(z)) return;
+  if (z.errante) return dibujarErrante(z);
   const [sx, sy] = aPantalla(cam, z.x + 0.5, z.y + 1), s = cam.s;
   if (sx < -s * 3 || sy < -s * 3 || sx > cam.W + s * 3 || sy > cam.H + s * 3) return;
   const tm = MZ.TEMAS[z.tema], u = s / 8, W = Math.round(s * 2.6), H = Math.round(s * 2), x0 = Math.round(sx - W / 2), y0 = Math.round(sy - H);
@@ -13718,6 +13755,24 @@ function dibujarMazmorra(z: MZ.Mazmorra) {
   for (const tx of [0.5, 19.5]) { R('#5a3a1a', tx, 6, 1, 3); R('#ff8a1a', tx - 0.3, 4.6 + f, 1.6, 1.6); R('#ffe05a', tx, 5 + f, 1, 1); }
   if (s >= 12) { const nv = MZ.nivelDe(estado.mazmorras, z), vz = MZ.veces(estado.mazmorras, z.clave); ctx.fillStyle = '#fff'; ctx.font = `${Math.round(s * 0.34)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(`🏚 nv ${nv}${vz ? ' · ☠×' + vz : ''}`, sx, y0 - 4); ctx.textAlign = 'left'; }
 }
+/** v0.99.271: la entrada de una mazmorra errante es una grieta de luz que late, con piedras flotando, del color de su tema. */
+const COLOR_GRIETA: Record<BZ.Zona, string> = { 1: '#8aff6a', 2: '#4ae8ff', 3: '#ffb84a', 4: '#c88aff' };
+function dibujarErrante(z: MZ.Mazmorra) {
+  const [sx, sy] = aPantalla(cam, z.x + 0.5, z.y + 1), s = cam.s;
+  if (sx < -s * 3 || sy < -s * 3 || sx > cam.W + s * 3 || sy > cam.H + s * 3) return;
+  const tm = MZ.TEMAS[z.tema], u = s / 8, t = performance.now() / 1000, W = Math.round(s * 2.4), H = Math.round(s * 2.4), x0 = Math.round(sx - W / 2), y0 = Math.round(sy - H);
+  const R = (c: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x0 + x * u), Math.round(y0 + y * u), Math.ceil(w * u), Math.ceil(h * u)); };
+  const luz = COLOR_GRIETA[z.errante!.zona], lat = 0.5 + 0.5 * Math.sin(t * 3 + z.x);
+  R('#00000055', 2, 17, 15, 2);
+  // piedras rotas alrededor
+  R(tm.pared[1], 1, 15, 5, 3); R(tm.pared[0], 13, 15.5, 6, 2.5); R(tm.pared[0], 3, 13, 3, 2); R(tm.pared[1], 14, 13, 3, 2.5);
+  // la grieta: rombo oscuro con borde que brilla
+  for (let k = 0; k < 16; k++) { const a = Math.round(4 - Math.abs(k - 8) / 2.2); R(luz, 9.5 - a - 1, 1 + k, (a + 1) * 2, 1); R('#05030a', 9.5 - a, 1 + k, a * 2, 1); }
+  ctx.globalAlpha = 0.25 + lat * 0.35; R(luz, 7, 4, 5, 10); ctx.globalAlpha = 1;
+  // piedras que flotan
+  for (let k = 0; k < 3; k++) { const a = t * 1.3 + k * 2.1; R(tm.pared[0], 9.5 + Math.cos(a) * 8 - 1, 8 + Math.sin(a) * 3 - 1, 2, 2); }
+  if (s >= 12) { const min = MZ.minutosRestantes(z, Date.now() / 1000); ctx.fillStyle = '#fff'; ctx.font = `${Math.round(s * 0.34)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(`Grieta nv ${z.nivel} · ${min} min`, sx, y0 - 4); }
+}
 function entrarMazmorra(z: MZ.Mazmorra) {
   const m = estado.mil;
   if (m.rey.muerto > 0 || m.captura) return;
@@ -13728,6 +13783,13 @@ function entrarMazmorra(z: MZ.Mazmorra) {
   iniciarCueva({
     visto: (t) => { if (CU.IDS_CRIATURAS.includes(t) && DS.descubrir(estado.descubierto, IX.claveCriatura(t))) avisar(`📖 Anotado en el Libro: ${CU.CRIATURAS[t].nombre}`, 'bien'); },
     cueva: { clave: z.clave, x: z.x, y: z.y, prof: Math.min(5, nivel), semilla: z.semilla }, mazmorra: { m: z, nivel },
+    reliquia: z.errante ? (jefe) => {
+      if (!jefe && Math.random() > AM.PROB_COFRE) return null;
+      const a = AM.botin(z.errante!.zona, nivel, jefe, Math.random(), Math.random(), Math.random());
+      estado.armasMaz.tengo.push(a.id); guardar();
+      avisar(`Arma de mazmorra: ${a.nombre} (${AM.CALIDADES[a.calidad]}). Equípala al Rey o dásela a un hijo en «Armas de mazmorra».`, 'bien');
+      return `¡${a.nombre}!`;
+    } : undefined,
     equipo: estado.equipo, soldados: estado.mil.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - estado.rey.x, u.y - estado.rey.y) < 8).length,
     vida: () => m.rey.vida, vidaMax: () => C.vidaRey(m), danar: (n) => { m.rey.vida -= n; }, curar: (n) => { m.rey.vida = Math.min(C.vidaRey(m), m.rey.vida + n); },
     danoRey: () => (info.ataque + (m.reyExtra?.ataque ?? 0)) * 1.8 + MI.mejorPico(estado.equipo).nivel * 2 + (AX.arsenal(estado.eco).arma ? 6 : 0),
@@ -13735,7 +13797,7 @@ function entrarMazmorra(z: MZ.Mazmorra) {
     salir: (res) => {
       enCueva = false; teclas.clear(); firmaMochila = '';
       const mz = estado.mazmorras;
-      let oro = res.oro ?? 0;
+      let oro = Math.round((res.oro ?? 0) * (1 + AM.bonoRey(estado.armasMaz).botin / 100)); // v0.99.271: armas de botín
       if (res.muerto) {
         m.rey.vida = C.vidaRey(m) * 0.3; oro = Math.floor(oro / 2);
         avisar(`☠ Caes en ${tm.nombre.toLowerCase()}… te sacan a rastras con la mitad del oro (${oro}).`, 'mal');
@@ -14994,7 +15056,7 @@ function pintarAccion() {
     else if (salonCercaRey()) t = '🏰 Entrar en tu salón del trono y decorarlo (E)';
     else if (puenteHabCerca()) { const q = PH.siguiente(estado.eco.puentesHab ?? [], K.clave(Math.floor(estado.rey.x), Math.floor(estado.rey.y)))!; t = `${q === 'casa' ? '🏠 Levantar una casa sobre el puente (+4 vivienda)' : '🏪 Convertirla en tienda (+2 % oro)'} (E · ${textoCoste(PH.COSTE[q])})`; }
     else if (cuv) t = `🕳 Entrar en la cueva (E)`;
-    else if (mzc) t = `🏚 Entrar en ${MZ.TEMAS[mzc.tema].nombre.toLowerCase()} · nivel ${MZ.nivelDe(estado.mazmorras, mzc)} (E)`;
+    else if (mzc) t = `🏚 Entrar en ${MZ.TEMAS[mzc.tema].nombre.toLowerCase()} · nivel ${MZ.nivelDe(estado.mazmorras, mzc)}${mzc.errante ? ` · se cierra en ${MZ.minutosRestantes(mzc, Date.now() / 1000)} min` : ''} (E)`;
     else if (yac) t = `⛏ Picar ${MI.MINERALES[yac.kind].nombre.toLowerCase()} (E)`;
     else if (u) t = `Capturar ${C.DEFU[u.tipo].nombre.toLowerCase()} (E)`;
     else {
@@ -15210,7 +15272,8 @@ function descubrirCerca(dt: number) {
     avisar(estado.clanesCaidos.includes(f.clan) ? `🏚 Las ruinas de la fortaleza del clan ${HO.CLANES[f.ci].nombre}.` : `🏯 ¡Descubres la FORTALEZA del clan ${HO.CLANES[f.ci].nombre}! Arrásala con un buen ejército y ese clan no volverá a atacarte nunca.`, 'mal');
   }
   for (const z of mazmorrasVisibles(true)) {
-    if (Math.hypot(z.x - r.x, z.y - r.y) > 14 || DS.sabe(estado.descubierto, z.clave)) continue;
+    if (Math.hypot(z.x - r.x, z.y - r.y) > 14 || sabeMaz(z)) continue;
+    if (z.errante) { errVistas.add(z.clave); avisar(`Se ha abierto una grieta: ${MZ.TEMAS[z.tema].nombre} (nivel ${z.nivel}, ${z.tam![0] * z.tam![1]} salas). Se cerrará en ${MZ.minutosRestantes(z, Date.now() / 1000)} minutos. Dentro pueden salir armas de ${BZ.NOMBRE_ZONA[z.errante.zona]}.`, 'bien'); continue; }
     DS.descubrir(estado.descubierto, z.clave); mazConocidasN = -1;
     avisar(`🏚 Descubres una mazmorra: ${MZ.TEMAS[z.tema].nombre} (nivel ${MZ.nivelDe(estado.mazmorras, z)}). Pulsa E en la escalera para bajar.`, 'bien');
   }
@@ -15267,7 +15330,8 @@ function pintarCartel(cx: number, cy: number) {
     if (d < Math.min(md, 0.9)) { md = d; const f = FL.PLANTAS[p.id]; c = DS.cartel(f.nombre, FL.rarezaPlanta(p.id), DS.sabe(estado.descubierto, DS.clavePlanta(p.id)), f.desc); }
   }
   for (const f of fortalezas()) if (Math.hypot(f.x - raton.x, f.y - raton.y) < 4 && DS.sabe(estado.descubierto, f.clave)) { const cl = HO.CLANES[f.ci], caida = estado.clanesCaidos.includes(f.clan); c = { titulo: `🏯 Fortaleza del clan ${cl.nombre}${caida ? ' (arrasada)' : ''}`, sub: caida ? 'Este clan ya no existe: no volverá a mandarte hordas.' : `19 guerreros del clan y su caudillo, mucho más fuertes que en una horda (${cl.texto}). Les viene mal: ${cl.contra}. Arrásala y el clan desaparece para siempre.`, color: cl.color }; }
-  for (const z of mazmorrasVisibles()) if (Math.hypot(z.x - raton.x, z.y - raton.y) < 2 && DS.sabe(estado.descubierto, z.clave)) { const nv = MZ.nivelDe(estado.mazmorras, z), vz = MZ.veces(estado.mazmorras, z.clave); c = { titulo: `🏚 ${MZ.TEMAS[z.tema].nombre} (nivel ${nv})`, sub: `${MZ.TEMAS[z.tema].desc} Llave, puerta de hierro, cofres y un jefe. ${vz ? `Jefe vencido ${vz} ${vz === 1 ? 'vez' : 'veces'}: ahora es más dura y paga más.` : 'Pulsa E en la escalera para bajar.'}`, color: '#e8a04a' }; }
+  for (const z of mazmorrasVisibles()) if (Math.hypot(z.x - raton.x, z.y - raton.y) < 2 && z.errante && sabeMaz(z)) { c = { titulo: `Grieta: ${MZ.TEMAS[z.tema].nombre} (nivel ${z.nivel})`, sub: `${MZ.TEMAS[z.tema].desc} Mazmorra errante de ${z.tam![0] * z.tam![1]} salas: se cierra en ${MZ.minutosRestantes(z, Date.now() / 1000)} min. Su jefe siempre suelta un arma de mazmorra.`, color: '#c88aff' }; }
+  else if (Math.hypot(z.x - raton.x, z.y - raton.y) < 2 && !z.errante && DS.sabe(estado.descubierto, z.clave)) { const nv = MZ.nivelDe(estado.mazmorras, z), vz = MZ.veces(estado.mazmorras, z.clave); c = { titulo: `🏚 ${MZ.TEMAS[z.tema].nombre} (nivel ${nv})`, sub: `${MZ.TEMAS[z.tema].desc} Llave, puerta de hierro, cofres y un jefe. ${vz ? `Jefe vencido ${vz} ${vz === 1 ? 'vez' : 'veces'}: ahora es más dura y paga más.` : 'Pulsa E en la escalera para bajar.'}`, color: '#e8a04a' }; }
   for (const cu of cuevasVisibles()) if (Math.hypot(cu.x - raton.x, cu.y - raton.y) < 1.6 && DS.sabe(estado.descubierto, cu.clave)) c = { titulo: `🕳 Cueva (profundidad ${cu.prof})`, sub: `Criaturas de cueva y minerales raros. Pulsa E a su lado para entrar. ${cu.prof >= 4 ? 'Muy peligrosa.' : ''}`, color: '#c8b8f0' };
   for (const y of yacimientosVisibles()) {
     if (Math.hypot(y.x - raton.x, y.y - raton.y) < 1.3 && DS.sabe(estado.descubierto, y.clave)) {

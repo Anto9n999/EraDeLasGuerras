@@ -2238,3 +2238,11 @@ body:has(#dlg-padres:not([hidden])) #tut { display: none; }
 .harem-salita .consorte .placa { background: rgba(255, 248, 232, 0.88); backdrop-filter: blur(1px); }
 .harem-salita .harem-fila { padding-top: 150px; }
 body.m-aerea #aviso { top: 118px !important; } /* v0.99.270: los avisos debajo del cartel de la próxima oleada */
+/* v0.99.271: armería de armas de mazmorra */
+.amaz-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 6px; max-height: 62vh; overflow: auto; padding: 2px; }
+.amaz { display: grid; grid-template-columns: 48px 1fr; gap: 4px 8px; background: #fffaf0aa; border: 1px solid #b89a6a; border-left: 5px solid; border-radius: 4px; padding: 6px; }
+.amaz img { image-rendering: pixelated; }
+.amaz-txt { font-size: 12px; line-height: 1.3; color: #3a2a1a; }
+.amaz-cal { display: inline-block; padding: 0 5px; border-radius: 3px; color: #1a1208; font-size: 10px; font-weight: bold; text-shadow: 0 0 2px #fff8; }
+.amaz-bots { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 3px; }
+.amaz-bots .mini { margin: 0 !important; font-size: 10px; padding: 3px 6px; min-height: 0; }

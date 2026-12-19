@@ -13,6 +13,8 @@ export interface ContextoCueva {
   visto?(tipo: string): void;
   /** v0.99.24: si es una mazmorra (en vez de una cueva) y a qué nivel. */
   mazmorra?: { m: MZ.Mazmorra; nivel: number };
+  /** v0.99.271: arma de mazmorra al abrir un cofre (jefe=false) o vencer al jefe (true); devuelve el texto del aviso o null. */
+  reliquia?(jefe: boolean): string | null;
   salir(r: { botin: Record<string, number>; muerto: boolean; bajas: number; victoria: boolean; oro?: number; cofres?: number; jefe?: boolean }): void;
 }
 const TS = 36;
@@ -96,7 +98,7 @@ export function iniciarCueva(cx: ContextoCueva) {
     if (Math.random() < p) { const ms = CU.mineralesDeCueva(mapa.prof); dar(ms[Math.floor(Math.random() * ms.length)], 1 + Math.floor(Math.random() * 2)); }
     cx.sonar('botin', 0.4);
     if (cr.id === 'hada_de_las_setas') { cx.curar(40); dice('El hada te bendice… (+vida)'); }
-    if (maz && b.id === maz.jefeId) { jefe = true; cx.sonar('victoria', 0.7); dice(`¡Has vencido a ${cr.nombre}! Abre sus cofres y sal por la escalera.`); }
+    if (maz && b.id === maz.jefeId) { jefe = true; cx.sonar('victoria', 0.7); const rq = cx.reliquia?.(true); dice(`¡Has vencido a ${cr.nombre}! ${rq ? rq + '. ' : ''}Abre sus cofres y sal por la escalera.`); }
   }
   function empezarMina() {
     const px = Math.floor(r.x), py = Math.floor(r.y);
@@ -118,7 +120,7 @@ export function iniciarCueva(cx: ContextoCueva) {
     if (cc === CU.Seta) { mapa.t[Math.floor(r.y) * W + Math.floor(r.x)] = CU.Suelo; cx.curar(15); dice('Hongo comestible: +vida'); }
     if (maz) {
       const k = Math.floor(r.y) * W + Math.floor(r.x);
-      if (cc === MZ.Cofre) { mapa.t[k] = MZ.CofreAbierto; cofres++; const q = MZ.oroCofre(maz.nivel, Math.random()) * (k === maz.tesoros[maz.tesoros.length - 1] && jefe ? 2 : 1); oro += q; cx.sonar('botin', 0.6); let txt = `Cofre: +${q} oro`; if (Math.random() < 0.6) { const ms = CU.mineralesDeCueva(mapa.prof), id = ms[Math.floor(Math.random() * ms.length)], n = 1 + Math.floor(Math.random() * (1 + maz.nivel / 3)); dar(id, n); txt += ` y ${n} ${MI.MINERALES[id].nombre.toLowerCase()}`; } dice(txt); }
+      if (cc === MZ.Cofre) { mapa.t[k] = MZ.CofreAbierto; cofres++; const q = MZ.oroCofre(maz.nivel, Math.random()) * (k === maz.tesoros[maz.tesoros.length - 1] && jefe ? 2 : 1); oro += q; cx.sonar('botin', 0.6); let txt = `Cofre: +${q} oro`; if (Math.random() < 0.6) { const ms = CU.mineralesDeCueva(mapa.prof), id = ms[Math.floor(Math.random() * ms.length)], n = 1 + Math.floor(Math.random() * (1 + maz.nivel / 3)); dar(id, n); txt += ` y ${n} ${MI.MINERALES[id].nombre.toLowerCase()}`; } const rq = cx.reliquia?.(false); if (rq) txt += `. ${rq}`; dice(txt); }
       if (cc === MZ.Llave) { mapa.t[k] = CU.Suelo; llave = true; cx.sonar('botin', 0.8); dice('🗝 ¡La llave del jefe! Busca la puerta de hierro.'); }
       if (cc === MZ.Pinchos && MZ.pinchosFuera(Math.floor(r.x), Math.floor(r.y), performance.now() / 1000)) dano(10 * mD, 'pinchos');
       for (const d of [1, -1, W, -W]) if (mapa.t[k + d] === MZ.Puerta && Math.hypot((k + d) % W + 0.5 - r.x, Math.floor((k + d) / W) + 0.5 - r.y) < 1.2) {
@@ -163,6 +165,23 @@ export function iniciarCueva(cx: ContextoCueva) {
     if (MI.gastar(cx.equipo, pico)) dice(`¡Se ha roto tu ${pico.nombre.toLowerCase()}!`);
   }
   /** Casilla de mazmorra: losas, muros de ladrillo, puertas, cofres, llave, pinchos y antorchas. */
+  /** v0.99.271: adornos de los temas de las grietas (se pueden pisar). */
+  function dibDecor(d: string, px: number, py: number, tt: number, sd: number) {
+    const R = (c: string, x: number, y: number, w: number, h: number) => { g.fillStyle = c; g.fillRect(px + x, py + y, w, h); };
+    R('#00000040', 6, 28, 24, 4);
+    switch (d) {
+      case 'vagoneta': R('#5a4a3a', 2, 30, 32, 2); R('#6a5a4a', 7, 14, 22, 12); R('#4a3a2a', 7, 14, 22, 3); R('#8a7a6a', 10, 10, 6, 5); R('#a8783a', 17, 9, 7, 6); R('#222', 9, 25, 5, 5); R('#222', 22, 25, 5, 5); break;
+      case 'esporas': R('#c8b8a0', 15, 16, 6, 12); R('#a84ac8', 8, 8, 20, 9); R('#d88aff', 11, 9, 4, 3); R('#d88aff', 21, 11, 3, 3); { const k = Math.sin(tt * 2 + sd) * 3; R('#e8c0ff', 6 + k, 3, 2, 2); R('#e8c0ff', 26 - k, 5, 2, 2); } break;
+      case 'sarcofago': R('#6a6050', 8, 4, 20, 26); R('#8a8070', 10, 6, 16, 22); R('#c8a84a', 16, 8, 4, 14); R('#c8a84a', 13, 11, 10, 3); break;
+      case 'barril': R('#6a4424', 9, 8, 18, 22); R('#8a5a2e', 11, 8, 6, 22); R('#3a3a42', 9, 12, 18, 2); R('#3a3a42', 9, 24, 18, 2); R('#2a6a6a', 12, 4, 12, 4); break;
+      case 'coral': R('#e85a6a', 10, 10, 4, 20); R('#e85a6a', 6, 14, 6, 3); R('#ff8a7a', 18, 6, 4, 24); R('#ff8a7a', 22, 12, 6, 3); R('#ffb84a', 26, 20, 3, 10); { const k = Math.sin(tt * 1.5 + sd) * 2; R('#bfe8ff88', 14 + k, 2, 3, 3); } break;
+      case 'farol': R('#3a3a42', 17, 10, 3, 20); R('#5a5a62', 12, 28, 13, 3); R('#3a3a42', 12, 2, 13, 10); { const k = 0.6 + Math.sin(tt * 6 + sd) * 0.3; g.globalAlpha = k; R('#ffe86a', 14, 4, 9, 6); g.globalAlpha = 1; } break;
+      case 'estandarte': R('#5a4a3a', 17, 2, 2, 28); R('#8a1a1e', 9, 4, 18, 18); R('#c8a84a', 9, 4, 18, 2); R('#c8a84a', 16, 9, 4, 8); R('#8a1a1e', 9, 22, 6, 4); R('#8a1a1e', 21, 22, 6, 4); break;
+      case 'engranaje': { g.save(); g.translate(px + 18, py + 17); g.rotate(tt * 0.8 + sd); g.fillStyle = '#a8783a'; for (let k = 0; k < 8; k++) { g.rotate(Math.PI / 4); g.fillRect(-2, -13, 4, 5); } g.beginPath(); g.arc(0, 0, 9, 0, Math.PI * 2); g.fill(); g.fillStyle = '#3a2a1a'; g.beginPath(); g.arc(0, 0, 3, 0, Math.PI * 2); g.fill(); g.restore(); break; }
+      case 'hielo': R('#a8e0ff', 8, 12, 7, 18); R('#d8f4ff', 9, 6, 4, 8); R('#7ac8f0', 17, 4, 8, 26); R('#e8faff', 19, 2, 3, 6); R('#a8e0ff', 26, 18, 4, 12); break;
+      case 'aurora': { const k = Math.sin(tt * 2 + sd); R('#3a3050', 12, 20, 12, 10); g.globalAlpha = 0.5 + k * 0.3; R('#6aff9a', 14, 4, 3, 16); R('#8a6aff', 19, 2, 3, 18); R('#ff6ae8', 24, 8, 2, 12); g.globalAlpha = 1; break; }
+    }
+  }
   function dibCasillaMaz(t: number, x: number, y: number, px: number, py: number, tt: number) {
     const tm = tema!, h = (x * 7 + y * 13) & 3;
     if (t === CU.Pared || t === MZ.Antorcha) {
@@ -176,6 +195,7 @@ export function iniciarCueva(cx: ContextoCueva) {
     g.fillStyle = h === 0 ? tm.suelo[1] : tm.suelo[0]; g.fillRect(px, py, TS, TS);
     g.fillStyle = '#00000030'; g.fillRect(px, py, TS, 1); g.fillRect(px, py, 1, TS); g.fillRect(px + 18, py + ((x & 1) ? 0 : 18), 1, 18);
     if (h === 2) { g.fillStyle = '#ffffff10'; g.fillRect(px + 4, py + 5, 8, 2); }
+    if (t === MZ.Decor && tm.decor) { dibDecor(tm.decor, px, py, tt, x + y); return; }
     if (t === MZ.Puerta) { g.fillStyle = '#4a3018'; g.fillRect(px + 2, py, TS - 4, TS); g.fillStyle = '#6a4424'; for (let k = 4; k < TS - 4; k += 8) g.fillRect(px + k, py + 1, 5, TS - 2); g.fillStyle = '#5a5a62'; g.fillRect(px + 2, py + 6, TS - 4, 4); g.fillRect(px + 2, py + TS - 10, TS - 4, 4); g.fillStyle = '#c8a24a'; g.fillRect(px + TS / 2 - 3, py + TS / 2 - 3, 6, 7); g.fillStyle = '#000'; g.fillRect(px + TS / 2 - 1, py + TS / 2, 2, 3); }
     else if (t === MZ.Cofre || t === MZ.CofreAbierto) { const ab = t === MZ.CofreAbierto; g.fillStyle = '#00000055'; g.fillRect(px + 5, py + 27, 26, 4); g.fillStyle = '#7a4a1e'; g.fillRect(px + 6, py + 15, 24, 13); g.fillStyle = ab ? '#2a1a0a' : '#8a5a26'; g.fillRect(px + 6, py + 8, 24, 8); g.fillStyle = '#c8a24a'; g.fillRect(px + 6, py + 15, 24, 2); g.fillRect(px + 10, py + 8, 2, 20); g.fillRect(px + 24, py + 8, 2, 20); if (!ab) { g.fillStyle = '#ffd84a'; g.fillRect(px + 16, py + 14, 4, 5); g.globalAlpha = 0.4 + Math.sin(tt * 3 + x) * 0.3; g.fillStyle = '#fff6c0'; g.fillRect(px + 27, py + 6, 2, 2); g.globalAlpha = 1; } else { g.fillStyle = '#ffd84a'; g.fillRect(px + 9, py + 10, 18, 3); } }
     else if (t === MZ.Llave) { const b = Math.sin(tt * 3) * 3; g.globalAlpha = 0.3; g.fillStyle = '#ffe080'; g.beginPath(); g.arc(px + 18, py + 18 + b, 12, 0, 7); g.fill(); g.globalAlpha = 1; g.fillStyle = '#ffd84a'; g.fillRect(px + 10, py + 12 + b, 8, 8); g.fillStyle = tm.suelo[0]; g.fillRect(px + 12, py + 14 + b, 4, 4); g.fillStyle = '#ffd84a'; g.fillRect(px + 18, py + 15 + b, 12, 3); g.fillRect(px + 25, py + 18 + b, 2, 4); g.fillRect(px + 29, py + 18 + b, 2, 3); }

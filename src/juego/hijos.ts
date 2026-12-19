@@ -5,6 +5,7 @@
  *  (bodas, y con la mitad de efecto). Los chicos nobles pueden ser OFICIALES del ejército o HÉROES (un héroe por esposa:
  *  su hijo). Hijos e hijas se casan para la diplomacia: con nobles, mercaderes, un reino vecino u otro jugador.
  *  (Nota interna: el heredero que toma la corona al morir el Rey NO es uno de estos hijos; eso va aparte.) */
+import * as AM from './armasMazmorra';
 export type Destino = 'oficial' | 'heroe' | 'nobles' | 'mercaderes' | 'reino' | 'jugador';
 /** v0.99.257: `bebe` = segundos de juego que le quedan de bebé (envuelto en su trapo, no se puede usar); a 0 ya tiene 18 años. */
 export interface Hijo { id: number; nombre: string; mujer: boolean; madre: string; madreNombre: string; nivel: number; destino?: Destino; con?: string; bebe?: number }
@@ -89,7 +90,7 @@ export function asignar(e: EstadoHijos, h: Hijo, d: Destino, junto: string | nul
   return { dote: d === 'reino' ? Math.round(150 * n) : d === 'jugador' ? Math.round(200 * n) : 0 };
 }
 export interface Efectos { tropas: number; ataqueRey: number; vidaRey: number; felicidad: number; impuestos: number; obras: number }
-export function efectos(e?: EstadoHijos | null): Efectos {
+export function efectos(e?: EstadoHijos | null, armas?: AM.EstadoArmasMaz | null): Efectos {
   const t: Efectos = { tropas: 0, ataqueRey: 0, vidaRey: 0, felicidad: 0, impuestos: 0, obras: 0 };
   for (const h of e?.lista ?? []) {
     const n = fuerza(h);
@@ -98,6 +99,7 @@ export function efectos(e?: EstadoHijos | null): Efectos {
     else if (h.destino === 'nobles') t.felicidad += n;
     else if (h.destino === 'mercaderes') t.impuestos += 0.01 * n;
     else if (h.destino === 'reino') t.obras += 0.01 * n;
+    if (armas) { const b = AM.bonoHijo(armas.hijo[String(h.id)], h.destino); t.ataqueRey += b.ataqueRey; t.vidaRey += b.vidaRey; t.tropas += b.tropas; } // v0.99.271: armas de mazmorra
   }
   return t;
 }
