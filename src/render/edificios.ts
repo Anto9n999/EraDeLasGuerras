@@ -1,4 +1,5 @@
 // Pixel art de los edificios (2x2 casillas = 32x32 px de planta + 8 px de altura que asoman por arriba).
+import { crearIconosRecursos } from './iconosRecursos';
 import { FE_IDS, type IdFe } from '../juego/fe50';
 import { lienzo, arte } from './sprites';
 import type { TipoEd, Recurso } from '../juego/economia';
@@ -1455,5 +1456,6 @@ export function crearEdificios() {
     paciencia: [[".......oo.......", "......oYYo......", ".......oo.......", ".oooooooooooooo.", ".oYYYYYYYYYYYYo.", ".ooo...oo...ooo.", ".oYo...oo...oYo.", "oYoYo..oo..oYoYo", "oY.Yo..oo..oY.Yo", "oYYYo..oo..oYYYo", ".ooo...oo...ooo.", ".......oo.......", ".....oooooo.....", "....oYYYYYYo....", "....oooooooo....", "................"], {"o": "#4a3410", "Y": "#d8b040"}],
   };
   for (const k of Object.keys(PANEL) as (keyof typeof PANEL)[]) iconoPanel[k] = arte(...PANEL[k]).toDataURL();
+  { const hd = crearIconosRecursos(); for (const r of Object.keys(iconoRecurso) as Recurso[]) if (hd[r]) iconoRecurso[r] = hd[r]; for (const k of Object.keys(iconoPanel) as (keyof typeof PANEL)[]) if (hd[k]) iconoPanel[k] = hd[k]; } // v0.99.273: a 32x32
   iconoCorona = arte(['........', 'o..o..o.', 'oYoYoYo.', 'oYYYYYo.', 'oYrYrYo.', 'oCCCCCo.', 'ooooooo.', '........'], { o: '#6a4a10', Y: '#f2c230', C: '#c8901c', r: '#b8322e' }).toDataURL();
 }

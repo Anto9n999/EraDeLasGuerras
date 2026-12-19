@@ -14820,7 +14820,7 @@ function bautizarImperio() {
       <p class="nota">Antes de empezar, pon nombre a tu historia. Podrás leerlo en el árbol genealógico y en las crónicas.</p>
       <label class="bau-campo"><span>Nombre del imperio</span><div><i class="bau-ico"><img src="${iconoUI('bandera')}" alt=""></i><input id="bau-imperio" maxlength="28"><button class="mini" data-bau-azar="imperio" title="Otro al azar">⟳</button></div></label>
       <label class="bau-campo"><span>Nombre de la capital</span><div><i class="bau-ico"><img src="${iconoUI('aldea')}" alt=""></i><input id="bau-capital" maxlength="24"><button class="mini" data-bau-azar="capital" title="Otro al azar">⟳</button></div></label>
-      <label class="bau-campo"><span>Tu primer rey o reina</span><div><i class="bau-ico"><img src="${iconoUI('trono')}" alt=""></i><input id="bau-rey" maxlength="18"><button class="mini" data-bau-azar="rey" title="Otro al azar">⟳</button></div></label>
+      <label class="bau-campo"><span>Tu primer rey</span><div><i class="bau-ico"><img src="${iconoUI('trono')}" alt=""></i><input id="bau-rey" maxlength="18"><button class="mini" data-bau-azar="rey" title="Otro al azar">⟳</button></div></label>
       <label class="bau-campo"><span>Su dinastía (apellido de la casa real)</span><div><i class="bau-ico"><img src="${iconoUI('linaje')}" alt=""></i><input id="bau-dinastia" maxlength="18"><button class="mini" data-bau-azar="dinastia" title="Otro al azar">⟳</button></div></label>
       <div class="bau-proclama" id="bau-proclama"></div>
       <div class="fila"><button class="primario grande" id="bau-ok">Empezar el reinado</button></div></div>`;

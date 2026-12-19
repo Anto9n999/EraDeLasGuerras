@@ -1670,6 +1670,7 @@ body.m-rey #hud-rpg { top: auto; bottom: 14px; align-items: flex-end; }
 .cp-viveres { font-size: 12px; color: #3a6a1e; font-weight: 700; margin: 2px 0 4px; } .cp-viveres.mal { color: #b0301a; }
 /* ===== v0.99.215: pulido de la vista RPG ===== */
 body.m-rey .zoom { display: none !important; }
+#mapa-caja .zoom { display: none !important; } /* v0.99.273: sin botones +/- (rueda o pellizco) */
 body.m-rey #hud-rpg { transform: scale(2); transform-origin: bottom left; }
 @media (max-width: 999px) { body.m-rey #hud-rpg { transform: scale(1.1); } }
 /* el dock, a la derecha, encima del minimapa */
