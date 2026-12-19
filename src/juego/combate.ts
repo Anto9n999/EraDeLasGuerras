@@ -9,6 +9,7 @@ import * as EJS from './ejercitos';
 import { DEF_POLAR, ORDEN_POLAR } from './ascenso';
 import { DEF_HIELO, ORDEN_HIELO } from './tropasHielo';
 import { DEF_ETER, ORDEN_ETER } from './tropasEter';
+import { DEF_INDUSTRIA, ORDEN_INDUSTRIA } from './tropasIndustria';
 import { DEF_FAUNA_POLAR } from './faunaPolar';
 import { DEF_BESTIARIO_POLAR } from './bestiarioPolar';
 import { DEF_PRINCESA_ENEMIGOS } from './princesasNorte';
@@ -48,7 +49,7 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | 'marino_bastion' | 'canonero_bastion' | 'capitan_bastion' | 'naufrago' | 'espectro_cripta' | 'golem_coral' | 'guardian_cripta'
   | 'pirata_tierra' | 'capitan_pirata' | 'cangrejo_titan' | 'fragata_pirata'
   | import('./ascenso').TipoPolar // v0.99.150: tropas polares (Z4)
-  | import('./tropasHielo').TipoHielo | import('./tropasEter').TipoEter // v0.99.290: tropas de tierra de la Era Polar
+  | import('./tropasHielo').TipoHielo | import('./tropasEter').TipoEter | import('./tropasIndustria').TipoIndustria // v0.99.290: tropas de tierra de la Era Polar
   | import('./faunaPolar').TipoFaunaPolar // v0.99.151: fauna y jefes del norte
   | import('./bestiarioPolar').TipoBP // v0.99.190: los 100 enemigos del continente helado
   | 'dragon_ascuas' | 'dragon_albo' // v0.99.173: dragones de caldera en sus nidos
@@ -69,7 +70,7 @@ export interface DefU {
   /** v0.21: multiplica su fuerza al asaltar ciudades (arietes). */
   asedio?: number;
   /** Edificio donde se entrena (cuartel si no se dice). */
-  en?: 'cuartel' | 'bastion_nieve' | 'colegio_eter' | 'hangar' | 'taller' | 'garaje' | 'puerto' | 'astillero' | 'aeropuerto' | 'fabrica_automatas' | 'taller_zepelines'; // v0.99.157: aeropuerto (edificio en v0.99.162)
+  en?: 'cuartel' | 'bastion_nieve' | 'colegio_eter' | 'fuerte_ladrillo' | 'hangar' | 'taller' | 'garaje' | 'puerto' | 'astillero' | 'aeropuerto' | 'fabrica_automatas' | 'taller_zepelines'; // v0.99.157: aeropuerto (edificio en v0.99.162)
   /** v0.99.21: multiplica su fuerza al asaltar ciudades de otros jugadores (tropas de asalto). */
   pvp?: number;
   /** v0.99.150: cruza las turbulencias del norte (Z4) aunque vuele */
@@ -222,6 +223,7 @@ export const DEFU: Record<TipoU, DefU> = {
   ...DEF_POLAR, // v0.99.150
   ...DEF_HIELO, // v0.99.290
   ...DEF_ETER, // v0.99.291
+  ...DEF_INDUSTRIA, // v0.99.292
   ...DEF_FAUNA_POLAR, // v0.99.151
   ...DEF_BESTIARIO_POLAR, // v0.99.190
   ...DEF_PRINCESA_ENEMIGOS, // v0.99.169
@@ -236,7 +238,7 @@ export const TALLER_DE: Partial<Record<TipoU, NonNullable<DefU['en']>>> = {
   tanque: 'garaje', // Fábrica de tanques (el garaje, desde la era 4)
 };
 for (const [t, en] of Object.entries(TALLER_DE)) DEFU[t as TipoU] = { ...DEFU[t as TipoU], en };
-export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'arquero', 'lagarto_explorador', 'jinete', 'caballeria_raptor', 'triceratops_carga', 'ingeniero', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter', ...AS2.ORDEN_NUEVAS, ...CD.ORDEN_DINO, ...ORDEN_POLAR, ...ORDEN_HIELO, ...ORDEN_ETER, ...ORDEN_Z4];
+export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'arquero', 'lagarto_explorador', 'jinete', 'caballeria_raptor', 'triceratops_carga', 'ingeniero', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter', ...AS2.ORDEN_NUEVAS, ...CD.ORDEN_DINO, ...ORDEN_POLAR, ...ORDEN_HIELO, ...ORDEN_ETER, ...ORDEN_INDUSTRIA, ...ORDEN_Z4];
 /** Enemigos posibles en una horda según la era del jugador (se van sumando). */
 export function tiposHorda(era: number): TipoU[] {
   return [...(['saqueador', 'lanzador', 'raptor', 'bruto', 'chaman', 'varano', 'wyvern'] as TipoU[]).filter((t) => (DEFU[t].era ?? 1) <= era), ...HN.hordaNuevaDe(era)]; // v0.99.66: + 16 nuevos

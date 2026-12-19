@@ -11,7 +11,7 @@ export const APARTADOS: Apartado[] = [
   { id: 'ciudad', nombre: 'Ciudad', icono: '🏠', desc: 'Casas, gobierno, ocio y fe: lo que hace feliz a tu gente.', subs: [
     { id: 'vivienda', nombre: 'Viviendas', desc: 'Donde viven tus vecinos.', eds: ['casa'] },
     { id: 'gobierno', nombre: 'Gobierno', desc: 'Leyes, trono y relaciones con otros reinos.', eds: ['ayuntamiento', 'trono', 'embajada', 'gremio', 'aduana', 'puerta_ciudad'] },
-    { id: 'ocio', nombre: 'Ocio', desc: 'Plazas, teatros y tabernas: ánimo y menos revueltas.', eds: ['plaza', 'parque', 'fuente', 'lavadero', 'taberna', 'posada', 'teatro', 'banos', 'banos_termales', 'jardin_flotante', 'hipodromo', 'bodega', 'telar', 'joyeria'] },
+    { id: 'ocio', nombre: 'Ocio', desc: 'Plazas, teatros y tabernas: ánimo y menos revueltas.', eds: ['plaza', 'parque', 'fuente', 'lavadero', 'taberna', 'posada', 'teatro', 'banos', 'banos_termales', 'jardin_flotante', 'galeria_comercial', 'hipodromo', 'bodega', 'telar', 'joyeria'] },
     { id: 'fe', nombre: 'Fe, comida y escuela', desc: 'Templos, despensas y escuelas.', eds: ['templo', 'santuario_norte', 'pabellon_princesas', 'despensa', 'escuela'] },
     { id: 'higiene', nombre: 'Higiene y obras', desc: 'Hospicio, vertedero, dique y cementerio: previenen calamidades.', eds: ['hospicio', 'vertedero', 'dique', 'cementerio', 'monumento', 'censo', 'refugio', 'caldera', 'tuberias'] },
     ...(['culto', 'saber', 'salud', 'guerra', 'misterio'] as const).map((d) => ({ id: 'fe_' + d, nombre: { culto: 'Fe: culto', saber: 'Fe: saber y rito', salud: 'Fe: salud y caridad', guerra: 'Fe: guerra y protección', misterio: 'Fe: misterio y dragones' }[d], desc: 'Edificios religiosos nuevos: cada uno con su efecto y su dibujo en cada era.', eds: FE_IDS.filter((i) => FE[i].dom === d) as TipoEd[] })),
@@ -24,7 +24,7 @@ export const APARTADOS: Apartado[] = [
     { id: 'almacen', nombre: 'Almacenes', desc: 'Guardan más y acercan los materiales a las obras.', eds: ['almacen'] },
   ] },
   { id: 'industria', nombre: 'Industria', icono: '⚙', desc: 'Talleres, fábricas y éter.', subs: [
-    { id: 'talleres', nombre: 'Talleres', desc: 'Herrerías y fundiciones: armas y metales.', eds: ['herreria', 'forja', 'fundicion', 'latoneria', 'taller'] },
+    { id: 'talleres', nombre: 'Talleres', desc: 'Herrerías y fundiciones: armas y metales.', eds: ['herreria', 'forja', 'fundicion', 'latoneria', 'taller', 'hilanderia'] },
     { id: 'fabricas', nombre: 'Fábricas', desc: 'Producción a gran escala.', eds: ['fabrica', 'aceria'] },
     { id: 'eter', nombre: 'Éter', desc: 'La energía de la última era.', eds: ['pozo_eter', 'destileria_eter', 'garaje'] },
   ] },
@@ -43,7 +43,7 @@ export const APARTADOS: Apartado[] = [
     { id: 'investigacion', nombre: 'Investigación', desc: 'Observatorios, gabinetes y laboratorios.', eds: ['observatorio', 'gabinete', 'laboratorio'] },
   ] },
   { id: 'ejercito', nombre: 'Ejército', icono: '⚔', desc: 'Donde se entrenan y arman tus tropas.', subs: [
-    { id: 'cuarteles', nombre: 'Cuarteles', desc: 'Entrenan soldados.', eds: ['cuartel', 'colegio_eter', 'bastion_nieve', 'academia', 'campo_tiro', 'hangar', 'astillero', 'escuela_naval', 'calabozo', 'forja_ascenso', 'aeropuerto', 'fabrica_automatas', 'taller_zepelines'] },
+    { id: 'cuarteles', nombre: 'Cuarteles', desc: 'Entrenan soldados.', eds: ['cuartel', 'fuerte_ladrillo', 'colegio_eter', 'bastion_nieve', 'academia', 'campo_tiro', 'hangar', 'astillero', 'escuela_naval', 'calabozo', 'forja_ascenso', 'aeropuerto', 'fabrica_automatas', 'taller_zepelines'] },
     { id: 'armeria', nombre: 'Armería', desc: 'Guarda armas y trofeos.', eds: ['arsenal'] },
   ] },
   { id: 'defensa', nombre: 'Defensa', icono: '🧱', desc: 'Murallas, fosos y torres: sin ellas, las hordas entran sin freno.', subs: [

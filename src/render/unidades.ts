@@ -853,6 +853,9 @@ export function crearUnidades() {
     for (const xx of [x - 3, x + 7]) { R(ctx, '#2a1c14', xx, y + 2, 1, 6); R(ctx, '#c8901c', xx, y + 8, 2, 1); } // correas
     return ponerJinete(c, x - 2, y - 14, { casco: '#e8e8f0', tela: '#5a8ab0', capa: '#2e4a6a', punta: '#bfe8ff', pluma: '#9ad8ff' }, fr);
   }) as [HTMLCanvasElement, HTMLCanvasElement];
+  spriteU.husar = dosFotogramas({ f: 'cuad', w: 32, h: 28, c1: '#3a2414', c2: '#6a4428', c3: '#140c08', largo: 16, alto: 8, patas: 10, cab: 5, hocico: 4, cuello: 6, cola: 6, r: ['crin', 'cola-crin', 'orejas', 'calcetines'] }).map((cv, fr) => { // v0.99.292: húsar a caballo (caballo castaño oscuro)
+    conSilla(cv); return ponerJinete(cv, Math.round(cv.width * 0.42), Math.round(cv.height * 0.5) - 13, { casco: '#1a1a22', tela: '#2e4a8a', capa: '#b8322e', punta: '#d8dce4', pluma: '#f2c230' }, fr);
+  }) as [HTMLCanvasElement, HTMLCanvasElement];
   spriteU.jinete_grifo = dosFotogramas({ f: 'cuad', w: 38, h: 32, c1: '#e8eef8', c2: '#ffffff', c3: '#3a6ab0', largo: 17, alto: 8, patas: 7, cab: 6, hocico: 0, cuello: 4, cola: 9, r: ['alas', 'cabeza-ave', 'cola-larga'] }).map((cv, fr) => {
     conSilla(cv); return ponerJinete(cv, Math.round(cv.width * 0.42), Math.round(cv.height * 0.5) - 13, { casco: '#c8902c', tela: '#2e5a8a', capa: '#1e3a5a', punta: '#7fe0ff', pluma: '#7fe0ff' }, fr); // v0.99.291
   }) as [HTMLCanvasElement, HTMLCanvasElement];
@@ -920,6 +923,12 @@ const NUEVAS: [TipoU, string, string, string, string, Arma, ((ctx: CanvasRenderi
   ['hachero_escarcha', '#9ab8d0', '#d8ecf8', '#6a7a8a', '#4a5a6a', 'hacha', (ctx) => { R(ctx, '#bfe8ff', 14, 3, 2, 4); R(ctx, '#e8e8f0', 5, 0, 6, 1); }],
   ['tirador_ventisca', '#f0f0f4', '#ffffff', '#e0e4ec', '#b8c0cc', 'arcabuz', (ctx) => { R(ctx, '#c8901c', 11, 7, 3, 1); R(ctx, '#9ad8ff', 13, 7, 1, 1); }],
   ['guardia_aurora', '#c8902c', '#f2c230', '#5a7898', '#3e5670', 'escudo', (ctx) => { R(ctx, '#6ae0a0', 2, 8, 2, 1); R(ctx, '#b88ae8', 2, 10, 2, 1); R(ctx, '#9ad8ff', 7, 0, 2, 2); }],
+  // v0.99.292: tropas de la Era Industrial: casacas, chacós con penacho, acero y latón
+  ['infante_linea', '#1e2a4a', '#2e3a6a', '#2e4a8a', '#1e3060', 'arcabuz', (ctx) => { R(ctx, '#e8e8f0', 6, 9, 4, 1); R(ctx, '#d8432e', 7, 0, 2, 1); R(ctx, '#d8dce4', 15, 5, 1, 3); }],
+  ['tirador_elite', '#3a4a2a', '#5a6a3a', '#4a5a3a', '#2e3a24', 'arcabuz', (ctx) => { R(ctx, '#c8901c', 10, 7, 4, 1); R(ctx, '#9ad8ff', 13, 7, 1, 1); R(ctx, '#3a2a1e', 7, 9, 2, 5); }],
+  ['ametrallador', '#4a4a52', '#6a6a72', '#5a4a3a', '#3a3024', 'arcabuz', (ctx) => { R(ctx, '#3a3a42', 9, 10, 7, 1); R(ctx, '#3a3a42', 9, 11, 7, 1); R(ctx, '#c8901c', 2, 8, 3, 5); R(ctx, '#c8c8c8', 3, 6, 1, 2); }],
+  ['coracero_acero', '#c4c9d0', '#e8ecf0', '#8f969f', '#6a7078', 'espada', (ctx) => { R(ctx, '#ffffff', 6, 9, 2, 2); R(ctx, '#d8432e', 7, 0, 2, 2); }],
+  ['morteristas', '#5a4a3a', '#7a6a5a', '#4a5a3a', '#34402a', 'canon', (ctx) => { R(ctx, '#2a1c14', 11, 7, 4, 5); R(ctx, '#c8901c', 12, 7, 2, 4); R(ctx, '#1a1a14', 12, 6, 2, 1); }],
   // v0.99.291: tropas de la Era del Éter: latón, cristal y brillo azul
   ['fusilero_eter', '#3a4a6a', '#5a6a8a', '#2e5a8a', '#1e3a5a', 'arcabuz', (ctx) => { R(ctx, '#7fe0ff', 12, 8, 3, 1); R(ctx, '#c8901c', 6, 0, 4, 1); }],
   ['caballero_eter', '#c8902c', '#f2c230', '#8a6420', '#5a4214', 'espada', (ctx) => { R(ctx, '#7fe0ff', 6, 9, 1, 3); R(ctx, '#7fe0ff', 9, 9, 1, 3); R(ctx, '#dff8ff', 13, 3, 1, 3); }],
