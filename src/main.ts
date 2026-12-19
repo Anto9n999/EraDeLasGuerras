@@ -6565,7 +6565,8 @@ function textoDesgaste(b: E.Edificio) {
 }
 /** v0.47: lo que espera en la puerta del edificio a que se lo lleve un transportista. */
 function textoStock(b: E.Edificio) {
-  const r = TP.recursoEd(b)!, n = Math.floor(b.stock ?? 0), va = (estado.eco.transportistas ?? []).some((t) => t.obj === b.id && t.estado === 'va');
+  const r = TP.recursoEd(b); if (!r) return ''; // v0.99.268: al cambiar de un edificio con almacén a otro sin él
+  const n = Math.floor(b.stock ?? 0), va = (estado.eco.transportistas ?? []).some((t) => t.obj === b.id && t.estado === 'va');
   return `📦 En la puerta: ${n} / ${E.stockMax(b)} de ${E.NOMBRE_RECURSO[r].toLowerCase()}${va ? ' · 🚶 un transportista viene a por ello' : n >= E.stockMax(b) ? ' · ⚠ lleno: no produce hasta que lo recojan' : ''}`;
 }
 /** v0.45: texto del estado de una obra (materiales por llevar y obreros trabajando). */
@@ -8616,7 +8617,7 @@ function abrirBoda(id: HIS.IdHist, conEpilogo = false) {
     cumplir: () => { A.sonar('aplauso', 0.7); },
     salir: (res) => {
       enCueva = false; teclas.clear(); A.musicaEscena(null);
-      if (res.cumplio) { JG.confeti(ci.x, ci.y - 2, 80); JG.flotar(ci.x, ci.y - 3, `💍 ¡Viva ${h.dama.nombre}!`, '#ffe08a', true); avisar(`💍 ${ci.nombre} celebra la boda del Rey con ${h.dama.nombre}. Mírala en Tu harem.`, 'bien'); }
+      if (res.cumplio) { JG.confeti(ci.x, ci.y - 2, 80); JG.flotar(ci.x, ci.y - 3, `💍 ¡Viva ${h.dama.nombre}!`, '#ffe08a', true); avisar(`💍 ${ci.nombre} celebra la boda del Rey con ${h.dama.nombre}. Mírala en Tu harén.`, 'bien'); }
       guardar(); if (res.cumplio && conEpilogo) abrirEpilogo(id, true); else abrirHarem();
     },
   });
@@ -12387,7 +12388,7 @@ function panelHistorias() {
   const resumenMapa = `<p class="nota">🗺 Historias: <b>${k.ofrecidas.length}/${HIS.IDS.length}</b> descubiertas · <b>${HIS.IDS.filter((i) => k.prog[i]?.fin).length}</b> terminadas${k.activa ? ' · 1 en curso' : ''}.${k.ofrecidas.length < HIS.IDS.length ? ' Las que faltan salen abajo con su rumbo.' : ' ¡Las has descubierto todas!'}</p>`;
   return `<h3>📖 Historias de los reinos</h3>${resumenMapa}<p class="nota">Cada reino guarda una historia: se descubre yendo con el Rey a sus tierras. Dos grandes decisiones y 5 finales; sólo 3 acaban en boda. La Reina da su bono entero a tu mandato (mejor cuanto mayor es su reino); las demás esposas, un tercio. Sigues una historia cada vez.</p>${cuerpo}${lista}${esposas}${panelCorte()}`;
 }
-// ---------------- v0.99.136: TU HAREM ----------------
+// ---------------- v0.99.136: TU HARÉN ----------------
 let firmaHarem = '', relojHarem = 0;
 function pintarHarem() {
   const k = estado.emerg.his, co = estado.emerg.cor, ahora = Date.now() / 1000, l = HR.consortes(k, co, ahora);
