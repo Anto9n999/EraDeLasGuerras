@@ -14320,6 +14320,7 @@ function montar(id: number | null) {
   const b = id === null ? null : est.lista.find((x) => x.id === id);
   if (b) {
     if (b.crece > 0) return avisar('Es una cría: espera a que crezca para montarla.');
+    if (B.DEFE[b.especie].noMontable) return avisar(`${b.nombre} es demasiado pequeña para montarla: déjala en el criadero.`); // v0.99.297
     if (b.lugar === 'ejercito') C.retirarBestia(estado.mil, b.id);
     b.lugar = 'montura';
     est.montura = b.id;

@@ -8,15 +8,18 @@ import * as TC from './tecnologia';
 import type { Voz } from './fauna';
 
 import * as BD from './bardas';
+import { FICHAS_ZONA, ESPECIES_ZONA, type EspecieZona } from './bestiasZona';
+import { pilaresEn as M_pilaresEn } from '../mundo/mundo';
 export type EspecieBase = 'raptor' | 'basilisco' | 'iguana' | 'triceratops' | 'pterodactilo';
 /** v1.1: dinosaurios, lagartos, dragones y míticos nuevos (el mapa mental ya no tiene bestias sin hacer). */
 export type EspecieNueva = 'trex' | 'estegosaurio' | 'braquiosaurio' | 'espinosaurio' | 'camaleon' | 'varano_gigante'
   | 'wyvern_cresta' | 'dragon_fuego' | 'dragon_hielo' | 'dragon_marino' | 'dragon_tormenta'
-  | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera' | 'llama_llamas';
+  | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera' | 'llama_llamas'
+  | EspecieZona; // v0.99.297: 20 aves de los pilares (Z2) y 16 dragones de la grieta (Z3)
 export type Especie = EspecieBase | EspecieNueva;
 export const ESPECIES_BASE: EspecieBase[] = ['raptor', 'basilisco', 'iguana', 'triceratops', 'pterodactilo'];
 export const ESPECIES_NUEVAS: EspecieNueva[] = ['trex', 'estegosaurio', 'braquiosaurio', 'espinosaurio', 'camaleon', 'varano_gigante',
-  'wyvern_cresta', 'dragon_fuego', 'dragon_hielo', 'dragon_marino', 'dragon_tormenta', 'grifo', 'hidra', 'fenix', 'manticora', 'quimera', 'llama_llamas'];
+  'wyvern_cresta', 'dragon_fuego', 'dragon_hielo', 'dragon_marino', 'dragon_tormenta', 'grifo', 'hidra', 'fenix', 'manticora', 'quimera', 'llama_llamas', ...ESPECIES_ZONA];
 export const ESPECIES: Especie[] = [...ESPECIES_BASE, ...ESPECIES_NUEVAS];
 export type Familia = 'lagarto' | 'dinosaurio' | 'dragon' | 'mitico';
 
@@ -38,10 +41,21 @@ export interface DefEsp {
   voz: Voz;
   /** Como montura del Rey: multiplicador de velocidad, vida y ataque extra, y terrenos donde no se frena. */
   montura: { vel: number; vida: number; ataque: number; sinFreno: number[]; desc: string; vuela?: boolean };
+  /** v0.99.297: demasiado pequeña para montarla (mascota y vigía) */
+  noMontable?: boolean;
   tropa: string;
 }
 const TODO_TERRENO = [T.ARENA, T.PRADERA, T.BOSQUE, T.SELVA, T.COLINA, T.MONTANA, T.DESIERTO, T.SABANA, T.TUNDRA, T.CIENAGA, T.VOLCAN, T.RIO];
+/** v0.99.297: las bestias de zona salen de la tabla de bestiasZona.ts */
+const DEFE_ZONA = Object.fromEntries(FICHAS_ZONA.map((f) => [f.id, {
+  nombre: f.nombre, plural: f.plural, bioma: f.grupo === 'ave' ? 'pilares del Poniente' : 'grieta de dragones', terreno: f.terreno ?? [], captura: f.captura, manada: 0, peso: f.peso,
+  guardianes: f.rol === 'pequena' ? 0 : 1, familia: f.grupo === 'dragon' ? 'dragon' : 'mitico', voz: f.voz,
+  montura: f.monta ? { vel: f.monta[0], vida: f.monta[1], ataque: f.monta[2], sinFreno: f.vuela ? TODO_TERRENO : [T.GRIETA_DRAGONES, T.CENIZA, T.CANON, T.VOLCAN, T.CHATARRAL], desc: f.desc, vuela: f.vuela }
+    : { vel: 1, vida: 0, ataque: 0, sinFreno: [], desc: 'Demasiado pequeña para montarla.' },
+  noMontable: !f.monta || undefined, tropa: f.desc,
+} as DefEsp])) as Record<EspecieZona, DefEsp>;
 export const DEFE: Record<Especie, DefEsp> = {
+  ...DEFE_ZONA,
   raptor: {
     nombre: 'Raptor', plural: 'raptores', bioma: 'pradera', terreno: [T.PRADERA], captura: 0.8, manada: 1, peso: 10, familia: 'lagarto', voz: 'chillido',
     montura: { vel: 1.6, vida: 20, ataque: 2, sinFreno: [], desc: 'La montura más rápida en llano.' },
@@ -167,6 +181,9 @@ export const COLOR_RAREZA = ['#e8e0cc', '#7fc4ff', '#f2c230'];
 
 /** Especies que pueden anidar en un tipo de casilla. */
 for (const e of Object.keys(DEFE) as Especie[]) DEFE[e].terreno = ampliarTerreno(DEFE[e].terreno);
+// v0.99.297: en los pilares solo anidan sus 20 aves (las demás bestias no heredan ese terreno)
+for (const f of FICHAS_ZONA) if (f.grupo === 'dragon') DEFE[f.id as Especie].terreno = DEFE[f.id as Especie].terreno.filter((t) => t !== T.PILAR);
+for (const e of ESPECIES) if (!(FICHAS_ZONA.some((f) => f.id === e && f.grupo === 'ave'))) DEFE[e].terreno = DEFE[e].terreno.filter((t) => t !== T.PILAR);
 export const especiesDe = (tipo: number): Especie[] => ESPECIES.filter((e) => !DEFE[e].sinNido && DEFE[e].terreno.includes(tipo));
 
 // ---------------- v0.99.64: la guarida de la Llama de llamas ----------------
@@ -221,6 +238,14 @@ export function nidosEn(x0: number, y0: number, x1: number, y1: number, tipoEn: 
       if (!ok) continue;
       out.push({ clave: `n${i},${j}`, x: x + 0.5, y: y + 0.5, especie, nivel: 1 + Math.floor(azar(i, j, 774) * 3) });
     }
+  // v0.99.297: cada pilar alto tiene su nido de aves en la explanada de arriba (el 70 %)
+  for (const p of M_pilaresEn(x0, y0, x1, y1)) {
+    const k = `${p.clave}`, h = azar(Math.floor(p.x), Math.floor(p.y), 790);
+    if (h > 0.7 || p.alto < 4) continue;
+    const t = Math.floor(p.x), u = Math.floor(p.y);
+    if (!transitable(t, u)) continue;
+    out.push({ clave: `p${k}`, x: Math.floor(p.x) + 0.5, y: Math.floor(p.y) + 0.5, especie: especieDe(T.PILAR, azar(t, u, 791)) ?? 'gorrion_roca', nivel: 1 + Math.floor(Math.min(2.99, (p.alto - 3) / 3 + azar(t, u, 792))) });
+  }
   return out;
 }
 // ---------------- Zonas de aparición (v1.1): bestias errantes sin nido ----------------

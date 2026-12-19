@@ -261,6 +261,23 @@ export function pilarPoniente(x: number, y: number): Pilar | null {
   if (!ok) return null;
   return { d, r, alto: 3 + (r - 3) / 6 * 4 + hash(ci, cj, sem + 4) * 2.4 };
 }
+/** Los pilares (centro, radio y altura) que caen en un rectángulo: para los nidos de sus aves y para el mapa. */
+export function pilaresEn(x0: number, y0: number, x1: number, y1: number): { clave: string; x: number; y: number; r: number; alto: number }[] {
+  const out: { clave: string; x: number; y: number; r: number; alto: number }[] = [];
+  if (x0 >= -1200 || y1 < 1500 || y0 > ALTO - 1500) return out;
+  for (const [celda, sem] of [[44, 8830], [120, 8840]] as const) {
+    for (let cj = Math.floor(y0 / celda) - 1; cj <= Math.floor(y1 / celda) + 1; cj++) for (let ci = Math.floor(x0 / celda) - 1; ci <= Math.floor(x1 / celda) + 1; ci++) {
+      const prob = celda === 44 ? 0.55 : 0.07;
+      if (hash(ci, cj, sem) >= prob) continue;
+      const r = 3 + hash(ci, cj, sem + 1) * 6;
+      const px = ci * celda + r + 1 + hash(ci, cj, sem + 2) * (celda - 2 * r - 2), py = cj * celda + r + 1 + hash(ci, cj, sem + 3) * (celda - 2 * r - 2);
+      if (px < x0 || px > x1 || py < y0 || py > y1) continue;
+      const p = pilarPoniente(Math.floor(px), Math.floor(py));
+      if (p && p.d < 0.35) out.push({ clave: `${celda}:${ci},${cj}`, x: px, y: py, r, alto: p.alto });
+    }
+  }
+  return out;
+}
 /** Altura de un pilar en un punto: la ladera sube en terrazas y arriba queda una explanada llana (d < 0,28). */
 export const alturaPilar = (p: Pilar) => p.alto * Math.min(1, (1 - p.d) / 0.72) + 0.2;
 function continentePoniente(x: number, y: number) {

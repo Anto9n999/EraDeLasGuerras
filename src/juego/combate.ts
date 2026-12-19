@@ -1,4 +1,5 @@
 import * as INS from './instruccion';
+import { FICHAS_ZONA } from './bestiasZona';
 import * as AE from './armasEnemigas';
 import { buscarRuta, lineaLibre } from './ruta';
 // Ejército, campamentos de saurios, hordas y bestias salvajes. Combate automático: cada unidad busca al enemigo más
@@ -41,6 +42,7 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | 'bruto' | 'chaman' | 'varano' | 'wyvern' | 'pirata' | 'dragon_ancestral' | 'kraken' | 'leviatan' | 'heroe_general' | 'heroe_domadora' | 'heroe_inventor'
   | 'trex' | 'estegosaurio' | 'braquiosaurio' | 'espinosaurio' | 'camaleon' | 'varano_gigante' | 'wyvern_cresta' | 'dragon_fuego' | 'dragon_hielo'
   | 'dragon_marino' | 'dragon_tormenta' | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera' | 'llama_llamas'
+  | import('./bestiasZona').EspecieZona // v0.99.297
   | 'arquero' | 'lagarto_explorador' | 'caballeria_raptor' | 'triceratops_carga' | 'ingeniero'
   | 'escalador' | 'globo_saurio' | 'aeronave_saurio' | 'ariete_saurio' | 'torre_asedio'
   | 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'guardia' | 'polilla' | 'bruma' | 'rata_sombra' | 'tizon' | 'madre_camada' | 'cria_camada' | 'aullador' | 'animero' | 'mimocofre' | 'sosias' | 'carcoma' | 'ahogapozos' | 'usurpador'
@@ -76,7 +78,10 @@ export interface DefU {
   /** v0.99.150: cruza las turbulencias del norte (Z4) aunque vuele */
   polar?: boolean;
 }
+/** v0.99.297: tropas y enemigos de las bestias de zona (aves de los pilares, dragones de la grieta) */
+const DEFU_ZONA = Object.fromEntries(FICHAS_ZONA.map((f) => [f.id, { nombre: f.nombre, desc: f.desc, vida: f.vida, ataque: f.ataque, alcance: f.alcance, vel: f.vel, cd: f.rol === 'pequena' ? 0.9 : f.rol === 'poderosa' ? 1.2 : 1.7, distancia: f.distancia, vuela: f.vuela || undefined } as DefU])) as Record<import('./bestiasZona').EspecieZona, DefU>;
 export const DEFU: Record<TipoU, DefU> = {
+  ...DEFU_ZONA,
   lancero: { nombre: 'Lancero', desc: 'Infantería barata. Fuerte contra monturas.', vida: 45, ataque: 6, alcance: 1.1, vel: 4.2, cd: 1, coste: { comida: 30, madera: 20, oro: 5 }, entreno: 8, fuerte: ['jinete', 'raptor', 'triceratops'] },
   hondero: { nombre: 'Hondero', desc: 'Ataca a distancia. Frágil cuerpo a cuerpo.', vida: 26, ataque: 5, alcance: 5, vel: 4.2, cd: 1.3, coste: { comida: 25, madera: 15, piedra: 10 }, entreno: 10, distancia: true, fuerte: ['pterodactilo'] },
   jinete: { nombre: 'Jinete de raptor', desc: 'Rápido y duro. Fuerte contra tropas a distancia. Necesita un Criadero de reptiles.', vida: 60, ataque: 8, alcance: 1.2, vel: 7, cd: 0.9, coste: { comida: 50, hierro: 10, oro: 15 }, entreno: 14, fuerte: ['hondero', 'lanzador', 'basilisco'], montura: true },

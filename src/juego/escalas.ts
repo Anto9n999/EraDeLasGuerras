@@ -1,3 +1,4 @@
+import { FICHAS_ZONA } from './bestiasZona';
 import { FAUNA_NORTE } from './vidaPolar';
 // v1.9.4: escalas reales. El Rey mide 1,75 m y su dibujo 16 píxeles (a 1 casilla = 16 px), así que 1 m ≈ 9,14 px.
 // `LARGO_M` = lado más largo visible de cada animal (largo si va a cuatro patas, alto si es una ave/jirafa), en metros.
@@ -73,6 +74,7 @@ export const ESCALA_BESTIA: Record<string, number> = {
   dragon: 1.8, dragon_fuego: 2.2, dragon_hielo: 2.2, dragon_marino: 2.2, dragon_tormenta: 2.2, dragon_ancestral: 3,
   wyvern: 1.4, wyvern_cresta: 1.6, jinete_wyvern: 1.2, hidra: 1.4, fenix: 1.4, kraken: 3, leviatan: 3,
 };
+for (const f of FICHAS_ZONA) ESCALA_BESTIA[f.id] = f.escala; // v0.99.297
 /** Como montura el Rey tiene que seguir viéndose: el factor se limita. */
 export const escalaMontura = (id: string) => Math.min(1.5, ESCALA_BESTIA[id] ?? 1);
 

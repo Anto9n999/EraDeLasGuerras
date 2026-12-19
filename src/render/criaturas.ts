@@ -5,6 +5,7 @@ import { FICHAS_NORTE } from './vidaPolar';
 import { lienzo } from './sprites';
 import type { IdFauna } from '../juego/fauna';
 import type { EspecieNueva } from '../juego/bestias';
+import { FICHAS_ZONA, type EspecieZona } from '../juego/bestiasZona';
 
 export type Forma = 'cuad' | 'bipedo' | 'ave' | 'pez' | 'serpiente' | 'bicho';
 export type Rasgo =
@@ -794,6 +795,7 @@ export const FICHAS: Record<IdFauna, Dib> = {
 
 /** Fichas de las bestias domesticables nuevas (v1.1). Las 5 originales siguen dibujadas a mano en unidades.ts. */
 export const FICHAS_BESTIAS: Record<EspecieNueva, Dib> = {
+  ...(Object.fromEntries(FICHAS_ZONA.map((f) => [f.id, gr(f.c1, f.c2, f.c3, { f: f.f, w: f.w, h: f.h, largo: f.largo, alto: f.alto, cab: f.cab, cuello: f.cuello, cola: f.cola, patas: f.patas, hocico: f.hocico, n: f.n, r: f.r })])) as Record<EspecieZona, Dib>), // v0.99.297
   trex: gr('#5a8a3a', '#b8c878', '#c9a24a', { f: 'bipedo', w: 40, h: 34, largo: 18, alto: 11, patas: 10, cab: 9, hocico: 6, cuello: 4, cola: 16, r: ['dientes', 'cresta'] }),
   estegosaurio: gr('#6a8a4a', '#c8d890', '#e0702a', { f: 'cuad', w: 40, h: 26, largo: 24, alto: 9, patas: 6, cab: 5, hocico: 3, cuello: 0, cola: 12, r: ['placas', 'cola-espinas'] }),
   braquiosaurio: gr('#7a9a5a', '#d0e0a0', '#5a7a3a', { f: 'cuad', w: 46, h: 46, largo: 22, alto: 11, patas: 9, cab: 6, hocico: 2, cuello: 24, cola: 14, r: ['cola-larga'] }),

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as M from '../mundo/mundo';
 import { T } from '../mundo/mundo';
 import * as C from './combate';
+import * as Z from './bestiasZona';
 import * as B from './bestias';
 import * as E from './economia';
 
@@ -26,6 +27,8 @@ const economia = (edificios: E.TipoEd[] = []) => {
 };
 afterEach(() => vi.restoreAllMocks());
 
+import { ESPECIES_ZONA } from './bestiasZona';
+const ZONA: string[] = ESPECIES_ZONA;
 describe('nidos', () => {
   it('cada especie anida en su bioma y hay nidos de todas en el mundo', () => {
     const transitable = (x: number, y: number) => M.VELOCIDAD[M.tipoEn(x, y)] > 0;
@@ -35,7 +38,7 @@ describe('nidos', () => {
     const por = new Map<string, number>();
     for (const n of nidos) por.set(n.especie, (por.get(n.especie) ?? 0) + 1);
     // todas las especies tienen nidos en el mundo; las comunes muchísimos y los dragones y míticos pocos
-    for (const e of B.ESPECIES) if (e !== 'llama_llamas') expect(por.get(e) ?? 0, e).toBeGreaterThanOrEqual(1);
+    for (const e of B.ESPECIES) if (e !== 'llama_llamas' && !ZONA.includes(e)) expect(por.get(e) ?? 0, e).toBeGreaterThanOrEqual(1);
     expect(por.get('llama_llamas') ?? 0).toBe(0); // v0.99.44: solo en las Tierras Reinadas
     for (const e of B.ESPECIES_BASE) expect(por.get(e) ?? 0, e).toBeGreaterThan(50);
     expect(por.get('estegosaurio')).toBeGreaterThan(por.get('dragon_fuego') ?? 0);
@@ -202,7 +205,7 @@ describe('establo, incubadora y crías', () => {
 
 describe('bestias nuevas (v1.1)', () => {
   it('todas las especies tienen ficha de combate, montura, voz y familia', () => {
-    expect(B.ESPECIES.length).toBe(22);
+    expect(B.ESPECIES.length).toBe(22 + 36); // v0.99.297: + 20 aves de los pilares + 16 dragones de la grieta
     for (const e of B.ESPECIES) {
       const d = B.DEFE[e], u = C.DEFU[e];
       expect(u, e).toBeTruthy();
@@ -252,4 +255,31 @@ describe('zonas de aparición (bestias errantes sin nido)', () => {
     for (const u of c.unidades) if (u.zona) maxPorZona.set(u.zona, (maxPorZona.get(u.zona) ?? 0) + 1);
     for (const n of maxPorZona.values()) expect(n).toBeLessThanOrEqual(3);
   });
+});
+
+describe('v0.99.297: bestias de zona (aves de los pilares y dragones de la grieta)', () => {
+  const transitable = (x: number, y: number) => M.VELOCIDAD[M.tipoEn(x, y)] > 0;
+  it('hay 20 aves exclusivas de los pilares y 16 dragones nuevos', () => {
+    expect(Z.AVES_PILARES.length).toBe(20); expect(Z.DRAGONES_GRIETA.length).toBe(16);
+    for (const id of Z.AVES_PILARES) expect(B.DEFE[id as B.Especie].terreno, id).toEqual([M.T.PILAR]); // solo anidan en pilares
+    for (const e of B.ESPECIES) if (!Z.AVES_PILARES.includes(e)) expect(B.DEFE[e].terreno, e).not.toContain(M.T.PILAR);
+  });
+  it('hay aves gigantes y legendarias que se montan y vuelan; las pequeñas no se montan', () => {
+    for (const id of ['roc_pilar', 'aguila_gigante', 'condor_titan', 'albatros_colosal', 'ave_trueno'] as const) { expect(B.DEFE[id].montura.vuela, id).toBe(true); expect(B.DEFE[id].noMontable, id).toBeFalsy(); expect(C.DEFU[id].vida).toBeGreaterThan(800); }
+    for (const id of ['gorrion_roca', 'colibri_bruma', 'frailecillo_pilar'] as const) expect(B.DEFE[id].noMontable, id).toBe(true);
+  });
+  it('los dragones de la grieta tienen formas y tamaños distintos y nidos en la grieta', () => {
+    const f = Z.FICHAS_DRAGONES; expect(new Set(f.map((d) => d.f)).size).toBeGreaterThanOrEqual(3); expect(Math.max(...f.map((d) => d.vida)) / Math.min(...f.map((d) => d.vida))).toBeGreaterThan(30);
+    const g = M.centrosGrietas()[0], nidos = B.nidosEn(g.x - 300, g.y - 300, g.x + 300, g.y + 300, M.tipoEn, transitable);
+    expect(nidos.length).toBeGreaterThan(0);
+    expect(nidos.filter((n) => Z.DRAGONES_GRIETA.includes(n.especie)).length).toBeGreaterThan(0);
+  }, 60000);
+  it('cada pilar alto tiene un nido de aves arriba', () => {
+    let hallados = 0;
+    for (let y = 3000; y < 30000 && hallados < 3; y += 400) for (let x = M.X_MIN + 2000; x < -1300 && hallados < 3; x += 400) {
+      const l = B.nidosEn(x, y, x + 400, y + 400, M.tipoEn, transitable).filter((n) => n.clave.startsWith('p'));
+      for (const n of l) { hallados++; expect(Z.AVES_PILARES).toContain(n.especie); expect(M.tipoEn(Math.floor(n.x), Math.floor(n.y))).toBe(M.T.PILAR); }
+    }
+    expect(hallados).toBeGreaterThan(0);
+  }, 60000);
 });
