@@ -1841,6 +1841,7 @@ function dashRey() {
 }
 function defensaRey(d: number, desde?: { x: number; y: number }): number {
   if (invulT > 0) return 0; // esquivando: invulnerable
+  d *= 1 - Math.min(0.5, SAB.bonoRey(estado.eco.saber).defensa); // v0.99.287: Piel de hierro (Árbol del Saber)
   if (!bloqueando() || !desde) return d;
   const r = estado.rey, [vx, vy] = DIRV[r.dir];
   const b = RPG.danoBloqueado(d, true, RPG.deFrente(r.x, r.y, vx, vy, desde.x, desde.y), resRey, paradaRey());
@@ -4006,7 +4007,7 @@ function aprenderSaber(id: string): string | null {
   for (const [k, q] of Object.entries(n.saberes ?? {})) (eco.saberes as Record<string, number>)[k] = ((eco.saberes as Record<string, number>)[k] ?? 0) - (q as number);
   if (n.mat) IG.gastar(eco, n.mat);
   if (n.tipo === 'tec' && !TC.tiene(eco, n.ref as TC.IdTec)) TC.inv(eco).hechas.push(n.ref as TC.IdTec);
-  if (n.tipo === 'hab') (eco.habil ??= []).push(n.ref as never);
+  if (n.tipo === 'hab' && !id.startsWith('rs:')) (eco.habil ??= []).push(n.ref as never); // rs: cuerpo del Rey (SAB.bonoRey)
   if (n.tipo === 'arb') (eco.arboles ??= []).push(n.ref);
   avisar(`Aprendido: ${n.nombre}.`, 'bien'); firmaPanel = ''; firmaArbol = ''; guardar();
   return null;
@@ -5249,6 +5250,7 @@ function atacarRey(hacia?: [number, number] | null) {
     else { const b = g ?? GOLPE_BASE; gg = { ...b, mult: b.mult * RIT.PESADO.mult, cd: b.cd * RIT.PESADO.cd, empuje: b.empuje * RIT.PESADO.empuje }; }
   }
   const n0 = C.espadazo(estado.mil, r, r.dir, hacia?.[0], hacia?.[1], (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0, gg, pz?.efectos);
+  estado.mil.rey.cd *= 1 - Math.min(0.4, SAB.bonoRey(estado.eco.saber).ritmo); // v0.99.287: Destreza (Árbol del Saber)
   if (n0 > 0) { famaS('combate', n0 * 3); const ea = estado.reino.equipo.arma; famaS((ea && SAB.NODO_S['pz:' + ea]?.pool) || 'combate', n0 * 6); } // v0.99.281: fama del arma con la que golpeas
   C.golpeRey.critico = false;
   if (n0 >= 0 && ms === 'balas') { municion.v = Math.max(0, municion.v - 1); municion.sinDisparar = 0; }
@@ -7785,13 +7787,13 @@ function actualizar(dt: number) {
   r.moviendo = m > 0.1 && estado.mil.rey.muerto <= 0;
   // correr gasta resistencia (como en los souls); sin resistencia, se anda
   const correrRey = correr && r.moviendo && dashT <= 0 && resRey.v > 1 && !bloqueando() && (shiftT === 0 || performance.now() - shiftT > 220);
-  if (estado.modo === 'rey') { if (correrRey && !estado.mil.navegando) RPG.gastar(resRey, RPG.RES.correr * dt, true); RPG.recuperar(resRey, dt, bloqueando()); actualizarConsumibles(dt); actualizarHudRpg(dt); }
+  if (estado.modo === 'rey') { if (correrRey && !estado.mil.navegando) RPG.gastar(resRey, RPG.RES.correr * dt, true); RPG.recuperar(resRey, dt * (1 + SAB.bonoRey(estado.eco.saber).aguante), bloqueando()); actualizarConsumibles(dt); actualizarHudRpg(dt); }
   if (r.moviendo && dashT <= 0) { ultDX = dx; ultDY = dy; }
   if (r.moviendo) {
     dx /= Math.max(1, m); dy /= Math.max(1, m);
     const ex = B.extrasRey(estado.establo, estado.eco), t = M.tipoEn(r.x, r.y), nav = !!estado.mil.navegando;
     const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula'), TC.tiene(estado.eco, 'casco_vapor'), TC.tiene(estado.eco, 'helice')) * (1 + GA.ef(estado.eco, 'barco')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) * (tieneEscuelaNaval() ? 1 + 0.05 * ME.valorEra('escuela_naval', E.eraDe(estado.eco)) : 1) * (r.y < 0 && Z4.puedeRomperHielo(estado.z4) ? Z4.VEL_HIELO : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.velEn(r.x, r.y)) : estado.modo === 'rey' ? RPG.velBioma(t, M.velEn(r.x, r.y)) : M.velEn(r.x, r.y); // v0.99.211: biomas parecidos
-    const vel0 = (VEL_REY * (correrRey ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1) * frenoVentisca() * (bebiendoT > 0 ? LENTO_BEBER : 1) * velEstado * alturaRey().vel; // v0.99.235: la altura
+    const vel0 = (VEL_REY * (correrRey ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (1 + SAB.bonoRey(estado.eco.saber).vel) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1) * frenoVentisca() * (bebiendoT > 0 ? LENTO_BEBER : 1) * velEstado * alturaRey().vel; // v0.99.235: la altura
     const vel = dashT > 0 ? RPG.DASH.dist / RPG.DASH.dur : vel0 * (bloqueando() ? 0.45 : 1); // v0.99.211: esquiva y guardia
     const vn = nav ? VZ.velFlota(flotaTipos(), r.y < 0) * factorMar(r.x, r.y, dx, dy) : nieveRey() * (monturaVuela() ? MRA.vientoFavor(ahoraMar(), dx, dy) * factorEter(r.x, r.y, dx, dy) : 1), nx = r.x + dx * vel * vn * dt, ny = r.y + dy * vel * vn * dt; // v0.99.152: la nieve del norte
     const pisa = (x: number, y: number) => (nav ? navegaRey(M.tipoEn(x, y)) && Z4.barcoPuedeEstar(y, Z4.puedeRomperHielo(estado.z4), M.DESHIELO) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y) || NV.hieloPisable(y, M.tipoEn(x, y))) && !cerradaAsalto(x, y) && !MU.bloquea(estado.eco, x, y, false));
@@ -7858,7 +7860,7 @@ function actualizar(dt: number) {
   }
   estado.eco.fieras = estado.establo.lista.length;
   const ex = B.extrasRey(estado.establo, estado.eco);
-  { estado.eco.padres = estado.reino.padres; estado.eco.hijosEf = HJ.efectos(estado.hijos, estado.armasMaz); { const ef = estado.eco.hijosEf, br = AM.bonoRey(estado.armasMaz); ef.ataqueRey += br.ataque; ef.vidaRey += br.vida; ef.tropas += br.tropas * 0.01; } /* v0.99.271 */ const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); const hb = HL.reyExtra(estado.eco); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida') + hb.vida + IG.reyExtra(estado.eco).vida + GA.ef(estado.eco, 'rey_vida'), ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') + hb.ataque + IG.reyExtra(estado.eco).ataque + GA.ef(estado.eco, 'rey_ataque') }; { const al = alturaRey(), rx = estado.mil.reyExtra; rx.vida = (C.REY.vida + rx.vida) * al.vida - C.REY.vida; rx.ataque = (C.REY.ataque + rx.ataque) * al.fuerza - C.REY.ataque; } /* v0.99.235: la altura */ }
+  { estado.eco.padres = estado.reino.padres; estado.eco.hijosEf = HJ.efectos(estado.hijos, estado.armasMaz); { const ef = estado.eco.hijosEf, br = AM.bonoRey(estado.armasMaz); ef.ataqueRey += br.ataque; ef.vidaRey += br.vida; ef.tropas += br.tropas * 0.01; } /* v0.99.271 */ const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); const hb = HL.reyExtra(estado.eco), sr = SAB.bonoRey(estado.eco.saber); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida') + hb.vida + sr.vida + IG.reyExtra(estado.eco).vida + GA.ef(estado.eco, 'rey_vida'), ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') + hb.ataque + sr.ataque + IG.reyExtra(estado.eco).ataque + GA.ef(estado.eco, 'rey_ataque') }; { const al = alturaRey(), rx = estado.mil.reyExtra; rx.vida = (C.REY.vida + rx.vida) * al.vida - C.REY.vida; rx.ataque = (C.REY.ataque + rx.ataque) * al.fuerza - C.REY.ataque; } /* v0.99.235: la altura */ }
   actualizarHeroes(dt);
   estado.mil.rey.vida = Math.min(estado.mil.rey.vida, C.vidaRey(estado.mil));
   actualizarCombate(dt);
@@ -13247,6 +13249,7 @@ let granjaT = 0, granjaRate: Partial<Record<FL.IdItem, number>> = {};
 function actualizarMochila(dt: number) {
   actualizarMinado(dt);
   const ahora = Date.now(), m = estado.mil;
+  { const rg = SAB.bonoRey(estado.eco.saber).regen; if (rg > 0 && m.rey.muerto <= 0 && m.rey.vida > 0) m.rey.vida = Math.min(C.vidaRey(m), m.rey.vida + C.vidaRey(m) * rg * dt); } // v0.99.287: Sangre real
   if (FL.activo(estado.efectos, 'regeneracion', ahora) && m.rey.muerto <= 0) m.rey.vida = Math.min(C.vidaRey(m), m.rey.vida + C.vidaRey(m) * FL.MULT.regeneracionPorSeg * dt);
   if (!estado.ciudad) return;
   granjaT -= dt;

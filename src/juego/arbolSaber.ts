@@ -70,6 +70,19 @@ function tipoPieza(id: string, d: { hueco: string; nombre: string; tipo?: string
   return /cota|malla/.test(n) ? 'cota' : /escama/.test(n) ? 'escamas' : /coraza|fosil|fósil/.test(n) ? 'coraza' : /cuero|gambes/.test(n) ? 'gambeson' : 'placas';
 }
 
+/** v0.99.287: las estadísticas del Rey que se entrenan en el árbol (cuánto da cada nivel). */
+export type StatRey = 'vida' | 'ataque' | 'vel' | 'defensa' | 'aguante' | 'ritmo' | 'regen';
+export const STATS_REY: { id: StatRey; nombre: string; desc: string; paso: number; texto: (v: number) => string }[] = [
+  { id: 'vida', nombre: 'Vigor', desc: 'Más vida máxima', paso: 6, texto: (v) => `${Math.round(v)} de vida` },
+  { id: 'ataque', nombre: 'Fuerza', desc: 'Más daño con cada golpe', paso: 0.5, texto: (v) => `${+v.toFixed(1)} de daño` },
+  { id: 'vel', nombre: 'Zancada', desc: 'Anda y corre más deprisa', paso: 0.015, texto: (v) => `${Math.round(v * 1000) / 10} % de velocidad` },
+  { id: 'defensa', nombre: 'Piel de hierro', desc: 'Recibe menos daño', paso: 0.012, texto: (v) => `${Math.round(v * 1000) / 10} % menos daño` },
+  { id: 'aguante', nombre: 'Fuelle', desc: 'Recupera antes el aguante (correr, esquivar, parar)', paso: 0.04, texto: (v) => `${Math.round(v * 100)} % más rápido` },
+  { id: 'ritmo', nombre: 'Destreza', desc: 'Golpea más seguido', paso: 0.012, texto: (v) => `${Math.round(v * 1000) / 10} % menos espera entre golpes` },
+  { id: 'regen', nombre: 'Sangre real', desc: 'Recupera vida poco a poco, también en combate', paso: 0.0004, texto: (v) => `${Math.round(v * 10000) / 100} % de la vida por segundo` },
+];
+export const NIV_STAT = 18;
+const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII'];
 function construir(): NodoS[] {
   const L: NodoS[] = [], M = new Map<string, NodoS>();
   const pon = (n: Omit<NodoS, 'req' | 'prof' | 'coste' | 'pool' | 'era'> & Partial<Pick<NodoS, 'req' | 'pool' | 'era'>>, grupo = false) => {
@@ -169,7 +182,7 @@ function construir(): NodoS[] {
   for (const r of RAMAS_HAB) pon({ id: 'hrama:' + r.id, nombre: r.nombre, tipo: 'grupo', sector: 'rey', padre: 'sec:rey', ref: r.id, desc: r.pista }, true);
   for (const id of [...ORDEN_HAB].sort((a, b) => HAB[a].fila - HAB[b].fila)) {
     const d = HAB[id], req = d.requiere ?? [], ant = req.length ? 'hab:' + req[0] : ORDEN_HAB.filter((x) => HAB[x].rama === d.rama && HAB[x].fila === d.fila - 1).map((x) => 'hab:' + x)[0];
-    pon({ id: 'hab:' + id, nombre: d.nombre, tipo: 'hab', sector: 'rey', padre: ant && M.has(ant) ? ant : 'hrama:' + d.rama, ref: id, req: req.slice(1).map((x) => 'hab:' + x), era: 1, desc: d.desc });
+    pon({ id: 'hab:' + id, nombre: d.nombre, tipo: 'hab', sector: 'rey', padre: ant && M.has(ant) ? ant : 'hrama:' + d.rama, ref: id, req: req.slice(1).map((x) => 'hab:' + x), era: 1 + d.fila * 2, desc: d.desc }); // v0.99.287: las habilidades, de era en era
   }
 
   // ---- los grandes árboles (Rey, Ejército, Ciudad, Mar y Poniente) ----
@@ -178,7 +191,16 @@ function construir(): NodoS[] {
     const sector = SECTOR_ARB[n.arbol] ?? 'rey', gid = `agr:${n.arbol}:${n.rama}`;
     if (!M.has(gid)) pon({ id: gid, nombre: n.rama.replace(/^./, (c) => c.toUpperCase()), tipo: 'grupo', sector, padre: 'sec:' + sector, ref: n.arbol, desc: `${ARBOLES.find((a) => a.id === n.arbol)?.nombre ?? ''}: rama ${n.rama}.` }, true);
     const pv = previoArb(n);
-    pon({ id: 'arb:' + n.id, nombre: n.nombre, tipo: 'arb', sector, padre: pv && M.has('arb:' + pv.id) ? 'arb:' + pv.id : gid, ref: n.id, era: 1 + Math.floor(n.fila / 2), saberes: n.saberes, mat: n.mat, desc: n.desc ?? '' });
+    pon({ id: 'arb:' + n.id, nombre: n.nombre, tipo: 'arb', sector, padre: pv && M.has('arb:' + pv.id) ? 'arb:' + pv.id : gid, ref: n.id, era: Math.min(5, 1 + n.fila), saberes: n.saberes, mat: n.mat, desc: n.desc ?? '' });
+  }
+  // ---- v0.99.287: EL CUERPO DEL REY: cada estadística sube por niveles, tres por era, de la Era Tribal a la Polar ----
+  pon({ id: 'grp:rey:cuerpo', nombre: 'Cuerpo del Rey', tipo: 'grupo', sector: 'rey', padre: 'sec:rey', ref: 'cuerpo', desc: 'Entrenamiento del Rey: vida, fuerza, velocidad, defensa, aguante, destreza y recuperación. Tres niveles por era; los últimos, en la Era Polar.' }, true);
+  for (const st of STATS_REY) {
+    let pa = 'grp:rey:cuerpo';
+    for (let nv = 1; nv <= NIV_STAT; nv++) {
+      const era = 1 + Math.floor((nv - 1) / 3);
+      pa = pon({ id: `rs:${st.id}:${nv}`, nombre: `${st.nombre} ${ROMANOS[nv - 1]}`, tipo: 'hab', sector: 'rey', padre: pa, ref: st.id, era, desc: `${st.desc} (+${st.texto(st.paso)} con este nivel; ${st.texto(st.paso * nv)} en total).` }).id;
+    }
   }
   // con qué fama se paga cada cosa (para que nada pida fama que solo se gana teniéndolo ya):
   // edificios, con fama de ciudad (construir); tropas, con la de ejército; tecnologías, con la de saber (las de bestias, con la de bestias)
@@ -194,7 +216,7 @@ export const NODOS_S: NodoS[] = construir();
 /** v0.99.286: la ERA POLAR (era 6) es la del continente helado: no se llega desde la Biblioteca sino con los hallazgos del norte.
  *  Son suyos los edificios que abre un hallazgo, las tropas polares y las piezas del Rey del Norte helado (zona 4). */
 export const ERA_POLAR = 6;
-for (const n of NODOS_S) if ((n.tipo === 'ed' && REQUISITO[n.ref as TipoEd]?.hallazgo) || (n.tipo === 'tropa' && esPolar(n.ref)) || (n.tipo === 'pieza' && PIEZA_REY[n.ref]?.zona === 4)) n.era = ERA_POLAR;
+for (const n of NODOS_S) if (n.id.startsWith('rs:') ? n.era > 5 : (n.tipo === 'ed' && REQUISITO[n.ref as TipoEd]?.hallazgo) || (n.tipo === 'tropa' && esPolar(n.ref)) || (n.tipo === 'pieza' && PIEZA_REY[n.ref]?.zona === 4)) n.era = ERA_POLAR;
 // lo que colgaba de un punto polar sin serlo pasa a colgar del abuelo (si no, abrir la Escuela abriría el Santuario del Norte)
 { const P = new Map(NODOS_S.map((n) => [n.id, n]));
   for (const n of NODOS_S) { let pa = n.padre ? P.get(n.padre) : undefined; while (pa && pa.era === ERA_POLAR && n.era !== ERA_POLAR) { n.padre = pa.padre; pa = n.padre ? P.get(n.padre) : undefined; } }
@@ -293,6 +315,14 @@ export function alcanzarHallazgos(s: Saber, hallazgos: readonly string[]): strin
   for (const n of NODOS_S) if (n.tipo === 'ed' && n.era === ERA_POLAR && !ap.has(n.id) && hallazgos.includes(REQUISITO[n.ref as TipoEd]?.hallazgo ?? '')) { for (const a of antepasados(n.id)) ap.add(a); nuevos.push(n.nombre); }
   if (nuevos.length) s.ap = [...ap];
   return nuevos;
+}
+/** v0.99.287: lo que el Rey ha ganado entrenando su cuerpo en el árbol. */
+export function bonoRey(s: Saber | undefined): Record<StatRey, number> {
+  const r = { vida: 0, ataque: 0, vel: 0, defensa: 0, aguante: 0, ritmo: 0, regen: 0 } as Record<StatRey, number>;
+  if (!s) return r;
+  const paso = Object.fromEntries(STATS_REY.map((x) => [x.id, x.paso])) as Record<StatRey, number>;
+  for (const id of s.ap) if (id.startsWith('rs:')) { const st = id.split(':')[1] as StatRey; if (st in r) r[st] += paso[st]; }
+  return r;
 }
 /** El siguiente hito por lograr (o null). */
 export const siguienteHito = (s: Saber) => HITOS[s.hitos ?? 0] ?? null;

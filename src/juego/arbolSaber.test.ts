@@ -60,4 +60,17 @@ describe('Árbol del Saber', () => {
     expect(AS.sabido(s, 'ed:herreria')).toBe(true);
     for (const a of AS.antepasados('tr:arquero')) expect(AS.sabido(s, a)).toBe(true);
   });
+  it('el Rey entrena su cuerpo en el árbol, de la Era Tribal a la Polar', () => {
+    for (const st of AS.STATS_REY) { expect(AS.NODO_S[`rs:${st.id}:1`].era).toBe(1); expect(AS.NODO_S[`rs:${st.id}:${AS.NIV_STAT}`].era).toBe(AS.ERA_POLAR); }
+    const s = AS.nuevo(); s.pd = 100; const c = { era: 5, polar: false };
+    expect(AS.aprender(s, 'grp:rey:cuerpo', c) || AS.sabido(s, 'grp:rey:cuerpo')).toBe(true);
+    expect(AS.aprender(s, 'rs:vida:1', c)).toBe(true); expect(AS.aprender(s, 'rs:vida:2', c)).toBe(true);
+    expect(AS.bonoRey(s).vida).toBe(12);
+    s.ap.push(...[3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((n) => `rs:vida:${n}`));
+    expect(AS.motivoNo(s, 'rs:vida:16', c)).toMatch(/Era Polar/);
+    expect(AS.motivoNo(s, 'rs:vida:16', { era: 5, polar: true })).toBeNull();
+  });
+  it('todas las eras tienen bastante que aprender (sin contar piezas sueltas del Rey)', () => {
+    for (let e = 1; e <= 6; e++) expect(AS.NODOS_S.filter((n) => n.era === e && n.tipo !== 'pieza').length, `era ${e}`).toBeGreaterThanOrEqual(30);
+  });
 });
