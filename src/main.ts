@@ -199,6 +199,7 @@ import * as EAU from './juego/escenasAudiencia';
 import * as AC from './juego/acompanante';
 import * as VIL from './juego/villanos';
 import { spriteDama } from './render/acompanante';
+import * as ANM from './render/animar';
 import * as EL from './juego/escenasLugares';
 import * as EEP from './juego/escenasEpilogo';
 import * as MH from './juego/musicaHistoria';
@@ -4378,7 +4379,7 @@ function dibujarBocadillo(k: string, sx: number, sy: number, kk: number) {
 function dibujarRecado(r: RC.Recado) {
   const t = performance.now(), anda = r.fase !== 'alli';
   const dir = anda ? AN.direccion(r) ?? 0 : 0;
-  const p = dibujarPersona(r.x, r.y, dir, anda ? Math.floor(t / (r.nino ? 130 : 170) + r.id) % 2 : 0, r.ropa);
+  const p = dibujarPersona(r.x, r.y, dir, anda ? Math.floor(t / (r.nino ? 65 : 85) + r.id) % 4 : -1, r.ropa);
   if (!p) return;
   const { sx, sy, k } = p, R2 = (c: string, x: number, y: number, w: number, hh: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(hh * k))); };
   dibujarBocadillo('r' + r.id, sx, sy, k);
@@ -4468,6 +4469,8 @@ function moverCiudadanos(dt: number) {
     if (p.t <= 0) { p.t = 0; p.vuelta = false; }
   }
 }
+/** v0.99.276: un vecino: paso 0-3 = andando (zancada y bote); -1 = quieto (respira). */
+const vecinoF = (v: number, dir: number, paso: number) => ANM.fotograma(habitante[((v % NUM_HABITANTES) + NUM_HABITANTES) % NUM_HABITANTES][dir], paso < 0 ? 'reposo' : 'andar', paso < 0 ? ANM.fotogramaReposo(performance.now() / 1000, v) : paso);
 /** v0.47: una persona del pueblo (mismo dibujo que los vecinos de siempre), mirando a `dir`. */
 function dibujarPersona(x: number, y: number, dir: number, paso: number, ropa: number) {
   const [sx, sy] = aPantalla(cam, x, y);
@@ -4476,7 +4479,7 @@ function dibujarPersona(x: number, y: number, dir: number, paso: number, ropa: n
   if (cam.s < 8) { ctx.fillStyle = ROPA[ropa % ROPA.length]; ctx.fillRect(sx - 1 * dpr, sy - 1 * dpr, 2 * dpr, 2 * dpr); return null; }
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   ctx.beginPath(); ctx.ellipse(sx, sy, 4 * k, 1.6 * k, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.drawImage(habitante[ropa % NUM_HABITANTES][dir][paso], Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
+  ctx.drawImage(vecinoF(ropa, dir, paso), Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
   const asp = SO.aspecto(estado.sociedad);
   if (asp && (ropa % 10) / 10 < asp.cuota) { // ropa del color de su religión
     if (asp.ropa) { ctx.fillStyle = asp.ropa; ctx.fillRect(Math.round(sx - 3 * k), Math.round(sy - 7 * k), Math.round(6 * k), Math.max(1, Math.round(3 * k))); }
@@ -4491,7 +4494,7 @@ function dibujarHabitante(h: HB.Habitante) {
   if (h.estado === 'trabaja' && h.sobre === null) return; // v0.99.23: trabaja dentro del edificio
   const so = h.estado === 'trabaja' ? h.sobre : undefined; // v0.99.23: se le ve ENCIMA de su puesto (surcos, cantera, torre…)
   const dir = anda ? AN.direccion(h) ?? 0 : h.oficio === 'lena' ? 3 : h.oficio === 'pico' ? 3 : 0;
-  const p = dibujarPersona(so ? so.x : h.x, so ? so.y - (so.alto ?? 0) : h.y, dir, anda ? Math.floor(t / 170 + h.id) % 2 : 0, h.ropa);
+  const p = dibujarPersona(so ? so.x : h.x, so ? so.y - (so.alto ?? 0) : h.y, dir, anda ? Math.floor(t / 85 + h.id) % 4 : -1, h.ropa);
   if (!p) return;
   const { sx, sy, k } = p, R2 = (c: string, x: number, y: number, w: number, hh: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(hh * k))); };
   dibujarBocadillo('h' + h.id, sx, sy, k); // v0.99.2
@@ -4523,7 +4526,7 @@ const COLOR_CARGA: Record<Recurso, string> = { acero: '#8a9aac', comida: '#d9c04
 function dibujarTransportista(t: E.Transportista) {
   if (t.estado === 'libre') return;
   const dir = AN.direccion(t) ?? 0, tiempo = performance.now();
-  const p = dibujarPersona(t.x, t.y, dir, Math.floor(tiempo / 160 + t.id) % 2, t.id * 5 + 2);
+  const p = dibujarPersona(t.x, t.y, dir, Math.floor(tiempo / 80 + t.id) % 4, t.id * 5 + 2);
   if (!p) return;
   const { sx, sy, k } = p, R2 = (c: string, x: number, y: number, w: number, hh: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(hh * k))); };
   R2('#3a2a1a', -4, -15.5, 8, 1.5); // cinta de porteador
@@ -4541,10 +4544,10 @@ function dibujarObrero(o: E.Obrero) {
   if (anda) u.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 3) : dy > 0 ? 0 : 1;
   u.x = o.x; u.y = o.y; ultimaPos.set(o.id, u);
   const k = Math.max(1, cam.s / TS) * 0.85, t = performance.now();
-  const paso = anda ? Math.floor(t / 170 + o.id) % 2 : 0;
+  const paso = anda ? Math.floor(t / 85 + o.id) % 4 : -1;
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   ctx.beginPath(); ctx.ellipse(sx, sy, 4 * k, 1.6 * k, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.drawImage(habitante[(o.id * 3) % NUM_HABITANTES][u.dir][paso], Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
+  ctx.drawImage(vecinoF(o.id * 3, u.dir, paso), Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
   const px = (v: number) => Math.round(v);
   ctx.fillStyle = '#20180f'; ctx.fillRect(px(sx - 3.5 * k), px(sy - 16 * k), px(7 * k), px(2.6 * k));
   ctx.fillStyle = '#f2c230'; ctx.fillRect(px(sx - 3 * k), px(sy - 15.6 * k), px(6 * k), px(1.8 * k)); // casco
@@ -4591,10 +4594,10 @@ function dibujarCiudadano(p: Ciudadano) {
   let dx = bx - ax, dy = by - ay;
   if (p.vuelta) { dx = -dx; dy = -dy; }
   const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 3) : dy > 0 ? 0 : 1;
-  const k = Math.max(1, s / TS) * 0.85, paso = Math.floor(performance.now() / 170 + p.ropa) % 2;
+  const k = Math.max(1, s / TS) * 0.85, paso = Math.floor(performance.now() / 85 + p.ropa) % 4;
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   ctx.beginPath(); ctx.ellipse(sx, sy, 4 * k, 1.6 * k, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.drawImage(habitante[p.ropa % NUM_HABITANTES][dir][paso], Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
+  ctx.drawImage(vecinoF(p.ropa, dir, paso), Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
   if (s >= 8 && estado.emerg.crimen >= 20 && p.ropa % 7 === 0) { // delincuente con antifaz y saco
     ctx.fillStyle = '#16161c'; ctx.fillRect(Math.round(sx - 3 * k), Math.round(sy - 14 * k), Math.round(6 * k), Math.max(1, Math.round(1.6 * k)));
     ctx.fillStyle = '#8a6a3a'; ctx.fillRect(Math.round(sx + 3 * k), Math.round(sy - 6 * k), Math.round(3 * k), Math.round(3 * k));
@@ -5281,7 +5284,8 @@ function jugoCombate(antes: Map<number, Unidad>, reyAntes: number, delRey = fals
   let bajas = 0;
   for (const [id, a] of antes) {
     if (vivos.has(id)) continue;
-    if (a.fuera || C.salieron.has(id)) continue; // v0.99.8: no murió: saqueó y huyó, o aterrizó su transporte (v0.99.57: no cuenta para la racha)
+    if (a.fuera || C.salieron.has(id)) continue; // v0.99.8
+    if (visto(a.x, a.y) && !C.DEFU[a.tipo]?.vuela && caidos.length < 60) caidos.push({ u: a, t: performance.now() }); // v0.99.276: animación de muerte: no murió: saqueó y huyó, o aterrizó su transporte (v0.99.57: no cuenta para la racha)
     if (a.var !== undefined && a.bando === 'horda') vencidoDeClan(a);
     if (a.arma && a.bando !== 'rey') soltarArmaEnemiga(a); // v0.99.76
     if (a.nocturno && a.bando === 'horda' && (NC.ORDEN_NOC as string[]).includes(a.tipo)) { const ab = (estado.noche.abatidos ??= []); if (!ab.includes(a.tipo)) { ab.push(a.tipo); bestiarioCache = null; avisar(`📖 Primera vez que abates ${NC.NOCTURNOS[a.tipo as NC.TipoNoc].nombre.toLowerCase()} (${ab.length}/${NC.ORDEN_NOC.length} criaturas de la noche).`, 'bien'); } }
@@ -8185,6 +8189,7 @@ function dibujar() {
   }
   if (cam.s >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); objs.push({ y: p.ruta[i][1], f: () => dibujarCiudadano(p) }); } }
   for (const u of estado.mil.unidades) objs.push({ y: u.y, f: () => dibujarUnidad(u) });
+  if (caidos.length) objs.push({ y: -1e9, f: dibujarCaidos }); // v0.99.276: los caídos, debajo de los vivos
   for (const { d, p } of poblacionesVisibles()) { objs.push({ y: p.y + 1.5 + (cam.s >= 5 ? CN.RADIO[p.capital ? 'capital' : 'aldea'] : 0), f: () => dibujarImperio(d, p) }); if (cam.s >= 5) piezasCiudad(objs, d.id, p.x, p.y, p.capital ? 'capital' : 'aldea'); }
   for (const k of campamentosVisibles()) objs.push({ y: k.y + 1, f: () => dibujarCampamento(k) });
   { const tH = tiendaActiva(); if (tH) objs.push({ y: tH.t.y + 0.5, f: dibujarTiendaHis }); } // v0.99.135
@@ -8345,7 +8350,7 @@ function dibujarSinTecho(i: number, x: number, y: number) {
   const t = performance.now(), manif = estado.pueblo.manif;
   if (manif) { // de pie, con pancarta, dando saltitos
     const brinco = Math.abs(Math.sin(t / 260 + i * 1.7)) * 0.12;
-    const p = dibujarPersona(x, y - brinco, 0, Math.floor(t / 300 + i) % 2, 1000 + i * 7);
+    const p = dibujarPersona(x, y - brinco, 0, Math.floor(t / 150 + i) % 4, 1000 + i * 7);
     if (!p) return;
     const { sx, sy, k } = p, R2 = (col: string, a: number, b: number, w: number, h: number) => { ctx.fillStyle = col; ctx.fillRect(Math.round(sx + a * k), Math.round(sy + b * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); };
     const g = Math.sin(t / 200 + i) * 0.6;
@@ -8736,7 +8741,7 @@ function dibujarRey() {
     const fr = r.moviendo ? SEQ_CORRER[Math.floor(r.paso * 2.4) % 4] : 0, rebote = r.moviendo && fr >= 2 ? 1 : 0;
     const nada = RPG.nadando(M.tipoEn(r.x, r.y), !!estado.mil.navegando) && !B.montura(estado.establo);
     const sk = skinRey(), asp = estado.reino.aspecto, eqA = equipoVisto('armadura'), ropaA = eqA ? RQ.colorRopaArmadura(eqA.tipo, eqA.col.M) ?? asp.ropa : asp.ropa; // v0.99.75: la armadura puesta tiñe la ropa
-    const spr = spritesReyAsp(sk, ropaA)[r.dir][fr]; // v0.99.20: colores propios
+    const sprR = spritesReyAsp(sk, ropaA)[r.dir], spr = r.moviendo || B.montura(estado.establo) ? sprR[fr] : ANM.fotograma(sprR, 'reposo', ANM.fotogramaReposo(performance.now() / 1000, 0)); // v0.99.20: colores propios; v0.99.276: quieto, respira
     const k = Math.max(1, s / TS);
     const mont = B.montura(estado.establo);
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
@@ -11673,6 +11678,41 @@ function marcasEstado(u: Unidad, x: number, arriba: number, k: number) {
     if (nat || z >= 2) { const im = imagenEst(nat ?? EA.efectoDeEnemigo(u.tipo, d?.desc ?? '')); const t2 = Math.round(4 * k); if (im.complete) { ctx.globalAlpha = 0.85; ctx.drawImage(im, Math.round(x + 6 * k), Math.round(arriba - 2 * k - t2), t2, t2); ctx.globalAlpha = 1; } }
   }
 }
+/** v0.99.276: ¿se ha movido hace poco? (para elegir entre andar y respirar) */
+const pasoVisto = new Map<number, { p: number; t: number }>();
+function seMueve(id: number, paso: number): boolean {
+  const ahora = performance.now(), v = pasoVisto.get(id);
+  if (!v) { pasoVisto.set(id, { p: paso, t: 0 }); return false; }
+  if (v.p !== paso) { v.p = paso; v.t = ahora; }
+  if (pasoVisto.size > 3000) pasoVisto.clear();
+  return ahora - v.t < 180;
+}
+/** v0.99.276: máquinas y vehículos: no respiran ni caen tumbados (arden y se hunden) */
+const RE_INERTE = /^z[23]_|^jefe_z|acorazado|aeronave|autogiro|ariete|artilleria|dirigible|zepelin|tanque_(ligero|pesado)|^tanque$|catapulta|obus|globo|submarino|fragata|corbeta|crucero|transporte|portazep|leviatan_eter|coche|cuter|galera|goleta|navio|bergantin|carraca|balandra|brulote|destructor|carguero|rompe|trineo|dron|canonero|lanzallamas_vapor|fortaleza|patrulla|barco|canon|carro|ornitoptero|mecha|balista|ballesta_|trebuchet|torre|locomotora|tren|oruga|draga|rompehielos|ciudadela|bombarda|mortero/;
+const inerteU = (t: string) => C.MAQUINAS.has(t as TipoU) || RE_INERTE.test(t);
+/** El dibujo de una unidad en la animación `an`, fotograma `fi` (con clan, montura, barda y estabilizadores). */
+function sprUnidad(u: Unidad, an: ANM.Anim, fi: number): HTMLCanvasElement {
+  const d = C.DEFU[u.tipo], vh = HO.variante(u.var);
+  const base = vh ? [spriteClan(u.tipo, vh, 0), spriteClan(u.tipo, vh, 1)] : u.rareza !== undefined && spriteB[u.tipo] ? spriteB[u.tipo][u.rareza] : u.bando === 'rey' ? [tropaPintada(spriteU[u.tipo][0]), tropaPintada(spriteU[u.tipo][1] ?? spriteU[u.tipo][0])] : spriteU[u.tipo];
+  const spr0 = ANM.fotograma(base, an, fi, inerteU(u.tipo));
+  const bdU = u.bestia !== undefined && u.bando === 'rey' ? estado.establo.lista.find((b) => b.id === u.bestia)?.barda : undefined; // v0.99.45
+  return bdU ? conBarda(spr0, bdU, ASIENTO[u.tipo as Especie] ?? 0.5) : u.polar && d.vuela && !d.polar ? spritePolarizado(spr0) : spr0; // v0.99.157: voladores con estabilizadores polares
+}
+/** v0.99.276: los que caen hacen su animación de muerte en el sitio antes de desaparecer */
+const caidos: { u: Unidad; t: number }[] = [];
+function dibujarCaidos() {
+  const ahora = performance.now();
+  for (let i = caidos.length - 1; i >= 0; i--) {
+    const c = caidos[i], t = (ahora - c.t) / 1000; if (t > 2.2) { caidos.splice(i, 1); continue; }
+    const s = cam.s; if (s < 5) continue;
+    const [x, y] = aPantalla(cam, c.u.x, c.u.y); if (x < -80 || y < -80 || x > cam.W + 80 || y > cam.H + 80) continue;
+    const u = c.u, vh = HO.variante(u.var), esc = (u.tipo === 'jefe' ? 1.5 : (ESCALA_BESTIA[u.tipo] ?? 1)) * (vh?.papel.escala ?? 1) * (u.reySaurio ? 2.6 : 1) * (u.nombre ? 1.35 : 1), k = (s / TS) * esc;
+    const spr = sprUnidad(u, 'muerte', Math.min(3, Math.floor(t / 0.16)));
+    ctx.save(); ctx.globalAlpha = t > 1.4 ? Math.max(0, 1 - (t - 1.4) / 0.8) : 1;
+    ctx.translate(Math.round(x), Math.round(y - spr.height * k + k)); if (u.flip) ctx.scale(-1, 1);
+    ctx.drawImage(spr, Math.round((-spr.width / 2) * k), 0, Math.round(spr.width * k), Math.round(spr.height * k)); ctx.restore();
+  }
+}
 function dibujarUnidad(u: Unidad) {
   const s = cam.s;
   const [x, y] = aPantalla(cam, u.x, u.y);
@@ -11689,10 +11729,10 @@ function dibujarUnidad(u: Unidad) {
   const k = (s / TS) * esc;
   const agotada = u.agotada! > 0;
   const vuela = d.vuela && !agotada;
-  const fr = vuela ? Math.floor(performance.now() / 160 + u.id) % 2 : agotada ? 0 : Math.floor(u.paso * 2) % 2;
-  const bdU = u.bestia !== undefined && u.bando === 'rey' ? estado.establo.lista.find((b) => b.id === u.bestia)?.barda : undefined; // v0.99.45
-  const spr0 = vh ? spriteClan(u.tipo, vh, fr) : u.rareza !== undefined && spriteB[u.tipo] ? spriteB[u.tipo][u.rareza][fr] : u.bando === 'rey' ? tropaPintada(spriteU[u.tipo][fr]) : spriteU[u.tipo][fr];
-  const spr = bdU ? conBarda(spr0, bdU, ASIENTO[u.tipo as Especie] ?? 0.5) : u.polar && d.vuela && !d.polar ? spritePolarizado(spr0) : spr0; // v0.99.157: voladores con estabilizadores polares
+  const fl = destelloU.get(u.id) ?? 0; // v0.94: al recibir un golpe destella (v0.99.276: con su animación de herido)
+  // v0.99.276: animación según lo que hace: herido, atacando, andando o quieto (respira)
+  const [an, fi] = vuela ? ['andar' as const, (Math.floor(performance.now() / 160 + u.id) % 2) * 2] : fl > 0 ? ['herido' as const, fl > 0.06 ? 0 : 1] : u.golpe > 0 ? ['ataque' as const, u.golpe > 0.1 ? 0 : u.golpe > 0.05 ? 1 : 2] : !agotada && seMueve(u.id, u.paso) ? ['andar' as const, Math.floor(u.paso * 4) % 4] : ['reposo' as const, ANM.fotogramaReposo(performance.now() / 1000, u.id)];
+  const spr = sprUnidad(u, an, fi);
   const trepando = (u.trepa ?? 0) > 0; // v0.99.8: escalador subiendo por su escala
   const sube = vuela ? ((u.pasaje ? 16 : 5) + Math.sin(performance.now() / 300 + u.id) * 1.5) * k : trepando ? (6 + Math.sin(performance.now() / 120) * 1.5) * k : 0;
   if (trepando) { // la escala apoyada en el muro
@@ -11718,11 +11758,7 @@ function dibujarUnidad(u: Unidad) {
   ctx.translate(Math.round(x), Math.round(y - spr.height * k + 1 * k - sube));
   if (u.flip) ctx.scale(-1, 1);
   if (agotada) ctx.globalAlpha = 0.75 + Math.sin(performance.now() / 200) * 0.2;
-  const em = u.golpe > 0 ? 2 * k : 0;
-  const fl = destelloU.get(u.id) ?? 0; // v0.94: al recibir un golpe se aplasta y destella en blanco
-  if (fl > 0) { ctx.translate(0, spr.height * k); ctx.scale(1.18, 0.84); ctx.translate(0, -spr.height * k); }
-  ctx.drawImage(spr, Math.round((-spr.width / 2) * k + em), 0, Math.round(spr.width * k), Math.round(spr.height * k));
-  if (fl > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.8; for (let i = 0; i < 2; i++) ctx.drawImage(spr, Math.round((-spr.width / 2) * k + em), 0, Math.round(spr.width * k), Math.round(spr.height * k)); }
+  ctx.drawImage(spr, Math.round((-spr.width / 2) * k), 0, Math.round(spr.width * k), Math.round(spr.height * k));
   ctx.restore();
   vaporUnidad(u, spr, x, y - spr.height * k + 1 * k - sube, k); // v0.99.157: vapor de las calderas y del éter
   if (u.arma && s >= 6) { // v0.99.76: el arma que empuña (la misma pieza del arsenal que puede soltar)
@@ -12837,7 +12873,7 @@ function piezasCiudad(objs: { y: number; f: () => void }[], f: string, x: number
       g.dir = Math.abs(g.dx) > Math.abs(g.dy) ? (g.dx > 0 ? 2 : 3) : (g.dy > 0 ? 0 : 1);
       const wx = fx + g.x, wy = fy + g.y;
       if (Math.abs(wx - cam.x) > cam.W / 2 / cam.s + 2 || Math.abs(wy - cam.y) > cam.H / 2 / cam.s + 2) continue;
-      objs.push({ y: wy, f: () => { const k = cam.s / TS, [sx, sy] = aPantalla(cam, wx, wy); ctx.drawImage(habitante[g.ropa][g.dir][Math.floor(g.paso * 5) % 2], Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k)); } });
+      objs.push({ y: wy, f: () => { const k = cam.s / TS, [sx, sy] = aPantalla(cam, wx, wy); ctx.drawImage(vecinoF(g.ropa, g.dir, Math.floor(g.paso * 10) % 4), Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k)); } });
     }
     const tg = EJS.ejercitoDe(f)?.inf[0], sg = tg ? spriteU[tg]?.[0] : null;
     if (sg) for (const q of alerta ? [...c.guardias, ...c.guardias.map((g) => ({ x: g.x + 0.6, y: g.y + 0.5 }))] : c.guardias) { // v0.99.131: en alerta, guardia doble
@@ -13363,9 +13399,10 @@ function dibujarAnimal(a: AnimalVivo) {
   if (x < -60 || y < -60 || x > cam.W + 60 || y > cam.H + 60) return;
   const d = FA.FAUNA[a.id];
   const t = performance.now() / 1000;
-  const fr = a.mueve ? Math.floor(t * 5 + a.semilla) % 2 : 0;
-  const spr = (a.id === 'caballo' || a.id === 'caballo_salvaje') && spriteCaballo.length ? spriteCaballo[Math.abs(Math.floor(a.semilla * 7.3)) % spriteCaballo.length][fr] : spriteF[a.id]?.[fr]; // v0.99.45: 5 pelajes
-  if (!spr) return;
+  const baseF = (a.id === 'caballo' || a.id === 'caballo_salvaje') && spriteCaballo.length ? spriteCaballo[Math.abs(Math.floor(a.semilla * 7.3)) % spriteCaballo.length] : spriteF[a.id]; // v0.99.45: 5 pelajes
+  if (!baseF) return;
+  const vuelaA = FA.FAUNA[a.id].hab === 'aire'; // v0.99.276: anda con 4 fotogramas y, quieto, respira; los que vuelan siguen aleteando
+  const spr = vuelaA ? baseF[Math.floor(t * 6 + a.semilla) % 2] : a.mueve ? ANM.fotograma(baseF, 'andar', Math.floor(t * 10 + a.semilla) % 4) : ANM.fotograma(baseF, 'reposo', ANM.fotogramaReposo(t, a.semilla));
   const k = (s / TS) * escalaFauna(a.id, spr) * (a.corral ? 0.8 : 1); // v0.99.64: el ganado del corral, a escala del cercado
   const vuela = d.hab === 'aire';
   const sube = vuela ? (7 + Math.sin(t * 2 + a.semilla) * 1.5) * k : 0;

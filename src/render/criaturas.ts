@@ -14,7 +14,8 @@ export type Rasgo =
   | 'mariposa' | 'libelula' | 'escorpion' | 'cangrejo' | 'abeja' | 'vuela' | 'cobra' | 'cascabel' | 'pelaje' | 'hocico-largo' | 'cola-curva' | 'cola-corta'
   /** v0.99.38 */ | 'ubre' | 'hocico-rosa' | 'mechon'
   /** v0.99.44: llamas de éter (rosa, azul y morado) */ | 'llamas-eter'
-  /** v0.99.45: caballos: crin fina, cola de pelo, lucero y calcetines */ | 'crin' | 'cola-crin' | 'lucero' | 'calcetines';
+  /** v0.99.45: caballos: crin fina, cola de pelo, lucero y calcetines */ | 'crin' | 'cola-crin' | 'lucero' | 'calcetines'
+  /** v0.99.276: patas de ciempiés y nube de insectos */ | 'ciempies' | 'enjambre';
 export interface Dib {
   f: Forma; w: number; h: number; c1: string; c2: string; c3?: string;
   largo?: number; alto?: number; patas?: number; cuello?: number; cab?: number; hocico?: number; cola?: number;
@@ -80,6 +81,18 @@ export class G {
   contorno() {
     const W = this.w + 2, H = this.h + 2;
     const im = this.ctx.getImageData(0, 0, W, H), d = im.data, op = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && d[(y * W + x) * 4 + 3] > 0;
+    // v0.99.276: relieve en los grandes (como las bestias dibujadas a mano): borde de arriba e izquierda con luz, de abajo y
+    // derecha con sombra, sólo donde la pieza tiene grosor (las patas finas y los detalles de 1 px no cambian)
+    if (this.w >= 18) {
+      const src = new Uint8ClampedArray(d), o = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && src[(y * W + x) * 4 + 3] > 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (!o(x, y)) continue; const i = (y * W + x) * 4;
+        const luz = (!o(x, y - 1) && o(x, y + 1) && o(x, y + 2)) || (!o(x - 1, y) && o(x + 1, y) && o(x + 2, y));
+        const som = (!o(x, y + 1) && o(x, y - 1) && o(x, y - 2)) || (!o(x + 1, y) && o(x - 1, y) && o(x - 2, y));
+        if (luz && !som) for (let j = 0; j < 3; j++) d[i + j] += (255 - d[i + j]) * 0.22;
+        else if (som && !luz) for (let j = 0; j < 3; j++) d[i + j] *= 0.74;
+      }
+    }
     const marca: number[] = [];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!op(x, y) && (op(x - 1, y) || op(x + 1, y) || op(x, y - 1) || op(x, y + 1))) marca.push(y * W + x);
     const [r, g, b] = hex(OL);
@@ -386,55 +399,133 @@ function pez(g: G, d: Dib, fr: number) {
 }
 
 // ---------------------------------------------------------------- serpientes
+/** v0.99.276: serpientes, gusanos y ciempiés con cuerpo GRUESO que ondula suave (antes una línea en zigzag), con lomo claro,
+ *  vientre, sombra, cabeza con mandíbula y ojo, y detalles que crecen con el tamaño (escamas, aletas, patas, cristales). */
 function serpiente(g: G, d: Dib, fr: number) {
   const { w, h } = d;
-  const L = (d.largo ?? w - 4), t = Math.max(2, Math.round((d.alto ?? 3)));
-  const cy = Math.round(h * 0.6), amp = Math.max(1, Math.round((h - t) * 0.3));
-  for (let i = 0; i < L; i++) {
-    const x = 1 + i, y = cy + Math.round(Math.sin(i * 0.55 + fr * 1.7) * amp * Math.min(1, (L - i) / 6 + 0.4));
-    const taper = i < 5 ? Math.max(1, t - 2 + Math.floor(i / 3)) : t;
-    g.r(x, y - Math.floor(taper / 2), 1, taper, i % 4 < 2 ? d.c1 : (d.c3 ?? d.c2));
-    if (i % 4 === 0) g.p(x, y + Math.floor(taper / 2), d.c2);
+  const L = Math.min(w - 2, d.largo ?? w - 4), t = Math.max(2, d.alto ?? 3);
+  const cab = Math.max(3, Math.round(t * 1.4)), cuerpo = Math.max(4, L - cab + 1);
+  const cy = Math.round(h * 0.6), amp = Math.max(1, Math.min(Math.round((h - t) * 0.3), Math.round(t * 0.8) + 1));
+  const ondas = cuerpo > 24 ? 1.6 : 1.1, fase = fr * Math.PI * 0.6;
+  const yAt = (i: number) => cy + Math.round(Math.sin((i / cuerpo) * Math.PI * 2 * ondas + fase) * amp * (0.45 + 0.55 * (1 - i / cuerpo)));
+  const luz = tono(d.c1, 0.3), sombra = tono(d.c1, -0.32), vientre = d.c2, marca = d.c3 ?? sombra;
+  const grande = t >= 5;
+  for (let i = 0; i < cuerpo; i++) {
+    const x = 1 + i, y = yAt(i), th = Math.max(1, Math.round(t * Math.min(1, 0.3 + i / Math.max(1, cuerpo * 0.4)))), top = y - Math.floor(th / 2);
+    for (let k = 0; k < th; k++) { const fy = th > 2 ? k / (th - 1) : 0.4; g.p(x, top + k, fy <= 0.2 ? luz : fy >= 0.75 ? (th >= 4 && fy >= 0.99 ? sombra : vientre) : d.c1); }
+    if (tiene(d, 'rayas') && i % 4 === 1 && th >= 2) g.r(x, top, 1, Math.max(1, th - 1), marca);
+    if (tiene(d, 'manchas') && i % 6 === 3 && th >= 3) { g.r(x, top + 1, 2, Math.max(1, th - 3), marca); }
+    if (grande && i % 3 === 0 && th >= 4) g.p(x, top + Math.floor(th / 2) - 1, tono(d.c1, 0.12)); // escamas
+    if (tiene(d, 'ciempies') && i % 2 === 0 && i > 1) { const pie = (i / 2 + fr) % 2; g.p(x, top + th, sombra); g.p(x - pie, top + th + 1, sombra); g.p(x, top - 1, sombra); g.p(x - (1 - pie), top - 2, sombra); }
+    if (tiene(d, 'aleta-alta') && i % 3 === 0 && i > cuerpo * 0.2) g.tri(x - 1, top, x + 2, top, x, top - (i % 6 === 0 ? 4 : 3), d.c3 ?? d.c2);
+    if (tiene(d, 'hielo') && i % 5 === 2) { g.p(x, top - 1, '#e8f8ff'); if (grande) g.p(x, top - 2, '#bfe8ff'); }
   }
-  const hx = 1 + L, hyy = cy + Math.round(Math.sin(L * 0.55 + fr * 1.7) * amp * 0.4);
-  if (tiene(d, 'cobra')) g.r(hx - 4, hyy - 5, 4, 8, d.c1);
-  g.r(hx - 1, hyy - 2, 4, t + 1, d.c1); g.p(hx + 1, hyy - 1, OJO);
-  g.r(hx + 3, hyy, fr ? 2 : 1, 1, ROJO);
-  if (tiene(d, 'cascabel')) { g.r(1, cy - 1, 2, 3, d.c3 ?? '#e8d8a0'); }
+  // cabeza: algo más ancha que el cuello, mandíbula clara, ojo y (si tiene) dientes y lengua
+  const hx = cuerpo, hy = yAt(cuerpo - 1), rx = Math.ceil(cab / 2), ry = Math.max(1, Math.ceil(t * 0.62));
+  if (tiene(d, 'cobra')) { g.elipse(hx - 1, hy - 1, Math.max(2, Math.round(t * 0.7)), t + 1, d.c1); g.r(hx - 1, hy - t + 1, 1, t, marca); }
+  g.elipse(hx + rx, hy, rx, ry, d.c1);
+  g.r(hx + 1, hy - ry, Math.max(1, rx * 2 - 2), 1, luz);
+  g.r(hx + 1, hy + Math.max(0, ry - 1), Math.max(1, rx * 2 - 1), 1, vientre);
+  const ex = hx + rx + Math.floor(rx / 2), ey = hy - Math.max(0, Math.floor(ry / 2));
+  if (grande) { g.r(ex - 1, ey, 2, 2, d.c3 && tiene(d, 'dientes') ? '#f8e04a' : OJO); g.p(ex - 1, ey, '#ffffff'); } else g.p(ex, ey, OJO);
+  if (tiene(d, 'dientes')) { g.p(hx + rx * 2, hy + 1, BLANCO); if (grande) g.p(hx + rx * 2 - 2, hy + 1, BLANCO); }
+  if (!tiene(d, 'dientes') || fr) { g.r(hx + rx * 2 + 1, hy, fr ? 2 : 1, 1, ROJO); if (fr) g.p(hx + rx * 2 + 3, hy - 1, ROJO); }
+  if (tiene(d, 'cascabel')) { g.r(0, yAt(0) - 1, 2, 3, d.c3 ?? '#e8d8a0'); }
 }
 
 // ---------------------------------------------------------------- bichos
+/** v0.99.276: insectos y crustáceos que CRECEN con su tamaño: los pequeños siguen siendo un puñado de píxeles; los grandes
+ *  (enemigos del norte) tienen segmentos, luz y sombra, patas articuladas, alas con nervios y ojos compuestos. */
 function bicho(g: G, d: Dib, fr: number) {
   const { w, h } = d;
-  const cx = Math.round(w / 2), cy = Math.round(h / 2);
-  if (tiene(d, 'mariposa')) {
-    const a = fr ? 2 : 4;
-    g.elipse(cx - a, cy - 2, 3, 3, d.c1); g.elipse(cx + a, cy - 2, 3, 3, d.c1);
-    g.elipse(cx - a + 1, cy + 2, 2, 2, d.c3 ?? d.c2); g.elipse(cx + a - 1, cy + 2, 2, 2, d.c3 ?? d.c2);
-    g.r(cx, cy - 3, 1, 7, OL); g.p(cx - 1, cy - 4, OL); g.p(cx + 1, cy - 4, OL);
-    g.p(cx - a, cy - 2, '#ffffff'); g.p(cx + a, cy - 2, '#ffffff'); return;
+  const cx = Math.round(w / 2), cy = Math.round(h / 2), luz = tono(d.c1, 0.3), sombra = tono(d.c1, -0.32), grande = w >= 18;
+  const cuerpo = (x: number, y: number, rx: number, ry: number, col = d.c1) => { g.elipse(x, y, rx, ry, col); if (rx >= 2 && ry >= 2) { g.r(x - rx + 1, y - ry, Math.max(1, rx), 1, tono(col, 0.3)); g.r(x - rx + 1, y + ry, Math.max(1, rx * 2 - 1), 1, tono(col, -0.3)); } };
+  const pata = (x: number, y: number, dx: number, dy: number, col = sombra) => { g.linea(x, y, x + dx, y - Math.abs(dy) / 2, col); g.linea(x + dx, y - Math.abs(dy) / 2, x + dx * 1.4, y + Math.abs(dy), col); };
+  if (tiene(d, 'enjambre')) { // nube de mosquitos: muchos pequeños que zumban en sitios distintos en cada fotograma
+    for (let i = 0; i < 9; i++) { const x = 2 + ((i * 37 + fr * 5) % (w - 4)), y = 2 + ((i * 23 + fr * 3 + (i % 3) * 2) % (h - 4)); g.r(x, y, 2, 1, d.c1); g.p(x + 2, y, d.c3 ?? ROJO); g.p(x, y - 1 - (fr + i) % 2, d.c2); }
+    return;
   }
-  if (tiene(d, 'libelula')) {
+  if (tiene(d, 'mariposa')) {
+    const a = fr ? 0.55 : 1, rx = Math.max(2, Math.round(w * 0.2 * a)), ry = Math.max(2, Math.round(h * 0.24)), ry2 = Math.max(1, Math.round(ry * 0.7));
+    for (const s of [-1, 1]) {
+      const ox = cx + s * (rx + (grande ? 1 : 0));
+      g.elipse(ox, cy - ry2, rx, ry, d.c1); g.elipse(ox - s, cy + ry2, Math.max(1, rx - 1), ry2, d.c3 ?? d.c2);
+      if (grande) { g.elipse(ox, cy - ry2, Math.max(1, rx - 2), Math.max(1, ry - 2), d.c2); g.p(ox, cy - ry2, d.c3 ?? '#ffffff'); g.r(ox - s * rx, cy - ry2 - ry + 1, 1, ry, tono(d.c1, -0.25)); }
+      else g.p(ox, cy - ry2, '#ffffff');
+    }
+    g.r(cx, cy - ry, 1, ry * 2 + 1, OL); if (grande) g.r(cx - 1, cy - ry + 1, 1, ry * 2 - 1, tono(OL, 0.25));
+    g.linea(cx, cy - ry, cx - 2, cy - ry - 3, OL); g.linea(cx, cy - ry, cx + 2, cy - ry - 3, OL); return;
+  }
+  if (tiene(d, 'libelula') && tiene(d, 'escorpion')) { // mantis: abdomen largo detrás, tórax alzado, brazos de guadaña plegados y cabeza triangular
+    const by = h - 6, tx = Math.round(w * 0.6), ty = Math.round(h * 0.5);
+    for (const [x, dx] of [[4, -2], [7, -1], [tx - 2, 1], [tx, 2]] as [number, number][]) { g.linea(x, by, x + dx, by + 3, sombra); g.linea(x + dx, by + 3, x + dx * 2, by + 5, sombra); }
+    g.elipse(6, by, 5, 2, d.c1); g.r(2, by - 2, 8, 1, luz); for (let x = 3; x < 11; x += 2) g.p(x, by + 1, tono(d.c1, -0.18));
+    g.linea(10, by - 1, tx, ty, d.c1, 3); g.linea(11, by - 2, tx, ty - 1, luz);
+    if (grande) { g.tri(3, by - 2, tx - 2, by - 3, tx - 6, by - 7 - fr, tono(d.c2, 0.35)); g.linea(4, by - 3, tx - 5, by - 6 - fr, tono(d.c2, -0.1)); } // alas plegadas
+    const ax = tx + 1, ay = ty + 2; // guadañas: brazo, antebrazo con púas y garfio
+    g.linea(ax, ay - 2, ax + 3, ay + 3 - fr, d.c2, 2); g.linea(ax + 3, ay + 3 - fr, ax + 1, ay - 3, d.c2, 2); g.p(ax + 2, ay + 1, BLANCO); g.p(ax + 1, ay - 4, BLANCO);
+    const hx = tx + 3, hy = ty - 4; g.tri(hx - 3, hy - 2, hx + 4, hy - 2, hx + 1, hy + 3, d.c1); g.r(hx - 3, hy - 3, 2, 2, d.c3 ?? OJO); g.r(hx + 3, hy - 3, 2, 2, d.c3 ?? OJO); g.p(hx - 3, hy - 3, '#ffffff');
+    g.linea(hx, hy - 3, hx + 2, hy - 6 + fr, tono(d.c1, -0.35)); g.linea(hx + 2, hy - 3, hx + 5, hy - 5, tono(d.c1, -0.35));
+    return;
+  }
+  if (tiene(d, 'libelula') && !grande) { // pequeñas: la de siempre
     g.r(2, cy, w - 5, 1, d.c1); g.r(w - 5, cy - 1, 3, 3, d.c1); g.p(w - 4, cy - 1, OJO);
     const a = fr ? -2 : 2;
     for (const x of [cx - 1, cx + 2]) { g.r(x, cy - 3 + (fr ? 1 : 0), 1, 3 + a / 2, d.c2); g.r(x, cy + 1, 1, 3 - a / 2, d.c2); }
     g.r(cx - 2, cy - 3 + (fr ? 1 : 0), 4, 1, d.c2); g.r(cx - 2, cy + 3 - (fr ? 1 : 0), 4, 1, d.c2); return;
   }
+  if (tiene(d, 'libelula')) {
+    const ly = cy, lw = w - 6;
+    g.r(2, ly, lw, grande ? 2 : 1, d.c1); for (let x = 3; x < 2 + lw; x += 3) g.p(x, ly, sombra);
+    cuerpo(w - 5, ly, grande ? 2 : 1, grande ? 2 : 1); g.r(w - 4, ly - 1, 2, 2, d.c3 ?? OJO);
+    const a = fr ? 1 : 0, ala = tono(d.c2, 0.2);
+    for (const x of [w - 9, w - 6]) { g.tri(x, ly, x - 3, ly - 3 - a * 2 - (grande ? 2 : 0), x + 1, ly - 3 - a, ala); g.tri(x, ly + 1, x - 3, ly + 3 + (1 - a) * 2 + (grande ? 1 : 0), x + 1, ly + 3, ala); }
+    if (grande) for (const x of [w - 7, w - 9]) pata(x, ly + 2, -1, 2);
+    return;
+  }
   if (tiene(d, 'abeja')) {
-    g.elipse(cx, cy, 3, 2, d.c1); g.r(cx - 1, cy - 2, 1, 4, d.c3 ?? OL); g.r(cx + 1, cy - 2, 1, 4, d.c3 ?? OL);
-    g.r(cx - 2, cy - 4 + (fr ? 1 : 0), 3, 2, '#dff6ff'); return;
+    const rx = Math.max(3, Math.round(w * 0.3)), ry = Math.max(2, Math.round(h * 0.25));
+    const ax = cx + rx, wy = cy - ry - (fr ? 0 : 2), wr = Math.max(2, Math.round(rx * 0.55));
+    cuerpo(cx - 1, cy, rx, ry);
+    g.elipse(cx - 2, wy, wr, Math.max(1, Math.round(wr * 0.6)), '#d8f0fa'); g.elipse(cx + 1, wy + 1, Math.max(1, wr - 1), Math.max(1, Math.round(wr * 0.5)), '#b8e0f0');
+    if (grande) { g.linea(cx - 1, cy - ry, cx - 2 - wr, wy - 1, '#8ab0c8'); g.p(cx - 2, wy - 1, '#ffffff'); }
+    for (let i = -1; i <= 1; i++) g.r(cx - 1 + i * Math.max(2, Math.round(rx / 2)), cy - ry + 1, 1, ry * 2 - 1, d.c3 ?? OL);
+    cuerpo(ax, cy - 1, Math.max(1, Math.round(ry * 0.8)), Math.max(1, Math.round(ry * 0.8)), tono(d.c1, -0.25)); g.p(ax + 1, cy - 2, grande ? '#a8e8ff' : '#ffffff');
+    g.p(cx - rx - 2, cy + 1, sombra); // aguijón
+    if (grande) for (const x of [cx - 2, cx, cx + 2]) pata(x, cy + ry, -1, 2);
+    return;
   }
-  if (tiene(d, 'escorpion')) {
-    const ancho = Math.round(w * 0.45);
-    g.elipse(cx - 1, cy + 1, ancho / 2, 2, d.c1);
-    for (let i = 0; i < 3; i++) { g.r(cx - 3 + i * 2, cy + 3, 1, 2, d.c2); }
-    g.r(cx - ancho / 2 - 2, cy - 1, 2, 1, d.c1); g.r(cx - ancho / 2 - 3, cy - 3, 1, 3, d.c1); g.r(cx - ancho / 2 - 3, cy - 4, 3, 1, d.c1); g.p(cx - ancho / 2 - 1, cy - 3, d.c3 ?? ROJO);
-    g.r(cx + ancho / 2 - 1, cy - 1 + (fr ? 1 : 0), 3, 2, d.c1); g.r(cx + ancho / 2 + 2, cy - 2, 1, 2, d.c1); g.r(cx + ancho / 2 + 2, cy + 1, 1, 2, d.c1); g.p(cx + ancho / 2 + 1, cy, OJO); return;
+  if (tiene(d, 'escorpion')) { // escorpiones, hormigas y arañas pequeñas: tres segmentos, patas, cola o antenas
+    const ancho = Math.max(4, Math.round(w * 0.4)), ry = Math.max(1, Math.round(h * 0.13));
+    for (let i = 0; i < 3; i++) { const x = cx - ancho / 2 + 1 + i * Math.round(ancho / 3); pata(x, cy + ry, -2 + (i + fr) % 2, Math.max(2, Math.round(h * 0.18))); }
+    cuerpo(cx - 1, cy + 1, Math.round(ancho / 2), ry);
+    if (grande) for (let x = cx - Math.round(ancho / 2) + 2; x < cx + ancho / 2 - 1; x += 3) g.r(x, cy + 1 - ry + 1, 1, ry * 2 - 1, sombra);
+    const tx = cx - Math.round(ancho / 2) - 1; // cola curvada con aguijón
+    const R = Math.round(h * 0.4), gw = grande ? 2 : 1, pts: [number, number][] = [[tx, cy], [tx - 2, cy - Math.round(R * 0.55)], [tx, cy - R], [tx + Math.round(R * 0.6), cy - Math.round(R * 0.85)]]; // cola que sube y se curva hacia delante
+    for (let i = 0; i < pts.length - 1; i++) g.linea(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], i % 2 ? tono(d.c1, 0.15) : d.c1, gw);
+    const [sx, sy] = pts[3]; g.p(sx + gw, sy + 1, d.c3 ?? ROJO); g.p(sx + gw, sy + 2, d.c3 ?? ROJO);
+    const hx = cx + Math.round(ancho / 2); cuerpo(hx, cy, Math.max(1, Math.round(ry * 0.9)), Math.max(1, Math.round(ry * 0.9)));
+    g.p(hx + 1, cy - 1, OJO); if (grande) g.p(hx, cy - 1, d.c3 ?? ROJO);
+    g.linea(hx + 1, cy + 1, hx + 3, cy - 1 + fr, d.c2); g.linea(hx + 1, cy + 2, hx + 3, cy + 3 - fr, d.c2); // pinzas
+    return;
   }
-  if (tiene(d, 'cangrejo')) {
-    g.elipse(cx, cy + 1, Math.round(w * 0.3), 2, d.c1); g.r(cx - 3, cy - 1, 6, 1, d.c2);
-    for (let i = 0; i < 3; i++) { g.r(cx - 5 - (fr ? 0 : 1), cy + 2 + i * 0, 1, 2, d.c2); g.r(cx + 5 + (fr ? 1 : 0), cy + 2, 1, 2, d.c2); }
-    g.r(cx - 6, cy - 3, 2, 3, d.c3 ?? d.c1); g.r(cx + 5, cy - 3, 2, 3, d.c3 ?? d.c1); g.p(cx - 2, cy - 2, OJO); g.p(cx + 2, cy - 2, OJO); return;
+  if (tiene(d, 'cangrejo')) { // cangrejos y escarabajos: caparazón con luz y brillo, pinzas o cuernos, patas
+    const rx = Math.max(3, Math.round(w * 0.3)), ry = Math.max(2, Math.round(h * 0.28));
+    for (let i = 0; i < 3; i++) { pata(cx - rx + 1 + i * 2, cy + ry - 1, -2 - ((i + fr) % 2), 2); pata(cx + rx - 1 - i * 2, cy + ry - 1, 2 + ((i + fr) % 2), 2); }
+    cuerpo(cx, cy + 1, rx, ry);
+    g.r(cx, cy + 1 - ry, 1, ry * 2, tono(d.c1, -0.25)); // línea del caparazón
+    g.p(cx - Math.round(rx / 2), cy - ry + 2, '#ffffff');
+    if (tiene(d, 'placas') && grande) for (let x = cx - rx + 2; x < cx + rx - 1; x += 3) g.p(x, cy + 2, d.c3 ?? luz);
+    if (tiene(d, 'hielo') && grande) { g.tri(cx - 3, cy - ry + 1, cx - 1, cy - ry + 1, cx - 2, cy - ry - 3, '#e8f8ff'); g.tri(cx + 2, cy - ry + 1, cx + 4, cy - ry + 1, cx + 3, cy - ry - 2, '#bfe8ff'); }
+    const p = d.c3 ?? d.c1; g.r(cx - rx - 2, cy - 2 - fr, 3, 3, p); g.r(cx + rx, cy - 2 - (1 - fr), 3, 3, p); g.p(cx - rx - 2, cy - 2 - fr, tono(p, 0.4));
+    g.p(cx - 2, cy - ry, OJO); g.p(cx + 2, cy - ry, OJO);
+    return;
+  }
+  if (tiene(d, 'caparazon')) { // caracoles: concha en espiral y cuerpo que asoma
+    const r = Math.max(3, Math.round(Math.min(w, h) * 0.34));
+    g.r(2, h - 3, w - 4, 2, d.c2); g.r(w - 4, h - 5 - fr, 2, 3, d.c2); g.p(w - 4, h - 7 - fr, d.c2); g.p(w - 3, h - 6 - fr, OJO);
+    cuerpo(cx - 1, h - 3 - r, r, r, d.c1); g.elipse(cx - 1, h - 3 - r, Math.max(1, r - 2), Math.max(1, r - 2), d.c3 ?? luz); g.elipse(cx - 1, h - 3 - r, Math.max(1, r - 3), Math.max(1, r - 3), d.c1); g.p(cx - 1, h - 3 - r, sombra);
+    return;
   }
 }
 

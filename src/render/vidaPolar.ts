@@ -107,7 +107,7 @@ export const FICHAS_NORTE: Record<IdFaunaNorte, Dib> = {
   mosquito_turbera: d('#4a4044', '#a89a9e', '#e83a2a', { f: 'bicho', w: 12, h: 10, r: ['libelula'] }),
   caracol_cristal: d('#d8f0ff', '#a8c8e8', '#f8f0e8', { f: 'bicho', w: 14, h: 10, r: ['caparazon'] }),
   hormiga_vapor: d('#8a3a1e', '#c86a3a', '#2a1a14', { f: 'bicho', w: 13, h: 9, r: ['escorpion'] }),
-  ciempies_geiser: d('#d8301e', '#f87a3a', '#2a1410', { f: 'serpiente', w: 18, h: 9, largo: 15, alto: 2, r: ['rayas'] }),
+  ciempies_geiser: d('#d8301e', '#f87a3a', '#2a1410', { f: 'serpiente', w: 18, h: 9, largo: 15, alto: 3, r: ['rayas', 'ciempies'] }),
   mariposa_glaciar: d('#f4f8ff', '#3a6ab8', '#a8dcff', { f: 'bicho', w: 14, h: 12, r: ['mariposa'] }),
   pulga_nieve: d('#3a3a48', '#7a7a90', '#a8a8c0', { f: 'bicho', w: 10, h: 8, r: ['abeja'] }),
   // ---- fantasía polar ----

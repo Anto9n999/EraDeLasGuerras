@@ -59,6 +59,12 @@ function humanoide(s: Hum, fr: number): HTMLCanvasElement {
       g.elipse(cx + 1, tMid + 1, Math.max(1, Math.round(anchoT / 4)), Math.max(1, Math.round((tBot - tTop) / 3)), luz);
       for (let y = tTop + 1; y < tBot; y += 2) { const r = Math.round(anchoT / 2) + 1; if (hsh(y, 1) > 0.3) g.p(cx - r, y, s.piel); if (hsh(y, 2) > 0.3) g.p(cx + r - 1, y + 1, osc); }
       if (s.tipo === 'musgo') for (let k = 0; k < 4; k++) g.r(cx - anchoT / 2 + 1 + k * Math.round(anchoT / 4), tBot - 1, 1, 2 + (k + fr) % 2, tono(s.piel, -0.35));
+      if (s.tipo === 'musgo') { // v0.99.276: matas de musgo, piedras incrustadas y barro que gotea (más cuanto más grande)
+        const n = Math.max(3, Math.round(anchoT / 3)), verde = '#5a8a3a', verdeL = '#8ab85a';
+        for (let k = 0; k < n; k++) { const x = Math.round(cx - anchoT / 2 + 2 + hsh(k, 7) * (anchoT - 4)), y = Math.round(tTop + 1 + hsh(k, 9) * (tBot - tTop - 3)); g.r(x, y, 2 + (k % 2), 1 + (k % 3 === 0 ? 1 : 0), verde); g.p(x, y, verdeL); }
+        for (let k = 0; k < Math.max(2, Math.round(anchoT / 6)); k++) { const x = Math.round(cx - anchoT / 3 + hsh(k, 13) * anchoT * 0.66), y = Math.round(tMid + (hsh(k, 17) - 0.5) * (tBot - tTop) * 0.6); g.r(x, y, 2, 2, '#8a8478'); g.p(x, y, '#b8b2a4'); }
+        for (let k = 0; k < 3; k++) { const x = Math.round(cx - anchoT / 2 + 2 + k * anchoT / 3); g.r(x, tBot, 1, 2 + ((k + fr) % 2) * 2, osc); }
+      }
     }
     if (s.tipo === 'armadura') {
       g.r(cx - Math.round(anchoT / 2) + 1, tTop + 2, anchoT - 2, 1, tono(ropa, 0.3));
@@ -182,7 +188,7 @@ export const PINCEL_BP: Record<string, (fr: number) => HTMLCanvasElement> = {
   ahogado_turbera: (fr) => humanoide({ w: 18, h: 28, tipo: 'liso', piel: '#7a6a52', ropa: '#4a3a2a', ojo: '#c8e0a0', arma: 'garras', cab: 4, carambanos: true }, fr),
   bruja_turbera: (fr) => humanoide({ w: 20, h: 30, tipo: 'tunica', piel: '#8a9a6a', ropa: '#3a3048', ojo: '#e8e040', melena: '#5a5a48', arma: 'baston', armaCol: '#4a3a2a', aura: '#9af07a', cab: 4 }, fr),
   musgoso: (fr) => humanoide({ w: 28, h: 30, tipo: 'musgo', piel: '#5a7a3a', ojo: '#e8e040', arma: 'garras', cab: 6, ancho: 1.35 }, fr),
-  coloso_cieno: (fr) => humanoide({ w: 44, h: 52, tipo: 'musgo', piel: '#4a3a2a', ojo: '#9ab86a', arma: 'garras', cab: 8, ancho: 1.45, aura: '#7a9a5a' }, fr),
+  coloso_cieno: (fr) => humanoide({ w: 44, h: 52, tipo: 'musgo', piel: '#6a5a3a', ojo: '#d8f06a', arma: 'garras', cab: 8, ancho: 1.45, aura: '#7a9a5a' }, fr),
   hechicera_pantano: (fr) => humanoide({ w: 26, h: 40, tipo: 'tunica', piel: '#7a8a5a', ropa: '#2a3a28', ojo: '#7af0c8', melena: '#3a3a30', cuernos: '#5a4a3a', arma: 'baston', armaCol: '#5a4030', aura: '#7af0c8', cab: 5 }, fr),
   automata_soldado: (fr) => humanoide({ w: 18, h: 30, tipo: 'armadura', piel: L, ropa: '#8a6a3a', ojo: ETER, arma: 'lanza', armaCol: L2, chimenea: true, carambanos: true, cab: 4 }, fr),
   automata_fusilero: (fr) => humanoide({ w: 20, h: 30, tipo: 'armadura', piel: L, ropa: '#7a6a5a', ojo: ETER, arma: 'fusil', armaCol: L2, chimenea: true, cab: 4 }, fr),
