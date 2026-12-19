@@ -206,6 +206,8 @@ import * as Z4 from './juego/z4';
 import * as PAS from './juego/pistasAtasco';
 import * as HR from './juego/harem';
 import * as DCO from './juego/decoracion'; // v0.99.180
+import * as AD from './juego/adornosCastillo'; // v0.99.272
+import * as SR from './juego/salonRey';
 import * as BQ from './juego/bosques'; // v0.99.181
 import * as VLC from './juego/volcanes'; // v0.99.183
 import * as MGR from './juego/migraciones'; // v0.99.185
@@ -11967,19 +11969,43 @@ function entrarVisita() {
 /** v0.99.180: el salón del trono de TU castillo se decora con muebles y trofeos ganados jugando. */
 function ctxDeco(): DCO.CtxDeco {
   const lg = estado.logros, k = estado.emerg.his, eds = estado.eco.edificios;
-  return { era: E.eraDe(estado.eco), jefes: lg.jefes, capturas: lg.capturas, tesoros: lg.tesoros, ruinas: lg.ruinas, hordas: lg.hordas,
+  return { nivel: estado.ciudad?.nivel ?? 1, era: E.eraDe(estado.eco), jefes: lg.jefes, capturas: lg.capturas, tesoros: lg.tesoros, ruinas: lg.ruinas, hordas: lg.hordas,
     reinas: HR.consortes(k, estado.emerg.cor, Date.now() / 1000).length, dragones: estado.caldera.dragones.length, reinosHielo: estado.hielo.capitales.length,
     barcos: eds.filter((b) => b.obra <= 0 && (b.tipo === 'puerto' || b.tipo === 'astillero')).length, historias: Object.values(k.prog).filter((p) => p?.fin).length };
 }
-/** Muebles para una escena en tu castillo. Con `editar`, el botón «Decorar» deja ponerlos y quitarlos. */
+/** v0.99.272: qué adornos sabes fabricar (nivel del castillo y logros). */
+const ctxAdorno = (): AD.CtxAdorno => { const c = ctxDeco(); return { nivel: c.nivel ?? 1, era: c.era, capturas: c.capturas, jefes: c.jefes, tesoros: c.tesoros + c.ruinas, hordas: c.hordas, historias: c.historias }; };
+const NOM_REC: Record<string, string> = { comida: 'comida', madera: 'madera', piedra: 'piedra', hierro: 'hierro', cobre: 'cobre', laton: 'latón', acero: 'acero', oro: 'oro' };
+function textoCosteAdorno(id: string): string {
+  const c = AD.coste(id);
+  return [...Object.entries(c.rec).map(([r, n]) => `${n} ${NOM_REC[r] ?? r}`), ...Object.entries(c.mat).map(([m, n]) => `${n} ${IG.MATERIALES[m as IG.IdMat]?.nombre.toLowerCase() ?? m}`)].join(', ');
+}
+function pagaAdorno(id: string): boolean {
+  const c = AD.coste(id), rec = estado.eco.rec as Record<string, number>;
+  return Object.entries(c.rec).every(([r, n]) => (rec[r] ?? 0) >= n!) && IG.tienePara(estado.eco, c.mat as IG.Materiales);
+}
+/** Muebles para una escena en tu castillo. Con `editar`, el botón «Decorar» deja ponerlos, quitarlos y fabricar adornos. */
 function decoCastillo(editar: boolean): NonNullable<Parameters<typeof iniciarCastillo>[0]['deco']> {
-  const pl = EC.planta('castillo'), res = DCO.reservadas(pl);
-  const d = { piezas: () => estado.deco.piezas, reservadas: res };
+  const nivel = estado.ciudad?.nivel ?? 1, pl = SR.plantaSalon(nivel), res = DCO.reservadas(pl);
+  const d = { piezas: () => DCO.piezasEn(estado.deco, pl), reservadas: res, planta: pl as EC.Planta };
   if (!editar) return d;
   return { ...d,
-    catalogo: () => { const l = DCO.libres(estado.deco, ctxDeco()); return DCO.IDS_MUEBLE.map((id) => ({ id, icono: DCO.MUEBLES[id].icono, nombre: DCO.MUEBLES[id].nombre, n: l[id], como: DCO.MUEBLES[id].como })); },
-    poner: (id: DCO.IdMueble, x: number, y: number) => { const no = DCO.poner(estado.deco, ctxDeco(), pl, id, x, y); if (!no) { A.sonar('construir' as never, 0.4); guardar(); } return no; },
-    quitar: (x: number, y: number) => { const id = DCO.quitar(estado.deco, x, y); if (id) guardar(); return null; } };
+    resumen: () => `Piezas ${estado.deco.piezas.length}/${DCO.maxPiezas(nivel)} · salas: ${['Salón del trono', ...pl.alas.map((a) => SR.ALAS[a].nombre)].join(', ')}${SR.ORDEN_ALAS.find((a) => !pl.alas.includes(a)) ? ` · la siguiente sala se abre con el castillo nivel ${SR.ALAS[SR.ORDEN_ALAS.find((a) => !pl.alas.includes(a))!].nivel}` : ''}`,
+    catalogo: () => {
+      const l = DCO.libres(estado.deco, ctxDeco()), ca = ctxAdorno();
+      return [...DCO.IDS_MUEBLE.map((id) => ({ id, nombre: DCO.MUEBLES[id].nombre, n: l[id] ?? 0, como: DCO.MUEBLES[id].como, cat: 'ganados' })),
+        ...AD.ADORNOS.map((a) => ({ id: a.id, nombre: a.nombre, n: l[a.id] ?? 0, como: AD.comoAdorno(a.id), cat: a.fam.cat, sabe: AD.desbloqueado(a.id, ca), coste: textoCosteAdorno(a.id), paga: pagaAdorno(a.id) }))];
+    },
+    fabricar: (id: string) => {
+      const no = DCO.motivoFabricar(id, ctxAdorno()); if (no) return no;
+      if (!pagaAdorno(id)) return `Te falta material: ${textoCosteAdorno(id)}.`;
+      const c = AD.coste(id), rec = estado.eco.rec as Record<string, number>;
+      for (const [r, n] of Object.entries(c.rec)) rec[r] -= n!;
+      IG.gastar(estado.eco, c.mat as IG.Materiales); DCO.fabricado(estado.deco, id); guardar();
+      avisar(`Los artesanos del castillo terminan: ${AD.ADORNO[id].nombre}.`, 'bien'); return null;
+    },
+    poner: (id: string, x: number, y: number) => { const no = DCO.poner(estado.deco, ctxDeco(), pl, id, x, y); if (!no) { A.sonar('construir' as never, 0.4); guardar(); } return no; },
+    quitar: (x: number, y: number) => { const id = DCO.quitar(estado.deco, x, y, pl); if (id) guardar(); return null; } };
 }
 function salonCercaRey() {
   const c = estado.ciudad; if (!c || enCueva || estado.mil.rey.muerto > 0 || escenaCastilloActiva()?.e.enCasa) return false;

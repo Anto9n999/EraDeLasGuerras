@@ -9,7 +9,12 @@ import { spritePieza } from './render/ciudadesNpc';
 import * as RT from './render/retratos';
 import { spriteDama } from './render/acompanante';
 import { spriteMueble } from './render/muebles';
-import type { IdMueble } from './juego/decoracion';
+import { spriteAdorno, miniatura } from './render/adornos';
+import * as DCO from './juego/decoracion';
+import * as SR from './juego/salonRey';
+type IdMueble = string;
+/** v0.99.272: sprite de cualquier pieza (mueble ganado o adorno fabricado) */
+const spritePiezaDeco = (id: string, adorno: string) => (DCO.existe(id) && !(DCO.IDS_MUEBLE as string[]).includes(id) ? spriteAdorno(id) : spriteMueble(id as DCO.IdMueble, adorno));
 
 export interface OpcionCastillo { texto: string; efecto: string }
 export interface ContextoCastillo {
@@ -30,12 +35,19 @@ export interface ContextoCastillo {
   deco?: {
     piezas(): { id: IdMueble; x: number; y: number }[];
     reservadas?: ReadonlySet<number>;
-    catalogo?(): { id: IdMueble; nombre: string; icono: string; n: number; como: string }[];
+    catalogo?(): ItemDeco[];
     poner?(id: IdMueble, x: number, y: number): string | null;
     quitar?(x: number, y: number): string | null;
+    /** v0.99.272: fabricar un adorno (paga y lo guarda); devuelve el motivo si no se puede */
+    fabricar?(id: string): string | null;
+    /** v0.99.272: el plano de tu castillo (crece con el nivel) */
+    planta?: EC.Planta;
+    /** texto de cabecera: piezas puestas / máximo, alas abiertas… */
+    resumen?(): string;
   };
 }
 
+export interface ItemDeco { id: string; nombre: string; n: number; como: string; cat: string; /** se puede fabricar ya */ sabe?: boolean; coste?: string; paga?: boolean }
 const P = 16;
 type Piso = 'marmol' | 'tatami' | 'metal' | 'ceniza' | 'obsidiana' | 'cristal' | 'piedra';
 const PISO: Record<string, Piso> = { marfil: 'marmol', escudo: 'piedra', jade: 'tatami', sal: 'marmol', vapor: 'metal', ambar: 'marmol', ceniza: 'ceniza', tormenta: 'piedra',
@@ -85,12 +97,12 @@ function pintarPlanta(pl: EC.Planta, f: string, lugar: EC.Lugar = 'castillo') {
   const conMadera = tab || alm;
   const est = CN.estiloDe(f), { c, g, R } = lz(pl.w * P, pl.h * P);
   const piedra = aclarar(est.muro, -0.45), piedraL = aclarar(est.muro, -0.35), madera = aclarar(est.madera, 0.15), maderaL = aclarar(est.madera, 0.3);
-  const firma = spritePieza(f, 'firma', 0), tipoPiso = PISO[f] ?? 'marmol';
+  const firma = spritePieza(f, 'firma', 0), tipoPiso = PISO[f] ?? 'marmol', ox = pl.ox ?? 0, oy = pl.oy ?? 0; // v0.99.272: plano ampliado
   /** v0.99.126: cada reino tiene su suelo. */
   const piso = (X: number, Y: number, x: number, y: number) => {
     const h = ((x * 73856093) ^ (y * 19349663)) >>> 0;
     switch (tipoPiso) {
-      case 'marmol': { const a = (x + y) % 2 ? est.muroL : aclarar(est.muro, -0.08); R(aclarar(a, -0.15), X, Y, P, P); R(aclarar(a, -0.05), X + 1, Y + 1, P - 2, P - 2); if (h % 5 === 0) R(aclarar(a, -0.25), X + 3 + (h % 7), Y + 4, 5, 1); R('#ffffff22', X + 2, Y + 2, 4, 1); break; }
+      case 'marmol': { const a = (x + y) % 2 ? aclarar(est.muroL, -0.04) : aclarar(est.muroL, -0.14); R(aclarar(a, -0.15), X, Y, P, P); R(aclarar(a, -0.05), X + 1, Y + 1, P - 2, P - 2); if (h % 5 === 0) R(aclarar(a, -0.25), X + 3 + (h % 7), Y + 4, 5, 1); R('#ffffff22', X + 2, Y + 2, 4, 1); break; }
       case 'tatami': R('#a8a070', X, Y, P, P); R('#c8c090', X + 1, Y + 1, P - 2, P - 2); for (let k = 2; k < P; k += 2) R('#b8b080', X + 1, Y + k, P - 2, 1); R('#2a4a2a', X, Y, P, 1); R('#2a4a2a', X, Y, 1, P); break;
       case 'metal': R('#4a4a52', X, Y, P, P); R('#5a5a62', X + 1, Y + 1, P - 2, P - 2); for (const [a, b] of [[2, 2], [13, 2], [2, 13], [13, 13]]) R('#8a8a92', X + a, Y + b, 1, 1); if (h % 4 === 0) { R('#3a3a42', X + 4, Y + 6, 8, 4); for (let k = 5; k < 12; k += 2) R('#2a2a30', X + k, Y + 6, 1, 4); } break;
       case 'ceniza': R(piedra, X, Y, P, P); R(piedraL, X + 1, Y + 1, 6, 6); R(piedraL, X + 9, Y + 8, 6, 7); if (h % 3 === 0) for (let k = 0; k < 6; k++) R('#00000040', X + 4 + k, Y + 9 + (k % 2), 1, 1); if (h % 7 === 0) R('#ff6a2a55', X + 7, Y + 7, 2, 2); break;
@@ -101,16 +113,17 @@ function pintarPlanta(pl: EC.Planta, f: string, lugar: EC.Lugar = 'castillo') {
   };
   for (let y = 0; y < pl.h; y++) for (let x = 0; x < pl.w; x++) {
     const t = pl.t[y * pl.w + x], X = x * P, Y = y * P, suelo = (y > 0 && pl.t[(y - 1) * pl.w + x] !== EC.MURO) || t !== EC.MURO;
-    const base = () => { if (tie) { const h = ((x * 73856093) ^ (y * 19349663)) >>> 0; R('#6a5a3a', X, Y, P, P); R('#7a6a44', X + 1, Y + 1, P - 2, P - 2); if (h % 3 === 0) R('#5a7a32', X + 2 + (h % 9), Y + 3 + (h % 7), 2, 3); if (h % 5 === 1) R('#4a3a22', X + 6, Y + 9, 3, 2); return; } const m = conMadera || t === EC.MADERA || (cas && t !== EC.SUELO && t !== EC.ALFOMBRA && ((x < 7 || x > 19) && y < 13 || x > 17 && y > 15)); if (m) { R(madera, X, Y, P, P); R(maderaL, X, Y + 7, P, 1); R(maderaL, X + ((y % 2) * 8), Y, 1, 7); } else piso(X, Y, x, y); };
+    const base = () => { if (tie) { const h = ((x * 73856093) ^ (y * 19349663)) >>> 0; R('#6a5a3a', X, Y, P, P); R('#7a6a44', X + 1, Y + 1, P - 2, P - 2); if (h % 3 === 0) R('#5a7a32', X + 2 + (h % 9), Y + 3 + (h % 7), 2, 3); if (h % 5 === 1) R('#4a3a22', X + 6, Y + 9, 3, 2); return; } const lx = x - ox, ly = y - oy, m = conMadera || t === EC.MADERA || (cas && lx >= 0 && lx < 27 && ly < 24 && t !== EC.SUELO && t !== EC.ALFOMBRA && t !== EC.CESPED && ((lx < 7 || lx > 19) && ly < 13 || lx > 17 && ly > 15)); if (m) { R(madera, X, Y, P, P); R(maderaL, X, Y + 7, P, 1); R(maderaL, X + ((y % 2) * 8), Y, 1, 7); } else piso(X, Y, x, y); };
     switch (t) {
       case EC.MURO: {
         const abajoSuelo = y + 1 < pl.h && pl.t[(y + 1) * pl.w + x] !== EC.MURO;
         if (tie) { R('#4a3e2a', X, Y, P, P); if (abajoSuelo) { R('#c8b48a', X, Y + 2, P, 14); R('#e0d0a8', X, Y + 2, P, 2); R('#a8946a', X + (x % 2 ? 15 : 0), Y + 2, 1, 14); R('#8a7a52', X, Y + 14, P, 2); } else { R('#b8a47a', X + 2, Y + 2, P - 4, P - 4); } break; }
         R(aclarar(est.muro, -0.6), X, Y, P, P);
-        if (abajoSuelo) { R(est.muro, X, Y + 4, P, 12); R(est.muroL, X, Y + 4, P, 2); if (cas && ((y === 0 && x % 3 === 1 && x > 7 && x < 19) || (y === 1 && (x === 3 || x === 23)) || (y === 15 && (x === 4 || x === 21)))) { R(est.techo, X + 3, Y + 3, 10, 12); R(est.adorno, X + 3, Y + 3, 10, 2); R(est.adorno, X + 6, Y + 7, 4, 4); R(aclarar(est.techo, -0.3), X + 3, Y + 13, 2, 2); R(aclarar(est.techo, -0.3), X + 11, Y + 13, 2, 2); R('#e8c84a', X + 2, Y + 3, 12, 1); continue; } for (let k = 0; k < 2; k++) R('#00000030', X + (k * 8 + (y % 2) * 4) % 16, Y + 6, 1, 10); R('#00000030', X, Y + 10, P, 1); }
+        if (cas && !abajoSuelo) { const cerca = [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([dx, dy]) => { const t2 = pl.t[(y + dy) * pl.w + x + dx]; return t2 !== undefined && t2 !== EC.MURO; }); if (cerca) { R(aclarar(est.muro, -0.5), X, Y, P, P); R(aclarar(est.muro, -0.62), X, Y + 7, P, 1); R(aclarar(est.muro, -0.62), X + (y % 2) * 8, Y, 1, 7); R(aclarar(est.muro, -0.62), X + ((y + 1) % 2) * 8, Y + 8, 1, 8); } else R('#0c0a10', X, Y, P, P); }
+        if (abajoSuelo) { R(est.muro, X, Y + 4, P, 12); R(est.muroL, X, Y + 4, P, 2); if (cas && (((y - oy) === 0 && (x - ox) % 3 === 1 && (x - ox) > 7 && (x - ox) < 19) || ((y - oy) === 1 && ((x - ox) === 3 || (x - ox) === 23)) || ((y - oy) === 15 && ((x - ox) === 4 || (x - ox) === 21)))) { R(est.techo, X + 3, Y + 3, 10, 12); R(est.adorno, X + 3, Y + 3, 10, 2); R(est.adorno, X + 6, Y + 7, 4, 4); R(aclarar(est.techo, -0.3), X + 3, Y + 13, 2, 2); R(aclarar(est.techo, -0.3), X + 11, Y + 13, 2, 2); R('#e8c84a', X + 2, Y + 3, 12, 1); continue; } if (cas) { R(aclarar(est.muro, 0.06), X, Y + 4, P, 7); if (x % 2) R(aclarar(est.adorno, -0.1) + '55', X + 6, Y + 5, 4, 5); R('#e8c84a', X, Y + 11, P, 1); R(madera, X, Y + 12, P, 4); R(maderaL, X, Y + 12, P, 1); R('#00000040', X + (x % 2 ? 0 : 8), Y + 12, 1, 4); } else { for (let k = 0; k < 2; k++) R('#00000030', X + (k * 8 + (y % 2) * 4) % 16, Y + 6, 1, 10); R('#00000030', X, Y + 10, P, 1); } }
         void suelo; break;
       }
-      case EC.SUELO: base(); break;
+      case EC.SUELO: base(); if (cas && y > 0 && pl.t[(y - 1) * pl.w + x] === EC.MURO) R('#00000038', X, Y, P, 3); break;
       case EC.ALFOMBRA: R(piedra, X, Y, P, P); R(est.adorno, X + 1, Y, 14, P); R(aclarar(est.adorno, -0.35), X + 1, Y, 1, P); R(aclarar(est.adorno, -0.35), X + 14, Y, 1, P); if (y % 3 === 0) R(aclarar(est.adorno, 0.4), X + 7, Y + 7, 2, 2); break;
       case EC.COLUMNA: base(); R('#00000040', X + 2, Y + 12, 13, 4); R(est.muroL, X + 3, Y - 10, 10, 24); R(est.muro, X + 9, Y - 10, 4, 24); R(est.adorno, X + 2, Y - 12, 12, 3); R(est.adorno, X + 2, Y + 12, 12, 2); break;
       case EC.TRONO: R(est.adorno, X, Y, P, P); R(aclarar(est.madera, -0.2), X + 1, Y - 12, 14, 26); R(est.techoL, X + 3, Y - 9, 10, 14); R('#e8c84a', X + 1, Y - 14, 14, 3); R('#e8c84a', X + 7, Y - 16, 2, 3); R(est.adorno, X + 2, Y + 4, 12, 5); break;
@@ -127,6 +140,11 @@ function pintarPlanta(pl: EC.Planta, f: string, lugar: EC.Lugar = 'castillo') {
       case EC.VENTANA: if (tem) { R(aclarar(est.muro, -0.6), X, Y, P, P); R(est.muro, X, Y + 2, P, 14); R('#2a1a3a', X + 4, Y + 2, 8, 13); for (let k = 0; k < 6; k++) R(['#c83a3a', '#3a6ac8', '#e8c84a', '#3a9a5a', '#9a3ac8', '#e87a2a'][(k + x) % 6], X + 5 + (k % 2) * 3, Y + 4 + Math.floor(k / 2) * 4, 3, 3); R('#e8c84a', X + 4, Y + 1, 8, 1); break; }
         R(aclarar(est.muro, -0.6), X, Y, P, P); R(est.muro, X, Y + 4, P, 12); R('#8ab8e8', X + 4, Y + 5, 8, 9); R('#c8e0ff', X + 4, Y + 5, 3, 9); R(est.madera, X + 7, Y + 5, 2, 9); break;
       case EC.MADERA: base(); break;
+      case EC.CESPED: { const hh = ((x * 73856093) ^ (y * 19349663)) >>> 0; R('#3a7a32', X, Y, P, P); R('#4a8a3a', X + (hh % 5), Y + (hh % 7), 6, 4); for (let k = 0; k < 4; k++) R('#5aa04a', X + ((hh >> k) % 14), Y + ((hh >> (k + 3)) % 14), 1, 2); if (hh % 6 === 0) { R(['#f2e04a', '#e84a6a', '#f8f8f8'][hh % 3], X + 6, Y + 6, 2, 2); } break; }
+      case EC.ESTANQUE: { R('#6a6a72', X, Y, P, P); const bor = (dx: number, dy: number) => pl.t[(y + dy) * pl.w + x + dx] !== EC.ESTANQUE; R('#2a5a8a', X + (bor(-1, 0) ? 3 : 0), Y + (bor(0, -1) ? 3 : 0), P - (bor(-1, 0) ? 3 : 0) - (bor(1, 0) ? 3 : 0), P - (bor(0, -1) ? 3 : 0) - (bor(0, 1) ? 3 : 0)); R('#4a8ac8', X + 4, Y + 6, 6, 1); R('#8ac8f8', X + 9, Y + 10, 3, 1); if ((x + y) % 3 === 0) { R('#3a8a3a', X + 5, Y + 9, 4, 3); R('#f2a8c8', X + 6, Y + 9, 2, 1); } break; }
+      case EC.ARRIATE: R('#3a7a32', X, Y, P, P); R('#00000040', X + 1, Y + 12, 15, 4); R('#8a8a86', X + 1, Y + 4, 14, 10); R('#a8a8a4', X + 1, Y + 4, 14, 2); R('#4a3a2a', X + 2, Y + 6, 12, 3); R('#2a6a2a', X + 2, Y - 4, 12, 10); R('#3a8a3a', X + 4, Y - 6, 8, 6); for (const [a, b, c] of [[4, -3, '#e84a6a'], [9, -5, '#f2d24a'], [11, -1, '#a86ae8'], [6, 0, '#f8f8f8']] as [number, number, string][]) R(c, X + a, Y + b, 2, 2); break;
+      case EC.TESORO: base(); R('#00000050', X, Y + 11, P, 5); R('#a8822a', X + 1, Y + 4, 14, 9); R('#f2c84a', X + 2, Y + 1, 12, 9); R('#f2c84a', X + 5, Y - 3, 6, 5); R('#fff0a0', X + 4, Y + 2, 2, 2); R('#fff0a0', X + 9, Y - 1, 2, 2); R('#e82a3a', X + 11, Y + 5, 2, 2); R('#2a8ae8', X + 3, Y + 7, 2, 2); break;
+      case EC.VITRINA: base(); R('#00000050', X + 1, Y + 12, 15, 4); R(aclarar(est.madera, -0.2), X + 1, Y + 6, 14, 8); R('#e8c84a', X + 1, Y + 6, 14, 1); R('#bfe8ff40', X + 2, Y - 8, 12, 14); R('#ffffff70', X + 3, Y - 7, 1, 12); R(est.madera, X + 2, Y - 9, 12, 1); R(['#e82a3a', '#2a8ae8', '#2ac86a', '#f2c84a'][(x + y) % 4], X + 6, Y - 2, 4, 4); break;
       case EC.CAJA: { base(); const hh = (x * 7 + y * 13) % 3; R('#00000040', X + 1, Y + 12, 15, 4); R('#8a6a3a', X + 1, Y - 2, 14, 15); R('#a8844a', X + 1, Y - 2, 14, 2); R('#6a4a22', X + 1, Y + 5, 14, 1); R('#6a4a22', X + 7, Y - 2, 1, 15);
         if (hh === 0) { R('#7a5a2a', X + 3, Y - 12, 10, 10); R('#9a7a42', X + 3, Y - 12, 10, 2); R('#5a3a1a', X + 7, Y - 12, 1, 10); } else if (hh === 1) { R('#d8c8a0', X + 3, Y - 7, 9, 6); R('#b8a880', X + 3, Y - 7, 9, 1); } break; }
       case EC.ALTAR: base(); R('#00000050', X, Y + 12, P, 4); R(est.muroL, X, Y - 2, P, 14); R(aclarar(est.muroL, 0.2), X, Y - 3, P, 3); R(est.adorno, X, Y + 2, P, 6); R('#e8c84a', X, Y + 2, P, 1);
@@ -148,9 +166,14 @@ const CORTESANOS: Record<EC.Lugar, string[]> = { castillo: ['Cortesano', 'Criado
 // ---------------- escena ----------------
 export function iniciarCastillo(cx: ContextoCastillo) {
   let ambT = 3;
-  const e = cx.escena, lugar = e.lugar ?? 'castillo', PT = EC.puntos(lugar), NL = EC.NOMBRE_LUGAR[lugar];
-  const pl = EC.planta(lugar), est = CN.estiloDe(cx.faccion), fondo = pintarPlanta(pl, cx.faccion, lugar);
+  const e = cx.escena, lugar = e.lugar ?? 'castillo', NL = EC.NOMBRE_LUGAR[lugar];
+  const pl = cx.deco?.planta ?? EC.planta(lugar), PT = cx.deco?.planta ? SR.puntosEn(pl) : EC.puntos(lugar), est = CN.estiloDe(cx.faccion), fondo = pintarPlanta(pl, cx.faccion, lugar);
   const sprAct = new Map<string, HTMLCanvasElement>(), guardiaS = cx.guardia();
+  // v0.99.272: ventanas y fuegos del plano (para los rayos de luz y la iluminación)
+  const VENT: [number, number][] = cx.deco?.planta ? pl.t.flatMap((t, k) => (t === EC.VENTANA ? [[k % pl.w, Math.floor(k / pl.w)] as [number, number]] : [])) : EC.VENTANAS[lugar];
+  const FUEGOS = pl.t.flatMap((t, k) => (t === EC.BRASERO || t === EC.CHIMENEA ? [{ x: k % pl.w + 0.5, y: Math.floor(k / pl.w) + 0.4, r: t === EC.CHIMENEA ? 5 : 3.6 }] : []));
+  const luzC = document.createElement('canvas');
+  const esLuz = (id: string) => /^(candelabro|farol_pie|brasero_deco|candil_pared)_/.test(id);
   /** v0.99.180: casillas con muebles (se recalcula cada fotograma) */
   let ocupadas = new Set<number>();
   const solido = (x: number, y: number) => { const tx = Math.floor(x), ty = Math.floor(y); return tx < 0 || ty < 0 || tx >= pl.w || ty >= pl.h || EC.SOLIDOS.has(pl.t[ty * pl.w + tx]) || ocupadas.has(ty * pl.w + tx); };
@@ -201,18 +224,32 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   const barraDeco = document.createElement('div');
   barraDeco.style.cssText = 'position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;flex-wrap:wrap;justify-content:center;gap:6px;width:min(96vw,900px);padding:8px;background:rgba(24,18,12,0.92);border:2px solid #c8a040;border-radius:10px;pointer-events:auto;color:#f2ead8;font-size:13px';
   ui.appendChild(barraDeco);
+  let catDeco = 'ganados';
   const pintarBarra = () => {
     const cat = cx.deco?.catalogo?.() ?? [], estrecho = innerWidth < 600;
-    // v0.99.182: en el móvil, una sola fila que se desliza, con iconos (el nombre sale en la ayuda y al pulsarlo)
-    barraDeco.style.flexWrap = estrecho ? 'nowrap' : 'wrap'; barraDeco.style.overflowX = estrecho ? 'auto' : ''; barraDeco.style.justifyContent = estrecho ? 'flex-start' : 'center';
-    barraDeco.innerHTML = (estrecho ? '' : `<div style="width:100%;text-align:center">🪑 <b>Decorar</b>: elige un mueble y toca el suelo · toca un mueble puesto para quitarlo · las casillas rojas son de las historias</div>`)
-      + cat.map((m) => `<button data-m="${m.id}" title="${m.como.replace(/"/g, '&quot;')}" style="padding:4px 8px;border-radius:6px;border:2px solid ${m.id === selMueble ? '#ffd24a' : '#6a5a3a'};background:${m.n ? 'rgba(60,44,24,0.95)' : 'rgba(30,24,18,0.7)'};color:${m.n ? '#fff' : '#888'};cursor:pointer;font-size:13px;flex:none">${m.icono}${estrecho ? '' : ' ' + m.nombre} ×${m.n}</button>`).join('');
+    // v0.99.272: pestañas por tipo, miniaturas pixel art y botón de fabricar
+    const cats = [...new Set(cat.map((m) => m.cat))];
+    if (!cats.includes(catDeco)) catDeco = cats[0] ?? 'ganados';
+    const NOMC: Record<string, string> = { ganados: 'Trofeos ganados', muebles: 'Muebles', arte: 'Arte', plantas: 'Plantas', trofeos: 'Armas y trofeos', luces: 'Luces', tesoros: 'Tesoros', pared: 'Pared', alfombras: 'Alfombras' };
+    const enCat = cat.filter((m) => m.cat === catDeco), vis = enCat.filter((m) => m.n > 0 || m.sabe || catDeco === 'ganados'), ocultos = enCat.length - vis.length;
+    const sel = cat.find((m) => m.id === selMueble);
+    barraDeco.style.flexWrap = 'wrap'; barraDeco.style.justifyContent = 'center';
+    barraDeco.innerHTML = `<div style="width:100%;display:flex;flex-wrap:${estrecho ? 'nowrap' : 'wrap'};overflow-x:auto;gap:4px;justify-content:${estrecho ? 'flex-start' : 'center'}">${cats.map((c) => `<button data-cat="${c}" style="flex:none;padding:3px 8px;border-radius:5px;border:1px solid #8a6a3a;background:${c === catDeco ? '#c8a040' : 'rgba(60,44,24,0.9)'};color:${c === catDeco ? '#1a1208' : '#f2ead8'};font-size:12px;cursor:pointer">${NOMC[c] ?? c}</button>`).join('')}</div>`
+      + `<div style="width:100%;font-size:12px;text-align:center;color:#e8dcb8">${cx.deco?.resumen?.() ?? ''}${sel ? ` · <b>${sel.nombre}</b> x${sel.n}${sel.coste ? ` · fabricar: ${sel.coste}` : ''}${sel.n || !sel.coste ? '' : sel.sabe ? '' : ` · ${sel.como}`}` : ' · Elige una pieza y toca el suelo (o un muro, si es de pared); toca una puesta para quitarla.'}${sel?.sabe && cx.deco?.fabricar ? ` <button data-fab="${sel.id}" style="margin-left:6px;padding:2px 10px;border-radius:5px;border:1px solid #ffd24a;background:${sel.paga ? '#3a6a2a' : '#4a3a2a'};color:#fff;cursor:pointer;font-size:12px">Fabricar</button>` : ''}</div>`
+      + `<div style="width:100%;display:flex;flex-wrap:${estrecho ? 'nowrap' : 'wrap'};overflow-x:auto;gap:4px;justify-content:${estrecho ? 'flex-start' : 'center'};max-height:${estrecho ? 'none' : '132px'};overflow-y:auto">`
+      + vis.map((m) => { const sp = spritePiezaDeco(m.id, est.adorno); return `<button data-m="${m.id}" title="${(m.nombre + ' · ' + (m.coste ? 'fabricar: ' + m.coste : m.como)).replace(/"/g, '&quot;')}" style="position:relative;flex:none;width:44px;height:48px;padding:0;border-radius:6px;border:2px solid ${m.id === selMueble ? '#ffd24a' : m.n ? '#8a6a3a' : '#4a3a2a'};background:${m.n ? 'rgba(70,52,28,0.95)' : 'rgba(30,24,18,0.75)'};cursor:pointer"><img src="${miniatura(sp, m.id + est.adorno, 40)}" width="40" height="40" style="image-rendering:pixelated;opacity:${m.n || m.sabe ? 1 : 0.4}"><span style="position:absolute;right:2px;bottom:0;font-size:10px;color:${m.n ? '#fff' : '#a89878'}">${m.n}</span></button>`; }).join('')
+      + (ocultos ? `<div style="flex:none;align-self:center;font-size:11px;color:#a89878;padding:0 6px">+${ocultos} planos por aprender (mejora el castillo)</div>` : '') + '</div>';
   };
-  barraDeco.addEventListener('click', (ev) => { const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-m]'); if (!b) return; ev.stopPropagation(); selMueble = b.dataset.m as IdMueble; cx.sonar('clic', 0.3); pintarBarra(); if (innerWidth < 600) { const m = cx.deco?.catalogo?.().find((q) => q.id === selMueble); if (m) dice(`${m.icono} ${m.nombre} ×${m.n}${m.n ? '' : ' · ' + m.como}`); } });
+  barraDeco.addEventListener('click', (ev) => {
+    const t = ev.target as HTMLElement; ev.stopPropagation();
+    const c = t.closest<HTMLElement>('[data-cat]'); if (c) { catDeco = c.dataset.cat!; cx.sonar('clic', 0.3); pintarBarra(); return; }
+    const f = t.closest<HTMLElement>('[data-fab]'); if (f) { const no = cx.deco?.fabricar?.(f.dataset.fab!); if (no) { dice(no); cx.sonar('derrota', 0.25); } else cx.sonar('construir', 0.5); pintarBarra(); return; }
+    const b = t.closest<HTMLElement>('[data-m]'); if (!b) return; selMueble = b.dataset.m as IdMueble; cx.sonar('clic', 0.3); pintarBarra();
+  });
   if (cx.deco?.poner) {
-    const bd = document.createElement('button'); bd.textContent = '🪑 Decorar';
+    const bd = document.createElement('button'); bd.textContent = 'Decorar';
     bd.style.cssText = 'position:absolute;right:calc(110px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));padding:6px 12px;font-size:15px;background:rgba(40,28,16,0.85);color:#ffe8a8;border:2px solid #c8a040;border-radius:8px;cursor:pointer;pointer-events:auto';
-    bd.addEventListener('click', (ev) => { ev.stopPropagation(); decorando = !decorando; bd.textContent = decorando ? '✔ Hecho' : '🪑 Decorar'; barraDeco.style.display = decorando ? 'flex' : 'none'; for (const m of mandos) m.style.display = decorando ? 'none' : ''; if (decorando) pintarBarra(); });
+    bd.addEventListener('click', (ev) => { ev.stopPropagation(); decorando = !decorando; bd.textContent = decorando ? 'Hecho' : 'Decorar'; barraDeco.style.display = decorando ? 'flex' : 'none'; for (const m of mandos) m.style.display = decorando ? 'none' : ''; if (decorando) pintarBarra(); });
     ui.appendChild(bd);
   }
   function tocarDeco(ev: MouseEvent) {
@@ -343,7 +380,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
   }
   const bloqueado = () => { const p = pasoActual(); return fase === 'elige' || p?.t === 'dice' || p?.t === 'gesto' || p?.t === 'efecto' || (pistaAbierta && !!texto); };
   function tick(dt: number) {
-    if (cx.deco) ocupadas = new Set(cx.deco.piezas().map((q) => q.y * pl.w + q.x));
+    if (cx.deco) ocupadas = new Set(cx.deco.piezas().filter((q) => DCO.bloquea(q.id)).map((q) => q.y * pl.w + q.x));
     anim += dt; if (avisoT > 0) avisoT -= dt; temblor = Math.max(0, temblor - dt); oscuro = Math.max(0, oscuro - dt); luz = Math.max(0, luz - dt);
     for (const a of actores.values()) mueveActor(a, dt);
     for (const c of cortesanos) if (!c.ruta.length) { c.saltoT += dt; if (c.saltoT > 0) { c.saltoT = -(3 + Math.random() * 5); c.ruta = ruta(c, PT[PASEO[Math.floor(Math.random() * PASEO.length)]]); } }
@@ -381,10 +418,11 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     return null;
   }
   function dibujar() {
-    const W = cv.width, H = cv.height, Z = decorando ? Math.min(W / (pl.w * P), (H - barraDeco.offsetHeight - 70) / (pl.h * P)) : Math.max(2, Math.floor(Math.min(W / (17 * P), H / (12 * P)))), T = P * Z; // v0.99.180: al decorar se ve la sala entera
+    const W = cv.width, H = cv.height, Z = decorando ? Math.max(1.5, Math.min(W / (pl.w * P), (H - barraDeco.offsetHeight - 70) / (pl.h * P))) : Math.max(2, Math.floor(Math.min(W / (17 * P), H / (12 * P)))), T = P * Z; // v0.99.180: al decorar se ve la sala entera
     let cxm = rey.x * T - W / 2, cym = rey.y * T - H / 2;
     cxm = Math.max(Math.min(cxm, pl.w * T - W), 0) - Math.max(0, (W - pl.w * T) / 2); cym = Math.max(Math.min(cym, pl.h * T - H), 0) - Math.max(0, (H - pl.h * T) / 2);
-    if (decorando) cym = -Math.max(56, (H - barraDeco.offsetHeight - pl.h * T) / 2);
+    if (decorando && pl.h * T <= H - barraDeco.offsetHeight - 60) cym = -Math.max(56, (H - barraDeco.offsetHeight - pl.h * T) / 2);
+    else if (decorando) cym = Math.max(-56, Math.min(rey.y * T - (H - barraDeco.offsetHeight) / 2, pl.h * T - H + barraDeco.offsetHeight + 20));
     if (temblor > 0) { cxm += (Math.random() - 0.5) * 10 * temblor; cym += (Math.random() - 0.5) * 10 * temblor; }
     g.fillStyle = '#0a0806'; g.fillRect(0, 0, W, H);
     g.imageSmoothingEnabled = false;
@@ -398,8 +436,8 @@ export function iniciarCastillo(cx: ContextoCastillo) {
     e.pistas.forEach((p, k) => { if (encontradas.has(k)) return; const q = PT[p.en], a = 0.5 + 0.5 * Math.sin(anim * 4 + k); g.fillStyle = `rgba(255,240,160,${0.35 + a * 0.5})`; g.fillRect(sx(q.x) - Z, sy(q.y) - 6 * Z - a * 2 * Z, 2 * Z, 2 * Z); g.fillRect(sx(q.x) - 3 * Z, sy(q.y) - 5 * Z - a * 2 * Z, 6 * Z, Z * 0.6); });
     // rayos de luz de las ventanas
     g.save(); g.globalCompositeOperation = 'lighter';
-    for (const [wx, wy] of EC.VENTANAS[lugar]) {
-      const a = 0.05 + 0.02 * Math.sin(anim * 0.8 + wx), x0 = sx(wx), y0 = sy(wy + 1), dir = wx > 20 ? -1 : 0.35;
+    for (const [wx, wy] of VENT) {
+      const a = 0.05 + 0.02 * Math.sin(anim * 0.8 + wx), x0 = sx(wx), y0 = sy(wy + 1), dir = wx > pl.w * 0.75 ? -1 : 0.35;
       g.fillStyle = `rgba(255,240,200,${a})`; g.beginPath(); g.moveTo(x0 + 3 * Z, y0); g.lineTo(x0 + 13 * Z, y0); g.lineTo(x0 + 13 * Z + dir * 5 * T, y0 + 6 * T); g.lineTo(x0 + 3 * Z + dir * 5 * T - 2 * T, y0 + 6 * T); g.closePath(); g.fill();
     }
     g.restore();
@@ -424,15 +462,28 @@ export function iniciarCastillo(cx: ContextoCastillo) {
         g.restore();
       } });
     }
-    for (const q of cx.deco?.piezas() ?? []) lista.push({ y: q.y + (q.id === 'alfombra' ? -0.9 : 0.6), f: () => { const sp = spriteMueble(q.id, est.adorno); g.drawImage(sp, sx(q.x), sy(q.y + 1) - sp.height * Z, sp.width * Z, sp.height * Z); } });
+    for (const q of cx.deco?.piezas() ?? []) { const co = DCO.colocacion(q.id); lista.push({ y: co === 'plano' ? -999 + q.y : co === 'pared' ? q.y + 0.4 : q.y + 0.6, f: () => { const sp = spritePiezaDeco(q.id, est.adorno); g.drawImage(sp, sx(q.x), sy(q.y + 1) - sp.height * Z, sp.width * Z, sp.height * Z); } }); }
     lista.push({ y: rey.y, f: () => { const sp = cx.rey(rey.dir, rey.mov ? Math.floor(rey.paso * 8) % 2 : 0), w = 16 * Z, h = 16 * Z; /* v0.99.237: el Rey HD (32 px) ocupa lo mismo */ g.drawImage(sp, sx(rey.x) - w / 2, sy(rey.y) - h + 2 * Z, w, h); } });
     lista.sort((a, b) => a.y - b.y).forEach((o) => o.f());
     // efectos
     for (const pa of parts) { g.fillStyle = pa.col; g.fillRect(sx(pa.x), sy(pa.y), 2 * Z, 2 * Z); }
     for (const o of ondas) if (o.t > 0) { g.strokeStyle = `rgba(255,230,150,${1 - o.t / 1.6})`; g.lineWidth = 3 * Z; g.beginPath(); g.arc(sx(PT.trono.x), sy(PT.trono.y), o.t * 9 * T, 0, Math.PI * 2); g.stroke(); }
     // luz de ventanas y velo general
-    const vg = g.createRadialGradient(sx(rey.x), sy(rey.y), T * 2, sx(rey.x), sy(rey.y), Math.max(W, H) * 0.75);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    if (lugar === 'castillo' && !decorando) { // v0.99.272: luz de verdad: penumbra con huecos de luz cálida en fuegos, velas y ventanas
+      if (luzC.width !== W || luzC.height !== H) { luzC.width = W; luzC.height = H; }
+      const lg = luzC.getContext('2d')!; lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, W, H); lg.fillStyle = 'rgba(14,8,24,0.5)'; lg.fillRect(0, 0, W, H);
+      lg.globalCompositeOperation = 'destination-out';
+      const hueco = (x: number, y: number, r: number, f = 1) => { const q = lg.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(0,0,0,${f})`); q.addColorStop(1, 'rgba(0,0,0,0)'); lg.fillStyle = q; lg.fillRect(x - r, y - r, r * 2, r * 2); };
+      const fuentes = [...FUEGOS, ...(cx.deco?.piezas() ?? []).filter((q) => esLuz(q.id)).map((q) => ({ x: q.x + 0.5, y: q.y + 0.3, r: 3.2 }))];
+      for (const f of fuentes) hueco(sx(f.x), sy(f.y), f.r * T * (1 + 0.04 * Math.sin(anim * 7 + f.x)));
+      for (const [wx, wy] of VENT) hueco(sx(wx + 0.5), sy(wy + 3), 5 * T, 0.8);
+      hueco(sx(rey.x), sy(rey.y), 4 * T, 0.7);
+      g.drawImage(luzC, 0, 0);
+      g.save(); g.globalCompositeOperation = 'lighter';
+      for (const f of fuentes) { const x = sx(f.x), y = sy(f.y), r = f.r * T * 0.8, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(255,150,60,0.10)'); q.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
+      g.restore();
+    } else { const vg = g.createRadialGradient(sx(rey.x), sy(rey.y), T * 2, sx(rey.x), sy(rey.y), Math.max(W, H) * 0.75);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, decorando ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.55)'); g.fillStyle = vg; g.fillRect(0, 0, W, H); }
     if (oscuro > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(0.7, oscuro * 0.5)})`; g.fillRect(0, 0, W, H); }
     if (luz > 0) { g.fillStyle = `rgba(255,248,220,${Math.min(0.55, luz * 0.4)})`; g.fillRect(0, 0, W, H); }
     // objetivo: marca y flecha

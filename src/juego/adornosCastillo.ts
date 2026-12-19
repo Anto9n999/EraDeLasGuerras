@@ -1,0 +1,78 @@
+/** v0.99.272: 300 ADORNOS para el interior de tu castillo: 30 familias x 10 variantes, sacados del mundo del juego
+ *  (clanes de la horda, el Poniente, las Reinadas, el norte helado, el vapor, los dragones, las historias…).
+ *  Se FABRICAN: los artesanos del castillo los hacen con recursos y con materiales de cada zona (coral, escarcha,
+ *  éter, ámbar fósil…). El nivel del castillo (y algunos logros) dice qué planos sabes hacer.
+ *  Tipos: 'suelo' (ocupa la casilla), 'pared' (se cuelga en un muro con suelo delante) y 'plano' (alfombras: se pisan). */
+export type Colocacion = 'suelo' | 'pared' | 'plano';
+export type Cat = 'muebles' | 'arte' | 'plantas' | 'trofeos' | 'luces' | 'tesoros' | 'pared' | 'alfombras';
+export const NOMBRE_CAT: Record<Cat, string> = { muebles: 'Muebles', arte: 'Arte', plantas: 'Plantas', trofeos: 'Trofeos', luces: 'Luces', tesoros: 'Tesoros', pared: 'Pared', alfombras: 'Alfombras' };
+export interface CtxAdorno { nivel: number; era: number; capturas: number; jefes: number; tesoros: number; hordas: number; historias: number }
+export interface Familia { id: string; nombre: string; cat: Cat; pon: Colocacion; nivel: number; /** logro extra por variante */ req?: { que: keyof CtxAdorno; por: number; texto: string };
+  variantes: [string, string, string][] /* [nombre, color principal, color 2] */ }
+const V = (s: string): [string, string, string][] => s.split(';').map((q) => q.split('|') as [string, string, string]);
+export const FAMILIAS: Familia[] = [
+  { id: 'maceta_alta', nombre: 'Maceta', cat: 'plantas', pon: 'suelo', nivel: 1, variantes: V('helecho|#3a8a3a|#8a4a2a;palmera|#4a9a3a|#a86a3a;cactus|#5a9a4a|#c87a4a;bonsái|#3a7a3a|#3a3a42;rosal|#c83a4a|#8a4a2a;orquídea|#c86ac8|#e8e0d0;lirio|#e8e0f0|#3a6a8a;bambú|#7ab84a|#5a4a3a;olivo|#7a8a5a|#c8b890;naranjo|#e8901a|#8a4a2a') },
+  { id: 'arriate', nombre: 'Arriate', cat: 'plantas', pon: 'suelo', nivel: 2, variantes: V('tulipanes|#e83a4a|#5a3a1a;girasoles|#f2c81a|#5a3a1a;lavanda|#9a6ae8|#6a4a2a;margaritas|#f2f2e8|#5a3a1a;amapolas|#d82a2a|#4a3a2a;violetas|#6a3ac8|#4a3a2a;hortensias|#6a9ae8|#5a4a3a;jazmín|#fff8e0|#4a3a2a;camelias|#e85a8a|#3a2a1a;flor de hielo|#a8e8ff|#3a4a5a') },
+  { id: 'arbolito', nombre: 'Árbol de interior', cat: 'plantas', pon: 'suelo', nivel: 9, variantes: V('limonero|#f2e04a|#3a7a2a;cerezo|#f2a8c8|#5a3a2a;sauce|#7ab85a|#5a4a3a;arce rojo|#c83a1a|#5a3a2a;pino enano|#2a5a3a|#5a3a2a;higuera|#4a7a3a|#6a4a2a;granado|#c82a3a|#3a6a2a;magnolio|#f8f0f0|#3a5a2a;árbol de coral|#ff7a6a|#5a3a3a;árbol de éter|#a88aff|#3a2a5a') },
+  { id: 'sillon', nombre: 'Sillón', cat: 'muebles', pon: 'suelo', nivel: 1, variantes: V('rojo|#a82a2a|#5a3a1a;azul|#2a4aa8|#5a3a1a;verde|#2a7a3a|#5a3a1a;morado|#6a2a8a|#3a2a1a;dorado|#d8a83a|#5a3a1a;negro|#2a2a2e|#c8a040;blanco|#e8e4d8|#8a6a3a;ocre|#c88a3a|#4a2a1a;turquesa|#2aa8a8|#3a2a1a;rosa|#e88aa8|#5a3a1a') },
+  { id: 'mesa_baja', nombre: 'Mesita', cat: 'muebles', pon: 'suelo', nivel: 2, variantes: V('roble|#8a5a2a|#a8783a;nogal|#5a3a1a|#7a5a3a;ébano|#2a1a14|#5a4a3a;mármol|#e8e4dc|#a8a49c;jade|#4aa87a|#2a6a4a;cristal|#bfe8ff|#8ab8d8;latón|#c8963a|#8a6a2a;coral|#ff8a7a|#c85a4a;hielo|#d8f4ff|#8ac8e8;oro|#f2c84a|#a8822a') },
+  { id: 'estanteria', nombre: 'Estantería', cat: 'muebles', pon: 'suelo', nivel: 3, variantes: V('de libros|#8a2a2a|#2a4a8a;de pergaminos|#e8dcb8|#a8946a;de frascos|#4ac8a8|#c84a8a;de minerales|#a8a8b8|#e8902a;de mapas|#d8c898|#6a8a4a;de relojes|#c8a040|#e8e4d8;de juguetes|#e84a4a|#4a8ae8;de trofeos|#f2c84a|#8a8a92;de conchas|#f8e0d0|#e8a890;de cristales|#a88aff|#6ae8ff') },
+  { id: 'instrumento', nombre: 'Instrumento', cat: 'muebles', pon: 'suelo', nivel: 4, variantes: V('arpa|#d8a83a|#f2ecd8;laúd|#a86a2a|#3a2a1a;tambor|#a83a2a|#e8dcb8;cuerno|#e8dcb8|#8a6a3a;gaita|#3a6a3a|#8a2a2a;piano|#1a1414|#f2ecd8;violín|#8a3a1a|#2a1a14;campanas|#c8a040|#5a3a1a;órgano de mano|#c8963a|#5a3a1a;gramófono|#c8963a|#3a2a1a') },
+  { id: 'maniqui', nombre: 'Vestido de gala', cat: 'muebles', pon: 'suelo', nivel: 5, variantes: V('carmesí|#a8182a|#f2c84a;real|#2a2a8a|#f2c84a;esmeralda|#1a7a4a|#e8e4d8;nupcial|#f8f4ec|#e8c8a8;de luto|#1a1a1e|#5a5a62;de corte|#8a3a8a|#e8c8f8;de cazadora|#5a6a2a|#8a5a2a;de almirante|#1a2a5a|#e8e4d8;de hielo|#a8d8f0|#f8ffff;de vapor|#8a5a2a|#c8963a') },
+  { id: 'estatua_bestia', nombre: 'Estatua', cat: 'arte', pon: 'suelo', nivel: 3, variantes: V('lagarto|#c8c4b8|#5a8a3a;dragón|#c8c4b8|#a82a2a;grifo|#c8c4b8|#c8a040;león|#d8c890|#8a6a2a;lobo|#a8a8b0|#5a5a62;oso|#8a7a6a|#4a3a2a;serpiente|#5a8a5a|#c8a040;tortuga|#6a8a6a|#4a6a4a;fénix|#e8902a|#f2c84a;kraken|#4a6a8a|#8a4a8a') },
+  { id: 'busto', nombre: 'Busto', cat: 'arte', pon: 'suelo', nivel: 4, variantes: V('del fundador|#e8e4dc|#8a8a86;de la reina madre|#e8e4dc|#c8a040;del sabio|#d8d4c8|#6a6a66;del general|#a88a5a|#5a4a3a;del almirante|#c8c4b8|#2a3a6a;del inventor|#c8963a|#5a3a1a;de la poeta|#e8dcd0|#8a5a8a;del cazador|#a89a7a|#5a6a2a;del Rey|#f2c84a|#a8822a;de la profeta|#d8f0ff|#6a8ac8') },
+  { id: 'jarron', nombre: 'Jarrón', cat: 'arte', pon: 'suelo', nivel: 1, variantes: V('de barro|#b8683a|#7a3a1a;de porcelana|#f2f2f8|#2a4aa8;de jade|#4aa87a|#2a6a4a;de bronce|#a8783a|#5a3a1a;de cristal|#bfe8ff|#8ab8d8;de oro|#f2c84a|#a8822a;de obsidiana|#2a1a2a|#8a1a1a;de coral|#ff8a7a|#c85a4a;de hielo|#d8f4ff|#8ac8e8;de éter|#a88aff|#6a4ac8') },
+  { id: 'maqueta', nombre: 'Maqueta', cat: 'arte', pon: 'suelo', nivel: 6, variantes: V('del castillo|#a8a8b0|#a82a2a;de la catedral|#e8e4dc|#c8a040;del puerto|#8a6a3a|#3a6ac8;del dirigible|#c8963a|#e8dcb8;del tren|#3a3a42|#a82a2a;del faro|#f2f2e8|#c82a2a;de la fragua|#5a5a62|#e8902a;del molino|#c8a878|#8a5a2a;de la flota|#5a3a1a|#f2ecd8;de la ciudad|#a8a8b0|#3a8a3a') },
+  { id: 'cabeza', nombre: 'Trofeo', cat: 'trofeos', pon: 'pared', nivel: 2, req: { que: 'capturas', por: 2, texto: 'bestias capturadas' }, variantes: V('ciervo|#8a5a2a|#e8dcb8;jabalí|#5a3a2a|#f2ecd8;oso|#4a3a2a|#e8dcb8;lobo|#6a6a72|#f2ecd8;alce|#6a4a2a|#d8c8a0;carnero|#c8b898|#a89878;raptor|#5a8a3a|#f2ecd8;wyvern|#4a6a3a|#c8a040;mamut|#7a5a3a|#f8f0d8;kraken|#6a3a6a|#e8dcd0') },
+  { id: 'arma_cruzada', nombre: 'Armas cruzadas', cat: 'trofeos', pon: 'pared', nivel: 3, req: { que: 'jefes', por: 1, texto: 'jefes vencidos' }, variantes: V('espadas|#c8c8d0|#8a2a2a;hachas|#a8a8b0|#5a3a1a;lanzas|#c8c8d0|#6a4a2a;sables|#e8e8f0|#c8a040;mazas|#8a8a92|#5a3a1a;alabardas|#b8b8c0|#3a2a1a;mosquetes|#5a3a1a|#3a3a42;picas|#a8a8b0|#8a5a2a;tridentes|#c8a040|#3a6ac8;guadañas|#c8c8d0|#2a1a14') },
+  { id: 'armadura_pie', nombre: 'Armadura', cat: 'trofeos', pon: 'suelo', nivel: 4, variantes: V('de hierro|#8a8a92|#5a5a62;de acero|#c8c8d4|#8a8a96;de bronce|#a8783a|#6a4a2a;de latón|#c8963a|#8a6a2a;de plata|#e8e8f0|#a8a8b8;de oro|#f2c84a|#a8822a;de dragón|#8a2a2a|#c8a040;de escarcha|#a8d8f0|#e8f8ff;de vapor|#8a6a3a|#3a3a42;de obsidiana|#2a1a2a|#8a1a1a') },
+  { id: 'trofeo_jefe', nombre: 'Estandarte vencido', cat: 'trofeos', pon: 'suelo', nivel: 5, req: { que: 'hordas', por: 3, texto: 'hordas rechazadas' }, variantes: V('del clan Garra|#8a2a2a|#2a1a14;del clan Colmillo|#5a3a2a|#e8dcb8;del clan Escama|#2a6a3a|#c8a040;del clan Cuerno|#6a5a3a|#e8e4d8;del clan Ceniza|#3a3a3a|#e8902a;del clan Tormenta|#2a3a6a|#e8e8f8;del clan Hueso|#e8dcc8|#3a2a1a;del clan Fango|#4a5a2a|#8a6a3a;del clan Sombra|#1a1a2a|#8a4ac8;del clan Fuego|#c83a1a|#f2c84a') },
+  { id: 'candelabro', nombre: 'Candelabro', cat: 'luces', pon: 'suelo', nivel: 1, variantes: V('de hierro|#5a5a62|#ffd070;de latón|#c8963a|#ffd070;de plata|#d8d8e0|#fff0b0;de oro|#f2c84a|#ffe090;de cobre|#c8683a|#ffc070;de cristal|#bfe8ff|#ffffff;de hueso|#e8dcc8|#a8ff8a;de jade|#4aa87a|#d0ffd0;de éter|#a88aff|#e0d0ff;de vapor|#8a6a3a|#ff9a5a') },
+  { id: 'farol_pie', nombre: 'Farola de salón', cat: 'luces', pon: 'suelo', nivel: 5, variantes: V('de gas|#3a3a42|#ffe8a0;de aceite|#5a3a1a|#ffc060;de vidrio azul|#2a3a5a|#8ac8ff;de vidrio rojo|#3a1a1a|#ff8a6a;de vidrio verde|#1a3a2a|#8aff9a;de éter|#2a2a4a|#c8a8ff;de luciérnagas|#3a4a2a|#e8ff6a;de cristal de sal|#e8e4dc|#ffffff;de coral|#5a2a2a|#ffb0a0;eléctrica|#3a3a42|#f8f8ff') },
+  { id: 'brasero_deco', nombre: 'Pebetero', cat: 'luces', pon: 'suelo', nivel: 7, variantes: V('de fuego|#3a3a3a|#ff8a2a;de fuego azul|#3a3a42|#4aa8ff;de fuego verde|#2a3a2a|#6aff6a;de fuego morado|#2a2a3a|#c86aff;de brasas|#4a2a1a|#ff4a1a;de incienso|#5a4a3a|#e8d8c8;de llama blanca|#5a5a62|#ffffff;de fuego dorado|#5a4a2a|#ffd84a;de fuego de dragón|#4a1a1a|#ff2a1a;de aurora|#2a2a4a|#6affc8') },
+  { id: 'cofre_deco', nombre: 'Cofre', cat: 'tesoros', pon: 'suelo', nivel: 2, req: { que: 'tesoros', por: 1, texto: 'tesoros encontrados' }, variantes: V('de roble|#8a5a22|#c8a040;de hierro|#5a5a62|#8a8a92;de pirata|#5a3a14|#f2c84a;de marfil|#f2ecd8|#c8a040;de ébano|#2a1a14|#e8e4d8;de plata|#d8d8e0|#5a5a62;de oro|#f2c84a|#8a2a2a;de jade|#4aa87a|#f2c84a;de dragón|#8a2a2a|#f2c84a;de éter|#6a4ac8|#e0d0ff') },
+  { id: 'pedestal_gema', nombre: 'Gema en pedestal', cat: 'tesoros', pon: 'suelo', nivel: 8, variantes: V('rubí|#e82a3a|#e8e4dc;zafiro|#2a5ae8|#e8e4dc;esmeralda|#2ac86a|#e8e4dc;amatista|#9a4ae8|#e8e4dc;topacio|#f2b82a|#e8e4dc;diamante|#f8ffff|#e8e4dc;ópalo|#f8d8f0|#e8e4dc;ámbar|#e8902a|#e8e4dc;ónice|#2a2a2e|#e8e4dc;cristal de éter|#c8a8ff|#e8e4dc') },
+  { id: 'globo', nombre: 'Globo y astrolabio', cat: 'tesoros', pon: 'suelo', nivel: 6, variantes: V('del continente|#3a6ac8|#3a8a3a;del Poniente|#2a5aa8|#e8dcb8;de las Reinadas|#3a6ac8|#c8963a;del norte|#3a6ac8|#e8f8ff;celeste|#1a1a4a|#f2e04a;de latón|#c8963a|#8a6a2a;de cristal|#bfe8ff|#ffffff;antiguo|#a8946a|#5a3a1a;de los dragones|#8a2a2a|#f2c84a;del éter|#4a2a8a|#c8a8ff') },
+  { id: 'cuadro', nombre: 'Cuadro', cat: 'pared', pon: 'pared', nivel: 1, variantes: V('del valle|#4a8a3a|#8ac8f0;del mar|#2a5aa8|#e8f0f8;de la montaña|#8a8a92|#e8f0f8;del bosque|#2a5a2a|#5a3a1a;de la batalla|#a82a2a|#5a5a62;del dragón|#8a2a2a|#f2902a;de la reina|#e8b890|#6a2a6a;del puerto|#3a6ac8|#8a5a2a;de la aurora|#1a1a3a|#6affc8;del desierto|#e8c878|#c8683a') },
+  { id: 'tapiz', nombre: 'Tapiz', cat: 'pared', pon: 'pared', nivel: 2, variantes: V('de la fundación|#8a1a1e|#f2c84a;de la caza|#3a6a2a|#e8dcb8;de las bodas|#6a2a6a|#f2c8e8;del gran asedio|#5a3a1a|#a82a2a;de los dragones|#2a1a1a|#e8902a;de las estaciones|#2a6a8a|#f2e04a;del mar|#1a3a6a|#a8d8f0;de las estrellas|#0a0a2a|#f8f0a8;de los clanes|#3a3a3a|#c8a040;del vapor|#5a3a2a|#c8963a') },
+  { id: 'escudo_pared', nombre: 'Escudo', cat: 'pared', pon: 'pared', nivel: 2, variantes: V('del reino|#2a4aa8|#f2c84a;redondo|#8a5a2a|#c8c8d0;de torre|#8a8a92|#a82a2a;de cometa|#a82a2a|#f2ecd8;de dragón|#2a6a3a|#c8a040;dorado|#f2c84a|#a8822a;de la horda|#3a2a1a|#c83a1a;del mar|#2a5aa8|#e8f0f8;de hielo|#a8d8f0|#f8ffff;de latón|#c8963a|#3a3a42') },
+  { id: 'espejo', nombre: 'Espejo', cat: 'pared', pon: 'pared', nivel: 4, variantes: V('dorado|#f2c84a|#bfe8ff;plateado|#d8d8e0|#bfe8ff;de ébano|#2a1a14|#bfe8ff;de coral|#ff8a7a|#d8f0ff;de latón|#c8963a|#bfe8ff;de marfil|#f2ecd8|#bfe8ff;de jade|#4aa87a|#d0fff0;de obsidiana|#2a1a2a|#c8b8e8;de hielo|#d8f4ff|#ffffff;mágico|#6a4ac8|#e0d0ff') },
+  { id: 'candil_pared', nombre: 'Aplique', cat: 'pared', pon: 'pared', nivel: 1, variantes: V('antorcha|#5a3a1a|#ff8a2a;de hierro|#3a3a42|#ffd070;de latón|#c8963a|#ffe090;de plata|#d8d8e0|#fff0b0;de cristal|#bfe8ff|#ffffff;farolillo rojo|#a82a2a|#ffb080;de gas|#5a5a62|#f8f0c0;de éter|#4a2a8a|#d0c0ff;de cuerno|#e8dcb8|#ffd070;de dragón|#8a2a2a|#ff6a2a') },
+  { id: 'mapa_pared', nombre: 'Mapa', cat: 'pared', pon: 'pared', nivel: 3, variantes: V('del reino|#d8c898|#3a8a3a;del Poniente|#d8c898|#2a5aa8;de las Reinadas|#d8c898|#c8683a;del norte|#e8f0f0|#6a8ac8;de las mareas|#d8c898|#2a8aa8;de tesoros|#c8b078|#a82a2a;de las estrellas|#1a1a3a|#f2e04a;de las cuevas|#a89878|#5a4a3a;de las rutas|#d8c898|#8a5a2a;de las grietas|#2a2a3a|#c88aff') },
+  { id: 'recuerdo', nombre: 'Recuerdo', cat: 'arte', pon: 'suelo', nivel: 2, req: { que: 'historias', por: 0.34, texto: 'historias acabadas' }, variantes: V('de Marfil|#f2ecd8|#c8a040;del Escudo|#8a8a92|#2a4aa8;de Jade|#4aa87a|#f2c84a;de Sal|#f8f8f0|#8ac8e8;del Vapor|#c8963a|#3a3a42;de Ámbar|#e8902a|#5a3a1a;de Ceniza|#5a5a5a|#e8602a;de la Tormenta|#3a4a8a|#f2f2a8;de Draconis|#8a1a1a|#f2c84a;de la Corona|#f2c84a|#8a1a1e') },
+  { id: 'alfombra_rica', nombre: 'Alfombra', cat: 'alfombras', pon: 'plano', nivel: 1, variantes: V('persa|#8a1a1e|#e8b840;de lana|#c8a878|#5a3a1a;real|#2a2a8a|#f2c84a;de piel de oso|#5a3a2a|#3a2a1a;esmeralda|#1a6a3a|#e8dcb8;de seda|#c86ac8|#f8e8f8;del desierto|#d8902a|#8a2a1a;nórdica|#e8e8f0|#2a4a8a;de dragón|#4a1a1a|#e8902a;de estrellas|#1a1a3a|#f2e04a') },
+];
+export const NV = 10;
+export const idAdorno = (f: Familia, v: number) => `${f.id}_${v + 1}`;
+export const ADORNOS: { id: string; fam: Familia; v: number; nombre: string; c1: string; c2: string }[] = FAMILIAS.flatMap((f) => f.variantes.map(([n, c1, c2], v) => ({ id: idAdorno(f, v), fam: f, v, nombre: `${f.nombre} ${n}`, c1, c2 })));
+export const ADORNO: Record<string, (typeof ADORNOS)[number]> = Object.fromEntries(ADORNOS.map((a) => [a.id, a]));
+/** Nivel de castillo que pide cada variante (las primeras al nivel de la familia, las últimas hasta el 15). */
+export const nivelAdorno = (f: Familia, v: number) => Math.min(15, f.nivel + Math.floor(v * (15 - f.nivel) / (NV - 1) * 0.85));
+export function desbloqueado(id: string, c: CtxAdorno): boolean {
+  const a = ADORNO[id]; if (!a) return false;
+  if (c.nivel < nivelAdorno(a.fam, a.v)) return false;
+  const r = a.fam.req; return !r || (c[r.que] ?? 0) >= Math.ceil(r.por * (a.v + 1));
+}
+export function comoAdorno(id: string): string {
+  const a = ADORNO[id]; if (!a) return '';
+  const r = a.fam.req;
+  return `Castillo nivel ${nivelAdorno(a.fam, a.v)}${r ? ` y ${Math.ceil(r.por * (a.v + 1))} ${r.texto}` : ''}`;
+}
+// ---------------- fabricar ----------------
+export type RecursoBase = 'comida' | 'madera' | 'piedra' | 'hierro' | 'cobre' | 'laton' | 'acero' | 'oro';
+const BASE_CAT: Record<Cat, RecursoBase[]> = { muebles: ['madera', 'hierro'], arte: ['piedra', 'cobre'], plantas: ['comida', 'madera'], trofeos: ['hierro', 'acero'],
+  luces: ['hierro', 'laton'], tesoros: ['oro', 'piedra'], pared: ['madera', 'cobre'], alfombras: ['comida', 'madera'] };
+/** Material de zona según de qué está hecho (palabra del nombre). */
+const MAT_ZONA: [RegExp, string][] = [[/coral/i, 'coral'], [/hielo|escarcha|nieve|nórdic/i, 'escarcha'], [/marfil/i, 'marfil'], [/éter|eter/i, 'eter'], [/cristal|vidrio/i, 'cristal'],
+  [/ámbar|ambar/i, 'ambar_fosil'], [/mamut|oso|lana/i, 'lana_mamut'], [/aurora|estrella|celeste/i, 'polvo_aurora'], [/drag|draconis|wyvern|fuego/i, 'ascua'], [/obsidiana|ébano|ónice|sombra/i, 'brea'],
+  [/plata/i, 'plata_glacial'], [/zafiro/i, 'zafiro_hielo'], [/ópalo|jade|esmeralda/i, 'opalo_verde'], [/lobo|piel/i, 'piel_lobo'], [/hueso|raptor|fósil/i, 'hueso_fosil'], [/sal\b|de sal/i, 'sal_nieve'],
+  [/kraken|mar|puerto|almirante|pirata|flota|Poniente/i, 'pasta_coral'], [/vapor|latón|gas|gramófono|eléctric|tren|dirigible/i, 'sello']];
+export interface Coste { rec: Partial<Record<RecursoBase, number>>; mat: Record<string, number> }
+export function coste(id: string): Coste {
+  const a = ADORNO[id]; if (!a) return { rec: {}, mat: {} };
+  const nv = nivelAdorno(a.fam, a.v), [r1, r2] = BASE_CAT[a.fam.cat], k = a.fam.pon === 'pared' || a.fam.pon === 'plano' ? 0.7 : 1;
+  const rec: Coste['rec'] = { [r1]: Math.round((30 + nv * 18) * k), [r2]: Math.round((10 + nv * 8) * k), oro: Math.round((20 + nv * nv * 4) * k) };
+  const mat: Record<string, number> = {}, m = MAT_ZONA.find(([re]) => re.test(a.nombre));
+  if (m) mat[m[1]] = 1 + Math.floor(a.v / 3);
+  return { rec, mat };
+}

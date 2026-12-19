@@ -9,8 +9,9 @@ import type { IdHist } from './historias';
 // ---------------- planta (igual para todos; cambian colores, guardias y el objeto propio del reino) ----------------
 export const SUELO = 0, MURO = 1, ALFOMBRA = 2, COLUMNA = 3, TRONO = 4, PUERTA = 5, MESA = 6, ESTANTE = 7, ARMERO = 8,
   BRASERO = 9, FIRMA = 10, ESTANDARTE = 11, VENTANA = 12, MADERA = 13, BANCO = 14, BARRA = 15, BARRIL = 16, CHIMENEA = 17,
-  CAJA = 18, ALTAR = 19, CATRE = 20;
-export const SOLIDOS = new Set([MURO, COLUMNA, TRONO, MESA, ESTANTE, ARMERO, BRASERO, FIRMA, ESTANDARTE, VENTANA, BANCO, BARRA, BARRIL, CHIMENEA, CAJA, ALTAR, CATRE]);
+  CAJA = 18, ALTAR = 19, CATRE = 20,
+  /** v0.99.272: casillas de las alas nuevas de tu castillo */ CESPED = 21, ESTANQUE = 22, ARRIATE = 23, TESORO = 24, VITRINA = 25;
+export const SOLIDOS = new Set([MURO, COLUMNA, TRONO, MESA, ESTANTE, ARMERO, BRASERO, FIRMA, ESTANDARTE, VENTANA, BANCO, BARRA, BARRIL, CHIMENEA, CAJA, ALTAR, CATRE, ESTANQUE, ARRIATE, TESORO, VITRINA]);
 /** v0.99.133: interiores que usa el motor de escenas (cada uno con su plano y los MISMOS nombres de puntos). */
 export type Lugar = 'castillo' | 'taberna' | 'tienda' | 'almacen' | 'templo';
 export const ANCHO = 27, ALTO = 24;
@@ -115,7 +116,7 @@ function plantaTaberna(): Planta {
   return { w, h, t };
 }
 
-export interface Planta { w: number; h: number; t: number[] }
+export interface Planta { w: number; h: number; t: number[]; /** v0.99.272: dónde empieza el castillo de siempre dentro de un plano ampliado */ ox?: number; oy?: number }
 /** Mapa de casillas del castillo: salón del trono arriba, vestíbulo abajo y cuatro salas (biblioteca, sala de mapas,
  *  armería y capilla) a los lados. */
 export function planta(l: Lugar = 'castillo'): Planta {
