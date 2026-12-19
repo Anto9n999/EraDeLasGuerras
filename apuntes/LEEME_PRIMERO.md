@@ -106,7 +106,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   heridos se retiran, rápidos rodean. (2) Enemigos que APRENDEN de ti (pesos adaptativos sin entrenar): si usas muchos
   arqueros traen escudos, si defiendes siempre un lado atacan por otro, si el Rey va delante van a por él.
   (3) Tu ejército con más cabeza: protegen al Rey, forman por clase, retiran heridos, persiguen solo si es seguro.
-  DECIDIDO (18-12-2026): se hará la propuesta (2)+(3), NO red neuronal. Pero AÚN NO: esperar a que el usuario diga cuándo.
+  DECIDIDO (18-12-2026): propuesta (2)+(3), NO red neuronal. YA HECHO en v0.99.246-248 (ia.ts).
 - ~~Mejorar los menús~~ HECHO (18-12-2026, según el usuario: HUD Diablo, placa del Rey, árbol, creador…).
 - **Para cuando el usuario esté en el PC** (no hacerlo en la nube): lo de abajo (servidor, probar historias, repo privado).
 - ~~Ciudad vertical en acantilados~~ DESCARTADO por el usuario (18-12-2026).
