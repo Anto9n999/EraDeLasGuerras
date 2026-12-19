@@ -164,3 +164,46 @@ export function iconoArma32(tipo: string, col: ColArma, giro?: number): HTMLCanv
   return c;
 }
 export const TIPOS_CON_DIBUJO = Object.keys(DIB);
+
+// ---------------- v0.99.274: las 10 armas de mazmorra, 5 modelos cada una, con el mismo kit ----------------
+type DibMaz = { rot?: number; f: (k: Kit, m: number) => void };
+const DIB_MAZ: Record<string, DibMaz> = {
+  latigo: { f: (k, m) => { k.puno(21, 8, 0, k.G); let px = 0, py = 13; for (let i = 0; i < 12; i++) { const nx = Math.sin(i * 0.7) * (3 + i * 0.5), ny = 13 - i * 3.4; k.linea(i % 2 ? k.D : k.L, 3.2 - i * 0.12, px, py, nx, ny); px = nx; py = ny; }
+    if (m === 0) k.circ(k.M, px, py, 2.4); else if (m === 1) k.poly(k.L, px - 2, py, px + 1, py - 7, px + 2, py); else if (m === 2) { for (const d of [-3, 0, 3]) k.linea(k.M, 1.2, px, py, px + d, py - 6); } else if (m === 3) { k.circ(k.M, px, py - 2, 3.4); for (let a = 0; a < 6; a++) k.poly(k.L, px + Math.cos(a) * 3, py - 2 + Math.sin(a) * 3, px + Math.cos(a) * 6, py - 2 + Math.sin(a) * 6, px + Math.cos(a + 0.4) * 3, py - 2 + Math.sin(a + 0.4) * 3); } else { k.circ('#ff8a2a', px, py - 2, 3); k.circ('#ffe060', px, py - 2, 1.5); } } },
+  guadana: { f: (k, m) => { k.asta(22, -16, 2.5); k.rect(k.W, -3, 4, 4, 2); const L = [22, 25, 20, 27, 24][m];
+    k.poly(k.M, 0, -16, 3, -18, -L * 0.5, -17 - m % 2, -L, -10 + (m === 3 ? -3 : 0), -L * 0.6, -13, 0, -13); k.poly(k.L, 0, -16, 3, -18, -L * 0.5, -17 - m % 2, -L, -10 + (m === 3 ? -3 : 0), -L * 0.5, -16);
+    if (m === 2) k.poly(k.M, 0, -14, 3, -15, 12, -10, 2, -12); if (m === 4) for (let i = 0; i < 4; i++) k.poly(k.L, -4 - i * 4, -13, -6 - i * 4, -10, -8 - i * 4, -13); if (m >= 3) k.circ(k.G, 0, -15, 1.6); } },
+  mangual: { f: (k, m) => { k.asta(20, 2); k.rect(k.D, -2, 0, 4, 3); const bolas = m === 4 ? 3 : m >= 2 ? 2 : 1;
+    for (let b = 0; b < bolas; b++) { const ex = [8, -7, 1][b], ey = [-17, -15, -22][b]; for (let i = 0; i < 6; i++) k.circ('#8a8f98', ex * i / 6, -i * (-ey) / 6.5, 0.9); k.circ(k.M, ex, ey, m === 1 ? 4 : 5); k.circ(k.L, ex - 1.5, ey - 1.5, 1.8);
+      for (let a = 0; a < 6; a++) { const c = Math.cos(a * 1.05), s = Math.sin(a * 1.05); k.poly(m === 3 ? k.G : '#e8e8f0', ex + c * 4, ey + s * 4 - 1, ex + c * 8, ey + s * 8, ex + c * 4 + 1, ey + s * 4 + 1); } } } },
+  arpon: { f: (k, m) => { k.asta(22, -10, 2.5); k.rect(k.G, -2, -10, 4, 2); k.punta(-10, 12, 5); const n = m === 2 ? 2 : 1;
+    for (let i = 0; i < n; i++) { const y = -12 - i * 5; k.poly(k.M, -2, y, -6, y + 5, -2, y + 2); k.poly(k.M, 2, y, 6, y + 5, 2, y + 2); }
+    if (m === 1 || m === 4) { k.anillo('#c8a878', 0, 8, 3, 1.2); k.linea('#c8a878', 1, 3, 8, 9, 14, 6, 20); } if (m === 3) { k.poly(k.M, -6, -10, -9, -18, -5, -11); k.poly(k.M, 6, -10, 9, -18, 5, -11); } if (m === 4) k.circ('#4ae8ff', 0, -16, 1.3); } },
+  ancla: { rot: 0, f: (k, m) => { k.rect(k.M, -2, -18, 4, 32); k.rect(k.L, -2, -18, 1, 32); k.anillo(k.G, 0, -21, 3.5, 2); k.rect(m === 2 ? k.W : k.D, -9, -13, 18, 3);
+    k.linea(k.M, 4, -13, 6, -9, 12, 0, 14, 9, 12, 13, 6); k.linea(k.L, 1, -12, 5, -8, 11); for (const s of [-1, 1]) k.poly(k.M, s * 13, 6, s * 17, 1, s * 11, 2);
+    if (m === 1) k.linea('#c8a878', 1.4, 2, -18, 8, -10, 4, 0, 9, 8); if (m === 3) for (const y of [-6, 0]) k.rect(k.G, -3, y, 6, 2); if (m === 4) { k.circ('#4ae8ff', 0, 13, 2); k.circ('#d8ffff', -0.5, 12.5, 0.8); } } },
+  sable_pistola: { f: (k, m) => { k.puno(19, 7, 0); k.linea(k.G, 1.5, 1, 19, 5, 15, 3, 11); k.hoja(11, 22 - (m === 3 ? 4 : 0), 5, 4, [4, 2, 5, 3, 6][m]); k.canon(14, -2 - m * 2, 3, 2); k.rect(k.W, -6, 13, 4, 7); k.rect(k.G, -4, 10, 2, 3);
+    if (m === 2) k.canon(14, -6, 2, 1); if (m === 4) k.circ('#ff8a2a', 0, -8, 1.6); } },
+  lanza_canon: { f: (k, m) => { k.asta(23, -2, 3); k.canon(6, -10, 6, 3); k.rect(k.NEG, -2, -11, 4, 2); k.punta(-12, 12 + m, 5 + (m % 2)); k.rect(k.G, -4, 6, 8, 2);
+    if (m >= 2) { k.circ(k.M, 5, 0, 2.2); k.circ(k.G, 5, 0, 1); } if (m === 3) k.poly(k.M, -3, -12, -7, -16, -3, -15); if (m === 4) { k.circ('#ff8a2a', 0, -26, 2.2); k.circ('#ffe060', 0, -26, 1); } } },
+  guantelete: { rot: 0, f: (k, m) => { k.rect(k.D, -8, 2, 16, 14); k.rect(k.M, -8, 2, 15, 13); k.rect(k.L, -8, 2, 15, 2); for (let i = 0; i < 4; i++) { k.rect(k.M, -8 + i * 4, -8, 3, 10); k.rect(k.L, -8 + i * 4, -8, 1, 10); k.rect(k.D, -8 + i * 4, -3, 3, 1); }
+    k.rect(k.M, 7, -2, 4, 8); k.rect(k.G, -9, 13, 18, 2); for (let p = 0; p < 1 + (m % 3); p++) { k.rect('#8a8f98', -12, 4 + p * 4, 4, 3); k.rect(k.G, -13, 4 + p * 4, 1, 3); }
+    if (m >= 3) { k.circ('#3a3a42', 0, 9, 3); k.circ(m === 4 ? '#4ae8ff' : '#ff8a2a', 0, 9, 1.6); } if (m === 1) k.rect(k.NEG, 9, 6, 3, 6); } },
+  chakram: { rot: 0, f: (k, m) => { const r = 11 + (m % 2); k.anillo(k.M, 0, 0, r, 4); k.anillo(k.L, 0, 0, r + 1, 1); const n = [8, 6, 10, 12, 8][m];
+    for (let a = 0; a < n; a++) { const t = a * Math.PI * 2 / n; k.poly(k.L, Math.cos(t) * (r + 1), Math.sin(t) * (r + 1), Math.cos(t + 0.25) * (r + 4.5), Math.sin(t + 0.25) * (r + 4.5), Math.cos(t + 0.35) * (r + 1), Math.sin(t + 0.35) * (r + 1)); }
+    k.rect(k.CU, -3, -2, 6, 4); if (m >= 3) for (let a = 0; a < 4; a++) k.circ('#bfe8ff', Math.cos(a * 1.57) * r, Math.sin(a * 1.57) * r, 1.4); } },
+  baculo_aurora: { f: (k, m) => { const orbe = ['#6affc8', '#8a6aff', '#ff6ae8', '#6ac8ff', '#ffe86a'][m]; k.rect(k.W, -1.5, -8, 3, 30); k.rect(k.Wl, -1.5, -8, 1, 30); for (let y = -6; y < 20; y += 5) k.linea(k.G, 1, -1.5, y, 1.5, y + 2);
+    if (m % 2) { k.poly(k.M, -2, -8, -7, -13, -6, -22, -2, -15); k.poly(k.M, 2, -8, 7, -13, 6, -22, 2, -15); } else { k.anillo(k.M, 0, -17, 6, 2); }
+    k.circ(orbe, 0, -17, 4.2); k.circ(tono(orbe, 0.6), -1.4, -18.6, 1.4); if (m >= 3) { k.linea(orbe, 1, 0, -23, 0, -28); k.linea(orbe, 1, -6, -17, -9, -17); k.linea(orbe, 1, 6, -17, 9, -17); } } },
+};
+/** Icono 32x32 de un arma de mazmorra (tipo, modelo 0..4). */
+export function iconoArmaMaz32(tipo: string, modelo: number, col: ColArma): HTMLCanvasElement | null {
+  const d = DIB_MAZ[tipo]; if (!d) return null;
+  const { c, ctx } = lienzo(32, 32);
+  ctx.imageSmoothingEnabled = false;
+  ctx.save(); ctx.translate(d.rot === 0 ? 16 : 14.5, d.rot === 0 ? 16 : 17.5); ctx.rotate(d.rot ?? Math.PI / 4); ctx.scale(d.rot === 0 ? 0.72 : 0.7, d.rot === 0 ? 0.72 : 0.7);
+  d.f(kit(ctx, col), modelo);
+  ctx.restore();
+  pixelar(ctx, 32, 32, '#140c08');
+  return c;
+}

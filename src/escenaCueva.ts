@@ -1,4 +1,5 @@
 /** v1.5: escena de cueva (cambio de escena). Pantalla propia con su mapa de casillas, el Rey, vetas, peligros y criaturas. */
+import { spriteCueva } from './render/criaturasCueva';
 import * as CU from './juego/cuevas';
 import * as MI from './juego/minerales';
 import * as MZ from './juego/mazmorras';
@@ -23,26 +24,9 @@ const sprites: Record<string, HTMLCanvasElement> = {};
 export function spriteCriatura(tipo: string) { return sprite(tipo); }
 function sprite(tipo: string) {
   if (sprites[tipo]) return sprites[tipo];
-  const cr = CU.CRIATURAS[tipo], c = document.createElement('canvas'); c.width = c.height = 16;
-  const g = c.getContext('2d')!, R = (col: string, x: number, y: number, w: number, h: number) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-  const col = cr.color, osc = '#00000066', ojo = cr.clase === 'monstruo' ? '#ff4a3a' : '#ffffff';
-  switch (cr.forma) {
-    case 'murcielago': R(osc, 1, 5, 14, 6); R(col, 0, 4, 5, 5); R(col, 11, 4, 5, 5); R(col, 5, 5, 6, 6); R('#fff', 6, 6, 1, 1); R('#fff', 9, 6, 1, 1); break;
-    case 'arana': for (let i = 0; i < 4; i++) { R(col, 0, 3 + i * 3, 16, 1); } R(osc, 3, 5, 10, 8); R(col, 4, 4, 8, 8); R(ojo, 6, 6, 1, 1); R(ojo, 9, 6, 1, 1); break;
-    case 'gusano': for (let i = 0; i < 5; i++) R(col, 2 + i * 2, 6 + (i % 2) * 2, 4, 5); R(ojo, 12, 7, 1, 1); break;
-    case 'bicho': R(osc, 2, 10, 12, 3); R(col, 3, 5, 10, 7); R(col, 11, 4, 3, 4); R(ojo, 12, 5, 1, 1); R('#00000055', 5, 7, 5, 2); break;
-    case 'bestia': R(osc, 1, 11, 14, 3); R(col, 2, 4, 11, 8); R(col, 10, 2, 5, 5); R(ojo, 13, 3, 1, 1); R(col, 3, 11, 2, 3); R(col, 10, 11, 2, 3); break;
-    case 'golem': R(col, 3, 2, 10, 5); R(col, 2, 7, 12, 6); R('#00000055', 4, 8, 8, 1); R(ojo, 5, 4, 2, 1); R(ojo, 9, 4, 2, 1); R(col, 1, 8, 2, 5); R(col, 13, 8, 2, 5); break;
-    case 'fantasma': R(col + 'cc', 3, 2, 10, 11); R(col + 'cc', 3, 13, 2, 2); R(col + 'cc', 7, 13, 2, 2); R(col + 'cc', 11, 13, 2, 2); R('#000', 5, 5, 2, 3); R('#000', 9, 5, 2, 3); break;
-    case 'ojo': R('#e8e0d0', 3, 3, 10, 10); R(col, 5, 5, 6, 6); R('#000', 7, 7, 2, 2); R('#a02a2a', 3, 3, 10, 1); break;
-    case 'seta': R('#e8dcc0', 6, 8, 4, 6); R(col, 2, 3, 12, 6); R('#fff', 4, 5, 2, 2); R('#fff', 9, 4, 2, 2); break;
-    case 'serpiente': R(col, 2, 9, 10, 3); R(col, 10, 5, 3, 6); R(col, 9, 3, 5, 3); R(ojo, 12, 4, 1, 1); R('#c82a2a', 14, 5, 2, 1); break;
-    case 'humanoide': R(col, 5, 2, 6, 5); R(col, 4, 7, 8, 5); R(col, 4, 12, 3, 3); R(col, 9, 12, 3, 3); R(ojo, 6, 4, 1, 1); R(ojo, 9, 4, 1, 1); R('#aaa', 12, 6, 1, 6); break;
-    case 'cristal': R(col, 6, 1, 4, 14); R(col, 3, 5, 3, 8); R(col, 10, 6, 3, 7); R('#ffffff99', 7, 2, 1, 8); break;
-    case 'blob': R(osc, 2, 11, 12, 3); R(col + 'dd', 2, 5, 12, 7); R(col + 'dd', 4, 3, 8, 3); R('#fff', 5, 7, 2, 2); R('#fff', 9, 7, 2, 2); break;
-    case 'dragon': R(col, 2, 6, 10, 6); R(col, 10, 3, 5, 4); R(ojo, 13, 4, 1, 1); R(col, 0, 8, 3, 2); R('#00000055', 4, 9, 6, 1); R(col, 4, 2, 4, 4); R(col, 8, 1, 3, 4); break;
-  }
-  return (sprites[tipo] = c);
+  // v0.99.274: 32x32 con volumen, contorno y rasgos propios de cada criatura
+  const cr = CU.CRIATURAS[tipo]; if (cr) return (sprites[tipo] = spriteCueva(cr, tipo));
+  const c = document.createElement('canvas'); c.width = c.height = 32; return (sprites[tipo] = c);
 }
 interface Proy { x: number; y: number; vx: number; vy: number; d: number; t: number; col: string }
 export function iniciarCueva(cx: ContextoCueva) {

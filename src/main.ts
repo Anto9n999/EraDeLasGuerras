@@ -3708,6 +3708,42 @@ function htmlDormitorio(l: HR.Consorte[]): string {
   return `<p class="nota">Pasa la noche con una esposa y en ${HJ.EMBARAZO / 60} min nacerá vuestro hijo. Cada esposa da como mucho un hijo y una hija.</p>
     <div class="harem-sala harem-salita" style="background-image:url(${RHR.fondoDormitorio()})"><div class="harem-fila">${l.length ? l.map(carta).join('') : '<div class="harem-vacio">Aún no tienes esposas.</div>'}</div></div>`;
 }
+/** v0.99.274: armas de mazmorra: botón «Armar» en cada hijo que puede llevarlas (héroe, oficial o jugador) y en el Rey. */
+const puedeArmarse = (h: HJ.Hijo) => !HJ.esBebe(h) && (h.destino === 'heroe' || h.destino === 'oficial' || h.destino === 'jugador');
+function botonArmar(h: HJ.Hijo): string {
+  if (!puedeArmarse(h)) return '';
+  const id = estado.armasMaz.hijo[String(h.id)], a = id ? AM.ARMA_MAZ[id] : null;
+  return `<div class="armar">${a ? `<img src="${iconoArmaMaz(a, 32)}" width="32" height="32" alt="" title="${esc(a.nombre)}: ${AM.textoArma(a)}">` : ''}<button class="mini primario" data-armar="${h.id}">${a ? 'Cambiar arma' : 'Armar'}</button></div>`;
+}
+let armarA: number | 'rey' | null = null;
+function abrirArmar(quien: number | 'rey') {
+  armarA = quien;
+  let d = document.getElementById('dlg-armar');
+  if (!d) {
+    d = document.createElement('div'); d.id = 'dlg-armar'; d.className = 'dlg';
+    d.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (e.target === d || t.closest('[data-cerrar-armar]')) { d!.hidden = true; return; }
+      const b = t.closest<HTMLElement>('[data-arma]'); if (!b || armarA === null) return;
+      const id = b.dataset.arma || null, am = estado.armasMaz;
+      const r = armarA === 'rey' ? AM.equiparRey(am, id) : AM.darAHijo(am, armarA, id);
+      if (r) return avisar(r, 'mal');
+      A.sonar('objetivo', 0.6); guardar(); firmaHarem = ''; pintarHarem(); d!.hidden = true;
+      const quien = armarA === 'rey' ? 'El Rey' : estado.hijos.lista.find((x) => x.id === armarA)?.nombre ?? '';
+      avisar(id ? `${quien} empuña ${AM.ARMA_MAZ[id].nombre}.` : `${quien} deja el arma en la armería.`, 'bien');
+    });
+    document.body.append(d);
+  }
+  const am = estado.armasMaz, actual = quien === 'rey' ? am.rey : am.hijo[String(quien)], h = quien === 'rey' ? null : estado.hijos.lista.find((x) => x.id === quien);
+  const ids = [...new Set(am.tengo)].sort((a, b) => AM.ARMA_MAZ[b].grado - AM.ARMA_MAZ[a].grado);
+  const efecto = (a: AM.ArmaMaz) => { if (!h) return AM.textoArma(a); const b = AM.bonoHijo(a.id, h.destino); return h.destino === 'heroe' ? `al Rey: +${b.ataqueRey} ataque, +${b.vidaRey} vida` : `tropas +${Math.round(b.tropas * 100)} %`; };
+  const cartas = ids.map((id) => { const a = AM.ARMA_MAZ[id], lib = AM.libres(am, id), es = id === actual;
+    return `<button class="arma-inv${es ? ' puesta' : ''}" data-arma="${id}" ${lib < 1 && !es ? 'disabled' : ''} style="border-color:${AM.COLOR_CALIDAD[a.calidad]}"><img src="${iconoArmaMaz(a, 48)}" width="48" height="48" alt=""><b>${esc(a.nombre)}</b><small>${AM.TIPOS_MAZ[a.tipo].nombre} · ${AM.CALIDADES[a.calidad]}</small><small>${efecto(a)}</small><em>${es ? 'La lleva' : lib > 0 ? `${lib} libre${lib > 1 ? 's' : ''}` : 'La lleva otro'}</em></button>`; }).join('');
+  d.innerHTML = `<div class="caja inv-armas"><h2>Armas de mazmorra · ${h ? esc(h.nombre) : 'el Rey'}</h2><p>Solo salen de las grietas del mapa (el jefe siempre suelta una; los cofres, a veces). ${h ? (h.destino === 'heroe' ? 'Un hijo héroe armado da al Rey el 60 % del ataque y la vida del arma.' : 'Un hijo oficial reparte la fuerza del arma entre las tropas.') : 'El Rey recibe todo lo que da el arma.'}</p>
+    <div class="inv-armas-lista">${cartas || '<div class="harem-vacio">Aún no tienes ninguna. Busca grietas brillantes lejos de tu ciudad.</div>'}</div>
+    <div class="fila">${actual ? '<button data-arma="">Quitar el arma</button>' : ''}<button class="primario" data-cerrar-armar>Cerrar</button></div></div>`;
+  d.hidden = false; A.sonar('menu-abrir');
+}
 function htmlComedor(): string {
   const L = estado.hijos.lista;
   const junto = estado.mil.rey.muerto > 0 ? null : todasVecinas().find((v) => Math.hypot(v.x - estado.rey.x, v.y - estado.rey.y) < 40)?.nombre ?? null;
@@ -3718,31 +3754,14 @@ function htmlComedor(): string {
       : `<div class="est">18 años · elige su destino:</div><div class="hijo-destinos">` + HJ.ORDEN_DESTINOS.map((d) => { const no = HJ.motivoNo(estado.hijos, h, d, junto); return no && (no.startsWith('Solo los chicos') || no.startsWith('Su madre')) ? '' : `<button class="mini" data-hijo="${h.id}" data-d="${d}" ${no ? `disabled title="${esc(no)}"` : `title="${esc(HJ.DESTINOS[d].texto(n))}"`}>${HJ.DESTINOS[d].corto}</button>`; }).join('') + '</div>';
     return `<div class="consorte hijo"><div class="corona"></div><div class="ret">${retratoHijo(h)}</div><div class="cojin"></div>
       <div class="placa"><div class="nom">${esc(h.nombre)}</div><div class="tit">${bebe ? (h.mujer ? 'Princesita' : 'Principito') : h.mujer ? 'Princesa' : 'Príncipe'}, hij${h.mujer ? 'a' : 'o'} de ${esc(h.madreNombre)}</div>
-      <div class="tit" title="valía según la madre">${estrellas}${HJ.esNoble(h) ? '' : ' · plebeyo'}</div>${des}</div></div>`;
+      <div class="tit" title="valía según la madre">${estrellas}${HJ.esNoble(h) ? '' : ' · plebeyo'}</div>${des}${botonArmar(h)}</div></div>`;
   };
-  return `<p class="nota">Toda la familia a la mesa. Los hijos de madre noble valen para todo; los chicos pueden ser oficiales o héroes (un héroe por esposa). Los de madre plebeya solo sirven para bodas, con la mitad de efecto. Las bodas sirven para la diplomacia.</p>
+  const ar = estado.armasMaz.rey ? AM.ARMA_MAZ[estado.armasMaz.rey] : null;
+  const filaRey = `<div class="armar armar-rey">${ar ? `<img src="${iconoArmaMaz(ar, 32)}" width="32" height="32" alt=""> El Rey lleva <b>${esc(ar.nombre)}</b>` : `Armas de mazmorra: ${estado.armasMaz.tengo.length}`} <button class="mini primario" data-armar="rey">${ar ? 'Cambiar arma del Rey' : 'Armar al Rey'}</button></div>`;
+  return filaRey + `<p class="nota">Toda la familia a la mesa. Los hijos de madre noble valen para todo; los chicos pueden ser oficiales o héroes (un héroe por esposa). Los de madre plebeya solo sirven para bodas, con la mitad de efecto. Las bodas sirven para la diplomacia.</p>
     <div class="harem-sala harem-salita" style="background-image:url(${RHR.fondoComedor()})"><div class="harem-fila">${L.length ? L.map(carta).join('') : '<div class="harem-vacio">La mesa está vacía. Pasa la noche con una esposa en el Dormitorio.</div>'}</div></div>`;
 }
-let salaHarem: 'sala' | 'dormitorio' | 'comedor' | 'armas' = 'sala';
-/** v0.99.271: armería de armas de mazmorra: quién lleva cada una (el Rey o un hijo héroe/oficial). */
-function htmlArmasMaz(): string {
-  const am = estado.armasMaz, porId = new Map<string, number>();
-  for (const id of am.tengo) porId.set(id, (porId.get(id) ?? 0) + 1);
-  const portadores = estado.hijos.lista.filter((h) => !HJ.esBebe(h) && (h.destino === 'heroe' || h.destino === 'oficial' || h.destino === 'jugador'));
-  const quien = (id: string) => [am.rey === id ? 'el Rey' : '', ...portadores.filter((h) => am.hijo[String(h.id)] === id).map((h) => esc(h.nombre))].filter(Boolean);
-  const filas = [...porId.keys()].sort((a, b) => AM.ARMA_MAZ[b].grado - AM.ARMA_MAZ[a].grado).map((id) => {
-    const a = AM.ARMA_MAZ[id], t = AM.TIPOS_MAZ[a.tipo], n = porId.get(id)!, lib = AM.libres(am, id), q = quien(id);
-    const bots = (am.rey === id ? `<button class="mini" data-amaz-rey="">Quitar al Rey</button>` : lib > 0 ? `<button class="mini primario" data-amaz-rey="${id}">Al Rey</button>` : '')
-      + (lib > 0 ? portadores.filter((h) => am.hijo[String(h.id)] !== id).map((h) => `<button class="mini" data-amaz-hijo="${h.id}" data-amaz="${id}" title="${esc(HJ.DESTINOS[h.destino!].nombre)}">A ${esc(h.nombre)}</button>`).join('') : '');
-    return `<div class="amaz" style="border-left-color:${AM.COLOR_CALIDAD[a.calidad]}"><img src="${iconoArmaMaz(a, 48)}" width="48" height="48" alt="">
-      <div class="amaz-txt"><b>${esc(a.nombre)}</b> <span class="amaz-cal" style="background:${AM.COLOR_CALIDAD[a.calidad]}">${AM.CALIDADES[a.calidad]}</span>${n > 1 ? ` <b>x${n}</b>` : ''}
-      <div class="sub">${t.nombre} · ${BZ.NOMBRE_ZONA[a.zona]}</div><div class="bono">${AM.textoArma(a)}</div>${q.length ? `<div class="sub">La lleva: <b>${q.join(', ')}</b></div>` : ''}</div>
-      <div class="amaz-bots">${bots}</div></div>`;
-  }).join('');
-  const quitar = portadores.filter((h) => am.hijo[String(h.id)]).map((h) => `<button class="mini" data-amaz-hijo="${h.id}" data-amaz="">Quitar a ${esc(h.nombre)}</button>`).join('');
-  return `<p class="nota">Las armas de mazmorra no se fabrican: solo salen de las grietas que se abren por el mapa (el jefe siempre suelta una; los cofres, a veces). Cada zona tiene sus tipos. Un hijo héroe armado da al Rey el 60 % de su ataque y vida; un hijo oficial reparte su fuerza entre las tropas.</p>
-    ${quitar ? `<div class="hijo-destinos">${quitar}</div>` : ''}<div class="amaz-lista">${filas || '<div class="harem-vacio">Aún no tienes ninguna. Busca grietas brillantes lejos de tu ciudad.</div>'}</div>`;
-}
+let salaHarem: 'sala' | 'dormitorio' | 'comedor' = 'sala';
 // ---- v0.99.254: coral del Poniente y pasta de coral ----
 let molinoT = 0;
 function tickMolinoCoral(dt: number) {
@@ -12461,8 +12480,8 @@ function pintarHarem() {
     return `<div class="harem-recuerdo">${retratoDama(rid, 96)}<div><h3>${esc(h.titulo)} · ${esc(h.dama.nombre)}</h3><p class="nota"><i>${esc(h.encuentro)}</i></p><p class="nota">${esc(h.resumen)}</p>
       <p class="nota"><b>${esc(f.titulo)}</b>: ${esc(f.texto)}</p><p class="nota">«${esc(EL.VOTOS[rid])}»</p><p class="nota">Su estandarte ondea sobre tu castillo.</p>${diarioHistoria(rid, p)}
       <button class="mini primario" data-boda="${rid}">Revivir la boda</button> <button class="mini" data-epilogo="${rid}">Revivir el epílogo</button> <button class="mini" data-recuerdo="">Cerrar</button></div></div>`; })() : '';
-  const pest = `<div class="harem-pest">${([['sala', 'Sala del trono'], ['dormitorio', 'Dormitorio'], ['comedor', `Comedor (${estado.hijos.lista.length})`], ['armas', `Armería (${estado.armasMaz.tengo.length})`]] as const).map(([id, n]) => `<button class="mini${salaHarem === id ? ' primario' : ''}" data-sala="${id}">${n}</button>`).join('')}</div>`;
-  if (salaHarem !== 'sala') { $('harem-cuerpo').innerHTML = pest + (salaHarem === 'dormitorio' ? htmlDormitorio(l) : salaHarem === 'armas' ? htmlArmasMaz() : htmlComedor()); return; }
+  const pest = `<div class="harem-pest">${([['sala', 'Sala del trono'], ['dormitorio', 'Dormitorio'], ['comedor', `Comedor (${estado.hijos.lista.length})`]] as const).map(([id, n]) => `<button class="mini${salaHarem === id ? ' primario' : ''}" data-sala="${id}">${n}</button>`).join('')}</div>`;
+  if (salaHarem !== 'sala') { $('harem-cuerpo').innerHTML = pest + (salaHarem === 'dormitorio' ? htmlDormitorio(l) : htmlComedor()); return; }
   $('harem-cuerpo').innerHTML = pest + `<p class="nota">${esc(rey)} · generación ${estado.reino.linaje.generacion}${re ? ` · reina con <b>${esc(re.nombre)}</b>` : l.length ? ' · <b>sin Reina</b> (todas de luto)' : ''}.
     La Reina da su bono entero; las demás, un tercio. Puedes turnarlas${espera > 0 && re ? ` (próximo cambio en ${Math.ceil(espera / 60)} min)` : ''}.
     Si el Rey muere, su Reina guarda <b>luto ${HR.LUTO_REINA / 60} min</b> (sin bono ni corona) y el heredero reina con la siguiente de la fila.</p>
@@ -12481,10 +12500,8 @@ $('dlg-harem').addEventListener('click', (e) => {
   if (hj) { const h = estado.hijos.lista.find((x) => x.id === +hj.dataset.hijo!); if (!h) return; const junto = todasVecinas().find((v) => Math.hypot(v.x - estado.rey.x, v.y - estado.rey.y) < 40)?.nombre ?? null;
     const r = HJ.asignar(estado.hijos, h, hj.dataset.d as HJ.Destino, junto); if (r.no) return avisar(r.no, 'mal');
     estado.eco.rec.oro += r.dote; A.sonar('objetivo', 0.6); avisar(`${h.nombre}: ${HJ.DESTINOS[h.destino!].nombre.toLowerCase()}. ${HJ.DESTINOS[h.destino!].texto(HJ.fuerza(h))}.`, 'bien'); firmaHarem = ''; guardar(); pintarHarem(); return; }
-  const ar = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-amaz-rey]'); // v0.99.271
-  if (ar) { const r = AM.equiparRey(estado.armasMaz, ar.dataset.amazRey || null); if (r) return avisar(r, 'mal'); A.sonar('objetivo', 0.5); firmaHarem = ''; guardar(); pintarHarem(); return; }
-  const ah = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-amaz-hijo]');
-  if (ah) { const r = AM.darAHijo(estado.armasMaz, +ah.dataset.amazHijo!, ah.dataset.amaz || null); if (r) return avisar(r, 'mal'); A.sonar('objetivo', 0.5); firmaHarem = ''; guardar(); pintarHarem(); return; }
+  const arm = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-armar]'); // v0.99.274
+  if (arm) { abrirArmar(arm.dataset.armar === 'rey' ? 'rey' : +arm.dataset.armar!); return; }
   const rc = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-recuerdo]');
   if (rc) { recuerdoHarem = (rc.dataset.recuerdo || null) as HIS.IdHist | null; A.sonar('pagina', 0.5); pintarHarem(); return; }
   const ep = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-epilogo]');
@@ -13813,7 +13830,7 @@ function entrarMazmorra(z: MZ.Mazmorra) {
       if (!jefe && Math.random() > AM.PROB_COFRE) return null;
       const a = AM.botin(z.errante!.zona, nivel, jefe, Math.random(), Math.random(), Math.random());
       estado.armasMaz.tengo.push(a.id); guardar();
-      avisar(`Arma de mazmorra: ${a.nombre} (${AM.CALIDADES[a.calidad]}). Equípala al Rey o dásela a un hijo en «Armas de mazmorra».`, 'bien');
+      avisar(`Arma de mazmorra: ${a.nombre} (${AM.CALIDADES[a.calidad]}). Dásela a un hijo (o al Rey) con «Armar» en el Comedor del harén.`, 'bien');
       return `¡${a.nombre}!`;
     } : undefined,
     equipo: estado.equipo, soldados: estado.mil.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - estado.rey.x, u.y - estado.rey.y) < 8).length,
