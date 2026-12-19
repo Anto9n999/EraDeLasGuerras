@@ -1,5 +1,6 @@
 /** v1.5: escena de cueva (cambio de escena). Pantalla propia con su mapa de casillas, el Rey, vetas, peligros y criaturas. */
 import { spriteCueva } from './render/criaturasCueva';
+import * as ANM from './render/animar';
 import * as CU from './juego/cuevas';
 import * as MI from './juego/minerales';
 import * as MZ from './juego/mazmorras';
@@ -38,6 +39,7 @@ export function iniciarCueva(cx: ContextoCueva) {
   cv.width = innerWidth; cv.height = innerHeight; document.body.appendChild(cv);
   const g = cv.getContext('2d')!; g.imageSmoothingEnabled = false;
   const r = { x: mapa.ini.x, y: mapa.ini.y }, teclas = new Set<string>();
+  const animB = new Map<number, { x: number; y: number; rec: number; vida: number; mueve: number; golpe: number; herido: number; paso: number }>(), caidos: { tipo: string; x: number; y: number; t: number; flip: boolean }[] = [];
   const botin: Record<string, number> = {}; let bajas = 0, minando: { i: number; t: number; total: number } | null = null, golpeT = 0, invul = 0, fin = false, ult = performance.now(), aviso = '', avisoT = 0, anim = 0, lastDir = { x: 1, y: 0 };
   // controles táctiles: joystick a la izquierda y botones a la derecha
   const tactil = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -77,6 +79,7 @@ export function iniciarCueva(cx: ContextoCueva) {
     flashes.push({ x: r.x + lastDir.x * 0.9, y: r.y + lastDir.y * 0.9, t: 0.12, r: acierto ? 0.9 : 0.5 });
   }
   function matar(b: CU.Bicho) {
+    caidos.push({ tipo: b.tipo, x: b.x, y: b.y, t: performance.now(), flip: r.x < b.x }); // v0.99.276
     const cr = CU.CRIATURAS[b.tipo]; bajas++;
     const p = cr.clase === 'fantasia' ? 0.6 : 0.4;
     if (Math.random() < p) { const ms = CU.mineralesDeCueva(mapa.prof); dar(ms[Math.floor(Math.random() * ms.length)], 1 + Math.floor(Math.random() * 2)); }
@@ -205,7 +208,23 @@ export function iniciarCueva(cx: ContextoCueva) {
       else if (t === CU.Trampa && ((x + y) & 1) === 0) { g.fillStyle = '#00000022'; g.fillRect(px + 10, py + 10, 14, 14); }
       if ((t === CU.Pared) && y + 1 < H && mapa.t[(y + 1) * W + x] === CU.Suelo) { g.fillStyle = '#00000055'; g.fillRect(px, py + TS - 5, TS, 5); }
     }
-    for (const b of mapa.bichos) { if (b.vida <= 0) continue; const s = CU.CRIATURAS[b.tipo], sz = TS * (s.vida > 300 ? 2.4 : s.vida > 120 ? 1.5 : 1); g.globalAlpha = b.estado === 'dormido' ? 0.55 : 1; g.drawImage(sprite(b.tipo), ox + b.x * TS - sz / 2, oy + b.y * TS - sz / 2 - Math.sin(tt * 4 + b.id) * 1.5, sz, sz); g.globalAlpha = 1; if (b.vida < s.vida) { g.fillStyle = '#000a'; g.fillRect(ox + b.x * TS - 14, oy + b.y * TS - sz / 2 - 6, 28, 4); g.fillStyle = '#e04a3a'; g.fillRect(ox + b.x * TS - 14, oy + b.y * TS - sz / 2 - 6, 28 * Math.max(0, Math.min(1, b.vida / (b.max ?? s.vida * (1 + mapa.prof * 0.1)))), 4); } }
+    g.imageSmoothingEnabled = false;
+    for (const m of caidos) { // v0.99.276: los que mueren caen tumbados y se desvanecen
+      const s = CU.CRIATURAS[m.tipo], sz = TS * (s.vida > 300 ? 2.4 : s.vida > 120 ? 1.5 : 1), t = (performance.now() - m.t) / 1000; if (t > 1.6) continue;
+      const sp = ANM.fotograma([sprite(m.tipo)], 'muerte', Math.min(3, Math.floor(t / 0.14))), k = sz / 32;
+      g.save(); g.globalAlpha = t > 1 ? Math.max(0, 1 - (t - 1) / 0.6) : 1; g.translate(ox + m.x * TS, oy + m.y * TS + sz / 2); if (m.flip) g.scale(-1, 1); g.drawImage(sp, -sp.width * k / 2, -sp.height * k, sp.width * k, sp.height * k); g.restore();
+    }
+    for (let i = caidos.length - 1; i >= 0; i--) if (performance.now() - caidos[i].t > 1700) caidos.splice(i, 1);
+    for (const b of mapa.bichos) { if (b.vida <= 0) continue; const s = CU.CRIATURAS[b.tipo], sz = TS * (s.vida > 300 ? 2.4 : s.vida > 120 ? 1.5 : 1); g.globalAlpha = b.estado === 'dormido' ? 0.55 : 1;
+      // v0.99.276: animación según lo que hace (dormido o quieto respira, anda, ataca, le dan) y mirando hacia el Rey
+      const st = animB.get(b.id) ?? { x: b.x, y: b.y, rec: b.recarga, vida: b.vida, mueve: 0, golpe: 0, herido: 0, paso: 0 }, ahora = performance.now();
+      if (Math.hypot(b.x - st.x, b.y - st.y) > 0.002) { st.paso += Math.hypot(b.x - st.x, b.y - st.y); st.mueve = ahora; }
+      if (b.recarga > st.rec + 0.3) st.golpe = ahora; if (b.vida < st.vida - 0.01) st.herido = ahora;
+      st.x = b.x; st.y = b.y; st.rec = b.recarga; st.vida = b.vida; animB.set(b.id, st);
+      const base = [sprite(b.tipo)], vuela = s.conducta === 'vuela';
+      const sp = ahora - st.herido < 150 ? ANM.fotograma(base, 'herido', ahora - st.herido < 75 ? 0 : 1) : ahora - st.golpe < 300 ? ANM.fotograma(base, 'ataque', Math.min(2, Math.floor((ahora - st.golpe) / 100))) : !vuela && b.estado === 'activo' && ahora - st.mueve < 200 ? ANM.fotograma(base, 'andar', Math.floor(st.paso * 6) % 4) : ANM.fotograma(base, 'reposo', ANM.fotogramaReposo(ahora / 1000, b.id));
+      const k = sz / 32, flip = r.x < b.x, bote = vuela ? Math.sin(tt * 4 + b.id) * 1.5 : 0;
+      g.save(); g.translate(ox + b.x * TS, oy + b.y * TS + sz / 2 - bote); if (flip) g.scale(-1, 1); g.drawImage(sp, -sp.width * k / 2, -sp.height * k, sp.width * k, sp.height * k); g.restore(); g.globalAlpha = 1; if (b.vida < s.vida) { g.fillStyle = '#000a'; g.fillRect(ox + b.x * TS - 14, oy + b.y * TS - sz / 2 - 6, 28, 4); g.fillStyle = '#e04a3a'; g.fillRect(ox + b.x * TS - 14, oy + b.y * TS - sz / 2 - 6, 28 * Math.max(0, Math.min(1, b.vida / (b.max ?? s.vida * (1 + mapa.prof * 0.1)))), 4); } }
     for (const p of proys) { g.fillStyle = p.col; g.beginPath(); g.arc(ox + p.x * TS, oy + p.y * TS, 6, 0, 7); g.fill(); }
     for (const f of flashes) { g.globalAlpha = Math.min(1, f.t * 6); g.fillStyle = '#fff'; g.beginPath(); g.arc(ox + f.x * TS, oy + f.y * TS, f.r * TS * 0.6, 0, 7); g.fill(); g.globalAlpha = 1; }
     // el Rey

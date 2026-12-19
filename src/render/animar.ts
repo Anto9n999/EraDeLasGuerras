@@ -3,11 +3,12 @@
  *  - reposo (4): respira; la mitad de arriba baja 1 px y vuelve (más píxeles en los sprites grandes).
  *  - andar (4): zancada, bote, otra zancada, bote.
  *  - ataque (3): se echa atrás (preparación), se lanza hacia delante (golpe) y vuelve.
+ *  - disparo (3): los de distancia apuntan (se echan atrás), retroceden con el disparo y vuelven.
  *  - herido (2): destello claro y retroceso, luego tinte rojo.
  *  - muerte (4): se tambalea hacia atrás, se dobla y cae tumbado (giro exacto de 90 grados, sin emborronar).
  *  Los sprites miran a la derecha. Todo va en caché por dibujo. */
-export type Anim = 'reposo' | 'andar' | 'ataque' | 'herido' | 'muerte';
-export const FOTOGRAMAS: Record<Anim, number> = { reposo: 4, andar: 4, ataque: 3, herido: 2, muerte: 4 };
+export type Anim = 'reposo' | 'andar' | 'ataque' | 'disparo' | 'herido' | 'muerte';
+export const FOTOGRAMAS: Record<Anim, number> = { reposo: 4, andar: 4, ataque: 3, disparo: 3, herido: 2, muerte: 4 };
 
 interface Datos { w: number; h: number; d: Uint8ClampedArray; x0: number; x1: number; y0: number; y1: number }
 const datos = new WeakMap<HTMLCanvasElement, Datos>();
@@ -62,11 +63,12 @@ export function fotograma(base: HTMLCanvasElement[], a: Anim, i: number, inerte 
     if (a === 'andar') c = src;
     else if (a === 'muerte') c = hacer(D, D.w, D.h, (x, y) => idx(D, x, y - i * u * 2), (p, _x, y) => { const f = 0.75 - i * 0.12; const ch = (y * 7 + i) % 5 === 0; return [p[0] * f + (ch ? 40 : 0), p[1] * f * 0.85, p[2] * f * 0.8, p[3]]; });
     else if (a === 'herido') c = hacer(D, D.w, D.h, (x, y) => idx(D, x + u, y), (p) => (i ? [Math.min(255, p[0] + 40), p[1] * 0.8, p[2] * 0.8, p[3]] : [p[0] + (255 - p[0]) * 0.65, p[1] + (255 - p[1]) * 0.65, p[2] + (255 - p[2]) * 0.65, p[3]]));
-    else if (a === 'ataque') c = i === 1 ? hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - u * 2, y)) : hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - u, y));
+    else if (a === 'ataque' || a === 'disparo') c = i === 1 ? hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - u * 2, y)) : hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - u, y));
     else c = src; // reposo: quieta
   } else if (a === 'reposo') c = i < 2 ? src : torso(D, 0, u, 0);
   else if (a === 'andar') c = i % 2 ? hacer(D, D.w, D.h, (x, y) => idx(D, x, y + u)) : src;
   else if (a === 'ataque') c = torso(D, u * 4, i === 1 ? 0 : 0, [-u * 2, u * 3, u][i], i === 1 ? u : 0);
+  else if (a === 'disparo') c = i === 0 ? torso(D, u * 2, 0, -u) : i === 1 ? hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - u + u, y)) : hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - u, y));
   else if (a === 'herido') {
     c = hacer(D, D.w + u * 2, D.h, (x, y) => idx(D, x - u * 2, y), (p) => (i ? [Math.min(255, p[0] * 0.8 + 70), p[1] * 0.7, p[2] * 0.7, p[3]] : [p[0] + (255 - p[0]) * 0.7, p[1] + (255 - p[1]) * 0.7, p[2] + (255 - p[2]) * 0.7, p[3]]));
   } else { // muerte

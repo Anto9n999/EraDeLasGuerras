@@ -2,6 +2,7 @@
 import { DIB_BP } from './bestiarioPolar';
 import { PINCEL_BP } from './humanoidesPolar';
 import { NOCTURNOS_HD } from './nocturnosHD';
+import { BESTIAS_HD } from './bestiasHD';
 import { IDS_BP } from '../juego/bestiarioPolar';
 import { spritesDragonCaldera } from './dragonCaldera';
 import { spritesBestiasNorte, krakenFr as krakenNuevo, ponerJinete, buhoFr } from './bestiasNorte';
@@ -839,6 +840,7 @@ export function crearUnidades() {
   Object.assign(spriteU, crearMaquinas()); // v0.99.58: máquinas de guerra rehechas y dirigibles de guerra nuevos
   // v0.99.157: el Rompevientos tiene ya su dibujo propio en render/maquinas.ts
   Object.assign(spriteU, crearBarcosEnemigos()); // v0.99.62: 50 piratas de la Z2 y 10 navíos de la Z3
+  for (const [t, f] of Object.entries(BESTIAS_HD)) spriteU[t as TipoU] = [f(0), f(1)]; // v0.99.277: mamuts y mantis a mano
 }
 
 // ---------------- v0.99.21: tropas nuevas (arsenal.ts) ----------------

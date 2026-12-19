@@ -200,6 +200,7 @@ import * as AC from './juego/acompanante';
 import * as VIL from './juego/villanos';
 import { spriteDama } from './render/acompanante';
 import * as ANM from './render/animar';
+import { FAUNA_HD } from './render/bestiasHD';
 import * as EL from './juego/escenasLugares';
 import * as EEP from './juego/escenasEpilogo';
 import * as MH from './juego/musicaHistoria';
@@ -11731,7 +11732,7 @@ function dibujarUnidad(u: Unidad) {
   const vuela = d.vuela && !agotada;
   const fl = destelloU.get(u.id) ?? 0; // v0.94: al recibir un golpe destella (v0.99.276: con su animación de herido)
   // v0.99.276: animación según lo que hace: herido, atacando, andando o quieto (respira)
-  const [an, fi] = vuela ? ['andar' as const, (Math.floor(performance.now() / 160 + u.id) % 2) * 2] : fl > 0 ? ['herido' as const, fl > 0.06 ? 0 : 1] : u.golpe > 0 ? ['ataque' as const, u.golpe > 0.1 ? 0 : u.golpe > 0.05 ? 1 : 2] : !agotada && seMueve(u.id, u.paso) ? ['andar' as const, Math.floor(u.paso * 4) % 4] : ['reposo' as const, ANM.fotogramaReposo(performance.now() / 1000, u.id)];
+  const [an, fi] = vuela ? ['andar' as const, (Math.floor(performance.now() / 160 + u.id) % 2) * 2] : fl > 0 ? ['herido' as const, fl > 0.06 ? 0 : 1] : u.golpe > 0 ? [d.distancia ? 'disparo' as const : 'ataque' as const, u.golpe > 0.1 ? 0 : u.golpe > 0.05 ? 1 : 2] : !agotada && seMueve(u.id, u.paso) ? ['andar' as const, Math.floor(u.paso * 4) % 4] : ['reposo' as const, ANM.fotogramaReposo(performance.now() / 1000, u.id)];
   const spr = sprUnidad(u, an, fi);
   const trepando = (u.trepa ?? 0) > 0; // v0.99.8: escalador subiendo por su escala
   const sube = vuela ? ((u.pasaje ? 16 : 5) + Math.sin(performance.now() / 300 + u.id) * 1.5) * k : trepando ? (6 + Math.sin(performance.now() / 120) * 1.5) * k : 0;
@@ -15221,7 +15222,7 @@ async function iniciar() {
   crearCastillos();
   crearEdificios();
   crearUnidades(); VH.crearVehiculos(); // v0.99.57
-  crearFauna();
+  crearFauna(); for (const [t, f] of Object.entries(FAUNA_HD)) if (t in spriteF) spriteF[t as keyof typeof spriteF] = [f(0), f(1)]; // v0.99.277: mamuts a mano
   crearFlora();
   iconosAcciones(); montarDock();
   IC.vigilar(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticonos · v0.99.6: los emojis de la interfaz se cambian por iconos pixel art propios
