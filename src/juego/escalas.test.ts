@@ -52,7 +52,7 @@ describe('densidad de árboles (v1.9.6)', () => {
     expect(tot).toBeGreaterThan(300);
     expect(con / tot).toBeGreaterThan(0.1);
     expect(con / tot).toBeLessThan(0.25);
-  });
+  }, 30000); // genera muchos trozos de mapa: solo, sin la caché de otros tests, tarda más de 5 s
   it('solo se tala donde hay árbol', () => {
     let n = 0;
     for (let x = 7000; x < 7400 && n < 1; x++) if (M.tipoEn(x, 9500) === M.T.BOSQUE && !M.hayArbol(M.T.BOSQUE, x, 9500)) { expect(M.talar(x, 9500)).toBe(false); n++; }

@@ -8004,6 +8004,7 @@ function pintarRecursos() {
   const c = estado.ciudad;
   if (!c) return;
   const eco = estado.eco, t = E.tasas(eco, c), cap = E.capacidad(eco, c);
+  t.oro += oroTerritoriosMin(); // v0.99.335: el oro de los territorios también se ve en el ritmo
   const conVapor = E.eraDe(eco) >= 3 || E.RECURSOS_VAPOR.some((r) => eco.rec[r] >= 1);
   for (const r of E.RECURSOS) {
     (($('r-' + r).parentElement) as HTMLElement).hidden = !recVisibles.has(r) || (E.RECURSOS_VAPOR.includes(r) && !conVapor) || (E.RECURSOS_ETER.includes(r) && E.eraDe(eco) < 5 && eco.rec[r] < 1) || (E.RECURSOS_INDUSTRIA.includes(r) && E.eraDe(eco) < 4 && eco.rec[r] < 1);

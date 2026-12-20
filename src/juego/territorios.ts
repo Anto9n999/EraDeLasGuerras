@@ -11,7 +11,7 @@
 export const MEDIO = 240;
 /** Rejilla con la que se cuentan las casillas de una provincia (cada muestra vale PASO×PASO casillas). */
 export const PASO = 12;
-export const ORO_POR_MIL = 0.1;
+export const ORO_POR_MIL = 0.05;
 /** Guarnición que pone el jugador que te quita un territorio (hay que vencerla para recuperarlo). */
 export const GUARNICION: string[] = ['lancero', 'lancero', 'espadachin', 'espadachin', 'ballestero', 'ballestero', 'jinete', 'mosquetero'];
 

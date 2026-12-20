@@ -782,6 +782,10 @@ body.sin-castillo #b-espada, body.sin-castillo #b-hacha, body.sin-castillo #b-gr
   #lado-izq, #lado-der { position: fixed; top: 10px; bottom: 12px; display: flex; flex-direction: column; gap: 8px; z-index: 4; pointer-events: none; scrollbar-width: none; }
   #lado-izq > *, #lado-der > * { pointer-events: auto; }
   #lado-izq { left: 12px; width: 262px; overflow-y: auto; overflow-x: hidden; }
+}
+/* v0.99.335: si la barra de mando de abajo llega hasta la columna izquierda, la columna se para encima (y se desplaza con la rueda) */
+@media (min-width: 1000px) and (max-width: 1440px) {
+  #lado-izq { bottom: 92px; scrollbar-width: thin; scrollbar-color: #8a6a3a transparent; }
   #lado-der { right: 12px; width: 200px; align-items: flex-end; }
   #lado-izq > #hud-sup, #lado-izq > #barra-sup, #lado-izq > #col-izq, #lado-izq > #rpg,
   #lado-der > #botones-sup, #lado-der > #acciones, #lado-der > #mapa-caja { position: static; transform: none; left: auto; right: auto; top: auto; bottom: auto; }
