@@ -170,6 +170,7 @@ import * as FAC from './juego/facciones';
 import * as AMB from './juego/ambiente';
 import * as SNR from './juego/sonidoRey';
 import * as IND from './juego/industria';
+import * as CAM from './juego/camiones';
 import * as HG from './juego/hogueras';
 import * as EDU from './juego/educacion';
 import * as INS from './juego/instruccion';
@@ -4683,6 +4684,27 @@ function dibujarHabitante(h: HB.Habitante) {
 }
 /** v0.47: un transportista: con fardo del color del recurso si va cargado; con cochera, en el vehículo de su era. */
 const COLOR_CARGA: Record<Recurso, string> = { acero: '#8a9aac', comida: '#d9c04a', madera: '#9a6b3c', piedra: '#b3a796', hierro: '#6a7280', carbon: '#2a2622', cobre: '#d8783a', laton: '#d8b040', eter: '#7fe0ff', oro: '#f2c230' };
+/** v0.99.304: camión de la industria (cabina y caja, ruedas; la caja lleva el color de lo que transporta; echa humo). */
+const COLOR_MERC: Record<IND.Merc, string> = { tablones: '#c8a060', muebles: '#a8602a', harina: '#e8dcc0', conservas: '#d8c050', chapas: '#9aa4b0', maquinaria: '#d8a030', tela: '#c8506a', ropa: '#4a7ac8' };
+function dibujarCamion(t: IND.Camion) {
+  if (t.estado === 'libre') return;
+  const [sx, sy] = aPantalla(cam, t.x, t.y);
+  if (sx < -40 || sy < -40 || sx > cam.W + 40 || sy > cam.H + 40) return;
+  const dir = AN.direccion(t) ?? 0, k = Math.max(1, cam.s / TS) * 0.9, horiz = dir === 2 || dir === 3, izq = dir === 3;
+  const R2 = (c: string, x: number, y: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); };
+  R2('rgba(0,0,0,0.25)', -9, -1, 18, 3);
+  const carga = t.carga ? COLOR_MERC[t.carga.m] : '#6a5a48';
+  if (horiz) {
+    const f = izq ? -1 : 1, X = (x: number, w: number) => (izq ? -x - w : x);
+    R2('#20180f', X(-9, 18), -9, 18, 9); R2(carga, X(-8, 10), -8, 10, 6); R2('#3a3a42', X(-8, 10), -3, 10, 1); // caja
+    R2('#20180f', X(1, 8), -10, 8, 10); R2('#b8322e', X(2, 6), -9, 6, 6); R2('#bfe0ff', X(6 * f > 0 ? 5 : 5, 2), -8, 2, 3); // cabina
+    for (const x of [-6, 5]) { R2('#20180f', X(x, 4), -3, 4, 4); R2('#6a6a72', X(x + 1, 2), -2, 2, 2); }
+    if (Math.floor(performance.now() / 160) % 2) R2('rgba(200,200,200,0.55)', X(-11, 3), -12, 3, 3);
+  } else {
+    R2('#20180f', -4, -16, 8, 17); R2(carga, -3, -15, 6, 9); R2('#20180f', -4, dir === 1 ? -16 : -6, 8, 6); R2('#b8322e', -3, dir === 1 ? -15 : -5, 6, 4);
+    R2('#20180f', -5, -13, 1, 4); R2('#20180f', 4, -13, 1, 4); R2('#20180f', -5, -3, 1, 4); R2('#20180f', 4, -3, 1, 4);
+  }
+}
 function dibujarTransportista(t: E.Transportista) {
   if (t.estado === 'libre') return;
   const dir = AN.direccion(t) ?? 0, tiempo = performance.now();
@@ -7383,7 +7405,7 @@ function pintarPanel() {
   p.hidden = false;
   // progreso de obra (sin repintar todo)
   if (estado.ciudad?.mejora) { const m = estado.ciudad.mejora, bar = document.getElementById('obra-barra-c'), oe = document.getElementById('obra-estado-c'); if (bar) bar.style.width = `${Math.round((1 - m.obra / m.obraTotal) * 100)}%`; if (oe) oe.textContent = textoObra(OB.ID_CASTILLO, m.falta); }
-  if (b && b.obra <= 0) { const ind = document.getElementById('ed-ind'); if (ind) ind.textContent = IND.esPlanta(b.tipo) ? IND.textoPlanta(b) : textoTerminal(); }
+  if (b && b.obra <= 0) { const ind = document.getElementById('ed-ind'); if (ind) ind.textContent = IND.esPlanta(b.tipo) ? IND.textoPlanta(b) : IND.esUnica(b.tipo) ? IND.textoUnica(b) : textoTerminal(); }
   if (b && b.obra <= 0) { const st = document.getElementById('ed-stock'); if (st) st.textContent = textoStock(b); const dg = document.getElementById('ed-desgaste'); if (dg) dg.textContent = textoDesgaste(b); }
   if (b && b.obra > 0) { const bar = document.getElementById('obra-barra'); if (bar) bar.style.width = `${Math.round((1 - b.obra / b.obraTotal) * 100)}%`; const oe = document.getElementById('obra-estado'); if (oe) oe.textContent = textoObra(b.id, b.falta); }
   const ef = E.eficiencia(eco);
@@ -7415,6 +7437,7 @@ function pintarPanel() {
       if (b.yac) { const v = b.yac as unknown as MN.VetaMina, rest = MN.quedan(estado.minas, v), cer = estado.minas.cerradas[b.id]; cuerpo += `<div class="dato">${imgMineral(v.kind)} <b>${MN.INFO[v.kind].nombre}</b> · ${MN.RIQUEZA[v.riq]} · profundidad ${MN.PROFUNDIDAD(b.nivel)} m</div><div class="dato" style="color:${(eco.picosMin?.[b.id] ?? 0) >= (b.asig ?? 0) ? 'var(--bien)' : '#ffcf9a'}">⛏ Picos de minero <b>${eco.picosMin?.[b.id] ?? 0} / ${b.asig ?? 0}</b> · cada minero necesita un ${MI.PICOS[MI.MINERALES[v.kind].tier].nombre.toLowerCase()} o mejor (se fabrican en la Mochila, U)</div><div class="dato">Reserva <b>${Math.floor(rest)} / ${MN.reservaDe(v.riq)}</b> · extrae <b>${(MN.produccionMina(b.nivel, v, E.eraDe(eco)) * E.efEd(eco, b) * E.logistica(eco, c, b)).toFixed(1)}/min</b> · puntales <b>${MN.puntales(b.nivel).toFixed(1)} madera/min</b></div>${cer ? `<div class="dato" style="color:var(--mal)">💥 Galería cerrada ${Math.ceil(cer)} s</div>` : rest <= 0 ? '<div class="dato" style="color:var(--mal)">⛏ Yacimiento agotado: puedes demolerla.</div>' : ''}`; }
       if (TP.recursoEd(b)) cuerpo += `<div class="dato" id="ed-stock">${textoStock(b)}</div>`;
       if (IND.esPlanta(b.tipo)) cuerpo += `<div class="dato" id="ed-ind">${IND.textoPlanta(b)}</div>`;
+      if (IND.esUnica(b.tipo)) cuerpo += `<div class="dato" id="ed-ind">${IND.textoUnica(b)}</div>`;
       if (b.tipo === IND.TERMINAL) cuerpo += `<div class="dato" id="ed-ind">${textoTerminal()}</div>`;
       if (MT.seGasta(b)) cuerpo += `<div class="dato" id="ed-desgaste">${textoDesgaste(b)}</div>`;
       if (d.produce) cuerpo += `<div class="dato">Produce <b>${prod.toFixed(1)} ${E.NOMBRE_RECURSO[d.produce.r].toLowerCase()}/min</b></div><div class="dato">Terreno <b>${Math.round(b.factor * 100)}%</b> · eficiencia <b>${Math.round(ef * 100)}%</b></div>`;
@@ -8002,6 +8025,7 @@ function actualizar(dt: number) {
     OB.actualizarObreros(estado.eco, estado.ciudad, dt, OB.VEL_OBRERO, transitable);
     const co = estado.eco.edificios.filter((b) => b.tipo === 'cochera' && E.activo(b)).reduce((m, b) => Math.max(m, b.nivel), 0);
     const veh = co ? ME.valorEra('cochera', E.eraDe(estado.eco)) * (1 + 0.25 * (co - 1)) : 1;
+    if (!ciudadAhorro && estado.ciudad) CAM.actualizarCamiones(estado.eco, estado.ciudad, dt, transitable); // v0.99.304: camiones de la industria
     if (!ciudadAhorro) TP.actualizarTransportistas(estado.eco, estado.ciudad, dt, transitable, Math.round(TP.CARGA_T * veh), TP.VEL_T * Math.min(2.5, Math.sqrt(veh)));
     avanzarCastillo(dt); actualizarCaravanas(dt); actualizarExpediciones(dt); visitasDiplomaticas(dt);
     for (const m of MT.mantener(estado.eco, dt)) avisar(m, 'bien'); // v0.53: desgaste y reparaciones
@@ -8057,7 +8081,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), tablonera: '#8a6a3a', ebanisteria: '#a8742e', molino_vapor: '#b8a888', conservera: '#a8a8b0', laminadora: '#7a8290', fabrica_maquinaria: '#a84a32', terminal_carga: '#8a8a92', plataforma_secuoya: '#8a5a32', fuerte_ladrillo: '#a84a3a', hilanderia: '#b8603a', galeria_comercial: '#c8a86a', colegio_eter: '#8ab8e8', destileria_eter: '#c87a3a', jardin_flotante: '#6ac88a', bastion_nieve: '#7a9ab8', invernadero_termal: '#8ac8a8', banos_termales: '#9ad8e8', forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', escuela_naval: '#2e5a8a', calabozo: '#5a5a62', molino_coral: '#f07a8a', faro_costa: '#e8d8b8', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), sastreria: '#b04a6a', taller_real: '#d8b848', conserveria_imperial: '#c8604a', fabrica_locomotoras: '#4a5260', tablonera: '#8a6a3a', ebanisteria: '#a8742e', molino_vapor: '#b8a888', conservera: '#a8a8b0', laminadora: '#7a8290', fabrica_maquinaria: '#a84a32', terminal_carga: '#8a8a92', plataforma_secuoya: '#8a5a32', fuerte_ladrillo: '#a84a3a', hilanderia: '#b8603a', galeria_comercial: '#c8a86a', colegio_eter: '#8ab8e8', destileria_eter: '#c87a3a', jardin_flotante: '#6ac88a', bastion_nieve: '#7a9ab8', invernadero_termal: '#8ac8a8', banos_termales: '#9ad8e8', forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', escuela_naval: '#2e5a8a', calabozo: '#5a5a62', molino_coral: '#f07a8a', faro_costa: '#e8d8b8', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -8490,6 +8514,7 @@ function dibujar() {
   for (const g of gruposIslaVisibles()) objs.push({ y: g.g.y + 1.5, f: () => dibujarGrupoIsla(g.g, g.tipo) });
   for (const l of puertosVisibles()) objs.push({ y: l.y + 3, f: () => dibujarPuertoLibre(l) }); // v0.99.260
   for (const p of pasosVisibles()) objs.push({ y: p.y + 1, f: () => dibujarPaso(p) });
+  for (const t of estado.eco.camiones ?? []) if (t.estado !== 'libre') objs.push({ y: t.y, f: () => dibujarCamion(t) }); // v0.99.304
   for (const m of maravillasVisibles()) objs.push({ y: m.y + 3, f: () => dibujarMaravilla(m) });
   for (const t of tesorosVisibles()) objs.push({ y: t.y + 0.5, f: () => dibujarTesoro(t) });
   for (const z of santuariosVisibles()) objs.push({ y: z.y + 0.5, f: () => dibujarSantuario(z) });

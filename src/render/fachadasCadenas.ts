@@ -129,4 +129,70 @@ export const FACHADAS_CADENAS = {
     } else if (lado === 2) { ventana(ctx, k, 4, 21, 3, 4); ventana(ctx, k, 11, 21, 3, 4); barril(ctx, k, 6, 26); }
     else { puerta(ctx, k, 6, 22, 5, 10); barril(ctx, k, 14, 26); }
   },
+
+  // SASTRERÍA: nave de ventanales corridos con tejado de dientes de sierra, rollos de tela en la puerta y un rótulo de percha
+  sastreria(ctx: Ctx, k: Mat) {
+    const lado = k.lado ?? 0;
+    suelo(ctx, 0, 37, 32);
+    pared(ctx, k, 1, 20, 30, 17); zocalo(ctx, k, 1, 34, 30, 3);
+    for (const x0 of [1, 11, 21]) for (let i = 0; i < 10; i++) { const h = Math.round(i * 0.6); R(ctx, O, x0 + i, 18 - h, 1, h + 3); R(ctx, i > 6 ? '#bfd8e8' : k.tejado[1], x0 + i, 19 - h, 1, h + 2); }
+    const [cx, cy] = chimenea(ctx, k, 26, 4, 14, 3); humo(ctx, cx, cy);
+    if (lado === 0) {
+      for (const x of [3, 21]) { ventana(ctx, k, x, 24, 8, 6); R(ctx, O, x + 4, 24, 1, 6); }
+      puerta(ctx, k, 13, 27, 6, 10);
+      R(ctx, O, 12, 15, 8, 5); R(ctx, '#e8d8a8', 13, 16, 6, 3); R(ctx, O, 14, 16, 4, 1); R(ctx, O, 16, 17, 1, 2); R(ctx, O, 14, 18, 5, 1); // rótulo: percha
+      for (const [x, c] of [[2, '#c83a4a'], [5, '#3a6ac8'], [23, '#e8c83a'], [26, '#3aa86a']] as const) { R(ctx, O, x, 31, 3, 6); R(ctx, c, x, 32, 3, 4); R(ctx, '#ffffff55', x, 32, 1, 4); } // rollos de tela
+    } else if (lado === 2) { for (const x of [4, 12, 20, 26]) ventana(ctx, k, x, 25, 3, 5); }
+    else { ventana(ctx, k, 4, 25, 4, 5); ventana(ctx, k, 22, 25, 4, 5); R(ctx, O, 13, 27, 6, 10); R(ctx, '#3a2a1e', 14, 28, 4, 9); }
+  },
+  // TALLER DEL MOBILIARIO REAL (única): palacete con cúpula dorada, columnata y escalinata, dos alas de talleres y una silla real en lo alto
+  taller_real(ctx: Ctx, k: Mat) {
+    const lado = k.lado ?? 0;
+    suelo(ctx, 0, 37, 32);
+    pared(ctx, k, 0, 22, 32, 15, ['#e8dcc0', '#f4ecd8', '#b8a888']); zocalo(ctx, k, 0, 34, 32, 3); tejado(ctx, k, -1, 19, 34, 4);
+    pared(ctx, k, 9, 12, 14, 10, ['#e8dcc0', '#f4ecd8', '#b8a888']);
+    for (let y = 0; y < 9; y++) { const hw = Math.round(7 * Math.sqrt(Math.max(0, 1 - ((8 - y) / 9) ** 2))); R(ctx, O, 16 - hw - 1, 3 + y, hw * 2 + 2, 1); R(ctx, y < 3 ? LAT_L : LAT, 16 - hw, 4 + y, hw * 2, 1); } // cúpula dorada
+    R(ctx, O, 15, 0, 2, 4); R(ctx, LAT_L, 15, 0, 1, 3);
+    R(ctx, O, 14, 5, 4, 5); R(ctx, '#a8322e', 15, 6, 2, 3); R(ctx, O, 14, 9, 4, 1); // silla real en la cúpula
+    if (lado === 0) {
+      for (const x of [10, 14, 18, 21]) { R(ctx, O, x, 22, 2, 12); R(ctx, '#f4ecd8', x, 22, 1, 12); } // columnata
+      puerta(ctx, k, 13, 26, 6, 11);
+      for (const x of [2, 24]) { ventana(ctx, k, x, 25, 5, 6); }
+      for (let i = 0; i < 3; i++) R(ctx, '#c8b898', 11 - i, 35 + (i === 2 ? 0 : 0), 10 + i * 2, 1); // escalinata
+    } else if (lado === 2) { for (const x of [3, 12, 21, 26]) ventana(ctx, k, x, 25, 3, 5); }
+    else { ventana(ctx, k, 3, 26, 4, 5); ventana(ctx, k, 25, 26, 4, 5); puerta(ctx, k, 13, 27, 6, 10); }
+  },
+  // GRAN CONSERVERÍA IMPERIAL (única): nave larga de ladrillo con TRES SILOS altos de distinta altura y una chimenea con el escudo
+  conserveria_imperial(ctx: Ctx, k: Mat) {
+    const lado = k.lado ?? 0;
+    suelo(ctx, 0, 37, 32);
+    pared(ctx, k, 0, 24, 32, 13, LADRILLO); zocalo(ctx, k, 0, 34, 32, 3); tejado(ctx, k, -1, 20, 34, 5);
+    for (const [x, h] of [[2, 22], [10, 28], [18, 18]] as const) { // silos
+      R(ctx, O, x - 1, 37 - h - 1, 9, h + 1); R(ctx, ACERO[0], x, 37 - h, 7, h); R(ctx, ACERO[1], x, 37 - h, 2, h); R(ctx, ACERO[2], x + 5, 37 - h, 2, h);
+      for (let y = 37 - h + 4; y < 35; y += 5) R(ctx, ACERO[2], x, y, 7, 1);
+      R(ctx, O, x + 2, 37 - h - 3, 3, 3); R(ctx, ACERO[1], x + 2, 37 - h - 2, 3, 1); // tapa
+    }
+    const [cx, cy] = chimenea(ctx, k, 27, -4, 24, 5); humo(ctx, cx, cy);
+    R(ctx, O, 25, 6, 9, 8); R(ctx, '#d8432e', 26, 7, 7, 6); R(ctx, LAT_L, 28, 8, 3, 4); R(ctx, O, 29, 9, 1, 2); // escudo imperial en la chimenea
+    if (lado === 0) { puerta(ctx, k, 22, 26, 7, 11); for (const x of [10, 15]) ventana(ctx, k, x, 29, 3, 4); R(ctx, O, 1, 33, 8, 4); R(ctx, '#d8d8e0', 2, 34, 6, 2); for (const x of [3, 5, 7]) R(ctx, '#e8c050', x, 34, 1, 2); }
+    else if (lado === 2) { for (const x of [4, 12, 20]) ventana(ctx, k, x, 28, 3, 4); }
+    else { ventana(ctx, k, 5, 28, 3, 4); puerta(ctx, k, 13, 27, 6, 10); }
+  },
+  // FÁBRICA DE LOCOMOTORAS (única): inmensa nave con una locomotora a medio montar asomando, puente grúa y dos chimeneas
+  fabrica_locomotoras(ctx: Ctx, k: Mat) {
+    const lado = k.lado ?? 0;
+    suelo(ctx, 0, 37, 32);
+    pared(ctx, k, 0, 14, 32, 23, ACERO); zocalo(ctx, k, 0, 34, 32, 3); tejado(ctx, k, -1, 10, 34, 5);
+    for (let x = 0; x < 32; x += 4) R(ctx, O, x, 10, 1, 5);
+    for (const x of [4, 24]) { const [cx, cy] = chimenea(ctx, k, x, -8, 20, 5); humo(ctx, cx, cy); }
+    R(ctx, O, 0, 15, 32, 3); R(ctx, LAT, 1, 16, 30, 1); R(ctx, O, 12, 15, 1, 7); R(ctx, '#d8d8e0', 12, 17, 1, 5); R(ctx, O, 10, 21, 5, 3); R(ctx, LAT, 11, 22, 3, 1); // puente grúa
+    if (lado === 0) {
+      R(ctx, O, 6, 24, 22, 13); R(ctx, '#1e1e26', 7, 25, 20, 12); // portón enorme abierto
+      R(ctx, O, 9, 28, 14, 7); R(ctx, '#2a2a32', 10, 29, 12, 5); R(ctx, '#d8432e', 10, 33, 12, 1); // locomotora: caldera
+      R(ctx, O, 20, 24, 4, 6); R(ctx, '#2a2a32', 21, 25, 2, 5); R(ctx, LAT_L, 21, 24, 2, 1); // chimenea de la loco
+      for (const x of [12, 17, 22]) { circ(ctx, O, x, 35, 2.2); circ(ctx, '#8a929e', x, 35, 1.4); } // ruedas
+      R(ctx, '#ffe8a0', 4, 20, 2, 2); R(ctx, '#ffe8a0', 26, 20, 2, 2);
+    } else if (lado === 2) { for (const x of [4, 11, 18, 25]) ventana(ctx, k, x, 22, 4, 5); for (const x of [4, 11, 18, 25]) ventana(ctx, k, x, 29, 4, 4); }
+    else { ventana(ctx, k, 4, 22, 4, 5); ventana(ctx, k, 24, 22, 4, 5); R(ctx, O, 11, 26, 10, 11); R(ctx, '#1e1e26', 12, 27, 8, 10); }
+  },
 };
