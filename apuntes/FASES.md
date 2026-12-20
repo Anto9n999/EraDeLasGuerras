@@ -427,3 +427,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.319: 3 monstruos nocturnos nuevos: Desenterrador, Corrupto de la sed y Tejedor de pesadillas
 - v0.99.320: Ladrón de campanas, Gólem de hielo nocturno y Hechicera de la luna roja
 - v0.99.321: Coloso de la marea y Rey de la noche
+- v0.99.322: Luz de cristales raros y lava en las cuevas de la Z5

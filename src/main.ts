@@ -9604,6 +9604,18 @@ function subirCueva() {
 /** Bioma subterráneo de una casilla (o null). */
 const biomaSubtEn = (x: number, y: number) => { const t = M.tipoEn(x, y); return M.esSueloSubt(t) ? Z5.BIOMAS_Z5[t - M.SUELO_SUBT] : null; };
 /** Oscuridad de la cueva: solo se ve lo que alumbra el Rey (más o menos según el bioma). */
+/** v0.99.322: los cristales raros y la lava dan luz propia en la oscuridad (solo donde ya has estado). */
+function lavasVisibles(): [number, number][] { return memoVista('lavas', () => { const w = cam.W / 2 / cam.s + 4, h = cam.H / 2 / cam.s + 4, out: [number, number][] = []; for (let y = Math.floor(cam.y - h); y <= cam.y + h; y += 2) for (let x = Math.floor(cam.x - w); x <= cam.x + w; x += 2) if (M.tipoEn(x, y) === M.T.LAVA_SUBT) out.push([x + 0.5, y + 0.5]); return out; }); }
+function dibujarLucesSubt() {
+  const s = cam.s; if (s < 3) return;
+  memoriaSubt(); const m = expSubt!;
+  const visto2 = (x: number, y: number) => { const i = Math.floor(y - M.Y_SUP) * SB.SUBT_W + Math.floor(x); return i >= 0 && i < m.length && m[i] === 1; };
+  const brillo = (x: number, y: number, r: number, col: string, a: string) => { const [px, py] = aPantalla(cam, x, y), g = ctx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, col + a); g.addColorStop(1, col + '00'); ctx.fillStyle = g; ctx.fillRect(px - r, py - r, r * 2, r * 2); };
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const f of filonesVisibles()) if (f.rareza >= 3 && visto2(f.x, f.y) && !Z5.filonAgotado(estado.z5, f.clave, Date.now())) brillo(f.x, f.y - 0.5, (2 + f.rareza) * s * 0.7, Z5.BIOMAS_Z5[f.bioma].color, '70');
+  for (const [x, y] of lavasVisibles()) if (visto2(x, y)) brillo(x, y, 3.2 * s, '#ff7a20', '38');
+  ctx.restore();
+}
 function dibujarOscuridadSubt() {
   dibujarMemoriaSubt();
   const b = biomaSubtEn(estado.rey.x, estado.rey.y), luz = b?.luz ?? 'tenue';
@@ -9613,6 +9625,7 @@ function dibujarOscuridadSubt() {
   g.addColorStop(0, 'rgba(2,2,8,0)'); g.addColorStop(1, `rgba(2,2,8,${a})`);
   ctx.fillStyle = g; ctx.fillRect(0, 0, cam.W, cam.H);
   if (b) { ctx.fillStyle = b.color + '14'; ctx.fillRect(0, 0, cam.W, cam.H); }
+  dibujarLucesSubt(); // v0.99.322
 }
 function filonesVisibles(): Z5.Filon[] { return memoVista('filones', () => { const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6; return Z5.filonesEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn); }); }
 function filonCercaRey(): Z5.Filon | null { const r = estado.rey; return r.y < M.Y_SUP ? null : Z5.filonCercano(Z5.filonesEn(r.x - 3, r.y - 3, r.x + 3, r.y + 3, M.tipoEn), r.x, r.y); }

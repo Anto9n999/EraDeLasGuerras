@@ -42,3 +42,4 @@
 - v0.99.317 HECHO: minimapa con memoria de cuevas. Pendiente: suerte, probar colonia subterranea, paredes/estalactitas, luz en cristales.
 - Colonia subterranea PROBADA en el navegador (v0.99.317+).
 - v0.99.318 HECHO: suerte aplicada. Pendiente: paredes/estalactitas, luz de cristales/lava, saberes de la Z5 en el arbol, Z5 en el libro del mundo.
+- v0.99.322 HECHO: luz de cristales raros y lava; panel del taller probado. Pendiente opcional: estalactitas/paredes con mas detalle, saberes de la Z5 en el arbol, Z5 en el libro del mundo.
