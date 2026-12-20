@@ -46,3 +46,4 @@
 - v0.99.323: armas (8 + 4 armaduras) y 5 vehículos de mina con módulo Galería de minas (armasZ5.ts).
 - v0.99.324: produccion por bioma en cuevas (solo setas) y temperatura extrema en hielo/fundicion/corazon.
 - v0.99.325: libro del mundo con minerales Z5, estalactitas/estalagmitas; saberes ya automaticos. Z5 completa salvo sonidos propios.
+- v0.99.326: cuevas rehechas como paisaje de superficie (rios, lagos, relieve, tuneles estrechos, mas luz).

@@ -105,13 +105,13 @@ export { SUBT_W, SUBT_H };
 export const enSubt = (x: number, y: number) => y >= Y_SUP && x >= 0 && x < SUBT_W && y < Y_MAX;
 /** Código de casilla subterránea → tipo del mundo (0 pared, 1..20 suelos, 21 salida, 22 agua oscura, 23 lava). */
 export const tipoSubt = (x: number, y: number) => 53 + codigoSubt(SEMILLA, Math.floor(x), Math.floor(y - Y_SUP));
-/** v0.99.310: relieve de las cavernas de la Z5. Solo donde hay suelo abierto en 6 casillas a la redonda (el interior de las
+/** v0.99.310: relieve de las cavernas de la Z5. Solo donde hay suelo abierto en 4 casillas a la redonda (el interior de las
  *  cavernas grandes) salen terrazas de 1 a 3 niveles, con sus acantilados y escaleras; túneles y salas pequeñas quedan llanos. */
 export function nivelSubt(x: number, y: number): number {
   const v = fbm(x / 38, y / 38, S + 400, 3);
-  if (v < 0.56) return 0;
-  for (let dy = -6; dy <= 6; dy += 3) for (let dx = -6; dx <= 6; dx += 3) if (!esSueloSubt(tipoSubt(x + dx, y + dy))) return 0;
-  return v > 0.74 ? 3 : v > 0.65 ? 2 : 1;
+  if (v < 0.46) return 0;
+  for (let dy = -4; dy <= 4; dy += 2) for (let dx = -4; dx <= 4; dx += 2) if (!esSueloSubt(tipoSubt(x + dx, y + dy))) return 0; // v0.99.326: más relieve (zonas anchas, 4 casillas de suelo alrededor)
+  return v > 0.6 ? 3 : v > 0.53 ? 2 : 1;
 }
 /** Ancho de la banquisa de hielo grueso (casillas, contadas desde ALTO). */
 export const BANQUISA_SUR = 5000;

@@ -4,6 +4,7 @@ import { BIOMAS_Z5 } from '../juego/z5';
 
 export const TS = 16; // píxeles por casilla
 
+const tono = (hex: string, k: number) => '#' + [1, 3, 5].map((o) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(o, o + 2), 16) * k))).toString(16).padStart(2, '0')).join('');
 export const COLOR_TIPO = [
   '#245ca0', '#3a7cc4', '#3e86cc', '#4690d4', '#ecd99a', '#7cc456', '#4e9a40', '#3a8034', '#98bc5e',
   '#a39684', '#eef3f8', '#e8cf86', '#c9c068', '#bccab4', '#6a8a4e', '#5e4a44', '#dcefff', '#58b4c8', '#a8744e', '#c9c2b4', '#bfe6ff',
@@ -16,7 +17,7 @@ export const COLOR_TIPO = [
   // v0.99.296: biomas exclusivos por zona
   '#8aa860', '#4a3a34', '#3f6a58', '#b0a48a', '#4a2a22', '#b4542e', '#4a5a40', '#d6ecf6', '#a8c4d8', '#2a5a2a', '#6fb24e',
   '#dcecf4', '#e8eef2', // v0.99.306: hielo grueso y desierto nevado (Z5)
-  '#16141c', ...BIOMAS_Z5.map((b) => b.suelo), '#7a6a8a', '#14303e', '#c8481f', // v0.99.308: capa subterránea (pared, 20 suelos, salida, agua oscura, lava)
+  '#4a4452', ...BIOMAS_Z5.map((b) => tono(b.color, 0.62)), '#7a6a8a', '#235f8c', '#c8481f', // v0.99.308: capa subterránea (pared, 20 suelos, salida, agua oscura, lava)
 ];
 
 export function lienzo(w: number, h: number) {
@@ -112,11 +113,20 @@ const MOTIVOS: Record<number, Motivo> = {
 };
 
 // v0.99.308: capa subterránea de la Z5: la pared es de bloques oscuros; cada suelo, motas de su color; agua y lava con destellos
-const tono = (hex: string, k: number) => '#' + [1, 3, 5].map((o) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(o, o + 2), 16) * k))).toString(16).padStart(2, '0')).join('');
-MOTIVOS[T.PARED_SUBT] = (ctx, r) => { for (let j = 0; j < 4; j++) { const dx = (j & 1) * 4; for (let i = 0; i < 3; i++) px(ctx, (i + r(j * 3 + i) * 0.4) > 1.5 ? '#26222e' : '#1e1b26', dx + i * 8 - 4, j * 4, 7, 3); } px(ctx, '#2e2a38', Math.floor(r(5) * 12), Math.floor(r(6) * 12), 3, 1); };
-BIOMAS_Z5.forEach((b, i) => { MOTIVOS[T.PARED_SUBT + 1 + i] = motas([tono(b.suelo, 1.18), tono(b.suelo, 0.82), tono(b.suelo, 1.35)], 9); });
+// v0.99.326: las cuevas se ven como la superficie: suelo claro del color del bioma con motas, matas y piedrecitas; la roca es una pared de bloques con luz arriba
+MOTIVOS[T.PARED_SUBT] = (ctx, r) => {
+  for (let j = 0; j < 4; j++) { const dx = (j & 1) * 4; for (let i = 0; i < 3; i++) { const c = r(j * 3 + i); px(ctx, c > 0.6 ? '#5e5870' : c > 0.25 ? '#524c62' : '#463f55', dx + i * 8 - 4, j * 4, 7, 3); px(ctx, '#6e6884', dx + i * 8 - 4, j * 4, 7, 1); px(ctx, '#2e2a38', dx + i * 8 - 4, j * 4 + 3, 7, 1); } }
+  px(ctx, '#7a748c', Math.floor(r(5) * 12), Math.floor(r(6) * 12), 2, 1);
+};
+BIOMAS_Z5.forEach((b, i) => {
+  MOTIVOS[T.PARED_SUBT + 1 + i] = (ctx, r, v) => {
+    motas([tono(b.color, 0.86), tono(b.color, 0.42), tono(b.color, 1.05), tono(b.color, 0.52)], 28)(ctx, r, v);
+    for (let k = 0; k < 2; k++) { const x = Math.floor(r(30 + k) * 13) + 1, y = Math.floor(r(34 + k) * 12) + 2; px(ctx, tono(b.color, 1.15), x, y, 1, 2); px(ctx, tono(b.color, 0.95), x + 1, y + 1, 1, 1); px(ctx, tono(b.color, 0.45), x - 1, y + 2, 3, 1); } // matitas
+    if (r(40) > 0.78) { const x = Math.floor(r(41) * 11) + 2, y = Math.floor(r(42) * 10) + 3; px(ctx, '#00000030', x, y + 2, 4, 1); px(ctx, tono(b.suelo, 1.9), x, y, 3, 2); px(ctx, tono(b.suelo, 2.4), x, y, 3, 1); } // piedra suelta
+  };
+});
 MOTIVOS[T.SALIDA_SUBT] = (ctx) => { px(ctx, '#3a3040', 2, 2, 12, 12); for (let k = 0; k < 4; k++) px(ctx, k % 2 ? '#a08cb0' : '#d8c8e8', 3, 3 + k * 3, 10, 2); px(ctx, '#f2c230', 7, 1, 2, 2); };
-MOTIVOS[T.AGUA_SUBT] = (ctx, r) => { px(ctx, '#2a6a8a', Math.floor(r(1) * 10), Math.floor(r(2) * 14), 4, 1); px(ctx, '#1a4256', Math.floor(r(3) * 10), Math.floor(r(4) * 14), 5, 1); };
+MOTIVOS[T.AGUA_SUBT] = (ctx, r) => { px(ctx, '#4a9ac8', Math.floor(r(1) * 10), Math.floor(r(2) * 14), 4, 1); px(ctx, '#1b4a6c', Math.floor(r(3) * 10), Math.floor(r(4) * 14), 5, 1); px(ctx, '#7ac0e4', Math.floor(r(7) * 11), Math.floor(r(8) * 14), 2, 1); };
 MOTIVOS[T.LAVA_SUBT] = (ctx, r) => { px(ctx, '#f08a2a', Math.floor(r(1) * 10), Math.floor(r(2) * 14), 4, 2); px(ctx, '#ffd060', Math.floor(r(3) * 12), Math.floor(r(4) * 14), 2, 1); px(ctx, '#8a2a10', Math.floor(r(5) * 10), Math.floor(r(6) * 14), 5, 1); };
 
 /** tiles[tipo][variante] = canvas 16x16 */

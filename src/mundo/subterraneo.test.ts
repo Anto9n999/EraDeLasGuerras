@@ -17,6 +17,16 @@ describe('capa subterránea de la Z5', () => {
     expect(salidas).toBe(20);
     for (const s of sub.salas.filter((q) => q.grande)) { let suelo = 0; for (let y = -20; y <= 20; y++) for (let x = -20; x <= 20; x++) { const c = sub.t[Math.round(s.y + y) * S.SUBT_W + Math.round(s.x + x)]; if (c >= 1 && c <= 20) suelo++; } expect(suelo).toBeGreaterThan(600); }
   });
+  it('v0.99.326: se ve como la superficie: ríos y lagos (o lava), roca entre zonas y túneles estrechos', () => {
+    const W = S.SUBT_W; let abierto = 0, agua = 0, lava = 0;
+    for (let i = 0; i < sub.t.length; i++) { const c = sub.t[i]; if (c) abierto++; if (c === S.AGUA) agua++; if (c === S.LAVA) lava++; }
+    const f = abierto / sub.t.length; expect(f).toBeGreaterThan(0.35); expect(f).toBeLessThan(0.75);
+    expect(agua).toBeGreaterThan(20000); expect(lava).toBeGreaterThan(10000);
+    // cada bioma tiene algún líquido y su gran caverna central es de suelo
+    for (let bi = 0; bi < 20; bi++) { let liq = 0; for (let y = 0; y < S.CELDA; y += 2) for (let x = 0; x < S.CELDA; x += 2) { const c = sub.t[((Math.floor(bi / 5)) * S.CELDA + y) * W + (bi % 5) * S.CELDA + x]; if (c === S.AGUA || c === S.LAVA) liq++; } expect(liq, 'bioma ' + bi).toBeGreaterThan(30); }
+    // el borde de cada zona es roca salvo algún túnel estrecho
+    for (let bi = 0; bi < 20; bi++) { let abiertos = 0; const x0 = (bi % 5) * S.CELDA, y0 = Math.floor(bi / 5) * S.CELDA; for (let k = 0; k < S.CELDA; k++) if (sub.t[(y0 + 8) * W + x0 + k]) abiertos++; expect(abiertos).toBeLessThan(40); }
+  });
   it('determinista', () => { expect(S.generar(12345).t.slice(0, 5000)).toEqual(sub.t.slice(0, 5000)); expect(S.codigoEn(12345, -1, 5)).toBe(S.PARED); });
 });
 
@@ -26,7 +36,7 @@ describe('relieve de las cavernas (v0.99.310)', () => {
     let con = 0;
     for (let y = MU.Y_SUP; y < MU.Y_SUP + 400; y += 3) for (let x = 0; x < 400; x += 3) {
       const n = MU.nivelSubt(x, y);
-      if (n > 0) { con++; for (const [dx, dy] of [[-6, 0], [6, 0], [0, -6], [0, 6]]) expect(MU.esSueloSubt(MU.tipoSubt(x + dx, y + dy))).toBe(true); }
+      if (n > 0) { con++; for (const [dx, dy] of [[-4, 0], [4, 0], [0, -4], [0, 4]]) expect(MU.esSueloSubt(MU.tipoSubt(x + dx, y + dy))).toBe(true); }
       expect(n).toBeLessThanOrEqual(3);
     }
     expect(con).toBeGreaterThan(0);

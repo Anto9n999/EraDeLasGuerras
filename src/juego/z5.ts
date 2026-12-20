@@ -179,7 +179,7 @@ export const bocaCercana = (bocas: BocaCueva[], x: number, y: number, r = 3) => 
 
 // v0.99.311: memoria de las cuevas recorridas. 1 byte por casilla (0 = sin pisar, 1 = vista); se guarda por tramos alternos.
 /** Casillas a la redonda que ve el Rey en la oscuridad según la luz del bioma. */
-export const RADIO_VISTA_SUBT = { brillante: 13, media: 10, tenue: 8, oscuro: 6 } as const;
+export const RADIO_VISTA_SUBT = { brillante: 32, media: 26, tenue: 21, oscuro: 15 } as const;
 export function codificarExplorado(m: Uint8Array): string {
   const out: string[] = []; let cur = 0, n = 0;
   for (let i = 0; i < m.length; i++) { const v = m[i] ? 1 : 0; if (v === cur) n++; else { out.push(n.toString(36)); cur = v; n = 1; } }

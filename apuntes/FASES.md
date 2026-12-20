@@ -431,3 +431,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.323: Armas y vehículos de la Era Subterránea (Z5): 5 vehículos de mina, módulo Galería de minas, 8 armas y 4 armaduras con minerales de las cuevas
 - v0.99.324: Cuevas de la Z5 como biomas de superficie: solo setas, minas y madera segun bioma, temperatura extrema
 - v0.99.325: Z5: minerales de las cuevas en el libro del mundo y estalactitas y estalagmitas
+- v0.99.326: Cuevas de la Z5 rehechas: paisaje como la superficie con rios, lagos, relieve, zonas amplias y tuneles estrechos

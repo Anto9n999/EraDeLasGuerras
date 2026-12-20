@@ -33,69 +33,102 @@ function rng(sem: number) { let a = sem >>> 0 || 1; return () => { a = (a + 0x6d
 
 /** Índice (0..19) del bioma de una casilla: la rejilla con los bordes torcidos por ruido. */
 export function biomaDeCasilla(x: number, y: number, s: number) {
-  const wx = x + (ruido(x / 70, y / 70, s + 1) - 0.5) * 90, wy = y + (ruido(x / 70, y / 70, s + 2) - 0.5) * 90;
+  const wx = x + (ruido(x / 70, y / 70, s + 1) - 0.5) * 50, wy = y + (ruido(x / 70, y / 70, s + 2) - 0.5) * 50;
   const c = Math.max(0, Math.min(COLS - 1, Math.floor(wx / CELDA))), f = Math.max(0, Math.min(FILAS - 1, Math.floor(wy / CELDA)));
   return f * COLS + c;
 }
 
+/** v0.99.326 (rehecha a pedido del usuario): cada bioma se ve como la SUPERFICIE: terreno irregular con zonas amplias (ruido), RÍOS con
+ *  vados, LAGOS (o lava) y lo que en la superficie sería mar aquí es PARED de roca, que no se atraviesa. Cada zona de 320 x 320 está
+ *  rodeada de roca y solo se une a las otras por TÚNELES ESTRECHOS (árbol mínimo entre las partes + bucles). Siempre hay una gran
+ *  caverna sin agua en el centro de cada bioma (donde se puede construir) y una escalera de salida. Todo sale de la semilla. */
+function fbm3(x: number, y: number, s: number) { return ruido(x, y, s) * 0.55 + ruido(x * 2.1, y * 2.1, s + 1) * 0.3 + ruido(x * 4.3, y * 4.3, s + 2) * 0.15; }
 export function generar(semilla: number): Subterraneo {
-  const W = SUBT_W, H = SUBT_H, t = new Uint8Array(W * H), bioma = new Uint8Array(W * H);
+  const W = SUBT_W, H = SUBT_H, t = new Uint8Array(W * H), bioma = new Uint8Array(W * H), abre = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) bioma[y * W + x] = biomaDeCasilla(x, y, semilla);
   const r = rng(semilla ^ 0x5eed), salas: Sala[] = [], entradas: { x: number; y: number }[] = [];
-  const poner = (x: number, y: number, bi: number) => { if (x < 3 || y < 3 || x >= W - 3 || y >= H - 3) return; t[y * W + x] = bioma[y * W + x] + 1; void bi; };
-  const elipse = (cx: number, cy: number, rx: number, ry: number, bi: number, tosca: number) => {
-    for (let y = Math.floor(cy - ry - 4); y <= cy + ry + 4; y++) for (let x = Math.floor(cx - rx - 4); x <= cx + rx + 4; x++) {
-      const d = Math.hypot((x - cx) / rx, (y - cy) / ry), ruidoB = (ruido(x / 9, y / 9, semilla + 7) - 0.5) * tosca;
-      if (d + ruidoB < 1) poner(x, y, bi);
-    }
-  };
-  // salas: una gran caverna por zona y varias pequeñas (la primera es la de entrada, junto a la gran caverna)
+  const ID = ORDEN_BIOMAS;
+  // 1) terreno abierto: ruido de escala media + margen de roca alrededor de cada zona + caverna central forzada
+  const centros: { x: number; y: number; rx: number; ry: number }[] = [];
   for (let bi = 0; bi < COLS * FILAS; bi++) {
-    const ci = bi % COLS, cj = Math.floor(bi / COLS), x0 = ci * CELDA, y0 = cj * CELDA;
-    const gx = x0 + CELDA / 2 + (r() - 0.5) * 50, gy = y0 + CELDA / 2 + (r() - 0.5) * 50, grx = 62 + r() * 24, gry = 52 + r() * 22;
-    salas.push({ x: gx, y: gy, rx: grx, ry: gry, bioma: bi, grande: true }); elipse(gx, gy, grx, gry, bi, 0.5);
-    const n = 5 + Math.floor(r() * 4);
-    for (let k = 0; k < n; k++) {
-      const ang = r() * Math.PI * 2, dist = 105 + r() * 45, sx = Math.max(x0 + 24, Math.min(x0 + CELDA - 24, gx + Math.cos(ang) * dist)), sy = Math.max(y0 + 24, Math.min(y0 + CELDA - 24, gy + Math.sin(ang) * dist));
-      const rx = 6 + r() * 9, ry = 6 + r() * 9; salas.push({ x: sx, y: sy, rx, ry, bioma: bi, grande: false }); elipse(sx, sy, rx, ry, bi, 0.6);
+    const x0 = (bi % COLS) * CELDA, y0 = Math.floor(bi / COLS) * CELDA;
+    centros.push({ x: x0 + CELDA / 2 + (r() - 0.5) * 40, y: y0 + CELDA / 2 + (r() - 0.5) * 40, rx: 46 + r() * 14, ry: 40 + r() * 12 });
+  }
+  for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) {
+    const lx = x % CELDA, ly = y % CELDA, d = Math.min(lx, CELDA - 1 - lx, ly, CELDA - 1 - ly), m = Math.min(1, d / 60);
+    const n = fbm3(x / 46, y / 46, semilla + 5) + (m - 0.5) * 0.5;
+    if (d >= 9 && n > 0.545) abre[y * W + x] = 1;
+  }
+  centros.forEach((c, bi) => {
+    for (let y = Math.floor(c.y - c.ry - 4); y <= c.y + c.ry + 4; y++) for (let x = Math.floor(c.x - c.rx - 4); x <= c.x + c.rx + 4; x++) {
+      const d = Math.hypot((x - c.x) / c.rx, (y - c.y) / c.ry) + (ruido(x / 9, y / 9, semilla + 7) - 0.5) * 0.4;
+      if (d < 1 && x > 3 && y > 3 && x < W - 3 && y < H - 3) abre[y * W + x] = 1;
     }
+    salas.push({ x: c.x, y: c.y, rx: c.rx, ry: c.ry, bioma: bi, grande: true });
+  });
+  // 2) agua / lava: lagos, ríos con vados (nunca en el corazón de la gran caverna)
+  const CON_AGUA_I = (id: string) => (CON_AGUA.has(id) ? 1 : 0), CON_LAVA_I = (id: string) => (CON_LAVA.has(id) ? 1 : 0);
+  const liquido = new Uint8Array(W * H);
+  for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) {
+    const k = y * W + x; if (!abre[k]) continue;
+    const bi = bioma[k], id = ID[bi], c = centros[bi], core = Math.hypot((x - c.x) / c.rx, (y - c.y) / c.ry) < 0.62;
+    if (core) continue;
+    const lava = CON_LAVA_I(id), agua = CON_AGUA_I(id), cod = lava ? LAVA : AGUA;
+    const rio = Math.abs(ruido(x / 52, y / 52, semilla + 31) - 0.5), vado = ruido(x / 10, y / 10, semilla + 33) > 0.74;
+    const anchoRio = 0.016 + (agua || lava ? 0.022 : 0.006), lago = ruido(x / 26, y / 26, semilla + 35) > (agua || lava ? 0.66 : 0.8);
+    if ((rio < anchoRio && !vado) || lago) liquido[k] = cod;
   }
-  // túneles: árbol de expansión mínima (todo conectado) + enlaces extra (bucles)
-  const nS = salas.length, dentro = new Array<boolean>(nS).fill(false), enlaces: [number, number][] = [];
-  dentro[0] = true;
-  for (let k = 1; k < nS; k++) {
-    let mejor = Infinity, bi = -1, bj = -1;
-    for (let i = 0; i < nS; i++) if (dentro[i]) for (let j = 0; j < nS; j++) if (!dentro[j]) { const d = Math.hypot(salas[i].x - salas[j].x, salas[i].y - salas[j].y); if (d < mejor) { mejor = d; bi = i; bj = j; } }
-    dentro[bj] = true; enlaces.push([bi, bj]);
+  // 3) partes (componentes) transitables; las minúsculas se rellenan de roca
+  const pasa = (k: number) => abre[k] === 1 && liquido[k] === 0;
+  const comp = new Int32Array(W * H).fill(-1), reps: { x: number; y: number }[] = [], tam: number[] = [];
+  const cola = new Int32Array(W * H);
+  for (let k0 = 0; k0 < W * H; k0++) {
+    if (comp[k0] !== -1 || !pasa(k0)) continue;
+    let ini = 0, fin = 0, sx = 0, sy = 0; const id = reps.length; cola[fin++] = k0; comp[k0] = id;
+    while (ini < fin) { const k = cola[ini++], x = k % W, y = (k - x) / W; sx += x; sy += y; for (const nk of [k + 1, k - 1, k + W, k - W]) if (nk >= 0 && nk < W * H && comp[nk] === -1 && pasa(nk)) { comp[nk] = id; cola[fin++] = nk; } }
+    // representante: la casilla de la parte más cercana a su centro
+    const cx = sx / fin, cy = sy / fin; let mejor = Infinity, rx = 0, ry = 0;
+    for (let q = 0; q < fin; q++) { const k = cola[q], x = k % W, y = (k - x) / W, dd = (x - cx) ** 2 + (y - cy) ** 2; if (dd < mejor) { mejor = dd; rx = x; ry = y; } }
+    reps.push({ x: rx, y: ry }); tam.push(fin);
+    if (fin < 60) for (let q = 0; q < fin; q++) { abre[cola[q]] = 0; comp[cola[q]] = -2; }
   }
-  for (let k = 0; k < Math.floor(nS * 0.45); k++) {
-    const i = Math.floor(r() * nS); let j = -1, mejor = Infinity;
-    for (let q = 0; q < nS; q++) if (q !== i && !enlaces.some(([a, b]) => (a === i && b === q) || (a === q && b === i))) { const d = Math.hypot(salas[i].x - salas[q].x, salas[i].y - salas[q].y) * (0.7 + r() * 0.6); if (d < mejor && d < 260) { mejor = d; j = q; } }
-    if (j >= 0) enlaces.push([i, j]);
+  const vivas: number[] = []; for (let i = 0; i < reps.length; i++) if (tam[i] >= 60) vivas.push(i);
+  // 4) túneles estrechos: árbol mínimo entre las partes + algunos bucles
+  const enlaces: [number, number][] = [], dentro = new Array<boolean>(vivas.length).fill(false);
+  if (vivas.length) {
+    dentro[0] = true; const mejorD = vivas.map((v) => Math.hypot(reps[v].x - reps[vivas[0]].x, reps[v].y - reps[vivas[0]].y)), padre = vivas.map(() => 0);
+    for (let n = 1; n < vivas.length; n++) {
+      let bj = -1, bd = Infinity; for (let j = 0; j < vivas.length; j++) if (!dentro[j] && mejorD[j] < bd) { bd = mejorD[j]; bj = j; }
+      dentro[bj] = true; enlaces.push([vivas[padre[bj]], vivas[bj]]);
+      for (let j = 0; j < vivas.length; j++) if (!dentro[j]) { const d = Math.hypot(reps[vivas[j]].x - reps[vivas[bj]].x, reps[vivas[j]].y - reps[vivas[bj]].y); if (d < mejorD[j]) { mejorD[j] = d; padre[j] = bj; } }
+    }
+    for (let q = 0; q < Math.floor(vivas.length * 0.3); q++) {
+      const a = vivas[Math.floor(r() * vivas.length)]; let b = -1, bd = Infinity;
+      for (const v of vivas) if (v !== a && !enlaces.some(([i, j]) => (i === a && j === v) || (i === v && j === a))) { const d = Math.hypot(reps[v].x - reps[a].x, reps[v].y - reps[a].y); if (d < bd && d < 220) { bd = d; b = v; } }
+      if (b >= 0) enlaces.push([a, b]);
+    }
   }
   for (const [i, j] of enlaces) {
-    const a = salas[i], b = salas[j], L = Math.hypot(b.x - a.x, b.y - a.y), pasos = Math.ceil(L * 1.5), amp = 4 + r() * 10, fase = r() * 6.28, frec = 0.03 + r() * 0.05, ancho = 1.6 + r() * 1.4;
+    const a = reps[i], b = reps[j], L = Math.hypot(b.x - a.x, b.y - a.y), pasos = Math.ceil(L * 1.5), amp = 3 + r() * 9, fase = r() * 6.28, frec = 0.03 + r() * 0.05, ancho = 1.1 + r() * 1.6;
     const nx = -(b.y - a.y) / L, ny = (b.x - a.x) / L;
     for (let p = 0; p <= pasos; p++) {
       const u = p / pasos, off = Math.sin(u * L * frec + fase) * amp * Math.sin(u * Math.PI), cx = a.x + (b.x - a.x) * u + nx * off, cy = a.y + (b.y - a.y) * u + ny * off;
-      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (dx * dx + dy * dy <= ancho * ancho) poner(Math.round(cx + dx), Math.round(cy + dy), 0);
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (dx * dx + dy * dy <= ancho * ancho) { const x = Math.round(cx + dx), y = Math.round(cy + dy); if (x >= 3 && y >= 3 && x < W - 3 && y < H - 3) { abre[y * W + x] = 1; liquido[y * W + x] = 0; } }
     }
   }
-  // agua y lava dentro de la gran caverna (nunca sobre el anillo de paso)
-  for (const s of salas) {
-    if (!s.grande) continue;
-    const id = ORDEN_BIOMAS[s.bioma], cod = CON_AGUA.has(id) ? AGUA : CON_LAVA.has(id) ? LAVA : 0;
-    if (!cod) continue;
-    for (let y = Math.floor(s.y - s.ry); y <= s.y + s.ry; y++) for (let x = Math.floor(s.x - s.rx); x <= s.x + s.rx; x++) {
-      const d = Math.hypot((x - s.x) / s.rx, (y - s.y) / s.ry);
-      if (d < 0.55 && t[y * W + x] !== PARED && ruido(x / 14, y / 14, semilla + 11) > 0.58) t[y * W + x] = cod;
-    }
-  }
-  // escalera de salida en la primera sala pequeña de cada zona (su entrada); el centro de la sala queda libre
+  // 5) códigos de casilla
+  for (let k = 0; k < W * H; k++) if (abre[k]) t[k] = liquido[k] || bioma[k] + 1;
+  // 6) escalera de salida: una casilla con sitio libre a unas 55 casillas de la gran caverna de cada zona
   for (let bi = 0; bi < COLS * FILAS; bi++) {
-    const s = salas.find((q) => q.bioma === bi && !q.grande)!, x = Math.round(s.x), y = Math.round(s.y);
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) t[(y + dy) * W + x + dx] = bioma[(y + dy) * W + x + dx] + 1;
-    t[y * W + x] = SALIDA; entradas.push({ x: x + 0.5, y: y + 1.5 });
+    const c = centros[bi]; let puesta = false;
+    for (let intento = 0; intento < 400 && !puesta; intento++) {
+      const ang = r() * Math.PI * 2, dist = 50 + r() * 35 + intento * 0.1, x = Math.round(c.x + Math.cos(ang) * dist), y = Math.round(c.y + Math.sin(ang) * dist);
+      if (x < 6 || y < 6 || x >= W - 6 || y >= H - 6 || bioma[y * W + x] !== bi) continue;
+      let ok = true; for (let dy = -2; dy <= 2 && ok; dy++) for (let dx = -2; dx <= 2; dx++) { const q = t[(y + dy) * W + x + dx]; if (q < 1 || q > 20) { ok = false; break; } }
+      if (!ok) continue;
+      t[y * W + x] = SALIDA; entradas.push({ x: x + 0.5, y: y + 1.5 }); salas.push({ x, y, rx: 3, ry: 3, bioma: bi, grande: false }); puesta = true;
+    }
+    if (!puesta) { const x = Math.round(c.x + c.rx * 0.5), y = Math.round(c.y); t[y * W + x] = SALIDA; entradas.push({ x: x + 0.5, y: y + 1.5 }); salas.push({ x, y, rx: 3, ry: 3, bioma: bi, grande: false }); }
   }
   return { t, bioma, salas, entradas, enlaces };
 }

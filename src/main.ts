@@ -9619,13 +9619,13 @@ function dibujarLucesSubt() {
   const brillo = (x: number, y: number, r: number, col: string, a: string) => { const [px, py] = aPantalla(cam, x, y), g = ctx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, col + a); g.addColorStop(1, col + '00'); ctx.fillStyle = g; ctx.fillRect(px - r, py - r, r * 2, r * 2); };
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const f of filonesVisibles()) if (f.rareza >= 3 && visto2(f.x, f.y) && !Z5.filonAgotado(estado.z5, f.clave, Date.now())) brillo(f.x, f.y - 0.5, (2 + f.rareza) * s * 0.7, Z5.BIOMAS_Z5[f.bioma].color, '70');
-  for (const [x, y] of lavasVisibles()) if (visto2(x, y)) brillo(x, y, 3.2 * s, '#ff7a20', '38');
+  for (const [x, y] of lavasVisibles()) if (visto2(x, y)) brillo(x, y, 2.2 * s, '#ff7a20', '16');
   ctx.restore();
 }
 function dibujarOscuridadSubt() {
   dibujarMemoriaSubt();
   const b = biomaSubtEn(estado.rey.x, estado.rey.y), luz = b?.luz ?? 'tenue';
-  const a = (luz === 'brillante' ? 0.45 : luz === 'media' ? 0.68 : luz === 'tenue' ? 0.8 : 0.9) * (cam.s < 6 ? 0.4 : 1), radio = Math.max(220, (luz === 'brillante' ? 16 : luz === 'media' ? 12 : luz === 'tenue' ? 9 : 6) * cam.s);
+  const a = (luz === 'brillante' ? 0.25 : luz === 'media' ? 0.42 : luz === 'tenue' ? 0.55 : 0.72) * (cam.s < 6 ? 0.6 : 1), radio = Math.max(260, (luz === 'brillante' ? 36 : luz === 'media' ? 29 : luz === 'tenue' ? 23 : 16) * cam.s); // v0.99.326: se ve el paisaje, como en la superficie
   const [px, py] = aPantalla(cam, estado.rey.x, estado.rey.y);
   const g = ctx.createRadialGradient(px, py, radio * 0.25, px, py, radio);
   g.addColorStop(0, 'rgba(2,2,8,0)'); g.addColorStop(1, `rgba(2,2,8,${a})`);
