@@ -39,3 +39,4 @@
 - v0.99.314 HECHO: ventisca real del sur que arrasa la superficie. Pendiente: colonia en cavernas, fauna superficie, mapa de lo explorado, suerte.
 - v0.99.315 HECHO: colonias bajo tierra (regla en motivoNoColocar). Falta probarlo fundando una de verdad. Pendiente: fauna superficie, mapa de lo explorado, suerte.
 - v0.99.316 HECHO: fauna y flora de la superficie. Pendiente: mapa de lo explorado, suerte, probar colonia subterranea, paredes/estalactitas.
+- v0.99.317 HECHO: minimapa con memoria de cuevas. Pendiente: suerte, probar colonia subterranea, paredes/estalactitas, luz en cristales.

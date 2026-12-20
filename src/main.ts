@@ -5946,6 +5946,14 @@ function dibujarMinimapaRey() {
     ng.globalCompositeOperation = 'source-in'; ng.fillStyle = '#e9dcbc'; ng.fillRect(0, 0, W, W); ng.globalCompositeOperation = 'source-over';
     mctx.globalAlpha = 0.94; mctx.drawImage(nc, 0, 0); mctx.globalAlpha = 1;
   }
+  if (M.enSubt(r.x, r.y)) { // v0.99.317: bajo tierra el mapa solo enseña las cuevas ya recorridas (el resto, papel en blanco)
+    const cv = memoriaSubt(), nc = mrNiebla ??= document.createElement('canvas'); nc.width = W; nc.height = W; const ng = nc.getContext('2d')!;
+    ng.clearRect(0, 0, W, W); ng.imageSmoothingEnabled = false;
+    const sx = Math.max(0, x0), sy = Math.max(0, y0 - M.Y_SUP), ex = Math.min(SB.SUBT_W, x0 + MR_LADO), ey = Math.min(SB.SUBT_H, y0 - M.Y_SUP + MR_LADO);
+    if (ex > sx && ey > sy) ng.drawImage(cv, sx, sy, ex - sx, ey - sy, (sx - x0) * k, (sy + M.Y_SUP - y0) * k, (ex - sx) * k, (ey - sy) * k);
+    ng.globalCompositeOperation = 'source-in'; ng.fillStyle = '#e9dcbc'; ng.fillRect(0, 0, W, W); ng.globalCompositeOperation = 'source-over';
+    mctx.drawImage(nc, 0, 0);
+  }
   const dentro = (x: number, y: number) => x > x0 && x < x0 + MR_LADO && y > y0 && y < y0 + MR_LADO;
   const P = (x: number, y: number) => [(x - x0) * k, (y - y0) * k] as const;
   if (performance.now() - mrPinsT > 600) { mrPinsT = performance.now(); mrPins = pinsMapaRey(x0, y0, dentro); }

@@ -422,3 +422,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.314: Ventiscas reales en el sur (Z5)
 - v0.99.315: Colonias en las cavernas de la Z5
 - v0.99.316: Vida de la superficie del sur (Z5)
+- v0.99.317: Minimapa bajo tierra con memoria de cuevas
