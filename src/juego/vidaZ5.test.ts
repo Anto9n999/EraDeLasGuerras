@@ -13,7 +13,7 @@ describe('vida de las cuevas de la Z5', () => {
   });
   it('viven solo en suelos subterraneos de su bioma', () => {
     for (const e of LISTA_Z5) expect(FAUNA_Z5[e.id].terreno).toEqual([SUELO_SUBT + e.bioma]);
-    for (const p of Object.values(PLANTAS_Z5)) for (const t of p.terreno as number[]) expect(t).toBeGreaterThanOrEqual(SUELO_SUBT);
+    for (const p of Object.entries(PLANTAS_Z5).filter(([k]) => !k.startsWith('z5s_')).map(([, v]) => v)) for (const t of p.terreno as number[]) expect(t).toBeGreaterThanOrEqual(SUELO_SUBT);
   });
   it('todas tienen dibujo y estan registradas', () => {
     for (const id of IDS_Z5) { expect(FICHAS_Z5[id]).toBeTruthy(); expect((FAUNA as Record<string, unknown>)[id]).toBeTruthy(); }
@@ -22,5 +22,16 @@ describe('vida de las cuevas de la Z5', () => {
   });
   it('los monstruos de tierra son fieras', () => {
     for (const e of LISTA_Z5.filter((x) => x.monstruo && FAUNA_Z5[x.id].hab === 'tierra')) expect((FIERAS as Set<string>).has(e.id)).toBe(true);
+  });
+});
+
+import { LISTA_SUP_Z5 } from './vidaZ5';
+import { T } from '../mundo/mundo';
+describe('vida de la superficie del sur (v0.99.316)', () => {
+  it('hay bichos y plantas del desierto nevado y los monstruos son fieras', () => {
+    expect(LISTA_SUP_Z5.length).toBeGreaterThanOrEqual(10);
+    for (const e of LISTA_SUP_Z5) { expect(FAUNA_Z5[e.id].terreno).toEqual([T.DESIERTO_NEVADO]); expect(FICHAS_Z5[e.id]).toBeTruthy(); }
+    expect(Object.keys(PLANTAS_Z5).some((k) => k.startsWith('z5s_'))).toBe(true);
+    for (const e of LISTA_SUP_Z5.filter((x) => x.monstruo && FAUNA_Z5[x.id].hab === 'tierra')) expect((FIERAS as Set<string>).has(e.id)).toBe(true);
   });
 });

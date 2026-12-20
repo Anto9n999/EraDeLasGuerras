@@ -359,6 +359,7 @@ const DENSIDAD: Record<number, number> = { [PR]: 0.55, [BO]: 0.55, [SE]: 0.6, [S
 heredarDensidad(DENSIDAD);
 DENSIDAD[T.MAR_HELADO] = 0.18; // v0.99.190: focas, pingüinos y aves sobre la banquisa
 for (let i = 0; i < 20; i++) DENSIDAD[SUELO_SUBT + i] = 0.55; // v0.99.309: cuevas de la Z5
+DENSIDAD[52] = 0.35; // v0.99.316: desierto nevado del sur (T.DESIERTO_NEVADO)
 DENSIDAD[T.GEISERES] = 0.5; DENSIDAD[T.TURBERA_HELADA] = 0.45; DENSIDAD[T.BOSQUE_ESCARCHA] = 0.45; DENSIDAD[T.ESTEPA_MAMUT] = 0.5; DENSIDAD[T.AGUJAS_HIELO] = 0.25;
 /** Animales salvajes de la zona: 1 o 2 por celda, siempre los mismos. `cazados` = claves cazadas (y hasta cuándo). */
 export function salvajesEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number, cazados?: { get(clave: string): number | undefined }, ahora = 0): Salvaje[] {

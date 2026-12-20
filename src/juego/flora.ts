@@ -292,6 +292,7 @@ export interface PlantaMapa { clave: string; id: IdPlanta; x: number; y: number 
 const DENSIDAD: Record<number, number> = { [PR]: 0.5, [BO]: 0.5, [SE]: 0.55, [CO]: 0.4, [MO]: 0.22, [CU]: 0.08, [DE]: 0.22, [SA]: 0.45, [TU]: 0.22, [CI]: 0.5, [VO]: 0.12, [AR]: 0.2, [LA]: 0.35, [RI]: 0.3 };
 heredarDensidad(DENSIDAD);
 for (let i = 0; i < 20; i++) DENSIDAD[SUELO_SUBT + i] = 0.5; // v0.99.309: cuevas de la Z5
+DENSIDAD[52] = 0.3; // v0.99.316: desierto nevado del sur (T.DESIERTO_NEVADO)
 DENSIDAD[T.GEISERES] = 0.45; DENSIDAD[T.TURBERA_HELADA] = 0.4; DENSIDAD[T.BOSQUE_ESCARCHA] = 0.35; DENSIDAD[T.ESTEPA_MAMUT] = 0.3; DENSIDAD[T.AGUJAS_HIELO] = 0.18; // v0.99.190
 export function plantaEn(tipo: number, r: number, est?: Estacion, norte = false): IdPlanta | null {
   const c = IDS_PLANTAS.filter((id) => (PLANTAS[id].terreno as number[]).includes(tipo) && enEstacion(id, est) && (norte || !PLANTAS[id].soloNorte));

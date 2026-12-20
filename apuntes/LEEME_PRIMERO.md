@@ -139,10 +139,10 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   - **v0.99.313: Taller de amuletos y estatuas (Z5).** Edificio nuevo (era 4, requiere la fábrica de bombas; Industria > Fábricas): con los minerales de los filones se fabrican amuletos (máx. 6) y se levantan estatuas (rareza 4-5) desde su panel. Bonos aplicados: ataque/vida/defensa (Rey), velocidad, producción, oro y comida (ciudad). `bonosZ5` en z5.ts.
   - **v0.99.314: ventiscas reales en la superficie del sur (Z5).** Cada 8 min (aviso 45 s, dura 30 s) se ve la tormenta (más fuerte, frena al Rey sin armadura de escarcha) y, al empezar, destruye todo lo construido en la superficie de la Z5 (colonias incluidas). Bajo tierra no pasa nada. `tickVentiscaSur` en main.ts.
   - **v0.99.315: colonias en las cavernas de la Z5.** Una colonia (Oficina colonial, Rey en persona) se puede fundar bajo tierra sin el límite de 400 casillas, sobre suelo de cueva llano a un solo nivel; allí no llegan las ventiscas. NO probado fundando de verdad en el navegador (solo tsc y tests).
+  - **v0.99.316: vida de la superficie del sur (Z5).** 14 criaturas (4 monstruos fiera) y 5 plantas del desierto nevado (`LISTA_SUP_Z5` en vidaZ5.ts, ids `z5s_`), con dibujo por arquetipos en tonos de nieve.
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.304: Industria 2: camiones que se mueven de verdad, cadena textil y 3 fabricas unicas
 - v0.99.305: Z5 etapa 1: datos y reglas (20 biomas subterraneos, 100 minerales, bombas, ventisca, amuletos, estatuas); aun no jugable
 - v0.99.306: Z5 etapa 2: region sur (banquisa de hielo grueso, desierto nevado, rompehielos pesado, frio y turbulencias)
 - v0.99.307: Z5 etapa 3: fabrica de bombas, bocas de cueva selladas en el desierto nevado, abrirlas con bombas
@@ -154,3 +154,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.313: Taller de amuletos y estatuas de la Z5
 - v0.99.314: Ventiscas reales en el sur (Z5)
 - v0.99.315: Colonias en las cavernas de la Z5
+- v0.99.316: Vida de la superficie del sur (Z5)
