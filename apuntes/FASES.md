@@ -420,3 +420,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.312: Filones y minería en las cuevas de la Z5
 - v0.99.313: Taller de amuletos y estatuas de la Z5
 - v0.99.314: Ventiscas reales en el sur (Z5)
+- v0.99.315: Colonias en las cavernas de la Z5

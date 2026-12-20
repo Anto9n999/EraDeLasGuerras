@@ -37,3 +37,4 @@
 - v0.99.312 HECHO: filones y minería (E). Siguiente: taller de amuletos y estatuas con sus bonos aplicados.
 - v0.99.313 HECHO: taller de amuletos y estatuas con bonos aplicados. Pendiente: suerte (no aplicada), colonia en cavernas, ventisca real, fauna superficie, mapa de lo explorado.
 - v0.99.314 HECHO: ventisca real del sur que arrasa la superficie. Pendiente: colonia en cavernas, fauna superficie, mapa de lo explorado, suerte.
+- v0.99.315 HECHO: colonias bajo tierra (regla en motivoNoColocar). Falta probarlo fundando una de verdad. Pendiente: fauna superficie, mapa de lo explorado, suerte.

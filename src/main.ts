@@ -6634,7 +6634,12 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ign
     const isla = M.enPoniente(x) ? M.islaCerca(x, y) : null; // v0.99.16: en el Poniente, solo en islas vírgenes (sin límite de distancia)
     if (isla && PL.esPuertoLibre(isla.isla)) return `${PL.nombrePuerto(isla.isla)} es un puerto libre: nadie puede colonizarlo.`;
     if (isla && isla.isla.tipo !== 'virgen') return `${isla.isla.nombre} no es tierra libre: solo se fundan colonias en las islas vírgenes del Poniente.`;
-    if (!isla && Math.hypot(x - c.x, y - c.y) > 400) return 'Demasiado lejos de tu ciudad (máx. 400 casillas).';
+    const bajoTierra = y >= M.Y_SUP; // v0.99.315: colonias en las grandes cavernas de la Z5 (a salvo de las ventiscas)
+    if (!isla && !bajoTierra && Math.hypot(x - c.x, y - c.y) > 400) return 'Demasiado lejos de tu ciudad (máx. 400 casillas).';
+    if (bajoTierra) {
+      const n0 = M.nivelEn(x, y);
+      for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) if (!M.esSueloSubt(M.tipoEn(x + i, y + j)) || M.nivelEn(x + i, y + j) !== n0) return 'Bajo tierra la colonia necesita suelo de cueva llano y a un solo nivel (una caverna grande, lejos de los acantilados).';
+    }
     if (estado.eco.edificios.some((b) => b.tipo === 'colonia' && Math.hypot(b.x - x, b.y - y) < 16)) return 'Ya hay una colonia muy cerca.';
     const maxC = E.maxColonias(estado.eco), nC = estado.eco.edificios.filter((b) => b.tipo === 'colonia').length; // v0.99.59
     if (!maxC) return 'Primero construye la Casa de Ultramar en tu ciudad: sin ella no se fundan colonias.';
