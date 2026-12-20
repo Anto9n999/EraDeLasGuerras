@@ -443,3 +443,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.335: Pulido: columna izquierda sin tapar, ritmo de oro con territorios, oro de territorios equilibrado
 - v0.99.336: Arreglo del HUD en pantallas anchas (más de 1440 px)
 - v0.99.337: Notificaciones sin emoticonos
+- v0.99.338: Pulido: textos de paneles que no se leían

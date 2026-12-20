@@ -13,6 +13,7 @@
   --apagado: #8f7c5c;
   --bien: #9fdc7a;
   --mal: #ff8a70;
+  --aviso: #ffcf9a;
   --agua: #9cc8f0;
   --sombra: 0 3px 0 #120b04, 0 6px 18px rgba(0, 0, 0, 0.35);
   --radio: 8px;
@@ -1306,7 +1307,7 @@ details.plegable[open] > summary.tec-titulo::before { content: "▾ "; }
   --latón: #8a3a1e; --latón-osc: #a8895a; --cobre: #b5683a;
   --panel: #e6d4ab; --panel-2: #e2cfa3; --borde: #a8895a;
   --tinta: #3a2a14; --tenue: #6e5634; --apagado: #8a7350;
-  --bien: #3d6b25; --mal: #9e2a16; --agua: #2f5f86;
+  --bien: #3d6b25; --mal: #9e2a16; --agua: #2f5f86; --aviso: #9a5a10; --oro: #8a5a08;
   --sombra: 0 2px 0 #7a5a2e88, 0 6px 16px rgba(0, 0, 0, 0.3);
   --madera-1: #eadbb6; --madera-2: #dcc79c; --brillo: rgba(255, 255, 255, 0.22); --remache: none;
   --papel: radial-gradient(ellipse at 12% 20%, #b8925a26 0 8%, transparent 22%), radial-gradient(ellipse at 85% 75%, #9a74402a 0 6%, transparent 18%), radial-gradient(ellipse at 60% 8%, #a0804a18 0 10%, transparent 26%), linear-gradient(180deg, #eadbb6, #dcc79c);
