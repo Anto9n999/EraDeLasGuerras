@@ -2,7 +2,9 @@
 import { T } from '../mundo/mundo';
 import type { Recurso } from './economia';
 
-export interface Mineral { id: string; nombre: string; tier: number; color: string; peso: number; rec: Recurso; mult: number; amb: Ambiente[]; icono: string }
+export interface Mineral { id: string; nombre: string; tier: number; color: string; peso: number; rec: Recurso; mult: number; amb: Ambiente[]; icono: string;
+  /** v0.99.345: zona donde es EXCLUSIVO (1 Continente, 2 Poniente, 3 Reinadas, 4 Norte); sin zona = compartido por todas */ zona?: number;
+  /** terrenos propios (los exclusivos no usan los ambientes genéricos) */ terr?: number[] }
 export type Ambiente = 'roca' | 'arido' | 'humedo' | 'volcan' | 'frio' | 'llano' | 'cueva';
 export const TERRENO_AMB: Record<Exclude<Ambiente, 'cueva'>, number[]> = {
   roca: [T.COLINA, T.MONTANA, T.ALTA_MONTANA, T.CUMBRE, T.TAIGA, T.ESTEPA, T.PILAR, T.ISLA_ACANTILADO, T.CANON, T.MONTANA_HIELO, T.BOSQUE_PILARES],
@@ -36,8 +38,55 @@ LISTA.forEach((fila, tier) => fila.forEach(([nombre, rec, color], i) => {
   MINERALES[id] = { id, nombre, tier, color, rec, mult: [1, 1, 1, 1, 1.2, 1.5, 1.5, 2, 3, 5][tier], peso: Math.max(0.4, 10 - i * 0.9), amb: AMB_TIER[tier], icono: ICONO[tier] };
   IDS_MINERALES.push(id);
 }));
-export const minerales = (tier: number) => IDS_MINERALES.filter((i) => MINERALES[i].tier === tier);
-export const terrenoDe = (m: Mineral) => [...new Set(m.amb.flatMap((a) => (a === 'cueva' ? [] : TERRENO_AMB[a])))];
+// ---------------- v0.99.345: 100 minerales EXCLUSIVOS de cada zona (los 100 de arriba son compartidos; las cuevas de la Z5 tienen otros 100) ----------------
+// Cuanto más lejos está la zona, más alto es su nivel: Continente 1-5, Poniente 2-7, Reinadas 4-9, Norte 5-9.
+// Se pican en sus yacimientos (minas.ts, solo en esa zona), salen en las cuevas y mazmorras de la zona y los sueltan los animales
+// encantados del Poniente y las Reinadas. Las armaduras de zona (armadurasZona.ts) los piden.
+const Z1 = [T.PRADERA, T.BOSQUE, T.COLINA, T.MONTANA, T.SECUOYAS, T.CIENAGA, T.DESIERTO, T.SABANA, T.SELVA, T.TAIGA, T.ESTEPA, T.TIERRAS_ROJAS, T.ALTA_MONTANA, T.VOLCAN, T.MANGLAR, T.TUNDRA];
+const Z2 = [T.ARENA, T.PILAR, T.ISLA_ACANTILADO, T.ISLA_VOLCANICA, T.BOSQUE_SUMERGIDO, T.PRADO_MARINO, T.CUMBRE];
+const Z3 = [T.CENIZA, T.BOSQUE_ARCANO, T.CRISTALES, T.BREA, T.CHATARRAL, T.GRIETA_DRAGONES, T.CANON, T.BOSQUE_PILARES, T.CUMBRE];
+const Z4 = [T.BOSQUE_ESCARCHA, T.GEISERES, T.TURBERA_HELADA, T.AGUJAS_HIELO, T.ESTEPA_MAMUT, T.MONTANA_HIELO, T.ICEBERG, T.GLACIAR, T.CUMBRE];
+// nombre | nivel | recurso | color
+const EXCLUSIVOS: [number, number[], [string, number, Recurso, string][]][] = [
+  [1, Z1, [['Cobre de secuoya', 1, 'cobre', '#c8743a'], ['Hierro de pantano', 1, 'hierro', '#7a5a3a'], ['Ámbar de resina', 2, 'oro', '#e0a030'], ['Piedra de molino', 1, 'piedra', '#a8a090'], ['Estaño de río', 2, 'cobre', '#c0c8cc'],
+    ['Ocre rojo', 2, 'oro', '#b8502a'], ['Plata de las colinas', 3, 'oro', '#dce0e8'], ['Granito real', 3, 'piedra', '#b89a9a'], ['Bronce nativo', 3, 'laton', '#b8883a'], ['Ágata de sabana', 3, 'oro', '#d88a5a'],
+    ['Lapislázuli del rey', 4, 'oro', '#2a48c0'], ['Ojo de tigre', 4, 'oro', '#b8862a'], ['Ónice del continente', 4, 'piedra', '#2a242a'], ['Corindón de secuoya', 5, 'oro', '#c84a5a'], ['Oro de la corona', 5, 'oro', '#ffd040']]],
+  [2, Z2, [['Sal marina', 2, 'oro', '#f0f4f8'], ['Coral rojo', 2, 'oro', '#e84a4a'], ['Nácar', 2, 'oro', '#f0e8f0'], ['Basalto de isla', 2, 'piedra', '#3a3a40'], ['Piedra pómez', 3, 'piedra', '#c8c0b0'],
+    ['Perla negra', 3, 'oro', '#2a2a3a'], ['Cobre de pecio', 3, 'cobre', '#5aa88a'], ['Ámbar marino', 3, 'oro', '#e8a840'], ['Azufre de isla', 3, 'carbon', '#f0e040'], ['Obsidiana de pilar', 4, 'piedra', '#1a1828'],
+    ['Aguamarina del Poniente', 4, 'oro', '#5ad8f0'], ['Hierro de los pilares', 4, 'hierro', '#8a6a5a'], ['Coral azul', 4, 'oro', '#3a7ae8'], ['Perla de tormenta', 5, 'eter', '#c8d8ff'], ['Plata de sirena', 5, 'oro', '#e0f0f8'],
+    ['Cristal de sal', 5, 'eter', '#e8f8ff'], ['Escama de leviatán', 5, 'hierro', '#3a8a9a'], ['Piedra de marea', 5, 'eter', '#3aa8c8'], ['Latón de los piratas', 5, 'laton', '#d8a848'], ['Ámbar del kraken', 6, 'eter', '#ff9a3a'],
+    ['Perla de luna', 6, 'eter', '#f0f0ff'], ['Coral de éter', 6, 'eter', '#8ae8ff'], ['Corazón de isla', 6, 'hierro', '#8a3a2a'], ['Lágrima del Poniente', 7, 'eter', '#6ad0ff'], ['Perla abisal', 7, 'eter', '#1a2a5a']]],
+  [3, Z3, [['Ceniza fundida', 4, 'carbon', '#5a4a4a'], ['Brea fósil', 4, 'carbon', '#2a2018'], ['Chatarra de los reyes', 4, 'hierro', '#8a7a6a'], ['Cristal de cañón', 4, 'eter', '#e0a8f0'], ['Hierro de las Reinadas', 5, 'hierro', '#6a4a4a'],
+    ['Escama de dragón joven', 5, 'hierro', '#3a8a4a'], ['Latón arcano', 5, 'laton', '#e0b858'], ['Ámbar arcano', 5, 'eter', '#f0a8ff'], ['Rubí de ceniza', 5, 'oro', '#c8283a'], ['Ópalo de fuego', 6, 'oro', '#ff7a4a'],
+    ['Acero negro', 6, 'hierro', '#2a2a34'], ['Cristal real', 6, 'eter', '#c8a8ff'], ['Hueso de wyrm', 6, 'oro', '#e8dcb8'], ['Esmeralda arcana', 6, 'oro', '#2ae88a'], ['Piedra de los pilares', 6, 'piedra', '#9a7a6a'],
+    ['Diente de dragón', 7, 'oro', '#f0e8d0'], ['Sangre de brea', 7, 'eter', '#5a1a1a'], ['Cristal de la grieta', 7, 'eter', '#ff5a3a'], ['Oro de los reyes caídos', 7, 'oro', '#f8c828'], ['Hierro estelar', 7, 'hierro', '#4a4a6a'],
+    ['Fuego de dragón petrificado', 8, 'eter', '#ff4a1a'], ['Escama de dragón anciano', 8, 'hierro', '#1a6a3a'], ['Corona fundida', 8, 'oro', '#e8a828'], ['Gema de la grieta', 8, 'eter', '#c81a4a'], ['Cristal del bosque arcano', 8, 'eter', '#b87aff'],
+    ['Corazón de dragón', 9, 'eter', '#ff1a3a'], ['Alma de las Reinadas', 9, 'eter', '#e8c8ff'], ['Acero de los dioses', 9, 'hierro', '#c8d8f0'], ['Ojo de la grieta', 9, 'eter', '#ff8a1a'], ['Trono petrificado', 9, 'oro', '#ffe070']]],
+  [4, Z4, [['Hielo azul', 5, 'eter', '#7ac8ff'], ['Hierro de escarcha', 5, 'hierro', '#9ab0c8'], ['Marfil de mamut', 5, 'oro', '#f0e8d8'], ['Turba helada', 5, 'carbon', '#4a5a5a'], ['Sal de géiser', 5, 'oro', '#e8f0f0'],
+    ['Cuarzo polar', 6, 'eter', '#e8f8ff'], ['Plata de aurora', 6, 'oro', '#d8f0e8'], ['Cobre de la ventisca', 6, 'cobre', '#d89a6a'], ['Azufre de géiser', 6, 'carbon', '#e8e868'], ['Granito helado', 6, 'piedra', '#c8d0d8'],
+    ['Zafiro de hielo', 7, 'oro', '#4a7aff'], ['Ámbar de mamut', 7, 'oro', '#e8a838'], ['Cristal de aurora', 7, 'eter', '#7affc8'], ['Acero de escarcha', 7, 'hierro', '#b8d0e8'], ['Diamante polar', 7, 'oro', '#e8ffff'],
+    ['Lágrima de yeti', 7, 'eter', '#c8e8ff'], ['Hielo negro', 8, 'eter', '#1a2a3a'], ['Corazón de glaciar', 8, 'eter', '#5ab8ff'], ['Estrella polar', 8, 'eter', '#fff8e0'], ['Colmillo de mamut ancestral', 8, 'oro', '#f8f0e0'],
+    ['Hierro de la banquisa', 8, 'hierro', '#6a8aa8'], ['Piedra del deshielo', 8, 'piedra', '#9ac8e8'], ['Luz de aurora sólida', 9, 'eter', '#8affe0'], ['Hielo eterno del polo', 9, 'eter', '#c8f0ff'], ['Corona de escarcha', 9, 'oro', '#e0f0ff'],
+    ['Alma del invierno', 9, 'eter', '#f0f8ff'], ['Núcleo del géiser', 9, 'eter', '#ff9a6a'], ['Fósil de leviatán helado', 9, 'oro', '#a8c8d8'], ['Cristal del fin del mundo', 9, 'eter', '#d8e8ff'], ['Acero boreal', 9, 'hierro', '#a8f0ff']]],
+];
+EXCLUSIVOS.forEach(([zona, terr, fila]) => fila.forEach(([nombre, tier, rec, color], i) => {
+  const id = slug(nombre);
+  MINERALES[id] = { id, nombre, tier, color, rec, mult: [1, 1, 1, 1, 1.2, 1.5, 1.5, 2, 3, 5][tier] * 1.25, peso: Math.max(0.5, (zona === 1 ? 3 : 6) - (i % 10) * 0.4), amb: tier >= 7 ? ['cueva'] : [], icono: ICONO[tier], zona, terr };
+  IDS_MINERALES.push(id);
+}));
+export const NOMBRE_ZONA_MIN = ['', 'el Continente', 'el Mar del Poniente', 'las Tierras Reinadas', 'el Norte helado'];
+/** Zona del mundo de una casilla (1 Continente, 2 Poniente, 3 Reinadas, 4 Norte, 5 Sur). */
+export const zonaMin = (x: number, y: number) => (y < 0 ? 4 : y >= 32768 ? 5 : x < 0 ? 2 : x >= 32768 ? 3 : 1);
+/** ¿Puede salir este mineral en esa zona? (los compartidos, en todas) */
+export const deZona = (m: Mineral, zona: number) => !m.zona || m.zona === zona;
+/** Nivel máximo de los minerales COMPARTIDOS de cueva en cada zona: lo más alto, solo en las zonas lejanas. */
+export const TIER_MAX_ZONA = [9, 7, 8, 9, 9, 9];
+/** Minerales COMPARTIDOS de un nivel (ofrendas, armería, fusiones y picos solo piden de estos). */
+export const minerales = (tier: number) => IDS_MINERALES.filter((i) => MINERALES[i].tier === tier && !MINERALES[i].zona);
+/** Todos los de un nivel, exclusivos incluidos (inventario). */
+export const mineralesTier = (tier: number) => IDS_MINERALES.filter((i) => MINERALES[i].tier === tier);
+export const exclusivosDe = (zona: number) => IDS_MINERALES.filter((i) => MINERALES[i].zona === zona);
+export const terrenoDe = (m: Mineral) => m.terr ? (m.tier >= 7 ? [] : m.terr) : [...new Set(m.amb.flatMap((a) => (a === 'cueva' ? [] : TERRENO_AMB[a])))];
 
 // ---------------- picos ----------------
 export interface Pico { nivel: number; id: string; nombre: string; color: string; durabilidad: number; velocidad: number; receta: { mineral?: string; n: number }[]; madera: number }

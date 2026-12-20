@@ -29,7 +29,8 @@ describe('cuevas', () => {
   });
   it('los minerales 7-9 solo salen en cuevas hondas', () => {
     expect(CU.mineralesDeCueva(1).some((i) => MI.MINERALES[i].tier >= 7)).toBe(false);
-    expect(CU.mineralesDeCueva(5).some((i) => MI.MINERALES[i].tier === 9)).toBe(true);
+    expect(CU.mineralesDeCueva(5, 3).some((i) => MI.MINERALES[i].tier === 9 && !MI.MINERALES[i].zona)).toBe(true);
+    expect(CU.mineralesDeCueva(5, 1).some((i) => MI.MINERALES[i].tier >= 8)).toBe(false);
   });
   it('mejoras reducen choques; guardias resuelven amenazas', () => {
     expect(CU.probChoque(3, 3, 3)).toBeLessThan(CU.probChoque(3, 3, 0));

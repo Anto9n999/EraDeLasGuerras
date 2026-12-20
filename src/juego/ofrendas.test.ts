@@ -5,8 +5,9 @@ import * as MI from './minerales';
 describe('v0.92 ofrendas del castillo', () => {
   it('entre todas piden cada uno de los 100 minerales exactamente una vez', () => {
     const mins = Object.values(OF.OFRENDAS).flatMap((o) => o.minerales.map(([m]) => m));
-    expect(mins.length).toBe(MI.IDS_MINERALES.length);
-    expect(new Set(mins).size).toBe(MI.IDS_MINERALES.length);
+    const comp = MI.IDS_MINERALES.filter((i) => !MI.MINERALES[i].zona).length;
+    expect(mins.length).toBe(comp);
+    expect(new Set(mins).size).toBe(comp);
   });
   it('lo común primero, lo de las cuevas al final, y nunca un mineral sin el pico ya fabricable', () => {
     expect(OF.OFRENDAS[2].minerales.every(([m]) => MI.MINERALES[m].tier === 0)).toBe(true);

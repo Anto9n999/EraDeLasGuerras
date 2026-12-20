@@ -138,6 +138,7 @@ import * as FP from './juego/faunaPolar';
 import * as NV from './juego/nieve';
 import * as VZ from './juego/vehiculosZ4';
 import * as AZ5 from './juego/armasZ5';
+import * as AZN from './juego/armadurasZona';
 import * as TOPO from './juego/imperioTopo';
 import * as TPL from './juego/trenPolar';
 import * as TR2 from './juego/tiers';
@@ -4511,10 +4512,12 @@ $('dlg-rey').addEventListener('click', (e) => {
     { const rc = AR2.PIEZA_REY[v]?.receta, f = rc ? FU.faltaReceta(rc, almacenFusion()) : []; if (f.length) return avisar(`Para fundirla faltan: ${f.join(', ')}. Pica minerales, tala árboles de esa especie y caza ese animal.`, 'mal'); }
     if (!tieneTrofeos(v)) return avisar(`Faltan trofeos: ${textoTrofeos(v).replace(/<[^>]+>/g, '')}. Caza, avista y mira tus granjas.`, 'mal');
     { const mz = AR2.PIEZA_REY[v]?.z5, f = mz ? AZ5.faltaMin(estado.z5, mz) : []; if (f.length) return avisar(`Faltan minerales de las cuevas (Z5): ${f.join(', ')}.`, 'mal'); } // v0.99.323
+    { const mn = AR2.PIEZA_REY[v]?.mins, f = mn ? AZN.faltaMins(estado.equipo, mn) : []; if (f.length) return avisar(`Faltan minerales: ${f.join(', ')}. Pícalos en los yacimientos y cuevas de su zona.`, 'mal'); } // v0.99.345
     { const mt = AR2.PIEZA_REY[v]?.mat; if (mt && !IG.tienePara(estado.eco, mt)) return avisar(`Faltan materiales del Confín (Tierras Reinadas): ${IG.textoMat(mt)}.`, 'mal'); }
     if (!E.pagar(estado.eco, d.coste)) return avisar('No tienes recursos suficientes.', 'mal');
     { const mt = AR2.PIEZA_REY[v]?.mat; if (mt) IG.gastar(estado.eco, mt); } // v0.99.65
     { const mz = AR2.PIEZA_REY[v]?.z5; if (mz) AZ5.gastarMin(estado.z5, mz); } // v0.99.323
+    { const mn = AR2.PIEZA_REY[v]?.mins; if (mn) AZN.gastarMins(estado.equipo, mn); } // v0.99.345
     { const rc = AR2.PIEZA_REY[v]?.receta; if (rc) { for (const [m, n] of rc.minerales) estado.equipo.minerales[m] -= n; estado.equipo.maderas![rc.madera[0]] -= rc.madera[1]; RG.gastar(estado.registro, 'fauna', rc.fauna[0], rc.fauna[1]); JG.confeti(estado.rey.x, estado.rey.y - 1, 24); } } // v0.99.67: fusión
     for (const [id, n] of Object.entries(d.trofeos ?? {}) as [FL.IdItem, number][]) FL.quitar(estado.mochila, id, n);
     if (p) { for (const [f, n] of Object.entries(p.especies) as [string, number][]) RG.gastar(estado.registro, 'fauna', f, n); for (const [m, n] of p.minerales) estado.equipo.minerales[m] -= n; }
@@ -7074,8 +7077,8 @@ function arsenalReyHtml(nv: number) {
   const total = AR2.PIEZAS_REY.length, mias = AR2.PIEZAS_REY.filter((p) => tiene.has(p.id)).length, alm = almacenFusion();
   const boton = (p: AR2.PiezaRey) => {
     const hu = p.hueco, puesto = r.equipo[hu] === p.id, mia = tiene.has(p.id);
-    const no = mia ? '' : p.soloBotin ? 'sale en cofres' : p.era && E.eraDe(eco) < p.era ? `desde la ${E.ERAS[p.era - 1].nombre}` : nv < p.nivel ? `nivel ${p.nivel}` : !E.puedePagar(eco, p.coste) || (p.mat && !IG.tienePara(eco, p.mat)) || (p.receta && FU.faltaReceta(p.receta, alm).length) || (p.z5 && AZ5.faltaMin(estado.z5, p.z5).length) ? 'faltan materiales' : '';
-    const coste = [Object.entries(p.coste).map(([k, v]) => `${v} ${k}`).join(', '), p.mat ? IG.textoMat(p.mat) : '', p.receta ? FU.textoReceta(p.receta) : '', p.z5 ? AZ5.textoMin(p.z5) + ' (cuevas)' : ''].filter(Boolean).join(', ') + (p.receta && !mia ? ((f) => f.length ? ` · FALTA: ${f.join(', ')}` : ' · ¡lo tienes todo para fundirla!')(FU.faltaReceta(p.receta, alm)) : '');
+    const no = mia ? '' : p.soloBotin ? 'sale en cofres' : p.era && E.eraDe(eco) < p.era ? `desde la ${E.ERAS[p.era - 1].nombre}` : nv < p.nivel ? `nivel ${p.nivel}` : !E.puedePagar(eco, p.coste) || (p.mat && !IG.tienePara(eco, p.mat)) || (p.receta && FU.faltaReceta(p.receta, alm).length) || (p.z5 && AZ5.faltaMin(estado.z5, p.z5).length) || (p.mins && AZN.faltaMins(estado.equipo, p.mins).length) ? 'faltan materiales' : '';
+    const coste = [Object.entries(p.coste).map(([k, v]) => `${v} ${k}`).join(', '), p.mat ? IG.textoMat(p.mat) : '', p.receta ? FU.textoReceta(p.receta) : '', p.z5 ? AZ5.textoMin(p.z5) + ' (cuevas)' : '', p.mins ? AZN.textoMins(p.mins) : ''].filter(Boolean).join(', ') + (p.receta && !mia ? ((f) => f.length ? ` · FALTA: ${f.join(', ')}` : ' · ¡lo tienes todo para fundirla!')(FU.faltaReceta(p.receta, alm)) : '');
     const t = `${p.nombre} (${AR2.RAREZAS_ARS[p.rareza]}) · ${p.desc}${puesto ? ' · PUESTA' : mia ? ' · tuya: pulsa para ponértela' : p.soloBotin ? ' · sale en cofres o de los jefes' : ` · forjar: ${coste}${no ? ` (${no})` : ''}`}`;
     return `<button class="pieza-rey${puesto ? ' puesta' : ''}${mia ? '' : ' nomia'}" data-rey="equipo" data-v="${p.id}" title="${esc(t)}" style="border-color:${AR2.COLOR_RAREZA_ARS[p.rareza]}" ${puesto || (!mia && no) ? 'disabled' : ''}><img src="${iconoPieza(p.id)}" alt=""></button>`;
   };
@@ -8023,11 +8026,11 @@ function pintarInventarioRec(todo = false) {
     return fila(`<img src="${iconoRecurso[r]}" alt="">`, E.NOMBRE_RECURSO[r], ok ? DESC_REC[r] ?? '' : 'Aún no lo conoces: llega en eras más avanzadas.', `<b>${v}</b>${r === 'oro' ? '' : `<small>/${cap}</small>`}<small class="${t[r] < 0 ? 'neg' : 'pos'}">${t[r] >= 0 ? '+' : ''}${t[r].toFixed(0)}/min</small>`, r, ok);
   }).join('') + (E.eraDe(eco) >= 4 || IND.MERCS.some((k) => (eco.merc?.[k] ?? 0) > 0) ? mercs() : '');
   else if (invPest === 'minerales') html = MI.NOMBRE_TIER.map((nt, tier) => {
-    const ids = MI.minerales(tier), vistos = ids.filter((k) => eq.vistos?.[k]).length;
+    const ids = MI.mineralesTier(tier), vistos = ids.filter((k) => eq.vistos?.[k]).length;
     return `<h4 class="inv-tier">${nt} <small>nivel ${tier} · conocidos ${vistos}/${ids.length} · se pica con pico de nivel ${tier}+</small></h4>` + ids.map((k) => {
       const m = MI.MINERALES[k], ok = !!eq.vistos?.[k], n = eq.minerales[k] ?? 0, pico = MI.PICOS.find((p) => p.receta.some((x) => x.mineral === k));
       const uso = `Al picarlo da ${Math.round(m.mult * 2 * 10) / 10} de ${E.NOMBRE_RECURSO[m.rec].toLowerCase()} por pieza${pico ? ` · hace falta para el ${pico.nombre.toLowerCase()}` : ''}${tier >= 4 ? ' · lo piden las ofrendas de los templos' : ''}.`;
-      return fila(ok ? imgMineral(k, 32) : `<span class="inv-nada">?</span>`, ok ? m.nombre : 'Sin descubrir', ok ? uso : `Búscalo en ${MI.terrenoDe(m).length ? 'su terreno' : 'cuevas'} con un pico de nivel ${tier}.`, `<b>${n}</b>`, 'm:' + k, ok);
+      return fila(ok ? imgMineral(k, 32) : `<span class="inv-nada">?</span>`, ok ? m.nombre : 'Sin descubrir', ok ? uso + (m.zona ? ` Exclusivo de ${MI.NOMBRE_ZONA_MIN[m.zona]}.` : '') : `Búscalo en ${MI.terrenoDe(m).length ? 'su terreno' : 'cuevas'}${m.zona ? ` de ${MI.NOMBRE_ZONA_MIN[m.zona]}` : ''} con un pico de nivel ${tier}.`, `<b>${n}</b>`, 'm:' + k, ok);
     }).join('');
   }).join('');
   else html = items(invPest === 'ingredientes' ? ['ingrediente'] : ['comida', 'pocion', 'mejora']).map((id) => {

@@ -82,7 +82,7 @@ export function iniciarCueva(cx: ContextoCueva) {
     caidos.push({ tipo: b.tipo, x: b.x, y: b.y, t: performance.now(), flip: r.x < b.x }); // v0.99.276
     const cr = CU.CRIATURAS[b.tipo]; bajas++;
     const p = cr.clase === 'fantasia' ? 0.6 : 0.4;
-    if (Math.random() < p) { const ms = CU.mineralesDeCueva(mapa.prof); dar(ms[Math.floor(Math.random() * ms.length)], 1 + Math.floor(Math.random() * 2)); }
+    if (Math.random() < p) { const ms = CU.mineralesDeCueva(mapa.prof, MI.zonaMin(cx.cueva.x, cx.cueva.y)); dar(ms[Math.floor(Math.random() * ms.length)], 1 + Math.floor(Math.random() * 2)); }
     cx.sonar('botin', 0.4);
     if (cr.id === 'hada_de_las_setas') { cx.curar(40); dice('El hada te bendice… (+vida)'); }
     if (maz && b.id === maz.jefeId) { jefe = true; cx.sonar('victoria', 0.7); const rq = cx.reliquia?.(true); dice(`¡Has vencido a ${cr.nombre}! ${rq ? rq + '. ' : ''}Abre sus cofres y sal por la escalera.`); }

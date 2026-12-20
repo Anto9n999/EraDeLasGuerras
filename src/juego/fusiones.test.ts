@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { PIEZAS_FUSION, CAZABLES, faltaReceta, efectoMineral } from './fusiones';
 import { TIPOS_GUERRA } from './armasGuerra';
-import { IDS_MINERALES } from './minerales';
+import { IDS_MINERALES, MINERALES } from './minerales';
 import { N_ESPECIES_BASE } from '../mundo/arboles';
 import { PIEZA_REY } from './arsenalRey';
 
@@ -13,7 +13,7 @@ describe('v0.99.67 armas de fusión', () => {
   });
   it('entre todas piden los 100 minerales, las 100 maderas y todos los animales de caza', () => {
     const min = new Set(PIEZAS_FUSION.flatMap((p) => p.receta.minerales.map(([m]) => m)));
-    expect(IDS_MINERALES.filter((m) => !min.has(m))).toEqual([]);
+    expect(IDS_MINERALES.filter((m) => !MINERALES[m].zona && !min.has(m))).toEqual([]);
     const mad = new Set(PIEZAS_FUSION.map((p) => p.receta.madera[0]));
     expect(mad.size).toBe(N_ESPECIES_BASE);
     const fa = new Set(PIEZAS_FUSION.map((p) => p.receta.fauna[0]));

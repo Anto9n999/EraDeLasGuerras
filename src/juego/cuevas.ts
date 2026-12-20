@@ -105,9 +105,10 @@ function rng(sem: number) { let a = sem >>> 0 || 1; return () => { a = (a + 0x6d
 export const elige = <A>(r: () => number, a: A[], pesos: number[]): A => { const tot = pesos.reduce((s, p) => s + p, 0); let u = r() * tot; for (let i = 0; i < a.length; i++) { u -= pesos[i]; if (u <= 0) return a[i]; } return a[a.length - 1]; };
 
 /** Minerales que pueden salir en una cueva de esa profundidad (niveles 2..9: los 7-9 solo aquí). */
-export function mineralesDeCueva(prof: number): string[] {
+export function mineralesDeCueva(prof: number, zona = 1): string[] {
   const tmax = Math.min(9, prof + 4), tmin = Math.max(0, prof - 1);
-  return MI.IDS_MINERALES.filter((i) => MI.MINERALES[i].tier >= tmin && MI.MINERALES[i].tier <= tmax);
+  // v0.99.345: en cada zona salen sus exclusivos (de cualquier nivel hasta tmax+1) y los compartidos hasta el nivel máximo de la zona
+  return MI.IDS_MINERALES.filter((i) => { const m = MI.MINERALES[i]; return m.zona ? m.zona === zona && m.tier >= tmin && m.tier <= tmax + 1 : m.tier >= tmin && m.tier <= Math.min(tmax, MI.TIER_MAX_ZONA[zona] ?? 9); });
 }
 export function criaturasDeCueva(prof: number): Criatura[] { return IDS_CRIATURAS.map((i) => CRIATURAS[i]).filter((c) => c.minProf <= prof && c.minProf >= prof - 3); }
 
@@ -142,7 +143,7 @@ function generarUno(cu: Cueva, semilla: number): MapaCueva {
   const mena: Record<number, string> = {};
   // vetas: paredes junto al suelo
   const bordes: number[] = []; for (let i = 0; i < n; i++) if (t[i] === Pared) { const x = i % w, y = (i / w) | 0; if (x > 0 && y > 0 && x < w - 1 && y < h - 1 && (t[i - 1] === Suelo || t[i + 1] === Suelo || t[i - w] === Suelo || t[i + w] === Suelo)) bordes.push(i); }
-  const mins = mineralesDeCueva(cu.prof), pesos = mins.map((m) => MI.MINERALES[m].peso * (MI.MINERALES[m].tier >= 7 ? 0.5 + cu.prof * 0.3 : 1));
+  const mins = mineralesDeCueva(cu.prof, MI.zonaMin(cu.x, cu.y)), pesos = mins.map((m) => MI.MINERALES[m].peso * (MI.MINERALES[m].tier >= 7 ? 0.5 + cu.prof * 0.3 : 1) * (MI.MINERALES[m].zona ? 1.6 : 1));
   const nVetas = Math.floor(bordes.length * 0.1);
   for (let k = 0; k < nVetas; k++) { const i = bordes[Math.floor(r() * bordes.length)]; if (t[i] !== Pared) continue; t[i] = Mena; const m = elige(r, mins, pesos); mena[i] = m; if (r() < 0.5) for (const j of [i + 1, i - 1, i + w, i - w]) if (t[j] === Pared && r() < 0.4) { t[j] = Mena; mena[j] = m; } }
   // peligros: lava, agua, gas, cristales, setas, trampas

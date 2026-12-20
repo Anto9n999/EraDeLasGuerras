@@ -12,7 +12,7 @@ export interface Ofrenda { minerales: [string, number][] }
 /** Cuántas unidades de cada mineral, según su dureza (los comunes se piden más). */
 export const CANTIDAD_TIER = [5, 5, 4, 4, 3, 3, 2, 2, 1, 1];
 
-const minOrden = [...MI.IDS_MINERALES].sort((a, b) => MI.MINERALES[a].tier - MI.MINERALES[b].tier);
+const minOrden = MI.IDS_MINERALES.filter((i) => !MI.MINERALES[i].zona).sort((a, b) => MI.MINERALES[a].tier - MI.MINERALES[b].tier);
 export const OFRENDAS: Record<number, Ofrenda> = Object.fromEntries(NIVELES.map((n, k) => {
   const desde = Math.round((minOrden.length * k) / NIVELES.length), hasta = Math.round((minOrden.length * (k + 1)) / NIVELES.length);
   return [n, { minerales: minOrden.slice(desde, hasta).map((id) => [id, CANTIDAD_TIER[MI.MINERALES[id].tier]] as [string, number]) }];

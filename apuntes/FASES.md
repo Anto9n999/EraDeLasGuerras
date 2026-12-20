@@ -450,3 +450,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.342: Rendimiento: luces, animales y carteles como dibujos guardados; contraste en papel y tabla de ayuda arreglada
 - v0.99.343: Viviendas grandes (bloque de pisos y mansión) y sitios preferidos por los vecinos (río, vistas, ciénaga…)
 - v0.99.344: Ánimo según la vivienda: casas alegran, bloques de pisos entristecen
+- v0.99.345: Minerales exclusivos por zona (300 en total), 150 armaduras de zona y 43 armas de la Z5

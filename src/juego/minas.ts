@@ -24,7 +24,8 @@ export function yacimientoDe(ci: number, cj: number, tipoEn: (x: number, y: numb
   const x = ci * CELDA + Math.floor(azar(ci, cj, 7102) * (CELDA - 4)) + 2, y = cj * CELDA + Math.floor(azar(ci, cj, 7103) * (CELDA - 4)) + 2;
   const t = tipoEn(x, y);
   const tierMax = Math.min(6, Math.floor(Math.hypot(x - BASE / 2, y - BASE / 2) / 1100));
-  const c = KINDS.filter((k) => INFO[k].terreno.includes(t) && INFO[k].tier <= tierMax);
+  const zona = MI.zonaMin(x, y); // v0.99.345: los exclusivos solo salen en su zona
+  const c = KINDS.filter((k) => INFO[k].terreno.includes(t) && INFO[k].tier <= tierMax && MI.deZona(MI.MINERALES[k], zona));
   if (!c.length) return null;
   const total = c.reduce((a2, k) => a2 + INFO[k].peso, 0);
   let u = azar(ci, cj, 7105) * total, kind = c[c.length - 1];

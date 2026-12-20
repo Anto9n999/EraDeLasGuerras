@@ -2,9 +2,14 @@ import { describe, it, expect } from 'vitest';
 import * as MI from './minerales';
 describe('100 minerales y picos', () => {
   it('hay 100, únicos, 10 por nivel', () => {
-    expect(MI.IDS_MINERALES).toHaveLength(100);
-    expect(new Set(MI.IDS_MINERALES).size).toBe(100);
+    expect(MI.IDS_MINERALES).toHaveLength(200); // v0.99.345: 100 compartidos + 100 exclusivos de zona (y 100 más en las cuevas de la Z5)
+    expect(new Set(MI.IDS_MINERALES).size).toBe(200);
+    expect(new Set(MI.IDS_MINERALES.map((i) => MI.MINERALES[i].nombre)).size).toBe(200);
     for (let t = 0; t < 10; t++) expect(MI.minerales(t)).toHaveLength(10);
+    expect([1, 2, 3, 4].map((z) => MI.exclusivosDe(z).length)).toEqual([15, 25, 30, 30]);
+    // cuanto más lejos la zona, más alto el nivel medio
+    const media = (z: number) => MI.exclusivosDe(z).reduce((a, i) => a + MI.MINERALES[i].tier, 0) / MI.exclusivosDe(z).length;
+    expect(media(1)).toBeLessThan(media(2)); expect(media(2)).toBeLessThan(media(3)); expect(media(3)).toBeLessThan(media(4));
   });
   it('las recetas de picos usan minerales que existen y del nivel anterior o inferior', () => {
     for (const p of MI.PICOS) for (const r of p.receta) { expect(MI.MINERALES[r.mineral!], r.mineral).toBeTruthy(); expect(MI.MINERALES[r.mineral!].tier, p.id).toBeLessThanOrEqual(p.nivel - 1); }
