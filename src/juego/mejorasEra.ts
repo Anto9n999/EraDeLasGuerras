@@ -206,6 +206,11 @@ export const MEJORAS = {
     valores: [1, 1, 1.3, 1.6, 2], texto: (v) => `cada barco trae ×${x(v)} de oro` },
   estacion: { nombres: ['Estación', 'Estación', 'Estación', 'Estación de mercancías', 'Estación de éter'],
     valores: [1, 1, 1, 1, 1.4], texto: (v) => `cada tren trae ×${x(v)} de oro` },
+  // v0.99.343: viviendas grandes (se pueden hacer desde la Era del Hierro; la de la era 1 no se ve nunca)
+  bloque_pisos: { nombres: ['Corrala de troncos', 'Casa de vecinos', 'Bloque de ladrillo', 'Bloque de hierro', 'Torre de éter'],
+    valores: [1, 1, 1.2, 1.4, 1.7], texto: (v) => `aloja ×${x(v)} vecinos` },
+  mansion: { nombres: ['Gran choza', 'Casa solariega', 'Palacete', 'Mansión con invernadero', 'Mansión de éter'],
+    valores: [6, 6, 9, 13, 18], texto: (v) => `paga ${v} de oro por minuto y nivel` },
   muralla: { nombres: ['Portón de troncos', 'Puerta fortificada', 'Puerta con rastrillo de vapor', 'Puerta blindada', 'Puerta de éter'],
     valores: [60, 60, 80, 110, 150], texto: (v) => `+${v} de defensa por nivel` },
 } satisfies Record<string, Mejora>;

@@ -448,3 +448,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.340: Pozo de mina animado (rueda y montacargas)
 - v0.99.341: Rendimiento: resolución adaptable con ajuste de calidad, parcelas como dibujos guardados, simulación con menos recálculos
 - v0.99.342: Rendimiento: luces, animales y carteles como dibujos guardados; contraste en papel y tabla de ayuda arreglada
+- v0.99.343: Viviendas grandes (bloque de pisos y mansión) y sitios preferidos por los vecinos (río, vistas, ciénaga…)

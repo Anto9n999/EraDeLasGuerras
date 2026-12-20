@@ -28,9 +28,9 @@ export const CALOR: Record<string, number> = { forja: 10, fundicion: 12, aceria:
 /** Humo (aire sucio) de cada edificio, radio 8. */
 export const HUMO_MAPA: Record<string, number> = { forja: 4, fabrica: 6, latoneria: 5, aceria: 5, fundicion: 5, mina_carbon: 4, canon: 1, hangar: 3, estacion: 3, herreria: 2 };
 /** Belleza que da cada edificio, radio 6. */
-export const BELLO: Record<string, number> = { parque: 8, plaza: 6, fuente: 5, templo: 7, banos: 5, teatro: 5, jardin: 7, estatua: 6, monumento: 8, lavadero: 1, palacio: 6, castillo: 4, taberna: 2 };
+export const BELLO: Record<string, number> = { mansion: 6, parque: 8, plaza: 6, fuente: 5, templo: 7, banos: 5, teatro: 5, jardin: 7, estatua: 6, monumento: 8, lavadero: 1, palacio: 6, castillo: 4, taberna: 2 };
 /** Ruido (de ambiente.ts) que quita belleza, radio 7. */
-export const RUIDO_MAPA: Record<string, number> = { fabrica: 3, forja: 3, fundicion: 3, aceria: 3, herreria: 2, taller: 2, latoneria: 2, aserradero: 2, cantera: 2, mina_carbon: 2, mina_cobre: 2, taberna: 2, hipodromo: 3, estacion: 3, puerto: 2, astillero: 2, arsenal: 2, campo_tiro: 2, tesla: 2 };
+export const RUIDO_MAPA: Record<string, number> = { bloque_pisos: 1, fabrica: 3, forja: 3, fundicion: 3, aceria: 3, herreria: 2, taller: 2, latoneria: 2, aserradero: 2, cantera: 2, mina_carbon: 2, mina_cobre: 2, taberna: 2, hipodromo: 3, estacion: 3, puerto: 2, astillero: 2, arsenal: 2, campo_tiro: 2, tesla: 2 };
 
 export interface Fuente { tipo: string; x: number; y: number; nivel: number }
 export interface Entrada {
@@ -61,6 +61,47 @@ function sello(a: Float32Array, e: Entrada, cx: number, cy: number, r: number, v
 }
 const esAgua = (t: number) => t <= 3 || t === 17 || t === 32 || t === 33;
 const esArbol = (t: number) => t === 6 || t === 7 || t === 21 || t === 23 || t === 27;
+
+// ---------------- v0.99.343: SITIOS PREFERIDOS (lo que el terreno aporta a una vivienda) ----------------
+export interface Rasgo { id: string; texto: string; v: number }
+/** Rasgos del terreno cercano: tipos de casilla (números de mundo.ts T), a qué distancia cuentan y cuánto suman al precio. */
+const RASGOS: { id: string; texto: string; tipos: number[]; r: number; v: number }[] = [
+  { id: 'rio', texto: 'junto al río', tipos: [3, 20], r: 4, v: 10 }, // RIO, CASCADA
+  { id: 'lago', texto: 'a la orilla de un lago', tipos: [2], r: 4, v: 9 }, // LAGO
+  { id: 'mar', texto: 'con vistas al mar', tipos: [0, 1, 17, 32], r: 5, v: 8 }, // PROFUNDO, COSTA, ARRECIFE, MAR_BRAVO
+  { id: 'bosque', texto: 'al lado del bosque', tipos: [6, 7, 21, 34, 49], r: 3, v: 3 }, // BOSQUE, SELVA, TAIGA, B. ESCARCHA, SECUOYAS
+  { id: 'cienaga', texto: 'cerca de la ciénaga (mosquitos y mal olor)', tipos: [14, 23, 36], r: 3, v: -6 }, // CIENAGA, MANGLAR, TURBERA
+  { id: 'volcan', texto: 'bajo un volcán', tipos: [15, 26, 29], r: 6, v: -6 }, // VOLCAN, CENIZA, BREA
+  { id: 'desierto', texto: 'en pleno desierto', tipos: [11, 52], r: 0, v: -3 },
+];
+const ACANT = 18; // ACANTILADO
+const RASGO_DE = new Int8Array(256).fill(-1); // tipo de casilla → rasgo (ninguno se repite)
+RASGOS.forEach((r, i) => { for (const t of r.tipos) RASGO_DE[t] = i; });
+/** Qué tiene de bueno y de malo vivir en (x, y): río, lago, mar, bosque, en lo alto de un acantilado (vistas), al pie
+ *  (sombra), ciénaga, volcán, desierto. Cada rasgo cuenta una vez. Puro: recibe cómo leer el terreno y la altura. */
+export function ventajasSitio(tipoEn: (x: number, y: number) => number, nivelEn: (x: number, y: number) => number, x: number, y: number): Rasgo[] {
+  const cx = Math.floor(x), cy = Math.floor(y), n0 = nivelEn(cx, cy), out: Rasgo[] = [];
+  const dmin = new Float32Array(RASGOS.length).fill(99);
+  let acant = false, bajo = false, alto = false;
+  for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+    const d = Math.hypot(dx, dy); if (d > 6.5) continue;
+    const t = tipoEn(cx + dx, cy + dy);
+    const ri = RASGO_DE[t & 255]; if (ri >= 0 && d < dmin[ri]) dmin[ri] = d;
+    if (d <= 3.5) {
+      if (t === ACANT) acant = true;
+      const n = nivelEn(cx + dx, cy + dy);
+      if (n <= n0 - 1) bajo = true; // hay terreno más bajo cerca: se ve desde arriba
+      if (n >= n0 + 1 && d <= 2.5) alto = true; // hay una pared más alta al lado
+    }
+  }
+  RASGOS.forEach((r, i) => { if (dmin[i] <= r.r + 0.5) out.push({ id: r.id, texto: r.texto, v: r.v }); });
+  if (bajo && !alto) out.push(acant ? { id: 'acantilado', texto: 'en lo alto del acantilado, con vistas', v: 9 } : { id: 'alto', texto: 'en alto, con buenas vistas', v: 4 });
+  else if (alto && acant) out.push({ id: 'pie', texto: 'al pie del acantilado (sombra todo el día)', v: -3 });
+  return out;
+}
+export const sumaSitio = (r: Rasgo[]) => r.reduce((a, b) => a + b.v, 0);
+/** Ajuste de categoría de una casa por su sitio: +1 en un sitio muy bueno (suma 8 o más), −1 en uno malo (−5 o menos). */
+export const confortSitio = (suma: number) => (suma >= 8 ? 1 : suma <= -5 ? -1 : 0);
 
 /** Valores crudos de una capa en la ventana (fila a fila). NaN = casilla sin dato (p. ej. sin calle en tráfico). */
 export function calcular(capa: Capa, e: Entrada): Float32Array {
@@ -104,6 +145,11 @@ export function calcular(capa: Capa, e: Entrada): Float32Array {
     let calle = 0; if (e.carga) for (let dy = -2; dy <= 2 && !calle; dy++) for (let dx = -2; dx <= 2; dx++) if (e.carga(x + dx, y + dy) >= 0) { calle = 1; break; }
     a[k] = 10 + bel[k] * 1.2 - humo[k] * 1.5 + Math.max(0, 12 - dc * 0.25) + calle * 4 - (esAgua(e.tipoEn(x, y)) ? 40 : 0);
   }
+  // v0.99.343: lo que aporta el sitio (río, vistas, ciénaga…), con el terreno leído una vez en una rejilla con margen
+  { const M = 7, W = e.w + 2 * M, H = e.h + 2 * M, tg = new Int16Array(W * H), ng = new Float32Array(W * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { tg[j * W + i] = e.tipoEn(e.x0 - M + i, e.y0 - M + j); ng[j * W + i] = e.nivelEn(e.x0 - M + i, e.y0 - M + j); }
+    const tq = (x: number, y: number) => tg[(y - e.y0 + M) * W + (x - e.x0 + M)], nq = (x: number, y: number) => ng[(y - e.y0 + M) * W + (x - e.x0 + M)];
+    for (let j = 0; j < e.h; j++) for (let i = 0; i < e.w; i++) a[j * e.w + i] += sumaSitio(ventajasSitio(tq, nq, e.x0 + i, e.y0 + j)); }
   return a;
 }
 

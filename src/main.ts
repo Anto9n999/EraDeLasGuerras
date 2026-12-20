@@ -986,6 +986,7 @@ function dibujarLuces(f: number) {
       luz(b.x + 1, b.y + 0.4, r, 0.42 * (era === 1 ? parp : 1), ['255,150,60', '255,200,110', '255,228,160', '255,245,225', '110,205,255'][era - 1]);
       continue;
     }
+    if (b.tipo === 'bloque_pisos' || b.tipo === 'mansion') { luz(b.x + 1, b.y + 1, b.tipo === 'mansion' ? 2.6 : 2.2, 0.32 * parp, '255,200,110'); continue; } // v0.99.343
     if (b.tipo === 'casa') {
       const apaga = (b.id * 7919) % 6; // cada casa se acuesta a una hora (de 22 a 3)
       const despierta = hora >= 17 || hora < 1 + apaga * 0.5 || (hora >= 5.5 && hora < 8);
@@ -2509,9 +2510,25 @@ function entradaInfo(x0: number, y0: number, w: number, h: number): MPI.Entrada 
     filtro: Math.min(0.9, 0.1 * estado.eco.edificios.filter((b) => b.tipo === 'taller' && b.obra <= 0).reduce((a, b) => a + b.nivel, 0)),
   };
 }
+const VIVIENDAS = new Set<string>(['casa', 'bloque_pisos', 'mansion']);
+let sitioMemo = { k: '', t: '' };
+/** v0.99.343: resumen del sitio para el rótulo al colocar una vivienda. */
+function sitioCorto(tipo: TipoEd, x: number, y: number) {
+  const k = `${tipo}|${x}|${y}|${rotNuevo}`;
+  if (sitioMemo.k !== k) { const r = sitioDe({ tipo, x, y, rot: rotNuevo }), s = MPI.sumaSitio(r); sitioMemo = { k, t: r.length ? ` · sitio ${s > 0 ? '+' : ''}${s}: ${r.map((q) => q.texto).join(', ')}` : ' · sitio corriente' }; }
+  return sitioMemo.t;
+}
+/** v0.99.343: lo bueno y lo malo del sitio de una vivienda (centro de su huella). */
+function sitioDe(b: { tipo: TipoEd; x: number; y: number; rot?: number }) { const [w, h] = HU.tam(b); return MPI.ventajasSitio(M.tipoEn, M.nivelEn, b.x + w / 2, b.y + h / 2); }
+function sitioHtml(b: Edificio) {
+  const r = sitioDe(b); if (!r.length) return '<div class="dato tenue">Sitio corriente: ni río, ni vistas, ni nada que moleste.</div>';
+  const s = MPI.sumaSitio(r), c = MPI.confortSitio(s);
+  return `<div class="dato"><b>Sitio:</b> ${r.map((q) => `<span style="color:var(${q.v > 0 ? '--bien' : '--mal'})">${q.texto} (${q.v > 0 ? '+' : ''}${q.v})</span>`).join(', ')}${b.tipo === 'casa' && c ? ` · <b>${c > 0 ? 'los vecinos lo valoran: +1 categoría' : 'los vecinos no quieren vivir aquí: −1 categoría'}</b>` : ''}</div>`;
+}
 /** Cada 10 s: precio del suelo medio de las casas → impuestos extra (hasta +30 %). */
 function actualizarSuelo() {
-  const c = estado.ciudad, casas = estado.eco.edificios.filter((b) => b.obra <= 0 && (b.tipo === 'casa' || b.tipo.startsWith('casa')));
+  const c = estado.ciudad, casas = estado.eco.edificios.filter((b) => b.obra <= 0 && (b.tipo === 'casa' || b.tipo.startsWith('casa') || b.tipo === 'bloque_pisos' || b.tipo === 'mansion'));
+  { const st: Record<number, number> = {}; for (const b of casas) if (b.tipo === 'casa') { const v = MPI.confortSitio(MPI.sumaSitio(sitioDe(b))); if (v) st[b.id] = v; } estado.eco.sitio = st; } // v0.99.343
   if (!c || !casas.length) { estado.eco.sueloMult = 1; return; }
   const r = Math.ceil(c.radio) + 4, x0 = Math.floor(c.x - r), y0 = Math.floor(c.y - r), w = 2 * r, h = 2 * r;
   const v = MPI.calcular('precio', entradaInfo(x0, y0, w, h));
@@ -6822,6 +6839,10 @@ function motivoNoColocar(tipo: TipoEd, x: number, y: number, rot = rotNuevo, ign
   }
   if (tipo === 'mina_yac') { const q = vetaPara(x, y); if (typeof q === 'string') return q; }
   if (tipo === 'pozo_mina') { const m = motivoPozo(x + 1.5, y + 1.5, ignorar); if (m) return m; } // v0.99.334
+  if (tipo === 'mansion') { // v0.99.343: los nobles quieren buen sitio
+    const bueno = MPI.sumaSitio(sitioDe({ tipo, x, y, rot: rotNuevo })) >= 6 || estado.eco.edificios.some((b) => (b.tipo === 'parque' || b.tipo === 'fuente' || b.tipo === 'plaza') && b.obra <= 0 && Math.hypot(b.x - x, b.y - y) <= 8);
+    if (!bueno) return 'Los nobles no quieren vivir aquí: busca la orilla de un río, un lago o el mar, lo alto de un acantilado, o pon un parque, una fuente o una plaza cerca.';
+  }
   if (solapan(r, rectCastillo(c))) return 'Ocupado por el castillo.';
   // v0.99.298: plataformas en secuoyas: en el bosque de secuoyas se levanta una plataforma, y ENCIMA van casas, almacenes, torres y tabernas
   if (tipo === 'plataforma_secuoya') { const m = PLT.motivoSitioPlataforma(x, y, M.tipoEn, M.hayArbol, M.estaDespejado); if (m) return m; }
@@ -7679,6 +7700,9 @@ function pintarPanel() {
         ${CF.NECESIDADES.map((n) => `<div class="dato" style="color:${cub[n.id] ? 'var(--bien)' : 'var(--aviso)'}">${cub[n.id] ? '✔' : '✖'} ${n.nombre} a ${CF.radioDe(n, E.eraDe(eco))} casillas</div>`).join('')}
         <p class="nota">Con más necesidades cubiertas cerca, la casa mejora sola poco a poco (hasta Mansión).</p>`;
     }
+    if (b.tipo === 'casa' || b.tipo === 'bloque_pisos' || b.tipo === 'mansion') cuerpo += sitioHtml(b); // v0.99.343
+    if (b.obra <= 0 && b.tipo === 'bloque_pisos') cuerpo += `<div class="dato">Viven <b>${Math.round(30 * b.nivel * ME.valorEra('bloque_pisos', E.eraDe(eco)))}</b> vecinos · mantenerlo cuesta <b>${2 * b.nivel}</b> de oro por minuto</div>`;
+    if (b.obra <= 0 && b.tipo === 'mansion') cuerpo += `<div class="dato">La familia noble paga <b>${(ME.valorEra('mansion', E.eraDe(eco)) * b.nivel * (eco.sueloMult ?? 1)).toFixed(1).replace('.', ',')}</b> de oro por minuto (más con el suelo caro)</div>`;
     if (b.obra <= 0 && b.tipo === 'colonia') cuerpo += panelColonia(b); // v0.78: miniciudad
     if (b.obra <= 0 && b.tipo === 'oficina_colonial') cuerpo += panelLeyes(); // v0.99.177
     if (b.obra <= 0 && b.tipo === 'herreria') cuerpo += `<div class="dato">Tus tropas y torres pegan <b>+${Math.round((E.bonoAtaque(eco) - 1) * 100)} %</b></div>`;
@@ -8274,7 +8298,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), pozo_mina: '#6a6a72', taller_amuletos: '#7a6a8a', fabrica_bombas: '#5a5048', sastreria: '#b04a6a', taller_real: '#d8b848', conserveria_imperial: '#c8604a', fabrica_locomotoras: '#4a5260', tablonera: '#8a6a3a', ebanisteria: '#a8742e', molino_vapor: '#b8a888', conservera: '#a8a8b0', laminadora: '#7a8290', fabrica_maquinaria: '#a84a32', terminal_carga: '#8a8a92', plataforma_secuoya: '#8a5a32', fuerte_ladrillo: '#a84a3a', hilanderia: '#b8603a', galeria_comercial: '#c8a86a', colegio_eter: '#8ab8e8', destileria_eter: '#c87a3a', jardin_flotante: '#6ac88a', bastion_nieve: '#7a9ab8', invernadero_termal: '#8ac8a8', banos_termales: '#9ad8e8', forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', escuela_naval: '#2e5a8a', calabozo: '#5a5a62', molino_coral: '#f07a8a', faro_costa: '#e8d8b8', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), pozo_mina: '#6a6a72', bloque_pisos: '#a86a4a', mansion: '#e0c890', taller_amuletos: '#7a6a8a', fabrica_bombas: '#5a5048', sastreria: '#b04a6a', taller_real: '#d8b848', conserveria_imperial: '#c8604a', fabrica_locomotoras: '#4a5260', tablonera: '#8a6a3a', ebanisteria: '#a8742e', molino_vapor: '#b8a888', conservera: '#a8a8b0', laminadora: '#7a8290', fabrica_maquinaria: '#a84a32', terminal_carga: '#8a8a92', plataforma_secuoya: '#8a5a32', fuerte_ladrillo: '#a84a3a', hilanderia: '#b8603a', galeria_comercial: '#c8a86a', colegio_eter: '#8ab8e8', destileria_eter: '#c87a3a', jardin_flotante: '#6ac88a', bastion_nieve: '#7a9ab8', invernadero_termal: '#8ac8a8', banos_termales: '#9ad8e8', forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', escuela_naval: '#2e5a8a', calabozo: '#5a5a62', molino_coral: '#f07a8a', faro_costa: '#e8d8b8', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -8822,7 +8846,7 @@ function dibujar() {
         rotulo(`Llegan a tiempo: ${Math.round(r / s)} casillas · ${EM.agentes(fake)} agentes · más lejos, tarde`, x + s, y + 2 * s + 12 * dpr, 12, '#fff3c4');
       } }
     const d = E.DEF[colocando];
-    const txt = no ?? (d.produce ? `Rendimiento ${Math.round(E.factorTerreno(colocando, cr.x, cr.y, M.tipoEn) * 100)}%${d.produce.r === 'comida' && M.esSueloSubt(M.tipoEn(cr.x, cr.y)) && colocando === 'granja' ? ' · setas de cueva (rinde más en el bosque de hongos)' : d.produce.r === 'comida' && M.esDelta(cr.x + 1, cr.y + 1) ? ' · delta fértil' : (d.produce.r === 'piedra' || d.produce.r === 'hierro') && M.esCanon(cr.x + 1, cr.y + 1) ? ' · cañón: roca a la vista' : ''}` : ['torre', 'canon', 'tesla', 'ballesta'].includes(colocando) && M.esMeseta(cr.x + 1, cr.y + 1) ? `${d.nombre} · meseta: +${M.ALCANCE_MESETA} de alcance` : d.nombre);
+    const txt = no ?? (d.produce ? `Rendimiento ${Math.round(E.factorTerreno(colocando, cr.x, cr.y, M.tipoEn) * 100)}%${d.produce.r === 'comida' && M.esSueloSubt(M.tipoEn(cr.x, cr.y)) && colocando === 'granja' ? ' · setas de cueva (rinde más en el bosque de hongos)' : d.produce.r === 'comida' && M.esDelta(cr.x + 1, cr.y + 1) ? ' · delta fértil' : (d.produce.r === 'piedra' || d.produce.r === 'hierro') && M.esCanon(cr.x + 1, cr.y + 1) ? ' · cañón: roca a la vista' : ''}` : ['torre', 'canon', 'tesla', 'ballesta'].includes(colocando) && M.esMeseta(cr.x + 1, cr.y + 1) ? `${d.nombre} · meseta: +${M.ALCANCE_MESETA} de alcance` : VIVIENDAS.has(colocando) ? `${d.nombre}${sitioCorto(colocando, cr.x, cr.y)}` : d.nombre);
     rotulo(txt, x + s, y - 14 * dpr, 13, no ? '#ffb4a0' : '#d8ffc0');
     if (!no && estado.ciudad) dibujarEfectoColocar(colocando, cr.x, cr.y, x + s, y - 14 * dpr); // v0.98
   }

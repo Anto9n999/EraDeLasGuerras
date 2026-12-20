@@ -9,7 +9,7 @@ export interface Apartado { id: string; nombre: string; icono: string; desc: str
 
 export const APARTADOS: Apartado[] = [
   { id: 'ciudad', nombre: 'Ciudad', icono: '🏠', desc: 'Casas, gobierno, ocio y fe: lo que hace feliz a tu gente.', subs: [
-    { id: 'vivienda', nombre: 'Viviendas', desc: 'Donde viven tus vecinos.', eds: ['casa', 'plataforma_secuoya'] },
+    { id: 'vivienda', nombre: 'Viviendas', desc: 'Donde viven tus vecinos.', eds: ['casa', 'bloque_pisos', 'mansion', 'plataforma_secuoya'] },
     { id: 'gobierno', nombre: 'Gobierno', desc: 'Leyes, trono y relaciones con otros reinos.', eds: ['ayuntamiento', 'trono', 'embajada', 'gremio', 'aduana', 'puerta_ciudad'] },
     { id: 'ocio', nombre: 'Ocio', desc: 'Plazas, teatros y tabernas: ánimo y menos revueltas.', eds: ['plaza', 'parque', 'fuente', 'lavadero', 'taberna', 'posada', 'teatro', 'banos', 'banos_termales', 'jardin_flotante', 'galeria_comercial', 'hipodromo', 'bodega', 'telar', 'joyeria'] },
     { id: 'fe', nombre: 'Fe, comida y escuela', desc: 'Templos, despensas y escuelas.', eds: ['templo', 'santuario_norte', 'pabellon_princesas', 'despensa', 'escuela'] },

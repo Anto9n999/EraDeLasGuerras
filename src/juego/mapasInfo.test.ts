@@ -30,3 +30,22 @@ describe('mapas de información (v0.99.175)', () => {
     expect(MI.color('trafico', 0, 12)).toEqual([60, 200, 90]);
   });
 });
+
+describe('sitios preferidos (v0.99.343)', () => {
+  const llano = () => 1;
+  it('junto al río suma y lejos no', () => {
+    const tipo = (x: number) => (x === 3 ? 3 : 5); // una columna de río en x = 3
+    expect(MI.ventajasSitio(tipo, llano, 1, 0).map((r) => r.id)).toContain('rio');
+    expect(MI.ventajasSitio(tipo, llano, 20, 0).map((r) => r.id)).not.toContain('rio');
+    expect(MI.confortSitio(MI.sumaSitio(MI.ventajasSitio(tipo, llano, 1, 0)))).toBe(1);
+  });
+  it('en lo alto de un acantilado hay vistas; al pie, sombra', () => {
+    const tipo = (x: number) => (x === 0 ? 18 : 5), nivel = (x: number) => (x <= 0 ? 2 : 1); // meseta a la izquierda
+    expect(MI.ventajasSitio(tipo, nivel, -1, 0).map((r) => r.id)).toContain('acantilado');
+    expect(MI.ventajasSitio(tipo, nivel, 2, 0).map((r) => r.id)).toContain('pie');
+  });
+  it('la ciénaga resta', () => {
+    const r = MI.ventajasSitio(() => 14, llano, 0, 0);
+    expect(MI.sumaSitio(r)).toBeLessThan(0); expect(MI.confortSitio(MI.sumaSitio(r))).toBe(-1);
+  });
+});

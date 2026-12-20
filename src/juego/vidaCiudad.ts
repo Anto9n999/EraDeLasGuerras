@@ -3,7 +3,7 @@ export interface Ed { tipo: string; x: number; y: number; nivel: number }
 export interface Datos { edificios: Ed[]; poblacion: number; felicidad: number; crimen: number; oro: number }
 
 /** Lo que sube el valor de las casas cercanas (decoración y servicios) y lo que lo baja (ruido y humo). */
-const SUBE: Record<string, number> = { parque: 0.10, fuente: 0.08, plaza: 0.08, estatua: 0.07, farola: 0.03, teatro: 0.08, templo: 0.06, escuela: 0.04, banos: 0.05, coloso: 0.12, fosil: 0.05 };
+const SUBE: Record<string, number> = { mansion: 0.08, parque: 0.10, fuente: 0.08, plaza: 0.08, estatua: 0.07, farola: 0.03, teatro: 0.08, templo: 0.06, escuela: 0.04, banos: 0.05, coloso: 0.12, fosil: 0.05 };
 const BAJA: Record<string, number> = { fabrica: 0.12, mina: 0.08, mina_carbon: 0.1, mina_cobre: 0.08, aceria: 0.1, latoneria: 0.08, fundicion: 0.1, cantera: 0.06, aserradero: 0.04, cuartel: 0.04, forja: 0.06, taller: 0.05, canon: 0.05, estacion: 0.06 };
 export const RADIO_SUELO = 9;
 

@@ -36,7 +36,7 @@ export function cubiertas(e: Economia, b: Edificio, serv = servicios(e)): Record
   NECESIDADES.forEach((n, i) => { r[n.id] = serv[i].some((s) => Math.hypot(s.x - b.x, s.y - b.y) <= rad[i]); });
   return r;
 }
-export const objetivo = (e: Economia, b: Edificio, serv?: Edificio[][]) => Math.min(4, Object.values(cubiertas(e, b, serv)).filter(Boolean).length + (e.distritos?.length ? extraConfort(e, b) : 0)); // v0.77: barrio tranquilo
+export const objetivo = (e: Economia, b: Edificio, serv?: Edificio[][]) => Math.max(0, Math.min(4, Object.values(cubiertas(e, b, serv)).filter(Boolean).length + (e.distritos?.length ? extraConfort(e, b) : 0) + (e.sitio?.[b.id] ?? 0))); // v0.99.343: + el sitio // v0.77: barrio tranquilo
 /** Categoría actual (entera) de una casa. Las casas antiguas sin dato empiezan como Casa humilde. */
 export const categoria = (b: Edificio) => Math.max(0, Math.min(4, Math.floor(b.confort ?? 1)));
 
