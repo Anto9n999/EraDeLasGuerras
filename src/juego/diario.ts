@@ -4,7 +4,7 @@
 //  · Cofres de botín: los campamentos, jefes y ruinas sueltan un cofre que hay que ir a abrir.
 import type { Recurso } from './economia';
 
-export type TipoEncargo = 'cazar' | 'recoger' | 'picar' | 'talar' | 'construir' | 'abatir' | 'campamento';
+export type TipoEncargo = 'cazar' | 'recoger' | 'picar' | 'talar' | 'construir' | 'abatir' | 'campamento' | 'acampar';
 export interface Encargo { tipo: TipoEncargo; meta: number; hecho: number; cobrado?: boolean }
 export interface Diario { dia: string; racha: number; ultimoCofre: string | null; encargos: Encargo[]; bono?: boolean; mejorRacha?: number }
 export type Rareza = 0 | 1 | 2 | 3;
@@ -20,6 +20,7 @@ export const ENCARGOS: Record<TipoEncargo, { texto: (n: number) => string; icono
   construir: { texto: (n) => `Termina ${n} obras`, icono: '🏗', min: 1, max: 3 },
   abatir: { texto: (n) => `Vence a ${n} enemigos o fieras`, icono: '⚔', min: 6, max: 14 },
   campamento: { texto: () => 'Arrasa un campamento enemigo', icono: '🔥', min: 1, max: 1, desde: 2 },
+  acampar: { texto: (n) => (n > 1 ? `Enciende ${n} hogueras de campamento lejos de la ciudad` : 'Enciende una hoguera de campamento lejos de la ciudad'), icono: '🔥', min: 1, max: 2 },
 };
 const TIPOS = Object.keys(ENCARGOS) as TipoEncargo[];
 

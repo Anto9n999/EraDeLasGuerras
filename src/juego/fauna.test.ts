@@ -75,3 +75,12 @@ describe('ecología', () => {
     expect(intencion({ ...p, dom: true }, [{ id: fiera, x: 2, y: 0, dom: false }])).toBeNull();
   });
 });
+
+import { danoMordisco, FAUNA, vidaFauna } from './fauna';
+describe('mordisco', () => {
+  it('las fieras grandes matan a una presa pequeña en pocos bocados', () => {
+    const fiera = [...FIERAS].sort((a, b) => FAUNA[b].tam - FAUNA[a].tam)[0] as IdFauna;
+    const presa = IDS_FAUNA.filter((i) => esPresa(i)).sort((a, b) => FAUNA[a].tam - FAUNA[b].tam)[0] as IdFauna;
+    expect(Math.ceil(vidaFauna(presa) / danoMordisco(fiera))).toBeLessThanOrEqual(3);
+  });
+});

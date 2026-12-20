@@ -425,7 +425,7 @@ export const DIST_FIERA = 6;   // un herbívoro huye de una fiera a esta distanc
 export const DIST_ACECHO = 9;  // una fiera ve una presa a esta distancia
 export const DIST_MANADA = 7;  // el susto de uno se contagia a su especie a esta distancia
 export interface Vecino { id: IdFauna; x: number; y: number; dom: boolean }
-export type Intencion = { tipo: 'huir' | 'acechar'; x: number; y: number; d: number } | null;
+export type Intencion = { tipo: 'huir' | 'acechar'; x: number; y: number; d: number; v: Vecino } | null;
 /** ¿Es presa de las fieras? Animal de tierra, asustadizo y que no es fiera. */
 export const esPresa = (id: IdFauna) => FAUNA[id].hab === 'tierra' && FAUNA[id].huye && !FIERAS.has(id);
 /** Qué hace un animal salvaje al ver a los de su alrededor: el herbívoro se aparta de la fiera más cercana;
@@ -440,7 +440,10 @@ export function intencion(yo: Vecino, vecinos: readonly Vecino[]): Intencion {
     if (v === yo || v.dom || Math.abs(v.x - yo.x) > alcance || Math.abs(v.y - yo.y) > alcance) continue;
     if (fiera ? !esPresa(v.id) : !FIERAS.has(v.id)) continue;
     const d = Math.hypot(v.x - yo.x, v.y - yo.y);
-    if (d < md) { md = d; mejor = { tipo: fiera ? 'acechar' : 'huir', x: v.x, y: v.y, d }; }
+    if (d < md) { md = d; mejor = { tipo: fiera ? 'acechar' : 'huir', x: v.x, y: v.y, d, v }; }
   }
   return mejor;
 }
+/** Distancia a la que una fiera muerde a su presa, y daño del mordisco (las fieras grandes la matan de un par de bocados). */
+export const DIST_MORDISCO = 1.4;
+export const danoMordisco = (id: IdFauna) => danoFiera(id) * 1.5;

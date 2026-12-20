@@ -169,6 +169,7 @@ import * as FES from './juego/festivales';
 import * as FAC from './juego/facciones';
 import * as AMB from './juego/ambiente';
 import * as SNR from './juego/sonidoRey';
+import * as HG from './juego/hogueras';
 import * as EDU from './juego/educacion';
 import * as INS from './juego/instruccion';
 import * as NEU from './juego/neutrales';
@@ -4589,7 +4590,7 @@ function moverCiudadanos(dt: number) {
     if (fase === 'fiesta') repartirCiudadanos();
   }
   { const hora = CL.horaDe(Date.now()), cols = estado.eco.colonias; // v0.99.177: los de las colonias siguen el horario de SU colonia
-    const malos = estado.mil.unidades.filter((u) => u.vida > 0 && (u.bando === 'horda' || u.horda)); // v0.99.248: los vecinos huyen a casa si hay enemigos cerca
+    const malos: { x: number; y: number }[] = [...estado.mil.unidades.filter((u) => u.vida > 0 && (u.bando === 'horda' || u.horda)), ...fierasCercaCiudad()]; // v0.99.248: los vecinos huyen a casa si hay enemigos cerca · v0.99.301: y si ronda una fiera
     HB.actualizar(habitantes, (h) => (h.col !== undefined && cols?.[h.col]?.tn ? VD.faseDe(hora, cols[h.col].tn!.horario) : fase), dt, transitable, malos.length ? (x, y) => malos.some((u) => Math.abs(u.x - x) < 8 && Math.abs(u.y - y) < 8) : undefined); }
   // v0.99: los parados buscan trabajo solos y las familias salen a hacer recados (agua, compra, templo, taberna)
   trabajoT += dt;
@@ -8510,6 +8511,7 @@ function dibujar() {
     for (let i = 0; i < n; i++) { const [x, y] = sitioSinTecho(c, i); objs.push({ y, f: () => dibujarSinTecho(i, x, y) }); }
   }
   if (c && estado.mil.rey.muerto <= 0) objs.push({ y: estado.rey.y, f: dibujarRey });
+  for (const h of hogueras) if (visto(h.x, h.y)) { const q = h; objs.push({ y: q.y, f: () => dibujarHoguera(q) }); } // v0.99.301
   for (const cp of estado.mando.companias) if (cp.mision && visto(cp.mision.x, cp.mision.y)) { const q = cp; objs.push({ y: q.mision!.y, f: () => dibujarPuestoComp(q) }); } // v0.99.214
   if (comp && compId) objs.push({ y: comp.y, f: dibujarCompanera });
   for (const o of red.lista()) if (o.ciudad && visto(o.vx, o.vy)) objs.push({ y: o.vy, f: () => dibujarOtroRey(o) });
@@ -13608,6 +13610,69 @@ function pisableAnimal(id: FA.IdFauna, x: number, y: number) {
 }
 /** v0.97: cada animal anda de verdad: pasea por su casa, se aparta si el Rey se acerca, huye a la carrera si le hieres
  *  (más despacio que el Rey: se le puede alcanzar) y las fieras se revuelven y cargan. */
+/** v0.99.301: fieras salvajes vivas cerca de la ciudad (los vecinos las temen y los soldados las espantan). */
+let fierasCiudadT = 0, fierasCiudad: AnimalVivo[] = [];
+function fierasCercaCiudad(): AnimalVivo[] {
+  const c = estado.ciudad; if (!c) return [];
+  const ahora = performance.now(); if (ahora - fierasCiudadT < 500) return fierasCiudad;
+  fierasCiudadT = ahora;
+  fierasCiudad = faunaViva().filter((a) => !a.dom && FA.FIERAS.has(a.id) && a.vida > 0 && Math.abs(a.x - c.x) < 30 && Math.abs(a.y - c.y) < 30);
+  return fierasCiudad;
+}
+/** Los soldados del Rey que tienen una fiera a tiro la espantan: le quitan vida (poca) y la hacen huir. Si cae, se cuenta como caza del reino. */
+function soldadosVsFieras(dt: number) {
+  const fieras = fierasCercaCiudad(); if (!fieras.length) return;
+  for (const u of estado.mil.unidades) {
+    if (u.vida <= 0 || u.bando !== 'rey') continue;
+    for (const a of fieras) {
+      if (Math.abs(a.x - u.x) > 3 || Math.abs(a.y - u.y) > 3) continue;
+      a.vida -= 2.5 * dt; a.susto = Math.max(a.susto, 2); a.golpe = Math.max(a.golpe, 0.05);
+      if (a.vida <= 0) { estado.mil.arrasados[a.clave] = Date.now() + FA.REAPARECE_MS; faunaT = 0; JG.estallido(a.x, a.y - 0.4, 10, [...JG.COLOR.polvo, ...JG.COLOR.sangre], 4, { g: 5, vida: 0.6, t: 0.18 }); avisar(`Tus soldados han abatido ${FA.FAUNA[a.id].nombre.toLowerCase()} que rondaba la ciudad.`, 'bien'); }
+      break;
+    }
+  }
+}
+/** v0.99.301: hogueras de campamento del modo Rey (ver juego/hogueras.ts). Se encienden solas si el Rey se queda quieto lejos de la ciudad. */
+let hogueras: HG.Hoguera[] = [], quietoRey = 0, fuegoSonT = 0;
+function tickHogueras(dt: number) {
+  const r = estado.rey, c = estado.ciudad;
+  if (estado.modo !== 'rey' || !c || estado.mil.rey.muerto > 0) { if (hogueras.length) hogueras = []; return; }
+  hogueras = HG.tick(hogueras, dt);
+  quietoRey = r.moviendo ? 0 : quietoRey + dt;
+  const vmax = C.vidaRey(estado.mil);
+  const sit: HG.Situacion = { quietoS: quietoRey, madera: estado.eco.rec.madera, distCiudad: Math.hypot(r.x - c.x, r.y - c.y), vida: estado.mil.rey.vida, vidaMax: vmax, noche: esNocheAhora(),
+    enAgua: !!estado.mil.navegando || TIPOS_AGUA.has(M.tipoEn(Math.floor(r.x), Math.floor(r.y))), x: r.x, y: r.y };
+  if (HG.motivoNo(sit, hogueras) === null) {
+    estado.eco.rec.madera -= HG.COSTE_MADERA; hogueras.push({ x: r.x + 0.9, y: r.y, t: HG.DURA_S });
+    avisar('Enciendes una hoguera para descansar (-' + HG.COSTE_MADERA + ' madera): cura y alumbra un par de minutos.', 'bien'); A.sonar('fuego', 0.6); quietoRey = 0; encargo('acampar');
+  }
+  const cura = HG.cura(hogueras, r.x, r.y, vmax, dt);
+  if (cura > 0 && estado.mil.rey.vida < vmax) estado.mil.rey.vida = Math.min(vmax, estado.mil.rey.vida + cura);
+  if (cura > 0) { RPG.recuperar(resRey, dt * 1.5, false); }
+  fuegoSonT -= dt;
+  if (fuegoSonT <= 0 && hogueras.length) { fuegoSonT = 1.6 + Math.random(); const h = hogueras.reduce((a, b) => (Math.hypot(a.x - r.x, a.y - r.y) < Math.hypot(b.x - r.x, b.y - r.y) ? a : b)); const d = Math.hypot(h.x - r.x, h.y - r.y); if (d < 12) A.fondoAmbiente('brasas', 0.8 * (1 - d / 12)); }
+}
+function dibujarHoguera(h: HG.Hoguera) {
+  const [x, y] = aPantalla(cam, h.x, h.y), s = cam.s, t = performance.now() / 1000, fin = Math.min(1, h.t / 8), p = Math.max(1, Math.round(s / 10));
+  const g = ctx.createRadialGradient(x, y - 0.2 * s, 0, x, y - 0.2 * s, s * (HG.RADIO * 0.9));
+  g.addColorStop(0, `rgba(255,170,60,${0.32 * fin})`); g.addColorStop(1, 'rgba(255,120,30,0)');
+  ctx.fillStyle = g; ctx.fillRect(x - s * HG.RADIO, y - s * HG.RADIO, s * HG.RADIO * 2, s * HG.RADIO * 2);
+  ctx.fillStyle = '#4a3020'; ctx.fillRect(Math.round(x - 5 * p), Math.round(y - 1 * p), 10 * p, 2 * p); ctx.fillRect(Math.round(x - 3 * p), Math.round(y - 2 * p), 6 * p, 1 * p);
+  const f = Math.floor(t * 9 + h.x) % 3, alto = (5 + f) * p * fin;
+  ctx.fillStyle = '#e8501c'; ctx.fillRect(Math.round(x - 3 * p), Math.round(y - 2 * p - alto * 0.7), 6 * p, Math.round(alto * 0.7));
+  ctx.fillStyle = '#ffb030'; ctx.fillRect(Math.round(x - 2 * p), Math.round(y - 2 * p - alto), 4 * p, Math.round(alto * 0.8));
+  ctx.fillStyle = '#fff2a8'; ctx.fillRect(Math.round(x - 1 * p), Math.round(y - 2 * p - alto * 0.6), 2 * p, Math.round(alto * 0.4));
+}
+/** La fiera `a` muerde a su presa: si la mata, desaparece (reaparece con el tiempo) y se oye si está cerca del Rey. */
+function mordisco(a: AnimalVivo, presa: AnimalVivo) {
+  a.cd = 1.6; presa.vida -= FA.danoMordisco(a.id); presa.susto = 3; presa.golpe = 0.14;
+  const r = estado.rey, cerca = Math.hypot(presa.x - r.x, presa.y - r.y) < 14;
+  JG.estallido(presa.x, presa.y - 0.4, 6, JG.COLOR.sangre, 3, { vida: 0.4, t: 0.15 });
+  if (cerca) A.voz(FA.FAUNA[a.id].voz, 0.5, 600);
+  if (presa.vida > 0) return;
+  estado.mil.arrasados[presa.clave] = Date.now() + FA.REAPARECE_MS; faunaT = 0;
+  if (cerca) { JG.estallido(presa.x, presa.y - 0.4, 12, [...JG.COLOR.polvo, ...JG.COLOR.sangre], 4, { g: 5, vida: 0.6, t: 0.18 }); A.voz(FA.FAUNA[presa.id].voz, 0.6, 0); }
+}
 function moverFauna(dt: number) {
   const r = estado.rey, ms = Date.now(), reyVivo = estado.mil.rey.muerto <= 0;
   const salvajes = faunaViva().filter((v) => !v.dom);
@@ -13647,6 +13712,7 @@ function moverFauna(dt: number) {
       if (Math.hypot(a.x - a.hx, a.y - a.hy) > 18) { tx = a.hx; ty = a.hy; }
     } else if (ecol && ecol.tipo === 'acechar' && Math.hypot(a.x - a.hx, a.y - a.hy) < 16) { // la fiera acecha despacio y se lanza de cerca
       tx = ecol.x; ty = ecol.y; vel = ecol.d > 3.5 ? 1.4 : ecol.d > 1.3 ? FA.velHuida(a.id) * 0.85 : 0;
+      if (ecol.d <= FA.DIST_MORDISCO && a.cd <= 0) mordisco(a, ecol.v as AnimalVivo); // v0.99.301: la fiera caza de verdad
     } else {
       const p = FA.paseo(a.hx, a.hy, a.semilla, ms, FA.radioPaseo(a.id), d.hab === 'aire' ? 1.6 : 1);
       tx = p.x; ty = p.y; vel = Math.hypot(a.x - p.x, a.y - p.y) > 1.5 ? 1.8 : 3; // vuelve andando a su paseo
@@ -15689,6 +15755,8 @@ function bucle(ahora: number) {
   actualizarNiebla(dtJ);
   sonarFauna(dtJ);
   sonarFondoRey(dtJ);
+  soldadosVsFieras(dtJ);
+  tickHogueras(dtJ);
   const [shx, shy] = JG.desplazamiento();
   cam.x += shx / cam.s; cam.y += shy / cam.s;
   dibujar();
