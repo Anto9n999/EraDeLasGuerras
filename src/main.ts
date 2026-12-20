@@ -9662,7 +9662,7 @@ function tickZ4(dt: number) {
     u.y = u.y < 1 ? 1.5 : M.ALTO - 1.5; if ((turbT -= dt) <= 0) { turbT = 20; avisar(Z4.vueloPermitido(z) ? '🌪 Turbulencias del norte: este volador no tiene estabilizadores polares. Pónselos en la Forja del Ascenso o en el panel ❄ del Puerto/Biblioteca.' : '🌪 Turbulencias del norte: nada que vuele puede cruzar hacia el continente helado. Vence a los cuatro reinos del hielo para aprender el vuelo polar.', 'mal'); }
   }
   // el frío de la Z4
-  tickVentisca(dt);
+  tickVentisca(dt); tickVentiscaSur();
   tickNorte(dt); // v0.99.152
   if (Z4.hielaAqui(r.y) && !Z4.protegidoFrio(z) && m.rey.muerto <= 0 && !trucos.dios && !abrigo(r.x, r.y)) { // v0.99.151: junto a la hoguera de un puesto no hace frío
     const k = (estado.mil.navegando ? Z4.FRIO_BARCO : 1) * (r.y >= M.ALTO ? Z5.FRIO_Z5_POR_SEG / Z4.FRIO_POR_SEG : 1); // la Z5 es más fría
@@ -9800,7 +9800,25 @@ function dibujarPuesto(p: FP.Puesto) {
 }
 let ventAviso = '', ventFuerza = 0;
 /** Estado de la ventisca donde está el Rey. */
-function ventiscaAqui() { return FP.zonaVentisca(estado.rey.y) ? FP.ventisca(Date.now() / 1000) : { fase: 'calma' as const, fuerza: 0, falta: 0 }; }
+function ventiscaAqui() {
+  if (estado.rey.y >= M.ALTO && estado.rey.y < M.Y_SUP) { // v0.99.314: las ventiscas del sur (Z5), más fuertes y que arrasan la superficie
+    const t = Date.now() / 1000, f = Z5.faseVentisca(t), p = ((t % Z5.PERIODO_VENTISCA) + Z5.PERIODO_VENTISCA) % Z5.PERIODO_VENTISCA;
+    return { fase: f, fuerza: f === 'ventisca' ? 0.9 : 0, falta: f === 'ventisca' ? 0 : Math.ceil(Z5.PERIODO_VENTISCA - Z5.DURA_VENTISCA - p) };
+  }
+  return FP.zonaVentisca(estado.rey.y) ? FP.ventisca(Date.now() / 1000) : { fase: 'calma' as const, fuerza: 0, falta: 0 };
+}
+let ventSurT = Date.now() / 1000;
+/** v0.99.314: al empezar una ventisca del sur, todo lo construido en la superficie de la Z5 queda destruido. */
+function tickVentiscaSur() {
+  const ahora = Date.now() / 1000, antes = ventSurT; ventSurT = ahora;
+  if (!Z5.empiezaVentisca(antes, ahora)) return;
+  const eco = estado.eco, caen = eco.edificios.filter((b) => b.y >= M.ALTO && b.y < M.Y_SUP);
+  if (!caen.length) return;
+  const ids = new Set(caen.map((b) => b.id));
+  for (const b of caen) if (eco.colonias?.[b.id]) { delete eco.colonias[b.id]; }
+  eco.edificios = eco.edificios.filter((b) => !ids.has(b.id) && !(b.colonia !== undefined && ids.has(b.colonia)));
+  A.sonar('trueno', 0.9); avisar(`🌨 ¡La ventisca del sur arrasa la superficie! ${caen.length} edificio${caen.length === 1 ? '' : 's'} destruido${caen.length === 1 ? '' : 's'}. Construye bajo tierra, en las cavernas, para que nada se pierda.`, 'mal'); firmaPanel = ''; guardar();
+}
 function tickVentisca(dt: number) {
   const v = ventiscaAqui();
   const gran = enVentisca() && cam.y < -M.BANQUISA ? 0.75 : 0; // v0.99.179: la Gran Ventisca se ve en todo el norte

@@ -137,10 +137,10 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   - **v0.99.311: las cuevas de la Z5 solo se ven donde ya has estado.** Memoria por casilla (`explorado` en el estado Z5, comprimido; radio de vista según la luz del bioma). Lo no recorrido se ve negro: no se distingue cueva de roca hasta pasar. `explorarSubt` y `dibujarMemoriaSubt` en main.ts.
   - **v0.99.312: filones de las cuevas de la Z5.** Cristales de los minerales exclusivos de cada bioma (más raros = más escasos), se pican con E y rebrotan a los 15 min; a veces dan un recurso común. `filonesEn`/`picarFilon` en z5.ts.
   - **v0.99.313: Taller de amuletos y estatuas (Z5).** Edificio nuevo (era 4, requiere la fábrica de bombas; Industria > Fábricas): con los minerales de los filones se fabrican amuletos (máx. 6) y se levantan estatuas (rareza 4-5) desde su panel. Bonos aplicados: ataque/vida/defensa (Rey), velocidad, producción, oro y comida (ciudad). `bonosZ5` en z5.ts.
+  - **v0.99.314: ventiscas reales en la superficie del sur (Z5).** Cada 8 min (aviso 45 s, dura 30 s) se ve la tormenta (más fuerte, frena al Rey sin armadura de escarcha) y, al empezar, destruye todo lo construido en la superficie de la Z5 (colonias incluidas). Bajo tierra no pasa nada. `tickVentiscaSur` en main.ts.
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.302: Fieras que cazan presas, vecinos y soldados reaccionan a fieras, hogueras de campamento del Rey
 - v0.99.303: Industria de la Era Industrial: 3 cadenas de produccion automaticas, 7 edificios, mercancias y terminal de carga
 - v0.99.304: Industria 2: camiones que se mueven de verdad, cadena textil y 3 fabricas unicas
 - v0.99.305: Z5 etapa 1: datos y reglas (20 biomas subterraneos, 100 minerales, bombas, ventisca, amuletos, estatuas); aun no jugable
@@ -152,3 +152,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.311: Las cuevas de la Z5 solo se ven donde ya has estado
 - v0.99.312: Filones y minería en las cuevas de la Z5
 - v0.99.313: Taller de amuletos y estatuas de la Z5
+- v0.99.314: Ventiscas reales en el sur (Z5)

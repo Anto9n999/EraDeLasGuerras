@@ -36,3 +36,4 @@
 - v0.99.311 HECHO: memoria de cuevas recorridas (negro hasta pasar). Pendiente: mostrarlo tambien en el mapa/minimapa.
 - v0.99.312 HECHO: filones y minería (E). Siguiente: taller de amuletos y estatuas con sus bonos aplicados.
 - v0.99.313 HECHO: taller de amuletos y estatuas con bonos aplicados. Pendiente: suerte (no aplicada), colonia en cavernas, ventisca real, fauna superficie, mapa de lo explorado.
+- v0.99.314 HECHO: ventisca real del sur que arrasa la superficie. Pendiente: colonia en cavernas, fauna superficie, mapa de lo explorado, suerte.
