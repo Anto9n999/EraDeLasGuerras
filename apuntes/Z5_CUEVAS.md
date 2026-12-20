@@ -44,3 +44,4 @@
 - v0.99.318 HECHO: suerte aplicada. Pendiente: paredes/estalactitas, luz de cristales/lava, saberes de la Z5 en el arbol, Z5 en el libro del mundo.
 - v0.99.322 HECHO: luz de cristales raros y lava; panel del taller probado. Pendiente opcional: estalactitas/paredes con mas detalle, saberes de la Z5 en el arbol, Z5 en el libro del mundo.
 - v0.99.323: armas (8 + 4 armaduras) y 5 vehículos de mina con módulo Galería de minas (armasZ5.ts).
+- v0.99.324: produccion por bioma en cuevas (solo setas) y temperatura extrema en hielo/fundicion/corazon.

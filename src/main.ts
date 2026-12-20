@@ -8695,7 +8695,7 @@ function dibujar() {
         rotulo(`Llegan a tiempo: ${Math.round(r / s)} casillas · ${EM.agentes(fake)} agentes · más lejos, tarde`, x + s, y + 2 * s + 12 * dpr, 12, '#fff3c4');
       } }
     const d = E.DEF[colocando];
-    const txt = no ?? (d.produce ? `Rendimiento ${Math.round(E.factorTerreno(colocando, cr.x, cr.y, M.tipoEn) * 100)}%${d.produce.r === 'comida' && M.esDelta(cr.x + 1, cr.y + 1) ? ' · delta fértil' : (d.produce.r === 'piedra' || d.produce.r === 'hierro') && M.esCanon(cr.x + 1, cr.y + 1) ? ' · cañón: roca a la vista' : ''}` : ['torre', 'canon', 'tesla', 'ballesta'].includes(colocando) && M.esMeseta(cr.x + 1, cr.y + 1) ? `${d.nombre} · meseta: +${M.ALCANCE_MESETA} de alcance` : d.nombre);
+    const txt = no ?? (d.produce ? `Rendimiento ${Math.round(E.factorTerreno(colocando, cr.x, cr.y, M.tipoEn) * 100)}%${d.produce.r === 'comida' && M.esSueloSubt(M.tipoEn(cr.x, cr.y)) && colocando === 'granja' ? ' · setas de cueva (rinde más en el bosque de hongos)' : d.produce.r === 'comida' && M.esDelta(cr.x + 1, cr.y + 1) ? ' · delta fértil' : (d.produce.r === 'piedra' || d.produce.r === 'hierro') && M.esCanon(cr.x + 1, cr.y + 1) ? ' · cañón: roca a la vista' : ''}` : ['torre', 'canon', 'tesla', 'ballesta'].includes(colocando) && M.esMeseta(cr.x + 1, cr.y + 1) ? `${d.nombre} · meseta: +${M.ALCANCE_MESETA} de alcance` : d.nombre);
     rotulo(txt, x + s, y - 14 * dpr, 13, no ? '#ffb4a0' : '#d8ffc0');
     if (!no && estado.ciudad) dibujarEfectoColocar(colocando, cr.x, cr.y, x + s, y - 14 * dpr); // v0.98
   }
@@ -9767,6 +9767,14 @@ function tickZ4(dt: number) {
     m.rey.vida -= C.vidaRey(m) * Z4.FRIO_POR_SEG * k * dt; // si llega a 0, el combate lo da por caído (vuelve a su castillo)
     for (const u of m.unidades) if (u.bando === 'rey' && Z4.hielaAqui(u.y) && !C.DEFU[u.tipo].vuela && !abrigo(u.x, u.y)) u.vida -= C.vidaMax(u) * Z4.FRIO_POR_SEG * dt;
     if ((frioT -= dt) <= 0) { frioT = 25; avisar(Z4.tienePlano(z, 'climatizada') ? '🥶 ¡Frío mortal! Construye las armaduras climatizadas (panel del Puerto o de la Biblioteca) o vuelve al sur.' : `🥶 ¡Frío mortal! Sin ARMADURAS CLIMATIZADAS, el Rey y sus tropas se congelan. Es una tecnología perdida: excava yacimientos en las Tierras Reinadas (${z.frag.climatizada}/${Z4.FRAG_NEC}).`, 'mal'); }
+  }
+  // v0.99.324: la temperatura de las cuevas de la Z5 (cada bioma tiene la suya): las cavernas heladas congelan y la fundición y el corazón de la Tierra abrasan
+  if (r.y >= M.Y_SUP && m.rey.muerto <= 0 && !trucos.dios) {
+    const bs = biomaSubtEn(r.x, r.y), extremo = bs && Math.abs(bs.calor) >= 0.85 ? bs : null;
+    if (extremo && !Z4.protegidoFrio(z) && !abrigo(r.x, r.y)) {
+      m.rey.vida -= C.vidaRey(m) * Z5.FRIO_Z5_POR_SEG * Math.abs(extremo.calor) * dt;
+      if ((frioT -= dt) <= 0) { frioT = 25; avisar(extremo.calor < 0 ? '¡Aquí hace un frío mortal! Las cavernas de hielo eterno necesitan las armaduras climatizadas (Z4) o una hoguera de puesto.' : '¡Aquí abrasa! Sin armaduras climatizadas (Z4) el calor de la fundición y del corazón de la Tierra te consume: vuelve a una zona templada.', 'mal'); }
+    }
   }
 }
 function dibujarEstelaHielo() {

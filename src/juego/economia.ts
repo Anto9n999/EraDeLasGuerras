@@ -1,6 +1,7 @@
 // Economía de la ciudad-estado: recursos, edificios, población. Funciones puras (sin DOM) para poder probarlas
 // y, más adelante, ejecutarlas en el host de la partida online.
 import { volcanCerca, RADIO_FERTIL, BONO_FERTIL } from './volcanes';
+import { pesoCueva } from './cuevaProd';
 import { vivienda as PHV } from './puentesHab';
 import * as ANX from './anexos';
 import { FE_IDS, FE, eraMin, esUnico, coste as costeFe, type IdFe } from './fe50';
@@ -839,7 +840,8 @@ export function factorTerreno(tipo: TipoEd, x: number, y: number, tipoEn: (x: nu
   for (let j = -p.radio; j <= p.radio + 1; j++)
     for (let i = -p.radio; i <= p.radio + 1; i++) {
       total++;
-      if (p.terreno.includes(tipoEn(x + i, y + j))) n++;
+      const tt = tipoEn(x + i, y + j), pc = pesoCueva(tipo, tt); // v0.99.324: en las cuevas pesa el bioma
+      if (pc !== null) n += pc; else if (p.terreno.includes(tt)) n++;
     }
   // v0.63: en tierra de delta los campos rinden un 30 % más (limo del río)
   // v0.99.183: la ceniza de un volcán cercano abona la tierra (+30 %)

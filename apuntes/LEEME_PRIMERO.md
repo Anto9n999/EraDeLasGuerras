@@ -147,10 +147,10 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   - **v0.99.321: Coloso de la marea y Rey de la noche (con esto, los 8 monstruos aprobados están hechos).** Coloso (día 24, solo con puerto): sale del mar junto al puerto, destroza un muelle cada 12 s y sus charcos frenan a las tropas. Rey de la noche (jefe, día 30, cada 10 días con escolta propia): fase 1 invoca lamesombras, fase 2 etéreo (daño a la mitad), fase 3 explota en 60 s (8 edificios en llamas y -10 % habitantes); botín único: oro y 5 esquirlas. Sin pócima propia.
   - **v0.99.322: luz propia de cristales raros y lava en las cuevas de la Z5** (solo donde ya has estado). El panel del Taller de amuletos se probó en el navegador: fabrica amuletos bien.
   - **v0.99.323: armas y vehículos de la Era Subterránea (Z5).** `src/juego/armasZ5.ts` (puro, con test). 5 vehículos de mina (vagoneta blindada, tanque taladro, araña de latón, oruga de cristal, coloso de fundición) en el Garaje de blindados con el módulo nuevo «Galería de minas» (`galeria_mina`, fachada 4 vistas); piden haber abierto una cueva y gastan minerales de `estado.z5.minerales`. 8 armas y 4 armaduras del Rey (`rz5_*`, campo `z5` de `PiezaRey`) que se forjan en el arsenal con minerales de un bioma concreto. Falta: sonidos propios, mejora por era de los vehículos.
+  - **v0.99.324: los biomas de las cuevas de la Z5 producen como los de la superficie.** `src/juego/cuevaProd.ts` (con test) y `factorTerreno` (economia.ts): el rendimiento de granja, aserradero, cantera, minas, pozo de éter y pesquería depende del bioma del suelo (peso por bioma). Bajo tierra SOLO se cultivan SETAS: la granja rinde más en el bosque de hongos (y selva, géiseres, luz fría, lago, nido) y casi nada en fundición/corazón/hielo; madera solo de hongos y selva; carbón en humo/fundición; éter en tormenta/luz fría/cristales/corazón; pesquería en el agua oscura. Temperatura: hielo eterno, fundición y corazón de la Tierra dañan al Rey sin armaduras climatizadas (`tickZ4`).
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.312: Filones y minería en las cuevas de la Z5
 - v0.99.313: Taller de amuletos y estatuas de la Z5
 - v0.99.314: Ventiscas reales en el sur (Z5)
 - v0.99.315: Colonias en las cavernas de la Z5
@@ -162,3 +162,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.321: Coloso de la marea y Rey de la noche
 - v0.99.322: Luz de cristales raros y lava en las cuevas de la Z5
 - v0.99.323: Armas y vehículos de la Era Subterránea (Z5): 5 vehículos de mina, módulo Galería de minas, 8 armas y 4 armaduras con minerales de las cuevas
+- v0.99.324: Cuevas de la Z5 como biomas de superficie: solo setas, minas y madera segun bioma, temperatura extrema
