@@ -45,14 +45,14 @@ describe('escalas de plantas (v1.9.4b)', () => {
 
 import * as M from '../mundo/mundo';
 describe('densidad de árboles (v1.9.6)', () => {
-  it('en un bosque solo parte de las casillas tienen árbol (hay claros)', () => {
+  it('en un bosque solo parte de las casillas tienen árbol (hay claros)', () => { // M.muestra: el tipo sin generar trozos de mapa (rápido)
     let tot = 0, con = 0;
     for (let y = 8000; y < 10500 && tot < 3000; y += 3) for (let x = 6000; x < 9000 && tot < 3000; x += 3)
-      if (M.tipoEn(x, y) === M.T.BOSQUE) { tot++; if (M.hayArbol(M.T.BOSQUE, x, y)) con++; }
+      if (M.muestra(x, y).tipo === M.T.BOSQUE) { tot++; if (M.hayArbol(M.T.BOSQUE, x, y)) con++; }
     expect(tot).toBeGreaterThan(300);
     expect(con / tot).toBeGreaterThan(0.1);
     expect(con / tot).toBeLessThan(0.25);
-  }, 30000); // genera muchos trozos de mapa: solo, sin la caché de otros tests, tarda más de 5 s
+  });
   it('solo se tala donde hay árbol', () => {
     let n = 0;
     for (let x = 7000; x < 7400 && n < 1; x++) if (M.tipoEn(x, 9500) === M.T.BOSQUE && !M.hayArbol(M.T.BOSQUE, x, 9500)) { expect(M.talar(x, 9500)).toBe(false); n++; }
