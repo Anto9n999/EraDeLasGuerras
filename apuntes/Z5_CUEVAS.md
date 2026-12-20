@@ -52,3 +52,4 @@
 - v0.99.329: el Imperio Topo asalta las colonias bajo tierra (aviso, saqueo, fortaleza colonial), se ven venir y el panel lo avisa; la tregua lo para.
 - v0.99.330: probado fundar colonias en las cuevas nuevas; incursiones topo mas suaves; lo explorado con otro mapa se olvida. Z5 completa.
 - v0.99.331: sonidos de los vehículos de mina (vagoneta, taladro, araña, oruga, coloso): ataque y motor propios.
+- v0.99.332: princesa arcana Aelira (liberada al vencer al emperador topo), prado de los unicornios y glaciar de cristal rosa en el extremo sur de la superficie.

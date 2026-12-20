@@ -359,6 +359,20 @@ function campana(t0: number, f: number, dur: number, vol: number) {
   tono(t0, dur * 0.6, vol * 0.5, 'sine', f * 2.76, f * 2.74);
   tono(t0, dur * 0.35, vol * 0.25, 'sine', f * 5.4, f * 5.38);
 }
+/** v0.99.332: GLACIAR DE CRISTAL ROSA: el viento soplando entre cristales gigantes. Sintetizado aquí (sin archivos: es nuestro,
+ *  gratis y se puede usar en un juego comercial). Una ráfaga de viento suave (ruido filtrado que sube y baja) y 2-5 cristales que
+ *  cantan como copas de vidrio (notas de una escala pentatónica aguda con armónicos de vidrio y cola larga). `vol` 0-1. */
+const PENTA = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2, 9 / 4, 5 / 2];
+export function cristalesViento(vol = 1) {
+  if (!ac || !salida || opciones.efectos <= 0 || vol <= 0.02) return;
+  const t = ac.currentTime, v = 0.32 * opciones.efectos * vol;
+  ruido(t, 2.6, v * 0.18, 'bandpass', 500 + Math.random() * 300, 1400 + Math.random() * 600); // la ráfaga
+  const n = 2 + Math.floor(Math.random() * 4), base = 880 * (Math.random() < 0.5 ? 1 : 1.5);
+  for (let i = 0; i < n; i++) {
+    const t0 = t + 0.25 + i * (0.18 + Math.random() * 0.35), f = base * PENTA[Math.floor(Math.random() * PENTA.length)], d = 1.6 + Math.random() * 1.4, a = v * (0.25 + Math.random() * 0.2);
+    tono(t0, d, a, 'sine', f, f * 0.998); tono(t0, d * 0.55, a * 0.35, 'sine', f * 2.32, f * 2.31); tono(t0, d * 0.3, a * 0.18, 'sine', f * 4.25, f * 4.24); // copa de vidrio
+  }
+}
 const ultimaFam = new Map<string, number>();
 /**
  * Golpe de un arma de la familia `fam` con el timbre de su material. `vol` 0-1 (los enemigos lejanos suenan menos).

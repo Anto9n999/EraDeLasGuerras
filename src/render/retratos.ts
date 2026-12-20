@@ -14,7 +14,7 @@ export interface Ficha {
   /** v0.99.144: protagonista de una historia: marco dorado (son únicas) */
   unica?: boolean;
   /** v0.99.170: princesa del norte (el siguiente tier): marco de plata y hielo, fondo de su reino, tocado y vestido más ricos */
-  norte?: 'escarcha' | 'mamut' | 'aurora' | 'colmillo';
+  norte?: 'escarcha' | 'mamut' | 'aurora' | 'colmillo' | /** v0.99.332: la princesa arcana del subsuelo */ 'arcana';
   /** v0.99.245: gente mayor (los padres del Rey): frente surcada, patas de gallo, bolsas, surcos de la nariz y mejillas hundidas */
   viejo?: boolean;
   /** v0.99.257: hijos e hijas del Rey (18 años): cara más pequeña y redonda, ojos con más brillo, colorete y boca pequeña */
@@ -51,6 +51,10 @@ export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTML
   if (nt === 'escarcha') for (const [a, b] of [[8, 10], [54, 8], [6, 34], [57, 30], [14, 22], [50, 20]]) { R('#ffffff', a - 2, b, 5, 1); R('#ffffff', a, b - 2, 1, 5); px(a, b, '#9ad8ff'); px(a - 1, b - 1, '#dff4ff'); px(a + 1, b + 1, '#dff4ff'); }
   if (nt === 'mamut') { for (let k = 0; k < 14; k++) px((k * 23 + 5) % 64, (k * 17 + 7) % 40, k % 2 ? '#ffd060' : '#ff8a3a'); for (let x = 0; x < 64; x++) { const h = 6 + Math.round(Math.sin(x / 7) * 2 + Math.sin(x / 3) * 1); R(tono(f.fondo, -0.25), x, 64 - h - 14, 1, h); } }
   if (nt === 'aurora') { for (const [y0, col, am] of [[6, '#3affa8', 3], [12, '#c8a0ff', 2], [17, '#7affc8', 2]] as [number, string, number][]) for (let x = 0; x < 64; x++) { const y = Math.round(y0 + Math.sin(x / 6 + y0) * am); R(tono(col, -0.45), x, y + 1, 1, 4); px(x, y, col); } for (let k = 0; k < 16; k++) px((k * 29 + 3) % 64, (k * 13 + 22) % 44, '#ffffff'); }
+  if (nt === 'arcana') { // v0.99.332: salón arcano: cristales rosas, morados y azules y runas flotantes
+    for (const [a, h, col] of [[4, 22, '#ff8ad8'], [10, 14, '#a87aff'], [52, 26, '#7ac8ff'], [58, 16, '#ff8ad8'], [46, 12, '#a87aff']] as [number, number, string][]) for (let k = 0; k < h; k++) { const w = Math.max(1, 4 - Math.floor(k * 4 / h)); R(tono(col, -0.35), a - w, 46 - k, w * 2 + 1, 1); R(col, a - w + 1, 46 - k, w, 1); px(a, 46 - h + 1, '#ffffff'); }
+    for (let k = 0; k < 14; k++) { const x = (k * 37 + 6) % 60 + 2, y = (k * 23 + 5) % 34 + 2; px(x, y, k % 3 ? '#e8d8ff' : '#ffffff'); if (k % 4 === 0) { px(x + 1, y, '#c8a0ff'); px(x, y + 1, '#c8a0ff'); } }
+  }
   if (nt === 'colmillo') { elipse(50, 12, 9, 9, '#c8d0e8'); elipse(50, 12, 8, 8, '#eef2ff'); elipse(47, 10, 2, 2, '#d0d8ea'); elipse(53, 15, 2, 1.5, '#d0d8ea'); for (let k = 0; k < 12; k++) px((k * 19 + 2) % 40, (k * 11 + 3) % 30, '#ffffff'); for (let x = 0; x < 64; x += 5) for (let y = 0; y < 9; y++) R(tono(f.fondo, -0.4), x + 2 - Math.floor(y / 3), 36 + y, 1 + Math.floor(y / 3) * 2, 1); }
   const ra = f.rasgos, cx = 32, cy = 27, rx = (sau ? 12 : 11) + (ra?.ancho ?? 0) - (f.joven ? 1 : 0), ry = (sau ? 12 : 13) + (ra?.alto ?? 0) - (f.joven ? 2 : 0);
   if (ra) { // v0.99.144: fondo sencillo de habitación (pared y zócalo), nada de aureolas
@@ -107,6 +111,7 @@ export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTML
     const g2 = f.ropa2, gL = tono(g2, 0.4), gem = nt === 'escarcha' ? '#5ac8ff' : nt === 'mamut' ? '#ff8a2a' : nt === 'aurora' ? '#7affc8' : '#9ad8ff';
     for (let x = cx - 20; x <= cx + 20; x += 4) { const y = 62 - Math.round(Math.abs(x - cx) * 0.1); px(x, y, g2); px(x + 1, y - 1, gL); px(x + 2, y, g2); } // cenefa bordada abajo
     for (const sx of [-1, 1]) { const ox = cx + sx * 9; elipse(ox, 59, 2, 2, g2); px(ox, 59, gem); for (let k = 0; k < 4; k++) px(ox + sx * (k + 2), 58 - (k % 2), gL); }
+    if (nt === 'arcana') { for (let x = cx - 22; x <= cx + 22; x += 3) { const y = 49 + Math.round(((x - cx) / 22) ** 2 * 5); px(x, y, '#fff4c0'); px(x + 1, y, '#ff8ad8'); } elipse(cx, 52, 3, 3, '#f2c230'); elipse(cx, 52, 2, 2, '#7ac8ff'); px(cx - 1, 51, '#ffffff'); for (const sx of [-1, 1]) { R('#fff4c0', cx + sx * 15 - 1, 47, 3, 1); R('#ff8ad8', cx + sx * 15, 48, 1, 3); } for (let k = 0; k < 8; k++) px(cx - 14 + k * 4, 57 + (k % 2), '#ffffff'); } // collar de oro con gemas, hombreras y bordados de perlas
     if (nt === 'escarcha') for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) { const x = cx + sx * (16 + k * 2), h = 4 + (k % 2) * 3; R('#1a2a44', x - 1, 51 - h, 3, h + 1); R('#dff6ff', x, 51 - h, 1, h); px(x, 51 - h, '#ffffff'); }
     if (nt === 'mamut') { for (let x = cx - 17; x <= cx + 17; x++) { const y = 53 + Math.round(((x - cx) / 17) ** 2 * 2); px(x, y, x % 2 ? '#f8f0e0' : '#e8dcc0'); px(x, y + 1, (x + 1) % 3 ? '#e8dcc0' : '#c8b898'); } }
     if (nt === 'aurora') for (const [a, b] of [[-12, 57], [-6, 61], [6, 60], [12, 56], [0, 62], [-15, 61], [15, 61]]) { px(cx + a, b, '#ffffff'); px(cx + a - 1, b, tono(gem, -0.2)); px(cx + a + 1, b, tono(gem, -0.2)); }
@@ -237,6 +242,12 @@ export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTML
     R('#c8a0ff', cx - 9, cy - ry + 3, 18, 1); for (let k = 0; k < 7; k++) { const a = Math.PI * (1.1 + k * 0.13), x = Math.round(cx + Math.cos(a) * 15), y = Math.round(cy - 4 + Math.sin(a) * 15); elipse(x, y, 1.5, 1.5, k % 2 ? '#7affc8' : '#c8a0ff'); px(x, y, '#ffffff'); }
     R('#ffffff', cx - 1, cy - ry + 1, 2, 3); R('#ffffff', cx - 2, cy - ry + 2, 4, 1);
   }
+  if (nt === 'arcana') { // tiara de oro con un gran cristal flotante, dos más pequeños y una marca arcana en la frente
+    R('#8a6a1a', cx - 11, cy - ry + 3, 22, 2); R('#f2c230', cx - 10, cy - ry + 3, 20, 1);
+    for (const [dx, h, col] of [[-7, 4, '#ff8ad8'], [0, 9, '#a87aff'], [7, 4, '#7ac8ff']] as [number, number, string][]) for (let k = 0; k < h; k++) { const w = Math.max(1, 3 - Math.floor(Math.abs(k - h / 2) * 4 / h)); R(tono(col, -0.4), cx + dx - w, cy - ry + 1 - k, w * 2, 1); R(col, cx + dx - w + 1, cy - ry + 1 - k, Math.max(1, w - 1), 1); }
+    px(cx, cy - ry - 6, '#ffffff'); px(cx - 1, cy - ry - 4, '#ffffff'); px(cx - 9, cy - ry - 2, '#ffffff'); px(cx + 9, cy - ry - 2, '#ffffff');
+    px(cx, cy - 7, '#7ac8ff'); px(cx - 1, cy - 6, '#c8a0ff'); px(cx + 1, cy - 6, '#c8a0ff'); px(cx, cy - 5, '#ffffff');
+  }
   if (nt === 'colmillo') { // la cabeza de la loba como capucha, con una luna de plata
     elipse(cx, cy - ry + 2, rx + 3, 7, (x, y) => (y < cy - ry + 5 ? ((x + y) % 4 === 0 ? '#a8b0bc' : '#e8eef4') : null));
     for (const sx of [-1, 1]) for (let k = 0; k < 7; k++) R(k < 2 ? '#e8eef4' : '#c8d0d8', cx + sx * (7 + Math.floor(k / 2)) - 1, cy - ry - 2 - k, 3 - Math.floor(k / 3), 1);
@@ -246,7 +257,13 @@ export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTML
   }
   // marco (las protagonistas de las historias, dorado con esquinas: son únicas)
   if (nt) { // v0.99.170: marco de plata y hielo con gemas de su reino y una coronita arriba
-    const gem = nt === 'escarcha' ? '#5ac8ff' : nt === 'mamut' ? '#ff8a2a' : nt === 'aurora' ? '#7affc8' : '#9ad8ff';
+    const gem = nt === 'escarcha' ? '#5ac8ff' : nt === 'mamut' ? '#ff8a2a' : nt === 'aurora' ? '#7affc8' : nt === 'arcana' ? '#ff8ad8' : '#9ad8ff';
+    if (nt === 'arcana') { // marco de oro y amatista, el mejor de todos
+      g.strokeStyle = '#5a2a6a'; g.lineWidth = 4; g.strokeRect(2, 2, S - 4, S - 4); g.strokeStyle = '#f2c230'; g.lineWidth = 1; g.strokeRect(1.5, 1.5, S - 3, S - 3); g.strokeStyle = '#fff3a0'; g.strokeRect(3.5, 3.5, S - 7, S - 7);
+      for (const [a, b] of [[0, 0], [S - 7, 0], [0, S - 7], [S - 7, S - 7]]) { R('#5a2a6a', a, b, 7, 7); R('#f2c230', a + 1, b + 1, 5, 5); R('#a87aff', a + 2, b + 2, 3, 3); px(a + 2, b + 2, '#ffffff'); }
+      for (let a = 9; a < S - 9; a += 6) { const col = ['#ff8ad8', '#a87aff', '#7ac8ff'][(a / 6) % 3 | 0]; R(col, a, 1, 2, 2); R(col, a, S - 3, 2, 2); R(col, 1, a, 2, 2); R(col, S - 3, a, 2, 2); }
+      cache.set(k, c); return c;
+    }
     g.strokeStyle = '#3a4a6a'; g.lineWidth = 4; g.strokeRect(2, 2, S - 4, S - 4); g.strokeStyle = '#e8f4ff'; g.lineWidth = 1; g.strokeRect(1.5, 1.5, S - 3, S - 3); g.strokeStyle = '#a8c0d8'; g.strokeRect(3.5, 3.5, S - 7, S - 7);
     for (const [a, b] of [[0, 0], [S - 7, 0], [0, S - 7], [S - 7, S - 7]]) { R('#3a4a6a', a, b, 7, 7); R('#e8f4ff', a + 1, b + 1, 5, 5); R(gem, a + 2, b + 2, 3, 3); px(a + 2, b + 2, '#ffffff'); }
     for (const a of [S / 2 - 1, 15, S - 17]) { R(gem, a, 1, 2, 2); R(gem, a, S - 3, 2, 2); R(gem, 1, a, 2, 2); R(gem, S - 3, a, 2, 2); }
@@ -288,6 +305,8 @@ export const PRINCESAS_NORTE: Record<'escarcha' | 'mamut' | 'aurora' | 'colmillo
   aurora: F({ mujer: true, norte: 'aurora', piel: '#f8eef6', pelo: '#5af0b8', ojos: '#a87aff', ropa: '#1e4a5a', ropa2: '#c8a0ff', fondo: '#0e2a3a', peinado: 'ondas', torso: 'gala', extras: ['pendientes'] }),
   colmillo: F({ mujer: true, norte: 'colmillo', piel: '#f6eaea', pelo: '#1a1a2a', ojos: '#4ab0ff', ropa: '#2a3a5a', ropa2: '#c8d0e0', fondo: '#1a1a2e', peinado: 'ondas', torso: 'gala', extras: ['pendientes'] }),
 };
+/** v0.99.332: la princesa arcana del subsuelo: humana de piel ligeramente azulada, pelo de plata lavanda, ojos violeta. */
+export const PRINCESA_ARCANA: Ficha = F({ mujer: true, norte: 'arcana', piel: '#cfe0fa', pelo: '#c8b0f0', ojos: '#8a4aff', ropa: '#5a2a8a', ropa2: '#f2c230', fondo: '#2a1a4a', peinado: 'trenzaCorona', torso: 'gala', extras: ['pendientes'] });
 /** Fichas de los personajes de las escenas de castillo (por `historia:actor`). */
 export const ACTORES: Record<string, Ficha> = {
   'marfil:corvan': F({ pelo: '#e8dcb0', ojos: '#3a8ac8', ropa: '#5a5a5a', ropa2: '#c8a040', fondo: '#4a3a2a', peinado: 'corto', torso: 'harapos', extras: ['cicatriz', 'ojera'] }),

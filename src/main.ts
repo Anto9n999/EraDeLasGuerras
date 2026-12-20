@@ -9,6 +9,8 @@ import * as MOD from './juego/modulos';
 import * as PN from './juego/panteonesNorte';
 import { retratoPanteon } from './render/panteonesNorte';
 import * as PRN from './juego/princesasNorte';
+import * as PAR from './juego/princesaArcana';
+import { alicornioFr } from './render/bestiasArcanas';
 import * as DC from './juego/dragonCaldera';
 import * as TN from './juego/turnos';
 import * as VN from './juego/vidaNorte';
@@ -208,7 +210,7 @@ import * as ECO from './juego/escenasConsejo';
 import * as EAU from './juego/escenasAudiencia';
 import * as AC from './juego/acompanante';
 import * as VIL from './juego/villanos';
-import { spriteDama } from './render/acompanante';
+import { spriteDama, spriteFicha } from './render/acompanante';
 import * as ANM from './render/animar';
 import * as SAB from './juego/arbolSaber';
 import { abrirTablero } from './render/tableroSaber';
@@ -3433,6 +3435,7 @@ function reinoVencido(tipo: string, clave: string, desde?: { x: number; y: numbe
     if (desde && primera) soltarCofre(desde.x, desde.y, DR.rarezaCofre('campamento', q.rango === 'capital' ? 3 : q.rango === 'ciudad' ? 2 : 1, Math.random()), 'campamento');
     estado.logros.campamentos++; hazana('campamento');
   } else {
+    if (clave.startsWith('arcana:')) { botinArcana(clave); return; } // v0.99.332
     if (clave.startsWith('princesa:')) { botinPrincesa(clave); return; } // v0.99.169
     if (clave.startsWith('caldera:')) { capturaDragon(clave); return; } // v0.99.173
     if (clave.startsWith('rebelde:')) { rebeldeVencido(clave); return; } // v0.99.176
@@ -7587,7 +7590,7 @@ function pintarPanel() {
     if (b.obra <= 0 && (b.tipo === 'fabrica_automatas' || b.tipo === 'taller_zepelines')) cuerpo += panelCuartel(b.tipo); // v0.99.165
     if (b.obra <= 0 && b.tipo === 'aeropuerto') cuerpo += panelAeropuerto() + panelCuartel('aeropuerto'); // v0.99.162
     if (b.obra <= 0 && b.tipo === 'santuario_norte') cuerpo += panelSantuario(b); // v0.99.166
-    if (b.obra <= 0 && b.tipo === 'pabellon_princesas') cuerpo += panelPabellon(); // v0.99.169
+    if (b.obra <= 0 && b.tipo === 'pabellon_princesas') cuerpo += panelArcana() + '<hr>' + panelPabellon(); // v0.99.169, v0.99.332
     if (b.obra <= 0 && b.tipo === 'taller') cuerpo += panelCuartel('taller');
     if (b.obra <= 0 && b.tipo === 'garaje') cuerpo += panelCuartel('garaje');
     if (b.obra <= 0 && b.tipo === 'ganaderia') cuerpo += panelGanaderia(b); // v0.99.64
@@ -7765,6 +7768,7 @@ $('panel-ed').addEventListener('click', (e) => {
       const no = PRN.entregar(pnEst(), id, pz, ctxPN(), (ped) => { for (const [k, n] of Object.entries(ped.item ?? {})) FL.quitar(estado.mochila, k as FL.IdItem, n!); if (ped.mat) IG.gastar(estado.eco, ped.mat as IG.Materiales); });
       if (no) avisar(no, 'mal'); else { const p = PRN.PRINCESAS[id]; A.sonar('terminado', 0.7, 200); JG.confeti(estado.rey.x, estado.rey.y - 2, 40); avisar(`${pz === 'ramo' ? '💐' : pz === 'cabeza' ? '💀' : '👗'} ${p.nombre} recibe ${pz === 'ramo' ? 'el ramo' : pz === 'cabeza' ? 'la cabeza del monstruo' : 'el vestido'}.${PRN.encargosHechos(pnEst(), id) ? ' ¡Ha recibido los tres encargos: ya podéis celebrar la boda!' : ''}`, 'bien'); guardar(); }
       firmaPanel = ''; break; }
+    case 'entregar-pa': case 'cita-pa': case 'boda-pa': accionArcana(el.dataset.acc!, el.dataset.v); break; // v0.99.332
     case 'boda-pn': { const id = el.dataset.p as RH.IdHielo, co = estado.emerg.cor, esp = CRT.casarNorte(co, id); if (!esp) break;
       const d = CRT.DEF[esp.origen]; estado.eco.rec.oro += d.dote; if (!estado.emerg.his.reina && !co.reina) co.reina = esp.origen;
       A.sonar('victoria', 1); JG.confeti(estado.rey.x, estado.rey.y - 2, 160); JG.flotar(estado.rey.x, estado.rey.y - 3, '¡BODA EN EL NORTE!', '#bfe8ff', true);
@@ -8054,7 +8058,7 @@ function actualizar(dt: number) {
     E.ajustarAsignacion(estado.eco);
     descubrirCerca(dt);
     moverFauna(dt); // v0.97
-    vigilarAtasco(dt); moverCompanera(dt); // v0.99.140
+    vigilarAtasco(dt); moverCompanera(dt); moverCita(dt); // v0.99.140, v0.99.332
     tickZ4(dt); // v0.99.149
     tickZ5(dt); explorarSubt(dt); // v0.99.307 / v0.99.311
     vigilarVillano(); // v0.99.141
@@ -8647,6 +8651,7 @@ function dibujar() {
   for (const p of estado.z4.puestos ?? []) if (Math.abs(p.x - cam.x) < cam.W / cam.s && Math.abs(p.y - cam.y) < cam.H / cam.s) objs.push({ y: p.y + 0.5, f: () => dibujarPuesto(p) }); // v0.99.151
   for (const g of jefesVisibles()) objs.push({ y: g.y + 1, f: () => dibujarGuarida(g) });
   for (const l of lugaresPNVisibles()) objs.push({ y: l.y + 1, f: () => dibujarLugarPN(l) }); // v0.99.169
+  for (const g of arcanasVisibles()) objs.push({ y: g.y + 1, f: () => dibujarGuaridaArcana(g) }); // v0.99.332
   for (const n of nidosDragonVisibles()) objs.push({ y: n.y + 1, f: () => dibujarNidoDragon(n) }); // v0.99.173
   if (estado.bandas.activa) objs.push({ y: estado.bandas.activa.y + 0.5, f: dibujarGuaridaBanda }); // v0.99.187
   if (volcanCiudad && volcanFase !== 'calma') objs.push({ y: volcanCiudad.y + 0.5, f: dibujarVolcan }); // v0.99.183
@@ -8682,6 +8687,7 @@ function dibujar() {
   for (const h of hogueras) if (visto(h.x, h.y)) { const q = h; objs.push({ y: q.y, f: () => dibujarHoguera(q) }); } // v0.99.301
   for (const cp of estado.mando.companias) if (cp.mision && visto(cp.mision.x, cp.mision.y)) { const q = cp; objs.push({ y: q.mision!.y, f: () => dibujarPuestoComp(q) }); } // v0.99.214
   if (comp && compId) objs.push({ y: comp.y, f: dibujarCompanera });
+  if (citaComp) objs.push({ y: citaComp.y, f: dibujarCita }); // v0.99.332
   for (const o of red.lista()) if (o.ciudad && visto(o.vx, o.vy)) objs.push({ y: o.vy, f: () => dibujarOtroRey(o) });
   objs.sort((a, b) => a.y - b.y);
   for (const o of objs) o.f();
@@ -10976,7 +10982,7 @@ function actualizarCombate(dt: number) {
     tipoEn: M.tipoEn,
     planOleada: (o) => !RTM.activa(estado.eco, 'hordas') ? { pospone: 30 } as ReturnType<typeof IM.planOleada> : IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o, Math.random(), estado.influencia),
     estructuras: (actualizarAsaltos(), estructurasEnv()), // v0.99.194
-    pasos: filtrarIncognito([...campHistoria(), ...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60).map((k) => ({ ...k, mult: EJS.escalaEra(E.eraDe(estado.eco)) })), ...guarnicionesTopo(), ...RH.hostilesHielo(estado.hielo, estado.rey, 60, Date.now()), ...faunaNorteCerca(transitable), ...lugaresPNCerca(), ...nidosCerca(), ...rebeldesCerca(), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)]),
+    pasos: filtrarIncognito([...campHistoria(), ...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60).map((k) => ({ ...k, mult: EJS.escalaEra(E.eraDe(estado.eco)) })), ...guarnicionesTopo(), ...arcanasCerca(), ...RH.hostilesHielo(estado.hielo, estado.rey, 60, Date.now()), ...faunaNorteCerca(transitable), ...lugaresPNCerca(), ...nidosCerca(), ...rebeldesCerca(), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)]),
     migracion: ['primavera', 'otono'].includes(CL.estacionDe(Date.now())),
     global: EG.efectosGlobal(gActual?.ev),
     puente: hayPuente,
@@ -11552,6 +11558,164 @@ function botinPrincesa(clave: string) {
   const da = PRN.vencerLugar(pnEst(), clave), p = PRN.PRINCESAS[l.id], txt = Object.entries(da).map(([k, n]) => `${n} ${PRN.OBJETOS_N[k as PRN.IdObjN].icono} ${PRN.OBJETOS_N[k as PRN.IdObjN].nombre.toLowerCase()}`).join(', ');
   A.sonar(l.que === 'monstruo' ? 'victoria' : 'botin', 1); if (l.que === 'monstruo') { JG.confeti(estado.rey.x, estado.rey.y - 2, 120); JG.flotar(estado.rey.x, estado.rey.y - 3, '¡MONSTRUO LEGENDARIO!', '#ffd8f0', true); }
   avisar(`${l.que === 'monstruo' ? '💀' : '🌸'} ${p[l.que].nombre}: consigues ${txt}. Llévaselo a ${p.nombre} al Pabellón de las Princesas.`, 'bien'); firmaPanel = ''; guardar();
+}
+// ---------------- v0.99.332: LA PRINCESA ARCANA DEL SUBSUELO (princesaArcana.ts) ----------------
+const paEst = () => (estado.emerg.cor.arcana ??= PAR.nuevoPA());
+let guaridasPA: PAR.Guarida[] | null = null;
+const pisableArcana = (b: 'prado' | 'hielo', x: number, y: number) => { const t = M.muestra(x, y).tipo; return t === (b === 'prado' ? M.T.PRADO_UNICORNIO : M.T.HIELO_ROSA) && M.VELOCIDAD[t] > 0; };
+/** ¿Está el Rey cerca de los dos biomas únicos? (si no, no se calcula nada). */
+const cercaArcana = () => { const r = estado.rey; return Math.hypot(r.x - M.PRADO_UNI.x, r.y - M.PRADO_UNI.y) < 1600; };
+let posColoso: { x: number; y: number } | null | undefined;
+function guaridasArcanas(): PAR.Guarida[] {
+  if (!cercaArcana()) return [];
+  guaridasPA ??= PAR.guaridas({ prado: M.PRADO_UNI, hielo: M.GLACIAR_ROSA }, pisableArcana);
+  const e = paEst(), out = [...guaridasPA];
+  if (posColoso === undefined) { posColoso = null; for (let r = 0; r < 80 && !posColoso; r += 3) for (let a = 0; a < 12; a++) { const x = Math.round(M.GLACIAR_ROSA.x + Math.cos(a * Math.PI / 6) * r), y = Math.round(M.GLACIAR_ROSA.y + Math.sin(a * Math.PI / 6) * r); if (pisableArcana('hielo', x, y)) { posColoso = { x: x + 0.5, y: y + 0.5 }; break; } } }
+  if (posColoso && e.libre && !e.corazon && !e.hecho.corazon) out.push({ clave: 'arcana:coloso', bioma: 'coloso', x: posColoso.x, y: posColoso.y, guardia: PAR.GUARDIA_COLOSO });
+  if (e.alicornio && e.alicornio.hasta > Date.now()) out.push({ clave: 'arcana:alicornio:' + Math.floor(e.alicornio.hasta / 1000), bioma: 'alicornio', x: e.alicornio.x, y: e.alicornio.y, guardia: PAR.GUARDIA_ALICORNIO });
+  return out;
+}
+function arcanasCerca() {
+  const r = estado.rey, m = EJS.escalaEra(E.eraDe(estado.eco));
+  return guaridasArcanas().filter((g) => Math.hypot(g.x - r.x, g.y - r.y) <= 60).map((g) => ({ clave: g.clave, x: g.x, y: g.y, nivel: 7, guardia: g.guardia as TipoU[], mult: Math.max(1, m) }));
+}
+function arcanasVisibles() {
+  if (cam.s < 1.5) return [];
+  const w = cam.W / 2 / cam.s + 10, h = cam.H / 2 / cam.s + 10;
+  return guaridasArcanas().filter((g) => Math.abs(g.x - cam.x) < w && Math.abs(g.y - cam.y) < h && !((estado.mil.arrasados[g.clave] ?? 0) > Date.now()));
+}
+function dibujarGuaridaArcana(g: PAR.Guarida) {
+  const [x, y] = aPantalla(cam, g.x, g.y), k = Math.max(1, cam.s / 16);
+  const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(h * k)); };
+  if (g.bioma === 'alicornio') { const spr = alicornioFr(Math.floor(performance.now() / 400) % 2); ctx.drawImage(spr, Math.round(x - 24 * k), Math.round(y - 36 * k), Math.round(48 * k), Math.round(40 * k)); if (cam.s >= 2) rotulo('Unicornio pegaso · vence a su guardia', x, y - 42 * k, 12, '#ffe0f4'); return; }
+  if (g.bioma === 'prado') { px(-10, 2, 20, 4, '#5a4a2a'); px(-8, 0, 4, 2, '#e8e0d0'); px(4, 1, 5, 2, '#e8e0d0'); px(-2, -3, 4, 3, '#2a2018'); } // cubil con huesos
+  else { for (const [ax, h, c] of [[-8, 10, '#ffa8dc'], [-2, 16, '#c8a0ff'], [5, 9, '#a8dcff']] as [number, number, string][]) { px(ax, 4 - h, 4, h, c); px(ax, 4 - h, 1, h, '#ffffff'); } px(-10, 4, 20, 2, '#a8689a'); } // nido de cristal
+  if (g.bioma === 'coloso' && cam.s >= 2) rotulo('Coloso de amatista · MONSTRUO LEGENDARIO', x, y - 30 * k, 12, '#e8d8ff');
+}
+/** Al vaciar una guarida del prado o del glaciar. */
+function botinArcana(clave: string) {
+  const e = paEst(), r = PAR.vencer(e, clave); if (!r) return;
+  const oro = r === 'hielo' ? 900 : r === 'prado' ? 700 : 0; if (oro) estado.eco.rec.oro += oro;
+  if (r === 'corazon') { A.sonar('victoria', 1); JG.confeti(estado.rey.x, estado.rey.y - 2, 140); JG.flotar(estado.rey.x, estado.rey.y - 3, '¡MONSTRUO LEGENDARIO!', '#e8d8ff', true); avisar('El Coloso de amatista cae hecho pedazos. Entre los cristales late su corazón rosa: llévaselo a Aelira al Pabellón de las Princesas.', 'bien'); }
+  else if (r === 'alicornio') { A.sonar('victoria', 1); JG.confeti(estado.rey.x, estado.rey.y - 2, 160); JG.flotar(estado.rey.x, estado.rey.y - 3, '¡UNICORNIO PEGASO!', '#ffe0f4', true); avisar(e.libre ? 'El unicornio pegaso baja la cabeza y se deja acariciar. Se lo llevas a Aelira: capricho cumplido, la montura.' : 'El unicornio pegaso te mira un instante y se va volando. Quizá algún día alguien te pida uno.', 'bien'); }
+  else { A.sonar('botin', 0.9); const n = e.guaridas[r], m = PAR.CACERIA[r]; avisar(`Guarida ${r === 'hielo' ? 'de cristal' : 'del prado'} vaciada (+${oro} oro).${e.libre && !e.hecho.caceria ? ` Cacería de Aelira: ${Math.min(n, m)}/${m}.` : ''}`, 'bien'); }
+  firmaPanel = ''; guardar();
+}
+let tAlicornio = 0, tCristales = 0;
+/** Cada segundo (actualizarAsaltos): el alicornio aparece muy de vez en cuando y el glaciar canta con el viento. */
+function tickArcana() {
+  const r = estado.rey, e = paEst(), ahora = Date.now();
+  if (r.y < M.ALTO || r.y >= M.Y_SUP || !cercaArcana()) return;
+  if (e.alicornio && e.alicornio.hasta <= ahora) { e.alicornio = null; avisar('El unicornio pegaso se ha ido volando. Volverá… algún día.', ''); }
+  if (++tAlicornio >= 60) {
+    tAlicornio = 0;
+    if (PAR.tiradaAlicornio(e, M.enPradoUni(r.x, r.y), ahora, Math.random())) {
+      for (let t = 0; t < 40; t++) { const a = Math.random() * Math.PI * 2, d = 35 + Math.random() * 30, x = Math.round(r.x + Math.cos(a) * d), y = Math.round(r.y + Math.sin(a) * d);
+        if (pisableArcana('prado', x, y)) { e.alicornio = { x: x + 0.5, y: y + 0.5, hasta: ahora + PAR.DURA_ALICORNIO }; A.sonar('objetivo', 0.8); avisar(`¡Un UNICORNIO PEGASO ha bajado al prado, ${rumboA(x, y)}! Solo se quedará unos minutos, y su guardia es terrible.`, 'bien'); break; } }
+    }
+  }
+  if (M.enGlaciarRosa(r.x, r.y) && --tCristales <= 0) { tCristales = 3 + Math.floor(Math.random() * 4); A.cristalesViento(0.9); }
+}
+// ---- la cita a solas por el glaciar rosa ----
+let citaComp: AC.Companera | null = null, citaFrase = 0;
+/** ¿Hay alguien más cerca? Otro jugador o su ciudad, tus soldados o tus animales. */
+function intrusoCita(x: number, y: number): string | null {
+  const R2 = PAR.CITA_RADIO;
+  if (estado.mil.unidades.some((u) => u.bando === 'rey' && u.vida > 0 && Math.hypot(u.x - x, u.y - y) < R2)) return 'tus soldados o tus animales';
+  if (B.montura(estado.establo)) return 'tu montura';
+  for (const o of red.lista()) { if (Math.hypot(o.vx - x, o.vy - y) < R2 * 2) return o.nombre; if (o.ciudad && Math.hypot(o.ciudad.x - x, o.ciudad.y - y) < R2 * 2) return 'la ciudad de ' + o.nombre; }
+  return null;
+}
+function moverCita(dt: number) {
+  const e = paEst(); if (!e.cita) { citaComp = null; return; }
+  const r = estado.rey;
+  if (!citaComp) citaComp = AC.nueva(r.x - 0.8, r.y - 1);
+  AC.seguir(citaComp, r.x, r.y, r.dir, VEL_REY * (r.moviendo ? 1.05 : 0.8), dt, (x, y) => transitable(x, y) && !MAR.navegable(M.tipoEn(x, y)));
+  const ahora = performance.now() / 1000; AC.tick(citaComp, dt, ahora);
+  const dentro = M.enGlaciarRosa(r.x, r.y), intr = dentro ? intrusoCita(r.x, r.y) : null;
+  const herida = estado.mil.unidades.some((u) => u.bando !== 'rey' && u.vida > 0 && Math.hypot(u.x - citaComp!.x, u.y - citaComp!.y) < (C.DEFU[u.tipo]?.alcance ?? 1) + 0.6) || estado.mil.rey.muerto > 0;
+  const fin = PAR.tickCita(e, dt, dentro, !!intr, herida);
+  if (fin === 'hecha') { A.sonar('victoria', 1); JG.confeti(r.x, r.y - 2, 120); JG.flotar(r.x, r.y - 3, '♥', '#ff9ad0', true); avisar('Aelira se ríe por primera vez desde que la conoces. «Ha sido… perfecto.» Capricho cumplido: el paseo a solas.', 'bien'); citaComp = null; firmaPanel = ''; guardar(); return; }
+  if (fin) { A.sonar('clic', 0.7); avisar(PAR.MOTIVO_FIN[fin] + (fin === 'intruso' && intr ? ` (cerca: ${intr})` : ''), 'mal'); citaComp = null; firmaPanel = ''; guardar(); return; }
+  if (dentro && ahora > citaFrase) { citaFrase = ahora + 22; citaComp.texto = PAR.FRASES_CITA[Math.floor(Math.random() * PAR.FRASES_CITA.length)]; citaComp.hasta = ahora + AC.DURA; }
+  if (!dentro && ahora > citaFrase) { citaFrase = ahora + 40; citaComp.texto = 'Vamos al glaciar rosa. Solos.'; citaComp.hasta = ahora + AC.DURA; }
+}
+function dibujarCita() {
+  if (!citaComp || cam.s < 5) return;
+  const spr = spriteFicha('arcana', RTR.PRINCESA_ARCANA), c = citaComp;
+  const [sx, sy] = aPantalla(cam, c.x, c.y); if (sx < -60 || sy < -60 || sx > cam.W + 60 || sy > cam.H + 60) return;
+  const k = Math.max(1, cam.s / TS);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(sx, sy, 5 * k, 2 * k, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.drawImage(ANM.fotograma(spr[c.dir], c.moviendo ? 'andar' : 'reposo', c.moviendo ? Math.floor(c.paso * 3.2) % 4 : ANM.fotogramaReposo(performance.now() / 1000, 4)), Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
+  const e = paEst(); if (e.cita && cam.s >= 2) rotulo(`Aelira · paseo ${Math.floor(e.cita.t)}/${PAR.CITA_T} s`, sx, sy - 20 * k, 11, '#ffd8f0');
+  if (c.texto && JG.ajustes.textos && performance.now() / 1000 < c.hasta) rotulo(c.texto, sx, sy - 30 * k, 12, '#fff8e8');
+}
+/** Al tomar la Ciudadela de Hondura: Aelira queda libre. */
+function liberarArcana() {
+  const e = paEst(); if (e.libre) return;
+  e.libre = true; e.vista = true;
+  A.sonar('victoria', 0.8);
+  cartaArcana('Imperio topo · la Ciudadela ha caído', 'Una princesa en la celda más honda', PAR.TEXTO_LIBERADA, 'Ve al Pabellón de las Princesas para conocer sus caprichos.');
+}
+function cartaArcana(sub: string, titulo: string, texto: string, obj: string) {
+  const div = document.createElement('div'); div.id = 'carta-his';
+  div.innerHTML = `<div class="hoja"><img class="retr" src="${RTR.retrato(RTR.PRINCESA_ARCANA, 'arcana').toDataURL()}" alt=""><div><div class="sub">${esc(sub)}</div><h2>${esc(titulo)}</h2>
+    <div class="sub" style="text-transform:none;letter-spacing:0">${esc(PAR.NOMBRE)}</div><p style="white-space:pre-line"></p><div class="obj">${esc(obj)}</div></div>
+    <div class="bot"><button class="primario" data-test="carta-arcana-ok">Continuar</button></div></div>`;
+  document.body.appendChild(div);
+  const pEl = div.querySelector('p')!; let n = 0;
+  const tipo = setInterval(() => { n = Math.min(texto.length, n + 3); pEl.textContent = texto.slice(0, n); if (n >= texto.length) clearInterval(tipo); }, 22);
+  A.sonar('pagina', 0.6);
+  const cerrar = () => { if (n < texto.length) { n = texto.length; pEl.textContent = texto; clearInterval(tipo); return; } clearInterval(tipo); div.remove(); document.removeEventListener('keydown', tecla, true); };
+  const tecla = (ev: KeyboardEvent) => { if (ev.code === 'Enter' || ev.code === 'Space' || ev.code === 'Escape') { ev.preventDefault(); ev.stopPropagation(); cerrar(); } };
+  div.querySelector<HTMLButtonElement>('button')!.onclick = cerrar; document.addEventListener('keydown', tecla, true);
+}
+function ctxPA(): PAR.CtxPA { return { mineral: (id) => estado.z5.minerales[id] ?? 0, mat: (m) => IG.cuantos(estado.eco, m), item: (id) => FL.cuantos(estado.mochila, id), oro: estado.eco.rec.oro }; }
+const nomMatPA = (m: IG.IdMat) => `${IG.MATERIALES[m].icono} ${IG.MATERIALES[m].nombre}`, nomItemPA = (id: FL.IdItem) => `${FL.ITEMS[id].icono} ${FL.ITEMS[id].nombre}`;
+function panelArcana() {
+  const e = paEst(), co = estado.emerg.cor, casada = CRT.casada(co, PAR.ORIGEN);
+  const img = `<img src="${RTR.retrato(RTR.PRINCESA_ARCANA, 'arcana').toDataURL()}" alt="" width="96" height="96" style="image-rendering:pixelated;border-radius:6px;float:left;margin-right:8px">`;
+  const cab = `<h3 class="tec-titulo">La princesa del subsuelo</h3><div class="dato" style="overflow:hidden">${img}<b>${PAR.NOMBRE}</b>, ${casada ? PAR.TITULO : PAR.TITULO_CAUTIVA}<br><small>${PAR.DESC}</small><br><small>Como Reina: ${PAR.TEXTO_BONO} (consorte: un tercio). La mejor esposa del juego.</small>`;
+  if (!e.libre) return `${cab}<br><small>Dicen que el Emperador de Hondura guarda a alguien en la celda más honda de su Ciudadela, en el centro del imperio topo de la Z5.</small></div>`;
+  if (casada) return `${cab}<br><b>Es tu esposa.</b></div>`;
+  const c = ctxPA();
+  const filas = PAR.CAPRICHOS.map((cap) => {
+    const tx = PAR.TEXTO_CAPRICHO[cap], hecho = e.hecho[cap];
+    if (hecho) return `<div class="dato"><b>${tx.titulo}</b> · cumplido</div>`;
+    let extra = '';
+    if (PAR.DE_ENTREGA.includes(cap)) {
+      const rs = PAR.renglones(e, cap, c, Z5.MINERALES, nomMatPA, nomItemPA), no = PAR.puedeEntregar(e, cap, rs);
+      extra = `<br><small>${rs.map(([t, n, k]) => `${n >= k ? '✔' : '·'} ${esc(t)} ${Math.min(n, k)}/${k}`).join(' · ')}</small> <button class="mini ${no ? '' : 'primario'}" data-acc="entregar-pa" data-v="${cap}" ${no ? 'disabled' : ''}>Entregar</button>`;
+    }
+    if (cap === 'montura') extra = `<br><small>Prado de los unicornios: ${rumboA(M.PRADO_UNI.x, M.PRADO_UNI.y)}.${e.alicornio && e.alicornio.hasta > Date.now() ? ` <b>¡El unicornio pegaso está en el prado ahora, ${rumboA(e.alicornio.x, e.alicornio.y)}!</b>` : ' Pasa tiempo allí: muy de vez en cuando baja uno.'}</small>`;
+    if (cap === 'cita') extra = e.cita ? `<br><small>Aelira va contigo: llévala al Glaciar de cristal rosa (${rumboA(M.GLACIAR_ROSA.x, M.GLACIAR_ROSA.y)}) y pasead ${PAR.CITA_T} s solos. Llevas ${Math.floor(e.cita.t)} s.</small> <button class="mini" data-acc="cita-pa" data-v="no">Suspender la cita</button>`
+      : `<br><small>Glaciar de cristal rosa: ${rumboA(M.GLACIAR_ROSA.x, M.GLACIAR_ROSA.y)}. Sin soldados ni animales a menos de ${PAR.CITA_RADIO} casillas, sin montura, y que ningún enemigo la toque.</small> <button class="mini primario" data-acc="cita-pa" data-v="si">Invitarla al paseo</button>`;
+    if (cap === 'corazon' && !e.corazon) extra += `<br><small>El Coloso duerme en el centro del glaciar rosa.</small>`;
+    return `<div class="dato"><b>${tx.titulo}</b><br><small><i>«${esc(tx.pide)}»</i></small>${extra}</div>`;
+  }).join('');
+  const boda = PAR.todoHecho(e) ? `<div class="acciones"><button class="primario" data-acc="boda-pa">Celebrar la boda con ${PAR.NOMBRE}</button></div>` : `<div class="dato"><small>Caprichos cumplidos: ${PAR.caprichosHechos(e)}/${PAR.CAPRICHOS.length}.</small></div>`;
+  return `${cab}</div>${filas}${boda}`;
+}
+function accionArcana(acc: string, v: string | undefined) {
+  const e = paEst(), co = estado.emerg.cor;
+  if (acc === 'entregar-pa') {
+    const cap = v as PAR.Capricho, rs = PAR.renglones(e, cap, ctxPA(), Z5.MINERALES, nomMatPA, nomItemPA), no = PAR.puedeEntregar(e, cap, rs);
+    if (no) return avisar(no, 'mal');
+    if (cap === 'corona') for (const m of Z5.MINERALES) if (m.rareza === PAR.CORONA_RAREZA) estado.z5.minerales[m.id] = (estado.z5.minerales[m.id] ?? 0) - PAR.CORONA_POR_BIOMA;
+    if (cap === 'ajuar') { IG.gastar(estado.eco, PAR.AJUAR.mat as IG.Materiales); for (const [k, n] of Object.entries(PAR.AJUAR.item)) FL.quitar(estado.mochila, k as FL.IdItem, n!); estado.eco.rec.oro -= PAR.AJUAR.oro; }
+    e.hecho[cap] = true; A.sonar('terminado', 0.8, 200); JG.confeti(estado.rey.x, estado.rey.y - 2, 50);
+    avisar(`Aelira recibe ${PAR.TEXTO_CAPRICHO[cap].titulo.toLowerCase()}. ${PAR.todoHecho(e) ? '«Ya no me queda nada que pedirte.» Podéis celebrar la boda.' : `Caprichos: ${PAR.caprichosHechos(e)}/${PAR.CAPRICHOS.length}.`}`, 'bien');
+  } else if (acc === 'cita-pa') {
+    if (v === 'no') { e.cita = null; citaComp = null; avisar('Aelira vuelve a palacio. Podéis intentarlo otro día.'); }
+    else if (!e.hecho.cita) { e.cita = { t: 0 }; citaFrase = 0; avisar('Aelira se pone la capa de viaje y te coge del brazo. Llévala al Glaciar de cristal rosa, solos.', 'bien'); }
+  } else if (acc === 'boda-pa') {
+    const esp = CRT.casarArcana(co); if (!esp) return;
+    estado.eco.rec.oro += CRT.DEF[esp.origen].dote; co.reina = esp.origen; // la mejor esposa: es tu Reina
+    A.sonar('victoria', 1); JG.confeti(estado.rey.x, estado.rey.y - 2, 220); JG.flotar(estado.rey.x, estado.rey.y - 3, '¡BODA ARCANA!', '#e8d8ff', true);
+    cartaArcana('La boda', 'Aelira de Azuria', PAR.TEXTO_BODA, `Es tu Reina: ${PAR.TEXTO_BONO}. Dote: ${CRT.DEF[esp.origen].dote} oro.`);
+    firmaImperios = ''; firmaHarem = '';
+  }
+  firmaPanel = ''; guardar();
 }
 // ---------------- v0.99.173: GRAN CALDERA DEL DRAGÓN (colonias del norte) ----------------
 const multCaldera = (c: RH.ColoniaHielo) => DC.multColonia(DC.calorCaldera(estado.caldera, c.reino, Date.now())) * DC.multPob(estado.caldera, c.reino) * TN.multProd(estado.turnos.hielo[c.reino], leyesN()) * VN.bonoArdientes(estado.turnos.norte); // calor y colonos vivos
@@ -13098,6 +13262,7 @@ function retratoDama(id: HIS.IdHist, px = 40) {
   return u ? `<img src="${u}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px;margin-right:4px">` : HIS.HISTORIAS[id].dama.retrato;
 }
 function retratoCorte(origen: string, nombre: string, px = 40) {
+  if (origen === PAR.ORIGEN) return `<img src="${RTR.retrato(RTR.PRINCESA_ARCANA, 'arcana').toDataURL()}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px;margin-right:4px">`; // v0.99.332
   const rn = PRN.reinoDeOrigen(origen); if (rn) return `<img src="${retratoPrincesa(rn).toDataURL()}" alt="" width="${px}" height="${px}" style="image-rendering:pixelated;vertical-align:middle;border-radius:4px;margin-right:4px">`; // v0.99.169
   const k = 'corte:' + origen + ':' + nombre; let u = retratosHTML.get(k);
   if (!u) { u = RTR.retrato(RTR.fichaCorte(origen, nombre), k).toDataURL(); retratosHTML.set(k, u); }
@@ -13659,6 +13824,7 @@ function topoTomado(clave: string, desde?: { x: number; y: number }) {
   if (desde) soltarCofre(desde.x, desde.y, (p.capital ? 4 : 3) as DR.Rareza, 'caudillo');
   A.sonar('victoria');
   avisar(`${TOPO.textoConquista(p, todas, estado.z5.topo)} Botín: ${pr.oro} oro, ${pr.hierro} hierro y ${pr.piedra} piedra.`, 'bien');
+  if (p.capital) liberarArcana(); // v0.99.332: el Emperador cae y la princesa queda libre
   guardar();
 }
 function ciudadesEnemigasCerca(radio: number): CiudadAsalto[] {
@@ -13685,6 +13851,7 @@ function actualizarAsaltos() {
   asaltosT = ahora;
   ambienteTopo(); // v0.99.328
   motoresZ5(); // v0.99.331
+  tickArcana(); // v0.99.332
   asaltosActivos.clear();
   for (const q of ciudadesEnemigasCerca(140)) {
     asaltosActivos.add(q.clave);
@@ -16287,6 +16454,7 @@ async function iniciar() {
 
 // API de pruebas
 (window as unknown as Record<string, unknown>).era = {
+  arcana: { liberar: liberarArcana, est: paEst, accion: accionArcana, guaridas: guaridasArcanas, cita: () => citaComp }, // v0.99.332 (pruebas)
   vecinos: (det = false) => habitantes.map((h) => (det ? [h.estado, h.oficio, +h.x.toFixed(1), +h.y.toFixed(1), h.puesto, h.ruta?.length, h.ri] : h.estado)), // pruebas: estado de cada vecino (casa, anda, trabaja, fiesta)
   recetario: () => RR.RECETAS_REINO, // pruebas
   asaltos: () => [...asaltos.values()].map((a) => ({ clave: a.clave, activo: asaltosActivos.has(a.clave), rotas: a.rotas, n: a.tipos.length, R: a.R, fx: a.fx, fy: a.fy, danadas: a.vida.filter((v, i) => v < a.max[i]).length })), // pruebas v0.99.194

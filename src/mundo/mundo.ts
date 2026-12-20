@@ -45,8 +45,10 @@ export const T = {
   HIELO_GRUESO: 51, DESIERTO_NEVADO: 52,
   // v0.99.308: la capa subterránea de la Z5: pared de roca, 20 suelos (uno por bioma, de 54 a 73), la escalera de salida, agua oscura y lava
   PARED_SUBT: 53, SALIDA_SUBT: 74, AGUA_SUBT: 75, LAVA_SUBT: 76,
+  // v0.99.332: dos biomas ÚNICOS (solo uno de cada en todo el mapa) en el extremo sur de la Z5: el prado de los unicornios y el glaciar de cristal rosa
+  PRADO_UNICORNIO: 77, HIELO_ROSA: 78,
 } as const;
-export const NUM_TIPOS = 77;
+export const NUM_TIPOS = 79;
 /** Primer tipo de suelo subterráneo (el del primer bioma). */
 export const SUELO_SUBT = 54;
 export const esSueloSubt = (t: number) => t >= SUELO_SUBT && t < SUELO_SUBT + 20;
@@ -63,9 +65,10 @@ export const NOMBRE_TIPO = [
   'Roca de la cueva', 'Galerías de piedra', 'Bosque de hongos', 'Lago subterráneo', 'Salinas blancas', 'Cavernas de hielo eterno', 'Catacumbas', 'Nido de insectos', 'Túneles de gusanos', 'Selva bajo la roca', 'Géiseres subterráneos',
   'Ciudades-mina enanas', 'Ruinas hundidas', 'Cristales vivos', 'Jardín de luz fría', 'Cavernas de tormenta', 'Pozos de gas y humo', 'Fundición profunda', 'Abismo', 'Cementerio de dragones', 'Corazón de la Tierra',
   'Escalera de salida', 'Agua oscura', 'Lava',
+  'Prado de los unicornios', 'Glaciar de cristal rosa',
 ];
 /** Multiplicador de velocidad a pie (0 = infranqueable). */
-export const VELOCIDAD = [0, 0, 0, 0.35, 0.9, 1, 0.75, 0.6, 0.85, 0.6, 0.45, 0.8, 0.95, 0.8, 0.5, 0.7, 0, 0, 0, 0.75, 0, 0.7, 0.95, 0.55, 0.8, 0, 0.8, 0.65, 0.6, 0.4, 0.7, 1.05, 0, 0, 0.7, 0.75, 0.5, 0.55, 0.9, 0.6, 0.8, 0.7, 0.45, 0.9, 0.7, 0.8, 0.65, 0.6, 0.45, 0.7, 1, 0, 0.7, 0, ...new Array(20).fill(0.9), 1, 0, 0];
+export const VELOCIDAD = [0, 0, 0, 0.35, 0.9, 1, 0.75, 0.6, 0.85, 0.6, 0.45, 0.8, 0.95, 0.8, 0.5, 0.7, 0, 0, 0, 0.75, 0, 0.7, 0.95, 0.55, 0.8, 0, 0.8, 0.65, 0.6, 0.4, 0.7, 1.05, 0, 0, 0.7, 0.75, 0.5, 0.55, 0.9, 0.6, 0.8, 0.7, 0.45, 0.9, 0.7, 0.8, 0.65, 0.6, 0.45, 0.7, 1, 0, 0.7, 0, ...new Array(20).fill(0.9), 1, 0, 0, 1, 0.8];
 export const esAgua = (t: number) => t <= 3 || t === T.ARRECIFE || t === T.CASCADA || t === T.MAR_BRAVO || t === T.MAR_HELADO || t === T.HIELO_GRUESO || t === T.AGUA_SUBT;
 
 // ---------------- Dimensiones ----------------
@@ -103,6 +106,16 @@ export const Y_MAX = Y_SUP + SUBT_H;
 export const ALTO_TOTAL = Y_MAX - Y_MIN;
 export { SUBT_W, SUBT_H };
 export const enSubt = (x: number, y: number) => y >= Y_SUP && x >= 0 && x < SUBT_W && y < Y_MAX;
+/** v0.99.332: los dos biomas únicos del extremo sur de la Z5 (pegados el uno al otro). Círculos deformados con ruido. */
+export const PRADO_UNI = { x: 30000, y: Y_SUP - 2700, r: 360 } as const;
+export const GLACIAR_ROSA = { x: 30000 + 690, y: Y_SUP - 2640, r: 330 } as const;
+/** < 1 dentro de la zona (0 en el centro). */
+export function distZona(z: { x: number; y: number; r: number }, x: number, y: number, sem: number) {
+  const dx = x - z.x, dy = y - z.y; if (Math.abs(dx) > z.r * 1.6 || Math.abs(dy) > z.r * 1.6) return 9;
+  return Math.hypot(dx, dy) / z.r + (fbm(x / 90, y / 90, S + sem, 3) - 0.5) * 0.4;
+}
+export const enPradoUni = (x: number, y: number) => y >= ALTO && y < Y_SUP && distZona(PRADO_UNI, x, y, 331) < 1;
+export const enGlaciarRosa = (x: number, y: number) => y >= ALTO && y < Y_SUP && !enPradoUni(x, y) && distZona(GLACIAR_ROSA, x, y, 332) < 1;
 /** Código de casilla subterránea → tipo del mundo (0 pared, 1..20 suelos, 21 salida, 22 agua oscura, 23 lava). */
 export const tipoSubt = (x: number, y: number) => 53 + codigoSubt(SEMILLA, Math.floor(x), Math.floor(y - Y_SUP));
 /** v0.99.310: relieve de las cavernas de la Z5. Solo donde hay suelo abierto en 4 casillas a la redonda (el interior de las
@@ -231,6 +244,9 @@ function continenteSur(x: number, y: number) {
   c -= (1 - suave(BANQUISA_SUR, BANQUISA_SUR + 900, d)) * 0.95;
   const b = Math.min(x - 2000, ANCHO - x, SUR - d) / 2200;
   if (b < 1) c -= (1 - Math.max(0, b)) * (1 - Math.max(0, b)) * 1.3;
+  // v0.99.332: tierra firme bajo los dos biomas únicos (con un borde suave hasta la costa de alrededor)
+  const zu = Math.min(distZona(PRADO_UNI, x, y, 331), distZona(GLACIAR_ROSA, x, y, 332));
+  if (zu < 1.3) { const w = 1 - suave(1, 1.3, zu); c = c * (1 - w) + 0.66 * w; }
   return c;
 }
 
@@ -848,6 +864,8 @@ function biomaPoniente(x: number, y: number, nivel: number, b: number): number {
 }
 /** v0.99.306: Z5. Desierto de nieve (más helado que la Z4), con cumbres y glaciares en lo alto. */
 function biomaSur(x: number, y: number, nivel: number): number {
+  if (enPradoUni(x, y)) return T.PRADO_UNICORNIO; // v0.99.332
+  if (enGlaciarRosa(x, y)) return T.HIELO_ROSA;
   if (nivel >= NIVEL_NIEVE - 1) return T.CUMBRE;
   if (nivel >= 5) return T.MONTANA_HIELO;
   if (fbm(x / 500, y / 500, S + 310, 3) > 0.66) return T.GLACIAR;
@@ -1324,6 +1342,7 @@ const PREFIJO: Partial<Record<number, string>> = {
   [T.CENIZA]: 'Yermo de', [T.BOSQUE_ARCANO]: 'Bosque arcano de', [T.CRISTALES]: 'Cristales de', [T.BREA]: 'Brea de', [T.CHATARRAL]: 'Chatarral de',
   [T.BOSQUE_ESCARCHA]: 'Bosque blanco de', [T.GEISERES]: 'Fumarolas de', [T.TURBERA_HELADA]: 'Turbera de', [T.AGUJAS_HIELO]: 'Agujas de', [T.ESTEPA_MAMUT]: 'Pastos de', [T.ALTA_MONTANA]: 'Sierra de',
   [T.ISLA_ACANTILADO]: 'Acantilados de', [T.ISLA_VOLCANICA]: 'Volcán de', [T.BOSQUE_SUMERGIDO]: 'Bosque hundido de', [T.PILAR]: 'Pilares de', [T.PRADO_MARINO]: 'Prados de',
+  [T.PRADO_UNICORNIO]: 'Prado de los unicornios de', [T.HIELO_ROSA]: 'Glaciar rosa de',
   [T.GRIETA_DRAGONES]: 'Grieta de', [T.CANON]: 'Cañones de', [T.BOSQUE_PILARES]: 'Bosque de pilares de', [T.ICEBERG]: 'Iceberg de', [T.MONTANA_HIELO]: 'Cordillera helada de', [T.SECUOYAS]: 'Secuoyas de',
 };
 export interface Nombre { texto: string; x: number; y: number; tipo: 'mar' | 'lugar' }

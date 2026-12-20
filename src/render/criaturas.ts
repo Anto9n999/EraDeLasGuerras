@@ -775,6 +775,7 @@ export const FICHAS: Record<IdFauna, Dib> = {
   fenix_menor: gr('#e8502a', '#f8c030', '#ff8a2a', { f: 'ave', w: 14, h: 14, largo: 7, alto: 5, cab: 4, cuello: 1, patas: 3, cola: 8, r: ['vuela', 'llamas', 'cola-larga'] }),
   basilisco: gr('#4a7a3a', '#c8d870', '#e8c020', { f: 'cuad', w: 24, h: 10, largo: 12, alto: 3, patas: 2, cab: 4, hocico: 2, cuello: 0, cola: 9, r: ['cola-larga', 'cresta', 'ojo-grande'] }),
   unicornio: gr('#f8f4fc', '#e8dcf8', '#f0c8f8', { f: 'cuad', w: 32, h: 27, largo: 17, alto: 8, patas: 10, cab: 6, hocico: 4, cuello: 6, cola: 6, r: ['orejas', 'melena', 'cuernos'] }),
+  pegaso: gr('#fafaff', '#e0e8f8', '#a8c8f0', { f: 'cuad', w: 34, h: 28, largo: 17, alto: 8, patas: 10, cab: 6, hocico: 4, cuello: 6, cola: 6, r: ['orejas', 'melena', 'alas-plumas'] }), // v0.99.332
   sapo_trueno: gr('#3a4a6a', '#8ab0e8', '#f0e040', { f: 'cuad', w: 14, h: 11, largo: 8, alto: 5, patas: 3, cab: 4, hocico: 0, cuello: 0, cola: 0, r: ['cola-larga', 'rayos', 'ojo-grande'] }),
   // ---- v0.99.66 ----
   corzo: gr('#a8703a', '#e8d0a8', '#3a2a1a', { f: 'cuad', w: 22, h: 22, largo: 12, alto: 6, patas: 8, cab: 4, hocico: 2, cuello: 4, cola: 1, r: ['orejas', 'astas'] }),

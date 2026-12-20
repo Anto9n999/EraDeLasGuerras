@@ -39,7 +39,7 @@ export const LARGO_M: Record<string, number> = {
   pez_globo: 0.3, pez_espada: 3.0, manta: 5.0, pulpo: 0.9, calamar_gigante: 10.0, orca: 7.0, narval: 4.5, morsa: 3.0,
   nutria_marina: 1.2, caballito_mar: 0.15, langosta: 0.5, mariposa_monarca: 0.1, mariposa_azul: 0.15, polilla_luna: 0.1, avispa: 0.02, mantis: 0.08,
   saltamontes: 0.05, hormiga_roja: 0.05, tarantula: 0.15, grifo_menor: 1.6, salamandra_hielo: 0.6, escarabajo_vapor: 0.2, polilla_eter: 0.2, lagarto_cristal: 0.6,
-  fenix_menor: 0.6, basilisco: 1.5, unicornio: 2.3, sapo_trueno: 0.3,
+  fenix_menor: 0.6, basilisco: 1.5, unicornio: 2.3, pegaso: 2.4, sapo_trueno: 0.3,
 };
 
 // v0.99.309: criaturas de las cuevas de la Z5 (metros según su tam: monstruos grandes, animales pequeños)

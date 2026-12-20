@@ -14,6 +14,7 @@ import { DEF_INDUSTRIA, ORDEN_INDUSTRIA } from './tropasIndustria';
 import { DEF_FAUNA_POLAR } from './faunaPolar';
 import { DEF_BESTIARIO_POLAR } from './bestiarioPolar';
 import { DEF_PRINCESA_ENEMIGOS } from './princesasNorte';
+import { DEF_ARCANA } from './princesaArcana';
 import { DEF_DRAGON_CALDERA } from './dragonCaldera';
 import { DEF_Z4, ORDEN_Z4 } from './vehiculosZ4';
 import { DEF_VEH_Z5, ORDEN_VEH_Z5 } from './armasZ5';
@@ -56,6 +57,7 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | import('./faunaPolar').TipoFaunaPolar // v0.99.151: fauna y jefes del norte
   | import('./bestiarioPolar').TipoBP // v0.99.190: los 100 enemigos del continente helado
   | 'dragon_ascuas' | 'dragon_albo' // v0.99.173: dragones de caldera en sus nidos
+  | import('./princesaArcana').TipoArcana // v0.99.332: bestias del prado de los unicornios y del glaciar rosa
   | import('./princesasNorte').TipoPrincesa // v0.99.169: guardianes y monstruos de los encargos de las princesas del norte
   | import('./vehiculosZ4').TipoZ4 // v0.99.153: vehículos de vapor para la nieve y barcos de la Z4
   | import('./armasZ5').TipoVehZ5 // v0.99.323: vehículos de mina de la Era Subterránea
@@ -250,6 +252,7 @@ export const DEFU: Record<TipoU, DefU> = {
   ...DEF_FAUNA_POLAR, // v0.99.151
   ...DEF_BESTIARIO_POLAR, // v0.99.190
   ...DEF_PRINCESA_ENEMIGOS, // v0.99.169
+  ...DEF_ARCANA, // v0.99.332
   ...DEF_DRAGON_CALDERA, // v0.99.173
   ...DEF_Z4, // v0.99.153
   ...DEF_VEH_Z5, // v0.99.323
@@ -1369,6 +1372,11 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       }
       if (clave.startsWith('caldera:')) { // v0.99.173: nidos de dragones de caldera (el dragón queda rendido y se captura)
         c.arrasados[clave] = env.ahora + 30 * 60 * 1000;
+        sucesos.push({ tipo: 'fauna-vencida', texto: '', clave, desde });
+        continue;
+      }
+      if (clave.startsWith('arcana:')) { // v0.99.332: guaridas del prado de los unicornios y del glaciar rosa (vuelven a llenarse)
+        c.arrasados[clave] = env.ahora + (clave.startsWith('arcana:coloso') ? 40 : 15) * 60 * 1000;
         sucesos.push({ tipo: 'fauna-vencida', texto: '', clave, desde });
         continue;
       }

@@ -71,6 +71,10 @@ function figura(f: Ficha, dir: number, paso: number): HTMLCanvasElement {
 /** Cuadros [dir][paso] de la protagonista de una historia (null si no tiene ficha). */
 export function spriteDama(id: string): HTMLCanvasElement[][] | null {
   const f = DAMAS[id]; if (!f) return null;
+  return spriteFicha(id, f);
+}
+/** v0.99.332: cuadros [dir][paso] de cualquier ficha (la princesa arcana en su cita). */
+export function spriteFicha(id: string, f: Ficha): HTMLCanvasElement[][] {
   const ya = cache.get(id); if (ya) return ya;
   const izq = (s: HTMLCanvasElement) => { const c = document.createElement('canvas'); c.width = 16; c.height = 16; const g = c.getContext('2d')!; g.translate(16, 0); g.scale(-1, 1); g.drawImage(s, 0, 0); return c; };
   const d0 = [figura(f, 0, 0), figura(f, 0, 1)], d1 = [figura(f, 1, 0), figura(f, 1, 1)], d2 = [figura(f, 2, 0), figura(f, 2, 1)];

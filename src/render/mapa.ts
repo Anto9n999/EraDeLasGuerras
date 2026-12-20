@@ -7,7 +7,7 @@
 // Solo se genera lo que la cámara ve, por orden de cercanía y con un presupuesto por fotograma.
 import * as M from '../mundo/mundo';
 import { T, LADO } from '../mundo/mundo';
-import { deco, COLOR_TIPO, TS, lienzo } from './sprites';
+import { deco, COLOR_TIPO, TS, lienzo, cristalesAltos } from './sprites';
 import { ESCALA_DECO } from '../juego/escalas';
 import { spriteArbol, escalaArbol } from './arboles';
 import { especieEn } from '../mundo/arboles';
@@ -38,7 +38,7 @@ const CALIDOS = new Set<number>([T.GEISERES, T.ABISMO, T.DESIERTO, T.ARENA, T.VO
 const mezcla = (c: [number, number, number], d: number[], k: number): [number, number, number] => [c[0] + (d[0] - c[0]) * k, c[1] + (d[1] - c[1]) * k, c[2] + (d[2] - c[2]) * k];
 /** Tinte estacional del suelo: primavera fresca, otoño dorado, invierno con escarcha y nieve en las alturas. */
 function estacional(t: number, nivel: number, c: [number, number, number]): [number, number, number] {
-  if (M.esAgua(t) || EST === 'verano') return c;
+  if (M.esAgua(t) || EST === 'verano' || t === T.PRADO_UNICORNIO || t === T.HIELO_ROSA) return c; // v0.99.332: los biomas mágicos no cambian con la estación
   if (EST === 'primavera') return VERDES.has(t) ? mezcla(c, [126, 208, 88], 0.2) : c;
   if (EST === 'otono') {
     if (t === T.PRADERA || t === T.COLINA || t === T.ESTEPA) return mezcla(c, [200, 160, 66], 0.5);
@@ -69,9 +69,11 @@ const ROCA_SIERRA = mk('#6a6258', '#3a342e', '#a09888', '#1a1612'); // v0.99.191
 const ROCA_VOLCAN = mk('#5a4640', '#3a2c28', '#7d655c', '#1e1513');
 const ROCA_CANON = mk('#b4542e', '#7a3420', '#d8825a', '#3a1a10'); // v0.99.296
 const ROCA_HIELO = mk('#9cc4dc', '#5a88a8', '#e4f4fc', '#2a4458');
+const ROCA_ROSA = mk('#e0a8cc', '#a8689a', '#fce4f2', '#4a2a44'); // v0.99.332: paredes del glaciar rosa
 function rocaDe(suelo: number, nivel: number): Roca {
   if (suelo === T.CANON) return ROCA_CANON;
   if (suelo === T.ICEBERG || suelo === T.MONTANA_HIELO) return ROCA_HIELO;
+  if (suelo === T.HIELO_ROSA) return ROCA_ROSA; // v0.99.332
   if (suelo === T.DESIERTO_NEVADO) return ROCA_NIEVE;
   if (suelo === T.ISLA_VOLCANICA || suelo === T.GRIETA_DRAGONES) return ROCA_VOLCAN;
   if (suelo === T.PILAR || suelo === T.ISLA_ACANTILADO || suelo === T.BOSQUE_PILARES) return ROCA_GRIS;
@@ -467,10 +469,11 @@ function escalaDe(s: HTMLCanvasElement) {
 /** Árboles, rocas, matas y flores según el bioma (incluye la fila de abajo y las columnas vecinas, que asoman). */
 function decorar(ctx: CanvasRenderingContext2D, cx: number, cy: number, k: number) {
   const N = M.CHUNK;
-  for (let j = 0; j <= N + 2; j++) // +2 filas: los árboles (v1.9.4, varias veces más altos que el Rey) asoman hacia arriba
+  for (let j = 0; j <= N + 8; j++) // +2 filas: los árboles (v1.9.4, varias veces más altos que el Rey) asoman hacia arriba; +8 los cristales gigantes del glaciar rosa (v0.99.332)
     for (let i = -2; i <= N + 1; i++) {
-      const x = cx * N + i, y = cy * N + j;
-      const s = spriteDe(M.tipoEn(x, y), x, y);
+      const x = cx * N + i, y = cy * N + j, tp = M.tipoEn(x, y);
+      if (j > N + 2 && tp !== T.HIELO_ROSA) continue;
+      const s = spriteDe(tp, x, y);
       if (!s) continue;
       const e = escalaDe(s), w = s.width * e, h = s.height * e;
       if (j > N && h <= TS) continue; // fuera del trozo y sin altura para asomar
@@ -538,6 +541,15 @@ function spriteDe(tipo: number, x: number, y: number): HTMLCanvasElement | null 
     case T.CANON: return h < 0.02 ? deco.cactus : h < 0.08 ? deco.roca : h < 0.14 ? deco.piedras : h < 0.17 ? deco.hierbaSeca : null;
     case T.BOSQUE_PILARES: return M.hayArbol(tipo, x, y) ? deco.arbolDesnudo : h < 0.1 ? deco.piedras : h < 0.2 ? deco.hierbaSeca : null;
     case T.ICEBERG: return h < 0.08 ? deco.nieve : h < 0.12 ? deco.cristal : null;
+    // v0.99.332: biomas únicos del sur de la Z5
+    case T.PRADO_UNICORNIO: return h < 0.012 ? deco.arbolNacar : h < 0.08 ? deco.floresArcoiris : h < 0.12 ? deco.floresRosa : h < 0.26 ? deco.hierba : null;
+    case T.HIELO_ROSA: { // cristales de todos los tamaños: gigantes (6 veces más altos), grandes, medianos y pequeños
+      const col = Math.floor(M.azar(x, y, 333) * 3);
+      if (h < 0.016) return cristalesAltos[2][col];
+      if (h < 0.032) return cristalesAltos[1][col];
+      if (h < 0.055) return cristalesAltos[0][col];
+      return h < 0.075 ? deco.cristalRosa : h < 0.09 ? deco.cristalMorado : h < 0.105 ? deco.cristalAzul : h < 0.125 ? deco.cristal : null;
+    }
     case T.MONTANA_HIELO: return h < 0.06 ? deco.nieve : h < 0.12 ? deco.roca : h < 0.16 ? deco.cristal : null;
     case T.SECUOYAS: return M.hayArbol(tipo, x, y) ? deco.secuoya : h < 0.08 ? deco.helecho : h < 0.16 ? deco.mata : null;
     case T.PRADO_MARINO: return h < 0.006 ? arbolEst(h * 2, x, y) : h < 0.04 ? deco.mata : h < 0.1 + FLORIDO() ? floresEst(h, x, y) : h < 0.24 + FLORIDO() ? (seca ? deco.hierbaSeca : deco.hierba) : null;

@@ -266,7 +266,9 @@ export const FAUNA = {
   lagarto_cristal: A('Lagarto de cristal', 'lagartos de cristal', 'reptil', 'cristal', 'tierra', [MO,CU,VO], 0.6, true, { comida: 6, oro: 60 }, 0.5, 'Sus escamas son gemas.'),
   fenix_menor: A('Pájaro de fuego', 'pájaros de fuego', 'ave', 'llama', 'aire', [VO,DE], 0.4, true, null, 0.6, 'Arde sin quemarse.'),
   basilisco: A('Basilisco joven', 'basiliscos jóvenes', 'reptil', 'siseo', 'tierra', [DE,CI], 0.4, true, { comida: 20, oro: 80 }, 1.0, 'No le mires a los ojos.'),
-  unicornio: A('Unicornio', 'unicornios', 'mamifero', 'relincho', 'tierra', [BO,PR], 0.15, true, null, 1.5, 'Muy raro: dicen que trae suerte. No se caza.'),
+  unicornio: A('Unicornio', 'unicornios', 'mamifero', 'relincho', 'tierra', [BO,PR,T.PRADO_UNICORNIO], 0.15, true, null, 1.5, 'Muy raro: dicen que trae suerte. No se caza.'),
+  // v0.99.332: el prado de los unicornios (Z5) es el único sitio con manadas de unicornios y pegasos juntos
+  pegaso: A('Pegaso', 'pegasos', 'mamifero', 'relincho', 'tierra', [T.PRADO_UNICORNIO], 0.15, true, null, 1.5, 'Caballo blanco con alas de plumas. Solo vive en el Prado de los unicornios. No se caza.'),
   sapo_trueno: A('Sapo trueno', 'sapos trueno', 'reptil', 'trueno', 'tierra', [CI,T.MANGLAR], 1, true, { comida: 8, oro: 30 }, 0.4, 'Croa y retumba el cielo.'),
   // ---- v0.99.66: 16 animales más ----
   corzo: A('Corzo', 'corzos', 'mamifero', 'bramido', 'tierra', [BO, PR], 3, true, { comida: 30, oro: 4 }, 1.0, 'Pequeño ciervo que ladra si se asusta.'),
@@ -361,6 +363,7 @@ const DENSIDAD: Record<number, number> = { [PR]: 0.55, [BO]: 0.55, [SE]: 0.6, [S
 heredarDensidad(DENSIDAD);
 DENSIDAD[T.MAR_HELADO] = 0.18; // v0.99.190: focas, pingüinos y aves sobre la banquisa
 for (let i = 0; i < 20; i++) DENSIDAD[SUELO_SUBT + i] = 0.55; // v0.99.309: cuevas de la Z5
+DENSIDAD[T.PRADO_UNICORNIO] = 0.6; // v0.99.332
 DENSIDAD[52] = 0.35; // v0.99.316: desierto nevado del sur (T.DESIERTO_NEVADO)
 DENSIDAD[T.GEISERES] = 0.5; DENSIDAD[T.TURBERA_HELADA] = 0.45; DENSIDAD[T.BOSQUE_ESCARCHA] = 0.45; DENSIDAD[T.ESTEPA_MAMUT] = 0.5; DENSIDAD[T.AGUJAS_HIELO] = 0.25;
 /** Animales salvajes de la zona: 1 o 2 por celda, siempre los mismos. `cazados` = claves cazadas (y hasta cuándo). */

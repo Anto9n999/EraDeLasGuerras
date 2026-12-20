@@ -6,12 +6,13 @@
 import type { Bono } from './historias';
 import * as PRN from './princesasNorte';
 import * as NC from './noblesCautivos';
+import * as PA from './princesaArcana';
 
-export type Origen = 'pueblo' | 'mercader' | 'noble' | 'veterano' | 'sabia' | 'extranjera' | PRN.OrigenNorte | NC.OrigenCautiva;
+export type Origen = 'pueblo' | 'mercader' | 'noble' | 'veterano' | 'sabia' | 'extranjera' | PRN.OrigenNorte | NC.OrigenCautiva | typeof PA.ORIGEN;
 /** Las de la corte que se cortejan aquí (las princesas del norte se piden en su Pabellón: v0.99.169). */
 export const ORIGENES: Origen[] = ['pueblo', 'mercader', 'noble', 'veterano', 'sabia', 'extranjera'];
 export const ORIGENES_NORTE: Origen[] = PRN.ORDEN_PRINCESAS.map(PRN.origenDe);
-const TODOS: Origen[] = [...ORIGENES, ...ORIGENES_NORTE, ...NC.ORIGENES_CAUTIVAS];
+const TODOS: Origen[] = [...ORIGENES, ...ORIGENES_NORTE, ...NC.ORIGENES_CAUTIVAS, PA.ORIGEN];
 /** Lo que el cortejo necesita saber de la partida. */
 export interface Ctx {
   pob: number; felicidad: number; eds: (tipo: string) => number; nivel: number; abatidos: number; oro: number;
@@ -32,18 +33,20 @@ export const DEF: Record<Origen, DefOrigen> = {
   ...(Object.fromEntries(PRN.ORDEN_PRINCESAS.map((id) => { const p = PRN.PRINCESAS[id]; return [PRN.origenDe(id), { icono: '❄', titulo: p.titulo.toLowerCase(), texto: p.desc, req: 'cumplir sus tres encargos en el Pabellón de las Princesas', cond: () => false, coste: 0, dote: 5000, bono: p.bono, nombres: [p.nombre] }]; })) as unknown as Record<PRN.OrigenNorte, DefOrigen>),
   // v0.99.255: nobles rescatadas de los piratas del Poniente (boda al rescatarlas)
   ...(Object.fromEntries(NC.ORDEN_CAUTIVOS.map((id) => { const c = NC.CAUTIVOS[id]; return [NC.origenDe(id), { icono: '⚓', titulo: c.titulo, texto: c.desc, req: 'rescatarla de los piratas (pistas del Calabozo)', cond: () => false, coste: 0, dote: Math.round(c.oro / 2), bono: c.bono, nombres: [NC.novia(id)] } as DefOrigen]; })) as Record<NC.OrigenCautiva, DefOrigen>),
+  // v0.99.332: la princesa arcana del subsuelo (la mejor esposa del juego)
+  arcana: { icono: '✦', titulo: PA.TITULO.toLowerCase(), texto: PA.DESC, req: 'liberarla del imperio topo y cumplir sus seis caprichos', cond: () => false, coste: 0, dote: 25000, bono: PA.BONO, nombres: [PA.NOMBRE] },
   extranjera: { icono: '🕊', titulo: 'dama de un reino vecino', texto: 'Una dama de la corte de otro jugador. La conoces si tu Rey visita su castillo: la boda abre caminos entre los dos reinos.', req: 'el Rey junto al castillo de otro jugador', cond: (c) => !!c.extranjera, coste: 300, dote: 0, bono: { oro: 0.03, ataque: 0.03 }, nombres: ['Dama Aurora', 'Dama Celeste', 'Dama Violante', 'Dama Brisa'] },
 };
 /** Segundos de cortejo (sólo corren mientras se cumple lo que pide su origen). */
 export const CORTEJO_T = 180;
 export interface Esposa { origen: Origen; nombre: string }
-export interface Corte { esposas: Esposa[]; cortejo: { origen: Origen; nombre: string; t: number } | null; reina: Origen | null; /** v0.99.169: princesas del norte */ norte?: PRN.EstadoPN }
-export const nuevaCorte = (): Corte => ({ esposas: [], cortejo: null, reina: null, norte: PRN.nuevoPN() });
+export interface Corte { esposas: Esposa[]; cortejo: { origen: Origen; nombre: string; t: number } | null; reina: Origen | null; /** v0.99.169: princesas del norte */ norte?: PRN.EstadoPN; /** v0.99.332: la princesa arcana */ arcana?: PA.EstadoPA }
+export const nuevaCorte = (): Corte => ({ esposas: [], cortejo: null, reina: null, norte: PRN.nuevoPN(), arcana: PA.nuevoPA() });
 export function normalizarCorte(x?: Partial<Corte>): Corte {
   const ok = (o: unknown): o is Origen => TODOS.includes(o as Origen);
   const esposas = (x?.esposas ?? []).filter((e) => e && ok(e.origen) && typeof e.nombre === 'string');
   const cj = x?.cortejo && ORIGENES.includes(x.cortejo.origen as Origen) && !esposas.some((e) => e.origen === x.cortejo!.origen) ? { origen: x.cortejo.origen, nombre: String(x.cortejo.nombre), t: +x.cortejo.t || 0 } : null;
-  return { esposas, cortejo: cj, reina: ok(x?.reina) && esposas.some((e) => e.origen === x!.reina) ? x!.reina! : null, norte: PRN.normalizarPN(x?.norte) };
+  return { esposas, cortejo: cj, reina: ok(x?.reina) && esposas.some((e) => e.origen === x!.reina) ? x!.reina! : null, norte: PRN.normalizarPN(x?.norte), arcana: PA.normalizarPA(x?.arcana) };
 }
 export const casada = (s: Corte, o: Origen) => s.esposas.some((e) => e.origen === o);
 export function motivoNo(s: Corte, o: Origen, c: Ctx): string | null {
@@ -70,6 +73,11 @@ export function casarNorte(s: Corte, id: import('./reinosHielo').IdHielo): Espos
 export function casarCautiva(s: Corte, id: NC.IdCautivo): Esposa | null {
   const o = NC.origenDe(id); if (casada(s, o)) return null;
   const e = { origen: o, nombre: NC.novia(id) }; s.esposas.push(e); return e;
+}
+/** v0.99.332: boda con la princesa arcana (cuando ha cumplido sus seis caprichos). */
+export function casarArcana(s: Corte): Esposa | null {
+  if (casada(s, PA.ORIGEN) || !s.arcana || !PA.todoHecho(s.arcana)) return null;
+  const e = { origen: PA.ORIGEN, nombre: PA.NOMBRE }; s.esposas.push(e); s.arcana.casada = true; return e;
 }
 export function abandonar(s: Corte) { s.cortejo = null; }
 /** Avanza el cortejo. La dama extranjera no necesita que el Rey se quede allí: basta con haberla conocido. */

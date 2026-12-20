@@ -18,6 +18,7 @@ export const COLOR_TIPO = [
   '#8aa860', '#4a3a34', '#3f6a58', '#b0a48a', '#4a2a22', '#b4542e', '#4a5a40', '#d6ecf6', '#a8c4d8', '#2a5a2a', '#6fb24e',
   '#dcecf4', '#e8eef2', // v0.99.306: hielo grueso y desierto nevado (Z5)
   '#4a4452', ...BIOMAS_Z5.map((b) => tono(b.color, 0.62)), '#7a6a8a', '#235f8c', '#c8481f', // v0.99.308: capa subterránea (pared, 20 suelos, salida, agua oscura, lava)
+  '#9ad87e', '#fcc8e6', // v0.99.332: prado de los unicornios y glaciar de cristal rosa (Z5, únicos)
 ];
 
 export function lienzo(w: number, h: number) {
@@ -125,10 +126,41 @@ BIOMAS_Z5.forEach((b, i) => {
     if (r(40) > 0.78) { const x = Math.floor(r(41) * 11) + 2, y = Math.floor(r(42) * 10) + 3; px(ctx, '#00000030', x, y + 2, 4, 1); px(ctx, tono(b.suelo, 1.9), x, y, 3, 2); px(ctx, tono(b.suelo, 2.4), x, y, 3, 1); } // piedra suelta
   };
 });
+// v0.99.332: prado de los unicornios (hierba fresca con flores de colores) y glaciar rosa (hielo con vetas rosas, moradas y azules)
+MOTIVOS[T.PRADO_UNICORNIO] = (ctx, r) => { motas(['#86c86c', '#aee28e', '#7abc62', '#c4ee9e'], 22)(ctx, r, 0); for (let k = 0; k < 3; k++) { const x = Math.floor(r(50 + k) * 13) + 1, y = Math.floor(r(54 + k) * 13) + 1; px(ctx, ['#ffb8e0', '#c8a8ff', '#ffffff', '#ffe070'][Math.floor(r(58 + k) * 4)], x, y, 1, 1); } };
+MOTIVOS[T.HIELO_ROSA] = (ctx, r) => { motas(['#f6d6ea', '#eac0dc', '#fae8f4', '#dcc8f0'], 16)(ctx, r, 0); const y = Math.floor(r(30) * 10) + 3, x = Math.floor(r(31) * 6); px(ctx, '#ffffff', x, y, 7, 1); px(ctx, r(32) > 0.5 ? '#c890e8' : '#90c8f0', x + 1, y + 1, 5, 1); if (r(33) > 0.6) px(ctx, '#ff9ad0', Math.floor(r(34) * 13), Math.floor(r(35) * 13), 2, 1); };
 MOTIVOS[T.SALIDA_SUBT] = (ctx) => { px(ctx, '#3a3040', 2, 2, 12, 12); for (let k = 0; k < 4; k++) px(ctx, k % 2 ? '#a08cb0' : '#d8c8e8', 3, 3 + k * 3, 10, 2); px(ctx, '#f2c230', 7, 1, 2, 2); };
 MOTIVOS[T.AGUA_SUBT] = (ctx, r) => { px(ctx, '#4a9ac8', Math.floor(r(1) * 10), Math.floor(r(2) * 14), 4, 1); px(ctx, '#1b4a6c', Math.floor(r(3) * 10), Math.floor(r(4) * 14), 5, 1); px(ctx, '#7ac0e4', Math.floor(r(7) * 11), Math.floor(r(8) * 14), 2, 1); };
 MOTIVOS[T.LAVA_SUBT] = (ctx, r) => { px(ctx, '#f08a2a', Math.floor(r(1) * 10), Math.floor(r(2) * 14), 4, 2); px(ctx, '#ffd060', Math.floor(r(3) * 12), Math.floor(r(4) * 14), 2, 1); px(ctx, '#8a2a10', Math.floor(r(5) * 10), Math.floor(r(6) * 14), 5, 1); };
 
+/** v0.99.332 (pedido del usuario): cristales del glaciar rosa de TODOS los tamaños: medianos, grandes y gigantes (hasta 6 veces
+ *  más altos que los pequeños), muy alargados hacia arriba y estrechos. Un pico principal con dos caras (luz y sombra), vetas y
+ *  filo blanco, y uno o dos picos más bajos al lado. cristalesAltos[tamaño 0-2][color 0-2]. */
+export const cristalesAltos: HTMLCanvasElement[][] = [];
+function cristalAlto(alto: number, ancho: number, pal: [string, string, string, string], sem: number): HTMLCanvasElement {
+  const lados = [[-1, 0.55], [1, 0.4]] as const, W = ancho * 2 + 6, { c, ctx } = lienzo(W, alto + 2);
+  const [luz, sombra, borde, veta] = pal, cx = Math.floor(W / 2);
+  const pico = (x0: number, h: number, w: number) => {
+    const base = alto + 1, punta = Math.round(h * 0.16);
+    for (let y = 0; y < h; y++) {
+      const t = y < punta ? (y + 1) / punta : 1, half = Math.max(1, Math.round((w / 2) * t)), yy = base - h + y;
+      ctx.fillStyle = borde; ctx.fillRect(x0 - half - 1, yy, half * 2 + 2, 1);
+      ctx.fillStyle = luz; ctx.fillRect(x0 - half, yy, half, 1);
+      ctx.fillStyle = sombra; ctx.fillRect(x0, yy, half, 1);
+      if (y > punta && (y * 7 + sem) % 11 === 0) { ctx.fillStyle = veta; ctx.fillRect(x0 - half + 1, yy, half * 2 - 2, 1); }
+    }
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(x0 - 1, base - h, 1, Math.round(h * 0.85)); // filo que brilla
+    ctx.fillStyle = borde; ctx.fillRect(x0 - Math.round(w / 2) - 1, base - h + punta, 1, h - punta);
+  };
+  for (const [lado, k] of lados) if ((sem + (lado > 0 ? 1 : 0)) % 3 !== 2) pico(cx + lado * Math.round(ancho * 0.6), Math.round(alto * k), Math.max(3, Math.round(ancho * 0.6)));
+  pico(cx, alto, ancho);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(cx - ancho, alto + 1, ancho * 2, 1);
+  return c;
+}
+function crearCristalesAltos() {
+  const PAL: [string, string, string, string][] = [['#ffb8e4', '#d8609e', '#6a2a52', '#ffe0f2'], ['#d0b0ff', '#7a48c8', '#3a2060', '#ecdcff'], ['#b8e4ff', '#4a88d0', '#203a68', '#e4f4ff']];
+  [[48, 10], [84, 14], [120, 18]].forEach(([h, w], t) => { cristalesAltos[t] = PAL.map((p, i) => cristalAlto(h, w, p, t * 3 + i)); });
+}
 /** tiles[tipo][variante] = canvas 16x16 */
 export const tiles: HTMLCanvasElement[][] = [];
 export function crearTiles() {
@@ -181,7 +213,7 @@ const JUNCOS = ['.g...g..', '.g.g.g..', '.gGg.gG.', 'gGgGggG.', 'GgGgGgGg'];
 const P_JUNCOS = { g: '#5e7a32', G: '#8aa64a' };
 const ROCA = ['..kkk...', '.kLLDk..', 'kLLDDDk.', 'kkkkkkk.'];
 
-export const deco = {} as Record<'lavaGrieta' | 'secuoya' | 'macizo' | 'pinoVerde' | 'arbolDesnudo' | 'arbolEscarcha' | 'arbolCerezo' | 'arbolBlanco' | 'arbolFlorido' | 'arbolOtonoN' | 'arbolOtonoA' | 'arbolOtonoR' | 'arbolOtonoV' | 'floresRosa' | 'floresAzul' | 'floresVerano' | 'hojas' | 'setasSuelo' | 'macizoNieve' | 'arbol' | 'selva' | 'pino' | 'monte' | 'cumbre' | 'colina' | 'cactus' | 'acacia' | 'juncos' | 'roca' | 'mata' | 'flores' | 'hierba' | 'hierbaSeca' | 'piedras' | 'nieve' | 'helecho' | 'tocon' | 'manglar' | 'vado' | 'charca' | 'arbolArcano' | 'cristal' | 'chatarra' | 'tuberia' | 'tocoCeniza' | 'burbujaBrea' | 'geiser' | 'agujaHielo' | 'charcoHelado' | 'hierbaNieve' | 'hueso' | 'canchal' | 'pinoTorcido', HTMLCanvasElement>;
+export const deco = {} as Record<'lavaGrieta' | 'secuoya' | 'macizo' | 'pinoVerde' | 'arbolDesnudo' | 'arbolEscarcha' | 'arbolCerezo' | 'arbolBlanco' | 'arbolFlorido' | 'arbolOtonoN' | 'arbolOtonoA' | 'arbolOtonoR' | 'arbolOtonoV' | 'floresRosa' | 'floresAzul' | 'floresVerano' | 'hojas' | 'setasSuelo' | 'macizoNieve' | 'arbol' | 'selva' | 'pino' | 'monte' | 'cumbre' | 'colina' | 'cactus' | 'acacia' | 'juncos' | 'roca' | 'mata' | 'flores' | 'hierba' | 'hierbaSeca' | 'piedras' | 'nieve' | 'helecho' | 'tocon' | 'manglar' | 'vado' | 'charca' | 'arbolArcano' | 'cristal' | 'chatarra' | 'tuberia' | 'tocoCeniza' | 'burbujaBrea' | 'geiser' | 'agujaHielo' | 'charcoHelado' | 'hierbaNieve' | 'hueso' | 'canchal' | 'pinoTorcido' | 'cristalRosa' | 'cristalMorado' | 'cristalAzul' | 'floresArcoiris' | 'arbolNacar', HTMLCanvasElement>;
 const MATA = ['...gGGg..', '..gGHHGg.', '.gGGGGGGg', 'gGGGGGGgg', '.gggggg..'];
 const P_MATA = { g: '#2f6b2a', G: '#3f8a34', H: '#6cb04e' };
 const FLORES = ['.y.....r.', 'yYy...rRr', '.y..w..r.', '.g.wWw.g.', '.g..w..g.', '..g.g.g..'];
@@ -215,6 +247,14 @@ export function crearDeco() {
   // v0.99.190: adornos de los biomas del norte
   deco.geiser = arte(['....ww.....', '...wWWw.w..', '..wWWWwwWw.', '...wWWWWw..', '....wWw....', '.....w.....', '...bbbbb...', '..bccccccb.', '.bccCCcccb.', 'kbccccccbbk', 'kkddddddkkk'], { w: '#ffffff', W: '#dfe8ee', b: '#2a8a9a', c: '#6ad8e0', C: '#c8fff8', d: '#d8c070', k: '#2a2a30' });
   deco.agujaHielo = arte(['.....w......', '.....w......', '....wB......', '....wBb.....', '....wBb..w..', '...wBBb..wb.', '...wBBb..wb.', '...wBBb.wBb.', '..wBBBbbwBb.', '..wBBBb.wBbb', '.wBBBBbbwBBb', '.wBBBBbwBBBb', 'wBBBBBbwBBBb', 'wBBBBBbwBBBb', 'kkkkkkkkkkkk'], { w: '#ffffff', B: '#a8dcff', b: '#5a8ac0', k: '#3a5070' });
+  // v0.99.332: cristales GIGANTES del glaciar rosa (rosa, morado y azul) y flores y árboles de nácar del prado de los unicornios
+  const CRISTAL_G = ['......w.......', '.....wB.......', '.....wBb......', '....wBBb......', '....wBBb...w..', '....wBBb..wB..', '...wBBBb..wBb.', '...wBBBbb.wBb.', '...wBBBBb.wBb.', '..wBBBBbb.wBb.', '..wBBBBbbwBBb.', '..wBBBBbbwBBbb', '.wBBBBBbbwBBbb', '.wBBBBBbbwBBbb', '.wBBBBBbbwBBbb', 'wBBBBBBbbwBBbb', 'wBBBBBBbbwBBbb', 'wBBBBBBbbbwBbb', 'wBBBBBBbbbwBbb', 'kkkkkkkkkkkkkk'];
+  deco.cristalRosa = arte(CRISTAL_G, { w: '#ffffff', B: '#ffa8dc', b: '#d0589c', k: '#6a2a52' });
+  deco.cristalMorado = arte(CRISTAL_G.map((f) => f.split('').reverse().join('')), { w: '#ffffff', B: '#c8a0ff', b: '#7a48c8', k: '#3a2060' });
+  deco.cristalAzul = arte(CRISTAL_G, { w: '#ffffff', B: '#a8dcff', b: '#4a88d0', k: '#203a68' });
+  crearCristalesAltos();
+  deco.floresArcoiris = arte(['.r..y..b.', 'rRr.Y.bBb', '.g.yYy.g.', '.g..g..g.', 'pg.vgv.gp', 'PgpVgVpgP', '.ggggggg.'], { r: '#ff7ab8', R: '#ffe0f0', y: '#ffd040', Y: '#fff4b0', b: '#7ab8ff', B: '#e0f0ff', p: '#c890ff', P: '#f4e4ff', v: '#ff9a5a', V: '#ffe0c8', g: '#5aa848' });
+  deco.arbolNacar = arte(ARBOL, { ...P_ARBOL, d: '#8a6aa8', g: '#c8b0e8', G: '#e8d8fc', H: '#ffffff', t: '#e8e0f0', T: '#ffffff' });
   deco.charcoHelado = arte(['.kkkkk..', 'kwwbbbk.', 'kwbbbbbk', '.kbbbwk.', '..kkkk..'], { k: '#5a4a52', w: '#ffffff', b: '#b8dcee' });
   deco.hierbaNieve = arte(['.y..y.', '.d.yd.', 'yd.dd.', 'dd.dd.', 'wwwwww'], { y: '#e8d080', d: '#a88a48', w: '#f4f8fa' });
   deco.hueso = arte(['.ww....', 'wwww...', '..www..', '...www.', '....wwW'], { w: '#efe6cc', W: '#c8bca0' });
