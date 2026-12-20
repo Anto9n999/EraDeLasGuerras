@@ -408,3 +408,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.300: Tocar un edificio elevado en una plataforma de secuoya lo selecciona; guardado comprobado
 - v0.99.301: Ecologia de la fauna (presas y fieras, manadas) y sonido del modo Rey (pisadas y fondo por bioma)
 - v0.99.302: Fieras que cazan presas, vecinos y soldados reaccionan a fieras, hogueras de campamento del Rey
+- v0.99.303: Industria de la Era Industrial: 3 cadenas de produccion automaticas, 7 edificios, mercancias y terminal de carga

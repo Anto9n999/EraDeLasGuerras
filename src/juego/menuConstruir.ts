@@ -26,6 +26,7 @@ export const APARTADOS: Apartado[] = [
   { id: 'industria', nombre: 'Industria', icono: '⚙', desc: 'Talleres, fábricas y éter.', subs: [
     { id: 'talleres', nombre: 'Talleres', desc: 'Herrerías y fundiciones: armas y metales.', eds: ['herreria', 'forja', 'fundicion', 'latoneria', 'taller', 'hilanderia'] },
     { id: 'fabricas', nombre: 'Fábricas', desc: 'Producción a gran escala.', eds: ['fabrica', 'aceria'] },
+    { id: 'cadenas', nombre: 'Cadenas industriales', desc: 'Forestal, agrícola y del metal: fábricas que transforman la materia prima en mercancías, solas, y una terminal que las vende.', eds: ['tablonera', 'ebanisteria', 'molino_vapor', 'conservera', 'laminadora', 'fabrica_maquinaria', 'terminal_carga'] },
     { id: 'eter', nombre: 'Éter', desc: 'La energía de la última era.', eds: ['pozo_eter', 'destileria_eter', 'garaje'] },
   ] },
   { id: 'comercio', nombre: 'Comercio y transporte', icono: '💰', desc: 'Mercados, bancos, puertos, trenes y colonias.', subs: [

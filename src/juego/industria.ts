@@ -1,0 +1,102 @@
+// v0.99.303: INDUSTRIA (Era Industrial), al estilo del DLC Industries de Cities: Skylines. CADENAS DE PRODUCCIÓN 100 % AUTOMÁTICAS:
+// la materia prima (madera, comida, hierro, carbón…) sale de los extractores de siempre; las FÁBRICAS la transforman en MERCANCÍAS
+// (tablones, muebles, harina, conservas, chapas, maquinaria) sin que el jugador mueva nada (cada planta coge lo que necesita del almacén
+// y deja lo hecho en él); la TERMINAL DE CARGA vende solo lo que sobra, y la ciudad gasta sola lo que le sirve:
+//   muebles -> ánimo · conservas -> comida · maquinaria -> +10 % a toda la producción de materias primas.
+// Módulo puro: `economia.ts` lo llama desde `simular`, `tasas` y `felicidad`.
+import type { Recurso } from './economia';
+
+export type Merc = 'tablones' | 'muebles' | 'harina' | 'conservas' | 'chapas' | 'maquinaria';
+export const MERCS: Merc[] = ['tablones', 'muebles', 'harina', 'conservas', 'chapas', 'maquinaria'];
+export const NOMBRE_MERC: Record<Merc, string> = { tablones: 'Tablones', muebles: 'Muebles', harina: 'Harina', conservas: 'Conservas', chapas: 'Chapas de acero', maquinaria: 'Maquinaria' };
+export const DESC_MERC: Record<Merc, string> = {
+  tablones: 'Madera serrada. La usa la ebanistería.', muebles: 'Dan ánimo a toda la ciudad mientras haya (se gastan poco a poco).',
+  harina: 'Trigo molido. La usa la conservera.', conservas: 'Comida que dura: la ciudad las gasta sola cuando escasea la comida (5 de comida cada una).',
+  chapas: 'Hierro laminado. La usa la fábrica de maquinaria.', maquinaria: 'Con maquinaria en el almacén, todos los extractores rinden un 10 % más.',
+};
+/** Oro por unidad al venderla fuera (la terminal de carga). */
+export const PRECIO_MERC: Record<Merc, number> = { tablones: 3, muebles: 16, harina: 4, conservas: 9, chapas: 7, maquinaria: 34 };
+/** Lo que la ciudad se guarda para sí antes de vender el resto. */
+export const RESERVA_MERC: Record<Merc, number> = { tablones: 0, muebles: 40, harina: 0, conservas: 80, chapas: 0, maquinaria: 12 };
+export type Insumo = Recurso | Merc;
+export type Planta = 'tablonera' | 'ebanisteria' | 'molino_vapor' | 'conservera' | 'laminadora' | 'fabrica_maquinaria';
+export type Cadena = 'forestal' | 'agricola' | 'metal';
+export interface Receta { cadena: Cadena; etapa: 1 | 2; entra: Partial<Record<Insumo, number>>; sale: Partial<Record<Merc, number>> }
+/** Por minuto y nivel. */
+export const PLANTAS: Record<Planta, Receta> = {
+  tablonera: { cadena: 'forestal', etapa: 1, entra: { madera: 24 }, sale: { tablones: 16 } },
+  ebanisteria: { cadena: 'forestal', etapa: 2, entra: { tablones: 8, hierro: 1 }, sale: { muebles: 4 } },
+  molino_vapor: { cadena: 'agricola', etapa: 1, entra: { comida: 30, carbon: 1 }, sale: { harina: 20 } },
+  conservera: { cadena: 'agricola', etapa: 2, entra: { harina: 10, hierro: 1 }, sale: { conservas: 7 } },
+  laminadora: { cadena: 'metal', etapa: 1, entra: { hierro: 12, carbon: 4 }, sale: { chapas: 8 } },
+  fabrica_maquinaria: { cadena: 'metal', etapa: 2, entra: { chapas: 6, laton: 2 }, sale: { maquinaria: 3 } },
+};
+export const NOMBRE_CADENA: Record<Cadena, string> = { forestal: 'Industria forestal', agricola: 'Industria agrícola', metal: 'Industria del metal' };
+export const esPlanta = (t: string): t is Planta => t in PLANTAS;
+export const TERMINAL = 'terminal_carga';
+/** Unidades que sale por minuto y nivel de la terminal (camiones y vagones automáticos). */
+export const EXPORTA_MIN = 20;
+/** Hueco de almacén para mercancías: base + el de cada terminal y almacén. */
+export const capMerc = (almacenes: number, terminales: number) => 120 + 60 * almacenes + 120 * terminales;
+
+export interface Almacen { rec: Record<string, number>; merc?: Partial<Record<Merc, number>> }
+export interface EdI { tipo: string; nivel: number; obra: number; ind?: string }
+export interface Informe { prod: Partial<Record<Merc, number>>; gasto: Partial<Record<Insumo, number>>; oro: number }
+const stock = (a: Almacen, i: Insumo) => (MERCS.includes(i as Merc) ? a.merc?.[i as Merc] ?? 0 : a.rec[i] ?? 0);
+const poner = (a: Almacen, i: Insumo, d: number) => { if (MERCS.includes(i as Merc)) { a.merc = a.merc ?? {}; a.merc[i as Merc] = Math.max(0, (a.merc[i as Merc] ?? 0) + d); } else a.rec[i] = Math.max(0, (a.rec[i] ?? 0) + d); };
+
+/** Un paso de `dt` segundos de toda la industria: plantas, terminales y consumo de la ciudad. Devuelve lo hecho (para el panel). */
+export function simular(a: Almacen, edificios: readonly EdI[], poblacion: number, dt: number, ef = 1): Informe {
+  const inf: Informe = { prod: {}, gasto: {}, oro: 0 };
+  const almac = edificios.filter((b) => b.tipo === 'almacen' && b.obra <= 0).length;
+  const terminales = edificios.filter((b) => b.tipo === TERMINAL && b.obra <= 0).reduce((n, b) => n + b.nivel, 0);
+  const cap = capMerc(almac, edificios.filter((b) => b.tipo === TERMINAL && b.obra <= 0).length);
+  const min = dt / 60;
+  // 1) plantas, la etapa 1 antes que la 2 (lo recién hecho ya se puede usar)
+  const plantas = edificios.filter((b) => esPlanta(b.tipo)).sort((x, y) => PLANTAS[x.tipo as Planta].etapa - PLANTAS[y.tipo as Planta].etapa);
+  for (const b of plantas) {
+    if (b.obra > 0) { b.ind = undefined; continue; }
+    const r = PLANTAS[b.tipo as Planta], k = b.nivel * min * ef;
+    let f = 1, falta: string | null = null;
+    for (const [i, n] of Object.entries(r.entra) as [Insumo, number][]) { const f1 = stock(a, i) / (n * k); if (f1 < f) { f = f1; falta = i; } }
+    // sitio para lo que sale
+    for (const [m, n] of Object.entries(r.sale) as [Merc, number][]) { const libre = cap - (a.merc?.[m] ?? 0); const f1 = libre / (n * k); if (f1 < f) { f = f1; falta = 'sitio'; } }
+    f = Math.max(0, Math.min(1, f));
+    b.ind = f >= 0.999 ? 'ok' : f <= 0.001 ? `para:${falta}` : `poco:${falta}`;
+    if (f <= 0) continue;
+    for (const [i, n] of Object.entries(r.entra) as [Insumo, number][]) { poner(a, i, -n * k * f); inf.gasto[i] = (inf.gasto[i] ?? 0) + n * k * f; }
+    for (const [m, n] of Object.entries(r.sale) as [Merc, number][]) { poner(a, m, n * k * f); inf.prod[m] = (inf.prod[m] ?? 0) + n * k * f; }
+  }
+  // 2) la ciudad gasta sola lo que le sirve
+  const mu = a.merc?.muebles ?? 0; if (mu > 0) poner(a, 'muebles', -Math.min(mu, poblacion * 0.02 * min));
+  const ma = a.merc?.maquinaria ?? 0; if (ma > 0) poner(a, 'maquinaria', -Math.min(ma, (0.4 + 0.1 * plantas.length) * min));
+  // 3) terminales de carga: venden lo que pasa de la reserva, de lo más caro a lo más barato
+  if (terminales > 0) {
+    let sale = EXPORTA_MIN * terminales * min * ef;
+    for (const m of [...MERCS].sort((x, y) => PRECIO_MERC[y] - PRECIO_MERC[x])) {
+      const sobra = (a.merc?.[m] ?? 0) - RESERVA_MERC[m]; if (sobra <= 0 || sale <= 0) continue;
+      const n = Math.min(sobra, sale), oro = n * PRECIO_MERC[m];
+      poner(a, m, -n); a.rec.oro = (a.rec.oro ?? 0) + oro; inf.oro += oro; sale -= n;
+    }
+  }
+  return inf;
+}
+/** Comida que ponen las conservas por minuto: solo cuando la comida escasea (menos de la mitad del almacén). Devuelve la comida a sumar y gasta las conservas. */
+export function comerConservas(a: Almacen, poblacion: number, cap: number, dt: number): number {
+  const c = a.merc?.conservas ?? 0; if (c <= 0 || (a.rec.comida ?? 0) >= cap * 0.5) return 0;
+  const n = Math.min(c, poblacion * 0.1 * dt / 60); poner(a, 'conservas', -n); return n * 5;
+}
+/** Ánimo que dan los muebles (0 a 8): lleno si hay unos 0,3 por habitante. */
+export const animoMuebles = (a: Almacen, poblacion: number) => Math.round(8 * Math.min(1, (a.merc?.muebles ?? 0) / Math.max(1, poblacion * 0.3)));
+/** Multiplicador de los extractores con maquinaria en el almacén. */
+export const multProd = (a: Almacen) => ((a.merc?.maquinaria ?? 0) >= 1 ? 1.1 : 1);
+/** Frase para el panel de una planta: qué hace y por qué para. */
+export function textoPlanta(b: EdI): string {
+  const r = PLANTAS[b.tipo as Planta]; if (!r) return '';
+  const lista = (o: Partial<Record<string, number>>) => Object.entries(o).map(([k, n]) => `${Math.round((n ?? 0) * b.nivel)} ${(NOMBRE_MERC as Record<string, string>)[k]?.toLowerCase() ?? k}`).join(' + ');
+  const est = b.ind ?? 'ok';
+  const quien = est.startsWith('para:') || est.startsWith('poco:') ? est.slice(5) : '';
+  const nom = quien === 'sitio' ? 'sitio en el almacén de mercancías' : ((NOMBRE_MERC as Record<string, string>)[quien]?.toLowerCase() ?? quien);
+  return `${NOMBRE_CADENA[r.cadena]} · etapa ${r.etapa}: por minuto, de ${lista(r.entra)} saca ${lista(r.sale)}. ` +
+    (est === 'ok' ? 'Funciona a pleno rendimiento (todo es automático).' : est.startsWith('para') ? `PARADA: falta ${nom}.` : `Va a medias: le falta ${nom}.`);
+}
