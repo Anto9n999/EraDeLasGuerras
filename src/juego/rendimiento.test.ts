@@ -15,3 +15,32 @@ describe('rendimiento', () => {
     expect(R.modoAhorro(70, 20, false)).toBe(true); expect(R.modoAhorro(60, 20, false)).toBe(false); expect(R.modoAhorro(60, 20, true)).toBe(true); expect(R.modoAhorro(30, 20, true)).toBe(false);
   });
 });
+
+describe('resolución adaptable (v0.99.341)', () => {
+  it('escalones de mejor a peor y nunca más de 1', () => {
+    expect(R.escalones(2)).toEqual([1, 0.5, 0.375, 0.3]);
+    expect(R.escalones(1)[0]).toBe(1);
+    expect(R.escalones(1).every((v) => v <= 1)).toBe(true);
+    expect(R.escalaFija('alta', 2)).toBe(1);
+    expect(R.escalaFija('media', 2)).toBe(0.5);
+  });
+  it('baja si va lento y sube si va sobrado', () => {
+    const a = R.nuevoAdapta();
+    for (let i = 0; i < 25; i++) R.adaptar(a, 40, 0.1, 4);
+    expect(a.paso).toBe(1);
+    for (let i = 0; i < 300; i++) R.adaptar(a, 10, 0.1, 4);
+    expect(a.paso).toBe(0);
+  });
+});
+
+describe('resolución adaptable sin vaivén (v0.99.341)', () => {
+  it('si sube y vuelve a ir lento enseguida, espera mucho más antes de volver a subir', () => {
+    const a = R.nuevoAdapta();
+    for (let i = 0; i < 25; i++) R.adaptar(a, 40, 0.1, 4);
+    for (let i = 0; i < 300; i++) R.adaptar(a, 10, 0.1, 4);
+    expect(a.paso).toBe(0);
+    for (let i = 0; i < 25; i++) R.adaptar(a, 40, 0.1, 4);
+    expect(a.paso).toBe(1);
+    expect(a.espera).toBeGreaterThanOrEqual(55);
+  });
+});

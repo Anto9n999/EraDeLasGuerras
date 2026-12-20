@@ -164,10 +164,10 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   - **v0.99.338 (pulido):** textos de los paneles que no se leían sobre el pergamino (colores claros de cuando los paneles eran oscuros): en `main.ts` los `color:` de HTML con #ffcf9a/#ffb48a/#ffd27a/#ff9a80/#9fdc7a/#9cd8ff… pasan a `var(--aviso|--mal|--bien|--agua)`; nuevas variables `--aviso` y `--oro` (oscuras) en el tema de papel. Al escribir HTML de paneles, usar SIEMPRE esas variables, no colores claros fijos.
   - **v0.99.339 (rendimiento):** en `dibujar()` la lista de objetos solo recoge lo que cae en pantalla (`enV`, margen de 16 casillas a los lados y 22 por debajo porque los dibujos crecen hacia arriba): edificios, módulos, escombros, obreros, habitantes, recados, porteadores, ciudadanos, unidades, camiones y edificios de vecinos. `humo()` no pinta fuera de pantalla ni con zoom lejano (k<0,4) y con poco zoom pinta 2 bocanadas en vez de 4. Medida con 891 edificios (`era.medirDibujo(n)` = ms por fotograma): zoom 8 32,6→29,5 ms, 16 15,2→13,3, 32 9,9→6,7.
   - **v0.99.340 (animación):** pozo de mina animado (`animPozo`, desde zoom 8): giran los radios de la rueda de cables y la jaula del montacargas sube y baja por el cable; parado, quieto.
+  - **v0.99.341 (rendimiento):** resolución adaptable (`escalaRender`, `RD.escalones/adaptar`): el lienzo se pinta a menos píxeles si los fotogramas tardan (>24 ms 2 s), sube si va sobrado 10 s (con castigo si vuelve a ir lento); cam.W/H siguen lógicos y `ctx.setTransform(escalaRender…)` cada fotograma. Ajustes: «Calidad de imagen» auto/alta/media/baja (`era.calidad`). Parcelas de cultivo/corral como dibujos guardados (`casillaParcela`/`bloqueParcela`: de ~10.000 rectángulos por fotograma a ~300 copias). `emergencias.lista` agrupada cada 200 ms, confort cada 0,5 s, candidatos de fauna por terreno en caché. `medirDibujo` fuerza el volcado (getImageData).
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.329: Imperio Topo: incursiones contra las colonias bajo tierra (aviso con tambores, saqueo, fortaleza), se ven venir; la tregua las para
 - v0.99.330: Z5: colonias en cuevas probadas, incursiones topo mas suaves, lo explorado con otro mapa de cuevas se olvida
 - v0.99.331: Sonidos propios de los vehículos de mina (ataque y motor)
 - v0.99.332: Princesa arcana del subsuelo con 6 caprichos, prado de los unicornios y glaciar de cristal rosa (biomas únicos), icono de oro nuevo
@@ -179,3 +179,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.338: Pulido: textos de paneles que no se leían
 - v0.99.339: Rendimiento: solo se dibuja lo que se ve en pantalla
 - v0.99.340: Pozo de mina animado (rueda y montacargas)
+- v0.99.341: Rendimiento: resolución adaptable con ajuste de calidad, parcelas como dibujos guardados, simulación con menos recálculos

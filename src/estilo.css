@@ -27,6 +27,7 @@ html, body {
 }
 #juego { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 #juego.arrastrando { cursor: grabbing; }
+#juego.baja-res { image-rendering: pixelated; image-rendering: crisp-edges; } /* v0.99.341: lienzo a menos resolución, ampliado sin difuminar */
 [hidden] { display: none !important; }
 img { image-rendering: pixelated; }
 

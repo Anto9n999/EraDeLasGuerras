@@ -75,7 +75,18 @@ export interface Emergencias {
 export const nuevasEmergencias = (): Emergencias => ({ incendios: [], crimen: 0, enfermos: 0, detenidos: 0, robado: 0, quemados: 0, det: nuevosDetectives(), cal: nuevasCalamidades(), jus: nuevaJusticia(), fam: nuevasFamilias(), aco: nuevaAcogida(), esp: nuevaEsperanza(), coa: nuevaCoaccion(), pres: nuevosPresagios(), sit: nuevoSitio(), luj: nuevosLujos(), esc: nuevosEscombros(), fes: nuevoFes(), fac: nuevasFacciones(), hig: nuevaHigiene(), edu: nuevaEducacion(), neu: nuevoNeutrales(), mat: nuevosMatrimonios(), his: nuevasHistorias(), cor: nuevaCorte() });
 export function normalizar(x: Partial<Emergencias> | undefined): Emergencias { return { ...nuevasEmergencias(), ...(x ?? {}), incendios: x?.incendios ?? [], det: normalizarDetectives(x?.det), cal: normalizarCal(x?.cal), jus: normalizarJus(x?.jus), fam: normalizarFam(x?.fam), aco: normalizarAco(x?.aco), esp: normalizarEsp(x?.esp), coa: normalizarCoa(x?.coa), pres: normalizarPres(x?.pres), sit: normalizarSitio(x?.sit), luj: normalizarLujos(x?.luj), esc: Array.isArray(x?.esc) ? x!.esc! : [], fes: normalizarFes(x?.fes), fac: normalizarFacciones(x?.fac), hig: normalizarHigiene(x?.hig), edu: normalizarEducacion(x?.edu), neu: normalizarNeutrales(x?.neu), mat: normalizarMat(x?.mat), his: normalizarHistorias(x?.his), cor: normalizarCorte(x?.cor) }; }
 
-const lista = (e: E.Economia, t: E.TipoEd) => e.edificios.filter((b) => b.tipo === t && E.activo(b));
+// v0.99.341 (rendimiento): se pedía cientos de veces por fotograma recorriendo todos los edificios; ahora se agrupan una vez
+// cada 200 ms (o al cambiar el número de edificios) y se reutiliza.
+let cacheL: { arr: E.Edificio[]; n: number; t: number; m: Map<E.TipoEd, E.Edificio[]> } | null = null;
+const lista = (e: E.Economia, t: E.TipoEd): E.Edificio[] => {
+  const ahora = Date.now();
+  if (!cacheL || cacheL.arr !== e.edificios || cacheL.n !== e.edificios.length || ahora - cacheL.t > 200 || ahora < cacheL.t) {
+    const m = new Map<E.TipoEd, E.Edificio[]>();
+    for (const b of e.edificios) if (E.activo(b)) { const l = m.get(b.tipo); if (l) l.push(b); else m.set(b.tipo, [b]); }
+    cacheL = { arr: e.edificios, n: e.edificios.length, t: ahora, m };
+  }
+  return cacheL.m.get(t) ?? [];
+};
 // ---------------- v0.99.79: RADIO DE EFICACIA y AGENTES ----------------
 // Cada servicio llega con toda su fuerza hasta la mitad de su radio; de ahí hasta el borde va perdiendo (al borde,
 // un 35 %), y pasado el radio casi no llega (a 1,3 veces el radio, nada). Las CENTRALES (central de bomberos,

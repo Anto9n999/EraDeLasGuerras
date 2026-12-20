@@ -350,9 +350,16 @@ export function paseo(hx: number, hy: number, semilla: number, ms: number, radio
 export const CELDA_FAUNA = 11;
 export interface Salvaje { clave: string; id: IdFauna; x: number; y: number; semilla: number }
 /** Elige especie para un terreno según pesos (null si ninguna vive ahí). */
+// v0.99.341 (rendimiento): los candidatos de cada terreno se calculan una vez (antes se filtraban todas las especies en cada consulta)
+const cacheEsp = new Map<number, { c: IdFauna[]; total: number }>();
 export function especieSalvaje(tipo: number, r: number, norte = false): IdFauna | null {
-  const c = SALVAJES.filter((id) => (FAUNA[id].terreno as number[]).includes(tipo) && (norte || !(FAUNA[id] as DefFauna).soloNorte));
-  const total = c.reduce((a, id) => a + FAUNA[id].peso, 0);
+  const k = tipo * 2 + (norte ? 1 : 0);
+  let e = cacheEsp.get(k);
+  if (!e) {
+    const c = SALVAJES.filter((id) => (FAUNA[id].terreno as number[]).includes(tipo) && (norte || !(FAUNA[id] as DefFauna).soloNorte));
+    e = { c, total: c.reduce((a, id) => a + FAUNA[id].peso, 0) }; cacheEsp.set(k, e);
+  }
+  const { c, total } = e;
   if (!total) return null;
   let u = r * total;
   for (const id of c) { u -= FAUNA[id].peso; if (u <= 0) return id; }

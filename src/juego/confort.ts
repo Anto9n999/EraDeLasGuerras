@@ -43,7 +43,13 @@ export const categoria = (b: Edificio) => Math.max(0, Math.min(4, Math.floor(b.c
 /** v0.99.55: casas que acaban de subir de categoría (main.ts las celebra con un rótulo y las vacía). */
 export const subidas: { x: number; y: number; cat: number }[] = [];
 /** Cada casa se acerca a su categoría objetivo poco a poco. Devuelve avisos cuando una casa sube a acomodada o mansión. */
+// v0.99.341 (rendimiento): el confort cambia muy despacio (30 s por categoría): se recalcula cada medio segundo con el tiempo
+// acumulado, no en cada fotograma.
+const acum = new WeakMap<Economia, number>();
 export function actualizar(e: Economia, dt: number): string[] {
+  const a = (acum.get(e) ?? 0) + dt;
+  if (a < 0.5) { acum.set(e, a); return []; }
+  acum.set(e, 0); dt = a;
   const avisos: string[] = [], serv = servicios(e);
   for (const b of e.edificios) {
     if (b.tipo !== 'casa' || !listo(b)) continue;

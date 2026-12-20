@@ -1808,14 +1808,33 @@ function asegurarSuelo() {
 const canvas = $<HTMLCanvasElement>('juego');
 const ctx = canvas.getContext('2d')!;
 let dpr = 1;
+// v0.99.341: resolución adaptable. cam.W/H siguen siendo los píxeles «lógicos» de siempre; el lienzo real puede tener menos
+// (escalaRender < 1) y todo se dibuja con una escala delante. El navegador lo amplía sin suavizar (pixel art).
+let escalaRender = 1;
+const adapta = RD.nuevoAdapta();
+let calidad: RD.Calidad = (() => { try { const v = localStorage.getItem('era.calidad'); return (v === 'alta' || v === 'media' || v === 'baja') ? v : 'auto'; } catch { return 'auto'; } })();
+function escalaObjetivo(): number {
+  if (usaTercera()) return 1;
+  if (calidad !== 'auto') return RD.escalaFija(calidad, dpr);
+  const l = RD.escalones(dpr); return l[Math.min(adapta.paso, l.length - 1)];
+}
 function redimensionar() {
   dpr = Math.min(2, window.devicePixelRatio || 1);
-  canvas.width = Math.floor(innerWidth * dpr);
-  canvas.height = Math.floor(innerHeight * dpr);
-  cam.W = canvas.width;
-  cam.H = canvas.height;
+  cam.W = Math.floor(innerWidth * dpr);
+  cam.H = Math.floor(innerHeight * dpr);
+  escalaRender = escalaObjetivo();
+  canvas.width = Math.max(1, Math.round(cam.W * escalaRender));
+  canvas.height = Math.max(1, Math.round(cam.H * escalaRender));
+  canvas.classList.toggle('baja-res', escalaRender < 1);
+}
+/** Cada fotograma: si la calidad pedida cambia (modo automático según lo que tardan los fotogramas), rehace el lienzo. */
+function revisarEscala(dt: number) {
+  if (calidad === 'auto') RD.adaptar(adapta, monitor.ema, dt, RD.escalones(dpr).length);
+  if (Math.abs(escalaObjetivo() - escalaRender) > 0.001) redimensionar();
 }
 addEventListener('resize', redimensionar);
+{ const sel = $<HTMLSelectElement>('op-calidad'); sel.value = calidad; // v0.99.341
+  sel.onchange = () => { calidad = sel.value as RD.Calidad; adapta.paso = 0; try { localStorage.setItem('era.calidad', calidad); } catch { /* sin almacenamiento */ } redimensionar(); }; }
 const aMundo = (px: number, py: number) => {
   let X = px * dpr, Y = py * dpr;
   if (usaTercera()) { const q = PV.aPlano(proyeccion(), X, Y) ?? PV.aPlano(proyeccion(), X, proyeccion().cielo)!; X = q.x; Y = q.y; } // v0.83
@@ -1838,7 +1857,7 @@ function ponerTercera(v: boolean) {
 function proyectarTercera() {
   const p = proyeccion(), W = cam.W, H = cam.H;
   if (plano.width !== W || plano.height !== H) { plano.width = W; plano.height = H; }
-  pctx.drawImage(canvas, 0, 0);
+  pctx.drawImage(canvas, 0, 0, W, H);
   const cielo = ctx.createLinearGradient(0, 0, 0, p.cielo + H * 0.25);
   cielo.addColorStop(0, '#6f8fb8'); cielo.addColorStop(0.55, '#c8b48a'); cielo.addColorStop(1, '#8a7a5a');
   ctx.fillStyle = cielo; ctx.fillRect(0, 0, W, H);
@@ -4937,6 +4956,40 @@ function dibujarPista(pr: AERO.Rect, rot: number, alfa = 1) {
   ctx.restore();
 }
 /** v0.99.66: los campos de las granjas y los corrales de las granjas ganaderas (su parcela, en el suelo). */
+const cacheParcela = new Map<string, HTMLCanvasElement>();
+/** v0.99.341: una casilla de campo (surcos con espigas que se mecen: 4 fotogramas) o de corral (hierba: 4 variantes),
+ *  pintada una vez a la resolución del zoom (máx. 32 px) y luego copiada. */
+function casillaParcela(gan: boolean, cult: string[], sz: number, v: number): HTMLCanvasElement {
+  const R = Math.max(2, Math.min(32, Math.round(sz))), clave = `${gan ? 1 : 0}${cult[0]}|${R}|${v}`;
+  let cv = cacheParcela.get(clave);
+  if (cv) return cv;
+  const l = lienzo(R, R), g = l.ctx, s = R; cv = l.c;
+  if (gan) {
+    g.fillStyle = '#6a9a3a'; g.fillRect(0, 0, s, s);
+    if (s >= 6) { g.fillStyle = '#88b84a'; const i = v & 1, j = v >> 1; for (let k = 0; k < 4; k++) g.fillRect(((k * 37 + i * 11 + v * 5) % 13) / 14 * s, ((k * 23 + j * 7 + v * 3) % 11) / 12 * s, s / 14, s / 14); }
+  } else {
+    g.fillStyle = '#6a4a2a'; g.fillRect(0, 0, s, s);
+    if (s >= 4) for (let r = 0; r < 4; r++) {
+      const ry = (r + 0.25) * s / 4;
+      g.fillStyle = '#4a3018'; g.fillRect(0, ry + s / 8, s, Math.max(1, s / 24));
+      g.fillStyle = cult[2]; g.fillRect(0, ry, s, s / 9);
+      if (s >= 8) { g.fillStyle = cult[1]; const vb = Math.sin(v * 1.5708 + r) * s / 40; for (let k = 0; k < 6; k++) g.fillRect((k + 0.3) * s / 6 + vb, ry - s / 24, s / 16, s / 14); }
+    }
+  }
+  if (cacheParcela.size > 600) cacheParcela.clear();
+  cacheParcela.set(clave, cv);
+  return cv;
+}
+/** v0.99.341: bloque de 2×2 casillas de campo o corral, ya compuesto. */
+function bloqueParcela(gan: boolean, cult: string[], sz: number, v: number): HTMLCanvasElement {
+  const R = Math.max(2, Math.min(32, Math.round(sz))), clave = `B${gan ? 1 : 0}${cult[0]}|${R}|${v}`;
+  let cv = cacheParcela.get(clave);
+  if (cv) return cv;
+  const l = lienzo(2 * R, 2 * R); cv = l.c;
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) l.ctx.drawImage(casillaParcela(gan, cult, sz, gan ? (i + j * 2 + v) & 3 : v), i * R, j * R);
+  cacheParcela.set(clave, cv);
+  return cv;
+}
 function dibujarParcelas() {
   const s = cam.s;
   if (s < 1.5) return;
@@ -4952,22 +5005,14 @@ function dibujarParcelas() {
       const [x, y] = aPantalla(cam, bl.x, bl.y), w = bl.w * s, h = bl.h * s;
       // si hay algo encima (un edificio viejo, un camino) no se pinta esa casilla
       const libre = (i: number, j: number) => !hayCamino(bl.x + i, bl.y + j) && !solido(bl.x + i + 0.5, bl.y + j + 0.5);
-      for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+      const fase = Math.floor((((t * 1.5 + bl.x) % 6.2832) + 6.2832) % 6.2832 / 1.5708) & 3;
+      if (!obra && bl.w === 2 && bl.h === 2 && libre(0, 0) && libre(1, 0) && libre(0, 1) && libre(1, 1)) ctx.drawImage(bloqueParcela(gan, cult, s, gan ? n & 3 : fase), x, y, 2 * s, 2 * s); // v0.99.341: el bloque entero de una vez
+      else for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
         if (!libre(i, j)) continue;
         const cx = x + i * s, cy = y + j * s;
         if (obra) { ctx.fillStyle = 'rgba(120,90,50,0.35)'; ctx.fillRect(cx, cy, s, s); continue; } // terreno marcado
-        if (gan) {
-          ctx.fillStyle = '#6a9a3a'; ctx.fillRect(cx, cy, s, s);
-          if (s >= 6) { ctx.fillStyle = '#88b84a'; for (let k = 0; k < 4; k++) ctx.fillRect(cx + ((k * 37 + i * 11 + n * 5) % 13) / 14 * s, cy + ((k * 23 + j * 7 + n * 3) % 11) / 12 * s, s / 14, s / 14); }
-        } else {
-          ctx.fillStyle = '#6a4a2a'; ctx.fillRect(cx, cy, s, s);
-          if (s >= 4) for (let r = 0; r < 4; r++) {
-            const ry = cy + (r + 0.25) * s / 4;
-            ctx.fillStyle = '#4a3018'; ctx.fillRect(cx, ry + s / 8, s, Math.max(1, s / 24));
-            ctx.fillStyle = cult[2]; ctx.fillRect(cx, ry, s, s / 9);
-            if (s >= 8) { ctx.fillStyle = cult[1]; const vb = Math.sin(t * 1.5 + bl.x + r) * s / 40; for (let k = 0; k < 6; k++) ctx.fillRect(cx + (k + 0.3) * s / 6 + vb, ry - s / 24, s / 16, s / 14); }
-          }
-        }
+        // v0.99.341 (rendimiento): cada casilla es un dibujo guardado (antes ~30 rectángulos por casilla y fotograma)
+        ctx.drawImage(casillaParcela(gan, cult, s, gan ? (i + j * 2 + n) & 3 : fase), cx, cy, s, s);
       }
       if (obra || s < 4) return;
       // cerca alrededor de cada corral o campo, con postes
@@ -9864,7 +9909,7 @@ function dibujarEstelaHielo() {
   const s = cam.s;
   for (const [k, t] of estelaHielo) {
     const [x, y] = M.deClaveXY(k), [sx, sy] = aPantalla(cam, x, y);
-    if (sx < -s || sy < -s || sx > canvas.width + s || sy > canvas.height + s) continue;
+    if (sx < -s || sy < -s || sx > cam.W + s || sy > cam.H + s) continue;
     const f = Math.min(1, t / 15); // los últimos 15 s se va cerrando (vuelve el blanco)
     const h = (Math.imul(k, 2654435761) >>> 24) / 256, ins = s * 0.18 * h; // bordes desiguales de hielo partido
     ctx.fillStyle = `rgba(40,92,150,${0.85 * f})`; ctx.fillRect(Math.round(sx + ins * (h > 0.5 ? 1 : 0)), Math.round(sy + ins * (h < 0.5 ? 1 : 0)), Math.ceil(s - ins), Math.ceil(s - ins));
@@ -10026,7 +10071,7 @@ function frenoVentisca() {
 }
 function dibujarVentisca() {
   if (ventFuerza < 0.02) return;
-  const W = canvas.width, H = canvas.height, t = performance.now() / 1000;
+  const W = cam.W, H = cam.H, t = performance.now() / 1000;
   ctx.fillStyle = `rgba(230,240,250,${0.45 * ventFuerza})`; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = `rgba(255,255,255,${0.85 * ventFuerza})`;
   for (let i = 0; i < 260; i++) { const sx = ((i * 97.3 + t * (420 + (i % 7) * 60)) % (W + 40)) - 20, sy = ((i * 53.7 + t * (140 + (i % 5) * 30)) % (H + 20)) - 10; ctx.fillRect(sx, sy, 2 * dpr, 2 * dpr); }
@@ -15554,7 +15599,7 @@ function tickAsedioFinal(dt: number) {
 }
 function barraJefeFinal(u: Unidad) {
   const w = Math.min(520 * dpr, cam.W * 0.5), h = 12 * dpr, x = (cam.W - w) / 2, y = cam.H - 120 * dpr, f = Math.max(0, u.vida / C.vidaMax(u));
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.save(); ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0);
   ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x - 3 * dpr, y - 18 * dpr, w + 6 * dpr, h + 22 * dpr);
   ctx.fillStyle = '#3a0c0c'; ctx.fillRect(x, y, w, h); ctx.fillStyle = f > 0.5 ? '#c83a2a' : '#e8682a'; ctx.fillRect(x, y, w * f, h);
   ctx.strokeStyle = '#e8c050'; ctx.lineWidth = dpr; ctx.strokeRect(x, y, w, h);
@@ -16519,6 +16564,8 @@ function bucle(ahora: number) {
   tickHogueras(dtJ);
   const [shx, shy] = JG.desplazamiento();
   cam.x += shx / cam.s; cam.y += shy / cam.s;
+  revisarEscala(dt);
+  ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); // v0.99.341
   dibujar();
   if (reySaurio && estado.mil.unidades.includes(reySaurio)) barraJefeFinal(reySaurio); // v0.99.41
   JG.dibujar(ctx, cam, aPantalla, dpr);
@@ -16584,7 +16631,7 @@ async function iniciar() {
 
 // API de pruebas
 (window as unknown as Record<string, unknown>).era = {
-  medirDibujo: (n = 60) => { const t0 = performance.now(); for (let i = 0; i < n; i++) dibujar(); return (performance.now() - t0) / n; }, // v0.99.339: ms por fotograma de dibujo
+  medirDibujo: (n = 60) => { const t0 = performance.now(); for (let i = 0; i < n; i++) { ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); dibujar(); ctx.getImageData(0, 0, 1, 1); } return (performance.now() - t0) / n; }, // v0.99.339: ms por fotograma de dibujo
   terr: { est: () => estado.terr, ganar: ganarTerritorio, oro: oroTerritoriosMin, panel: panelTerritorios, guarniciones: guarnicionesTerr }, // v0.99.333
   arcana: { liberar: liberarArcana, est: paEst, accion: accionArcana, guaridas: guaridasArcanas, cita: () => citaComp }, // v0.99.332 (pruebas)
   vecinos: (det = false) => habitantes.map((h) => (det ? [h.estado, h.oficio, +h.x.toFixed(1), +h.y.toFixed(1), h.puesto, h.ruta?.length, h.ri] : h.estado)), // pruebas: estado de cada vecino (casa, anda, trabaja, fiesta)

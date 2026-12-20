@@ -27,3 +27,29 @@ export const MARGEN_AHORRO = 45;
 export function modoAhorro(dist: number, radio: number, antes: boolean): boolean {
   return antes ? dist > radio + MARGEN_AHORRO - 10 : dist > radio + MARGEN_AHORRO;
 }
+
+// v0.99.341 — RESOLUCIÓN ADAPTABLE. Lo que más cuesta es pintar píxeles: el lienzo se puede pintar a menos resolución
+// (el navegador lo amplía; en pixel art casi no se nota). `escala` es la fracción de la resolución completa (1 = toda).
+export type Calidad = 'auto' | 'alta' | 'media' | 'baja';
+/** Píxeles reales por píxel de pantalla que se pintan en cada calidad fija (alta = los de la pantalla). */
+const PIX: Record<Exclude<Calidad, 'auto'>, number> = { alta: 99, media: 1, baja: 0.6 };
+/** Escalones posibles (de mejor a peor) para una pantalla con `dpr` píxeles por píxel CSS. */
+export function escalones(dpr: number): number[] {
+  const l = [1, 1 / dpr, 0.75 / dpr, 0.6 / dpr].filter((v) => v <= 1);
+  return l.filter((v, i) => i === 0 || Math.abs(v - l[i - 1]) > 0.04);
+}
+export const escalaFija = (c: Exclude<Calidad, 'auto'>, dpr: number) => Math.min(1, PIX[c] / dpr);
+export interface Adapta { paso: number; lento: number; rapido: number; espera: number; esperaB: number; subio: number; castigo: number }
+export const nuevoAdapta = (): Adapta => ({ paso: 0, lento: 0, rapido: 0, espera: 0, esperaB: 0, subio: 99, castigo: 20 });
+/** Modo automático: si los fotogramas tardan (>24 ms de media) 2 s seguidos, baja un escalón; si van muy sueltos (<17,5 ms) 10 s seguidos, sube uno. */
+export function adaptar(a: Adapta, emaMs: number, dt: number, n: number): number {
+  a.espera = Math.max(0, a.espera - dt); a.esperaB = Math.max(0, a.esperaB - dt); a.subio += dt;
+  a.lento = emaMs > 24 ? a.lento + dt : 0;
+  a.rapido = emaMs < 17.5 ? a.rapido + dt : 0;
+  if (a.esperaB <= 0 && a.lento > 2 && a.paso < n - 1) {
+    a.paso++; a.lento = 0; a.esperaB = 3; a.espera = Math.max(a.espera, 20);
+    // si acababa de subir y ya no aguanta, tarda cada vez más en volver a intentarlo (no da tirones arriba y abajo)
+    if (a.subio < 15) { a.castigo = Math.min(600, a.castigo * 3); a.espera = a.castigo; } else a.castigo = 20;
+  } else if (a.espera <= 0 && a.rapido > 10 && a.paso > 0) { a.paso--; a.rapido = 0; a.espera = 20; a.esperaB = 2; a.subio = 0; }
+  return a.paso;
+}
