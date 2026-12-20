@@ -8643,6 +8643,7 @@ function dibujar() {
   { const lg = lugarCampana(); if (lg && cam.s >= 2) objs.push({ y: lg.y + 1, f: () => dibujarLugarCampana(lg) }); }
   if (cam.s >= 2) for (const f of fortalezas()) if (Math.abs(f.x - cam.x) < cam.W / cam.s && Math.abs(f.y - cam.y) < cam.H / cam.s) objs.push({ y: f.y + 1, f: () => dibujarFortaleza(f) });
   if (cam.s >= 2 && cam.y >= M.Y_SUP) for (const f of filonesVisibles()) objs.push({ y: f.y + 0.5, f: () => dibujarFilon(f) }); // v0.99.312
+  if (cam.s >= 3 && cam.y >= M.Y_SUP) for (const d of dientesVisibles()) objs.push({ y: d.y, f: () => dibujarDiente(d) }); // v0.99.325: estalactitas y estalagmitas
   if (cam.s >= 2 && cam.y + cam.H / 2 / cam.s > M.ALTO) for (const b of bocasVisibles()) objs.push({ y: b.y + 0.5, f: () => dibujarBoca(b) }); // v0.99.307
   if (cam.s >= 3) for (const y of yacimientosVisibles()) objs.push({ y: y.y + 0.5, f: () => dibujarYacimiento(y) });
   if (cam.s >= 5) for (const a of faunaViva()) objs.push({ y: a.y, f: () => dibujarAnimal(a) });
@@ -9632,6 +9633,32 @@ function dibujarOscuridadSubt() {
   if (b) { ctx.fillStyle = b.color + '14'; ctx.fillRect(0, 0, cam.W, cam.H); }
   dibujarLucesSubt(); // v0.99.322
 }
+/** v0.99.325: estalactitas (cuelgan del borde de la pared sobre el suelo) y estalagmitas (suben del suelo junto a la pared), del color del bioma. */
+interface Diente { x: number; y: number; h: number; col: string; arriba: boolean }
+const hashDiente = (x: number, y: number) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function dientesVisibles(): Diente[] {
+  return memoVista('dientes', () => {
+    const w = Math.ceil(cam.W / 2 / cam.s) + 2, h = Math.ceil(cam.H / 2 / cam.s) + 2, x0 = Math.floor(cam.x - w), y0 = Math.floor(cam.y - h), out: Diente[] = [];
+    for (let y = y0; y <= y0 + 2 * h; y++) for (let x = x0; x <= x0 + 2 * w; x++) {
+      const t = M.tipoEn(x + 0.5, y + 0.5), hs = hashDiente(x, y);
+      if (t === M.T.PARED_SUBT) {
+        const sur = M.tipoEn(x + 0.5, y + 1.5);
+        if (M.esSueloSubt(sur) && hs < 0.85) out.push({ x: x + 0.15 + hs * 0.7, y: y + 1, h: 0.45 + hs * 0.7, col: Z5.BIOMAS_Z5[sur - M.SUELO_SUBT].suelo, arriba: true });
+      } else if (M.esSueloSubt(t)) {
+        const norte = M.tipoEn(x + 0.5, y - 0.5) === M.T.PARED_SUBT;
+        if (hs < (norte ? 0.45 : 0.02)) out.push({ x: x + 0.2 + (hs * 5 % 0.6), y: y + 0.85, h: 0.45 + (hs * 3 % 1) * 0.7, col: Z5.BIOMAS_Z5[t - M.SUELO_SUBT].suelo, arriba: false });
+      }
+    }
+    return out;
+  });
+}
+function dibujarDiente(d: Diente) {
+  const [x, y] = aPantalla(cam, d.x, d.y), k = cam.s, w = 0.22 * k, h = d.h * k, s = d.arriba ? 1 : -1;
+  ctx.fillStyle = 'rgba(0,0,0,0.28)'; if (!d.arriba) ctx.fillRect(Math.round(x - w), Math.round(y), Math.round(w * 2.2), Math.max(1, Math.round(k * 0.08)));
+  ctx.fillStyle = d.col; ctx.filter = 'brightness(1.5)'; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x + w, y); ctx.lineTo(x, y + s * h); ctx.closePath(); ctx.fill(); ctx.filter = 'none';
+  ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x, y); ctx.lineTo(x, y + s * h); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + w, y); ctx.lineTo(x, y + s * h); ctx.stroke();
+}
 function filonesVisibles(): Z5.Filon[] { return memoVista('filones', () => { const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6; return Z5.filonesEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn); }); }
 function filonCercaRey(): Z5.Filon | null { const r = estado.rey; return r.y < M.Y_SUP ? null : Z5.filonCercano(Z5.filonesEn(r.x - 3, r.y - 3, r.x + 3, r.y + 3, M.tipoEn), r.x, r.y); }
 function picarCerca() {
@@ -9639,6 +9666,7 @@ function picarCerca() {
   const r = Z5.picarFilon(estado.z5, f, Date.now(), Z5.bonosZ5(estado.z5).suerte);
   if ('error' in r) return avisar(r.error, 'mal');
   if (r.comun) estado.eco.rec[(r.comun.rec as E.Recurso)] = (estado.eco.rec[(r.comun.rec as E.Recurso)] ?? 0) + r.comun.n;
+  if (DS.descubrir(estado.descubierto, IX.claveMineralZ5(f.mineral))) avisar(`Descubierto: ${Z5.mineral(f.mineral)!.nombre} (libro del mundo)`, 'bien'); // v0.99.325
   A.sonar('botin', 0.6); JG.confeti(f.x, f.y - 1, 10);
   avisar(`⛏ Picas el filón: ${r.texto}${r.comun ? ` y ${r.comun.n} de ${r.comun.rec}` : ''}.`, 'bien'); firmaPanel = ''; guardar();
 }

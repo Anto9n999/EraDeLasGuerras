@@ -10,6 +10,7 @@ import * as MI from './minerales';
 import * as CU from './cuevas';
 import * as E from './economia';
 import * as IM from './imperios';
+import * as Z5 from './z5';
 
 export type Capitulo = 'fauna' | 'flora' | 'bestias' | 'enemigos' | 'cuevas' | 'tropas' | 'armas' | 'minerales' | 'edificios' | 'imperios';
 export interface Entrada {
@@ -34,6 +35,8 @@ export const claveTropa = (t: string) => 'u:' + t;
 export const claveEquipo = (t: string) => 'q:' + t;
 export const clavePico = (t: string) => 'pc:' + t;
 export const claveMineral = (t: string) => 'm:' + t;
+/** v0.99.325: minerales exclusivos de las cuevas de la Z5 (se anotan al picar su filón). */
+export const claveMineralZ5 = (t: string) => 'z5m:' + t;
 export const claveCriatura = (t: string) => 'cc:' + t;
 export const claveEdificio = (t: string) => 'ed:' + t;
 
@@ -78,6 +81,7 @@ export function todas(): Entrada[] {
     L.push({ id, cap: 'armas', nombre: q.nombre, desc: q.desc, clave: claveEquipo(id), rareza: rarezaPorNivel(q.nivel), subtitulo: `${q.hueco} · nivel ${q.nivel}`, datos: [...b, `🔨 Se forja con: ${Object.entries(q.coste).map(([k, v]) => `${v} ${k}`).join(', ')}`] });
   }
   for (const p of MI.PICOS) L.push({ id: p.id, cap: 'armas', nombre: p.nombre, desc: `Abre los minerales de dureza ${p.nivel}.`, clave: clavePico(p.id), rareza: rarezaPorTier(p.nivel), subtitulo: `pico · nivel ${p.nivel}`, color: p.color, datos: [`⛏ Dureza que rompe: ${p.nivel}`, `🛠 Aguanta ${p.durabilidad} golpes`, `⚡ Velocidad ×${p.velocidad}`] });
+  for (const m of Z5.MINERALES) { const b = Z5.biomaZ5(m.bioma)!; L.push({ id: 'z5_' + m.id, cap: 'minerales', nombre: m.nombre, desc: `Mineral exclusivo del bioma «${b.nombre}» (cuevas del sur, Z5). Con él se talla un amuleto o se levanta una estatua.`, clave: claveMineralZ5(m.id), rareza: rarezaPorTier(m.rareza * 2), subtitulo: `cueva · rareza ${m.rareza}`, color: b.color, datos: [`Bioma: ${b.nombre}`, `Amuleto: sube ${m.stat} un ${Z5.BONO_AMULETO[m.rareza]} %`, 'Se pica en los filones de las cuevas (E)'] }); }
   for (const m of Object.values(MI.MINERALES)) L.push({ id: m.id, cap: 'minerales', nombre: m.nombre, desc: `Mineral de dureza ${m.tier}. Da ${m.rec}.`, clave: claveMineral(m.id), rareza: rarezaPorTier(m.tier), subtitulo: `${m.icono} nivel ${m.tier}`, color: m.color, datos: [`⛏ Pico mínimo: nivel ${m.tier}`, `📦 Se convierte en: ${m.rec} (×${m.mult})`, `🌍 Aparece en: ${m.amb.join(', ')}`] });
   for (const [id, d] of Object.entries(E.DEF)) L.push({ id, cap: 'edificios', nombre: d.nombre, desc: d.desc, clave: claveEdificio(id), rareza: rarezaPorPoder(Object.values(d.coste).reduce((a, n) => a + (n ?? 0), 0) / 4), datos: [`🔨 Coste: ${Object.entries(d.coste).map(([k, v]) => `${v} ${k}`).join(', ') || 'gratis'}`, `👷 Trabajadores: ${d.trabajadores}`, `⏱ Obra: ${d.obra} s`] });
   for (const i of IM.IMPERIOS) L.push({ id: i.id, cap: 'imperios', nombre: i.nombre, desc: i.lema, clave: DS.claveImperio(i.id), rareza: i.actitud === 'hostil' ? 'Raro' : i.actitud === 'neutral' ? 'Poco común' : 'Común', subtitulo: `${i.vocacion} · ${i.actitud}`, color: i.color, datos: [`🏛 Capital: ${i.capital}`, `🏘 Aldeas: ${i.aldeas.join(', ')}`] });
