@@ -7143,7 +7143,10 @@ function clicEnMundo(p: { x: number; y: number }) {
     return;
   }
   const tx = Math.floor(p.x), ty = Math.floor(p.y);
-  const b = estado.eco.edificios.find((e) => HU.contiene(e, tx, ty)) ?? enZonaExtra(tx, ty); // v0.99.164: tocar un módulo o la pista elige su edificio
+  // v0.99.300: lo que está sobre una plataforma de secuoya se ve PLT.ALTURA casillas más arriba: se toca donde se ve
+  const lista = estado.eco.edificios, alto = Math.floor(p.y + PLT.ALTURA);
+  const elevado = lista.find((e) => e.tipo !== 'plataforma_secuoya' && HU.contiene(e, tx, alto) && PLT.plataformaDe(lista, e, HU.tam(e)));
+  const b = elevado ?? lista.find((e) => HU.contiene(e, tx, ty)) ?? enZonaExtra(tx, ty); // v0.99.164: tocar un módulo o la pista elige su edificio
   if (b) return seleccionar(b.id);
   const c = estado.ciudad;
   if (c) { const r = rectCastillo(c); if (tx >= r.x && tx < r.x + r.w && ty >= r.y - 1 && ty < r.y + r.h) return seleccionar('castillo'); }
@@ -15787,6 +15790,7 @@ async function iniciar() {
   colocar: (t: TipoEd | null) => { if (t) { abrirMenu(); elegirEdificio(t); } else colocando = null; },
   raton: (x: number, y: number) => { raton = { x, y }; },
   seleccionar: (s: number | 'castillo' | null) => seleccionar(s),
+  seleccionActual: () => seleccion,
   simular: (seg: number) => { for (let t = 0; t < seg; t += 1) { OB.actualizarObreros(estado.eco, estado.ciudad!, 1); avanzarCastillo(1); E.simular(estado.eco, estado.ciudad!, 1); } },
   mil: () => estado.mil,
   C,
