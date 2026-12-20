@@ -32,7 +32,7 @@ export const COSTE_ROMPEHIELOS_PESADO = { oro: 6000, acero: 1500, carbon: 800, e
 export const PERIODO_VENTISCA = 480, AVISO_VENTISCA = 45, DURA_VENTISCA = 30;
 export const FRIO_Z5_POR_SEG = 0.02; // más frío que la Z4 (0.012)
 
-export interface EstadoZ5 { /** v0.99.308: por dónde se bajó (para volver por la escalera de salida) */ regreso?: { x: number; y: number }; bombas: number; acumBomba: number; abiertas: Record<string, boolean>; minerales: Record<string, number>; amuletos: string[]; estatuas: Record<string, number>; rompehielosPesado: boolean; /** v0.99.311: casillas de cueva ya recorridas (comprimido): lo demás se ve negro */ explorado?: string; }
+export interface EstadoZ5 { /** v0.99.308: por dónde se bajó (para volver por la escalera de salida) */ regreso?: { x: number; y: number }; bombas: number; acumBomba: number; abiertas: Record<string, boolean>; minerales: Record<string, number>; amuletos: string[]; estatuas: Record<string, number>; rompehielosPesado: boolean; /** v0.99.311: casillas de cueva ya recorridas (comprimido): lo demás se ve negro */ explorado?: string; /** v0.99.312: filones picados (clave → ms en que se picó) */ picados?: Record<string, number>; }
 export const nuevoZ5 = (): EstadoZ5 => ({ bombas: 0, acumBomba: 0, abiertas: {}, minerales: {}, amuletos: [], estatuas: {}, rompehielosPesado: false });
 export function normalizarZ5(x?: Partial<EstadoZ5> | null): EstadoZ5 {
   const n = nuevoZ5();
@@ -43,6 +43,7 @@ export function normalizarZ5(x?: Partial<EstadoZ5> | null): EstadoZ5 {
   n.abiertas = { ...(x.abiertas ?? {}) }; n.minerales = { ...(x.minerales ?? {}) };
   n.amuletos = Array.isArray(x.amuletos) ? x.amuletos.filter((a) => MINERALES.some((m) => m.id === a)) : [];
   if (typeof x.explorado === 'string') n.explorado = x.explorado;
+  if (x.picados) n.picados = { ...x.picados };
   n.estatuas = { ...(x.estatuas ?? {}) }; n.rompehielosPesado = !!x.rompehielosPesado;
   return n;
 }
@@ -155,7 +156,7 @@ export const RECURSOS_COMUNES_Z5 = ['hierro', 'cobre', 'carbon', 'piedra', 'oro'
 // ---------------- Bocas de cueva de la superficie ----------------
 export interface BocaCueva { clave: string; x: number; y: number; bioma: string }
 export const CELDA_BOCA = 90;
-import { ALTO, Y_SUP, ANCHO, T, azar } from '../mundo/mundo';
+import { ALTO, Y_SUP, ANCHO, T, azar, SUELO_SUBT, esSueloSubt } from '../mundo/mundo';
 /** Bocas de cueva selladas del desierto nevado (deterministas, una por celda con cierta probabilidad). Sin nada en el mundo de arriba. */
 export function bocasEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number): BocaCueva[] {
   const out: BocaCueva[] = [];
@@ -191,4 +192,41 @@ export function decodificarExplorado(t: string | undefined, largo: number): Uint
   let i = 0, v = 0;
   for (const p of t.split(',')) { const n = parseInt(p, 36) || 0; if (v) m.fill(1, i, Math.min(largo, i + n)); i += n; v ^= 1; if (i >= largo) break; }
   return m;
+}
+
+// ---------------- v0.99.312: filones de las cuevas ----------------
+export interface Filon { clave: string; x: number; y: number; bioma: number; mineral: string; rareza: number }
+export const CELDA_FILON = 14, MS_REBROTE = 15 * 60 * 1000;
+/** Filones (deterministas): como mucho uno por celda de 14 casillas, sobre suelo de cueva. El mineral sale del bioma; lo raro es más escaso. */
+export function filonesEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number): Filon[] {
+  const out: Filon[] = [];
+  y0 = Math.max(y0, Y_SUP); if (y0 > y1) return out;
+  for (let j = Math.floor(y0 / CELDA_FILON); j <= Math.floor(y1 / CELDA_FILON); j++)
+    for (let i = Math.floor(x0 / CELDA_FILON); i <= Math.floor(x1 / CELDA_FILON); i++) {
+      if (azar(i, j, 6601) > 0.42) continue;
+      const x = i * CELDA_FILON + 2 + Math.floor(azar(i, j, 6602) * (CELDA_FILON - 4)), y = j * CELDA_FILON + 2 + Math.floor(azar(i, j, 6603) * (CELDA_FILON - 4));
+      const t = tipoEn(x, y), b = t - SUELO_SUBT;
+      if (!esSueloSubt(t)) continue;
+      const u = azar(i, j, 6604), k = u < 0.4 ? 0 : u < 0.68 ? 1 : u < 0.86 ? 2 : u < 0.96 ? 3 : 4;
+      const m = MINERALES.find((q) => q.bioma === BIOMAS_Z5[b].id && q.rareza === k + 1);
+      if (m) out.push({ clave: `fil:${i},${j}`, x: x + 0.5, y: y + 0.5, bioma: b, mineral: m.id, rareza: m.rareza });
+    }
+  return out;
+}
+export const filonCercano = (fs: Filon[], x: number, y: number, r = 1.8) => fs.find((f) => Math.hypot(f.x - x, f.y - y) <= r) ?? null;
+export const filonAgotado = (z: EstadoZ5, clave: string, ahora: number) => (z.picados?.[clave] ?? 0) + MS_REBROTE > ahora;
+/** Pica un filón: da 1-3 unidades de su mineral y, a veces, un recurso común (hierro, cobre, carbón, piedra, oro o éter). */
+export function picarFilon(z: EstadoZ5, f: Filon, ahora: number): { texto: string; comun?: { rec: string; n: number } } | { error: string } {
+  if (filonAgotado(z, f.clave, ahora)) return { error: 'Este filón está agotado: tardará unos minutos en rebrotar.' };
+  (z.picados ??= {})[f.clave] = ahora;
+  const n = 1 + Math.floor(azar(Math.floor(ahora / 1000), f.rareza, 6605) * 3);
+  z.minerales[f.mineral] = (z.minerales[f.mineral] ?? 0) + n;
+  const comun = azar(Math.floor(ahora / 1000), f.rareza, 6606) < 0.35 ? { rec: RECURSOS_COMUNES_Z5[Math.floor(azar(Math.floor(ahora / 777), f.rareza, 6607) * RECURSOS_COMUNES_Z5.length)], n: 8 + 4 * f.rareza } : undefined;
+  return { texto: `${n} × ${mineral(f.mineral)!.nombre}`, comun };
+}
+
+/** v0.99.313: suma de amuletos y estatuas por estadística (fracción: 0.1 = +10 %). */
+export function bonosZ5(z: EstadoZ5): Record<Estadistica, number> {
+  const a = bonoAmuletos(z), e = bonoEstatuas(z);
+  return Object.fromEntries(ESTADISTICAS.map((k) => [k, a[k] + e[k]])) as Record<Estadistica, number>;
 }

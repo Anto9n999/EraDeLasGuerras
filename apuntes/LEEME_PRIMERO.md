@@ -135,11 +135,11 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   - **v0.99.309: criaturas y plantas de las cuevas de la Z5.** 100 criaturas (60 animales, 40 monstruos) y unas 55 plantas, 5 por bioma, solo en su suelo subterráneo. Lógica en `src/juego/vidaZ5.ts`, dibujo por arquetipos y colores del bioma en `src/render/vidaZ5.ts`; los monstruos cuentan como fieras. Test `vidaZ5.test.ts`.
   - **v0.99.310: relieve en las cavernas de la Z5.** Las cavernas grandes tienen terrazas de 1 a 3 niveles con acantilados y escaleras (`nivelSubt` en mundo.ts); túneles y salas pequeñas siguen llanos. La superficie del sur ya tenía relieve por terrazas.
   - **v0.99.311: las cuevas de la Z5 solo se ven donde ya has estado.** Memoria por casilla (`explorado` en el estado Z5, comprimido; radio de vista según la luz del bioma). Lo no recorrido se ve negro: no se distingue cueva de roca hasta pasar. `explorarSubt` y `dibujarMemoriaSubt` en main.ts.
+  - **v0.99.312: filones de las cuevas de la Z5.** Cristales de los minerales exclusivos de cada bioma (más raros = más escasos), se pican con E y rebrotan a los 15 min; a veces dan un recurso común. `filonesEn`/`picarFilon` en z5.ts.
+  - **v0.99.313: Taller de amuletos y estatuas (Z5).** Edificio nuevo (era 4, requiere la fábrica de bombas; Industria > Fábricas): con los minerales de los filones se fabrican amuletos (máx. 6) y se levantan estatuas (rareza 4-5) desde su panel. Bonos aplicados: ataque/vida/defensa (Rey), velocidad, producción, oro y comida (ciudad). `bonosZ5` en z5.ts.
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.300: Tocar un edificio elevado en una plataforma de secuoya lo selecciona; guardado comprobado
-- v0.99.301: Ecologia de la fauna (presas y fieras, manadas) y sonido del modo Rey (pisadas y fondo por bioma)
 - v0.99.302: Fieras que cazan presas, vecinos y soldados reaccionan a fieras, hogueras de campamento del Rey
 - v0.99.303: Industria de la Era Industrial: 3 cadenas de produccion automaticas, 7 edificios, mercancias y terminal de carga
 - v0.99.304: Industria 2: camiones que se mueven de verdad, cadena textil y 3 fabricas unicas
@@ -150,3 +150,5 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.309: Criaturas y plantas de las cuevas de la Z5
 - v0.99.310: Relieve en las cavernas de la Z5
 - v0.99.311: Las cuevas de la Z5 solo se ven donde ya has estado
+- v0.99.312: Filones y minería en las cuevas de la Z5
+- v0.99.313: Taller de amuletos y estatuas de la Z5

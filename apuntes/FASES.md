@@ -417,3 +417,5 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.309: Criaturas y plantas de las cuevas de la Z5
 - v0.99.310: Relieve en las cavernas de la Z5
 - v0.99.311: Las cuevas de la Z5 solo se ven donde ya has estado
+- v0.99.312: Filones y minería en las cuevas de la Z5
+- v0.99.313: Taller de amuletos y estatuas de la Z5

@@ -7452,6 +7452,7 @@ function pintarPanel() {
       if (d.almacen) cuerpo += `<div class="dato">Almacena <b>+${d.almacen * b.nivel}</b> de cada recurso</div>`;
       if (b.vial !== undefined) cuerpo += `<div class="dato">Caminos <b style="color:${b.vial >= K.BONO_CONECTADO ? 'var(--bien)' : b.vial >= 1 ? '#ffcf9a' : 'var(--mal)'}">${b.vial === K.CASTIGO_AISLADO ? 'sin calle al castillo (−50 %)' : b.vial >= K.BONO_CONECTADO ? 'conectado (+25 %)' : `atascado (${Math.round((b.vial - 1) * 100)} %)`}</b></div>`;
       { const me = ME.textoMejoraEra(b.tipo, E.eraDe(eco)); if (me) cuerpo += `<div class="dato">⚙ <b>${esc(me)}</b> <small>(mejora al subir de era)</small></div>`; }
+      if (b.tipo === 'taller_amuletos') cuerpo += tallerAmuletosHtml(); // v0.99.313
       if (b.tipo === 'cuerpo_guardia') cuerpo += `<div class="dato">💂 ${estado.mil.unidades.filter((u) => u.guardiaDe === b.id && u.vida > 0).length}/${guardiasDe(b)} guardias · 🧪 elixir: <b>${estado.noche.elixir}</b> dosis · día ${diaReino()}</div><div class="fila"><button class="primario" data-acc="elixir">🧪 Preparar Elixir de la verdad (${costeHtml(NC.COSTE_ELIXIR)}) → ${NC.DOSIS_ELIXIR} dosis</button></div><p class="sub">Con elixir, tus guardias desenmascaran a los cambiapieles (${Math.round(NC.probCaza(estado.mil.unidades.filter((u) => u.tipo === 'guardia' && u.vida > 0).length) * 100)} % cada noche). Bestiario: ⇧Y.</p><div class="fila">${NC.ORDEN_POCIMAS.map((p) => { const d = NC.POCIMAS[p]; return `<button data-acc="pocima" data-v="${p}" title="${esc(d.desc)}">${d.icono} ${d.nombre} (${costeHtml(d.coste)}) · tienes ${estado.noche.pocimas[p] ?? 0}</button>`; }).join('')}</div><div class="fila">${IF.ORDEN_INF.map((t) => { const d = IF.INFILTRADOS[t]; return `<button data-acc="remedio" data-v="${t}" title="${esc(`Contra el ${d.nombre}: ${d.remedio.desc}`)}">${d.remedio.icono} ${d.remedio.nombre} (${costeHtml(d.remedio.coste)}) · tienes ${estado.noche.rem?.[t] ?? 0}</button>`; }).join('')}</div><p class="sub">Remedios contra los INFILTRADOS (${IF.DOSIS_REMEDIO} noches): 🧂 mimocofre · 🗝 sosias · 🔥 carcoma · ⛲ ahogapozos · 🪩 usurpador. Pócimas (${NC.DOSIS_POCIMA} dosis): la beben solas las noches en que viene su monstruo. 🦉 contra la Bruma ciega · 🐂 contra el Acechador · 🐕 contra los cambiapieles.</p>`;
       if (b.tipo === 'farola' || b.tipo === 'casa') cuerpo += `<div class="dato">${LU.textoLuces(eco)}${b.tipo === 'casa' ? (LU.iluminado(lucesCiudad().l, b.x + 1, b.y + 1) ? ' · <b>esta casa tiene luz</b>' : ' · <b>esta casa está a oscuras</b>: pon una farola cerca') : ''}</div>`; // v0.99.11
       if (d.trabajadores && b.asig !== undefined) cuerpo += `<div class="dato">Trabajadores <button data-acc="trab-" ${b.asig ? '' : 'disabled'}>−</button> <b style="color:${b.asig >= E.puestos(b) ? 'var(--bien)' : '#ffcf9a'}">${b.asig} / ${E.puestos(b)}</b> <button data-acc="trab+" ${b.asig < E.puestos(b) && E.libres(eco) ? '' : 'disabled'}>+</button> <small>(${E.libres(eco)} libres)</small></div>${d.produce && E.logistica(eco, c, b) < 1 ? `<div class="dato" style="color:var(--mal)">📦 Lejos del almacén: los porteadores rinden ${Math.round(E.logistica(eco, c, b) * 100)}%. Construye un almacén cerca o une con caminos.</div>` : ''}`;
@@ -7562,6 +7563,10 @@ $('panel-ed').addEventListener('click', (e) => {
       A.sonar('maquina', 0.8); avisar(`🌬 ${n} volador${n === 1 ? '' : 'es'} con estabilizadores polares: ya cruzan las turbulencias del norte.`, 'bien'); firmaPanel = ''; guardar();
       break;
     }
+    case 'z5amuleto': { const id = el.dataset.v!, m = Z5.mineral(id); if (!m) break; const no = Z5.fabricarAmuleto(estado.z5, id, eco.rec.oro); if (no) { avisar(no, 'mal'); break; }
+      eco.rec.oro -= Z5.COSTE_AMULETO(m).oro; A.sonar('victoria', 0.7); avisar(`💎 Amuleto de ${m.nombre}: +${Z5.BONO_AMULETO[m.rareza]} % ${m.stat}.`, 'bien'); firmaPanel = ''; guardar(); break; }
+    case 'z5estatua': { const id = el.dataset.v!, no = Z5.levantarEstatua(estado.z5, id); if (no) { avisar(no, 'mal'); break; }
+      A.sonar('victoria', 0.9); avisar(`🗿 ¡Levantas la ${Z5.ESTATUAS.find((e) => e.id === id)!.nombre}! Su bono es permanente.`, 'bien'); firmaPanel = ''; guardar(); break; }
     case 'z5pesado': { const no = Z5.motivoPesado(estado.z5, !!estado.z4.hecho.rompehielos, hayPuerto()); if (no) { avisar(no, 'mal'); break; }
       if (!E.pagar(eco, Z5.COSTE_ROMPEHIELOS_PESADO as never)) { avisar('Te faltan recursos.', 'mal'); break; }
       estado.z5.rompehielosPesado = true; A.sonar('victoria'); avisar('🧊 ¡Tu Puerto bota el ROMPEHIELOS PESADO! Ya rompe el hielo grueso del sur: allí te espera el desierto nevado (Z5).', 'bien'); firmaPanel = ''; guardar(); break; }
@@ -8004,7 +8009,7 @@ function actualizar(dt: number) {
     dx /= Math.max(1, m); dy /= Math.max(1, m);
     const ex = B.extrasRey(estado.establo, estado.eco), t = M.tipoEn(r.x, r.y), nav = !!estado.mil.navegando;
     const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula'), TC.tiene(estado.eco, 'casco_vapor'), TC.tiene(estado.eco, 'helice')) * (1 + GA.ef(estado.eco, 'barco')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) * (tieneEscuelaNaval() ? 1 + 0.05 * ME.valorEra('escuela_naval', E.eraDe(estado.eco)) : 1) * (r.y < 0 && Z4.puedeRomperHielo(estado.z4) ? Z4.VEL_HIELO : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.velEn(r.x, r.y)) : estado.modo === 'rey' ? RPG.velBioma(t, M.velEn(r.x, r.y)) : M.velEn(r.x, r.y); // v0.99.211: biomas parecidos
-    const vel0 = (VEL_REY * (correrRey ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (1 + SAB.bonoRey(estado.eco.saber).vel) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1) * frenoVentisca() * (bebiendoT > 0 ? LENTO_BEBER : 1) * velEstado * alturaRey().vel; // v0.99.235: la altura
+    const vel0 = (VEL_REY * (correrRey ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (1 + SAB.bonoRey(estado.eco.saber).vel) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1) * frenoVentisca() * (bebiendoT > 0 ? LENTO_BEBER : 1) * velEstado * alturaRey().vel * (1 + Z5.bonosZ5(estado.z5).velocidad); // v0.99.235: la altura; v0.99.313: amuletos Z5
     const vel = dashT > 0 ? RPG.DASH.dist / RPG.DASH.dur : vel0 * (bloqueando() ? 0.45 : 1); // v0.99.211: esquiva y guardia
     const vn = nav ? VZ.velFlota(flotaTipos(), r.y < 0) * factorMar(r.x, r.y, dx, dy) : nieveRey() * (monturaVuela() ? MRA.vientoFavor(ahoraMar(), dx, dy) * factorEter(r.x, r.y, dx, dy) : 1), nx = r.x + dx * vel * vn * dt, ny = r.y + dy * vel * vn * dt; // v0.99.152: la nieve del norte
     const pisa = (x: number, y: number) => (nav ? navegaRey(M.tipoEn(x, y)) && Z4.barcoPuedeEstar(y, Z4.puedeRomperHielo(estado.z4), M.DESHIELO) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y) || NV.hieloPisable(y, M.tipoEn(x, y))) && !cerradaAsalto(x, y) && !MU.bloquea(estado.eco, x, y, false));
@@ -8073,7 +8078,7 @@ function actualizar(dt: number) {
   }
   estado.eco.fieras = estado.establo.lista.length;
   const ex = B.extrasRey(estado.establo, estado.eco);
-  { estado.eco.padres = estado.reino.padres; estado.eco.hijosEf = HJ.efectos(estado.hijos, estado.armasMaz); { const ef = estado.eco.hijosEf, br = AM.bonoRey(estado.armasMaz); ef.ataqueRey += br.ataque; ef.vidaRey += br.vida; ef.tropas += br.tropas * 0.01; } /* v0.99.271 */ const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); const hb = HL.reyExtra(estado.eco), sr = SAB.bonoRey(estado.eco.saber); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida') + hb.vida + sr.vida + IG.reyExtra(estado.eco).vida + GA.ef(estado.eco, 'rey_vida'), ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') + hb.ataque + sr.ataque + IG.reyExtra(estado.eco).ataque + GA.ef(estado.eco, 'rey_ataque') }; { const al = alturaRey(), rx = estado.mil.reyExtra; rx.vida = (C.REY.vida + rx.vida) * al.vida - C.REY.vida; rx.ataque = (C.REY.ataque + rx.ataque) * al.fuerza - C.REY.ataque; } /* v0.99.235: la altura */ }
+  { estado.eco.padres = estado.reino.padres; estado.eco.hijosEf = HJ.efectos(estado.hijos, estado.armasMaz); { const ef = estado.eco.hijosEf, br = AM.bonoRey(estado.armasMaz); ef.ataqueRey += br.ataque; ef.vidaRey += br.vida; ef.tropas += br.tropas * 0.01; } /* v0.99.271 */ const nv = H.bonoNivel(H.nivelDe(estado.reino.xp)), eq = H.bonoEquipo(estado.reino); const hb = HL.reyExtra(estado.eco), sr = SAB.bonoRey(estado.eco.saber); estado.mil.reyExtra = { vida: ex.vida + nv.vida + eq.vida + E.vidaTrono(estado.eco) + RR.bono(estado.eco.recetario, 'vida') + hb.vida + sr.vida + IG.reyExtra(estado.eco).vida + GA.ef(estado.eco, 'rey_vida'), ataque: ex.ataque + nv.ataque + eq.ataque + RR.bono(estado.eco.recetario, 'ataque') + hb.ataque + sr.ataque + IG.reyExtra(estado.eco).ataque + GA.ef(estado.eco, 'rey_ataque') }; { const al = alturaRey(), rx = estado.mil.reyExtra; rx.vida = (C.REY.vida + rx.vida) * al.vida - C.REY.vida; rx.ataque = (C.REY.ataque + rx.ataque) * al.fuerza - C.REY.ataque; const bz = Z5.bonosZ5(estado.z5); rx.vida += (C.REY.vida + rx.vida) * (bz.vida + bz.defensa * 0.5); rx.ataque += (C.REY.ataque + rx.ataque) * bz.ataque; /* v0.99.313 */ } /* v0.99.235: la altura */ }
   actualizarHeroes(dt);
   estado.mil.rey.vida = Math.min(estado.mil.rey.vida, C.vidaRey(estado.mil));
   actualizarCombate(dt);
@@ -8091,7 +8096,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), fabrica_bombas: '#5a5048', sastreria: '#b04a6a', taller_real: '#d8b848', conserveria_imperial: '#c8604a', fabrica_locomotoras: '#4a5260', tablonera: '#8a6a3a', ebanisteria: '#a8742e', molino_vapor: '#b8a888', conservera: '#a8a8b0', laminadora: '#7a8290', fabrica_maquinaria: '#a84a32', terminal_carga: '#8a8a92', plataforma_secuoya: '#8a5a32', fuerte_ladrillo: '#a84a3a', hilanderia: '#b8603a', galeria_comercial: '#c8a86a', colegio_eter: '#8ab8e8', destileria_eter: '#c87a3a', jardin_flotante: '#6ac88a', bastion_nieve: '#7a9ab8', invernadero_termal: '#8ac8a8', banos_termales: '#9ad8e8', forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', escuela_naval: '#2e5a8a', calabozo: '#5a5a62', molino_coral: '#f07a8a', faro_costa: '#e8d8b8', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), taller_amuletos: '#7a6a8a', fabrica_bombas: '#5a5048', sastreria: '#b04a6a', taller_real: '#d8b848', conserveria_imperial: '#c8604a', fabrica_locomotoras: '#4a5260', tablonera: '#8a6a3a', ebanisteria: '#a8742e', molino_vapor: '#b8a888', conservera: '#a8a8b0', laminadora: '#7a8290', fabrica_maquinaria: '#a84a32', terminal_carga: '#8a8a92', plataforma_secuoya: '#8a5a32', fuerte_ladrillo: '#a84a3a', hilanderia: '#b8603a', galeria_comercial: '#c8a86a', colegio_eter: '#8ab8e8', destileria_eter: '#c87a3a', jardin_flotante: '#6ac88a', bastion_nieve: '#7a9ab8', invernadero_termal: '#8ac8a8', banos_termales: '#9ad8e8', forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', escuela_naval: '#2e5a8a', calabozo: '#5a5a62', molino_coral: '#f07a8a', faro_costa: '#e8d8b8', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -8552,6 +8557,7 @@ function dibujar() {
   if (cam.s >= 3) for (const z of mazmorrasVisibles()) objs.push({ y: z.y + 0.6, f: () => dibujarMazmorra(z) });
   { const lg = lugarCampana(); if (lg && cam.s >= 2) objs.push({ y: lg.y + 1, f: () => dibujarLugarCampana(lg) }); }
   if (cam.s >= 2) for (const f of fortalezas()) if (Math.abs(f.x - cam.x) < cam.W / cam.s && Math.abs(f.y - cam.y) < cam.H / cam.s) objs.push({ y: f.y + 1, f: () => dibujarFortaleza(f) });
+  if (cam.s >= 2 && cam.y >= M.Y_SUP) for (const f of filonesVisibles()) objs.push({ y: f.y + 0.5, f: () => dibujarFilon(f) }); // v0.99.312
   if (cam.s >= 2 && cam.y + cam.H / 2 / cam.s > M.ALTO) for (const b of bocasVisibles()) objs.push({ y: b.y + 0.5, f: () => dibujarBoca(b) }); // v0.99.307
   if (cam.s >= 3) for (const y of yacimientosVisibles()) objs.push({ y: y.y + 0.5, f: () => dibujarYacimiento(y) });
   if (cam.s >= 5) for (const a of faunaViva()) objs.push({ y: a.y, f: () => dibujarAnimal(a) });
@@ -9528,6 +9534,27 @@ function dibujarOscuridadSubt() {
   ctx.fillStyle = g; ctx.fillRect(0, 0, cam.W, cam.H);
   if (b) { ctx.fillStyle = b.color + '14'; ctx.fillRect(0, 0, cam.W, cam.H); }
 }
+function filonesVisibles(): Z5.Filon[] { return memoVista('filones', () => { const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6; return Z5.filonesEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn); }); }
+function filonCercaRey(): Z5.Filon | null { const r = estado.rey; return r.y < M.Y_SUP ? null : Z5.filonCercano(Z5.filonesEn(r.x - 3, r.y - 3, r.x + 3, r.y + 3, M.tipoEn), r.x, r.y); }
+function picarCerca() {
+  const f = filonCercaRey(); if (!f) return;
+  const r = Z5.picarFilon(estado.z5, f, Date.now());
+  if ('error' in r) return avisar(r.error, 'mal');
+  if (r.comun) estado.eco.rec[(r.comun.rec as E.Recurso)] = (estado.eco.rec[(r.comun.rec as E.Recurso)] ?? 0) + r.comun.n;
+  A.sonar('botin', 0.6); JG.confeti(f.x, f.y - 1, 10);
+  avisar(`⛏ Picas el filón: ${r.texto}${r.comun ? ` y ${r.comun.n} de ${r.comun.rec}` : ''}.`, 'bien'); firmaPanel = ''; guardar();
+}
+function dibujarFilon(f: Z5.Filon) {
+  const s = cam.s, [x, y] = aPantalla(cam, f.x, f.y), k = Math.max(1, s / 8), agot = Z5.filonAgotado(estado.z5, f.clave, Date.now());
+  const col = Z5.BIOMAS_Z5[f.bioma].color, R = (c: string, dx: number, dy: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + dx * k), Math.round(y + dy * k), Math.ceil(w * k), Math.ceil(h * k)); };
+  R('#14141c', -5, 0, 10, 4);
+  if (agot) { R('#3a3a44', -3, -1, 6, 2); return; }
+  const n = f.rareza; // más raro = cristal más alto y brillante
+  if (n >= 4) { ctx.globalAlpha = 0.35; R(col, -7, -9, 14, 12); ctx.globalAlpha = 1; }
+  R(col, -3, -3 - n, 3, 3 + n); R('#ffffff', -2, -3 - n, 1, 2); R(col, 0, -2 - n, 3, 2 + n); R('#00000040', 2, -1, 1, 2);
+  if (n >= 3) { R(col, 3, -3, 2, 3); R('#fff8', 3, -3, 1, 1); }
+  if (s >= 5) rotulo(Z5.mineral(f.mineral)!.nombre, x, y - (6 + n) * k, 10, n >= 4 ? '#ffe08a' : '#cfe4f0');
+}
 function dibujarBoca(b: Z5.BocaCueva) {
   const s = cam.s, [x, y] = aPantalla(cam, b.x, b.y), k = Math.max(1, s / 8), abierta = !!estado.z5.abiertas[b.clave];
   const R = (c: string, dx: number, dy: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + dx * k), Math.round(y + dy * k), Math.ceil(w * k), Math.ceil(h * k)); };
@@ -9665,6 +9692,14 @@ function dibujarAntiguo(y: Z4.Yacimiento) {
   px(-3, -13, 6, 6, '#b8863a'); px(-1, -11, 2, 2, '#5a4020');
   if (est === 'excavando') { px(13, -10, 1, 9, '#5a3a1a'); px(12, -11, 4, 2, '#8a8a8a'); const f = Math.min(1, (estado.z4.exc[y.clave] ?? 0) / Z4.DURA_EXCAVAR); px(-14, -28, 28, 3, '#1a1410'); px(-13, -27, 26 * f, 1, '#f2c230'); }
   if (s >= 2) rotulo(`${y.nombre}${est === 'hecho' ? ' · excavado' : est === 'excavando' ? ' · excavando…' : ' · yacimiento de los Antiguos'}`, x, yy - 32 * k, 12, est === 'hecho' ? '#9a9a9a' : '#9fe0ff');
+}
+function tallerAmuletosHtml(): string { // v0.99.313: amuletos y estatuas con los minerales de las cuevas de la Z5
+  const z = estado.z5, bz = Z5.bonosZ5(z), pct = (n: number) => `+${Math.round(n * 100)} %`;
+  const tengo = Z5.MINERALES.filter((m) => (z.minerales[m.id] ?? 0) > 0);
+  const resumen = Z5.ESTADISTICAS.filter((k) => bz[k] > 0).map((k) => `${k} ${pct(bz[k])}`).join(' · ') || 'ninguno todavía';
+  const am = tengo.map((m) => { const c = Z5.COSTE_AMULETO(m), puesto = z.amuletos.includes(m.id); return `<div class="fila"><span>${esc(m.nombre)} ×${z.minerales[m.id]} (${m.stat})</span> ${puesto ? '<b>✔ puesto</b>' : `<button class="mini" data-acc="z5amuleto" data-v="${m.id}">Amuleto (${c.mineral} min. + ${c.oro} oro)</button>`}</div>`; }).join('');
+  const es = Z5.ESTATUAS.filter((e) => (z.minerales[e.mineral] ?? 0) > 0 || z.estatuas[e.id]).map((e) => `<div class="fila"><span>${esc(e.nombre)} (${e.efecto} ${pct(e.bono)})</span> ${z.estatuas[e.id] ? '<b>✔ en pie</b>' : `<button class="mini" data-acc="z5estatua" data-v="${e.id}">Levantar (${e.cantidad} min.)</button>`}</div>`).join('');
+  return `<div class="dato">💎 <b>Amuletos</b> (${z.amuletos.length}/${Z5.MAX_AMULETOS}) y 🗿 <b>estatuas</b>: ${resumen}</div>${am || '<p class="sub">Pica filones en las cuevas del sur (E) para conseguir minerales.</p>'}${es ? '<h4>Estatuas</h4>' + es : ''}`;
 }
 function filaPesado() { // v0.99.306: rompehielos pesado (Z5)
   const z = estado.z5, no = Z5.motivoPesado(z, !!estado.z4.hecho.rompehielos, hayPuerto()), coste = Object.entries(Z5.COSTE_ROMPEHIELOS_PESADO).map(([r, v]) => `${v} ${E.NOMBRE_RECURSO[r as E.Recurso]?.toLowerCase() ?? r}`).join(', ');
@@ -14570,6 +14605,7 @@ function accion() {
   if (almacenCercaRey()) return entrarAlmacen();
   if (esposaCercaRey()) return entrarVisita();
   if (subtCercaSalida()) return subirCueva(); // v0.99.308
+  if (filonCercaRey()) return picarCerca(); // v0.99.312
   if (bocaCercaRey()) return usarBoca(); // v0.99.307
   if (antiguoCercaRey()) return excavar(); // v0.99.149
   if (jaulaCercaRey()) return abrirJaula(); // v0.99.174
@@ -15834,6 +15870,7 @@ function pintarAccion() {
     else if (tiendaCercaRey()) t = '⛺ Entrar en tu tienda de campaña y planear el ataque (E)';
     else if (almacenCercaRey()) t = '📦 Entrar en el almacén y hacer la entrega en persona (E)';
     else if (subtCercaSalida()) t = '🪜 Subir por la escalera a la superficie (E)';
+    else if (filonCercaRey()) { const f = filonCercaRey()!; t = Z5.filonAgotado(estado.z5, f.clave, Date.now()) ? '⛏ Filón agotado: rebrota en unos minutos' : `⛏ Picar ${Z5.mineral(f.mineral)!.nombre} (E)`; }
     else if (bocaCercaRey()) t = Z5.hayBomba(estado.z5, bocaCercaRey()!.clave) ? (estado.z5.abiertas[bocaCercaRey()!.clave] ? '🕳 Boca de cueva abierta: bajar a las galerías (E)' : `💣 Boca de cueva sellada: abrirla con una bomba (E · tienes ${estado.z5.bombas})`) : '';
     else if (antiguoCercaRey()) t = `⛏ Excavar «${antiguoCercaRey()!.nombre}» con arqueólogos (E · ${Z4.COSTE_EXCAVAR.oro} oro, ${Z4.COSTE_EXCAVAR.comida} comida)`;
     else if (jaulaCercaRey()) t = estado.caldera.llevando != null ? '🔒 Jaula de dragones: dejar el que llevas o mirar los demás (E)' : '🔒 Jaula de dragones: coger uno para llevarlo a una colonia del norte (E)';
@@ -16503,6 +16540,7 @@ function vidaSocial(dt: number) {
       }
       eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + PAT.produccion(casas).animo;
     }
+    { const bz = Z5.bonosZ5(estado.z5); eco.prodMult = (eco.prodMult ?? 1) * (1 + bz.produccion); eco.oroMult = (eco.oroMult ?? 0) + bz.oro; eco.comidaMult = (eco.comidaMult ?? 0) + bz.comida; } // v0.99.313: amuletos y estatuas de la Z5
     const ef = EM.efectos(estado.emerg);
     eco.fuegos = ef.fuegos; eco.prodMult = (eco.prodMult ?? 1) * ef.prod; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ef.animo;
   }

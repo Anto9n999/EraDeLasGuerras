@@ -58,3 +58,30 @@ describe('memoria de las cuevas recorridas (v0.99.311)', () => {
     expect(decodificarExplorado(codificarExplorado(new Uint8Array(50)), 50).some((v) => v)).toBe(false);
   });
 });
+
+import { filonesEn, picarFilon, filonAgotado, nuevoZ5, MS_REBROTE } from './z5';
+import { tipoEn, Y_SUP } from '../mundo/mundo';
+describe('filones (v0.99.312)', () => {
+  it('hay filones de su bioma y se pican y rebrotan', () => {
+    const fs = filonesEn(0, Y_SUP, 300, Y_SUP + 300, tipoEn);
+    expect(fs.length).toBeGreaterThan(10);
+    const z = nuevoZ5(), f = fs[0], t = 1_000_000;
+    const r = picarFilon(z, f, t);
+    expect('error' in r).toBe(false);
+    expect(z.minerales[f.mineral]).toBeGreaterThanOrEqual(1);
+    expect('error' in picarFilon(z, f, t + 5)).toBe(true);
+    expect(filonAgotado(z, f.clave, t + MS_REBROTE + 1)).toBe(false);
+  });
+});
+
+import { bonosZ5, fabricarAmuleto, levantarEstatua, ESTATUAS, MINERALES } from './z5';
+describe('amuletos y estatuas suman bonos (v0.99.313)', () => {
+  it('un amuleto y una estatua suben su estadistica', () => {
+    const z = nuevoZ5(), m = MINERALES[4], e = ESTATUAS[0];
+    z.minerales[m.id] = 20; z.minerales[e.mineral] = (z.minerales[e.mineral] ?? 0) + 400;
+    expect(fabricarAmuleto(z, m.id, 99999)).toBeNull();
+    expect(levantarEstatua(z, e.id)).toBeNull();
+    const b = bonosZ5(z);
+    expect(Object.values(b).reduce((a, n) => a + n, 0)).toBeGreaterThan(0.1);
+  });
+});

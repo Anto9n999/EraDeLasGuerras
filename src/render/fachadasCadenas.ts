@@ -131,6 +131,20 @@ export const FACHADAS_CADENAS = {
   },
 
   // FÁBRICA DE BOMBAS (Z5): búnker bajo y ancho de hormigón con franja de aviso, tolva de carga, silos y una torre de vigía; las vistas laterales sin puerta
+  // TALLER DE AMULETOS: sala de piedra con cúpula de cristal, una gran estatua en el patio y un portón con joyas
+  taller_amuletos(ctx: Ctx, k: Mat) {
+    const lado = k.lado ?? 0;
+    suelo(ctx, 0, 37, 32);
+    pared(ctx, k, 2, 20, 28, 17); zocalo(ctx, k, 2, 34, 28, 3);
+    R(ctx, O, 8, 12, 16, 9); R(ctx, '#7a6a8a', 9, 13, 14, 8); R(ctx, '#a898ba', 9, 13, 14, 2); R(ctx, '#4a3e5a', 9, 19, 14, 2); // cúpula
+    R(ctx, O, 12, 8, 8, 5); R(ctx, '#9ad8ee', 13, 9, 6, 4); R(ctx, '#e8fbff', 14, 9, 2, 2); R(ctx, O, 15, 5, 2, 4); R(ctx, '#ffd84a', 15, 5, 2, 2); // linterna de cristal
+    if (lado === 0) {
+      R(ctx, O, 13, 25, 6, 12); R(ctx, '#3a3040', 14, 26, 4, 11); R(ctx, '#c86ad8', 15, 28, 2, 2); R(ctx, '#5ad8c8', 15, 31, 2, 2); // portón con gemas
+      for (const x of [5, 23]) { R(ctx, O, x, 24, 4, 5); R(ctx, '#1a1a2a', x + 1, 25, 2, 3); R(ctx, '#ffd84a', x + 1, 25, 2, 1); }
+    } else if (lado === 2) { for (const x of [5, 13, 23]) { R(ctx, O, x, 25, 4, 5); R(ctx, '#1a1a2a', x + 1, 26, 2, 3); } }
+    else { for (const x of [6, 22]) { R(ctx, O, x, 25, 4, 5); R(ctx, '#1a1a2a', x + 1, 26, 2, 3); R(ctx, '#c86ad8', x + 1, 26, 2, 1); } R(ctx, O, 13, 27, 6, 10); R(ctx, '#3a3040', 14, 28, 4, 9); }
+    R(ctx, O, 25, 17, 5, 3); R(ctx, '#bfb8aa', 26, 14, 3, 6); R(ctx, '#d8d2c4', 26, 12, 3, 2); // estatua pequeña
+  },
   fabrica_bombas(ctx: Ctx, k: Mat) {
     const lado = k.lado ?? 0;
     suelo(ctx, 0, 37, 32);

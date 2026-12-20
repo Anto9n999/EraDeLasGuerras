@@ -34,3 +34,5 @@
 - PEDIDO del usuario (pendiente): las cuevas y la superficie de la Z5 deben tener relieve (alturas, desniveles, paredes y estalactitas), no todo plano.
 - v0.99.310 HECHO: relieve en cavernas (nivelSubt). Falta: dibujo de paredes/estalactitas y luz mas clara para ver los desniveles.
 - v0.99.311 HECHO: memoria de cuevas recorridas (negro hasta pasar). Pendiente: mostrarlo tambien en el mapa/minimapa.
+- v0.99.312 HECHO: filones y minería (E). Siguiente: taller de amuletos y estatuas con sus bonos aplicados.
+- v0.99.313 HECHO: taller de amuletos y estatuas con bonos aplicados. Pendiente: suerte (no aplicada), colonia en cavernas, ventisca real, fauna superficie, mapa de lo explorado.
