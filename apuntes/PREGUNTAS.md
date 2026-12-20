@@ -4,5 +4,5 @@
 
 
 ## Z5 (cuevas y galerías) — para cuando toque
-- Diseño preliminar en `apuntes/Z5_CUEVAS.md`. Dudas: ¿se puede fundar una ciudad dentro de las cuevas o solo explorar y minar? ¿Las ciudades de arriba y de abajo se conectan con pozos y trenes de mina?
+- RESPONDIDO 20-12: en las cuevas se fundan colonias, y arriba y abajo se unen con pozos y trenes de mina (hecho en v0.99.334).
 - Biomas compartidos que quedan (a propósito, son terreno básico): mar, costa, playa, río, lago, cascada, acantilado, cumbre y glaciar.

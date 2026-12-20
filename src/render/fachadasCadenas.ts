@@ -131,6 +131,42 @@ export const FACHADAS_CADENAS = {
   },
 
   // FÁBRICA DE BOMBAS (Z5): búnker bajo y ancho de hormigón con franja de aviso, tolva de carga, silos y una torre de vigía; las vistas laterales sin puerta
+  // POZO DE MINA (v0.99.334): castillete alto de vigas de hierro con la gran rueda de cables arriba, caseta del montacargas
+  // con la boca del pozo, casa de máquinas con chimenea y una vía de vagonetas. Cuatro vistas.
+  pozo_mina(ctx: Ctx, k: Mat) {
+    const lado = k.lado ?? 0, t = 1.2; // dibujo fijo (los edificios se hornean una vez)
+    suelo(ctx, 0, 37, 32);
+    const fr = lado === 1 || lado === 3; // de lado: el castillete se ve como una A
+    const cx = lado === 3 ? 20 : 12;
+    // patas del castillete
+    for (let i = 0; i < 18; i++) {
+      const a = Math.round(i * (fr ? 0.33 : 0.18));
+      R(ctx, O, cx - 6 + a, 30 - i, 2, 1); R(ctx, O, cx + 5 - a, 30 - i, 2, 1);
+    }
+    for (let i = 0; i < 18; i++) { const a = Math.round(i * (fr ? 0.33 : 0.18)); R(ctx, ACERO[1], cx - 5 + a, 30 - i, 1, 1); R(ctx, ACERO[2], cx + 5 - a, 30 - i, 1, 1); }
+    for (const y of [27, 21, 16]) { const a = Math.round((30 - y) * (fr ? 0.33 : 0.18)); R(ctx, O, cx - 5 + a, y, 11 - 2 * a, 1); } // travesaños
+    for (const [y0, y1] of [[27, 21], [21, 16]] as const) for (let i = 0; i <= y0 - y1; i++) { const a = Math.round((30 - y0 + i) * (fr ? 0.33 : 0.18)); R(ctx, ACERO[0], cx - 4 + a + i, y0 - i, 1, 1); } // aspas
+    // la rueda de cables, que gira
+    const ry = 10, rr = fr ? 2.5 : 4.5;
+    R(ctx, O, cx - 1, ry, 2, 3);
+    ctx.strokeStyle = O; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(cx, ry, rr, 4.5, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#c8b46a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx, ry, rr, 4.5, 0, 0, Math.PI * 2); ctx.stroke();
+    for (let a = 0; a < 4; a++) { const g = t * 2 + a * Math.PI / 4; R(ctx, '#8a7a4a', Math.round(cx + Math.cos(g) * rr * 0.8), Math.round(ry + Math.sin(g) * 3.6), 1, 1); }
+    R(ctx, '#3a3a3a', cx, ry + 4, 1, 16); // cable
+    // caseta del montacargas con la boca del pozo
+    R(ctx, O, cx - 5, 28, 11, 9); R(ctx, '#5a4a3a', cx - 4, 29, 9, 7); R(ctx, '#7a6248', cx - 4, 29, 9, 1);
+    R(ctx, '#151210', cx - 2, 31, 5, 5); R(ctx, '#e8b02a', cx - 2, 31, 5, 1);
+    // casa de máquinas con chimenea
+    const mx = lado === 3 ? 1 : 20;
+    pared(ctx, k, mx, 22, 11, 15); zocalo(ctx, k, mx, 34, 11, 3);
+    R(ctx, O, mx - 1, 20, 13, 3); R(ctx, k.tejado[0], mx, 21, 11, 1);
+    const [hx, hy] = chimenea(ctx, k, mx + 7, 6, 15, 3); humo(ctx, hx, hy - Math.round((t * 3) % 2));
+    if (lado === 0 || lado === 2) ventana(ctx, k, mx + 3, 25, 4, 4); else puerta(ctx, k, mx + 3, 28, 5, 9);
+    // vía y vagoneta
+    R(ctx, '#3a2a1e', 0, 36, 32, 1); for (let x = 1; x < 32; x += 4) R(ctx, '#6a4a2a', x, 35, 2, 1);
+    if (lado === 0 || lado === 2) { const vx = 2 + Math.round((Math.sin(t * 0.7) + 1) * 3); R(ctx, O, vx, 31, 8, 5); R(ctx, '#6a6a72', vx + 1, 32, 6, 3); R(ctx, '#8a7a6a', vx + 1, 31, 6, 1); for (const w of [vx + 2, vx + 6]) circ(ctx, O, w, 36, 1.2); }
+    else caja(ctx, k, lado === 3 ? 26 : 2, 31, 4, 4);
+  },
   // TALLER DE AMULETOS: sala de piedra con cúpula de cristal, una gran estatua en el patio y un portón con joyas
   taller_amuletos(ctx: Ctx, k: Mat) {
     const lado = k.lado ?? 0;

@@ -20,7 +20,7 @@ export const APARTADOS: Apartado[] = [
   { id: 'recursos', nombre: 'Recursos', icono: '🌾', desc: 'Comida, madera, piedra y minerales.', subs: [
     { id: 'comida', nombre: 'Comida', desc: 'Granjas, molinos y pesca.', eds: ['granja', 'ganaderia', 'molino', 'pesqueria', 'invernadero_termal'] },
     { id: 'madera', nombre: 'Madera y piedra', desc: 'Aserraderos y canteras.', eds: ['aserradero', 'cantera'] },
-    { id: 'minas', nombre: 'Minas', desc: 'Hierro, carbón, cobre y vetas.', eds: ['mina', 'mina_carbon', 'mina_cobre', 'mina_yac'] },
+    { id: 'minas', nombre: 'Minas', desc: 'Hierro, carbón, cobre y vetas.', eds: ['mina', 'mina_carbon', 'mina_cobre', 'mina_yac', 'pozo_mina'] },
     { id: 'almacen', nombre: 'Almacenes', desc: 'Guardan más y acercan los materiales a las obras.', eds: ['almacen'] },
   ] },
   { id: 'industria', nombre: 'Industria', icono: '⚙', desc: 'Talleres, fábricas y éter.', subs: [
