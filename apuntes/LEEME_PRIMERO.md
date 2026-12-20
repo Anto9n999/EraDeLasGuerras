@@ -171,10 +171,10 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   - **v0.99.345: MINERALES POR ZONA, 150 ARMADURAS DE ZONA Y 43 ARMAS DE LA Z5.** `minerales.ts`: a los 100 compartidos se suman 100 EXCLUSIVOS (`zona`, `terr`): Continente 15 (nivel 1-5), Poniente 25 (2-7), Reinadas 30 (4-9), Norte 30 (5-9); con los 100 de las cuevas de la Z5 son 300. Solo salen en yacimientos y cuevas de su zona (`zonaMin`, `deZona`); los compartidos de cueva tienen techo por zona (`TIER_MAX_ZONA`: Continente 7, Poniente 8, resto 9). Ofrendas, fusiones, armería y picos siguen pidiendo solo compartidos (`minerales(tier)`); el inventario los enseña todos (`mineralesTier`). `armadurasZona.ts`: 30 armaduras por zona (5 juegos × 6 piezas) con resistencias reales y púas, pagadas con los exclusivos de su zona (campo `mins` de PiezaRey) o, en la Z5, con minerales de las cuevas (`z5`). `armasZ5.ts`: +43 armas (51 en total), cada una con minerales de su bioma. Test `armadurasZona.test.ts`.
   - **v0.99.346: 60 ANIMALES ENCANTADOS (30 Poniente, 30 Reinadas).** `juego/vidaZonas.ts`: viven solo en los biomas exclusivos de su zona; 6 y 10 son monstruos (los de las Reinadas más grandes y dañinos). Al cazarlos (`cazar` en main.ts, `premioEncanto`) el Rey recibe su encanto 90 s (Celeridad, Regeneración, Fuerza, Piel de piedra, Aliento, Cazador o Banquete) y 1-3 minerales exclusivos de su zona. Centellean (tres chispas en `dibujarAnimal`). Dibujo por arquetipo (`dibZ5`). ARREGLADO: las arañas (`colmillos` en `bicho()`, render/criaturas.ts) no se dibujaban, tampoco las de la Z5.
   - **v0.99.347: 100 ÁRBOLES Y 60 PLANTAS PROPIAS DEL PONIENTE Y LAS REINADAS.** `mundo/arboles.ts`: 50 + 50 especies (`zonaMundo`, nueve zonas de árbol nuevas: isla, hundido, isla_volcan, arcano, cristal, ceniza, brea, chatarra, canon) que salen en las casillas con árbol de los biomas exclusivos (`FRAC_ARBOL` ampliado en mundo.ts) y se talan; al talarlas dan su madera, madera para la ciudad y lo suyo (`da`: coco, ámbar, perla, setas mágicas, escamas...). `juego/vegetacionZonas.ts`: 30 + 30 plantas (dan ingredientes y entran en el recetario del reino). Test `vegetacionZonas.test.ts`. Árboles de 150 a 250 (las recetas de fusión siguen usando las 100 primeras).
+  - **v0.99.348** Asaltadores de caminos: 14 enemigos nuevos (6 de la Z1, 8 de la Z3, mucho más duros) en 9 bandas que salen al Rey fuera de su ciudad y van a por él; botín de oro, recursos y minerales exclusivos de la zona (`juego/asaltadores.ts`).
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.336: Arreglo del HUD en pantallas anchas (más de 1440 px)
 - v0.99.337: Notificaciones sin emoticonos
 - v0.99.338: Pulido: textos de paneles que no se leían
 - v0.99.339: Rendimiento: solo se dibuja lo que se ve en pantalla
@@ -186,3 +186,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.345: Minerales exclusivos por zona (300 en total), 150 armaduras de zona y 43 armas de la Z5
 - v0.99.346: 60 animales encantados en el Poniente y las Reinadas
 - v0.99.347: 100 árboles y 60 plantas propias del Poniente y las Reinadas
+- v0.99.348: Asaltadores de caminos en la Z1 y la Z3 (14 enemigos, 9 bandas, botin con minerales de zona)

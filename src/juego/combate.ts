@@ -6,6 +6,7 @@ import { buscarRuta, lineaLibre } from './ruta';
 // cercano; el jugador decide dónde se lucha moviendo al Rey (el ejército le sigue) o dejándolo defender la ciudad.
 // Las bestias salvajes no mueren: al debilitarlas quedan agotadas y el Rey puede capturarlas.
 import * as HN from './hordaNueva';
+import * as ASL from './asaltadores';
 import * as EJS from './ejercitos';
 import { DEF_POLAR, ORDEN_POLAR } from './ascenso';
 import { DEF_HIELO, ORDEN_HIELO } from './tropasHielo';
@@ -41,6 +42,7 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | 'patrulla' | 'corbeta' | 'transporte' | 'fragata_guerra' | 'crucero' | 'portazepelines' | 'acorazado' | 'leviatan_eter'
   | import('./barcosEnemigos').TipoBarcoEnemigo // v0.99.62: 50 piratas de la Z2 y 10 navíos de la Z3
   | import('./hordaNueva').TipoHordaNueva // v0.99.66: 16 enemigos nuevos en las hordas
+  | import('./asaltadores').TipoAsaltador // v0.99.348: asaltadores de caminos de la Z1 y la Z3
   | 'bruto' | 'chaman' | 'varano' | 'wyvern' | 'pirata' | 'dragon_ancestral' | 'kraken' | 'leviatan' | 'heroe_general' | 'heroe_domadora' | 'heroe_inventor'
   | 'trex' | 'estegosaurio' | 'braquiosaurio' | 'espinosaurio' | 'camaleon' | 'varano_gigante' | 'wyvern_cresta' | 'dragon_fuego' | 'dragon_hielo'
   | 'dragon_marino' | 'dragon_tormenta' | 'grifo' | 'hidra' | 'fenix' | 'manticora' | 'quimera' | 'llama_llamas'
@@ -243,6 +245,7 @@ export const DEFU: Record<TipoU, DefU> = {
   ...LE2.GUARDIANES, // v0.99.27
   ...BE.defusEnemigos(), // v0.99.62
   ...HN.defusHorda(), // v0.99.66
+  ...ASL.defusAsaltadores(), // v0.99.348
   ...CD.defusDino(), // v0.99.69
   ...EJS.defusEjercitos(), // v0.99.123
   ...DEF_POLAR, // v0.99.150
@@ -970,7 +973,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     // orden táctica de ataque: va a por ese enemigo esté donde esté (si ya no existe, se olvida la orden)
     const foco = u.foco !== undefined ? c.unidades.find((e) => e.id === u.foco && e.vida > 0) : undefined;
     if (u.foco !== undefined && !foco) { delete u.foco; if (u.orden) u.orden = { x: u.x, y: u.y }; }
-    const aggro = u.bando === 'rey' ? (u.tipo === 'lagarto_explorador' ? 12 : 8) : u.tipo === 'pirata' || u.tipo === 'fragata_pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan' || u.tipo === 'dragon_ancestral' ? 18 : u.campamento ? (u.tipo === 'pirata_tierra' || u.tipo === 'capitan_pirata' ? 11 : 7) : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5;
+    const aggro = u.bando === 'rey' ? (u.tipo === 'lagarto_explorador' ? 12 : 8) : u.tipo === 'pirata' || u.tipo === 'fragata_pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan' || u.tipo === 'dragon_ancestral' ? 18 : u.campamento ? (u.tipo === 'pirata_tierra' || u.tipo === 'capitan_pirata' ? 11 : 7) : u.zona?.startsWith('asalto') ? 18 : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5; // v0.99.348: los asaltadores van a por el Rey desde lejos
     // v0.99.246: cada unidad PUNTÚA a sus posibles objetivos y elige el mejor (ia.ts), en vez de ir siempre al más cercano
     const papelU = u.var !== undefined ? HO.variante(u.var)?.papel.id : undefined, mem = c.ia;
     const aggroU = aggro + (u.bando === 'salvaje' && (u.nido || u.zona) && manadaHerida.has(String(u.nido ?? u.zona)) ? IA.ALERTA_MANADA : 0); // v0.99.247: la manada defiende a los suyos
@@ -997,7 +1000,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     }
     // correa: no alejarse demasiado de su sitio
     const ancla = u.bando === 'rey' && u.orden ? u.orden : u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad : rey) : u.campamento ? campAncla(u, camps) : u.nido ? nidoDe(u) : u.zona ? u.casa ?? null : null;
-    const correa = u.bando === 'rey' && u.orden ? 5 : u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad.radio + 2 : 14) : u.nido || u.zona ? 11 : 16;
+    const correa = u.bando === 'rey' && u.orden ? 5 : u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad.radio + 2 : 14) : u.zona?.startsWith('asalto') ? 30 : u.nido || u.zona ? 11 : 16;
     if (ancla && obj && !foco && dist(u, ancla) > correa) obj = null;
     // moral por los suelos: los heridos se retiran junto al Rey
     let retirada = u.bando === 'rey' && reyVivo && moral < MORAL_HUIDA && u.vida < vidaMax(u) * 0.5;

@@ -8,6 +8,7 @@ import { spritesDragonCaldera } from './dragonCaldera';
 import { spritesBestiasArcanas } from './bestiasArcanas';
 import { spritesBestiasNorte, krakenFr as krakenNuevo, ponerJinete, buhoFr } from './bestiasNorte';
 import * as HN from '../juego/hordaNueva';
+import * as ASL from '../juego/asaltadores';
 import * as EJS from '../juego/ejercitos';
 import { crearMaquinas } from './maquinas';
 import { crearBarcosEnemigos } from './barcosEnemigos';
@@ -510,6 +511,7 @@ export function crearUnidades() {
     alas: (c) => { for (let i = 0; i < 6; i++) { R(c, '#2a1414', 6 - i, 2 + i, 2 + i, 1); R(c, '#7a3a2a', 7 - i, 3 + i, i, 1); } R(c, '#2a1414', 6, 1, 1, 7); R(c, '#ffb040', 3, 6, 1, 1); R(c, '#ffb040', 5, 4, 1, 1); R(c, '#ff6a1a', 17, 9, 2, 1); },
   };
   for (const t of HN.ORDEN_HORDA_NUEVA) { const d = HN.HORDA_NUEVA[t], sp = saurioArmado(d.pal, ARMAS_H[d.arma]); spriteU[t as TipoU] = [sp, subir(sp)]; }
+  for (const t of ASL.ORDEN_ASALTADORES) { const d = ASL.ASALTADORES[t], sp = saurioArmado(d.pal, ARMAS_H[d.arma]); spriteU[t as TipoU] = [sp, subir(sp)]; } // v0.99.348: asaltadores de caminos
   // v0.99.123: soldados propios de cada reino NPC (juego/ejercitos.ts): su uniforme, su arma y sus adornos
   for (const t of EJS.ORDEN_EJ) { const sp = soldadoEj(EJS.EJ[t].aspecto); spriteU[t as TipoU] = [sp, subir(sp)]; }
   const P_CHAMAN = { o: '#1a0f22', G: '#5a4a8a', g: '#3a2e66', e: '#7fe0ff', L: '#c0b0e0' };

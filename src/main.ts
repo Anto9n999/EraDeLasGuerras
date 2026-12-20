@@ -140,6 +140,7 @@ import * as VZ from './juego/vehiculosZ4';
 import * as AZ5 from './juego/armasZ5';
 import * as AZN from './juego/armadurasZona';
 import * as VZN from './juego/vidaZonas';
+import * as ASL from './juego/asaltadores'; // v0.99.348
 import * as TOPO from './juego/imperioTopo';
 import * as TPL from './juego/trenPolar';
 import * as TR2 from './juego/tiers';
@@ -790,6 +791,40 @@ function dibujarGuaridaBanda() {
   const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(h * k)); };
   px(-14, -10, 28, 12, '#3a2a1e'); px(-16, -14, 32, 5, '#2a1e16'); px(-12, -18, 24, 4, '#4a3424'); px(-3, -6, 6, 8, '#120c08'); px(8, -24, 2, 10, '#5a4a3a'); px(10, -24, 7, 5, '#6a1a1a');
   if (cam.s >= 2) rotulo('🦹 Guarida de la banda', x, y - 30 * k, 11, '#ff9a8a');
+}
+/** v0.99.348: asaltadores de caminos: el Rey fuera de su ciudad en la Z1 o la Z3 se topa de vez en cuando con una banda
+ *  que va a por él; si la vence, se queda su botín (oro, recursos y minerales exclusivos de la zona). */
+let asaltT = -1, asaltoBanda: { id: string; era: number; clave: string; x: number; y: number } | null = null;
+function tickAsaltadores(dt: number, eco: Economia) {
+  const c = estado.ciudad, r = estado.rey; if (!c || enInicio || enCueva) return;
+  if (asaltoBanda) {
+    const clave = asaltoBanda.clave, vivos = estado.mil.unidades.filter((u) => u.zona === clave && u.vida > 0);
+    if (vivos.length) { asaltoBanda.x = vivos[0].x; asaltoBanda.y = vivos[0].y; return; }
+    const b = ASL.BANDA[asaltoBanda.id], era = asaltoBanda.era, lejos = Math.hypot(r.x - asaltoBanda.x, r.y - asaltoBanda.y) > 40; asaltoBanda = null;
+    if (!b || estado.mil.rey.muerto > 0) return;
+    if (lejos) { avisar(`Dejas atrás a ${b.nombre.toLowerCase()}: se pierden por los caminos (y su botín con ellos).`, ''); return; }
+    const p = ASL.botin(b, era, Math.random());
+    eco.rec.oro += p.oro; for (const [q, v] of Object.entries(p.rec) as [Recurso, number][]) eco.rec[q] = (eco.rec[q] ?? 0) + v;
+    if (MI.dar(estado.equipo, p.mineral, p.n)) avisar(`Mineral nuevo: ${MI.MINERALES[p.mineral].nombre}.`, 'bien');
+    A.sonar('victoria', 0.7);
+    avisar(`Has vencido a ${b.nombre.toLowerCase()}: recuperas ${p.oro} oro, ${Object.entries(p.rec).map(([q, v]) => `${v} de ${q}`).join(', ')} y ${p.n} ${MI.MINERALES[p.mineral].nombre.toLowerCase()}.`, 'bien');
+    JG.flotar(r.x, r.y - 1.6, `+${p.oro} oro`, '#ffe070'); guardar(); return;
+  }
+  const z = ASL.zonaAsalto(r.x, r.y);
+  if (!z || estado.mil.rey.muerto > 0 || Math.hypot(r.x - c.x, r.y - c.y) < c.radio + 20) return;
+  if (asaltT < 0) asaltT = ASL.espera(z, Math.random());
+  asaltT -= dt; if (asaltT > 0) return;
+  asaltT = ASL.espera(z, Math.random());
+  const era = E.eraDe(eco), b = ASL.elegir(z, era, Math.random()), mult = ASL.multEra(b, era), clave = 'asalto:' + b.id + ':' + Date.now();
+  const ang = Math.random() * Math.PI * 2, lista = ASL.tropas(b);
+  let cx = r.x + Math.cos(ang) * 13, cy = r.y + Math.sin(ang) * 13;
+  for (let i = 0; i < 12 && !transitable(cx, cy); i++) { const a = ang + i * 0.5; cx = r.x + Math.cos(a) * 13; cy = r.y + Math.sin(a) * 13; }
+  if (!transitable(cx, cy)) { asaltT = 20; return; }
+  const casa = { x: r.x, y: r.y };
+  lista.forEach((t, i) => { const a = (i / lista.length) * Math.PI * 2; C.crearUnidad(estado.mil, t as C.TipoU, 'horda', cx + Math.cos(a) * 1.8, cy + Math.sin(a) * 1.4, { zona: clave, casa, mult }); });
+  asaltoBanda = { id: b.id, era, clave, x: cx, y: cy };
+  A.sonar('horda', 0.6);
+  avisar(z === 3 ? `Emboscada en los caminos de las Tierras Reinadas: ${b.nombre} (${lista.length}) va a por tu Rey. Son muy peligrosos: lucha con tu ejército o huye.` : `Asaltadores en el camino: ${b.nombre} (${lista.length}) sale al paso de tu Rey. Véncelos y te quedas su botín.`, 'mal');
 }
 /** v0.99.189: puentes habitados: el Rey sobre un puente pulsa E para levantar una casa (o pasarla a tienda). */
 function puenteHabCerca() {
@@ -16991,6 +17026,7 @@ function vidaSocial(dt: number) {
     const av = EM.tick(estado.emerg, eco, SO.animoTotal(so, eco), SO.capacidadAgua(eco) >= Math.floor(eco.poblacion), paso, Math.random, E.desbloqueado(eco, 'bomberos', estado.ciudad!.nivel) && RTM.activa(eco, 'incendios'), RTM.activa(eco, 'crimen'));
     for (const m of av) avisar(m, /apaga|detiene|Un hospital/.test(m) ? 'bien' : 'mal');
     if (RTM.activa(eco, 'crimen')) tickBandas(paso, eco); // v0.99.187
+    tickAsaltadores(paso, eco); // v0.99.348
     if (av.length) { firmaPanel = ''; guardar(); }
     { // v1.9.7: detectives
       const c = estado.ciudad;
