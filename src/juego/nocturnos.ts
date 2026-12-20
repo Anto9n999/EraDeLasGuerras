@@ -4,7 +4,7 @@
 import { DIA_MS } from './clima';
 import { INFILTRADOS, ORDEN_INF, type TipoInf } from './infiltrados';
 
-export type TipoNoc = 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'polilla' | 'bruma' | 'rata_sombra' | 'tizon' | 'madre_camada' | 'aullador' | 'animero' | TipoInf;
+export type TipoNoc = 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'polilla' | 'bruma' | 'rata_sombra' | 'tizon' | 'madre_camada' | 'aullador' | 'animero' | 'desenterrador' | 'corrupto_sed' | 'tejedor' | TipoInf;
 export interface DefNoc { nombre: string; icono: string; desc: string; contra: string; dia: number }
 export const NOCTURNOS: Record<TipoNoc, DefNoc> = {
   lamesombras: { nombre: 'Lamesombras', icono: '🌑', dia: 2, desc: 'Manchas de sombra con ojos que reptan por las calles a oscuras y roban comida de las casas.', contra: 'La luz: huyen en cuanto entran en el círculo de una farola, el castillo o una taberna.' },
@@ -20,6 +20,10 @@ export const NOCTURNOS: Record<TipoNoc, DefNoc> = {
   madre_camada: { nombre: 'Madre de la camada', icono: '🕷', dia: 15, desc: 'Una araña-lagarto enorme y lenta con la espalda llena de crías. Cuando muere, SUELTA 4 CRÍAS rápidas que siguen atacando.', contra: 'Torres con cañón o tesla (daño en área) y tropas esperando a las crías.' },
   aullador: { nombre: 'Aullador del campanario', icono: '🦇', dia: 18, desc: 'Un murciélago-lagarto que vuela por encima de las murallas. Cada pocos segundos AÚLLA: tus soldados de alrededor se quedan aturdidos sin atacar.', contra: 'Torres y tiradores desde lejos (el aullido solo llega a 4 casillas) o Tapones de cera para los guardias.' },
   animero: { nombre: 'Ánima del osario', icono: '💀', dia: 22, desc: 'Un espíritu de huesos que se queda detrás de los demás y CURA a los monstruos que tiene cerca. Ataca desde lejos.', contra: 'Matarla la primera: jinetes y tiradores que lleguen hasta ella. Sin ella, los demás caen mucho antes.' },
+  // v0.99.319: más monstruos nocturnos, cada uno con su mecánica nueva
+  desenterrador: { nombre: 'Desenterrador', icono: '⛏', dia: 13, desc: 'Un topo-lagarto enorme que sale por DEBAJO de las murallas: aparece en medio de la ciudad, junto a un almacén o una fábrica, y los destroza. No lo frenan muros ni fosos.', contra: 'Guardias y torres repartidos por el centro. Con muchas murallas (cimientos de piedra) salen la mitad. Oído a la tierra (guardias): los obliga a salir por las afueras.' },
+  corrupto_sed: { nombre: 'Corrupto de la sed', icono: '🧪', dia: 14, desc: 'Una criatura de cieno que ENVENENA los pozos y las fuentes: mientras siga viva, los vecinos enferman y mueren poco a poco.', contra: 'Matarlo deprisa. Un hospital frena mucho la enfermedad. Agua clara (guardias) purifica los pozos esa noche.' },
+  tejedor: { nombre: 'Tejedor de pesadillas', icono: '🕸', dia: 16, desc: 'Un fantasma de telaraña que se acerca a las casas y DUERME a sus vecinos: al día siguiente no trabajan (-15 % de producción). Matarlo despierta a todos.', contra: 'Farolas y templos cerca de las casas las protegen. Infusión de vigilia (guardias): nadie se duerme esa noche.' },
   // v0.99.68: los infiltrados (como el cambiapiel, se esconden en la ciudad): infiltrados.ts
   ...(Object.fromEntries(ORDEN_INF.map((t) => { const d = INFILTRADOS[t]; return [t, { nombre: d.nombre, icono: d.icono, dia: d.dia, desc: `${d.entra} ${d.hace}`, contra: `${d.remedio.icono} ${d.remedio.nombre} (Cuerpo de guardia): ${d.remedio.desc}` }]; })) as Record<TipoInf, DefNoc>),
 };
@@ -68,23 +72,44 @@ export function incursion(dia: number, cal = dia): Partial<Record<TipoNoc, numbe
   if (dia >= NOCTURNOS.madre_camada.dia && cal % 3 === 1) r.madre_camada = Math.min(3, 1 + Math.floor((dia - 15) / 10));
   if (dia >= NOCTURNOS.aullador.dia && cal % 2 === 0) r.aullador = Math.min(3, 1 + Math.floor((dia - 18) / 8));
   if (dia >= NOCTURNOS.animero.dia && cal % 3 === 2) r.animero = Math.min(2, 1 + Math.floor((dia - 22) / 12));
+  if (dia >= NOCTURNOS.desenterrador.dia && cal % 3 === 0) r.desenterrador = Math.min(5, 1 + Math.floor((dia - 13) / 7));
+  if (dia >= NOCTURNOS.corrupto_sed.dia && cal % 3 === 1) r.corrupto_sed = Math.min(3, 1 + Math.floor((dia - 14) / 10));
+  if (dia >= NOCTURNOS.tejedor.dia && cal % 2 === 1) r.tejedor = Math.min(4, 1 + Math.floor((dia - 16) / 8));
   return r;
+}
+// ---- v0.99.319: mecánicas de desenterrador, corrupto de la sed y tejedor (funciones puras) ----
+export const DESENT_MUROS = 40; // con tantas casillas de muro, sale la mitad
+export const cuantosDesenterradores = (k: number, muros: number) => (muros >= DESENT_MUROS ? Math.max(1, Math.ceil(k / 2)) : k);
+export const SED_T = 20, SED_T_HOSPITAL = 60; // segundos entre vecinos enfermos
+export const TEJE_T = 10, TEJE_RADIO = 6, PESADILLA_PROD = 0.85, TEJE_FAROLA = 5, TEJE_TEMPLO = 12;
+/** Casas que duerme un tejedor en `u` (las que tienen una farola a ≤5 o un templo a ≤12 no se duermen). */
+export function casasDormidas(casas: { x: number; y: number }[], u: { x: number; y: number }, farolas: { x: number; y: number }[], templos: { x: number; y: number }[]): number {
+  let n = 0;
+  for (const c of casas) {
+    if (Math.hypot(c.x - u.x, c.y - u.y) > TEJE_RADIO) continue;
+    if (farolas.some((f) => Math.hypot(f.x - c.x, f.y - c.y) <= TEJE_FAROLA) || templos.some((t) => Math.hypot(t.x - c.x, t.y - c.y) <= TEJE_TEMPLO)) continue;
+    n++;
+  }
+  return n;
 }
 
 // ---------------- impostores (cambiapieles entre los colonos) ----------------
-export interface Noche { impostores: number; elixir: number; vistos: string[]; cazados: number; victimas: number; pobAyer: number; ultimaNoche: number; /** v0.99.19: dosis de cada pócima */ pocimas: Partial<Record<IdPocima, number>>; /** v0.99.26: lunas rojas superadas y esquirlas de luna ganadas */ lunas?: number; esquirlas?: number; /** v0.99.27: guardianes legendarios reclutados y tipos nocturnos abatidos */ guardianes?: string[]; abatidos?: string[];
+export interface Noche { impostores: number; elixir: number; vistos: string[]; cazados: number; victimas: number; pobAyer: number; ultimaNoche: number; /** v0.99.19: dosis de cada pócima */ pocimas: Partial<Record<IdPocima, number>>; /** v0.99.319: la producción baja hoy (un tejedor durmió a los vecinos) */ pesadilla?: number; /** v0.99.26: lunas rojas superadas y esquirlas de luna ganadas */ lunas?: number; esquirlas?: number; /** v0.99.27: guardianes legendarios reclutados y tipos nocturnos abatidos */ guardianes?: string[]; abatidos?: string[];
   /** v0.99.68: infiltrados escondidos y dosis de sus remedios */ inf?: Partial<Record<TipoInf, number>>; rem?: Partial<Record<TipoInf, number>> }
 export const nuevaNoche = (): Noche => ({ impostores: 0, elixir: 0, vistos: [], cazados: 0, victimas: 0, pobAyer: 0, ultimaNoche: 0, pocimas: {} });
 export const normalizar = (n?: Partial<Noche> | null): Noche => ({ ...nuevaNoche(), ...(n ?? {}), pocimas: { ...(n?.pocimas ?? {}) }, inf: { ...(n?.inf ?? {}) }, rem: { ...(n?.rem ?? {}) } });
 
 // ---------------- v0.99.19: pócimas de los guardias (cada una contra un monstruo) ----------------
-export type IdPocima = 'lechuza' | 'toro' | 'sabueso' | 'azufre' | 'cera';
+export type IdPocima = 'lechuza' | 'toro' | 'sabueso' | 'azufre' | 'cera' | 'sismo' | 'pozo' | 'vigilia';
 export interface DefPocima { nombre: string; icono: string; contra: TipoNoc; desc: string; coste: Partial<Record<'comida' | 'oro' | 'madera' | 'hierro' | 'piedra', number>> }
 export const POCIMAS: Record<IdPocima, DefPocima> = {
   lechuza: { nombre: 'Ojo de lechuza', icono: '🦉', contra: 'bruma', desc: 'Vista nocturna: los guardias ven dentro de la Bruma ciega y le hacen daño completo.', coste: { comida: 40, oro: 60 } },
   toro: { nombre: 'Sangre de toro', icono: '🐂', contra: 'acechador', desc: 'Valor: esa noche tus guardias pegan un 60 % más (lo justo para tumbar a un Acechador).', coste: { comida: 80, oro: 70 } },
   azufre: { nombre: 'Humo de azufre', icono: '💨', contra: 'rata_sombra', desc: 'Los guardias ahúman los almacenes: esa noche las ratas de sombra se asfixian poco a poco.', coste: { comida: 30, oro: 50, piedra: 20 } },
   cera: { nombre: 'Tapones de cera', icono: '🕯', contra: 'aullador', desc: 'Los soldados se tapan los oídos: esa noche el aullido no los aturde.', coste: { comida: 20, oro: 60 } },
+  sismo: { nombre: 'Oído a la tierra', icono: '👂', contra: 'desenterrador', desc: 'Los guardias escuchan el subsuelo: esa noche los desenterradores salen por las afueras, no en medio de la ciudad.', coste: { comida: 40, oro: 60, piedra: 20 } },
+  pozo: { nombre: 'Agua clara', icono: '💧', contra: 'corrupto_sed', desc: 'Los guardias purifican pozos y fuentes: esa noche nadie enferma por el agua.', coste: { comida: 30, oro: 60 } },
+  vigilia: { nombre: 'Infusión de vigilia', icono: '☕', contra: 'tejedor', desc: 'Los vecinos beben infusión: esa noche no se duermen y mañana trabajan igual.', coste: { comida: 40, oro: 50 } },
   sabueso: { nombre: 'Hocico de sabueso', icono: '🐕', contra: 'cambiapiel', desc: 'Olfato: +25 % de probabilidad de oler a un cambiapiel (y lo huelen incluso sin Elixir, a medias).', coste: { comida: 50, oro: 50 } },
 };
 export const ORDEN_POCIMAS = Object.keys(POCIMAS) as IdPocima[];

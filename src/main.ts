@@ -3174,7 +3174,7 @@ function cicloNoche(dt: number) {
     // v0.99.19: los guardias beben la pócima contra lo que viene esta noche
     lunaHoy = RTM.activa(eco, 'luna') && NC.esLunaRoja(dia, RT.cadaLuna(estado.retos)); lunaIds = [];
     const inc = ED.ajustarNoche(lunaHoy ? NC.incursionLuna(nivel, dia) : NC.incursion(nivel, dia), 1 + ED.efectos(estado.edictos).noche), bebidas = NC.beberPocimas(n, inc, guardias);
-    lechuzaHoy = bebidas.includes('lechuza'); azufreHoy = bebidas.includes('azufre'); ceraHoy = bebidas.includes('cera');
+    lechuzaHoy = bebidas.includes('lechuza'); azufreHoy = bebidas.includes('azufre'); ceraHoy = bebidas.includes('cera'); sismoHoy = bebidas.includes('sismo'); pozoHoy = bebidas.includes('pozo'); vigiliaHoy = bebidas.includes('vigilia'); n.pesadilla = 0;
     if (bebidas.includes('toro')) for (const u of estado.mil.unidades) if (u.tipo === 'guardia' && u.vida > 0) u.fa = NC.ATAQUE_TORO;
     if (bebidas.length) avisar(`💂 Tus guardias beben ${bebidas.map((p) => `${NC.POCIMAS[p].icono} ${NC.POCIMAS[p].nombre}`).join(' y ')} antes de la ronda.`, 'bien');
     const r = NC.nocheImpostores(n, guardias, Math.random, bebidas.includes('sabueso'));
@@ -3214,6 +3214,11 @@ function cicloNoche(dt: number) {
       const a = Math.random() * Math.PI * 2, R0 = c.radio + 10 + Math.random() * 6;
       let x = c.x + Math.cos(a) * R0, y = c.y + Math.sin(a) * R0;
       for (let p = 0; p < 12 && !transitable(x, y); p++) { x += Math.cos(a); y += Math.sin(a); }
+      if (t === 'desenterrador' && !sismoHoy) { // v0.99.319: sale de debajo de la muralla, junto a un almacén o una fábrica
+        if (i >= NC.cuantosDesenterradores(k, eco.muros?.length ?? 0)) continue;
+        const objs = eco.edificios.filter((b) => b.obra <= 0 && /almacen|fabrica|despensa|silo/.test(b.tipo)), b = objs.length ? objs[Math.floor(Math.random() * objs.length)] : eco.edificios[Math.floor(Math.random() * eco.edificios.length)];
+        if (b) { x = b.x + 1; y = b.y + 2.5; JG.flotar(x, y - 1, '¡Sale de la tierra!', '#c8a070'); }
+      }
       if (lunaHoy) lunaIds.push(estado.mil.sigId);
       estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'horda', horda: true, nocturno: true, x, y, vida: C.DEFU[t].vida * (lunaHoy ? NC.VIDA_LUNA : 1), cd: 0, flip: false, paso: 0, golpe: 0, ...(t === 'bruma' && !lechuzaHoy ? { fd: NC.ESQUIVA_BRUMA } : {}) } as C.Unidad);
       if (t !== 'polilla') verNoc(t); total++;
@@ -3232,7 +3237,7 @@ function cicloNoche(dt: number) {
     for (const u of estado.mil.unidades) if (u.legendario && u.vida > 0) { u.vida = 0; u.fuera = true; } // v0.99.27: los guardianes vuelven a la ciudadela
     for (const u of estado.mil.unidades) if (u.tipo === 'guardia') delete u.fa; // se pasa el efecto de la Sangre de toro
     if (apagadasHoy.size) avisar(`🔥 Al amanecer se reparan ${apagadasHoy.size} farola${apagadasHoy.size > 1 ? 's' : ''} quemada${apagadasHoy.size > 1 ? 's' : ''}.`, '');
-    apagadasHoy.clear(); lucesC = null; avisoPolilla = false; lechuzaHoy = false; azufreHoy = false; ceraHoy = false; relojNoche.clear();
+    apagadasHoy.clear(); lucesC = null; avisoPolilla = false; lechuzaHoy = false; azufreHoy = false; ceraHoy = false; sismoHoy = false; pozoHoy = false; vigiliaHoy = false; relojNoche.clear();
     if (lunaHoy && lunaIds.length) {
       const frac = 1 - lunaVivas / Math.max(1, lunaIds.length);
       const pr = NC.premioLuna(dia, E.eraDe(eco), frac);
@@ -3245,7 +3250,7 @@ function cicloNoche(dt: number) {
   }
 }
 // ---- v0.99.295: mecánicas de los monstruos nuevos (ratas, espectro de la fragua, aullador, ánima; la camada al morir) ----
-let azufreHoy = false, ceraHoy = false;
+let azufreHoy = false, ceraHoy = false, sismoHoy = false, pozoHoy = false, vigiliaHoy = false, avisoSed = 0;
 const relojNoche = new Map<number, number>();
 let avisoRatas = 0;
 function tickMecanicasNoche(dt: number) {
@@ -3270,6 +3275,22 @@ function tickMecanicasNoche(dt: number) {
       let n = 0;
       for (const s2 of us) if (s2.bando === 'rey' && s2.vida > 0 && NC.aturde(Math.hypot(s2.x - u.x, s2.y - u.y), ceraHoy)) { s2.cd = Math.max(s2.cd, NC.AULLIDO_ATURDE); n++; }
       if (n && visto(u.x, u.y)) JG.flotar(u.x, u.y - 1.5, ceraHoy ? 'aullido (con cera, nada)' : `¡Aullido! ${n} aturdidos`, '#c8a8ff');
+    } else if (u.tipo === 'corrupto_sed') {
+      if (pozoHoy) continue;
+      const t = (relojNoche.get(u.id) ?? 5) - dt; relojNoche.set(u.id, t);
+      if (t > 0) continue;
+      const hosp = eco.edificios.some((b) => b.tipo === 'hospital' && b.obra <= 0);
+      relojNoche.set(u.id, hosp ? NC.SED_T_HOSPITAL : NC.SED_T);
+      if (eco.poblacion > 1) { eco.poblacion -= 1; JG.flotar(u.x, u.y - 1, 'agua envenenada', '#b0e860'); }
+      if (performance.now() - avisoSed > 20000) { avisoSed = performance.now(); verNoc('corrupto_sed'); avisar(`🧪 ¡Un corrupto de la sed envenena el agua! Los vecinos enferman${hosp ? ' (tu hospital frena la enfermedad)' : ''}. Mátalo o prepara Agua clara.`, 'mal'); }
+    } else if (u.tipo === 'tejedor') {
+      if (vigiliaHoy) continue;
+      const t = (relojNoche.get(u.id) ?? 4) - dt; relojNoche.set(u.id, t);
+      if (t > 0) continue;
+      relojNoche.set(u.id, NC.TEJE_T);
+      const pos = (x: E.Edificio) => ({ x: x.x + 1, y: x.y + 1 }), act = eco.edificios.filter((b) => b.obra <= 0);
+      const k = NC.casasDormidas(act.filter((b) => b.tipo === 'casa').map(pos), u, act.filter((b) => b.tipo === 'farola').map(pos), act.filter((b) => b.tipo === 'templo').map(pos));
+      if (k > 0) { estado.noche.pesadilla = 1; JG.flotar(u.x, u.y - 1.5, `${k} casas duermen`, '#d8d8f0'); verNoc('tejedor'); avisar('🕸 ¡Un tejedor de pesadillas duerme a los vecinos! Mañana trabajarán menos. Mátalo para despertarlos.', 'mal'); }
     } else if (u.tipo === 'animero') {
       for (const o of us) if (o !== u && o.nocturno && o.vida > 0 && o.bando === 'horda' && o.tipo !== 'animero') o.vida = NC.curaAnima(o.vida, C.vidaMax(o), Math.hypot(o.x - u.x, o.y - u.y), dt);
     }
@@ -5512,6 +5533,7 @@ function jugoCombate(antes: Map<number, Unidad>, reyAntes: number, delRey = fals
     if (a.var !== undefined && a.bando === 'horda') vencidoDeClan(a);
     if (a.arma && a.bando !== 'rey') soltarArmaEnemiga(a); // v0.99.76
     if (a.tipo === 'madre_camada' && a.bando === 'horda') partoCamada(a); // v0.99.295
+    if (a.tipo === 'tejedor' && a.bando === 'horda' && estado.noche.pesadilla) { estado.noche.pesadilla = 0; avisar('☀ Muere el tejedor y los vecinos despiertan: hoy trabajan con normalidad.', 'bien'); } // v0.99.319
     if (a.nocturno && a.bando === 'horda' && (NC.ORDEN_NOC as string[]).includes(a.tipo)) { const ab = (estado.noche.abatidos ??= []); if (!ab.includes(a.tipo)) { ab.push(a.tipo); bestiarioCache = null; avisar(`📖 Primera vez que abates ${NC.NOCTURNOS[a.tipo as NC.TipoNoc].nombre.toLowerCase()} (${ab.length}/${NC.ORDEN_NOC.length} criaturas de la noche).`, 'bien'); } }
     if (!visto(a.x, a.y)) continue;
     const enemigo = a.bando !== 'rey';
@@ -16571,6 +16593,7 @@ function vidaSocial(dt: number) {
       }
       eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + PAT.produccion(casas).animo;
     }
+    if (estado.noche.pesadilla) eco.prodMult = (eco.prodMult ?? 1) * NC.PESADILLA_PROD; // v0.99.319: el tejedor durmió a los vecinos
     { const bz = Z5.bonosZ5(estado.z5); eco.prodMult = (eco.prodMult ?? 1) * (1 + bz.produccion); eco.oroMult = (eco.oroMult ?? 0) + bz.oro; eco.comidaMult = (eco.comidaMult ?? 0) + bz.comida; } // v0.99.313: amuletos y estatuas de la Z5
     const ef = EM.efectos(estado.emerg);
     eco.fuegos = ef.fuegos; eco.prodMult = (eco.prodMult ?? 1) * ef.prod; eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + ef.animo;

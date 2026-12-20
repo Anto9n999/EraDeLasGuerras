@@ -114,3 +114,24 @@ describe('v0.99.295: los monstruos llegan con los habitantes y tienen mecánicas
     expect(NC.beberPocimas(n, { rata_sombra: 5, aullador: 1 }, 2).sort()).toEqual(['azufre', 'cera']);
   });
 });
+
+describe('desenterrador, corrupto de la sed y tejedor (v0.99.319)', () => {
+  it('llegan en su día y las murallas frenan al desenterrador', () => {
+    expect(NC.incursion(12, 12).desenterrador ?? 0).toBe(0);
+    const tipos = new Set<string>();
+    for (let cal = 0; cal < 6; cal++) for (const t of Object.keys(NC.incursion(20, cal))) tipos.add(t);
+    for (const t of ['desenterrador', 'corrupto_sed', 'tejedor']) expect(tipos.has(t)).toBe(true);
+    expect(NC.cuantosDesenterradores(4, 0)).toBe(4);
+    expect(NC.cuantosDesenterradores(4, 60)).toBe(2);
+  });
+  it('el tejedor no duerme las casas con farola o templo cerca', () => {
+    const casas = [{ x: 10, y: 10 }, { x: 12, y: 10 }, { x: 30, y: 30 }];
+    expect(NC.casasDormidas(casas, { x: 11, y: 10 }, [], [])).toBe(2);
+    expect(NC.casasDormidas(casas, { x: 11, y: 10 }, [{ x: 10, y: 12 }], [])).toBe(0);
+    expect(NC.casasDormidas(casas, { x: 11, y: 10 }, [], [{ x: 20, y: 10 }])).toBe(0);
+  });
+  it('cada uno tiene su pocima y su ficha', () => {
+    for (const [p, t] of [['sismo', 'desenterrador'], ['pozo', 'corrupto_sed'], ['vigilia', 'tejedor']] as const) expect(NC.POCIMAS[p].contra).toBe(t);
+    for (const t of ['desenterrador', 'corrupto_sed', 'tejedor'] as const) { expect(NC.NOCTURNOS[t].contra.length).toBeGreaterThan(10); expect(NC.pobDe(t)).toBeGreaterThan(0); }
+  });
+});

@@ -142,10 +142,10 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   - **v0.99.316: vida de la superficie del sur (Z5).** 14 criaturas (4 monstruos fiera) y 5 plantas del desierto nevado (`LISTA_SUP_Z5` en vidaZ5.ts, ids `z5s_`), con dibujo por arquetipos en tonos de nieve.
   - **v0.99.317: el minimapa del Rey bajo tierra solo enseña las cuevas recorridas** (el resto, papel en blanco). El minimapa aún está bloqueado en partida nueva, así que solo se comprobó que no da errores.
   - **v0.99.318: la suerte de los amuletos y estatuas da una unidad extra al picar filones.** Con esto, todas las estadísticas de los amuletos tienen efecto.
+  - **v0.99.319: 3 monstruos nocturnos nuevos (de 8 aprobados).** Desenterrador (día 13: sale de debajo de las murallas, junto a almacenes/fábricas; muchas murallas = la mitad; pócima Oído a la tierra), Corrupto de la sed (día 14: envenena el agua y mueren vecinos poco a poco; el hospital lo frena; pócima Agua clara) y Tejedor de pesadillas (día 16: duerme casas sin farola ni templo, -15 % de producción al día siguiente; matarlo despierta; pócima Infusión de vigilia). Faltan: Ladrón de campanas, Gólem de hielo nocturno, Hechicera de la luna roja, Coloso de la marea y Rey de la noche.
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.307: Z5 etapa 3: fabrica de bombas, bocas de cueva selladas en el desierto nevado, abrirlas con bombas
 - v0.99.308: Z5 etapa 4: capa subterranea (20 biomas, grandes cavernas, tuneles conectados, escaleras, oscuridad)
 - v0.99.309: Criaturas y plantas de las cuevas de la Z5
 - v0.99.310: Relieve en las cavernas de la Z5
@@ -157,3 +157,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.316: Vida de la superficie del sur (Z5)
 - v0.99.317: Minimapa bajo tierra con memoria de cuevas
 - v0.99.318: Suerte de los amuletos al picar filones
+- v0.99.319: 3 monstruos nocturnos nuevos: Desenterrador, Corrupto de la sed y Tejedor de pesadillas

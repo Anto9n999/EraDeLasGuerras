@@ -45,7 +45,7 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | import('./bestiasZona').EspecieZona // v0.99.297
   | 'arquero' | 'lagarto_explorador' | 'caballeria_raptor' | 'triceratops_carga' | 'ingeniero'
   | 'escalador' | 'globo_saurio' | 'aeronave_saurio' | 'ariete_saurio' | 'torre_asedio'
-  | 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'guardia' | 'polilla' | 'bruma' | 'rata_sombra' | 'tizon' | 'madre_camada' | 'cria_camada' | 'aullador' | 'animero' | 'mimocofre' | 'sosias' | 'carcoma' | 'ahogapozos' | 'usurpador'
+  | 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'guardia' | 'polilla' | 'bruma' | 'rata_sombra' | 'tizon' | 'madre_camada' | 'cria_camada' | 'aullador' | 'animero' | 'desenterrador' | 'corrupto_sed' | 'tejedor' | 'mimocofre' | 'sosias' | 'carcoma' | 'ahogapozos' | 'usurpador'
   | 'fusilero_vapor' | 'golem_laton' | 'caballero_vapor' | 'arcanista' | 'golem_cristal' | 'bombardero_brea' | 'legionario_ceniza' | 'dirigible_guerra' | 'archimago'
   | 'salamandra_ceniza' | 'polilla_arcana' | 'cangrejo_cristal' | 'cieno_brea' | 'rata_chatarra'
   | 'marino_bastion' | 'canonero_bastion' | 'capitan_bastion' | 'naufrago' | 'espectro_cripta' | 'golem_coral' | 'guardian_cripta'
@@ -183,7 +183,7 @@ export const DEFU: Record<TipoU, DefU> = {
   ahogapozos: { nombre: 'Ahogapozos', desc: 'Agua que respira con forma de ahogado: frena y envenena.', vida: 110, ataque: 11, alcance: 1.6, vel: 3.4, cd: 1.1 },
   usurpador: { nombre: 'Usurpador', desc: 'El falso consejero, sin máscara: alto, con capa y garras doradas.', vida: 220, ataque: 20, alcance: 1.3, vel: 4.2, cd: 1 },
   acechador: { nombre: 'Acechador del pantano', desc: 'Bestia enorme de las ciénagas. No teme la luz.', vida: 900, ataque: 28, alcance: 1.6, vel: 2.6, cd: 1.6 },
-  guardia: { nombre: 'Guardia de la ciudad', desc: 'Vigila su barrio con un farol. Fuerte contra los monstruos de la noche.', vida: 80, ataque: 8, alcance: 1.2, vel: 4.6, cd: 1, fuerte: ['lamesombras', 'trepatejados', 'cambiapiel', 'acechador', 'polilla', 'bruma', 'mimocofre', 'sosias', 'carcoma', 'ahogapozos', 'usurpador', 'rata_sombra', 'tizon', 'madre_camada', 'cria_camada', 'aullador', 'animero'] },
+  guardia: { nombre: 'Guardia de la ciudad', desc: 'Vigila su barrio con un farol. Fuerte contra los monstruos de la noche.', vida: 80, ataque: 8, alcance: 1.2, vel: 4.6, cd: 1, fuerte: ['lamesombras', 'trepatejados', 'cambiapiel', 'acechador', 'polilla', 'bruma', 'mimocofre', 'sosias', 'carcoma', 'ahogapozos', 'usurpador', 'rata_sombra', 'tizon', 'madre_camada', 'cria_camada', 'aullador', 'animero', 'desenterrador', 'corrupto_sed', 'tejedor'] },
   // v0.99.19: más monstruos de la noche
   polilla: { nombre: 'Polilla de brasa', desc: 'Polilla enorme de alas encendidas. La luz la atrae: quema farolas.', vida: 18, ataque: 3, alcance: 1, vel: 5.5, cd: 1, vuela: true },
   // v0.99.295: monstruos nocturnos nuevos (sus mecánicas: nocturnos.ts + main.ts)
@@ -192,6 +192,9 @@ export const DEFU: Record<TipoU, DefU> = {
   madre_camada: { nombre: 'Madre de la camada', desc: 'Araña-lagarto enorme: al morir suelta cuatro crías.', vida: 600, ataque: 18, alcance: 1.5, vel: 2.2, cd: 1.4 },
   cria_camada: { nombre: 'Cría de la camada', desc: 'Cría rápida de la Madre de la camada.', vida: 40, ataque: 6, alcance: 1, vel: 5, cd: 0.9 },
   aullador: { nombre: 'Aullador del campanario', desc: 'Vuela sobre las murallas; su aullido aturde a tus soldados cercanos.', vida: 180, ataque: 10, alcance: 1.2, vel: 3.4, cd: 1.2, vuela: true },
+  desenterrador: { nombre: 'Desenterrador', desc: 'Topo-lagarto que sale de debajo de las murallas, en medio de la ciudad.', vida: 280, ataque: 22, alcance: 1.3, vel: 2.8, cd: 1.3 },
+  corrupto_sed: { nombre: 'Corrupto de la sed', desc: 'Cieno vivo que envenena pozos y fuentes mientras viva.', vida: 150, ataque: 8, alcance: 1.2, vel: 3.2, cd: 1.4 },
+  tejedor: { nombre: 'Tejedor de pesadillas', desc: 'Fantasma de telaraña que duerme a los vecinos de las casas cercanas.', vida: 170, ataque: 9, alcance: 3.5, vel: 2.6, cd: 1.6, distancia: true },
   animero: { nombre: 'Ánima del osario', desc: 'Espíritu de huesos que cura a los monstruos de alrededor y ataca desde lejos.', vida: 120, ataque: 9, alcance: 5, vel: 3, cd: 1.6, distancia: true },
   bruma: { nombre: 'Bruma ciega', desc: 'Niebla viva que apaga las farolas que toca. Los golpes la atraviesan.', vida: 160, ataque: 5, alcance: 1.4, vel: 1.6, cd: 1.5 },
   // v0.99.14: Reinos del Confín (Tierras Reinadas): vapor y éter

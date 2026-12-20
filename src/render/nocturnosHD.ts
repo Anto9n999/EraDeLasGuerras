@@ -147,5 +147,36 @@ function animero(fr: number) {
   return c;
 }
 
-export const NOCTURNOS_HD: Record<string, (fr: number) => HTMLCanvasElement> = { bruma, ahogapozos, carcoma, cieno_brea: cienoBrea, polilla: polillaBrasa, cambiapiel,
+/** Desenterrador: topo-lagarto de zarpas enormes, con tierra encima. */
+function desenterrador(fr: number) {
+  const { c, capa, R } = lienzo(30, 20), a = fr ? 1 : 0;
+  capa('#6a5238', elip(15, 12, 11, 6), '#1c120a', 0.3, 0.3);
+  capa('#7a6244', elip(23, 10, 4, 3.5), '#1c120a', 0.3, 0.2);
+  R('#e8c0a0', 27, 11, 3, 2); R('#1a0a08', 25, 9, 1, 1); R('#ffd060', 25, 9, 1, 1); // hocico y ojo
+  for (const x of [8, 13, 18]) capa('#4a3826', elip(x, 17 + a, 2.5, 2), '#120a06', 0.2, 0.2);
+  for (const [x, y] of [[4, 9], [2, 7], [6, 7]]) R('#c8b090', x, y + a, 2, 3); // zarpas
+  for (const [x, y] of [[10, 5], [14, 4], [19, 6]]) R('#8a7050', x, y, 3, 2); // tierra
+  return c;
+}
+/** Corrupto de la sed: cieno verdoso con una gota que gotea. */
+function corruptoSed(fr: number) {
+  const { c, capa, R } = lienzo(20, 22), a = fr ? 1 : 0;
+  capa('#5a8a3a', poli([[3, 20], [4, 9 + a], [8, 5], [13, 5], [16, 9 + a], [17, 20]]), '#102008', 0.3, 0.3);
+  capa('#7ab04a', elip(10, 12, 5, 6), '#102008', 0.2, 0.2);
+  R('#1a2a0a', 7, 9, 2, 3); R('#1a2a0a', 12, 9, 2, 3); R('#d8ff70', 7, 9, 1, 1); R('#d8ff70', 12, 9, 1, 1);
+  R('#2a3a10', 8, 15, 5, 1);
+  R('#b0e860', 15, 17 + a * 2, 2, 3); R('#b0e860', 4, 18 + (1 - a) * 2, 1, 2); // gotas
+  return c;
+}
+/** Tejedor de pesadillas: fantasma de telaraña con ojos blancos y hilos. */
+function tejedor(fr: number) {
+  const { c, capa, R } = lienzo(24, 26), a = fr ? 1 : 0;
+  capa('#7a7a9a', poli([[5, 8], [12, 3], [19, 8], [20, 22], [16, 20 - a], [12, 24], [8, 20 + a], [4, 22]]), '#14142a', 0.3, 0.3);
+  capa('#a8a8c8', elip(12, 10, 4, 4.5), '#14142a', 0.2, 0.2);
+  R('#14142a', 9, 9, 2, 3); R('#14142a', 13, 9, 2, 3); R('#ffffff', 9, 9, 1, 1); R('#ffffff', 13, 9, 1, 1);
+  for (const [x, y] of [[2, 12], [1, 16], [22, 13], [23, 18]]) R('#d8d8f0', x, y + a, 1, 4); // hilos
+  R('#d8d8f0', 5, 5, 3, 1); R('#d8d8f0', 16, 5, 3, 1);
+  return c;
+}
+export const NOCTURNOS_HD: Record<string, (fr: number) => HTMLCanvasElement> = { desenterrador, corrupto_sed: corruptoSed, tejedor, bruma, ahogapozos, carcoma, cieno_brea: cienoBrea, polilla: polillaBrasa, cambiapiel,
   rata_sombra: rataSombra, tizon, madre_camada: madreCamada, cria_camada: criaCamada, aullador, animero };
