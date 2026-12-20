@@ -622,6 +622,7 @@ export interface Suceso {
   especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; imperio?: string;
   /** v0.99.4: horda de un clan (aviso) y saqueo que prende fuego */
   clan?: string; fuego?: boolean;
+  /** v0.99.331: tipo de la unidad que golpea o dispara (sonidos propios de los vehículos) */ quien?: TipoU;
   /** v0.99.77: golpe con un arma del arsenal (suena a la suya) */
   arma?: string;
 }
@@ -1075,8 +1076,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
           if (env.nivelEn) dmg *= factorTerreno(env.nivelEn(u.x, u.y), env.nivelEn(o.x, o.y), !!d.distancia, env.tipoEn?.(Math.floor(o.x), Math.floor(o.y)));
           if (u.bando === 'rey') dmg *= factorMoral(moral) * factorSuministro(c.suministro) * (reyVivo && dist(u, rey) < DIST_MANDO ? 1.08 : 1);
           if (u.bando === 'rey' || obj === 'rey' || obj.bando === 'rey') enCombate = true;
-          if (d.distancia) c.proyectiles.push({ x: u.x, y: u.y - 0.5, tx: o.x, ty: o.y - 0.5, t: 0, dur: dObj / 12, lanza: u.tipo === 'lanzador', veneno: u.tipo === 'basilisco' });
-          else sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y }, arma: u.arma || undefined });
+          if (d.distancia) { c.proyectiles.push({ x: u.x, y: u.y - 0.5, tx: o.x, ty: o.y - 0.5, t: 0, dur: dObj / 12, lanza: u.tipo === 'lanzador', veneno: u.tipo === 'basilisco' }); if (u.tipo in DEF_VEH_Z5) sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y }, quien: u.tipo }); }
+          else sucesos.push({ tipo: 'golpe', texto: '', desde: { x: u.x, y: u.y }, arma: u.arma || undefined, quien: u.tipo });
           if (obj === 'rey') { const v0 = c.rey.vida; herirRey(c, dmg, sucesos, u.arma ? AE.danoArma(u.arma) : AG.tipoDanoDe(u.tipo, !!d.distancia), u); if (golpeAlRey && c.rey.vida < v0 && c.rey.muerto <= 0) golpeAlRey(u, v0 - c.rey.vida); if (espinasRey && !d.distancia) herir(u, dmg * espinasRey, sucesos); } // v0.99.65: resistencias y púas
           else {
             herir(obj, dmg, sucesos, !!d.distancia);

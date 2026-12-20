@@ -34,3 +34,11 @@ describe('armas y vehículos de la Era Subterránea (Z5)', () => {
     expect(new Set(PIEZAS_Z5.map((p) => p.id)).size).toBe(PIEZAS_Z5.length);
   });
 });
+import { SONIDO_VEH_Z5, sonidoVehZ5, ORDEN_VEH_Z5 as OV } from './armasZ5';
+describe('v0.99.331: sonidos de los vehículos de mina', () => {
+  it('cada vehículo tiene su sonido de ataque y de motor, todos distintos', () => {
+    const todos = OV.flatMap((t) => [SONIDO_VEH_Z5[t].ataque, SONIDO_VEH_Z5[t].motor]);
+    expect(new Set(todos).size).toBe(OV.length * 2);
+    expect(sonidoVehZ5('lancero')).toBeNull(); expect(sonidoVehZ5('coloso_fundicion')?.ataque).toBe('coloso_martillo');
+  });
+});

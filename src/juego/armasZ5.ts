@@ -1,3 +1,4 @@
+import type { Voz } from './fauna';
 // v0.99.323 — ARMAS Y VEHÍCULOS DE LA ERA SUBTERRÁNEA (Z5, pedido del usuario). Todo se hace con los minerales exclusivos
 // de las cuevas (estado.z5.minerales), y solo se puede empezar cuando se ha abierto una boca de cueva.
 //  · 5 VEHÍCULOS de mina: se fabrican en el Garaje de blindados, con el módulo «Galería de minas».
@@ -18,6 +19,15 @@ export const DEF_VEH_Z5: Record<TipoVehZ5, DefU> = {
   oruga_cristal: { nombre: 'Oruga de cristal', desc: 'Orugas y una torreta con lente de cristal vivo: dispara un rayo de luz fría de largo alcance que atraviesa corazas.' + MINA, vida: 700, ataque: 54, alcance: 9, vel: 3.2, cd: 2.2, coste: { acero: 260, laton: 140, eter: 40, oro: 520 }, entreno: 30, era: 5, en: 'garaje', distancia: true, fuerte: ['tanque', 'tanque_pesado', 'mecha'] },
   coloso_fundicion: { nombre: 'Coloso de fundición', desc: 'Un gigante andante de hierro al rojo con un martillo hidráulico en cada brazo: casi nada lo para. Cuenta el triple al asaltar.' + MINA, vida: 1900, ataque: 64, alcance: 3.2, vel: 2.2, cd: 2.4, coste: { hierro: 400, acero: 300, carbon: 300, oro: 700 }, entreno: 45, era: 5, en: 'garaje', asedio: 3, fuerte: ['jefe', 'bruto', 'trex', 'fortaleza'] },
 };
+/** v0.99.331: sonidos propios de cada vehículo de mina: al atacar y al moverse (sintetizados en audio.ts). */
+export const SONIDO_VEH_Z5: Record<TipoVehZ5, { ataque: Voz; motor: Voz }> = {
+  vagoneta_blindada: { ataque: 'vagoneta_golpe', motor: 'vagoneta_rieles' },
+  taladro_vapor: { ataque: 'taladro_broca', motor: 'taladro_vapor' },
+  arana_laton: { ataque: 'arana_dardo', motor: 'arana_patas' },
+  oruga_cristal: { ataque: 'oruga_rayo', motor: 'oruga_zumbido' },
+  coloso_fundicion: { ataque: 'coloso_martillo', motor: 'coloso_pisada' },
+};
+export const sonidoVehZ5 = (t: string) => (SONIDO_VEH_Z5 as Record<string, { ataque: Voz; motor: Voz } | undefined>)[t] ?? null;
 export const ORDEN_VEH_Z5 = Object.keys(DEF_VEH_Z5) as TipoVehZ5[];
 export const esVehZ5 = (t: string): t is TipoVehZ5 => t in DEF_VEH_Z5;
 /** Minerales de las cuevas que gasta cada vehículo (id de mineral → cantidad). */

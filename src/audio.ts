@@ -128,6 +128,17 @@ const VOCES: Record<Voz, DefVoz> = {
   chasquido: { f0: 100, dur: 0.08, pulsos: 2, sep: 0.08, ruido: 1, filtro: ['highpass', 3000], vol: 0.35 },
   // v0.99.328: el Imperio Topo: chasquido de mandíbulas de hormiga con chillido de topo, y tambores de guerra que retumban en la roca
   chirrido_topo: { tipo: 'square', f0: 1300, f1: 800, dur: 0.06, pulsos: 4, sep: 0.07, ruido: 0.35, filtro: ['bandpass', 1500, 2], vol: 0.35 },
+  // v0.99.331: vehículos de mina de la Z5 (ataque y motor/pasos de cada uno)
+  vagoneta_golpe: { tipo: 'square', f0: 190, f1: 110, dur: 0.13, pulsos: 2, sep: 0.09, ruido: 0.55, filtro: ['bandpass', 650, 1.4], vol: 0.6 },
+  vagoneta_rieles: { f0: 100, dur: 0.045, pulsos: 4, sep: 0.13, ruido: 1, filtro: ['bandpass', 1900, 3], vol: 0.3 },
+  taladro_broca: { tipo: 'sawtooth', f0: 230, f1: 270, dur: 0.8, trem: [46, 0.8], ruido: 0.45, filtro: ['lowpass', 1500], ataque: 0.04, vol: 0.6 },
+  taladro_vapor: { f0: 100, dur: 0.55, ruido: 1, filtro: ['highpass', 2600], ataque: 0.12, vol: 0.25 },
+  arana_dardo: { tipo: 'square', f0: 950, f1: 520, dur: 0.06, pulsos: 2, sep: 0.07, ruido: 0.2, filtro: ['bandpass', 1400, 2], vol: 0.4 },
+  arana_patas: { tipo: 'square', f0: 1500, f1: 1150, dur: 0.03, pulsos: 6, sep: 0.06, filtro: ['highpass', 1000], vol: 0.18 },
+  oruga_rayo: { tipo: 'sine', f0: 1600, f1: 3200, dur: 0.42, vib: [22, 90], ataque: 0.02, vol: 0.4 },
+  oruga_zumbido: { tipo: 'sine', f0: 880, f1: 900, dur: 0.6, trem: [12, 0.6], ataque: 0.1, vol: 0.18 },
+  coloso_martillo: { tipo: 'sawtooth', f0: 70, f1: 38, dur: 0.55, ruido: 0.6, filtro: ['lowpass', 420], ataque: 0.01, vol: 1 },
+  coloso_pisada: { tipo: 'sine', f0: 58, f1: 34, dur: 0.32, pulsos: 2, sep: 0.5, ruido: 0.3, filtro: ['lowpass', 220], ataque: 0.01, vol: 0.8 },
   tambor_topo: { tipo: 'sine', f0: 95, f1: 50, dur: 0.32, pulsos: 3, sep: 0.42, ruido: 0.3, filtro: ['lowpass', 260], ataque: 0.01, vol: 0.95 },
 };
 let ruidoBuf: AudioBuffer | null = null;

@@ -11059,7 +11059,9 @@ function actualizarCombate(dt: number) {
       const [x, y] = aPantalla(cam, s.desde.x, s.desde.y);
       if (x < -50 || y < -50 || x > cam.W + 50 || y > cam.H + 50) continue;
       const pzE = s.arma ? AR2.PIEZA_REY[s.arma] : undefined; // v0.99.77: el arma del caudillo o del jefe suena a la suya
-      if (pzE) A.armaFamilia(SA.familia(pzE.tipo), SA.timbre(pzE.material), true, false, Math.max(0, 0.7 - Math.hypot(s.desde.x - estado.rey.x, s.desde.y - estado.rey.y) / 40));
+      const svz = s.quien ? AZ5.sonidoVehZ5(s.quien) : null; // v0.99.331: los vehículos de mina suenan a lo suyo
+      if (svz) A.voz(svz.ataque, Math.max(0.15, 0.9 - Math.hypot(s.desde.x - estado.rey.x, s.desde.y - estado.rey.y) / 40), 140);
+      else if (pzE) A.armaFamilia(SA.familia(pzE.tipo), SA.timbre(pzE.material), true, false, Math.max(0, 0.7 - Math.hypot(s.desde.x - estado.rey.x, s.desde.y - estado.rey.y) / 40));
       else A.sonar('golpe', cam.s >= 5 ? 0.9 : 0.35, 110);
       continue;
     }
@@ -13616,6 +13618,20 @@ function tributoTopo(): boolean {
   avisar(`Pagas el tributo: tregua con el ${TOPO.NOMBRE} durante ${TOPO.TREGUA_MIN} minutos. Sus puertas se abren y sus patrullas te dejan en paz.`, 'bien');
   guardar(); return true;
 }
+/** v0.99.331: motor o pasos de los vehículos de mina que se mueven cerca del Rey (uno de cada tipo, el más cercano). */
+const posVehZ5 = new Map<number, { x: number; y: number }>();
+function motoresZ5() {
+  const r = estado.rey, mejor = new Map<string, number>();
+  for (const u of estado.mil.unidades) {
+    const sv = AZ5.sonidoVehZ5(u.tipo); if (!sv || u.vida <= 0) continue;
+    const a = posVehZ5.get(u.id); posVehZ5.set(u.id, { x: u.x, y: u.y });
+    if (!a || Math.hypot(u.x - a.x, u.y - a.y) < 0.3) continue; // parado
+    const d = Math.hypot(u.x - r.x, u.y - r.y); if (d > 30) continue;
+    if (d < (mejor.get(u.tipo) ?? Infinity)) mejor.set(u.tipo, d);
+  }
+  for (const [t, d] of mejor) A.voz(AZ5.sonidoVehZ5(t)!.motor, Math.max(0.12, 0.7 * (1 - d / 30)), 900);
+  if (posVehZ5.size > 300) posVehZ5.clear();
+}
 /** v0.99.328: tambores de guerra al acercarse a una plaza hostil y chasquidos de mandíbulas de sus soldados; aviso al entrar en su dominio. */
 const avisadoTopo = new Set<string>();
 function ambienteTopo() {
@@ -13668,6 +13684,7 @@ function actualizarAsaltos() {
   if (ahora - asaltosT < 1000) return;
   asaltosT = ahora;
   ambienteTopo(); // v0.99.328
+  motoresZ5(); // v0.99.331
   asaltosActivos.clear();
   for (const q of ciudadesEnemigasCerca(140)) {
     asaltosActivos.add(q.clave);

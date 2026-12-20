@@ -154,10 +154,10 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   - **v0.99.328: IMPERIO TOPO, SEGUNDA PARTE.** Tributo: pulsa E junto a la muralla de un pueblo o de la capital (dos veces) y pagas oro+hierro (`costeTributo`, baja segun lo que ya le has conquistado) por 20 min de tregua (`estado.z5.treguaTopo`): sin guarniciones, asaltos ni patrullas. Patrullas: cada 3 min una nueva (`topopat:<ranura>`, 4-6 soldados topo) en un tunel cerca del Rey si anda a menos de 260 casillas de la zona del imperio y la capital sigue en pie. Sonidos propios sintetizados (`chirrido_topo` de los soldados cerca, `tambor_topo` al acercarte a una plaza hostil); aviso al llegar a cada plaza. Casas topo: montículos y conos de hormiguero; sin paseantes humanos en sus ciudades. Capital algo mas facil (16 soldados + 2 guardias + Emperador, fuerza 1.35). Pendiente: hordas topo contra colonias subterraneas.
   - **v0.99.329: INCURSIONES DEL IMPERIO TOPO CONTRA LAS COLONIAS BAJO TIERRA.** `colonias.ts` `incursionTopos` (como los bandidos: reloj `col.topos` ~10 min, aviso 60 s con tambores, fuerza `fuerzaTopos` = (4 + almacen/120) x mult; si gana se lleva la mitad del almacen, mata un soldado y golpea la fortaleza colonial, que puede caer). `economia.ponerIncursionTopo` (main da el mult: 0 en superficie, en tregua o con la capital tomada; `imperioTopo.multIncursion` sube cerca de la capital y con mas pueblos en pie). Se ve la columna de topos saliendo del tunel hacia la colonia (`dibujarToposColonias`) y el panel de la colonia dice cuantos vendrian y cuando.
   - **v0.99.330: Z5, REPASO FINAL.** Probado en el navegador fundar colonias en las cuevas nuevas (64 de 86 sitios de suelo al azar valen; el resto es acantilado, roca o agua). Incursiones topo mas suaves para colonias recien fundadas (`fuerzaTopos` = (3 + almacen/150) x mult, `multIncursion` max 1,4). `z5.mapa` = `MAPA_SUBT` (327): lo explorado guardado con otro mapa de cuevas se olvida (subir `MAPA_SUBT` si se vuelve a cambiar `generar`). La Z5 queda completa; solo quedaria pulir (sonidos de los vehiculos de mina, murallas topo abiertas en tregua).
+  - **v0.99.331:** SONIDOS PROPIOS DE LOS VEHÍCULOS DE MINA: 10 voces sintetizadas (ataque y motor/pasos de cada uno), `SONIDO_VEH_Z5` en armasZ5.ts, suceso golpe con `quien`, `motoresZ5()` en actualizarAsaltos (el más cercano de cada tipo a menos de 30 casillas).
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.319: 3 monstruos nocturnos nuevos: Desenterrador, Corrupto de la sed y Tejedor de pesadillas
 - v0.99.320: Ladrón de campanas, Gólem de hielo nocturno y Hechicera de la luna roja
 - v0.99.321: Coloso de la marea y Rey de la noche
 - v0.99.322: Luz de cristales raros y lava en las cuevas de la Z5
@@ -169,3 +169,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.328: Imperio Topo: tributo y tregua, patrullas, sonidos propios, casas de montículo y hormiguero, capital mas asequible
 - v0.99.329: Imperio Topo: incursiones contra las colonias bajo tierra (aviso con tambores, saqueo, fortaleza), se ven venir; la tregua las para
 - v0.99.330: Z5: colonias en cuevas probadas, incursiones topo mas suaves, lo explorado con otro mapa de cuevas se olvida
+- v0.99.331: Sonidos propios de los vehículos de mina (ataque y motor)
