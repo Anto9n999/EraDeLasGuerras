@@ -1,5 +1,6 @@
 import { FICHAS_ZONA } from './bestiasZona';
 import { FAUNA_NORTE } from './vidaPolar';
+import { FAUNA_Z5 } from './vidaZ5';
 // v1.9.4: escalas reales. El Rey mide 1,75 m y su dibujo 16 píxeles (a 1 casilla = 16 px), así que 1 m ≈ 9,14 px.
 // `LARGO_M` = lado más largo visible de cada animal (largo si va a cuatro patas, alto si es una ave/jirafa), en metros.
 // El tamaño con el que se dibuja sale de aquí (ya NO de `tam`, que ahora solo decide el botín).
@@ -40,6 +41,9 @@ export const LARGO_M: Record<string, number> = {
   saltamontes: 0.05, hormiga_roja: 0.05, tarantula: 0.15, grifo_menor: 1.6, salamandra_hielo: 0.6, escarabajo_vapor: 0.2, polilla_eter: 0.2, lagarto_cristal: 0.6,
   fenix_menor: 0.6, basilisco: 1.5, unicornio: 2.3, sapo_trueno: 0.3,
 };
+
+// v0.99.309: criaturas de las cuevas de la Z5 (metros según su tam: monstruos grandes, animales pequeños)
+for (const [id, d] of Object.entries(FAUNA_Z5)) LARGO_M[id] = Math.round((0.15 + d.tam * 0.9) * 100) / 100;
 
 /**
  * Píxeles (a 16 px por casilla) que debe medir el lado largo de un animal de `m` metros. Es proporcional al Rey,
