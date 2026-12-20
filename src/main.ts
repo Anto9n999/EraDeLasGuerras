@@ -973,9 +973,8 @@ function dibujarLuces(f: number) {
   const luz = (x: number, y: number, r: number, a: number, col: string) => {
     const [px, py] = aPantalla(cam, x, y), R = r * s;
     if (px < -R || py < -R || px > cam.W + R || py > cam.H + R) return;
-    const g = ctx.createRadialGradient(px, py, 0, px, py, R);
-    g.addColorStop(0, `rgba(${col},${(a * f).toFixed(3)})`); g.addColorStop(1, `rgba(${col},0)`);
-    ctx.fillStyle = g; ctx.fillRect(px - R, py - R, 2 * R, 2 * R);
+    // v0.99.342 (rendimiento): un halo guardado por color, copiado con su transparencia (antes un degradado nuevo por luz y fotograma)
+    ctx.globalAlpha = Math.min(1, a * f); ctx.drawImage(halo(col), px - R, py - R, 2 * R, 2 * R);
   };
   const c = estado.ciudad;
   luz(c.x, c.y + 0.5, 4, 0.35, '255,190,90');
@@ -996,7 +995,19 @@ function dibujarLuces(f: number) {
     else if (b.tipo === 'torre' || b.tipo === 'cuartel') luz(b.x + 1, b.y + 0.8, 1.8, 0.35 * parp, '255,170,70');
     else if (E.eraDe(estado.eco) >= 5) luz(b.x + 1, b.y + 1, 1.5, 0.25, '120,210,255'); // éter
   }
-  ctx.restore();
+  ctx.globalAlpha = 1; ctx.restore();
+}
+const cacheHalo = new Map<string, HTMLCanvasElement>();
+/** v0.99.342: halo de luz (degradado redondo) de un color «r,g,b», de opaco en el centro a transparente. */
+function halo(col: string): HTMLCanvasElement {
+  let c = cacheHalo.get(col);
+  if (c) return c;
+  c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d')!, gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, `rgba(${col},1)`); gr.addColorStop(1, `rgba(${col},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  cacheHalo.set(col, c);
+  return c;
 }
 
 // ---------------- Diplomacia y guerra ----------------
@@ -8459,6 +8470,17 @@ function dibujarModulo(b: Edificio, m: MOD.ModuloHecho, r: MOD.Rect, era: number
   ctx.drawImage(spr, Math.round(x), Math.round(top), Math.round(ED_W * k), Math.round(ED_H * k));
   if (seleccion === b.id) marco(r.x, r.y, 2, 2, '#fff3c4');
 }
+let cartelSC: HTMLCanvasElement | null = null;
+/** v0.99.342: el cartel «sin calle» (calle tachada), pintado una vez a 4× y luego copiado. */
+function cartelSinCalle(): HTMLCanvasElement {
+  if (cartelSC) return cartelSC;
+  const c = document.createElement('canvas'); c.width = 48; c.height = 52; const g = c.getContext('2d')!, k = 4;
+  g.fillStyle = '#2a1c14'; g.fillRect(0, 0, 12 * k, 9 * k); g.fillRect(5.5 * k, 9 * k, k, 4 * k);
+  g.fillStyle = '#e8d8b0'; g.fillRect(k, k, 10 * k, 7 * k);
+  g.fillStyle = '#8a8478'; g.fillRect(4 * k, k, 4 * k, 7 * k); g.fillStyle = '#e8d8b0'; g.fillRect(5.5 * k, 2 * k, k, 2 * k); g.fillRect(5.5 * k, 5 * k, k, 2 * k);
+  g.fillStyle = '#c0302a'; for (let i = 0; i < 7; i++) { g.fillRect((2.5 + i) * k, (1 + i) * k, 1.4 * k, k); g.fillRect((8.5 - i) * k, (1 + i) * k, 1.4 * k, k); }
+  return (cartelSC = c);
+}
 function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
   const s = cam.s, [tw, th] = HU.tam(b); // v0.99.108: huella w×h (el dibujo se escala a lo ancho)
   const [x, y] = aPantalla(cam, b.x, b.y);
@@ -8536,13 +8558,8 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
     ctx.fillStyle = '#aab2bd'; ctx.fillRect(x + 14 * k, oy + k - bote, 5 * k, 5 * k); ctx.fillStyle = '#2f2418'; ctx.fillRect(x + 15 * k, oy + 2 * k - bote, 3 * k, 3 * k);
   }
   if (alfa === 1 && b.obra <= 0 && b.tipo === 'casa' && b.id > 0) dibujarConfort(b, x, y + th * s - ED_H * k, k);
-  if (alfa === 1 && b.id > 0 && sinCalle(b) && Math.floor(performance.now() / 600) % 3 !== 0) { // v0.99.7: cartel «sin calle»
-    const oy = y + th * s - ED_H * k - 9 * k, ox = x + 10 * k;
-    ctx.fillStyle = '#2a1c14'; ctx.fillRect(ox, oy, 12 * k, 9 * k); ctx.fillRect(ox + 5.5 * k, oy + 9 * k, k, 4 * k);
-    ctx.fillStyle = '#e8d8b0'; ctx.fillRect(ox + k, oy + k, 10 * k, 7 * k);
-    ctx.fillStyle = '#8a8478'; ctx.fillRect(ox + 4 * k, oy + k, 4 * k, 7 * k); ctx.fillStyle = '#e8d8b0'; ctx.fillRect(ox + 5.5 * k, oy + 2 * k, k, 2 * k); ctx.fillRect(ox + 5.5 * k, oy + 5 * k, k, 2 * k);
-    ctx.fillStyle = '#c0302a'; for (let i = 0; i < 7; i++) { ctx.fillRect(ox + (2.5 + i) * k, oy + (1 + i) * k, 1.4 * k, k); ctx.fillRect(ox + (8.5 - i) * k, oy + (1 + i) * k, 1.4 * k, k); }
-  }
+  if (alfa === 1 && b.id > 0 && Math.floor(performance.now() / 600) % 3 !== 0 && sinCalle(b)) // v0.99.7: cartel «sin calle» (v0.99.342: dibujo guardado)
+    ctx.drawImage(cartelSinCalle(), x + 10 * k, y + th * s - ED_H * k - 9 * k, 12 * k, 13 * k);
   if (b.nivel > 1 && b.obra <= 0) {
     for (let i = 0; i < b.nivel - 1; i++) {
       ctx.fillStyle = '#2f2418';
@@ -8618,9 +8635,14 @@ function humo(x: number, y: number, k: number, semilla: number, color = '#d9d3c9
 /** Boca de la chimenea en el sprite de cada edificio (píxeles del sprite de 32x40). */
 const CHIMENEA: Partial<Record<TipoEd, [number, number, string]>> = { casa: [24.5, 6, '#d9d3c9'], aserradero: [26, 12, '#eef2f4'], incubadora: [27.5, 2, '#eef2f4'], aceria: [24.5, 0, '#8a8680'] };
 
+// v0.99.342: medidor por partes del dibujo (solo para depurar: window.era.medirPartes); vuelca el lienzo en cada marca
+let perfObjs: Record<string, number> | null = null;
+let perfPartes: Record<string, number> | null = null, partesT = 0;
+function marca(n: string) { if (!perfPartes) return; ctx.getImageData(0, 0, 1, 1); const t = performance.now(); perfPartes[n] = (perfPartes[n] ?? 0) + t - partesT; partesT = t; }
 function dibujar() {
-  dibujarMapa(ctx, cam);
-  dibujarAgua();
+  if (perfPartes) { ctx.getImageData(0, 0, 1, 1); partesT = performance.now(); }
+  dibujarMapa(ctx, cam); marca('mapa');
+  dibujarAgua(); marca('agua');
   const s = cam.s;
   const c = estado.ciudad;
   if (c && c.radio * s > 6) {
@@ -8646,7 +8668,7 @@ function dibujar() {
   }
   if (!c && !enInicio && eligiendoSitio && sitio) dibujarSitioCastillo();
   dibujarDistritos();
-  dibujarParcelas(); // v0.99.66
+  marca('ciudad-suelo'); dibujarParcelas(); marca('parcelas'); // v0.99.66
   for (const b of estado.eco.edificios) if (b.tipo === 'aeropuerto') dibujarPista(AERO.pistaDe(b), b.rot ?? 0, b.obra > 0 ? 0.45 : 1); // v0.99.162
   dibujarCaminos();
   dibujarLinea();
@@ -8669,6 +8691,7 @@ function dibujar() {
   for (const d of imperiosConocidos()) if (visto(IM.capital(d).x, IM.capital(d).y)) territorioImperio(d);
   influenciaVista();
   if (s >= 2) for (const b of estado.eco.edificios) if (b.tipo === 'estacion' && b.obra <= 0) dibujarVia(b); // v0.99.57: la vía del tren
+  marca('caminos-muros');
   // objetos ordenados por su base (los de abajo tapan a los de arriba)
   const objs: { y: number; f: () => void }[] = [];
   // v0.99.339: solo se dibuja lo que cae en pantalla (con margen: los dibujos crecen hacia arriba desde su base)
@@ -8758,12 +8781,15 @@ function dibujar() {
   if (comp && compId) objs.push({ y: comp.y, f: dibujarCompanera });
   if (citaComp) objs.push({ y: citaComp.y, f: dibujarCita }); // v0.99.332
   for (const o of red.lista()) if (o.ciudad && visto(o.vx, o.vy)) objs.push({ y: o.vy, f: () => dibujarOtroRey(o) });
+  marca('lista');
   objs.sort((a, b) => a.y - b.y);
-  for (const o of objs) o.f();
+  if (perfObjs) for (const o of objs) { const t0 = performance.now(); o.f(); ctx.getImageData(0, 0, 1, 1); const k = o.f.toString().slice(0, 40); perfObjs[k] = (perfObjs[k] ?? 0) + performance.now() - t0; }
+  else for (const o of objs) o.f();
+  marca('objetos');
   dibujarConvoyes(true); // v0.79: los dirigibles de carga vuelan por encima de todo
   dibujarCapaInfo(); // v0.99.175: mapas de información, encima de todo
   dibujarDistritos(true); // v0.77: los nombres de los barrios, por encima de los edificios
-  pintarNiebla(ctx, cam.x - cam.W / 2 / cam.s, cam.y - cam.H / 2 / cam.s, cam.W / cam.s, cam.H / cam.s, cam.W, cam.H, 0.86);
+  marca('info'); pintarNiebla(ctx, cam.x - cam.W / 2 / cam.s, cam.y - cam.H / 2 / cam.s, cam.W / cam.s, cam.H / cam.s, cam.W, cam.H, 0.86); marca('niebla');
   dibujarVentisca(); // v0.99.151
   dibujarProyectiles();
   dibujarTactica();
@@ -8771,7 +8797,7 @@ function dibujar() {
   flechasHorda();
   flechaHistoria();
   dibujarConvoy(); // v0.99.162
-  dibujarClima();
+  marca('efectos'); dibujarClima(); marca('clima');
   // fantasma del edificio a colocar
   const cr = colocando && (colocaMovil() ? fijoEd : casillaRaton());
   barraEd();
@@ -9716,11 +9742,11 @@ function dibujarLucesSubt() {
   const s = cam.s; if (s < 3) return;
   memoriaSubt(); const m = expSubt!;
   const visto2 = (x: number, y: number) => { const i = Math.floor(y - M.Y_SUP) * SB.SUBT_W + Math.floor(x); return i >= 0 && i < m.length && m[i] === 1; };
-  const brillo = (x: number, y: number, r: number, col: string, a: string) => { const [px, py] = aPantalla(cam, x, y), g = ctx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, col + a); g.addColorStop(1, col + '00'); ctx.fillStyle = g; ctx.fillRect(px - r, py - r, r * 2, r * 2); };
+  const brillo = (x: number, y: number, r: number, col: string, a: string) => { const [px, py] = aPantalla(cam, x, y); if (px < -r || py < -r || px > cam.W + r || py > cam.H + r) return; const n = parseInt(col.slice(1, 7), 16); ctx.globalAlpha = parseInt(a, 16) / 255; ctx.drawImage(halo(`${n >> 16},${(n >> 8) & 255},${n & 255}`), px - r, py - r, r * 2, r * 2); }; // v0.99.342: halo guardado
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const f of filonesVisibles()) if (f.rareza >= 3 && visto2(f.x, f.y) && !Z5.filonAgotado(estado.z5, f.clave, Date.now())) brillo(f.x, f.y - 0.5, (2 + f.rareza) * s * 0.7, Z5.BIOMAS_Z5[f.bioma].color, '70');
   for (const [x, y] of lavasVisibles()) if (visto2(x, y)) brillo(x, y, 2.2 * s, '#ff7a20', '16');
-  ctx.restore();
+  ctx.globalAlpha = 1; ctx.restore();
 }
 function dibujarOscuridadSubt() {
   dibujarMemoriaSubt();
@@ -14563,6 +14589,13 @@ function escalaFauna(id: string, spr: HTMLCanvasElement) {
   }
   return e;
 }
+const cacheSombra: HTMLCanvasElement[] = [];
+/** v0.99.342: sombra ovalada (oscura, o clara para los del agua) ya pintada. */
+function sombraOval(agua: boolean): HTMLCanvasElement {
+  const i = agua ? 1 : 0;
+  if (!cacheSombra[i]) { const c = document.createElement('canvas'); c.width = 32; c.height = 8; const g = c.getContext('2d')!; g.fillStyle = agua ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.22)'; g.beginPath(); g.ellipse(16, 4, 16, 4, 0, 0, Math.PI * 2); g.fill(); cacheSombra[i] = c; }
+  return cacheSombra[i];
+}
 function dibujarAnimal(a: AnimalVivo) {
   const s = cam.s;
   if (s < 5) return;
@@ -14577,15 +14610,19 @@ function dibujarAnimal(a: AnimalVivo) {
   const k = (s / TS) * escalaFauna(a.id, spr) * (a.corral ? 0.8 : 1); // v0.99.64: el ganado del corral, a escala del cercado
   const vuela = d.hab === 'aire';
   const sube = vuela ? (7 + Math.sin(t * 2 + a.semilla) * 1.5) * k : 0;
-  ctx.fillStyle = d.hab === 'agua' ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.22)';
-  ctx.beginPath(); ctx.ellipse(x, y, Math.max(3, spr.width / 3) * k, 1.6 * k, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.save();
-  ctx.translate(Math.round(x), Math.round(y - spr.height * k + 1 * k - sube));
-  if (a.flip) ctx.scale(-1, 1);
-  if (a.golpe > 0 && JG.ajustes.destellos) { ctx.translate(0, spr.height * k); ctx.scale(1.15, 0.86); ctx.translate(0, -spr.height * k); }
-  ctx.drawImage(spr, Math.round(-spr.width * k / 2), 0, Math.round(spr.width * k), Math.round(spr.height * k));
-  if (a.golpe > 0 && JG.ajustes.destellos) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.8; ctx.drawImage(spr, Math.round(-spr.width * k / 2), 0, Math.round(spr.width * k), Math.round(spr.height * k)); }
-  ctx.restore();
+  { const rx = Math.max(3, spr.width / 3) * k, ry = 1.6 * k; ctx.drawImage(sombraOval(d.hab === 'agua'), x - rx, y - ry, 2 * rx, 2 * ry); } // v0.99.342: sombra guardada
+  const ox = Math.round(x), oy = Math.round(y - spr.height * k + 1 * k - sube), dx = Math.round(-spr.width * k / 2), dw = Math.round(spr.width * k), dh = Math.round(spr.height * k);
+  if (a.golpe > 0 && JG.ajustes.destellos) {
+    ctx.save();
+    ctx.translate(ox, oy);
+    if (a.flip) ctx.scale(-1, 1);
+    ctx.translate(0, spr.height * k); ctx.scale(1.15, 0.86); ctx.translate(0, -spr.height * k);
+    ctx.drawImage(spr, dx, 0, dw, dh);
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.8; ctx.drawImage(spr, dx, 0, dw, dh);
+    ctx.restore();
+  } else if (a.flip) { // v0.99.342: sin save/restore (cientos de animales por fotograma)
+    const e = escalaRender; ctx.setTransform(-e, 0, 0, e, ox * e, oy * e); ctx.drawImage(spr, dx, 0, dw, dh); ctx.setTransform(e, 0, 0, e, 0, 0);
+  } else ctx.drawImage(spr, ox + dx, oy, dw, dh);
   if (!a.dom && a.vida < a.vmax) barraVida(x, y - spr.height * k - sube - 3 * k, Math.max(10, spr.width * 0.6) * k, Math.max(0, a.vida / a.vmax), false);
   if (a.carga > 0) rotulo('❗', x, y - spr.height * k - sube - 10 * k, 13, '#ff5a48');
 }
@@ -16631,6 +16668,8 @@ async function iniciar() {
 
 // API de pruebas
 (window as unknown as Record<string, unknown>).era = {
+  medirObjs: (n = 10) => { perfObjs = {}; for (let i = 0; i < n; i++) { ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); dibujar(); } const r = Object.entries(perfObjs).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${(v / n).toFixed(2)} ${k}`); perfObjs = null; return r; },
+  medirPartes: (n = 30) => { perfPartes = {}; for (let i = 0; i < n; i++) { ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); dibujar(); } const r = Object.fromEntries(Object.entries(perfPartes).map(([k, v]) => [k, +(v / n).toFixed(2)])); perfPartes = null; return r; },
   medirDibujo: (n = 60) => { const t0 = performance.now(); for (let i = 0; i < n; i++) { ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); dibujar(); ctx.getImageData(0, 0, 1, 1); } return (performance.now() - t0) / n; }, // v0.99.339: ms por fotograma de dibujo
   terr: { est: () => estado.terr, ganar: ganarTerritorio, oro: oroTerritoriosMin, panel: panelTerritorios, guarniciones: guarnicionesTerr }, // v0.99.333
   arcana: { liberar: liberarArcana, est: paEst, accion: accionArcana, guaridas: guaridasArcanas, cita: () => citaComp }, // v0.99.332 (pruebas)

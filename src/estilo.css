@@ -1329,7 +1329,7 @@ body { color: var(--tinta); }
 button { color: var(--tinta); background: linear-gradient(180deg, #efe2c2, #e0cc9e); border-color: #a8895a; box-shadow: 0 2px 0 #8a6a3a; }
 button:hover { background: linear-gradient(180deg, #f5ead0, #e8d6aa); border-color: #8a3a1e; }
 button:active { box-shadow: 0 1px 0 #8a6a3a; }
-button.primario { background: linear-gradient(180deg, #c27a4a, #a85a2e); color: #fbf0dc; border-color: #7a3a18; }
+button.primario { background: linear-gradient(180deg, #b06a3c, #8e4520); color: #fbf0dc; border-color: #7a3a18; }
 button.peligro { background: linear-gradient(180deg, #c06048, #9e3a26); color: #fbf0dc; border-color: #6a2414; }
 kbd { color: #f6ead0; background: #8a3a1e; box-shadow: 0 2px 0 #5a2410; }
 .dlg { background: radial-gradient(ellipse at center, rgba(40, 28, 12, 0.35), rgba(20, 12, 4, 0.7)); }
@@ -2325,3 +2325,14 @@ body.m-aerea #aviso { top: 118px !important; } /* v0.99.270: los avisos debajo d
 @media (min-width: 1000px) and (max-width: 1440px) {
   #lado-izq { bottom: 92px; scrollbar-width: thin; scrollbar-color: #8a6a3a transparent; }
 }
+
+/* v0.99.342: contraste en el papel claro (los colores de antes estaban pensados para fondo oscuro) */
+.rareza-2 { color: #8a5a00; }
+.dia-cofre { background: rgba(90, 60, 20, 0.12); }
+.dia-cofre.hecho b { color: var(--bien); text-shadow: 0 0 2px #f3e8cc; }
+.dia-cofre.r3 small { color: var(--aviso); }
+.encargo.hecho span::after { color: var(--bien); }
+#racha { color: #ffd860; } /* va sobre el mapa, no sobre papel: amarillo claro con sombra negra */
+/* v0.99.342: en la ayuda, las teclas de cada fila van juntas en la columna izquierda (antes cada tecla ocupaba una celda y se descolocaba todo) */
+.teclas .k { font-style: normal; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; }
+.teclas .k kbd { display: inline-block; width: auto; }

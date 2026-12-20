@@ -165,10 +165,10 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   - **v0.99.339 (rendimiento):** en `dibujar()` la lista de objetos solo recoge lo que cae en pantalla (`enV`, margen de 16 casillas a los lados y 22 por debajo porque los dibujos crecen hacia arriba): edificios, módulos, escombros, obreros, habitantes, recados, porteadores, ciudadanos, unidades, camiones y edificios de vecinos. `humo()` no pinta fuera de pantalla ni con zoom lejano (k<0,4) y con poco zoom pinta 2 bocanadas en vez de 4. Medida con 891 edificios (`era.medirDibujo(n)` = ms por fotograma): zoom 8 32,6→29,5 ms, 16 15,2→13,3, 32 9,9→6,7.
   - **v0.99.340 (animación):** pozo de mina animado (`animPozo`, desde zoom 8): giran los radios de la rueda de cables y la jaula del montacargas sube y baja por el cable; parado, quieto.
   - **v0.99.341 (rendimiento):** resolución adaptable (`escalaRender`, `RD.escalones/adaptar`): el lienzo se pinta a menos píxeles si los fotogramas tardan (>24 ms 2 s), sube si va sobrado 10 s (con castigo si vuelve a ir lento); cam.W/H siguen lógicos y `ctx.setTransform(escalaRender…)` cada fotograma. Ajustes: «Calidad de imagen» auto/alta/media/baja (`era.calidad`). Parcelas de cultivo/corral como dibujos guardados (`casillaParcela`/`bloqueParcela`: de ~10.000 rectángulos por fotograma a ~300 copias). `emergencias.lista` agrupada cada 200 ms, confort cada 0,5 s, candidatos de fauna por terreno en caché. `medirDibujo` fuerza el volcado (getImageData).
+  - **v0.99.342 (rendimiento + contraste):** luces nocturnas y de cuevas con halo guardado por color (`halo()`, antes un degradado nuevo por luz y fotograma); animales sin save/restore y con sombra guardada (`sombraOval`); cartel «sin calle» guardado (`cartelSinCalle`). Depurar: `era.medirPartes(n)` (ms por parte del dibujo) y `era.medirObjs(n)` (por tipo de objeto). Contraste en papel: rareza 2, cofres, encargos hechos, botón principal más oscuro, racha en amarillo claro (va sobre el mapa). Ayuda «Cómo se juega»: las teclas de cada fila van juntas (`.teclas .k`), antes se descolocaba toda la tabla.
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.330: Z5: colonias en cuevas probadas, incursiones topo mas suaves, lo explorado con otro mapa de cuevas se olvida
 - v0.99.331: Sonidos propios de los vehículos de mina (ataque y motor)
 - v0.99.332: Princesa arcana del subsuelo con 6 caprichos, prado de los unicornios y glaciar de cristal rosa (biomas únicos), icono de oro nuevo
 - v0.99.333: Territorios: áreas de influencia por Voronoi que pagan oro; se pierden si otro jugador vence la ciudad
@@ -180,3 +180,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.339: Rendimiento: solo se dibuja lo que se ve en pantalla
 - v0.99.340: Pozo de mina animado (rueda y montacargas)
 - v0.99.341: Rendimiento: resolución adaptable con ajuste de calidad, parcelas como dibujos guardados, simulación con menos recálculos
+- v0.99.342: Rendimiento: luces, animales y carteles como dibujos guardados; contraste en papel y tabla de ayuda arreglada
