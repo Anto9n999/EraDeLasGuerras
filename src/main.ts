@@ -8468,6 +8468,7 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
   const bo = vr ? vr.boca : bo0;
   const ch = rehecho ? (bo ? [bo[0], bo[1], era >= 4 ? '#8a8680' : '#d9d3c9'] as const : null) : CHIMENEA[b.tipo];
   if (ch && alfa === 1 && b.obra <= 0) humo(x + ch[0] * k, y + th * s - ED_H * k + ch[1] * k, k, b.id, ch[2]);
+  if (b.tipo === 'pozo_mina' && alfa === 1 && b.obra <= 0 && s >= 8) animPozo(x, y + th * s - ED_H * k, k, b.rot ?? 0, E.activo(b), b.id); // v0.99.340
   if (!rehecho && era >= 5 && alfa === 1 && b.obra <= 0 && spr !== andamio) { // v0.58: en la Era del Éter todo suelta vapor por su tubería de cobre
     const conTubo = b.tipo === 'casa' || ME.tieneMejoraEra(b.tipo), [vx, vy] = conTubo ? BOCA_VAPOR : [29, 13];
     if (conTubo || ANTIGUOS.has(b.tipo)) humo(x + vx * k, y + th * s - ED_H * k + vy * k, k, b.id + 3, '#f4f1ea');
@@ -8546,6 +8547,15 @@ function dibujarAgua() {
   ctx.globalAlpha = 1;
 }
 
+/** v0.99.340: el pozo de mina trabajando: la rueda de cables gira y la jaula del montacargas sube y baja por el cable. */
+function animPozo(x: number, top: number, k: number, lado: number, activo: boolean, id: number) {
+  const l = ((lado % 4) + 4) % 4, fr = l === 1 || l === 3, cx = l === 3 ? 20 : 12, ry = 10, rx = fr ? 2.5 : 4.5;
+  const t = activo ? performance.now() / 1000 + id : 0;
+  const P = (px: number, py: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + px * k), Math.round(top + py * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); };
+  for (let i = 0; i < 4; i++) { const g = t * 2.2 + (i * Math.PI) / 2; P(cx - 0.5 + Math.cos(g) * rx * 0.75, ry - 0.5 + Math.sin(g) * 3.4, 1, 1, i % 2 ? '#e8d48a' : '#4a3a20'); } // radios de la rueda
+  const f = (Math.sin(t * 0.9) + 1) / 2, jy = 15 + f * 11; // la jaula: arriba (15) o abajo, en la boca del pozo (26)
+  P(cx - 1.5, jy, 3, 3, '#1a1410'); P(cx - 1, jy + 0.5, 2, 2, activo ? '#c8a050' : '#6a5a40');
+}
 /** Bocanadas de humo (o vapor) que suben de una chimenea. (x, y) = boca de la chimenea en pantalla. */
 function humo(x: number, y: number, k: number, semilla: number, color = '#d9d3c9') {
   if (k < 0.4 || x < -40 || x > cam.W + 40 || y < -40 || y > cam.H + 120) return; // v0.99.339: lejos o fuera de pantalla no se ve

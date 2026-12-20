@@ -445,3 +445,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.337: Notificaciones sin emoticonos
 - v0.99.338: Pulido: textos de paneles que no se leían
 - v0.99.339: Rendimiento: solo se dibuja lo que se ve en pantalla
+- v0.99.340: Pozo de mina animado (rueda y montacargas)
