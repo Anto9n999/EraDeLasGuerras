@@ -31,3 +31,4 @@
 6. Minerales en el juego (minado), amuletos y estatuas con edificio y menú, bonos aplicados.
 
 - v0.99.309 HECHO: criaturas y plantas de los 20 biomas (`vidaZ5.ts`). Pendiente: minerales/amuletos/estatuas, colonia en cavernas, ventisca real, fauna de la superficie.
+- PEDIDO del usuario (pendiente): las cuevas y la superficie de la Z5 deben tener relieve (alturas, desniveles, paredes y estalactitas), no todo plano.
