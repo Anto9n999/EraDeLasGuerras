@@ -144,10 +144,10 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   - **v0.99.318: la suerte de los amuletos y estatuas da una unidad extra al picar filones.** Con esto, todas las estadísticas de los amuletos tienen efecto.
   - **v0.99.319: 3 monstruos nocturnos nuevos (de 8 aprobados).** Desenterrador (día 13: sale de debajo de las murallas, junto a almacenes/fábricas; muchas murallas = la mitad; pócima Oído a la tierra), Corrupto de la sed (día 14: envenena el agua y mueren vecinos poco a poco; el hospital lo frena; pócima Agua clara) y Tejedor de pesadillas (día 16: duerme casas sin farola ni templo, -15 % de producción al día siguiente; matarlo despierta; pócima Infusión de vigilia). Faltan: Ladrón de campanas, Gólem de hielo nocturno, Hechicera de la luna roja, Coloso de la marea y Rey de la noche.
   - **v0.99.320: Ladrón de campanas, Gólem de hielo nocturno y Hechicera de la luna roja.** Ladrón (día 17): se lleva una taberna/templo/plaza y huye; si lo matas se recupera, si escapa o amanece se pierde (en memoria, no se guarda). Gólem (id `golem_escarcha`; día 20, solo en invierno): congela calles, -20 % producción mientras esté en la ciudad; pócima Sal de calzada. Hechicera (día 21, solo luna roja): cada monstruo que cae se levanta una vez como esqueleto; al morir ella caen sus esqueletos. Faltan: Coloso de la marea y Rey de la noche.
+  - **v0.99.321: Coloso de la marea y Rey de la noche (con esto, los 8 monstruos aprobados están hechos).** Coloso (día 24, solo con puerto): sale del mar junto al puerto, destroza un muelle cada 12 s y sus charcos frenan a las tropas. Rey de la noche (jefe, día 30, cada 10 días con escolta propia): fase 1 invoca lamesombras, fase 2 etéreo (daño a la mitad), fase 3 explota en 60 s (8 edificios en llamas y -10 % habitantes); botín único: oro y 5 esquirlas. Sin pócima propia.
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.309: Criaturas y plantas de las cuevas de la Z5
 - v0.99.310: Relieve en las cavernas de la Z5
 - v0.99.311: Las cuevas de la Z5 solo se ven donde ya has estado
 - v0.99.312: Filones y minería en las cuevas de la Z5
@@ -159,3 +159,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.318: Suerte de los amuletos al picar filones
 - v0.99.319: 3 monstruos nocturnos nuevos: Desenterrador, Corrupto de la sed y Tejedor de pesadillas
 - v0.99.320: Ladrón de campanas, Gólem de hielo nocturno y Hechicera de la luna roja
+- v0.99.321: Coloso de la marea y Rey de la noche

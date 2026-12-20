@@ -3214,6 +3214,10 @@ function cicloNoche(dt: number) {
       const a = Math.random() * Math.PI * 2, R0 = c.radio + 10 + Math.random() * 6;
       let x = c.x + Math.cos(a) * R0, y = c.y + Math.sin(a) * R0;
       for (let p = 0; p < 12 && !transitable(x, y); p++) { x += Math.cos(a); y += Math.sin(a); }
+      if (t === 'coloso_marea') { // v0.99.321: solo con puerto, y sale del mar junto a él
+        const pu = eco.edificios.find((b) => b.tipo === 'puerto' && b.obra <= 0); if (!pu) continue;
+        x = pu.x + 1; y = pu.y + 1; JG.flotar(x, y - 1, '¡Sale del mar!', '#7ad8c0');
+      }
       if (t === 'desenterrador' && !sismoHoy) { // v0.99.319: sale de debajo de la muralla, junto a un almacén o una fábrica
         if (i >= NC.cuantosDesenterradores(k, eco.muros?.length ?? 0)) continue;
         const objs = eco.edificios.filter((b) => b.obra <= 0 && /almacen|fabrica|despensa|silo/.test(b.tipo)), b = objs.length ? objs[Math.floor(Math.random() * objs.length)] : eco.edificios[Math.floor(Math.random() * eco.edificios.length)];
@@ -3237,7 +3241,7 @@ function cicloNoche(dt: number) {
     for (const u of estado.mil.unidades) if (u.legendario && u.vida > 0) { u.vida = 0; u.fuera = true; } // v0.99.27: los guardianes vuelven a la ciudadela
     for (const u of estado.mil.unidades) if (u.tipo === 'guardia') delete u.fa; // se pasa el efecto de la Sangre de toro
     if (apagadasHoy.size) avisar(`🔥 Al amanecer se reparan ${apagadasHoy.size} farola${apagadasHoy.size > 1 ? 's' : ''} quemada${apagadasHoy.size > 1 ? 's' : ''}.`, '');
-    apagadasHoy.clear(); lucesC = null; avisoPolilla = false; lechuzaHoy = false; azufreHoy = false; ceraHoy = false; sismoHoy = false; pozoHoy = false; vigiliaHoy = false; salHoy = false; golemCongela = false; for (const b of ladronBotin.values()) avisar(`🔔 El ladrón se fue con ${E.DEF[b.tipo].nombre.toLowerCase()}: lo has perdido.`, 'mal'); ladronBotin.clear(); relojNoche.clear();
+    apagadasHoy.clear(); lucesC = null; avisoPolilla = false; lechuzaHoy = false; azufreHoy = false; ceraHoy = false; sismoHoy = false; pozoHoy = false; vigiliaHoy = false; salHoy = false; golemCongela = false; for (const b of ladronBotin.values()) avisar(`🔔 El ladrón se fue con ${E.DEF[b.tipo].nombre.toLowerCase()}: lo has perdido.`, 'mal'); ladronBotin.clear(); relojNoche.clear(); reyFase.clear(); reyBoom = 0;
     if (lunaHoy && lunaIds.length) {
       const frac = 1 - lunaVivas / Math.max(1, lunaIds.length);
       const pr = NC.premioLuna(dia, E.eraDe(eco), frac);
@@ -3252,6 +3256,8 @@ function cicloNoche(dt: number) {
 // ---- v0.99.295: mecánicas de los monstruos nuevos (ratas, espectro de la fragua, aullador, ánima; la camada al morir) ----
 let azufreHoy = false, ceraHoy = false, sismoHoy = false, pozoHoy = false, vigiliaHoy = false, avisoSed = 0, salHoy = false, golemCongela = false;
 const ladronBotin = new Map<number, E.Edificio>();
+const reyFase = new Map<number, number>();
+let reyBoom = 0;
 const relojNoche = new Map<number, number>();
 let avisoRatas = 0;
 function tickMecanicasNoche(dt: number) {
@@ -3276,6 +3282,31 @@ function tickMecanicasNoche(dt: number) {
       let n = 0;
       for (const s2 of us) if (s2.bando === 'rey' && s2.vida > 0 && NC.aturde(Math.hypot(s2.x - u.x, s2.y - u.y), ceraHoy)) { s2.cd = Math.max(s2.cd, NC.AULLIDO_ATURDE); n++; }
       if (n && visto(u.x, u.y)) JG.flotar(u.x, u.y - 1.5, ceraHoy ? 'aullido (con cera, nada)' : `¡Aullido! ${n} aturdidos`, '#c8a8ff');
+    } else if (u.tipo === 'coloso_marea') {
+      const t = (relojNoche.get(u.id) ?? 4) - dt; relojNoche.set(u.id, t);
+      for (const s2 of us) if (s2.bando === 'rey' && s2.vida > 0 && Math.hypot(s2.x - u.x, s2.y - u.y) <= NC.COLOSO_CHARCO_R) s2.cd = Math.max(s2.cd, 0.4); // los charcos frenan
+      if (t > 0) continue;
+      relojNoche.set(u.id, NC.COLOSO_MUELLE_T);
+      if (eco.muelles?.length && Math.hypot(u.x - c.x, u.y - c.y) <= c.radio + NC.COLOSO_DIST) { eco.muelles.pop(); JG.flotar(u.x, u.y - 1.5, '¡Destroza un muelle!', '#7ad8c0'); verNoc('coloso_marea'); avisar('🌊 ¡El coloso de la marea destroza un muelle de tu puerto! Mátalo con cañones de costa y barcos.', 'mal'); firmaPanel = ''; }
+    } else if (u.tipo === 'rey_noche') {
+      const frac = u.vida / C.vidaMax(u), f = NC.faseRey(frac), ant = reyFase.get(u.id) ?? 0;
+      if (f !== ant) {
+        reyFase.set(u.id, f); verNoc('rey_noche');
+        if (f === 2) { u.fd = NC.REY_ESCUDO; avisar('👑 ¡El Rey de la noche se vuelve etéreo! Tus golpes le hacen la mitad.', 'mal'); }
+        else if (f === 3) { delete u.fd; reyBoom = NC.REY_EXPLOTA_S; avisar(`👑 ¡El Rey de la noche se enfurece y va a EXPLOTAR en ${NC.REY_EXPLOTA_S} s! ¡Mátalo ya!`, 'mal'); A.sonar('horda'); }
+      }
+      if (f === 1) {
+        const t = (relojNoche.get(u.id) ?? NC.REY_INVOCA_S) - dt; relojNoche.set(u.id, t);
+        if (t <= 0) { relojNoche.set(u.id, NC.REY_INVOCA_S); for (let i = 0; i < 2; i++) us.push({ id: estado.mil.sigId++, tipo: 'lamesombras', bando: 'horda', horda: true, nocturno: true, x: u.x + (i ? 1 : -1), y: u.y + 1, vida: C.DEFU.lamesombras.vida, cd: 0.5, flip: false, paso: 0, golpe: 0 } as C.Unidad); JG.flotar(u.x, u.y - 2, '¡Invoca sombras!', '#c8a8ff'); }
+      } else if (f === 3) {
+        reyBoom -= dt;
+        if (reyBoom <= 0) {
+          const cerca = eco.edificios.filter((b) => b.obra <= 0 && !estado.emerg.incendios.some((i) => i.ed === b.id)).sort((p, q) => Math.hypot(p.x - u.x, p.y - u.y) - Math.hypot(q.x - u.x, q.y - u.y)).slice(0, 8);
+          for (const b of cerca) estado.emerg.incendios.push({ ed: b.id, f: 30 });
+          eco.poblacion = Math.max(1, Math.floor(eco.poblacion * 0.9)); u.vida = 0; u.fuera = true; A.sonar('trueno', 1);
+          avisar(`💥 ¡El Rey de la noche EXPLOTA! ${cerca.length} edificios en llamas y el pueblo pierde un 10 % de habitantes.`, 'mal'); firmaPanel = '';
+        } else if (reyBoom < 10 && Math.floor(reyBoom) !== Math.floor(reyBoom + dt)) JG.flotar(u.x, u.y - 2.5, `${Math.ceil(reyBoom)}`, '#ff4a4a');
+      }
     } else if (u.tipo === 'ladron_campanas') {
       if (u.huye || ladronBotin.has(u.id)) continue;
       const b = eco.edificios.find((x) => x.obra <= 0 && NC.SERVICIOS_LADRON.includes(x.tipo) && Math.hypot(x.x + 1 - u.x, x.y + 1 - u.y) <= 3);
@@ -5541,6 +5572,7 @@ function jugoCombate(antes: Map<number, Unidad>, reyAntes: number, delRey = fals
     if (a.arma && a.bando !== 'rey') soltarArmaEnemiga(a); // v0.99.76
     if (a.tipo === 'madre_camada' && a.bando === 'horda') partoCamada(a); // v0.99.295
     if (a.tipo === 'ladron_campanas' && a.bando === 'horda') { const bt = ladronBotin.get(a.id); if (bt) { ladronBotin.delete(a.id); estado.eco.edificios.push(bt); avisar(`🔔 Abates al ladrón y recuperas ${E.DEF[bt.tipo].nombre.toLowerCase()}.`, 'bien'); firmaPanel = ''; } } // v0.99.320
+    if (a.tipo === 'rey_noche' && a.bando === 'horda') { const bo = NC.botinRey(diaReino()); estado.eco.rec.oro += bo.oro; estado.noche.esquirlas = (estado.noche.esquirlas ?? 0) + bo.esquirlas; reyBoom = 0; famaS('ejercito', 40); A.sonar('victoria'); avisar(`👑 ¡Abatiste al REY DE LA NOCHE! Botín único: +${bo.oro} oro y ${bo.esquirlas} esquirlas de luna.`, 'bien'); guardar(); } // v0.99.321
     if (a.tipo === 'hechicera_luna' && a.bando === 'horda') { for (const o of estado.mil.unidades) if (o.tipo === 'esqueleto_luna' && o.vida > 0) o.vida = 0; } // sus esqueletos caen con ella
     else if (a.nocturno && a.bando === 'horda' && !a.revivido && a.tipo !== 'esqueleto_luna' && estado.mil.unidades.some((o) => o.tipo === 'hechicera_luna' && o.vida > 0)) {
       estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: 'esqueleto_luna', bando: 'horda', horda: true, nocturno: true, revivido: true, x: a.x, y: a.y, vida: C.DEFU.esqueleto_luna.vida, cd: 0.6, flip: false, paso: 0, golpe: 0 } as C.Unidad);

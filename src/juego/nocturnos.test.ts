@@ -150,3 +150,18 @@ describe('ladron de campanas, golem de escarcha y hechicera (v0.99.320)', () => 
     expect(NC.POCIMAS.sal.contra).toBe('golem_escarcha');
   });
 });
+
+describe('coloso de la marea y rey de la noche (v0.99.321)', () => {
+  it('el rey viene cada 10 dias con escolta y sus fases salen de la vida', () => {
+    const r = NC.incursion(35, 40);
+    expect(r.rey_noche).toBe(1); expect(r.lamesombras).toBeGreaterThan(0);
+    expect(NC.incursion(35, 41).rey_noche ?? 0).toBe(0);
+    expect(NC.incursion(25, 40).rey_noche ?? 0).toBe(0);
+    expect(NC.faseRey(1)).toBe(1); expect(NC.faseRey(0.5)).toBe(2); expect(NC.faseRey(0.2)).toBe(3);
+    expect(NC.botinRey(40).oro).toBeGreaterThan(NC.botinRey(30).oro);
+  });
+  it('el coloso llega desde el dia 24', () => {
+    expect(NC.incursion(23, 3).coloso_marea ?? 0).toBe(0);
+    expect(NC.incursion(30, 3).coloso_marea ?? 0).toBeGreaterThan(0);
+  });
+});

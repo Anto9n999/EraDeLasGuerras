@@ -4,7 +4,7 @@
 import { DIA_MS } from './clima';
 import { INFILTRADOS, ORDEN_INF, type TipoInf } from './infiltrados';
 
-export type TipoNoc = 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'polilla' | 'bruma' | 'rata_sombra' | 'tizon' | 'madre_camada' | 'aullador' | 'animero' | 'desenterrador' | 'corrupto_sed' | 'tejedor' | 'ladron_campanas' | 'golem_escarcha' | 'hechicera_luna' | TipoInf;
+export type TipoNoc = 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'polilla' | 'bruma' | 'rata_sombra' | 'tizon' | 'madre_camada' | 'aullador' | 'animero' | 'desenterrador' | 'corrupto_sed' | 'tejedor' | 'ladron_campanas' | 'golem_escarcha' | 'hechicera_luna' | 'coloso_marea' | 'rey_noche' | TipoInf;
 export interface DefNoc { nombre: string; icono: string; desc: string; contra: string; dia: number }
 export const NOCTURNOS: Record<TipoNoc, DefNoc> = {
   lamesombras: { nombre: 'Lamesombras', icono: '🌑', dia: 2, desc: 'Manchas de sombra con ojos que reptan por las calles a oscuras y roban comida de las casas.', contra: 'La luz: huyen en cuanto entran en el círculo de una farola, el castillo o una taberna.' },
@@ -27,6 +27,8 @@ export const NOCTURNOS: Record<TipoNoc, DefNoc> = {
   ladron_campanas: { nombre: 'Ladrón de campanas', icono: '🔔', dia: 17, desc: 'Un duende alto y flaco que se cuela hasta una taberna, un templo o una plaza y SE LLEVA EL EDIFICIO ENTERO a cuestas. Si llega a las afueras, lo pierdes para siempre.', contra: 'Torres con tiradores y soldados a caballo que lo alcancen. Si lo matas, recuperas el edificio.' },
   golem_escarcha: { nombre: 'Gólem de hielo nocturno', icono: '🧊', dia: 20, desc: 'Solo en invierno. Un gigante de escarcha que CONGELA las calles: mientras esté en la ciudad, los transportes se atascan (-20 % de producción).', contra: 'Fuego: bomberos y cañones lo funden rápido. Sal de calzada (guardias): las calles no se congelan esa noche.' },
   hechicera_luna: { nombre: 'Hechicera de la luna roja', icono: '🔮', dia: 21, desc: 'Solo en noches de luna roja. Cada monstruo que cae mientras ella viva se LEVANTA una vez como esqueleto.', contra: 'Matarla la primera: sus esqueletos caen con ella. Mazas y fuego contra los esqueletos.' },
+  coloso_marea: { nombre: 'Coloso de la marea', icono: '🌊', dia: 24, desc: 'Solo si tienes puerto. Un gigante de algas y coral que sale del mar junto a tu puerto: destroza los muelles uno a uno y deja charcos que frenan a tus tropas.', contra: 'Cañones de costa y barcos de guerra en el puerto; tropas a distancia desde los muelles.' },
+  rey_noche: { nombre: 'Rey de la noche', icono: '👑', dia: 30, desc: 'JEFE: cada 10 días llega él solo con su escolta. Fase 1: invoca lamesombras. Fase 2: se vuelve etéreo (los golpes le hacen la mitad). Fase 3: en 60 s EXPLOTA si no lo matas, prendiendo fuego a la ciudad. Su botín es único.', contra: 'Todo el ejército, guardias con Sangre de toro y torres. Mátalo en menos de un minuto cuando se enfurece.' },
   // v0.99.68: los infiltrados (como el cambiapiel, se esconden en la ciudad): infiltrados.ts
   ...(Object.fromEntries(ORDEN_INF.map((t) => { const d = INFILTRADOS[t]; return [t, { nombre: d.nombre, icono: d.icono, dia: d.dia, desc: `${d.entra} ${d.hace}`, contra: `${d.remedio.icono} ${d.remedio.nombre} (Cuerpo de guardia): ${d.remedio.desc}` }]; })) as Record<TipoInf, DefNoc>),
 };
@@ -78,6 +80,8 @@ export function incursion(dia: number, cal = dia, invierno = false): Partial<Rec
   if (dia >= NOCTURNOS.desenterrador.dia && cal % 3 === 0) r.desenterrador = Math.min(5, 1 + Math.floor((dia - 13) / 7));
   if (dia >= NOCTURNOS.corrupto_sed.dia && cal % 3 === 1) r.corrupto_sed = Math.min(3, 1 + Math.floor((dia - 14) / 10));
   if (dia >= NOCTURNOS.tejedor.dia && cal % 2 === 1) r.tejedor = Math.min(4, 1 + Math.floor((dia - 16) / 8));
+  if (dia >= NOCTURNOS.coloso_marea.dia && cal % 4 === 3) r.coloso_marea = Math.min(2, 1 + Math.floor((dia - 24) / 12));
+  if (dia >= NOCTURNOS.rey_noche.dia && cal % REY_NOCHE_CADA === 0) return { rey_noche: 1, lamesombras: 6, trepatejados: 3, madre_camada: 1, aullador: 1 }; // el jefe viene con su escolta, en lugar del resto
   if (dia >= NOCTURNOS.ladron_campanas.dia && cal % 2 === 0) r.ladron_campanas = Math.min(3, 1 + Math.floor((dia - 17) / 9));
   if (invierno && dia >= NOCTURNOS.golem_escarcha.dia) r.golem_escarcha = Math.min(3, 1 + Math.floor((dia - 20) / 10));
   return r;
@@ -86,6 +90,12 @@ export function incursion(dia: number, cal = dia, invierno = false): Partial<Rec
 export const DESENT_MUROS = 40; // con tantas casillas de muro, sale la mitad
 export const cuantosDesenterradores = (k: number, muros: number) => (muros >= DESENT_MUROS ? Math.max(1, Math.ceil(k / 2)) : k);
 export const SED_T = 20, SED_T_HOSPITAL = 60; // segundos entre vecinos enfermos
+export const REY_NOCHE_CADA = 10, REY_FASE2 = 0.66, REY_FASE3 = 0.33, REY_EXPLOTA_S = 60, REY_INVOCA_S = 15, REY_ESCUDO = 2;
+/** Fase del Rey de la noche según su vida (0-1): 1, 2 o 3. */
+export const faseRey = (frac: number) => (frac > REY_FASE2 ? 1 : frac > REY_FASE3 ? 2 : 3);
+/** Botín único del Rey de la noche (oro y esquirlas de luna) según el día. */
+export const botinRey = (dia: number) => ({ oro: 800 + 40 * dia, esquirlas: 5 });
+export const COLOSO_MUELLE_T = 12, COLOSO_CHARCO_R = 4, COLOSO_DIST = 12;
 export const GOLEM_PROD = 0.8, SERVICIOS_LADRON = ['taberna', 'templo', 'plaza'];
 export const TEJE_T = 10, TEJE_RADIO = 6, PESADILLA_PROD = 0.85, TEJE_FAROLA = 5, TEJE_TEMPLO = 12;
 /** Casas que duerme un tejedor en `u` (las que tienen una farola a ≤5 o un templo a ≤12 no se duermen). */

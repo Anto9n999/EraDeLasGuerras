@@ -222,5 +222,29 @@ function esqueletoLuna(fr: number) {
   capa('#a8a090', linea([[14, 9], [16, 18]], 1), '#1a1810', 0.1, 0.1);
   return c;
 }
-export const NOCTURNOS_HD: Record<string, (fr: number) => HTMLCanvasElement> = { ladron_campanas: ladronCampanas, golem_escarcha: golemHielo, hechicera_luna: hechiceraLuna, esqueleto_luna: esqueletoLuna, desenterrador, corrupto_sed: corruptoSed, tejedor, bruma, ahogapozos, carcoma, cieno_brea: cienoBrea, polilla: polillaBrasa, cambiapiel,
+/** Coloso de la marea: gigante de algas, coral y conchas. */
+function colosoMarea(fr: number) {
+  const { c, capa, R } = lienzo(32, 34), a = fr ? 1 : 0;
+  capa('#3a8a7a', poli([[9, 12], [23, 12], [27, 30], [5, 30]]), '#0a2a24', 0.3, 0.3);
+  capa('#5ab0a0', elip(16, 8, 6, 6), '#0a2a24', 0.3, 0.3);
+  R('#0a1a1a', 13, 7, 2, 2); R('#0a1a1a', 18, 7, 2, 2); R('#e8ff90', 13, 7, 1, 1); R('#e8ff90', 18, 7, 1, 1);
+  capa('#3a8a7a', elip(4, 18 + a, 3, 8), '#0a2a24', 0.2, 0.2); capa('#3a8a7a', elip(28, 18 - a, 3, 8), '#0a2a24', 0.2, 0.2);
+  for (const [x, y] of [[10, 3], [14, 1], [19, 2], [23, 4]]) R('#e87a8a', x, y, 2, 4); // coral en la cabeza
+  for (const [x, y] of [[8, 20], [16, 24], [22, 18]]) R('#f0e8d0', x, y, 2, 2); // conchas
+  for (const x of [6, 11, 17, 22]) R('#2a6a5a', x, 31, 2, 3 - a); // algas
+  return c;
+}
+/** Rey de la noche: figura de sombra con corona de cuernos y ojos rojos. */
+function reyNoche(fr: number) {
+  const { c, capa, R } = lienzo(40, 44), a = fr ? 1 : 0;
+  capa('#1e1432', poli([[10, 14], [30, 14], [37, 41], [3, 41 - a]]), '#05020c', 0.3, 0.3);
+  capa('#2e2048', elip(20, 11, 7, 7), '#05020c', 0.3, 0.3);
+  R('#ff2a4a', 16, 10, 3, 2); R('#ff2a4a', 22, 10, 3, 2); R('#ffd0d8', 16, 10, 1, 1); R('#ffd0d8', 22, 10, 1, 1);
+  capa('#4a3a68', poli([[10, 8], [12, 0], [15, 6], [18, 1], [20, 5], [22, 1], [25, 6], [28, 0], [30, 8]]), '#0a0614', 0.3, 0.2); // corona de cuernos
+  capa('#2e2048', elip(5, 24 + a, 4, 10), '#05020c', 0.2, 0.2); capa('#2e2048', elip(35, 24 - a, 4, 10), '#05020c', 0.2, 0.2);
+  R('#ff2a4a', 19, 20, 3, 6); R('#ff2a4a', 17, 23, 7, 1); // marca roja en el pecho
+  for (const [x, y] of [[2, 32], [34, 30], [8, 38], [30, 38]]) R('#7a5aa8', x, y, 2, 1);
+  return c;
+}
+export const NOCTURNOS_HD: Record<string, (fr: number) => HTMLCanvasElement> = { coloso_marea: colosoMarea, rey_noche: reyNoche, ladron_campanas: ladronCampanas, golem_escarcha: golemHielo, hechicera_luna: hechiceraLuna, esqueleto_luna: esqueletoLuna, desenterrador, corrupto_sed: corruptoSed, tejedor, bruma, ahogapozos, carcoma, cieno_brea: cienoBrea, polilla: polillaBrasa, cambiapiel,
   rata_sombra: rataSombra, tizon, madre_camada: madreCamada, cria_camada: criaCamada, aullador, animero };
