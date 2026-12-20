@@ -410,3 +410,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.302: Fieras que cazan presas, vecinos y soldados reaccionan a fieras, hogueras de campamento del Rey
 - v0.99.303: Industria de la Era Industrial: 3 cadenas de produccion automaticas, 7 edificios, mercancias y terminal de carga
 - v0.99.304: Industria 2: camiones que se mueven de verdad, cadena textil y 3 fabricas unicas
+- v0.99.305: Z5 etapa 1: datos y reglas (20 biomas subterraneos, 100 minerales, bombas, ventisca, amuletos, estatuas); aun no jugable

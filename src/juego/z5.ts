@@ -1,0 +1,137 @@
+/** v0.99.305: Z5, EL DESIERTO NEVADO DEL SUR Y SUS CUEVAS (lógica pura, etapa 1: datos y reglas de acceso).
+ *  · Al SUR de la Z1, muy lejos (más que la Z4): un desierto nevado, más helado aún que la Z4, protegido por un hielo grueso
+ *    que el rompehielos normal NO rompe: hace falta el rompehielos pesado. También hay turbulencias aéreas (como en la Z4).
+ *  · En la superficie se puede construir, pero cada poco sale una ventisca que lo destruye todo.
+ *  · Las bocas de cueva están selladas: solo se abren con BOMBAS, hechas con los materiales nuevos de la Z4.
+ *  · Bajo tierra: 20 biomas, galerías que se enlazan y grandes cavernas donde sí se puede construir.
+ *  · 100 minerales exclusivos (5 por bioma): amuletos (estadísticas) y grandes estatuas (producción y bonos). */
+
+// ---------------- Acceso ----------------
+/** Rompehielos de nivel 1 (el de la Z4) o nivel 2 (pesado: hace falta para el hielo grueso de la Z5). */
+export const NIVEL_ROMPEHIELOS_Z5 = 2;
+export const puedeCruzarHieloGrueso = (nivelRompehielos: number) => nivelRompehielos >= NIVEL_ROMPEHIELOS_Z5;
+/** Materiales nuevos que se sacan en la Z4 y sirven para las bombas. */
+export type MatZ4 = 'salitre' | 'azufre' | 'resina_hielo' | 'cristal_polar';
+export const MATS_Z4: MatZ4[] = ['salitre', 'azufre', 'resina_hielo', 'cristal_polar'];
+export const NOMBRE_MAT_Z4: Record<MatZ4, string> = { salitre: 'Salitre helado', azufre: 'Azufre boreal', resina_hielo: 'Resina de hielo', cristal_polar: 'Cristal polar' };
+/** Lo que cuesta una bomba (cada boca de cueva gasta una). */
+export const COSTE_BOMBA: Record<MatZ4, number> = { salitre: 4, azufre: 3, resina_hielo: 2, cristal_polar: 1 };
+export const COSTE_ROMPEHIELOS_PESADO = { oro: 6000, acero: 1500, carbon: 800, eter: 300 } as const;
+/** Ventisca de la superficie: cada cuántos segundos y cuánto avisa antes. */
+export const PERIODO_VENTISCA = 480, AVISO_VENTISCA = 45, DURA_VENTISCA = 30;
+export const FRIO_Z5_POR_SEG = 0.02; // más frío que la Z4 (0.012)
+
+export interface EstadoZ5 { bombas: number; mats: Record<MatZ4, number>; abiertas: Record<string, boolean>; minerales: Record<string, number>; amuletos: string[]; estatuas: Record<string, number>; rompehielosPesado: boolean; }
+export const nuevoZ5 = (): EstadoZ5 => ({ bombas: 0, mats: { salitre: 0, azufre: 0, resina_hielo: 0, cristal_polar: 0 }, abiertas: {}, minerales: {}, amuletos: [], estatuas: {}, rompehielosPesado: false });
+export function normalizarZ5(x?: Partial<EstadoZ5> | null): EstadoZ5 {
+  const n = nuevoZ5();
+  if (!x) return n;
+  n.bombas = Math.max(0, Math.floor(x.bombas ?? 0));
+  for (const m of MATS_Z4) n.mats[m] = Math.max(0, Math.floor(x.mats?.[m] ?? 0));
+  n.abiertas = { ...(x.abiertas ?? {}) }; n.minerales = { ...(x.minerales ?? {}) };
+  n.amuletos = Array.isArray(x.amuletos) ? x.amuletos.filter((a) => MINERALES.some((m) => m.id === a)) : [];
+  n.estatuas = { ...(x.estatuas ?? {}) }; n.rompehielosPesado = !!x.rompehielosPesado;
+  return n;
+}
+export const puedeFabricarBomba = (z: EstadoZ5) => MATS_Z4.every((m) => z.mats[m] >= COSTE_BOMBA[m]);
+export function fabricarBomba(z: EstadoZ5): string | null {
+  if (!puedeFabricarBomba(z)) return 'Faltan materiales de la Z4 para la bomba.';
+  for (const m of MATS_Z4) z.mats[m] -= COSTE_BOMBA[m];
+  z.bombas++; return null;
+}
+export function abrirCueva(z: EstadoZ5, clave: string): string | null {
+  if (z.abiertas[clave]) return null;
+  if (z.bombas < 1) return 'Hace falta una bomba para abrir la boca de la cueva.';
+  z.bombas--; z.abiertas[clave] = true; return null;
+}
+/** Ventisca: ¿en qué fase está la superficie en el segundo t del mundo? 'aviso' | 'ventisca' | 'calma'. */
+export function faseVentisca(t: number): 'calma' | 'aviso' | 'ventisca' {
+  const p = ((t % PERIODO_VENTISCA) + PERIODO_VENTISCA) % PERIODO_VENTISCA;
+  if (p >= PERIODO_VENTISCA - DURA_VENTISCA) return 'ventisca';
+  return p >= PERIODO_VENTISCA - DURA_VENTISCA - AVISO_VENTISCA ? 'aviso' : 'calma';
+}
+/** ¿Se destruyen los edificios de superficie justo ahora? (solo una vez por ventisca, al empezar) */
+export const empiezaVentisca = (tAntes: number, tAhora: number) => faseVentisca(tAntes) !== 'ventisca' && faseVentisca(tAhora) === 'ventisca';
+
+// ---------------- Biomas subterráneos ----------------
+export type Luz = 'oscuro' | 'tenue' | 'media' | 'brillante';
+export interface BiomaZ5 {
+  id: string; nombre: string; color: string; suelo: string; luz: Luz; calor: number; // calor: -1 gélido .. 1 abrasador
+  vegetacion: string[]; animales: string[]; monstruos: string[]; minerales: string[]; // 5 nombres de mineral exclusivo
+}
+const B = (id: string, nombre: string, color: string, suelo: string, luz: Luz, calor: number, vegetacion: string[], animales: string[], monstruos: string[], minerales: string[]): BiomaZ5 =>
+  ({ id, nombre, color, suelo, luz, calor, vegetacion, animales, monstruos, minerales });
+export const BIOMAS_Z5: BiomaZ5[] = [
+  B('galerias', 'Galerías de piedra', '#6b6460', '#4a4540', 'tenue', 0, ['liquen gris', 'raíz colgante', 'musgo seco'], ['murciélago de roca', 'ciempiés ciego', 'rata minera'], ['gusano de roca', 'golem de pizarra'], ['Cuarzo grisáceo', 'Pizarra sonora', 'Mica plateada', 'Basalto cantor', 'Granito de eco']),
+  B('hongos', 'Bosque de hongos gigantes', '#3b5fa8', '#26304f', 'media', 0.1, ['seta gigante azul', 'esporas luminosas', 'helecho de cueva'], ['escarabajo de seta', 'caracol lumínico', 'polilla pálida'], ['hongo andante', 'señor de las esporas'], ['Micelita', 'Esporita azul', 'Pileo de ópalo', 'Hifa de oro', 'Cuajo de luz']),
+  B('lago', 'Lago subterráneo', '#2b6f8c', '#1d3b4a', 'tenue', -0.1, ['junco ciego', 'alga lunar', 'nenúfar pálido'], ['pez ciego', 'salamandra blanca', 'cangrejo de cueva'], ['anguila abisal', 'kraken ciego'], ['Perla negra', 'Coral mudo', 'Nácar profundo', 'Azurita líquida', 'Lágrima de roca']),
+  B('cristales', 'Cristales vivos', '#9b6bd6', '#43305f', 'brillante', 0, ['cristal brote', 'flor de geoda', 'racimo de amatista'], ['lagarto de cristal', 'mariposa de vidrio', 'araña prisma'], ['golem de cristal', 'centinela facetado'], ['Amatista viva', 'Berilo canto', 'Topacio hondo', 'Selenita', 'Diamante en bruto']),
+  B('fundicion', 'Fundición profunda', '#c8481f', '#3a1f17', 'brillante', 1, ['liquen de ascua', 'cañas de cenizas', 'flor de magma'], ['salamandra de fuego', 'lagarto de lava', 'murciélago de humo'], ['elemental de magma', 'coloso de escoria'], ['Hierro estelar', 'Cobre rojo', 'Obsidiana ardiente', 'Rubí de forja', 'Azufre vivo']),
+  B('catacumbas', 'Catacumbas', '#a8a08a', '#3c382d', 'oscuro', -0.2, ['hiedra de hueso', 'musgo funerario', 'flor de ceniza'], ['cuervo de cripta', 'rata de osario', 'escarabajo tumbal'], ['esqueleto guardián', 'rey exánime'], ['Hueso fósil', 'Ónix real', 'Plata funeraria', 'Jade de sepulcro', 'Ámbar de tumba']),
+  B('nido', 'Nido de insectos', '#a8892b', '#4a3b17', 'tenue', 0.3, ['panal seco', 'raíz de resina', 'flor melosa'], ['abeja de cueva', 'oruga gigante', 'hormiga obrera'], ['reina de la colmena', 'avispón acorazado'], ['Ámbar vivo', 'Cera mineral', 'Quitina dorada', 'Seda de roca', 'Miel petrificada']),
+  B('abismo', 'Abismo', '#1a1530', '#0c0a18', 'oscuro', -0.3, ['sombra rastrera', 'tentáculo de raíz'], ['ojo flotante', 'pez de fosa', 'larva de vacío'], ['devorador del abismo', 'sombra sin rostro'], ['Vacío sólido', 'Estrella negra', 'Hematita nocturna', 'Cristal de abismo', 'Polvo de sombra']),
+  B('hielo', 'Cavernas de hielo eterno', '#8fd0e6', '#2f4d5a', 'media', -1, ['musgo helado', 'flor de escarcha', 'cañas de cristal'], ['oso de hielo ciego', 'zorro blanco', 'pingüino de cueva'], ['yeti de gruta', 'dragón de escarcha'], ['Hielo eterno', 'Zafiro polar', 'Aguamarina', 'Cuarzo de escarcha', 'Perla de nieve']),
+  B('geiseres', 'Géiseres y aguas termales', '#6bb89f', '#36493f', 'media', 0.6, ['alga termal', 'helecho de vapor', 'junco tibio'], ['rana de vapor', 'garza de cueva', 'tortuga termal'], ['elemental de vapor', 'hidra hirviente'], ['Geiserita', 'Travertino', 'Turquesa termal', 'Sal rosa', 'Cobre verde']),
+  B('salinas', 'Salinas blancas', '#e6e0d0', '#7a7466', 'media', 0.2, ['sosa blanca', 'cardo de sal', 'coral seco'], ['lagarto de sal', 'escorpión pálido', 'mosca salina'], ['coloso de sal', 'escorpión rey'], ['Halita pura', 'Cristal de sal', 'Yeso fino', 'Nitro blanco', 'Sal estrella']),
+  B('selva', 'Selva bajo la roca', '#2f8a3c', '#2b4a26', 'media', 0.5, ['liana luminosa', 'helecho gigante', 'orquídea de cueva'], ['mono ciego', 'rana venenosa', 'serpiente de raíz'], ['planta carnívora gigante', 'jaguar de las sombras'], ['Esmeralda viva', 'Jade verde', 'Malaquita', 'Savia fósil', 'Peridoto']),
+  B('forja_enana', 'Ciudades-mina enanas', '#b48a4a', '#4d3b24', 'media', 0.3, ['hongo de farol', 'barba de mina'], ['topo cavador', 'cabra de mina', 'murciélago minero'], ['autómata de mina', 'trol de cantera'], ['Mithril', 'Adamantita', 'Oro negro', 'Electro', 'Platino hondo']),
+  B('ruinas', 'Ruinas hundidas', '#9a8f6e', '#4a4433', 'tenue', 0, ['hiedra antigua', 'flor de ruina', 'musgo dorado'], ['gato de ruina', 'lechuza ciega', 'lagartija de piedra'], ['guardián antiguo', 'espectro de arquitecto'], ['Bronce antiguo', 'Lapislázuli', 'Cornalina', 'Marfil fósil', 'Piedra rúnica']),
+  B('tormenta', 'Cavernas de tormenta', '#5a6fb0', '#2a3050', 'media', 0, ['arbusto estático', 'flor eléctrica', 'liquen de chispas'], ['murciélago eléctrico', 'rata chispa', 'luciérnaga rayo'], ['elemental del rayo', 'ave del trueno de cueva'], ['Fulgurita', 'Magnetita', 'Cuarzo de rayo', 'Cobre eléctrico', 'Ceniza de tormenta']),
+  B('luz_fria', 'Jardín de luz fría', '#6fe0d0', '#254d4a', 'brillante', -0.2, ['flor lunar', 'helecho de luz', 'enredadera aurora'], ['luciérnaga gigante', 'ciervo pálido', 'colibrí de cueva'], ['hada oscura', 'guardián del jardín'], ['Piedra lunar', 'Opalo boreal', 'Cuarzo aurora', 'Estaño lunar', 'Rocío sólido']),
+  B('gusanos', 'Túneles de gusanos', '#8a5a3a', '#3b281a', 'oscuro', 0.2, ['raíz hambrienta', 'moho pardo'], ['lombriz pálida', 'escarabajo enterrador', 'topo ciego'], ['gusano devorador', 'madre de las larvas'], ['Arcilla roja', 'Hierro pardo', 'Jaspe de tierra', 'Cuerno fósil', 'Barro de oro']),
+  B('humo', 'Pozos de gas y humo', '#6d7a5a', '#2b3025', 'oscuro', 0.4, ['cañas ponzoñosas', 'liquen de gas', 'moho verde'], ['pájaro de mina', 'rata inmune', 'salamandra de gas'], ['espectro de gas', 'quimera tóxica'], ['Azufre amarillo', 'Antimonio', 'Cinabrio', 'Arsénico gris', 'Piedra de humo']),
+  B('osario_dragon', 'Cementerio de dragones', '#c0b090', '#3f382a', 'tenue', 0.1, ['hiedra de escama', 'flor de colmillo', 'musgo de ceniza'], ['carroñero alado', 'lagarto huesudo', 'cuervo de ceniza'], ['dragón no-muerto', 'sombra de wyrm'], ['Escama fósil', 'Colmillo de dragón', 'Corazón de ascua', 'Hueso de wyrm', 'Ónice dracónico']),
+  B('corazon', 'Corazón de la Tierra', '#e0a030', '#5a3a14', 'brillante', 0.9, ['árbol de fuego', 'flor de núcleo', 'raíz incandescente'], ['fénix menor', 'serpiente de oro', 'lagarto solar'], ['guardián del núcleo', 'titán ígneo'], ['Oricalco', 'Estrella fundida', 'Sol sólido', 'Corazón de tierra', 'Gema primigenia']),
+];
+export const biomaZ5 = (id: string) => BIOMAS_Z5.find((b) => b.id === id);
+
+// ---------------- Minerales exclusivos (100) ----------------
+export type Estadistica = 'ataque' | 'defensa' | 'vida' | 'velocidad' | 'produccion' | 'oro' | 'comida' | 'suerte';
+export const ESTADISTICAS: Estadistica[] = ['ataque', 'defensa', 'vida', 'velocidad', 'produccion', 'oro', 'comida', 'suerte'];
+export interface MineralZ5 { id: string; nombre: string; bioma: string; rareza: 1 | 2 | 3 | 4 | 5; stat: Estadistica; }
+const idDe = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+export const MINERALES: MineralZ5[] = BIOMAS_Z5.flatMap((b, i) => b.minerales.map((n, j) => ({
+  id: idDe(n), nombre: n, bioma: b.id, rareza: (j + 1) as MineralZ5['rareza'], stat: ESTADISTICAS[(i * 3 + j * 5) % ESTADISTICAS.length],
+})));
+export const mineral = (id: string) => MINERALES.find((m) => m.id === id);
+/** Valor de un amuleto según la rareza del mineral (porcentaje que sube la estadística). */
+export const BONO_AMULETO = [0, 2, 4, 7, 11, 16];
+export const MAX_AMULETOS = 6;
+export const COSTE_AMULETO = (m: MineralZ5) => ({ mineral: 3 + m.rareza, oro: 200 * m.rareza });
+export function fabricarAmuleto(z: EstadoZ5, id: string, oro: number): string | null {
+  const m = mineral(id);
+  if (!m) return 'Mineral desconocido.';
+  if (z.amuletos.includes(id)) return 'Ya tienes ese amuleto.';
+  if (z.amuletos.length >= MAX_AMULETOS) return 'No caben más amuletos.';
+  const c = COSTE_AMULETO(m);
+  if ((z.minerales[id] ?? 0) < c.mineral) return 'Faltan minerales.';
+  if (oro < c.oro) return 'Falta oro.';
+  z.minerales[id] -= c.mineral; z.amuletos.push(id); return null;
+}
+/** Suma de bonos de los amuletos puestos, por estadística (fracción: 0.04 = +4%). */
+export function bonoAmuletos(z: EstadoZ5): Record<Estadistica, number> {
+  const o = Object.fromEntries(ESTADISTICAS.map((s) => [s, 0])) as Record<Estadistica, number>;
+  for (const id of z.amuletos) { const m = mineral(id); if (m) o[m.stat] += BONO_AMULETO[m.rareza] / 100; }
+  return o;
+}
+
+// ---------------- Estatuas ----------------
+export interface EstatuaZ5 { id: string; nombre: string; mineral: string; cantidad: number; efecto: Estadistica; bono: number }
+/** Una gran estatua por cada mineral de rareza 5 y 4 (40 en total): bonos permanentes mientras se mantenga en pie. */
+export const ESTATUAS: EstatuaZ5[] = MINERALES.filter((m) => m.rareza >= 4).map((m) => ({
+  id: 'estatua_' + m.id, nombre: 'Estatua de ' + m.nombre, mineral: m.id, cantidad: 40 * m.rareza, efecto: m.stat, bono: m.rareza === 5 ? 0.08 : 0.04,
+}));
+export function levantarEstatua(z: EstadoZ5, id: string): string | null {
+  const e = ESTATUAS.find((s) => s.id === id);
+  if (!e) return 'Estatua desconocida.';
+  if (z.estatuas[id]) return 'Ya está levantada.';
+  if ((z.minerales[e.mineral] ?? 0) < e.cantidad) return 'Faltan minerales.';
+  z.minerales[e.mineral] -= e.cantidad; z.estatuas[id] = 1; return null;
+}
+export function bonoEstatuas(z: EstadoZ5): Record<Estadistica, number> {
+  const o = Object.fromEntries(ESTADISTICAS.map((s) => [s, 0])) as Record<Estadistica, number>;
+  for (const e of ESTATUAS) if (z.estatuas[e.id]) o[e.efecto] += e.bono;
+  return o;
+}
+/** Minerales de las otras zonas que también se encuentran bajo la Z5 (sin petróleo). */
+export const RECURSOS_COMUNES_Z5 = ['hierro', 'cobre', 'carbon', 'piedra', 'oro', 'eter'] as const;
