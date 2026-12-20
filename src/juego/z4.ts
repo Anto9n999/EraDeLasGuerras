@@ -70,7 +70,7 @@ export const puedeRomperHielo = (z: EstadoZ4) => !!z.hecho.rompehielos;
 export const protegidoFrio = (z: EstadoZ4) => !!z.hecho.climatizada;
 export const vueloPermitido = (z: EstadoZ4) => !!z.vuelo;
 /** ¿Hace el frío de la Z4 aquí? (todo el norte, también la banquisa). */
-export const hielaAqui = (y: number) => y < 0;
+export const hielaAqui = (y: number) => y < 0 || y >= ALTO; // v0.99.306: y el desierto nevado del sur (Z5)
 
 // ---------------- yacimientos de los Antiguos (Z3) ----------------
 export type Hallazgo = Saber | 'forja';

@@ -1,6 +1,6 @@
 // Bestiario y domesticación: especies, nidos por bioma, el establo del jugador (criadero), la incubadora y las crías.
 // Funciones puras (sin DOM). El combate contra las bestias salvajes y la captura viven en combate.ts.
-import { azar, T, ampliarTerreno } from '../mundo/mundo';
+import { azar, T, ampliarTerreno, ALTO } from '../mundo/mundo';
 import type { Economia } from './economia';
 import { activo, eraDe, efectosClases } from './economia';
 import { plazasExtraCriaderoEra, ritmoIncubadoraEra, valorEra } from './mejorasEra';
@@ -223,6 +223,7 @@ export function especieDe(tipo: number, r = 0): Especie | null {
 export const CELDA_NIDO = 52;
 export interface Nido { clave: string; x: number; y: number; especie: Especie; nivel: number }
 export function nidosEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number, transitable: (x: number, y: number) => boolean): Nido[] {
+  y1 = Math.min(y1, ALTO - 1); if (y0 > y1) return []; // v0.99.306: el desierto nevado (Z5) no hereda esto del mundo de arriba
   const out: Nido[] = [];
   for (let j = Math.floor(y0 / CELDA_NIDO); j <= Math.floor(y1 / CELDA_NIDO); j++)
     for (let i = Math.floor(x0 / CELDA_NIDO); i <= Math.floor(x1 / CELDA_NIDO); i++) {
@@ -253,6 +254,7 @@ export const CELDA_ZONA = 36;
 export interface Zona { clave: string; x: number; y: number; tipo: number; max: number }
 /** Zonas donde van apareciendo bestias salvajes al azar (cada zona, 1-3 a la vez) aunque no haya nido. Fijas por semilla. */
 export function zonasEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number, transitable: (x: number, y: number) => boolean): Zona[] {
+  y1 = Math.min(y1, ALTO - 1); if (y0 > y1) return []; // v0.99.306: el desierto nevado (Z5) no hereda esto del mundo de arriba
   const out: Zona[] = [];
   for (let j = Math.floor(y0 / CELDA_ZONA); j <= Math.floor(y1 / CELDA_ZONA); j++)
     for (let i = Math.floor(x0 / CELDA_ZONA); i <= Math.floor(x1 / CELDA_ZONA); i++) {

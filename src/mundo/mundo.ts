@@ -40,8 +40,10 @@ export const T = {
   ISLA_ACANTILADO: 40, ISLA_VOLCANICA: 41, BOSQUE_SUMERGIDO: 42, PILAR: 43, PRADO_MARINO: 50,
   // Z3 (Reinadas): grieta de dragones, cañones y bosque de pilares. Z4 (Norte): icebergs y montañas de hielo. Z1: secuoyas.
   GRIETA_DRAGONES: 44, CANON: 45, BOSQUE_PILARES: 46, ICEBERG: 47, MONTANA_HIELO: 48, SECUOYAS: 49,
+  // v0.99.306: Z5 (Sur): el hielo grueso que rodea su costa (solo lo rompe el rompehielos pesado) y su desierto nevado
+  HIELO_GRUESO: 51, DESIERTO_NEVADO: 52,
 } as const;
-export const NUM_TIPOS = 51;
+export const NUM_TIPOS = 53;
 /** v0.99.190: los cinco biomas propios del norte. */
 export const BIOMAS_POLARES: readonly number[] = [T.BOSQUE_ESCARCHA, T.GEISERES, T.TURBERA_HELADA, T.AGUJAS_HIELO, T.ESTEPA_MAMUT];
 
@@ -51,11 +53,11 @@ export const NOMBRE_TIPO = [
   'Acantilado', 'Rampa', 'Cascada', 'Taiga', 'Estepa', 'Manglar', 'Tierras rojas', 'Abismo',
   'Yermo de ceniza', 'Bosque arcano', 'Campos de cristal', 'Ciénaga de brea', 'Chatarral', 'Calzada de latón', 'Mar bravo', 'Mar helado',
   'Bosque de escarcha', 'Campos de géiseres', 'Turbera helada', 'Agujas de hielo', 'Estepa del mamut', 'Alta montaña',
-  'Isla de acantilados', 'Isla volcánica', 'Bosque hundido', 'Cima de pilar', 'Grieta de dragones', 'Cañones', 'Bosque de pilares', 'Iceberg', 'Montaña de hielo', 'Secuoyas', 'Prado marino',
+  'Isla de acantilados', 'Isla volcánica', 'Bosque hundido', 'Cima de pilar', 'Grieta de dragones', 'Cañones', 'Bosque de pilares', 'Iceberg', 'Montaña de hielo', 'Secuoyas', 'Prado marino', 'Hielo grueso', 'Desierto nevado',
 ];
 /** Multiplicador de velocidad a pie (0 = infranqueable). */
-export const VELOCIDAD = [0, 0, 0, 0.35, 0.9, 1, 0.75, 0.6, 0.85, 0.6, 0.45, 0.8, 0.95, 0.8, 0.5, 0.7, 0, 0, 0, 0.75, 0, 0.7, 0.95, 0.55, 0.8, 0, 0.8, 0.65, 0.6, 0.4, 0.7, 1.05, 0, 0, 0.7, 0.75, 0.5, 0.55, 0.9, 0.6, 0.8, 0.7, 0.45, 0.9, 0.7, 0.8, 0.65, 0.6, 0.45, 0.7, 1];
-export const esAgua = (t: number) => t <= 3 || t === T.ARRECIFE || t === T.CASCADA || t === T.MAR_BRAVO || t === T.MAR_HELADO;
+export const VELOCIDAD = [0, 0, 0, 0.35, 0.9, 1, 0.75, 0.6, 0.85, 0.6, 0.45, 0.8, 0.95, 0.8, 0.5, 0.7, 0, 0, 0, 0.75, 0, 0.7, 0.95, 0.55, 0.8, 0, 0.8, 0.65, 0.6, 0.4, 0.7, 1.05, 0, 0, 0.7, 0.75, 0.5, 0.55, 0.9, 0.6, 0.8, 0.7, 0.45, 0.9, 0.7, 0.8, 0.65, 0.6, 0.45, 0.7, 1, 0, 0.7];
+export const esAgua = (t: number) => t <= 3 || t === T.ARRECIFE || t === T.CASCADA || t === T.MAR_BRAVO || t === T.MAR_HELADO || t === T.HIELO_GRUESO;
 
 // ---------------- Dimensiones ----------------
 export const BASE = 16384; // el mundo original (aprobado): el cuadrante noroeste de hoy, SIN CAMBIOS
@@ -81,8 +83,15 @@ export const BANQUISA = 5000;
 /** Franja de hielo roto que hace de degradado entre el mar normal y el mar helado (casillas). */
 export const DESHIELO = 900;
 /** Alto total del mundo, de Y_MIN a ALTO. */
-export const ALTO_TOTAL = ALTO - Y_MIN;
 export const enNorte = (y: number) => y < 0;
+/** v0.99.306: la Z5, el DESIERTO NEVADO DEL SUR (y de ALTO a Y_MAX): una banquisa de hielo grueso (que el rompehielos normal no
+ *  rompe) y, detrás, un desierto de nieve lleno de bocas de cueva selladas. Solo hay mundo para x >= 0. */
+export const SUR = 12288;
+export const Y_MAX = ALTO + SUR;
+export const ALTO_TOTAL = Y_MAX - Y_MIN;
+/** Ancho de la banquisa de hielo grueso (casillas, contadas desde ALTO). */
+export const BANQUISA_SUR = 5000;
+export const enSur = (y: number) => y >= ALTO;
 /** Clave numérica única de una casilla (las de x ≥ 0, como siempre; las del Poniente, negativas). */
 const BASE_N = ALTO * OESTE + OESTE + 1; // v0.99.149: las claves del norte, por debajo de las del Poniente
 export const claveXY = (x: number, y: number) => (y < 0 ? -(BASE_N + (-y - 1) * ANCHO_TOTAL + (x - X_MIN)) : x >= 0 ? y * ANCHO + x : -(y * OESTE + (-x)));
@@ -128,6 +137,7 @@ const suave = (a: number, b: number, v: number) => { const t = clamp((v - a) / (
 /** "Continentalidad" de un punto: < 0.5 es mar. Lisa (sin detalle fino): sirve para niveles y vistas lejanas. */
 export function continente(x: number, y: number) {
   if (y < 0) return continenteNorte(x, y);
+  if (y >= ALTO) return continenteSur(x, y);
   if (x >= ANCHO_VIEJO) return continenteReinado(x, y);
   if (x < 0) return continentePoniente(x, y);
   const qx = fbm(x / 2600, y / 2600, S + 1, 3), qy = fbm(x / 2600, y / 2600, S + 2, 3);
@@ -181,6 +191,21 @@ function continenteNorte(x: number, y: number) {
     const isl = fbm(x / 110, y / 110, S + 205, 3), zona = fbm(x / 1500, y / 1500, S + 206, 2);
     if (zona > 0.42 && isl > 0.7) return 0.5 + (isl - 0.7) * 2.6; // v0.99.296: icebergs
   }
+  return c;
+}
+
+/** v0.99.306: el desierto nevado del sur (Z5). Al norte, la banquisa de hielo grueso (BANQUISA_SUR casillas); detrás, tierra
+ *  de nieve con costas, cordilleras y mar helado en los bordes. */
+function continenteSur(x: number, y: number) {
+  const d = y - ALTO;
+  const qx = fbm(x / 2600, y / 2600, S + 301, 3), qy = fbm(x / 2600, y / 2600, S + 302, 3);
+  const wx = x + (qx - 0.5) * 2600, wy = y + (qy - 0.5) * 2600;
+  let c = (fbm(wx / 3400, wy / 3400, S + 303, 6) - 0.5) * 2.7 + 0.74;
+  const rr = Math.abs(fbm(wx / 1800, wy / 1800, S + 304, 3) * 2 - 1);
+  c -= 0.4 * Math.max(0, 1 - rr / 0.06);
+  c -= (1 - suave(BANQUISA_SUR, BANQUISA_SUR + 900, d)) * 0.95;
+  const b = Math.min(x - 2000, ANCHO - x, SUR - d) / 2200;
+  if (b < 1) c -= (1 - Math.max(0, b)) * (1 - Math.max(0, b)) * 1.3;
   return c;
 }
 
@@ -764,6 +789,7 @@ export const NIVEL_NIEVE = 10;
 /** v1.4: biomas nuevos, solo a más de 5200 casillas del inicio (el mapa aprobado del jugador no cambia). */
 function bioma(x: number, y: number, nivel: number, c: number): number {
   if (y < 0) return biomaNorte(x, y, nivel);
+  if (y >= ALTO) return biomaSur(x, y, nivel);
   const b = biomaBase(x, y, nivel, c);
   if (x >= ANCHO_VIEJO && grietaDragones(x, y) < 1.02) return biomaReinado(x, y, nivel, b);
   if (nivel >= 4 && b !== T.CUMBRE && b !== T.GLACIAR && fuerzaCordillera(x, y) > 0.3) {
@@ -793,6 +819,13 @@ function biomaPoniente(x: number, y: number, nivel: number, b: number): number {
   if (b === T.MONTANA || b === T.ALTA_MONTANA || b === T.VOLCAN) return T.ISLA_ACANTILADO;
   if (b === T.CUMBRE || b === T.GLACIAR) return b;
   return T.PRADO_MARINO;
+}
+/** v0.99.306: Z5. Desierto de nieve (más helado que la Z4), con cumbres y glaciares en lo alto. */
+function biomaSur(x: number, y: number, nivel: number): number {
+  if (nivel >= NIVEL_NIEVE - 1) return T.CUMBRE;
+  if (nivel >= 5) return T.MONTANA_HIELO;
+  if (fbm(x / 500, y / 500, S + 310, 3) > 0.66) return T.GLACIAR;
+  return T.DESIERTO_NEVADO;
 }
 /** v0.99.149: biomas del continente helado: glaciares, tundra, taiga y cumbres (sin playas: la costa es hielo). */
 function biomaNorte(x: number, y: number, nivel: number): number {
@@ -893,6 +926,12 @@ function clasificar(x: number, y: number, h: number, c: number): number {
     if (-y < DESHIELO && fbm(x / 30, y / 30, S + 207, 3) > 0.3 + 0.45 * (-y / DESHIELO)) return T.PROFUNDO;
     return T.MAR_HELADO;
   }
+  if (cf < 0.5 && y >= ALTO) {
+    // v0.99.306: junto al mundo el hielo está roto (placas entre agua abierta); más al sur es hielo grueso
+    const d = y - ALTO;
+    if (d < DESHIELO && fbm(x / 30, y / 30, S + 307, 3) > 0.3 + 0.45 * (d / DESHIELO)) return T.PROFUNDO;
+    return d < DESHIELO ? T.MAR_HELADO : T.HIELO_GRUESO;
+  }
   if (cf < 0.5) return x < 0 ? (esMarBravo(x, y) ? T.MAR_BRAVO : mar(x, y, c)) : enCalzada(x, y) ? T.CALZADA : mar(x, y, c);
   const nivel = nivelDe(h);
   if (!Number.isNaN(lagoEn(x, y, h))) return T.LAGO;
@@ -921,7 +960,7 @@ function nivelClasificado(t: number, x: number, y: number, h: number) {
 }
 /** Casilla "en bruto" (sin acantilados): tipo de suelo y nivel. Para vistas lejanas. */
 export function muestra(x: number, y: number): { tipo: number; nivel: number } {
-  if (x < X_MIN || y < Y_MIN || x >= ANCHO || y >= ALTO) return { tipo: y < 0 ? T.MAR_HELADO : T.PROFUNDO, nivel: 0 };
+  if (x < X_MIN || y < Y_MIN || x >= ANCHO || y >= Y_MAX || (y >= ALTO && x < 0)) return { tipo: y < 0 ? T.MAR_HELADO : T.PROFUNDO, nivel: 0 };
   const c = continente(x, y);
   const h = alturaNiveles(x + 0.5, y + 0.5, c);
   const tipo = clasificar(x, y, h, c);
@@ -953,7 +992,7 @@ function calcularTrozo(cx: number, cy: number): Trozo {
   for (let j = 0; j < NP; j++)
     for (let i = 0; i < NP; i++) {
       const x = x0 + i, y = y0 + j, k = j * NP + i;
-      if (x < X_MIN || y < Y_MIN || x >= ANCHO || y >= ALTO) { sue[k] = y < 0 ? T.MAR_HELADO : T.PROFUNDO; continue; }
+      if (x < X_MIN || y < Y_MIN || x >= ANCHO || y >= Y_MAX || (y >= ALTO && x < 0)) { sue[k] = y < 0 ? T.MAR_HELADO : T.PROFUNDO; continue; }
       const h = (alt[j * NA + i] + alt[j * NA + i + 1] + alt[(j + 1) * NA + i] + alt[(j + 1) * NA + i + 1]) / 4;
       const t = clasificar(x, y, h, continente(x, y));
       sue[k] = t;
@@ -1029,7 +1068,7 @@ export function trozo(cx: number, cy: number): Trozo {
   trozos.set(k, t);
   return t;
 }
-const fuera = (x: number, y: number) => x < X_MIN || y < Y_MIN || x >= ANCHO || y >= ALTO;
+const fuera = (x: number, y: number) => x < X_MIN || y < Y_MIN || x >= ANCHO || y >= Y_MAX || (y >= ALTO && x < 0);
 // ---------------- Talar ----------------
 /** Árboles talados: casilla → cuándo (ms). Un bosque talado es un claro hasta que rebrota. */
 export const REBROTE = 20 * 60 * 1000;

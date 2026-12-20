@@ -2,7 +2,7 @@
 // donde se sube o se baja) hay una fortaleza con guarnición de saurios. Quien la vence se queda el paso: los demás
 // reyes que lo crucen le pagan peaje (lo cobra el servidor), y su dueño gana una renta de oro.
 // Las fortalezas salen de la semilla del mapa (iguales para todos); en la nube solo se guarda quién manda.
-import { azar, nombreProcedural, tipoEn, T } from '../mundo/mundo';
+import { azar, nombreProcedural, tipoEn, T, ALTO } from '../mundo/mundo';
 
 export const CELDA_PASO = 240;
 /** Radio (casillas) alrededor de la fortaleza en el que se paga peaje y se cuenta que cruzas. */
@@ -104,6 +104,7 @@ export const rentaDe = (clave: string) => (clave.endsWith(',isla') ? 2 * RENTA_O
 
 /** Pasos con fortaleza dentro del rectángulo (deterministas y cacheados). */
 export function pasosEn(x0: number, y0: number, x1: number, y1: number, escalera: (x: number, y: number) => number, transitable: (x: number, y: number) => boolean): Paso[] {
+  y1 = Math.min(y1, ALTO - 1); if (y0 > y1) return []; // v0.99.306: el desierto nevado (Z5) no hereda esto del mundo de arriba
   const out: Paso[] = [];
   // el punto puede quedar hasta 45 casillas fuera de su celda: mirar también las vecinas
   for (let j = Math.floor((y0 - 45) / CELDA_PASO); j <= Math.floor((y1 + 45) / CELDA_PASO); j++)

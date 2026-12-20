@@ -1,5 +1,5 @@
 /** v1.5: cuevas. Entradas repartidas por el mapa, escena propia (mapa de casillas), 50 criaturas y recursos de cueva. Solo lógica (sin pantalla). */
-import { azar, T } from '../mundo/mundo';
+import { azar, T, ALTO } from '../mundo/mundo';
 import * as MI from './minerales';
 
 // ---------------- entradas en el mapa ----------------
@@ -17,6 +17,7 @@ export function cuevaDe(ci: number, cj: number, tipoEn: (x: number, y: number) =
   return { clave: claveCueva(ci, cj), x, y, prof, semilla: Math.floor(azar(ci, cj, 8105) * 1e9) };
 }
 export function cuevasEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number, centro = 8192): Cueva[] {
+  y1 = Math.min(y1, ALTO - 1); if (y0 > y1) return []; // v0.99.306: el desierto nevado (Z5) no hereda esto del mundo de arriba
   const out: Cueva[] = [];
   for (let cj = Math.floor(y0 / CELDA_CUEVA); cj <= Math.floor(y1 / CELDA_CUEVA); cj++)
     for (let ci = Math.floor(x0 / CELDA_CUEVA); ci <= Math.floor(x1 / CELDA_CUEVA); ci++) {

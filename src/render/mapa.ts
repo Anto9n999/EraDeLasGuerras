@@ -72,6 +72,7 @@ const ROCA_HIELO = mk('#9cc4dc', '#5a88a8', '#e4f4fc', '#2a4458');
 function rocaDe(suelo: number, nivel: number): Roca {
   if (suelo === T.CANON) return ROCA_CANON;
   if (suelo === T.ICEBERG || suelo === T.MONTANA_HIELO) return ROCA_HIELO;
+  if (suelo === T.DESIERTO_NEVADO) return ROCA_NIEVE;
   if (suelo === T.ISLA_VOLCANICA || suelo === T.GRIETA_DRAGONES) return ROCA_VOLCAN;
   if (suelo === T.PILAR || suelo === T.ISLA_ACANTILADO || suelo === T.BOSQUE_PILARES) return ROCA_GRIS;
   if (suelo === T.DESIERTO || suelo === T.ARENA || suelo === T.SABANA || suelo === T.TIERRAS_ROJAS) return ROCA_ARENISCA;
@@ -87,7 +88,7 @@ export let vista: HTMLCanvasElement;
 // v1.9.1: la imagen del mundo entero tarda unos segundos en calcularse; se guarda en el navegador (IndexedDB)
 // y las siguientes veces se abre al instante. La clave incluye la semilla, la paleta y VISTA_V (súbela si cambia el generador).
 const VISTA_V = 1;
-const claveVista = () => `vista:${VISTA_V}:${M.SEMILLA}:${M.ANCHO}:${M.X_MIN}:${M.Y_MIN}:${PASO_VISTA}:${COLOR_TIPO.join('')}`;
+const claveVista = () => `vista:${VISTA_V}:${M.SEMILLA}:${M.ANCHO}:${M.X_MIN}:${M.Y_MIN}:${M.Y_MAX}:${PASO_VISTA}:${COLOR_TIPO.join('')}`;
 function bd(): Promise<IDBDatabase> {
   return new Promise((ok, mal) => {
     const rq = indexedDB.open('era-cache', 1);
@@ -127,7 +128,7 @@ export async function generarVista(progreso: (f: number) => void) {
       const m = M.muestra(tx, ty);
       cur[x] = M.esAgua(m.tipo) && m.tipo !== T.RIO && m.tipo !== T.LAGO ? -1 : m.nivel;
       let [r, g, b] = colorSuelo(m.tipo, m.nivel);
-      if (m.tipo === T.MAR_HELADO) [r, g, b] = tonoHielo(tx, ty, 0.5);
+      if (m.tipo === T.MAR_HELADO || m.tipo === T.HIELO_GRUESO) [r, g, b] = tonoHielo(tx, ty, 0.5);
       if (m.tipo === T.PROFUNDO) {
         const k = Math.min(1, Math.max(0, (0.45 - M.continente(tx, ty)) * 5));
         r += (AGUA_PROFUNDA[0] - r) * k; g += (AGUA_PROFUNDA[1] - g) * k; b += (AGUA_PROFUNDA[2] - b) * k;
@@ -212,14 +213,14 @@ function crearComarca(cx: number, cy: number) { return crearOrganico(cx, cy, 4, 
 // borde, en las casillas altas, que son las infranqueables); hacia los otros lados, un reborde de roca.
 // Las rampas se pintan con el color del propio suelo. Suelo de un color liso por bioma.
 const AGUA_COL: Record<number, number[]> = {
-  [T.PROFUNDO]: [36, 92, 160], [T.MAR_BRAVO]: [22, 62, 110], [T.COSTA]: [58, 124, 196], [T.LAGO]: [62, 134, 204], [T.RIO]: [70, 144, 212], [T.ARRECIFE]: [80, 170, 196], [T.CASCADA]: [70, 144, 212], [T.MAR_HELADO]: [214, 232, 242],
+  [T.PROFUNDO]: [36, 92, 160], [T.MAR_BRAVO]: [22, 62, 110], [T.COSTA]: [58, 124, 196], [T.LAGO]: [62, 134, 204], [T.RIO]: [70, 144, 212], [T.ARRECIFE]: [80, 170, 196], [T.CASCADA]: [70, 144, 212], [T.MAR_HELADO]: [214, 232, 242], [T.HIELO_GRUESO]: [226, 238, 248],
 };
 const hashP = (x: number, y: number) => M.azar(x, y, 909);
 /** Material de las rampas según el suelo: tierra en la hierba, arena en el desierto, nieve arriba, grava en la roca. */
 function materialRampa(suelo: number): number[] {
   if (suelo === T.DESIERTO || suelo === T.ARENA || suelo === T.SABANA) return [222, 190, 120];
   if (suelo === T.CANON) return [200, 130, 90];
-  if (suelo === T.ICEBERG || suelo === T.MONTANA_HIELO) return [228, 240, 248];
+  if (suelo === T.ICEBERG || suelo === T.MONTANA_HIELO || suelo === T.DESIERTO_NEVADO) return [228, 240, 248];
   if (suelo === T.CUMBRE || suelo === T.GLACIAR || suelo === T.TUNDRA || suelo === T.BOSQUE_ESCARCHA || suelo === T.AGUJAS_HIELO || suelo === T.ESTEPA_MAMUT) return [236, 240, 246];
   if (suelo === T.MONTANA || suelo === T.VOLCAN || suelo === T.ALTA_MONTANA) return [150, 138, 120];
   return [176, 138, 90];
@@ -302,7 +303,7 @@ function rebordeEn(m: Muestras, k: number) { const rb = m.SPT >= 6 ? 3 : 1, L = 
 const tonosHielo = new Map<number, [number, number, number]>();
 export function tonoHielo(x: number, y: number, g: number): [number, number, number] {
   if (tonosHielo.size > 40000) tonosHielo.clear();
-  const lejos = Math.min(1, Math.max(0, (-y) / (M.DESHIELO * 2.2)));
+  const lejos = Math.min(1, Math.max(0, (y >= M.ALTO ? y - M.ALTO : -y) / (M.DESHIELO * 2.2)));
   const costa = Math.min(1, Math.max(0, (M.continente(x, y) - 0.1) / 0.4));
   const k = Math.min(1, lejos * 0.75 + costa * 0.45), j = g * 10;
   return [150 + 80 * k + j, 186 + 52 * k + j, 214 + 30 * k + j];
@@ -331,7 +332,7 @@ function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco:
         // espuma junto a la orilla y brillos sueltos
         const orilla = !agua[k - 1] || !agua[k + 1] || !agua[k - W] || !agua[k + W];
         if (orilla) { put(sx, sy, 214, 236, 248); continue; }
-        if (tipo === T.MAR_HELADO) { // v0.99.149: placas de hielo y grietas, con degradado (más azul junto al mar abierto, más blanco hacia tierra)
+        if (tipo === T.MAR_HELADO || tipo === T.HIELO_GRUESO) { // v0.99.149: placas de hielo y grietas, con degradado (más azul junto al mar abierto, más blanco hacia tierra)
           const tx = Math.floor(wx / SPT), ty = Math.floor(wy / SPT), kt = ty * 70000 + tx;
           let tono = tonosHielo.get(kt);
           if (!tono) { tono = tonoHielo(tx, ty, 0); tonosHielo.set(kt, tono); }
@@ -614,7 +615,7 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
   const x0 = Math.max(Math.floor(M.X_MIN / tam), Math.floor((cam.x - cam.W / 2 / cam.s) / tam));
   const x1 = Math.min(M.ANCHO / tam - 1, Math.floor((cam.x + cam.W / 2 / cam.s) / tam));
   const y0 = Math.max(Math.floor(M.Y_MIN / tam), Math.floor((cam.y - cam.H / 2 / cam.s) / tam));
-  const y1 = Math.min(M.ALTO / tam - 1, Math.floor((cam.y + cam.H / 2 / cam.s) / tam));
+  const y1 = Math.min(M.Y_MAX / tam - 1, Math.floor((cam.y + cam.H / 2 / cam.s) / tam));
   const falta: [number, number, number][] = [];
   const pintar = (l: HTMLCanvasElement, ax: number, ay: number, t: number, sx0 = 0, sy0 = 0, sw = l.width, sh = l.height, wx = ax * t, wy = ay * t, ww = t, wh = t) => {
     const [sx, sy] = aPantalla(cam, wx, wy);

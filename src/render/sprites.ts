@@ -14,6 +14,7 @@ export const COLOR_TIPO = [
   '#8a8478', // v0.99.191: alta montaña (roca de las cordilleras)
   // v0.99.296: biomas exclusivos por zona
   '#8aa860', '#4a3a34', '#3f6a58', '#b0a48a', '#4a2a22', '#b4542e', '#4a5a40', '#d6ecf6', '#a8c4d8', '#2a5a2a', '#6fb24e',
+  '#dcecf4', '#e8eef2', // v0.99.306: hielo grueso y desierto nevado (Z5)
 ];
 
 export function lienzo(w: number, h: number) {

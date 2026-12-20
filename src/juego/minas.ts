@@ -1,5 +1,5 @@
 /** v1.4: minería. Yacimientos repartidos de forma procedimental por el mapa; se descubren, se explotan con minas de extracción y se agotan. */
-import { azar, BASE } from '../mundo/mundo';
+import { azar, BASE, ALTO } from '../mundo/mundo';
 import { valorEra } from './mejorasEra';
 import type { Recurso } from './economia';
 
@@ -34,6 +34,7 @@ export function yacimientoDe(ci: number, cj: number, tipoEn: (x: number, y: numb
   return { clave: claveYac(ci, cj), x, y, kind, riq, reserva: reservaDe(riq) };
 }
 export function yacimientosEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number): Yacimiento[] {
+  y1 = Math.min(y1, ALTO - 1); if (y0 > y1) return []; // v0.99.306: el desierto nevado (Z5) no hereda esto del mundo de arriba
   const out: Yacimiento[] = [];
   for (let cj = Math.floor(y0 / CELDA); cj <= Math.floor(y1 / CELDA); cj++)
     for (let ci = Math.floor(x0 / CELDA); ci <= Math.floor(x1 / CELDA); ci++) {

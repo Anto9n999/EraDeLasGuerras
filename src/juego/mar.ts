@@ -2,7 +2,7 @@
 // a bordo (salen del mapa) y bajan con él al pisar tierra. Por mares, lagos y ríos se navega más rápido que a pie.
 // En alta mar aparecen barcos piratas saurios; el barco del Rey dispara solo (como una torre). En las playas de las
 // islas hay tesoros que se recogen al pasar (vuelven a los 30 min).
-import { azar, T } from '../mundo/mundo';
+import { azar, T, ALTO } from '../mundo/mundo';
 import type { Recurso } from './economia';
 
 /** Casillas por las que se navega (el arrecife y las cascadas no). */
@@ -11,7 +11,7 @@ export const navegable = (t: number) => t === T.PROFUNDO || t === T.COSTA || t =
 export const VEL_BARCO = 1.35;
 export const velBarco = (brujula: boolean, vapor = false, helice = false) => VEL_BARCO * (brujula ? 1.25 : 1) * (vapor ? 1.4 : 1) * (helice ? 1.35 : 1);
 /** v0.99.16: el mar bravo del Poniente solo lo cruzan los barcos de vapor. */
-export const navegablePara = (t: number, vapor: boolean, rompehielos = false) => navegable(t) || (vapor && t === T.MAR_BRAVO) || (rompehielos && t === T.MAR_HELADO);
+export const navegablePara = (t: number, vapor: boolean, rompehielos = false, pesado = false) => navegable(t) || (vapor && t === T.MAR_BRAVO) || (rompehielos && t === T.MAR_HELADO) || (pesado && t === T.HIELO_GRUESO); // v0.99.306: el hielo grueso de la Z5 pide el rompehielos pesado
 /** Tropas a esta distancia del Rey suben a bordo al embarcar. */
 export const RADIO_EMBARQUE = 10;
 /** Oro por minuto por nivel de Puerto (comercio marítimo). */
@@ -33,7 +33,7 @@ export function altaMar(x: number, y: number, tipoEn: (x: number, y: number) => 
   for (let r = 2; r <= radio; r += 2.5)
     for (let a = 0; a < 8; a++) {
       const t = tipoEn(x + Math.cos((a / 8) * Math.PI * 2) * r, y + Math.sin((a / 8) * Math.PI * 2) * r);
-      if (!navegable(t) && t !== T.ARRECIFE && t !== T.MAR_BRAVO && t !== T.MAR_HELADO) return false;
+      if (!navegable(t) && t !== T.ARRECIFE && t !== T.MAR_BRAVO && t !== T.MAR_HELADO && t !== T.HIELO_GRUESO) return false;
     }
   return true;
 }
@@ -67,6 +67,7 @@ function tesoroDeCelda(i: number, j: number, tipoEn: (x: number, y: number) => n
   return null;
 }
 export function tesorosEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number): Tesoro[] {
+  y1 = Math.min(y1, ALTO - 1); if (y0 > y1) return []; // v0.99.306: el desierto nevado (Z5) no hereda esto del mundo de arriba
   const out: Tesoro[] = [];
   // el punto puede quedar hasta 70 casillas fuera de su celda: mirar también las vecinas
   for (let j = Math.floor((y0 - 70) / CELDA_TESORO); j <= Math.floor((y1 + 70) / CELDA_TESORO); j++)

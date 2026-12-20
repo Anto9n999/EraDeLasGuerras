@@ -19,7 +19,7 @@ import { DEF_Z4, ORDEN_Z4 } from './vehiculosZ4';
 import * as AG from './armasGuerra';
 import * as NC from './nocturnos';
 import { factorSuministro } from './suministros';
-import { azar, T, esVado, ALCANCE_MESETA, ANCHO_VIEJO } from '../mundo/mundo';
+import { azar, T, esVado, ALCANCE_MESETA, ANCHO_VIEJO, ALTO } from '../mundo/mundo';
 import * as AS2 from './arsenal';
 import * as CD from './caballeriaDino';
 import * as LE2 from './legendarios';
@@ -494,7 +494,7 @@ export function campamentosEn(x0: number, y0: number, x1: number, y1: number, tr
       if (azar(i, j, 991) > 0.2) continue;
       const x = i * CELDA_CAMP + 8 + Math.floor(azar(i, j, 992) * (CELDA_CAMP - 16));
       const y = j * CELDA_CAMP + 8 + Math.floor(azar(i, j, 993) * (CELDA_CAMP - 16));
-      if (x >= ANCHO_VIEJO || y < 0) continue; // v0.99.14: en las Tierras Reinadas no hay saurios: mandan los reinos (v0.99.150: ni en el continente helado)
+      if (x >= ANCHO_VIEJO || y < 0 || y >= ALTO) continue; // v0.99.306: ni en el desierto nevado (Z5). v0.99.14: en las Tierras Reinadas no hay saurios: mandan los reinos (v0.99.150: ni en el continente helado)
       let ok = true;
       for (let dy = -2; dy <= 2 && ok; dy++) for (let dx = -2; dx <= 2 && ok; dx++) ok = transitable(x + dx, y + dy);
       if (!ok) continue;
@@ -505,7 +505,7 @@ export function campamentosEn(x0: number, y0: number, x1: number, y1: number, tr
 /** Nidos de bestias en la zona, sin los que caen encima de un campamento saurio. */
 export function nidosEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number, transitable: (x: number, y: number) => boolean): Nido[] {
   const camps = campamentosEn(x0 - 14, y0 - 14, x1 + 14, y1 + 14, transitable);
-  return B.nidosEn(x0, y0, x1, y1, tipoEn, transitable).filter((n) => n.y >= 0 && camps.every((k) => dist(k, n) > 14)); // v0.99.150: los dinosaurios no viven en el hielo
+  return B.nidosEn(x0, y0, x1, y1, tipoEn, transitable).filter((n) => n.y >= 0 && n.y < ALTO && camps.every((k) => dist(k, n) > 14)); // v0.99.150: los dinosaurios no viven en el hielo
 }
 export function huevosEn(c: Combate, n: Nido, ahora: number) {
   return Math.max(0, B.huevosMax(n.nivel) - (c.nidos[n.clave] ?? []).filter((t) => t > ahora).length);

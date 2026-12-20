@@ -33,6 +33,13 @@ export function normalizarZ5(x?: Partial<EstadoZ5> | null): EstadoZ5 {
   n.estatuas = { ...(x.estatuas ?? {}) }; n.rompehielosPesado = !!x.rompehielosPesado;
   return n;
 }
+/** ¿Se puede construir el rompehielos pesado? Hace falta el rompehielos normal y un Puerto. */
+export function motivoPesado(z: EstadoZ5, tieneRompehielos: boolean, puerto: boolean): string | null {
+  if (z.rompehielosPesado) return 'Ya lo tienes.';
+  if (!tieneRompehielos) return 'Primero construye el rompehielos normal (Z4).';
+  if (!puerto) return 'Hace falta un Puerto.';
+  return null;
+}
 export const puedeFabricarBomba = (z: EstadoZ5) => MATS_Z4.every((m) => z.mats[m] >= COSTE_BOMBA[m]);
 export function fabricarBomba(z: EstadoZ5): string | null {
   if (!puedeFabricarBomba(z)) return 'Faltan materiales de la Z4 para la bomba.';

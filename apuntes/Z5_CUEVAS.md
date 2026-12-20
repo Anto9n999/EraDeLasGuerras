@@ -13,9 +13,13 @@
 - Bombas (materiales Z4: salitre, azufre, resina de hielo, cristal polar), abrir cuevas, rompehielos pesado (nivel 2), ventisca (fases y destrucción).
 - Amuletos (máx. 6, bono por rareza) y 40 estatuas (minerales de rareza 4-5).
 
+## Hecho (etapa 2, v0.99.306): región sur de superficie
+- `mundo.ts`: SUR, Y_MAX, BANQUISA_SUR, `continenteSur`, `biomaSur`, tipos HIELO_GRUESO y DESIERTO_NEVADO. Fuera: x<0 en el sur es mar.
+- Rompehielos pesado en el panel del Puerto; frío y turbulencias al sur; los generadores del mundo viejo no entran (test).
+
 ## PENDIENTE (etapas siguientes)
-2. Geometría: región sur (y >= ALTO), hielo grueso, `tipoEn`, turbulencias; conseguir los materiales Z4 (yacimientos/fauna del norte).
-3. Rompehielos pesado y fábrica de bombas (edificio propio); ventisca real en superficie.
+2b. Conseguir los materiales Z4 (salitre, azufre, resina, cristal polar: yacimientos/fauna del norte); fauna y flora de superficie del desierto nevado.
+3. Fábrica de bombas (edificio propio), bocas de cueva en la superficie; ventisca real en superficie.
 4. Capa subterránea: generación de galerías, enlaces, cavernas construibles, entrada/salida del Rey.
 5. Sprites de fauna, monstruos y vegetación de los 20 biomas (con el estándar de animar.ts).
 6. Minerales en el juego (minado), amuletos y estatuas con edificio y menú, bonos aplicados.

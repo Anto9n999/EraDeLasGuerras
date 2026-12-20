@@ -215,6 +215,7 @@ import * as EL from './juego/escenasLugares';
 import * as EEP from './juego/escenasEpilogo';
 import * as MH from './juego/musicaHistoria';
 import * as Z4 from './juego/z4';
+import * as Z5 from './juego/z5';
 import * as PAS from './juego/pistasAtasco';
 import * as HR from './juego/harem';
 import * as DCO from './juego/decoracion'; // v0.99.180
@@ -324,6 +325,7 @@ const estado = {
   mochila: {} as FL.Mochila,
   /** v0.99.149: la Z4 (arqueología, rompehielos, armadura climatizada) */
   z4: Z4.nuevoZ4(),
+  z5: Z5.nuevoZ5(), // v0.99.306
   hielo: RH.nuevoHielo(), // v0.99.150: reinos del hielo (Z4)
   botinDado: [] as string[], // v0.99.194: ciudades que ya dieron su botín (solo una vez)
   deco: DCO.nuevaDeco(), // v0.99.180: muebles del salón del trono
@@ -496,6 +498,7 @@ function cargar(d: Datos | null) {
     estado.transporte = d.transporte ?? TR.nuevoTransporte();
     estado.mochila = d.mochila ?? {};
     estado.z4 = Z4.normalizarZ4(d.z4);
+    estado.z5 = Z5.normalizarZ5(d.z5);
     estado.hielo = RH.normalizarHielo(d.hielo);
     estado.botinDado = Array.isArray(d.botinDado) ? d.botinDado.filter((k: unknown) => typeof k === 'string') : [];
     estado.caldera = DC.normalizarDC(d.caldera);
@@ -574,7 +577,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
-  return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
+  return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
     mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz };
 }
@@ -1778,7 +1781,7 @@ function guardarAlCerrar() {
 
 /** Si el Rey ha quedado en una casilla imposible, buscar la tierra transitable más cercana. */
 /** v0.99.16: ¿puede navegar el barco del Rey por este tipo de casilla? */
-function navegaRey(t: number) { return MAR.navegablePara(t, TC.tiene(estado.eco, 'casco_vapor'), Z4.puedeRomperHielo(estado.z4)); }
+function navegaRey(t: number) { return MAR.navegablePara(t, TC.tiene(estado.eco, 'casco_vapor'), Z4.puedeRomperHielo(estado.z4), estado.z5.rompehielosPesado); }
 function asegurarSuelo() {
   const { x, y } = estado.rey;
   if (M.VELOCIDAD[M.tipoEn(x, y)] > 0) return;
@@ -5877,7 +5880,7 @@ const mctx = mini.getContext('2d')!;
 const MINI_LADO = 2400; // casillas que abarca
 function ventanaMini() {
   const L = Math.min(MINI_LADO, M.ANCHO_TOTAL);
-  const x0 = Math.max(M.X_MIN, Math.min(M.ANCHO - L, cam.x - L / 2)), y0 = Math.max(M.Y_MIN, Math.min(M.ALTO - L, cam.y - L / 2));
+  const x0 = Math.max(M.X_MIN, Math.min(M.ANCHO - L, cam.x - L / 2)), y0 = Math.max(M.Y_MIN, Math.min(M.Y_MAX - L, cam.y - L / 2));
   return { x0, y0, L };
 }
 mini.addEventListener('pointerdown', (e) => {
@@ -6119,7 +6122,7 @@ function buscarSitioLibre() {
     const n = Math.max(1, Math.round((2 * Math.PI * r) / 12));
     for (let a = 0; a < n; a++) {
       const tx = Math.floor(cx + Math.cos((a / n) * Math.PI * 2) * r), ty = Math.floor(cy + Math.sin((a / n) * Math.PI * 2) * r);
-      if (tx < 40 || ty < 40 || tx > M.ANCHO - 40 || ty > M.ALTO - 40) continue;
+      if (tx < 40 || ty < 40 || tx > M.ANCHO - 40 || ty > M.ALTO - 40) continue; // (solo el mundo viejo)
       if (V.ciudadDemasiadoCerca(tx + 0.5, ty - 0.5, vec, miUid())) continue;
       if (motivoSitio(tx, ty)) continue;
       sitio = { tx, ty, fijo: true }; cam.x = tx + 0.5; cam.y = ty; zoomObjetivo = Math.max(zoomObjetivo, 18); A.sonar('clic');
@@ -7556,6 +7559,9 @@ $('panel-ed').addEventListener('click', (e) => {
       A.sonar('maquina', 0.8); avisar(`🌬 ${n} volador${n === 1 ? '' : 'es'} con estabilizadores polares: ya cruzan las turbulencias del norte.`, 'bien'); firmaPanel = ''; guardar();
       break;
     }
+    case 'z5pesado': { const no = Z5.motivoPesado(estado.z5, !!estado.z4.hecho.rompehielos, hayPuerto()); if (no) { avisar(no, 'mal'); break; }
+      if (!E.pagar(eco, Z5.COSTE_ROMPEHIELOS_PESADO as never)) { avisar('Te faltan recursos.', 'mal'); break; }
+      estado.z5.rompehielosPesado = true; A.sonar('victoria'); avisar('🧊 ¡Tu Puerto bota el ROMPEHIELOS PESADO! Ya rompe el hielo grueso del sur: allí te espera el desierto nevado (Z5).', 'bien'); firmaPanel = ''; guardar(); break; }
     case 'z4': { const sb = el.dataset.v as Z4.Saber, no = Z4.motivoConstruir(estado.z4, sb, hayPuerto()); if (no) { avisar(no, 'mal'); break; } // v0.99.149
       if (!E.pagar(eco, Z4.COSTE_CONSTRUIR[sb] as never)) { avisar('Te faltan recursos.', 'mal'); break; }
       estado.z4.hecho[sb] = true; A.sonar('victoria'); avisar(sb === 'rompehielos' ? '🧊 ¡Tu Puerto bota el ROMPEHIELOS! Ya puedes navegar por la banquisa del norte hacia el continente helado.' : '🧥 ¡Armaduras climatizadas para todo tu ejército! El frío de la Z4 ya no os hace daño.', 'bien'); firmaPanel = ''; guardar(); break; }
@@ -8077,7 +8083,7 @@ function actualizar(dt: number) {
     cam.y += (r.y - 0.5 - desfaseTercera() - cam.y) * f; // v0.83: en tercera persona la cámara mira por delante del Rey
   }
   cam.x = Math.max(M.X_MIN, Math.min(M.ANCHO, cam.x));
-  cam.y = Math.max(M.Y_MIN, Math.min(M.ALTO, cam.y));
+  cam.y = Math.max(M.Y_MIN, Math.min(M.Y_MAX, cam.y));
 }
 
 // ---------------- Dibujo ----------------
@@ -9523,24 +9529,24 @@ function tickZ4(dt: number) {
   }
   // el rompehielos abre un canal que se vuelve a helar al cabo de un minuto (siempre hace falta rompehielos)
   for (const [k, t] of estelaHielo) { if (t - dt <= 0) estelaHielo.delete(k); else estelaHielo.set(k, t - dt); }
-  if (m.navegando && r.y < 0 && Z4.puedeRomperHielo(z)) {
+  if (m.navegando && (r.y < 0 || r.y >= M.ALTO) && Z4.puedeRomperHielo(z)) {
     const rc = VZ.radioCanal(flotaTipos()); // v0.99.153: con barcos de la Z4, el canal es más ancho
     for (let dy = -rc; dy <= rc; dy++) for (let dx = -rc; dx <= rc; dx++) {
       const tx = Math.floor(r.x) + dx, ty = Math.floor(r.y) + dy;
-      if (M.tipoEn(tx, ty) === M.T.MAR_HELADO) estelaHielo.set(M.claveXY(tx, ty), Z4.REHIELO + Math.random() * 8);
+      if (M.tipoEn(tx, ty) === M.T.MAR_HELADO || (M.tipoEn(tx, ty) === M.T.HIELO_GRUESO && estado.z5.rompehielosPesado)) estelaHielo.set(M.claveXY(tx, ty), Z4.REHIELO + Math.random() * 8);
     }
   }
   // turbulencias: nada que vuele entra en la Z4 hasta vencer a sus reinos
-  for (const u of m.unidades) if (u.bando === 'rey' && u.y < 1 && !ARD.esBarco(u.tipo) && !ASC.cruzaTurbulencias(C.DEFU[u.tipo], u)) { // v0.99.150: sólo pasan los voladores con estabilizadores polares
-    u.y = 1.5; if ((turbT -= dt) <= 0) { turbT = 20; avisar(Z4.vueloPermitido(z) ? '🌪 Turbulencias del norte: este volador no tiene estabilizadores polares. Pónselos en la Forja del Ascenso o en el panel ❄ del Puerto/Biblioteca.' : '🌪 Turbulencias del norte: nada que vuele puede cruzar hacia el continente helado. Vence a los cuatro reinos del hielo para aprender el vuelo polar.', 'mal'); }
+  for (const u of m.unidades) if (u.bando === 'rey' && (u.y < 1 || u.y > M.ALTO - 1) && !ARD.esBarco(u.tipo) && !ASC.cruzaTurbulencias(C.DEFU[u.tipo], u)) { // v0.99.150: sólo pasan los voladores con estabilizadores polares (v0.99.306: también al sur, Z5)
+    u.y = u.y < 1 ? 1.5 : M.ALTO - 1.5; if ((turbT -= dt) <= 0) { turbT = 20; avisar(Z4.vueloPermitido(z) ? '🌪 Turbulencias del norte: este volador no tiene estabilizadores polares. Pónselos en la Forja del Ascenso o en el panel ❄ del Puerto/Biblioteca.' : '🌪 Turbulencias del norte: nada que vuele puede cruzar hacia el continente helado. Vence a los cuatro reinos del hielo para aprender el vuelo polar.', 'mal'); }
   }
   // el frío de la Z4
   tickVentisca(dt);
   tickNorte(dt); // v0.99.152
   if (Z4.hielaAqui(r.y) && !Z4.protegidoFrio(z) && m.rey.muerto <= 0 && !trucos.dios && !abrigo(r.x, r.y)) { // v0.99.151: junto a la hoguera de un puesto no hace frío
-    const k = estado.mil.navegando ? Z4.FRIO_BARCO : 1;
+    const k = (estado.mil.navegando ? Z4.FRIO_BARCO : 1) * (r.y >= M.ALTO ? Z5.FRIO_Z5_POR_SEG / Z4.FRIO_POR_SEG : 1); // la Z5 es más fría
     m.rey.vida -= C.vidaRey(m) * Z4.FRIO_POR_SEG * k * dt; // si llega a 0, el combate lo da por caído (vuelve a su castillo)
-    for (const u of m.unidades) if (u.bando === 'rey' && u.y < 0 && !C.DEFU[u.tipo].vuela && !abrigo(u.x, u.y)) u.vida -= C.vidaMax(u) * Z4.FRIO_POR_SEG * dt;
+    for (const u of m.unidades) if (u.bando === 'rey' && Z4.hielaAqui(u.y) && !C.DEFU[u.tipo].vuela && !abrigo(u.x, u.y)) u.vida -= C.vidaMax(u) * Z4.FRIO_POR_SEG * dt;
     if ((frioT -= dt) <= 0) { frioT = 25; avisar(Z4.tienePlano(z, 'climatizada') ? '🥶 ¡Frío mortal! Construye las armaduras climatizadas (panel del Puerto o de la Biblioteca) o vuelve al sur.' : `🥶 ¡Frío mortal! Sin ARMADURAS CLIMATIZADAS, el Rey y sus tropas se congelan. Es una tecnología perdida: excava yacimientos en las Tierras Reinadas (${z.frag.climatizada}/${Z4.FRAG_NEC}).`, 'mal'); }
   }
 }
@@ -9566,6 +9572,10 @@ function dibujarAntiguo(y: Z4.Yacimiento) {
   if (est === 'excavando') { px(13, -10, 1, 9, '#5a3a1a'); px(12, -11, 4, 2, '#8a8a8a'); const f = Math.min(1, (estado.z4.exc[y.clave] ?? 0) / Z4.DURA_EXCAVAR); px(-14, -28, 28, 3, '#1a1410'); px(-13, -27, 26 * f, 1, '#f2c230'); }
   if (s >= 2) rotulo(`${y.nombre}${est === 'hecho' ? ' · excavado' : est === 'excavando' ? ' · excavando…' : ' · yacimiento de los Antiguos'}`, x, yy - 32 * k, 12, est === 'hecho' ? '#9a9a9a' : '#9fe0ff');
 }
+function filaPesado() { // v0.99.306: rompehielos pesado (Z5)
+  const z = estado.z5, no = Z5.motivoPesado(z, !!estado.z4.hecho.rompehielos, hayPuerto()), coste = Object.entries(Z5.COSTE_ROMPEHIELOS_PESADO).map(([r, v]) => `${v} ${E.NOMBRE_RECURSO[r as E.Recurso]?.toLowerCase() ?? r}`).join(', ');
+  return `<div class="dato">🧊 <b>Rompehielos pesado</b>${z.rompehielosPesado ? ' · <b>✔ construido</b>' : ''}<br><small>Casco reforzado que rompe el hielo grueso que rodea el desierto nevado del sur (Z5). Allí hace aún más frío y también hay turbulencias.</small>${z.rompehielosPesado ? '' : `<br><button class="mini ${no ? '' : 'primario'}" data-acc="z5pesado" ${no ? `disabled title="${esc(no)}"` : ''}>Construir (${coste})</button>${no ? ` <small>${esc(no)}</small>` : ''}`}</div>`;
+}
 function panelZ4() {
   const z = estado.z4, fila = (s: Z4.Saber) => {
     const no = Z4.motivoConstruir(z, s, hayPuerto()), coste = Object.entries(Z4.COSTE_CONSTRUIR[s]).map(([r, v]) => `${v} ${E.NOMBRE_RECURSO[r as E.Recurso]?.toLowerCase() ?? r}`).join(', ');
@@ -9575,7 +9585,7 @@ function panelZ4() {
   const hi = estado.hielo, nR = RH.ORDEN_HIELO.length;
   const premios = RH.RECOMPENSAS.map((p, i) => `<br>${RH.recompensa(hi, i + 1) ? '✔' : '🔒'} <b>${i + 1}.º reino</b>: ${p.icono} ${p.nombre}${hi.capitales[i] ? ` <small>(${RH.DEF_HIELO[hi.capitales[i]].nombre})</small>` : ''} <small>· ${p.desc}</small>`).join('');
   const reinosH = `<div class="dato">👑 <b>Reinos del hielo</b>: rendidos ${hi.capitales.length}/${nR} ${RH.ORDEN_HIELO.map((id) => `<span title="${esc(RH.DEF_HIELO[id].nombre)}" style="opacity:${hi.capitales.includes(id) ? 1 : 0.35}">${RH.DEF_HIELO[id].icono}</span>`).join(' ')}<br><small>Saquea la capital de un reino y se RINDE: es una muestra de fuerza, no una conquista. Deja de atacarte, te concede una colonia en sus tierras y te da un premio según el orden:</small>${premios}</div>${estado.z4.forja ? ' · ⚒ Forja del Ascenso descubierta' : ' · ⚒ busca la Forja de los Antiguos en las ruinas del continente helado'}</div>`;
-  return reinosH + filaAcondicionar() + filasNorte() + `<h3 class="tec-titulo">❄ Tecnologías perdidas · el continente helado (Z4)</h3><p class="sub">Al norte del mundo, tras una banquisa que sólo cruza un rompehielos, está el continente helado. Sus planos se recuperan excavando los yacimientos de los Antiguos en las Tierras Reinadas (E junto a uno; ${Z4.COSTE_EXCAVAR.oro} de oro y ${Z4.COSTE_EXCAVAR.comida} de comida).</p>${Z4.SABERES.map(fila).join('')}`;
+  return reinosH + filaPesado() + filaAcondicionar() + filasNorte() + `<h3 class="tec-titulo">❄ Tecnologías perdidas · el continente helado (Z4)</h3><p class="sub">Al norte del mundo, tras una banquisa que sólo cruza un rompehielos, está el continente helado. Sus planos se recuperan excavando los yacimientos de los Antiguos en las Tierras Reinadas (E junto a uno; ${Z4.COSTE_EXCAVAR.oro} de oro y ${Z4.COSTE_EXCAVAR.comida} de comida).</p>${Z4.SABERES.map(fila).join('')}`;
 }
 // ---------------- v0.99.150: vuelo polar y Forja del Ascenso ----------------
 /** Tropas del Rey vivas (no barcos) agrupadas por tipo. */
@@ -10159,6 +10169,8 @@ function cambiarAguaTierra(x: number, y: number) {
     firmaEj = '';
   } else if (t === T.MAR_HELADO && !Z4.puedeRomperHielo(estado.z4)) { // v0.99.149: la banquisa de la Z4
     if (performance.now() - avisoPuertoT > 6000) { avisoPuertoT = performance.now(); avisar(Z4.tienePlano(estado.z4, 'rompehielos') ? '🧊 La banquisa del norte: tienes el plano del ROMPEHIELOS. Constrúyelo en tu Puerto (panel del Puerto).' : `🧊 Hielo hasta donde alcanza la vista: sólo un ROMPEHIELOS lo cruza. Es una tecnología perdida: excava yacimientos de los Antiguos en las Tierras Reinadas (${estado.z4.frag.rompehielos}/${Z4.FRAG_NEC} fragmentos del plano).`, 'mal'); }
+  } else if (t === T.HIELO_GRUESO && !estado.z5.rompehielosPesado) { // v0.99.306: el hielo grueso de la Z5
+    if (performance.now() - avisoPuertoT > 6000) { avisoPuertoT = performance.now(); avisar(Z4.puedeRomperHielo(estado.z4) ? '🧊 Hielo GRUESO del sur: tu rompehielos no lo rompe. Hace falta el ROMPEHIELOS PESADO (panel del Puerto, pestaña de tecnologías perdidas).' : '🧊 Un hielo enorme cierra el sur. Primero hace falta un rompehielos (Z4) y después uno pesado.', 'mal'); }
   } else if (t === T.MAR_BRAVO && !TC.tiene(estado.eco, 'casco_vapor')) { // v0.99.16
     if (performance.now() - avisoPuertoT > 6000) { avisoPuertoT = performance.now(); avisar('🌊 Olas como casas: el MAR BRAVO del Poniente hunde los barcos de vela. Investiga «Casco de vapor» (navegación, era del Vapor) para cruzarlo.', 'mal'); }
   } else if (M.VELOCIDAD[t] > 0 && !MAR.navegable(t)) {
