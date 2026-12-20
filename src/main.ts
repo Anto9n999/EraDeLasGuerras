@@ -216,6 +216,7 @@ import * as EEP from './juego/escenasEpilogo';
 import * as MH from './juego/musicaHistoria';
 import * as Z4 from './juego/z4';
 import * as Z5 from './juego/z5';
+import * as SB from './mundo/subterraneo';
 import * as PAS from './juego/pistasAtasco';
 import * as HR from './juego/harem';
 import * as DCO from './juego/decoracion'; // v0.99.180
@@ -916,6 +917,7 @@ function dibujarParticulasEstacion(luz: number) {
   ctx.restore();
 }
 function dibujarClima() {
+  if (cam.y >= M.Y_SUP) return dibujarOscuridadSubt(); // v0.99.308: bajo tierra no hay cielo
   const t = Date.now(), luz = luzAhora(), W = cam.W, H = cam.H;
   if (gActual?.ev.tinte) { ctx.fillStyle = gActual.ev.tinte; ctx.fillRect(0, 0, W, H); } // v0.49: tinte del evento global
   if (!opcionesClima()) return;
@@ -9496,9 +9498,33 @@ function bocaCercaRey(): Z5.BocaCueva | null { const r = estado.rey; return r.y 
 function usarBoca() {
   const b = bocaCercaRey(); if (!b) return;
   const z = estado.z5;
-  if (z.abiertas[b.clave]) return avisar(`🕳 La boca de cueva está abierta. Abajo empiezan las galerías (${Z5.biomaZ5(b.bioma)?.nombre ?? 'cuevas'}), pero aún no están excavadas: llegarán en una versión próxima.`);
+  if (z.abiertas[b.clave]) return bajarCueva(b);
   const no = Z5.abrirCueva(z, b.clave); if (no) return avisar(no, 'mal');
   A.sonar('trueno', 0.9); JG.confeti(b.x, b.y - 1, 40); avisar('💥 ¡La bomba abre la boca de la cueva! Una corriente de aire cálido sube de las profundidades.', 'bien'); firmaPanel = ''; guardar();
+}
+/** Baja por la boca abierta a la entrada del bioma de esa cueva. */
+function bajarCueva(b: Z5.BocaCueva) {
+  const i = Z5.BIOMAS_Z5.findIndex((q) => q.id === b.bioma), e = SB.subterraneo(M.SEMILLA).entradas[Math.max(0, i)];
+  estado.z5.regreso = { x: b.x, y: b.y + 1.5 };
+  estado.rey.x = e.x; estado.rey.y = M.Y_SUP + e.y; irAlRey(); A.sonar('puerta', 0.8);
+  avisar(`🕳 Bajas a ${Z5.BIOMAS_Z5[Math.max(0, i)].nombre}. Las galerías se enlazan: sigue los túneles hasta una gran caverna. La escalera de salida está en cada sala de entrada.`, 'bien'); guardar();
+}
+const subtCercaSalida = () => estado.rey.y >= M.Y_SUP && M.tipoEn(estado.rey.x, estado.rey.y) === M.T.SALIDA_SUBT;
+function subirCueva() {
+  const g = estado.z5.regreso ?? { x: M.ANCHO_VIEJO / 2, y: M.ALTO + 6000 };
+  estado.rey.x = g.x; estado.rey.y = g.y; asegurarSuelo(); irAlRey(); A.sonar('puerta', 0.8); avisar('🪜 Subes por la escalera: vuelves a la nieve del desierto.', 'bien'); guardar();
+}
+/** Bioma subterráneo de una casilla (o null). */
+const biomaSubtEn = (x: number, y: number) => { const t = M.tipoEn(x, y); return M.esSueloSubt(t) ? Z5.BIOMAS_Z5[t - M.SUELO_SUBT] : null; };
+/** Oscuridad de la cueva: solo se ve lo que alumbra el Rey (más o menos según el bioma). */
+function dibujarOscuridadSubt() {
+  const b = biomaSubtEn(estado.rey.x, estado.rey.y), luz = b?.luz ?? 'tenue';
+  const a = (luz === 'brillante' ? 0.45 : luz === 'media' ? 0.68 : luz === 'tenue' ? 0.8 : 0.9) * (cam.s < 6 ? 0.4 : 1), radio = Math.max(220, (luz === 'brillante' ? 16 : luz === 'media' ? 12 : luz === 'tenue' ? 9 : 6) * cam.s);
+  const [px, py] = aPantalla(cam, estado.rey.x, estado.rey.y);
+  const g = ctx.createRadialGradient(px, py, radio * 0.25, px, py, radio);
+  g.addColorStop(0, 'rgba(2,2,8,0)'); g.addColorStop(1, `rgba(2,2,8,${a})`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, cam.W, cam.H);
+  if (b) { ctx.fillStyle = b.color + '14'; ctx.fillRect(0, 0, cam.W, cam.H); }
 }
 function dibujarBoca(b: Z5.BocaCueva) {
   const s = cam.s, [x, y] = aPantalla(cam, b.x, b.y), k = Math.max(1, s / 8), abierta = !!estado.z5.abiertas[b.clave];
@@ -14506,6 +14532,7 @@ function accion() {
   if (tiendaCercaRey()) return entrarTienda();
   if (almacenCercaRey()) return entrarAlmacen();
   if (esposaCercaRey()) return entrarVisita();
+  if (subtCercaSalida()) return subirCueva(); // v0.99.308
   if (bocaCercaRey()) return usarBoca(); // v0.99.307
   if (antiguoCercaRey()) return excavar(); // v0.99.149
   if (jaulaCercaRey()) return abrirJaula(); // v0.99.174
@@ -15769,7 +15796,8 @@ function pintarAccion() {
     else if (consejoCercaRey()) t = '🕵 Entrar en la sala del consejo de tu castillo (E)';
     else if (tiendaCercaRey()) t = '⛺ Entrar en tu tienda de campaña y planear el ataque (E)';
     else if (almacenCercaRey()) t = '📦 Entrar en el almacén y hacer la entrega en persona (E)';
-    else if (bocaCercaRey()) t = Z5.hayBomba(estado.z5, bocaCercaRey()!.clave) ? (estado.z5.abiertas[bocaCercaRey()!.clave] ? '🕳 Boca de cueva abierta: la galería baja a la oscuridad (E)' : `💣 Boca de cueva sellada: abrirla con una bomba (E · tienes ${estado.z5.bombas})`) : '';
+    else if (subtCercaSalida()) t = '🪜 Subir por la escalera a la superficie (E)';
+    else if (bocaCercaRey()) t = Z5.hayBomba(estado.z5, bocaCercaRey()!.clave) ? (estado.z5.abiertas[bocaCercaRey()!.clave] ? '🕳 Boca de cueva abierta: bajar a las galerías (E)' : `💣 Boca de cueva sellada: abrirla con una bomba (E · tienes ${estado.z5.bombas})`) : '';
     else if (antiguoCercaRey()) t = `⛏ Excavar «${antiguoCercaRey()!.nombre}» con arqueólogos (E · ${Z4.COSTE_EXCAVAR.oro} oro, ${Z4.COSTE_EXCAVAR.comida} comida)`;
     else if (jaulaCercaRey()) t = estado.caldera.llevando != null ? '🔒 Jaula de dragones: dejar el que llevas o mirar los demás (E)' : '🔒 Jaula de dragones: coger uno para llevarlo a una colonia del norte (E)';
     else if (calderaCercaRey()) t = estado.caldera.calderas[calderaCercaRey()!.reino] ? '🐉 Entrar en la Gran Caldera del Dragón (E)' : `🏗 Levantar aquí la Gran Caldera del Dragón (E · ${textoCoste(DC.COSTE_CALDERA)})`;

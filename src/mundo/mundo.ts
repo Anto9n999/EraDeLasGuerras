@@ -6,6 +6,7 @@
 // de nivel forman CASCADAS.
 
 import { leerModo, semillaDe } from '../juego/modos';
+import { SUBT_W, SUBT_H, codigoEn as codigoSubt } from './subterraneo';
 
 export const SEMILLA_ORIGINAL = 20261212;
 export const CLAVE_SEMILLA = 'era-de-las-guerras.semilla';
@@ -42,8 +43,13 @@ export const T = {
   GRIETA_DRAGONES: 44, CANON: 45, BOSQUE_PILARES: 46, ICEBERG: 47, MONTANA_HIELO: 48, SECUOYAS: 49,
   // v0.99.306: Z5 (Sur): el hielo grueso que rodea su costa (solo lo rompe el rompehielos pesado) y su desierto nevado
   HIELO_GRUESO: 51, DESIERTO_NEVADO: 52,
+  // v0.99.308: la capa subterránea de la Z5: pared de roca, 20 suelos (uno por bioma, de 54 a 73), la escalera de salida, agua oscura y lava
+  PARED_SUBT: 53, SALIDA_SUBT: 74, AGUA_SUBT: 75, LAVA_SUBT: 76,
 } as const;
-export const NUM_TIPOS = 53;
+export const NUM_TIPOS = 77;
+/** Primer tipo de suelo subterráneo (el del primer bioma). */
+export const SUELO_SUBT = 54;
+export const esSueloSubt = (t: number) => t >= SUELO_SUBT && t < SUELO_SUBT + 20;
 /** v0.99.190: los cinco biomas propios del norte. */
 export const BIOMAS_POLARES: readonly number[] = [T.BOSQUE_ESCARCHA, T.GEISERES, T.TURBERA_HELADA, T.AGUJAS_HIELO, T.ESTEPA_MAMUT];
 
@@ -54,10 +60,13 @@ export const NOMBRE_TIPO = [
   'Yermo de ceniza', 'Bosque arcano', 'Campos de cristal', 'Ciénaga de brea', 'Chatarral', 'Calzada de latón', 'Mar bravo', 'Mar helado',
   'Bosque de escarcha', 'Campos de géiseres', 'Turbera helada', 'Agujas de hielo', 'Estepa del mamut', 'Alta montaña',
   'Isla de acantilados', 'Isla volcánica', 'Bosque hundido', 'Cima de pilar', 'Grieta de dragones', 'Cañones', 'Bosque de pilares', 'Iceberg', 'Montaña de hielo', 'Secuoyas', 'Prado marino', 'Hielo grueso', 'Desierto nevado',
+  'Roca de la cueva', 'Galerías de piedra', 'Bosque de hongos', 'Lago subterráneo', 'Salinas blancas', 'Cavernas de hielo eterno', 'Catacumbas', 'Nido de insectos', 'Túneles de gusanos', 'Selva bajo la roca', 'Géiseres subterráneos',
+  'Ciudades-mina enanas', 'Ruinas hundidas', 'Cristales vivos', 'Jardín de luz fría', 'Cavernas de tormenta', 'Pozos de gas y humo', 'Fundición profunda', 'Abismo', 'Cementerio de dragones', 'Corazón de la Tierra',
+  'Escalera de salida', 'Agua oscura', 'Lava',
 ];
 /** Multiplicador de velocidad a pie (0 = infranqueable). */
-export const VELOCIDAD = [0, 0, 0, 0.35, 0.9, 1, 0.75, 0.6, 0.85, 0.6, 0.45, 0.8, 0.95, 0.8, 0.5, 0.7, 0, 0, 0, 0.75, 0, 0.7, 0.95, 0.55, 0.8, 0, 0.8, 0.65, 0.6, 0.4, 0.7, 1.05, 0, 0, 0.7, 0.75, 0.5, 0.55, 0.9, 0.6, 0.8, 0.7, 0.45, 0.9, 0.7, 0.8, 0.65, 0.6, 0.45, 0.7, 1, 0, 0.7];
-export const esAgua = (t: number) => t <= 3 || t === T.ARRECIFE || t === T.CASCADA || t === T.MAR_BRAVO || t === T.MAR_HELADO || t === T.HIELO_GRUESO;
+export const VELOCIDAD = [0, 0, 0, 0.35, 0.9, 1, 0.75, 0.6, 0.85, 0.6, 0.45, 0.8, 0.95, 0.8, 0.5, 0.7, 0, 0, 0, 0.75, 0, 0.7, 0.95, 0.55, 0.8, 0, 0.8, 0.65, 0.6, 0.4, 0.7, 1.05, 0, 0, 0.7, 0.75, 0.5, 0.55, 0.9, 0.6, 0.8, 0.7, 0.45, 0.9, 0.7, 0.8, 0.65, 0.6, 0.45, 0.7, 1, 0, 0.7, 0, ...new Array(20).fill(0.9), 1, 0, 0];
+export const esAgua = (t: number) => t <= 3 || t === T.ARRECIFE || t === T.CASCADA || t === T.MAR_BRAVO || t === T.MAR_HELADO || t === T.HIELO_GRUESO || t === T.AGUA_SUBT;
 
 // ---------------- Dimensiones ----------------
 export const BASE = 16384; // el mundo original (aprobado): el cuadrante noroeste de hoy, SIN CAMBIOS
@@ -87,8 +96,15 @@ export const enNorte = (y: number) => y < 0;
 /** v0.99.306: la Z5, el DESIERTO NEVADO DEL SUR (y de ALTO a Y_MAX): una banquisa de hielo grueso (que el rompehielos normal no
  *  rompe) y, detrás, un desierto de nieve lleno de bocas de cueva selladas. Solo hay mundo para x >= 0. */
 export const SUR = 12288;
-export const Y_MAX = ALTO + SUR;
+/** Fin de la superficie del sur. Debajo (y de Y_SUP a Y_MAX, x de 0 a SUBT_W) está la capa subterránea de la Z5: 20 biomas de cuevas
+ *  (mundo/subterraneo.ts), con su propio suelo, sin cielo. Se llega por las bocas de cueva abiertas con bombas. */
+export const Y_SUP = ALTO + SUR;
+export const Y_MAX = Y_SUP + SUBT_H;
 export const ALTO_TOTAL = Y_MAX - Y_MIN;
+export { SUBT_W, SUBT_H };
+export const enSubt = (x: number, y: number) => y >= Y_SUP && x >= 0 && x < SUBT_W && y < Y_MAX;
+/** Código de casilla subterránea → tipo del mundo (0 pared, 1..20 suelos, 21 salida, 22 agua oscura, 23 lava). */
+export const tipoSubt = (x: number, y: number) => 53 + codigoSubt(SEMILLA, Math.floor(x), Math.floor(y - Y_SUP));
 /** Ancho de la banquisa de hielo grueso (casillas, contadas desde ALTO). */
 export const BANQUISA_SUR = 5000;
 export const enSur = (y: number) => y >= ALTO;
@@ -137,6 +153,7 @@ const suave = (a: number, b: number, v: number) => { const t = clamp((v - a) / (
 /** "Continentalidad" de un punto: < 0.5 es mar. Lisa (sin detalle fino): sirve para niveles y vistas lejanas. */
 export function continente(x: number, y: number) {
   if (y < 0) return continenteNorte(x, y);
+  if (y >= Y_SUP) return 0;
   if (y >= ALTO) return continenteSur(x, y);
   if (x >= ANCHO_VIEJO) return continenteReinado(x, y);
   if (x < 0) return continentePoniente(x, y);
@@ -422,6 +439,7 @@ function alturaNorte(x: number, y: number, h: number) {
 export const enBandaIceberg = (y: number) => -y > DESHIELO + 300 && -y < BANQUISA - 300;
 /** Altura continua medida en niveles (la terraza de un punto es su parte entera). Bajo el mar, 0. Con los valles de los ríos. */
 export function alturaNiveles(x: number, y: number, c = continente(x, y)) {
+  if (y >= Y_SUP) return 0; // la capa subterránea es llana
   const h = c < 0.5 ? alturaBase(x, y, c) : Math.min(NIVEL_MAX + 0.99, alturaBase(x, y, c) + alzaCordillera(x, y, c));
   return c < 0.5 ? h : Math.min(h, techoRio(x, y));
 }
@@ -960,7 +978,8 @@ function nivelClasificado(t: number, x: number, y: number, h: number) {
 }
 /** Casilla "en bruto" (sin acantilados): tipo de suelo y nivel. Para vistas lejanas. */
 export function muestra(x: number, y: number): { tipo: number; nivel: number } {
-  if (x < X_MIN || y < Y_MIN || x >= ANCHO || y >= Y_MAX || (y >= ALTO && x < 0)) return { tipo: y < 0 ? T.MAR_HELADO : T.PROFUNDO, nivel: 0 };
+  if (y >= Y_SUP && y < Y_MAX && x >= 0 && x < SUBT_W) return { tipo: tipoSubt(x, y), nivel: 0 };
+  if (x < X_MIN || y < Y_MIN || x >= ANCHO || y >= Y_MAX || (y >= ALTO && x < 0)) return { tipo: y < 0 ? T.MAR_HELADO : y >= Y_SUP ? T.PARED_SUBT : T.PROFUNDO, nivel: 0 };
   const c = continente(x, y);
   const h = alturaNiveles(x + 0.5, y + 0.5, c);
   const tipo = clasificar(x, y, h, c);
@@ -992,7 +1011,8 @@ function calcularTrozo(cx: number, cy: number): Trozo {
   for (let j = 0; j < NP; j++)
     for (let i = 0; i < NP; i++) {
       const x = x0 + i, y = y0 + j, k = j * NP + i;
-      if (x < X_MIN || y < Y_MIN || x >= ANCHO || y >= Y_MAX || (y >= ALTO && x < 0)) { sue[k] = y < 0 ? T.MAR_HELADO : T.PROFUNDO; continue; }
+      if (y >= Y_SUP && y < Y_MAX && x >= 0 && x < SUBT_W) { sue[k] = tipoSubt(x, y); continue; } // v0.99.308: la capa subterránea (nivel 0)
+      if (x < X_MIN || y < Y_MIN || x >= ANCHO || y >= Y_MAX || (y >= ALTO && x < 0)) { sue[k] = y < 0 ? T.MAR_HELADO : y >= Y_SUP ? T.PARED_SUBT : T.PROFUNDO; continue; }
       const h = (alt[j * NA + i] + alt[j * NA + i + 1] + alt[(j + 1) * NA + i] + alt[(j + 1) * NA + i + 1]) / 4;
       const t = clasificar(x, y, h, continente(x, y));
       sue[k] = t;
@@ -1068,7 +1088,7 @@ export function trozo(cx: number, cy: number): Trozo {
   trozos.set(k, t);
   return t;
 }
-const fuera = (x: number, y: number) => x < X_MIN || y < Y_MIN || x >= ANCHO || y >= Y_MAX || (y >= ALTO && x < 0);
+const fuera = (x: number, y: number) => x < X_MIN || y < Y_MIN || x >= ANCHO || y >= Y_MAX || (y >= ALTO && x < 0) || (y >= Y_SUP && x >= SUBT_W);
 // ---------------- Talar ----------------
 /** Árboles talados: casilla → cuándo (ms). Un bosque talado es un claro hasta que rebrota. */
 export const REBROTE = 20 * 60 * 1000;
@@ -1257,7 +1277,7 @@ export function malezaDe(x: number, y: number): [number, number][] {
 /** v0.99.150: el índice dentro del trozo usa `& (CHUNK - 1)` (antes `%`, que con x o y negativas daba la casilla equivocada o nada). */
 export function tipoEn(x: number, y: number) {
   x = Math.floor(x); y = Math.floor(y);
-  if (fuera(x, y)) return y < 0 ? T.MAR_HELADO : T.PROFUNDO;
+  if (fuera(x, y)) return y < 0 ? T.MAR_HELADO : y >= Y_SUP ? T.PARED_SUBT : T.PROFUNDO;
   const t = trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).tipos[(y & (CHUNK - 1)) * CHUNK + (x & (CHUNK - 1))];
   if (talados.size && esArbolado(t) && talados.has(claveCasilla(x, y))) return T.PRADERA;
   if (despejados.size && esArbolado(t) && despejados.has(claveCasilla(x, y))) return T.PRADERA;
@@ -1268,7 +1288,7 @@ export const esTocon = (x: number, y: number) => talados.size > 0 && talados.has
 /** Tipo de suelo (el bioma, aunque la casilla sea un acantilado). */
 export function sueloEn(x: number, y: number) {
   x = Math.floor(x); y = Math.floor(y);
-  if (fuera(x, y)) return y < 0 ? T.MAR_HELADO : T.PROFUNDO;
+  if (fuera(x, y)) return y < 0 ? T.MAR_HELADO : y >= Y_SUP ? T.PARED_SUBT : T.PROFUNDO;
   return trozo(Math.floor(x / CHUNK), Math.floor(y / CHUNK)).suelo[(y & (CHUNK - 1)) * CHUNK + (x & (CHUNK - 1))];
 }
 export function nivelEn(x: number, y: number) {

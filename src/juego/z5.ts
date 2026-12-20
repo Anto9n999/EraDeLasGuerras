@@ -6,6 +6,7 @@
  *  · Bajo tierra: 20 biomas, galerías que se enlazan y grandes cavernas donde sí se puede construir.
  *  · 100 minerales exclusivos (5 por bioma): amuletos (estadísticas) y grandes estatuas (producción y bonos). */
 
+import { ORDEN_BIOMAS } from '../mundo/subterraneo';
 // ---------------- Acceso ----------------
 /** Rompehielos de nivel 1 (el de la Z4) o nivel 2 (pesado: hace falta para el hielo grueso de la Z5). */
 export const NIVEL_ROMPEHIELOS_Z5 = 2;
@@ -31,13 +32,14 @@ export const COSTE_ROMPEHIELOS_PESADO = { oro: 6000, acero: 1500, carbon: 800, e
 export const PERIODO_VENTISCA = 480, AVISO_VENTISCA = 45, DURA_VENTISCA = 30;
 export const FRIO_Z5_POR_SEG = 0.02; // más frío que la Z4 (0.012)
 
-export interface EstadoZ5 { bombas: number; acumBomba: number; abiertas: Record<string, boolean>; minerales: Record<string, number>; amuletos: string[]; estatuas: Record<string, number>; rompehielosPesado: boolean; }
+export interface EstadoZ5 { /** v0.99.308: por dónde se bajó (para volver por la escalera de salida) */ regreso?: { x: number; y: number }; bombas: number; acumBomba: number; abiertas: Record<string, boolean>; minerales: Record<string, number>; amuletos: string[]; estatuas: Record<string, number>; rompehielosPesado: boolean; }
 export const nuevoZ5 = (): EstadoZ5 => ({ bombas: 0, acumBomba: 0, abiertas: {}, minerales: {}, amuletos: [], estatuas: {}, rompehielosPesado: false });
 export function normalizarZ5(x?: Partial<EstadoZ5> | null): EstadoZ5 {
   const n = nuevoZ5();
   if (!x) return n;
   n.bombas = Math.max(0, Math.floor(x.bombas ?? 0));
   n.acumBomba = Math.max(0, Number(x.acumBomba) || 0);
+  if (x.regreso && Number.isFinite(x.regreso.x) && Number.isFinite(x.regreso.y)) n.regreso = { x: x.regreso.x, y: x.regreso.y };
   n.abiertas = { ...(x.abiertas ?? {}) }; n.minerales = { ...(x.minerales ?? {}) };
   n.amuletos = Array.isArray(x.amuletos) ? x.amuletos.filter((a) => MINERALES.some((m) => m.id === a)) : [];
   n.estatuas = { ...(x.estatuas ?? {}) }; n.rompehielosPesado = !!x.rompehielosPesado;
@@ -72,7 +74,7 @@ export interface BiomaZ5 {
 }
 const B = (id: string, nombre: string, color: string, suelo: string, luz: Luz, calor: number, vegetacion: string[], animales: string[], monstruos: string[], minerales: string[]): BiomaZ5 =>
   ({ id, nombre, color, suelo, luz, calor, vegetacion, animales, monstruos, minerales });
-export const BIOMAS_Z5: BiomaZ5[] = [
+const BIOMAS_DESORDEN: BiomaZ5[] = [
   B('galerias', 'Galerías de piedra', '#6b6460', '#4a4540', 'tenue', 0, ['liquen gris', 'raíz colgante', 'musgo seco'], ['murciélago de roca', 'ciempiés ciego', 'rata minera'], ['gusano de roca', 'golem de pizarra'], ['Cuarzo grisáceo', 'Pizarra sonora', 'Mica plateada', 'Basalto cantor', 'Granito de eco']),
   B('hongos', 'Bosque de hongos gigantes', '#3b5fa8', '#26304f', 'media', 0.1, ['seta gigante azul', 'esporas luminosas', 'helecho de cueva'], ['escarabajo de seta', 'caracol lumínico', 'polilla pálida'], ['hongo andante', 'señor de las esporas'], ['Micelita', 'Esporita azul', 'Pileo de ópalo', 'Hifa de oro', 'Cuajo de luz']),
   B('lago', 'Lago subterráneo', '#2b6f8c', '#1d3b4a', 'tenue', -0.1, ['junco ciego', 'alga lunar', 'nenúfar pálido'], ['pez ciego', 'salamandra blanca', 'cangrejo de cueva'], ['anguila abisal', 'kraken ciego'], ['Perla negra', 'Coral mudo', 'Nácar profundo', 'Azurita líquida', 'Lágrima de roca']),
@@ -94,6 +96,8 @@ export const BIOMAS_Z5: BiomaZ5[] = [
   B('osario_dragon', 'Cementerio de dragones', '#c0b090', '#3f382a', 'tenue', 0.1, ['hiedra de escama', 'flor de colmillo', 'musgo de ceniza'], ['carroñero alado', 'lagarto huesudo', 'cuervo de ceniza'], ['dragón no-muerto', 'sombra de wyrm'], ['Escama fósil', 'Colmillo de dragón', 'Corazón de ascua', 'Hueso de wyrm', 'Ónice dracónico']),
   B('corazon', 'Corazón de la Tierra', '#e0a030', '#5a3a14', 'brillante', 0.9, ['árbol de fuego', 'flor de núcleo', 'raíz incandescente'], ['fénix menor', 'serpiente de oro', 'lagarto solar'], ['guardián del núcleo', 'titán ígneo'], ['Oricalco', 'Estrella fundida', 'Sol sólido', 'Corazón de tierra', 'Gema primigenia']),
 ];
+/** En el orden de la rejilla subterránea (mundo/subterraneo.ts). */
+export const BIOMAS_Z5: BiomaZ5[] = [...BIOMAS_DESORDEN].sort((a, b) => (ORDEN_BIOMAS as readonly string[]).indexOf(a.id) - (ORDEN_BIOMAS as readonly string[]).indexOf(b.id));
 export const biomaZ5 = (id: string) => BIOMAS_Z5.find((b) => b.id === id);
 
 // ---------------- Minerales exclusivos (100) ----------------
@@ -150,16 +154,16 @@ export const RECURSOS_COMUNES_Z5 = ['hierro', 'cobre', 'carbon', 'piedra', 'oro'
 // ---------------- Bocas de cueva de la superficie ----------------
 export interface BocaCueva { clave: string; x: number; y: number; bioma: string }
 export const CELDA_BOCA = 90;
-import { ALTO, Y_MAX, ANCHO, T, azar } from '../mundo/mundo';
+import { ALTO, Y_SUP, ANCHO, T, azar } from '../mundo/mundo';
 /** Bocas de cueva selladas del desierto nevado (deterministas, una por celda con cierta probabilidad). Sin nada en el mundo de arriba. */
 export function bocasEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number): BocaCueva[] {
   const out: BocaCueva[] = [];
-  y0 = Math.max(y0, ALTO); y1 = Math.min(y1, Y_MAX - 1); if (y0 > y1) return out;
+  y0 = Math.max(y0, ALTO); y1 = Math.min(y1, Y_SUP - 1); if (y0 > y1) return out;
   for (let j = Math.floor(y0 / CELDA_BOCA); j <= Math.floor(y1 / CELDA_BOCA); j++)
     for (let i = Math.floor(x0 / CELDA_BOCA); i <= Math.floor(x1 / CELDA_BOCA); i++) {
       if (azar(i, j, 5501) > 0.45) continue;
       const x = i * CELDA_BOCA + 10 + Math.floor(azar(i, j, 5502) * (CELDA_BOCA - 20)), y = j * CELDA_BOCA + 10 + Math.floor(azar(i, j, 5503) * (CELDA_BOCA - 20));
-      if (x < 0 || x >= ANCHO || y < ALTO || y >= Y_MAX) continue;
+      if (x < 0 || x >= ANCHO || y < ALTO || y >= Y_SUP) continue;
       let ok = true;
       for (let dy = -1; dy <= 1 && ok; dy++) for (let dx = -1; dx <= 1 && ok; dx++) { const t = tipoEn(x + dx, y + dy); ok = t === T.DESIERTO_NEVADO || t === T.GLACIAR || t === T.MONTANA_HIELO; }
       if (!ok) continue;

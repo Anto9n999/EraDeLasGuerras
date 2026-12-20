@@ -213,7 +213,7 @@ function crearComarca(cx: number, cy: number) { return crearOrganico(cx, cy, 4, 
 // borde, en las casillas altas, que son las infranqueables); hacia los otros lados, un reborde de roca.
 // Las rampas se pintan con el color del propio suelo. Suelo de un color liso por bioma.
 const AGUA_COL: Record<number, number[]> = {
-  [T.PROFUNDO]: [36, 92, 160], [T.MAR_BRAVO]: [22, 62, 110], [T.COSTA]: [58, 124, 196], [T.LAGO]: [62, 134, 204], [T.RIO]: [70, 144, 212], [T.ARRECIFE]: [80, 170, 196], [T.CASCADA]: [70, 144, 212], [T.MAR_HELADO]: [214, 232, 242], [T.HIELO_GRUESO]: [226, 238, 248],
+  [T.PROFUNDO]: [36, 92, 160], [T.MAR_BRAVO]: [22, 62, 110], [T.COSTA]: [58, 124, 196], [T.LAGO]: [62, 134, 204], [T.RIO]: [70, 144, 212], [T.ARRECIFE]: [80, 170, 196], [T.CASCADA]: [70, 144, 212], [T.MAR_HELADO]: [214, 232, 242], [T.HIELO_GRUESO]: [226, 238, 248], [T.AGUA_SUBT]: [20, 48, 62],
 };
 const hashP = (x: number, y: number) => M.azar(x, y, 909);
 /** Material de las rampas según el suelo: tierra en la hierba, arena en el desierto, nieve arriba, grava en la roca. */

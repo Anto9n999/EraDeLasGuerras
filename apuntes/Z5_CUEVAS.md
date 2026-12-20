@@ -20,7 +20,11 @@
 ## Hecho (etapa 3, v0.99.307): bombas
 - Las bombas usan materiales que YA dan las colonias del norte (petróleo, antracita azul, gas de las grietas, hierro meteórico). Edificio Fábrica de bombas, bocas de cueva selladas en la superficie del sur, abrirlas con E.
 
+## Hecho (etapa 4, v0.99.308): capa subterránea
+- Zona del mundo bajo el sur (y de Y_SUP a Y_MAX, x de 0 a 1600), generada en `mundo/subterraneo.ts`. Se baja por las bocas abiertas y se sube por la escalera de cada sala de entrada.
+
 ## PENDIENTE (etapas siguientes)
+4b. Criaturas (monstruos y animales), plantas y minerales de los 20 biomas; colonia y edificios en las grandes cavernas (suelo llano); luz de cristales/lava; dibujo de columnas/estalactitas.
 3b. Ventisca real en superficie (destruye lo construido); fauna y flora de superficie del desierto nevado.
 4. Capa subterránea: generación de galerías, enlaces, cavernas construibles, entrada/salida del Rey.
 5. Sprites de fauna, monstruos y vegetación de los 20 biomas (con el estándar de animar.ts).

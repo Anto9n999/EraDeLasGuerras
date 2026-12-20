@@ -4,7 +4,7 @@
  *  · El rompehielos y la ARMADURA CLIMATIZADA son tecnologías perdidas: se recuperan con ARQUEOLOGÍA en los yacimientos de
  *    los Antiguos de las Tierras Reinadas (Z3). Cada excavación da un fragmento de plano; con FRAG_NEC se tiene el plano.
  *  · En la Z4 hace un frío que mata: sin armadura climatizada, el Rey y sus tropas pierden vida poco a poco. */
-import { ANCHO, ANCHO_VIEJO, ALTO, VELOCIDAD, T, azar, X_MIN, NORTE, BANQUISA } from '../mundo/mundo';
+import { ANCHO, ANCHO_VIEJO, ALTO, Y_SUP, VELOCIDAD, T, azar, X_MIN, NORTE, BANQUISA } from '../mundo/mundo';
 import { normalizarTrenPolar } from './trenPolar';
 
 export type Saber = 'rompehielos' | 'climatizada';
@@ -70,7 +70,7 @@ export const puedeRomperHielo = (z: EstadoZ4) => !!z.hecho.rompehielos;
 export const protegidoFrio = (z: EstadoZ4) => !!z.hecho.climatizada;
 export const vueloPermitido = (z: EstadoZ4) => !!z.vuelo;
 /** ¿Hace el frío de la Z4 aquí? (todo el norte, también la banquisa). */
-export const hielaAqui = (y: number) => y < 0 || y >= ALTO; // v0.99.306: y el desierto nevado del sur (Z5)
+export const hielaAqui = (y: number) => y < 0 || (y >= ALTO && y < Y_SUP); // la capa subterránea no tiene ese frío // v0.99.306: y el desierto nevado del sur (Z5)
 
 // ---------------- yacimientos de los Antiguos (Z3) ----------------
 export type Hallazgo = Saber | 'forja';
