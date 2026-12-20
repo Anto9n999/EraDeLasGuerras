@@ -3,6 +3,7 @@
 import type { Dib, Rasgo } from './criaturas';
 import { LISTA_Z5, LISTA_SUP_Z5, type EntradaZ5, type Arq } from '../juego/vidaZ5';
 import { BIOMAS_Z5 } from '../juego/z5';
+import { ENCANTADOS, comoEntrada } from '../juego/vidaZonas';
 
 const mezcla = (hex: string, k: number, a = 255) => '#' + [1, 3, 5].map((o) => { const v = parseInt(hex.slice(o, o + 2), 16); return Math.max(0, Math.min(255, Math.round(v + (a - v) * k))).toString(16).padStart(2, '0'); }).join('');
 const BASE: Record<Arq, Omit<Dib, 'c1' | 'c2' | 'c3'>> = {
@@ -51,4 +52,4 @@ export function dibZ5(e: EntradaZ5): Dib {
   const c1 = mezcla(b.color, 0.3), c2 = mezcla(b.color, 0.6), c3 = e.monstruo ? mezcla(b.color, 0.85) : mezcla(b.color, 0.5, 0);
   return { ...base, f: base.f, w: num(base.w)!, h: num(base.h)!, largo: num(base.largo), alto: num(base.alto), patas: num(base.patas), cab: num(base.cab), hocico: num(base.hocico), cuello: num(base.cuello), cola: num(base.cola), c1, c2, c3, r };
 }
-export const FICHAS_Z5: Record<string, Dib> = Object.fromEntries([...LISTA_Z5, ...LISTA_SUP_Z5].map((e) => [e.id, dibZ5(e)]));
+export const FICHAS_Z5: Record<string, Dib> = Object.fromEntries([...LISTA_Z5, ...LISTA_SUP_Z5, ...ENCANTADOS.map(comoEntrada)].map((e) => [e.id, dibZ5(e)])); // v0.99.346: + encantados del Poniente y las Reinadas

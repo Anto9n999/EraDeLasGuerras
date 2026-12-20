@@ -5,6 +5,7 @@
 import { azar, T, ampliarTerreno, heredarDensidad, SUELO_SUBT } from '../mundo/mundo';
 import { FAUNA_NORTE } from './vidaPolar';
 import { FAUNA_Z5 } from './vidaZ5';
+import { FAUNA_ZONAS } from './vidaZonas';
 
 export type Voz =
   | 'rugido' | 'chillido' | 'siseo' | 'mugido' | 'balido' | 'cloqueo' | 'oink' | 'relincho' | 'aullido' | 'gruñido'
@@ -38,6 +39,7 @@ const { PRADERA: PR, BOSQUE: BO, SELVA: SE, COLINA: CO, MONTANA: MO, CUMBRE: CU,
 
 /** Todos los animales (de granja y salvajes). La clave es el id del sprite (render/criaturas.ts). */
 export const FAUNA = {
+  ...FAUNA_ZONAS, // v0.99.346: 60 animales encantados del Poniente y las Reinadas (vidaZonas.ts)
   ...FAUNA_Z5, // v0.99.309: 100 animales y monstruos de las cuevas de la Z5 (vidaZ5.ts)
   ...FAUNA_NORTE, // v0.99.190: 107 animales del continente helado (vidaPolar.ts)
   // ---- granja ----

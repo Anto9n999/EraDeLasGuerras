@@ -529,6 +529,18 @@ function bicho(g: G, d: Dib, fr: number) {
     cuerpo(cx - 1, h - 3 - r, r, r, d.c1); g.elipse(cx - 1, h - 3 - r, Math.max(1, r - 2), Math.max(1, r - 2), d.c3 ?? luz); g.elipse(cx - 1, h - 3 - r, Math.max(1, r - 3), Math.max(1, r - 3), d.c1); g.p(cx - 1, h - 3 - r, sombra);
     return;
   }
+  if (tiene(d, 'colmillos')) { // v0.99.346: ARAÑAS (antes no se dibujaban): abdomen gordo detrás, cabeza con ojos, ocho patas dobladas que se mueven
+    const ra = Math.max(3, Math.round(w * 0.22)), rb = Math.max(2, Math.round(h * 0.26)), ax = cx - Math.round(ra * 0.6), ay = cy, hx = cx + ra, hr = Math.max(2, Math.round(rb * 0.7));
+    const pc = tono(d.c1, -0.45);
+    for (let i = 0; i < 4; i++) { const px = cx - 1 + i * 2 - 2, o = (i + fr) % 2;
+      g.linea(px, ay, px - 3 + i, ay - rb - 2 + o, pc); g.linea(px - 3 + i, ay - rb - 2 + o, px - 5 + i * 2, ay + rb + 1, pc);
+      g.linea(px, ay, px + 1 + i, ay - rb - 1 - o, pc); g.linea(px + 1 + i, ay - rb - 1 - o, px + 3 + i * 2, ay + rb + 1, pc); }
+    cuerpo(ax, ay, ra, rb); g.r(ax - 1, ay - 1, 3, 1, d.c3 ?? d.c2); g.r(ax, ay - 2, 1, 3, d.c3 ?? d.c2); // marca del lomo
+    cuerpo(hx, ay, hr, hr, tono(d.c1, -0.12));
+    g.p(hx + 1, ay - 1, d.c3 ?? ROJO); g.p(hx + 2, ay - 1, d.c3 ?? ROJO); if (grande) { g.p(hx, ay - 2, d.c3 ?? ROJO); g.p(hx + 2, ay - 2, d.c3 ?? ROJO); }
+    g.p(hx + hr, ay + 1, BLANCO); g.p(hx + hr, ay + 2, BLANCO);
+    return;
+  }
 }
 
 /** Dibuja un fotograma de una ficha. */

@@ -139,6 +139,7 @@ import * as NV from './juego/nieve';
 import * as VZ from './juego/vehiculosZ4';
 import * as AZ5 from './juego/armasZ5';
 import * as AZN from './juego/armadurasZona';
+import * as VZN from './juego/vidaZonas';
 import * as TOPO from './juego/imperioTopo';
 import * as TPL from './juego/trenPolar';
 import * as TR2 from './juego/tiers';
@@ -14651,6 +14652,12 @@ function dibujarAnimal(a: AnimalVivo) {
   } else if (a.flip) { // v0.99.342: sin save/restore (cientos de animales por fotograma)
     const e = escalaRender; ctx.setTransform(-e, 0, 0, e, ox * e, oy * e); ctx.drawImage(spr, dx, 0, dw, dh); ctx.setTransform(e, 0, 0, e, 0, 0);
   } else ctx.drawImage(spr, ox + dx, oy, dw, dh);
+  { const en = VZN.ENCANTADO[a.id]; if (en) { // v0.99.346: los encantados centellean (tres chispas del color de su zona que giran)
+    const col = en.zona === 2 ? '#bff4ff' : '#f0c8ff', r = Math.max(4, spr.width * 0.45) * k, cy = oy + dh * 0.45;
+    ctx.fillStyle = col;
+    for (let i = 0; i < 3; i++) { const an = t * 1.6 + i * 2.09 + a.semilla, al = 0.35 + 0.65 * Math.abs(Math.sin(t * 3 + i + a.semilla)); ctx.globalAlpha = al; const px = Math.round(ox + Math.cos(an) * r), py = Math.round(cy + Math.sin(an) * r * 0.5), q = Math.max(1, Math.round(k * 0.9)); ctx.fillRect(px - q, py, q * 3, q); ctx.fillRect(px, py - q, q, q * 3); }
+    ctx.globalAlpha = 1;
+  } }
   if (!a.dom && a.vida < a.vmax) barraVida(x, y - spr.height * k - sube - 3 * k, Math.max(10, spr.width * 0.6) * k, Math.max(0, a.vida / a.vmax), false);
   if (a.carga > 0) rotulo('❗', x, y - spr.height * k - sube - 10 * k, 13, '#ff5a48');
 }
@@ -14738,6 +14745,12 @@ function cazar(a: AnimalVivo): boolean {
   registrar('fauna', a.id, FA.FAUNA[a.id].nombre, k);
   encargo('cazar');
   for (const [it, n] of botin) FL.dar(estado.mochila, it, n);
+  { const pe = VZN.premioEncanto(a.id, Math.random()); if (pe) { // v0.99.346: animales encantados: su encanto y un mineral de su zona
+    estado.efectos[pe.efecto] = Math.max(estado.efectos[pe.efecto] ?? 0, Date.now()) + VZN.DURA_ENCANTO;
+    if (MI.dar(estado.equipo, pe.mineral, pe.n)) avisar(`Mineral nuevo: ${MI.MINERALES[pe.mineral].nombre}.`, 'bien');
+    avisar(`Su encanto pasa a tu Rey: ${FL.NOMBRE_EFECTO[pe.efecto].replace(/^\S+ /, '')} durante 90 s, y deja ${pe.n} ${MI.MINERALES[pe.mineral].nombre.toLowerCase()}.`, 'bien');
+    JG.estallido(a.x, a.y - 0.6, 18, ['#ffffff', '#d8b8ff', '#8ae8ff'], 3, { g: -2, vida: 0.9, t: 0.2 });
+  } }
   estado.mil.arrasados[a.clave] = Date.now() + FA.REAPARECE_MS;
   faunaT = 0;
   A.voz(FA.FAUNA[a.id].voz, 0.9, 0);
