@@ -10,6 +10,7 @@ import * as PN from './juego/panteonesNorte';
 import { retratoPanteon } from './render/panteonesNorte';
 import * as PRN from './juego/princesasNorte';
 import * as PAR from './juego/princesaArcana';
+import * as TERR from './juego/territorios'; // v0.99.333
 import { alicornioFr } from './render/bestiasArcanas';
 import * as DC from './juego/dragonCaldera';
 import * as TN from './juego/turnos';
@@ -402,6 +403,7 @@ const estado = {
   imperios: IM.nuevosImperios(),
   /** v1.2: poblados NPC vencidos que están en tu área de influencia (dan tributo; no son tuyos). */
   influencia: {} as IM.Influencia,
+  terr: TERR.nuevoTerr(), // v0.99.333
   /** v0.45: caravanas de camino a tu ciudad (nada llega de la nada). */
   transporte: TR.nuevoTransporte(),
   /** v0.27: nivel, equipo, aspecto, héroes y linaje del Rey. */
@@ -500,6 +502,7 @@ function cargar(d: Datos | null) {
     if (d.dip) estado.dip = { rel: {}, asaltos: {}, fundada: 0, ...d.dip };
     estado.imperios = IM.normalizar(d.imperios);
     estado.influencia = d.influencia ?? {};
+  estado.terr = TERR.normalizarTerr(d.terr);
     estado.transporte = d.transporte ?? TR.nuevoTransporte();
     estado.mochila = d.mochila ?? {};
     estado.z4 = Z4.normalizarZ4(d.z4);
@@ -3411,6 +3414,7 @@ function reinoVencido(tipo: string, clave: string, desde?: { x: number; y: numbe
   if (tipo === 'reino-saqueado' && clave.startsWith('hielo:')) { // v0.99.150: ciudad de un reino del hielo
     const q = RH.ciudadHieloDe(clave);
     if (!q) return;
+    ganarTerritorio(clave, q.nombre, q.x, q.y);
     const r = RH.saquearHielo(estado.hielo, q, Date.now()), primera = ASLT.daBotin(estado.botinDado, clave); ASLT.marcarBotin(estado.botinDado, clave); // v0.99.194: el botín, una sola vez
     texto = r.texto + ' Botín:';
     botin = primera ? RH.botinHielo(q) : {};
@@ -3426,6 +3430,7 @@ function reinoVencido(tipo: string, clave: string, desde?: { x: number; y: numbe
   } else if (tipo === 'reino-saqueado') {
     const q = RN.ciudadDe(clave);
     if (!q) return;
+    ganarTerritorio(clave, q.nombre, q.x, q.y);
     const primera = ASLT.daBotin(estado.botinDado, clave); ASLT.marcarBotin(estado.botinDado, clave); // v0.99.194: el botín, una sola vez
     texto = RN.saquear(estado.reinos, q, Date.now()) + ' Botín:';
     botin = primera ? RN.botinCiudad(q) : {};
@@ -3436,6 +3441,7 @@ function reinoVencido(tipo: string, clave: string, desde?: { x: number; y: numbe
     estado.logros.campamentos++; hazana('campamento');
   } else {
     if (clave.startsWith('arcana:')) { botinArcana(clave); return; } // v0.99.332
+    if (clave.startsWith('terr:')) { guarnicionVencida(clave); return; } // v0.99.333
     if (clave.startsWith('princesa:')) { botinPrincesa(clave); return; } // v0.99.169
     if (clave.startsWith('caldera:')) { capturaDragon(clave); return; } // v0.99.173
     if (clave.startsWith('rebelde:')) { rebeldeVencido(clave); return; } // v0.99.176
@@ -8059,7 +8065,7 @@ function actualizar(dt: number) {
     descubrirCerca(dt);
     moverFauna(dt); // v0.97
     vigilarAtasco(dt); moverCompanera(dt); moverCita(dt); // v0.99.140, v0.99.332
-    tickZ4(dt); // v0.99.149
+    tickZ4(dt); tickTerritorios(dt); // v0.99.149 / v0.99.333
     tickZ5(dt); explorarSubt(dt); // v0.99.307 / v0.99.311
     vigilarVillano(); // v0.99.141
     recogerCofres(); // v0.95
@@ -10982,7 +10988,7 @@ function actualizarCombate(dt: number) {
     tipoEn: M.tipoEn,
     planOleada: (o) => !RTM.activa(estado.eco, 'hordas') ? { pospone: 30 } as ReturnType<typeof IM.planOleada> : IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o, Math.random(), estado.influencia),
     estructuras: (actualizarAsaltos(), estructurasEnv()), // v0.99.194
-    pasos: filtrarIncognito([...campHistoria(), ...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60).map((k) => ({ ...k, mult: EJS.escalaEra(E.eraDe(estado.eco)) })), ...guarnicionesTopo(), ...arcanasCerca(), ...RH.hostilesHielo(estado.hielo, estado.rey, 60, Date.now()), ...faunaNorteCerca(transitable), ...lugaresPNCerca(), ...nidosCerca(), ...rebeldesCerca(), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)]),
+    pasos: filtrarIncognito([...campHistoria(), ...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60).map((k) => ({ ...k, mult: EJS.escalaEra(E.eraDe(estado.eco)) })), ...guarnicionesTopo(), ...arcanasCerca(), ...guarnicionesTerr(), ...RH.hostilesHielo(estado.hielo, estado.rey, 60, Date.now()), ...faunaNorteCerca(transitable), ...lugaresPNCerca(), ...nidosCerca(), ...rebeldesCerca(), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)]),
     migracion: ['primavera', 'otono'].includes(CL.estacionDe(Date.now())),
     global: EG.efectosGlobal(gActual?.ev),
     puente: hayPuente,
@@ -11044,6 +11050,7 @@ function actualizarCombate(dt: number) {
     if (s.tipo === 'plaza-tomada') {
       { const q = IM.plazaDe(s.clave!); if (q) { const m = hechoSoc({ t: 'guerra', imperio: q.d.id }); if (m) avisar(m, 'mal'); } }
       const msg = IM.tomarPlaza(estado.imperios, estado.influencia, s.clave!, Date.now());
+      { const q = IM.plazaDe(s.clave!); if (q && msg) ganarTerritorio(s.clave!, q.p.nombre, q.p.x, q.p.y); }
       if (msg) { A.sonar('victoria'); avisar(msg, 'bien'); firmaImperios = ''; guardar(); }
       continue;
     }
@@ -13494,7 +13501,7 @@ function pintarImperios() {
       <div class="regalo" style="flex-wrap:wrap;gap:4px">${acciones} ${bodaTxt}<button class="mini" data-imp="${d.id}" data-acc="ver">📍 Ver en el mapa</button></div>${contactos(d, r)}</div>`;
   };
   const tt = IM.tributoTotal(estado.influencia), ing = IM.ingresoComercio(estado.imperios, nv), def = IM.defensaAliados(estado.imperios, nv);
-  $('imperios-cuerpo').innerHTML = (estado.ciudad ? panelHistorias() : '') + `<p class="nota">${estado.ciudad ? '' : 'Funda tu ciudad primero para poder hacer tratos. '}Ingresos por comercio: <b>+${ing.toFixed(1)} oro/min</b> · Defensa de aliados: <b>+${def}</b> · Tributo de poblados: <b>+${tt.oro} oro, +${tt.hierro} hierro, +${tt.comida} comida /min</b> · Oro: <b>${Math.floor(estado.eco.rec.oro)}</b></p>` + (imperiosConocidos().map(tarjeta).join('') || '<p class="nota">Aún no conoces ningún imperio. Explora lejos de tu ciudad (o compra mapas a mercaderes) para descubrirlos.</p>');
+  $('imperios-cuerpo').innerHTML = (estado.ciudad ? panelHistorias() + panelTerritorios() : '') + `<p class="nota">${estado.ciudad ? '' : 'Funda tu ciudad primero para poder hacer tratos. '}Ingresos por comercio: <b>+${ing.toFixed(1)} oro/min</b> · Defensa de aliados: <b>+${def}</b> · Tributo de poblados: <b>+${tt.oro} oro, +${tt.hierro} hierro, +${tt.comida} comida /min</b> · Oro: <b>${Math.floor(estado.eco.rec.oro)}</b></p>` + (imperiosConocidos().map(tarjeta).join('') || '<p class="nota">Aún no conoces ningún imperio. Explora lejos de tu ciudad (o compra mapas a mercaderes) para descubrirlos.</p>');
 }
 $('b-imperios').onclick = abrirImperios;
 $('b-cerrar-imperios').onclick = cerrarImperios;
@@ -13825,7 +13832,79 @@ function topoTomado(clave: string, desde?: { x: number; y: number }) {
   A.sonar('victoria');
   avisar(`${TOPO.textoConquista(p, todas, estado.z5.topo)} Botín: ${pr.oro} oro, ${pr.hierro} hierro y ${pr.piedra} piedra.`, 'bien');
   if (p.capital) liberarArcana(); // v0.99.332: el Emperador cae y la princesa queda libre
+  ganarTerritorio(clave, p.nombre, p.x, p.y);
   guardar();
+}
+// ---------------- v0.99.333: TERRITORIOS (áreas de influencia por Voronoi que solo dan oro) ----------------
+/** Asentamientos cercanos a (x, y) que se reparten la tierra: ciudades NPC, poblados, plazas topo, tu ciudad y las de otros. */
+function sitiosCerca(x: number, y: number): { x: number; y: number }[] {
+  const R = TERR.MEDIO * 2, out: { x: number; y: number }[] = [];
+  for (const q of RH.ciudadesHieloEn(x - R, y - R, x + R, y + R)) out.push(q);
+  for (const q of RN.ciudadesEn(x - R, y - R, x + R, y + R)) out.push(q);
+  for (const d of IM.IMPERIOS) for (const p of IM.poblados(d)) if (Math.abs(p.x - x) < R && Math.abs(p.y - y) < R) out.push(p);
+  if (y >= M.Y_SUP - R) for (const p of plazasTopo()) if (Math.abs(p.x - x) < R && Math.abs(p.y - y) < R) out.push(p);
+  if (estado.ciudad) out.push(estado.ciudad);
+  for (const v of vecinas) out.push(v);
+  return out;
+}
+const tierraTerr = (x: number, y: number) => { const t = M.muestra(x, y).tipo; return !M.esAgua(t); };
+function ganarTerritorio(clave: string, nombre: string, x: number, y: number) {
+  const ya = estado.terr.mios[clave];
+  const cas = ya?.casillas || TERR.casillasProvincia({ x, y }, sitiosCerca(x, y), tierraTerr);
+  TERR.ganar(estado.terr, { clave, nombre, x, y }, cas, Date.now());
+  if (N.nubeConfigurada && N.cuentaActual()) void N.tomarTerritorio(clave, nombre);
+  if (!ya) setTimeout(() => avisar(`Territorio: la provincia de ${nombre} (${cas.toLocaleString('es')} casillas) pasa a ser tuya y te paga ${TERR.oroPorMin(cas).toFixed(1)} de oro por minuto. Si otro jugador la vence, será suya.`, 'bien'), 2500);
+}
+/** Lo que te paga la provincia de tu ciudad (Voronoi) y tus colonias (solo su zona edificable). Se calcula una vez cada 5 min. */
+let terrPropio = { t: -1e9, cas: 0, col: 0 }, terrRedT = -1e9;
+function casillasPropias() {
+  const ahora = performance.now();
+  if (ahora - terrPropio.t > 300000 && estado.ciudad) {
+    const c = estado.ciudad, cols = estado.eco.edificios.filter((b) => b.tipo === 'colonia').length;
+    terrPropio = { t: ahora, cas: TERR.casillasProvincia(c, sitiosCerca(c.x, c.y), tierraTerr), col: cols * TERR.casillasColonia(radioColonia()) };
+  }
+  return terrPropio;
+}
+function oroTerritoriosMin() { const p = casillasPropias(); return TERR.ingresoNpc(estado.terr) + TERR.oroPorMin(p.cas + p.col); }
+function tickTerritorios(dt: number) {
+  if (!estado.ciudad) return;
+  estado.eco.rec.oro += (oroTerritoriosMin() * dt) / 60;
+  const t = performance.now();
+  if (!N.nubeConfigurada || !N.cuentaActual() || t - terrRedT < 60000 || !TERR.cuantos(estado.terr)) return;
+  terrRedT = t;
+  void N.listarTerritorios().then((l) => {
+    if (!l) return;
+    for (const d of l) {
+      if (!estado.terr.mios[d.clave] || !d.dueno || d.dueno === yoUid()) continue;
+      const tt = TERR.perder(estado.terr, d.clave, d.duenoNombre || 'otro jugador');
+      if (tt) avisar(`Has perdido el territorio de ${tt.nombre}: ${d.duenoNombre || 'otro jugador'} ha vencido la ciudad. Para recuperarlo, vence a su guarnición allí.`, 'mal');
+    }
+    guardar();
+  }).catch(() => {});
+}
+/** Guarniciones de los territorios que te han quitado (hay que vencerlas para recuperarlos). */
+function guarnicionesTerr(): C.Campamento[] {
+  const r = estado.rey, m = EJS.escalaEra(E.eraDe(estado.eco)), out: C.Campamento[] = [];
+  for (const [k, p] of Object.entries(estado.terr.perdidos)) {
+    if (Math.abs(p.x - r.x) > 60 || Math.abs(p.y - r.y) > 60) continue;
+    out.push({ clave: TERR.claveGuarnicion(k), x: p.x + 4, y: p.y + 4, nivel: 5, guardia: TERR.GUARNICION as TipoU[], mult: Math.max(1, m) } as C.Campamento);
+  }
+  return out;
+}
+function guarnicionVencida(k: string) {
+  const clave = TERR.claveDeGuarnicion(k), p = clave && estado.terr.perdidos[clave];
+  if (!clave || !p) return;
+  A.sonar('victoria');
+  ganarTerritorio(clave, p.nombre, p.x, p.y);
+  guardar();
+}
+function panelTerritorios() {
+  const p = casillasPropias(), l = Object.values(estado.terr.mios).sort((a, b) => b.casillas - a.casillas), pe = Object.values(estado.terr.perdidos);
+  return `<h3>Territorios</h3><p class="nota">Cada provincia que dominas te paga oro (más cuantas más casillas tiene). No cambia nada más del juego. Total: <b>+${oroTerritoriosMin().toFixed(1)} oro/min</b>.</p><ul>` +
+    (estado.ciudad ? `<li>Tu ciudad: ${p.cas.toLocaleString('es')} casillas · +${TERR.oroPorMin(p.cas).toFixed(1)}/min</li>` : '') +
+    (p.col ? `<li>Tus colonias (zona edificable): ${p.col.toLocaleString('es')} casillas · +${TERR.oroPorMin(p.col).toFixed(1)}/min</li>` : '') +
+    l.map((t) => `<li>${t.nombre}: ${t.casillas.toLocaleString('es')} casillas · +${TERR.oroPorMin(t.casillas).toFixed(1)}/min</li>`).join('') + '</ul>' +
+    (pe.length ? `<p class="nota">Perdidos (vence a la guarnición para recuperarlos): ${pe.map((t) => `${t.nombre} (de ${t.por})`).join(', ')}</p>` : '');
 }
 function ciudadesEnemigasCerca(radio: number): CiudadAsalto[] {
   const r = estado.rey, ahora = Date.now(), out: CiudadAsalto[] = [];
@@ -16454,6 +16533,7 @@ async function iniciar() {
 
 // API de pruebas
 (window as unknown as Record<string, unknown>).era = {
+  terr: { est: () => estado.terr, ganar: ganarTerritorio, oro: oroTerritoriosMin, panel: panelTerritorios, guarniciones: guarnicionesTerr }, // v0.99.333
   arcana: { liberar: liberarArcana, est: paEst, accion: accionArcana, guaridas: guaridasArcanas, cita: () => citaComp }, // v0.99.332 (pruebas)
   vecinos: (det = false) => habitantes.map((h) => (det ? [h.estado, h.oficio, +h.x.toFixed(1), +h.y.toFixed(1), h.puesto, h.ruta?.length, h.ri] : h.estado)), // pruebas: estado de cada vecino (casa, anda, trabaja, fiesta)
   recetario: () => RR.RECETAS_REINO, // pruebas

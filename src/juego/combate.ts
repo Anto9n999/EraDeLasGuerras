@@ -1375,6 +1375,11 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
         sucesos.push({ tipo: 'fauna-vencida', texto: '', clave, desde });
         continue;
       }
+      if (clave.startsWith('terr:')) { // v0.99.333: guarnición de un territorio que te quitaron
+        c.arrasados[clave] = env.ahora + 10 * 60 * 1000;
+        sucesos.push({ tipo: 'fauna-vencida', texto: '', clave, desde });
+        continue;
+      }
       if (clave.startsWith('arcana:')) { // v0.99.332: guaridas del prado de los unicornios y del glaciar rosa (vuelven a llenarse)
         c.arrasados[clave] = env.ahora + (clave.startsWith('arcana:coloso') ? 40 : 15) * 60 * 1000;
         sucesos.push({ tipo: 'fauna-vencida', texto: '', clave, desde });

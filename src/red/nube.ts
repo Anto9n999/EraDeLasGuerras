@@ -339,6 +339,17 @@ export async function listarPasos(): Promise<DuenoPaso[] | null> {
 export const tomarPaso = (clave: string, nombre: string) => rpc<null>('era_tomar_paso', { clave, nombre });
 export const pagarPeaje = (clave: string) => rpc<number>('era_peaje', { clave });
 
+// ---------------- v0.99.333: territorios (quién domina cada ciudad NPC) ----------------
+export interface DuenoTerr { clave: string; dueno: string | null; duenoNombre: string }
+export async function listarTerritorios(): Promise<DuenoTerr[] | null> {
+  if (!compartido) return null;
+  if (!nubeConfigurada) return null;
+  const r = await conLimite(db().from('era_territorios').select('clave,dueno,dueno_nombre').limit(5000), 8000, null);
+  if (!r || r.error || !r.data) return null;
+  return r.data.map((f) => ({ clave: String(f.clave), dueno: f.dueno ? String(f.dueno) : null, duenoNombre: String(f.dueno_nombre ?? '') }));
+}
+export const tomarTerritorio = (clave: string, nombre: string) => rpc<null>('era_tomar_territorio', { clave, nombre });
+
 // ---------------- v0.99.56: rampas compartidas ----------------
 export async function listarRampas(semilla: number): Promise<[number, number, number][] | null> {
   if (!compartido) return null;

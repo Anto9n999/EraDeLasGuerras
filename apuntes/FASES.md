@@ -438,3 +438,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.330: Z5: colonias en cuevas probadas, incursiones topo mas suaves, lo explorado con otro mapa de cuevas se olvida
 - v0.99.331: Sonidos propios de los vehículos de mina (ataque y motor)
 - v0.99.332: Princesa arcana del subsuelo con 6 caprichos, prado de los unicornios y glaciar de cristal rosa (biomas únicos), icono de oro nuevo
+- v0.99.333: Territorios: áreas de influencia por Voronoi que pagan oro; se pierden si otro jugador vence la ciudad
