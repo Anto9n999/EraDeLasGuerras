@@ -105,6 +105,14 @@ export { SUBT_W, SUBT_H };
 export const enSubt = (x: number, y: number) => y >= Y_SUP && x >= 0 && x < SUBT_W && y < Y_MAX;
 /** Código de casilla subterránea → tipo del mundo (0 pared, 1..20 suelos, 21 salida, 22 agua oscura, 23 lava). */
 export const tipoSubt = (x: number, y: number) => 53 + codigoSubt(SEMILLA, Math.floor(x), Math.floor(y - Y_SUP));
+/** v0.99.310: relieve de las cavernas de la Z5. Solo donde hay suelo abierto en 6 casillas a la redonda (el interior de las
+ *  cavernas grandes) salen terrazas de 1 a 3 niveles, con sus acantilados y escaleras; túneles y salas pequeñas quedan llanos. */
+export function nivelSubt(x: number, y: number): number {
+  const v = fbm(x / 38, y / 38, S + 400, 3);
+  if (v < 0.56) return 0;
+  for (let dy = -6; dy <= 6; dy += 3) for (let dx = -6; dx <= 6; dx += 3) if (!esSueloSubt(tipoSubt(x + dx, y + dy))) return 0;
+  return v > 0.74 ? 3 : v > 0.65 ? 2 : 1;
+}
 /** Ancho de la banquisa de hielo grueso (casillas, contadas desde ALTO). */
 export const BANQUISA_SUR = 5000;
 export const enSur = (y: number) => y >= ALTO;
@@ -978,7 +986,7 @@ function nivelClasificado(t: number, x: number, y: number, h: number) {
 }
 /** Casilla "en bruto" (sin acantilados): tipo de suelo y nivel. Para vistas lejanas. */
 export function muestra(x: number, y: number): { tipo: number; nivel: number } {
-  if (y >= Y_SUP && y < Y_MAX && x >= 0 && x < SUBT_W) return { tipo: tipoSubt(x, y), nivel: 0 };
+  if (y >= Y_SUP && y < Y_MAX && x >= 0 && x < SUBT_W) return { tipo: tipoSubt(x, y), nivel: nivelSubt(x, y) };
   if (x < X_MIN || y < Y_MIN || x >= ANCHO || y >= Y_MAX || (y >= ALTO && x < 0)) return { tipo: y < 0 ? T.MAR_HELADO : y >= Y_SUP ? T.PARED_SUBT : T.PROFUNDO, nivel: 0 };
   const c = continente(x, y);
   const h = alturaNiveles(x + 0.5, y + 0.5, c);
@@ -1011,7 +1019,7 @@ function calcularTrozo(cx: number, cy: number): Trozo {
   for (let j = 0; j < NP; j++)
     for (let i = 0; i < NP; i++) {
       const x = x0 + i, y = y0 + j, k = j * NP + i;
-      if (y >= Y_SUP && y < Y_MAX && x >= 0 && x < SUBT_W) { sue[k] = tipoSubt(x, y); continue; } // v0.99.308: la capa subterránea (nivel 0)
+      if (y >= Y_SUP && y < Y_MAX && x >= 0 && x < SUBT_W) { sue[k] = tipoSubt(x, y); niv[k] = nivelSubt(x, y); continue; } // v0.99.308: la capa subterránea; v0.99.310: con relieve
       if (x < X_MIN || y < Y_MIN || x >= ANCHO || y >= Y_MAX || (y >= ALTO && x < 0)) { sue[k] = y < 0 ? T.MAR_HELADO : y >= Y_SUP ? T.PARED_SUBT : T.PROFUNDO; continue; }
       const h = (alt[j * NA + i] + alt[j * NA + i + 1] + alt[(j + 1) * NA + i] + alt[(j + 1) * NA + i + 1]) / 4;
       const t = clasificar(x, y, h, continente(x, y));

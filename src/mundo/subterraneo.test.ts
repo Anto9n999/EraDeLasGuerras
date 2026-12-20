@@ -19,3 +19,16 @@ describe('capa subterránea de la Z5', () => {
   });
   it('determinista', () => { expect(S.generar(12345).t.slice(0, 5000)).toEqual(sub.t.slice(0, 5000)); expect(S.codigoEn(12345, -1, 5)).toBe(S.PARED); });
 });
+
+import * as MU from './mundo';
+describe('relieve de las cavernas (v0.99.310)', () => {
+  it('hay terrazas solo con suelo abierto alrededor y los tuneles quedan llanos', () => {
+    let con = 0;
+    for (let y = MU.Y_SUP; y < MU.Y_SUP + 400; y += 3) for (let x = 0; x < 400; x += 3) {
+      const n = MU.nivelSubt(x, y);
+      if (n > 0) { con++; for (const [dx, dy] of [[-6, 0], [6, 0], [0, -6], [0, 6]]) expect(MU.esSueloSubt(MU.tipoSubt(x + dx, y + dy))).toBe(true); }
+      expect(n).toBeLessThanOrEqual(3);
+    }
+    expect(con).toBeGreaterThan(0);
+  });
+});

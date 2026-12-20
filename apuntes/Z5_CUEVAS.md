@@ -32,3 +32,4 @@
 
 - v0.99.309 HECHO: criaturas y plantas de los 20 biomas (`vidaZ5.ts`). Pendiente: minerales/amuletos/estatuas, colonia en cavernas, ventisca real, fauna de la superficie.
 - PEDIDO del usuario (pendiente): las cuevas y la superficie de la Z5 deben tener relieve (alturas, desniveles, paredes y estalactitas), no todo plano.
+- v0.99.310 HECHO: relieve en cavernas (nivelSubt). Falta: dibujo de paredes/estalactitas y luz mas clara para ver los desniveles.
