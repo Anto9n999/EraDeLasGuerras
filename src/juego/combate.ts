@@ -45,7 +45,7 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | import('./bestiasZona').EspecieZona // v0.99.297
   | 'arquero' | 'lagarto_explorador' | 'caballeria_raptor' | 'triceratops_carga' | 'ingeniero'
   | 'escalador' | 'globo_saurio' | 'aeronave_saurio' | 'ariete_saurio' | 'torre_asedio'
-  | 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'guardia' | 'polilla' | 'bruma' | 'rata_sombra' | 'tizon' | 'madre_camada' | 'cria_camada' | 'aullador' | 'animero' | 'desenterrador' | 'corrupto_sed' | 'tejedor' | 'mimocofre' | 'sosias' | 'carcoma' | 'ahogapozos' | 'usurpador'
+  | 'lamesombras' | 'trepatejados' | 'cambiapiel' | 'acechador' | 'guardia' | 'polilla' | 'bruma' | 'rata_sombra' | 'tizon' | 'madre_camada' | 'cria_camada' | 'aullador' | 'animero' | 'desenterrador' | 'corrupto_sed' | 'tejedor' | 'ladron_campanas' | 'golem_escarcha' | 'hechicera_luna' | 'esqueleto_luna' | 'mimocofre' | 'sosias' | 'carcoma' | 'ahogapozos' | 'usurpador'
   | 'fusilero_vapor' | 'golem_laton' | 'caballero_vapor' | 'arcanista' | 'golem_cristal' | 'bombardero_brea' | 'legionario_ceniza' | 'dirigible_guerra' | 'archimago'
   | 'salamandra_ceniza' | 'polilla_arcana' | 'cangrejo_cristal' | 'cieno_brea' | 'rata_chatarra'
   | 'marino_bastion' | 'canonero_bastion' | 'capitan_bastion' | 'naufrago' | 'espectro_cripta' | 'golem_coral' | 'guardian_cripta'
@@ -183,7 +183,7 @@ export const DEFU: Record<TipoU, DefU> = {
   ahogapozos: { nombre: 'Ahogapozos', desc: 'Agua que respira con forma de ahogado: frena y envenena.', vida: 110, ataque: 11, alcance: 1.6, vel: 3.4, cd: 1.1 },
   usurpador: { nombre: 'Usurpador', desc: 'El falso consejero, sin máscara: alto, con capa y garras doradas.', vida: 220, ataque: 20, alcance: 1.3, vel: 4.2, cd: 1 },
   acechador: { nombre: 'Acechador del pantano', desc: 'Bestia enorme de las ciénagas. No teme la luz.', vida: 900, ataque: 28, alcance: 1.6, vel: 2.6, cd: 1.6 },
-  guardia: { nombre: 'Guardia de la ciudad', desc: 'Vigila su barrio con un farol. Fuerte contra los monstruos de la noche.', vida: 80, ataque: 8, alcance: 1.2, vel: 4.6, cd: 1, fuerte: ['lamesombras', 'trepatejados', 'cambiapiel', 'acechador', 'polilla', 'bruma', 'mimocofre', 'sosias', 'carcoma', 'ahogapozos', 'usurpador', 'rata_sombra', 'tizon', 'madre_camada', 'cria_camada', 'aullador', 'animero', 'desenterrador', 'corrupto_sed', 'tejedor'] },
+  guardia: { nombre: 'Guardia de la ciudad', desc: 'Vigila su barrio con un farol. Fuerte contra los monstruos de la noche.', vida: 80, ataque: 8, alcance: 1.2, vel: 4.6, cd: 1, fuerte: ['lamesombras', 'trepatejados', 'cambiapiel', 'acechador', 'polilla', 'bruma', 'mimocofre', 'sosias', 'carcoma', 'ahogapozos', 'usurpador', 'rata_sombra', 'tizon', 'madre_camada', 'cria_camada', 'aullador', 'animero', 'desenterrador', 'corrupto_sed', 'tejedor', 'ladron_campanas', 'golem_escarcha', 'hechicera_luna', 'esqueleto_luna'] },
   // v0.99.19: más monstruos de la noche
   polilla: { nombre: 'Polilla de brasa', desc: 'Polilla enorme de alas encendidas. La luz la atrae: quema farolas.', vida: 18, ataque: 3, alcance: 1, vel: 5.5, cd: 1, vuela: true },
   // v0.99.295: monstruos nocturnos nuevos (sus mecánicas: nocturnos.ts + main.ts)
@@ -192,6 +192,10 @@ export const DEFU: Record<TipoU, DefU> = {
   madre_camada: { nombre: 'Madre de la camada', desc: 'Araña-lagarto enorme: al morir suelta cuatro crías.', vida: 600, ataque: 18, alcance: 1.5, vel: 2.2, cd: 1.4 },
   cria_camada: { nombre: 'Cría de la camada', desc: 'Cría rápida de la Madre de la camada.', vida: 40, ataque: 6, alcance: 1, vel: 5, cd: 0.9 },
   aullador: { nombre: 'Aullador del campanario', desc: 'Vuela sobre las murallas; su aullido aturde a tus soldados cercanos.', vida: 180, ataque: 10, alcance: 1.2, vel: 3.4, cd: 1.2, vuela: true },
+  ladron_campanas: { nombre: 'Ladrón de campanas', desc: 'Duende que se lleva una taberna, un templo o una plaza entera.', vida: 140, ataque: 7, alcance: 1.1, vel: 4.4, cd: 1.2 },
+  golem_escarcha: { nombre: 'Gólem de hielo nocturno', desc: 'Gigante de escarcha que congela las calles de la ciudad.', vida: 520, ataque: 26, alcance: 1.6, vel: 2, cd: 1.8 },
+  hechicera_luna: { nombre: 'Hechicera de la luna roja', desc: 'Levanta como esqueleto a cada monstruo que cae a su lado.', vida: 200, ataque: 11, alcance: 5, vel: 2.8, cd: 1.7, distancia: true },
+  esqueleto_luna: { nombre: 'Esqueleto de la luna', desc: 'Monstruo caído que se levanta una vez.', vida: 90, ataque: 12, alcance: 1.2, vel: 3.6, cd: 1.2 },
   desenterrador: { nombre: 'Desenterrador', desc: 'Topo-lagarto que sale de debajo de las murallas, en medio de la ciudad.', vida: 280, ataque: 22, alcance: 1.3, vel: 2.8, cd: 1.3 },
   corrupto_sed: { nombre: 'Corrupto de la sed', desc: 'Cieno vivo que envenena pozos y fuentes mientras viva.', vida: 150, ataque: 8, alcance: 1.2, vel: 3.2, cd: 1.4 },
   tejedor: { nombre: 'Tejedor de pesadillas', desc: 'Fantasma de telaraña que duerme a los vecinos de las casas cercanas.', vida: 170, ataque: 9, alcance: 3.5, vel: 2.6, cd: 1.6, distancia: true },
@@ -354,7 +358,7 @@ let arsenalG: Entorno['arsenal'] | undefined, tipoEnG: ((x: number, y: number) =
 export interface Unidad {
   /** v0.99.246: herido que se ha retirado a recuperarse (ia.ts) */ retira?: boolean;
   /** v0.99.249: ataques especiales del jefe (ataquesJefe.ts): el que está preparando, espera, usados, último, furia */ jcast?: { id: AJ.IdAtaque; t: number; zs: AJ.Zona[] }; jcd?: number; jusados?: string[]; jult?: string; furia?: boolean;
-  /** v0.99.247 (ia.ts): a quién apunta (fuego concentrado), huida de bestia (s), horda en desbandada, punto de flanqueo */ apunta?: number; huida?: number; huye?: boolean; flanco?: { x: number; y: number } | null;
+  /** v0.99.320: esqueleto levantado por la hechicera (no se vuelve a levantar) */ revivido?: boolean; /** v0.99.247 (ia.ts): a quién apunta (fuego concentrado), huida de bestia (s), horda en desbandada, punto de flanqueo */ apunta?: number; huida?: number; huye?: boolean; flanco?: { x: number; y: number } | null;
   /** v0.99.69: cuándo pegó por última vez (para la carga de la caballería de dinosaurios) */
   cargaT?: number;
   /** v0.99.49: en reposo (nadie la ve ni hay nadie cerca) */

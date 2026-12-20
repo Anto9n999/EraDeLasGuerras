@@ -178,5 +178,49 @@ function tejedor(fr: number) {
   R('#d8d8f0', 5, 5, 3, 1); R('#d8d8f0', 16, 5, 3, 1);
   return c;
 }
-export const NOCTURNOS_HD: Record<string, (fr: number) => HTMLCanvasElement> = { desenterrador, corrupto_sed: corruptoSed, tejedor, bruma, ahogapozos, carcoma, cieno_brea: cienoBrea, polilla: polillaBrasa, cambiapiel,
+/** Ladrón de campanas: duende flaco con un saco y una campana. */
+function ladronCampanas(fr: number) {
+  const { c, capa, R } = lienzo(18, 26), a = fr ? 1 : 0;
+  capa('#4a3a2a', poli([[6, 8], [12, 8], [13, 20], [10, 24], [8, 24], [5, 20]]), '#120a06', 0.3, 0.3);
+  capa('#6a5a48', elip(9, 5, 3.5, 3.5), '#120a06', 0.2, 0.2);
+  R('#ffe060', 7, 4, 1, 1); R('#ffe060', 10, 4, 1, 1); R('#3a2a1a', 5, 1, 2, 3); R('#3a2a1a', 12, 1, 2, 3); // orejas largas
+  for (const x of [6, 10]) R('#2a1a10', x, 24, 2, 2 - a);
+  capa('#8a7a5a', elip(14, 16 + a, 3, 4), '#1a120a', 0.3, 0.2); // saco
+  capa('#e8b830', poli([[3, 14], [7, 14], [8, 19], [2, 19]]), '#5a3a08', 0.3, 0.2); R('#6a4a08', 4, 19, 3, 1); // campana
+  return c;
+}
+/** Gólem de hielo: bloque de escarcha con ojos azules y carámbanos. */
+function golemHielo(fr: number) {
+  const { c, capa, R } = lienzo(28, 30), a = fr ? 1 : 0;
+  capa('#9ac8e8', poli([[8, 10], [20, 10], [23, 26], [5, 26]]), '#1a3a5a', 0.3, 0.3);
+  capa('#bfe4ff', elip(14, 6, 5, 5), '#1a3a5a', 0.3, 0.3);
+  R('#0a2a4a', 11, 5, 2, 2); R('#0a2a4a', 15, 5, 2, 2); R('#6ad8ff', 11, 5, 1, 1); R('#6ad8ff', 15, 5, 1, 1);
+  capa('#9ac8e8', elip(4, 15 + a, 3, 6), '#1a3a5a', 0.2, 0.2); capa('#9ac8e8', elip(24, 15 - a, 3, 6), '#1a3a5a', 0.2, 0.2);
+  for (const [x, y] of [[9, 27], [13, 28], [18, 27]]) R('#e8f8ff', x, y, 1, 3); // carámbanos
+  R('#e8f8ff', 11, 13, 6, 1); R('#e8f8ff', 10, 18, 8, 1);
+  return c;
+}
+/** Hechicera de la luna roja: túnica carmesí, bastón y una luna. */
+function hechiceraLuna(fr: number) {
+  const { c, capa, R } = lienzo(22, 28), a = fr ? 1 : 0;
+  capa('#8a1a2a', poli([[5, 9], [13, 9], [16, 25], [2, 25 - a]]), '#2a0610', 0.3, 0.3);
+  capa('#d8c0b0', elip(9, 6, 3, 3.5), '#2a0610', 0.2, 0.2);
+  R('#1a0a10', 8, 5, 1, 1); R('#1a0a10', 10, 5, 1, 1); R('#ff4060', 8, 5, 1, 1); R('#ff4060', 10, 5, 1, 1);
+  capa('#3a1a20', poli([[4, 4], [9, 0], [14, 4], [9, 5]]), '#0a0206', 0.3, 0.2); // sombrero
+  capa('#4a3020', linea([[17, 10 + a], [18, 26]], 1), '#120a06', 0.1, 0.1);
+  capa('#ff3a4a', elip(17, 8 + a, 2.6, 2.6), '#5a0a14', 0.4, 0.2); R('#ffc0c8', 16, 7 + a, 1, 1); // luna roja
+  return c;
+}
+/** Esqueleto de la luna: huesos con una chispa roja en el cráneo. */
+function esqueletoLuna(fr: number) {
+  const { c, capa, R } = lienzo(18, 24), a = fr ? 1 : 0;
+  capa('#e8e0c8', elip(9, 5, 3.5, 4), '#2a2418', 0.3, 0.3);
+  R('#1a1410', 7, 4, 2, 2); R('#1a1410', 10, 4, 2, 2); R('#ff4a4a', 7, 4, 1, 1); R('#ff4a4a', 10, 4, 1, 1); R('#1a1410', 8, 8, 3, 1);
+  for (let y = 10; y < 17; y += 2) R('#e8e0c8', 6, y, 6, 1);
+  R('#e8e0c8', 9, 10, 1, 8);
+  R('#e8e0c8', 7, 18, 1, 5 - a); R('#e8e0c8', 11, 18, 1, 4 + a);
+  capa('#a8a090', linea([[14, 9], [16, 18]], 1), '#1a1810', 0.1, 0.1);
+  return c;
+}
+export const NOCTURNOS_HD: Record<string, (fr: number) => HTMLCanvasElement> = { ladron_campanas: ladronCampanas, golem_escarcha: golemHielo, hechicera_luna: hechiceraLuna, esqueleto_luna: esqueletoLuna, desenterrador, corrupto_sed: corruptoSed, tejedor, bruma, ahogapozos, carcoma, cieno_brea: cienoBrea, polilla: polillaBrasa, cambiapiel,
   rata_sombra: rataSombra, tizon, madre_camada: madreCamada, cria_camada: criaCamada, aullador, animero };

@@ -425,3 +425,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.317: Minimapa bajo tierra con memoria de cuevas
 - v0.99.318: Suerte de los amuletos al picar filones
 - v0.99.319: 3 monstruos nocturnos nuevos: Desenterrador, Corrupto de la sed y Tejedor de pesadillas
+- v0.99.320: Ladrón de campanas, Gólem de hielo nocturno y Hechicera de la luna roja

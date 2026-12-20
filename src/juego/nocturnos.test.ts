@@ -135,3 +135,18 @@ describe('desenterrador, corrupto de la sed y tejedor (v0.99.319)', () => {
     for (const t of ['desenterrador', 'corrupto_sed', 'tejedor'] as const) { expect(NC.NOCTURNOS[t].contra.length).toBeGreaterThan(10); expect(NC.pobDe(t)).toBeGreaterThan(0); }
   });
 });
+
+describe('ladron de campanas, golem de escarcha y hechicera (v0.99.320)', () => {
+  it('el golem solo viene en invierno y la hechicera solo con luna roja', () => {
+    expect(NC.incursion(25, 25, false).golem_escarcha ?? 0).toBe(0);
+    expect(NC.incursion(25, 25, true).golem_escarcha ?? 0).toBeGreaterThan(0);
+    expect(NC.incursion(30, 30).hechicera_luna ?? 0).toBe(0);
+    expect(NC.incursionLuna(30, 30).hechicera_luna ?? 0).toBeGreaterThan(0);
+    expect(NC.incursionLuna(18, 18).hechicera_luna ?? 0).toBe(0);
+  });
+  it('el ladron roba solo servicios y tiene su fecha', () => {
+    expect(NC.SERVICIOS_LADRON).toEqual(['taberna', 'templo', 'plaza']);
+    expect(NC.NOCTURNOS.ladron_campanas.dia).toBe(17);
+    expect(NC.POCIMAS.sal.contra).toBe('golem_escarcha');
+  });
+});

@@ -143,10 +143,10 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   - **v0.99.317: el minimapa del Rey bajo tierra solo enseña las cuevas recorridas** (el resto, papel en blanco). El minimapa aún está bloqueado en partida nueva, así que solo se comprobó que no da errores.
   - **v0.99.318: la suerte de los amuletos y estatuas da una unidad extra al picar filones.** Con esto, todas las estadísticas de los amuletos tienen efecto.
   - **v0.99.319: 3 monstruos nocturnos nuevos (de 8 aprobados).** Desenterrador (día 13: sale de debajo de las murallas, junto a almacenes/fábricas; muchas murallas = la mitad; pócima Oído a la tierra), Corrupto de la sed (día 14: envenena el agua y mueren vecinos poco a poco; el hospital lo frena; pócima Agua clara) y Tejedor de pesadillas (día 16: duerme casas sin farola ni templo, -15 % de producción al día siguiente; matarlo despierta; pócima Infusión de vigilia). Faltan: Ladrón de campanas, Gólem de hielo nocturno, Hechicera de la luna roja, Coloso de la marea y Rey de la noche.
+  - **v0.99.320: Ladrón de campanas, Gólem de hielo nocturno y Hechicera de la luna roja.** Ladrón (día 17): se lleva una taberna/templo/plaza y huye; si lo matas se recupera, si escapa o amanece se pierde (en memoria, no se guarda). Gólem (id `golem_escarcha`; día 20, solo en invierno): congela calles, -20 % producción mientras esté en la ciudad; pócima Sal de calzada. Hechicera (día 21, solo luna roja): cada monstruo que cae se levanta una vez como esqueleto; al morir ella caen sus esqueletos. Faltan: Coloso de la marea y Rey de la noche.
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.308: Z5 etapa 4: capa subterranea (20 biomas, grandes cavernas, tuneles conectados, escaleras, oscuridad)
 - v0.99.309: Criaturas y plantas de las cuevas de la Z5
 - v0.99.310: Relieve en las cavernas de la Z5
 - v0.99.311: Las cuevas de la Z5 solo se ven donde ya has estado
@@ -158,3 +158,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.317: Minimapa bajo tierra con memoria de cuevas
 - v0.99.318: Suerte de los amuletos al picar filones
 - v0.99.319: 3 monstruos nocturnos nuevos: Desenterrador, Corrupto de la sed y Tejedor de pesadillas
+- v0.99.320: Ladrón de campanas, Gólem de hielo nocturno y Hechicera de la luna roja
