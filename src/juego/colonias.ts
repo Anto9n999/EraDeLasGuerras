@@ -208,7 +208,7 @@ export function bandidos(c: Colonia, nombre: string, torres: number, dt: number,
 /** Segundos (de media) entre incursiones y de aviso antes de que lleguen (salen de los túneles). */
 export const TOPOS_T = 600, AVISO_TOPOS = 60;
 /** Fuerza de la incursión: más que unos bandidos; `mult` crece cuanto más fuerte está el Imperio (y cerca de él). */
-export const fuerzaTopos = (c: Colonia, mult: number) => Math.round((4 + Math.floor(suma(c.alm) / 120)) * mult);
+export const fuerzaTopos = (c: Colonia, mult: number) => Math.max(1, Math.round((3 + Math.floor(suma(c.alm) / 150)) * mult));
 /** Avanza el reloj de los topos. Con `mult` 0 (tregua, imperio caído o colonia en la superficie) no vienen. Como los bandidos:
  *  si la defensa aguanta los echa; si no, se llevan la mitad del almacén, cae un soldado y golpean la fortaleza colonial. */
 export function incursionTopos(c: Colonia, nombre: string, torres: number, mult: number, dt: number, azar: () => number): string[] {

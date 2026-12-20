@@ -34,8 +34,11 @@ export const FRIO_Z5_POR_SEG = 0.02; // más frío que la Z4 (0.012)
 
 export interface EstadoZ5 { /** v0.99.308: por dónde se bajó (para volver por la escalera de salida) */ regreso?: { x: number; y: number }; bombas: number; acumBomba: number; abiertas: Record<string, boolean>; minerales: Record<string, number>; amuletos: string[]; estatuas: Record<string, number>; rompehielosPesado: boolean; /** v0.99.311: casillas de cueva ya recorridas (comprimido): lo demás se ve negro */ explorado?: string; /** v0.99.312: filones picados (clave → ms en que se picó) */ picados?: Record<string, number>;
   /** v0.99.327: pueblos y capital del Imperio Topo ya conquistados (clave → ms) */ topo?: Record<string, number>;
-  /** v0.99.328: tregua con el Imperio Topo pagada hasta (ms) */ treguaTopo?: number }
-export const nuevoZ5 = (): EstadoZ5 => ({ bombas: 0, acumBomba: 0, abiertas: {}, minerales: {}, amuletos: [], estatuas: {}, rompehielosPesado: false });
+  /** v0.99.328: tregua con el Imperio Topo pagada hasta (ms) */ treguaTopo?: number;
+  /** v0.99.330: versión del mapa de cuevas con la que se guardó `explorado` (si cambia el generador, se olvida) */ mapa?: number }
+/** v0.99.330: versión del generador de cuevas (subirla al cambiar `subterraneo.generar`). */
+export const MAPA_SUBT = 327;
+export const nuevoZ5 = (): EstadoZ5 => ({ mapa: MAPA_SUBT, bombas: 0, acumBomba: 0, abiertas: {}, minerales: {}, amuletos: [], estatuas: {}, rompehielosPesado: false });
 export function normalizarZ5(x?: Partial<EstadoZ5> | null): EstadoZ5 {
   const n = nuevoZ5();
   if (!x) return n;
@@ -44,7 +47,8 @@ export function normalizarZ5(x?: Partial<EstadoZ5> | null): EstadoZ5 {
   if (x.regreso && Number.isFinite(x.regreso.x) && Number.isFinite(x.regreso.y)) n.regreso = { x: x.regreso.x, y: x.regreso.y };
   n.abiertas = { ...(x.abiertas ?? {}) }; n.minerales = { ...(x.minerales ?? {}) };
   n.amuletos = Array.isArray(x.amuletos) ? x.amuletos.filter((a) => MINERALES.some((m) => m.id === a)) : [];
-  if (typeof x.explorado === 'string') n.explorado = x.explorado;
+  if (typeof x.explorado === 'string' && x.mapa === MAPA_SUBT) n.explorado = x.explorado; // v0.99.330: lo explorado con otro mapa de cuevas no vale
+  n.mapa = MAPA_SUBT;
   if (x.picados) n.picados = { ...x.picados };
   n.estatuas = { ...(x.estatuas ?? {}) }; n.rompehielosPesado = !!x.rompehielosPesado;
   if (x.topo) n.topo = { ...x.topo };

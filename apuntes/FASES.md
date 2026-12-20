@@ -435,3 +435,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.327: Cuevas en camaras pequeñas con biomas al azar y repetidos; Gran Imperio Topo: capital central amurallada y 15 pueblos fortin en 3 anillos que cierran el paso, tropas topo y conquista
 - v0.99.328: Imperio Topo: tributo y tregua, patrullas, sonidos propios, casas de montículo y hormiguero, capital mas asequible
 - v0.99.329: Imperio Topo: incursiones contra las colonias bajo tierra (aviso con tambores, saqueo, fortaleza), se ven venir; la tregua las para
+- v0.99.330: Z5: colonias en cuevas probadas, incursiones topo mas suaves, lo explorado con otro mapa de cuevas se olvida

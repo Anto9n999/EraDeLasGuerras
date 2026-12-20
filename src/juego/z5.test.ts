@@ -85,3 +85,11 @@ describe('amuletos y estatuas suman bonos (v0.99.313)', () => {
     expect(Object.values(b).reduce((a, n) => a + n, 0)).toBeGreaterThan(0.1);
   });
 });
+describe('v0.99.330: lo explorado de otro mapa de cuevas se olvida', () => {
+  it('solo se conserva con la misma versión del mapa', async () => {
+    const Z = await import('./z5');
+    expect(Z.normalizarZ5({ explorado: 'abc', mapa: Z.MAPA_SUBT }).explorado).toBe('abc');
+    expect(Z.normalizarZ5({ explorado: 'abc' }).explorado).toBeUndefined();
+    expect(Z.normalizarZ5({ explorado: 'abc', mapa: 1 }).explorado).toBeUndefined();
+  });
+});
