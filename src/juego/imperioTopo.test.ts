@@ -4,6 +4,11 @@ import { EJ, EJERCITOS } from './ejercitos';
 import { DEFU } from './combate';
 const imp = { capital: { x: 800.5, y: 640.5 }, pueblos: [1, 1, 2, 2, 3, 3].map((a, i) => ({ x: 600 + i * 30, y: 640, anillo: a })) };
 describe('Gran Imperio Topo (v0.99.327)', () => {
+  it('v0.99.329: incursiones más fuertes cerca y con el imperio entero', () => {
+    expect(T.multIncursion(100, 16, 16)).toBeGreaterThan(T.multIncursion(800, 16, 16));
+    expect(T.multIncursion(500, 16, 16)).toBeGreaterThan(T.multIncursion(500, 4, 16));
+    expect(T.multIncursion(2000, 1, 16)).toBeGreaterThan(0);
+  });
   it('v0.99.328: tributo, tregua y patrullas', () => {
     const c0 = T.costeTributo({}, 16), c1 = T.costeTributo({ 'topo:5': 1, 'topo:6': 1, 'topo:7': 1, 'topo:8': 1 }, 16);
     expect(c1.oro).toBeLessThan(c0.oro); expect(c1.oro).toBeGreaterThan(0);

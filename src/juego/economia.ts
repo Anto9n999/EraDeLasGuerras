@@ -761,6 +761,9 @@ export const convoyAereo = (e: Economia) => TC.tiene(e, 'dirigibles') && e.rec.c
 /** v0.79: las caravanas vuelan en dirigible (el doble de rápido) con la tecnología. */
 export const multCaravanaAerea = (e: Economia) => (TC.tiene(e, 'dirigibles') ? CO.DIRIGIBLE.vel : 1);
 /** v0.78: avanza las colonias: producción, consumo, hambre y convoy con la capital. */
+/** v0.99.329: fuerza de las incursiones topo contra una colonia en (x, y) (0 = no vienen). La pone main (sabe de la tregua y del imperio). */
+let multTopos: (x: number, y: number) => number = () => 0;
+export function ponerIncursionTopo(f: (x: number, y: number) => number) { multTopos = f; }
 export function simularColonias(e: Economia, ciudad: Ciudad, dt: number, azar: () => number = Math.random): string[] {
   if (!e.colonias) return [];
   const av: string[] = [], pc = produccionColonias(e, ciudad), cap = capacidad(e, ciudad), era = eraDe(e), aereo = convoyAereo(e);
@@ -774,6 +777,7 @@ export function simularColonias(e: Economia, ciudad: Ciudad, dt: number, azar: (
     av.push(...r.avisos);
     const torres = e.edificios.filter((b) => b.colonia === c.id && (b.tipo === 'torre' || b.tipo === 'ballesta') && activo(b)).length; // v0.89
     av.push(...CO.bandidos(col, `la colonia ${i + 1}`, torres, dt, azar));
+    av.push(...CO.incursionTopos(col, `la colonia ${i + 1}`, torres, multTopos(c.x + 1, c.y + 1), dt, azar)); // v0.99.329
   });
   // v0.99.59: si cae una fortaleza colonial, se pierde la colonia entera (edificios, colonos, guarnición y almacén)
   for (const n of nucleosColonia(e)) if (e.colonias[n.id]?.caida) { e.edificios = e.edificios.filter((b) => b.id !== n.id && b.colonia !== n.id); delete e.colonias[n.id]; }

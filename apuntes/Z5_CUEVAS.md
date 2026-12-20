@@ -49,3 +49,4 @@
 - v0.99.326: cuevas rehechas como paisaje de superficie (rios, lagos, relieve, tuneles estrechos, mas luz).
 - v0.99.327: camaras pequeñas con biomas al azar y repetidos; Gran Imperio Topo (capital central + 15 pueblos fortin en 3 anillos que cierran el paso), tropas topo y conquista.
 - v0.99.328: Imperio Topo: tributo y tregua (E junto a sus murallas), patrullas, sonidos propios, casas de montículo, capital mas asequible.
+- v0.99.329: el Imperio Topo asalta las colonias bajo tierra (aviso, saqueo, fortaleza colonial), se ven venir y el panel lo avisa; la tregua lo para.

@@ -25,6 +25,8 @@ export interface Colonia {
   tipos?: string[];
   /** v0.89: segundos hasta el próximo ataque de bandidos a la colonia */
   bandidos?: number;
+  /** v0.99.329: segundos hasta la próxima incursión del Imperio Topo (solo colonias bajo tierra) */
+  topos?: number;
   /** v0.89: resultado del último ataque */
   ultAtaque?: { rechazado: boolean; fuerza: number; defensa: number; robado: Almacen; caidos: number };
   /** v0.90: carro a la colonia hermana (lo lleva la de id menor): segundos de viaje y último reparto */
@@ -197,6 +199,40 @@ export function bandidos(c: Colonia, nombre: string, torres: number, dt: number,
     c.fortaleza = (c.fortaleza ?? VIDA_FORTALEZA) - DANO_BANDIDO * (f - d); // v0.99.59: y golpean la fortaleza
     if (c.fortaleza <= 0) { c.fortaleza = 0; c.caida = true; av.push(`💀 ¡Los bandidos han DERRIBADO la fortaleza colonial de ${nombre}! La colonia se ha perdido entera.`); }
     else av.push(`🏰 La fortaleza colonial de ${nombre} queda al ${Math.round(c.fortaleza)} %: ${c.fortaleza < 40 ? '¡si cae, se pierde la colonia! Manda soldados ya.' : 'manda soldados o levanta torres.'}`);
+  }
+  c.ultAtaque = { rechazado: d >= f, fuerza: f, defensa: d, robado, caidos };
+  return av;
+}
+
+// ---------------- v0.99.329: INCURSIONES DEL IMPERIO TOPO CONTRA LAS COLONIAS BAJO TIERRA ----------------
+/** Segundos (de media) entre incursiones y de aviso antes de que lleguen (salen de los túneles). */
+export const TOPOS_T = 600, AVISO_TOPOS = 60;
+/** Fuerza de la incursión: más que unos bandidos; `mult` crece cuanto más fuerte está el Imperio (y cerca de él). */
+export const fuerzaTopos = (c: Colonia, mult: number) => Math.round((4 + Math.floor(suma(c.alm) / 120)) * mult);
+/** Avanza el reloj de los topos. Con `mult` 0 (tregua, imperio caído o colonia en la superficie) no vienen. Como los bandidos:
+ *  si la defensa aguanta los echa; si no, se llevan la mitad del almacén, cae un soldado y golpean la fortaleza colonial. */
+export function incursionTopos(c: Colonia, nombre: string, torres: number, mult: number, dt: number, azar: () => number): string[] {
+  const av: string[] = [];
+  if (mult <= 0) { c.topos = undefined; return av; }
+  if (c.topos === undefined) c.topos = TOPOS_T * (0.7 + 0.6 * azar());
+  const antes = c.topos; c.topos -= dt;
+  const f = fuerzaTopos(c, mult), d = defensaColonia(c, torres);
+  if (antes > AVISO_TOPOS && c.topos <= AVISO_TOPOS)
+    av.push(`Se oyen tambores bajo la roca: una incursión del Imperio Topo (unos ${f}) va hacia ${nombre}. Su defensa es ${d}${d >= f ? ' (debería aguantar)' : ': manda soldados, levanta torres o paga tributo al Emperador.'}`);
+  if (c.topos > 0) return av;
+  c.topos = TOPOS_T * (0.7 + 0.6 * azar());
+  if (suma(c.alm) < 20 && c.colonos === 0 && c.tropas === 0) return av;
+  const robado: Almacen = {}; let caidos = 0;
+  if (d >= f) {
+    if (c.tropas > 0 && azar() < f / (2 * Math.max(1, d))) { c.tropas--; c.tipos?.pop(); caidos = 1; }
+    av.push(`${nombre[0].toUpperCase() + nombre.slice(1)} rechaza la incursión de ${f} topos${caidos ? ' (cae un soldado)' : ''}.`);
+  } else {
+    for (const r of Object.keys(c.alm) as Recurso[]) { const q = Math.floor((c.alm[r] ?? 0) * 0.5); if (q > 0) { robado[r] = q; c.alm[r] = (c.alm[r] ?? 0) - q; } }
+    if (c.tropas > 0) { c.tropas--; c.tipos?.pop(); caidos = 1; }
+    av.push(`¡${f} topos salen del suelo y saquean ${nombre}! Se llevan la mitad del almacén. Defensa: ${d}.`);
+    c.fortaleza = (c.fortaleza ?? VIDA_FORTALEZA) - DANO_BANDIDO * (f - d);
+    if (c.fortaleza <= 0) { c.fortaleza = 0; c.caida = true; av.push(`¡El Imperio Topo ha DERRIBADO la fortaleza colonial de ${nombre}! La colonia se ha perdido entera.`); }
+    else av.push(`La fortaleza colonial de ${nombre} queda al ${Math.round(c.fortaleza)} %.`);
   }
   c.ultAtaque = { rechazado: d >= f, fuerza: f, defensa: d, robado, caidos };
   return av;

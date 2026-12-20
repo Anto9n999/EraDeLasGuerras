@@ -127,3 +127,13 @@ describe('v0.99.59 fortaleza colonial', () => {
     expect(c.fortaleza).toBeCloseTo(50 + CO.REPARA_MIN);
   });
 });
+import * as CT from './colonias';
+describe('v0.99.329: incursiones topo contra colonias bajo tierra', () => {
+  const col = () => ({ colonos: 5, tropas: 0, alm: { oro: 400, hierro: 200 } } as unknown as CT.Colonia);
+  it('sin imperio (mult 0) no vienen', () => { const c = col(); for (let i = 0; i < 100; i++) CT.incursionTopos(c, 'la colonia 1', 0, 0, 30, () => 0.5); expect(c.alm.oro).toBe(400); expect(c.topos).toBeUndefined(); });
+  it('avisan antes y saquean si la defensa no llega', () => {
+    const c = col(); const av: string[] = []; for (let t = 0; t < CT.TOPOS_T * 1.4; t += 10) av.push(...CT.incursionTopos(c, 'la colonia 1', 0, 1, 10, () => 0.5));
+    expect(av.some((a) => a.includes('tambores'))).toBe(true); expect(c.alm.oro).toBeLessThan(400); expect(c.fortaleza).toBeLessThan(CT.VIDA_FORTALEZA);
+  });
+  it('con muchas torres los rechaza', () => { const c = col(); let av: string[] = []; for (let t = 0; t < CT.TOPOS_T * 1.4; t += 10) av = av.concat(CT.incursionTopos(c, 'la colonia 1', 10, 1, 10, () => 0.5)); expect(av.some((a) => a.includes('rechaza'))).toBe(true); expect(c.alm.oro).toBe(400); });
+});

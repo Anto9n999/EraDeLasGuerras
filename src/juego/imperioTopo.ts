@@ -61,3 +61,7 @@ export const ranuraPatrulla = (ahora: number) => Math.floor(ahora / PATRULLA_MS)
 export function guardiaPatrulla(ranura: number): TipoU[] { return tropa(FACCION, 4 + (ranura % 3), () => ((ranura * 0.37) % 1)); }
 /** Ángulo y distancia (desde el Rey) donde buscar sitio a la patrulla de esta ranura. */
 export function rumboPatrulla(ranura: number): { ang: number; dist: number } { const h = Math.sin(ranura * 127.1) * 43758.5453; const u = h - Math.floor(h); return { ang: u * Math.PI * 2, dist: 26 + (ranura % 4) * 4 }; }
+/** v0.99.329: fuerza de sus incursiones contra una colonia bajo tierra: más con más pueblos en pie y más cerca de la capital. */
+export function multIncursion(dist: number, enPie: number, total: number): number {
+  return Math.round((0.6 + 0.8 * (enPie / Math.max(1, total)) + Math.max(0, 1 - dist / 900) * 0.6) * 100) / 100;
+}

@@ -5238,6 +5238,9 @@ function panelColonia(b: E.Edificio) {
     ${(() => { const v = Math.round(col.fortaleza ?? COL.VIDA_FORTALEZA); return `<div class="dato">🏰 Fortaleza colonial: <b style="color:${v >= 60 ? 'var(--bien)' : v >= 30 ? '#ffd27a' : 'var(--mal)'}">${v} %</b> · se repara ${COL.REPARA_MIN} %/min · si cae, <b>se pierde toda la colonia</b>. Defiende +${COL.DEF_FORTALEZA}.</div>`; })()}
     ${(() => { const tor = eco.edificios.filter((x) => x.colonia === b.id && (x.tipo === 'torre' || x.tipo === 'ballesta') && E.activo(x)).length, f = COL.fuerzaBandidos(col), d = COL.defensaColonia(col, tor), cerca = (col.bandidos ?? 1e9) <= COL.AVISO_BANDIDOS; // v0.89
       return `<div class="dato">🗡 Bandidos: vendrían unos <b>${f}</b> · defensa <b style="color:${d >= f ? 'var(--bien)' : 'var(--mal)'}">${d}</b> (soldados + ${COL.DEF_TORRE} por torre: ${tor}) · ${cerca ? '<b style="color:var(--mal)">¡ya vienen!</b>' : `próximo ataque en ~${Math.max(1, Math.round((col.bandidos ?? COL.BANDIDOS_T) / 60))} min`}</div>${col.ultAtaque ? `<div class="dato">Último ataque: ${col.ultAtaque.rechazado ? '<span style="color:var(--bien)">rechazado</span>' : `<span style="color:var(--mal)">saqueo</span> (se llevaron ${lista(col.ultAtaque.robado)})`}${col.ultAtaque.caidos ? ' · cayó un soldado' : ''}</div>` : ''}`; })()}
+    ${b.y >= M.Y_SUP && col.topos !== undefined ? (() => { const tor = eco.edificios.filter((x) => x.colonia === b.id && (x.tipo === 'torre' || x.tipo === 'ballesta') && E.activo(x)).length, cap = plazasTopo()[0], enPie = plazasTopo().filter((p) => !TOPO.conquistada(estado.z5.topo, p.clave)).length; // v0.99.329
+      const f = COL.fuerzaTopos(col, TOPO.multIncursion(Math.hypot(b.x - cap.x, b.y - cap.y), enPie, plazasTopo().length)), d = COL.defensaColonia(col, tor), ya = (col.topos ?? 1e9) <= COL.AVISO_TOPOS;
+      return `<div class="dato">Imperio Topo: vendrían unos <b>${f}</b> · defensa <b style="color:${d >= f ? 'var(--bien)' : 'var(--mal)'}">${d}</b> · ${ya ? '<b style="color:var(--mal)">¡ya vienen!</b>' : `próxima incursión en ~${Math.max(1, Math.round((col.topos ?? COL.TOPOS_T) / 60))} min`} (una tregua con el Emperador las para)</div>`; })() : ''}
     ${(() => { const nucs = E.nucleosColonia(eco), h = COL.hermanaDe(nucs, b.id); if (!h) return `<div class="dato">🤝 Sin colonia hermana (otra colonia a menos de ${COL.DIST_HERMANA} casillas compartiría comida y madera con esta).</div>`; // v0.90
       const n = nucs.findIndex((x) => x.id === h.id) + 1, lleva = h.id > b.id ? col : eco.colonias?.[h.id], u = lleva?.ultRuta;
       return `<div class="dato">🤝 Hermana de la colonia ${n} (a ${Math.round(h.dist)} casillas): con un carro se prestan comida y madera cuando a una le falta.${u ? ` Último reparto: ${lista(u.a === h.id ? u.ida : u.vuelta)} → allí · ${lista(u.a === h.id ? u.vuelta : u.ida)} → aquí` : ''}</div>`; })()}
@@ -5298,6 +5301,25 @@ function dibujarCarrosHermanas() {
     const px = ax + (bx - ax) * g, py = ay + (by - ay) * g;
     if (px < -2 * s || py < -2 * s || px > cam.W + 2 * s || py > cam.H + 2 * s) continue;
     dibujarCarga(px, py + 6 * s / 16, (s / 16) * ESCALA_VEHICULO, 0, (bx - ax) * (ida ? 1 : -1) < 0, n.id + 7, false);
+  }
+}
+/** v0.99.329: la incursión topo sale de los túneles y se acerca a la colonia durante el aviso. */
+function dibujarToposColonias() {
+  const cols = estado.eco.colonias, s = cam.s;
+  if (!cols || s < 3 || cam.y < M.Y_SUP - 200) return;
+  const q = s / 16, tipos: C.TipoU[] = ['excavador_topo', 'lancero_topo', 'escupidor_topo'];
+  for (const b of E.nucleosColonia(estado.eco)) {
+    const col = cols[b.id], t = col?.topos;
+    if (!col || t === undefined || t > COL.AVISO_TOPOS || t <= 0 || b.y < M.Y_SUP) continue;
+    const ang = (b.id * 1.731 + 2) % (Math.PI * 2), lejos = 4 + 26 * (t / COL.AVISO_TOPOS), n = Math.min(9, Math.max(3, Math.round(col.ultAtaque?.fuerza ?? 5)));
+    for (let i = 0; i < n; i++) {
+      const sp = spriteU[tipos[i % 3]]?.[Math.floor(performance.now() / 220 + i) % 2]; if (!sp) continue;
+      const fx = b.x + 1 + Math.cos(ang) * lejos + ((i % 3) - 1) * 1.1, fy = b.y + 1 + Math.sin(ang) * lejos + Math.floor(i / 3) * 0.9, [px, py] = aPantalla(cam, fx, fy);
+      if (px < -30 || py < -30 || px > cam.W + 30 || py > cam.H + 30) continue;
+      ctx.save(); ctx.translate(px, py); if (Math.cos(ang) > 0) ctx.scale(-1, 1); ctx.drawImage(sp, -sp.width * q / 2, -sp.height * q, sp.width * q, sp.height * q); ctx.restore();
+    }
+    const [lx, ly] = aPantalla(cam, b.x + 1 + Math.cos(ang) * lejos, b.y + 1 + Math.sin(ang) * lejos);
+    rotulo('Incursión topo', lx, ly - 18 * q, 11, '#ffb070');
   }
 }
 /** v0.89: la banda de bandidos se acerca a la colonia durante el aviso (de lejos a la puerta). */
@@ -8560,6 +8582,7 @@ function dibujar() {
   dibujarLinea();
   dibujarConvoyes();
   dibujarBandidosColonias(); // v0.89
+  dibujarToposColonias(); // v0.99.329
   dibujarRebeldes(); // v0.99.176
   dibujarCarrosHermanas(); // v0.90
   dibujarExpediciones();
@@ -13558,6 +13581,12 @@ function guarnicionesTopo(): C.Campamento[] {
 }
 /** v0.99.328: patrulla topo de esta ranura de tiempo, en un túnel cerca del Rey (si anda por el dominio del Imperio). */
 let patrullaC: { ranura: number; rx: number; ry: number; p: { clave: string; x: number; y: number; guardia: C.TipoU[] } | null } | null = null;
+/** v0.99.329: el Imperio Topo asalta las colonias bajo tierra (no en tregua ni con la capital tomada). */
+E.ponerIncursionTopo((x, y) => {
+  if (y < M.Y_SUP || !TOPO.vivo(estado.z5.topo) || TOPO.enTregua(estado.z5.treguaTopo, Date.now())) return 0;
+  const todas = plazasTopo(), cap = todas[0], enPie = todas.filter((p) => !TOPO.conquistada(estado.z5.topo, p.clave)).length;
+  return TOPO.multIncursion(Math.hypot(x - cap.x, y - cap.y), enPie, todas.length);
+});
 function patrullaTopo(ahora: number) {
   const r = estado.rey, cap = plazasTopo()[0];
   if (!TOPO.vivo(estado.z5.topo) || Math.hypot(r.x - cap.x, r.y - cap.y) > SB.RADIO_IMPERIO + TOPO.DOMINIO) return null;
