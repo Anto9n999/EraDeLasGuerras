@@ -8548,9 +8548,10 @@ function dibujarAgua() {
 
 /** Bocanadas de humo (o vapor) que suben de una chimenea. (x, y) = boca de la chimenea en pantalla. */
 function humo(x: number, y: number, k: number, semilla: number, color = '#d9d3c9') {
-  const t = performance.now() / 1000;
+  if (k < 0.4 || x < -40 || x > cam.W + 40 || y < -40 || y > cam.H + 120) return; // v0.99.339: lejos o fuera de pantalla no se ve
+  const t = performance.now() / 1000, n = k < 0.8 ? 2 : 4; // con poco zoom, menos bocanadas (son de 1-2 píxeles)
   ctx.fillStyle = color;
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 4; i += 4 / n) {
     const f = (t / 2.6 + i / 4 + semilla * 0.137) % 1;
     const tam = (2 + f * 3) * k;
     const px = x + (Math.sin(f * 4 + semilla) * 1.5 + f * 5) * k, py = y - (1 + f * 16) * k;
@@ -8615,14 +8616,17 @@ function dibujar() {
   if (s >= 2) for (const b of estado.eco.edificios) if (b.tipo === 'estacion' && b.obra <= 0) dibujarVia(b); // v0.99.57: la vía del tren
   // objetos ordenados por su base (los de abajo tapan a los de arriba)
   const objs: { y: number; f: () => void }[] = [];
+  // v0.99.339: solo se dibuja lo que cae en pantalla (con margen: los dibujos crecen hacia arriba desde su base)
+  const vW = cam.W / 2 / s + 16, vT = cam.y - cam.H / 2 / s - 3, vB = cam.y + cam.H / 2 / s + 22;
+  const enV = (x: number, y: number) => Math.abs(x - cam.x) < vW && y > vT && y < vB;
   for (const v of ajenas) {
-    if (s >= 2) v.edificios.forEach((e, i) => { if (e.t in E.DEF) objs.push({ y: e.y + 2, f: () => dibujarEdificio({ id: -100 - i, tipo: e.t as TipoEd, x: e.x, y: e.y, nivel: e.n, obra: 0, obraTotal: 1, factor: 1 }, 1, v.era ?? 1) }); });
+    if (s >= 2) v.edificios.forEach((e, i) => { if (e.t in E.DEF && enV(e.x, e.y + 2)) objs.push({ y: e.y + 2, f: () => dibujarEdificio({ id: -100 - i, tipo: e.t as TipoEd, x: e.x, y: e.y, nivel: e.n, obra: 0, obraTotal: 1, factor: 1 }, 1, v.era ?? 1) }); });
     objs.push({ y: v.y + 1.5, f: () => dibujarCastilloAjeno(v) });
   }
   objs.push({ y: 1e9, f: dibujarPistas });
   objs.push({ y: 1e9, f: dibujarEventosMapa });
-  for (const q of estado.emerg.esc) objs.push({ y: q.y + q.h, f: () => dibujarEscombro(q) });
-  { const eraM = E.eraDe(estado.eco); for (const b of estado.eco.edificios) if (b.modulos?.length && !(b.obra > 0 && b.nivel === 1)) { const [w, h] = HU.tam(b); for (const m of b.modulos) { if (m.slot < 0) continue; const r = MOD.slotRect(b, w, h, m.slot); if (r) objs.push({ y: r.y + 2, f: () => dibujarModulo(b, m, r, eraM) }); } } } // v0.99.164
+  for (const q of estado.emerg.esc) if (enV(q.x, q.y + q.h)) objs.push({ y: q.y + q.h, f: () => dibujarEscombro(q) });
+  { const eraM = E.eraDe(estado.eco); for (const b of estado.eco.edificios) if (b.modulos?.length && !(b.obra > 0 && b.nivel === 1) && enV(b.x, b.y)) { const [w, h] = HU.tam(b); for (const m of b.modulos) { if (m.slot < 0) continue; const r = MOD.slotRect(b, w, h, m.slot); if (r) objs.push({ y: r.y + 2, f: () => dibujarModulo(b, m, r, eraM) }); } } } // v0.99.164
   { // v0.99.298: plataformas en secuoyas: lo que va encima se pinta después y levantado
     const lista = estado.eco.edificios, hayPlat = lista.some((e) => e.tipo === 'plataforma_secuoya');
     if (hayPlat) for (const b of lista) {
@@ -8633,16 +8637,16 @@ function dibujar() {
   }
   const sobrePlat = new Set<number>(); // lo ya dibujado arriba
   if (estado.eco.edificios.some((e) => e.tipo === 'plataforma_secuoya')) for (const b of estado.eco.edificios) if (b.tipo === 'plataforma_secuoya' || PLT.plataformaDe(estado.eco.edificios, b, HU.tam(b))) sobrePlat.add(b.id);
-  for (const b of estado.eco.edificios) if (!sobrePlat.has(b.id)) objs.push({ y: b.y + HU.tam(b)[1], f: () => { dibujarEdificio(b); if (b.patio) dibujarPatio(b); if (b.vivero) dibujarVivero(b); if (b.tipo === 'plaza' && b.obra <= 0) dibujarPiezasPlaza(b); if (b.anexo) dibujarAnexo(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
-  if (cam.s >= 4 && estado.ciudad) for (const o of estado.eco.obreros ?? []) objs.push({ y: o.y, f: () => dibujarObrero(o) });
+  for (const b of estado.eco.edificios) if (!sobrePlat.has(b.id) && enV(b.x + 2, b.y + 4)) objs.push({ y: b.y + HU.tam(b)[1], f: () => { dibujarEdificio(b); if (b.patio) dibujarPatio(b); if (b.vivero) dibujarVivero(b); if (b.tipo === 'plaza' && b.obra <= 0) dibujarPiezasPlaza(b); if (b.anexo) dibujarAnexo(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
+  if (cam.s >= 4 && estado.ciudad) for (const o of estado.eco.obreros ?? []) if (enV(o.x, o.y)) objs.push({ y: o.y, f: () => dibujarObrero(o) });
   if (cam.s >= 2) { const aire = TC.tiene(estado.eco, 'dirigibles'); for (const v of estado.transporte.envios) objs.push({ y: TR.posicion(v).y + (aire && !v.medio ? 4 : 0), f: () => dibujarEnvio(v) }); } // v0.79: el dirigible va por encima
   if (cam.s >= 4 && estado.ciudad) {
-    for (const h of habitantes) if (h.estado !== 'casa') objs.push({ y: h.estado === 'trabaja' && h.sobre ? h.sobre.orden : h.y, f: () => dibujarHabitante(h) }); // v0.99.23: delante de su edificio
-    for (const r of recados) objs.push({ y: r.y, f: () => dibujarRecado(r) });
-    for (const t of estado.eco.transportistas ?? []) if (t.estado !== 'libre') objs.push({ y: t.y, f: () => dibujarTransportista(t) });
+    for (const h of habitantes) if (h.estado !== 'casa' && enV(h.x, h.y)) objs.push({ y: h.estado === 'trabaja' && h.sobre ? h.sobre.orden : h.y, f: () => dibujarHabitante(h) }); // v0.99.23: delante de su edificio
+    for (const r of recados) if (enV(r.x, r.y)) objs.push({ y: r.y, f: () => dibujarRecado(r) });
+    for (const t of estado.eco.transportistas ?? []) if (t.estado !== 'libre' && enV(t.x, t.y)) objs.push({ y: t.y, f: () => dibujarTransportista(t) });
   }
-  if (cam.s >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); objs.push({ y: p.ruta[i][1], f: () => dibujarCiudadano(p) }); } }
-  for (const u of estado.mil.unidades) objs.push({ y: u.y, f: () => dibujarUnidad(u) });
+  if (cam.s >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); if (enV(p.ruta[i][0], p.ruta[i][1])) objs.push({ y: p.ruta[i][1], f: () => dibujarCiudadano(p) }); } }
+  for (const u of estado.mil.unidades) if (enV(u.x, u.y)) objs.push({ y: u.y, f: () => dibujarUnidad(u) });
   if (caidos.length) objs.push({ y: -1e9, f: dibujarCaidos }); // v0.99.276: los caídos, debajo de los vivos
   for (const { d, p } of poblacionesVisibles()) { objs.push({ y: p.y + 1.5 + (cam.s >= 5 ? CN.RADIO[p.capital ? 'capital' : 'aldea'] : 0), f: () => dibujarImperio(d, p) }); if (cam.s >= 5) piezasCiudad(objs, d.id, p.x, p.y, p.capital ? 'capital' : 'aldea'); }
   for (const k of campamentosVisibles()) objs.push({ y: k.y + 1, f: () => dibujarCampamento(k) });
@@ -8653,7 +8657,7 @@ function dibujar() {
   for (const g of gruposIslaVisibles()) objs.push({ y: g.g.y + 1.5, f: () => dibujarGrupoIsla(g.g, g.tipo) });
   for (const l of puertosVisibles()) objs.push({ y: l.y + 3, f: () => dibujarPuertoLibre(l) }); // v0.99.260
   for (const p of pasosVisibles()) objs.push({ y: p.y + 1, f: () => dibujarPaso(p) });
-  for (const t of estado.eco.camiones ?? []) if (t.estado !== 'libre') objs.push({ y: t.y, f: () => dibujarCamion(t) }); // v0.99.304
+  for (const t of estado.eco.camiones ?? []) if (t.estado !== 'libre' && enV(t.x, t.y)) objs.push({ y: t.y, f: () => dibujarCamion(t) }); // v0.99.304
   for (const m of maravillasVisibles()) objs.push({ y: m.y + 3, f: () => dibujarMaravilla(m) });
   for (const t of tesorosVisibles()) objs.push({ y: t.y + 0.5, f: () => dibujarTesoro(t) });
   for (const z of santuariosVisibles()) objs.push({ y: z.y + 0.5, f: () => dibujarSantuario(z) });
@@ -16570,6 +16574,7 @@ async function iniciar() {
 
 // API de pruebas
 (window as unknown as Record<string, unknown>).era = {
+  medirDibujo: (n = 60) => { const t0 = performance.now(); for (let i = 0; i < n; i++) dibujar(); return (performance.now() - t0) / n; }, // v0.99.339: ms por fotograma de dibujo
   terr: { est: () => estado.terr, ganar: ganarTerritorio, oro: oroTerritoriosMin, panel: panelTerritorios, guarniciones: guarnicionesTerr }, // v0.99.333
   arcana: { liberar: liberarArcana, est: paEst, accion: accionArcana, guaridas: guaridasArcanas, cita: () => citaComp }, // v0.99.332 (pruebas)
   vecinos: (det = false) => habitantes.map((h) => (det ? [h.estado, h.oficio, +h.x.toFixed(1), +h.y.toFixed(1), h.puesto, h.ruta?.length, h.ri] : h.estado)), // pruebas: estado de cada vecino (casa, anda, trabaja, fiesta)

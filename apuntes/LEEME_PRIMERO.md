@@ -162,10 +162,10 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   - **v0.99.336:** ARREGLO: la regla de v0.99.335 había partido en dos el bloque `@media (min-width: 1000px)` de las columnas laterales y por encima de 1440 px se descolocaba todo el HUD. Ahora va en un bloque propio al final de `estilo.css`. OJO al añadir reglas dentro de bloques @media: no cerrar llaves de otros.
   - **v0.99.337 (pedido del usuario):** las NOTIFICACIONES (`avisar`) salen sin ningún emoticono ni icono: `IC.quitarEmojis` sobre el texto antes de pintarlo (la detección de «bien/mal» por el ✔ inicial se hace antes).
   - **v0.99.338 (pulido):** textos de los paneles que no se leían sobre el pergamino (colores claros de cuando los paneles eran oscuros): en `main.ts` los `color:` de HTML con #ffcf9a/#ffb48a/#ffd27a/#ff9a80/#9fdc7a/#9cd8ff… pasan a `var(--aviso|--mal|--bien|--agua)`; nuevas variables `--aviso` y `--oro` (oscuras) en el tema de papel. Al escribir HTML de paneles, usar SIEMPRE esas variables, no colores claros fijos.
+  - **v0.99.339 (rendimiento):** en `dibujar()` la lista de objetos solo recoge lo que cae en pantalla (`enV`, margen de 16 casillas a los lados y 22 por debajo porque los dibujos crecen hacia arriba): edificios, módulos, escombros, obreros, habitantes, recados, porteadores, ciudadanos, unidades, camiones y edificios de vecinos. `humo()` no pinta fuera de pantalla ni con zoom lejano (k<0,4) y con poco zoom pinta 2 bocanadas en vez de 4. Medida con 891 edificios (`era.medirDibujo(n)` = ms por fotograma): zoom 8 32,6→29,5 ms, 16 15,2→13,3, 32 9,9→6,7.
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.327: Cuevas en camaras pequeñas con biomas al azar y repetidos; Gran Imperio Topo: capital central amurallada y 15 pueblos fortin en 3 anillos que cierran el paso, tropas topo y conquista
 - v0.99.328: Imperio Topo: tributo y tregua, patrullas, sonidos propios, casas de montículo y hormiguero, capital mas asequible
 - v0.99.329: Imperio Topo: incursiones contra las colonias bajo tierra (aviso con tambores, saqueo, fortaleza), se ven venir; la tregua las para
 - v0.99.330: Z5: colonias en cuevas probadas, incursiones topo mas suaves, lo explorado con otro mapa de cuevas se olvida
@@ -177,3 +177,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.336: Arreglo del HUD en pantallas anchas (más de 1440 px)
 - v0.99.337: Notificaciones sin emoticonos
 - v0.99.338: Pulido: textos de paneles que no se leían
+- v0.99.339: Rendimiento: solo se dibuja lo que se ve en pantalla
