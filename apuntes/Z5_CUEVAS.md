@@ -40,3 +40,5 @@
 - v0.99.315 HECHO: colonias bajo tierra (regla en motivoNoColocar). Falta probarlo fundando una de verdad. Pendiente: fauna superficie, mapa de lo explorado, suerte.
 - v0.99.316 HECHO: fauna y flora de la superficie. Pendiente: mapa de lo explorado, suerte, probar colonia subterranea, paredes/estalactitas.
 - v0.99.317 HECHO: minimapa con memoria de cuevas. Pendiente: suerte, probar colonia subterranea, paredes/estalactitas, luz en cristales.
+- Colonia subterranea PROBADA en el navegador (v0.99.317+).
+- v0.99.318 HECHO: suerte aplicada. Pendiente: paredes/estalactitas, luz de cristales/lava, saberes de la Z5 en el arbol, Z5 en el libro del mundo.

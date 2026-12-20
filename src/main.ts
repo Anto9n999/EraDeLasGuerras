@@ -9551,7 +9551,7 @@ function filonesVisibles(): Z5.Filon[] { return memoVista('filones', () => { con
 function filonCercaRey(): Z5.Filon | null { const r = estado.rey; return r.y < M.Y_SUP ? null : Z5.filonCercano(Z5.filonesEn(r.x - 3, r.y - 3, r.x + 3, r.y + 3, M.tipoEn), r.x, r.y); }
 function picarCerca() {
   const f = filonCercaRey(); if (!f) return;
-  const r = Z5.picarFilon(estado.z5, f, Date.now());
+  const r = Z5.picarFilon(estado.z5, f, Date.now(), Z5.bonosZ5(estado.z5).suerte);
   if ('error' in r) return avisar(r.error, 'mal');
   if (r.comun) estado.eco.rec[(r.comun.rec as E.Recurso)] = (estado.eco.rec[(r.comun.rec as E.Recurso)] ?? 0) + r.comun.n;
   A.sonar('botin', 0.6); JG.confeti(f.x, f.y - 1, 10);

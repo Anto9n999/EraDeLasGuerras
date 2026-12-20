@@ -216,10 +216,10 @@ export function filonesEn(x0: number, y0: number, x1: number, y1: number, tipoEn
 export const filonCercano = (fs: Filon[], x: number, y: number, r = 1.8) => fs.find((f) => Math.hypot(f.x - x, f.y - y) <= r) ?? null;
 export const filonAgotado = (z: EstadoZ5, clave: string, ahora: number) => (z.picados?.[clave] ?? 0) + MS_REBROTE > ahora;
 /** Pica un filón: da 1-3 unidades de su mineral y, a veces, un recurso común (hierro, cobre, carbón, piedra, oro o éter). */
-export function picarFilon(z: EstadoZ5, f: Filon, ahora: number): { texto: string; comun?: { rec: string; n: number } } | { error: string } {
+export function picarFilon(z: EstadoZ5, f: Filon, ahora: number, suerte = 0): { texto: string; comun?: { rec: string; n: number } } | { error: string } {
   if (filonAgotado(z, f.clave, ahora)) return { error: 'Este filón está agotado: tardará unos minutos en rebrotar.' };
   (z.picados ??= {})[f.clave] = ahora;
-  const n = 1 + Math.floor(azar(Math.floor(ahora / 1000), f.rareza, 6605) * 3);
+  const n = 1 + Math.floor(azar(Math.floor(ahora / 1000), f.rareza, 6605) * 3) + (azar(Math.floor(ahora / 1000), f.rareza, 6608) < suerte * 4 ? 1 : 0); // la suerte de los amuletos: unidad extra
   z.minerales[f.mineral] = (z.minerales[f.mineral] ?? 0) + n;
   const comun = azar(Math.floor(ahora / 1000), f.rareza, 6606) < 0.35 ? { rec: RECURSOS_COMUNES_Z5[Math.floor(azar(Math.floor(ahora / 777), f.rareza, 6607) * RECURSOS_COMUNES_Z5.length)], n: 8 + 4 * f.rareza } : undefined;
   return { texto: `${n} × ${mineral(f.mineral)!.nombre}`, comun };
