@@ -7940,6 +7940,7 @@ function actualizar(dt: number) {
     moverFauna(dt); // v0.97
     vigilarAtasco(dt); moverCompanera(dt); // v0.99.140
     tickZ4(dt); // v0.99.149
+    tickZ5(dt); // v0.99.307
     vigilarVillano(); // v0.99.141
     recogerCofres(); // v0.95
     vidaSocial(dt);
@@ -8087,7 +8088,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), sastreria: '#b04a6a', taller_real: '#d8b848', conserveria_imperial: '#c8604a', fabrica_locomotoras: '#4a5260', tablonera: '#8a6a3a', ebanisteria: '#a8742e', molino_vapor: '#b8a888', conservera: '#a8a8b0', laminadora: '#7a8290', fabrica_maquinaria: '#a84a32', terminal_carga: '#8a8a92', plataforma_secuoya: '#8a5a32', fuerte_ladrillo: '#a84a3a', hilanderia: '#b8603a', galeria_comercial: '#c8a86a', colegio_eter: '#8ab8e8', destileria_eter: '#c87a3a', jardin_flotante: '#6ac88a', bastion_nieve: '#7a9ab8', invernadero_termal: '#8ac8a8', banos_termales: '#9ad8e8', forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', escuela_naval: '#2e5a8a', calabozo: '#5a5a62', molino_coral: '#f07a8a', faro_costa: '#e8d8b8', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), fabrica_bombas: '#5a5048', sastreria: '#b04a6a', taller_real: '#d8b848', conserveria_imperial: '#c8604a', fabrica_locomotoras: '#4a5260', tablonera: '#8a6a3a', ebanisteria: '#a8742e', molino_vapor: '#b8a888', conservera: '#a8a8b0', laminadora: '#7a8290', fabrica_maquinaria: '#a84a32', terminal_carga: '#8a8a92', plataforma_secuoya: '#8a5a32', fuerte_ladrillo: '#a84a3a', hilanderia: '#b8603a', galeria_comercial: '#c8a86a', colegio_eter: '#8ab8e8', destileria_eter: '#c87a3a', jardin_flotante: '#6ac88a', bastion_nieve: '#7a9ab8', invernadero_termal: '#8ac8a8', banos_termales: '#9ad8e8', forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', escuela_naval: '#2e5a8a', calabozo: '#5a5a62', molino_coral: '#f07a8a', faro_costa: '#e8d8b8', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -8548,6 +8549,7 @@ function dibujar() {
   if (cam.s >= 3) for (const z of mazmorrasVisibles()) objs.push({ y: z.y + 0.6, f: () => dibujarMazmorra(z) });
   { const lg = lugarCampana(); if (lg && cam.s >= 2) objs.push({ y: lg.y + 1, f: () => dibujarLugarCampana(lg) }); }
   if (cam.s >= 2) for (const f of fortalezas()) if (Math.abs(f.x - cam.x) < cam.W / cam.s && Math.abs(f.y - cam.y) < cam.H / cam.s) objs.push({ y: f.y + 1, f: () => dibujarFortaleza(f) });
+  if (cam.s >= 2 && cam.y + cam.H / 2 / cam.s > M.ALTO) for (const b of bocasVisibles()) objs.push({ y: b.y + 0.5, f: () => dibujarBoca(b) }); // v0.99.307
   if (cam.s >= 3) for (const y of yacimientosVisibles()) objs.push({ y: y.y + 0.5, f: () => dibujarYacimiento(y) });
   if (cam.s >= 5) for (const a of faunaViva()) objs.push({ y: a.y, f: () => dibujarAnimal(a) });
   for (const k of caravanas) { const p = CO.posicionCaravana(k, Date.now()); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
@@ -9488,6 +9490,35 @@ function dibujarMuralla(cx: number, cy: number, r: number) {
 }
 const pasosEnMundo = P.pasosEn;
 // ---------------- v0.99.149: la Z4 (continente helado), arqueología y frío ----------------
+// ---------------- v0.99.307: Z5, bombas y bocas de cueva ----------------
+function bocasVisibles(): Z5.BocaCueva[] { return memoVista('bocas', () => { const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6; return Z5.bocasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn); }); }
+function bocaCercaRey(): Z5.BocaCueva | null { const r = estado.rey; return r.y < M.ALTO ? null : Z5.bocaCercana(Z5.bocasEn(r.x - 4, r.y - 4, r.x + 4, r.y + 4, M.tipoEn), r.x, r.y); }
+function usarBoca() {
+  const b = bocaCercaRey(); if (!b) return;
+  const z = estado.z5;
+  if (z.abiertas[b.clave]) return avisar(`🕳 La boca de cueva está abierta. Abajo empiezan las galerías (${Z5.biomaZ5(b.bioma)?.nombre ?? 'cuevas'}), pero aún no están excavadas: llegarán en una versión próxima.`);
+  const no = Z5.abrirCueva(z, b.clave); if (no) return avisar(no, 'mal');
+  A.sonar('trueno', 0.9); JG.confeti(b.x, b.y - 1, 40); avisar('💥 ¡La bomba abre la boca de la cueva! Una corriente de aire cálido sube de las profundidades.', 'bien'); firmaPanel = ''; guardar();
+}
+function dibujarBoca(b: Z5.BocaCueva) {
+  const s = cam.s, [x, y] = aPantalla(cam, b.x, b.y), k = Math.max(1, s / 8), abierta = !!estado.z5.abiertas[b.clave];
+  const R = (c: string, dx: number, dy: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + dx * k), Math.round(y + dy * k), Math.ceil(w * k), Math.ceil(h * k)); };
+  R('#1a1a22', -14, -2, 28, 12); R('#2a2a34', -12, -4, 24, 4); // arco de roca
+  R(abierta ? '#050508' : '#3a3a46', -9, -1, 18, 10);
+  if (abierta) { R('#f2a23a55', -6, 4, 12, 4); R('#050508', -9, -1, 18, 10); R('#f2a23a', -2, 6, 4, 1); }
+  else { R('#c8dce8', -9, 2, 6, 6); R('#8aa8b8', -9, 6, 6, 2); R('#dcecf4', -2, 0, 7, 9); R('#a8c0d0', -2, 6, 7, 3); R('#c8dce8', 5, 3, 5, 6); R('#6a8090', -9, 8, 19, 1); } // bloques de hielo y roca que sellan la entrada
+  if (s >= 3) rotulo(abierta ? 'Boca abierta' : 'Boca sellada (bomba)', x, y - 12 * k, 11, abierta ? '#f2a23a' : '#bfe4ff');
+}
+function tickZ5(dt: number) { // la fábrica de bombas
+  const z = estado.z5, eco = estado.eco;
+  const nivel = eco.edificios.reduce((a, b) => a + (b.tipo === 'fabrica_bombas' && b.colonia === undefined && E.activo(b) ? b.nivel : 0), 0);
+  const n = Z5.avanzarFabrica(z, dt, nivel, E.eficiencia(eco));
+  for (let i = 0; i < n; i++) {
+    if (!IG.tienePara(eco, Z5.COSTE_BOMBA_MAT) || !E.pagar(eco, Z5.COSTE_BOMBA_REC as never)) { z.acumBomba = Z5.SEG_BOMBA; if ((bombaAvisoT -= dt) <= 0) { bombaAvisoT = 120; avisar(`💣 La fábrica de bombas espera materiales: ${IG.textoMat(Z5.COSTE_BOMBA_MAT)} (de las colonias del norte) y ${Z5.COSTE_BOMBA_REC.acero} de acero, ${Z5.COSTE_BOMBA_REC.carbon} de carbón.`, 'mal'); } break; }
+    IG.gastar(eco, Z5.COSTE_BOMBA_MAT); z.bombas++; A.sonar('botin', 0.4); avisar(`💣 La fábrica de bombas termina una bomba (${z.bombas}).`, 'bien'); firmaPanel = '';
+  }
+}
+let bombaAvisoT = 0;
 function antiguosVisibles(): Z4.Yacimiento[] { return memoVista('yac', () => { if (cam.s < 1.2 || (cam.x + cam.W / cam.s < M.ANCHO_VIEJO && cam.y > 0)) return []; const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6; return Z4.yacimientosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn).filter((y) => visto(y.x, y.y)); }); }
 function antiguoCercaRey(): Z4.Yacimiento | null {
   const r = estado.rey; if ((!M.enReinadas(r.x) && r.y >= 0) || estado.mil.rey.muerto > 0 || estado.mil.navegando) return null;
@@ -14475,6 +14506,7 @@ function accion() {
   if (tiendaCercaRey()) return entrarTienda();
   if (almacenCercaRey()) return entrarAlmacen();
   if (esposaCercaRey()) return entrarVisita();
+  if (bocaCercaRey()) return usarBoca(); // v0.99.307
   if (antiguoCercaRey()) return excavar(); // v0.99.149
   if (jaulaCercaRey()) return abrirJaula(); // v0.99.174
   { const cl = calderaCercaRey(); if (cl) return abrirCaldera(cl); } // v0.99.173
@@ -15737,6 +15769,7 @@ function pintarAccion() {
     else if (consejoCercaRey()) t = '🕵 Entrar en la sala del consejo de tu castillo (E)';
     else if (tiendaCercaRey()) t = '⛺ Entrar en tu tienda de campaña y planear el ataque (E)';
     else if (almacenCercaRey()) t = '📦 Entrar en el almacén y hacer la entrega en persona (E)';
+    else if (bocaCercaRey()) t = Z5.hayBomba(estado.z5, bocaCercaRey()!.clave) ? (estado.z5.abiertas[bocaCercaRey()!.clave] ? '🕳 Boca de cueva abierta: la galería baja a la oscuridad (E)' : `💣 Boca de cueva sellada: abrirla con una bomba (E · tienes ${estado.z5.bombas})`) : '';
     else if (antiguoCercaRey()) t = `⛏ Excavar «${antiguoCercaRey()!.nombre}» con arqueólogos (E · ${Z4.COSTE_EXCAVAR.oro} oro, ${Z4.COSTE_EXCAVAR.comida} comida)`;
     else if (jaulaCercaRey()) t = estado.caldera.llevando != null ? '🔒 Jaula de dragones: dejar el que llevas o mirar los demás (E)' : '🔒 Jaula de dragones: coger uno para llevarlo a una colonia del norte (E)';
     else if (calderaCercaRey()) t = estado.caldera.calderas[calderaCercaRey()!.reino] ? '🐉 Entrar en la Gran Caldera del Dragón (E)' : `🏗 Levantar aquí la Gran Caldera del Dragón (E · ${textoCoste(DC.COSTE_CALDERA)})`;

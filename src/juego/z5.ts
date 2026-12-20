@@ -10,24 +10,34 @@
 /** Rompehielos de nivel 1 (el de la Z4) o nivel 2 (pesado: hace falta para el hielo grueso de la Z5). */
 export const NIVEL_ROMPEHIELOS_Z5 = 2;
 export const puedeCruzarHieloGrueso = (nivelRompehielos: number) => nivelRompehielos >= NIVEL_ROMPEHIELOS_Z5;
-/** Materiales nuevos que se sacan en la Z4 y sirven para las bombas. */
-export type MatZ4 = 'salitre' | 'azufre' | 'resina_hielo' | 'cristal_polar';
-export const MATS_Z4: MatZ4[] = ['salitre', 'azufre', 'resina_hielo', 'cristal_polar'];
-export const NOMBRE_MAT_Z4: Record<MatZ4, string> = { salitre: 'Salitre helado', azufre: 'Azufre boreal', resina_hielo: 'Resina de hielo', cristal_polar: 'Cristal polar' };
-/** Lo que cuesta una bomba (cada boca de cueva gasta una). */
-export const COSTE_BOMBA: Record<MatZ4, number> = { salitre: 4, azufre: 3, resina_hielo: 2, cristal_polar: 1 };
+/** v0.99.307: una BOMBA se hace en la Fábrica de bombas con materiales de las colonias del norte (Z4: petróleo de dinosaurio,
+ *  antracita azul, gas de las grietas, hierro meteórico) y recursos de la ciudad. Cada boca de cueva sellada gasta una. */
+export type MatBomba = 'petroleo' | 'antracita' | 'gas_grieta' | 'hierro_meteorico';
+export const COSTE_BOMBA_MAT: Record<MatBomba, number> = { petroleo: 2, antracita: 2, gas_grieta: 1, hierro_meteorico: 1 };
+export const COSTE_BOMBA_REC = { acero: 40, carbon: 80 } as const;
+/** Segundos por bomba y nivel de fábrica (con la plantilla completa). */
+export const SEG_BOMBA = 90;
+export const MAX_BOMBAS = 20;
+/** Avanza la fábrica: devuelve cuántas bombas se pueden empezar ya (cada una pide sus materiales aparte). */
+export function avanzarFabrica(z: EstadoZ5, dt: number, nivelTotal: number, eficiencia: number): number {
+  if (nivelTotal <= 0 || z.bombas >= MAX_BOMBAS) { z.acumBomba = 0; return 0; }
+  z.acumBomba += dt * nivelTotal * Math.max(0, Math.min(1, eficiencia));
+  const n = Math.floor(z.acumBomba / SEG_BOMBA);
+  z.acumBomba -= n * SEG_BOMBA;
+  return Math.min(n, MAX_BOMBAS - z.bombas);
+}
 export const COSTE_ROMPEHIELOS_PESADO = { oro: 6000, acero: 1500, carbon: 800, eter: 300 } as const;
 /** Ventisca de la superficie: cada cuántos segundos y cuánto avisa antes. */
 export const PERIODO_VENTISCA = 480, AVISO_VENTISCA = 45, DURA_VENTISCA = 30;
 export const FRIO_Z5_POR_SEG = 0.02; // más frío que la Z4 (0.012)
 
-export interface EstadoZ5 { bombas: number; mats: Record<MatZ4, number>; abiertas: Record<string, boolean>; minerales: Record<string, number>; amuletos: string[]; estatuas: Record<string, number>; rompehielosPesado: boolean; }
-export const nuevoZ5 = (): EstadoZ5 => ({ bombas: 0, mats: { salitre: 0, azufre: 0, resina_hielo: 0, cristal_polar: 0 }, abiertas: {}, minerales: {}, amuletos: [], estatuas: {}, rompehielosPesado: false });
+export interface EstadoZ5 { bombas: number; acumBomba: number; abiertas: Record<string, boolean>; minerales: Record<string, number>; amuletos: string[]; estatuas: Record<string, number>; rompehielosPesado: boolean; }
+export const nuevoZ5 = (): EstadoZ5 => ({ bombas: 0, acumBomba: 0, abiertas: {}, minerales: {}, amuletos: [], estatuas: {}, rompehielosPesado: false });
 export function normalizarZ5(x?: Partial<EstadoZ5> | null): EstadoZ5 {
   const n = nuevoZ5();
   if (!x) return n;
   n.bombas = Math.max(0, Math.floor(x.bombas ?? 0));
-  for (const m of MATS_Z4) n.mats[m] = Math.max(0, Math.floor(x.mats?.[m] ?? 0));
+  n.acumBomba = Math.max(0, Number(x.acumBomba) || 0);
   n.abiertas = { ...(x.abiertas ?? {}) }; n.minerales = { ...(x.minerales ?? {}) };
   n.amuletos = Array.isArray(x.amuletos) ? x.amuletos.filter((a) => MINERALES.some((m) => m.id === a)) : [];
   n.estatuas = { ...(x.estatuas ?? {}) }; n.rompehielosPesado = !!x.rompehielosPesado;
@@ -40,15 +50,9 @@ export function motivoPesado(z: EstadoZ5, tieneRompehielos: boolean, puerto: boo
   if (!puerto) return 'Hace falta un Puerto.';
   return null;
 }
-export const puedeFabricarBomba = (z: EstadoZ5) => MATS_Z4.every((m) => z.mats[m] >= COSTE_BOMBA[m]);
-export function fabricarBomba(z: EstadoZ5): string | null {
-  if (!puedeFabricarBomba(z)) return 'Faltan materiales de la Z4 para la bomba.';
-  for (const m of MATS_Z4) z.mats[m] -= COSTE_BOMBA[m];
-  z.bombas++; return null;
-}
 export function abrirCueva(z: EstadoZ5, clave: string): string | null {
   if (z.abiertas[clave]) return null;
-  if (z.bombas < 1) return 'Hace falta una bomba para abrir la boca de la cueva.';
+  if (z.bombas < 1) return 'Hace falta una bomba (se hacen en la Fábrica de bombas con materiales de las colonias del norte).';
   z.bombas--; z.abiertas[clave] = true; return null;
 }
 /** Ventisca: ¿en qué fase está la superficie en el segundo t del mundo? 'aviso' | 'ventisca' | 'calma'. */
@@ -142,3 +146,27 @@ export function bonoEstatuas(z: EstadoZ5): Record<Estadistica, number> {
 }
 /** Minerales de las otras zonas que también se encuentran bajo la Z5 (sin petróleo). */
 export const RECURSOS_COMUNES_Z5 = ['hierro', 'cobre', 'carbon', 'piedra', 'oro', 'eter'] as const;
+
+// ---------------- Bocas de cueva de la superficie ----------------
+export interface BocaCueva { clave: string; x: number; y: number; bioma: string }
+export const CELDA_BOCA = 90;
+import { ALTO, Y_MAX, ANCHO, T, azar } from '../mundo/mundo';
+/** Bocas de cueva selladas del desierto nevado (deterministas, una por celda con cierta probabilidad). Sin nada en el mundo de arriba. */
+export function bocasEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number): BocaCueva[] {
+  const out: BocaCueva[] = [];
+  y0 = Math.max(y0, ALTO); y1 = Math.min(y1, Y_MAX - 1); if (y0 > y1) return out;
+  for (let j = Math.floor(y0 / CELDA_BOCA); j <= Math.floor(y1 / CELDA_BOCA); j++)
+    for (let i = Math.floor(x0 / CELDA_BOCA); i <= Math.floor(x1 / CELDA_BOCA); i++) {
+      if (azar(i, j, 5501) > 0.45) continue;
+      const x = i * CELDA_BOCA + 10 + Math.floor(azar(i, j, 5502) * (CELDA_BOCA - 20)), y = j * CELDA_BOCA + 10 + Math.floor(azar(i, j, 5503) * (CELDA_BOCA - 20));
+      if (x < 0 || x >= ANCHO || y < ALTO || y >= Y_MAX) continue;
+      let ok = true;
+      for (let dy = -1; dy <= 1 && ok; dy++) for (let dx = -1; dx <= 1 && ok; dx++) { const t = tipoEn(x + dx, y + dy); ok = t === T.DESIERTO_NEVADO || t === T.GLACIAR || t === T.MONTANA_HIELO; }
+      if (!ok) continue;
+      out.push({ clave: `boca:${i},${j}`, x: x + 0.5, y: y + 0.5, bioma: BIOMAS_Z5[Math.floor(azar(i, j, 5504) * BIOMAS_Z5.length)].id });
+    }
+  return out;
+}
+/** ¿Hay una boca (da igual su estado)? */
+export const hayBomba = (_z: EstadoZ5, clave: string) => clave.startsWith('boca:');
+export const bocaCercana = (bocas: BocaCueva[], x: number, y: number, r = 3) => bocas.find((b) => Math.hypot(b.x - x, b.y - y) <= r) ?? null;

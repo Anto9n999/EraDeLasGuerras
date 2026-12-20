@@ -17,9 +17,11 @@
 - `mundo.ts`: SUR, Y_MAX, BANQUISA_SUR, `continenteSur`, `biomaSur`, tipos HIELO_GRUESO y DESIERTO_NEVADO. Fuera: x<0 en el sur es mar.
 - Rompehielos pesado en el panel del Puerto; frío y turbulencias al sur; los generadores del mundo viejo no entran (test).
 
+## Hecho (etapa 3, v0.99.307): bombas
+- Las bombas usan materiales que YA dan las colonias del norte (petróleo, antracita azul, gas de las grietas, hierro meteórico). Edificio Fábrica de bombas, bocas de cueva selladas en la superficie del sur, abrirlas con E.
+
 ## PENDIENTE (etapas siguientes)
-2b. Conseguir los materiales Z4 (salitre, azufre, resina, cristal polar: yacimientos/fauna del norte); fauna y flora de superficie del desierto nevado.
-3. Fábrica de bombas (edificio propio), bocas de cueva en la superficie; ventisca real en superficie.
+3b. Ventisca real en superficie (destruye lo construido); fauna y flora de superficie del desierto nevado.
 4. Capa subterránea: generación de galerías, enlaces, cavernas construibles, entrada/salida del Rey.
 5. Sprites de fauna, monstruos y vegetación de los 20 biomas (con el estándar de animar.ts).
 6. Minerales en el juego (minado), amuletos y estatuas con edificio y menú, bonos aplicados.

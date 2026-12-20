@@ -130,6 +130,25 @@ export const FACHADAS_CADENAS = {
     else { puerta(ctx, k, 6, 22, 5, 10); barril(ctx, k, 14, 26); }
   },
 
+  // FÁBRICA DE BOMBAS (Z5): búnker bajo y ancho de hormigón con franja de aviso, tolva de carga, silos y una torre de vigía; las vistas laterales sin puerta
+  fabrica_bombas(ctx: Ctx, k: Mat) {
+    const lado = k.lado ?? 0;
+    suelo(ctx, 0, 37, 32);
+    R(ctx, O, 0, 22, 32, 15); R(ctx, '#8a8478', 1, 23, 30, 13); R(ctx, '#a8a296', 1, 23, 30, 2); R(ctx, '#6a645a', 1, 33, 30, 3);
+    for (let x = 1; x < 31; x += 6) { R(ctx, '#e8b02a', x, 30, 3, 2); R(ctx, '#2a2420', x + 3, 30, 3, 2); } // franja de aviso
+    for (const [x, h] of [[3, 13], [24, 16]] as const) { // silos de pólvora
+      R(ctx, O, x - 1, 22 - h - 1, 8, h + 2); R(ctx, ACERO[0], x, 22 - h, 6, h); R(ctx, ACERO[1], x, 22 - h, 2, h); R(ctx, ACERO[2], x + 4, 22 - h, 2, h);
+      R(ctx, O, x + 1, 22 - h - 3, 4, 3); R(ctx, '#c8442a', x + 2, 22 - h - 2, 2, 1);
+    }
+    R(ctx, O, 13, 9, 6, 14); R(ctx, '#6a645a', 14, 10, 4, 12); R(ctx, O, 12, 7, 8, 3); R(ctx, '#c8442a', 13, 8, 6, 1); // torre de vigía y sirena
+    const [cx, cy] = chimenea(ctx, k, 9, 12, 14, 3); humo(ctx, cx, cy);
+    if (lado === 0) {
+      R(ctx, O, 12, 26, 8, 11); R(ctx, '#3a3630', 13, 27, 6, 10); R(ctx, '#e8b02a', 13, 27, 6, 1); // portón blindado
+      for (const x of [4, 24]) { R(ctx, O, x, 26, 4, 3); R(ctx, '#1a1814', x + 1, 27, 2, 1); } // troneras
+      for (const x of [6, 9]) { R(ctx, O, x, 33, 3, 3); R(ctx, '#2a2a2a', x, 34, 3, 2); R(ctx, '#c8442a', x + 1, 33, 1, 1); } // bombas en el suelo
+    } else if (lado === 2) { for (const x of [5, 13, 21]) { R(ctx, O, x, 26, 4, 3); R(ctx, '#1a1814', x + 1, 27, 2, 1); } }
+    else { R(ctx, O, 6, 26, 4, 3); R(ctx, '#1a1814', 7, 27, 2, 1); R(ctx, O, 22, 26, 4, 3); R(ctx, '#1a1814', 23, 27, 2, 1); R(ctx, O, 13, 28, 6, 9); R(ctx, '#3a3630', 14, 29, 4, 8); }
+  },
   // SASTRERÍA: nave de ventanales corridos con tejado de dientes de sierra, rollos de tela en la puerta y un rótulo de percha
   sastreria(ctx: Ctx, k: Mat) {
     const lado = k.lado ?? 0;

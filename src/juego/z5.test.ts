@@ -11,10 +11,13 @@ describe('z5', () => {
     expect(Z.puedeCruzarHieloGrueso(1)).toBe(false); expect(Z.puedeCruzarHieloGrueso(2)).toBe(true);
     const z = Z.nuevoZ5();
     expect(Z.abrirCueva(z, 'a')).not.toBeNull();
-    for (const m of Z.MATS_Z4) z.mats[m] = 10;
-    expect(Z.fabricarBomba(z)).toBeNull(); expect(z.bombas).toBe(1);
+    expect(Z.avanzarFabrica(z, 100, 0, 1)).toBe(0);
+    expect(Z.avanzarFabrica(z, Z.SEG_BOMBA, 1, 1)).toBe(1);
+    expect(Z.avanzarFabrica(z, Z.SEG_BOMBA, 2, 0.5)).toBe(1);
+    z.bombas = 1;
     expect(Z.abrirCueva(z, 'a')).toBeNull(); expect(z.abiertas.a).toBe(true); expect(z.bombas).toBe(0);
-    expect(Z.abrirCueva(z, 'a')).toBeNull();
+    expect(Z.abrirCueva(z, 'a')).toBeNull(); expect(z.bombas).toBe(0);
+    z.bombas = Z.MAX_BOMBAS; expect(Z.avanzarFabrica(z, 9999, 3, 1)).toBe(0);
   });
   it('ventisca', () => {
     expect(Z.faseVentisca(0)).toBe('calma');
@@ -32,5 +35,15 @@ describe('z5', () => {
     expect(Z.levantarEstatua(z, e.id)).toBeNull();
     expect(Z.bonoEstatuas(z)[m.stat]).toBeCloseTo(0.08);
     expect(Z.normalizarZ5(JSON.parse(JSON.stringify(z))).amuletos).toEqual([m.id]);
+  });
+});
+import * as M from '../mundo/mundo';
+describe('z5 bocas', () => {
+  it('solo hay bocas en el sur, deterministas, sobre nieve', { timeout: 60000 }, () => {
+    expect(Z.bocasEn(5000, 5000, 9000, 9000, M.tipoEn).length).toBe(0);
+    const a = Z.bocasEn(6000, M.ALTO + 6500, 9000, M.ALTO + 9000, M.tipoEn), b = Z.bocasEn(6000, M.ALTO + 6500, 9000, M.ALTO + 9000, M.tipoEn);
+    expect(a.length).toBeGreaterThan(5); expect(a).toEqual(b);
+    for (const c of a) expect(c.y).toBeGreaterThanOrEqual(M.ALTO);
+    expect(Z.bocaCercana(a, a[0].x + 1, a[0].y)).toBe(a[0]);
   });
 });
