@@ -60,6 +60,15 @@ function bandera(c: Ctx, E: CN.Estilo, x: number, y: number) { R(c, O, x, y, 1, 
 
 function casa(E: CN.Estilo, v: number): HTMLCanvasElement {
   const w = [18, 22, 16, 24, 14][v] ?? 18, { c, ctx } = lienzo(28, 30), x = (28 - w) / 2, alto = [11, 13, 10, 17, 19][v] ?? 11, y = 30 - alto;
+  if (E.firma === 'hormiguero') { // v0.99.327: casas topo: montículos de tierra (bóveda baja o cono de hormiguero), puerta redonda y ojos de buey
+    const cono = v === 3, h = cono ? alto + 4 : Math.round(w * 0.42), cx = 14, base = 30;
+    for (let i = 0; i < h; i++) { const t = i / h, a = cono ? Math.round((w / 2) * (1 - t * 0.85)) : Math.round((w / 2) * Math.sqrt(Math.max(0, 1 - t * t))); if (a <= 0) continue;
+      R(ctx, O, cx - a - 1, base - 1 - i, a * 2 + 2, 1); R(ctx, i % 4 === 0 ? E.muroL : i % 3 === 0 ? E.techo : E.muro, cx - a, base - 1 - i, a * 2, 1); R(ctx, E.techoL, cx - a, base - 1 - i, 1, 1); }
+    R(ctx, O, cx - 3, base - 7, 6, 7); R(ctx, '#140c08', cx - 2, base - 6, 4, 6); R(ctx, E.adorno, cx - 3, base - 8, 6, 1);
+    for (const dx of v >= 3 ? [-6, 5] : [5]) { R(ctx, O, cx + dx - 1, base - 10, 3, 3); R(ctx, (v + dx) % 3 ? LUZ : '#e8a23a', cx + dx, base - 9, 1, 1); }
+    if (cono) { R(ctx, O, cx - 1, base - h - 3, 1, 4); R(ctx, O, cx + 1, base - h - 3, 1, 4); R(ctx, E.adorno, cx - 2, base - h - 4, 1, 1); R(ctx, E.adorno, cx + 2, base - h - 4, 1, 1); }
+    return c;
+  }
   if (E.tejado === 'tienda') { // tiendas de pieles con humo y tótem
     tejado(ctx, E, 'tienda', x - 1, 30, w + 2, 20); R(ctx, O, 13, 22, 3, 8); R(ctx, '#ff6a2a', 14, 25, 1, 2); R(ctx, '#8a8a8a66', 13, 6, 2, 3); return c;
   }

@@ -8,7 +8,8 @@ import { FAUNA_Z5 } from './vidaZ5';
 
 export type Voz =
   | 'rugido' | 'chillido' | 'siseo' | 'mugido' | 'balido' | 'cloqueo' | 'oink' | 'relincho' | 'aullido' | 'gruñido'
-  | 'trino' | 'graznido' | 'bramido' | 'croar' | 'chapoteo' | 'llama' | 'cristal' | 'trueno' | 'zumbido' | 'canto' | 'ladrido' | 'maullido' | 'cacareo' | 'cuac' | 'ulular' | 'chasquido';
+  | 'trino' | 'graznido' | 'bramido' | 'croar' | 'chapoteo' | 'llama' | 'cristal' | 'trueno' | 'zumbido' | 'canto' | 'ladrido' | 'maullido' | 'cacareo' | 'cuac' | 'ulular' | 'chasquido'
+  | 'chirrido_topo' | 'tambor_topo'; // v0.99.328: Imperio Topo
 
 export type Habitat = 'tierra' | 'agua' | 'aire';
 export type Categoria = 'granja' | 'mamifero' | 'ave' | 'reptil' | 'marino' | 'insecto';

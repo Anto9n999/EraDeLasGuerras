@@ -13475,7 +13475,7 @@ function ciudadNpc(x: number, y: number, rango: CN.Rango, f: string, radio?: num
   const terreno: CN.Terreno = (dx, dy) => { const qx = fx + dx + 0.5, qy = fy + dy + 0.5; return MAR.navegable(M.tipoEn(qx, qy)) ? 'agua' : transitable(qx, qy) ? 'tierra' : 'roca'; };
   const c = CN.ciudad(rango, CN.semillaDe(x, y), f, terreno, radio);
   const calles = new Set(c.suelo.filter((b) => b.s === 'calle' || b.s === 'plaza' || b.s === 'puente' || b.s === 'camino').map((b) => `${b.x},${b.y}`));
-  const lista = [...calles].map((k) => k.split(',').map(Number)), n = rango === 'capital' ? 16 : rango === 'ciudad' ? 10 : rango === 'aldea' ? 5 : 0;
+  const lista = [...calles].map((k) => k.split(',').map(Number)), n = f === TOPO.FACCION ? 0 : rango === 'capital' ? 16 : rango === 'ciudad' ? 10 : rango === 'aldea' ? 5 : 0; // v0.99.328: en las ciudades topo no pasean humanos
   const gente: Paseante[] = [];
   for (let i = 0; i < n && lista.length; i++) { const [px, py] = lista[((i * 7919 + CN.semillaDe(x, y)) >>> 0) % lista.length]; gente.push({ x: px + 0.5, y: py + 0.5, tx: px, ty: py, dx: 0, dy: 1, ropa: (i * 5 + Math.abs(px * 3 + py)) % NUM_HABITANTES, dir: 0, paso: 0 }); }
   const e = { c, suelo: c.suelo.length ? RCN.sueloCiudad(f, c) : null, calles, gente, ult: performance.now() };
@@ -13549,9 +13549,56 @@ interface CiudadAsalto { clave: string; x: number; y: number; rango: CN.Rango; f
 let plazasTopoC: TOPO.PlazaTopo[] | null = null;
 function plazasTopo() { return (plazasTopoC ??= TOPO.plazas(SB.subterraneo(M.SEMILLA).imperio, M.Y_SUP)); }
 function guarnicionesTopo(): C.Campamento[] {
-  const r = estado.rey; if (r.y < M.Y_SUP) return [];
-  return plazasTopo().filter((p) => !TOPO.conquistada(estado.z5.topo, p.clave) && Math.hypot(p.x - r.x, p.y - r.y) < 60 + TOPO.radio(p))
-    .map((p) => ({ clave: p.clave, x: p.x, y: p.y + 1, nivel: 4, guardia: TOPO.guarnicion(p), mult: TOPO.fuerza(p) * EJS.escalaEra(E.eraDe(estado.eco)) }));
+  const r = estado.rey, ahora = Date.now(); if (r.y < M.Y_SUP || TOPO.enTregua(estado.z5.treguaTopo, ahora)) return [];
+  const mult = EJS.escalaEra(E.eraDe(estado.eco));
+  const out: C.Campamento[] = plazasTopo().filter((p) => !TOPO.conquistada(estado.z5.topo, p.clave) && Math.hypot(p.x - r.x, p.y - r.y) < 60 + TOPO.radio(p))
+    .map((p) => ({ clave: p.clave, x: p.x, y: p.y + 1, nivel: 4, guardia: TOPO.guarnicion(p), mult: TOPO.fuerza(p) * mult }));
+  const pat = patrullaTopo(ahora); if (pat) out.push({ ...pat, nivel: 3, mult });
+  return out;
+}
+/** v0.99.328: patrulla topo de esta ranura de tiempo, en un túnel cerca del Rey (si anda por el dominio del Imperio). */
+let patrullaC: { ranura: number; rx: number; ry: number; p: { clave: string; x: number; y: number; guardia: C.TipoU[] } | null } | null = null;
+function patrullaTopo(ahora: number) {
+  const r = estado.rey, cap = plazasTopo()[0];
+  if (!TOPO.vivo(estado.z5.topo) || Math.hypot(r.x - cap.x, r.y - cap.y) > SB.RADIO_IMPERIO + TOPO.DOMINIO) return null;
+  const ranura = TOPO.ranuraPatrulla(ahora);
+  if (patrullaC?.ranura === ranura && (patrullaC.p === null ? Math.hypot(r.x - patrullaC.rx, r.y - patrullaC.ry) < 20 : Math.hypot(r.x - patrullaC.p.x, r.y - patrullaC.p.y) < 70)) return patrullaC.p;
+  const { ang, dist } = TOPO.rumboPatrulla(ranura); let p: { clave: string; x: number; y: number; guardia: C.TipoU[] } | null = null;
+  for (let k = 0; k < 72 && !p; k++) { const a = ang + k * 0.27, dd = dist * (1 - Math.floor(k / 24) * 0.3), x = Math.floor(r.x + Math.cos(a) * dd) + 0.5, y = Math.floor(r.y + Math.sin(a) * dd) + 0.5;
+    if (M.esSueloSubt(M.tipoEn(x, y)) && transitable(x, y) && plazasTopo().every((q) => Math.hypot(q.x - x, q.y - y) > TOPO.radio(q) + 4)) p = { clave: `topopat:${ranura}`, x, y, guardia: TOPO.guardiaPatrulla(ranura) }; }
+  patrullaC = { ranura, rx: r.x, ry: r.y, p };
+  return p;
+}
+/** v0.99.328: pagar tributo al Emperador junto a una de sus murallas (E dos veces): tregua de 20 minutos. */
+let tributoPedido = 0;
+function tributoTopo(): boolean {
+  const r = estado.rey, ahora = Date.now();
+  if (r.y < M.Y_SUP || !TOPO.vivo(estado.z5.topo) || TOPO.enTregua(estado.z5.treguaTopo, ahora)) return false;
+  const todas = plazasTopo(), p = todas.find((q) => !TOPO.conquistada(estado.z5.topo, q.clave) && Math.hypot(q.x - r.x, q.y - r.y) < TOPO.radio(q) + 10);
+  if (!p) return false;
+  const c = TOPO.costeTributo(estado.z5.topo, todas.length);
+  if (ahora - tributoPedido > 6000) { tributoPedido = ahora; avisar(`Un heraldo topo asoma por la muralla de ${p.nombre}: el ${TOPO.NOMBRE} te deja pasar en paz ${TOPO.TREGUA_MIN} minutos a cambio de ${c.oro} oro y ${c.hierro} hierro. Pulsa E otra vez para pagar.`); return true; }
+  tributoPedido = 0;
+  if (!E.pagar(estado.eco, c)) { avisar('No tienes oro o hierro bastante para el tributo.', 'mal'); return true; }
+  estado.z5.treguaTopo = ahora + TOPO.TREGUA_MIN * 60000;
+  estado.mil.unidades = estado.mil.unidades.filter((u) => !(u.campamento?.startsWith('topo')));
+  for (const [k, a] of asaltos) if (k.startsWith('topo:')) { asaltos.delete(k); asaltoPorPos.delete(`${a.fx},${a.fy}`); }
+  A.sonar('monedas'); A.voz('tambor_topo', 0.6, 0);
+  avisar(`Pagas el tributo: tregua con el ${TOPO.NOMBRE} durante ${TOPO.TREGUA_MIN} minutos. Sus puertas se abren y sus patrullas te dejan en paz.`, 'bien');
+  guardar(); return true;
+}
+/** v0.99.328: tambores de guerra al acercarse a una plaza hostil y chasquidos de mandíbulas de sus soldados; aviso al entrar en su dominio. */
+const avisadoTopo = new Set<string>();
+function ambienteTopo() {
+  const r = estado.rey; if (r.y < M.Y_SUP) return;
+  const ahora = Date.now(), tregua = TOPO.enTregua(estado.z5.treguaTopo, ahora);
+  for (const p of plazasTopo()) {
+    if (TOPO.conquistada(estado.z5.topo, p.clave)) continue;
+    const d = Math.hypot(p.x - r.x, p.y - r.y);
+    if (!tregua && d < TOPO.radio(p) + 45) A.voz('tambor_topo', Math.max(0.15, 0.8 * (1 - d / (TOPO.radio(p) + 45))), 6500);
+    if (d < TOPO.radio(p) + 30 && !avisadoTopo.has(p.clave)) { avisadoTopo.add(p.clave); avisar(`${p.capital ? 'La' : 'Pueblo fortín:'} ${p.nombre}, del ${TOPO.NOMBRE}. ${tregua ? 'Hay tregua: puedes pasar.' : 'Tómalo por la fuerza o pulsa E junto a su muralla para pagar tributo.'}`); }
+  }
+  if (estado.mil.unidades.some((u) => u.vida > 0 && u.campamento?.startsWith('topo') && Math.hypot(u.x - r.x, u.y - r.y) < 16)) A.voz('chirrido_topo', 0.5, 2200);
 }
 function topoVisibles() {
   if (cam.y < M.Y_SUP - 200) return [];
@@ -13579,7 +13626,7 @@ function ciudadesEnemigasCerca(radio: number): CiudadAsalto[] {
     if (rn.size) for (const q of RN.ciudadesEn(r.x - radio, r.y - radio, r.x + radio, r.y + radio)) if (rn.has(q.clave))
       out.push({ clave: q.clave, x: q.x, y: q.y, rango: q.rango, f: 'reino:' + q.reino, dureza: RN.multTier(q.tier), nombre: q.nombre });
   }
-  if (r.y >= M.Y_SUP) for (const p of plazasTopo()) if (!TOPO.conquistada(estado.z5.topo, p.clave) && Math.hypot(p.x - r.x, p.y - r.y) < radio + TOPO.radio(p)) // v0.99.327
+  if (r.y >= M.Y_SUP && !TOPO.enTregua(estado.z5.treguaTopo, ahora)) for (const p of plazasTopo()) if (!TOPO.conquistada(estado.z5.topo, p.clave) && Math.hypot(p.x - r.x, p.y - r.y) < radio + TOPO.radio(p)) // v0.99.327
     out.push({ clave: p.clave, x: p.x, y: p.y, rango: p.capital ? 'capital' : 'ciudad', f: TOPO.FACCION, radio: TOPO.radio(p), dureza: TOPO.fuerza(p) * EJS.escalaEra(E.eraDe(estado.eco)), nombre: p.nombre });
   for (const k of IM.plazasHostiles(estado.imperios, estado.influencia, r, radio)) {
     const q = IM.plazaDe(k.clave);
@@ -13591,6 +13638,7 @@ function actualizarAsaltos() {
   const ahora = Date.now(), r = estado.rey;
   if (ahora - asaltosT < 1000) return;
   asaltosT = ahora;
+  ambienteTopo(); // v0.99.328
   asaltosActivos.clear();
   for (const q of ciudadesEnemigasCerca(140)) {
     asaltosActivos.add(q.clave);
@@ -14750,6 +14798,7 @@ function accion() {
   const m = estado.mil, r = estado.rey, est = estado.establo;
   if (m.captura || m.rey.muerto > 0) return;
   if (asediarPaso()) return;
+  if (tributoTopo()) return; // v0.99.328
   if (entrarPuertoLibre()) return; // v0.99.260
   if (bucearPecio()) return; // v0.99.261
   if (faunaE()) return; // v0.99.262

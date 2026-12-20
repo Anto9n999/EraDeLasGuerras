@@ -33,7 +33,8 @@ export const PERIODO_VENTISCA = 480, AVISO_VENTISCA = 45, DURA_VENTISCA = 30;
 export const FRIO_Z5_POR_SEG = 0.02; // más frío que la Z4 (0.012)
 
 export interface EstadoZ5 { /** v0.99.308: por dónde se bajó (para volver por la escalera de salida) */ regreso?: { x: number; y: number }; bombas: number; acumBomba: number; abiertas: Record<string, boolean>; minerales: Record<string, number>; amuletos: string[]; estatuas: Record<string, number>; rompehielosPesado: boolean; /** v0.99.311: casillas de cueva ya recorridas (comprimido): lo demás se ve negro */ explorado?: string; /** v0.99.312: filones picados (clave → ms en que se picó) */ picados?: Record<string, number>;
-  /** v0.99.327: pueblos y capital del Imperio Topo ya conquistados (clave → ms) */ topo?: Record<string, number> }
+  /** v0.99.327: pueblos y capital del Imperio Topo ya conquistados (clave → ms) */ topo?: Record<string, number>;
+  /** v0.99.328: tregua con el Imperio Topo pagada hasta (ms) */ treguaTopo?: number }
 export const nuevoZ5 = (): EstadoZ5 => ({ bombas: 0, acumBomba: 0, abiertas: {}, minerales: {}, amuletos: [], estatuas: {}, rompehielosPesado: false });
 export function normalizarZ5(x?: Partial<EstadoZ5> | null): EstadoZ5 {
   const n = nuevoZ5();
@@ -47,6 +48,7 @@ export function normalizarZ5(x?: Partial<EstadoZ5> | null): EstadoZ5 {
   if (x.picados) n.picados = { ...x.picados };
   n.estatuas = { ...(x.estatuas ?? {}) }; n.rompehielosPesado = !!x.rompehielosPesado;
   if (x.topo) n.topo = { ...x.topo };
+  if (Number.isFinite(x.treguaTopo)) n.treguaTopo = x.treguaTopo;
   return n;
 }
 /** ¿Se puede construir el rompehielos pesado? Hace falta el rompehielos normal y un Puerto. */

@@ -27,12 +27,12 @@ export const conquistada = (topo: Record<string, number> | undefined, clave: str
 export const radio = (p: PlazaTopo) => (p.capital ? 30 : 28); // los pueblos: la muralla sigue el borde de su cámara y tapa los túneles
 /** Guarnición: más soldados cuanto más dentro; la capital, además, con su Emperador. */
 export function guarnicion(p: PlazaTopo): TipoU[] {
-  const n = p.capital ? 22 : [0, 14, 11, 9][p.anillo] ?? 9;
+  const n = p.capital ? 16 : [0, 14, 11, 9][p.anillo] ?? 9;
   const g = tropa(FACCION, n, () => 0.5);
   return p.capital ? [...g, 'guardia_topo', 'guardia_topo', 'emperador_topo'] : g;
 }
 /** Fuerza de sus soldados (Z5: la zona más dura). */
-export const fuerza = (p: PlazaTopo) => (p.capital ? 1.6 : 1 + (3 - p.anillo) * 0.15);
+export const fuerza = (p: PlazaTopo) => (p.capital ? 1.35 : 1 + (3 - p.anillo) * 0.15);
 /** Premio al tomar la plaza. */
 export function premio(p: PlazaTopo): { oro: number; hierro: number; piedra: number } {
   if (p.capital) return { oro: 20000, hierro: 3000, piedra: 4000 };
@@ -44,3 +44,20 @@ export function textoConquista(p: PlazaTopo, todas: PlazaTopo[], topo: Record<st
   const quedan = todas.filter((q) => !q.capital && !conquistada(topo, q.clave)).length;
   return `Has tomado ${p.nombre} (${p.anillo + 1}.ª muralla del ${NOMBRE}). Quedan ${quedan} pueblos fortín en pie.`;
 }
+
+// ---------------- v0.99.328: tributo, tregua y patrullas ----------------
+/** Lo que pide el Emperador por una tregua (más cuanto menos le has quitado: si ya te teme, pide menos). */
+export function costeTributo(topo: Record<string, number> | undefined, total: number): { oro: number; hierro: number } {
+  const tomadas = Object.keys(topo ?? {}).length, f = Math.max(0.4, 1 - tomadas / Math.max(1, total));
+  return { oro: Math.round(4000 * f), hierro: Math.round(400 * f) };
+}
+export const TREGUA_MIN = 20;
+export const enTregua = (hasta: number | undefined, ahora: number) => !!hasta && hasta > ahora;
+/** ¿Gobierna aún el Imperio? (cae con su capital) */
+export const vivo = (topo: Record<string, number> | undefined) => !conquistada(topo, 'topo:0');
+/** Las patrullas recorren los túneles del dominio topo (hasta 260 casillas fuera de su zona): una nueva cada pocos minutos. */
+export const PATRULLA_MS = 3 * 60 * 1000, DOMINIO = 260;
+export const ranuraPatrulla = (ahora: number) => Math.floor(ahora / PATRULLA_MS);
+export function guardiaPatrulla(ranura: number): TipoU[] { return tropa(FACCION, 4 + (ranura % 3), () => ((ranura * 0.37) % 1)); }
+/** Ángulo y distancia (desde el Rey) donde buscar sitio a la patrulla de esta ranura. */
+export function rumboPatrulla(ranura: number): { ang: number; dist: number } { const h = Math.sin(ranura * 127.1) * 43758.5453; const u = h - Math.floor(h); return { ang: u * Math.PI * 2, dist: 26 + (ranura % 4) * 4 }; }

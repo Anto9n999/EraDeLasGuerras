@@ -126,6 +126,9 @@ const VOCES: Record<Voz, DefVoz> = {
   maullido: { tipo: 'sine', f0: 500, f1: 600, f2: 900, dur: 0.6, vib: [7, 15], filtro: ['bandpass', 1200, 1], vol: 0.45 },
   ulular: { tipo: 'sine', f0: 400, f1: 330, dur: 0.3, pulsos: 2, sep: 0.35, vol: 0.4 },
   chasquido: { f0: 100, dur: 0.08, pulsos: 2, sep: 0.08, ruido: 1, filtro: ['highpass', 3000], vol: 0.35 },
+  // v0.99.328: el Imperio Topo: chasquido de mandíbulas de hormiga con chillido de topo, y tambores de guerra que retumban en la roca
+  chirrido_topo: { tipo: 'square', f0: 1300, f1: 800, dur: 0.06, pulsos: 4, sep: 0.07, ruido: 0.35, filtro: ['bandpass', 1500, 2], vol: 0.35 },
+  tambor_topo: { tipo: 'sine', f0: 95, f1: 50, dur: 0.32, pulsos: 3, sep: 0.42, ruido: 0.3, filtro: ['lowpass', 260], ataque: 0.01, vol: 0.95 },
 };
 let ruidoBuf: AudioBuffer | null = null;
 const ultimaVoz = new Map<Voz, number>();
