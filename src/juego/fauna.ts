@@ -2,8 +2,9 @@
 // (decoración viva: pasta, huye del Rey y se caza a espadazos desde v0.97). Todo es determinista (misma semilla = mismos animales
 // para todos) y sin estado: la posición sale de la hora, así no hace falta guardar ni sincronizar nada.
 // Funciones puras (sin DOM). Los dibujos están en render/criaturas.ts y los sonidos en audio.ts (voz).
-import { azar, T, ampliarTerreno, heredarDensidad } from '../mundo/mundo';
+import { azar, T, ampliarTerreno, heredarDensidad, SUELO_SUBT } from '../mundo/mundo';
 import { FAUNA_NORTE } from './vidaPolar';
+import { FAUNA_Z5 } from './vidaZ5';
 
 export type Voz =
   | 'rugido' | 'chillido' | 'siseo' | 'mugido' | 'balido' | 'cloqueo' | 'oink' | 'relincho' | 'aullido' | 'gruñido'
@@ -35,6 +36,7 @@ const { PRADERA: PR, BOSQUE: BO, SELVA: SE, COLINA: CO, MONTANA: MO, CUMBRE: CU,
 
 /** Todos los animales (de granja y salvajes). La clave es el id del sprite (render/criaturas.ts). */
 export const FAUNA = {
+  ...FAUNA_Z5, // v0.99.309: 100 animales y monstruos de las cuevas de la Z5 (vidaZ5.ts)
   ...FAUNA_NORTE, // v0.99.190: 107 animales del continente helado (vidaPolar.ts)
   // ---- granja ----
   gallina: A('Gallina', 'gallinas', 'granja', 'cloqueo', 'tierra', [], 0, false, null, 0.6, 'Pone huevos todo el día.'),
@@ -356,6 +358,7 @@ export function especieSalvaje(tipo: number, r: number, norte = false): IdFauna 
 const DENSIDAD: Record<number, number> = { [PR]: 0.55, [BO]: 0.55, [SE]: 0.6, [SA]: 0.6, [DE]: 0.3, [CO]: 0.4, [MO]: 0.3, [CU]: 0.15, [TU]: 0.35, [CI]: 0.5, [VO]: 0.2, [AR]: 0.45, [LA]: 0.5, [RI]: 0.4, [CT]: 0.4, [PF]: 0.22 };
 heredarDensidad(DENSIDAD);
 DENSIDAD[T.MAR_HELADO] = 0.18; // v0.99.190: focas, pingüinos y aves sobre la banquisa
+for (let i = 0; i < 20; i++) DENSIDAD[SUELO_SUBT + i] = 0.55; // v0.99.309: cuevas de la Z5
 DENSIDAD[T.GEISERES] = 0.5; DENSIDAD[T.TURBERA_HELADA] = 0.45; DENSIDAD[T.BOSQUE_ESCARCHA] = 0.45; DENSIDAD[T.ESTEPA_MAMUT] = 0.5; DENSIDAD[T.AGUJAS_HIELO] = 0.25;
 /** Animales salvajes de la zona: 1 o 2 por celda, siempre los mismos. `cazados` = claves cazadas (y hasta cuándo). */
 export function salvajesEn(x0: number, y0: number, x1: number, y1: number, tipoEn: (x: number, y: number) => number, cazados?: { get(clave: string): number | undefined }, ahora = 0): Salvaje[] {

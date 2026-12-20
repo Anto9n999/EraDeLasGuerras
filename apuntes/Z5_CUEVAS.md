@@ -29,3 +29,5 @@
 4. Capa subterránea: generación de galerías, enlaces, cavernas construibles, entrada/salida del Rey.
 5. Sprites de fauna, monstruos y vegetación de los 20 biomas (con el estándar de animar.ts).
 6. Minerales en el juego (minado), amuletos y estatuas con edificio y menú, bonos aplicados.
+
+- v0.99.309 HECHO: criaturas y plantas de los 20 biomas (`vidaZ5.ts`). Pendiente: minerales/amuletos/estatuas, colonia en cavernas, ventisca real, fauna de la superficie.

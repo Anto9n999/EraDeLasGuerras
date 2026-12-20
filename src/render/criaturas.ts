@@ -2,6 +2,7 @@
 // rasgos (astas, melena, alas, trompa, vela…); se dibuja en 2 fotogramas (andar / aletear / nadar) con contorno automático.
 // Así hay decenas de animales distintos sin dibujar cada uno a mano. Los sprites miran a la derecha (el juego los voltea).
 import { FICHAS_NORTE } from './vidaPolar';
+import { FICHAS_Z5 } from './vidaZ5';
 import { lienzo } from './sprites';
 import type { IdFauna } from '../juego/fauna';
 import type { EspecieNueva } from '../juego/bestias';
@@ -548,6 +549,7 @@ export const dosFotogramas = (d: Dib): HTMLCanvasElement[] => [dibujar(d, 0), di
 const gr = (c1: string, c2: string, c3: string | undefined, d: Partial<Dib> & Pick<Dib, 'f' | 'w' | 'h'>): Dib => ({ c1, c2, c3, ...d } as Dib);
 /** Animales de granja y salvajes. Tipado con el catálogo: si falta una ficha, tsc avisa. */
 export const FICHAS: Record<IdFauna, Dib> = {
+  ...FICHAS_Z5, // v0.99.309: cuevas de la Z5 (render/vidaZ5.ts)
   ...FICHAS_NORTE, // v0.99.190: animales del continente helado (render/vidaPolar.ts)
   // ---- granja ----
   gallina: gr('#f4efe4', '#d8cfc0', '#e8a020', { f: 'ave', w: 14, h: 14, largo: 8, alto: 6, cab: 4, cuello: 1, patas: 3, cola: 3, r: ['cresta-ave'] }),

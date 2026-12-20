@@ -2,11 +2,12 @@
 // por semilla, como la fauna). Cada uno da algo con sentido: se recoge con E, va a la mochila y sirve para cocinar platos y
 // preparar pociones que usa el Rey (curar, correr, golpear más fuerte…) o mejoras de comida para toda la ciudad.
 // La fauna también da objetos (caza y granja). Funciones puras (sin DOM): el dibujo está en render/flora.ts.
-import { azar, T, ampliarTerreno, heredarDensidad } from '../mundo/mundo';
+import { azar, T, ampliarTerreno, heredarDensidad, SUELO_SUBT } from '../mundo/mundo';
 import { FAUNA, type IdFauna } from './fauna';
 import type { Estacion } from './clima';
 import { rarezaDe } from './descubrimiento';
 import { PLANTAS_NORTE } from './vidaPolar';
+import { PLANTAS_Z5 } from './vidaZ5';
 import { SETAS_REALES, SETAS_FANTASIA, FLORES_PRIMAVERA, FLORES_VERANO } from './plantasEstacion';
 
 // ---------------- Objetos ----------------
@@ -237,6 +238,7 @@ const P = (nombre: string, forma: Forma, terreno: number[], peso: number, da: [I
   ({ nombre, forma, terreno: ampliarTerreno(terreno), peso, da, regrow, c1, c2, desc, extra });
 
 export const PLANTAS: Record<string, DefPlanta> = {
+  ...PLANTAS_Z5, // v0.99.309: plantas de las cuevas de la Z5 (vidaZ5.ts)
   ...PLANTAS_NORTE, // v0.99.190: 50 plantas del continente helado (vidaPolar.ts)
   // v1.4: plantas propias de los biomas nuevos
   liquen_taiga: P('Líquen de taiga', 'hierba', [T.TAIGA], 7, ['cardo', 1], 8, '#9ab88a', '#d8e8c8', 'Cubre los troncos fríos.'),
@@ -289,6 +291,7 @@ export const CELDA_FLORA = 6;
 export interface PlantaMapa { clave: string; id: IdPlanta; x: number; y: number }
 const DENSIDAD: Record<number, number> = { [PR]: 0.5, [BO]: 0.5, [SE]: 0.55, [CO]: 0.4, [MO]: 0.22, [CU]: 0.08, [DE]: 0.22, [SA]: 0.45, [TU]: 0.22, [CI]: 0.5, [VO]: 0.12, [AR]: 0.2, [LA]: 0.35, [RI]: 0.3 };
 heredarDensidad(DENSIDAD);
+for (let i = 0; i < 20; i++) DENSIDAD[SUELO_SUBT + i] = 0.5; // v0.99.309: cuevas de la Z5
 DENSIDAD[T.GEISERES] = 0.45; DENSIDAD[T.TURBERA_HELADA] = 0.4; DENSIDAD[T.BOSQUE_ESCARCHA] = 0.35; DENSIDAD[T.ESTEPA_MAMUT] = 0.3; DENSIDAD[T.AGUJAS_HIELO] = 0.18; // v0.99.190
 export function plantaEn(tipo: number, r: number, est?: Estacion, norte = false): IdPlanta | null {
   const c = IDS_PLANTAS.filter((id) => (PLANTAS[id].terreno as number[]).includes(tipo) && enEstacion(id, est) && (norte || !PLANTAS[id].soloNorte));
