@@ -134,10 +134,10 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   - **v0.99.308:** Z5 etapa 4: CAPA SUBTERRÁNEA como parte del mundo (no una escena aparte). `src/mundo/subterraneo.ts` (puro, con test): rejilla 5x4 de zonas de 320x320 = 20 biomas (orden `ORDEN_BIOMAS`, igual que `BIOMAS_Z5`), una gran caverna llana por zona (agua en lago/géiseres/hielo/selva, lava en fundición/corazón/humo/osario), 5-8 salas pequeñas, túneles (árbol mínimo + bucles, todo conectado, test de conectividad) y una escalera de salida por zona. En mundo.ts: `Y_SUP` (fin de la superficie), `Y_MAX` (ahora incluye la capa, x de 0 a `SUBT_W`), tipos 53-76 (`PARED_SUBT`, 20 suelos `SUELO_SUBT`+i, `SALIDA_SUBT`, `AGUA_SUBT`, `LAVA_SUBT`). E sobre una boca abierta baja a la entrada del bioma de esa boca (`bajarCueva`), E sobre la escalera sube (`subirCueva`, `estado.z5.regreso`). Oscuridad: solo alumbra el Rey según la luz del bioma (`dibujarOscuridadSubt`). Sin frío ni clima abajo. Falta: monstruos/animales/plantas de los 20 biomas, minerales, colonia/edificios en las cavernas.
   - **v0.99.309: criaturas y plantas de las cuevas de la Z5.** 100 criaturas (60 animales, 40 monstruos) y unas 55 plantas, 5 por bioma, solo en su suelo subterráneo. Lógica en `src/juego/vidaZ5.ts`, dibujo por arquetipos y colores del bioma en `src/render/vidaZ5.ts`; los monstruos cuentan como fieras. Test `vidaZ5.test.ts`.
   - **v0.99.310: relieve en las cavernas de la Z5.** Las cavernas grandes tienen terrazas de 1 a 3 niveles con acantilados y escaleras (`nivelSubt` en mundo.ts); túneles y salas pequeñas siguen llanos. La superficie del sur ya tenía relieve por terrazas.
+  - **v0.99.311: las cuevas de la Z5 solo se ven donde ya has estado.** Memoria por casilla (`explorado` en el estado Z5, comprimido; radio de vista según la luz del bioma). Lo no recorrido se ve negro: no se distingue cueva de roca hasta pasar. `explorarSubt` y `dibujarMemoriaSubt` en main.ts.
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.299: Animaciones de aves y dragones nuevos revisadas + notas de como animar
 - v0.99.300: Tocar un edificio elevado en una plataforma de secuoya lo selecciona; guardado comprobado
 - v0.99.301: Ecologia de la fauna (presas y fieras, manadas) y sonido del modo Rey (pisadas y fondo por bioma)
 - v0.99.302: Fieras que cazan presas, vecinos y soldados reaccionan a fieras, hogueras de campamento del Rey
@@ -149,3 +149,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.308: Z5 etapa 4: capa subterranea (20 biomas, grandes cavernas, tuneles conectados, escaleras, oscuridad)
 - v0.99.309: Criaturas y plantas de las cuevas de la Z5
 - v0.99.310: Relieve en las cavernas de la Z5
+- v0.99.311: Las cuevas de la Z5 solo se ven donde ya has estado

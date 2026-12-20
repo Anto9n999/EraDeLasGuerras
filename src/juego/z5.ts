@@ -32,7 +32,7 @@ export const COSTE_ROMPEHIELOS_PESADO = { oro: 6000, acero: 1500, carbon: 800, e
 export const PERIODO_VENTISCA = 480, AVISO_VENTISCA = 45, DURA_VENTISCA = 30;
 export const FRIO_Z5_POR_SEG = 0.02; // más frío que la Z4 (0.012)
 
-export interface EstadoZ5 { /** v0.99.308: por dónde se bajó (para volver por la escalera de salida) */ regreso?: { x: number; y: number }; bombas: number; acumBomba: number; abiertas: Record<string, boolean>; minerales: Record<string, number>; amuletos: string[]; estatuas: Record<string, number>; rompehielosPesado: boolean; }
+export interface EstadoZ5 { /** v0.99.308: por dónde se bajó (para volver por la escalera de salida) */ regreso?: { x: number; y: number }; bombas: number; acumBomba: number; abiertas: Record<string, boolean>; minerales: Record<string, number>; amuletos: string[]; estatuas: Record<string, number>; rompehielosPesado: boolean; /** v0.99.311: casillas de cueva ya recorridas (comprimido): lo demás se ve negro */ explorado?: string; }
 export const nuevoZ5 = (): EstadoZ5 => ({ bombas: 0, acumBomba: 0, abiertas: {}, minerales: {}, amuletos: [], estatuas: {}, rompehielosPesado: false });
 export function normalizarZ5(x?: Partial<EstadoZ5> | null): EstadoZ5 {
   const n = nuevoZ5();
@@ -42,6 +42,7 @@ export function normalizarZ5(x?: Partial<EstadoZ5> | null): EstadoZ5 {
   if (x.regreso && Number.isFinite(x.regreso.x) && Number.isFinite(x.regreso.y)) n.regreso = { x: x.regreso.x, y: x.regreso.y };
   n.abiertas = { ...(x.abiertas ?? {}) }; n.minerales = { ...(x.minerales ?? {}) };
   n.amuletos = Array.isArray(x.amuletos) ? x.amuletos.filter((a) => MINERALES.some((m) => m.id === a)) : [];
+  if (typeof x.explorado === 'string') n.explorado = x.explorado;
   n.estatuas = { ...(x.estatuas ?? {}) }; n.rompehielosPesado = !!x.rompehielosPesado;
   return n;
 }
@@ -174,3 +175,20 @@ export function bocasEn(x0: number, y0: number, x1: number, y1: number, tipoEn: 
 /** ¿Hay una boca (da igual su estado)? */
 export const hayBomba = (_z: EstadoZ5, clave: string) => clave.startsWith('boca:');
 export const bocaCercana = (bocas: BocaCueva[], x: number, y: number, r = 3) => bocas.find((b) => Math.hypot(b.x - x, b.y - y) <= r) ?? null;
+
+// v0.99.311: memoria de las cuevas recorridas. 1 byte por casilla (0 = sin pisar, 1 = vista); se guarda por tramos alternos.
+/** Casillas a la redonda que ve el Rey en la oscuridad según la luz del bioma. */
+export const RADIO_VISTA_SUBT = { brillante: 13, media: 10, tenue: 8, oscuro: 6 } as const;
+export function codificarExplorado(m: Uint8Array): string {
+  const out: string[] = []; let cur = 0, n = 0;
+  for (let i = 0; i < m.length; i++) { const v = m[i] ? 1 : 0; if (v === cur) n++; else { out.push(n.toString(36)); cur = v; n = 1; } }
+  out.push(n.toString(36));
+  return out.join(',');
+}
+export function decodificarExplorado(t: string | undefined, largo: number): Uint8Array {
+  const m = new Uint8Array(largo);
+  if (!t) return m;
+  let i = 0, v = 0;
+  for (const p of t.split(',')) { const n = parseInt(p, 36) || 0; if (v) m.fill(1, i, Math.min(largo, i + n)); i += n; v ^= 1; if (i >= largo) break; }
+  return m;
+}

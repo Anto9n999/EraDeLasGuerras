@@ -578,6 +578,7 @@ function cargar(d: Datos | null) {
   } catch { /* sin almacenamiento */ }
 }
 function datosPartida() {
+  if (expSucio && expSubt) { estado.z5.explorado = Z5.codificarExplorado(expSubt); expSucio = false; } // v0.99.311
   return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
     mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz };
@@ -7942,7 +7943,7 @@ function actualizar(dt: number) {
     moverFauna(dt); // v0.97
     vigilarAtasco(dt); moverCompanera(dt); // v0.99.140
     tickZ4(dt); // v0.99.149
-    tickZ5(dt); // v0.99.307
+    tickZ5(dt); explorarSubt(dt); // v0.99.307 / v0.99.311
     vigilarVillano(); // v0.99.141
     recogerCofres(); // v0.95
     vidaSocial(dt);
@@ -9518,6 +9519,7 @@ function subirCueva() {
 const biomaSubtEn = (x: number, y: number) => { const t = M.tipoEn(x, y); return M.esSueloSubt(t) ? Z5.BIOMAS_Z5[t - M.SUELO_SUBT] : null; };
 /** Oscuridad de la cueva: solo se ve lo que alumbra el Rey (más o menos según el bioma). */
 function dibujarOscuridadSubt() {
+  dibujarMemoriaSubt();
   const b = biomaSubtEn(estado.rey.x, estado.rey.y), luz = b?.luz ?? 'tenue';
   const a = (luz === 'brillante' ? 0.45 : luz === 'media' ? 0.68 : luz === 'tenue' ? 0.8 : 0.9) * (cam.s < 6 ? 0.4 : 1), radio = Math.max(220, (luz === 'brillante' ? 16 : luz === 'media' ? 12 : luz === 'tenue' ? 9 : 6) * cam.s);
   const [px, py] = aPantalla(cam, estado.rey.x, estado.rey.y);
@@ -9545,6 +9547,41 @@ function tickZ5(dt: number) { // la fábrica de bombas
   }
 }
 let bombaAvisoT = 0;
+// v0.99.311: memoria de las cuevas recorridas. Lo que no se ha pisado se ve negro (no se distingue cueva de roca).
+let expSubt: Uint8Array | null = null, expCv: HTMLCanvasElement | null = null, expRef: unknown = null, expSucio = false, expT = 0;
+function memoriaSubt() {
+  if (expSubt && expRef === estado.z5) return expCv!;
+  expRef = estado.z5; expSubt = Z5.decodificarExplorado(estado.z5.explorado, SB.SUBT_W * SB.SUBT_H); expSucio = false;
+  expCv = document.createElement('canvas'); expCv.width = SB.SUBT_W; expCv.height = SB.SUBT_H;
+  const g = expCv.getContext('2d')!, im = g.createImageData(SB.SUBT_W, SB.SUBT_H);
+  for (let i = 0; i < expSubt.length; i++) im.data[i * 4 + 3] = expSubt[i] ? 0 : 255;
+  for (let i = 0; i < expSubt.length; i++) if (!expSubt[i]) { im.data[i * 4] = 2; im.data[i * 4 + 1] = 2; im.data[i * 4 + 2] = 6; }
+  g.putImageData(im, 0, 0);
+  return expCv;
+}
+function explorarSubt(dt: number) {
+  const r = estado.rey;
+  if (!M.enSubt(r.x, r.y) || (expT -= dt) > 0) return;
+  expT = 0.15;
+  const cv = memoriaSubt(), g = cv.getContext('2d')!, m = expSubt!;
+  const R = Z5.RADIO_VISTA_SUBT[biomaSubtEn(r.x, r.y)?.luz ?? 'tenue'], cx = Math.floor(r.x), cy = Math.floor(r.y - M.Y_SUP);
+  for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+    if (dx * dx + dy * dy > R * R) continue;
+    const x = cx + dx, y = cy + dy;
+    if (x < 0 || y < 0 || x >= SB.SUBT_W || y >= SB.SUBT_H) continue;
+    const i = y * SB.SUBT_W + x;
+    if (!m[i]) { m[i] = 1; g.clearRect(x, y, 1, 1); expSucio = true; }
+  }
+}
+function dibujarMemoriaSubt() {
+  const cv = memoriaSubt(), s = cam.s, [ox, oy] = aPantalla(cam, 0, M.Y_SUP);
+  const x0 = Math.max(0, Math.floor(-ox / s) - 1), x1 = Math.min(SB.SUBT_W, Math.ceil((cam.W - ox) / s) + 1);
+  const y0 = Math.max(0, Math.floor(-oy / s) - 1), y1 = Math.min(SB.SUBT_H, Math.ceil((cam.H - oy) / s) + 1);
+  if (x1 <= x0 || y1 <= y0) return;
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(cv, x0, y0, x1 - x0, y1 - y0, ox + x0 * s, oy + y0 * s, (x1 - x0) * s, (y1 - y0) * s);
+  ctx.restore();
+}
 function antiguosVisibles(): Z4.Yacimiento[] { return memoVista('yac', () => { if (cam.s < 1.2 || (cam.x + cam.W / cam.s < M.ANCHO_VIEJO && cam.y > 0)) return []; const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6; return Z4.yacimientosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn).filter((y) => visto(y.x, y.y)); }); }
 function antiguoCercaRey(): Z4.Yacimiento | null {
   const r = estado.rey; if ((!M.enReinadas(r.x) && r.y >= 0) || estado.mil.rey.muerto > 0 || estado.mil.navegando) return null;

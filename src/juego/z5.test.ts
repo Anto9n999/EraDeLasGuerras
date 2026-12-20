@@ -47,3 +47,14 @@ describe('z5 bocas', () => {
     expect(Z.bocaCercana(a, a[0].x + 1, a[0].y)).toBe(a[0]);
   });
 });
+
+import { codificarExplorado, decodificarExplorado } from './z5';
+describe('memoria de las cuevas recorridas (v0.99.311)', () => {
+  it('se guarda y se recupera igual', () => {
+    const m = new Uint8Array(1000); m.fill(1, 10, 40); m.fill(1, 500, 999); m[0] = 1;
+    const t = codificarExplorado(m);
+    expect(Array.from(decodificarExplorado(t, 1000))).toEqual(Array.from(m));
+    expect(decodificarExplorado(undefined, 5).length).toBe(5);
+    expect(decodificarExplorado(codificarExplorado(new Uint8Array(50)), 50).some((v) => v)).toBe(false);
+  });
+});
