@@ -135,6 +135,7 @@ import * as FP from './juego/faunaPolar';
 import * as NV from './juego/nieve';
 import * as VZ from './juego/vehiculosZ4';
 import * as AZ5 from './juego/armasZ5';
+import * as TOPO from './juego/imperioTopo';
 import * as TPL from './juego/trenPolar';
 import * as TR2 from './juego/tiers';
 import * as PTI from './render/paletaTier';
@@ -8611,6 +8612,7 @@ function dibujar() {
   { const tH = tiendaActiva(); if (tH) objs.push({ y: tH.t.y + 0.5, f: dibujarTiendaHis }); } // v0.99.135
   for (const q of hieloVisibles()) { objs.push({ y: q.y + 1.5 + (cam.s >= 5 ? RH.RADIO_HIELO[q.rango] : 0), f: () => dibujarCiudadHielo(q) }); if (cam.s >= 5) piezasCiudad(objs, 'hielo:' + q.reino, q.x, q.y, RH.rangoCiudad(q.rango), RH.arrasadaHielo(estado.hielo, q.clave, Date.now()), RH.RADIO_HIELO[q.rango]); } // v0.99.150
   for (const q of reinosVisibles()) { objs.push({ y: q.y + 1.5 + (cam.s >= 5 ? CN.RADIO[q.rango] : 0), f: () => dibujarCiudadReino(q) }); if (cam.s >= 5) piezasCiudad(objs, 'reino:' + q.reino, q.x, q.y, q.rango, RN.arrasada(estado.reinos, q.clave, Date.now())); }
+  if (cam.s >= 5) for (const p of topoVisibles()) piezasCiudad(objs, TOPO.FACCION, p.x, p.y, p.capital ? 'capital' : 'ciudad', TOPO.conquistada(estado.z5.topo, p.clave), TOPO.radio(p)); // v0.99.327
   for (const g of gruposIslaVisibles()) objs.push({ y: g.g.y + 1.5, f: () => dibujarGrupoIsla(g.g, g.tipo) });
   for (const l of puertosVisibles()) objs.push({ y: l.y + 3, f: () => dibujarPuertoLibre(l) }); // v0.99.260
   for (const p of pasosVisibles()) objs.push({ y: p.y + 1, f: () => dibujarPaso(p) });
@@ -10951,7 +10953,7 @@ function actualizarCombate(dt: number) {
     tipoEn: M.tipoEn,
     planOleada: (o) => !RTM.activa(estado.eco, 'hordas') ? { pospone: 30 } as ReturnType<typeof IM.planOleada> : IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o, Math.random(), estado.influencia),
     estructuras: (actualizarAsaltos(), estructurasEnv()), // v0.99.194
-    pasos: filtrarIncognito([...campHistoria(), ...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60).map((k) => ({ ...k, mult: EJS.escalaEra(E.eraDe(estado.eco)) })), ...RH.hostilesHielo(estado.hielo, estado.rey, 60, Date.now()), ...faunaNorteCerca(transitable), ...lugaresPNCerca(), ...nidosCerca(), ...rebeldesCerca(), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)]),
+    pasos: filtrarIncognito([...campHistoria(), ...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60).map((k) => ({ ...k, mult: EJS.escalaEra(E.eraDe(estado.eco)) })), ...guarnicionesTopo(), ...RH.hostilesHielo(estado.hielo, estado.rey, 60, Date.now()), ...faunaNorteCerca(transitable), ...lugaresPNCerca(), ...nidosCerca(), ...rebeldesCerca(), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)]),
     migracion: ['primavera', 'otono'].includes(CL.estacionDe(Date.now())),
     global: EG.efectosGlobal(gActual?.ev),
     puente: hayPuente,
@@ -11003,6 +11005,7 @@ function actualizarCombate(dt: number) {
     if (s.tipo === 'moral') { avisar(s.texto, estado.mil.moral! < 0.5 ? 'mal' : 'bien'); firmaEj = ''; continue; }
     if (s.tipo === 'informe') { const i = estado.mil.informes?.[0]; if (i) avisar(`📜 ${resumenInforme(i)} · P = informes`, i.resultado === 'victoria' ? 'bien' : i.resultado === 'derrota' ? 'mal' : ''); continue; }
     if (s.tipo === 'paso-tomado') { pasoTomado(s.clave!); continue; }
+    if (s.tipo === 'topo-tomado') { topoTomado(s.clave!, s.desde); continue; }
     if (s.tipo === 'reino-saqueado' || s.tipo === 'fauna-vencida') { reinoVencido(s.tipo, s.clave!, s.desde); continue; }
     if (s.tipo === 'isla-vencida') { islaVencida(s.clave!, s.desde); continue; }
     if (s.tipo === 'fortaleza') { fortalezaArrasada(s.clave!, s.desde); continue; }
@@ -13542,6 +13545,30 @@ function piezasCiudad(objs: { y: number; f: () => void }[], f: string, x: number
 const asaltos = new Map<string, ASLT.Asalto>(), asaltoPorPos = new Map<string, ASLT.Asalto>(), asaltosActivos = new Set<string>();
 let asaltosT = 0;
 interface CiudadAsalto { clave: string; x: number; y: number; rango: CN.Rango; f: string; radio?: number; dureza: number; nombre: string }
+/** v0.99.327: el Gran Imperio Topo: su capital y sus pueblos fortín (salen de la capa subterránea). */
+let plazasTopoC: TOPO.PlazaTopo[] | null = null;
+function plazasTopo() { return (plazasTopoC ??= TOPO.plazas(SB.subterraneo(M.SEMILLA).imperio, M.Y_SUP)); }
+function guarnicionesTopo(): C.Campamento[] {
+  const r = estado.rey; if (r.y < M.Y_SUP) return [];
+  return plazasTopo().filter((p) => !TOPO.conquistada(estado.z5.topo, p.clave) && Math.hypot(p.x - r.x, p.y - r.y) < 60 + TOPO.radio(p))
+    .map((p) => ({ clave: p.clave, x: p.x, y: p.y + 1, nivel: 4, guardia: TOPO.guarnicion(p), mult: TOPO.fuerza(p) * EJS.escalaEra(E.eraDe(estado.eco)) }));
+}
+function topoVisibles() {
+  if (cam.y < M.Y_SUP - 200) return [];
+  const w = cam.W / 2 / cam.s + 40, h = cam.H / 2 / cam.s + 40;
+  return plazasTopo().filter((p) => Math.abs(p.x - cam.x) < w + TOPO.radio(p) && Math.abs(p.y - cam.y) < h + TOPO.radio(p));
+}
+function topoTomado(clave: string, desde?: { x: number; y: number }) {
+  const todas = plazasTopo(), p = todas.find((q) => q.clave === clave);
+  if (!p || TOPO.conquistada(estado.z5.topo, clave)) return;
+  (estado.z5.topo ??= {})[clave] = Date.now();
+  const pr = TOPO.premio(p);
+  for (const [k, n] of Object.entries(pr)) estado.eco.rec[k as Recurso] += n;
+  if (desde) soltarCofre(desde.x, desde.y, (p.capital ? 4 : 3) as DR.Rareza, 'caudillo');
+  A.sonar('victoria');
+  avisar(`${TOPO.textoConquista(p, todas, estado.z5.topo)} Botín: ${pr.oro} oro, ${pr.hierro} hierro y ${pr.piedra} piedra.`, 'bien');
+  guardar();
+}
 function ciudadesEnemigasCerca(radio: number): CiudadAsalto[] {
   const r = estado.rey, ahora = Date.now(), out: CiudadAsalto[] = [];
   const hi = new Set(RH.hostilesHielo(estado.hielo, r, radio, ahora).map((h) => h.clave));
@@ -13552,6 +13579,8 @@ function ciudadesEnemigasCerca(radio: number): CiudadAsalto[] {
     if (rn.size) for (const q of RN.ciudadesEn(r.x - radio, r.y - radio, r.x + radio, r.y + radio)) if (rn.has(q.clave))
       out.push({ clave: q.clave, x: q.x, y: q.y, rango: q.rango, f: 'reino:' + q.reino, dureza: RN.multTier(q.tier), nombre: q.nombre });
   }
+  if (r.y >= M.Y_SUP) for (const p of plazasTopo()) if (!TOPO.conquistada(estado.z5.topo, p.clave) && Math.hypot(p.x - r.x, p.y - r.y) < radio + TOPO.radio(p)) // v0.99.327
+    out.push({ clave: p.clave, x: p.x, y: p.y, rango: p.capital ? 'capital' : 'ciudad', f: TOPO.FACCION, radio: TOPO.radio(p), dureza: TOPO.fuerza(p) * EJS.escalaEra(E.eraDe(estado.eco)), nombre: p.nombre });
   for (const k of IM.plazasHostiles(estado.imperios, estado.influencia, r, radio)) {
     const q = IM.plazaDe(k.clave);
     if (q) out.push({ clave: k.clave, x: q.p.x, y: q.p.y, rango: q.p.capital ? 'capital' : 'aldea', f: q.d.id, dureza: EJS.escalaEra(E.eraDe(estado.eco)), nombre: q.p.nombre });

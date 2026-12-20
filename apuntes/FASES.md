@@ -432,3 +432,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.324: Cuevas de la Z5 como biomas de superficie: solo setas, minas y madera segun bioma, temperatura extrema
 - v0.99.325: Z5: minerales de las cuevas en el libro del mundo y estalactitas y estalagmitas
 - v0.99.326: Cuevas de la Z5 rehechas: paisaje como la superficie con rios, lagos, relieve, zonas amplias y tuneles estrechos
+- v0.99.327: Cuevas en camaras pequeñas con biomas al azar y repetidos; Gran Imperio Topo: capital central amurallada y 15 pueblos fortin en 3 anillos que cierran el paso, tropas topo y conquista

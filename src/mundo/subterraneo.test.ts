@@ -11,21 +11,35 @@ describe('capa subterránea de la Z5', () => {
     for (const s of sub.salas) expect(vis[Math.round(s.y) * W + Math.round(s.x)] || sub.t[Math.round(s.y) * W + Math.round(s.x)] !== 0 ? 1 : 0).toBe(1);
     for (const e of sub.entradas) expect(vis[Math.floor(e.y) * W + Math.floor(e.x)]).toBe(1);
   });
-  it('20 salidas, 20 grandes cavernas con suelo llano y espacio de sobra', () => {
-    expect(sub.entradas.length).toBe(20); expect(sub.salas.filter((s) => s.grande).length).toBe(20);
+  it('20 salidas (una por bioma), cada una en una cueva de su bioma', () => {
+    expect(sub.entradas.length).toBe(20);
     let salidas = 0; for (let i = 0; i < sub.t.length; i++) if (sub.t[i] === S.SALIDA) salidas++;
     expect(salidas).toBe(20);
-    for (const s of sub.salas.filter((q) => q.grande)) { let suelo = 0; for (let y = -20; y <= 20; y++) for (let x = -20; x <= 20; x++) { const c = sub.t[Math.round(s.y + y) * S.SUBT_W + Math.round(s.x + x)]; if (c >= 1 && c <= 20) suelo++; } expect(suelo).toBeGreaterThan(600); }
+    sub.entradas.forEach((e, bi) => expect(sub.bioma[Math.floor(e.y - 1) * S.SUBT_W + Math.floor(e.x)]).toBe(bi));
   });
-  it('v0.99.326: se ve como la superficie: ríos y lagos (o lava), roca entre zonas y túneles estrechos', () => {
-    const W = S.SUBT_W; let abierto = 0, agua = 0, lava = 0;
+  it('v0.99.327: camaras pequenas, biomas repetidos y al azar, con rios y lagos (o lava)', () => {
+    const cuevas = sub.camaras.filter((c) => c.tipo === 'cueva');
+    expect(cuevas.length).toBeGreaterThan(120);
+    for (const c of cuevas) expect(c.rx).toBeLessThan(70);
+    const cuenta = new Array(20).fill(0); for (const c of cuevas) cuenta[c.bioma]++;
+    for (const n of cuenta) expect(n).toBeGreaterThanOrEqual(5);
+    expect(cuevas.slice(0, 20).filter((c, i) => c.bioma === i).length).toBeLessThan(6);
+    let abierto = 0, agua = 0, lava = 0;
     for (let i = 0; i < sub.t.length; i++) { const c = sub.t[i]; if (c) abierto++; if (c === S.AGUA) agua++; if (c === S.LAVA) lava++; }
-    const f = abierto / sub.t.length; expect(f).toBeGreaterThan(0.35); expect(f).toBeLessThan(0.75);
-    expect(agua).toBeGreaterThan(20000); expect(lava).toBeGreaterThan(10000);
-    // cada bioma tiene algún líquido y su gran caverna central es de suelo
-    for (let bi = 0; bi < 20; bi++) { let liq = 0; for (let y = 0; y < S.CELDA; y += 2) for (let x = 0; x < S.CELDA; x += 2) { const c = sub.t[((Math.floor(bi / 5)) * S.CELDA + y) * W + (bi % 5) * S.CELDA + x]; if (c === S.AGUA || c === S.LAVA) liq++; } expect(liq, 'bioma ' + bi).toBeGreaterThan(30); }
-    // el borde de cada zona es roca salvo algún túnel estrecho
-    for (let bi = 0; bi < 20; bi++) { let abiertos = 0; const x0 = (bi % 5) * S.CELDA, y0 = Math.floor(bi / 5) * S.CELDA; for (let k = 0; k < S.CELDA; k++) if (sub.t[(y0 + 8) * W + x0 + k]) abiertos++; expect(abiertos).toBeLessThan(40); }
+    const f = abierto / sub.t.length; expect(f).toBeGreaterThan(0.18); expect(f).toBeLessThan(0.6);
+    expect(agua).toBeGreaterThan(15000); expect(lava).toBeGreaterThan(5000);
+    for (const c of sub.camaras) { const q = sub.t[Math.round(c.y) * S.SUBT_W + Math.round(c.x)]; expect(q >= 1 && q <= 21).toBe(true); }
+  });
+  it('v0.99.327: Imperio Topo: capital en el centro y para llegar hay que cruzar un pueblo fortin de cada anillo', { timeout: 60000 }, () => {
+    const W = S.SUBT_W, H = S.SUBT_H, cap = sub.imperio.capital;
+    expect(sub.imperio.pueblos.length).toBe(15);
+    for (let anillo = 1; anillo <= 3; anillo++) {
+      const tapon = sub.camaras.filter((c) => c.tipo === 'pueblo' && c.anillo === anillo);
+      const bloq = (x: number, y: number) => tapon.some((c) => Math.hypot((x - c.x) / c.rx, (y - c.y) / c.ry) < 1.2);
+      const vis = new Uint8Array(W * H), cola: number[] = [], e0 = sub.entradas[0], i0 = Math.floor(e0.y) * W + Math.floor(e0.x); vis[i0] = 1; cola.push(i0);
+      for (let q = 0; q < cola.length; q++) { const i = cola[q], x = i % W, y = (i - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = ny * W + nx; if (nx < 0 || ny < 0 || nx >= W || ny >= H || vis[k]) continue; const c = sub.t[k]; if (c === 0 || c === S.AGUA || c === S.LAVA || bloq(nx, ny)) continue; vis[k] = 1; cola.push(k); } }
+      expect(vis[Math.floor(cap.y) * W + Math.floor(cap.x)]).toBe(0);
+    }
   });
   it('determinista', () => { expect(S.generar(12345).t.slice(0, 5000)).toEqual(sub.t.slice(0, 5000)); expect(S.codigoEn(12345, -1, 5)).toBe(S.PARED); });
 });

@@ -104,6 +104,13 @@ function soldadoEj(a: EJS.Aspecto): HTMLCanvasElement {
     if (a.capa) R(ctx, a.capa, 2, 8, 2, 7);
     if (a.cresta) { R(ctx, a.cresta, 6, 0, 4, 1); R(ctx, a.cresta, 7, 1, 2, 1); }
     if (a.robot) { R(ctx, '#ff9a3c', 7, 9, 2, 2); R(ctx, '#4a4a52', 11, 1, 1, 2); }
+    if (a.topo) { // v0.99.327: topo-reptil-hormiga: antenas, hocico rosado de topo, ojillos rojos, cola de reptil y garras claras
+      R(ctx, '#1e1410', 5, 0, 1, 2); R(ctx, '#1e1410', 10, 0, 1, 2); R(ctx, '#e8a23a', 4, 0, 1, 1); R(ctx, '#e8a23a', 11, 0, 1, 1);
+      R(ctx, '#1e1410', 11, 5, 3, 2); R(ctx, '#e89a9a', 11, 5, 2, 1); R(ctx, '#c06a6a', 13, 5, 1, 1);
+      R(ctx, '#ff3a2a', 6, 5, 1, 1); R(ctx, '#ff3a2a', 9, 5, 1, 1);
+      R(ctx, '#1e1410', 0, 12, 4, 2); R(ctx, a.s ?? '#6a5040', 1, 12, 3, 1); R(ctx, '#1e1410', 0, 14, 1, 1);
+      R(ctx, '#e8dcc0', 3, 11, 1, 1); R(ctx, '#e8dcc0', 12, 11, 1, 1);
+    }
     ARMAS_EJ[a.arma](ctx);
   });
   if (!a.montura) return base;

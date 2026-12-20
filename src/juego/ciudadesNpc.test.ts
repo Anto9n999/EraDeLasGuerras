@@ -8,8 +8,8 @@ const cuenta = (c: CN.Ciudad, t: CN.TipoPieza) => c.piezas.filter((p) => p.t ===
 
 describe('ciudades de los reinos NPC', () => {
   it('cada reino tiene estilo, emblema único y trazado propio', () => {
-    expect(FACC.length).toBe(18); // v0.99.150: + 4 reinos del hielo
-    expect(new Set(FACC.map((f) => CN.ESTILOS[f].firma)).size).toBe(18);
+    expect(FACC.length).toBe(19); // v0.99.150: + 4 reinos del hielo; v0.99.327: + Imperio Topo
+    expect(new Set(FACC.map((f) => CN.ESTILOS[f].firma)).size).toBe(19);
     for (const f of FACC) expect(CN.TRAZAS[f], f).toBeTruthy();
     expect(new Set(FACC.map((f) => CN.TRAZAS[f][0])).size).toBe(5);
     expect(new Set(FACC.map((f) => CN.TRAZAS[f][1])).size).toBe(5);

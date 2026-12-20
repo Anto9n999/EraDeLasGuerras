@@ -47,3 +47,4 @@
 - v0.99.324: produccion por bioma en cuevas (solo setas) y temperatura extrema en hielo/fundicion/corazon.
 - v0.99.325: libro del mundo con minerales Z5, estalactitas/estalagmitas; saberes ya automaticos. Z5 completa salvo sonidos propios.
 - v0.99.326: cuevas rehechas como paisaje de superficie (rios, lagos, relieve, tuneles estrechos, mas luz).
+- v0.99.327: camaras pequeñas con biomas al azar y repetidos; Gran Imperio Topo (capital central + 15 pueblos fortin en 3 anillos que cierran el paso), tropas topo y conquista.

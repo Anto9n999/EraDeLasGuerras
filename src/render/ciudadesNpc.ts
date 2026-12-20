@@ -233,6 +233,15 @@ function arbol(f: string, v: number): HTMLCanvasElement {
   const { c, ctx } = lienzo(20, 26);
   const copa: Record<string, [string, string]> = { jade: ['#e88ab8', '#f8b8d8'], ambar: ['#d87a2a', '#f2a24a'], 'reino:eter': ['#8a6ae8', '#bfa8ff'], sal: ['#3a8a6a', '#5ab88a'], marfil: ['#4a8a3a', '#6ab04a'], 'reino:corona': ['#6a4a8a', '#9a7ab8'] };
   ctx.fillStyle = '#00000030'; ctx.beginPath(); ctx.ellipse(10, 24, 7, 2, 0, 0, Math.PI * 2); ctx.fill();
+  if (f === 'topo') { // v0.99.327: bajo tierra no hay árboles: setas gigantes que dan luz
+    const [p, l] = v % 2 ? ['#8a5ac8', '#c8a8ff'] : ['#c86a3a', '#ffb070'];
+    R(ctx, O, 8, 11, 4, 13); R(ctx, '#e8dcc0', 9, 11, 2, 13);
+    ctx.fillStyle = O; ctx.beginPath(); ctx.ellipse(10, 11, 9, 6, 0, Math.PI, 0); ctx.fill(); R(ctx, O, 1, 10, 18, 2);
+    ctx.fillStyle = p; ctx.beginPath(); ctx.ellipse(10, 10, 8, 5, 0, Math.PI, 0); ctx.fill();
+    for (const [x, y] of [[5, 8], [10, 6], [14, 8]] as const) R(ctx, l, x, y, 2, 1);
+    R(ctx, '#ffffff', 9, 6, 1, 1);
+    return c;
+  }
   if (f === 'draconis' || f === 'ceniza' || f === 'reino:brea' || f === 'reino:ceniza') { // árbol seco
     R(ctx, O, 9, 8, 3, 16); R(ctx, '#4a3a2a', 10, 8, 1, 16); R(ctx, O, 5, 10, 5, 1); R(ctx, O, 4, 7, 1, 4); R(ctx, O, 12, 6, 5, 1); R(ctx, O, 16, 3, 1, 4); R(ctx, O, 11, 13, 4, 1);
     return c;
@@ -337,6 +346,12 @@ function firma(E: CN.Estilo): HTMLCanvasElement {
     case 'totem_lobo': R(ctx, O, 15, 10, 6, B - 10); R(ctx, E.madera, 16, 11, 4, B - 11);
       R(ctx, O, 10, 6, 16, 12); R(ctx, '#d8dce0', 11, 7, 14, 10); R(ctx, '#d8dce0', 10, 2, 4, 5); R(ctx, '#d8dce0', 22, 2, 4, 5); R(ctx, '#2a3a4a', 14, 10, 2, 2); R(ctx, '#2a3a4a', 20, 10, 2, 2); R(ctx, '#ffffff', 15, 14, 6, 2);
       R(ctx, E.adorno, 6, 24, 24, 10); R(ctx, O, 6, 24, 24, 1); R(ctx, '#5a626a', 9, 27, 18, 4); break;
+    case 'hormiguero': { // v0.99.327: torre-hormiguero de tierra con galerías iluminadas y la corona de ámbar del Emperador
+      for (let i = 0; i < B - 6; i++) { const a = Math.round(4 + (i / (B - 6)) * 13); R(ctx, O, 18 - a - 1, B - 1 - i, a * 2 + 2, 1); R(ctx, i % 5 === 0 ? E.muroL : i % 2 ? E.muro : E.techo, 18 - a, B - 1 - i, a * 2, 1); }
+      for (const [x, y] of [[13, 16], [21, 22], [11, 32], [23, 36], [16, 44], [9, 46], [26, 46]] as const) { R(ctx, O, x - 1, y - 1, 4, 4); R(ctx, (x + y) % 3 ? LUZ : '#e8a23a', x, y, 2, 2); }
+      R(ctx, O, 13, 2, 10, 5); R(ctx, E.adorno, 14, 3, 8, 3); R(ctx, '#ffe08a', 14, 1, 2, 2); R(ctx, '#ffe08a', 17, 0, 2, 3); R(ctx, '#ffe08a', 20, 1, 2, 2);
+      R(ctx, O, 14, B - 9, 8, 9); R(ctx, '#140c08', 15, B - 8, 6, 8); break;
+    }
   }
   return c;
 }

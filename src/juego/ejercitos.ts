@@ -16,9 +16,11 @@ export type TipoEj = 'incursor_ceniza' | 'incendiario_ceniza' | 'caudillo_ceniza
   | 'monje_jade' | 'arquero_jade' | 'maestro_jade'
   | 'engranero_laton' | 'tirador_laton' | 'velado_eter' | 'zapador_brea' | 'fusilero_brea' | 'pretoriano_ceniza' | 'tirador_ceniza' | 'guardia_reloj'
   | 'lancero_escarcha' | 'arquero_escarcha' | 'mago_escarcha' | 'hachero_mamut' | 'jabalinero_mamut' | 'jinete_oso'
-  | 'guardian_aurora' | 'vidente_aurora' | 'golem_hielo' | 'saqueador_colmillo' | 'ballestero_colmillo' | 'jinete_lobo';
+  | 'guardian_aurora' | 'vidente_aurora' | 'golem_hielo' | 'saqueador_colmillo' | 'ballestero_colmillo' | 'jinete_lobo'
+  | 'excavador_topo' | 'lancero_topo' | 'escupidor_topo' | 'guardia_topo' | 'emperador_topo';
 /** Paleta del soldado (casco H/h, ropa C/c, botas B/b, piel s) y adornos. */
-export interface Aspecto { H: string; h: string; C: string; c: string; B?: string; s?: string; arma: ArmaEj; cresta?: string; capa?: string; robot?: boolean; montura?: string }
+export interface Aspecto { H: string; h: string; C: string; c: string; B?: string; s?: string; arma: ArmaEj; cresta?: string; capa?: string; robot?: boolean; montura?: string;
+  /** v0.99.327: ser topo-reptil-hormiga (hocico de topo, antenas de hormiga, cola de reptil y garras) */ topo?: boolean }
 export interface DefEj extends DefU { aspecto: Aspecto }
 type Extra = { distancia?: boolean; asedio?: number; montura?: boolean; fuerte?: string[] };
 const D = (nombre: string, desc: string, vida: number, ataque: number, alcance: number, vel: number, cd: number, aspecto: Aspecto, extra: Extra = {}): DefEj =>
@@ -80,6 +82,12 @@ export const EJ: Record<TipoEj, DefEj> = {
   saqueador_colmillo: D('Saqueador del Colmillo', 'Espada corta y capa de lobo: ataca en manada.', 115, 15, 1.2, 4.8, 0.95, { H: '#a8b0b8', h: '#e8ecf0', C: '#5a626a', c: '#c8d0d8', s: '#e0c0a8', arma: 'espada', capa: '#a8b0b8' }),
   ballestero_colmillo: D('Ballestero del Colmillo', 'Ballesta de hueso con virotes dentados.', 80, 18, 6, 4.4, 1.8, { H: '#5a626a', h: '#c8d0d8', C: '#4a5258', c: '#a8b0b8', s: '#e0c0a8', arma: 'ballesta' }, { distancia: true }),
   jinete_lobo: D('Jinete de lobo gigante', 'Lobo blanco del tamaño de un caballo: rapidísimo contra los tiradores.', 560, 30, 1.3, 7, 0.9, { H: '#5a626a', h: '#e8ecf0', C: '#4a5258', c: '#c8d0d8', s: '#e0c0a8', arma: 'alfanje', montura: '#d8dce0', cresta: '#e8ecf0' }, { montura: true, fuerte: TIRADORES }),
+  // v0.99.327: GRAN IMPERIO TOPO (Z5, bajo tierra): seres topo, reptil y hormiga; pelaje pardo, caparazón de quitina y ámbar
+  excavador_topo: D('Excavador topo', 'Garras de cavar y pico de quitina: sale del suelo donde menos lo esperas.', 190, 20, 1.2, 4.4, 1, { H: '#3a2418', h: '#6a4a32', C: '#5a3a26', c: '#2a1a10', B: '#2a1a10', s: '#6a5040', arma: 'hacha', topo: true }),
+  lancero_topo: D('Lancero de quitina', 'Lanza de aguijón y escudo de caparazón: aguanta las cargas.', 230, 19, 1.7, 4, 1.1, { H: '#2a1a10', h: '#a8743e', C: '#4a3022', c: '#a8743e', B: '#2a1a10', s: '#6a5040', arma: 'lanza', topo: true }, { fuerte: ['caballeria_raptor', 'jinete', 'caballero_vapor'] }),
+  escupidor_topo: D('Escupidor de ácido', 'Escupe ácido de hormiga que corroe las armaduras.', 140, 24, 6, 4, 1.7, { H: '#4a3022', h: '#c0ff40', C: '#3a2418', c: '#7aa83a', B: '#2a1a10', s: '#6a5040', arma: 'bomba', topo: true }, { distancia: true }),
+  guardia_topo: D('Guardia del Hormiguero', 'Coraza de ámbar y alabarda de mandíbula: la guardia de las murallas.', 820, 44, 1.6, 3.8, 1.2, { H: '#e8a23a', h: '#ffe08a', C: '#6a4a32', c: '#e8a23a', B: '#2a1a10', s: '#6a5040', arma: 'alabarda', topo: true, capa: '#4a2a18' }, { fuerte: ['arquero', 'ballestero', 'mosquetero', 'fusilero'] }),
+  emperador_topo: D('Emperador Topo', 'Señor de las profundidades: corona de ámbar, manto de quitina y una maza que hace temblar la roca.', 3200, 70, 1.8, 3.6, 1.3, { H: '#ffe08a', h: '#e8a23a', C: '#2a1a10', c: '#e8a23a', B: '#1a100a', s: '#7a5a48', arma: 'maza', topo: true, capa: '#8a2a1a', cresta: '#ffe08a' }),
 };
 export const ORDEN_EJ = Object.keys(EJ) as TipoEj[];
 export function defusEjercitos(): Record<TipoEj, DefU> { return EJ; }
@@ -106,6 +114,7 @@ export const EJERCITOS: Record<string, Ejercito> = {
   'hielo:mamut': { inf: ['hachero_mamut'], tir: ['jabalinero_mamut'], elite: ['jinete_oso'] },
   'hielo:aurora': { inf: ['guardian_aurora'], tir: ['vidente_aurora'], elite: ['golem_hielo'] },
   'hielo:colmillo': { inf: ['saqueador_colmillo'], tir: ['ballestero_colmillo'], elite: ['jinete_lobo'] },
+  topo: { inf: ['excavador_topo', 'lancero_topo'], tir: ['escupidor_topo'], elite: ['guardia_topo'] }, // v0.99.327
 };
 export const ejercitoDe = (f: string): Ejercito | null => EJERCITOS[f] ?? null;
 export const todos = (e: Ejercito) => [...e.inf, ...e.tir, ...e.elite];

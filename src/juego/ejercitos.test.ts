@@ -16,7 +16,7 @@ describe('ejércitos de los reinos NPC', () => {
       if (!(t in EJS.EJ)) continue;
       expect(visto.get(t), `${t} en ${f} y ${visto.get(t)}`).toBeUndefined(); visto.set(t, f);
     }
-    expect(visto.size).toBe(EJS.ORDEN_EJ.length); // todos se usan
+    expect(visto.size).toBe(EJS.ORDEN_EJ.length - 1); // todos se usan (menos el Emperador Topo, que guarda solo su capital)
   });
   it('las guarniciones de cada reino del Confín son sólo suyas', () => {
     for (const r of REINOS) {

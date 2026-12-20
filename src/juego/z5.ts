@@ -32,7 +32,8 @@ export const COSTE_ROMPEHIELOS_PESADO = { oro: 6000, acero: 1500, carbon: 800, e
 export const PERIODO_VENTISCA = 480, AVISO_VENTISCA = 45, DURA_VENTISCA = 30;
 export const FRIO_Z5_POR_SEG = 0.02; // más frío que la Z4 (0.012)
 
-export interface EstadoZ5 { /** v0.99.308: por dónde se bajó (para volver por la escalera de salida) */ regreso?: { x: number; y: number }; bombas: number; acumBomba: number; abiertas: Record<string, boolean>; minerales: Record<string, number>; amuletos: string[]; estatuas: Record<string, number>; rompehielosPesado: boolean; /** v0.99.311: casillas de cueva ya recorridas (comprimido): lo demás se ve negro */ explorado?: string; /** v0.99.312: filones picados (clave → ms en que se picó) */ picados?: Record<string, number>; }
+export interface EstadoZ5 { /** v0.99.308: por dónde se bajó (para volver por la escalera de salida) */ regreso?: { x: number; y: number }; bombas: number; acumBomba: number; abiertas: Record<string, boolean>; minerales: Record<string, number>; amuletos: string[]; estatuas: Record<string, number>; rompehielosPesado: boolean; /** v0.99.311: casillas de cueva ya recorridas (comprimido): lo demás se ve negro */ explorado?: string; /** v0.99.312: filones picados (clave → ms en que se picó) */ picados?: Record<string, number>;
+  /** v0.99.327: pueblos y capital del Imperio Topo ya conquistados (clave → ms) */ topo?: Record<string, number> }
 export const nuevoZ5 = (): EstadoZ5 => ({ bombas: 0, acumBomba: 0, abiertas: {}, minerales: {}, amuletos: [], estatuas: {}, rompehielosPesado: false });
 export function normalizarZ5(x?: Partial<EstadoZ5> | null): EstadoZ5 {
   const n = nuevoZ5();
@@ -45,6 +46,7 @@ export function normalizarZ5(x?: Partial<EstadoZ5> | null): EstadoZ5 {
   if (typeof x.explorado === 'string') n.explorado = x.explorado;
   if (x.picados) n.picados = { ...x.picados };
   n.estatuas = { ...(x.estatuas ?? {}) }; n.rompehielosPesado = !!x.rompehielosPesado;
+  if (x.topo) n.topo = { ...x.topo };
   return n;
 }
 /** ¿Se puede construir el rompehielos pesado? Hace falta el rompehielos normal y un Puerto. */

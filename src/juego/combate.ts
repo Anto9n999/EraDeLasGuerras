@@ -616,7 +616,7 @@ export interface Entorno {
   };
   ahora: number; // ms (Date.now)
 }
-export type TipoSuceso = 'campana' | 'fortaleza' | 'espantado' | 'farola-quemada' | 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'reino-saqueado' | 'fauna-vencida' | 'isla-vencida' | 'corsarios' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo' | 'historia';
+export type TipoSuceso = 'topo-tomado' | 'campana' | 'fortaleza' | 'espantado' | 'farola-quemada' | 'explosion' | 'aviso' | 'botin' | 'saqueo' | 'rey-muere' | 'horda' | 'golpe' | 'rechazada' | 'agotada' | 'captura' | 'escapa' | 'bestia-muere' | 'paso-tomado' | 'plaza-tomada' | 'reino-saqueado' | 'fauna-vencida' | 'isla-vencida' | 'corsarios' | 'jefe' | 'ruina' | 'xp' | 'informe' | 'ascenso' | 'moral' | 'trofeo' | 'historia';
 export interface Suceso {
   tipo: TipoSuceso; texto: string; botin?: Partial<Record<Recurso, number>>; fraccion?: number; desde?: { x: number; y: number };
   especie?: Especie; rareza?: number; bestia?: number; clave?: string; xp?: number; bajas?: number; imperio?: string;
@@ -1394,6 +1394,11 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       if (clave.startsWith('fauna:')) {
         c.arrasados[clave] = env.ahora + 10 * 60 * 1000;
         sucesos.push({ tipo: 'fauna-vencida', texto: '', clave, desde });
+        continue;
+      }
+      if (clave.startsWith('topo:')) { // v0.99.327: pueblos fortín y capital del Imperio Topo (se quedan conquistados)
+        c.arrasados[clave] = env.ahora + 24 * 3600 * 1000;
+        sucesos.push({ tipo: 'topo-tomado', texto: '', clave, desde });
         continue;
       }
       if (clave.startsWith('plaza:')) {

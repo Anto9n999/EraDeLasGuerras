@@ -6,7 +6,7 @@
 // de nivel forman CASCADAS.
 
 import { leerModo, semillaDe } from '../juego/modos';
-import { SUBT_W, SUBT_H, codigoEn as codigoSubt } from './subterraneo';
+import { SUBT_W, SUBT_H, codigoEn as codigoSubt, enImperio } from './subterraneo';
 
 export const SEMILLA_ORIGINAL = 20261212;
 export const CLAVE_SEMILLA = 'era-de-las-guerras.semilla';
@@ -109,7 +109,7 @@ export const tipoSubt = (x: number, y: number) => 53 + codigoSubt(SEMILLA, Math.
  *  cavernas grandes) salen terrazas de 1 a 3 niveles, con sus acantilados y escaleras; túneles y salas pequeñas quedan llanos. */
 export function nivelSubt(x: number, y: number): number {
   const v = fbm(x / 38, y / 38, S + 400, 3);
-  if (v < 0.46) return 0;
+  if (v < 0.46 || enImperio(x, y - Y_SUP)) return 0; // v0.99.327: la ciudad y los pueblos del Imperio Topo, llanos
   for (let dy = -4; dy <= 4; dy += 2) for (let dx = -4; dx <= 4; dx += 2) if (!esSueloSubt(tipoSubt(x + dx, y + dy))) return 0; // v0.99.326: más relieve (zonas anchas, 4 casillas de suelo alrededor)
   return v > 0.6 ? 3 : v > 0.53 ? 2 : 1;
 }
