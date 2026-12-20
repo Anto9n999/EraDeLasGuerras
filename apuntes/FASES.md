@@ -428,3 +428,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.320: Ladrón de campanas, Gólem de hielo nocturno y Hechicera de la luna roja
 - v0.99.321: Coloso de la marea y Rey de la noche
 - v0.99.322: Luz de cristales raros y lava en las cuevas de la Z5
+- v0.99.323: Armas y vehículos de la Era Subterránea (Z5): 5 vehículos de mina, módulo Galería de minas, 8 armas y 4 armaduras con minerales de las cuevas

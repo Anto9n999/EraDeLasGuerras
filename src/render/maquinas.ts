@@ -500,6 +500,48 @@ const M: Partial<Record<TipoU, [number, number, (c: Ctx, fr: number) => void]>> 
     R(c, HIERRO_O, 20, 1, 1, 13); R(c, '#9ad8ff', 21, 1, 5, 2);
     mascaron(c, 71, 30, '#8a6040', '#f0e8d0', fr); // mamut con colmillos
   }],
+  // ---------------- v0.99.323: vehículos de mina de la Era Subterránea (Z5) ----------------
+  vagoneta_blindada: [32, 18, (c, fr) => { // vagoneta sobre raíles: caja de chapa remachada, linterna delante y cañón de remaches
+    R(c, HIERRO_O, 0, 15, 32, 1); R(c, '#8a6a42', 1, 16, 30, 1); for (let x = 3 + fr; x < 31; x += 5) R(c, '#5a3a22', x, 16, 2, 2); // raíles y traviesas
+    R(c, HIERRO_O, 3, 5, 24, 9); R(c, '#5a6270', 4, 5, 22, 8); R(c, '#8a929e', 4, 5, 22, 1); R(c, LATON, 4, 11, 22, 1); remaches(c, 5, 21, 8, '#c8d0dc', 3);
+    R(c, HIERRO_O, 9, 1, 8, 5); R(c, '#e0b898', 11, 0, 3, 2); R(c, '#e8c030', 10, 0, 5, 1); // minero con casco
+    for (const x of [7, 14, 21]) { circ(c, '#24262c', x, 15, 2.5); circ(c, LATON, x, 15, 1); if (fr) P(c, '#c8d0dc', x + 1, 14); else P(c, '#c8d0dc', x, 13); }
+    canon(c, 26, 7, 6, 2); R(c, '#ffe890', 29, 4, 3, 2); P(c, '#ffffff', 31, 4); // linterna
+  }],
+  taladro_vapor: [42, 24, (c, fr) => { // tanque con una broca cónica a rosca que gira, caldera y chimenea
+    oruga(c, 1, 17, 30, 7, fr);
+    R(c, HIERRO, 2, 8, 28, 10); R(c, HIERRO_L, 3, 8, 26, 1); R(c, LATON, 2, 15, 28, 1); remaches(c, 4, 27, 12, '#9aa0aa', 3);
+    R(c, '#7a2a1e', 5, 3, 12, 6); R(c, '#b8402e', 6, 3, 10, 1); circ(c, LATON_O, 11, 3, 3); chimenea(c, 6, 0, 3, HIERRO_O, LATON);
+    R(c, HIERRO_O, 29, 11, 4, 4); // eje de la broca
+    c.fillStyle = '#9aa0aa'; c.beginPath(); c.moveTo(32, 7); c.lineTo(41, 13); c.lineTo(32, 19); c.closePath(); c.fill();
+    for (let k = 0; k < 4; k++) { const x = 33 + k * 2 + (fr ? 1 : 0); if (x < 40) R(c, '#e8eef4', x, 11 + (k % 2), 1, 5 - k); } // rosca que gira
+    P(c, '#ffffff', 40, 13); P(c, '#c8a060', 38 + fr, 20); P(c, '#8a6a42', 41, 17 - fr); // chispas y polvo de roca
+  }],
+  arana_laton: [28, 22, (c, fr) => { // araña de seis patas de latón, cuerpo ovalado con cristal rojo y lanzadardos
+    const pata = (x0: number, x1: number, alza: number) => { R(c, LATON_O, x0, 8, 1, 4 - alza); R(c, LATON, Math.min(x0, x1), 11 - alza, Math.abs(x1 - x0) + 1, 1); R(c, LATON_O, x1, 12 - alza, 1, 9 - alza); P(c, LATON_L, x1, 20); };
+    pata(7, 3, fr); pata(11, 8, 1 - fr); pata(15, 17, fr); pata(19, 24, 1 - fr); pata(9, 5, 1 - fr); pata(17, 21, fr);
+    circ(c, '#6a4a20', 13, 8, 6); circ(c, LATON, 13, 7, 5); R(c, LATON_L, 9, 4, 8, 1); circ(c, '#c0302a', 13, 8, 2); P(c, '#ffb0a0', 12, 7);
+    R(c, HIERRO_O, 17, 5, 4, 3); canon(c, 20, 6, 6, 1); P(c, '#ffe890', 26, 6);
+    circ(c, LATON_O, 8, 4, 2); P(c, '#ffe890', 7, 3); // cabecita con ojo luminoso
+  }],
+  oruga_cristal: [38, 24, (c, fr) => { // tanque con una torreta de lente de cristal violeta y racimos de cristal en el casco
+    oruga(c, 1, 17, 32, 7, fr);
+    R(c, '#4a3a68', 2, 9, 30, 9); R(c, '#7a62a8', 3, 9, 28, 1); R(c, LATON, 2, 15, 30, 1); remaches(c, 4, 29, 13, '#c8b8e8', 3);
+    for (const [x, h] of [[5, 5], [8, 3], [24, 4], [27, 6]] as const) { c.fillStyle = '#b890f0'; c.beginPath(); c.moveTo(x, 9); c.lineTo(x + 1, 9 - h); c.lineTo(x + 2, 9); c.fill(); P(c, '#f0e0ff', x + 1, 9 - h + 1); }
+    R(c, '#2e2448', 12, 3, 14, 7); R(c, '#5a4a88', 13, 3, 12, 1); R(c, LATON, 12, 8, 14, 1);
+    canon(c, 25, 5, 8, 2); circ(c, '#d8b8ff', 34, 6, 2.5); circ(c, '#ffffff', 34, 6, 1); if (fr) { R(c, '#e8d0ff', 36, 6, 2, 1); P(c, '#ffffff', 37, 5); }
+    circ(c, '#9a70e0', 19, 5, 2); P(c, '#f0e0ff', 18, 4);
+  }],
+  coloso_fundicion: [36, 38, (c, fr) => { // gigante andante de hierro: torso con horno brillante, chimeneas y dos brazos con martillo
+    R(c, HIERRO_O, 8, 26, 6, 10); R(c, HIERRO, 9, 26, 4, 9); R(c, HIERRO_O, 20, 26, 6, 10); R(c, HIERRO, 21, 26, 4, 9); // piernas
+    R(c, '#24262c', 6 - fr, 35, 9, 3); R(c, '#24262c', 19 + fr, 35, 9, 3); // pies que se alternan
+    R(c, HIERRO_O, 5, 9, 24, 18); R(c, HIERRO, 6, 10, 22, 16); R(c, HIERRO_L, 6, 10, 22, 2); R(c, LATON, 6, 22, 22, 2); remaches(c, 8, 18, 13, '#9aa0aa', 4);
+    R(c, '#1a1008', 12, 14, 10, 7); R(c, '#e8601a', 13, 15, 8, 5); R(c, '#ffb040', 14, 16, 6, 3); P(c, '#fff0b0', 17, 17); if (fr) P(c, '#ffffff', 16, 16); // horno de la panza
+    R(c, HIERRO_O, 12, 3, 10, 7); R(c, HIERRO_L, 13, 3, 8, 1); R(c, '#e8601a', 14, 5, 2, 1); R(c, '#e8601a', 18, 5, 2, 1); // cabeza con ojos de brasa
+    chimenea(c, 7, 4, 6, HIERRO_O, LATON); chimenea(c, 25, 4, 6, HIERRO_O, LATON);
+    R(c, HIERRO_O, 27, 12, 4, 10); R(c, HIERRO, 28, 12, 2, 9); R(c, HIERRO_O, 30 + fr, 8, 2, 12); R(c, HIERRO_O, 28 + fr, 4, 7, 5); R(c, '#8a929e', 29 + fr, 4, 5, 1); P(c, '#ffb040', 34 + fr, 6); // brazo con martillo
+    R(c, HIERRO_O, 1, 12, 4, 10); R(c, HIERRO, 2, 12, 2, 9); R(c, '#4a4e58', 0, 21, 5, 4);
+  }],
 };
 
 /** Crea los sprites nuevos de las máquinas (2 fotogramas cada una). */

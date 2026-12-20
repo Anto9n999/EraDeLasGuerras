@@ -134,6 +134,7 @@ import * as ASC from './juego/ascenso';
 import * as FP from './juego/faunaPolar';
 import * as NV from './juego/nieve';
 import * as VZ from './juego/vehiculosZ4';
+import * as AZ5 from './juego/armasZ5';
 import * as TPL from './juego/trenPolar';
 import * as TR2 from './juego/tiers';
 import * as PTI from './render/paletaTier';
@@ -4452,9 +4453,11 @@ $('dlg-rey').addEventListener('click', (e) => {
     if (H.nivelDe(r.xp) < d.nivel) return avisar(`Tu Rey necesita nivel ${d.nivel}.`, 'mal');
     { const rc = AR2.PIEZA_REY[v]?.receta, f = rc ? FU.faltaReceta(rc, almacenFusion()) : []; if (f.length) return avisar(`Para fundirla faltan: ${f.join(', ')}. Pica minerales, tala árboles de esa especie y caza ese animal.`, 'mal'); }
     if (!tieneTrofeos(v)) return avisar(`Faltan trofeos: ${textoTrofeos(v).replace(/<[^>]+>/g, '')}. Caza, avista y mira tus granjas.`, 'mal');
+    { const mz = AR2.PIEZA_REY[v]?.z5, f = mz ? AZ5.faltaMin(estado.z5, mz) : []; if (f.length) return avisar(`Faltan minerales de las cuevas (Z5): ${f.join(', ')}.`, 'mal'); } // v0.99.323
     { const mt = AR2.PIEZA_REY[v]?.mat; if (mt && !IG.tienePara(estado.eco, mt)) return avisar(`Faltan materiales del Confín (Tierras Reinadas): ${IG.textoMat(mt)}.`, 'mal'); }
     if (!E.pagar(estado.eco, d.coste)) return avisar('No tienes recursos suficientes.', 'mal');
     { const mt = AR2.PIEZA_REY[v]?.mat; if (mt) IG.gastar(estado.eco, mt); } // v0.99.65
+    { const mz = AR2.PIEZA_REY[v]?.z5; if (mz) AZ5.gastarMin(estado.z5, mz); } // v0.99.323
     { const rc = AR2.PIEZA_REY[v]?.receta; if (rc) { for (const [m, n] of rc.minerales) estado.equipo.minerales[m] -= n; estado.equipo.maderas![rc.madera[0]] -= rc.madera[1]; RG.gastar(estado.registro, 'fauna', rc.fauna[0], rc.fauna[1]); JG.confeti(estado.rey.x, estado.rey.y - 1, 24); } } // v0.99.67: fusión
     for (const [id, n] of Object.entries(d.trofeos ?? {}) as [FL.IdItem, number][]) FL.quitar(estado.mochila, id, n);
     if (p) { for (const [f, n] of Object.entries(p.especies) as [string, number][]) RG.gastar(estado.registro, 'fauna', f, n); for (const [m, n] of p.minerales) estado.equipo.minerales[m] -= n; }
@@ -6960,8 +6963,8 @@ function arsenalReyHtml(nv: number) {
   const total = AR2.PIEZAS_REY.length, mias = AR2.PIEZAS_REY.filter((p) => tiene.has(p.id)).length, alm = almacenFusion();
   const boton = (p: AR2.PiezaRey) => {
     const hu = p.hueco, puesto = r.equipo[hu] === p.id, mia = tiene.has(p.id);
-    const no = mia ? '' : p.soloBotin ? 'sale en cofres' : p.era && E.eraDe(eco) < p.era ? `desde la ${E.ERAS[p.era - 1].nombre}` : nv < p.nivel ? `nivel ${p.nivel}` : !E.puedePagar(eco, p.coste) || (p.mat && !IG.tienePara(eco, p.mat)) || (p.receta && FU.faltaReceta(p.receta, alm).length) ? 'faltan materiales' : '';
-    const coste = [Object.entries(p.coste).map(([k, v]) => `${v} ${k}`).join(', '), p.mat ? IG.textoMat(p.mat) : '', p.receta ? FU.textoReceta(p.receta) : ''].filter(Boolean).join(', ') + (p.receta && !mia ? ((f) => f.length ? ` · FALTA: ${f.join(', ')}` : ' · ¡lo tienes todo para fundirla!')(FU.faltaReceta(p.receta, alm)) : '');
+    const no = mia ? '' : p.soloBotin ? 'sale en cofres' : p.era && E.eraDe(eco) < p.era ? `desde la ${E.ERAS[p.era - 1].nombre}` : nv < p.nivel ? `nivel ${p.nivel}` : !E.puedePagar(eco, p.coste) || (p.mat && !IG.tienePara(eco, p.mat)) || (p.receta && FU.faltaReceta(p.receta, alm).length) || (p.z5 && AZ5.faltaMin(estado.z5, p.z5).length) ? 'faltan materiales' : '';
+    const coste = [Object.entries(p.coste).map(([k, v]) => `${v} ${k}`).join(', '), p.mat ? IG.textoMat(p.mat) : '', p.receta ? FU.textoReceta(p.receta) : '', p.z5 ? AZ5.textoMin(p.z5) + ' (cuevas)' : ''].filter(Boolean).join(', ') + (p.receta && !mia ? ((f) => f.length ? ` · FALTA: ${f.join(', ')}` : ' · ¡lo tienes todo para fundirla!')(FU.faltaReceta(p.receta, alm)) : '');
     const t = `${p.nombre} (${AR2.RAREZAS_ARS[p.rareza]}) · ${p.desc}${puesto ? ' · PUESTA' : mia ? ' · tuya: pulsa para ponértela' : p.soloBotin ? ' · sale en cofres o de los jefes' : ` · forjar: ${coste}${no ? ` (${no})` : ''}`}`;
     return `<button class="pieza-rey${puesto ? ' puesta' : ''}${mia ? '' : ' nomia'}" data-rey="equipo" data-v="${p.id}" title="${esc(t)}" style="border-color:${AR2.COLOR_RAREZA_ARS[p.rareza]}" ${puesto || (!mia && no) ? 'disabled' : ''}><img src="${iconoPieza(p.id)}" alt=""></button>`;
   };
@@ -7776,10 +7779,12 @@ $('panel-ed').addEventListener('click', (e) => {
       if (C.NECESITA_CRIADERO.has(t) && !eco.edificios.some((x) => x.tipo === 'criadero' && x.obra <= 0)) { avisar(`${C.DEFU[t].nombre}: necesitas un Criadero de reptiles.`, 'mal'); break; }
       if (ARD.esBarco(t)) { const no = motivoBarco(t); if (no) { avisar(no, 'mal'); break; } }
       if (VZ.esVehZ4(t)) { const no = VZ.motivoZ4(t, estado.hielo.capitales.length); if (no) { avisar(no, 'mal'); break; } if (!IG.tienePara(eco, VZ.MAT_Z4[t])) { avisar(`${C.DEFU[t].nombre}: hace falta ${IG.textoMat(VZ.MAT_Z4[t])} (de tus colonias del norte).`, 'mal'); break; } } // v0.99.153
+      if (AZ5.esVehZ5(t)) { const no = AZ5.motivoVeh(t, estado.z5); if (no) { avisar(no, 'mal'); break; } } // v0.99.323
       if (!MAQUINAS.has(t) && eco.poblacion <= 2) { avisar('Necesitas más ciudadanos: cada soldado sale de tu población.'); break; }
       if (!E.pagar(eco, C.DEFU[t].coste!)) { avisar('No tienes recursos suficientes.'); break; }
       if (!MAQUINAS.has(t)) eco.poblacion--;
       if (VZ.esVehZ4(t)) IG.gastar(eco, VZ.MAT_Z4[t]);
+      if (AZ5.esVehZ5(t)) AZ5.gastarMin(estado.z5, AZ5.MIN_VEH_Z5[t]);
       if (ARD.esBarco(t) && ARD.BARCOS[t].mat) { const d = IG.datos(eco); for (const [k, q] of Object.entries(ARD.BARCOS[t].mat!)) d.mat[k as IG.IdMat] = (d.mat[k as IG.IdMat] ?? 0) - (q as number); }
       C.entrenar(estado.mil, t); famaS('ejercito', 6 * E.eraDe(eco)); // v0.99.281
       A.sonar('entrenar');
@@ -11336,7 +11341,7 @@ function cambiarOrden() {
 }
 
 /** Biblioteca: la era actual y cómo pasar a la siguiente. */
-const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'ariete', 'catapulta', 'artilleria', 'mecha', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter', ...VZ.ORDEN_Z4]);
+const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'ariete', 'catapulta', 'artilleria', 'mecha', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter', ...VZ.ORDEN_Z4, ...AZ5.ORDEN_VEH_Z5]);
 function panelTecnologia() {
   const eco = estado.eco, s = TC.inv(eco), era = E.eraDe(eco);
   const act = s.actual ? `<div class="dato">Investigando <b>${TC.TEC[s.actual.id].nombre}</b> · faltan ${Math.ceil(s.actual.t)} s</div><div class="progreso"><div style="width:${Math.round((1 - s.actual.t / TC.TEC[s.actual.id].tiempo) * 100)}%"></div></div>` : '<div class="dato">Elige un avance para investigar (uno cada vez; con la Biblioteca a más nivel, más rápido).</div>';
@@ -12041,9 +12046,9 @@ function panelCuartel(edificio: NonNullable<C.DefU['en']> = 'cuartel') {
   const hechos = MOD.modulosHechos(estado.eco.edificios); // v0.99.164
   return `${MOD.esModular(edificio) ? panelModulos(hechos, era, edificio) : ''}<div class="tropas">${lista.map((t) => {
     const mod = MOD.moduloDe(t), sinModulo = !!mod && !hechos.has(mod);
-    const d = C.DEFU[t], sinCriadero = C.NECESITA_CRIADERO.has(t) && !estado.eco.edificios.some((b) => b.tipo === 'criadero' && b.obra <= 0), sinTec = !!d.tec && !TC.tiene(estado.eco, d.tec), noBarco = ARD.esBarco(t) && (d.era ?? 1) <= era ? motivoBarco(t) : null, sinSaber = !E.sabe(estado.eco, 'tr:' + t), bloq = (d.era ?? 1) > era || sinCriadero || sinTec || !!noBarco || sinModulo || sinSaber; // v0.99.281
+    const d = C.DEFU[t], sinCriadero = C.NECESITA_CRIADERO.has(t) && !estado.eco.edificios.some((b) => b.tipo === 'criadero' && b.obra <= 0), sinTec = !!d.tec && !TC.tiene(estado.eco, d.tec), noBarco = ARD.esBarco(t) && (d.era ?? 1) <= era ? motivoBarco(t) : null, noZ5 = AZ5.esVehZ5(t) && (d.era ?? 1) <= era ? AZ5.motivoVeh(t, estado.z5) : null, sinSaber = !E.sabe(estado.eco, 'tr:' + t), bloq = (d.era ?? 1) > era || sinCriadero || sinTec || !!noBarco || !!noZ5 || sinModulo || sinSaber; // v0.99.281
     return `<button class="tropa ${bloq ? 'bloq' : ''}" data-acc="entrenar" data-u="${t}" data-test="entrenar-${t}" title="${d.desc}" ${!bloq && E.puedePagar(estado.eco, d.coste!) ? '' : 'disabled'}>
-      <img src="${spriteU[t][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>${t in AX.TROPAS_NUEVAS ? `${AX.ESPECIALIDADES[AX.especialidadDe(t)].icono} ${AX.ESPECIALIDADES[AX.especialidadDe(t)].nombre} · ` : ''}Vida ${d.vida} · Ataque ${d.ataque}${d.distancia ? ' · a distancia' : ''}${d.vuela && !ARD.esBarco(t) ? ' · vuela' : ARD.esBarco(t) ? ` · ${ARD.BARCOS[t].clase} · tier ${ARD.BARCOS[t].tier}` : ''}${d.pvp ? ` · asalto ×${d.pvp}` : ''}</small><small>${sinModulo && (d.era ?? 1) <= era ? `🔒 Añade el módulo ${MOD.MODULOS[mod!].icono} ${MOD.MODULOS[mod!].nombre}` : noBarco ? `🔒 ${noBarco}` : sinCriadero ? '🔒 Necesitas un criadero' : sinSaber && (d.era ?? 1) <= era ? 'Apréndela en el Árbol del Saber' : sinTec && (d.era ?? 1) <= era ? `Aprende «${TC.TEC[d.tec!].nombre}» en el Árbol del Saber` : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!) + (VZ.esZ4(t) ? ` · <span style="color:${IG.tienePara(estado.eco, VZ.MAT_Z4[t]) ? 'var(--bien)' : '#ff9a80'}">${IG.textoMat(VZ.MAT_Z4[t])}</span>` : '')}</small></span></button>`;
+      <img src="${spriteU[t][0].toDataURL()}" alt=""><span><b>${d.nombre}</b><small>${t in AX.TROPAS_NUEVAS ? `${AX.ESPECIALIDADES[AX.especialidadDe(t)].icono} ${AX.ESPECIALIDADES[AX.especialidadDe(t)].nombre} · ` : ''}Vida ${d.vida} · Ataque ${d.ataque}${d.distancia ? ' · a distancia' : ''}${d.vuela && !ARD.esBarco(t) ? ' · vuela' : ARD.esBarco(t) ? ` · ${ARD.BARCOS[t].clase} · tier ${ARD.BARCOS[t].tier}` : ''}${d.pvp ? ` · asalto ×${d.pvp}` : ''}</small><small>${sinModulo && (d.era ?? 1) <= era ? `🔒 Añade el módulo ${MOD.MODULOS[mod!].icono} ${MOD.MODULOS[mod!].nombre}` : noBarco ? `🔒 ${noBarco}` : noZ5 ? `🔒 ${noZ5}` : sinCriadero ? '🔒 Necesitas un criadero' : sinSaber && (d.era ?? 1) <= era ? 'Apréndela en el Árbol del Saber' : sinTec && (d.era ?? 1) <= era ? `Aprende «${TC.TEC[d.tec!].nombre}» en el Árbol del Saber` : bloq ? `Llega en la ${E.ERAS[(d.era ?? 1) - 1].nombre}` : costeHtml(d.coste!) + (VZ.esZ4(t) ? ` · <span style="color:${IG.tienePara(estado.eco, VZ.MAT_Z4[t]) ? 'var(--bien)' : '#ff9a80'}">${IG.textoMat(VZ.MAT_Z4[t])}</span>` : '')}</small></span></button>`;
   }).join('')}</div>${cola}`;
 }
 

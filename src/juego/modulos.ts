@@ -8,7 +8,7 @@ import type { Recurso } from './economia';
 
 export type IdModulo = 'arqueria' | 'armas' | 'cuadras' | 'logia' | 'ingenieros' | 'foso' | 'polvorin' | 'nido'
   // v0.99.165: módulos de los talleres de vehículos (cada vehículo nuevo pide ampliar su taller)
-  | 'brazo_catapulta' | 'fundicion_canones' | 'forja_gigantes' | 'grada_zepelines' | 'cadena_blindados' | 'nave_acorazados' | 'forja_dragones'
+  | 'brazo_catapulta' | 'fundicion_canones' | 'forja_gigantes' | 'grada_zepelines' | 'cadena_blindados' | 'galeria_mina' | 'nave_acorazados' | 'forja_dragones'
   // v0.99.288: facultades de la Universidad (tipos de estudios) y escuelas de instrucción de la Academia de oficiales
   | 'ingenieria' | 'medicina' | 'leyes' | 'ciencias' | 'artes' | 'maniobras' | 'esgrima' | 'tiro' | 'tacticas' | 'estado_mayor';
 /** Edificios que crecen con módulos. */
@@ -28,6 +28,7 @@ export const MODULOS: Record<IdModulo, DefModulo> = {
   forja_gigantes: { nombre: 'Forja de gigantes', icono: '🤖', desc: 'Andamio alto donde se montan los gigantes de acero: mechas y lanzallamas de vapor.', era: 4, coste: { hierro: 300, acero: 120, laton: 100, oro: 250 }, ed: 'fabrica_automatas' },
   grada_zepelines: { nombre: 'Mástil de amarre', icono: '🎈', desc: 'Torre de amarre y grada larga: zepelines cazadores y bombarderos.', era: 4, coste: { hierro: 250, acero: 100, laton: 120, oro: 250 }, ed: 'taller_zepelines' },
   cadena_blindados: { nombre: 'Cadena de blindados', icono: '🚙', desc: 'Nave de montaje con tejado de dientes de sierra: coches blindados y tanques ligeros y pesados.', era: 5, coste: { hierro: 400, acero: 200, laton: 150, oro: 400 }, ed: 'garaje' },
+  galeria_mina: { nombre: 'Galería de minas', icono: '⛏', desc: 'Boca de túnel con vías, vagonetas y un gran taladro: vehículos de mina para la Era Subterránea (Z5): vagonetas blindadas, tanques taladro, arañas de latón, orugas de cristal y colosos de fundición. Gastan minerales de las cuevas.', era: 5, coste: { hierro: 450, acero: 250, laton: 150, oro: 600 }, ed: 'garaje' },
   nave_acorazados: { nombre: 'Nave de acorazados', icono: '🛳', desc: 'Una bóveda más para los gigantes del aire: fortalezas volantes y acorazados celestes.', era: 5, coste: { hierro: 500, acero: 250, oro: 600 }, ed: 'hangar' },
   forja_dragones: { nombre: 'Forja de dragones', icono: '🐉', desc: 'Cúpula de latón donde se ensamblan los dragones mecánicos.', era: 5, coste: { hierro: 400, acero: 200, laton: 200, eter: 60, oro: 500 }, ed: 'hangar' },
   // v0.99.288: FACULTADES (Universidad): cada una forma especialistas de un tipo
@@ -59,6 +60,7 @@ export const MODULO_DE: Partial<Record<TipoU, IdModulo>> = {
   catapulta: 'brazo_catapulta', artilleria: 'fundicion_canones', obus: 'fundicion_canones',
   mecha: 'forja_gigantes', lanzallamas_vapor: 'forja_gigantes',
   zepelin_cazador: 'grada_zepelines', zepelin_bombardero: 'grada_zepelines',
+  vagoneta_blindada: 'galeria_mina', taladro_vapor: 'galeria_mina', arana_laton: 'galeria_mina', oruga_cristal: 'galeria_mina', coloso_fundicion: 'galeria_mina', // v0.99.323
   coche_blindado: 'cadena_blindados', tanque_ligero: 'cadena_blindados', tanque_pesado: 'cadena_blindados',
   fortaleza: 'nave_acorazados', acorazado_celeste: 'nave_acorazados', dragon: 'forja_dragones',
   triceratops_carga: 'foso', anquilosaurio: 'foso', rompedor: 'foso', lomo_polvora: 'foso', cuerpo_asedio: 'foso',

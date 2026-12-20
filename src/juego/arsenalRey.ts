@@ -10,6 +10,7 @@ import { PIEZAS_GUERRA, MATS_GUERRA, TIPOS_GUERRA, TIPOS_ARM, type Golpe, type E
 import type { Materiales } from './confin';
 import { PIEZAS_FUSION, type Receta } from './fusiones';
 import { MINERALES } from './minerales';
+import { PIEZAS_Z5 } from './armasZ5';
 
 export type IdTipoArma = 'espada' | 'hacha' | 'maza' | 'lanza' | 'sable' | 'martillo' | 'arco' | 'mosquete';
 export type IdTipoArmadura = 'gambeson' | 'cota' | 'escamas' | 'brigantina' | 'coraza' | 'placas';
@@ -50,7 +51,8 @@ export interface PiezaRey { id: string; hueco: 'arma' | 'armadura'; nombre: stri
   /** v0.99.67 (fusiones.ts): receta de fusión (minerales + madera de una especie + trofeos de un animal) */
   receta?: Receta; madera?: number;
   /** v0.99.72: era mínima del reino para forjarla */ era?: number;
-  /** v0.99.222: zona del mundo a la que tiene que haber llegado el Rey (2 Poniente, 3 Tierras Reinadas, 4 Norte) */ zona?: number }
+  /** v0.99.222: zona del mundo a la que tiene que haber llegado el Rey (2 Poniente, 3 Tierras Reinadas, 4 Norte) */ zona?: number;
+  /** v0.99.323: minerales de las cuevas de la Z5 que gasta (id de mineral → cantidad) */ z5?: Record<string, number> }
 
 const ORDEN_MAT = Object.keys(MATERIALES_ARS) as IdMaterial[];
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -103,7 +105,9 @@ export const PIEZAS_EFECTO: PiezaRey[] = EF_ARMAS.flatMap(([ef, tipo, nombres]) 
   const d = TIPOS_ARMA[tipo], ataque = Math.round(d.ataque * t.mult);
   return { id: `re_${ef}_${i + 1}`, hueco: 'arma' as const, nombre: nombres[i], desc: `+${ataque} de ataque · ${NOMBRE_EF_ARMA[ef]} · se forja tras llegar a ${ZONA_NOMBRE[t.zona]}`, nivel: t.nivel, coste: t.coste, ataque, vel: d.vel, rareza: t.rareza, material: t.material, tipo, soloBotin: false, efectos: [ef], zona: t.zona };
 }));
-export const PIEZAS_REY: PiezaRey[] = [...generar(), ...UNICAS, ...PIEZAS_EFECTO, ...PIEZAS_GUERRA, ...PIEZAS_FUSION]; // v0.99.65: + 400 de la armería de guerra
+/** v0.99.323: armas y armaduras de la Era Subterránea (minerales de las cuevas). */
+const PIEZAS_CUEVA: PiezaRey[] = PIEZAS_Z5.map((p) => ({ ...p, soloBotin: false, zona: 4 }));
+export const PIEZAS_REY: PiezaRey[] = [...generar(), ...UNICAS, ...PIEZAS_EFECTO, ...PIEZAS_GUERRA, ...PIEZAS_FUSION, ...PIEZAS_CUEVA]; // v0.99.65: + 400 de la armería de guerra
 /** Nombre de cada tipo (para agrupar el arsenal). */
 export function nombreTipo(t: string): string {
   return (TIPOS_ARMA as Record<string, { nombre: string }>)[t]?.nombre ?? (TIPOS_ARMADURA as Record<string, { nombre: string }>)[t]?.nombre ?? (TIPOS_GUERRA as Record<string, { nombre: string }>)[t]?.nombre ?? (TIPOS_ARM as Record<string, { nombre: string }>)[t]?.nombre ?? t;

@@ -171,6 +171,22 @@ export const FACHADAS_MODULO: Record<IdModulo, (ctx: Ctx, k: Mat) => void> = {
     if (lado === 0) { R(ctx, O, 8, 25, 16, 12); for (let y = 26; y < 37; y += 2) R(ctx, k.metal[0], 9, y, 14, 1); }
     else { ventana(ctx, k, 5, 25, 5, 4); ventana(ctx, k, 22, 25, 5, 4); }
   },
+  // galería de minas: bocamina de piedra y vigas con vías, una vagoneta y un taladro colgado (Era Subterránea)
+  galeria_mina(ctx, k) {
+    suelo(ctx, 0, 37, 32);
+    const lado = k.lado ?? 0;
+    // montículo de roca con la boca del túnel
+    for (let y = 0; y < 22; y++) { const f = (21.5 - y) / 22, hw = Math.round(15 * Math.sqrt(Math.max(0, 1 - f * f * 0.9))); R(ctx, O, 16 - hw - 1, 14 + y, hw * 2 + 2, 1); R(ctx, k.zocalo[y < 7 ? 1 : 0], 16 - hw, 14 + y, hw * 2, 1); }
+    if (lado === 0) {
+      R(ctx, O, 8, 22, 16, 15); R(ctx, '#0c0a10', 9, 23, 14, 14); R(ctx, k.madera[1], 7, 21, 3, 16); R(ctx, k.madera[1], 22, 21, 3, 16); R(ctx, k.madera[0], 7, 20, 18, 3); // marco de vigas
+      R(ctx, '#8a929e', 12, 35, 1, 2); R(ctx, '#8a929e', 19, 35, 1, 2); for (let y = 25; y < 37; y += 3) R(ctx, '#5a3a22', 11, y + 8 > 36 ? 36 : y + 8, 10, 1); // vías hacia dentro
+      R(ctx, '#e8c030', 15, 17, 2, 2); R(ctx, O, 15, 19, 2, 1); // farol amarillo
+    } else if (lado === 2) { for (const x of [6, 14, 22]) R(ctx, k.madera[0], x, 24, 2, 13); R(ctx, k.madera[1], 4, 22, 24, 2); ventana(ctx, k, 13, 27, 5, 4); }
+    else { R(ctx, O, 4, 30, 24, 4); R(ctx, '#8a929e', 5, 31, 22, 1); for (let x = 6; x < 27; x += 4) R(ctx, '#5a3a22', x, 33, 2, 2); R(ctx, O, 9, 24, 8, 7); R(ctx, '#5a6270', 10, 25, 6, 5); circ(ctx, '#24262c', 11, 31, 2); circ(ctx, '#24262c', 16, 31, 2); }
+    // taladro colgado de una grúa de madera
+    R(ctx, O, 25, 4, 2, 16); R(ctx, k.madera[0], 26, 5, 1, 14); R(ctx, k.madera[0], 20, 4, 8, 1); R(ctx, '#8a929e', 21, 5, 1, 5); for (let y = 10; y < 15; y++) R(ctx, '#c8d0dc', 20 - (y - 10) % 2, y, 3 - (y - 10) % 3, 1);
+    banderin(ctx, k, 29, 6, 8);
+  },
   // nave de acorazados: otra bóveda alta del hangar con costillas
   nave_acorazados(ctx, k) {
     suelo(ctx, 0, 37, 32);

@@ -146,10 +146,10 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   - **v0.99.320: Ladrón de campanas, Gólem de hielo nocturno y Hechicera de la luna roja.** Ladrón (día 17): se lleva una taberna/templo/plaza y huye; si lo matas se recupera, si escapa o amanece se pierde (en memoria, no se guarda). Gólem (id `golem_escarcha`; día 20, solo en invierno): congela calles, -20 % producción mientras esté en la ciudad; pócima Sal de calzada. Hechicera (día 21, solo luna roja): cada monstruo que cae se levanta una vez como esqueleto; al morir ella caen sus esqueletos. Faltan: Coloso de la marea y Rey de la noche.
   - **v0.99.321: Coloso de la marea y Rey de la noche (con esto, los 8 monstruos aprobados están hechos).** Coloso (día 24, solo con puerto): sale del mar junto al puerto, destroza un muelle cada 12 s y sus charcos frenan a las tropas. Rey de la noche (jefe, día 30, cada 10 días con escolta propia): fase 1 invoca lamesombras, fase 2 etéreo (daño a la mitad), fase 3 explota en 60 s (8 edificios en llamas y -10 % habitantes); botín único: oro y 5 esquirlas. Sin pócima propia.
   - **v0.99.322: luz propia de cristales raros y lava en las cuevas de la Z5** (solo donde ya has estado). El panel del Taller de amuletos se probó en el navegador: fabrica amuletos bien.
+  - **v0.99.323: armas y vehículos de la Era Subterránea (Z5).** `src/juego/armasZ5.ts` (puro, con test). 5 vehículos de mina (vagoneta blindada, tanque taladro, araña de latón, oruga de cristal, coloso de fundición) en el Garaje de blindados con el módulo nuevo «Galería de minas» (`galeria_mina`, fachada 4 vistas); piden haber abierto una cueva y gastan minerales de `estado.z5.minerales`. 8 armas y 4 armaduras del Rey (`rz5_*`, campo `z5` de `PiezaRey`) que se forjan en el arsenal con minerales de un bioma concreto. Falta: sonidos propios, mejora por era de los vehículos.
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.311: Las cuevas de la Z5 solo se ven donde ya has estado
 - v0.99.312: Filones y minería en las cuevas de la Z5
 - v0.99.313: Taller de amuletos y estatuas de la Z5
 - v0.99.314: Ventiscas reales en el sur (Z5)
@@ -161,3 +161,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.320: Ladrón de campanas, Gólem de hielo nocturno y Hechicera de la luna roja
 - v0.99.321: Coloso de la marea y Rey de la noche
 - v0.99.322: Luz de cristales raros y lava en las cuevas de la Z5
+- v0.99.323: Armas y vehículos de la Era Subterránea (Z5): 5 vehículos de mina, módulo Galería de minas, 8 armas y 4 armaduras con minerales de las cuevas

@@ -16,6 +16,7 @@ import { DEF_BESTIARIO_POLAR } from './bestiarioPolar';
 import { DEF_PRINCESA_ENEMIGOS } from './princesasNorte';
 import { DEF_DRAGON_CALDERA } from './dragonCaldera';
 import { DEF_Z4, ORDEN_Z4 } from './vehiculosZ4';
+import { DEF_VEH_Z5, ORDEN_VEH_Z5 } from './armasZ5';
 import * as AG from './armasGuerra';
 import * as NC from './nocturnos';
 import { factorSuministro } from './suministros';
@@ -57,6 +58,7 @@ export type TipoU = 'lancero' | 'hondero' | 'jinete' | 'saqueador' | 'lanzador' 
   | 'dragon_ascuas' | 'dragon_albo' // v0.99.173: dragones de caldera en sus nidos
   | import('./princesasNorte').TipoPrincesa // v0.99.169: guardianes y monstruos de los encargos de las princesas del norte
   | import('./vehiculosZ4').TipoZ4 // v0.99.153: vehículos de vapor para la nieve y barcos de la Z4
+  | import('./armasZ5').TipoVehZ5 // v0.99.323: vehículos de mina de la Era Subterránea
   | import('./ejercitos').TipoEj // v0.99.123: soldados propios de cada reino NPC
   | AS2.TipoNuevo | LE2.TipoGuardian | import('./caballeriaDino').TipoDino; // v0.99.69: caballería de dinosaurios // v0.99.21: tropas nuevas (arsenal.ts)
 export type Bando = 'rey' | 'horda' | 'salvaje';
@@ -250,6 +252,7 @@ export const DEFU: Record<TipoU, DefU> = {
   ...DEF_PRINCESA_ENEMIGOS, // v0.99.169
   ...DEF_DRAGON_CALDERA, // v0.99.173
   ...DEF_Z4, // v0.99.153
+  ...DEF_VEH_Z5, // v0.99.323
 };
 /** v0.99.165 (pedido del usuario): cada familia de vehículos se fabrica en SU taller (antes salían del cuartel o del taller mecánico). */
 export const TALLER_DE: Partial<Record<TipoU, NonNullable<DefU['en']>>> = {
@@ -259,7 +262,7 @@ export const TALLER_DE: Partial<Record<TipoU, NonNullable<DefU['en']>>> = {
   tanque: 'garaje', // Fábrica de tanques (el garaje, desde la era 4)
 };
 for (const [t, en] of Object.entries(TALLER_DE)) DEFU[t as TipoU] = { ...DEFU[t as TipoU], en };
-export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'arquero', 'lagarto_explorador', 'jinete', 'caballeria_raptor', 'triceratops_carga', 'ingeniero', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter', ...AS2.ORDEN_NUEVAS, ...CD.ORDEN_DINO, ...ORDEN_POLAR, ...ORDEN_HIELO, ...ORDEN_ETER, ...ORDEN_INDUSTRIA, ...ORDEN_Z4];
+export const ENTRENABLES: TipoU[] = ['lancero', 'hondero', 'arquero', 'lagarto_explorador', 'jinete', 'caballeria_raptor', 'triceratops_carga', 'ingeniero', 'espadachin', 'ballestero', 'ariete', 'granadero', 'anquilosaurio', 'catapulta', 'artilleria', 'mecha', 'jinete_wyvern', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'mosquetero', 'automata', 'fusilero', 'tanque', 'dirigible', 'dragon', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter', ...AS2.ORDEN_NUEVAS, ...CD.ORDEN_DINO, ...ORDEN_POLAR, ...ORDEN_HIELO, ...ORDEN_ETER, ...ORDEN_INDUSTRIA, ...ORDEN_Z4, ...ORDEN_VEH_Z5];
 /** Enemigos posibles en una horda según la era del jugador (se van sumando). */
 export function tiposHorda(era: number): TipoU[] {
   return [...(['saqueador', 'lanzador', 'raptor', 'bruto', 'chaman', 'varano', 'wyvern'] as TipoU[]).filter((t) => (DEFU[t].era ?? 1) <= era), ...HN.hordaNuevaDe(era)]; // v0.99.66: + 16 nuevos
@@ -445,7 +448,7 @@ export interface Informe { inicio: number; fin: number; x: number; y: number; ve
 /** v0.42: máquinas que los ingenieros pueden reparar, y cuánto por segundo. */
 /** v0.99.57: ids de enemigos que desaparecieron sin morir (saquearon y huyeron…): main.ts no los cuenta como bajas ni para la racha. */
 export const salieron = new Set<number>();
-export const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'ariete', 'catapulta', 'artilleria', 'mecha', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter']);
+export const MAQUINAS = new Set<TipoU>(['automata', 'tanque', 'dirigible', 'dragon', 'ariete', 'catapulta', 'artilleria', 'mecha', 'ornitoptero', 'coche_blindado', 'submarino', 'fortaleza', 'obus', 'lanzallamas_vapor', 'tanque_ligero', 'tanque_pesado', 'globo_bombas', 'zepelin_cazador', 'zepelin_bombardero', 'acorazado_celeste', 'patrulla', 'corbeta', 'transporte', 'fragata_guerra', 'crucero', 'portazepelines', 'acorazado', 'leviatan_eter', ...ORDEN_VEH_Z5]);
 export const REPARA_POR_S = 10;
 /** Tropas de bestia que solo se entrenan con un Criadero de reptiles terminado. */
 export const NECESITA_CRIADERO = new Set<TipoU>(['jinete', 'anquilosaurio', 'jinete_wyvern', 'caballeria_raptor', 'triceratops_carga', ...CD.ORDEN_DINO]);
