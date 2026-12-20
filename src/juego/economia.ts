@@ -887,8 +887,21 @@ export function contaminacion(e: Economia) {
 /** Felicidad que da cada edificio por nivel (v1.0: plaza, templo, baños; el Gran Reloj, fijo). */
 export const ALEGRIA: Partial<Record<TipoEd, number>> = { ...(Object.fromEntries(FE_IDS.filter((id) => FE[id].ef.animo).map((id) => [id, FE[id].ef.animo])) as Partial<Record<IdFe, number>>), lavadero: 2, fuente: 2, parque: 7, plaza: 6, templo: 10, banos: 14, taberna: 8, banos_termales: 20, jardin_flotante: 16, galeria_comercial: 10 };
 /** Felicidad 0-100: parte de 80, baja con la contaminación y sube con plazas, templos, baños y el Gran Reloj. */
+/** v0.99.344: cómo viven los vecinos: en casa están más contentos; en bloques de pisos, menos.
+ *  Media de ánimo por vecino según su vivienda (casa +6, mansión +12, bloque de pisos −10). */
+export const ANIMO_VIVIENDA: Partial<Record<TipoEd, number>> = { casa: 6, mansion: 12, bloque_pisos: -10 };
+export function animoVivienda(e: Economia) {
+  let suma = 0, cap = 0;
+  for (const b of e.edificios) {
+    const w = ANIMO_VIVIENDA[b.tipo];
+    if (w === undefined || !activo(b) || b.colonia !== undefined) continue;
+    const c = (DEF[b.tipo].vivienda ?? 0) * b.nivel * (b.tipo === 'bloque_pisos' ? valorEra('bloque_pisos', eraDe(e)) : 1);
+    suma += w * c; cap += c;
+  }
+  return cap ? Math.round(suma / cap) : 0;
+}
 export function felicidad(e: Economia) {
-  let f = 80 - 2 * contaminacion(e);
+  let f = 80 - 2 * contaminacion(e) + animoVivienda(e);
   for (const b of e.edificios) if (activo(b)) { f += b.tipo === 'teatro' ? 6 * bonoTeatro(eraDe(e)) * b.nivel : b.tipo === 'parque' ? 7 * valorEra('parque', eraDe(e)) * b.nivel : (b.tipo === 'plaza' || b.tipo === 'templo' || b.tipo === 'taberna' || b.tipo === 'banos') ? (ALEGRIA[b.tipo] ?? 0) * valorEra(b.tipo, eraDe(e)) * b.nivel : b.tipo === 'estatua' ? valorEra('estatua', eraDe(e)) * b.nivel : (ALEGRIA[b.tipo] ?? 0) * b.nivel; if (b.tipo === 'reloj') f += 15; if (b.tipo === 'banos' && (e.rec.carbon ?? 0) <= 0) f -= ALEGRIA.banos! * b.nivel; }
   f += IND.bonoUnicas(e.indUnicas, 'animo') + IND.animoMuebles({ rec: e.rec as Record<string, number>, merc: e.merc }, e.poblacion) + (e.ajusteAnimo ?? 0) + evAnimo - (sinLena(e) ? 22 : 0) + HB.felicidad(e) + LU.animoLuces(e) + IG.felicidad(e) + AR.ef(e, 'felicidad'); // v0.99.10: Carisma del Rey; v0.99.11: calles iluminadas
   return Math.max(0, Math.min(100, Math.round(f)));

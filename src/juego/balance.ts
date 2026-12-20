@@ -57,7 +57,8 @@ export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
   // 😊 felicidad
   {
     const f = E.felicidad(e), humo = E.contaminacion(e);
-    const causa = E.sinLena(e) ? 'pasan frío (sin leña)' : humo >= 8 ? `hay mucho humo (−${humo * 2})` : 'les falta ocio';
+    const av = E.animoVivienda(e);
+    const causa = E.sinLena(e) ? 'pasan frío (sin leña)' : humo >= 8 ? `hay mucho humo (−${humo * 2})` : av < 0 ? `viven apretados en pisos (${av})` : 'les falta ocio';
     const sug = humo >= 8 ? ['taller', ...ALEGRES] as TipoEd[] : ALEGRES;
     out.push(f < 45 ? { id: 'felicidad', icono: '😊', nivel: 'mal', barra: f / 100, texto: `Felicidad ${f} %: ${causa}`, consejo: f < 30 ? 'Tan descontentos que no llega nadie y pagan la mitad. Plaza, taberna o templo los animan.' : 'Pagan menos impuestos. Una plaza, una taberna o un templo los animan.', sugiere: sug }
       : f < 60 ? { id: 'felicidad', icono: '😊', nivel: 'aviso', barra: f / 100, texto: `Felicidad ${f} %: ${causa}`, consejo: 'Por debajo del 60 % pagan menos impuestos.', sugiere: sug }
@@ -101,6 +102,8 @@ export function efectoColocar(e: Economia, c: Ciudad, tipo: TipoEd, x: number, y
   }
   if (d.vivienda) bien.push(`+${d.vivienda} vecinos (más impuestos y manos)`);
   if (d.almacen) bien.push(`+${d.almacen} de almacén`);
+  const av = E.ANIMO_VIVIENDA[tipo];
+  if (av) (av > 0 ? bien : mal).push(av > 0 ? 'sus vecinos viven contentos en casa propia' : 'sus vecinos viven apretados: menos felicidad');
   const al = E.ALEGRIA[tipo];
   if (al) bien.push(`+${al} felicidad`);
   const humo = E.HUMO[tipo];

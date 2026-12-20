@@ -119,3 +119,17 @@ describe('casas de varias plantas (v0.99.53)', () => {
     expect(E.nivelMax('granja', 5)).toBe(3);
   });
 });
+
+describe('v0.99.344: ánimo según la vivienda', () => {
+  it('las casas alegran y los bloques de pisos entristecen', async () => {
+    const E = await import('./economia');
+    const ed = (id: number, tipo: string) => ({ id, tipo, x: id * 4, y: 0, nivel: 1, obra: 0, obraTotal: 1 }) as unknown as import('./economia').Edificio;
+    const e = E.nuevaEconomia();
+    e.edificios = [ed(1, 'casa')];
+    expect(E.animoVivienda(e)).toBe(6);
+    e.edificios = [ed(1, 'casa'), ed(2, 'bloque_pisos')];
+    expect(E.animoVivienda(e)).toBeLessThan(0);
+    e.edificios = [ed(1, 'mansion')];
+    expect(E.animoVivienda(e)).toBe(12);
+  });
+});

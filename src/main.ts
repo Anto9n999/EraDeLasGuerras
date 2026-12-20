@@ -7701,6 +7701,7 @@ function pintarPanel() {
         <p class="nota">Con más necesidades cubiertas cerca, la casa mejora sola poco a poco (hasta Mansión).</p>`;
     }
     if (b.tipo === 'casa' || b.tipo === 'bloque_pisos' || b.tipo === 'mansion') cuerpo += sitioHtml(b); // v0.99.343
+    if (b.obra <= 0 && E.ANIMO_VIVIENDA[b.tipo]) cuerpo += `<div class="dato">${E.ANIMO_VIVIENDA[b.tipo]! > 0 ? 'Sus vecinos están contentos de vivir aquí' : 'Sus vecinos viven apretados y están menos contentos'}: <b>${E.ANIMO_VIVIENDA[b.tipo]! > 0 ? '+' : '−'}${Math.abs(E.ANIMO_VIVIENDA[b.tipo]!)}</b> de felicidad por cada uno · media de la ciudad por la vivienda: <b>${E.animoVivienda(eco)}</b></div>`; // v0.99.344
     if (b.obra <= 0 && b.tipo === 'bloque_pisos') cuerpo += `<div class="dato">Viven <b>${Math.round(30 * b.nivel * ME.valorEra('bloque_pisos', E.eraDe(eco)))}</b> vecinos · mantenerlo cuesta <b>${2 * b.nivel}</b> de oro por minuto</div>`;
     if (b.obra <= 0 && b.tipo === 'mansion') cuerpo += `<div class="dato">La familia noble paga <b>${(ME.valorEra('mansion', E.eraDe(eco)) * b.nivel * (eco.sueloMult ?? 1)).toFixed(1).replace('.', ',')}</b> de oro por minuto (más con el suelo caro)</div>`;
     if (b.obra <= 0 && b.tipo === 'colonia') cuerpo += panelColonia(b); // v0.78: miniciudad
