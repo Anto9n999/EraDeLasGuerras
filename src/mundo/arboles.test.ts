@@ -4,8 +4,8 @@ import { T, hayArbol } from './mundo';
 
 describe('Árboles', () => {
   it('hay 150 especies (100 + 50 variedades) con nombres distintos y colores válidos', () => {
-    expect(ESPECIES.length).toBe(150);
-    expect(new Set(ESPECIES.map((e) => e.nombre)).size).toBe(150);
+    expect(ESPECIES.length).toBe(250); // v0.99.347: + 50 del Poniente y 50 de las Reinadas
+    expect(new Set(ESPECIES.map((e) => e.nombre)).size).toBe(250);
     for (const e of ESPECIES) for (const c of [e.hoja, e.tronco, e.acento ?? '#000000']) expect(c).toMatch(/^#[0-9a-f]{6}$/);
   });
   it('las caducas pierden la hoja; los pinos no', () => {

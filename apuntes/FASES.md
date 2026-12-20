@@ -452,3 +452,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.344: Ánimo según la vivienda: casas alegran, bloques de pisos entristecen
 - v0.99.345: Minerales exclusivos por zona (300 en total), 150 armaduras de zona y 43 armas de la Z5
 - v0.99.346: 60 animales encantados en el Poniente y las Reinadas
+- v0.99.347: 100 árboles y 60 plantas propias del Poniente y las Reinadas

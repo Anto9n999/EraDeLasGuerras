@@ -370,6 +370,7 @@ export function especieSalvaje(tipo: number, r: number, norte = false): IdFauna 
 /** Densidad por terreno (probabilidad de que una celda tenga animales). */
 const DENSIDAD: Record<number, number> = { [PR]: 0.55, [BO]: 0.55, [SE]: 0.6, [SA]: 0.6, [DE]: 0.3, [CO]: 0.4, [MO]: 0.3, [CU]: 0.15, [TU]: 0.35, [CI]: 0.5, [VO]: 0.2, [AR]: 0.45, [LA]: 0.5, [RI]: 0.4, [CT]: 0.4, [PF]: 0.22 };
 heredarDensidad(DENSIDAD);
+DENSIDAD[T.MAR_BRAVO] = 0.14; // v0.99.346: peces, anguilas y sierpes encantadas del mar bravo del Poniente
 DENSIDAD[T.MAR_HELADO] = 0.18; // v0.99.190: focas, pingüinos y aves sobre la banquisa
 for (let i = 0; i < 20; i++) DENSIDAD[SUELO_SUBT + i] = 0.55; // v0.99.309: cuevas de la Z5
 DENSIDAD[T.PRADO_UNICORNIO] = 0.6; // v0.99.332

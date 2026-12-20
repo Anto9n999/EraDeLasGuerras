@@ -5777,6 +5777,7 @@ function hachazo(hacia?: [number, number] | null) {
 function maderaEspecie(x: number, y: number, n: number) {
   const e = AR.especieEn(M.tipoEn(x, y), x, y);
   if (e < 0) return;
+  { const da = AR.ESPECIES[e].da as FL.IdItem | undefined; if (da && FL.ITEMS[da]) { FL.dar(estado.mochila, da, 1); firmaMochila = ''; JG.flotar(x + 0.5, y - 2.3, `+1 ${FL.ITEMS[da].nombre.toLowerCase()}`, '#c8f0a8'); } } // v0.99.347: los árboles del Poniente y las Reinadas dejan fruto, resina o lo suyo
   if (MI.darMadera(estado.equipo, e, n)) { JG.flotar(x + 0.5, y - 1.6, `+${n} madera de ${AR.ESPECIES[e].nombre.toLowerCase()}`, '#f0c890'); if (!avisoFusion) { avisoFusion = true; avisar(`🪵 Madera de ${AR.ESPECIES[e].nombre.toLowerCase()}: cada especie de árbol da su propia madera. Sirve para los mangos y astas de las ARMAS DE FUSIÓN del Arsenal del Rey.`, 'bien'); } }
 }
 let avisoFusion = false;

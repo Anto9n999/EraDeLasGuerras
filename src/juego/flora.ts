@@ -8,6 +8,7 @@ import type { Estacion } from './clima';
 import { rarezaDe } from './descubrimiento';
 import { PLANTAS_NORTE } from './vidaPolar';
 import { PLANTAS_Z5 } from './vidaZ5';
+import { PLANTAS_ZONAS } from './vegetacionZonas';
 import { SETAS_REALES, SETAS_FANTASIA, FLORES_PRIMAVERA, FLORES_VERANO } from './plantasEstacion';
 
 // ---------------- Objetos ----------------
@@ -238,6 +239,7 @@ const P = (nombre: string, forma: Forma, terreno: number[], peso: number, da: [I
   ({ nombre, forma, terreno: ampliarTerreno(terreno), peso, da, regrow, c1, c2, desc, extra });
 
 export const PLANTAS: Record<string, DefPlanta> = {
+  ...PLANTAS_ZONAS, // v0.99.347: 60 plantas propias del Poniente y las Reinadas (vegetacionZonas.ts)
   ...PLANTAS_Z5, // v0.99.309: plantas de las cuevas de la Z5 (vidaZ5.ts)
   ...PLANTAS_NORTE, // v0.99.190: 50 plantas del continente helado (vidaPolar.ts)
   // v1.4: plantas propias de los biomas nuevos

@@ -1122,7 +1122,9 @@ const talados = new Map<number, number>();
 const claveCasilla = claveXY;
 export const esArbolado = (t: number) => t === T.BOSQUE || t === T.SELVA || t === T.TAIGA || t === T.MANGLAR || t === T.BOSQUE_ESCARCHA || t === T.BOSQUE_SUMERGIDO || t === T.BOSQUE_PILARES || t === T.SECUOYAS;
 /** v1.9.6: fracción de casillas de cada bioma con árbol (los árboles miden ~2 casillas: así el bosque tiene claros y no es un manto). */
-export const FRAC_ARBOL: Record<number, number> = { [T.BOSQUE]: 0.17, [T.SELVA]: 0.2, [T.TAIGA]: 0.07, [T.MANGLAR]: 0.1, [T.BOSQUE_ESCARCHA]: 0.12, [T.BOSQUE_SUMERGIDO]: 0.2, [T.BOSQUE_PILARES]: 0.07, [T.SECUOYAS]: 0.045 };
+export const FRAC_ARBOL: Record<number, number> = { [T.BOSQUE]: 0.17, [T.SELVA]: 0.2, [T.TAIGA]: 0.07, [T.MANGLAR]: 0.1, [T.BOSQUE_ESCARCHA]: 0.12, [T.BOSQUE_SUMERGIDO]: 0.2, [T.BOSQUE_PILARES]: 0.07, [T.SECUOYAS]: 0.045,
+  // v0.99.347: árboles propios del Poniente y las Reinadas (arboles.ts)
+  [T.ISLA_ACANTILADO]: 0.05, [T.PRADO_MARINO]: 0.035, [T.PILAR]: 0.025, [T.ISLA_VOLCANICA]: 0.03, [T.BOSQUE_ARCANO]: 0.14, [T.CRISTALES]: 0.035, [T.CENIZA]: 0.02, [T.GRIETA_DRAGONES]: 0.015, [T.BREA]: 0.05, [T.CHATARRAL]: 0.03, [T.CANON]: 0.02 };
 /** ¿Hay un árbol dibujado en esta casilla? (mismo azar que el dibujo del mapa; solo se tala donde se ve un árbol). */
 export const hayArbol = (t: number, x: number, y: number) => { const f = FRAC_ARBOL[t]; return f !== undefined && azar(Math.floor(x), Math.floor(y), 77) >= 1 - f; };
 /** Tala la casilla (si es bosque o selva con árbol). Devuelve true si había árbol. */
