@@ -1,4 +1,5 @@
 import type { Voz } from './juego/fauna';
+import type { Superficie, Fondo } from './juego/sonidoRey';
 // Sonido: efectos con Web Audio (Kenney, CC0) y música en streaming (RandomMind, CC0). Créditos en public/CREDITOS.txt.
 // Los navegadores no dejan sonar nada hasta el primer clic: desbloquear() se llama al pulsar «Jugar».
 const BASE = './'; // vite base './': rutas relativas a la página
@@ -397,4 +398,49 @@ export function armaFamilia(fam: import('./juego/sonidosArmas').FamiliaSonido, t
     case 'hielo': tono(t + impacto, 0.2, v * 0.12, 'triangle', 2400, 3200); break;
   }
   if (critico) { tono(t + impacto + 0.02, 0.2, v * 0.4, 'sawtooth', 880, 1760); campana(t + impacto + 0.02, 1320, 0.4, v * 0.18); }
+}
+
+// ---------------- v0.99.301: pisadas y fondo del modo Rey (sintetizados) ----------------
+let ultPisada = 0;
+function bufRuido(): AudioBuffer | null {
+  if (!ac) return null;
+  if (!ruidoBuf) { ruidoBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const dat = ruidoBuf.getChannelData(0); for (let i = 0; i < dat.length; i++) dat[i] = Math.random() * 2 - 1; }
+  return ruidoBuf;
+}
+/** Un soplo de ruido filtrado: `dur` s, `ata` de subida, filtro (tipo, Hz, Q) y volumen. */
+function soplo(tipo: BiquadFilterType, hz: number, q: number, dur: number, ata: number, vol: number, hz2?: number) {
+  const b = bufRuido(); if (!ac || !salida || !b) return;
+  const t0 = ac.currentTime, n = ac.createBufferSource(); n.buffer = b; n.loop = true;
+  const f = ac.createBiquadFilter(); f.type = tipo; f.frequency.setValueAtTime(hz, t0); if (hz2) f.frequency.exponentialRampToValueAtTime(hz2, t0 + dur); f.Q.value = q;
+  const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + ata); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  n.connect(f).connect(g).connect(salida); n.start(t0, Math.random()); n.stop(t0 + dur + 0.05);
+}
+const PISADA: Record<Superficie, [BiquadFilterType, number, number, number, number]> = {
+  // filtro, Hz, Q, duración, volumen
+  hierba: ['bandpass', 900, 0.8, 0.09, 0.16], tierra: ['lowpass', 500, 0.9, 0.08, 0.22], arena: ['highpass', 1800, 0.6, 0.14, 0.12],
+  nieve: ['bandpass', 2600, 1.4, 0.13, 0.15], roca: ['bandpass', 1500, 2.2, 0.05, 0.2], agua: ['bandpass', 700, 1.2, 0.2, 0.2],
+  madera: ['bandpass', 420, 3, 0.07, 0.26], ceniza: ['lowpass', 1100, 0.7, 0.11, 0.14], cristal: ['highpass', 3800, 3, 0.07, 0.12], barro: ['lowpass', 380, 1.5, 0.17, 0.22],
+};
+/** Una pisada del Rey sobre `s`. El volumen se afina un poco al azar para que no suene a máquina. */
+export function pisada(s: Superficie, vol = 1) {
+  if (!ac || !salida || opciones.efectos <= 0 || vol <= 0.02) return;
+  const ahora = performance.now(); if (ahora - ultPisada < 120) return;
+  ultPisada = ahora;
+  const [t, hz, q, dur, v] = PISADA[s], k = 0.85 + Math.random() * 0.3;
+  soplo(t, hz * k, q, dur, 0.012, v * vol * opciones.efectos);
+}
+/** Un sonido del fondo del bioma (los animales con sus voces, el viento y las olas con ruido). */
+export function fondoAmbiente(f: Fondo, vol = 1) {
+  if (!ac || !salida || opciones.efectos <= 0 || vol <= 0.02) return;
+  switch (f) {
+    case 'pajaros': voz('trino', 0.5 * vol, 700); break;
+    case 'ranas': voz('croar', 0.5 * vol, 700); break;
+    case 'cuervos': voz('graznido', 0.4 * vol, 1500); break;
+    case 'cristal': voz('cristal', 0.3 * vol, 1500); break;
+    case 'brasas': for (let i = 0; i < 3; i++) setTimeout(() => voz('chasquido', 0.5 * vol, 0), i * 140 + Math.random() * 90); break;
+    case 'grillos': for (let i = 0; i < 4; i++) setTimeout(() => { soplo('bandpass', 4300 + Math.random() * 300, 8, 0.05, 0.005, 0.05 * vol); }, i * 70); break;
+    case 'viento': soplo('bandpass', 380, 0.9, 3.2, 1.4, 0.13 * vol, 900); break;
+    case 'olas': soplo('lowpass', 500, 0.7, 3.6, 1.6, 0.17 * vol, 1300); break;
+    default: break;
+  }
 }

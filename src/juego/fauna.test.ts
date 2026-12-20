@@ -59,3 +59,19 @@ describe('fauna', () => {
     expect(F.huida(10, 10, 8, 10, false)).toEqual({ dx: 0, dy: 0 });
   });
 });
+
+import { intencion, FIERAS, esPresa, IDS_FAUNA, type IdFauna } from './fauna';
+describe('ecología', () => {
+  const fiera = [...FIERAS][0] as IdFauna, presa = IDS_FAUNA.find((i) => esPresa(i)) as IdFauna;
+  it('el herbívoro huye de la fiera cercana y la fiera acecha a la presa', () => {
+    const p = { id: presa, x: 0, y: 0, dom: false }, f = { id: fiera, x: 3, y: 0, dom: false };
+    expect(intencion(p, [p, f])?.tipo).toBe('huir');
+    expect(intencion(f, [p, f])?.tipo).toBe('acechar');
+  });
+  it('lejos o domados no pasa nada', () => {
+    const p = { id: presa, x: 0, y: 0, dom: false };
+    expect(intencion(p, [p, { id: fiera, x: 30, y: 0, dom: false }])).toBeNull();
+    expect(intencion(p, [p, { id: fiera, x: 2, y: 0, dom: true }])).toBeNull();
+    expect(intencion({ ...p, dom: true }, [{ id: fiera, x: 2, y: 0, dom: false }])).toBeNull();
+  });
+});

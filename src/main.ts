@@ -168,6 +168,7 @@ import * as ESC from './juego/escombros';
 import * as FES from './juego/festivales';
 import * as FAC from './juego/facciones';
 import * as AMB from './juego/ambiente';
+import * as SNR from './juego/sonidoRey';
 import * as EDU from './juego/educacion';
 import * as INS from './juego/instruccion';
 import * as NEU from './juego/neutrales';
@@ -7965,6 +7966,7 @@ function actualizar(dt: number) {
     if (hieloMalRey(r.x, ny)) { /* idem */ } else if (pisa(r.x, ny) && !choca(r.x, ny)) r.y = ny; else if (!pisa(r.x, ny)) cambiarAguaTierra(r.x, ny);
     if (r.y >= 0) oleajeConfin(r); // v0.99.252: el Estrecho de las Olas
     r.paso += vel * dt;
+    if (estado.modo === 'rey' && !nav && dashT <= 0 && (pasoSonT -= dt) <= 0) { pasoSonT = SNR.ritmoPaso(correrRey); A.pisada(SNR.superficieDe(t, hayPuente(r.x, r.y)), cam.s < 6 ? 0.5 : 1); if (correrRey && Math.random() < 0.7) JG.estallido(r.x, r.y + 0.1, 2, JG.COLOR.polvo, 0.9, { g: -0.4, vida: 0.35, t: 0.1 }); } // v0.99.301: pisadas según el suelo
     if (Math.abs(dx) > Math.abs(dy)) r.dir = dx > 0 ? 2 : 3;
     else r.dir = dy > 0 ? 0 : 1;
     if (Math.abs(dx) > 0.2) reyMiraIzq = dx < 0;
@@ -13608,6 +13610,7 @@ function pisableAnimal(id: FA.IdFauna, x: number, y: number) {
  *  (más despacio que el Rey: se le puede alcanzar) y las fieras se revuelven y cargan. */
 function moverFauna(dt: number) {
   const r = estado.rey, ms = Date.now(), reyVivo = estado.mil.rey.muerto <= 0;
+  const salvajes = faunaViva().filter((v) => !v.dom);
   for (const a of faunaViva()) {
     const d = FA.FAUNA[a.id];
     a.golpe = Math.max(0, a.golpe - dt); a.cd = Math.max(0, a.cd - dt);
@@ -13618,6 +13621,8 @@ function moverFauna(dt: number) {
       continue;
     }
     const dr = Math.hypot(a.x - r.x, a.y - r.y);
+    const ecol = a.carga > 0 || dr < FA.DIST_SUSTO ? null : FA.intencion(a, salvajes);
+    if (a.susto > 0 && !a.dom && d.huye) for (const v of salvajes) if (v !== a && v.id === a.id && v.susto < 1 && Math.abs(v.x - a.x) < FA.DIST_MANADA && Math.abs(v.y - a.y) < FA.DIST_MANADA) v.susto = 1.5; // el susto se contagia a la manada
     if (a.carga > 0 && reyVivo) { // fiera herida: va a por el Rey
       a.carga -= dt;
       tx = r.x; ty = r.y; vel = FA.velHuida(a.id) * 1.15;
@@ -13636,6 +13641,12 @@ function moverFauna(dt: number) {
       tx = a.x + ux * 3; ty = a.y + uy * 3;
       vel = a.susto > 0 ? FA.velHuida(a.id) : FA.velHuida(a.id) * 0.45 * (1 - dr / FA.DIST_SUSTO) + 0.6; // de paseo se aparta sin prisa
       if (Math.hypot(a.x - a.hx, a.y - a.hy) > 16 && a.susto <= 0) { tx = a.hx; ty = a.hy; vel = 1.5; } // no se aleja demasiado de su casa
+    } else if (ecol && ecol.tipo === 'huir') { // v0.99.301: el herbívoro se aparta de la fiera
+      const ux = (a.x - ecol.x) / Math.max(0.01, ecol.d), uy = (a.y - ecol.y) / Math.max(0.01, ecol.d);
+      tx = a.x + ux * 3; ty = a.y + uy * 3; vel = FA.velHuida(a.id) * (ecol.d < 3 ? 1 : 0.7);
+      if (Math.hypot(a.x - a.hx, a.y - a.hy) > 18) { tx = a.hx; ty = a.hy; }
+    } else if (ecol && ecol.tipo === 'acechar' && Math.hypot(a.x - a.hx, a.y - a.hy) < 16) { // la fiera acecha despacio y se lanza de cerca
+      tx = ecol.x; ty = ecol.y; vel = ecol.d > 3.5 ? 1.4 : ecol.d > 1.3 ? FA.velHuida(a.id) * 0.85 : 0;
     } else {
       const p = FA.paseo(a.hx, a.hy, a.semilla, ms, FA.radioPaseo(a.id), d.hab === 'aire' ? 1.6 : 1);
       tx = p.x; ty = p.y; vel = Math.hypot(a.x - p.x, a.y - p.y) > 1.5 ? 1.8 : 3; // vuelve andando a su paseo
@@ -13715,7 +13726,16 @@ function dibujarAnimal(a: AnimalVivo) {
   if (!a.dom && a.vida < a.vmax) barraVida(x, y - spr.height * k - sube - 3 * k, Math.max(10, spr.width * 0.6) * k, Math.max(0, a.vida / a.vmax), false);
   if (a.carga > 0) rotulo('❗', x, y - spr.height * k - sube - 10 * k, 13, '#ff5a48');
 }
-let faunaVozT = 0;
+let faunaVozT = 0, pasoSonT = 0, fondoSonT = 4;
+/** v0.99.301: fondo del modo Rey: pájaros, grillos, viento, olas, ranas… según el bioma que pisa y la hora. */
+function sonarFondoRey(dt: number) {
+  if (estado.modo !== 'rey' || estado.mil.navegando) return;
+  fondoSonT -= dt;
+  if (fondoSonT > 0) return;
+  const noche = esNocheAhora();
+  fondoSonT = SNR.esperaFondo(noche, Math.random());
+  A.fondoAmbiente(SNR.fondoDe(M.tipoEn(Math.floor(estado.rey.x), Math.floor(estado.rey.y)), noche), 0.9);
+}
 /** Sonidos ambientales: de vez en cuando algún animal cercano hace su ruido (más flojo cuanto más lejos). */
 function sonarFauna(dt: number) {
   faunaVozT -= dt;
@@ -15668,6 +15688,7 @@ function bucle(ahora: number) {
   actualizar(dtJ);
   actualizarNiebla(dtJ);
   sonarFauna(dtJ);
+  sonarFondoRey(dtJ);
   const [shx, shy] = JG.desplazamiento();
   cam.x += shx / cam.s; cam.y += shy / cam.s;
   dibujar();

@@ -406,3 +406,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.298: Plataformas en secuoyas: bosque de secuoyas gigantes y plataforma de tablones donde se construyen casas, almacenes, torres y tabernas; idea de la Z5 (cuevas y galerías) escrita
 - v0.99.299: Animaciones de aves y dragones nuevos revisadas + notas de como animar
 - v0.99.300: Tocar un edificio elevado en una plataforma de secuoya lo selecciona; guardado comprobado
+- v0.99.301: Ecologia de la fauna (presas y fieras, manadas) y sonido del modo Rey (pisadas y fondo por bioma)

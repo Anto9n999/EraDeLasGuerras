@@ -419,3 +419,28 @@ export function acercar(x: number, y: number, tx: number, ty: number, max: numbe
   if (d <= max || d < 1e-6) return [tx, ty];
   return [x + (dx / d) * max, y + (dy / d) * max];
 }
+
+// ---------------- v0.99.301: ecología (los animales se miran entre sí, no solo al Rey) ----------------
+export const DIST_FIERA = 6;   // un herbívoro huye de una fiera a esta distancia
+export const DIST_ACECHO = 9;  // una fiera ve una presa a esta distancia
+export const DIST_MANADA = 7;  // el susto de uno se contagia a su especie a esta distancia
+export interface Vecino { id: IdFauna; x: number; y: number; dom: boolean }
+export type Intencion = { tipo: 'huir' | 'acechar'; x: number; y: number; d: number } | null;
+/** ¿Es presa de las fieras? Animal de tierra, asustadizo y que no es fiera. */
+export const esPresa = (id: IdFauna) => FAUNA[id].hab === 'tierra' && FAUNA[id].huye && !FIERAS.has(id);
+/** Qué hace un animal salvaje al ver a los de su alrededor: el herbívoro se aparta de la fiera más cercana;
+ *  la fiera acecha a la presa más cercana (solo animales de tierra, ninguno domado). */
+export function intencion(yo: Vecino, vecinos: readonly Vecino[]): Intencion {
+  if (yo.dom || FAUNA[yo.id].hab !== 'tierra') return null;
+  const fiera = FIERAS.has(yo.id), presa = esPresa(yo.id);
+  if (!fiera && !presa) return null;
+  const alcance = fiera ? DIST_ACECHO : DIST_FIERA;
+  let mejor: Intencion = null, md = alcance;
+  for (const v of vecinos) {
+    if (v === yo || v.dom || Math.abs(v.x - yo.x) > alcance || Math.abs(v.y - yo.y) > alcance) continue;
+    if (fiera ? !esPresa(v.id) : !FIERAS.has(v.id)) continue;
+    const d = Math.hypot(v.x - yo.x, v.y - yo.y);
+    if (d < md) { md = d; mejor = { tipo: fiera ? 'acechar' : 'huir', x: v.x, y: v.y, d }; }
+  }
+  return mejor;
+}
