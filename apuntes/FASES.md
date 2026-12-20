@@ -441,3 +441,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.333: Territorios: áreas de influencia por Voronoi que pagan oro; se pierden si otro jugador vence la ciudad
 - v0.99.334: Pozo de mina: une la ciudad con las colonias de las cuevas (montacargas y tren de mina)
 - v0.99.335: Pulido: columna izquierda sin tapar, ritmo de oro con territorios, oro de territorios equilibrado
+- v0.99.336: Arreglo del HUD en pantallas anchas (más de 1440 px)

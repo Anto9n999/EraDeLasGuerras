@@ -159,10 +159,10 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   - **v0.99.333:** TERRITORIOS / ÁREAS DE INFLUENCIA (`juego/territorios.ts`): provincia de Voronoi recortada a ±240 casillas alrededor de cada asentamiento (`casillasProvincia`, muestras cada 12). Vencer una ciudad del hielo, de las Reinadas, un poblado imperial o una plaza topo → `ganarTerritorio` (te paga `ORO_POR_MIL` 0,05 oro/min (v0.99.335; antes 0,1) por cada 1000 casillas de tierra). Tu ciudad cuenta su provincia y cada colonia solo su zona edificable (`casillasPropias`, cada 5 min). Solo da oro (`tickTerritorios`). Dueño en la nube: tabla `era_territorios` + RPC `era_tomar_territorio` (aplicado, `supabase/territorios_v099333.sql`); cada 60 s `N.listarTerritorios`: si otro jugador la venció, la pierdes (`perdidos`) y aparece su guarnición `terr:*` (`guarnicionesTerr`), que hay que vencer para recuperarla. Lista en el panel de Imperios (`panelTerritorios`). Pruebas en `era.terr`.
   - **v0.99.334:** POZO DE MINA (`pozo_mina`, Era Subterránea, pide mina; dibujo en `fachadasCadenas.ts`, 4 vistas). Uno en la ciudad y uno por colonia de las cuevas (`motivoPozo`). E junto a él → montacargas (`usarPozo`, usa `llevarEnTren`) que baja/sube al Rey y a las tropas cercanas. Colonia con pozo + pozo en la ciudad → +30 % de producción (`E.pozoUnido`, `POZO_MULT` en `produccionColonias`). Respuestas del usuario (20-12): en las cuevas se fundan colonias (ya estaba, v0.99.315) y sí, unir arriba y abajo con pozos y trenes de mina.
   - **v0.99.335 (pulido):** la columna izquierda ya no se mete debajo de la barra de mando en pantallas de 1000-1440 px (`#lado-izq { bottom: 92px }`, se desplaza); el ritmo de oro del panel de recursos suma el de los territorios; oro de territorios a la mitad; test lento de escalas con más tiempo.
+  - **v0.99.336:** ARREGLO: la regla de v0.99.335 había partido en dos el bloque `@media (min-width: 1000px)` de las columnas laterales y por encima de 1440 px se descolocaba todo el HUD. Ahora va en un bloque propio al final de `estilo.css`. OJO al añadir reglas dentro de bloques @media: no cerrar llaves de otros.
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.324: Cuevas de la Z5 como biomas de superficie: solo setas, minas y madera segun bioma, temperatura extrema
 - v0.99.325: Z5: minerales de las cuevas en el libro del mundo y estalactitas y estalagmitas
 - v0.99.326: Cuevas de la Z5 rehechas: paisaje como la superficie con rios, lagos, relieve, zonas amplias y tuneles estrechos
 - v0.99.327: Cuevas en camaras pequeñas con biomas al azar y repetidos; Gran Imperio Topo: capital central amurallada y 15 pueblos fortin en 3 anillos que cierran el paso, tropas topo y conquista
@@ -174,3 +174,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.333: Territorios: áreas de influencia por Voronoi que pagan oro; se pierden si otro jugador vence la ciudad
 - v0.99.334: Pozo de mina: une la ciudad con las colonias de las cuevas (montacargas y tren de mina)
 - v0.99.335: Pulido: columna izquierda sin tapar, ritmo de oro con territorios, oro de territorios equilibrado
+- v0.99.336: Arreglo del HUD en pantallas anchas (más de 1440 px)
