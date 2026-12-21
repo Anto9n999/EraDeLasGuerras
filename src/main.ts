@@ -322,6 +322,7 @@ import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
 import * as RUT from './juego/rutasComerciales';
+import * as INV from './juego/invasionCoop';
 
 import { version as VERSION_PKG } from '../package.json';
 
@@ -951,7 +952,7 @@ function actualizarClima() {
     gActual = g;
     const eg = $('evento-global');
     eg.hidden = !g || enInicio;
-    if (g) { eg.className = g.ev.id === 'gran_invasion' || g.ev.id === 'luna_sangre' ? 'malo' : ''; eg.innerHTML = `${g.ev.icono} <b>${g.ev.nombre}</b> · ${Math.ceil((g.hasta - t) / 60000)} min`; eg.title = `Evento global (todo el mundo a la vez): ${g.ev.texto}`; }
+    if (g) { eg.className = g.ev.id === 'gran_invasion' || g.ev.id === 'luna_sangre' ? 'malo' : ''; eg.innerHTML = `${g.ev.icono} <b>${g.ev.nombre}</b> · ${Math.ceil((g.hasta - t) / 60000)} min${g.ev.id === 'gran_invasion' && invEst && invEst.b === INV.bloqueDe(t) ? ` · <span title="Entre todos los reyes: cada horda rechazada suma. Al acabar cobras los tramos alcanzados.">${INV.textoProgreso(invEst.total, invEst.mio)}</span>` : ''}`; eg.title = `Evento global (todo el mundo a la vez): ${g.ev.texto}`; }
     const px = g ? null : EG.proximoGlobal(t, 2);
     if (px && px.desde - t < 5 * 60 * 1000 && gAvisadoProx !== px.desde && !enInicio) { gAvisadoProx = px.desde; avisar(`${px.ev.icono} Dentro de ${Math.ceil((px.desde - t) / 60000)} min empieza un evento global: ${px.ev.nombre}. ¡Prepárate!`); }
   }
@@ -1565,6 +1566,41 @@ async function enviarCaravanaUI(uid: string, r: Recurso, v: number, desdeRuta = 
   void refrescarCaravanas();
   return true;
 }
+// v0.99.375: gran invasión cooperativa (contador común en el servidor)
+let invEst: (N.EstadoInvasion & { b: number }) | null = null, invLoop = -1e9, invT = -1e9, invCobroT = -1e9, invOcupada = false;
+const claveInv = 'era.invasion.v1';
+const leerInv = (): { mio: number[]; cobradas: number[] } => { try { const o = JSON.parse(localStorage.getItem(claveInv) ?? '{}'); return { mio: Array.isArray(o.mio) ? o.mio.slice(-6) : [], cobradas: Array.isArray(o.cobradas) ? o.cobradas.slice(-6) : [] }; } catch { return { mio: [], cobradas: [] }; } };
+const guardarInv = (o: { mio: number[]; cobradas: number[] }) => { try { localStorage.setItem(claveInv, JSON.stringify(o)); } catch { /* sin espacio */ } };
+async function aportarInvasion() {
+  if (!N.nubeConfigurada || !N.cuentaActual()) return;
+  const t = Date.now(), b = INV.bloqueDe(t);
+  const no = INV.motivoNoAportar(t, invEst?.b === b ? invEst.mio : 0); if (no) return;
+  const r = await N.invasionAportar(b, 1);
+  if (!r) return;
+  invEst = { ...r, b };
+  const d = leerInv(); if (!d.mio.includes(b)) { d.mio.push(b); guardarInv(d); }
+  avisar(`⚔ Horda rechazada: suma al contador común de la invasión (${INV.textoProgreso(r.total, r.mio)}).`, 'bien');
+}
+/** Mientras dura el evento: trae el contador común; después: cobra los tramos (llegan por el buzón). */
+async function tickInvasion(t: number) {
+  const pn = performance.now(); if (pn - invLoop < 5000) return; invLoop = pn;
+  if (invOcupada || !N.nubeConfigurada || !N.cuentaActual()) return;
+  invOcupada = true;
+  try {
+    const b = INV.bloqueDe(t);
+    if (gActual?.ev.id === 'gran_invasion' && t - invT > 30000) { invT = t; const r = await N.invasionEstado(b); if (r) invEst = { ...r, b }; }
+    if (t - invCobroT > 60000) {
+      invCobroT = t;
+      const d = leerInv();
+      for (const x of d.mio) {
+        if (d.cobradas.includes(x) || !INV.sePuedeCobrar(x, t)) continue;
+        const r = await N.invasionCobrar(x);
+        if (r) { d.cobradas.push(x); guardarInv(d); if (r.nuevo) { avisar(`⚔ Gran invasión: ${r.tramos} de ${INV.TRAMOS.length} tramos alcanzados entre todos los reyes. Tu botín llega por el buzón.`, 'bien'); void refrescarBuzon(); } }
+        else if (INV.bloqueDe(t) - x > 2) { d.cobradas.push(x); guardarInv(d); }
+      }
+    }
+  } finally { invOcupada = false; }
+}
 // v0.99.374: rutas comerciales fijas (se guardan en este navegador, por cuenta) y escolta de caravanas
 const claveRutas = () => `era.rutas.v1:${N.cuentaActual()?.uid ?? ''}`;
 let rutas: RUT.Ruta[] = [], rutasDe = '', rutasT = -1e9, rutaOcupada = false;
@@ -1945,6 +1981,7 @@ function cicloNube() {
   if (N.nubeConfigurada && !enInicio && t - caravanasT > 20000) void refrescarCaravanas();
   if (N.nubeConfigurada && !enInicio) avisoCaravanas();
   if (N.nubeConfigurada && !enInicio && t - rutasT > 15000) void tickRutas();
+  if (N.nubeConfigurada && !enInicio) void tickInvasion(Date.now());
 }
 function guardarAlCerrar() {
   guardarLocal();
@@ -12015,6 +12052,7 @@ function actualizarCombate(dt: number) {
       firmaImperios = '';
     }
     estado.logros.hordas++;
+    if (!saqueoJ && gActual?.ev.id === 'gran_invasion') void aportarInvasion();
     if (saqueoJ) aplicarPasoHistoria(HIS.golpe(estado.emerg.his, 'Han saqueado tu ciudad', ctxHistoria())); // v0.99.117
     if (asaltoHis) { asaltoHis = false; aplicarPasoHistoria(HIS.asaltoAcabado(estado.emerg.his, saqueoJ, ctxHistoria())); } // v0.99.119
     TRC.cambiar(estado.traiciones, 'ceniza', saqueoJ ? -15 : 6); if (!saqueoJ) TRC.cambiar(estado.traiciones, 'escama', 2); // v0.99.40

@@ -259,6 +259,13 @@ export const sabotear = (destino: string) => rpc<number>('era_sabotear', { desti
 export const enviarCaravana = (destino: string, carga: Record<string, number>) => rpc<{ id: number }>('era_enviar_caravana', { destino, carga });
 export const asaltarCaravana = (caravana: number) => rpc<Record<string, number>>('era_asaltar_caravana', { caravana });
 export const escoltarCaravana = (caravana: number) => rpc<null>('era_escoltar_caravana', { caravana });
+/** v0.99.375: gran invasión cooperativa (supabase/invasion_v099375.sql) */
+export interface EstadoInvasion { total: number; mio: number; cobrado: number }
+const aEstadoInv = (d: unknown): EstadoInvasion | null => { const o = d as Partial<EstadoInvasion> | null; return o && typeof o.total === 'number' ? { total: o.total, mio: Number(o.mio) || 0, cobrado: Number(o.cobrado) || 0 } : null; };
+export async function invasionAportar(bloque: number, n: number): Promise<EstadoInvasion | null> { const r = await rpc<unknown>('era_invasion_aportar', { bloque, n }); return r.ok ? aEstadoInv(r.data) : null; }
+export async function invasionEstado(bloque: number): Promise<EstadoInvasion | null> { const r = await rpc<unknown>('era_invasion_estado', { bloque }); return r.ok ? aEstadoInv(r.data) : null; }
+/** Cobra los tramos alcanzados (llegan por el buzón). Devuelve null si no se pudo (p. ej. aún no toca). */
+export async function invasionCobrar(bloque: number): Promise<{ tramos: number; nuevo: boolean } | null> { const r = await rpc<{ tramos: number; nuevo: boolean }>('era_invasion_cobrar', { bloque }); return r.ok ? (r.data as { tramos: number; nuevo: boolean }) : null; }
 export async function listarTratados(): Promise<Tratado[] | null> {
   if (!compartido) return null;
   if (!cuenta) return null;

@@ -129,7 +129,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 ## PENDIENTE (lo único que queda anotado)
 - Pulir el juego y el contenido (pedido 19-12-2026): errores, cosas feas, equilibrio, textos. Sin inventar sistemas nuevos.
-- Necesitan servidor/otros jugadores: eventos de servidor (invasión gigante cooperativa) · historias propias de Z4 y Z5 (opcional)
+- Necesitan servidor/otros jugadores: historias propias de Z4 y Z5 (opcional)
   (invasión gigante cooperativa).
 - En el PC (no en la nube): probar los modos historia a mano de principio a fin. Historias de la Z4 (opcional).
 - Preguntar al usuario (NO antes del 22-12): ¿repositorio privado?
@@ -139,7 +139,6 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.363: Colecciones por zona (fauna, plantas y minerales de cada zona: oro al 50 % y mejora permanente al 90 %) y 17 rarezas que solo salen de noche, con tormenta, niebla, nieve, lluvia o en una estación (capítulo nuevo del Libro)
 - v0.99.364: Conciencia del Rey: cada decisión moral (esclavizar, liberar, saquear, ayudar aldeas, desterrar, trabajo infantil, liberar bestias) mueve un eje de bueno a malo; cambia tu título, lo comentan consejero, pueblo y compañero, da ánimo o impuestos por miedo, sale en la crónica y cambia el texto del final
 - v0.99.365: Clases del Rey en la nueva Sala de armas: guerrero, cazador, arcanista y caudillo, más 3 ocultas según la conciencia (paladín, rey sombrío, embaucador); bonos propios, golpe especial que se carga golpeando (anillo a los pies) y maestría de 5 niveles
 - v0.99.366: Vocación de la ciudad en la nueva Cámara de comercio y oficios: industrial, turística, comercial, agrícola, tecnológica, universitaria, financiera (con intereses) o portuaria; se gana con los edificios que tienes, sube a 3 niveles, tiene ventaja y pega, y cambiar obliga a esperar
@@ -151,3 +150,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.372: Detalle según lo lejos: por defecto el mapa se simplifica al alejar (menos lluvia y búsquedas más lentas con la vista lejos, y las capas que no se usan se sueltan de memoria). Nueva opción en Ajustes, «Alta fidelidad al alejar»: terreno en pixel art completo y animales, plantas, vecinos y obreros visibles desde el doble de lejos, reducidos con suavizado.
 - v0.99.373: Buscador de contenido: Ctrl+K o / (o el botón en Ayuda) busca entre más de 1500 edificios, tropas, tecnologías, objetos y nodos del Árbol del Saber, sin tildes, y dice dónde se consigue cada uno; los edificios se pueden empezar a construir desde ahí.
 - v0.99.374: Rutas comerciales fijas (hasta 3: mandan solas la misma caravana a otro rey cada 10-60 min) y escolta de caravanas (Mayús+E junto a una ajena: un asalto se lleva un cuarto en vez de la mitad y el escolta cobra el 10 %). SQL: supabase/escolta_v099374.sql (ya aplicado).
+- v0.99.375: Gran invasión cooperativa: durante el evento global «Gran invasión saurio», cada horda rechazada suma a un contador común de todo el mundo (servidor); al acabar cada rey que ayudó cobra por el buzón los tramos de 10, 30, 60 y 120 hordas. SQL: supabase/invasion_v099375.sql (ya aplicado). Limitación: el servidor no puede comprobar que el evento existió (sólo admite aportes en los 30 min de cada bloque, máx. 25 por rey).
