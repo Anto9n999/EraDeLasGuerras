@@ -1,5 +1,7 @@
 // v1.7: EL LIBRO DEL MUNDO — interfaz de libro (dos páginas en pantalla grande, una en móvil).
 // Lo no descubierto se ve como silueta con «?»; al descubrirlo aparece la ficha completa.
+import { spriteRareza } from './render/rarezas';
+import type { IdRareza as RZI } from './juego/rarezas';
 import * as IX from './juego/indice';
 import * as DS from './juego/descubrimiento';
 import { spriteF } from './render/criaturas';
@@ -21,6 +23,7 @@ function figura(e: IX.Entrada): Fig {
   switch (e.cap) {
     case 'fauna': return { img: url('f' + e.id, (spriteF as any)[e.id]?.[0]) };
     case 'flora': return { img: url('p' + e.id, (spriteP as any)[e.id]) };
+    case 'rarezas': return { img: url('rz' + e.id, spriteRareza(e.id as RZI, 3)) };
     case 'peces': return { img: url('pz' + e.id, spritePez(e.id, 3) ?? undefined) };
     case 'bestias': return { img: url('b' + e.id, (spriteB as any)[e.id]?.[0]?.[0] ?? (spriteU as any)[e.id]?.[0]) };
     case 'enemigos': case 'tropas': return { img: url('u' + e.id, (spriteU as any)[e.id]?.[0]) };

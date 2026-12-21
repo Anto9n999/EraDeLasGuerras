@@ -98,6 +98,7 @@ const ARTE: Record<string, string[]> = {
   fiesta: ['....k.......', '...kyk......', '...kyyk.....', '..kyrryk....', '..kyyyyk....', '.kyrryyyk...', '.kyyyyyrrk..', 'kyrryyyyyk..', 'kyyyyyrrrrk.', 'kkkkkkkkkkk.', '..b..r..g...', '............'],
   // v0.99.354: exploración (eventos del mundo, pesca, llaves, compañeros)
   cometa: ['............', '.........kk.', '........kYYk', '.......kYwYk', '...s..kYYYk.', '..s..keYYk..', '.s..keyek...', 's..keyek....', '..keyek.....', '.keek.......', '.kk.........', '............'],
+  creciente: ['....kkk.....', '..kkYYk.....', '.kYYYk......', '.kYYk.......', 'kYYYk.......', 'kYYYk.......', 'kYYYk.......', 'kYYYYk......', '.kYYYYk...k.', '.kkYYYYkkkk.', '...kkYYYYk..', '.....kkkk...'], // v0.99.363
   luna: ['....kkkk....', '..kkSSSSkk..', '.kSSdddddSk.', '.kSddddddSk.', 'kSddddddddSk', 'kSddddddddSk', 'kSddddddddSk', 'kSddddddddSk', '.kSddddddSk.', '.kSSddddSSk.', '..kkSSSSkk..', '....kkkk....'],
   huella: ['............', '..kk....kk..', '.kNNk..kNNk.', '.kNNk..kNNk.', '..kk....kk..', '....kkkk....', '...kNNNNk...', '..kNNNNNNk..', '..kNNNNNNk..', '...kNNNNk...', '....kkkk....', '............'],
   pez: ['............', '............', '....kkkk....', '..kkbbbbkk.k', '.kbbcbbbbbkk', 'kbwkbbbbbbbk', 'kbbbbbbbbbbk', '.kbbbBbbbbkk', '..kkbbbbkk.k', '....kkkk....', '............', '............'],
@@ -110,7 +111,7 @@ const ARTE: Record<string, string[]> = {
 };
 /** Qué emoji va con qué icono. */
 const DE_EMOJI: Record<string, string> = {
-  '☄': 'cometa', '🌠': 'cometa', '🌑': 'luna', '🌙': 'luna', '🐾': 'huella', '🐟': 'pez', '🐠': 'pez', '🎣': 'cana', '🔑': 'llave', '🗝': 'llave', '🧭': 'brujula', '🎪': 'carpa', '🦪': 'perla', '🐺': 'lobo',
+  '☄': 'cometa', '🌠': 'cometa', '🌑': 'luna', '🌙': 'creciente', '🐾': 'huella', '🐟': 'pez', '🐠': 'pez', '🎣': 'cana', '🔑': 'llave', '🗝': 'llave', '🧭': 'brujula', '🎪': 'carpa', '🦪': 'perla', '🐺': 'lobo',
   '⚔': 'espadas', '✔': 'check', '✓': 'check', '✅': 'check', '✖': 'cruz', '✘': 'cruz', '❌': 'cruz', '⛏': 'pico', '🛡': 'escudo', '🔥': 'fuego', '📜': 'pergamino', '👑': 'corona',
   '🏰': 'castillo', '🏯': 'castillo', '🎁': 'cofre', '👷': 'obrero', '☠': 'calavera', '💀': 'calavera', '🍞': 'pan', '🔒': 'candado', '🔓': 'abierto', '💰': 'bolsa', '🪙': 'moneda',
   '📦': 'caja', '🚂': 'tren', '🗡': 'daga', '🏠': 'casa', '🏡': 'casa', '🏘': 'casas', '😊': 'contento', '😀': 'contento', '😄': 'contento', '😐': 'neutral', '😠': 'enfadado', '😡': 'enfadado',

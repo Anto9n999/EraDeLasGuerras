@@ -1,6 +1,7 @@
 // v1.7: EL LIBRO DEL MUNDO (índice/bestiario). Lógica pura: arma las entradas de cada capítulo a partir de los datos del juego.
 // Cada entrada tiene una clave de descubrimiento: si el jugador la conoce se ve entera; si no, solo la silueta y «???».
 import * as DS from './descubrimiento';
+import * as RZ from './rarezas';
 import * as PS from './pesca';
 import * as FA from './fauna';
 import * as FL from './flora';
@@ -13,7 +14,7 @@ import * as E from './economia';
 import * as IM from './imperios';
 import * as Z5 from './z5';
 
-export type Capitulo = 'fauna' | 'flora' | 'peces' | 'bestias' | 'enemigos' | 'cuevas' | 'tropas' | 'armas' | 'minerales' | 'edificios' | 'imperios';
+export type Capitulo = 'fauna' | 'flora' | 'peces' | 'bestias' | 'enemigos' | 'cuevas' | 'tropas' | 'armas' | 'minerales' | 'edificios' | 'imperios' | 'rarezas';
 export interface Entrada {
   id: string; cap: Capitulo; nombre: string; desc: string; clave: string; rareza: DS.Rareza;
   /** Líneas de datos (se muestran solo si está descubierta). */
@@ -30,6 +31,7 @@ export const CAPITULOS: { id: Capitulo; nombre: string; icono: string; vacio: st
   { id: 'armas', nombre: 'Armas y picos', icono: '🗡', vacio: 'Sube de nivel y forja equipo; fabrica picos.' },
   { id: 'minerales', nombre: 'Minerales', icono: '💎', vacio: 'Pica yacimientos y cuevas para conocer cada mineral.' },
   { id: 'edificios', nombre: 'Edificios', icono: '🏘', vacio: 'Construye para anotar cada edificio.' },
+  { id: 'rarezas', nombre: 'Rarezas', icono: '🌙', vacio: 'Hay criaturas y flores que solo salen de noche, con tormenta, con niebla, con nieve o en una estación. Vuelve a los mismos sitios a otra hora.' },
   { id: 'imperios', nombre: 'Imperios', icono: '🏰', vacio: 'Explora otros continentes para encontrarlos.' },
 ];
 export const claveEnemigo = (t: string) => 'e:' + t;
@@ -88,6 +90,7 @@ export function todas(): Entrada[] {
   for (const m of Object.values(MI.MINERALES)) L.push({ id: m.id, cap: 'minerales', nombre: m.nombre, desc: `Mineral de dureza ${m.tier}. Da ${m.rec}.`, clave: claveMineral(m.id), rareza: rarezaPorTier(m.tier), subtitulo: `${m.icono} nivel ${m.tier}`, color: m.color, datos: [`⛏ Pico mínimo: nivel ${m.tier}`, `📦 Se convierte en: ${m.rec} (×${m.mult})`, `🌍 Aparece en: ${m.amb.join(', ')}`] });
   for (const [id, d] of Object.entries(E.DEF)) L.push({ id, cap: 'edificios', nombre: d.nombre, desc: d.desc, clave: claveEdificio(id), rareza: rarezaPorPoder(Object.values(d.coste).reduce((a, n) => a + (n ?? 0), 0) / 4), datos: [`🔨 Coste: ${Object.entries(d.coste).map(([k, v]) => `${v} ${k}`).join(', ') || 'gratis'}`, `👷 Trabajadores: ${d.trabajadores}`, `⏱ Obra: ${d.obra} s`] });
   for (const i of IM.IMPERIOS) L.push({ id: i.id, cap: 'imperios', nombre: i.nombre, desc: i.lema, clave: DS.claveImperio(i.id), rareza: i.actitud === 'hostil' ? 'Raro' : i.actitud === 'neutral' ? 'Poco común' : 'Común', subtitulo: `${i.vocacion} · ${i.actitud}`, color: i.color, datos: [`🏛 Capital: ${i.capital}`, `🏘 Aldeas: ${i.aldeas.join(', ')}`] });
+  for (const id of RZ.IDS_RAREZA) { const r = RZ.def(id); L.push({ id, cap: 'rarezas', nombre: r.nombre, desc: r.desc, clave: RZ.claveRareza(id), rareza: DS.RAREZAS[Math.min(4, r.rareza)], color: r.c1, subtitulo: `${r.forma === 'flor' ? 'flor' : 'criatura'} · sale ${RZ.NOMBRE_COND[r.cond]}`, datos: [`Solo sale ${RZ.NOMBRE_COND[r.cond]}`] }); } // v0.99.363
   cache = L;
   return L;
 }
