@@ -182,6 +182,31 @@ export const FACHADAS_CIUDAD = {
     cartel(ctx, k, 19, 18, 'brujula', false);
     return;
   },
+  // v0.99.366 cámara de comercio y oficios: edificio ancho de dos plantas con pórtico de columnas, frontón y torre del reloj
+  // con 8 banderolas (una por vocación). Era 1 lonja de madera; 2 piedra con arcos; 3 latón; 4 acero y cristal; 5 éter.
+  camara_comercio(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    pared(ctx, k, 1, 16, 30, 19); if (k.era > 1) zocalo(ctx, k, 1, 33, 30, 2);
+    // torre central del reloj
+    pared(ctx, k, 12, 4, 8, 13); R(ctx, O, 11, 3, 10, 2); R(ctx, k.era === 3 ? LAT : k.era >= 4 ? k.metal[0] : k.zocalo[0], 12, 2, 8, 1);
+    circ(ctx, O, 16, 9, 3); circ(ctx, k.era === 5 ? '#bff4ff' : '#f4ecd8', 16, 9, 2.3); R(ctx, O, 16, 7, 1, 2); R(ctx, O, 16, 9, 2, 1);
+    if (k.era === 5) luzEter(ctx, 16, 1);
+    // frontón
+    ctx.fillStyle = O; ctx.beginPath(); ctx.moveTo(0, 17); ctx.lineTo(16, 12); ctx.lineTo(32, 17); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = k.era === 3 ? LAT : k.era >= 4 ? k.metal[1] : k.zocalo[0]; ctx.beginPath(); ctx.moveTo(3, 16); ctx.lineTo(16, 13); ctx.lineTo(29, 16); ctx.closePath(); ctx.fill();
+    // pórtico: columnas
+    const col = k.era === 1 ? k.madera[0] : k.era === 4 ? k.metal[0] : k.era === 5 ? '#d8f4f0' : '#e8e0cc';
+    for (const x of [3, 8, 22, 27]) { R(ctx, O, x - 1, 18, 3, 15); R(ctx, col, x, 18, 1, 15); }
+    // puerta y ventanas de la planta alta
+    R(ctx, O, 12, 24, 8, 11); R(ctx, '#3a2a1a', 13, 25, 6, 10); R(ctx, '#e8c050', 15, 29, 1, 1);
+    ventana(ctx, k, 4, 19, 3, 3); ventana(ctx, k, 25, 19, 3, 3);
+    // banderolas de las 8 vocaciones bajo el frontón
+    ['#8a8a92', '#e870a0', '#e8c050', '#7cc070', '#6ad8f0', '#a070e8', '#f0d890', '#3a7ac0'].forEach((c, i) => { R(ctx, O, 2 + i * 3.6, 17, 2, 4); R(ctx, c, 2.5 + i * 3.6, 17, 1, 3); });
+    // escalinata
+    R(ctx, O, 9, 35, 14, 1); R(ctx, '#b8b0a0', 10, 34, 12, 1);
+    cartel(ctx, k, 21, 24, 'balanza', false);
+    return;
+  },
   // v0.99.365 sala de armas: nave larga con bóveda de cañón, armero de lanzas y escudos delante y un muñeco de prácticas.
   // Era 1 empalizada y lona; 2 bóveda de piedra; 3 bóveda de latón con remaches; 4 nave de acero con lucernario; 5 cristal y éter.
   sala_armas(ctx: Ctx, k: Mat) {

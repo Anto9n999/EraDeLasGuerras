@@ -132,6 +132,7 @@ import * as RZ from './juego/rarezas'; // v0.99.363: rarezas del momento
 import { spriteRareza } from './render/rarezas';
 import * as JB from './juego/jefesBioma'; // v0.99.362: jefes únicos por bioma
 import * as CNC from './juego/conciencia';
+import * as VOC from './juego/vocacion'; // v0.99.366: vocación de la ciudad (Cámara de comercio)
 import * as CLR from './juego/clasesRey'; // v0.99.365: clases del Rey (Sala de armas) // v0.99.364: conciencia del Rey (bueno, malo o ambiguo)
 import * as LUG from './juego/lugares'; // v0.99.361: lugares del mundo, atalayas y Mapa del Primer Rey
 import { spriteLugar, ANCHO_LUG, ALTO_LUG } from './render/lugares';
@@ -430,6 +431,7 @@ const estado = {
   mapasVendidos: -1,
   conciencia: CNC.nuevo(), // v0.99.364
   clase: CLR.nuevo(), // v0.99.365
+  vocacion: VOC.nuevo(), // v0.99.366
   colec: {} as Record<string, 1>, // v0.99.363: hitos de colección por zona ya cobrados
   lugares: LUG.nuevo(), // v0.99.361: lugares visitados y trozos del Mapa del Primer Rey
   comp: FIE.nuevo(), // v0.99.360: crías adoptadas en la Casa de fieras
@@ -541,6 +543,7 @@ function cargar(d: Datos | null) {
   estado.lugares = LUG.normalizar(d.lugares); // v0.99.361
   estado.conciencia = CNC.normalizar(d.conciencia); // v0.99.364
   estado.clase = CLR.normalizar(d.clase); // v0.99.365
+  estado.vocacion = VOC.normalizar(d.vocacion); // v0.99.366
   estado.colec = { ...(d.colec ?? {}) }; // v0.99.363
   estado.mapasVendidos = typeof d.mapasVendidos === 'number' ? d.mapasVendidos : -1; // v0.99.359
   estado.pesca = { cana: d.pesca?.cana ?? 1, peces: { ...(d.pesca?.peces ?? {}) } }; // v0.99.358
@@ -629,7 +632,7 @@ function datosPartida() {
   if (expSucio && expSubt) { estado.z5.explorado = Z5.codificarExplorado(expSubt); expSucio = false; } // v0.99.311
   return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca, mapasVendidos: estado.mapasVendidos, comp: estado.comp, lugares: estado.lugares, colec: estado.colec, conciencia: estado.conciencia, clase: estado.clase }; // v0.99.355: los territorios no se guardaban
+    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca, mapasVendidos: estado.mapasVendidos, comp: estado.comp, lugares: estado.lugares, colec: estado.colec, conciencia: estado.conciencia, clase: estado.clase, vocacion: estado.vocacion }; // v0.99.355: los territorios no se guardaban
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -3229,7 +3232,7 @@ function panelLogros() {
 // ---------------- v0.27: el Rey y sus héroes ----------------
 let gritoHasta = 0, firmaRey = '';
 function ganarXp(n: number) {
-  n = Math.round(n * SL.multXp(estado.sellos ?? {}) * (1 + FIE.bonoDe(estado.comp, 'xp')) * (1 + bonoColec('minerales')) * (1 + bonoClase('xp'))); // v0.99.356: sellos del Libro; v0.99.360: compañero
+  n = Math.round(n * SL.multXp(estado.sellos ?? {}) * (1 + FIE.bonoDe(estado.comp, 'xp')) * (1 + bonoColec('minerales')) * (1 + bonoClase('xp')) * (1 + efVoc().xp)); // v0.99.356: sellos del Libro; v0.99.360: compañero
   crecerComp(n);
   famaS('rey', n);
   const r = estado.reino, antes = H.nivelDe(r.xp);
@@ -7818,6 +7821,7 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'cartografo') cuerpo += panelCartografo(); // v0.99.359
     if (b.obra <= 0 && b.tipo === 'casa_fieras') cuerpo += panelFieras(); // v0.99.360
     if (b.obra <= 0 && b.tipo === 'sala_armas') cuerpo += panelSalaArmas(); // v0.99.365
+    if (b.obra <= 0 && b.tipo === 'camara_comercio') cuerpo += panelCamara(); // v0.99.366
     if (b.obra <= 0 && b.tipo === 'oficina_colonial') cuerpo += panelLeyes(); // v0.99.177
     if (b.obra <= 0 && b.tipo === 'herreria') cuerpo += `<div class="dato">Tus tropas y torres pegan <b>+${Math.round((E.bonoAtaque(eco) - 1) * 100)} %</b></div>`;
     if (b.obra <= 0 && b.tipo === 'forja') cuerpo += `<div class="dato">Producción de la ciudad <b>+${Math.round((E.bonoProduccion(eco) - 1) * 100)} %</b></div>`;
@@ -7910,6 +7914,7 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'arsenal': { forjarArsenal(el.dataset.v ?? ''); firmaPanel = ''; break; } // v0.99.21
     case 'guarnicion': { if (b) moverTropas(b.id, +el.dataset.n!); break; }
     case 'virrey': { if (b) nombrarVirrey(b, el.dataset.v ?? ''); break; } // v0.99.294
+    case 'vocacion': { declararVocacion(el.dataset.v as VOC.IdVoc); firmaPanel = ''; break; } // v0.99.366
     case 'clase': { elegirClase(el.dataset.v as CLR.IdClase); firmaPanel = ''; break; } // v0.99.365
     case 'fiera': { const id = el.dataset.v as FIE.IdComp; if (estado.comp.tengo[id]) { estado.comp.activo = estado.comp.activo === id ? null : id; mascota = null; A.sonar('ui-cuero', 1); guardar(); } firmaPanel = ''; break; } // v0.99.360
     case 'mapas': { venderMapas(); firmaPanel = ''; break; } // v0.99.359
@@ -8418,7 +8423,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), pozo_mina: '#6a6a72', bloque_pisos: '#a86a4a', mansion: '#e0c890', taller_amuletos: '#7a6a8a', fabrica_bombas: '#5a5048', sastreria: '#b04a6a', taller_real: '#d8b848', conserveria_imperial: '#c8604a', fabrica_locomotoras: '#4a5260', tablonera: '#8a6a3a', ebanisteria: '#a8742e', molino_vapor: '#b8a888', conservera: '#a8a8b0', laminadora: '#7a8290', fabrica_maquinaria: '#a84a32', terminal_carga: '#8a8a92', plataforma_secuoya: '#8a5a32', fuerte_ladrillo: '#a84a3a', hilanderia: '#b8603a', galeria_comercial: '#c8a86a', colegio_eter: '#8ab8e8', destileria_eter: '#c87a3a', jardin_flotante: '#6ac88a', bastion_nieve: '#7a9ab8', invernadero_termal: '#8ac8a8', banos_termales: '#9ad8e8', forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', cartografo: '#b89a6a', casa_fieras: '#8a9a5a', sala_armas: '#8a6a5a', aduana: '#8a6a4a', escuela_naval: '#2e5a8a', calabozo: '#5a5a62', molino_coral: '#f07a8a', faro_costa: '#e8d8b8', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), pozo_mina: '#6a6a72', bloque_pisos: '#a86a4a', mansion: '#e0c890', taller_amuletos: '#7a6a8a', fabrica_bombas: '#5a5048', sastreria: '#b04a6a', taller_real: '#d8b848', conserveria_imperial: '#c8604a', fabrica_locomotoras: '#4a5260', tablonera: '#8a6a3a', ebanisteria: '#a8742e', molino_vapor: '#b8a888', conservera: '#a8a8b0', laminadora: '#7a8290', fabrica_maquinaria: '#a84a32', terminal_carga: '#8a8a92', plataforma_secuoya: '#8a5a32', fuerte_ladrillo: '#a84a3a', hilanderia: '#b8603a', galeria_comercial: '#c8a86a', colegio_eter: '#8ab8e8', destileria_eter: '#c87a3a', jardin_flotante: '#6ac88a', bastion_nieve: '#7a9ab8', invernadero_termal: '#8ac8a8', banos_termales: '#9ad8e8', forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', cartografo: '#b89a6a', casa_fieras: '#8a9a5a', sala_armas: '#8a6a5a', camara_comercio: '#c8a868', aduana: '#8a6a4a', escuela_naval: '#2e5a8a', calabozo: '#5a5a62', molino_coral: '#f07a8a', faro_costa: '#e8d8b8', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -8703,6 +8708,31 @@ function panelFieras() {
     ${cria ? `<div class="dato">Te sigue: <b>${FIE.def(cria.id).nombre}</b> (acércate a esta casa con el Rey).</div>` : ''}
     ${ids.length ? ids.map(fila).join('') : '<div class="dato tenue">Aún no tienes ninguno.</div>'}
     <div class="dato tenue">Adoptados: ${ids.length} de ${FIE.IDS_COMP.length}. Faltan: ${FIE.IDS_COMP.filter((id) => !s.tengo[id]).map((id) => FIE.def(id).nombre.toLowerCase()).join(', ') || 'ninguno'}.</div>`;
+}
+// ---------- v0.99.366: VOCACIÓN DE LA CIUDAD (Cámara de comercio y oficios) ----------
+const camaraComercio = () => estado.eco.edificios.find((b) => b.tipo === 'camara_comercio' && b.obra <= 0) ?? null;
+let ptsVocC = { t: 0, p: VOC.puntos([]) };
+function ptsVoc() { const ahora = performance.now(); if (ahora - ptsVocC.t > 2000) ptsVocC = { t: ahora, p: VOC.puntos(estado.eco.edificios) }; return ptsVocC.p; }
+function efVoc() { return VOC.efectos(estado.vocacion, ptsVoc(), camaraComercio() ? ME.valorEra('camara_comercio', E.eraDe(estado.eco)) : 0.5); }
+function panelCamara() {
+  const v = estado.vocacion, pts = ptsVoc(), dia = diaReino(), coste = VOC.costeCambio(v.cambios, E.eraDe(estado.eco));
+  const fila = (id: VOC.IdVoc) => {
+    const d = VOC.VOCACIONES[id], n = VOC.nivel(pts[id]), act = v.actual === id, no = VOC.motivoNo(v, id, pts, dia), sig = VOC.UMBRALES[n];
+    const barra = `<i class="barra" style="display:inline-block;width:80px;vertical-align:middle"><i style="width:${Math.min(100, Math.round((pts[id] / VOC.UMBRALES[2]) * 100))}%"></i></i>`;
+    return `<div class="dato"${act ? ' style="background:rgba(232,192,80,.18)"' : ''}><b>${d.nombre}</b> ${barra} nivel ${n}/3 <small>(${pts[id]} puntos${sig ? `, siguiente a ${sig}` : ''})</small><br><small>${d.desc} Ventaja: ${VOC.textoEf(d.ef)} a nivel 1 (×1,4 a nivel 2 y ×1,8 a nivel 3, más con la Cámara de cada era); pega: ${VOC.textoEf(d.pega)}.</small> ` +
+      (act ? '<b>Tu vocación</b>' : no ? `<span class="tenue">${no}</span>` : `<button class="mini primario" data-acc="vocacion" data-v="${id}" ${estado.eco.rec.oro >= coste ? '' : 'disabled'}>Declarar${coste ? ` (${coste} oro)` : ''}</button>`) + '</div>';
+  };
+  const ef = efVoc();
+  return `<h4>Vocación de la ciudad</h4><p class="nota">Cada edificio suma puntos a una o varias vocaciones. Declara la que tu ciudad merece (nivel 1 o más): su ventaja crece con el nivel. Solo una a la vez; para cambiar hay que esperar ${VOC.ESPERA_DIAS} días.</p>
+    ${v.actual ? `<div class="dato">Ahora: <b>${VOC.VOCACIONES[v.actual].nombre}</b> · ${VOC.textoEf(ef)}${v.actual === 'financiera' ? ` · intereses: +${VOC.interes(estado.eco.rec.oro, VOC.nivel(pts.financiera)).toFixed(0)} oro/min` : ''}</div>` : ''}
+    ${[...VOC.IDS_VOC].sort((a, b) => pts[b] - pts[a]).map(fila).join('')}`;
+}
+function declararVocacion(id: VOC.IdVoc) {
+  const coste = VOC.costeCambio(estado.vocacion.cambios, E.eraDe(estado.eco));
+  if (estado.eco.rec.oro < coste) return avisar('No tienes oro suficiente.', 'mal');
+  if (!VOC.declarar(estado.vocacion, id, ptsVoc(), diaReino())) return;
+  estado.eco.rec.oro -= coste; avisar(`${estado.ciudad?.nombre ?? 'Tu ciudad'} se declara ${VOC.VOCACIONES[id].nombre.toLowerCase()}: ${VOC.VOCACIONES[id].extra}.`, 'bien'); A.sonar('victoria', 0.6);
+  anotarCronica('hito', VOC.VOCACIONES[id].nombre.toLowerCase()); guardar();
 }
 // ---------- v0.99.365: CLASES DEL REY (Sala de armas) ----------
 const salaArmas = () => estado.eco.edificios.find((b) => b.tipo === 'sala_armas' && b.obra <= 0) ?? null;
@@ -17390,6 +17420,7 @@ async function iniciar() {
   vecinos: (det = false) => habitantes.map((h) => (det ? [h.estado, h.oficio, +h.x.toFixed(1), +h.y.toFixed(1), h.puesto, h.ruta?.length, h.ri] : h.estado)), // pruebas: estado de cada vecino (casa, anda, trabaja, fiesta)
   recetario: () => RR.RECETAS_REINO, // pruebas
   fama: { est: () => estado.renombre, sumar: famaComarca, bajas: bajasComarca, abrir: abrirFama }, // v0.99.355 (pruebas)
+  vocacion: { pts: () => ptsVoc(), declarar: (id: VOC.IdVoc) => declararVocacion(id), estado: () => estado.vocacion, ef: () => efVoc(), panel: () => panelCamara() }, // v0.99.366
   clases: { elegir: (id: CLR.IdClase) => elegirClase(id), estado: () => estado.clase, llenar: () => { estado.clase.carga = CLR.CARGA_MAX; }, atacar: () => { estado.mil.rey.cd = 0; atacarRey(); }, panel: () => panelSalaArmas(), bono: (b: CLR.Bono) => bonoClase(b) }, // v0.99.365
   conciencia: { moral: (m: CNC.Motivo) => moral(m), estado: () => estado.conciencia, fama: () => abrirFama(), victoria: () => mostrarVictoria() }, // v0.99.364
   rarezas: { poner: (id: RZ.IdRareza) => { const r = estado.rey; rareza = { id, x: r.x + 1.5, y: r.y + 0.5, hasta: performance.now() + 60000 }; }, recoger: () => recogerRareza(), cerca: () => rarezaCerca(), colec: () => seccionColecciones(), tick: () => tickColecciones() }, // v0.99.363 (pruebas)
@@ -17690,7 +17721,9 @@ function vidaSocial(dt: number) {
     const mb = MDL.bonos(estado.medallas); eco.oroMult += mb.oro; eco.comidaMult += mb.comida; eco.ataqueMult += mb.ataque; eco.prodMult *= 1 + mb.prod; eco.ajusteAnimo += mb.animo;
   }
   { const pr = RT.premioEra(estado.retos, E.eraDe(eco)); if (pr) { eco.rec.oro += pr.oro; estado.noche.esquirlas = (estado.noche.esquirlas ?? 0) + pr.esquirlas; avisar(`🏅 ¡Medalla de reto! Llegas a la era ${E.eraDe(eco)} con ${estado.retos.reglas.length} regla${estado.retos.reglas.length > 1 ? 's' : ''} de reto: +${pr.oro} oro y ${pr.esquirlas} esquirla${pr.esquirlas > 1 ? 's' : ''} de luna.`, 'bien'); A.sonar('victoria'); guardar(); } }
-  { const cf = CNC.efectos(estado.conciencia.valor); eco.oroMult += cf.oro + bonoClase('oro'); eco.ajusteAnimo += cf.animo; eco.ataqueMult += bonoClase('tropas'); } // v0.99.364: conciencia del Rey
+  { const cf = CNC.efectos(estado.conciencia.valor); eco.oroMult += cf.oro + bonoClase('oro'); eco.ajusteAnimo += cf.animo; eco.ataqueMult += bonoClase('tropas'); }
+  { const v = efVoc(); eco.oroMult += v.oro; eco.comidaMult += v.comida; eco.prodMult *= 1 + v.prod; eco.consumoMult += v.consumo; eco.ajusteAnimo += v.animo; eco.ataqueMult += v.ataque; // v0.99.366
+    if (estado.vocacion.actual === 'financiera') eco.rec.oro += VOC.interes(eco.rec.oro, VOC.nivel(ptsVoc()[estado.vocacion.actual])) * paso / 60; } // v0.99.364: conciencia del Rey
   { const fe = ED.efectos(estado.edictos); eco.oroMult += fe.oro; eco.comidaMult += fe.comida; eco.consumoMult += fe.consumo; eco.ataqueMult += fe.ataque; eco.prodMult *= 1 + fe.prod; eco.ajusteAnimo += fe.animo; } // v0.99.25: edictos del Rey
   { const m = SO.tickMisioneros(so, estado.imperios, paso, Math.random); if (m) avisar(m, ''); }
   tickPueblo(paso);
