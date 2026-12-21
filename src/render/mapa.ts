@@ -7,7 +7,7 @@
 // Solo se genera lo que la cámara ve, por orden de cercanía y con un presupuesto por fotograma.
 import * as M from '../mundo/mundo';
 import { T, LADO } from '../mundo/mundo';
-import { deco, COLOR_TIPO, TS, lienzo, cristalesAltos } from './sprites';
+import { deco, COLOR_TIPO, TS, lienzo, cristalesAltos, DOBLES } from './sprites';
 import { ESCALA_DECO } from '../juego/escalas';
 import { spriteArbol, escalaArbol } from './arboles';
 import { especieEn } from '../mundo/arboles';
@@ -325,10 +325,10 @@ function muestras(cx: number, cy: number, SPT: number): Muestras {
       const ti = Math.floor(gx / SPT) + P, tj = Math.floor(gy / SPT) + P;
       const fx = ((gx - (ti - P) * SPT) + 0.5) / SPT, fy = ((gy - (tj - P) * SPT) + 0.5) / SPT;
       const a = tj * NA + ti;
-      const bil = (g: Float32Array) => (g[a] * (1 - fx) + g[a + 1] * fx) * (1 - fy) + (g[a + NA] * (1 - fx) + g[a + NA + 1] * fx) * fy;
+      const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
       const k = sy * W + sx, kt = tj * M.NP + ti;
       til[k] = kt;
-      if (bil(cw) >= 0.5) {
+      if (cw[a] * w00 + cw[a + 1] * w10 + cw[a + NA] * w01 + cw[a + NA + 1] * w11 >= 0.5) {
         // agua: tipo y nivel de la casilla de agua más cercana
         let wt = kt;
         if (!M.esAgua(t.sueP[kt])) {
@@ -338,7 +338,7 @@ function muestras(cx: number, cy: number, SPT: number): Muestras {
         agua[k] = 1 + t.sueP[wt];
         lev[k] = t.nivP[wt]; levF[k] = lev[k];
       } else {
-        const sue = t.sueP[kt], h = bil(t.alt);
+        const sue = t.sueP[kt], al = t.alt, h = (al[a] * (1 - fx) + al[a + 1] * fx) * (1 - fy) + (al[a + NA] * (1 - fx) + al[a + NA + 1] * fx) * fy;
         lev[k] = M.esAgua(sue) ? t.nivP[kt] : Math.max(0, Math.min(M.NIVEL_MAX, Math.floor(h)));
         levF[k] = h;
       }
@@ -391,19 +391,65 @@ export function tonoHielo(x: number, y: number, g: number): [number, number, num
   return [150 + 80 * k + j, 186 + 52 * k + j, 214 + 30 * k + j];
 }
 
+/** Ruido suave (0-1) en dos tamaños para el suelo de un trozo que empieza en (x0, y0), en muestras de 1/8 de casilla. La red de puntos se calcula una vez por trozo. */
+function ruidoSuelo(x0: number, y0: number, lado: number) {
+  const capa = (P: number, s: number) => {
+    const X0 = Math.floor(x0 / P), Y0 = Math.floor(y0 / P), n = Math.ceil(lado / P) + 3, red = new Float32Array(n * n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) red[j * n + i] = hashP(X0 + i, Y0 + j + s);
+    const cu = new Float32Array(P); for (let i = 0; i < P; i++) { const u = i / P; cu[i] = u * u * (3 - 2 * u); }
+    return (x: number, y: number) => { const X = Math.floor(x / P), Y = Math.floor(y / P), u = cu[x - X * P], v = cu[y - Y * P], q = (Y - Y0) * n + X - X0, a = red[q], c = red[q + n]; return (a + (red[q + 1] - a) * u) * (1 - v) + (c + (red[q + n + 1] - c) * u) * v; };
+  };
+  const g = capa(34, 5003), f = capa(9, 9011);
+  return (x: number, y: number) => g(x, y) * 0.68 + f(x, y) * 0.32;
+}
+/** v0.99.385: el suelo ya no es un color liso: manchas grandes y suaves, y briznas o granos sueltos. Devuelve la luz de la muestra. */
+function grano(wx: number, wy: number, luz: number, SPT: number, ESC: number, ruido: (x: number, y: number) => number) {
+  const v = ruido(wx * ESC, wy * ESC); luz *= v > 0.62 ? 1.035 : v < 0.36 ? 0.95 : v < 0.42 && ((wx + wy) & 1) ? 0.972 : 1;
+  if (SPT >= 8 && luz > 0.9) { const h = hashP(wx, wy ^ 911); if (h < 0.018) luz *= 0.9; else if (h > 0.985) luz *= 1.06; }
+  return luz;
+}
+/** Casillas del trozo donde todo alrededor (1 a los lados y arriba, 2 abajo) es el mismo suelo seco, a la misma altura y sin rampas. */
+function casillasLlanas(m: Muestras): Uint8Array {
+  const N = M.CHUNK, NP = M.NP, P = M.PAD, NA = NP + 1, t = m.t, out = new Uint8Array(N * N), lisa = new Int16Array(NP * NP).fill(-1);
+  if (P < 2) return out;
+  for (let j = 1; j < NP - 1; j++) for (let i = 1; i < NP - 1; i++) {
+    const k = j * NP + i, a = j * NA + i, L = t.nivP[k], su = t.sueP[k]; if (M.esAgua(su)) continue;
+    let seco = true; for (let y = j - 1; y <= j + 1 && seco; y++) for (let x = i - 1; x <= i + 1; x++) if (M.esAgua(t.sueP[y * NP + x])) { seco = false; break; }
+    if (!seco) continue;
+    if (Math.floor(t.alt[a]) !== L || Math.floor(t.alt[a + 1]) !== L || Math.floor(t.alt[a + NA]) !== L || Math.floor(t.alt[a + NA + 1]) !== L) continue;
+    const ii = i - P, jj = j - P; if (ii >= 0 && jj >= 0 && ii < N && jj < N && t.esc[jj * N + ii]) continue;
+    lisa[k] = L * 256 + su;
+  }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const k = (j + P) * NP + i + P, q = lisa[k]; if (q < 0) continue;
+    let ok = 1; for (let y = -1; y <= 2 && ok; y++) for (let x = -1; x <= 1; x++) if (lisa[k + y * NP + x] !== q) { ok = 0; break; }
+    out[j * N + i] = ok;
+  }
+  return out;
+}
 function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco: boolean) {
   const N = M.CHUNK, mu = muestras(cx, cy, SPT), { t, F, MG, W, lev, levF, agua, til } = mu;
   const { c, ctx } = lienzo(N * SPT * PX, N * SPT * PX);
   const img = ctx.createImageData(N * SPT * PX, N * SPT * PX), dat = img.data, IW = N * SPT * PX;
-  const put = (sx: number, sy: number, r: number, g: number, b: number) => {
-    for (let yy = 0; yy < PX; yy++) for (let xx = 0; xx < PX; xx++) {
-      const o = ((sy * PX + yy) * IW + sx * PX + xx) * 4;
-      dat[o] = r; dat[o + 1] = g; dat[o + 2] = b; dat[o + 3] = 255;
-    }
+  const d32 = new Uint32Array(dat.buffer), tinta = new Uint8ClampedArray(4), tinta32 = new Uint32Array(tinta.buffer); tinta[3] = 255;
+  const put = (sx: number, sy: number, r: number, g: number, b: number) => { // v0.99.385: de cuatro en cuatro bytes
+    tinta[0] = r; tinta[1] = g; tinta[2] = b;
+    const v = tinta32[0], o = sy * PX * IW + sx * PX; d32[o] = v; if (PX === 2) { d32[o + 1] = v; d32[o + IW] = v; d32[o + IW + 1] = v; }
   };
-  const ox0 = cx * N * SPT, oy0 = cy * N * SPT; // coordenadas de muestra en el mundo (para el ruido)
+  const ESC = 8 / SPT; // las manchas del suelo, en el mismo sitio a cualquier zoom
+  const ox0 = cx * N * SPT, oy0 = cy * N * SPT, ruido = ruidoSuelo(ox0 * ESC, oy0 * ESC, N * 8); // coordenadas de muestra en el mundo (para el ruido)
+  // v0.99.385 (rendimiento): las casillas de suelo llano rodeadas de lo mismo (casi todas) se pintan sin mirar rampas, paredes ni orillas
+  const llana = casillasLlanas(mu);
+  for (let tj = 0; tj < N; tj++) for (let ti = 0; ti < N; ti++) {
+    if (!llana[tj * N + ti]) continue;
+    const kt = (tj + M.PAD) * M.NP + ti + M.PAD, su = t.sueP[kt], [br, bg, bb] = estacional(su, t.nivP[kt], RGB[su] as [number, number, number]);
+    for (let sy = tj * SPT; sy < (tj + 1) * SPT; sy++) for (let sx = ti * SPT; sx < (ti + 1) * SPT; sx++) {
+      const f = grano(ox0 + sx, oy0 + sy, 1, SPT, ESC, ruido); put(sx, sy, Math.min(255, br * f), Math.min(255, bg * f), Math.min(255, bb * f));
+    }
+  }
   for (let sy = 0; sy < N * SPT; sy++)
     for (let sx = 0; sx < N * SPT; sx++) {
+      if (sx % SPT === 0 && llana[Math.floor(sy / SPT) * N + sx / SPT]) { sx += SPT - 1; continue; }
       const k = (sy + MG) * W + sx + MG, L = lev[k];
       const wx = ox0 + sx, wy = oy0 + sy;
       // ¿hay terreno más bajo justo debajo? → cara de roca (o rampa, o cascada)
@@ -503,7 +549,8 @@ function crearOrganico(cx: number, cy: number, SPT: number, PX: number, conDeco:
       // sombra al pie de una pared
       let sombra = 1;
       for (let d = 1; d <= 3; d++) if (lev[k - d * W] > L) { sombra = 0.74 + d * 0.06; break; }
-      put(sx, sy, base[0] * sombra, base[1] * sombra, base[2] * sombra);
+      sombra = grano(wx, wy, sombra, SPT, ESC, ruido);
+      put(sx, sy, Math.min(255, base[0] * sombra), Math.min(255, base[1] * sombra), Math.min(255, base[2] * sombra));
     }
   ctx.putImageData(img, 0, 0);
   if (conDeco) decorar(ctx, cx, cy, (SPT * PX) / TS);
@@ -540,7 +587,7 @@ function escalaDe(s: HTMLCanvasElement) {
   let e = escalaCache.get(s);
   if (e === undefined) {
     e = escalaArbol(s) ?? 1;
-    if (e === 1) for (const k in ESCALA_DECO) if ((deco as Record<string, HTMLCanvasElement>)[k] === s) { e = ESCALA_DECO[k]; break; }
+    if (e === 1) for (const k in ESCALA_DECO) if ((deco as Record<string, HTMLCanvasElement>)[k] === s) { e = ESCALA_DECO[k] / (DOBLES.has(s) ? 2 : 1); break; }
     escalaCache.set(s, e);
   }
   return e;
@@ -557,8 +604,9 @@ function decorar(ctx: CanvasRenderingContext2D, cx: number, cy: number, k: numbe
       if (!s) continue;
       const e = escalaDe(s), w = s.width * e, h = s.height * e;
       if (j > N && h <= TS) continue; // fuera del trozo y sin altura para asomar
-      const jit = s === deco.vado ? 0 : Math.round((M.azar(x, y, 78) - 0.5) * 4); // el vado va encajado en su casilla
-      ctx.drawImage(s, Math.round((i * TS + 8 - w / 2 + jit) * k), Math.round(((j + 1) * TS - h + 1) * k), Math.round(w * k), Math.round(h * k));
+      // el vado va encajado en su casilla; v0.99.385: las matas y piedras pequeñas se reparten por toda la casilla (antes se veía la cuadrícula)
+      const suelto = h <= TS && s !== deco.vado && s !== deco.tocon, jit = s === deco.vado ? 0 : Math.round((M.azar(x, y, 78) - 0.5) * (suelto ? 12 : 4)), sube = suelto ? Math.round(M.azar(x, y, 83) * 8) : 0;
+      ctx.drawImage(s, Math.round((i * TS + 8 - w / 2 + jit) * k), Math.round(((j + 1) * TS - h + 1 - sube) * k), Math.round(w * k), Math.round(h * k));
     }
 }
 

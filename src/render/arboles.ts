@@ -1,7 +1,7 @@
 // Dibujos pixel art de las 100 especies de árbol: 17 siluetas × colores de cada especie.
 // Letras: d/g/G/H = copa (sombra, oscuro, base, brillo), t/T = tronco, a/A = frutos/flores, s = sombra en el suelo.
 import { ESPECIES, esCaduco, type Especie, type Forma } from '../mundo/arboles';
-import { arte } from './sprites';
+import { arteArbol } from './sprites';
 
 const FORMAS: Record<Forma, string[]> = {
   redondo: [
@@ -119,6 +119,7 @@ const escalas = new WeakMap<HTMLCanvasElement, number>();
 /** Escala con la que se dibuja un sprite de árbol (undefined si no es uno de estos). */
 export const escalaArbol = (s: HTMLCanvasElement) => escalas.get(s);
 
+const CON_HOJAS = new Set<Forma>(['redondo', 'acacia', 'paraguas', 'sauce', 'alamo', 'baobab', 'frutal', 'mangle', 'cipres']);
 const cache = new Map<string, HTMLCanvasElement>();
 /** Sprite de la especie i en la estación dada (se dibuja la primera vez que hace falta). */
 export function spriteArbol(i: number, est: Estacion = 'verano'): HTMLCanvasElement {
@@ -128,8 +129,8 @@ export function spriteArbol(i: number, est: Estacion = 'verano'): HTMLCanvasElem
   let c = cache.get(clave);
   if (!c) {
     const e = enEstacion(ESPECIES[i], est, i);
-    c = arte(FORMAS[e.forma], paleta(e));
-    escalas.set(c, ESCALA_FORMA[ESPECIES[i].forma] ?? 2.3);
+    c = arteArbol(FORMAS[e.forma], paleta(e), CON_HOJAS.has(e.forma));
+    escalas.set(c, (ESCALA_FORMA[ESPECIES[i].forma] ?? 2.3) / 2); // v0.99.385: dibujo al doble de detalle
     cache.set(clave, c);
   }
   return c;

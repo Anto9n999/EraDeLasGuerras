@@ -1230,12 +1230,17 @@ const CELDA_DELTA = 24;
 export const RADIO_DELTA = 7;
 const bocas = new Map<number, [number, number][]>();
 const esMar = (t: number) => t === T.PROFUNDO || t === T.COSTA;
+/** ¿Pasa algún río por los trozos que toca este cuadrado? (mira la lista de ríos, sin generar terreno) */
+function hayRioCerca(x: number, y: number, lado: number) {
+  for (let b = Math.floor(y / CHUNK); b <= Math.floor((y + lado - 1) / CHUNK); b++) for (let a = Math.floor(x / CHUNK); a <= Math.floor((x + lado - 1) / CHUNK); a++) if (hidrografia(regionDe(a * CHUNK)).porChunk.get(b * 4096 + a)?.length) return true;
+  return false;
+}
 function bocasDe(cx: number, cy: number): [number, number][] {
   const k = cy * 4096 + cx;
   let l = bocas.get(k);
   if (l) return l;
   l = [];
-  for (let y = cy * CELDA_DELTA; y < (cy + 1) * CELDA_DELTA; y += 2)
+  if (hayRioCerca(cx * CELDA_DELTA, cy * CELDA_DELTA, CELDA_DELTA)) for (let y = cy * CELDA_DELTA; y < (cy + 1) * CELDA_DELTA; y += 2)
     for (let x = cx * CELDA_DELTA; x < (cx + 1) * CELDA_DELTA; x += 2)
       if (tipoEn(x, y) === T.RIO && (esMar(tipoEn(x + 2, y)) || esMar(tipoEn(x - 2, y)) || esMar(tipoEn(x, y + 2)) || esMar(tipoEn(x, y - 2)))) {
         if (!l.some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) < 6)) l.push([x, y]);
@@ -1248,8 +1253,8 @@ function bocasDe(cx: number, cy: number): [number, number][] {
 export function esDelta(x: number, y: number) {
   x = Math.floor(x); y = Math.floor(y);
   if (esAgua(tipoEn(x, y))) return false;
-  const cx = Math.floor(x / CELDA_DELTA), cy = Math.floor(y / CELDA_DELTA);
-  for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++)
+  // v0.99.385: solo las celdas que llegan a estar a ese radio, y sin río en la celda no hay boca que buscar (antes se generaban a la fuerza trozos lejanos)
+  for (let j = Math.floor((y - RADIO_DELTA) / CELDA_DELTA), jf = Math.floor((y + RADIO_DELTA) / CELDA_DELTA); j <= jf; j++) for (let i = Math.floor((x - RADIO_DELTA) / CELDA_DELTA), f = Math.floor((x + RADIO_DELTA) / CELDA_DELTA); i <= f; i++)
     for (const [a, b] of bocasDe(i, j)) if ((a - x) ** 2 + (b - y) ** 2 <= RADIO_DELTA * RADIO_DELTA) return true;
   return false;
 }

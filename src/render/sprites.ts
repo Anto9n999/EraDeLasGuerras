@@ -161,6 +161,35 @@ function crearCristalesAltos() {
   const PAL: [string, string, string, string][] = [['#ffb8e4', '#d8609e', '#6a2a52', '#ffe0f2'], ['#d0b0ff', '#7a48c8', '#3a2060', '#ecdcff'], ['#b8e4ff', '#4a88d0', '#203a68', '#e4f4ff']];
   [[48, 10], [84, 14], [120, 18]].forEach(([h, w], t) => { cristalesAltos[t] = PAL.map((p, i) => cristalAlto(h, w, p, t * 3 + i)); });
 }
+/** v0.99.385: los árboles de letras se dibujan al doble de detalle: contornos redondeados (Scale2x), copa con bultos, racimos de hojas y
+ *  borde oscuro. Se siguen escribiendo a 16×16; estos dibujos miden el doble, así que en el mapa van a mitad de escala. */
+export const DOBLES = new WeakSet<HTMLCanvasElement>();
+const oscurece = (hex: string, f: number) => { const n = parseInt(hex.slice(1), 16); return '#' + [16, 8, 0].map((d) => Math.round(((n >> d) & 255) * f).toString(16).padStart(2, '0')).join(''); };
+export function arteArbol(filas: string[], pal: Record<string, string>, hojas = true) {
+  const w = Math.max(...filas.map((f) => f.length)), h = filas.length, W = w * 2 + 2, H = h * 2 + 1, G: string[][] = Array.from({ length: H }, () => Array(W).fill('.'));
+  const L = (x: number, y: number) => filas[y]?.[x] ?? '.';
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const p = L(x, y), a = L(x, y - 1), b = L(x + 1, y), c = L(x - 1, y), d = L(x, y + 1), X = x * 2 + 1, Y = y * 2 + 1;
+    G[Y][X] = c === a && c !== d && a !== b ? a : p; G[Y][X + 1] = a === b && a !== c && b !== d ? b : p;
+    G[Y + 1][X] = d === c && d !== b && c !== a ? c : p; G[Y + 1][X + 1] = b === d && b !== a && d !== c ? d : p;
+  }
+  const copa = (q: string) => q === 'd' || q === 'g' || q === 'G' || q === 'H', en = (x: number, y: number) => G[y]?.[x] ?? '.', az = (x: number, y: number) => { let q = Math.imul(x * 73 + y * 179 + w * 7 + h, 2654435761); q ^= q >>> 15; return (q >>> 0) % 100; };
+  if (hojas) {
+    const bultos: [number, number][] = []; // la silueta deja de ser una bola: asoman ramilletes
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (en(x, y) === '.' && az(x >> 1, y >> 1) < 38 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => en(x + i, y + j) === 'd')) bultos.push([x, y]);
+    for (const [x, y] of bultos) G[y][x] = 'd';
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { // racimos: arquitos de sombra con su brillo encima, al tresbolillo
+      const q = G[y][x]; if (q !== 'G' && q !== 'g') continue;
+      const fila = Math.floor(y / 4), m = (x + (fila & 1) * 3 + (az(fila, 5) & 1)) % 6, n = y % 4;
+      if ((n === 3 && m > 0 && m < 4) || (n === 2 && (m === 0 || m === 4))) G[y][x] = q === 'G' ? 'g' : 'd';
+      else if (n === 1 && m === 2 && q === 'G' && x < W * 0.62) G[y][x] = 'H';
+    }
+  }
+  const orilla: [number, number][] = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (copa(en(x, y)) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => en(x + i, y + j) === '.')) orilla.push([x, y]);
+  for (const [x, y] of orilla) G[y][x] = 'k';
+  const c = arte(G.map((f) => f.join('')), { ...pal, k: oscurece(pal.d ?? '#203020', 0.55) }); DOBLES.add(c); return c;
+}
 /** tiles[tipo][variante] = canvas 16x16 */
 export const tiles: HTMLCanvasElement[][] = [];
 export function crearTiles() {
@@ -234,7 +263,7 @@ const HOJAS = ['..o...y...', '.oOo.yYy.r', 'oOoOyYyYrR', '.o.o.y.y.r'];
 export function crearDeco() {
   deco.macizo = montana(34, 24, false);
   deco.macizoNieve = montana(34, 26, true);
-  deco.arbol = arte(ARBOL, P_ARBOL);
+  deco.arbol = arteArbol(ARBOL, P_ARBOL);
   // v0.99.13: Tierras Reinadas
   deco.arbolArcano = (() => { const b = arte(ARBOL_DESNUDO, { T: '#3a4a70', t: '#1a2038', s: 'rgba(0,0,0,0.25)' }), { c, ctx } = lienzo(b.width, b.height); ctx.drawImage(b, 0, 0);
     for (const [x, y, k] of [[4, 3, '#7fe0ff'], [11, 2, '#c47aff'], [7, 5, '#7fe0ff'], [13, 6, '#7fe0ff'], [2, 7, '#c47aff']] as const) { ctx.fillStyle = k; ctx.fillRect(x, y, 1, 1); }
@@ -254,26 +283,26 @@ export function crearDeco() {
   deco.cristalAzul = arte(CRISTAL_G, { w: '#ffffff', B: '#a8dcff', b: '#4a88d0', k: '#203a68' });
   crearCristalesAltos();
   deco.floresArcoiris = arte(['.r..y..b.', 'rRr.Y.bBb', '.g.yYy.g.', '.g..g..g.', 'pg.vgv.gp', 'PgpVgVpgP', '.ggggggg.'], { r: '#ff7ab8', R: '#ffe0f0', y: '#ffd040', Y: '#fff4b0', b: '#7ab8ff', B: '#e0f0ff', p: '#c890ff', P: '#f4e4ff', v: '#ff9a5a', V: '#ffe0c8', g: '#5aa848' });
-  deco.arbolNacar = arte(ARBOL, { ...P_ARBOL, d: '#8a6aa8', g: '#c8b0e8', G: '#e8d8fc', H: '#ffffff', t: '#e8e0f0', T: '#ffffff' });
+  deco.arbolNacar = arteArbol(ARBOL, { ...P_ARBOL, d: '#8a6aa8', g: '#c8b0e8', G: '#e8d8fc', H: '#ffffff', t: '#e8e0f0', T: '#ffffff' });
   deco.charcoHelado = arte(['.kkkkk..', 'kwwbbbk.', 'kwbbbbbk', '.kbbbwk.', '..kkkk..'], { k: '#5a4a52', w: '#ffffff', b: '#b8dcee' });
   deco.hierbaNieve = arte(['.y..y.', '.d.yd.', 'yd.dd.', 'dd.dd.', 'wwwwww'], { y: '#e8d080', d: '#a88a48', w: '#f4f8fa' });
   deco.hueso = arte(['.ww....', 'wwww...', '..www..', '...www.', '....wwW'], { w: '#efe6cc', W: '#c8bca0' });
   // v0.99.191: canchal (pedrera suelta al pie de las paredes) y pino torcido por el viento de las cordilleras
   deco.canchal = arte(['....gg......', '...gGGg..g..', '..gGGGgggGg.', '.gGGgGGgGGGg', 'gGGGgGGGgGGg', 'kkkkkkkkkkkk'], { g: '#6e685e', G: '#a29c90', k: '#4a453e' });
   deco.pinoTorcido = arte(['......vv....', '....vvVVv...', '...vVVvv....', '.....tvVVv..', '..vvVt.vv...', '.vVVvt......', '...vvtvv....', '..vVVVtVv...', '.....t......', '.....tt.....', 'kkkkkkkkk...'], { v: '#3a5a3a', V: '#5a7a4a', t: '#5a4030', k: '#4a453e' });
-  deco.selva = arte(ARBOL, P_SELVA);
-  deco.manglar = arte(MANGLAR, { ...P_SELVA, g: '#2a6a3a', G: '#3a8a4a', H: '#7ac060' });
-  deco.pino = arte(PINO, P_PINO_NIEVE);
-  deco.pinoVerde = arte(PINO, { ...P_PINO_NIEVE, H: '#5ea854' });
+  deco.selva = arteArbol(ARBOL, P_SELVA);
+  deco.manglar = arteArbol(MANGLAR, { ...P_SELVA, g: '#2a6a3a', G: '#3a8a4a', H: '#7ac060' });
+  deco.pino = arteArbol(PINO, P_PINO_NIEVE);
+  deco.pinoVerde = arteArbol(PINO, { ...P_PINO_NIEVE, H: '#5ea854' });
   deco.arbolDesnudo = arte(ARBOL_DESNUDO, P_DESNUDO);
-  deco.arbolEscarcha = arte(ARBOL, { ...P_ARBOL, d: '#4a5a6a', g: '#8aa0b0', G: '#d8e4ee', H: '#ffffff' });
-  deco.arbolCerezo = arte(ARBOL, { ...P_ARBOL, d: '#7a3a5a', g: '#d87aa0', G: '#f0a0c0', H: '#ffe0ec' });
-  deco.arbolBlanco = arte(ARBOL, { ...P_ARBOL, d: '#5a6a5a', g: '#cfd8c8', G: '#f0f4ee', H: '#ffffff' });
-  deco.arbolFlorido = arte(ARBOL, { ...P_ARBOL, g: '#3f8a34', G: '#6cb04e', H: '#f8c8e0' });
-  deco.arbolOtonoN = arte(ARBOL, { ...P_ARBOL, d: '#7a3a14', g: '#c8641e', G: '#e8802a', H: '#f8b050' });
-  deco.arbolOtonoA = arte(ARBOL, { ...P_ARBOL, d: '#8a6a14', g: '#d8a820', G: '#f0c830', H: '#fff0a0' });
-  deco.arbolOtonoR = arte(ARBOL, { ...P_ARBOL, d: '#6a1e16', g: '#a82a1e', G: '#c83a22', H: '#f07a50' });
-  deco.arbolOtonoV = arte(ARBOL, { ...P_ARBOL, d: '#4a5a1a', g: '#8a8a2a', G: '#a8a838', H: '#d8d070' });
+  deco.arbolEscarcha = arteArbol(ARBOL, { ...P_ARBOL, d: '#4a5a6a', g: '#8aa0b0', G: '#d8e4ee', H: '#ffffff' });
+  deco.arbolCerezo = arteArbol(ARBOL, { ...P_ARBOL, d: '#7a3a5a', g: '#d87aa0', G: '#f0a0c0', H: '#ffe0ec' });
+  deco.arbolBlanco = arteArbol(ARBOL, { ...P_ARBOL, d: '#5a6a5a', g: '#cfd8c8', G: '#f0f4ee', H: '#ffffff' });
+  deco.arbolFlorido = arteArbol(ARBOL, { ...P_ARBOL, g: '#3f8a34', G: '#6cb04e', H: '#f8c8e0' });
+  deco.arbolOtonoN = arteArbol(ARBOL, { ...P_ARBOL, d: '#7a3a14', g: '#c8641e', G: '#e8802a', H: '#f8b050' });
+  deco.arbolOtonoA = arteArbol(ARBOL, { ...P_ARBOL, d: '#8a6a14', g: '#d8a820', G: '#f0c830', H: '#fff0a0' });
+  deco.arbolOtonoR = arteArbol(ARBOL, { ...P_ARBOL, d: '#6a1e16', g: '#a82a1e', G: '#c83a22', H: '#f07a50' });
+  deco.arbolOtonoV = arteArbol(ARBOL, { ...P_ARBOL, d: '#4a5a1a', g: '#8a8a2a', G: '#a8a838', H: '#d8d070' });
   deco.floresRosa = arte(FLORES, { ...P_FLORES, y: '#f070a0', Y: '#ffd0e4', r: '#c050e0', R: '#f0c8ff' });
   deco.floresAzul = arte(FLORES, { ...P_FLORES, y: '#6a8af0', Y: '#d0dcff', r: '#f0f0ff', R: '#ffffff' });
   deco.floresVerano = arte(FLORES, { ...P_FLORES, y: '#f8a020', Y: '#ffe090', r: '#e8423e', R: '#ffb0a0' });
