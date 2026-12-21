@@ -2471,3 +2471,26 @@ body.m-aerea #aviso { top: 118px !important; } /* v0.99.270: los avisos debajo d
 .saga-carta p, .saga-carta .nota { color: inherit; }
 .saga-lam { display: block; width: 100%; aspect-ratio: 288 / 112; image-rendering: pixelated; border: 3px solid var(--latón-osc); border-radius: 6px; margin-bottom: 8px; box-sizing: border-box; }
 @media (max-height: 520px) { .saga-lam { width: auto; height: 34vh; max-width: 100%; margin: 0 auto 4px; } }
+
+/* v0.99.380: tarjeta de hito y «próximo» */
+#carta-hito { position: fixed; top: 74px; left: 50%; transform: translateX(-50%); z-index: 18; width: max-content; max-width: min(94vw, 560px); padding: 10px 16px 12px; text-align: center; color: #4a3218;
+  background: linear-gradient(#f3e4c0, #e2cc9c); border: 2px solid #a87a2c; border-radius: 10px; box-shadow: 0 8px 28px #0008, inset 0 0 0 2px #fff6; animation: vil-entra 0.4s ease-out; transition: opacity 0.5s, transform 0.5s, visibility 0.5s; }
+#carta-hito.fuera { opacity: 0; visibility: hidden; transform: translate(-50%, -18px); }
+#carta-hito > small { letter-spacing: 1px; text-transform: uppercase; color: #8a6420; font-size: 11px; }
+#carta-hito h3 { margin: 0 0 8px; font-size: 21px; color: #8a3a16; }
+#carta-hito p { margin: 8px 0 0; font-size: 13px; }
+#carta-hito .ch-x { position: absolute; top: 4px; right: 6px; padding: 2px 8px; background: none; border: 0; color: #8a6420; box-shadow: none; }
+.ch-eds { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ch-eds button { width: 92px; padding: 6px 4px; display: grid; gap: 4px; justify-items: center; align-content: space-between; background: #fff5; border: 1px solid #b8924c; border-radius: 8px; color: inherit; }
+.ch-eds button:hover { background: #fffa; transform: translateY(-2px); }
+.ch-eds img { width: 56px; height: 56px; object-fit: contain; image-rendering: pixelated; }
+.ch-eds b { font-size: 12px; line-height: 1.1; }
+.bal-prox { margin-top: 7px; padding-top: 6px; border-top: 1px dashed #a8864a; font-size: 12px; }
+.bal-prox > div:first-child { display: flex; justify-content: space-between; gap: 6px; }
+.bal-prox .barra { display: block; height: 4px; margin: 4px 0; background: #0003; border-radius: 2px; }
+.bal-prox .barra > i { display: block; height: 100%; background: #6a9a3a; border-radius: 2px; }
+.bp-eds { display: flex; gap: 6px; }
+.bp-eds img { width: 28px; height: 28px; object-fit: contain; image-rendering: pixelated; filter: brightness(0) opacity(0.45); }
+.bal-prox small { color: #8a3a16; }
+@media (max-height: 520px) { #carta-hito { top: 6px; padding: 6px 12px 8px; } .ch-eds img { width: 38px; height: 38px; } #carta-hito p { display: none; } }
+body.sin-anim #carta-hito { animation: none; }

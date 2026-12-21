@@ -244,17 +244,38 @@ export function antepasados(id: string): string[] {
      al SUBIR DE NIVEL: todo lo que haces (construir, crecer, pelear, entrenar, cazar, navegar) da experiencia al reino.
    - Cada hito de población da además unos puntos. El árbol se dibuja en anillos, uno por era. */
 export interface Hito { pob: number; nombre: string; era: number; eds: string[] }
-const POB_ERA: number[][] = [[10, 16, 24, 34, 46, 60, 78, 100], [125, 155, 190, 230, 280], [340, 410, 490, 580, 680], [800, 950, 1120, 1300], [1500, 1800, 2150, 2600]];
-const NOMBRES_HITO = ['Campamento', 'Caserío', 'Aldea', 'Aldea grande', 'Pueblo', 'Villa', 'Villa próspera', 'Burgo', 'Burgo amurallado', 'Ciudad', 'Ciudad mercante', 'Ciudad libre', 'Ciudad grande',
-  'Capital', 'Capital de vapor', 'Gran capital', 'Urbe', 'Urbe industrial', 'Metrópolis', 'Gran metrópolis', 'Corte real', 'Ciudad del éter', 'Ciudad celeste', 'Joya del reino', 'Maravilla del mundo', 'Centro del mundo'];
-/** edificios que hacen falta para pasar de era: van en el primer hito de su era */
-const CLAVE = ['biblioteca', 'cuartel', 'herreria', 'muralla', 'forja', 'fabrica'];
+/* v0.99.380: antes eran 26 hitos de hasta 9 edificios de golpe; ahora son más del doble, de 3 o 4 edificios que van JUNTOS (madera y
+   piedra, fuego y saneamiento, fe, espectáculos...), para que cada poco llegue algo y dé tiempo a probarlo. */
+const POB_ERA: number[][] = [
+  [8, 11, 14, 17, 20, 24, 28, 32, 36, 41, 46, 51, 57, 63, 70, 77, 84, 92, 100],
+  [125, 140, 155, 172, 190, 210, 230, 254, 280], [340, 375, 410, 450, 490, 535, 580, 680],
+  [800, 870, 950, 1030, 1120, 1210, 1300, 1400], [1500, 1650, 1800, 1970, 2150, 2600]];
+/** el orden en que llegan los edificios de cada era (los que no estén aquí van detrás, de barato a caro) */
+const ORDEN_LLEGADA: string[][] = [
+  ['aserradero', 'cantera', 'pesqueria', 'cuartel', 'torre', 'trampa', 'almacen', 'mina', 'farola', 'plaza', 'fuente', 'parque', 'mercado', 'molino', 'despensa', 'taberna',
+    'biblioteca', 'lavadero', 'vertedero', 'cementerio', 'incubadora', 'criadero', 'establo', 'corral', 'foso', 'puesto', 'campo_tiro', 'escuela', 'censo', 'posada', 'bomberos', 'dique', 'refugio',
+    'capilla', 'ermita', 'oratorio', 'escuela_sacerdotes', 'ganaderia', 'telar', 'bodega', 'cuerpo_guardia', 'comisaria', 'herbolario', 'hospicio', 'enfermeria_monastica', 'monumento', 'estatua', 'cartografo',
+    'domador', 'casa_fieras', 'cochera', 'capilla_militar', 'templo_guerra', 'hospital', 'ayuntamiento', 'embajada', 'mina_yac', 'joyeria', 'camara_comercio', 'gremio', 'teatro', 'hipodromo'],
+  ['herreria', 'muralla', 'puerta_ciudad', 'ballesta', 'sala_armas', 'fundicion', 'laboratorio', 'arsenal', 'puerto', 'aduana', 'templo', 'altar_piedra', 'bloque_pisos', 'central_bomberos', 'jefatura', 'academia', 'taller', 'calabozo', 'faro_costa', 'astillero', 'escuela_naval', 'nido_dragones', 'hospital_general', 'mansion'],
+  ['forja', 'caldera', 'tuberias', 'canon', 'mina_carbon', 'mina_cobre', 'latoneria', 'banos', 'gabinete', 'tesla', 'estacion', 'universidad', 'taller_zepelines', 'fabrica_automatas'],
+  ['fabrica', 'tablonera', 'hilanderia', 'sastreria', 'molino_vapor', 'conservera', 'ebanisteria', 'aceria', 'laminadora', 'pozo_mina', 'terminal_carga', 'galeria_comercial', 'banco', 'garaje', 'fabrica_bombas', 'fabrica_maquinaria', 'fuerte_ladrillo'],
+  ['pozo_eter', 'destileria_eter', 'jardin_flotante', 'hangar', 'colegio_eter', 'faro', 'reloj'],
+];
+const NOMBRES_HITO = [
+  'Primeras chozas', 'Campamento', 'Campamento cercado', 'Caserío', 'Caserío con mercado', 'Aldea', 'Aldea de las fuentes', 'Aldea de criadores', 'Aldea grande', 'Lugar de paso', 'Pueblo', 'Pueblo devoto', 'Pueblo de artesanos', 'Villa', 'Villa de los curanderos', 'Villa de las fieras', 'Villa próspera', 'Villa mercante', 'Burgo',
+  'Burgo amurallado', 'Burgo de los sabios', 'Ciudad', 'Ciudad costera', 'Ciudad mercante', 'Ciudad de los gremios', 'Ciudad libre', 'Ciudad marinera', 'Ciudad grande',
+  'Capital', 'Capital de las minas', 'Capital de vapor', 'Capital del rayo', 'Gran capital', 'Capital de los raíles', 'Urbe', 'Urbe industrial',
+  'Metrópolis', 'Metrópolis de los telares', 'Gran metrópolis', 'Metrópolis de acero', 'Corte real', 'Corte de los banqueros', 'Ciudad de las chimeneas', 'Ciudad del éter',
+  'Ciudad celeste', 'Ciudad de los faros', 'Joya del reino', 'Corona del reino', 'Maravilla del mundo', 'Centro del mundo'];
+/** la era en que de verdad se puede levantar: la suya o la del edificio que pide (la aduana pide muralla) */
+const llega = (n: NodoS) => Math.max(n.era, ...(REQUISITO[n.ref as TipoEd]?.ed ?? []).map((t) => DEF[t].era ?? 1));
+const puesto = (i: number, ref: string) => { const k = ORDEN_LLEGADA[i].indexOf(ref); return k < 0 ? 999 : k; };
 export const HITOS: Hito[] = (() => {
   const L: Hito[] = []; let k = 0;
   POB_ERA.forEach((pobs, i) => {
     const era = i + 1;
-    const eds = NODOS_S.filter((n) => n.tipo === 'ed' && n.era === era && !INI.has(n.id))
-      .sort((a, b) => +CLAVE.includes(b.ref) - +CLAVE.includes(a.ref) || Object.values(DEF[a.ref as TipoEd].coste ?? {}).reduce((x, v) => x + (v ?? 0), 0) - Object.values(DEF[b.ref as TipoEd].coste ?? {}).reduce((x, v) => x + (v ?? 0), 0));
+    const eds = NODOS_S.filter((n) => n.tipo === 'ed' && llega(n) === era && !INI.has(n.id))
+      .sort((a, b) => puesto(i, a.ref) - puesto(i, b.ref) || Object.values(DEF[a.ref as TipoEd].coste ?? {}).reduce((x, v) => x + (v ?? 0), 0) - Object.values(DEF[b.ref as TipoEd].coste ?? {}).reduce((x, v) => x + (v ?? 0), 0));
     pobs.forEach((pob, j) => L.push({ pob, nombre: NOMBRES_HITO[k++] ?? `Hito ${k}`, era, eds: eds.slice(Math.round((j * eds.length) / pobs.length), Math.round(((j + 1) * eds.length) / pobs.length)).map((n) => n.id) }));
   });
   return L;
@@ -272,7 +293,18 @@ for (const n of NODOS_S) n.coste = puntosDe(n);
 /** Experiencia para llegar a un nivel, y puntos que da cada nivel. */
 export const xpPara = (nivel: number) => Math.round(30 * Math.pow(Math.max(0, nivel - 1), 2.6));
 export const puntosNivel = (nivel: number) => 3 + Math.floor(nivel / 4);
-export const puntosHito = (h: Hito) => 2 + h.era;
+/** puntos de cada hito: en total, por era, los mismos que cuando eran la mitad de hitos */
+export const puntosHito = (h: Hito) => { const L = HITOS.filter((x) => x.era === h.era), k = L.indexOf(h), T = [24, 20, 25, 24, 28][h.era - 1]; return Math.floor(((k + 1) * T) / L.length) - Math.floor((k * T) / L.length); };
+/** v0.99.380: las partidas con la lista vieja de hitos siguen por donde iban: no pierden ningún edificio ni cobran dos veces los puntos.
+ *  Se cuentan como hechos los hitos nuevos que ya tenían cumplidos por gente (o por edificios sabidos). */
+export const VERSION_HITOS = 2;
+function ponerAlDia(s: Saber, pob: number, era: number) {
+  if (s.vh === VERSION_HITOS) return;
+  s.vh = VERSION_HITOS; if (!s.hitos) return; // sin ninguno hecho no hay nada que traducir
+  const ap = new Set(s.ap); let k = 0;
+  while (k < HITOS.length && ((pob >= HITOS[k].pob && era >= HITOS[k].era) || HITOS[k].eds.every((id) => ap.has(id)))) { for (const id of HITOS[k].eds) for (const a of antepasados(id)) ap.add(a); k++; }
+  s.ap = [...ap]; s.hitos = k;
+}
 export const NIVEL_MAX = 150;
 export function nivelDe(xp: number) { let n = 1; while (n < NIVEL_MAX && xp >= xpPara(n + 1)) n++; return n; }
 
@@ -280,7 +312,7 @@ export function nivelDe(xp: number) { let n = 1; while (n < NIVEL_MAX && xp >= x
 export function nuevo(): Saber {
   const ap = new Set<string>(['raiz', ...SECTORES.map((s) => 'sec:' + s.id)]);
   for (const id of INICIALES) if (NODO_S[id]) for (const a of antepasados(id)) ap.add(a);
-  return { ap: [...ap], fama: {}, xp: 0, nivel: 1, pd: 4, hitos: 0 }; // un empujón para los primeros pasos
+  return { ap: [...ap], fama: {}, xp: 0, nivel: 1, pd: 4, hitos: 0, vh: VERSION_HITOS }; // un empujón para los primeros pasos
 }
 /** Saberes de las versiones con fama (v0.99.281-283): la fama ganada pasa a ser experiencia. */
 export function normalizar(s: Saber) {
@@ -303,7 +335,7 @@ export function ganar(s: Saber, pool: string, n: number): number {
 }
 /** Abre los hitos de población alcanzados (en la era que toca): sus edificios se saben solos y dan puntos. */
 export function alcanzarHitos(s: Saber, pob: number, era: number): Hito[] {
-  normalizar(s);
+  normalizar(s); ponerAlDia(s, pob, era);
   const nuevos: Hito[] = [], ap = new Set(s.ap);
   while ((s.hitos ?? 0) < HITOS.length) {
     const h = HITOS[s.hitos ?? 0]; if (pob < h.pob || era < h.era) break;

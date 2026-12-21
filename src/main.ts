@@ -394,7 +394,7 @@ const estado = {
   emerg: EM.nuevasEmergencias(),
   /** v1.4: minería (lo extraído de cada yacimiento y galerías cerradas). */
   minas: MN.nuevasMinas(),
-  desbloqueado: {} as Record<string, 1>,
+  desbloqueado: { v380: 1 } as Record<string, 1>,
   tutorial: TU.nuevoTut(),
   equipo: MI.nuevoEquipo(),
   /** v0.92: registro de animales cazados y plantas recogidas (para las ofrendas del castillo) */
@@ -596,6 +596,8 @@ function cargar(d: Datos | null) {
     estado.minas = MN.normalizar(d.minas);
     estado.desbloqueado = d.desbloqueado ?? {};
     estado.tutorial = d.tutorial ? { ...TU.nuevoTut(), ...d.tutorial } : (d.ciudad ? { paso: TU.NUCLEO.length, saltado: false, vistos: Object.fromEntries(TU.ORDEN_INTROS.map((i) => [i, 1])) as Record<string, 1> } : TU.nuevoTut());
+    if (d.desbloqueado?.construir && !d.desbloqueado.v380) for (const p of DB.PIEZAS_380) estado.desbloqueado[p] = 1; // v0.99.380: a las partidas de antes no se les esconde nada
+    estado.desbloqueado.v380 = 1;
     migrarDesb = !d.desbloqueado; // partida antigua: se desbloquea lo ya conseguido sin anunciarlo
     // v0.99.10: los avances nuevos que cierran edificios y tropas se regalan si ya los tenías o tu era ya los pasó
     if (d.eco) TC.migrar(estado.eco, E.eraDe(estado.eco), (t) => estado.eco.edificios.some((b) => b.tipo === t) || estado.mil.unidades.some((u) => u.bando === 'rey' && u.tipo === t));
@@ -6800,7 +6802,8 @@ let avisosParados = false;
 /** Progreso del jugador (lo que leen los desbloqueos de interfaz). */
 function progresoUI(): DB.Progreso {
   const eco = estado.eco, c = estado.ciudad;
-  return { ciudad: !!c, nivelCiudad: c ? E.tierCastillo(c.nivel) : 1, edificios: eco.edificios.filter((b) => b.obra <= 0).length, casas: eco.edificios.filter((b) => b.tipo === 'casa').length, poblacion: eco.poblacion, era: E.eraDe(eco), nivelRey: H.nivelDe(estado.reino.xp), soldados: estado.mil.unidades.filter((u) => u.bando === 'rey').length, imperiosVistos: Object.keys(estado.descubierto).filter((k) => k.startsWith('i:')).length, items: Object.values(estado.mochila).reduce((a, n) => a + (n ?? 0), 0), enLinea: red.enLinea, minerales: Object.keys(estado.equipo.vistos ?? {}).length };
+  return { ciudad: !!c, nivelCiudad: c ? E.tierCastillo(c.nivel) : 1, edificios: eco.edificios.filter((b) => b.obra <= 0).length, casas: eco.edificios.filter((b) => b.tipo === 'casa').length, poblacion: eco.poblacion, era: E.eraDe(eco), nivelRey: H.nivelDe(estado.reino.xp), soldados: estado.mil.unidades.filter((u) => u.bando === 'rey').length, imperiosVistos: Object.keys(estado.descubierto).filter((k) => k.startsWith('i:')).length, items: Object.values(estado.mochila).reduce((a, n) => a + (n ?? 0), 0), enLinea: red.enLinea, minerales: Object.keys(estado.equipo.vistos ?? {}).length,
+    hitos: eco.saber?.hitos ?? 0, minutos: (eco.tActivo ?? 0) / 60, damas: Object.keys(estado.emerg.his.prog).length + HR.consortes(estado.emerg.his, estado.emerg.cor, Date.now() / 1000).length, dioses: Object.keys(estado.panteon.dioses).length, fama: Object.values(estado.renombre.c).filter((x) => x > 0).length };
 }
 const nuevoHasta: Record<string, number> = {};
 document.getElementById('acciones')?.addEventListener('click', (e) => {
@@ -6813,13 +6816,16 @@ function bloqueada(p: DB.IdPieza): boolean {
   avisar(`Aún cerrado. ${DB.PIEZAS[p].nombre}: ${DB.PIEZAS[p].falta}.`, 'mal'); A.sonar('ui-error', 1, 250); // v0.99.350: se nota que está cerrado
   return true;
 }
-let desbT = 0, migrarDesb = false;
+let desbT = 0, migrarDesb = false, ultPieza = 0;
 function revisarPiezasUI(dt: number) {
   desbT -= dt; if (desbT > 0) return; desbT = 1;
-  const nv = DB.nuevas(estado.desbloqueado, progresoUI());
+  let nv = DB.nuevas(estado.desbloqueado, progresoUI());
   if (migrarDesb) { migrarDesb = false; for (const i of nv) estado.desbloqueado[i] = 1; actualizarBotones(); return; }
   const ya = Date.now(), cad = Object.keys(nuevoHasta).filter((k) => nuevoHasta[k] <= ya);
   if (cad.length) { for (const k of cad) delete nuevoHasta[k]; actualizarBotones(); }
+  // v0.99.380: lo de fundar, a la vez; lo demás, de uno en uno, para que dé tiempo a mirarlo
+  const yaMismo = nv.filter((i) => DB.AL_FUNDAR.includes(i));
+  if (yaMismo.length) nv = yaMismo; else if (nv.length && ya - ultPieza > 12000 && !document.querySelector('#carta-hito:not(.fuera)')) { nv = nv.slice(0, 1); ultPieza = ya; } else nv = [];
   if (!nv.length) return;
   for (const i of nv) { estado.desbloqueado[i] = 1; nuevoHasta[i] = Date.now() + 45000; if (i !== 'minimapa' && i !== 'guia_mina') avisar(`🔓 Nuevo: ${DB.PIEZAS[i].icono} ${DB.PIEZAS[i].nombre} — ${DB.PIEZAS[i].pista}`, 'bien'); }
   if (nv.length) A.sonar('terminado', 0.6);
@@ -6839,13 +6845,11 @@ function actualizarBotones() {
   $('b-elegir').classList.toggle('activo', eligiendoSitio);
   const ab = (id: string, p: DB.IdPieza) => { const b = $(id); b.hidden = !estado.desbloqueado[p]; b.classList.toggle('nuevo', !!estado.desbloqueado[p] && ahoraNuevo(p)); };
   $('b-ciudad').hidden = !c;
-  ab('b-construir', 'construir'); ab('b-caminos', 'caminos'); ab('b-orden', 'orden'); ab('b-mochila', 'mochila'); ab('b-ciudadania', 'ciudadanos'); ab('b-corona', 'rey'); ab('b-arbol', 'construir'); ab('b-imperios', 'imperios'); ab('b-reinos', 'reinos'); ab('b-vista', 'vista');
+  ab('b-construir', 'construir'); ab('b-caminos', 'caminos'); ab('b-orden', 'orden'); ab('b-mochila', 'mochila'); ab('b-ciudadania', 'ciudadanos'); ab('b-corona', 'rey'); ab('b-arbol', 'saber'); ab('b-libro', 'libro'); ab('b-diario', 'diario'); ab('b-capas', 'capas'); ab('b-harem', 'harem'); ab('b-panteon', 'panteon'); ab('b-fama', 'fama'); ab('b-tactico', 'tactico'); ab('b-mando', 'mando'); ab('b-imperios', 'imperios'); ab('b-reinos', 'reinos'); ab('b-vista', 'vista');
   $('mapa-caja').classList.toggle('oculto-prog', !estado.desbloqueado.minimapa);
   $('b-construir').classList.toggle('activo', !$('menu-construir').hidden);
   $('b-caminos').classList.toggle('activo', pintandoCamino);
   $('b-orden').querySelector('span')!.textContent = estado.mil.unidades.some((u) => u.orden) ? 'Tropas: con órdenes' : estado.mil.orden === 'seguir' ? 'Tropas: te siguen' : 'Tropas: defienden';
-  $('b-tactico').hidden = $('b-orden').hidden;
-  $('b-mando').hidden = $('b-orden').hidden;
   $('b-mando').classList.toggle('activo', moviendoCompania !== null);
   $('b-tactico').classList.toggle('activo', tactico);
   $('recursos').hidden = !c;
@@ -6990,11 +6994,11 @@ function pintarColoniasDock() {
 }
 function actualizarDock() {
   const sinC = !estado.ciudad; const g = document.getElementById('b-genealogia'), sa = document.getElementById('b-salon');
-  if (g) g.hidden = sinC; if (sa) sa.hidden = sinC;
+  if (g) g.hidden = sinC || !estado.desbloqueado.genealogia; if (sa) sa.hidden = sinC || !estado.desbloqueado.salon; // v0.99.380
   document.querySelectorAll<HTMLElement>('#dock .dk-grupo').forEach((w) => {
     const bs = [...w.querySelectorAll<HTMLElement>('.dk-lista > button')];
     const hayCol = w.dataset.g === 'ciudad' && estado.eco.edificios.some((b) => b.tipo === 'colonia' && b.obra <= 0);
-    w.hidden = !hayCol && bs.every((b) => b.hidden);
+    w.hidden = !hayCol && bs.every((b) => b.hidden || (b.id === 'b-rey' && w.dataset.g === 'ejercito')); // v0.99.380: sin tropas ni mochila aún no hay pestaña de Ejército
     w.classList.toggle('nuevo', bs.some((b) => !b.hidden && b.classList.contains('nuevo')));
     w.classList.toggle('activo', bs.some((b) => !b.hidden && b.classList.contains('activo')));
   });
@@ -7548,7 +7552,7 @@ let firmaDiario = '';
 function marcarBotonDiario() {
   const b = document.getElementById('b-diario'); if (!b) return;
   const d = estado.diario;
-  b.hidden = !estado.ciudad;
+  b.hidden = !estado.ciudad || !estado.desbloqueado.diario;
   const pend = d.encargos.filter((e) => e.hecho < e.meta).length;
   b.classList.toggle('aviso-cofre', false);
   b.title = `Diario: encargos y aventuras (${pend ? `${pend} pendientes` : 'todo hecho hoy'})`;
@@ -7580,10 +7584,44 @@ function famaS(pool: string, n: number) {
 /** v0.99.284: hitos de población (como Cities: Skylines): al llegar a cierta gente se abren edificios nuevos y dan puntos */
 let hitoT = 0, ultEntrada = performance.now();
 for (const ev of ['keydown', 'pointerdown', 'wheel', 'touchstart']) addEventListener(ev, () => { ultEntrada = performance.now(); }, { passive: true, capture: true });
+/** v0.99.380: al llegar a un hito sale una tarjeta con los dibujos de lo que se abre (se toca uno y se construye) y lo que vendrá después.
+ *  No para el juego: se va sola, y con el cursor encima espera. */
+const enCartaHito = new Set<TipoEd>();
+let cartaHitoT = 0;
+function cartaHito(hs: SAB.Hito[]) {
+  let el = document.getElementById('carta-hito');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'carta-hito'; el.dataset.test = 'carta-hito'; document.body.append(el);
+    const irse = () => { clearTimeout(cartaHitoT); el!.classList.add('fuera'); };
+    el.addEventListener('mouseenter', () => clearTimeout(cartaHitoT)); el.addEventListener('mouseleave', () => { cartaHitoT = window.setTimeout(irse, 5000); });
+    el.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-hito-ed]'); irse();
+      if (b) { abrirMenu(); elegirEdificio(b.dataset.hitoEd as TipoEd); }
+    });
+  }
+  const u = hs[hs.length - 1], eds = hs.flatMap((h) => h.eds).map((id) => SAB.NODO_S[id].ref as TipoEd), pts = hs.reduce((a, h) => a + SAB.puntosHito(h), 0), ver = eds.slice(-8);
+  eds.forEach((t) => enCartaHito.add(t));
+  el.innerHTML = `<button class="ch-x" title="Cerrar">x</button><small>${u.pob} habitantes</small><h3>${esc(u.nombre)}</h3>
+    <div class="ch-eds">${ver.map((t) => `<button data-hito-ed="${t}" title="${esc(E.DEF[t].desc)}"><img src="${fotoEd(t)}" alt=""><b>${esc(E.DEF[t].nombre)}</b></button>`).join('')}</div>
+    <p>${eds.length > ver.length ? `Y ${eds.length - ver.length} más en el menú de construir. ` : ''}${pts ? `Ganas ${pts} ${pts > 1 ? 'puntos' : 'punto'} de saber.` : 'Toca uno para construirlo.'}</p>`;
+  el.classList.remove('fuera'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+  clearTimeout(cartaHitoT); cartaHitoT = window.setTimeout(() => el!.classList.add('fuera'), 14000);
+  A.sonar('victoria'); JG.confeti(estado.ciudad!.x, estado.ciudad!.y - 1.5, 40);
+}
+/** v0.99.380: lo próximo que se abrirá, siempre a la vista (los edificios, en sombra, para que piquen la curiosidad) */
+function htmlProximo(): string {
+  const s = estado.eco.saber, h = s && SAB.siguienteHito(s); if (!h) return '';
+  const pob = Math.floor(estado.eco.poblacion), era = E.eraDe(estado.eco), falta = Math.max(0, h.pob - pob), r = RTM.siguiente(estado.eco);
+  const txt = h.era > era ? `en la ${E.ERAS[h.era - 1].nombre}` : falta === 1 ? 'falta 1 vecino' : `faltan ${falta} vecinos`;
+  return `<div class="bal-prox"><div><b>Próximo: ${esc(h.nombre)}</b><span>${txt}</span></div><i class="barra"><i style="width:${Math.round(Math.min(1, pob / h.pob) * 100)}%"></i></i>
+    <div class="bp-eds">${h.eds.slice(0, 6).map((id) => `<img src="${fotoEd(SAB.NODO_S[id].ref as TipoEd)}" alt="" title="${esc(SAB.NODO_S[id].nombre)}">`).join('')}</div>${r && r.faltan <= 10 ? `<small>Se acerca: ${esc(r.d.nombre.toLowerCase())}</small>` : ''}</div>`;
+}
 function mirarHitos(dt: number) {
   hitoT -= dt; if (hitoT > 0) return; hitoT = 1;
   const eco = estado.eco, s = eco.saber; if (!s || !estado.ciudad) return;
-  for (const h of SAB.alcanzarHitos(s, eco.poblacion, E.eraDe(eco))) {
+  const hechos = SAB.alcanzarHitos(s, eco.poblacion, E.eraDe(eco));
+  if (hechos.length && !enInicio) { cartaHito(hechos); firmaMenu = ''; firmaBalance = ''; guardar(); }
+  else for (const h of hechos) {
     const ns = h.eds.map((id) => SAB.NODO_S[id].nombre);
     A.sonar('victoria');
     avisar(`Hito «${h.nombre}» (${h.pob} habitantes): ${ns.length ? 'ya puedes construir ' + ns.join(', ') + '. ' : ''}+${SAB.puntosHito(h)} puntos de saber.`, 'bien');
@@ -17124,7 +17162,8 @@ function pintarBalance() {
   }
   const malos = ds.filter((d) => d.nivel !== 'bien'), buenos = ds.filter((d) => d.nivel === 'bien');
   const pet = htmlTraicion() + htmlCrisis() + htmlConsejo() + htmlPeticion();
-  const f = ds.map((d) => d.id + d.nivel + d.texto).join('|') + balanceAbierto + pet;
+  const prox = htmlProximo();
+  const f = ds.map((d) => d.id + d.nivel + d.texto).join('|') + balanceAbierto + pet + prox;
   if (f === firmaBalance) return;
   firmaBalance = f;
   box.hidden = false;
@@ -17134,7 +17173,7 @@ function pintarBalance() {
       (abierta ? `<p>${d.consejo}</p>${sug ? `<button class="mini primario" data-bal-ed="${sug}">🏗 ${E.DEF[sug].nombre}</button>` : ''}` : '') + '</div>';
   };
   box.innerHTML = `<div class="cab"><b>Tu ciudad pide</b><span>${malos.length ? `${malos.length} ${malos.length > 1 ? 'cosas' : 'cosa'}` : '✔ en equilibrio'}</span></div>` + pet +
-    malos.map(linea).join('') + `<div class="bal-bien">${buenos.map((d) => `<span title="${d.texto}: ${d.consejo}" data-bal="${d.id}">${d.icono}</span>`).join('')}</div>`;
+    malos.map(linea).join('') + `<div class="bal-bien">${buenos.map((d) => `<span title="${d.texto}: ${d.consejo}" data-bal="${d.id}">${d.icono}</span>`).join('')}</div>` + prox;
 }
 $('balance').addEventListener('click', (e) => {
   const t = e.target as HTMLElement;
@@ -17768,7 +17807,7 @@ function revisarDesbloqueos() {
   const c = estado.ciudad;
   if (!c) return;
   const ahora = new Set(E.ORDEN_ED.filter((t) => E.desbloqueado(estado.eco, t, c.nivel)));
-  if (desbloqueadosAntes) for (const t of ahora) if (!desbloqueadosAntes.has(t)) { avisar(`🔓 ¡Nuevo edificio desbloqueado: ${E.DEF[t].nombre}!`, 'bien'); A.sonar('objetivo', 0.7); firmaMenu = ''; }
+  if (desbloqueadosAntes) for (const t of ahora) if (!desbloqueadosAntes.has(t) && !enCartaHito.has(t)) { avisar(`🔓 ¡Nuevo edificio desbloqueado: ${E.DEF[t].nombre}!`, 'bien'); A.sonar('objetivo', 0.7); firmaMenu = ''; }
   desbloqueadosAntes = ahora;
 }
 function pintarRPG() {
