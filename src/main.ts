@@ -7872,6 +7872,12 @@ function botonEd(t: TipoEd) {
 /** Edificios que se pueden levantar ya (sin candado, de tu era): para el contador de cada apartado. */
 const disponible = (t: TipoEd) => !E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1) && (E.DEF[t].era ?? 1) <= E.eraDe(estado.eco);
 const visibleEd = (t: TipoEd) => trucos.libre || ((E.DEF[t].era ?? 1) <= E.eraDe(estado.eco) + 1 && (!E.REQUISITO[t]?.hallazgo || (estado.eco.hallazgos ?? []).includes(E.REQUISITO[t]!.hallazgo!))); // v0.99.159: lo que se descubre (la forja polar) no se ve antes
+/** v0.99.384: para no abrumar, el menú enseña lo que ya puedes levantar y lo del próximo hito; lo demás, con «ver todo» (el buscador siempre lo encuentra). */
+let menuTodo = localStorage.getItem('era.menuTodo') === '1';
+const alAlcance = (t: TipoEd) => {
+  if (trucos.libre || menuTodo || disponible(t)) return true;
+  const h = SAB.HITO_DE['ed:' + t]; return h === undefined ? (E.DEF[t].era ?? 1) <= E.eraDe(estado.eco) && estado.eco.edificios.some((b) => b.tipo === t) : h <= (estado.eco.saber?.hitos ?? 0);
+};
 const filtroPuedo = (t: TipoEd) => !menuSoloPuedo || (disponible(t) && E.puedePagar(estado.eco, E.DEF[t].coste));
 function pintarMenu() {
   const m = $('menu-construir');
@@ -7886,18 +7892,20 @@ function pintarMenu() {
   }
   if (!menuAp) menuAp = localStorage.getItem('era.menuAp') ?? 'ciudad';
   if (!menuSub) menuSub = 'todo';
-  const firma = E.ORDEN_ED.map((t) => +E.puedePagar(estado.eco, E.DEF[t].coste) + (E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1) ?? '')).join('') + colocando + edDetalle + menuAp + menuSub + menuBusca + menuSoloPuedo + E.eraDe(estado.eco);
+  const firma = E.ORDEN_ED.map((t) => +E.puedePagar(estado.eco, E.DEF[t].coste) + (E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1) ?? '')).join('') + colocando + edDetalle + menuAp + menuSub + menuBusca + menuSoloPuedo + menuTodo + (estado.eco.saber?.hitos ?? 0) + E.eraDe(estado.eco);
   if (firma === firmaMenu) return;
   firmaMenu = firma;
   const rec = recientesEd().filter(visibleEd);
   const ap = menuAp === 'recientes' ? null : MCO.apartado(menuAp), sb = ap && menuSub !== 'todo' ? MCO.sub(ap, menuSub) : null;
   // pestañas de apartados (siempre a la vista)
   $('mc-cats').innerHTML = (rec.length ? `<button class="mc-cat ${menuAp === 'recientes' ? 'activo' : ''}" data-ap="recientes"><span class="mc-ico"><img src="${iconoUI('reloj')}" alt=""></span><b>Recientes</b></button>` : '') + MCO.APARTADOS.map((a) => {
-    const eds = MCO.edificiosDe(a), n = eds.filter(disponible).length, puede = eds.some((t) => disponible(t) && E.puedePagar(estado.eco, E.DEF[t].coste));
+    const eds = MCO.edificiosDe(a); if (a.id !== menuAp && !a.subs.some((x) => x.herramienta) && !eds.some((t) => visibleEd(t) && alAlcance(t))) return '';
+    const n = eds.filter(disponible).length, puede = eds.some((t) => disponible(t) && E.puedePagar(estado.eco, E.DEF[t].coste));
     return `<button class="mc-cat ${a.id === menuAp ? 'activo' : ''} ${puede ? 'puede' : ''}" data-ap="${a.id}" data-test="ap-${a.id}" title="${esc(a.desc)}"><span class="mc-ico"><img src="${icoApartado(a)}" alt=""></span><b>${a.nombre}</b>${n ? `<i>${n}</i>` : ''}</button>`;
   }).join('');
   // subapartados
   $('mc-subs').innerHTML = ap ? `<button class="mc-sub ${!sb ? 'activo' : ''}" data-sub="todo">Todo</button>` + ap.subs.map((x) => {
+    if (!x.herramienta && sb?.id !== x.id && !x.eds.some((t) => visibleEd(t) && alAlcance(t))) return '';
     const n = x.eds.filter(disponible).length, ico = x.herramienta ? `<img class="mc-sico" src="${iconoUI(x.herramienta === 'muros' ? 'muro' : x.herramienta === 'rampas' ? 'rampa' : 'camino')}" alt="">` : '';
     return `<button class="mc-sub ${sb?.id === x.id ? 'activo' : ''} ${x.herramienta ? 'herr' : ''} ${n || x.herramienta ? '' : 'vacio'}" data-sub="${x.id}" data-test="sub-${x.id}" title="${esc(x.desc)}">${ico}${x.nombre}${n ? ` <i>${n}</i>` : ''}</button>`;
   }).join('') : '';
@@ -7912,13 +7920,17 @@ function pintarMenu() {
   else if (ap && !sb) {
     html = ap.subs.map((x) => {
       if (x.herramienta) return `<div class="mc-grupo ${gruposPlegados.has(menuAp + ':' + x.id) ? 'cerrado' : ''}"><h4 data-grupo="${menuAp}:${x.id}">${x.nombre}</h4><button class="mc-herr" data-sub="${x.id}"><img src="${iconoUI(x.herramienta === 'muros' ? 'muro' : x.herramienta === 'rampas' ? 'rampa' : 'camino')}" alt=""> <b>${x.nombre}</b><small>${x.desc}</small></button></div>`;
-      const l = x.eds.filter((t) => visibleEd(t) && filtroPuedo(t));
+      const l = x.eds.filter((t) => visibleEd(t) && alAlcance(t) && filtroPuedo(t));
       return l.length ? `<div class="mc-grupo ${gruposPlegados.has(menuAp + ':' + x.id) && !menuBusca ? 'cerrado' : ''}"><h4 data-grupo="${menuAp}:${x.id}">${x.nombre} <i class="mc-n">${l.length}</i> <small>${x.desc}</small></h4><div class="mc-tira">${l.map(botonEd).join('')}</div></div>` : '';
     }).join('') || '<div class="mc-vacio">Aún no hay nada aquí: llega en eras futuras.</div>';
-  } else if (sb) html = tarjetas(sb.eds.filter(visibleEd), 'Aún no hay nada aquí: llega en eras futuras.');
+  } else if (sb) html = tarjetas(sb.eds.filter((t) => visibleEd(t) && alAlcance(t)), 'Aún no hay nada aquí: se abre más adelante.');
+  if (!q && ap && !trucos.libre) { // lo que queda por llegar: solo cuántos son
+    const n = (sb ? sb.eds : MCO.edificiosDe(ap)).filter((t) => { if (!visibleEd(t)) return false; const v = menuTodo; menuTodo = false; const a = alAlcance(t); menuTodo = v; return !a; }).length;
+    if (n) html += `<button class="mc-resto" data-resto>${menuTodo ? 'Ocultar lo que aún está lejos' : `${n} más por descubrir: ver todo`}</button>`;
+  }
   $('mc-cuerpo').innerHTML = html;
   const det = edDetalle ?? colocando;
-  $('mc-detalle').innerHTML = det ? `<b>${E.DEF[det].nombre}.</b> ${E.DEF[det].desc}` : ap ? `${ap.desc} <span class="mc-pista">Pasa el ratón (o mantén pulsado) sobre un edificio para ver su ficha.</span>` : '<span class="mc-pista">Pasa el ratón (o mantén pulsado) sobre un edificio para ver su ficha.</span>';
+  $('mc-detalle').innerHTML = det ? `<b>${E.DEF[det].nombre}.</b> ${E.DEF[det].desc}` : ap ? `${ap.desc} <span class="mc-pista">${TACTIL ? 'Mantén pulsado' : 'Pasa el ratón por'} un edificio para ver su ficha.</span>` : `<span class="mc-pista">${TACTIL ? 'Mantén pulsado' : 'Pasa el ratón por'} un edificio para ver su ficha.</span>`;
 }
 /** Ficha flotante de un edificio: sus cuatro vistas, coste (lo que tienes y lo que falta), datos, requisitos y mejora de era. */
 function pintarFicha(t: TipoEd, ancla: HTMLElement | null, movil: boolean) {
@@ -7996,6 +8008,7 @@ function menuArriba() {
       localStorage.setItem('era.gruposPlegados', JSON.stringify([...gruposPlegados]));
       gr.parentElement!.classList.toggle('cerrado', cerrar); A.sonar('clic'); return;
     }
+    if ((e.target as HTMLElement).closest('[data-resto]')) { menuTodo = !menuTodo; localStorage.setItem('era.menuTodo', menuTodo ? '1' : '0'); firmaMenu = ''; A.sonar('menu-abrir'); return pintarMenu(); }
     const apB = (e.target as HTMLElement).closest<HTMLElement>('[data-ap]');
     if (apB && menuPlegado) { plegarMenu(false); if (apB.dataset.ap === menuAp) return; }
     else if (apB && apB.dataset.ap === menuAp && !menuBusca) return plegarMenu(true);
@@ -8534,7 +8547,7 @@ function pintarRecursos() {
     $('r-' + r).innerHTML = r === 'oro' ? `${v}` : `${v}<span class="cap">/${cap}</span>`;
     $('r-' + r).className = r !== 'oro' && v >= cap ? 'lleno' : '';
     const tt = $('t-' + r);
-    tt.textContent = `${t[r] >= 0 ? '+' : ''}${t[r].toFixed(0)}/min`;
+    tt.textContent = `${t[r] >= 0 ? '+' : ''}${t[r].toFixed(0)}${innerWidth <= 720 ? '' : '/min'}`;
     tt.className = t[r] < 0 ? 'neg' : '';
   }
   pintarFijados();
@@ -8552,7 +8565,7 @@ function pintarRecursos() {
   tp.title = `Habitantes / viviendas. Felicidad ${fel} %${cont ? ` (contaminación ${cont})` : ''}: por debajo del 60 % se pagan menos impuestos y por debajo del 30 % no llega gente nueva.` +
     `\nClases: 🔧 ${cl.n.ingeniero} ingenieros (desgaste −${Math.round((1 - cl.desgaste) * 100)} %) · 🦎 ${cl.n.domador} domadores (crías +${Math.round(cl.crias * 100)} %) · 👑 ${cl.n.noble} nobles (impuestos +${Math.round(cl.oro * 100)} %)`;
   const tpob = $('t-pob');
-  if (tpob) { tpob.textContent = `${fel >= 70 ? 'contentos' : fel >= 45 ? 'tranquilos' : fel >= 25 ? 'enfadados' : 'furiosos'} ${fel} %`; tpob.className = fel < 45 ? 'neg' : ''; }
+  if (tpob) { tpob.textContent = innerWidth <= 720 ? `${fel} %` : `${fel >= 70 ? 'contentos' : fel >= 45 ? 'tranquilos' : fel >= 25 ? 'enfadados' : 'furiosos'} ${fel} %`; tpob.className = fel < 45 ? 'neg' : ''; }
 }
 
 // ---------------- Simulación ----------------
@@ -16720,7 +16733,7 @@ function accion() {
   if (temploCercaRey()) return entrarTemplo();
   if (tabernaLibreCerca()) return entrarTabernaLibre();
   if (temploLibreCerca()) return entrarTemploLibre();
-  if (salonCercaRey()) return entrarSalon(); // v0.99.180
+  if (estado.desbloqueado.salon && salonCercaRey()) return entrarSalon(); // v0.99.180
   if (puenteHabCerca()) return poblarPuente(); // v0.99.189
   const cu = cuevaCercaRey();
   if (cu) return entrarCueva(cu);
@@ -18039,7 +18052,7 @@ function pintarAccion() {
     else if (temploCercaRey()) t = '🕯 Entrar en el templo y hacer una ofrenda (E)';
     else if (tabernaLibreCerca()) t = `🍺 Entrar en la taberna (E)`;
     else if (temploLibreCerca()) t = `🕯 Entrar en el templo (E)`;
-    else if (salonCercaRey()) t = '🏰 Entrar en tu salón del trono y decorarlo (E)';
+    else if (estado.desbloqueado.salon && salonCercaRey()) t = '🏰 Entrar en tu salón del trono y decorarlo (E)';
     else if (puenteHabCerca()) { const q = PH.siguiente(estado.eco.puentesHab ?? [], K.clave(Math.floor(estado.rey.x), Math.floor(estado.rey.y)))!; t = `${q === 'casa' ? '🏠 Levantar una casa sobre el puente (+4 vivienda)' : '🏪 Convertirla en tienda (+2 % oro)'} (E · ${textoCoste(PH.COSTE[q])})`; }
     else if (cuv) t = `🕳 Entrar en la cueva (E)`;
     else if (mzc) t = `🏚 Entrar en ${MZ.TEMAS[mzc.tema].nombre.toLowerCase()} · nivel ${MZ.nivelDe(estado.mazmorras, mzc)}${mzc.errante ? ` · se cierra en ${MZ.minutosRestantes(mzc, Date.now() / 1000)} min` : ''}${textoSellada(mzc)} (E)`;
