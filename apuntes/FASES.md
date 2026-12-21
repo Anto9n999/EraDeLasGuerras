@@ -460,3 +460,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.352: Libro del mundo legible: flechas de página y pestañas con icono; flechas visibles en todo el juego
 - v0.99.353: Cadena de mando con tarjetas anchas y requisito claro; porcentajes de Ajustes legibles
 - v0.99.354: Eventos del mundo nuevos: caravana asaltada (bandidos de verdad), manadas que migran, cometas con mineral raro y eclipse con altar; iconos pixel en los eventos del mapa
+- v0.99.355: Fama por comarca: cada comarca recuerda lo que haces (bandidos, eventos, enemigos); con más fama, descuentos y premios mayores, y desde Respetado su gente te pide encargos (limpiarla o ir a un sitio marcado). Ventana Fama en el grupo Mundo. Los territorios ya se guardan

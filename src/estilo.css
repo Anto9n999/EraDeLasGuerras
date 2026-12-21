@@ -2428,3 +2428,19 @@ body.m-aerea #aviso { top: 118px !important; } /* v0.99.270: los avisos debajo d
 .mando-caja .rango:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 3px 0 #b8925a, 0 4px 10px rgba(60, 30, 10, .18); }
 /* v0.99.353: los porcentajes de Ajustes con letra normal (en la pixelada el 5 parecía un 8) */
 #dlg-opciones .aj-num { font-family: inherit !important; font-family: system-ui, sans-serif !important; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 46px; text-align: right; }
+
+/* v0.99.355: Fama en las comarcas */
+.fama-caja { width: min(620px, 94vw); }
+#fama-cuerpo { max-height: min(62vh, 560px); overflow-y: auto; padding-right: 4px; }
+.fama-fila { background: rgba(255, 248, 230, .55); border: 1px solid #c8a878; border-radius: 6px; padding: 8px 12px; margin: 8px 0; box-shadow: 0 2px 0 rgba(120, 80, 40, .18); }
+.fama-fila.aqui { border-color: #a0522d; box-shadow: 0 0 0 2px rgba(160, 82, 45, .25), 0 2px 0 rgba(120, 80, 40, .18); }
+.fama-cab { display: flex; align-items: baseline; gap: 8px; margin-bottom: 5px; }
+.fama-cab b { font-size: 16px; color: #3a2414; }
+.fama-cab small { color: #8a3a1e; font-style: italic; }
+.fama-nv { margin-left: auto; font-weight: 700; font-size: 13px; padding: 1px 9px; border-radius: 10px; background: #e8dcc0; color: #5a4a30; border: 1px solid #b89c70; }
+.fama-nv.n1 { background: #e6e0c8; } .fama-nv.n2 { background: #d8e8c0; color: #2a5a1a; } .fama-nv.n3 { background: #c8dcf0; color: #1a3a6a; }
+.fama-nv.n4 { background: #f0d890; color: #6a4a00; } .fama-nv.n5 { background: #e8b050; color: #4a1a00; border-color: #8a5a10; }
+.fama-fila .barra { height: 7px; border-radius: 4px; background: #d8c8a8; overflow: hidden; margin-bottom: 4px; }
+.fama-fila .barra i { display: block; height: 100%; background: linear-gradient(90deg, #a0522d, #d8a040); }
+.fama-fila small { display: block; color: #5a4a36; font-size: 12.5px; line-height: 1.35; }
+.fama-enc { margin-top: 6px; padding: 5px 8px; background: rgba(160, 82, 45, .1); border-left: 3px solid #a0522d; font-size: 13.5px; color: #3a2414; }

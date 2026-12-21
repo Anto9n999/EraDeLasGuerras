@@ -126,6 +126,7 @@ import * as CO from './juego/comercio';
 import * as MG from './juego/mercado';
 import * as P from './juego/pasos';
 import * as ZN from './juego/zonas';
+import * as RNM from './juego/renombre'; // v0.99.355: fama por comarca
 import * as MV from './juego/maravillas';
 import * as TC from './juego/tecnologia';
 import * as HL from './juego/habilidades';
@@ -408,6 +409,7 @@ const estado = {
   /** v1.2: poblados NPC vencidos que están en tu área de influencia (dan tributo; no son tuyos). */
   influencia: {} as IM.Influencia,
   terr: TERR.nuevoTerr(), // v0.99.333
+  renombre: RNM.nuevo(), // v0.99.355: fama por comarca
   /** v0.45: caravanas de camino a tu ciudad (nada llega de la nada). */
   transporte: TR.nuevoTransporte(),
   /** v0.27: nivel, equipo, aspecto, héroes y linaje del Rey. */
@@ -507,6 +509,7 @@ function cargar(d: Datos | null) {
     estado.imperios = IM.normalizar(d.imperios);
     estado.influencia = d.influencia ?? {};
   estado.terr = TERR.normalizarTerr(d.terr);
+  estado.renombre = RNM.normalizar(d.renombre); // v0.99.355
     estado.transporte = d.transporte ?? TR.nuevoTransporte();
     estado.mochila = d.mochila ?? {};
     estado.z4 = Z4.normalizarZ4(d.z4);
@@ -592,7 +595,7 @@ function datosPartida() {
   if (expSucio && expSubt) { estado.z5.explorado = Z5.codificarExplorado(expSubt); expSucio = false; } // v0.99.311
   return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz };
+    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre }; // v0.99.355: los territorios no se guardaban
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -807,7 +810,7 @@ function tickAsaltadores(dt: number, eco: Economia) {
     const p = ASL.botin(b, era, Math.random());
     eco.rec.oro += p.oro; for (const [q, v] of Object.entries(p.rec) as [Recurso, number][]) eco.rec[q] = (eco.rec[q] ?? 0) + v;
     if (MI.dar(estado.equipo, p.mineral, p.n)) avisar(`Mineral nuevo: ${MI.MINERALES[p.mineral].nombre}.`, 'bien');
-    A.sonar('victoria', 0.7);
+    A.sonar('victoria', 0.7); famaComarca(r.x, r.y, 3); // v0.99.355
     avisar(`Has vencido a ${b.nombre.toLowerCase()}: recuperas ${p.oro} oro, ${Object.entries(p.rec).map(([q, v]) => `${v} de ${q}`).join(', ')} y ${p.n} ${MI.MINERALES[p.mineral].nombre.toLowerCase()}.`, 'bien');
     JG.flotar(r.x, r.y - 1.6, `+${p.oro} oro`, '#ffe070'); guardar(); return;
   }
@@ -6595,10 +6598,10 @@ const GRUPOS_DOCK: { id: string; ico: () => string; nombre: string; que: string;
   { id: 'ciudad', ico: () => spriteCastillo[4].toDataURL(), nombre: 'Ciudad', que: 'Vecinos, caminos, colonias', ids: ['b-ciudad', 'b-ciudadania', 'b-caminos', 'b-capas', 'b-diario'] },
   { id: 'ejercito', ico: () => iconoUI('espadas'), nombre: 'Ejército', que: 'Tropas, órdenes, Rey', ids: ['b-orden', 'b-tactico', 'b-mando', 'b-rey', 'b-mochila'] },
   { id: 'palacio', ico: () => iconoCorona, nombre: 'Palacio', que: 'Trono, harén, linaje', ids: ['b-corona', 'b-salon', 'b-harem', 'b-panteon', 'b-genealogia'] }, // v0.99.201
-  { id: 'mundo', ico: () => iconoUI('mundo'), nombre: 'Mundo', que: 'Imperios, reinos, libro', ids: ['b-imperios', 'b-reinos', 'b-libro'] },
+  { id: 'mundo', ico: () => iconoUI('mundo'), nombre: 'Mundo', que: 'Imperios, reinos, libro', ids: ['b-imperios', 'b-reinos', 'b-libro', 'b-fama'] },
 ];
 let dockAbierto: string | null = null;
-const ICONO_BOTON: Record<string, string> = { 'b-pantalla': 'pantalla', 'b-ayuda': 'ayuda', 'b-opciones': 'engranaje', 'b-capas': 'mapa', 'b-diario': 'lista', 'b-harem': 'anillo', 'b-panteon': 'tridente', 'b-libro': 'libro', 'b-genealogia': 'linaje', 'b-salon': 'trono' };
+const ICONO_BOTON: Record<string, string> = { 'b-pantalla': 'pantalla', 'b-ayuda': 'ayuda', 'b-opciones': 'engranaje', 'b-capas': 'mapa', 'b-diario': 'lista', 'b-harem': 'anillo', 'b-panteon': 'tridente', 'b-libro': 'libro', 'b-fama': 'bandera', 'b-genealogia': 'linaje', 'b-salon': 'trono' };
 /** icono de cada apartado del menú de construir: la foto de su primer edificio (como en los city builders) */
 const ICO_AP_ED: Record<string, TipoEd> = {};
 function icoApartado(a: { id: string; subs: { eds: TipoEd[] }[] }) {
@@ -8427,18 +8430,79 @@ function actualizarEventosMapa(dt: number) {
     return null;
   };
   for (const m of EVM.tick(eventosMapa, ahora, Math.random, pos)) avisar(m, 'bien');
+  tickRenombre();
   EVM.mover(eventosMapa, 0.25, (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0 && !MAR.navegable(M.tipoEn(x, y)), Math.random); // v0.99.354: manadas
   for (const e of eventosMapa.lista) if (e.tipo === 'asaltada' && !e.banda) soltarBandidosCaravana(e); // v0.99.354
   const ev = EVM.cerca(eventosMapa, r.x, r.y);
   if (!ev) return;
   const eco = estado.eco, vivos = ev.banda ? estado.mil.unidades.filter((u) => u.zona === ev.banda && u.vida > 0).length : 0;
-  const c = EVM.cobrar(ev, E.eraDe(eco), eco.rec.oro ?? 0, Math.random, vivos);
+  const pf = RNM.puntos(estado.renombre, RNM.comarcaDe(ev.x, ev.y)), desc = RNM.descuento(pf), mp = RNM.multPremio(pf); // v0.99.355: fama de la comarca
+  const c = EVM.cobrar(ev, E.eraDe(eco), (eco.rec.oro ?? 0) / (1 - desc), Math.random, vivos);
+  if (c.ok && c.cuesta?.oro && desc > 0) { c.cuesta.oro = Math.round(c.cuesta.oro * (1 - desc)); c.aviso += ` (descuento por tu fama: ${Math.round(desc * 100)} %)`; }
+  if (c.ok && mp > 1) for (const k of Object.keys(c.da)) c.da[k] = Math.round(c.da[k] * mp);
   if (!c.ok) { if (!ev.avisado) { ev.avisado = true; avisar(c.aviso, 'mal'); } return; }
   for (const [k, v] of Object.entries(c.cuesta ?? {})) eco.rec[k as E.Recurso] = Math.max(0, (eco.rec[k as E.Recurso] ?? 0) - v);
   for (const [k, v] of Object.entries(c.da)) eco.rec[k as E.Recurso] = (eco.rec[k as E.Recurso] ?? 0) + v;
   eventosMapa.lista = eventosMapa.lista.filter((q) => q.id !== ev.id);
   premiosEvento(ev, c);
+  famaComarca(ev.x, ev.y, c.fama ?? 0.5);
   A.sonar('botin', 0.7, 200); avisar(c.aviso, 'bien'); guardar();
+}
+// ---------- v0.99.355: FAMA POR COMARCA (idea 20) ----------
+const nombreComarca = (k: string) => ZN.nombreZona(k);
+function famaComarca(x: number, y: number, n: number) {
+  if (enInicio || !estado.ciudad || n <= 0) return;
+  const k = RNM.comarcaDe(x, y), sube = RNM.sumar(estado.renombre, k, n);
+  if (sube !== null) { A.sonar('victoria', 0.6); avisar(`Tu fama en ${nombreComarca(k)} sube: ahora eres ${RNM.NIVELES[sube].nombre.toLowerCase()}.${sube === RNM.NIVEL_ENCARGOS ? ' Su gente empezará a pedirte encargos.' : ''}`, 'bien'); }
+}
+function bajasComarca(n: number) {
+  if (n <= 0 || enInicio || enCueva) return;
+  const r = estado.rey, k = RNM.comarcaDe(r.x, r.y); famaComarca(r.x, r.y, 0.25 * n);
+  const e = RNM.baja(estado.renombre, k, n); if (e) cumplirEncargo(k, e);
+}
+function cumplirEncargo(k: string, e: RNM.Encargo) {
+  estado.eco.rec.oro += e.oro; A.sonar('victoria', 0.8);
+  avisar(`Encargo de ${nombreComarca(k)} cumplido: ${e.oro} de oro y la gente te lo agradece.`, 'bien');
+  JG.flotar(estado.rey.x, estado.rey.y - 1.6, `+${e.oro} oro`, '#ffe070');
+  famaComarca(estado.rey.x, estado.rey.y, e.fama); guardar();
+}
+let renT = 0;
+function tickRenombre() {
+  const t = performance.now(); if (t - renT < 1000 || enInicio || enCueva || !estado.ciudad) return; renT = t;
+  const r = estado.rey, rn = estado.renombre, k = RNM.comarcaDe(r.x, r.y);
+  if (rn.ultima !== k) { // al entrar en una comarca sale su nombre y tu fama allí
+    const nueva = rn.ultima !== undefined; rn.ultima = k;
+    if (nueva) avisar(`Entras en ${nombreComarca(k)}. Tu fama aquí: ${RNM.nombreNivel(RNM.puntos(rn, k)).toLowerCase()}.`, '');
+  }
+  const e = RNM.nuevoEncargo(rn, k, E.eraDe(estado.eco), Math.random, () => {
+    for (let i = 0; i < 30; i++) { const p = puntoLejano(40 + Math.random() * 60); if (p && RNM.comarcaDe(p[0], p[1]) === k) return p; }
+    return null;
+  });
+  if (e) { A.sonar('ui-confirmar', 0.7); avisar(`La gente de ${nombreComarca(k)} te pide un encargo: ${RNM.textoEncargo(e).toLowerCase()}. Recompensa: ${e.oro} de oro.`, 'bien'); }
+  const v = RNM.pasar(rn, k, r.x, r.y); if (v) cumplirEncargo(k, v);
+}
+function dibujarEncargoComarca() {
+  const e = estado.renombre.enc[RNM.comarcaDe(estado.rey.x, estado.rey.y)];
+  if (!e || e.tipo !== 'visitar' || e.x === undefined || e.y === undefined || cam.s < 3) return;
+  const [x, y] = aPantalla(cam, e.x, e.y); if (x < -40 || y < -40 || x > cam.W + 40 || y > cam.H + 40) return;
+  const p = 0.5 + 0.5 * Math.sin(performance.now() / 300);
+  ctx.save(); ctx.strokeStyle = `rgba(200,50,40,${0.5 + p * 0.4})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, cam.s * (0.9 + p * 0.3), 0, Math.PI * 2); ctx.stroke();
+  IC.pintarEmoji(ctx, '📍', x, y - cam.s * 0.4, Math.max(18, cam.s));
+  if (cam.s >= 8) { ctx.font = `${Math.round(Math.max(10, cam.s * 0.38))}px sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeText('Encargo de la comarca', x, y - cam.s * 1.4); ctx.fillText('Encargo de la comarca', x, y - cam.s * 1.4); }
+  ctx.restore();
+}
+function abrirFama() {
+  const rn = estado.renombre, aqui = RNM.comarcaDe(estado.rey.x, estado.rey.y);
+  const claves = [...new Set([aqui, ...Object.keys(rn.c).filter((k) => rn.c[k] > 0)])].sort((a, b) => (a === aqui ? -1 : b === aqui ? 1 : RNM.puntos(rn, b) - RNM.puntos(rn, a)));
+  const fila = (k: string) => {
+    const p = RNM.puntos(rn, k), sg = RNM.siguiente(p), e = rn.enc[k], nv = RNM.nivelDe(p);
+    return `<div class="fama-fila${k === aqui ? ' aqui' : ''}"><div class="fama-cab"><b>${nombreComarca(k)}</b>${k === aqui ? '<small>estás aquí</small>' : ''}<span class="fama-nv n${nv}">${RNM.nombreNivel(p)}</span></div>
+      <div class="barra"><i style="width:${Math.round((sg?.avance ?? 1) * 100)}%"></i></div>
+      <small>${sg ? `Faltan ${sg.falta} de fama para ${sg.nombre.toLowerCase()}.` : 'Fama máxima.'} Descuento de sus mercaderes: ${Math.round(RNM.descuento(p) * 100)} % · premios de sus eventos +${Math.round((RNM.multPremio(p) - 1) * 100)} %.</small>
+      ${e ? `<div class="fama-enc">Encargo: ${RNM.textoEncargo(e)} · ${e.oro} de oro</div>` : nv < RNM.NIVEL_ENCARGOS ? `<small class="nota">Con fama «${RNM.NIVELES[RNM.NIVEL_ENCARGOS].nombre}» su gente te pedirá encargos.</small>` : ''}</div>`;
+  };
+  $('fama-cuerpo').innerHTML = `<p class="dato">Cada comarca recuerda lo que haces en ella: vencer bandidos y enemigos, salvar caravanas, alcanzar manadas, tocar altares… Explora para que te conozcan.</p>${claves.map(fila).join('')}`;
+  $('dlg-fama').hidden = false; A.sonar('menu-abrir');
 }
 /** v0.99.354: bandidos alrededor de una caravana asaltada (la banda de la zona, como los asaltadores de caminos). */
 function soltarBandidosCaravana(e: EVM.EventoMapa) {
@@ -8802,6 +8866,7 @@ function dibujar() {
   }
   objs.push({ y: 1e9, f: dibujarPistas });
   objs.push({ y: 1e9, f: dibujarEventosMapa });
+  objs.push({ y: 1e9, f: dibujarEncargoComarca }); // v0.99.355
   for (const q of estado.emerg.esc) if (enV(q.x, q.y + q.h)) objs.push({ y: q.y + q.h, f: () => dibujarEscombro(q) });
   { const eraM = E.eraDe(estado.eco); for (const b of estado.eco.edificios) if (b.modulos?.length && !(b.obra > 0 && b.nivel === 1) && enV(b.x, b.y)) { const [w, h] = HU.tam(b); for (const m of b.modulos) { if (m.slot < 0) continue; const r = MOD.slotRect(b, w, h, m.slot); if (r) objs.push({ y: r.y + 2, f: () => dibujarModulo(b, m, r, eraM) }); } } } // v0.99.164
   { // v0.99.298: plataformas en secuoyas: lo que va encima se pinta después y levantado
@@ -11248,7 +11313,7 @@ function actualizarCombate(dt: number) {
       if (Object.keys(t).length) { avisar(`🦴 Trofeos de ${C.DEFU[s.especie].nombre.toLowerCase()}: ${(Object.entries(t) as [FL.IdItem, number][]).map(([id, n]) => `${n} ${FL.ITEMS[id].icono} ${FL.ITEMS[id].nombre.toLowerCase()}`).join(', ')}.`); firmaMochila = ''; }
       continue;
     }
-    if (s.tipo === 'xp') { if ((s.bajas ?? 0) > 0) { hechoSoc({ t: 'matar' }); DIO.abatir(estado.panteon, s.bajas ?? 0); encargo('abatir', s.bajas ?? 0); } ganarXp(Math.round((s.xp ?? 0) * JG.multRacha(JG.racha.n))); estado.logros.abatidos += s.bajas ?? 0; hazana('abatido', s.bajas ?? 0); continue; }
+    if (s.tipo === 'xp') { if ((s.bajas ?? 0) > 0) { hechoSoc({ t: 'matar' }); DIO.abatir(estado.panteon, s.bajas ?? 0); encargo('abatir', s.bajas ?? 0); } ganarXp(Math.round((s.xp ?? 0) * JG.multRacha(JG.racha.n))); estado.logros.abatidos += s.bajas ?? 0; hazana('abatido', s.bajas ?? 0); bajasComarca(s.bajas ?? 0); continue; }
     if (s.tipo === 'jefe' || s.tipo === 'ruina') {
       if (s.desde) soltarCofre(s.desde.x, s.desde.y, DR.rarezaCofre(s.tipo, 1, Math.random()), s.tipo);
       if (s.tipo === 'jefe' && red.enLinea) { red.enviar({ tipo: 'jefe-muerto', texto: '', datos: [s.clave] }); vidaJefeAvisada.delete(s.clave!); jefeCompartido.delete(s.clave!); }
@@ -14429,6 +14494,8 @@ $('b-cerrar-mochila').onclick = cerrarMochila;
 $('b-mochila').onclick = abrirMochila;
 $('b-diario').addEventListener('click', () => abrirDiario());
 $('b-cerrar-diario').addEventListener('click', () => { $('dlg-diario').hidden = true; A.sonar('menu-cerrar'); });
+$('b-cerrar-fama').addEventListener('click', () => { $('dlg-fama').hidden = true; A.sonar('menu-cerrar'); });
+$('b-fama').addEventListener('click', abrirFama); // v0.99.355
 $('dlg-mochila').addEventListener('click', (e) => {
   const t = e.target as HTMLElement;
   const mn = t.closest<HTMLElement>('[data-minero]');
@@ -16820,6 +16887,7 @@ async function iniciar() {
   arcana: { liberar: liberarArcana, est: paEst, accion: accionArcana, guaridas: guaridasArcanas, cita: () => citaComp }, // v0.99.332 (pruebas)
   vecinos: (det = false) => habitantes.map((h) => (det ? [h.estado, h.oficio, +h.x.toFixed(1), +h.y.toFixed(1), h.puesto, h.ruta?.length, h.ri] : h.estado)), // pruebas: estado de cada vecino (casa, anda, trabaja, fiesta)
   recetario: () => RR.RECETAS_REINO, // pruebas
+  fama: { est: () => estado.renombre, sumar: famaComarca, bajas: bajasComarca, abrir: abrirFama }, // v0.99.355 (pruebas)
   evm: { est: () => eventosMapa, poner: (tipo: EVM.TipoEv, dx = 3, dy = 0) => { const e: EVM.EventoMapa = { id: eventosMapa.sig++, tipo, x: estado.rey.x + dx, y: estado.rey.y + dy, fin: Date.now() + 6e5 }; if (tipo === 'manada') { e.vx = EVM.VEL_MANADA; e.vy = 0; } eventosMapa.lista.push(e); return e; } }, // v0.99.354 (pruebas)
   asaltos: () => [...asaltos.values()].map((a) => ({ clave: a.clave, activo: asaltosActivos.has(a.clave), rotas: a.rotas, n: a.tipos.length, R: a.R, fx: a.fx, fy: a.fy, danadas: a.vida.filter((v, i) => v < a.max[i]).length })), // pruebas v0.99.194
   estado, cam, M, E, stats, red, D,
