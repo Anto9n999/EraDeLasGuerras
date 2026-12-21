@@ -1,4 +1,5 @@
 // Pixel art de los edificios (2x2 casillas = 32x32 px de planta + 8 px de altura que asoman por arriba).
+import { casaForma, formaCasa, matCasa } from './fachadasCasas';
 import { crearIconosRecursos } from './iconosRecursos';
 import { FE_IDS, type IdFe } from '../juego/fe50';
 import { lienzo, arte } from './sprites';
@@ -1411,6 +1412,18 @@ export function molinoGira(era: number, lado: number, n: number): HTMLCanvasElem
   const l = lienzo(ED_W, ED_H), f = FACHADAS.molino as Fachada, bo = f(l.ctx, { ...mat(e), lado, aspa: n }) ?? null;
   if (lado) { tipoActual = 'molino'; c = componerLado(l.c, lado, bo).c; } else { asentar(l.c, bo); c = l.c; }
   molinoCache.set(clave, c); return c;
+}
+/** v0.99.381: la casa de cada vecino: 6 formas y colores (fachadasCasas.ts); las de varias plantas cambian de colores. Se pintan la primera vez que salen. */
+const casasForma = new Map<number, { c: HTMLCanvasElement; boca: [number, number] | null }>();
+export function casaDe(id: number, era: number, pisos: number): { c: HTMLCanvasElement; boca: [number, number] | null } {
+  const f = formaCasa(id), e = Math.min(5, Math.max(1, era)), clave = f * 100 + e * 10 + pisos; let r = casasForma.get(clave); if (r) return r;
+  if (!f) r = { c: casaPisos[e - 1][pisos - 1], boca: bocaCasaPisos[e - 1][pisos - 1] };
+  else {
+    const pinta = (ctx: Ctx, lado?: number) => (pisos > 1 ? casaAlta(ctx, matCasa({ ...mat(e), lado }, f), pisos) : casaForma(ctx, { ...mat(e), lado }, f)) ?? null;
+    const l = lienzo(ED_W, ED_H); r = { boca: asentar(l.c, pinta(l.ctx)), c: l.c };
+    fuenteRot.set(l.c, (lado) => { const l2 = lienzo(ED_W, ED_H), b2 = pinta(l2.ctx, lado); tipoActual = 'casa'; return componerLado(l2.c, lado, b2); });
+  }
+  casasForma.set(clave, r); return r;
 }
 /** v0.99.53: casas por era y por plantas: casaPisos[era-1][pisos-1] y la boca de su chimenea. */
 export const casaPisos: HTMLCanvasElement[][] = [], bocaCasaPisos: ([number, number] | null)[][] = [];

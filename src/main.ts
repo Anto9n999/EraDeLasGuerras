@@ -70,7 +70,8 @@ import { retratoRey } from './render/retratoRey';
 import { reyHD } from './render/reyHD';
 import { crearTodo, rey as spritesRey, reyPiel, SEQ_CORRER, PIELES_REY, TS, habitante, NUM_HABITANTES, lienzo, COLOR_TIPO } from './render/sprites';
 import * as BS from './juego/blason';
-import { vistaRot, crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoPanel, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho, casaPisos, bocaCasaPisos, componerLado, ED_W, molinoGira } from './render/edificios';
+import { conNieve as spriteNevado } from './render/fachadasCasas';
+import { casaDe as casaVecino, vistaRot, crearEdificios, casaEra, spriteEra, spriteEd, andamio, iconoRecurso, iconoPanel, iconoCorona, ED_H, BOCA_VAPOR, spriteEdEra, bocaEra, esRehecho, componerLado, ED_W, molinoGira } from './render/edificios';
 import { FACHADAS_MODULO } from './render/fachadasModulos';
 import { mat as matEra } from './render/kit';
 import * as MP from './render/mapa';
@@ -9537,6 +9538,13 @@ function cartelSinCalle(): HTMLCanvasElement {
   g.fillStyle = '#c0302a'; for (let i = 0; i < 7; i++) { g.fillRect((2.5 + i) * k, (1 + i) * k, 1.4 * k, k); g.fillRect((8.5 - i) * k, (1 + i) * k, 1.4 * k, k); }
   return (cartelSC = c);
 }
+/** v0.99.381: ¿tiene nieve en el tejado? La misma regla que el suelo; los edificios polares van siempre sin ella (pedido del usuario). */
+const nevado = new WeakMap<Edificio, { e: string; x: number; y: number; si: boolean }>();
+function tejadoNevado(b: Edificio): boolean {
+  const e = estacionMapa(), m = nevado.get(b); if (m && m.e === e && m.x === b.x && m.y === b.y) return m.si;
+  const si = SAB.NODO_S['ed:' + b.tipo]?.era !== SAB.ERA_POLAR && nieveEn(b.x + 1, b.y + 1);
+  if (b.id >= 0) nevado.set(b, { e, x: b.x, y: b.y, si }); return si;
+}
 function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
   const s = cam.s, [tw, th] = HU.tam(b); // v0.99.108: huella w×h (el dibujo se escala a lo ancho)
   const [x, y] = aPantalla(cam, b.x, b.y);
@@ -9550,11 +9558,12 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
   const k = (s / TS) * (tw / 2);
   const rehecho = esRehecho(b.tipo);
   const iEra = Math.min(4, Math.max(0, era - 1)), pisos = b.tipo === 'casa' ? Math.min(4, Math.max(1, b.nivel)) : 1; // v0.99.53: casas de varias plantas
-  const final = pisos > 1 && casaPisos[iEra] ? casaPisos[iEra][pisos - 1] : rehecho ? spriteEdEra[b.tipo]![iEra] : b.tipo === 'casa' ? casaEra[Math.min(4, Math.max(0, era - 1))] : spriteEra[b.tipo as 'granja']?.[Math.min(4, Math.max(0, era - 1))] ?? spriteEd[b.tipo];
-  const bo0 = pisos > 1 && bocaCasaPisos[iEra] ? bocaCasaPisos[iEra][pisos - 1] : rehecho ? bocaEra[b.tipo]![iEra] : null;
+  const cs = b.tipo === 'casa' ? casaVecino(b.id, era, pisos) : null; // v0.99.381: cada casa, su forma y sus colores
+  const final = cs ? cs.c : rehecho ? spriteEdEra[b.tipo]![iEra] : spriteEra[b.tipo as 'granja']?.[iEra] ?? spriteEd[b.tipo];
+  const bo0 = cs ? cs.boca : rehecho ? bocaEra[b.tipo]![iEra] : null;
   const vr = b.rot && !(b.obra > 0 && b.nivel === 1) ? vistaRot(final, b.rot, bo0) : null; // v0.99.103: edificio rotado
   const gira = b.tipo === 'molino' && b.obra <= 0 && s >= 8 ? molinoGira(era, b.rot ?? 0, E.activo(b) ? Math.floor(performance.now() / 140 + b.id) : 0) : null; // v0.99.279: aspas que giran (paradas si no trabaja)
-  const spr = b.obra > 0 && b.nivel === 1 ? andamio : gira ?? (vr ? vr.c : final);
+  const spr0 = b.obra > 0 && b.nivel === 1 ? andamio : gira ?? (vr ? vr.c : final), spr = spr0 !== andamio && !gira && tejadoNevado(b) ? spriteNevado(spr0) : spr0;
   if (spr === andamio && b.id >= 0 && alfa === 1) { // v0.99.1: el edificio se levanta desde el suelo por tramos, con el andamio delante
     const prog = b.despejar?.length ? 0 : Math.max(0, Math.min(1, 1 - b.obra / b.obraTotal)), tramos = Math.floor(prog * 8) / 8;
     const top = y + th * s - ED_H * k, hVis = ED_H * k * tramos;
@@ -10048,7 +10057,7 @@ function dibujarCastillo(c: Ciudad) {
   }
   const s = cam.s;
   const [cx, cy] = aPantalla(cam, c.x, c.y);
-  const tam = c.tam ?? c.nivel, spr = castilloDe(c.nivel, tam), rc = rectCastillo(c);
+  const tam = c.tam ?? c.nivel, spr = nieveEn(Math.floor(c.x), Math.floor(c.y)) ? spriteNevado(castilloDe(c.nivel, tam)) : castilloDe(c.nivel, tam), rc = rectCastillo(c);
   if (s >= 5) {
     const k = (s / TS) * CASTILLO_K, [mx] = aPantalla(cam, rc.x + rc.w / 2, c.y); // v0.99.22: centrado en su huella
     ctx.drawImage(spr, Math.round(mx - (spr.width / 2) * k), Math.round(cy + 1.5 * s - (spr.height - 2) * k), Math.round(spr.width * k), Math.round(spr.height * k));
@@ -11354,7 +11363,10 @@ function dibujarViaPolar() {
 }
 /** v0.99.156: ¿hay nieve bajo este punto de la pantalla? (el tren polar lleva nieve encima sólo donde nieva) */
 function conNieve(px: number, py: number) { // la misma regla que el dibujo del suelo (render/mapa.ts): nieve en glaciar y cumbre siempre; en invierno, también en tundra, taiga y alturas
-  const x = Math.floor(cam.x + (px - cam.W / 2) / cam.s), y = Math.floor(cam.y + (py - cam.H / 2) / cam.s), t = M.tipoEn(x, y);
+  return nieveEn(Math.floor(cam.x + (px - cam.W / 2) / cam.s), Math.floor(cam.y + (py - cam.H / 2) / cam.s));
+}
+function nieveEn(x: number, y: number) {
+  const t = M.tipoEn(x, y);
   if (t === T.GLACIAR || t === T.CUMBRE || t === T.AGUJAS_HIELO || t === T.BOSQUE_ESCARCHA || t === T.ESTEPA_MAMUT) return true;
   return estacionMapa() === 'invierno' && !M.esAgua(t) && (t === T.TUNDRA || t === T.TAIGA || M.nivelEn(x, y) >= 2);
 }

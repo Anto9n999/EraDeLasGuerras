@@ -6,7 +6,7 @@
 
 export type Ctx = CanvasRenderingContext2D;
 export const O = '#241a10'; // contorno
-type Tono = [string, string, string]; // base, luz, sombra
+export type Tono = [string, string, string]; // base, luz, sombra
 
 export interface Mat {
   /** v0.99.103: lado desde el que se ve el edificio: 0 frente · 1 derecha · 2 trasera · 3 izquierda (sin definir = frente) */
