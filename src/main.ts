@@ -127,6 +127,7 @@ import * as MG from './juego/mercado';
 import * as P from './juego/pasos';
 import * as ZN from './juego/zonas';
 import * as SL from './juego/sellosLibro'; // v0.99.356: bestiario vivo
+import * as LL from './juego/llaves'; // v0.99.357: mazmorras selladas
 import * as RNM from './juego/renombre'; // v0.99.355: fama por comarca
 import * as MV from './juego/maravillas';
 import * as TC from './juego/tecnologia';
@@ -411,6 +412,7 @@ const estado = {
   influencia: {} as IM.Influencia,
   terr: TERR.nuevoTerr(), // v0.99.333
   renombre: RNM.nuevo(), // v0.99.355: fama por comarca
+  llaves: LL.nuevo(), // v0.99.357: llaves de mazmorras selladas
   /** v0.99.356: sellos del Libro (undefined = aún sin calcular: la primera vez no da premios) */
   sellos: undefined as SL.Sellos | undefined,
   /** v0.45: caravanas de camino a tu ciudad (nada llega de la nada). */
@@ -514,6 +516,7 @@ function cargar(d: Datos | null) {
   estado.terr = TERR.normalizarTerr(d.terr);
   estado.renombre = RNM.normalizar(d.renombre); // v0.99.355
   estado.sellos = d.sellos; // v0.99.356
+  estado.llaves = LL.normalizar(d.llaves); // v0.99.357
     estado.transporte = d.transporte ?? TR.nuevoTransporte();
     estado.mochila = d.mochila ?? {};
     estado.z4 = Z4.normalizarZ4(d.z4);
@@ -599,7 +602,7 @@ function datosPartida() {
   if (expSucio && expSubt) { estado.z5.explorado = Z5.codificarExplorado(expSubt); expSucio = false; } // v0.99.311
   return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos }; // v0.99.355: los territorios no se guardaban
+    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves }; // v0.99.355: los territorios no se guardaban
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -8506,8 +8509,32 @@ function abrirFama() {
       <small>${sg ? `Faltan ${sg.falta} de fama para ${sg.nombre.toLowerCase()}.` : 'Fama máxima.'} Descuento de sus mercaderes: ${Math.round(RNM.descuento(p) * 100)} % · premios de sus eventos +${Math.round((RNM.multPremio(p) - 1) * 100)} %.</small>
       ${e ? `<div class="fama-enc">Encargo: ${RNM.textoEncargo(e)} · ${e.oro} de oro</div>` : nv < RNM.NIVEL_ENCARGOS ? `<small class="nota">Con fama «${RNM.NIVELES[RNM.NIVEL_ENCARGOS].nombre}» su gente te pedirá encargos.</small>` : ''}</div>`;
   };
-  $('fama-cuerpo').innerHTML = `<p class="dato">Cada comarca recuerda lo que haces en ella: vencer bandidos y enemigos, salvar caravanas, alcanzar manadas, tocar altares… Explora para que te conozcan.</p>${claves.map(fila).join('')}`;
+  const ll = (Object.keys(LL.LLAVES).map(Number) as LL.ZonaLl[]).filter((z) => LL.cuantas(estado.llaves, z) > 0).map((z) => `${LL.LLAVES[z].nombre} ×${LL.cuantas(estado.llaves, z)}`);
+  const nAb = Object.keys(estado.llaves.abiertas).length;
+  $('fama-cuerpo').innerHTML = `<p class="dato">Cada comarca recuerda lo que haces en ella: vencer bandidos y enemigos, salvar caravanas, alcanzar manadas, tocar altares… Explora para que te conozcan.</p>${claves.map(fila).join('')}
+    <h3>Llaves de mazmorras selladas</h3><p class="nota">${ll.length ? ll.join(' · ') : 'No tienes llaves.'}${nAb ? ` Has abierto ${nAb} mazmorra${nAb > 1 ? 's' : ''} sellada${nAb > 1 ? 's' : ''}.` : ''} Cada llave abre las selladas de una zona y se encuentra en otra (jefes de mazmorra y cofres enterrados).</p>`;
   $('dlg-fama').hidden = false; A.sonar('menu-abrir');
+}
+// ---------- v0.99.357: MAZMORRAS SELLADAS (idea 19) ----------
+function soltarLlave(zonaAqui: number, prob: number, quien: string) {
+  const z = LL.tirar(estado.llaves, zonaAqui, prob, Math.random()); if (!z) return;
+  A.sonar('victoria', 0.7);
+  avisar(`${quien[0].toUpperCase() + quien.slice(1)} guardaba una ${LL.LLAVES[z].nombre}: abre las mazmorras selladas de ${LL.NOMBRE_ZONA[z]} (tienes ${LL.cuantas(estado.llaves, z)}).`, 'bien');
+}
+function textoSellada(m: MZ.Mazmorra) {
+  if (!LL.sellada(m) || estado.llaves.abiertas[m.clave]) return '';
+  const z = MI.zonaMin(m.x, m.y); if (!LL.esZona(z)) return ' · sellada';
+  return LL.cuantas(estado.llaves, z) > 0 ? ` · sellada: usar ${LL.LLAVES[z].nombre}` : ` · sellada: hace falta ${LL.LLAVES[z].nombre}`;
+}
+/** Al pulsar E en una sellada: si tienes la llave se abre para siempre; si no, dice dónde buscarla. */
+function abrirSellada(m: MZ.Mazmorra): boolean {
+  if (LL.abierta(estado.llaves, m.clave, m)) return true;
+  const z = MI.zonaMin(m.x, m.y);
+  if (!LL.esZona(z)) return true;
+  if (LL.abrir(estado.llaves, m.clave, z)) { A.sonar('ui-cierre', 1); avisar(`Giras la ${LL.LLAVES[z].nombre} en el sello: la mazmorra se abre para siempre. Su primer guardián guarda un tesoro antiguo.`, 'bien'); guardar(); return true; }
+  A.sonar('ui-error', 1, 300);
+  avisar(`Mazmorra sellada. Hace falta una ${LL.LLAVES[z].nombre}, y esa llave no está aquí: la guardan los jefes de las mazmorras y los cofres enterrados de ${LL.NOMBRE_ZONA[LL.LLAVES[z].donde]}.`, 'mal');
+  return false;
 }
 /** v0.99.354: bandidos alrededor de una caravana asaltada (la banda de la zona, como los asaltadores de caminos). */
 function soltarBandidosCaravana(e: EVM.EventoMapa) {
@@ -8528,6 +8555,7 @@ function premiosEvento(ev: EVM.EventoMapa, c: EVM.Cobro) {
     if (id && MI.dar(estado.equipo, id, 1)) avisar(`Mineral nuevo: ${MI.MINERALES[id].nombre}.`, 'bien');
   }
   if (c.xp) ganarXp(c.xp);
+  if (ev.tipo === 'tesoro') soltarLlave(MI.zonaMin(ev.x, ev.y), LL.PROB_COFRE, 'el cofre'); // v0.99.357
 }
 function dibujarEventosMapa() {
   const s = cam.s;
@@ -15233,7 +15261,8 @@ function dibujarMazmorra(z: MZ.Mazmorra) {
   // antorchas a los lados
   const f = Math.sin(performance.now() / 90 + z.x) * 0.4;
   for (const tx of [0.5, 19.5]) { R('#5a3a1a', tx, 6, 1, 3); R('#ff8a1a', tx - 0.3, 4.6 + f, 1.6, 1.6); R('#ffe05a', tx, 5 + f, 1, 1); }
-  if (s >= 12) { const nv = MZ.nivelDe(estado.mazmorras, z), vz = MZ.veces(estado.mazmorras, z.clave); ctx.fillStyle = '#fff'; ctx.font = `${Math.round(s * 0.34)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(`🏚 nv ${nv}${vz ? ' · ☠×' + vz : ''}`, sx, y0 - 4); ctx.textAlign = 'left'; }
+  if (s >= 12) { const nv = MZ.nivelDe(estado.mazmorras, z), vz = MZ.veces(estado.mazmorras, z.clave); ctx.fillStyle = '#fff'; ctx.font = `${Math.round(s * 0.34)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(`nv ${nv}${vz ? ' · vencida ×' + vz : ''}${LL.sellada(z) && !estado.llaves.abiertas[z.clave] ? ' · sellada' : ''}`, sx, y0 - 4); ctx.textAlign = 'left'; }
+  if (LL.sellada(z) && !estado.llaves.abiertas[z.clave] && s >= 3) { const zl = MI.zonaMin(z.x, z.y); ctx.save(); ctx.globalAlpha = 0.9; ctx.fillStyle = LL.esZona(zl) ? LL.LLAVES[zl].color : '#ccc'; ctx.beginPath(); ctx.arc(sx, y0 + 6 * u, Math.max(3, 2.2 * u), 0, Math.PI * 2); ctx.fill(); ctx.restore(); IC.pintarEmoji(ctx, '🔒', sx, y0 + 6 * u, Math.max(12, 3.6 * u)); } // v0.99.357: emblema del sello
 }
 /** v0.99.271: la entrada de una mazmorra errante es una grieta de luz que late, con piedras flotando, del color de su tema. */
 const COLOR_GRIETA: Record<BZ.Zona, string> = { 1: '#8aff6a', 2: '#4ae8ff', 3: '#ffb84a', 4: '#c88aff' };
@@ -15288,7 +15317,10 @@ function entrarMazmorra(z: MZ.Mazmorra) {
         const extra = MZ.oroJefe(nivel); estado.eco.rec.oro += extra;
         const a = AX.arsenal(estado.eco), pieza = MZ.piezaJefe([...Object.keys(AX.ARMAS), ...Object.keys(AX.ARMADURAS)], a.forjadas, z.semilla + MZ.veces(mz, z.clave));
         if (pieza) a.forjadas.push(pieza);
+        const primeraSellada = LL.sellada(z) && MZ.veces(mz, z.clave) === 0; // v0.99.357
         MZ.vencerJefe(mz, z.clave);
+        if (primeraSellada) { const p = LL.premioSellada(nivel); estado.eco.rec.oro += p.oro; famaComarca(z.x, z.y, p.fama); avisar(`La cámara sellada guardaba un tesoro antiguo: ${p.oro} de oro más.`, 'bien'); }
+        soltarLlave(MI.zonaMin(z.x, z.y), LL.PROB_JEFE, 'el guardián');
         { const ar = AE.armaDeMazmorra(z.tema, nivel, E.eraDe(estado.eco), Math.random); if (ar && AE.suelta('mazmorra', Math.random()) && !(estado.reino.forjadas ?? []).includes(ar.id)) avisar(`⚔ El guardián blandía un arma y ahora es tuya: ${darPiezaRey(ar.id)}`, 'bien'); } // v0.99.76
         anotarCronica('mazmorra', tm.nombre, CU.CRIATURAS[tm.jefe]?.nombre ?? 'guardián');
         avisar(`🏆 ¡Jefe de ${tm.nombre.toLowerCase()} vencido! +${extra + oro} oro${pieza ? ` y una pieza legendaria para tu arsenal: ${AX.defPieza(pieza)!.nombre} (ya forjada: equípala en el Cuartel)` : ''}. La mazmorra se rearma más dura (nivel ${MZ.nivelDe(mz, z)}).`, 'bien');
@@ -15460,7 +15492,7 @@ function accion() {
   const cu = cuevaCercaRey();
   if (cu) return entrarCueva(cu);
   const mz = mazmorraCercaRey();
-  if (mz) return entrarMazmorra(mz);
+  if (mz) { if (!abrirSellada(mz)) return; return entrarMazmorra(mz); } // v0.99.357: selladas
   const ya = yacimientoCercaRey();
   if (ya) return empezarMinado(ya);
   const pl = plantaCerca();
@@ -16758,7 +16790,7 @@ function pintarAccion() {
     else if (salonCercaRey()) t = '🏰 Entrar en tu salón del trono y decorarlo (E)';
     else if (puenteHabCerca()) { const q = PH.siguiente(estado.eco.puentesHab ?? [], K.clave(Math.floor(estado.rey.x), Math.floor(estado.rey.y)))!; t = `${q === 'casa' ? '🏠 Levantar una casa sobre el puente (+4 vivienda)' : '🏪 Convertirla en tienda (+2 % oro)'} (E · ${textoCoste(PH.COSTE[q])})`; }
     else if (cuv) t = `🕳 Entrar en la cueva (E)`;
-    else if (mzc) t = `🏚 Entrar en ${MZ.TEMAS[mzc.tema].nombre.toLowerCase()} · nivel ${MZ.nivelDe(estado.mazmorras, mzc)}${mzc.errante ? ` · se cierra en ${MZ.minutosRestantes(mzc, Date.now() / 1000)} min` : ''} (E)`;
+    else if (mzc) t = `🏚 Entrar en ${MZ.TEMAS[mzc.tema].nombre.toLowerCase()} · nivel ${MZ.nivelDe(estado.mazmorras, mzc)}${mzc.errante ? ` · se cierra en ${MZ.minutosRestantes(mzc, Date.now() / 1000)} min` : ''}${textoSellada(mzc)} (E)`;
     else if (yac) t = `⛏ Picar ${MI.MINERALES[yac.kind].nombre.toLowerCase()} (E)`;
     else if (u) t = `Capturar ${C.DEFU[u.tipo].nombre.toLowerCase()} (E)`;
     else {
@@ -16893,6 +16925,7 @@ async function iniciar() {
   vecinos: (det = false) => habitantes.map((h) => (det ? [h.estado, h.oficio, +h.x.toFixed(1), +h.y.toFixed(1), h.puesto, h.ruta?.length, h.ri] : h.estado)), // pruebas: estado de cada vecino (casa, anda, trabaja, fiesta)
   recetario: () => RR.RECETAS_REINO, // pruebas
   fama: { est: () => estado.renombre, sumar: famaComarca, bajas: bajasComarca, abrir: abrirFama }, // v0.99.355 (pruebas)
+  llaves: { est: () => estado.llaves, sellada: () => { const r = estado.rey; const l = MZ.mazmorrasEn(r.x - 900, r.y - 900, r.x + 900, r.y + 900, M.tipoEn, M.BASE / 2); return l.find((z) => LL.sellada(z)) ?? (l.length as unknown as MZ.Mazmorra); }, abrir: (z: MZ.Mazmorra) => abrirSellada(z), texto: (z: MZ.Mazmorra) => textoSellada(z) }, // v0.99.357 (pruebas)
   evm: { est: () => eventosMapa, poner: (tipo: EVM.TipoEv, dx = 3, dy = 0) => { const e: EVM.EventoMapa = { id: eventosMapa.sig++, tipo, x: estado.rey.x + dx, y: estado.rey.y + dy, fin: Date.now() + 6e5 }; if (tipo === 'manada') { e.vx = EVM.VEL_MANADA; e.vy = 0; } eventosMapa.lista.push(e); return e; } }, // v0.99.354 (pruebas)
   asaltos: () => [...asaltos.values()].map((a) => ({ clave: a.clave, activo: asaltosActivos.has(a.clave), rotas: a.rotas, n: a.tipos.length, R: a.R, fx: a.fx, fy: a.fy, danadas: a.vida.filter((v, i) => v < a.max[i]).length })), // pruebas v0.99.194
   estado, cam, M, E, stats, red, D,

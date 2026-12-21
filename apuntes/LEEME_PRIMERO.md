@@ -130,7 +130,6 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.345: Minerales exclusivos por zona (300 en total), 150 armaduras de zona y 43 armas de la Z5
 - v0.99.346: 60 animales encantados en el Poniente y las Reinadas
 - v0.99.347: 100 árboles y 60 plantas propias del Poniente y las Reinadas
 - v0.99.348: Asaltadores de caminos en la Z1 y la Z3 (14 enemigos, 9 bandas, botin con minerales de zona)
@@ -142,3 +141,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.354: Eventos del mundo nuevos: caravana asaltada (bandidos de verdad), manadas que migran, cometas con mineral raro y eclipse con altar; iconos pixel en los eventos del mapa
 - v0.99.355: Fama por comarca: cada comarca recuerda lo que haces (bandidos, eventos, enemigos); con más fama, descuentos y premios mayores, y desde Respetado su gente te pide encargos (limpiarla o ir a un sitio marcado). Ventana Fama en el grupo Mundo. Los territorios ya se guardan
 - v0.99.356: Bestiario vivo: cada página nueva del Libro (animales, plantas, bestias, enemigos, cuevas, minerales, imperios) da oro y experiencia; al 10/25/50/75/100 % de cada capítulo, un sello con premio y +1 % de experiencia para siempre
+- v0.99.357: Mazmorras selladas: una de cada cuatro tiene sello; su llave está en otra zona (jefes de mazmorra y cofres enterrados de allí). Al abrirla queda abierta y su primer jefe da un tesoro antiguo. Llaves en la ventana Fama
