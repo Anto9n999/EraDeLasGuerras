@@ -32,3 +32,18 @@
 ## Mi recomendación para empezar
 Los puntos 1, 2, 3 y 4. Usan lo que ya hay (niebla, minimapa, Libro, taberna, asaltadores, armaduras de zona) y cambian
 más la sensación de juego con menos trabajo.
+
+## Más opciones (segunda tanda, 21-12-2026; numeración sigue la anterior)
+12. **Cartógrafo**: el mapa solo se dibuja donde has estado; un edificio compra trozos de mapa y pistas. Se desbloquea niebla con gusto.
+13. **Mascota o compañero** que encuentras explorando (cría de dragón, lobo, autómata) y que crece contigo. Cada bioma, uno distinto.
+14. **Ruinas y mazmorras pequeñas al paso**: refugios de 2-3 minutos con un cofre y una historia corta en un cartel.
+15. **Mercader errante**: aparece en sitios distintos cada día, vende cosas que no hay en la ciudad. Hay que ir a buscarlo.
+16. **Pesca y buceo**: peces raros por bioma, perlas y pecios en el mar del Poniente; mejora la caña con lo encontrado.
+17. **Eventos del mundo**: caravana asaltada que puedes salvar, cometa que deja mineral raro, migración de manadas, eclipse.
+18. **Fotografía o bestiario vivo**: acercarte y «dibujar» un animal da una página del Libro con bono pequeño (ya existe el Libro).
+19. **Mazmorra con llave**: llaves repartidas por el mundo abren cámaras del Rey con reliquias; la llave de cada zona está en otra.
+20. **Fama por región**: cada zona te conoce (honor); con fama alta, aldeas te dan descuentos y misiones propias.
+21. **Hogares del Rey**: puestos avanzados pequeños (tienda, hoguera, establo) que montas lejos de la ciudad para guardar botín y descansar.
+22. **Reto cronometrado**: carreras entre puntos del mapa por un premio; marca tu récord.
+23. **Brújula de tesoros**: mapas de tesoro que salen de cofres; muestran una zona, no un punto, y hay que buscar.
+Mi consejo extra: 12, 15 y 17 dan mucha vida con poco trabajo; 13 es el que más engancha.
