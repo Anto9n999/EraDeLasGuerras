@@ -130,7 +130,7 @@ export function cobertura(e: E.Economia, sv: Servicio, x: number, y: number): nu
   const v = valorEra(sv, E.eraDe(e));
   let p = 0;
   for (const b of edificiosDe(e, sv)) p += (agentes(b) / 3) * v * eficacia(Math.hypot(b.x - x, b.y - y), radio(b, e));
-  return p;
+  return p * presu(e, sv);
 }
 /** Cobertura media de las viviendas (donde vive la gente: ahí se roba y se enferma). Sin casas, la de cualquier edificio. */
 export function coberturaMedia(e: E.Economia, sv: Servicio): number {
@@ -145,7 +145,23 @@ export function atendidas(e: E.Economia, sv: Servicio): number {
   return cs.filter((b) => cobertura(e, sv, b.x, b.y) >= 0.5).length / cs.length;
 }
 /** Potencia total de un servicio (suma de agentes × era, sin contar distancias). */
-export const potencia = (e: E.Economia, t: Servicio) => edificiosDe(e, t).reduce((a, b) => a + (agentes(b) / 3) * valorEra(t, E.eraDe(e)), 0);
+export const potencia = (e: E.Economia, t: Servicio) => edificiosDe(e, t).reduce((a, b) => a + (agentes(b) / 3) * valorEra(t, E.eraDe(e)), 0) * presu(e, t);
+// v0.99.367: presupuesto por servicio. Más dinero = más agentes en la calle (más cobertura), menos = ahorras oro
+// pero el servicio llega peor y sus trabajadores se quejan.
+export const PRESU_MIN = 0.5, PRESU_MAX = 1.5, SERVICIOS: Servicio[] = ['bomberos', 'comisaria', 'hospital'];
+export const NOMBRE_SERVICIO: Record<Servicio, string> = { bomberos: 'Bomberos', comisaria: 'Guardia', hospital: 'Sanidad' };
+export function presu(e: E.Economia, sv: Servicio): number { const v = e.presupuesto?.[sv]; return v === undefined || !Number.isFinite(v) ? 1 : Math.max(PRESU_MIN, Math.min(PRESU_MAX, v)); }
+export function fijarPresu(e: E.Economia, sv: Servicio, v: number) { (e.presupuesto ??= {})[sv] = Math.round(Math.max(PRESU_MIN, Math.min(PRESU_MAX, v)) * 10) / 10; }
+/** Oro por minuto de más (o de menos, si es negativo) que cuesta el presupuesto frente al normal. */
+export function costePresu(e: E.Economia): number {
+  let c = 0; for (const sv of SERVICIOS) c += (presu(e, sv) - 1) * 4 * E.eraDe(e) * edificiosDe(e, sv).reduce((a, b) => a + b.nivel, 0);
+  return c;
+}
+/** Ánimo: recortar enfada (a los trabajadores y a quien no le llega el servicio); gastar más gusta un poco. */
+export function animoPresu(e: E.Economia): number {
+  let a = 0; for (const sv of SERVICIOS) if (edificiosDe(e, sv).length) { const p = presu(e, sv); a += p < 1 ? (p - 1) * 10 : (p - 1) * 3; }
+  return Math.round(a);
+}
 /** Alcance de un parque de bomberos (casillas). */
 export const alcanceBomberos = (b: E.Edificio, e: E.Economia) => radio(b, e) * 1.3;
 

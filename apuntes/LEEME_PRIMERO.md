@@ -130,8 +130,6 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.355: Fama por comarca: cada comarca recuerda lo que haces (bandidos, eventos, enemigos); con más fama, descuentos y premios mayores, y desde Respetado su gente te pide encargos (limpiarla o ir a un sitio marcado). Ventana Fama en el grupo Mundo. Los territorios ya se guardan
-- v0.99.356: Bestiario vivo: cada página nueva del Libro (animales, plantas, bestias, enemigos, cuevas, minerales, imperios) da oro y experiencia; al 10/25/50/75/100 % de cada capítulo, un sello con premio y +1 % de experiencia para siempre
 - v0.99.357: Mazmorras selladas: una de cada cuatro tiene sello; su llave está en otra zona (jefes de mazmorra y cofres enterrados de allí). Al abrirla queda abierta y su primer jefe da un tesoro antiguo. Llaves en la ventana Fama
 - v0.99.358: Pesca del Rey: E junto al agua (o desde el barco), pica y hay que tirar a tiempo; 36 peces por zona y agua, capítulo Peces en el Libro, perlas y botellas con mapa en la costa; cañas mejores en la Pesquería
 - v0.99.359: Casa del cartógrafo: compra tus mapas por zonas exploradas y vende mapas de mazmorras, de selladas y rumores de tesoro (5 eras)
@@ -142,3 +140,5 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.364: Conciencia del Rey: cada decisión moral (esclavizar, liberar, saquear, ayudar aldeas, desterrar, trabajo infantil, liberar bestias) mueve un eje de bueno a malo; cambia tu título, lo comentan consejero, pueblo y compañero, da ánimo o impuestos por miedo, sale en la crónica y cambia el texto del final
 - v0.99.365: Clases del Rey en la nueva Sala de armas: guerrero, cazador, arcanista y caudillo, más 3 ocultas según la conciencia (paladín, rey sombrío, embaucador); bonos propios, golpe especial que se carga golpeando (anillo a los pies) y maestría de 5 niveles
 - v0.99.366: Vocación de la ciudad en la nueva Cámara de comercio y oficios: industrial, turística, comercial, agrícola, tecnológica, universitaria, financiera (con intereses) o portuaria; se gana con los edificios que tienes, sube a 3 niveles, tiene ventaja y pega, y cambiar obliga a esperar
+- v0.99.367: Presupuesto por servicio en el ayuntamiento (bomberos, guardia y sanidad del 50 al 150 %: más cobertura o más ahorro, con efecto en el ánimo) y oferta y demanda en tu mercado (vender mucho baja el precio, comprar mucho lo sube, y se recupera con el tiempo)
+- v0.99.368: Las tres clases sociales: ricos, clase media y trabajadores según cómo viven sus casas, cada una con su ánimo, lo que le importa y su frase; reaccionan a la conciencia del Rey, la vocación, los presupuestos, el paro o los esclavos. Ricos enfadados pagan menos, la clase media protesta y los trabajadores van a la huelga
