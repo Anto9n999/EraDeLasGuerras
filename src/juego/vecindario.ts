@@ -11,14 +11,31 @@ const APODOS: [string, string][] = [['el Paciente', 'la Paciente'], ['el Risueñ
   ['el Escamado', 'la Escamada'], ['el de las Iguanas', 'la de las Iguanas'], ['el Manitas', 'la Manitas'], ['el Rápido', 'la Rápida'], ['el Despistado', 'la Despistada'],
   ['el Fuerte', 'la Fuerte'], ['el del Vapor', 'la del Vapor'], ['el Soñador', 'la Soñadora']];
 const azar = (n: number, k: number) => { let h = Math.imul(n ^ 0x9e3779b9, 2654435761) ^ k; h = Math.imul(h ^ (h >>> 15), 2246822507); return ((h ^ (h >>> 13)) >>> 0); };
+const ES_ELLA = NOMBRES.map((n) => /a$/.test(n) && n !== 'Vela' && n !== 'Fruela');
+export const esElla = (id: number) => ES_ELLA[azar(id, 1) % NOMBRES.length];
+/** v0.99.383: qué clase de dibujo (sprites.ts, CLASE_HAB) le toca a cada vecino, según su nombre, su edad, la era y dónde trabaja. */
+export function claseVecino(id: number, era: number, campo = false, nino = false): number {
+  const q = azar(id, 7) % 100, ella = esElla(id);
+  if (nino) return ella ? (q < 50 ? 6 : 3) : q < 70 ? 0 : 8;
+  if (ella) { // 3 melena, 4 moño y delantal, 5 pañuelo, 6 trenzas, 11 sombrero de dama
+    if (campo) return q < 60 ? 5 : q < 80 ? 6 : 4;
+    if (era >= 3 && q < 25) return 11;
+    return q < 50 ? 3 : q < 72 ? 4 : q < 86 ? 6 : 5;
+  }
+  if (azar(id, 3) % 3 === 2 && q < 70) return 9; // mayor: barba blanca
+  if (campo) return q < 65 ? 1 : 0;
+  if (era >= 4 && q < 22) return 10; // chistera
+  if (era >= 3 && q < 55) return 8; // boina de obrero
+  return q < 72 ? 0 : q < 86 ? 7 : era <= 2 ? 2 : 0;
+}
 /** Nombre de un vecino (determinista por su número). */
 export function nombre(id: number): string {
   const n = NOMBRES[azar(id, 1) % NOMBRES.length];
-  const fem = /a$/.test(n) && n !== 'Vela' && n !== 'Fruela', ap = APODOS[azar(id, 2) % APODOS.length][fem ? 1 : 0];
+  const fem = esElla(id), ap = APODOS[azar(id, 2) % APODOS.length][fem ? 1 : 0];
   return `${n} ${ap}`;
 }
 export const EDAD = ['niño', 'joven', 'adulto', 'mayor'] as const;
-export const edadDe = (id: number, nino?: boolean) => (nino ? 'niño' : EDAD[1 + (azar(id, 3) % 3)]);
+export const edadDe = (id: number, nino?: boolean) => (nino ? (esElla(id) ? 'niña' : 'niño') : EDAD[1 + (azar(id, 3) % 3)]);
 
 export interface Contexto {
   faltan: Necesidad[]; // necesidades que su casa NO tiene cerca

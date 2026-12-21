@@ -202,6 +202,8 @@ import * as SIT from './juego/sitio';
 import * as VET from './juego/veteranos';
 import * as LUJ from './juego/lujos';
 import * as HU from './juego/huella';
+import * as ALR from './render/alrededores';
+import { formaCasa, PUERTA_CASA } from './render/fachadasCasas';
 import * as PLT from './juego/plataformas';
 import * as ESC from './juego/escombros';
 import * as FES from './juego/festivales';
@@ -4947,7 +4949,7 @@ function dibujarBocadillo(k: string, sx: number, sy: number, kk: number) {
 function dibujarRecado(r: RC.Recado) {
   const t = performance.now(), anda = r.fase !== 'alli';
   const dir = anda ? AN.direccion(r) ?? 0 : 0;
-  const p = dibujarPersona(r.x, r.y, dir, anda ? Math.floor(t / (r.nino ? 65 : 85) + r.id) % 4 : -1, r.ropa, r.id);
+  const p = dibujarPersona(r.x, r.y, dir, anda ? Math.floor(t / (r.nino ? 65 : 85) + r.id) % 4 : -1, r.ropa, r.id, VC.claseVecino(r.id * 7 + 2, E.eraDe(estado.eco), false, r.nino), r.nino);
   if (!p) return;
   const { sx, sy, k } = p, R2 = (c: string, x: number, y: number, w: number, hh: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(hh * k))); };
   dibujarBocadillo('r' + r.id, sx, sy, k);
@@ -5044,15 +5046,15 @@ function moverCiudadanos(dt: number) {
 /** v0.99.276: un vecino: paso 0-3 = andando (zancada y bote); -1 = quieto (respira). */
 const vecinoF = (v: number, dir: number, paso: number) => ANM.fotograma(habitante[((v % NUM_HABITANTES) + NUM_HABITANTES) % NUM_HABITANTES][dir], paso < 0 ? 'reposo' : 'andar', paso < 0 ? ANM.fotogramaReposo(performance.now() / 1000, v) : paso);
 /** v0.47: una persona del pueblo (mismo dibujo que los vecinos de siempre), mirando a `dir`. */
-function dibujarPersona(x: number, y: number, dir: number, paso: number, ropa: number, id = -1) {
+function dibujarPersona(x: number, y: number, dir: number, paso: number, ropa: number, id = -1, clase = -1, nino = false) {
   if (id >= 0 && paso >= 0) { const q = 0.08 + ((id * 7919) % 5) * 0.055; if (dir === 0) x -= q; else if (dir === 1) x += q; else if (dir === 2) y += q; else y -= q; } // v0.99.379: cada uno por su lado de la calle, no en fila india
   const [sx, sy] = aPantalla(cam, x, y);
   if (sx < -20 || sy < -30 || sx > cam.W + 20 || sy > cam.H + 20) return null;
-  const k = Math.max(1, cam.s / TS) * 0.85;
+  const k = Math.max(1, cam.s / TS) * (nino ? 0.66 : 0.85);
   if (cam.s < 8) { ctx.fillStyle = ROPA[ropa % ROPA.length]; ctx.fillRect(sx - 1 * dpr, sy - 1 * dpr, 2 * dpr, 2 * dpr); return null; }
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   ctx.fillRect(Math.round(sx - 4 * k), Math.round(sy - k * 0.5), Math.round(8 * k), Math.round(k * 1.5)); ctx.fillRect(Math.round(sx - 3 * k), Math.round(sy - k), Math.round(6 * k), Math.round(k * 2.5)); // v0.99.379: sombra sin curvas
-  ctx.drawImage(vecinoF(ropa, dir, paso), Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
+  ctx.drawImage(vecinoF(clase < 0 ? ropa : clase * 8 + (ropa % 8), dir, paso), Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k)); // v0.99.383: el dibujo va con su nombre, edad y era
   const asp = SO.aspecto(estado.sociedad);
   if (asp && (ropa % 10) / 10 < asp.cuota) { // ropa del color de su religión
     if (asp.ropa) { ctx.fillStyle = asp.ropa; ctx.fillRect(Math.round(sx - 3 * k), Math.round(sy - 7 * k), Math.round(6 * k), Math.max(1, Math.round(3 * k))); }
@@ -5067,7 +5069,7 @@ function dibujarHabitante(h: HB.Habitante) {
   if (h.estado === 'trabaja' && h.sobre === null) return; // v0.99.23: trabaja dentro del edificio
   const so = h.estado === 'trabaja' ? h.sobre : undefined; // v0.99.23: se le ve ENCIMA de su puesto (surcos, cantera, torre…)
   const dir = anda ? AN.direccion(h) ?? 0 : h.oficio === 'lena' ? 3 : h.oficio === 'pico' ? 3 : 0;
-  const p = dibujarPersona(so ? so.x : h.x, so ? so.y - (so.alto ?? 0) : h.y, dir, anda ? Math.floor(t / 85 + h.id) % 4 : -1, h.ropa, h.id);
+  const p = dibujarPersona(so ? so.x : h.x, so ? so.y - (so.alto ?? 0) : h.y, dir, anda ? Math.floor(t / 85 + h.id) % 4 : -1, h.ropa, h.id, VC.claseVecino(h.id * 7 + 1, E.eraDe(estado.eco), h.oficio === 'campo' || h.oficio === 'lena' || h.oficio === 'pesca'));
   if (!p) return;
   const { sx, sy, k } = p, R2 = (c: string, x: number, y: number, w: number, hh: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(hh * k))); };
   dibujarBocadillo('h' + h.id, sx, sy, k); // v0.99.2
@@ -5395,21 +5397,44 @@ function spriteCamino(x: number, y: number, con: number, ca: boolean, piedra: bo
 }
 /** v0.99.379: las calles se dibujan por trozos de 16×16 casillas ya pintados (antes, casilla a casilla en cada fotograma). Solo se
  *  repintan los trozos donde cambió algo. */
-interface TrozoCalle { cx: number; cy: number; l: number[]; h: number; c: HTMLCanvasElement | null }
+interface TrozoCalle { cx: number; cy: number; l: number[]; p: ALR.CasillaPatio[]; h: number; c: HTMLCanvasElement | null }
 let trozosCalle = new Map<number, TrozoCalle>(), firmaTC = '', cargadasTC: { x: number; y: number; q: number }[] = [], analTC: K.Analisis | null = null, setCalz = new Set<number>();
 function rehacerTrozosCalle(l: number[], piedra: boolean) {
-  const nv = new Map<number, TrozoCalle>(), de = (cx: number, cy: number) => { const k = cy * 8192 + cx; let t = nv.get(k); if (!t) nv.set(k, t = { cx, cy, l: [], h: piedra ? 1 : 0, c: null }); return t; };
+  const nv = new Map<number, TrozoCalle>(), de = (cx: number, cy: number) => { const k = cy * 8192 + cx; let t = nv.get(k); if (!t) nv.set(k, t = { cx, cy, l: [], p: [], h: piedra ? 1 : 0, c: null }); return t; };
   for (const k of l) {
     const [x, y] = K.deClave(k), cx = x >> 4, cy = y >> 4, t = de(cx, cy), v = (k % 1e9) * (setCalz.has(k) ? 7 : 3);
     t.l.push(k); t.h = (t.h + v * 31) % 1e13;
     const mx = x & 15, my = y & 15; // los del borde cuentan también para el trozo vecino (cambian sus uniones)
     if (mx === 0) de(cx - 1, cy).h += v; if (mx === 15) de(cx + 1, cy).h += v; if (my === 0) de(cx, cy - 1).h += v; if (my === 15) de(cx, cy + 1).h += v;
   }
+  const inv = estacionMapa() === 'invierno' ? 5 : 1;
+  for (const q of patios) { const t = de(q.x >> 4, q.y >> 4); t.p.push(q); t.h = (t.h + ((q.y * 65536 + q.x) % 1e9) * (q.tramos ? 11 + q.tramos.reduce((n, u) => n + u[1] + (u[0] ? 40 : 90), 0) : 41) * inv) % 1e13; }
   for (const [k, t] of nv) { const a = trozosCalle.get(k); if (a && a.h === t.h) t.c = a.c; }
   trozosCalle = nv;
 }
+/** v0.99.383: senderos de cada puerta a su calle y patios de las casas (patios.ts). Se recalculan al construir, derribar o abrir calles. */
+let patios: ALR.CasillaPatio[] = [], firmaPatio = '', patioT = -1e9;
+function actualizarPatios() {
+  const t = performance.now(); if (t - patioT < 1200) return; patioT = t;
+  let h = 0; for (const b of estado.eco.edificios) h = (h + b.id * 7919 + b.x * 31 + b.y * 65537 + (b.rot ?? 0) * 13 + (b.obra > 0 ? 3 : 0) + ((b as { patio?: number }).patio ? 17 : 0)) % 1e12;
+  const f = `${h}|${firmaUnidas}|${estado.eco.edificios.length}`; if (f === firmaPatio) return; firmaPatio = f;
+  const ocup = new Set<number>(), cl = (x: number, y: number) => y * 65536 + x, calles = caminosSet(), tapa = (r: Rect) => { for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) ocup.add(cl(x, y)); };
+  const obras: ALR.Obra[] = [];
+  for (const b of estado.eco.edificios) {
+    tapa(rectEd(b)); for (const z of zonasExtra(b)) tapa(z); if (PA.tieneParcela(b.tipo)) tapa(PA.parcelaDe(b));
+    if (b.obra > 0 || CA.PISABLES.has(b.tipo)) continue;
+    obras.push({ id: b.id, casa: !(b as { patio?: number }).patio && (b.tipo.startsWith('casa') || b.tipo === 'bloque_pisos' || b.tipo === 'mansion'), r: rectEd(b), puerta: HU.puertaRect(b), eje: b.tipo === 'casa' && !(b.rot ?? 0) ? PUERTA_CASA[formaCasa(b.id)] : undefined });
+  }
+  if (estado.ciudad) { const r = rectCastillo(estado.ciudad); tapa({ x: r.x, y: r.y, w: r.w, h: r.h + 2 }); }
+  patios = ALR.repartir(obras, (x, y) => calles.has(K.clave(x, y)), (x, y, dx, dy) => {
+    if (ocup.has(cl(x, y))) return false; const q = M.tipoEn(x, y);
+    return !M.esAgua(q) && q !== T.ESCALERA && q !== T.ACANTILADO && q !== T.CASCADA && !(M.hayArbol(q, x, y) && !M.estaDespejado(x, y)) && (!(dx || dy) || M.nivelEn(x, y) === M.nivelEn(x - dx, y - dy));
+  });
+  firmaTC = '';
+}
 function pintarTrozoCalle(t: TrozoCalle, piedra: boolean) {
   const { c, ctx: g } = lienzo(256, 256), set = caminosSet();
+  for (const q of t.p) ALR.pintarPatio(g, q, (q.x & 15) * 16, (q.y & 15) * 16, piedra, nieveEn(q.x, q.y));
   for (const k of t.l) {
     const [x, y] = K.deClave(k), nv = M.nivelEn(x, y), ram = M.tipoEn(x, y) === T.ESCALERA;
     // unido a un vecino solo si es de la misma altura o uno de los dos es una rampa (por un acantilado no se pasa)
@@ -5421,13 +5446,13 @@ function pintarTrozoCalle(t: TrozoCalle, piedra: boolean) {
 function dibujarCaminos() {
   const l = estado.eco.caminos;
   if (!l?.length || cam.s < 1.5) return;
-  callesUnidas();
-  const s = cam.s, piedra = E.eraDe(estado.eco) >= 2, calz = estado.eco.calzadas, f = `${firmaUnidas}|${calz?.length ?? 0}:${calz?.at(-1) ?? 0}|${piedra}`, verTrafico = pintandoCamino && (trazo === 'camino' || trazo === 'calzada');
+  callesUnidas(); actualizarPatios();
+  const s = cam.s, piedra = E.eraDe(estado.eco) >= 2, calz = estado.eco.calzadas, f = `${firmaUnidas}|${calz?.length ?? 0}:${calz?.at(-1) ?? 0}|${piedra}|${estacionMapa()}`, verTrafico = pintandoCamino && (trazo === 'camino' || trazo === 'calzada');
   if (f !== firmaTC) { firmaTC = f; setCalz = new Set(calz ?? []); rehacerTrozosCalle(l, piedra); analTC = null; }
   ctx.imageSmoothingEnabled = s < 8;
   let nuevos = 0;
   for (const t of trozosCalle.values()) {
-    if (!t.l.length) continue;
+    if (!t.l.length && !t.p.length) continue;
     const [px, py] = aPantalla(cam, t.cx * 16, t.cy * 16), L = 16 * s;
     if (px < -L || py < -L || px > cam.W || py > cam.H) continue;
     if (!t.c) { if (nuevos++ > 5) { ctx.fillStyle = piedra ? '#a89e8e' : '#b8915c'; for (const k of t.l) { const [x, y] = K.deClave(k), [a, b] = aPantalla(cam, x, y); ctx.fillRect(a + s * 0.14, b + s * 0.14, s * 0.72, s * 0.72); } continue; } pintarTrozoCalle(t, piedra); }

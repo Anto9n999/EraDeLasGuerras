@@ -4,6 +4,8 @@
 import { type Ctx, type Mat, type Tono, O, R, suelo, pared, zocalo, tejado, ventana, puerta, chimenea, farol, luzEter } from './kit';
 
 export const FORMAS_CASA = 6;
+/** centro de la puerta de cada forma (píxeles desde la izquierda), para el sendero que sale de ella */
+export const PUERTA_CASA = [17, 17, 16, 17, 10, 17];
 /** qué forma le toca a una casa (repartidas, sin dos iguales pegadas) */
 export const formaCasa = (id: number) => (id < 0 ? 0 : ((id * 7 + (id >> 2) * 3) % FORMAS_CASA));
 const px = (ctx: Ctx, c: string, x: number, y: number) => R(ctx, c, x, y, 1, 1);

@@ -517,18 +517,46 @@ const HAB_LADO = (cab: number) => [
   '....ohhssseso...', '....ohssssssso..', '.....ooooooo....', '....orrrrrrro...', '....oRrrrrsro...',
   '....oRbbbbbro...', '....oRrrrrrro...', '....oRRrrrrRo...',
 ];
+/** v0.99.383: 12 clases de vecino (antes, 3 y todos hombres): pelo corto, sombrero de paja, capucha, melena y vestido, moño y delantal,
+ *  pañuelo, trenzas, calvo con barba, boina, abuelo de barba blanca, chistera y dama con sombrero. Cada una cambia unas filas de la plantilla. */
+export const CLASES_HAB = 12;
+type Filas = Record<number, string>;
+const VESTIDO: Filas = { 11: '..oRrrrrrrrrRo..', 12: '..oRRrrrrrrRRo..' }, VESTIDO_L: Filas = { 11: '...oRrrrrrrro...', 12: '...oRRrrrrrRo...' };
+const DELANTAL: Filas = { 9: '..osRrwwwwrRso..', 10: '..osRwwwwwwRso..', 11: '..oRrwwwwwwrRo..', 12: '..oRRwwwwwwRRo..' }, DELANTAL_L: Filas = { 9: '....oRrrwwsro...', 10: '....oRbbwwwro...', 11: '...oRrrrwwwwo...', 12: '...oRRrrwwwwo...' };
+const MELENA: Filas = { 4: '..ohhsssssshho..', 5: '..ohsessssesho..', 6: '..ohssssssssho..', 7: '..ohooooooooho..', 8: '..ohrrrrrrrrho..' };
+const MELENA_L: Filas = { 3: '...ohhhhhhhho...', 4: '...ohhhhsssso...', 5: '...ohhhssseso...', 6: '...ohhssssssso..', 7: '...ohhoooooo....', 8: '...ohhrrrrrro...' };
+const MELENA_A: Filas = { 3: '..ohhhhhhhhhho..', 4: '..ohhhhhhhhhho..', 5: '..ohhhhhhhhhho..', 6: '..ohhhhhhhhhho..', 7: '..ohhhhhhhhhho..', 8: '..ohhhhhhhhhho..', 9: '..osRhhhhhhRso..' };
+const PELO_NORMAL_A: Filas = { 4: '...ohhhhhhhho...', 5: '...ohhhhhhhho...', 6: '...ohhhhhhhho...' };
+/** por clase: [plantilla de cabeza de siempre, de frente, de espaldas, de lado] */
+const CLASE_HAB: [number, Filas, Filas, Filas][] = [
+  [0, {}, {}, {}], [1, {}, {}, {}], [2, {}, {}, {}],
+  [0, { ...MELENA, ...VESTIDO }, { ...MELENA_A, ...VESTIDO }, { ...MELENA_L, ...VESTIDO_L }],
+  [0, { 0: '......hhhh......', ...DELANTAL }, { 0: '......hhhh......', ...VESTIDO, 9: '..osRrwwwwrRso..' }, { 0: '.....hhh........', ...DELANTAL_L }],
+  [0, { 1: '.....kkkkkk.....', 2: '....kkkkkkkk....', 3: '...okKkkkkKko...', 4: '...okssssssko...', 7: '....okkkkkko....', ...DELANTAL },
+    { 1: '.....kkkkkk.....', 2: '....kkkkkkkk....', 3: '...okkkkkkkko...', 4: '...okkkkkkkko...', 5: '...okkKkkKkko...', 6: '...ohkkKKkkho...', 7: '....ookkkkoo....', ...VESTIDO },
+    { 1: '.....kkkkkk.....', 2: '....kkkkkkkk....', 3: '....okkkkkkko...', 4: '....okkKsssso...', 5: '....okkssseso...', 6: '....okkkssssso..', ...DELANTAL_L }],
+  [0, { 7: '...hooooooooh...', 8: '..ohrrrrrrrrho..', 9: '..ohRrrrrrrRho..', ...VESTIDO }, { ...PELO_NORMAL_A, 7: '...hohhoohhoh...', 8: '..ohrrrrrrrrho..', 9: '..ohRrrrrrrRho..', ...VESTIDO }, { 7: '....hooooooo....', 8: '...ohrrrrrrro...', 9: '...ohRrrrrsro...', ...VESTIDO_L }],
+  [0, { 1: '.....ssssss.....', 2: '....ssssssss....', 3: '...osssssssso...', 4: '...osssssssso...', 6: '...ohhhhhhhho...', 7: '....ohhhhhho....', 8: '...orrhhhhrro...' }, { 1: '.....ssssss.....', 2: '....ssssssss....', 3: '...osssssssso...', 4: '...osssssssso...', 5: '...ohssssssho...', 6: '...ohhhhhhhho...' }, { 1: '.....ssssss.....', 2: '....ssssssss....', 3: '....osssssso....', 4: '....osssssso....', 6: '....osshhhhho...', 7: '.....ohhhhho....' }],
+  [0, { 1: '.....cccccc.....', 2: '...occcccccco...', 3: '...oCCCCCCCCo...' }, { 1: '.....cccccc.....', 2: '...occcccccco...', 3: '...oCCCCCCCCo...' }, { 1: '.....ccccc......', 2: '....occccccco...', 3: '....occccCCCCo..' }],
+  [0, { 6: '...ohhhhhhhho...', 7: '...ohhhhhhhho...', 8: '...orhhhhhhro...', 9: '..osRrhhhhrRso..' }, {}, { 6: '....ohshhhhho...', 7: '.....ohhhhho....', 8: '....orrhhhrro...' }],
+  [0, { 0: '.....tttttt.....', 1: '.....TTTTTT.....', 2: '...tttttttttt...', 9: '..osRrwwwwrRso..' }, { 0: '.....tttttt.....', 1: '.....TTTTTT.....', 2: '...tttttttttt...' }, { 0: '.....tttttt.....', 1: '.....TTTTTT.....', 2: '...tttttttttt...' }],
+  [0, { 0: '.....kkkkkk.....', 1: '.....KKKfKK.....', 2: '..okkkkkkkkkko..', ...MELENA, ...VESTIDO }, { 0: '.....kkkkkk.....', 1: '.....KKKKKK.....', 2: '..okkkkkkkkkko..', ...MELENA_A, ...VESTIDO }, { 0: '.....kkkkkk.....', 1: '.....KKKfKK.....', 2: '..okkkkkkkkkko..', ...MELENA_L, ...VESTIDO_L }],
+];
+const conFilas = (b: string[], f: Filas) => b.map((x, i) => f[i] ?? x);
+const PANUELO: [string, string][] = [['#f0e8d8', '#c8bca4'], ['#d85a4a', '#9a3a30'], ['#6a9ac8', '#44709a'], ['#e8c050', '#b08a28']];
 /** habitante[variante][direccion][frame] (mismas direcciones que el Rey). */
 export const habitante: HTMLCanvasElement[][][] = [];
-export const NUM_HABITANTES = 24;
+export const NUM_HABITANTES = 8 * CLASES_HAB;
 export function crearHabitantes() {
   for (let v = 0; v < NUM_HABITANTES; v++) {
-    const [r, R] = ROPA_HAB[v % ROPA_HAB.length], cab = Math.floor(v / ROPA_HAB.length) % 3;
-    const pal = { o: '#2a1c14', s: PIEL_HAB[(v * 7) % 3], e: '#2a1c14', r, R, h: PELO_HAB[(v * 3) % PELO_HAB.length], g: '#e2c172', b: '#4a3020' };
+    const [r, R] = ROPA_HAB[v % ROPA_HAB.length], clase = Math.floor(v / ROPA_HAB.length) % CLASES_HAB, [cab, fa, fe, fl] = CLASE_HAB[clase], [k, K] = PANUELO[(v * 5 + clase) % 4];
+    const pal = { o: '#2a1c14', s: PIEL_HAB[(v * 7) % 3], e: '#2a1c14', r, R, h: clase === 9 ? '#e8e4da' : PELO_HAB[(v * 3) % PELO_HAB.length], g: '#e2c172', b: '#4a3020', w: '#f4eee0', k, K, c: '#6a5a4a', C: '#443a30', t: '#2e2a34', T: '#8a2a2a', f: '#e04a8a' };
+    const AB = conFilas(HAB_ABAJO(cab), fa), AR = conFilas(HAB_ARRIBA(cab), fe), LA = conFilas(HAB_LADO(cab), fl);
     habitante[v] = [
-      [arte([...HAB_ABAJO(cab), ...PIES_A], pal), arte([...HAB_ABAJO(cab), ...PIES_B], pal)],
-      [arte([...HAB_ARRIBA(cab), ...PIES_A], pal), arte([...HAB_ARRIBA(cab), ...PIES_B], pal)],
-      [arte([...HAB_LADO(cab), ...LADO_A], pal), arte([...HAB_LADO(cab), ...LADO_B], pal)],
-      [arte(espejo([...HAB_LADO(cab), ...LADO_A]), pal), arte(espejo([...HAB_LADO(cab), ...LADO_B]), pal)],
+      [arte([...AB, ...PIES_A], pal), arte([...AB, ...PIES_B], pal)],
+      [arte([...AR, ...PIES_A], pal), arte([...AR, ...PIES_B], pal)],
+      [arte([...LA, ...LADO_A], pal), arte([...LA, ...LADO_B], pal)],
+      [arte(espejo([...LA, ...LADO_A]), pal), arte(espejo([...LA, ...LADO_B]), pal)],
     ];
   }
 }
