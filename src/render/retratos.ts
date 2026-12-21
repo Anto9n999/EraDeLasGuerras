@@ -8,7 +8,7 @@ export type Extra = 'corona' | 'tiara' | 'casco' | 'cicatriz' | 'barba' | 'bigot
   | 'engranaje' | 'velo' | 'flor' | 'pendientes' | 'pluma' | 'tricornio' | 'copa' | 'ojera' | 'pintura' | 'collar' | 'rayo' | 'llave' | 'arrugas' | 'parche';
 export interface Ficha {
   piel: string; pelo: string; ojos: string; ropa: string; ropa2: string; fondo: string;
-  peinado: Peinado; torso: Torso; extras?: Extra[]; especie?: 'humano' | 'saurio' | 'automata'; mujer?: boolean;
+  peinado: Peinado; torso: Torso; extras?: Extra[]; especie?: 'humano' | 'saurio' | 'automata' | 'topo' /* topo + reptil + hormiga */; mujer?: boolean;
   /** v0.99.144: rasgos de las caras procedurales (consortes de la corte: chicas corrientes) */
   rasgos?: Rasgos;
   /** v0.99.144: protagonista de una historia: marco dorado (son únicas) */
@@ -40,7 +40,7 @@ export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTML
       for (let x = Math.round(cx - w); x < Math.round(cx + w); x++) { const cc = typeof col === 'string' ? col : col(x, y); if (cc) px(x, y, cc); }
     }
   };
-  const ex = new Set(f.extras ?? []), sau = f.especie === 'saurio', aut = f.especie === 'automata';
+  const ex = new Set(f.extras ?? []), top = f.especie === 'topo', sau = f.especie === 'saurio' || top, aut = f.especie === 'automata';
   const piel = f.piel, pielS = tono(piel, -0.22), pielL = tono(piel, 0.18), pielO = tono(piel, -0.4);
   const pelo = f.pelo, peloS = tono(pelo, -0.3), peloL = tono(pelo, 0.25);
   const ropa = f.ropa, ropaS = tono(ropa, -0.3), ropaL = tono(ropa, 0.22);
@@ -131,7 +131,7 @@ export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTML
     return piel;
   };
   elipse(cx, cy, rx, ry, colCara);
-  if (sau) { elipse(cx + 2, cy + 7, 9, 6, (x) => (x > cx + 6 ? pielS : piel)); R(pielO, cx + 3, cy + 7, 2, 1); R(pielO, cx + 8, cy + 7, 1, 1); for (let x = cx - 5; x < cx + 10; x++) px(x, cy + 11, pielO); }
+  if (sau && !top) { elipse(cx + 2, cy + 7, 9, 6, (x) => (x > cx + 6 ? pielS : piel)); R(pielO, cx + 3, cy + 7, 2, 1); R(pielO, cx + 8, cy + 7, 1, 1); for (let x = cx - 5; x < cx + 10; x++) px(x, cy + 11, pielO); }
   if (aut) { for (let y = cy - 10; y < cy + 12; y += 5) for (let x = cx - 9; x < cx + 9; x += 6) px(x, y, tono(piel, -0.45)); R(tono(piel, -0.4), cx - rx + 1, cy, rx * 2 - 2, 1); }
   // orejas
   if (!sau && f.peinado !== 'capucha') { elipse(cx - rx, cy + 1, 2, 3, pielS); elipse(cx + rx, cy + 1, 2, 3, pielS); if (ex.has('pendientes')) { R('#e8c84a', cx - rx - 1, cy + 4, 2, 2); R('#e8c84a', cx + rx - 1, cy + 4, 2, 2); } }
@@ -143,7 +143,7 @@ export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTML
     const ox = (s < 0 ? cx - 7 : cx + 3) + (ra?.ojosJuntos ? -s : 0);
     if (ex.has('parche') && s > 0) { R('#1a1414', ox - 1, ojoY - 1, 6, 4); R('#1a1414', cx - rx, ojoY - 4, rx * 2, 1); continue; }
     if (aut) { R('#1a1a22', ox, ojoY, 4, 3); R(f.ojos, ox + 1, ojoY + 1, 2, 1); px(ox + 1, ojoY, tono(f.ojos, 0.6)); continue; }
-    R(sau ? '#e8d070' : '#f2f2ee', ox, ojoY, 4, 3);
+    R(top ? f.ojos : sau ? '#e8d070' : '#f2f2ee', ox, ojoY, 4, 3);
     if (sau) R('#1a1a1a', ox + 2, ojoY, 1, 3);
     else { R(f.ojos, ox + 1 + (s > 0 ? 0 : 1), ojoY, 2, 3); px(ox + 1 + (s > 0 ? 0 : 1) + (s > 0 ? 1 : 0), ojoY + 1, '#101010'); px(ox + 1 + (s > 0 ? 0 : 1), ojoY, '#ffffff'); if (f.joven) { px(ox + 2 + (s > 0 ? 0 : 1), ojoY + 2, '#ffffff'); R(f.ojos, ox + 1 + (s > 0 ? 0 : 1), ojoY + 3, 2, 1); } }
     R(f.mujer ? '#2a1a1a' : pielO, ox, ojoY - 1, 4, 1); // párpado / pestañas
@@ -254,6 +254,21 @@ export function retrato(f: Ficha, clave?: string, emo: Emocion = 'normal'): HTML
     R('#c8d0d8', cx - 4, cy - ry + 2, 8, 4); R('#1a1a24', cx - 1, cy - ry + 5, 2, 1); px(cx - 3, cy - ry + 3, '#5ab8ff'); px(cx + 2, cy - ry + 3, '#5ab8ff');
     px(cx, cy - 7, '#d8e8ff'); px(cx - 1, cy - 6, '#9ad8ff'); px(cx + 1, cy - 6, '#9ad8ff'); px(cx, cy - 5, '#d8e8ff'); // marca de plata en la frente (antes rayas azules bajo los ojos, que parecían lágrimas)
     elipse(cx, cy - ry - 3, 2, 2, '#eef2ff'); px(cx + 1, cy - ry - 4, tono(f.fondo, 0)); px(cx + 1, cy - ry - 3, tono(f.fondo, 0));
+  }
+  if (top) { // v0.99.378: ser topo-reptil-hormiga: pelo de topo, placas de escamas, hocico rosa, mandíbulas y antenas acodadas
+    const Q = '#1e1410', am = '#e8a23a', amL = '#ffd888';
+    for (let k = 0; k < 26; k++) { const a = k * 2.4, x = Math.round(cx + Math.cos(a) * (rx - 1)), y = Math.round(cy - 3 + Math.sin(a) * (ry - 2)); if (y < cy + 1 && y > cy - 7) R(pielO, x, y, 1, 2); }
+    for (let y = cy - 8; y < cy + 9; y += 3) for (const sx of [-1, 1]) for (let i = 0; i < 2; i++) { const a = 9 + i * 2 - (y > cy + 4 ? 2 : 0) - (y < cy - 5 ? 2 : 0), x = cx + sx * a - 1; if (i && Math.abs(y - cy) > 5) continue; R('#4a6234', x, y + i, 3, 3); R('#86a856', x, y + i, 2, 2); px(x, y + i, '#b8d488'); } // escamas verdes en sienes y mejillas
+    elipse(cx, cy + 9, 7, 5.5, Q); elipse(cx, cy + 9, 6, 4.5, (x) => (x > cx + 3 ? pielS : pielL)); R(pielL, cx - 2, cy + 1, 4, 5); R(pielS, cx + 2, cy + 2, 1, 4); // hocico largo que baja entre los ojos
+    elipse(cx, cy + 9, 3, 2, '#b05a5e'); R('#f0a0a0', cx - 2, cy + 7, 4, 3); R('#ffd8d4', cx - 2, cy + 7, 2, 1); px(cx - 3, cy + 9, '#5a2028'); px(cx + 2, cy + 9, '#5a2028'); R(Q, cx - 3, cy + 12, 6, 1); R('#fff6e0', cx - 2, cy + 13, 1, 1); R('#fff6e0', cx + 1, cy + 13, 1, 1);
+    for (const sx of [-1, 1]) { for (let k = 0; k < 3; k++) for (let q = 0; q < 6; q++) px(cx + sx * (7 + q) - (sx < 0 ? 1 : 0), cy + 8 + Math.round((k - 1) * (1 + q * 0.5)), '#e8dcc8'); // bigotes
+      const mand: [number, number, number][] = [[7, 11, 3], [9, 13, 3], [9, 15, 3], [7, 17, 3], [4, 18, 3]];
+      for (const [a, b, w] of mand) R(Q, (sx < 0 ? cx - a - 1 : cx + a - w + 1) - 1, cy + b - 1, w + 2, 4);
+      for (const [a, b, w] of mand) { const x = sx < 0 ? cx - a - 1 : cx + a - w + 1; R(am, x, cy + b, w, 2); px(x, cy + b, amL); } // mandíbulas de hormiga
+      const linea = (x0: number, y0: number, x1: number, y1: number, col: string, g2: number) => { for (let k = 0; k <= 12; k++) R(col, Math.round(cx + sx * (x0 + ((x1 - x0) * k) / 12)) - (g2 > 2 ? 1 : 0), Math.round(y0 + ((y1 - y0) * k) / 12), g2, g2); };
+      const y0 = cy - ry + 3; linea(5, y0, 10, y0 - 13, Q, 3); linea(10, y0 - 13, 21, y0 - 9, Q, 3); linea(5, y0, 10, y0 - 13, '#7a5236', 1); linea(10, y0 - 13, 21, y0 - 9, '#7a5236', 1); // antenas acodadas
+      elipse(cx + sx * 21, y0 - 8, 3, 3, Q); elipse(cx + sx * 21, y0 - 8, 2, 2, am); px(cx + sx * 21 - 1, y0 - 9, amL);
+      for (let k = 0; k < 3; k++) { elipse(cx + sx * (15 + k * 4), 53 + k * 3, 5, 3.5, Q); elipse(cx + sx * (15 + k * 4), 53 + k * 3, 4, 2.6, (_x, y) => (y < 52 + k * 3 ? '#e8b050' : '#a8682a')); } } // hombreras de quitina
   }
   // marco (las protagonistas de las historias, dorado con esquinas: son únicas)
   if (nt) { // v0.99.170: marco de plata y hielo con gemas de su reino y una coronita arriba

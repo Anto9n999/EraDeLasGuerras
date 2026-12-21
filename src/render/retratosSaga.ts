@@ -12,8 +12,8 @@ export const ACTORES_SAGA: Record<string, Ficha> = {
   vidente: F({ piel: '#e8d8d0', pelo: '#ffffff', ojos: '#8a7aff', ropa: '#1e4a5a', ropa2: '#7af0c8', fondo: '#0e2a3a', peinado: 'capucha', torso: 'tunica', extras: ['arrugas', 'ojera'], viejo: true }),
   cinco: F({ mujer: true, piel: '#d8a078', pelo: '#e8d8d0', ojos: '#e8862a', ropa: '#6a5a52', ropa2: '#e8862a', fondo: '#5a2e1a', peinado: 'melena', torso: 'harapos', extras: ['ojera', 'arrugas'] }),
   borrador: F({ piel: '#d8dce4', pelo: '#d8dce4', ojos: '#1a1a22', ropa: '#22242c', ropa2: '#8a92a0', fondo: '#4a525e', peinado: 'capucha', torso: 'capa' }),
-  rezongo: F({ especie: 'saurio', piel: '#7a5a48', pelo: '#4a342a', ojos: '#ffd24a', ropa: '#5a4a2a', ropa2: '#ffb84a', fondo: '#3a2414', peinado: 'calvo', torso: 'harapos', extras: ['gafas'] }),
-  madre: F({ mujer: true, especie: 'saurio', piel: '#8a3a2a', pelo: '#f0e0c8', ojos: '#1a1010', ropa: '#a8682a', ropa2: '#ffe0a0', fondo: '#4a2a1a', peinado: 'mono', torso: 'vestido', extras: ['collar'] }),
-  obrero: F({ especie: 'saurio', piel: '#8a6a52', pelo: '#5a4234', ojos: '#d8c8a0', ropa: '#4a4a42', ropa2: '#c8842a', fondo: '#2a2018', peinado: 'calvo', torso: 'harapos', extras: ['casco', 'ojera'] }),
-  voz: F({ especie: 'saurio', piel: '#5a4a5a', pelo: '#2a1e2a', ojos: '#c8ff6a', ropa: '#5a1a2a', ropa2: '#f2c230', fondo: '#1a0e16', peinado: 'capucha', torso: 'gala', extras: ['collar'] }),
+  rezongo: F({ especie: 'topo', piel: '#7a5a48', pelo: '#4a342a', ojos: '#ffd24a', ropa: '#5a4a2a', ropa2: '#ffb84a', fondo: '#3a2414', peinado: 'calvo', torso: 'harapos', extras: ['gafas'] }),
+  madre: F({ mujer: true, especie: 'topo', piel: '#8a3a2a', pelo: '#f0e0c8', ojos: '#ffb84a', ropa: '#a8682a', ropa2: '#ffe0a0', fondo: '#4a2a1a', peinado: 'mono', torso: 'vestido', extras: ['collar'] }),
+  obrero: F({ especie: 'topo', piel: '#8a6a52', pelo: '#5a4234', ojos: '#d8c8a0', ropa: '#4a4a42', ropa2: '#c8842a', fondo: '#2a2018', peinado: 'calvo', torso: 'harapos', extras: ['casco', 'ojera'] }),
+  voz: F({ especie: 'topo', piel: '#5a4a5a', pelo: '#2a1e2a', ojos: '#c8ff6a', ropa: '#5a1a2a', ropa2: '#f2c230', fondo: '#1a0e16', peinado: 'capucha', torso: 'gala', extras: ['collar'] }),
 };

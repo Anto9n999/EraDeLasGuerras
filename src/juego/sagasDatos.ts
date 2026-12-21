@@ -192,22 +192,22 @@ const TOPO: Saga = {
     { titulo: 'Un comerciante de luz', diario: 'Alguien ha dejado una fila de velas en un túnel, cada una con su precio. La última dice: «Pregunte al fondo».',
       obj: { t: 'charla', sitio: 'fuera:3' },
       escena: { lineas: [
-        { q: 'rezongo', t: 'Quieto, quieto, que pisas mercancía. Rezongo, para servirte y cobrarte. Vendo velas. Aquí abajo la luz es contrabando desde hace nueve años.' },
+        { q: 'rezongo', t: 'Quieto, quieto, que pisas mercancía. ¿Qué miras? Hocico de topo, escamas de lagarto y antenas de hormiga. Aquí abajo somos todos así, y a ti te falta casi todo. Rezongo, para servirte y cobrarte. Vendo velas. Aquí abajo la luz es contrabando desde hace nueve años.' },
         { q: 'rey', t: '¿Los topos necesitáis luz?' },
         { q: 'rezongo', t: 'Para excavar, no. Para mirar, sí. Desde que el Emperador prohibió las lámparas en la Ciudadela, nadie le ha visto la cara. Da órdenes por boca de la Voz. Mi primo le limpiaba la corona. Dijo que una noche se la puso y no pesaba lo que tenía que pesar. No hay más primo.' },
-        { q: 'rezongo', t: 'Tú eres alto, feo y de arriba. Con barro y una capucha pasas por excavador de los que han picado demasiado. ¿Te interesa saber algo que vale un imperio? Yo pongo las velas.' }] }, premio: { oro: 500 } },
+        { q: 'rezongo', t: 'Tú eres alto, feo y de arriba. Con barro, una capucha y dos alambres por antenas pasas por excavador de los que han picado demasiado. ¿Te interesa saber algo que vale un imperio? Yo pongo las velas.' }] }, premio: { oro: 500 } },
     { titulo: 'Turno de noche', diario: 'En los fortines de fuera trabajan excavadores que han visto pasar cosas hacia la capital. Entraré solo, cubierto de barro, con el turno de noche.',
       obj: { t: 'infiltra', sitio: 'pueblo:3', disfraz: 'excavador', guardias: 5, marcas: [
         { nombre: 'el tablón de turnos', texto: 'Los turnos se han doblado tres veces en nueve años. Todas las órdenes llevan el sello del Emperador. En todas, el sello está torcido igual, como si lo pusiera siempre la misma mano, con prisa.' },
         { nombre: 'el comedor', texto: 'Un excavador se duerme sobre la sopa. «Mi abuelo conoció al Emperador», murmura. «Decía chistes malos. ¿Tú te acuerdas de cuando mandaba alguien que decía chistes?»' }] },
       escena: { lineas: [
         { q: 'obrero', t: 'Oye, el nuevo. No sabes picar. Coges el pico como quien coge una espada. No voy a decir nada, porque hace nueve años que no decimos nada y se nos da muy bien.' },
-        { q: 'obrero', t: 'Pero si buscas la verdad, no la busques en los topos. Pregunta a las hormigas. Las obreras cargan con todo. También cargaron con aquella caja, tan larga, la noche que apagaron las lámparas.' }] }, premio: { oro: 1500 } },
+        { q: 'obrero', t: 'Pero si buscas la verdad, no la busques entre los capitanes. Pregunta a las obreras. Ellas cargan con todo. También cargaron con aquella caja, tan larga, la noche que apagaron las lámparas.' }] }, premio: { oro: 1500 } },
     { titulo: 'Los Cobradores de Luz', diario: 'La Voz ha mandado a los Cobradores de Luz a por Rezongo y sus velas. Si lo cogen, me quedo a oscuras en todos los sentidos.',
       obj: { t: 'caza', sitio: 'fuera:2', nombre: 'los Cobradores de Luz', guardia: ['lancero_topo', 'lancero_topo', 'escupidor_topo', 'excavador_topo', 'escupidor_topo', 'guardia_topo'], mult: 1.1 },
       escena: { lineas: [
         { q: 'rezongo', t: 'Tres velas rotas, dos dobladas y un susto. Te lo descuento de la amistad.' },
-        { q: 'rezongo', t: 'Mira qué llevaban: un permiso para «trasladar a la Madre Cuatromil al silencio». Es la hormiga más vieja del Imperio. Ha dado a luz a cuatro mil obreras y se acuerda del nombre de todas. Si la callan a ella, se calla el Imperio.' }] }, premio: { oro: 2000, hierro: 300 } },
+        { q: 'rezongo', t: 'Mira qué llevaban: un permiso para «trasladar a la Madre Cuatromil al silencio». Es la reina de obreras más vieja del Imperio. Ha dado a luz a cuatro mil obreras y se acuerda del nombre de todas. Si la callan a ella, se calla el Imperio.' }] }, premio: { oro: 2000, hierro: 300 } },
     { titulo: 'Cuatro mil nombres', diario: 'Madre Cuatromil está escondida cerca de uno de los fortines del segundo anillo. Rezongo ha marcado el túnel con cera.',
       obj: { t: 'charla', sitio: 'fuera:2' },
       escena: { lineas: [
