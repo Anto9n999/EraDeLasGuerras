@@ -2395,3 +2395,12 @@ body.m-aerea #aviso { top: 118px !important; } /* v0.99.270: los avisos debajo d
 @keyframes ajEntra { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 #dlg-opciones .aj-num { min-width: 46px; text-align: right; font: 700 13px var(--f-titulo, Georgia, serif); color: #8a3a1e; font-variant-numeric: tabular-nums; }
 #dlg-opciones label.deslizador { display: grid; grid-template-columns: 80px 1fr auto; align-items: center; gap: 10px; }
+
+/* v0.99.350: avisos más finos (como los de Anno o Frostpunk): letra algo menor, franja de color a la izquierda según el
+   tipo (verde bien, rojo mal, latón normal) en vez de símbolos, y los más viejos un poco apagados. */
+#aviso .toast { font-size: 14.5px; line-height: 1.35; padding: 6px 14px 6px 16px; text-align: left; border-width: 1px 1px 1px 6px; border-left-color: var(--latón); }
+#aviso .toast.bien { border-left-color: #5e9a3a; }
+#aviso .toast.mal { border-left-color: #b0412e; }
+#aviso .toast::before { content: none !important; }
+#aviso .toast:not(:last-child):not(:hover) { opacity: .86; }
+@media (max-width: 720px) { #aviso .toast { font-size: 13.5px; } }

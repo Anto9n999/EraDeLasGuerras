@@ -2228,6 +2228,13 @@ addEventListener('keydown', (e) => {
   if (!$('dlg-arbol').hidden) { if (e.code === 'Escape' || (e.code === 'KeyY' && e.shiftKey && !escribiendo())) cerrarArbol(); return; }
   if (!$('dlg-trucos').hidden) { if (e.code === 'Escape' || e.code === 'F9') { e.preventDefault(); $('dlg-trucos').hidden = true; } return; }
   if (libroAbierto()) { if (e.code === 'Escape' || (e.code === 'KeyL' && !escribiendo())) { e.preventDefault(); cerrarLibro(); A.sonar('menu-cerrar'); } return; }
+  if (e.code === 'Escape') { // v0.99.350: cualquier otra ventana abierta se cierra con Esc pulsando su propio botón de cerrar
+    const abiertas = [...document.querySelectorAll<HTMLElement>('.dlg:not([hidden])')].filter((d) => !['dlg-fin', 'dlg-modos', 'dlg-cuenta', 'dlg-fundar'].includes(d.id));
+    const d = abiertas[abiertas.length - 1];
+    const b = d?.querySelector<HTMLElement>('[id^="b-cerrar"], .cerrar, [data-cerrar], button[aria-label="Cerrar"]')
+      ?? [...(d?.querySelectorAll<HTMLElement>('button') ?? [])].find((x) => [...x.attributes].some((a) => a.name.startsWith('data-cerrar')) || /^(cerrar|volver|[×✕✖x])$/i.test(x.textContent?.trim() ?? ''));
+    if (b) { e.preventDefault(); b.click(); return; }
+  }
   if (!$('dlg-ayuda').hidden) { if (['Escape', 'KeyH', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); cerrarAyuda(); } return; }
   if (enInicio) { if (e.code === 'Enter' || e.code === 'Space') jugar(); return; }
   if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) shiftT = performance.now();
@@ -6537,7 +6544,7 @@ document.getElementById('acciones')?.addEventListener('click', (e) => {
 const ahoraNuevo = (p: string) => (nuevoHasta[p] ?? 0) > Date.now();
 function bloqueada(p: DB.IdPieza): boolean {
   if (estado.desbloqueado[p]) return false;
-  avisar(`🔒 ${DB.PIEZAS[p].nombre}: ${DB.PIEZAS[p].falta}.`, '');
+  avisar(`Aún cerrado. ${DB.PIEZAS[p].nombre}: ${DB.PIEZAS[p].falta}.`, 'mal'); A.sonar('ui-error', 1, 250); // v0.99.350: se nota que está cerrado
   return true;
 }
 let desbT = 0, migrarDesb = false;
