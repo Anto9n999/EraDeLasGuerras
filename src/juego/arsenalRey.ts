@@ -12,6 +12,7 @@ import { PIEZAS_FUSION, type Receta } from './fusiones';
 import { MINERALES } from './minerales';
 import { ARMADURAS_ZONA } from './armadurasZona';
 import { PIEZAS_Z5 } from './armasZ5';
+import { ARMAS_JEFE } from './jefesBioma';
 
 export type IdTipoArma = 'espada' | 'hacha' | 'maza' | 'lanza' | 'sable' | 'martillo' | 'arco' | 'mosquete';
 export type IdTipoArmadura = 'gambeson' | 'cota' | 'escamas' | 'brigantina' | 'coraza' | 'placas';
@@ -75,6 +76,7 @@ function generar(): PiezaRey[] {
 }
 /** Las 10 piezas míticas de los jefes de mar (barcosEnemigos.ts JEFES_MAR). */
 export const UNICAS: PiezaRey[] = [
+  { id: 'ru_espada_primer_rey', hueco: 'arma', nombre: 'Espada del Primer Rey', desc: '+70 de ataque · +8 % velocidad · la del rey que no quiso morir', nivel: 1, coste: {}, ataque: 70, vel: 0.08, rareza: 5, material: 'eter', tipo: 'espada', soloBotin: true, unica: 'primer_rey' }, // v0.99.361
   { id: 'ru_alfanje_sal', hueco: 'arma', nombre: 'Alfanje de la Reina de la Sal', desc: '+24 de ataque · +8 % velocidad · nunca se oxida', nivel: 1, coste: {}, ataque: 24, vel: 0.08, rareza: 5, material: 'acero', tipo: 'sable', soloBotin: true, unica: 'sal' },
   { id: 'ru_tridente_coral', hueco: 'arma', nombre: 'Tridente de Coral Sangriento', desc: '+28 de ataque · +4 % velocidad', nivel: 1, coste: {}, ataque: 28, vel: 0.04, rareza: 5, material: 'hueso', tipo: 'lanza', soloBotin: true, unica: 'coral' },
   { id: 'ru_hacha_kraken', hueco: 'arma', nombre: 'Hacha de las Mil Ventosas', desc: '+34 de ataque', nivel: 1, coste: {}, ataque: 34, rareza: 5, material: 'hueso', tipo: 'hacha', soloBotin: true, unica: 'kraken' },
@@ -109,7 +111,7 @@ export const PIEZAS_EFECTO: PiezaRey[] = EF_ARMAS.flatMap(([ef, tipo, nombres]) 
 }));
 /** v0.99.323: armas y armaduras de la Era Subterránea (minerales de las cuevas). */
 const PIEZAS_CUEVA: PiezaRey[] = PIEZAS_Z5.map((p) => ({ ...p, soloBotin: false, zona: 4 }));
-export const PIEZAS_REY: PiezaRey[] = [...generar(), ...UNICAS, ...PIEZAS_EFECTO, ...PIEZAS_GUERRA, ...PIEZAS_FUSION, ...PIEZAS_CUEVA, ...ARMADURAS_ZONA]; // v0.99.65: + 400 de la armería de guerra
+export const PIEZAS_REY: PiezaRey[] = [...generar(), ...UNICAS, ...PIEZAS_EFECTO, ...PIEZAS_GUERRA, ...PIEZAS_FUSION, ...PIEZAS_CUEVA, ...ARMADURAS_ZONA, ...ARMAS_JEFE]; // v0.99.65: + 400 de la armería de guerra
 /** Nombre de cada tipo (para agrupar el arsenal). */
 export function nombreTipo(t: string): string {
   return (TIPOS_ARMA as Record<string, { nombre: string }>)[t]?.nombre ?? (TIPOS_ARMADURA as Record<string, { nombre: string }>)[t]?.nombre ?? (TIPOS_GUERRA as Record<string, { nombre: string }>)[t]?.nombre ?? (TIPOS_ARM as Record<string, { nombre: string }>)[t]?.nombre ?? t;

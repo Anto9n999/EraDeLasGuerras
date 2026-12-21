@@ -130,8 +130,6 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.349: Menús sin pisarse en 1024-1920 px y en el móvil (ficha de edificio, oleada, avisos, botón de acción, barra del Rey); propuesta de rol y exploración
-- v0.99.350: Menús más cuidados: sonidos de interfaz CC0 en todos los botones, pestañas y ventanas (con su propio volumen), Ajustes por pestañas con porcentajes
 - v0.99.351: Menús: avisos más finos con franja de color, Esc cierra cualquier ventana, lo que aún está cerrado suena y se marca
 - v0.99.352: Libro del mundo legible: flechas de página y pestañas con icono; flechas visibles en todo el juego
 - v0.99.353: Cadena de mando con tarjetas anchas y requisito claro; porcentajes de Ajustes legibles
@@ -142,3 +140,5 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.358: Pesca del Rey: E junto al agua (o desde el barco), pica y hay que tirar a tiempo; 36 peces por zona y agua, capítulo Peces en el Libro, perlas y botellas con mapa en la costa; cañas mejores en la Pesquería
 - v0.99.359: Casa del cartógrafo: compra tus mapas por zonas exploradas y vende mapas de mazmorras, de selladas y rumores de tesoro (5 eras)
 - v0.99.360: Compañero del Rey: 8 crías (una por bioma) que siguen al Rey, se adoptan en la nueva Casa de fieras (5 eras), crecen hasta nivel 10 y dan bonos (daño, vista, velocidad, experiencia, pesca, oro)
+- v0.99.361: Lugares del mundo: torres en ruinas, estatuas, árboles colosales, faros, arcos, obeliscos y hogueras que se ven aunque haya niebla; atalayas que descubren mucho mapa; Mapa del Primer Rey (5 trozos en 5 estatuas, trono y jefe final con su espada)
+- v0.99.362: Jefes únicos por bioma: 27 jefes con nombre en guaridas que se ven de lejos; se vencen una vez y dejan su arma legendaria (míticas nuevas)
