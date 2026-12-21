@@ -3,7 +3,7 @@
 // con varias frases posibles para que no se repita. (Archivo «anales» porque «cronica» ya son las hordas.)
 
 export type TipoHecho = 'fundacion' | 'era' | 'castillo' | 'horda' | 'saqueo' | 'crisis' | 'crisis_fin' | 'medalla' | 'camino'
-  | 'consejo_bien' | 'consejo_mal' | 'mazmorra' | 'fortaleza' | 'campana' | 'luna' | 'edicto' | 'traicion' | 'rebelion' | 'coronacion' | 'asedio' | 'victoria' | 'hito';
+  | 'consejo_bien' | 'consejo_mal' | 'mazmorra' | 'fortaleza' | 'campana' | 'luna' | 'edicto' | 'traicion' | 'rebelion' | 'coronacion' | 'asedio' | 'victoria' | 'hito' | 'conciencia';
 export interface Hecho { dia: number; era: number; tipo: TipoHecho; texto: string }
 export interface EstadoAnales { hechos: Hecho[] }
 export const MAX = 300;
@@ -12,7 +12,7 @@ export const normalizar = (e?: Partial<EstadoAnales>): EstadoAnales => ({ hechos
 
 export const ICONO: Record<TipoHecho, string> = {
   fundacion: '🏰', era: '🌅', castillo: '🧱', horda: '⚔', saqueo: '🔥', crisis: '⚠', crisis_fin: '🌤', medalla: '🏅', camino: '🧭',
-  consejo_bien: '📜', consejo_mal: '📜', mazmorra: '🗝', fortaleza: '🏴', campana: '🚩', luna: '🔴', edicto: '📯', traicion: '🗡', rebelion: '⚔', coronacion: '👑', asedio: '🏰', victoria: '🏆', hito: '🎉',
+  consejo_bien: '📜', consejo_mal: '📜', mazmorra: '🗝', fortaleza: '🏴', campana: '🚩', luna: '🔴', edicto: '📯', traicion: '🗡', rebelion: '⚔', coronacion: '👑', asedio: '🏰', victoria: '🏆', hito: '🎉', conciencia: '⚖',
 };
 
 /** Plantillas: {a} y {b} se rellenan con los datos. */
@@ -24,6 +24,7 @@ const FRASES: Record<TipoHecho, string[]> = {
   saqueo: ['{a} rompió nuestras defensas y saqueó la ciudad. Fue un día negro.', 'Ardieron graneros cuando {a} entró en la ciudad. No lo olvidaremos.'],
   crisis: ['Llegó la desgracia: {a}. El pueblo miró al Rey esperando respuestas.', 'Año difícil: {a}. Se oían lamentos en los barrios.'],
   crisis_fin: ['Pasó {a}. El reino salió más fuerte.', 'Terminó {a}; {b}.'],
+  conciencia: ['Desde que {b}, el pueblo empezó a llamar al Rey «{a}».', 'Se corrió la voz de que el Rey {b}. Desde entonces le llaman «{a}».'],
   hito: ['La ciudad creció hasta ser {a}. Hubo fiesta en todas las calles.', 'Los pregoneros lo anunciaron: ya éramos {a}.'],
   medalla: ['El reino ganó la distinción «{a}». Los heraldos la pregonaron por los caminos.', 'Por todo el reino se habló de «{a}».'],
   camino: ['El Rey eligió el camino de {a} para la {b}. Así se escribió el destino.', 'En la {b} el reino tomó el rumbo de {a}.'],
