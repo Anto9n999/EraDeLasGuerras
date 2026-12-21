@@ -93,9 +93,22 @@ export function jefeParaZ3(reino: IdReino, tier: number, vencidos: Record<string
 }
 export const botinJefe = (t: TipoJefeMar) => { const j = JEFES_MAR[t]; return j.zona === 2 ? { oro: 1500 * j.tier, hierro: 200 * j.tier } : { oro: 3000 * j.tier, hierro: 400 * j.tier, acero: 120 * j.tier }; };
 
-export type TipoBarcoEnemigo = TipoZ2 | TipoZ3 | TipoJefeMar;
-export const esBarcoEnemigo = (t: string): t is TipoBarcoEnemigo => t.startsWith('z2_') || t.startsWith('z3_') || t.startsWith('jefe_z');
+/** v0.99.376: barcos de la saga «La Gaviota Negra» (sagasDatos.ts): los Enterradores y la escuadra de Amaro Lastre. */
+export type TipoSaga = 'saga_sepulturero' | 'saga_epitafio' | 'saga_perro' | 'saga_cadena' | 'saga_juramento';
+export const BARCOS_SAGA: Record<TipoSaga, { nombre: string; desc: string; vida: number; ataque: number; alcance: number; vel: number; cd: number }> = {
+  saga_sepulturero: { nombre: 'Sepulturero', desc: 'Balandra negra de los Enterradores. Lleva una lápida en blanco, por si acaso.', vida: 420, ataque: 18, alcance: 5.5, vel: 4.6, cd: 1.7 },
+  saga_epitafio: { nombre: 'El Epitafio', desc: 'Velas grises con nombres escritos. Todos los que preguntaron demasiado.', vida: 1500, ataque: 34, alcance: 6.5, vel: 3.6, cd: 2 },
+  saga_perro: { nombre: 'El Perro de Lastre', desc: 'Una cabeza de mastín de bronce en la proa. Ladra de verdad: es un silbato de vapor.', vida: 1300, ataque: 38, alcance: 5, vel: 4.9, cd: 1.5 },
+  saga_cadena: { nombre: 'La Cadena', desc: 'Barco de hierro envuelto en cadenas. Lento, pero lo que agarra no lo suelta.', vida: 2600, ataque: 46, alcance: 6, vel: 2.7, cd: 2.4 },
+  saga_juramento: { nombre: 'El Juramento', desc: 'El navío de Amaro Lastre, con la bandera en blanco y una mano de oro en la proa. Lo construyó para alcanzar a la Gaviota Negra.', vida: 6800, ataque: 72, alcance: 8, vel: 3.4, cd: 2 },
+};
+export const TIPOS_SAGA = Object.keys(BARCOS_SAGA) as TipoSaga[];
+export const esBarcoSaga = (t: string): t is TipoSaga => t in BARCOS_SAGA;
+
+export type TipoBarcoEnemigo = TipoZ2 | TipoZ3 | TipoJefeMar | TipoSaga;
+export const esBarcoEnemigo = (t: string): t is TipoBarcoEnemigo => t.startsWith('z2_') || t.startsWith('z3_') || t.startsWith('jefe_z') || esBarcoSaga(t);
 export const nombreBarco = (t: TipoBarcoEnemigo) => {
+  if (esBarcoSaga(t)) return BARCOS_SAGA[t].nombre;
   if (esJefeMar(t)) return `${JEFES_MAR[t].barco} (${JEFES_MAR[t].nombre})`;
   if (t.startsWith('z2_')) { const { clase, herm } = partesZ2(t as TipoZ2); return `${clase.nombre} ${herm.de}`; }
   const { est, g } = partesZ3(t as TipoZ3); return est.nombre[g];
@@ -117,6 +130,7 @@ export function defusEnemigos(): Record<TipoBarcoEnemigo, DefU> {
     const k = j.zona === 2 ? { v: 2.6 + 0.3 * j.tier, a: 1.5 + 0.1 * j.tier } : { v: 2 + 0.2 * j.tier, a: 1.35 + 0.08 * j.tier };
     out[t] = { ...base, nombre: `${j.barco} (${j.nombre})`, desc: j.desc, vida: Math.round(base.vida * k.v), ataque: Math.round(base.ataque * k.a), alcance: base.alcance + 1, vel: base.vel * 0.95 };
   }
+  for (const t of TIPOS_SAGA) { const b = BARCOS_SAGA[t]; out[t] = { ...b, distancia: true, vuela: true }; }
   return out;
 }
 

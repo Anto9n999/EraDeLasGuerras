@@ -22,6 +22,11 @@ import * as PL from './juego/puertosLibres';
 import * as NF from './juego/naufragios';
 import * as FM from './juego/faunaMarina';
 import * as CZ from './juego/calabozo';
+import * as SG from './juego/sagas';
+import * as SGD from './juego/sagasDatos';
+import * as SGS from './juego/sagasSitios';
+import * as SIG from './juego/sigilo';
+import { ACTORES_SAGA } from './render/retratosSaga';
 import * as NCV from './juego/noblesCautivos';
 import * as HJ from './juego/hijos';
 import * as VR from './juego/virrey';
@@ -372,6 +377,7 @@ const estado = {
   fauna: FM.nuevo(), // v0.99.262: fauna y bestias marinas
   nauf: NF.nuevo(), // v0.99.261: mapas de naufragio
   piratas: PL.nuevo(), // v0.99.260: reputación con los piratas
+  sagas: SG.nuevo(), // v0.99.376: aventuras de la Z2, la Z4 y la Z5
   calabozo: CZ.nuevo(), // v0.99.253: presos piratas, misiones de secuestro e interrogatorios
   paso: PCF.nuevo(), // v0.99.252: Estrecho de las Olas (Carta de Mareas)
   turnos: nuevoTurnosCol(), // v0.99.176: turnos de las colonias del norte y colonias rebeldes
@@ -572,7 +578,7 @@ function cargar(d: Datos | null) {
     estado.bandas = BND.normalizarBandas(d.bandas);
     estado.turnos = normalizarTurnosCol(d.turnos);
     estado.paso = PCF.normalizar(d.paso);
-    estado.calabozo = CZ.normalizar(d.calabozo);
+    estado.calabozo = CZ.normalizar(d.calabozo); estado.sagas = SG.normalizar(d.sagas);
     estado.hijos = HJ.normalizar(d.hijos); estado.piratas = PL.normalizar(d.piratas); estado.nauf = NF.normalizar(d.nauf); estado.fauna = FM.normalizar(d.fauna); estado.bajamar = d.bajamar ?? {}; estado.armasMaz = AM.normalizar(d.armasMaz);
     estado.eco.leyesNorte = LYN.normalizarLeyes(estado.eco.leyesNorte); for (const col of Object.values(estado.eco.colonias ?? {})) if (col.tn) col.tn = TN.normalizarTurno(col.tn); // v0.99.177
     estado.descubierto = d.descubierto ?? {};
@@ -646,7 +652,7 @@ function datosPartida() {
   if (expSucio && expSubt) { estado.z5.explorado = Z5.codificarExplorado(expSubt); expSucio = false; } // v0.99.311
   return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca, mapasVendidos: estado.mapasVendidos, comp: estado.comp, lugares: estado.lugares, colec: estado.colec, conciencia: estado.conciencia, clase: estado.clase, vocacion: estado.vocacion, oferta: estado.oferta, rival: estado.rival, rivalAliado: estado.rivalAliado }; // v0.99.355: los territorios no se guardaban
+    sagas: estado.sagas, mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca, mapasVendidos: estado.mapasVendidos, comp: estado.comp, lugares: estado.lugares, colec: estado.colec, conciencia: estado.conciencia, clase: estado.clase, vocacion: estado.vocacion, oferta: estado.oferta, rival: estado.rival, rivalAliado: estado.rivalAliado }; // v0.99.355: los territorios no se guardaban
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -1990,7 +1996,7 @@ function guardarAlCerrar() {
 
 /** Si el Rey ha quedado en una casilla imposible, buscar la tierra transitable más cercana. */
 /** v0.99.16: ¿puede navegar el barco del Rey por este tipo de casilla? */
-function navegaRey(t: number) { return MAR.navegablePara(t, TC.tiene(estado.eco, 'casco_vapor'), Z4.puedeRomperHielo(estado.z4), estado.z5.rompehielosPesado); }
+function navegaRey(t: number) { return MAR.navegablePara(t, TC.tiene(estado.eco, 'casco_vapor'), rompeHielo(), rompeHieloGrueso()); }
 function asegurarSuelo() {
   const { x, y } = estado.rey;
   if (M.VELOCIDAD[M.tipoEn(x, y)] > 0) return;
@@ -2373,6 +2379,7 @@ addEventListener('keydown', (e) => {
     else if (e.code === 'Enter' && (document.activeElement as HTMLElement | null)?.id === 'al-chat') document.querySelector<HTMLButtonElement>('[data-al="chat"]')?.click();
     return;
   }
+  if (escSaga) { teclaSaga(e); return; } // v0.99.376
   if (!$('dlg-ciudadania').hidden) { if (e.code === 'Escape' || (e.code === 'KeyN' && !escribiendo())) cerrarCiudadania(); return; }
   if (!$('dlg-fin').hidden) return; // fin de la partida: solo vale el botón
   if (!$('dlg-mando').hidden) { if (e.code === 'Escape') $('dlg-mando').hidden = true; return; }
@@ -3711,6 +3718,7 @@ function reinoVencido(tipo: string, clave: string, desde?: { x: number; y: numbe
   } else {
     if (clave.startsWith('arcana:')) { botinArcana(clave); return; } // v0.99.332
     if (clave.startsWith('terr:')) { guarnicionVencida(clave); return; } // v0.99.333
+    if (clave.startsWith('saga:')) { cazaSagaVencida(clave); return; } // v0.99.376
     if (clave.startsWith('princesa:')) { botinPrincesa(clave); return; } // v0.99.169
     if (clave.startsWith('caldera:')) { capturaDragon(clave); return; } // v0.99.173
     if (clave.startsWith('rebelde:')) { rebeldeVencido(clave); return; } // v0.99.176
@@ -4306,7 +4314,8 @@ function nobleRescatado(isla: M.Isla) {
 }
 function panelCalabozo(): string {
   const C = estado.calabozo, cap = celdasCalabozo();
-  let h = htmlFamaPirata() + `<h4>Presos (${C.presos.length}/${cap})</h4>`;
+  const psM = SG.pasoDe(estado.sagas, 'mar'), h0 = psM ? `<h4>La Gaviota Negra</h4><div class="dato"><b>${esc(psM.titulo)}</b>: ${esc(SG.objetivo(psM, estado.sagas.prog.mar!))}</div>` : estado.sagas.prog.mar ? '' : `<p class="sub">Dicen que todos los piratas cuentan la misma mentira. Interroga a un capitán y escucha bien.</p>`; // v0.99.376
+  let h = htmlFamaPirata() + h0 + `<h4>Presos (${C.presos.length}/${cap})</h4>`;
   if (!C.presos.length) h += `<p class="sub">Vacío. Vence al capitán de una guarida o de un nido pirata del Poniente y lo traerás aquí.</p>`;
   for (const p of C.presos) h += `<div class="dato"><b>${esc(p.nombre)}</b> (de ${esc(p.isla)})${p.importante ? ' · pez gordo' : ''} · ${['blando', 'duro', 'durísimo'][p.rudeza]}${p.fallos ? ` · ${p.fallos}/${CZ.MAX_FALLOS} sin hablar` : ''} ${p.espera > 0 ? `<small>descansa ${Math.ceil(p.espera)} s</small>` : `<button class="mini primario" data-acc="interrogar" data-v="${p.id}">Interrogar</button>`}</div>`;
   h += `<h4>Misión de secuestro</h4><div class="dato">${C.mision ? `Objetivo: el capitán de <b>${esc(C.mision.isla)}</b>. Recompensa: ${CZ.BOTIN_MISION} de oro. <button class="mini" data-acc="mision-no">Cancelar</button>` : `<button class="mini primario" data-acc="mision">Encargar un secuestro</button> (el capitán pirata más cercano)`}</div>`;
@@ -4376,6 +4385,7 @@ function accItg(que: string, v: string) {
       estado.eco.rec.oro += x.oro; return `un escondite con ${x.oro} de oro`;
     });
     if (Math.random() < 0.35) { const pc = darMapaNaufragio(); if (pc) txt.push(`el MAPA del naufragio de ${pc.nombre} (${rumboA(pc.x, pc.y)})`); } // v0.99.261
+    { const nueva = !estado.sagas.prog.mar, cs = SG.confesion(estado.sagas); if (cs) txt.push(`<i>${esc(cs.rumor)}</i>`); if (nueva) avisar('Nueva aventura: «La Gaviota Negra». Sigue la pista interrogando a más capitanes. La tienes en el Diario (menú Ciudad).', 'bien'); } // v0.99.376
     estado.eco.rec.oro += CZ.RESCATE; PL.aplicar(estado.piratas, 'interrogar'); PL.aplicar(estado.piratas, 'liberar');
     itg.fin = `¡${esc(p.nombre)} confiesa!<br>${txt.join('<br>')}<br><small>Luego cobras ${CZ.RESCATE} de oro por su rescate y queda libre su celda.</small>`;
     A.sonar('victoria', 0.6);
@@ -5803,7 +5813,7 @@ function resistArmadura(): { resistRey?: Partial<Record<import('./juego/armasGue
 }
 function atacarRey(hacia?: [number, number] | null) {
   if (enInicio || estado.mil.rey.muerto > 0 || aturdidoRey() > 0) return;
-  const r = estado.rey;
+  const r = estado.rey; if (infil) infil.ataca = true; if (salvo && !huidaHasta) salvo = ''; // v0.99.376: atacar descubre el disfraz
   if (hacia) mirarHacia(hacia);
   const antesJ = new Map<number, Unidad>(); for (const u of estado.mil.unidades) antesJ.set(u.id, { ...u });
   const pz = estado.reino.equipo.arma ? AR2.PIEZA_REY[estado.reino.equipo.arma] : undefined, g = pz?.golpe; // v0.99.65: cada arma golpea a su manera
@@ -6381,7 +6391,7 @@ function pinsMapaRey(x0: number, y0: number, dentro: (x: number, y: number) => b
   for (const v of todasVecinas()) if (dentro(v.x, v.y)) pins.push([v.x, v.y, '#3f6ea8', v.nombre]);
   for (const d of imperiosConocidos()) { const cp = IM.capital(d); if (dentro(cp.x, cp.y) && visto(cp.x, cp.y)) pins.push([cp.x, cp.y, '#8a4aa0', d.nombre]); }
   for (const b of estado.eco.edificios) if (b.tipo === 'colonia' && b.obra <= 0 && dentro(b.x, b.y)) pins.push([b.x + 1, b.y + 1, '#d8903a', 'Colonia']);
-  { const l = lugarFlecha(); if (l && dentro(l.x, l.y)) pins.push([l.x, l.y, '#f2c230', l.nombre]); }
+  { const l = lugarFlecha(); if (l && dentro(l.x, l.y)) pins.push([l.x, l.y, '#f2c230', l.nombre]); const sl = lugarSaga(); if (sl && dentro(sl.x, sl.y)) pins.push([sl.x, sl.y, '#7fd8ff', sl.nombre]); }
   if (estado.ciudad && dentro(estado.ciudad.x, estado.ciudad.y)) pins.push([estado.ciudad.x, estado.ciudad.y, '#b8322e', estado.ciudad.nombre]);
   return pins.sort((a, b) => (a[3] ? 1 : 0) - (b[3] ? 1 : 0));
 }
@@ -6424,6 +6434,7 @@ function dibujarMinimapa() {
   for (const c of cuevasConocidasLista()) if (c.x > v.x0 && c.x < v.x0 + v.L && c.y > v.y0 && c.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = '#111'; mctx.fillRect(c.x * kx - 2, c.y * ky - 2, 4, 4); mctx.fillStyle = '#c8b8f0'; mctx.fillRect(c.x * kx - 1, c.y * ky - 1, 2, 2); }
   for (const y of yacimientosConocidos()) if (y.x > v.x0 && y.x < v.x0 + v.L && y.y > v.y0 && y.y < v.y0 + v.L && v.L < 6000) { mctx.fillStyle = MN.INFO[y.kind].color; mctx.fillRect(y.x * kx - 1.5, y.y * ky - 1.5, 3, 3); }
   for (const d of imperiosConocidos()) { const cp = IM.capital(d); if (visto(cp.x, cp.y) && cp.x > v.x0 && cp.x < v.x0 + v.L && cp.y > v.y0 && cp.y < v.y0 + v.L) { mctx.fillStyle = '#10141a'; mctx.fillRect(cp.x * kx - 4, cp.y * ky - 4, 8, 8); mctx.fillStyle = d.color; mctx.fillRect(cp.x * kx - 3, cp.y * ky - 3, 6, 6); } }
+  { const l = lugarSaga(); if (l && l.x > v.x0 && l.x < v.x0 + v.L && l.y > v.y0 && l.y < v.y0 + v.L) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(l.x * kx - 4, l.y * ky - 4, 9, 9); mctx.fillStyle = '#7fd8ff'; mctx.fillRect(l.x * kx - 3, l.y * ky - 3, 7, 7); } } // v0.99.376
   { const l = lugarFlecha(); if (l) { if (l.x > v.x0 && l.x < v.x0 + v.L && l.y > v.y0 && l.y < v.y0 + v.L) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(l.x * kx - 4, l.y * ky - 4, 9, 9); mctx.fillStyle = '#ffd24a'; mctx.fillRect(l.x * kx - 3, l.y * ky - 3, 7, 7); } } } // v0.99.117
   mctx.fillStyle = '#9cd8ff';
   for (const o of red.lista()) if (visto(o.vx, o.vy)) mctx.fillRect(o.vx * kx - 2, o.vy * ky - 2, 5, 5);
@@ -7473,16 +7484,16 @@ function marcarBotonDiario() {
   b.hidden = !estado.ciudad;
   const pend = d.encargos.filter((e) => e.hecho < e.meta).length;
   b.classList.toggle('aviso-cofre', false);
-  b.title = `Encargos del día (${pend ? `${pend} pendientes` : 'todo hecho hoy'})`;
+  b.title = `Diario: encargos y aventuras (${pend ? `${pend} pendientes` : 'todo hecho hoy'})`;
 }
 function pintarDiario() {
   const d = estado.diario, ahora = Date.now(), tier = tierAhora();
   DR.alDia(d, ahora, tier);
-  const f = `${d.dia}|${d.encargos.map((e) => e.hecho).join(',')}|${d.bono}`;
+  const f = `${d.dia}|${d.encargos.map((e) => e.hecho).join(',')}|${d.bono}|${JSON.stringify(estado.sagas)}`;
   if (f === firmaDiario) return;
   firmaDiario = f;
   $('diario-cuerpo').innerHTML = `${d.encargos.map((e) => `<div class="encargo ${e.hecho >= e.meta ? 'hecho' : ''}"><span>${DR.ENCARGOS[e.tipo].icono} ${DR.ENCARGOS[e.tipo].texto(e.meta)}</span><b>${e.hecho}/${e.meta}</b><div class="barra"><i style="width:${(e.hecho / e.meta) * 100}%"></i></div></div>`).join('')}
-    <p class="dato">${d.bono ? '🏆 ¡Los 3 hechos! Ya tienes el cofre épico de hoy.' : `Cada encargo da +${DR.premioEncargo(tier).rec.oro} oro y experiencia. Si haces los 3: <b>cofre épico</b>. Mañana habrá otros.`}</p>`;
+    <p class="dato">${d.bono ? '🏆 ¡Los 3 hechos! Ya tienes el cofre épico de hoy.' : `Cada encargo da +${DR.premioEncargo(tier).rec.oro} oro y experiencia. Si haces los 3: <b>cofre épico</b>. Mañana habrá otros.`}</p>${seccionSagas()}`;
 }
 function abrirDiario() { if (!estado.ciudad) return avisar('Funda tu ciudad para recibir encargos.'); firmaDiario = ''; pintarDiario(); $('dlg-diario').hidden = false; A.sonar('menu-abrir'); }
 const monitor = RD.nuevoMonitor();
@@ -7958,7 +7969,7 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'faro_costa') cuerpo += panelFaro(); // v0.99.263
     if (b.obra <= 0 && b.tipo === 'calabozo') cuerpo += panelCalabozo(); // v0.99.253
     if (b.obra <= 0 && b.tipo === 'molino_coral') cuerpo += panelMolinoCoral(); // v0.99.254
-    if (b.obra <= 0 && b.tipo === 'puerto') cuerpo += panelZ4(); // v0.99.149
+    if (b.obra <= 0 && b.tipo === 'puerto') cuerpo += (SG.tieneGaviota(estado.sagas) ? `<div class="dato"><b>La Gaviota Negra</b><br>${botonGaviota()}</div>` : '') + panelZ4(); // v0.99.149
     if (b.obra <= 0 && b.tipo === 'forja_ascenso') cuerpo += panelForja(); // v0.99.150
     if (b.obra <= 0 && b.tipo === 'casa') { // v0.71: categoría y necesidades (Kingdoms Reborn)
       const cat = CF.categoria(b), cub = CF.cubiertas(eco, b), obj = CF.objetivo(eco, b);
@@ -8487,15 +8498,16 @@ function actualizar(dt: number) {
   // correr gasta resistencia (como en los souls); sin resistencia, se anda
   const correrRey = correr && r.moviendo && dashT <= 0 && resRey.v > 1 && !bloqueando() && (shiftT === 0 || performance.now() - shiftT > 220);
   if (estado.modo === 'rey') { if (correrRey && !estado.mil.navegando) RPG.gastar(resRey, RPG.RES.correr * dt, true); RPG.recuperar(resRey, dt * (1 + SAB.bonoRey(estado.eco.saber).aguante), bloqueando()); actualizarConsumibles(dt); actualizarHudRpg(dt); }
+  reyCorre = correrRey;
   if (r.moviendo && dashT <= 0) { ultDX = dx; ultDY = dy; }
   if (r.moviendo) {
     dx /= Math.max(1, m); dy /= Math.max(1, m);
     const ex = B.extrasRey(estado.establo, estado.eco), t = M.tipoEn(r.x, r.y), nav = !!estado.mil.navegando;
-    const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula'), TC.tiene(estado.eco, 'casco_vapor'), TC.tiene(estado.eco, 'helice')) * (1 + GA.ef(estado.eco, 'barco')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) * (tieneEscuelaNaval() ? 1 + 0.05 * ME.valorEra('escuela_naval', E.eraDe(estado.eco)) : 1) * (r.y < 0 && Z4.puedeRomperHielo(estado.z4) ? Z4.VEL_HIELO : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.velEn(r.x, r.y)) : estado.modo === 'rey' ? RPG.velBioma(t, M.velEn(r.x, r.y)) : M.velEn(r.x, r.y); // v0.99.211: biomas parecidos
+    const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula'), TC.tiene(estado.eco, 'casco_vapor'), TC.tiene(estado.eco, 'helice')) * (1 + GA.ef(estado.eco, 'barco')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) * (tieneEscuelaNaval() ? 1 + 0.05 * ME.valorEra('escuela_naval', E.eraDe(estado.eco)) : 1) * (r.y < 0 && rompeHielo() ? Z4.VEL_HIELO : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.velEn(r.x, r.y)) : estado.modo === 'rey' ? RPG.velBioma(t, M.velEn(r.x, r.y)) : M.velEn(r.x, r.y); // v0.99.211: biomas parecidos
     const vel0 = (VEL_REY * (1 + FIE.bonoDe(estado.comp, 'vel')) * (1 + bonoColec('flora')) * (1 + bonoClase('vel')) * (correrRey ? 1.8 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (1 + SAB.bonoRey(estado.eco.saber).vel) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1) * frenoVentisca() * (bebiendoT > 0 ? LENTO_BEBER : 1) * velEstado * alturaRey().vel * (1 + Z5.bonosZ5(estado.z5).velocidad); // v0.99.235: la altura; v0.99.313: amuletos Z5
     const vel = dashT > 0 ? RPG.DASH.dist / RPG.DASH.dur : vel0 * (bloqueando() ? 0.45 : 1); // v0.99.211: esquiva y guardia
-    const vn = nav ? VZ.velFlota(flotaTipos(), r.y < 0) * factorMar(r.x, r.y, dx, dy) : nieveRey() * (monturaVuela() ? MRA.vientoFavor(ahoraMar(), dx, dy) * factorEter(r.x, r.y, dx, dy) : 1), nx = r.x + dx * vel * vn * dt, ny = r.y + dy * vel * vn * dt; // v0.99.152: la nieve del norte
-    const pisa = (x: number, y: number) => (nav ? navegaRey(M.tipoEn(x, y)) && Z4.barcoPuedeEstar(y, Z4.puedeRomperHielo(estado.z4), M.DESHIELO) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y) || NV.hieloPisable(y, M.tipoEn(x, y))) && !cerradaAsalto(x, y) && !MU.bloquea(estado.eco, x, y, false));
+    const vn = nav ? (gaviotaMar() ? SG.GAVIOTA.vel : VZ.velFlota(flotaTipos(), r.y < 0)) * factorMar(r.x, r.y, dx, dy) : nieveRey() * (monturaVuela() ? MRA.vientoFavor(ahoraMar(), dx, dy) * factorEter(r.x, r.y, dx, dy) : 1), nx = r.x + dx * vel * vn * dt, ny = r.y + dy * vel * vn * dt; // v0.99.152: la nieve del norte
+    const pisa = (x: number, y: number) => (nav ? navegaRey(M.tipoEn(x, y)) && Z4.barcoPuedeEstar(y, rompeHielo(), M.DESHIELO) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || hayPuente(x, y) || NV.hieloPisable(y, M.tipoEn(x, y))) && !cerradaAsalto(x, y) && !MU.bloquea(estado.eco, x, y, false));
     // v0.99.7: los edificios tienen paredes (si el Rey ha quedado dentro de uno, puede salir)
     const toca = (x: number, y: number) => solido(x + 0.22, y) || solido(x - 0.22, y) || solido(x, y + 0.12) || solido(x, y - 0.25);
     const atascado = nav || toca(r.x, r.y), choca = (x: number, y: number) => !atascado && toca(x, y);
@@ -9676,6 +9688,7 @@ function dibujar() {
   for (const l of puertosVisibles()) objs.push({ y: l.y + 3, f: () => dibujarPuertoLibre(l) }); // v0.99.260
   for (const p of pasosVisibles()) objs.push({ y: p.y + 1, f: () => dibujarPaso(p) });
   for (const t of estado.eco.camiones ?? []) if (t.estado !== 'libre' && enV(t.x, t.y)) objs.push({ y: t.y, f: () => dibujarCamion(t) }); // v0.99.304
+  objsSaga(objs); objs.push({ y: infil ? Math.floor(infil.s.cy) - infil.s.R - 39 : -1e8, f: dibujarSueloSaga }); // v0.99.376
   for (const m of maravillasVisibles()) objs.push({ y: m.y + 3, f: () => dibujarMaravilla(m) });
   for (const t of tesorosVisibles()) objs.push({ y: t.y + 0.5, f: () => dibujarTesoro(t) });
   for (const z of santuariosVisibles()) objs.push({ y: z.y + 0.5, f: () => dibujarSantuario(z) });
@@ -9740,7 +9753,7 @@ function dibujar() {
   dibujarTactica();
   dibujarMira();
   flechasHorda();
-  flechaHistoria();
+  hudInfiltracion(); flechaHistoria(); flechaSaga();
   dibujarConvoy(); // v0.99.162
   marca('efectos'); dibujarClima(); marca('clima');
   // fantasma del edificio a colocar
@@ -10847,11 +10860,11 @@ function tickZ4(dt: number) {
   }
   // el rompehielos abre un canal que se vuelve a helar al cabo de un minuto (siempre hace falta rompehielos)
   for (const [k, t] of estelaHielo) { if (t - dt <= 0) estelaHielo.delete(k); else estelaHielo.set(k, t - dt); }
-  if (m.navegando && (r.y < 0 || r.y >= M.ALTO) && Z4.puedeRomperHielo(z)) {
+  if (m.navegando && (r.y < 0 || r.y >= M.ALTO) && rompeHielo()) {
     const rc = VZ.radioCanal(flotaTipos()); // v0.99.153: con barcos de la Z4, el canal es más ancho
     for (let dy = -rc; dy <= rc; dy++) for (let dx = -rc; dx <= rc; dx++) {
       const tx = Math.floor(r.x) + dx, ty = Math.floor(r.y) + dy;
-      if (M.tipoEn(tx, ty) === M.T.MAR_HELADO || (M.tipoEn(tx, ty) === M.T.HIELO_GRUESO && estado.z5.rompehielosPesado)) estelaHielo.set(M.claveXY(tx, ty), Z4.REHIELO + Math.random() * 8);
+      if (M.tipoEn(tx, ty) === M.T.MAR_HELADO || (M.tipoEn(tx, ty) === M.T.HIELO_GRUESO && rompeHieloGrueso())) estelaHielo.set(M.claveXY(tx, ty), Z4.REHIELO + Math.random() * 8);
     }
   }
   // turbulencias: nada que vuele entra en la Z4 hasta vencer a sus reinos
@@ -11085,7 +11098,7 @@ function pesoRey(): NV.Peso {
 function nieveRey() {
   const r = estado.rey;
   if (r.y > NV.Y_NIEVE || estado.mil.navegando) return 1;
-  return NV.velEn(pesoRey(), r.y, M.tipoEn(r.x, r.y), despejado(r.x, r.y));
+  return NV.velEn(pesoRey(), r.y, M.tipoEn(r.x, r.y), despejado(r.x, r.y)) * (SG.tieneCapa(estado.sagas) ? SG.CAPA.nieve : 1);
 }
 let avisoHieloT = 0;
 /** ¿Es hielo que la montura del Rey rompería? (entonces no lo pisa y avisa) */
@@ -11476,7 +11489,7 @@ const hayPuerto = () => estado.eco.edificios.some((b) => b.tipo === 'puerto' && 
 /** v0.99.218: víveres de la travesía (viveresMar.ts): los barcos grandes los llevan en la bodega, hasta 24 h. */
 const flotaNav = () => estado.mil.unidades.filter((u) => u.bando === 'rey' && ARD.esBarco(u.tipo)).map((u) => u.tipo as string);
 function viveresMar(dt: number, enPuerto: boolean) {
-  const m = estado.mil, tr = (m.travesia ??= { viv: VM.MAX_MAR, hambre: 0 }), cap = VM.capacidadMar(flotaNav()), antes = tr.viv;
+  const m = estado.mil, tr = (m.travesia ??= { viv: VM.MAX_MAR, hambre: 0 }), cap = gaviotaMar() ? SG.GAVIOTA.viveres : VM.capacidadMar(flotaNav()), antes = tr.viv;
   const muertos = VM.actualizarMar(tr, dt, cap, enPuerto);
   if (antes > 600 && tr.viv <= 600) avisar('⛵ Quedan víveres en la bodega para 10 minutos. Busca un puerto avanzado o vuelve a casa.', 'mal');
   if (antes > 0 && tr.viv <= 0) avisar('⛵ ¡Sin víveres a bordo! En 1 h tus tropas empezarán a morir de hambre.', 'mal');
@@ -11484,10 +11497,10 @@ function viveresMar(dt: number, enPuerto: boolean) {
 }
 /** Al zarpar: se llena la bodega pagando comida. */
 function llenarBodega() {
-  const m = estado.mil, cap = VM.capacidadMar((m.flota ?? []).map((u) => u.tipo)), n = (m.abordo ?? []).length + 1;
+  const m = estado.mil, cap = gaviotaMar() ? SG.GAVIOTA.viveres : VM.capacidadMar((m.flota ?? []).map((u) => u.tipo)), n = (m.abordo ?? []).length + 1;
   const tr = (m.travesia ??= { viv: 0, hambre: 0 }), coste = VM.comidaLlenar(tr.viv, cap, n), paga = Math.min(coste, Math.max(0, Math.floor(estado.eco.rec.comida)));
   estado.eco.rec.comida -= paga; tr.viv = Math.min(cap, tr.viv + (coste ? (cap - tr.viv) * (paga / coste) : 0)); tr.hambre = 0;
-  return `víveres para ${Math.floor(tr.viv / 3600)} h${cap >= VM.MAX_MAR ? ' (bodega de barco grande)' : ' (sin barco grande: máx. 6 h)'}`;
+  return `víveres para ${Math.floor(tr.viv / 3600)} h${gaviotaMar() ? ' (la bodega de la Gaviota es muy pequeña)' : cap >= VM.MAX_MAR ? ' (bodega de barco grande)' : ' (sin barco grande: máx. 6 h)'}`;
 }
 function cambiarAguaTierra(x: number, y: number) {
   const r = estado.rey, t = M.tipoEn(x, y);
@@ -11499,9 +11512,10 @@ function cambiarAguaTierra(x: number, y: number) {
     }
     const m = estado.mil;
     // v0.99.60: la flota de guerra limita cuántos suben (y las máquinas solo con un transporte)
-    const fl = (m.flota ?? []).map((u) => u.tipo);
+    const gav = estado.sagas.gaviota && SG.tieneGaviota(estado.sagas), fl = gav ? [] : (m.flota ?? []).map((u) => u.tipo); // v0.99.376: en la Gaviota Negra, ni escolta ni máquinas
     const cerca = m.unidades.filter((u) => u.bando === 'rey' && !ARD.esBarco(u.tipo) && Math.hypot(u.x - r.x, u.y - r.y) < MAR.RADIO_EMBARQUE);
-    const { suben: sube, quedan } = ARD.quienSube(cerca, fl, (t) => MAQUINAS.has(t as TipoU) && t !== 'submarino' && !C.DEFU[t as TipoU].vuela);
+    const sq = ARD.quienSube(cerca, fl, (t) => MAQUINAS.has(t as TipoU) && t !== 'submarino' && !C.DEFU[t as TipoU].vuela);
+    const caben = gav ? Math.max(0, SG.GAVIOTA.tropas - (m.abordo ?? []).length) : Infinity, sube = gav ? sq.suben.filter((u) => !MAQUINAS.has(u.tipo)).slice(0, caben) : sq.suben, quedan = gav ? cerca.filter((u) => !sube.includes(u)) : sq.quedan;
     m.abordo = [...(m.abordo ?? []), ...sube];
     m.unidades = m.unidades.filter((u) => !sube.includes(u));
     m.navegando = true;
@@ -11509,16 +11523,18 @@ function cambiarAguaTierra(x: number, y: number) {
     estado.logros.navegado = true;
     r.x = x; r.y = y;
     // la flota atracada zarpa con el Rey, y los portazepelines despegan sus cazas
-    const flota = m.flota ?? [];
-    m.flota = [];
+    const flota = gav ? [] : m.flota ?? [];
+    if (!gav) m.flota = [];
     flota.forEach((u, i) => { const p = aguaCerca(x, y, i); u.x = p[0]; u.y = p[1]; m.unidades.push(u); posBarco.set(u.id, p); });
     for (let i = 0; i < ARD.zepelines(fl); i++) {
       const z: Unidad = { id: m.sigId++, tipo: 'zepelin_cazador', bando: 'rey', x: x + Math.cos(i * 2) * 2, y: y - 1.5, vida: C.DEFU.zepelin_cazador.vida, cd: 0, flip: false, paso: 0, golpe: 0 };
       m.unidades.push(z); zepTemp.add(z.id);
     }
     A.sonar('menu-abrir');
-    avisar(`⛵ ¡Zarpas con ${txtViv}!${sube.length ? ` ${sube.length} tropa${sube.length === 1 ? '' : 's'} a bordo.` : ''}${flota.length ? ` ⚓ ${flota.length} barco${flota.length === 1 ? '' : 's'} de guerra te escolta${flota.length === 1 ? '' : 'n'}.` : ''}${quedan.length ? ` ${quedan.length} se quedan en tierra (no caben: ${ARD.llevaVehiculos(fl) ? 'más barcos' : 'las máquinas necesitan un transporte'}).` : ''} Camina hacia tierra para desembarcar.`, '');
+    avisar(`⛵ ¡Zarpas con ${txtViv}!${sube.length ? ` ${sube.length} tropa${sube.length === 1 ? '' : 's'} a bordo.` : ''}${flota.length ? ` ⚓ ${flota.length} barco${flota.length === 1 ? '' : 's'} de guerra te escolta${flota.length === 1 ? '' : 'n'}.` : ''}${quedan.length ? ` ${quedan.length} se quedan en tierra (${gav ? 'en la Gaviota Negra caben 4' : ''}${gav ? '' : 'no caben: '}${gav ? '' : ARD.llevaVehiculos(fl) ? 'más barcos' : 'las máquinas necesitan un transporte'}).` : ''} Camina hacia tierra para desembarcar.`, '');
     firmaEj = '';
+  } else if ((t === T.MAR_HELADO || t === T.HIELO_GRUESO) && gaviotaMar()) { // v0.99.376
+    if (performance.now() - avisoPuertoT > 6000) { avisoPuertoT = performance.now(); avisar('La Gaviota Negra no rompe hielo: se abriría como una nuez. Cambia de barco en tierra (Diario o Puerto).', 'mal'); }
   } else if (t === T.MAR_HELADO && !Z4.puedeRomperHielo(estado.z4)) { // v0.99.149: la banquisa de la Z4
     if (performance.now() - avisoPuertoT > 6000) { avisoPuertoT = performance.now(); avisar(Z4.tienePlano(estado.z4, 'rompehielos') ? '🧊 La banquisa del norte: tienes el plano del ROMPEHIELOS. Constrúyelo en tu Puerto (panel del Puerto).' : `🧊 Hielo hasta donde alcanza la vista: sólo un ROMPEHIELOS lo cruza. Es una tecnología perdida: excava yacimientos de los Antiguos en las Tierras Reinadas (${estado.z4.frag.rompehielos}/${Z4.FRAG_NEC} fragmentos del plano).`, 'mal'); }
   } else if (t === T.HIELO_GRUESO && !estado.z5.rompehielosPesado) { // v0.99.306: el hielo grueso de la Z5
@@ -11763,7 +11779,7 @@ function actualizarMar(dt: number) {
     }
   } else if (!m.unidades.some((u) => u.tipo === 'pirata' || u.tipo === 'fragata_pirata' || (u.bando !== 'rey' && BE.esBarcoEnemigo(u.tipo))) && MAR.altaMar(r.x, r.y, M.tipoEn)) {
     piratasT += dt;
-    if (M.enPoniente(r.x) && piratasT >= IS.ESPERA_CORSARIOS * PL.esperaCorsarios(estado.piratas)) { // v0.99.17: corsarios del Poniente, más a menudo y con fragatas
+    if (M.enPoniente(r.x) && piratasT >= IS.ESPERA_CORSARIOS * PL.esperaCorsarios(estado.piratas) * SG.esperaIsaura(estado.sagas)) { // v0.99.17: corsarios del Poniente, más a menudo y con fragatas
       piratasT = 0;
       for (let k = 0; k < 16; k++) {
         const a = Math.random() * Math.PI * 2, x = r.x + Math.cos(a) * 10, y = r.y + Math.sin(a) * 10;
@@ -11815,6 +11831,7 @@ function dibujarTesoro(t: MAR.Tesoro) {
 }
 /** Barco del Rey: la vela va detrás de él y el casco delante (parece que va dentro). */
 function dibujarBarco(x: number, y: number, k: number, delante: boolean) {
+  if (gaviotaMar()) return dibujarGaviota(x, y, k, delante); // v0.99.376
   const bob = Math.round(Math.sin(performance.now() / 380) * k);
   const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k + bob), Math.ceil(w * k), Math.ceil(h * k)); };
   const vapor = E.eraDe(estado.eco) >= 3;
@@ -12003,9 +12020,9 @@ function actualizarCombate(dt: number) {
     ciudad: c,
     torres: eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'canon' || b.tipo === 'tesla' || b.tipo === 'trampa' || b.tipo === 'ballesta' || b.tipo === 'foso' || (b.tipo === 'estacion' && b.nivel >= 2)) && E.activo(b)).map((b): C.Entorno['torres'][number] => ({ x: b.x + 1, y: b.y + 1.5, nivel: b.nivel, canon: b.tipo === 'canon' || b.tipo === 'estacion', tesla: b.tipo === 'tesla', trampa: b.tipo === 'trampa', ballesta: b.tipo === 'ballesta', foso: b.tipo === 'foso', alto: M.esMeseta(b.x + 1, b.y + 1), era: b.tipo === 'torre' || b.tipo === 'ballesta' || b.tipo === 'foso' || b.tipo === 'trampa' || b.tipo === 'canon' || b.tipo === 'tesla' ? E.eraDe(eco) : undefined }))
       .concat(MU.torreones(eco).map((m) => { const [x, y] = K.deClave(m.k); return { x: x + 0.5, y: y + 0.5, nivel: 1, alto: true, era: E.eraDe(eco) }; })) // v0.69: torreones de la muralla
-      .concat(estado.mil.navegando ? [{ x: estado.rey.x, y: estado.rey.y - 0.5, nivel: E.eraDe(eco) >= 4 ? 5 : Math.min(3, E.eraDe(eco)), canon: E.eraDe(eco) >= 3, id: 'barco' }] : [])
-      .concat(estado.mil.navegando ? (estado.mil.abordo ?? []).filter((u) => u.tipo === 'submarino').map((u, i) => ({ x: estado.rey.x + (i % 2 ? 2 : -2), y: estado.rey.y + 1.5, nivel: 4, canon: true, id: 'sub' + u.id })) : [])
-      .concat(estado.mil.navegando ? (estado.mil.abordo ?? []).filter((u) => AX.esDeMar(u.tipo)).slice(0, 8).map((u, i) => ({ x: estado.rey.x + ((i % 4) - 1.5) * 0.7, y: estado.rey.y - 0.3, nivel: Math.min(5, Math.round(AX.nivelABordo(u.tipo) * AX.multMar(eco))), canon: C.DEFU[u.tipo].distancia ?? false, id: 'mar' + u.id })) : []), // v0.99.21: tropas de mar a bordo
+      .concat(estado.mil.navegando ? [{ x: estado.rey.x, y: estado.rey.y - 0.5, nivel: gaviotaMar() ? SG.GAVIOTA.nivelCanon : E.eraDe(eco) >= 4 ? 5 : Math.min(3, E.eraDe(eco)), canon: !gaviotaMar() && E.eraDe(eco) >= 3, id: 'barco' }] : [])
+      .concat(estado.mil.navegando && !gaviotaMar() ? (estado.mil.abordo ?? []).filter((u) => u.tipo === 'submarino').map((u, i) => ({ x: estado.rey.x + (i % 2 ? 2 : -2), y: estado.rey.y + 1.5, nivel: 4, canon: true, id: 'sub' + u.id })) : [])
+      .concat(estado.mil.navegando && !gaviotaMar() ? (estado.mil.abordo ?? []).filter((u) => AX.esDeMar(u.tipo)).slice(0, 8).map((u, i) => ({ x: estado.rey.x + ((i % 4) - 1.5) * 0.7, y: estado.rey.y - 0.3, nivel: Math.min(5, Math.round(AX.nivelABordo(u.tipo) * AX.multMar(eco))), canon: C.DEFU[u.tipo].distancia ?? false, id: 'mar' + u.id })) : []), // v0.99.21: tropas de mar a bordo
     era: E.eraDe(eco),
     velEntreno: ME.velEntreno(E.eraDe(eco)),
     ...resistArmadura(),
@@ -12022,7 +12039,7 @@ function actualizarCombate(dt: number) {
     tipoEn: M.tipoEn,
     planOleada: (o) => !RTM.activa(estado.eco, 'hordas') ? { pospone: 30 } as ReturnType<typeof IM.planOleada> : IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o, Math.random(), estado.influencia),
     estructuras: (actualizarAsaltos(), estructurasEnv()), // v0.99.194
-    pasos: filtrarIncognito([...campHistoria(), ...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60).map((k) => ({ ...k, mult: EJS.escalaEra(E.eraDe(estado.eco)) })), ...guarnicionesTopo(), ...arcanasCerca(), ...guarnicionesTerr(), ...RH.hostilesHielo(estado.hielo, estado.rey, 60, Date.now()), ...faunaNorteCerca(transitable), ...lugaresPNCerca(), ...nidosCerca(), ...rebeldesCerca(), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)]),
+    pasos: filtrarIncognito([...cazaSaga(), ...campHistoria(), ...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60).map((k) => ({ ...k, mult: EJS.escalaEra(E.eraDe(estado.eco)) })), ...guarnicionesTopo(), ...arcanasCerca(), ...guarnicionesTerr(), ...RH.hostilesHielo(estado.hielo, estado.rey, 60, Date.now()), ...faunaNorteCerca(transitable), ...lugaresPNCerca(), ...nidosCerca(), ...rebeldesCerca(), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)]),
     migracion: ['primavera', 'otono'].includes(CL.estacionDe(Date.now())),
     global: EG.efectosGlobal(gActual?.ev),
     puente: hayPuente,
@@ -12035,7 +12052,7 @@ function actualizarCombate(dt: number) {
     ahora: Date.now(),
   }, dt);
   jugoCombate(antesJ, reyAntesJ);
-  actualizarMar(dt);
+  actualizarMar(dt); tickSagas(dt);
   { const subs = estado.mil.unidades.filter((u) => u.bando === 'rey' && u.tipo === 'submarino'); if (subs.length) { estado.mil.abordo = [...(estado.mil.abordo ?? []), ...subs]; estado.mil.unidades = estado.mil.unidades.filter((u) => !subs.includes(u)); avisar('🌊 El submarino espera a bordo: acompañará a tu barco cuando navegues.', ''); } }
   eco.soldados = estado.mil.unidades.filter((u) => u.bando === 'rey' && !u.bestia).length + estado.mil.cola.length + (estado.mil.abordo?.filter((u) => !u.bestia).length ?? 0);
   if (hordaActiva && estado.preparativos.activos.length) aplicarPreparativos(dt); // v0.99.39
@@ -14186,6 +14203,7 @@ function tickAsaltoHistoria() {
 }
 /** v0.99.118: de incógnito (historia del Rey aventurero, el Rey sin escolta), las guarniciones de esa ciudad no le atacan. */
 function filtrarIncognito(l: C.Campamento[]): C.Campamento[] {
+  if (plazaInfC) l = l.filter((k) => k.clave !== plazaInfC!.q.clave && !k.clave.startsWith('topopat:')); // v0.99.376: el Rey va disfrazado
   const id = estado.emerg.his.activa; if (!id) return l;
   const h = HIS.HISTORIAS[id]; if ((h.dinamica !== 'rpg' && h.dinamica !== 'mixta') || !reySinEscolta()) return l; // v0.99.120: también en las mixtas
   const ps = (['aldea', 'capital'] as const).map((d) => lugarHistoria(h.imperio, d).pueblo), lejos = (q: { x: number; y: number }) => ps.every((p) => Math.hypot(q.x - p.x, q.y - p.y) > 40);
@@ -14814,7 +14832,7 @@ function tributoTopo(): boolean {
   if (r.y < M.Y_SUP || !TOPO.vivo(estado.z5.topo) || TOPO.enTregua(estado.z5.treguaTopo, ahora)) return false;
   const todas = plazasTopo(), p = todas.find((q) => !TOPO.conquistada(estado.z5.topo, q.clave) && Math.hypot(q.x - r.x, q.y - r.y) < TOPO.radio(q) + 10);
   if (!p) return false;
-  const c = TOPO.costeTributo(estado.z5.topo, todas.length);
+  const c = TOPO.costeTributo(estado.z5.topo, todas.length), kT = SG.tributoTopo(estado.sagas); c.oro = Math.round(c.oro * kT); c.hierro = Math.round(c.hierro * kT); // v0.99.376
   if (ahora - tributoPedido > 6000) { tributoPedido = ahora; avisar(`Un heraldo topo asoma por la muralla de ${p.nombre}: el ${TOPO.NOMBRE} te deja pasar en paz ${TOPO.TREGUA_MIN} minutos a cambio de ${c.oro} oro y ${c.hierro} hierro. Pulsa E otra vez para pagar.`); return true; }
   tributoPedido = 0;
   if (!E.pagar(estado.eco, c)) { avisar('No tienes oro o hierro bastante para el tributo.', 'mal'); return true; }
@@ -14989,7 +15007,7 @@ function ciudadesEnemigasCerca(radio: number): CiudadAsalto[] {
     const q = IM.plazaDe(k.clave);
     if (q) out.push({ clave: k.clave, x: q.p.x, y: q.p.y, rango: q.p.capital ? 'capital' : 'aldea', f: q.d.id, dureza: EJS.escalaEra(E.eraDe(estado.eco)), nombre: q.p.nombre });
   }
-  return out;
+  return plazaInfC ? out.filter((q) => q.clave !== plazaInfC!.q.clave) : out; // v0.99.376: disfrazado, sus torres no disparan
 }
 function actualizarAsaltos() {
   const ahora = Date.now(), r = estado.rey;
@@ -16191,10 +16209,274 @@ function actualizarMinado(dt: number) {
   minando = null;
   if (!rota && MN.quedan(estado.minas, y) > 0 && MI.puedeMinar(eq, y.kind)) empezarMinado(y);
 }
+// ---------------- v0.99.376: SAGAS (sagas.ts, sagasDatos.ts, sagasSitios.ts, sigilo.ts) ----------------
+// Tres aventuras opcionales: la Gaviota Negra (Z2, interrogando), el reino que no estaba (Z4) y la armadura vacía (Z5).
+let escSaga: { id: SG.IdSaga; titulo: string; lineas: SG.Linea[]; i: number; opciones?: SG.Opcion[]; op?: number; fin: () => void } | null = null;
+let infil: { id: SG.IdSaga; s: SIG.Infiltracion; tipo: TipoU; figuras: Unidad[]; ataca: boolean } | null = null;
+let sagaT = 0, sagaSitioT = 0, quemadoHasta = 0, huidaHasta = 0, salvo = '', reyCorre = false, navalSagaT = 0, avisoSagaT = 0;
+const gaviotaMar = () => SG.enGaviota(estado.sagas, !!estado.mil.navegando);
+const rompeHielo = () => !gaviotaMar() && Z4.puedeRomperHielo(estado.z4);
+const rompeHieloGrueso = () => !gaviotaMar() && estado.z5.rompehielosPesado;
+/** Objetivo ya cumplido, a falta de ver la escena (se guarda por si cierras el juego justo entonces). */
+const sagaCumplida = (id: SG.IdSaga) => { const p = estado.sagas.prog[id], ps = SG.pasoDe(estado.sagas, id); return !!p && !!ps && p.n >= (ps.obj.t === 'confesiones' ? ps.obj.n : 1); };
+const claveSaga = (id: SG.IdSaga) => `saga:${id}:${estado.sagas.prog[id]?.paso ?? 0}`;
+const ACTOR_NPC = (ps: SG.Paso) => ps.escena.lineas.find((l) => l.q !== 'nar' && l.q !== 'rey')?.q ?? '';
+function ctxSitio(id: SG.IdSaga): SGS.CtxSitio {
+  return { rey: estado.rey, usados: estado.sagas.prog[id]?.usados ?? [], pisable: (x, y) => transitable(x, y) && !MAR.navegable(M.tipoEn(x, y)), navega: (x, y) => MAR.navegablePara(M.tipoEn(x, y), true, false, false), topo: plazasTopo, azar: Math.random };
+}
+/** Decide dónde ocurre el paso actual, si aún no se sabe y el Rey está en esa parte del mundo. */
+function ponerSitioSaga(id: SG.IdSaga) {
+  const p = estado.sagas.prog[id], ps = SG.pasoDe(estado.sagas, id); if (!p || !ps || p.sitio || ps.obj.t === 'confesiones') return;
+  const r = estado.rey; if (id === 'hielo' && (r.y > -M.BANQUISA || estado.mil.navegando)) return; if (id === 'topo' && r.y < M.Y_SUP) return;
+  p.sitio = SGS.resolver(ps.obj.sitio, ctxSitio(id)); if (p.sitio) guardar();
+}
+function empezarSaga(id: SG.IdSaga) {
+  if (!SG.empezar(estado.sagas, id)) return;
+  const s = SGD.SAGAS[id]; A.sonar('objetivo'); ponerSitioSaga(id);
+  avisar(`Nueva aventura: «${s.titulo}». ${s.lema} La tienes en el Diario (menú Ciudad), y una flecha azul te guía.`, 'bien'); guardar();
+}
+// --- diálogos ---
+const urlSaga = (q: string) => { const k = 'saga:' + q; let u = retratosHTML.get(k); if (!u) { const f = q === 'rey' ? RTR.REY : ACTORES_SAGA[q]; u = f ? RTR.retrato(f, k).toDataURL() : ''; retratosHTML.set(k, u); } return u; };
+function abrirEscenaSaga(id: SG.IdSaga, titulo: string, lineas: SG.Linea[], fin: () => void, opciones?: SG.Opcion[]) {
+  escSaga = { id, titulo, lineas: SG.lineasDe(lineas, estado.sagas.prog[id]?.marcas ?? []), i: 0, opciones, fin };
+  teclas.clear(); let d = document.getElementById('dlg-saga');
+  if (!d) {
+    d = document.createElement('div'); d.id = 'dlg-saga'; d.className = 'dlg'; document.body.append(d);
+    d.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-sagadlg]'); if (b) seguirEscenaSaga(b.dataset.sagadlg!); });
+  }
+  d.hidden = false; A.sonar('menu-abrir'); pintarEscenaSaga();
+}
+function pintarEscenaSaga() {
+  const d = document.getElementById('dlg-saga'), e = escSaga; if (!d || !e) return;
+  const l = e.lineas[Math.min(e.i, e.lineas.length - 1)], ult = e.i >= e.lineas.length - 1, elegir = ult && !!e.opciones && e.op === undefined, img = l && l.q !== 'nar' ? urlSaga(l.q) : '';
+  const cuesta = (o: SG.Opcion) => (o.coste ? ` <small>(${Object.entries(o.coste).map(([k, v]) => `${v} de ${E.NOMBRE_RECURSO[k as Recurso].toLowerCase()}`).join(', ')})</small>` : '');
+  d.innerHTML = `<div class="caja saga-caja"><div class="sub">${esc(e.titulo)}</div><div class="saga-hab ${img ? '' : 'nar'}">${img ? `<img src="${img}" alt="">` : ''}<div>${l && l.q !== 'nar' ? `<b>${esc(SGD.NOMBRE_ACTOR[l.q] ?? '')}</b>` : ''}<p>${esc(l?.t ?? '')}</p></div></div>
+    ${elegir ? e.opciones!.map((o, i) => `<button class="saga-op" data-sagadlg="${i}" ${o.coste && !E.puedePagar(estado.eco, o.coste) ? 'disabled' : ''}>${i + 1}. ${esc(o.texto)}${cuesta(o)}</button>`).join('') : `<div class="fila"><button class="primario" data-sagadlg="sig">${ult ? 'Cerrar' : 'Continuar'}</button></div>`}</div>`;
+}
+function seguirEscenaSaga(que: string) {
+  const e = escSaga; if (!e) return;
+  const ult = e.i >= e.lineas.length - 1, elegir = ult && !!e.opciones && e.op === undefined;
+  if (que === 'sig') {
+    if (elegir) return;
+    if (!ult) { e.i++; A.sonar('clic', 0.4); pintarEscenaSaga(); return; }
+    escSaga = null; document.getElementById('dlg-saga')!.hidden = true; e.fin(); return;
+  }
+  const i = Number(que), o = e.opciones?.[i]; if (!elegir || !o || (o.coste && !E.puedePagar(estado.eco, o.coste))) return;
+  e.op = i; e.lineas = o.respuesta; e.i = 0; A.sonar('objetivo', 0.6); pintarEscenaSaga();
+}
+function teclaSaga(ev: KeyboardEvent) {
+  if (ev.repeat) return; ev.preventDefault();
+  const n = /^(?:Digit|Numpad)([1-9])$/.exec(ev.code);
+  if (n) seguirEscenaSaga(String(Number(n[1]) - 1)); else if (['Enter', 'Space', 'KeyE', 'NumpadEnter'].includes(ev.code)) seguirEscenaSaga('sig');
+}
+/** La escena del paso cumplido: al acabarla se cobra y se pasa al siguiente. */
+function escenaPasoSaga(id: SG.IdSaga) {
+  const ps = SG.pasoDe(estado.sagas, id); if (!ps || escSaga) return;
+  abrirEscenaSaga(id, `${SGD.SAGAS[id].titulo} · ${ps.titulo}`, ps.escena.lineas, () => {}, ps.escena.opciones);
+  const este = escSaga!; este.fin = () => finPasoSaga(id, este.op);
+}
+function finPasoSaga(id: SG.IdSaga, op?: number) {
+  const s = SGD.SAGAS[id], res = SG.avanzar(estado.sagas, id, op); if (!res) return;
+  const rec = estado.eco.rec; for (const [k, v] of Object.entries(res.coste)) rec[k as Recurso] = Math.max(0, rec[k as Recurso] - (v ?? 0));
+  for (const [k, v] of Object.entries(res.premio)) rec[k as Recurso] += v ?? 0;
+  const pr = Object.entries(res.premio).map(([k, v]) => `+${v} ${E.NOMBRE_RECURSO[k as Recurso].toLowerCase()}`).join(', ');
+  infil = null; ponerSitioSaga(id); firmaPanel = ''; guardar();
+  if (res.fin) {
+    A.sonar('victoria'); JG.confeti(estado.rey.x, estado.rey.y - 2, 160);
+    abrirEscenaSaga(id, `${s.titulo} · Fin`, [{ q: 'nar', t: SG.epilogo(estado.sagas, id) }, { q: 'nar', t: `Consigues: ${s.recompensa}` }], () => {});
+    if (pr) avisar(pr, 'bien'); return;
+  }
+  const n = SG.pasoDe(estado.sagas, id)!; A.sonar('objetivo');
+  avisar(`${pr ? pr + '. ' : ''}«${s.titulo}»: ${n.titulo}. ${SG.objetivo(n, estado.sagas.prog[id]!)}`, 'bien');
+}
+/** El objetivo del paso está hecho: la escena sale en cuanto haya calma. */
+function cumplirSaga(id: SG.IdSaga) { const p = estado.sagas.prog[id]; if (!p || sagaCumplida(id)) return; p.n = 1; guardar(); }
+function cazaSagaVencida(clave: string) { for (const id of SG.IDS_SAGA) if (clave === claveSaga(id) && !sagaCumplida(id)) { cumplirSaga(id); A.sonar('victoria', 0.7); sagaT = -1.5; } }
+// --- encuentros ---
+function cazaSaga(): C.Campamento[] {
+  const out: C.Campamento[] = [], r = estado.rey; if (estado.mil.navegando) return out;
+  for (const id of SG.IDS_SAGA) { const p = estado.sagas.prog[id], ps = SG.pasoDe(estado.sagas, id), mult = EJS.escalaEra(E.eraDe(estado.eco));
+    if (ps?.obj.t !== 'caza' || !p?.sitio || sagaCumplida(id) || Math.hypot(p.sitio.x - r.x, p.sitio.y - r.y) > 60) continue;
+    out.push({ clave: claveSaga(id), x: p.sitio.x, y: p.sitio.y, nivel: 4, guardia: ps.obj.guardia, mult: ps.obj.mult * mult, ...(ps.obj.jefe ? { jefe: { ...ps.obj.jefe, mult: ps.obj.jefe.mult * mult } } : {}) }); }
+  return out;
+}
+function charlaCerca(): { id: SG.IdSaga; ps: SG.Paso } | null {
+  const r = estado.rey; if (estado.mil.rey.muerto > 0) return null;
+  for (const id of SG.IDS_SAGA) { const p = estado.sagas.prog[id], ps = SG.pasoDe(estado.sagas, id); if (ps?.obj.t !== 'charla' || !p?.sitio || sagaCumplida(id)) continue;
+    if (Math.hypot(p.sitio.x - r.x, p.sitio.y - r.y) <= p.sitio.r && (p.sitio.r > 10 || !estado.mil.navegando)) return { id, ps }; }
+  return null;
+}
+function charlaSaga(): boolean { const c = charlaCerca(); if (!c || escSaga) return false; cumplirSaga(c.id); escenaPasoSaga(c.id); return true; }
+function navalSaga(dt: number) {
+  const m = estado.mil, r = estado.rey, p = estado.sagas.prog.mar, ps = SG.pasoDe(estado.sagas, 'mar'); navalSagaT = Math.max(0, navalSagaT - dt);
+  if (!p?.sitio || ps?.obj.t !== 'naval' || sagaCumplida('mar') || !m.navegando || m.rey.muerto > 0) return;
+  const clave = claveSaga('mar'), l = m.unidades.filter((u) => u.campamento === clave), d = Math.hypot(p.sitio.x - r.x, p.sitio.y - r.y);
+  if (l.length) { if (l.every((u) => Math.hypot(u.x - r.x, u.y - r.y) > 70)) { m.unidades = m.unidades.filter((u) => u.campamento !== clave); navalSagaT = 12; avisar(`Has dejado atrás ${('a ' + ps.obj.nombre).replace(/^a el /, 'al ')}. Siguen por aquí.`); } return; }
+  if (d > p.sitio.r || navalSagaT > 0) return;
+  for (let k = 0; k < 40; k++) { const a = Math.random() * Math.PI * 2, x = r.x + Math.cos(a) * 14, y = r.y + Math.sin(a) * 14; if (!navegaRey(M.tipoEn(x, y))) continue;
+    C.crearFlota(m, x, y, ps.obj.flota, clave, ps.obj.mult); navalSagaT = 20; A.sonar('horda', 1); JG.flotar(r.x, r.y - 3, ps.obj.nombre.toUpperCase(), '#c8d0e0', true);
+    avisar(`¡A la vista ${ps.obj.nombre}! ${BE.BARCOS_SAGA[ps.obj.flota[0] as BE.TipoSaga]?.desc ?? ''}${gaviotaMar() ? ' La Gaviota no está hecha para pelear.' : ''}`, 'mal'); break; }
+}
+// --- infiltración ---
+const GUARDIA_INFIL: Record<string, TipoU> = { 'hielo:escarcha': 'lancero_escarcha', 'hielo:mamut': 'hachero_mamut', 'hielo:aurora': 'guardian_aurora', 'hielo:colmillo': 'saqueador_colmillo', topo: 'lancero_topo' };
+/** La plaza en la que el Rey puede moverse disfrazado ahora mismo (sus soldados y torres no le atacan). */
+function plazaInfiltrada(): { id: SG.IdSaga; ps: SG.Paso; q: SGS.PlazaSaga; libre?: boolean } | null {
+  const r = estado.rey, ahora = performance.now();
+  if (salvo) { // ya has salido con lo que buscabas (o acaban de dar la alarma): te dejan alejarte antes de perseguirte
+    const q = SGS.plazaDe(salvo, plazasTopo), id: SG.IdSaga = salvo.startsWith('hielo:') ? 'hielo' : 'topo', ps = SGD.SAGAS[id].pasos[0];
+    if (q && (!huidaHasta || ahora < huidaHasta) && Math.hypot(q.x - r.x, q.y - r.y) < q.radio + 60 && estado.mil.rey.muerto <= 0 && !estado.mil.navegando && reySinEscolta()) return { id, ps, q, libre: true };
+    salvo = ''; huidaHasta = 0;
+  }
+  if (ahora < quemadoHasta || estado.mil.navegando || estado.mil.rey.muerto > 0) return null;
+  for (const id of ['hielo', 'topo'] as const) { const p = estado.sagas.prog[id], ps = SG.pasoDe(estado.sagas, id); if (ps?.obj.t !== 'infiltra' || !p?.sitio) continue;
+    const q = SGS.plazaDe(p.sitio.clave, plazasTopo); if (!q || Math.hypot(q.x - r.x, q.y - r.y) > q.radio + 50 || monturaVuela() || !reySinEscolta()) continue;
+    return { id, ps, q }; }
+  return null;
+}
+let plazaInfC: ReturnType<typeof plazaInfiltrada> = null;
+function crearInfiltracion(id: SG.IdSaga, ps: SG.Paso, q: SGS.PlazaSaga) {
+  if (ps.obj.t !== 'infiltra') return;
+  const e = ciudadNpc(q.x, q.y, q.rango, q.f, q.radio), fx = Math.floor(q.x), fy = Math.floor(q.y); let sem = CN.semillaDe(q.x, q.y) >>> 0;
+  const az = () => { sem = (sem + 0x6d2b79f5) >>> 0; let t = sem; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  let suelo = [...e.calles].map((k) => k.split(',').map(Number)).map(([a, b]) => ({ x: fx + a + 0.5, y: fy + b + 0.5 })).filter((c) => transitable(c.x, c.y));
+  if (suelo.filter((c) => Math.hypot(c.x - q.x, c.y - q.y) < q.radio - 1).length < 40) for (let k = 0; k < 1500; k++) { const x = Math.floor(q.x + (az() * 2 - 1) * q.radio) + 0.5, y = Math.floor(q.y + (az() * 2 - 1) * q.radio) + 0.5; if (transitable(x, y)) suelo.push({ x, y }); }
+  const tapan = new Set(['castillo', 'torreon', 'torre', 'casa', 'taberna', 'mercado', 'firma', 'templo', 'molino', 'almiar']);
+  const tapas = e.c.piezas.filter((z) => tapan.has(z.t)).map((z) => ({ x: fx + z.x + 0.5, y: fy + z.y, r: z.t === 'castillo' ? 2.4 : z.t === 'casa' || z.t === 'almiar' ? 0.95 : 1.3 }));
+  suelo = suelo.filter((c) => tapas.every((t) => Math.hypot(t.x - c.x, t.y - c.y) > t.r * 0.8));
+  const s = SIG.crear(q.clave, q.x, q.y, q.radio, ps.obj.guardias, ps.obj.marcas.length, suelo, tapas, az); if (!s) return;
+  const tipo = GUARDIA_INFIL[q.f] ?? 'lancero_topo';
+  infil = { id, s, tipo, ataca: false, figuras: s.guardias.map((g, i) => ({ id: -9000 - i, tipo, bando: 'horda', x: g.x, y: g.y, vida: C.DEFU[tipo].vida, cd: 0, flip: false, paso: 0, golpe: 0 })) };
+  avisar(`Te disfrazas de ${ps.obj.disfraz} y te acercas a ${q.nombre}. Que no te alcancen los conos de los guardias: escóndete tras las casas y no corras. Quédate quieto junto a cada marca azul para investigar.`, 'bien');
+}
+function tickInfiltracion(dt: number) {
+  plazaInfC = plazaInfiltrada(); const c = plazaInfC, m = estado.mil;
+  if (!c) { infil = null; return; }
+  // la guarnición no te reconoce: se retira a sus puestos y las murallas se abren
+  if (m.unidades.some((u) => u.campamento === c.q.clave)) m.unidades = m.unidades.filter((u) => u.campamento !== c.q.clave);
+  const as = asaltos.get(c.q.clave); if (as) { asaltos.delete(c.q.clave); asaltosActivos.delete(c.q.clave); asaltoPorPos.delete(`${as.fx},${as.fy}`); }
+  if (c.libre || sagaCumplida(c.id)) { infil = null; return; }
+  if (!infil || infil.s.clave !== c.q.clave) crearInfiltracion(c.id, c.ps, c.q);
+  if (!infil || c.ps.obj.t !== 'infiltra') return;
+  const p = estado.sagas.prog[c.id]!, s = infil.s, antes = s.guardias.map((g) => [g.x, g.y]);
+  const ev = SIG.tick(s, estado.rey, dt, { corriendo: reyCorre && estado.rey.moviendo, atacando: infil.ataca, vistas: p.vistas, mult: SG.tieneCapa(estado.sagas) ? SG.CAPA.sospecha : 1 }, Math.random);
+  s.guardias.forEach((g, i) => { const u = infil!.figuras[i], d = Math.hypot(g.x - antes[i][0], g.y - antes[i][1]); u.x = g.x; u.y = g.y; u.flip = Math.cos(g.ang) < 0; if (d > 0.001) u.paso += dt; });
+  infil.ataca = false;
+  if (ev.alarma) {
+    quemadoHasta = performance.now() + SIG.QUEMADO_S * 1000; salvo = c.q.clave; huidaHasta = performance.now() + 7000; infil = null; A.sonar('campana', 0.8); A.sonar('horda', 0.8); JG.sacudir(0.4);
+    avisar(`¡Alarma en ${c.q.nombre}! Te han reconocido. Corre: la guarnición tarda unos segundos en salir. En ${SIG.QUEMADO_S} segundos se calman y podrás volver a intentarlo. Lo que ya has averiguado no se pierde.`, 'mal');
+  } else if (ev.marca !== undefined) {
+    const mk = c.ps.obj.marcas[ev.marca]; p.vistas.push(ev.marca); guardar(); A.sonar('objetivo');
+    const queda = c.ps.obj.marcas.length - p.vistas.length;
+    abrirEscenaSaga(c.id, `${c.q.nombre} · ${mk.nombre}`, [{ q: 'nar', t: mk.texto }, { q: 'nar', t: queda ? `Te queda${queda === 1 ? '' : 'n'} ${queda} sitio${queda === 1 ? '' : 's'} por investigar.` : 'Ya lo tienes todo. Ahora sal de la ciudad sin que te vean.' }], () => {});
+  } else if (ev.fuera) { salvo = c.q.clave; huidaHasta = 0; cumplirSaga(c.id); sagaT = -1; }
+}
+function dibujarSueloSaga() {
+  const t = performance.now() / 1000;
+  for (const id of SG.IDS_SAGA) { const p = estado.sagas.prog[id], ps = SG.pasoDe(estado.sagas, id), s = p?.sitio; if (!s || ps?.obj.t !== 'naval' || !estado.mil.navegando || sagaCumplida(id)) continue;
+    const [x, y] = aPantalla(cam, s.x, s.y); if (Math.abs(x - cam.W / 2) > cam.W || Math.abs(y - cam.H / 2) > cam.H) continue;
+    ctx.save(); ctx.setLineDash([10 * dpr, 8 * dpr]); ctx.lineDashOffset = -t * 16; ctx.lineWidth = 2 * dpr; ctx.strokeStyle = 'rgba(127,216,255,0.6)'; ctx.beginPath(); ctx.arc(x, y, 9 * cam.s, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+  if (!infil) return;
+  const s = infil.s;
+  for (const g of s.guardias) { const [x, y] = aPantalla(cam, g.x, g.y), R = SIG.VISTA * cam.s, mira = SIG.ve(g, estado.rey, s.tapas) > 0;
+    const gr = ctx.createRadialGradient(x, y, 0, x, y, R), c = mira ? '255,80,50' : '255,214,120'; gr.addColorStop(0, `rgba(${c},0.42)`); gr.addColorStop(1, `rgba(${c},0.04)`);
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, R, g.ang - SIG.MEDIO_CONO, g.ang + SIG.MEDIO_CONO); ctx.closePath(); ctx.fill(); }
+}
+function objsSaga(objs: { y: number; f: () => void }[]) {
+  if (infil) for (const u of infil.figuras) objs.push({ y: u.y, f: () => dibujarUnidad(u) });
+  for (const id of SG.IDS_SAGA) { const p = estado.sagas.prog[id], ps = SG.pasoDe(estado.sagas, id), s = p?.sitio; if (!s || ps?.obj.t !== 'charla' || sagaCumplida(id)) continue;
+    if (Math.abs(s.x - cam.x) > cam.W / 2 / cam.s + 3 || Math.abs(s.y - cam.y) > cam.H / 2 / cam.s + 3) continue;
+    const q = ACTOR_NPC(ps), nom = SGD.NOMBRE_ACTOR[q], cerca = charlaCerca()?.id === id;
+    objs.push({ y: s.y, f: () => { const k = cam.s / TS, [x, y] = aPantalla(cam, s.x, s.y);
+      if (s.r > 10) { rotulo(`${nom} te espera${cerca ? ' (E)' : ''}`, x, y - 78 * k, 12, '#bfeaff'); return; }
+      if (id === 'topo') { const sp = spriteU.excavador_topo?.[0]; if (sp) ctx.drawImage(sp, Math.round(x - (sp.width * k) / 2), Math.round(y - sp.height * k), Math.round(sp.width * k), Math.round(sp.height * k)); }
+      else ctx.drawImage(vecinoF(id === 'mar' ? 7 : 3, 0, -1), Math.round(x - 8 * k), Math.round(y - 15 * k), Math.round(16 * k), Math.round(16 * k));
+      rotulo(`${nom}${cerca ? ' (E)' : ''}`, x, y - 20 * k, 12, '#bfeaff'); } }); }
+}
+/** Barra de sospecha encima del Rey mientras va disfrazado. */
+function marcasInfiltracion() {
+  if (!infil) return; const t = performance.now() / 1000, s = infil.s, p = estado.sagas.prog[infil.id]!, ps = SG.pasoDe(estado.sagas, infil.id); if (ps?.obj.t !== 'infiltra') return;
+  s.marcas.forEach((q, i) => { if (p.vistas.includes(i)) return; const [x, y] = aPantalla(cam, q.x, q.y), r = SIG.DIST_MARCA * cam.s, k = s.cual === i ? s.fisgando / SIG.FISGAR_S : 0;
+    ctx.lineWidth = 2 * dpr; ctx.strokeStyle = `rgba(127,216,255,${0.55 + 0.3 * Math.sin(t * 3)})`; ctx.fillStyle = 'rgba(127,216,255,0.12)'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (k > 0) { ctx.lineWidth = 4 * dpr; ctx.strokeStyle = '#dff6ff'; ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke(); }
+    rotulo((ps.obj as { marcas: SG.Marca[] }).marcas[i].nombre, x, y - r - 6 * dpr, 12, '#bfeaff'); });
+}
+function hudInfiltracion() {
+  marcasInfiltracion(); if (!infil) return; const [x, y] = aPantalla(cam, estado.rey.x, estado.rey.y), k = cam.s / TS, w = 46 * dpr, h = 5 * dpr, yy = y - 30 * k, v = infil.s.sospecha;
+  ctx.fillStyle = '#1a120c'; ctx.fillRect(x - w / 2 - dpr, yy - dpr, w + 2 * dpr, h + 2 * dpr); ctx.fillStyle = '#3a3028'; ctx.fillRect(x - w / 2, yy, w, h);
+  ctx.fillStyle = v > 0.66 ? '#ff4a2a' : v > 0.33 ? '#ffb347' : '#7fd8ff'; ctx.fillRect(x - w / 2, yy, w * v, h);
+  rotulo(infil.s.visto > 0 ? '¡Te miran!' : 'Disfrazado', x, yy - 5 * dpr, 11, infil.s.visto > 0 ? '#ff9a7a' : '#bfeaff');
+}
+// --- marcha general ---
+function tickSagas(dt: number) {
+  if (enInicio || escSaga) return;
+  navalSaga(dt); tickInfiltracion(dt);
+  sagaT += dt; if (sagaT < 1) return; sagaT = 0;
+  const r = estado.rey, m = estado.mil, e = estado.sagas;
+  if (!e.prog.hielo && r.y < -M.BANQUISA && !m.navegando && !M.esAgua(M.tipoEn(r.x, r.y))) empezarSaga('hielo');
+  if (!e.prog.topo && r.y >= M.Y_SUP) empezarSaga('topo');
+  if ((sagaSitioT -= 1) <= 0) { sagaSitioT = 8; for (const id of SG.IDS_SAGA) ponerSitioSaga(id); }
+  // con escolta no hay disfraz que valga
+  for (const id of ['hielo', 'topo'] as const) { const p = e.prog[id], ps = SG.pasoDe(e, id); if (ps?.obj.t === 'infiltra' && p?.sitio && !sagaCumplida(id) && !plazaInfC && performance.now() > quemadoHasta && performance.now() > avisoSagaT && !m.navegando && Math.hypot(p.sitio.x - r.x, p.sitio.y - r.y) < p.sitio.r + 50) { avisoSagaT = performance.now() + 20000; avisar(`Así no entras en ${p.sitio.nombre}: hay que ir ${monturaVuela() ? 'sin montura voladora' : 'sin soldados cerca (a más de 30 casillas)'}.`, 'mal'); } }
+  if (itg || m.rey.muerto > 0 || document.querySelector('.dlg:not([hidden])')) return;
+  if (m.unidades.some((u) => u.bando === 'horda' && u.vida > 0 && Math.hypot(u.x - r.x, u.y - r.y) < 14)) return;
+  for (const id of SG.IDS_SAGA) if (sagaCumplida(id)) { escenaPasoSaga(id); return; }
+}
+/** Punto que señala la flecha azul: el sitio de la aventura que sigues. */
+function lugarSaga(): { x: number; y: number; nombre: string } | null {
+  const id = estado.sagas.seguida, p = id ? estado.sagas.prog[id] : null, ps = id ? SG.pasoDe(estado.sagas, id) : null;
+  if (!id || !p?.sitio || !ps || sagaCumplida(id)) return null;
+  if (infil && infil.s.marcas.length > p.vistas.length) { const q = infil.s.marcas.map((m, i) => ({ ...m, i })).filter((m) => !p.vistas.includes(m.i)).sort((a, b) => Math.hypot(a.x - estado.rey.x, a.y - estado.rey.y) - Math.hypot(b.x - estado.rey.x, b.y - estado.rey.y))[0]; return { x: q.x, y: q.y, nombre: (ps.obj as { marcas: SG.Marca[] }).marcas[q.i].nombre }; }
+  return { x: p.sitio.x, y: p.sitio.y, nombre: `${ps.titulo}` };
+}
+// --- diario de aventuras (en el Diario, el Calabozo y el Puerto) ---
+function seccionSagas(): string {
+  const e = estado.sagas; let h = '<h3>Aventuras</h3>';
+  for (const id of SG.IDS_SAGA) {
+    const s = SGD.SAGAS[id], p = e.prog[id], ps = SG.pasoDe(e, id);
+    if (!p) { h += `<div class="carta saga-carta"><b>${esc(s.zona)}</b><div class="nota">Aquí hay una historia por descubrir. ${esc(s.comoEmpieza)}</div></div>`; continue; }
+    const hechos = SG.recorrido(e, id), d = p.sitio ? Math.round(Math.hypot(p.sitio.x - estado.rey.x, p.sitio.y - estado.rey.y)) : 0;
+    h += `<div class="carta saga-carta"><b>${esc(s.titulo)}</b> <span class="nota">${esc(s.zona)} · capítulo ${Math.min(p.paso + 1, s.pasos.length)} de ${s.pasos.length}</span>`;
+    if (ps) h += `<p><b>${esc(ps.titulo)}.</b> ${esc(ps.diario)}</p><p class="nota">${esc(sagaCumplida(id) ? 'Hecho: la historia sigue en cuanto haya calma.' : SG.objetivo(ps, p))}${p.sitio ? ` Está ${rumboA(p.sitio.x, p.sitio.y)}.` : ''}</p>
+      <button class="mini ${e.seguida === id ? '' : 'primario'}" data-saga="seguir:${id}">${e.seguida === id ? 'Dejar de seguir' : 'Seguir (flecha azul)'}</button>${id === 'hielo' && p.paso > 0 && p.sitio && d > 300 && trineoPuede() ? ' <button class="mini primario" data-saga="trineo">Ir en el trineo de Ilse (tú solo)</button>' : ''}`;
+    else h += `<p>${esc(SG.epilogo(e, id))}</p><p class="nota">${esc(s.recompensa)}</p>${id === 'mar' ? botonGaviota() : ''}`;
+    if (hechos.length) h += `<details><summary class="nota">Capítulos vividos (${hechos.length})</summary><div class="nota">${hechos.map(esc).join(' · ')}</div></details>`;
+    h += '</div>';
+  }
+  return h;
+}
+const botonGaviota = () => (SG.tieneGaviota(estado.sagas) ? `<button class="mini primario" data-saga="gaviota" ${estado.mil.navegando ? 'disabled' : ''}>${estado.sagas.gaviota ? 'Zarpar con tu barco de siempre' : 'Zarpar en la Gaviota Negra'}</button> <span class="nota">${estado.sagas.gaviota ? 'Zarpas en la Gaviota Negra: 4 tropas como mucho, víveres para 2 h, sin escolta.' : 'Zarpas en tu barco de siempre.'}${estado.mil.navegando ? ' Sólo se cambia en tierra.' : ''}</span>` : '');
+const trineoPuede = () => { const r = estado.rey; return r.y < -M.BANQUISA && !estado.mil.navegando && estado.mil.rey.muerto <= 0 && !infil && !estado.mil.unidades.some((u) => u.bando === 'horda' && Math.hypot(u.x - r.x, u.y - r.y) < 25); };
+function accSaga(que: string) {
+  const e = estado.sagas, [a, id] = que.split(':') as [string, SG.IdSaga];
+  if (a === 'seguir') { e.seguida = e.seguida === id ? null : id; if (e.seguida) ponerSitioSaga(id); }
+  else if (a === 'gaviota') { if (estado.mil.navegando || !SG.tieneGaviota(e)) return; e.gaviota = !e.gaviota; avisar(e.gaviota ? 'La Gaviota Negra te espera en el muelle. Tu flota se queda en puerto.' : 'Vuelves a tu barco de siempre, con tu flota.'); }
+  else if (a === 'trineo') { const s = e.prog.hielo?.sitio; if (!s || !trineoPuede()) return;
+    const c = ctxSitio('hielo'); for (let k = 0; k < 400; k++) { const an = Math.random() * Math.PI * 2, d = s.r + 25 + Math.random() * (20 + k / 4), x = Math.floor(s.x + Math.cos(an) * d) + 0.5, y = Math.floor(s.y + Math.sin(an) * d) + 0.5; if (y > -M.BANQUISA || !c.pisable(x, y) || !c.pisable(x + 1, y) || !c.pisable(x, y + 1)) continue;
+      estado.rey.x = x; estado.rey.y = y; irAlRey(); $('dlg-diario').hidden = true; A.sonar('objetivo', 0.5); avisar('Ilse conoce los caminos que no salen en los mapas. Te deja cerca y se va sin mirar atrás. Tus soldados se han quedado donde estaban.', 'bien'); break; } }
+  A.sonar('clic', 0.5); firmaDiario = ''; firmaPanel = ''; guardar(); if (!$('dlg-diario').hidden) pintarDiario();
+}
+document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest?.<HTMLElement>('[data-saga]'); if (b) accSaga(b.dataset.saga!); });
+/** La Gaviota Negra: casco estrecho y negro, y dos velas blancas abiertas como alas. */
+function dibujarGaviota(x: number, y: number, k: number, delante: boolean) {
+  const t = performance.now(), bob = Math.round(Math.sin(t / 340) * k), ab = Math.round(Math.sin(t / 520)); const der = ultDX < 0 ? -1 : 1;
+  const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; const a = der > 0 ? ax : -ax - w; ctx.fillRect(Math.round(x + a * k), Math.round(y + ay * k + bob), Math.ceil(w * k), Math.ceil(h * k)); };
+  if (!delante) {
+    px(-2, -33, 1, 29, '#15131a'); px(-3, -35, 3, 2, '#c8a04a');
+    for (let i = 0; i < 9; i++) { const l = 15 - i; px(-1, -31 + i * 2 + (i > 5 ? ab : 0), l, 2, i % 3 === 2 ? '#cfd6de' : '#f2f5f7'); px(-3 - Math.round(l * 0.75), -29 + i * 2 - (i > 5 ? ab : 0), Math.round(l * 0.75), 2, i % 3 === 2 ? '#b9c1cb' : '#e2e8ed'); }
+    px(12, -31, 3, 1, '#2a2830'); px(-15, -29, 4, 1, '#2a2830'); // puntas negras del ala
+    return;
+  }
+  px(-17, -5, 33, 5, '#0f0d13'); px(-15, 0, 28, 1, '#0a090c'); px(-17, -5, 33, 1, '#34303e'); px(-14, -3, 27, 1, '#e8ecf0'); px(16, -6, 4, 3, '#0f0d13'); px(20, -7, 3, 2, '#1a1720');
+  px(21, -9, 3, 2, '#f2f5f7'); px(24, -8, 2, 1, '#f2b03a'); px(-19, -8, 3, 5, '#1a1720'); px(-19, -10, 1, 2, '#ffd86a'); // gaviota de proa y farol de popa
+  const v = estado.rey.moviendo ? 1 : 0; for (let i = 0; i < 5; i++) px(-20 - i * 5 * v + ((t / 60) % 5) * v, 1 + (i % 2), 4, 1, 'rgba(230,246,255,0.75)');
+  if (v) { px(15, 0, 7, 1, '#ffffff'); px(17, 1, 4, 1, 'rgba(255,255,255,0.7)'); }
+}
+
 function accion() {
   const m = estado.mil, r = estado.rey, est = estado.establo;
   if (m.captura || m.rey.muerto > 0) return;
   if (lance) { tirarSedal(); return; } // v0.99.358: pesca
+  if (charlaSaga()) return; // v0.99.376
   if (asediarPaso()) return;
   if (tributoTopo()) return; // v0.99.328
   if (entrarPuertoLibre()) return; // v0.99.260
@@ -16429,6 +16711,12 @@ function dibujarProyectiles() {
 }
 /** Flecha en el borde de la pantalla hacia la horda cuando no se ve. */
 /** v0.99.117: flecha dorada hacia la batalla o guarnición de la historia activa. */
+/** v0.99.376: flecha azul hacia la aventura que sigues (la dorada es la historia principal). */
+function flechaSaga() {
+  const l = lugarSaga(); if (!l || !estado.ciudad) return;
+  const [x, y] = aPantalla(cam, l.x, l.y), m = 40 * dpr; if (x > m && y > m && x < cam.W - m && y < cam.H - m) return;
+  flechaBorde(l, x, y, m, '#7fd8ff', '#bfeaff');
+}
 function flechaHistoria() {
   const lu = lugarFlecha(); if (!lu || !estado.ciudad) return;
   const l = lu, [x, y] = aPantalla(cam, l.x, l.y), m = 40 * dpr;
@@ -16444,15 +16732,18 @@ function flechaHistoria() {
     }
     rotulo(`📖 ${lu.nombre}`, x, y - 40 * dpr, 13, '#ffe08a'); return;
   }
+  flechaBorde(l, x, y, m, '#ffd24a', '#ffe08a');
+}
+function flechaBorde(l: { x: number; y: number; nombre: string }, x: number, y: number, m: number, color: string, letra: string) {
   const cx = cam.W / 2, cy = cam.H / 2, ang = Math.atan2(y - cy, x - cx);
   const t = Math.min((cam.W / 2 - m) / Math.abs(Math.cos(ang) || 1e-6), (cam.H / 2 - m) / Math.abs(Math.sin(ang) || 1e-6));
   const ax = cx + Math.cos(ang) * t, ay = cy + Math.sin(ang) * t;
   ctx.save(); ctx.translate(ax, ay); ctx.rotate(ang);
-  ctx.fillStyle = '#ffd24a'; ctx.strokeStyle = '#2a1c14'; ctx.lineWidth = 2 * dpr;
+  ctx.fillStyle = color; ctx.strokeStyle = '#2a1c14'; ctx.lineWidth = 2 * dpr;
   ctx.beginPath(); ctx.moveTo(14 * dpr, 0); ctx.lineTo(-8 * dpr, -10 * dpr); ctx.lineTo(-8 * dpr, 10 * dpr); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
   const d = Math.round(Math.hypot(l.x - estado.rey.x, l.y - estado.rey.y));
-  rotulo(`📖 ${lu.nombre} (${d})`, ax - Math.cos(ang) * 30 * dpr, ay - Math.sin(ang) * 24 * dpr, 12, '#ffe08a');
+  rotulo(`${l.nombre} (${d})`, ax - Math.cos(ang) * 30 * dpr, ay - Math.sin(ang) * 24 * dpr, 12, letra);
 }
 function flechasHorda() {
   const hordas = estado.mil.unidades.filter((u) => u.horda);
@@ -17532,7 +17823,9 @@ function pintarAccion() {
     const u = C.capturable(m, r);
     const al = alertaCercaRey(), cuv = cuevaCercaRey(), yac = yacimientoCercaRey(), mzc = cuv ? null : mazmorraCercaRey();
     const cas = castilloCercaRey();
-    if (al) t = '🚨 Defender la mina (E)';
+    const chs = charlaCerca();
+    if (chs) t = `Hablar con ${SGD.NOMBRE_ACTOR[ACTOR_NPC(chs.ps)]} (E)`; // v0.99.376
+    else if (al) t = '🚨 Defender la mina (E)';
     else if (cas) t = cas.e.enCasa ? `👑 Entrar en tu salón del trono: audiencia con ${cas.h.dama.nombre} (E)` : `🏰 Entrar en el castillo de ${cas.l.nombre} (E)`;
     else if (tabernaCercaRey()) t = '🍺 Entrar en la taberna, de incógnito (E)';
     else if (consejoCercaRey()) t = '🕵 Entrar en la sala del consejo de tu castillo (E)';
@@ -17704,6 +17997,7 @@ async function iniciar() {
 // API de pruebas
 (window as unknown as Record<string, unknown>).era = {
   trozos: () => CT.estado(), // v0.99.371
+  saga: { est: () => estado.sagas, topo: () => plazasTopo(), obj: (id: SG.IdSaga) => SG.pasoDe(estado.sagas, id)?.obj.t, empezar: (id: SG.IdSaga) => empezarSaga(id), confesar: () => SG.confesion(estado.sagas), sitio: ponerSitioSaga, cumplir: cumplirSaga, esc: () => escSaga, sigue: seguirEscenaSaga, infil: () => infil, quemar: () => { quemadoHasta = 0; }, charla: charlaSaga, html: seccionSagas, acc: accSaga, lugar: lugarSaga, corre: () => gaviotaMar(), ir: (x: number, y: number) => { estado.rey.x = x; estado.rey.y = y; irAlRey(); } }, // v0.99.376 (pruebas)
   medirObjs: (n = 10) => { perfObjs = {}; for (let i = 0; i < n; i++) { ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); dibujar(); } const r = Object.entries(perfObjs).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${(v / n).toFixed(2)} ${k}`); perfObjs = null; return r; },
   medirPartes: (n = 30) => { perfPartes = {}; for (let i = 0; i < n; i++) { ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); dibujar(); } const r = Object.fromEntries(Object.entries(perfPartes).map(([k, v]) => [k, +(v / n).toFixed(2)])); perfPartes = null; return r; },
   medirDibujo: (n = 60) => { const t0 = performance.now(); for (let i = 0; i < n; i++) { ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); dibujar(); ctx.getImageData(0, 0, 1, 1); } return (performance.now() - t0) / n; }, // v0.99.339: ms por fotograma de dibujo

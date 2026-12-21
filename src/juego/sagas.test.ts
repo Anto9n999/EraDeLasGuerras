@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import * as SG from './sagas';
+import { NOMBRE_ACTOR, SAGAS } from './sagasDatos';
+import { ACTORES_SAGA } from '../render/retratosSaga';
+import { DEFU } from './combate';
+import * as BE from './barcosEnemigos';
+import * as SGS from './sagasSitios';
+import * as M from '../mundo/mundo';
+import * as TOPO from './imperioTopo';
+import { subterraneo } from '../mundo/subterraneo';
+import * as MAR from './mar';
+import { velFlota } from './vehiculosZ4';
+
+const completar = (e: SG.EstadoSagas, id: SG.IdSaga, op = 0) => { SG.empezar(e, id); for (let k = 0; k < 40 && !e.prog[id]!.fin; k++) expect(SG.avanzar(e, id, op)).not.toBeNull(); };
+describe('sagas v0.99.376', () => {
+  it('los datos cuadran: personajes con cara, tropas que existen, marcas y epílogos', () => {
+    for (const id of SG.IDS_SAGA) {
+      const s = SAGAS[id], marcas = new Set(s.pasos.flatMap((p) => p.escena.opciones?.map((o) => o.marca) ?? []));
+      expect(s.pasos.length).toBeGreaterThanOrEqual(8);
+      for (const p of s.pasos) {
+        for (const l of [...p.escena.lineas, ...(p.escena.opciones ?? []).flatMap((o) => o.respuesta)]) { expect(l.q in NOMBRE_ACTOR, l.q).toBe(true); if (l.q !== 'nar' && l.q !== 'rey') expect(ACTORES_SAGA[l.q], l.q).toBeTruthy(); if (l.si) expect(marcas.has(l.si)).toBe(true); expect(l.t).not.toMatch(/\p{Extended_Pictographic}/u); }
+        const o = p.obj; if (o.t === 'caza') { for (const g of [...o.guardia, ...(o.jefe ? [o.jefe.tipo] : [])]) expect(DEFU[g]).toBeTruthy(); } if (o.t === 'naval') for (const g of o.flota) expect(BE.esBarcoSaga(g) && !!DEFU[g]).toBe(true); if (o.t === 'confesiones') expect(o.rumores).toHaveLength(o.n);
+      }
+      const fin = s.pasos.at(-1)!.escena.opciones!; for (const op of fin) expect(s.epilogos.some((x) => x.si === op.marca)).toBe(true);
+    }
+    for (const id of ['hielo', 'topo'] as const) expect(SAGAS[id].pasos.filter((p) => p.obj.t === 'infiltra').length).toBeGreaterThanOrEqual(3);
+  });
+  it('la de piratas avanza interrogando', () => {
+    const e = SG.nuevo(), a = SG.confesion(e)!; expect(a.empieza).toBe(true); expect(a.cumple).toBe(false);
+    expect(SG.confesion(e)!.cumple).toBe(true); expect(SG.confesionesListas(e)).toBe(true);
+    SG.avanzar(e, 'mar'); expect(SG.confesion(e)).toBeNull(); // ahora toca hablar con Tadeo
+    expect(SG.avanzar(e, 'mar')).toBeNull(); // hay que elegir
+    expect(SG.avanzar(e, 'mar', 0)!.coste.oro).toBe(200);
+  });
+  it('recompensas: la Gaviota Negra es la más rápida, y sólo se tiene al acabar', () => {
+    const e = SG.nuevo(); expect(SG.enGaviota(e, true)).toBe(false); completar(e, 'mar', 0);
+    expect(SG.enGaviota(e, true)).toBe(true); expect(SG.enGaviota(e, false)).toBe(false); expect(SG.esperaIsaura(e)).toBe(2);
+    for (const f of [[], ['balandra'], ['acorazado', 'galeon']]) expect(SG.GAVIOTA.vel).toBeGreaterThan(velFlota(f, false));
+    completar(e, 'topo', 0); expect(SG.tributoTopo(e)).toBe(0.2); completar(e, 'hielo', 1); expect(SG.tieneCapa(e)).toBe(true); expect(e.seguida).toBeNull();
+    for (const id of SG.IDS_SAGA) expect(SG.epilogo(e, id)).not.toBe('');
+  });
+  it('se guarda y se recupera; lo raro no rompe', () => {
+    const e = SG.nuevo(); SG.confesion(e); e.prog.mar!.sitio = { x: 1, y: 2, nombre: 'a', r: 5 };
+    expect(SG.normalizar(JSON.parse(JSON.stringify(e)))).toEqual(e);
+    expect(SG.normalizar(null)).toEqual(SG.nuevo()); expect(SG.normalizar({ gaviota: true }).gaviota).toBe(false);
+  });
+  it('todos los sitios existen de verdad en el mapa', () => {
+    const topo = TOPO.plazas(subterraneo(M.SEMILLA).imperio, M.Y_SUP); let n = 7; const azar = () => ((n = (n * 16807) % 2147483647) / 2147483647);
+    const pisable = (x: number, y: number) => { const t = M.tipoEn(x, y); return M.VELOCIDAD[t] > 0 && !M.esAgua(t); };
+    const rey = { mar: { x: -4000, y: 9000 }, hielo: { x: 9000, y: -7000 }, topo: { x: topo[0].x + 300, y: topo[0].y } };
+    for (const id of SG.IDS_SAGA) { const usados: string[] = [];
+      for (const p of SAGAS[id].pasos) { if (p.obj.t === 'confesiones') continue;
+        const s = SGS.resolver(p.obj.sitio, { rey: rey[id], usados, pisable, navega: (x, y) => MAR.navegablePara(M.tipoEn(x, y), true, false, false), topo: () => topo, azar });
+        expect(s, `${id}: ${p.titulo}`).not.toBeNull(); if (p.obj.t === 'infiltra') expect(SGS.plazaDe(s!.clave, () => topo)).not.toBeNull();
+        if (p.obj.t === 'caza' || (p.obj.t === 'charla' && p.obj.sitio !== 'puerto')) expect(pisable(s!.x, s!.y)).toBe(true);
+        if (s!.clave) usados.push(s!.clave); }
+      if (id === 'mar') { const ref = usados.filter((u) => u.startsWith('refugio:')); expect(ref).toHaveLength(2); expect(new Set(ref).size).toBe(1); } }
+  });
+});

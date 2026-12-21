@@ -81,7 +81,50 @@ function z3(t: BE.TipoZ3, jefe = false) {
     R(c, '#4a2c14', sx + sw - 3, y0 - 20, 1, 9); R(c, est.luz, sx + sw - 2, y0 - 20 + fr, 5, 3); P(c, est.detalle, sx + sw - 1, y0 - 19 + fr); // bandera
   } };
 }
-/** Sprites de los 60 barcos enemigos. */
+/** v0.99.376: los barcos con nombre propio de la saga de la Gaviota Negra. */
+function saga(t: BE.TipoSaga): { w: number; h: number; f: (c: Ctx, fr: number) => void } {
+  const T: Record<BE.TipoSaga, [number, number]> = { saga_sepulturero: [30, 26], saga_epitafio: [50, 40], saga_perro: [48, 34], saga_cadena: [54, 34], saga_juramento: [78, 54] }, [w, h] = T[t];
+  const mastil = (c: Ctx, x: number, top: number, y0: number) => R(c, '#2c1c12', x, top, 1, y0 - top);
+  // vela en forma de lápida (arriba redonda) con sus letras
+  const lapida = (c: Ctx, x: number, y: number, ww: number, hh: number, fr: number, letras: boolean) => {
+    const xx = x - Math.floor(ww / 2) + fr; R(c, '#6c7078', xx, y + 2, ww, hh - 2); R(c, '#6c7078', xx + 1, y + 1, ww - 2, 1); R(c, '#6c7078', xx + 2, y, ww - 4, 1);
+    R(c, '#8d929b', xx + 1, y + 2, 1, hh - 3); R(c, '#4a4e56', xx + ww - 1, y + 3, 1, hh - 3); R(c, '#4a4e56', xx, y + hh - 1, ww, 1);
+    if (letras) for (let k = 0; k < Math.floor((hh - 4) / 2); k++) R(c, '#2f333a', xx + 2 + (k % 2), y + 3 + k * 2, ww - 5 - (k % 3), 1); else { R(c, '#2f333a', xx + Math.floor(ww / 2), y + 3, 1, 5); R(c, '#2f333a', xx + Math.floor(ww / 2) - 1, y + 4, 3, 1); }
+  };
+  return { w, h, f: (c, fr) => {
+    const y1 = h - 2;
+    if (t === 'saga_sepulturero') {
+      const y0 = h - 9; mastil(c, 13, 2, y0); lapida(c, 13, 3, 11, 13, fr, false); casco(c, 1, w - 2, y0, y1, '#1e1c22', '#4a4652', '#100e12', fr);
+      R(c, '#6b4a2a', 3, y0 - 3, 1, 3); R(c, '#9aa0aa', 2, y0 - 5, 3, 2); // la pala
+      P(c, fr ? '#ffe08a' : '#e8a83a', w - 5, y0 - 2); R(c, '#2c1c12', w - 5, y0 - 1, 1, 1); // farol
+    } else if (t === 'saga_epitafio') {
+      const y0 = h - 12; for (const [x, a, n] of [[12, 6, 12], [25, 2, 15], [37, 7, 11]] as const) { mastil(c, x, a - 1, y0); lapida(c, x, a, n, y0 - a - 3, fr, true); }
+      casco(c, 1, w - 2, y0, y1, '#1a181e', '#5a5664', '#0c0a0e', fr); R(c, '#26242c', 1, y0 - 4, 10, 4); R(c, '#5a5664', 1, y0 - 4, 10, 1);
+      for (let x = 13; x < w - 9; x += 6) { R(c, '#0a080c', x, y0 + 4, 3, 2); P(c, '#8d929b', x + 1, y0 + 4); }
+      R(c, '#b9bec8', w - 3, y0 - 5, 2, 5); R(c, '#dfe3ea', w - 5, y0 - 5, 2, 3); P(c, '#dfe3ea', w - 3, y0 - 6); // el ángel de corcho
+      P(c, fr ? '#ffe08a' : '#e8a83a', 3, y0 - 6); R(c, '#2c1c12', 3, y0 - 5, 1, 1);
+    } else if (t === 'saga_perro') {
+      const y0 = h - 11; chimenea(c, 14, y0 - 12, 12, '#3a2a22', '#c8842a'); mastil(c, 25, 2, y0); c.fillStyle = '#8a2a20'; c.beginPath(); c.moveTo(26, 3); c.lineTo(26, y0 - 3); c.lineTo(38 + fr, y0 - 3); c.closePath(); c.fill(); R(c, '#5c1a14', 26, y0 - 4, 11 + fr, 1);
+      casco(c, 1, w - 7, y0, y1, '#4a2e20', '#8a5a34', '#2a1810', fr); R(c, '#c8842a', 3, y0 + 3, w - 16, 1); remaches(c, 5, w - 14, y0 + 6, '#c8842a', 4);
+      const bx = w - 13; R(c, '#a8661e', bx, y0 - 6, 8, 8); R(c, '#d89a3a', bx, y0 - 6, 8, 1); R(c, '#a8661e', bx + 7, y0 - 2, 5, 3); R(c, '#7a4612', bx + 7, y0 + 2 + fr, 4, 1); // cabeza y hocico que se abre
+      R(c, '#7a4612', bx, y0 - 9, 2, 4); R(c, '#7a4612', bx + 4, y0 - 9, 2, 3); P(c, '#ff5a30', bx + 5, y0 - 4); P(c, '#1a100a', bx + 11, y0 - 2); P(c, '#f0f0e8', bx + 9, y0 + 1);
+      if (fr) R(c, 'rgba(240,240,240,0.7)', bx + 9, y0 - 8, 3, 2); // vapor del ladrido
+    } else if (t === 'saga_cadena') {
+      const y0 = h - 13; casco(c, 1, w - 2, y0, y1, '#3e444e', '#78808e', '#22262c', fr); R(c, '#4e5560', 8, y0 - 7, 24, 7); R(c, '#8a92a0', 8, y0 - 7, 24, 1); for (let x = 11; x < 30; x += 5) R(c, '#ffb84a', x, y0 - 4, 2, 2);
+      chimenea(c, 14, y0 - 17, 10, '#2c3038', '#78808e'); chimenea(c, 23, y0 - 15, 8, '#2c3038', '#78808e');
+      for (let x = 2; x < w - 5; x += 3) { const y = y0 + 3 + Math.round(Math.sin(x * 0.45) * 2); R(c, x % 2 ? '#b0b7c2' : '#878e9a', x, y, 2, 1); P(c, '#1a1d22', x + 2, y); } // cadenas al costado
+      R(c, '#8a92a0', 40, y0 - 10, 1, 10); R(c, '#8a92a0', 40, y0 - 10, 9, 1); for (let k = 0; k < 6; k++) P(c, '#b0b7c2', 48, y0 - 9 + k); R(c, '#c8ced8', 46, y0 - 3 + fr, 5, 1); P(c, '#c8ced8', 46, y0 - 4 + fr); P(c, '#c8ced8', 50, y0 - 4 + fr); // grúa y garfio
+    } else {
+      const y0 = h - 16; for (const [x, a, n] of [[16, 8, 15], [33, 3, 19], [50, 8, 15]] as const) { mastil(c, x, a - 3, y0); vela(c, 'cuadrada', x, a, y0 - a, '#26304a', fr, false, n); }
+      R(c, '#f4f4f0', 34, 0 + fr, 11, 5); R(c, '#c8c8c4', 34, 4 + fr, 11, 1); // bandera en blanco
+      chimenea(c, 24, y0 - 13, 11, '#20242e', '#d8a83a'); chimenea(c, 41, y0 - 13, 11, '#20242e', '#d8a83a');
+      casco(c, 1, w - 7, y0, y1, '#1c2236', '#4a5a8a', '#0e1220', fr); R(c, '#252c46', 1, y0 - 6, 15, 6); R(c, '#d8a83a', 1, y0 - 6, 15, 1); for (let x = 3; x < 14; x += 4) R(c, '#ffd87a', x, y0 - 4, 2, 2);
+      R(c, '#d8a83a', 3, y0 + 2, w - 14, 1); for (const yy of [y0 + 4, y0 + 8]) for (let x = 7; x < w - 14; x += 6) { R(c, '#080a12', x, yy, 3, 2); P(c, '#d8a83a', x + 1, yy); }
+      const mx = w - 9; R(c, '#f2c230', mx, y0 - 1, 5, 5); R(c, '#ffe68a', mx, y0 - 1, 5, 1); for (let k = 0; k < 4; k++) R(c, k % 2 ? '#d8a020' : '#f2c230', mx + 5, y0 - 1 + k, 3, 1); R(c, '#d8a020', mx + 1, y0 - 4, 2, 3); // la mano de oro que señala
+    }
+  } };
+}
+/** Sprites de los 60 barcos enemigos y los de las sagas. */
 export function crearBarcosEnemigos(): Partial<Record<TipoU, HTMLCanvasElement[]>> {
   const out: Partial<Record<TipoU, HTMLCanvasElement[]>> = {};
   for (const t of BE.TIPOS_Z2) { const f = BE.partesZ2(t).clase.forma; out[t] = hacer(f.w + 2, f.h, z2(t)); }
@@ -96,5 +139,6 @@ export function crearBarcosEnemigos(): Partial<Record<TipoU, HTMLCanvasElement[]
     out[`jefe_z2_${h}`] = hacer(f.w + 2, f.h, (c, fr) => { base(c, fr); coronar(c, f.w, f.h, fr, BE.HERMANDADES[h].bandera); });
   }
   for (const r of BE.ORDEN_REINOS_Z3) { const d = z3(`z3_${r}_insignia`, true); out[`jefe_z3_${r}`] = hacer(d.w + 2, d.h, (c, fr) => { d.f(c, fr); coronar(c, d.w, d.h, fr, BE.ARMADAS_Z3[r].detalle); }); }
+  for (const t of BE.TIPOS_SAGA) { const d = saga(t); out[t] = hacer(d.w + 2, d.h, d.f); }
   return out;
 }
