@@ -182,6 +182,27 @@ export const FACHADAS_CIUDAD = {
     cartel(ctx, k, 19, 18, 'brujula', false);
     return;
   },
+  // v0.99.360 casa de fieras: nave larga y baja con tres puertas de jaula + pajarera de cúpula de barrotes al lado.
+  // Era 1 paja y troncos; 2 piedra; 3 cúpula de latón; 4 acero y remaches; 5 barrotes de luz del éter.
+  casa_fieras(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    // pajarera: cúpula de barrotes (izquierda)
+    const bar = k.era === 1 ? k.madera[0] : k.era === 3 ? LAT : k.era === 5 ? '#6ad8c0' : k.metal[0];
+    R(ctx, 'rgba(120,170,90,.35)', 2, 16, 11, 20); circ(ctx, 'rgba(120,170,90,.35)', 7.5, 16, 5.5);
+    for (let x = 2; x <= 12; x += 3) R(ctx, bar, x, 16, 1, 20);
+    ctx.strokeStyle = O; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(7.5, 16.5, 6, Math.PI, 0); ctx.stroke();
+    ctx.strokeStyle = bar; ctx.beginPath(); ctx.arc(7.5, 16.5, 5, Math.PI, 0); ctx.stroke(); R(ctx, O, 1, 16, 13, 1); R(ctx, O, 1, 35, 13, 2);
+    R(ctx, O, 7, 9, 1, 2); R(ctx, '#3a3a3a', 6, 25, 3, 1); R(ctx, '#e8c050', 6, 23, 2, 2); R(ctx, '#c8322e', 8, 23, 1, 1); // pájaro en su percha
+    // nave larga de las jaulas
+    pared(ctx, k, 13, 23, 19, 14); if (k.era > 1) zocalo(ctx, k, 13, 35, 19, 2);
+    if (k.era <= 2) tejado(ctx, k, 12, 18, 21, 6);
+    else { R(ctx, O, 12, 20, 21, 4); R(ctx, k.era === 3 ? LAT : k.metal[0], 13, 21, 19, 2); for (let x = 14; x < 32; x += 4) R(ctx, O, x, 21, 1, 1); }
+    for (const x of [14, 20, 26]) { R(ctx, O, x, 27, 5, 10); R(ctx, '#2a2420', x + 1, 28, 3, 9); for (let i = x + 1; i < x + 4; i += 1) if ((i - x) % 2 === 1) R(ctx, bar, i, 28, 1, 9); }
+    R(ctx, '#8a6a4a', 22, 34, 2, 2); R(ctx, '#e8e0d0', 16, 35, 1, 1); // una cría asomada y un hueso
+    if (k.era === 5) { luzEter(ctx, 7, 12); luzEter(ctx, 28, 25); }
+    cartel(ctx, k, 21, 18, 'huella', false);
+    return;
+  },
   // aduana: garita con barrera (1) → casa de peaje de piedra (2) → aduana con balanza de hierro (3) → puesto fronterizo con inspección (4) → portal de aduanas del éter (5)
   aduana(ctx: Ctx, k: Mat) {
     suelo(ctx, 0, 37, 32);

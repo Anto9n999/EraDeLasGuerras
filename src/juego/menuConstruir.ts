@@ -56,7 +56,7 @@ export const APARTADOS: Apartado[] = [
   ] },
   { id: 'bestias', nombre: 'Bestias', icono: '🐉', desc: 'Criar, domar y montar bestias.', subs: [
     { id: 'cria', nombre: 'Cría', desc: 'Criaderos, incubadoras y nidos.', eds: ['criadero', 'incubadora', 'nido_dragones'] },
-    { id: 'doma', nombre: 'Doma', desc: 'Domadores, establos y corrales.', eds: ['domador', 'establo', 'corral'] },
+    { id: 'doma', nombre: 'Doma', desc: 'Domadores, establos y corrales.', eds: ['domador', 'establo', 'corral', 'casa_fieras'] },
   ] },
   { id: 'maravillas', nombre: 'Maravillas', icono: '⭐', desc: 'Obras únicas que dan fama a tu reino.', subs: [
     { id: 'maravillas', nombre: 'Maravillas', desc: 'Fósil gigante, coloso, gran reloj y faro.', eds: ['fosil', 'coloso', 'reloj', 'faro'] },

@@ -308,7 +308,7 @@ export function espadazo(c: Combate, rey: { x: number; y: number }, dir: number,
     const tx = lejos ? lejos.e.x : rey.x + vx * g.alcance, ty = lejos ? lejos.e.y - 0.5 : rey.y + vy * g.alcance;
     c.proyectiles.push({ x: rey.x, y: rey.y - 0.6, tx, ty, t: 0, dur: Math.max(0.08, Math.hypot(tx - rey.x, ty - rey.y) / 22), lanza: g.sonido === 'cuerda' });
   }
-  const base = (REY.ataque + c.reyExtra.ataque) * bonoRey * g.mult;
+  const base = (REY.ataque + c.reyExtra.ataque) * bonoRey * g.mult * golpeRey.mult;
   let n = 0; criticos = 0;
   for (const { e, dx, dy, d } of blancos) {
     let dmg = base;
@@ -338,7 +338,7 @@ export function espadazo(c: Combate, rey: { x: number; y: number }, dir: number,
 /** v0.99.65: golpes críticos del último golpe del Rey (para el sonido y el número en pantalla). */
 export let criticos = 0;
 /** v0.99.226: el próximo golpe del Rey es crítico seguro (acierto en la rueda de ritmo). */
-export const golpeRey = { critico: false };
+export const golpeRey = { critico: false, mult: 1 }; // v0.99.360: mult = bono del compañero
 /** v0.99.65: efectos especiales de las armas del Rey. */
 function aplicarEfectos(c: Combate, e: Unidad, dmg: number, ef: AG.EfectoArma[]) {
   for (const x of ef) {
