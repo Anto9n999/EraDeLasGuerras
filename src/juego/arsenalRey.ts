@@ -76,6 +76,10 @@ function generar(): PiezaRey[] {
 }
 /** Las 10 piezas míticas de los jefes de mar (barcosEnemigos.ts JEFES_MAR). */
 export const UNICAS: PiezaRey[] = [
+  // v0.99.377: premios de las sagas (sagasDatos.ts)
+  { id: 'ru_sable_sin_puerto', hueco: 'arma', nombre: 'Sable de la Sin Puerto', desc: '+52 de ataque · +14 % velocidad · el de Isaura Malamar, ligero como su barco', nivel: 1, coste: {}, ataque: 52, vel: 0.14, rareza: 5, material: 'acero', tipo: 'sable', soloBotin: true, unica: 'saga_mar' },
+  { id: 'ru_capa_nadie', hueco: 'armadura', nombre: 'Capa de Nadie', desc: '+340 de vida · +12 % velocidad · tejida por quien no sale en los mapas', nivel: 1, coste: {}, vida: 340, vel: 0.12, rareza: 5, material: 'cristal', tipo: 'cota', soloBotin: true, unica: 'saga_hielo' },
+  { id: 'ru_armadura_vacia', hueco: 'armadura', nombre: 'Armadura Vacía', desc: '+520 de vida · −3 % velocidad · la del Emperador Topo, con su ratón dentro', nivel: 1, coste: {}, vida: 520, vel: -0.03, rareza: 5, material: 'laton', tipo: 'placas', soloBotin: true, unica: 'saga_topo' },
   { id: 'ru_espada_primer_rey', hueco: 'arma', nombre: 'Espada del Primer Rey', desc: '+70 de ataque · +8 % velocidad · la del rey que no quiso morir', nivel: 1, coste: {}, ataque: 70, vel: 0.08, rareza: 5, material: 'eter', tipo: 'espada', soloBotin: true, unica: 'primer_rey' }, // v0.99.361
   { id: 'ru_alfanje_sal', hueco: 'arma', nombre: 'Alfanje de la Reina de la Sal', desc: '+24 de ataque · +8 % velocidad · nunca se oxida', nivel: 1, coste: {}, ataque: 24, vel: 0.08, rareza: 5, material: 'acero', tipo: 'sable', soloBotin: true, unica: 'sal' },
   { id: 'ru_tridente_coral', hueco: 'arma', nombre: 'Tridente de Coral Sangriento', desc: '+28 de ataque · +4 % velocidad', nivel: 1, coste: {}, ataque: 28, vel: 0.04, rareza: 5, material: 'hueso', tipo: 'lanza', soloBotin: true, unica: 'coral' },

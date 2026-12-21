@@ -26,6 +26,7 @@ import * as SG from './juego/sagas';
 import * as SGD from './juego/sagasDatos';
 import * as SGS from './juego/sagasSitios';
 import * as SIG from './juego/sigilo';
+import * as LSG from './render/laminasSaga';
 import { ACTORES_SAGA } from './render/retratosSaga';
 import * as NCV from './juego/noblesCautivos';
 import * as HJ from './juego/hijos';
@@ -10291,6 +10292,7 @@ function dibujarRey() {
       ctx.drawImage(ec, Math.round(rx + ox * k), Math.round(ry + oy * k - alto - rebote * k), Math.round(t * k), Math.round(t * k));
     }
     if (eqA) RQ.adornoArmadura(ctx, eqA.tipo, eqA.col, rx - 8 * k, ry - 15 * k - alto, k, r.dir, performance.now());
+    { const ar = estado.reino.equipo.armadura; if (ar === 'ru_capa_nadie' || ar === 'ru_armadura_vacia') LSG.aspectoUnico(ctx, ar, rx - 8 * k, ry - 15 * k - alto, k, r.dir, performance.now()); } // v0.99.377
     if (sk >= 5) { const col = { oro: '#f2c230', hierro: '#a9b0bb', laton: '#d8b040', eter: '#7fe0ff' }[estado.reino.aspecto.corona]; ctx.fillStyle = col; ctx.fillRect(Math.round(rx - 3 * k), Math.round(ry - 16 * k - alto), Math.round(6 * k), Math.round(2 * k)); ctx.fillRect(Math.round(rx - 3 * k), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); ctx.fillRect(Math.round(rx), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); ctx.fillRect(Math.round(rx + 2 * k), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); }
     if (gritoHasta > Date.now()) { ctx.save(); ctx.strokeStyle = 'rgba(255,90,50,0.7)'; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.arc(rx, ry - 6 * k, (12 + Math.sin(performance.now() / 120) * 2) * k, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
     if (nav) dibujarBarco(rx, ry, k, true);
@@ -16211,7 +16213,7 @@ function actualizarMinado(dt: number) {
 }
 // ---------------- v0.99.376: SAGAS (sagas.ts, sagasDatos.ts, sagasSitios.ts, sigilo.ts) ----------------
 // Tres aventuras opcionales: la Gaviota Negra (Z2, interrogando), el reino que no estaba (Z4) y la armadura vacía (Z5).
-let escSaga: { id: SG.IdSaga; titulo: string; lineas: SG.Linea[]; i: number; opciones?: SG.Opcion[]; op?: number; fin: () => void } | null = null;
+let escSaga: { id: SG.IdSaga; titulo: string; lineas: SG.Linea[]; i: number; opciones?: SG.Opcion[]; op?: number; esc?: LSG.Escenario; fin: () => void } | null = null;
 let infil: { id: SG.IdSaga; s: SIG.Infiltracion; tipo: TipoU; figuras: Unidad[]; ataca: boolean } | null = null;
 let sagaT = 0, sagaSitioT = 0, quemadoHasta = 0, huidaHasta = 0, salvo = '', reyCorre = false, navalSagaT = 0, avisoSagaT = 0;
 const gaviotaMar = () => SG.enGaviota(estado.sagas, !!estado.mil.navegando);
@@ -16237,8 +16239,8 @@ function empezarSaga(id: SG.IdSaga) {
 }
 // --- diálogos ---
 const urlSaga = (q: string) => { const k = 'saga:' + q; let u = retratosHTML.get(k); if (!u) { const f = q === 'rey' ? RTR.REY : ACTORES_SAGA[q]; u = f ? RTR.retrato(f, k).toDataURL() : ''; retratosHTML.set(k, u); } return u; };
-function abrirEscenaSaga(id: SG.IdSaga, titulo: string, lineas: SG.Linea[], fin: () => void, opciones?: SG.Opcion[]) {
-  escSaga = { id, titulo, lineas: SG.lineasDe(lineas, estado.sagas.prog[id]?.marcas ?? []), i: 0, opciones, fin };
+function abrirEscenaSaga(id: SG.IdSaga, titulo: string, lineas: SG.Linea[], fin: () => void, opciones?: SG.Opcion[], esce: LSG.Escenario = 0) {
+  escSaga = { id, titulo, lineas: SG.lineasDe(lineas, estado.sagas.prog[id]?.marcas ?? []), i: 0, opciones, fin, esc: esce };
   teclas.clear(); let d = document.getElementById('dlg-saga');
   if (!d) {
     d = document.createElement('div'); d.id = 'dlg-saga'; d.className = 'dlg'; document.body.append(d);
@@ -16250,8 +16252,15 @@ function pintarEscenaSaga() {
   const d = document.getElementById('dlg-saga'), e = escSaga; if (!d || !e) return;
   const l = e.lineas[Math.min(e.i, e.lineas.length - 1)], ult = e.i >= e.lineas.length - 1, elegir = ult && !!e.opciones && e.op === undefined, img = l && l.q !== 'nar' ? urlSaga(l.q) : '';
   const cuesta = (o: SG.Opcion) => (o.coste ? ` <small>(${Object.entries(o.coste).map(([k, v]) => `${v} de ${E.NOMBRE_RECURSO[k as Recurso].toLowerCase()}`).join(', ')})</small>` : '');
-  d.innerHTML = `<div class="caja saga-caja"><div class="sub">${esc(e.titulo)}</div><div class="saga-hab ${img ? '' : 'nar'}">${img ? `<img src="${img}" alt="">` : ''}<div>${l && l.q !== 'nar' ? `<b>${esc(SGD.NOMBRE_ACTOR[l.q] ?? '')}</b>` : ''}<p>${esc(l?.t ?? '')}</p></div></div>
+  d.innerHTML = `<div class="caja saga-caja"><canvas class="saga-lam" width="${LSG.W}" height="${LSG.H}"></canvas><div class="sub">${esc(e.titulo)}</div><div class="saga-hab ${img ? '' : 'nar'}">${img ? `<img src="${img}" alt="">` : ''}<div>${l && l.q !== 'nar' ? `<b>${esc(SGD.NOMBRE_ACTOR[l.q] ?? '')}</b>` : ''}<p>${esc(l?.t ?? '')}</p></div></div>
     ${elegir ? e.opciones!.map((o, i) => `<button class="saga-op" data-sagadlg="${i}" ${o.coste && !E.puedePagar(estado.eco, o.coste) ? 'disabled' : ''}>${i + 1}. ${esc(o.texto)}${cuesta(o)}</button>`).join('') : `<div class="fila"><button class="primario" data-sagadlg="sig">${ult ? 'Cerrar' : 'Continuar'}</button></div>`}</div>`;
+  pintarLaminaSaga();
+}
+/** v0.99.377: ilustración animada del capítulo, encima del texto. */
+let lamSagaT = 0;
+function pintarLaminaSaga() {
+  clearTimeout(lamSagaT); const lz = document.querySelector<HTMLCanvasElement>('#dlg-saga .saga-lam'); if (!escSaga || !lz) return;
+  LSG.pintarLamina(lz, escSaga.id, escSaga.esc ?? 0, performance.now() / 1000); lamSagaT = window.setTimeout(pintarLaminaSaga, 125);
 }
 function seguirEscenaSaga(que: string) {
   const e = escSaga; if (!e) return;
@@ -16272,7 +16281,7 @@ function teclaSaga(ev: KeyboardEvent) {
 /** La escena del paso cumplido: al acabarla se cobra y se pasa al siguiente. */
 function escenaPasoSaga(id: SG.IdSaga) {
   const ps = SG.pasoDe(estado.sagas, id); if (!ps || escSaga) return;
-  abrirEscenaSaga(id, `${SGD.SAGAS[id].titulo} · ${ps.titulo}`, ps.escena.lineas, () => {}, ps.escena.opciones);
+  abrirEscenaSaga(id, `${SGD.SAGAS[id].titulo} · ${ps.titulo}`, ps.escena.lineas, () => {}, ps.escena.opciones, estado.sagas.prog[id]!.paso);
   const este = escSaga!; este.fin = () => finPasoSaga(id, este.op);
 }
 function finPasoSaga(id: SG.IdSaga, op?: number) {
@@ -16283,11 +16292,16 @@ function finPasoSaga(id: SG.IdSaga, op?: number) {
   infil = null; ponerSitioSaga(id); firmaPanel = ''; guardar();
   if (res.fin) {
     A.sonar('victoria'); JG.confeti(estado.rey.x, estado.rey.y - 2, 160);
-    abrirEscenaSaga(id, `${s.titulo} · Fin`, [{ q: 'nar', t: SG.epilogo(estado.sagas, id) }, { q: 'nar', t: `Consigues: ${s.recompensa}` }], () => {});
+    abrirEscenaSaga(id, `${s.titulo} · Fin`, [{ q: 'nar', t: SG.epilogo(estado.sagas, id) }, { q: 'nar', t: `Consigues: ${s.recompensa}` }], () => piezasSaga(), undefined, 'premio');
     if (pr) avisar(pr, 'bien'); return;
   }
   const n = SG.pasoDe(estado.sagas, id)!; A.sonar('objetivo');
   avisar(`${pr ? pr + '. ' : ''}«${s.titulo}»: ${n.titulo}. ${SG.objetivo(n, estado.sagas.prog[id]!)}`, 'bien');
+}
+/** Piezas únicas de las sagas acabadas (también para quien las terminó antes de que existieran). */
+function piezasSaga() {
+  for (const id of SG.IDS_SAGA) { const u = AR2.unicaDe('saga_' + id); if (!estado.sagas.prog[id]?.fin || !u || (estado.reino.forjadas ?? []).includes(u.id)) continue;
+    const t = darPiezaRey(u.id); A.sonar('victoria'); JG.confeti(estado.rey.x, estado.rey.y - 2, 60); avisar(`Pieza única de «${SGD.SAGAS[id].titulo}»: ${t}`, 'bien'); guardar(); }
 }
 /** El objetivo del paso está hecho: la escena sale en cuanto haya calma. */
 function cumplirSaga(id: SG.IdSaga) { const p = estado.sagas.prog[id]; if (!p || sagaCumplida(id)) return; p.n = 1; guardar(); }
@@ -16367,7 +16381,7 @@ function tickInfiltracion(dt: number) {
   } else if (ev.marca !== undefined) {
     const mk = c.ps.obj.marcas[ev.marca]; p.vistas.push(ev.marca); guardar(); A.sonar('objetivo');
     const queda = c.ps.obj.marcas.length - p.vistas.length;
-    abrirEscenaSaga(c.id, `${c.q.nombre} · ${mk.nombre}`, [{ q: 'nar', t: mk.texto }, { q: 'nar', t: queda ? `Te queda${queda === 1 ? '' : 'n'} ${queda} sitio${queda === 1 ? '' : 's'} por investigar.` : 'Ya lo tienes todo. Ahora sal de la ciudad sin que te vean.' }], () => {});
+    abrirEscenaSaga(c.id, `${c.q.nombre} · ${mk.nombre}`, [{ q: 'nar', t: mk.texto }, { q: 'nar', t: queda ? `Te queda${queda === 1 ? '' : 'n'} ${queda} sitio${queda === 1 ? '' : 's'} por investigar.` : 'Ya lo tienes todo. Ahora sal de la ciudad sin que te vean.' }], () => {}, undefined, 'sombras');
   } else if (ev.fuera) { salvo = c.q.clave; huidaHasta = 0; cumplirSaga(c.id); sagaT = -1; }
 }
 function dibujarSueloSaga() {
@@ -16412,6 +16426,7 @@ function tickSagas(dt: number) {
   navalSaga(dt); tickInfiltracion(dt);
   sagaT += dt; if (sagaT < 1) return; sagaT = 0;
   const r = estado.rey, m = estado.mil, e = estado.sagas;
+  piezasSaga();
   if (!e.prog.hielo && r.y < -M.BANQUISA && !m.navegando && !M.esAgua(M.tipoEn(r.x, r.y))) empezarSaga('hielo');
   if (!e.prog.topo && r.y >= M.Y_SUP) empezarSaga('topo');
   if ((sagaSitioT -= 1) <= 0) { sagaSitioT = 8; for (const id of SG.IDS_SAGA) ponerSitioSaga(id); }

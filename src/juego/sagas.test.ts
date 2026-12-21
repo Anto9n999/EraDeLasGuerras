@@ -4,6 +4,8 @@ import { NOMBRE_ACTOR, SAGAS } from './sagasDatos';
 import { ACTORES_SAGA } from '../render/retratosSaga';
 import { DEFU } from './combate';
 import * as BE from './barcosEnemigos';
+import { LAMINAS } from '../render/laminasSaga';
+import { unicaDe } from './arsenalRey';
 import * as SGS from './sagasSitios';
 import * as M from '../mundo/mundo';
 import * as TOPO from './imperioTopo';
@@ -25,6 +27,7 @@ describe('sagas v0.99.376', () => {
     }
     for (const id of ['hielo', 'topo'] as const) expect(SAGAS[id].pasos.filter((p) => p.obj.t === 'infiltra').length).toBeGreaterThanOrEqual(3);
   });
+  it('cada capítulo tiene su ilustración y cada saga su pieza única', () => { for (const id of SG.IDS_SAGA) { expect(LAMINAS[id]).toHaveLength(SAGAS[id].pasos.length); expect(unicaDe('saga_' + id)?.rareza).toBe(5); } });
   it('la de piratas avanza interrogando', () => {
     const e = SG.nuevo(), a = SG.confesion(e)!; expect(a.empieza).toBe(true); expect(a.cumple).toBe(false);
     expect(SG.confesion(e)!.cumple).toBe(true); expect(SG.confesionesListas(e)).toBe(true);

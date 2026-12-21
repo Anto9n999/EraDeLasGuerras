@@ -9,7 +9,7 @@ describe('v0.99.65 armería de guerra', () => {
     expect(AG.PIEZAS_GUERRA).toHaveLength(1376);
     expect(AG.RESUMEN).toEqual({ armas: 1116, armaduras: 260 });
     expect(new Set(AR.PIEZAS_REY.map((p) => p.id)).size).toBe(AR.PIEZAS_REY.length);
-    expect(AR.PIEZAS_REY.length).toBe(108 + 1376 + 62 * 8 + 18 + 12 + 43 + 150 + 1 + JB.IDS_JEFE.length); // v0.99.361-362: + espada del Primer Rey y armas de los jefes de bioma // v0.99.345: + 43 armas de la Z5 y 150 armaduras de zona · v0.99.323: + 12 de la Era Subterránea; v0.99.71: + 8 de fusión por tipo; v0.99.222: + 18 armas de efecto
+    expect(AR.PIEZAS_REY.length).toBe(108 + 1376 + 62 * 8 + 18 + 12 + 43 + 150 + 1 + 3 + JB.IDS_JEFE.length); // v0.99.377: + 3 premios de las sagas // v0.99.361-362: + espada del Primer Rey y armas de los jefes de bioma // v0.99.345: + 43 armas de la Z5 y 150 armaduras de zona · v0.99.323: + 12 de la Era Subterránea; v0.99.71: + 8 de fusión por tipo; v0.99.222: + 18 armas de efecto
   });
   it('para tenerlas todas hacen falta todos los recursos y los materiales del Confín', () => {
     const rec = new Set<string>(), mat = new Set<string>();

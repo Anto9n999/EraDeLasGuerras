@@ -11,7 +11,7 @@ export const NOMBRE_ACTOR: Record<string, string> = {
 const MAR: Saga = {
   id: 'mar', zona: 'Mar del Poniente', titulo: 'La Gaviota Negra', lema: 'Todos los piratas dicen que ese barco es suyo. Uno miente menos que los demás.',
   comoEmpieza: 'Haz confesar a un capitán pirata en tu Calabozo.',
-  recompensa: 'La Gaviota Negra: el barco más rápido de todos los mares (sólo transporte: 4 tropas, pocos víveres, cañones de saludo, sin escolta y sin romper hielo).',
+  recompensa: 'La Gaviota Negra: el barco más rápido de todos los mares (sólo transporte: 4 tropas, pocos víveres, cañones de saludo, sin escolta y sin romper hielo). Y el Sable de la Sin Puerto, pieza única.',
   pasos: [
     { titulo: 'La broma de siempre', diario: 'Los piratas presos repiten el mismo nombre: la Gaviota Negra. Que lo diga uno es fanfarronería. Que lo digan todos es una pista.',
       obj: { t: 'confesiones', n: 2, rumores: [
@@ -110,7 +110,7 @@ const MAR: Saga = {
 const HIELO: Saga = {
   id: 'hielo', zona: 'Continente helado', titulo: 'El reino que no estaba', lema: 'Cuatro reinos se odian por algo que ninguno recuerda bien.',
   comoEmpieza: 'Pisa tierra en el continente helado del norte.',
-  recompensa: 'La Capa de Nadie: los guardias tardan más en reconocerte en cualquier infiltración y la nieve te frena menos.',
+  recompensa: 'La Capa de Nadie, armadura única que se ve puesta. Además, los guardias tardan más en reconocerte en cualquier infiltración y la nieve te frena menos.',
   pasos: [
     { titulo: 'Un hueco en el mapa', diario: 'Una mujer me ha hecho señales con un espejo desde la nieve. Lleva mapas a la espalda. Muchos.',
       obj: { t: 'charla', sitio: 'cerca' },
@@ -187,7 +187,7 @@ const HIELO: Saga = {
 const TOPO: Saga = {
   id: 'topo', zona: 'Cuevas del sur', titulo: 'La armadura vacía', lema: 'Nadie ha visto parpadear al Emperador.',
   comoEmpieza: 'Baja a las cuevas del sur.',
-  recompensa: 'La gratitud (o el miedo) de los de abajo: el tributo por la tregua del Imperio Topo te sale mucho más barato para siempre.',
+  recompensa: 'La Armadura Vacía, armadura única con ratón incluido. Y la gratitud (o el miedo) de los de abajo: el tributo por la tregua del Imperio Topo te sale mucho más barato para siempre.',
   pasos: [
     { titulo: 'Un comerciante de luz', diario: 'Alguien ha dejado una fila de velas en un túnel, cada una con su precio. La última dice: «Pregunte al fondo».',
       obj: { t: 'charla', sitio: 'fuera:3' },

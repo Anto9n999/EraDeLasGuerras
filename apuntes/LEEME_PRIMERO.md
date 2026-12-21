@@ -130,7 +130,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 ## PENDIENTE (lo único que queda anotado)
 - Pulir el juego y el contenido (pedido 19-12-2026): errores, cosas feas, equilibrio, textos. Sin inventar sistemas nuevos.
 - Sagas (v0.99.376, hechas): Z2 «La Gaviota Negra» (interrogando), Z4 «El reino que no estaba», Z5 «La armadura vacía». Textos en
-  `src/juego/sagasDatos.ts`, motor `sagas.ts`, sitios `sagasSitios.ts`, sigilo `sigilo.ts`, caras `render/retratosSaga.ts`; en main.ts, buscar «SAGAS».
+  `src/juego/sagasDatos.ts`, motor `sagas.ts`, sitios `sagasSitios.ts`, sigilo `sigilo.ts`, caras `render/retratosSaga.ts`, dibujos grandes animados y piezas únicas puestas `render/laminasSaga.ts` (v0.99.377); en main.ts, buscar «SAGAS».
 - En el PC (no en la nube): probar los modos historia a mano de principio a fin.
 - Preguntar al usuario (NO antes del 22-12): ¿repositorio privado?
 - Al final del todo (NO antes): desbloqueo lento ya montado. Lo NUEVO que dé dificultad se cuelga de `juego/ritmo.ts`
@@ -139,7 +139,6 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.365: Clases del Rey en la nueva Sala de armas: guerrero, cazador, arcanista y caudillo, más 3 ocultas según la conciencia (paladín, rey sombrío, embaucador); bonos propios, golpe especial que se carga golpeando (anillo a los pies) y maestría de 5 niveles
 - v0.99.366: Vocación de la ciudad en la nueva Cámara de comercio y oficios: industrial, turística, comercial, agrícola, tecnológica, universitaria, financiera (con intereses) o portuaria; se gana con los edificios que tienes, sube a 3 niveles, tiene ventaja y pega, y cambiar obliga a esperar
 - v0.99.367: Presupuesto por servicio en el ayuntamiento (bomberos, guardia y sanidad del 50 al 150 %: más cobertura o más ahorro, con efecto en el ánimo) y oferta y demanda en tu mercado (vender mucho baja el precio, comprar mucho lo sube, y se recupera con el tiempo)
 - v0.99.368: Las tres clases sociales: ricos, clase media y trabajadores según cómo viven sus casas, cada una con su ánimo, lo que le importa y su frase; reaccionan a la conciencia del Rey, la vocación, los presupuestos, el paro o los esclavos. Ricos enfadados pagan menos, la clase media protesta y los trabajadores van a la huelga
@@ -151,3 +150,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.374: Rutas comerciales fijas (hasta 3: mandan solas la misma caravana a otro rey cada 10-60 min) y escolta de caravanas (Mayús+E junto a una ajena: un asalto se lleva un cuarto en vez de la mitad y el escolta cobra el 10 %). SQL: supabase/escolta_v099374.sql (ya aplicado).
 - v0.99.375: Gran invasión cooperativa: durante el evento global «Gran invasión saurio», cada horda rechazada suma a un contador común de todo el mundo (servidor); al acabar cada rey que ayudó cobra por el buzón los tramos de 10, 30, 60 y 120 hordas. SQL: supabase/invasion_v099375.sql (ya aplicado). Limitación: el servidor no puede comprobar que el evento existió (sólo admite aportes en los 30 min de cada bloque, máx. 25 por rey).
 - v0.99.376: Tres aventuras opcionales con personajes y misterio. Z2: interrogando piratas sigues la pista de Isaura Malamar y ganas la Gaviota Negra, el barco más rápido (solo transporte: 4 tropas, sin escolta, sin romper hielo), con 5 barcos enemigos nuevos. Z4: el reino borrado de los mapas, con infiltraciones disfrazado en los 4 reinos del hielo. Z5: el secreto del Emperador Topo, infiltrándote hasta su capital. Se siguen en el Diario con una flecha azul.
+- v0.99.377: Las tres sagas (Gaviota Negra, El reino que no estaba, La armadura vacia) tienen dibujos grandes animados en cada capitulo y en el premio, y tres piezas unicas que se ven puestas en el Rey: Sable de la Sin Puerto, Capa de Nadie y Armadura Vacia

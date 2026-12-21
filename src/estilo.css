@@ -2469,3 +2469,5 @@ body.m-aerea #aviso { top: 118px !important; } /* v0.99.270: los avisos debajo d
 .saga-carta p { margin: 6px 0; }
 @media (max-width: 640px) { .saga-hab img { width: 84px; height: 84px; } .saga-hab p { font-size: 15px; } }
 .saga-carta p, .saga-carta .nota { color: inherit; }
+.saga-lam { display: block; width: 100%; aspect-ratio: 288 / 112; image-rendering: pixelated; border: 3px solid var(--latón-osc); border-radius: 6px; margin-bottom: 8px; box-sizing: border-box; }
+@media (max-height: 520px) { .saga-lam { width: auto; height: 34vh; max-width: 100%; margin: 0 auto 4px; } }
