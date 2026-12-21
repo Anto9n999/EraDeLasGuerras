@@ -141,6 +141,7 @@ import * as AZ5 from './juego/armasZ5';
 import * as AZN from './juego/armadurasZona';
 import * as VZN from './juego/vidaZonas';
 import * as ASL from './juego/asaltadores'; // v0.99.348
+import { montarSonidosUI } from './sonidosUI';
 import * as TOPO from './juego/imperioTopo';
 import * as TPL from './juego/trenPolar';
 import * as TR2 from './juego/tiers';
@@ -7987,6 +7988,7 @@ $('panel-ed').addEventListener('click', (e) => {
   pintarPanel();
 });
 
+montarSonidosUI(); // v0.99.350: sonidos de la interfaz (sonidosUI.ts)
 // v0.99.204: cartel de ayuda propio (papel) al pasar el cursor por cualquier cosa con «title»: sale al momento y se lee mejor
 {
   const tip = document.createElement('div'); tip.id = 'tip'; tip.hidden = true; document.body.append(tip);
@@ -8002,7 +8004,7 @@ $('panel-ed').addEventListener('click', (e) => {
     tip.hidden = false;
     const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
     let x = r.right + 10, y = r.top + r.height / 2 - h / 2;
-    if (x + w > innerWidth - 6) { x = r.left + r.width / 2 - w / 2; y = r.top - h - 8; if (y < 6) y = r.bottom + 8; }
+    if (x + w > innerWidth - 6 || r.bottom > innerHeight - 90) // v0.99.349: lo de abajo (barra de mando), encima y no tapando la pestaña de al lado { x = r.left + r.width / 2 - w / 2; y = r.top - h - 8; if (y < 6) y = r.bottom + 8; }
     tip.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, x))}px`; tip.style.top = `${Math.max(6, Math.min(innerHeight - h - 6, y))}px`;
   });
   document.addEventListener('pointerdown', ocultar);
@@ -16407,12 +16409,44 @@ function jugar() {
   else if (!estado.ciudad) avisar('Aún no hay Rey: mira el mundo y elige dónde colocar tu castillo («Elegir sitio» o tecla X).');
   try { if (!localStorage.getItem(CLAVE + '.ayuda')) { localStorage.setItem(CLAVE + '.ayuda', '1'); setTimeout(() => avisar('¿Perdido? Pulsa H o el botón ? para ver los controles.', ''), 2500); } } catch { /* nada */ }
 }
+/** v0.99.350: Ajustes por pestañas (Sonido, Pantalla, Juego, Cuenta), como en los juegos de estrategia cuidados: menos
+ *  scroll y cada cosa donde se espera. Se arma una sola vez, moviendo los controles que ya existen (mismos ids). */
+function pestanasAjustes() {
+  const caja = document.querySelector('#dlg-opciones .caja'); if (!caja || caja.querySelector('.aj-pest')) return;
+  const de = (id: string) => { const e = document.getElementById(id); return e ? (e.closest('label') ?? e) : null; };
+  const grupos: [string, (Element | null)[]][] = [
+    ['Sonido', [de('op-musica'), de('op-efectos'), de('op-interfaz')]],
+    ['Pantalla', [de('op-clima'), de('op-calidad'), de('op-tercera'), caja.querySelector('details.op-visuales'), caja.querySelector('.op-pantalla')]],
+    ['Juego', [de('op-guia'), de('op-cartas'), de('op-acompana'), $('b-repetir-tut')]],
+    ['Cuenta', [$('op-cuenta'), $('op-admin-codigo'), $('b-abrir-trucos'), caja.querySelector('p.creditos')]],
+  ];
+  const nav = document.createElement('div'); nav.className = 'aj-pest'; nav.setAttribute('role', 'tablist');
+  const h2 = caja.querySelector('h2')!; h2.after(nav);
+  let ant: Element = nav;
+  grupos.forEach(([nombre, els], i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = nombre; b.setAttribute('role', 'tab'); b.dataset.aj = String(i);
+    nav.append(b);
+    const sec = document.createElement('div'); sec.className = 'aj-sec'; sec.dataset.aj = String(i);
+    for (const e of els) if (e) sec.append(e);
+    ant.after(sec); ant = sec;
+  });
+  const elegir = (i: string) => { nav.querySelectorAll('button').forEach((b) => b.classList.toggle('act', b.dataset.aj === i)); caja.querySelectorAll<HTMLElement>('.aj-sec').forEach((x) => { x.hidden = x.dataset.aj !== i; }); };
+  nav.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-aj]'); if (b) elegir(b.dataset.aj!); });
+  for (const r of caja.querySelectorAll<HTMLInputElement>('input[type="range"]')) { // el número al lado de cada deslizador
+    const o = document.createElement('output'); o.className = 'aj-num'; r.after(o);
+    const pon = () => { o.textContent = `${r.value} %`; }; r.addEventListener('input', pon); pon(); (r as HTMLInputElement & { pon?: () => void }).pon = pon;
+  }
+  elegir('0');
+}
 function abrirOpciones() {
+  pestanasAjustes();
   pintarOpcionesAdmin();
   A.desbloquear();
   const d = $('dlg-opciones');
   $<HTMLInputElement>('op-musica').value = String(Math.round(A.opciones.musica * 100));
   $<HTMLInputElement>('op-efectos').value = String(Math.round(A.opciones.efectos * 100));
+  $<HTMLInputElement>('op-interfaz').value = String(Math.round(A.opciones.interfaz * 100));
+  for (const r of document.querySelectorAll<HTMLInputElement & { pon?: () => void }>('#dlg-opciones input[type="range"]')) r.pon?.();
   $<HTMLInputElement>('op-guia').checked = !estado.guia.oculta;
   $<HTMLInputElement>('op-guia').disabled = G.terminada(estado.guia);
   pintarCuentaOpciones();
@@ -16437,6 +16471,8 @@ $('b-cerrar-opciones').onclick = cerrarOpciones;
 $('op-musica').addEventListener('input', (e) => A.volumenMusica(+(e.target as HTMLInputElement).value / 100));
 $('op-efectos').addEventListener('input', (e) => A.volumenEfectos(+(e.target as HTMLInputElement).value / 100));
 $('op-efectos').addEventListener('change', () => A.sonar('golpe', 1, 0));
+$('op-interfaz').addEventListener('input', (e) => A.volumenInterfaz(+(e.target as HTMLInputElement).value / 100));
+$('op-interfaz').addEventListener('change', () => A.sonar('ui-confirmar', 1, 0));
 $('op-guia').addEventListener('change', (e) => { estado.guia.oculta = !(e.target as HTMLInputElement).checked; firmaGuia = ''; guardar(); });
 // clic suave en cualquier botón
 document.addEventListener('click', (e) => {

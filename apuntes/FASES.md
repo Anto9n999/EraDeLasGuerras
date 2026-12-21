@@ -454,3 +454,5 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.346: 60 animales encantados en el Poniente y las Reinadas
 - v0.99.347: 100 árboles y 60 plantas propias del Poniente y las Reinadas
 - v0.99.348: Asaltadores de caminos en la Z1 y la Z3 (14 enemigos, 9 bandas, botin con minerales de zona)
+- v0.99.349: Menús sin pisarse en 1024-1920 px y en el móvil (ficha de edificio, oleada, avisos, botón de acción, barra del Rey); propuesta de rol y exploración
+- v0.99.350: Menús más cuidados: sonidos de interfaz CC0 en todos los botones, pestañas y ventanas (con su propio volumen), Ajustes por pestañas con porcentajes

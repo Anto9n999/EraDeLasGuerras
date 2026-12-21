@@ -8,7 +8,9 @@ export type Efecto =
   | 'clic' | 'interruptor' | 'menu-abrir' | 'menu-cerrar' | 'construir' | 'obra' | 'terminado'
   | 'golpe' | 'entrenar' | 'botin' | 'monedas' | 'horda' | 'objetivo' | 'derrota' | 'victoria'
   /** v0.99.128: escenas de castillo y ciudades NPC */
-  | 'puerta' | 'paso' | 'pagina' | 'campana' | 'fuego' | 'trueno' | 'gente' | 'gaviota' | 'aplauso' | 'maquina';
+  | 'puerta' | 'paso' | 'pagina' | 'campana' | 'fuego' | 'trueno' | 'gente' | 'gaviota' | 'aplauso' | 'maquina'
+  /** v0.99.350: interfaz (Kenney «Interface Sounds» y «RPG Audio», CC0) */
+  | 'ui-tick' | 'ui-pestana' | 'ui-error' | 'ui-confirmar' | 'ui-tela' | 'ui-cuero' | 'ui-cierre';
 
 const ARCHIVOS: Record<Efecto, string[]> = {
   clic: ['clic.wav'], interruptor: ['interruptor.wav'], 'menu-abrir': ['menu-abrir.ogg'], 'menu-cerrar': ['menu-cerrar.ogg'],
@@ -17,9 +19,11 @@ const ARCHIVOS: Record<Efecto, string[]> = {
   derrota: ['derrota.ogg'], victoria: ['victoria.ogg'],
   puerta: ['puerta.ogg'], paso: ['paso.ogg'], pagina: ['pagina.ogg'], campana: ['campana.ogg'], fuego: ['fuego.ogg'], trueno: ['trueno.ogg'],
   gente: ['gente.ogg'], gaviota: ['gaviota.ogg'], aplauso: ['aplauso.ogg'], maquina: ['maquina.ogg'],
+  'ui-tick': ['ui-tick.ogg'], 'ui-pestana': ['ui-pestana.ogg'], 'ui-error': ['ui-error.ogg'], 'ui-confirmar': ['ui-confirmar.ogg'],
+  'ui-tela': ['ui-tela.ogg'], 'ui-cuero': ['ui-cuero.ogg'], 'ui-cierre': ['ui-cierre.ogg'],
 };
 /** Volumen propio de cada efecto (algunos vienen muy fuertes). */
-const GANANCIA: Partial<Record<Efecto, number>> = { clic: 0.5, interruptor: 0.5, golpe: 0.45, horda: 0.8, 'menu-abrir': 0.7, 'menu-cerrar': 0.7, paso: 0.35, gente: 0.5, gaviota: 0.5, fuego: 0.6, maquina: 0.5 };
+const GANANCIA: Partial<Record<Efecto, number>> = { 'ui-tick': 0.18, 'ui-pestana': 0.35, 'ui-error': 0.4, 'ui-confirmar': 0.45, 'ui-tela': 0.5, 'ui-cuero': 0.45, 'ui-cierre': 0.35, clic: 0.5, interruptor: 0.5, golpe: 0.45, horda: 0.8, 'menu-abrir': 0.7, 'menu-cerrar': 0.7, paso: 0.35, gente: 0.5, gaviota: 0.5, fuego: 0.6, maquina: 0.5 };
 /** v0.99.43: música de la ciudad por era (1-5): la primera pista es la propia de esa era. */
 export const CIUDAD_ERA: string[][] = [
   ['mercado.mp3', 'old-tower-inn.mp3', 'minstrel-dance.mp3'],
@@ -38,7 +42,7 @@ const LISTAS: Record<Contexto, string[]> = {
   mar: ['mar.mp3', 'exploracion.mp3'],
 };
 
-export const opciones = { musica: 0.5, efectos: 0.8 };
+export const opciones = { musica: 0.5, efectos: 0.8, interfaz: 0.8 }; // v0.99.350: volumen propio de los sonidos de menús
 const CLAVE = 'era-de-las-guerras.opciones';
 try { Object.assign(opciones, JSON.parse(localStorage.getItem(CLAVE) ?? '{}')); } catch { /* sin almacenamiento */ }
 export function guardarOpciones() { try { localStorage.setItem(CLAVE, JSON.stringify(opciones)); } catch { /* sin almacenamiento */ } }
@@ -84,10 +88,13 @@ export function sonar(e: Efecto, vol = 1, minMs = 60) {
   src.buffer = b;
   src.playbackRate.value = e === 'golpe' ? 0.9 + Math.random() * 0.25 : 1;
   const g = ac.createGain();
-  g.gain.value = vol * (GANANCIA[e] ?? 1);
+  g.gain.value = vol * (GANANCIA[e] ?? 1) * (UI_EFECTOS.has(e) ? opciones.interfaz : 1);
   src.connect(g).connect(salida);
   src.start();
 }
+/** v0.99.350: efectos que cuentan como sonidos de la interfaz (los regula su propio deslizador). */
+const UI_EFECTOS = new Set<Efecto>(['clic', 'interruptor', 'menu-abrir', 'menu-cerrar', 'ui-tick', 'ui-pestana', 'ui-error', 'ui-confirmar', 'ui-tela', 'ui-cuero', 'ui-cierre']);
+export function volumenInterfaz(v: number) { opciones.interfaz = Math.max(0, Math.min(1, v)); guardarOpciones(); }
 
 
 // ---------------- v1.1: voces de criaturas (sintetizadas con Web Audio: sin archivos, sin licencias) ----------------

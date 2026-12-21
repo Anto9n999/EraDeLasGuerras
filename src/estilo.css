@@ -2336,3 +2336,62 @@ body.m-aerea #aviso { top: 118px !important; } /* v0.99.270: los avisos debajo d
 /* v0.99.342: en la ayuda, las teclas de cada fila van juntas en la columna izquierda (antes cada tecla ocupaba una celda y se descolocaba todo) */
 .teclas .k { font-style: normal; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; }
 .teclas .k kbd { display: inline-block; width: auto; }
+
+/* v0.99.349: NINGÚN MENÚ TAPA A OTRO (revisado en 1280×720, 1366×768 y 1920×1080).
+   - La ficha del edificio (#panel-ed) acaba encima de la barra de mando, no debajo.
+   - Con la ficha abierta, la barra de la oleada, los avisos y el botón de acción se centran en el hueco libre
+     (entre la columna izquierda y la ficha) en vez de quedar tapados.
+   - Con el menú de construir desplegado, el botón de acción (E) se esconde: sigue funcionando con la tecla.
+   - En pantallas medianas la barra de mando pierde los subtítulos (salían cortados) y estrecha sus pestañas. */
+@media (min-width: 1000px) {
+  #panel-ed { max-height: calc(100vh - 88px) !important; }
+  #aviso { width: min(560px, calc(100vw - 580px)); }
+}
+@media (min-width: 1000px) and (max-width: 1299px) {
+  body:has(#panel-ed:not([hidden])) #defensa-hud { display: none !important; } /* no cabe junto a la ficha: se ve al cerrarla */
+  body.m-rey #hud-rpg.dia { transform: translateX(-50%) scale(.66) !important; } /* sin pisar el minimapa */
+}
+@media (min-width: 1300px) and (max-width: 1599px) { body.m-rey #hud-rpg.dia { transform: translateX(-50%) scale(.9) !important; } }
+@media (min-width: 1300px) {
+  body:has(#panel-ed:not([hidden])) #defensa-hud,
+  body:has(#panel-ed:not([hidden])) #b-accion,
+  body:has(#panel-ed:not([hidden])) #captura { left: calc(50vw - 166px); max-width: calc(100vw - 940px); }
+  body:has(#panel-ed:not([hidden])) #aviso { left: calc(50vw - 166px); width: min(560px, calc(100vw - 940px)); }
+  body:has(#panel-ed:not([hidden])) #b-accion { white-space: normal; }
+  body:has(#menu-construir:not([hidden]):not(.plegado)) #b-accion { visibility: hidden; }
+}
+@media (min-width: 1000px) and (max-width: 1500px) {
+  #dock .dk-tab small, #dock > button.acc::before { display: none !important; }
+  #dock > button.acc, #dock .dk-tab { min-width: 76px; padding: 4px 10px 3px; height: 54px; }
+}
+/* v0.99.349: móvil en vertical: cada pieza en su sitio, sin pisarse.
+   Arriba: tarjeta del reino (izquierda) y botones (derecha); debajo los recursos; debajo objetivo (izq.) y oleada (der.);
+   avisos más abajo. Abajo: barra de mando; encima la barra del Rey; encima mando y espada; encima el botón de acción. */
+@media (max-width: 720px) {
+  #hud-sup { max-width: calc(100vw - 236px); }
+  #barra-sup { top: calc(100px + env(safe-area-inset-top)); }
+  #mini-obj { top: calc(158px + env(safe-area-inset-top)) !important; max-width: calc(52vw - 12px); }
+  #defensa-hud { top: calc(158px + env(safe-area-inset-top)); bottom: auto; right: 8px; max-width: calc(48vw - 12px); }
+  #aviso, body.m-aerea #aviso { top: calc(196px + env(safe-area-inset-top)) !important; }
+  #b-accion { bottom: calc(200px + env(safe-area-inset-bottom)); max-width: calc(100vw - 40px); font-size: 15px; }
+  body.m-rey #hud-rpg.dia { transform: translateX(-50%) scale(.66) !important; bottom: calc(60px + env(safe-area-inset-bottom)) !important; }
+  body.m-rey #hud-rpg.dia .hr-segunda { display: none !important; } /* la rueda de armas va con la rueda del ratón: en el móvil sobra */
+  body.m-rey #joystick, body.m-rey #b-espada, body.m-rey #b-hacha { translate: 0 -82px; }
+  body.m-rey #b-accion, body.m-rey #b-grito { bottom: calc(290px + env(safe-area-inset-bottom)) !important; }
+  body:has(#panel-ed:not([hidden])) #joystick, body:has(#panel-ed:not([hidden])) #b-espada, body:has(#panel-ed:not([hidden])) #b-hacha,
+  body:has(#panel-ed:not([hidden])) #b-accion, body:has(#menu-construir:not([hidden])) #b-accion { display: none !important; }
+}
+@media (max-width: 480px) { body.m-rey #hud-rpg.dia { transform: translateX(-50%) scale(.56) !important; } }
+
+/* v0.99.350: Ajustes por pestañas, con pestañas de papel como las del menú de construir */
+#dlg-opciones .aj-pest { display: flex; gap: 0; margin: 4px 0 0; padding: 0 6px; border-bottom: 2px solid #a8895a; }
+#dlg-opciones .aj-pest button { flex: 1; margin: 0 -3px; padding: 7px 10px 6px; border: 1px solid #a8895a; border-bottom: none; border-radius: 9px 9px 0 0;
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 100%, 0 100%); background: linear-gradient(180deg, #e6d4ab, #d4bd8e); color: var(--tenue);
+  font: 700 14px var(--f-titulo, Georgia, serif); box-shadow: inset 0 -6px 8px -6px #0003; transition: transform .12s, background .12s; }
+#dlg-opciones .aj-pest button:hover { transform: translateY(-2px); color: var(--tinta); }
+#dlg-opciones .aj-pest button.act { position: relative; z-index: 2; background: linear-gradient(180deg, #e3c07a 0 4px, #f3e8cc 4px); color: #8a3a1e; transform: translateY(2px); }
+#dlg-opciones .aj-sec { display: grid; gap: 10px; align-content: start; min-height: 230px; padding: 12px 2px 4px; animation: ajEntra .16s ease-out; }
+#dlg-opciones .aj-sec[hidden] { display: none; }
+@keyframes ajEntra { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+#dlg-opciones .aj-num { min-width: 46px; text-align: right; font: 700 13px var(--f-titulo, Georgia, serif); color: #8a3a1e; font-variant-numeric: tabular-nums; }
+#dlg-opciones label.deslizador { display: grid; grid-template-columns: 80px 1fr auto; align-items: center; gap: 10px; }

@@ -4,7 +4,7 @@ City builder 2D online con ejército: fantasía (lagartos, dinosaurios, dragones
 Web: https://anto9n999.github.io/EraDeLasGuerras/ · Repo `anto9n999/EraDeLasGuerras` (rama `main` → Actions → `gh-pages`).
 Historial: `FASES.md` (una línea por versión) y `DETALLE_VERSIONES.md` (detalle técnico desde v0.99.281): solo con grep.
 Otros apuntes vigentes: `PREGUNTAS.md` (dudas para el usuario), `HISTORIAS.md` (diseño de los modos historia),
-`PANTEON.md` (dioses), `Z5_CUEVAS.md` (diseño Z5), `MAPA_MENTAL.html` (ideas; sin ✓ = pendiente).
+`PANTEON.md` (dioses), `Z5_CUEVAS.md` (diseño Z5), `PROPUESTA_EXPLORAR.md` (rol y exploración), `MAPA_MENTAL.html` (ideas; sin ✓ = pendiente).
 
 ## Reglas del usuario (no romperlas)
 - (18-12) PROHIBIDO usar emoticonos, ni en el juego ni en el chat (filtro global en `render/iconos.ts`).
@@ -105,6 +105,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Pieza del Rey en `PIEZAS_REY` (arsenalRey.ts) → forja, EQUIPO y Árbol del Saber. Coste en minerales: campo `mins`.
 - Enemigo nuevo con dibujo automático: ficha con `pal` + `arma` como `hordaNueva.ts` / `asaltadores.ts` (saurio armado).
 - Minerales: compartidos y exclusivos por zona en `minerales.ts` (`zonaMin`, `exclusivosDe`); los de la Z5, en `z5.ts`.
+- Sonidos de menús: automáticos para todo botón, pestaña y ventana (`src/sonidosUI.ts`); no hace falta `A.sonar('clic')` a mano.
 - Zonas: Z1 0≤x<32768 · Z2 x<0 · Z3 x≥32768 · Z4 y<0 · Z5 y≥32768 (cuevas: y≥`Y_SUP`). `reino.zonaMax` llega a 4.
 
 ## Trampas conocidas
@@ -129,8 +130,6 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.337: Notificaciones sin emoticonos
-- v0.99.338: Pulido: textos de paneles que no se leían
 - v0.99.339: Rendimiento: solo se dibuja lo que se ve en pantalla
 - v0.99.340: Pozo de mina animado (rueda y montacargas)
 - v0.99.341: Rendimiento: resolución adaptable con ajuste de calidad, parcelas como dibujos guardados, simulación con menos recálculos
@@ -141,3 +140,5 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.346: 60 animales encantados en el Poniente y las Reinadas
 - v0.99.347: 100 árboles y 60 plantas propias del Poniente y las Reinadas
 - v0.99.348: Asaltadores de caminos en la Z1 y la Z3 (14 enemigos, 9 bandas, botin con minerales de zona)
+- v0.99.349: Menús sin pisarse en 1024-1920 px y en el móvil (ficha de edificio, oleada, avisos, botón de acción, barra del Rey); propuesta de rol y exploración
+- v0.99.350: Menús más cuidados: sonidos de interfaz CC0 en todos los botones, pestañas y ventanas (con su propio volumen), Ajustes por pestañas con porcentajes
