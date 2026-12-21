@@ -42,7 +42,7 @@ export const APARTADOS: Apartado[] = [
   ] },
   { id: 'ciencia', nombre: 'Ciencia', icono: '📜', desc: 'Investigar tecnologías y entender el mundo.', subs: [
     { id: 'saber', nombre: 'Saber', desc: 'Bibliotecas y universidades: investigan tecnologías.', eds: ['biblioteca', 'universidad'] },
-    { id: 'investigacion', nombre: 'Investigación', desc: 'Observatorios, gabinetes y laboratorios.', eds: ['observatorio', 'gabinete', 'laboratorio'] },
+    { id: 'investigacion', nombre: 'Investigación', desc: 'Observatorios, gabinetes y laboratorios.', eds: ['cartografo', 'observatorio', 'gabinete', 'laboratorio'] },
   ] },
   { id: 'ejercito', nombre: 'Ejército', icono: '⚔', desc: 'Donde se entrenan y arman tus tropas.', subs: [
     { id: 'cuarteles', nombre: 'Cuarteles', desc: 'Entrenan soldados.', eds: ['cuartel', 'fuerte_ladrillo', 'colegio_eter', 'bastion_nieve', 'academia', 'campo_tiro', 'hangar', 'astillero', 'escuela_naval', 'calabozo', 'forja_ascenso', 'aeropuerto', 'fabrica_automatas', 'taller_zepelines'] },

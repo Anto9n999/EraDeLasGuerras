@@ -127,6 +127,7 @@ import * as MG from './juego/mercado';
 import * as P from './juego/pasos';
 import * as ZN from './juego/zonas';
 import * as SL from './juego/sellosLibro'; // v0.99.356: bestiario vivo
+import * as CG from './juego/cartografia'; // v0.99.359: casa del cartógrafo
 import * as LL from './juego/llaves'; // v0.99.357: mazmorras selladas
 import * as PS from './juego/pesca'; // v0.99.358: pesca del Rey
 import * as RNM from './juego/renombre'; // v0.99.355: fama por comarca
@@ -415,6 +416,8 @@ const estado = {
   renombre: RNM.nuevo(), // v0.99.355: fama por comarca
   llaves: LL.nuevo(), // v0.99.357: llaves de mazmorras selladas
   pesca: { cana: 1, peces: {} as Record<string, number> }, // v0.99.358
+  /** v0.99.359: zonas del mapa ya vendidas al cartógrafo (−1 = aún sin abrir la cuenta) */
+  mapasVendidos: -1,
   /** v0.99.356: sellos del Libro (undefined = aún sin calcular: la primera vez no da premios) */
   sellos: undefined as SL.Sellos | undefined,
   /** v0.45: caravanas de camino a tu ciudad (nada llega de la nada). */
@@ -519,6 +522,7 @@ function cargar(d: Datos | null) {
   estado.renombre = RNM.normalizar(d.renombre); // v0.99.355
   estado.sellos = d.sellos; // v0.99.356
   estado.llaves = LL.normalizar(d.llaves); // v0.99.357
+  estado.mapasVendidos = typeof d.mapasVendidos === 'number' ? d.mapasVendidos : -1; // v0.99.359
   estado.pesca = { cana: d.pesca?.cana ?? 1, peces: { ...(d.pesca?.peces ?? {}) } }; // v0.99.358
     estado.transporte = d.transporte ?? TR.nuevoTransporte();
     estado.mochila = d.mochila ?? {};
@@ -605,7 +609,7 @@ function datosPartida() {
   if (expSucio && expSubt) { estado.z5.explorado = Z5.codificarExplorado(expSubt); expSucio = false; } // v0.99.311
   return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca }; // v0.99.355: los territorios no se guardaban
+    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca, mapasVendidos: estado.mapasVendidos }; // v0.99.355: los territorios no se guardaban
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -7769,6 +7773,7 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'mansion') cuerpo += `<div class="dato">La familia noble paga <b>${(ME.valorEra('mansion', E.eraDe(eco)) * b.nivel * (eco.sueloMult ?? 1)).toFixed(1).replace('.', ',')}</b> de oro por minuto (más con el suelo caro)</div>`;
     if (b.obra <= 0 && b.tipo === 'colonia') cuerpo += panelColonia(b); // v0.78: miniciudad
     if (b.obra <= 0 && b.tipo === 'pesqueria') cuerpo += panelCanas(); // v0.99.358
+    if (b.obra <= 0 && b.tipo === 'cartografo') cuerpo += panelCartografo(); // v0.99.359
     if (b.obra <= 0 && b.tipo === 'oficina_colonial') cuerpo += panelLeyes(); // v0.99.177
     if (b.obra <= 0 && b.tipo === 'herreria') cuerpo += `<div class="dato">Tus tropas y torres pegan <b>+${Math.round((E.bonoAtaque(eco) - 1) * 100)} %</b></div>`;
     if (b.obra <= 0 && b.tipo === 'forja') cuerpo += `<div class="dato">Producción de la ciudad <b>+${Math.round((E.bonoProduccion(eco) - 1) * 100)} %</b></div>`;
@@ -7861,6 +7866,8 @@ $('panel-ed').addEventListener('click', (e) => {
     case 'arsenal': { forjarArsenal(el.dataset.v ?? ''); firmaPanel = ''; break; } // v0.99.21
     case 'guarnicion': { if (b) moverTropas(b.id, +el.dataset.n!); break; }
     case 'virrey': { if (b) nombrarVirrey(b, el.dataset.v ?? ''); break; } // v0.99.294
+    case 'mapas': { venderMapas(); firmaPanel = ''; break; } // v0.99.359
+    case 'pista': { comprarPista(el.dataset.v as CG.Pista); firmaPanel = ''; break; }
     case 'cana': { comprarCana(+(el.dataset.v ?? 0)); firmaPanel = ''; break; } // v0.99.358
     case 'virrey-quitar': { if (b) quitarVirrey(b); break; }
     case 'virrey-auto': { const v = b && estado.eco.colonias?.[b.id]?.vir, k = el.dataset.v as 'colonos' | 'guarnicion'; if (v && (k === 'colonos' || k === 'guarnicion')) { v.auto[k] = !v.auto[k]; firmaPanel = ''; } break; }
@@ -8365,7 +8372,7 @@ function actualizar(dt: number) {
 }
 
 // ---------------- Dibujo ----------------
-const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), pozo_mina: '#6a6a72', bloque_pisos: '#a86a4a', mansion: '#e0c890', taller_amuletos: '#7a6a8a', fabrica_bombas: '#5a5048', sastreria: '#b04a6a', taller_real: '#d8b848', conserveria_imperial: '#c8604a', fabrica_locomotoras: '#4a5260', tablonera: '#8a6a3a', ebanisteria: '#a8742e', molino_vapor: '#b8a888', conservera: '#a8a8b0', laminadora: '#7a8290', fabrica_maquinaria: '#a84a32', terminal_carga: '#8a8a92', plataforma_secuoya: '#8a5a32', fuerte_ladrillo: '#a84a3a', hilanderia: '#b8603a', galeria_comercial: '#c8a86a', colegio_eter: '#8ab8e8', destileria_eter: '#c87a3a', jardin_flotante: '#6ac88a', bastion_nieve: '#7a9ab8', invernadero_termal: '#8ac8a8', banos_termales: '#9ad8e8', forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', aduana: '#8a6a4a', escuela_naval: '#2e5a8a', calabozo: '#5a5a62', molino_coral: '#f07a8a', faro_costa: '#e8d8b8', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
+const COLOR_ED: Record<TipoEd, string> = { ...(Object.fromEntries(FE50.FE_IDS.map((id) => [id, FE50.FE[id].color])) as Record<FE50.IdFe, string>), pozo_mina: '#6a6a72', bloque_pisos: '#a86a4a', mansion: '#e0c890', taller_amuletos: '#7a6a8a', fabrica_bombas: '#5a5048', sastreria: '#b04a6a', taller_real: '#d8b848', conserveria_imperial: '#c8604a', fabrica_locomotoras: '#4a5260', tablonera: '#8a6a3a', ebanisteria: '#a8742e', molino_vapor: '#b8a888', conservera: '#a8a8b0', laminadora: '#7a8290', fabrica_maquinaria: '#a84a32', terminal_carga: '#8a8a92', plataforma_secuoya: '#8a5a32', fuerte_ladrillo: '#a84a3a', hilanderia: '#b8603a', galeria_comercial: '#c8a86a', colegio_eter: '#8ab8e8', destileria_eter: '#c87a3a', jardin_flotante: '#6ac88a', bastion_nieve: '#7a9ab8', invernadero_termal: '#8ac8a8', banos_termales: '#9ad8e8', forja_ascenso: '#5a8ab0', aeropuerto: '#6a8ab0', santuario_norte: '#5a7898', pabellon_princesas: '#7aa8c8', fabrica_automatas: '#8a6a4a', taller_zepelines: '#9a8a6a', hipodromo: '#d8a860', censo: '#c8b888', cartografo: '#b89a6a', aduana: '#8a6a4a', escuela_naval: '#2e5a8a', calabozo: '#5a5a62', molino_coral: '#f07a8a', faro_costa: '#e8d8b8', refugio: '#6a7a5a', puerta_ciudad: '#8a8a94', caldera: '#a8582a', tuberias: '#b8782a', hospicio: '#c8a878', vertedero: '#6a5a44', dique: '#4a7a9a', cementerio: '#7a8a7a', monumento: '#a8a296', bodega: '#7a2a4a', telar: '#c88ab8', joyeria: '#d8b84a', central_bomberos: '#c8322e', jefatura: '#3a5a9a', hospital_general: '#e8e8f0', ganaderia: '#8ab04a', astillero: '#5a6a7a', oficina_colonial: '#7a5a8a', posada: '#a8643a', lavadero: '#6ab0d8', molino: '#d8c090', escuela: '#b8503a', farola: '#e8c060', estatua: '#c8c0b0', cuerpo_guardia: '#2f4a7a', aceria: '#5a5e6a', puesto: '#8a6a48', domador: '#a8824e', establo: '#9a6b3c', corral: '#7d5230', nido_dragones: '#8e4a36', trono: '#c8322e', foso: '#5a4430', gremio: '#c8901c', gabinete: '#8e4a36', laboratorio: '#6a9a4a', ayuntamiento: '#c8a050', campo_tiro: '#a8824e', arsenal: '#6a6e78', ballesta: '#7d5230', colonia: '#c8a050', mina_yac: '#8f8579', bomberos: '#c8322e', comisaria: '#3a5a9a', hospital: '#f0f4f8', teatro: '#c8452e', cochera: '#8a6a3a', fuente: '#5d8fc8', parque: '#4a9a3a', despensa: '#c8452e', casa: '#e2614f', granja: '#d9c04a', aserradero: '#9a6b3c', cantera: '#b3a796', mina: '#5a5048', almacen: '#e09a4c', mercado: '#2f6fb0', cuartel: '#9a8f80', torre: '#bfb4a3', criadero: '#c9a84a', incubadora: '#c8901c', biblioteca: '#e8dfc8', embajada: '#3f6fa8', fundicion: '#8e4a36', academia: '#7a2a2a', muralla: '#8c8984', puerto: '#3f6fa8', mina_carbon: '#2a2622', mina_cobre: '#d8783a', latoneria: '#d8b040', taller: '#5a5048', tesla: '#7fe0ff', estacion: '#a86a4a', pozo_eter: '#3a8ad8', garaje: '#4a5058', fosil: '#f4efe0', coloso: '#d8b040', faro: '#7fe0ff', pesqueria: '#5d8fc8', universidad: '#7a2a2a', observatorio: '#d8b040', plaza: '#c9b89a', templo: '#2a8a4a', banos: '#d8b040', herreria: '#4a4040', forja: '#c8901c', canon: '#9a8f80', fabrica: '#8e4a36', banco: '#4f9a84', hangar: '#8a8f98', trampa: '#6b5a44', taberna: '#c9a06a', reloj: '#f2c230' };
 
 /** v0.23: los edificios de la era Tribal se modernizan al subir de era (tuberías y engranajes de latón; chimenea industrial). */
 const ANTIGUOS = new Set<TipoEd>(['casa', 'granja', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora']);
@@ -8592,6 +8599,41 @@ function dibujarSedal() {
   ctx.fillStyle = '#c8322e'; ctx.beginPath(); ctx.arc(bx, by, rad, Math.PI, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(bx, by, rad, 0, Math.PI * 2); ctx.stroke();
   ctx.restore();
+}
+// ---------- v0.99.359: CASA DEL CARTÓGRAFO (idea 12) ----------
+function revelar(x: number, y: number, r: number) { for (const k of NB.descubrir(niebla, x, y, r)) mkctx.clearRect(k % NB.CW, Math.floor(k / NB.CW), 1, 1); }
+const valorCarto = () => ME.valorEra('cartografo', E.eraDe(estado.eco));
+function zonasSinVender() { if (estado.mapasVendidos < 0) estado.mapasVendidos = niebla.size; return Math.max(0, niebla.size - estado.mapasVendidos); }
+const rumbo = (dx: number, dy: number) => ['al este', 'al sureste', 'al sur', 'al suroeste', 'al oeste', 'al noroeste', 'al norte', 'al noreste'][((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8];
+function panelCartografo() {
+  const era = E.eraDe(estado.eco), v = valorCarto(), z = zonasSinVender(), oro = CG.precioMapas(z, era, v);
+  return `<h4>Mapas</h4><p class="nota">El Rey dibuja el mapa mientras explora. El cartógrafo te compra cada zona nueva y vende pistas para encontrar lo que aún no has visto (busca hasta ${CG.alcance(v)} casillas del Rey).</p>
+    <div class="dato">Zonas nuevas sin vender: <b>${z}</b> <button class="mini${oro > 0 ? ' primario' : ''}" data-acc="mapas" ${oro > 0 ? '' : 'disabled'}>Vender por ${oro} de oro</button></div>
+    <div class="dato">${CG.PISTA_IDS.map((p) => { const c = CG.precioPista(p, era); return `<button class="mini" data-acc="pista" data-v="${p}" ${estado.eco.rec.oro >= c ? '' : 'disabled'} title="${esc(CG.PISTAS[p].desc)}">${CG.PISTAS[p].nombre} · ${c} oro</button>`; }).join(' ')}</div>`;
+}
+function venderMapas() {
+  const z = zonasSinVender(), oro = CG.precioMapas(z, E.eraDe(estado.eco), valorCarto()); if (oro <= 0) return;
+  estado.eco.rec.oro += oro; estado.mapasVendidos = niebla.size; A.sonar('botin', 0.8);
+  avisar(`El cartógrafo copia ${z} zonas nuevas de tu mapa y te paga ${oro} de oro.`, 'bien'); guardar();
+}
+function comprarPista(p: CG.Pista) {
+  if (!CG.PISTAS[p]) return;
+  const coste = CG.precioPista(p, E.eraDe(estado.eco)); if (estado.eco.rec.oro < coste) { A.sonar('ui-error', 1); return; }
+  const r = estado.rey, R = CG.alcance(valorCarto());
+  if (p === 'tesoro') {
+    const pt = puntoLejano(30 + Math.random() * 20); if (!pt) { avisar('El cartógrafo no sabe de ningún cofre por aquí. Prueba en otro sitio.', 'mal'); return; }
+    EVM.crearTesoro(eventosMapa, pt, Date.now()); revelar(pt[0], pt[1], 24);
+  } else {
+    const Rb = p === 'sellada' ? R * 2 : R, l = MZ.mazmorrasEn(r.x - Rb, r.y - Rb, r.x + Rb, r.y + Rb, M.tipoEn, M.BASE / 2); // las selladas son 1 de cada 4: busca el doble de lejos
+    const m = p === 'mazmorra' ? CG.masCercana(l, r.x, r.y, (z) => !NB.descubierta(niebla, z.x, z.y) && !(LL.sellada(z) && !estado.llaves.abiertas[z.clave]))
+      : CG.masCercana(l, r.x, r.y, (z) => LL.sellada(z) && !estado.llaves.abiertas[z.clave]);
+    if (!m) { avisar(p === 'mazmorra' ? 'El cartógrafo no conoce ninguna mazmorra sin descubrir cerca del Rey.' : 'El cartógrafo no conoce ninguna mazmorra sellada cerca del Rey.', 'mal'); return; }
+    revelar(m.x, m.y, 40);
+    const d = Math.round(Math.hypot(m.x - r.x, m.y - r.y)), dir = rumbo(m.x - r.x, m.y - r.y);
+    if (p === 'mazmorra') avisar(`Mapa comprado: hay una mazmorra de nivel ${m.nivel} a ${d} casillas ${dir} del Rey. Ya sale en tu mapa.`, 'bien');
+    else { const zl = MI.zonaMin(m.x, m.y); avisar(`Mapa comprado: mazmorra sellada a ${d} casillas ${dir} del Rey.${LL.esZona(zl) ? ` La abre una ${LL.LLAVES[zl].nombre}, que se encuentra en ${LL.NOMBRE_ZONA[LL.LLAVES[zl].donde]}.` : ''}`, 'bien'); }
+  }
+  estado.eco.rec.oro -= coste; A.sonar('ui-tela', 1); guardar();
 }
 function panelCanas() {
   const c = estado.pesca.cana, n = PS.IDS_PECES.filter((id) => DS.sabe(estado.descubierto, PS.clavePez(id))).length;
@@ -17018,6 +17060,7 @@ async function iniciar() {
   vecinos: (det = false) => habitantes.map((h) => (det ? [h.estado, h.oficio, +h.x.toFixed(1), +h.y.toFixed(1), h.puesto, h.ruta?.length, h.ri] : h.estado)), // pruebas: estado de cada vecino (casa, anda, trabaja, fiesta)
   recetario: () => RR.RECETAS_REINO, // pruebas
   fama: { est: () => estado.renombre, sumar: famaComarca, bajas: bajasComarca, abrir: abrirFama }, // v0.99.355 (pruebas)
+  carto: { panel: () => panelCartografo(), vender: () => venderMapas(), pista: (p: CG.Pista) => comprarPista(p), oro: () => estado.eco.rec.oro, dar: (n: number) => { estado.eco.rec.oro += n; } }, // v0.99.359 (pruebas)
   llaves: { est: () => estado.llaves, sellada: () => { const r = estado.rey; const l = MZ.mazmorrasEn(r.x - 900, r.y - 900, r.x + 900, r.y + 900, M.tipoEn, M.BASE / 2); return l.find((z) => LL.sellada(z)) ?? (l.length as unknown as MZ.Mazmorra); }, abrir: (z: MZ.Mazmorra) => abrirSellada(z), texto: (z: MZ.Mazmorra) => textoSellada(z) }, // v0.99.357 (pruebas)
   pesca: { est: () => estado.pesca, agua: () => aguaPesca(), lance: () => lance, accion: () => accion(), orilla: () => { const r = estado.rey; for (let d = 1; d < 300; d++) for (let i = 0; i < 8 * d; i++) { const a = (i / (8 * d)) * Math.PI * 2, x = Math.floor(r.x + Math.cos(a) * d) + 0.5, y = Math.floor(r.y + Math.sin(a) * d) + 0.5; if (!M.esAgua(M.tipoEn(x, y)) && M.VELOCIDAD[M.tipoEn(x, y)] > 0 && aguaDe(M.tipoEn(x + 1, y))) return [x, y]; } return null; } }, // v0.99.358 (pruebas)
   evm: { est: () => eventosMapa, poner: (tipo: EVM.TipoEv, dx = 3, dy = 0) => { const e: EVM.EventoMapa = { id: eventosMapa.sig++, tipo, x: estado.rey.x + dx, y: estado.rey.y + dy, fin: Date.now() + 6e5 }; if (tipo === 'manada') { e.vx = EVM.VEL_MANADA; e.vy = 0; } eventosMapa.lista.push(e); return e; } }, // v0.99.354 (pruebas)

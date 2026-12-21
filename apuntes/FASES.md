@@ -464,3 +464,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.356: Bestiario vivo: cada página nueva del Libro (animales, plantas, bestias, enemigos, cuevas, minerales, imperios) da oro y experiencia; al 10/25/50/75/100 % de cada capítulo, un sello con premio y +1 % de experiencia para siempre
 - v0.99.357: Mazmorras selladas: una de cada cuatro tiene sello; su llave está en otra zona (jefes de mazmorra y cofres enterrados de allí). Al abrirla queda abierta y su primer jefe da un tesoro antiguo. Llaves en la ventana Fama
 - v0.99.358: Pesca del Rey: E junto al agua (o desde el barco), pica y hay que tirar a tiempo; 36 peces por zona y agua, capítulo Peces en el Libro, perlas y botellas con mapa en la costa; cañas mejores en la Pesquería
+- v0.99.359: Casa del cartógrafo: compra tus mapas por zonas exploradas y vende mapas de mazmorras, de selladas y rumores de tesoro (5 eras)

@@ -116,6 +116,8 @@ export const MEJORAS = {
     valores: [1, 1.3, 1.7, 2.2, 3], texto: (v) => `talla joyas ×${x(v)}` },
   hipodromo: { nombres: ['Pista de cuerdas', 'Hipódromo de gradas', 'Hipódromo de hierro', 'Estadio de carreras', 'Circuito de luz del éter'],
     valores: [1, 1.4, 1.9, 2.6, 3.5], texto: (v) => `oro de las apuestas ×${x(v)}` },
+  cartografo: { nombres: ['Torre de vigía', 'Torre de mapas de piedra', 'Cúpula del catalejo', 'Observatorio con globo', 'Esfera del éter'],
+    valores: [1, 1.25, 1.5, 1.8, 2.2], texto: (v) => `paga ×${x(v)} por tus mapas y sus pistas alcanzan ${Math.round(400 * v)} casillas` },
   censo: { nombres: ['Escribanía', 'Registro de piedra', 'Oficina de vapor', 'Fichas perforadas', 'Registro del éter'],
     valores: [1, 1.3, 1.7, 2.2, 3], texto: (v) => `+${Math.round(3 * v)} % de oro por mejor recaudación` },
   aduana: { nombres: ['Garita con barrera', 'Casa de peaje', 'Aduana de hierro', 'Puesto fronterizo', 'Portal de aduanas del éter'],

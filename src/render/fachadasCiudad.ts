@@ -1,6 +1,6 @@
 // v0.99.95 — EDIFICIOS DE CIUDAD pedidos por el usuario: hospicio, vertedero, dique y cementerio. Cada uno cambia con la era
 // (materiales y piezas propias) igual que su efecto (mejorasEra.ts). 32×40 px; el suelo está en y≈37.
-import { type Ctx, type Mat, O, R, suelo, pared, zocalo, tejado, ventana, puerta, chimenea, tubo, farol, cartel, valla, luzEter, rueda } from './kit';
+import { type Ctx, type Mat, O, R, suelo, pared, zocalo, tejado, ventana, puerta, chimenea, tubo, farol, cartel, valla, luzEter, rueda, LAT, LAT_L } from './kit';
 import type { Fachada } from './fachadas';
 
 const px = (ctx: Ctx, c: string, x: number, y: number) => R(ctx, c, x, y, 1, 1);
@@ -155,6 +155,32 @@ export const FACHADAS_CIUDAD = {
     if (k.era === 5) { luzEter(ctx, 16, 24); luzEter(ctx, 5, 18); }
     cartel(ctx, k, 11, 2, 'libro', false);
     return b;
+  },
+  // v0.99.359 casa del cartógrafo: torre redonda de vigía con cono de paja y mapa en caballete (1) → torre de piedra almenada (2)
+  // → cúpula de latón con catalejo (3) → cúpula de acero con globo de observación (4) → esfera del éter que flota (5). Ala baja con taller.
+  cartografo(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    pared(ctx, k, 15, 22, 15, 15); if (k.era > 1) zocalo(ctx, k, 15, 35, 15, 2);
+    if (k.era <= 2) tejado(ctx, k, 13, 16, 19, 7);
+    else { R(ctx, O, 14, 20, 17, 3); R(ctx, k.metal[0], 15, 21, 15, 1); for (let x = 15; x < 30; x += 3) R(ctx, O, x, 17, 1, 4); }
+    ventana(ctx, k, 24, 26, 4, 4); puerta(ctx, k, 17, 29, 4, 8);
+    // torre redonda (sombras a los lados para que parezca cilíndrica)
+    pared(ctx, k, 2, 11, 13, 26); R(ctx, 'rgba(0,0,0,.22)', 2, 11, 2, 26); R(ctx, 'rgba(0,0,0,.1)', 4, 11, 1, 26); R(ctx, 'rgba(255,255,255,.14)', 11, 11, 2, 26);
+    if (k.era > 1) zocalo(ctx, k, 2, 35, 13, 2);
+    ventana(ctx, k, 7, 15, 3, 4); ventana(ctx, k, 7, 25, 3, 4);
+    if (k.era === 1) { for (let i = 0; i < 9; i++) { const w = 2 + i * 1.5; R(ctx, O, Math.round(8.5 - w / 2) - 1, 2 + i, Math.round(w) + 2, 1); R(ctx, k.tejado[0], Math.round(8.5 - w / 2), 2 + i, Math.round(w), 1); } R(ctx, O, 8, 0, 1, 3); }
+    else if (k.era === 2) { R(ctx, O, 1, 8, 15, 4); R(ctx, k.pared[0], 2, 9, 13, 2); for (const x of [2, 6, 10, 13]) { R(ctx, O, x - 1, 5, 4, 4); R(ctx, k.pared[1], x, 6, 2, 3); } }
+    else {
+      const cup = k.era === 3 ? LAT : k.era === 4 ? k.metal[0] : '#3a5a6a';
+      circ(ctx, O, 8.5, 11, 7); circ(ctx, cup, 8.5, 11, 6); R(ctx, 'rgba(255,255,255,.3)', 6, 7, 2, 2); R(ctx, O, 1, 11, 15, 1);
+      R(ctx, O, 10, 4, 9, 3); R(ctx, k.era === 3 ? LAT_L : k.metal[1], 11, 5, 7, 1); R(ctx, O, 18, 3, 2, 5); // catalejo
+      if (k.era === 4) { circ(ctx, O, 25, 6, 4.5); circ(ctx, '#c84a3a', 25, 6, 3.5); R(ctx, '#f4ecd8', 23, 5, 4, 1); R(ctx, O, 25, 10, 1, 7); }
+      if (k.era === 5) { circ(ctx, '#6ad8c0', 25, 7, 3.5); circ(ctx, '#bff4ff', 25, 7, 1.5); luzEter(ctx, 8, 20); }
+    }
+    // caballete con un mapa delante del taller
+    R(ctx, O, 27, 29, 1, 8); R(ctx, O, 30, 29, 1, 8); R(ctx, O, 26, 27, 6, 6); R(ctx, '#e8d8a8', 27, 28, 4, 4); R(ctx, '#c8322e', 28, 29, 2, 1); R(ctx, '#3a7ac0', 27, 31, 3, 1);
+    cartel(ctx, k, 19, 18, 'brujula', false);
+    return;
   },
   // aduana: garita con barrera (1) → casa de peaje de piedra (2) → aduana con balanza de hierro (3) → puesto fronterizo con inspección (4) → portal de aduanas del éter (5)
   aduana(ctx: Ctx, k: Mat) {
