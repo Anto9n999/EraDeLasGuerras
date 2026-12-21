@@ -130,7 +130,6 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.353: Cadena de mando con tarjetas anchas y requisito claro; porcentajes de Ajustes legibles
 - v0.99.354: Eventos del mundo nuevos: caravana asaltada (bandidos de verdad), manadas que migran, cometas con mineral raro y eclipse con altar; iconos pixel en los eventos del mapa
 - v0.99.355: Fama por comarca: cada comarca recuerda lo que haces (bandidos, eventos, enemigos); con más fama, descuentos y premios mayores, y desde Respetado su gente te pide encargos (limpiarla o ir a un sitio marcado). Ventana Fama en el grupo Mundo. Los territorios ya se guardan
 - v0.99.356: Bestiario vivo: cada página nueva del Libro (animales, plantas, bestias, enemigos, cuevas, minerales, imperios) da oro y experiencia; al 10/25/50/75/100 % de cada capítulo, un sello con premio y +1 % de experiencia para siempre
@@ -142,3 +141,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.362: Jefes únicos por bioma: 27 jefes con nombre en guaridas que se ven de lejos; se vencen una vez y dejan su arma legendaria (míticas nuevas)
 - v0.99.363: Colecciones por zona (fauna, plantas y minerales de cada zona: oro al 50 % y mejora permanente al 90 %) y 17 rarezas que solo salen de noche, con tormenta, niebla, nieve, lluvia o en una estación (capítulo nuevo del Libro)
 - v0.99.364: Conciencia del Rey: cada decisión moral (esclavizar, liberar, saquear, ayudar aldeas, desterrar, trabajo infantil, liberar bestias) mueve un eje de bueno a malo; cambia tu título, lo comentan consejero, pueblo y compañero, da ánimo o impuestos por miedo, sale en la crónica y cambia el texto del final
+- v0.99.365: Clases del Rey en la nueva Sala de armas: guerrero, cazador, arcanista y caudillo, más 3 ocultas según la conciencia (paladín, rey sombrío, embaucador); bonos propios, golpe especial que se carga golpeando (anillo a los pies) y maestría de 5 niveles

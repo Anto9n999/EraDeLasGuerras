@@ -182,6 +182,31 @@ export const FACHADAS_CIUDAD = {
     cartel(ctx, k, 19, 18, 'brujula', false);
     return;
   },
+  // v0.99.365 sala de armas: nave larga con bóveda de cañón, armero de lanzas y escudos delante y un muñeco de prácticas.
+  // Era 1 empalizada y lona; 2 bóveda de piedra; 3 bóveda de latón con remaches; 4 nave de acero con lucernario; 5 cristal y éter.
+  sala_armas(ctx: Ctx, k: Mat) {
+    suelo(ctx, 0, 37, 32);
+    R(ctx, '#9a8a6a', 0, 33, 32, 4); for (let x = 2; x < 30; x += 5) R(ctx, '#b8a888', x, 34, 3, 1); // arena del patio
+    pared(ctx, k, 4, 18, 24, 15); if (k.era > 1) zocalo(ctx, k, 4, 31, 24, 2);
+    const boveda = k.era === 1 ? '#c8b088' : k.era === 2 ? k.zocalo[0] : k.era === 3 ? LAT : k.era === 4 ? k.metal[0] : '#6ad8c0';
+    // bóveda de medio cañón (vista de frente: un arco)
+    circ(ctx, O, 16, 19, 13); circ(ctx, boveda, 16, 19, 12); R(ctx, O, 2, 19, 28, 2); R(ctx, k.pared[0], 4, 20, 24, 1);
+    if (k.era === 1) for (let x = 6; x < 27; x += 4) R(ctx, '#a08860', x, 9, 1, 10); // costuras de la lona
+    if (k.era === 3) for (let a = 0.2; a < Math.PI; a += 0.35) R(ctx, O, Math.round(16 - Math.cos(a) * 10), Math.round(19 - Math.sin(a) * 10), 1, 1); // remaches
+    if (k.era === 4) { R(ctx, O, 11, 6, 10, 3); R(ctx, '#bfe4f4', 12, 7, 8, 1); } // lucernario
+    if (k.era === 5) { circ(ctx, '#bff4ff', 16, 13, 3); luzEter(ctx, 16, 10); }
+    // portón con dos espadas cruzadas encima
+    R(ctx, O, 12, 24, 8, 9); R(ctx, '#3a2a1a', 13, 25, 6, 8); R(ctx, O, 16, 25, 1, 8);
+    R(ctx, '#d8d8e0', 11, 20, 1, 1); R(ctx, '#d8d8e0', 12, 21, 1, 1); R(ctx, '#d8d8e0', 13, 22, 1, 1); R(ctx, '#d8d8e0', 20, 20, 1, 1); R(ctx, '#d8d8e0', 19, 21, 1, 1); R(ctx, '#d8d8e0', 18, 22, 1, 1);
+    ventana(ctx, k, 6, 23, 3, 4); ventana(ctx, k, 23, 23, 3, 4);
+    // armero de lanzas (izquierda) y escudos colgados
+    R(ctx, O, 0, 26, 4, 1); for (const x of [0, 2]) { R(ctx, O, x, 19, 1, 14); R(ctx, '#d8d8e0', x, 18, 1, 2); }
+    circ(ctx, O, 6, 30, 2); circ(ctx, '#c83a2a', 6, 30, 1.4); circ(ctx, O, 26, 30, 2); circ(ctx, '#3a6ac0', 26, 30, 1.4);
+    // muñeco de prácticas (derecha)
+    R(ctx, O, 29, 24, 1, 10); R(ctx, O, 27, 26, 5, 1); circ(ctx, '#c8a060', 29.5, 23, 1.6); R(ctx, '#c8a060', 28, 25, 3, 4);
+    cartel(ctx, k, 12, 14, 'espada', false);
+    return;
+  },
   // v0.99.360 casa de fieras: nave larga y baja con tres puertas de jaula + pajarera de cúpula de barrotes al lado.
   // Era 1 paja y troncos; 2 piedra; 3 cúpula de latón; 4 acero y remaches; 5 barrotes de luz del éter.
   casa_fieras(ctx: Ctx, k: Mat) {

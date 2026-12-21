@@ -24,7 +24,7 @@ export const APARTADOS: Apartado[] = [
     { id: 'almacen', nombre: 'Almacenes', desc: 'Guardan más y acercan los materiales a las obras.', eds: ['almacen'] },
   ] },
   { id: 'industria', nombre: 'Industria', icono: '⚙', desc: 'Talleres, fábricas y éter.', subs: [
-    { id: 'talleres', nombre: 'Talleres', desc: 'Herrerías y fundiciones: armas y metales.', eds: ['herreria', 'forja', 'fundicion', 'latoneria', 'taller'] },
+    { id: 'talleres', nombre: 'Talleres', desc: 'Herrerías y fundiciones: armas y metales.', eds: ['herreria', 'forja', 'fundicion', 'latoneria', 'taller', 'sala_armas'] },
     { id: 'fabricas', nombre: 'Fábricas', desc: 'Producción a gran escala.', eds: ['fabrica', 'aceria', 'fabrica_bombas', 'taller_amuletos'] },
     { id: 'cadenas', nombre: 'Cadenas industriales', desc: 'Forestal, agrícola y del metal: fábricas que transforman la materia prima en mercancías, solas, y una terminal que las vende.', eds: ['tablonera', 'ebanisteria', 'molino_vapor', 'conservera', 'laminadora', 'fabrica_maquinaria', 'hilanderia', 'sastreria', 'terminal_carga'] },
     { id: 'unicas', nombre: 'Fábricas únicas', desc: 'Una por ciudad: piden mercancías de varias cadenas y dan un gran bono mientras las tengan.', eds: ['taller_real', 'conserveria_imperial', 'fabrica_locomotoras'] },

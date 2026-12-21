@@ -118,6 +118,8 @@ export const MEJORAS = {
     valores: [1, 1.4, 1.9, 2.6, 3.5], texto: (v) => `oro de las apuestas ×${x(v)}` },
   casa_fieras: { nombres: ['Corral de crías', 'Perrera de piedra', 'Pajarera de latón', 'Casa de fieras de acero', 'Santuario de fieras del éter'],
     valores: [1, 1.2, 1.45, 1.75, 2.1], texto: (v) => `los compañeros crecen ×${x(v)} más rápido` },
+  sala_armas: { nombres: ['Patio de armas', 'Sala de armas de piedra', 'Arsenal de latón', 'Galería de acero', 'Salón de las clases del éter'],
+    valores: [1, 1.15, 1.3, 1.5, 1.75], texto: (v) => `los bonos de la clase del Rey ×${x(v)}` },
   cartografo: { nombres: ['Torre de vigía', 'Torre de mapas de piedra', 'Cúpula del catalejo', 'Observatorio con globo', 'Esfera del éter'],
     valores: [1, 1.25, 1.5, 1.8, 2.2], texto: (v) => `paga ×${x(v)} por tus mapas y sus pistas alcanzan ${Math.round(400 * v)} casillas` },
   censo: { nombres: ['Escribanía', 'Registro de piedra', 'Oficina de vapor', 'Fichas perforadas', 'Registro del éter'],
