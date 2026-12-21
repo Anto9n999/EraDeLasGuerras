@@ -258,6 +258,7 @@ export const pagarTributo = (tratado: number) => rpc<Record<string, number>>('er
 export const sabotear = (destino: string) => rpc<number>('era_sabotear', { destino });
 export const enviarCaravana = (destino: string, carga: Record<string, number>) => rpc<{ id: number }>('era_enviar_caravana', { destino, carga });
 export const asaltarCaravana = (caravana: number) => rpc<Record<string, number>>('era_asaltar_caravana', { caravana });
+export const escoltarCaravana = (caravana: number) => rpc<null>('era_escoltar_caravana', { caravana });
 export async function listarTratados(): Promise<Tratado[] | null> {
   if (!compartido) return null;
   if (!cuenta) return null;
@@ -276,13 +277,14 @@ export async function entregarCaravanas(): Promise<void> {
 export async function listarCaravanas(): Promise<Caravana[] | null> {
   if (!compartido) return null;
   if (!nubeConfigurada) return null;
-  const r = await conLimite(db().from('era_caravanas').select('id,de,para,de_nombre,para_nombre,x0,y0,x1,y1,salida,llegada,carga,asaltada').limit(400), 8000, null);
+  const r = await conLimite(db().from('era_caravanas').select('id,de,para,de_nombre,para_nombre,x0,y0,x1,y1,salida,llegada,carga,asaltada,escolta,escolta_nombre').limit(400), 8000, null);
   if (!r || r.error || !r.data) return null;
   return r.data.map((f) => ({
     id: Number(f.id), de: String(f.de), para: String(f.para), deNombre: String(f.de_nombre ?? ''), paraNombre: String(f.para_nombre ?? ''),
     x0: Number(f.x0), y0: Number(f.y0), x1: Number(f.x1), y1: Number(f.y1),
     salida: Date.parse(String(f.salida)) || 0, llegada: Date.parse(String(f.llegada)) || 0,
     carga: (f.carga as Caravana['carga']) ?? {}, asaltada: !!f.asaltada,
+    escolta: f.escolta ? String(f.escolta) : undefined, escoltaNombre: String(f.escolta_nombre ?? ''),
   }));
 }
 

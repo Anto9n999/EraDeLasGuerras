@@ -134,6 +134,8 @@ export function textoErrorAsalto(msg: string): string {
     case 'NO_AGRESION': return 'Tienes un pacto de no agresión con ese rey.';
     case 'SIN_ALIANZA': return 'No estás en ninguna alianza.';
     case 'NO_EXISTE': return 'Esa ciudad ya no existe.';
+    case 'YA_ESCOLTADA': return 'Esa caravana ya tiene escolta.';
+    case 'YA_ESCOLTAS': return 'Ya escoltas otra caravana: espera a que llegue.';
     case 'DEMASIADOS_MENSAJES': return 'Demasiados mensajes seguidos: espera un minuto.';
     default: return 'No se pudo: ' + msg.slice(0, 80);
   }

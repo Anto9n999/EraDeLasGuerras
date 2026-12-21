@@ -321,6 +321,7 @@ import { imgItem, spriteItem } from './render/itemsPixel';
 import * as LG from './juego/logros';
 import type { IdTec } from './juego/tecnologia';
 import type { Caravana, Tratado } from './juego/comercio';
+import * as RUT from './juego/rutasComerciales';
 
 import { version as VERSION_PKG } from '../package.json';
 
@@ -1314,7 +1315,7 @@ function pintarPestanaExtra() {
             <button class="mini" data-mundo="sabotear" data-uid="${c.uid}" data-test="mundo-sabotear">💣 Sabotear (${SP.COSTE_SABOTAJE} oro)</button>
           </div>
           <div class="regalo"><input type="text" maxlength="300" placeholder="Mensaje para ${esc(c.jugador)}…" data-msg="${c.uid}" /><button class="mini" data-mundo="mensaje" data-uid="${c.uid}" data-test="mundo-mensaje">✉ Enviar</button></div>
-          <div class="regalo"><select data-car-r>${opcionesRecurso()}</select><input type="number" min="1" step="50" value="200" data-car-v /><button class="mini" data-mundo="caravana" data-uid="${c.uid}" data-test="mundo-caravana">🐪 Enviar caravana</button></div>
+          <div class="regalo"><select data-car-r>${opcionesRecurso()}</select><input type="number" min="1" step="50" value="200" data-car-v /><button class="mini" data-mundo="caravana" data-uid="${c.uid}" data-test="mundo-caravana">🐪 Enviar caravana</button><select data-ruta-m title="Cada cuánto se repite la ruta fija">${RUT.INTERVALOS_MIN.map((m) => `<option value="${m}">cada ${m} min</option>`).join('')}</select><button class="mini" data-mundo="ruta" data-uid="${c.uid}" data-test="mundo-ruta" title="Manda esa misma caravana sola, cada cierto tiempo">🔁 Ruta fija</button></div>
           <div class="regalo"><select data-trat><option value="no-agresion">📜 No agresión</option><option value="tributo-yo">💰 Ofrecer tributo</option><option value="tributo-el">💰 Pedir tributo</option></select><input type="number" min="1" max="500" value="20" title="Cantidad por hora (tributo)" data-trat-v /><select data-trat-r>${opcionesRecurso()}</select><button class="mini" data-mundo="tratado" data-uid="${c.uid}" data-test="mundo-tratado">Proponer</button></div>
         </div>`;
       }).join('');
@@ -1538,7 +1539,9 @@ function caravanaAsaltable() {
 /** Cada fotograma: avisar (una vez) cuando el Rey se acerca a una caravana ajena. */
 function avisoCaravanas() {
   const k = caravanaAsaltable();
-  if (k && !avisadas.has(k.id)) { avisadas.add(k.id); avisar(`🐪 Caravana de ${k.deNombre} hacia ${k.paraNombre}: pulsa E para asaltarla (te llevas la mitad).`); }
+  if (k && !avisadas.has(k.id)) { avisadas.add(k.id); avisar(`🐪 Caravana de ${k.deNombre} hacia ${k.paraNombre}: pulsa E para asaltarla (te llevas ${k.escolta ? 'un cuarto' : 'la mitad'})${k.escolta ? '' : ' o Mayús+E para escoltarla (cobras el 10 %)'}.`); return; }
+  const e = caravanaEscoltable();
+  if (e && !avisadas.has(e.id)) { avisadas.add(e.id); avisar(`🛡 Caravana de ${e.deNombre} hacia ${e.paraNombre}: pulsa Mayús+E para escoltarla (cobras el 10 % al llegar).`); }
 }
 async function asaltarCaravanaUI(k: Caravana) {
   const r = await N.asaltarCaravana(k.id);
@@ -1550,16 +1553,66 @@ async function asaltarCaravanaUI(k: Caravana) {
   k.asaltada = true;
   guardar();
 }
-async function enviarCaravanaUI(uid: string, r: Recurso, v: number) {
+async function enviarCaravanaUI(uid: string, r: Recurso, v: number, desdeRuta = false): Promise<boolean> {
   const carga = { [r]: Math.floor(v) } as Partial<Record<Recurso, number>>;
   const no = !estado.ciudad ? 'Funda tu ciudad antes de comerciar.' : CO.motivoNoCarga(estado.eco.rec, carga);
-  if (no) return avisar(no, 'mal');
+  if (no) { if (!desdeRuta) avisar(no, 'mal'); return false; }
   const res = await N.enviarCaravana(uid, carga as Record<string, number>);
-  if (!res.ok) return avisar(/DEMASIADAS_CARAVANAS/.test(res.error) ? 'Ya tienes 3 caravanas en camino.' : D.textoErrorAsalto(res.error), 'mal');
+  if (!res.ok) { if (!desdeRuta) avisar(/DEMASIADAS_CARAVANAS/.test(res.error) ? 'Ya tienes 3 caravanas en camino.' : D.textoErrorAsalto(res.error), 'mal'); return false; }
   estado.eco.rec[r] -= Math.floor(v);
-  avisar(`🐪 Caravana en camino hacia ${nombreDe(uid)} con ${textoRec(carga)}. ¡Cuidado con los asaltantes!`, 'bien');
+  avisar(`🐪 ${desdeRuta ? 'Ruta comercial: caravana' : 'Caravana'} en camino hacia ${nombreDe(uid)} con ${textoRec(carga)}. ¡Cuidado con los asaltantes!`, 'bien');
   guardar();
   void refrescarCaravanas();
+  return true;
+}
+// v0.99.374: rutas comerciales fijas (se guardan en este navegador, por cuenta) y escolta de caravanas
+const claveRutas = () => `era.rutas.v1:${N.cuentaActual()?.uid ?? ''}`;
+let rutas: RUT.Ruta[] = [], rutasDe = '', rutasT = -1e9, rutaOcupada = false;
+function cargarRutas() {
+  const uid = N.cuentaActual()?.uid ?? '';
+  if (uid === rutasDe) return;
+  rutasDe = uid;
+  try { rutas = uid ? RUT.limpiarRutas(JSON.parse(localStorage.getItem(claveRutas()) ?? '[]')) : []; } catch { rutas = []; }
+}
+const guardarRutas = () => { try { localStorage.setItem(claveRutas(), JSON.stringify(rutas)); } catch { /* sin espacio */ } };
+function anadirRutaUI(uid: string, r: Recurso, v: number, cadaMin: number) {
+  const yo = N.cuentaActual()?.uid ?? '';
+  cargarRutas();
+  const no = !estado.ciudad ? 'Funda tu ciudad antes de comerciar.' : RUT.motivoNoRuta(rutas, uid, r, v, cadaMin, yo);
+  if (no) return avisar(no, 'mal');
+  rutas.push(RUT.nuevaRuta(uid, nombreDe(uid), r, v, cadaMin, Date.now()));
+  guardarRutas(); firmaReinos = '';
+  avisar(`🔁 Ruta fija creada: ${v} de ${r} a ${nombreDe(uid)} cada ${cadaMin} min (mientras tengas el juego abierto).`, 'bien');
+  pintarTratados();
+}
+/** Cada pocos segundos: si a una ruta le toca y hay sitio y recursos, manda su caravana. */
+async function tickRutas() {
+  rutasT = performance.now();
+  cargarRutas();
+  if (!rutas.length || rutaOcupada || !estado.ciudad) return;
+  const yo = N.cuentaActual()?.uid; if (!yo) return;
+  const ahora = Date.now();
+  const enCamino = caravanas.filter((k) => k.de === yo && CO.posicionCaravana(k, ahora).t < 1).length;
+  const r = RUT.rutaQueToca(rutas, ahora, estado.eco.rec, enCamino);
+  if (!r) return;
+  rutaOcupada = true;
+  try {
+    r.ultimo = ahora; guardarRutas(); // aunque falle, no se reintenta hasta el próximo turno
+    await enviarCaravanaUI(r.destino, r.recurso, r.cantidad, true);
+  } finally { rutaOcupada = false; }
+}
+const escoltando = (yo: string) => caravanas.some((k) => k.escolta === yo && CO.posicionCaravana(k, Date.now()).t < 1);
+function caravanaEscoltable() {
+  const yo = N.cuentaActual()?.uid;
+  if (!yo) return null;
+  const ahora = Date.now(), ya = escoltando(yo);
+  return caravanas.find((k) => !CO.motivoNoEscoltar(k, yo, estado.rey, ahora, ya)) ?? null;
+}
+async function escoltarCaravanaUI(k: Caravana) {
+  const r = await N.escoltarCaravana(k.id);
+  if (!r.ok) return avisar(D.textoErrorAsalto(r.error), 'mal');
+  k.escolta = N.cuentaActual()?.uid; k.escoltaNombre = 'Tú';
+  avisar(`🛡 Escoltas la caravana de ${k.deNombre} hacia ${k.paraNombre}: cobrarás el 10 % al llegar y un asalto se llevará la mitad de lo normal. No te alejes de ella.`, 'bien');
 }
 async function proponerTratadoUI(uid: string, clase: string, cantidad: number, recurso: Recurso) {
   const tipo = clase === 'no-agresion' ? 'no-agresion' : 'tributo';
@@ -1573,12 +1626,13 @@ function pintarTratados() {
   const yo = N.cuentaActual()?.uid ?? '';
   const prop = tratados.filter((t) => t.estado === 'propuesto'), act = tratados.filter((t) => t.estado === 'activo');
   const fila = (t: Tratado, botones: string, nota = '') => `<div class="carta tipo-mensaje"><div class="quien"><b>📜 ${esc(CO.textoTratado(t, yo, nombreDe))}</b><span class="rel">${nota}</span></div><div class="acciones-dip">${botones}</div></div>`;
-  $('reinos-tratados').innerHTML = `<p class="consejo">Tratados con otros reyes: la NO AGRESIÓN impide asaltaros (también vuestras caravanas); el TRIBUTO paga cada hora una cantidad de un recurso. Se proponen desde «Todos los reinos».</p>`
+  $('reinos-tratados').innerHTML = `<p class="consejo">Tratados con otros reyes: la NO AGRESIÓN impide asaltaros (también vuestras caravanas); el TRIBUTO paga cada hora una cantidad de un recurso. Una caravana con ESCOLTA (Mayús+E junto a ella) pierde menos si la asaltan y el escolta cobra el 10 %. Se proponen desde «Todos los reinos».</p>`
     + (!tratados.length ? '<p class="vacio">No tienes tratados.</p>' : '')
     + prop.map((t) => t.b === yo
       ? fila(t, `<button class="mini primario" data-mundo="aceptar" data-id="${t.id}" data-test="trat-aceptar">Aceptar</button><button class="mini" data-mundo="rechazar" data-id="${t.id}">Rechazar</button>`, 'te lo proponen')
       : fila(t, `<button class="mini" data-mundo="romper" data-id="${t.id}">Retirar</button>`, 'esperando respuesta')).join('')
-    + act.map((t) => fila(t, `<button class="mini peligro" data-mundo="romper" data-id="${t.id}">Romper</button>`, 'en vigor')).join('');
+    + act.map((t) => fila(t, `<button class="mini peligro" data-mundo="romper" data-id="${t.id}">Romper</button>`, 'en vigor')).join('')
+    + (() => { cargarRutas(); const ah = Date.now(); return `<h4>Rutas comerciales fijas</h4>` + (!rutas.length ? '<p class="vacio">Sin rutas. En «Todos los reinos» elige un rey y pulsa «Ruta fija».</p>' : rutas.map((r) => `<div class="carta tipo-mensaje"><div class="quien"><b>🔁 ${r.cantidad} de ${esc(r.recurso)} a ${esc(r.destinoNombre || nombreDe(r.destino))}</b><span class="rel">cada ${r.cadaMin} min · próxima en ${Math.ceil(RUT.faltaRuta(r, ah) / 60000)} min</span></div><div class="acciones-dip"><button class="mini" data-mundo="quitar-ruta" data-rid="${esc(r.id)}">Quitar</button></div></div>`).join('')); })();
 }
 $('dlg-reinos').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-mundo]');
@@ -1586,6 +1640,8 @@ $('dlg-reinos').addEventListener('click', (e) => {
   const a = b.dataset.mundo!, uid = b.dataset.uid ?? '', id = Number(b.dataset.id);
   const val = (sel: string) => b.parentElement!.querySelector<HTMLInputElement | HTMLSelectElement>(sel)?.value ?? '';
   if (a === 'caravana') void enviarCaravanaUI(uid, val('[data-car-r]') as Recurso, Number(val('[data-car-v]')));
+  else if (a === 'ruta') anadirRutaUI(uid, val('[data-car-r]') as Recurso, Number(val('[data-car-v]')), Number(val('[data-ruta-m]')));
+  else if (a === 'quitar-ruta') { rutas = rutas.filter((r) => r.id !== b.dataset.rid); guardarRutas(); pintarTratados(); }
   else if (a === 'tratado') void proponerTratadoUI(uid, val('[data-trat]'), Number(val('[data-trat-v]')), val('[data-trat-r]') as Recurso);
   else if (a === 'aceptar' && tratados.filter((t) => t.estado === 'activo').length >= E.maxTratados(estado.eco)) avisar(`No puedes tener más de ${E.maxTratados(estado.eco)} tratados a la vez: mejora la Embajada o rompe alguno.`, 'mal');
   else if (a === 'aceptar' || a === 'rechazar') void N.responderTratado(id, a === 'aceptar').then((r) => { if (!r.ok) avisar(D.textoErrorAsalto(r.error), 'mal'); else avisar(a === 'aceptar' ? '📜 Tratado en vigor.' : 'Tratado rechazado.', a === 'aceptar' ? 'bien' : ''); void refrescarTratados(); });
@@ -1888,6 +1944,7 @@ function cicloNube() {
   if (N.nubeConfigurada && !enInicio && pestanaReinos === 'temporada' && !$('dlg-reinos').hidden && t - rankingTT > 30000) void refrescarRankingTemporada();
   if (N.nubeConfigurada && !enInicio && t - caravanasT > 20000) void refrescarCaravanas();
   if (N.nubeConfigurada && !enInicio) avisoCaravanas();
+  if (N.nubeConfigurada && !enInicio && t - rutasT > 15000) void tickRutas();
 }
 function guardarAlCerrar() {
   guardarLocal();
@@ -2331,7 +2388,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyG') cambiarOrden();
   if (e.code === 'KeyZ' && !e.repeat) alternarTactico();
   if (e.code === 'KeyP' && !e.repeat) abrirInformes();
-  if (e.code === 'KeyE') accion();
+  if (e.code === 'KeyE' && e.shiftKey && !e.repeat) { const ke = caravanaEscoltable(); if (ke) void escoltarCaravanaUI(ke); else accion(); }
+  else if (e.code === 'KeyE') accion();
   if (e.code === 'Space' && !e.repeat) { if (estado.modo === 'rey') dashRey(); else atacarRey(); } // v0.99.222: en modo rey, Espacio = esquivar (atacar = clic)
   if (e.code === 'KeyJ' && !e.repeat) atacarRey();
   if (e.code === 'KeyX' && !e.repeat) hachazo();

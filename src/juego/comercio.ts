@@ -11,6 +11,8 @@ export interface Caravana {
   id: number; de: string; para: string; deNombre: string; paraNombre: string;
   x0: number; y0: number; x1: number; y1: number; salida: number; llegada: number;
   carga: Partial<Record<Recurso, number>>; asaltada: boolean;
+  /** v0.99.374: rey que la escolta (opcional) */
+  escolta?: string; escoltaNombre?: string;
 }
 export interface Tratado {
   id: number; a: string; b: string; tipo: 'no-agresion' | 'tributo'; estado: 'propuesto' | 'activo';
@@ -39,7 +41,7 @@ export function motivoNoCarga(rec: Partial<Record<Recurso, number>>, carga: Part
 }
 /** ¿Puede el Rey asaltar esta caravana? */
 export function motivoNoAsaltarCaravana(k: Caravana, yo: string, rey: { x: number; y: number }, ahora: number, noAgresionCon: (uid: string) => boolean): string | null {
-  if (k.de === yo || k.para === yo) return 'Es tu caravana (o va para ti).';
+  if (k.de === yo || k.para === yo || k.escolta === yo) return 'Es tu caravana (o la escoltas).';
   if (k.asaltada) return 'Esa caravana ya fue asaltada.';
   const p = posicionCaravana(k, ahora);
   if (p.llegada) return 'Ya ha llegado.';
@@ -47,6 +49,30 @@ export function motivoNoAsaltarCaravana(k: Caravana, yo: string, rey: { x: numbe
   if (Math.hypot(p.x - rey.x, p.y - rey.y) > ALCANCE_ASALTO) return 'Acércate más a la caravana.';
   return null;
 }
+// ---------------- v0.99.374: escolta (= supabase/escolta_v099374.sql) ----------------
+export const ALCANCE_ESCOLTA = 2.5;
+export const PARTE_ESCOLTA = 0.1; // del total, la cobra el escolta al llegar
+export const PARTE_ASALTO = 0.5, PARTE_ASALTO_ESCOLTADA = 0.25;
+/** Qué parte de la carga se lleva un asalto. */
+export const parteAsalto = (k: Pick<Caravana, 'escolta'>) => (k.escolta ? PARTE_ASALTO_ESCOLTADA : PARTE_ASALTO);
+/** Lo que cobra el escolta de una carga (entero por recurso, como el servidor). */
+export function pagoEscolta(carga: Partial<Record<Recurso, number>>): Partial<Record<Recurso, number>> {
+  const o: Partial<Record<Recurso, number>> = {};
+  for (const r of RECURSOS) { const p = Math.floor((carga[r] ?? 0) * PARTE_ESCOLTA); if (p > 0) o[r] = p; }
+  return o;
+}
+/** ¿Puede el Rey escoltar esta caravana? (una sola a la vez) */
+export function motivoNoEscoltar(k: Caravana, yo: string, rey: { x: number; y: number }, ahora: number, yaEscolta: boolean): string | null {
+  if (k.de === yo || k.para === yo) return 'Es tu caravana (o va para ti).';
+  if (k.escolta) return k.escolta === yo ? 'Ya la escoltas.' : 'Ya tiene escolta.';
+  if (k.asaltada) return 'Esa caravana ya fue asaltada.';
+  if (yaEscolta) return 'Ya escoltas otra caravana.';
+  const p = posicionCaravana(k, ahora);
+  if (p.llegada) return 'Ya ha llegado.';
+  if (Math.hypot(p.x - rey.x, p.y - rey.y) > ALCANCE_ESCOLTA) return 'Acércate más a la caravana.';
+  return null;
+}
+
 /** Texto corto de un tratado visto por mí. */
 export function textoTratado(t: Tratado, yo: string, nombreDe: (uid: string) => string) {
   const otro = t.a === yo ? t.b : t.a;
