@@ -96,9 +96,21 @@ const ARTE: Record<string, string[]> = {
   dinero: ['............', '.kkkkkkkkkk.', 'kgggggggggk.', 'kgGkkggkkGgk', 'kggkgYYgkggk', 'kggkgYYgkggk', 'kgGkkggkkGgk', 'kgggggggggk.', '.kkkkkkkkkk.', '............', '............', '............'],
   planta: ['............', '...kk..kk...', '..kgk..kgk..', '..kggkkggk..', '...kggggk...', '....kggk....', '.....kk.....', '.....kk.....', '...kkkkkk...', '...knnnnk...', '....knnk....', '....kkkk....'],
   fiesta: ['....k.......', '...kyk......', '...kyyk.....', '..kyrryk....', '..kyyyyk....', '.kyrryyyk...', '.kyyyyyrrk..', 'kyrryyyyyk..', 'kyyyyyrrrrk.', 'kkkkkkkkkkk.', '..b..r..g...', '............'],
+  // v0.99.354: exploración (eventos del mundo, pesca, llaves, compañeros)
+  cometa: ['............', '.........kk.', '........kYYk', '.......kYwYk', '...s..kYYYk.', '..s..keYYk..', '.s..keyek...', 's..keyek....', '..keyek.....', '.keek.......', '.kk.........', '............'],
+  luna: ['....kkkk....', '..kkSSSSkk..', '.kSSdddddSk.', '.kSddddddSk.', 'kSddddddddSk', 'kSddddddddSk', 'kSddddddddSk', 'kSddddddddSk', '.kSddddddSk.', '.kSSddddSSk.', '..kkSSSSkk..', '....kkkk....'],
+  huella: ['............', '..kk....kk..', '.kNNk..kNNk.', '.kNNk..kNNk.', '..kk....kk..', '....kkkk....', '...kNNNNk...', '..kNNNNNNk..', '..kNNNNNNk..', '...kNNNNk...', '....kkkk....', '............'],
+  pez: ['............', '............', '....kkkk....', '..kkbbbbkk.k', '.kbbcbbbbbkk', 'kbwkbbbbbbbk', 'kbbbbbbbbbbk', '.kbbbBbbbbkk', '..kkbbbbkk.k', '....kkkk....', '............', '............'],
+  cana: ['..........kk', '.........knk', '........knk.', '.......knk.s', '......knk..s', '.....knk...s', '....knk....s', '...knk.....s', '..kyk.....kk', '.kyk......kk', 'kNk.........', 'kk..........'],
+  llave: ['..kkkk......', '.kyyyyk.....', 'kyykkyyk....', 'kyk..kyk....', 'kyykkyyk....', '.kyyyyk.....', '..kyyk......', '..kyyk......', '..kyykk.....', '..kyyyyk....', '..kyykk.....', '..kkk.......'],
+  brujula: ['....kkkk....', '..kkmmmmkk..', '.kmwwwwwwmk.', '.kwwwrwwwwk.', 'kmwwwrrwwwmk', 'kmwwrkrwwwmk', 'kmwwwkbwwwmk', 'kmwwwbbwwwmk', '.kwwwbwwwwk.', '.kmwwwwwwmk.', '..kkmmmmkk..', '....kkkk....'],
+  carpa: ['.....kk.....', '.....kr.....', '....krwk....', '...krrwwk...', '..krrwwrrk..', '.krrwwrrwwk.', 'krrwwrrwwrrk', 'kkkkkkkkkkkk', '.kwrk..kwrk.', '.kwrk..kwrk.', '.kwrk..kwrk.', '.kkkk..kkkk.'],
+  perla: ['............', '............', '....kkkk....', '...kwwwlk...', '..kwwwwllk..', '..kwwwllsk..', '..kwllllsk..', '...klllsk...', '....kkkk....', '............', '............', '............'],
+  lobo: ['............', '.k...k......', '.kk.kk......', '.ksksk......', 'kssssskk....', 'kskssssskkk.', '.kssssssssk.', '..kssssssssk', '..ksssssssk.', '..ksk..ksk..', '..ksk..ksk..', '..kk...kk...'],
 };
 /** Qué emoji va con qué icono. */
 const DE_EMOJI: Record<string, string> = {
+  '☄': 'cometa', '🌠': 'cometa', '🌑': 'luna', '🌙': 'luna', '🐾': 'huella', '🐟': 'pez', '🐠': 'pez', '🎣': 'cana', '🔑': 'llave', '🗝': 'llave', '🧭': 'brujula', '🎪': 'carpa', '🦪': 'perla', '🐺': 'lobo',
   '⚔': 'espadas', '✔': 'check', '✓': 'check', '✅': 'check', '✖': 'cruz', '✘': 'cruz', '❌': 'cruz', '⛏': 'pico', '🛡': 'escudo', '🔥': 'fuego', '📜': 'pergamino', '👑': 'corona',
   '🏰': 'castillo', '🏯': 'castillo', '🎁': 'cofre', '👷': 'obrero', '☠': 'calavera', '💀': 'calavera', '🍞': 'pan', '🔒': 'candado', '🔓': 'abierto', '💰': 'bolsa', '🪙': 'moneda',
   '📦': 'caja', '🚂': 'tren', '🗡': 'daga', '🏠': 'casa', '🏡': 'casa', '🏘': 'casas', '😊': 'contento', '😀': 'contento', '😄': 'contento', '😐': 'neutral', '😠': 'enfadado', '😡': 'enfadado',

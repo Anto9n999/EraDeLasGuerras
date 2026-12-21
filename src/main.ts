@@ -985,6 +985,7 @@ function dibujarClima() {
   }
   if (tiempo === 'despejado' || tiempo === 'niebla') dibujarParticulasEstacion(luz);
   if (tiempo === 'niebla') { ctx.fillStyle = 'rgba(230,235,240,0.28)'; ctx.fillRect(0, 0, W, H); }
+  if (EVM.hayEclipse(eventosMapa) && !enCueva) { ctx.fillStyle = 'rgba(14,8,34,0.42)'; ctx.fillRect(0, 0, W, H); } // v0.99.354: eclipse
   if (tiempo === 'lluvia' || tiempo === 'tormenta' || tiempo === 'monzon') { ctx.fillStyle = tiempo === 'monzon' ? 'rgba(20,40,50,0.32)' : 'rgba(30,40,60,0.2)'; ctx.fillRect(0, 0, W, H); }
   if (tiempo === 'ventisca') { ctx.fillStyle = 'rgba(220,230,245,0.3)'; ctx.fillRect(0, 0, W, H); }
   if (CL.estacionDe(t) === 'invierno') { ctx.fillStyle = 'rgba(200,220,255,0.07)'; ctx.fillRect(0, 0, W, H); }
@@ -8426,14 +8427,38 @@ function actualizarEventosMapa(dt: number) {
     return null;
   };
   for (const m of EVM.tick(eventosMapa, ahora, Math.random, pos)) avisar(m, 'bien');
+  EVM.mover(eventosMapa, 0.25, (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0 && !MAR.navegable(M.tipoEn(x, y)), Math.random); // v0.99.354: manadas
+  for (const e of eventosMapa.lista) if (e.tipo === 'asaltada' && !e.banda) soltarBandidosCaravana(e); // v0.99.354
   const ev = EVM.cerca(eventosMapa, r.x, r.y);
   if (!ev) return;
-  const eco = estado.eco, c = EVM.cobrar(ev, E.eraDe(eco), eco.rec.oro ?? 0, Math.random);
+  const eco = estado.eco, vivos = ev.banda ? estado.mil.unidades.filter((u) => u.zona === ev.banda && u.vida > 0).length : 0;
+  const c = EVM.cobrar(ev, E.eraDe(eco), eco.rec.oro ?? 0, Math.random, vivos);
   if (!c.ok) { if (!ev.avisado) { ev.avisado = true; avisar(c.aviso, 'mal'); } return; }
   for (const [k, v] of Object.entries(c.cuesta ?? {})) eco.rec[k as E.Recurso] = Math.max(0, (eco.rec[k as E.Recurso] ?? 0) - v);
   for (const [k, v] of Object.entries(c.da)) eco.rec[k as E.Recurso] = (eco.rec[k as E.Recurso] ?? 0) + v;
   eventosMapa.lista = eventosMapa.lista.filter((q) => q.id !== ev.id);
+  premiosEvento(ev, c);
   A.sonar('botin', 0.7, 200); avisar(c.aviso, 'bien'); guardar();
+}
+/** v0.99.354: bandidos alrededor de una caravana asaltada (la banda de la zona, como los asaltadores de caminos). */
+function soltarBandidosCaravana(e: EVM.EventoMapa) {
+  const era = E.eraDe(estado.eco), z = ASL.zonaAsalto(e.x, e.y) || 1, b = ASL.elegir(z, era, Math.random()), mult = ASL.multEra(b, era);
+  e.banda = 'evm:' + e.id; const lista = ASL.tropas(b).slice(0, 5), casa = { x: e.x, y: e.y };
+  lista.forEach((t, i) => { const a = (i / lista.length) * Math.PI * 2; C.crearUnidad(estado.mil, t as C.TipoU, 'horda', e.x + Math.cos(a) * 2.2, e.y + Math.sin(a) * 1.8, { zona: e.banda, casa, mult }); });
+}
+/** v0.99.354: lo que dan los eventos nuevos además de recursos: trofeos de la manada, mineral del cometa, experiencia. */
+function premiosEvento(ev: EVM.EventoMapa, c: EVM.Cobro) {
+  if (c.trofeos) {
+    const sp = FA.especieSalvaje(M.tipoEn(ev.x, ev.y), Math.random()) ?? FA.SALVAJES[Math.floor(Math.random() * FA.SALVAJES.length)];
+    estado.registro.fauna[sp] = (estado.registro.fauna[sp] ?? 0) + c.trofeos;
+    if (DS.descubrir(estado.descubierto, DS.claveFauna(sp))) avisar(`Descubierto: ${FA.FAUNA[sp].nombre} (libro del mundo)`, 'bien');
+  }
+  if (c.mineral) {
+    const zona = MI.zonaMin(ev.x, ev.y), tier = Math.min(MI.TIER_MAX_ZONA[zona] ?? 9, 2 + E.eraDe(estado.eco));
+    const l = MI.mineralesTier(tier).filter((i) => MI.deZona(MI.MINERALES[i], zona)), id = l[Math.floor(Math.random() * l.length)];
+    if (id && MI.dar(estado.equipo, id, 1)) avisar(`Mineral nuevo: ${MI.MINERALES[id].nombre}.`, 'bien');
+  }
+  if (c.xp) ganarXp(c.xp);
 }
 function dibujarEventosMapa() {
   const s = cam.s;
@@ -8446,8 +8471,8 @@ function dibujarEventosMapa() {
     ctx.save();
     ctx.globalAlpha = 0.45 + pulso * 0.25; ctx.fillStyle = info.color; ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 1; ctx.strokeStyle = '#2a1a0c'; ctx.lineWidth = Math.max(1, s / 14); ctx.stroke();
-    ctx.font = `${Math.round(Math.max(12, s * 0.8))}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(info.icono, x, y + 1);
-    if (s >= 10) { ctx.font = `${Math.round(Math.max(10, s * 0.38))}px sans-serif`; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeText(info.nombre, x, y - rad - 6); ctx.fillText(info.nombre, x, y - rad - 6); }
+    IC.pintarEmoji(ctx, info.icono, x, y + 1, Math.max(12, s * 0.8)); // v0.99.354: icono pixel (el emoji se borraba)
+    if (s >= 10) { ctx.textAlign = 'center'; ctx.font = `${Math.round(Math.max(10, s * 0.38))}px sans-serif`; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeText(info.nombre, x, y - rad - 6); ctx.fillText(info.nombre, x, y - rad - 6); }
     ctx.restore();
   }
 }
@@ -16795,6 +16820,7 @@ async function iniciar() {
   arcana: { liberar: liberarArcana, est: paEst, accion: accionArcana, guaridas: guaridasArcanas, cita: () => citaComp }, // v0.99.332 (pruebas)
   vecinos: (det = false) => habitantes.map((h) => (det ? [h.estado, h.oficio, +h.x.toFixed(1), +h.y.toFixed(1), h.puesto, h.ruta?.length, h.ri] : h.estado)), // pruebas: estado de cada vecino (casa, anda, trabaja, fiesta)
   recetario: () => RR.RECETAS_REINO, // pruebas
+  evm: { est: () => eventosMapa, poner: (tipo: EVM.TipoEv, dx = 3, dy = 0) => { const e: EVM.EventoMapa = { id: eventosMapa.sig++, tipo, x: estado.rey.x + dx, y: estado.rey.y + dy, fin: Date.now() + 6e5 }; if (tipo === 'manada') { e.vx = EVM.VEL_MANADA; e.vy = 0; } eventosMapa.lista.push(e); return e; } }, // v0.99.354 (pruebas)
   asaltos: () => [...asaltos.values()].map((a) => ({ clave: a.clave, activo: asaltosActivos.has(a.clave), rotas: a.rotas, n: a.tipos.length, R: a.R, fx: a.fx, fy: a.fy, danadas: a.vida.filter((v, i) => v < a.max[i]).length })), // pruebas v0.99.194
   estado, cam, M, E, stats, red, D,
   interrogar: (id: number) => interrogar(id), abrirFundar: () => abrirFundar(), atacar: () => atacarRey(), hachazo: () => hachazo(),
