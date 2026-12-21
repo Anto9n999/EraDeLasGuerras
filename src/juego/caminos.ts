@@ -53,58 +53,74 @@ export function viajeros(b: Edificio) {
   return Math.round(d.trabajadores * (1 + 0.5 * (b.nivel - 1)));
 }
 
-export function analizar(caminos: ReadonlySet<number>, castillo: Rect, edificios: readonly Edificio[], era: number, calzadas: ReadonlySet<number> = new Set(), sinCoche: ReadonlyMap<number, number> = new Map()): Analisis {
-  const cap0 = capacidadCamino(era), capDe = (k: number) => cap0 * (calzadas.has(k) ? CAP_CALZADA : 1);
-  const vial = new Map<number, number>(), rutas = new Map<number, number[]>(), carga = new Map<number, number>(), atascos = new Set<number>();
-  const fuentes = contorno(castillo).filter((k) => caminos.has(k));
+/** v0.99.379: grafo de calles en listas de números (sin Map ni Set por casilla): en una ciudad de 600 edificios el análisis
+ *  pasa de casi 400 ms a unas decenas, y además se puede repartir en varios fotogramas (analizarPoco). Mismo resultado de siempre. */
+class Grafo {
+  readonly claves: number[]; readonly idx = new Map<number, number>(); readonly vec: Int32Array; readonly base: Float64Array; readonly cap: Float64Array;
+  readonly extra: Float64Array; readonly carga: Float64Array; private dist: Float64Array; private padre: Int32Array; private sello: Int32Array; private meta: Int32Array; private vuelta = 0;
+  private hd: number[] = []; private hk: number[] = [];
+  constructor(caminos: ReadonlySet<number>, cap0: number, calzadas: ReadonlySet<number>) {
+    this.claves = [...caminos]; const n = this.claves.length;
+    for (let i = 0; i < n; i++) this.idx.set(this.claves[i], i);
+    this.vec = new Int32Array(n * 4).fill(-1); this.base = new Float64Array(n); this.cap = new Float64Array(n); this.extra = new Float64Array(n); this.carga = new Float64Array(n);
+    this.dist = new Float64Array(n); this.padre = new Int32Array(n); this.sello = new Int32Array(n); this.meta = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+      const k = this.claves[i], ca = calzadas.has(k);
+      this.base[i] = ca ? PASO_CALZADA : 1; this.cap[i] = cap0 * (ca ? CAP_CALZADA : 1);
+      this.vec[i * 4] = this.idx.get(k + 1) ?? -1; this.vec[i * 4 + 1] = this.idx.get(k - 1) ?? -1; this.vec[i * 4 + 2] = this.idx.get(k + ANCHO_MUNDO) ?? -1; this.vec[i * 4 + 3] = this.idx.get(k - ANCHO_MUNDO) ?? -1;
+    }
+  }
+  sumar(i: number, n: number) { this.carga[i] += n; this.extra[i] = 3 * Math.max(0, this.carga[i] / this.cap[i] - 0.5); }
+  private push(d: number, k: number) { const D = this.hd, K2 = this.hk; let i = D.length; D.push(d); K2.push(k); while (i > 0) { const p = (i - 1) >> 1; if (D[p] <= d) break; D[i] = D[p]; K2[i] = K2[p]; i = p; } D[i] = d; K2[i] = k; }
+  private pop() { const D = this.hd, K2 = this.hk, d = D.pop()!, k = K2.pop()!, n = D.length; if (!n) return; let i = 0; for (;;) { let a = 2 * i + 1; if (a >= n) break; if (a + 1 < n && D[a + 1] < D[a]) a++; if (D[a] >= d) break; D[i] = D[a]; K2[i] = K2[a]; i = a; } D[i] = d; K2[i] = k; }
+  /** Ruta más barata: cada casilla cuesta 1 (0,6 si es calzada) más lo cargada que vaya ya. */
+  ruta(fuentes: number[], metas: number[]): number[] | null {
+    const v = ++this.vuelta, { dist, padre, sello, meta, vec, base, extra } = this;
+    for (const m of metas) meta[m] = v;
+    this.hd.length = 0; this.hk.length = 0;
+    for (const f of fuentes) { sello[f] = v; dist[f] = 1; padre[f] = -1; this.push(1, f); }
+    while (this.hd.length) {
+      const d = this.hd[0], k = this.hk[0]; this.pop();
+      if (d > dist[k]) continue;
+      if (meta[k] === v) { const r: number[] = []; for (let p = k; p >= 0; p = padre[p]) r.push(p); return r.reverse(); }
+      for (let q = k * 4, fin = q + 4; q < fin; q++) {
+        const n = vec[q]; if (n < 0) continue;
+        const nd = d + base[n] + extra[n];
+        if (sello[n] !== v || nd < dist[n]) { sello[n] = v; dist[n] = nd; padre[n] = k; this.push(nd, n); }
+      }
+    }
+    return null;
+  }
+}
+type ArgsAnalisis = [caminos: ReadonlySet<number>, castillo: Rect, edificios: readonly Edificio[], era: number, calzadas?: ReadonlySet<number>, sinCoche?: ReadonlyMap<number, number>];
+/** El análisis por pasos: devuelve el control después de cada edificio, para repartirlo entre fotogramas sin parones. */
+export function* analizarPoco(...[caminos, castillo, edificios, era, calzadas = new Set(), sinCoche = new Map()]: ArgsAnalisis): Generator<void, Analisis> {
+  const g = new Grafo(caminos, capacidadCamino(era), calzadas), vial = new Map<number, number>(), rutas = new Map<number, number[]>(), porIdx = new Map<number, number[]>(), carga = new Map<number, number>(), atascos = new Set<number>();
+  const deRect = (r: Rect) => { const o: number[] = []; for (const k of contorno(r)) { const i = g.idx.get(k); if (i !== undefined) o.push(i); } return o; };
+  const fuentes = deRect(castillo);
   // primero los que más gente mueven: se quedan las rutas buenas
-  const orden = [...edificios].filter((b) => b.obra <= 0).sort((a, b) => viajeros(b) - viajeros(a));
-  for (const b of orden) {
+  const orden = edificios.filter((b) => b.obra <= 0).map((b) => ({ b, v: viajeros(b) })).sort((a, b) => b.v - a.v);
+  yield;
+  for (const { b, v } of orden) {
     const r: Rect = HU.rectDe(b);
     if (toca(r, castillo)) { vial.set(b.id, BONO_CONECTADO); rutas.set(b.id, []); continue; }
-    const metas = new Set(contorno(r).filter((k) => caminos.has(k)));
-    const ruta = metas.size && fuentes.length ? dijkstra(caminos, fuentes, metas, carga, capDe, calzadas) : null;
+    const metas = deRect(r), ruta = metas.length && fuentes.length ? g.ruta(fuentes, metas) : null;
     if (!ruta) { vial.set(b.id, CASTIGO_AISLADO); continue; }
-    const n = Math.max(0, viajeros(b) - (sinCoche.get(b.id) ?? 0)); // v0.74: los que van en transporte público no llenan el camino
-    for (const k of ruta) carga.set(k, (carga.get(k) ?? 0) + n);
-    rutas.set(b.id, ruta);
+    const n = Math.max(0, v - (sinCoche.get(b.id) ?? 0)); // v0.74: los que van en transporte público no llenan el camino
+    for (const i of ruta) { g.sumar(i, n); carga.set(g.claves[i], g.carga[i]); }
+    porIdx.set(b.id, ruta); rutas.set(b.id, ruta.map((i) => g.claves[i]));
+    yield;
   }
-  for (const [k, v] of carga) if (v > capDe(k)) atascos.add(k);
+  for (let i = 0; i < g.claves.length; i++) if (g.carga[i] > g.cap[i]) atascos.add(g.claves[i]);
   // con todas las cargas puestas, el multiplicador de cada edificio conectado según el peor tramo de su ruta
-  for (const [id, ruta] of rutas) {
-    if (vial.has(id)) continue;
+  for (const [id, ruta] of porIdx) {
     let peor = 1, pasos = 0;
-    for (const k of ruta) { peor = Math.max(peor, (carga.get(k) ?? 0) / capDe(k)); pasos += calzadas.has(k) ? PASO_CALZADA : 1; }
-    const fluidez = peor <= 1 ? 1 : Math.max(0.45, 1 / peor);
-    vial.set(id, BONO_CONECTADO * fluidez * factorDistancia(pasos));
+    for (const i of ruta) { peor = Math.max(peor, g.carga[i] / g.cap[i]); pasos += g.base[i]; }
+    vial.set(id, BONO_CONECTADO * (peor <= 1 ? 1 : Math.max(0.45, 1 / peor)) * factorDistancia(pasos));
   }
   return { vial, rutas, carga, atascos };
 }
-
-/** Ruta más barata por los caminos: cada casilla cuesta 1 más lo cargada que vaya ya. */
-function dijkstra(caminos: ReadonlySet<number>, fuentes: number[], metas: Set<number>, carga: Map<number, number>, capDe: (k: number) => number, calzadas: ReadonlySet<number>): number[] | null {
-  const dist = new Map<number, number>(), padre = new Map<number, number>();
-  const cola: [number, number][] = [];
-  const push = (d: number, k: number) => { cola.push([d, k]); let i = cola.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (cola[p][0] <= cola[i][0]) break; [cola[p], cola[i]] = [cola[i], cola[p]]; i = p; } };
-  const pop = () => { const t = cola[0], l = cola.pop()!; if (cola.length) { cola[0] = l; let i = 0; for (;;) { const a = 2 * i + 1, b = a + 1; let m = i; if (a < cola.length && cola[a][0] < cola[m][0]) m = a; if (b < cola.length && cola[b][0] < cola[m][0]) m = b; if (m === i) break; [cola[m], cola[i]] = [cola[i], cola[m]]; i = m; } } return t; };
-  for (const f of fuentes) { dist.set(f, 1); push(1, f); }
-  while (cola.length) {
-    const [d, k] = pop();
-    if (d > (dist.get(k) ?? Infinity)) continue;
-    if (metas.has(k)) {
-      const ruta = [k];
-      for (let p = padre.get(k); p !== undefined; p = padre.get(p)) ruta.push(p);
-      return ruta.reverse();
-    }
-    const [x, y] = deClave(k);
-    for (const n of [clave(x + 1, y), clave(x - 1, y), clave(x, y + 1), clave(x, y - 1)]) {
-      if (!caminos.has(n)) continue;
-      const nd = d + (calzadas.has(n) ? PASO_CALZADA : 1) + 3 * Math.max(0, (carga.get(n) ?? 0) / capDe(n) - 0.5);
-      if (nd < (dist.get(n) ?? Infinity)) { dist.set(n, nd); padre.set(n, k); push(nd, n); }
-    }
-  }
-  return null;
-}
+export function analizar(...a: ArgsAnalisis): Analisis { const g = analizarPoco(...a); for (;;) { const r = g.next(); if (r.done) return r.value; } }
 /** v0.73: resumen del tráfico para el jugador: tramos atascados, edificios aislados o frenados y rendimiento medio. */
 export function resumen(a: Analisis, edificios: readonly Edificio[]) {
   const con = edificios.filter((b) => b.obra <= 0 && b.tipo !== 'casa' && a.vial.has(b.id));

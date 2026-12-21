@@ -10,21 +10,27 @@ import type { Pisable } from './ruta';
 
 interface Punto { x: number; y: number }
 export interface Recado extends AN.Andante {
-  id: number; casa: Punto; sitio: Punto; nec: CF.Necesidad | 'ronda'; ropa: number; vel: number;
+  id: number; casa: Punto; sitio: Punto; nec: CF.Necesidad | 'ronda' | 'visita'; ropa: number; vel: number;
   fase: 'ida' | 'alli' | 'vuelta' | 'fin'; t: number; nino?: boolean; dest?: string;
 }
 const dist = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
 /** Cuántos vecinos pueden andar de recados a la vez (los que no trabajan, con tope para no saturar). */
-export const maxRecados = (e: Economia, asignados: number) => Math.max(0, Math.min(24, Math.floor((e.poblacion - asignados) * 0.5) + Math.floor(e.poblacion * 0.08)));
+export const maxRecados = (e: Economia, asignados: number, tope = 24) => Math.max(0, Math.min(tope, Math.floor((e.poblacion - asignados) * 0.5) + Math.floor(e.poblacion * 0.08)));
 /** Puerta de un edificio de 2×2 (abajo en el centro). */
 export const puerta = (b: Edificio): Punto => HU.puertaPunto(b, 0.1);
 
 /** Crea un recado nuevo desde una casa al azar hacia uno de los servicios que la cubren (null si no hay ninguno). */
-export function nuevo(e: Economia, id: number, azar: () => number): Recado | null {
-  const casas = e.edificios.filter((b) => b.tipo === 'casa' && b.obra <= 0 && b.colonia === undefined);
-  if (!casas.length) return null;
+export function nuevo(e: Economia, id: number, azar: () => number, cerca?: (b: Edificio) => boolean): Recado | null {
+  const todas = e.edificios.filter((b) => b.tipo === 'casa' && b.obra <= 0 && b.colonia === undefined);
+  if (!todas.length) return null;
+  const vistas = cerca ? todas.filter(cerca) : todas, casas = vistas.length ? vistas : todas; // v0.99.379: salen sobre todo de las casas que se ven
   const casa = casas[Math.floor(azar() * casas.length)];
   const cu = CF.cubiertas(e, casa), opciones = CF.NECESIDADES.filter((n) => cu[n.id]);
+  if (cerca && todas.length > 3 && (!opciones.length || azar() < 0.3)) { // v0.99.379: de visita a casa de un vecino
+    const am = todas.filter((b) => b !== casa && Math.hypot(b.x - casa.x, b.y - casa.y) < 14); if (!am.length) return null;
+    const p = puerta(casa), q = puerta(am[Math.floor(azar() * am.length)]);
+    return { id, x: p.x, y: p.y, casa: p, sitio: { x: q.x + azar() * 0.6 - 0.3, y: q.y + 0.1 }, nec: 'visita', ropa: Math.floor(azar() * 8), vel: 1.2 + azar() * 0.6, fase: 'ida', t: 0, nino: azar() < 0.3 };
+  }
   if (!opciones.length) return null;
   const n = opciones[Math.floor(azar() * opciones.length)];
   const sitios = e.edificios.filter((s) => s.obra <= 0 && n.tipos.includes(s.tipo) && Math.hypot(s.x - casa.x, s.y - casa.y) <= CF.radioDe(n, e.era ?? 1))

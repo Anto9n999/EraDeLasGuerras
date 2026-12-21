@@ -2,6 +2,9 @@
 // agua o paredes de roca; los niveles se cambian por las escaleras). Usan el mismo A* que las tropas (ruta.ts).
 import { buscarRuta, lineaLibre } from './ruta';
 import type { Pisable, Coste } from './ruta';
+/** v0.99.379: caminos ya calculados (los vecinos repiten casa-trabajo cada día): se olvidan al cambiar una calle o un edificio. */
+const recordadas = new Map<string, [number, number][] | null>(); let pisableRec: Pisable | null = null;
+export const olvidarRutas = () => recordadas.clear();
 
 export interface Andante { x: number; y: number; ruta?: [number, number][]; ri?: number }
 /** Búsquedas de camino que quedan en este fotograma (para no congelar el juego con muchos vecinos). */
@@ -16,9 +19,15 @@ export const preferencia: { coste?: Coste } = {};
  */
 export function rumbo(a: Andante, bx: number, by: number, pisable: Pisable, coste: Coste | undefined = preferencia.coste): 'ok' | 'espera' | 'no' {
   if ((!coste || Math.hypot(bx - a.x, by - a.y) < 4) && lineaLibre(a.x, a.y, bx, by, pisable) && pisable(bx, by)) { a.ruta = [[bx, by]]; a.ri = 0; return 'ok'; }
-  if (presupuesto.n <= 0) return 'espera';
-  presupuesto.n--;
-  const r = buscarRuta(a.x, a.y, bx, by, pisable, 5000, true, coste);
+  if (pisable !== pisableRec) { recordadas.clear(); pisableRec = pisable; }
+  const rec = coste !== undefined && coste === preferencia.coste, k = rec ? `${Math.floor(a.x)},${Math.floor(a.y)},${bx.toFixed(2)},${by.toFixed(2)}` : '';
+  let r = rec ? recordadas.get(k) : undefined;
+  if (r === undefined) {
+    if (presupuesto.n <= 0) return 'espera';
+    presupuesto.n--;
+    r = buscarRuta(a.x, a.y, bx, by, pisable, 5000, true, coste);
+    if (rec) { if (recordadas.size > 1500) recordadas.clear(); recordadas.set(k, r); }
+  }
   if (!r || !r.length) return 'no';
   const [ex, ey] = r[r.length - 1];
   if (Math.hypot(ex - bx, ey - by) > 1.5) return 'no'; // solo se acerca (p. ej. al otro lado de un acantilado): no vale

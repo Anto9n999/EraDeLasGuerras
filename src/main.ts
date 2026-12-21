@@ -629,7 +629,7 @@ function cargar(d: Datos | null) {
     if (d.talados) M.cargarTalados(d.talados);
     // v0.99.193: las cordilleras no levantan el suelo donde la partida ya tenía estructuras (se guarda la lista una sola vez)
     M.protegerTerreno(d.terrenoViejo ?? [...(estado.ciudad ? [[estado.ciudad.x, estado.ciudad.y] as const] : []), ...estado.eco.edificios.map((b) => [b.x, b.y] as const)]);
-    M.cargarRampas(d.rampas); MP.olvidarMascaras(); cacheCamino.clear(); // v0.99.53
+    M.cargarRampas(d.rampas); MP.olvidarMascaras(); cacheCamino.clear(); trozosCalle.clear(); firmaTC = ''; // v0.99.53
     // v0.55: el terreno de los edificios ya hechos (o en obra ya despejada) está limpio; lo que queda, lo despejan los obreros
     for (const b of estado.eco.edificios) if (!b.despejar?.length) for (const [x, y] of M.malezaDe(b.x, b.y)) M.despejar(x, y);
     if (d.guia) estado.guia = { ...G.nuevaGuia(), ...d.guia };
@@ -1052,9 +1052,8 @@ function dibujarClima() {
   if (tiempo === 'lluvia' || tiempo === 'tormenta' || tiempo === 'monzon') { ctx.fillStyle = tiempo === 'monzon' ? 'rgba(20,40,50,0.32)' : 'rgba(30,40,60,0.2)'; ctx.fillRect(0, 0, W, H); }
   if (tiempo === 'ventisca') { ctx.fillStyle = 'rgba(220,230,245,0.3)'; ctx.fillRect(0, 0, W, H); }
   if (CL.estacionDe(t) === 'invierno') { ctx.fillStyle = 'rgba(200,220,255,0.07)'; ctx.fillRect(0, 0, W, H); }
-  if (luz < 1) { ctx.fillStyle = lunaHoy ? `rgba(60,6,10,${((1 - luz) * 0.55).toFixed(3)})` : `rgba(12,18,48,${((1 - luz) * 0.5).toFixed(3)})`; ctx.fillRect(0, 0, W, H); }
+  if (luz < 1) dibujarNoche(luz); // v0.99.379
   if (lunaHoy && luz < 0.6) dibujarLunaRoja(Math.min(1, (0.6 - luz) / 0.3));
-  if (luz < 0.85) dibujarLuces(Math.min(1, (0.85 - luz) / 0.35));
 }
 /** v0.99.26: la luna roja en el cielo (arriba a la derecha) con su halo. */
 function dibujarLunaRoja(f: number) {
@@ -1068,16 +1067,27 @@ function dibujarLunaRoja(f: number) {
 }
 /** v0.99: de noche se encienden las casas (unas antes, otras después; de madrugada se van apagando), el castillo,
  *  las tabernas y las forjas. La ciudad se ve habitada desde lejos. */
-function dibujarLuces(f: number) {
-  if (!estado.ciudad || cam.s < 2) return;
+/** v0.99.379: la noche es una capa pequeña (1/6 de la pantalla) con el color de la oscuridad; las luces la ABREN (se suman en ella) y luego
+ *  se multiplica por la escena. Así una farola devuelve los colores de día a lo que alumbra y nunca quema la nieve en blanco. */
+let nocheC: HTMLCanvasElement | null = null;
+function dibujarNoche(luz: number) {
+  const W = Math.max(1, Math.ceil(cam.W / 6)), H = Math.max(1, Math.ceil(cam.H / 6)), n = nocheC ??= document.createElement('canvas');
+  if (n.width !== W || n.height !== H) { n.width = W; n.height = H; }
+  const g = n.getContext('2d')!, a = 1 - luz, m = lunaHoy ? [0.42, 0.66, 0.62] : [0.61, 0.53, 0.32], v = (q: number) => Math.round(255 * (1 - a * q));
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = `rgb(${v(m[0])},${v(m[1])},${v(m[2])})`; g.fillRect(0, 0, W, H);
+  if (luz < 0.85) { g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true; dibujarLuces(Math.min(1, (0.85 - luz) / 0.35), g); }
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.imageSmoothingEnabled = true; ctx.drawImage(n, 0, 0, W, H, 0, 0, W * 6, H * 6); ctx.restore();
+}
+function dibujarLuces(f: number, g: CanvasRenderingContext2D) {
   const s = cam.s, t = performance.now() / 1000, hora = CL.horaDe(Date.now());
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  if (s < 2) return;
   const luz = (x: number, y: number, r: number, a: number, col: string) => {
-    const [px, py] = aPantalla(cam, x, y), R = r * s;
+    const [px, py] = aPantalla(cam, x, y), R = r * s * 1.15;
     if (px < -R || py < -R || px > cam.W + R || py > cam.H + R) return;
-    // v0.99.342 (rendimiento): un halo guardado por color, copiado con su transparencia (antes un degradado nuevo por luz y fotograma)
-    ctx.globalAlpha = Math.min(1, a * f); ctx.drawImage(halo(col), px - R, py - R, 2 * R, 2 * R);
+    g.globalAlpha = Math.min(1, a * 1.9 * f); g.drawImage(halo(col), (px - R) / 6, (py - R) / 6, R / 3, R / 3);
   };
+  if (estado.mil.rey.muerto <= 0 && !estado.mil.navegando) luz(estado.rey.x, estado.rey.y - 0.4, 3.4, 0.3, '255,196,120'); // el Rey lleva su farol
+  if (!estado.ciudad) return;
   const c = estado.ciudad;
   luz(c.x, c.y + 0.5, 4, 0.35, '255,190,90');
   for (const b of estado.eco.edificios) {
@@ -1092,13 +1102,12 @@ function dibujarLuces(f: number) {
     if (b.tipo === 'casa') {
       const apaga = (b.id * 7919) % 6; // cada casa se acuesta a una hora (de 22 a 3)
       const despierta = hora >= 17 || hora < 1 + apaga * 0.5 || (hora >= 5.5 && hora < 8);
-      if (despierta) { luz(b.x + 1, b.y + 1.3, 1.6, 0.3 * parp, '255,200,110'); if (s >= 8) { const [wx, wy] = aPantalla(cam, b.x + 1, b.y + 1.35); ctx.fillStyle = `rgba(255,210,120,${(0.8 * f * parp).toFixed(2)})`; ctx.fillRect(Math.round(wx - 0.28 * s), Math.round(wy - 0.15 * s), Math.max(2, Math.round(0.16 * s)), Math.max(2, Math.round(0.16 * s))); ctx.fillRect(Math.round(wx + 0.12 * s), Math.round(wy - 0.15 * s), Math.max(2, Math.round(0.16 * s)), Math.max(2, Math.round(0.16 * s))); } }
+      if (despierta) { luz(b.x + 1, b.y + 1.3, 1.6, 0.3 * parp, '255,200,110'); }
     } else if (['taberna', 'plaza', 'teatro', 'mercado', 'templo'].includes(b.tipo)) luz(b.x + 1, b.y + 1.4, 2.8, 0.4 * parp, '255,180,80');
     else if (['herreria', 'forja', 'fundicion', 'aceria', 'latoneria', 'fabrica'].includes(b.tipo)) luz(b.x + 1, b.y + 1.5, 2.2, 0.45 * parp, '255,120,40');
     else if (b.tipo === 'torre' || b.tipo === 'cuartel') luz(b.x + 1, b.y + 0.8, 1.8, 0.35 * parp, '255,170,70');
     else if (E.eraDe(estado.eco) >= 5) luz(b.x + 1, b.y + 1, 1.5, 0.25, '120,210,255'); // éter
   }
-  ctx.globalAlpha = 1; ctx.restore();
 }
 const cacheHalo = new Map<string, HTMLCanvasElement>();
 /** v0.99.342: halo de luz (degradado redondo) de un color «r,g,b», de opaco en el centro a transparente. */
@@ -2623,16 +2632,20 @@ function caminosSet() {
     // camino nuevo o quitado: todos recalculan su ruta para aprovecharlo
     for (const h of habitantes) { h.ruta = undefined; h.bloq = undefined; }
     for (const r of recados) r.ruta = undefined;
+    AN.olvidarRutas();
   }
   return setCaminos;
 }
 function hayCamino(x: number, y: number) { return caminosSet().has(K.clave(x, y)); }
 // v0.99.7: las calles unidas al castillo (todo edificio tiene que tocar una) y las casillas sólidas de los edificios
 let unidasSet = new Set<number>(), todasCalles = new Set<number>(), firmaUnidas = '';
+let numFot = 0, fotUnidas = -1, lenUnidas = -1; // v0.99.379: número de fotograma, para no repetir cuentas en el mismo
 function callesUnidas() {
   const c = estado.ciudad;
   if (!c) return unidasSet;
   const l = estado.eco.caminos ?? [], pl = estado.eco.puentes ?? [];
+  if (fotUnidas === numFot && lenUnidas === l.length + pl.length * 1e6) return unidasSet; // antes se sumaban TODAS las calles por cada edificio dibujado
+  fotUnidas = numFot; lenUnidas = l.length + pl.length * 1e6;
   let h = 0;
   for (const k of l) h = (h + k * 7) % 1e12;
   for (const k of pl) h = (h + k * 13) % 1e12;
@@ -2652,13 +2665,17 @@ function actualizarSolidos() {
   solidoSet = CA.solidos(eds, c ? rectCastillo(c) : undefined);
   for (const v of habitantes) { v.ruta = undefined; v.bloq = undefined; } // con un edificio nuevo en medio, cada uno busca otro camino
   for (const r of recados) r.ruta = undefined;
+  AN.olvidarRutas();
 }
 /** v0.99.7: un edificio de la ciudad que no toca ninguna calle unida al castillo. */
 function sinCalle(b: Edificio) {
   const c = estado.ciudad;
   if (!c || CA.SIN_CALLE.has(b.tipo) || b.colonia !== undefined || !dentroCiudad(b.x + 1, b.y + 1)) return false;
-  return !CA.tieneCalle(rectEd(b), callesUnidas(), rectCastillo(c));
+  const u = callesUnidas(), f = b.x * 1e5 + b.y + (b.rot ?? 0) / 8, m = memoSinCalle.get(b);
+  if (m && m.u === u && m.f === f) return m.v;
+  const v = !CA.tieneCalle(rectEd(b), u, rectCastillo(c)); memoSinCalle.set(b, { u, f, v }); return v;
 }
+const memoSinCalle = new WeakMap<Edificio, { u: ReadonlySet<number>; f: number; v: boolean }>(); // v0.99.379
 const solido = (x: number, y: number) => solidoSet.has(K.clave(Math.floor(x), Math.floor(y)));
 AN.preferencia.coste = (x, y) => (caminosSet().has(K.clave(x, y)) ? 0.35 : 1);
 function motivoNoCamino(x: number, y: number): string | null {
@@ -4836,13 +4853,30 @@ function actualizarVial(dt: number) {
   const c = estado.ciudad;
   vialT += dt;
   if (!c) return;
-  const firma = (estado.eco.caminos ?? []).length + '/' + (estado.eco.puentes ?? []).length + '/' + (estado.eco.calzadas ?? []).length + '/' + LN.lineasDe(estado.eco).map((l) => l.join(',')).join(';') + '/' + (estado.eco.distritos ?? []).map((d) => d.casillas.length + d.normas.join('')).join(';') + '|' + estado.eco.edificios.map((b) => b.id + ':' + b.nivel + ':' + (b.obra > 0)).join(',') + '|' + E.eraDe(estado.eco);
-  if (firma === firmaVial && vialT < 2) return;
+  // v0.99.379: las cuentas del tráfico solo se rehacen si cambia algo (antes, enteras cada 2 s) y se reparten en varios fotogramas
+  if (dt === 0) vialPaso = null; // pruebas: entero y ya
+  if (vialPaso) { const t0 = performance.now(); while (performance.now() - t0 < 3) { const r = vialPaso.next(); if (r.done) { vialPaso = null; analisisVial = r.value; aplicarVial(); break; } } if (vialPaso) return; }
+  let h = E.eraDe(estado.eco) * 31 + c.x * 7 + c.y * 13 + (c.tam ?? c.nivel) * 101; const mz = (v: number) => { h = (h * 33 + v) % 4503599627; };
+  for (const l of [estado.eco.caminos, estado.eco.puentes, estado.eco.calzadas]) { mz(l?.length ?? 0); if (vialT >= 2 && l) for (const k of l) mz(k); }
+  for (const l of LN.lineasDe(estado.eco)) { mz(l.length); for (const k of l) mz(k); }
+  for (const d of estado.eco.distritos ?? []) { mz(d.casillas.length); mz(d.normas.length); for (const n of d.normas) mz(n.length + n.charCodeAt(0) + n.charCodeAt(n.length - 1)); }
+  for (const b of estado.eco.edificios) { mz(b.id); mz(b.nivel * 2 + (b.obra > 0 ? 1 : 0)); mz(b.x * 9 + b.y * 5 + (b.rot ?? 0)); }
+  const larga = vialT >= 2;
+  if (firmaVial === '') firmaVialL = -1; // alguien pide rehacerlo
+  if (!larga && firmaVial === String(h)) return;
+  const ya = !analisisVial.vial.size; // la primera vez, entero (al cargar)
+  if (!larga) firmaVial = String(h);
   vialT = 0;
-  firmaVial = firma;
   const cs = new Set([...(estado.eco.caminos ?? []), ...(estado.eco.puentes ?? [])]); // v0.99.7: los puentes también unen
   servicioLinea = LN.servicio(estado.eco, cs, { x: c.x, y: c.y }); // v0.74: transporte público
-  analisisVial = K.analizar(cs, rectCastillo(c), estado.eco.edificios, E.eraDe(estado.eco), new Set(estado.eco.calzadas ?? []), sinCocheTotal(servicioLinea));
+  const sin = sinCocheTotal(servicioLinea);
+  if (larga) { for (const [k, v] of sin) { mz(k); mz(v); } if (h === firmaVialL) { aplicarVial(); return; } firmaVialL = h; }
+  const args = [cs, rectCastillo(c), estado.eco.edificios, E.eraDe(estado.eco), new Set(estado.eco.calzadas ?? []), sin] as const;
+  if (ya || dt === 0) { vialPaso = null; analisisVial = K.analizar(...args); aplicarVial(); } else vialPaso = K.analizarPoco(...args);
+}
+let vialPaso: Generator<void, K.Analisis> | null = null, firmaVialL = -1;
+function aplicarVial() {
+  if (!servicioLinea) return;
   for (const b of estado.eco.edificios) { b.vial = analisisVial.vial.get(b.id) ?? 1; const n = servicioLinea.viajeros.get(b.id); if (servicioLinea.activa && n) b.vial = LN.vialConLinea(b.vial, b, n); }
   for (const b of estado.eco.edificios) if (b.colonia !== undefined) b.vial = 1; // v0.78: en la colonia se trabaja a pie de mina
   rutaConvoy.clear();
@@ -4903,7 +4937,7 @@ function dibujarBocadillo(k: string, sx: number, sy: number, kk: number) {
 function dibujarRecado(r: RC.Recado) {
   const t = performance.now(), anda = r.fase !== 'alli';
   const dir = anda ? AN.direccion(r) ?? 0 : 0;
-  const p = dibujarPersona(r.x, r.y, dir, anda ? Math.floor(t / (r.nino ? 65 : 85) + r.id) % 4 : -1, r.ropa);
+  const p = dibujarPersona(r.x, r.y, dir, anda ? Math.floor(t / (r.nino ? 65 : 85) + r.id) % 4 : -1, r.ropa, r.id);
   if (!p) return;
   const { sx, sy, k } = p, R2 = (c: string, x: number, y: number, w: number, hh: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(hh * k))); };
   dibujarBocadillo('r' + r.id, sx, sy, k);
@@ -4918,6 +4952,7 @@ function dibujarRecado(r: RC.Recado) {
     if (r.nec === 'fe') R2('#ffe9a0', -1, -20 - g, 2, 2); // reza
     else if (r.nec === 'ocio') { R2('#c8a060', 3, -10 + g, 3, 4); R2('#fff3c4', 3, -11 + g, 3, 1); } // jarra en alto
     else if (r.nec === 'agua') { R2('#6a4a2a', 3, -6 + g, 4, 4); R2('#5ab4e8', 3.5, -6 + g, 3, 1.5); } // llenando el cubo
+    else if (r.nec === 'visita') { if (g) { R2('#ffffff', 2, -21, 7, 4); R2('#ffffff', 3, -17, 1, 1); R2('#5a4a3a', 3, -19.5, 1, 1); R2('#5a4a3a', 5, -19.5, 1, 1); R2('#5a4a3a', 7, -19.5, 1, 1); } } // charlando en la puerta
     else { R2('#b8864a', -4, -8, 8, 4); } // eligiendo en el puesto
     return;
   }
@@ -4926,12 +4961,15 @@ function dibujarRecado(r: RC.Recado) {
   else if (r.nec === 'comida') { R2('#7a5228', -4, -9, 8, 4); R2('#e0b060', -3, -10, 3, 2); R2('#c03028', 0, -10, 2, 2); R2('#6fae3c', 2, -10, 2, 1); }
   else if (r.nec === 'fe') R2('#e8dcc0', 3, -10, 2, 4);
 }
+/** v0.99.379: cuánta gente se simula en la calle según lo sobrado que vaya el equipo. */
+const topeGente = () => (monitor.nivel === 'sobrado' ? 220 : monitor.nivel === 'normal' ? 140 : 80);
+const casaALaVista = (b: Edificio) => Math.abs(b.x - cam.x) < cam.W / 2 / cam.s + 4 && Math.abs(b.y - cam.y) < cam.H / 2 / cam.s + 4;
 function repartirCiudadanos() {
   const c = estado.ciudad;
   if (!c) { ciudadanos = []; habitantes = []; recados = []; return; }
   const fiestas: { x: number; y: number }[] = [];
   for (let i = 0; i < 12; i++) { const f = sitioFiesta(c, i); if (f) fiestas.push({ x: f[1][0], y: f[1][1] }); }
-  habitantes = HB.repartir(estado.eco, c, habitantes, 80, fiestas, M.nivelEn);
+  habitantes = HB.repartir(estado.eco, c, habitantes, topeGente(), fiestas, M.nivelEn, { x: cam.x, y: cam.y, trabaja: faseVida === 'trabajo' }); // v0.99.379: más gente, y donde miras
   ciudadanos = []; // los antiguos paseantes sin rumbo ya no existen
 }
 /** Donde se hace la fiesta: la plaza (o taberna / templo), con un hueco distinto para cada vecino. */
@@ -4965,9 +5003,9 @@ function moverCiudadanos(dt: number) {
     if (b && visto(b.x, b.y)) JG.flotar(b.x + 1, b.y - 0.5, '👷 +1', '#d8ffc0');
   }
   recadoT += dt;
-  if (fase === 'trabajo' || fase === 'comida') {
-    const max = RC.maxRecados(estado.eco, E.asignados(estado.eco));
-    if (recadoT > 0.6 && recados.length < max) { recadoT = 0; const r = RC.nuevo(estado.eco, sigRecado++, Math.random); if (r) recados.push(r); }
+  if (fase === 'trabajo' || fase === 'comida' || fase === 'fiesta') { // v0.99.379: en los ratos libres también sale la gente
+    const max = RC.maxRecados(estado.eco, E.asignados(estado.eco), topeGente() >> 1);
+    if (recadoT > (recados.length * 3 < max ? 0.12 : 0.4) && recados.length < max) { recadoT = 0; const r = RC.nuevo(estado.eco, sigRecado++, Math.random, casaALaVista); if (r) recados.push(r); }
   } else if (fase === 'sueno' && estado.ciudad && recadoT > 2 && recados.filter((r) => r.nec === 'ronda').length < RC.maxRondas(estado.eco)) {
     recadoT = 0; const r = RC.ronda(estado.eco, { x: estado.ciudad.x, y: estado.ciudad.y + 1.6 }, sigRecado++, Math.random); if (r) recados.push(r);
   }
@@ -4996,13 +5034,14 @@ function moverCiudadanos(dt: number) {
 /** v0.99.276: un vecino: paso 0-3 = andando (zancada y bote); -1 = quieto (respira). */
 const vecinoF = (v: number, dir: number, paso: number) => ANM.fotograma(habitante[((v % NUM_HABITANTES) + NUM_HABITANTES) % NUM_HABITANTES][dir], paso < 0 ? 'reposo' : 'andar', paso < 0 ? ANM.fotogramaReposo(performance.now() / 1000, v) : paso);
 /** v0.47: una persona del pueblo (mismo dibujo que los vecinos de siempre), mirando a `dir`. */
-function dibujarPersona(x: number, y: number, dir: number, paso: number, ropa: number) {
+function dibujarPersona(x: number, y: number, dir: number, paso: number, ropa: number, id = -1) {
+  if (id >= 0 && paso >= 0) { const q = 0.08 + ((id * 7919) % 5) * 0.055; if (dir === 0) x -= q; else if (dir === 1) x += q; else if (dir === 2) y += q; else y -= q; } // v0.99.379: cada uno por su lado de la calle, no en fila india
   const [sx, sy] = aPantalla(cam, x, y);
   if (sx < -20 || sy < -30 || sx > cam.W + 20 || sy > cam.H + 20) return null;
   const k = Math.max(1, cam.s / TS) * 0.85;
   if (cam.s < 8) { ctx.fillStyle = ROPA[ropa % ROPA.length]; ctx.fillRect(sx - 1 * dpr, sy - 1 * dpr, 2 * dpr, 2 * dpr); return null; }
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
-  ctx.beginPath(); ctx.ellipse(sx, sy, 4 * k, 1.6 * k, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(Math.round(sx - 4 * k), Math.round(sy - k * 0.5), Math.round(8 * k), Math.round(k * 1.5)); ctx.fillRect(Math.round(sx - 3 * k), Math.round(sy - k), Math.round(6 * k), Math.round(k * 2.5)); // v0.99.379: sombra sin curvas
   ctx.drawImage(vecinoF(ropa, dir, paso), Math.round(sx - 8 * k), Math.round(sy - 15 * k), Math.round(16 * k), Math.round(16 * k));
   const asp = SO.aspecto(estado.sociedad);
   if (asp && (ropa % 10) / 10 < asp.cuota) { // ropa del color de su religión
@@ -5018,7 +5057,7 @@ function dibujarHabitante(h: HB.Habitante) {
   if (h.estado === 'trabaja' && h.sobre === null) return; // v0.99.23: trabaja dentro del edificio
   const so = h.estado === 'trabaja' ? h.sobre : undefined; // v0.99.23: se le ve ENCIMA de su puesto (surcos, cantera, torre…)
   const dir = anda ? AN.direccion(h) ?? 0 : h.oficio === 'lena' ? 3 : h.oficio === 'pico' ? 3 : 0;
-  const p = dibujarPersona(so ? so.x : h.x, so ? so.y - (so.alto ?? 0) : h.y, dir, anda ? Math.floor(t / 85 + h.id) % 4 : -1, h.ropa);
+  const p = dibujarPersona(so ? so.x : h.x, so ? so.y - (so.alto ?? 0) : h.y, dir, anda ? Math.floor(t / 85 + h.id) % 4 : -1, h.ropa, h.id);
   if (!p) return;
   const { sx, sy, k } = p, R2 = (c: string, x: number, y: number, w: number, hh: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + x * k), Math.round(sy + y * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(hh * k))); };
   dibujarBocadillo('h' + h.id, sx, sy, k); // v0.99.2
@@ -5344,31 +5383,58 @@ function spriteCamino(x: number, y: number, con: number, ca: boolean, piedra: bo
   cacheCamino.set(clave, cv);
   return cv;
 }
+/** v0.99.379: las calles se dibujan por trozos de 16×16 casillas ya pintados (antes, casilla a casilla en cada fotograma). Solo se
+ *  repintan los trozos donde cambió algo. */
+interface TrozoCalle { cx: number; cy: number; l: number[]; h: number; c: HTMLCanvasElement | null }
+let trozosCalle = new Map<number, TrozoCalle>(), firmaTC = '', cargadasTC: { x: number; y: number; q: number }[] = [], analTC: K.Analisis | null = null, setCalz = new Set<number>();
+function rehacerTrozosCalle(l: number[], piedra: boolean) {
+  const nv = new Map<number, TrozoCalle>(), de = (cx: number, cy: number) => { const k = cy * 8192 + cx; let t = nv.get(k); if (!t) nv.set(k, t = { cx, cy, l: [], h: piedra ? 1 : 0, c: null }); return t; };
+  for (const k of l) {
+    const [x, y] = K.deClave(k), cx = x >> 4, cy = y >> 4, t = de(cx, cy), v = (k % 1e9) * (setCalz.has(k) ? 7 : 3);
+    t.l.push(k); t.h = (t.h + v * 31) % 1e13;
+    const mx = x & 15, my = y & 15; // los del borde cuentan también para el trozo vecino (cambian sus uniones)
+    if (mx === 0) de(cx - 1, cy).h += v; if (mx === 15) de(cx + 1, cy).h += v; if (my === 0) de(cx, cy - 1).h += v; if (my === 15) de(cx, cy + 1).h += v;
+  }
+  for (const [k, t] of nv) { const a = trozosCalle.get(k); if (a && a.h === t.h) t.c = a.c; }
+  trozosCalle = nv;
+}
+function pintarTrozoCalle(t: TrozoCalle, piedra: boolean) {
+  const { c, ctx: g } = lienzo(256, 256), set = caminosSet();
+  for (const k of t.l) {
+    const [x, y] = K.deClave(k), nv = M.nivelEn(x, y), ram = M.tipoEn(x, y) === T.ESCALERA;
+    // unido a un vecino solo si es de la misma altura o uno de los dos es una rampa (por un acantilado no se pasa)
+    const une = (dx: number, dy: number) => set.has(K.clave(x + dx, y + dy)) && (ram || M.tipoEn(x + dx, y + dy) === T.ESCALERA || M.nivelEn(x + dx, y + dy) === nv);
+    g.drawImage(spriteCamino(x, y, (une(0, -1) ? 1 : 0) | (une(1, 0) ? 2 : 0) | (une(0, 1) ? 4 : 0) | (une(-1, 0) ? 8 : 0), setCalz.has(k), piedra), (x & 15) * 16, (y & 15) * 16);
+  }
+  t.c = c;
+}
 function dibujarCaminos() {
   const l = estado.eco.caminos;
   if (!l?.length || cam.s < 1.5) return;
-  const s = cam.s, piedra = E.eraDe(estado.eco) >= 2, set = new Set(l), calz = new Set(estado.eco.calzadas ?? []), verTrafico = pintandoCamino && (trazo === 'camino' || trazo === 'calzada');
+  callesUnidas();
+  const s = cam.s, piedra = E.eraDe(estado.eco) >= 2, calz = estado.eco.calzadas, f = `${firmaUnidas}|${calz?.length ?? 0}:${calz?.at(-1) ?? 0}|${piedra}`, verTrafico = pintandoCamino && (trazo === 'camino' || trazo === 'calzada');
+  if (f !== firmaTC) { firmaTC = f; setCalz = new Set(calz ?? []); rehacerTrozosCalle(l, piedra); analTC = null; }
+  ctx.imageSmoothingEnabled = s < 8;
+  let nuevos = 0;
+  for (const t of trozosCalle.values()) {
+    if (!t.l.length) continue;
+    const [px, py] = aPantalla(cam, t.cx * 16, t.cy * 16), L = 16 * s;
+    if (px < -L || py < -L || px > cam.W || py > cam.H) continue;
+    if (!t.c) { if (nuevos++ > 5) { ctx.fillStyle = piedra ? '#a89e8e' : '#b8915c'; for (const k of t.l) { const [x, y] = K.deClave(k), [a, b] = aPantalla(cam, x, y); ctx.fillRect(a + s * 0.14, b + s * 0.14, s * 0.72, s * 0.72); } continue; } pintarTrozoCalle(t, piedra); }
+    const X = Math.round(px), Y = Math.round(py); ctx.drawImage(t.c!, X, Y, Math.round(px + L) - X, Math.round(py + L) - Y);
+  }
   ctx.imageSmoothingEnabled = false;
-  for (const k of l) {
-    const [x, y] = K.deClave(k);
-    const [px, py] = aPantalla(cam, x, y);
-    if (px < -s || py < -s || px > cam.W + s || py > cam.H + s) continue;
-    const ca = calz.has(k), m = ca ? 0 : Math.max(1, s * 0.14);
-    // unido a un vecino solo si es de la misma altura o uno de los dos es una rampa (por un acantilado no se pasa)
-    const nv = M.nivelEn(x, y), ram = M.tipoEn(x, y) === T.ESCALERA;
-    const une = (dx: number, dy: number) => set.has(K.clave(x + dx, y + dy)) && (ram || M.tipoEn(x + dx, y + dy) === T.ESCALERA || M.nivelEn(x + dx, y + dy) === nv);
-    const con = (une(0, -1) ? 1 : 0) | (une(1, 0) ? 2 : 0) | (une(0, 1) ? 4 : 0) | (une(-1, 0) ? 8 : 0);
-    if (s >= 3) ctx.drawImage(spriteCamino(x, y, con, ca, piedra), Math.round(px), Math.round(py), Math.round(px + s) - Math.round(px), Math.round(py + s) - Math.round(py));
-    else { ctx.fillStyle = ca ? (piedra ? '#c4baa8' : '#a07a48') : piedra ? '#a89e8e' : '#b8915c'; ctx.fillRect(px + m, py + m, s - 2 * m, s - 2 * m); }
-    const carga = analisisVial.carga.get(k) ?? 0, cap = K.capacidadCamino(E.eraDe(estado.eco)) * (ca ? K.CAP_CALZADA : 1);
-    if (verTrafico) { // v0.73: vista de tráfico: verde = fluido, amarillo = cargado, rojo = atasco
-      const f = carga / cap;
-      ctx.fillStyle = f > 1 ? 'rgba(220,50,30,0.6)' : f > 0.75 ? 'rgba(240,180,40,0.55)' : carga > 0 ? 'rgba(80,200,80,0.45)' : 'rgba(80,200,80,0.15)';
-      ctx.fillRect(px + m, py + m, s - 2 * m, s - 2 * m);
-    } else if (carga > cap * 0.75) {
-      ctx.fillStyle = carga > cap ? `rgba(220,50,30,${Math.min(0.55, 0.25 + (carga / cap - 1) * 0.3)})` : 'rgba(240,180,40,0.28)';
-      ctx.fillRect(px + m, py + m, s - 2 * m, s - 2 * m);
-    }
+  if (analTC !== analisisVial) { // tramos cargados: se apuntan una vez por análisis
+    analTC = analisisVial; cargadasTC = []; const cap0 = K.capacidadCamino(E.eraDe(estado.eco));
+    for (const k of l) { const q = (analisisVial.carga.get(k) ?? 0) / (cap0 * (setCalz.has(k) ? K.CAP_CALZADA : 1)); const [x, y] = K.deClave(k); cargadasTC.push({ x, y, q }); }
+  }
+  for (const { x, y, q } of cargadasTC) {
+    if (!verTrafico && (q <= 1 || (x * 7 + y * 13) % 9)) continue; // v0.99.379: fuera de la vista de tráfico, solo una señal de atasco de vez en cuando (antes, calles teñidas de rojo)
+    const [px, py] = aPantalla(cam, x, y); if (px < -s || py < -s || px > cam.W || py > cam.H) continue;
+    // v0.73: vista de tráfico: verde = fluido, amarillo = cargado, rojo = atasco
+    if (!verTrafico) { if (s >= 14 && Math.floor(performance.now() / 700) % 2) { const u = s / 16, R = (c: string, a: number, b: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(px + a * u), Math.round(py + b * u), Math.max(1, Math.round(w * u)), Math.max(1, Math.round(h * u))); }; R('#2a1c14', 7, 2, 2, 2); R('#2a1c14', 6, 4, 4, 2); R('#2a1c14', 5, 6, 6, 2); R('#2a1c14', 4, 8, 8, 3); R('#f2c230', 7, 4, 2, 2); R('#f2c230', 6, 6, 4, 2); R('#f2c230', 5, 8, 6, 2); R('#b8322e', 7.5, 5, 1, 3); R('#b8322e', 7.5, 9, 1, 1); } continue; }
+    ctx.fillStyle = verTrafico ? (q > 1 ? 'rgba(220,50,30,0.6)' : q > 0.75 ? 'rgba(240,180,40,0.55)' : q > 0 ? 'rgba(80,200,80,0.45)' : 'rgba(80,200,80,0.15)') : q > 1 ? `rgba(220,50,30,${Math.min(0.55, 0.25 + (q - 1) * 0.3)})` : 'rgba(240,180,40,0.28)';
+    const m = Math.max(1, s * 0.14); ctx.fillRect(px + m, py + m, s - 2 * m, s - 2 * m);
   }
 }
 
@@ -6115,7 +6181,7 @@ canvas.addEventListener('pointerdown', (e) => {
       const r = M.rampaPosible(tx, ty);
       if (typeof r === 'string') avisar(r, 'mal');
       else if (!E.pagar(estado.eco, M.COSTE_RAMPA)) avisar('Te falta material para la rampa.', 'mal');
-      else { M.hacerRampa(tx, ty); MP.olvidarMascaras(); cacheCamino.clear(); A.sonar('construir'); avisar('⛰ Rampa tallada: ya se puede subir y bajar por aquí (y la verán todos los reyes).'); if (N.cuentaActual()) void N.ponerRampa(M.SEMILLA, r.celdas, r.d).catch(() => {}); guardar(); }
+      else { M.hacerRampa(tx, ty); MP.olvidarMascaras(); cacheCamino.clear(); trozosCalle.clear(); firmaTC = ''; A.sonar('construir'); avisar('⛰ Rampa tallada: ya se puede subir y bajar por aquí (y la verán todos los reyes).'); if (N.cuentaActual()) void N.ponerRampa(M.SEMILLA, r.celdas, r.d).catch(() => {}); guardar(); }
       arrastre = null; return;
     }
     if (trazo !== 'parada') { empezarTramo(tx, ty); arrastre = null; return; } // v0.99.7: se traza en línea y luego se confirma
@@ -9392,8 +9458,9 @@ function dibujarConfort(b: Edificio, x: number, oy: number, k: number) {
     for (let i = 0; i < 6; i++) R2(3 + i * 5, ED_H - 4, 2, 2, i % 2 ? '#d8432e' : '#f2c230');
   }
   if (cat >= 4) { R2(24, 0, 1, 9, '#3a2a1a'); R2(25, 0, 5, 3, '#f2c230'); R2(25, 1, 5, 1, '#c8901c'); } // banderín de mansión
-  if (cam.s < 10) return;
+  if (cam.s < 14) return;
   const ahora = performance.now();
+  if (estado.eco.edificios.length > 60 && (b.id + Math.floor(ahora / 3000)) % 4) return; // v0.99.379: en ciudades grandes, por turnos (no un cartel en cada casa)
   let f = faltaCasa.get(b.id);
   if (!f || ahora - f.t > 1000) { const c = CF.cubiertas(estado.eco, b); f = { t: ahora, n: CF.NECESIDADES.find((n) => !c[n.id])?.id ?? null }; faltaCasa.set(b.id, f); }
   if (!f.n) return;
@@ -9572,16 +9639,23 @@ function animPozo(x: number, top: number, k: number, lado: number, activo: boole
 /** Bocanadas de humo (o vapor) que suben de una chimenea. (x, y) = boca de la chimenea en pantalla. */
 function humo(x: number, y: number, k: number, semilla: number, color = '#d9d3c9') {
   if (k < 0.4 || x < -40 || x > cam.W + 40 || y < -40 || y > cam.H + 120) return; // v0.99.339: lejos o fuera de pantalla no se ve
-  const t = performance.now() / 1000, n = k < 0.8 ? 2 : 4; // con poco zoom, menos bocanadas (son de 1-2 píxeles)
-  ctx.fillStyle = color;
-  for (let i = 0; i < 4; i += 4 / n) {
-    const f = (t / 2.6 + i / 4 + semilla * 0.137) % 1;
-    const tam = (2 + f * 3) * k;
-    const px = x + (Math.sin(f * 4 + semilla) * 1.5 + f * 5) * k, py = y - (1 + f * 16) * k;
-    ctx.globalAlpha = (1 - f) * 0.8 * Math.min(1, f * 6);
-    ctx.fillRect(Math.round(px - tam / 2), Math.round(py - tam / 2), Math.round(tam), Math.round(tam));
+  // v0.99.379: la nube entera sale de una tira ya dibujada (antes, 4 cuadrados transparentes por chimenea y fotograma)
+  const v = Math.abs(Math.floor(semilla)) % 4, f = Math.floor(((performance.now() / 650 + semilla * 0.548) % 1) * HUMO_N), W = HUMO_W * k, H = HUMO_H * k;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(tiraHumo(color), f * HUMO_W * 2, v * HUMO_H * 2, HUMO_W * 2, HUMO_H * 2, Math.round(x - 5 * k), Math.round(y - 20 * k), Math.max(2, Math.round(W)), Math.max(2, Math.round(H)));
+}
+const HUMO_N = 20, HUMO_W = 16, HUMO_H = 22, tirasHumo = new Map<string, HTMLCanvasElement>();
+/** Tira de humo de un color: 20 fotogramas × 4 variantes, a 2 píxeles por píxel de sprite, con brillo y sombra en cada bocanada. */
+function tiraHumo(color: string): HTMLCanvasElement {
+  let c = tirasHumo.get(color); if (c) return c;
+  const l = lienzo(HUMO_N * HUMO_W * 2, 4 * HUMO_H * 2), g = l.ctx; c = l.c;
+  for (let v = 0; v < 4; v++) for (let n = 0; n < HUMO_N; n++) for (let i = 3; i >= 0; i--) {
+    const q = (n / HUMO_N + i) / 4, tam = Math.max(3, Math.round((2 + q * 3.4) * 2)), ox = n * HUMO_W * 2 + (5 + Math.sin(q * 4 + v * 1.6) * 1.5 + q * 5) * 2, oy = v * HUMO_H * 2 + (20 - 1 - q * 15) * 2, X = Math.round(ox - tam / 2), Y = Math.round(oy - tam / 2);
+    g.globalAlpha = (1 - q) * 0.8 * Math.min(1, q * 6);
+    g.fillStyle = color; g.fillRect(X + 1, Y, tam - 2, tam); g.fillRect(X, Y + 1, tam, tam - 2); // esquinas redondeadas
+    g.globalAlpha *= 0.4; g.fillStyle = '#ffffff'; g.fillRect(X + 1, Y + 1, Math.ceil(tam / 2), 1); g.fillStyle = '#000000'; g.fillRect(X + 1, Y + tam - 1, tam - 2, 1);
   }
-  ctx.globalAlpha = 1;
+  g.globalAlpha = 1; tirasHumo.set(color, c); return c;
 }
 /** Boca de la chimenea en el sprite de cada edificio (píxeles del sprite de 32x40). */
 const CHIMENEA: Partial<Record<TipoEd, [number, number, string]>> = { casa: [24.5, 6, '#d9d3c9'], aserradero: [26, 12, '#eef2f4'], incubadora: [27.5, 2, '#eef2f4'], aceria: [24.5, 0, '#8a8680'] };
@@ -10635,7 +10709,7 @@ function actualizarPasos(dt: number) {
   if (n) for (const p of duenosPasos.values()) if (p.dueno === yoUid()) { const [i, j] = p.clave.slice(5).split(',').map(Number); TR.acumular(estado.transporte, 'paso:' + p.clave, 'tu paso', { x: (i + 0.5) * P.CELDA_PASO, y: (j + 0.5) * P.CELDA_PASO }, { oro: (P.rentaDe(p.clave) * ZN.multRenta(p.clave, p.dueno, zonasCtrl, bandoDe) * dt) / 60 }); }
   const t = performance.now();
   if (N.nubeConfigurada && N.cuentaActual() && t - pasosT > 60000) void refrescarPasos();
-  if (N.nubeConfigurada && t - rampasT > 60000) { rampasT = t; void N.listarRampas(M.SEMILLA).then((r) => { if (r && M.unirRampas(r)) { MP.olvidarMascaras(); cacheCamino.clear(); } }).catch(() => {}); } // v0.99.56: las rampas de todos
+  if (N.nubeConfigurada && t - rampasT > 60000) { rampasT = t; void N.listarRampas(M.SEMILLA).then((r) => { if (r && M.unirRampas(r)) { MP.olvidarMascaras(); cacheCamino.clear(); trozosCalle.clear(); firmaTC = ''; } }).catch(() => {}); } // v0.99.56: las rampas de todos
   if (t - peajeT < 1500 || !N.cuentaActual()) return;
   peajeT = t;
   for (const p of pasosCerca(12)) {
@@ -17799,9 +17873,10 @@ function actualizarTutorial() {
 $('tut-ok').onclick = () => { if (pistaActual && tutPasoMostrado === 'p:' + pistaActual.id) { PI.vista(pistasE, pistaActual.id); pistaActual = null; tutPasoMostrado = ''; guardar(); A.sonar('clic', 0.5); return; } TU.siguiente(estado.tutorial, TU.actual(estado.tutorial, contextoTut())); tutPasoMostrado = ''; guardar(); A.sonar('clic', 0.5); };
 $('tut-saltar').onclick = () => { TU.saltar(estado.tutorial); $('tut').hidden = true; document.body.classList.remove('tut-nucleo'); guardar(); avisar('Tutorial oculto. Puedes repetirlo en Opciones.'); };
 $('b-repetir-tut').onclick = () => { TU.repetir(estado.tutorial); tutPasoMostrado = ''; tutInicio = null; $('dlg-opciones').hidden = true; guardar(); };
+let hudN = 0;
 function hud() {
   actualizarTutorial();
-  revisarDesbloqueos();
+  if (hudN++ % 6 === 0) revisarDesbloqueos(); // v0.99.379: lo pesado, una vez por segundo
   pintarRPG();
   pintarGuia();
   pintarHisHud(); revisarCartaHistoria();
@@ -17923,7 +17998,7 @@ function planificarTrozos(dt: number) {
   CT.planificar([{ x: cam.x, y: cam.y, ax: cam.W / 2 / cam.s, ay: cam.H / 2 / cam.s }, { x: estado.rey.x, y: estado.rey.y, ax: 20, ay: 14 }]);
 }
 function bucle(ahora: number) {
-  RD.registrar(monitor, ahora - ultimo);
+  RD.registrar(monitor, ahora - ultimo); numFot++;
   const dt = Math.min(0.05, (ahora - ultimo) / 1000);
   ultimo = ahora;
   if (enCueva) { requestAnimationFrame(bucle); return; }

@@ -67,28 +67,34 @@ export const trabajadoresDe = (b: Edificio) => (b.asig !== undefined ? b.asig : 
 const dist = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
 /**
  * Pone una persona por cada trabajador (hasta `tope`, para el rendimiento), conservando a las que ya había en su
- * sitio. `fiestas` = puntos de la plaza/taberna/templo (o vacío si no hay).
+ * sitio. `foco` (v0.99.379): si hay más trabajadores que hueco, se ven los de los edificios más cercanos a ese punto (la cámara), y
+ * los nuevos aparecen ya en su puesto si es hora de trabajar. `fiestas` = puntos de la plaza/taberna/templo (o vacío si no hay).
  */
-export function repartir(e: Economia, ciudad: Ciudad, viejos: Habitante[], tope: number, fiestas: Punto[], nivel?: (x: number, y: number) => number): Habitante[] {
+export function repartir(e: Economia, ciudad: Ciudad, viejos: Habitante[], tope: number, fiestas: Punto[], nivel?: (x: number, y: number) => number, foco?: Punto & { trabaja: boolean }): Habitante[] {
   const casas = e.edificios.filter((b) => b.tipo === 'casa' && activo(b)).map((b) => ({ x: b.x + 1, y: b.y + 2.3, col: b.colonia }));
   const castillo = { x: ciudad.x + 0.5, y: ciudad.y + 1.6 };
   const porClave = new Map(viejos.map((h) => [`${h.ed}:${h.id % 1000}`, h]));
   const out: Habitante[] = [];
-  for (const b of e.edificios) {
-    if (!activo(b) || b.tipo === 'casa') continue;
+  let eds = e.edificios.filter((b) => activo(b) && b.tipo !== 'casa');
+  if (foco) { let tot = 0; for (const b of eds) tot += trabajadoresDe(b); if (tot > tope) eds = eds.map((b) => ({ b, d: dist(b, foco) })).sort((p, q) => p.d - q.d).map((p) => p.b); }
+  const porCol = new Map<number | undefined, typeof casas>(); for (const c of casas) { const l = porCol.get(c.col); if (l) l.push(c); else porCol.set(c.col, [c]); }
+  for (const b of eds) {
+    if (out.length >= tope) break;
     const n = trabajadoresDe(b);
     for (let i = 0; i < n && out.length < tope; i++) {
       const puesto = puestoEn(b, i);
       // v0.91: mejor una casa en su mismo nivel del terreno (así no rodean un acantilado cada día); si no hay, la más cercana
       const np = nivel?.(Math.floor(puesto.x), Math.floor(puesto.y)), coste = (c: Punto) => dist(c, puesto) + (nivel && nivel(Math.floor(c.x), Math.floor(c.y)) !== np ? 1000 : 0);
-      const mias = casas.filter((c) => c.col === b.colonia); // v0.99.177: cada uno vive en su colonia (o en la capital)
-      const casa0 = mias.length ? mias.reduce((m, c) => (coste(c) < coste(m) ? c : m), mias[0]) : b.colonia === undefined ? castillo : { x: b.x + 1, y: b.y + 2.3 };
+      const mias = porCol.get(b.colonia) ?? []; // v0.99.177: cada uno vive en su colonia (o en la capital)
+      let casa0: Punto | undefined = undefined, mc = Infinity;
+      for (const c of mias) { if (dist(c, puesto) >= mc) continue; const q = coste(c); if (q < mc) { mc = q; casa0 = c; } }
+      casa0 ??= b.colonia === undefined ? castillo : { x: b.x + 1, y: b.y + 2.3 };
       const casa = { x: casa0.x, y: casa0.y };
       const viejo = porClave.get(`${b.id}:${i}`);
       const fiesta = fiestas.length ? fiestas[out.length % fiestas.length] : undefined;
       const sobre = sobreEn(b, i);
       if (viejo) { viejo.col = b.colonia; viejo.puesto = puesto; viejo.casa = casa; viejo.fiesta = fiesta; viejo.oficio = oficioDe(b.tipo); viejo.sobre = sobre; out.push(viejo); continue; }
-      out.push({ col: b.colonia, id: b.id * 1000 + i, ed: b.id, oficio: oficioDe(b.tipo), ropa: (b.id * 7 + i * 3) % 97, casa, puesto, fiesta, sobre, x: casa.x, y: casa.y, estado: 'casa', vel: 2.4 + ((b.id + i) % 5) * 0.15 });
+      out.push({ col: b.colonia, id: b.id * 1000 + i, ed: b.id, oficio: oficioDe(b.tipo), ropa: (b.id * 7 + i * 3) % 97, casa, puesto, fiesta, sobre, x: foco?.trabaja ? puesto.x : casa.x, y: foco?.trabaja ? puesto.y : casa.y, estado: foco?.trabaja ? 'trabaja' : 'casa', vel: 2.4 + ((b.id + i) % 5) * 0.15 });
     }
   }
   return out;
