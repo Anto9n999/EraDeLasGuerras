@@ -70,7 +70,9 @@ import { mat as matEra } from './render/kit';
 import * as MP from './render/mapa';
 /** v0.99.78: dibujos de las casillas de camino (ver spriteCamino) */
 const cacheCamino = new Map<string, HTMLCanvasElement>();
-import { generarVista, hidroEnHilos, vista, dibujarMapa, aPantalla, stats, invalidar, ponerEstacion as ponerEstacionMapa, estacionMapa, type Camara } from './render/mapa';
+import * as CT from './render/cargaTrozos';
+import * as PCB from './juego/presupuestoCelda';
+import { generarVista, hidroEnHilos, nuevoHilo, copiaLS, vista, dibujarMapa, aPantalla, stats, invalidar, ponerEstacion as ponerEstacionMapa, estacionMapa, type Camara } from './render/mapa';
 import * as E from './juego/economia';
 import type { TipoEd, Recurso, Coste, Edificio, Ciudad, Economia } from './juego/economia';
 import * as C from './juego/combate';
@@ -3128,7 +3130,7 @@ function leyendasVisibles(): (LY.Guarida | LY.Ruina)[] { return memoVista('ley',
 function leyendasVisibles0(): (LY.Guarida | LY.Ruina)[] {
   if (cam.s < 1.2) return [];
   const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6;
-  return [...LY.guaridasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn), ...LY.ruinasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn)];
+  return celdasConTiempo(() => [...LY.guaridasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn), ...LY.ruinasEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn)]);
 }
 function dibujarLeyenda(l: LY.Guarida | LY.Ruina) {
   const s = cam.s, [x, y] = aPantalla(cam, l.x, l.y), k = Math.max(1, s / 16);
@@ -4651,16 +4653,19 @@ $('dlg-rey').addEventListener('click', (e) => {
 /** v0.99.49 (rendimiento): lo que hay a la vista (nidos, campamentos, santuarios…) se busca por todo el mapa visible;
  *  con la cámara alejada son miles de casillas. Se recuerda 0,4 s mientras la cámara no se mueva mucho. */
 const memoVistas = new Map<string, { k: string; t: number; v: unknown[] }>();
+let memoAMedias = false;
+/** v0.99.371: búsqueda de celdas del mapa con un límite de tiempo por fotograma (ver presupuestoCelda.ts). */
+function celdasConTiempo<T>(f: () => T, ms = 3): T { const r = PCB.conPresupuesto(ms, f); if (!r.completo) memoAMedias = true; return r.v; }
 function memoVista<T>(id: string, f: () => T[]): T[] {
   const paso = Math.max(1, 8 / cam.s), k = `${Math.round(cam.x / paso)},${Math.round(cam.y / paso)},${Math.round(cam.s * 20)},${cam.W},${cam.H}`, t = performance.now(), m = memoVistas.get(id);
   if (m && m.k === k && t - m.t < 400) return m.v as T[];
-  const v = f(); memoVistas.set(id, { k, t, v }); return v;
+  memoAMedias = false; const v = f(); if (!memoAMedias) memoVistas.set(id, { k, t, v }); return v; // v0.99.371: una lista a medias no se recuerda
 }
 function santuariosVisibles() { return memoVista('sant', santuariosVisibles0); }
 function santuariosVisibles0() {
   if (cam.s < 1.5) return [];
   const w = cam.W / 2 / cam.s + 4, h = cam.H / 2 / cam.s + 4;
-  return ET.santuariosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn).filter((z) => (estado.mil.arrasados[z.clave] ?? 0) <= Date.now());
+  return celdasConTiempo(() => ET.santuariosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn)).filter((z) => (estado.mil.arrasados[z.clave] ?? 0) <= Date.now());
 }
 function voladoresCerca() { const r = estado.rey; return estado.mil.unidades.filter((u) => u.bando === 'rey' && C.DEFU[u.tipo].vuela && Math.hypot(u.x - r.x, u.y - r.y) < 16).length; }
 const volador = (e: Especie) => e === 'pterodactilo' || !!B.DEFE[e].montura.vuela;
@@ -6324,7 +6329,7 @@ function dibujarMinimapa() {
     mctx.fillStyle = z.disputa ? 'rgba(240,200,60,0.18)' : z.bando === 'mio' ? 'rgba(95,211,90,0.16)' : 'rgba(224,80,58,0.16)';
     mctx.fillRect(a * L * kx, b * L * ky, L * kx, L * ky);
   }
-  for (const m of MV.sitiosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, transitable, M.escaleraEn)) if (visto(m.x, m.y)) { const em = estadoMaravilla(m.clave); mctx.fillStyle = '#10141a'; mctx.fillRect(m.x * kx - 4, m.y * ky - 4, 8, 8); mctx.fillStyle = em.dueno ? (em.dueno === miBando() ? '#5fd35a' : '#e0503a') : MV.TIPOS[m.tipo].color; mctx.fillRect(m.x * kx - 3, m.y * ky - 3, 6, 6); } // v0.88
+  for (const m of celdasConTiempo(() => MV.sitiosEn(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, transitable, M.escaleraEn), 2)) if (visto(m.x, m.y)) { const em = estadoMaravilla(m.clave); mctx.fillStyle = '#10141a'; mctx.fillRect(m.x * kx - 4, m.y * ky - 4, 8, 8); mctx.fillStyle = em.dueno ? (em.dueno === miBando() ? '#5fd35a' : '#e0503a') : MV.TIPOS[m.tipo].color; mctx.fillRect(m.x * kx - 3, m.y * ky - 3, 6, 6); } // v0.88
   if (TC.tiene(estado.eco, 'brujula') || E.tiene(estado.eco, 'faro')) for (const p of pasosEnMundo(v.x0, v.y0, v.x0 + v.L, v.y0 + v.L, M.escaleraEn, transitable)) { mctx.fillStyle = '#1c1c22'; mctx.fillRect(p.x * kx - 3, p.y * ky - 3, 6, 6); mctx.fillStyle = colorPaso(duenosPasos.get(p.clave)?.dueno); mctx.fillRect(p.x * kx - 2, p.y * ky - 2, 4, 4); }
   if (estado.ciudad) {
     mctx.fillStyle = '#b8322e';
@@ -11662,7 +11667,7 @@ function actualizarMar(dt: number) {
 function tesorosVisibles() {
   if (cam.s < 2) return [];
   const w = cam.W / 2 / cam.s + 4, h = cam.H / 2 / cam.s + 4;
-  return MAR.tesorosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn).filter((t) => (estado.mil.arrasados[t.clave] ?? 0) <= Date.now());
+  return celdasConTiempo(() => MAR.tesorosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn)).filter((t) => (estado.mil.arrasados[t.clave] ?? 0) <= Date.now());
 }
 function dibujarTesoro(t: MAR.Tesoro) {
   const s = cam.s, [x, y] = aPantalla(cam, t.x, t.y), k = Math.max(1, s / 16);
@@ -11693,7 +11698,7 @@ function dibujarBarco(x: number, y: number, k: number, delante: boolean) {
 function pasosVisibles() {
   if (cam.s < 1.2) return [];
   const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6;
-  return P.pasosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.escaleraEn, transitable);
+  return celdasConTiempo(() => P.pasosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.escaleraEn, transitable));
 }
 function colorPaso(d: string | null | undefined) {
   if (!d) return '#9a9a9a';
@@ -11763,7 +11768,7 @@ const maravillaCerca = () => MV.sitiosEn(estado.rey.x - 10, estado.rey.y - 10, e
 function maravillasVisibles() {
   if (cam.s < 1.2) return [];
   const w = cam.W / 2 / cam.s + 8, h = cam.H / 2 / cam.s + 8;
-  return MV.sitiosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, transitable, M.escaleraEn);
+  return celdasConTiempo(() => MV.sitiosEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, transitable, M.escaleraEn));
 }
 /** E junto a un solar de maravilla: aporta oro, piedra y hierro a tu bando. */
 function aportarMaravilla(): boolean {
@@ -15762,7 +15767,16 @@ function campanasHtml() {
 }
 // ---------------- v0.99.28: fortalezas de clanes ----------------
 let fortCache: FO.Fortaleza[] | null = null;
-function fortalezas(): FO.Fortaleza[] { return (fortCache ??= FO.todas((x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0, M.BASE / 2)); }
+/** v0.99.371: el sitio de las fortalezas solo depende del mundo (semilla): se calcula una vez y se guarda en el navegador
+ *  (antes, medio segundo de cada arranque generando terreno por medio mapa). */
+function fortalezas(): FO.Fortaleza[] {
+  if (fortCache) return fortCache;
+  const k = `era.cache.fortalezas.v1:${M.SEMILLA}:${HO.CLANES.length}`;
+  try { const v = JSON.parse(localStorage.getItem(k) ?? 'null') as FO.Fortaleza[] | null; if (Array.isArray(v) && v.every((f) => typeof f?.x === 'number' && typeof f.clan === 'string')) return (fortCache = v); } catch { /* se recalcula */ }
+  fortCache = FO.todas((x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0, M.BASE / 2);
+  try { localStorage.setItem(k, JSON.stringify(fortCache)); } catch { /* sin sitio: se recalcula la próxima vez */ }
+  return fortCache;
+}
 function fortalezasCerca(): C.Campamento[] {
   const r = estado.rey;
   return fortalezas().filter((f) => !estado.clanesCaidos.includes(f.clan) && Math.hypot(f.x - r.x, f.y - r.y) < 60).map(FO.comoCampamento);
@@ -16959,7 +16973,7 @@ function animarPortada() {
     for (let i = 0; i < vol.length; i++) {
       const a = vol[i]; a.x += a.v * dt; a.fase += dt;
       const fr = spriteU[a.t]; if (!fr) continue;
-      const sp = fr[Math.floor(a.fase * 5) % 2], y = a.y + Math.sin(a.fase * 1.5) * 8;
+      const sp = fr[Math.floor(a.fase * 5) % fr.length], y = a.y + Math.sin(a.fase * 1.5) * 8; if (!sp) continue; // v0.99.371: algún bicho de la portada tiene un solo fotograma
       g.save(); g.globalAlpha = 0.85; g.translate(Math.round(a.x), Math.round(y)); if (a.v < 0) g.scale(-1, 1);
       g.drawImage(sp, -sp.width * a.k / 2, -sp.height * a.k / 2, sp.width * a.k, sp.height * a.k); g.restore();
       if (a.x < -200 || a.x > cv.width + 200) vol[i] = nuevo();
@@ -17449,6 +17463,20 @@ $('b-grito').onclick = () => gritoDeGuerra();
 
 // ---------------- Bucle ----------------
 let ultimo = performance.now(), hudT = 0;
+/** v0.99.371: carga por trozos: pide a los otros hilos el terreno que hará falta pronto y fija el de la ciudad y las colonias. */
+let planTrozosT = 0, zonasFijasT = 0;
+function planificarTrozos(dt: number) {
+  if ((planTrozosT -= dt) > 0) return;
+  planTrozosT = 0.2;
+  if ((zonasFijasT -= 0.2) <= 0) {
+    zonasFijasT = 3;
+    const z: { x: number; y: number; r: number }[] = [];
+    if (estado.ciudad) z.push({ x: estado.ciudad.x, y: estado.ciudad.y, r: estado.ciudad.radio + 8 });
+    for (const id of Object.keys(estado.eco.colonias ?? {})) { const b = estado.eco.edificios.find((e) => e.id === +id); if (b) z.push({ x: b.x, y: b.y, r: 24 }); }
+    M.fijarZonas(z);
+  }
+  CT.planificar([{ x: cam.x, y: cam.y, ax: cam.W / 2 / cam.s, ay: cam.H / 2 / cam.s }, { x: estado.rey.x, y: estado.rey.y, ax: 20, ay: 14 }]);
+}
 function bucle(ahora: number) {
   RD.registrar(monitor, ahora - ultimo);
   const dt = Math.min(0.05, (ahora - ultimo) / 1000);
@@ -17459,6 +17487,7 @@ function bucle(ahora: number) {
   for (const [id, t] of destelloU) { if (t - dt <= 0) destelloU.delete(id); else destelloU.set(id, t - dt); }
   if (reyHerido > 0) reyHerido = Math.max(0, reyHerido - dt);
   actualizar(dtJ);
+  planificarTrozos(dt);
   actualizarNiebla(dtJ);
   sonarFauna(dtJ);
   sonarFondoRey(dtJ);
@@ -17505,6 +17534,7 @@ async function iniciar() {
   // v0.99.370: la imagen del mundo entero (solo para el mapa muy alejado) se calcula en segundo plano, en varios hilos;
   // antes el menú esperaba a tenerla (unos 12 s la primera vez)
   void generarVista(() => { /* sin barra */ });
+  CT.iniciar(nuevoHilo, copiaLS()); // v0.99.371: carga por trozos en segundo plano
   $('carga-barra').style.width = '100%';
   $('carga-texto').textContent = 'Abriendo tu reino…';
   cargar(await partida);
@@ -17536,6 +17566,7 @@ async function iniciar() {
 
 // API de pruebas
 (window as unknown as Record<string, unknown>).era = {
+  trozos: () => CT.estado(), // v0.99.371
   medirObjs: (n = 10) => { perfObjs = {}; for (let i = 0; i < n; i++) { ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); dibujar(); } const r = Object.entries(perfObjs).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${(v / n).toFixed(2)} ${k}`); perfObjs = null; return r; },
   medirPartes: (n = 30) => { perfPartes = {}; for (let i = 0; i < n; i++) { ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); dibujar(); } const r = Object.fromEntries(Object.entries(perfPartes).map(([k, v]) => [k, +(v / n).toFixed(2)])); perfPartes = null; return r; },
   medirDibujo: (n = 60) => { const t0 = performance.now(); for (let i = 0; i < n; i++) { ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); dibujar(); ctx.getImageData(0, 0, 1, 1); } return (performance.now() - t0) / n; }, // v0.99.339: ms por fotograma de dibujo

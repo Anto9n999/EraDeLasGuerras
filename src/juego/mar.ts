@@ -4,6 +4,8 @@
 // islas hay tesoros que se recogen al pasar (vuelven a los 30 min).
 import { azar, T, ALTO } from '../mundo/mundo';
 import type { Recurso } from './economia';
+import { quedaTiempo, registrar, centroCelda } from './presupuestoCelda';
+
 
 /** Casillas por las que se navega (el arrecife y las cascadas no). */
 export const navegable = (t: number) => t === T.PROFUNDO || t === T.COSTA || t === T.LAGO || t === T.RIO;
@@ -42,10 +44,10 @@ export function altaMar(x: number, y: number, tipoEn: (x: number, y: number) => 
 export const CELDA_TESORO = 150;
 export interface Tesoro { clave: string; x: number; y: number; botin: Partial<Record<Recurso, number>>; raro: boolean }
 const cacheT = new Map<string, Tesoro | null>();
+const BUSCA_T = registrar({ id: 'tesoro', celda: CELDA_TESORO, borde: 20, s: 551, prob: 0.6, radio: 76, margen: 70 }); // v0.99.371
 function tesoroDeCelda(i: number, j: number, tipoEn: (x: number, y: number) => number): Tesoro | null {
-  if (azar(i, j, 551) > 0.6) return null;
-  const cx = i * CELDA_TESORO + 20 + Math.floor(azar(i, j, 552) * (CELDA_TESORO - 40));
-  const cy = j * CELDA_TESORO + 20 + Math.floor(azar(i, j, 553) * (CELDA_TESORO - 40));
+  const c = centroCelda(BUSCA_T, i, j); if (!c) return null;
+  const [cx, cy] = c;
   for (let r = 0; r <= 66; r += 3)
     for (let a = 0; a < Math.max(1, r * 1.5); a++) {
       const ang = (a / Math.max(1, r * 1.5)) * Math.PI * 2;
@@ -73,7 +75,7 @@ export function tesorosEn(x0: number, y0: number, x1: number, y1: number, tipoEn
   for (let j = Math.floor((y0 - 70) / CELDA_TESORO); j <= Math.floor((y1 + 70) / CELDA_TESORO); j++)
     for (let i = Math.floor((x0 - 70) / CELDA_TESORO); i <= Math.floor((x1 + 70) / CELDA_TESORO); i++) {
       const k = i + ',' + j;
-      if (!cacheT.has(k)) cacheT.set(k, tesoroDeCelda(i, j, tipoEn));
+      if (!cacheT.has(k)) { if (!quedaTiempo()) continue; cacheT.set(k, tesoroDeCelda(i, j, tipoEn)); }
       const t = cacheT.get(k);
       if (t && t.x >= x0 && t.x <= x1 && t.y >= y0 && t.y <= y1) out.push(t);
     }

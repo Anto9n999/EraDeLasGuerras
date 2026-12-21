@@ -116,6 +116,12 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Sin `e.obreros` (tests antiguos, ritmo.ts) las obras avanzan solas; con obreros, `ritmoObra` = 0 si faltan materiales.
 - Los edificios se dibujan en 2×2 casillas; `b.x+1, b.y+1.5` es su centro/puerta para combate y caminos.
 - Claves de casilla guardadas = `y*32768+x` (`caminos.ANCHO_MUNDO`).
+- Carga por trozos (v0.99.371): el terreno (trozos de 32×32, `mundo.trozo`) SOLO depende de la semilla y de
+  `protegerTerreno`; lo del jugador (rampas, talas, despejes, edificios) va aparte y se pone encima. Si algo nuevo cambia
+  el cálculo de un trozo, debe subir `versionTerreno` y pasarse a los hilos (`render/mundoWorker.ts`). Hasta `MAX_TROZOS`
+  en memoria; se olvidan los menos usados salvo las zonas fijas (ciudad y colonias, `fijarZonas`). Los hilos adelantan
+  trozos (`render/cargaTrozos.ts`). Una búsqueda nueva por celdas del mapa: usar `centroCelda` + `registrar` y
+  `quedaTiempo()` (`juego/presupuestoCelda.ts`), y envolver su llamada de dibujo en `celdasConTiempo` (main.ts).
 
 
 ## PENDIENTE (lo único que queda anotado)
@@ -130,7 +136,6 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.359: Casa del cartógrafo: compra tus mapas por zonas exploradas y vende mapas de mazmorras, de selladas y rumores de tesoro (5 eras)
 - v0.99.360: Compañero del Rey: 8 crías (una por bioma) que siguen al Rey, se adoptan en la nueva Casa de fieras (5 eras), crecen hasta nivel 10 y dan bonos (daño, vista, velocidad, experiencia, pesca, oro)
 - v0.99.361: Lugares del mundo: torres en ruinas, estatuas, árboles colosales, faros, arcos, obeliscos y hogueras que se ven aunque haya niebla; atalayas que descubren mucho mapa; Mapa del Primer Rey (5 trozos en 5 estatuas, trono y jefe final con su espada)
 - v0.99.362: Jefes únicos por bioma: 27 jefes con nombre en guaridas que se ven de lejos; se vencen una vez y dejan su arma legendaria (míticas nuevas)
@@ -142,3 +147,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.368: Las tres clases sociales: ricos, clase media y trabajadores según cómo viven sus casas, cada una con su ánimo, lo que le importa y su frase; reaccionan a la conciencia del Rey, la vocación, los presupuestos, el paro o los esclavos. Ricos enfadados pagan menos, la clase media protesta y los trabajadores van a la huelga
 - v0.99.369: El Rey Rival: un señor de la guerra con nombre propio que te manda cartas recordando lo que has hecho (tu fama, tu clase, tu ciudad, sus derrotas), ataca tu ciudad en persona, huye y vuelve más fuerte; a la tercera cae preso y decides: ejecutarle (su heredero jurará venganza), perdonarle (se une a ti) o desterrarle
 - v0.99.370: Rendimiento: lugares bajo la niebla sin filtro (mapa alejado de 98 a 13 ms por fotograma); arranque la primera vez de unos 20 s a unos 10 s (ríos y mapa del mundo en varios hilos, el menú ya no espera la imagen del mundo entero); música más ligera (66 a 36 MB, misma duración).
+- v0.99.371: Carga por trozos: el terreno se prepara en hilos aparte alrededor del Rey y de la cámara, adelantándose hacia donde vas; la ciudad y las colonias se quedan siempre cargadas; se olvidan primero los trozos menos usados y se rehacen idénticos (lo hecho por el jugador se guarda aparte). Santuarios, tesoros, pasos y guaridas se buscan poco a poco. Al recorrer el mapa, el peor tirón baja de unos 750 ms a menos de 170 ms.

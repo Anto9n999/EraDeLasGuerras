@@ -115,9 +115,9 @@ async function guardarVista(datos: Uint8ClampedArray) {
   } catch { /* sin almacenamiento: se recalcula cada vez */ }
 }
 
-const nuevoHilo = () => new Worker(new URL('./mundoWorker.ts', import.meta.url), { type: 'module' });
+export const nuevoHilo = () => new Worker(new URL('./mundoWorker.ts', import.meta.url), { type: 'module' });
 /** Lo que el mundo lee del almacenamiento (semilla y modo), para los otros hilos. */
-function copiaLS() {
+export function copiaLS() {
   const ls: Record<string, string> = {};
   for (const k of [M.CLAVE_SEMILLA, CLAVE_MODO]) { const v = localStorage.getItem(k); if (v !== null) ls[k] = v; }
   return ls;
@@ -215,6 +215,7 @@ export async function generarVista(progreso: (f: number) => void) {
       img.data[i] = r; img.data[i + 1] = g; img.data[i + 2] = b; img.data[i + 3] = 255;
     }
     [prev, cur] = [cur, prev];
+    if (y % 16 === 15) await new Promise((r) => setTimeout(r, 0)); // v0.99.371: a ratos, sin parar el juego
   }
   progreso(1);
   ctx.putImageData(img, 0, 0);

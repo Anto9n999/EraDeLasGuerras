@@ -492,8 +492,10 @@ export function protegerTerreno(pts: Iterable<readonly [number, number]>) {
     const k = clavePro(Math.floor(x / CELDA_PROT), Math.floor(y / CELDA_PROT));
     const l = protegidos.get(k) ?? []; if (!l.some(([a, b]) => Math.abs(a - x) < 16 && Math.abs(b - y) < 16)) l.push([Math.round(x), Math.round(y)]); protegidos.set(k, l);
   }
-  trozos.clear();
+  trozos.clear(); versionTerreno++;
 }
+/** v0.99.371: sube cada vez que cambia algo que entra en el cálculo de los trozos (los otros hilos se ponen al día). */
+export let versionTerreno = 0;
 export const protegidosLista = () => [...protegidos.values()].flat();
 function lejosDeProtegidos(x: number, y: number) {
   if (!protegidos.size) return 1;
@@ -1026,6 +1028,7 @@ export interface Trozo {
   cx: number; cy: number; tipos: Uint8Array; suelo: Uint8Array; nivel: Int8Array; forma: Uint16Array; esc: Uint8Array;
   /** Para el dibujo orgánico: alturas en las esquinas de las casillas y suelo/nivel con un margen de PAD casillas. */
   alt: Float32Array; sueP: Uint8Array; nivP: Int8Array;
+  /** v0.99.371: última vez que se usó (para olvidar primero los menos usados) */ u?: number;
 }
 export const PAD = 4, NP = CHUNK + PAD * 2;
 const VEC: [number, number, number][] = [[0, -1, 1], [1, 0, 2], [0, 1, 4], [-1, 0, 8], [1, -1, 16], [1, 1, 32], [-1, 1, 64], [-1, -1, 128]];
@@ -1108,17 +1111,45 @@ function calcularTrozo(cx: number, cy: number): Trozo {
 }
 
 const claveChunk = (cx: number, cy: number) => cy * 4096 + cx;
+// v0.99.371: CARGA POR TROZOS. El terreno solo depende de la semilla: lo que cambia el jugador (rampas, talas, edificios…)
+// se guarda aparte y se pone encima, así que un trozo se puede olvidar y rehacer sin perder nada. Se guardan en memoria
+// hasta MAX_TROZOS; al pasarse se olvidan los menos usados (antes, los más antiguos aunque se estuvieran usando),
+// nunca los de las zonas fijas (la ciudad y las colonias). Los otros hilos los adelantan (cargaTrozos.ts) con ponerTrozo.
 const trozos = new Map<number, Trozo>();
-export function trozo(cx: number, cy: number): Trozo {
-  const k = claveChunk(cx, cy);
-  let t = trozos.get(k);
-  if (t) return t;
-  t = calcularTrozo(cx, cy);
+export const MAX_TROZOS = 4000;
+let relojTrozo = 0;
+let zonasFijas: { x: number; y: number; r: number }[] = [];
+/** Zonas cuyo terreno no se olvida nunca (ciudad, colonias…): x, y y radio en casillas. */
+export function fijarZonas(z: { x: number; y: number; r: number }[]) { zonasFijas = z; }
+const esFija = (cx: number, cy: number) => zonasFijas.some((z) => Math.abs((cx + 0.5) * CHUNK - z.x) < z.r + CHUNK && Math.abs((cy + 0.5) * CHUNK - z.y) < z.r + CHUNK);
+function podarTrozos() {
+  const quitar = Math.ceil(trozos.size * 0.15), lista: [number, number][] = [];
+  for (const [k, t] of trozos) if (!esFija(t.cx, t.cy)) lista.push([t.u ?? 0, k]);
+  lista.sort((a, b) => a[0] - b[0]);
+  for (let i = 0; i < quitar && i < lista.length; i++) trozos.delete(lista[i][1]);
+}
+function meterTrozo(k: number, t: Trozo) {
   if (rampas.size) aplicarRampas(t);
-  if (trozos.size > 6000) trozos.delete(trozos.keys().next().value!);
-  trozos.set(k, t);
+  t.u = ++relojTrozo; trozos.set(k, t);
+  if (trozos.size > MAX_TROZOS) podarTrozos();
   return t;
 }
+export function trozo(cx: number, cy: number): Trozo {
+  const k = claveChunk(cx, cy);
+  const t = trozos.get(k);
+  if (t) { t.u = relojTrozo; return t; }
+  statsTrozo.aqui++;
+  return meterTrozo(k, calcularTrozo(cx, cy));
+}
+/** Trozos calculados en el hilo principal (los que no llegaron adelantados). */
+export const statsTrozo = { aqui: 0 };
+/** ¿Está ya en memoria? */
+export const tieneTrozo = (cx: number, cy: number) => trozos.has(claveChunk(cx, cy));
+/** Mete un trozo calculado en otro hilo (si no estaba ya). */
+export function ponerTrozo(t: Trozo) { const k = claveChunk(t.cx, t.cy); if (trozos.has(k)) return false; meterTrozo(k, t); return true; }
+/** El cálculo puro de un trozo (para los otros hilos). */
+export const calcularTrozoSolo = (cx: number, cy: number) => calcularTrozo(cx, cy);
+export const trozosEnMemoria = () => trozos.size;
 const fuera = (x: number, y: number) => x < X_MIN || y < Y_MIN || x >= ANCHO || y >= Y_MAX || (y >= ALTO && x < 0) || (y >= Y_SUP && x >= SUBT_W);
 // ---------------- Talar ----------------
 /** Árboles talados: casilla → cuándo (ms). Un bosque talado es un claro hasta que rebrota. */

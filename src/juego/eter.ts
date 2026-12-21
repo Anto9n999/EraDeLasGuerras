@@ -4,6 +4,8 @@
 import { azar, T, VELOCIDAD, ALTO } from '../mundo/mundo';
 import { navegable } from './mar';
 import type { Recurso } from './economia';
+import { quedaTiempo, registrar, centroCelda } from './presupuestoCelda';
+
 
 export const CELDA_SANTUARIO = 220;
 export const RADIO_SANTUARIO = 12;
@@ -14,10 +16,10 @@ export interface Santuario { clave: string; x: number; y: number; botin: Partial
 const inaccesible = (t: number) => t === T.GLACIAR || t === T.ARRECIFE;
 
 const cache = new Map<string, Santuario | null>();
+const BUSCA = registrar({ id: 'santuario', celda: CELDA_SANTUARIO, borde: 30, s: 661, prob: 0.7, radio: 90, margen: 90, yMax: ALTO }); // v0.99.371
 function deCelda(i: number, j: number, tipoEn: (x: number, y: number) => number): Santuario | null {
-  if (azar(i, j, 661) > 0.7) return null;
-  const cx = i * CELDA_SANTUARIO + 30 + Math.floor(azar(i, j, 662) * (CELDA_SANTUARIO - 60));
-  const cy = j * CELDA_SANTUARIO + 30 + Math.floor(azar(i, j, 663) * (CELDA_SANTUARIO - 60));
+  const c = centroCelda(BUSCA, i, j); if (!c) return null;
+  const [cx, cy] = c;
   for (let r = 0; r <= 80; r += 4)
     for (let a = 0; a < Math.max(1, r); a++) {
       const ang = (a / Math.max(1, r)) * Math.PI * 2;
@@ -47,7 +49,7 @@ export function santuariosEn(x0: number, y0: number, x1: number, y1: number, tip
   for (let j = Math.floor((y0 - 90) / CELDA_SANTUARIO); j <= Math.floor((y1 + 90) / CELDA_SANTUARIO); j++)
     for (let i = Math.floor((x0 - 90) / CELDA_SANTUARIO); i <= Math.floor((x1 + 90) / CELDA_SANTUARIO); i++) {
       const k = i + ',' + j;
-      if (!cache.has(k)) cache.set(k, deCelda(i, j, tipoEn));
+      if (!cache.has(k)) { if (!quedaTiempo()) continue; cache.set(k, deCelda(i, j, tipoEn)); }
       const s = cache.get(k);
       if (s && s.x >= x0 && s.x <= x1 && s.y >= y0 && s.y <= y1) out.push(s);
     }

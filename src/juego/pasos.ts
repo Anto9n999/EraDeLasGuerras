@@ -3,8 +3,13 @@
 // reyes que lo crucen le pagan peaje (lo cobra el servidor), y su dueño gana una renta de oro.
 // Las fortalezas salen de la semilla del mapa (iguales para todos); en la nube solo se guarda quién manda.
 import { azar, nombreProcedural, tipoEn, T, ALTO } from '../mundo/mundo';
+import { quedaTiempo, registrar, centroCelda } from './presupuestoCelda';
+
 
 export const CELDA_PASO = 240;
+const BUSCA_PASO = registrar({ id: 'paso', celda: CELDA_PASO, borde: 30, s: 771, prob: 0.55, radio: 41, margen: 45, yMax: ALTO }); // v0.99.371
+const BUSCA_ISTMO = registrar({ id: 'istmo', celda: CELDA_PASO, borde: 30, s: 781, prob: 0.6, radio: 53, margen: 45, yMax: ALTO }); // v0.99.371
+const BUSCA_ISLA = registrar({ id: 'isla', celda: CELDA_PASO, borde: 30, s: 791, prob: 0.5, radio: 82, margen: 45, yMax: ALTO }); // v0.99.371
 /** Radio (casillas) alrededor de la fortaleza en el que se paga peaje y se cuenta que cruzas. */
 export const RADIO_PEAJE = 7;
 export const PEAJE_ORO = 25;
@@ -19,9 +24,8 @@ const cache = new Map<string, Paso | null>();
 
 /** Busca la fortaleza de una celda: un punto al azar y, cerca, una rampa con suelo firme al lado. */
 function pasoDeCelda(i: number, j: number, escalera: (x: number, y: number) => number, transitable: (x: number, y: number) => boolean): Paso | null {
-  if (azar(i, j, 771) > 0.55) return null;
-  const cx = i * CELDA_PASO + 30 + Math.floor(azar(i, j, 772) * (CELDA_PASO - 60));
-  const cy = j * CELDA_PASO + 30 + Math.floor(azar(i, j, 773) * (CELDA_PASO - 60));
+  const c = centroCelda(BUSCA_PASO, i, j); if (!c) return null;
+  const [cx, cy] = c;
   for (let r = 0; r <= 36; r += 2)
     for (let a = 0; a < Math.max(1, r * 2); a++) {
       const ang = (a / Math.max(1, r * 2)) * Math.PI * 2;
@@ -59,9 +63,8 @@ export function esIstmo(x: number, y: number, transitable: (x: number, y: number
 }
 /** Fortaleza de istmo de una celda (otra semilla que la de los desfiladeros): busca un istmo cerca de un punto al azar. */
 function istmoDeCelda(i: number, j: number, transitable: (x: number, y: number) => boolean): Paso | null {
-  if (azar(i, j, 781) > 0.6) return null;
-  const cx = i * CELDA_PASO + 30 + Math.floor(azar(i, j, 782) * (CELDA_PASO - 60));
-  const cy = j * CELDA_PASO + 30 + Math.floor(azar(i, j, 783) * (CELDA_PASO - 60));
+  const c = centroCelda(BUSCA_ISTMO, i, j); if (!c) return null;
+  const [cx, cy] = c;
   if (tipoEn(cx, cy) === T.PROFUNDO && azar(i, j, 784) < 0.5) return null; // en alta mar: casi nunca hay nada
   for (let r = 0; r <= 44; r += 2)
     for (let a = 0; a < Math.max(1, r * 2); a++) {
@@ -87,9 +90,8 @@ export function esIslaFortaleza(x: number, y: number, transitable: (x: number, y
   return agua / total >= 0.85;
 }
 function islaDeCelda(i: number, j: number, transitable: (x: number, y: number) => boolean): Paso | null {
-  if (azar(i, j, 791) > 0.5) return null;
-  const cx = i * CELDA_PASO + 30 + Math.floor(azar(i, j, 792) * (CELDA_PASO - 60));
-  const cy = j * CELDA_PASO + 30 + Math.floor(azar(i, j, 793) * (CELDA_PASO - 60));
+  const c = centroCelda(BUSCA_ISLA, i, j); if (!c) return null;
+  const [cx, cy] = c;
   for (let r = 0; r <= 60; r += 3)
     for (let a = 0; a < Math.max(1, r * 1.5); a++) {
       const ang = (a / Math.max(1, r * 1.5)) * Math.PI * 2;
@@ -110,6 +112,7 @@ export function pasosEn(x0: number, y0: number, x1: number, y1: number, escalera
   for (let j = Math.floor((y0 - 45) / CELDA_PASO); j <= Math.floor((y1 + 45) / CELDA_PASO); j++)
     for (let i = Math.floor((x0 - 45) / CELDA_PASO); i <= Math.floor((x1 + 45) / CELDA_PASO); i++) {
       const k = i + ',' + j;
+      if (!cache.has(k) || !cacheIstmo.has(k) || !cacheIsla.has(k)) { if (!quedaTiempo()) continue; }
       if (!cache.has(k)) cache.set(k, pasoDeCelda(i, j, escalera, transitable));
       const p = cache.get(k);
       if (p && p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1) out.push(p);

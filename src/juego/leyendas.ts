@@ -3,6 +3,7 @@
 // Todo es determinista por la semilla (igual para todos); lo conseguido se guarda en la economía.
 import { azar, T, VELOCIDAD } from '../mundo/mundo';
 import type { Recurso } from './economia';
+import { quedaTiempo, registrar, centroCelda } from './presupuestoCelda';
 
 export type Jefe = 'dragon_ancestral' | 'kraken' | 'leviatan';
 export const NOMBRE_JEFE: Record<Jefe, string> = { dragon_ancestral: 'Dragón ancestral', kraken: 'Kraken', leviatan: 'Leviatán' };
@@ -16,13 +17,14 @@ export interface Guarida { clave: string; x: number; y: number; nivel: number; j
 export interface Ruina { clave: string; x: number; y: number; nivel: number; nombre: string }
 
 const CELDA_JEFE = 700, CELDA_RUINA = 260;
+const BUSCA_J = registrar({ id: 'guarida', celda: CELDA_JEFE, borde: 100, s: 881, prob: 0.5, radio: 104, margen: 100 }); // v0.99.371
+const BUSCA_R = registrar({ id: 'ruina', celda: CELDA_RUINA, borde: 30, s: 991, prob: 0.45, radio: 46, margen: 45 });
 const cacheJ = new Map<string, Guarida | null>(), cacheR = new Map<string, Ruina | null>();
 const NOMBRES_RUINA = ['Templo hundido', 'Ciudad de los Primeros', 'Observatorio caído', 'Cripta de escamas', 'Forja olvidada', 'Archivo de cobre'];
 
 function guaridaDe(i: number, j: number, tipoEn: (x: number, y: number) => number): Guarida | null {
-  if (azar(i, j, 881) > 0.5) return null;
-  const cx = i * CELDA_JEFE + 100 + Math.floor(azar(i, j, 882) * (CELDA_JEFE - 200));
-  const cy = j * CELDA_JEFE + 100 + Math.floor(azar(i, j, 883) * (CELDA_JEFE - 200));
+  const c = centroCelda(BUSCA_J, i, j); if (!c) return null;
+  const [cx, cy] = c;
   for (let r = 0; r <= 90; r += 5)
     for (let a = 0; a < Math.max(1, r); a++) {
       const ang = (a / Math.max(1, r)) * Math.PI * 2;
@@ -40,9 +42,8 @@ function guaridaDe(i: number, j: number, tipoEn: (x: number, y: number) => numbe
   return null;
 }
 function ruinaDe(i: number, j: number, tipoEn: (x: number, y: number) => number): Ruina | null {
-  if (azar(i, j, 991) > 0.45) return null;
-  const cx = i * CELDA_RUINA + 30 + Math.floor(azar(i, j, 992) * (CELDA_RUINA - 60));
-  const cy = j * CELDA_RUINA + 30 + Math.floor(azar(i, j, 993) * (CELDA_RUINA - 60));
+  const c = centroCelda(BUSCA_R, i, j); if (!c) return null;
+  const [cx, cy] = c;
   for (let r = 0; r <= 40; r += 3)
     for (let a = 0; a < Math.max(1, r); a++) {
       const ang = (a / Math.max(1, r)) * Math.PI * 2;
@@ -59,7 +60,7 @@ function enRect<V extends { x: number; y: number }>(celda: number, margen: numbe
   for (let j = Math.floor((y0 - margen) / celda); j <= Math.floor((y1 + margen) / celda); j++)
     for (let i = Math.floor((x0 - margen) / celda); i <= Math.floor((x1 + margen) / celda); i++) {
       const k = i + ',' + j;
-      if (!cache.has(k)) cache.set(k, de(i, j));
+      if (!cache.has(k)) { if (!quedaTiempo()) continue; cache.set(k, de(i, j)); }
       const v = cache.get(k);
       if (v && v.x >= x0 && v.x <= x1 && v.y >= y0 && v.y <= y1) out.push(v);
     }
