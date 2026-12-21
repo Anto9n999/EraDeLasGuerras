@@ -132,6 +132,7 @@ import * as RZ from './juego/rarezas'; // v0.99.363: rarezas del momento
 import { spriteRareza } from './render/rarezas';
 import * as JB from './juego/jefesBioma'; // v0.99.362: jefes únicos por bioma
 import * as CNC from './juego/conciencia';
+import * as RV from './juego/rival'; // v0.99.369: el Rey Rival
 import * as ES from './juego/estratos'; // v0.99.368: ricos, clase media y trabajadores
 import * as OD from './juego/ofertaDemanda'; // v0.99.367: oferta y demanda en tu mercado
 import * as VOC from './juego/vocacion'; // v0.99.366: vocación de la ciudad (Cámara de comercio)
@@ -435,6 +436,8 @@ const estado = {
   clase: CLR.nuevo(), // v0.99.365
   vocacion: VOC.nuevo(), // v0.99.366
   oferta: {} as OD.Saturacion, // v0.99.367
+  rival: RV.nuevo('reino'), // v0.99.369
+  rivalAliado: false, // v0.99.369: le perdonaste y sus guerreros luchan contigo
   colec: {} as Record<string, 1>, // v0.99.363: hitos de colección por zona ya cobrados
   lugares: LUG.nuevo(), // v0.99.361: lugares visitados y trozos del Mapa del Primer Rey
   comp: FIE.nuevo(), // v0.99.360: crías adoptadas en la Casa de fieras
@@ -548,6 +551,7 @@ function cargar(d: Datos | null) {
   estado.clase = CLR.normalizar(d.clase); // v0.99.365
   estado.vocacion = VOC.normalizar(d.vocacion); // v0.99.366
   estado.oferta = OD.normalizar(d.oferta); // v0.99.367
+  estado.rival = RV.normalizar(d.rival, d.ciudad?.nombre ?? 'reino'); estado.rivalAliado = !!d.rivalAliado; // v0.99.369
   estado.colec = { ...(d.colec ?? {}) }; // v0.99.363
   estado.mapasVendidos = typeof d.mapasVendidos === 'number' ? d.mapasVendidos : -1; // v0.99.359
   estado.pesca = { cana: d.pesca?.cana ?? 1, peces: { ...(d.pesca?.peces ?? {}) } }; // v0.99.358
@@ -636,7 +640,7 @@ function datosPartida() {
   if (expSucio && expSubt) { estado.z5.explorado = Z5.codificarExplorado(expSubt); expSucio = false; } // v0.99.311
   return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca, mapasVendidos: estado.mapasVendidos, comp: estado.comp, lugares: estado.lugares, colec: estado.colec, conciencia: estado.conciencia, clase: estado.clase, vocacion: estado.vocacion, oferta: estado.oferta }; // v0.99.355: los territorios no se guardaban
+    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca, mapasVendidos: estado.mapasVendidos, comp: estado.comp, lugares: estado.lugares, colec: estado.colec, conciencia: estado.conciencia, clase: estado.clase, vocacion: estado.vocacion, oferta: estado.oferta, rival: estado.rival, rivalAliado: estado.rivalAliado }; // v0.99.355: los territorios no se guardaban
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -3290,6 +3294,7 @@ const diaReino = () => NC.diaDe(estado.dip.fundada ?? 0, Date.now());
 let avisoMoralT = 0;
 function moral(m: CNC.Motivo) {
   const k = estado.conciencia, antes = CNC.banda(k.valor), d = CNC.sumar(k, m, diaReino()), ahora = CNC.banda(k.valor);
+  if (Math.abs(CNC.PESO[m]) >= 5 && !m.startsWith('rival')) RV.recordar(estado.rival, CNC.TEXTO_MOTIVO[m]); // v0.99.369: tu rival también se entera
   if (d) JG.flotar(estado.rey.x, estado.rey.y - 1.8, `${d > 0 ? '+' : ''}${d} conciencia`, d > 0 ? '#e8d070' : '#c83a2a');
   if (antes !== ahora) {
     const id = estado.comp.activo, cria = id ? ` Tu ${FIE.def(id).nombre.toLowerCase()} ${CNC.voz('companero', k.valor)}` : '';
@@ -8586,7 +8591,7 @@ function abrirFama() {
   const nAb = Object.keys(estado.llaves.abiertas).length;
   $('fama-cuerpo').innerHTML = `<p class="dato">Cada comarca recuerda lo que haces en ella: vencer bandidos y enemigos, salvar caravanas, alcanzar manadas, tocar altares… Explora para que te conozcan.</p>${claves.map(fila).join('')}
     <h3>Llaves de mazmorras selladas</h3><p class="nota">${ll.length ? ll.join(' · ') : 'No tienes llaves.'}${nAb ? ` Has abierto ${nAb} mazmorra${nAb > 1 ? 's' : ''} sellada${nAb > 1 ? 's' : ''}.` : ''} Cada llave abre las selladas de una zona y se encuentra en otra (jefes de mazmorra y cofres enterrados).</p>`;
-  $('fama-cuerpo').innerHTML += seccionConciencia() + seccionPrimerRey() + seccionColecciones(); // v0.99.361, v0.99.363
+  $('fama-cuerpo').innerHTML += seccionConciencia() + seccionRival() + seccionPrimerRey() + seccionColecciones(); // v0.99.361, v0.99.363
   $('dlg-fama').hidden = false; A.sonar('menu-abrir');
 }
 // ---------- v0.99.358: PESCA DEL REY (idea 16) ----------
@@ -8717,6 +8722,70 @@ function panelFieras() {
     ${cria ? `<div class="dato">Te sigue: <b>${FIE.def(cria.id).nombre}</b> (acércate a esta casa con el Rey).</div>` : ''}
     ${ids.length ? ids.map(fila).join('') : '<div class="dato tenue">Aún no tienes ninguno.</div>'}
     <div class="dato tenue">Adoptados: ${ids.length} de ${FIE.IDS_COMP.length}. Faltan: ${FIE.IDS_COMP.filter((id) => !s.tengo[id]).map((id) => FIE.def(id).nombre.toLowerCase()).join(', ') || 'ninguno'}.</div>`;
+}
+// ---------- v0.99.369: EL REY RIVAL ----------
+let rivalId: number | null = null, rivalVida = 1;
+function ctxRival(): RV.Contexto { return { titulo: CNC.titulo(estado.conciencia), clase: estado.clase.actual ? CLR.CLASES[estado.clase.actual].nombre : null, ciudad: estado.ciudad?.nombre ?? 'tu reino', vocacion: estado.vocacion.actual ? VOC.VOCACIONES[estado.vocacion.actual].nombre : null, era: E.eraDe(estado.eco) }; }
+function tickRival(paso: number) {
+  let r = estado.rival; const ci = estado.ciudad; if (!ci || enInicio) return;
+  if (r.reloj === 0 && r.gen === 1 && r.vencido === 0) { const m = r.memoria; r = estado.rival = RV.nuevo(ci.nombre); r.memoria = m; } // su nombre sale del de tu ciudad
+  if (r.fase === 'preso') { if (!document.getElementById('dlg-rival')) mostrarPreso(); return; }
+  if (r.fase === 'fin') return;
+  if (rivalId !== null) {
+    const u = estado.mil.unidades.find((q) => q.id === rivalId);
+    if (u && u.vida > 0) { rivalVida = u.vida / C.vidaMax(u); return; }
+    rivalId = null;
+    if (rivalVida > 0.2 && hordaSaqueada) { RV.seRetira(r); avisar(`${r.nombre} se retira con su botín, riéndose: «${CNC.voz('enemigo', estado.conciencia.valor)}»`, 'mal'); anotarCronica('saqueo', r.nombre); guardar(); return; }
+    const preso = RV.cae(r); JG.confeti(ci.x, ci.y - 2, 80); A.sonar('victoria', 0.8);
+    const oro = 300 * E.eraDe(estado.eco) * r.vencido; estado.eco.rec.oro += oro; ganarXp(150 * r.vencido);
+    if (preso) { avisar(`${r.nombre} cae de rodillas: «${RV.FRASE_CAE[2]}» Está en tus manos.`, 'bien'); anotarCronica('victoria', r.nombre); mostrarPreso(); }
+    else avisar(`${r.nombre} cae herido y huye: «${RV.FRASE_CAE[r.vencido - 1]}» (+${oro} oro). Volverá más fuerte (vencido ${r.vencido} de ${RV.VECES_PARA_CAPTURAR}).`, 'bien');
+    guardar(); return;
+  }
+  const s = RV.tick(r, paso, !hordaActiva && !estado.final.asedio);
+  if (s === 'carta') { r.carta = RV.carta(r, ctxRival()); avisar(`Llega una carta: «${r.carta}»`, 'mal'); A.sonar('menu-abrir', 0.8); guardar(); }
+  else if (s === 'asalto') lanzarRival();
+}
+function lanzarRival() {
+  const r = estado.rival, ci = estado.ciudad!, t = RV.tropas(r, E.eraDe(estado.eco)), ang = Math.random() * Math.PI * 2;
+  let sx = ci.x, sy = ci.y + ci.radio + 16;
+  for (let i = 0; i < 60; i++) { const an = ang + (Math.random() - 0.5) * (i > 30 ? 6 : 1.4), x = ci.x + Math.cos(an) * (ci.radio + 16), y = ci.y + Math.sin(an) * (ci.radio + 16); if (transitable(x, y)) { sx = x; sy = y; break; } }
+  for (let i = 0; i < t.n; i++) C.crearUnidad(estado.mil, (i % 4 === 3 ? 'jefe' : 'saqueador') as C.TipoU, 'horda', sx + (Math.random() - 0.5) * 3, sy + (Math.random() - 0.5) * 3, { horda: true, mult: t.mult });
+  const u = C.crearUnidad(estado.mil, 'jefe', 'horda', sx, sy, { horda: true, mult: t.multJefe, nombre: r.nombre }); rivalId = u?.id ?? null; rivalVida = 1;
+  hordaActiva = true; A.musicaBatalla(true); A.sonar('horda');
+  avisar(`¡${r.nombre} ataca tu ciudad en persona con ${t.n} guerreros! Derríbale (lleva su nombre encima).`, 'mal'); JG.flotar(sx, sy - 2, '¡EL RIVAL!', '#ff8a70', true);
+}
+function mostrarPreso() {
+  const r = estado.rival; document.getElementById('dlg-rival')?.remove();
+  const d = document.createElement('div'); d.id = 'dlg-rival'; d.dataset.test = 'rival-preso';
+  d.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.75)';
+  d.innerHTML = `<div class="caja" style="max-width:520px;text-align:center"><h2>${esc(r.nombre)}, a tus pies</h2>
+    <p>Tu rival, vencido tres veces, está encadenado ante el trono. Te mira con odio${r.memoria.length ? ` y escupe: «No olvides que ${esc(r.memoria[r.memoria.length - 1])}.»` : '.'}</p>
+    <p class="sub">Todo el reino está mirando. Lo que decidas cambiará tu conciencia y lo que pase después.</p>
+    <div class="fila" style="justify-content:center;gap:8px;flex-wrap:wrap">
+      <button class="mini" data-rv="ejecutado" title="Conciencia −6. Botín de guerra. Su heredero jurará venganza.">Ejecutarle</button>
+      <button class="mini primario" data-rv="perdonado" title="Conciencia +6. Se une a ti: +5 % de ataque de tus tropas para siempre.">Perdonarle</button>
+      <button class="mini" data-rv="desterrado" title="Conciencia +1. Se va lejos y no vuelve.">Desterrarle</button></div></div>`;
+  d.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-rv]'); if (b) { decidirRival(b.dataset.rv as 'ejecutado' | 'perdonado' | 'desterrado'); d.remove(); } });
+  document.body.append(d);
+}
+function decidirRival(dc: 'ejecutado' | 'perdonado' | 'desterrado') {
+  const r = estado.rival; if (r.fase !== 'preso') return;
+  RV.decidir(r, dc);
+  if (dc === 'ejecutado') { moral('rival_ejecutar'); const oro = 1500 * E.eraDe(estado.eco); estado.eco.rec.oro += oro; avisar(`${r.nombre} es ejecutado ante el pueblo. Te quedas su tesoro: ${oro} de oro. Dicen que tenía un heredero...`, 'mal'); }
+  else if (dc === 'perdonado') { moral('rival_perdonar'); estado.rivalAliado = true; avisar(`Perdonas a ${r.nombre}. Se arrodilla y te jura lealtad: sus guerreros luchan ahora a tu lado (+5 % de ataque).`, 'bien'); }
+  else { moral('rival_desterrar'); avisar(`${r.nombre} parte al destierro, más allá del mar. No volverás a verle.`, ''); }
+  anotarCronica('hito', `el fin de ${r.nombre}`);
+  const h = RV.heredero(r, semillaRivalDe(r)); if (h) estado.rival = h;
+  guardar();
+}
+const semillaRivalDe = (r: RV.Rival) => (estado.ciudad?.nombre ?? 'reino') + r.gen;
+function seccionRival() {
+  const r = estado.rival;
+  if (r.fase === 'espera' && r.vencido === 0 && !r.carta && r.gen === 1) return `<h3>Tu rival</h3><p class="nota">Aún nadie se ha fijado en tu reino... de momento.</p>`;
+  const est = r.fase === 'fin' ? (r.final === 'perdonado' ? 'Perdonado: lucha a tu lado.' : r.final === 'desterrado' ? 'Desterrado para siempre.' : 'Ejecutado.') : r.fase === 'preso' ? 'Preso, esperando tu decisión.' : r.fase === 'carta' ? 'Viene hacia tu ciudad.' : 'Rehace su ejército.';
+  return `<h3>Tu rival: ${esc(r.nombre)}</h3><div class="dato">${est} · Nivel ${r.nivel} · vencido ${r.vencido} de ${RV.VECES_PARA_CAPTURAR} · te ha saqueado ${r.ganadas} ${r.ganadas === 1 ? 'vez' : 'veces'} · rencor ${r.rencor}</div>
+    ${r.memoria.length ? `<div class="dato tenue">Recuerda que ${r.memoria.slice(-4).map(esc).join('; que ')}.</div>` : ''}${r.carta ? `<div class="dato"><i>Su última carta: «${esc(r.carta)}»</i></div>` : ''}`;
 }
 // ---------- v0.99.368: LAS TRES CLASES SOCIALES ----------
 let estratosC = { t: 0, peso: { ricos: 0, media: 0, obreros: 0 } as Record<ES.Estrato, number>, an: { ricos: 50, media: 50, obreros: 50 } as Record<ES.Estrato, number>, foto: null as ES.Foto | null };
@@ -17473,6 +17542,7 @@ async function iniciar() {
   vecinos: (det = false) => habitantes.map((h) => (det ? [h.estado, h.oficio, +h.x.toFixed(1), +h.y.toFixed(1), h.puesto, h.ruta?.length, h.ri] : h.estado)), // pruebas: estado de cada vecino (casa, anda, trabaja, fiesta)
   recetario: () => RR.RECETAS_REINO, // pruebas
   fama: { est: () => estado.renombre, sumar: famaComarca, bajas: bajasComarca, abrir: abrirFama }, // v0.99.355 (pruebas)
+  rival: { estado: () => estado.rival, adelantar: (s: number) => { estado.rival.t = estado.rival.reloj + s; }, decidir: (dc: 'ejecutado' | 'perdonado' | 'desterrado') => decidirRival(dc), matar: () => { const u = estado.mil.unidades.find((q) => q.id === rivalId); if (u) u.vida = 0; }, id: () => rivalId, html: () => seccionRival() }, // v0.99.369
   estratos: { ver: () => { estratosC.t = 0; return estratos(); }, html: () => seccionEstratos() }, // v0.99.368
   mercado: { factor: (r: Recurso) => factorMercado(r), oferta: () => estado.oferta, vender: (r: Recurso, n: number) => comerciarConCaravana(r, n, false), presu: () => panelPresupuesto() }, // v0.99.367
   vocacion: { pts: () => ptsVoc(), declarar: (id: VOC.IdVoc) => declararVocacion(id), estado: () => estado.vocacion, ef: () => efVoc(), panel: () => panelCamara() }, // v0.99.366
@@ -17776,7 +17846,7 @@ function vidaSocial(dt: number) {
     const mb = MDL.bonos(estado.medallas); eco.oroMult += mb.oro; eco.comidaMult += mb.comida; eco.ataqueMult += mb.ataque; eco.prodMult *= 1 + mb.prod; eco.ajusteAnimo += mb.animo;
   }
   { const pr = RT.premioEra(estado.retos, E.eraDe(eco)); if (pr) { eco.rec.oro += pr.oro; estado.noche.esquirlas = (estado.noche.esquirlas ?? 0) + pr.esquirlas; avisar(`🏅 ¡Medalla de reto! Llegas a la era ${E.eraDe(eco)} con ${estado.retos.reglas.length} regla${estado.retos.reglas.length > 1 ? 's' : ''} de reto: +${pr.oro} oro y ${pr.esquirlas} esquirla${pr.esquirlas > 1 ? 's' : ''} de luna.`, 'bien'); A.sonar('victoria'); guardar(); } }
-  { const cf = CNC.efectos(estado.conciencia.valor); eco.oroMult += cf.oro + bonoClase('oro'); eco.ajusteAnimo += cf.animo; eco.ataqueMult += bonoClase('tropas'); }
+  { const cf = CNC.efectos(estado.conciencia.valor); eco.oroMult += cf.oro + bonoClase('oro'); eco.ajusteAnimo += cf.animo; eco.ataqueMult += bonoClase('tropas') + (estado.rivalAliado ? 0.05 : 0); }
   { const x = estratos(), ef = ES.efectos(x.an, x.peso); eco.oroMult += ef.oro; eco.prodMult *= 1 + ef.prod; eco.ajusteAnimo += ef.animo; // v0.99.368
     if (ef.huelga !== huelgaAvisada) { huelgaAvisada = ef.huelga; avisar(ef.huelga ? '¡Huelga! Los trabajadores dejan las herramientas: «' + ES.frase('obreros', x.an.obreros) + '» Míralo en Ciudadanía.' : 'Se acaba la huelga: los trabajadores vuelven al tajo.', ef.huelga ? 'mal' : 'bien'); if (ef.huelga) anotarCronica('crisis', 'huelga general'); } }
   OD.recuperar(estado.oferta, paso); { const cp = EM.costePresu(eco); eco.rec.oro = Math.max(0, eco.rec.oro - cp * paso / 60); eco.ajusteAnimo += EM.animoPresu(eco); } // v0.99.367
@@ -17896,6 +17966,7 @@ function vidaSocial(dt: number) {
         const k = estado.emerg.his;
         aplicarPasoHistoria(HIS.tick(k, ctxHistoria(), paso));
         tickAsaltoHistoria(); // v0.99.119
+        tickRival(paso); // v0.99.369
         { // v0.99.122: esposas de la corte
           const co = estado.emerg.cor, rc = CRT.tick(co, ctxCorte(), paso);
           if (rc.boda) {

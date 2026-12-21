@@ -130,7 +130,6 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.357: Mazmorras selladas: una de cada cuatro tiene sello; su llave está en otra zona (jefes de mazmorra y cofres enterrados de allí). Al abrirla queda abierta y su primer jefe da un tesoro antiguo. Llaves en la ventana Fama
 - v0.99.358: Pesca del Rey: E junto al agua (o desde el barco), pica y hay que tirar a tiempo; 36 peces por zona y agua, capítulo Peces en el Libro, perlas y botellas con mapa en la costa; cañas mejores en la Pesquería
 - v0.99.359: Casa del cartógrafo: compra tus mapas por zonas exploradas y vende mapas de mazmorras, de selladas y rumores de tesoro (5 eras)
 - v0.99.360: Compañero del Rey: 8 crías (una por bioma) que siguen al Rey, se adoptan en la nueva Casa de fieras (5 eras), crecen hasta nivel 10 y dan bonos (daño, vista, velocidad, experiencia, pesca, oro)
@@ -142,3 +141,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.366: Vocación de la ciudad en la nueva Cámara de comercio y oficios: industrial, turística, comercial, agrícola, tecnológica, universitaria, financiera (con intereses) o portuaria; se gana con los edificios que tienes, sube a 3 niveles, tiene ventaja y pega, y cambiar obliga a esperar
 - v0.99.367: Presupuesto por servicio en el ayuntamiento (bomberos, guardia y sanidad del 50 al 150 %: más cobertura o más ahorro, con efecto en el ánimo) y oferta y demanda en tu mercado (vender mucho baja el precio, comprar mucho lo sube, y se recupera con el tiempo)
 - v0.99.368: Las tres clases sociales: ricos, clase media y trabajadores según cómo viven sus casas, cada una con su ánimo, lo que le importa y su frase; reaccionan a la conciencia del Rey, la vocación, los presupuestos, el paro o los esclavos. Ricos enfadados pagan menos, la clase media protesta y los trabajadores van a la huelga
+- v0.99.369: El Rey Rival: un señor de la guerra con nombre propio que te manda cartas recordando lo que has hecho (tu fama, tu clase, tu ciudad, sus derrotas), ataca tu ciudad en persona, huye y vuelve más fuerte; a la tercera cae preso y decides: ejecutarle (su heredero jurará venganza), perdonarle (se une a ti) o desterrarle

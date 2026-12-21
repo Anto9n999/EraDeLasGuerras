@@ -24,6 +24,7 @@ export const PESO = {
   infantil_si: -10, infantil_no: 4,
   conjura_comprar: -2, conjura_desterrar: -4, conjura_encarcelar: 1,
   saquear: -5, liberar_bestia: 2, liberar_dragon: 5,
+  rival_ejecutar: -6, rival_perdonar: 6, rival_desterrar: 1,
 } as const;
 export type Motivo = keyof typeof PESO;
 export const TEXTO_MOTIVO: Record<Motivo, string> = {
@@ -32,6 +33,7 @@ export const TEXTO_MOTIVO: Record<Motivo, string> = {
   infantil_si: 'permitiste el trabajo infantil', infantil_no: 'prohibiste el trabajo infantil',
   conjura_comprar: 'compraste a un traidor', conjura_desterrar: 'desterraste a un noble', conjura_encarcelar: 'juzgaste a un traidor',
   saquear: 'saqueaste una ciudad', liberar_bestia: 'devolviste una bestia a la naturaleza', liberar_dragon: 'dejaste libre a un dragón',
+  rival_ejecutar: 'ejecutaste a tu rival', rival_perdonar: 'perdonaste a tu rival', rival_desterrar: 'desterraste a tu rival',
 };
 
 /** Suma a la conciencia. Los extremos cuestan más de mover (rendimientos decrecientes). Devuelve el cambio real. */
