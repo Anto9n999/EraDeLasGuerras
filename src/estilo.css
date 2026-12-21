@@ -2404,3 +2404,14 @@ body.m-aerea #aviso { top: 118px !important; } /* v0.99.270: los avisos debajo d
 #aviso .toast::before { content: none !important; }
 #aviso .toast:not(:last-child):not(:hover) { opacity: .86; }
 @media (max-width: 720px) { #aviso .toast { font-size: 13.5px; } }
+
+/* v0.99.351: Libro del mundo: la pestaña activa se leía mal (letra clara sobre papel claro) y las flechas de página salían
+   vacías (el filtro de símbolos las quitaba): ahora son triángulos dibujados con CSS. */
+.ix-tab { color: #5a3a18; }
+.ix-tab.act { color: #8a3a1e !important; }
+.ix-tab small { opacity: .85; }
+.ix-flip { position: relative; font-size: 0 !important; }
+.ix-flip::before { content: ''; position: absolute; left: 50%; top: 50%; width: 0; height: 0; border-top: 7px solid transparent; border-bottom: 7px solid transparent; transform: translate(-50%, -50%); }
+.ix-flip[data-flip="-1"]::before { border-right: 10px solid #4a2c10; }
+.ix-flip[data-flip="1"]::before { border-left: 10px solid #4a2c10; }
+.ix-flip:not(:disabled):hover { background: #e8d4a0; }

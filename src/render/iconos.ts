@@ -140,11 +140,13 @@ export const EMOJIS = Object.keys(DE_EMOJI);
 const RE = new RegExp(`(${EMOJIS.map((e) => e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\uFE0F?`, 'gu');
 /** v0.99.264 (regla del usuario: PROHIBIDOS los emoticonos): todo emoji que no tenga icono pixel art propio se borra. */
 const PICTO = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*\s?/gu;
-const quitable = (m: string) => m.codePointAt(0)! > 0x2100;
+/** v0.99.351: las flechas de texto (◀ ▶ ⬅ ➡) no son emoticonos: se cambian por sus triángulos pequeños, que sí se quedan. */
+const FLECHA: Record<string, string> = { '◀': '◂', '▶': '▸', '⬅': '←', '➡': '→' };
+const quitable = (m: string) => m.codePointAt(0)! > 0x2100 && !(m.trim() in FLECHA);
 /** Quita TODOS los emojis (para textos que se escriben en el canvas, donde no se pueden poner iconos). */
-export const quitarEmojis = (t: string) => t.replace(PICTO, (m) => (quitable(m) ? '' : m));
+export const quitarEmojis = (t: string) => t.replace(PICTO, (m) => (quitable(m) ? '' : (FLECHA[m.trim()] ? FLECHA[m.trim()] + (m.endsWith(' ') ? ' ' : '') : m)));
 /** Quita los emojis que no tienen icono pixel art (los que sí lo tienen se cambian por su icono). */
-export const quitarSueltos = (t: string) => t.replace(PICTO, (m) => (!quitable(m) || DE_EMOJI[m.replace(/\uFE0F|\s/g, '')] ? m : ''));
+export const quitarSueltos = (t: string) => t.replace(PICTO, (m) => (FLECHA[m.trim()] ? FLECHA[m.trim()] + (m.endsWith(' ') ? ' ' : '') : !quitable(m) || DE_EMOJI[m.replace(/\uFE0F|\s/g, '')] ? m : ''));
 /** ¿Tiene algún emoji con icono? */
 export const tieneEmoji = (t: string) => { RE.lastIndex = 0; return RE.test(t); };
 /** Cambia en un HTML los emojis conocidos por su icono. */

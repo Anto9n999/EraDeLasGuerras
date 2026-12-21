@@ -19,15 +19,15 @@ export interface Entrada {
   datos: string[]; subtitulo?: string; color?: string;
 }
 export const CAPITULOS: { id: Capitulo; nombre: string; icono: string; vacio: string }[] = [
-  { id: 'fauna', nombre: 'Fauna', icono: '🦌', vacio: 'Acércate a los animales con el Rey para anotarlos.' },
+  { id: 'fauna', nombre: 'Fauna', icono: '🦴', vacio: 'Acércate a los animales con el Rey para anotarlos.' },
   { id: 'flora', nombre: 'Plantas', icono: '🌿', vacio: 'Pasea por los biomas: cada planta nueva se anota sola.' },
   { id: 'bestias', nombre: 'Bestias', icono: '🐲', vacio: 'Busca nidos: las bestias se pueden debilitar y capturar.' },
   { id: 'enemigos', nombre: 'Enemigos', icono: '☠', vacio: 'Los enemigos se anotan al verlos o al defenderte de ellos.' },
-  { id: 'cuevas', nombre: 'Cuevas', icono: '🦇', vacio: 'Baja a las cuevas para ver sus criaturas.' },
+  { id: 'cuevas', nombre: 'Cuevas', icono: '🕳', vacio: 'Baja a las cuevas para ver sus criaturas.' },
   { id: 'tropas', nombre: 'Tropas', icono: '⚔', vacio: 'Entrena soldados y se anotarán aquí.' },
   { id: 'armas', nombre: 'Armas y picos', icono: '🗡', vacio: 'Sube de nivel y forja equipo; fabrica picos.' },
   { id: 'minerales', nombre: 'Minerales', icono: '💎', vacio: 'Pica yacimientos y cuevas para conocer cada mineral.' },
-  { id: 'edificios', nombre: 'Edificios', icono: '🏛', vacio: 'Construye para anotar cada edificio.' },
+  { id: 'edificios', nombre: 'Edificios', icono: '🏘', vacio: 'Construye para anotar cada edificio.' },
   { id: 'imperios', nombre: 'Imperios', icono: '🏰', vacio: 'Explora otros continentes para encontrarlos.' },
 ];
 export const claveEnemigo = (t: string) => 'e:' + t;
