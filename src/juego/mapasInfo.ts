@@ -46,6 +46,8 @@ export interface Entrada {
   calderas?: { x: number; y: number; grados: number }[];
   /** castillo (centro) para la accesibilidad del precio */
   castillo?: { x: number; y: number } | null;
+  /** v0.99.382: solo hacen falta estas casillas (índices) del precio; las demás se quedan a 0 */
+  solo?: readonly number[];
   /** filtros del taller (0..1 que se quita al humo) */
   filtro?: number;
 }
@@ -103,6 +105,29 @@ export const sumaSitio = (r: Rasgo[]) => r.reduce((a, b) => a + b.v, 0);
 /** Ajuste de categoría de una casa por su sitio: +1 en un sitio muy bueno (suma 8 o más), −1 en uno malo (−5 o menos). */
 export const confortSitio = (suma: number) => (suma >= 8 ? 1 : suma <= -5 ? -1 : 0);
 
+/** v0.99.382 (rendimiento): lo que no cambia de una ventana del mapa (árboles, agua y la belleza y el sitio que dan) se guarda 10 minutos:
+ *  antes se leía el terreno entero (16.000 casillas × 169 vecinas) cada 10 s y daba un tirón en los móviles. */
+interface Natural { t: number; tipo: Entrada['tipoEn']; nivel: Entrada['nivelEn']; x0: number; y0: number; w: number; h: number; arbol: Uint8Array; bel: Float32Array; sitio: Float32Array; tg: Int16Array; ng: Float32Array }
+let natural: Natural | null = null;
+const MARGEN = 7;
+function naturalDe(e: Entrada): Natural {
+  const n0 = natural, ahora = Date.now();
+  if (n0 && n0.tipo === e.tipoEn && n0.nivel === e.nivelEn && n0.x0 === e.x0 && n0.y0 === e.y0 && n0.w === e.w && n0.h === e.h && ahora - n0.t < 600000) return n0;
+  const n = e.w * e.h, W = e.w + 2 * MARGEN, H = e.h + 2 * MARGEN, tg = new Int16Array(W * H), ng = new Float32Array(W * H).fill(NaN), arbol = new Uint8Array(n), bel = new Float32Array(n);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) tg[j * W + i] = e.tipoEn(e.x0 - MARGEN + i, e.y0 - MARGEN + j);
+  for (let j = 0; j < e.h; j++) for (let i = 0; i < e.w; i++) {
+    const t = tg[(j + MARGEN) * W + i + MARGEN];
+    if (esAgua(t)) sello(bel, e, e.x0 + i + 0.5, e.y0 + j + 0.5, 3, 0.35); else if (esArbol(t)) { arbol[j * e.w + i] = 1; bel[j * e.w + i] += 1.5; }
+  }
+  return (natural = { t: ahora, tipo: e.tipoEn, nivel: e.nivelEn, x0: e.x0, y0: e.y0, w: e.w, h: e.h, arbol, bel, sitio: new Float32Array(n).fill(NaN), tg, ng });
+}
+/** lo que suma el sitio en una casilla de la ventana (se calcula la primera vez que hace falta) */
+function sitioEn(N: Natural, k: number): number {
+  let v = N.sitio[k]; if (v === v) return v;
+  const W = N.w + 2 * MARGEN, ox = N.x0 - MARGEN, oy = N.y0 - MARGEN;
+  v = sumaSitio(ventajasSitio((x, y) => N.tg[(y - oy) * W + x - ox], (x, y) => { const q = (y - oy) * W + x - ox, a = N.ng[q]; return a === a ? a : (N.ng[q] = N.nivel(x, y)); }, N.x0 + (k % N.w), N.y0 + Math.floor(k / N.w)));
+  return (N.sitio[k] = v);
+}
 /** Valores crudos de una capa en la ventana (fila a fila). NaN = casilla sin dato (p. ej. sin calle en tráfico). */
 export function calcular(capa: Capa, e: Entrada): Float32Array {
   const n = e.w * e.h, a = new Float32Array(n);
@@ -118,38 +143,31 @@ export function calcular(capa: Capa, e: Entrada): Float32Array {
     for (const c of e.calderas ?? []) sello(a, e, c.x, c.y, 14, c.grados);
     return a;
   }
+  const N = naturalDe(e);
   const aire = () => {
     const h = new Float32Array(n), f = 1 - Math.min(0.9, e.filtro ?? 0);
     for (const b of e.edificios) { const v = HUMO_MAPA[b.tipo]; if (v) { const [x, y] = cen(b); sello(h, e, x, y, 8, v * b.nivel * f); } }
     for (const b of e.edificios) if (b.tipo === 'parque' || b.tipo === 'jardin') { const [x, y] = cen(b); sello(h, e, x, y, 5, -3); }
-    for (let k = 0; k < n; k++) { if (esArbol(e.tipoEn(e.x0 + (k % e.w), e.y0 + Math.floor(k / e.w)))) h[k] -= 1; h[k] = Math.max(0, h[k]); }
+    for (let k = 0; k < n; k++) { if (N.arbol[k]) h[k] -= 1; h[k] = Math.max(0, h[k]); }
     return h;
   };
   const belleza = (humo: Float32Array) => {
     const b2 = new Float32Array(n);
     for (const b of e.edificios) { const [x, y] = cen(b); const v = BELLO[b.tipo]; if (v) sello(b2, e, x, y, 6, v * (0.7 + 0.3 * b.nivel)); const r = RUIDO_MAPA[b.tipo]; if (r) sello(b2, e, x, y, 7, -r * 1.5); }
-    for (let j = 0; j < e.h; j += 1) for (let i = 0; i < e.w; i++) {
-      const t = e.tipoEn(e.x0 + i, e.y0 + j); if (esAgua(t)) sello(b2, e, e.x0 + i + 0.5, e.y0 + j + 0.5, 3, 0.35); else if (esArbol(t)) b2[j * e.w + i] += 1.5;
-    }
-    for (let k = 0; k < n; k++) b2[k] -= humo[k] * 0.6;
+    for (let k = 0; k < n; k++) b2[k] += N.bel[k] - humo[k] * 0.6;
     return b2;
   };
   if (capa === 'aire') return aire();
   const humo = aire(), bel = belleza(humo);
   if (capa === 'belleza') return bel;
-  // precio: belleza + aire limpio + cerca del castillo y de una calle
-  const c = e.castillo;
-  for (let j = 0; j < e.h; j++) for (let i = 0; i < e.w; i++) {
-    const k = j * e.w + i, x = e.x0 + i, y = e.y0 + j;
+  // precio: belleza + aire limpio + cerca del castillo y de una calle (y, v0.99.343, lo que aporta el sitio: río, vistas, ciénaga…)
+  const c = e.castillo, solo = e.solo;
+  for (let q = 0, fin = solo ? solo.length : n; q < fin; q++) {
+    const k = solo ? solo[q] : q, i = k % e.w, j = Math.floor(k / e.w), x = e.x0 + i, y = e.y0 + j;
     const dc = c ? Math.hypot(x - c.x, y - c.y) : 60;
     let calle = 0; if (e.carga) for (let dy = -2; dy <= 2 && !calle; dy++) for (let dx = -2; dx <= 2; dx++) if (e.carga(x + dx, y + dy) >= 0) { calle = 1; break; }
-    a[k] = 10 + bel[k] * 1.2 - humo[k] * 1.5 + Math.max(0, 12 - dc * 0.25) + calle * 4 - (esAgua(e.tipoEn(x, y)) ? 40 : 0);
+    a[k] = 10 + bel[k] * 1.2 - humo[k] * 1.5 + Math.max(0, 12 - dc * 0.25) + calle * 4 - (esAgua(e.tipoEn(x, y)) ? 40 : 0) + sitioEn(N, k);
   }
-  // v0.99.343: lo que aporta el sitio (río, vistas, ciénaga…), con el terreno leído una vez en una rejilla con margen
-  { const M = 7, W = e.w + 2 * M, H = e.h + 2 * M, tg = new Int16Array(W * H), ng = new Float32Array(W * H);
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { tg[j * W + i] = e.tipoEn(e.x0 - M + i, e.y0 - M + j); ng[j * W + i] = e.nivelEn(e.x0 - M + i, e.y0 - M + j); }
-    const tq = (x: number, y: number) => tg[(y - e.y0 + M) * W + (x - e.x0 + M)], nq = (x: number, y: number) => ng[(y - e.y0 + M) * W + (x - e.x0 + M)];
-    for (let j = 0; j < e.h; j++) for (let i = 0; i < e.w; i++) a[j * e.w + i] += sumaSitio(ventajasSitio(tq, nq, e.x0 + i, e.y0 + j)); }
   return a;
 }
 

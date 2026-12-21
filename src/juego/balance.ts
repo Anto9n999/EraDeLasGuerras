@@ -77,7 +77,7 @@ export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
     const casas = e.edificios.filter((b) => b.tipo === 'casa' && b.obra <= 0 && b.colonia === undefined);
     if (casas.length >= 2) {
       const falta = new Map<CF.Necesidad, number>();
-      for (const b of casas) { const cu = CF.cubiertas(e, b); for (const n of CF.NECESIDADES) if (!cu[n.id]) falta.set(n.id, (falta.get(n.id) ?? 0) + 1); }
+      const sv = CF.servicios(e); for (const b of casas) { const cu = CF.cubiertas(e, b, sv); for (const n of CF.NECESIDADES) if (!cu[n.id]) falta.set(n.id, (falta.get(n.id) ?? 0) + 1); }
       const [peor, n] = [...falta.entries()].sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
       const nec = CF.NECESIDADES.find((x) => x.id === peor);
       if (nec && n > 0) out.push({ id: 'servicios', icono: '🏘', nivel: n >= casas.length * 0.5 && n >= 3 ? 'aviso' : 'bien', barra: 1 - n / casas.length,
@@ -115,7 +115,8 @@ export function efectoColocar(e: Economia, c: Ciudad, tipo: TipoEd, x: number, y
   }
   // servicios para casas: a cuántas casas que no lo tienen llegaría
   for (const n of CF.NECESIDADES) if (n.tipos.includes(tipo)) {
-    for (const b of e.edificios) if (b.tipo === 'casa' && b.obra <= 0 && Math.hypot(b.x - x, b.y - y) <= CF.radioDe(n, E.eraDe(e)) && !CF.cubiertas(e, b)[n.id]) servidas.push(b.id);
+    const sv = CF.servicios(e);
+    for (const b of e.edificios) if (b.tipo === 'casa' && b.obra <= 0 && Math.hypot(b.x - x, b.y - y) <= CF.radioDe(n, E.eraDe(e)) && !CF.cubiertas(e, b, sv)[n.id]) servidas.push(b.id);
     if (servidas.length) bien.push(`${n.id === 'educacion' ? 'educación' : n.id} para ${servidas.length} casa${servidas.length > 1 ? 's' : ''} que no lo tenían`);
     else mal.push(`no llega a ninguna casa nueva (alcance ${CF.radioDe(n, E.eraDe(e))})`);
   }

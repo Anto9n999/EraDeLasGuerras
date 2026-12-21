@@ -8,8 +8,10 @@ export const olvidarRutas = () => recordadas.clear();
 
 export interface Andante { x: number; y: number; ruta?: [number, number][]; ri?: number }
 /** Búsquedas de camino que quedan en este fotograma (para no congelar el juego con muchos vecinos). */
-export const presupuesto = { n: 6 };
-export const reponer = (n = 6) => { presupuesto.n = n; };
+/** v0.99.382: además, un tope de milisegundos por fotograma (`ms`; lo pone main.ts): al cambiar de turno, 200 vecinos buscan camino a la vez y en
+ *  un móvil lento las 6 búsquedas se comían el fotograma. Siempre se hace al menos una. */
+export const presupuesto = { n: 6, ms: Infinity, gastado: 0 };
+export const reponer = (n = 6) => { presupuesto.n = n; presupuesto.gastado = 0; };
 /** v0.99.4: coste de las casillas para la gente de la ciudad (main.ts pone los caminos más baratos). */
 export const preferencia: { coste?: Coste } = {};
 
@@ -25,7 +27,8 @@ export function rumbo(a: Andante, bx: number, by: number, pisable: Pisable, cost
   if (r === undefined) {
     if (presupuesto.n <= 0) return 'espera';
     presupuesto.n--;
-    r = buscarRuta(a.x, a.y, bx, by, pisable, 5000, true, coste);
+    const t0 = performance.now(); r = buscarRuta(a.x, a.y, bx, by, pisable, 5000, true, coste);
+    if ((presupuesto.gastado += performance.now() - t0) >= presupuesto.ms) presupuesto.n = 0;
     if (rec) { if (recordadas.size > 1500) recordadas.clear(); recordadas.set(k, r); }
   }
   if (!r || !r.length) return 'no';

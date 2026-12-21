@@ -71,6 +71,13 @@ export function estallido(x: number, y: number, n: number, colores: string[], fu
 export function flotar(x: number, y: number, texto: string, color = '#fff3c4', grande = false) {
   if (!ajustes.textos) return;
   texto = IC.quitarSueltos(texto); // v0.99.264: sin emoticonos
+  // v0.99.382: en las batallas grandes los daños que caen juntos se suman en un número (que crece) y la racha es un solo cartel
+  const dano = /^-(\d+)$/.exec(texto);
+  if (dano) {
+    let cerca = 0, junto: (typeof estado.textos)[number] | null = null;
+    for (const o of estado.textos) if (o.color === color && Math.abs(o.x - x) < 2.4 && Math.abs(o.y - y) < 2.4 && /^-\d+$/.test(o.texto)) { cerca++; if (o.vida > o.max * 0.45) junto = o; }
+    if (junto && cerca >= 3) { junto.texto = `-${-Number(junto.texto) + Number(dano[1])}`; junto.vida = Math.min(junto.max, junto.vida + 0.15); return; }
+  } else if (texto.includes('RACHA')) { const o = estado.textos.find((q) => q.texto.includes('RACHA')); if (o) { o.texto = texto; o.color = color; o.x = x; o.y = y; o.vida = o.max; o.grande = grande; return; } }
   if (estado.textos.length >= MAX_T) estado.textos.shift();
   // si hay otro texto justo ahí, se apila encima para que no se tapen
   let yy = y;

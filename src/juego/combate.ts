@@ -645,6 +645,8 @@ const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.
 
 /** Búsquedas de camino permitidas por fotograma (para no tirar el rendimiento con muchas tropas). */
 let presupuestoRutas = 0;
+/** v0.99.382: además, tope de ms de búsqueda por fotograma (lo pone main.ts; en las pruebas, sin tope) */
+export const topeRutas = { ms: Infinity, gastado: 0 };
 /**
  * Mover hacia (tx, ty) rodeando acantilados: si hay línea recta libre se va directo; si no, se busca un camino
  * (por las escaleras) y se sigue, recalculándolo si el objetivo se mueve mucho o caduca.
@@ -657,7 +659,8 @@ function moverConRuta(u: Unidad, tx: number, ty: number, vel: number, dt: number
   if (!r || r.t <= 0 || Math.hypot(r.tx - tx, r.ty - ty) > 3 || r.i >= r.pts.length) {
     if (presupuestoRutas <= 0) return mover(u, tx, ty, vel, dt, pisable);
     presupuestoRutas--;
-    const pts = buscarRuta(u.x, u.y, tx, ty, pisable, 5000);
+    const t0 = performance.now(); const pts = buscarRuta(u.x, u.y, tx, ty, pisable, 5000);
+    if ((topeRutas.gastado += performance.now() - t0) >= topeRutas.ms) presupuestoRutas = 0;
     u.ruta = pts ? { tx, ty, pts, i: 0, t: 3 + Math.random() } : { tx, ty, pts: [], i: 0, t: 2 };
   }
   const ru = u.ruta!;
@@ -688,6 +691,8 @@ function danio(atac: Unidad, obj: TipoU | 'rey', bandoObj?: Bando) {
 }
 
 /** ¿Puede `a` elegir a `b` como objetivo? */
+/** v0.99.382: a quién eligió cada unidad la última vez que miró (y hace cuánto) */
+const ultimaMirada = new WeakMap<Unidad, { t: number; e: Unidad; p: number }>();
 function hostiles(a: Bando, b: Unidad) {
   if (b.vida <= 0 || a === b.bando) return false;
   if (b.bando === 'salvaje') return a === 'rey' && !(b.agotada! > 0);
@@ -723,7 +728,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   reduccionRey = env.reduccionRey ?? 1; defensaRey = env.defensaRey; golpeAlRey = env.golpeAlRey;
   resistRey = env.resistRey; espinasRey = env.espinasRey ?? 0;
   escuelasG = env.escuelas ?? escuelasG; arsenalG = env.arsenal; tipoEnG = env.tipoEn; bonoDist = env.bonoDistancia ?? 1; armadura = env.armadura ?? 1; aire = env.aire ?? { ataque: 1, armadura: 1, entreno: 1 }; antiaereo = env.antiaereo ?? 1; { const il = env.iluminado; aOscuras = env.noche && il ? (u) => (il(u.x, u.y) ? 1 : OSCURIDAD) : () => 1; }
-  presupuestoRutas = 6;
+  presupuestoRutas = 6; topeRutas.gastado = 0;
   const sucesos: Suceso[] = [];
   if (c.marcas?.length) { for (const m of c.marcas) m.t -= dt; c.marcas = c.marcas.filter((m) => m.t > -0.25); }
   // v0.99.149: si algo de fuera del combate (el frío de la Z4) ha dejado al Rey sin vida, cae como en batalla
@@ -920,6 +925,9 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     for (const r of deReyTodas) if (dist(u, r) < DESPIERTA) return false;
     return true;
   };
+  // v0.99.382: las unidades ordenadas de oeste a este, para mirar solo las de una franja
+  const porX = c.unidades.filter((u) => u.vida > 0).sort((p, q) => p.x - q.x), xs = Float64Array.from(porX, (u) => u.x);
+  const desdeX = (x: number) => { let a = 0, b = xs.length; while (a < b) { const m = (a + b) >> 1; if (xs[m] < x) a = m + 1; else b = m; } return a; };
   for (const u of c.unidades) {
     if (u.vida <= 0) continue;
     u.dormido = enReposo(u);
@@ -979,7 +987,12 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     const aggroU = aggro + (u.bando === 'salvaje' && (u.nido || u.zona) && manadaHerida.has(String(u.nido ?? u.zona)) ? IA.ALERTA_MANADA : 0); // v0.99.247: la manada defiende a los suyos
     const yo: IA.InfoAtacante = { bando: u.bando === 'rey' ? 'rey' : 'enemigo', distancia: !!d.distancia, papel: papelU, aggro: aggroU };
     let pObj = -Infinity;
-    for (const e of c.unidades) {
+    // v0.99.382 (rendimiento): solo se miran las que caen en su franja del mapa, y quien ya tiene un objetivo que vale no vuelve a elegir hasta 0,1 s después
+    const vis = ultimaMirada.get(u), previo = vis && (vis.t += dt) < 0.1 ? vis.e : null;
+    const sigue = !!previo && !foco && hostiles(u.bando, previo) && dist(u, previo) < aggroU;
+    if (sigue) { obj = previo; dObj = dist(u, previo!); pObj = vis!.p; }
+    if (!sigue && aggroU > 0) for (let q = desdeX(u.x - aggroU - 1), fin = u.x + aggroU + 1; q < porX.length && xs[q] <= fin; q++) {
+      const e = porX[q];
       if (!hostiles(u.bando, e)) continue;
       const de = dist(u, e);
       if (de >= aggroU) continue;
@@ -987,6 +1000,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       const p = (d.distancia ? IA.bonoFoco((atacantes.get(e.id) ?? 0) - (u.apunta === e.id ? 1 : 0)) : 0) + IA.puntuar(yo, { dist: de, vida: e.vida / vidaMax(e), distancia: !!de2.distancia, montada: NECESITA_CRIADERO.has(e.tipo), maquina: MAQUINAS.has(e.tipo), juntoRey: u.bando === 'rey' && reyVivo && dist(e, rey) < 3, papel: e.var !== undefined ? HO.variante(e.var)?.papel.id : undefined }, mem);
       if (p > pObj) { obj = e; dObj = de; pObj = p; }
     }
+    if (!sigue) { if (obj) ultimaMirada.set(u, { t: 0, e: obj, p: pObj }); else if (vis) ultimaMirada.delete(u); }
     if (foco) { obj = foco; dObj = dist(u, foco); pObj = Infinity; }
     if (u.bando !== 'rey' && reyVivo) {
       const dr = dist(u, rey);
@@ -995,7 +1009,8 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     // v0.99.246: no perseguir a uno que se mete entre muchos más enemigos de los amigos que tienes al lado
     if (u.bando === 'rey' && obj && obj !== 'rey' && !foco && dObj > d.alcance + 3) {
       let enem = 0, amig = 0;
-      for (const v of c.unidades) { if (v.vida <= 0) continue; if (hostiles('rey', v) && dist(v, obj) < 3) enem++; else if (v.bando === 'rey' && v !== u && dist(v, u) < 3) amig++; }
+      const izq = Math.min(obj.x, u.x) - 4, der = Math.max(obj.x, u.x) + 4;
+      for (let q = desdeX(izq); q < porX.length && xs[q] <= der; q++) { const v = porX[q]; if (v.vida <= 0) continue; if (hostiles('rey', v) && dist(v, obj) < 3) enem++; else if (v.bando === 'rey' && v !== u && dist(v, u) < 3) amig++; }
       if (!IA.persecucionSegura(enem, amig)) obj = null;
     }
     // correa: no alejarse demasiado de su sitio
@@ -1006,7 +1021,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     let retirada = u.bando === 'rey' && reyVivo && moral < MORAL_HUIDA && u.vida < vidaMax(u) * 0.5;
     // v0.99.246: el herido grave se retira detrás del Rey y se recupera allí; vuelve cuando está a más de la mitad
     if (u.bando === 'rey' && reyVivo && !foco && !MAQUINAS.has(u.tipo)) {
-      let cerca = 0; for (const v of c.unidades) if (v.vida > 0 && hostiles('rey', v) && dist(v, u) < 5) { cerca++; break; }
+      let cerca = 0; for (let q = desdeX(u.x - 6); q < porX.length && xs[q] <= u.x + 6; q++) { const v = porX[q]; if (v.vida > 0 && hostiles('rey', v) && dist(v, u) < 5) { cerca++; break; } }
       u.retira = IA.debeRetirarse(u.vida / vidaMax(u), cerca, !!u.retira) || undefined;
       if (u.retira) { retirada = true; if (!cerca && dist(u, rey) < 4) u.vida = Math.min(vidaMax(u), u.vida + vidaMax(u) * IA.CURA_RETIRADO * dt); }
     }
@@ -1286,9 +1301,11 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   }
 
   // --- separación para que no se apilen ---
-  for (let i = 0; i < c.unidades.length; i++)
-    for (let j = i + 1; j < c.unidades.length; j++) {
-      const a = c.unidades[i], b = c.unidades[j];
+  // v0.99.382: ordenadas de oeste a este, cada una solo se compara con las que tiene pegadas (antes, todas con todas)
+  const fila = [...c.unidades].sort((p, q) => p.x - q.x);
+  for (let i = 0; i < fila.length; i++)
+    for (let j = i + 1; j < fila.length; j++) {
+      const a = fila[i], b = fila[j]; if (b.x - a.x > 1.6) break;
       const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
       const sep = a.tipo === 'triceratops' || b.tipo === 'triceratops' ? 1.1 : 0.75;
       if (d > 0.001 && d < sep) {

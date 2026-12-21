@@ -2759,14 +2759,21 @@ function sitioHtml(b: Edificio) {
   return `<div class="dato"><b>Sitio:</b> ${r.map((q) => `<span style="color:var(${q.v > 0 ? '--bien' : '--mal'})">${q.texto} (${q.v > 0 ? '+' : ''}${q.v})</span>`).join(', ')}${b.tipo === 'casa' && c ? ` · <b>${c > 0 ? 'los vecinos lo valoran: +1 categoría' : 'los vecinos no quieren vivir aquí: −1 categoría'}</b>` : ''}</div>`;
 }
 /** Cada 10 s: precio del suelo medio de las casas → impuestos extra (hasta +30 %). */
+const memoSitio = new WeakMap<Edificio, { x: number; y: number; t: number; v: number }>();
+/** v0.99.382: el terreno casi nunca cambia: lo que aporta a cada casa se guarda 10 minutos */
+function confortDeSitio(b: Edificio) {
+  const m = memoSitio.get(b), ahora = Date.now(); if (m && m.x === b.x && m.y === b.y && ahora - m.t < 600000) return m.v;
+  const v = MPI.confortSitio(MPI.sumaSitio(sitioDe(b))); memoSitio.set(b, { x: b.x, y: b.y, t: ahora, v }); return v;
+}
 function actualizarSuelo() {
   const c = estado.ciudad, casas = estado.eco.edificios.filter((b) => b.obra <= 0 && (b.tipo === 'casa' || b.tipo.startsWith('casa') || b.tipo === 'bloque_pisos' || b.tipo === 'mansion'));
-  { const st: Record<number, number> = {}; for (const b of casas) if (b.tipo === 'casa') { const v = MPI.confortSitio(MPI.sumaSitio(sitioDe(b))); if (v) st[b.id] = v; } estado.eco.sitio = st; } // v0.99.343
+  { const st: Record<number, number> = {}; for (const b of casas) if (b.tipo === 'casa') { const v = confortDeSitio(b); if (v) st[b.id] = v; } estado.eco.sitio = st; } // v0.99.343
   if (!c || !casas.length) { estado.eco.sueloMult = 1; return; }
   const r = Math.ceil(c.radio) + 4, x0 = Math.floor(c.x - r), y0 = Math.floor(c.y - r), w = 2 * r, h = 2 * r;
-  const v = MPI.calcular('precio', entradaInfo(x0, y0, w, h));
+  const solo: number[] = []; for (const b of casas) { const i = b.x + 1 - x0, j = b.y + 1 - y0; if (i >= 0 && j >= 0 && i < w && j < h) solo.push(j * w + i); }
+  const v = MPI.calcular('precio', { ...entradaInfo(x0, y0, w, h), solo }); // v0.99.382: solo las casillas con casa
   let suma = 0, n = 0;
-  for (const b of casas) { const i = b.x + 1 - x0, j = b.y + 1 - y0; if (i >= 0 && j >= 0 && i < w && j < h) { suma += MPI.multImpuesto(v[j * w + i]); n++; } }
+  for (const k of solo) { suma += MPI.multImpuesto(v[k]); n++; }
   estado.eco.sueloMult = n ? suma / n : 1;
 }
 function ponerCapaInfo(cp: MPI.Capa | null) { capaInfo = cp; cacheInfo = null; pintarLeyendaInfo(); }
@@ -5885,7 +5892,7 @@ function atacarRey(hacia?: [number, number] | null) {
   if (enInicio || estado.mil.rey.muerto > 0 || aturdidoRey() > 0) return;
   const r = estado.rey; if (infil) infil.ataca = true; if (salvo && !huidaHasta) salvo = ''; // v0.99.376: atacar descubre el disfraz
   if (hacia) mirarHacia(hacia);
-  const antesJ = new Map<number, Unidad>(); for (const u of estado.mil.unidades) antesJ.set(u.id, { ...u });
+  const antesJ = new Map<number, Unidad>(); for (const u of estado.mil.unidades) antesJ.set(u.id, comoEstaba(u));
   const pz = estado.reino.equipo.arma ? AR2.PIEZA_REY[estado.reino.equipo.arma] : undefined, g = pz?.golpe; // v0.99.65: cada arma golpea a su manera
   const vara = RPG.esVara(pz?.tipo); // v0.99.225: las varas gastan maná
   if (vara && estado.mil.rey.cd <= 0 && manaRey.v < RPG.MANA.vara) { if (performance.now() - avisoManaT > 1500) { avisoManaT = performance.now(); JG.flotar(r.x, r.y - 2, 'Sin maná', '#8ac8ff'); A.sonar('golpe', 0.3); } return; }
@@ -5968,6 +5975,14 @@ function soltarArmaEnemiga(a: Unidad) {
   JG.flotar(a.x, a.y - 2.6, `⚔ ${pz.nombre}`, AR2.COLOR_RAREZA_ARS[pz.rareza], true); A.tintineo('subir', 1.2);
 }
 const PAPELES_DE_CLAN_COMPLETO = (v: HO.Variante) => HO.PAPELES.every((_, pi) => estado.cronica.vencidos[HO.CLANES.indexOf(v.clan) * HO.PAPELES.length + pi]) && estado.cronica.vencidos[v.i] === 1;
+/** v0.99.382: foto de una unidad antes del fotograma: solo se copia lo que cambia (copiarla entera, con 400 en batalla, costaba 2,5 ms) */
+/** v0.99.382: listas que tardan en cambiar (torres, sitios con enemigos cerca): se rehacen 5 veces por segundo y no 60 */
+const deRato = new Map<string, { t: number; v: unknown }>();
+function cadaRato<X>(id: string, f: () => X): X {
+  const g = deRato.get(id), ahora = performance.now(); if (g && ahora - g.t < 200) return g.v as X;
+  const v = f(); deRato.set(id, { t: ahora, v }); return v;
+}
+function comoEstaba(u: Unidad): Unidad { const a = Object.create(u) as Unidad; a.vida = u.vida; a.x = u.x; a.y = u.y; a.bando = u.bando; a.tipo = u.tipo; return a; }
 function jugoCombate(antes: Map<number, Unidad>, reyAntes: number, delRey = false) {
   const vivos = new Set<number>();
   let golpeado = 0;
@@ -8632,7 +8647,7 @@ function actualizar(dt: number) {
   if (estado.ciudad && !enInicio) { recogerPistas(dt); actualizarEventosMapa(dt); }
   if (estado.ciudad) {
     // v0.47: obreros, transportistas y vecinos andan por tierra con las reglas del Rey (A* con presupuesto por fotograma)
-    AN.reponer(8);
+    AN.presupuesto.ms = 2.5; AN.reponer(8);
     { // v0.99.89: modo ahorro: con el Rey lejos los vecinos se congelan y la producción llega directa al almacén
       const ah = !enInicio && RD.modoAhorro(Math.hypot(estado.rey.x - estado.ciudad.x, estado.rey.y - estado.ciudad.y), estado.ciudad.radio, ciudadAhorro);
       if (ah !== ciudadAhorro) { ciudadAhorro = ah; if (!enInicio) avisar(ah ? '🏙 Ciudad en modo ahorro: mientras exploras, los vecinos descansan y los recursos se generan solos.' : '🏙 De vuelta en casa: los vecinos retoman su trabajo.', 'bien'); }
@@ -9538,6 +9553,19 @@ function cartelSinCalle(): HTMLCanvasElement {
   g.fillStyle = '#c0302a'; for (let i = 0; i < 7; i++) { g.fillRect((2.5 + i) * k, (1 + i) * k, 1.4 * k, k); g.fillRect((8.5 - i) * k, (1 + i) * k, 1.4 * k, k); }
   return (cartelSC = c);
 }
+/** v0.99.382 (rendimiento): con el zoom quieto, cada dibujo se amplía UNA vez y luego se copia tal cual (sale idéntico y cuesta la mitad).
+ *  Mientras el zoom se mueve se amplía al vuelo, para no llenar la memoria de tamaños de paso. */
+const aTamano = new WeakMap<HTMLCanvasElement, Map<number, HTMLCanvasElement>>();
+let zoomVisto = 0, zoomDesde = 0;
+function pintarASuTamano(spr: HTMLCanvasElement, x: number, y: number, w: number, h: number) {
+  if (x > cam.W || y > cam.H || x + w < 0 || y + h < 0) return;
+  let m = aTamano.get(spr); const c = m?.get(w); if (c && c.height === h) { ctx.drawImage(c, x, y); return; }
+  if (cam.s !== zoomVisto) { zoomVisto = cam.s; zoomDesde = performance.now(); }
+  if (performance.now() - zoomDesde < 400 || w * h > 90000 || w < 1 || h < 1) { ctx.drawImage(spr, x, y, w, h); return; }
+  const n = document.createElement('canvas'); n.width = w; n.height = h; const g = n.getContext('2d')!; g.imageSmoothingEnabled = false; g.drawImage(spr, 0, 0, w, h);
+  if (!m) { m = new Map(); aTamano.set(spr, m); } if (m.size >= 3) m.clear(); // como mucho 3 tamaños (huellas distintas al mismo zoom)
+  m.set(w, n); ctx.drawImage(n, x, y);
+}
 /** v0.99.381: ¿tiene nieve en el tejado? La misma regla que el suelo; los edificios polares van siempre sin ella (pedido del usuario). */
 const nevado = new WeakMap<Edificio, { e: string; x: number; y: number; si: boolean }>();
 function tejadoNevado(b: Edificio): boolean {
@@ -9593,8 +9621,7 @@ function dibujarEdificio(b: Edificio, alfa = 1, era = E.eraDe(estado.eco)) {
     ctx.save(); ctx.translate(bx, by); ctx.scale(1 - q * 0.6, 1 + q); ctx.translate(-bx, -by);
     ctx.drawImage(spr, Math.round(x), Math.round(y + th * s - ED_H * k), Math.round(32 * k), Math.round(ED_H * k));
     ctx.restore();
-  } else
-  ctx.drawImage(spr, Math.round(x), Math.round(y + th * s - ED_H * k), Math.round(32 * k), Math.round(ED_H * k));
+  } else pintarASuTamano(spr, Math.round(x), Math.round(y + th * s - ED_H * k), Math.round(32 * k), Math.round(ED_H * k));
   if (!rehecho && spr !== andamio && b.tipo !== 'casa' && !(ME.tieneMejoraEra(b.tipo)) && ANTIGUOS.has(b.tipo)) decoEra(x, y + th * s - ED_H * k, k, era);
   ctx.globalAlpha = 1;
   const bo = vr ? vr.boca : bo0;
@@ -12138,14 +12165,15 @@ function actualizarCombate(dt: number) {
   suministrar(dt);
   MU.reparar(estado.eco, dt); // v0.68: los albañiles arreglan los muros que nadie golpea
   aplicarMando(dt);
-  const antesJ = new Map<number, Unidad>(); for (const u of estado.mil.unidades) antesJ.set(u.id, { ...u }); // v0.94: para ver golpes y bajas
+  const antesJ = new Map<number, Unidad>(); for (const u of estado.mil.unidades) antesJ.set(u.id, comoEstaba(u)); // v0.94: para ver golpes y bajas
   const reyAntesJ = estado.mil.rey.vida;
+  C.topeRutas.ms = 2;
   const sucesos = C.actualizarCombate(estado.mil, {
     rey: estado.rey,
     nivelEn: M.nivelEn,
     ciudad: c,
-    torres: eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'canon' || b.tipo === 'tesla' || b.tipo === 'trampa' || b.tipo === 'ballesta' || b.tipo === 'foso' || (b.tipo === 'estacion' && b.nivel >= 2)) && E.activo(b)).map((b): C.Entorno['torres'][number] => ({ x: b.x + 1, y: b.y + 1.5, nivel: b.nivel, canon: b.tipo === 'canon' || b.tipo === 'estacion', tesla: b.tipo === 'tesla', trampa: b.tipo === 'trampa', ballesta: b.tipo === 'ballesta', foso: b.tipo === 'foso', alto: M.esMeseta(b.x + 1, b.y + 1), era: b.tipo === 'torre' || b.tipo === 'ballesta' || b.tipo === 'foso' || b.tipo === 'trampa' || b.tipo === 'canon' || b.tipo === 'tesla' ? E.eraDe(eco) : undefined }))
-      .concat(MU.torreones(eco).map((m) => { const [x, y] = K.deClave(m.k); return { x: x + 0.5, y: y + 0.5, nivel: 1, alto: true, era: E.eraDe(eco) }; })) // v0.69: torreones de la muralla
+    torres: cadaRato('torres', () => eco.edificios.filter((b) => (b.tipo === 'torre' || b.tipo === 'canon' || b.tipo === 'tesla' || b.tipo === 'trampa' || b.tipo === 'ballesta' || b.tipo === 'foso' || (b.tipo === 'estacion' && b.nivel >= 2)) && E.activo(b)).map((b): C.Entorno['torres'][number] => ({ x: b.x + 1, y: b.y + 1.5, nivel: b.nivel, canon: b.tipo === 'canon' || b.tipo === 'estacion', tesla: b.tipo === 'tesla', trampa: b.tipo === 'trampa', ballesta: b.tipo === 'ballesta', foso: b.tipo === 'foso', alto: M.esMeseta(b.x + 1, b.y + 1), era: b.tipo === 'torre' || b.tipo === 'ballesta' || b.tipo === 'foso' || b.tipo === 'trampa' || b.tipo === 'canon' || b.tipo === 'tesla' ? E.eraDe(eco) : undefined }))
+      .concat(MU.torreones(eco).map((m) => { const [x, y] = K.deClave(m.k); return { x: x + 0.5, y: y + 0.5, nivel: 1, alto: true, era: E.eraDe(eco) }; })))
       .concat(estado.mil.navegando ? [{ x: estado.rey.x, y: estado.rey.y - 0.5, nivel: gaviotaMar() ? SG.GAVIOTA.nivelCanon : E.eraDe(eco) >= 4 ? 5 : Math.min(3, E.eraDe(eco)), canon: !gaviotaMar() && E.eraDe(eco) >= 3, id: 'barco' }] : [])
       .concat(estado.mil.navegando && !gaviotaMar() ? (estado.mil.abordo ?? []).filter((u) => u.tipo === 'submarino').map((u, i) => ({ x: estado.rey.x + (i % 2 ? 2 : -2), y: estado.rey.y + 1.5, nivel: 4, canon: true, id: 'sub' + u.id })) : [])
       .concat(estado.mil.navegando && !gaviotaMar() ? (estado.mil.abordo ?? []).filter((u) => AX.esDeMar(u.tipo)).slice(0, 8).map((u, i) => ({ x: estado.rey.x + ((i % 4) - 1.5) * 0.7, y: estado.rey.y - 0.3, nivel: Math.min(5, Math.round(AX.nivelABordo(u.tipo) * AX.multMar(eco))), canon: C.DEFU[u.tipo].distancia ?? false, id: 'mar' + u.id })) : []), // v0.99.21: tropas de mar a bordo
@@ -12165,7 +12193,7 @@ function actualizarCombate(dt: number) {
     tipoEn: M.tipoEn,
     planOleada: (o) => !RTM.activa(estado.eco, 'hordas') ? { pospone: 30 } as ReturnType<typeof IM.planOleada> : IM.planOleada(estado.imperios, estado.ciudad!, Date.now(), o, Math.random(), estado.influencia),
     estructuras: (actualizarAsaltos(), estructurasEnv()), // v0.99.194
-    pasos: filtrarIncognito([...cazaSaga(), ...campHistoria(), ...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60).map((k) => ({ ...k, mult: EJS.escalaEra(E.eraDe(estado.eco)) })), ...guarnicionesTopo(), ...arcanasCerca(), ...guarnicionesTerr(), ...RH.hostilesHielo(estado.hielo, estado.rey, 60, Date.now()), ...faunaNorteCerca(transitable), ...lugaresPNCerca(), ...nidosCerca(), ...rebeldesCerca(), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)]),
+    pasos: cadaRato('pasos', () => filtrarIncognito([...cazaSaga(), ...campHistoria(), ...jefeCampana(), ...fortalezasCerca(), ...pasosHostiles(), ...leyendasCerca(), ...IM.plazasHostiles(estado.imperios, estado.influencia, estado.rey, 60).map((k) => ({ ...k, mult: EJS.escalaEra(E.eraDe(estado.eco)) })), ...guarnicionesTopo(), ...arcanasCerca(), ...guarnicionesTerr(), ...RH.hostilesHielo(estado.hielo, estado.rey, 60, Date.now()), ...faunaNorteCerca(transitable), ...lugaresPNCerca(), ...nidosCerca(), ...rebeldesCerca(), ...RN.hostilesCerca(estado.reinos, estado.rey, 60, Date.now(), GA.sellosRotos(estado.eco)), ...IS.hostilesCerca(estado.islas, estado.rey, 60, Date.now()), ...RN.faunaEn(estado.rey.x - 60, estado.rey.y - 60, estado.rey.x + 60, estado.rey.y + 60, transitable)])),
     migracion: ['primavera', 'otono'].includes(CL.estacionDe(Date.now())),
     global: EG.efectosGlobal(gActual?.ev),
     puente: hayPuente,

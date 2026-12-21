@@ -29,7 +29,7 @@ export const T_CAMBIO = 30;
 const listo = (b: Edificio) => b.obra <= 0;
 /** Qué necesidades tiene cubiertas una casa (por los servicios terminados a su alcance). */
 /** v0.99.48: los servicios terminados de cada necesidad (se calculan una vez y no por cada casa). */
-const servicios = (e: Economia): Edificio[][] => NECESIDADES.map((n) => e.edificios.filter((s) => listo(s) && n.tipos.includes(s.tipo)));
+export const servicios = (e: Economia): Edificio[][] => NECESIDADES.map((n) => e.edificios.filter((s) => listo(s) && n.tipos.includes(s.tipo)));
 export function cubiertas(e: Economia, b: Edificio, serv = servicios(e)): Record<Necesidad, boolean> {
   const r = {} as Record<Necesidad, boolean>;
   const rad = NECESIDADES.map((n) => radioDe(n, e.era ?? 1));
