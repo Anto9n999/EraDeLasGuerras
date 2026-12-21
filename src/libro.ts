@@ -37,7 +37,7 @@ function figHtml(e: IX.Entrada, conocida: boolean, grande = false) {
   return `<div class="${cls}">${dentro}${conocida ? '' : '<i class="int">?</i>'}</div>`;
 }
 
-export interface ContextoLibro { descubierto(): DS.Descubierto; sonar(n: string): void; }
+export interface ContextoLibro { descubierto(): DS.Descubierto; sonar(n: string): void; sellos?(): string }
 let ctx: ContextoLibro;
 const est = { cap: 'fauna' as IX.Capitulo, pag: 0, sel: '' as string, detalle: false };
 const esMovil = () => matchMedia('(max-width: 760px), (pointer: coarse) and (max-width: 1000px)').matches;
@@ -77,7 +77,7 @@ function pintar() {
         <footer><button class="ix-flip" data-flip="-1" ${est.pag === 0 ? 'disabled' : ''}>◀</button><span>Página ${est.pag + 1} de ${paginas}</span><button class="ix-flip" data-flip="1" ${est.pag >= paginas - 1 ? 'disabled' : ''}>▶</button></footer>
       </section>
       <div class="ix-lomo"></div>
-      <section class="ix-pag der">${esMovil() ? '<button class="ix-volver" data-volver="1">◀ Índice</button>' : ''}${ficha}<div class="ix-total">Libro completo: ${tot.conocidas} de ${tot.total}</div></section>
+      <section class="ix-pag der">${esMovil() ? '<button class="ix-volver" data-volver="1">◀ Índice</button>' : ''}${ficha}<div class="ix-total">Libro completo: ${tot.conocidas} de ${tot.total}${ctx.sellos ? `<br><small>${ctx.sellos()}</small>` : ''}</div></section>
     </div>`;
 }
 

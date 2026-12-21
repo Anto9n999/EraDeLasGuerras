@@ -126,6 +126,7 @@ import * as CO from './juego/comercio';
 import * as MG from './juego/mercado';
 import * as P from './juego/pasos';
 import * as ZN from './juego/zonas';
+import * as SL from './juego/sellosLibro'; // v0.99.356: bestiario vivo
 import * as RNM from './juego/renombre'; // v0.99.355: fama por comarca
 import * as MV from './juego/maravillas';
 import * as TC from './juego/tecnologia';
@@ -410,6 +411,8 @@ const estado = {
   influencia: {} as IM.Influencia,
   terr: TERR.nuevoTerr(), // v0.99.333
   renombre: RNM.nuevo(), // v0.99.355: fama por comarca
+  /** v0.99.356: sellos del Libro (undefined = aún sin calcular: la primera vez no da premios) */
+  sellos: undefined as SL.Sellos | undefined,
   /** v0.45: caravanas de camino a tu ciudad (nada llega de la nada). */
   transporte: TR.nuevoTransporte(),
   /** v0.27: nivel, equipo, aspecto, héroes y linaje del Rey. */
@@ -510,6 +513,7 @@ function cargar(d: Datos | null) {
     estado.influencia = d.influencia ?? {};
   estado.terr = TERR.normalizarTerr(d.terr);
   estado.renombre = RNM.normalizar(d.renombre); // v0.99.355
+  estado.sellos = d.sellos; // v0.99.356
     estado.transporte = d.transporte ?? TR.nuevoTransporte();
     estado.mochila = d.mochila ?? {};
     estado.z4 = Z4.normalizarZ4(d.z4);
@@ -595,7 +599,7 @@ function datosPartida() {
   if (expSucio && expSubt) { estado.z5.explorado = Z5.codificarExplorado(expSubt); expSucio = false; } // v0.99.311
   return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
-    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre }; // v0.99.355: los territorios no se guardaban
+    mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos }; // v0.99.355: los territorios no se guardaban
 }
 /** Guardado tras un cambio importante: local ya y en la nube en 1,5 s. */
 function guardar() {
@@ -3195,6 +3199,7 @@ function panelLogros() {
 // ---------------- v0.27: el Rey y sus héroes ----------------
 let gritoHasta = 0, firmaRey = '';
 function ganarXp(n: number) {
+  n = Math.round(n * SL.multXp(estado.sellos ?? {})); // v0.99.356: sellos del Libro
   famaS('rey', n);
   const r = estado.reino, antes = H.nivelDe(r.xp);
   r.xp += n;
@@ -6798,7 +6803,7 @@ $('b-tactico').onclick = () => alternarTactico();
 $('b-mando').onclick = () => abrirMando();
 $('b-cerrar-mando').onclick = () => { $('dlg-mando').hidden = true; A.sonar('menu-cerrar'); };
 $('b-ayuda').onclick = () => abrirAyuda();
-const ctxLibro = { descubierto: () => estado.descubierto, sonar: (n: string) => A.sonar(n as never) };
+const ctxLibro = { descubierto: () => estado.descubierto, sonar: (n: string) => A.sonar(n as never), sellos: () => { const s = estado.sellos ?? {}, n = SL.total(s); return `Sellos: ${n} de ${SL.CAP_EXPLORAR.length * 5} · +${n} % de experiencia`; } };
 iniciarLibro(ctxLibro);
 $('b-libro').onclick = () => abrirLibro(ctxLibro);
 $('b-capas').onclick = () => ponerCapaInfo(capaInfo ? null : 'temperatura'); // v0.99.175
@@ -17006,10 +17011,34 @@ function descubrirCerca(dt: number) {
   { const m = RN.pisar(estado.reinos, r.x, r.y); if (m) { avisar(m, 'mal'); A.sonar('horda', 0.6); guardar(); } }
   if (r.y < -M.BANQUISA && !estado.mil.navegando) { const m = RH.pisarHielo(estado.hielo, r.x, r.y, !M.esAgua(M.tipoEn(r.x, r.y))); if (m) { avisar(m, 'mal'); A.sonar('horda', 0.6); guardar(); } } // v0.99.150
   { const m = IS.pisar(estado.islas, r.x, r.y); if (m) { avisar(m, m.startsWith('🌴') ? 'bien' : 'mal'); guardar(); } }
-  descubrirLibro();
+  descubrirLibro(); tickSellos();
   for (const p of floraViva()) {
     if (Math.hypot(p.x - r.x, p.y - r.y) > DS.DIST_VISTA) continue;
     if (DS.descubrir(estado.descubierto, DS.clavePlanta(p.id))) avisar(`🌿 Descubierta: ${FL.PLANTAS[p.id].nombre} (${FL.rarezaPlanta(p.id)})`, 'bien');
+  }
+}
+/** v0.99.356: bestiario vivo: cada página nueva de exploración da un poco de oro y experiencia; cada 10/25/50/75/100 %
+ *  de un capítulo, un sello con premio y +1 % de experiencia para siempre. */
+let sellosT = 0, paginasPrev = -1;
+function tickSellos() {
+  const t = performance.now(); if (t - sellosT < 3000 || !estado.ciudad) return; sellosT = t;
+  const d = estado.descubierto, por: Record<string, [number, number]> = {};
+  for (const e of IX.todas()) { if (!SL.esExplorar(e.cap)) continue; const q = (por[e.cap] ??= [0, 0]); q[1]++; if (DS.sabe(d, e.clave)) q[0]++; }
+  const pags = Object.values(por).reduce((a, q) => a + q[0], 0), primera = estado.sellos === undefined, era = E.eraDe(estado.eco);
+  if (primera) estado.sellos = {};
+  if (paginasPrev >= 0 && pags > paginasPrev) {
+    const n = pags - paginasPrev, p = SL.premioPagina(era); estado.eco.rec.oro += p.oro * n; ganarXp(p.xp * n);
+    JG.flotar(estado.rey.x, estado.rey.y - 2, `+${p.oro * n} oro · Libro`, '#f0d890');
+  }
+  paginasPrev = pags;
+  for (const c of SL.CAP_EXPLORAR) {
+    const q = por[c]; if (!q) continue;
+    const nuevos = SL.ganar(estado.sellos!, c, q[0], q[1]); if (primera) continue;
+    for (const i of nuevos) {
+      const p = SL.premioSello(i, era), nom = IX.CAPITULOS.find((x) => x.id === c)?.nombre ?? c;
+      estado.eco.rec.oro += p.oro; ganarXp(p.xp); A.sonar('victoria', 0.9);
+      avisar(`Sello ${SL.NOMBRE_SELLO[i]} del Libro: ${nom} al ${Math.round(SL.UMBRALES[i] * 100)} %. Premio: ${p.oro} de oro, ${p.xp} de experiencia y +1 % de experiencia para siempre.`, 'bien');
+    }
   }
 }
 /** v1.7: anota en el Libro del mundo lo que el Rey ve, entrena, construye, forja o extrae. */
