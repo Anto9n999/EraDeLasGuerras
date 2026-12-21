@@ -57,7 +57,7 @@ import * as SU from './juego/suministros';
 import * as MT from './juego/mantenimiento';
 import { tamCastillo, rectDeCastillo, LARGO_M, escalaPara, CASTILLO_K, CASTILLO_W, CASTILLO_H, ESCALA_BESTIA, escalaMontura, ESCALA_FLORA } from './juego/escalas';
 import { T } from './mundo/mundo';
-await M.precargarHidrografia(); // v1.9.1: recupera los ríos guardados antes de calcular el punto de inicio
+await M.precargarHidrografia(); await hidroEnHilos(); // v1.9.1: recupera los ríos guardados antes de calcular el punto de inicio
 const INICIO = M.inicio();
 import { PEINADOS, BARBAS, MARCAS, OJOS, COMPLEMENTOS } from './render/sprites';
 import { retratoRey } from './render/retratoRey';
@@ -70,7 +70,7 @@ import { mat as matEra } from './render/kit';
 import * as MP from './render/mapa';
 /** v0.99.78: dibujos de las casillas de camino (ver spriteCamino) */
 const cacheCamino = new Map<string, HTMLCanvasElement>();
-import { generarVista, vista, dibujarMapa, aPantalla, stats, invalidar, ponerEstacion as ponerEstacionMapa, estacionMapa, type Camara } from './render/mapa';
+import { generarVista, hidroEnHilos, vista, dibujarMapa, aPantalla, stats, invalidar, ponerEstacion as ponerEstacionMapa, estacionMapa, type Camara } from './render/mapa';
 import * as E from './juego/economia';
 import type { TipoEd, Recurso, Coste, Edificio, Ciudad, Economia } from './juego/economia';
 import * as C from './juego/combate';
@@ -138,7 +138,7 @@ import * as OD from './juego/ofertaDemanda'; // v0.99.367: oferta y demanda en t
 import * as VOC from './juego/vocacion'; // v0.99.366: vocación de la ciudad (Cámara de comercio)
 import * as CLR from './juego/clasesRey'; // v0.99.365: clases del Rey (Sala de armas) // v0.99.364: conciencia del Rey (bueno, malo o ambiguo)
 import * as LUG from './juego/lugares'; // v0.99.361: lugares del mundo, atalayas y Mapa del Primer Rey
-import { spriteLugar, ANCHO_LUG, ALTO_LUG } from './render/lugares';
+import { spriteLugar, spriteLugarOscuro, ANCHO_LUG, ALTO_LUG } from './render/lugares';
 import * as FIE from './juego/companero'; // v0.99.360: compañero del Rey
 import { spriteComp } from './render/companeros';
 import * as CG from './juego/cartografia'; // v0.99.359: casa del cartógrafo
@@ -6288,9 +6288,10 @@ function mrResto(r: { x: number; y: number }, W: number, dentro: (x: number, y: 
 }
 function dibujarMinimapa() {
   if (estado.modo === 'rey') return dibujarMinimapaRey();
-  const v = ventanaMini(), P = M.ANCHO_TOTAL / vista.width;
+  const v = ventanaMini();
   mctx.imageSmoothingEnabled = false;
-  mctx.drawImage(vista, (v.x0 - M.X_MIN) / P, (v.y0 - M.Y_MIN) / P, v.L / P, v.L / P, 0, 0, mini.width, mini.height);
+  if (vista) { const P = M.ANCHO_TOTAL / vista.width; mctx.drawImage(vista, (v.x0 - M.X_MIN) / P, (v.y0 - M.Y_MIN) / P, v.L / P, v.L / P, 0, 0, mini.width, mini.height); }
+  else { mctx.fillStyle = '#153a6e'; mctx.fillRect(0, 0, mini.width, mini.height); } // v0.99.370: aún se está calculando
   pintarNiebla(mctx, v.x0, v.y0, v.L, v.L, mini.width, mini.height, 0.82);
   const kx = mini.width / v.L, ky = mini.height / v.L;
   mctx.save();
@@ -8911,9 +8912,7 @@ function dibujarLugar(l: LUG.Lugar, enNiebla: boolean) {
   if (sx < -w || sx > cam.W + w || sy < -10 || sy - h > cam.H) return;
   ctx.save(); ctx.imageSmoothingEnabled = false;
   if (!enNiebla) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(sx, sy, w * 0.42, w * 0.12, 0, 0, Math.PI * 2); ctx.fill(); }
-  if (enNiebla) ctx.filter = 'brightness(0.62) saturate(0.6)';
-  ctx.drawImage(spriteLugar(l.tipo, l.zona), Math.round(sx - w / 2), Math.round(sy - h), Math.round(w), Math.round(h));
-  ctx.filter = 'none';
+  ctx.drawImage(enNiebla ? spriteLugarOscuro(l.tipo, l.zona) : spriteLugar(l.tipo, l.zona), Math.round(sx - w / 2), Math.round(sy - h), Math.round(w), Math.round(h)); // v0.99.370: sin filtro por fotograma
   if (l.tipo === 'hoguera' || l.tipo === 'faro') { // columna de humo / haz de luz: lo que se ve desde lejos
     const t = performance.now() / 1000;
     if (l.tipo === 'hoguera') for (let i = 0; i < 7; i++) { const f = ((t * 0.25 + i / 7) % 1); ctx.globalAlpha = 0.45 * (1 - f); ctx.fillStyle = '#9a9a9a'; ctx.beginPath(); ctx.arc(sx + Math.sin(t + i) * 4 * k + f * 10 * k, sy - 14 * k - f * 90 * k, (4 + f * 9) * k, 0, Math.PI * 2); ctx.fill(); }
@@ -17503,7 +17502,10 @@ async function iniciar() {
   IC.vigilar(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticonos · v0.99.6: los emojis de la interfaz se cambian por iconos pixel art propios
   // la cuenta y la partida de la nube se piden mientras se dibuja el mundo
   const partida = elegirPartida().catch(() => leerLocal(CLAVE));
-  await generarVista((f) => { $('carga-barra').style.width = `${Math.round(f * 100)}%`; });
+  // v0.99.370: la imagen del mundo entero (solo para el mapa muy alejado) se calcula en segundo plano, en varios hilos;
+  // antes el menú esperaba a tenerla (unos 12 s la primera vez)
+  void generarVista(() => { /* sin barra */ });
+  $('carga-barra').style.width = '100%';
   $('carga-texto').textContent = 'Abriendo tu reino…';
   cargar(await partida);
   listoParaGuardar = true;

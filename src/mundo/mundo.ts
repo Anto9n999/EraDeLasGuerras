@@ -566,6 +566,11 @@ export async function precargarHidrografia() {
     } catch { /* sin almacenamiento: se calcula */ }
   }
 }
+/** v0.99.370: la hidrografía calculada en otro hilo (o la que pide ese hilo para pasarla). */
+export type HidroDatos = Hidro;
+export const hidroDe = (reg: number): Hidro => hidrografia(reg);
+export const tieneHidro = (reg: number) => !!hidros[reg];
+export function ponerHidro(reg: number, h: Hidro, guardar = false) { if (hidros[reg]) return; hidros[reg] = h; if (guardar) void guardarHidro(h, reg); }
 async function guardarHidro(h: Hidro, reg: number) {
   if (typeof indexedDB === 'undefined') return;
   try { (await abrirBD()).transaction('v', 'readwrite').objectStore('v').put(h, claveHid(reg)); } catch { /* nada */ }

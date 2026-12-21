@@ -11,6 +11,7 @@ import { deco, COLOR_TIPO, TS, lienzo, cristalesAltos } from './sprites';
 import { ESCALA_DECO } from '../juego/escalas';
 import { spriteArbol, escalaArbol } from './arboles';
 import { especieEn } from '../mundo/arboles';
+import { CLAVE_MODO } from '../juego/modos';
 
 const RGB = COLOR_TIPO.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
 const AGUA_PROFUNDA = [21, 58, 110];
@@ -86,7 +87,7 @@ function rocaDe(suelo: number, nivel: number): Roca {
 }
 
 // ---------------- Vista del mundo entero ----------------
-export let vista: HTMLCanvasElement;
+export let vista: HTMLCanvasElement | undefined;
 // v1.9.1: la imagen del mundo entero tarda unos segundos en calcularse; se guarda en el navegador (IndexedDB)
 // y las siguientes veces se abre al instante. La clave incluye la semilla, la paleta y VISTA_V (súbela si cambia el generador).
 const VISTA_V = 1;
@@ -114,6 +115,77 @@ async function guardarVista(datos: Uint8ClampedArray) {
   } catch { /* sin almacenamiento: se recalcula cada vez */ }
 }
 
+const nuevoHilo = () => new Worker(new URL('./mundoWorker.ts', import.meta.url), { type: 'module' });
+/** Lo que el mundo lee del almacenamiento (semilla y modo), para los otros hilos. */
+function copiaLS() {
+  const ls: Record<string, string> = {};
+  for (const k of [M.CLAVE_SEMILLA, CLAVE_MODO]) { const v = localStorage.getItem(k); if (v !== null) ls[k] = v; }
+  return ls;
+}
+/** v0.99.370: si los ríos y lagos no estaban guardados, se calculan las dos regiones a la vez en dos hilos (antes, una tras otra
+ *  en el hilo principal: varios segundos con la pantalla parada la primera vez). Si algo falla, se calculan aquí como siempre. */
+export function hidroEnHilos(maxMs = 60000): Promise<void> {
+  const faltan = [0, 1].filter((r) => !M.tieneHidro(r));
+  if (!faltan.length || typeof Worker === 'undefined') return Promise.resolve();
+  const ls = copiaLS();
+  return new Promise((ok) => {
+    const hilos: Worker[] = [];
+    let quedan = faltan.length;
+    const fin = () => { for (const t of hilos) t.terminate(); clearTimeout(tope); ok(); };
+    const tope = setTimeout(fin, maxMs);
+    for (const reg of faltan) {
+      try {
+        const t = nuevoHilo(); hilos.push(t);
+        t.onerror = () => { if (--quedan <= 0) fin(); };
+        t.onmessage = (e: MessageEvent<{ reg: number; hidro: M.HidroDatos }>) => { M.ponerHidro(e.data.reg, e.data.hidro, true); if (--quedan <= 0) fin(); };
+        t.postMessage({ tipo: 'hidro', ls, reg });
+      } catch { if (--quedan <= 0) fin(); }
+    }
+  });
+}
+interface MuestrasVista { tipo: Uint8Array; nivel: Int8Array; cont: Float32Array }
+/** v0.99.370: tipo, nivel y continente de cada píxel de la vista del mundo, repartido entre varios hilos. */
+function muestrearEnHilos(w: number, h: number, progreso: (f: number) => void): Promise<MuestrasVista> {
+  if (typeof Worker === 'undefined') return Promise.reject(new Error('sin hilos'));
+  const ls = copiaLS();
+  const nh = Math.max(2, Math.min(8, navigator.hardwareConcurrency || 4)), partes = nh * 3;
+  const out: MuestrasVista = { tipo: new Uint8Array(w * h), nivel: new Int8Array(w * h), cont: new Float32Array(w * h) };
+  return new Promise((ok, mal) => {
+    let siguiente = 0, hechas = 0;
+    const hilos: Worker[] = [];
+    const acabar = (e?: unknown) => { for (const t of hilos) t.terminate(); if (e) mal(e); else ok(out); };
+    const pedir = (t: Worker) => {
+      if (siguiente >= partes) return;
+      const y0 = Math.floor(siguiente * h / partes), y1 = Math.floor((siguiente + 1) * h / partes); siguiente++;
+      t.postMessage({ tipo: 'vista', ls, w, y0, y1, paso: PASO_VISTA });
+    };
+    for (let i = 0; i < nh; i++) {
+      const t = nuevoHilo();
+      hilos.push(t);
+      t.onerror = (e) => acabar(e);
+      t.onmessage = (e: MessageEvent<{ y0: number } & MuestrasVista>) => {
+        const d = e.data, o = d.y0 * w;
+        out.tipo.set(d.tipo, o); out.nivel.set(d.nivel, o); out.cont.set(d.cont, o);
+        progreso(++hechas / partes);
+        if (hechas === partes) acabar(); else pedir(t);
+      };
+      pedir(t);
+    }
+  });
+}
+async function muestrearAqui(w: number, h: number, progreso: (f: number) => void): Promise<MuestrasVista> {
+  const out: MuestrasVista = { tipo: new Uint8Array(w * h), nivel: new Int8Array(w * h), cont: new Float32Array(w * h) };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const tx = M.X_MIN + x * PASO_VISTA + 8, ty = M.Y_MIN + y * PASO_VISTA + 8, m = M.muestra(tx, ty), j = y * w + x;
+      out.tipo[j] = m.tipo; out.nivel[j] = m.nivel;
+      if (m.tipo === T.PROFUNDO) out.cont[j] = M.continente(tx, ty);
+    }
+    if (y % 16 === 15) { progreso(y / h); await new Promise((r) => setTimeout(r, 0)); }
+  }
+  return out;
+}
+
 export async function generarVista(progreso: (f: number) => void) {
   const w = M.ANCHO_TOTAL / PASO_VISTA, h = M.ALTO_TOTAL / PASO_VISTA;
   const { c, ctx } = lienzo(w, h);
@@ -123,29 +195,28 @@ export async function generarVista(progreso: (f: number) => void) {
     img.data.set(guardada); ctx.putImageData(img, 0, 0); vista = c; progreso(1);
     return;
   }
+  // v0.99.370: se muestrea en varios hilos; si no se puede, aquí mismo como antes
+  const datos = await muestrearEnHilos(w, h, progreso).catch(() => null) ?? await muestrearAqui(w, h, progreso);
   let prev = new Int8Array(w), cur = new Int8Array(w);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
+      const j = y * w + x, tipo = datos.tipo[j], nivel = datos.nivel[j];
       const tx = M.X_MIN + x * PASO_VISTA + 8, ty = M.Y_MIN + y * PASO_VISTA + 8;
-      const m = M.muestra(tx, ty);
-      cur[x] = M.esAgua(m.tipo) && m.tipo !== T.RIO && m.tipo !== T.LAGO ? -1 : m.nivel;
-      let [r, g, b] = colorSuelo(m.tipo, m.nivel);
-      if (m.tipo === T.MAR_HELADO || m.tipo === T.HIELO_GRUESO) [r, g, b] = tonoHielo(tx, ty, 0.5);
-      if (m.tipo === T.PROFUNDO) {
-        const k = Math.min(1, Math.max(0, (0.45 - M.continente(tx, ty)) * 5));
+      cur[x] = M.esAgua(tipo) && tipo !== T.RIO && tipo !== T.LAGO ? -1 : nivel;
+      let [r, g, b] = colorSuelo(tipo, nivel);
+      if (tipo === T.MAR_HELADO || tipo === T.HIELO_GRUESO) [r, g, b] = tonoHielo(tx, ty, 0.5);
+      if (tipo === T.PROFUNDO) {
+        const k = Math.min(1, Math.max(0, (0.45 - datos.cont[j]) * 5));
         r += (AGUA_PROFUNDA[0] - r) * k; g += (AGUA_PROFUNDA[1] - g) * k; b += (AGUA_PROFUNDA[2] - b) * k;
       }
       // línea de cortado donde sube la terraza (vista desde el sur)
       if (y > 0 && cur[x] >= 0 && prev[x] > cur[x]) { r *= 0.72; g *= 0.68; b *= 0.62; }
-      const i = (y * w + x) * 4;
+      const i = j * 4;
       img.data[i] = r; img.data[i + 1] = g; img.data[i + 2] = b; img.data[i + 3] = 255;
     }
     [prev, cur] = [cur, prev];
-    if (y % 16 === 15) {
-      progreso(y / h);
-      await new Promise((r) => setTimeout(r, 0));
-    }
   }
+  progreso(1);
   ctx.putImageData(img, 0, 0);
   vista = c;
   void guardarVista(img.data);
@@ -617,7 +688,7 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
   // 1) el mundo entero, siempre debajo
   const [vx, vy] = aPantalla(cam, M.X_MIN, M.Y_MIN);
   ctx.imageSmoothingEnabled = cam.s < 2 / PASO_VISTA;
-  ctx.drawImage(vista, vx, vy, M.ANCHO_TOTAL * cam.s, M.ALTO_TOTAL * cam.s);
+  if (vista) ctx.drawImage(vista, vx, vy, M.ANCHO_TOTAL * cam.s, M.ALTO_TOTAL * cam.s); // v0.99.370: se calcula en segundo plano
   ctx.imageSmoothingEnabled = false;
   const nivel = nivelPara(cam.s);
   stats.pendientes = 0;

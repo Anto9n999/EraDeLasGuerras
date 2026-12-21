@@ -58,3 +58,13 @@ export function spriteLugar(tipo: TipoLugar, zona: number): HTMLCanvasElement {
   DIB[tipo](c.getContext('2d')!, PIEDRA[zona] ?? PIEDRA[1], MUSGO[zona] ?? MUSGO[1]);
   cache.set(k, c); return c;
 }
+/** v0.99.370: la versión oscura y apagada (bajo la niebla), hecha una vez: el filtro del canvas en cada fotograma era carísimo. */
+const cacheOsc = new Map<string, HTMLCanvasElement>();
+export function spriteLugarOscuro(tipo: TipoLugar, zona: number): HTMLCanvasElement {
+  const k = tipo + zona; let c = cacheOsc.get(k); if (c) return c;
+  const o = spriteLugar(tipo, zona); c = document.createElement('canvas'); c.width = o.width; c.height = o.height;
+  const g = c.getContext('2d')!; g.drawImage(o, 0, 0);
+  const img = g.getImageData(0, 0, c.width, c.height), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const m = (d[i] + d[i + 1] + d[i + 2]) / 3; for (let j = 0; j < 3; j++) d[i + j] = Math.round((m + (d[i + j] - m) * 0.6) * 0.62); }
+  g.putImageData(img, 0, 0); cacheOsc.set(k, c); return c;
+}
