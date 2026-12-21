@@ -72,6 +72,7 @@ import * as MP from './render/mapa';
 const cacheCamino = new Map<string, HTMLCanvasElement>();
 import * as CT from './render/cargaTrozos';
 import * as PCB from './juego/presupuestoCelda';
+import { ponerFidelidad as ponerFidelidadMapa } from './render/mapa';
 import { generarVista, hidroEnHilos, nuevoHilo, copiaLS, vista, dibujarMapa, aPantalla, stats, invalidar, ponerEstacion as ponerEstacionMapa, estacionMapa, type Camara } from './render/mapa';
 import * as E from './juego/economia';
 import type { TipoEd, Recurso, Coste, Edificio, Ciudad, Economia } from './juego/economia';
@@ -747,6 +748,8 @@ $('op-acompana').addEventListener('change', (e) => { try { localStorage.setItem(
 $('op-cartas').addEventListener('change', (e) => { try { localStorage.setItem('era.cartas', (e.target as HTMLInputElement).checked ? 'si' : 'no'); } catch { /* sin almacenamiento */ } });
 $<HTMLInputElement>('op-tercera').checked = (() => { try { return localStorage.getItem('era.tercera') === 'si'; } catch { return false; } })();
 $('op-tercera').addEventListener('change', (e) => ponerTercera((e.target as HTMLInputElement).checked)); // v0.83
+$<HTMLInputElement>('op-fidelidad').checked = (() => { try { return localStorage.getItem('era.fidelidad') === 'si'; } catch { return false; } })(); // v0.99.372
+$('op-fidelidad').addEventListener('change', (e) => ponerAltaFidelidad((e.target as HTMLInputElement).checked));
 // v0.96: efectos visuales que se pueden quitar uno a uno
 function pintarAjustesVisuales() {
   const caja = $('op-visuales');
@@ -1024,7 +1027,7 @@ function dibujarClima() {
     ctx.fillStyle = 'rgba(140,90,35,0.8)'; for (const g of gotas) { g.x += 10 * g.v * dpr; g.y += Math.sin((g.x + g.v * 90) / 60) * 0.8; if (g.x > W) { g.x = -6; g.y = Math.random() * H; } ctx.fillRect(g.x, g.y, 8 * dpr, 2 * dpr); }
   }
   if (tiempo === 'lluvia' || tiempo === 'tormenta' || tiempo === 'nieve' || tiempo === 'ventisca' || tiempo === 'monzon') {
-    const nv = tiempo === 'nieve' || tiempo === 'ventisca', n = tiempo === 'ventisca' ? 320 : tiempo === 'nieve' ? 140 : tiempo === 'monzon' ? 380 : tiempo === 'tormenta' ? 260 : 170;
+    const nv = tiempo === 'nieve' || tiempo === 'ventisca', n = Math.round((tiempo === 'ventisca' ? 320 : tiempo === 'nieve' ? 140 : tiempo === 'monzon' ? 380 : tiempo === 'tormenta' ? 260 : 170) * (zDet() < 2 ? 0.35 : 1)); // v0.99.372: con la vista lejos, menos gotas
     while (gotas.length < n) gotas.push({ x: Math.random() * W, y: Math.random() * H, v: 0.6 + Math.random() * 0.8 });
     gotas.length = n;
     ctx.save();
@@ -1942,6 +1945,16 @@ const aMundo = (px: number, py: number) => {
   return { x: cam.x + (X - cam.W / 2) / cam.s, y: cam.y + (Y - cam.H / 2) / cam.s };
 };
 // ---------------- v0.83: vista en tercera persona del Rey ----------------
+// v0.99.372: ALTA FIDELIDAD (Ajustes). Por defecto, al alejar la vista el mapa se simplifica (gasta menos). Con ella, el
+// terreno en pixel art completo y los detalles (animales, plantas, vecinos, obreros) se siguen viendo desde mucho más lejos.
+let altaFidelidad = (() => { try { return localStorage.getItem('era.fidelidad') === 'si'; } catch { return false; } })();
+ponerFidelidadMapa(altaFidelidad);
+/** Escala de detalle: decide desde qué distancia se dibujan los detalles pequeños (con alta fidelidad, desde el doble de lejos). */
+const zDet = () => cam.s * (altaFidelidad ? 2 : 1);
+function ponerAltaFidelidad(v: boolean) {
+  altaFidelidad = v; ponerFidelidadMapa(v);
+  try { localStorage.setItem('era.fidelidad', v ? 'si' : 'no'); } catch { /* sin almacenamiento */ }
+}
 let tercera = (() => { try { return localStorage.getItem('era.tercera') === 'si'; } catch { return false; } })();
 const usaTercera = () => tercera && estado.modo === 'rey' && !!estado.ciudad;
 let proy: PV.Proyeccion | null = null;
@@ -4655,7 +4668,7 @@ $('dlg-rey').addEventListener('click', (e) => {
 const memoVistas = new Map<string, { k: string; t: number; v: unknown[] }>();
 let memoAMedias = false;
 /** v0.99.371: búsqueda de celdas del mapa con un límite de tiempo por fotograma (ver presupuestoCelda.ts). */
-function celdasConTiempo<T>(f: () => T, ms = 3): T { const r = PCB.conPresupuesto(ms, f); if (!r.completo) memoAMedias = true; return r.v; }
+function celdasConTiempo<T>(f: () => T, ms = 3): T { if (zDet() < 3) ms = Math.min(ms, 1); /* v0.99.372: vista lejos, más despacio */ const r = PCB.conPresupuesto(ms, f); if (!r.completo) memoAMedias = true; return r.v; }
 function memoVista<T>(id: string, f: () => T[]): T[] {
   const paso = Math.max(1, 8 / cam.s), k = `${Math.round(cam.x / paso)},${Math.round(cam.y / paso)},${Math.round(cam.s * 20)},${cam.W},${cam.H}`, t = performance.now(), m = memoVistas.get(id);
   if (m && m.k === k && t - m.t < 400) return m.v as T[];
@@ -9520,14 +9533,14 @@ function dibujar() {
   const sobrePlat = new Set<number>(); // lo ya dibujado arriba
   if (estado.eco.edificios.some((e) => e.tipo === 'plataforma_secuoya')) for (const b of estado.eco.edificios) if (b.tipo === 'plataforma_secuoya' || PLT.plataformaDe(estado.eco.edificios, b, HU.tam(b))) sobrePlat.add(b.id);
   for (const b of estado.eco.edificios) if (!sobrePlat.has(b.id) && enV(b.x + 2, b.y + 4)) objs.push({ y: b.y + HU.tam(b)[1], f: () => { dibujarEdificio(b); if (b.patio) dibujarPatio(b); if (b.vivero) dibujarVivero(b); if (b.tipo === 'plaza' && b.obra <= 0) dibujarPiezasPlaza(b); if (b.anexo) dibujarAnexo(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
-  if (cam.s >= 4 && estado.ciudad) for (const o of estado.eco.obreros ?? []) if (enV(o.x, o.y)) objs.push({ y: o.y, f: () => dibujarObrero(o) });
+  if (zDet() >= 4 && estado.ciudad) for (const o of estado.eco.obreros ?? []) if (enV(o.x, o.y)) objs.push({ y: o.y, f: () => dibujarObrero(o) });
   if (cam.s >= 2) { const aire = TC.tiene(estado.eco, 'dirigibles'); for (const v of estado.transporte.envios) objs.push({ y: TR.posicion(v).y + (aire && !v.medio ? 4 : 0), f: () => dibujarEnvio(v) }); } // v0.79: el dirigible va por encima
   if (cam.s >= 4 && estado.ciudad) {
     for (const h of habitantes) if (h.estado !== 'casa' && enV(h.x, h.y)) objs.push({ y: h.estado === 'trabaja' && h.sobre ? h.sobre.orden : h.y, f: () => dibujarHabitante(h) }); // v0.99.23: delante de su edificio
     for (const r of recados) if (enV(r.x, r.y)) objs.push({ y: r.y, f: () => dibujarRecado(r) });
     for (const t of estado.eco.transportistas ?? []) if (t.estado !== 'libre' && enV(t.x, t.y)) objs.push({ y: t.y, f: () => dibujarTransportista(t) });
   }
-  if (cam.s >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); if (enV(p.ruta[i][0], p.ruta[i][1])) objs.push({ y: p.ruta[i][1], f: () => dibujarCiudadano(p) }); } }
+  if (zDet() >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); if (enV(p.ruta[i][0], p.ruta[i][1])) objs.push({ y: p.ruta[i][1], f: () => dibujarCiudadano(p) }); } }
   for (const u of estado.mil.unidades) if (enV(u.x, u.y)) objs.push({ y: u.y, f: () => dibujarUnidad(u) });
   if (caidos.length) objs.push({ y: -1e9, f: dibujarCaidos }); // v0.99.276: los caídos, debajo de los vivos
   for (const { d, p } of poblacionesVisibles()) { objs.push({ y: p.y + 1.5 + (cam.s >= 5 ? CN.RADIO[p.capital ? 'capital' : 'aldea'] : 0), f: () => dibujarImperio(d, p) }); if (cam.s >= 5) piezasCiudad(objs, d.id, p.x, p.y, p.capital ? 'capital' : 'aldea'); }
@@ -9563,7 +9576,7 @@ function dibujar() {
   for (const p of trompapalasVisibles()) objs.push({ y: p.y, f: () => dibujarTrompapalaSalvaje(p) });
   for (const yc of antiguosVisibles()) objs.push({ y: yc.y + 0.5, f: () => dibujarAntiguo(yc) }); // v0.99.149
   for (const n of nidosVisibles()) objs.push({ y: n.y + 0.6, f: () => dibujarNido(n) });
-  if (cam.s >= 5) for (const p of floraViva()) objs.push({ y: p.y, f: () => dibujarPlanta(p) });
+  if (zDet() >= 5) for (const p of floraViva()) objs.push({ y: p.y, f: () => dibujarPlanta(p) });
   if (cam.s >= 3) for (const c of cuevasVisibles()) objs.push({ y: c.y + 0.5, f: () => dibujarCueva(c) });
   if (cam.s >= 3) for (const z of mazmorrasVisibles()) objs.push({ y: z.y + 0.6, f: () => dibujarMazmorra(z) });
   { const lg = lugarCampana(); if (lg && cam.s >= 2) objs.push({ y: lg.y + 1, f: () => dibujarLugarCampana(lg) }); }
@@ -9572,10 +9585,10 @@ function dibujar() {
   if (cam.s >= 3 && cam.y >= M.Y_SUP) for (const d of dientesVisibles()) objs.push({ y: d.y, f: () => dibujarDiente(d) }); // v0.99.325: estalactitas y estalagmitas
   if (cam.s >= 2 && cam.y + cam.H / 2 / cam.s > M.ALTO) for (const b of bocasVisibles()) objs.push({ y: b.y + 0.5, f: () => dibujarBoca(b) }); // v0.99.307
   if (cam.s >= 3) for (const y of yacimientosVisibles()) objs.push({ y: y.y + 0.5, f: () => dibujarYacimiento(y) });
-  if (cam.s >= 5) for (const a of faunaViva()) objs.push({ y: a.y, f: () => dibujarAnimal(a) });
+  if (zDet() >= 5) for (const a of faunaViva()) objs.push({ y: a.y, f: () => dibujarAnimal(a) });
   for (const k of caravanas) { const p = CO.posicionCaravana(k, Date.now()); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
   if (c) objs.push({ y: c.y + 1.5, f: () => dibujarCastillo(c) });
-  if (c && cam.s >= 4) { // v0.99.4: los sin techo, a la puerta del castillo
+  if (c && zDet() >= 4) { // v0.99.4: los sin techo, a la puerta del castillo
     const n = Math.min(14, PB.sinTecho(estado.eco.poblacion, E.vivienda(estado.eco, c)));
     for (let i = 0; i < n; i++) { const [x, y] = sitioSinTecho(c, i); objs.push({ y, f: () => dibujarSinTecho(i, x, y) }); }
   }
@@ -15013,7 +15026,7 @@ function floraViva(): PlantaViva[] {
   if (ahora - floraT < 250) return floraCache;
   floraT = ahora;
   const ms = Date.now(), r = estado.rey, out: PlantaViva[] = [], vistos = new Set<string>();
-  const w = cam.s >= 5 ? cam.W / 2 / cam.s + 3 : 0, h = cam.s >= 5 ? cam.H / 2 / cam.s + 3 : 0;
+  const w = zDet() >= 5 ? cam.W / 2 / cam.s + 3 : 0, h = zDet() >= 5 ? cam.H / 2 / cam.s + 3 : 0;
   const zonas = w ? [[cam.x - w, cam.y - h, cam.x + w, cam.y + h], [r.x - 6, r.y - 6, r.x + 6, r.y + 6]] : [[r.x - 6, r.y - 6, r.x + 6, r.y + 6]];
   for (const [a, b, c, d] of zonas) for (const p of FL.plantasEn(a, b, c, d, M.tipoEn, cogidasMapa, ms, CL.estacionDe(ms))) {
     if (vistos.has(p.clave)) continue;
@@ -15189,7 +15202,7 @@ function faunaViva(): AnimalVivo[] {
   if (ahora - faunaT < 120) return faunaCache;
   faunaT = ahora;
   const ms = Date.now(), r = estado.rey, out: AnimalVivo[] = [];
-  const w = cam.s >= 5 ? cam.W / 2 / cam.s + 4 : 0, h = cam.s >= 5 ? cam.H / 2 / cam.s + 4 : 0;
+  const w = zDet() >= 5 ? cam.W / 2 / cam.s + 4 : 0, h = zDet() >= 5 ? cam.H / 2 / cam.s + 4 : 0;
   const x0 = cam.x - w, x1 = cam.x + w, y0 = cam.y - h, y1 = cam.y + h;
   const cazados = { get: (k: string) => estado.mil.arrasados[k] };
   const vistos = new Set<string>();
@@ -17648,7 +17661,7 @@ async function iniciar() {
   combatir: (seg: number) => { for (let t = 0; t < seg; t += 0.1) { actualizarCombate(0.1); if (estado.ciudad) E.simular(estado.eco, estado.ciudad, 0.1); } },
   horda: () => { estado.mil.horda.proxima = 0; },
   entrenarYa: (t: TipoU, n: number) => { const cu = estado.eco.edificios.find((b) => b.tipo === 'cuartel'); for (let i = 0; i < n; i++) estado.mil.unidades.push({ id: estado.mil.sigId++, tipo: t, bando: 'rey', x: (cu?.x ?? estado.rey.x) + i % 4, y: (cu?.y ?? estado.rey.y) + 3, vida: C.DEFU[t].vida, cd: 0, flip: false, paso: 0, golpe: 0 }); },
-  listo: () => !$('inicio-menu').hidden || !enInicio,
+  listo: () => !enInicio || !document.getElementById('inicio-menu')?.hidden,
   jugar: () => { jugar(); return !enInicio; },
   guia: () => ({ ...estado.guia, titulo: G.PASOS[estado.guia.paso]?.titulo ?? null, logros: estado.logros }),
   audio: () => ({ activo: A.audioActivo(), ...A.opciones }),

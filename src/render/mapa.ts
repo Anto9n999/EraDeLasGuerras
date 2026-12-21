@@ -20,8 +20,16 @@ export const PASO_VISTA = 32;
 const CONT = 256, PASO_CONT = 4;
 export const NIVEL = { MUNDO: 0, CONTINENTE: 1, REGION: 2, COMARCA: 3, DETALLE: 4 } as const;
 export const NOMBRE_NIVEL = ['Mundo', 'Continente', 'Región', 'Comarca', 'Detalle'];
+// v0.99.372: DETALLE SEGÚN LO LEJOS. Por defecto el mapa se simplifica al alejar (cada capa gasta mucho menos que la
+// anterior). Con la ALTA FIDELIDAD (Ajustes) el pixel art completo y las capas finas se mantienen hasta mucho más lejos,
+// reducidas con suavizado para que no parpadeen: se ve fiel, pero gasta más memoria y más tiempo en preparar el mapa.
+export const UMBRALES = { normal: [0.22, 2, 5, 10], fiel: [0.22, 1.1, 2.6, 5] } as const;
+let fiel = false;
+export const fidelidad = () => fiel;
+export function ponerFidelidad(f: boolean) { fiel = f; }
 export function nivelPara(s: number) {
-  return s < 0.22 ? NIVEL.MUNDO : s < 2 ? NIVEL.CONTINENTE : s < 5 ? NIVEL.REGION : s < 10 ? NIVEL.COMARCA : NIVEL.DETALLE;
+  const [m, c, r, d] = fiel ? UMBRALES.fiel : UMBRALES.normal;
+  return s < m ? NIVEL.MUNDO : s < c ? NIVEL.CONTINENTE : s < r ? NIVEL.REGION : s < d ? NIVEL.COMARCA : NIVEL.DETALLE;
 }
 
 /** Tono por altura: las terrazas altas, algo más claras (solo en las vistas lejanas). */
@@ -682,6 +690,19 @@ function respaldo(nivel: number, cx: number, cy: number): [HTMLCanvasElement, nu
   return null;
 }
 
+// v0.99.372: las capas que llevan un rato sin usarse (al alejar o acercar la vista) se van soltando de memoria, poco a poco
+// (unos trozos por fotograma, los más viejos primero); si se vuelve, se rehacen.
+const usoCapa = [0, 0, 0, 0, 0];
+const SOLTAR_TRAS = 20000, QUEDAN = [0, 60, 120, 40, 12];
+function soltarCapas(nivel: number) {
+  const ahora = performance.now();
+  usoCapa[nivel] = ahora;
+  for (let n = 1; n < caches.length; n++) {
+    if (n === nivel || ahora - usoCapa[n] < SOLTAR_TRAS) continue;
+    const m = caches[n];
+    for (let i = 0; i < 4 && m.size > QUEDAN[n]; i++) { const k = m.keys().next().value!; m.delete(k); sucios[n].delete(k); }
+  }
+}
 export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupuestoMs = 7) {
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = `rgb(${AGUA_PROFUNDA.join(',')})`;
@@ -693,6 +714,7 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
   ctx.imageSmoothingEnabled = false;
   const nivel = nivelPara(cam.s);
   stats.pendientes = 0;
+  soltarCapas(nivel);
   if (nivel === NIVEL.MUNDO) return;
   // 2) trozos visibles
   const tam = TAM[nivel];
@@ -704,8 +726,10 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
   const pintar = (l: HTMLCanvasElement, ax: number, ay: number, t: number, sx0 = 0, sy0 = 0, sw = l.width, sh = l.height, wx = ax * t, wy = ay * t, ww = t, wh = t) => {
     const [sx, sy] = aPantalla(cam, wx, wy);
     const [ex, ey] = aPantalla(cam, wx + ww, wy + wh);
-    const rx = Math.round(sx), ry = Math.round(sy);
-    ctx.drawImage(l, sx0, sy0, sw, sh, rx, ry, Math.round(ex) - rx, Math.round(ey) - ry);
+    const rx = Math.round(sx), ry = Math.round(sy), w = Math.round(ex) - rx;
+    // alta fidelidad: una capa fina dibujada más pequeña que su tamaño se reduce con suavizado (sin parpadeo)
+    ctx.imageSmoothingEnabled = fiel && w < sw * 0.95;
+    ctx.drawImage(l, sx0, sy0, sw, sh, rx, ry, w, Math.round(ey) - ry);
   };
   for (let cy = y0; cy <= y1; cy++)
     for (let cx = x0; cx <= x1; cx++) {
@@ -721,6 +745,7 @@ export function dibujarMapa(ctx: CanvasRenderingContext2D, cam: Camara, presupue
         pintar(l, 0, 0, 0, ox * k, oy * k, tam * k, tam * k, cx * tam, cy * tam, tam, tam);
       }
     }
+  ctx.imageSmoothingEnabled = false;
   // 3) generar lo que falta, empezando por el centro
   falta.sort((a, b) => a[0] - b[0]);
   stats.pendientes = falta.length;
