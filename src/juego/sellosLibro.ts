@@ -3,9 +3,9 @@
  *  · cada página nueva de un capítulo de exploración (fauna, plantas, bestias, enemigos, cuevas, minerales, imperios)
  *    da un poco de oro y experiencia («la dibujas en el Libro»);
  *  · al completar el 10, 25, 50, 75 y 100 % de un capítulo se gana un SELLO: un premio grande y, para siempre,
- *    +1 % de experiencia por sello (hasta +35 %).
+ *    +1 % de experiencia por sello (hasta +40 %).
  *  Lógica pura. */
-export const CAP_EXPLORAR = ['fauna', 'flora', 'bestias', 'enemigos', 'cuevas', 'minerales', 'imperios'] as const;
+export const CAP_EXPLORAR = ['fauna', 'flora', 'peces', 'bestias', 'enemigos', 'cuevas', 'minerales', 'imperios'] as const;
 export type CapExplorar = (typeof CAP_EXPLORAR)[number];
 export const UMBRALES = [0.1, 0.25, 0.5, 0.75, 1];
 export const NOMBRE_SELLO = ['de bronce', 'de plata', 'de oro', 'de esmeralda', 'del Primer Rey'];

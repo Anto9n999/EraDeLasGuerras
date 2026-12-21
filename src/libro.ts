@@ -9,6 +9,7 @@ import { spriteEd } from './render/edificios';
 import { spriteCriatura } from './escenaCueva';
 import * as MI from './juego/minerales';
 import * as IM from './juego/imperios';
+import { spritePez } from './render/peces'; // v0.99.358
 
 type Fig = { img?: string; glyph?: string; color?: string };
 const cacheImg = new Map<string, string>();
@@ -20,6 +21,7 @@ function figura(e: IX.Entrada): Fig {
   switch (e.cap) {
     case 'fauna': return { img: url('f' + e.id, (spriteF as any)[e.id]?.[0]) };
     case 'flora': return { img: url('p' + e.id, (spriteP as any)[e.id]) };
+    case 'peces': return { img: url('pz' + e.id, spritePez(e.id, 3) ?? undefined) };
     case 'bestias': return { img: url('b' + e.id, (spriteB as any)[e.id]?.[0]?.[0] ?? (spriteU as any)[e.id]?.[0]) };
     case 'enemigos': case 'tropas': return { img: url('u' + e.id, (spriteU as any)[e.id]?.[0]) };
     case 'cuevas': return { img: url('c' + e.id, spriteCriatura(e.id)) };

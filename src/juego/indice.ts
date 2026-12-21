@@ -1,6 +1,7 @@
 // v1.7: EL LIBRO DEL MUNDO (índice/bestiario). Lógica pura: arma las entradas de cada capítulo a partir de los datos del juego.
 // Cada entrada tiene una clave de descubrimiento: si el jugador la conoce se ve entera; si no, solo la silueta y «???».
 import * as DS from './descubrimiento';
+import * as PS from './pesca';
 import * as FA from './fauna';
 import * as FL from './flora';
 import * as B from './bestias';
@@ -12,7 +13,7 @@ import * as E from './economia';
 import * as IM from './imperios';
 import * as Z5 from './z5';
 
-export type Capitulo = 'fauna' | 'flora' | 'bestias' | 'enemigos' | 'cuevas' | 'tropas' | 'armas' | 'minerales' | 'edificios' | 'imperios';
+export type Capitulo = 'fauna' | 'flora' | 'peces' | 'bestias' | 'enemigos' | 'cuevas' | 'tropas' | 'armas' | 'minerales' | 'edificios' | 'imperios';
 export interface Entrada {
   id: string; cap: Capitulo; nombre: string; desc: string; clave: string; rareza: DS.Rareza;
   /** Líneas de datos (se muestran solo si está descubierta). */
@@ -21,6 +22,7 @@ export interface Entrada {
 export const CAPITULOS: { id: Capitulo; nombre: string; icono: string; vacio: string }[] = [
   { id: 'fauna', nombre: 'Fauna', icono: '🦴', vacio: 'Acércate a los animales con el Rey para anotarlos.' },
   { id: 'flora', nombre: 'Plantas', icono: '🌿', vacio: 'Pasea por los biomas: cada planta nueva se anota sola.' },
+  { id: 'peces', nombre: 'Peces', icono: '🐟', vacio: 'Pesca con el Rey junto al agua (E): cada zona y cada agua tiene sus peces.' },
   { id: 'bestias', nombre: 'Bestias', icono: '🐲', vacio: 'Busca nidos: las bestias se pueden debilitar y capturar.' },
   { id: 'enemigos', nombre: 'Enemigos', icono: '☠', vacio: 'Los enemigos se anotan al verlos o al defenderte de ellos.' },
   { id: 'cuevas', nombre: 'Cuevas', icono: '🕳', vacio: 'Baja a las cuevas para ver sus criaturas.' },
@@ -61,6 +63,7 @@ export function todas(): Entrada[] {
   const L: Entrada[] = [];
   for (const [id, f] of Object.entries(FA.FAUNA)) L.push({ id, cap: 'fauna', nombre: f.nombre, desc: f.desc, clave: DS.claveFauna(id), rareza: DS.rarezaDe(f.peso), subtitulo: f.cat, datos: [`🏞 Hábitat: ${f.hab}`, f.huye ? '💨 Huye al verte' : '🛡 No huye', f.caza ? '🥩 Se puede cazar' : '🚫 No se caza'] });
   for (const [id, p] of Object.entries(FL.PLANTAS)) L.push({ id, cap: 'flora', nombre: p.nombre, desc: p.desc, clave: DS.clavePlanta(id), rareza: FL.rarezaPlanta(id), subtitulo: p.fantasia ? `${p.forma} · de fantasía` : p.forma, color: p.c1, datos: [`🎁 Da: ${p.da[1]} × ${FL.ITEMS[p.da[0]]?.nombre ?? p.da[0]}`, `🌱 Rebrota en ${p.regrow} min`, ...(p.est ? [`🗓 Solo en ${p.est.map((e) => ({ primavera: 'primavera', verano: 'verano', otono: 'otoño', invierno: 'invierno' }[e])).join(' y ')}`] : [])] });
+  for (const id of PS.IDS_PECES) { const p: PS.DefPez = PS.PECES[id]; L.push({ id, cap: 'peces', nombre: p.nombre, desc: p.desc, clave: PS.clavePez(id), rareza: DS.RAREZAS[p.rareza], color: p.c1, subtitulo: `${p.agua.map((a) => (a === 'rio' ? 'ríos y lagos' : a === 'costa' ? 'costa' : 'mar hondo')).join(', ')}${p.zona ? ` · ${['', 'el Continente', 'el Poniente', 'las Reinadas', 'el Norte'][p.zona]}` : ' · en todas partes'}`, datos: [`Caña: ${PS.cana(p.cana).nombre}`, p.comida ? `Da ${p.comida} de comida` : '', p.oro ? `Vale ${p.oro} de oro` : ''].filter(Boolean) }); } // v0.99.358
   for (const [id, e] of Object.entries(B.DEFE)) {
     const u = C.DEFU[id as C.TipoU];
     L.push({ id, cap: 'bestias', nombre: e.nombre, desc: e.montura?.desc ?? u?.desc ?? '', clave: DS.claveBestia(id), rareza: DS.rarezaDe(e.peso), subtitulo: `Familia ${e.familia} · ${e.bioma}`, datos: [...(u ? datosU(u) : []), `🪢 Captura: ${Math.round(e.captura * 100)} %`, `👥 Manada de ${e.manada}`] });
