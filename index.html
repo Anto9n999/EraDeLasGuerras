@@ -313,9 +313,20 @@
     </div>
   </div>
 
+  <div id="dlg-buscar" class="dlg" hidden>
+    <div class="caja buscar">
+      <h2>Buscar en el juego</h2>
+      <input id="buscar-texto" type="text" placeholder="Un edificio, una tropa, una tecnología, un objeto…" autocomplete="off" data-test="buscar-texto" />
+      <div id="buscar-tipos" class="fila"></div>
+      <div id="buscar-res" data-test="buscar-res"></div>
+      <div class="fila"><button id="b-cerrar-buscar">Cerrar</button></div>
+    </div>
+  </div>
+
   <div id="dlg-ayuda" class="dlg" hidden>
     <div class="caja ayuda">
       <h2>Cómo se juega</h2>
+      <button id="b-abrir-buscar" data-test="abrir-buscar" title="Buscar en el juego (Ctrl+K o /)">Buscar en el juego (Ctrl+K o /)</button>
       <div class="teclas">
         <div><i class="k"><kbd>W A S D</kbd> / <kbd>flechas</kbd></i><span>Mover al Rey (con <kbd>Mayús</kbd> corre)</span></div>
         <div><i class="k"><kbd>Rueda</kbd> / <kbd>+</kbd> <kbd>−</kbd></i><span>Acercar y alejar el mapa</span></div>

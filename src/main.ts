@@ -71,6 +71,7 @@ import * as MP from './render/mapa';
 /** v0.99.78: dibujos de las casillas de camino (ver spriteCamino) */
 const cacheCamino = new Map<string, HTMLCanvasElement>();
 import * as CT from './render/cargaTrozos';
+import * as BSC from './juego/buscador';
 import * as PCB from './juego/presupuestoCelda';
 import { ponerFidelidad as ponerFidelidadMapa } from './render/mapa';
 import { generarVista, hidroEnHilos, nuevoHilo, copiaLS, vista, dibujarMapa, aPantalla, stats, invalidar, ponerEstacion as ponerEstacionMapa, estacionMapa, type Camara } from './render/mapa';
@@ -6905,6 +6906,33 @@ function verCiudad() {
   seleccionar('castillo');
 }
 function abrirAyuda() { $('dlg-ayuda').hidden = false; A.sonar('menu-abrir'); }
+// ---------------- v0.99.373: buscador de contenido (Ctrl+K o /) ----------------
+let buscarTipo: BSC.TipoEntrada | '' = '';
+function pintarBusqueda() {
+  const q = ($('buscar-texto') as HTMLInputElement).value;
+  const tipos: [string, string][] = [['', 'Todo'], ...Object.entries(BSC.NOMBRE_TIPO)];
+  $('buscar-tipos').innerHTML = tipos.map(([k, n]) => `<button data-bt="${k}" class="${k === buscarTipo ? 'on' : ''}">${n}</button>`).join('');
+  const r = BSC.buscar(q, 40, buscarTipo ? [buscarTipo] : undefined);
+  $('buscar-res').innerHTML = !q.trim() ? '<div class="vacio">Escribe qué buscas: «cuartel», «ballesta», «hierro»…</div>'
+    : !r.length ? '<div class="vacio">No hay nada con ese nombre.</div>'
+    : r.map((e) => `<div class="res"><b>${esc(e.nombre)}</b><span class="tipo">${BSC.NOMBRE_TIPO[e.tipo]}</span><div>${esc(e.texto)}</div><div class="donde">${esc(e.donde)}</div>${e.tipo === 'edificio' && estado.ciudad ? `<button data-bed="${esc(e.id)}">Construir</button>` : ''}</div>`).join('');
+}
+function abrirBuscar() { $('dlg-buscar').hidden = false; $('dlg-ayuda').hidden = true; A.sonar('menu-abrir'); const i = $('buscar-texto') as HTMLInputElement; pintarBusqueda(); setTimeout(() => { i.focus(); i.select(); }, 30); }
+function cerrarBuscar() { $('dlg-buscar').hidden = true; }
+$('b-abrir-buscar').onclick = () => abrirBuscar();
+$('b-cerrar-buscar').onclick = () => cerrarBuscar();
+$('buscar-texto').addEventListener('input', pintarBusqueda);
+$('dlg-buscar').addEventListener('click', (e) => {
+  const t = e.target as HTMLElement, bt = t.closest<HTMLElement>('[data-bt]'), be = t.closest<HTMLElement>('[data-bed]');
+  if (bt) { buscarTipo = bt.dataset.bt as BSC.TipoEntrada | ''; pintarBusqueda(); }
+  if (be) { cerrarBuscar(); if (estado.modo === 'rey') cambiarModo('aerea'); elegirEdificio(be.dataset.bed as TipoEd); }
+});
+addEventListener('keydown', (e) => {
+  if (!$('dlg-buscar').hidden) { if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); cerrarBuscar(); } return; }
+  if (enInicio) return;
+  const atajo = (e.ctrlKey || e.metaKey) && e.code === 'KeyK', barra = e.key === '/' && !escribiendo() && !e.ctrlKey && !e.metaKey && !e.altKey;
+  if (atajo || barra) { e.preventDefault(); e.stopImmediatePropagation(); abrirBuscar(); }
+}, true);
 function cerrarAyuda() { $('dlg-ayuda').hidden = true; }
 
 // ---------------- Construcción ----------------
