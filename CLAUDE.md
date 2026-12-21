@@ -7,8 +7,8 @@ fantasía (reptiles/dragones) + steampunk. Publicado en https://anto9n999.github
 1. Lee `apuntes/LEEME_PRIMERO.md` (reglas, decisiones, cómo probar, «PENDIENTE»).
 2. Lee `apuntes/PREGUNTAS.md`: si hay preguntas para el usuario y ya toca hacerlas, házselas al principio de la respuesta,
    pero no te pares: sigue con la opción más razonable y anótalo.
-3. `apuntes/FASES.md` (historial) y `apuntes/MAPA_MENTAL.html` (ideas; lo que no tiene ✓ está pendiente): no los leas
-   enteros, busca con grep. En la nube no existen los archivos del escritorio del PC: las copias buenas son las de `apuntes/`.
+3. `apuntes/FASES.md`, `apuntes/DETALLE_VERSIONES.md` (historial) y `apuntes/MAPA_MENTAL.html` (ideas; sin ✓ = pendiente):
+   NUNCA enteros, solo grep. En la nube no existen los archivos del escritorio del PC: las copias buenas son las de `apuntes/`.
 
 ## Cómo hablar con el usuario
 - Español, palabras sencillas (no programa). Sin emoticonos, ni en el chat ni en el juego.
@@ -16,15 +16,15 @@ fantasía (reptiles/dragones) + steampunk. Publicado en https://anto9n999.github
 - Modo autónomo: sigue con lo anotado que no necesite al usuario; no inventes trabajo. Las dudas, en `PREGUNTAS.md`.
 
 ## Gastar pocos tokens
-- `src/main.ts` es enorme (~16.000 líneas): grep y leer solo el trozo necesario.
-- Salidas recortadas (`npm test 2>&1 | tail -5`), sin releer archivos ni repetir comprobaciones; capturas solo si hacen falta.
+- `src/main.ts` es enorme (~17.000 líneas): grep y leer solo el trozo necesario.
+- Salidas recortadas (comandos exactos en «Cómo trabajar» del LEEME), sin releer archivos ni repetir comprobaciones; capturas solo si hacen falta.
 
 ## Comprobar y publicar
 - `npm ci` (una vez), `npx tsc --noEmit` (rápido), `npm test`, `npm run build`.
 - Probar en el navegador (también en la nube): ver «Cómo trabajar» en el LEEME (Vite + Playwright con Chromium).
 - **Publicar = commit + push a `main`** (GitHub Actions pasa tests, compila y sube a `gh-pages`). Si estás en otra rama, fusiona a `main`.
-- Al acabar cada versión: sube `version` en package.json, una línea en «Últimas versiones» del LEEME (deja solo las ~12 últimas)
-  y en `apuntes/FASES.md`, ✓ en `apuntes/MAPA_MENTAL.html`, y commit + push a `main`.
+- Al acabar cada versión: `python3 scripts/version.py 0.99.NNN "texto" "texto mapa"` (package.json, FASES, LEEME, mapa mental)
+  y commit + push a `main`.
 - Base de datos (Supabase `lnhuvgfnlydddorzuvzm`): cambios en `supabase/*.sql`, se aplican con `node scripts/sql.mjs archivo.sql`
   (necesita `SUPABASE_TOKEN`; si no está, deja el .sql escrito y anótalo en «PENDIENTE»).
 - No pongas nunca secretos en el repositorio (el código de administrador NO está aquí a propósito).
