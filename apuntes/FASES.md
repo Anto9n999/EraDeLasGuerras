@@ -458,3 +458,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.350: Menús más cuidados: sonidos de interfaz CC0 en todos los botones, pestañas y ventanas (con su propio volumen), Ajustes por pestañas con porcentajes
 - v0.99.351: Menús: avisos más finos con franja de color, Esc cierra cualquier ventana, lo que aún está cerrado suena y se marca
 - v0.99.352: Libro del mundo legible: flechas de página y pestañas con icono; flechas visibles en todo el juego
+- v0.99.353: Cadena de mando con tarjetas anchas y requisito claro; porcentajes de Ajustes legibles

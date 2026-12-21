@@ -2415,3 +2415,16 @@ body.m-aerea #aviso { top: 118px !important; } /* v0.99.270: los avisos debajo d
 .ix-flip[data-flip="-1"]::before { border-right: 10px solid #4a2c10; }
 .ix-flip[data-flip="1"]::before { border-left: 10px solid #4a2c10; }
 .ix-flip:not(:disabled):hover { background: #e8d4a0; }
+
+/* v0.99.353: Cadena de mando, tarjetas más anchas y legibles (el % no se parte, el requisito se lee bien) */
+.mando-caja .rangos { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)) !important; gap: 8px !important; }
+.mando-caja .rango { padding: 8px 10px !important; min-height: 92px; align-content: center; }
+.mando-caja .rango b { font-size: 15px; }
+.mando-caja .rango small { white-space: normal; }
+.mando-caja .rango small:first-of-type { white-space: nowrap; }
+.mando-caja .rango:disabled { opacity: 1 !important; filter: saturate(.55); background: rgba(120, 90, 50, .08) !important; }
+.mando-caja .rango:disabled b, .mando-caja .rango:disabled small:not(.mal) { color: #8a7458; }
+.mando-caja .rango small.mal { margin-top: 3px; padding-top: 3px; border-top: 1px dashed rgba(125, 44, 18, .3); font-weight: 600; }
+.mando-caja .rango:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 3px 0 #b8925a, 0 4px 10px rgba(60, 30, 10, .18); }
+/* v0.99.353: los porcentajes de Ajustes con letra normal (en la pixelada el 5 parecía un 8) */
+#dlg-opciones .aj-num { font-family: inherit !important; font-family: system-ui, sans-serif !important; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 46px; text-align: right; }

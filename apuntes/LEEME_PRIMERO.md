@@ -130,7 +130,6 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.341: Rendimiento: resolución adaptable con ajuste de calidad, parcelas como dibujos guardados, simulación con menos recálculos
 - v0.99.342: Rendimiento: luces, animales y carteles como dibujos guardados; contraste en papel y tabla de ayuda arreglada
 - v0.99.343: Viviendas grandes (bloque de pisos y mansión) y sitios preferidos por los vecinos (río, vistas, ciénaga…)
 - v0.99.344: Ánimo según la vivienda: casas alegran, bloques de pisos entristecen
@@ -142,3 +141,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.350: Menús más cuidados: sonidos de interfaz CC0 en todos los botones, pestañas y ventanas (con su propio volumen), Ajustes por pestañas con porcentajes
 - v0.99.351: Menús: avisos más finos con franja de color, Esc cierra cualquier ventana, lo que aún está cerrado suena y se marca
 - v0.99.352: Libro del mundo legible: flechas de página y pestañas con icono; flechas visibles en todo el juego
+- v0.99.353: Cadena de mando con tarjetas anchas y requisito claro; porcentajes de Ajustes legibles
