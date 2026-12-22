@@ -2761,7 +2761,7 @@ function dibujarEstancia(x: number, y: number, p: string) {
 /** 3D: los trozos del castillo (núcleo y ampliaciones), una casilla por sitio; se rehace solo al cambiar */
 let trozosC: { f: string; l: SitioMapa[] } = { f: '', l: [] };
 function castillo3() {
-  const c = estado.ciudad, m = nucleoCastillo(), ep = Math.min(E.eraDe(estado.eco), 5), vap = ep > 2, pre = ['', '', '', 'v_', 'i_', 'e_'][ep], f = c ? `${AZ.firma(estado.eco)}|${nucleoC.f}|${pre}` : ''; if (f === trozosC.f) return trozosC.l; const l: SitioMapa[] = [], t: [string, string, string] = ['#ffffff', '#ffffff', '#ffffff'];
+  const c = estado.ciudad, m = nucleoCastillo(), ep = eraVista(), vap = ep > 2, pre = ['', '', '', 'v_', 'i_', 'e_', 'n_'][ep], f = c ? `${AZ.firma(estado.eco)}|${nucleoC.f}|${pre}` : ''; if (f === trozosC.f) return trozosC.l; const l: SitioMapa[] = [], t: [string, string, string] = ['#ffffff', '#ffffff', '#ffffff'];
   const pon = (k: number, p: string) => { const [x, y] = K.deClave(k), q = piezasDe(x, y, p, plantasEn).map(([n, ...r]) => [pre + n, ...r] as SitioMapa['l'][number]), h = q.map((v) => v[0] + (v[4] ?? '')).join('.'); l.push({ k: 'kc' + h, x: x + 0.5, y: y + 0.5, t, rad: 0, alto: 0, l: q }); };
   if (c) { for (const [k, p] of m) pon(k, p); for (const q of estado.eco.alcazar ?? []) pon(q.k, q.p); if (m.size) { const r = rectCastillo(c); l.push({ k: 'kcp' + pre, x: r.x + r.w / 2, y: r.y + r.h - 0.999, t, rad: 0, alto: 0, l: [[pre + 'k_porton', 0, 0], [vap ? pre + 'farola' : 'antorcha', -58, 26], [vap ? pre + 'farola' : 'antorcha', 58, 26]] }); } }
   trozosC = { f, l }; return l;
@@ -10206,7 +10206,7 @@ const ADORNOS3 = new Set<string>(['cripta', 'templo', 'forja', 'nido', 'cubil'])
 const leyenda3 = (l: LY.Guarida | LY.Ruina) => !('jefe' in l && LY.jefeMarino(l.jefe));
 
 function dibujar3D(dt: number) {
-  const v = v3d!, c = estado.ciudad, eds = estado.eco.edificios, era = E.eraDe(estado.eco), e = esc3(), ahora = performance.now(), sReal = cam.s, calles = caminosSet();
+  const v = v3d!, c = estado.ciudad, eds = estado.eco.edificios, era = eraVista(), e = esc3(), ahora = performance.now(), sReal = cam.s, calles = caminosSet();
   if (!antes3D) { antes3D = true; $('juego3d').hidden = false; document.body.classList.add('en3d'); tCeldas = tCapa3 = 0; }
   if (c && tamPendiente) { tamPendiente = false; c.tam = tamQueCabe(c); }
   v.medir(cam.W, cam.H); v.motor.cam.esc = e; let ocupa: Set<number> | null = null; const kc = castillo3(), sit = kc.length ? [...sitios3D(), ...kc] : sitios3D();
@@ -10841,6 +10841,8 @@ function dibujarPuestoComp(cp: MD.Compania) {
   }
 }
 const polarAbierta = () => BG.epocaPolar(estado.eco) || !!estado.z4.vuelo;
+/** la era con que se VE la ciudad en 3D: tras la del Éter, al abrirse el continente helado, la Polar (6) */
+function eraVista() { const n = Math.min(E.eraDe(estado.eco), 5); return n === 5 && polarAbierta() ? 6 : n; }
 const edListo = (t: E.TipoEd) => estado.eco.edificios.some((b) => b.tipo === t && E.activo(b));
 /** v0.99.211: el Rey en guardia: el escudo (o el arma cruzada) delante, hacia donde mira. */
 function dibujarGuardia(x: number, y: number, k: number, dir: number) {

@@ -2,7 +2,7 @@
 // hierro, latón y adoquín: ver casas.ts y medieval.ts) más lo que les añade EXTRA; los nuevos están enteros aquí. Solo se usa al hornear.
 import { azar, liso, type Escena, type Tinta } from '../render/iso/modelo';
 import { FUEGOS, P, lenos, palo } from '../render/iso/tribal';
-import { EPOCA, ETER, INDUSTRIA, chapa, gema, mata, silleria, tabla, viga } from '../render/iso/casas';
+import { EPOCA, ETER, INDUSTRIA, POLAR, chapa, gema, mata, silleria, tabla, viga } from '../render/iso/casas';
 import { bandera, barril, caja, cruz, diana, escudo, losas, manta, menhir, mesa, muneco, penas, roca, suelo, tonel } from './aldea';
 import { HUMOS, almenas, casona, engranaje, farol, grua, libros, muroBajo, setos, terrazas, torreon, vidriera } from './medieval';
 import { columnas, cruzPiedra, estandarte, estatuilla, gradas, redonda } from './medieval2';
@@ -126,10 +126,16 @@ const EXTRA5: Record<string, (e: E) => void> = {
   granja0: (e) => { for (const y of [-36, 0, 36]) { e.objeto(); palo(e, [38, y, 0], [38, y, 18], 1.2, liso(P.laton)); gema(e, 38, y, 20, 3, 12); } }, granja1: (e) => { e.objeto(); palo(e, [38, 38, 0], [38, 38, 24], 1.4, liso(P.laton)); gema(e, 38, 38, 26, 4, 16); },
   fuente: (e) => gema(e, 0, 0, 48, 5, 20), parque: (e) => gema(e, 0, 0, 56, 5, 20), plaza: (e) => gema(e, -34, -34, 70, 6, 24), estatua: (e) => gema(e, 32, -32, 14, 5, 22), monumento: (e) => gema(e, -56, -56, 14, 6, 26),
 };
-/** el edificio de siempre, montado con los materiales de otra era: 3 = Vapor, 4 = Industrial, 5 = Éter */
+/** lo que la Era Polar añade además a algunos: pebeteros de fuego azul y runas */
+const azul = (e: E, x: number, y: number, z: number, g = 1) => { e.objeto(); e.cilindro([x, y, z], 2, 5 * g, (t) => (2.5 + t * 3) * g, liso(P.plata, -0.6), liso(P.metal, -2), 2); e.objeto(); for (let i = 0; i < 4; i++) e.bola([x + (i & 1 ? 0.8 : -0.8) * g * (3 - i) * 0.5, y, z + (7 + i * 3) * g], (3.8 - i * 0.8) * g, () => ({ m: P.eter, t: 3 + i, fijo: true })); };
+const EXTRA6: Record<string, (e: E) => void> = {
+  k_vt: (e) => azul(e, -20, 20, 8, 1.1), k_porton: (e) => { for (const x of [-34, 34]) azul(e, x, 6, 66); }, mura2t: (e) => azul(e, 0, 0, 82, 1.2),
+  granja0: (e) => { for (const y of [-36, 36]) azul(e, 40, y, 6, 0.8); }, granja1: (e) => azul(e, 38, 38, 8, 0.8), plaza: (e) => azul(e, -34, -34, 70), estatua: (e) => azul(e, 32, -32, 2, 1.2), monumento: (e) => azul(e, -56, -56, 2, 1.4),
+};
+/** el edificio de siempre, montado con los materiales de otra era: 3 = Vapor, 4 = Industrial, 5 = Éter, 6 = Polar */
 export const enEpoca = (ep: number, n: string, f: (e: E) => void) => (e: E) => {
-  EPOCA.n = ep; try { f(e); EXTRA[n]?.(e); if (ep === 4) EXTRA4[n]?.(e); if (ep === 5) EXTRA5[n]?.(e); } finally { EPOCA.n = 2; }
-  const cambia = n === 'coloso' ? null : ep === 5 ? ETER : ep === 4 ? INDUSTRIA : null;
+  EPOCA.n = ep; try { f(e); EXTRA[n]?.(e); if (ep === 4) EXTRA4[n]?.(e); if (ep === 5) EXTRA5[n]?.(e); if (ep === 6) EXTRA6[n]?.(e); } finally { EPOCA.n = 2; }
+  const cambia = n === 'coloso' ? null : ep === 6 ? POLAR : ep === 5 ? ETER : ep === 4 ? INDUSTRIA : null;
   e.envolver((s) => (u, v) => { EPOCA.n = ep; const p = s(u, v); EPOCA.n = 2; const m = p && cambia?.get(p.m); return m ? { ...p!, m } : p; });
 };
-export { caldera, canonazo, chimeneon, cristalera, deposito, domo, globo, luna, manometro, nave, obrero, patio, pila, porton, rayos, reloj, remaches, tubo, vias };
+export { azul, caldera, canonazo, chimeneon, cristalera, deposito, domo, globo, luna, manometro, nave, obrero, patio, pila, porton, rayos, reloj, remaches, tubo, vias };

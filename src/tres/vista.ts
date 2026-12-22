@@ -31,13 +31,16 @@ const DEL_VAPOR = ['templo_engranajes', 'templo_sol', 'templo_luna', 'observator
 const DEL_INDUSTRIAL = ['catedral', 'laberinto', 'fuente_bendita', 'torre_vigilia', 'altar_sacrificio', 'torre_estrellas', 'monolito', 'fabrica', 'aceria', 'laminadora', 'tablonera', 'ebanisteria', 'molino_vapor', 'conservera', 'hilanderia', 'sastreria', 'fabrica_maquinaria', 'pozo_mina', 'terminal_carga', 'taller_amuletos', 'taller_real', 'conserveria_imperial', 'fabrica_locomotoras', 'garaje', 'fabrica_bombas', 'fuerte_ladrillo', 'banco', 'galeria_comercial', 'observatorio'];
 /** los nuevos de la Era del Éter (e_) */
 const DEL_ETER = ['pozo_eter', 'destileria_eter', 'colegio_eter', 'jardin_flotante', 'hangar', 'faro', 'reloj', 'basilica', 'sala_reliquias', 'panteon_caidos', 'templo_dragon', 'jardin_sanacion', 'sanatorio'];
+/** los de la Era Polar los abre un hallazgo, así que salen siempre igual, sea la era que sea */
+const POLARES = ['bastion_nieve', 'invernadero_termal', 'banos_termales', 'aeropuerto', 'santuario_norte', 'pabellon_princesas', 'forja_ascenso'];
 /** con qué empieza el nombre de los modelos en cada era */
-const PRE = ['', '', 'h_', 'v_', 'i_', 'e_'];
+const PRE = ['', '', 'h_', 'v_', 'i_', 'e_', 'n_'];
 /** Modelo 3D de un edificio en cada era, en trozos colocados desde el centro de su huella; null = todavía sin modelo (sale con su dibujo 2D). */
 export const MODELOS: Record<string, (era: number, id: number, nivel: number) => Parte[] | null> = {
   ...Object.fromEntries([TRIBALES, DEL_HIERRO, DEL_VAPOR, DEL_INDUSTRIAL, DEL_ETER].flatMap((l, i) => l.map((t) => [t, (era: number): Parte[] | null => (era > i && era < PRE.length ? [[PRE[era] + t, 0, 0]] : null)]))),
 };
 for (const [t, f] of Object.entries<(id: number, nivel: number, era: number) => Parte[]>({
+  ...Object.fromEntries(POLARES.map((t) => [t, (): Parte[] => [['n_' + t, 0, 0]]])),
   casa: (id, nivel, era) => [[era > 1 ? `${PRE[era]}casa${id % 6}${nivel > 2 ? 2 : 1}` : id % 4 === 3 ? 'tienda' + (id % 3) : 'choza' + (id % 3), 0, 0]],
   granja: (id, _, era) => [[PRE[era] + 'granja' + (id % 2), 0, 0]],
 })) MODELOS[t] = (era, id, nivel) => (era >= PRE.length ? null : f(id, nivel, era));
@@ -93,7 +96,7 @@ export async function crearVista(lienzo: HTMLCanvasElement) {
     for (const b of eds) { const l = partesDe(b.tipo, era, b.id, b.nivel)!, [w, h] = HU.tam(b), marca = marcas.get(b.id) ?? 0, z = M.nivelEn(b.x, b.y) * ESC + (subidos.has(b.id) ? SOBRE_PLATAFORMA : 0), cxE = b.x + w / 2, cyE = b.y + h / 2, r = b.rot ?? 0; if (b.obra > 0 && b.nivel === 1) { const f = Math.floor(Math.max(0, 1 - b.obra / b.obraTotal) * 8) / 8, [w0, h0] = HU.tam(b, 0); pon([[`obra${w0}${h0}`, 0, 0]], cxE, cyE, z, r, marca); if (f > 0) pon(l, cxE, cyE, z, r, marca, { corte: z + f * Math.max(...l.map((q) => motor.alto(q[0]))) }); } else pon(l, cxE, cyE, z, r, marca); }
     for (const q of sit) { const z = altura(q.x, q.y) - (q.rad ? 0 : 1), t = motor.tinte(...q.t); for (const [m, a, b, h, r] of q.l) L.push({ m, x: X(q.x) + a, y: Y(q.y) + b, z: m === 's_huevo' ? z + 4 : z + (h ?? 0), r: r ?? 0, t, ...(q.corte === undefined || m === 'r_cimiento' ? {} : { corte: z + q.corte }) }); }
     for (const q of rin) L.push({ m: q.clase!, x: X(q.x) + 24, y: Y(q.y) + 24, z: M.nivelEn(q.x, q.y) * ESC, r: q.s & 3 });
-    for (const q of mur) { const n = 'mura' + Math.max(1, Math.min(era, 5)), p = { x: X(q.x) + 24, y: Y(q.y) + 24, z: M.nivelEn(q.x, q.y) * ESC }; if (q.puerta && !q.torreon) { L.push({ m: n + 'p', ...p, r: (q.v & 5) && !(q.v & 10) ? 1 : 0 }); continue; } L.push({ m: n + (q.torreon ? 't' : 'c'), ...p, r: 0 }); for (let r = 0; r < 4; r++) if (q.v & (1 << r)) L.push({ m: n + 'b', ...p, r }); }
+    for (const q of mur) { const n = 'mura' + Math.max(1, Math.min(era, 6)), p = { x: X(q.x) + 24, y: Y(q.y) + 24, z: M.nivelEn(q.x, q.y) * ESC }; if (q.puerta && !q.torreon) { L.push({ m: n + 'p', ...p, r: (q.v & 5) && !(q.v & 10) ? 1 : 0 }); continue; } L.push({ m: n + (q.torreon ? 't' : 'c'), ...p, r: 0 }); for (let r = 0; r < 4; r++) if (q.v & (1 << r)) L.push({ m: n + 'b', ...p, r }); }
     if (cast) { const tam = cast.tam ?? cast.nivel, r = rectDeCastillo(cast.x, cast.y, tam); pon(CASTILLO[tam], r.x + r.w / 2, r.y + r.h / 2, M.nivelEn(cast.x, cast.y) * ESC, 0, 249); }
     return motor.hacerTrozo(antes, [0, 0, 0], S, L, F, (((cx * 3 + cy * 5) % 8) + 8) % 8 * 2000);
   }
