@@ -132,6 +132,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 ## PENDIENTE (lo único que queda anotado)
 - **REGLA DE ORO DEL USUARIO (22-12-2026): hasta que salga la v1 NO importa lo que les pase a las partidas actuales.** Se puede cambiar mapa, guardado y balance sin migrar nada.
+- **VERSIÓN DE PC (0.99.411):** carpeta `escritorio/` (leer su `LEEME.md`). Electron porque deja forzar la gráfica potente y trae su propio motor (Tauri usa el Edge de Windows). Se actualiza solo desde la web; el `.exe` está en la release `pc` de GitHub.
 - **PEDIDO (22-12-2026):** (a) versión de escritorio (.exe) que aproveche mejor el PC que el navegador; (b) en el mapa, separación mínima clara entre cada zona; (c) mejorar el generador de mundo (ahora sí se puede cambiar el relieve ya existente).
 - **PEDIDO GRANDE DEL USUARIO TRAS JUGAR (22-12-2026; en marcha).** Lista 1: menús muy liosos (rehacer a lo Cities Skylines / Kingdoms and Castles / Civ VI), rampas = camino, botones colocar/eliminar camino, ir y venir de lejos sin tirones, más zoom e inclinación, todo más lento, combate del Rey, ver la ciudad entera con modelos buenos, oleadas más tarde y espaciadas, música calmada en la ciudad, granja con campos de uno en uno, empezar con 5 vecinos, solo 3D, luces, Z1 más grande.
   Lista 2: mazmorras/criptas horribles (y sin Rey), paredes de acantilado con cuerpo, animales con fallos, árbol de habilidades claro para el novato, bloquear cosas hasta su momento, voladores ignoran el terreno, disparar de arriba abajo, más rampas, fluidez.
@@ -214,7 +215,6 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.399: Terreno 3D rehecho al nivel de la primera prueba: acantilados y orillas suaves, agua, hierba, bosques espesos, nieve limpia (también en tejados), calles propias de cada era y rampas naturales de tierra (escalera solo si la construyes)
 - v0.99.400: Vista 3D de lejos: al alejar la cámara, el mundo entero en relieve, con las ciudades en miniatura (mismos modelos), bosques, nieve, niebla y ventanas encendidas de noche
 - v0.99.401: Retoque a fondo de la estética 3D: sol bajo con sombras largas, árboles nuevos en arboledas con claros, flores en rodales, castillo con recinto y patio, patios entre edificios y vista de lejos a juego.
 - v0.99.402: Vista de lejos: castillos macizos con sus murallas, tejados enteros mientras carga y sombras más finas.
@@ -226,3 +226,4 @@ Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Pa
 - v0.99.408: Menus rehechos como en los constructores de ciudades: arriba una sola linea con recursos, hora y proxima horda; abajo una barra con las categorias de construir, y al tocarlas una tira de edificios con su foto en 3D; Vecinos, Tropas, Palacio y Mundo agrupados; panel del edificio con Mejorar, Girar, Mover y Derribar siempre en el mismo sitio. Sin datos repetidos.
 - v0.99.409: El continente donde fundas es ahora varias veces mas grande: el mar que lo encerraba es tierra nueva por explorar, con un golfo cerca del inicio que lleva al Mar del Poniente. La tierra que ya habia y las ciudades siguen en su sitio.
 - v0.99.410: Mazmorras, criptas y cuevas rehechas en 3D: entras tú con tu Rey y tus tropas, con salas distintas, niebla, llave, puerta del guardián, trampas, fuentes, cofres y jefe final
+- v0.99.411: Version de escritorio para Windows (.exe): usa la grafica potente del PC, pantalla completa y se actualiza sola

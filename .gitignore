@@ -8,3 +8,6 @@ apuntes/ADMIN.md
 .env*.local
 sprites_laminas/
 public/mundo3d.bin
+escritorio/node_modules
+escritorio/salida
+escritorio/dist

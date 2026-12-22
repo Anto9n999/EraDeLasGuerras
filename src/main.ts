@@ -18671,8 +18671,13 @@ $('col-izq').addEventListener('click', (e) => { if ((e.target as HTMLElement).cl
 {
   const bp = $('b-pantalla'), doc = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
   const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
+  const pc = (window as unknown as { escritorio?: { salir(): void; pantalla(): void } }).escritorio; // v0.99.411: versión de escritorio (carpeta escritorio/)
   if (!(el.requestFullscreen || el.webkitRequestFullscreen)) bp.hidden = true;
-  bp.onclick = () => { try { if (doc.fullscreenElement || doc.webkitFullscreenElement) (doc.exitFullscreen ?? doc.webkitExitFullscreen)?.call(doc); else (el.requestFullscreen ?? el.webkitRequestFullscreen)?.call(el); } catch { /* no disponible */ } };
+  const bd = $('b-pc'), DESCARGA = 'https://github.com/Anto9n999/EraDeLasGuerras/releases/download/pc/EraDeLasGuerras-Instalar.exe';
+  if (pc) { bd.hidden = false; bd.textContent = 'Salir'; bd.onclick = () => pc.salir(); } // en la portada: salir (en el PC) o descargar (en el navegador de un Windows)
+  else if (/Windows/.test(navigator.userAgent)) { bd.hidden = false; bd.onclick = () => { location.href = DESCARGA; }; }
+  if (pc) { const s = document.createElement('button'); s.className = 'op-pantalla'; s.id = 'b-salir-pc'; s.textContent = 'Guardar y salir del juego'; s.onclick = () => { guardarAlCerrar(); pc.salir(); }; bp.after(s); }
+  bp.onclick = () => { if (pc) { pc.pantalla(); return; } try { if (doc.fullscreenElement || doc.webkitFullscreenElement) (doc.exitFullscreen ?? doc.webkitExitFullscreen)?.call(doc); else (el.requestFullscreen ?? el.webkitRequestFullscreen)?.call(el); } catch { /* no disponible */ } };
 }
 $('b-grito').onclick = () => gritoDeGuerra();
 

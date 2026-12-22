@@ -1,0 +1,46 @@
+# Versión de PC (.exe). Solo hace falta volver a compilarla si cambia la carpeta escritorio/: el juego de dentro se actualiza solo.
+name: Escritorio
+on:
+  push:
+    branches: [main]
+    paths: ['escritorio/**', '.github/workflows/escritorio.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: escritorio
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: npm ci
+        working-directory: escritorio
+      - run: npm run instalador
+        working-directory: escritorio
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Probar el .exe de verdad
+        working-directory: escritorio
+        run: |
+          "dist/win-unpacked/Era de las Guerras.exe" --use-angle=swiftshader --enable-unsafe-swiftshader --sin-actualizar "--prueba=$(cygpath -w "$PWD/prueba.png")"
+          ls -la prueba.png dist/*.exe dist/*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: foto-de-prueba
+          path: escritorio/prueba.png
+      - name: Subir la descarga
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view pc >/dev/null 2>&1 || gh release create pc --title "Era de las Guerras para PC" --notes "Descarga EraDeLasGuerras-Instalar.exe y ábrelo. Se actualiza solo. Si Windows avisa de que no conoce el programa: Más información, Ejecutar de todas formas. El .zip es lo mismo sin instalar."
+          gh release upload pc escritorio/dist/EraDeLasGuerras-Instalar.exe escritorio/dist/EraDeLasGuerras-PC.zip --clobber

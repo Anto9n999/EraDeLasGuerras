@@ -1,0 +1,26 @@
+{
+  "name": "era-de-las-guerras-escritorio",
+  "productName": "Era de las Guerras",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Era de las Guerras para PC",
+  "author": "Era de las Guerras",
+  "main": "principal.cjs",
+  "scripts": {
+    "juego": "electron .",
+    "instalador": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.anto9n999.eradelasguerras",
+    "productName": "Era de las Guerras",
+    "files": ["principal.cjs", "puente.cjs", "carga.html"],
+    "extraResources": [{ "from": "../dist", "to": "juego" }],
+    "electronLanguages": ["es", "en-US"],
+    "win": { "icon": "icono.png", "target": ["nsis", "zip"], "artifactName": "EraDeLasGuerras-PC.${ext}" },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "shortcutName": "Era de las Guerras", "artifactName": "EraDeLasGuerras-Instalar.${ext}" }
+  }
+}
