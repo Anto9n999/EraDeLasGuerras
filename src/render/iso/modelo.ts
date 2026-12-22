@@ -9,7 +9,7 @@ interface Bola { c: V3; r: number; g: number; s: Tinta; sombra: boolean; q: numb
 
 export const ALTO = 0.92, VISTA: V3 = nor([1, 1, 1 / ALTO]), SOL: V3 = nor([0.3, 0.62, 0.8]), DER: V3 = nor([1, -1, 0]), ARR: V3 = cruz(VISTA, DER);
 export function nor(a: V3): V3 { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
-function cruz(a: V3, b: V3): V3 { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+export function cruz(a: V3, b: V3): V3 { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
 const pto = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const giro = (p: V3, r: number): V3 => (r === 0 ? p : r === 1 ? [-p[1], p[0], p[2]] : r === 2 ? [-p[0], -p[1], p[2]] : [p[1], -p[0], p[2]]);
 export const azar = (a: number, b: number, s = 0) => { let h = (Math.floor(a) * 374761393 + Math.floor(b) * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };

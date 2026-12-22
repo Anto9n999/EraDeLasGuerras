@@ -19,10 +19,10 @@ const MAPA: Mapa = {
 // ---------------- Piezas ----------------
 const suma = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], cruz = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 /** palo redondo entre dos puntos cualesquiera */
-export function palo(e: Escena, a: V3, b: V3, r: number, s: Tinta = viga(1), n = 5) {
+export function palo(e: Escena, a: V3, b: V3, r: number, s: Tinta = viga(1), n = 5, tapa: Tinta = liso(P.clara)) {
   const v = suma(b, a, -1), d = nor(v), p = nor(cruz(d, Math.abs(d[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1])), q = cruz(d, p), w = 2 * r * Math.tan(Math.PI / n);
   for (let i = 0; i < n; i++) { const g = (i / n) * 6.2832, m: V3 = suma([p[0] * Math.cos(g), p[1] * Math.cos(g), p[2] * Math.cos(g)], q, Math.sin(g)), t = cruz(d, m); e.cara(suma(suma(a, m, r), t, -w / 2), [t[0] * w, t[1] * w, t[2] * w], v, m, s); }
-  for (const [o, k] of [[a, -1], [b, 1]] as const) e.cara(suma(suma(o, p, -r * 0.8), q, -r * 0.8), [p[0] * r * 1.6, p[1] * r * 1.6, p[2] * r * 1.6], [q[0] * r * 1.6, q[1] * r * 1.6, q[2] * r * 1.6], [d[0] * k, d[1] * k, d[2] * k], liso(P.clara));
+  for (const [o, k] of [[a, -1], [b, 1]] as const) e.cara(suma(suma(o, p, -r * 0.8), q, -r * 0.8), [p[0] * r * 1.6, p[1] * r * 1.6, p[2] * r * 1.6], [q[0] * r * 1.6, q[1] * r * 1.6, q[2] * r * 1.6], [d[0] * k, d[1] * k, d[2] * k], tapa);
 }
 /** cono (o tronco de cono) hecho de gajos. La tinta recibe u alrededor (empieza en +x y va hacia +y), v desde arriba y el largo total */
 export function cono(e: Escena, c: V3, r0: number, r1: number, h: number, n: number, s: (u: number, v: number, L: number) => ReturnType<Tinta>) {

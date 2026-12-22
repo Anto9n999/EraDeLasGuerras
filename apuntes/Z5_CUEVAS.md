@@ -54,3 +54,6 @@
 - v0.99.331: sonidos de los vehículos de mina (vagoneta, taladro, araña, oruga, coloso): ataque y motor propios.
 - v0.99.332: princesa arcana Aelira (liberada al vencer al emperador topo), prado de los unicornios y glaciar de cristal rosa en el extremo sur de la superficie.
 - v0.99.334: Pozo de mina: montacargas entre la ciudad y las colonias de las cuevas, +30 % de producción en la colonia unida.
+
+## v0.99.403: las cuevas en 3D
+Los 20 biomas, las paredes en terrazas, la lava, los filones, las salidas y la vista de lejos ya son 3D (con la vista 3D activada). Detalle en el LEEME, «CUEVAS DE LA Z5 EN 3D».

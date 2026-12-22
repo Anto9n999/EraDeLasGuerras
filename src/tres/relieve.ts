@@ -1,12 +1,12 @@
 // VISTA 3D: el relieve. El mapa sigue siendo el de siempre (casillas y niveles); aquí se decide cómo se ve de verdad el terreno: lomas y
 // dunas dentro de cada nivel, orillas que bajan al agua, derrubios al pie de los acantilados y bordes que no siguen la cuadrícula.
 // Donde hay casas, calles, muros o rampas el suelo queda liso. Solo cambia el dibujo: ninguna regla mira esto.
-import * as M from '../mundo/mundo';
+import * as M from './terreno';
 const T = M.T;
 export const LADO = 16, AGUA = -8;
 /** cuánto se ondula cada bioma (en unidades; un nivel son 52) */
-const ONDA: Record<number, number> = { [T.PRADERA]: 38, [T.BOSQUE]: 42, [T.SELVA]: 42, [T.COLINA]: 66, [T.MONTANA]: 62, [T.CUMBRE]: 66, [T.DESIERTO]: 58, [T.SABANA]: 28, [T.TUNDRA]: 34, [T.CIENAGA]: 9, [T.VOLCAN]: 54, [T.GLACIAR]: 38, [T.ARENA]: 18, [T.TAIGA]: 42, [T.ESTEPA]: 38, [T.MANGLAR]: 8, [T.TIERRAS_ROJAS]: 44, [T.SECUOYAS]: 40, [T.ALTA_MONTANA]: 60 };
-const DUNAS = new Set<number>([T.DESIERTO, T.ARENA]), ROCOSO = new Set<number>([T.MONTANA, T.CUMBRE, T.VOLCAN, T.TIERRAS_ROJAS, T.ALTA_MONTANA]);
+const ONDA: Record<number, number> = { [T.PRADERA]: 38, [T.BOSQUE]: 42, [T.SELVA]: 42, [T.COLINA]: 66, [T.MONTANA]: 62, [T.CUMBRE]: 66, [T.DESIERTO]: 58, [T.SABANA]: 28, [T.TUNDRA]: 34, [T.CIENAGA]: 9, [T.VOLCAN]: 54, [T.GLACIAR]: 38, [T.ARENA]: 18, [T.TAIGA]: 42, [T.ESTEPA]: 38, [T.MANGLAR]: 8, [T.TIERRAS_ROJAS]: 44, [T.SECUOYAS]: 40, [T.ALTA_MONTANA]: 60, [T.PARED_SUBT]: 34 };
+const DUNAS = new Set<number>([T.DESIERTO, T.ARENA]), ROCOSO = new Set<number>([T.MONTANA, T.CUMBRE, T.VOLCAN, T.TIERRAS_ROJAS, T.ALTA_MONTANA, T.PARED_SUBT]);
 const suave = (f: number) => f * f * (3 - 2 * f);
 export function ruido(x: number, y: number, s: number): number { const i = Math.floor(x), j = Math.floor(y), f = suave(x - i), g = suave(y - j), a = M.azar(i, j, s), b = M.azar(i + 1, j, s), c = M.azar(i, j + 1, s), d = M.azar(i + 1, j + 1, s); return a + (b - a) * f + (c - a) * g + (a - b - c + d) * f * g; }
 /** altura de una loma en ese punto, de 0 a 1 */

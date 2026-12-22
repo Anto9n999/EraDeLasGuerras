@@ -102,7 +102,7 @@ const pieza = (est: string, k: number): Tinta => est === 'e' ? (u, v) => { const
 export function pared(e: Escena, est: string, rem: number, k: number, ESC: number) {
   const m = pieza(est, k), verde = !!rem; e.objeto();
   e.cara([-24, 0, ESC], [48, 0, 0], [0, 0, -ESC], [0, 1, 0], (u, v) => (verde && v < 2.6 + ruido(u / 5 + k * 20, k, 32) * 8 ? { m: R, t: v < 1.3 ? 0.9 : v < 3 ? 0 : -0.8 } : m(u, v)));
-  if (est === 'c') { for (let i = 0; i < 6; i++) { if (azar(i, k, 41 + rem) > 0.55) continue; e.objeto(); palo(e, [-20 + i * 8, 1, 0], [-20 + i * 8, 1, ESC * (0.3 + azar(i, k, 42) * 0.62)], 4, (u, v) => m(u + i * 8, v), 6); } return; }
+  if (est === 'c') { for (let i = 0; i < 6; i++) { if (azar(i, k, 41 + rem) > 0.55) continue; e.objeto(); palo(e, [-20 + i * 8, 1, 0], [-20 + i * 8, 1, ESC * (0.3 + azar(i, k, 42) * 0.62)], 4, (u, v) => m(u + i * 8, v), 6, liso(C, 0.7)); } return; }
   for (let i = 0; i < 4; i++) { if (azar(i, k, 50 + rem) > (est === 'e' ? 0.6 : 0.5)) continue; const u = -22 + i * 11.5, w = 9 + azar(i, k, 51) * 9, d = 3 + azar(k, i, 52) * 6, h = ESC * (0.2 + azar(i, k, 53) * 0.6), mu = est === 's' && verde && azar(i, k, 54) > 0.4; e.objeto(); e.caja([u, -4, 0], [Math.min(24, u + w), d, h], (c) => (s, t) => (c === 'z' ? { m: mu ? R : C, t: mu ? 0 : 0.6 } : mu && t < 2 + ruido(s / 3, k, 55) * 3 ? { m: R, t: 0 } : m(s + i * 13, t + (ESC - h)))); }
   if (est === 's' && verde && k !== 1) { e.objeto(); for (let i = 0; i < 2; i++) { const L = 16 + azar(i, k, 60) * 16, x = -18 + i * 20 + k * 3; e.cara([x, 1.4, ESC + 0.5], [9, 0, 0], [0, 2, -L], [0, 1, 0.1], (u, v) => (azar(u / 1.8, i, k) < 0.4 || v > L * (0.4 + azar(u / 1.8, i, k + 1) * 0.6) ? null : { m: R, t: azar(u / 1.8, v / 3, k) > 0.55 ? 0.6 : -0.5 }), false); } }
 }
