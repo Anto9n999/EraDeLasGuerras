@@ -1,6 +1,8 @@
 import main from '../main.ts?raw';
 import * as CN from '../juego/ciudadesNpc';
 import * as MV from '../juego/maravillas';
+import * as AZ from '../juego/alcazar';
+import { piezasDe } from './alcazarPiezas';
 import { expect, test } from 'vitest';
 import { modelos } from './modelos';
 import { CASTILLO, MODELOS } from './vista';
@@ -32,4 +34,10 @@ test('cada reino, casa, tejado, edificio emblemático, maravilla y pieza de ciud
   for (const t of Object.keys(MV.TIPOS)) expect(hay.has('r_m_' + t), t).toBe(true);
   for (const n of [0, 1, 2, 3, 4].map((v) => 'casa' + v).concat(['castillo', 'torreon', 'torre', 'torremad', 'puerta', 'rastrillo', 'taberna', 'mercado', 'templo', 'plaza', 'fiesta', 'puerto', 'barco', 'pozo', 'almiar', 'molino', 'hongo', 'ruina', 'escombro', 'cimiento', 'puertolibre', 'velas', 'paso', ...['muro', 'pali'].flatMap((m) => ['c', 'b', 'd'].map((x) => m + x))])) expect(hay.has('r_' + n), n).toBe(true);
   for (const [, m] of main.slice(main.indexOf('const ARBOL3')).split('\n')[0].matchAll(/'(a_[a-z]+)'/g)) expect(hay.has(m + '0') && hay.has(m + '1'), m).toBe(true);
+});
+test('el castillo modular tiene modelo para todas sus piezas, en cualquier combinación', () => {
+  const hay = new Set(modelos().map((m) => m.n)), ids = [...AZ.IDS, 'n'], azarosa = (k: number) => { const v = Math.abs(Math.sin(k * 12.9898) * 43758.5453) % 1; return v; };
+  for (let s = 0; s < 40; s++) { const m = new Map<string, string>(); for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) { const q = azarosa(s * 100 + y * 7 + x); if (q < 0.25) continue; const a = ids[Math.floor(q * 997) % ids.length]; m.set(x + ',' + y, a === 'j' ? 'j' : a.repeat(1 + (Math.floor(q * 7919) % 4))); }
+    for (const [k, p] of m) { const [x, y] = k.split(',').map(Number); for (const [n] of piezasDe(x, y, p, (a, b) => m.get(a + ',' + b) ?? '')) expect(hay.has(n), n).toBe(true); } }
+  expect(hay.has('k_porton')).toBe(true);
 });

@@ -111,9 +111,13 @@ export async function crearVista(lienzo: HTMLCanvasElement) {
   /** enseña el edificio que se va a colocar, con sus casillas en verde o rojo */
   function fantasma(q: { tipo: string; x: number; y: number; rot: number; mal: boolean; era: number } | null) { if (!q) { motor.ponExtra([]); return; } const r = HU.rectDe(q), l = partesDe(q.tipo, q.era, 0) ?? [], z = M.nivelEn(q.x, q.y) * ESC, [cx, cy] = local(q.x + r.w / 2, q.y + r.h / 2), L: Puesto[] = l.map(([m, dx, dy]) => { const [a, b] = q.rot === 0 ? [dx, dy] : q.rot === 1 ? [-dy, dx] : q.rot === 2 ? [-dx, -dy] : [dy, -dx]; return { m, x: cx + a, y: cy + b, z: z + 1, r: q.rot }; });
     for (const [x, y] of HU.casillas(q)) { const [a, b] = local(x + 0.5, y + 0.5); L.push({ m: q.mal ? 'no' : 'si', x: a, y: b, z: altura(x + 0.5, y + 0.5) + 3, r: 0 }); } motor.ponExtra(L); }
+  /** casillas en plano a la altura que toque (ampliar el castillo) */
+  const marcar = (l: [x: number, y: number, alto: number, bien: boolean][]) => motor.ponExtra(l.map(([x, y, h, si]) => { const [a, b] = local(x + 0.5, y + 0.5); return { m: si ? 'si' : 'no', x: a, y: b, z: altura(x + 0.5, y + 0.5) + 4 + h, r: 0 }; }));
+  /** punto del mundo que hay bajo la pantalla a una altura dada sobre el nivel n del terreno */
+  const aAltura = (X: number, Y: number, n: number, h: number): [number, number] => { const [a, b] = motor.enPlano(X, Y, n * ESC + h); return [a / U + O[0], b / U + O[1]]; };
   const elegir = (s: number | 'castillo' | null) => motor.elegir(s === null ? 0 : s === 'castillo' ? 249 : marcas.get(s) ?? 0);
   const sitio = (x: number, y: number): V3 => [...local(x, y), altura(x, y)];
   const ponerCapa = (c: HTMLCanvasElement | null, x: number, y: number, w: number, h: number) => { const [a, b] = local(x, y); motor.ponerCapa(c, a, b, w * U, h * U); };
-  return { motor, preparar, tieneModelo: (tipo: string, era: number) => !!partesDe(tipo, era, 0), aPantalla, aMundo, altura, sitio, edificioEn, fantasma, elegir, castillo3D, ponerCapa, medir: (W: number, H: number) => { if (lienzo.width !== W || lienzo.height !== H) { lienzo.width = W; lienzo.height = H; } } };
+  return { motor, preparar, tieneModelo: (tipo: string, era: number) => !!partesDe(tipo, era, 0), aPantalla, aMundo, altura, sitio, edificioEn, fantasma, marcar, aAltura, elegir, castillo3D, ponerCapa, medir: (W: number, H: number) => { if (lienzo.width !== W || lienzo.height !== H) { lienzo.width = W; lienzo.height = H; } } };
 }
 export type Vista = Awaited<ReturnType<typeof crearVista>>;

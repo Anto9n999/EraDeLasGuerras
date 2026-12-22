@@ -2507,3 +2507,6 @@ body.sin-anim #carta-hito { animation: none; }
 }
 .mc-resto { display: block; margin: 10px auto 4px; padding: 8px 16px; background: none; border: 1px dashed rgba(122, 82, 40, 0.55); border-radius: 8px; color: var(--apagado); font: inherit; font-size: 14px; box-shadow: none; }
 .mc-resto:hover { background: rgba(122, 82, 40, 0.1); color: var(--texto, #4a2c14); }
+
+/* ampliar el castillo: la barra solo enseña las estancias */
+#barra-trazo.de-castillo > [data-trazo] { display: none; }

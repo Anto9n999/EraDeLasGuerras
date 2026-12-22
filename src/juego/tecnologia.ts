@@ -7,6 +7,7 @@ import * as MV from './maravillas';
 import * as RR from './recetario';
 import * as HB from './habilidades';
 import * as IG from './confin';
+import * as AZ from './alcazar';
 import * as AR from './arboles';
 
 export type Rama = 'militar' | 'economia' | 'ingenieria' | 'bestias' | 'navegacion' | 'mineria' | 'arcano' | 'aviacion' | 'sociedad';
@@ -154,9 +155,9 @@ export function bonoRecurso(e: Economia, r: Recurso) {
 /** v0.82: rama Aviación: multiplicadores para tus unidades voladoras (combate.ts) */
 export const aire = (e: Economia) => ({ ataque: tiene(e, 'globos') ? 1.25 : 1, entreno: tiene(e, 'aerodromos') ? 1.5 : 1, armadura: tiene(e, 'escuadrillas') ? 0.7 : 1 });
 /** v0.81: rama Arcano */
-export const ritmoInvestigacion = (e: Economia) => (tiene(e, 'eter_arcano') ? 1.3 : 1) * MV.investigacionExtra(e) * HB.investigacion(e) * IG.investigacion(e) * (1 + AR.ef(e, 'investigacion'));
+export const ritmoInvestigacion = (e: Economia) => (tiene(e, 'eter_arcano') ? 1.3 : 1) * MV.investigacionExtra(e) * HB.investigacion(e) * IG.investigacion(e) * (1 + AR.ef(e, 'investigacion') + AZ.ef(e, 'saber'));
 export const reparaRunas = (e: Economia) => (tiene(e, 'runas') ? { calma: 4, mult: 3 } : { calma: 8, mult: 1 });
-export const bonoImpuestos = (e: Economia) => (tiene(e, 'contabilidad') ? 0.2 : 0) + HB.impuestos(e) + IG.impuestos(e) + AR.ef(e, 'impuestos');
+export const bonoImpuestos = (e: Economia) => (tiene(e, 'contabilidad') ? 0.2 : 0) + HB.impuestos(e) + IG.impuestos(e) + AR.ef(e, 'impuestos') + AZ.ef(e, 'impuestos');
 export const ritmoObras = (e: Economia) => (tiene(e, 'albanileria') ? 1.25 : 1) * GR.ritmoObras(e) * (1 + RR.bono(e.recetario, 'obras')) * HB.obras(e) * IG.obras(e) * (1 + AR.ef(e, 'obras'));
 export const bonoAtaqueTec = (e: Economia) => (tiene(e, 'formacion') ? 0.1 : 0) + GR.ataqueExtra(e) + MV.ataqueExtra(e) + HB.ataqueTropas(e) + IG.ataqueTropas(e) + AR.ef(e, 'tropas_ataque');
 export const ventaMercado = (e: Economia) => (tiene(e, 'gremios') ? 0.65 : 0.5) + GR.ventaExtra(e) + MV.ventaExtra(e) + HB.venta(e) + AR.ef(e, 'venta');
