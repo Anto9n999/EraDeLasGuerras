@@ -77,12 +77,12 @@ export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
     const casas = e.edificios.filter((b) => b.tipo === 'casa' && b.obra <= 0 && b.colonia === undefined);
     if (casas.length >= 2) {
       const falta = new Map<CF.Necesidad, number>();
-      const sv = CF.servicios(e); for (const b of casas) { const cu = CF.cubiertas(e, b, sv); for (const n of CF.NECESIDADES) if (!cu[n.id]) falta.set(n.id, (falta.get(n.id) ?? 0) + 1); }
+      const sv = CF.servicios(e); for (const b of casas) { const cu = CF.cubiertas(e, b, sv); for (const n of CF.pedidas(E.eraDe(e))) if (!cu[n.id]) falta.set(n.id, (falta.get(n.id) ?? 0) + 1); }
       const [peor, n] = [...falta.entries()].sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
       const nec = CF.NECESIDADES.find((x) => x.id === peor);
       if (nec && n > 0) out.push({ id: 'servicios', icono: '🏘', nivel: n >= casas.length * 0.5 && n >= 3 ? 'aviso' : 'bien', barra: 1 - n / casas.length,
-        texto: `${n} de ${casas.length} casas sin ${nec.id === 'fe' ? 'templo' : nec.id}`, consejo: `Con ${nec.nombre.toLowerCase()} cerca, las casas suben de categoría: más vecinos y más impuestos.`, sugiere: nec.tipos });
-      else out.push({ id: 'servicios', icono: '🏘', nivel: 'bien', barra: 1, texto: 'Casas bien servidas', consejo: 'Todas tienen comida, agua, fe y ocio cerca.', sugiere: [] });
+        texto: `${n} de ${casas.length} casas sin ${nec.id === 'fe' ? (E.eraDe(e) < 2 ? 'oratorio' : 'templo') : nec.id}`, consejo: `Con ${nec.nombre.toLowerCase()} cerca, las casas suben de categoría: más vecinos y más impuestos.`, sugiere: nec.tipos });
+      else out.push({ id: 'servicios', icono: '🏘', nivel: 'bien', barra: 1, texto: 'Casas bien servidas', consejo: E.eraDe(e) < 2 ? 'Todas tienen comida, fe y ocio cerca.' : 'Todas tienen comida, agua, fe y ocio cerca.', sugiere: [] });
     }
   }
   return out.sort((a, b) => ORDEN[a.nivel] - ORDEN[b.nivel]);
@@ -131,7 +131,7 @@ export function efectoColocar(e: Economia, c: Ciudad, tipo: TipoEd, x: number, y
   // una casa: qué servicios tendría ahí
   if (tipo === 'casa') {
     const fake = { id: -1, tipo, x, y, nivel: 1, obra: 0, obraTotal: 1, factor: 1 } as E.Edificio, cu = CF.cubiertas(e, fake);
-    const tiene = CF.NECESIDADES.filter((n) => cu[n.id]).map((n) => (n.id === 'educacion' ? 'educación' : n.id)), faltan = CF.NECESIDADES.filter((n) => !cu[n.id]).map((n) => n.id);
+    const tiene = CF.NECESIDADES.filter((n) => cu[n.id]).map((n) => (n.id === 'educacion' ? 'educación' : n.id)), faltan = CF.pedidas(E.eraDe(e)).filter((n) => !cu[n.id]).map((n) => n.id);
     bien.push(`aquí sería «${CF.CATEGORIAS[Math.min(4, tiene.length)]}»${tiene.length ? ` (${tiene.join(', ')})` : ''}`);
     if (faltan.length) mal.push(`sin ${faltan.join(', ')} cerca`);
     const t = E.tasas(e, c);

@@ -9,7 +9,7 @@ describe('fe ampliada', () => {
   });
   it('están registrados en el juego y mejoran con la era', () => {
     for (const id of F.FE_IDS) { expect(DEF[id].nombre).toBe(F.FE[id].nombre); expect(MEJORAS[id].nombres).toHaveLength(5); expect(MEJORAS[id].valores[4]).toBeGreaterThan(MEJORAS[id].valores[0]); expect(MEJORAS[id].texto(2, 1).length).toBeGreaterThan(3); }
-    expect(DEF.basilica.era).toBe(5); expect(DEF.capilla.era).toBe(1);
+    expect(DEF.basilica.era).toBe(5); expect(DEF.oratorio.era).toBe(1); expect(DEF.capilla.era).toBe(2);
   });
   it('la suma de efectos tiene topes', () => { const n: Partial<Record<F.IdFe, number>> = {}; for (const id of F.FE_IDS) n[id] = 50; const t = F.sumar(n); expect(t.oro).toBe(0.12); expect(t.prod).toBe(0.12); expect(t.ataque).toBe(0.15); });
   it('los presagios asustan sin explicación y animan con ella', () => {

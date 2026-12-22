@@ -5,6 +5,7 @@ import { FUEGOS, P, antorcha, arbol, cantera, choza, granero, hoguera, lenador, 
 import { mata, silleria, tabla, viga } from '../render/iso/casas';
 import { ALDEA, MURALLAS } from './aldea';
 export { P };
+const TRIBALES = ['pesqueria', 'ganaderia', 'despensa', 'mercado', 'cuartel', 'torre', 'trampa', 'foso', 'puesto', 'campo_tiro', 'establo', 'corral', 'criadero', 'domador', 'plaza', 'herbolario', 'oratorio', 'cementerio'];
 export const ESC = 42; // lo que sube cada nivel del terreno
 
 export interface Modelo { n: string; e: Escena; fuegos: number[][]; humos: number[][] }
@@ -38,6 +39,7 @@ export function modelos(): Modelo[] {
   // andamio de las obras, según lo que ocupa el edificio
   for (const [w, h] of [[2, 2], [3, 2], [3, 3], [4, 3], [5, 4], [6, 4]]) m(`obra${w}${h}`, (e) => { const X = w * 24 - 5, Y = h * 24 - 5, H = 44; e.objeto(); for (const x of [-X, X]) for (const y of [-Y, Y]) palo(e, [x, y, 0], [x, y, H], 1.6, viga(x + y)); for (const z of [20, 38]) { e.objeto(); for (const y of [-Y, Y]) palo(e, [-X - 3, y, z], [X + 3, y, z], 1.2, viga(z)); for (const x of [-X, X]) palo(e, [x, -Y - 3, z + 2], [x, Y + 3, z + 2], 1.2, viga(z + 1)); }
     e.objeto(); e.caja([-X, Y - 10, 21.5], [X, Y - 1, 23], (c) => (c === 'z' ? tabla(P.clara, 3, 5) : liso(P.madera))); lenos(e, -X + 4, Y + 6, 18, 1); });
-  for (const [n, f] of Object.entries({ ...ALDEA, ...MURALLAS })) m(n, f);
+  // solo los que el juego enseña ya: los demás bocetos de aldea.ts son de la Era del Hierro y entrarán con ella
+  for (const [n, f] of Object.entries({ ...ALDEA, ...MURALLAS })) if (n in MURALLAS || TRIBALES.includes(n)) m(n, f);
   return L;
 }

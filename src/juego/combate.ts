@@ -90,7 +90,7 @@ export const DEFU: Record<TipoU, DefU> = {
   ...DEFU_ZONA,
   lancero: { nombre: 'Lancero', desc: 'Infantería barata. Fuerte contra monturas.', vida: 45, ataque: 6, alcance: 1.1, vel: 4.2, cd: 1, coste: { comida: 30, madera: 20, oro: 5 }, entreno: 8, fuerte: ['jinete', 'raptor', 'triceratops'] },
   hondero: { nombre: 'Hondero', desc: 'Ataca a distancia. Frágil cuerpo a cuerpo.', vida: 26, ataque: 5, alcance: 5, vel: 4.2, cd: 1.3, coste: { comida: 25, madera: 15, piedra: 10 }, entreno: 10, distancia: true, fuerte: ['pterodactilo'] },
-  jinete: { nombre: 'Jinete de raptor', desc: 'Rápido y duro. Fuerte contra tropas a distancia. Necesita un Criadero de reptiles.', vida: 60, ataque: 8, alcance: 1.2, vel: 7, cd: 0.9, coste: { comida: 50, hierro: 10, oro: 15 }, entreno: 14, fuerte: ['hondero', 'lanzador', 'basilisco'], montura: true },
+  jinete: { nombre: 'Jinete de raptor', desc: 'Rápido y duro. Fuerte contra tropas a distancia. Necesita un Criadero de reptiles.', vida: 60, ataque: 8, alcance: 1.2, vel: 7, cd: 0.9, coste: { comida: 50, piedra: 15, oro: 15 }, entreno: 14, fuerte: ['hondero', 'lanzador', 'basilisco'], montura: true },
   saqueador: { nombre: 'Saurio saqueador', desc: '', vida: 36, ataque: 5, alcance: 1.1, vel: 3.6, cd: 1.1 },
   lanzador: { nombre: 'Saurio lanzador', desc: '', vida: 22, ataque: 4, alcance: 5, vel: 3.6, cd: 1.5, distancia: true },
   raptor: { nombre: 'Raptor', desc: 'Rápido y mordedor.', vida: 30, ataque: 6, alcance: 1.1, vel: 6.5, cd: 0.8, montura: true, fuerte: ['hondero', 'lanzador'] },

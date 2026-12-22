@@ -17,11 +17,11 @@ describe('eras', () => {
     e.era = 3; e.llamaLlamas = false;
     expect(E.motivoNoEra(e, ciudad()) ?? '').not.toMatch(/Llama/);
   });
-  it('se empieza en la era 1 y hace falta biblioteca para avanzar', () => {
+  it('se empieza en la era 1 y hace falta la plaza para salir de ella (sin hierro)', () => {
     const e = rica();
     expect(E.eraDe(e)).toBe(1);
-    expect(E.motivoNoEra(e, ciudad())).toMatch(/Biblioteca/);
-    poner(e, 'biblioteca');
+    expect(E.motivoNoEra(e, ciudad())).toMatch(/Plaza/); expect(E.ERAS[1].coste.hierro).toBeUndefined();
+    poner(e, 'plaza');
     expect(E.avanzarEra(e, ciudad())).toBe(true);
     expect(E.eraDe(e)).toBe(2);
   });
@@ -54,7 +54,7 @@ describe('eras', () => {
   });
   it('los edificios se desbloquean por era y las maravillas son únicas', () => {
     const e = rica();
-    expect(E.motivoNoEdificio(e, 'herreria')).toMatch(/Hierro/);
+    expect(E.motivoNoEdificio(e, 'herreria')).toMatch(/Hierro/); expect(E.motivoNoEdificio(e, 'biblioteca')).toMatch(/Hierro/); e.era = 2;
     expect(E.motivoNoEdificio(e, 'biblioteca')).toMatch(/mercado/);
     poner(e, 'mercado');
     expect(E.motivoNoEdificio(e, 'biblioteca')).toBeNull();

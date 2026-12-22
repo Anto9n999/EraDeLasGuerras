@@ -7,16 +7,19 @@ import { extraConfort, extraImpuesto } from './distritos';
 import { valorEra } from './mejorasEra';
 
 export type Necesidad = 'comida' | 'agua' | 'fe' | 'ocio' | 'educacion';
-export const NECESIDADES: { id: Necesidad; nombre: string; tipos: TipoEd[]; radio: number }[] = [
+/** `desde`: la era en que los vecinos empiezan a pedirlo (v0.99.388: en la Tribal beben del río y aún no hay escuelas) */
+export const NECESIDADES: { id: Necesidad; nombre: string; tipos: TipoEd[]; radio: number; desde?: number }[] = [
   { id: 'comida', nombre: 'Comida (despensa o mercado)', tipos: ['despensa', 'mercado'], radio: 12 },
-  { id: 'agua', nombre: 'Agua (fuente o baños)', tipos: ['fuente', 'banos', 'lavadero'], radio: 10 },
-  { id: 'fe', nombre: 'Fe (templo)', tipos: ['templo'], radio: 16 },
+  { id: 'agua', nombre: 'Agua (fuente o baños)', tipos: ['fuente', 'banos', 'lavadero'], radio: 10, desde: 2 },
+  { id: 'fe', nombre: 'Fe (oratorio o templo)', tipos: ['oratorio', 'templo'], radio: 16 },
   { id: 'ocio', nombre: 'Ocio (taberna, plaza, teatro o parque)', tipos: ['taberna', 'plaza', 'teatro', 'parque', 'posada'], radio: 14 },
   // v0.99.55: la escuela (o la biblioteca y la universidad) da una necesidad más: con 4 de las 5 ya es Mansión
-  { id: 'educacion', nombre: 'Educación (escuela, biblioteca o universidad)', tipos: ['escuela', 'biblioteca', 'universidad'], radio: 12 },
+  { id: 'educacion', nombre: 'Educación (escuela, biblioteca o universidad)', tipos: ['escuela', 'biblioteca', 'universidad'], radio: 12, desde: 2 },
 ];
 /** Radio de una necesidad (la escuela llega más lejos en cada era). */
 export const radioDe = (n: (typeof NECESIDADES)[number], era = 1) => (n.id === 'educacion' ? valorEra('escuela', era) : n.radio);
+/** Lo que piden los vecinos en esta era. */
+export const pedidas = (era = 1) => NECESIDADES.filter((n) => (n.desde ?? 1) <= era);
 /** Categoría según las necesidades cubiertas (0-4). */
 export const CATEGORIAS = ['Choza', 'Casa humilde', 'Casa', 'Casa acomodada', 'Mansión'];
 /** Vecinos de más por nivel de casa en cada categoría. */

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { DEFU } from './combate';
 import * as AS from './arbolSaber';
 import { DEF, ORDEN_ED, REQUISITO, motivoNoEdificio, type Economia } from './economia';
 import { ENTRENABLES } from './combate';
@@ -44,7 +45,7 @@ describe('Árbol del Saber', () => {
   });
   it('los hitos van de era en era y los edificios clave llegan los primeros de su era', () => {
     for (let i = 1; i < AS.HITOS.length; i++) { expect(AS.HITOS[i].pob).toBeGreaterThan(AS.HITOS[i - 1].pob); expect(AS.HITOS[i].era).toBeGreaterThanOrEqual(AS.HITOS[i - 1].era); }
-    for (const t of ['aserradero', 'herreria', 'forja', 'fabrica']) { const h = AS.HITOS[AS.HITO_DE['ed:' + t]]; expect(h, t).toBeTruthy(); expect(AS.HITOS.findIndex((x) => x.era === h.era)).toBe(AS.HITO_DE['ed:' + t]); }
+    for (const t of ['aserradero', 'mina', 'forja', 'fabrica']) { const h = AS.HITOS[AS.HITO_DE['ed:' + t]]; expect(h, t).toBeTruthy(); expect(AS.HITOS.findIndex((x) => x.era === h.era)).toBe(AS.HITO_DE['ed:' + t]); }
     const s = AS.nuevo(); AS.alcanzarHitos(s, 100000, 1); expect(AS.HITOS[s.hitos!].era).toBe(2);
   });
   it('v0.99.380: llegan de pocos en pocos, y nunca antes que los edificios que piden', () => {
@@ -61,6 +62,13 @@ describe('Árbol del Saber', () => {
     expect(s.ap).toContain('ed:plataforma_secuoya'); expect(s.ap).toContain('ed:cuartel');
     expect(AS.HITOS[s.hitos!].pob).toBeGreaterThan(26);
     expect(AS.alcanzarHitos(s, AS.HITOS[s.hitos!].pob, 1).length).toBe(1);
+  });
+  it('v0.99.388: la Tribal tiene 24 edificios y nada de lo suyo pide hierro ni cosas de después', () => {
+    const LEJOS = ['aeropuerto', 'santuario_norte', 'pabellon_princesas', 'forja_ascenso'], T = Object.keys(DEF).filter((t) => (DEF[t as 'casa'].era ?? 1) === 1 && !LEJOS.includes(t));
+    expect(T.length).toBe(24);
+    for (const t of T) { expect(DEF[t as 'casa'].coste.hierro, t).toBeUndefined(); for (const r of REQUISITO[t as 'casa']?.ed ?? []) expect(T, `${t} pide ${r}`).toContain(r); }
+    for (const [u, d] of Object.entries(DEFU)) if ((d.era ?? 1) === 1) expect(d.coste?.hierro, u).toBeUndefined();
+    const s = AS.nuevo(); AS.alcanzarHitos(s, 1000, 1); for (const t of T) expect(s.ap, t).toContain('ed:' + t);
   });
   it('los edificios se pagan con fama de ciudad y las tropas con la de ejército', () => { expect(AS.NODO_S['ed:puerto'].pool).toBe('ciudad'); expect(AS.NODO_S['tr:arquero'].pool).toBe('ejercito'); expect(AS.NODO_S['tec:formacion'].pool).toBe('ejercito'); });
   it('al empezar se puede aprender algo ya (una pieza del Rey con los puntos iniciales)', () => { const s = AS.nuevo(), c = { era: 1 }; const n = AS.NODOS_S.find((x) => x.tipo !== 'ed' && AS.motivoNo(s, x.id, c) === null); expect(n).toBeTruthy(); expect(AS.aprender(s, n!.id, c)).toBe(true); });

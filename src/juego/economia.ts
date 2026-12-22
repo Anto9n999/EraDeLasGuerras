@@ -33,6 +33,8 @@ export const RECURSOS_INDUSTRIA: Recurso[] = ['acero'];
 /** Los recursos de siempre: los únicos que viajan en caravanas, tributos y saqueos (el servidor solo conoce estos). */
 export const RECURSOS_BASE: Recurso[] = ['comida', 'madera', 'piedra', 'hierro', 'oro'];
 /** v0.23: recursos del vapor (se enseñan desde la era 3 o si tienes algo). */
+/** v0.99.388: el hierro es de la Era del Hierro: en la Tribal todo se hace con madera, piedra y hueso. */
+export const RECURSOS_HIERRO: Recurso[] = ['hierro'];
 export const RECURSOS_VAPOR: Recurso[] = ['carbon', 'cobre', 'laton'];
 export const NOMBRE_RECURSO: Record<Recurso, string> = { comida: 'Comida', madera: 'Madera', piedra: 'Piedra', hierro: 'Hierro', carbon: 'Carbón', cobre: 'Cobre', laton: 'Latón', acero: 'Acero', eter: 'Éter', oro: 'Oro' };
 export type Coste = Partial<Record<Recurso, number>>;
@@ -59,10 +61,10 @@ export interface DefEd {
 
 // ---------------- Eras ----------------
 export interface DefEra { nombre: string; lema: string; coste: Coste; castillo: number; requiere?: TipoEd }
-/** ERAS[n - 1] = la era n. Se avanza desde la Biblioteca. */
+/** ERAS[n - 1] = la era n. Se avanza desde la Biblioteca (de la Tribal se sale desde la Plaza: aún no hay bibliotecas). */
 export const ERAS: DefEra[] = [
   { nombre: 'Era Tribal', lema: 'Lanzas, hondas y raptores.', coste: {}, castillo: 1 },
-  { nombre: 'Era del Hierro', lema: 'Espadas, ballestas y herrerías.', coste: { madera: 600, piedra: 500, hierro: 150, oro: 500 }, castillo: 3, requiere: 'biblioteca' },
+  { nombre: 'Era del Hierro', lema: 'Espadas, ballestas y herrerías.', coste: { madera: 700, piedra: 650, oro: 500 }, castillo: 3, requiere: 'plaza' },
   { nombre: 'Era del Vapor', lema: 'Mosquetes, autómatas y forjas de vapor.', coste: { madera: 800, piedra: 900, hierro: 400, oro: 1200 }, castillo: 6, requiere: 'herreria' },
   { nombre: 'Era Industrial', lema: 'Fusiles, fábricas y tanques de vapor.', coste: { madera: 1200, piedra: 1400, hierro: 900, oro: 2500 }, castillo: 9, requiere: 'forja' },
   { nombre: 'Era del Éter', lema: 'Dirigibles de guerra y dragones mecánicos.', coste: { piedra: 1500, hierro: 1200, acero: 300, oro: 5000 }, castillo: 12, requiere: 'fabrica' },
@@ -73,8 +75,10 @@ export function motivoNoEra(e: Economia, ciudad: Ciudad): string | null {
   const n = eraDe(e);
   const sig = ERAS[n];
   if (!sig) return 'Ya estás en la última era.';
-  if (!e.edificios.some((b) => b.tipo === 'biblioteca' && activo(b))) return 'Necesitas una Biblioteca terminada.';
-  if (sig.requiere && !e.edificios.some((b) => b.tipo === sig.requiere && activo(b))) return `Necesitas ${DEF[sig.requiere].nombre.toLowerCase()} (de la era actual).`;
+  // v0.99.388: en la Tribal decide el consejo de la aldea, en la Plaza (o en la Biblioteca, si la partida ya la tenía)
+  const lugares: TipoEd[] = n === 1 ? ['plaza', 'biblioteca'] : ['biblioteca'];
+  if (!e.edificios.some((b) => lugares.includes(b.tipo) && activo(b))) return n === 1 ? 'Necesitas una Plaza terminada.' : 'Necesitas una Biblioteca terminada.';
+  if (n > 1 && sig.requiere && !e.edificios.some((b) => b.tipo === sig.requiere && activo(b))) return `Necesitas ${DEF[sig.requiere].nombre.toLowerCase()} (de la era actual).`;
   if (n === 4 && e.llamaLlamas === false) return 'Necesitas una Llama de llamas en tu establo: solo vive en un claro escondido de las Tierras Reinadas, el Claro de las Llamas Rosas, y no tiene nidos.'; // v0.99.44
   if (ciudad.nivel < sig.castillo) return `Tu castillo debe ser de nivel ${sig.castillo} (${ERAS[n - 1].nombre}: mejóralo hasta el final).`;
   if (!puedePagar(e, sig.coste)) return 'Te faltan recursos.';
@@ -346,6 +350,16 @@ export const DEF: Record<TipoEd, DefEd> = {
   hangar: { nombre: 'Hangar de dirigibles', desc: 'Construye dirigibles de guerra y dragones mecánicos: vuelan por encima de acantilados y ríos.', coste: { hierro: 500, acero: 200, oro: 1500 }, obra: 40, trabajadores: 6, era: 5 },
   reloj: { nombre: 'Gran Reloj', desc: 'MARAVILLA del mundo (solo una por ciudad): +25 % de producción, +100 de defensa y todos los reyes conectados lo verán. La obra más cara del juego.', coste: { piedra: 3000, hierro: 2000, oro: 8000 }, obra: 120, trabajadores: 10, era: 5, unico: true },
 };
+/** v0.99.388: LA ERA TRIBAL SE QUEDA CON 24 EDIFICIOS (lista aprobada por el usuario) para que empezar sea más sencillo; estos llegan en
+ *  la Era del Hierro. Los que ya estuvieran construidos en una partida siguen en pie y funcionando. */
+export const DE_LA_MEDIEVAL: TipoEd[] = ['mina', 'mina_yac', 'molino', 'taberna', 'posada', 'telar', 'bodega', 'joyeria', 'cochera', 'gremio', 'camara_comercio',
+  'fuente', 'parque', 'lavadero', 'vertedero', 'bomberos', 'dique', 'refugio', 'hospital', 'hospicio', 'enfermeria_monastica',
+  'biblioteca', 'escuela', 'censo', 'cartografo', 'ayuntamiento', 'embajada', 'comisaria', 'cuerpo_guardia',
+  'capilla', 'ermita', 'escuela_sacerdotes', 'capilla_militar', 'templo_guerra',
+  'teatro', 'hipodromo', 'monumento', 'estatua', 'casa_fieras', 'incubadora',
+  // y los que cuelgan de ellos o cuestan hierro
+  'trono', 'oficina_colonial', 'colonia', 'plataforma_secuoya', 'altar_eter', 'templo_escamas', 'sala_armas', 'puerta_ciudad', 'aduana'];
+for (const t of DE_LA_MEDIEVAL) DEF[t].era = 2;
 export const ORDEN_ED: TipoEd[] = ['pozo_mina', 'tablonera', 'ebanisteria', 'molino_vapor', 'conservera', 'laminadora', 'fabrica_maquinaria', 'terminal_carga', 'casa', 'bloque_pisos', 'mansion', 'granja', 'ganaderia', 'aserradero', 'cantera', 'mina', 'almacen', 'mercado', 'cuartel', 'torre', 'criadero', 'incubadora', 'biblioteca', 'herreria', 'forja', 'canon', 'fabrica', 'banco', 'hangar', 'forja_ascenso', 'fuerte_ladrillo', 'hilanderia', 'galeria_comercial', 'colegio_eter', 'destileria_eter', 'jardin_flotante', 'bastion_nieve', 'invernadero_termal', 'banos_termales', 'aeropuerto', 'fabrica_automatas', 'taller_zepelines', 'santuario_norte', 'pabellon_princesas', 'reloj', 'embajada', 'fundicion', 'academia', 'muralla', 'puerto', 'mina_carbon', 'mina_cobre', 'latoneria', 'taller', 'tesla', 'estacion', 'pozo_eter', 'garaje', 'cochera', 'colonia', 'mina_yac', 'bomberos', 'comisaria', 'hospital', 'central_bomberos', 'jefatura', 'hospital_general', 'teatro', 'fuente', 'parque', 'despensa', 'fosil', 'coloso', 'faro', 'pesqueria', 'plaza', 'templo', 'banos', 'universidad', 'observatorio', 'trampa', 'taberna', 'ayuntamiento', 'campo_tiro', 'arsenal', 'ballesta', 'foso', 'gremio', 'gabinete', 'laboratorio', 'domador', 'establo', 'corral', 'nido_dragones', 'trono', 'puesto', 'farola', 'estatua', 'cuerpo_guardia', 'molino', 'escuela', 'posada', 'lavadero', 'oficina_colonial', 'astillero', 'hospicio', 'vertedero', 'dique', 'cementerio', 'monumento', 'bodega', 'telar', 'joyeria', 'hipodromo', 'censo', 'cartografo', 'casa_fieras', 'sala_armas', 'camara_comercio', 'aduana', 'refugio', 'puerta_ciudad', 'caldera', 'tuberias', ...FE_IDS];
 export const NIVEL_MAX = 3;
 /** v0.99.53: las casas crecen en plantas (una familia por planta); desde la Era del Vapor admiten una cuarta planta. */

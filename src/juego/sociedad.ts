@@ -132,7 +132,8 @@ export function causas(s: Sociedad, e: E.Economia): Causa[] {
   if ((e.rec.comida ?? 0) <= 0 && pob > 0) c.push({ texto: '¡Pasan hambre!', valor: -30 });
   if (e.distritos?.length) c.push(...animoDistritos(e)); // v0.77
   const agua = capacidadAgua(e);
-  if (pob > agua) c.push({ texto: `Falta agua (${agua}/${pob}): construye fuentes`, valor: -Math.min(20, Math.round(((pob - agua) / pob) * 25)) });
+  if (E.eraDe(e) < 2 && agua < pob) { /* v0.99.388: la aldea tribal bebe del río; las fuentes llegan en la Era del Hierro */ }
+  else if (pob > agua) c.push({ texto: `Falta agua (${agua}/${pob}): construye fuentes`, valor: -Math.min(20, Math.round(((pob - agua) / pob) * 25)) });
   else if (pob > 0) c.push({ texto: 'Tienen agua cerca', valor: 3 });
   if (pob > 15 && !e.edificios.some((b) => (b.tipo === 'despensa' || b.tipo === 'mercado') && E.activo(b))) c.push({ texto: 'No hay dónde comprar comida (despensa)', valor: -8 });
   const tiene = (t: string) => e.edificios.filter((b) => b.tipo === t && E.activo(b)).length;
@@ -152,6 +153,8 @@ export function causas(s: Sociedad, e: E.Economia): Causa[] {
 }
 /** Vecinos a los que alcanza el agua (fuentes y plaza). */
 export const capacidadAgua = (e: E.Economia) => e.edificios.reduce((a, b) => a + (E.activo(b) ? (b.tipo === 'fuente' ? Math.round(25 * valorEra('fuente', E.eraDe(e))) * b.nivel : b.tipo === 'lavadero' ? Math.round(20 * valorEra('lavadero', E.eraDe(e))) * b.nivel : b.tipo === 'plaza' ? 15 : 0) : 0), 4);
+/** ¿Llega el agua a todos? (en la Tribal, siempre: beben del río) */
+export const hayAgua = (e: E.Economia) => E.eraDe(e) < 2 || capacidadAgua(e) >= Math.floor(e.poblacion);
 /** Ánimo 0-100 = felicidad de los edificios + causas. */
 export const animoTotal = (s: Sociedad, e: E.Economia) => Math.max(0, Math.min(100, Math.round(E.felicidad({ ...e, ajusteAnimo: 0 }) + causas(s, e).reduce((a, x) => a + x.valor, 0))));
 /** Probabilidad de revuelta por minuto según el ánimo (0 si están contentos). */

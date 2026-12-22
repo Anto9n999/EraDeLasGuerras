@@ -4936,7 +4936,7 @@ const NOMBRE_OFICIO: Partial<Record<HB.Oficio, string>> = { campo: 'campesino', 
 function contextoVecino(casa: { x: number; y: number }, parado: boolean, oficio?: HB.Oficio): VC.Contexto {
   const b = casaDe(casa), eco = estado.eco, cu = b ? CF.cubiertas(eco, b) : null;
   return {
-    faltan: cu ? CF.NECESIDADES.filter((n) => !cu[n.id]).map((n) => n.id) : [], categoria: b ? CF.CATEGORIAS[CF.categoria(b)] : 'Choza',
+    faltan: cu ? CF.pedidas(E.eraDe(eco)).filter((n) => !cu[n.id]).map((n) => n.id) : [], categoria: b ? CF.CATEGORIAS[CF.categoria(b)] : 'Choza',
     felicidad: E.felicidad(eco), hambre: eco.rec.comida < 1, frio: E.sinLena(eco), humo: E.contaminacion(eco), horda: hordaActiva,
     parado, fiesta: faseVida === 'fiesta', oficio: oficio ? NOMBRE_OFICIO[oficio] : undefined, trabajoBueno: !!oficio,
   };
@@ -8148,7 +8148,7 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'garaje') cuerpo += panelCuartel('garaje');
     if (b.obra <= 0 && b.tipo === 'ganaderia') cuerpo += panelGanaderia(b); // v0.99.64
     if (b.obra <= 0 && b.tipo === 'aserradero') cuerpo += panelBosque(b); // v0.99.181
-    if (b.obra <= 0 && b.tipo === 'plaza') cuerpo += panelPlaza(); // v0.99.188
+    if (b.obra <= 0 && b.tipo === 'plaza') cuerpo += (E.eraDe(eco) < 2 ? panelBiblioteca() : '') + panelPlaza(); // v0.99.188; v0.99.388: de la Tribal se sale aquí
     if (b.obra <= 0 && b.tipo === 'astillero') cuerpo += panelAstillero() + panelCuartel('astillero'); // v0.99.60
     if (b.obra <= 0 && b.tipo === 'puerto' && E.eraDe(estado.eco) >= 2) cuerpo += panelCuartel('puerto'); // v0.99.21: tropas de mar desde la era 2
     if (b.obra <= 0 && b.tipo === 'puerto') { const m = MO.elegido('barco', E.eraDe(eco), eco.modelos), oro = Math.round(MC.oroLlegada('barco', b.nivel) * ME.valorEra(b.tipo, E.eraDe(eco)) * m.carga); cuerpo += `<p class="sub">⛵ Barco mercante: <b>${m.nombre}</b> — ${m.desc} Trae ${oro} oro cada ${m.cada} s.</p><div class="dato">${botonesModelo('barco')}</div>`; } // v0.99.54: modelos
@@ -8164,7 +8164,7 @@ function pintarPanel() {
     if (b.obra <= 0 && b.tipo === 'casa') { // v0.71: categoría y necesidades (Kingdoms Reborn)
       const cat = CF.categoria(b), cub = CF.cubiertas(eco, b), obj = CF.objetivo(eco, b);
       cuerpo += `<div class="dato">🏡 <b>${CF.CATEGORIAS[cat]}</b>${obj > cat ? ` · mejorando a ${CF.CATEGORIAS[obj]}…` : obj < cat ? ` · empeorando a ${CF.CATEGORIAS[obj]}…` : ''}${CF.EXTRA_VECINOS[cat] ? ` · +${CF.EXTRA_VECINOS[cat] * b.nivel} vecinos` : ''}${CF.EXTRA_IMPUESTOS[cat] ? ` · +${Math.round(CF.EXTRA_IMPUESTOS[cat] * 100)} % impuestos` : ''}</div>
-        ${CF.NECESIDADES.map((n) => `<div class="dato" style="color:${cub[n.id] ? 'var(--bien)' : 'var(--aviso)'}">${cub[n.id] ? '✔' : '✖'} ${n.nombre} a ${CF.radioDe(n, E.eraDe(eco))} casillas</div>`).join('')}
+        ${CF.NECESIDADES.filter((n) => cub[n.id] || (n.desde ?? 1) <= E.eraDe(eco)).map((n) => `<div class="dato" style="color:${cub[n.id] ? 'var(--bien)' : 'var(--aviso)'}">${cub[n.id] ? '✔' : '✖'} ${n.nombre} a ${CF.radioDe(n, E.eraDe(eco))} casillas</div>`).join('')}
         <p class="nota">Con más necesidades cubiertas cerca, la casa mejora sola poco a poco (hasta Mansión).</p>`;
     }
     if (b.tipo === 'casa' || b.tipo === 'bloque_pisos' || b.tipo === 'mansion') cuerpo += sitioHtml(b); // v0.99.343
@@ -8455,6 +8455,7 @@ const recVisibles = new Set<string>(JSON.parse(localStorage.getItem('era.recVisi
 function disponibleRec(r: E.Recurso) {
   const eco = estado.eco, era = E.eraDe(eco);
   if (E.RECURSOS_VAPOR.includes(r) && era < 3 && !E.RECURSOS_VAPOR.some((x) => eco.rec[x] >= 1)) return false;
+  if (E.RECURSOS_HIERRO.includes(r) && era < 2 && eco.rec[r] < 1) return false;
   if (E.RECURSOS_ETER.includes(r) && era < 5 && eco.rec[r] < 1) return false;
   if (E.RECURSOS_INDUSTRIA.includes(r) && era < 4 && eco.rec[r] < 1) return false;
   return true;
@@ -8570,7 +8571,7 @@ function pintarRecursos() {
   t.oro += oroTerritoriosMin(); // v0.99.335: el oro de los territorios también se ve en el ritmo
   const conVapor = E.eraDe(eco) >= 3 || E.RECURSOS_VAPOR.some((r) => eco.rec[r] >= 1);
   for (const r of E.RECURSOS) {
-    (($('r-' + r).parentElement) as HTMLElement).hidden = !recVisibles.has(r) || (E.RECURSOS_VAPOR.includes(r) && !conVapor) || (E.RECURSOS_ETER.includes(r) && E.eraDe(eco) < 5 && eco.rec[r] < 1) || (E.RECURSOS_INDUSTRIA.includes(r) && E.eraDe(eco) < 4 && eco.rec[r] < 1);
+    (($('r-' + r).parentElement) as HTMLElement).hidden = !recVisibles.has(r) || !disponibleRec(r) || (E.RECURSOS_VAPOR.includes(r) && !conVapor) || (E.RECURSOS_ETER.includes(r) && E.eraDe(eco) < 5 && eco.rec[r] < 1) || (E.RECURSOS_INDUSTRIA.includes(r) && E.eraDe(eco) < 4 && eco.rec[r] < 1);
     const ico = $<HTMLImageElement>('ico-' + r);
     if (!ico.src) ico.src = iconoRecurso[r];
     const v = Math.floor(eco.rec[r]);
@@ -9586,7 +9587,7 @@ function dibujarConfort(b: Edificio, x: number, oy: number, k: number) {
   const ahora = performance.now();
   if (estado.eco.edificios.length > 60 && (b.id + Math.floor(ahora / 3000)) % 4) return; // v0.99.379: en ciudades grandes, por turnos (no un cartel en cada casa)
   let f = faltaCasa.get(b.id);
-  if (!f || ahora - f.t > 1000) { const c = CF.cubiertas(estado.eco, b); f = { t: ahora, n: CF.NECESIDADES.find((n) => !c[n.id])?.id ?? null }; faltaCasa.set(b.id, f); }
+  if (!f || ahora - f.t > 1000) { const c = CF.cubiertas(estado.eco, b); f = { t: ahora, n: CF.pedidas(E.eraDe(estado.eco)).find((n) => !c[n.id])?.id ?? null }; faltaCasa.set(b.id, f); }
   if (!f.n) return;
   const [cl, os] = COLOR_NEC[f.n], bote = Math.sin(ahora / 400 + b.id) > 0 ? 1 : 0;
   R2(22, -9 - bote, 9, 8, '#2f2418'); R2(23, -8 - bote, 7, 6, '#f4efe0'); R2(25, -2 - bote, 2, 2, '#2f2418');
@@ -10048,7 +10049,7 @@ function dibujar3D(dt: number) {
   if (c && tamPendiente) { tamPendiente = false; c.tam = tamQueCabe(c); }
   v.medir(cam.W, cam.H); v.motor.cam.esc = e; let ocupa: Set<number> | null = null;
   const libre = (x: number, y: number) => { if (!ocupa) { ocupa = new Set(calles); for (const q of patios) ocupa.add(K.clave(q.x, q.y)); for (const b of eds) for (const [i, j] of HU.casillas(b)) ocupa.add(K.clave(i, j)); if (c) { const r = rectCastillo(c); for (let j = r.y; j <= r.y + r.h; j++) for (let i = r.x - 1; i <= r.x + r.w; i++) ocupa.add(K.clave(i, j)); } } return !ocupa.has(K.clave(x, y)); };
-  v.preparar(cam.x, cam.y, eds, era, c, libre, visto, dt, `${calles.size}`, patios);
+  v.preparar(cam.x, cam.y, eds, era, c, libre, visto, dt, `${calles.size}`, patios, tramosMuro());
   { const luz = luzAhora(), h = CL.horaDe(Date.now()), k = Math.round(h * 20) + luz * 1000; if (k !== sol3) { sol3 = k; v.motor.ponerSol(climaForzado.luz !== undefined ? (luz > 0.8 ? 11 : 19.5) : h, luz); } }
   cam.s = MP3 * e; MP.ponerProyeccion(null);
   // 1) la capa del suelo: calles, parcelas, barrios, planos y mapas de información
@@ -10058,7 +10059,7 @@ function dibujar3D(dt: number) {
     tCapa3 = ahora + (colocando || pintandoCamino ? 90 : 320); capaXY = [Math.floor(cam.x), Math.floor(cam.y)]; capa3 ??= lienzo(LADO_CAPA * MP3, LADO_CAPA * MP3) as unknown as { c: HTMLCanvasElement; g: CanvasRenderingContext2D }; const g = capa3.c.getContext('2d')!, L = LADO_CAPA * MP3;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, L, L); enCapa = true;
     conCamara(g, { x: capaXY[0], y: capaXY[1], s: MP3, W: L, H: L }, () => {
-      dibujarSuelo(c, MP3); dibujarMuros(); dibujarPuentes(); dibujarMuelles(); dibujarPlan(); dibujarCallesColocar(); dibujarVias();
+      dibujarSuelo(c, MP3); dibujarPuentes(); dibujarMuelles(); dibujarPlan(); dibujarCallesColocar(); dibujarVias();
       for (const q of ajenas) territorioAjeno(q); for (const d of imperiosConocidos()) if (visto(IM.capital(d).x, IM.capital(d).y)) territorioImperio(d); influenciaVista();
       for (const b of eds) if (b.tipo === 'estacion' && b.obra <= 0) dibujarVia(b);
       dibujarCapaInfo(); if (colocando && cr) { const [x, y] = aPantalla(cam, cr.x, cr.y); dibujarRadios(colocando, cr, x, y, MP3); }
@@ -10095,12 +10096,26 @@ function dibujar3D(dt: number) {
   // 3) encima, en 2D: letreros, disparos, órdenes, flechas y tiempo
   MP.ponerProyeccion(cam, v.aPantalla); ctx.clearRect(0, 0, cam.W, cam.H);
   dibujarConvoyes(); dibujarBandidosColonias(); dibujarToposColonias(); dibujarRebeldes(); dibujarCarrosHermanas(); dibujarExpediciones(); dibujarCofres(); dibujarBaterias();
-  for (const f of cielo3D) f(); for (const f of encima3D) f();
+  for (const f of cielo3D) f(); for (const f of encima3D) f(); vidaMuros3D();
   dibujarConvoyes(true); if (colocando) dibujarDistritos(true);
   for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
   dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); dibujarConvoy(); dibujarClima(); barraEd();
   if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), [x, y] = aPantalla(cam, cr.x + w / 2, cr.y); rotulo(textoColocar(colocando, cr, no), x, y - 60 * e, 13, no ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 60 * e); }
   cam.s = sReal;
+}
+/** VISTA 3D: los muros como tramos con sus vecinos (se recalcula solo si cambian) */
+let tramos3: { f: string; l: import('./tres/vista').Tramo[] } = { f: '', l: [] };
+function tramosMuro() {
+  const eco = estado.eco, l = eco.muros ?? [], f = l.length + '|' + l.reduce((a, m) => (a * 31 + m.k + (m.puerta ? 7 : 0) + (m.torreon ? 13 : 0)) % 1000000007, 0); if (f === tramos3.f) return tramos3.l;
+  const hay = (x: number, y: number) => !!MU.muroEn(eco, x, y); tramos3 = { f, l: l.map((m) => { const [x, y] = K.deClave(m.k); return { x, y, puerta: m.puerta, torreon: m.torreon, v: (hay(x, y + 1) ? 1 : 0) | (hay(x - 1, y) ? 2 : 0) | (hay(x, y - 1) ? 4 : 0) | (hay(x + 1, y) ? 8 : 0) }; }) }; return tramos3.l;
+}
+/** la barra de vida de los tramos dañados */
+function vidaMuros3D() {
+  const e = esc3(), era = E.eraDe(estado.eco);
+  for (const m of estado.eco.muros ?? []) {
+    const f = m.vida / MU.vidaMax(era, MU.claseDe(m)); if (f >= 0.999) continue; const [mx, my] = K.deClave(m.k); if (Math.abs(mx - cam.x) > 30 || Math.abs(my - cam.y) > 30) continue;
+    const [x, y0] = aPantalla(cam, mx + 0.5, my + 0.5), y = y0 - (m.torreon ? 80 : 44) * e, w = 26 * e; ctx.fillStyle = '#000a'; ctx.fillRect(x - w / 2, y, w, 4 * e); ctx.fillStyle = f > 0.5 ? '#6fc04a' : f > 0.25 ? '#e0b030' : '#d8432e'; ctx.fillRect(x - w / 2, y, w * f, 4 * e);
+  }
 }
 const MP3 = 32; // píxeles pequeños por casilla
 type Lam3 = import('./tres/motor').Lamina;
@@ -12819,7 +12834,7 @@ function panelBiblioteca() {
   const nuevos = E.ORDEN_ED.filter((t) => E.DEF[t].era === n + 1).map((t) => E.DEF[t].nombre).concat(C.ENTRENABLES.filter((t) => C.DEFU[t].era === n + 1).map((t) => C.DEFU[t].nombre));
   return `<div class="eras">${eras}</div>
     <div class="dato">Siguiente: <b>${sig.nombre}</b> — ${sig.lema}</div>
-    <div class="dato">Desbloquea: <b>${nuevos.join(', ')}</b></div>
+    <div class="dato">Desbloquea: <b>${nuevos.slice(0, 12).join(', ')}</b>${nuevos.length > 12 ? ` y ${nuevos.length - 12} cosas más` : ''}</div>
     <div class="dato">Requisitos: castillo nivel ${sig.castillo}${sig.requiere ? ` y ${E.DEF[sig.requiere].nombre.toLowerCase()}` : ''}</div>
     <p class="sub">Ojo: las hordas de cada era son más grandes y traen enemigos nuevos.</p>${textoPolar}
     <div class="acciones"><button data-acc="avanzar-era" data-test="avanzar-era" class="primario" ${no ? `disabled title="${esc(no)}"` : ''}>Avanzar a la ${sig.nombre}</button><div class="costes">${costeHtml(sig.coste)}</div>${no ? `<div class="dato" style="color:#9a5a20">${no}</div>` : ''}</div>`;
@@ -18660,7 +18675,7 @@ function vidaSocial(dt: number) {
   { const m = SO.tickMisioneros(so, estado.imperios, paso, Math.random); if (m) avisar(m, ''); }
   tickPueblo(paso);
   {
-    const av = EM.tick(estado.emerg, eco, SO.animoTotal(so, eco), SO.capacidadAgua(eco) >= Math.floor(eco.poblacion), paso, Math.random, E.desbloqueado(eco, 'bomberos', estado.ciudad!.nivel) && RTM.activa(eco, 'incendios'), RTM.activa(eco, 'crimen'));
+    const av = EM.tick(estado.emerg, eco, SO.animoTotal(so, eco), SO.hayAgua(eco), paso, Math.random, E.desbloqueado(eco, 'bomberos', estado.ciudad!.nivel) && RTM.activa(eco, 'incendios'), RTM.activa(eco, 'crimen'));
     for (const m of av) avisar(m, /apaga|detiene|Un hospital/.test(m) ? 'bien' : 'mal');
     if (RTM.activa(eco, 'crimen')) tickBandas(paso, eco); // v0.99.187
     tickAsaltadores(paso, eco); // v0.99.348

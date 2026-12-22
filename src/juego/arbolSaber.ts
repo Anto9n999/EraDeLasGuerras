@@ -247,22 +247,23 @@ export interface Hito { pob: number; nombre: string; era: number; eds: string[] 
 /* v0.99.380: antes eran 26 hitos de hasta 9 edificios de golpe; ahora son más del doble, de 3 o 4 edificios que van JUNTOS (madera y
    piedra, fuego y saneamiento, fe, espectáculos...), para que cada poco llegue algo y dé tiempo a probarlo. */
 const POB_ERA: number[][] = [
-  [8, 11, 14, 17, 20, 24, 28, 32, 36, 41, 46, 51, 57, 63, 70, 77, 84, 92, 100],
-  [125, 140, 155, 172, 190, 210, 230, 254, 280], [340, 375, 410, 450, 490, 535, 580, 680],
+  [8, 11, 14, 17, 20, 24, 28, 32, 36, 41],
+  [46, 51, 57, 63, 70, 77, 84, 92, 100, 125, 140, 155, 172, 190, 210, 230, 254, 280], [340, 375, 410, 450, 490, 535, 580, 680],
   [800, 870, 950, 1030, 1120, 1210, 1300, 1400], [1500, 1650, 1800, 1970, 2150, 2600]];
 /** el orden en que llegan los edificios de cada era (los que no estén aquí van detrás, de barato a caro) */
 const ORDEN_LLEGADA: string[][] = [
-  ['aserradero', 'cantera', 'pesqueria', 'cuartel', 'torre', 'trampa', 'almacen', 'mina', 'farola', 'plaza', 'fuente', 'parque', 'mercado', 'molino', 'despensa', 'taberna',
-    'biblioteca', 'lavadero', 'vertedero', 'cementerio', 'incubadora', 'criadero', 'establo', 'corral', 'foso', 'puesto', 'campo_tiro', 'escuela', 'censo', 'posada', 'bomberos', 'dique', 'refugio',
-    'capilla', 'ermita', 'oratorio', 'escuela_sacerdotes', 'ganaderia', 'telar', 'bodega', 'cuerpo_guardia', 'comisaria', 'herbolario', 'hospicio', 'enfermeria_monastica', 'monumento', 'estatua', 'cartografo',
-    'domador', 'casa_fieras', 'cochera', 'capilla_militar', 'templo_guerra', 'hospital', 'ayuntamiento', 'embajada', 'mina_yac', 'joyeria', 'camara_comercio', 'gremio', 'teatro', 'hipodromo'],
-  ['herreria', 'muralla', 'puerta_ciudad', 'ballesta', 'sala_armas', 'fundicion', 'laboratorio', 'arsenal', 'puerto', 'aduana', 'templo', 'altar_piedra', 'bloque_pisos', 'central_bomberos', 'jefatura', 'academia', 'taller', 'calabozo', 'faro_costa', 'astillero', 'escuela_naval', 'nido_dragones', 'hospital_general', 'mansion'],
+  // v0.99.388: la Tribal se queda con lo justo para levantar una aldea; lo demás llega en la Era del Hierro
+  ['aserradero', 'cantera', 'pesqueria', 'cuartel', 'torre', 'plaza', 'farola', 'almacen', 'trampa', 'foso', 'mercado', 'despensa', 'criadero', 'establo', 'corral', 'ganaderia', 'puesto', 'campo_tiro', 'oratorio', 'herbolario', 'cementerio', 'domador'],
+  ['mina', 'fuente', 'molino', 'biblioteca', 'taberna', 'parque', 'herreria', 'escuela', 'bomberos', 'vertedero', 'lavadero', 'cuerpo_guardia', 'incubadora', 'posada', 'censo', 'templo', 'refugio', 'dique', 'capilla', 'ermita',
+    'hospital', 'comisaria', 'muralla', 'puerta_ciudad', 'ballesta', 'hospicio', 'telar', 'bodega', 'cochera', 'embajada', 'fundicion', 'sala_armas', 'arsenal', 'escuela_sacerdotes', 'enfermeria_monastica', 'cartografo', 'casa_fieras', 'ayuntamiento', 'monumento', 'estatua',
+    'laboratorio', 'puerto', 'mina_yac', 'aduana', 'gremio', 'capilla_militar', 'templo_guerra', 'altar_piedra', 'teatro', 'hipodromo', 'joyeria', 'camara_comercio', 'trono', 'academia', 'taller', 'oficina_colonial', 'colonia', 'plataforma_secuoya', 'altar_eter', 'templo_escamas',
+    'bloque_pisos', 'central_bomberos', 'jefatura', 'calabozo', 'faro_costa', 'astillero', 'escuela_naval', 'nido_dragones', 'hospital_general', 'mansion'],
   ['forja', 'caldera', 'tuberias', 'canon', 'mina_carbon', 'mina_cobre', 'latoneria', 'banos', 'gabinete', 'tesla', 'estacion', 'universidad', 'taller_zepelines', 'fabrica_automatas'],
   ['fabrica', 'tablonera', 'hilanderia', 'sastreria', 'molino_vapor', 'conservera', 'ebanisteria', 'aceria', 'laminadora', 'pozo_mina', 'terminal_carga', 'galeria_comercial', 'banco', 'garaje', 'fabrica_bombas', 'fabrica_maquinaria', 'fuerte_ladrillo'],
   ['pozo_eter', 'destileria_eter', 'jardin_flotante', 'hangar', 'colegio_eter', 'faro', 'reloj'],
 ];
 const NOMBRES_HITO = [
-  'Primeras chozas', 'Campamento', 'Campamento cercado', 'Caserío', 'Caserío con mercado', 'Aldea', 'Aldea de las fuentes', 'Aldea de criadores', 'Aldea grande', 'Lugar de paso', 'Pueblo', 'Pueblo devoto', 'Pueblo de artesanos', 'Villa', 'Villa de los curanderos', 'Villa de las fieras', 'Villa próspera', 'Villa mercante', 'Burgo',
+  'Primeras chozas', 'Campamento', 'Campamento cercado', 'Caserío', 'Caserío con mercado', 'Aldea', 'Aldea de la plaza', 'Aldea de criadores', 'Aldea grande', 'Lugar de paso', 'Pueblo', 'Pueblo devoto', 'Pueblo de artesanos', 'Villa', 'Villa de los curanderos', 'Villa de las fieras', 'Villa próspera', 'Villa mercante', 'Burgo',
   'Burgo amurallado', 'Burgo de los sabios', 'Ciudad', 'Ciudad costera', 'Ciudad mercante', 'Ciudad de los gremios', 'Ciudad libre', 'Ciudad marinera', 'Ciudad grande',
   'Capital', 'Capital de las minas', 'Capital de vapor', 'Capital del rayo', 'Gran capital', 'Capital de los raíles', 'Urbe', 'Urbe industrial',
   'Metrópolis', 'Metrópolis de los telares', 'Gran metrópolis', 'Metrópolis de acero', 'Corte real', 'Corte de los banqueros', 'Ciudad de las chimeneas', 'Ciudad del éter',
@@ -294,10 +295,10 @@ for (const n of NODOS_S) n.coste = puntosDe(n);
 export const xpPara = (nivel: number) => Math.round(30 * Math.pow(Math.max(0, nivel - 1), 2.6));
 export const puntosNivel = (nivel: number) => 3 + Math.floor(nivel / 4);
 /** puntos de cada hito: en total, por era, los mismos que cuando eran la mitad de hitos */
-export const puntosHito = (h: Hito) => { const L = HITOS.filter((x) => x.era === h.era), k = L.indexOf(h), T = [24, 20, 25, 24, 28][h.era - 1]; return Math.floor(((k + 1) * T) / L.length) - Math.floor((k * T) / L.length); };
+export const puntosHito = (h: Hito) => { const L = HITOS.filter((x) => x.era === h.era), k = L.indexOf(h), T = [14, 30, 25, 24, 28][h.era - 1]; return Math.floor(((k + 1) * T) / L.length) - Math.floor((k * T) / L.length); };
 /** v0.99.380: las partidas con la lista vieja de hitos siguen por donde iban: no pierden ningún edificio ni cobran dos veces los puntos.
  *  Se cuentan como hechos los hitos nuevos que ya tenían cumplidos por gente (o por edificios sabidos). */
-export const VERSION_HITOS = 2;
+export const VERSION_HITOS = 3; // 3: la Tribal con 24 edificios (v0.99.388)
 function ponerAlDia(s: Saber, pob: number, era: number) {
   if (s.vh === VERSION_HITOS) return;
   s.vh = VERSION_HITOS; if (!s.hitos) return; // sin ninguno hecho no hay nada que traducir

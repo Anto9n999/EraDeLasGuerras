@@ -85,7 +85,7 @@ describe('Embajada (v0.20c)', () => {
     expect(E.defensaVista(eco, 47)).toBe('47');
   });
   it('se desbloquea con el mercado', () => {
-    const eco = E.nuevaEconomia();
+    const eco = E.nuevaEconomia(); eco.era = 2;
     expect(E.desbloqueado(eco, 'embajada')).toBe(false);
     eco.edificios.push({ id: 98, tipo: 'mercado', x: 0, y: 0, nivel: 1, obra: 0, obraTotal: 18, factor: 1 });
     expect(E.desbloqueado(eco, 'embajada')).toBe(true);
