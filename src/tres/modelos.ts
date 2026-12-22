@@ -8,6 +8,7 @@ import { FORMACIONES, FORMAS3D, MENUDO, TINTES, derrubio, faldon, pared } from '
 import { SITIOS } from './sitios';
 import { REINOS } from './reinos';
 import { ALCAZAR } from './alcazar';
+import { HUMOS, MEDIEVAL } from './medieval';
 export { P, TINTES };
 const TRIBALES = ['pesqueria', 'ganaderia', 'despensa', 'mercado', 'cuartel', 'torre', 'trampa', 'foso', 'puesto', 'campo_tiro', 'establo', 'corral', 'criadero', 'domador', 'plaza', 'herbolario', 'oratorio', 'cementerio'];
 export const ESC = 52; // lo que sube cada nivel del terreno
@@ -28,6 +29,7 @@ export function modelos(): Modelo[] {
   for (const [n, f] of Object.entries(SITIOS)) m('s_' + n, f, n === 'mz_forja' ? [[24, -14, 108]] : n === 'descanso' ? [[0, 14, 16]] : n === 'fortalezacaida' ? [[-60, 10, 20], [70, -30, 20]] : []);
   for (const [n, f] of Object.entries(REINOS)) m('r_' + n, f, n === 'f_fabrica' ? [[50, -34, 144], [24, -34, 122]] : n === 'm_forja' ? [[78, -46, 234], [-80, -50, 198]] : n === 'taberna' ? [[-30, 0, 72]] : []);
   for (const [n, f] of Object.entries(ALCAZAR)) m('k_' + n, f, n === 'rd' ? [[-8, -2, 16]] : n === 'ra' ? [[8, 8, 11]] : []);
+  for (const [n, f] of Object.entries(MEDIEVAL)) { const h: number[][] = []; HUMOS.length = 0; m('h_' + n, f, h); h.push(...HUMOS, ...(n === 'herreria' ? [[28, -33, 90]] : [])); }
   m('cascada', (e) => { e.objeto(); e.marca = 2; e.cara([-24, 1.5, ESC], [48, 0, 0], [0, 0, -ESC], [0, 1, 0], (u, v) => { const q = ruido(u / 3.2, v / 40, 43); return { m: P.agua, t: v > ESC - 7 ? 6 : v < 3 ? 5 : q > 0.66 ? 5.6 : q > 0.4 ? 4.4 : 3.4, fijo: true }; }); e.marca = 0; });
   // marcas de las casillas al colocar un edificio, y flecha de la puerta
   for (const [n, p, t] of [['si', P.hierba, 6], ['no', P.roja, 4]] as const) m(n, (e) => { e.objeto(); e.cara([-24, -24, 0.9], [48, 0, 0], [0, 48, 0], [0, 0, 1], (u, v) => { const d = Math.min(u, v, 48 - u, 48 - v); return d < 1 ? null : d < 3 ? { m: p, t, fijo: true } : (Math.floor(u) + Math.floor(v)) % 2 ? null : { m: p, t: t - 1, fijo: true }; }, false); });

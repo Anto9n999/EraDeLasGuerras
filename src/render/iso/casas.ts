@@ -83,14 +83,15 @@ export function puerta(e: Escena, f: Fachada, u: number, z: number, w: number, h
 
 interface Cuerpo { eje: 'x' | 'y'; c: [number, number]; a: number; l0: number; l1: number; z0: number; alto: number; pend: number; vuelo: number }
 /** cuerpo de casa: cuatro muros y tejado a dos aguas. eje = hacia dónde corre la cumbrera; a = medio ancho */
-export function cuerpo(e: Escena, q: Cuerpo, mu: { m: string[]; s: number; entramado: boolean; plantas: number }, tej: string[]) {
+export function cuerpo(e: Escena, q: Cuerpo, mu: { m: string[]; s: number; entramado: boolean; plantas: number; /** muros de piedra en vez de enlucido */ sillar?: boolean }, tej: string[]) {
+  const muro = (q: Muro): Tinta => { const f = enlucido(q), g = silleria(q.m, q.s, 6); return mu.sillar ? (u, v) => f(u, v) && g(u, v) : f; };
   const { a, l0, l1, z0, alto, pend, vuelo } = q, W = (p: number, t: number, z: number): V3 => (q.eje === 'y' ? [q.c[0] + t, q.c[1] + p, z] : [q.c[0] + p, q.c[1] + t, z]), D = (p: number, t: number, z: number): V3 => (q.eje === 'y' ? [t, p, z] : [p, t, z]);
   const zA = z0 + alto, zC = zA + a * pend, L = l1 - l0, hp = alto / mu.plantas;
   e.objeto(); // zócalo de piedra
   e.caja(W(l0 - 1.6, -a - 1.6, 0), W(l1 + 1.6, a + 1.6, z0), () => silleria(P.piedra, mu.s + 2, 5));
   e.objeto(); const base = { alto, m: mu.m, entramado: mu.entramado, plantas: mu.plantas, hp };
-  for (const k of [-1, 1]) e.cara(W(l0, a * k, zA), D(L, 0, 0), [0, 0, -alto], D(0, k, 0), enlucido({ ...base, largo: L, s: mu.s + k }));
-  for (const [p, k] of [[l0, -1], [l1, 1]]) e.cara(W(p, -a, zC), D(0, 2 * a, 0), [0, 0, z0 - zC], D(k, 0, 0), enlucido({ ...base, largo: 2 * a, s: mu.s + 4 + k, pico: (u) => (a - Math.abs(u - a)) * pend }));
+  for (const k of [-1, 1]) e.cara(W(l0, a * k, zA), D(L, 0, 0), [0, 0, -alto], D(0, k, 0), muro({ ...base, largo: L, s: mu.s + k }));
+  for (const [p, k] of [[l0, -1], [l1, 1]]) e.cara(W(p, -a, zC), D(0, 2 * a, 0), [0, 0, z0 - zC], D(k, 0, 0), muro({ ...base, largo: 2 * a, s: mu.s + 4 + k, pico: (u) => (a - Math.abs(u - a)) * pend }));
   // faldones, con vuelo, canto de madera y hilera de cumbrera
   const G = 3.2, av = a + vuelo, zF = zC + G, baja = av * pend;
   for (const k of [-1, 1]) {
@@ -101,7 +102,7 @@ export function cuerpo(e: Escena, q: Cuerpo, mu: { m: string[]; s: number; entra
   e.objeto(); for (let y = l0 - vuelo - 0.6, i = 0; y < l1 + vuelo; y += 6.2, i++) { const fin = Math.min(6.2, l1 + vuelo + 0.6 - y); e.cilindro(W(y, 0, zF - 0.6), q.eje === 'y' ? 1 : 0, fin, (t) => 2.5 + (t > 0.7 ? 0.5 : 0), (_, v) => ({ m: tej, t: 0.3 + (azar(i, 1, mu.s) - 0.5) * 0.8 + (v % 6.2 > fin - 1.2 ? 0.7 : v % 6.2 < 1 ? -1.4 : 0) }), liso(tej, -0.3), 3); }
   return { zA, zC, techo: (t: number) => zF - Math.abs(t) * pend, W };
 }
-function chimenea(e: Escena, x: number, y: number, z0: number, z1: number, s: number, humo: boolean) {
+export function chimenea(e: Escena, x: number, y: number, z0: number, z1: number, s: number, humo: boolean) {
   const r = 5.5; e.objeto(); e.caja([x - r, y - r, z0], [x + r, y + r, z1], () => silleria(P.piedra, s, 4.4)); e.objeto(); e.caja([x - r - 1.6, y - r - 1.6, z1], [x + r + 1.6, y + r + 1.6, z1 + 3], () => (u, v) => ({ m: P.piedra, t: 0.7 + (azar(u / 5, v, s) - 0.5) * 0.6 }));
   e.objeto(); e.cilindro([x, y, z1 + 3], 2, 6, (t) => 3 - t * 0.5, liso(P.parda, 0.4), (d, R) => ({ m: P.parda, t: d < R - 1 ? -4 : 1 }), 3);
   if (humo) { e.objeto(); for (let i = 0; i < 11; i++) { const t = i / 10, k = 0.7 + 0.5 * azar(i, 2, s); e.bola([x + Math.sin(i * 0.9) * 2 + t * 12, y - t * 12 + (i % 2) * 3 * t, z1 + 11 + t * 30], (1.8 + t * 4.4) * k, (i, j) => ({ m: P.humo, t: azar(i >> 1, j >> 1, s) > 0.8 ? 0 : 0.8 }), false); } }
