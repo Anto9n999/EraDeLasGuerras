@@ -1,0 +1,69 @@
+/** v0.99.408: LA INTERFAZ DE LA CIUDAD, como en los constructores de ciudades de siempre:
+ *  - arriba, UNA línea fina: la ciudad, los recursos, la hora y la próxima horda;
+ *  - abajo, UNA barra: a la izquierda lo que se construye (cada categoría abre una tira con sus edificios),
+ *    en medio lo que se gobierna (vecinos, tropas, palacio, mundo) y al final el Rey;
+ *  - nada se repite. Los botones de siempre siguen existiendo escondidos: esta barra los pulsa. */
+export interface BotonCi { id: string; nombre: string; ico: string; tecla?: string; nuevo?: boolean; activo?: boolean; ayuda?: string }
+export interface GrupoCi { id: string; nombre: string; ico: string; que: string; botones: BotonCi[]; extra?: string }
+export interface ApCi { id: string; nombre: string; ico: string; n: number; ayuda: string; nuevo?: boolean }
+export interface VistaCi {
+  ciudad: boolean; rey: boolean; nombre: string; sub: string; escudo: string;
+  recursos: { ico: string; v: string; cap?: number; t: string; mal: boolean; lleno: boolean; ayuda: string }[];
+  fecha: string; hora: string; fechaAyuda: string; horda: { txt: string; clase: string; ayuda: string } | null; red: { clase: string; ayuda: string };
+  calles: { ico: string; activo: boolean } | null; aps: ApCi[]; ap: string | null; grupos: GrupoCi[]; elegir: BotonCi | null; vista: BotonCi | null; saber: BotonCi | null;
+}
+export interface AccionesCi { ap(id: string): void; calles(): void; boton(id: string): void; ciudad(): void; recursos(): void; horda(): void; extra(el: HTMLElement): void; icono(n: string): string; sonido(): void }
+
+let abierto: string | null = null, firmas: Record<string, string> = {}, A: AccionesCi | null = null, ultima: VistaCi | null = null;
+const attr = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const pon = (id: string, html: string) => { if (firmas[id] === html) return; firmas[id] = html; document.getElementById(id)!.innerHTML = html; };
+
+export function montar(ac: AccionesCi) {
+  A = ac;
+  const top = document.createElement('header'); top.id = 'ci-top'; top.dataset.test = 'ci-top';
+  top.innerHTML = '<button id="ci-ciudad" title="Ir a tu castillo (Q)"></button><button id="ci-rec" title=""></button><div id="ci-der"></div>';
+  const bar = document.createElement('nav'); bar.id = 'ci-barra'; bar.dataset.test = 'ci-barra';
+  document.body.append(top, bar); document.body.classList.add('ci');
+  document.getElementById('ci-ciudad')!.onclick = () => ac.ciudad();
+  document.getElementById('ci-rec')!.onclick = () => ac.recursos();
+  document.getElementById('ci-der')!.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ci],[data-ci-horda]'); if (!b) return; if (b.dataset.ci) ac.boton(b.dataset.ci); else ac.horda(); });
+  bar.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement, x = t.closest<HTMLElement>('[data-ci-extra],[data-ci],[data-ci-ap],[data-ci-calles],[data-ci-g]'); if (!x) return;
+    if (x.dataset.ciG) { abierto = abierto === x.dataset.ciG ? null : x.dataset.ciG; ac.sonido(); if (ultima) pintar(ultima); return; }
+    abierto = null;
+    if (x.dataset.ciExtra !== undefined) ac.extra(x); else if (x.dataset.ci) ac.boton(x.dataset.ci); else if (x.dataset.ciAp) ac.ap(x.dataset.ciAp); else ac.calles();
+    if (ultima) pintar(ultima);
+  });
+  document.addEventListener('pointerdown', (e) => { if (abierto && !(e.target as HTMLElement).closest('#ci-barra')) { abierto = null; if (ultima) pintar(ultima); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && abierto) { abierto = null; if (ultima) pintar(ultima); } });
+}
+const boton = (b: BotonCi, clase = '') => `<button class="ci-b ${clase}${b.activo ? ' activo' : ''}${b.nuevo ? ' nuevo' : ''}" data-ci="${b.id}" title="${attr(b.ayuda || b.nombre)}${b.tecla ? ` (${b.tecla})` : ''}"><img src="${b.ico}" alt=""><span>${b.nombre}</span></button>`;
+function grupo(g: GrupoCi): string {
+  if (g.botones.length === 1 && !g.extra) return boton(g.botones[0]);
+  const ab = abierto === g.id;
+  return `<div class="ci-g${ab ? ' abierto' : ''}"><button class="ci-b${g.botones.some((b) => b.nuevo) ? ' nuevo' : ''}${ab || g.botones.some((b) => b.activo) ? ' activo' : ''}" data-ci-g="${g.id}" title="${attr(g.que)}"><img src="${g.ico}" alt=""><span>${g.nombre}</span></button>${ab ? `<div class="ci-lista"><h5>${g.nombre}</h5>${g.botones.map((b) => `<button class="ci-f${b.activo ? ' activo' : ''}${b.nuevo ? ' nuevo' : ''}" data-ci="${b.id}" title="${attr(b.ayuda || '')}"><img src="${b.ico}" alt=""><span>${b.nombre}</span>${b.tecla ? `<kbd>${b.tecla}</kbd>` : ''}</button>`).join('')}${g.extra ?? ''}</div>` : ''}</div>`;
+}
+export function pintar(v: VistaCi) {
+  if (!A) return; ultima = v;
+  const top = document.getElementById('ci-top')!, bar = document.getElementById('ci-barra')!;
+  top.classList.toggle('rey', v.rey); bar.classList.toggle('rey', v.rey);
+  pon('ci-ciudad', v.ciudad ? `<img src="${v.escudo}" alt=""><span><b>${v.nombre}</b><small>${v.sub}</small></span>` : `<img src="${v.escudo}" alt=""><span><b>Sin reino</b><small>Elige dónde vivir</small></span>`);
+  const rec = document.getElementById('ci-rec')!; rec.hidden = !v.ciudad;
+  if (v.ciudad) pon('ci-rec', v.recursos.map((r) => `<span class="ci-r${r.lleno ? ' lleno' : ''}" title="${attr(r.ayuda)}"><img src="${r.ico}" alt=""><b>${r.v}</b>${r.t ? `<small class="${r.mal ? 'mal' : ''}">${r.t}</small>` : ''}${r.cap === undefined ? '' : `<i><i style="width:${Math.round(Math.min(1, r.cap) * 50) * 2}%"></i></i>`}</span>`).join(''));
+  pon('ci-der', `<span class="ci-hora" title="${attr(v.fechaAyuda)}"><b>${v.hora}</b><small>${v.fecha}</small></span>${v.horda ? `<button class="ci-horda ${v.horda.clase}" data-ci-horda title="${attr(v.horda.ayuda)}"><img src="${A.icono('cuerno')}" alt=""><b>${v.horda.txt}</b></button>` : ''}<button class="ci-m" data-ci="b-ayuda" title="Ayuda y teclas (H)"><img src="${A.icono('ayuda')}" alt=""></button><button class="ci-m" data-ci="b-opciones" title="Ajustes (O)"><img src="${A.icono('engranaje')}" alt=""><i class="ci-red ${v.red.clase}" title="${attr(v.red.ayuda)}"></i></button>`);
+  let h = '';
+  if (!v.ciudad) h = v.elegir ? boton(v.elegir, 'grande') : '';
+  else if (v.rey) h = (v.vista ? boton(v.vista, 'cambia') : '') + v.grupos.filter((g) => g.id !== 'ciudad').map(grupo).join('') + (v.saber ? boton(v.saber) : '');
+  else {
+    h = (v.calles ? `<button class="ci-b${v.calles.activo ? ' activo' : ''}" data-ci-calles data-test="ci-calles" title="Trazar calles, rampas y muelles (K)"><img src="${v.calles.ico}" alt=""><span>Calles</span></button>` : '')
+      + v.aps.map((a) => `<button class="ci-b ed${v.ap === a.id ? ' activo' : ''}${a.nuevo ? ' nuevo' : ''}" data-ci-ap="${a.id}" data-test="ap-${a.id}" title="${attr(a.ayuda)}"><img src="${a.ico}" alt=""><span>${a.nombre}</span></button>`).join('')
+      + (v.grupos.length || v.saber ? '<hr>' : '') + v.grupos.map(grupo).join('') + (v.saber ? boton(v.saber) : '') + (v.vista ? '<hr>' + boton(v.vista, 'cambia') : '');
+  }
+  pon('ci-barra', h); bar.hidden = !h;
+}
+/** dónde está ahora lo que señala el tutorial («#b-mochila» → el botón de la barra, o el grupo que lo guarda) */
+export function dondeCi(id: string): string | null {
+  const v = ultima; if (!v) return null;
+  if (document.querySelector(`#ci-barra [data-ci="${id}"], #ci-der [data-ci="${id}"]`)) return `[data-ci="${id}"]`;
+  const g = v.grupos.find((x) => x.botones.some((b) => b.id === id)); return g ? `[data-ci-g="${g.id}"]` : null;
+}

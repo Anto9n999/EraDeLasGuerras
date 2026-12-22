@@ -177,7 +177,7 @@ export const DEF: Record<TipoEd, DefEd> = {
   ...DEF_FE,
   casa: { nombre: 'Casa', desc: 'Aloja a 8 ciudadanos. Cada ciudadano paga impuestos en oro.', coste: { madera: 30 }, obra: 8, trabajadores: 0, vivienda: 8 },
   granja: {
-    nombre: 'Granja', desc: 'Produce comida. Rinde más en pradera y sabana. Trae su PARCELA de campos: 2 casillas a cada lado y detrás (deja libre la puerta); ahí no se puede construir, y da +25 %.', coste: { madera: 40 }, obra: 12, trabajadores: 4,
+    nombre: 'Granja', desc: 'Produce comida. Rinde más en pradera y sabana. Alrededor le pones los campos, de uno en uno: cuantos más, más cosecha.', coste: { madera: 40 }, obra: 12, trabajadores: 4,
     produce: { r: 'comida', porMin: 42, terreno: [T.PRADERA, T.SABANA, T.ESTEPA], radio: 3, modo: 'fertil' },
   },
   aserradero: {

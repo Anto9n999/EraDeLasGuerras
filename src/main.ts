@@ -319,6 +319,8 @@ import * as BD from './juego/bardas';
 import { conBarda } from './render/bardas';
 import * as ANL from './juego/anales';
 import * as PRP from './juego/preparativos';
+import * as UIC from './interfaz';
+import './interfaz.css';
 import * as MCO from './juego/menuConstruir';
 import { buscarRuta } from './juego/ruta';
 import * as BL from './juego/balance';
@@ -2516,14 +2518,14 @@ addEventListener('keydown', (e) => {
   if ((e.code === 'Enter' || e.code === 'NumpadEnter') && pintandoCamino && plan) { confirmarPlan(); return; }
   if (e.code === 'Escape' && moviendoCompania !== null) { moviendoCompania = null; avisar('Orden cancelada.'); return; }
   if (e.code === 'Escape' && tactico) { if (selTropas.size) { selTropas.clear(); avisar('Selección vacía. Esc otra vez para salir del modo táctico.'); } else alternarTactico(false); return; }
-  if (e.code === 'Escape') { if (eligiendoSitio) elegirSitio(false); else if (campoDe !== null) elegirCampos(null); else if (colocando) { colocando = null; moviendo = null; } else if ($('menu-construir').hidden || !menuArriba()) { seleccionar(null); cerrarMenu(); } }
+  if (e.code === 'Escape') { if (eligiendoSitio) elegirSitio(false); else if (campoDe !== null) elegirCampos(null); else if (colocando) { colocando = null; moviendo = null; } else if ($('tira-ed').hidden || !menuArriba()) { seleccionar(null); cerrarMenu(); } }
   if (en3D() && !escribiendo() && (e.code === 'Comma' || e.code === 'Period')) v3d!.motor.cam.giro += e.code === 'Comma' ? Math.PI / 12 : -Math.PI / 12;
   if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomObjetivo = Math.min(S_MAX, zoomObjetivo * 1.4);
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomObjetivo = Math.max(S_MIN, zoomObjetivo / 1.4);
   const dig = /^Digit([0-9])$/.exec(e.code);
   if (dig && document.getElementById('rueda')?.hidden === false) { elegirCompRueda(+dig[1] - 1); return; } // con la rueda abierta, 1-9 elige compañía
-  if (dig && $('menu-construir').hidden && estado.modo === 'rey' && !escribiendo()) { const c = consumibles()[(+dig[1] + 9) % 10]; if (c) usarObjeto(c); }
-  if (dig && !$('menu-construir').hidden) { const t = E.ORDEN_ED[(+dig[1] + 9) % 10 + (teclas.has('ShiftLeft') ? 10 : 0)]; if (t) elegirEdificio(t); }
+  if (dig && $('tira-ed').hidden && estado.modo === 'rey' && !escribiendo()) { const c = consumibles()[(+dig[1] + 9) % 10]; if (c) usarObjeto(c); }
+  if (dig && !$('tira-ed').hidden) { const t = E.ORDEN_ED[(+dig[1] + 9) % 10 + (teclas.has('ShiftLeft') ? 10 : 0)]; if (t) elegirEdificio(t); }
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
 });
 addEventListener('keyup', (e) => {
@@ -2682,6 +2684,7 @@ function barraTrazo() {
   $('bt-castillo').hidden = !estado.ciudad || !AZ.abierto(era, estado.ciudad.nivel);
   const txt = trazo === 'castillo' ? barraCastillo() : trazo === 'muelle' ? `⚓ Muelle · ${cs(ARD.costeMuelle(era))} por casilla · arrastra sobre el agua desde la orilla (cerca de tu ciudad) · cada ${ARD.CASILLAS_AMARRE} casillas, un amarre para un barco de guerra · tienes ${am} amarre${am === 1 ? '' : 's'}` : trazo === 'rampa' ? `⛰ Rampa · ${cs(M.COSTE_RAMPA)} · toca el borde recto de un acantilado para tallar una rampa: tu gente, tus tropas y tú podréis subir y bajar por ahí` : trazo === 'distrito' ? `🗺 Distritos · gratis · arrastra para pintar el distrito elegido (sobre él, lo borra) · ${distrito}` : trazo === 'parada' ? `🚏 Parada · ${cs(LN.COSTE_PARADA)} · toca un camino (o una parada para quitarla) · ${linea}` : trazo === 'calzada' ? `Calzada principal · ${cs(K.COSTE_CALZADA)} sobre un camino · ${String(K.CAP_CALZADA).replace(".", ",")}× tráfico y más rápida${trafico}` : trazo === 'camino' ? `Camino · ${cs(K.COSTE_CAMINO)} por casilla${trafico}` : `${MU.nombreMuro(era, trazo)} · ${cs(MU.costeMuro(era, trazo))} · aguanta ${MU.vidaMax(era, trazo)}`;
   $('bt-modo').hidden = trazo === 'parada' || trazo === 'rampa' || trazo === 'castillo'; $('bt-poner').classList.toggle('activo', !trazoQuita); $('bt-quitar').classList.toggle('activo', trazoQuita);
+  { const def = ['muro', 'puerta', 'torreon'].includes(trazo), pob = estado.eco.poblacion, ve: Record<string, boolean> = { camino: !def, calzada: !def && era >= 2, rampa: !def, parada: !def && (era >= 3 || !!estado.eco.lineas?.length), distrito: !def && (pob >= 40 || era >= 2), muelle: !def && (era >= 2 || !!estado.eco.muelles?.length), muro: def, puerta: def, torreon: def }; b.querySelectorAll<HTMLElement>('[data-trazo]').forEach((x) => { if (x.id !== 'bt-castillo') x.hidden = ve[x.dataset.trazo!] === false && x.dataset.trazo !== trazo; }); }
   b.classList.toggle('de-castillo', trazo === 'castillo'); // solo las estancias: así tapa menos
   const firma = trazo + '|' + trazoQuita + '|' + lineaSel + '|' + distritoSel + '|' + txt;
   if (b.dataset.f === firma) return;
@@ -7016,7 +7019,7 @@ function revisarPiezasUI(dt: number) {
   const yaMismo = nv.filter((i) => DB.AL_FUNDAR.includes(i));
   if (yaMismo.length) nv = yaMismo; else if (nv.length && ya - ultPieza > 12000 && !document.querySelector('#carta-hito:not(.fuera)')) { nv = nv.slice(0, 1); ultPieza = ya; } else nv = [];
   if (!nv.length) return;
-  for (const i of nv) { estado.desbloqueado[i] = 1; nuevoHasta[i] = Date.now() + 45000; if (i !== 'minimapa' && i !== 'guia_mina') avisar(`🔓 Nuevo: ${DB.PIEZAS[i].icono} ${DB.PIEZAS[i].nombre} — ${DB.PIEZAS[i].pista}`, 'bien'); }
+  for (const i of nv) { estado.desbloqueado[i] = 1; nuevoHasta[i] = Date.now() + 45000; if (!DB.AL_FUNDAR.includes(i) && i !== 'minimapa' && i !== 'guia_mina') avisar(`🔓 Nuevo: ${DB.PIEZAS[i].icono} ${DB.PIEZAS[i].nombre} — ${DB.PIEZAS[i].pista}`, 'bien'); }
   if (nv.length) A.sonar('terminado', 0.6);
   actualizarBotones(); guardar();
 }
@@ -7036,7 +7039,7 @@ function actualizarBotones() {
   $('b-ciudad').hidden = !c;
   ab('b-construir', 'construir'); ab('b-caminos', 'caminos'); ab('b-orden', 'orden'); ab('b-mochila', 'mochila'); ab('b-ciudadania', 'ciudadanos'); ab('b-corona', 'rey'); ab('b-arbol', 'saber'); ab('b-libro', 'libro'); ab('b-diario', 'diario'); ab('b-capas', 'capas'); ab('b-harem', 'harem'); ab('b-panteon', 'panteon'); ab('b-fama', 'fama'); ab('b-tactico', 'tactico'); ab('b-mando', 'mando'); ab('b-imperios', 'imperios'); ab('b-reinos', 'reinos'); ab('b-vista', 'vista');
   $('mapa-caja').classList.toggle('oculto-prog', !estado.desbloqueado.minimapa);
-  $('b-construir').classList.toggle('activo', !$('menu-construir').hidden);
+  $('b-construir').classList.toggle('activo', !$('tira-ed').hidden);
   $('b-caminos').classList.toggle('activo', pintandoCamino);
   $('b-orden').querySelector('span')!.textContent = estado.mil.unidades.some((u) => u.orden) ? 'Tropas: con órdenes' : estado.mil.orden === 'seguir' ? 'Tropas: te siguen' : 'Tropas: defienden';
   $('b-mando').classList.toggle('activo', moviendoCompania !== null);
@@ -7058,7 +7061,7 @@ const GRUPOS_DOCK: { id: string; ico: () => string; nombre: string; que: string;
 let dockAbierto: string | null = null;
 const ICONO_BOTON: Record<string, string> = { 'b-pantalla': 'pantalla', 'b-ayuda': 'ayuda', 'b-opciones': 'engranaje', 'b-capas': 'mapa', 'b-diario': 'lista', 'b-harem': 'anillo', 'b-panteon': 'tridente', 'b-libro': 'libro', 'b-fama': 'bandera', 'b-genealogia': 'linaje', 'b-salon': 'trono' };
 /** icono de cada apartado del menú de construir: la foto de su primer edificio (como en los city builders) */
-const ICO_AP_ED: Record<string, TipoEd> = {};
+const ICO_AP_ED: Record<string, TipoEd> = { ciudad: 'casa', recursos: 'granja', industria: 'herreria', comercio: 'mercado', servicios: 'bomberos', ciencia: 'biblioteca', ejercito: 'cuartel', defensa: 'torre', bestias: 'criadero', maravillas: 'coloso' };
 function icoApartado(a: { id: string; subs: { eds: TipoEd[] }[] }) {
   const t = ICO_AP_ED[a.id] ?? a.subs.find((x) => x.eds.length)?.eds[0];
   return t ? fotoEd(t) : iconoUI('martillo');
@@ -7094,7 +7097,7 @@ function montarDock() {
   $('b-opciones').classList.add('sup-ajustes');
   $('b-opciones').after($('red')); // v0.99.209: conexión junto a Ajustes
   { const bp = $('b-pantalla'); bp.className = ''; bp.removeAttribute('title'); bp.innerHTML = `<img src="${iconoUI('pantalla')}" alt=""> Pantalla completa`; bp.classList.add('op-pantalla'); $('b-repetir-tut').before(bp); }
-  document.body.append(d);
+  document.body.append(d); montarInterfaz();
   d.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
     const tab = t.closest<HTMLElement>('[data-dk]');
@@ -7190,6 +7193,49 @@ function actualizarDock() {
     w.hidden = !hayCol && bs.every((b) => b.hidden || (b.id === 'b-rey' && w.dataset.g === 'ejercito')); // v0.99.380: sin tropas ni mochila aún no hay pestaña de Ejército
     w.classList.toggle('nuevo', bs.some((b) => !b.hidden && b.classList.contains('nuevo')));
     w.classList.toggle('activo', bs.some((b) => !b.hidden && b.classList.contains('activo')));
+  });
+}
+/** v0.99.408: junta lo que enseñan la línea de arriba y la barra de abajo (src/interfaz.ts) */
+const NOMBRE_AP: Record<string, string> = { ciudad: 'Ciudad', recursos: 'Recursos', industria: 'Industria', comercio: 'Comercio', servicios: 'Servicios', ciencia: 'Ciencia', ejercito: 'Cuarteles', defensa: 'Defensa', bestias: 'Bestias', maravillas: 'Maravillas' };
+const GRUPOS_CI: { id: string; ico: () => string; nombre: string; que: string; ids: string[] }[] = [
+  { id: 'ciudad', ico: () => iconoPanel.gente, nombre: 'Vecinos', que: 'Vecinos: ánimo, oficios, encargos y mapas de información', ids: ['b-ciudadania', 'b-diario', 'b-capas'] },
+  { id: 'ejercito', ico: () => iconoUI('espadas'), nombre: 'Tropas', que: 'Tropas: órdenes, modo táctico y oficiales', ids: ['b-orden', 'b-tactico', 'b-mando'] },
+  { id: 'palacio', ico: () => iconoCorona, nombre: 'Palacio', que: 'Palacio: tu Rey, su mochila, el trono y la familia', ids: ['b-corona', 'b-mochila', 'b-salon', 'b-harem', 'b-panteon', 'b-genealogia'] },
+  { id: 'mundo', ico: () => iconoUI('mundo'), nombre: 'Mundo', que: 'Mundo: imperios, otros reinos, libro y fama', ids: ['b-imperios', 'b-reinos', 'b-libro', 'b-fama'] },
+];
+const apVistos = new Set<string>(JSON.parse(localStorage.getItem('era.apVistos') ?? '["ciudad","recursos"]') as string[]);
+function botonCi(id: string, nombre?: string): UIC.BotonCi | null {
+  const b = document.getElementById(id); if (!b || b.hidden) return null;
+  return { id, nombre: nombre ?? b.querySelector('span')?.textContent?.trim() ?? '', ico: id === 'b-mochila' ? iconoUI('mochila') : id === 'b-corona' ? spritesRey[0][0].toDataURL() : id === 'b-reinos' ? iconoUI('bandera') : id === 'b-ciudadania' ? iconoPanel.gente : b.querySelector('img')?.src ?? '', tecla: b.querySelector('kbd')?.textContent ?? '', nuevo: b.classList.contains('nuevo'), activo: b.classList.contains('activo'), ayuda: b.title.replace(/\s*\([^)]*\)$/, '') };
+}
+function pintarInterfaz() {
+  const c = estado.ciudad, ahora = Date.now(), h = CL.horaDe(ahora), rey = estado.modo === 'rey' && !!c, tiraAb = !$('tira-ed').hidden;
+  const recursos: UIC.VistaCi['recursos'] = [];
+  if (c) for (const el of document.querySelectorAll<HTMLElement>('#recursos .rec')) {
+    if (el.hidden) continue; const img = el.querySelector('img')?.src ?? '', b = el.querySelector('b'), sm = el.querySelector('small'); if (!b) continue;
+    const cp = b.querySelector('.cap')?.textContent, v = cp ? (b.textContent ?? '').slice(0, -cp.length) : b.textContent ?? '', cap = cp ? +cp.slice(1) : 0, id = b.id;
+    let t = (sm?.textContent ?? '').replace('/min', ''); if (id === 'r-pob') { t = `${E.felicidad(estado.eco)} %`; } else if (id === 'r-casa') { t = ''; } else if (id === 'r-pac') t = '';
+    recursos.push({ ico: img, v, cap: cap ? +v / cap : undefined, t, mal: !!sm?.classList.contains('neg'), lleno: b.classList.contains('lleno'), ayuda: id === 'r-pob' ? `Vecinos y ánimo. ${el.title}` : cap ? `${el.title}\nCaben ${cap}.` : el.title });
+  }
+  const grupos = GRUPOS_CI.map((g) => ({ id: g.id, nombre: g.nombre, ico: g.ico(), que: g.que, botones: g.ids.map((i) => botonCi(i)).filter((x): x is UIC.BotonCi => !!x), extra: g.id === 'ciudad' ? estado.eco.edificios.filter((b) => b.tipo === 'colonia' && b.obra <= 0).map((b, i) => `<button class="ci-f" data-ci-extra="${b.id}"><img src="${iconoUI('aldea')}" alt=""><span>Colonia ${i + 1}</span></button>`).join('') : '' })).filter((g) => g.botones.length || g.extra);
+  const aps = c ? MCO.APARTADOS.filter((a) => { const e = MCO.edificiosDe(a); return e.some((t) => visibleEd(t) && disponible(t)) || (a.id === 'defensa' && a.subs.some((x) => x.herramienta === 'muros') && estado.eco.edificios.length >= 6); }).map((a) => ({ id: a.id, nombre: NOMBRE_AP[a.id] ?? a.nombre, ico: icoApartado(a), n: 0, ayuda: `${a.nombre}: ${a.desc}`, nuevo: !apVistos.has(a.id) })) : [];
+  if (tiraAb && menuAp && !apVistos.has(menuAp)) { apVistos.add(menuAp); localStorage.setItem('era.apVistos', JSON.stringify([...apVistos])); }
+  const dirHora = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 6) * 10).padStart(2, '0')}`, ho = $('horda');
+  const vb = botonCi('b-vista', rey ? 'Ciudad' : 'Rey'); if (vb) { vb.ayuda = rey ? 'Volver a la ciudad, desde arriba' : 'Baja a la calle y mueve a tu Rey'; vb.activo = false; vb.ico = rey ? spriteCastillo[4].toDataURL() : spritesRey[0][0].toDataURL(); }
+  UIC.pintar({
+    ciudad: !!c, rey, nombre: c ? esc(c.nombre) : '', sub: c ? `Nivel ${c.nivel} · ${E.ERAS[E.eraDe(estado.eco) - 1].nombre}` : '', escudo: iconoCorona, recursos,
+    fecha: `${CL.NOMBRE_ESTACION[CL.estacionDe(ahora)]} · ${CL.NOMBRE_TIEMPO[tiempoRey]}`, hora: dirHora, fechaAyuda: `${$('i-terreno').textContent} ${$('i-altura').textContent}`,
+    horda: c && estado.mil.horda ? { txt: ho.classList.contains('ataque') ? 'Atacan' : `${Math.floor(hordaT / 60)}:${String(hordaT % 60).padStart(2, '0')}`, clase: ho.className, ayuda: ho.title } : null, red: { clase: $('red').className, ayuda: $('red').title },
+    calles: c && !$('b-caminos').hidden ? { ico: iconoCaminoUrl ??= iconoCamino(), activo: pintandoCamino && !['muro', 'puerta', 'torreon', 'castillo'].includes(trazo) } : null, aps, ap: tiraAb ? menuAp : null, grupos,
+    elegir: c ? null : botonCi('b-elegir'), vista: vb, saber: botonCi('b-arbol', 'Saber'),
+  });
+}
+let iconoCaminoUrl: string | undefined;
+function montarInterfaz() {
+  UIC.montar({
+    ap: tocarApartado, calles: () => { if (!$('tira-ed').hidden) cerrarMenu(); if (['muro', 'puerta', 'torreon', 'castillo'].includes(trazo) && !pintandoCamino) trazo = 'camino'; alternarCaminos(); pintarInterfaz(); }, boton: (id) => { $(id).click(); pintarInterfaz(); },
+    ciudad: () => { if (estado.ciudad) { if (estado.modo === 'rey') cambiarModo('aerea'); verCiudad(); seleccionar('castillo'); } }, recursos: abrirInventarioRec, horda: () => alternarHorda(), icono: iconoUI, sonido: () => A.sonar('clic'),
+    extra: (el) => { const b = estado.eco.edificios.find((x) => x.id === +el.dataset.ciExtra!); if (b && camaraLibre()) { cam.x = b.x + 1; cam.y = b.y + 1; if (zoomObjetivo < 16) zoomObjetivo = 24; seleccionar(b.id); } },
   });
 }
 /** Iconos pixel art de la barra de acciones (se hacen una vez, tras crear los sprites). */
@@ -7951,7 +7997,7 @@ function construir(tipo: TipoEd, x: number, y: number) {
   if (tipo === 'mina_yac') { const q = vetaPara(x, y); const nb = estado.eco.edificios[estado.eco.edificios.length - 1]; if (typeof q !== 'string') { nb.yac = { clave: q.clave, kind: q.kind, riq: q.riq, x: q.x, y: q.y }; avisar(`⛏ Mina sobre ${MN.INFO[q.kind].nombre.toLowerCase()} (${MN.RIQUEZA[q.riq].toLowerCase()}). Asígnale mineros y ten madera para los puntales.`, 'bien'); } }
   { const m = hechoSoc({ t: 'construir', tipo }); if (m) avisar(m, 'mal'); }
   if (tipo === 'granja') { const nb = estado.eco.edificios[estado.eco.edificios.length - 1]; nb.campos = []; elegirCampos(nb.id); }
-  A.sonar('construir'); apuntarReciente(tipo); // v0.99.195
+  A.sonar('construir');
   { const nb = estado.eco.edificios[estado.eco.edificios.length - 1]; if (JG.ajustes.destellos) rebotesEd.set(nb.id, performance.now()); JG.polvo(x + 1, y + 2, 18); JG.estallido(x + 1, y + 2, 10, JG.COLOR.polvo, 4, { g: 6, vida: 0.5, t: 0.2 }); JG.sacudir(0.1); }
   guardar();
   return true;
@@ -7960,7 +8006,7 @@ function construir(tipo: TipoEd, x: number, y: number) {
 /** v0.55: la barra de colocar en móvil (✖ cancelar · ☰ menú · ✔ construir). Se llama en cada fotograma. */
 let firmaBarraEd = '';
 function barraEd() {
-  const on = !!colocando && colocaMovil() && $('menu-construir').hidden;
+  const on = !!colocando && colocaMovil() && $('tira-ed').hidden;
   const bar = $('colocar-ed');
   if (bar.hidden === on) { bar.hidden = !on; document.body.classList.toggle('colocando-ed', on); firmaBarraEd = ''; }
   if (!on || !colocando) return;
@@ -8002,11 +8048,11 @@ function clicEnMundo(p: { x: number; y: number }) {
 const costeHtml = (c: Coste) =>
   E.RECURSOS.filter((r) => c[r]).map((r) => `<span class="coste ${estado.eco.rec[r] >= c[r]! ? '' : 'falta'}"><img src="${iconoRecurso[r]}" alt="">${c[r]}</span>`).join('') || '<span class="coste">gratis</span>';
 
-function alternarMenu() { if ($('menu-construir').hidden) abrirMenu(); else cerrarMenu(); }
+function alternarMenu() { if ($('tira-ed').hidden) abrirMenu(); else cerrarMenu(); }
 function abrirMenu() {
   if (!estado.ciudad) return avisar('Primero funda tu ciudad (F).');
   seleccionar(null);
-  $('menu-construir').hidden = false; $('menu-construir').classList.toggle('plegado', menuPlegado);
+  $('tira-ed').hidden = false;
   edDetalle = null;
   actualizarBotones();
   A.sonar('menu-abrir');
@@ -8014,8 +8060,8 @@ function abrirMenu() {
   pintarMenu();
 }
 function cerrarMenu() {
-  if (!$('menu-construir').hidden) A.sonar('menu-cerrar');
-  $('menu-construir').hidden = true; cerrarFicha();
+  if (!$('tira-ed').hidden) A.sonar('menu-cerrar');
+  $('tira-ed').hidden = true; cerrarFicha();
   colocando = null; moviendo = null;
   actualizarBotones();
 }
@@ -8027,7 +8073,7 @@ function elegirEdificio(t: TipoEd) {
   colocando = t; moviendo = null; fijoEd = null; firmaBarraEd = '';
   { const w = MCO.dondeEsta(t); if (w && !menuBusca) { menuAp = w.ap.id; menuSub = w.sub.id; firmaMenu = ''; } } // v0.99.9
   if (estado.modo === 'rey' && zoomObjetivo < 12) zoomObjetivo = 24;
-  if (colocaMovil()) { $('menu-construir').hidden = true; actualizarBotones(); return; } // v0.55: deja el mapa libre para colocar
+  if (colocaMovil()) { $('tira-ed').hidden = true; actualizarBotones(); return; } // v0.55: deja el mapa libre para colocar
   avisar(`Coloca ${E.DEF[t].nombre.toLowerCase()} dentro de tu territorio · Esc para cancelar`);
 }
 let firmaMenu = '';
@@ -8043,22 +8089,18 @@ let menuAp: string | null = null, menuSub: string | null = null, menuBusca = '';
 // (o al mantener pulsado en el móvil) con sus 4 vistas, coste, producción, requisitos y mejoras de era (fichaEdificio.ts).
 const fotoCache = new Map<string, string>();
 function fotoEd(t: TipoEd, lado = 0) {
-  const k = `${t}:${lado}:${E.eraDe(estado.eco)}`; let u = fotoCache.get(k);
+  const k = `${t}:${lado}:${E.eraDe(estado.eco)}${v3d ? '' : '-'}`; let u = fotoCache.get(k);
+  if (!u && v3d?.tieneModelo(t, E.eraDe(estado.eco))) { u = v3d.foto(t, E.eraDe(estado.eco), lado)!.toDataURL(); fotoCache.set(k, u); } // v0.99.408: el modelo 3D de la ciudad
   if (!u) { const ie = Math.min(4, Math.max(0, E.eraDe(estado.eco) - 1)), spr = (esRehecho(t) ? spriteEdEra[t]?.[ie] : t === 'casa' ? casaEra[ie] : spriteEra[t as 'granja']?.[ie]) ?? spriteEd[t]; u = (lado ? vistaRot(spr, lado).c : spr).toDataURL(); fotoCache.set(k, u); }
   return u;
 }
-const gruposPlegados = new Set<string>(JSON.parse(localStorage.getItem('era.gruposPlegados') ?? '[]') as string[]);
-let menuPlegado = localStorage.getItem('era.menuPlegado') === '1';
-function plegarMenu(si: boolean) { menuPlegado = si; localStorage.setItem('era.menuPlegado', si ? '1' : '0'); $('menu-construir').classList.toggle('plegado', si); cerrarFicha(); A.sonar(si ? 'menu-cerrar' : 'menu-abrir'); }
 let menuSoloPuedo = localStorage.getItem('era.menuPuedo') === '1';
-const recientesEd = (): TipoEd[] => { try { return (JSON.parse(localStorage.getItem('era.recientes') ?? '[]') as TipoEd[]).filter((t) => E.DEF[t]); } catch { return []; } };
-function apuntarReciente(t: TipoEd) { try { localStorage.setItem('era.recientes', JSON.stringify([t, ...recientesEd().filter((x) => x !== t)].slice(0, 12))); } catch { /* sin almacenamiento */ } }
 function botonEd(t: TipoEd) {
   const tecla = (x: TipoEd) => { const i = E.ORDEN_ED.indexOf(x); return i < 0 || i >= 10 ? '' : String((i + 1) % 10); };
   const dd = E.DEF[t], fi = FED.fichaEdificio(t, estado.eco, estado.ciudad?.nivel ?? 1, trucos.libre), bloq = fi.estado === 'era' || fi.estado === 'bloqueado' || fi.estado === 'hecho';
-  const sello = fi.estado === 'era' ? `<span class="ed2-sello"><img src="${iconoUI('candado')}" alt=""> Era ${fi.era}</span>` : fi.estado === 'bloqueado' ? `<span class="ed2-sello"><img src="${iconoUI('candado')}" alt=""></span>` : fi.estado === 'hecho' ? '<span class="ed2-sello ok">Tuyo</span>' : '';
-  return `<button class="ed2 ${colocando === t ? 'activo' : ''} ${fi.estado}" data-ed="${t}" data-test="ed-${t}" ${bloq ? 'aria-disabled="true"' : ''}>
-    ${tecla(t) ? `<kbd>${tecla(t)}</kbd>` : ''}${sello}<span class="ed2-foto"><img src="${fotoEd(t)}" alt=""></span><b>${dd.nombre}</b><small>${fi.estado === 'era' ? fi.nombreEra : costeHtml(dd.coste)}</small></button>`;
+  const sello = fi.estado === 'era' ? `<span class="te-sello"><img src="${iconoUI('candado')}" alt=""> Era ${fi.era}</span>` : fi.estado === 'bloqueado' ? `<span class="te-sello"><img src="${iconoUI('candado')}" alt=""></span>` : fi.estado === 'hecho' ? '<span class="te-sello ok">Tuyo</span>' : '';
+  return `<button class="te-ed ${colocando === t ? 'activo' : ''} ${fi.estado}" data-ed="${t}" data-test="ed-${t}" ${bloq ? 'aria-disabled="true"' : ''}>
+    ${tecla(t) ? `<kbd>${tecla(t)}</kbd>` : ''}${sello}<img class="te-foto" src="${fotoEd(t)}" alt=""><b>${dd.nombre}</b><small>${fi.estado === 'era' ? fi.nombreEra : costeHtml(dd.coste)}</small></button>`;
 }
 /** Edificios que se pueden levantar ya (sin candado, de tu era): para el contador de cada apartado. */
 const disponible = (t: TipoEd) => !E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1) && (E.DEF[t].era ?? 1) <= E.eraDe(estado.eco);
@@ -8071,57 +8113,46 @@ const alAlcance = (t: TipoEd) => {
 };
 const filtroPuedo = (t: TipoEd) => !menuSoloPuedo || (disponible(t) && E.puedePagar(estado.eco, E.DEF[t].coste));
 function pintarMenu() {
-  const m = $('menu-construir');
+  const m = $('tira-ed');
   if (m.hidden) return;
-  if (m.dataset.v !== '3') { // esqueleto fijo (el buscador no se repinta para no perder lo escrito)
-    m.dataset.v = '3';
-    m.innerHTML = `<div class="mc-cabeza"><b class="mc-titulo"><img class="mc-tico" src="${iconoUI('martillo')}" alt=""> Construir</b><span id="mc-migas"></span><input id="mc-busca" type="search" placeholder="Buscar…" autocomplete="off">
-      <label class="mc-filtro" title="Ocultar lo que aún no puedes construir o pagar"><input type="checkbox" id="mc-puedo" ${menuSoloPuedo ? 'checked' : ''}> Solo lo que puedo pagar</label><button data-plegar title="Plegar: deja solo los índices">▾</button><button data-cerrar title="Cerrar (Esc)">×</button></div>
-      <nav id="mc-cats" class="mc-cats"></nav><nav id="mc-subs" class="mc-subs"></nav><div id="mc-cuerpo"></div><div class="detalle" id="mc-detalle"></div>`;
+  if (m.dataset.v !== '4') { // esqueleto fijo (el buscador no se repinta para no perder lo escrito)
+    m.dataset.v = '4';
+    m.innerHTML = `<div class="te-cab"><nav id="mc-subs"></nav><input id="mc-busca" type="search" placeholder="Buscar edificio" autocomplete="off">
+      <label title="Ocultar lo que aún no puedes construir o pagar"><input type="checkbox" id="mc-puedo" ${menuSoloPuedo ? 'checked' : ''}> Puedo pagarlo</label><button class="te-x" data-cerrar title="Cerrar (Esc)">×</button></div><div id="mc-cuerpo"></div>`;
     ($('mc-busca') as HTMLInputElement).addEventListener('input', (e) => { menuBusca = (e.target as HTMLInputElement).value; firmaMenu = ''; pintarMenu(); });
     ($('mc-puedo') as HTMLInputElement).addEventListener('change', (e) => { menuSoloPuedo = (e.target as HTMLInputElement).checked; localStorage.setItem('era.menuPuedo', menuSoloPuedo ? '1' : '0'); firmaMenu = ''; pintarMenu(); });
+    $('mc-cuerpo').addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('mc-cuerpo').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false }); // la rueda pasa las tarjetas de lado
   }
-  if (!menuAp) menuAp = localStorage.getItem('era.menuAp') ?? 'ciudad';
+  if (!menuAp || !MCO.APARTADOS.some((a) => a.id === menuAp)) menuAp = 'ciudad';
   if (!menuSub) menuSub = 'todo';
-  const firma = E.ORDEN_ED.map((t) => +E.puedePagar(estado.eco, E.DEF[t].coste) + (E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1) ?? '')).join('') + colocando + edDetalle + menuAp + menuSub + menuBusca + menuSoloPuedo + menuTodo + (estado.eco.saber?.hitos ?? 0) + E.eraDe(estado.eco);
+  const firma = E.ORDEN_ED.map((t) => +E.puedePagar(estado.eco, E.DEF[t].coste) + (E.motivoNoEdificio(estado.eco, t, estado.ciudad?.nivel ?? 1) ?? '')).join('') + colocando + menuAp + menuSub + menuBusca + menuSoloPuedo + menuTodo + !!v3d + (estado.eco.saber?.hitos ?? 0) + E.eraDe(estado.eco);
   if (firma === firmaMenu) return;
   firmaMenu = firma;
-  const rec = recientesEd().filter(visibleEd);
-  const ap = menuAp === 'recientes' ? null : MCO.apartado(menuAp), sb = ap && menuSub !== 'todo' ? MCO.sub(ap, menuSub) : null;
-  // pestañas de apartados (siempre a la vista)
-  $('mc-cats').innerHTML = (rec.length ? `<button class="mc-cat ${menuAp === 'recientes' ? 'activo' : ''}" data-ap="recientes"><span class="mc-ico"><img src="${iconoUI('reloj')}" alt=""></span><b>Recientes</b></button>` : '') + MCO.APARTADOS.map((a) => {
-    const eds = MCO.edificiosDe(a); if (a.id !== menuAp && !a.subs.some((x) => x.herramienta) && !eds.some((t) => visibleEd(t) && alAlcance(t))) return '';
-    const n = eds.filter(disponible).length, puede = eds.some((t) => disponible(t) && E.puedePagar(estado.eco, E.DEF[t].coste));
-    return `<button class="mc-cat ${a.id === menuAp ? 'activo' : ''} ${puede ? 'puede' : ''}" data-ap="${a.id}" data-test="ap-${a.id}" title="${esc(a.desc)}"><span class="mc-ico"><img src="${icoApartado(a)}" alt=""></span><b>${a.nombre}</b>${n ? `<i>${n}</i>` : ''}</button>`;
-  }).join('');
-  // subapartados
-  $('mc-subs').innerHTML = ap ? `<button class="mc-sub ${!sb ? 'activo' : ''}" data-sub="todo">Todo</button>` + ap.subs.map((x) => {
-    if (!x.herramienta && sb?.id !== x.id && !x.eds.some((t) => visibleEd(t) && alAlcance(t))) return '';
-    const n = x.eds.filter(disponible).length, ico = x.herramienta ? `<img class="mc-sico" src="${iconoUI(x.herramienta === 'muros' ? 'muro' : x.herramienta === 'rampas' ? 'rampa' : 'camino')}" alt="">` : '';
-    return `<button class="mc-sub ${sb?.id === x.id ? 'activo' : ''} ${x.herramienta ? 'herr' : ''} ${n || x.herramienta ? '' : 'vacio'}" data-sub="${x.id}" data-test="sub-${x.id}" title="${esc(x.desc)}">${ico}${x.nombre}${n ? ` <i>${n}</i>` : ''}</button>`;
-  }).join('') : '';
-  $('mc-migas').innerHTML = ap ? `${ap.nombre}${sb ? ` › <b>${sb.nombre}</b>` : ''}` : menuAp === 'recientes' ? 'Lo último que has construido' : '';
+  const ap = MCO.apartado(menuAp)!, sb = menuSub !== 'todo' ? MCO.sub(ap, menuSub) : null, q = MCO.normal(menuBusca.trim());
+  const subs = ap.subs.filter((x) => x.herramienta === 'muros' || (!x.herramienta && x.eds.some((t) => visibleEd(t) && alAlcance(t))));
+  const btTodo = (n: number) => (n || menuTodo) && !trucos.libre ? `<button class="te-resto" data-resto title="${menuTodo ? 'Esconde lo que aún está lejos' : 'Enseña también lo que llegará más adelante'}">${menuTodo ? 'Menos' : `+${n}<small>más adelante</small>`}</button>` : '';
+  $('mc-subs').innerHTML = `<b>${q ? 'Buscar' : ap.nombre}</b>` + (subs.length > 1 && !q ? `<button class="te-sub ${!sb ? 'activo' : ''}" data-sub="todo">Todo</button>` + subs.map((x) => `<button class="te-sub ${sb?.id === x.id ? 'activo' : ''}" data-sub="${x.id}" data-test="sub-${x.id}" title="${esc(x.desc)}">${x.nombre}</button>`).join('') : '');
   let html = '';
-  const q = MCO.normal(menuBusca.trim());
-  const tarjetas = (l: TipoEd[], vacio: string) => { const v = l.filter(filtroPuedo); return v.length ? `<div class="mc-tira">${v.map(botonEd).join('')}</div>` : `<div class="mc-vacio">${l.length ? 'Nada que puedas pagar ahora aquí. Quita el filtro para verlo todo.' : vacio}</div>`; };
   if (q) {
-    const l = MCO.APARTADOS.flatMap((a) => a.subs.flatMap((x) => x.eds)).filter((t) => visibleEd(t) && (MCO.normal(E.DEF[t].nombre).includes(q) || MCO.normal(E.DEF[t].desc).includes(q)));
-    html = tarjetas([...new Set(l)], 'Nada se llama así.');
-  } else if (menuAp === 'recientes') html = tarjetas(rec, 'Aún no has construido nada.');
-  else if (ap && !sb) {
-    html = ap.subs.map((x) => {
-      if (x.herramienta) return `<div class="mc-grupo ${gruposPlegados.has(menuAp + ':' + x.id) ? 'cerrado' : ''}"><h4 data-grupo="${menuAp}:${x.id}">${x.nombre}</h4><button class="mc-herr" data-sub="${x.id}"><img src="${iconoUI(x.herramienta === 'muros' ? 'muro' : x.herramienta === 'rampas' ? 'rampa' : 'camino')}" alt=""> <b>${x.nombre}</b><small>${x.desc}</small></button></div>`;
-      const l = x.eds.filter((t) => visibleEd(t) && alAlcance(t) && filtroPuedo(t));
-      return l.length ? `<div class="mc-grupo ${gruposPlegados.has(menuAp + ':' + x.id) && !menuBusca ? 'cerrado' : ''}"><h4 data-grupo="${menuAp}:${x.id}">${x.nombre} <i class="mc-n">${l.length}</i> <small>${x.desc}</small></h4><div class="mc-tira">${l.map(botonEd).join('')}</div></div>` : '';
-    }).join('') || '<div class="mc-vacio">Aún no hay nada aquí: llega en eras futuras.</div>';
-  } else if (sb) html = tarjetas(sb.eds.filter((t) => visibleEd(t) && alAlcance(t)), 'Aún no hay nada aquí: se abre más adelante.');
-  if (!q && ap && !trucos.libre) { // lo que queda por llegar: solo cuántos son
-    const n = (sb ? sb.eds : MCO.edificiosDe(ap)).filter((t) => { if (!visibleEd(t)) return false; const v = menuTodo; menuTodo = false; const a = alAlcance(t); menuTodo = v; return !a; }).length;
-    if (n) html += `<button class="mc-resto" data-resto>${menuTodo ? 'Ocultar lo que aún está lejos' : `${n} más por descubrir: ver todo`}</button>`;
+    const l = [...new Set(MCO.APARTADOS.flatMap((a) => a.subs.flatMap((x) => x.eds)).filter((t) => visibleEd(t) && (MCO.normal(E.DEF[t].nombre).includes(q) || MCO.normal(E.DEF[t].desc).includes(q))))].filter(filtroPuedo);
+    html = l.map(botonEd).join('') || '<p class="te-vacio">Nada se llama así.</p>';
+  } else {
+    html = (sb ? [sb] : subs).map((x) => {
+      if (x.herramienta) return `<button class="te-ed herr" data-sub="${x.id}"><img class="te-foto" src="${iconoUI('muro')}" alt=""><b>${x.nombre}</b><small>Traza en línea</small></button>`;
+      const l = x.eds.filter((t) => visibleEd(t) && alAlcance(t) && filtroPuedo(t)).sort((a, b) => +disponible(b) - +disponible(a));
+      return l.length ? `<section>${sb || subs.length < 2 ? '' : `<h6>${x.nombre}</h6>`}<div>${l.map(botonEd).join('')}</div></section>` : '';
+    }).join('');
+    const lejos = (sb ? sb.eds : MCO.edificiosDe(ap)).filter((t) => { if (!visibleEd(t)) return false; const v = menuTodo; menuTodo = false; const a = alAlcance(t); menuTodo = v; return !a; }).length;
+    html = (html || `<p class="te-vacio">${menuSoloPuedo ? 'Nada que puedas pagar ahora.' : 'Aún no hay nada aquí: llega más adelante.'}</p>`) + btTodo(lejos);
   }
-  $('mc-cuerpo').innerHTML = html;
-  const det = edDetalle ?? colocando;
-  $('mc-detalle').innerHTML = det ? `<b>${E.DEF[det].nombre}.</b> ${E.DEF[det].desc}` : ap ? `${ap.desc} <span class="mc-pista">${TACTIL ? 'Mantén pulsado' : 'Pasa el ratón por'} un edificio para ver su ficha.</span>` : `<span class="mc-pista">${TACTIL ? 'Mantén pulsado' : 'Pasa el ratón por'} un edificio para ver su ficha.</span>`;
+  const cu = $('mc-cuerpo'), x0 = cu.dataset.ap === menuAp + menuSub ? cu.scrollLeft : 0; cu.dataset.ap = menuAp + menuSub; cu.innerHTML = html; cu.scrollLeft = x0;
+}
+/** la barra de abajo abre (o cierra) una categoría de edificios */
+function tocarApartado(id: string) {
+  if (estado.modo === 'rey') cambiarModo('aerea');
+  const ab = !$('tira-ed').hidden; if (ab && menuAp === id && !menuBusca) return cerrarMenu();
+  menuAp = id; menuSub = 'todo'; menuBusca = ''; const bu = document.getElementById('mc-busca') as HTMLInputElement | null; if (bu) bu.value = ''; edDetalle = null; colocando = null; moviendo = null; if (pintandoCamino) alternarCaminos(false); cerrarFicha(); firmaMenu = '';
+  if (ab) { A.sonar('menu-abrir'); pintarMenu(); actualizarBotones(); } else abrirMenu();
 }
 /** Ficha flotante de un edificio: sus cuatro vistas, coste (lo que tienes y lo que falta), datos, requisitos y mejora de era. */
 function pintarFicha(t: TipoEd, ancla: HTMLElement | null, movil: boolean) {
@@ -8148,10 +8179,11 @@ const cerrarFicha = () => { const el = document.getElementById('mc-ficha'); if (
 /** v0.99.9: el tutorial señala un edificio del menú; si está dentro de otro apartado, señala el camino hasta él. */
 function focoMenu(sel: string | null): string | null {
   const m = sel?.match(/^\[data-ed="(\w+)"\]$/);
-  if (!m || document.querySelector(sel!)) return sel;
+  if (!m) { const b = sel?.match(/^#(b-[\w-]+)$/)?.[1]; if (sel === '#recursos') return '#ci-rec'; if (!b) return sel; return b === 'b-construir' ? '[data-ci-ap="ciudad"]' : b === 'b-caminos' ? '[data-ci-calles]' : UIC.dondeCi(b) ?? sel; }
+  if (document.querySelector(sel!)) return sel;
   const w = MCO.dondeEsta(m[1] as TipoEd);
   if (!w) return sel;
-  return menuAp !== w.ap.id ? `[data-ap="${w.ap.id}"]` : `[data-sub="${w.sub.id}"]`;
+  return menuAp !== w.ap.id || $('tira-ed').hidden ? `[data-ci-ap="${w.ap.id}"]` : `[data-sub="${w.sub.id}"]`;
 }
 /** Sube un nivel en el menú (Esc). true si había adónde subir. */
 function menuArriba() {
@@ -8170,7 +8202,7 @@ function menuArriba() {
     const b = t.closest<HTMLElement>('[data-fi-ed]'); if (b) { cerrarFicha(); elegirEdificio(b.dataset.fiEd as TipoEd); }
   });
   let pulsa: ReturnType<typeof setTimeout> | null = null, largo = false;
-  const mc = $('menu-construir');
+  const mc = $('tira-ed');
   mc.addEventListener('pointerover', (e) => {
     if ((e as PointerEvent).pointerType === 'touch') return;
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ed]'), t = (b?.dataset.ed as TipoEd) ?? null;
@@ -8191,19 +8223,7 @@ function menuArriba() {
   mc.addEventListener('click', (e) => {
     if (largo) { largo = false; e.preventDefault(); return; } // fue una pulsación larga: solo la ficha
     if ((e.target as HTMLElement).closest('[data-cerrar]')) return cerrarMenu();
-    if ((e.target as HTMLElement).closest('[data-plegar]')) return plegarMenu(true);
-    const gr = (e.target as HTMLElement).closest<HTMLElement>('[data-grupo]');
-    if (gr) { // desplegable de un subapartado
-      const k = gr.dataset.grupo!, cerrar = !gruposPlegados.has(k);
-      if (cerrar) gruposPlegados.add(k); else gruposPlegados.delete(k);
-      localStorage.setItem('era.gruposPlegados', JSON.stringify([...gruposPlegados]));
-      gr.parentElement!.classList.toggle('cerrado', cerrar); A.sonar('clic'); return;
-    }
     if ((e.target as HTMLElement).closest('[data-resto]')) { menuTodo = !menuTodo; localStorage.setItem('era.menuTodo', menuTodo ? '1' : '0'); firmaMenu = ''; A.sonar('menu-abrir'); return pintarMenu(); }
-    const apB = (e.target as HTMLElement).closest<HTMLElement>('[data-ap]');
-    if (apB && menuPlegado) { plegarMenu(false); if (apB.dataset.ap === menuAp) return; }
-    else if (apB && apB.dataset.ap === menuAp && !menuBusca) return plegarMenu(true);
-    if (apB) { menuAp = apB.dataset.ap!; menuSub = 'todo'; menuBusca = ''; ($('mc-busca') as HTMLInputElement).value = ''; edDetalle = null; if (menuAp !== 'recientes') localStorage.setItem('era.menuAp', menuAp); firmaMenu = ''; A.sonar('menu-abrir'); cerrarFicha(); return pintarMenu(); }
     const sbB = (e.target as HTMLElement).closest<HTMLElement>('[data-sub]');
     if (sbB) {
       const x = MCO.sub(MCO.apartado(menuAp), sbB.dataset.sub!);
@@ -8219,7 +8239,7 @@ function seleccionar(s: typeof seleccion) {
   if (s !== null && s !== seleccion) A.sonar('menu-abrir');
   seleccion = s;
   firmaPanel = '';
-  if (s !== null) $('menu-construir').hidden = true, (colocando = null);
+  if (s !== null) $('tira-ed').hidden = true, (colocando = null);
   pintarPanel();
 }
 let firmaPanel = '';
@@ -8352,7 +8372,15 @@ function pintarPanel() {
   }
   if (firma === firmaPanel) return;
   firmaPanel = firma;
-  p.innerHTML = `<button class="cerrar" data-acc="cerrar">✕</button>${html}`;
+  const sc = p.querySelector('.pe-cuerpo')?.scrollTop ?? 0, mismo = p.dataset.de === String(seleccion); p.dataset.de = String(seleccion);
+  p.innerHTML = `<header class="pe-cab"><img src="${b ? fotoEd(b.tipo) : spriteCastillo[Math.min(spriteCastillo.length - 1, c.nivel)].toDataURL()}" alt=""><div></div><button class="cerrar" data-acc="cerrar" title="Cerrar (Esc)">×</button></header><div class="pe-cuerpo">${html}</div><footer class="pe-pie"></footer>`;
+  const cu = p.querySelector<HTMLElement>('.pe-cuerpo')!, tit = p.querySelector('.pe-cab > div')!, pie = p.querySelector<HTMLElement>('.pe-pie')!, h3 = cu.querySelector('h3'), sub = h3?.nextElementSibling;
+  if (h3) tit.append(h3); if (sub?.classList.contains('sub')) { const t = sub.textContent ?? '', k = t.indexOf(' · '); if (b && k > 0) { const sm = document.createElement('small'); sm.textContent = t.slice(0, k); tit.append(sm); sub.textContent = t.slice(k + 3); } else tit.append(sub); }
+  for (const [ac, corto] of [['mejorar', ''], ['rotar', 'Girar'], ['mover', 'Mover'], ['derribar', 'Derribar']]) { // lo que se hace con cualquier edificio, siempre en el mismo sitio
+    const bt = cu.querySelector<HTMLButtonElement>(`.acciones > [data-acc="${ac}"]`); if (!bt) continue; const caja = bt.parentElement!, co = ac === 'mejorar' ? caja.querySelector('.costes') : null;
+    if (corto) { bt.title = bt.title || (bt.textContent ?? ''); bt.textContent = corto; } else bt.classList.add('pe-mejora'); pie.append(bt); if (co) bt.append(co); if (!caja.textContent?.trim()) caja.remove();
+  }
+  if (!pie.children.length) pie.remove(); if (mismo) cu.scrollTop = sc;
 }
 document.addEventListener('click', (e) => { // v0.99.54: elegir modelo de transporte
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-modelo]');
@@ -14157,7 +14185,7 @@ function pintarHorda(t: number, atacando: boolean) {
   const h = $('horda');
   if (!$('dlg-arbol').hidden) pintarArbol(); // v0.99.10: la investigación avanza con la ventana abierta
   if (!estado.ciudad) return;
-  h.className = atacando ? 'ataque' : t < 60 ? 'cerca' : '';
+  h.className = (atacando ? 'ataque' : t < 90 ? 'cerca' : '') + (hordaAbierta ? ' abierta' : '');
   // v0.99.4: se sabe qué clan viene: así se puede preparar el ejército adecuado
   const era = E.eraDe(estado.eco);
   if (!estado.mil.horda.clan || HO.clanCaido(estado.mil.horda.clan) || !HO.CLANES.some((x) => x.id === estado.mil.horda.clan && x.era <= era)) estado.mil.horda.clan = HO.siguienteClan(era, Math.random);
@@ -14175,9 +14203,10 @@ function pintarHorda(t: number, atacando: boolean) {
 }
 let hordaIni = 0, hordaAbierta = false;
 document.getElementById('horda')?.addEventListener('click', (e) => {
-  if ((e.target as HTMLElement).closest('[data-hd-preparar]')) { hordaAbierta = false; menuAp = 'defensa'; menuSub = 'todo'; if ($('menu-construir').hidden) abrirMenu(); else { firmaMenu = ''; pintarMenu(); } return; }
-  hordaAbierta = !hordaAbierta; A.sonar('clic'); pintarHorda(hordaT, hordaT === 0 && $('horda').classList.contains('ataque'));
+  if ((e.target as HTMLElement).closest('[data-hd-preparar]')) { hordaAbierta = false; $('horda').classList.remove('abierta'); $('tira-ed').hidden = true; tocarApartado('defensa'); return; }
+  alternarHorda();
 });
+function alternarHorda() { hordaAbierta = !hordaAbierta; A.sonar('clic'); pintarHorda(hordaT, hordaT === 0 && $('horda').classList.contains('ataque')); }
 
 function campamentosVisibles() { return memoVista('camp', campamentosVisibles0); }
 function campamentosVisibles0() {
@@ -18461,7 +18490,7 @@ function contextoTut(): TU.CtxTut {
   const dlg = (id: string) => !$(id).hidden;
   tutInicio ??= { x: cam.x, y: cam.y };
   return {
-    movido: Math.hypot(cam.x - tutInicio.x, cam.y - tutInicio.y), eligiendo: eligiendoSitio, ciudad: !!estado.ciudad, menuConstruir: !$('menu-construir').hidden, dlgFundar: dlg('dlg-fundar'),
+    movido: Math.hypot(cam.x - tutInicio.x, cam.y - tutInicio.y), eligiendo: eligiendoSitio, ciudad: !!estado.ciudad, menuConstruir: !$('tira-ed').hidden, dlgFundar: dlg('dlg-fundar'),
     colocando, tiene: tipos, panelAbierto: !$('panel-ed').hidden && seleccion !== null, asignados: eco.edificios.some((b) => b.asig !== undefined && b.asig > 0 && E.DEF[b.tipo].trabajadores > 0),
     dialogos: { mochila: dlg('dlg-mochila'), ciudadanos: dlg('dlg-ciudadania'), rey: dlg('dlg-rey'), imperios: dlg('dlg-imperios') }, caminos: pintandoCamino, modoAerea: estado.modo === 'aerea', calle: callesUnidas().size > 0,
     piezas: estado.desbloqueado, movil: TACTIL,
@@ -18548,6 +18577,7 @@ function hud() {
   pintarMenu();
   pintarPanel();
   pintarAccion();
+  pintarInterfaz();
 }
 
 /** Botón contextual (E) y barra de captura. */

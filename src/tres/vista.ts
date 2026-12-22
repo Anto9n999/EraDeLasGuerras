@@ -1,5 +1,6 @@
 // VISTA 3D del juego: traduce el mundo de siempre (casillas, niveles, biomas, edificios) a trozos para el motor. Los menús, las reglas y
 // los personajes son los mismos: main.ts dibuja cada personaje en 2D en su celda y aquí se coloca de pie dentro del mundo.
+import { foto } from './foto';
 import * as M from './terreno';
 import { ARTE, adorno, cortina, rgb } from './cuevas';
 import * as MP from '../render/mapa';
@@ -225,6 +226,7 @@ export async function crearVista(lienzo: HTMLCanvasElement) {
   /** sitio de lo que vuela: a la altura media de lo de alrededor, sin bajar nunca del suelo que tiene debajo */
   const aire = (x: number, y: number): V3 => { let s = 0, m = viva(x, y); for (let i = 0; i < 12; i++) { const a = i * 2.4, r = 1.4 + (i % 4) * 1.5, z = altura(x + Math.cos(a) * r, y + Math.sin(a) * r); s += z; } m = Math.max(m, s / 12); return [...local(x, y), m + 14]; };
   const ponerCapa = (c: HTMLCanvasElement | null, x: number, y: number, w: number, h: number) => { const [a, b] = local(x, y); motor.ponerCapa(c, a, b, w * U, h * U); };
-  return { motor, preparar, escala, minimo, mareaNueva: () => { ver++; }, ola, oleaje, calles, piezas, tieneModelo: (tipo: string, era: number) => !!partesDe(tipo, era, 0), aPantalla, aMundo, altura, sitio, aire, edificioEn, fantasma, marcar, aAltura, elegir, castillo3D, ponerCapa, medir: (W: number, H: number) => { if (lienzo.width !== W || lienzo.height !== H) { lienzo.width = W; lienzo.height = H; } } };
+  return { motor, preparar, escala, minimo, mareaNueva: () => { ver++; }, ola, oleaje, calles, piezas, tieneModelo: (tipo: string, era: number) => !!partesDe(tipo, era, 0),
+    /** el edificio en pequeño, para los menús (rot = cuartos de vuelta) */ foto: (tipo: string, era: number, rot = 0, an = 68, al = 60) => { const l = partesDe(tipo, era, 0); return l ? foto(l.map(([m, dx, dy]) => { const [x, y] = rot === 0 ? [dx, dy] : rot === 1 ? [-dy, dx] : rot === 2 ? [-dx, -dy] : [dy, -dx]; return [motor.cuerpo(m, rot), x, y] as [ReturnType<typeof motor.cuerpo>, number, number]; }), an, al) : null; }, aPantalla, aMundo, altura, sitio, aire, edificioEn, fantasma, marcar, aAltura, elegir, castillo3D, ponerCapa, medir: (W: number, H: number) => { if (lienzo.width !== W || lienzo.height !== H) { lienzo.width = W; lienzo.height = H; } } };
 }
 export type Vista = Awaited<ReturnType<typeof crearVista>>;

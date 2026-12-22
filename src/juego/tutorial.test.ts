@@ -13,10 +13,9 @@ describe('tutorial guiado', () => {
     TU.siguiente(e); TU.avanzar(e, c); expect(TU.actual(e, c)?.id).toBe('calle'); // v0.99.7: primero una calle
     TU.avanzar(e, { ...c, calle: true }); expect(TU.actual(e, { ...c, calle: true })?.id).toBe('construir');
   });
-  it('el foco de los edificios depende de si el menú está abierto', () => {
+  it('señala siempre el edificio (si la tira está cerrada, la interfaz señala su categoría)', () => {
     const casa = TU.NUCLEO.find((p) => p.id === 'casa')!;
-    expect(casa.foco!(base())).toBe('#b-construir');
-    expect(casa.foco!({ ...base(), menuConstruir: true })).toBe('[data-ed="casa"]');
+    expect(casa.foco!(base())).toBe('[data-ed="casa"]');
   });
   it('recorre todo el núcleo hasta el final', () => {
     const e = TU.nuevoTut(); const c = { ...base(), movido: 9, ciudad: true, menuConstruir: true, panelAbierto: true, asignados: true, tiene: { casa: true, granja: true, aserradero: true } };
