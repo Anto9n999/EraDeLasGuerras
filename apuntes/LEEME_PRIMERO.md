@@ -177,6 +177,11 @@ mapa de 128x128 (r = fila de paleta, g = nivel | 128 agua, b = clase, a = fila d
 En 3D las calles NO se dibujan en 2D: `v.calles()` desde main.ts. **Regla del usuario: rampa natural = ladera de tierra; escalera de piedra SOLO si la construye alguien** (`deObra` en `vista.ts`: `M.rampaHecha` o calle encima).
 En invierno nieva sobre árboles, rocas y tejados (menos en la Era Polar). Al cambiar de estación, `motor.vaciarFilas()`. Si va lento en el PC: bajar primero los arbolitos de compañía (`ESPESOS`).
 
+**VISTA 3D DE LEJOS (v0.99.400):** `src/tres/lejos.ts`, en su propio lienzo (`#juegolejos`), para `cam.s < 20` (`lejos3` en main.ts; un fotograma = `dibujarLejos3D`). Sin mallas: el sombreado busca por píxel dónde choca la mirada con el relieve,
+en cuadrículas de 1, 2, 4… 128 casillas por celda (`pasoPara`) que se leen poco a poco (`llenar`); mientras llega lo fino se ve lo del doble o el mundo entero. Ciudades = miniaturas hechas con los MISMOS modelos vistos desde arriba (`motor.cuerpo`, `v3d.piezas`, `ponerMini`):
+un edificio nuevo sale solo. Lo pintado en el suelo (calles, territorios, planos) va en una lámina (`ponerVia`); iconos y letreros, en 2D encima con `MP.ponerProyeccion(cam, v.aPantalla)`. Escala: `pixeles(s)`.
+Falta en 3D: el subsuelo de la Z5 y los campamentos, nidos y cuevas vistos de lejos (salen con su icono 2D). El 2D NO se quita hasta que el usuario lo pruebe en el PC.
+
 **ERA POLAR (6) EN 3D (v0.99.398, aspecto aprobado):** `src/tres/boreal.ts` (los 7, `BOREAL`; como los abre un hallazgo, salen siempre polares sea la era que sea). Los demás,
 con `enEpoca(6, …)`: piedra azul con runas, lajas de pizarra, plata y fuego azul (`azul`), SIN nieve; colores con `POLAR`, prefijo `n_`, murallas `mura6*`.
 `eco.era` nunca pasa de 5: la ciudad se VE polar con `eraVista()` (main.ts) = Éter + `polarAbierta()`. El atlas ocupa ya casi 4 capas (64 MB en la tarjeta) y el archivo 10 MB:
@@ -195,7 +200,6 @@ El 3D sigue APAGADO de fábrica hasta que el usuario lo pruebe en el PC (decidid
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.388: La Era Tribal, más sencilla y entera en 3D: se queda con 24 edificios (los demás llegan en la Era del Hierro), no hace falta hierro hasta entonces y se cambia de era desde la Plaza. En la Vista 3D ya tienen modelo todos los edificios tribales y las empalizadas, con puertas y torreones.
 - v0.99.389: Zona 1 en 3D, tanda A: terreno con lomas, dunas, orillas hundidas y acantilados naturales con la roca de cada bioma; un suelo distinto por bioma (dunas, lava, barro cuarteado, nieve, charcos); las 250 especies de árbol con su forma, su color y sus estaciones; plantas, rocas y formaciones raras (arcos, agujas, menhires, fumarolas).
 - v0.99.390: En 3D ya se ven los sitios para explorar: campamentos, nidos, cuevas, mazmorras, tesoros, ruinas, santuarios, guaridas de leyenda, fortalezas, lugares con historia (torres, estatuas, faros, arcos, atalayas), vetas y plantas que se recogen. Arreglado un cuelgue del combate al acercarse a la guarida del Dragón ancestral.
 - v0.99.391: Las ciudades de los demás reinos ya se ven en 3D, cada una con sus colores, sus tejados y su edificio emblemático; también las cinco maravillas (se ve cómo suben las obras), los puertos libres, los pasos de montaña y los castillos de otros jugadores. Arreglado: las obras en terreno alto se veían terminadas antes de tiempo.
@@ -207,3 +211,4 @@ El 3D sigue APAGADO de fábrica hasta que el usuario lo pruebe en el PC (decidid
 - v0.99.397: Era del Éter en 3D: 13 edificios nuevos (pozo y destilería de éter, colegio, jardín flotante, hangar, faro, Gran Reloj, basílica, sala de reliquias, panteón, templo del dragón, jardín de sanación y sanatorio) y todos los anteriores, el castillo y las murallas cambian a mármol y cristal. Abadía, campanario y relicario llegan ya en la medieval, y el templo de engranajes en la del Vapor.
 - v0.99.398: Era Polar en 3D: bastión de las nieves, invernadero termal, baños termales, aeropuerto boreal, santuario del norte, pabellón de las princesas y forja del ascenso. Al abrir el continente helado, toda la ciudad, el castillo y las murallas pasan a piedra azul con runas, pizarra oscura y plata. Con esto todos los edificios tienen ya su modelo 3D.
 - v0.99.399: Terreno 3D rehecho al nivel de la primera prueba: acantilados y orillas suaves, agua, hierba, bosques espesos, nieve limpia (también en tejados), calles propias de cada era y rampas naturales de tierra (escalera solo si la construyes)
+- v0.99.400: Vista 3D de lejos: al alejar la cámara, el mundo entero en relieve, con las ciudades en miniatura (mismos modelos), bosques, nieve, niebla y ventanas encendidas de noche

@@ -714,7 +714,7 @@ function obtener(nivel: number, cx: number, cy: number) {
 
 /** Borra los dibujos en caché del trozo de esa casilla (p. ej. al talar un árbol) para que se redibuje. */
 /** VISTA 3D: avisa de que ha cambiado una casilla (talar, despejar, rampas). */
-export const alCambiar = { f: null as ((x: number, y: number) => void) | null };
+export const alCambiar = { f: null as ((x: number, y: number) => void) | null, /** la vista 3D de lejos (src/tres/lejos.ts) */ lejos: null as ((x: number, y: number) => void) | null };
 /** VISTA 3D: modelo de cada adorno y sus colores (copa, tronco, fruto). Los que no están siguen saliendo con su dibujo. */
 type Tres = [string, string, string];
 const PARDO = '#6b4428', ARBOL3D: Record<string, Tres> = { arbol: ['#3f8f3a', PARDO, '#7ac050'], arbolFlorido: ['#5aa848', PARDO, '#f6a8c8'], arbolCerezo: ['#ee9ac0', '#5a3a2a', '#fff0f6'], arbolBlanco: ['#efe6ea', '#5a4a3a', '#ffffff'], arbolOtonoN: ['#d07828', PARDO, '#e8a040'], arbolOtonoA: ['#d8a830', PARDO, '#f0d060'], arbolOtonoR: ['#b8402a', PARDO, '#e07040'], arbolOtonoV: ['#8a9a3a', PARDO, '#c0b040'], arbolEscarcha: ['#cfe4f2', '#6a5a5a', '#ffffff'], arbolNacar: ['#f2e2f4', '#c8b0d0', '#ffffff'], arbolArcano: ['#7a4ac8', '#3a2a5a', '#d0a0ff'], selva: ['#2f7a2f', '#7a6a50', '#5aa83a'] };
@@ -740,7 +740,7 @@ export const coloresRoca = (suelo: number, nivel: number): Tres => { const r = s
 export const rgbSuelo = (t: number, nivel: number): number[] => estacional(t, nivel, RGB[t] as [number, number, number]);
 export const colorAgua = (t: number): number[] => AGUA_COL[t] ?? AGUA_COL[T.COSTA];
 export function invalidar(x: number, y: number) {
-  alCambiar.f?.(x, y);
+  alCambiar.f?.(x, y); alCambiar.lejos?.(x, y);
   cacheMu.clear(); // v0.99.78: las máscaras de los caminos también
   // v0.99.4: una casilla se dibuja también en los trozos vecinos (las copas de los árboles asoman hacia arriba y a
   // los lados: ver decorar). Hay que rehacerlos todos o queda medio árbol «fantasma» en el trozo de al lado.

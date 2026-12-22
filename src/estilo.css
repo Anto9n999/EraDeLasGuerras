@@ -26,8 +26,9 @@ html, body {
   font-family: var(--f-texto); line-height: 1.4; letter-spacing: 0.01em; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; -webkit-user-select: none; user-select: none;
 }
 #juego { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
-#juego3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-#juego3d[hidden] { display: none; }
+#juegolejos { image-rendering: pixelated; }
+#juego3d, #juegolejos { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#juego3d[hidden], #juegolejos[hidden] { display: none; }
 #juego.arrastrando { cursor: grabbing; }
 #juego.baja-res { image-rendering: pixelated; image-rendering: crisp-edges; } /* v0.99.341: lienzo a menos resolución, ampliado sin difuminar */
 [hidden] { display: none !important; }

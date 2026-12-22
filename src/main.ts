@@ -2063,7 +2063,7 @@ addEventListener('resize', redimensionar);
   sel.onchange = () => { calidad = sel.value as RD.Calidad; adapta.paso = 0; try { localStorage.setItem('era.calidad', calidad); } catch { /* sin almacenamiento */ } redimensionar(); }; }
 const aMundo = (px: number, py: number) => {
   let X = px * dpr, Y = py * dpr;
-  if (en3D()) return castilloBajo(X, Y) ?? v3d!.aMundo(X, Y);
+  if (en3D()) return lejos3 ? v3l!.aMundo(X, Y) : castilloBajo(X, Y) ?? v3d!.aMundo(X, Y);
   if (usaTercera()) { const q = PV.aPlano(proyeccion(), X, Y) ?? PV.aPlano(proyeccion(), X, proyeccion().cielo)!; X = q.x; Y = q.y; } // v0.83
   return { x: cam.x + (X - cam.W / 2) / cam.s, y: cam.y + (Y - cam.H / 2) / cam.s };
 };
@@ -2080,8 +2080,11 @@ function ponerAltaFidelidad(v: boolean) {
 }
 // ---------------- VISTA 3D (src/tres): el mismo juego y los mismos menús, con el terreno y los edificios en 3D ----------------
 let v3d: Vista | null = null, v3dPide = (() => { try { return new URLSearchParams(location.search).has('3d') || localStorage.getItem('era.vista3d') === 'si'; } catch { return false; } })(), v3dCarga = false;
-/** la vista 3D se usa de cerca; al alejarse mucho (o bajo tierra) sale el mapa de siempre */
-const en3D = () => v3dPide && !!v3d && !enInicio && cam.s >= 20 && cam.y < M.Y_SUP;
+/** la vista 3D, de cerca y de lejos; bajo tierra sale el mapa de siempre */
+let v3l: import('./tres/lejos').Lejos | null = null, lejos3 = false; // lejos3: este fotograma se ve desde lejos (src/tres/lejos.ts)
+const en3D = () => v3dPide && !!v3d && !enInicio && (cam.s >= 20 || lejos3) && cam.y < M.Y_SUP;
+/** punto del mapa (en casillas) que hay bajo la pantalla al ras del suelo */
+const plano3 = (X: number, Y: number): [number, number] => { if (lejos3) return v3l!.enPlano(X, Y, 0); const [a, b] = v3d!.motor.enPlano(X, Y, 0); return [a / 48, b / 48]; };
 const esc3 = () => Math.max(1, Math.min(10, Math.round(cam.s / 32)));
 function ponerVista3D(v: boolean) {
   v3dPide = v; try { localStorage.setItem('era.vista3d', v ? 'si' : 'no'); } catch { /* sin almacenamiento */ }
@@ -2089,7 +2092,7 @@ function ponerVista3D(v: boolean) {
 }
 function cargarVista3D() {
   if (v3d || v3dCarga) return; v3dCarga = true;
-  import('./tres/vista').then((m) => m.crearVista($<HTMLCanvasElement>('juego3d'))).then((v) => { v3d = v; }).catch((e) => { console.error(e); v3dCarga = false; v3dPide = false; $<HTMLInputElement>('op-3d').checked = false; avisar('Este equipo no puede mostrar la vista 3D: se sigue con la de siempre.', 'mal'); });
+  import('./tres/vista').then((m) => m.crearVista($<HTMLCanvasElement>('juego3d'))).then(async (v) => { v3d = v; const L = await import('./tres/lejos'); v3l = L.crearLejos($<HTMLCanvasElement>('juegolejos'), v.motor, mascara); }).catch((e) => { console.error(e); v3dCarga = false; v3dPide = false; $<HTMLInputElement>('op-3d').checked = false; avisar('Este equipo no puede mostrar la vista 3D: se sigue con la de siempre.', 'mal'); });
 }
 /** pasa un movimiento de la pantalla (derecha, abajo) al mapa, según hacia dónde mira la cámara */
 function giro3D(x: number, y: number): [number, number] { if (!en3D()) return [x, y]; const g = v3d!.motor.cam.giro, S = Math.sin(g), C = Math.cos(g); return [x * S + y * C, -x * C + y * S]; }
@@ -6283,7 +6286,9 @@ canvas.addEventListener('wheel', (e) => {
 
 function zoomAlrededor(f: number, px: number, py: number) {
   const nuevo = Math.max(S_MIN, Math.min(S_MAX, zoomObjetivo * f));
-  if (estado.modo === 'aerea' && !en3D()) {
+  if (estado.modo === 'aerea' && lejos3) { // de lejos: lo que hay bajo el cursor se queda en su sitio
+    const m = (s: number) => { v3l!.mirar(cam.x, cam.y, s, cam.W, cam.H, dpr); return v3l!.enPlano(px, py, 0); }, a = m(cam.s), b = m(nuevo); cam.s = nuevo; cam.x += a[0] - b[0]; cam.y += a[1] - b[1];
+  } else if (estado.modo === 'aerea' && !en3D()) {
     const wx = cam.x + (px - cam.W / 2) / cam.s, wy = cam.y + (py - cam.H / 2) / cam.s;
     cam.s = nuevo;
     cam.x = wx - (px - cam.W / 2) / cam.s;
@@ -6383,7 +6388,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (arrastre.movido && en3D()) {
     const mo = v3d!.motor;
     if (arrastre.gira) { mo.cam.giro -= (e.clientX - arrastre.x) * 0.008; mo.cam.alto = Math.max(0.49, Math.min(0.96, mo.cam.alto + (e.clientY - arrastre.y) * 0.004)); }
-    else { const a = mo.enPlano(arrastre.x * dpr, arrastre.y * dpr, 0), b = mo.enPlano(e.clientX * dpr, e.clientY * dpr, 0); cam.x -= (b[0] - a[0]) / 48; cam.y -= (b[1] - a[1]) / 48; }
+    else { const a = plano3(arrastre.x * dpr, arrastre.y * dpr), b = plano3(e.clientX * dpr, e.clientY * dpr); cam.x -= b[0] - a[0]; cam.y -= b[1] - a[1]; }
     arrastre.x = e.clientX; arrastre.y = e.clientY; arrastre.cx = cam.x; arrastre.cy = cam.y;
   } else if (arrastre.movido) {
     cam.x = arrastre.cx - ((e.clientX - arrastre.x) * dpr) / cam.s;
@@ -6411,7 +6416,7 @@ const soltar = (e: PointerEvent) => {
   punteros.delete(e.pointerId);
   if (punteros.size < 2) pellizco = null;
   if (punteros.size === 0) { arrastre = null; canvas.classList.remove('arrastrando'); }
-  if (eraClic && e.type === 'pointerup' && en3D() && !colocando && !(eligiendoSitio && !estado.ciudad)) { const q = v3d!.edificioEn(e.clientX * dpr, e.clientY * dpr); if (q !== null) { seleccionar(q); return; } } // VISTA 3D: se toca el edificio que se ve, no la casilla de detrás
+  if (eraClic && e.type === 'pointerup' && en3D() && !lejos3 && !colocando && !(eligiendoSitio && !estado.ciudad)) { const q = v3d!.edificioEn(e.clientX * dpr, e.clientY * dpr); if (q !== null) { seleccionar(q); return; } } // VISTA 3D: se toca el edificio que se ve, no la casilla de detrás
   if (eraClic && e.type === 'pointerup') clicEnMundo(aMundo(e.clientX, e.clientY));
 };
 canvas.addEventListener('pointerup', soltar);
@@ -9908,9 +9913,9 @@ function dibujarSuelo(c: Ciudad | null, s: number) {
 /** todo lo que se dibuja de pie sobre el mapa */
 function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj[] {
   // objetos ordenados por su base (los de abajo tapan a los de arriba)
-  const objs: Obj[] = [], v3 = en3D();
+  const objs: Obj[] = [], v3 = en3D() && !lejos3;
   // v0.99.339: solo se dibuja lo que cae en pantalla (con margen: los dibujos crecen hacia arriba desde su base)
-  const vW = cam.W / 2 / s + 16, vT = cam.y - cam.H / 2 / s - 3, vB = cam.y + cam.H / 2 / s + 22;
+  const vR = lejos3 ? Math.hypot(cam.W, cam.H * 1.8) / 2 / s : 0, vW = (vR || cam.W / 2 / s) + 16, vT = cam.y - (vR || cam.H / 2 / s) - 3, vB = cam.y + (vR || cam.H / 2 / s) + 22;
   const enV = (x: number, y: number) => (v3 ? Math.abs(x - cam.x) < 26 && Math.abs(y - cam.y) < 26 : Math.abs(x - cam.x) < vW && y > vT && y < vB);
   const letrero = (y: number, f: () => void, g = true) => { if (v3) encima3D.push(f); else objs.push({ y, g, f }); }; // en 3D el edificio es un modelo (buscarSitios3D) y aquí queda su letrero
   for (const v of ajenas) {
@@ -9978,7 +9983,7 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   for (const p of trompapalasVisibles()) objs.push({ y: p.y, f: () => dibujarTrompapalaSalvaje(p) });
   for (const yc of antiguosVisibles()) objs.push({ y: yc.y + 0.5, f: () => dibujarAntiguo(yc) }); // v0.99.149
   if (!v3) for (const n of nidosVisibles()) objs.push({ y: n.y + 0.6, f: () => dibujarNido(n) });
-  if (zDet() >= 5 && !v3) for (const p of floraViva()) objs.push({ y: p.y, f: () => dibujarPlanta(p) });
+  if (zDet() >= 5 && !v3 && !lejos3) for (const p of floraViva()) objs.push({ y: p.y, f: () => dibujarPlanta(p) });
   if (cam.s >= 3 && !v3) for (const c of cuevasVisibles()) objs.push({ y: c.y + 0.5, f: () => dibujarCueva(c) });
   if (cam.s >= 3 && !v3) for (const z of mazmorrasVisibles()) objs.push({ y: z.y + 0.6, f: () => dibujarMazmorra(z) });
   { const lg = v3 ? null : lugarCampana(); if (lg && cam.s >= 2) objs.push({ y: lg.y + 1, g: true, f: () => dibujarLugarCampana(lg) }); }
@@ -10090,11 +10095,18 @@ function dibujar() {
     rotulo(txt, x + s, y - 14 * dpr, 13, no ? '#ffb4a0' : '#d8ffc0');
     if (!no && estado.ciudad) dibujarEfectoColocar(colocando, cr.x, cr.y, x + s, y - 14 * dpr); // v0.98
   }
+  nombresMapa();
+}
+/** los nombres de mares y comarcas, al alejarse */
+function nombresMapa() {
+  const s = cam.s;
   if (s < 3) {
+    const ya: [number, number][] = [];
     for (const n of M.nombres()) {
       if (n.tipo === 'lugar' && s < 0.11) continue;
       const [x, y] = aPantalla(cam, n.x, n.y);
       if (x < -200 || y < -50 || x > cam.W + 200 || y > cam.H + 50) continue;
+      if (lejos3) { if (ya.some(([a, b]) => Math.abs(a - x) < 118 * dpr && Math.abs(b - y) < 20 * dpr)) continue; ya.push([x, y]); } // de lejos no se pisan unos a otros
       rotulo(n.texto, x, y, n.tipo === 'mar' ? 14 : 13, n.tipo === 'mar' ? '#cfe6ff' : '#f6ead2', n.tipo === 'mar');
     }
   }
@@ -10107,7 +10119,7 @@ let celda: { x: number; y: number; ax: number; ay: number } | null = null, enCap
 let encima3D: (() => void)[] = [], cielo3D: (() => void)[] = [];
 const LADO_CAPA = 48; // casillas que cubre la capa del suelo (calles, parcelas, planos)
 let capa3: { c: HTMLCanvasElement; g: CanvasRenderingContext2D } | null = null, lam3: { c: HTMLCanvasElement; g: CanvasRenderingContext2D } | null = null, altoLam = 1024;
-function salir3D() { antes3D = false; MP.ponerProyeccion(null); $('juego3d').hidden = true; document.body.classList.remove('en3d'); }
+function salir3D() { antes3D = false; lejos3 = false; $('juegolejos').hidden = true; MP.ponerProyeccion(null); $('juego3d').hidden = true; document.body.classList.remove('en3d'); }
 /** pinta con otra cámara y en otro lienzo, y lo deja todo como estaba */
 function conCamara(g: CanvasRenderingContext2D, q: { x: number; y: number; s: number; W: number; H: number }, f: () => void) { const a = { ...cam }, c0 = ctx; Object.assign(cam, q); ctx = g; try { f(); } finally { ctx = c0; Object.assign(cam, a); } }
 // ---------------- VISTA 3D: los sitios para explorar (modelos `s_*` de src/tres/sitios.ts) ----------------
@@ -10208,7 +10220,7 @@ const leyenda3 = (l: LY.Guarida | LY.Ruina) => !('jefe' in l && LY.jefeMarino(l.
 
 function dibujar3D(dt: number) {
   const v = v3d!, c = estado.ciudad, eds = estado.eco.edificios, era = eraVista(), e = esc3(), ahora = performance.now(), sReal = cam.s, calles = caminosSet();
-  if (!antes3D) { antes3D = true; $('juego3d').hidden = false; document.body.classList.add('en3d'); tCeldas = tCapa3 = 0; }
+  if (!antes3D || $('juego3d').hidden) { antes3D = true; $('juegolejos').hidden = true; $('juego3d').hidden = false; document.body.classList.add('en3d'); tCeldas = tCapa3 = 0; }
   if (c && tamPendiente) { tamPendiente = false; c.tam = tamQueCabe(c); }
   v.medir(cam.W, cam.H); v.motor.cam.esc = e; let ocupa: Set<number> | null = null; const kc = castillo3(), sit = kc.length ? [...sitios3D(), ...kc] : sitios3D();
   const libre = (x: number, y: number) => { if (!ocupa) { ocupa = new Set(calles); for (const q of patios) ocupa.add(K.clave(q.x, q.y)); for (const m of estado.eco.muros ?? []) ocupa.add(m.k); for (const m of estado.eco.alcazar ?? []) ocupa.add(m.k); for (const b of eds) for (const [i, j] of HU.casillas(b)) ocupa.add(K.clave(i, j)); if (c) { const r = rectCastillo(c); for (let j = r.y; j <= r.y + r.h; j++) for (let i = r.x - 1; i <= r.x + r.w; i++) ocupa.add(K.clave(i, j)); } for (const q of sit) if (q.rad) { const h = Math.min(q.rad, 3); for (let j = -h; j <= h; j++) for (let i = -q.rad; i <= q.rad; i++) ocupa.add(K.clave(Math.floor(q.x) + i, Math.floor(q.y) + j)); } for (const q of ciudadesCerca) for (const [a, b] of q.celdas) ocupa.add(K.clave(a, b)); } return !ocupa.has(K.clave(x, y)); };
@@ -10268,6 +10280,52 @@ function dibujar3D(dt: number) {
   if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), [x, y] = aPantalla(cam, cr.x + w / 2, cr.y); rotulo(textoColocar(colocando, cr, no), x, y - 60 * e, 13, no ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 60 * e); }
   cam.s = sReal;
 }
+/** VISTA 3D DE LEJOS (src/tres/lejos.ts): relieve del mundo, ciudades en miniatura y, encima, los iconos y letreros de siempre */
+let fOcup3 = '', tVia3 = 0, viaXY: [number, number, number] = [1e9, 0, 0], via3: { c: HTMLCanvasElement } | null = null;
+function dibujarLejos3D() {
+  const v = v3l!, c = estado.ciudad, s = cam.s, eds = estado.eco.edificios, era = eraVista(), ahora = performance.now(), calles = caminosSet();
+  if (!antes3D || $('juegolejos').hidden) { antes3D = true; $('juego3d').hidden = true; $('juegolejos').hidden = false; document.body.classList.add('en3d'); tVia3 = 0; }
+  if (c && tamPendiente) { tamPendiente = false; c.tam = tamQueCabe(c); }
+  { const luz = luzAhora(), h = CL.horaDe(Date.now()), k = Math.round(h * 20) + luz * 1000; if (k !== sol3) { sol3 = k; v3d!.motor.ponerSol(climaForzado.luz !== undefined ? (luz > 0.8 ? 11 : 19.5) : h, luz); } v.ponerSol(v3d!.motor.solAhora(), luz); }
+  MP.ponerProyeccion(null); v.mirar(cam.x, cam.y, s, cam.W, cam.H, dpr);
+  const cr = colocando && (colocaMovil() ? fijoEd : casillaRaton()), no = colocando && cr ? motivoNoColocar(colocando, cr.x, cr.y) : null, ajenas = vecinasEnVista().filter((q) => visto(q.x, q.y)), chica = v.cam.k > 2.4;
+  // 1) lo que va pintado en el suelo: calles, territorios, planos y mapas de información
+  const L = v.ladoVia(), lado = v.VIA;
+  if (ahora > tVia3 || L !== viaXY[2] || Math.hypot(cam.x - viaXY[0], cam.y - viaXY[1]) > L * 0.1) {
+    tVia3 = ahora + (colocando || pintandoCamino ? 110 : 420); viaXY = [Math.round(cam.x), Math.round(cam.y), L]; via3 ??= lienzo(lado, lado); const g = via3.c.getContext('2d')!; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, lado, lado); enCapa = true;
+    conCamara(g, { x: viaXY[0], y: viaXY[1], s: lado / L, W: lado, H: lado }, () => {
+      callesLejos(calles, era); dibujarSuelo(c, cam.s); dibujarPuentes(); dibujarMuelles(); dibujarPlan(); dibujarCallesColocar(); dibujarVias(); for (const q of ajenas) territorioAjeno(q); for (const d of imperiosConocidos()) if (visto(IM.capital(d).x, IM.capital(d).y)) territorioImperio(d); influenciaVista(); dibujarCapaInfo();
+      if (colocando && cr) { const [x, y] = aPantalla(cam, cr.x, cr.y), [w, h] = HU.tam({ tipo: colocando }, rotNuevo); g.fillStyle = no ? 'rgba(220,60,40,0.7)' : 'rgba(120,220,90,0.7)'; g.fillRect(x, y, w * cam.s, h * cam.s); dibujarRadios(colocando, cr, x, y, cam.s); }
+    }); enCapa = false; v.ponerVia(via3.c, viaXY[0] - L / 2, viaXY[1] - L / 2, L);
+  }
+  // 2) las ciudades en miniatura, con los mismos modelos de cerca
+  if (chica) {
+    ciudadesCerca = []; const cerca: SitioMapa[] = [], mete = (l: SitioMapa[]) => { for (const q of l) cerca.push(q); }, ya = Date.now();
+    for (const { d, p } of poblacionesVisibles()) mete(ciudad3D(d.id, p.x, p.y, p.capital ? 'capital' : 'aldea'));
+    for (const q of hieloVisibles()) mete(ciudad3D('hielo:' + q.reino, q.x, q.y, RH.rangoCiudad(q.rango), RH.arrasadaHielo(estado.hielo, q.clave, ya), RH.RADIO_HIELO[q.rango]));
+    for (const q of reinosVisibles()) mete(ciudad3D('reino:' + q.reino, q.x, q.y, q.rango, RN.arrasada(estado.reinos, q.clave, ya)));
+    for (const p of topoVisibles()) mete(ciudad3D(TOPO.FACCION, p.x, p.y, p.capital ? 'capital' : 'ciudad', TOPO.conquistada(estado.z5.topo, p.clave), TOPO.radio(p)));
+    const kc = castillo3(), muros = tramosMuro(), firma = `${era}|${c ? `${c.x},${c.y},${c.tam ?? c.nivel}` : ''}|${trozosC.f}|${tramos3.f}|${ciudadesCerca.map((q) => q.f + q.x + ',' + q.y).join(';')}|${eds.map((b) => b.id + ':' + b.x + ',' + b.y + ',' + (b.rot ?? 0) + ',' + (b.nivel > 2 ? 1 : 0) + (b.obra > 0 && b.nivel === 1 ? 'o' : '')).join(';')}`;
+    v.ponerMini(cam.x, cam.y, firma, () => v3d!.piezas(eds, era, c, muros, [...kc, ...cerca]));
+  }
+  if (c) { const f = `${calles.size}|${firmaUnidas}|${AZ.firma(estado.eco)}|${c.x},${c.y},${c.tam}|${eds.map((b) => b.id + ',' + b.x + ',' + b.y + (b.rot ?? 0)).join(';')}`; if (f !== fOcup3) { fOcup3 = f; const o = new Set<number>(), r = rectCastillo(c), pon = (x: number, y: number) => { for (const [i, j] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) o.add(K.clave(x + i, y + j)); }; for (const k of calles) pon(...K.deClave(k)); for (const m of [...(estado.eco.muros ?? []), ...(estado.eco.alcazar ?? [])]) pon(...K.deClave(m.k)); for (const b of eds) for (const [i, j] of HU.casillas(b)) pon(i, j); for (let j = r.y; j < r.y + r.h; j++) for (let i = r.x; i < r.x + r.w; i++) pon(i, j); v.ponerOcupado(f, c.x, c.y, c.radio + 8, (x, y) => o.has(K.clave(x, y))); } }
+  v.dibujar(ahora, !!c, c ? niebla.size : -2);
+  // 3) encima, en 2D: personajes, iconos, letreros, órdenes y tiempo
+  MP.ponerProyeccion(cam, v.aPantalla); ctx.clearRect(0, 0, cam.W, cam.H); cargas3 = [];
+  dibujarConvoyes(); dibujarBandidosColonias(); dibujarToposColonias(); dibujarRebeldes(); dibujarCarrosHermanas(); dibujarExpediciones(); dibujarCofres(); dibujarBaterias();
+  const objs = listaObjetos(ajenas, c, s); objs.sort((a, b) => a.y - b.y);
+  for (const o of objs) {
+    if (o.ed && (!chica || v3d!.tieneModelo((o.ed as Edificio).tipo, era))) continue;
+    if (o.cas && c && chica && (v3d!.castillo3D(c) || nucleoCastillo().size)) { const [x, y] = aPantalla(cam, c.x, c.y + 2); rotulo(`${c.nombre} · ${KS.nombreCastillo(c.nivel)}`, x, y + 10 * dpr, 15, '#fff3c4'); continue; }
+    o.f();
+  }
+  dibujarConvoyes(true); dibujarDistritos(true); for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
+  dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); dibujarConvoy(); dibujarClima(); barraEd();
+  if (colocando && cr) { const [w] = HU.tam({ tipo: colocando }, rotNuevo), [x, y] = aPantalla(cam, cr.x + w / 2, cr.y); rotulo(textoColocar(colocando, cr, no), x, y - 24 * dpr, 13, no ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 24 * dpr); }
+  nombresMapa();
+}
+/** las calles vistas de lejos: una raya del color del firme de cada era */
+function callesLejos(calles: Set<number>, era: number) { if (cam.s < 1.2) return; ctx.fillStyle = ['#b8885c', '#b8885c', '#d8b87c', '#9a948e', '#6a6670', '#dcd8e4', '#8aa4c4'][era] ?? '#9a948e'; for (const k of calles) { const [x, y] = K.deClave(k), [a, b] = aPantalla(cam, x, y); if (a > -9 && b > -9 && a < cam.W && b < cam.H) ctx.fillRect(a, b, Math.ceil(cam.s), Math.ceil(cam.s)); } }
 /** VISTA 3D: los muros como tramos con sus vecinos (se recalcula solo si cambian) */
 let tramos3: { f: string; l: import('./tres/vista').Tramo[] } = { f: '', l: [] };
 function tramosMuro() {
@@ -18460,7 +18518,7 @@ function bucle(ahora: number) {
   cam.x += shx / cam.s; cam.y += shy / cam.s;
   revisarEscala(dt);
   ctx.setTransform(escalaRender, 0, 0, escalaRender, 0, 0); // v0.99.341
-  if (en3D()) dibujar3D(dt); else { if (antes3D) salir3D(); dibujar(); }
+  lejos3 = v3dPide && !!v3d && !!v3l && !enInicio && cam.s < 20 && cam.y < M.Y_SUP; if (en3D()) { if (lejos3) dibujarLejos3D(); else dibujar3D(dt); } else { if (antes3D) salir3D(); dibujar(); }
   if (reySaurio && estado.mil.unidades.includes(reySaurio)) barraJefeFinal(reySaurio); // v0.99.41
   JG.dibujar(ctx, cam, aPantalla, dpr);
   if (reyHerido > 0) { // v0.94: bordes rojos al recibir un golpe

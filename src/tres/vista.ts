@@ -114,6 +114,14 @@ export async function crearVista(lienzo: HTMLCanvasElement) {
     return motor.hacerTrozo(antes, [0, 0, 0], S, L, F, (((cx * 3 + cy * 5) % 8) + 8) % 8 * 2000);
   }
 
+  /** todo lo construido, pieza a pieza y en casillas del mapa (para las miniaturas de la vista de lejos) */
+  function piezas(eds: Ed[], era: number, cast: Castillo | null, mur: Tramo[], sit: Sitio[]): import('./lejos').Pieza[] {
+    const L: import('./lejos').Pieza[] = [], pon = (l: Parte[], x: number, y: number, r: number) => { for (const [m, dx, dy, rr] of l) { const [a, b] = r === 0 ? [dx, dy] : r === 1 ? [-dy, dx] : r === 2 ? [-dx, -dy] : [dy, -dx]; L.push({ m, x: x + a / U, y: y + b / U, z: 0, r: (r + (rr ?? 0)) & 3 }); } };
+    for (const b of eds) { const l = partesDe(b.tipo, era, b.id, b.nivel); if (!l) continue; const [w, h] = HU.tam(b), [w0, h0] = HU.tam(b, 0); pon(b.obra > 0 && b.nivel === 1 ? [[`obra${w0}${h0}`, 0, 0]] : l, b.x + w / 2, b.y + h / 2, b.rot ?? 0); }
+    for (const q of sit) for (const [m, a, b, h, r] of q.l) L.push({ m, x: q.x + a / U, y: q.y + b / U, z: h ?? 0, r: r ?? 0, t: q.t });
+    for (const q of mur) { const n = 'mura' + Math.max(1, Math.min(era, 6)), p = { x: q.x + 0.5, y: q.y + 0.5, z: 0 }; if (q.puerta && !q.torreon) { L.push({ m: n + 'p', ...p, r: (q.v & 5) && !(q.v & 10) ? 1 : 0 }); continue; } L.push({ m: n + (q.torreon ? 't' : 'c'), ...p, r: 0 }); for (let r = 0; r < 4; r++) if (q.v & (1 << r)) L.push({ m: n + 'b', ...p, r }); }
+    if (cast && castillo3D(cast)) { const tam = cast.tam ?? cast.nivel, r = rectDeCastillo(cast.x, cast.y, tam); pon(CASTILLO[tam], r.x + r.w / 2, r.y + r.h / 2, 0); }
+    return L; }
   /** ¿el castillo tiene ya modelo 3D? */
   const castillo3D = (c: Castillo) => c.nivel <= 3 && (c.tam ?? c.nivel) <= 3;
   /** prepara lo que se ve alrededor de (x, y): rehace como mucho unos pocos trozos por fotograma. Devuelve cuántos faltan. */
@@ -148,6 +156,6 @@ export async function crearVista(lienzo: HTMLCanvasElement) {
   const elegir = (s: number | 'castillo' | null) => motor.elegir(s === null ? 0 : s === 'castillo' ? 249 : marcas.get(s) ?? 0);
   const sitio = (x: number, y: number): V3 => [...local(x, y), altura(x, y)];
   const ponerCapa = (c: HTMLCanvasElement | null, x: number, y: number, w: number, h: number) => { const [a, b] = local(x, y); motor.ponerCapa(c, a, b, w * U, h * U); };
-  return { motor, preparar, calles, tieneModelo: (tipo: string, era: number) => !!partesDe(tipo, era, 0), aPantalla, aMundo, altura, sitio, edificioEn, fantasma, marcar, aAltura, elegir, castillo3D, ponerCapa, medir: (W: number, H: number) => { if (lienzo.width !== W || lienzo.height !== H) { lienzo.width = W; lienzo.height = H; } } };
+  return { motor, preparar, calles, piezas, tieneModelo: (tipo: string, era: number) => !!partesDe(tipo, era, 0), aPantalla, aMundo, altura, sitio, edificioEn, fantasma, marcar, aAltura, elegir, castillo3D, ponerCapa, medir: (W: number, H: number) => { if (lienzo.width !== W || lienzo.height !== H) { lienzo.width = W; lienzo.height = H; } } };
 }
 export type Vista = Awaited<ReturnType<typeof crearVista>>;
