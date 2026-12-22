@@ -8,15 +8,16 @@ export const P = {
   madera: ['#26152a', '#40222f', '#613634', '#84503d', '#a87049', '#cb965f', '#ecc58c'], clara: ['#3c2434', '#66403c', '#906044', '#b98650', '#d9ab66', '#f0cf8c', '#fff0be'],
   piedra: ['#2b2947', '#454263', '#66627e', '#8b8796', '#b0aba9', '#d2ccc0', '#f0eadb'], hierba: ['#123640', '#1a5144', '#2a7446', '#46984a', '#70b850', '#a2d65e', '#d8f084'], hoja: ['#0f2c3c', '#164a42', '#216b46', '#38904a', '#62b350', '#9ad460', '#d4ee88'],
   vidrio: ['#161c46', '#223a74', '#3464a4', '#5596cc', '#8cc8e8', '#c8ecf6', '#ffffff'], metal: ['#1e1c34', '#34344e', '#50526c', '#747890', '#a0a6b4', '#ccd2d6', '#ffffff'], humo: ['#8d88a4', '#a9a5ba', '#c4c1ce', '#dad8de', '#ebeaea', '#f8f6f2', '#ffffff'],
+  arena: ['#5a4458', '#8a6a68', '#b8926e', '#dcb87c', '#f0d494', '#fae6b0', '#fff6d4'], agua: ['#142a68', '#1a4090', '#2060b8', '#2a84d8', '#46a8ec', '#7cd0f6', '#d8f6ff'], pino: ['#0e2240', '#12384c', '#175254', '#1f6e58', '#35905c', '#5cb466', '#9cd878'],
   flor: ['#6a1a48', '#9a2850', '#d03c5c', '#f0607a', '#ff94a0', '#ffc4c4', '#fff0ea'], oro: ['#5a2c30', '#94522c', '#cc8428', '#f0b434', '#ffd860', '#fff0a0', '#ffffe0'],
 };
 export type Tejado = 'roja' | 'azul' | 'parda' | 'verde';
-export interface OpcionesCasa { semilla?: number; tejado?: Tejado; pared?: 'cal' | 'ocre'; plantas?: 1 | 2; ancho?: number; largo?: number; ala?: boolean; entramado?: boolean; buhardilla?: boolean; parcela?: boolean }
-const mod = (a: number, b: number) => ((a % b) + b) % b;
+export interface OpcionesCasa { semilla?: number; tejado?: Tejado; pared?: 'cal' | 'ocre'; plantas?: 1 | 2; ancho?: number; largo?: number; ala?: boolean; entramado?: boolean; buhardilla?: boolean; parcela?: boolean; humo?: boolean }
+export const mod = (a: number, b: number) => ((a % b) + b) % b;
 
 // ---------------- Texturas ----------------
 /** tejas curvas en hileras, cada una con su tono; alguna suelta, alguna con musgo */
-const tejas = (m: string[], s: number): Tinta => (u, v) => {
+export const tejas = (m: string[], s: number): Tinta => (u, v) => {
   const A = 7, B = 6; let r = Math.floor(v / A), f = v - r * A, d = mod(u + (r % 2) * (B / 2), B) - B / 2; const lim = A - 0.6 - (d * d) / 4.2; let bajo = false;
   if (f > lim) { bajo = true; r++; f -= A; d = mod(u + mod(r, 2) * (B / 2), B) - B / 2; }
   const c = Math.floor((u + mod(r, 2) * (B / 2)) / B), q = azar(c, r, s), tono = q < 0.1 ? -0.8 : q > 0.88 ? 0.8 : (q - 0.5) * 0.7, gr = azar(c, r, s + 9) > 0.965;
@@ -24,17 +25,17 @@ const tejas = (m: string[], s: number): Tinta => (u, v) => {
   return { m: gr ? P.parda : m, t: tono + (f > lim - 1.3 ? 0.95 : f < 1.2 ? -0.75 : 0) + (d > 2 ? -0.5 : d < -1.4 && f > 2 ? 0.3 : 0) };
 };
 /** piedras de tamaños distintos, con junta */
-const silleria = (m: string[], s: number, alto = 6, junta = -1.7): Tinta => (u, v) => {
+export const silleria = (m: string[], s: number, alto = 6, junta = -1.7): Tinta => (u, v) => {
   const r = Math.floor(v / alto), f = v - r * alto; let x = -azar(r, 7, s) * 9, i = 0, w = 0; while (x + (w = 7 + azar(i, r, s) * 7) < u) { x += w; i++; }
   const g = u - x, q = azar(i, r, s + 3); if (f < 1 || g < 1) return { m, t: junta }; if ((f < 2 || f > alto - 1) && (g < 2 || g > w - 1)) return { m, t: junta * 0.6 };
   return { m, t: (q - 0.5) * 1.3 + (f < 2 ? 0.7 : f > alto - 1.2 ? -0.6 : 0) + (azar(u * 1, v * 1, s) > 0.93 ? -0.5 : 0) };
 };
-const tabla = (m: string[], s: number, ancho = 5, vert = true): Tinta => (u, v) => { const a = vert ? u : v, b = vert ? v : u, k = Math.floor(a / ancho), f = a - k * ancho; return { m, t: f < 1 ? -1.4 : (azar(k, 1, s) - 0.5) * 0.7 + (azar(a, b / 6, s) > 0.8 ? -0.7 : 0) + (f < 2 ? 0.5 : 0) }; };
-const viga = (s = 1): Tinta => (u, v) => ({ m: P.madera, t: -0.1 + (azar(u + v * 3, 2, s) > 0.8 ? -0.6 : 0) });
+export const tabla = (m: string[], s: number, ancho = 5, vert = true): Tinta => (u, v) => { const a = vert ? u : v, b = vert ? v : u, k = Math.floor(a / ancho), f = a - k * ancho; return { m, t: f < 1 ? -1.4 : (azar(k, 1, s) - 0.5) * 0.7 + (azar(a, b / 6, s) > 0.8 ? -0.7 : 0) + (f < 2 ? 0.5 : 0) }; };
+export const viga = (s = 1): Tinta => (u, v) => ({ m: P.madera, t: -0.1 + (azar(u + v * 3, 2, s) > 0.8 ? -0.6 : 0) });
 
 interface Muro { largo: number; alto: number; s: number; m: string[]; entramado: boolean; plantas: number; hp: number; pico?: (u: number) => number }
 /** enlucido con manchas, desconchones que enseñan el ladrillo y, si toca, vigas de madera; `pico` = altura extra del piñón */
-const enlucido = (q: Muro): Tinta => { const ladr = silleria(P.parda, q.s + 5, 3.4, -1); return (u, v0) => {
+export const enlucido = (q: Muro): Tinta => { const ladr = silleria(P.parda, q.s + 5, 3.4, -1); return (u, v0) => {
   const extra = q.pico ? q.pico(u) : 0, total = q.pico ? q.pico(q.largo / 2) : 0, v = v0 - total; if (v < -extra) return null; // v: 0 en el alero, hacia abajo
   if (q.entramado || q.pico) { const B = 3.4, L = q.largo, enV = (c: number) => Math.abs(v - c) < B / 2, borde = (d: number) => ({ m: P.madera, t: d < -0.8 ? 0.7 : d > 0.8 ? -0.7 : azar(u, v, q.s) > 0.85 ? -0.5 : 0 });
     if (enV(1.7)) return borde(v - 1.7);
@@ -49,14 +50,14 @@ const enlucido = (q: Muro): Tinta => { const ladr = silleria(P.parda, q.s + 5, 3
 // ---------------- Piezas ----------------
 /** una fachada: punto de arranque, hacia dónde corre y hacia dónde mira; `en` da un punto a u de lado, z de alto y d hacia fuera */
 interface Fachada { largo: number; en: (u: number, z: number, d: number) => V3 }
-const fachada = (a: [number, number], dir: [number, number], n: [number, number], largo: number): Fachada => ({ largo, en: (u, z, d) => [a[0] + dir[0] * u + n[0] * d, a[1] + dir[1] * u + n[1] * d, z] });
+export const fachada = (a: [number, number], dir: [number, number], n: [number, number], largo: number): Fachada => ({ largo, en: (u, z, d) => [a[0] + dir[0] * u + n[0] * d, a[1] + dir[1] * u + n[1] * d, z] });
 
-function mata(e: Escena, c: V3, r: number, s: number, flores = 0, m = P.hoja) {
+export function mata(e: Escena, c: V3, r: number, s: number, flores = 0, m = P.hoja) {
   e.objeto(); const hoja: Tinta = (i, j) => { const q = azar(i >> 1, j >> 1, s), p = azar(i, j, s + 1); return { m, t: (q > 0.7 ? 0.9 : q < 0.25 ? -1 : 0) + (p > 0.85 ? 0.6 : 0) }; };
   for (let i = 0; i < 9; i++) { const a = i * 2.4, d = r * 0.62 * Math.sqrt(i / 9); e.bola([c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d, c[2] + r * (0.3 + 0.6 * (1 - i / 9)) + azar(i, 1, s) * r * 0.2], r * (0.5 + azar(i, 2, s) * 0.18), hoja); }
   for (let i = 0; i < flores; i++) { const a = azar(i, 3, s) * 6.3, d = r * (0.3 + azar(i, 4, s) * 0.6), col = [P.flor, P.oro, P.cal][Math.floor(azar(i, 5, s) * 3)]; e.bola([c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d, c[2] + r * (1.75 - d / r * 0.75)], 1.25, liso(col, 1.2), false); }
 }
-function ventana(e: Escena, f: Fachada, u: number, z: number, w: number, h: number, s: number, post: string[], jardinera: boolean) {
+export function ventana(e: Escena, f: Fachada, u: number, z: number, w: number, h: number, s: number, post: string[], jardinera: boolean) {
   const C = (u0: number, z0: number, d0: number, u1: number, z1: number, d1: number, t: Tinta) => e.caja(f.en(u0, z0, d0), f.en(u1, z1, d1), () => t);
   e.objeto(); C(u - w / 2 - 2, z - 2, -1, u + w / 2 + 2, z + h + 2, 1.1, viga(s));
   const luz: Tinta = (a, b) => { const cx = Math.abs(a - w / 2) < 0.75, cy = Math.abs(b - h * 0.45) < 0.7; if (cx || cy) return { m: P.clara, t: -0.6 }; if (a < 1 || b < 1.3) return { m: P.vidrio, t: 0.6, fijo: true }; const r = mod(a + b * 0.8, w); return { m: P.vidrio, t: r > w * 0.62 && r < w * 0.86 ? 4 : b > h * 0.7 ? 1.3 : 2.1, fijo: true }; };
@@ -65,7 +66,7 @@ function ventana(e: Escena, f: Fachada, u: number, z: number, w: number, h: numb
   e.objeto(); C(u - w / 2 - 3, z - 3.4, 0, u + w / 2 + 3, z - 1.8, 3, liso(P.piedra, 0.6));
   if (jardinera) { e.objeto(); C(u - w / 2 - 1.5, z - 5, 1, u + w / 2 + 1.5, z - 0.8, 5, tabla(P.madera, s, 4)); e.objeto(); for (let i = 0; i <= w + 1; i += 1.7) { const p = f.en(u - w / 2 - 0.5 + i, z - 0.2 + azar(i * 3, 1, s) * 1.4, 2 + azar(i * 3, 2, s) * 2.4); e.bola(p, 1.7, (a, b) => ({ m: P.hoja, t: azar(a, b, s) > 0.6 ? 0.8 : -0.3 })); if (azar(i * 5, 3, s) > 0.3) e.bola([p[0], p[1], p[2] + 1.5], 1.1, liso([P.flor, P.oro, P.cal][Math.floor(azar(i * 7, 4, s) * 3)], 1), false); } }
 }
-function puerta(e: Escena, f: Fachada, u: number, z: number, w: number, h: number, s: number, tej: string[]) {
+export function puerta(e: Escena, f: Fachada, u: number, z: number, w: number, h: number, s: number, tej: string[]) {
   const C = (u0: number, z0: number, d0: number, u1: number, z1: number, d1: number, t: Tinta) => e.caja(f.en(u0, z0, d0), f.en(u1, z1, d1), () => t), arco = (a: number, b: number, W: number, k: number) => { const r = W / 2; return b < r * k ? Math.hypot(a - r, (r * k - b) / k) <= r : true; };
   e.objeto(); C(u - w / 2 - 3, z, -1, u + w / 2 + 3, z + h + 3, 1.2, (a, b) => (arco(a, b, w + 6, 0.55) ? silleria(P.piedra, s, 4.6, -1.3)(a, b) : null));
   e.objeto(); C(u - w / 2, z, 0, u + w / 2, z + h, 1.6, (a, b) => { if (!arco(a, b, w, 0.55)) return null; if (Math.abs(b - h * 0.32) < 0.9 || Math.abs(b - h * 0.78) < 0.9) return { m: P.metal, t: mod(a, 3) < 1 ? 0.6 : -0.6 }; const q = tabla(P.madera, s, 3.2)(a, b)!; return { m: P.madera, t: q.t + 0.5 }; });
@@ -81,7 +82,7 @@ function puerta(e: Escena, f: Fachada, u: number, z: number, w: number, h: numbe
 
 interface Cuerpo { eje: 'x' | 'y'; c: [number, number]; a: number; l0: number; l1: number; z0: number; alto: number; pend: number; vuelo: number }
 /** cuerpo de casa: cuatro muros y tejado a dos aguas. eje = hacia dónde corre la cumbrera; a = medio ancho */
-function cuerpo(e: Escena, q: Cuerpo, mu: { m: string[]; s: number; entramado: boolean; plantas: number }, tej: string[]) {
+export function cuerpo(e: Escena, q: Cuerpo, mu: { m: string[]; s: number; entramado: boolean; plantas: number }, tej: string[]) {
   const { a, l0, l1, z0, alto, pend, vuelo } = q, W = (p: number, t: number, z: number): V3 => (q.eje === 'y' ? [q.c[0] + t, q.c[1] + p, z] : [q.c[0] + p, q.c[1] + t, z]), D = (p: number, t: number, z: number): V3 => (q.eje === 'y' ? [t, p, z] : [p, t, z]);
   const zA = z0 + alto, zC = zA + a * pend, L = l1 - l0, hp = alto / mu.plantas;
   e.objeto(); // zócalo de piedra
@@ -114,8 +115,8 @@ function buhardilla(e: Escena, x: number, y: number, zt: (t: number) => number, 
 }
 
 /** Monta una casa entera. Medidas en píxeles de dibujo. */
-export function casaIso(o: OpcionesCasa = {}): Escena {
-  const s = o.semilla ?? 1, e = new Escena(), tej = P[o.tejado ?? 'roja'], m = P[o.pared ?? 'cal'], pl = o.plantas ?? 1, a = (o.ancho ?? 66) / 2, b = (o.largo ?? 82) / 2, z0 = 7, hp = 40, alto = hp * pl + (pl > 1 ? 0 : 1), ent = o.entramado ?? true, post = o.tejado === 'azul' ? P.parda : o.tejado === 'verde' ? P.roja : P.verde;
+export function casaIso(o: OpcionesCasa = {}, e = new Escena()): Escena {
+  const s = o.semilla ?? 1, tej = P[o.tejado ?? 'roja'], m = P[o.pared ?? 'cal'], pl = o.plantas ?? 1, a = (o.ancho ?? 66) / 2, b = (o.largo ?? 82) / 2, z0 = 7, hp = 40, alto = hp * pl + (pl > 1 ? 0 : 1), ent = o.entramado ?? true, post = o.tejado === 'azul' ? P.parda : o.tejado === 'verde' ? P.roja : P.verde;
   const mu = { m, s, entramado: ent, plantas: pl }, C = cuerpo(e, { eje: 'y', c: [0, 0], a, l0: -b, l1: b, z0, alto, pend: 0.94, vuelo: 5 }, mu, tej);
   const F = { frente: fachada([-a, b], [1, 0], [0, 1], 2 * a), atras: fachada([-a, -b], [1, 0], [0, -1], 2 * a), der: fachada([a, -b], [0, 1], [1, 0], 2 * b), izq: fachada([-a, -b], [0, 1], [-1, 0], 2 * b) };
   const ala = o.ala ? { l1: a + 30, c: -b + 26, a: 22 } : null;
@@ -127,7 +128,7 @@ export function casaIso(o: OpcionesCasa = {}): Escena {
     for (let i = 0; i < n; i++) { const u = 2 * b * ((i + 0.5) / n); if (!(ala && p === 0 && u < 52)) ventana(e, F.der, u, z, 10, 15, s + 10 + i + p * 5, post, (i + p) % 2 === 0 || azar(i, p, s) > 0.5); ventana(e, F.izq, u, z, 10, 15, s + 20 + i + p * 5, post, i === 1); }
     for (const u of [a * 0.55, a * 1.45]) ventana(e, F.atras, u, z, 9, 13, s + 30 + p, post, false); if (p) for (const u of [a * 0.5, a * 1.5]) ventana(e, F.frente, u, z, 9, 13, s + 33 + p, post, u < a); }
   if (o.buhardilla) buhardilla(e, a * 0.62, 8, C.techo, tej, m, s + 60, 1);
-  chimenea(e, a * 0.42, -b * 0.52, C.techo(a * 0.42) - 12, C.zC + 9, s + 6, true);
+  chimenea(e, a * 0.42, -b * 0.52, C.techo(a * 0.42) - 12, C.zC + 9, s + 6, o.humo !== false);
 
   // alrededor: barril, leña, matas
   const pie = a + 1.6, X = ala ? ala.l1 + 2 : pie;
