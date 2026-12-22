@@ -9,6 +9,7 @@ export const P = {
   piedra: ['#2b2947', '#454263', '#66627e', '#8b8796', '#b0aba9', '#d2ccc0', '#f0eadb'], hierba: ['#123640', '#1a5144', '#2a7446', '#46984a', '#70b850', '#a2d65e', '#d8f084'], hoja: ['#0f2c3c', '#164a42', '#216b46', '#38904a', '#62b350', '#9ad460', '#d4ee88'],
   vidrio: ['#161c46', '#223a74', '#3464a4', '#5596cc', '#8cc8e8', '#c8ecf6', '#ffffff'], metal: ['#1e1c34', '#34344e', '#50526c', '#747890', '#a0a6b4', '#ccd2d6', '#ffffff'], humo: ['#8d88a4', '#a9a5ba', '#c4c1ce', '#dad8de', '#ebeaea', '#f8f6f2', '#ffffff'],
   arena: ['#5a4458', '#8a6a68', '#b8926e', '#dcb87c', '#f0d494', '#fae6b0', '#fff6d4'], agua: ['#142a68', '#1a4090', '#2060b8', '#2a84d8', '#46a8ec', '#7cd0f6', '#d8f6ff'], pino: ['#0e2240', '#12384c', '#175254', '#1f6e58', '#35905c', '#5cb466', '#9cd878'],
+  paja: ['#3a2236', '#5e3a3a', '#8a5f3c', '#b48a48', '#d6b05c', '#eed488', '#fff2c4'], cuero: ['#34182c', '#5a2c34', '#84493c', '#ac6c4a', '#cc9262', '#e6b886', '#f8dcb4'], barro: ['#3e2234', '#64383c', '#8c5644', '#b07a56', '#cc9c70', '#e2bc90', '#f4dcb8'], hueso: ['#4c405c', '#7a6c7c', '#a89a94', '#d0c4ac', '#ebe2c8', '#f8f3e0', '#fffdf4'],
   flor: ['#6a1a48', '#9a2850', '#d03c5c', '#f0607a', '#ff94a0', '#ffc4c4', '#fff0ea'], oro: ['#5a2c30', '#94522c', '#cc8428', '#f0b434', '#ffd860', '#fff0a0', '#ffffe0'],
 };
 export type Tejado = 'roja' | 'azul' | 'parda' | 'verde';

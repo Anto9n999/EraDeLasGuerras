@@ -6,24 +6,30 @@ import { P, casaIso, cuerpo, enlucido, fachada, mata, mod, puerta, silleria, tab
 export const T = 48, N = 23, ESC = 42, MEDIO = (N * T) / 2; // casilla, casillas por lado, alto de cada terraza
 /** esquina de la casilla en el mundo (centrado en 0) */
 export const W = (i: number) => i * T - MEDIO;
-const ruido = (x: number, y: number, s: number) => { const i = Math.floor(x), j = Math.floor(y), f = (t: number) => t * t * (3 - 2 * t), u = f(x - i), v = f(y - j), a = azar(i, j, s), b = azar(i + 1, j, s), c = azar(i, j + 1, s), d = azar(i + 1, j + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+export const ruido = (x: number, y: number, s: number) => { const i = Math.floor(x), j = Math.floor(y), f = (t: number) => t * t * (3 - 2 * t), u = f(x - i), v = f(y - j), a = azar(i, j, s), b = azar(i + 1, j, s), c = azar(i, j + 1, s), d = azar(i + 1, j + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
 
 // ---------------- El mapa ----------------
-export const esAgua = (i: number, j: number) => (i >= 18 && j >= 7 && !(i >= 20 && j <= 6)) || j >= 20 || ((i === 18 || i === 19) && j < 7);
-export function nivel(i: number, j: number): number {
-  if (i < 0 || j < 0 || i >= N || j >= N) return -1;
-  if ((i === 18 || i === 19) && j < 7) return 2; if (esAgua(i, j)) return 0;
+/** un mapa: lo que cambia de un sitio a otro. El suelo, las orillas y los acantilados se levantan igual para todos */
+export interface Mapa { agua: (i: number, j: number) => boolean; nivel: (i: number, j: number) => number; escaleras: [number, number, 0 | 1][]; caminos: Set<string>; plaza: (i: number, j: number) => boolean; firme: Tinta; peldano: string[]; sinPenas: (i: number, j: number) => boolean; cerrado: (i: number, j: number) => boolean }
+let MAPA: Mapa;
+export const ponerMapa = (m: Mapa) => { MAPA = m; ESCALERAS = m.escaleras; TRANSITABLE = [...m.caminos].map((k) => k.split(',').map(Number) as [number, number]).filter(([i, j]) => !m.cerrado(i, j)); };
+export const esAgua = (i: number, j: number) => MAPA.agua(i, j);
+export const nivel = (i: number, j: number): number => (i < 0 || j < 0 || i >= N || j >= N ? -1 : MAPA.nivel(i, j));
+export const esCamino = (i: number, j: number) => MAPA.caminos.has(i + ',' + j);
+/** escaleras: casilla donde caen y hacia dónde bajan (0 = +x, 1 = +y) */
+export let ESCALERAS: [number, number, 0 | 1][] = [];
+/** por dónde anda la gente */
+export let TRANSITABLE: [number, number][] = [];
+export const rango = (S: Set<string>) => (i0: number, j0: number, i1: number, j1: number) => { for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) S.add(i + ',' + j); };
+
+const aguaP = (i: number, j: number) => (i >= 18 && j >= 7 && !(i >= 20 && j <= 6)) || j >= 20 || ((i === 18 || i === 19) && j < 7);
+function nivelP(i: number, j: number): number {
+  if ((i === 18 || i === 19) && j < 7) return 2; if (aguaP(i, j)) return 0;
   if (i >= 20) return 2; if (i <= 6 && j <= 4) return 3; if (j <= 6 && i <= 17) return 2; if (i <= 5 && j <= 13) return 2;
   return i <= 14 && j <= 16 ? 1 : 0;
 }
-/** escaleras: casilla donde caen y hacia dónde bajan (0 = +x, 1 = +y) */
-export const ESCALERAS: [number, number, 0 | 1][] = [[11, 7, 1], [7, 3, 0], [3, 14, 1], [15, 15, 0]];
-const CAMINOS = new Set<string>(); const cam = (i0: number, j0: number, i1: number, j1: number) => { for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) CAMINOS.add(i + ',' + j); };
+const CAMINOS = new Set<string>(), cam = rango(CAMINOS);
 cam(8, 9, 11, 12); cam(11, 7, 11, 8); cam(8, 6, 16, 6); cam(8, 3, 8, 5); cam(5, 3, 7, 3); cam(10, 13, 10, 15); cam(3, 15, 15, 15); cam(3, 5, 3, 14); cam(16, 15, 17, 15); cam(16, 16, 16, 17); cam(9, 17, 16, 17); cam(9, 18, 9, 18);
-export const esCamino = (i: number, j: number) => CAMINOS.has(i + ',' + j);
-/** por dónde anda la gente (la fuente y los puestos se rodean) */
-export const TRANSITABLE = [...CAMINOS].map((k) => k.split(',').map(Number) as [number, number]).filter(([i, j]) => !((i === 9 || i === 10) && (j === 10 || j === 11)) && !(i === 11 && j >= 10 && j <= 12));
-for (let i = 18; i <= 20; i++) TRANSITABLE.push([i, 15]);
 /** altura del suelo en un punto (sube por las escaleras) */
 export function altura(x: number, y: number): number {
   const i = Math.floor((x + MEDIO) / T), j = Math.floor((y + MEDIO) / T); if (j === 15 && i >= 17) return Math.min(5, Math.max(0, (x - W(17) - 10) * 0.4));
@@ -37,16 +43,18 @@ export interface Puntos { chimeneas: V3[]; molino: V3 }
 
 // ---------------- Suelo ----------------
 /** distancia al agua más cercana (0 dentro) contando solo casillas de agua */
-function alAgua(x: number, y: number) { let d = 99; const i = Math.floor((x + MEDIO) / T), j = Math.floor((y + MEDIO) / T); for (let a = i - 2; a <= i + 2; a++) for (let b = j - 2; b <= j + 2; b++) if (a >= 0 && b >= 0 && a < N && b < N && esAgua(a, b) && nivel(a, b) === 0) { const dx = Math.max(W(a) - x, 0, x - W(a + 1)), dy = Math.max(W(b) - y, 0, y - W(b + 1)); d = Math.min(d, Math.hypot(dx, dy)); } return d; }
-const orilla = (x: number, y: number) => 6 + ruido(x / 26, y / 26, 5) * 26 + ruido(x / 7, y / 7, 6) * 4;
+export function alAgua(x: number, y: number) { let d = 99; const i = Math.floor((x + MEDIO) / T), j = Math.floor((y + MEDIO) / T); for (let a = i - 2; a <= i + 2; a++) for (let b = j - 2; b <= j + 2; b++) if (a >= 0 && b >= 0 && a < N && b < N && esAgua(a, b) && nivel(a, b) === 0) { const dx = Math.max(W(a) - x, 0, x - W(a + 1)), dy = Math.max(W(b) - y, 0, y - W(b + 1)); d = Math.min(d, Math.hypot(dx, dy)); } return d; }
+export const orilla = (x: number, y: number) => 6 + ruido(x / 26, y / 26, 5) * 26 + ruido(x / 7, y / 7, 6) * 4;
 const losas = (x: number, y: number): Punto => { const f = Math.floor(y / 10), c = x + mod(f, 2) * 8, k = Math.floor(c / 16), g = c - k * 16, h = y - f * 10, q = azar(k, f, 11); if (g < 1 || h < 1) return { m: P.arena, t: -2.4 }; return { m: q > 0.86 ? P.piedra : P.arena, t: (q > 0.86 ? 0.1 : -1.15) + (azar(k, f, 12) - 0.5) * 0.9 + (h < 2 || g < 2 ? 0.45 : 0) - (azar(x, y, 13) > 0.96 ? 0.8 : 0) }; };
 const hierba = (x: number, y: number): Punto => { const q = ruido(x / 30, y / 30, 1) * 0.6 + ruido(x / 9, y / 9, 2) * 0.4, p = azar(x / 2, y / 2, 3); return { m: P.hierba, t: -0.35 + (q > 0.62 ? 0.55 : q < 0.36 ? -0.55 : 0) + (p > 0.95 ? 0.9 : p < 0.05 ? -0.9 : 0) }; };
+const PUEBLO: Mapa = { agua: aguaP, nivel: nivelP, escaleras: [[11, 7, 1], [7, 3, 0], [3, 14, 1], [15, 15, 0]], caminos: CAMINOS, plaza: (i, j) => i >= 8 && i <= 11 && j >= 9 && j <= 12, firme: losas, peldano: P.piedra, sinPenas: (i, j) => i === 6 && j >= 9,
+  cerrado: (i, j) => ((i === 9 || i === 10) && (j === 10 || j === 11)) || (i === 11 && j >= 10 && j <= 12) }; // la fuente y los puestos se rodean
 const suelo = (i: number, j: number): Tinta => (u, v) => {
   const x = W(i) + u, y = W(j) + v, n = nivel(i, j);
   if (n === 0) { const d = alAgua(x, y) - orilla(x, y); if (d < 0) return null; if (!esCamino(i, j) && d < 22 + ruido(x / 14, y / 14, 8) * 26) return { m: P.arena, t: (d < 4 ? -1.1 : 0) + (azar(x / 2, y / 2, 4) > 0.94 ? -0.7 : 0) + (ruido(x / 12, y / 12, 9) > 0.62 ? 0.4 : 0) }; }
   if (esCamino(i, j)) { // borde del camino, comido por la hierba
     let b = 99; if (!esCamino(i - 1, j)) b = Math.min(b, u); if (!esCamino(i + 1, j)) b = Math.min(b, T - u); if (!esCamino(i, j - 1)) b = Math.min(b, v); if (!esCamino(i, j + 1)) b = Math.min(b, T - v);
-    const plaza = i >= 8 && i <= 11 && j >= 9 && j <= 12; if (b > (plaza ? 0 : 7) + ruido(x / 5, y / 5, 7) * 5) return losas(x, y); }
+    if (b > (MAPA.plaza(i, j) ? 0 : 7) + ruido(x / 5, y / 5, 7) * 5) return MAPA.firme(x, y); }
   return hierba(x, y); };
 const agua: Tinta = (u, v) => { const x = u - MEDIO, y = v - MEDIO, d = alAgua(x, y), i = Math.floor(u / T), j = Math.floor(v / T); let bor = d > 0 ? orilla(x, y) - d : 99;
   if (d === 0) { bor = 40; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const n = nivel(i + a, j + b); if (n > 0) bor = Math.min(bor, a < 0 ? u - i * T : a > 0 ? (i + 1) * T - u : b < 0 ? v - j * T : (j + 1) * T - v); else if (n === 0 && !esAgua(i + a, j + b)) bor = Math.min(bor, 14 + orilla(x, y) * 0 + (a < 0 ? u - i * T : a > 0 ? (i + 1) * T - u : b < 0 ? v - j * T : (j + 1) * T - v)); } }
@@ -57,11 +65,11 @@ const agua: Tinta = (u, v) => { const x = u - MEDIO, y = v - MEDIO, d = alAgua(x
 const roca = silleria(P.piedra, 31, 10.5, -1.6);
 const acantilado = (u0: number, k: number, pie: number): Tinta => (u, v) => { const x = u0 + u + 2000; if (v < 3 + ruido(x / 5, k, 32) * 7) return { m: P.hierba, t: v < 1.2 ? 1.1 : v < 3 ? 0.2 : -0.6 }; const c = roca(x, v + k * 3)!, g = ruido(x / 9, v / 15, 33 + k); return { m: P.piedra, t: c.t * 0.9 + (g > 0.65 ? 0.5 : g < 0.3 ? -0.6 : 0) - (v < 11 ? 0.5 : 0) - (pie - v < 4 ? 0.5 : 0) }; };
 
-function terreno(e: Escena) {
+export function terreno(e: Escena) {
   e.objeto(); e.marca = 1; e.cara([-MEDIO, -MEDIO, -2.5], [N * T, 0, 0], [0, N * T, 0], [0, 0, 1], agua); e.marca = 0;
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
     const n = nivel(i, j), rio = esAgua(i, j) && n === 2, z = n * ESC, x = W(i), y = W(j);
-    if (rio) { e.objeto(); e.marca = 1; e.cara([x, y, z - 5], [T, 0, 0], [0, T, 0], [0, 0, 1], (u, v) => { const X = x + u, b = i === 18 ? u : T - u, o = ruido(X / 6, (y + v) / 26, 41); return { m: P.agua, t: b < 3 + ruido(X, (y + v) / 5, 42) * 2 ? 6 : (b < 11 ? 4 : 3) + (o > 0.7 ? 1 : 0), fijo: true }; }); e.marca = 0; }
+    if (rio) { e.objeto(); e.marca = 1; e.cara([x, y, z - 5], [T, 0, 0], [0, T, 0], [0, 0, 1], (u, v) => { const X = x + u, b = !esAgua(i - 1, j) ? u : T - u, o = ruido(X / 6, (y + v) / 26, 41); return { m: P.agua, t: b < 3 + ruido(X, (y + v) / 5, 42) * 2 ? 6 : (b < 11 ? 4 : 3) + (o > 0.7 ? 1 : 0), fijo: true }; }); e.marca = 0; }
     else if (!esAgua(i, j)) { e.objeto(); e.cara([x, y, z], [T, 0, 0], [0, T, 0], [0, 0, 1], suelo(i, j)); }
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { // paredes hacia lo que queda más bajo
       const m = nivel(i + a, j + b), rioV = !rio && n === 2 && esAgua(i + a, j + b) && m === 2, pie = m < 0 ? -20 : rioV ? z - 6 : m * ESC - 4, zz = rio ? z - 5 : z; if (n === m && !rioV) continue; if (pie >= zz) continue;
@@ -70,26 +78,26 @@ function terreno(e: Escena) {
       if (n === 0 || rio) { e.cara(o, a ? [0, T, 0] : [T, 0, 0], [0, 0, -alto], [a, b, 0], (_, v) => (esAgua(i, j) ? { m: P.agua, t: v < 2 ? 5 : v < 9 ? 2.4 : 1.2, fijo: true } : { m: v < 8 ? P.arena : P.piedra, t: v < 8 ? -0.6 : -0.4 })); continue; }
       e.cara(o, a ? [0, T, 0] : [T, 0, 0], [0, 0, -alto], [a, b, 0], acantilado(a ? y : x, a ? 1 : 2, alto));
       if (m >= 0 && !rioV && !ESCALERAS.some(([p, q]) => p === i + a && q === j + b)) for (let k = 0; k < 4; k++) { // peñascos que sobresalen, para que no sea una pared lisa
-        const q = azar(i * 31 + k, j * 17 + a * 5 + b * 3, 50); if (q < 0.42 || (i + a === 6 && j + b >= 9)) continue; const u = 2 + k * 12, w = 8 + azar(i + k, j, 51) * 9, d = 2.5 + azar(i, j + k, 52) * 6, h = alto * (0.25 + azar(k, i * j + a, 53) * 0.6), p = pie; e.objeto();
+        const q = azar(i * 31 + k, j * 17 + a * 5 + b * 3, 50); if (q < 0.42 || MAPA.sinPenas(i + a, j + b)) continue; const u = 2 + k * 12, w = 8 + azar(i + k, j, 51) * 9, d = 2.5 + azar(i, j + k, 52) * 6, h = alto * (0.25 + azar(k, i * j + a, 53) * 0.6), p = pie; e.objeto();
         const A: V3 = a ? [o[0], y + u, p] : [x + u, o[1], p], B: V3 = a ? [o[0] + a * d, y + Math.min(T, u + w), p + h] : [x + Math.min(T, u + w), o[1] + b * d, p + h]; const verde = azar(k, i + j, 54) > 0.45;
         e.caja(A, B, (c) => (s, t) => (c === 'z' ? { m: verde ? P.hierba : P.piedra, t: verde ? 0 : 0.5 } : verde && t < 2 + ruido(s / 3, k, 55) * 3 ? { m: P.hierba, t: 0 } : { m: P.piedra, t: roca(s + k * 40 + i * 7, t + k * 5)!.t * 0.8 + 0.2 })); }
     } }
-  for (const [i, j, d] of ESCALERAS) { const z = nivel(i, j) * ESC, K = 7; for (let k = 0; k < K; k++) { e.objeto(); const h = z + ESC * (1 - (k + 1) / K) + 0.4, a = (k / K) * T, b = ((k + 1) / K) * T, x = W(i), y = W(j), l = (u: number, v: number) => ({ m: P.piedra, t: 0.35 + (azar(u / 9, k, i) - 0.5) * 0.9 - (v < 1 ? -0.4 : 0) }); e.caja(d ? [x + 9, y + a, z] : [x + a, y + 9, z], d ? [x + T - 9, y + b, Math.max(h, z + 0.5)] : [x + b, y + T - 9, Math.max(h, z + 0.5)], () => l); }
+  for (const [i, j, d] of ESCALERAS) { const z = nivel(i, j) * ESC, K = 7; for (let k = 0; k < K; k++) { e.objeto(); const h = z + ESC * (1 - (k + 1) / K) + 0.4, a = (k / K) * T, b = ((k + 1) / K) * T, x = W(i), y = W(j), l = (u: number, v: number) => ({ m: MAPA.peldano, t: 0.35 + (azar(u / 9, k, i) - 0.5) * 0.9 - (v < 1 ? -0.4 : 0) }); e.caja(d ? [x + 9, y + a, z] : [x + a, y + 9, z], d ? [x + T - 9, y + b, Math.max(h, z + 0.5)] : [x + b, y + T - 9, Math.max(h, z + 0.5)], () => l); }
     for (const s of [0, 1]) for (let k = 0; k < 3; k++) { e.objeto(); const c = s ? T - 9 : 4, h = z + ESC * (1 - (k + 0.4) / 3) + 7, a = (k / 3) * T, b = ((k + 1) / 3) * T, x = W(i), y = W(j); e.caja(d ? [x + c, y + a, z] : [x + a, y + c, z], d ? [x + c + 5, y + b, h] : [x + b, y + c + 5, h], (q) => (q === 'z' ? liso(P.piedra, 0.7) : silleria(P.piedra, k + 60, 6))); } }
 }
 
 // ---------------- Árboles y adornos ----------------
 const follaje = (m: string[], s: number): Tinta => (i, j) => { const q = azar(i >> 1, j >> 1, s), p = azar(i, j, s + 1); return { m, t: (q > 0.7 ? 0.8 : q < 0.25 ? -0.9 : 0) + (p > 0.86 ? 0.6 : 0) }; };
-function pino(e: Escena, x: number, y: number, z: number, s: number, g = 1) {
+export function pino(e: Escena, x: number, y: number, z: number, s: number, g = 1) {
   e.objeto(); e.cilindro([x, y, z], 2, 9 * g, () => 2.3, liso(P.madera, -0.3), liso(P.clara), 2); e.objeto(); const m = azar(s, 1) > 0.75 ? P.hoja : P.pino, H = (44 + azar(s, 2) * 16) * g, K = 7;
   for (let k = 0; k < K; k++) { const f = k / K, R = (14.5 * (1 - f) + 1.6) * g, h = z + 9 * g + f * H, n = Math.max(1, Math.round(R * 0.85)); for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + k * 0.7 + s; e.bola([x + Math.cos(a) * R * 0.62, y + Math.sin(a) * R * 0.62, h + azar(i, k, s) * 1.5], R * 0.42 + 1.1, follaje(m, s)); } e.bola([x, y, h + 3 * g], R * 0.66 + 0.8, follaje(m, s)); }
   e.bola([x, y, z + 9 * g + H], 1.6, follaje(m, s));
 }
-function arbol(e: Escena, x: number, y: number, z: number, s: number, g = 1) {
+export function arbol(e: Escena, x: number, y: number, z: number, s: number, g = 1) {
   e.objeto(); e.cilindro([x, y, z], 2, 18 * g, (t) => 2.8 - t * 0.6, (u, v) => ({ m: P.madera, t: azar(u, v / 5, s) > 0.6 ? -0.8 : 0 }), liso(P.clara), 3); e.objeto(); const R = (13 + azar(s, 3) * 4) * g;
   for (let i = 0; i < 16; i++) { const a = i * 2.4, f = i / 16, d = R * 0.72 * Math.sqrt(1 - f * 0.8); e.bola([x + Math.cos(a) * d, y + Math.sin(a) * d, z + 18 * g + f * R * 1.35 + azar(i, 1, s) * 3], R * (0.42 + azar(i, 2, s) * 0.16), follaje(P.hoja, s + i)); }
 }
-function cerca(e: Escena, x0: number, y0: number, x1: number, y1: number, z: number) {
+export function cerca(e: Escena, x0: number, y0: number, x1: number, y1: number, z: number) {
   const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / 22)), V = viga(1), t: Tinta = (u, v) => ({ m: P.madera, t: V(u, v)!.t + 0.9 });
   for (let i = 0; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n, y = y0 + ((y1 - y0) * i) / n; e.objeto(); e.caja([x - 1.3, y - 1.3, z], [x + 1.3, y + 1.3, z + 11], () => t); }
   e.objeto(); for (const h of [4, 8]) e.caja([Math.min(x0, x1) - 0.5, Math.min(y0, y1) - 0.5, z + h], [Math.max(x0, x1) + 0.5, Math.max(y0, y1) + 0.5, z + h + 1.8], () => t);
@@ -143,7 +151,7 @@ function muelle(e: Escena, x0: number, x1: number, y: number, a: number, eje: 0 
   for (let x = x0 + 4; x <= x1; x += 24) for (const k of [-1, 1]) { e.objeto(); e.caja(q(x - 1.8, y + k * (a + 1) - 1.8, -6), q(x + 1.8, y + k * (a + 1) + 1.8, 9), () => viga(3)); }
   e.objeto(); for (let x = x0, i = 0; x < x1; x += 5, i++) e.caja(q(x + 0.5, y - a, 1.5), q(x + 5, y + a, 5), () => (u, v) => ({ m: P.madera, t: 1 + (azar(i, 1, 5) - 0.5) * 1.1 + (azar(u + v, i, 4) > 0.88 ? -0.7 : 0) })); }
 function mina(e: Escena, x: number, y: number) { const f = fachada([x, y], [1, 0], [0, 1], 40), C = (u0: number, z0: number, d0: number, u1: number, z1: number, d1: number, t: Tinta) => e.caja(f.en(u0, z0, d0), f.en(u1, z1, d1), () => t); e.objeto(); C(4, 0, 0, 36, 32, 5, silleria(P.piedra, 8, 8)); e.objeto(); C(8, 0, 4, 32, 27, 5.6, (_, v) => ({ m: P.vidrio, t: v < 14 ? 0 : 0.6, fijo: true })); for (const u of [7, 30]) { e.objeto(); C(u, 0, 4, u + 4, 27, 8, viga(2)); } e.objeto(); C(4, 25, 4, 37, 30, 9, viga(3)); for (let d = 8; d < 44; d += 6) { e.objeto(); C(11, 0, d, 29, 1.2, d + 2.5, viga(4)); } for (const u of [14, 24]) { e.objeto(); C(u, 1.2, 5, u + 1.6, 2.6, 46, liso(P.metal, 0.8)); } }
-function trigal(e: Escena, i0: number, j0: number, w: number, h: number, z: number, tipo: 'trigo' | 'huerta', s: number) {
+export function trigal(e: Escena, i0: number, j0: number, w: number, h: number, z: number, tipo: 'trigo' | 'huerta', s: number) {
   const x0 = W(i0) + 7, y0 = W(j0) + 7, X = w * T - 14, Y = h * T - 14; e.objeto(); e.cara([x0, y0, z + 0.4], [X, 0, 0], [0, Y, 0], [0, 0, 1], (u, v) => ({ m: P.madera, t: -0.3 + (mod(v, 11) < 4 ? -0.9 : 0) + (azar(u / 2, v / 2, s) > 0.85 ? 0.5 : 0) }));
   if (tipo === 'trigo') { e.objeto(); for (let y = 4; y < Y - 2; y += 4.6) for (let x = 3; x < X - 2; x += 4) { const h2 = 9 + ruido(x / 30, y / 30, s) * 5 + azar(x, y, s) * 2; e.caja([x0 + x - 0.6, y0 + y - 0.6, z], [x0 + x + 0.6, y0 + y + 0.6, z + h2], () => liso(P.clara, 0)); e.bola([x0 + x + azar(x, y, 2) * 1.5, y0 + y, z + h2], 2.2, (i, j) => ({ m: P.clara, t: azar(i, j, s) > 0.6 ? 1.2 : 0.2 })); } }
   else for (let y = 5.5; y < Y; y += 11) for (let x = 4; x < X - 2; x += 7) { e.objeto(); const c = azar(x, y, s); e.bola([x0 + x, y0 + y, z + 2], 3.1, follaje(P.hoja, s + x)); if (c > 0.55) e.bola([x0 + x + 1, y0 + y + 1.5, z + 4.6], 1.2, liso(Math.floor(y / 11) % 2 ? P.flor : P.oro, 0.8), false); }
@@ -152,7 +160,7 @@ function trigal(e: Escena, i0: number, j0: number, w: number, h: number, z: numb
 
 // ---------------- Montaje ----------------
 export function pueblo(): { e: Escena; p: Puntos } {
-  const e = new Escena(), p: Puntos = { chimeneas: [], molino: [0, 0, 0] }, usado = new Set<string>(); EDIFICIOS.length = 0; FAROLAS.length = 0; terreno(e);
+  const e = new Escena(), p: Puntos = { chimeneas: [], molino: [0, 0, 0] }, usado = new Set<string>(); EDIFICIOS.length = 0; FAROLAS.length = 0; ponerMapa(PUEBLO); for (let i = 18; i <= 20; i++) TRANSITABLE.push([i, 15]); terreno(e);
   const ed = (nombre: string, i: number, j: number, w: number, h: number, r: number, f: (z: number) => void) => { const id = 10 + EDIFICIOS.length, z = nivel(i, j) * ESC; EDIFICIOS.push({ id, nombre, i, j, w, h }); for (let a = i; a < i + w; a++) for (let b = j; b < j + h; b++) usado.add(a + ',' + b); e.marca = id; e.en([W(i) + (w * T) / 2, W(j) + (h * T) / 2, z], r, () => f(z)); e.marca = 0; };
   const casa = (nombre: string, i: number, j: number, r: number, o: OpcionesCasa) => ed(nombre, i, j, 2, 2, r, (z) => { const q = { ancho: 60, largo: 66, ...o }, a = q.ancho / 2, b = q.largo / 2; casaIso({ ...q, parcela: false, humo: false }, e); const c: V3 = [a * 0.42, -b * 0.52, 7 + 40 * (o.plantas ?? 1) + (o.plantas === 2 ? 0 : 1) + a * 0.94 + 18], g = r === 0 ? c : r === 1 ? [-c[1], c[0], c[2]] : r === 2 ? [-c[0], -c[1], c[2]] : [c[1], -c[0], c[2]]; p.chimeneas.push([W(i + 1) + g[0], W(j + 1) + g[1], z + g[2]]); });
   ed('Mansión del alcalde', 1, 0, 4, 3, 0, () => { e.en([W(1) + 78, W(0) + 74, 3 * ESC], 0, () => casaIso({ semilla: 21, tejado: 'azul', plantas: 2, ala: true, largo: 92, ancho: 72, parcela: false, humo: false }, e)); });

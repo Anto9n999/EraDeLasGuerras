@@ -131,6 +131,12 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 
 ## PENDIENTE (lo único que queda anotado)
+- **PASO A 3D (decidido por el usuario el 22-12-2026).** El juego publicado NO se toca hasta que le guste. Decisiones: edificios y mundo en 3D
+  con aspecto de pixel art y cámara libre; PERSONAJES EN 2D con los dibujos y las 4 vistas de ahora (lámina que mira a la cámara, sombra propia); se RECORTA
+  contenido y se vuelve a meter en tandas pequeñas, de lo más esencial a lo menos, dando SIEMPRE una estimación antes de cada tanda; se empieza por la
+  Era Tribal y poco después la medieval; lo importante es el PC (el móvil es solo para ir probando). Lo recortado se guarda, no se borra.
+  Tandas: 1 campamento tribal (HECHA: `src/render/iso/tribal.ts` + `tribu.ts`, visor en `muestras/pueblo-3d/`, se hornea con `generar.sh tribal`);
+  2 construir y girar edificios, recursos y crecer; 3 defensa (empalizada, torre, 3 tropas, 3 enemigos).
 - Pulir el juego y el contenido (pedido 19-12-2026): errores, cosas feas, equilibrio, textos. Sin inventar sistemas nuevos.
 - Sagas (v0.99.376, hechas): Z2 «La Gaviota Negra» (interrogando), Z4 «El reino que no estaba», Z5 «La armadura vacía». Textos en
   `src/juego/sagasDatos.ts`, motor `sagas.ts`, sitios `sagasSitios.ts`, sigilo `sigilo.ts`, caras `render/retratosSaga.ts`, dibujos grandes animados y piezas únicas puestas `render/laminasSaga.ts` (v0.99.377); REGLA: los del Imperio Topo son SIEMPRE mezcla de topo, reptil y hormiga (hocico y pelo, escamas y cola, antenas, mandíbulas y quitina), también obreras y reinas; nunca topos ni hormigas sueltos (especie 'topo' en `retratos.ts`); en main.ts, buscar «SAGAS».
