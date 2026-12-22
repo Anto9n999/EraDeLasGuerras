@@ -25,26 +25,26 @@ export function palo(e: Escena, a: V3, b: V3, r: number, s: Tinta = viga(1), n =
   for (const [o, k] of [[a, -1], [b, 1]] as const) e.cara(suma(suma(o, p, -r * 0.8), q, -r * 0.8), [p[0] * r * 1.6, p[1] * r * 1.6, p[2] * r * 1.6], [q[0] * r * 1.6, q[1] * r * 1.6, q[2] * r * 1.6], [d[0] * k, d[1] * k, d[2] * k], liso(P.clara));
 }
 /** cono (o tronco de cono) hecho de gajos. La tinta recibe u alrededor (empieza en +x y va hacia +y), v desde arriba y el largo total */
-function cono(e: Escena, c: V3, r0: number, r1: number, h: number, n: number, s: (u: number, v: number, L: number) => ReturnType<Tinta>) {
+export function cono(e: Escena, c: V3, r0: number, r1: number, h: number, n: number, s: (u: number, v: number, L: number) => ReturnType<Tinta>) {
   const k = Math.PI / n, w0 = 2 * r0 * Math.sin(k), w1 = 2 * r1 * Math.sin(k), A = (r1 - r0) * Math.cos(k), L = Math.hypot(A, h);
   for (let i = 0; i < n; i++) { const g = (2 * i + 1) * k, d: V3 = [Math.cos(g), Math.sin(g), 0], t: V3 = [-d[1], d[0], 0], o: V3 = suma(suma([c[0], c[1], c[2] + h], d, r1 * Math.cos(k)), t, -w0 / 2);
     e.cara(o, [t[0] * w0, t[1] * w0, 0], [-d[0] * A, -d[1] * A, -h], [d[0] * h, d[1] * h, -A], (u, v) => (Math.abs(u - w0 / 2) > (w1 + ((w0 - w1) * v) / L) / 2 + 0.8 ? null : s(i * w0 + u, v, L))); }
 }
 /** paja en haces, con el borde de abajo deshilachado */
-const paja = (s: number, m = P.paja) => (u: number, v: number, L: number) => { const h = Math.floor(u / 4), k = Math.floor(u / 1.4), f = L - v, c = azar(h, 1, s) * 3.4 + azar(k, 2, s) * 1.6; if (f < c) return null; return { m, t: (azar(h, 3, s) - 0.5) * 0.7 + (azar(k, v / 6, s) > 0.72 ? -0.8 : azar(k, v / 5, s + 4) > 0.8 ? 0.7 : 0) + (f < c + 2 ? 0.7 : 0) - (v < 5 ? 1.3 : v < 8 ? 0.5 : 0) }; };
-const techoPaja = (e: Escena, z: number, R: number, H: number, s: number, capas = 3, m = P.paja) => { for (let i = 0; i < capas; i++) { const a = i / capas, b = (i + 1) / capas, f = (t: number) => R * (1 - t) ** 0.82 + 1.5; e.objeto(); cono(e, [0, 0, z + H * a - (i ? 3 : 0)], f(a) + (i ? 2.6 : 0), i === capas - 1 ? 1.4 : f(b), H / capas + (i ? 3 : 0), 18, paja(s + i * 7, m)); }
+export const paja = (s: number, m = P.paja) => (u: number, v: number, L: number) => { const h = Math.floor(u / 4), k = Math.floor(u / 1.4), f = L - v, c = azar(h, 1, s) * 3.4 + azar(k, 2, s) * 1.6; if (f < c) return null; return { m, t: (azar(h, 3, s) - 0.5) * 0.7 + (azar(k, v / 6, s) > 0.72 ? -0.8 : azar(k, v / 5, s + 4) > 0.8 ? 0.7 : 0) + (f < c + 2 ? 0.7 : 0) - (v < 5 ? 1.3 : v < 8 ? 0.5 : 0) }; };
+export const techoPaja = (e: Escena, z: number, R: number, H: number, s: number, capas = 3, m = P.paja) => { for (let i = 0; i < capas; i++) { const a = i / capas, b = (i + 1) / capas, f = (t: number) => R * (1 - t) ** 0.82 + 1.5; e.objeto(); cono(e, [0, 0, z + H * a - (i ? 3 : 0)], f(a) + (i ? 2.6 : 0), i === capas - 1 ? 1.4 : f(b), H / capas + (i ? 3 : 0), 18, paja(s + i * 7, m)); }
   e.objeto(); e.bola([0, 0, z + H + 1], 3, (u, v) => ({ m, t: azar(u, v, s) > 0.6 ? 0.6 : -0.3 })); e.cilindro([0, 0, z + H - 4], 2, 3, () => 3.2, liso(P.roja), liso(P.roja)); };
-const barro = (s: number, alto: number): Tinta => (u, v) => { const q = ruido(u / 7, v / 5, s), z = alto - v, g = Math.abs(mod(u, 12) - 6); // v desde abajo en los cilindros
+export const barro = (s: number, alto: number): Tinta => (u, v) => { const q = ruido(u / 7, v / 5, s), z = alto - v, g = Math.abs(mod(u, 12) - 6); // v desde abajo en los cilindros
   if (z > 7 && z < 14) { if (z < 8 || z > 13) return { m: P.roja, t: 0.2 }; return Math.abs(z - 8 - g * 0.8) < 1.1 ? { m: P.cal, t: 0.6 } : { m: P.barro, t: 0.5 }; }
   return { m: P.barro, t: 0.4 + (q > 0.68 ? 0.5 : q < 0.3 ? -0.5 : 0) + (azar(u / 2, v, s) > 0.93 ? -0.9 : 0) - (v < 4 ? 0.8 : 0) }; };
-const pellejo = (s: number, m = P.cuero): Tinta => (u, v) => { const q = ruido(u / 6, v / 6, s); return { m, t: (q > 0.62 ? 0.5 : q < 0.32 ? -0.6 : 0) + (azar(u, v, s) > 0.95 ? -0.7 : 0) }; };
+export const pellejo = (s: number, m = P.cuero): Tinta => (u, v) => { const q = ruido(u / 6, v / 6, s); return { m, t: (q > 0.62 ? 0.5 : q < 0.32 ? -0.6 : 0) + (azar(u, v, s) > 0.95 ? -0.7 : 0) }; };
 /** hueco de puerta con marco de palos y una piel colgando; mira a +y */
-function entrada(e: Escena, y: number, z: number, w: number, h: number, s: number, m = P.cuero) {
+export function entrada(e: Escena, y: number, z: number, w: number, h: number, s: number, m = P.cuero) {
   e.objeto(); const p = pellejo(s, m); e.cara([-w / 2, y, z + h], [w, 0, 0], [0, 0, -h], [0, 1, 0], (u, v) => (v > h - 1.5 - azar(u / 2, 1, s) * 2 || (u > w * 0.7 && v > h * 0.45 + (w - u)) ? { m: P.metal, t: -1.2 } : u > w * 0.48 && u < w * 0.56 ? { m, t: -1.6 } : v > 6 && v < 8 ? { m: P.roja, t: 0.4 } : p(u, v)));
   e.objeto(); for (const x of [-1, 1]) palo(e, [x * (w / 2 + 1), y + 0.6, z], [x * (w / 2 + 1), y + 0.6, z + h + 3], 1.8, viga(s)); palo(e, [-w / 2 - 5, y + 1, z + h + 1], [w / 2 + 5, y + 1, z + h + 1], 2, viga(s + 1));
 }
 /** calavera de reptil; mira a +y */
-function calavera(e: Escena, x: number, y: number, z: number, k: number) {
+export function calavera(e: Escena, x: number, y: number, z: number, k: number) {
   const H = (t = 0): Tinta => (u, v) => ({ m: P.hueso, t: t + (azar(u >> 1, v >> 1, 3) > 0.8 ? -0.5 : 0) }), b = (a: number, c: number, d: number, r: number, s = H()) => e.bola([x + a * k, y + c * k, z + d * k], r * k, s); e.objeto();
   b(0, 0, 0, 7.5); b(0, 6, -2, 6); b(0, 11, -3.5, 5); b(0, 15.5, -4.5, 4); e.objeto(); for (const s of [-1, 1]) { b(s * 4.6, 4.8, 1.6, 2.7, liso(P.metal, -2)); b(s * 1.7, 18.6, -3.4, 0.9, liso(P.metal, -2)); for (let i = 0; i < 4; i++) b(s * (4.2 - i * 0.4), 8 + i * 3, -7.6, 1.3, H(1)); for (let i = 0; i < 8; i++) b(s * (6 + i * 2.3), -2 - i * 0.5, 4 + i * i * 0.32, 2.9 - i * 0.28, H(i > 5 ? -1.4 : -0.3)); }
 }
@@ -52,7 +52,7 @@ function calavera(e: Escena, x: number, y: number, z: number, k: number) {
 export const FUEGOS: [number, number, number, number][] = []; // dónde arde y cómo de grande
 let suelto: V3 = [0, 0, 0]; const aqui = (p: V3, r: number): V3 => { const q: V3 = r === 0 ? p : r === 1 ? [-p[1], p[0], p[2]] : r === 2 ? [-p[0], -p[1], p[2]] : [p[1], -p[0], p[2]]; return suma(suelto, q); };
 export function antorcha(e: Escena, x: number, y: number, z: number, r = 0) { const p = aqui([x, y, z + 29], r); FUEGOS.push([...p, 0.34]); e.objeto(); palo(e, [x, y, z], [x, y, z + 26], 1.4, viga(3)); e.cilindro([x, y, z + 23], 2, 5, (t) => 2 + t * 1.2, liso(P.cuero, -1), liso(P.oro, 1)); }
-const vasija = (e: Escena, x: number, y: number, r: number, m = P.roja) => { e.objeto(); e.cilindro([x, y, 0], 2, r * 2, (t) => r * (0.65 + Math.sin(t * 2.9) * 0.45), (_, v) => ({ m: v > r && v < r * 1.4 ? P.cal : m, t: 0.2 }), liso(P.metal, -1), 6); };
+export const vasija = (e: Escena, x: number, y: number, r: number, m = P.roja) => { e.objeto(); e.cilindro([x, y, 0], 2, r * 2, (t) => r * (0.65 + Math.sin(t * 2.9) * 0.45), (_, v) => ({ m: v > r && v < r * 1.4 ? P.cal : m, t: 0.2 }), liso(P.metal, -1), 6); };
 export const lenos = (e: Escena, x: number, y: number, largo: number, filas: number, eje: 0 | 1 = 0) => { for (let f = 0; f < filas; f++) for (let i = 0; i < filas + 1 - f; i++) { e.objeto(); const l = (i - (filas - f) / 2) * 7.4, c: V3 = eje ? [x + l, y, 3.7 + f * 6.3] : [x, y + l, 3.7 + f * 6.3]; e.cilindro(c, eje, largo, () => 3.6, (u, v) => ({ m: P.madera, t: 0.3 + (azar(u, v / 6, f * 9 + i) > 0.7 ? -0.9 : 0) }), (d, r) => ({ m: P.clara, t: mod(d, 1.6) < 0.7 && d < r - 0.8 ? -0.5 : 0.7 })); } };
 
 // ---------------- Edificios (centrados en 0, la puerta mira a +y) ----------------
@@ -103,7 +103,7 @@ export function cantera(e: Escena, s: number) { // corte en la roca, grúa de tr
 export function totem(e: Escena, s: number) { e.objeto(); for (let i = 0; i < 6; i++) e.bola([Math.cos(i) * 8, Math.sin(i) * 8, 1], 4, liso(P.piedra)); const C = [P.roja, P.verde, P.ocre, P.azul];
   for (let k = 0; k < 4; k++) { e.objeto(); const z = k * 16, m = C[(k + s) % 4]; e.cilindro([0, 0, z], 2, 15.5, (t) => 6.6 + Math.sin(t * 3.1) * 1.2, (u, v) => { const g = mod(u, 21.8) - 10.9; if (v < 1.6 || v > 14) return { m: P.madera, t: -0.4 }; if (Math.abs(Math.abs(g) - 4) < 2 && v > 8 && v < 12) return Math.abs(Math.abs(g) - 3.6) < 0.9 && v < 10.6 ? { m: P.metal, t: -2 } : { m: P.cal, t: 1 }; if (Math.abs(g) < 4.5 && v > 3 && v < 6) return { m: Math.floor(u / 1.5) % 2 ? P.cal : P.metal, t: 0.3 }; return { m, t: azar(u, v / 3, k) > 0.85 ? -0.6 : 0.2 }; }, liso(P.madera), 5); }
   e.objeto(); for (const n of [1, -1]) e.cara([-24, n * 0.4, 58], [48, 0, 0], [0, 0, -14], [0, n, 0], (u, v) => { const x = Math.abs(u - 24); return v > 13 - x * 0.35 + (Math.floor(x / 4) % 2) * 2 || v < x * 0.16 - 1 ? null : { m: Math.floor(x / 4) % 2 ? P.oro : P.roja, t: 0.4 }; }); calavera(e, 0, 0, 70, 0.8); }
-function secadero(e: Escena, s: number, pez: boolean) { e.objeto(); for (const x of [-20, 20]) for (const k of [-1, 1]) palo(e, [x, k * 9, 0], [x, -k * 2, 33], 1.3, viga(s)); palo(e, [-25, 0, 28], [25, 0, 28], 1.4, viga(s + 1));
+export function secadero(e: Escena, s: number, pez: boolean) { e.objeto(); for (const x of [-20, 20]) for (const k of [-1, 1]) palo(e, [x, k * 9, 0], [x, -k * 2, 33], 1.3, viga(s)); palo(e, [-25, 0, 28], [25, 0, 28], 1.4, viga(s + 1));
   if (!pez) for (const n of [1, -1]) { e.objeto(); e.cara([-15, n * 0.4, 27], [30, 0, 0], [0, 0, -20], [0, n, 0], (u, v) => (v > 19 - Math.abs(u - 15) * 0.25 - azar(u / 3, 1, s) * 4 || Math.abs(u - 15) > 14 - azar(v / 3, 2, s) * 3 ? null : { m: P.cuero, t: v < 1.5 ? -1 : ruido(u / 5, v / 5, s) > 0.6 ? 0.8 : 0.1 })); }
   else for (let i = 0; i < 6; i++) { const x = -16 + i * 6.4; e.objeto(); for (const n of [1, -1]) e.cara([x - 2.5, n * 0.4, 27], [5, 0, 0], [0, 0, -14], [0, n, 0], (u, v) => (v > 10 ? Math.abs(u - 2.5) < (v - 9.5) * 0.7 : Math.abs(u - 2.5) < 2.4 * Math.sin((v + 1) * 0.29)) ? { m: P.azul, t: u < 2 ? 1.4 : 0.4 } : null); } }
 
