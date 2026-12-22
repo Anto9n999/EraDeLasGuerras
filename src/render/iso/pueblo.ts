@@ -1,5 +1,6 @@
 // MUESTRA (estética isométrica): un trozo de pueblo entero (terrazas, acantilados, calles, agua, casas, molino, puerto) y su gente.
 import { Escena, azar, liso, type Punto, type Tinta, type V3 } from './modelo';
+export { P };
 import { P, casaIso, cuerpo, enlucido, fachada, mata, mod, puerta, silleria, tabla, tejas, ventana, viga, type OpcionesCasa } from './casas';
 
 export const T = 48, N = 23, ESC = 42, MEDIO = (N * T) / 2; // casilla, casillas por lado, alto de cada terraza
@@ -93,7 +94,8 @@ function cerca(e: Escena, x0: number, y0: number, x1: number, y1: number, z: num
   for (let i = 0; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n, y = y0 + ((y1 - y0) * i) / n; e.objeto(); e.caja([x - 1.3, y - 1.3, z], [x + 1.3, y + 1.3, z + 11], () => t); }
   e.objeto(); for (const h of [4, 8]) e.caja([Math.min(x0, x1) - 0.5, Math.min(y0, y1) - 0.5, z + h], [Math.max(x0, x1) + 0.5, Math.max(y0, y1) + 0.5, z + h + 1.8], () => t);
 }
-function farola(e: Escena, x: number, y: number, z: number) { e.objeto(); e.caja([x - 2, y - 2, z], [x + 2, y + 2, z + 3], () => liso(P.metal)); e.caja([x - 0.8, y - 0.8, z], [x + 0.8, y + 0.8, z + 25], () => liso(P.metal, -0.2)); e.objeto(); e.caja([x - 2.4, y - 2.4, z + 25], [x + 2.4, y + 2.4, z + 31], () => (u, v) => (u < 0.9 || u > 3.9 || v < 0.8 ? { m: P.metal, t: 0, fijo: true } : { m: P.oro, t: 5, fijo: true })); e.caja([x - 3, y - 3, z + 31], [x + 3, y + 3, z + 32.5], () => liso(P.metal)); }
+export const FAROLAS: V3[] = [];
+function farola(e: Escena, x: number, y: number, z: number) { FAROLAS.push([x, y, z + 28]); e.objeto(); e.caja([x - 2, y - 2, z], [x + 2, y + 2, z + 3], () => liso(P.metal)); e.caja([x - 0.8, y - 0.8, z], [x + 0.8, y + 0.8, z + 25], () => liso(P.metal, -0.2)); e.objeto(); e.caja([x - 2.4, y - 2.4, z + 25], [x + 2.4, y + 2.4, z + 31], () => (u, v) => (u < 0.9 || u > 3.9 || v < 0.8 ? { m: P.metal, t: 0, fijo: true } : { m: P.oro, t: 5, fijo: true })); e.caja([x - 3, y - 3, z + 31], [x + 3, y + 3, z + 32.5], () => liso(P.metal)); }
 function puesto(e: Escena, x: number, y: number, z: number, m: string[], s: number, r: number) { e.en([x, y, z], r, () => {
   const a = 17, b = 11; e.objeto(); e.caja([-a + 2, -b + 5, 0], [a - 2, b - 3, 10], (c) => (c === 'z' ? liso(P.clara, -0.4) : tabla(P.madera, s, 4)));
   for (let i = 0; i < 30; i++) { const c = Math.floor(i / 10); e.objeto(); e.bola([-a + 5 + (i % 10) * 3.1, -b + 7.5 + azar(i, 1, s) * 7, 11.2], 1.9, liso([P.flor, P.oro, P.hoja, P.roja, P.clara][(c + s) % 5], 0.8), false); }
@@ -150,7 +152,7 @@ function trigal(e: Escena, i0: number, j0: number, w: number, h: number, z: numb
 
 // ---------------- Montaje ----------------
 export function pueblo(): { e: Escena; p: Puntos } {
-  const e = new Escena(), p: Puntos = { chimeneas: [], molino: [0, 0, 0] }, usado = new Set<string>(); EDIFICIOS.length = 0; terreno(e);
+  const e = new Escena(), p: Puntos = { chimeneas: [], molino: [0, 0, 0] }, usado = new Set<string>(); EDIFICIOS.length = 0; FAROLAS.length = 0; terreno(e);
   const ed = (nombre: string, i: number, j: number, w: number, h: number, r: number, f: (z: number) => void) => { const id = 10 + EDIFICIOS.length, z = nivel(i, j) * ESC; EDIFICIOS.push({ id, nombre, i, j, w, h }); for (let a = i; a < i + w; a++) for (let b = j; b < j + h; b++) usado.add(a + ',' + b); e.marca = id; e.en([W(i) + (w * T) / 2, W(j) + (h * T) / 2, z], r, () => f(z)); e.marca = 0; };
   const casa = (nombre: string, i: number, j: number, r: number, o: OpcionesCasa) => ed(nombre, i, j, 2, 2, r, (z) => { const q = { ancho: 60, largo: 66, ...o }, a = q.ancho / 2, b = q.largo / 2; casaIso({ ...q, parcela: false, humo: false }, e); const c: V3 = [a * 0.42, -b * 0.52, 7 + 40 * (o.plantas ?? 1) + (o.plantas === 2 ? 0 : 1) + a * 0.94 + 18], g = r === 0 ? c : r === 1 ? [-c[1], c[0], c[2]] : r === 2 ? [-c[0], -c[1], c[2]] : [c[1], -c[0], c[2]]; p.chimeneas.push([W(i + 1) + g[0], W(j + 1) + g[1], z + g[2]]); });
   ed('Mansión del alcalde', 1, 0, 4, 3, 0, () => { e.en([W(1) + 78, W(0) + 74, 3 * ESC], 0, () => casaIso({ semilla: 21, tejado: 'azul', plantas: 2, ala: true, largo: 92, ancho: 72, parcela: false, humo: false }, e)); });

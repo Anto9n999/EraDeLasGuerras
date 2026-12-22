@@ -1,0 +1,20 @@
+// exporta los modelos del pueblo para la tarjeta gráfica: caras y bolas (binario) y un atlas con [paleta, tono] en vez de colores
+const C=require(process.argv[2]+'/p.cjs'),fs=require('fs'),D=process.argv[2]+'/',Q=48;
+const {e,p}=C.pueblo(),pal=[],iP=new Map(),idP=m=>{const k=m.join();if(!iP.has(k)){iP.set(k,pal.length);pal.push(m);}return iP.get(k);};
+const tex=s=>s?[idP(s.m)|(s.fijo?64:0),Math.max(0,Math.min(255,Math.round((s.t+6)*20)))]:[255,0];
+const piezas=[],vis=new Map();function pieza(w,h,f){const b=Buffer.alloc(w*h*2);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const t=f(i,j);b[(j*w+i)*2]=t[0];b[(j*w+i)*2+1]=t[1];}if(w*h>1&&b.every((x,i)=>x===b[i%2])){return pieza(1,1,()=>[b[0],b[1]]);}const k=w+'x'+h+':'+b.toString('latin1');if(!vis.has(k)){vis.set(k,piezas.length);piezas.push({w,h,b});}return vis.get(k);}
+// las caras muy grandes (el agua) se parten: las medidas van en 16 bits
+const partir=l=>l.flatMap(c=>{const K=552;if(c.lu<=K&&c.lv<=K)return [c];const r=[];for(let a=0;a<c.lu-.01;a+=K)for(let b=0;b<c.lv-.01;b+=K)r.push({...c,o:c.o.map((x,i)=>x+c.u[i]*a+c.v[i]*b),lu:Math.min(K,c.lu-a),lv:Math.min(K,c.lv-b),s:(u,v)=>c.s(u+a,v+b)});return r;});
+const caras=l=>partir(l).map(c=>{const w=Math.ceil(c.lu-1e-6)||1,h=Math.ceil(c.lv-1e-6)||1;return {c,t:pieza(w,h,(i,j)=>tex(c.s(Math.min(i+.5,c.lu-.01),Math.min(j+.5,c.lv-.01))))};});
+const firmas=new Map();const bolas=l=>l.map((b,n)=>{const ts=[];for(let k=0;k<24;k++)ts.push(tex(b.s(k*3%32,k*7%16)).join());if(new Set(ts).size===1)return {b,t:pieza(1,1,()=>ts[0].split(',').map(Number)),r:0};
+ const f=[...new Set(ts.map(x=>x.split(',')[0]))].sort().join()+'|'+(b.marca||0),L=firmas.get(f)||[];firmas.set(f,L);if(L.length<14)L.push(pieza(32,16,(i,j)=>tex(b.s(i,j))));return {b,t:L[n*7%L.length],r:1};});
+const E1=caras(e.caras),B1=bolas(e.bolas),As=C.aspas(0),E2=caras(As.caras),B2=bolas(As.bolas),G=[];C.GENTE.forEach(q=>{for(let f=0;f<4;f++)G.push(bolas(C.persona3D(q,0,f).bolas));});
+const humo=pieza(1,1,()=>tex({m:C.P.humo,t:4,fijo:true})),humo2=pieza(1,1,()=>tex({m:C.P.humo,t:6,fijo:true}));
+// atlas por estantes
+const W=2048;let x=0,y=0,al=0;[...piezas].sort((a,b)=>b.h-a.h||b.w-a.w).forEach(q=>{if(x+q.w>W){x=0;y+=al;al=0;}q.x=x;q.y=y;x+=q.w;al=Math.max(al,q.h);});const H=y+al,at=Buffer.alloc(W*H*3);for(const q of piezas)for(let j=0;j<q.h;j++)for(let i=0;i<q.w;i++){const a=((q.y+j)*W+q.x+i)*3,b=(j*q.w+i)*2;at[a]=q.b[b];at[a+1]=q.b[b+1];}
+const bC=L=>{const b=Buffer.alloc(L.length*36);L.forEach(({c,t},k)=>{const o=k*36;for(let i=0;i<3;i++){b.writeInt16LE(Math.round(c.o[i]*Q),o+i*2);b.writeInt16LE(Math.round(c.u[i]*c.lu*Q),o+6+i*2);b.writeInt16LE(Math.round(c.v[i]*c.lv*Q),o+12+i*2);b.writeInt8(Math.round(c.n[i]*127),o+20+i);}const q=piezas[t];b[o+23]=c.sombra?1:0;b.writeUInt16LE(q.x,o+24);b.writeUInt16LE(q.y,o+26);b.writeUInt16LE(c.g%65535+1,o+28);b.writeUInt16LE(c.q,o+30);b.writeUInt16LE(q.w,o+32);b.writeUInt16LE(q.h,o+34);});return b;};
+const bB=L=>{const b=Buffer.alloc(L.length*16);L.forEach(({b:c,t,r},k)=>{const o=k*16;for(let i=0;i<3;i++)b.writeInt16LE(Math.round(c.c[i]*Q),o+i*2);b.writeUInt16LE(Math.round(c.r*256),o+6);b.writeUInt16LE(piezas[t].x,o+8);b.writeUInt16LE(piezas[t].y,o+10);b.writeUInt16LE(c.g%65535+1,o+12);b.writeUInt16LE(c.q|(r?256:0)|(c.sombra?512:0),o+14);});return b;};
+const par=[bC(E1),bB(B1),bC(E2),bB(B2),...G.map(bB)],tam=par.map(b=>b.length);let bin=Buffer.concat(par);const w3=1024,h3=Math.ceil(bin.length/3/w3);bin=Buffer.concat([bin,Buffer.alloc(w3*h3*3-bin.length)]);
+fs.writeFileSync(D+'atlas.raw',at);fs.writeFileSync(D+'modelos.raw',bin);
+const d=JSON.parse(fs.readFileSync(D+'web/datos.json'));delete d.vistas;Object.assign(d,{paletas:pal,tam,farolas:C.FAROLAS,vidrio:idP(C.P.vidrio),oro:idP(C.P.oro),humo:[piezas[humo].x,piezas[humo].y],humo2:[piezas[humo2].x,piezas[humo2].y]});fs.writeFileSync(D+'datos3.json',JSON.stringify(d));
+fs.writeFileSync(D+'tam3.json',JSON.stringify([['atlas',W,H],['modelos',w3,h3]]));console.log('caras',E1.length,'bolas',B1.length,'piezas',piezas.length,'atlas',W,H,'paletas',pal.length,'farolas',C.FAROLAS.length);
