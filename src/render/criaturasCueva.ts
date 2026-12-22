@@ -2,7 +2,7 @@
  *  cada parte es una capa NÍTIDA de un solo color con contorno oscuro, luz en el borde de arriba-izquierda y sombra
  *  abajo-derecha; encima, detalles a píxel (ojos, dientes, manchas). Rasgos sacados del nombre (cuernos, púas,
  *  manchas, armadura, brillo) para que los 100 enemigos de las grietas no parezcan copias. */
-import type { Criatura } from '../juego/cuevas';
+import { CRIATURAS, type Criatura } from '../juego/cuevas';
 import { tono, OL } from './criaturas';
 import { lienzo, poli, elip, linea, junto, type P } from './bestiasNorte';
 
@@ -46,3 +46,6 @@ export function spriteCueva(cr: Criatura, tipo: string): HTMLCanvasElement {
   if (jefe) { R('#c89a2a', 11, 0, 10, 3); R('#ffd24a', 11, 0, 10, 1); for (const x of [11, 15, 19]) R('#ffd24a', x, -1 + 1, 2, 1); R('#c82a2a', 15, 1, 2, 1); } // corona de jefe a píxel
   return c;
 }
+const hechos: Record<string, HTMLCanvasElement> = {};
+/** dibujo de una criatura por su id (vacío si no existe) */
+export function spriteCriatura(tipo: string): HTMLCanvasElement { if (hechos[tipo]) return hechos[tipo]; const cr = CRIATURAS[tipo]; if (cr) return (hechos[tipo] = spriteCueva(cr, tipo)); const c = document.createElement('canvas'); c.width = c.height = 32; return (hechos[tipo] = c); }

@@ -2,7 +2,8 @@
 // los personajes son los mismos: main.ts dibuja cada personaje en 2D en su celda y aquí se coloca de pie dentro del mundo.
 import { foto } from './foto';
 import * as M from './terreno';
-import { ARTE, adorno, cortina, rgb } from './cuevas';
+import * as HUECO from '../mundo/hueco';
+import { olvidarAdornos, ARTE, adorno, cortina, rgb } from './cuevas';
 import * as MP from '../render/mapa';
 import * as HU from '../juego/huella';
 import { rectDeCastillo } from '../juego/escalas';
@@ -120,10 +121,12 @@ export async function crearVista(lienzo: HTMLCanvasElement) {
   function llenarCueva(ta: number, tb: number) {
     const V = 7, N = 16 + V * 2, luz = new Float32Array(N * N * 2), x0 = ta * 16, y0 = tb * 16; tesela.fill(0); const lava = motor.filaPropia(LAVA), negra = motor.fila([16, 15, 28], false);
     const fila = (b: number, q: number) => { const A = ARTE[b]; return motor.fila(q === 0 ? rgb(A.piso) : q === 1 ? rgb(A.manto) : apaga(rgb(A.roca), q === 2 ? 0.74 : 0.42), false); };
+    const piso = M.enMaz(x0, y0) && HUECO.actual()?.obra ? HUECO.actual()!.piso ?? 21 : 0;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = x0 + i - V, y = y0 + j - V, u = i - V, v = j - V, mia = u >= 0 && v >= 0 && u < 16 && v < 16, o = (v * 16 + u) * 4; if (!M.abajo(y)) { if (mia) tesela[o] = negra; continue; } const t = M.tipoEn(x, y), n = M.nivelEn(x, y), b = M.biomaSubt(x, y), da = (r: number, c: 0 | 1, f: number) => { const R2 = Math.ceil(r); for (let v = -R2; v <= R2; v++) for (let u = -R2; u <= R2; u++) { const d = Math.hypot(u, v) / r, p = i + u, q = j + v; if (d < 1 && p >= 0 && q >= 0 && p < N && q < N) luz[(q * N + p) * 2 + c] += f * (1 - d) * (1 - d) * (n < M.nivelEn(x + u, y + v) - 1 ? 0.3 : 1); } };
       if (t === T.LAVA_SUBT) { if (mia) { tesela[o] = lava; tesela[o + 1] = n | 128; } da(3.4, 0, 0.2); continue; } if (mia) { if (M.esAgua(t)) { tesela[o] = motor.fila(rgb(ARTE[b].aura[2] > 1 ? '#1f5a78' : '#2a5560'), true); tesela[o + 1] = n | 128; }
-        else { const h = M.hondoEn(x, y); tesela[o] = h > 5 ? negra : h ? fila(b, h < 3 ? 2 : 3) : fila(b, ruido(x / 7, y / 7, 341) * 0.7 + ruido(x / 2.6, y / 2.6, 342) * 0.3 > 0.58 ? 1 : 0); tesela[o + 1] = n; tesela[o + 2] = h ? 7 : ARTE[b].clase; } }
-      if (t === T.SALIDA_SUBT) da(5, 0, 0.8); else { const q = adorno(x, y); if (q && q.luz) da(2 + q.luz * 2, ARTE[b].aura[0] > 1.15 ? 0 : 1, q.luz * 0.62); } }
+        else { const h = M.hondoEn(x, y); tesela[o] = h > 5 ? negra : h ? fila(b, h < 3 ? 2 : 3) : fila(b, ruido(x / 7, y / 7, 341) * 0.7 + ruido(x / 2.6, y / 2.6, 342) * 0.3 > (piso ? 0.76 : 0.58) ? 1 : 0); tesela[o + 1] = n; tesela[o + 2] = h ? (piso ? 21 : 7) : piso || ARTE[b].clase; } }
+      if (M.enMaz(x, y)) { const q = HUECO.luz(x, y - M.Y_SUP); if (q) { if (q[0]) da(6.5, 0, q[0] * 0.5); if (q[1]) da(6, 1, q[1] * 0.7); } }
+      if (t === T.SALIDA_SUBT) da(5, 0, M.enMaz(x, y) ? 0.12 : 0.8); else { const q = adorno(x, y); if (q && q.luz) da(2 + q.luz * 2, ARTE[b].aura[0] > 1.15 ? 0 : 1, q.luz * 0.62); } }
     for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const k = ((j + V) * N + i + V) * 2; tesela[(j * 16 + i) * 4 + 3] = (Math.min(15, Math.round(luz[k] * 15)) << 4) | Math.min(15, Math.round(luz[k + 1] * 15)); } }
   const LAVA = ['#3a0e14', '#5c1614', '#8e2414', '#c84018', '#f07a20', '#ffc040', '#fff0a0'], apaga = (c: number[], f: number) => c.map((q, i) => q * f + [8, 8, 22][i] * (1 - f)); let cueva = '';
   /** luz de la cueva según el bioma en el que se está (o la del cielo, arriba) */
@@ -147,7 +150,7 @@ export async function crearVista(lienzo: HTMLCanvasElement) {
         for (let q = pie; q < n; q++) L.push({ m: cae ? 'cascada' : `pared${g}${q === n - 1 ? 1 : 0}${Math.floor(M.azar(x * 3 + ddx, y * 3 + ddy, 60 + q) * 3)}`, ...P, z: q * ESC, t: tin, dobla });
         if (M.abajo(y) && !M.esAgua(M.tipoEn(x + ddx, y + ddy))) { const q = cortina(x + ddx, y + ddy, r, M.biomaSubt(x, y)); if (q) L.push({ m: q.m, ...P, z: (n - 1) * ESC, t: motor.tinte(...q.t), dobla }); }
         const moja = M.esAgua(M.tipoEn(x + ddx, y + ddy)); if (!cae && (moja || [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => M.esAgua(M.tipoEn(x + ddx + i, y + ddy + j)))))) L.push({ m: 'faldon', ...P, z: pie * ESC, t: tin, dobla }); if (!cae && !esRampa(x + ddx, y + ddy) && libre(x + ddx, y + ddy) && M.azar(x * 5 + ddx, y * 5 + ddy, 64) < 0.34) L.push({ m: 'derrubio' + Math.floor(M.azar(x + ddx, y + ddy, 65) * 3), ...P, z: pie * ESC + (moja ? -8 : 2), t: tin }); }
-      if (M.abajo(y)) { if (t === T.SALIDA_SUBT) L.push({ m: 'z_salida0', x: a + 24, y: b + 10, z, r: 0, t: motor.tinte('#a8a49c', '#6a4a34', '#fff4d0') }); const q = libre(x, y) ? adorno(x, y) : null; if (q && !ram) L.push({ m: q.m, x: a + q.x * U, y: b + q.y * U, z: z + enCasilla(R, kk, q.x, q.y) - 1, r: q.r, t: motor.tinte(...q.t) }); continue; }
+      if (M.abajo(y)) { if (t === T.SALIDA_SUBT && !M.enMaz(x, y)) L.push({ m: 'z_salida0', x: a + 24, y: b + 10, z, r: 0, t: motor.tinte('#a8a49c', '#6a4a34', '#fff4d0') }); const q = libre(x, y) ? adorno(x, y) : null; if (q && !ram) L.push({ m: q.m, x: a + q.x * U, y: b + q.y * U, z: z + enCasilla(R, kk, q.x, q.y) - 1, r: q.r, t: motor.tinte(...q.t) }); continue; }
       if (!libre(x, y)) continue; const c = MP.decoEn(x, y), h = M.azar(x, y, 78), h2 = M.azar(x, y, 83), fx = 0.5 + (h - 0.5) * 0.46, fy = 0.5 + (h2 - 0.5) * 0.46, px = a + fx * U, py = b + fy * U, pz = z + (ram ? 0 : enCasilla(R, kk, fx, fy)), giro = Math.floor(M.azar(x, y, 85) * 4), dado = M.azar(x, y, 84), suelto = { x: px, y: py, z: pz, r: giro };
       const su = M.sueloEn(x, y), verde = VERDES.has(su), arb = arboleda(x, y), fl = ruido(x / 7, y / 7, 731) * 0.7 + ruido(x / 2.6, y / 2.6, 732) * 0.3, rodal = RAMO[Math.floor(M.azar(Math.floor(x / 11), Math.floor(y / 11), 733) * RAMO.length)];
       if (c && verde && c.m.startsWith('p_') && !['p_piedras', 'p_penasco', 'p_risco', 'p_cresta', 'p_tocon', 'p_charca', 'p_nieve'].includes(c.m)) { // plantas pequeñas: las flores en rodales de un color, los helechos bajo los árboles y los claros, limpios
@@ -226,7 +229,7 @@ export async function crearVista(lienzo: HTMLCanvasElement) {
   /** sitio de lo que vuela: a la altura media de lo de alrededor, sin bajar nunca del suelo que tiene debajo */
   const aire = (x: number, y: number): V3 => { let s = 0, m = viva(x, y); for (let i = 0; i < 12; i++) { const a = i * 2.4, r = 1.4 + (i % 4) * 1.5, z = altura(x + Math.cos(a) * r, y + Math.sin(a) * r); s += z; } m = Math.max(m, s / 12); return [...local(x, y), m + 14]; };
   const ponerCapa = (c: HTMLCanvasElement | null, x: number, y: number, w: number, h: number) => { const [a, b] = local(x, y); motor.ponerCapa(c, a, b, w * U, h * U); };
-  return { motor, preparar, escala, minimo, mareaNueva: () => { ver++; }, ola, oleaje, calles, piezas, tieneModelo: (tipo: string, era: number) => !!partesDe(tipo, era, 0),
+  return { motor, preparar, escala, minimo, mareaNueva: () => { ver++; }, /** al montar o quitar la mazmorra del hueco (src/mundo/hueco.ts) */ cuevaNueva: () => { M.olvidar(); olvidarAdornos(); ver++; planta = ''; cueva = ''; for (const [k, h] of hechos) if (h.cy * LADO >= M.Y_SUP - LADO) sucios.add(k); }, ola, oleaje, calles, piezas, tieneModelo: (tipo: string, era: number) => !!partesDe(tipo, era, 0),
     /** el edificio en pequeño, para los menús (rot = cuartos de vuelta) */ foto: (tipo: string, era: number, rot = 0, an = 68, al = 60) => { const l = partesDe(tipo, era, 0); return l ? foto(l.map(([m, dx, dy]) => { const [x, y] = rot === 0 ? [dx, dy] : rot === 1 ? [-dy, dx] : rot === 2 ? [-dx, -dy] : [dy, -dx]; return [motor.cuerpo(m, rot), x, y] as [ReturnType<typeof motor.cuerpo>, number, number]; }), an, al) : null; }, aPantalla, aMundo, altura, sitio, aire, edificioEn, fantasma, marcar, aAltura, elegir, castillo3D, ponerCapa, medir: (W: number, H: number) => { if (lienzo.width !== W || lienzo.height !== H) { lienzo.width = W; lienzo.height = H; } } };
 }
 export type Vista = Awaited<ReturnType<typeof crearVista>>;

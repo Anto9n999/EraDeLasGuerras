@@ -1,6 +1,7 @@
 // VISTA 3D: la dirección de arte de las cuevas de la Z5. Cada bioma tiene su suelo, su roca, su luz y lo que crece en él; `adornos` reparte
 // los modelos (src/tres/cuevasModelos.ts) con la misma idea que arriba: corros espesos con claros limpios, y siempre algo al pie de las paredes.
 import { enImperio } from '../mundo/subterraneo';
+import * as HUECO from '../mundo/hueco';
 import * as M from './terreno';
 import { arboleda, ruido } from './relieve';
 const T = M.T;
@@ -68,12 +69,16 @@ const elige = (l: Planta[], v: number): Planta | null => { for (const p of l) { 
 const LADO = 16, guardados = new Map<string, (Adorno | null)[]>();
 /** lo que hay en una casilla de las cuevas (dentro de ella, de 0 a 1). No cambia nunca: se guarda por trozos */
 export function adorno(x: number, y: number): Adorno | null { const a = Math.floor(x / LADO), b = Math.floor(y / LADO), k = a + ',' + b; let l = guardados.get(k); if (!l) { if (guardados.size > 260) guardados.clear(); l = []; for (let j = 0; j < LADO; j++) for (let i = 0; i < LADO; i++) l.push(nuevo(a * LADO + i, b * LADO + j)); guardados.set(k, l); } return l[(y - b * LADO) * LADO + x - a * LADO]; }
+/** al montar otra mazmorra en el hueco */
+export const olvidarAdornos = () => guardados.clear();
 function nuevo(x: number, y: number): Adorno | null {
   const t = M.tipoEn(x, y); if (t === T.LAVA_SUBT || t === T.SALIDA_SUBT || t === T.ESCALERA) return null; const A = ARTE[M.biomaSubt(x, y)], v = M.azar(x, y, 301), w = M.azar(x, y, 302), n = M.nivelEn(x, y), fx = 0.5 + (M.azar(x, y, 303) - 0.5) * 0.5, fy = 0.5 + (M.azar(x, y, 304) - 0.5) * 0.5, r = Math.floor(M.azar(x, y, 305) * 4);
   const hace = (p: Planta | null): Adorno | null => p && { m: p[0][0] === '!' ? p[0].slice(1) + (w < 0.5 ? 0 : 1) : 'z_' + p[0] + Math.floor(w * (VERS[p[0]] ?? 2)), x: fx, y: fy, r, t: p[2], luz: p[3] ?? 0 };
   if (t === T.AGUA_SUBT) return A.agua && ruido(x / 6, y / 6, 311) > 0.6 && v < A.agua[1] * 4 ? hace(A.agua) : null;
   if (M.esPared(x, y)) return M.hondoEn(x, y) < 3 || v > 0.05 ? null : hace(['!p_penasco', 1, [A.roca, A.piso, A.filo]]);
   const llano = (R: number) => { for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) if (M.nivelEn(x + i, y + j) !== n || M.tipoEn(x + i, y + j) === T.ESCALERA) return false; return true; }, junto = !llano(1);
+  if (M.enMaz(x, y)) { // mazmorras: nada donde hay muebles; y en las levantadas, solo cosas pequeñas junto a las paredes
+    if (HUECO.quieta(x, y - M.Y_SUP)) return null; const obra = HUECO.deObra(x), l = (obra ? A.pie : junto ? A.pie : [...A.corro, ...A.claro]).filter((p) => !GRANDES.has(p[0]) && (!obra || p[0] !== 'pico')); return obra ? (junto ? hace(elige(l, v * 2.4)) : v < 0.012 ? hace(piedras(A.roca, 1)) : null) : hace(elige(l, junto ? v * 1.3 : v * 2.6)); }
   if (enImperio(x, y - M.Y_SUP)) return v < 0.02 ? hace(piedras(A.roca, 1)) : null; // las plazas del Imperio Topo van limpias
   const p = junto ? elige(A.pie, v * 1.25) : arboleda(x + 900, y - 700) > 0.47 ? elige(A.corro, v * 1.25) : elige(A.claro, v); if (!p) return null; if (junto && GRANDES.has(p[0]) && w < 0.35) return null;
   if (GRANDES.has(p[0]) && [[-1, 0], [0, -1], [-1, -1], [1, -1]].some(([i, j]) => { const q = M.azar(x + i, y + j, 301); return !junto && arboleda(x + i + 900, y + j - 700) > 0.47 && q * 1.25 < A.corro[0][1]; })) return A.corro.length > 1 ? hace(menuda(A.corro, w)) : null; // que no se amontonen: entre los grandes, lo pequeño

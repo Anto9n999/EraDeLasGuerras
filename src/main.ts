@@ -240,7 +240,10 @@ import * as CU from './juego/cuevas';
 import * as DB from './juego/desbloqueos';
 import * as TU from './juego/tutorial';
 import * as PI from './juego/pistas';
-import { iniciarCueva } from './escenaCueva';
+import { spriteCriatura } from './render/criaturasCueva';
+import * as MZV from './mazmorraViva'; // v0.99.410: las mazmorras y las cuevas son sitios de verdad
+import * as M3 from './juego/mazmorra3d';
+import type { SitioMapa } from './tres/sitioMapa';
 import { iconoUI, iconoAyuda, iconoEngranajes, iconoClan } from './render/iconosUI'; // v0.99.202: iconos pixel art (sin emoticonos)
 import { iniciarCastillo as iniciarCastilloBase } from './escenaCastillo';
 /** v0.99.180: toda escena en TU salón del trono (visitas, audiencias, consejo) muestra tus muebles. */
@@ -255,7 +258,7 @@ import { spriteDama, spriteFicha } from './render/acompanante';
 import * as ANM from './render/animar';
 import * as SAB from './juego/arbolSaber';
 import { abrirTablero } from './render/tableroSaber';
-import { an as anS, al as alS, hereda, asientoDe, densidad } from './render/hd';
+import { an as anS, al as alS, hereda, asientoDe, densidad, fino as finoHD } from './render/hd';
 import { dosHD } from './render/cuerpos';
 import * as EL from './juego/escenasLugares';
 import * as EEP from './juego/escenasEpilogo';
@@ -664,7 +667,7 @@ function cargar(d: Datos | null) {
 }
 function datosPartida() {
   if (expSucio && expSubt) { estado.z5.explorado = Z5.codificarExplorado(expSubt); expSucio = false; } // v0.99.311
-  return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { x: estado.rey.x, y: estado.rey.y }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey'), proyectiles: [] }, cam: enInicio ? camGuardada : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
+  return { v: 2, mapaV: 4, epoca: EPOCA, tutorial: estado.tutorial, mundo: MUNDO, t: Date.now(), rey: { ...aLaPuerta(estado.rey) }, ciudad: estado.ciudad, eco: estado.eco, mil: { ...estado.mil, unidades: estado.mil.unidades.filter((u) => u.bando === 'rey').map((u) => (M.enMaz(u.x, u.y) ? { ...u, ...aLaPuerta(u) } : u)), proyectiles: [] }, cam: enInicio ? camGuardada : MZV.dentro() ? { ...aLaPuerta(cam), s: zoomObjetivo } : { x: cam.x, y: cam.y, s: zoomObjetivo }, modo: estado.modo, guia: estado.guia, logros: estado.logros, deco: estado.deco, bandas: estado.bandas, establo: estado.establo, dip: estado.dip, imperios: estado.imperios, influencia: estado.influencia, mochila: estado.mochila, z4: estado.z4, z5: estado.z5, hielo: estado.hielo, descubierto: estado.descubierto, sociedad: estado.sociedad, panteon: estado.panteon, ofertas: estado.ofertas, emerg: estado.emerg, minas: estado.minas, desbloqueado: estado.desbloqueado, equipo: estado.equipo, registro: estado.registro, diario: estado.diario, peticiones: estado.peticiones, pueblo: estado.pueblo, cronica: estado.cronica, noche: estado.noche, reinos: estado.reinos, islas: estado.islas, mando: estado.mando, efectos: estado.efectos, reino: estado.reino, talados: M.taladosLista(), botinDado: estado.botinDado, terrenoViejo: M.protegidosLista(), rampas: M.rampasLista(), niebla: NB.codificar(niebla), transporte: estado.transporte,
     // v0.99.34: lo nuevo desde la v0.99.24 también se guarda
     sagas: estado.sagas, mazmorras: estado.mazmorras, edictos: estado.edictos, clanesCaidos: estado.clanesCaidos, campanas: estado.campanas, retos: estado.retos, medallas: estado.medallas, rumbos: estado.rumbos, crisis: estado.crisis, consejeros: estado.consejeros, anales: estado.anales, preparativos: estado.preparativos, traiciones: estado.traiciones, final: estado.final, caldera: estado.caldera, turnos: estado.turnos, paso: estado.paso, calabozo: estado.calabozo, hijos: estado.hijos, piratas: estado.piratas, nauf: estado.nauf, fauna: estado.fauna, bajamar: estado.bajamar, armasMaz: estado.armasMaz, terr: estado.terr, renombre: estado.renombre, sellos: estado.sellos, llaves: estado.llaves, pesca: estado.pesca, mapasVendidos: estado.mapasVendidos, comp: estado.comp, lugares: estado.lugares, colec: estado.colec, conciencia: estado.conciencia, clase: estado.clase, vocacion: estado.vocacion, oferta: estado.oferta, rival: estado.rival, rivalAliado: estado.rivalAliado }; // v0.99.355: los territorios no se guardaban
 }
@@ -705,7 +708,7 @@ const red = new Red(
   () => {
     const c = miCiudadPublica(), mont = B.montura(estado.establo);
     return {
-      uid: miUid(), nombre: miNombre(), x: estado.rey.x, y: estado.rey.y, dir: estado.rey.dir, mov: estado.rey.moviendo,
+      uid: miUid(), nombre: miNombre(), x: (MZV.origen() ?? estado.rey).x, y: (MZV.origen() ?? estado.rey).y, dir: estado.rey.dir, mov: estado.rey.moviendo,
       montura: mont ? mont.especie : null,
       ciudad: c ? { ...c, uid: miUid(), jugador: miNombre() } : null,
       fuerza: miFuerza(), defensa: miDefensa(), fundada: estado.dip.fundada,
@@ -2747,7 +2750,7 @@ function sinCalle(b: Edificio) {
   const v = !CA.tieneCalle(rectEd(b), u, rectCastillo(c)); memoSinCalle.set(b, { u, f, v }); return v;
 }
 const memoSinCalle = new WeakMap<Edificio, { u: ReadonlySet<number>; f: number; v: boolean }>(); // v0.99.379
-const solido = (x: number, y: number) => solidoSet.has(K.clave(Math.floor(x), Math.floor(y)));
+const solido = (x: number, y: number) => solidoSet.has(K.clave(Math.floor(x), Math.floor(y))) || MZV.solido(x, y);
 AN.preferencia.coste = (x, y) => (caminosSet().has(K.clave(x, y)) ? 0.35 : 1);
 function motivoNoCamino(x: number, y: number): string | null {
   const c = estado.ciudad;
@@ -6315,6 +6318,7 @@ function talarAserraderos(dt: number) {
 }
 
 function cambiarModo(m?: 'rey' | 'aerea') {
+  if (MZV.dentro()) { estado.modo = 'rey'; if (m !== 'rey') avisar('Aquí dentro no hay vista aérea. Sal primero por la escalera.'); return; }
   if (!estado.ciudad) { estado.modo = 'aerea'; return; }
   if ((m ?? (estado.modo === 'rey' ? 'aerea' : 'rey')) === 'aerea' && bloqueada('vista')) return;
   estado.modo = m ?? (estado.modo === 'rey' ? 'aerea' : 'rey');
@@ -6614,6 +6618,7 @@ function chincheta(g: CanvasRenderingContext2D, x: number, y: number, color: str
   g.fillStyle = '#3a2a14'; g.textBaseline = 'middle'; g.fillText(nombre, lx + 4, ly + 7);
 }
 function dibujarMinimapaRey() {
+  if (MZV.dentro()) { mctx.setTransform(1, 0, 0, 1, 0, 0); MZV.plano(mctx, mini.width); mctx.strokeStyle = '#8a6a3a'; mctx.lineWidth = 3; mctx.strokeRect(1.5, 1.5, mini.width - 3, mini.width - 3); return; }
   const r = estado.rey, W = mini.width;
   if (!mrFondo || Math.hypot(r.x - mrCx, r.y - mrCy) > MR_LADO / 12) { mrCx = Math.round(r.x); mrCy = Math.round(r.y); mrFondo = fondoMapaRey(mrCx, mrCy); }
   // el fondo se calcula centrado en (mrCx, mrCy); se desplaza lo que el Rey se haya movido desde entonces
@@ -8821,8 +8826,8 @@ function actualizar(dt: number) {
     actualizarMochila(dt);
     revisarPiezasUI(dt);
     E.ajustarAsignacion(estado.eco);
-    descubrirCerca(dt);
-    moverFauna(dt); // v0.97
+    tickMazmorra(dt); // v0.99.410
+    if (!MZV.dentro()) { descubrirCerca(dt); moverFauna(dt); } // v0.97
     vigilarAtasco(dt); moverCompanera(dt); tickCompanero(dt); tickTrono(); tickRareza(dt); moverCita(dt); // v0.99.140, v0.99.332
     tickZ4(dt); tickTerritorios(dt); // v0.99.149 / v0.99.333
     tickZ5(dt); explorarSubt(dt); // v0.99.307 / v0.99.311
@@ -8896,7 +8901,7 @@ function actualizar(dt: number) {
     const vn = nav ? (gaviotaMar() ? SG.GAVIOTA.vel : VZ.velFlota(flotaTipos(), r.y < 0)) * factorMar(r.x, r.y, dx, dy) : nieveRey() * (monturaVuela() ? MRA.vientoFavor(ahoraMar(), dx, dy) * factorEter(r.x, r.y, dx, dy) : 1), nx = r.x + dx * vel * vn * dt, ny = r.y + dy * vel * vn * dt; // v0.99.152: la nieve del norte
     const pisa = (x: number, y: number) => (nav ? navegaRey(M.tipoEn(x, y)) && Z4.barcoPuedeEstar(y, rompeHielo(), M.DESHIELO) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || (monturaVuela() && M.tipoEn(x, y) === T.ACANTILADO) || hayPuente(x, y) || NV.hieloPisable(y, M.tipoEn(x, y))) && !cerradaAsalto(x, y) && !MU.bloquea(estado.eco, x, y, false));
     // v0.99.7: los edificios tienen paredes (si el Rey ha quedado dentro de uno, puede salir)
-    const vuelaR = !nav && monturaVuela(), roca = (x: number, y: number) => M.tipoEn(x, y) === T.ACANTILADO, enRoca = !nav && !vuelaR && ![[0.27, 0], [-0.27, 0], [0, 0.27], [0, -0.27]].some(([a, b]) => roca(r.x + a, r.y + b));
+    const vuelaR = !nav && monturaVuela(), roca = (x: number, y: number) => { const q = M.tipoEn(x, y); return q === T.ACANTILADO || q === M.T.PARED_SUBT; }, enRoca = !nav && !vuelaR && ![[0.27, 0], [-0.27, 0], [0, 0.27], [0, -0.27]].some(([a, b]) => roca(r.x + a, r.y + b));
     // las paredes de roca tienen cuerpo: no basta con que la casilla sea otra, el Rey se queda a un palmo
     const chocaRoca = (x: number, y: number) => enRoca && M.tipoEn(x, y) !== T.ESCALERA && [[0.27, 0], [-0.27, 0], [0, 0.27], [0, -0.27]].some(([a, b]) => roca(x + a, y + b));
     const toca = (x: number, y: number) => solido(x + 0.22, y) || solido(x - 0.22, y) || solido(x, y + 0.12) || solido(x, y - 0.25);
@@ -9097,7 +9102,7 @@ function cumplirEncargo(k: string, e: RNM.Encargo) {
 }
 let renT = 0;
 function tickRenombre() {
-  const t = performance.now(); if (t - renT < 1000 || enInicio || enCueva || !estado.ciudad) return; renT = t;
+  const t = performance.now(); if (t - renT < 1000 || enInicio || enCueva || MZV.dentro() || !estado.ciudad) return; renT = t;
   const r = estado.rey, rn = estado.renombre, k = RNM.comarcaDe(r.x, r.y);
   if (rn.ultima !== k) { // al entrar en una comarca sale su nombre y tu fama allí
     const nueva = rn.ultima !== undefined; rn.ultima = k;
@@ -10044,6 +10049,7 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   const objs: Obj[] = [], v3 = en3D() && !lejos3, m3 = en3D(); // m3: estos sitios ya son modelos, de cerca y de lejos
   // v0.99.339: solo se dibuja lo que cae en pantalla (con margen: los dibujos crecen hacia arriba desde su base)
   const vR = lejos3 ? Math.hypot(cam.W, cam.H * 1.8) / 2 / s : 0, vW = (vR || cam.W / 2 / s) + 16, vT = cam.y - (vR || cam.H / 2 / s) - 3, vB = cam.y + (vR || cam.H / 2 / s) + 22;
+  if (MZV.dentro()) for (const q of MZV.pinchosVisibles(cam.x, cam.y, Math.min(26, VE3))) if (q.f > 0.05) objs.push({ y: q.y, f: () => dibujarPinchos(q) });
   const enV = (x: number, y: number) => (v3 ? Math.abs(x - cam.x) < VE3 && Math.abs(y - cam.y) < VE3 : Math.abs(x - cam.x) < vW && y > vT && y < vB);
   const letrero = (y: number, f: () => void, g = true) => { if (v3) encima3D.push(f); else objs.push({ y, g, f }); }; // en 3D el edificio es un modelo (buscarSitios3D) y aquí queda su letrero
   for (const v of ajenas) {
@@ -10075,7 +10081,7 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
     for (const t of estado.eco.transportistas ?? []) if (t.estado !== 'libre' && enV(t.x, t.y)) objs.push({ y: t.y, p: true, f: () => dibujarTransportista(t) });
   }
   if (zDet() >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); if (enV(p.ruta[i][0], p.ruta[i][1])) objs.push({ y: p.ruta[i][1], p: true, f: () => dibujarCiudadano(p) }); } }
-  for (const u of estado.mil.unidades) if (enV(u.x, u.y) && !(lejos3 && s < 5 && u.bando === 'salvaje')) objs.push({ y: u.y, vuela: !!C.DEFU[u.tipo]?.vuela, p: (ESCALA_BESTIA[u.tipo] ?? 1) < 1.3 && !u.reySaurio && !u.nombre && u.tipo !== 'jefe', g: (ESCALA_BESTIA[u.tipo] ?? 1) > 2, f: s >= 5 && (ARD.esBarco(u.tipo) || BE.esBarcoEnemigo(u.tipo)) ? () => { const [a, b] = aPantalla(cam, u.x, u.y); inclinar(a, b, u.x, u.y); dibujarUnidad(u); ctx.restore(); } : () => dibujarUnidad(u) });
+  for (const u of estado.mil.unidades) if (enV(u.x, u.y) && (u.zona !== MZV.ZONA || MZV.descubierto(u.x, u.y)) && !(lejos3 && s < 5 && u.bando === 'salvaje')) objs.push({ y: u.y, vuela: !!C.DEFU[u.tipo]?.vuela, p: (ESCALA_BESTIA[u.tipo] ?? 1) < 1.3 && !u.reySaurio && !u.nombre && u.tipo !== 'jefe', g: (ESCALA_BESTIA[u.tipo] ?? 1) > 2, f: s >= 5 && (ARD.esBarco(u.tipo) || BE.esBarcoEnemigo(u.tipo)) ? () => { const [a, b] = aPantalla(cam, u.x, u.y); inclinar(a, b, u.x, u.y); dibujarUnidad(u); ctx.restore(); } : () => dibujarUnidad(u) });
   if (caidos.length) objs.push({ y: -1e9, f: dibujarCaidos }); // v0.99.276: los caídos, debajo de los vivos
   for (const { d, p } of poblacionesVisibles()) { letrero(p.y + 1.5 + (cam.s >= 5 ? CN.RADIO[p.capital ? 'capital' : 'aldea'] : 0), () => dibujarImperio(d, p)); if (cam.s >= 5) piezasCiudad(objs, d.id, p.x, p.y, p.capital ? 'capital' : 'aldea'); }
   if (!m3) for (const k of campamentosVisibles()) objs.push({ y: k.y + 1, g: true, f: () => dibujarCampamento(k) });
@@ -10253,7 +10259,6 @@ function conCamara(g: CanvasRenderingContext2D, q: { x: number; y: number; s: nu
 // ---------------- VISTA 3D: los sitios para explorar (modelos `s_*` de src/tres/sitios.ts) ----------------
 type Sitio3 = import('./tres/vista').Sitio;
 /** un sitio con su letrero: `alto` = lo que mide el modelo; `rot` pinta encima, con (x, y) = justo por encima del modelo */
-interface SitioMapa extends Sitio3 { alto: number; rot?: (x: number, y: number) => void }
 let sitios3: { l: SitioMapa[]; t: number; x: number; y: number; intentos: number } = { l: [], t: 0, x: 1e9, y: 0, intentos: 0 }, busquedaAMedias = false;
 let VE3 = 44; // casillas a cada lado que alcanza la vista 3D
 const PIEDRA3: Record<number, [string, string]> = { 1: ['#9a9284', '#5a8a3a'], 2: ['#c8a870', '#8aa858'], 3: ['#4a4250', '#8a4ac8'], 4: ['#a8c8e0', '#9ad8ff'], 5: ['#c8ccd8', '#b8d8e8'] };
@@ -10280,8 +10285,9 @@ function sitiosLejos(radio: number): SitioMapa[] {
   sitiosL = { l, t: t + (busquedaAMedias ? 60 : 700), x: cam.x, y: cam.y, s: cam.s, n: busquedaAMedias ? q.n + 1 : 0, f: l.map((s) => s.k + s.l.length).join() }; return l;
 }
 /** ¿ya se ha pasado por esa casilla de las cuevas? */
-const vistoSubt = (x: number, y: number) => { memoriaSubt(); const i = Math.floor(y - M.Y_SUP) * SB.SUBT_W + Math.floor(x); return i >= 0 && i < expSubt!.length && expSubt![i] === 1; };
+const vistoSubt = (x: number, y: number) => { if (M.enMaz(x, y)) return MZV.descubierto(x, y); memoriaSubt(); const i = Math.floor(y - M.Y_SUP) * SB.SUBT_W + Math.floor(x); return i >= 0 && i < expSubt!.length && expSubt![i] === 1; };
 function buscarSitios3D(lejos = false, alc = VE3 + 6): SitioMapa[] { // lejos: para la maqueta (sin plantas, escombros ni ciudades, que van aparte)
+  if (MZV.dentro()) return MZV.sitios(cam.x, cam.y, alc); // v0.99.410
   const L: SitioMapa[] = [], ahora = Date.now(), e = () => esc3(), nv = (n: number) => 'I'.repeat(n);
   const pon = (k: string, m: string | SitioMapa['l'], x: number, y: number, t: [string, string, string], rad: number, alto: number, rot?: SitioMapa['rot']) => { if (Math.abs(x - cam.x) < alc && Math.abs(y - cam.y) < alc) L.push({ k, l: typeof m === 'string' ? [[m, 0, 0]] : m, x, y, t, rad, alto, rot }); };
   const roca = (x: number, y: number) => MP.coloresRoca(M.sueloEn(x, y), M.nivelEn(x, y));
@@ -11426,7 +11432,7 @@ function bajarCueva(b: Z5.BocaCueva) {
   estado.rey.x = e.x; estado.rey.y = M.Y_SUP + e.y; irAlRey(); A.sonar('puerta', 0.8);
   avisar(`🕳 Bajas a ${Z5.BIOMAS_Z5[Math.max(0, i)].nombre}. Las galerías se enlazan: sigue los túneles hasta una gran caverna. La escalera de salida está en cada sala de entrada.`, 'bien'); guardar();
 }
-const subtCercaSalida = () => estado.rey.y >= M.Y_SUP && M.tipoEn(estado.rey.x, estado.rey.y) === M.T.SALIDA_SUBT;
+const subtCercaSalida = () => M.enSubt(estado.rey.x, estado.rey.y) && M.tipoEn(estado.rey.x, estado.rey.y) === M.T.SALIDA_SUBT;
 function subirCueva() {
   const g = estado.z5.regreso ?? { x: M.ANCHO_VIEJO / 2, y: M.ALTO + 6000 };
   estado.rey.x = g.x; estado.rey.y = g.y; asegurarSuelo(); irAlRey(); A.sonar('puerta', 0.8); avisar('🪜 Subes por la escalera: vuelves a la nieve del desierto.', 'bien'); guardar();
@@ -11483,8 +11489,8 @@ function dibujarDiente(d: Diente) {
   ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x, y); ctx.lineTo(x, y + s * h); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + w, y); ctx.lineTo(x, y + s * h); ctx.stroke();
 }
-function filonesVisibles(): Z5.Filon[] { return memoVista('filones', () => { const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6; return Z5.filonesEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn); }); }
-function filonCercaRey(): Z5.Filon | null { const r = estado.rey; return r.y < M.Y_SUP ? null : Z5.filonCercano(Z5.filonesEn(r.x - 3, r.y - 3, r.x + 3, r.y + 3, M.tipoEn), r.x, r.y); }
+function filonesVisibles(): Z5.Filon[] { return MZV.dentro() ? [] : memoVista('filones', () => { const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6; return Z5.filonesEn(cam.x - w, cam.y - h, cam.x + w, cam.y + h, M.tipoEn); }); }
+function filonCercaRey(): Z5.Filon | null { const r = estado.rey; return !M.enSubt(r.x, r.y) ? null : Z5.filonCercano(Z5.filonesEn(r.x - 3, r.y - 3, r.x + 3, r.y + 3, M.tipoEn), r.x, r.y); }
 function picarCerca() {
   const f = filonCercaRey(); if (!f) return;
   const r = Z5.picarFilon(estado.z5, f, Date.now(), Z5.bonosZ5(estado.z5).suerte);
@@ -11621,7 +11627,7 @@ function tickZ4(dt: number) {
     if ((frioT -= dt) <= 0) { frioT = 25; avisar(Z4.tienePlano(z, 'climatizada') ? '🥶 ¡Frío mortal! Construye las armaduras climatizadas (panel del Puerto o de la Biblioteca) o vuelve al sur.' : `🥶 ¡Frío mortal! Sin ARMADURAS CLIMATIZADAS, el Rey y sus tropas se congelan. Es una tecnología perdida: excava yacimientos en las Tierras Reinadas (${z.frag.climatizada}/${Z4.FRAG_NEC}).`, 'mal'); }
   }
   // v0.99.324: la temperatura de las cuevas de la Z5 (cada bioma tiene la suya): las cavernas heladas congelan y la fundición y el corazón de la Tierra abrasan
-  if (r.y >= M.Y_SUP && m.rey.muerto <= 0 && !trucos.dios) {
+  if (M.enSubt(r.x, r.y) && m.rey.muerto <= 0 && !trucos.dios) {
     const bs = biomaSubtEn(r.x, r.y), extremo = bs && Math.abs(bs.calor) >= 0.85 ? bs : null;
     if (extremo && !Z4.protegidoFrio(z) && !abrigo(r.x, r.y)) {
       m.rey.vida -= C.vidaRey(m) * Z5.FRIO_Z5_POR_SEG * Math.abs(extremo.calor) * dt;
@@ -12897,6 +12903,7 @@ function actualizarCombate(dt: number) {
       firmaPanel = '';
       continue;
     }
+    if (s.tipo === 'rey-muere' && MZV.dentro()) { estado.mil.rey.muerto = 0; MZV.cerrar(true); continue; } // v0.99.410: dentro no se pierde la corona: te sacan a rastras
     if (s.tipo === 'agotada') { A.sonar('objetivo', 0.6, 800); if (estado.logros.capturas < 2) avisar(s.texto); continue; }
     if (s.tipo === 'escapa') A.sonar('derrota', 0.5, 800);
     if (s.tipo === 'botin') { estado.logros.campamentos++; hazana('campamento'); A.sonar('botin'); encargo('campamento'); if (s.desde) soltarCofre(s.desde.x, s.desde.y, DR.rarezaCofre('campamento', s.rareza ?? 1, Math.random()), 'campamento'); }
@@ -14362,7 +14369,7 @@ function dibujarUnidad(u: Unidad) {
   const esc = (u.tipo === 'jefe' ? 1.5 : (ESCALA_BESTIA[u.tipo] ?? 1)) * (vh?.papel.escala ?? 1) * (u.reySaurio ? 2.6 : 1) * (u.nombre ? 1.35 : 1); // v0.99.141: el villano, más grande // v0.99.41: el Rey Saurio, enorme
   const k = (s / TS) * esc;
   const agotada = u.agotada! > 0;
-  const vuela = d.vuela && !agotada;
+  const vuela = (d.vuela || d.flota) && !agotada;
   const fl = destelloU.get(u.id) ?? 0; // v0.94: al recibir un golpe destella (v0.99.276: con su animación de herido)
   // v0.99.276: animación según lo que hace: herido, atacando, andando o quieto (respira)
   const gs = golpeAnim(u), ges = d.distancia ? 'disparo' as const : ANM.gesto(u.tipo, u.rareza !== undefined && !!spriteB[u.tipo as Especie]), mueve = !agotada && seMueve(u.id, u.paso);
@@ -15558,7 +15565,7 @@ interface CiudadAsalto { clave: string; x: number; y: number; rango: CN.Rango; f
 let plazasTopoC: TOPO.PlazaTopo[] | null = null;
 function plazasTopo() { return (plazasTopoC ??= TOPO.plazas(SB.subterraneo(M.SEMILLA).imperio, M.Y_SUP)); }
 function guarnicionesTopo(): C.Campamento[] {
-  const r = estado.rey, ahora = Date.now(); if (r.y < M.Y_SUP || TOPO.enTregua(estado.z5.treguaTopo, ahora)) return [];
+  const r = estado.rey, ahora = Date.now(); if (!M.enSubt(r.x, r.y) || TOPO.enTregua(estado.z5.treguaTopo, ahora)) return [];
   const mult = EJS.escalaEra(E.eraDe(estado.eco));
   const out: C.Campamento[] = plazasTopo().filter((p) => !TOPO.conquistada(estado.z5.topo, p.clave) && Math.hypot(p.x - r.x, p.y - r.y) < 60 + TOPO.radio(p))
     .map((p) => ({ clave: p.clave, x: p.x, y: p.y + 1, nivel: 4, guardia: TOPO.guarnicion(p), mult: TOPO.fuerza(p) * mult }));
@@ -15569,7 +15576,7 @@ function guarnicionesTopo(): C.Campamento[] {
 let patrullaC: { ranura: number; rx: number; ry: number; p: { clave: string; x: number; y: number; guardia: C.TipoU[] } | null } | null = null;
 /** v0.99.329: el Imperio Topo asalta las colonias bajo tierra (no en tregua ni con la capital tomada). */
 E.ponerIncursionTopo((x, y) => {
-  if (y < M.Y_SUP || !TOPO.vivo(estado.z5.topo) || TOPO.enTregua(estado.z5.treguaTopo, Date.now())) return 0;
+  if (!M.enSubt(x, y) || !TOPO.vivo(estado.z5.topo) || TOPO.enTregua(estado.z5.treguaTopo, Date.now())) return 0;
   const todas = plazasTopo(), cap = todas[0], enPie = todas.filter((p) => !TOPO.conquistada(estado.z5.topo, p.clave)).length;
   return TOPO.multIncursion(Math.hypot(x - cap.x, y - cap.y), enPie, todas.length);
 });
@@ -15588,7 +15595,7 @@ function patrullaTopo(ahora: number) {
 let tributoPedido = 0;
 function tributoTopo(): boolean {
   const r = estado.rey, ahora = Date.now();
-  if (r.y < M.Y_SUP || !TOPO.vivo(estado.z5.topo) || TOPO.enTregua(estado.z5.treguaTopo, ahora)) return false;
+  if (!M.enSubt(r.x, r.y) || !TOPO.vivo(estado.z5.topo) || TOPO.enTregua(estado.z5.treguaTopo, ahora)) return false;
   const todas = plazasTopo(), p = todas.find((q) => !TOPO.conquistada(estado.z5.topo, q.clave) && Math.hypot(q.x - r.x, q.y - r.y) < TOPO.radio(q) + 10);
   if (!p) return false;
   const c = TOPO.costeTributo(estado.z5.topo, todas.length), kT = SG.tributoTopo(estado.sagas); c.oro = Math.round(c.oro * kT); c.hierro = Math.round(c.hierro * kT); // v0.99.376
@@ -15619,7 +15626,7 @@ function motoresZ5() {
 /** v0.99.328: tambores de guerra al acercarse a una plaza hostil y chasquidos de mandíbulas de sus soldados; aviso al entrar en su dominio. */
 const avisadoTopo = new Set<string>();
 function ambienteTopo() {
-  const r = estado.rey; if (r.y < M.Y_SUP) return;
+  const r = estado.rey; if (!M.enSubt(r.x, r.y)) return;
   const ahora = Date.now(), tregua = TOPO.enTregua(estado.z5.treguaTopo, ahora);
   for (const p of plazasTopo()) {
     if (TOPO.conquistada(estado.z5.topo, p.clave)) continue;
@@ -15760,7 +15767,7 @@ function ciudadesEnemigasCerca(radio: number): CiudadAsalto[] {
     if (rn.size) for (const q of RN.ciudadesEn(r.x - radio, r.y - radio, r.x + radio, r.y + radio)) if (rn.has(q.clave))
       out.push({ clave: q.clave, x: q.x, y: q.y, rango: q.rango, f: 'reino:' + q.reino, dureza: RN.multTier(q.tier), nombre: q.nombre });
   }
-  if (r.y >= M.Y_SUP && !TOPO.enTregua(estado.z5.treguaTopo, ahora)) for (const p of plazasTopo()) if (!TOPO.conquistada(estado.z5.topo, p.clave) && Math.hypot(p.x - r.x, p.y - r.y) < radio + TOPO.radio(p)) // v0.99.327
+  if (M.enSubt(r.x, r.y) && !TOPO.enTregua(estado.z5.treguaTopo, ahora)) for (const p of plazasTopo()) if (!TOPO.conquistada(estado.z5.topo, p.clave) && Math.hypot(p.x - r.x, p.y - r.y) < radio + TOPO.radio(p)) // v0.99.327
     out.push({ clave: p.clave, x: p.x, y: p.y, rango: p.capital ? 'capital' : 'ciudad', f: TOPO.FACCION, radio: TOPO.radio(p), dureza: TOPO.fuerza(p) * EJS.escalaEra(E.eraDe(estado.eco)), nombre: p.nombre });
   for (const k of IM.plazasHostiles(estado.imperios, estado.influencia, r, radio)) {
     const q = IM.plazaDe(k.clave);
@@ -16520,31 +16527,57 @@ function dibujarCueva(c: CU.Cueva) {
   ctx.fillStyle = '#050407'; ctx.beginPath(); ctx.ellipse(sx, y0 + h * 0.95, w * 0.28, h * 0.55, 0, Math.PI, 0); ctx.lineTo(sx + w * 0.28, y0 + h); ctx.lineTo(sx - w * 0.28, y0 + h); ctx.fill();
   if (s >= 12) { ctx.fillStyle = '#fff'; ctx.font = `${Math.round(s * 0.35)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(`🕳 ${'★'.repeat(c.prof)}`, sx, y0 - 4); ctx.textAlign = 'left'; }
 }
+// ---------------- v0.99.410: mazmorras y cuevas de verdad (src/mazmorraViva.ts) ----------------
+/** dónde está el Rey de cara a los demás y al guardado: si anda dentro de una mazmorra, a su puerta */
+function aLaPuerta(p: { x: number; y: number }) { const o = M.enMaz(p.x, p.y) ? MZV.origen() : null; return o ? { x: o.x, y: o.y } : { x: p.x, y: p.y }; }
+function tickMazmorra(dt: number) {
+  const caja = document.getElementById('maz-info'), e = MZV.estado(); if (!e) { if (caja && !caja.hidden) caja.hidden = true; return; }
+  if (!M.enMaz(estado.rey.x, estado.rey.y)) { MZV.cerrar(false); return; } // algo se lo ha llevado de aquí
+  if (estado.modo !== 'rey') { estado.modo = 'rey'; actualizarBotones(); }
+  MZV.tick(dt); const f = MZV.estado(); if (!f) return;
+  const c = caja ?? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'maz-info' })), t = `<b>${f.nombre}${f.clase === 'mazmorra' ? ` · nivel ${f.nivel}` : ''}</b><span>${f.objetivo}</span>${f.clase === 'mazmorra' ? `<small>Cofres ${f.cofres} de ${f.deCofres} · ${f.oro} de oro${f.hayLlave && f.llave && !f.puerta ? ' · llevas la llave' : ''}</small>` : f.vetas ? `<small>Quedan ${f.vetas} vetas</small>` : ''}`;
+  if (c.hidden) c.hidden = false; if (c.dataset.t !== t) { c.dataset.t = t; c.innerHTML = t; }
+}
+function dibujarPinchos(q: { x: number; y: number; f: number }) {
+  const [x, y] = aPantalla(cam, q.x, q.y), u = cam.s / 16, R = (c: string, a: number, b: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + a * u), Math.round(y + b * u), Math.max(1, Math.round(w * u)), Math.max(1, Math.round(h * u))); };
+  for (const [a, b] of [[-5, -4], [0, -5], [5, -4], [-3, 0], [3, 0], [-5, 4], [0, 4], [5, 4]]) { const h = 8 * q.f; R('#3a3a44', a - 1, b - h * 0.5, 2, h * 0.5); R('#8a8e9c', a - 0.5, b - h * 0.8, 1, h * 0.8); R('#e8ecf4', a - 0.5, b - h, 0.6, h * 0.5); }
+}
+/** mete al Rey (y a las tropas que lleva al lado) en un sitio montado en el hueco del subsuelo */
+function entrarLugar(l: M3.Lugar, salir: (r: MZV.Resultado) => void, reliquia?: (jefe: boolean) => string | null, musica = 'noche.mp3') {
+  const m = estado.mil, r = estado.rey, o = { x: r.x, y: r.y }; if (m.rey.muerto > 0 || m.captura || MZV.dentro()) return;
+  if (m.navegando) return avisar('Baja primero del barco.');
+  minando = null; lance = null; colocando = null; A.sonar('puerta', 0.8);
+  for (const b of l.bichos) { const c = CU.CRIATURAS[b.tipo], k = (M3.PREFIJO + b.tipo) as TipoU; if (!spriteU[k]) { const f = finoHD(spriteCriatura(b.tipo), M3.tamano(c) > 1.3 ? 2 : 1); spriteU[k] = [f, f]; } ESCALA_BESTIA[k] = M3.tamano(c); }
+  const van = m.unidades.filter((u) => u.bando === 'rey' && u.vida > 0 && !C.DEFU[u.tipo].vuela && !ARD.esBarco(u.tipo) && (ESCALA_BESTIA[u.tipo] ?? 1) < 2.3 && Math.hypot(u.x - o.x, u.y - o.y) < 8);
+  estado.modo = 'rey'; actualizarBotones();
+  const heridas = (n: number) => { if (invulT > 0 || trucos.dios) return; m.rey.vida -= n; reyHerido = 0.25; JG.sacudir(0.15); JG.flotar(r.x, r.y - 1.8, `-${Math.round(n)}`, '#ff8a7a'); };
+  MZV.entrar(l, {
+    rey: () => estado.rey, vivo: () => m.rey.muerto <= 0, equipo: () => estado.equipo, soldados: () => m.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - r.x, u.y - r.y) < 8).length,
+    crear: (t, x, y, ex) => C.crearUnidad(estado.mil, t as TipoU, 'horda', x, y, ex as Partial<Unidad>).id, unidad: (id) => estado.mil.unidades.find((u) => u.id === id), quitarUnidades: () => { estado.mil.unidades = estado.mil.unidades.filter((u) => u.zona !== MZV.ZONA); },
+    herir: heridas, curar: (f) => { m.rey.vida = Math.min(C.vidaRey(m), m.rey.vida + C.vidaRey(m) * f); JG.flotar(r.x, r.y - 1.8, 'Vida', '#8aff9a'); }, avisar: (t, k) => avisar(t, k as 'bien'), sonar: (n, v) => A.sonar(n as never, v), flotar: JG.flotar, chispas: (x, y, c) => JG.estallido(x, y - 0.3, 8, c, 3, { vida: 0.45, t: 0.14 }),
+    visto: (t) => { if (DS.descubrir(estado.descubierto, IX.claveCriatura(t))) avisar(`Anotado en el Libro: ${CU.CRIATURAS[t].nombre}`, 'bien'); }, reliquia, musica: A.musicaEscena,
+    redibujar: (todo) => { sitios3.t = 0; if (todo) { sitios3 = { l: [], t: 0, x: 1e9, y: 0, intentos: 0 }; v3d?.cuevaNueva(); } },
+    salir: (res) => {
+      for (const u of estado.mil.unidades) if (M.enMaz(u.x, u.y)) { u.x = o.x + (Math.random() - 0.5) * 2.4; u.y = o.y + 0.6 + Math.random() * 1.6; u.orden = undefined; u.ruta = undefined; }
+      if (M.enMaz(r.x, r.y)) { r.x = o.x; r.y = o.y; } estado.mil.proyectiles = []; asegurarSuelo(); irAlRey(); firmaMochila = ''; velo(); salir(res); guardar(); },
+  }, o);
+  van.forEach((u, i) => { for (let k = i; k < i + 24; k++) { const x = r.x + 0.4 + Math.floor(k / 3) * 0.9, y = r.y + ((k % 3) - 1) * 0.9; if (transitable(x, y)) { u.x = x; u.y = y; u.orden = undefined; u.ruta = undefined; break; } } });
+  A.musicaEscena(musica); irAlRey(); zoomObjetivo = Math.max(ZOOM_RPG * 0.75, Math.min(ZOOM_RPG, zoomObjetivo)); velo(); guardar();
+}
+/** la pantalla se va a negro hasta que el sitio nuevo está listo (al entrar y al salir) */
+function velo() { const d = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'velo' })); const t0 = performance.now(), mira = () => { const t = performance.now() - t0; if (t < 350 || (t < 4000 && faltan3)) { setTimeout(mira, 60); return; } d.classList.add('fuera'); setTimeout(() => d.remove(), 900); }; faltan3 = 1; mira(); }
 function entrarCueva(c: CU.Cueva) {
   const m = estado.mil;
-  if (m.rey.muerto > 0 || m.captura) return;
-  enCueva = true; minando = null; teclas.clear();
-  A.sonar('menu-abrir');
-  const info = C.REY;
-  iniciarCueva({
-    visto: (t) => { if (DS.descubrir(estado.descubierto, IX.claveCriatura(t))) avisar(`📖 Anotado en el Libro: ${CU.CRIATURAS[t].nombre}`, 'bien'); },
-    cueva: c, equipo: estado.equipo, soldados: estado.mil.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - estado.rey.x, u.y - estado.rey.y) < 8).length,
-    vida: () => m.rey.vida, vidaMax: () => C.vidaRey(m), danar: (n) => { m.rey.vida -= n; }, curar: (n) => { m.rey.vida = Math.min(C.vidaRey(m), m.rey.vida + n); },
-    danoRey: () => (info.ataque + (m.reyExtra?.ataque ?? 0)) * 1.8 + MI.mejorPico(estado.equipo).nivel * 2,
-    avisar, sonar: (n, v) => A.sonar(n as never, v),
-    salir: (res) => {
-      enCueva = false; teclas.clear(); firmaMochila = '';
-      if (res.muerto) {
-        m.rey.vida = C.vidaRey(m) * 0.3;
-        for (const [k, n] of Object.entries(res.botin)) { const q = Math.ceil(n / 2); estado.equipo.minerales[k] = Math.max(0, (estado.equipo.minerales[k] ?? 0) - q); }
-        avisar('☠ Caes en la cueva… te sacan a rastras y pierdes la mitad del botín.', 'mal');
-      } else {
-        const tot = Object.values(res.botin).reduce((a, b) => a + b, 0);
-        avisar(tot ? `🕳 Sales de la cueva con ${tot} minerales (${Object.keys(res.botin).length} tipos) y ${res.bajas} criaturas abatidas.` : '🕳 Sales de la cueva.', tot ? 'bien' : '');
-      }
-      if (res.bajas) DS.descubrir(estado.descubierto, 'cuevaCriaturas');
-      guardar();
-    },
+  entrarLugar(M3.deCueva(c), (res) => {
+    if (res.muerto) {
+      m.rey.vida = C.vidaRey(m) * 0.3;
+      for (const [k, n] of Object.entries(res.botin)) { const q = Math.ceil(n / 2); estado.equipo.minerales[k] = Math.max(0, (estado.equipo.minerales[k] ?? 0) - q); }
+      avisar('Caes en la cueva: te sacan a rastras y pierdes la mitad del botín.', 'mal');
+    } else {
+      const tot = Object.values(res.botin).reduce((a, b) => a + b, 0);
+      avisar(tot ? `Sales de la cueva con ${tot} minerales (${Object.keys(res.botin).length} tipos) y ${res.bajas} criaturas abatidas.` : 'Sales de la cueva.', tot ? 'bien' : '');
+    }
+    if (res.bajas) DS.descubrir(estado.descubierto, 'cuevaCriaturas');
   });
 }
 /** Secciones plegables del panel del Rey (recuerda cuáles dejaste abiertas). */
@@ -16818,52 +16851,36 @@ function dibujarErrante(z: MZ.Mazmorra) {
   if (s >= 12) { const min = MZ.minutosRestantes(z, Date.now() / 1000); ctx.fillStyle = '#fff'; ctx.font = `${Math.round(s * 0.34)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(`Grieta nv ${z.nivel} · ${min} min`, sx, y0 - 4); }
 }
 function entrarMazmorra(z: MZ.Mazmorra) {
-  const m = estado.mil;
-  if (m.rey.muerto > 0 || m.captura) return;
-  const nivel = MZ.nivelDe(estado.mazmorras, z), tm = MZ.TEMAS[z.tema];
-  enCueva = true; minando = null; teclas.clear();
-  A.sonar('menu-abrir');
-  const info = C.REY;
-  iniciarCueva({
-    visto: (t) => { if (CU.IDS_CRIATURAS.includes(t) && DS.descubrir(estado.descubierto, IX.claveCriatura(t))) avisar(`📖 Anotado en el Libro: ${CU.CRIATURAS[t].nombre}`, 'bien'); },
-    cueva: { clave: z.clave, x: z.x, y: z.y, prof: Math.min(5, nivel), semilla: z.semilla }, mazmorra: { m: z, nivel },
-    reliquia: z.errante ? (jefe) => {
-      if (!jefe && Math.random() > AM.PROB_COFRE) return null;
-      const a = AM.botin(z.errante!.zona, nivel, jefe, Math.random(), Math.random(), Math.random());
-      estado.armasMaz.tengo.push(a.id); guardar();
-      avisar(`Arma de mazmorra: ${a.nombre} (${AM.CALIDADES[a.calidad]}). Dásela a un hijo (o al Rey) con «Armar» en el Comedor del harén.`, 'bien');
-      return `¡${a.nombre}!`;
-    } : undefined,
-    equipo: estado.equipo, soldados: estado.mil.unidades.filter((u) => u.bando === 'rey' && Math.hypot(u.x - estado.rey.x, u.y - estado.rey.y) < 8).length,
-    vida: () => m.rey.vida, vidaMax: () => C.vidaRey(m), danar: (n) => { m.rey.vida -= n; }, curar: (n) => { m.rey.vida = Math.min(C.vidaRey(m), m.rey.vida + n); },
-    danoRey: () => (info.ataque + (m.reyExtra?.ataque ?? 0)) * 1.8 + MI.mejorPico(estado.equipo).nivel * 2 + (AX.arsenal(estado.eco).arma ? 6 : 0),
-    avisar, sonar: (n, v) => A.sonar(n as never, v),
-    salir: (res) => {
-      enCueva = false; teclas.clear(); firmaMochila = '';
-      const mz = estado.mazmorras;
-      let oro = Math.round((res.oro ?? 0) * (1 + AM.bonoRey(estado.armasMaz).botin / 100)); // v0.99.271: armas de botín
-      if (res.muerto) {
-        m.rey.vida = C.vidaRey(m) * 0.3; oro = Math.floor(oro / 2);
-        avisar(`☠ Caes en ${tm.nombre.toLowerCase()}… te sacan a rastras con la mitad del oro (${oro}).`, 'mal');
-      }
-      if (oro) estado.eco.rec.oro += oro;
-      mz.cofres += res.cofres ?? 0;
-      if (res.jefe && !res.muerto) {
-        const extra = MZ.oroJefe(nivel); estado.eco.rec.oro += extra;
-        const a = AX.arsenal(estado.eco), pieza = MZ.piezaJefe([...Object.keys(AX.ARMAS), ...Object.keys(AX.ARMADURAS)], a.forjadas, z.semilla + MZ.veces(mz, z.clave));
-        if (pieza) a.forjadas.push(pieza);
-        const primeraSellada = LL.sellada(z) && MZ.veces(mz, z.clave) === 0; // v0.99.357
-        MZ.vencerJefe(mz, z.clave);
-        if (primeraSellada) { const p = LL.premioSellada(nivel); estado.eco.rec.oro += p.oro; famaComarca(z.x, z.y, p.fama); avisar(`La cámara sellada guardaba un tesoro antiguo: ${p.oro} de oro más.`, 'bien'); }
-        soltarLlave(MI.zonaMin(z.x, z.y), LL.PROB_JEFE, 'el guardián');
-        { const ar = AE.armaDeMazmorra(z.tema, nivel, E.eraDe(estado.eco), Math.random); if (ar && AE.suelta('mazmorra', Math.random()) && !(estado.reino.forjadas ?? []).includes(ar.id)) avisar(`⚔ El guardián blandía un arma y ahora es tuya: ${darPiezaRey(ar.id)}`, 'bien'); } // v0.99.76
-        anotarCronica('mazmorra', tm.nombre, CU.CRIATURAS[tm.jefe]?.nombre ?? 'guardián');
-        avisar(`🏆 ¡Jefe de ${tm.nombre.toLowerCase()} vencido! +${extra + oro} oro${pieza ? ` y una pieza legendaria para tu arsenal: ${AX.defPieza(pieza)!.nombre} (ya forjada: equípala en el Cuartel)` : ''}. La mazmorra se rearma más dura (nivel ${MZ.nivelDe(mz, z)}).`, 'bien');
-        A.sonar('victoria');
-      } else if (!res.muerto) avisar(oro || res.cofres ? `🏚 Sales de la mazmorra con ${oro} oro de ${res.cofres} cofres y ${res.bajas} criaturas abatidas.` : '🏚 Sales de la mazmorra.', oro ? 'bien' : '');
-      guardar();
-    },
-  });
+  const m = estado.mil, nivel = MZ.nivelDe(estado.mazmorras, z), tm = MZ.TEMAS[z.tema];
+  entrarLugar(M3.deMazmorra(z, nivel), (res) => {
+    const mz = estado.mazmorras;
+    let oro = Math.round(res.oro * (1 + AM.bonoRey(estado.armasMaz).botin / 100)); // v0.99.271: armas de botín
+    if (res.muerto) {
+      m.rey.vida = C.vidaRey(m) * 0.3; oro = Math.floor(oro / 2);
+      avisar(`Caes en ${tm.nombre.toLowerCase()}… te sacan a rastras con la mitad del oro (${oro}).`, 'mal');
+    }
+    if (oro) estado.eco.rec.oro += oro;
+    mz.cofres += res.cofres;
+    if (res.jefe && !res.muerto) {
+      const extra = MZ.oroJefe(nivel); estado.eco.rec.oro += extra;
+      const a = AX.arsenal(estado.eco), pieza = MZ.piezaJefe([...Object.keys(AX.ARMAS), ...Object.keys(AX.ARMADURAS)], a.forjadas, z.semilla + MZ.veces(mz, z.clave));
+      if (pieza) a.forjadas.push(pieza);
+      const primeraSellada = LL.sellada(z) && MZ.veces(mz, z.clave) === 0; // v0.99.357
+      MZ.vencerJefe(mz, z.clave);
+      if (primeraSellada) { const p = LL.premioSellada(nivel); estado.eco.rec.oro += p.oro; famaComarca(z.x, z.y, p.fama); avisar(`La cámara sellada guardaba un tesoro antiguo: ${p.oro} de oro más.`, 'bien'); }
+      soltarLlave(MI.zonaMin(z.x, z.y), LL.PROB_JEFE, 'el guardián');
+      { const ar = AE.armaDeMazmorra(z.tema, nivel, E.eraDe(estado.eco), Math.random); if (ar && AE.suelta('mazmorra', Math.random()) && !(estado.reino.forjadas ?? []).includes(ar.id)) avisar(`El guardián blandía un arma y ahora es tuya: ${darPiezaRey(ar.id)}`, 'bien'); } // v0.99.76
+      anotarCronica('mazmorra', tm.nombre, CU.CRIATURAS[tm.jefe]?.nombre ?? 'guardián');
+      avisar(`¡Jefe de ${tm.nombre.toLowerCase()} vencido! +${extra + oro} oro${pieza ? ` y una pieza legendaria para tu arsenal: ${AX.defPieza(pieza)!.nombre} (ya forjada: equípala en el Cuartel)` : ''}. La mazmorra se rearma más dura (nivel ${MZ.nivelDe(mz, z)}).`, 'bien');
+      A.sonar('victoria');
+    } else if (!res.muerto) avisar(oro || res.cofres ? `Sales de la mazmorra con ${oro} oro de ${res.cofres} cofres y ${res.bajas} criaturas abatidas.` : 'Sales de la mazmorra.', oro ? 'bien' : '');
+  }, z.errante ? (jefe) => {
+    if (!jefe && Math.random() > AM.PROB_COFRE) return null;
+    const a = AM.botin(z.errante!.zona, nivel, jefe, Math.random(), Math.random(), Math.random());
+    estado.armasMaz.tengo.push(a.id); guardar();
+    avisar(`Arma de mazmorra: ${a.nombre} (${AM.CALIDADES[a.calidad]}). Dásela a un hijo (o al Rey) con «Armar» en el Comedor del harén.`, 'bien');
+    return `¡${a.nombre}!`;
+  } : undefined, ['cripta', 'catacumba_real', 'faro_maldito', 'pecio_hundido'].includes(z.tema) ? 'lamento.mp3' : 'noche.mp3');
 }
 // choques mina-cueva, alertas y defensa
 let mineralAcum = 0, desgasteT = 0;
@@ -16915,21 +16932,12 @@ function alertaCercaRey(): { b: E.Edificio; a: MN.AlertaMina } | null {
   return null;
 }
 function defenderMina(q: { b: E.Edificio; a: MN.AlertaMina }) {
-  const m = estado.mil; if (m.rey.muerto > 0 || m.captura) return;
-  enCueva = true; minando = null; teclas.clear(); A.sonar('horda', 0.5);
-  iniciarCueva({
-    visto: (t) => { DS.descubrir(estado.descubierto, IX.claveCriatura(t)); },
-    cueva: { clave: 'defensa', x: 0, y: 0, prof: q.a.prof, semilla: q.b.id * 977 + 13 }, defensa: q.a.amenaza, equipo: estado.equipo,
-    soldados: soldadosCerca(q.b, 14).length, vida: () => m.rey.vida, vidaMax: () => C.vidaRey(m), danar: (n) => { m.rey.vida -= n; }, curar: (n) => { m.rey.vida = Math.min(C.vidaRey(m), m.rey.vida + n); },
-    danoRey: () => (C.REY.ataque + (m.reyExtra?.ataque ?? 0)) * 1.8 + MI.mejorPico(estado.equipo).nivel * 2 + (TC.tiene(estado.eco, 'guardia_minera') ? 6 : 0),
-    avisar, sonar: (n, v) => A.sonar(n as never, v),
-    salir: (res) => {
-      enCueva = false; teclas.clear();
-      if (res.muerto) { m.rey.vida = C.vidaRey(m) * 0.3; avisar('☠ Caes defendiendo la mina. La alerta sigue en pie.', 'mal'); }
-      else if (res.victoria) { delete estado.minas.alertas[q.b.id]; avisar('🛡 ¡Has salvado a los mineros! La mina vuelve a trabajar.', 'bien'); }
-      firmaPanel = ''; firmaMochila = ''; guardar();
-    },
-  });
+  const m = estado.mil; A.sonar('horda', 0.5);
+  entrarLugar(M3.deDefensa(q.a.amenaza, q.a.prof, q.b.id * 977 + 13), (res) => {
+    if (res.muerto) { m.rey.vida = C.vidaRey(m) * 0.3; avisar('Caes defendiendo la mina. La alerta sigue en pie.', 'mal'); }
+    else if (res.victoria) { delete estado.minas.alertas[q.b.id]; avisar('¡Has salvado a los mineros! La mina vuelve a trabajar.', 'bien'); }
+    firmaPanel = '';
+  }, undefined, 'batalla.mp3');
 }
 /** Minería manual del Rey: E junto a un yacimiento descubierto. */
 let minando: { clave: string; kind: string; t: number; total: number } | null = null;
@@ -16986,7 +16994,7 @@ function ctxSitio(id: SG.IdSaga): SGS.CtxSitio {
 /** Decide dónde ocurre el paso actual, si aún no se sabe y el Rey está en esa parte del mundo. */
 function ponerSitioSaga(id: SG.IdSaga) {
   const p = estado.sagas.prog[id], ps = SG.pasoDe(estado.sagas, id); if (!p || !ps || p.sitio || ps.obj.t === 'confesiones') return;
-  const r = estado.rey; if (id === 'hielo' && (r.y > -M.BANQUISA || estado.mil.navegando)) return; if (id === 'topo' && r.y < M.Y_SUP) return;
+  const r = estado.rey; if (id === 'hielo' && (r.y > -M.BANQUISA || estado.mil.navegando)) return; if (MZV.dentro() || (id === 'topo' && !M.enSubt(r.x, r.y))) return;
   p.sitio = SGS.resolver(ps.obj.sitio, ctxSitio(id)); if (p.sitio) guardar();
 }
 function empezarSaga(id: SG.IdSaga) {
@@ -17185,7 +17193,7 @@ function tickSagas(dt: number) {
   const r = estado.rey, m = estado.mil, e = estado.sagas;
   piezasSaga();
   if (!e.prog.hielo && r.y < -M.BANQUISA && !m.navegando && !M.esAgua(M.tipoEn(r.x, r.y))) empezarSaga('hielo');
-  if (!e.prog.topo && r.y >= M.Y_SUP) empezarSaga('topo');
+  if (!e.prog.topo && M.enSubt(r.x, r.y)) empezarSaga('topo');
   if ((sagaSitioT -= 1) <= 0) { sagaSitioT = 8; for (const id of SG.IDS_SAGA) ponerSitioSaga(id); }
   // con escolta no hay disfraz que valga
   for (const id of ['hielo', 'topo'] as const) { const p = e.prog[id], ps = SG.pasoDe(e, id); if (ps?.obj.t === 'infiltra' && p?.sitio && !sagaCumplida(id) && !plazaInfC && performance.now() > quemadoHasta && performance.now() > avisoSagaT && !m.navegando && Math.hypot(p.sitio.x - r.x, p.sitio.y - r.y) < p.sitio.r + 50) { avisoSagaT = performance.now() + 20000; avisar(`Así no entras en ${p.sitio.nombre}: hay que ir ${monturaVuela() ? 'sin montura voladora' : 'sin soldados cerca (a más de 30 casillas)'}.`, 'mal'); } }
@@ -17247,6 +17255,7 @@ function dibujarGaviota(x: number, y: number, k: number, delante: boolean) {
 function accion() {
   const m = estado.mil, r = estado.rey, est = estado.establo;
   if (m.captura || m.rey.muerto > 0) return;
+  if (MZV.dentro()) { MZV.accion(); return; } // v0.99.410
   if (lance) { tirarSedal(); return; } // v0.99.358: pesca
   if (charlaSaga()) return; // v0.99.376
   if (asediarPaso()) return;
@@ -18594,6 +18603,7 @@ function pintarAccion() {
   }
   cap.hidden = true;
   let t = '';
+  if (MZV.dentro()) { t = MZV.texto(); if (t !== textoAccion) { textoAccion = t; btn.textContent = paraTactil(t); btn.hidden = !t; } $('b-grito').hidden = true; return; } // v0.99.410
   if (m.rey.muerto <= 0) {
     const u = C.capturable(m, r);
     const al = alertaCercaRey(), cuv = cuevaCercaRey(), yac = yacimientoCercaRey(), mzc = cuv ? null : mazmorraCercaRey();
@@ -18824,6 +18834,7 @@ async function iniciar() {
   refrescarVecinas: () => refrescarVecinas(),
   motivoFundar: () => motivoNoFundable(),
   ponerSitio: (x: number, y: number) => ponerSitio(x, y),
+  mazmorra: (tema: MZ.Tema, nivel = 3, semilla = 77) => entrarMazmorra({ ...(MZ.mazmorrasEn(8000, 1000, 9200, 2200, M.tipoEn)[0]), clave: 'z:prueba', tema, nivel, semilla } as MZ.Mazmorra), lugar: (l: M3.Lugar) => entrarLugar(l, () => {}), cueva: (prof = 2) => entrarCueva({ clave: 'c:prueba', x: 8400, y: 1480, prof, semilla: 99 } as CU.Cueva), mzv: MZV, hueco: M.HUECO_XY, // pruebas
   buscarSitio: () => { cam.x = estado.rey.x; cam.y = estado.rey.y; buscarSitioLibre(); return sitio; },
   guardarNube: () => guardarNube(true),
   cuenta: () => N.cuentaActual(),

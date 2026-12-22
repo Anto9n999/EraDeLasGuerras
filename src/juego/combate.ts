@@ -7,6 +7,7 @@ import { buscarRuta, lineaLibre } from './ruta';
 // Las bestias salvajes no mueren: al debilitarlas quedan agotadas y el Rey puede capturarlas.
 import * as HN from './hordaNueva';
 import * as ASL from './asaltadores';
+import * as MZ3 from './mazmorra3d';
 import * as EJS from './ejercitos';
 import { DEF_POLAR, ORDEN_POLAR } from './ascenso';
 import { DEF_HIELO, ORDEN_HIELO } from './tropasHielo';
@@ -70,7 +71,7 @@ export type Bando = 'rey' | 'horda' | 'salvaje';
 export const DESPIERTA = 24;
 export interface DefU {
   nombre: string; desc: string; vida: number; ataque: number; alcance: number; vel: number; cd: number;
-  coste?: Coste; entreno?: number; fuerte?: TipoU[]; distancia?: boolean; montura?: boolean; vuela?: boolean;
+  coste?: Coste; entreno?: number; fuerte?: TipoU[]; distancia?: boolean; montura?: boolean; vuela?: boolean; /** v0.99.410: se dibuja en el aire, pero no atraviesa paredes ni acantilados */ flota?: boolean;
   /** Era en la que se desbloquea (tropas del jugador) o a partir de la que aparece en las hordas (enemigos). */
   era?: number;
   /** v0.21: avance que hay que investigar para entrenarla. */
@@ -246,6 +247,7 @@ export const DEFU: Record<TipoU, DefU> = {
   ...BE.defusEnemigos(), // v0.99.62
   ...HN.defusHorda(), // v0.99.66
   ...ASL.defusAsaltadores(), // v0.99.348
+  ...(MZ3.fichas() as Partial<Record<TipoU, DefU>>), // v0.99.410: criaturas de cuevas y mazmorras (mz_…)
   ...CD.defusDino(), // v0.99.69
   ...EJS.defusEjercitos(), // v0.99.123
   ...DEF_POLAR, // v0.99.150
@@ -374,6 +376,8 @@ export interface Unidad {
   cargaT?: number;
   /** v0.99.49: en reposo (nadie la ve ni hay nadie cerca) */
   dormido?: boolean;
+  /** v0.99.410: criatura de mazmorra que ya ha visto al Rey */
+  despierto?: boolean;
   /** v0.68: s que lleva sin acercarse a su objetivo (un muro le cierra el paso) */
   atasco?: number;
   id: number; tipo: TipoU; bando: Bando; x: number; y: number; vida: number; cd: number;
@@ -829,7 +833,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     }
   }
   // despawn de guardias lejanos (el campamento o el nido se quedan intactos)
-  c.unidades = c.unidades.filter((u) => (!u.campamento && !u.nido && !u.zona) || u.zona === 'migra' || u.zona === 'banda' || dist(u, rey) < 75 || (ciudad !== null && dist(u, ciudad) < ciudad.radio));
+  c.unidades = c.unidades.filter((u) => (!u.campamento && !u.nido && !u.zona) || u.zona === 'migra' || u.zona === 'banda' || u.zona === 'maz:dentro' || dist(u, rey) < 75 || (ciudad !== null && dist(u, ciudad) < ciudad.radio));
 
   // --- hordas contra la ciudad ---
   if (ciudad) {
@@ -928,6 +932,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
   // cerca (ni el Rey ni sus tropas) se quedan quietos sin pensar: no buscan objetivo ni ruta. Se despiertan solos.
   const deReyTodas = c.unidades.filter((u) => u.bando === 'rey' && u.vida > 0);
   const enReposo = (u: Unidad) => {
+    if (u.zona === 'maz:dentro') { if (!u.despierto && u.vida < vidaMax(u)) u.despierto = true; return !u.despierto; } // v0.99.410: las criaturas de una mazmorra duermen hasta que ven al Rey (mazmorraViva.ts)
     if (!(u.nido || u.zona || u.campamento) || u.zona === 'migra' || u.horda || u.vida < vidaMax(u) || dist(u, rey) < DESPIERTA) return false;
     if (env.visto?.(u.x, u.y)) return false;
     for (const r of deReyTodas) if (dist(u, r) < DESPIERTA) return false;
@@ -989,7 +994,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     // orden táctica de ataque: va a por ese enemigo esté donde esté (si ya no existe, se olvida la orden)
     const foco = u.foco !== undefined ? c.unidades.find((e) => e.id === u.foco && e.vida > 0) : undefined;
     if (u.foco !== undefined && !foco) { delete u.foco; if (u.orden) u.orden = { x: u.x, y: u.y }; }
-    const aggro = u.bando === 'rey' ? (u.tipo === 'lagarto_explorador' ? 12 : 8) : u.tipo === 'pirata' || u.tipo === 'fragata_pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan' || u.tipo === 'dragon_ancestral' ? 18 : u.campamento ? (u.tipo === 'pirata_tierra' || u.tipo === 'capitan_pirata' ? 11 : 7) : u.zona?.startsWith('asalto') ? 18 : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5; // v0.99.348: los asaltadores van a por el Rey desde lejos
+    const aggro = u.bando === 'rey' ? (u.tipo === 'lagarto_explorador' ? 12 : 8) : u.tipo === 'pirata' || u.tipo === 'fragata_pirata' || u.tipo === 'kraken' || u.tipo === 'leviatan' || u.tipo === 'dragon_ancestral' ? 18 : u.campamento ? (u.tipo === 'pirata_tierra' || u.tipo === 'capitan_pirata' ? 11 : 7) : u.zona?.startsWith('asalto') ? 18 : u.zona === 'maz:dentro' ? 13 : u.bando === 'salvaje' ? (u.calma! > 0 ? 0 : d.vuela ? 5.5 : 4) : 5; // v0.99.348: los asaltadores van a por el Rey desde lejos
     // v0.99.246: cada unidad PUNTÚA a sus posibles objetivos y elige el mejor (ia.ts), en vez de ir siempre al más cercano
     const papelU = u.var !== undefined ? HO.variante(u.var)?.papel.id : undefined, mem = c.ia;
     const aggroU = aggro + (u.bando === 'salvaje' && (u.nido || u.zona) && manadaHerida.has(String(u.nido ?? u.zona)) ? IA.ALERTA_MANADA : 0); // v0.99.247: la manada defiende a los suyos
@@ -1023,7 +1028,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     }
     // correa: no alejarse demasiado de su sitio
     const ancla = u.bando === 'rey' && u.orden ? u.orden : u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad : rey) : u.campamento ? campAncla(u, camps) : u.nido ? nidoDe(u) : u.zona ? u.casa ?? null : null;
-    const correa = u.bando === 'rey' && u.orden ? 5 : u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad.radio + 2 : 14) : u.zona?.startsWith('asalto') ? 30 : u.nido || u.zona ? 11 : 16;
+    const correa = u.bando === 'rey' && u.orden ? 5 : u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad.radio + 2 : 14) : u.zona?.startsWith('asalto') || u.zona === 'maz:dentro' ? 30 : u.nido || u.zona ? 11 : 16;
     if (ancla && obj && !foco && dist(u, ancla) > correa) obj = null;
     // moral por los suelos: los heridos se retiran junto al Rey
     let retirada = u.bando === 'rey' && reyVivo && moral < MORAL_HUIDA && u.vida < vidaMax(u) * 0.5;

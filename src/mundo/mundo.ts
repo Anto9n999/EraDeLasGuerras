@@ -7,6 +7,7 @@
 
 import { leerModo, semillaDe } from '../juego/modos';
 import { SUBT_W, SUBT_H, codigoEn as codigoSubt, enImperio } from './subterraneo';
+import * as HUECO from './hueco';
 
 export const SEMILLA_ORIGINAL = 20261212;
 export const CLAVE_SEMILLA = 'era-de-las-guerras.semilla';
@@ -117,10 +118,13 @@ export function distZona(z: { x: number; y: number; r: number }, x: number, y: n
 export const enPradoUni = (x: number, y: number) => y >= ALTO && y < Y_SUP && distZona(PRADO_UNI, x, y, 331) < 1;
 export const enGlaciarRosa = (x: number, y: number) => y >= ALTO && y < Y_SUP && !enPradoUni(x, y) && distZona(GLACIAR_ROSA, x, y, 332) < 1;
 /** Código de casilla subterránea → tipo del mundo (0 pared, 1..20 suelos, 21 salida, 22 agua oscura, 23 lava). */
-export const tipoSubt = (x: number, y: number) => 53 + codigoSubt(SEMILLA, Math.floor(x), Math.floor(y - Y_SUP));
+export const tipoSubt = (x: number, y: number) => 53 + (x >= SUBT_W ? HUECO.codigo(Math.floor(x), Math.floor(y - Y_SUP)) : codigoSubt(SEMILLA, Math.floor(x), Math.floor(y - Y_SUP)));
+/** v0.99.410: ¿está en el hueco del subsuelo donde se levanta la mazmorra o cueva en la que ha entrado el Rey? (hueco.ts) */
+export const enMaz = (x: number, y: number) => y >= Y_SUP && x >= SUBT_W;
 /** v0.99.310: relieve de las cavernas de la Z5. Solo donde hay suelo abierto en 4 casillas a la redonda (el interior de las
  *  cavernas grandes) salen terrazas de 1 a 3 niveles, con sus acantilados y escaleras; túneles y salas pequeñas quedan llanos. */
 export function nivelSubt(x: number, y: number): number {
+  if (x >= SUBT_W - 4) return 0;
   const v = fbm(x / 38, y / 38, S + 400, 3);
   if (v < 0.46 || enImperio(x, y - Y_SUP)) return 0; // v0.99.327: la ciudad y los pueblos del Imperio Topo, llanos
   for (let dy = -4; dy <= 4; dy += 2) for (let dx = -4; dx <= 4; dx += 2) if (!esSueloSubt(tipoSubt(x + dx, y + dy))) return 0; // v0.99.326: más relieve (zonas anchas, 4 casillas de suelo alrededor)
@@ -1022,7 +1026,7 @@ function nivelClasificado(t: number, x: number, y: number, h: number) {
 }
 /** Casilla "en bruto" (sin acantilados): tipo de suelo y nivel. Para vistas lejanas. */
 export function muestra(x: number, y: number): { tipo: number; nivel: number } {
-  if (y >= Y_SUP && y < Y_MAX && x >= 0 && x < SUBT_W) return { tipo: tipoSubt(x, y), nivel: nivelSubt(x, y) };
+  if (y >= Y_SUP && y < Y_MAX && x >= 0 && x < SUBT_W + HUECO.ANCHO) return { tipo: tipoSubt(x, y), nivel: nivelSubt(x, y) };
   if (x < X_MIN || y < Y_MIN || x >= ANCHO || y >= Y_MAX || (y >= ALTO && x < 0)) return { tipo: y < 0 ? T.MAR_HELADO : y >= Y_SUP ? T.PARED_SUBT : T.PROFUNDO, nivel: 0 };
   const c = continente(x, y);
   const h = alturaNiveles(x + 0.5, y + 0.5, c);
@@ -1056,7 +1060,7 @@ function calcularTrozo(cx: number, cy: number): Trozo {
   for (let j = 0; j < NP; j++)
     for (let i = 0; i < NP; i++) {
       const x = x0 + i, y = y0 + j, k = j * NP + i;
-      if (y >= Y_SUP && y < Y_MAX && x >= 0 && x < SUBT_W) { sue[k] = tipoSubt(x, y); niv[k] = nivelSubt(x, y); continue; } // v0.99.308: la capa subterránea; v0.99.310: con relieve
+      if (y >= Y_SUP && y < Y_MAX && x >= 0 && x < SUBT_W + HUECO.ANCHO) { sue[k] = tipoSubt(x, y); niv[k] = nivelSubt(x, y); continue; } // v0.99.308: la capa subterránea; v0.99.310: con relieve
       if (x < X_MIN || y < Y_MIN || x >= ANCHO || y >= Y_MAX || (y >= ALTO && x < 0)) { sue[k] = y < 0 ? T.MAR_HELADO : y >= Y_SUP ? T.PARED_SUBT : T.PROFUNDO; continue; }
       const h = (alt[j * NA + i] + alt[j * NA + i + 1] + alt[(j + 1) * NA + i] + alt[(j + 1) * NA + i + 1]) / 4;
       const t = clasificar(x, y, h, continente(x, y));
@@ -1157,11 +1161,15 @@ export const statsTrozo = { aqui: 0 };
 /** ¿Está ya en memoria? */
 export const tieneTrozo = (cx: number, cy: number) => trozos.has(claveChunk(cx, cy));
 /** Mete un trozo calculado en otro hilo (si no estaba ya). */
-export function ponerTrozo(t: Trozo) { const k = claveChunk(t.cx, t.cy); if (trozos.has(k)) return false; meterTrozo(k, t); return true; }
+export function ponerTrozo(t: Trozo) { const k = claveChunk(t.cx, t.cy); if (trozos.has(k) || enMaz((t.cx + 1) * CHUNK, t.cy * CHUNK + CHUNK - 1)) return false; /* los otros hilos no saben qué hay en el hueco */ meterTrozo(k, t); return true; }
 /** El cálculo puro de un trozo (para los otros hilos). */
 export const calcularTrozoSolo = (cx: number, cy: number) => calcularTrozo(cx, cy);
 export const trozosEnMemoria = () => trozos.size;
-const fuera = (x: number, y: number) => x < X_MIN || y < Y_MIN || x >= ANCHO || y >= Y_MAX || (y >= ALTO && x < 0) || (y >= Y_SUP && x >= SUBT_W);
+const fuera = (x: number, y: number) => x < X_MIN || y < Y_MIN || x >= ANCHO || y >= Y_MAX || (y >= ALTO && x < 0) || (y >= Y_SUP && x >= SUBT_W + HUECO.ANCHO);
+/** Pone (o quita, con null) la mazmorra del hueco y olvida los trozos que lo ocupaban. */
+export function ponerHueco(c: HUECO.Capa | null) { HUECO.poner(c); const c0 = Math.floor(SUBT_W / CHUNK), c1 = Math.ceil((SUBT_W + HUECO.ANCHO) / CHUNK); for (const [k, t] of trozos) if (t.cx >= c0 && t.cx <= c1 && t.cy >= Math.floor(Y_SUP / CHUNK)) trozos.delete(k); }
+export const hueco = HUECO.actual;
+export const HUECO_XY = { x: HUECO.X, y: Y_SUP + HUECO.Y } as const;
 // ---------------- Talar ----------------
 /** Árboles talados: casilla → cuándo (ms). Un bosque talado es un claro hasta que rebrota. */
 export const REBROTE = 20 * 60 * 1000;

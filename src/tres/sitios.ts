@@ -18,9 +18,9 @@ export function anillo(e: E, x: number, y: number, z: number, r0: number, r1: nu
     e.cara(o, [q[0] * w, q[1] * w, 0], v, [d[0], d[1], 0.05], f); if (borde !== nada) e.cara(o, [q[0] * w, q[1] * w, 0], v, [-d[0], -d[1], 0.05], (u, k) => { const p = f(u, k); return p && { ...p, t: p.t - 1 }; }, false); }
 }
 const nada = () => 0;
-const redonda = (e: E, x: number, y: number, z: number, r0: number, r1: number, h: number, n: number, t: Tinta) => anillo(e, x, y, z, r0, r1, h, n, t, nada);
+export const redonda = (e: E, x: number, y: number, z: number, r0: number, r1: number, h: number, n: number, t: Tinta) => anillo(e, x, y, z, r0, r1, h, n, t, nada);
 /** tapa plana redonda */
-const disco = (e: E, x: number, y: number, z: number, r: number, t: Tinta) => e.cara([x - r, y - r, z], [2 * r, 0, 0], [0, 2 * r, 0], [0, 0, 1], (u, v) => (Math.hypot(u - r, v - r) > r ? null : t(u, v)));
+export const disco = (e: E, x: number, y: number, z: number, r: number, t: Tinta) => e.cara([x - r, y - r, z], [2 * r, 0, 0], [0, 2 * r, 0], [0, 0, 1], (u, v) => (Math.hypot(u - r, v - r) > r ? null : t(u, v)));
 /** bandera con su palo; se ve por los dos lados */
 export function bandera(e: E, x: number, y: number, z: number, h: number, w = 18, al = 12, m = F, rota = false) { e.objeto(); palo(e, [x, y, z], [x, y, z + h], 1.3, viga(2)); e.bola([x, y, z + h + 1], 2, liso(P.oro)); const t: Tinta = (u, v) => (rota && v > al * (0.45 + azar(u / 2, 1, 7) * 0.5) ? null : { m: Math.hypot(u - w * 0.5, v - al * 0.45) < al * 0.24 ? R : m, t: (u % 7 < 2 ? -0.5 : 0.3) - (v > al - 1.2 ? 0.8 : 0) });
   for (const k of [1, -1]) e.cara([x + 1, y, z + h - 1], [w, w * 0.18, 0], [0, 0, -al], [0, k, 0.2], t, k > 0); }

@@ -2,6 +2,7 @@
 // dunas dentro de cada nivel, orillas que bajan al agua, derrubios al pie de los acantilados y bordes que no siguen la cuadrícula.
 // Donde hay casas, calles, muros o rampas el suelo queda liso. Solo cambia el dibujo: ninguna regla mira esto.
 import * as M from './terreno';
+import { deObra } from '../mundo/hueco';
 const T = M.T;
 export const LADO = 16, AGUA = -8;
 /** cuánto se ondula cada bioma (en unidades; un nivel son 52) */
@@ -25,7 +26,7 @@ export interface Relieve { z: Float32Array; d: Float32Array; liso: Uint8Array }
 const G = 6, A = LADO + 2 * G; // casillas de margen que hay que mirar alrededor
 export function relieve(x0: number, y0: number, libre: (x: number, y: number) => boolean): Relieve {
   const niv = new Int8Array(A * A), tipo = new Uint8Array(A * A), quieta = new Uint8Array(A * A), E = A + 1, dist = new Uint8Array(E * E).fill(9), fija = new Uint8Array(E * E), borde = new Uint8Array(E * E);
-  for (let j = 0; j < A; j++) for (let i = 0; i < A; i++) { const x = x0 - G + i, y = y0 - G + j, k = j * A + i, t = M.tipoEn(x, y); niv[k] = M.nivelEn(x, y); tipo[k] = t === T.ACANTILADO ? M.sueloEn(x, y) : t; quieta[k] = t === T.ESCALERA || t === T.CASCADA || !libre(x, y) ? 1 : 0; }
+  for (let j = 0; j < A; j++) for (let i = 0; i < A; i++) { const x = x0 - G + i, y = y0 - G + j, k = j * A + i, t = M.tipoEn(x, y); niv[k] = M.nivelEn(x, y); tipo[k] = t === T.ACANTILADO ? M.sueloEn(x, y) : t; quieta[k] = t === T.ESCALERA || t === T.CASCADA || !libre(x, y) || (y >= M.Y_SUP && deObra(x)) ? 1 : 0; }
   const cuatro = (i: number, j: number) => [(j - 1) * A + i - 1, (j - 1) * A + i, j * A + i - 1, j * A + i];
   for (let j = 1; j < A; j++) for (let i = 1; i < A; i++) { const l = cuatro(i, j), k = j * E + i; fija[k] = l.some((q) => quieta[q]) ? 1 : 0; borde[k] = l.some((q) => niv[q] !== niv[l[0]]) ? 1 : 0; if (fija[k] || borde[k] || l.some((q) => M.esAgua(tipo[q]))) dist[k] = 0; }
   // lo lejos que queda cada esquina de algo que la sujeta (dos pasadas)

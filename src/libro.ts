@@ -8,7 +8,7 @@ import { spriteF } from './render/criaturas';
 import { spriteP } from './render/flora';
 import { spriteU, spriteB } from './render/unidades';
 import { spriteEd } from './render/edificios';
-import { spriteCriatura } from './escenaCueva';
+import { spriteCriatura } from './render/criaturasCueva';
 import * as MI from './juego/minerales';
 import * as IM from './juego/imperios';
 import { spritePez } from './render/peces'; // v0.99.358
