@@ -507,3 +507,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.399: Terreno 3D rehecho al nivel de la primera prueba: acantilados y orillas suaves, agua, hierba, bosques espesos, nieve limpia (también en tejados), calles propias de cada era y rampas naturales de tierra (escalera solo si la construyes)
 - v0.99.400: Vista 3D de lejos: al alejar la cámara, el mundo entero en relieve, con las ciudades en miniatura (mismos modelos), bosques, nieve, niebla y ventanas encendidas de noche
 - v0.99.401: Retoque a fondo de la estética 3D: sol bajo con sombras largas, árboles nuevos en arboledas con claros, flores en rodales, castillo con recinto y patio, patios entre edificios y vista de lejos a juego.
+- v0.99.402: Vista de lejos: castillos macizos con sus murallas, tejados enteros mientras carga y sombras más finas.

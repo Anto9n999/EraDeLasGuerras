@@ -201,7 +201,6 @@ El 3D sigue APAGADO de fábrica hasta que el usuario lo pruebe en el PC (decidid
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.390: En 3D ya se ven los sitios para explorar: campamentos, nidos, cuevas, mazmorras, tesoros, ruinas, santuarios, guaridas de leyenda, fortalezas, lugares con historia (torres, estatuas, faros, arcos, atalayas), vetas y plantas que se recogen. Arreglado un cuelgue del combate al acercarse a la guarida del Dragón ancestral.
 - v0.99.391: Las ciudades de los demás reinos ya se ven en 3D, cada una con sus colores, sus tejados y su edificio emblemático; también las cinco maravillas (se ve cómo suben las obras), los puertos libres, los pasos de montaña y los castillos de otros jugadores. Arreglado: las obras en terreno alto se veían terminadas antes de tiempo.
 - v0.99.392: Castillo modular: desde la Era del Hierro amplías tu castillo a tu gusto, casilla a casilla y planta a planta, con aposentos, gran salón, tesorería, despensa, sala de armas, escribanía, capilla, torres, murallones y jardines; cada estancia da su ventaja. El castillo propio en 3D en todos sus niveles: gana altura y torres al mejorar.
 - v0.99.393: La Era del Hierro en 3D, primera tanda: 44 edificios medievales de piedra, entramado y teja. Los de la Era Tribal cambian de aspecto al avanzar y las casas ganan una planta al mejorarlas.
@@ -213,3 +212,4 @@ El 3D sigue APAGADO de fábrica hasta que el usuario lo pruebe en el PC (decidid
 - v0.99.399: Terreno 3D rehecho al nivel de la primera prueba: acantilados y orillas suaves, agua, hierba, bosques espesos, nieve limpia (también en tejados), calles propias de cada era y rampas naturales de tierra (escalera solo si la construyes)
 - v0.99.400: Vista 3D de lejos: al alejar la cámara, el mundo entero en relieve, con las ciudades en miniatura (mismos modelos), bosques, nieve, niebla y ventanas encendidas de noche
 - v0.99.401: Retoque a fondo de la estética 3D: sol bajo con sombras largas, árboles nuevos en arboledas con claros, flores en rodales, castillo con recinto y patio, patios entre edificios y vista de lejos a juego.
+- v0.99.402: Vista de lejos: castillos macizos con sus murallas, tejados enteros mientras carga y sombras más finas.
