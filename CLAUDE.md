@@ -35,6 +35,7 @@ fantasía (reptiles/dragones) + steampunk. Publicado en https://anto9n999.github
   `src/juego/mejorasEra.ts` (5 nombres + 5 valores + texto, con test) + dibujo en `ERA_DIB` de `src/render/edificios.ts`
   (`tsc` falla si falta) + efecto aplicado donde toque. Los de una sola era no lo necesitan. Casas: `CASAS_ERA` (solo aspecto).
 - **Rotación:** todo edificio nuevo tiene sus 4 vistas y se puede rotar al construir y después.
+- **Cruz de sanidad:** nunca cruz roja sobre blanco (emblema protegido por ley); siempre cruz BLANCA sobre fondo ROJO.
 - **Formas variadas:** distintos tamaños y formas (bóvedas, torres, cúpulas, naves largas, pistas…), no todo casitas a dos aguas.
 - **Cada mecánica, su edificio:** lo que se desbloquea se compra en un edificio o módulo propio (vehículos en su taller por
   familia, cuartel con módulos por clase de tropa).

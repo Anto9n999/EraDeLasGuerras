@@ -29,9 +29,9 @@ function consumible(id: string): HTMLCanvasElement | null {
   const r = (x: number, y: number, w: number, h: number, col: string) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
   const circ = (cx: number, cy: number, rad: number, col: string) => { for (let y = -rad; y <= rad; y++) for (let x = -rad; x <= rad; x++) if (x * x + y * y <= rad * rad + rad * 0.6) r(cx + x, cy + y, 1, 1, col); };
   const vapor = (x: number) => { for (let i = 0; i < 3; i++) { r(x + i * 5, 2 + (i % 2), 1, 2, '#ffffffb0'); r(x + 1 + i * 5, 4 + (i % 2), 1, 2, '#ffffffb0'); r(x + i * 5, 6 + (i % 2), 1, 1, '#ffffff70'); } };
-  if (id === 'venda') { // rollo de venda con la cruz roja y la tira suelta
+  if (id === 'venda') { // rollo de venda con la cruz blanca sobre rojo y la tira suelta
     r(4, 9, 18, 16, '#e8dcc0'); r(4, 9, 18, 3, '#fffaf0'); r(4, 22, 18, 3, '#c8b898'); for (let y = 12; y < 22; y += 3) r(4, y, 18, 1, '#d8c8a8');
-    r(11, 13, 4, 10, '#d83a3a'); r(8, 16, 10, 4, '#d83a3a'); r(12, 13, 1, 10, '#ff7a6a');
+    r(7, 12, 12, 11, '#c8281e'); r(7, 12, 12, 1, '#e85a4a'); r(11, 13, 4, 9, '#ffffff'); r(9, 16, 8, 3, '#ffffff');
     r(22, 18, 6, 5, '#f3e7c8'); r(26, 22, 4, 5, '#f3e7c8'); r(22, 18, 6, 1, '#fffaf0'); r(9, 7, 3, 2, '#6aa84a'); r(12, 6, 2, 2, '#4f8a3a'); // hierbas
   } else if (id === 'cecina' || id === 'brocheta') {
     if (id === 'brocheta') { r(1, 15, 30, 2, '#c8a070'); r(1, 15, 30, 1, '#e8c898'); [[5, '#a8402a'], [12, '#e8c040'], [19, '#a8402a'], [25, '#5a9a3a']].forEach(([x, col]) => { r(x as number, 11, 5, 10, col as string); r(x as number, 11, 5, 2, '#ffffff40'); }); }

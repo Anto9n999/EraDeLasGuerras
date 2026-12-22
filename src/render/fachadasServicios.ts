@@ -295,8 +295,8 @@ export const FACHADAS_SERVICIOS = {
     puerta(ctx, k, 14, 28, 5, 6);
     for (const x of [4, 9, 22]) ventana(ctx, k, x, 20, 3, 4);
     cartel(ctx, k, 12, 16, 'cruz', false);
-    banderin(ctx, k, 3, 0, 7, '#f4f4f4'); R(ctx, '#e8483a', 5, 1, 2, 2);
-    if (k.era === 4) { R(ctx, O, 23, 29, 8, 7); R(ctx, '#f4f4f4', 24, 30, 6, 4); R(ctx, '#e8483a', 26, 31, 2, 2); R(ctx, O, 24, 34, 2, 2); R(ctx, O, 28, 34, 2, 2); } // ambulancia
+    banderin(ctx, k, 3, 0, 7, '#c8281e'); R(ctx, '#ffffff', 5, 1, 2, 2);
+    if (k.era === 4) { R(ctx, O, 23, 29, 8, 7); R(ctx, '#c8281e', 24, 30, 6, 4); R(ctx, '#ffffff', 26, 30, 2, 4); R(ctx, '#ffffff', 25, 31, 4, 2); R(ctx, O, 24, 34, 2, 2); R(ctx, O, 28, 34, 2, 2); } // ambulancia
     if (k.era === 1) { R(ctx, '#6ac03a', 24, 32, 2, 3); R(ctx, '#6ac03a', 27, 31, 2, 4); R(ctx, '#e04a8a', 25, 31, 1, 1); } // hierbas
     if (k.era === 5) luzEter(ctx, 16, 25);
     return b;

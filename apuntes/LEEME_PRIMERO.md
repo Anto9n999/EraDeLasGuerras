@@ -164,7 +164,12 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 montan con los mismos planos y `EPOCA.n = 3` (`src/render/iso/casas.ts`: chapa, ladrillo, hierro, latón) más `EXTRA`; se llaman `v_<tipo>`, el castillo
 `v_k_*` y los muros `mura3*`. Central de bomberos, jefatura y hospital general pasan a la Era 3 (lo pidió el usuario). El atlas va en capas de
 4096x2048, así que caben más eras. En las eras 4 y 5 los edificios siguen saliendo con su dibujo 2D (castillo y muros, con el de vapor).
-El 3D sigue APAGADO de fábrica hasta que el usuario lo pruebe en el PC (decidido el 22-12). Siguiente: Era 4 (decir la lista antes). Para quitar el 2D del todo falta además que la vista lejana (zoom < 20, `en3D`) sea también 3D.
+**ERA INDUSTRIAL (4) EN 3D (v0.99.396, lista aprobada):** `src/tres/industrial.ts` (29 nuevos, `INDUSTRIAL`; piezas: `boveda` = nave de medio cañón,
+`bloque` = fábrica de azotea plana, `rotuloLuz`, `puenteGrua`, `tanque`, `locomotora`…). Los anteriores se montan con `enEpoca(4, …)` (`vapor.ts`): hormigón,
+chapa ondulada con claraboyas, asfalto y farolas eléctricas; los colores cambian con `INDUSTRIA` (`casas.ts`). Nombres: `h_` era 2, `v_` era 3, `i_` era 4
+(tabla `PRE` en `vista.ts`); murallas `mura4*`. Monasterio, leprosería y orfanato pasan a la medieval (`ADELANTADOS` en `fe50.ts`).
+**Cruz de sanidad:** siempre BLANCA sobre fondo ROJO (pedido del usuario: la roja sobre blanco está protegida por ley). También en el 2D.
+El 3D sigue APAGADO de fábrica hasta que el usuario lo pruebe en el PC (decidido el 22-12). Siguiente: Era 5 (decir la lista antes). Para quitar el 2D del todo falta además que la vista lejana (zoom < 20, `en3D`) sea también 3D.
   **CASTILLO MODULAR (usuario, 22-12, a lo Kingdoms and Castles; v0.99.392):** reglas en `src/juego/alcazar.ts` (`eco.alcazar`: casilla + cadena de plantas; 10 estancias con su ventaja en `ESTANCIAS`), modelos `k_*` en `src/tres/alcazar.ts`, qué trozo va en cada casilla en `src/tres/alcazarPiezas.ts`; en main.ts buscar «CASTILLO MODULAR». Desde la Era del Hierro y nivel 3. El núcleo deja de ensanchar en el nivel 4 (`tamTras`): gana altura (`nucleo`), y lo demás lo amplía el jugador. Con las eras 3-5 en 3D habrá que darle su aspecto de cada era.
 - Pulir el juego y el contenido (pedido 19-12-2026): errores, cosas feas, equilibrio, textos. Sin inventar sistemas nuevos.
 - Sagas (v0.99.376, hechas): Z2 «La Gaviota Negra» (interrogando), Z4 «El reino que no estaba», Z5 «La armadura vacía». Textos en
@@ -178,7 +183,6 @@ El 3D sigue APAGADO de fábrica hasta que el usuario lo pruebe en el PC (decidid
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.384: Menu de construir claro: solo sale lo que ya puedes levantar y lo del proximo hito, con un boton para ver lo que queda por descubrir. En el movil caben todos los recursos sin pisarse. El salon del trono no se ofrece hasta que se abre
 - v0.99.385: El campo, mucho mas bonito: arboles con hojas, borde y copas irregulares, suelo con manchas suaves en vez de un color liso, y matas y flores repartidas (ya no se ve la cuadricula). Y mas fluido al moverse: dibujar cada trozo de mapa cuesta la tercera parte
 - v0.99.386: El Rey, los vecinos y los animales, redibujados con mas pixeles y volumen: Rey con el triple de detalle (coronas, capa, barba y peinados), 12 clases de vecino con cuatro pasos al andar, braquiosaurio nuevo con cuello largo, dinosaurios, dragones, mamuts, aves, golems y espectros
 - v0.99.387: Vista 3D (en obras) dentro del juego: se enciende en Ajustes y el terreno y los edificios tribales salen en 3D con cámara que gira; menús, reglas, partidas y personajes 2D, los de siempre. Lo que aún no tiene modelo sale con su dibujo.
@@ -190,3 +194,4 @@ El 3D sigue APAGADO de fábrica hasta que el usuario lo pruebe en el PC (decidid
 - v0.99.393: La Era del Hierro en 3D, primera tanda: 44 edificios medievales de piedra, entramado y teja. Los de la Era Tribal cambian de aspecto al avanzar y las casas ganan una planta al mejorarlas.
 - v0.99.394: Era del Hierro en 3D completa: 61 edificios más (fe, comercio, gobierno, espectáculos, academia, puerto y colonias). Las plataformas de secuoya sostienen de verdad lo que construyes encima y las carretas ya no pasan por encima de los tejados.
 - v0.99.395: Era del Vapor en 3D: 28 edificios nuevos (templos, minas, fábricas, universidad, estación, torre tesla, Coloso, zepelines, grandes centrales de emergencias) y todos los anteriores, el castillo y las murallas cambian de aspecto. La central de bomberos, la jefatura y el hospital general llegan ahora en esta era. Arreglado el rayado del suelo con el sol bajo.
+- v0.99.396: Era Industrial en 3D: 29 edificios nuevos (catedral, acería, laminadora, fábrica de locomotoras, terminal de carga, pozo de mina, fuerte, banco, galería, observatorio...) y todos los anteriores, el castillo y las murallas cambian a hormigón, chapa y asfalto. Monasterio, leprosería y orfanato llegan ya en la medieval. La sanidad lleva siempre cruz blanca sobre fondo rojo, en 3D y en 2D.

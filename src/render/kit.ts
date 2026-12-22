@@ -199,7 +199,7 @@ export const PICTO: Record<string, [string[], string, string]> = {
   libro: [['.......', '##...##', '#*#.#+#', '#+#.#+#', '#+###-#', '###.###', '.......'], '#f0e4c8', '#b8a880'],
   pez: [['.......', '..###.#', '.#*++##', '#+#+-#.', '.#+--##', '..###.#', '.......'], '#6ab0e0', '#2e6a9a'],
   jarra: [['.#####.', '.#***#.', '#+++++#', '#+++-##', '#++--#.', '#++--#.', '.####..'], '#e8a030', '#a86818'],
-  cruz: [['..###..', '..#*#..', '###+###', '#*+++-#', '###+###', '..#-#..', '..###..'], '#e8483a', '#a02a1e'],
+  cruz: [['.......', '...+...', '...+...', '.+++++.', '...+...', '...+...', '.......'], '#ffffff', '#ffffff'],
   gota: [['...#...', '..#+#..', '.#*++#.', '#*+++-#', '#++++-#', '.#+--#.', '..###..'], '#5aa8e8', '#2a6aa8'],
   rueda: [['..###..', '.#+#+#.', '#+.#.+#', '####+##', '#+.#.-#', '.#-#-#.', '..###..'], '#c89a3a', '#8a6420'],
   rayo: [['...###.', '..#++#.', '.#++#..', '#####..', '..#+#..', '.#+#...', '.##....'], '#f6e040', '#c8a818'],
@@ -258,7 +258,7 @@ export function cartel(ctx: Ctx, k: Mat, x: number, y: number, picto: keyof type
   const [filas, col, som] = PICTO[picto];
   if (colgado) { R(ctx, O, x - 1, y - 2, 11, 1); px(ctx, O, x + 1, y - 1); px(ctx, O, x + 7, y - 1); }
   const borde = k.era === 1 ? k.madera[0] : k.era === 2 ? k.madera[0] : k.era === 4 ? k.metal[1] : k.metal[0];
-  R(ctx, O, x - 1, y - 1, 11, 11); R(ctx, borde, x, y, 9, 9); R(ctx, '#f4e8c8', x + 1, y + 1, 7, 7);
+  R(ctx, O, x - 1, y - 1, 11, 11); R(ctx, borde, x, y, 9, 9); R(ctx, picto === 'cruz' ? '#c8281e' : '#f4e8c8', x + 1, y + 1, 7, 7); // la cruz, blanca sobre rojo
   filas.forEach((f, j) => { for (let i = 0; i < 7; i++) { const ch = f[i]; if (ch === '.') continue; px(ctx, ch === '#' ? '#2a1a0e' : ch === '*' ? '#ffffff' : ch === '-' ? som : col, x + 1 + i, y + 1 + j); } });
   if (k.era >= 3) { px(ctx, k.metal[1], x, y); px(ctx, k.metal[1], x + 8, y); }
 }

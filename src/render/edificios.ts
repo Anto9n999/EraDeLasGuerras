@@ -867,7 +867,8 @@ const COMISARIA_DIB: Dib[] = [
   (ctx) => servicio(ctx, '#d8dce4', '#9aa4b0', '#2a4a9a', '#4a6aba', (c) => { puerta(c, 13, 24, 8, 12); R(c, '#2a4a9a', 4, 17, 26, 2); R(c, '#ffffff', 10, 17, 14, 2); R(c, '#3a8ad8', 8, 8, 4, 2); R(c, '#d8322e', 22, 8, 4, 2); }, 2),
   (ctx) => servicio(ctx, '#2a3a5a', '#4a5a7a', '#4a5a9a', '#7a8aca', (c) => { puerta(c, 13, 24, 8, 12); R(c, '#7fe0ff', 5, 17, 24, 1); R(c, '#c47aff', 14, 4, 6, 3); R(c, '#7fe0ff', 15, 1, 4, 3); }, 2),
 ];
-const cruz = (c: Ctx, x: number, y: number, k = 1) => { R(c, '#d8322e', x, y + k, 3 * k, k); R(c, '#d8322e', x + k, y, k, 3 * k); };
+/** sanidad: SIEMPRE cruz blanca sobre fondo rojo (la cruz roja sobre blanco es un emblema protegido por ley) */
+const cruz = (c: Ctx, x: number, y: number, k = 1) => { R(c, '#c8281e', x - 1, y - 1, 3 * k + 2, 3 * k + 2); R(c, '#ffffff', x, y + k, 3 * k, k); R(c, '#ffffff', x + k, y, k, 3 * k); };
 const HOSPITAL_DIB: Dib[] = [
   (ctx) => servicio(ctx, '#c8b898', '#8e7a58', '#8a6a3a', '#b8944a', (c) => { puerta(c, 13, 24, 8, 12); cruz(c, 15, 16); R(c, O, 4, 22, 5, 8); R(c, '#6a9a4a', 5, 23, 3, 6); }),
   (ctx) => servicio(ctx, '#e8dcc0', '#b8a888', '#9a6a3a', '#c8944a', (c) => { puerta(c, 13, 24, 8, 12); cruz(c, 15, 15, 2 / 2); R(c, '#e8f4ff', 5, 20, 4, 4); R(c, '#e8f4ff', 25, 20, 4, 4); cruz(c, 5, 6); }),

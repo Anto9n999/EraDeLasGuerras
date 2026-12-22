@@ -74,7 +74,7 @@ const DIB: Record<IdBagaje, (r: R, fr: number) => void> = {
   },
   camion: (r, fr) => { // camión de intendencia: caja con toldo de lona verde oliva, cabina chata, faro y cruz de intendencia
     r(0, 5, 26, 12, '#5a6a3a'); r(1, 4, 24, 1, '#7a8a52'); for (let x = 4; x < 26; x += 6) r(x, 4, 1, 13, '#4a5a2a'); r(0, 16, 26, 1, '#3a4a22'); r(1, 5, 1, 11, '#7a8a52');
-    r(10, 8, 6, 6, '#e8e0c8'); r(12, 9, 2, 4, '#a83a2a'); r(11, 10, 4, 2, '#a83a2a'); // cruz de intendencia
+    r(10, 8, 6, 6, '#a83a2a'); r(12, 9, 2, 4, '#f4ecd8'); r(11, 10, 4, 2, '#f4ecd8'); // cruz de intendencia
     caja(r, 0, 17, 40, 3, '#3a3a34', '#5a5a50', '#1a1a18');
     caja(r, 27, 8, 10, 9, '#6a6a40', '#8a8a5a', '#3a3a22'); r(29, 9, 6, 4, '#a0c8d8'); r(29, 9, 2, 1, '#e0f0f8'); r(26, 9, 1, 8, '#2a2a20');
     caja(r, 37, 12, 5, 5, '#6a6a40', '#8a8a5a', '#3a3a22'); r(41, 13, 1, 2, '#f0e080'); r(38, 16, 4, 1, '#2a2a20'); r(40, 9, 1, 3, '#4a4a40'); // morro, faro y escape

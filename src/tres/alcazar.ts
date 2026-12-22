@@ -12,7 +12,7 @@ const vidriera = (s: number): (u: number, v: number) => ReturnType<Tinta> => (u,
 const zocalo = (bajo: boolean, m: Pal, t: Tinta): Tinta => (u, v) => (bajo && v > A - 7 ? (v < A - 6 ? { m, t: 1.3 } : silleria(m, 9, 6)(u, v - A + 7)) : t(u, v));
 const banda = (y: number, m: Pal, t: Tinta): Tinta => (u, v) => (v >= y && v < y + 3 ? { m, t: v < y + 1 ? 1 : v > y + 2 ? -0.8 : 0.3 } : t(u, v));
 const muro = (e: E, t: Tinta) => { e.objeto(); e.cara([-24, 24, A], [48, 0, 0], [0, 0, -A], [0, 1, 0], t); };
-const cornisa = (e: E, m: Pal) => { if (EPOCA.n === 3) m = P.laton; e.caja([-24, 24, A - 2.5], [24, 26, A], () => liso(m, 0.6)); };
+const cornisa = (e: E, m: Pal) => { if (EPOCA.n >= 3) m = P.laton; e.caja([-24, 24, A - 2.5], [24, 26, A], () => liso(m, 0.6)); };
 const PARED: Record<string, (bajo: boolean) => Tinta> = {
   n: (b) => zocalo(b, P.piedra, ventana(24, 9, 10, 17, true, P.cal, cristal(1), silleria(P.piedra, 3, 6))),
   a: (b) => { const q = { largo: 48, alto: A, s: b ? 4 : 7, m: P.cal, entramado: true, plantas: 1, hp: A }; return zocalo(b, P.piedra, ventana(24, 10, 13, 13, false, P.madera, cristal(2, 6), enlucido(q))); },

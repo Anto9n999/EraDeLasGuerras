@@ -339,7 +339,7 @@ const VAGON: Record<TipoVagon, (c: Ctx, fr: number) => void> = {
   },
   hospital: (c, fr) => { // v0.99.58: vagón hospital: coche blanco con la cruz del reino y ventanillas
     R(c, '#e8e0cc', 1, 7, 26, 14); R(c, '#fff8e8', 2, 8, 24, 1); R(c, '#8a6a40', 0, 5, 28, 2); R(c, '#b8402e', 1, 18, 26, 1);
-    R(c, '#b8402e', 12, 9, 4, 8); R(c, '#b8402e', 10, 11, 8, 4); // cruz
+    R(c, '#b8281e', 9, 8, 10, 10); R(c, '#ffffff', 13, 9, 2, 8); R(c, '#ffffff', 10, 12, 8, 2); // cruz blanca sobre rojo
     for (const x of [3, 21]) ventanilla(c, x, 10, 4, 4, '#f8e8a8', false);
     R(c, '#1a1a20', 0, 21, 28, 2); ruedaTren(c, 6, 23, 3, fr); ruedaTren(c, 22, 23, 3, fr);
   },

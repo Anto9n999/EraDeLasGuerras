@@ -69,7 +69,9 @@ export const FE: Record<IdFe, DefFe> = {
 };
 
 /** Era mínima: cada dominio tiene 10 edificios, dos por era. Los dos últimos de cada dominio son únicos. */
-export const eraMin = (id: IdFe) => 1 + Math.floor((FE_IDS.indexOf(id) % 10) / 2);
+/** los que el usuario adelantó a la Era del Hierro (22-12) */
+const ADELANTADOS: IdFe[] = ['monasterio', 'leproseria', 'orfanato'];
+export const eraMin = (id: IdFe) => (ADELANTADOS.includes(id) ? 2 : 0) || 1 + Math.floor((FE_IDS.indexOf(id) % 10) / 2);
 export const esUnico = (id: IdFe) => FE_IDS.indexOf(id) % 10 >= 8;
 export const coste = (id: IdFe) => { const e = eraMin(id); return e <= 2 ? { piedra: 80 + 30 * e, madera: 50 + 20 * e, oro: 30 * e } : e === 3 ? { piedra: 200, hierro: 80, laton: 30, oro: 150 } : e === 4 ? { piedra: 300, acero: 40, laton: 60, oro: 300 } : { piedra: 400, acero: 80, eter: 40, oro: 500 }; };
 export const NOMBRES_ERA = ['rústico', 'de piedra', 'de vapor', 'industrial', 'del éter'];
