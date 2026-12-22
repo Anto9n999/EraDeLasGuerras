@@ -5764,9 +5764,9 @@ function dibujarConvoyes(cielo = false) {
     if (cielo !== aereo) continue; // por tierra: con el suelo; en dirigible: encima de los edificios
     const pts: [number, number][] = ruta?.length ? [[c.x, c.y], ...ruta.map((k) => { const [x, y] = K.deClave(k); return [x + 0.5, y + 0.5] as [number, number]; }), [b.x + 1, b.y + 1]] : [[c.x, c.y], [b.x + 1, b.y + 1]];
     // camino del convoy: línea de puntos suave
-    if (!cielo) { ctx.save(); ctx.strokeStyle = col.camino ? 'rgba(240,210,140,0.45)' : 'rgba(240,210,140,0.3)'; ctx.lineWidth = Math.max(1, s / 8); ctx.setLineDash([s * 0.3 + 2, s * 0.5 + 3]);
+    if (!cielo && (!en3D() || enCapa)) { ctx.save(); ctx.strokeStyle = col.camino ? 'rgba(240,210,140,0.45)' : 'rgba(240,210,140,0.3)'; ctx.lineWidth = Math.max(1, s / 8); ctx.setLineDash([s * 0.3 + 2, s * 0.5 + 3]);
     ctx.beginPath(); pts.forEach(([x, y], i) => { const [px, py] = aPantalla(cam, x, y); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }); ctx.stroke(); ctx.restore(); }
-    if (s < 3) continue;
+    if (s < 3 || enCapa) continue;
     const dur = COL.duracion(Math.hypot(b.x + 1 - c.x, b.y + 1 - c.y), era, col.camino, aereo), f = Math.min(1, col.viaje / dur);
     const ida = f < 0.5, g = ida ? f * 2 : 2 - f * 2; // 0 = capital, 1 = colonia
     // largo del recorrido y punto a esa fracción
@@ -5792,9 +5792,9 @@ function dibujarCarrosHermanas() {
     const col = cols[n.id], h = COL.hermanaDe(nucs, n.id);
     if (!col || !h || h.id < n.id || col.ruta === undefined) continue;
     const m = nucs.find((x) => x.id === h.id)!, [ax, ay] = aPantalla(cam, n.x + 1, n.y + 1), [bx, by] = aPantalla(cam, m.x + 1, m.y + 1);
-    ctx.save(); ctx.strokeStyle = 'rgba(160,220,140,0.35)'; ctx.lineWidth = Math.max(1, s / 8); ctx.setLineDash([s * 0.3 + 2, s * 0.5 + 3]);
-    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.restore();
-    if (s < 3) continue;
+    if (!en3D() || enCapa) { ctx.save(); ctx.strokeStyle = 'rgba(160,220,140,0.35)'; ctx.lineWidth = Math.max(1, s / 8); ctx.setLineDash([s * 0.3 + 2, s * 0.5 + 3]);
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.restore(); }
+    if (s < 3 || enCapa) continue;
     const f = Math.min(1, col.ruta / COL.duracion(h.dist, era)), ida = f < 0.5, g = ida ? f * 2 : 2 - f * 2;
     const px = ax + (bx - ax) * g, py = ay + (by - ay) * g;
     if (px < -2 * s || py < -2 * s || px > cam.W + 2 * s || py > cam.H + 2 * s) continue;
@@ -5868,7 +5868,10 @@ function dibujarDirigible(cx: number, cy: number, q: number, izq: boolean, id: n
   humoVeh(img, [12, 18], cx, by, k, izq, id * 3 + 4, eter ? VAPOR_ETER : VAPOR); // v0.99.157: vapor de éter
 }
 /** v0.78: vehículo de carga del convoy (base en (cx, by)). `mineral` = vuelve cargado a la capital. v0.99.57: sprites nuevos. */
+/** VISTA 3D: las carretas se apuntan aquí con su sitio y salen como objetos del mundo, para que las tapen los edificios */
+let cargas3: { x: number; y: number; ie: number; izq: boolean; id: number; mineral: boolean }[] = [];
 function dibujarCarga(cx: number, by: number, q: number, ie: number, izq: boolean, id: number, mineral: boolean) {
+  if (en3D() && !celda) { cargas3.push({ ...v3d!.aMundo(cx, by), ie, izq, id, mineral }); return; }
   const k = q / ESCALA_VEHICULO, img = VH.spriteCarga[Math.max(0, Math.min(4, ie))][mineral ? 1 : 0][fotograma(id)];
   pintarVeh(img, cx, by, k, izq);
   humoVeh(img, VH.HUMO_CARGA[ie], cx, by, k, izq, id * 5 + 2, ie >= 4 ? VAPOR_ETER : VAPOR);
@@ -9984,6 +9987,7 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   if (cam.s >= 2 && cam.y + cam.H / 2 / cam.s > M.ALTO) for (const b of bocasVisibles()) objs.push({ y: b.y + 0.5, f: () => dibujarBoca(b) }); // v0.99.307
   if (cam.s >= 3 && (!v3 || cam.y >= M.Y_SUP)) for (const y of yacimientosVisibles()) objs.push({ y: y.y + 0.5, f: () => dibujarYacimiento(y) });
   if (zDet() >= 5) for (const a of faunaViva()) objs.push({ y: a.y, f: () => dibujarAnimal(a) });
+  if (v3) for (const q of cargas3) if (enV(q.x, q.y)) objs.push({ y: q.y, f: () => { const [x, y] = aPantalla(cam, q.x, q.y); dibujarCarga(x, y, (cam.s / 16) * ESCALA_VEHICULO, q.ie, q.izq, q.id, q.mineral); } });
   for (const k of caravanas) { const p = CO.posicionCaravana(k, Date.now()); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
   if (c) objs.push({ y: c.y + 1.5, cas: true, f: () => dibujarCastillo(c) });
   if (c && !v3) for (const q of estado.eco.alcazar ?? []) { const [x, y] = K.deClave(q.k); objs.push({ y: y + 0.99, f: () => dibujarEstancia(x, y, q.p) }); }
@@ -10217,7 +10221,7 @@ function dibujar3D(dt: number) {
     tCapa3 = ahora + (colocando || pintandoCamino ? 90 : 320); capaXY = [Math.floor(cam.x), Math.floor(cam.y)]; capa3 ??= lienzo(LADO_CAPA * MP3, LADO_CAPA * MP3) as unknown as { c: HTMLCanvasElement; g: CanvasRenderingContext2D }; const g = capa3.c.getContext('2d')!, L = LADO_CAPA * MP3;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, L, L); enCapa = true;
     conCamara(g, { x: capaXY[0], y: capaXY[1], s: MP3, W: L, H: L }, () => {
-      dibujarSuelo(c, MP3); for (const q of ciudadesCerca) if (q.suelo) { const [x, y] = aPantalla(cam, q.x + q.suelo.x0, q.y + q.suelo.y0), im = q.suelo.img; g.imageSmoothingEnabled = false; if (q.saq) g.globalAlpha = 0.6; g.drawImage(im, x, y, im.width * MP3 / TS, im.height * MP3 / TS); g.globalAlpha = 1; } dibujarPuentes(); dibujarMuelles(); dibujarPlan(); dibujarCallesColocar(); dibujarVias();
+      dibujarSuelo(c, MP3); for (const q of ciudadesCerca) if (q.suelo) { const [x, y] = aPantalla(cam, q.x + q.suelo.x0, q.y + q.suelo.y0), im = q.suelo.img; g.imageSmoothingEnabled = false; if (q.saq) g.globalAlpha = 0.6; g.drawImage(im, x, y, im.width * MP3 / TS, im.height * MP3 / TS); g.globalAlpha = 1; } dibujarPuentes(); dibujarMuelles(); dibujarPlan(); dibujarCallesColocar(); dibujarVias(); dibujarConvoyes(); dibujarCarrosHermanas();
       for (const q of ajenas) territorioAjeno(q); for (const d of imperiosConocidos()) if (visto(IM.capital(d).x, IM.capital(d).y)) territorioImperio(d); influenciaVista();
       for (const b of eds) if (b.tipo === 'estacion' && b.obra <= 0) dibujarVia(b);
       dibujarCapaInfo(); if (colocando && cr) { const [x, y] = aPantalla(cam, cr.x, cr.y); dibujarRadios(colocando, cr, x, y, MP3); }
@@ -10253,7 +10257,7 @@ function dibujar3D(dt: number) {
   v.motor.dibujar(ahora);
   // 3) encima, en 2D: letreros, disparos, órdenes, flechas y tiempo
   MP.ponerProyeccion(cam, v.aPantalla); ctx.clearRect(0, 0, cam.W, cam.H);
-  dibujarConvoyes(); dibujarBandidosColonias(); dibujarToposColonias(); dibujarRebeldes(); dibujarCarrosHermanas(); dibujarExpediciones(); dibujarCofres(); dibujarBaterias();
+  cargas3 = []; dibujarConvoyes(); dibujarBandidosColonias(); dibujarToposColonias(); dibujarRebeldes(); dibujarCarrosHermanas(); dibujarExpediciones(); dibujarCofres(); dibujarBaterias();
   for (const q of sit) if (q.rot && Math.abs(q.x - cam.x) < 24 && Math.abs(q.y - cam.y) < 24 && visto(q.x, q.y)) { const [x, y] = aPantalla(cam, q.x, q.y); if (x > -200 && y > -200 && x < cam.W + 200 && y < cam.H + 300) q.rot(x, y - (q.alto + 14) * e); }
   for (const f of cielo3D) f(); for (const f of encima3D) f(); vidaMuros3D();
   dibujarConvoyes(true); if (colocando) dibujarDistritos(true);

@@ -20,7 +20,7 @@ export class Escena {
   /** número que se guarda en cada píxel (qué edificio es, si es agua…) */
   marca = 0;
   /** monta algo desplazado y girado (r = cuartos de vuelta) */
-  en(d: V3, r: number, f: () => void) { const a = this.tr; this.tr = { d, r: r & 3 }; f(); this.tr = a; }
+  en(d: V3, r: number, f: () => void) { const a = this.tr; this.tr = { d: this.a(d), r: (a.r + r) & 3 }; f(); this.tr = a; }
   private a(p: V3): V3 { const q = giro(p, this.tr.r), d = this.tr.d; return [q[0] + d[0], q[1] + d[1], q[2] + d[2]]; }
   /** empieza un objeto nuevo: entre objetos distintos se marca el contorno */
   objeto() { this.g++; return this; }

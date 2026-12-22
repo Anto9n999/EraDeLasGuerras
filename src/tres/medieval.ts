@@ -110,3 +110,4 @@ const cosas: Record<string, (e: E) => void> = {
 };
 for (let k = 0; k < N_CASAS; k++) for (const pl of [1, 2] as const) cosas[`casa${k}${pl}`] = (e) => { const an = 58 + (k % 3) * 4, la = 70 + (k % 2) * 8; HUMOS.push([an * 0.21, -la * 0.26, 57 + (pl - 1) * 40 + an * 0.47]); casaIso({ semilla: 3 + k * 7, tejado: TEJ[[0, 2, 1, 0, 3, 2][k]], pared: k % 3 === 1 ? 'ocre' : 'cal', plantas: pl, ancho: an, largo: la, entramado: k !== 4, buhardilla: k % 2 === 0, parcela: false, humo: false }, e); };
 export const MEDIEVAL = cosas;
+export { almenas, campanario, casona, cercado, farol, grua, iglesia, libros, muroBajo, piramide, porche, rueda, sembrado, setos, sillares, terrazas, torreon, vidriera, yunque };

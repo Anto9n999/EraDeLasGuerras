@@ -20,7 +20,8 @@ test('toda la Era Tribal tiene modelo 3D, y andamio de su tamaño', () => {
   const hay = new Set(modelos().map((m) => m.n)), T = (Object.keys(DEF) as TipoEd[]).filter((t) => (DEF[t].era ?? 1) === 1 && !['aeropuerto', 'santuario_norte', 'pabellon_princesas', 'forja_ascenso'].includes(t)); // esos cuatro los abre un hallazgo lejano, no la aldea
   expect(T.length).toBe(24);
   for (const t of T) { expect(MODELOS[t]?.(1, 0, 1), t).toBeTruthy(); const [w, h] = tam({ tipo: t }, 0); expect(hay.has(`obra${w}${h}`), `${t} ${w}x${h}`).toBe(true); }
-  for (const t of [...T, "mina", "fuente", "molino", "biblioteca", "taberna", "parque", "herreria", "escuela", "bomberos", "vertedero", "lavadero", "cuerpo_guardia", "incubadora", "posada", "templo", "hospital", "comisaria", "muralla", "puerta_ciudad", "ballesta"]) { expect(MODELOS[t]?.(2, 0, 1), t + " del Hierro").toBeTruthy(); const [w, h] = tam({ tipo: t } as never, 0); expect(hay.has(`obra${w}${h}`), t).toBe(true); }
+  const H = (Object.keys(DEF) as TipoEd[]).filter((t) => (DEF[t].era ?? 1) <= 2 && !['aeropuerto', 'santuario_norte', 'pabellon_princesas', 'forja_ascenso'].includes(t)); expect(H.length).toBeGreaterThan(100);
+  for (const t of H) { expect(MODELOS[t]?.(2, 0, 1), t + ' del Hierro').toBeTruthy(); const [w, h] = tam({ tipo: t }, 0); expect(hay.has(`obra${w}${h}`), `${t} ${w}x${h}`).toBe(true); }
 });
 test('los sitios para explorar que pide main.ts tienen modelo', () => {
   const hay = new Set(modelos().map((m) => m.n));
