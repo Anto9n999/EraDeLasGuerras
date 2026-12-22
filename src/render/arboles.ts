@@ -97,6 +97,7 @@ function paleta(e: Especie): Record<string, string> {
 }
 
 import { spriteArbol as spriteVariedad } from './variedades';
+import { ARBOLES as VARIEDADES } from '../juego/variedades';
 import { escalaPropia } from '../juego/escalas';
 
 export type Estacion = 'primavera' | 'verano' | 'otono' | 'invierno';
@@ -111,6 +112,17 @@ function enEstacion(e: Especie, est: Estacion, i: number): Especie {
     if (e.zona === 'frio' || e.zona === 'montana') return { ...e, nieve: true };
   }
   return e;
+}
+
+// VISTA 3D: forma del modelo y colores (copa, tronco, fruto) de cada especie en cada estación
+const FORMA_VAR: Record<string, string> = { copa: 'redondo', ovalo: 'alamo', sombrilla: 'paraguas', retorcido: 'acacia', manglar: 'mangle' };
+const mezclar = (a: string, b: string, k: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+const vistas3D = new Map<string, { m: string; t: [string, string, string] }>();
+export function especie3D(i: number, est: Estacion): { m: string; t: [string, string, string] } {
+  const clave = i + est; let q = vistas3D.get(clave); if (q) return q; const b = ESPECIES[i], d = b.pintor ? VARIEDADES[b.pintor] : null;
+  if (d) { const pelado = !!d.caduco && est === 'invierno', flor = d.flor && est === 'primavera', c = d.caduco && est === 'otono' ? (d.fantasia ? d.c2 : OTONO[i % OTONO.length]) : flor ? mezclar(d.c1, d.flor!, 0.55) : d.c1; q = { m: 'a_' + (pelado ? 'seco' : FORMA_VAR[d.forma] ?? d.forma), t: [c, d.tronco, pelado ? '#f4f8fb' : d.flor ?? d.c2] }; }
+  else { const e = enEstacion(b, est, i); q = { m: 'a_' + e.forma, t: [e.nieve ? mezclar(e.hoja, '#eef6fc', 0.5) : e.hoja, e.tronco, e.acento ?? (e.forma === 'seco' ? e.tronco : tono(e.hoja, 0.25))] }; }
+  vistas3D.set(clave, q); return q;
 }
 
 /** Tamaño respecto a su dibujo (los árboles miden varias veces lo que el Rey, como en ESCALA_DECO). */

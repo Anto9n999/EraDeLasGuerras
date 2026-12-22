@@ -1,0 +1,36 @@
+// VISTA 3D: el relieve. El mapa sigue siendo el de siempre (casillas y niveles); aquí se decide cómo se ve de verdad el terreno: lomas y
+// dunas dentro de cada nivel, orillas que bajan al agua, derrubios al pie de los acantilados y bordes que no siguen la cuadrícula.
+// Donde hay casas, calles, muros o rampas el suelo queda liso. Solo cambia el dibujo: ninguna regla mira esto.
+import * as M from '../mundo/mundo';
+const T = M.T;
+export const LADO = 16, AGUA = -8;
+/** cuánto se ondula cada bioma (en unidades; un nivel son 52) */
+const ONDA: Record<number, number> = { [T.PRADERA]: 38, [T.BOSQUE]: 42, [T.SELVA]: 42, [T.COLINA]: 66, [T.MONTANA]: 62, [T.CUMBRE]: 66, [T.DESIERTO]: 58, [T.SABANA]: 28, [T.TUNDRA]: 34, [T.CIENAGA]: 9, [T.VOLCAN]: 54, [T.GLACIAR]: 38, [T.ARENA]: 18, [T.TAIGA]: 42, [T.ESTEPA]: 38, [T.MANGLAR]: 8, [T.TIERRAS_ROJAS]: 44, [T.SECUOYAS]: 40, [T.ALTA_MONTANA]: 60 };
+const DUNAS = new Set<number>([T.DESIERTO, T.ARENA]), ROCOSO = new Set<number>([T.MONTANA, T.CUMBRE, T.VOLCAN, T.TIERRAS_ROJAS, T.ALTA_MONTANA]);
+const suave = (f: number) => f * f * (3 - 2 * f);
+function ruido(x: number, y: number, s: number): number { const i = Math.floor(x), j = Math.floor(y), f = suave(x - i), g = suave(y - j), a = M.azar(i, j, s), b = M.azar(i + 1, j, s), c = M.azar(i, j + 1, s), d = M.azar(i + 1, j + 1, s); return a + (b - a) * f + (c - a) * g + (a - b - c + d) * f * g; }
+/** altura de una loma en ese punto, de 0 a 1 */
+export function loma(x: number, y: number, t: number): number {
+  if (DUNAS.has(t)) { const s = (x * 0.8 + y * 0.42) / 7 + ruido(x / 9, y / 9, 701) * 1.5, f = s - Math.floor(s), c = f < 0.72 ? suave(f / 0.72) : suave((1 - f) / 0.28); return c * (0.45 + 0.55 * ruido(x / 11, y / 11, 702)); }
+  const a = ruido(x / 5.6, y / 5.6, 703), b = ruido(x / 2.9, y / 2.9, 704); return Math.max(0, Math.min(1, (a * 0.84 + b * 0.16 - 0.22) * 1.7 + (ROCOSO.has(t) ? (M.azar(x, y, 705) - 0.5) * 0.24 : 0)));
+}
+/** relieve de un trozo: por casilla, la altura de sus 4 esquinas (no, ne, so, se) sobre su nivel; por esquina, cuánto se corre de lado */
+export interface Relieve { z: Float32Array; d: Float32Array; liso: Uint8Array }
+const G = 6, A = LADO + 2 * G; // casillas de margen que hay que mirar alrededor
+export function relieve(x0: number, y0: number, libre: (x: number, y: number) => boolean): Relieve {
+  const niv = new Int8Array(A * A), tipo = new Uint8Array(A * A), quieta = new Uint8Array(A * A), E = A + 1, dist = new Uint8Array(E * E).fill(9), fija = new Uint8Array(E * E), borde = new Uint8Array(E * E);
+  for (let j = 0; j < A; j++) for (let i = 0; i < A; i++) { const x = x0 - G + i, y = y0 - G + j, k = j * A + i, t = M.tipoEn(x, y); niv[k] = M.nivelEn(x, y); tipo[k] = t === T.ACANTILADO ? M.sueloEn(x, y) : t; quieta[k] = t === T.ESCALERA || t === T.CASCADA || !libre(x, y) ? 1 : 0; }
+  const cuatro = (i: number, j: number) => [(j - 1) * A + i - 1, (j - 1) * A + i, j * A + i - 1, j * A + i];
+  for (let j = 1; j < A; j++) for (let i = 1; i < A; i++) { const l = cuatro(i, j), k = j * E + i; fija[k] = l.some((q) => quieta[q]) ? 1 : 0; borde[k] = l.some((q) => niv[q] !== niv[l[0]]) ? 1 : 0; if (fija[k] || borde[k] || l.some((q) => M.esAgua(tipo[q]))) dist[k] = 0; }
+  // lo lejos que queda cada esquina de algo que la sujeta (dos pasadas)
+  for (let j = 1; j < A; j++) for (let i = 1; i < A; i++) { const k = j * E + i; dist[k] = Math.min(dist[k], dist[k - 1] + 1, dist[k - E] + 1, dist[k - E - 1] + 1, dist[k - E + 1] + 1); }
+  for (let j = A - 1; j > 0; j--) for (let i = A - 1; i > 0; i--) { const k = j * E + i; dist[k] = Math.min(dist[k], dist[k + 1] + 1, dist[k + E] + 1, dist[k + E + 1] + 1, dist[k + E - 1] + 1); }
+  const z = new Float32Array(LADO * LADO * 4), d = new Float32Array((LADO + 1) * (LADO + 1) * 2), liso = new Uint8Array(LADO * LADO), medio = (n: number) => Math.round(n * 2) / 2;
+  const alto = (i: number, j: number, n: number): number => { const k = j * E + i; if (fija[k]) return 0; const l = cuatro(i, j); let sube = false, agua = false; for (const q of l) { if (niv[q] < n) return 0; if (niv[q] > n) sube = true; else if (M.esAgua(tipo[q])) agua = true; } if (agua) return AGUA; const x = x0 - G + i, y = y0 - G + j; if (sube) return medio(3 + M.azar(x, y, 711) * 9);
+    let o = 0; for (const q of l) o += (ONDA[tipo[q]] ?? 14) / 4; return medio(o * loma(x, y, tipo[l[3]]) * suave(Math.min(1, dist[k] / 5))); };
+  for (let j = 0; j <= LADO; j++) for (let i = 0; i <= LADO; i++) { const k = (j + G) * E + i + G, x = x0 + i, y = y0 + j; if (borde[k] && !fija[k]) { d[(j * (LADO + 1) + i) * 2] = medio((M.azar(x, y, 712) - 0.5) * 21); d[(j * (LADO + 1) + i) * 2 + 1] = medio((M.azar(x, y, 713) - 0.5) * 21); } }
+  for (let j = 0; j < LADO; j++) for (let i = 0; i < LADO; i++) { const k = j * LADO + i, n = niv[(j + G) * A + i + G]; let algo = false; for (let q = 0; q < 4; q++) { const a = i + (q & 1), b = j + (q >> 1), v = alto(a + G, b + G, n); z[k * 4 + q] = v; const o = (b * (LADO + 1) + a) * 2; if (v || d[o] || d[o + 1]) algo = true; } liso[k] = algo ? 0 : 1; }
+  return { z, d, liso };
+}
+/** altura en un punto de dentro de la casilla k (u, v de 0 a 1) */
+export const enCasilla = (r: Relieve, k: number, u: number, v: number): number => { const o = k * 4, a = r.z; return (a[o] * (1 - u) + a[o + 1] * u) * (1 - v) + (a[o + 2] * (1 - u) + a[o + 3] * u) * v; };

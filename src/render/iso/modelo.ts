@@ -26,6 +26,8 @@ export class Escena {
   objeto() { this.g++; return this; }
   cara(o: V3, u: V3, v: V3, n: V3, s: Tinta, sombra = true) { const lu = Math.hypot(...u), lv = Math.hypot(...v); if (lu > 0.01 && lv > 0.01) this.caras.push({ o: this.a(o), u: giro(nor(u), this.tr.r), v: giro(nor(v), this.tr.r), lu, lv, n: giro(nor(n), this.tr.r), g: this.g, s, sombra, q: this.marca }); }
   bola(c: V3, r: number, s: Tinta, sombra = true) { this.bolas.push({ c: this.a(c), r, g: this.g, s, sombra, q: this.marca }); }
+  /** agranda todo lo montado (con su dibujo) respecto al (0,0,0) */
+  escalar(k: number) { const f = (s: Tinta): Tinta => (u, v) => s(u / k, v / k); for (const c of this.caras) { c.o = c.o.map((q) => q * k) as V3; c.lu *= k; c.lv *= k; c.s = f(c.s); } for (const b of this.bolas) { b.c = b.c.map((q) => q * k) as V3; b.r *= k; } }
   /** caja recta; `s` recibe la cara ('x' lados ±x, 'y' lados ±y, 'z' arriba); u a lo largo, v hacia abajo desde arriba */
   caja(a: V3, b: V3, s: (cara: 'x' | 'y' | 'z') => Tinta) {
     const [x0, x1] = [Math.min(a[0], b[0]), Math.max(a[0], b[0])], [y0, y1] = [Math.min(a[1], b[1]), Math.max(a[1], b[1])], [z0, z1] = [Math.min(a[2], b[2]), Math.max(a[2], b[2])], X = x1 - x0, Y = y1 - y0, Z = z0 - z1;
