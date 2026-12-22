@@ -190,10 +190,21 @@ export function continente(x: number, y: number) {
   // archipiélagos: islas sueltas por los mares (no tocan el continente)
   const isl = fbm(x / 520 + 9.3, y / 520 - 4.1, S + 12, 3) + (fbm(x / 140, y / 140, S + 13, 2) - 0.5) * 0.12;
   if (c < 0.5 && isl > 0.68) c = Math.max(c, Math.min(0.62, 0.5 + (isl - 0.75) * 2.4));
+  c = tierraNueva(x, y, wx, wy, c);
   // el borde del mundo es océano
   const b = Math.min(x, ANCHO_VIEJO - x, y, ALTO - y) / 1500;
   if (b < 1) c -= (1 - b) * (1 - b) * 0.7;
   return c;
+}
+/** v0.99.409: el continente se AMPLÍA (pedido del usuario: «la Z1 es demasiado pequeña»). La tierra que ya había se queda igual; el mar
+ *  que la rodeaba pasa a ser tierra nueva donde lo dice un ruido propio, y quedan golfos y mares interiores para la pesca y los barcos.
+ *  Cuanto más mar adentro estaba, más alta es la tierra nueva: así la costa vieja queda como un valle suave, sin escalón. */
+const GOLFO = [[10300, 7300], [10900, 9000], [10500, 11000], [11600, 13200], [12000, 14600], [8000, 14000], [4000, 14300], [-1500, 14300]]; // se conserva un golfo cerca del inicio, con salida al mar abierto
+function tierraNueva(x: number, y: number, wx: number, wy: number, c: number) {
+  const dI = Math.hypot(x - 10500, y - 11500); let e = (fbm(wx / 2900 + 5.7, wy / 2900 - 8.3, S + 501, 5) - 0.5) * 1.5 + 0.5 + 0.13 * (1 - suave(3000, 11000, dI)) - 0.02;
+  let g = 1e9; if (x < 15500 && y > 4500 && y < 18000) for (let i = 1; i < GOLFO.length; i++) { const [ax, ay] = GOLFO[i - 1], ux = GOLFO[i][0] - ax, uy = GOLFO[i][1] - ay, t = clamp(((x - ax) * ux + (y - ay) * uy) / (ux * ux + uy * uy), 0, 1); g = Math.min(g, Math.hypot(x - ax - ux * t, y - ay - uy * t)); }
+  if (g < 1500) e -= 0.45 * (1 - suave(450, 1500, g));
+  return Math.max(c, Math.min(e, 0.53 + Math.max(0, 0.5 - c) * 0.7, 0.68));
 }
 /** v0.99.13: las Tierras Reinadas siguen el mismo relieve de fondo, con más tierra firme; las separa del mundo viejo
  *  el Estrecho del Confín (mar estrecho que solo cruzan las calzadas de latón) y el océano rodea su borde. */
@@ -547,7 +558,7 @@ export const FUENTE_MONTE = 5;
 const PROF_LAGO = 2.2, SEP_LAGOS = 12, UMBRAL_RIO = 30, PENDIENTE_VALLE = 0.25, BANDA_VALLE = 12;
 // v1.9.1: toda la hidrografía (ríos y lagos: lo más caro del arranque) se guarda en el navegador (IndexedDB, que
 // admite Map y arrays tal cual) y se recupera con `precargarHidrografia()` antes de generar el mundo. Subir HID_V si cambia el relieve.
-const HID_V = 1;
+const HID_V = 2
 const claveHid = (r = 0) => (r ? `hidro:${HID_V}:${SEMILLA}:reinadas:${ANCHO_VIEJO}:${ALTO}` : `hidro:${HID_V}:${SEMILLA}:${ANCHO_VIEJO}:${ALTO}`);
 function abrirBD(): Promise<IDBDatabase> {
   return new Promise((ok, mal) => {

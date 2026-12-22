@@ -24,7 +24,7 @@ describe('pasos estratégicos (v0.20c)', () => {
     }
   });
   it('istmos (v0.61): fortalezas en franjas de tierra entre dos aguas', () => {
-    const istmos = lista.filter((q) => q.clave.endsWith('istmo'));
+    const istmos = P.pasosEn(9500, 6500, 13500, 15500, M.escaleraEn, transitable).filter((q) => q.clave.endsWith('istmo')); // las orillas del golfo
     expect(istmos.length).toBeGreaterThan(0);
     for (const q of istmos) { expect(P.esIstmo(Math.floor(q.x), Math.floor(q.y), transitable)).toBe(true); expect(q.nombre).toMatch(/^Istmo de /); }
   });

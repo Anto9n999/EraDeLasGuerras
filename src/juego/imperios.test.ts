@@ -25,8 +25,8 @@ describe('imperios NPC', () => {
       expect(Math.hypot(p[0].x - ix, p[0].y - iy)).toBeGreaterThan(2000);
     }
   }, 120000);
-  it('las posiciones guardadas coinciden con la búsqueda sobre el mundo (si el mapa cambia, hay que regenerarlas)', () => {
-    for (const d of I.IMPERIOS) expect(I.poblados(d).map((p) => [p.x, p.y]), d.id).toEqual(I.buscarPoblados(d).map((p) => [p.x, p.y]));
+  it('las posiciones guardadas siguen en tierra firme y abierta (v0.99.409: el continente creció y las ciudades no se mueven)', () => {
+    for (const d of I.IMPERIOS) for (const p of I.poblados(d)) { let pisable = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) if (M.VELOCIDAD[M.tipoEn(Math.floor(p.x) + i, Math.floor(p.y) + j)] > 0) pisable++; expect(pisable, d.id + ' ' + p.nombre).toBeGreaterThan(60); }
   }, 300000);
   it('diplomacia: de la paz al comercio y la alianza, con requisitos', () => {
     const e = I.nuevosImperios(), d = I.imperio('ambar'), r = e.ambar;
