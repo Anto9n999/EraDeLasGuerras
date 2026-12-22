@@ -490,7 +490,13 @@ function cerrarBatalla(c: Combate, ahora: number, reyMuerto: boolean, sucesos: S
 }
 export const REY = { vida: 120, ataque: 10, alcance: 1.3, cd: 0.8 };
 export const vidaRey = (c: Combate) => REY.vida + (c.reyExtra?.vida ?? 0);
-export const PRIMERA_HORDA = 480, ENTRE_HORDAS = 360;
+/** primera oleada a los 25 minutos de juego y luego una cada 14 (pedido del usuario: antes 8 y 6, no daba tiempo a nada) */
+export const PRIMERA_HORDA = 1500, ENTRE_HORDAS = 840;
+/** paso general de tropas y bestias: las velocidades de las fichas se multiplican por esto (todo iba demasiado deprisa) */
+export const RITMO = 0.6;
+/** ¿ese movimiento va hacia la izquierda de la pantalla? main.ts lo cambia al girar la cámara 3D */
+export const ladoPantalla = { f: (dx: number, _dy: number) => dx < 0 };
+const aIzquierda = (dx: number, dy: number) => ladoPantalla.f(dx, dy);
 /** Saurios de la oleada n (1, 2, 3…) según el nivel del castillo. */
 export const tamHorda = (oleada: number, nivelCastillo: number, era = 1) => 1 + Math.floor(oleada * 1.5) + (nivelCastillo - 1) * 2 + (era - 1) * 2;
 export const CAPTURA_S = 2.5, AGOTADA_S = 15, DIST_CAPTURA = 2.2, DIST_HUEVO = 2.6;
@@ -954,14 +960,14 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (u.tipo === 'ingeniero' && u.bando === 'rey') {
       let peor: Unidad | null = null;
       for (const m of c.unidades) if (m.bando === 'rey' && MAQUINAS.has(m.tipo) && m.vida > 0 && m.vida < vidaMax(m) && dist(u, m) < 3.5 && (!peor || m.vida / vidaMax(m) < peor.vida / vidaMax(peor))) peor = m;
-      if (peor) { peor.vida = Math.min(vidaMax(peor), peor.vida + REPARA_POR_S * dt); u.golpe = 0.1; u.flip = peor.x < u.x; continue; }
+      if (peor) { peor.vida = Math.min(vidaMax(peor), peor.vida + REPARA_POR_S * dt); u.golpe = 0.1; u.flip = aIzquierda(peor.x - u.x, peor.y - u.y); continue; }
     }
     // v0.99.8: transportes voladores: van derechos al castillo por encima de todo y, al llegar, sueltan a los suyos
     if (u.pasaje) {
       if (!ciudad) { u.vida = 0; u.fuera = true; continue; }
       const tx0 = ciudad.x, ty0 = ciudad.y + 1;
-      mover(u, tx0, ty0, d.vel * (u.frio ? 0.55 : 1), dt, vuelo);
-      u.flip = tx0 < u.x; u.paso += dt * 2;
+      mover(u, tx0, ty0, d.vel * RITMO * (u.frio ? 0.55 : 1), dt, vuelo);
+      u.flip = aIzquierda(tx0 - u.x, ty0 - u.y); u.paso += dt * 2;
       if (dist(u, { x: tx0, y: ty0 }) < AS.ATERRIZA) {
         const pts = AS.bajada(u.x, u.y, u.pasaje.length, pisaEnemigo);
         u.pasaje.forEach((vi, i) => { const v = HO.VARIANTES[vi]; crear(c, v.papel.base, 'horda', pts[i][0], pts[i][1], { horda: true, var: vi, imperio: u.imperio, mult: (u.mult ?? 1) * v.papel.vida }); });
@@ -1067,7 +1073,7 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
           const at = AJ.ATAQUES[id], zs = AJ.zonas(id, u, o, Math.random);
           u.jcast = { id, t: at.aviso, zs }; u.jult = id; if (at.unaVez) (u.jusados ??= []).push(id);
           (c.marcas ??= []).push({ zs, t: at.aviso, dur: at.aviso, nombre: at.nombre, x: u.x, y: u.y });
-          u.flip = o.x < u.x;
+          u.flip = aIzquierda(o.x - u.x, o.y - u.y);
           continue;
         }
       }
@@ -1078,10 +1084,10 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     // v0.99.246: el tirador al que se le echa encima uno cuerpo a cuerpo da unos pasos atrás antes de volver a disparar
     // v0.99.247: también los tiradores enemigos, y el chamán enemigo se queda siempre detrás de los suyos
     const cuerpoObj = obj === 'rey' || (!!obj && !DEFU[obj.tipo].distancia);
-    if (escapa) { tx = escapa.x; ty = escapa.y; u.flip = tx < u.x; }
+    if (escapa) { tx = escapa.x; ty = escapa.y; u.flip = aIzquierda(tx - u.x, ty - u.y); }
     else if (obj && ((cuerpoObj && IA.debeApartarse(d.alcance, dObj) && u.cd > 0 && (u.bando === 'rey' || !!u.horda)) || (papelU === 'chaman' && dObj < IA.DIST_CHAMAN))) {
       const o = obj === 'rey' ? rey : obj, k = 2 / Math.max(0.3, dObj);
-      tx = u.x + (u.x - o.x) * k; ty = u.y + (u.y - o.y) * k; u.flip = o.x < u.x;
+      tx = u.x + (u.x - o.x) * k; ty = u.y + (u.y - o.y) * k; u.flip = aIzquierda(o.x - u.x, o.y - u.y);
     } else if (obj) {
       const o = obj === 'rey' ? rey : obj;
       // a las bestias grandes se las alcanza antes (son más anchas)
@@ -1116,12 +1122,12 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
           }
         }
       } else { tx = o.x; ty = o.y; }
-      u.flip = o.x < u.x;
+      u.flip = aIzquierda(o.x - u.x, o.y - u.y);
     } else if (u.bando === 'rey' && estr && !retirada && (!u.orden || dist(u, u.orden) < 4) && (pz = estr.cerca(u.x, u.y, d.distancia ? 9 : 7)) && (!ancla || dist(pz, ancla) < correa + 6)) {
       // v0.99.194: sin enemigos a mano, tus tropas derriban la ciudad (murallas, torres, casas…); las de asedio, mucho más
       const de = dist(u, pz);
       if (de <= d.alcance + 0.9) {
-        tx = u.x; ty = u.y; u.flip = pz.x < u.x;
+        tx = u.x; ty = u.y; u.flip = aIzquierda(pz.x - u.x, pz.y - u.y);
         if (u.cd <= 0) {
           u.cd = d.cd; u.golpe = 0.15; enCombate = true;
           estr.golpear(pz.x, pz.y, d.ataque * (u.mult ?? 1) * bonoRey * (d.asedio ?? 1) ** 2 * (u.bando === 'rey' ? factorMoral(moral) : 1));
@@ -1186,28 +1192,28 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     if (escala && env.tipoEn?.(Math.floor(u.x), Math.floor(u.y)) === T.ACANTILADO) lento *= AS.VEL_ACANTILADO; // trepando por la roca
     if (u.bando === 'rey' && env.nieve && u.y < 0) lento *= env.nieve(u); // v0.99.152
     if (u.bando === 'rey') lento *= (arsenalG?.vel ?? 1) * (AS2.enSuTerreno(u.tipo, env.tipoEn?.(Math.floor(u.x), Math.floor(u.y))) ? AS2.BONO_TERRENO.vel : 1); // v0.99.21
-    const anda = vuelaLibre ? mover(u, tx, ty, d.vel * corriendo * lento, dt, vuelo) : moverConRuta(u, tx, ty, d.vel * corriendo * lento, dt, escala ? pisaEscala : enemigoAPie ? pisaEnemigo : u.bando === 'rey' && !d.vuela ? pisaRey : transitable);
-    if (anda) u.paso += dt * d.vel * lento;
+    const anda = vuelaLibre ? mover(u, tx, ty, d.vel * RITMO * corriendo * lento, dt, vuelo) : moverConRuta(u, tx, ty, d.vel * RITMO * corriendo * lento, dt, escala ? pisaEscala : enemigoAPie ? pisaEnemigo : u.bando === 'rey' && !d.vuela ? pisaRey : transitable);
+    if (anda) u.paso += dt * d.vel * RITMO * 1.25 * lento;
     // v0.68: un enemigo que no se acerca a su objetivo porque un muro le cierra el paso, lo golpea hasta romperlo
     if (enemigoAPie && env.golpearMuro && env.muroCerca && d0 > 1.5) {
       const avance = d0 - Math.hypot(tx - u.x, ty - u.y);
-      u.atasco = avance < d.vel * lento * dt * 0.25 ? (u.atasco ?? 0) + dt : Math.max(0, (u.atasco ?? 0) - dt * 0.5);
+      u.atasco = avance < d.vel * RITMO * lento * dt * 0.25 ? (u.atasco ?? 0) + dt : Math.max(0, (u.atasco ?? 0) - dt * 0.5);
       const m = u.atasco > 0.8 ? env.muroCerca(u.x, u.y) : null;
       if (m && escala) { // v0.99.8: apoya la escala y salta el muro (si al otro lado hay sitio)
         const al = AS.otroLado(u.x, u.y, m[0], m[1], pisaEnemigo);
         const foso = env.torres.some((f) => f.foso && Math.abs(f.x - m[0]) < 3.5 && Math.abs(f.y - m[1]) < 3.5);
-        if (al) { u.trepa = AS.tiempoTrepa(foso, env.era ?? 1) * (env.trepaExtra ?? 1) * (u.tipo === 'trepatejados' ? (foso ? 0.6 : 0.25) : u.tipo === 'torre_asedio' ? 0.5 : 1); u.trepaA = al; u.flip = m[0] + 0.5 < u.x; }
+        if (al) { u.trepa = AS.tiempoTrepa(foso, env.era ?? 1) * (env.trepaExtra ?? 1) * (u.tipo === 'trepatejados' ? (foso ? 0.6 : 0.25) : u.tipo === 'torre_asedio' ? 0.5 : 1); u.trepaA = al; u.flip = aIzquierda(m[0] + 0.5 - u.x, m[1] + 0.5 - u.y); }
         else env.golpearMuro(m[0], m[1], d.ataque * (u.mult ?? 1) * dt);
-      } else if (m) { env.golpearMuro(m[0], m[1], d.ataque * (u.mult ?? 1) * dt * (u.tipo === 'ariete_saurio' ? AS.GOLPE_ARIETE : 1)); u.flip = m[0] + 0.5 < u.x; u.paso += dt * 3; }
+      } else if (m) { env.golpearMuro(m[0], m[1], d.ataque * (u.mult ?? 1) * dt * (u.tipo === 'ariete_saurio' ? AS.GOLPE_ARIETE : 1)); u.flip = aIzquierda(m[0] + 0.5 - u.x, m[1] + 0.5 - u.y); u.paso += dt * 3; }
     }
     // v0.99.194: tu tropa atascada contra una muralla enemiga la golpea hasta abrir brecha
     if (u.bando === 'rey' && estr && !d.vuela && d0 > 1.5) {
       const avance = d0 - Math.hypot(tx - u.x, ty - u.y);
-      u.atasco = avance < d.vel * lento * dt * 0.25 ? (u.atasco ?? 0) + dt : Math.max(0, (u.atasco ?? 0) - dt * 0.5);
+      u.atasco = avance < d.vel * RITMO * lento * dt * 0.25 ? (u.atasco ?? 0) + dt : Math.max(0, (u.atasco ?? 0) - dt * 0.5);
       const m = u.atasco > 0.8 ? estr.cerca(u.x, u.y, 1.8) : null;
-      if (m) { estr.golpear(m.x, m.y, d.ataque * (u.mult ?? 1) * bonoRey * (d.asedio ?? 1) ** 2 * dt / Math.max(0.5, d.cd)); u.flip = m.x < u.x; u.paso += dt * 3; }
+      if (m) { estr.golpear(m.x, m.y, d.ataque * (u.mult ?? 1) * bonoRey * (d.asedio ?? 1) ** 2 * dt / Math.max(0.5, d.cd)); u.flip = aIzquierda(m.x - u.x, m.y - u.y); u.paso += dt * 3; }
     }
-    if (Math.abs(tx - u.x) > 0.1 && !obj) u.flip = tx < u.x;
+    if (Math.hypot(tx - u.x, ty - u.y) > 0.1 && !obj) u.flip = aIzquierda(tx - u.x, ty - u.y);
   }
 
   // --- el Rey: ataca solo cuando el jugador da el espadazo (espadazo()); aquí se recupera ---

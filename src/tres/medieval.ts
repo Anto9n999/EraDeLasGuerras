@@ -1,7 +1,7 @@
 // VISTA 3D: los edificios de la Era del Hierro (medieval): piedra, entramado y teja. Los de la Tribal que siguen sirviendo cambian de
 // aspecto aquí; sus ventajas de era están en juego/mejorasEra.ts. Solo se usa al hornear. 48 unidades = una casilla; puerta hacia +y.
 import { Escena, azar, liso } from '../render/iso/modelo';
-import { FUEGOS, P, W, arbol, cono, lenos, palo, pino, ruido, trigal, vasija } from '../render/iso/tribal';
+import { FUEGOS, P, arbol, cono, lenos, palo, pino, ruido, vasija } from '../render/iso/tribal';
 import { EPOCA, gema, tejado, casaIso, chimenea, cuerpo, fachada, mata, puerta, silleria, tabla, tejas, ventana, viga } from '../render/iso/casas';
 import { agua, bandera, barril, caja, carro, cartel, cesto, cruz, cupula, diana, escalera, escudo, fuego, heno, huevo, lancero, losas, manta, menhir, mesa, muneco, nido, pebetero, penas, roca, suelo, toldo, tonel, valla } from './aldea';
 
@@ -67,8 +67,8 @@ const TEJ = ['roja', 'azul', 'parda', 'verde'] as const;
 export const N_CASAS = 6;
 const cosas: Record<string, (e: E) => void> = {
   // ---- los de la Tribal, con su aspecto medieval ----
-  granja0: (e) => { e.en([-W(0) - 48, -W(0) - 48, 0], 0, () => trigal(e, 0, 0, 2, 2, 0, 'huerta', 2)); muneco(e, 0, 0); },
-  granja1: (e) => { e.en([-W(0) - 48, -W(0) - 48, 0], 0, () => trigal(e, 0, 0, 2, 2, 0, 'trigo', 3)); muneco(e, 4, -4); },
+  granja0: (e) => { suelo(e, 47, 47, 3); casona(e, -10, -22, 34, 20, { eje: 'x', tej: P.roja, m: P.cal, hp: 32, s: 4 }); heno(e, 36, -26, 3); heno(e, 37, -8, 5); heno(e, 30, 32, 7); valla(e, -44, 44, -10, 44, 4); valla(e, -44, 10, -44, 44, 2); muneco(e, -28, 26); },
+  granja1: (e) => { suelo(e, 47, 47, 6); casona(e, -14, -18, 22, 27, { tej: P.verde, m: P.parda, sillar: true, hp: 32, s: 8 }); e.objeto(); e.cilindro([32, -26, 0], 2, 52, () => 13, silleria(P.piedra, 4, 6), liso(P.piedra)); piramide(e, 32, -26, 52, 17, 22, P.roja, 3); heno(e, -36, 30, 3); heno(e, 34, 6, 5); heno(e, 36, 24, 9); valla(e, 14, 44, 44, 44, 5); muneco(e, -14, 34); },
   aserradero: (e) => { suelo(e, 70, 46, 5); casona(e, -34, -14, 28, 25, { eje: 'x', tej: P.parda, s: 4, m: P.ocre }); porche(e, 34, -16, 28, 20, 34, P.parda, 6); e.objeto(); e.caja([12, -24, 0], [58, -8, 14], (c) => tabla(c === 'z' ? P.clara : P.madera, 3, 5, false)); e.objeto(); e.cilindro([18, -16, 18], 0, 34, () => 5, viga(3), liso(P.clara, 0.6)); rueda(e, 36, -7, 17, 11, 1, 12); lenos(e, 14, 24, 40, 3); for (let i = 0; i < 4; i++) { e.objeto(); e.caja([-26, 26 + (i % 2), i * 3], [10, 38, i * 3 + 2.4], () => tabla(P.clara, i, 6, false)); } },
   cantera: (e) => { suelo(e, 70, 46, 7, P.piedra, -0.4); terrazas(e, -26, -20, 43, 25, 3, 15, 7); grua(e, 34, -10, 62, -30, P.piedra); sillares(e, 20, 28, 5, 3); casona(e, 54, -30, 14, 13, { tej: P.parda, hp: 24, puerta: false, s: 5 }); carro(e, -34, 30, P.madera, P.piedra, 3); },
   almacen: (e) => { suelo(e, 70, 46, 4); casona(e, -12, -10, 52, 30, { eje: 'x', plantas: 2, hp: 27, tej: P.parda, m: P.ocre, s: 11, post: P.roja }); e.objeto(); palo(e, [-12, 14, 92], [-12, 42, 92], 2, viga(3)); palo(e, [-12, 39, 92], [-12, 39, 46], 0.5, liso(P.hueso)); caja(e, -12, 39, 13, 13, 2, 33); for (const [x, y, w] of [[52, 24, 15], [56, 6, 12], [38, 34, 12]]) caja(e, x, y, w, w, x); caja(e, 52, 24, 11, 10, 6, 15); barril(e, -52, 32, 1); barril(e, -42, 37, 2); barril(e, 60, -14, 3); },

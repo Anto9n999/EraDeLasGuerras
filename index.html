@@ -111,10 +111,12 @@
     <button class="bt" data-trazo="puerta">🚪 Puerta</button>
     <button class="bt" data-trazo="torreon">🏰 Torreón</button>
     <button class="bt" data-trazo="castillo" id="bt-castillo" hidden>Ampliar castillo</button>
+    <span id="bt-modo"><button id="bt-poner" class="bt activo" data-test="trazo-poner">Colocar</button><button id="bt-quitar" class="bt" data-test="trazo-quitar">Eliminar</button></span>
     <span id="bt-texto"></span>
     <button id="bt-salir" class="bt" title="Salir (Esc)">✖</button>
     <span id="bt-plan" hidden><span id="bt-plan-txt"></span> <button id="bt-ok" class="bt ok">✔ Construir</button> <button id="bt-no" class="bt" title="Borrar el trazado (Esc)">✖ Borrar</button></span>
   </div>
+  <div id="barra-campos" hidden><span id="bca-texto"></span><button id="bca-llenar" class="bt" data-test="campos-llenar">Llenar solo</button><button id="bca-listo" class="bt ok" data-test="campos-listo">Listo</button></div>
   <div id="colocar-ed" hidden>
     <button id="ce-no" class="cc-boton no" title="Cancelar">✖</button>
     <div id="ce-texto"></div>
@@ -387,7 +389,6 @@
       <label class="casilla"><input id="op-clima" type="checkbox" /> Lluvia, nieve y noche (desactívalo si el juego va lento)</label>
         <label class="casilla">Calidad de imagen <select id="op-calidad"><option value="auto">Automática (baja sola si va lento)</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja (equipos lentos)</option></select></label>
       <label class="casilla"><input id="op-fidelidad" type="checkbox" data-test="op-fidelidad" /> Alta fidelidad al alejar: el mapa y sus detalles se ven completos desde mucho más lejos (gasta bastante más memoria; para ordenadores potentes)</label>
-      <label class="casilla"><input id="op-3d" type="checkbox" data-test="op-3d" /> Vista 3D (en obras): terreno y edificios en 3D con cámara que gira. Lo que aún no tiene modelo sale con su dibujo</label>
       <label class="casilla"><input id="op-tercera" type="checkbox" /> Modo Rey en tercera persona (cámara inclinada detrás del Rey · Mayús+V)</label>
       <details class="op-visuales"><summary>Efectos visuales</summary><div id="op-visuales"></div></details>
       <button id="b-repetir-tut">Repetir el tutorial</button>

@@ -26,8 +26,7 @@ const COPA: Record<number, number[]> = { [T.BOSQUE]: [66, 150, 62], [T.SELVA]: [
 
 /** cuántas casillas abarca cada celda para que la pantalla quepa en una cuadrícula de N celdas (k = píxeles por casilla) */
 export function pasoPara(W: number, H: number, k: number, alto: number, N: number): number { const l = Math.hypot(W, H / Math.sin(alto)) / k + 24; let p = 1; while (N * p * 0.74 < l && p < 128) p *= 2; return p; }
-/** píxeles por casilla: cerca igual que la vista de detalle; al alejarse se acerca a los del mapa de siempre, para que quepa el mundo */
-export const pixeles = (s: number) => s * (1 + 1.12 * Math.max(0, Math.min(1, Math.log(s) / Math.log(20))));
+export { pixeles } from './escala'; import { pixeles } from './escala';
 
 /** lo que comparten el terreno y las piezas: la cámara, la luz en pocos tonos y la niebla */
 const COMUN = `precision highp float; precision highp int; precision highp usampler2D;

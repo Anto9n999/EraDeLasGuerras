@@ -4,9 +4,9 @@ import { ALTO_MAR, CALMA, ENTERO, GLSL_OLAS } from './oleaje';
 export const RAD = Math.PI / 180, R2 = Math.SQRT2, ZF = 0.751; // ZF: las alturas se acortan un poco, para que las casas no parezcan torres
 export const COMUN = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray;
-uniform sampler2DArray atlas; uniform vec3 R,U,V,foco; uniform vec2 med; uniform mat3 giro; uniform vec3 pos; uniform float t,grupo;
+uniform sampler2DArray atlas; uniform vec3 R,U,V,foco; uniform vec2 med; uniform mat3 giro; uniform vec3 pos; uniform float t,grupo,fz;
 uniform vec3 sR,sU,S,dC,cS; uniform vec2 sM; uniform int modo;
-const float Q=32.,ZF=${ZF},FON=1600.;
+const float Q=32.,ZF=${ZF},FON=8000.;
 vec4 dibujo(ivec2 p){return texelFetch(atlas,ivec3(p.x,p.y&2047,p.y>>11),0);}
 vec3 esc3(vec3 p){return vec3(p.xy,p.z*ZF);}
 vec4 vista(vec3 e){vec3 d=e-foco;return vec4(dot(d,R)/med.x,dot(d,U)/med.y,-dot(d,V)/FON,1.);}
@@ -24,23 +24,27 @@ export const V_BOLA = COMUN + `layout(location=0) in vec4 aC; layout(location=1)
 out vec2 q; flat out vec3 C; flat out float r; flat out vec2 T,G; flat out float ruido; flat out int Ti;
 void main(){ q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; C=giro*(aC.xyz/Q)+pos; r=aC.w/256.; T=aT; int f=int(aG.y); int h=f>>10; Ti=h>0?h-1+(f&255)*63:0; G=vec2(aG.x+grupo,float(h>0?0:f&255)); ruido=float((f>>8)&1);
  if(modo==0) gl_Position=vista(esc3(C)+(R*q.x+U*q.y)*r*.88); else { gl_Position=sombra(C+(sR*q.x+sU*q.y)*r,modo==1?cS:dC,modo==1?sM.x:sM.y); if((f&512)==0&&modo==1) gl_Position=vec4(2.,2.,2.,1.); } }`;
-export const LUZ = `flat in int Ti; uniform sampler2D mS,mD; uniform float dia; uniform vec4 faro[10]; uniform float vid,oro; uniform sampler2D tinte; uniform float pCopa;
+export const LUZ = `flat in int Ti; uniform sampler2D mS,mD; uniform float dia; uniform sampler2D mLuz; uniform vec3 rLuz; uniform float nace; uniform float vid,oro; uniform sampler2D tinte; uniform float pCopa;
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 uniform highp usampler2D mapaS; uniform ivec2 oM; uniform float pHoja,pPino,tejas,cueva,pLava;
-uvec4 celda(ivec2 c){ return texelFetch(mapaS,clamp(c-oM,ivec2(0),ivec2(127)),0); }
+uvec4 celda(ivec2 c){ return texelFetch(mapaS,(c+oM)&255,0); }
 // cuevas: resplandor de plantas, cristales y lava, apuntado por casilla (canal a: 4 bits cálidos y 4 del color del bioma) y suavizado
 vec2 resplandor(vec2 p){ vec2 q=p/48.-.5,f=q-floor(q); ivec2 b=ivec2(floor(q)); vec2 r=vec2(0.); for(int i=0;i<4;i++){ ivec2 e=ivec2(i&1,i>>1); uint a=celda(b+e).a; r+=vec2(a>>4,a&15u)/15.*(e.x>0?f.x:1.-f.x)*(e.y>0?f.y:1.-f.y); } return r; }
+// luz de los fuegos: un mapa visto desde arriba con todos ellos (sin tope), que se apaga al subir por encima del suelo
+float luzEn(vec3 P,vec3 N){ float a=P.z-float(celda(ivec2(floor(P.xy/48.))).g&127u)*52.; return textureLod(mLuz,(P.xy+N.xy*22.-rLuz.xy)/rLuz.z,0.).r*(1.-.8*smoothstep(26.,130.,a))*(N.z>.6?.82:1.); }
+// un trozo recién hecho aparece punteado en vez de saltar de golpe
+void nacer(){ if(nace<1.&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>nace) discard; }
 float h1(float a){return fract(sin(a*127.1)*43758.5);}
 // lad = lo inclinada que está la cara respecto al sol: con el sol bajo hace falta más margen o el suelo se raya solo
 float tapado(sampler2D m,vec3 p,vec3 c,float s,float lad){ float mar=1.3+lad*1.5*s/float(textureSize(m,0).x); vec4 q=sombra(p,c,s); vec2 k=q.xy*.5+.5; if(any(lessThan(k,vec2(0.)))||any(greaterThan(k,vec2(1.)))) return 0.; return texture(m,k).r<q.z*.5+.5-mar/FON*.5?1.:0.; }
-void salida(vec2 tx,vec3 P,vec3 N,vec2 G){ int id=int(tx.x*255.+.5); if(id==255) discard; bool fijo=id>=64; int pal=id&63; int era0=pal; if(Ti>0&&pal>=int(pCopa)&&pal<int(pCopa)+3) pal=int(texelFetch(tinte,ivec2(Ti,pal-int(pCopa)),0).r*255.+.5); float to=tx.y*255./20.-6.; bool brilla=false;
+void salida(vec2 tx,vec3 P,vec3 N,vec2 G){ int id=int(tx.x*255.+.5),pal; bool fijo; if(id>=4096){ fijo=(id&1024)!=0; pal=id&1023; } else { if(id==255) discard; fijo=id>=64; pal=id&63; } int era0=pal; if(Ti>0&&pal>=int(pCopa)&&pal<int(pCopa)+3) pal=int(texelFetch(tinte,ivec2(Ti,pal-int(pCopa)),0).r*255.+.5); float to=tx.y*255./20.-6.; bool brilla=false;
  // en invierno, donde nieva: nieve encima de copas y rocas, y a trozos en los tejados
  if(!fijo&&cueva<.5&&G.y<249.&&N.z>.42){ int ni=int(celda(ivec2(floor(P.xy/48.))).a); if(ni>0){ float r=h1(floor(P.x*.5)+floor(P.y*.5)*57.+floor(P.z*.5)*13.); if((era0==int(pCopa)||pal==int(pHoja)||pal==int(pPino))&&G.y<9.?N.z>.52+r*.16:tejas>0.&&(G.y>9.||Ti>0)&&N.z<.93&&sin(P.x*.11+P.z*.05)+sin(P.y*.13-P.x*.05)+sin(P.x*.31+P.y*.27)*.5+r*.3>-.15){ pal=ni; to=clamp(to*.4,-.6,.6); } } }
  float lam=0.; float noche=1.-dia;
- for(int i=0;i<10;i++){ vec3 d=faro[i].xyz-P; float l=length(d)/faro[i].w; lam=max(lam,(1.-smoothstep(8.,78.,l))*(.45+.55*max(0.,dot(N,normalize(d))))); } lam*=cueva>.5?1.:smoothstep(.35,.8,noche); vec2 rs=cueva>.5?resplandor(P.xy+N.xy*20.):vec2(0.);
+ lam=luzEn(P,N); lam*=cueva>.5?1.:smoothstep(.35,.8,noche); vec2 rs=cueva>.5?resplandor(P.xy+N.xy*20.):vec2(0.);
  if(!fijo){ float d=dot(N,S),b; if(d<=0.) b=1.25+d*.5; else { vec3 p=P+N*.9; float lad=min(9.,sqrt(1.-min(d*d,1.))/max(d,.05)),s=max(tapado(mS,p,cS,sM.x,lad),tapado(mD,p,dC,sM.y,lad)); b=1.6+(s>.5?.25:3.2)*d; } to+=mix(1.9+.7*N.z+.25*N.y,b,dia)+lam*1.7+(rs.x+rs.y)*1.1; }
  else if(pal==int(vid)&&to>1.25&&noche>.45&&h1(floor(G.x*.5)+G.y*7.)>.3){ pal=int(oro); to=to>3.?5.:4.; brilla=true; } else if((pal==int(oro)&&to>4.)||(cueva>.5&&(Ti>0||pal==int(pLava)))) brilla=true;
- vec2 nv=vec2(dot(N,R),dot(N,U)); o0=vec4((float(pal&63)+(fijo?64.:0.)+(brilla?128.:0.))/255.,clamp((to+2.)/10.,0.,1.),mod(G.x,256.)/255.,(mod(floor(G.x/256.),64.)+float(pal>>6)*64.)/255.); o1=vec4(nv*.5+.5,cueva>.5?(floor(min(1.,max(lam,rs.x))*15.+.5)*16.+floor(min(1.,rs.y)*15.+.5))/255.:lam,G.y/255.); }
+ vec2 nv=vec2(dot(N,R),dot(N,U)); o0=vec4((float(pal&63)+(fijo?64.:0.)+(brilla?128.:0.))/255.,clamp((to+2.)/10.,0.,1.),mod(G.x,256.)/255.,(mod(floor(G.x/256.),32.)+float(pal>>6)*32.)/255.); o1=vec4(nv*.5+.5,cueva>.5?(floor(min(1.,max(lam,rs.x))*15.+.5)*16.+floor(min(1.,rs.y)*15.+.5))/255.:lam,G.y/255.); }
 `;
 export const SUELO = `uniform ivec2 oS; uniform float pBrea,pTurq,pEter,pOxi,pCalle,tCalle,pPiedra,pHierba,pArena,pBarro,pAgua,pRoja;
 uint hh(ivec2 p,uint s){ uint h=uint(p.x)*374761393u+uint(p.y)*668265263u+s*2246822519u; h=(h^(h>>13))*1274126177u; return h^(h>>16); }
@@ -73,15 +77,15 @@ float detalle(uint k,ivec2 q,inout float fila){
  if(k==22u){ float o=sin((float(q.x)*.9+float(q.y)*.35)*.045-t*1.5+ru(q,90,171u)*7.),g=az(q/ivec2(2,5),172u); return (o>.55?.75:o<-.7?-.4:0.)+(g>.8?.7:g<.16?-.7:0.); }
  return 0.; }
 // lava: placas oscuras que se mueven despacio, con el fuego asomando entre ellas
-vec2 magma(ivec2 q,float bor,float fila){ ivec2 r=q+ivec2(int(t*2.),int(t*1.1))+ivec2(ru(q,23,120u)*14.,ru(q,23,121u)*14.); vec3 v=vor(r,42,122u); float a=v.y-v.x,z=ru(q,70,123u)+.12*sin(t*.7+float(q.x+q.y)*.02); float to=a<1.3?(z>.45?5.2:4.2):a<3.?3.7:a<5.?2.8:z>.7?3.2:.7+v.z*1.5+(az(q>>1,125u)>.9?.6:0.); if(bor<3.+ru(q,7,124u)*3.) to=5.8; else if(bor<8.) to=max(to,4.2); return vec2(fila+64.,to); }
+vec2 magma(ivec2 q,float bor,float fila){ ivec2 r=q+ivec2(int(t*2.),int(t*1.1))+ivec2(ru(q,23,120u)*14.,ru(q,23,121u)*14.); vec3 v=vor(r,42,122u); float a=v.y-v.x,z=ru(q,70,123u)+.12*sin(t*.7+float(q.x+q.y)*.02); float to=a<1.3?(z>.45?5.2:4.2):a<3.?3.7:a<5.?2.8:z>.7?3.2:.7+v.z*1.5+(az(q>>1,125u)>.9?.6:0.); if(bor<3.+ru(q,7,124u)*3.) to=5.8; else if(bor<8.) to=max(to,4.2); return vec2(fila+1024.,to); }
 // lo lejos que queda de una casilla de agua que está a otra altura (el pie de una catarata o de un muelle natural)
 float hastaMuro(vec2 p,ivec2 c,uint nivel){ float d=99.; for(int a=-1;a<=1;a++) for(int b=-1;b<=1;b++){ uvec4 v=celda(c+ivec2(a,b)); if((v.g&127u)==nivel) continue; vec2 o=vec2(c+ivec2(a,b))*48.; d=min(d,length(max(max(o-p,p-o-48.),vec2(0.)))); } return d; }
 // orilla curva: cuánta agua hay alrededor, sumada con una campana de 3x3 casillas (x) y otra ancha de 5x5 (y); 0,5 es justo la orilla
 vec2 costa(vec2 p,ivec2 c,uint nivel,bool agua){ vec2 f=p/48.-vec2(c),r=vec2(0.); vec3 wx=vec3(.5*(1.-f.x)*(1.-f.x),.5+f.x-f.x*f.x,.5*f.x*f.x),wy=vec3(.5*(1.-f.y)*(1.-f.y),.5+f.y-f.y*f.y,.5*f.y*f.y); float s=0.;
  for(int a=-2;a<=2;a++) for(int b=-2;b<=2;b++){ uvec4 v=celda(c+ivec2(a,b)); float w=float(v.g>=128u&&(agua||(v.g&127u)==nivel)); if(abs(a)<2&&abs(b)<2) r.x+=wx[a+1]*wy[b+1]*w; vec2 e=vec2(a,b)+.5-f; float k=max(0.,1.-dot(e,e)/6.25); r.y+=k*w; s+=k; } r.y/=s; return r; }
-vec2 olas(ivec2 q,float bor,float hondo,float fila){ if(cueva>.5&&abs(fila-pLava)<.5) return magma(q,bor,fila); float x=float(q.x-q.y),y=float(q.x+q.y); if(bor<2.4+ru(q+ivec2(int(t*2.5)),6,24u)*2.6) return vec2(fila+64.,6.);
+vec2 olas(ivec2 q,float bor,float hondo,float fila){ if(cueva>.5&&abs(fila-pLava)<.5) return magma(q,bor,fila); float x=float(q.x-q.y),y=float(q.x+q.y); if(bor<2.4+ru(q+ivec2(int(t*2.5)),6,24u)*2.6) return vec2(fila+1024.,6.);
  float k=ru(q,110,23u)*.7+ru(q,34,26u)*.3,o=ru(ivec2(int(x*.55+t*5.),int(y*2.1+ru(q,40,25u)*26.)),17,22u),e=.65+.35*sin(t*.9+k*40.),tono=hondo<.3?4.1:hondo<.58?3.5:3.;
- if(bor>8.&&bor<10.5+ru(q,9,27u)*2.&&ru(q+ivec2(int(t*2.)),15,28u)>.45) tono+=1.1; return vec2(fila+64.,tono+(o>.86-k*.12?1.3*e:o<.05+k*.2?-1.:0.)); }
+ if(bor>8.&&bor<10.5+ru(q,9,27u)*2.&&ru(q+ivec2(int(t*2.)),15,28u)>.45) tono+=1.1; return vec2(fila+1024.,tono+(o>.86-k*.12?1.3*e:o<.05+k*.2?-1.:0.)); }
 // el mar: canal b de sus casillas = distancia a tierra en medias casillas (5 bits) y fuerza (3 bits). Todo se lee suavizado entre casillas
 ${GLSL_OLAS}uniform float bravura; uniform vec4 estela[16]; uniform int nE;
 vec2 lejania(vec2 p){ vec2 q=p/48.-.5,f=q-floor(q); ivec2 b=ivec2(floor(q)); vec2 r=vec2(0.); for(int i=0;i<4;i++){ ivec2 e=ivec2(i&1,i>>1); uvec4 v=celda(b+e); r+=(v.g>=128u?vec2(v.b&31u,v.b>>5):vec2(0.))*(e.x>0?f.x:1.-f.x)*(e.y>0?f.y:1.-f.y); } return r; }
@@ -117,60 +121,73 @@ vec2 calle(ivec2 q,vec2 r,uint k){ float hw=((k&16u)!=0u?22.:17.)+(ru(q,13,91u)-
 vec2 suelo(vec3 P){ ivec2 q=ivec2(floor(P.xy))+oS*48,c=ivec2(floor(P.xy/48.)); uvec4 yo=celda(c); uint nivel=yo.g&127u; bool agua=yo.g>=128u,cerca=false; uint sal=agua?yo.b:0u; float fila=float(yo.r),tono,bor=99.; vec2 w=vec2(agua?1.:0.,agua?1.:0.);
  for(int a=-2;a<=2;a++) for(int b=-2;b<=2;b++){ uvec4 v=celda(c+ivec2(a,b)); if((v.g>=128u)!=agua) cerca=true; if(v.g>=128u&&(v.g&127u)==nivel) sal=max(sal,v.b); }
  if(cerca) w=costa(P.xy,c,nivel,agua); float ori=(w.x-.47)*48.+(ru(q,30,5u)-.5)*9.+(ru(q,8,6u)-.5)*4.; float moja=0.; if(sal>31u&&cueva<.5){ moja=sin(t*.75+ru(q,130,12u)*9.)*4.+3.; ori+=moja; } // la ola lame la arena y se va
- if(ori>0.){ if(!agua) for(int a=-1;a<=1;a++) for(int b=-1;b<=1;b++){ uvec4 v=celda(c+ivec2(a,b)); if(v.g>=128u&&(v.g&127u)==nivel){ fila=float(v.r); agua=true; } } bor=cerca?(ori>19.?99.:ori):99.; if(agua){ if(cerca) bor=min(bor,hastaMuro(P.xy,c,nivel)); if(sal>31u&&cueva<.5) return vec2(fila+64.,mar(P.xy,lejania(P.xy),0.,bor,sal>>5)); return olas(q,bor,cerca?(w.y-.5)*2.+min(ori,24.)*.004:1.,fila); } }
+ if(ori>0.){ if(!agua) for(int a=-1;a<=1;a++) for(int b=-1;b<=1;b++){ uvec4 v=celda(c+ivec2(a,b)); if(v.g>=128u&&(v.g&127u)==nivel){ fila=float(v.r); agua=true; } } bor=cerca?(ori>19.?99.:ori):99.; if(agua){ if(cerca) bor=min(bor,hastaMuro(P.xy,c,nivel)); if(sal>31u&&cueva<.5) return vec2(fila+1024.,mar(P.xy,lejania(P.xy),0.,bor,sal>>5)); return olas(q,bor,cerca?(w.y-.5)*2.+min(ori,24.)*.004:1.,fila); } }
  if(agua||(cerca&&w.y>.2+(ru(q,34,8u)-.5)*.16+(ru(q,9,7u)-.5)*.07)){ float h=ru(q,16,9u); return vec2(pArena,ori>-4.?-1.2:ori>-7.-max(0.,5.-moja)*1.6?-.6:(w.y<.25?-.5:0.)+(h>.64?.45:h<.26?-.4:0.)+(az(q>>1,4u)>.965?-1.:az(q>>1,4u)<.02?.9:0.)); }
  if(yo.b>=32u){ vec2 z=calle(q,P.xy-vec2(c)*48.,yo.b-32u); if(z.x>=0.) return z; }
  vec2 j=(vec2(ru(q,11,31u),ru(q,11,32u))-.5)*34.+(vec2(az(q>>1,33u),az(q>>1,34u))-.5)*7.; uvec4 v=celda(ivec2(floor((P.xy+j)/48.))); if(v.g==yo.g) fila=float(v.r); else v=yo;
  if(v.b==12u){ float n=ru(q,21,93u)*.6+ru(q,6,94u)*.4; if(n>.37) return vec2(pBarro,(n<.4?-.9:n>.66?.5:-.1)+(az(q/ivec2(3,2),95u)>.93?1.1:az(q>>1,96u)<.04?-.8:0.)); }
  if(v.b>=32u||v.b==12u) v.b=v.a>0u&&cueva<.5?10u:abs(float(v.r)-pHierba)<.5?9u:0u; float labio=99.; for(int a=0;a<4;a++){ ivec2 e=ivec2((a&1)*((a&2)-1),(1-(a&1))*((a&2)-1)); uvec4 k=celda(c+e); if((k.g&127u)<nivel){ vec2 r=P.xy/48.-vec2(c); labio=min(labio,48.*(e.x>0?1.-r.x:e.x<0?r.x:e.y>0?1.-r.y:r.y)); } }
- if(v.b==15u||v.b==23u){ float c=ru(q,130,175u)*.7+ru(q,26,176u)*.3; if(c>.47){ vec3 g=vor(q+ivec2(ru(q,30,177u)*20.),78,178u); float a=g.y-g.x; if(v.b==15u) fila=vid; fila+=64.; if(c<.482||labio<2.2) return vec2(fila,v.b==15u?6.:5.6); float s=sin((float(q.x)*.7+float(q.y)+ru(q,60,179u)*40.)*.16); if(ru(q,90,180u)>.55&&a<4.5) return vec2(fila,a<1.2?.8:a<2.8?1.8:5.6); return vec2(fila,a<1.3?5.6:3.7+(g.z-.5)*1.3+(s>.93?1.4:0.)+(az(q>>1,58u)>.99?1.5:0.)); } v.b=4u; }
+ if(v.b==15u||v.b==23u){ float c=ru(q,130,175u)*.7+ru(q,26,176u)*.3; if(c>.47){ vec3 g=vor(q+ivec2(ru(q,30,177u)*20.),78,178u); float a=g.y-g.x; if(v.b==15u) fila=vid; fila+=1024.; if(c<.482||labio<2.2) return vec2(fila,v.b==15u?6.:5.6); float s=sin((float(q.x)*.7+float(q.y)+ru(q,60,179u)*40.)*.16); if(ru(q,90,180u)>.55&&a<4.5) return vec2(fila,a<1.2?.8:a<2.8?1.8:5.6); return vec2(fila,a<1.3?5.6:3.7+(g.z-.5)*1.3+(s>.93?1.4:0.)+(az(q>>1,58u)>.99?1.5:0.)); } v.b=4u; }
  if(v.b==20u){ float w=sin((float(q.x)*.55+float(q.y)+ru(q,80,181u)*60.)*.16),s=ru(q,110,182u); return vec2(fila,(w>.8?.9:w<-.82?-.75:0.)*step(.4,ru(q,70,183u))+(s>.66?.5:s<.33?-.45:0.)+(labio<2.2?1.:0.)+(az(q>>1,58u)>.994?1.2:0.)); }
  if(v.b==4u||v.b==10u||v.b==11u){ float n=ru(q,74,84u)*.5+ru(q,23,85u)*.33+ru(q,7,86u)*.17,h=v.b==10u?.42:.27,s=ru(q,96,87u)*.6+ru(q,28,88u)*.4; if(v.b>=10u&&n<h) return vec2(fila,(n>h-.022?-1.6:tono)+briznas(q,41u,.6)); if(v.a>0u) fila=float(v.a); return vec2(fila,(v.b>=10u&&n<h+.018?1.:s>.6?.75:s<.36?-.62:0.)+(labio<2.2?1.:0.)+(az(q>>1,58u)>.994?1.2:0.)+(sin((float(q.x)*.5+float(q.y)+ru(q,46,59u)*34.)*.13)>.965&&ru(q,60,89u)>.5?-.6:0.)); }
  bool verde=v.b==1u||v.b==8u||v.b==9u||v.b==22u; float g=ru(q,58,1u)*.5+ru(q,21,2u)*.32+ru(q,6,3u)*.18; tono=-.3+(g>.66?.75:g>.6?.4:g<.31?-.85:g<.38?-.45:0.)+(labio<2.2?1.3:labio<5.+ru(q,7,83u)*5.?.6:0.);
  if(v.b==7u){ float mo=ru(q,120,81u)*.7+ru(q,24,82u)*.3; if(mo>.66&&cueva<.5){ verde=true; fila=pHierba; tono-=mo<.68?1.4:.3; } }
  if(verde){ tono+=briznas(q,41u,v.b==9u?.62:.42)+briznas(q+ivec2(7,5),47u,.3); return vec2(fila,tono+(v.b==7u?0.:detalle(v.b==9u?0u:v.b,q,fila))); }
- float p=az(q>>1,3u),de=detalle(v.b,q,fila); return vec2(fila,fila>63.5?de:tono+de+(p>.975?.7:p<.025?-.7:0.)); }
+ float p=az(q>>1,3u),de=detalle(v.b,q,fila); return vec2(fila,fila>1023.5?de:tono+de+(p>.975?.7:p<.025?-.7:0.)); }
 `;
 export const F_CARA = COMUN + LUZ + SUELO + `in vec2 uv; in vec3 P; flat in vec3 N; flat in vec2 T,G,D; in vec3 Nt; in vec2 M; uniform float hayMar;
-void main(){ if(G.y==250.){ if(hayMar>.5){ uvec4 k=celda(ivec2(floor(M.xy/48.))); if(k.g>=128u&&(k.b&31u)>=6u&&k.b>31u) discard; } vec2 z=suelo(vec3(M,P.z)); salida(vec2(z.x,(z.y+6.)*20.)/255.,P,z.x>63.5?N:normalize(Nt*vec3(2.6,2.6,1.)),G); return; } vec2 k=uv; if(G.y==2.&&D.y>9.) k.y=mod(uv.y-t*46.,D.y-12.); ivec2 q=ivec2(clamp(floor(k),vec2(0.),D-1.)); vec4 x=dibujo(ivec2(T)+q); if(G.y==2.&&D.y-uv.y<9.) x=dibujo(ivec2(T)+ivec2(clamp(floor(uv),vec2(0.),D-1.)));
+void main(){ nacer(); if(G.y==250.){ if(hayMar>.5){ uvec4 k=celda(ivec2(floor(M.xy/48.))); if(k.g>=128u&&(k.b&31u)>=6u&&k.b>31u) discard; } vec2 z=suelo(vec3(M,P.z)); if(z.x<1023.5) z.y*=mix(.62,1.,smoothstep(.15,.7,fz)); salida(vec2(z.x+4096.,(z.y+6.)*20.)/255.,P,z.x>1023.5?N:normalize(Nt*vec3(2.6,2.6,1.)),G); return; } vec2 k=uv; if(G.y==2.&&D.y>9.) k.y=mod(uv.y-t*46.,D.y-12.); ivec2 q=ivec2(clamp(floor(k),vec2(0.),D-1.)); vec4 x=dibujo(ivec2(T)+q); if(G.y==2.&&D.y-uv.y<9.) x=dibujo(ivec2(T)+ivec2(clamp(floor(uv),vec2(0.),D-1.)));
+ if(fz<.8&&G.y!=2.){ vec2 dx=dFdx(uv)*.27,dy=dFdy(uv)*.27; float n=0.,s=0.,hu=0.; for(int i=0;i<4;i++){ vec4 y=dibujo(ivec2(T)+ivec2(clamp(floor(uv+dx*float((i&1)*2-1)+dy*float((i>>1)*2-1)),vec2(0.),D-1.))); if(y.r>.99) hu++; else { if(x.r>.99) x=y; if(y.r==x.r){ s+=y.g; n++; } } } if(hu>2.) discard; if(n>0.) x.g=s/n; } // de lejos, cada píxel es la media de varios
  if(G.y==1.){ vec2 c=floor(vec2(dot(P,vec3(.707,-.707,0.))/9.,dot(P,vec3(.707,.707,0.))/1.5)); float a=h1(c.x+c.y*57.3),f=fract(a*9.7+t*.12); if(a>.86&&f<.16) x.g=min(1.,x.g+(f<.05||f>.11?1.:2.)*20./255.); }
  salida(x.rg,P,normalize(N),G); }`;
 // el mar abierto: una malla de 3x3 trozos por casilla que sube y baja; la forma y la espuma se calculan con las mismas olas
 export const LADOS_MAR = 3;
 export const V_MAR = COMUN + `layout(location=0) in vec2 aC; uniform highp usampler2D mapaS; uniform ivec2 oM,oS; uniform float bravura; uniform float zMar; flat out int Ti; out vec2 p0; out vec3 P; out vec2 L;
-uvec4 celda(ivec2 c){ return texelFetch(mapaS,clamp(c-oM,ivec2(0),ivec2(127)),0); }
-${GLSL_OLAS}void main(){ Ti=0; int i=gl_VertexID/6,k=gl_VertexID%6; vec2 e=vec2(k==1||k==2||k==4?1.:0.,k==2||k==4||k==5?1.:0.); p0=(aC+(vec2(i%${3},i/${3})+e)/${3}.)*48.;
+uvec4 celda(ivec2 c){ return texelFetch(mapaS,(c+oM)&255,0); }
+${GLSL_OLAS}void main(){ Ti=0; int i=gl_VertexID/6,k=gl_VertexID%6; vec2 e=vec2(k==1||k==2||k==4?1.:0.,k==2||k==4||k==5?1.:0.); p0=(aC+(vec2(i%${3},i/${3})+e)/${3}.)*48.+pos.xy;
  vec2 q=p0/48.-.5,f=q-floor(q); ivec2 b=ivec2(floor(q)); L=vec2(0.); for(int j=0;j<4;j++){ ivec2 d=ivec2(j&1,j>>1); uvec4 v=celda(b+d); L+=(v.g>=128u?vec2(v.b&31u,v.b>>5):vec2(0.))*(d.x>0?f.x:1.-f.x)*(d.y>0?f.y:1.-f.y); }
  float A=smoothstep(${CALMA}.,${ENTERO}.,L.x)*L.y/7.*bravura*smoothstep(1.,2.,L.y),ju; vec2 pen; vec3 o=oleaje(p0+vec2(oS)*48.,A,t,pen,ju); P=vec3(p0+o.xy,zMar+o.z); gl_Position=vista(esc3(P)); }`;
-export const F_MAR = COMUN + LUZ + SUELO + `in vec2 p0; in vec3 P; in vec2 L; void main(){ uvec4 yo=celda(ivec2(floor(p0/48.))); ivec2 q=ivec2(floor(p0))+oS*48; vec2 j=(vec2(ru(q,19,31u),ru(q,19,32u))-.5)*60.; uvec4 v=celda(ivec2(floor((p0+j)/48.))); float fila=float(v.g>=128u&&v.b>31u?v.r:yo.r);
- salida(vec2(fila+64.,(mar(p0,L,fuerzaMar(L),99.,(v.g>=128u&&v.b>31u?v.b:yo.b)>>5)+6.)*20.)/255.,P,vec3(0.,0.,1.),vec2(30000.+float(yo.g&127u),250.)); }`;
+export const F_MAR = COMUN + LUZ + SUELO + `in vec2 p0; in vec3 P; in vec2 L; void main(){ nacer(); uvec4 yo=celda(ivec2(floor(p0/48.))); ivec2 q=ivec2(floor(p0))+oS*48; vec2 j=(vec2(ru(q,19,31u),ru(q,19,32u))-.5)*60.; uvec4 v=celda(ivec2(floor((p0+j)/48.))); float fila=float(v.g>=128u&&v.b>31u?v.r:yo.r);
+ salida(vec2(fila+5120.,(mar(p0,L,fuerzaMar(L),99.,(v.g>=128u&&v.b>31u?v.b:yo.b)>>5)+6.)*20.)/255.,P,vec3(0.,0.,1.),vec2(30000.+float(yo.g&127u),250.)); }`;
 export const F_BOLA = COMUN + LUZ + `in vec2 q; flat in vec3 C; flat in float r; flat in vec2 T,G; flat in float ruido;
-void main(){ float a=dot(q,q); if(a>=1.) discard; vec3 N=R*q.x+U*q.y+V*sqrt(1.-a); vec4 p=vista(esc3(C)+V*sqrt(1.-a)*r*.88); gl_FragDepth=p.z*.5+.5;
+void main(){ nacer(); float a=dot(q,q); if(a>=1.) discard; vec3 N=R*q.x+U*q.y+V*sqrt(1.-a); vec4 p=vista(esc3(C)+V*sqrt(1.-a)*r*.88); gl_FragDepth=p.z*.5+.5;
  ivec2 k=ivec2(0); if(ruido>.5) k=ivec2(floor((atan(N.y,N.x)/6.2832+.5)*31.99),floor((N.z*.5+.5)*15.99)); salida(dibujo(ivec2(T)+k).rg,C+N*r,N,G); }`;
 export const F_SC = COMUN + `in vec2 uv; in vec3 P; flat in vec3 N; flat in vec2 T,G,D; void main(){ if(G.y!=250.&&dibujo(ivec2(T)+ivec2(clamp(floor(uv),vec2(0.),D-1.))).r>.99) discard; }`;
 export const F_SB = COMUN + `in vec2 q; flat in vec3 C; flat in float r; flat in vec2 T,G; flat in float ruido; void main(){ if(dot(q,q)>=1.) discard; }`;
 // personajes en 2D: una lámina de pie que siempre mira a la cámara, con un píxel de dibujo por píxel de pantalla
-export const V_FIG = COMUN + `layout(location=0) in vec3 aP; layout(location=1) in vec4 aR; layout(location=2) in vec4 aK; uniform vec2 tam; uniform sampler2D mS; uniform vec4 faro[10]; uniform float dia,bajo,cueva; uniform vec3 amb,aura; uniform highp usampler2D mapaS; uniform ivec2 oM; uniform sampler2D nieb; uniform vec4 rNieb; out vec2 uv; flat out vec3 tinte; flat out float nb;
+export const V_FIG = COMUN + `layout(location=0) in vec3 aP; layout(location=1) in vec4 aR; layout(location=2) in vec4 aK; uniform vec2 tam,des,pant; uniform float esc; uniform sampler2D mS,mLuz; uniform vec3 rLuz; uniform float dia,bajo,cueva; uniform vec3 amb,aura; uniform highp usampler2D mapaS; uniform ivec2 oM; uniform sampler2D nieb; uniform vec4 rNieb; out vec2 uv; flat out vec3 tinte; flat out float nb,prof,tras;
 float tapa(vec3 p){ vec4 q=sombra(p,cS,sM.x); vec2 k=q.xy*.5+.5; if(any(lessThan(k,vec2(0.)))||any(greaterThan(k,vec2(1.)))) return 0.; return texture(mS,k).r<q.z*.5+.5-2.5/FON*.5?1.:0.; }
-void main(){ vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1); vec3 A=aP+pos; vec4 c=vista(esc3(A)); vec2 pie=floor((c.xy*.5+.5)*tam+.5); float px=.7071,h; vec2 k;
- k=vec2(q.x*aK.z-aK.x,q.y*aK.w-aK.y); h=max(0.,k.y)*px; c.z-=(3.+h*V.z/U.z)/FON; uv=aR.xy+vec2(q.x,1.-q.y)*aR.zw;
- float s=0.; for(int i=0;i<5;i++) s+=tapa(A+vec3(float(i-2)*3.,float(i%2)*4.-2.,6.+float(i)*5.)); s=s/5.*dia; float lam=0.; for(int i=0;i<10;i++) lam=max(lam,1.-smoothstep(8.,78.,length(faro[i].xyz-A-vec3(0.,0.,14.))/faro[i].w)); lam*=smoothstep(.35,.8,1.-dia);
- vec3 l=mix(vec3(.34,.40,.70),mix(vec3(1.),vec3(1.08,.9,.74),bajo),dia); l*=mix(vec3(1.),vec3(.66,.64,.82),s); tinte=mix(l,vec3(1.12,.9,.64),clamp(lam*1.15,0.,.9)*(1.-dia)); if(cueva>.5){ float lu=0.; for(int i=0;i<10;i++) lu=max(lu,1.-smoothstep(8.,78.,length(faro[i].xyz-A-vec3(0.,0.,14.))/faro[i].w)); uint a=texelFetch(mapaS,clamp(ivec2(floor(A.xy/48.))-oM,ivec2(0),ivec2(127)),0).a; tinte=amb*.8*mix(1.,.8,s)+vec3(.34,.22,.10)*max(lu,float(a>>4)/15.)+aura*.3*float(a&15u)/15.; } nb=(1.-textureLod(nieb,(A.xy-rNieb.xy)/rNieb.zw,0.).r)*.86; gl_Position=vec4((pie+k)/tam*2.-1.,c.z,1.); }`;
-export const F_FIG = COMUN + `uniform sampler2D figu; uniform float cueva; in vec2 uv; flat in vec3 tinte; flat in float nb; out vec4 o; void main(){ vec4 c=texelFetch(figu,ivec2(floor(uv)),0); if(c.a<.08) discard; o=vec4(mix(min(c.rgb*tinte,vec3(c.a)),(cueva>.5?vec3(.02,.02,.05):vec3(.10,.10,.17))*c.a,cueva>.5?min(1.,nb*1.16):nb),c.a); }`;
+void main(){ vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1); vec3 A=aP+pos; vec4 c=vista(esc3(A)); vec2 pie=(c.xy*.5+.5)*tam; float px=.7071,h; vec2 k;
+ tras=step(2048.,aK.x); k=vec2(q.x*aK.z-mod(aK.x,4096.),q.y*aK.w-aK.y); h=max(0.,k.y)*px; k*=fz; c.z-=(3.+h*V.z/max(U.z,.25))/FON; uv=aR.xy+vec2(q.x,1.-q.y)*aR.zw;
+ float s=0.; for(int i=0;i<5;i++) s+=tapa(A+vec3(float(i-2)*3.,float(i%2)*4.-2.,6.+float(i)*5.)); s=s/5.*dia; float lu=textureLod(mLuz,(A.xy-rLuz.xy)/rLuz.z,0.).r,lam=lu*smoothstep(.35,.8,1.-dia);
+ vec3 l=mix(vec3(.34,.40,.70),mix(vec3(1.),vec3(1.08,.9,.74),bajo),dia); l*=mix(vec3(1.),vec3(.66,.64,.82),s); tinte=mix(l,vec3(1.12,.9,.64),clamp(lam*1.15,0.,.9)*(1.-dia)); if(cueva>.5){ uint a=texelFetch(mapaS,(ivec2(floor(A.xy/48.))+oM)&255,0).a; tinte=amb*.8*mix(1.,.8,s)+vec3(.34,.22,.10)*max(lu,float(a>>4)/15.)+aura*.3*float(a&15u)/15.; } nb=(1.-textureLod(nieb,(A.xy-rNieb.xy)/rNieb.zw,0.).r)*.86; prof=c.z*.5+.5; gl_Position=vec4(((pie+k)*esc-des)/pant*2.-1.,c.z,1.); }`;
+// las figuras se pintan ya sobre la pantalla (no en el dibujo pequeño), para que al andar no den saltitos; lo que las tapa sale de la profundidad del dibujo
+export const F_FIG = COMUN + `uniform sampler2D figu,pr; uniform float cueva,esc; uniform vec2 des; in vec2 uv; flat in vec3 tinte; flat in float nb,prof,tras; out vec4 o; vec4 l(vec2 p){ return texelFetch(figu,ivec2(p),0); }
+void main(){ bool tapa=prof>texelFetch(pr,ivec2((gl_FragCoord.xy+des)/esc),0).r; if(tapa&&tras<.5) discard; vec4 c; float w=abs(dFdx(uv.x));
+ if(w<1.){ vec2 u=uv-.5,b=floor(u),f=clamp((u-b-.5)/w+.5,0.,1.); c=mix(mix(l(b),l(b+vec2(1.,0.)),f.x),mix(l(b+vec2(0.,1.)),l(b+1.),f.x),f.y); } else { c=vec4(0.); for(int i=0;i<4;i++) c+=l(floor(uv+w*.27*vec2(float((i&1)*2-1),float((i>>1)*2-1))))*.25; }
+ if(c.a<.08) discard; if(tapa){ o=vec4(mix(c.rgb,vec3(.55,.8,1.)*c.a,.55),c.a)*.5; return; } o=vec4(mix(min(c.rgb*tinte,vec3(c.a)),(cueva>.5?vec3(.02,.02,.05):vec3(.10,.10,.17))*c.a,cueva>.5?min(1.,nb*1.16):nb),c.a); }`;
 export const V_TODO = `#version 300 es
 void main(){ gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0.,1.); }`;
 // contornos y paletas: las mismas reglas que la versión dibujada
 export const F_TINTA = `#version 300 es
-precision highp float; precision highp int; precision highp sampler2D; uniform sampler2D c0,c1,pr,pal; uniform ivec2 tam; uniform float dia,bajo,sel,cueva; uniform vec3 amb,aura; uniform sampler2D capa,nieb; uniform vec4 rCapa,rNieb; uniform vec3 R,U,V,foco; uniform vec2 med; out vec4 o;
-void main(){ ivec2 k=ivec2(gl_FragCoord.xy); float z=texelFetch(pr,k,0).r; vec4 a=texelFetch(c0,k,0),b=texelFetch(c1,k,0); ivec2 v[4]=ivec2[4](ivec2(1,0),ivec2(-1,0),ivec2(0,1),ivec2(0,-1)); vec3 fondo=cueva>.5?vec3(.02,.02,.05):mix(vec3(.05,.08,.24),vec3(.08,.165,.41),dia); bool borde=false,oro=false; int id=int(a.r*255.+.5); bool brilla=(id&128)!=0,fijo=(id&64)!=0; float t=a.g*10.-2.; bool humo=a.b+a.a<.001; { int hb=int(a.a*255.+.5)>>6; id|=hb<<8; a.a-=float(hb)*64./255.; }
- for(int i=0;i<4;i++){ ivec2 q=k+v[i]; if(any(lessThan(q,ivec2(0)))||any(greaterThanEqual(q,tam))) continue; float y=texelFetch(pr,q,0).r; vec4 g=texelFetch(c0,q,0); g.a-=float(int(g.a*255.+.5)>>6)*64./255.; vec4 n=texelFetch(c1,q,0); bool h=g.b+g.a<.001;
+precision highp float; precision highp int; precision highp sampler2D; uniform sampler2D c0,c1,pr,pal; uniform ivec2 tam; uniform float dia,bajo,sel,cueva,fz; uniform vec3 amb,aura; uniform sampler2D capa,nieb; uniform vec4 rCapa,rNieb; uniform vec3 R,U,V,foco; uniform vec2 med; out vec4 o;
+void main(){ ivec2 k=ivec2(gl_FragCoord.xy); float z=texelFetch(pr,k,0).r; vec4 a=texelFetch(c0,k,0),b=texelFetch(c1,k,0); ivec2 v[4]=ivec2[4](ivec2(1,0),ivec2(-1,0),ivec2(0,1),ivec2(0,-1)); vec3 fondo=cueva>.5?vec3(.02,.02,.05):mix(vec3(.05,.08,.24),vec3(.08,.165,.41),dia); bool borde=false,oro=false; int id=int(a.r*255.+.5); bool brilla=(id&128)!=0,fijo=(id&64)!=0; float t=a.g*10.-2.; bool humo=a.b+a.a<.001; { int hb=int(a.a*255.+.5)>>5; id|=hb<<8; a.a-=float(hb)*32./255.; }
+ for(int i=0;i<4;i++){ ivec2 q=k+v[i]; if(any(lessThan(q,ivec2(0)))||any(greaterThanEqual(q,tam))) continue; float y=texelFetch(pr,q,0).r; vec4 g=texelFetch(c0,q,0); g.a-=float(int(g.a*255.+.5)>>5)*32./255.; vec4 n=texelFetch(c1,q,0); bool h=g.b+g.a<.001;
   if(sel>0.&&abs(n.a*255.-sel)<.5&&y<1.&&abs(b.a*255.-sel)>.5) oro=true;
-  if(z==1.){ if(y<1.&&!h) borde=true; continue; } if(y==1.||h||humo) continue; float dd=(z-y)*3200.; bool otro=any(greaterThan(abs(g.ba-a.ba),vec2(.002)));
-  if(otro&&dd>2.2) t=min(t,dd>7.?0.:.8); else if(!otro&&i==0&&!fijo&&abs(dd)<2.5&&n.r-b.r>.3) t+=.9; }
+  if(z==1.){ if(y<1.&&!h) borde=true; continue; } if(y==1.||h||humo) continue; float dd=(z-y)*16000.*fz; bool otro=any(greaterThan(abs(g.ba-a.ba),vec2(.002)));
+  if(otro&&dd>2.2) t=min(t,dd>7.?mix(1.5,0.,smoothstep(.25,.9,fz)):mix(2.6,.8,smoothstep(.25,.9,fz))); else if(!otro&&i==0&&!fijo&&abs(dd)<2.5&&n.r-b.r>.3) t+=.9; }
  if(oro){ o=vec4(1.,.85,.38,1.); return; } if(z==1.){ o=vec4(borde?vec3(.106,.102,.22)*mix(.6,1.,dia):fondo,1.); return; }
- vec2 n2=(vec2(k)+.5)/vec2(tam)*2.-1.; vec2 w=(foco+R*n2.x*med.x+U*n2.y*med.y-V*(z*2.-1.)*1600.).xy;
- vec3 c=texelFetch(pal,ivec2(int(clamp(floor(t+.5),0.,6.)),(id&63)|((id>>2)&192)),0).rgb; int hz=int(b.b*255.+.5); vec3 luzC=amb*(.20+.62*dia)+vec3(.78,.50,.20)*float(hz>>4)/15.+(aura*.78-.12)*float(hz&15)/15.; if(!brilla&&cueva>.5) c*=luzC; else if(!brilla){ vec3 luz=mix(vec3(.36,.44,.82),mix(vec3(1.),vec3(1.1,.9,.72),bajo),dia); luz=mix(luz,vec3(1.12,.92,.66),clamp(b.b*1.25,0.,.92)*(1.-dia)); c*=luz; } if(b.a*255.>249.5){ vec4 d=texture(capa,(w-rCapa.xy)/rCapa.zw); float s=clamp(.32+t*.17,.45,1.08); vec3 l=mix(vec3(.36,.44,.82),vec3(1.),dia); l=mix(l,vec3(1.12,.92,.66),clamp(b.b*1.25,0.,.92)*(1.-dia)); if(cueva>.5) l=luzC; c=c*(1.-d.a)+d.rgb*s*l; }
+ vec2 n2=(vec2(k)+.5)/vec2(tam)*2.-1.; vec2 w=(foco+R*n2.x*med.x+U*n2.y*med.y-V*(z*2.-1.)*8000.).xy;
+ vec3 c=texelFetch(pal,ivec2(int(clamp(floor(t+.5),0.,6.)),(id&63)|((id>>2)&448)),0).rgb; int hz=int(b.b*255.+.5); vec3 luzC=amb*(.20+.62*dia)+vec3(.78,.50,.20)*float(hz>>4)/15.+(aura*.78-.12)*float(hz&15)/15.; if(!brilla&&cueva>.5) c*=luzC; else if(!brilla){ vec3 luz=mix(vec3(.36,.44,.82),mix(vec3(1.),vec3(1.1,.9,.72),bajo),dia); luz=mix(luz,vec3(1.12,.92,.66),clamp(b.b*1.25,0.,.92)*(1.-dia)); c*=luz; } if(b.a*255.>249.5){ vec4 d=texture(capa,(w-rCapa.xy)/rCapa.zw); float s=clamp(.32+t*.17,.45,1.08); vec3 l=mix(vec3(.36,.44,.82),vec3(1.),dia); l=mix(l,vec3(1.12,.92,.66),clamp(b.b*1.25,0.,.92)*(1.-dia)); if(cueva>.5) l=luzC; c=c*(1.-d.a)+d.rgb*s*l; }
  { float ni=1.-texture(nieb,(w-rNieb.xy)/rNieb.zw).r; c=cueva>.5?mix(c,vec3(.02,.02,.05),ni):mix(c,vec3(.10,.10,.17),ni*.86); } o=vec4(min(c,1.),1.); }`;
+// ampliar: cada píxel de dibujo queda como un cuadrado limpio aunque la escala no sea entera (solo se mezcla la raya entre dos)
 export const F_COPIA = `#version 300 es
-precision highp float; uniform sampler2D c0; uniform float s; uniform vec2 des; out vec4 o; void main(){ o=texelFetch(c0,ivec2(floor((gl_FragCoord.xy+des)/s)),0); }`;
+precision highp float; uniform sampler2D c0; uniform float s; uniform vec2 des; out vec4 o; vec3 c(vec2 p){ return texelFetch(c0,ivec2(p),0).rgb; }
+void main(){ vec2 u=(gl_FragCoord.xy+des)/s-.5,b=floor(u),f=clamp((u-b-.5)*s+.5,0.,1.); o=vec4(mix(mix(c(b),c(b+vec2(1.,0.)),f.x),mix(c(b+vec2(0.,1.)),c(b+1.),f.x),f.y),1.); }`;
 
+
+/** mapa de luz: una mancha redonda por cada fuego; donde se pisan manda la más fuerte */
+export const V_LUZ = `#version 300 es
+precision highp float; layout(location=0) in vec3 aF; uniform vec3 rLuz; out vec2 q; void main(){ vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; q=k*80.; gl_Position=vec4((aF.xy+q*aF.z-rLuz.xy)/rLuz.z*2.-1.,0.,1.); }`;
+export const F_LUZ = `#version 300 es
+precision highp float; in vec2 q; out vec4 o; void main(){ o=vec4(1.-smoothstep(8.,78.,length(q)),0.,0.,1.); }`;

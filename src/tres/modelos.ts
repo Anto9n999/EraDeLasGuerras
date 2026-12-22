@@ -1,9 +1,9 @@
 // VISTA 3D: los modelos (Era Tribal). Solo se usa al hornear (scripts/hornear3d.mjs); no viaja en la página.
 // Medidas: una casilla = 48 unidades. Cada modelo está centrado en (0,0), con la puerta hacia +y (el sur del mapa).
 import { Escena, azar, liso } from '../render/iso/modelo';
-import { FUEGOS, P, antorcha, arbol, cantera, choza, granero, hoguera, lenador, lenos, palo, ruido, salon, tipi, totem, trigal, W } from '../render/iso/tribal';
+import { FUEGOS, P, antorcha, arbol, cantera, choza, granero, hoguera, lenador, lenos, palo, ruido, salon, tipi, totem } from '../render/iso/tribal';
 import { mata, tabla, viga } from '../render/iso/casas';
-import { ALDEA, MURALLAS } from './aldea';
+import { ALDEA, CAMPOS, MURALLAS } from './aldea';
 import { FORMACIONES, FORMAS3D, MENUDO, TINTES, conifera, derrubio, faldon, murete, pared, peldanos, sencillo } from './campo';
 import { SITIOS } from './sitios';
 import { MENUDENCIAS, PAISAJES, VAHO } from './paisajes';
@@ -17,7 +17,7 @@ import { INDUSTRIAL } from './industrial';
 import { ETEREO } from './etereo';
 import { BOREAL } from './boreal';
 export { P, TINTES };
-const TRIBALES = ['pesqueria', 'ganaderia', 'despensa', 'mercado', 'cuartel', 'torre', 'trampa', 'foso', 'puesto', 'campo_tiro', 'establo', 'corral', 'criadero', 'domador', 'plaza', 'herbolario', 'oratorio', 'cementerio'];
+const TRIBALES = ['granja0', 'granja1', 'pesqueria', 'ganaderia', 'despensa', 'mercado', 'cuartel', 'torre', 'trampa', 'foso', 'puesto', 'campo_tiro', 'establo', 'corral', 'criadero', 'domador', 'plaza', 'herbolario', 'oratorio', 'cementerio'];
 export const ESC = 52; // lo que sube cada nivel del terreno
 
 const piedraRedonda = (e: Escena, x: number, y: number, i: number) => { e.objeto(); e.bola([x, y, 1.4], 3.2 + azar(i, 3) * 1.2, liso(P.piedra, 0.3)); };
@@ -26,7 +26,7 @@ export function modelos(): Modelo[] {
   const L: Modelo[] = [], m = (n: string, f: (e: Escena) => void, humos: number[][] = []) => { FUEGOS.length = 0; const e = new Escena(); f(e); L.push({ n, e, fuegos: FUEGOS.map((q) => [...q]), humos }); };
   m('salon', (e) => salon(e, 3, 0)); m('hoguera', hoguera, [[0, 0, 24]]); m('granero', (e) => granero(e, 4)); m('lenador', (e) => lenador(e, 6)); m('cantera', (e) => cantera(e, 9)); m('totem', (e) => totem(e, 0)); m('antorcha', (e) => antorcha(e, 0, 0, 0));
   [5, 8, 11].forEach((s, i) => m('choza' + i, (e) => choza(e, s))); m('tienda0', (e) => tipi(e, 2)); m('tienda1', (e) => tipi(e, 7, P.cal, P.azul)); m('tienda2', (e) => tipi(e, 4, P.barro, P.verde));
-  for (let k = 0; k < 2; k++) m('granja' + k, (e) => e.en([-W(0) - 48, -W(0) - 48, 0], 0, () => trigal(e, 0, 0, 2, 2, 0, k ? 'trigo' : 'huerta', 2 + k)));
+  for (const [n, f] of Object.entries(CAMPOS)) m(n, f);
   m('fardos', (e) => { lenos(e, 0, -10, 26, 3); for (let i = 0; i < 5; i++) { e.objeto(); e.bola([-8 + (i % 3) * 8, 14 + (i > 2 ? 7 : 0), 5], 5.4, (u, v) => ({ m: i % 2 ? P.barro : P.cuero, t: v < 4 ? 0.8 : azar(u, v, i) > 0.8 ? -0.6 : 0 })); } });
   for (let k = 0; k < 4; k++) { m('pino' + k, (e) => conifera(e, k * 7 + 3, 8, 42 + k * 9, 14 + k * 1.6, 6 + (k >> 1), k === 2 ? P.hoja : P.pino, (u, v) => ({ m: P.madera, t: azar(u / 1.5, v / 6, k) > 0.6 ? -0.9 : 0 }), 2.3)); m('arbol' + k, (e) => arbol(e, 0, 0, 0, k * 11 + 5, 1.05 + k * 0.13)); m('mata' + k, (e) => mata(e, [0, 0, 0], 4.8 + k * 0.8, k * 5 + 1, k % 2 ? 5 : 0)); }
   for (let k = 0; k < 2; k++) m('roca' + k, (e) => { for (let i = 0; i < 4; i++) { const a = i * 1.7 + k, d = i ? 7 : 0, r = i ? 4 + azar(i, k, 7) * 3 : 9; e.objeto(); e.bola([Math.cos(a) * d, Math.sin(a) * d, r * 0.45], r, (u, v) => ({ m: P.piedra, t: azar(u >> 1, v >> 1, i + k) > 0.75 ? -0.6 : v > 13 && i % 2 === 0 ? 0.6 : 0.2 })); } });

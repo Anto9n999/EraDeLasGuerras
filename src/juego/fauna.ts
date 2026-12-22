@@ -334,18 +334,17 @@ export function ganaderia(granjas: { id: number; nivel: number }[], era: number)
 }
 
 // ---------------- Paseo (posición a partir de la hora) ----------------
-export interface Paseo { x: number; y: number; flip: boolean; mueve: boolean }
+export interface Paseo { x: number; y: number; flip: boolean; mueve: boolean; /** hacia dónde va */ dx: number; dy: number }
 /** Posición de un animal que pasea alrededor de (hx, hy) con un radio: sin estado, solo hora + semilla. */
 export function paseo(hx: number, hy: number, semilla: number, ms: number, radio: number, ritmo = 1): Paseo {
-  const t = (ms / 1000) * 0.18 * ritmo;
+  // el tiempo del paseo no corre siempre igual: va frenando hasta pararse, descansa y vuelve a arrancar (antes se paraban las patas pero el cuerpo seguía resbalando)
+  const t0 = (ms / 1000) * 0.13 * ritmo, w = 1.7, fase = t0 * w + semilla, t = t0 - Math.sin(fase) / w, anda = 1 - Math.cos(fase);
   const f1 = 0.6 + azar(semilla, 1, 8811) * 0.9, f2 = 0.6 + azar(semilla, 2, 8812) * 0.9;
   const p1 = azar(semilla, 3, 8813) * 6.28, p2 = azar(semilla, 4, 8814) * 6.28;
   const pos = (u: number) => [hx + Math.sin(u * f1 + p1) * radio, hy + Math.sin(u * f2 + p2) * radio * 0.75] as const;
-  const [x, y] = pos(t), [x2, y2] = pos(t + 0.05);
+  const [x, y] = pos(t), [x2, y2] = pos(t + 0.02);
   const dx = x2 - x, dy = y2 - y;
-  // se para a ratos: mientras el seno de otra onda es alto, se queda quieto un momento (el tiempo no avanza)
-  const parado = Math.sin(t * 0.9 + semilla) > 0.55;
-  return { x, y, flip: dx < 0, mueve: !parado && Math.hypot(dx, dy) > 0.0004 };
+  return { x, y, dx, dy, flip: dx < 0, mueve: anda > 0.35 };
 }
 
 // ---------------- Fauna salvaje por el mapa ----------------
@@ -421,12 +420,12 @@ export function vidaFauna(id: IdFauna): number {
   const c = FAUNA[id].caza;
   return Math.round(6 + (c?.comida ?? 10) * 0.35 + FAUNA[id].tam * 6);
 }
-/** Velocidad al huir (casillas/s). Siempre algo menos que el Rey a pie (6), para que se les pueda dar alcance. */
+/** Velocidad al huir (casillas/s). Siempre algo menos que el Rey a pie (3,8), para que se les pueda dar alcance. */
 export function velHuida(id: IdFauna): number {
   const d = FAUNA[id];
-  if (d.hab === 'aire') return 4.6;
-  if (d.hab === 'agua') return 3;
-  return d.tam >= 1.8 ? 3.2 : d.tam <= 0.5 ? 3.6 : 4.4;
+  if (d.hab === 'aire') return 2.6;
+  if (d.hab === 'agua') return 1.7;
+  return d.tam >= 1.8 ? 2 : d.tam <= 0.5 ? 2.3 : 2.9;
 }
 export const DIST_SUSTO = 5.5; // a esta distancia del Rey se ponen nerviosos y se alejan
 export const SUSTO_GOLPE = 4; // segundos huyendo a toda prisa tras recibir un golpe

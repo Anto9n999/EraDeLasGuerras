@@ -131,6 +131,10 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 
 ## PENDIENTE (lo único que queda anotado)
+- **PEDIDO GRANDE DEL USUARIO TRAS JUGAR (22-12-2026; en marcha).** Lista 1: menús muy liosos (rehacer a lo Cities Skylines / Kingdoms and Castles / Civ VI), rampas = camino, botones colocar/eliminar camino, ir y venir de lejos sin tirones, más zoom e inclinación, todo más lento, combate del Rey, ver la ciudad entera con modelos buenos, oleadas más tarde y espaciadas, música calmada en la ciudad, granja con campos de uno en uno, empezar con 5 vecinos, solo 3D, luces, Z1 más grande.
+  Lista 2: mazmorras/criptas horribles (y sin Rey), paredes de acantilado con cuerpo, animales con fallos, árbol de habilidades claro para el novato, bloquear cosas hasta su momento, voladores ignoran el terreno, disparar de arriba abajo, más rampas, fluidez.
+  HECHO en 0.99.406: 3D único modo (`?2d` solo para pruebas o si no hay WebGL2), fluidez, cámara, ritmo (`VEL_REY`, `C.RITMO`, `PRIMERA_HORDA`/`ENTRE_HORDAS`, `E.ritmoLlegada`), rampas=camino, colocar/eliminar (`trazoQuita`), campos (`parcelas.ts` + `elegirCampos`), paredes con cuerpo (`chocaRoca`), voladores (`v.aire`).
+- **CÓMO VA LA VISTA 3D POR DENTRO (0.99.406).** Zoom continuo y común a las dos vistas en `src/tres/escala.ts`. Cerca se ve hasta ~100 casillas de radio (la ciudad entera): cada trozo guarda sus piezas de grande a pequeña y de lejos deja de pintar las menudas (`seNotan`). El suelo es un mapa circular de 256×256 que se rellena por teselas de 16 (`asegura` en `vista.ts`). Las luces de noche van en un mapa de luz (todas, sin límite). La sombra solo se rehace si cambia el sol, llega un trozo o la cámara sale de su zona. Personajes a resolución de pantalla. De cerca a lejos hay fundido entre lienzos (`cambiarLienzo`), y los trozos de cerca se preparan antes de llegar (`preparar3D`).
 - **PASO A 3D (decidido por el usuario el 22-12-2026).** El juego publicado NO se toca hasta que le guste. Decisiones: edificios y mundo en 3D
   con aspecto de pixel art y cámara libre; PERSONAJES EN 2D con los dibujos y las 4 vistas de ahora (lámina que mira a la cámara, sombra propia); se RECORTA
   contenido y se vuelve a meter en tandas pequeñas, de lo más esencial a lo menos, dando SIEMPRE una estimación antes de cada tanda; se empieza por la
@@ -144,7 +148,7 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   con el oratorio, y los incendios, la delincuencia, las calamidades y los espías esperan a la Era del Hierro (`era` en `ritmo.ts`). Un test vigila que la Tribal no pida nada de después.
   Los bocetos 3D de muchos edificios medievales ya están en `src/tres/aldea.ts` (no se hornean hasta añadirlos en `TRIBALES` de `modelos.ts` y en `MODELOS`); los de aspecto tribal habrá que vestirlos de medieval.
   **Regla (usuario, 22-12): se REUTILIZAN los menús, reglas, partidas y contenido; solo cambia cómo se ven el terreno y los edificios.** Nada de juego aparte.
-  Se enciende en Ajustes («Vista 3D») o con `?3d` en la dirección; apagada de fábrica y entonces todo va como siempre.
+  Es el único modo del juego desde 0.99.406 (pedido del usuario); `?2d` solo para pruebas.
   Cómo va: `src/tres/modelos.ts` (modelos, solo se usa al hornear) → `scripts/hornear3d.mjs` → `public/mundo3d.bin` (lo hacen solos `dev` y `build`; no se sube) →
   `src/tres/motor.ts` + `sombreado.ts` (WebGL2) ← `src/tres/vista.ts` (mundo del juego → trozos de 16 casillas). En main.ts, buscar «VISTA 3D» y `dibujar3D`:
   capa del suelo (calles, parcelas) en un lienzo, y cada personaje o edificio SIN modelo se pinta con su función de siempre en una celda y se planta de pie en el mundo.
@@ -190,7 +194,7 @@ Falta en 3D: el subsuelo de la Z5 y los campamentos, nidos y cuevas vistos de le
 con `enEpoca(6, …)`: piedra azul con runas, lajas de pizarra, plata y fuego azul (`azul`), SIN nieve; colores con `POLAR`, prefijo `n_`, murallas `mura6*`.
 `eco.era` nunca pasa de 5: la ciudad se VE polar con `eraVista()` (main.ts) = Éter + `polarAbierta()`. El atlas ocupa ya casi 4 capas (64 MB en la tarjeta) y el archivo 10 MB:
 si hiciera falta aligerar, separar los modelos por era y cargar solo la que se usa.
-El 3D sigue APAGADO de fábrica hasta que el usuario lo pruebe en el PC (decidido el 22-12). Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Para quitar el 2D del todo falta además que la vista lejana (zoom < 20, `en3D`) sea también 3D.
+Con esto TODOS los edificios tienen modelo. Siguiente: la vista lejana en 3D. Para quitar el 2D del todo falta además que la vista lejana (zoom < 20, `en3D`) sea también 3D.
   **CASTILLO MODULAR (usuario, 22-12, a lo Kingdoms and Castles; v0.99.392):** reglas en `src/juego/alcazar.ts` (`eco.alcazar`: casilla + cadena de plantas; 10 estancias con su ventaja en `ESTANCIAS`), modelos `k_*` en `src/tres/alcazar.ts`, qué trozo va en cada casilla en `src/tres/alcazarPiezas.ts`; en main.ts buscar «CASTILLO MODULAR». Desde la Era del Hierro y nivel 3. El núcleo deja de ensanchar en el nivel 4 (`tamTras`): gana altura (`nucleo`), y lo demás lo amplía el jugador. Con las eras 3-5 en 3D habrá que darle su aspecto de cada era.
 - Pulir el juego y el contenido (pedido 19-12-2026): errores, cosas feas, equilibrio, textos. Sin inventar sistemas nuevos.
 - Sagas (v0.99.376, hechas): Z2 «La Gaviota Negra» (interrogando), Z4 «El reino que no estaba», Z5 «La armadura vacía». Textos en
@@ -204,7 +208,6 @@ El 3D sigue APAGADO de fábrica hasta que el usuario lo pruebe en el PC (decidid
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.394: Era del Hierro en 3D completa: 61 edificios más (fe, comercio, gobierno, espectáculos, academia, puerto y colonias). Las plataformas de secuoya sostienen de verdad lo que construyes encima y las carretas ya no pasan por encima de los tejados.
 - v0.99.395: Era del Vapor en 3D: 28 edificios nuevos (templos, minas, fábricas, universidad, estación, torre tesla, Coloso, zepelines, grandes centrales de emergencias) y todos los anteriores, el castillo y las murallas cambian de aspecto. La central de bomberos, la jefatura y el hospital general llegan ahora en esta era. Arreglado el rayado del suelo con el sol bajo.
 - v0.99.396: Era Industrial en 3D: 29 edificios nuevos (catedral, acería, laminadora, fábrica de locomotoras, terminal de carga, pozo de mina, fuerte, banco, galería, observatorio...) y todos los anteriores, el castillo y las murallas cambian a hormigón, chapa y asfalto. Monasterio, leprosería y orfanato llegan ya en la medieval. La sanidad lleva siempre cruz blanca sobre fondo rojo, en 3D y en 2D.
 - v0.99.397: Era del Éter en 3D: 13 edificios nuevos (pozo y destilería de éter, colegio, jardín flotante, hangar, faro, Gran Reloj, basílica, sala de reliquias, panteón, templo del dragón, jardín de sanación y sanatorio) y todos los anteriores, el castillo y las murallas cambian a mármol y cristal. Abadía, campanario y relicario llegan ya en la medieval, y el templo de engranajes en la del Vapor.
@@ -216,3 +219,4 @@ El 3D sigue APAGADO de fábrica hasta que el usuario lo pruebe en el PC (decidid
 - v0.99.403: Las cuevas de la Zona 5 en 3D: 20 biomas con su propia luz, plantas, cristales, lava y paredes en terrazas, de cerca y de lejos
 - v0.99.404: La vista de lejos, rehecha como una maqueta limpia y varias veces más rápida: colores lisos, árboles y edificios de pocas caras, y campamentos, nidos, minerales, cuevas y torres en 3D
 - v0.99.405: Mar con olas de verdad en 3D: el agua sube y baja, rompe en la orilla, los barcos se mecen y dejan estela, y con tormenta se embravece. Todos los biomas mejorados: dunas, pozas termales, brea, chatarra, cristales gigantes, hielo azul con grietas, vetas de éter, pilares de roca, flores gigantes y más.
+- v0.99.406: Respuesta a la prueba del usuario, tanda 1: el 3D es el único modo; zoom continuo y sin tirones, la ciudad entera se ve con los modelos buenos, luces estables; todo se mueve más despacio; se empieza con 5 vecinos; la primera oleada llega a los 25 minutos y luego cada 14; las rampas cuentan como camino; botones Colocar y Eliminar; la granja solo necesita sitio para el edificio y sus campos se eligen de uno en uno; las paredes de roca tienen cuerpo

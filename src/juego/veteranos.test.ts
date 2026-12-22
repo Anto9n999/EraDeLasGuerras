@@ -119,6 +119,6 @@ describe('tropas nuevas (v0.42)', () => {
       C.actualizarCombate(c, env({ rey: { x: 5000, y: 5000 } }), 0.2);
       return u.x - 5000;
     };
-    expect(avanza('lagarto_explorador')).toBeGreaterThan(avanza('lancero') + 0.5);
+    expect(avanza('lagarto_explorador')).toBeGreaterThan(avanza('lancero') + 0.3);
   });
 });
