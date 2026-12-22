@@ -49,7 +49,7 @@ export function calavera(e: Escena, x: number, y: number, z: number, k: number) 
   b(0, 0, 0, 7.5); b(0, 6, -2, 6); b(0, 11, -3.5, 5); b(0, 15.5, -4.5, 4); e.objeto(); for (const s of [-1, 1]) { b(s * 4.6, 4.8, 1.6, 2.7, liso(P.metal, -2)); b(s * 1.7, 18.6, -3.4, 0.9, liso(P.metal, -2)); for (let i = 0; i < 4; i++) b(s * (4.2 - i * 0.4), 8 + i * 3, -7.6, 1.3, H(1)); for (let i = 0; i < 8; i++) b(s * (6 + i * 2.3), -2 - i * 0.5, 4 + i * i * 0.32, 2.9 - i * 0.28, H(i > 5 ? -1.4 : -0.3)); }
 }
 
-export const FUEGOS: [number, number, number, number][] = []; // dónde arde y cómo de grande
+export const FUEGOS: number[][] = []; // dónde arde y cómo de grande
 let suelto: V3 = [0, 0, 0]; const aqui = (p: V3, r: number): V3 => { const q: V3 = r === 0 ? p : r === 1 ? [-p[1], p[0], p[2]] : r === 2 ? [-p[0], -p[1], p[2]] : [p[1], -p[0], p[2]]; return suma(suelto, q); };
 export function antorcha(e: Escena, x: number, y: number, z: number, r = 0) { const p = aqui([x, y, z + 29], r); FUEGOS.push([...p, 0.34]); e.objeto(); palo(e, [x, y, z], [x, y, z + 26], 1.4, viga(3)); e.cilindro([x, y, z + 23], 2, 5, (t) => 2 + t * 1.2, liso(P.cuero, -1), liso(P.oro, 1)); }
 export const vasija = (e: Escena, x: number, y: number, r: number, m = P.roja) => { e.objeto(); e.cilindro([x, y, 0], 2, r * 2, (t) => r * (0.65 + Math.sin(t * 2.9) * 0.45), (_, v) => ({ m: v > r && v < r * 1.4 ? P.cal : m, t: 0.2 }), liso(P.metal, -1), 6); };

@@ -5,6 +5,7 @@ import { FUEGOS, P, antorcha, arbol, cantera, choza, granero, hoguera, lenador, 
 import { mata, tabla, viga } from '../render/iso/casas';
 import { ALDEA, MURALLAS } from './aldea';
 import { FORMACIONES, FORMAS3D, MENUDO, TINTES, derrubio, faldon, pared } from './campo';
+import { SITIOS } from './sitios';
 export { P, TINTES };
 const TRIBALES = ['pesqueria', 'ganaderia', 'despensa', 'mercado', 'cuartel', 'torre', 'trampa', 'foso', 'puesto', 'campo_tiro', 'establo', 'corral', 'criadero', 'domador', 'plaza', 'herbolario', 'oratorio', 'cementerio'];
 export const ESC = 52; // lo que sube cada nivel del terreno
@@ -22,6 +23,7 @@ export function modelos(): Modelo[] {
   for (const est of ['s', 'e', 'c']) for (const rem of [0, 1]) for (let k = 0; k < 3; k++) m(`pared${est}${rem}${k}`, (e) => pared(e, est, rem, k, ESC));
   m('faldon', faldon); for (let k = 0; k < 3; k++) m('derrubio' + k, (e) => derrubio(e, k));
   for (const [pre, l] of [['a_', FORMAS3D], ['p_', MENUDO], ['f_', FORMACIONES]] as const) for (const [n, f] of Object.entries(l)) for (let k = 0; k < 2; k++) m(pre + n + k, (e) => { f(e, k); if (pre === 'a_') e.escalar(1.18 + k * 0.24); else if (pre === 'p_') e.escalar(1.1); }, n === 'fumarola' ? [[0, 0, 20]] : []);
+  for (const [n, f] of Object.entries(SITIOS)) m('s_' + n, f, n === 'mz_forja' ? [[24, -14, 108]] : n === 'descanso' ? [[0, 14, 16]] : n === 'fortalezacaida' ? [[-60, 10, 20], [70, -30, 20]] : []);
   m('cascada', (e) => { e.objeto(); e.marca = 2; e.cara([-24, 1.5, ESC], [48, 0, 0], [0, 0, -ESC], [0, 1, 0], (u, v) => { const q = ruido(u / 3.2, v / 40, 43); return { m: P.agua, t: v > ESC - 7 ? 6 : v < 3 ? 5 : q > 0.66 ? 5.6 : q > 0.4 ? 4.4 : 3.4, fijo: true }; }); e.marca = 0; });
   // marcas de las casillas al colocar un edificio, y flecha de la puerta
   for (const [n, p, t] of [['si', P.hierba, 6], ['no', P.roja, 4]] as const) m(n, (e) => { e.objeto(); e.cara([-24, -24, 0.9], [48, 0, 0], [0, 48, 0], [0, 0, 1], (u, v) => { const d = Math.min(u, v, 48 - u, 48 - v); return d < 1 ? null : d < 3 ? { m: p, t, fijo: true } : (Math.floor(u) + Math.floor(v)) % 2 ? null : { m: p, t: t - 1, fijo: true }; }, false); });

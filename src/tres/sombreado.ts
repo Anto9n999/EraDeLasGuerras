@@ -30,7 +30,7 @@ void salida(vec2 tx,vec3 P,vec3 N,vec2 G){ int id=int(tx.x*255.+.5); if(id==255)
  for(int i=0;i<10;i++){ vec3 d=faro[i].xyz-P; float l=length(d)/faro[i].w; lam=max(lam,(1.-smoothstep(8.,78.,l))*(.45+.55*max(0.,dot(N,normalize(d))))); } lam*=smoothstep(.35,.8,noche);
  if(!fijo){ float d=dot(N,S),b; if(d<=0.) b=1.25+d*.5; else { vec3 p=P+N*.9; float s=max(tapado(mS,p,cS,sM.x),tapado(mD,p,dC,sM.y)); b=1.6+(s>.5?.25:3.2)*d; } to+=mix(1.9+.7*N.z+.25*N.y,b,dia)+lam*1.7; }
  else if(pal==int(vid)&&to>1.25&&noche>.45&&h1(floor(G.x*.5)+G.y*7.)>.3){ pal=int(oro); to=to>3.?5.:4.; brilla=true; } else if(pal==int(oro)&&to>4.) brilla=true;
- vec2 nv=vec2(dot(N,R),dot(N,U)); o0=vec4((float(pal&63)+(fijo?64.:0.)+(brilla?128.:0.))/255.,clamp((to+2.)/10.,0.,1.),mod(G.x,256.)/255.,(floor(G.x/256.)+(pal>63?128.:0.))/255.); o1=vec4(nv*.5+.5,lam,G.y/255.); }
+ vec2 nv=vec2(dot(N,R),dot(N,U)); o0=vec4((float(pal&63)+(fijo?64.:0.)+(brilla?128.:0.))/255.,clamp((to+2.)/10.,0.,1.),mod(G.x,256.)/255.,(mod(floor(G.x/256.),64.)+float(pal>>6)*64.)/255.); o1=vec4(nv*.5+.5,lam,G.y/255.); }
 `;
 export const SUELO = `uniform highp usampler2D mapaS; uniform ivec2 oS,oM; uniform float pArena,pBarro,pAgua,pRoja;
 uint hh(ivec2 p,uint s){ uint h=uint(p.x)*374761393u+uint(p.y)*668265263u+s*2246822519u; h=(h^(h>>13))*1274126177u; return h^(h>>16); }
@@ -81,14 +81,14 @@ void main(){ gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0.,1.); }
 // contornos y paletas: las mismas reglas que la versión dibujada
 export const F_TINTA = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; uniform sampler2D c0,c1,pr,pal; uniform ivec2 tam; uniform float dia,bajo,sel; uniform sampler2D capa,nieb; uniform vec4 rCapa,rNieb; uniform vec3 R,U,V,foco; uniform vec2 med; out vec4 o;
-void main(){ ivec2 k=ivec2(gl_FragCoord.xy); float z=texelFetch(pr,k,0).r; vec4 a=texelFetch(c0,k,0),b=texelFetch(c1,k,0); ivec2 v[4]=ivec2[4](ivec2(1,0),ivec2(-1,0),ivec2(0,1),ivec2(0,-1)); vec3 fondo=mix(vec3(.05,.08,.24),vec3(.08,.165,.41),dia); bool borde=false,oro=false; int id=int(a.r*255.+.5); bool brilla=(id&128)!=0,fijo=(id&64)!=0; float t=a.g*10.-2.; bool humo=a.b+a.a<.001; if(a.a>.5){ id|=256; a.a-=128./255.; }
- for(int i=0;i<4;i++){ ivec2 q=k+v[i]; if(any(lessThan(q,ivec2(0)))||any(greaterThanEqual(q,tam))) continue; float y=texelFetch(pr,q,0).r; vec4 g=texelFetch(c0,q,0); if(g.a>.5) g.a-=128./255.; vec4 n=texelFetch(c1,q,0); bool h=g.b+g.a<.001;
+void main(){ ivec2 k=ivec2(gl_FragCoord.xy); float z=texelFetch(pr,k,0).r; vec4 a=texelFetch(c0,k,0),b=texelFetch(c1,k,0); ivec2 v[4]=ivec2[4](ivec2(1,0),ivec2(-1,0),ivec2(0,1),ivec2(0,-1)); vec3 fondo=mix(vec3(.05,.08,.24),vec3(.08,.165,.41),dia); bool borde=false,oro=false; int id=int(a.r*255.+.5); bool brilla=(id&128)!=0,fijo=(id&64)!=0; float t=a.g*10.-2.; bool humo=a.b+a.a<.001; { int hb=int(a.a*255.+.5)>>6; id|=hb<<8; a.a-=float(hb)*64./255.; }
+ for(int i=0;i<4;i++){ ivec2 q=k+v[i]; if(any(lessThan(q,ivec2(0)))||any(greaterThanEqual(q,tam))) continue; float y=texelFetch(pr,q,0).r; vec4 g=texelFetch(c0,q,0); g.a-=float(int(g.a*255.+.5)>>6)*64./255.; vec4 n=texelFetch(c1,q,0); bool h=g.b+g.a<.001;
   if(sel>0.&&abs(n.a*255.-sel)<.5&&y<1.&&abs(b.a*255.-sel)>.5) oro=true;
   if(z==1.){ if(y<1.&&!h) borde=true; continue; } if(y==1.||h||humo) continue; float dd=(z-y)*3200.; bool otro=any(greaterThan(abs(g.ba-a.ba),vec2(.002)));
   if(otro&&dd>2.2) t=min(t,dd>7.?0.:.8); else if(!otro&&i==0&&!fijo&&abs(dd)<2.5&&n.r-b.r>.3) t+=.9; }
  if(oro){ o=vec4(1.,.85,.38,1.); return; } if(z==1.){ o=vec4(borde?vec3(.106,.102,.22)*mix(.6,1.,dia):fondo,1.); return; }
  vec2 n2=(vec2(k)+.5)/vec2(tam)*2.-1.; vec2 w=(foco+R*n2.x*med.x+U*n2.y*med.y-V*(z*2.-1.)*1600.).xy;
- vec3 c=texelFetch(pal,ivec2(int(clamp(floor(t+.5),0.,6.)),(id&63)|((id>>2)&64)),0).rgb; if(!brilla){ vec3 luz=mix(vec3(.36,.44,.82),mix(vec3(1.),vec3(1.1,.9,.72),bajo),dia); luz=mix(luz,vec3(1.12,.92,.66),clamp(b.b*1.25,0.,.92)*(1.-dia)); c*=luz; } if(b.a*255.>249.5){ vec4 d=texture(capa,(w-rCapa.xy)/rCapa.zw); float s=clamp(.32+t*.17,.45,1.08); vec3 l=mix(vec3(.36,.44,.82),vec3(1.),dia); l=mix(l,vec3(1.12,.92,.66),clamp(b.b*1.25,0.,.92)*(1.-dia)); c=c*(1.-d.a)+d.rgb*s*l; }
+ vec3 c=texelFetch(pal,ivec2(int(clamp(floor(t+.5),0.,6.)),(id&63)|((id>>2)&192)),0).rgb; if(!brilla){ vec3 luz=mix(vec3(.36,.44,.82),mix(vec3(1.),vec3(1.1,.9,.72),bajo),dia); luz=mix(luz,vec3(1.12,.92,.66),clamp(b.b*1.25,0.,.92)*(1.-dia)); c*=luz; } if(b.a*255.>249.5){ vec4 d=texture(capa,(w-rCapa.xy)/rCapa.zw); float s=clamp(.32+t*.17,.45,1.08); vec3 l=mix(vec3(.36,.44,.82),vec3(1.),dia); l=mix(l,vec3(1.12,.92,.66),clamp(b.b*1.25,0.,.92)*(1.-dia)); c=c*(1.-d.a)+d.rgb*s*l; }
  c=mix(c,vec3(.10,.10,.17),(1.-texture(nieb,(w-rNieb.xy)/rNieb.zw).r)*.86); o=vec4(min(c,1.),1.); }`;
 export const F_COPIA = `#version 300 es
 precision highp float; uniform sampler2D c0; uniform float s; uniform vec2 des; out vec4 o; void main(){ o=texelFetch(c0,ivec2(floor((gl_FragCoord.xy+des)/s)),0); }`;

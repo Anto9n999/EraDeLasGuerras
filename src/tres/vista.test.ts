@@ -1,3 +1,4 @@
+import main from '../main.ts?raw';
 import { expect, test } from 'vitest';
 import { modelos } from './modelos';
 import { CASTILLO, MODELOS } from './vista';
@@ -15,4 +16,11 @@ test('toda la Era Tribal tiene modelo 3D, y andamio de su tamaño', () => {
   const hay = new Set(modelos().map((m) => m.n)), T = (Object.keys(DEF) as TipoEd[]).filter((t) => (DEF[t].era ?? 1) === 1 && !['aeropuerto', 'santuario_norte', 'pabellon_princesas', 'forja_ascenso'].includes(t)); // esos cuatro los abre un hallazgo lejano, no la aldea
   expect(T.length).toBe(24);
   for (const t of T) { expect(MODELOS[t]?.(1, 0), t).toBeTruthy(); const [w, h] = tam({ tipo: t }, 0); expect(hay.has(`obra${w}${h}`), `${t} ${w}x${h}`).toBe(true); }
+});
+test('los sitios para explorar que pide main.ts tienen modelo', () => {
+  const hay = new Set(modelos().map((m) => m.n));
+  const piden = [...main.matchAll(/'(s_[a-z_]+[0-9]?)'/g)].map((m) => m[1]).flatMap((n) => (hay.has(n) ? [n] : [n + '0', n + '1'])); // los que acaban en número lo llevan aparte
+  expect(piden.length).toBeGreaterThan(25);
+  for (const n of piden) expect(hay.has(n) || n === 's_campamento0', n).toBe(true);
+  for (const n of ['torre', 'estatua', 'arbolgigante', 'faro', 'arcoviejo', 'obelisco', 'descanso', 'atalaya', 'estatuarey', 'trono', 'guarida', 'mz_cripta', 'mz_templo', 'mz_forja', 'mz_nido', 'mz_cubil', 'campamento2', 'campamento3']) expect(hay.has('s_' + n), n).toBe(true);
 });

@@ -1,7 +1,7 @@
 {
   "name": "era-de-las-guerras",
   "private": true,
-  "version": "0.99.389",
+  "version": "0.99.390",
   "type": "module",
   "description": "Era de las Guerras — city builder 2D online con ejército (fantasía + steampunk)",
   "scripts": {

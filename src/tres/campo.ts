@@ -8,11 +8,11 @@ export const TINTES = {
   copa: ['#0f2c3d', '#164a43', '#216b47', '#38904b', '#62b351', '#9ad461', '#d4ee89'], tronco: ['#26152b', '#402230', '#613635', '#84503e', '#a8704a', '#cb9660', '#ecc58d'], fruto: ['#6a1a49', '#9a2851', '#d03c5d', '#f0607b', '#ff94a1', '#ffc4c5', '#fff0eb'],
 };
 const C = TINTES.copa, R = TINTES.tronco, F = TINTES.fruto;
-const hoja = (s: number, m = C, t = 0): Tinta => (u, v) => { const q = azar(u >> 1, v >> 1, s); return { m, t: t + (q > 0.7 ? 0.9 : q < 0.24 ? -0.7 : 0.1) + (azar(u, v, s + 1) > 0.88 ? 0.7 : 0) }; };
+export const hoja = (s: number, m = C, t = 0): Tinta => (u, v) => { const q = azar(u >> 1, v >> 1, s); return { m, t: t + (q > 0.7 ? 0.9 : q < 0.24 ? -0.7 : 0.1) + (azar(u, v, s + 1) > 0.88 ? 0.7 : 0) }; };
 const corteza = (s: number, m = R): Tinta => (u, v) => ({ m, t: azar(u / 1.5, v / 7, s) > 0.62 ? -0.9 : azar(u / 2, v / 5, s + 5) > 0.82 ? 0.7 : 0.1 });
-const roca = (s: number, m = P.piedra, t = 0): Tinta => (u, v) => { const q = azar(u / 3, v / 2.4, s); return { m, t: t + (q > 0.78 ? 0.6 : q < 0.2 ? -0.7 : 0.1) }; };
+export const roca = (s: number, m = P.piedra, t = 0): Tinta => (u, v) => { const q = azar(u / 3, v / 2.4, s); return { m, t: t + (q > 0.78 ? 0.6 : q < 0.2 ? -0.7 : 0.1) }; };
 /** piedra angulosa de n lados, más estrecha arriba */
-function piedra(e: Escena, x: number, y: number, z: number, r: number, h: number, s: number, tinta: Tinta, n = 6) { e.objeto(); const k = 0.5 + azar(s, 1, 9) * 0.25; cono(e, [x, y, z], r, r * k, h, n, (u, v) => tinta(u + s * 9, v)); const q = r * k; e.cara([x - q, y - q, z + h], [2 * q, 0, 0], [0, 2 * q, 0], [0, 0, 1], (a, b) => (Math.hypot(a - q, b - q) > q * 0.98 ? null : { ...tinta(a, b + 40)!, t: tinta(a, b + 40)!.t + 0.3 })); }
+export function piedra(e: Escena, x: number, y: number, z: number, r: number, h: number, s: number, tinta: Tinta, n = 6) { e.objeto(); const k = 0.5 + azar(s, 1, 9) * 0.25; cono(e, [x, y, z], r, r * k, h, n, (u, v) => tinta(u + s * 9, v)); const q = r * k; e.cara([x - q, y - q, z + h], [2 * q, 0, 0], [0, 2 * q, 0], [0, 0, 1], (a, b) => (Math.hypot(a - q, b - q) > q * 0.98 ? null : { ...tinta(a, b + 40)!, t: tinta(a, b + 40)!.t + 0.3 })); }
 /** hoja larga que sale de un punto y se vence: dos tramos planos, vistos por las dos caras */
 function penca(e: Escena, c: V3, a: number, largo: number, ancho: number, sube: number, cae: number, m: string[], s: number, peine = 2.4) {
   const d: V3 = [Math.cos(a), Math.sin(a), 0], t: V3 = [-d[1], d[0], 0]; let o: V3 = [...c]; const L = largo / 2;

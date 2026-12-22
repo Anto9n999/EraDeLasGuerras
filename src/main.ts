@@ -3292,7 +3292,7 @@ const santuariosCerca = (r: number) => ET.santuariosEn(estado.rey.x - r, estado.
 function leyendasCerca(): C.Campamento[] {
   const r = estado.rey, R = 60;
   const jefes = LY.guaridasEn(r.x - R, r.y - R, r.x + R, r.y + R, M.tipoEn).filter((g) => !LY.jefeMarino(g.jefe) || estado.mil.navegando);
-  return [...jefes, ...LY.ruinasEn(r.x - R, r.y - R, r.x + R, r.y + R, M.tipoEn)];
+  return [...jefes.map((g) => ({ clave: g.clave, x: g.x, y: g.y, nivel: g.nivel })), /* sin su `jefe`: ahí es un nombre, no una tropa, y colgaba el combate */ ...LY.ruinasEn(r.x - R, r.y - R, r.x + R, r.y + R, M.tipoEn)];
 }
 function leyendasVisibles(): (LY.Guarida | LY.Ruina)[] { return memoVista('ley', leyendasVisibles0); }
 function leyendasVisibles0(): (LY.Guarida | LY.Ruina)[] {
@@ -4826,7 +4826,7 @@ $('dlg-rey').addEventListener('click', (e) => {
 const memoVistas = new Map<string, { k: string; t: number; v: unknown[] }>();
 let memoAMedias = false;
 /** v0.99.371: búsqueda de celdas del mapa con un límite de tiempo por fotograma (ver presupuestoCelda.ts). */
-function celdasConTiempo<T>(f: () => T, ms = 3): T { if (zDet() < 3) ms = Math.min(ms, 1); /* v0.99.372: vista lejos, más despacio */ const r = PCB.conPresupuesto(ms, f); if (!r.completo) memoAMedias = true; return r.v; }
+function celdasConTiempo<T>(f: () => T, ms = 3): T { if (zDet() < 3) ms = Math.min(ms, 1); /* v0.99.372: vista lejos, más despacio */ const r = PCB.conPresupuesto(ms, f); if (!r.completo) memoAMedias = busquedaAMedias = true; return r.v; }
 function memoVista<T>(id: string, f: () => T[]): T[] {
   const paso = Math.max(1, 8 / cam.s), k = `${Math.round(cam.x / paso)},${Math.round(cam.y / paso)},${Math.round(cam.s * 20)},${cam.W},${cam.H}`, t = performance.now(), m = memoVistas.get(id);
   if (m && m.k === k && t - m.t < 400) return m.v as T[];
@@ -9856,7 +9856,7 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   objs.push({ y: 1e9, f: dibujarEventosMapa });
   objs.push({ y: 1e9, f: dibujarEncargoComarca }); // v0.99.355
   if (lance) objs.push({ y: estado.rey.y + 0.01, f: dibujarSedal }); // v0.99.358
-  for (const q of estado.emerg.esc) if (enV(q.x, q.y + q.h)) objs.push({ y: q.y + q.h, f: () => dibujarEscombro(q) });
+  if (!v3) for (const q of estado.emerg.esc) if (enV(q.x, q.y + q.h)) objs.push({ y: q.y + q.h, f: () => dibujarEscombro(q) });
   { const eraM = E.eraDe(estado.eco); for (const b of estado.eco.edificios) if (b.modulos?.length && !(b.obra > 0 && b.nivel === 1) && enV(b.x, b.y)) { const [w, h] = HU.tam(b); for (const m of b.modulos) { if (m.slot < 0) continue; const r = MOD.slotRect(b, w, h, m.slot); if (r) objs.push({ y: r.y + 2, f: () => dibujarModulo(b, m, r, eraM) }); } } } // v0.99.164
   { // v0.99.298: plataformas en secuoyas: lo que va encima se pinta después y levantado
     const lista = estado.eco.edificios, hayPlat = lista.some((e) => e.tipo === 'plataforma_secuoya');
@@ -9877,11 +9877,11 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
     for (const t of estado.eco.transportistas ?? []) if (t.estado !== 'libre' && enV(t.x, t.y)) objs.push({ y: t.y, p: true, f: () => dibujarTransportista(t) });
   }
   if (zDet() >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); if (enV(p.ruta[i][0], p.ruta[i][1])) objs.push({ y: p.ruta[i][1], p: true, f: () => dibujarCiudadano(p) }); } }
-  for (const u of estado.mil.unidades) if (enV(u.x, u.y)) objs.push({ y: u.y, p: (ESCALA_BESTIA[u.tipo] ?? 1) < 1.3 && !u.reySaurio && !u.nombre && u.tipo !== 'jefe', f: () => dibujarUnidad(u) });
+  for (const u of estado.mil.unidades) if (enV(u.x, u.y)) objs.push({ y: u.y, p: (ESCALA_BESTIA[u.tipo] ?? 1) < 1.3 && !u.reySaurio && !u.nombre && u.tipo !== 'jefe', g: (ESCALA_BESTIA[u.tipo] ?? 1) > 2, f: () => dibujarUnidad(u) });
   if (caidos.length) objs.push({ y: -1e9, f: dibujarCaidos }); // v0.99.276: los caídos, debajo de los vivos
   for (const { d, p } of poblacionesVisibles()) { objs.push({ y: p.y + 1.5 + (cam.s >= 5 ? CN.RADIO[p.capital ? 'capital' : 'aldea'] : 0), g: true, f: () => dibujarImperio(d, p) }); if (cam.s >= 5) piezasCiudad(objs, d.id, p.x, p.y, p.capital ? 'capital' : 'aldea'); }
-  for (const k of campamentosVisibles()) objs.push({ y: k.y + 1, g: true, f: () => dibujarCampamento(k) });
-  { const tH = tiendaActiva(); if (tH) objs.push({ y: tH.t.y + 0.5, f: dibujarTiendaHis }); } // v0.99.135
+  if (!v3) for (const k of campamentosVisibles()) objs.push({ y: k.y + 1, g: true, f: () => dibujarCampamento(k) });
+  { const tH = v3 ? null : tiendaActiva(); if (tH) objs.push({ y: tH.t.y + 0.5, f: dibujarTiendaHis }); } // v0.99.135
   for (const q of hieloVisibles()) { objs.push({ y: q.y + 1.5 + (cam.s >= 5 ? RH.RADIO_HIELO[q.rango] : 0), g: true, f: () => dibujarCiudadHielo(q) }); if (cam.s >= 5) piezasCiudad(objs, 'hielo:' + q.reino, q.x, q.y, RH.rangoCiudad(q.rango), RH.arrasadaHielo(estado.hielo, q.clave, Date.now()), RH.RADIO_HIELO[q.rango]); } // v0.99.150
   for (const q of reinosVisibles()) { objs.push({ y: q.y + 1.5 + (cam.s >= 5 ? CN.RADIO[q.rango] : 0), g: true, f: () => dibujarCiudadReino(q) }); if (cam.s >= 5) piezasCiudad(objs, 'reino:' + q.reino, q.x, q.y, q.rango, RN.arrasada(estado.reinos, q.clave, Date.now())); }
   if (cam.s >= 5) for (const p of topoVisibles()) piezasCiudad(objs, TOPO.FACCION, p.x, p.y, p.capital ? 'capital' : 'ciudad', TOPO.conquistada(estado.z5.topo, p.clave), TOPO.radio(p)); // v0.99.327
@@ -9891,15 +9891,15 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   for (const t of estado.eco.camiones ?? []) if (t.estado !== 'libre' && enV(t.x, t.y)) objs.push({ y: t.y, f: () => dibujarCamion(t) }); // v0.99.304
   objsSaga(objs); objs.push({ y: infil ? Math.floor(infil.s.cy) - infil.s.R - 39 : -1e8, f: dibujarSueloSaga }); // v0.99.376
   for (const m of maravillasVisibles()) objs.push({ y: m.y + 3, g: true, f: () => dibujarMaravilla(m) });
-  for (const t of tesorosVisibles()) objs.push({ y: t.y + 0.5, f: () => dibujarTesoro(t) });
-  for (const z of santuariosVisibles()) objs.push({ y: z.y + 0.5, f: () => dibujarSantuario(z) });
-  for (const l of leyendasVisibles()) objs.push({ y: l.y + 0.5, f: () => dibujarLeyenda(l) });
+  if (!v3) for (const t of tesorosVisibles()) objs.push({ y: t.y + 0.5, f: () => dibujarTesoro(t) });
+  if (!v3) for (const z of santuariosVisibles()) objs.push({ y: z.y + 0.5, f: () => dibujarSantuario(z) });
+  for (const l of leyendasVisibles()) if (!v3 || !leyenda3(l)) objs.push({ y: l.y + 0.5, f: () => dibujarLeyenda(l) });
   for (const p of estado.z4.puestos ?? []) if (Math.abs(p.x - cam.x) < cam.W / cam.s && Math.abs(p.y - cam.y) < cam.H / cam.s) objs.push({ y: p.y + 0.5, f: () => dibujarPuesto(p) }); // v0.99.151
   for (const g of jefesVisibles()) objs.push({ y: g.y + 1, f: () => dibujarGuarida(g) });
   for (const l of lugaresPNVisibles()) objs.push({ y: l.y + 1, f: () => dibujarLugarPN(l) }); // v0.99.169
   for (const g of arcanasVisibles()) objs.push({ y: g.y + 1, f: () => dibujarGuaridaArcana(g) }); // v0.99.332
   for (const n of nidosDragonVisibles()) objs.push({ y: n.y + 1, f: () => dibujarNidoDragon(n) }); // v0.99.173
-  if (estado.bandas.activa) objs.push({ y: estado.bandas.activa.y + 0.5, f: dibujarGuaridaBanda }); // v0.99.187
+  if (estado.bandas.activa && !v3) objs.push({ y: estado.bandas.activa.y + 0.5, f: dibujarGuaridaBanda }); // v0.99.187
   if (volcanCiudad && volcanFase !== 'calma') objs.push({ y: volcanCiudad.y + 0.5, f: dibujarVolcan }); // v0.99.183
   { const pj = posJaula(); if (pj && estado.caldera.dragones.length) objs.push({ y: pj.y + 0.5, f: dibujarJaula }); if (estado.caldera.llevando != null) objs.push({ y: estado.rey.y + 0.6, f: dibujarDragonEnMano }); } // v0.99.174
   if (estelaHielo.size) objs.push({ y: -1e9, f: dibujarEstelaHielo }); // v0.99.149: el canal del rompehielos, bajo todo lo demás
@@ -9912,16 +9912,16 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   }
   for (const p of trompapalasVisibles()) objs.push({ y: p.y, f: () => dibujarTrompapalaSalvaje(p) });
   for (const yc of antiguosVisibles()) objs.push({ y: yc.y + 0.5, f: () => dibujarAntiguo(yc) }); // v0.99.149
-  for (const n of nidosVisibles()) objs.push({ y: n.y + 0.6, f: () => dibujarNido(n) });
-  if (zDet() >= 5) for (const p of floraViva()) objs.push({ y: p.y, f: () => dibujarPlanta(p) });
-  if (cam.s >= 3) for (const c of cuevasVisibles()) objs.push({ y: c.y + 0.5, f: () => dibujarCueva(c) });
-  if (cam.s >= 3) for (const z of mazmorrasVisibles()) objs.push({ y: z.y + 0.6, f: () => dibujarMazmorra(z) });
-  { const lg = lugarCampana(); if (lg && cam.s >= 2) objs.push({ y: lg.y + 1, g: true, f: () => dibujarLugarCampana(lg) }); }
-  if (cam.s >= 2) for (const f of fortalezas()) if (Math.abs(f.x - cam.x) < cam.W / cam.s && Math.abs(f.y - cam.y) < cam.H / cam.s) objs.push({ y: f.y + 1, g: true, f: () => dibujarFortaleza(f) });
+  if (!v3) for (const n of nidosVisibles()) objs.push({ y: n.y + 0.6, f: () => dibujarNido(n) });
+  if (zDet() >= 5 && !v3) for (const p of floraViva()) objs.push({ y: p.y, f: () => dibujarPlanta(p) });
+  if (cam.s >= 3 && !v3) for (const c of cuevasVisibles()) objs.push({ y: c.y + 0.5, f: () => dibujarCueva(c) });
+  if (cam.s >= 3 && !v3) for (const z of mazmorrasVisibles()) objs.push({ y: z.y + 0.6, f: () => dibujarMazmorra(z) });
+  { const lg = v3 ? null : lugarCampana(); if (lg && cam.s >= 2) objs.push({ y: lg.y + 1, g: true, f: () => dibujarLugarCampana(lg) }); }
+  if (cam.s >= 2 && !v3) for (const f of fortalezas()) if (Math.abs(f.x - cam.x) < cam.W / cam.s && Math.abs(f.y - cam.y) < cam.H / cam.s) objs.push({ y: f.y + 1, g: true, f: () => dibujarFortaleza(f) });
   if (cam.s >= 2 && cam.y >= M.Y_SUP) for (const f of filonesVisibles()) objs.push({ y: f.y + 0.5, f: () => dibujarFilon(f) }); // v0.99.312
   if (cam.s >= 3 && cam.y >= M.Y_SUP) for (const d of dientesVisibles()) objs.push({ y: d.y, f: () => dibujarDiente(d) }); // v0.99.325: estalactitas y estalagmitas
   if (cam.s >= 2 && cam.y + cam.H / 2 / cam.s > M.ALTO) for (const b of bocasVisibles()) objs.push({ y: b.y + 0.5, f: () => dibujarBoca(b) }); // v0.99.307
-  if (cam.s >= 3) for (const y of yacimientosVisibles()) objs.push({ y: y.y + 0.5, f: () => dibujarYacimiento(y) });
+  if (cam.s >= 3 && (!v3 || cam.y >= M.Y_SUP)) for (const y of yacimientosVisibles()) objs.push({ y: y.y + 0.5, f: () => dibujarYacimiento(y) });
   if (zDet() >= 5) for (const a of faunaViva()) objs.push({ y: a.y, f: () => dibujarAnimal(a) });
   for (const k of caravanas) { const p = CO.posicionCaravana(k, Date.now()); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
   if (c) objs.push({ y: c.y + 1.5, cas: true, f: () => dibujarCastillo(c) });
@@ -9930,14 +9930,14 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
     for (let i = 0; i < n; i++) { const [x, y] = sitioSinTecho(c, i); objs.push({ y, p: true, f: () => dibujarSinTecho(i, x, y) }); }
   }
   if (c && estado.mil.rey.muerto <= 0) objs.push({ y: estado.rey.y, f: dibujarRey });
-  for (const h of hogueras) if (visto(h.x, h.y)) { const q = h; objs.push({ y: q.y, f: () => dibujarHoguera(q) }); } // v0.99.301
+  if (!v3) for (const h of hogueras) if (visto(h.x, h.y)) { const q = h; objs.push({ y: q.y, f: () => dibujarHoguera(q) }); } // v0.99.301
   for (const cp of estado.mando.companias) if (cp.mision && visto(cp.mision.x, cp.mision.y)) { const q = cp; objs.push({ y: q.mision!.y, f: () => dibujarPuestoComp(q) }); } // v0.99.214
   if (comp && compId) objs.push({ y: comp.y, f: dibujarCompanera });
   if (mascota && estado.comp.activo) objs.push({ y: mascota.y, f: () => dibujarCria(mascota!, estado.comp.activo!) });
   if (cria) objs.push({ y: cria.s.y, f: () => dibujarCria(cria!.s, cria!.id) });
   if (estado.clase.actual && estado.modo === 'rey') objs.push({ y: estado.rey.y - 0.05, f: dibujarCargaClase }); // v0.99.365
   if (rareza) objs.push({ y: rareza.y, f: dibujarRareza }); // v0.99.363
-  for (const l of lugaresVista()) if (NB.descubierta(niebla, l.x, l.y)) objs.push({ y: l.y, f: () => dibujarLugar(l, false) }); // v0.99.361
+  if (!v3) for (const l of lugaresVista()) if (NB.descubierta(niebla, l.x, l.y)) objs.push({ y: l.y, f: () => dibujarLugar(l, false) }); // v0.99.361
   if (citaComp) objs.push({ y: citaComp.y, f: dibujarCita }); // v0.99.332
   for (const o of red.lista()) if (o.ciudad && visto(o.vx, o.vy)) objs.push({ y: o.vy, f: () => dibujarOtroRey(o) });
   return objs;
@@ -10043,13 +10043,61 @@ let capa3: { c: HTMLCanvasElement; g: CanvasRenderingContext2D } | null = null, 
 function salir3D() { antes3D = false; MP.ponerProyeccion(null); $('juego3d').hidden = true; document.body.classList.remove('en3d'); }
 /** pinta con otra cámara y en otro lienzo, y lo deja todo como estaba */
 function conCamara(g: CanvasRenderingContext2D, q: { x: number; y: number; s: number; W: number; H: number }, f: () => void) { const a = { ...cam }, c0 = ctx; Object.assign(cam, q); ctx = g; try { f(); } finally { ctx = c0; Object.assign(cam, a); } }
+// ---------------- VISTA 3D: los sitios para explorar (modelos `s_*` de src/tres/sitios.ts) ----------------
+type Sitio3 = import('./tres/vista').Sitio;
+/** un sitio con su letrero: `alto` = lo que mide el modelo; `rot` pinta encima, con (x, y) = justo por encima del modelo */
+interface SitioMapa extends Sitio3 { alto: number; rot?: (x: number, y: number) => void }
+let sitios3: { l: SitioMapa[]; t: number; x: number; y: number; intentos: number } = { l: [], t: 0, x: 1e9, y: 0, intentos: 0 }, busquedaAMedias = false;
+const VE3 = 44; // casillas a cada lado que alcanza la vista 3D
+const PIEDRA3: Record<number, [string, string]> = { 1: ['#9a9284', '#5a8a3a'], 2: ['#c8a870', '#8aa858'], 3: ['#4a4250', '#8a4ac8'], 4: ['#a8c8e0', '#9ad8ff'], 5: ['#c8ccd8', '#b8d8e8'] };
+const LUGAR3: Record<LUG.TipoLugar, [m: string, rad: number, alto: number]> = { torre: ['torre', 2, 160], estatua: ['estatua', 1, 165], arbol: ['arbolgigante', 2, 190], faro: ['faro', 1, 180], arco: ['arcoviejo', 2, 135], obelisco: ['obelisco', 1, 150], hoguera: ['descanso', 2, 80], atalaya: ['atalaya', 1, 225], estatua_rey: ['estatuarey', 1, 135], trono: ['trono', 2, 165], guarida: ['guarida', 2, 110] };
+const PLANTA3: Record<FL.Forma, string> = { flor: 's_h_flor', hierba: 's_h_hierba', seta: 's_h_seta', arbusto: 's_h_arbusto', arbol: 'a_frutal0', cactus: 'p_chumbera0', acuatica: 's_h_acuatica', cultivo: 's_h_cultivo', palmera: 'a_palmera0', junco: 'p_junco0', cristal: 's_h_cristal', liquen: 's_h_liquen' };
+const colHuevo = new Map<string, [string, string]>();
+function coloresHuevo(e: Especie): [string, string] { let c = colHuevo.get(e); if (!c) { const d = spriteHuevo[e].getContext('2d')!.getImageData(0, 0, 6, 8).data, h = (x: number, y: number) => '#' + [0, 1, 2].map((i) => d[(y * 6 + x) * 4 + i].toString(16).padStart(2, '0')).join(''); colHuevo.set(e, (c = [h(1, 2), h(3, 2)])); } return c; }
+/** todo lo que hay alrededor de la cámara; se rehace cada medio segundo o al moverse. main.ts lo dibuja en 2D solo si aquí no sale */
+function sitios3D(): SitioMapa[] {
+  const t = performance.now(), q = sitios3; if (t < q.t && Math.hypot(cam.x - q.x, cam.y - q.y) < 5) return q.l;
+  floraT = yacT = cuevaT = mazT = -1e9; busquedaAMedias = false; let l: SitioMapa[] = [];
+  conCamara(ctx, { x: cam.x, y: cam.y, s: 32, W: VE3 * 64, H: VE3 * 64 }, () => { l = buscarSitios3D(); });
+  floraT = yacT = cuevaT = mazT = -1e9;
+  if (busquedaAMedias && q.intentos < 30) { q.intentos++; if (Math.hypot(cam.x - q.x, cam.y - q.y) < VE3 && q.l.length) { const ya = new Set(l.map((s) => s.k)); l = [...l, ...q.l.filter((s) => !ya.has(s.k))]; } sitios3 = { ...q, l, x: cam.x, y: cam.y, t: 0 }; return l; } // la búsqueda va por partes: se sigue en el próximo fotograma
+  sitios3 = { l, t: t + 500, x: cam.x, y: cam.y, intentos: 0 }; return l;
+}
+function buscarSitios3D(): SitioMapa[] {
+  const L: SitioMapa[] = [], ahora = Date.now(), e = () => esc3(), nv = (n: number) => 'I'.repeat(n);
+  const pon = (k: string, m: string | [string, number, number][], x: number, y: number, t: [string, string, string], rad: number, alto: number, rot?: SitioMapa['rot']) => { if (Math.abs(x - cam.x) < VE3 + 6 && Math.abs(y - cam.y) < VE3 + 6) L.push({ k, l: typeof m === 'string' ? [[m, 0, 0]] : m, x, y, t, rad, alto, rot }); };
+  const roca = (x: number, y: number) => MP.coloresRoca(M.sueloEn(x, y), M.nivelEn(x, y));
+  for (const k of campamentosVisibles()) pon(k.clave, 's_campamento' + Math.max(1, Math.min(3, k.nivel)), k.x, k.y, ['#8a6a4a', '#2a1c14', k.nivel >= 3 ? '#c8302a' : k.nivel === 2 ? '#e8842a' : '#e0b030'], k.nivel === 1 ? 1 : 2, 95, k.clave.startsWith('hist:') ? undefined : (x, y) => rotulo(`Campamento saurio · ${nv(k.nivel)}`, x, y, 12, '#ffb4a0'));
+  for (const n of nidosVisibles()) { const hv = C.huevosEn(estado.mil, n, ahora), [a, b] = coloresHuevo(n.especie); pon(n.clave, [['s_nido', 0, 0], ...Array.from({ length: hv }, (_, i): [string, number, number] => ['s_huevo', Math.round(Math.cos(i * 2.4) * (hv > 1 ? 11 : 0)), Math.round(Math.sin(i * 2.4) * (hv > 1 ? 11 : 0))])], n.x, n.y, [a, '#6a4a2a', b], 1, 34, (x, y) => { rotulo(`Nido de ${B.DEFE[n.especie].plural} · ${nv(n.nivel)}`, x, y, 12, '#d8ffc0'); if (hv && Math.hypot(n.x - estado.rey.x, n.y - estado.rey.y) <= C.DIST_HUEVO) rotulo('E: coger huevo', x, y + 60 * e(), 12, '#fff3c4'); }); }
+  for (const c of cuevasVisibles()) if (DS.sabe(estado.descubierto, c.clave)) pon(c.clave, 's_cueva', c.x + 0.5, c.y + 0.5, roca(c.x, c.y), 1, 62, (x, y) => rotulo(`Cueva ${'★'.repeat(c.prof)}`, x, y, 12, '#ffffff'));
+  for (const z of mazmorrasVisibles()) { if (!sabeMaz(z)) continue; const tm = MZ.TEMAS[z.tema];
+    if (z.errante) { pon(z.clave, 's_grieta', z.x + 0.5, z.y + 0.5, [tm.pared[0], tm.pared[1], COLOR_GRIETA[z.errante.zona]], 1, 104, (x, y) => rotulo(`Grieta nv ${z.nivel} · ${MZ.minutosRestantes(z, Date.now() / 1000)} min`, x, y, 12, '#ffffff')); continue; }
+    const sello = LL.sellada(z) && !estado.llaves.abiertas[z.clave], ad = `s_mz_${z.tema}`; pon(z.clave, [['s_mazmorra', 0, 0], ...(ADORNOS3.has(z.tema) ? [[ad, 0, 0] as [string, number, number]] : [])], z.x + 0.5, z.y + 0.2, [tm.pared[0], z.tema === 'templo' ? '#4a7a3a' : tm.pared[1], z.tema === 'cripta' ? '#d8d0c0' : z.tema === 'templo' ? '#ffd84a' : z.tema === 'forja' ? '#c8963a' : '#c8322e'], 1, 118, (x, y) => { const vz = MZ.veces(estado.mazmorras, z.clave); rotulo(`${tm.nombre} · nv ${MZ.nivelDe(estado.mazmorras, z)}${vz ? ' · vencida ×' + vz : ''}${sello ? ' · sellada' : ''}`, x, y, 12, '#ffffff'); if (sello) { const zl = MI.zonaMin(z.x, z.y), r = 15 * e(), Y = y + 88 * e(); ctx.save(); ctx.globalAlpha = 0.9; ctx.fillStyle = LL.esZona(zl) ? LL.LLAVES[zl].color : '#ccc'; ctx.beginPath(); ctx.arc(x, Y, r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); IC.pintarEmoji(ctx, '🔒', x, Y, Math.max(12, r * 1.5)); } }); }
+  for (const l of leyendasVisibles()) { if (!leyenda3(l)) continue; const v = (estado.mil.arrasados[l.clave] ?? 0) > ahora; if ('jefe' in l) pon(l.clave, v ? 's_cubil' : [['s_cubil', 0, 0], ['s_brasas', 0, 0]], l.x, l.y, ['#4a4440', '#2a2420', '#ff7a2a'], 1, 105, (x, y) => rotulo(`${l.nombre}${v ? ' · vencido' : ''}`, x, y, 12, v ? '#9a9a9a' : '#ff9a80')); else pon(l.clave, 's_ruina', l.x, l.y, ['#c8bca8', '#7a8a4a', '#e8d8a0'], 1, 96, (x, y) => rotulo(`${l.nombre}${v ? ' · explorada' : ' · ruinas'}`, x, y, 12, v ? '#9a9a9a' : '#e8d8a0')); }
+  for (const z of santuariosVisibles()) pon(z.clave, 's_santuario', z.x, z.y, ['#3a8ad8', '#1a2a4a', '#7fe0ff'], 1, 88, (x, y) => rotulo('Santuario de éter · solo volando', x, y, 11, '#7fe0ff'));
+  for (const l of lugaresVista()) if (NB.descubierta(niebla, l.x, l.y)) { const [m, rad, alto] = LUGAR3[l.tipo], [p, mu] = PIEDRA3[l.zona] ?? PIEDRA3[1]; pon(l.clave, 's_' + m, l.x, l.y, m === 'arbolgigante' ? [mu, '#6a4a2a', '#e8c050'] : [p, mu, l.tipo === 'guarida' ? '#8a2a2a' : l.tipo === 'obelisco' ? '#3ac8c8' : '#c8322e'], rad, alto, (x, y) => { if (!estado.lugares.vistos[l.clave]) IC.pintarEmoji(ctx, '❗', x, y, Math.max(14, 20 * e())); }); }
+  for (const t of tesorosVisibles()) pon(t.clave, 's_tesoro', t.x, t.y, ['#8a5a30', '#2a1c14', t.raro ? '#7fe0ff' : '#f2c230'], 0, 32, (x, y) => rotulo(t.raro ? 'Tesoro legendario' : 'Tesoro', x, y, 11, t.raro ? '#7fe0ff' : '#f2c230'));
+  for (const f of fortalezas()) { if (Math.abs(f.x - cam.x) > VE3 || Math.abs(f.y - cam.y) > VE3 || !DS.sabe(estado.descubierto, f.clave)) continue; const cl = HO.CLANES[f.ci], caida = estado.clanesCaidos.includes(f.clan); pon(f.clave, caida ? 's_fortalezacaida' : 's_fortaleza', f.x + 0.5, f.y - 0.5, ['#5a524c', cl.adorno, cl.color], 4, caida ? 60 : 205, caida ? undefined : (x, y) => rotulo(`Clan ${cl.nombre}`, x, y, 13, '#ffffff')); }
+  { const b = estado.bandas.activa; if (b) pon('banda', 's_banda', b.x, b.y, ['#5a4a3a', '#2a1c14', '#6a1a1a'], 1, 80, (x, y) => rotulo('Guarida de la banda', x, y, 11, '#ff9a8a')); }
+  { const lg = lugarCampana(); if (lg) pon('campana3', 's_mision', lg.x + 0.5, lg.y + 0.5, ['#8a7a5a', '#b8322e', '#ffd84a'], 0, 90, (x, y) => { const p = CP.pasoActual(estado.campanas); if (p) rotulo(p.texto, x, y, 12, '#ffffff'); }); }
+  { const tH = tiendaActiva(); if (tH) pon('tiendahis', 's_tienda', tH.t.x, tH.t.y - 0.4, ['#d8c8a8', '#3a2a1a', '#3a6ac8'], 1, 85, (x, y) => { if (Math.hypot(estado.rey.x - tH.t.x, estado.rey.y - tH.t.y) < 18) rotulo(`Tu tienda${HIS.planBatalla(estado.emerg.his) ? ' ✓' : ''}`, x, y, 11, '#ffe08a'); }); }
+  hogueras.forEach((h) => pon(`fuego${h.x},${h.y}`, 's_fogata', h.x, h.y, ['#8a8a8a', '#4a3020', '#ffb030'], 0, 30));
+  if (cam.y < M.Y_SUP) for (const y of yacimientosVisibles()) { if (!DS.sabe(estado.descubierto, y.clave)) continue; const mi = MI.MINERALES[y.kind], r = roca(y.x, y.y), v = Math.floor(M.azar(y.x, y.y, 91) * 2); pon(y.clave, (mi.tier >= 5 || /gema|cristal|cuarzo|rub|zafir|esmerald|diamant|amatist|topaci|ambar/.test(mi.id) ? 's_gema' : 's_veta') + v, y.x + 0.5, y.y + 0.5, [r[0], r[1], MN.quedan(estado.minas, y) <= 0 ? r[0] : mi.color], 0, 30); }
+  for (const p of floraViva()) { if (Math.abs(p.x - cam.x) > 34 || Math.abs(p.y - cam.y) > 34) continue; const d = FL.PLANTAS[p.id]; pon(p.clave, PLANTA3[d.forma], p.x, p.y, d.forma === 'flor' ? ['#3f8a3a', d.c2, d.c1] : d.forma === 'acuatica' || d.forma === 'cultivo' ? [d.c2, d.c2, d.c1] : [d.c1, d.forma === 'arbol' || d.forma === 'palmera' ? '#6a4a2a' : d.c1, d.c2], 0, 20); }
+  for (const q of estado.emerg.esc) for (let j = 0; j < q.h; j++) for (let i = 0; i < q.w; i++) pon(`esc${q.id}:${i},${j}`, 's_escombro' + ((q.id + i + j) & 1), q.x + i + 0.5, q.y + j + 0.5, ['#6a645c', '#2a2420', '#8a8478'], 0, 10);
+  return L;
+}
+const ADORNOS3 = new Set<string>(['cripta', 'templo', 'forja', 'nido', 'cubil']);
+/** los jefes marinos siguen siendo un remolino pintado en el agua */
+const leyenda3 = (l: LY.Guarida | LY.Ruina) => !('jefe' in l && LY.jefeMarino(l.jefe));
+
 function dibujar3D(dt: number) {
   const v = v3d!, c = estado.ciudad, eds = estado.eco.edificios, era = E.eraDe(estado.eco), e = esc3(), ahora = performance.now(), sReal = cam.s, calles = caminosSet();
   if (!antes3D) { antes3D = true; $('juego3d').hidden = false; document.body.classList.add('en3d'); tCeldas = tCapa3 = 0; }
   if (c && tamPendiente) { tamPendiente = false; c.tam = tamQueCabe(c); }
-  v.medir(cam.W, cam.H); v.motor.cam.esc = e; let ocupa: Set<number> | null = null;
-  const libre = (x: number, y: number) => { if (!ocupa) { ocupa = new Set(calles); for (const q of patios) ocupa.add(K.clave(q.x, q.y)); for (const m of estado.eco.muros ?? []) ocupa.add(m.k); for (const b of eds) for (const [i, j] of HU.casillas(b)) ocupa.add(K.clave(i, j)); if (c) { const r = rectCastillo(c); for (let j = r.y; j <= r.y + r.h; j++) for (let i = r.x - 1; i <= r.x + r.w; i++) ocupa.add(K.clave(i, j)); } } return !ocupa.has(K.clave(x, y)); };
-  v.preparar(cam.x, cam.y, eds, era, c, libre, visto, dt, `${calles.size},${estado.eco.muros?.length ?? 0}`, patios, tramosMuro());
+  v.medir(cam.W, cam.H); v.motor.cam.esc = e; let ocupa: Set<number> | null = null; const sit = sitios3D();
+  const libre = (x: number, y: number) => { if (!ocupa) { ocupa = new Set(calles); for (const q of patios) ocupa.add(K.clave(q.x, q.y)); for (const m of estado.eco.muros ?? []) ocupa.add(m.k); for (const b of eds) for (const [i, j] of HU.casillas(b)) ocupa.add(K.clave(i, j)); if (c) { const r = rectCastillo(c); for (let j = r.y; j <= r.y + r.h; j++) for (let i = r.x - 1; i <= r.x + r.w; i++) ocupa.add(K.clave(i, j)); } for (const q of sit) if (q.rad) { const h = Math.min(q.rad, 2); for (let j = -h; j <= h; j++) for (let i = -q.rad; i <= q.rad; i++) ocupa.add(K.clave(Math.floor(q.x) + i, Math.floor(q.y) + j)); } } return !ocupa.has(K.clave(x, y)); };
+  v.preparar(cam.x, cam.y, eds, era, c, libre, visto, dt, `${calles.size},${estado.eco.muros?.length ?? 0}`, patios, tramosMuro(), sit);
   { const luz = luzAhora(), h = CL.horaDe(Date.now()), k = Math.round(h * 20) + luz * 1000; if (k !== sol3) { sol3 = k; v.motor.ponerSol(climaForzado.luz !== undefined ? (luz > 0.8 ? 11 : 19.5) : h, luz); } }
   cam.s = MP3 * e; MP.ponerProyeccion(null);
   // 1) la capa del suelo: calles, parcelas, barrios, planos y mapas de información
@@ -10096,6 +10144,7 @@ function dibujar3D(dt: number) {
   // 3) encima, en 2D: letreros, disparos, órdenes, flechas y tiempo
   MP.ponerProyeccion(cam, v.aPantalla); ctx.clearRect(0, 0, cam.W, cam.H);
   dibujarConvoyes(); dibujarBandidosColonias(); dibujarToposColonias(); dibujarRebeldes(); dibujarCarrosHermanas(); dibujarExpediciones(); dibujarCofres(); dibujarBaterias();
+  for (const q of sit) if (q.rot && Math.abs(q.x - cam.x) < 24 && Math.abs(q.y - cam.y) < 24 && visto(q.x, q.y)) { const [x, y] = aPantalla(cam, q.x, q.y); if (x > -200 && y > -200 && x < cam.W + 200 && y < cam.H + 300) q.rot(x, y - (q.alto + 14) * e); }
   for (const f of cielo3D) f(); for (const f of encima3D) f(); vidaMuros3D();
   dibujarConvoyes(true); if (colocando) dibujarDistritos(true);
   for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
