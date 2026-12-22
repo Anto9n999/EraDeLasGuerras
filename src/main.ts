@@ -5424,7 +5424,7 @@ function spriteCamino(x: number, y: number, con: number, ca: boolean, piedra: bo
 interface TrozoCalle { cx: number; cy: number; l: number[]; p: ALR.CasillaPatio[]; h: number; c: HTMLCanvasElement | null }
 let trozosCalle = new Map<number, TrozoCalle>(), firmaTC = '', cargadasTC: { x: number; y: number; q: number }[] = [], analTC: K.Analisis | null = null, setCalz = new Set<number>();
 function rehacerTrozosCalle(l: number[], piedra: boolean) {
-  const nv = new Map<number, TrozoCalle>(), de = (cx: number, cy: number) => { const k = cy * 8192 + cx; let t = nv.get(k); if (!t) nv.set(k, t = { cx, cy, l: [], p: [], h: piedra ? 1 : 0, c: null }); return t; };
+  const nv = new Map<number, TrozoCalle>(), de = (cx: number, cy: number) => { const k = cy * 8192 + cx; let t = nv.get(k); if (!t) nv.set(k, t = { cx, cy, l: [], p: [], h: (piedra ? 1 : 0) + (en3D() ? 0.5 : 0), c: null }); return t; };
   for (const k of l) {
     const [x, y] = K.deClave(k), cx = x >> 4, cy = y >> 4, t = de(cx, cy), v = (k % 1e9) * (setCalz.has(k) ? 7 : 3);
     t.l.push(k); t.h = (t.h + v * 31) % 1e13;
@@ -5458,7 +5458,7 @@ function actualizarPatios() {
 }
 function pintarTrozoCalle(t: TrozoCalle, piedra: boolean) {
   const { c, ctx: g } = lienzo(256, 256), set = caminosSet();
-  for (const q of t.p) ALR.pintarPatio(g, q, (q.x & 15) * 16, (q.y & 15) * 16, piedra, nieveEn(q.x, q.y));
+  for (const q of t.p) ALR.pintarPatio(g, q, (q.x & 15) * 16, (q.y & 15) * 16, piedra, nieveEn(q.x, q.y), en3D());
   for (const k of t.l) {
     const [x, y] = K.deClave(k), nv = M.nivelEn(x, y), ram = M.tipoEn(x, y) === T.ESCALERA;
     // unido a un vecino solo si es de la misma altura o uno de los dos es una rampa (por un acantilado no se pasa)
@@ -5471,7 +5471,7 @@ function dibujarCaminos() {
   const l = estado.eco.caminos;
   if (!l?.length || cam.s < 1.5) return;
   callesUnidas(); actualizarPatios();
-  const s = cam.s, piedra = E.eraDe(estado.eco) >= 2, calz = estado.eco.calzadas, f = `${firmaUnidas}|${calz?.length ?? 0}:${calz?.at(-1) ?? 0}|${piedra}|${estacionMapa()}`, verTrafico = pintandoCamino && (trazo === 'camino' || trazo === 'calzada');
+  const s = cam.s, piedra = E.eraDe(estado.eco) >= 2, calz = estado.eco.calzadas, f = `${firmaUnidas}|${calz?.length ?? 0}:${calz?.at(-1) ?? 0}|${piedra}|${estacionMapa()}|${en3D()}`, verTrafico = pintandoCamino && (trazo === 'camino' || trazo === 'calzada');
   if (f !== firmaTC) { firmaTC = f; setCalz = new Set(calz ?? []); rehacerTrozosCalle(l, piedra); analTC = null; }
   ctx.imageSmoothingEnabled = s < 8;
   let nuevos = 0;
@@ -10047,8 +10047,8 @@ function dibujar3D(dt: number) {
   if (!antes3D) { antes3D = true; $('juego3d').hidden = false; document.body.classList.add('en3d'); tCeldas = tCapa3 = 0; }
   if (c && tamPendiente) { tamPendiente = false; c.tam = tamQueCabe(c); }
   v.medir(cam.W, cam.H); v.motor.cam.esc = e; let ocupa: Set<number> | null = null;
-  const libre = (x: number, y: number) => { if (!ocupa) { ocupa = new Set(calles); for (const b of eds) for (const [i, j] of HU.casillas(b)) ocupa.add(K.clave(i, j)); if (c) { const r = rectCastillo(c); for (let j = r.y; j <= r.y + r.h; j++) for (let i = r.x - 1; i <= r.x + r.w; i++) ocupa.add(K.clave(i, j)); } } return !ocupa.has(K.clave(x, y)); };
-  v.preparar(cam.x, cam.y, eds, era, c, libre, visto, dt, `${calles.size}`);
+  const libre = (x: number, y: number) => { if (!ocupa) { ocupa = new Set(calles); for (const q of patios) ocupa.add(K.clave(q.x, q.y)); for (const b of eds) for (const [i, j] of HU.casillas(b)) ocupa.add(K.clave(i, j)); if (c) { const r = rectCastillo(c); for (let j = r.y; j <= r.y + r.h; j++) for (let i = r.x - 1; i <= r.x + r.w; i++) ocupa.add(K.clave(i, j)); } } return !ocupa.has(K.clave(x, y)); };
+  v.preparar(cam.x, cam.y, eds, era, c, libre, visto, dt, `${calles.size}`, patios);
   { const luz = luzAhora(), h = CL.horaDe(Date.now()), k = Math.round(h * 20) + luz * 1000; if (k !== sol3) { sol3 = k; v.motor.ponerSol(climaForzado.luz !== undefined ? (luz > 0.8 ? 11 : 19.5) : h, luz); } }
   cam.s = MP3 * e; MP.ponerProyeccion(null);
   // 1) la capa del suelo: calles, parcelas, barrios, planos y mapas de información
@@ -10085,7 +10085,8 @@ function dibujar3D(dt: number) {
       conCamara(g, { x: cam.x, y: cam.y, s: q.s, W: 2048, H: 2048 }, q.o.f); g.restore(); celda = null; if (Number.isNaN(k.x)) continue;
       const pie = q.o.ed || q.o.cas ? (HU3(q.o, c)) : 0, s3 = v.sitio(k.x, k.y - pie); L.push({ x: s3[0], y: s3[1], z: s3[2], r: [cx, cy, q.w, q.h], ax: q.w / 2, ay: q.baja + q.sube, w: q.w, h: q.h }); if (q.o.p) sombra.push(s3);
     }
-    MP.ponerProyeccion(null); if (falta && altoLam < 2048) altoLam = 2048; v.motor.ponerVivas(L, sombra, lam3.c);
+    // la lámina, solo tan alta como haga falta (se sube a la tarjeta 30 veces por segundo)
+    MP.ponerProyeccion(null); altoLam = falta ? Math.min(2048, altoLam * 2) : y + fila < altoLam * 0.4 && altoLam > 256 ? altoLam / 2 : altoLam; v.motor.ponerVivas(L, sombra, lam3.c);
     // luces que no salen de un modelo: el farol del Rey y las farolas
     const luces: number[][] = []; if (c && estado.mil.rey.muerto <= 0) luces.push([...v.sitio(estado.rey.x, estado.rey.y), 0.7, 1]); for (const b of eds) if (b.tipo === 'farola' && b.obra <= 0 && !v.tieneModelo(b.tipo, era) && Math.abs(b.x - cam.x) < 24 && Math.abs(b.y - cam.y) < 24) luces.push([...v.sitio(b.x + 1, b.y + 1), 0.9, 1]); v.motor.ponerExtras(luces);
   }

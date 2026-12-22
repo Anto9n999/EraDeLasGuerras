@@ -54,13 +54,13 @@ void main(){ float a=dot(q,q); if(a>=1.) discard; vec3 N=R*q.x+U*q.y+V*sqrt(1.-a
 export const F_SC = COMUN + `in vec2 uv; in vec3 P; flat in vec3 N; flat in vec2 T,G,D; void main(){ if(G.y!=250.&&texelFetch(atlas,ivec2(T)+ivec2(clamp(floor(uv),vec2(0.),D-1.)),0).r>.99) discard; }`;
 export const F_SB = COMUN + `in vec2 q; flat in vec3 C; flat in float r; flat in vec2 T,G; flat in float ruido; void main(){ if(dot(q,q)>=1.) discard; }`;
 // personajes en 2D: una lámina de pie que siempre mira a la cámara, con un píxel de dibujo por píxel de pantalla
-export const V_FIG = COMUN + `layout(location=0) in vec3 aP; layout(location=1) in vec4 aR; layout(location=2) in vec4 aK; uniform vec2 tam; uniform sampler2D mS; uniform vec4 faro[10]; uniform float dia,bajo; out vec2 uv; flat out vec3 tinte;
+export const V_FIG = COMUN + `layout(location=0) in vec3 aP; layout(location=1) in vec4 aR; layout(location=2) in vec4 aK; uniform vec2 tam; uniform sampler2D mS; uniform vec4 faro[10]; uniform float dia,bajo; uniform sampler2D nieb; uniform vec4 rNieb; out vec2 uv; flat out vec3 tinte; flat out float nb;
 float tapa(vec3 p){ vec4 q=sombra(p,cS,sM.x); vec2 k=q.xy*.5+.5; if(any(lessThan(k,vec2(0.)))||any(greaterThan(k,vec2(1.)))) return 0.; return texture(mS,k).r<q.z*.5+.5-2.5/FON*.5?1.:0.; }
 void main(){ vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1); vec3 A=aP+pos; vec4 c=vista(esc3(A)); vec2 pie=floor((c.xy*.5+.5)*tam+.5); float px=.7071,h; vec2 k;
  k=vec2(q.x*aK.z-aK.x,q.y*aK.w-aK.y); h=max(0.,k.y)*px; c.z-=(3.+h*V.z/U.z)/FON; uv=aR.xy+vec2(q.x,1.-q.y)*aR.zw;
  float s=0.; for(int i=0;i<5;i++) s+=tapa(A+vec3(float(i-2)*3.,float(i%2)*4.-2.,6.+float(i)*5.)); s=s/5.*dia; float lam=0.; for(int i=0;i<10;i++) lam=max(lam,1.-smoothstep(8.,78.,length(faro[i].xyz-A-vec3(0.,0.,14.))/faro[i].w)); lam*=smoothstep(.35,.8,1.-dia);
- vec3 l=mix(vec3(.34,.40,.70),mix(vec3(1.),vec3(1.08,.9,.74),bajo),dia); l*=mix(vec3(1.),vec3(.66,.64,.82),s); tinte=mix(l,vec3(1.12,.9,.64),clamp(lam*1.15,0.,.9)*(1.-dia)); gl_Position=vec4((pie+k)/tam*2.-1.,c.z,1.); }`;
-export const F_FIG = COMUN + `uniform sampler2D figu; in vec2 uv; flat in vec3 tinte; out vec4 o; void main(){ vec4 c=texelFetch(figu,ivec2(floor(uv)),0); if(c.a<.08) discard; o=vec4(min(c.rgb*tinte,vec3(c.a)),c.a); }`;
+ vec3 l=mix(vec3(.34,.40,.70),mix(vec3(1.),vec3(1.08,.9,.74),bajo),dia); l*=mix(vec3(1.),vec3(.66,.64,.82),s); tinte=mix(l,vec3(1.12,.9,.64),clamp(lam*1.15,0.,.9)*(1.-dia)); nb=(1.-textureLod(nieb,(A.xy-rNieb.xy)/rNieb.zw,0.).r)*.86; gl_Position=vec4((pie+k)/tam*2.-1.,c.z,1.); }`;
+export const F_FIG = COMUN + `uniform sampler2D figu; in vec2 uv; flat in vec3 tinte; flat in float nb; out vec4 o; void main(){ vec4 c=texelFetch(figu,ivec2(floor(uv)),0); if(c.a<.08) discard; o=vec4(mix(min(c.rgb*tinte,vec3(c.a)),vec3(.10,.10,.17)*c.a,nb),c.a); }`;
 export const V_TODO = `#version 300 es
 void main(){ gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0.,1.); }`;
 // contornos y paletas: las mismas reglas que la versión dibujada

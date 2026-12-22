@@ -43,7 +43,7 @@ export function repartir(obras: Obra[], calle: (x: number, y: number) => boolean
 
 type G = CanvasRenderingContext2D;
 /** Pinta una casilla (16×16) en su sitio. */
-export function pintarPatio(g: G, c: CasillaPatio, ox: number, oy: number, piedra: boolean, nieve: boolean) {
+export function pintarPatio(g: G, c: CasillaPatio, ox: number, oy: number, piedra: boolean, nieve: boolean, soloSuelo = false) {
   const R = (col: string, x: number, y: number, w: number, h: number) => { g.fillStyle = col; g.fillRect(ox + x, oy + y, w, h); }, s = c.s;
   if (c.tramos) {
     const [a, b, l] = piedra ? ['#a89e8e', '#857b6a', '#bdb3a2'] : ['#a9834f', '#866439', '#bd9762'];
@@ -55,7 +55,7 @@ export function pintarPatio(g: G, c: CasillaPatio, ox: number, oy: number, piedr
     }
     return;
   }
-  if (nieve && c.clase === 'flores') return;
+  if (soloSuelo || (nieve && c.clase === 'flores')) return; // soloSuelo: en la vista 3D los rincones son modelos
   const FL = ['#e85a7a', '#f2c230', '#ffffff', '#9a6ad8', '#ff9a3c'], V = nieve ? '#dfe8ee' : '#4f8a3a', VO = nieve ? '#b4c4d0' : '#37682a', VL = nieve ? '#ffffff' : '#74ae4c', som = 'rgba(20,24,16,0.22)';
   switch (c.clase) {
     case 'banco': R(som, 2, 13, 13, 1); R('#2a1c14', 2, 5, 12, 8); R('#a86a3a', 3, 6, 10, 2); R('#c0844a', 3, 9, 10, 2); if (nieve) R('#ffffff', 2, 5, 12, 1); break;

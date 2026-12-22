@@ -136,7 +136,16 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
   contenido y se vuelve a meter en tandas pequeñas, de lo más esencial a lo menos, dando SIEMPRE una estimación antes de cada tanda; se empieza por la
   Era Tribal y poco después la medieval; lo importante es el PC (el móvil es solo para ir probando). Lo recortado se guarda, no se borra.
   Tandas: 1 campamento tribal (HECHA: `src/render/iso/tribal.ts` + `tribu.ts`, visor en `muestras/pueblo-3d/`, se hornea con `generar.sh tribal`);
-  2 construir y girar edificios, recursos y crecer; 3 defensa (empalizada, torre, 3 tropas, 3 enemigos).
+  2 VISTA 3D DENTRO DEL JUEGO (HECHA, v0.99.387); 3 defensa (empalizada, torre, cuartel, mercado y lo que falte de la Era Tribal); luego la medieval.
+  **Regla (usuario, 22-12): se REUTILIZAN los menús, reglas, partidas y contenido; solo cambia cómo se ven el terreno y los edificios.** Nada de juego aparte.
+  Se enciende en Ajustes («Vista 3D») o con `?3d` en la dirección; apagada de fábrica y entonces todo va como siempre.
+  Cómo va: `src/tres/modelos.ts` (modelos, solo se usa al hornear) → `scripts/hornear3d.mjs` → `public/mundo3d.bin` (lo hacen solos `dev` y `build`; no se sube) →
+  `src/tres/motor.ts` + `sombreado.ts` (WebGL2) ← `src/tres/vista.ts` (mundo del juego → trozos de 16 casillas). En main.ts, buscar «VISTA 3D» y `dibujar3D`:
+  capa del suelo (calles, parcelas) en un lienzo, y cada personaje o edificio SIN modelo se pinta con su función de siempre en una celda y se planta de pie en el mundo.
+  Para dar modelo a un edificio: función en `modelos.ts` + entrada en `MODELOS` (o `CASTILLO`) de `vista.ts`; el test avisa si falta. 1 casilla = 48 unidades, puerta hacia +y.
+  Con modelo: casa, granja, aserradero, cantera, almacén, farola, castillo 1-3 (Era Tribal), patios, árboles, pinos, secuoyas, matas, rocas, acantilados, cascadas y rampas.
+  En 2D todavía: los demás edificios y eras, castillo 4+, murallas (planas en el suelo), árboles raros, y estaciones en los árboles 3D. De lejos y bajo tierra sale el mapa de siempre.
+  Falta decidir con el usuario: cuándo la vista 3D pasa a ser la normal.
 - Pulir el juego y el contenido (pedido 19-12-2026): errores, cosas feas, equilibrio, textos. Sin inventar sistemas nuevos.
 - Sagas (v0.99.376, hechas): Z2 «La Gaviota Negra» (interrogando), Z4 «El reino que no estaba», Z5 «La armadura vacía». Textos en
   `src/juego/sagasDatos.ts`, motor `sagas.ts`, sitios `sagasSitios.ts`, sigilo `sigilo.ts`, caras `render/retratosSaga.ts`, dibujos grandes animados y piezas únicas puestas `render/laminasSaga.ts` (v0.99.377); REGLA: los del Imperio Topo son SIEMPRE mezcla de topo, reptil y hormiga (hocico y pelo, escamas y cola, antenas, mandíbulas y quitina), también obreras y reinas; nunca topos ni hormigas sueltos (especie 'topo' en `retratos.ts`); en main.ts, buscar «SAGAS».
@@ -149,7 +158,6 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.375: Gran invasión cooperativa: durante el evento global «Gran invasión saurio», cada horda rechazada suma a un contador común de todo el mundo (servidor); al acabar cada rey que ayudó cobra por el buzón los tramos de 10, 30, 60 y 120 hordas. SQL: supabase/invasion_v099375.sql (ya aplicado). Limitación: el servidor no puede comprobar que el evento existió (sólo admite aportes en los 30 min de cada bloque, máx. 25 por rey).
 - v0.99.376: Tres aventuras opcionales con personajes y misterio. Z2: interrogando piratas sigues la pista de Isaura Malamar y ganas la Gaviota Negra, el barco más rápido (solo transporte: 4 tropas, sin escolta, sin romper hielo), con 5 barcos enemigos nuevos. Z4: el reino borrado de los mapas, con infiltraciones disfrazado en los 4 reinos del hielo. Z5: el secreto del Emperador Topo, infiltrándote hasta su capital. Se siguen en el Diario con una flecha azul.
 - v0.99.377: Las tres sagas (Gaviota Negra, El reino que no estaba, La armadura vacia) tienen dibujos grandes animados en cada capitulo y en el premio, y tres piezas unicas que se ven puestas en el Rey: Sable de la Sin Puerto, Capa de Nadie y Armadura Vacia
 - v0.99.378: Los seres del Imperio Topo se ven en retratos y dibujos grandes como lo que son: mezcla de topo, reptil y hormiga. Madre Cuatromil y las obreras tambien, y el Rey se disfraza con antenas de alambre
@@ -161,3 +169,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.384: Menu de construir claro: solo sale lo que ya puedes levantar y lo del proximo hito, con un boton para ver lo que queda por descubrir. En el movil caben todos los recursos sin pisarse. El salon del trono no se ofrece hasta que se abre
 - v0.99.385: El campo, mucho mas bonito: arboles con hojas, borde y copas irregulares, suelo con manchas suaves en vez de un color liso, y matas y flores repartidas (ya no se ve la cuadricula). Y mas fluido al moverse: dibujar cada trozo de mapa cuesta la tercera parte
 - v0.99.386: El Rey, los vecinos y los animales, redibujados con mas pixeles y volumen: Rey con el triple de detalle (coronas, capa, barba y peinados), 12 clases de vecino con cuatro pasos al andar, braquiosaurio nuevo con cuello largo, dinosaurios, dragones, mamuts, aves, golems y espectros
+- v0.99.387: Vista 3D (en obras) dentro del juego: se enciende en Ajustes y el terreno y los edificios tribales salen en 3D con cámara que gira; menús, reglas, partidas y personajes 2D, los de siempre. Lo que aún no tiene modelo sale con su dibujo.

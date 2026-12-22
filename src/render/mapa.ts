@@ -716,11 +716,11 @@ function obtener(nivel: number, cx: number, cy: number) {
 /** VISTA 3D: avisa de que ha cambiado una casilla (talar, despejar, rampas). */
 export const alCambiar = { f: null as ((x: number, y: number) => void) | null };
 /** VISTA 3D: adorno de la casilla (dibujo y escala), si es un árbol corriente que ya tiene modelo 3D, y color del suelo. */
-export function decoEn(x: number, y: number): { s: HTMLCanvasElement; e: number; m: 'arbol' | 'pino' | 'mata' | 'roca' | '' } | null {
+export function decoEn(x: number, y: number): { s: HTMLCanvasElement; e: number; m: 'arbol' | 'pino' | 'mata' | 'roca' | 'secuoya' | '' } | null {
   const t = M.tipoEn(x, y), s = spriteDe(t, x, y); if (!s) return null;
   const D = deco as Record<string, HTMLCanvasElement>, es = (...l: string[]) => l.some((k) => D[k] === s), verde = t === T.PRADERA || t === T.BOSQUE || t === T.COLINA || t === T.PRADO_MARINO || t === T.TAIGA;
   const especie = verde && escalaArbol(s) !== undefined && s.height >= 20;
-  return { s, e: escalaDe(s), m: es('pino', 'pinoVerde') ? 'pino' : es('arbol', 'arbolFlorido') || (especie && EST !== 'invierno') ? 'arbol' : es('mata') ? 'mata' : es('roca') ? 'roca' : '' };
+  return { s, e: escalaDe(s), m: es('secuoya') ? 'secuoya' : es('pino', 'pinoVerde') ? 'pino' : es('arbol', 'arbolFlorido') || (especie && EST !== 'invierno') ? 'arbol' : es('mata') ? 'mata' : es('roca') ? 'roca' : '' };
 }
 export const rgbSuelo = (t: number, nivel: number): number[] => estacional(t, nivel, RGB[t] as [number, number, number]);
 export const colorAgua = (t: number): number[] => AGUA_COL[t] ?? AGUA_COL[T.COSTA];
