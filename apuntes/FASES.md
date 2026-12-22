@@ -509,3 +509,4 @@ Todos empiezan por: «Era de las Guerras (Desktop\\Jueguitos\\EraDeLasGuerras), 
 - v0.99.401: Retoque a fondo de la estética 3D: sol bajo con sombras largas, árboles nuevos en arboledas con claros, flores en rodales, castillo con recinto y patio, patios entre edificios y vista de lejos a juego.
 - v0.99.402: Vista de lejos: castillos macizos con sus murallas, tejados enteros mientras carga y sombras más finas.
 - v0.99.403: Las cuevas de la Zona 5 en 3D: 20 biomas con su propia luz, plantas, cristales, lava y paredes en terrazas, de cerca y de lejos
+- v0.99.404: La vista de lejos, rehecha como una maqueta limpia y varias veces más rápida: colores lisos, árboles y edificios de pocas caras, y campamentos, nidos, minerales, cuevas y torres en 3D
