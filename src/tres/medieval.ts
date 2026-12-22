@@ -2,7 +2,7 @@
 // aspecto aquí; sus ventajas de era están en juego/mejorasEra.ts. Solo se usa al hornear. 48 unidades = una casilla; puerta hacia +y.
 import { Escena, azar, liso } from '../render/iso/modelo';
 import { FUEGOS, P, W, arbol, cono, lenos, palo, pino, ruido, trigal, vasija } from '../render/iso/tribal';
-import { casaIso, chimenea, cuerpo, fachada, mata, puerta, silleria, tabla, tejas, ventana, viga } from '../render/iso/casas';
+import { EPOCA, tejado, casaIso, chimenea, cuerpo, fachada, mata, puerta, silleria, tabla, tejas, ventana, viga } from '../render/iso/casas';
 import { agua, bandera, barril, caja, carro, cartel, cesto, cruz, cupula, diana, escalera, escudo, fuego, heno, huevo, lancero, losas, manta, menhir, mesa, muneco, nido, pebetero, penas, roca, suelo, toldo, tonel, valla } from './aldea';
 
 type E = Escena; type Pal = string[];
@@ -12,16 +12,21 @@ const PI2 = Math.PI * 2;
 interface Op { eje?: 'x' | 'y'; plantas?: number; hp?: number; tej?: Pal; m?: Pal; sillar?: boolean; ent?: boolean; pend?: number; puerta?: boolean; vent?: boolean; chim?: boolean; post?: Pal; s?: number }
 /** casa de X × Y (medios lados) con ventanas, puerta al sur y tejado a dos aguas; devuelve la altura del alero y de la cumbrera */
 function casona(e: E, x: number, y: number, X: number, Y: number, o: Op = {}) {
-  const s = o.s ?? 1, ex = o.eje === 'x', a = ex ? Y : X, l = ex ? X : Y, z0 = 6, pl = o.plantas ?? 1, hp = o.hp ?? 34, alto = hp * pl, tej = o.tej ?? P.roja, post = o.post ?? P.azul;
+  const s = o.s ?? 1, ex = o.eje === 'x', a = ex ? Y : X, l = ex ? X : Y, z0 = 6, pl = o.plantas ?? 1, hp = o.hp ?? 34, alto = hp * pl, tej = o.tej ?? P.roja, post = o.post ?? P.azul, V = EPOCA.n === 3;
+  if (V && !o.sillar) o = { ...o, sillar: true, m: o.m === P.ocre ? P.ocre : tejado(tej) === P.cobre ? P.cal : P.ladrillo }; // en la Era del Vapor, ladrillo y piedra en vez de entramado
   const C = cuerpo(e, { eje: ex ? 'x' : 'y', c: [x, y], a, l0: -l, l1: l, z0, alto, pend: o.pend ?? 0.9, vuelo: 5 }, { m: o.m ?? (o.sillar ? P.piedra : P.cal), s, entramado: o.ent ?? !o.sillar, plantas: pl, sillar: o.sillar }, tej);
   const F = [fachada([x - X, y + Y], [1, 0], [0, 1], 2 * X), fachada([x + X, y - Y], [0, 1], [1, 0], 2 * Y), fachada([x - X, y - Y], [1, 0], [0, -1], 2 * X), fachada([x - X, y - Y], [0, 1], [-1, 0], 2 * Y)];
   if (o.puerta !== false) puerta(e, F[0], X, z0, 14, 24, s, tej);
   if (o.vent !== false) F.forEach((f, i) => { const n = Math.max(1, Math.floor(f.largo / 30)); for (let p = 0; p < pl; p++) for (let k = 0; k < n; k++) { const u = (f.largo * (k + 0.5)) / n; if (i === 0 && !p && o.puerta !== false && Math.abs(u - X) < 22) continue; ventana(e, f, u, z0 + 12 + p * hp, 8, 14, s + i * 7 + k + p * 3, post, i < 2 && (k + p) % 2 === 0); } });
-  if (o.chim) { const cx = x + (ex ? l * 0.6 : a * 0.45), cy = y - (ex ? a * 0.45 : l * 0.5); chimenea(e, cx, cy, z0 + alto, C.zC + 8, s, false); HUMOS.push([cx, cy, C.zC + 18]); }
+  if (o.chim) { const cx = x + (ex ? l * 0.6 : a * 0.45), cy = y - (ex ? a * 0.45 : l * 0.5); chimenea(e, cx, cy, z0 + alto, C.zC + 8, s, false); HUMOS.push([cx, cy, C.zC + (V ? 34 : 18)]); }
+  if (V && o.vent !== false) { const q = y + Y - 6; e.objeto(); e.cilindro([x + X + 2.6, q, 0], 2, z0 + alto - 4, () => 2.2, (_, v) => ({ m: P.laton, t: v % 15 < 2 ? 1.4 : 0.2 }), liso(P.laton)); if (s & 1) engranaje(e, x + (ex ? X * 0.55 : 0), y + Y + 1.4, z0 + alto - (ex ? 9 : 1), 7.5, P.laton); else { e.objeto(); e.cilindro([x + X + 6.5, y - Y * 0.35, 0], 2, 24, () => 6, (_, v) => ({ m: v % 9 < 1.6 ? P.laton : P.cobre, t: 0.4 }), liso(P.cobre, 0.8)); } }
   return C;
 }
+/** engranaje plano que mira al sur (o al este con `lado`) */
+const engranaje = (e: E, x: number, y: number, z: number, r: number, m: Pal = P.laton, lado = false) => { e.objeto(); e.cara(lado ? [x, y - r, z + r] : [x - r, y, z + r], lado ? [0, 2 * r, 0] : [2 * r, 0, 0], [0, 0, -2 * r], lado ? [1, 0, 0] : [0, 1, 0], (u, v) => { const a = u - r, b = v - r, d = Math.hypot(a, b) / r, n = Math.max(8, Math.round(r)), w = ((Math.atan2(b, a) / PI2 + 1) * n) % 1; return d > (w < 0.5 ? 1 : 0.8) ? null : d < 0.16 ? { m: P.metal, t: -2 } : d < 0.3 ? { m, t: 1.2 } : d < 0.6 && ((Math.atan2(b, a) / PI2 + 1) * 5) % 1 > 0.3 ? { m: P.metal, t: -1.8 } : { m, t: d > 0.72 ? 0.7 : 0 }; }); };
 /** tejado de cuatro aguas en punta */
 function piramide(e: E, x: number, y: number, z: number, r: number, h: number, tej: Pal, s = 1, bola = true) {
+  tej = tejado(tej);
   const l = Math.hypot(r, h); for (let k = 0; k < 4; k++) e.en([x, y, 0], k, () => { const t = tejas(tej, s + k); e.objeto(); e.cara([-r, 0, z + h], [2 * r, 0, 0], [0, r, -h], [0, h, r], (u, v) => (Math.abs(u - r) > (r * v) / l + 0.6 ? null : Math.abs(u - r) > (r * v) / l - 1.4 ? { m: tej, t: 1.1 } : t(u, v))); e.cara([-r, r, z], [2 * r, 0, 0], [0, 0, -3], [0, 1, 0], liso(P.madera, -0.4)); });
   if (bola) { e.objeto(); palo(e, [x, y, z + h - 2], [x, y, z + h + 9], 1, liso(P.metal)); e.bola([x, y, z + h + 9], 2.2, liso(P.oro, 0.7)); }
 }
@@ -39,11 +44,11 @@ const rueda = (e: E, x: number, y: number, z: number, r: number, g: number, n = 
 /** cobertizo abierto: postes y tejado de teja de una nave */
 function porche(e: E, x: number, y: number, X: number, Y: number, H: number, tej: Pal, s: number, eje: 'x' | 'y' = 'x') {
   e.objeto(); for (const a of [-X, X]) for (const b of [-Y, Y]) palo(e, [x + a, y + b, 0], [x + a, y + b, H], 2.2, viga(s + a)); for (const b of [-Y, Y]) palo(e, [x - X, y + b, H], [x + X, y + b, H], 1.8, viga(s)); for (const a of [-X, X]) palo(e, [x + a, y - Y, H], [x + a, y + Y, H], 1.8, viga(s + 1));
-  const g = eje === 'y', a = (g ? X : Y) + 5, l = (g ? Y : X) + 5, h = a * 0.75, V = (p: number, t: number, z: number): [number, number, number] => (g ? [x + t, y + p, z] : [x + p, y + t, z]), D = (p: number, t: number, z: number): [number, number, number] => (g ? [t, p, z] : [p, t, z]);
+  tej = tejado(tej); const g = eje === 'y', a = (g ? X : Y) + 5, l = (g ? Y : X) + 5, h = a * 0.75, V = (p: number, t: number, z: number): [number, number, number] => (g ? [x + t, y + p, z] : [x + p, y + t, z]), D = (p: number, t: number, z: number): [number, number, number] => (g ? [t, p, z] : [p, t, z]);
   for (const k of [-1, 1]) { e.objeto(); e.cara(V(-l, 0, H + h), D(2 * l, 0, 0), D(0, a * k, -h), D(0, h * k, a), tejas(tej, s + k)); e.cara(V(-l, 0, H + h - 1.5), D(2 * l, 0, 0), D(0, (a - 2) * k, -h + 1.5), D(0, -h * k, -a), liso(P.madera, -1.4)); e.objeto(); e.cara(V(l * k * 0.94, -a, H + h), D(0, 2 * a, 0), [0, 0, -h], D(k, 0, 0), (u, v) => (Math.abs(u - a) > (v / h) * a ? null : tabla(P.madera, s, 5)(u, v))); }
   e.objeto(); palo(e, V(-l, 0, H + h + 0.5), V(l, 0, H + h + 0.5), 2.4, liso(tej, 0.5));
 }
-const farol = (e: E, x: number, y: number, h = 40) => { e.objeto(); e.caja([x - 3, y - 3, 0], [x + 3, y + 3, 5], () => silleria(P.piedra, 2, 4)); palo(e, [x, y, 4], [x, y, h], 1.3, liso(P.metal, -0.3)); e.objeto(); e.caja([x - 4.5, y - 4.5, h], [x + 4.5, y + 4.5, h + 13], (c) => (c === 'z' ? liso(P.metal, -1) : (u, v) => (u < 1.2 || u > 7.8 || v < 1.2 || v > 11.6 ? { m: P.metal, t: -1 } : { m: P.oro, t: 5, fijo: true }))); e.caja([x - 6, y - 6, h + 13], [x + 6, y + 6, h + 15], () => liso(P.metal, -0.6)); e.bola([x, y, h + 17], 2.4, liso(P.metal, 0)); FUEGOS.push([x, y, h + 6, 0.3]); };
+const farol = (e: E, x: number, y: number, h = 40) => { if (EPOCA.n === 3) { e.objeto(); e.cilindro([x, y, 0], 2, 6, (t) => 4.5 - t * 2, liso(P.metal, -0.2), liso(P.metal)); palo(e, [x, y, 5], [x, y, h + 10], 1.4, liso(P.metal, -0.4)); palo(e, [x - 9, y, h + 5], [x + 9, y, h + 5], 1, liso(P.laton, 0.3)); for (const k of [-9, 9]) { e.objeto(); e.bola([x + k, y, h + 10], 4.6, () => ({ m: P.oro, t: 5, fijo: true })); e.caja([x + k - 2, y - 2, h + 3], [x + k + 2, y + 2, h + 6], () => liso(P.laton)); } FUEGOS.push([x - 9, y, h + 7, 0.3]); e.objeto(); e.bola([x, y, h + 11], 2.4, liso(P.laton, 0.8)); return; } e.objeto(); e.caja([x - 3, y - 3, 0], [x + 3, y + 3, 5], () => silleria(P.piedra, 2, 4)); palo(e, [x, y, 4], [x, y, h], 1.3, liso(P.metal, -0.3)); e.objeto(); e.caja([x - 4.5, y - 4.5, h], [x + 4.5, y + 4.5, h + 13], (c) => (c === 'z' ? liso(P.metal, -1) : (u, v) => (u < 1.2 || u > 7.8 || v < 1.2 || v > 11.6 ? { m: P.metal, t: -1 } : { m: P.oro, t: 5, fijo: true }))); e.caja([x - 6, y - 6, h + 13], [x + 6, y + 6, h + 15], () => liso(P.metal, -0.6)); e.bola([x, y, h + 17], 2.4, liso(P.metal, 0)); FUEGOS.push([x, y, h + 6, 0.3]); };
 const muroBajo = (e: E, x0: number, y0: number, x1: number, y1: number, s: number, h = 11) => { e.objeto(); const g = 3.5; e.caja([Math.min(x0, x1) - g, Math.min(y0, y1) - g, 0], [Math.max(x0, x1) + g, Math.max(y0, y1) + g, h], (c) => (c === 'z' ? liso(P.piedra, 0.8) : silleria(P.piedra, s, 5))); };
 /** cercado de piedra con la entrada al sur */
 const cercado = (e: E, X: number, Y: number, s: number, h = 11, hueco = 14) => { muroBajo(e, -X, -Y, X, -Y, s, h); muroBajo(e, -X, -Y, -X, Y, s + 1, h); muroBajo(e, X, -Y, X, Y, s + 2, h); muroBajo(e, -X, Y, -hueco, Y, s + 3, h); muroBajo(e, hueco, Y, X, Y, s + 4, h); for (const x of [-hueco, hueco]) { e.objeto(); e.caja([x - 5, Y - 5, 0], [x + 5, Y + 5, h + 8], (c) => (c === 'z' ? liso(P.piedra, 1) : silleria(P.piedra, s, 5))); } };
@@ -110,4 +115,4 @@ const cosas: Record<string, (e: E) => void> = {
 };
 for (let k = 0; k < N_CASAS; k++) for (const pl of [1, 2] as const) cosas[`casa${k}${pl}`] = (e) => { const an = 58 + (k % 3) * 4, la = 70 + (k % 2) * 8; HUMOS.push([an * 0.21, -la * 0.26, 57 + (pl - 1) * 40 + an * 0.47]); casaIso({ semilla: 3 + k * 7, tejado: TEJ[[0, 2, 1, 0, 3, 2][k]], pared: k % 3 === 1 ? 'ocre' : 'cal', plantas: pl, ancho: an, largo: la, entramado: k !== 4, buhardilla: k % 2 === 0, parcela: false, humo: false }, e); };
 export const MEDIEVAL = cosas;
-export { almenas, campanario, casona, cercado, farol, grua, iglesia, libros, muroBajo, piramide, porche, rueda, sembrado, setos, sillares, terrazas, torreon, vidriera, yunque };
+export { engranaje, almenas, campanario, casona, cercado, farol, grua, iglesia, libros, muroBajo, piramide, porche, rueda, sembrado, setos, sillares, terrazas, torreon, vidriera, yunque };

@@ -257,8 +257,8 @@ const ORDEN_LLEGADA: string[][] = [
   ['mina', 'fuente', 'molino', 'biblioteca', 'taberna', 'parque', 'herreria', 'escuela', 'bomberos', 'vertedero', 'lavadero', 'cuerpo_guardia', 'incubadora', 'posada', 'censo', 'templo', 'refugio', 'dique', 'capilla', 'ermita',
     'hospital', 'comisaria', 'muralla', 'puerta_ciudad', 'ballesta', 'hospicio', 'telar', 'bodega', 'cochera', 'embajada', 'fundicion', 'sala_armas', 'arsenal', 'escuela_sacerdotes', 'enfermeria_monastica', 'cartografo', 'casa_fieras', 'ayuntamiento', 'monumento', 'estatua',
     'laboratorio', 'puerto', 'mina_yac', 'aduana', 'gremio', 'capilla_militar', 'templo_guerra', 'altar_piedra', 'teatro', 'hipodromo', 'joyeria', 'camara_comercio', 'trono', 'academia', 'taller', 'oficina_colonial', 'colonia', 'plataforma_secuoya', 'altar_eter', 'templo_escamas',
-    'bloque_pisos', 'central_bomberos', 'jefatura', 'calabozo', 'faro_costa', 'astillero', 'escuela_naval', 'nido_dragones', 'hospital_general', 'mansion'],
-  ['forja', 'caldera', 'tuberias', 'canon', 'mina_carbon', 'mina_cobre', 'latoneria', 'banos', 'gabinete', 'tesla', 'estacion', 'universidad', 'taller_zepelines', 'fabrica_automatas'],
+    'bloque_pisos', 'calabozo', 'faro_costa', 'astillero', 'escuela_naval', 'nido_dragones', 'mansion'],
+  ['forja', 'caldera', 'tuberias', 'canon', 'mina_carbon', 'mina_cobre', 'latoneria', 'central_bomberos', 'banos', 'gabinete', 'jefatura', 'tesla', 'estacion', 'universidad', 'hospital_general', 'taller_zepelines', 'fabrica_automatas'],
   ['fabrica', 'tablonera', 'hilanderia', 'sastreria', 'molino_vapor', 'conservera', 'ebanisteria', 'aceria', 'laminadora', 'pozo_mina', 'terminal_carga', 'galeria_comercial', 'banco', 'garaje', 'fabrica_bombas', 'fabrica_maquinaria', 'fuerte_ladrillo'],
   ['pozo_eter', 'destileria_eter', 'jardin_flotante', 'hangar', 'colegio_eter', 'faro', 'reloj'],
 ];

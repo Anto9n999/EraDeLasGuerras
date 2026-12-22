@@ -4,7 +4,7 @@ import * as S from './sombreado';
 const { RAD, R2, ZF } = S;
 export type V3 = [number, number, number];
 interface DefModelo { c: [number, number]; b: [number, number]; g: number; alto: number; fuegos: number[][]; humos: number[][] }
-interface Cabecera { paletas: string[][]; atlas: [number, number]; vidrio: number; oro: number; hierba: number; agua: number; roja: number; copa: number; arena: number; barro: number; llama: [number, number][]; humo: [number, number][]; modelos: Record<string, DefModelo> }
+interface Cabecera { paletas: string[][]; atlas: [ancho: number, alto: number, capas: number]; vidrio: number; oro: number; hierba: number; agua: number; roja: number; copa: number; arena: number; barro: number; llama: [number, number][]; humo: [number, number][]; modelos: Record<string, DefModelo> }
 /** algo puesto en el mundo. corte: solo se ve lo que queda por debajo de esa altura (obras) */
 export interface Puesto { m: string; x: number; y: number; z: number; r: number; marca?: number; corte?: number; /** colores propios (0 = los del modelo; ver tinte()) */ t?: number; /** corre los dos extremos de un tramo de pared: x, y del izquierdo y del derecho */ dobla?: [number, number, number, number] }
 /** trozo de suelo: esquina y dos lados (en rampa, uno de ellos sube) */
@@ -38,7 +38,7 @@ export async function crearMotor(lienzo: HTMLCanvasElement, url: string) {
   const carga = (m: Malla, d: ArrayBufferView, n: number, uso: number = gl.DYNAMIC_DRAW) => { gl.bindBuffer(gl.ARRAY_BUFFER, m.b); gl.bufferData(gl.ARRAY_BUFFER, d, uso); m.n = n; };
 
   // ---------------- Montaje ----------------
-  textura(C.atlas[0], C.atlas[1], gl.RG8, gl.RG, gl.UNSIGNED_BYTE, dat(0, C.atlas[0] * C.atlas[1] * 2), 0);
+  { const [w, h, n] = C.atlas, A = gl.TEXTURE_2D_ARRAY; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(A, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage3D(A, 0, gl.RG8, w, h, n, 0, gl.RG, gl.UNSIGNED_BYTE, dat(0, w * h * n * 2)); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(A, k, v); }
   const filas = new Map<string, number>(); let libre = C.paletas.length; const tPal = textura(7, 256, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(7 * 256 * 4), 1);
   const ponFila = (n: number, L: number[][]) => { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tPal); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, n, 7, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(L.flatMap((c) => [...c.map((q) => Math.max(0, Math.min(255, Math.round(q)))), 255]))); };
   C.paletas.forEach((p, j) => ponFila(j, p.map((c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)))));

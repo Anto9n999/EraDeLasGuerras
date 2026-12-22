@@ -2761,9 +2761,9 @@ function dibujarEstancia(x: number, y: number, p: string) {
 /** 3D: los trozos del castillo (núcleo y ampliaciones), una casilla por sitio; se rehace solo al cambiar */
 let trozosC: { f: string; l: SitioMapa[] } = { f: '', l: [] };
 function castillo3() {
-  const c = estado.ciudad, m = nucleoCastillo(), f = c ? `${AZ.firma(estado.eco)}|${nucleoC.f}` : ''; if (f === trozosC.f) return trozosC.l; const l: SitioMapa[] = [], t: [string, string, string] = ['#ffffff', '#ffffff', '#ffffff'];
-  const pon = (k: number, p: string) => { const [x, y] = K.deClave(k), q = piezasDe(x, y, p, plantasEn), h = q.map((v) => v[0] + (v[4] ?? '')).join('.'); l.push({ k: 'kc' + h, x: x + 0.5, y: y + 0.5, t, rad: 0, alto: 0, l: q }); };
-  if (c) { for (const [k, p] of m) pon(k, p); for (const q of estado.eco.alcazar ?? []) pon(q.k, q.p); if (m.size) { const r = rectCastillo(c); l.push({ k: 'kcp', x: r.x + r.w / 2, y: r.y + r.h - 0.999, t, rad: 0, alto: 0, l: [['k_porton', 0, 0], ['antorcha', -58, 26], ['antorcha', 58, 26]] }); } }
+  const c = estado.ciudad, m = nucleoCastillo(), vap = E.eraDe(estado.eco) > 2, f = c ? `${AZ.firma(estado.eco)}|${nucleoC.f}|${vap}` : ''; if (f === trozosC.f) return trozosC.l; const l: SitioMapa[] = [], t: [string, string, string] = ['#ffffff', '#ffffff', '#ffffff'];
+  const pon = (k: number, p: string) => { const [x, y] = K.deClave(k), q = piezasDe(x, y, p, plantasEn).map(([n, ...r]) => [(vap ? 'v_' : '') + n, ...r] as SitioMapa['l'][number]), h = q.map((v) => v[0] + (v[4] ?? '')).join('.'); l.push({ k: 'kc' + h, x: x + 0.5, y: y + 0.5, t, rad: 0, alto: 0, l: q }); };
+  if (c) { for (const [k, p] of m) pon(k, p); for (const q of estado.eco.alcazar ?? []) pon(q.k, q.p); if (m.size) { const r = rectCastillo(c); l.push({ k: 'kcp' + vap, x: r.x + r.w / 2, y: r.y + r.h - 0.999, t, rad: 0, alto: 0, l: [[vap ? 'v_k_porton' : 'k_porton', 0, 0], [vap ? 'v_farola' : 'antorcha', -58, 26], [vap ? 'v_farola' : 'antorcha', 58, 26]] }); } }
   trozosC = { f, l }; return l;
 }
 /** v0.68: dónde se puede levantar un tramo de muro o una puerta (las puertas sí van sobre un camino). */

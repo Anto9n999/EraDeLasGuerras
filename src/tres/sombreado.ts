@@ -2,10 +2,11 @@
 // contornos, y luego se amplía sin suavizar: por eso parece pixel art aunque sea 3D.
 export const RAD = Math.PI / 180, R2 = Math.SQRT2, ZF = 0.751; // ZF: las alturas se acortan un poco, para que las casas no parezcan torres
 export const COMUN = `#version 300 es
-precision highp float; precision highp int; precision highp sampler2D;
-uniform sampler2D atlas; uniform vec3 R,U,V,foco; uniform vec2 med; uniform mat3 giro; uniform vec3 pos; uniform float t,grupo;
+precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray;
+uniform sampler2DArray atlas; uniform vec3 R,U,V,foco; uniform vec2 med; uniform mat3 giro; uniform vec3 pos; uniform float t,grupo;
 uniform vec3 sR,sU,S,dC,cS; uniform vec2 sM; uniform int modo;
 const float Q=32.,ZF=${ZF},FON=1600.;
+vec4 dibujo(ivec2 p){return texelFetch(atlas,ivec3(p.x,p.y&2047,p.y>>11),0);}
 vec3 esc3(vec3 p){return vec3(p.xy,p.z*ZF);}
 vec4 vista(vec3 e){vec3 d=e-foco;return vec4(dot(d,R)/med.x,dot(d,U)/med.y,-dot(d,V)/FON,1.);}
 vec4 sombra(vec3 p,vec3 c,float m){vec3 d=p-c;return vec4(dot(d,sR)/m,dot(d,sU)/m,-dot(d,S)/FON,1.);}
@@ -25,10 +26,11 @@ void main(){ q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; C=giro*(aC.xyz/Q)+pos; 
 export const LUZ = `flat in int Ti; uniform sampler2D mS,mD; uniform float dia; uniform vec4 faro[10]; uniform float vid,oro; uniform sampler2D tinte; uniform float pCopa;
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 float h1(float a){return fract(sin(a*127.1)*43758.5);}
-float tapado(sampler2D m,vec3 p,vec3 c,float s){ vec4 q=sombra(p,c,s); vec2 k=q.xy*.5+.5; if(any(lessThan(k,vec2(0.)))||any(greaterThan(k,vec2(1.)))) return 0.; return texture(m,k).r<q.z*.5+.5-1.3/FON*.5?1.:0.; }
+// lad = lo inclinada que está la cara respecto al sol: con el sol bajo hace falta más margen o el suelo se raya solo
+float tapado(sampler2D m,vec3 p,vec3 c,float s,float lad){ float mar=1.3+lad*1.5*s/float(textureSize(m,0).x); vec4 q=sombra(p,c,s); vec2 k=q.xy*.5+.5; if(any(lessThan(k,vec2(0.)))||any(greaterThan(k,vec2(1.)))) return 0.; return texture(m,k).r<q.z*.5+.5-mar/FON*.5?1.:0.; }
 void salida(vec2 tx,vec3 P,vec3 N,vec2 G){ int id=int(tx.x*255.+.5); if(id==255) discard; bool fijo=id>=64; int pal=id&63; if(Ti>0&&pal>=int(pCopa)&&pal<int(pCopa)+3) pal=int(texelFetch(tinte,ivec2(Ti,pal-int(pCopa)),0).r*255.+.5); float to=tx.y*255./20.-6.; bool brilla=false; float lam=0.; float noche=1.-dia;
  for(int i=0;i<10;i++){ vec3 d=faro[i].xyz-P; float l=length(d)/faro[i].w; lam=max(lam,(1.-smoothstep(8.,78.,l))*(.45+.55*max(0.,dot(N,normalize(d))))); } lam*=smoothstep(.35,.8,noche);
- if(!fijo){ float d=dot(N,S),b; if(d<=0.) b=1.25+d*.5; else { vec3 p=P+N*.9; float s=max(tapado(mS,p,cS,sM.x),tapado(mD,p,dC,sM.y)); b=1.6+(s>.5?.25:3.2)*d; } to+=mix(1.9+.7*N.z+.25*N.y,b,dia)+lam*1.7; }
+ if(!fijo){ float d=dot(N,S),b; if(d<=0.) b=1.25+d*.5; else { vec3 p=P+N*.9; float lad=min(9.,sqrt(1.-min(d*d,1.))/max(d,.05)),s=max(tapado(mS,p,cS,sM.x,lad),tapado(mD,p,dC,sM.y,lad)); b=1.6+(s>.5?.25:3.2)*d; } to+=mix(1.9+.7*N.z+.25*N.y,b,dia)+lam*1.7; }
  else if(pal==int(vid)&&to>1.25&&noche>.45&&h1(floor(G.x*.5)+G.y*7.)>.3){ pal=int(oro); to=to>3.?5.:4.; brilla=true; } else if(pal==int(oro)&&to>4.) brilla=true;
  vec2 nv=vec2(dot(N,R),dot(N,U)); o0=vec4((float(pal&63)+(fijo?64.:0.)+(brilla?128.:0.))/255.,clamp((to+2.)/10.,0.,1.),mod(G.x,256.)/255.,(mod(floor(G.x/256.),64.)+float(pal>>6)*64.)/255.); o1=vec4(nv*.5+.5,lam,G.y/255.); }
 `;
@@ -60,13 +62,13 @@ vec2 suelo(vec3 P){ ivec2 q=ivec2(floor(P.xy))+oS*48,c=ivec2(floor(P.xy/48.)); u
  float g=ru(q,30,1u)*.6+ru(q,9,2u)*.4,p=az(q>>1,3u); tono=-.35+(g>.66?.35:g<.32?-.35:0.)+(p>.96?.7:p<.04?-.7:0.); float de=detalle(v.b,q,fila); return vec2(fila,fila>63.5?de:tono+de); }
 `;
 export const F_CARA = COMUN + LUZ + SUELO + `in vec2 uv; in vec3 P; flat in vec3 N; flat in vec2 T,G,D; in vec3 Nt; in vec2 M;
-void main(){ if(G.y==250.){ vec2 z=suelo(vec3(M,P.z)); salida(vec2(z.x,(z.y+6.)*20.)/255.,P,z.x>63.5?N:normalize(Nt*vec3(3.4,3.4,1.)),G); return; } vec2 k=uv; if(G.y==2.&&D.y>9.) k.y=mod(uv.y-t*46.,D.y-12.); ivec2 q=ivec2(clamp(floor(k),vec2(0.),D-1.)); vec4 x=texelFetch(atlas,ivec2(T)+q,0); if(G.y==2.&&D.y-uv.y<9.) x=texelFetch(atlas,ivec2(T)+ivec2(clamp(floor(uv),vec2(0.),D-1.)),0);
+void main(){ if(G.y==250.){ vec2 z=suelo(vec3(M,P.z)); salida(vec2(z.x,(z.y+6.)*20.)/255.,P,z.x>63.5?N:normalize(Nt*vec3(3.4,3.4,1.)),G); return; } vec2 k=uv; if(G.y==2.&&D.y>9.) k.y=mod(uv.y-t*46.,D.y-12.); ivec2 q=ivec2(clamp(floor(k),vec2(0.),D-1.)); vec4 x=dibujo(ivec2(T)+q); if(G.y==2.&&D.y-uv.y<9.) x=dibujo(ivec2(T)+ivec2(clamp(floor(uv),vec2(0.),D-1.)));
  if(G.y==1.){ vec2 c=floor(vec2(dot(P,vec3(.707,-.707,0.))/9.,dot(P,vec3(.707,.707,0.))/1.5)); float a=h1(c.x+c.y*57.3),f=fract(a*9.7+t*.12); if(a>.86&&f<.16) x.g=min(1.,x.g+(f<.05||f>.11?1.:2.)*20./255.); }
  salida(x.rg,P,normalize(N),G); }`;
 export const F_BOLA = COMUN + LUZ + `in vec2 q; flat in vec3 C; flat in float r; flat in vec2 T,G; flat in float ruido;
 void main(){ float a=dot(q,q); if(a>=1.) discard; vec3 N=R*q.x+U*q.y+V*sqrt(1.-a); vec4 p=vista(esc3(C)+V*sqrt(1.-a)*r*.88); gl_FragDepth=p.z*.5+.5;
- ivec2 k=ivec2(0); if(ruido>.5) k=ivec2(floor((atan(N.y,N.x)/6.2832+.5)*31.99),floor((N.z*.5+.5)*15.99)); salida(texelFetch(atlas,ivec2(T)+k,0).rg,C+N*r,N,G); }`;
-export const F_SC = COMUN + `in vec2 uv; in vec3 P; flat in vec3 N; flat in vec2 T,G,D; void main(){ if(G.y!=250.&&texelFetch(atlas,ivec2(T)+ivec2(clamp(floor(uv),vec2(0.),D-1.)),0).r>.99) discard; }`;
+ ivec2 k=ivec2(0); if(ruido>.5) k=ivec2(floor((atan(N.y,N.x)/6.2832+.5)*31.99),floor((N.z*.5+.5)*15.99)); salida(dibujo(ivec2(T)+k).rg,C+N*r,N,G); }`;
+export const F_SC = COMUN + `in vec2 uv; in vec3 P; flat in vec3 N; flat in vec2 T,G,D; void main(){ if(G.y!=250.&&dibujo(ivec2(T)+ivec2(clamp(floor(uv),vec2(0.),D-1.))).r>.99) discard; }`;
 export const F_SB = COMUN + `in vec2 q; flat in vec3 C; flat in float r; flat in vec2 T,G; flat in float ruido; void main(){ if(dot(q,q)>=1.) discard; }`;
 // personajes en 2D: una lámina de pie que siempre mira a la cámara, con un píxel de dibujo por píxel de pantalla
 export const V_FIG = COMUN + `layout(location=0) in vec3 aP; layout(location=1) in vec4 aR; layout(location=2) in vec4 aK; uniform vec2 tam; uniform sampler2D mS; uniform vec4 faro[10]; uniform float dia,bajo; uniform sampler2D nieb; uniform vec4 rNieb; out vec2 uv; flat out vec3 tinte; flat out float nb;

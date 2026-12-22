@@ -1,7 +1,7 @@
 // CASTILLO MODULAR: los trozos. Todo cabe en una casilla (48) y mira a +y; `alcazarPiezas.ts` decide cuáles van. Muy simples: casi todo es una
 // cara pintada (ventanas y piedras van en el dibujo) para que un castillo enorme siga yendo fluido.
 import { azar, liso, type Escena, type Tinta, type V3 } from '../render/iso/modelo';
-import { P, enlucido, mata, silleria, tabla, tejas, viga } from '../render/iso/casas';
+import { EPOCA, P, tejado, enlucido, mata, silleria, tabla, tejas, viga } from '../render/iso/casas';
 import { palo } from '../render/iso/tribal';
 import { PLANTA as A, TEJADO as T } from './alcazarPiezas';
 type E = Escena; type Pal = string[];
@@ -12,7 +12,7 @@ const vidriera = (s: number): (u: number, v: number) => ReturnType<Tinta> => (u,
 const zocalo = (bajo: boolean, m: Pal, t: Tinta): Tinta => (u, v) => (bajo && v > A - 7 ? (v < A - 6 ? { m, t: 1.3 } : silleria(m, 9, 6)(u, v - A + 7)) : t(u, v));
 const banda = (y: number, m: Pal, t: Tinta): Tinta => (u, v) => (v >= y && v < y + 3 ? { m, t: v < y + 1 ? 1 : v > y + 2 ? -0.8 : 0.3 } : t(u, v));
 const muro = (e: E, t: Tinta) => { e.objeto(); e.cara([-24, 24, A], [48, 0, 0], [0, 0, -A], [0, 1, 0], t); };
-const cornisa = (e: E, m: Pal) => { e.caja([-24, 24, A - 2.5], [24, 26, A], () => liso(m, 0.6)); };
+const cornisa = (e: E, m: Pal) => { if (EPOCA.n === 3) m = P.laton; e.caja([-24, 24, A - 2.5], [24, 26, A], () => liso(m, 0.6)); };
 const PARED: Record<string, (bajo: boolean) => Tinta> = {
   n: (b) => zocalo(b, P.piedra, ventana(24, 9, 10, 17, true, P.cal, cristal(1), silleria(P.piedra, 3, 6))),
   a: (b) => { const q = { largo: 48, alto: A, s: b ? 4 : 7, m: P.cal, entramado: true, plantas: 1, hp: A }; return zocalo(b, P.piedra, ventana(24, 10, 13, 13, false, P.madera, cristal(2, 6), enlucido(q))); },
@@ -27,13 +27,14 @@ const PARED: Record<string, (bajo: boolean) => Tinta> = {
 const COLOR: Record<string, Pal> = { n: P.azul, g: P.azul, a: P.roja, t: P.oro, d: P.parda, s: P.verde, c: P.metal };
 /** los cinco cuartos de tejado (sureste): e esquina, x alero al sur, y alero al este, i rincón, p meseta */
 function cuarto(e: E, m: Pal, k: string) {
+  m = tejado(m);
   const o = 4, S = 24 + o, te = tejas(m, 3), t: Tinta = (u, v) => (v < 1.6 ? { m, t: 1.3 } : te(u, v)); e.objeto();
   if (k === 'p') { e.cara([0, 0, T], [24, 0, 0], [0, 24, 0], [0, 0, 1], (u, v) => ({ m, t: u % 12 < 1 || v % 12 < 1 ? -1.3 : -0.5 + (azar(Math.floor(u / 12), Math.floor(v / 12), 5) - 0.5) * 0.8 })); return; }
   const lado = (sur: boolean, L: number, ancho: number, si: (a: number, b: number) => boolean) => { const l = Math.hypot(L, (T * L) / 24), c: Tinta = (u, v) => (si(u, (v * L) / l) ? t(u, v) : null), z: V3 = [0, 0, T]; if (sur) e.cara(z, [ancho, 0, 0], [0, L, (-T * L) / 24], [0, T, 24], c); else e.cara(z, [0, ancho, 0], [L, 0, (-T * L) / 24], [T, 0, 24], c); };
   if (k === 'x') lado(true, S, 24, () => true); else if (k === 'y') lado(false, S, 24, () => true); else if (k === 'e') { lado(true, S, S, (a, b) => a <= b + 0.6); lado(false, S, S, (a, b) => a <= b + 0.6); palo(e, [0, 0, T], [S, S, T - (T * S) / 24], 1, liso(m, 1), 4); } else { lado(true, 24, 24, (a, b) => a >= b - 0.6); lado(false, 24, 24, (a, b) => a >= b - 0.6); } }
 const almenas = (e: E, y: number, w: number, z: number, m: Pal, n = 3) => { for (let i = 0; i < n; i++) { const x = -w / 2 + ((i + 0.5) * w) / n; e.objeto(); e.caja([x - w / n / 3.4, y - 5, z], [x + w / n / 3.4, y, z + 8], (c) => liso(m, c === 'z' ? 1 : 0.2)); } };
 const pendon = (e: E, z: number, h: number, m: Pal) => { e.objeto(); palo(e, [0, 0, z], [0, 0, z + h], 1.1, viga(1), 4); e.bola([0, 0, z + h], 1.8, liso(P.oro, 0.6)); for (const k of [1, -1]) e.cara([0.6, k * 0.3, z + h - 2], [22, 0, 0], [0, 0, -12], [0, k, 0], (u, v) => (Math.abs(v - 6) > 6 - Math.max(0, u - 14) * 0.7 ? null : { m: Math.hypot(u - 7, v - 6) < 3 ? P.oro : m, t: (Math.floor(u / 4) & 1) * 0.5 })); };
-const aguja = (e: E, r: number, z: number, h: number, m: Pal, o = 0) => { e.objeto(); const L = Math.hypot(r, h); for (const a of [1, 0]) for (const k of [1, -1]) e.cara(a ? [-r, 0, z + h] : [0, -r, z + h], a ? [2 * r, 0, 0] : [0, 2 * r, 0], a ? [0, k * r, -h] : [k * r, 0, -h], a ? [0, k * h, r] : [k * h, 0, r], (u, v) => (Math.abs(u - r) > r * (v / L) + 0.5 ? null : tejas(m, 4 + o)(u, v))); };
+const aguja = (e: E, r: number, z: number, h: number, m: Pal, o = 0) => { m = tejado(m); e.objeto(); const L = Math.hypot(r, h); for (const a of [1, 0]) for (const k of [1, -1]) e.cara(a ? [-r, 0, z + h] : [0, -r, z + h], a ? [2 * r, 0, 0] : [0, 2 * r, 0], a ? [0, k * r, -h] : [k * r, 0, -h], a ? [0, k * h, r] : [k * h, 0, r], (u, v) => (Math.abs(u - r) > r * (v / L) + 0.5 ? null : tejas(m, 4 + o)(u, v))); };
 export const ALCAZAR: Record<string, (e: E) => void> = {
   ...Object.fromEntries(Object.entries(PARED).flatMap(([k, f]) => [0, 1].map((n) => [k + n, (e: E) => { muro(e, f(!n)); if (k !== 'b' && k !== 'm') cornisa(e, k === 't' ? P.oro : k === 'a' ? P.madera : P.piedra); }]))),
   ...Object.fromEntries(Object.entries(COLOR).flatMap(([k, m]) => [...'exyip'].map((q) => [`t${k}${q}`, (e: E) => cuarto(e, m, q)]))),
