@@ -69,3 +69,4 @@ export const INDUSTRIAL: Record<string, (e: E) => void> = {
   observatorio: (e) => { losas(e, 46, 5); const H = bloque(e, 0, -4, 34, 32, 1, 133, P.ladrillo, 34); e.objeto(); e.cilindro([0, -4, H], 2, 16, () => 27, silleria(P.piedra, 4, 6), liso(P.metal)); domo(e, 0, -4, H + 14, 26, P.patina, false); e.objeto(); palo(e, [3, 0, H + 26], [20, 20, H + 54], 6.5, remaches(P.cobre, 3), 9); palo(e, [18, 18, H + 50], [26, 26, H + 62], 8, liso(P.metal, 0.6), 9); e.objeto(); e.bola([26, 26, H + 62], 6.4, () => ({ m: P.vidrio, t: 5, fijo: true })); luna(e, -30, 30, 12, 7, P.oro); farol(e, 38, 38, 26); },
 };
 
+export { bloque, boveda, rotuloLuz, ventilador };

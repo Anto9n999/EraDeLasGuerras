@@ -2,7 +2,7 @@
 // hierro, latón y adoquín: ver casas.ts y medieval.ts) más lo que les añade EXTRA; los nuevos están enteros aquí. Solo se usa al hornear.
 import { azar, liso, type Escena, type Tinta } from '../render/iso/modelo';
 import { FUEGOS, P, lenos, palo } from '../render/iso/tribal';
-import { EPOCA, INDUSTRIA, chapa, mata, silleria, tabla, viga } from '../render/iso/casas';
+import { EPOCA, ETER, INDUSTRIA, chapa, gema, mata, silleria, tabla, viga } from '../render/iso/casas';
 import { bandera, barril, caja, cruz, diana, escudo, losas, manta, menhir, mesa, muneco, penas, roca, suelo, tonel } from './aldea';
 import { HUMOS, almenas, casona, engranaje, farol, grua, libros, muroBajo, setos, terrazas, torreon, vidriera } from './medieval';
 import { columnas, cruzPiedra, estandarte, estatuilla, gradas, redonda } from './medieval2';
@@ -51,6 +51,7 @@ export const VAPOR: Record<string, (e: E) => void> = {
   comedor_fe: (e) => { patio(e, 46, 46, 4); casona(e, -4, -14, 38, 24, { eje: 'x', hp: 34, tej: P.verde, s: 61, chim: true }); for (const y of [22, 38]) mesa(e, -10, y, 20, 5, y); caldera(e, 32, 28, 4, 8, 20, 0); tubo(e, [[32, 20, 14], [36, 8, 14], [36, 8, 34]]); HUMOS.push([32, 28, 26]); },
   casa_peregrinos: (e) => { patio(e, 46, 46, 7); casona(e, -10, -8, 26, 32, { plantas: 3, hp: 25, tej: P.azul, m: P.ocre, s: 63, chim: true }); casona(e, 30, -18, 13, 20, { plantas: 1, hp: 32, tej: P.verde, s: 64, puerta: false }); pila(e, 32, 24, 9); farol(e, 14, 40, 34); cruzPiedra(e, -38, 38, 0, 0.8); },
   orden_caballeros: (e) => { patio(e, 70, 70, 4); casona(e, 0, -30, 44, 28, { eje: 'x', plantas: 2, hp: 32, sillar: true, tej: P.azul, s: 65 }); for (const x of [-54, 54]) torreon(e, x, -30, 13, 92, x + 60, P.azul); muroBajo(e, -64, -4, -64, 62, 3, 18); muroBajo(e, 64, -4, 64, 62, 4, 18); muroBajo(e, -64, 62, -16, 62, 5, 18); muroBajo(e, 16, 62, 64, 62, 6, 18); for (const x of [-34, 34]) { obrero(e, x, 46, 0, 0.95, P.metal); manta(e, x, 0, 62, 18, 36, P.azul, cruz(18, 36), P.cal); } diana(e, -46, 22, 26); muneco(e, 46, 20); estandarte(e, 0, 24, 58, P.azul, 22); },
+  templo_engranajes: (e) => { patio(e, 70, 46, 5); const z = gradas(e, 0, -2, 64, 38, 2, 5, P.piedra); e.en([0, 0, z], 0, () => { e.objeto(); e.caja([-50, -34, 0], [50, 10, 50], (c) => (c === 'z' ? liso(P.metal, 0) : silleria(P.ladrillo, 5, 5))); columnas(e, -46, 46, 22, 0, 46, 6, P.laton, 3.8); e.objeto(); e.caja([-54, -36, 47], [54, 28, 56], (c) => (c === 'z' ? chapa(P.pizarra, 4) : (u) => ({ m: P.laton, t: u % 8 < 2 ? 1 : 0 }))); engranaje(e, 0, 29, 60, 26); engranaje(e, -36, 28.6, 60, 12, P.metal); engranaje(e, 36, 28.6, 60, 12, P.metal); domo(e, 0, -14, 56, 19, P.cobre); porton(e, 0, 10.8, 22, 36); }); for (const x of [-62, 62]) farol(e, x, 40, 34); HUMOS.push([-40, -26, 70]); e.objeto(); e.cilindro([-40, -26, 60], 2, 16, () => 4, liso(P.metal), liso(P.metal, -3)); },
   fortaleza_templaria: (e) => { patio(e, 70, 70, 9); e.objeto(); e.caja([-52, -52, 0], [52, 36, 50], (c) => (c === 'z' ? roca(6, 0.3) : silleria(P.cal, 5, 7))); for (const [x, y] of [[-52, -52], [52, -52], [-52, 36], [52, 36]]) torreon(e, x, y, 14, 78, x + y + 200, null, 0, P.cal); torreon(e, 0, -14, 24, 104, 8, P.roja, 34, P.cal); for (const x of [-30, 30]) manta(e, x, 37, 46, 20, 36, P.roja, cruz(20, 36), P.cal); porton(e, 0, 37.5, 26, 38); almenas(e, 0, 36, 13, 50, 4); for (const x of [-30, 30]) canonazo(e, x, 44, 9, 20, 4); bandera(e, 0, -14, 160, P.roja, 1); },
   oraculo: (e) => { losas(e, 46, 7); const z = gradas(e, 0, 0, 38, 38, 3, 5, P.cal); for (let i = 0; i < 8; i++) { const a = (i / 8) * PI2 + 0.39; e.en([Math.cos(a) * 21, Math.sin(a) * 21, z], 0, () => { e.objeto(); e.cilindro([0, 0, 0], 2, 34, (t) => 3.2 - t * 0.5, (u) => ({ m: P.cal, t: u % 3 < 1 ? -0.4 : 0.6 }), liso(P.cal)); }); } e.objeto(); e.cilindro([0, 0, z + 34], 2, 6, () => 27, liso(P.laton, 0.3), liso(P.cal, 0.5)); domo(e, 0, 0, z + 39, 23, P.patina); e.objeto(); e.cilindro([0, 0, z], 2, 9, (t) => 4 + t * 3, liso(P.laton, 0.3), liso(P.laton)); e.objeto(); e.bola([0, 0, z + 16], 8, (u, v) => ({ m: P.vidrio, t: (u + v) % 9 < 2 ? 6 : 4.4, fijo: true })); FUEGOS.push([0, 0, z + 12, 0.3]); },
   templo_eclipse: (e) => { patio(e, 70, 46, 8); const z = gradas(e, 0, -4, 62, 38, 4, 6, P.pizarra); e.en([0, -6, z], 0, () => { for (const x of [-32, 32]) { e.objeto(); e.caja([x - 8, -14, 0], [x + 8, 8, 62], (c) => (c === 'z' ? liso(P.pizarra, 0.5) : silleria(P.pizarra, x + 50, 7))); } e.objeto(); e.caja([-46, -18, 62], [46, 12, 72], (c) => (c === 'z' ? liso(P.pizarra, 0.7) : (u) => ({ m: u % 10 < 3 ? P.laton : P.pizarra, t: 0.4 }))); rayos(e, 0, -2, 36, 18, P.oro, 16); e.objeto(); e.cilindro([4, 1, 38], 1, 3, () => 15, liso(P.metal, -1), (d) => ({ m: P.metal, t: d > 13.6 ? 1.6 : -1.6 })); luna(e, -32, -3, 84, 10, P.oro); luna(e, 32, -3, 84, 10, P.oro); FUEGOS.push([0, 10, 4, 0.5]); }); for (const x of [-58, 58]) farol(e, x, 36, 28); },
@@ -118,10 +119,17 @@ const EXTRA4: Record<string, (e: E) => void> = {
   mura2b: (e) => { e.objeto(); for (const z of [52, 57]) palo(e, [0, 0, z], [0, 24, z], 0.7, liso(P.metal, 0.6)); palo(e, [0, 12, 40], [0, 12, 59], 0.9, liso(P.metal, -0.4)); },
   granja0: (e) => { e.objeto(); for (const x of [-20, 4, 28]) for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI, b = ((i + 1) / 10) * Math.PI; palo(e, [x + Math.cos(a) * 11, 40, 4 + Math.sin(a) * 13], [x + Math.cos(b) * 11, 40, 4 + Math.sin(b) * 13], 1, liso(P.metal, 0.8)); } },
 };
-/** el edificio de siempre, montado con los materiales de otra era: 3 = Vapor, 4 = Industrial */
+/** lo que la Era del Éter añade a los que apenas cambiarían */
+const EXTRA5: Record<string, (e: E) => void> = {
+  k_vt: (e) => gema(e, -20, 20, 12, 5, 24), k_porton: (e) => { for (const x of [-34, 34]) gema(e, x, 6, 66, 4, 18); },
+  mura2b: (e) => { e.objeto(); for (const z of [30, 34]) palo(e, [6.6, 0, z], [6.6, 24, z], 0.7, () => ({ m: P.eter, t: 5, fijo: true })); }, mura2t: (e) => gema(e, 0, 0, 84, 5, 24),
+  granja0: (e) => { for (const y of [-36, 0, 36]) { e.objeto(); palo(e, [38, y, 0], [38, y, 18], 1.2, liso(P.laton)); gema(e, 38, y, 20, 3, 12); } }, granja1: (e) => { e.objeto(); palo(e, [38, 38, 0], [38, 38, 24], 1.4, liso(P.laton)); gema(e, 38, 38, 26, 4, 16); },
+  fuente: (e) => gema(e, 0, 0, 48, 5, 20), parque: (e) => gema(e, 0, 0, 56, 5, 20), plaza: (e) => gema(e, -34, -34, 70, 6, 24), estatua: (e) => gema(e, 32, -32, 14, 5, 22), monumento: (e) => gema(e, -56, -56, 14, 6, 26),
+};
+/** el edificio de siempre, montado con los materiales de otra era: 3 = Vapor, 4 = Industrial, 5 = Éter */
 export const enEpoca = (ep: number, n: string, f: (e: E) => void) => (e: E) => {
-  EPOCA.n = ep; try { f(e); EXTRA[n]?.(e); if (ep === 4) EXTRA4[n]?.(e); } finally { EPOCA.n = 2; }
-  const cambia = ep === 4 && n !== 'coloso' ? INDUSTRIA : null;
+  EPOCA.n = ep; try { f(e); EXTRA[n]?.(e); if (ep === 4) EXTRA4[n]?.(e); if (ep === 5) EXTRA5[n]?.(e); } finally { EPOCA.n = 2; }
+  const cambia = n === 'coloso' ? null : ep === 5 ? ETER : ep === 4 ? INDUSTRIA : null;
   e.envolver((s) => (u, v) => { EPOCA.n = ep; const p = s(u, v); EPOCA.n = 2; const m = p && cambia?.get(p.m); return m ? { ...p!, m } : p; });
 };
 export { caldera, canonazo, chimeneon, cristalera, deposito, domo, globo, luna, manometro, nave, obrero, patio, pila, porton, rayos, reloj, remaches, tubo, vias };

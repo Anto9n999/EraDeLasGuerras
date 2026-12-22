@@ -17,16 +17,23 @@ export const P = {
   // Era Industrial
   hormigon: ['#34304a', '#565064', '#7a7480', '#a09a9a', '#c2bab0', '#dcd4c4', '#f4eee0'], oxido: ['#2c1428', '#54202e', '#7e2f30', '#a44534', '#c4633e', '#de8a58', '#f6be8c'], asfalto: ['#17162c', '#26263e', '#383a52', '#4e5268', '#6a6e82', '#8c909e', '#b8bcc4'],
   botella: ['#0c1f30', '#123644', '#1c5050', '#2c6c5a', '#48896a', '#76ab84', '#b4d4a8'],
+  // Era del Éter
+  marfil: ['#3a3a5c', '#686c90', '#989ebc', '#bcc4d8', '#d8dee8', '#eef0f2', '#ffffff'], zafiro: ['#101440', '#1c2a6c', '#2a489c', '#3c6cc8', '#5c96e4', '#92c4f4', '#d4ecfc'], amatista: ['#22103c', '#40206a', '#643498', '#8a50be', '#ae7cda', '#d0aeee', '#f0dcfc'],
+  turquesa: ['#082c40', '#0c4c5c', '#14747c', '#249c9c', '#4cc4b8', '#90e4d4', '#d8fcf0'], eter: ['#0c3c6c', '#1468a0', '#1c98d0', '#34c4f0', '#70e4fc', '#b4f8ff', '#f0ffff'],
 };
 /** en la Industrial (4) los colores del Vapor se cambian por hormigón, óxido, asfalto y verde botella (ver `enEpoca` en vapor.ts) */
 export const INDUSTRIA = new Map([[P.cobre, P.oxido], [P.pizarra, P.asfalto], [P.patina, P.botella], [P.laton, P.metal], [P.piedra, P.hormigon]]);
+/** en la del Éter (5): mármol claro y tejados de cristal de colores, con el latón pulido */
+export const ETER = new Map([[P.cobre, P.amatista], [P.oxido, P.amatista], [P.pizarra, P.zafiro], [P.asfalto, P.zafiro], [P.patina, P.turquesa], [P.botella, P.turquesa], [P.piedra, P.marfil], [P.hormigon, P.marfil], [P.ladrillo, P.cal]]);
 /** era que se está modelando: con 3 (Vapor) los mismos edificios salen con chapa, ladrillo y hierro. Se lee al montar el modelo. */
 export const EPOCA = { n: 2 };
 const CHAPAS = new Map([[P.roja, P.cobre], [P.azul, P.pizarra], [P.parda, P.pizarra], [P.verde, P.patina]]);
 export const tejado = (m: string[]) => (EPOCA.n >= 3 ? CHAPAS.get(m) ?? m : m);
 /** chapa de metal en bandas verticales con junta levantada y remaches */
 const uralita = (m: string[], s: number): Tinta => { const luz = m !== P.metal && m !== P.vidrio; return (u, v) => { const k = Math.floor(u / 13), r = Math.floor(v / 21), f = u % 4; if (luz && v > 7 && v < 25 && k % 4 === 2) return (u % 13 < 1.2 || u % 13 > 11.6 || v < 8.4 || v > 23.6 ? { m: P.metal, t: 0.8 } : { m: P.vidrio, t: Math.floor(v / 6) & 1 ? 4 : 3.2, fijo: true }); return { m, t: (f < 1 ? -0.9 : f < 2 ? 0.7 : 0) + (v % 21 < 1 ? -1 : 0) + (azar(k, r, s) - 0.5) * 0.6 + (azar(u / 5, v / 9, s + 4) > 0.9 ? -0.7 : 0) }; }; };
-export const chapa = (m: string[], s: number): Tinta => (EPOCA.n === 4 ? uralita(m, s) : plancha(m, s));
+export const chapa = (m: string[], s: number): Tinta => (EPOCA.n === 5 ? cristal(m, s) : EPOCA.n === 4 ? uralita(m, s) : plancha(m, s));
+/** tejado de cristal en rombos con nervios de latón; algún rombo brilla */
+const cristal = (m: string[], s: number): Tinta => (u, v) => { if (u % 36 < 1.6) return { m: P.laton, t: 0.8 }; const a = (u + v) / 11, b = (u - v) / 11 + 400, f = a - Math.floor(a), g = b - Math.floor(b), k = azar(Math.floor(a), Math.floor(b), s); return f < 0.12 || g < 0.12 ? { m, t: 1.3 } : k > 0.94 ? { m: P.eter, t: 4 + f, fijo: true } : { m, t: (k - 0.5) * 1.1 + (f + g > 1.25 ? -0.6 : f + g < 0.7 ? 0.6 : 0) }; };
 const plancha = (m: string[], s: number): Tinta => (u, v) => { const k = Math.floor(u / 9), f = u - k * 9, r = Math.floor((v + azar(k, 1, s) * 26) / 26), g = v + azar(k, 1, s) * 26 - r * 26; if (f < 1.1) return { m, t: 1.1 }; if (f < 2.1) return { m, t: -1.3 }; if (g < 1) return { m, t: -1.2 }; if (g > 2 && g < 3.2 && (f < 4 || f > 7.4)) return { m, t: 1.5 }; return { m, t: (azar(k, r, s) - 0.5) * 0.9 + (azar(u >> 1, v / 5, s + 3) > 0.9 ? -0.5 : 0) }; };
 export type Tejado = 'roja' | 'azul' | 'parda' | 'verde';
 export interface OpcionesCasa { semilla?: number; tejado?: Tejado; pared?: 'cal' | 'ocre'; plantas?: 1 | 2; ancho?: number; largo?: number; ala?: boolean; entramado?: boolean; buhardilla?: boolean; parcela?: boolean; humo?: boolean }
@@ -45,7 +52,9 @@ const teja = (m: string[], s: number): Tinta => (u, v) => {
 /** piedras de tamaños distintos, con junta */
 /** muro de hormigón en grandes paños, con las marcas del encofrado */
 const hormigon = (s: number): Tinta => (u, v) => { const a = u % 24, b = v % 17, k = azar(u / 24, v / 17, s); if (a < 1 || b < 1) return { m: P.hormigon, t: -1 }; if ((a < 5 || a > 20) && a > 3 && a < 22 && (Math.abs(b - 4) < 0.8 || Math.abs(b - 13) < 0.8)) return { m: P.hormigon, t: -1.2 }; return { m: P.hormigon, t: (k - 0.5) * 0.7 + (azar(u >> 1, v / 7, s + 2) > 0.88 ? -0.5 : 0) + (b < 2 ? 0.5 : 0) }; };
-export const silleria = (m: string[], s: number, alto = 6, junta = -1.7): Tinta => (EPOCA.n === 4 && m === P.piedra ? hormigon(s) : sillar(m, s, alto, junta));
+export const silleria = (m: string[], s: number, alto = 6, junta = -1.7): Tinta => (EPOCA.n === 4 && m === P.piedra ? hormigon(s) : EPOCA.n === 5 && (m === P.piedra || m === P.ladrillo || m === P.cal) ? marmol(m, s) : sillar(m, s, alto, junta));
+/** mármol pulido en piezas grandes, con vetas y una hilada de latón de vez en cuando */
+const marmol = (m: string[], s: number): Tinta => (u, v) => { const r = Math.floor(v / 13), f = v % 13, g = (u + (r & 1) * 13) % 26; if (r % 4 === 3 && f > 10.6) return { m: P.laton, t: 0.4 }; if (f < 1 || g < 1) return { m, t: -0.9 }; return { m, t: (azar(Math.floor((u + (r & 1) * 13) / 26), r, s) - 0.5) * 0.5 + (f < 2 ? 0.5 : 0) + (Math.abs((u * 0.7 + v + azar(u >> 2, r, s) * 3) % 31) < 1 ? -0.6 : 0) }; };
 const sillar = (m: string[], s: number, alto: number, junta: number): Tinta => (u, v) => {
   const r = Math.floor(v / alto), f = v - r * alto; let x = -azar(r, 7, s) * 9, i = 0, w = 0; while (x + (w = 7 + azar(i, r, s) * 7) < u) { x += w; i++; }
   const g = u - x, q = azar(i, r, s + 3); if (f < 1 || g < 1) return { m, t: junta }; if ((f < 2 || f > alto - 1) && (g < 2 || g > w - 1)) return { m, t: junta * 0.6 };
@@ -83,8 +92,9 @@ export function ventana(e: Escena, f: Fachada, u: number, z: number, w: number, 
   e.objeto(); C(u - w / 2 - 2, z - 2, -1, u + w / 2 + 2, z + h + 2, 1.1, viga(s));
   if (EPOCA.n >= 3) post = P.laton;
   const cuadros: Tinta = (a, b) => (a < 0.8 || b < 0.8 || Math.abs((a % (w / 3)) - 0.4) < 0.5 || b % 4.6 < 0.9 ? { m: P.metal, t: 0 } : { m: s % 3 ? P.vidrio : P.oro, t: s % 3 ? 2.6 + (azar(a / 3, b / 5, s) > 0.6 ? 1.2 : 0) : 5, fijo: true }); if (EPOCA.n === 4) jardinera = false;
+  const eter: Tinta = (a, b) => (a < 1 || b < 1 || a > w - 1 || Math.abs(a - w / 2) < 0.5 || (Math.abs(a - w / 2) + b) % 6 < 0.7 ? { m: P.laton, t: 0.5 } : { m: s % 3 ? P.eter : P.oro, t: 5 - (b / h) * 2, fijo: true });
   const luz: Tinta = (a, b) => { const cx = Math.abs(a - w / 2) < 0.75, cy = Math.abs(b - h * 0.45) < 0.7; if (cx || cy) return { m: P.clara, t: -0.6 }; if (a < 1 || b < 1.3) return { m: P.vidrio, t: 0.6, fijo: true }; const r = mod(a + b * 0.8, w); return { m: P.vidrio, t: r > w * 0.62 && r < w * 0.86 ? 4 : b > h * 0.7 ? 1.3 : 2.1, fijo: true }; };
-  C(u - w / 2 - (EPOCA.n === 4 ? 1.4 : 0), z, 0, u + w / 2 + (EPOCA.n === 4 ? 1.4 : 0), z + h, 1.3, EPOCA.n === 4 ? cuadros : luz);
+  C(u - w / 2 - (EPOCA.n === 4 ? 1.4 : 0), z, 0, u + w / 2 + (EPOCA.n === 4 ? 1.4 : 0), z + h, 1.3, EPOCA.n === 5 ? eter : EPOCA.n === 4 ? cuadros : luz);
   if (EPOCA.n >= 3) { e.objeto(); C(u - w / 2 - 3, z + h - 1, 0, u + w / 2 + 3, z + h + 1.4, 2.2, liso(post, 0.4)); } // sin contraventanas: dintel de latón
   else for (const k of [-1, 1]) { const a = u + k * (w / 2 + 1.6), an = w * 0.52; e.objeto(); C(a, z - 1, 0, a + k * an, z + h + 1, 2, (x, y) => ({ m: post, t: mod(y, 3) < 1 ? -1 : x < 1 || x > an - 1 || y < 1 || y > h + 1 ? 0.5 : 0 })); }
   e.objeto(); C(u - w / 2 - 3, z - 3.4, 0, u + w / 2 + 3, z - 1.8, 3, liso(P.piedra, 0.6));
@@ -126,9 +136,12 @@ export function cuerpo(e: Escena, q: Cuerpo, mu: { m: string[]; s: number; entra
   e.objeto(); for (let y = l0 - vuelo - 0.6, i = 0; y < l1 + vuelo; y += 6.2, i++) { const fin = Math.min(6.2, l1 + vuelo + 0.6 - y); e.cilindro(W(y, 0, zF - 0.6), q.eje === 'y' ? 1 : 0, fin, (t) => 2.5 + (t > 0.7 ? 0.5 : 0), (_, v) => ({ m: tej, t: 0.3 + (azar(i, 1, mu.s) - 0.5) * 0.8 + (v % 6.2 > fin - 1.2 ? 0.7 : v % 6.2 < 1 ? -1.4 : 0) }), liso(tej, -0.3), 3); }
   return { zA, zC, techo: (t: number) => zF - Math.abs(t) * pend, W };
 }
+/** cristal que flota: ocho caras planas, cada una con su brillo */
+export const gema = (e: Escena, x: number, y: number, z: number, r: number, h: number, m: string[] = P.eter) => { const zm = z + h * 0.4; e.objeto(); for (const [nx, ny] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) for (const [zp, b] of [[z + h, 0], [z, 1]]) { const H = Math.hypot(r, zm - zp), px = -ny, py = nx; e.cara([x - px * r, y - py * r, zp], [px * 2 * r, py * 2 * r, 0], [nx * r, ny * r, zm - zp], [nx * Math.abs(zm - zp), ny * Math.abs(zm - zp), b ? -r : r], (u, v) => (Math.abs(u - r) > (r * v) / H + 0.3 ? null : { m, t: (nx > 0 ? 3 : 4.4) - b * 0.9 + (Math.abs(u - r) > (r * v) / H - 1 ? 1.2 : 0), fijo: true })); } };
 const palo = (e: Escena, a: V3, b: V3) => e.caja([a[0] - 1, a[1] - 1, a[2]], [b[0] + 1, b[1] + 1, b[2]], () => liso(P.metal, -1));
 export function chimenea(e: Escena, x: number, y: number, z0: number, z1: number, s: number, humo: boolean) {
   if (EPOCA.n === 4) { e.objeto(); e.cilindro([x, y, z0], 2, z1 + 16 - z0, () => 3.6, (_, v) => ({ m: P.metal, t: v % 13 < 1.4 ? 1.2 : 0 }), liso(P.metal, -2)); e.objeto(); e.cilindro([x, y, z1 + 18], 2, 4, (t) => 6 - t * 4, liso(P.metal, 0.6), liso(P.metal), 2); palo(e, [x, y, z1 + 14], [x, y, z1 + 19]); return; }
+  if (EPOCA.n === 5) { e.objeto(); e.cilindro([x, y, z0], 2, z1 + 5 - z0, () => 4.6, silleria(P.piedra, s), liso(P.laton, 0.6)); gema(e, x, y, z1 + 7, 4.4, 18); return; }
   const r = 5.5; if (EPOCA.n >= 3) { z1 += 16; e.objeto(); e.caja([x - r - 1, y - r - 1, z1 - 12], [x + r + 1, y + r + 1, z1 - 9], () => liso(P.laton, 0.3)); }
   e.objeto(); e.caja([x - r, y - r, z0], [x + r, y + r, z1], () => silleria(EPOCA.n >= 3 ? P.ladrillo : P.piedra, s, 4.4)); e.objeto(); e.caja([x - r - 1.6, y - r - 1.6, z1], [x + r + 1.6, y + r + 1.6, z1 + 3], () => (u, v) => ({ m: P.piedra, t: 0.7 + (azar(u / 5, v, s) - 0.5) * 0.6 }));
   e.objeto(); e.cilindro([x, y, z1 + 3], 2, 6, (t) => 3 - t * 0.5, liso(P.parda, 0.4), (d, R) => ({ m: P.parda, t: d < R - 1 ? -4 : 1 }), 3);

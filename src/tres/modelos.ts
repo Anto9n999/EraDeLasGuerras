@@ -12,6 +12,7 @@ import { HUMOS, MEDIEVAL } from './medieval';
 import { MEDIEVAL2 } from './medieval2';
 import { VAPOR, enEpoca } from './vapor';
 import { INDUSTRIAL } from './industrial';
+import { ETEREO } from './etereo';
 export { P, TINTES };
 const TRIBALES = ['pesqueria', 'ganaderia', 'despensa', 'mercado', 'cuartel', 'torre', 'trampa', 'foso', 'puesto', 'campo_tiro', 'establo', 'corral', 'criadero', 'domador', 'plaza', 'herbolario', 'oratorio', 'cementerio'];
 export const ESC = 52; // lo que sube cada nivel del terreno
@@ -31,12 +32,13 @@ export function modelos(): Modelo[] {
   for (const [pre, l] of [['a_', FORMAS3D], ['p_', MENUDO], ['f_', FORMACIONES]] as const) for (const [n, f] of Object.entries(l)) for (let k = 0; k < 2; k++) m(pre + n + k, (e) => { f(e, k); if (pre === 'a_') e.escalar(1.18 + k * 0.24); else if (pre === 'p_') e.escalar(1.1); }, n === 'fumarola' ? [[0, 0, 20]] : []);
   for (const [n, f] of Object.entries(SITIOS)) m('s_' + n, f, n === 'mz_forja' ? [[24, -14, 108]] : n === 'descanso' ? [[0, 14, 16]] : n === 'fortalezacaida' ? [[-60, 10, 20], [70, -30, 20]] : []);
   for (const [n, f] of Object.entries(REINOS)) m('r_' + n, f, n === 'f_fabrica' ? [[50, -34, 144], [24, -34, 122]] : n === 'm_forja' ? [[78, -46, 234], [-80, -50, 198]] : n === 'taberna' ? [[-30, 0, 72]] : []);
-  const PRE = ['', '', '', 'v_', 'i_'], EPOCAS = [2, 3, 4];
+  const PRE = ['', '', '', 'v_', 'i_', 'e_'], EPOCAS = [2, 3, 4, 5];
   for (const [n, f] of Object.entries(ALCAZAR)) for (const v of EPOCAS) m(PRE[v] + 'k_' + n, v > 2 ? enEpoca(v, 'k_' + n, f) : f, n === 'rd' ? [[-8, -2, 16]] : n === 'ra' ? [[8, 8, 11]] : []);
   const conHumo = (nom: string, f: (e: Escena) => void, sube = 0) => { const h: number[][] = []; HUMOS.length = 0; m(nom, f, h); h.push(...HUMOS.map(([x, y, z]) => [x, y, z + sube])); return h; };
-  for (const [n, f] of Object.entries({ ...MEDIEVAL, ...MEDIEVAL2 })) for (const v of EPOCAS) { const h = conHumo((PRE[v] || 'h_') + n, v > 2 ? enEpoca(v, n, f) : f, v > 2 && n.startsWith('casa') && !n.startsWith('casa_') ? 16 : 0); if (n === 'herreria') h.push([28, -33, 90]); }
-  for (const [n, f] of Object.entries(VAPOR)) for (const v of [3, 4]) conHumo(PRE[v] + n, enEpoca(v, n, f));
-  for (const [n, f] of Object.entries(INDUSTRIAL)) conHumo('i_' + n, enEpoca(4, n, f));
+  for (const [n, f] of Object.entries({ ...MEDIEVAL, ...MEDIEVAL2 })) for (const v of EPOCAS) { const h = conHumo((PRE[v] || 'h_') + n, v > 2 ? enEpoca(v, n, f) : f, v > 2 && n.startsWith('casa') && !n.startsWith('casa_') ? 16 : 0); if (v === 5 && n !== 'lavadero') h.length = 0; /* el éter no echa humo: cristales en vez de chimeneas */ else if (n === 'herreria') h.push([28, -33, 90]); }
+  for (const [n, f] of Object.entries(VAPOR)) for (const v of [3, 4, 5]) conHumo(PRE[v] + n, enEpoca(v, n, f));
+  for (const [n, f] of Object.entries(INDUSTRIAL)) for (const v of [4, 5]) conHumo(PRE[v] + n, enEpoca(v, n, f));
+  for (const [n, f] of Object.entries(ETEREO)) conHumo('e_' + n, enEpoca(5, n, f));
   m('cascada', (e) => { e.objeto(); e.marca = 2; e.cara([-24, 1.5, ESC], [48, 0, 0], [0, 0, -ESC], [0, 1, 0], (u, v) => { const q = ruido(u / 3.2, v / 40, 43); return { m: P.agua, t: v > ESC - 7 ? 6 : v < 3 ? 5 : q > 0.66 ? 5.6 : q > 0.4 ? 4.4 : 3.4, fijo: true }; }); e.marca = 0; });
   // marcas de las casillas al colocar un edificio, y flecha de la puerta
   for (const [n, p, t] of [['si', P.hierba, 6], ['no', P.roja, 4]] as const) m(n, (e) => { e.objeto(); e.cara([-24, -24, 0.9], [48, 0, 0], [0, 48, 0], [0, 0, 1], (u, v) => { const d = Math.min(u, v, 48 - u, 48 - v); return d < 1 ? null : d < 3 ? { m: p, t, fijo: true } : (Math.floor(u) + Math.floor(v)) % 2 ? null : { m: p, t: t - 1, fijo: true }; }, false); });
@@ -57,6 +59,6 @@ export function modelos(): Modelo[] {
     e.objeto(); e.caja([-X, Y - 10, 21.5], [X, Y - 1, 23], (c) => (c === 'z' ? tabla(P.clara, 3, 5) : liso(P.madera))); lenos(e, -X + 4, Y + 6, 18, 1); });
   // solo los que el juego enseña ya: los demás bocetos de aldea.ts son de la Era del Hierro y entrarán con ella
   for (const [n, f] of Object.entries({ ...ALDEA, ...MURALLAS })) if (n in MURALLAS || TRIBALES.includes(n)) m(n, f);
-  for (const [n, f] of Object.entries(MURALLAS)) if (n.startsWith('mura2')) for (const v of [3, 4]) m(n.replace('2', String(v)), enEpoca(v, n, f));
+  for (const [n, f] of Object.entries(MURALLAS)) if (n.startsWith('mura2')) for (const v of [3, 4, 5]) m(n.replace('2', String(v)), enEpoca(v, n, f));
   return L;
 }

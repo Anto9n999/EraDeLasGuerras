@@ -2761,7 +2761,7 @@ function dibujarEstancia(x: number, y: number, p: string) {
 /** 3D: los trozos del castillo (núcleo y ampliaciones), una casilla por sitio; se rehace solo al cambiar */
 let trozosC: { f: string; l: SitioMapa[] } = { f: '', l: [] };
 function castillo3() {
-  const c = estado.ciudad, m = nucleoCastillo(), ep = Math.min(E.eraDe(estado.eco), 4), vap = ep > 2, pre = ['', '', '', 'v_', 'i_'][ep], f = c ? `${AZ.firma(estado.eco)}|${nucleoC.f}|${pre}` : ''; if (f === trozosC.f) return trozosC.l; const l: SitioMapa[] = [], t: [string, string, string] = ['#ffffff', '#ffffff', '#ffffff'];
+  const c = estado.ciudad, m = nucleoCastillo(), ep = Math.min(E.eraDe(estado.eco), 5), vap = ep > 2, pre = ['', '', '', 'v_', 'i_', 'e_'][ep], f = c ? `${AZ.firma(estado.eco)}|${nucleoC.f}|${pre}` : ''; if (f === trozosC.f) return trozosC.l; const l: SitioMapa[] = [], t: [string, string, string] = ['#ffffff', '#ffffff', '#ffffff'];
   const pon = (k: number, p: string) => { const [x, y] = K.deClave(k), q = piezasDe(x, y, p, plantasEn).map(([n, ...r]) => [pre + n, ...r] as SitioMapa['l'][number]), h = q.map((v) => v[0] + (v[4] ?? '')).join('.'); l.push({ k: 'kc' + h, x: x + 0.5, y: y + 0.5, t, rad: 0, alto: 0, l: q }); };
   if (c) { for (const [k, p] of m) pon(k, p); for (const q of estado.eco.alcazar ?? []) pon(q.k, q.p); if (m.size) { const r = rectCastillo(c); l.push({ k: 'kcp' + pre, x: r.x + r.w / 2, y: r.y + r.h - 0.999, t, rad: 0, alto: 0, l: [[pre + 'k_porton', 0, 0], [vap ? pre + 'farola' : 'antorcha', -58, 26], [vap ? pre + 'farola' : 'antorcha', 58, 26]] }); } }
   trozosC = { f, l }; return l;
