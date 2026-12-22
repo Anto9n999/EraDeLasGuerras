@@ -8,7 +8,7 @@ export const TINTES = {
   copa: ['#0f2c3d', '#164a43', '#216b47', '#38904b', '#62b351', '#9ad461', '#d4ee89'], tronco: ['#26152b', '#402230', '#613635', '#84503e', '#a8704a', '#cb9660', '#ecc58d'], fruto: ['#6a1a49', '#9a2851', '#d03c5d', '#f0607b', '#ff94a1', '#ffc4c5', '#fff0eb'],
 };
 const C = TINTES.copa, R = TINTES.tronco, F = TINTES.fruto;
-export const hoja = (s: number, m = C, t = 0): Tinta => (u, v) => { const q = azar(u >> 1, v >> 1, s); return { m, t: t + (q > 0.7 ? 0.9 : q < 0.24 ? -0.7 : 0.1) + (azar(u, v, s + 1) > 0.88 ? 0.7 : 0) }; };
+export const hoja = (s: number, m = C, t = 0): Tinta => (u, v) => { const q = azar(u >> 1, v, s); return { m, t: t + (q > 0.74 ? 0.8 : q < 0.26 ? -0.8 : 0) + (azar(u, v, s + 1) > 0.86 ? 0.7 : 0) }; };
 const corteza = (s: number, m = R): Tinta => (u, v) => ({ m, t: azar(u / 1.5, v / 7, s) > 0.62 ? -0.9 : azar(u / 2, v / 5, s + 5) > 0.82 ? 0.7 : 0.1 });
 export const roca = (s: number, m = P.piedra, t = 0): Tinta => (u, v) => { const q = azar(u / 3, v / 2.4, s); return { m, t: t + (q > 0.78 ? 0.6 : q < 0.2 ? -0.7 : 0.1) }; };
 /** piedra angulosa de n lados, más estrecha arriba */
@@ -26,7 +26,9 @@ function briznas(e: Escena, x: number, y: number, ancho: number, alto: number, m
     for (const w of [1, -1]) e.cara([x - (c * ancho) / 2, y - (q * ancho) / 2, alto], [c * ancho, q * ancho, 0], [0, 0, -alto], [-q * w, c * w, 0.9], f, w > 0); }
 }
 type Dibujo = (e: Escena, k: number) => void;
-const copas = (e: Escena, l: [number, number, number, number][], s: number, m = C) => { l.forEach(([x, y, z, r], i) => { if (i % 2 === 0) e.objeto(); e.bola([x, y, z], r, hoja(s * 9 + i, m)); }); };
+const copas = (e: Escena, l: [number, number, number, number][], s: number, m = C) => { l.forEach(([x, y, z, r], i) => { if (i % 2 === 0) e.objeto(); e.bola([x, y, z], r, hoja(s * 9 + i, m)); if (!POCAS && r > 7) for (let j = 0; j < (r > 13 ? 5 : 3); j++) { const a = j * 2.4 + i * 1.7 + s, h = azar(i, j, s + 60) * 0.9 - 0.1, c = Math.cos(h), d = r * 0.62; e.bola([x + Math.cos(a) * c * d, y + Math.sin(a) * c * d, z + Math.sin(h) * d], r * (0.5 + azar(i, j, s + 61) * 0.14), hoja(s * 9 + i + j * 5, m, 0.15)); } }); };
+/** los arbolitos que acompañan a cada árbol llevan la copa sencilla */
+let POCAS = false; export const sencillo = (f: () => void) => { POCAS = true; f(); POCAS = false; };
 const frutos = (e: Escena, l: [number, number, number, number][], s: number, n = 7) => { for (let i = 0; i < n; i++) { const [x, y, z, r] = l[i % l.length], a = azar(i, s, 3) * 6.28, h = azar(i, s, 4) * 1.1 - 0.35, c = Math.cos(h); e.bola([x + Math.cos(a) * c * r, y + Math.sin(a) * c * r, z + Math.sin(h) * r], 1.7, liso(F, 0.9), false); } };
 const redonda = (k: number, g = 1): [number, number, number, number][] => { const l: [number, number, number, number][] = [[0, 0, 50 * g, 17 * g]]; for (let i = 0; i < 5; i++) { const a = i * 1.257 + k, d = 13 * g; l.push([Math.cos(a) * d, Math.sin(a) * d, (40 + azar(i, k, 1) * 9) * g, (11 + azar(i, k, 2) * 3.5) * g]); } return l; };
 /** las 17 formas de src/mundo/arboles.ts, más la del pino con nieve; k = 0 o 1 */
@@ -94,6 +96,9 @@ export function pared(e: Escena, est: string, rem: number, k: number, ESC: numbe
   for (let i = 0; i < 4; i++) { if (azar(i, k, 50 + rem) > (est === 'e' ? 0.6 : 0.5)) continue; const u = -22 + i * 11.5, w = 9 + azar(i, k, 51) * 9, d = 3 + azar(k, i, 52) * 6, h = ESC * (0.2 + azar(i, k, 53) * 0.6), mu = est === 's' && verde && azar(i, k, 54) > 0.4; e.objeto(); e.caja([u, -4, 0], [Math.min(24, u + w), d, h], (c) => (s, t) => (c === 'z' ? { m: mu ? R : C, t: mu ? 0 : 0.6 } : mu && t < 2 + ruido(s / 3, k, 55) * 3 ? { m: R, t: 0 } : m(s + i * 13, t + (ESC - h)))); }
   if (est === 's' && verde && k !== 1) { e.objeto(); for (let i = 0; i < 2; i++) { const L = 16 + azar(i, k, 60) * 16, x = -18 + i * 20 + k * 3; e.cara([x, 1.4, ESC + 0.5], [9, 0, 0], [0, 2, -L], [0, 1, 0.1], (u, v) => (azar(u / 1.8, i, k) < 0.4 || v > L * (0.4 + azar(u / 1.8, i, k + 1) * 0.6) ? null : { m: R, t: azar(u / 1.8, v / 3, k) > 0.55 ? 0.6 : -0.5 }), false); } }
 }
+/** escalera de piedra de una rampa: baja hacia +y; el murete va en el lado +x (girado, en el otro) */
+export function peldanos(e: Escena, ESC: number) { const n = 7, F = 48 / n; for (let i = 0; i < n; i++) { const y = 24 - i * F, h = ((i + 1) / n) * ESC; e.objeto(); e.caja([-24, y - F, 0], [24, y + (i ? 1.5 : 3), h], (c) => (u, v) => { const g = (u + azar(i, 3) * 16) % 15; return c === 'z' ? { m: C, t: v > F - 0.6 || g < 1 ? -1.2 : 0.5 + (azar(Math.floor((u + azar(i, 3) * 16) / 15), i) - 0.5) * 0.9 } : { m: C, t: v < 1.4 ? 0.9 : g < 1 ? -1.4 : -0.7 }; }); } }
+export function murete(e: Escena, ESC: number, izq: boolean) { const s = izq ? -1 : 1; for (let i = 0; i < 4; i++) { const y = 24 - i * 12, h = ((i + 1) / 4) * ESC + 6; e.objeto(); e.caja([Math.min(s * 20, s * 28), y - 12, 0], [Math.max(s * 20, s * 28), y + (i ? 0 : 3), h], (c) => (u, v) => (c === 'z' ? { m: C, t: u < 1 || v < 1 ? -0.4 : 0.8 } : { m: C, t: (v % 10 < 1 || (u + (Math.floor(v / 10) & 1) * 6) % 12 < 1 ? -1.3 : 0) + (azar(u / 12, v / 10, i) - 0.5) * 0.8 + (v < 2 ? 0.8 : 0) })); } }
 /** lo que tapa el hueco entre el pie de la pared y el agua, que está más baja */
 export const faldon = (e: Escena) => { e.objeto(); e.cara([-24, 0, 0], [48, 0, 0], [0, 0, -9], [0, 1, 0], (u, v) => ({ m: C, t: -0.6 + (azar(u / 4, v / 3, 3) > 0.7 ? 0.6 : 0) })); };
 /** rocas caídas al pie de una pared */

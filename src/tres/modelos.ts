@@ -4,7 +4,7 @@ import { Escena, azar, liso } from '../render/iso/modelo';
 import { FUEGOS, P, antorcha, arbol, cantera, choza, granero, hoguera, lenador, lenos, palo, pino, ruido, salon, tipi, totem, trigal, W } from '../render/iso/tribal';
 import { mata, tabla, viga } from '../render/iso/casas';
 import { ALDEA, MURALLAS } from './aldea';
-import { FORMACIONES, FORMAS3D, MENUDO, TINTES, derrubio, faldon, pared } from './campo';
+import { FORMACIONES, FORMAS3D, MENUDO, TINTES, derrubio, faldon, murete, pared, peldanos, sencillo } from './campo';
 import { SITIOS } from './sitios';
 import { REINOS } from './reinos';
 import { ALCAZAR } from './alcazar';
@@ -29,6 +29,8 @@ export function modelos(): Modelo[] {
   for (let k = 0; k < 2; k++) m('roca' + k, (e) => { for (let i = 0; i < 4; i++) { const a = i * 1.7 + k, d = i ? 7 : 0, r = i ? 4 + azar(i, k, 7) * 3 : 9; e.objeto(); e.bola([Math.cos(a) * d, Math.sin(a) * d, r * 0.45], r, (u, v) => ({ m: P.piedra, t: azar(u >> 1, v >> 1, i + k) > 0.75 ? -0.6 : v > 13 && i % 2 === 0 ? 0.6 : 0.2 })); } });
   // acantilados: un tramo de una casilla de ancho y un nivel de alto que mira a +y; con remate de suelo arriba (1) o sin él (0)
   for (const est of ['s', 'e', 'c']) for (const rem of [0, 1]) for (let k = 0; k < 3; k++) m(`pared${est}${rem}${k}`, (e) => pared(e, est, rem, k, ESC));
+  for (const [n, f] of Object.entries(FORMAS3D)) m(`a_${n}2`, (e) => { sencillo(() => f(e, 1)); e.escalar(0.72); }); // brote que acompaña a los árboles grandes
+  m('peldanos', (e) => peldanos(e, ESC)); m('murete0', (e) => murete(e, ESC, true)); m('murete1', (e) => murete(e, ESC, false));
   m('faldon', faldon); for (let k = 0; k < 3; k++) m('derrubio' + k, (e) => derrubio(e, k));
   for (const [pre, l] of [['a_', FORMAS3D], ['p_', MENUDO], ['f_', FORMACIONES]] as const) for (const [n, f] of Object.entries(l)) for (let k = 0; k < 2; k++) m(pre + n + k, (e) => { f(e, k); if (pre === 'a_') e.escalar(1.18 + k * 0.24); else if (pre === 'p_') e.escalar(1.1); }, n === 'fumarola' ? [[0, 0, 20]] : []);
   for (const [n, f] of Object.entries(SITIOS)) m('s_' + n, f, n === 'mz_forja' ? [[24, -14, 108]] : n === 'descanso' ? [[0, 14, 16]] : n === 'fortalezacaida' ? [[-60, 10, 20], [70, -30, 20]] : []);

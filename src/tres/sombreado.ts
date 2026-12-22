@@ -25,44 +25,71 @@ void main(){ q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; C=giro*(aC.xyz/Q)+pos; 
  if(modo==0) gl_Position=vista(esc3(C)+(R*q.x+U*q.y)*r*.88); else { gl_Position=sombra(C+(sR*q.x+sU*q.y)*r,modo==1?cS:dC,modo==1?sM.x:sM.y); if((f&512)==0&&modo==1) gl_Position=vec4(2.,2.,2.,1.); } }`;
 export const LUZ = `flat in int Ti; uniform sampler2D mS,mD; uniform float dia; uniform vec4 faro[10]; uniform float vid,oro; uniform sampler2D tinte; uniform float pCopa;
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
+uniform highp usampler2D mapaS; uniform ivec2 oM; uniform float pHoja,pPino,tejas;
+uvec4 celda(ivec2 c){ return texelFetch(mapaS,clamp(c-oM,ivec2(0),ivec2(127)),0); }
 float h1(float a){return fract(sin(a*127.1)*43758.5);}
 // lad = lo inclinada que está la cara respecto al sol: con el sol bajo hace falta más margen o el suelo se raya solo
 float tapado(sampler2D m,vec3 p,vec3 c,float s,float lad){ float mar=1.3+lad*1.5*s/float(textureSize(m,0).x); vec4 q=sombra(p,c,s); vec2 k=q.xy*.5+.5; if(any(lessThan(k,vec2(0.)))||any(greaterThan(k,vec2(1.)))) return 0.; return texture(m,k).r<q.z*.5+.5-mar/FON*.5?1.:0.; }
-void salida(vec2 tx,vec3 P,vec3 N,vec2 G){ int id=int(tx.x*255.+.5); if(id==255) discard; bool fijo=id>=64; int pal=id&63; if(Ti>0&&pal>=int(pCopa)&&pal<int(pCopa)+3) pal=int(texelFetch(tinte,ivec2(Ti,pal-int(pCopa)),0).r*255.+.5); float to=tx.y*255./20.-6.; bool brilla=false; float lam=0.; float noche=1.-dia;
+void salida(vec2 tx,vec3 P,vec3 N,vec2 G){ int id=int(tx.x*255.+.5); if(id==255) discard; bool fijo=id>=64; int pal=id&63; int era0=pal; if(Ti>0&&pal>=int(pCopa)&&pal<int(pCopa)+3) pal=int(texelFetch(tinte,ivec2(Ti,pal-int(pCopa)),0).r*255.+.5); float to=tx.y*255./20.-6.; bool brilla=false;
+ // en invierno, donde nieva: nieve encima de copas y rocas, y a trozos en los tejados
+ if(!fijo&&G.y<249.&&N.z>.42){ int ni=int(celda(ivec2(floor(P.xy/48.))).a); if(ni>0){ float r=h1(floor(P.x*.5)+floor(P.y*.5)*57.+floor(P.z*.5)*13.); if((era0==int(pCopa)||pal==int(pHoja)||pal==int(pPino))&&G.y<9.?N.z>.52+r*.16:tejas>0.&&(G.y>9.||Ti>0)&&N.z<.93&&sin(P.x*.11+P.z*.05)+sin(P.y*.13-P.x*.05)+sin(P.x*.31+P.y*.27)*.5+r*.3>-.15){ pal=ni; to=clamp(to*.4,-.6,.6); } } }
+ float lam=0.; float noche=1.-dia;
  for(int i=0;i<10;i++){ vec3 d=faro[i].xyz-P; float l=length(d)/faro[i].w; lam=max(lam,(1.-smoothstep(8.,78.,l))*(.45+.55*max(0.,dot(N,normalize(d))))); } lam*=smoothstep(.35,.8,noche);
  if(!fijo){ float d=dot(N,S),b; if(d<=0.) b=1.25+d*.5; else { vec3 p=P+N*.9; float lad=min(9.,sqrt(1.-min(d*d,1.))/max(d,.05)),s=max(tapado(mS,p,cS,sM.x,lad),tapado(mD,p,dC,sM.y,lad)); b=1.6+(s>.5?.25:3.2)*d; } to+=mix(1.9+.7*N.z+.25*N.y,b,dia)+lam*1.7; }
  else if(pal==int(vid)&&to>1.25&&noche>.45&&h1(floor(G.x*.5)+G.y*7.)>.3){ pal=int(oro); to=to>3.?5.:4.; brilla=true; } else if(pal==int(oro)&&to>4.) brilla=true;
  vec2 nv=vec2(dot(N,R),dot(N,U)); o0=vec4((float(pal&63)+(fijo?64.:0.)+(brilla?128.:0.))/255.,clamp((to+2.)/10.,0.,1.),mod(G.x,256.)/255.,(mod(floor(G.x/256.),64.)+float(pal>>6)*64.)/255.); o1=vec4(nv*.5+.5,lam,G.y/255.); }
 `;
-export const SUELO = `uniform highp usampler2D mapaS; uniform ivec2 oS,oM; uniform float pArena,pBarro,pAgua,pRoja;
+export const SUELO = `uniform ivec2 oS; uniform float pCalle,tCalle,pPiedra,pHierba,pArena,pBarro,pAgua,pRoja;
 uint hh(ivec2 p,uint s){ uint h=uint(p.x)*374761393u+uint(p.y)*668265263u+s*2246822519u; h=(h^(h>>13))*1274126177u; return h^(h>>16); }
 float az(ivec2 p,uint s){ return float(hh(p,s)&65535u)/65535.; }
 float ru(ivec2 p,int c,uint s){ ivec2 m=((p%c)+c)%c,b=(p-m)/c; vec2 f=vec2(m)/float(c); f=f*f*(3.-2.*f); return mix(mix(az(b,s),az(b+ivec2(1,0),s),f.x),mix(az(b+ivec2(0,1),s),az(b+ivec2(1,1),s),f.x),f.y); }
-uvec4 celda(ivec2 c){ return texelFetch(mapaS,clamp(c-oM,ivec2(0),ivec2(127)),0); }
 // clase de suelo (canal b): 1 flores, 2 ondas de arena, 3 barro cuarteado, 4 nieve, 5 charcos, 6 grietas de lava, 7 lajas de roca, 8 hojarasca, 9 hierba alta
 vec3 vor(ivec2 q,int c,uint s){ ivec2 m=((q%c)+c)%c,b=(q-m)/c; float d1=99.,d2=99.,id=0.; for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){ ivec2 k=b+ivec2(i,j); float e=length(vec2(ivec2(i,j)*c-m)+vec2(az(k,s),az(k,s+1u))*float(c)); if(e<d1){ d2=d1; d1=e; id=az(k,s+2u); } else d2=min(d2,e); } return vec3(d1,d2,id); }
 float detalle(uint k,ivec2 q,inout float fila){
  if(k==1u) return az(q>>1,41u)>.985?1.:0.;
  if(k==2u){ float w=sin((float(q.x)*.42+float(q.y)*.9+ru(q,64,51u)*26.)*.4); return (w>.7?.6:w<-.8?-.45:0.)*step(.45,ru(q,58,52u)+az(q>>1,54u)*.12); }
  if(k==3u){ vec3 v=vor(q+ivec2(ru(q,9,55u)*6.),25,53u); return (v.y-v.x<1.9?-1.5:v.y-v.x<3.4?.45:0.)*step(.5,ru(q,64,56u)+.08)+(v.z-.5)*.7; }
- if(k==4u) return (ru(q,46,57u)>.6?-.55:0.)+(az(q>>1,58u)>.992?1.6:0.)+(sin((float(q.x)-float(q.y)*.3+ru(q,30,59u)*30.)*.2)>.88?-.5:0.);
  if(k==5u){ float c=ru(q,38,60u)*.75+ru(q,11,61u)*.25; if(c>.63){ fila=pAgua+64.; return c<.655?2.2:1.6+(ru(q,9,62u)>.7?.8:0.); } return c>.58?-1.2:c>.54?-.5:0.; }
  if(k==6u){ vec3 v=vor(q,44,63u); float a=v.y-v.x,z=ru(q,90,66u); if(z>.64&&a<1.7){ fila=oro+64.; return 4.2+(az(q>>1,67u)>.5?.7:0.); } if(z>.61&&a<3.6){ fila=pRoja+64.; return 3.; } return a<4.6?-1.3:(v.z-.5)*1.; }
- if(k==7u){ vec3 v=vor(q+ivec2(ru(q,13,69u)*9.),41,68u); float a=v.y-v.x,z=ru(q,50,70u); return (z>.42?(a<1.4?-1.1:a<2.8?.5:0.):0.)+(v.z-.5)*.7+(az(q/3,75u)>.93?.6:0.); }
+ if(k==7u){ ivec2 r=q+ivec2(ru(q,17,69u)*16.,ru(q,17,76u)*16.); vec3 v=vor(r,64,68u); float a=v.y-v.x,z=ru(q,70,70u),n=(v.z-.5)*1.5; if(z>.45) n+=a<1.6?-1.6:a<4.?.9:0.; if(z<.36){ vec3 g=vor(q,9,77u); n+=g.x<2.4+g.z*1.6?(g.z>.5?1.1:.5):g.x<4.4?-.7:0.; } return n; }
  if(k==8u){ float a=az(q/3,71u); return a>.93?1.:a<.1?-.9:ru(q,17,72u)>.64?-.5:0.; }
  if(k==9u){ ivec2 g=q/ivec2(3,7); float a=az(ivec2(g.x,(q.y+int(az(ivec2(g.x,1),73u)*7.))/7),74u); return a>.9?.7:a<.09?-.6:0.; }
  return 0.; }
-// distancia a la casilla más cercana de agua (o de tierra) que está a la misma altura
-float hasta(vec2 p,ivec2 c,uint nivel,bool agua){ float d=99.; for(int a=-1;a<=1;a++) for(int b=-1;b<=1;b++){ if(a==0&&b==0) continue; uvec4 v=celda(c+ivec2(a,b)); if((v.g>=128u)!=agua||(agua&&(v.g&127u)!=nivel)) continue; vec2 o=vec2(c+ivec2(a,b))*48.; d=min(d,length(max(max(o-p,p-o-48.),vec2(0.)))); } return d; }
-vec2 suelo(vec3 P){ ivec2 q=ivec2(floor(P.xy))+oS*48,c=ivec2(floor(P.xy/48.)); uvec4 yo=celda(c); uint nivel=yo.g&127u; bool agua=yo.g>=128u; float bor=99.,fila=float(yo.r),tono;
- float ori=2.+ru(q,26,5u)*13.+ru(q,7,6u)*4.;
- if(agua) bor=hasta(P.xy,c,nivel,false)+ori; else { float d=hasta(P.xy,c,nivel,true); if(d<ori){ agua=true; bor=ori-d; for(int a=-1;a<=1;a++) for(int b=-1;b<=1;b++){ uvec4 v=celda(c+ivec2(a,b)); if(v.g>=128u) fila=float(v.r); } } else if(d<ori+12.+ru(q,14,8u)*14.) return vec2(pArena,(d<ori+3.?-1.1:0.)+(az(q>>1,4u)>.94?-.7:0.)+(ru(q,12,9u)>.62?.4:0.)); }
- if(agua){ int tt=int(floor(t*2.5)); float o=ru(ivec2(q.x+tt,q.y*2+q.x/3-tt),20,22u),k=ru(q,60,23u); if(bor<2.2+ru(q+ivec2(tt),6,24u)*2.4) return vec2(fila+64.,6.); return vec2(fila+64.,(bor<11.?4.:bor<24.?3.4:2.4+k*.9)+(o>.74?1.:o<.2?-.6:0.)); }
+// lo lejos que queda de una casilla de agua que está a otra altura (el pie de una catarata o de un muelle natural)
+float hastaMuro(vec2 p,ivec2 c,uint nivel){ float d=99.; for(int a=-1;a<=1;a++) for(int b=-1;b<=1;b++){ uvec4 v=celda(c+ivec2(a,b)); if((v.g&127u)==nivel) continue; vec2 o=vec2(c+ivec2(a,b))*48.; d=min(d,length(max(max(o-p,p-o-48.),vec2(0.)))); } return d; }
+// orilla curva: cuánta agua hay alrededor, sumada con una campana de 3x3 casillas (x) y otra ancha de 5x5 (y); 0,5 es justo la orilla
+vec2 costa(vec2 p,ivec2 c,uint nivel,bool agua){ vec2 f=p/48.-vec2(c),r=vec2(0.); vec3 wx=vec3(.5*(1.-f.x)*(1.-f.x),.5+f.x-f.x*f.x,.5*f.x*f.x),wy=vec3(.5*(1.-f.y)*(1.-f.y),.5+f.y-f.y*f.y,.5*f.y*f.y); float s=0.;
+ for(int a=-2;a<=2;a++) for(int b=-2;b<=2;b++){ uvec4 v=celda(c+ivec2(a,b)); float w=float(v.g>=128u&&(agua||(v.g&127u)==nivel)); if(abs(a)<2&&abs(b)<2) r.x+=wx[a+1]*wy[b+1]*w; vec2 e=vec2(a,b)+.5-f; float k=max(0.,1.-dot(e,e)/6.25); r.y+=k*w; s+=k; } r.y/=s; return r; }
+vec2 olas(ivec2 q,float bor,float hondo,float fila){ float x=float(q.x-q.y),y=float(q.x+q.y); if(bor<2.4+ru(q+ivec2(int(t*2.5)),6,24u)*2.6) return vec2(fila+64.,6.);
+ float k=ru(q,110,23u)*.7+ru(q,34,26u)*.3,o=ru(ivec2(int(x*.55+t*5.),int(y*2.1+ru(q,40,25u)*26.)),17,22u),e=.65+.35*sin(t*.9+k*40.),tono=hondo<.3?4.1:hondo<.58?3.5:3.;
+ if(bor>8.&&bor<10.5+ru(q,9,27u)*2.&&ru(q+ivec2(int(t*2.)),15,28u)>.45) tono+=1.1; return vec2(fila+64.,tono+(o>.86-k*.12?1.3*e:o<.05+k*.2?-1.:0.)); }
+// mata de hierba dibujada en el suelo: tres o cuatro briznas claras con su base oscura
+float briznas(ivec2 q,uint s,float cuantas){ ivec2 k=ivec2(15,13),m=((q%k)+k)%k,b=(q-m)/k; if(az(b,s)>cuantas) return 0.; ivec2 o=ivec2(4+int(az(b,s+1u)*7.),4+int(az(b,s+2u)*5.)),d=m-o; int h=d.x-d.y,v=-(d.x+d.y); if(abs(h)>5) return 0.; if(v>=-2&&v<0) return abs(h)<5?-.9:0.; int alto=int(6.-abs(float(h))*.8+az(b+ivec2(h,0),s+3u)*3.); return v>=0&&v<alto&&((h&3)==1||(h&3)==2)?(v>alto-3?1.5:.8):0.; }
+// calle: tierra pisada (era 1), losas (2), adoquín (3), asfalto (4), mármol (5) o piedra azul (6), con el borde comido por el campo. Devuelve x<0 si ahí no hay calle
+vec2 calle(ivec2 q,vec2 r,uint k){ float hw=((k&16u)!=0u?22.:17.)+(ru(q,13,91u)-.5)*(tCalle>3.5?2.:7.)+(ru(q,5,92u)-.5)*(tCalle>3.5?1.:4.),d; r-=24.; float ax=abs(r.x),ay=abs(r.y); d=length(vec2(ax,ay)*.96);
+ if((k&1u)!=0u&&r.y<0.) d=min(d,ax); if((k&4u)!=0u&&r.y>0.) d=min(d,ax); if((k&2u)!=0u&&r.x>0.) d=min(d,ay); if((k&8u)!=0u&&r.x<0.) d=min(d,ay); if(d>hw) return vec2(-1.,0.);
+ float b=hw-d,o=b<1.4?-1.:b<3.?-.3:0.; int e=int(tCalle+.5);
+ if(e<=1){ float g=ru(q,24,93u)*.6+ru(q,7,94u)*.4; return vec2(pCalle,o+(g>.62?.55:g<.36?-.5:0.)+(az(q/ivec2(3,2),95u)>.965?1.1:az(q>>1,96u)<.03?-.8:0.)); }
+ if(e==4){ bool largo=(k&5u)==5u&&(k&10u)==0u,ancho=(k&10u)==10u&&(k&5u)==0u; float l=largo?ax:ay,m=largo?r.y:r.x; if(b<4.5) return vec2(pPiedra,(b>3.5?-1.6:.3)+(int(m+24.)%12==0?-.8:0.)); if((largo||ancho)&&l<1.2&&abs(m)<13.) return vec2(oro,.2); return vec2(pCalle,(ru(q,31,97u)>.62?.3:-.1)+(az(q>>1,98u)>.95?.6:az(q>>1,98u)<.05?-.6:0.)); }
+ ivec2 t=e==2?ivec2(17,11):e==3?ivec2(9,7):ivec2(24,24); int f=(q.y%t.y+t.y)%t.y,j=(q.y-f)/t.y,x=q.x+((j&1)*t.x)/2+(e==2?int(az(ivec2(j,1),99u)*8.):0),g=(x%t.x+t.x)%t.x,i=(x-g)/t.x; float a=az(ivec2(i,j),100u); if(b<6.&&a<.3&&e<4) return vec2(-1.,0.);
+ if(g<1||f<1) return vec2(pCalle,e>=5?-1.:-1.9); float n=(a-.5)*(e>=5?.7:1.1)+((g<2||f<2)?.45:0.)+o-(az(q,101u)>.965?.7:0.); if(e==2){ bool pi=a>.82; return vec2(pi?pPiedra:pCalle,n-(pi?-.1:1.15)); } return vec2(pCalle,n-(e==3?.25:0.)+(e>=5&&((i+j)&1)==0?-.55:0.)); }
+vec2 suelo(vec3 P){ ivec2 q=ivec2(floor(P.xy))+oS*48,c=ivec2(floor(P.xy/48.)); uvec4 yo=celda(c); uint nivel=yo.g&127u; bool agua=yo.g>=128u,cerca=false; float fila=float(yo.r),tono,bor=99.; vec2 w=vec2(agua?1.:0.,agua?1.:0.);
+ for(int a=-2;a<=2;a++) for(int b=-2;b<=2;b++) if((celda(c+ivec2(a,b)).g>=128u)!=agua) cerca=true;
+ if(cerca) w=costa(P.xy,c,nivel,agua); float ori=(w.x-.47)*48.+(ru(q,30,5u)-.5)*9.+(ru(q,8,6u)-.5)*4.;
+ if(ori>0.){ if(!agua) for(int a=-1;a<=1;a++) for(int b=-1;b<=1;b++){ uvec4 v=celda(c+ivec2(a,b)); if(v.g>=128u&&(v.g&127u)==nivel){ fila=float(v.r); agua=true; } } bor=cerca?(ori>19.?99.:ori):99.; if(agua){ if(cerca) bor=min(bor,hastaMuro(P.xy,c,nivel)); return olas(q,bor,cerca?(w.y-.5)*2.+min(ori,24.)*.004:1.,fila); } }
+ if(agua||(cerca&&w.y>.2+(ru(q,34,8u)-.5)*.16+(ru(q,9,7u)-.5)*.07)){ float h=ru(q,16,9u); return vec2(pArena,ori>-4.?-1.2:ori>-7.?-.5:(w.y<.25?-.5:0.)+(h>.64?.45:h<.26?-.4:0.)+(az(q>>1,4u)>.965?-1.:az(q>>1,4u)<.02?.9:0.)); }
+ if(yo.b>=32u){ vec2 z=calle(q,P.xy-vec2(c)*48.,yo.b-32u); if(z.x>=0.) return z; }
  vec2 j=(vec2(ru(q,11,31u),ru(q,11,32u))-.5)*34.+(vec2(az(q>>1,33u),az(q>>1,34u))-.5)*7.; uvec4 v=celda(ivec2(floor((P.xy+j)/48.))); if(v.g==yo.g) fila=float(v.r); else v=yo;
- float g=ru(q,30,1u)*.6+ru(q,9,2u)*.4,p=az(q>>1,3u); tono=-.35+(g>.66?.35:g<.32?-.35:0.)+(p>.96?.7:p<.04?-.7:0.); float de=detalle(v.b,q,fila); return vec2(fila,fila>63.5?de:tono+de); }
+ if(v.b==12u){ float n=ru(q,21,93u)*.6+ru(q,6,94u)*.4; if(n>.37) return vec2(pBarro,(n<.4?-.9:n>.66?.5:-.1)+(az(q/ivec2(3,2),95u)>.93?1.1:az(q>>1,96u)<.04?-.8:0.)); }
+ if(v.b>=32u||v.b==12u) v.b=v.a>0u?10u:abs(float(v.r)-pHierba)<.5?9u:0u; float labio=99.; for(int a=0;a<4;a++){ ivec2 e=ivec2((a&1)*((a&2)-1),(1-(a&1))*((a&2)-1)); uvec4 k=celda(c+e); if((k.g&127u)<nivel){ vec2 r=P.xy/48.-vec2(c); labio=min(labio,48.*(e.x>0?1.-r.x:e.x<0?r.x:e.y>0?1.-r.y:r.y)); } }
+ if(v.b==4u||v.b==10u||v.b==11u){ float n=ru(q,74,84u)*.5+ru(q,23,85u)*.33+ru(q,7,86u)*.17,h=v.b==10u?.42:.27,s=ru(q,96,87u)*.6+ru(q,28,88u)*.4; if(v.b>=10u&&n<h) return vec2(fila,(n>h-.022?-1.6:tono)+briznas(q,41u,.6)); if(v.a>0u) fila=float(v.a); return vec2(fila,(v.b>=10u&&n<h+.018?1.:s>.6?.75:s<.36?-.62:0.)+(labio<2.2?1.:0.)+(az(q>>1,58u)>.994?1.2:0.)+(sin((float(q.x)*.5+float(q.y)+ru(q,46,59u)*34.)*.13)>.965&&ru(q,60,89u)>.5?-.6:0.)); }
+ bool verde=v.b==1u||v.b==8u||v.b==9u; float g=ru(q,58,1u)*.5+ru(q,21,2u)*.32+ru(q,6,3u)*.18; tono=-.3+(g>.66?.75:g>.6?.4:g<.31?-.85:g<.38?-.45:0.)+(labio<2.2?1.3:labio<5.+ru(q,7,83u)*5.?.6:0.);
+ if(v.b==7u){ float mo=ru(q,120,81u)*.7+ru(q,24,82u)*.3; if(mo>.66){ verde=true; fila=pHierba; tono-=mo<.68?1.4:.3; } }
+ if(verde){ tono+=briznas(q,41u,v.b==9u?.62:.42)+briznas(q+ivec2(7,5),47u,.3); return vec2(fila,tono+(v.b==7u?0.:detalle(v.b==9u?0u:v.b,q,fila))); }
+ float p=az(q>>1,3u),de=detalle(v.b,q,fila); return vec2(fila,fila>63.5?de:tono+de+(p>.975?.7:p<.025?-.7:0.)); }
 `;
 export const F_CARA = COMUN + LUZ + SUELO + `in vec2 uv; in vec3 P; flat in vec3 N; flat in vec2 T,G,D; in vec3 Nt; in vec2 M;
-void main(){ if(G.y==250.){ vec2 z=suelo(vec3(M,P.z)); salida(vec2(z.x,(z.y+6.)*20.)/255.,P,z.x>63.5?N:normalize(Nt*vec3(3.4,3.4,1.)),G); return; } vec2 k=uv; if(G.y==2.&&D.y>9.) k.y=mod(uv.y-t*46.,D.y-12.); ivec2 q=ivec2(clamp(floor(k),vec2(0.),D-1.)); vec4 x=dibujo(ivec2(T)+q); if(G.y==2.&&D.y-uv.y<9.) x=dibujo(ivec2(T)+ivec2(clamp(floor(uv),vec2(0.),D-1.)));
+void main(){ if(G.y==250.){ vec2 z=suelo(vec3(M,P.z)); salida(vec2(z.x,(z.y+6.)*20.)/255.,P,z.x>63.5?N:normalize(Nt*vec3(2.6,2.6,1.)),G); return; } vec2 k=uv; if(G.y==2.&&D.y>9.) k.y=mod(uv.y-t*46.,D.y-12.); ivec2 q=ivec2(clamp(floor(k),vec2(0.),D-1.)); vec4 x=dibujo(ivec2(T)+q); if(G.y==2.&&D.y-uv.y<9.) x=dibujo(ivec2(T)+ivec2(clamp(floor(uv),vec2(0.),D-1.)));
  if(G.y==1.){ vec2 c=floor(vec2(dot(P,vec3(.707,-.707,0.))/9.,dot(P,vec3(.707,.707,0.))/1.5)); float a=h1(c.x+c.y*57.3),f=fract(a*9.7+t*.12); if(a>.86&&f<.16) x.g=min(1.,x.g+(f<.05||f>.11?1.:2.)*20./255.); }
  salida(x.rg,P,normalize(N),G); }`;
 export const F_BOLA = COMUN + LUZ + `in vec2 q; flat in vec3 C; flat in float r; flat in vec2 T,G; flat in float ruido;

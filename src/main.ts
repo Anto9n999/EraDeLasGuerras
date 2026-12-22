@@ -5474,6 +5474,7 @@ function spriteCamino(x: number, y: number, con: number, ca: boolean, piedra: bo
 }
 /** v0.99.379: las calles se dibujan por trozos de 16×16 casillas ya pintados (antes, casilla a casilla en cada fotograma). Solo se
  *  repintan los trozos donde cambió algo. */
+let firmaCalle3 = '';
 interface TrozoCalle { cx: number; cy: number; l: number[]; p: ALR.CasillaPatio[]; h: number; c: HTMLCanvasElement | null }
 let trozosCalle = new Map<number, TrozoCalle>(), firmaTC = '', cargadasTC: { x: number; y: number; q: number }[] = [], analTC: K.Analisis | null = null, setCalz = new Set<number>();
 function rehacerTrozosCalle(l: number[], piedra: boolean) {
@@ -5512,7 +5513,7 @@ function actualizarPatios() {
 function pintarTrozoCalle(t: TrozoCalle, piedra: boolean) {
   const { c, ctx: g } = lienzo(256, 256), set = caminosSet();
   for (const q of t.p) ALR.pintarPatio(g, q, (q.x & 15) * 16, (q.y & 15) * 16, piedra, nieveEn(q.x, q.y), en3D());
-  for (const k of t.l) {
+  if (!en3D()) for (const k of t.l) { // en 3D las calles las pinta el propio terreno (calles3)
     const [x, y] = K.deClave(k), nv = M.nivelEn(x, y), ram = M.tipoEn(x, y) === T.ESCALERA;
     // unido a un vecino solo si es de la misma altura o uno de los dos es una rampa (por un acantilado no se pasa)
     const une = (dx: number, dy: number) => set.has(K.clave(x + dx, y + dy)) && (ram || M.tipoEn(x + dx, y + dy) === T.ESCALERA || M.nivelEn(x + dx, y + dy) === nv);
@@ -5532,7 +5533,7 @@ function dibujarCaminos() {
     if (!t.l.length && !t.p.length) continue;
     const [px, py] = aPantalla(cam, t.cx * 16, t.cy * 16), L = 16 * s;
     if (px < -L || py < -L || px > cam.W || py > cam.H) continue;
-    if (!t.c) { if (nuevos++ > 5) { ctx.fillStyle = piedra ? '#a89e8e' : '#b8915c'; for (const k of t.l) { const [x, y] = K.deClave(k), [a, b] = aPantalla(cam, x, y); ctx.fillRect(a + s * 0.14, b + s * 0.14, s * 0.72, s * 0.72); } continue; } pintarTrozoCalle(t, piedra); }
+    if (!t.c) { if (nuevos++ > 5) { if (en3D()) continue; ctx.fillStyle = piedra ? '#a89e8e' : '#b8915c'; for (const k of t.l) { const [x, y] = K.deClave(k), [a, b] = aPantalla(cam, x, y); ctx.fillRect(a + s * 0.14, b + s * 0.14, s * 0.72, s * 0.72); } continue; } pintarTrozoCalle(t, piedra); }
     const X = Math.round(px), Y = Math.round(py); ctx.drawImage(t.c!, X, Y, Math.round(px + L) - X, Math.round(py + L) - Y);
   }
   ctx.imageSmoothingEnabled = false;
@@ -10211,6 +10212,7 @@ function dibujar3D(dt: number) {
   if (c && tamPendiente) { tamPendiente = false; c.tam = tamQueCabe(c); }
   v.medir(cam.W, cam.H); v.motor.cam.esc = e; let ocupa: Set<number> | null = null; const kc = castillo3(), sit = kc.length ? [...sitios3D(), ...kc] : sitios3D();
   const libre = (x: number, y: number) => { if (!ocupa) { ocupa = new Set(calles); for (const q of patios) ocupa.add(K.clave(q.x, q.y)); for (const m of estado.eco.muros ?? []) ocupa.add(m.k); for (const m of estado.eco.alcazar ?? []) ocupa.add(m.k); for (const b of eds) for (const [i, j] of HU.casillas(b)) ocupa.add(K.clave(i, j)); if (c) { const r = rectCastillo(c); for (let j = r.y; j <= r.y + r.h; j++) for (let i = r.x - 1; i <= r.x + r.w; i++) ocupa.add(K.clave(i, j)); } for (const q of sit) if (q.rad) { const h = Math.min(q.rad, 3); for (let j = -h; j <= h; j++) for (let i = -q.rad; i <= q.rad; i++) ocupa.add(K.clave(Math.floor(q.x) + i, Math.floor(q.y) + j)); } for (const q of ciudadesCerca) for (const [a, b] of q.celdas) ocupa.add(K.clave(a, b)); } return !ocupa.has(K.clave(x, y)); };
+  { const l = estado.eco.caminos ?? [], z = estado.eco.calzadas, f = `${firmaUnidas}|${l.length}:${l.at(-1) ?? 0}|${z?.length ?? 0}:${z?.at(-1) ?? 0}|${era}`; if (f !== firmaCalle3) { firmaCalle3 = f; const s = new Set(l), t = caminosSet(), g = new Set(z ?? []); v.calles(era, (x, y) => { if (!s.has(K.clave(x, y))) return -1; const n = M.nivelEn(x, y), une = (a: number, b: number) => t.has(K.clave(x + a, y + b)) && (M.tipoEn(x + a, y + b) === T.ESCALERA || M.nivelEn(x + a, y + b) === n); return (une(0, -1) ? 1 : 0) | (une(1, 0) ? 2 : 0) | (une(0, 1) ? 4 : 0) | (une(-1, 0) ? 8 : 0) | (g.has(K.clave(x, y)) ? 16 : 0); }); } }
   v.preparar(cam.x, cam.y, eds, era, c, libre, visto, dt, `${calles.size},${estado.eco.muros?.length ?? 0},${AZ.firma(estado.eco)}`, patios, tramosMuro(), sit);
   { const luz = luzAhora(), h = CL.horaDe(Date.now()), k = Math.round(h * 20) + luz * 1000; if (k !== sol3) { sol3 = k; v.motor.ponerSol(climaForzado.luz !== undefined ? (luz > 0.8 ? 11 : 19.5) : h, luz); } }
   cam.s = MP3 * e; MP.ponerProyeccion(null);
