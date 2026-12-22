@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="./src/estilo.css" />
 </head>
 <body class="en-inicio">
+  <canvas id="juego3d" hidden></canvas>
   <canvas id="juego"></canvas>
 
 
@@ -384,6 +385,7 @@
       <label class="casilla"><input id="op-clima" type="checkbox" /> Lluvia, nieve y noche (desactívalo si el juego va lento)</label>
         <label class="casilla">Calidad de imagen <select id="op-calidad"><option value="auto">Automática (baja sola si va lento)</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja (equipos lentos)</option></select></label>
       <label class="casilla"><input id="op-fidelidad" type="checkbox" data-test="op-fidelidad" /> Alta fidelidad al alejar: el mapa y sus detalles se ven completos desde mucho más lejos (gasta bastante más memoria; para ordenadores potentes)</label>
+      <label class="casilla"><input id="op-3d" type="checkbox" data-test="op-3d" /> Vista 3D (en obras): terreno y edificios en 3D con cámara que gira. Lo que aún no tiene modelo sale con su dibujo</label>
       <label class="casilla"><input id="op-tercera" type="checkbox" /> Modo Rey en tercera persona (cámara inclinada detrás del Rey · Mayús+V)</label>
       <details class="op-visuales"><summary>Efectos visuales</summary><div id="op-visuales"></div></details>
       <button id="b-repetir-tut">Repetir el tutorial</button>

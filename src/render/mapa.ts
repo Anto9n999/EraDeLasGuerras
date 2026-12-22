@@ -713,7 +713,19 @@ function obtener(nivel: number, cx: number, cy: number) {
 }
 
 /** Borra los dibujos en caché del trozo de esa casilla (p. ej. al talar un árbol) para que se redibuje. */
+/** VISTA 3D: avisa de que ha cambiado una casilla (talar, despejar, rampas). */
+export const alCambiar = { f: null as ((x: number, y: number) => void) | null };
+/** VISTA 3D: adorno de la casilla (dibujo y escala), si es un árbol corriente que ya tiene modelo 3D, y color del suelo. */
+export function decoEn(x: number, y: number): { s: HTMLCanvasElement; e: number; m: 'arbol' | 'pino' | 'mata' | 'roca' | '' } | null {
+  const t = M.tipoEn(x, y), s = spriteDe(t, x, y); if (!s) return null;
+  const D = deco as Record<string, HTMLCanvasElement>, es = (...l: string[]) => l.some((k) => D[k] === s), verde = t === T.PRADERA || t === T.BOSQUE || t === T.COLINA || t === T.PRADO_MARINO || t === T.TAIGA;
+  const especie = verde && escalaArbol(s) !== undefined && s.height >= 20;
+  return { s, e: escalaDe(s), m: es('pino', 'pinoVerde') ? 'pino' : es('arbol', 'arbolFlorido') || (especie && EST !== 'invierno') ? 'arbol' : es('mata') ? 'mata' : es('roca') ? 'roca' : '' };
+}
+export const rgbSuelo = (t: number, nivel: number): number[] => estacional(t, nivel, RGB[t] as [number, number, number]);
+export const colorAgua = (t: number): number[] => AGUA_COL[t] ?? AGUA_COL[T.COSTA];
 export function invalidar(x: number, y: number) {
+  alCambiar.f?.(x, y);
   cacheMu.clear(); // v0.99.78: las máscaras de los caminos también
   // v0.99.4: una casilla se dibuja también en los trozos vecinos (las copas de los árboles asoman hacia arriba y a
   // los lados: ver decorar). Hay que rehacerlos todos o queda medio árbol «fantasma» en el trozo de al lado.
@@ -723,7 +735,10 @@ export function invalidar(x: number, y: number) {
       for (let n = 2; n < caches.length; n++) if (caches[n].has(clave(cx, cy))) sucios[n].add(clave(cx, cy));
 }
 export interface Camara { x: number; y: number; s: number; W: number; H: number }
-export const aPantalla = (cam: Camara, x: number, y: number): [number, number] => [(x - cam.x) * cam.s + cam.W / 2, (y - cam.y) * cam.s + cam.H / 2];
+/** VISTA 3D: cuando está puesta, la cámara del juego pasa de casillas a píxeles con esta función (ver src/tres/vista.ts). */
+let proy: { cam: Camara; f: (x: number, y: number) => [number, number] } | null = null;
+export const ponerProyeccion = (cam: Camara | null, f?: (x: number, y: number) => [number, number]) => { proy = cam && f ? { cam, f } : null; };
+export const aPantalla = (cam: Camara, x: number, y: number): [number, number] => proy && proy.cam === cam ? proy.f(x, y) : [(x - cam.x) * cam.s + cam.W / 2, (y - cam.y) * cam.s + cam.H / 2];
 
 export const stats = { generados: 0, pendientes: 0 };
 
