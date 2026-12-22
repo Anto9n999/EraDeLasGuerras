@@ -2743,7 +2743,7 @@ function planCastillo(casillas: number[], quitar: boolean): number[] {
 /** 3D: la casilla del castillo que se ve bajo el ratón (se toca el tejado, no lo que hay detrás) */
 function castilloBajo(X: number, Y: number): { x: number; y: number } | null {
   const c = estado.ciudad; if (!c || !v3d || (!AZ.hay(estado.eco) && c.nivel <= 3) || Math.abs(c.x - cam.x) + Math.abs(c.y - cam.y) > 90) return null; const n = M.nivelEn(c.x, c.y);
-  for (let h = 8 * PLANTA; h > 0; h -= 9) { const [x, y] = v3d.aAltura(X, Y, n, h), p = plantasEn(Math.floor(x), Math.floor(y)); if (p && p !== 'j' && p.length * PLANTA >= h) return { x: Math.floor(x) + 0.5, y: Math.floor(y) + 0.5 }; }
+  for (let h = 8 * PLANTA; h > 0; h -= 9) { const [x, y] = v3d.aAltura(X, Y, n, h), p = plantasEn(Math.floor(x), Math.floor(y)); if (p && p !== 'j' && p !== 'l' && p.length * PLANTA >= h) return { x: Math.floor(x) + 0.5, y: Math.floor(y) + 0.5 }; }
   return null;
 }
 function barraCastillo(): string {

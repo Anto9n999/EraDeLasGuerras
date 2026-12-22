@@ -8,12 +8,16 @@ export const LADO = 16, AGUA = -8;
 const ONDA: Record<number, number> = { [T.PRADERA]: 38, [T.BOSQUE]: 42, [T.SELVA]: 42, [T.COLINA]: 66, [T.MONTANA]: 62, [T.CUMBRE]: 66, [T.DESIERTO]: 58, [T.SABANA]: 28, [T.TUNDRA]: 34, [T.CIENAGA]: 9, [T.VOLCAN]: 54, [T.GLACIAR]: 38, [T.ARENA]: 18, [T.TAIGA]: 42, [T.ESTEPA]: 38, [T.MANGLAR]: 8, [T.TIERRAS_ROJAS]: 44, [T.SECUOYAS]: 40, [T.ALTA_MONTANA]: 60 };
 const DUNAS = new Set<number>([T.DESIERTO, T.ARENA]), ROCOSO = new Set<number>([T.MONTANA, T.CUMBRE, T.VOLCAN, T.TIERRAS_ROJAS, T.ALTA_MONTANA]);
 const suave = (f: number) => f * f * (3 - 2 * f);
-function ruido(x: number, y: number, s: number): number { const i = Math.floor(x), j = Math.floor(y), f = suave(x - i), g = suave(y - j), a = M.azar(i, j, s), b = M.azar(i + 1, j, s), c = M.azar(i, j + 1, s), d = M.azar(i + 1, j + 1, s); return a + (b - a) * f + (c - a) * g + (a - b - c + d) * f * g; }
+export function ruido(x: number, y: number, s: number): number { const i = Math.floor(x), j = Math.floor(y), f = suave(x - i), g = suave(y - j), a = M.azar(i, j, s), b = M.azar(i + 1, j, s), c = M.azar(i, j + 1, s), d = M.azar(i + 1, j + 1, s); return a + (b - a) * f + (c - a) * g + (a - b - c + d) * f * g; }
 /** altura de una loma en ese punto, de 0 a 1 */
 export function loma(x: number, y: number, t: number): number {
   if (DUNAS.has(t)) { const s = (x * 0.8 + y * 0.42) / 7 + ruido(x / 9, y / 9, 701) * 1.5, f = s - Math.floor(s), c = f < 0.72 ? suave(f / 0.72) : suave((1 - f) / 0.28); return c * (0.45 + 0.55 * ruido(x / 11, y / 11, 702)); }
   const a = ruido(x / 5.6, y / 5.6, 703), b = ruido(x / 2.9, y / 2.9, 704); return Math.max(0, Math.min(1, (a * 0.84 + b * 0.16 - 0.22) * 1.7 + (ROCOSO.has(t) ? (M.azar(x, y, 705) - 0.5) * 0.24 : 0)));
 }
+/** biomas donde crecen arboledas de adorno, y los que las tienen espesas */
+export const FRONDOSOS = new Set<number>([T.PRADERA, T.BOSQUE, T.SELVA, T.COLINA, T.TAIGA, T.SECUOYAS, T.PRADO_MARINO]);
+/** cuánta arboleda hay en un sitio, de 0 (claro) a 1 (espesura): manchas grandes con el borde mordido */
+export const arboleda = (x: number, y: number) => ruido(x / 13, y / 13, 730) * 0.68 + ruido(x / 4.2, y / 4.2, 735) * 0.32;
 /** relieve de un trozo: por casilla, la altura de sus 4 esquinas (no, ne, so, se) sobre su nivel; por esquina, cuánto se corre de lado */
 export interface Relieve { z: Float32Array; d: Float32Array; liso: Uint8Array }
 const G = 6, A = LADO + 2 * G; // casillas de margen que hay que mirar alrededor

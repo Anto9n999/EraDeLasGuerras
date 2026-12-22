@@ -46,9 +46,15 @@ export const hay = (e: Economia) => !!e.alcazar?.length;
 export const macizas = (e: Economia) => (e.alcazar ?? []).filter((q) => q.p !== 'j').map((q) => q.k);
 export function coste(e: Economia, id: Estancia): Coste { const f = encarece(cuantas(e)), c: Coste = {}; for (const [r, v] of Object.entries(ESTANCIAS[id].coste)) (c as Record<string, number>)[r] = Math.round((v as number) * f); return c; }
 
-/** el núcleo como casillas con plantas: 'n' cuerpo, 'v' torres de las esquinas; con los niveles sube también el centro. La fila de abajo es el patio de la puerta. */
+/** el núcleo como casillas con plantas: 'n' cuerpo, 'b' muralla, 'l' patio de losas, 'j' jardín, 'v' torres de las esquinas; con los niveles sube también el centro. La fila de abajo es el patio de la puerta. */
 export function nucleo(b: Base, nivel: number): Map<number, string> {
-  const m = new Map<number, string>(); if (nivel <= 3) return m; const n = plantasNucleo(nivel), H = b.h - 1, cx = b.x + b.w / 2, cy = b.y + H / 2;
+  const m = new Map<number, string>(); if (nivel <= 3) return m; const n = plantasNucleo(nivel), H = b.h - 1, W = b.w;
+  if (W >= 7 && H >= 5) { // castillo de verdad: muralla con adarve, patio de armas y torre del homenaje al fondo, más alta por el centro
+    const muro = Math.max(1, Math.min(3, n - 1)), fondo = H - 3;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const orilla = i === 0 || j === 0 || i === W - 1 || j === H - 1, esq = (i === 0 || i === W - 1) && (j === 0 || j === H - 1), casa = i >= 2 && i < W - 2 && j < fondo, alta = i >= 3 && i < W - 3 && j >= 1 && j < fondo - 1;
+      m.set(clave(b.x + i, b.y + j), esq ? 'v'.repeat(muro + 2) : casa ? 'nn' + 'g'.repeat(Math.max(0, n - 2 + (alta ? 2 : 0) - 1)) + 'n' : orilla ? 'b'.repeat(muro) : j === H - 2 && (i === 1 || i === W - 2) ? 'j' : 'l'); }
+    return m; }
+  const cx = b.x + b.w / 2, cy = b.y + H / 2;
   for (let j = 0; j < H; j++) for (let i = 0; i < b.w; i++) { const x = b.x + i, y = b.y + j, esq = (i === 0 || i === b.w - 1) && (j === 0 || j === H - 1), centro = nivel >= 5 && Math.abs(x + 0.5 - cx) < 1.1 && Math.abs(y + 0.5 - cy) < 1.1; m.set(clave(x, y), esq ? 'v'.repeat(n + 1) : 'n'.repeat(n + (centro ? (nivel >= 7 ? 2 : 1) : 0))); }
   return m; }
 

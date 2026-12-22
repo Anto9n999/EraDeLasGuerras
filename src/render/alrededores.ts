@@ -2,7 +2,8 @@
 // (flores, leña, tendedero, banco… de adorno; el patio que da comida es juego/patios.ts). El reparto es una función pura; se pinta una sola vez, dentro de los trozos de calle.
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface Obra { id: number; casa: boolean; r: Rect; puerta: Rect | null; /** centro de la puerta en la fachada, en píxeles (16 por casilla); si falta, la mitad */ eje?: number }
-export const CLASES_PATIO = ['banco', 'flores', 'lena', 'tendedero', 'barriles', 'arbusto', 'macetas'] as const;
+export const CLASES_PATIO = ['banco', 'flores', 'lena', 'tendedero', 'barriles', 'arbusto', 'macetas', 'seto', 'arbolillo', 'cajas', 'huerto', 'farol'] as const;
+const DE_CASA = CLASES_PATIO.slice(0, 7), DE_CALLE: ClasePatio[] = ['arbolillo', 'seto', 'flores', 'arbolillo', 'banco', 'seto', 'arbusto'], DE_OBRA: ClasePatio[] = ['cajas', 'barriles', 'arbusto', 'seto', 'lena'];
 export type ClasePatio = (typeof CLASES_PATIO)[number];
 /** Una casilla: sendero (tramos rectos: ¿vertical?, y dónde cae su centro en píxeles, que puede ser el borde con la de al lado) o un rincón de patio */
 export interface CasillaPatio { x: number; y: number; tramos?: [boolean, number][]; clase?: ClasePatio; s: number }
@@ -28,14 +29,17 @@ export function repartir(obras: Obra[], calle: (x: number, y: number) => boolean
     }
   }
   const out = new Map(send);
+  const cerca = (x: number, y: number) => calle(x + 1, y) || calle(x - 1, y) || calle(x, y + 1) || calle(x, y - 1);
+  for (const o of obras) for (let y = o.r.y - 3; y <= o.r.y + o.r.h + 2; y++) for (let x = o.r.x - 3; x <= o.r.x + o.r.w + 2; x++) { // farolas, árboles y setos a la orilla de las calles
+    const k = cl(x, y); if (out.has(k) || calle(x, y) || !cerca(x, y)) continue; const q = azar(x, y, 7), luz = (((x + y) % 7) + 7) % 7 === 0; if ((!luz && q % 100 >= 34) || !libre(x, y, 0, 0)) continue;
+    out.set(k, { x, y, clase: luz ? 'farol' : DE_CALLE[(q >>> 8) % DE_CALLE.length], s: q }); }
   for (const o of obras) {
-    if (!o.casa) continue;
     const r = o.r;
     for (let y = r.y - 1; y <= r.y + r.h; y++) for (let x = r.x - 1; x <= r.x + r.w; x++) {
       if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) continue;
       const k = cl(x, y); if (out.has(k) || calle(x, y)) continue;
-      const q = azar(x, y, 2); if (q % 100 >= 46 || !libre(x, y, 0, 0)) continue; // no todo lleno: que respire
-      out.set(k, { x, y, clase: CLASES_PATIO[azar(x, y, 3 + (o.id % 5)) % CLASES_PATIO.length], s: q });
+      const q = azar(x, y, 2); if (q % 100 >= (o.casa ? 52 : 26) || !libre(x, y, 0, 0)) continue; // no todo lleno: que respire
+      out.set(k, { x, y, clase: o.casa ? (q % 100 < 6 ? 'huerto' : DE_CASA[azar(x, y, 3 + (o.id % 5)) % DE_CASA.length]) : DE_OBRA[azar(x, y, 4) % DE_OBRA.length], s: q });
     }
   }
   return [...out.values()];
@@ -63,7 +67,7 @@ export function pintarPatio(g: G, c: CasillaPatio, ox: number, oy: number, piedr
     case 'lena': R(som, 2, 12, 13, 2); R('#2a1c14', 2, 5, 12, 8); for (let y = 6; y < 12; y += 3) for (let x = 3; x < 13; x += 3) { R('#8a5a30', x, y, 2, 2); R('#d8a868', x, y, 1, 1); } if (nieve) R('#ffffff', 2, 4, 12, 2); break;
     case 'tendedero': R(som, 1, 13, 14, 1); R('#5a3a1e', 1, 3, 1, 11); R('#5a3a1e', 14, 3, 1, 11); R('#e8e0d0', 2, 4, 12, 1); R('#f4eee0', 3, 5, 3, 5); R(FL[s % 5], 7, 5, 3, 4); R('#6a9ac8', 11, 5, 2, 5); break;
     case 'barriles': R(som, 3, 13, 11, 1); for (const [x, y] of [[3, 5], [8, 7]]) { R('#2a1c14', x, y, 6, 7); R('#96602e', x + 1, y + 1, 4, 5); R('#c0874a', x + 1, y + 1, 1, 5); R('#6a6a72', x, y + 2, 6, 1); R('#6a6a72', x, y + 5, 6, 1); if (nieve) R('#ffffff', x, y, 6, 1); } break;
-    case 'arbusto': R(som, 3, 12, 11, 2); R(VO, 3, 6, 10, 7); R(V, 4, 5, 8, 6); R(VL, 5, 5, 4, 2); if (!nieve) { R('#d8432e', 6, 8, 1, 1); R('#d8432e', 9, 7, 1, 1); R('#d8432e', 8, 10, 1, 1); } break;
+    case 'seto': case 'arbolillo': case 'arbusto': R(som, 3, 12, 11, 2); R(VO, 3, 6, 10, 7); R(V, 4, 5, 8, 6); R(VL, 5, 5, 4, 2); if (!nieve) { R('#d8432e', 6, 8, 1, 1); R('#d8432e', 9, 7, 1, 1); R('#d8432e', 8, 10, 1, 1); } break;
     case 'macetas': for (let i = 0; i < 3; i++) { const x = 2 + i * 5; R('#8a3f22', x, 9, 4, 4); R('#c0643a', x, 9, 4, 1); R(V, x, 6, 4, 3); if (!nieve) R(FL[(s + i) % 5], x + 1, 6, 2, 1); } break;
     default: break;
   }

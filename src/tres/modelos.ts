@@ -1,10 +1,10 @@
 // VISTA 3D: los modelos (Era Tribal). Solo se usa al hornear (scripts/hornear3d.mjs); no viaja en la página.
 // Medidas: una casilla = 48 unidades. Cada modelo está centrado en (0,0), con la puerta hacia +y (el sur del mapa).
 import { Escena, azar, liso } from '../render/iso/modelo';
-import { FUEGOS, P, antorcha, arbol, cantera, choza, granero, hoguera, lenador, lenos, palo, pino, ruido, salon, tipi, totem, trigal, W } from '../render/iso/tribal';
+import { FUEGOS, P, antorcha, arbol, cantera, choza, granero, hoguera, lenador, lenos, palo, ruido, salon, tipi, totem, trigal, W } from '../render/iso/tribal';
 import { mata, tabla, viga } from '../render/iso/casas';
 import { ALDEA, MURALLAS } from './aldea';
-import { FORMACIONES, FORMAS3D, MENUDO, TINTES, derrubio, faldon, murete, pared, peldanos, sencillo } from './campo';
+import { FORMACIONES, FORMAS3D, MENUDO, TINTES, conifera, derrubio, faldon, murete, pared, peldanos, sencillo } from './campo';
 import { SITIOS } from './sitios';
 import { REINOS } from './reinos';
 import { ALCAZAR } from './alcazar';
@@ -18,6 +18,7 @@ export { P, TINTES };
 const TRIBALES = ['pesqueria', 'ganaderia', 'despensa', 'mercado', 'cuartel', 'torre', 'trampa', 'foso', 'puesto', 'campo_tiro', 'establo', 'corral', 'criadero', 'domador', 'plaza', 'herbolario', 'oratorio', 'cementerio'];
 export const ESC = 52; // lo que sube cada nivel del terreno
 
+const piedraRedonda = (e: Escena, x: number, y: number, i: number) => { e.objeto(); e.bola([x, y, 1.4], 3.2 + azar(i, 3) * 1.2, liso(P.piedra, 0.3)); };
 export interface Modelo { n: string; e: Escena; fuegos: number[][]; humos: number[][] }
 export function modelos(): Modelo[] {
   const L: Modelo[] = [], m = (n: string, f: (e: Escena) => void, humos: number[][] = []) => { FUEGOS.length = 0; const e = new Escena(); f(e); L.push({ n, e, fuegos: FUEGOS.map((q) => [...q]), humos }); };
@@ -25,7 +26,7 @@ export function modelos(): Modelo[] {
   [5, 8, 11].forEach((s, i) => m('choza' + i, (e) => choza(e, s))); m('tienda0', (e) => tipi(e, 2)); m('tienda1', (e) => tipi(e, 7, P.cal, P.azul)); m('tienda2', (e) => tipi(e, 4, P.barro, P.verde));
   for (let k = 0; k < 2; k++) m('granja' + k, (e) => e.en([-W(0) - 48, -W(0) - 48, 0], 0, () => trigal(e, 0, 0, 2, 2, 0, k ? 'trigo' : 'huerta', 2 + k)));
   m('fardos', (e) => { lenos(e, 0, -10, 26, 3); for (let i = 0; i < 5; i++) { e.objeto(); e.bola([-8 + (i % 3) * 8, 14 + (i > 2 ? 7 : 0), 5], 5.4, (u, v) => ({ m: i % 2 ? P.barro : P.cuero, t: v < 4 ? 0.8 : azar(u, v, i) > 0.8 ? -0.6 : 0 })); } });
-  for (let k = 0; k < 4; k++) { m('pino' + k, (e) => pino(e, 0, 0, 0, k * 7 + 3, 1 + k * 0.13)); m('arbol' + k, (e) => arbol(e, 0, 0, 0, k * 11 + 5, 1.05 + k * 0.13)); m('mata' + k, (e) => mata(e, [0, 0, 0], 4.8 + k * 0.8, k * 5 + 1, k % 2 ? 5 : 0)); }
+  for (let k = 0; k < 4; k++) { m('pino' + k, (e) => conifera(e, k * 7 + 3, 8, 42 + k * 9, 14 + k * 1.6, 6 + (k >> 1), k === 2 ? P.hoja : P.pino, (u, v) => ({ m: P.madera, t: azar(u / 1.5, v / 6, k) > 0.6 ? -0.9 : 0 }), 2.3)); m('arbol' + k, (e) => arbol(e, 0, 0, 0, k * 11 + 5, 1.05 + k * 0.13)); m('mata' + k, (e) => mata(e, [0, 0, 0], 4.8 + k * 0.8, k * 5 + 1, k % 2 ? 5 : 0)); }
   for (let k = 0; k < 2; k++) m('roca' + k, (e) => { for (let i = 0; i < 4; i++) { const a = i * 1.7 + k, d = i ? 7 : 0, r = i ? 4 + azar(i, k, 7) * 3 : 9; e.objeto(); e.bola([Math.cos(a) * d, Math.sin(a) * d, r * 0.45], r, (u, v) => ({ m: P.piedra, t: azar(u >> 1, v >> 1, i + k) > 0.75 ? -0.6 : v > 13 && i % 2 === 0 ? 0.6 : 0.2 })); } });
   // acantilados: un tramo de una casilla de ancho y un nivel de alto que mira a +y; con remate de suelo arriba (1) o sin él (0)
   for (const est of ['s', 'e', 'c']) for (const rem of [0, 1]) for (let k = 0; k < 3; k++) m(`pared${est}${rem}${k}`, (e) => pared(e, est, rem, k, ESC));
@@ -48,11 +49,14 @@ export function modelos(): Modelo[] {
   for (const [n, p, t] of [['si', P.hierba, 6], ['no', P.roja, 4]] as const) m(n, (e) => { e.objeto(); e.cara([-24, -24, 0.9], [48, 0, 0], [0, 48, 0], [0, 0, 1], (u, v) => { const d = Math.min(u, v, 48 - u, 48 - v); return d < 1 ? null : d < 3 ? { m: p, t, fijo: true } : (Math.floor(u) + Math.floor(v)) % 2 ? null : { m: p, t: t - 1, fijo: true }; }, false); });
   m('flecha', (e) => { e.objeto(); e.cara([-24, -24, 1.2], [48, 0, 0], [0, 48, 0], [0, 0, 1], (u, v) => { const x = Math.abs(u - 24), d = v - 6; return d < 0 || d > 24 || (d < 11 ? x > 4 : x > 25 - d) ? null : { m: P.oro, t: d < 1.5 || (d < 11 ? x > 2.6 : x > 23.4 - d) ? 1 : 4, fijo: true }; }, false); });
   // secuoyas: tronco altísimo con contrafuertes y copas en pisos
-  for (let k = 0; k < 3; k++) m('secuoya' + k, (e) => { const H = 150 + k * 26, R = 8 + k; e.objeto(); e.cilindro([0, 0, 0], 2, H, (t) => R * (1 - t * 0.55) + Math.max(0, 0.16 - t) * 20, (u, v) => ({ m: P.madera, t: azar(u / 1.6, v / 16, k) > 0.62 ? -0.9 : azar(u / 2, v / 9, k + 5) > 0.8 ? 0.7 : 0.15 }), liso(P.clara), 14);
-    const hoja = (s: number) => (i: number, j: number) => { const q = azar(i >> 1, j >> 1, s); return { m: P.pino, t: (q > 0.7 ? 1.1 : q < 0.25 ? -0.6 : 0.3) + (azar(i, j, s + 1) > 0.86 ? 0.6 : 0) }; };
-    for (let c = 0; c < 9; c++) { const f = c / 9, z = H * (0.52 + f * 0.5), r = 25 * (1 - f * 0.78) + 3, a0 = c * 2.1 + k; e.objeto(); for (let i = 0; i < 5; i++) { const a = a0 + i * 1.257, d = r * (0.45 + azar(i, c, k) * 0.3); e.bola([Math.cos(a) * d, Math.sin(a) * d, z + azar(i, c, 3) * 5], r * 0.4 + 2, hoja(c * 9 + i)); } } e.bola([0, 0, H * 1.03], 6, hoja(99)); });
+  for (let k = 0; k < 3; k++) m('secuoya' + k, (e) => { const R = 9 + k, c = (u: number, v: number) => ({ m: P.parda, t: azar(u / 1.6, v / 16, k) > 0.62 ? -0.9 : azar(u / 2, v / 9, k + 5) > 0.8 ? 0.7 : 0.15 });
+    e.objeto(); e.cilindro([0, 0, 0], 2, 52 + k * 8, (t) => R * (1 - t * 0.25) + Math.max(0, 0.2 - t) * 26, c, liso(P.clara), 10); conifera(e, k * 5 + 2, 40 + k * 8, 108 + k * 18, 29 + k * 2, 9, P.pino, c, R * 0.7); });
   // rincones de los patios (src/render/alrededores.ts reparte cuál va en cada sitio)
   m('banco', (e) => { e.objeto(); for (const x of [-13, 13]) for (const y of [-4, 4]) palo(e, [x, y, 0], [x, y, y < 0 ? 17 : 8], 1.2, viga(x)); e.caja([-16, -5, 8], [16, 6, 10], () => tabla(P.clara, 1, 4, false)); e.caja([-16, -6, 13], [16, -4.5, 18], () => tabla(P.clara, 2, 3, false)); });
+  m('seto', (e) => { e.objeto(); e.caja([-22, -6, 0], [22, 6, 11], (c) => (u, v) => { const q = azar(u >> 1, v >> 1, 7); return { m: P.hoja, t: (c === 'z' ? 0.7 : 0) + (q > 0.72 ? 0.8 : q < 0.24 ? -0.8 : 0) }; }); for (let i = 0; i < 6; i++) e.bola([-19 + i * 7.6, (i % 2) * 5 - 2.5, 10], 5, (u, v) => ({ m: P.hoja, t: azar(u >> 1, v >> 1, i) > 0.7 ? 0.9 : azar(u, v, i) > 0.92 ? 2 : 0 })); });
+  m('arbolillo', (e) => { arbol(e, 0, 0, 0, 8, 0.92); for (let i = 0; i < 6; i++) { const a = i * 1.047; piedraRedonda(e, Math.cos(a) * 11, Math.sin(a) * 11, i); } });
+  m('cajas', (e) => { for (const [x, y, z, w] of [[-10, -4, 0, 15], [7, -6, 0, 13], [-9, -5, 15, 11], [6, 10, 0, 11]]) { e.objeto(); e.caja([x - w / 2, y - w / 2, z], [x + w / 2, y + w / 2, z + w * 0.85], () => (u, v) => (u < 1.6 || u > w - 1.6 || v < 1.6 || v > w * 0.85 - 1.6 || Math.abs(u - v * 1.15) < 1 ? { m: P.madera, t: 0.6 } : { m: P.clara, t: u % 4 < 0.8 ? -1 : 0 })); } });
+  m('huerto', (e) => { e.objeto(); e.caja([-21, -18, 0], [21, 18, 3], (c) => (u, v) => (c === 'z' && u > 2 && u < 40 && v > 2 && v < 34 ? { m: P.barro, t: v % 9 < 3 ? -1.6 : -0.8 } : { m: P.madera, t: 0.5 })); for (let j = 0; j < 4; j++) { e.objeto(); for (let i = 0; i < 6; i++) { e.bola([-16 + i * 6.4, -12 + j * 8.4, 4.6], 3, (u, v) => ({ m: P.hoja, t: azar(u, v, i + j) > 0.7 ? 1.4 : 0.4 })); if (j % 2) e.bola([-15 + i * 6.4, -10.6 + j * 8.4, 6.4], 1.5, liso(j > 2 ? P.roja : P.oro, 1), false); } } });
   m('lena', (e) => lenos(e, 0, 0, 30, 3)); m('arbusto', (e) => mata(e, [0, 0, 0], 11, 4, 9));
   m('barriles', (e) => { for (const [x, y] of [[-9, -3], [5, 5], [8, -10]]) { e.objeto(); e.cilindro([x, y, 0], 2, 13, (t) => 4.6 + Math.sin(t * Math.PI) * 1.2, (u, v) => (Math.abs(v - 3) < 0.9 || Math.abs(v - 10) < 0.9 ? { m: P.metal, t: 0 } : { m: P.madera, t: u % 2.6 < 0.8 ? -0.9 : 0.6 }), (d, r) => ({ m: d > r - 1.2 ? P.madera : P.agua, t: 0.3 }), 8); } });
   m('tendedero', (e) => { e.objeto(); for (const x of [-20, 20]) palo(e, [x, 0, 0], [x, 0, 27], 1.3, viga(x)); palo(e, [-20, 0, 25], [20, 0, 25], 0.5, liso(P.hueso)); [[-15, 10, 14, P.cal], [-3, 8, 12, P.roja], [8, 9, 15, P.azul]].forEach(([x, w, h, c]) => { e.objeto(); for (const n of [1, -1]) e.cara([x as number, n * 0.5, 25 - (h as number)], [w as number, 0, 0], [0, 0, h as number], [0, n, 0], (u, v) => ({ m: c as string[], t: v < 1.4 ? -0.6 : (u >> 1) % 3 ? 0.3 : 0 })); }); });

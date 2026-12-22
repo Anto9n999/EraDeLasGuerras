@@ -45,7 +45,7 @@ export async function crearMotor(lienzo: HTMLCanvasElement, url: string) {
   const ponFila = (n: number, L: number[][]) => { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tPal); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, n, 7, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(L.flatMap((c) => [...c.map((q) => Math.max(0, Math.min(255, Math.round(q)))), 255]))); };
   C.paletas.forEach((p, j) => ponFila(j, p.map((c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)))));
   /** paleta de 7 tonos para un color de suelo o de agua (las sombras tiran a azul) */
-  function fila(c: number[], agua: boolean): number { const k = c.map(Math.round).join() + agua, ya = filas.get(k); if (ya !== undefined) return ya; if (libre > 62) { filas.clear(); libre = C.paletas.length; } const n = libre++; filas.set(k, n); ponFila(n, (agua ? [0.6, 0.78, 0.92, 1, 1.18, 1.45, 2] : [0.28, 0.4, 0.58, 0.8, 1, 1.12, 1.26]).map((f, i) => (agua && i === 6 ? [225, 240, 250] : [c[0] * f, c[1] * f, c[2] * f + (f < 0.9 ? (1 - f) * 34 : 0)]))); return n; }
+  function fila(c: number[], agua: boolean): number { const k = c.map(Math.round).join() + agua, ya = filas.get(k); if (ya !== undefined) return ya; if (libre > 62) { filas.clear(); libre = C.paletas.length; } const n = libre++; filas.set(k, n); ponFila(n, (agua ? [0.6, 0.78, 0.92, 1, 1.18, 1.45, 2] : [0.28, 0.4, 0.58, 0.8, 1, 1.12, 1.26]).map((f, i) => (agua && i === 6 ? [225, 240, 250] : f < 1 ? [c[0] * f + (1 - f) * 4, c[1] * f + (1 - f) * 12, c[2] * f + (1 - f) * 48] : [255, 246, 176].map((q, j) => c[j] + (q - c[j]) * (f - 1) * 1.5)))); return n; }
   // tintes: cada especie de árbol usa el modelo de su forma con sus propios colores (copa, tronco, fruto); viven en las filas 64-255
   const NT = 1024, tTinte = textura(NT, 3, gl.R8, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(NT * 3), 13), tonos: [number, number[]][] = [], tintes = new Map<string, number>(), colores: number[][] = [];
   const rgb = (c: string) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)), lejosDe = (a: number[], b: number[]) => Math.hypot((a[0] - b[0]) * 0.8, a[1] - b[1], (a[2] - b[2]) * 0.6);
@@ -82,7 +82,7 @@ export async function crearMotor(lienzo: HTMLCanvasElement, url: string) {
   function quitarTrozo(t: Trozo) { trozos.delete(t); for (const m of [t.caras, t.bolas, t.figs]) { gl.deleteBuffer(m.b); gl.deleteVertexArray(m.v); } sucio = true; }
   function ponExtra(L: Puesto[]) { const [a, n, b, k] = componer(L, 40000); carga(extra[0], a, n); carga(extra[1], b, k); }
 
-  function ponerSol(hora: number, luz: number) { const h = Math.max(5.6, Math.min(hora, 20.4)), e = Math.max(9, 62 * Math.sin((Math.PI * (h - 5.5)) / 15)) * RAD, a = (64 + (10 - h) * 13) * RAD; sol = [Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)]; luzR = uni(cruz([0, 0, 1], sol)); luzU = cruz(sol, luzR); dia = luz; sucio = true; }
+  function ponerSol(hora: number, luz: number) { const h = Math.max(5.6, Math.min(hora, 20.4)), e = Math.max(9, 33 * Math.sqrt(Math.sin((Math.PI * (h - 5.5)) / 15))) * RAD /* sol siempre bastante bajo: sombras largas y colores hondos, como en el primer pueblo */, a = (64 + (10 - h) * 13) * RAD; sol = [Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)]; luzR = uni(cruz([0, 0, 1], sol)); luzU = cruz(sol, luzR); dia = luz; sucio = true; }
 
   // ---------------- Dibujo ----------------
   /** junta los fuegos y humos de todos los trozos, medidos desde el origen */

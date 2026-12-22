@@ -721,7 +721,7 @@ const PARDO = '#6b4428', ARBOL3D: Record<string, Tres> = { arbol: ['#3f8f3a', PA
 const ADORNO3D: Record<string, [string, Tres]> = {
   arbolDesnudo: ['a_seco', ['#6b4428', '#6a5040', '#f4f8fb']], manglar: ['a_mangle', ['#3a7a3a', '#6a4a38', '#6aa050']], acacia: ['a_acacia', ['#6a9a3a', '#6a4a2a', '#8ab04a']], pinoTorcido: ['a_acacia', ['#3a6a48', '#5a4434', '#4a8a58']], pinoVerde: ['a_pino', ['#2f7048', '#5a3e2a', '#4a8a58']], pino: ['a_pino', ['#a8c8cc', '#5a3e2a', '#ffffff']],
   hierbaSeca: ['p_seca', ['#c4a24c', '#e2c878', '#e2c878']], hierbaNieve: ['p_seca', ['#b8c4c8', '#e8f0f4', '#ffffff']], flores: ['p_flores', ['#6aa848', '#6aa848', '#f0d040']], floresRosa: ['p_flores', ['#6aa848', '#6aa848', '#f07ab0']], floresAzul: ['p_flores', ['#6aa848', '#6aa848', '#6a90f0']], floresVerano: ['p_flores', ['#6aa848', '#6aa848', '#f06030']], hojas: ['p_hojas', ['#c86a2a', '#c86a2a', '#e0a030']], setasSuelo: ['p_setas', ['#6aa848', '#6aa848', '#6aa848']],
-  helecho: ['p_helechito', ['#3f8a3a', PARDO, '#6ab050']], juncos: ['p_junco', ['#7a9a48', '#6a4428', '#a8b860']], tocon: ['p_tocon', ['#6b4428', '#6b4428', '#6b4428']], charca: ['p_charca', ['#6a9a48', '#6a4428', '#a8b860']], vado: ['p_vado', ['#8a8a90', '#8a8a90', '#8a8a90']], nieve: ['p_nieve', ['#eef6fc', '#eef6fc', '#eef6fc']], hueso: ['p_hueso', ['#e8e0c8', '#e8e0c8', '#e8e0c8']], cactus: ['p_cactus', ['#4a8a4a', '#4a8a4a', '#f0708a']],
+  helecho: ['p_helechito', ['#2f7446', PARDO, '#5aa04c']], juncos: ['p_junco', ['#7a9a48', '#6a4428', '#a8b860']], tocon: ['p_tocon', ['#6b4428', '#6b4428', '#6b4428']], charca: ['p_charca', ['#6a9a48', '#6a4428', '#a8b860']], vado: ['p_vado', ['#8a8a90', '#8a8a90', '#8a8a90']], nieve: ['p_nieve', ['#eef6fc', '#eef6fc', '#eef6fc']], hueso: ['p_hueso', ['#e8e0c8', '#e8e0c8', '#e8e0c8']], cactus: ['p_cactus', ['#4a8a4a', '#4a8a4a', '#f0708a']],
 };
 const DE_ROCA: Record<string, string> = { piedras: 'p_piedras', roca: 'p_penasco', canchal: 'p_penasco', monte: 'p_risco', cumbre: 'p_cresta' };
 const hex3 = (c: number[]) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
@@ -731,12 +731,13 @@ export function decoEn(x: number, y: number): { s: HTMLCanvasElement; e: number;
   const t = M.tipoEn(x, y), s = spriteDe(t, x, y); if (!s) return null; const q = (m: string, c: Tres | null) => ({ s, e: escalaDe(s), m, t: c });
   if (escalaArbol(s) !== undefined) { const i = especieEn(t, x, y); if (i >= 0) { const v = especie3D(i, EST); return q(v.m, v.t); } }
   nombreDeco ??= new Map(Object.entries(deco as Record<string, HTMLCanvasElement>).map(([k, v]) => [v, k])); const n = nombreDeco.get(s) ?? '';
-  if (n === 'secuoya' || n === 'mata') return q(n, null); if (n === 'hierba') { const c = hex3(rgbSuelo(M.sueloEn(x, y), 0).map((v) => v * 0.98)); return q('p_hierba', [c, c, c]); }
+  if (n === 'secuoya' || n === 'mata') return q(n, null); if (n === 'hierba') { const c = hex3(rgbSuelo(M.sueloEn(x, y), 0).map((v, i) => v * [0.66, 0.82, 0.74][i])); return q('p_hierba', [c, c, c]); }
   if (DE_ROCA[n]) return q(DE_ROCA[n], coloresRoca(M.sueloEn(x, y), M.nivelEn(x, y))); if (ARBOL3D[n]) return q(M.azar(x, y, 86) < 0.3 ? 'a_frutal' : 'a_redondo', ARBOL3D[n]); const a = ADORNO3D[n]; if (!a) return q('', null);
   return q(n === 'cactus' && M.azar(x, y, 86) < 0.5 ? 'p_chumbera' : a[0], a[1]);
 }
+const ROCA_GRISACEA = new Set<number>([T.PRADERA, T.BOSQUE, T.TAIGA, T.COLINA, T.SELVA, T.SECUOYAS, T.ESTEPA, T.CIENAGA, T.MANGLAR, T.PRADO_MARINO]);
 /** VISTA 3D: colores de un acantilado: su roca, el suelo que asoma arriba y un tono claro */
-export const coloresRoca = (suelo: number, nivel: number): Tres => { const r = suelo === T.TIERRAS_ROJAS ? ROCA_CANON : rocaDe(suelo, nivel); return [r.base, hex3(rgbSuelo(suelo, nivel)), r.cla]; };
+export const coloresRoca = (suelo: number, nivel: number): Tres => { const r = suelo === T.TIERRAS_ROJAS ? ROCA_CANON : rocaDe(suelo, nivel); if (ROCA_GRISACEA.has(suelo)) return ['#837f92', hex3(rgbSuelo(suelo, nivel).map((v, i) => v * [0.72, 0.86, 0.78][i])), '#b4afb4']; /* en lo verde, piedra gris violácea: la parda chillaba */ return [r.base, hex3(rgbSuelo(suelo, nivel)), r.cla]; };
 export const rgbSuelo = (t: number, nivel: number): number[] => estacional(t, nivel, RGB[t] as [number, number, number]);
 export const colorAgua = (t: number): number[] => AGUA_COL[t] ?? AGUA_COL[T.COSTA];
 export function invalidar(x: number, y: number) {
