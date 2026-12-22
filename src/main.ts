@@ -4009,6 +4009,7 @@ function dibujarPuertoLibre(l: M.Isla) {
   const s = cam.s, [cx, cy] = aPantalla(cam, l.x, l.y), k = s / TS, base = cy + 1.5 * s;
   if (s < 5) { const t = 4 * dpr; ctx.fillStyle = '#10141a'; ctx.fillRect(cx - t - dpr, cy - t - dpr, t * 2 + 2 * dpr, t * 2 + 2 * dpr); ctx.fillStyle = '#e8c84a'; ctx.fillRect(cx - t, cy - t, t * 2, t * 2); rotulo(PL.nombrePuerto(l), cx, cy - 8 * dpr, 11, '#ffe08a'); return; }
   const R = (x: number, y: number, w: number, hh: number, col: string) => { ctx.fillStyle = col; ctx.fillRect(Math.round(cx + x * k), Math.round(base + y * k), Math.ceil(w * k), Math.ceil(hh * k)); };
+  if (antes3D) { rotulo(`${PL.nombrePuerto(l)}${puertoCerca() === l ? ' (E)' : ''}`, cx, cy - 190 * esc3(), 12, '#ffe08a'); return; }
   // muelles largos con barcos de muchas banderas, almacenes, una torre del mercado con cúpula y la casa de la aduana
   R(-60, 4, 120, 3, '#6a5034'); for (let x = -56; x <= 56; x += 14) R(x, 4, 2, 6, '#3a2a1a');
   for (const [x, col] of [[-50, '#c83a3a'], [-14, '#3a6ac8'], [26, '#2a8a4a']] as [number, string][]) { R(x, 8, 22, 5, '#5a3a22'); R(x + 2, 7, 18, 1, '#8a6a42'); R(x + 10, -10, 1, 17, '#2a1c14'); R(x + 11, -10, 7, 5, col); }
@@ -9848,9 +9849,10 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   // v0.99.339: solo se dibuja lo que cae en pantalla (con margen: los dibujos crecen hacia arriba desde su base)
   const vW = cam.W / 2 / s + 16, vT = cam.y - cam.H / 2 / s - 3, vB = cam.y + cam.H / 2 / s + 22;
   const enV = (x: number, y: number) => (v3 ? Math.abs(x - cam.x) < 26 && Math.abs(y - cam.y) < 26 : Math.abs(x - cam.x) < vW && y > vT && y < vB);
+  const letrero = (y: number, f: () => void, g = true) => { if (v3) encima3D.push(f); else objs.push({ y, g, f }); }; // en 3D el edificio es un modelo (buscarSitios3D) y aquí queda su letrero
   for (const v of ajenas) {
     if (s >= 2) v.edificios.forEach((e, i) => { if (e.t in E.DEF && enV(e.x, e.y + 2)) objs.push({ y: e.y + 2, ed: { tipo: e.t, x: e.x, y: e.y }, f: () => dibujarEdificio({ id: -100 - i, tipo: e.t as TipoEd, x: e.x, y: e.y, nivel: e.n, obra: 0, obraTotal: 1, factor: 1 }, 1, v.era ?? 1) }); });
-    objs.push({ y: v.y + 1.5, g: true, f: () => dibujarCastilloAjeno(v) });
+    letrero(v.y + 1.5, () => dibujarCastilloAjeno(v));
   }
   objs.push({ y: 1e9, f: dibujarPistas });
   objs.push({ y: 1e9, f: dibujarEventosMapa });
@@ -9879,18 +9881,18 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   if (zDet() >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); if (enV(p.ruta[i][0], p.ruta[i][1])) objs.push({ y: p.ruta[i][1], p: true, f: () => dibujarCiudadano(p) }); } }
   for (const u of estado.mil.unidades) if (enV(u.x, u.y)) objs.push({ y: u.y, p: (ESCALA_BESTIA[u.tipo] ?? 1) < 1.3 && !u.reySaurio && !u.nombre && u.tipo !== 'jefe', g: (ESCALA_BESTIA[u.tipo] ?? 1) > 2, f: () => dibujarUnidad(u) });
   if (caidos.length) objs.push({ y: -1e9, f: dibujarCaidos }); // v0.99.276: los caídos, debajo de los vivos
-  for (const { d, p } of poblacionesVisibles()) { objs.push({ y: p.y + 1.5 + (cam.s >= 5 ? CN.RADIO[p.capital ? 'capital' : 'aldea'] : 0), g: true, f: () => dibujarImperio(d, p) }); if (cam.s >= 5) piezasCiudad(objs, d.id, p.x, p.y, p.capital ? 'capital' : 'aldea'); }
+  for (const { d, p } of poblacionesVisibles()) { letrero(p.y + 1.5 + (cam.s >= 5 ? CN.RADIO[p.capital ? 'capital' : 'aldea'] : 0), () => dibujarImperio(d, p)); if (cam.s >= 5) piezasCiudad(objs, d.id, p.x, p.y, p.capital ? 'capital' : 'aldea'); }
   if (!v3) for (const k of campamentosVisibles()) objs.push({ y: k.y + 1, g: true, f: () => dibujarCampamento(k) });
   { const tH = v3 ? null : tiendaActiva(); if (tH) objs.push({ y: tH.t.y + 0.5, f: dibujarTiendaHis }); } // v0.99.135
-  for (const q of hieloVisibles()) { objs.push({ y: q.y + 1.5 + (cam.s >= 5 ? RH.RADIO_HIELO[q.rango] : 0), g: true, f: () => dibujarCiudadHielo(q) }); if (cam.s >= 5) piezasCiudad(objs, 'hielo:' + q.reino, q.x, q.y, RH.rangoCiudad(q.rango), RH.arrasadaHielo(estado.hielo, q.clave, Date.now()), RH.RADIO_HIELO[q.rango]); } // v0.99.150
-  for (const q of reinosVisibles()) { objs.push({ y: q.y + 1.5 + (cam.s >= 5 ? CN.RADIO[q.rango] : 0), g: true, f: () => dibujarCiudadReino(q) }); if (cam.s >= 5) piezasCiudad(objs, 'reino:' + q.reino, q.x, q.y, q.rango, RN.arrasada(estado.reinos, q.clave, Date.now())); }
+  for (const q of hieloVisibles()) { letrero(q.y + 1.5 + (cam.s >= 5 ? RH.RADIO_HIELO[q.rango] : 0), () => dibujarCiudadHielo(q)); if (cam.s >= 5) piezasCiudad(objs, 'hielo:' + q.reino, q.x, q.y, RH.rangoCiudad(q.rango), RH.arrasadaHielo(estado.hielo, q.clave, Date.now()), RH.RADIO_HIELO[q.rango]); } // v0.99.150
+  for (const q of reinosVisibles()) { letrero(q.y + 1.5 + (cam.s >= 5 ? CN.RADIO[q.rango] : 0), () => dibujarCiudadReino(q)); if (cam.s >= 5) piezasCiudad(objs, 'reino:' + q.reino, q.x, q.y, q.rango, RN.arrasada(estado.reinos, q.clave, Date.now())); }
   if (cam.s >= 5) for (const p of topoVisibles()) piezasCiudad(objs, TOPO.FACCION, p.x, p.y, p.capital ? 'capital' : 'ciudad', TOPO.conquistada(estado.z5.topo, p.clave), TOPO.radio(p)); // v0.99.327
   for (const g of gruposIslaVisibles()) objs.push({ y: g.g.y + 1.5, f: () => dibujarGrupoIsla(g.g, g.tipo) });
-  for (const l of puertosVisibles()) objs.push({ y: l.y + 3, g: true, f: () => dibujarPuertoLibre(l) }); // v0.99.260
-  for (const p of pasosVisibles()) objs.push({ y: p.y + 1, f: () => dibujarPaso(p) });
+  for (const l of puertosVisibles()) letrero(l.y + 3, () => dibujarPuertoLibre(l)); // v0.99.260
+  for (const p of pasosVisibles()) letrero(p.y + 1, () => dibujarPaso(p), false);
   for (const t of estado.eco.camiones ?? []) if (t.estado !== 'libre' && enV(t.x, t.y)) objs.push({ y: t.y, f: () => dibujarCamion(t) }); // v0.99.304
   objsSaga(objs); objs.push({ y: infil ? Math.floor(infil.s.cy) - infil.s.R - 39 : -1e8, f: dibujarSueloSaga }); // v0.99.376
-  for (const m of maravillasVisibles()) objs.push({ y: m.y + 3, g: true, f: () => dibujarMaravilla(m) });
+  for (const m of maravillasVisibles()) letrero(m.y + 3, () => dibujarMaravilla(m));
   if (!v3) for (const t of tesorosVisibles()) objs.push({ y: t.y + 0.5, f: () => dibujarTesoro(t) });
   if (!v3) for (const z of santuariosVisibles()) objs.push({ y: z.y + 0.5, f: () => dibujarSantuario(z) });
   for (const l of leyendasVisibles()) if (!v3 || !leyenda3(l)) objs.push({ y: l.y + 0.5, f: () => dibujarLeyenda(l) });
@@ -10065,7 +10067,7 @@ function sitios3D(): SitioMapa[] {
 }
 function buscarSitios3D(): SitioMapa[] {
   const L: SitioMapa[] = [], ahora = Date.now(), e = () => esc3(), nv = (n: number) => 'I'.repeat(n);
-  const pon = (k: string, m: string | [string, number, number][], x: number, y: number, t: [string, string, string], rad: number, alto: number, rot?: SitioMapa['rot']) => { if (Math.abs(x - cam.x) < VE3 + 6 && Math.abs(y - cam.y) < VE3 + 6) L.push({ k, l: typeof m === 'string' ? [[m, 0, 0]] : m, x, y, t, rad, alto, rot }); };
+  const pon = (k: string, m: string | SitioMapa['l'], x: number, y: number, t: [string, string, string], rad: number, alto: number, rot?: SitioMapa['rot']) => { if (Math.abs(x - cam.x) < VE3 + 6 && Math.abs(y - cam.y) < VE3 + 6) L.push({ k, l: typeof m === 'string' ? [[m, 0, 0]] : m, x, y, t, rad, alto, rot }); };
   const roca = (x: number, y: number) => MP.coloresRoca(M.sueloEn(x, y), M.nivelEn(x, y));
   for (const k of campamentosVisibles()) pon(k.clave, 's_campamento' + Math.max(1, Math.min(3, k.nivel)), k.x, k.y, ['#8a6a4a', '#2a1c14', k.nivel >= 3 ? '#c8302a' : k.nivel === 2 ? '#e8842a' : '#e0b030'], k.nivel === 1 ? 1 : 2, 95, k.clave.startsWith('hist:') ? undefined : (x, y) => rotulo(`Campamento saurio · ${nv(k.nivel)}`, x, y, 12, '#ffb4a0'));
   for (const n of nidosVisibles()) { const hv = C.huevosEn(estado.mil, n, ahora), [a, b] = coloresHuevo(n.especie); pon(n.clave, [['s_nido', 0, 0], ...Array.from({ length: hv }, (_, i): [string, number, number] => ['s_huevo', Math.round(Math.cos(i * 2.4) * (hv > 1 ? 11 : 0)), Math.round(Math.sin(i * 2.4) * (hv > 1 ? 11 : 0))])], n.x, n.y, [a, '#6a4a2a', b], 1, 34, (x, y) => { rotulo(`Nido de ${B.DEFE[n.especie].plural} · ${nv(n.nivel)}`, x, y, 12, '#d8ffc0'); if (hv && Math.hypot(n.x - estado.rey.x, n.y - estado.rey.y) <= C.DIST_HUEVO) rotulo('E: coger huevo', x, y + 60 * e(), 12, '#fff3c4'); }); }
@@ -10085,7 +10087,55 @@ function buscarSitios3D(): SitioMapa[] {
   if (cam.y < M.Y_SUP) for (const y of yacimientosVisibles()) { if (!DS.sabe(estado.descubierto, y.clave)) continue; const mi = MI.MINERALES[y.kind], r = roca(y.x, y.y), v = Math.floor(M.azar(y.x, y.y, 91) * 2); pon(y.clave, (mi.tier >= 5 || /gema|cristal|cuarzo|rub|zafir|esmerald|diamant|amatist|topaci|ambar/.test(mi.id) ? 's_gema' : 's_veta') + v, y.x + 0.5, y.y + 0.5, [r[0], r[1], MN.quedan(estado.minas, y) <= 0 ? r[0] : mi.color], 0, 30); }
   for (const p of floraViva()) { if (Math.abs(p.x - cam.x) > 34 || Math.abs(p.y - cam.y) > 34) continue; const d = FL.PLANTAS[p.id]; pon(p.clave, PLANTA3[d.forma], p.x, p.y, d.forma === 'flor' ? ['#3f8a3a', d.c2, d.c1] : d.forma === 'acuatica' || d.forma === 'cultivo' ? [d.c2, d.c2, d.c1] : [d.c1, d.forma === 'arbol' || d.forma === 'palmera' ? '#6a4a2a' : d.c1, d.c2], 0, 20); }
   for (const q of estado.emerg.esc) for (let j = 0; j < q.h; j++) for (let i = 0; i < q.w; i++) pon(`esc${q.id}:${i},${j}`, 's_escombro' + ((q.id + i + j) & 1), q.x + i + 0.5, q.y + j + 0.5, ['#6a645c', '#2a2420', '#8a8478'], 0, 10);
+  // tanda C: ciudades de otros reinos, castillos de otros jugadores, maravillas, puertos libres y pasos de montaña
+  ciudadesCerca = []; const cerca = (l: SitioMapa[]) => { for (const q of l) if (Math.abs(q.x - cam.x) < VE3 + 6 && Math.abs(q.y - cam.y) < VE3 + 6) L.push(q); };
+  for (const { d, p } of poblacionesVisibles()) cerca(ciudad3D(d.id, p.x, p.y, p.capital ? 'capital' : 'aldea'));
+  for (const q of hieloVisibles()) cerca(ciudad3D('hielo:' + q.reino, q.x, q.y, RH.rangoCiudad(q.rango), RH.arrasadaHielo(estado.hielo, q.clave, ahora), RH.RADIO_HIELO[q.rango]));
+  for (const q of reinosVisibles()) cerca(ciudad3D('reino:' + q.reino, q.x, q.y, q.rango, RN.arrasada(estado.reinos, q.clave, ahora)));
+  for (const p of topoVisibles()) cerca(ciudad3D(TOPO.FACCION, p.x, p.y, p.capital ? 'capital' : 'ciudad', TOPO.conquistada(estado.z5.topo, p.clave), TOPO.radio(p)));
+  for (const v of vecinasEnVista()) { if (!visto(v.x, v.y)) continue; const q = rectDeCastillo(v.x, v.y, v.nivel), m: SitioMapa['l'] = v.nivel <= 3 ? [['salon', 0, -24], ...ANTORCHAS3] : q.w < 7 ? [['r_torreon', 0, 0], ['r_te_pico_g', 0, 0, 130]] : [['r_castillo', 0, 0], ['r_te_pico_g', 0, -34, 130], ...[-134, 134].flatMap((a) => [-106, 106].map((b): SitioMapa['l'][0] => ['r_te_pico_t', a, b, 100]))]; pon(`cas:${v.x},${v.y}`, m, q.x + q.w / 2, q.y + q.h / 2, ['#8e929c', '#3a5aa8', '#c8a040'], 2, 0); }
+  for (const m of maravillasVisibles()) { const em = estadoMaravilla(m.clave), h = em.dueno ? 1 : Math.min(1, em.lider / MV.META); pon(m.clave, h >= 1 ? 'r_m_' + m.tipo : [['r_cimiento', 0, 0], ...(h > 0 ? [['r_m_' + m.tipo, 0, 0] as [string, number, number]] : [])], m.x, m.y, ['#a8a49c', '#6a4a2a', '#c8a040'], 3, 0); if (h < 1) L[L.length - 1].corte = 14 + Math.round(h * 20) * 12; }
+  for (const l of puertosVisibles()) pon('puerto' + l.x + ',' + l.y, [['r_puertolibre', 0, 0], ...(M.esAgua(M.tipoEn(Math.floor(l.x), Math.floor(l.y + 2.4))) ? [['r_velas', 0, 0] as [string, number, number]] : [])], l.x, l.y, ['#c8a878', '#8a3a2a', '#c83a3a'], 5, 0);
+  for (const p of pasosVisibles()) pon(p.clave, 'r_paso', p.x, p.y, ['#8a8680', '#5e5b57', colorPaso(duenosPasos.get(p.clave)?.dueno)], 1, 0);
   return L;
+}
+/** VISTA 3D: ciudades de otros reinos. Cada pieza de ciudadesNpc.ts es un cuerpo y un tejado de su estilo (src/tres/reinos.ts) */
+interface Ciudad3 { f: string; l: SitioMapa[]; suelo: ReturnType<typeof ciudadNpc>['suelo']; x: number; y: number; saq: boolean; celdas: [number, number][] }
+const ciudades3 = new Map<string, Ciudad3>(); let ciudadesCerca: Ciudad3[] = [];
+const mezcla3 = (a: string, b: string, f = 0.5) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - f) + parseInt(b.slice(i, i + 2), 16) * f).toString(16).padStart(2, '0')).join('');
+const ARBOL3: Record<string, [string, string, string]> = { jade: ['a_frutal', '#f0a0c8', '#ffe0f0'], ambar: ['a_redondo', '#e8903a', '#f8c060'], 'reino:eter': ['a_cristal', '#a088f0', '#e0d0ff'], 'reino:corona': ['a_redondo', '#8a68aa', '#c0a0d8'], draconis: ['a_seco', '#5a4a3a', '#5a4a3a'], ceniza: ['a_seco', '#5a4a3a', '#5a4a3a'], 'reino:brea': ['a_seco', '#4a4238', '#4a4238'], 'reino:ceniza': ['a_seco', '#6a5a4a', '#6a5a4a'], 'reino:laton': ['a_engranaje', '#c8963a', '#e8b850'] };
+const ALTO_CASA = [32, 34, 30, 62, 62], ANTORCHAS3: SitioMapa['l'] = [['antorcha', -100, 76], ['antorcha', 100, 76]];
+function ciudad3D(f: string, x: number, y: number, rango: CN.Rango, saq = false, radio?: number) {
+  const { c, suelo } = ciudadNpc(x, y, rango, f, radio), fx = Math.floor(x), fy = Math.floor(y), asl = asaltoPorPos.get(`${fx},${fy}`), modo = saq ? null : estadoCiudadNpc(f, fx, fy), k = `${f}|${fx},${fy}`, caida = (i: number) => { const a = asl ? asl.dePieza[i] : -1; return a >= 0 && asl!.vida[a] <= 0; };
+  const firma = `${saq}|${modo}|${asl ? c.piezas.map((_, i) => (caida(i) ? i : '')).join('') : ''}`; let q = ciudades3.get(k);
+  if (!q || q.f !== firma) {
+    if (ciudades3.size > 12) ciudades3.clear(); const E3 = CN.estiloDe(f), l: SitioMapa[] = [], ap = (h: string) => (saq ? mezcla3(h, '#2a2420', 0.45) : h), t: Sitio3['t'] = [ap(E3.muro), ap(mezcla3(E3.techo, E3.techoL)), ap(E3.adorno)], tm: Sitio3['t'] = [ap(mezcla3(E3.madera, '#b08a54')), t[1], t[2]], emp = !!E3.empalizada, te = (n: string, h: number, dx = 0, dy = 0): SitioMapa['l'][0] => [`r_te_${E3.tejado}_${n}`, dx, dy, h];
+    c.piezas.forEach((pz, i) => {
+      const pon = (m: SitioMapa['l'], dy: number, tt = t, rad = 0) => l.push({ k: `${k}:${i}`, l: m, x: fx + pz.x, y: fy + pz.y - dy, t: tt, rad, alto: 0 }), azar = M.azar(fx + pz.x * 3, fy + pz.y * 5, 77);
+      if (caida(i) || (saq && (pz.t === 'casa' || pz.t === 'mercado') && azar < 0.45)) { pon([[pz.t === 'muralla' || pz.t === 'puerta' || pz.t === 'torre' ? 'r_escombro' : 'r_ruina', 0, 0]], pz.t === 'muralla' ? 0.5 : 1); return; }
+      switch (pz.t) {
+        case 'casa': pon([[`r_casa${pz.v}`, 0, 0], te('c' + pz.v, ALTO_CASA[pz.v])], 1); break;
+        case 'castillo': pon([['r_castillo', 0, 0], te('g', 130, 0, -34), ...[-134, 134].flatMap((a) => [-106, 106].map((b) => te('t', 100, a, b)))], 3, t, 1); break;
+        case 'torreon': pon([['r_torreon', 0, 0], te('g', 130)], 2, t, 1); break;
+        case 'torre': pon([[emp ? 'r_torremad' : 'r_torre', 0, 0], te('t', 100)], 0.5, emp ? tm : t); break;
+        case 'muralla': { const n = emp ? 'r_pali' : 'r_muro', m: SitioMapa['l'] = [[n + 'c', 0, 0]]; [4, 8, 1, 2].forEach((b, r) => { if (pz.v & b) m.push([n + 'b', 0, 0, 0, r]); }); [512, 1024, 2048, 256].forEach((b, r) => { if (pz.v & b) m.push([n + 'd', 0, 0, 0, r]); }); pon(m, 0.5, emp ? tm : t); break; }
+        case 'puerta': pon([['r_puerta', 0, 0], ...(modo === 'alerta' ? [['r_rastrillo', 0, 0] as [string, number, number]] : [])], 0.5, emp ? tm : t); break;
+        case 'taberna': pon([['r_taberna', 0, 0], te('n', 38)], 1); break;
+        case 'mercado': pon([['r_mercado', 0, 0]], 1); break;
+        case 'templo': pon([['r_templo', 0, 0]], 1.5); break;
+        case 'firma': pon([['r_f_' + E3.firma, 0, 0]], 1.5); break;
+        case 'plaza': pon([['r_plaza', 0, 0], ...(modo === 'fiesta' ? [['r_fiesta', 0, 0] as [string, number, number]] : [])], 0.9); break;
+        case 'puerto': pon([['r_puerto', 0, 0]], 1); break;
+        case 'barco': pon([['r_barco', 0, 0, 1]], 0.5); break;
+        case 'pozo': case 'almiar': pon([['r_' + pz.t, 0, 0]], 0.5); break;
+        case 'molino': pon([['r_molino', 0, 0]], 0.6); break;
+        case 'arbol': { const a = f === TOPO.FACCION ? null : f.startsWith('hielo:') ? (['a_abeto', '#8ab8b0', '#ffffff'] as const) : ARBOL3[f] ?? ['a_redondo', '#4a9a3a', '#e84a3a']; pon([[a ? a[0] + (pz.v & 1) : 'r_hongo', 0, 0]], 0.5, a ? [ap(a[1]), '#6a4a2a', ap(a[2])] : pz.v % 2 ? ['#8a5ac8', '#e8dcc0', '#c8a8ff'] : ['#c86a3a', '#e8dcc0', '#ffb070']); break; }
+      }
+    });
+    const celdas: [number, number][] = c.suelo.filter((b) => b.s !== 'muelle').map((b) => [fx + b.x, fy + b.y]), R = c.R || 3; for (let b = -R - 1; b <= R + 1; b++) for (let a = -R - 1; a <= R + 1; a++) if (Math.hypot(a, b) <= R + 1) celdas.push([fx + a, fy + b]);
+    ciudades3.set(k, (q = { f: firma, l, suelo, x: fx, y: fy, saq, celdas }));
+  }
+  ciudadesCerca.push(q); return q.l;
 }
 const ADORNOS3 = new Set<string>(['cripta', 'templo', 'forja', 'nido', 'cubil']);
 /** los jefes marinos siguen siendo un remolino pintado en el agua */
@@ -10096,7 +10146,7 @@ function dibujar3D(dt: number) {
   if (!antes3D) { antes3D = true; $('juego3d').hidden = false; document.body.classList.add('en3d'); tCeldas = tCapa3 = 0; }
   if (c && tamPendiente) { tamPendiente = false; c.tam = tamQueCabe(c); }
   v.medir(cam.W, cam.H); v.motor.cam.esc = e; let ocupa: Set<number> | null = null; const sit = sitios3D();
-  const libre = (x: number, y: number) => { if (!ocupa) { ocupa = new Set(calles); for (const q of patios) ocupa.add(K.clave(q.x, q.y)); for (const m of estado.eco.muros ?? []) ocupa.add(m.k); for (const b of eds) for (const [i, j] of HU.casillas(b)) ocupa.add(K.clave(i, j)); if (c) { const r = rectCastillo(c); for (let j = r.y; j <= r.y + r.h; j++) for (let i = r.x - 1; i <= r.x + r.w; i++) ocupa.add(K.clave(i, j)); } for (const q of sit) if (q.rad) { const h = Math.min(q.rad, 2); for (let j = -h; j <= h; j++) for (let i = -q.rad; i <= q.rad; i++) ocupa.add(K.clave(Math.floor(q.x) + i, Math.floor(q.y) + j)); } } return !ocupa.has(K.clave(x, y)); };
+  const libre = (x: number, y: number) => { if (!ocupa) { ocupa = new Set(calles); for (const q of patios) ocupa.add(K.clave(q.x, q.y)); for (const m of estado.eco.muros ?? []) ocupa.add(m.k); for (const b of eds) for (const [i, j] of HU.casillas(b)) ocupa.add(K.clave(i, j)); if (c) { const r = rectCastillo(c); for (let j = r.y; j <= r.y + r.h; j++) for (let i = r.x - 1; i <= r.x + r.w; i++) ocupa.add(K.clave(i, j)); } for (const q of sit) if (q.rad) { const h = Math.min(q.rad, 3); for (let j = -h; j <= h; j++) for (let i = -q.rad; i <= q.rad; i++) ocupa.add(K.clave(Math.floor(q.x) + i, Math.floor(q.y) + j)); } for (const q of ciudadesCerca) for (const [a, b] of q.celdas) ocupa.add(K.clave(a, b)); } return !ocupa.has(K.clave(x, y)); };
   v.preparar(cam.x, cam.y, eds, era, c, libre, visto, dt, `${calles.size},${estado.eco.muros?.length ?? 0}`, patios, tramosMuro(), sit);
   { const luz = luzAhora(), h = CL.horaDe(Date.now()), k = Math.round(h * 20) + luz * 1000; if (k !== sol3) { sol3 = k; v.motor.ponerSol(climaForzado.luz !== undefined ? (luz > 0.8 ? 11 : 19.5) : h, luz); } }
   cam.s = MP3 * e; MP.ponerProyeccion(null);
@@ -10107,7 +10157,7 @@ function dibujar3D(dt: number) {
     tCapa3 = ahora + (colocando || pintandoCamino ? 90 : 320); capaXY = [Math.floor(cam.x), Math.floor(cam.y)]; capa3 ??= lienzo(LADO_CAPA * MP3, LADO_CAPA * MP3) as unknown as { c: HTMLCanvasElement; g: CanvasRenderingContext2D }; const g = capa3.c.getContext('2d')!, L = LADO_CAPA * MP3;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, L, L); enCapa = true;
     conCamara(g, { x: capaXY[0], y: capaXY[1], s: MP3, W: L, H: L }, () => {
-      dibujarSuelo(c, MP3); dibujarPuentes(); dibujarMuelles(); dibujarPlan(); dibujarCallesColocar(); dibujarVias();
+      dibujarSuelo(c, MP3); for (const q of ciudadesCerca) if (q.suelo) { const [x, y] = aPantalla(cam, q.x + q.suelo.x0, q.y + q.suelo.y0), im = q.suelo.img; g.imageSmoothingEnabled = false; if (q.saq) g.globalAlpha = 0.6; g.drawImage(im, x, y, im.width * MP3 / TS, im.height * MP3 / TS); g.globalAlpha = 1; } dibujarPuentes(); dibujarMuelles(); dibujarPlan(); dibujarCallesColocar(); dibujarVias();
       for (const q of ajenas) territorioAjeno(q); for (const d of imperiosConocidos()) if (visto(IM.capital(d).x, IM.capital(d).y)) territorioImperio(d); influenciaVista();
       for (const b of eds) if (b.tipo === 'estacion' && b.obra <= 0) dibujarVia(b);
       dibujarCapaInfo(); if (colocando && cr) { const [x, y] = aPantalla(cam, cr.x, cr.y); dibujarRadios(colocando, cr, x, y, MP3); }
@@ -10370,7 +10420,7 @@ function dibujarCastilloAjeno(v: CiudadPublica) {
   const [cx, cy] = aPantalla(cam, v.x, v.y);
   if (s >= 5) {
     const k = (s / TS) * CASTILLO_K, sp = castilloDe(v.nivel), rv = rectDeCastillo(v.x, v.y, v.nivel), [mx] = aPantalla(cam, rv.x + rv.w / 2, v.y);
-    ctx.drawImage(sp, Math.round(mx - (sp.width / 2) * k), Math.round(cy + 1.5 * s - (sp.height - 2) * k), Math.round(sp.width * k), Math.round(sp.height * k));
+    if (!antes3D) ctx.drawImage(sp, Math.round(mx - (sp.width / 2) * k), Math.round(cy + 1.5 * s - (sp.height - 2) * k), Math.round(sp.width * k), Math.round(sp.height * k));
     if (v.bandera && BS.valida(v.bandera)) dibujarBandera(v.bandera, mx + (sp.width / 2 + 3) * k, cy + 1.5 * s - 4 * k, k, 44 + v.nivel * 2); // v0.99.20
     rotulo(`${v.nombre} · nv ${v.nivel}`, cx, cy + 1.5 * s + 6 * dpr, 15, '#cfe6ff');
     rotulo(`Rey ${v.jugador}`, cx, cy + 1.5 * s + 22 * dpr, 12, '#9cc8f0');
@@ -12259,6 +12309,8 @@ function dibujarPaso(p: P.Paso) {
   }
   const k = s / 16; // 16 «píxeles» por casilla
   const px = (ax: number, ay: number, w: number, hh: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(hh * k)); };
+  const yL = antes3D ? y - 185 * esc3() : y - 2.6 * s;
+  if (!antes3D) {
   // muralla con almenas, dos torres y puerta
   px(-22, -6, 44, 20, '#6d6a66'); px(-22, -6, 44, 3, '#8c8984');
   for (let i = -22; i < 22; i += 6) px(i, -10, 4, 4, '#8c8984');
@@ -12270,9 +12322,10 @@ function dibujarPaso(p: P.Paso) {
   // estandarte del dueño (ondea)
   const ond = Math.floor(performance.now() / 300) % 2;
   px(-1, -34, 2, 24, '#3a2a1c'); px(1, -34, 12, 7, col); px(1 + 12, -34 + ond, 3, 5, col);
-  rotulo(`🏰 ${p.nombre}`, x, y - 2.6 * s, 12, '#e8dcc0');
-  { const z = zonasCtrl.get(ZN.zonaDe(p.clave)); if (z && (z.bando || z.disputa)) rotulo(`${ZN.nombreZona(z.zona)}: ${z.disputa ? '⚔ en disputa' : z.bando === 'mio' ? 'tu bando manda' : 'manda otro bando'}`, x, y - 2.6 * s + 29 * dpr, 10, z.disputa ? '#f0c83c' : z.bando === 'mio' ? '#8fe08a' : '#f08a70'); }
-  rotulo(dp?.dueno ? (dp.dueno === yoUid() ? 'Tuyo · cobras peaje' : `de ${dp.duenoNombre}${exentoPeaje(dp.dueno) ? ' · paso libre' : asedios.has(p.clave) ? ' · ⚔ ASEDIADO' : ` · peaje ${P.PEAJE_ORO} oro · E asediar`}`) : 'Sin dueño · vence a su guarnición', x, y - 2.6 * s + 15 * dpr, 11, col);
+  }
+  rotulo(`🏰 ${p.nombre}`, x, yL, 12, '#e8dcc0');
+  { const z = zonasCtrl.get(ZN.zonaDe(p.clave)); if (z && (z.bando || z.disputa)) rotulo(`${ZN.nombreZona(z.zona)}: ${z.disputa ? '⚔ en disputa' : z.bando === 'mio' ? 'tu bando manda' : 'manda otro bando'}`, x, yL + 29 * dpr, 10, z.disputa ? '#f0c83c' : z.bando === 'mio' ? '#8fe08a' : '#f08a70'); }
+  rotulo(dp?.dueno ? (dp.dueno === yoUid() ? 'Tuyo · cobras peaje' : `de ${dp.duenoNombre}${exentoPeaje(dp.dueno) ? ' · paso libre' : asedios.has(p.clave) ? ' · ⚔ ASEDIADO' : ` · peaje ${P.PEAJE_ORO} oro · E asediar`}`) : 'Sin dueño · vence a su guarnición', x, yL + 15 * dpr, 11, col);
 }
 
 // ---------------- v0.88: MARAVILLAS DEL MUNDO ----------------
@@ -12353,6 +12406,7 @@ function dibujarMaravilla(m: MV.Sitio) {
   }
   const k = s / 16;
   const px = (ax: number, ay: number, w: number, hh: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(hh * k)); };
+  if (!antes3D) {
   // basamento de piedra (siempre)
   px(-44, 10, 88, 12, '#6f6a62'); px(-44, 10, 88, 3, '#958f85'); px(-40, 22, 80, 4, '#57534c');
   // la obra sube de abajo arriba con el progreso: se recorta lo que aún no está hecho y se dibuja andamio encima
@@ -12386,9 +12440,11 @@ function dibujarMaravilla(m: MV.Sitio) {
     for (let i = -40; i <= 40; i += 16) px(i, yA - 8, 2, 18, '#8a6a3c');
     px(-42, yA - 8, 84, 2, '#a07a44'); px(-42, yA + 4, 84, 2, '#a07a44');
   }
+  }
+  const yL = y - (antes3D ? (60 + 230 * hecho) * esc3() : (em.dueno ? 9.5 : 2 + 7.5 * hecho) * s);
   const col = em.dueno ? (em.dueno === miBando() ? '#5fd35a' : '#e0503a') : ti.color;
-  rotulo(`${ti.icono} ${m.nombre}`, x, y - (em.dueno ? 9.5 : 2 + 7.5 * hecho) * s, 12, '#e8dcc0');
-  rotulo(em.dueno ? (em.dueno === miBando() ? `Tuya · ${ti.desc}` : `de ${em.duenoNombre}`) : `En obras · tu bando ${em.mio}/${MV.META}${em.lider > em.mio ? ` · el que va primero ${em.lider}` : ''} · E aportar`, x, y - (em.dueno ? 9.5 : 2 + 7.5 * hecho) * s + 15 * dpr, 11, col);
+  rotulo(`${ti.icono} ${m.nombre}`, x, yL, 12, '#e8dcc0');
+  rotulo(em.dueno ? (em.dueno === miBando() ? `Tuya · ${ti.desc}` : `de ${em.duenoNombre}`) : `En obras · tu bando ${em.mio}/${MV.META}${em.lider > em.mio ? ` · el que va primero ${em.lider}` : ''} · E aportar`, x, yL + 15 * dpr, 11, col);
 }
 
 function actualizarCombate(dt: number) {
@@ -15157,7 +15213,7 @@ function piezasCiudad(objs: { y: number; f: () => void }[], f: string, x: number
       objs.push({ y: wy, f: () => { const k = cam.s / TS, [sx, sy] = aPantalla(cam, wx, wy); ctx.drawImage(sg, Math.round(sx - (anS(sg) * k) / 2), Math.round(sy - alS(sg) * k), Math.round(anS(sg) * k), Math.round(alS(sg) * k)); } });
     }
   }
-  if (suelo) objs.push({ y: fy - c.R - 40, f: () => {
+  if (suelo && !antes3D) objs.push({ y: fy - c.R - 40, f: () => {
     const k = cam.s / TS, [px, py] = aPantalla(cam, fx + suelo.x0, fy + suelo.y0);
     ctx.imageSmoothingEnabled = false; if (saqueada) ctx.globalAlpha = 0.6;
     ctx.drawImage(suelo.img, Math.round(px), Math.round(py), Math.round(suelo.img.width * k), Math.round(suelo.img.height * k)); ctx.globalAlpha = 1;
@@ -15165,6 +15221,11 @@ function piezasCiudad(objs: { y: number; f: () => void }[], f: string, x: number
   c.piezas.forEach((pz, ip) => {
     const wx = fx + pz.x, wy = fy + pz.y, ia = asl ? asl.dePieza[ip] : -1, vidaF = ia >= 0 ? asl!.vida[ia] / asl!.max[ia] : 1; // v0.99.194: asalto
     if (Math.abs(wx - cam.x) > cam.W / 2 / cam.s + 6 || Math.abs(wy - cam.y) > cam.H / 2 / cam.s + 8) return;
+    if (antes3D) { // en 3D las piezas son modelos (ciudad3D): quedan la vida que les falta y sus letreros
+      const da = vidaF > 0 && vidaF < 1, letra = !saqueada && (pz.t === 'taberna' || pz.t === 'templo' || pz.t === 'puerto' || pz.t === 'mercado') && Math.hypot(estado.rey.x - wx, estado.rey.y - wy) < 16;
+      if (da || letra) encima3D.push(() => { const e = esc3(), [px, y0] = aPantalla(cam, wx, wy - 0.5), top = y0 - (pz.t === 'muralla' ? 60 : pz.t === 'torre' || pz.t === 'castillo' || pz.t === 'torreon' ? 160 : 90) * e; if (da) danoPieza(px, top, 40 * e, 2 * e, vidaF, wx, wy); if (!letra) return; if (pz.t === 'taberna' || pz.t === 'templo') rotulo(pz.t === 'templo' ? '🕯 Templo' : '🍺 Taberna', px, top, 11, '#ffe08a'); else { const al = almacenActivo(); if (al && Math.abs(al.q.x - wx) < 0.6 && Math.abs(al.q.y - wy - 0.5) < 0.6) rotulo('📦 Entrega aquí', px, top, 11, '#ffe08a'); } });
+      return;
+    }
     objs.push({ y: pz.t === 'plaza' || pz.t === 'puerto' ? wy - 30 : pz.t === 'barco' ? wy - 0.5 : wy, f: () => {
       if (vidaF <= 0) { dibujarRuina(f, pz, wx, wy); return; }
       const spr = RCN.spritePieza(f, pz.t, (pz.t === 'puerta' && alerta) || (pz.t === 'plaza' && modo === 'fiesta') ? 1 : pz.v), k = cam.s / TS, [px, py] = aPantalla(cam, wx, wy);

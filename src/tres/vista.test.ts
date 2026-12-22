@@ -1,4 +1,6 @@
 import main from '../main.ts?raw';
+import * as CN from '../juego/ciudadesNpc';
+import * as MV from '../juego/maravillas';
 import { expect, test } from 'vitest';
 import { modelos } from './modelos';
 import { CASTILLO, MODELOS } from './vista';
@@ -23,4 +25,11 @@ test('los sitios para explorar que pide main.ts tienen modelo', () => {
   expect(piden.length).toBeGreaterThan(25);
   for (const n of piden) expect(hay.has(n) || n === 's_campamento0', n).toBe(true);
   for (const n of ['torre', 'estatua', 'arbolgigante', 'faro', 'arcoviejo', 'obelisco', 'descanso', 'atalaya', 'estatuarey', 'trono', 'guarida', 'mz_cripta', 'mz_templo', 'mz_forja', 'mz_nido', 'mz_cubil', 'campamento2', 'campamento3']) expect(hay.has('s_' + n), n).toBe(true);
+});
+test('cada reino, casa, tejado, edificio emblemático, maravilla y pieza de ciudad tiene modelo', () => {
+  const hay = new Set(modelos().map((m) => m.n));
+  for (const [f, e] of Object.entries(CN.ESTILOS)) { expect(hay.has('r_f_' + e.firma), f).toBe(true); for (const c of ['c0', 'c1', 'c2', 'c3', 'c4', 't', 'g', 'n']) expect(hay.has(`r_te_${e.tejado}_${c}`), f + c).toBe(true); }
+  for (const t of Object.keys(MV.TIPOS)) expect(hay.has('r_m_' + t), t).toBe(true);
+  for (const n of [0, 1, 2, 3, 4].map((v) => 'casa' + v).concat(['castillo', 'torreon', 'torre', 'torremad', 'puerta', 'rastrillo', 'taberna', 'mercado', 'templo', 'plaza', 'fiesta', 'puerto', 'barco', 'pozo', 'almiar', 'molino', 'hongo', 'ruina', 'escombro', 'cimiento', 'puertolibre', 'velas', 'paso', ...['muro', 'pali'].flatMap((m) => ['c', 'b', 'd'].map((x) => m + x))])) expect(hay.has('r_' + n), n).toBe(true);
+  for (const [, m] of main.slice(main.indexOf('const ARBOL3')).split('\n')[0].matchAll(/'(a_[a-z]+)'/g)) expect(hay.has(m + '0') && hay.has(m + '1'), m).toBe(true);
 });
