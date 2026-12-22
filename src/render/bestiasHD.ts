@@ -52,15 +52,5 @@ export function mantisNieve(fr: number): HTMLCanvasElement {
 }
 
 export const BESTIAS_HD: Record<string, (fr: number) => HTMLCanvasElement> = {
-  mamut_furioso: (fr) => mamut(46, { pelo: '#6a3a22', colmillo: '#f0e8d0', ojo: '#e83a2a' }, fr),
-  madre_manada: (fr) => mamut(56, { pelo: '#7a4a2e', colmillo: '#ffffff', hielo: true }, fr),
-  mamut_lanudo: (fr) => mamut(40, { pelo: '#5a3a22', colmillo: '#f0e8d0' }, fr),
-  mamut_ancestral: (fr) => mamut(64, { pelo: '#3a2a22', colmillo: '#bfe8ff', hielo: true, ojo: '#6ad8ff' }, fr),
   mantis_nieve: mantisNieve,
-};
-/** Para la fauna (animales salvajes): los mismos mamuts. */
-export const FAUNA_HD: Record<string, (fr: number) => HTMLCanvasElement> = {
-  mamut: (fr) => mamut(44, { pelo: '#6a4a30', colmillo: '#f0ece0' }, fr),
-  mamutillo: (fr) => mamut(26, { pelo: '#9a5a2e', colmillo: '#f4ecd8' }, fr),
-  mamut_cristal: (fr) => mamut(46, { pelo: '#8ac0e8', colmillo: '#ffffff', hielo: true }, fr),
 };

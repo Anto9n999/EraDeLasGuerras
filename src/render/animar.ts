@@ -9,6 +9,7 @@
  *  - herido (2): destello blanco puro y retroceso, luego tinte rojo.
  *  - muerte (4): se tambalea hacia atrás, se dobla y cae tumbado (giro exacto de 90 grados, sin emborronar).
  *  Los sprites miran a la derecha. Todo va en caché por dibujo. */
+import { hereda } from './hd';
 export type Anim = 'reposo' | 'andar' | 'ataque' | 'estocada' | 'mazazo' | 'embestida' | 'disparo' | 'herido' | 'muerte';
 export const FOTOGRAMAS: Record<Anim, number> = { reposo: 4, andar: 4, ataque: 4, estocada: 4, mazazo: 4, embestida: 4, disparo: 4, herido: 2, muerte: 4 };
 /** v0.99.278: cada cuerpo a cuerpo golpea a su manera: tajo (espadas, por defecto), estocada (lanzas y picas: el brazo sale recto),
@@ -76,7 +77,7 @@ export function marcarArma(c: HTMLCanvasElement, antes: Uint8ClampedArray, xMin:
 }
 /** Las copias recoloreadas (clanes, colores del reino) siguen sabiendo dónde está el arma. */
 export function heredaArma<T extends HTMLCanvasElement>(src: HTMLCanvasElement, dst: T): T {
-  const m = armas.get(src); if (m && src.width === dst.width && src.height === dst.height) armas.set(dst, m); return dst;
+  const m = armas.get(src); if (m && src.width === dst.width && src.height === dst.height) armas.set(dst, m); return hereda(src, dst);
 }
 interface Rig { D: Datos; u: number; arma: number[]; cuerpo: number[]; A: number[]; B: number[]; top: number; n: number; px: number; py: number; vertical: boolean }
 const rigs = new WeakMap<HTMLCanvasElement, Rig>();
@@ -243,7 +244,7 @@ export function fotograma(base: HTMLCanvasElement[], a: Anim, i: number, inerte 
       }
     }
   }
-  m.set(k, c); return c;
+  hereda(src, c); m.set(k, c); return c;
 }
 
 /** Elige la animación de un ser que anda: quieto respira; moviéndose, anda. `t` en segundos; `semilla` desfasa a cada uno. */

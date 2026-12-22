@@ -251,7 +251,8 @@ import { spriteDama, spriteFicha } from './render/acompanante';
 import * as ANM from './render/animar';
 import * as SAB from './juego/arbolSaber';
 import { abrirTablero } from './render/tableroSaber';
-import { FAUNA_HD } from './render/bestiasHD';
+import { an as anS, al as alS, hereda, asientoDe, densidad } from './render/hd';
+import { dosHD } from './render/cuerpos';
 import * as EL from './juego/escenasLugares';
 import * as EEP from './juego/escenasEpilogo';
 import * as MH from './juego/musicaHistoria';
@@ -3084,8 +3085,8 @@ function dibujarMuelles() {
     const im = spriteU[u.tipo]?.[Math.floor(tt * 1.5 + i) % 2];
     if (!im) return;
     const k2 = s / TS, [px, py] = aPantalla(cam, x + 0.5, y + (i % 2 ? -0.1 : 1.9)), mece = Math.sin(tt * 1.6 + i) * k2;
-    ctx.fillStyle = 'rgba(0,20,40,0.25)'; ctx.fillRect(Math.round(px - (im.width * k2) / 2), Math.round(py - k2), im.width * k2, 2 * k2);
-    ctx.drawImage(im, Math.round(px - (im.width * k2) / 2), Math.round(py - im.height * k2 + mece), im.width * k2, im.height * k2);
+    ctx.fillStyle = 'rgba(0,20,40,0.25)'; ctx.fillRect(Math.round(px - (anS(im) * k2) / 2), Math.round(py - k2), anS(im) * k2, 2 * k2);
+    ctx.drawImage(im, Math.round(px - (anS(im) * k2) / 2), Math.round(py - alS(im) * k2 + mece), anS(im) * k2, alS(im) * k2);
   });
 }
 /** v0.99.61: puesto naval en cada isla conquistada (allí la flota se repara). */
@@ -5044,7 +5045,7 @@ function moverCiudadanos(dt: number) {
   }
 }
 /** v0.99.276: un vecino: paso 0-3 = andando (zancada y bote); -1 = quieto (respira). */
-const vecinoF = (v: number, dir: number, paso: number) => ANM.fotograma(habitante[((v % NUM_HABITANTES) + NUM_HABITANTES) % NUM_HABITANTES][dir], paso < 0 ? 'reposo' : 'andar', paso < 0 ? ANM.fotogramaReposo(performance.now() / 1000, v) : paso);
+const vecinoF = (v: number, dir: number, paso: number) => { const h = habitante[((v % NUM_HABITANTES) + NUM_HABITANTES) % NUM_HABITANTES][dir]; return paso < 0 ? ANM.fotograma([h[0]], 'reposo', ANM.fotogramaReposo(performance.now() / 1000, v)) : h[SEQ_CORRER[paso & 3]]; }; // v0.99.386: cuatro pasos dibujados, no dos
 /** v0.47: una persona del pueblo (mismo dibujo que los vecinos de siempre), mirando a `dir`. */
 function dibujarPersona(x: number, y: number, dir: number, paso: number, ropa: number, id = -1, clase = -1, nino = false) {
   if (id >= 0 && paso >= 0) { const q = 0.08 + ((id * 7919) % 5) * 0.055; if (dir === 0) x -= q; else if (dir === 1) x += q; else if (dir === 2) y += q; else y -= q; } // v0.99.379: cada uno por su lado de la calle, no en fila india
@@ -5737,7 +5738,7 @@ function dibujarToposColonias() {
       const sp = spriteU[tipos[i % 3]]?.[Math.floor(performance.now() / 220 + i) % 2]; if (!sp) continue;
       const fx = b.x + 1 + Math.cos(ang) * lejos + ((i % 3) - 1) * 1.1, fy = b.y + 1 + Math.sin(ang) * lejos + Math.floor(i / 3) * 0.9, [px, py] = aPantalla(cam, fx, fy);
       if (px < -30 || py < -30 || px > cam.W + 30 || py > cam.H + 30) continue;
-      ctx.save(); ctx.translate(px, py); if (Math.cos(ang) > 0) ctx.scale(-1, 1); ctx.drawImage(sp, -sp.width * q / 2, -sp.height * q, sp.width * q, sp.height * q); ctx.restore();
+      ctx.save(); ctx.translate(px, py); if (Math.cos(ang) > 0) ctx.scale(-1, 1); ctx.drawImage(sp, -anS(sp) * q / 2, -alS(sp) * q, anS(sp) * q, alS(sp) * q); ctx.restore();
     }
     const [lx, ly] = aPantalla(cam, b.x + 1 + Math.cos(ang) * lejos, b.y + 1 + Math.sin(ang) * lejos);
     rotulo('Incursión topo', lx, ly - 18 * q, 11, '#ffb070');
@@ -6585,7 +6586,7 @@ function controlActual() {
 let skinT = 0, skinV = 5;
 /** Aspecto del soberano (se recalcula una vez por segundo). */
 /** v0.99.235: sprites del Rey con sus colores y rasgos del creador de personaje */
-function spritesReyAsp(sk: number, ropa?: string) { const a = estado.reino.aspecto; return reyHD(PIELES_REY[sk], sk, { ropa, piel: a.piel, pelo: a.pelo, ojos: a.ojos, peinado: a.peinado, barba: a.barba, marca: a.marca, complemento: a.complemento }); } // v0.99.237: el Rey, a 32×32
+function spritesReyAsp(sk: number, ropa?: string, capa?: string | null) { const a = estado.reino.aspecto; return reyHD(PIELES_REY[sk], sk, { ropa, capa: capa ?? (sk >= 5 ? a.capa : undefined), corona: sk >= 5 ? { oro: undefined, hierro: '#a9b0bb', laton: '#d8a040', eter: '#7fe0ff' }[a.corona] : undefined, piel: a.piel, pelo: a.pelo, ojos: a.ojos, peinado: a.peinado, barba: a.barba, marca: a.marca, complemento: a.complemento }); } // v0.99.237: el Rey, a 32×32
 const alturaRey = () => RPG.alturaDe(estado.reino.aspecto.altura);
 function skinRey() { const t = performance.now(); if (t - skinT > 1000) { skinT = t; skinV = estado.ciudad ? rangoRey().skin : 0; } return skinV; }
 function rangoRey() { const c = estado.ciudad; return KS.rangoDe(c?.nivel ?? 1, E.eraDe(estado.eco), controlActual()); }
@@ -10205,8 +10206,8 @@ function dibujarOtroRey(o: ReturnType<typeof red.lista>[number]) {
     let alto = 0;
     if (o.montura && spriteB[o.montura]) {
       const bs = spriteB[o.montura][0][fr], km = k * escalaMontura(o.montura);
-      ctx.drawImage(bs, Math.round(rx - (bs.width / 2) * km), Math.round(ry - bs.height * km + k), Math.round(bs.width * km), Math.round(bs.height * km));
-      alto = Math.round(bs.height * (ASIENTO[o.montura as Especie] ?? 0.5) * km);
+      ctx.drawImage(bs, Math.round(rx - (anS(bs) / 2) * km), Math.round(ry - alS(bs) * km + k), Math.round(anS(bs) * km), Math.round(alS(bs) * km));
+      alto = Math.round(alS(bs) * (asientoDe(bs) ?? ASIENTO[o.montura as Especie] ?? 0.5) * km);
     }
     ctx.save();
     const rel = relacionCon(o.uid);
@@ -10433,7 +10434,7 @@ function dibujarRey() {
     const fr = r.moviendo ? SEQ_CORRER[Math.floor(r.paso * 2.4) % 4] : 0, rebote = r.moviendo && fr >= 2 ? 1 : 0;
     const nada = RPG.nadando(M.tipoEn(r.x, r.y), !!estado.mil.navegando) && !B.montura(estado.establo);
     const sk = skinRey(), asp = estado.reino.aspecto, eqA = equipoVisto('armadura'), ropaA = eqA ? RQ.colorRopaArmadura(eqA.tipo, eqA.col.M) ?? asp.ropa : asp.ropa; // v0.99.75: la armadura puesta tiñe la ropa
-    const sprR = spritesReyAsp(sk, ropaA)[r.dir], spr = r.moviendo || B.montura(estado.establo) ? sprR[fr] : ANM.fotograma(sprR, 'reposo', ANM.fotogramaReposo(performance.now() / 1000, 0)); // v0.99.20: colores propios; v0.99.276: quieto, respira
+    const sprR = spritesReyAsp(sk, ropaA, eqA ? RQ.colorCapaArmadura(eqA.tipo, eqA.col.M) : null)[r.dir], spr = r.moviendo || B.montura(estado.establo) ? sprR[fr] : ANM.fotograma(sprR, 'reposo', ANM.fotogramaReposo(performance.now() / 1000, 0)); // v0.99.20: colores propios; v0.99.276: quieto, respira
     const k = Math.max(1, s / TS);
     const mont = B.montura(estado.establo);
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
@@ -10447,17 +10448,16 @@ function dibujarRey() {
       // la bestia debajo, el Rey sentado encima
       const vuela = volador(mont.especie);
       const fb = vuela ? Math.floor(performance.now() / 160) % 2 : r.moviendo ? Math.floor(r.paso * 1.6) % 2 : 0;
-      const bs0 = spriteB[mont.especie][mont.rareza][fb], bs = mont.barda ? conBarda(bs0, mont.barda, ASIENTO[mont.especie] ?? 0.5) : bs0; // v0.99.45: barda
+      const bs0 = spriteB[mont.especie][mont.rareza][fb], bs = mont.barda ? conBarda(bs0, mont.barda, asientoDe(bs0) ?? ASIENTO[mont.especie] ?? 0.5) : bs0; // v0.99.45: barda
       const sube = vuela ? 6 + Math.sin(performance.now() / 300) * 1.5 : 0;
       ctx.save();
       const km = k * escalaMontura(mont.especie);
-      ctx.translate(Math.round(rx), Math.round(ry - (bs.height + sube) * km + k));
+      ctx.translate(Math.round(rx), Math.round(ry - (alS(bs) + sube) * km + k));
       if (reyMiraIzq) ctx.scale(-1, 1);
-      ctx.drawImage(bs, Math.round((-bs.width / 2) * km), 0, Math.round(bs.width * km), Math.round(bs.height * km));
+      ctx.drawImage(bs, Math.round((-anS(bs) / 2) * km), 0, Math.round(anS(bs) * km), Math.round(alS(bs) * km));
       ctx.restore();
-      alto = Math.round((bs.height * (ASIENTO[mont.especie] ?? 0.5) + sube) * km);
+      alto = Math.round((alS(bs) * (asientoDe(bs) ?? ASIENTO[mont.especie] ?? 0.5) + sube) * km);
     }
-    { const a = estado.reino.aspecto, capaA = eqA ? RQ.colorCapaArmadura(eqA.tipo, eqA.col.M) : null; ctx.fillStyle = capaA ?? (sk >= 5 ? a.capa : PIELES_REY[sk].r); ctx.fillRect(Math.round(rx - 5 * k), Math.round(ry - 9 * k - alto), Math.round(10 * k), Math.round((capaA ? 10 : 8) * k)); }
     if (dashT > 0) { // estela de la esquiva
       ctx.save(); for (let i = 1; i <= 3; i++) { ctx.globalAlpha = 0.3 / i; ctx.drawImage(spr, Math.round(rx - 8 * k - dashX * i * 5 * k), Math.round(ry - 15 * k - alto - dashY * i * 5 * k), Math.round(16 * k), Math.round(16 * k)); } ctx.restore();
     }
@@ -10479,7 +10479,6 @@ function dibujarRey() {
     }
     if (eqA) RQ.adornoArmadura(ctx, eqA.tipo, eqA.col, rx - 8 * k, ry - 15 * k - alto, k, r.dir, performance.now());
     { const ar = estado.reino.equipo.armadura; if (ar === 'ru_capa_nadie' || ar === 'ru_armadura_vacia') LSG.aspectoUnico(ctx, ar, rx - 8 * k, ry - 15 * k - alto, k, r.dir, performance.now()); } // v0.99.377
-    if (sk >= 5) { const col = { oro: '#f2c230', hierro: '#a9b0bb', laton: '#d8b040', eter: '#7fe0ff' }[estado.reino.aspecto.corona]; ctx.fillStyle = col; ctx.fillRect(Math.round(rx - 3 * k), Math.round(ry - 16 * k - alto), Math.round(6 * k), Math.round(2 * k)); ctx.fillRect(Math.round(rx - 3 * k), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); ctx.fillRect(Math.round(rx), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); ctx.fillRect(Math.round(rx + 2 * k), Math.round(ry - 17 * k - alto), Math.round(1 * k), Math.round(1 * k)); }
     if (gritoHasta > Date.now()) { ctx.save(); ctx.strokeStyle = 'rgba(255,90,50,0.7)'; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.arc(rx, ry - 6 * k, (12 + Math.sin(performance.now() / 120) * 2) * k, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
     if (nav) dibujarBarco(rx, ry, k, true);
     dibujarEspada(rx, ry - alto, k);
@@ -12750,7 +12749,7 @@ function dibujarConvoy() {
   for (const n of naves) {
     const spr = spriteU[n.t]?.[Math.floor(performance.now() / 300) % 2]; if (!spr) continue;
     const wx = a.x + (b.x - a.x) * suave + n.dx, wy = a.y + (b.y - a.y) * suave + n.dy;
-    const [sx, sy] = aPantalla(cam, wx, wy), w = spr.width * k, h = spr.height * k;
+    const [sx, sy] = aPantalla(cam, wx, wy), w = anS(spr) * k, h = alS(spr) * k;
     ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(sx, sy, w * 0.4, k * 3, 0, 0, Math.PI * 2); ctx.fill(); // sombra
     const top = sy - h - n.alt * cam.s;
     ctx.save(); if (izq) { ctx.translate(sx * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(spr, Math.round(sx - w / 2), Math.round(top), Math.round(w), Math.round(h)); ctx.restore();
@@ -13397,7 +13396,7 @@ $('dlg-caldera').addEventListener('click', (ev) => {
 function dibujarDragonEnMano() {
   const d = DC.dragonDe(estado.caldera, estado.caldera.llevando); if (!d) return;
   const sp = spriteU[d.esp === 'albo' ? 'dragon_albo' : 'dragon_ascuas']?.[Math.floor(performance.now() / 400) % 2]; if (!sp) return;
-  const [x, y] = aPantalla(cam, estado.rey.x, estado.rey.y), k = Math.max(0.4, cam.s / 14), w = sp.width * k * 0.55, h = sp.height * k * 0.55;
+  const [x, y] = aPantalla(cam, estado.rey.x, estado.rey.y), k = Math.max(0.4, cam.s / 14), w = anS(sp) * k * 0.55, h = alS(sp) * k * 0.55;
   ctx.imageSmoothingEnabled = false; ctx.drawImage(sp, Math.round(x - w / 2), Math.round(y - 14 * k - h), Math.round(w), Math.round(h));
   if (cam.s >= 2) rotulo(`🐉 ${d.nombre}`, x, y - 16 * k - h, 10, '#ffd8a0');
 }
@@ -13703,11 +13702,11 @@ function vaporUnidad(u: Unidad, spr: HTMLCanvasElement, x: number, top: number, 
   if (cam.s < 6 || u.vida <= 0) return;
   const t = u.tipo, eter = TR2.vaEter(t), col = eter ? VAPOR_ETER : VAPOR, sg = u.flip ? -1 : 1;
   const ch = MQ.CHIMENEAS_U[t];
-  if (ch) ch.forEach(([cx, cy], i) => humo(x + (cx - spr.width / 2) * k * sg, top + cy * k, k * 1.1, u.id * 3 + i, col));
-  else if (eter || TR2.VAPOR_SIN_CHIMENEA.has(t)) humo(x - spr.width * 0.15 * k * sg, top + spr.height * 0.35 * k, k * 0.9, u.id * 3, col);
+  if (ch) ch.forEach(([cx, cy], i) => humo(x + (cx - anS(spr) / 2) * k * sg, top + cy * k, k * 1.1, u.id * 3 + i, col));
+  else if (eter || TR2.VAPOR_SIN_CHIMENEA.has(t)) humo(x - anS(spr) * 0.15 * k * sg, top + alS(spr) * 0.35 * k, k * 0.9, u.id * 3, col);
   if (eter && Math.floor(performance.now() / 130 + u.id) % 3 === 0) { // chispas de éter alrededor del casco
     const a = (performance.now() / 260 + u.id) % (Math.PI * 2);
-    ctx.fillStyle = '#c8f4ff'; ctx.fillRect(Math.round(x + Math.cos(a) * spr.width * 0.4 * k), Math.round(top + spr.height * (0.5 + Math.sin(a) * 0.3) * k), Math.max(1, Math.round(k)), Math.max(1, Math.round(k)));
+    ctx.fillStyle = '#c8f4ff'; ctx.fillRect(Math.round(x + Math.cos(a) * anS(spr) * 0.4 * k), Math.round(top + alS(spr) * (0.5 + Math.sin(a) * 0.3) * k), Math.max(1, Math.round(k)), Math.max(1, Math.round(k)));
   }
 }
 /** v0.99.157: un volador de antes con estabilizadores polares se ve con la paleta polar (acero frío y plata) y escarcha. */
@@ -13721,7 +13720,7 @@ function spritePolarizado(src: HTMLCanvasElement) {
   for (let x = 2; x < c.width - 2; x += 3) g.fillRect(x, Math.round(c.height * 0.2) + (x % 2), 1, 1);
   g.fillStyle = '#9ad8ff'; g.fillRect(Math.round(c.width * 0.15), Math.round(c.height * 0.5), Math.round(c.width * 0.7), 1);
   g.globalCompositeOperation = 'source-over';
-  cachePolar.set(src, c);
+  hereda(src, c); cachePolar.set(src, c);
   return c;
 }
 /** v0.99.225: lo que le pasa a una unidad (arde, sangra, envenenada, congelada, aturdida) y, en los enemigos, el efecto
@@ -13771,7 +13770,7 @@ function sprUnidad(u: Unidad, an: ANM.Anim, fi: number): HTMLCanvasElement {
   const base = vh ? [spriteClan(u.tipo, vh, 0), spriteClan(u.tipo, vh, 1)] : u.rareza !== undefined && spriteB[u.tipo] ? spriteB[u.tipo][u.rareza] : u.bando === 'rey' ? [tropaPintada(spriteU[u.tipo][0]), tropaPintada(spriteU[u.tipo][1] ?? spriteU[u.tipo][0])] : spriteU[u.tipo];
   const spr0 = ANM.fotograma(base, an, fi, inerteU(u.tipo));
   const bdU = u.bestia !== undefined && u.bando === 'rey' ? estado.establo.lista.find((b) => b.id === u.bestia)?.barda : undefined; // v0.99.45
-  return bdU ? conBarda(spr0, bdU, ASIENTO[u.tipo as Especie] ?? 0.5) : u.polar && d.vuela && !d.polar ? spritePolarizado(spr0) : spr0; // v0.99.157: voladores con estabilizadores polares
+  return bdU ? conBarda(spr0, bdU, asientoDe(spr0) ?? ASIENTO[u.tipo as Especie] ?? 0.5) : u.polar && d.vuela && !d.polar ? spritePolarizado(spr0) : spr0; // v0.99.157: voladores con estabilizadores polares
 }
 /** v0.99.276: los que caen hacen su animación de muerte en el sitio antes de desaparecer */
 const caidos: { u: Unidad; t: number }[] = [];
@@ -13784,8 +13783,8 @@ function dibujarCaidos() {
     const u = c.u, vh = HO.variante(u.var), esc = (u.tipo === 'jefe' ? 1.5 : (ESCALA_BESTIA[u.tipo] ?? 1)) * (vh?.papel.escala ?? 1) * (u.reySaurio ? 2.6 : 1) * (u.nombre ? 1.35 : 1), k = (s / TS) * esc;
     const spr = sprUnidad(u, 'muerte', Math.min(3, Math.floor(t / 0.16)));
     ctx.save(); ctx.globalAlpha = t > 1.4 ? Math.max(0, 1 - (t - 1.4) / 0.8) : 1;
-    ctx.translate(Math.round(x), Math.round(y - spr.height * k + k)); if (u.flip) ctx.scale(-1, 1);
-    ctx.drawImage(spr, Math.round((-spr.width / 2) * k), 0, Math.round(spr.width * k), Math.round(spr.height * k)); ctx.restore();
+    ctx.translate(Math.round(x), Math.round(y - alS(spr) * k + k)); if (u.flip) ctx.scale(-1, 1);
+    ctx.drawImage(spr, Math.round((-anS(spr) / 2) * k), 0, Math.round(anS(spr) * k), Math.round(alS(spr) * k)); ctx.restore();
   }
 }
 function dibujarUnidad(u: Unidad) {
@@ -13815,7 +13814,7 @@ function dibujarUnidad(u: Unidad) {
     ctx.fillStyle = '#4a2e18'; ctx.fillRect(Math.round(x - 4 * k), Math.round(y - 22 * k), Math.max(1, Math.round(k)), Math.round(22 * k)); ctx.fillRect(Math.round(x + 3 * k), Math.round(y - 22 * k), Math.max(1, Math.round(k)), Math.round(22 * k));
     ctx.fillStyle = '#b08850'; for (let i = 0; i < 7; i++) ctx.fillRect(Math.round(x - 3 * k), Math.round(y - (2 + i * 3) * k), Math.round(6 * k), Math.max(1, Math.round(k)));
   }
-  const ancho = Math.max(5, spr.width / 3);
+  const ancho = Math.max(5, anS(spr) / 3);
   if (tactico && selTropas.has(u.id)) {
     ctx.strokeStyle = '#ffe066'; ctx.lineWidth = Math.max(1.5, k * 0.9);
     ctx.beginPath(); ctx.ellipse(x, y, (ancho + 2) * k, 3 * k, 0, 0, Math.PI * 2); ctx.stroke();
@@ -13825,26 +13824,26 @@ function dibujarUnidad(u: Unidad) {
   ctx.ellipse(x, y, ancho * k, 2 * k, 0, 0, Math.PI * 2);
   ctx.fill();
   if (u.rebelde) { // v0.99.40: antorcha roja de los traidores
-    const ax = Math.round(x + 4 * k), ay = Math.round(y - spr.height * k - 2 * k - sube), fl = Math.sin(performance.now() / 90 + u.id) > 0 ? 1 : 0;
+    const ax = Math.round(x + 4 * k), ay = Math.round(y - alS(spr) * k - 2 * k - sube), fl = Math.sin(performance.now() / 90 + u.id) > 0 ? 1 : 0;
     ctx.fillStyle = '#5a3418'; ctx.fillRect(ax, ay, Math.max(1, Math.round(k)), Math.round(6 * k));
     ctx.fillStyle = '#e03020'; ctx.fillRect(Math.round(ax - k), Math.round(ay - (3 + fl) * k), Math.round(3 * k), Math.round((3 + fl) * k));
     ctx.fillStyle = '#ffd040'; ctx.fillRect(ax, Math.round(ay - 2 * k), Math.max(1, Math.round(k)), Math.round(2 * k));
   }
   ctx.save();
-  ctx.translate(Math.round(x), Math.round(y - spr.height * k + 1 * k - sube));
+  ctx.translate(Math.round(x), Math.round(y - alS(spr) * k + 1 * k - sube));
   if (u.flip) ctx.scale(-1, 1);
   if (agotada) ctx.globalAlpha = 0.75 + Math.sin(performance.now() / 200) * 0.2;
-  ctx.drawImage(spr, Math.round((-spr.width / 2) * k), 0, Math.round(spr.width * k), Math.round(spr.height * k));
+  ctx.drawImage(spr, Math.round((-anS(spr) / 2) * k), 0, Math.round(anS(spr) * k), Math.round(alS(spr) * k));
   ctx.restore();
-  vaporUnidad(u, spr, x, y - spr.height * k + 1 * k - sube, k); // v0.99.157: vapor de las calderas y del éter
+  vaporUnidad(u, spr, x, y - alS(spr) * k + 1 * k - sube, k); // v0.99.157: vapor de las calderas y del éter
   if (u.arma && s >= 6) { // v0.99.76: el arma que empuña (la misma pieza del arsenal que puede soltar)
     const pz = AR2.PIEZA_REY[u.arma];
     if (pz) { const M = AR2.colorMat(pz.material), cv = RQ.armaEnMano(pz.tipo, { M: M.color, L: M.luz, W: '#4a2e1a' });
       if (cv) { const sc = 0.5 * k / esc * Math.min(1.4, esc), g = u.golpe > 0 ? 1 - u.golpe / 0.15 : 0, ang = -1.1 + g * 1.8;
-        ctx.save(); ctx.translate(Math.round(x + (u.flip ? -4 : 4) * k), Math.round(y - spr.height * k * 0.45 - sube)); if (u.flip) ctx.scale(-1, 1); ctx.rotate(ang); ctx.imageSmoothingEnabled = false;
+        ctx.save(); ctx.translate(Math.round(x + (u.flip ? -4 : 4) * k), Math.round(y - alS(spr) * k * 0.45 - sube)); if (u.flip) ctx.scale(-1, 1); ctx.rotate(ang); ctx.imageSmoothingEnabled = false;
         ctx.drawImage(cv, Math.round(-RQ.PUNO_X * sc), Math.round(-RQ.PUNO_Y * sc), Math.round(32 * sc), Math.round(32 * sc)); ctx.restore(); } }
   }
-  const arriba = y - spr.height * k - sube;
+  const arriba = y - alS(spr) * k - sube;
   if (s >= 6) marcasEstado(u, x, arriba, k); // v0.99.225: estados visibles (también en bestias salvajes)
   if (u.bando === 'rey' && s >= 10) { // v0.41: estrellas de rango de las tropas veteranas
     const r = C.rangoDe(u);
@@ -14027,7 +14026,7 @@ function spriteReyActual(dir: number, fr: number) {
 function entrarCastillo() {
   const c = castilloCercaRey(); if (!c) return;
   const ob = HIS.capituloDe(estado.emerg.his, c.h.id)!.obj as Extract<HIS.Obj, { t: 'decidir' }>;
-  const ej = EJS.ejercitoDe(c.h.imperio), elite = ej ? [...ej.elite, ...ej.inf].find((t) => !['dirigible_guerra', 'cieno_brea'].includes(t) && (spriteU[t]?.[0]?.width ?? 99) <= 22) : undefined;
+  const ej = EJS.ejercitoDe(c.h.imperio), elite = ej ? [...ej.elite, ...ej.inf].find((t) => !['dirigible_guerra', 'cieno_brea'].includes(t) && (spriteU[t]?.[0] ? anS(spriteU[t][0]) : 99) <= 22) : undefined;
   enCueva = true; minando = null; teclas.clear(); A.musicaEscena(MH.pistaDe(c.h.id));
   iniciarCastillo({
     escena: c.e, faccion: c.e.enCasa ? 'jugador' : c.h.imperio, reino: c.e.enCasa ? c.l.nombre : nombreImpH(c.h.imperio), dama: c.h.dama,
@@ -14957,7 +14956,7 @@ function piezasCiudad(objs: { y: number; f: () => void }[], f: string, x: number
     if (sg) for (const q of alerta ? [...c.guardias, ...c.guardias.map((g) => ({ x: g.x + 0.6, y: g.y + 0.5 }))] : c.guardias) { // v0.99.131: en alerta, guardia doble
       const wx = fx + q.x, wy = fy + q.y;
       if (Math.abs(wx - cam.x) > cam.W / 2 / cam.s + 2 || Math.abs(wy - cam.y) > cam.H / 2 / cam.s + 2) continue;
-      objs.push({ y: wy, f: () => { const k = cam.s / TS, [sx, sy] = aPantalla(cam, wx, wy); ctx.drawImage(sg, Math.round(sx - (sg.width * k) / 2), Math.round(sy - sg.height * k), Math.round(sg.width * k), Math.round(sg.height * k)); } });
+      objs.push({ y: wy, f: () => { const k = cam.s / TS, [sx, sy] = aPantalla(cam, wx, wy); ctx.drawImage(sg, Math.round(sx - (anS(sg) * k) / 2), Math.round(sy - alS(sg) * k), Math.round(anS(sg) * k), Math.round(alS(sg) * k)); } });
     }
   }
   if (suelo) objs.push({ y: fy - c.R - 40, f: () => {
@@ -15742,7 +15741,7 @@ function escalaFauna(id: string, spr: HTMLCanvasElement) {
     const d = spr.getContext('2d')!.getImageData(0, 0, spr.width, spr.height).data;
     let x0 = spr.width, x1 = -1, y0 = spr.height, y1 = -1;
     for (let y = 0; y < spr.height; y++) for (let x = 0; x < spr.width; x++) if (d[(y * spr.width + x) * 4 + 3] > 20) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    e = escalaPara(LARGO_M[id] ?? 1, Math.max(x1 - x0 + 1, y1 - y0 + 1));
+    e = escalaPara(LARGO_M[id] ?? 1, Math.max(x1 - x0 + 1, y1 - y0 + 1) / densidad(spr));
     escalaFaunaC.set(id, e);
   }
   return e;
@@ -15768,13 +15767,13 @@ function dibujarAnimal(a: AnimalVivo) {
   const k = (s / TS) * escalaFauna(a.id, spr) * (a.corral ? 0.8 : 1); // v0.99.64: el ganado del corral, a escala del cercado
   const vuela = d.hab === 'aire';
   const sube = vuela ? (7 + Math.sin(t * 2 + a.semilla) * 1.5) * k : 0;
-  { const rx = Math.max(3, spr.width / 3) * k, ry = 1.6 * k; ctx.drawImage(sombraOval(d.hab === 'agua'), x - rx, y - ry, 2 * rx, 2 * ry); } // v0.99.342: sombra guardada
-  const ox = Math.round(x), oy = Math.round(y - spr.height * k + 1 * k - sube), dx = Math.round(-spr.width * k / 2), dw = Math.round(spr.width * k), dh = Math.round(spr.height * k);
+  { const rx = Math.max(3, anS(spr) / 3) * k, ry = 1.6 * k; ctx.drawImage(sombraOval(d.hab === 'agua'), x - rx, y - ry, 2 * rx, 2 * ry); } // v0.99.342: sombra guardada
+  const ox = Math.round(x), oy = Math.round(y - alS(spr) * k + 1 * k - sube), dx = Math.round(-anS(spr) * k / 2), dw = Math.round(anS(spr) * k), dh = Math.round(alS(spr) * k);
   if (a.golpe > 0 && JG.ajustes.destellos) {
     ctx.save();
     ctx.translate(ox, oy);
     if (a.flip) ctx.scale(-1, 1);
-    ctx.translate(0, spr.height * k); ctx.scale(1.15, 0.86); ctx.translate(0, -spr.height * k);
+    ctx.translate(0, alS(spr) * k); ctx.scale(1.15, 0.86); ctx.translate(0, -alS(spr) * k);
     ctx.drawImage(spr, dx, 0, dw, dh);
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.8; ctx.drawImage(spr, dx, 0, dw, dh);
     ctx.restore();
@@ -15782,13 +15781,13 @@ function dibujarAnimal(a: AnimalVivo) {
     const e = escalaRender; ctx.setTransform(-e, 0, 0, e, ox * e, oy * e); ctx.drawImage(spr, dx, 0, dw, dh); ctx.setTransform(e, 0, 0, e, 0, 0);
   } else ctx.drawImage(spr, ox + dx, oy, dw, dh);
   { const en = VZN.ENCANTADO[a.id]; if (en) { // v0.99.346: los encantados centellean (tres chispas del color de su zona que giran)
-    const col = en.zona === 2 ? '#bff4ff' : '#f0c8ff', r = Math.max(4, spr.width * 0.45) * k, cy = oy + dh * 0.45;
+    const col = en.zona === 2 ? '#bff4ff' : '#f0c8ff', r = Math.max(4, anS(spr) * 0.45) * k, cy = oy + dh * 0.45;
     ctx.fillStyle = col;
     for (let i = 0; i < 3; i++) { const an = t * 1.6 + i * 2.09 + a.semilla, al = 0.35 + 0.65 * Math.abs(Math.sin(t * 3 + i + a.semilla)); ctx.globalAlpha = al; const px = Math.round(ox + Math.cos(an) * r), py = Math.round(cy + Math.sin(an) * r * 0.5), q = Math.max(1, Math.round(k * 0.9)); ctx.fillRect(px - q, py, q * 3, q); ctx.fillRect(px, py - q, q, q * 3); }
     ctx.globalAlpha = 1;
   } }
-  if (!a.dom && a.vida < a.vmax) barraVida(x, y - spr.height * k - sube - 3 * k, Math.max(10, spr.width * 0.6) * k, Math.max(0, a.vida / a.vmax), false);
-  if (a.carga > 0) rotulo('❗', x, y - spr.height * k - sube - 10 * k, 13, '#ff5a48');
+  if (!a.dom && a.vida < a.vmax) barraVida(x, y - alS(spr) * k - sube - 3 * k, Math.max(10, anS(spr) * 0.6) * k, Math.max(0, a.vida / a.vmax), false);
+  if (a.carga > 0) rotulo('❗', x, y - alS(spr) * k - sube - 10 * k, 13, '#ff5a48');
 }
 let faunaVozT = 0, pasoSonT = 0, fondoSonT = 4;
 /** v0.99.301: fondo del modo Rey: pájaros, grillos, viento, olas, ranas… según el bioma que pisa y la hora. */
@@ -17609,7 +17608,7 @@ function animarPortada() {
       const fr = spriteU[a.t]; if (!fr) continue;
       const sp = fr[Math.floor(a.fase * 5) % fr.length], y = a.y + Math.sin(a.fase * 1.5) * 8; if (!sp) continue; // v0.99.371: algún bicho de la portada tiene un solo fotograma
       g.save(); g.globalAlpha = 0.85; g.translate(Math.round(a.x), Math.round(y)); if (a.v < 0) g.scale(-1, 1);
-      g.drawImage(sp, -sp.width * a.k / 2, -sp.height * a.k / 2, sp.width * a.k, sp.height * a.k); g.restore();
+      g.drawImage(sp, -anS(sp) * a.k / 2, -alS(sp) * a.k / 2, anS(sp) * a.k, alS(sp) * a.k); g.restore();
       if (a.x < -200 || a.x > cv.width + 200) vol[i] = nuevo();
     }
     if (brasas.length < 60 && Math.random() < 0.6) brasas.push({ x: Math.random() * cv.width, y: cv.height + 4, v: 20 + Math.random() * 40, vida: 0 });
@@ -18162,7 +18161,7 @@ async function iniciar() {
   crearCastillos();
   crearEdificios();
   crearUnidades(); VH.crearVehiculos(); // v0.99.57
-  crearFauna(); for (const [t, f] of Object.entries(FAUNA_HD)) if (t in spriteF) spriteF[t as keyof typeof spriteF] = [f(0), f(1)]; // v0.99.277: mamuts a mano
+  crearFauna(dosHD);
   crearFlora();
   iconosAcciones(); montarDock();
   IC.vigilar(); IC.sinEmojisEnCanvas(); // v0.99.264: sin emoticonos · v0.99.6: los emojis de la interfaz se cambian por iconos pixel art propios

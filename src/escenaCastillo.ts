@@ -466,7 +466,7 @@ export function iniciarCastillo(cx: ContextoCastillo) {
       } });
     }
     for (const q of cx.deco?.piezas() ?? []) { const co = DCO.colocacion(q.id); lista.push({ y: co === 'plano' ? -999 + q.y : co === 'pared' ? q.y + 0.4 : q.y + 0.6, f: () => { const sp = spritePiezaDeco(q.id, est.adorno); g.drawImage(sp, sx(q.x), sy(q.y + 1) - sp.height * Z, sp.width * Z, sp.height * Z); } }); }
-    lista.push({ y: rey.y, f: () => { const sp = rey.mov ? cx.rey(rey.dir, Math.floor(rey.paso * 8) % 2) : ANM.fotograma([cx.rey(rey.dir, 0)], 'reposo', ANM.fotogramaReposo(anim, 0)), w = 16 * Z, h = 16 * Z; /* v0.99.237: el Rey HD (32 px) ocupa lo mismo */ g.drawImage(sp, sx(rey.x) - w / 2, sy(rey.y) - h + 2 * Z, w, h); } });
+    lista.push({ y: rey.y, f: () => { const sp = rey.mov ? cx.rey(rey.dir, [0, 2, 1, 3][Math.floor(rey.paso * 8) % 4]) : ANM.fotograma([cx.rey(rey.dir, 0)], 'reposo', ANM.fotogramaReposo(anim, 0)), w = 16 * Z, h = 16 * Z; /* v0.99.237: el Rey HD (32 px) ocupa lo mismo */ g.drawImage(sp, sx(rey.x) - w / 2, sy(rey.y) - h + 2 * Z, w, h); } });
     lista.sort((a, b) => a.y - b.y).forEach((o) => o.f());
     // efectos
     for (const pa of parts) { g.fillStyle = pa.col; g.fillRect(sx(pa.x), sy(pa.y), 2 * Z, 2 * Z); }

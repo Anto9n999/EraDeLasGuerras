@@ -8,6 +8,8 @@ import type { IdFauna } from '../juego/fauna';
 import type { EspecieNueva } from '../juego/bestias';
 import { FICHAS_ZONA, type EspecieZona } from '../juego/bestiasZona';
 
+import { perezosa } from './hd';
+
 export type Forma = 'cuad' | 'bipedo' | 'ave' | 'pez' | 'serpiente' | 'bicho';
 export type Rasgo =
   | 'cuernos' | 'astas' | 'melena' | 'trompa' | 'colmillos' | 'manchas' | 'rayas' | 'joroba' | 'lana' | 'alas' | 'alas-grandes' | 'alas-murcielago' | 'alas-plumas'
@@ -17,7 +19,9 @@ export type Rasgo =
   /** v0.99.38 */ | 'ubre' | 'hocico-rosa' | 'mechon'
   /** v0.99.44: llamas de éter (rosa, azul y morado) */ | 'llamas-eter'
   /** v0.99.45: caballos: crin fina, cola de pelo, lucero y calcetines */ | 'crin' | 'cola-crin' | 'lucero' | 'calcetines'
-  /** v0.99.276: patas de ciempiés y nube de insectos */ | 'ciempies' | 'enjambre';
+  /** v0.99.276: patas de ciempiés y nube de insectos */ | 'ciempies' | 'enjambre'
+  /** v0.99.386: clases de monstruo erguido */ | 'roca' | 'espectro' | 'hueso' | 'hongo'
+  /** v0.99.386: gola con tres cuernos (triceratops) y cabeza de pterodáctilo */ | 'gola' | 'ptero';
 export interface Dib {
   f: Forma; w: number; h: number; c1: string; c2: string; c3?: string;
   largo?: number; alto?: number; patas?: number; cuello?: number; cab?: number; hocico?: number; cola?: number;
@@ -555,6 +559,8 @@ export function dibujar(d: Dib, fr: number): HTMLCanvasElement {
   g.contorno();
   return g.c;
 }
+/** v0.99.386: los que modela `cuerpos.ts` con volumen y el doble de píxeles; peces, serpientes y bichos siguen con el generador de siempre. */
+export const conCuerpo = (d: Dib) => d.f === 'cuad' || d.f === 'bipedo' || (d.f === 'ave' && !d.r?.includes('tentaculos'));
 export const dosFotogramas = (d: Dib): HTMLCanvasElement[] => [dibujar(d, 0), dibujar(d, 1)];
 
 // ================================================================= FICHAS
@@ -813,7 +819,7 @@ export const FICHAS_BESTIAS: Record<EspecieNueva, Dib> = {
   ...(Object.fromEntries(FICHAS_ZONA.map((f) => [f.id, gr(f.c1, f.c2, f.c3, { f: f.f, w: f.w, h: f.h, largo: f.largo, alto: f.alto, cab: f.cab, cuello: f.cuello, cola: f.cola, patas: f.patas, hocico: f.hocico, n: f.n, r: f.r })])) as Record<EspecieZona, Dib>), // v0.99.297
   trex: gr('#5a8a3a', '#b8c878', '#c9a24a', { f: 'bipedo', w: 40, h: 34, largo: 18, alto: 11, patas: 10, cab: 9, hocico: 6, cuello: 4, cola: 16, r: ['dientes', 'cresta'] }),
   estegosaurio: gr('#6a8a4a', '#c8d890', '#e0702a', { f: 'cuad', w: 40, h: 26, largo: 24, alto: 9, patas: 6, cab: 5, hocico: 3, cuello: 0, cola: 12, r: ['placas', 'cola-espinas'] }),
-  braquiosaurio: gr('#7a9a5a', '#d0e0a0', '#5a7a3a', { f: 'cuad', w: 46, h: 46, largo: 22, alto: 11, patas: 9, cab: 6, hocico: 2, cuello: 24, cola: 14, r: ['cola-larga'] }),
+  braquiosaurio: gr('#7a9a5a', '#d0e0a0', '#e8b84a', { f: 'cuad', w: 64, h: 46, largo: 24, alto: 14, patas: 11, cab: 6, hocico: 3, cuello: 19, cola: 24, r: ['cola-larga'] }),
   espinosaurio: gr('#4a7a7a', '#c8dca0', '#d8502a', { f: 'cuad', w: 44, h: 30, largo: 26, alto: 9, patas: 6, cab: 7, hocico: 9, cuello: 3, cola: 14, r: ['vela', 'dientes', 'hocico-largo'] }),
   camaleon: gr('#6ac03a', '#d8f090', '#e0b020', { f: 'cuad', w: 22, h: 16, largo: 9, alto: 6, patas: 3, cab: 5, hocico: 1, cuello: 0, cola: 8, r: ['ojo-grande', 'lengua', 'cola-curva', 'cresta'] }),
   varano_gigante: gr('#8a7a4a', '#d8c88a', '#5a4a2a', { f: 'cuad', w: 34, h: 13, largo: 18, alto: 5, patas: 3, cab: 5, hocico: 5, cuello: 1, cola: 13, r: ['lengua', 'cola-larga', 'manchas'] }),
@@ -843,8 +849,9 @@ export const PELAJES_CABALLO: { nombre: string; c1: string; c2: string; c3: stri
 export const spriteCaballo: HTMLCanvasElement[][] = [];
 /** spriteF[id][frame] — animales de granja y salvajes. */
 export const spriteF = {} as Record<IdFauna, HTMLCanvasElement[]>;
-export function crearFauna() {
-  for (const id of Object.keys(FICHAS) as IdFauna[]) spriteF[id] = dosFotogramas(FICHAS[id]);
+export function crearFauna(dosHD: (d: Dib) => HTMLCanvasElement[]) {
+  const dos = (d: Dib) => (conCuerpo(d) ? dosHD(d) : dosFotogramas(d));
+  for (const id of Object.keys(FICHAS) as IdFauna[]) perezosa(spriteF, id, () => dos(FICHAS[id]));
   const base = FICHAS.caballo;
-  for (const p of PELAJES_CABALLO) spriteCaballo.push(dosFotogramas({ ...base, c1: p.c1, c2: p.c2, c3: p.c3, r: ['crin', 'cola-crin', 'orejas', ...p.r] }));
+  for (const p of PELAJES_CABALLO) spriteCaballo.push(dosHD({ ...base, c1: p.c1, c2: p.c2, c3: p.c3, r: ['crin', 'cola-crin', 'orejas', ...p.r] }));
 }

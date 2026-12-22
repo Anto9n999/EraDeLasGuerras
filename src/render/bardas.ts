@@ -1,5 +1,6 @@
 // v0.99.45: dibujo de las bardas sobre el sprite de una bestia. La armadura se pinta SOLO sobre los píxeles del
 // cuerpo (source-atop), en una franja a la altura de la silla, así se adapta a cualquier bestia.
+import { hereda } from './hd';
 import { BARDAS, type IdBarda } from '../juego/bardas';
 
 const cache = new WeakMap<HTMLCanvasElement, Partial<Record<IdBarda, HTMLCanvasElement>>>();
@@ -26,6 +27,6 @@ export function conBarda(spr: HTMLCanvasElement, id: IdBarda, asiento = 0.5): HT
     case 'eter': for (let x = x0 + 2, i = 0; x < x1 - 1; x += 4, i++) { R(adorno, x, y0 + 2 + (i % 2), 1, 2); R(adorno, x + 1, y0 + 3 - (i % 2), 1, 1); } break; // runas
   }
   g.restore();
-  m[id] = c;
+  m[id] = hereda(spr, c);
   return c;
 }

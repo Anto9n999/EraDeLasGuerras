@@ -17,7 +17,9 @@ import type { TipoU } from '../juego/combate';
 import { ESPECIES_NUEVAS } from '../juego/bestias';
 import * as CD from '../juego/caballeriaDino';
 import { marcarArma } from './animar';
-import { FICHAS_BESTIAS, dosFotogramas, variar, colorHuevoNuevo, tono } from './criaturas';
+import { FICHAS_BESTIAS, dosFotogramas, variar, colorHuevoNuevo, tono, conCuerpo, type Dib } from './criaturas';
+import { dosHD } from './cuerpos';
+import { perezosa, an, al, densidad, hereda } from './hd';
 /** v0.99.38: completa la paleta de un saurio (luz, dientes y cresta) a partir de su color. */
 const pS = (p: Record<string, string>): Record<string, string> => ({ l: tono(p.G, 0.28), d: "#f0e8d0", K: p.e, ...p });
 
@@ -245,8 +247,8 @@ export function crearUnidades() {
     R(ctx, '#f2c230', 0, 13, 2, 2); R(ctx, '#f2c230', 12, 13, 2, 2); R(ctx, '#1a1020', 4, 18, 2, 2); R(ctx, '#1a1020', 8, 18, 2, 2); return c; })();
   for (const [t, sp] of [['lamesombras', lamesombras], ['trepatejados', trepatejados], ['cambiapiel', cambiapiel], ['acechador', acechador], ['guardia', guardia], ['polilla', polillaB], ['bruma', bruma], ['mimocofre', mimocofre], ['sosias', sosias], ['carcoma', carcoma], ['ahogapozos', ahogapozos], ['usurpador', usurpador]] as [TipoU, HTMLCanvasElement][]) spriteU[t] = [sp, subir(sp)];
   // v0.99.38: acechador y trepatejados con el generador (patas que se mueven, ojos que brillan)
-  spriteU.acechador = dosFotogramas({ f: 'cuad', w: 30, h: 16, c1: '#34442a', c2: '#6a7a4a', c3: '#c8d070', largo: 16, alto: 6, patas: 3, cab: 5, hocico: 5, cuello: 0, cola: 10, r: ['placas', 'dientes', 'ojo-grande', 'cola-larga'] });
-  spriteU.trepatejados = dosFotogramas({ f: 'cuad', w: 20, h: 13, c1: '#1c1a22', c2: '#3a3446', c3: '#ff3a2a', largo: 10, alto: 4, patas: 3, cab: 4, hocico: 2, cuello: 0, cola: 8, r: ['orejas', 'ojo-grande', 'cola-curva', 'pelaje'] });
+  perezosa(spriteU, 'acechador', () => dosHD({ f: 'cuad', w: 30, h: 16, c1: '#34442a', c2: '#6a7a4a', c3: '#c8d070', largo: 16, alto: 6, patas: 3, cab: 5, hocico: 5, cuello: 0, cola: 10, r: ['placas', 'dientes', 'ojo-grande', 'cola-larga'] }));
+  perezosa(spriteU, 'trepatejados', () => dosHD({ f: 'cuad', w: 20, h: 13, c1: '#1c1a22', c2: '#3a3446', c3: '#ff3a2a', largo: 10, alto: 4, patas: 3, cab: 4, hocico: 2, cuello: 0, cola: 8, r: ['orejas', 'ojo-grande', 'cola-curva', 'pelaje'] }));
   // v0.99.69 / v0.99.70: CABALLERÍA DE DINOSAURIOS (caballeriaDino.ts). El dinosaurio sale del generador de criaturas y
   // encima se pinta su equipo: barda (tela, cuero, placas, oro, camuflaje…), silla con estribo, riendas hasta la cabeza
   // y un jinete detallado con el casco y el arma de su orden. Cada orden lleva además lo suyo (torre, cañón, estandarte…).
@@ -336,10 +338,10 @@ export function crearUnidades() {
       }
     };
     for (const t of CD.ORDEN_DINO) {
-      const e = EQ[t], base = dosFotogramas(e.m), b = lomo(e.m), ARRIBA = 30, IZQ = 6;
+      const e = EQ[t], base = dosHD(e.m), b = lomo(e.m), ARRIBA = 30, IZQ = 6;
       spriteU[t] = base.map((img, fr) => {
-        const { c, ctx } = lienzo(img.width + IZQ + 6, img.height + ARRIBA);
-        ctx.drawImage(img, IZQ, ARRIBA);
+        const k = densidad(img), { c, ctx } = lienzo((an(img) + IZQ + 6) * k, (al(img) + ARRIBA) * k); hereda(img, c); ctx.imageSmoothingEnabled = false; ctx.scale(k, k);
+        ctx.drawImage(img, IZQ, ARRIBA, an(img), al(img));
         const bb = { x: b.x + IZQ, y: b.y + ARRIBA + (e.m.f === 'ave' && fr ? 1 : 0), w: b.w, h: b.h, hx: b.hx + IZQ, hy: b.hy + ARRIBA };
         barda(ctx, e, bb);
         const sx = Math.round(bb.x + bb.w * (e.m.f === 'cuad' ? 0.42 : 0.5)), sy = bb.y + (e.m.f === 'ave' ? 1 : 0);
@@ -750,13 +752,13 @@ export function crearUnidades() {
   spriteU.rata_chatarra = dosFotogramas({ f: 'cuad', w: 20, h: 12, c1: '#6a6a72', c2: '#9a9aa2', c3: '#ff3a2a', largo: 9, alto: 4, patas: 2, cab: 4, hocico: 3, cuello: 0, cola: 8, r: ['orejas', 'ojo-grande', 'cola-curva', 'pelaje'] }).map((cv) => { const k = cv.getContext('2d')!; R(k, '#c8963a', 8, 5, 3, 1); R(k, '#4a4a52', 6, 4, 1, 1); R(k, '#c8963a', 11, 4, 1, 1); return cv; }) as [HTMLCanvasElement, HTMLCanvasElement];
   // v0.99.151: fauna del norte (Z4) y sus dos jefes legendarios
   spriteU.mamut_lanudo = dosFotogramas({ f: 'cuad', w: 40, h: 32, c1: '#5a3a22', c2: '#8a6040', c3: '#f0e8d0', largo: 20, alto: 12, patas: 7, cab: 8, hocico: 2, cuello: 0, cola: 4, r: ['trompa', 'colmillos', 'lana', 'joroba', 'cola-corta'] });
-  spriteU.oso_polar = dosFotogramas({ f: 'cuad', w: 30, h: 20, c1: '#c8ccd0', c2: '#f4f6f8', c3: '#1a1a1a', largo: 15, alto: 8, patas: 4, cab: 6, hocico: 3, cuello: 1, cola: 2, r: ['pelaje', 'orejas', 'cola-corta'] });
-  for (const t of IDS_BP) spriteU[t] = PINCEL_BP[t] ? [PINCEL_BP[t](0), PINCEL_BP[t](1)] : dosFotogramas(DIB_BP[t]);
+  perezosa(spriteU, 'oso_polar', () => dosHD({ f: 'cuad', w: 30, h: 20, c1: '#c8ccd0', c2: '#f4f6f8', c3: '#1a1a1a', largo: 15, alto: 8, patas: 4, cab: 6, hocico: 3, cuello: 1, cola: 2, r: ['pelaje', 'orejas', 'cola-corta'] }));
+  for (const t of IDS_BP) if (PINCEL_BP[t]) spriteU[t] = [PINCEL_BP[t](0), PINCEL_BP[t](1)]; else perezosa(spriteU, t, () => dosDe(DIB_BP[t]));
   for (const [t, f] of Object.entries(NOCTURNOS_HD)) spriteU[t as TipoU] = [f(0), f(1)]; // v0.99.276: nocturnos redibujados // v0.99.190: los 100 enemigos del continente helado (humanoides con su propio pincel)
-  spriteU.lobo_blanco = dosFotogramas({ f: 'cuad', w: 24, h: 15, c1: '#a8b0b8', c2: '#e8ecf0', c3: '#7ab8e0', largo: 11, alto: 5, patas: 4, cab: 5, hocico: 4, cuello: 1, cola: 7, r: ['pelaje', 'orejas', 'cola-curva', 'dientes'] });
-  spriteU.morsa = dosFotogramas({ f: 'cuad', w: 30, h: 16, c1: '#6a4a3a', c2: '#a87a5a', c3: '#f0e8d0', largo: 18, alto: 7, patas: 1, cab: 6, hocico: 2, cuello: 0, cola: 4, r: ['colmillos', 'barba', 'cola-corta'] });
+  perezosa(spriteU, 'lobo_blanco', () => dosHD({ f: 'cuad', w: 24, h: 15, c1: '#a8b0b8', c2: '#e8ecf0', c3: '#7ab8e0', largo: 11, alto: 5, patas: 4, cab: 5, hocico: 4, cuello: 1, cola: 7, r: ['pelaje', 'orejas', 'cola-curva', 'dientes'] }));
+  perezosa(spriteU, 'morsa', () => dosHD({ f: 'cuad', w: 30, h: 16, c1: '#6a4a3a', c2: '#a87a5a', c3: '#f0e8d0', largo: 18, alto: 7, patas: 1, cab: 6, hocico: 2, cuello: 0, cola: 4, r: ['colmillos', 'barba', 'cola-corta'] }));
   spriteU.mamut_ancestral = dosFotogramas({ f: 'cuad', w: 64, h: 48, c1: '#3a2a22', c2: '#6a5a4a', c3: '#bfe8ff', largo: 32, alto: 18, patas: 11, cab: 12, hocico: 3, cuello: 0, cola: 5, r: ['trompa', 'colmillos', 'lana', 'joroba', 'hielo', 'cola-corta'] });
-  spriteU.sierpe_escarcha = dosFotogramas({ f: 'cuad', w: 60, h: 44, c1: '#3a6a90', c2: '#bfe8ff', c3: '#ffffff', largo: 26, alto: 10, patas: 7, cab: 9, hocico: 6, cuello: 6, cola: 22, cuerno: '#e8f4ff', r: ['alas-grandes', 'cuernos', 'hielo', 'cola-larga', 'dientes', 'cresta'] });
+  perezosa(spriteU, 'sierpe_escarcha', () => dosHD({ f: 'cuad', w: 60, h: 44, c1: '#3a6a90', c2: '#bfe8ff', c3: '#ffffff', largo: 26, alto: 10, patas: 7, cab: 9, hocico: 6, cuello: 6, cola: 22, cuerno: '#e8f4ff', r: ['alas-grandes', 'cuernos', 'hielo', 'cola-larga', 'dientes', 'cresta'] }));
   // v0.99.152: la trompapala (animal raro del norte): lanuda, con la trompa acabada en una pala ancha de hueso
   spriteU.trompapala = dosFotogramas({ f: 'cuad', w: 40, h: 30, c1: '#7a6a8a', c2: '#a89ab8', c3: '#e8e0d0', largo: 19, alto: 10, patas: 6, cab: 8, hocico: 2, cuello: 0, cola: 3, r: ['trompa', 'lana', 'orejas', 'cola-corta'] }).map((cv) => {
     const k = cv.getContext('2d')!, W = cv.width, H = cv.height;
@@ -768,20 +770,20 @@ export function crearUnidades() {
   });
   Object.assign(spriteU, spritesBestiasNorte(), spritesDragonCaldera(), spritesBestiasArcanas()); // v0.99.332: + bestias arcanas // v0.99.173: + dragones de caldera
   // // v0.99.169-170: guardianes y monstruos de los encargos de las princesas del norte (dibujados a mano)
-  spriteU.salamandra_ceniza = dosFotogramas({ f: 'cuad', w: 26, h: 12, c1: '#3a2a26', c2: '#ff7a2a', c3: '#ffd04a', largo: 12, alto: 4, patas: 2, cab: 4, hocico: 3, cuello: 0, cola: 10, r: ['llamas', 'cola-larga', 'ojo-grande'] });
+  perezosa(spriteU, 'salamandra_ceniza', () => dosHD({ f: 'cuad', w: 26, h: 12, c1: '#3a2a26', c2: '#ff7a2a', c3: '#ffd04a', largo: 12, alto: 4, patas: 2, cab: 4, hocico: 3, cuello: 0, cola: 10, r: ['llamas', 'cola-larga', 'ojo-grande'] }));
   // v0.99.41: dragón (tuyo, con silla de latón y engranajes) y wyvern de la horda, con el generador de criaturas
   const conSilla = (cv: HTMLCanvasElement) => {
-    const k = cv.getContext('2d')!, x = Math.round(cv.width * 0.42), y = Math.round(cv.height * 0.5);
+    const k = cv.getContext('2d')!, x = Math.round(an(cv) * 0.42), y = Math.round(al(cv) * 0.5); k.save(); k.scale(densidad(cv), densidad(cv));
     R(k, '#2a1c14', x - 1, y - 1, 9, 4); R(k, '#c8901c', x, y, 7, 2); R(k, '#f2c230', x, y, 7, 1); // silla de latón
     R(k, '#2a1c14', x + 2, y + 2, 1, 4); R(k, '#5a3a22', x + 1, y + 5, 3, 1); // estribo
-    engranajePeq(k, x + 6, y + 2);
+    engranajePeq(k, x + 6, y + 2); k.restore();
     return cv;
   };
-  spriteU.dragon = dosFotogramas({ f: 'cuad', w: 38, h: 30, c1: '#8a6420', c2: '#e8c060', c3: '#7fe0ff', largo: 16, alto: 8, patas: 6, cab: 6, hocico: 4, cuello: 4, cola: 13, cuerno: '#f2d870', r: ['alas-grandes', 'cuernos', 'cresta', 'cola-larga', 'dientes'] }).map(conSilla) as [HTMLCanvasElement, HTMLCanvasElement];
+  spriteU.dragon = dosHD({ f: 'cuad', w: 38, h: 30, c1: '#8a6420', c2: '#e8c060', c3: '#7fe0ff', largo: 16, alto: 8, patas: 6, cab: 6, hocico: 4, cuello: 4, cola: 13, cuerno: '#f2d870', r: ['alas-grandes', 'cuernos', 'cresta', 'cola-larga', 'dientes'] }).map(conSilla) as [HTMLCanvasElement, HTMLCanvasElement];
   // dragón de la luna (v0.99.172): ya no es el dragón de siempre recoloreado: más esbelto, cuello largo, alas de PLUMAS plateadas,
   // escarcha y una media luna en la frente
-  spriteU.dragon_luna = dosFotogramas({ f: 'cuad', w: 40, h: 32, c1: '#7a8ab8', c2: '#e8eef8', c3: '#bfe4ff', largo: 15, alto: 7, patas: 7, cab: 6, hocico: 4, cuello: 6, cola: 15, cuerno: '#eef4ff', r: ['alas-plumas', 'cuernos', 'cola-larga', 'hielo'] }).map((cv) => {
-    conSilla(cv); const k = cv.getContext('2d')!; R(k, '#fff8c0', cv.width - 9, 7, 2, 1); R(k, '#fff8c0', cv.width - 10, 8, 1, 1); return cv;
+  spriteU.dragon_luna = dosHD({ f: 'cuad', w: 40, h: 32, c1: '#7a8ab8', c2: '#e8eef8', c3: '#bfe4ff', largo: 15, alto: 7, patas: 7, cab: 6, hocico: 4, cuello: 6, cola: 15, cuerno: '#eef4ff', r: ['alas-plumas', 'cuernos', 'cola-larga', 'hielo'] }).map((cv) => {
+    return conSilla(cv);
   }) as [HTMLCanvasElement, HTMLCanvasElement];
   spriteU.jinete_wyvern = dosFotogramas({ f: 'bipedo', w: 32, h: 30, c1: '#2e6a4a', c2: '#a8d890', c3: '#f2c230', largo: 13, alto: 6, patas: 5, cab: 5, hocico: 4, cuello: 4, cola: 12, cuerno: '#e8dcb8', r: ['alas', 'cuernos', 'cola-larga'] }).map((cv) => {
     conSilla(cv); ponerJinete(cv, Math.round(cv.width * 0.42), Math.round(cv.height * 0.5) - 13, { casco: '#8a92a0', tela: '#b8322e', capa: '#7a1a1a', punta: '#d8dce4', pluma: '#f2c230' }); // v0.99.172: jinete grande y claro
@@ -789,7 +791,7 @@ export function crearUnidades() {
   }) as [HTMLCanvasElement, HTMLCanvasElement];
   // v0.99.150: jinete de búho nival (tropa polar de la Z4): búho blanco moteado, jinete con pieles y lanza
   spriteU.jinete_buho = [0, 1].map((fr) => ponerJinete(buhoFr(fr), 17, 5, { casco: '#f0f0ea', tela: '#d8dce0', capa: '#5a8ab0', punta: '#9ad8ff', pluma: '#9ad8ff' }, fr)) as [HTMLCanvasElement, HTMLCanvasElement]; // v0.99.172: búho de verdad con jinete claro
-  spriteU.wyvern = dosFotogramas({ f: 'bipedo', w: 32, h: 26, c1: '#7a2a2a', c2: '#d08060', c3: '#f2c230', largo: 13, alto: 6, patas: 5, cab: 5, hocico: 4, cuello: 4, cola: 12, cuerno: '#e8dcb8', r: ['alas', 'cuernos', 'cola-larga', 'dientes'] });
+  perezosa(spriteU, 'wyvern', () => dosHD({ f: 'bipedo', w: 32, h: 26, c1: '#7a2a2a', c2: '#d08060', c3: '#f2c230', largo: 13, alto: 6, patas: 5, cab: 5, hocico: 4, cuello: 4, cola: 12, cuerno: '#e8dcb8', r: ['alas', 'cuernos', 'cola-larga', 'dientes'] }));
 
   // ---------------- v0.42: tropas nuevas ----------------
   const P_ARQUERO = { ...P_BASE, H: '#3f6a2a', h: '#5a8a3a', C: '#4a6a2a', c: '#33501e' };
@@ -853,7 +855,8 @@ export function crearUnidades() {
   Object.assign(spriteU, crearMaquinas()); // v0.99.58: máquinas de guerra rehechas y dirigibles de guerra nuevos
   // v0.99.157: el Rompevientos tiene ya su dibujo propio en render/maquinas.ts
   Object.assign(spriteU, crearBarcosEnemigos()); // v0.99.62: 50 piratas de la Z2 y 10 navíos de la Z3
-  for (const [t, f] of Object.entries(BESTIAS_HD)) spriteU[t as TipoU] = [f(0), f(1)]; // v0.99.277: mamuts y mantis a mano
+  for (const [t, f] of Object.entries(BESTIAS_HD)) spriteU[t as TipoU] = [f(0), f(1)]; // v0.99.277: mantis a mano
+  for (const [t, d] of Object.entries(MAMUTS)) perezosa(spriteU, t as TipoU, () => dosHD(d)); // v0.99.386
   // v0.99.290: tropas de tierra de la Era Polar (Bastión de las nieves)
   spriteU.jinete_mamut = [0, 1].map((fr) => {
     const m = mamut(44, { pelo: '#7a5236', colmillo: '#f4ecd8' }, fr), { c, ctx } = lienzo(m.width, m.height + 12);
@@ -976,56 +979,6 @@ function crearGuardianes() {
 
 // ---------------- Bestias (fase 5) ----------------
 // Todas miran a la derecha. Cada especie tiene 3 paletas: común, rara (fría) y legendaria (dorada).
-const BASILISCO = [
-  '...............ooo..',
-  '....o.o.o.o...oGGGo.',
-  '...oCoCoCoCo.oGGGGGo',
-  '..oGGGGGGGGGoGGGeGGo',
-  '.oGGgGGgGGgGGGGGGoo.',
-  'oGGGGGGGGGGGGGGGor..',
-  'oGo.oLLLLLLLLLLo..r.',
-  '.o..oGGo..oGGo......',
-  '....oGo...oGo.......',
-  '....oo....oo........',
-];
-const BASILISCO_B = [
-  '...............ooo..',
-  '....o.o.o.o...oGGGo.',
-  '...oCoCoCoCo.oGGGGGo',
-  '..oGGGGGGGGGoGGGeGGo',
-  '.oGGgGGgGGgGGGGGGoo.',
-  'oGGGGGGGGGGGGGGGo...',
-  'oGo.oLLLLLLLLLLo....',
-  '.o...oGGo.oGGo......',
-  '.....oGo...oGo......',
-  '.....oo....oo.......',
-];
-const IGUANA = [
-  '.................oooo...',
-  '..........o.o.o.oGGGGo..',
-  '.........oSoSoSoGGGGeGo.',
-  '...oo...oGGGGGGGGGGGGGGo',
-  '..oGgo.oGGgGGgGGgGGGoooo',
-  '.oGgGGoGGGGGGGGGGGGoDDo.',
-  'oGgo.oGGGGGGGGGGGGGoDo..',
-  'oGo..oGLLLLLLLLLLGo.o...',
-  'oo...oGGo..oGGo..oGGo...',
-  '....oGGo...oGGo..oGGo...',
-  '....ooo....ooo...ooo....',
-];
-const IGUANA_B = [
-  '.................oooo...',
-  '..........o.o.o.oGGGGo..',
-  '.........oSoSoSoGGGGeGo.',
-  '...oo...oGGGGGGGGGGGGGGo',
-  '..oGgo.oGGgGGgGGgGGGoooo',
-  '.oGgGGoGGGGGGGGGGGGoDDo.',
-  'oGgo.oGGGGGGGGGGGGGoDo..',
-  'oGo..oGLLLLLLLLLLGo.o...',
-  'oo....oGGo.oGGo.oGGo....',
-  '......oGGo.oGGo.oGGo....',
-  '......ooo..ooo..ooo.....',
-];
 const TRICERATOPS = [
   '...................oo.......',
   '..................oFFo......',
@@ -1043,54 +996,6 @@ const TRICERATOPS = [
   '...oGGGo.oGGGo..oGGGo.......',
   '..oGGGGooGGGGo.oGGGGo.......',
   '..oooooo.ooooo.oooooo.......',
-];
-const TRICERATOPS_B = [
-  '...................oo.......',
-  '..................oFFo......',
-  '.................oFfFFo.....',
-  '................oFfFFFo.....',
-  '.......oooooo..oFfFFFFoHHo..',
-  '....oooGGGGGGooFfFFFGGoHHHo.',
-  '..ooGGGGgGGgGGGoFFFGGGeGoo..',
-  '.oGGgGGGGGGGGGGGoFGGGGGGGGoH',
-  'oGGGGGGgGGGGGgGGGoGGGGGGGGHo',
-  'oGoGGGGGGGGGGGGGGGoLLLLGGoo.',
-  '.o.oGLLLLLLLLLLLLGGooooooo..',
-  '....oGGGooGGGo.oGGGo........',
-  '....oGGGooGGGo.oGGGo........',
-  '....oGGGooGGGo.oGGGo........',
-  '...oGGGGoGGGGooGGGGo........',
-  '...oooooooooo.oooooo........',
-];
-const PTERO_A = [
-  '..........oo............',
-  '.........oCCo...........',
-  '..........oCCooo........',
-  '...........oGGeGBBBBBo..',
-  '...........oGGGooooooo..',
-  'oooo......oGGGo.....oooo',
-  'oWWWooo..oGGGGo..oooWWWo',
-  '.oWWWWWooGGLGGGooWWWWWo.',
-  '..ooWWwWWGGLGGWWwWWoo...',
-  '....ooWwwGGLGGwwWoo.....',
-  '......oooGGGGGooo.......',
-  '.........oGoGo..........',
-  '.........oo.oo..........',
-];
-const PTERO_B = [
-  '.oo.......oo.........oo.',
-  '.oWo.....oCCo.......oWo.',
-  '..oWo.....oCCooo...oWWo.',
-  '..oWWo.....oGGeGBBBBBo..',
-  '...oWWo....oGGGooooooo..',
-  '...oWwWo..oGGGo..oWwWo..',
-  '....oWwWooGGGGo.oWwWo...',
-  '.....oWwWGGLGGGoWwWo....',
-  '......ooWGGLGGWWoo......',
-  '........oGGLGGo.........',
-  '........ooGGGoo.........',
-  '.........oGoGo..........',
-  '.........oo.oo..........',
 ];
 type Pal = Record<string, string>;
 const PALETAS: Record<string, [Pal, Pal, Pal]> = {
@@ -1120,9 +1025,6 @@ const PALETAS: Record<string, [Pal, Pal, Pal]> = {
     { o: '#3a2a08', G: '#d8aa3a', L: '#fff0a0', C: '#e0562a', W: '#f2c230', w: '#c8901c', B: '#fff8e0', e: '#b8322e' },
   ],
 };
-const ARTE_BESTIA: Record<string, [string[], string[]]> = {
-  raptor: [RAPTOR, RAPTOR], basilisco: [BASILISCO, BASILISCO_B], iguana: [IGUANA, IGUANA_B], triceratops: [TRICERATOPS, TRICERATOPS_B], pterodactilo: [PTERO_A, PTERO_B],
-};
 /** spriteB[especie][rareza][frame] */
 export const spriteB = {} as Record<string, HTMLCanvasElement[][]>;
 /** Nido (40x22) y huevos por especie (6x8) para dibujar dentro. */
@@ -1134,14 +1036,24 @@ const COLOR_HUEVO: Record<string, [string, string]> = {
   triceratops: ['#e8d4b0', '#7a5c3a'], pterodactilo: ['#e0cce0', '#6a4a5c'],
 };
 
+const vj = (c1: string, c2: string, c3: string, d: Pick<Dib, 'f' | 'w' | 'h'> & Partial<Dib>): Dib => ({ c1, c2, c3, ...d });
+/** v0.99.386: las cinco primeras bestias, también modeladas con volumen (colores por rareza: normal, rara y legendaria). */
+const FICHA_VIEJA: Record<string, [Dib, Dib, Dib]> = {
+  raptor: [vj('#5a8a2e', '#b8cc78', '#2e4a18', { f: 'bipedo', w: 24, h: 20, largo: 9, alto: 6, patas: 8, cab: 5, hocico: 3, cuello: 4, cola: 10, r: ['cola-larga', 'dientes', 'rayas'] }), vj('#4f8fb0', '#c0dcec', '#24485c', { f: 'bipedo', w: 24, h: 20, largo: 9, alto: 6, patas: 8, cab: 5, hocico: 3, cuello: 4, cola: 10, r: ['cola-larga', 'dientes', 'rayas'] }), vj('#e0b440', '#fff0b0', '#b8322e', { f: 'bipedo', w: 24, h: 20, largo: 9, alto: 6, patas: 8, cab: 5, hocico: 3, cuello: 4, cola: 10, r: ['cola-larga', 'dientes', 'rayas'] })],
+  basilisco: [vj('#c9a24a', '#ead9a0', '#b8322e', { f: 'cuad', w: 24, h: 13, largo: 11, alto: 5, patas: 4, cab: 5, hocico: 2, cuello: 0, cola: 8, r: ['cresta', 'lengua', 'manchas', 'cola-larga'] }), vj('#6a8fb8', '#c8dcf0', '#7a4ab0', { f: 'cuad', w: 24, h: 13, largo: 11, alto: 5, patas: 4, cab: 5, hocico: 2, cuello: 0, cola: 8, r: ['cresta', 'lengua', 'manchas', 'cola-larga'] }), vj('#f2c230', '#fff0a0', '#e0562a', { f: 'cuad', w: 24, h: 13, largo: 11, alto: 5, patas: 4, cab: 5, hocico: 2, cuello: 0, cola: 8, r: ['cresta', 'lengua', 'manchas', 'cola-larga'] })],
+  iguana: [vj('#3fa07a', '#a8e0b0', '#e07a3a', { f: 'cuad', w: 28, h: 15, largo: 13, alto: 6, patas: 4, cab: 6, hocico: 2, cuello: 1, cola: 10, r: ['cresta', 'cola-larga', 'rayas'] }), vj('#5a6ac8', '#b8c4f0', '#c84ab0', { f: 'cuad', w: 28, h: 15, largo: 13, alto: 6, patas: 4, cab: 6, hocico: 2, cuello: 1, cola: 10, r: ['cresta', 'cola-larga', 'rayas'] }), vj('#e8c040', '#fff0a0', '#e0562a', { f: 'cuad', w: 28, h: 15, largo: 13, alto: 6, patas: 4, cab: 6, hocico: 2, cuello: 1, cola: 10, r: ['cresta', 'cola-larga', 'rayas'] })],
+  triceratops: [vj('#9a7a52', '#d6c49a', '#b8622e', { f: 'cuad', w: 38, h: 23, largo: 18, alto: 10, patas: 6, cab: 8, hocico: 3, cuello: 1, cola: 9, r: ['gola'] }), vj('#6a7a90', '#c4ccd8', '#3f7ab0', { f: 'cuad', w: 38, h: 23, largo: 18, alto: 10, patas: 6, cab: 8, hocico: 3, cuello: 1, cola: 9, r: ['gola'] }), vj('#d8aa3a', '#fff0a0', '#b8322e', { f: 'cuad', w: 38, h: 23, largo: 18, alto: 10, patas: 6, cab: 8, hocico: 3, cuello: 1, cola: 9, r: ['gola'] })],
+  pterodactilo: [vj('#8a6a7a', '#d6bcc8', '#b8322e', { f: 'ave', w: 32, h: 20, largo: 11, alto: 4, cab: 4, cuello: 2, cola: 0, r: ['ptero', 'vuela'] }), vj('#5a7ab0', '#c8dcf0', '#7fe0ff', { f: 'ave', w: 32, h: 20, largo: 11, alto: 4, cab: 4, cuello: 2, cola: 0, r: ['ptero', 'vuela'] }), vj('#d8aa3a', '#fff0a0', '#e0562a', { f: 'ave', w: 32, h: 20, largo: 11, alto: 4, cab: 4, cuello: 2, cola: 0, r: ['ptero', 'vuela'] })],
+};
+
+const mam = (c1: string, c2: string, c3: string, w: number, h: number, k: number, r: Dib['r'] = []): Dib => ({ f: 'cuad', w, h, c1, c2, c3, largo: Math.round(22 * k), alto: Math.round(14 * k), patas: Math.round(9 * k), cab: Math.round(10 * k), hocico: 2, cuello: 0, cola: 4, r: ['trompa', 'colmillos', 'pelaje', 'joroba', 'cola-corta', ...r] });
+const MAMUTS: Record<string, Dib> = { mamut_furioso: mam('#6a3a22', '#9a5a38', '#e83a2a', 46, 38, 1.1), madre_manada: mam('#7a4a2e', '#b07a50', '#ffffff', 56, 46, 1.35, ['hielo']), mamut_lanudo: mam('#5a3a22', '#8a6040', '#f0e8d0', 40, 32, 0.95), mamut_ancestral: mam('#3a2a22', '#6a5a4a', '#6ad8ff', 64, 50, 1.5, ['hielo']) };
+const dosDe = (d: Dib) => (conCuerpo(d) ? dosHD(d) : dosFotogramas(d));
+function tresRarezas(f: Dib[]) { const v: HTMLCanvasElement[][] = [[], [], []]; f.forEach((d, i) => perezosa(v, i, () => dosDe(d))); return v; }
 function crearBestias() {
-  for (const esp of Object.keys(ARTE_BESTIA)) {
-    const [a, b] = ARTE_BESTIA[esp];
-    spriteB[esp] = PALETAS[esp].map((pal) => {
-      const fa = arte(a, pal);
-      return [fa, a === b ? subir(fa) : arte(b, pal)];
-    });
-    if (esp !== 'raptor') spriteU[esp as TipoU] = spriteB[esp][0];
+  for (const esp of Object.keys(FICHA_VIEJA)) {
+    spriteB[esp] = tresRarezas(FICHA_VIEJA[esp]);
+    if (esp !== 'raptor') perezosa(spriteU, esp as TipoU, () => spriteB[esp][0]);
     const [cl, mancha] = COLOR_HUEVO[esp];
     huevo[esp] = arte(['..oo..', '.oLLo.', 'oLLMLo', 'oLMLLo', 'oLLLMo', 'oMLLLo', '.oLLo.', '..oo..'], { o: '#2a1c14', L: cl, M: mancha });
     const { c, ctx } = lienzo(16, 16);
@@ -1150,8 +1062,8 @@ function crearBestias() {
   }
   // v1.1: bestias nuevas (dinosaurios, lagartos, dragones y míticos), dibujadas con el generador de criaturas
   for (const esp of ESPECIES_NUEVAS) {
-    spriteB[esp] = [0, 1, 2].map((r) => dosFotogramas(variar(FICHAS_BESTIAS[esp], r)));
-    spriteU[esp as TipoU] = spriteB[esp][0];
+    spriteB[esp] = tresRarezas([0, 1, 2].map((r) => variar(FICHAS_BESTIAS[esp], r)));
+    perezosa(spriteU, esp as TipoU, () => spriteB[esp][0]);
     const [cl, mancha] = colorHuevoNuevo(esp);
     huevo[esp] = arte(['..oo..', '.oLLo.', 'oLLMLo', 'oLMLLo', 'oLLLMo', 'oMLLLo', '.oLLo.', '..oo..'], { o: '#2a1c14', L: cl, M: mancha });
     const { c, ctx } = lienzo(16, 16);

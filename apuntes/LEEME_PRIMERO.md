@@ -107,6 +107,9 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - Minerales: compartidos y exclusivos por zona en `minerales.ts` (`zonaMin`, `exclusivosDe`); los de la Z5, en `z5.ts`.
 - Sonidos de menús: automáticos para todo botón, pestaña y ventana (`src/sonidosUI.ts`); no hace falta `A.sonar('clic')` a mano.
 - Zonas: Z1 0≤x<32768 · Z2 x<0 · Z3 x≥32768 · Z4 y<0 · Z5 y≥32768 (cuevas: y≥`Y_SUP`). `reino.zonaMax` llega a 4.
+- **Dibujos con más píxeles (v0.99.386):** animales, gólems y monstruos se modelan con volumen en `src/render/cuerpos.ts` (`dibujarHD`, 2 píxeles por casilla, a partir de la ficha de `criaturas.ts`); Rey (3) y vecinos (2) en `src/render/personas.ts` (`persona`).
+  El tamaño en el juego no cambia: pide SIEMPRE ancho y alto con `an`/`al` de `src/render/hd.ts`, nunca `spr.width`; si haces un lienzo a partir de otro, `hereda`. Se dibujan la primera vez que se ven (`perezosa`).
+  Siguen con el estilo antiguo: soldados a pie, anquilosaurio, oso de guerra, grifo con jinete, peces, serpientes e insectos.
 
 ## Trampas conocidas
 - Tests que vigilan reglas: todo ingrediente de `FL.ITEMS` debe estar en alguna receta; los valores de `mejorasEra` no bajan;
@@ -140,7 +143,6 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 
 ## Últimas versiones
 (Solo las últimas; el historial completo está en `apuntes/FASES.md`.)
-- v0.99.374: Rutas comerciales fijas (hasta 3: mandan solas la misma caravana a otro rey cada 10-60 min) y escolta de caravanas (Mayús+E junto a una ajena: un asalto se lleva un cuarto en vez de la mitad y el escolta cobra el 10 %). SQL: supabase/escolta_v099374.sql (ya aplicado).
 - v0.99.375: Gran invasión cooperativa: durante el evento global «Gran invasión saurio», cada horda rechazada suma a un contador común de todo el mundo (servidor); al acabar cada rey que ayudó cobra por el buzón los tramos de 10, 30, 60 y 120 hordas. SQL: supabase/invasion_v099375.sql (ya aplicado). Limitación: el servidor no puede comprobar que el evento existió (sólo admite aportes en los 30 min de cada bloque, máx. 25 por rey).
 - v0.99.376: Tres aventuras opcionales con personajes y misterio. Z2: interrogando piratas sigues la pista de Isaura Malamar y ganas la Gaviota Negra, el barco más rápido (solo transporte: 4 tropas, sin escolta, sin romper hielo), con 5 barcos enemigos nuevos. Z4: el reino borrado de los mapas, con infiltraciones disfrazado en los 4 reinos del hielo. Z5: el secreto del Emperador Topo, infiltrándote hasta su capital. Se siguen en el Diario con una flecha azul.
 - v0.99.377: Las tres sagas (Gaviota Negra, El reino que no estaba, La armadura vacia) tienen dibujos grandes animados en cada capitulo y en el premio, y tres piezas unicas que se ven puestas en el Rey: Sable de la Sin Puerto, Capa de Nadie y Armadura Vacia
@@ -152,3 +154,4 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - v0.99.383: Gente distinta: 12 clases de vecino (melenas, trenzas, panuelos, barbas, boinas, chisteras...) que van con su nombre, su edad, su trabajo y la era, y los ninos son mas pequenos. Cada puerta tiene su sendero hasta la calle y las casas, flores, lena, bancos, tendederos y macetas alrededor
 - v0.99.384: Menu de construir claro: solo sale lo que ya puedes levantar y lo del proximo hito, con un boton para ver lo que queda por descubrir. En el movil caben todos los recursos sin pisarse. El salon del trono no se ofrece hasta que se abre
 - v0.99.385: El campo, mucho mas bonito: arboles con hojas, borde y copas irregulares, suelo con manchas suaves en vez de un color liso, y matas y flores repartidas (ya no se ve la cuadricula). Y mas fluido al moverse: dibujar cada trozo de mapa cuesta la tercera parte
+- v0.99.386: El Rey, los vecinos y los animales, redibujados con mas pixeles y volumen: Rey con el triple de detalle (coronas, capa, barba y peinados), 12 clases de vecino con cuatro pasos al andar, braquiosaurio nuevo con cuello largo, dinosaurios, dragones, mamuts, aves, golems y espectros

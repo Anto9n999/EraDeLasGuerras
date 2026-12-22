@@ -1,3 +1,5 @@
+import { persona, type Persona } from './personas';
+import { perezosa } from './hd';
 // Pixel art hecho a mano: cada sprite es una lista de filas; cada letra es un color de su paleta.
 import { T, NUM_TIPOS, azar } from '../mundo/mundo';
 import { BIOMAS_Z5 } from '../juego/z5';
@@ -514,79 +516,37 @@ function crearReyPieles() {
 }
 
 // ---------------- Habitantes (v0.18): la misma plantilla que el Rey, sin corona ni capa ----------------
-// Cabezas: 0 pelo, 1 sombrero de paja, 2 capucha. Ropa, piel y pelo varían.
 const ROPA_HAB: [string, string][] = [['#b8322e', '#82201e'], ['#2f6fb0', '#1f4a7a'], ['#3f7a4a', '#2a5232'], ['#c8901c', '#8f6514'], ['#7a4a8a', '#52305e'], ['#e09a4c', '#a86a2c'], ['#8a8f98', '#5e6268'], ['#d8c8a0', '#a8946a']];
 const PIEL_HAB = ['#f0c8a0', '#d9a477', '#a8724a'];
 const PELO_HAB = ['#5a3a22', '#2a1c14', '#c8901c', '#8a3a1c', '#d8d0c0'];
-const CABEZA_ABAJO = [
-  ['................', '.....hhhhhh.....', '....hhhhhhhh....'],
-  ['.....gggggg.....', '...gggggggggg...', '..oggggggggggo..'],
-  ['.....RRRRRR.....', '....RRRRRRRR....', '...oRRRRRRRRo...'],
-];
-const HAB_ABAJO = (cab: number) => [
-  ...CABEZA_ABAJO[cab],
-  cab === 2 ? '...oRhhhhhhRo...' : '...ohhhhhhhho...', cab === 2 ? '...oRssssssRo...' : '...ohssssssho...',
-  '...osesssseso...', '...osssssssso...', '....oooooooo....', '...orrrrrrrro...', '..osRrrrrrrRso..',
-  '..osRrbbbbrRso..', '...oRrrrrrrRo...', '...oRRrrrrRRo...', '....obbo.obbo...',
-];
-const HAB_ARRIBA = (cab: number) => HAB_ABAJO(cab).map((f, i) => {
-  const pelo = cab === 2 ? '...oRRRRRRRRo...' : '...ohhhhhhhho...';
-  if (i >= 4 && i <= 6) return pelo;
-  if (i === 10) return '..osRrrrrrrRso..';
-  return f;
-});
-const CABEZA_LADO = [
-  ['................', '.....hhhhhh.....', '....hhhhhhhh....'],
-  ['.....gggggg.....', '...ggggggggggg..', '...oggggggggg...'],
-  ['.....RRRRRR.....', '....RRRRRRRR....', '....oRRRRRRRo...'],
-];
-const HAB_LADO = (cab: number) => [
-  ...CABEZA_LADO[cab],
-  cab === 2 ? '....oRRRRRRRo...' : '....ohhhhhhho...', cab === 2 ? '....oRRhsssso...' : '....ohhhsssso...',
-  '....ohhssseso...', '....ohssssssso..', '.....ooooooo....', '....orrrrrrro...', '....oRrrrrsro...',
-  '....oRbbbbbro...', '....oRrrrrrro...', '....oRRrrrrRo...',
-];
-/** v0.99.383: 12 clases de vecino (antes, 3 y todos hombres): pelo corto, sombrero de paja, capucha, melena y vestido, moño y delantal,
- *  pañuelo, trenzas, calvo con barba, boina, abuelo de barba blanca, chistera y dama con sombrero. Cada una cambia unas filas de la plantilla. */
+/** v0.99.383: 12 clases de vecino: pelo corto, sombrero de paja, capucha, melena y vestido, moño y delantal, pañuelo, trenzas, calvo
+ *  con barba, gorra, abuelo de barba blanca, chistera y dama con sombrero. v0.99.386: modelados con volumen (personas.ts). */
 export const CLASES_HAB = 12;
-type Filas = Record<number, string>;
-const VESTIDO: Filas = { 11: '..oRrrrrrrrrRo..', 12: '..oRRrrrrrrRRo..' }, VESTIDO_L: Filas = { 11: '...oRrrrrrrro...', 12: '...oRRrrrrrRo...' };
-const DELANTAL: Filas = { 9: '..osRrwwwwrRso..', 10: '..osRwwwwwwRso..', 11: '..oRrwwwwwwrRo..', 12: '..oRRwwwwwwRRo..' }, DELANTAL_L: Filas = { 9: '....oRrrwwsro...', 10: '....oRbbwwwro...', 11: '...oRrrrwwwwo...', 12: '...oRRrrwwwwo...' };
-const MELENA: Filas = { 4: '..ohhsssssshho..', 5: '..ohsessssesho..', 6: '..ohssssssssho..', 7: '..ohooooooooho..', 8: '..ohrrrrrrrrho..' };
-const MELENA_L: Filas = { 3: '...ohhhhhhhho...', 4: '...ohhhhsssso...', 5: '...ohhhssseso...', 6: '...ohhssssssso..', 7: '...ohhoooooo....', 8: '...ohhrrrrrro...' };
-const MELENA_A: Filas = { 3: '..ohhhhhhhhhho..', 4: '..ohhhhhhhhhho..', 5: '..ohhhhhhhhhho..', 6: '..ohhhhhhhhhho..', 7: '..ohhhhhhhhhho..', 8: '..ohhhhhhhhhho..', 9: '..osRhhhhhhRso..' };
-const PELO_NORMAL_A: Filas = { 4: '...ohhhhhhhho...', 5: '...ohhhhhhhho...', 6: '...ohhhhhhhho...' };
-/** por clase: [plantilla de cabeza de siempre, de frente, de espaldas, de lado] */
-const CLASE_HAB: [number, Filas, Filas, Filas][] = [
-  [0, {}, {}, {}], [1, {}, {}, {}], [2, {}, {}, {}],
-  [0, { ...MELENA, ...VESTIDO }, { ...MELENA_A, ...VESTIDO }, { ...MELENA_L, ...VESTIDO_L }],
-  [0, { 0: '......hhhh......', ...DELANTAL }, { 0: '......hhhh......', ...VESTIDO, 9: '..osRrwwwwrRso..' }, { 0: '.....hhh........', ...DELANTAL_L }],
-  [0, { 1: '.....kkkkkk.....', 2: '....kkkkkkkk....', 3: '...okKkkkkKko...', 4: '...okssssssko...', 7: '....okkkkkko....', ...DELANTAL },
-    { 1: '.....kkkkkk.....', 2: '....kkkkkkkk....', 3: '...okkkkkkkko...', 4: '...okkkkkkkko...', 5: '...okkKkkKkko...', 6: '...ohkkKKkkho...', 7: '....ookkkkoo....', ...VESTIDO },
-    { 1: '.....kkkkkk.....', 2: '....kkkkkkkk....', 3: '....okkkkkkko...', 4: '....okkKsssso...', 5: '....okkssseso...', 6: '....okkkssssso..', ...DELANTAL_L }],
-  [0, { 7: '...hooooooooh...', 8: '..ohrrrrrrrrho..', 9: '..ohRrrrrrrRho..', ...VESTIDO }, { ...PELO_NORMAL_A, 7: '...hohhoohhoh...', 8: '..ohrrrrrrrrho..', 9: '..ohRrrrrrrRho..', ...VESTIDO }, { 7: '....hooooooo....', 8: '...ohrrrrrrro...', 9: '...ohRrrrrsro...', ...VESTIDO_L }],
-  [0, { 1: '.....ssssss.....', 2: '....ssssssss....', 3: '...osssssssso...', 4: '...osssssssso...', 6: '...ohhhhhhhho...', 7: '....ohhhhhho....', 8: '...orrhhhhrro...' }, { 1: '.....ssssss.....', 2: '....ssssssss....', 3: '...osssssssso...', 4: '...osssssssso...', 5: '...ohssssssho...', 6: '...ohhhhhhhho...' }, { 1: '.....ssssss.....', 2: '....ssssssss....', 3: '....osssssso....', 4: '....osssssso....', 6: '....osshhhhho...', 7: '.....ohhhhho....' }],
-  [0, { 1: '.....cccccc.....', 2: '...occcccccco...', 3: '...oCCCCCCCCo...' }, { 1: '.....cccccc.....', 2: '...occcccccco...', 3: '...oCCCCCCCCo...' }, { 1: '.....ccccc......', 2: '....occccccco...', 3: '....occccCCCCo..' }],
-  [0, { 6: '...ohhhhhhhho...', 7: '...ohhhhhhhho...', 8: '...orhhhhhhro...', 9: '..osRrhhhhrRso..' }, {}, { 6: '....ohshhhhho...', 7: '.....ohhhhho....', 8: '....orrhhhrro...' }],
-  [0, { 0: '.....tttttt.....', 1: '.....TTTTTT.....', 2: '...tttttttttt...', 9: '..osRrwwwwrRso..' }, { 0: '.....tttttt.....', 1: '.....TTTTTT.....', 2: '...tttttttttt...' }, { 0: '.....tttttt.....', 1: '.....TTTTTT.....', 2: '...tttttttttt...' }],
-  [0, { 0: '.....kkkkkk.....', 1: '.....KKKfKK.....', 2: '..okkkkkkkkkko..', ...MELENA, ...VESTIDO }, { 0: '.....kkkkkk.....', 1: '.....KKKKKK.....', 2: '..okkkkkkkkkko..', ...MELENA_A, ...VESTIDO }, { 0: '.....kkkkkk.....', 1: '.....KKKfKK.....', 2: '..okkkkkkkkkko..', ...MELENA_L, ...VESTIDO_L }],
+const PANUELO: [string, string][] = [['#f0e8d8', '#c85a4a'], ['#d85a4a', '#f4e4c0'], ['#6a9ac8', '#f0f4ff'], ['#e8c050', '#8a4a2a']];
+const CLASE_HAB: ((k: string, K: string) => Partial<Persona>)[] = [
+  () => ({ peinado: 'corto', camisa: '#efe6d2' }),
+  () => ({ peinado: 'corto', sombrero: 'paja', tocado: '#e2c172' }),
+  () => ({ peinado: 'calvo', sombrero: 'capucha', barba: 'perilla' }),
+  () => ({ peinado: 'largo', ella: true, vestido: true }),
+  () => ({ peinado: 'mono', ella: true, vestido: true, delantal: '#f4eee0' }),
+  (k, K) => ({ peinado: 'corto', ella: true, vestido: true, delantal: '#e8dcc4', sombrero: 'panuelo', tocado: k, tocado2: K }),
+  () => ({ peinado: 'trenzas', ella: true, vestido: true }),
+  () => ({ peinado: 'calvo', barba: 'barba', delantal: '#7a5030' }),
+  () => ({ peinado: 'corto', sombrero: 'gorra', tocado: '#6a5a4a', barba: 'bigote', camisa: '#e8e0cc' }),
+  () => ({ peinado: 'corto', barba: 'larga', pelo: '#e8e4da' }),
+  () => ({ peinado: 'corto', barba: 'bigote', sombrero: 'chistera', tocado: '#2a2630', camisa: '#f4eee0', capa: '#38303c', hebilla: '#f2c230' }),
+  (k, K) => ({ peinado: 'largo', ella: true, vestido: true, sombrero: 'dama', tocado: k, tocado2: K, cuello: '#f4eee0' }),
 ];
-const conFilas = (b: string[], f: Filas) => b.map((x, i) => f[i] ?? x);
-const PANUELO: [string, string][] = [['#f0e8d8', '#c8bca4'], ['#d85a4a', '#9a3a30'], ['#6a9ac8', '#44709a'], ['#e8c050', '#b08a28']];
-/** habitante[variante][direccion][frame] (mismas direcciones que el Rey). */
+/** habitante[variante][direccion][frame] (mismas direcciones que el Rey; fotogramas: de pie, paso, zancada, zancada contraria). */
 export const habitante: HTMLCanvasElement[][][] = [];
 export const NUM_HABITANTES = 8 * CLASES_HAB;
 export function crearHabitantes() {
   for (let v = 0; v < NUM_HABITANTES; v++) {
-    const [r, R] = ROPA_HAB[v % ROPA_HAB.length], clase = Math.floor(v / ROPA_HAB.length) % CLASES_HAB, [cab, fa, fe, fl] = CLASE_HAB[clase], [k, K] = PANUELO[(v * 5 + clase) % 4];
-    const pal = { o: '#2a1c14', s: PIEL_HAB[(v * 7) % 3], e: '#2a1c14', r, R, h: clase === 9 ? '#e8e4da' : PELO_HAB[(v * 3) % PELO_HAB.length], g: '#e2c172', b: '#4a3020', w: '#f4eee0', k, K, c: '#6a5a4a', C: '#443a30', t: '#2e2a34', T: '#8a2a2a', f: '#e04a8a' };
-    const AB = conFilas(HAB_ABAJO(cab), fa), AR = conFilas(HAB_ARRIBA(cab), fe), LA = conFilas(HAB_LADO(cab), fl);
-    habitante[v] = [
-      [arte([...AB, ...PIES_A], pal), arte([...AB, ...PIES_B], pal)],
-      [arte([...AR, ...PIES_A], pal), arte([...AR, ...PIES_B], pal)],
-      [arte([...LA, ...LADO_A], pal), arte([...LA, ...LADO_B], pal)],
-      [arte(espejo([...LA, ...LADO_A]), pal), arte(espejo([...LA, ...LADO_B]), pal)],
-    ];
+    const [r, R] = ROPA_HAB[v % ROPA_HAB.length], clase = Math.floor(v / ROPA_HAB.length) % CLASES_HAB, [k, K] = PANUELO[(v * 5 + clase) % 4];
+    const q: Persona = { piel: PIEL_HAB[(v * 7) % 3], pelo: PELO_HAB[(v * 3) % 4 + (v % 11 === 5 ? 1 : 0)], ojos: ['#2a1c14', '#2f5a86', '#3a6a3a', '#4a2e1a'][v % 4], ropa: r, ropa2: R, calza: ['#5a4a3a', '#4a4a5a', '#6a5236'][v % 3], bota: '#4a3020', cinto: '#4a3020', peinado: 'corto', ...CLASE_HAB[clase](k, K) };
+    if (clase === 2) { q.tocado = R; q.tocado2 = R; }
+    habitante[v] = [[], [], [], []];
+    for (let dir = 0; dir < 4; dir++) for (let fr = 0; fr < 4; fr++) perezosa(habitante[v][dir], fr, () => persona(q, dir, fr, 2)); // cada fotograma se dibuja la primera vez que se ve
   }
 }
 
