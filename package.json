@@ -5,8 +5,9 @@
   "type": "module",
   "description": "Era de las Guerras — city builder 2D online con ejército (fantasía + steampunk)",
   "scripts": {
-    "dev": "vite --port 5200",
-    "build": "tsc -b && vite build",
+    "mundo3d": "node scripts/hornear3d.mjs",
+    "dev": "node scripts/hornear3d.mjs && vite --port 5200",
+    "build": "tsc -b && node scripts/hornear3d.mjs && vite build",
     "preview": "vite preview --port 5201",
     "typecheck": "tsc -b",
     "test": "vitest run --testTimeout=60000",

@@ -3,16 +3,16 @@ import { Escena, azar, liso, type Punto, type Tinta, type V3 } from './modelo';
 export { P };
 import { P, casaIso, cuerpo, enlucido, fachada, mata, mod, puerta, silleria, tabla, tejas, ventana, viga, type OpcionesCasa } from './casas';
 
-export const T = 48, N = 23, ESC = 42, MEDIO = (N * T) / 2; // casilla, casillas por lado, alto de cada terraza
+export const T = 48, ESC = 42; export let N = 23, MEDIO = (N * T) / 2; // casilla, casillas por lado, alto de cada terraza
 /** esquina de la casilla en el mundo (centrado en 0) */
 export const W = (i: number) => i * T - MEDIO;
 export const ruido = (x: number, y: number, s: number) => { const i = Math.floor(x), j = Math.floor(y), f = (t: number) => t * t * (3 - 2 * t), u = f(x - i), v = f(y - j), a = azar(i, j, s), b = azar(i + 1, j, s), c = azar(i, j + 1, s), d = azar(i + 1, j + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
 
 // ---------------- El mapa ----------------
 /** un mapa: lo que cambia de un sitio a otro. El suelo, las orillas y los acantilados se levantan igual para todos */
-export interface Mapa { agua: (i: number, j: number) => boolean; nivel: (i: number, j: number) => number; escaleras: [number, number, 0 | 1][]; caminos: Set<string>; plaza: (i: number, j: number) => boolean; firme: Tinta; peldano: string[]; sinPenas: (i: number, j: number) => boolean; cerrado: (i: number, j: number) => boolean }
+export interface Mapa { agua: (i: number, j: number) => boolean; nivel: (i: number, j: number) => number; escaleras: [number, number, 0 | 1][]; caminos: Set<string>; plaza: (i: number, j: number) => boolean; firme: Tinta; peldano: string[]; sinPenas: (i: number, j: number) => boolean; cerrado: (i: number, j: number) => boolean; lado?: number }
 let MAPA: Mapa;
-export const ponerMapa = (m: Mapa) => { MAPA = m; ESCALERAS = m.escaleras; TRANSITABLE = [...m.caminos].map((k) => k.split(',').map(Number) as [number, number]).filter(([i, j]) => !m.cerrado(i, j)); };
+export const ponerMapa = (m: Mapa) => { MAPA = m; N = m.lado ?? 23; MEDIO = (N * T) / 2; ESCALERAS = m.escaleras; TRANSITABLE = [...m.caminos].map((k) => k.split(',').map(Number) as [number, number]).filter(([i, j]) => !m.cerrado(i, j)); };
 export const esAgua = (i: number, j: number) => MAPA.agua(i, j);
 export const nivel = (i: number, j: number): number => (i < 0 || j < 0 || i >= N || j >= N ? -1 : MAPA.nivel(i, j));
 export const esCamino = (i: number, j: number) => MAPA.caminos.has(i + ',' + j);
