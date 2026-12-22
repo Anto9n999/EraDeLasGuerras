@@ -9947,7 +9947,7 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
     for (const t of estado.eco.transportistas ?? []) if (t.estado !== 'libre' && enV(t.x, t.y)) objs.push({ y: t.y, p: true, f: () => dibujarTransportista(t) });
   }
   if (zDet() >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); if (enV(p.ruta[i][0], p.ruta[i][1])) objs.push({ y: p.ruta[i][1], p: true, f: () => dibujarCiudadano(p) }); } }
-  for (const u of estado.mil.unidades) if (enV(u.x, u.y) && !(lejos3 && s < 5 && u.bando === 'salvaje')) objs.push({ y: u.y, p: (ESCALA_BESTIA[u.tipo] ?? 1) < 1.3 && !u.reySaurio && !u.nombre && u.tipo !== 'jefe', g: (ESCALA_BESTIA[u.tipo] ?? 1) > 2, f: () => dibujarUnidad(u) });
+  for (const u of estado.mil.unidades) if (enV(u.x, u.y) && !(lejos3 && s < 5 && u.bando === 'salvaje')) objs.push({ y: u.y, p: (ESCALA_BESTIA[u.tipo] ?? 1) < 1.3 && !u.reySaurio && !u.nombre && u.tipo !== 'jefe', g: (ESCALA_BESTIA[u.tipo] ?? 1) > 2, f: s >= 5 && (ARD.esBarco(u.tipo) || BE.esBarcoEnemigo(u.tipo)) ? () => { const [a, b] = aPantalla(cam, u.x, u.y); inclinar(a, b, u.x, u.y); dibujarUnidad(u); ctx.restore(); } : () => dibujarUnidad(u) });
   if (caidos.length) objs.push({ y: -1e9, f: dibujarCaidos }); // v0.99.276: los caídos, debajo de los vivos
   for (const { d, p } of poblacionesVisibles()) { letrero(p.y + 1.5 + (cam.s >= 5 ? CN.RADIO[p.capital ? 'capital' : 'aldea'] : 0), () => dibujarImperio(d, p)); if (cam.s >= 5) piezasCiudad(objs, d.id, p.x, p.y, p.capital ? 'capital' : 'aldea'); }
   if (!m3) for (const k of campamentosVisibles()) objs.push({ y: k.y + 1, g: true, f: () => dibujarCampamento(k) });
@@ -10231,13 +10231,16 @@ const ADORNOS3 = new Set<string>(['cripta', 'templo', 'forja', 'nido', 'cubil'])
 /** los jefes marinos siguen siendo un remolino pintado en el agua */
 const leyenda3 = (l: LY.Guarida | LY.Ruina) => !('jefe' in l && LY.jefeMarino(l.jefe));
 
+let quietas3: { f: string; s: Set<number> } = { f: '', s: new Set() }, calleEn3: (x: number, y: number) => number = () => -1, estelas3: { x: number; y: number; r: number; t: number }[] = [], tEstela = 0;
+/** VISTA 3D: lo que flota se inclina con la ola. Hay que llamar a ctx.restore() después */
+function inclinar(x: number, y: number, wx: number, wy: number) { ctx.save(); if (!en3D() || lejos3) return; const o = v3d!.ola(wx, wy), g = v3d!.motor.cam.giro, a = Math.round(Math.atan((o.px * Math.sin(g) - o.py * Math.cos(g)) * 0.9) * 24) / 24; if (a) { ctx.translate(x, y); ctx.rotate(-a); ctx.translate(-x, -y); } }
 function dibujar3D(dt: number) {
   const v = v3d!, c = estado.ciudad, eds = estado.eco.edificios, era = eraVista(), e = esc3(), ahora = performance.now(), sReal = cam.s, calles = caminosSet();
   if (!antes3D || $('juego3d').hidden) { antes3D = true; $('juegolejos').hidden = true; $('juego3d').hidden = false; document.body.classList.add('en3d'); tCeldas = tCapa3 = 0; }
   if (c && tamPendiente) { tamPendiente = false; c.tam = tamQueCabe(c); }
   v.medir(cam.W, cam.H); v.motor.cam.esc = e; let ocupa: Set<number> | null = null; const kc = castillo3(), sit = kc.length ? [...sitios3D(), ...kc] : sitios3D();
   const libre = (x: number, y: number) => { if (!ocupa) { ocupa = new Set(calles); for (const q of patios) ocupa.add(K.clave(q.x, q.y)); for (const m of estado.eco.muros ?? []) ocupa.add(m.k); for (const m of estado.eco.alcazar ?? []) ocupa.add(m.k); for (const b of eds) for (const [i, j] of HU.casillas(b)) ocupa.add(K.clave(i, j)); if (c) { const r = rectCastillo(c); for (let j = r.y; j <= r.y + r.h; j++) for (let i = r.x - 1; i <= r.x + r.w; i++) ocupa.add(K.clave(i, j)); } for (const q of sit) if (q.rad) { const h = Math.min(q.rad, 3); for (let j = -h; j <= h; j++) for (let i = -q.rad; i <= q.rad; i++) ocupa.add(K.clave(Math.floor(q.x) + i, Math.floor(q.y) + j)); } for (const q of ciudadesCerca) for (const [a, b] of q.celdas) ocupa.add(K.clave(a, b)); } return !ocupa.has(K.clave(x, y)); };
-  { const l = estado.eco.caminos ?? [], z = estado.eco.calzadas, f = `${firmaUnidas}|${l.length}:${l.at(-1) ?? 0}|${z?.length ?? 0}:${z?.at(-1) ?? 0}|${era}`; if (f !== firmaCalle3) { firmaCalle3 = f; const s = new Set(l), t = caminosSet(), g = new Set(z ?? []); v.calles(era, (x, y) => { if (!s.has(K.clave(x, y))) return -1; const n = M.nivelEn(x, y), une = (a: number, b: number) => t.has(K.clave(x + a, y + b)) && (M.tipoEn(x + a, y + b) === T.ESCALERA || M.nivelEn(x + a, y + b) === n); return (une(0, -1) ? 1 : 0) | (une(1, 0) ? 2 : 0) | (une(0, 1) ? 4 : 0) | (une(-1, 0) ? 8 : 0) | (g.has(K.clave(x, y)) ? 16 : 0); }); } }
+  { const l = estado.eco.caminos ?? [], z = estado.eco.calzadas, f = `${firmaUnidas}|${l.length}:${l.at(-1) ?? 0}|${z?.length ?? 0}:${z?.at(-1) ?? 0}|${era}`; if (f !== firmaCalle3) { firmaCalle3 = f; const s = new Set(l), t = caminosSet(), g = new Set(z ?? []); v.calles(era, calleEn3 = (x, y) => { if (!s.has(K.clave(x, y))) return -1; const n = M.nivelEn(x, y), une = (a: number, b: number) => t.has(K.clave(x + a, y + b)) && (M.tipoEn(x + a, y + b) === T.ESCALERA || M.nivelEn(x + a, y + b) === n); return (une(0, -1) ? 1 : 0) | (une(1, 0) ? 2 : 0) | (une(0, 1) ? 4 : 0) | (une(-1, 0) ? 8 : 0) | (g.has(K.clave(x, y)) ? 16 : 0); }); } }
   v.preparar(cam.x, cam.y, eds, era, c, libre, cam.y >= M.Y_SUP ? vistoSubt : visto, dt, `${calles.size},${estado.eco.muros?.length ?? 0},${AZ.firma(estado.eco)}`, patios, tramosMuro(), sit);
   { const luz = luzAhora(), h = CL.horaDe(Date.now()), k = Math.round(h * 20) + luz * 1000; if (cam.y >= M.Y_SUP) sol3 = -1; else if (k !== sol3) { sol3 = k; v.motor.ponerSol(climaForzado.luz !== undefined ? (luz > 0.8 ? 11 : 19.5) : h, luz); } }
   cam.s = MP3 * e; MP.ponerProyeccion(null);
@@ -10281,6 +10284,10 @@ function dibujar3D(dt: number) {
     const luces: number[][] = []; if (c && estado.mil.rey.muerto <= 0) luces.push([...v.sitio(estado.rey.x, estado.rey.y), estado.rey.y >= M.Y_SUP ? 0.9 : 0.7, 1]); for (const b of eds) if (b.tipo === 'farola' && b.obra <= 0 && !v.tieneModelo(b.tipo, era) && Math.abs(b.x - cam.x) < 24 && Math.abs(b.y - cam.y) < 24) luces.push([...v.sitio(b.x + 1, b.y + 1), 0.9, 1]); v.motor.ponerExtras(luces);
   }
   v.fantasma(colocando && cr ? { tipo: colocando, x: cr.x, y: cr.y, rot: rotNuevo, mal: !!no, era } : null); if (pintandoCamino && trazo === 'castillo' && (plan || tramo)) { const q = plan?.quitar ?? tramo?.quitar ?? false; v.marcar(casillasPlan().map((k) => { const [x, y] = K.deClave(k), p = AZ.en(estado.eco, x, y); return [x, y, p && p !== 'j' ? p.length * PLANTA + 24 : 0, veredicto(x, y, q) === 'ok']; })); } v.elegir(seleccion);
+  { // el mar: más bravo con tormenta, quieto entre los muelles y con la estela de los barcos
+    const mu = estado.eco.muelles ?? [], f = `${mu.length}:${mu.at(-1) ?? 0}`; if (f !== quietas3.f) { quietas3 = { f, s: new Set(mu) }; v.motor.ponerMar(new Int16Array(0)); v.calles(era, calleEn3); }
+    const mal = !!MRA.tormentaEn(cam.x, cam.y, ahoraMar()) || tiempoRey === 'tormenta' || tiempoRey === 'monzon' || tiempoRey === 'ventisca'; if (ahora > tEstela) { tEstela = ahora + 260; estelas3 = estelas3.filter((q) => ahora - q.t < 3600); const pon = (x: number, y: number, r: number) => { const u = estelas3.find((q) => Math.hypot(q.x - x, q.y - y) < 0.55); if (!u && v.ola(x, y).z !== 0) estelas3.unshift({ x, y, r, t: ahora }); }; if (estado.mil.navegando) pon(estado.rey.x, estado.rey.y, 15); for (const u of estado.mil.unidades) if ((ARD.esBarco(u.tipo) || BE.esBarcoEnemigo(u.tipo)) && Math.hypot(u.x - cam.x, u.y - cam.y) < 26) pon(u.x, u.y, 17); estelas3.length = Math.min(16, estelas3.length); }
+    v.oleaje(mal ? 1.5 : tiempoRey === 'lluvia' ? 1.2 : 1, (x, y) => quietas3.s.has(K.clave(x, y)), estelas3.map((q) => { const e = (ahora - q.t) / 3600; return { x: q.x, y: q.y, r: q.r + e * 26, f: (1 - e) * 0.9 }; })); }
   v.motor.dibujar(ahora);
   // 3) encima, en 2D: letreros, disparos, órdenes, flechas y tiempo
   MP.ponerProyeccion(cam, v.aPantalla); ctx.clearRect(0, 0, cam.W, cam.H);
@@ -10830,6 +10837,7 @@ function dibujarRey() {
     ctx.fill();
     let alto = 0;
     const nav = !!estado.mil.navegando;
+    if (nav) inclinar(rx, ry, r.x, r.y); // el barco y quien va dentro se mecen con las olas
     if (nav) { dibujarBarco(rx, ry, k, false); alto = Math.round(3 * k); }
     if (mont && !nav) {
       // la bestia debajo, el Rey sentado encima
@@ -10868,7 +10876,7 @@ function dibujarRey() {
     { const ar = estado.reino.equipo.armadura; if (ar === 'ru_capa_nadie' || ar === 'ru_armadura_vacia') LSG.aspectoUnico(ctx, ar, rx - 8 * k, ry - 15 * k - alto, k, r.dir, performance.now()); } // v0.99.377
     if (gritoHasta > Date.now()) { ctx.save(); ctx.strokeStyle = 'rgba(255,90,50,0.7)'; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.arc(rx, ry - 6 * k, (12 + Math.sin(performance.now() / 120) * 2) * k, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
     if (nav) dibujarBarco(rx, ry, k, true);
-    dibujarEspada(rx, ry - alto, k);
+    dibujarEspada(rx, ry - alto, k); if (nav) ctx.restore();
     const vmax = C.vidaRey(estado.mil);
     if (estado.modo === 'rey') anilloResistencia(rx + 11 * k, ry - 17 * k - alto, k);
     else if (estado.mil.rey.vida < vmax - 0.5) barraVida(rx, ry - 19 * k - alto, 14 * k, estado.mil.rey.vida / vmax, true);

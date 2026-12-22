@@ -7,7 +7,8 @@ import { ARTE, rgb } from './cuevas';
 import { SUBT_H, SUBT_W, enImperio } from '../mundo/subterraneo';
 import * as MP from '../render/mapa';
 import type { Motor } from './motor';
-import { FRONDOSOS, arboleda } from './relieve';
+import { FRONDOSOS, TIERRA, arboleda } from './relieve';
+import { RAMPAS } from './oleaje';
 import { ARBOLES, FORMAS, arbolDe, az, escalon, ficha, sigue, simplifica, type NomForma, type Simple } from './maqueta';
 const T = M.T;
 /** alto de un nivel en casillas (igual que de cerca), píxeles de lado de la lámina del suelo y casillas por bloque de lectura */
@@ -66,7 +67,7 @@ void main(){ vec2 s=(floor(gl_FragCoord.xy)+.5-tam*.5)*px/k; vec2 dir=normalize(
  for(int i=0;i<30;i++){ p=p0+dir*z*cot; b=base(p); float h=alto(p,b); if(z<=h) break; ant=z; z=max(-.3,z-max(hN*.45,(z-h)*.4)); }
  for(int i=0;i<7;i++){ float m=(ant+z)*.5; if(m<=alto(p0+dir*m*cot,b)) z=m; else ant=m; }
  p=p0+dir*z*cot; float hs=alto(p,b),pant=hN*A*k/px; vec2 w=p+vec2(o2); vec3 col,n=vec3(0.,0.,1.); bool agua=b.y>.5,pared=suav<.5&&hs-z>max(px/k*1.1,.03); float nivel=floor(b.x+.5),luz; uint ty=bioma(p,agua);
- if(agua){ float da; col=fila(ty,0.)*(b.y<.86&&paso.x<6.?1.16:1.); col*=ru(w/paso.x*vec2(.05,.09)+vec2(t*.02,t*.011))>.55?1.035:1.; if(cueva>.5&&fila(ty,15.).b>.5){ float g=abs(ru(w/paso.x*.4+t*.03)-.5); col=g<.06?vec3(1.,.66,.22):vec3(.56,.17,.1); } if(b.y<.6&&paso.x<6.) col=cueva>.5&&fila(ty,15.).b>.5?vec3(1.,.66,.22):mix(col,vec3(.93,.97,1.),.7); }
+ if(agua){ float da; col=fila(ty,0.)*(b.y<.86&&paso.x<6.?1.16:1.); { vec2 m=w/paso.x; float on=sin(dot(m,vec2(.31,.2))+ru(m*.045)*7.-t*.35),ma=ru(m*vec2(.03,.05)+vec2(t*.01,0.)); col*=cueva>.5?1.:(on>.62&&ma>.42?1.075:on<-.72&&ma<.6?.95:1.); } if(cueva>.5&&fila(ty,15.).b>.5){ float g=abs(ru(w/paso.x*.4+t*.03)-.5); col=g<.06?vec3(1.,.66,.22):vec3(.56,.17,.1); } if(b.y<.6&&paso.x<6.) col=cueva>.5&&fila(ty,15.).b>.5?vec3(1.,.66,.22):mix(col,vec3(.93,.97,1.),.7); }
  else { float q=fila(ty,15.).g; col=fila(ty,min(nivel,11.)); col*=ru(w/paso.x*.07)*.75+ru(w/paso.x*.19+7.)*.25>.52?1.05:.97; // dos tonos en manchas grandes
   if(cueva<.5) col=mix(col,fila(ty,14.),step(.22,b.z)*.2); if(cueva>.5){ if(b.y>.12) col*=.66; } else if(b.y>(suav>0.?.3:.16)&&q<.5&&nivel<3.) col=vec3(.9,.8,.56); }
  if(pared){ vec2 e=vec2(paso.x*.45,0.); vec2 g=vec2(base(p+e).x-base(p-e).x,base(p+e.yx).x-base(p-e.yx).x); n=normalize(vec3(-g,.1)+vec3(1e-4,0.,0.)); if(abs(dot(n.xy,dir))<.3) n=vec3(0.,0.,1.); else { vec3 ro=mix(fila(ty,13.),fila(ty,12.),step(.62,fract(z/hN))); col=mix(col*.74,ro,smoothstep(5.,9.,pant)); } }
@@ -90,6 +91,8 @@ ${arbol ? ` float r=abs(dato.w)*(dato.w>0.?exp2(crece):1.-crece),g=fract(dato.x*
 const FRAG_COSA = `#version 300 es
 precision highp float; flat in vec3 col; uniform float sombra; uniform vec3 osc; layout(location=0) out vec4 sal; void main(){ sal=vec4(sombra>.5?osc:col,1.); }`;
 
+/** el mar de lejos, con los mismos azules que de cerca */
+const rgbDe = (c: string): number[] => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), MAR_LEJOS: Record<number, number[]> = { [T.PROFUNDO]: rgbDe(RAMPAS.mar[2]), [T.COSTA]: rgbDe(RAMPAS.mar[3]), [T.ARRECIFE]: rgbDe(RAMPAS.mar[4]), [T.MAR_BRAVO]: rgbDe(RAMPAS.bravo[2]), [T.MAR_HELADO]: rgbDe(RAMPAS.helado[3]) };
 interface Rejilla { p: number; o: [number, number]; d: Uint8Array; tex: WebGLTexture; /** nivel y agua suavizados con las celdas vecinas */ s: Uint8Array; liso: WebGLTexture; hechos: Uint8Array; /** el nivel más alto leído */ tope: number; falta: number[]; sucia: boolean; subida: number }
 /** una pieza de la maqueta: modelo, sitio, altura, giro y colores. bx, by: de dónde cuelga (al agrandarse, crece desde ahí); g: tamaño */
 export interface Pieza { m: string; x: number; y: number; z: number; r: number; t?: [string, string, string]; bx?: number; by?: number; g?: number }
@@ -147,7 +150,7 @@ export function crearLejos(lienzo: HTMLCanvasElement, motor: Motor, mascara: HTM
   function pintarPaleta() { const e = String(MP.estacionMapa()); if (e === est) return; est = e; const d = new Uint8Array(16 * FILAS * 4), frio = e === 'invierno', P = motor.C.paletas[motor.C.hierba].map((c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16))), hex = (c: string) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16));
     for (let t = 0; t < M.NUM_TIPOS; t++) { const pon = (x: number, c: number[]) => { for (let j = 0; j < 3; j++) d[(t * 16 + x) * 4 + j] = Math.max(0, Math.min(255, Math.round(c[j]))); d[(t * 16 + x) * 4 + 3] = 255; }, agua = M.esAgua(t), nieva = frio && (VERDES.has(t) || HELADOS.has(t));
       const prado = MP.rgbSuelo(T.PRADERA, 1), claro = t === T.BOSQUE || t === T.SELVA || t === T.SECUOYAS ? 0.7 : t === T.TAIGA ? 0.45 : 0; /* los bosques, más parecidos al prado: los árboles ya dicen que es bosque */
-      for (let n = 0; n < 12; n++) { const f = 1 + (n - 1) * 0.03, c = agua ? MP.colorAgua(t) : nieva ? MP.rgbSuelo(t, n).map((q, i) => q * 0.2 + [212, 222, 240][i] * 0.8) : HIERBA.has(t) && (e === 'verano' || e === 'primavera') ? P[4].map((q, i) => q * 0.42 + P[3][i] * 0.58) : MP.rgbSuelo(t, n); pon(n, agua ? c : c.map((q, i) => (nieva ? q : q * (1 - claro) + prado[i] * claro) * f * 0.95)); }
+      for (let n = 0; n < 12; n++) { const f = 1 + (n - 1) * 0.03, c = agua ? MAR_LEJOS[t] ?? MP.colorAgua(t) : nieva ? MP.rgbSuelo(t, n).map((q, i) => q * 0.2 + [212, 222, 240][i] * 0.8) : HIERBA.has(t) && (e === 'verano' || e === 'primavera') ? P[4].map((q, i) => q * 0.42 + P[3][i] * 0.58) : TIERRA[t] ?? MP.rgbSuelo(t, n); pon(n, agua ? c : c.map((q, i) => (nieva ? q : q * (1 - claro) + prado[i] * claro) * f * 0.95)); }
       if (t === T.LAVA_SUBT) { for (let n = 0; n < 12; n++) pon(n, [150, 44, 24]); pon(15, [0, 0, 255]); continue; }
       const [ba, , cl] = t === T.AGUA_SUBT ? ['#4a5266', '', '#5c6478'] : MP.coloresRoca(t, 2); pon(12, hex(cl).map((q, i) => q * 0.5 + hex(ba)[i] * 0.5)); pon(13, hex(ba).map((q) => q * 0.86)); let c = COPA[t] ?? MP.rgbSuelo(t, 0).map((q) => q * 0.72); if (e === 'otono' && !PINOS.has(t) && VERDES.has(t) && t !== T.SELVA) c = [206, 128, 52]; if (e === 'primavera' && t === T.BOSQUE) c = [82, 170, 70]; pon(14, c); pon(15, [PINOS.has(t) ? 255 : HIERBA.has(t) ? 120 : VERDES.has(t) ? 4 : 0, nieva || HELADOS.has(t) || t === T.GLACIAR ? 255 : 0, nieva ? 255 : 0]); }
     ARTE.forEach((A, b) => { const pon = (t: number, x: number, c: number[]) => d.set([...c.map((q) => Math.max(0, Math.min(255, Math.round(q)))), 255], (t * 16 + x) * 4), r = rgb(A.roca), g = BOSQUE_SUBT[b]; for (const [t, c, k] of [[M.SUELO_SUBT + b, rgb(A.piso).map((q, i) => q * 0.72 + rgb(A.manto)[i] * 0.28), 1], [ROCA + b, r, 0.62]] as const) { for (let n = 0; n < 12; n++) pon(t, n, c.map((q) => q * (t < ROCA ? k * (0.94 + n * 0.04) : Math.max(0.16, k - Math.max(0, n - 2) * 0.13)))); pon(t, 12, r.map((q) => q * 0.86)); pon(t, 13, r.map((q) => q * 0.66)); pon(t, 14, rgb(g.t[0])); pon(t, 15, [g.pico ? 255 : 0, 0, 0]); } });
