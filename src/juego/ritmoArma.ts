@@ -55,7 +55,6 @@ export const aMarca = (a: number) => Math.min(a, 1 - a);
 /** ¿acierta? con un trozo (armas cortas) o dos opuestos (armas largas) */
 export const acierta = (a: number, doble: boolean) => aMarca(a) <= VENTANA || (doble && aMarca((a + 0.5) % 1) <= VENTANA);
 /** el golpe pesado (al fallar el ritmo): más daño y empuje, más lento */
-export const PESADO = { mult: 1.3, cd: 1.35, empuje: 1.6 };
 /** otro patrón distinto del actual */
 export function otroPatron(actual: number, rnd: () => number): number {
   const n = Math.floor(rnd() * (PATRONES.length - 1));

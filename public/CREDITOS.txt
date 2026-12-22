@@ -24,6 +24,12 @@ Música
   https://opengameart.org/content/the-lords-court
 - RandomMind — "Fantasy: Lament for a Warrior's Soul" (finales trágicos de las historias). CC0 (v0.99.128).
   https://opengameart.org/content/fantasy-lament-for-a-warriors-soul
+- Música tranquila de la ciudad (v0.99.407), todo CC0:
+  Écrivain — "Meadow Thoughts". https://opengameart.org/content/meadow-thoughts
+  cynicmusic — "Town Theme RPG" y "November Snow". https://opengameart.org/content/town-theme-rpg https://opengameart.org/content/november-snow
+  Yoiyami — "Sunset Plains". https://opengameart.org/content/sunset-plains
+  Kistol — "Bluebonnet" y "Forget Me Not". https://opengameart.org/content/bluebonnet https://opengameart.org/content/forget-me-not
+  Zane Little Music — "Hush Hamlet". https://opengameart.org/content/hush-hamlet
 
 Efectos (v0.99.128)
 - Kenney — "RPG Audio": puerta, pasos y páginas. CC0. https://opengameart.org/content/50-rpg-sound-effects

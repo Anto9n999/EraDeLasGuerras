@@ -379,6 +379,7 @@ export interface Unidad {
   id: number; tipo: TipoU; bando: Bando; x: number; y: number; vida: number; cd: number;
   /** v0.99.150: lleva estabilizadores polares (cruza las turbulencias de la Z4) */
   polar?: boolean;
+  /** segundos que le quedan de levantar el arma antes de pegar al Rey */ amago?: number;
   campamento?: string; horda?: boolean; flip: boolean; paso: number; golpe: number;
   /** v0.99.141: villano de historia con nombre propio */
   nombre?: string;
@@ -555,6 +556,7 @@ export const BOTIN: Partial<Record<Recurso, number>>[] = [
 
 // ---------------- Mundo del combate ----------------
 export interface Entorno {
+  /** segundos que un enemigo cuerpo a cuerpo levanta el arma antes de pegar al Rey (0 = pega al instante): da tiempo a esquivar o a parar */ amago?: number;
   /** v0.99.65: lo que para la armadura del Rey por tipo de daño (0-0,75) y daño que devuelve (púas) */ resistRey?: Partial<Record<AG.TipoDano, number>>; espinasRey?: number;
   rey: { x: number; y: number };
   ciudad: { x: number; y: number; radio: number; nivel: number } | null;
@@ -699,7 +701,7 @@ function danio(atac: Unidad, obj: TipoU | 'rey', bandoObj?: Bando) {
 /** ¿Puede `a` elegir a `b` como objetivo? */
 /** v0.99.382: a quién eligió cada unidad la última vez que miró (y hace cuánto) */
 const ultimaMirada = new WeakMap<Unidad, { t: number; e: Unidad; p: number }>();
-function hostiles(a: Bando, b: Unidad) {
+export function hostiles(a: Bando, b: Unidad) {
   if (b.vida <= 0 || a === b.bando) return false;
   if (b.bando === 'salvaje') return a === 'rey' && !(b.agotada! > 0);
   if (a === 'salvaje') return b.bando === 'rey';
@@ -1089,13 +1091,15 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
       const o = obj === 'rey' ? rey : obj, k = 2 / Math.max(0.3, dObj);
       tx = u.x + (u.x - o.x) * k; ty = u.y + (u.y - o.y) * k; u.flip = aIzquierda(o.x - u.x, o.y - u.y);
     } else if (obj) {
-      const o = obj === 'rey' ? rey : obj;
+      const o = obj === 'rey' ? rey : obj; if (u.amago !== undefined && obj !== 'rey') u.amago = undefined;
       // a las bestias grandes se las alcanza antes (son más anchas)
       const alc = d.alcance + (obj !== 'rey' && (obj.tipo === 'triceratops' || obj.tipo === 'iguana') ? 0.45 : 0);
-      if (dObj <= alc) {
+      if (u.amago !== undefined && dObj > alc + 0.5) { u.amago = undefined; u.cd = Math.max(u.cd, 0.5); u.golpe = 0.15; } // el Rey se ha apartado: golpea al aire
+      if (dObj <= alc || u.amago !== undefined) {
         tx = u.x; ty = u.y;
-        if (u.cd <= 0) {
-          u.cd = d.cd;
+        if (u.cd <= 0 && obj === 'rey' && env.amago && !d.distancia && (u.amago = (u.amago ?? env.amago) - dt) > 0) { /* levanta el arma */ }
+        else if (u.cd <= 0) {
+          u.cd = d.cd; u.amago = undefined;
           u.golpe = 0.15;
           let dmg = danio(u, obj === 'rey' ? 'rey' : obj.tipo, obj === 'rey' ? undefined : obj.bando);
           { const e = CD.especialDe(u.tipo); if (e) { const t0 = env.tipoEn?.(Math.floor(u.x), Math.floor(u.y)); dmg *= CD.factorEspecial(e, u, env.ahora, obj === 'rey' ? 1 : obj.vida / vidaMax(obj), dist(u, rey), t0 === T.RIO || t0 === T.CIENAGA); } } // v0.99.69

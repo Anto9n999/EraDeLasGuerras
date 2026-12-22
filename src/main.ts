@@ -995,7 +995,7 @@ function actualizarClima() {
   A.eraMusica(E.eraDe(estado.eco)); // v0.99.43
   { const h = CL.horaDe(t); A.momentoMusica(estado.emerg.aco.ceremoniaFin > Date.now() ? 'fiesta' : h >= 21 || h < 5 ? 'noche' : null); } // v0.99.94
   ambienteNpc(r.x, r.y); // v0.99.128
-  A.contextoMusica(estado.mil.navegando ? 'mar' : dentro ? (['primavera', 'otono'].includes(CL.estacionDe(t)) ? 'cosecha' : 'ciudad') : 'campo');
+  A.contextoMusica(estado.mil.navegando ? 'mar' : dentro || (cc && Math.hypot(cam.x - cc.x, cam.y - cc.y) < cc.radio + 2) ? 'ciudad' : 'campo');
 }
 /** v0.99.128: ambiente de las ciudades NPC: murmullo de gente cerca y gaviotas junto a los puertos. */
 function ambienteNpc(x: number, y: number) {
@@ -2154,6 +2154,16 @@ function proyectarTercera() {
 const teclas = new Set<string>();
 // ---------------- v0.99.211: vista RPG del Rey: resistencia, esquiva (toque de Mayús) y bloqueo (mantener Q) ----------------
 const resRey = RPG.nuevaRes();
+/** v0.99.407 LUCHA: hacia dónde mira el Rey (en el mapa), golpe guardado si se pulsa antes de tiempo, combo de tres y embestida corta hacia el blanco */
+let miraRey: [number, number] = [0, 1], colaGolpe = 0, comboN = 0, comboT = 0, ladoTajo = 1, ratonPx: [number, number] | null = null;
+const embiste = { t: 0, vx: 0, vy: 0 };
+/** enemigos que retroceden: se dibujan deslizándose desde donde estaban */
+const desliz = new Map<number, { dx: number; dy: number; t: number }>();
+const DESLIZ_S = 0.16;
+/** un vector del mapa, tal como se ve en la pantalla (derecha, abajo) */
+function aVista(dx: number, dy: number): [number, number] { if (!en3D()) return [dx, dy]; const g = v3d!.motor.cam.giro, S = Math.sin(g), C = Math.cos(g); return [dx * S - dy * C, dx * C + dy * S]; }
+/** hacia dónde mira el Rey en la pantalla: 0 abajo, 1 arriba, 2 derecha, 3 izquierda */
+function dirRey(): 0 | 1 | 2 | 3 { const [a, b] = aVista(...miraRey); return Math.abs(b) > Math.abs(a) * 1.05 ? (b > 0 ? 0 : 1) : a > 0 ? 2 : 3; }
 let dashT = 0, dashCd = 0, invulT = 0, dashX = 0, dashY = 1, shiftT = 0, guardiaRotaT = 0, ultDX = 0, ultDY = 1;
 const DIRV: [number, number][] = [[0, 1], [0, -1], [1, 0], [-1, 0]];
 const bloqueando = () => estado.modo === 'rey' && (teclas.has('KeyQ') || botonRey === 3) && guardiaRotaT <= 0 && estado.mil.rey.muerto <= 0 && !estado.mil.navegando;
@@ -2162,13 +2172,13 @@ function dashRey() {
   if (!RPG.gastar(resRey, RPG.RES.dash)) { A.sonar('golpe', 0.3); return; }
   const m = Math.hypot(ultDX, ultDY) || 1;
   dashX = ultDX / m; dashY = ultDY / m; dashT = RPG.DASH.dur; invulT = RPG.DASH.invul; dashCd = RPG.DASH.cd * alturaRey().esquiva;
-  A.sonar('clic', 0.5); if (estRey.t.quemadura) { EA.limpiar(estRey, ['quemadura']); JG.flotar(estado.rey.x, estado.rey.y - 1.8, 'Apagado', '#ffd0a0'); } JG.polvo(estado.rey.x, estado.rey.y, 12); JG.estallido(estado.rey.x, estado.rey.y - 0.5, 6, ['#ffffff', '#e8f0ff'], 2, { g: 0, vida: 0.25, t: 0.12 }); // v0.99.221: nube y estela
+  embiste.t = 0; colaGolpe = 0; miraRey = [dashX, dashY]; A.sonar('clic', 0.5); if (estRey.t.quemadura) { EA.limpiar(estRey, ['quemadura']); JG.flotar(estado.rey.x, estado.rey.y - 1.8, 'Apagado', '#ffd0a0'); } JG.polvo(estado.rey.x, estado.rey.y, 12); JG.estallido(estado.rey.x, estado.rey.y - 0.5, 6, ['#ffffff', '#e8f0ff'], 2, { g: 0, vida: 0.25, t: 0.12 }); // v0.99.221: nube y estela
 }
 function defensaRey(d: number, desde?: { x: number; y: number }): number {
   if (invulT > 0) return 0; // esquivando: invulnerable
   d *= 1 - Math.min(0.5, SAB.bonoRey(estado.eco.saber).defensa); // v0.99.287: Piel de hierro (Árbol del Saber)
-  if (!bloqueando() || !desde) return d;
-  const r = estado.rey, [vx, vy] = DIRV[r.dir];
+  if (!bloqueando() || !desde) { if (estado.modo === 'rey' && desde && d >= 1) invulT = Math.max(invulT, 0.2); return d; } // un respiro tras cada golpe: una manada no lo clava en el sitio
+  const r = estado.rey, [vx, vy] = miraRey;
   const b = RPG.danoBloqueado(d, true, RPG.deFrente(r.x, r.y, vx, vy, desde.x, desde.y), resRey, paradaRey());
   if (escudoUsable() && b.dano < d) { // v0.99.226: lo parado lo aguanta el escudo; si se queda sin vida, se rompe un rato
     escudoVida.v -= d - b.dano; escudoVida.sinGolpe = 0;
@@ -6006,6 +6016,9 @@ let armaRey: 'espada' | 'hacha' = 'espada';
 let golpeVisto: import('./juego/armasGuerra').Golpe | null = null, colorGolpe = '';
 /** Dirección hacia el ratón (o el dedo) desde el Rey; null si no hay ratón sobre el mapa. */
 function haciaRaton(p = raton): [number, number] | null {
+  if (en3D() && !lejos3 && ratonPx) { // desde el pecho del Rey hasta el ratón, tal como se ve: así da igual lo alto que sea el terreno
+    const m = v3d!.motor.cam, [x, y] = v3d!.aPantalla(estado.rey.x, estado.rey.y), a = ratonPx[0] * dpr - x, b = (ratonPx[1] * dpr - y + MP3 * 0.45 * esc3()) / Math.max(0.25, Math.sin(m.alto)), S = Math.sin(m.giro), C = Math.cos(m.giro), k = 1 / ESC3D.pixeles(cam.s); const v: [number, number] = [(a * S + b * C) * k, (b * S - a * C) * k]; return Math.hypot(...v) > 0.05 ? v : null;
+  }
   if (!p) return null;
   const r = estado.rey, dx = p.x - r.x, dy = p.y - (r.y - 0.4);
   return Math.hypot(dx, dy) > 0.05 ? [dx, dy] : null;
@@ -6014,7 +6027,13 @@ function haciaRaton(p = raton): [number, number] | null {
 function mirarHacia(v: [number, number]) {
   const r = estado.rey, [dx, dy] = v;
   if (Math.abs(dx) > Math.abs(dy)) r.dir = dx > 0 ? 2 : 3; else r.dir = dy > 0 ? 0 : 1;
-  if (Math.abs(dx) > 0.2) reyMiraIzq = dx < 0;
+  const m = Math.hypot(dx, dy); if (m > 0.01) miraRey = [dx / m, dy / m]; const a = aVista(dx, dy)[0]; if (Math.abs(a) > 0.2 * m) reyMiraIzq = a < 0;
+}
+/** ayuda al apuntar: si hay un enemigo cerca de donde se golpea, el golpe va a él. Devuelve hacia dónde y a qué distancia está */
+function apuntar(v: [number, number], alcance: number): { v: [number, number]; d: number; u: Unidad | null } {
+  const r = estado.rey, m = Math.hypot(...v) || 1; let mejor: Unidad | null = null, nota = 1e9, dm = 0;
+  for (const u of estado.mil.unidades) { if (!C.hostiles('rey', u) && !(u.bando === 'salvaje' && !(u.agotada! > 0))) continue; const dx = u.x - r.x, dy = u.y - r.y, d = Math.hypot(dx, dy); if (d > alcance + 1.4) continue; const c = d < 0.4 ? 1 : (dx * v[0] + dy * v[1]) / d / m; if (c < 0.4) continue; const n = d * (1.8 - c); if (n < nota) { nota = n; mejor = u; dm = d; } }
+  return mejor ? { v: [mejor.x - r.x, mejor.y - r.y], d: dm, u: mejor } : { v, d: Infinity, u: null };
 }
 /** ESPADA: golpea a los enemigos y bestias del arco de delante (hacia el ratón si se usa el ratón). */
 /** v0.99.65: lo que para la armadura puesta del Rey (por tipo de daño) y las púas. */
@@ -6024,7 +6043,11 @@ function resistArmadura(): { resistRey?: Partial<Record<import('./juego/armasGue
 }
 function atacarRey(hacia?: [number, number] | null) {
   if (enInicio || estado.mil.rey.muerto > 0 || aturdidoRey() > 0) return;
+  if (estado.modo === 'rey' && (estado.mil.rey.cd > 0 || dashT > 0)) { colaGolpe = 0.3; return; } // pulsado antes de tiempo: sale en cuanto pueda
+  colaGolpe = 0;
   const r = estado.rey; if (infil) infil.ataca = true; if (salvo && !huidaHasta) salvo = ''; // v0.99.376: atacar descubre el disfraz
+  const disparo = !!estado.reino.equipo.arma && AR2.PIEZA_REY[estado.reino.equipo.arma]?.golpe?.forma === 'disparo';
+  let blancoD = Infinity; if (!disparo) { const q = apuntar(hacia ?? miraRey, (estado.reino.equipo.arma ? AR2.PIEZA_REY[estado.reino.equipo.arma]?.golpe?.alcance : 0) || C.ESPADA.alcance); if (q.u) { hacia = q.v; blancoD = q.d; } else hacia ??= miraRey; }
   if (hacia) mirarHacia(hacia);
   const antesJ = new Map<number, Unidad>(); for (const u of estado.mil.unidades) antesJ.set(u.id, comoEstaba(u));
   const pz = estado.reino.equipo.arma ? AR2.PIEZA_REY[estado.reino.equipo.arma] : undefined, g = pz?.golpe; // v0.99.65: cada arma golpea a su manera
@@ -6035,9 +6058,10 @@ function atacarRey(hacia?: [number, number] | null) {
   let gg = g, ritmoOk = false;
   if ((ms === 'rueda' || ms === 'rueda2') && estado.mil.rey.cd <= 0) {
     ritmoOk = RIT.acierta(anguloRitmo(), ms === 'rueda2');
-    if (ritmoOk) C.golpeRey.critico = true;
-    else { const b = g ?? GOLPE_BASE; gg = { ...b, mult: b.mult * RIT.PESADO.mult, cd: b.cd * RIT.PESADO.cd, empuje: b.empuje * RIT.PESADO.empuje }; }
+    if (ritmoOk) C.golpeRey.critico = true; // fuera de ritmo ya no se castiga: golpe normal
   }
+  // combo: el tercer golpe seguido pega más fuerte, más lejos y los manda atrás
+  const golpeN = comboT > 0 ? (comboN + 1) % 3 : 0; if (!disparo && !vara && estado.modo === 'rey') { const b = gg ?? GOLPE_BASE; gg = golpeN === 2 ? { ...b, mult: b.mult * 1.6, cd: b.cd * 1.5, empuje: b.empuje > 0 ? b.empuje * 2.2 : b.empuje, alcance: b.alcance * 1.12 } : { ...b }; }
   const esp = CLR.listo(estado.clase) && estado.mil.rey.cd <= 0 ? CLR.CLASES[estado.clase.actual!].especial : null; if (esp) gg = esp.golpe; // v0.99.365: golpe especial de la clase
   const n0 = C.espadazo(estado.mil, r, r.dir, hacia?.[0], hacia?.[1], (x, y) => M.VELOCIDAD[M.tipoEn(x, y)] > 0, gg, esp ? esp.efectos : pz?.efectos);
   estado.mil.rey.cd *= 1 - Math.min(0.4, SAB.bonoRey(estado.eco.saber).ritmo); // v0.99.287: Destreza (Árbol del Saber)
@@ -6047,11 +6071,15 @@ function atacarRey(hacia?: [number, number] | null) {
   if (n0 >= 0 && (ms === 'rueda' || ms === 'rueda2')) { // el patrón cambia tras cada golpe
     ritmo.p = RIT.otroPatron(ritmo.p, Math.random); ritmo.t = 0; ritmo.ini = 0.25 + Math.random() * 0.5; ritmo.ok = ritmoOk ? 0.5 : 0;
     if (ritmoOk) { JG.flotar(r.x, r.y - 2.4, '¡A RITMO!', '#ffe070', true); JG.anillo(r.x, r.y, '#ffe070', 1.4, 0.3); }
-    else JG.flotar(r.x, r.y - 2, 'Pesado', '#d8c8a8');
   }
   if (vara && n0 >= 0) { manaRey.v -= RPG.MANA.vara; JG.estallido(r.x, r.y - 1, 6, ['#5fc8f0', '#c8f4ff'], 2, { g: -2, vida: 0.4, t: 0.1 }); }
   if (n0 >= 0 && estado.reino.equipo.corta) estado.mil.rey.cd *= 1 - EQ.VEL_GOLPE_CORTA; // v0.99.212: con arma corta se golpea más rápido
   if (n0 < 0) return; // recargando
+  if (estado.modo === 'rey') { // embestida, combo y retroceso
+    comboN = golpeN; comboT = estado.mil.rey.cd + 0.55; ladoTajo = -ladoTajo; const a0 = estado.mil.rey.angulo ?? 0, paso = disparo || vara || estado.mil.navegando || B.montura(estado.establo) ? 0 : blancoD < 99 ? Math.max(0, Math.min(1.1, blancoD - 0.95)) : 0.35; embiste.t = paso ? 0.13 : 0; embiste.vx = (Math.cos(a0) * paso) / 0.13; embiste.vy = (Math.sin(a0) * paso) / 0.13;
+    for (const u of estado.mil.unidades) { const a = antesJ.get(u.id); if (!a || a.vida - u.vida < 0.5 || u.bando === 'rey') continue; const dx = a.x - u.x, dy = a.y - u.y; if (dx || dy) desliz.set(u.id, { dx, dy, t: DESLIZ_S }); const duro = C.vidaMax(u) > 450; u.amago = undefined; u.aturde = Math.max(u.aturde ?? 0, duro ? 0.06 : golpeN === 2 ? 0.45 : 0.22); u.cd = Math.max(u.cd, duro ? 0.15 : 0.3); }
+    if (golpeN === 2 && n0 > 0) { JG.sacudir(0.2); JG.anillo(r.x + Math.cos(a0) * 1.2, r.y + Math.sin(a0) * 1.2, '#fff3c4', 1.3, 0.25); }
+  }
   if (esp) { // v0.99.365
     const sube = CLR.gastar(estado.clase), vm = C.vidaRey(estado.mil);
     JG.flotar(r.x, r.y - 2.6, esp.nombre.toUpperCase(), esp.color, true); JG.anillo(r.x, r.y, esp.color, esp.golpe.alcance, 0.45); JG.estallido(r.x, r.y - 0.6, 14, [esp.color, '#ffffff'], 3, { g: -1, vida: 0.5, t: 0.1 });
@@ -6063,7 +6091,7 @@ function atacarRey(hacia?: [number, number] | null) {
     if (ex && p) { ex.golpear(p.x, p.y, 40 + 3 * H.nivelDe(estado.reino.xp)); JG.chispas(p.x, p.y - 0.6, 4); A.sonar('golpe', 0.7); }
   }
   const ang = estado.mil.rey.angulo ?? 0, n = n0 + (!g || g.forma !== 'disparo' ? espadazoFauna(Math.cos(ang), Math.sin(ang)) : 0); // v0.97: también caza
-  armaRey = 'espada'; golpeVisto = esp ? esp.golpe : g ?? null; colorGolpe = esp ? esp.color : pz ? AR2.colorMat(pz.material).luz : '';
+  armaRey = 'espada'; golpeVisto = esp ? esp.golpe : estado.modo === 'rey' ? gg ?? null : g ?? null; colorGolpe = esp ? esp.color : pz ? AR2.colorMat(pz.material).luz : '';
   if (pz) { A.armaFamilia(SA.familia(pz.tipo), SA.timbre(pz.material), n > 0, C.criticos > 0); if (C.criticos) JG.flotar(r.x, r.y - 2, '¡CRÍTICO!', '#ffd040'); } // v0.99.77: cada arma y material suena a lo suyo
   else A.sonar(n ? 'golpe' : 'clic', n ? 0.9 : 0.5);
   if (n) jugoCombate(antesJ, estado.mil.rey.vida, true);
@@ -6325,7 +6353,7 @@ const punteros = new Map<number, { x: number; y: number }>();
 let arrastre: { gira?: boolean; x: number; y: number; cx: number; cy: number; movido: boolean } | null = null;
 let pellizco: { d: number; a?: number } | null = null;
 canvas.addEventListener('pointerdown', (e) => {
-  canvas.setPointerCapture(e.pointerId);
+  canvas.setPointerCapture(e.pointerId); ratonPx = [e.clientX, e.clientY];
   punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
   raton = aMundo(e.clientX, e.clientY);
   if (campoDe !== null && punteros.size === 1 && e.button === 0) { campoPone = null; tocarCampo(Math.floor(raton.x), Math.floor(raton.y)); arrastre = null; return; }
@@ -6383,6 +6411,7 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 });
 canvas.addEventListener('pointermove', (e) => {
+  ratonPx = [e.clientX, e.clientY];
   raton = aMundo(e.clientX, e.clientY);
   if (eligiendoSitio && sitio && !sitio.fijo && e.pointerType === 'mouse') { sitio.tx = Math.floor(raton.x); sitio.ty = Math.floor(raton.y); }
   pintarCartel(e.clientX, e.clientY);
@@ -6448,7 +6477,7 @@ const soltar = (e: PointerEvent) => {
 canvas.addEventListener('pointerup', soltar);
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('pointercancel', soltar);
-canvas.addEventListener('pointerleave', () => { if (!punteros.size) raton = null; });
+canvas.addEventListener('pointerleave', () => { if (!punteros.size) { raton = null; ratonPx = null; } });
 
 // joystick táctil
 const joy = { x: 0, y: 0 };
@@ -8798,6 +8827,7 @@ function actualizar(dt: number) {
   let dx = 0, dy = 0;
   const k = teclas;
   // modo Rey: con el botón del ratón pulsado se sigue golpeando (la recarga marca el ritmo)
+  if (estado.modo === 'rey' && ratonPx && !lejos3) raton = aMundo(...ratonPx); // la cámara se mueve con el Rey: lo que hay bajo el ratón cambia aunque no se toque
   if (estado.modo === 'rey' && botonRey >= 0 && botonRey !== 3 && estado.mil.rey.cd <= 0 && aturdidoRey() <= 0) { const v = haciaRaton(); if (botonRey === 2) hachazo(v); else atacarRey(v); }
   if (k.has('KeyW') || k.has('ArrowUp')) dy -= 1;
   if (k.has('KeyS') || k.has('ArrowDown')) dy += 1;
@@ -8819,6 +8849,8 @@ function actualizar(dt: number) {
   }
 
   const r = estado.rey;
+  if (estado.modo === 'rey') { comboT = Math.max(0, comboT - dt); colaGolpe = Math.max(0, colaGolpe - dt); if (colaGolpe > 0 && estado.mil.rey.cd <= 0 && dashT <= 0) atacarRey(haciaRaton()); if (bloqueando()) { const v = haciaRaton(); if (v) mirarHacia(v); } }
+  for (const [id, q] of desliz) if ((q.t -= dt) <= 0) desliz.delete(id);
   if (dashT > 0) { dx = dashX; dy = dashY; } // esquivando: sale disparado hacia donde iba
   const m = Math.hypot(dx, dy);
   r.moviendo = m > 0.1 && estado.mil.rey.muerto <= 0;
@@ -8832,7 +8864,7 @@ function actualizar(dt: number) {
     const ex = B.extrasRey(estado.establo, estado.eco), t = M.tipoEn(r.x, r.y), nav = !!estado.mil.navegando;
     const terreno = nav ? MAR.velBarco(TC.tiene(estado.eco, 'brujula'), TC.tiene(estado.eco, 'casco_vapor'), TC.tiene(estado.eco, 'helice')) * (1 + GA.ef(estado.eco, 'barco')) * (E.eraDe(estado.eco) >= 3 ? 1.2 : 1) * (E.tiene(estado.eco, 'faro') ? 1.25 : 1) * (tieneEscuelaNaval() ? 1 + 0.05 * ME.valorEra('escuela_naval', E.eraDe(estado.eco)) : 1) * (r.y < 0 && rompeHielo() ? Z4.VEL_HIELO : 1) : hayPuente(r.x, r.y) ? 1 : ex.sinFreno.includes(t) ? Math.max(1, M.velEn(r.x, r.y)) : estado.modo === 'rey' ? RPG.velBioma(t, M.velEn(r.x, r.y)) : M.velEn(r.x, r.y); // v0.99.211: biomas parecidos
     const vel0 = (VEL_REY * (1 + FIE.bonoDe(estado.comp, 'vel')) * (1 + bonoColec('flora')) * (1 + bonoClase('vel')) * (correrRey ? 1.65 : 1) * ex.vel * terreno || VEL_REY * 0.3) * (trucos.rapido ? 4 : 1) * TC.velocidadRey(estado.eco) * (1 + SAB.bonoRey(estado.eco.saber).vel) * (nav ? 1 : CL.EFECTO[tiempoRey].vel * EV.efectosDe(evActual?.ev ?? null).vel) * (E.reliq(estado.eco, 'brujula_antigua') ? 1.1 : 1) * (1 + H.bonoEquipo(estado.reino).vel) * (FL.activo(estado.efectos, 'celeridad', Date.now()) ? FL.MULT.celeridad : 1) * frenoVentisca() * (bebiendoT > 0 ? LENTO_BEBER : 1) * velEstado * alturaRey().vel * (1 + Z5.bonosZ5(estado.z5).velocidad); // v0.99.235: la altura; v0.99.313: amuletos Z5
-    const vel = dashT > 0 ? RPG.DASH.dist / RPG.DASH.dur : vel0 * (bloqueando() ? 0.45 : 1); // v0.99.211: esquiva y guardia
+    const vel = dashT > 0 ? RPG.DASH.dist / RPG.DASH.dur : vel0 * (bloqueando() ? 0.45 : 1) * (estado.modo === 'rey' && (estado.mil.rey.tajo ?? 0) > 0 && !nav ? 0.3 : 1); // v0.99.211: esquiva y guardia
     const vn = nav ? (gaviotaMar() ? SG.GAVIOTA.vel : VZ.velFlota(flotaTipos(), r.y < 0)) * factorMar(r.x, r.y, dx, dy) : nieveRey() * (monturaVuela() ? MRA.vientoFavor(ahoraMar(), dx, dy) * factorEter(r.x, r.y, dx, dy) : 1), nx = r.x + dx * vel * vn * dt, ny = r.y + dy * vel * vn * dt; // v0.99.152: la nieve del norte
     const pisa = (x: number, y: number) => (nav ? navegaRey(M.tipoEn(x, y)) && Z4.barcoPuedeEstar(y, rompeHielo(), M.DESHIELO) : (M.VELOCIDAD[M.tipoEn(x, y)] > 0 || (monturaVuela() && M.tipoEn(x, y) === T.ACANTILADO) || hayPuente(x, y) || NV.hieloPisable(y, M.tipoEn(x, y))) && !cerradaAsalto(x, y) && !MU.bloquea(estado.eco, x, y, false));
     // v0.99.7: los edificios tienen paredes (si el Rey ha quedado dentro de uno, puede salir)
@@ -8846,10 +8878,9 @@ function actualizar(dt: number) {
     if (r.y >= 0) oleajeConfin(r); // v0.99.252: el Estrecho de las Olas
     r.paso += vel * dt;
     if (estado.modo === 'rey' && !nav && dashT <= 0 && (pasoSonT -= dt) <= 0) { pasoSonT = SNR.ritmoPaso(correrRey); A.pisada(SNR.superficieDe(t, hayPuente(r.x, r.y)), cam.s < 6 ? 0.5 : 1); if (correrRey && Math.random() < 0.7) JG.estallido(r.x, r.y + 0.1, 2, JG.COLOR.polvo, 0.9, { g: -0.4, vida: 0.35, t: 0.1 }); } // v0.99.301: pisadas según el suelo
-    if (Math.abs(dx) > Math.abs(dy)) r.dir = dx > 0 ? 2 : 3;
-    else r.dir = dy > 0 ? 0 : 1;
-    if (Math.abs(dx) > 0.2) reyMiraIzq = dx < 0;
+    if (!bloqueando() && !((estado.mil.rey.tajo ?? 0) > 0)) mirarHacia([dx, dy]);
   }
+  if (embiste.t > 0 && dashT <= 0) { embiste.t -= dt; const nx = r.x + embiste.vx * dt, ny = r.y + embiste.vy * dt; if (transitable(nx, ny) && M.nivelEn(nx, ny) === M.nivelEn(r.x, r.y)) { r.x = nx; r.y = ny; } else embiste.t = 0; }
   if (estado.mil.navegando && estado.mil.rey.muerto <= 0) { derivaMar(r, dt); mordiscosMar(r, dt); } // v0.99.259: corrientes y tormentas
 
   actualizarClima();
@@ -10368,7 +10399,7 @@ function dibujar3D(dt: number) {
   MP.ponerProyeccion(cam, v.aPantalla); ctx.clearRect(0, 0, cam.W, cam.H);
   cargas3 = []; dibujarConvoyes(); dibujarBandidosColonias(); dibujarToposColonias(); dibujarRebeldes(); dibujarCarrosHermanas(); dibujarExpediciones(); dibujarCofres(); dibujarBaterias();
   for (const q of sit) if (q.rot && Math.abs(q.x - cam.x) < 24 && Math.abs(q.y - cam.y) < 24 && visto(q.x, q.y)) { const [x, y] = aPantalla(cam, q.x, q.y); if (x > -200 && y > -200 && x < cam.W + 200 && y < cam.H + 300) q.rot(x, y - (q.alto + 14) * e); }
-  for (const f of cielo3D) f(); for (const f of encima3D) f(); vidaMuros3D();
+  estelaTajo(); for (const f of cielo3D) f(); for (const f of encima3D) f(); vidaMuros3D();
   dibujarConvoyes(true); if (colocando) dibujarDistritos(true);
   for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
   dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); dibujarConvoy(); dibujarClima(); barraEd();
@@ -10705,16 +10736,16 @@ function equipoVisto(hu: 'arma' | 'armadura'): { tipo: string; col: import('./re
 }
 function dibujarEspada(rx: number, ry: number, k: number) {
   let angArma = 0;
-  const r = estado.rey, tajo = estado.mil.rey.tajo ?? 0;
-  const [dvx, dvy] = C.vectorDir(r.dir);
-  const base = tajo > 0 && estado.mil.rey.angulo !== undefined ? estado.mil.rey.angulo : Math.atan2(dvy, dvx);
+  const tajo = estado.mil.rey.tajo ?? 0;
+  const dirV = dirRey(), [dvx, dvy] = C.vectorDir(dirV), an = estado.mil.rey.angulo;
+  const base = tajo > 0 && an !== undefined ? (() => { const [a, b] = aVista(Math.cos(an), Math.sin(an)); return Math.atan2(b * (en3D() ? 0.7 : 1), a); })() : Math.atan2(dvy, dvx);
   const vx = Math.cos(base), vy = Math.sin(base);
   ctx.save();
   ctx.translate(rx + vx * 4 * k, ry - 7 * k + vy * 2 * k);
   if (tajo > 0) {
     // arco del golpe: blanco con la espada, pardo (astillas) con el hacha
     const p = 1 - tajo / 0.22, g = armaRey === 'espada' ? golpeVisto : null;
-    if (g && g.forma !== 'arco') { // v0.99.65: la forma del golpe de cada arma
+    if (en3D()) { /* en 3D la estela se pinta encima, con su alcance de verdad (estelaTajo) */ } else if (g && g.forma !== 'arco') { // v0.99.65: la forma del golpe de cada arma
       const T = 16 * k, a = 0.85 * (1 - p * 0.7), col = colorGolpe || '#fffae6';
       ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.fillStyle = col;
       if (g.forma === 'estocada' || g.forma === 'lanza' || g.forma === 'latigo') {
@@ -10741,8 +10772,8 @@ function dibujarEspada(rx: number, ry: number, k: number) {
     ctx.arc(0, 0, (armaRey === 'espada' ? 16 : 11) * k, base - 1.2 + p * 0.3, base + 1.2 - (1 - p) * 0.3);
     ctx.stroke();
     }
-    angArma = base - 1.2 + p * 2.4; ctx.rotate(angArma);
-  } else { angArma = r.dir === 1 ? -Math.PI / 2 - 0.4 : r.dir === 0 ? Math.PI / 2 + 0.6 : r.dir === 3 ? Math.PI + 0.5 : -0.5; ctx.rotate(angArma); }
+    angArma = en3D() ? base + ladoTajo * (-1.5 + Math.min(1, p * 1.7) * 3) : base - 1.2 + p * 2.4; ctx.rotate(angArma);
+  } else { angArma = dirV === 1 ? -Math.PI / 2 - 0.4 : dirV === 0 ? Math.PI / 2 + 0.6 : dirV === 3 ? Math.PI + 0.5 : -0.5; ctx.rotate(angArma); }
   const eqW = armaRey === 'espada' ? equipoVisto('arma') : null, armaVista = eqW ? RQ.armaEnMano(eqW.tipo, eqW.col) : null;
   if (armaRey === 'hacha') {
     // mango de madera y cabeza de hierro
@@ -10764,6 +10795,23 @@ function dibujarEspada(rx: number, ry: number, k: number) {
   }
   ctx.restore();
 }
+/** 3D: la estela del golpe, tendida sobre el terreno y con el alcance de verdad: lo que toca, le da */
+function estelaTajo() {
+  const tajo = estado.mil.rey.tajo ?? 0, r = estado.rey; if (tajo <= 0 || estado.mil.rey.angulo === undefined || !en3D()) return;
+  const p = 1 - tajo / 0.22, g = armaRey === 'espada' ? golpeVisto ?? GOLPE_BASE : { ...GOLPE_BASE, alcance: 1.5 }, an = estado.mil.rey.angulo, alto = MP3 * 0.42 * esc3(), fin = comboN === 2, col = armaRey === 'hacha' ? '#e0b070' : colorGolpe || (fin ? '#ffe9a0' : '#ffffff');
+  const P = (a: number, d: number): [number, number] => { const [x, y] = aPantalla(cam, r.x + Math.cos(a) * d, r.y + Math.sin(a) * d); return [x, y - alto]; };
+  ctx.save(); ctx.fillStyle = col;
+  if (g.forma === 'disparo') { const [x, y] = P(an, 0.6); ctx.globalAlpha = 1 - p; ctx.beginPath(); ctx.arc(x, y, 5 * dpr * (1 + p), 0, 7); ctx.fill(); ctx.restore(); return; }
+  if (g.forma === 'estocada' || g.forma === 'lanza' || g.forma === 'latigo') {
+    const largo = g.alcance * Math.min(1, 0.45 + p * 1.6), w = g.forma === 'latigo' ? 0.05 : 0.13; ctx.globalAlpha = 0.9 * (1 - p * p); const a = P(an, 0.35), b = P(an + w * 0.7, largo * 0.72), c = P(an, largo), d = P(an - w * 0.7, largo * 0.72); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.lineTo(...d); ctx.closePath(); ctx.fill(); ctx.restore(); return;
+  }
+  if (g.forma === 'aplastar') { ctx.strokeStyle = col; ctx.lineWidth = 4 * dpr * (1 - p); ctx.beginPath(); for (let i = 0; i <= 20; i++) { const a = i * 0.3142, [x, y] = aPantalla(cam, r.x + Math.cos(an) * g.alcance * 0.7 + Math.cos(a) * g.ancho * (0.4 + p * 0.8), r.y + Math.sin(an) * g.alcance * 0.7 + Math.sin(a) * g.ancho * (0.4 + p * 0.8)); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); ctx.restore(); return; }
+  // media luna: fina en la cola y ancha en la punta, que barre de un lado a otro (cada golpe del combo, al revés que el anterior)
+  const giro = g.forma === 'giro', ab = giro ? Math.PI : Math.max(0.5, Math.acos(Math.max(-1, Math.min(1, g.ancho)))), punta = Math.min(1, p * 1.9), cola = Math.max(0, (p - 0.35) / 0.65), L = ladoTajo, de = an + L * ab * (cola * 2 - 1), a = an + L * ab * (punta * 2 - 1), R = g.alcance * 0.92, W = fin ? 0.62 : 0.44;
+  const px = Math.max(2, Math.round((cam.s / TS) * 1.0)), puesto = new Set<number>(), pasos = Math.max(8, Math.ceil((R * cam.s * Math.abs(a - de)) / px * 1.6)); // a cuadraditos, como el resto del dibujo
+  for (let i = 0; i <= pasos; i++) { const f = i / pasos, ang = de + (a - de) * f, gr = W * 0.55 * Math.sin(Math.min(1, f * 1.12) * 1.75) * f, n = Math.max(1, Math.ceil((R * gr * cam.s) / px * 1.6)); for (let q = 0; q < n; q++) { const [x, y] = P(ang, R - (q * px * 0.62) / cam.s), X = Math.round(x / px), Y = Math.round(y / px), k = X * 8192 + Y; if (puesto.has(k)) continue; puesto.add(k); ctx.fillStyle = q < n * 0.4 ? '#ffffff' : col; ctx.globalAlpha = (q < n * 0.4 ? 0.9 : 0.5) * (0.35 + 0.65 * f) * (1 - p * p * 0.7); ctx.fillRect(X * px, Y * px, px, px); } }
+  ctx.restore();
+}
 /** Modo Rey: una mira en el ratón para saber hacia dónde irá el golpe (roja con enemigos cerca, parda sobre un árbol). */
 function dibujarMira() {
   if (estado.modo !== 'rey' || !raton || enInicio || colocando || pintandoCamino || cam.s < 5) return;
@@ -10771,6 +10819,9 @@ function dibujarMira() {
   if (!v) return;
   const r = estado.rey, [rx, ry] = aPantalla(cam, r.x, r.y - 0.4);
   const l = Math.hypot(v[0], v[1]), alc = C.ESPADA.alcance * cam.s;
+  if (en3D()) { // dos puntas en el suelo, en el alcance del arma
+    const a = Math.atan2(v[1], v[0]), R = (estado.reino.equipo.arma ? AR2.PIEZA_REY[estado.reino.equipo.arma]?.golpe?.alcance : 0) || C.ESPADA.alcance, q = Math.min(R, 6), f = (b: number, d: number) => aPantalla(cam, r.x + Math.cos(a + b) * d, r.y + Math.sin(a + b) * d); ctx.save(); ctx.strokeStyle = arbolCerca(raton.x, raton.y) && l < 2.6 ? 'rgba(224,176,112,0.9)' : 'rgba(255,244,214,0.75)'; ctx.lineWidth = 2 * dpr; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(...f(-0.2 * 2.2 / q, q * 0.9)); ctx.lineTo(...f(0, q)); ctx.lineTo(...f(0.2 * 2.2 / q, q * 0.9)); ctx.stroke(); ctx.restore(); return;
+  }
   const arbol = !!arbolCerca(raton.x, raton.y) && l < 2.6;
   ctx.save();
   ctx.strokeStyle = arbol ? 'rgba(214,170,110,0.75)' : 'rgba(255,240,200,0.55)';
@@ -10903,7 +10954,7 @@ function dibujarRey() {
     const fr = r.moviendo ? SEQ_CORRER[Math.floor(r.paso * 2.4) % 4] : 0, rebote = r.moviendo && fr >= 2 ? 1 : 0;
     const nada = RPG.nadando(M.tipoEn(r.x, r.y), !!estado.mil.navegando) && !B.montura(estado.establo);
     const sk = skinRey(), asp = estado.reino.aspecto, eqA = equipoVisto('armadura'), ropaA = eqA ? RQ.colorRopaArmadura(eqA.tipo, eqA.col.M) ?? asp.ropa : asp.ropa; // v0.99.75: la armadura puesta tiñe la ropa
-    const sprR = spritesReyAsp(sk, ropaA, eqA ? RQ.colorCapaArmadura(eqA.tipo, eqA.col.M) : null)[dir3D(r.dir) as typeof r.dir], spr = r.moviendo || B.montura(estado.establo) ? sprR[fr] : ANM.fotograma(sprR, 'reposo', ANM.fotogramaReposo(performance.now() / 1000, 0)); // v0.99.20: colores propios; v0.99.276: quieto, respira
+    const sprR = spritesReyAsp(sk, ropaA, eqA ? RQ.colorCapaArmadura(eqA.tipo, eqA.col.M) : null)[dirRey()], tj = estado.mil.rey.tajo ?? 0, spr = tj > 0 && !B.montura(estado.establo) ? ANM.fotograma(sprR, 'ataque', Math.min(3, Math.floor((1 - tj / 0.22) * 4))) : r.moviendo || B.montura(estado.establo) ? sprR[fr] : ANM.fotograma(sprR, 'reposo', ANM.fotogramaReposo(performance.now() / 1000, 0)); // v0.99.20: colores propios; v0.99.276: quieto, respira
     const k = Math.max(1, s / TS);
     const mont = B.montura(estado.establo);
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
@@ -10941,14 +10992,14 @@ function dibujarRey() {
       ctx.globalAlpha = 1;
       if (r.moviendo) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(rx + (br > 0 ? 6 : -8) * k), Math.round(ry - 8 * k + hund), Math.round(k), Math.round(k)); }
     } else { const ea = mont ? 1 : alturaRey().escala; ctx.drawImage(spr, Math.round(rx - 8 * k * ea), Math.round(ry - 15 * k * ea - (1 - ea) * k - alto - rebote * k), Math.round(16 * k * ea), Math.round(16 * k * ea)); } // v0.99.235: más alto o más bajo
-    if (bloqueando()) dibujarGuardia(rx, ry - alto, k, r.dir);
+    if (bloqueando()) dibujarGuardia(rx, ry - alto, k, dirRey());
     else if (escudoUsable() && !nada && !nav) { // v0.99.212: el escudo colgado del brazo o a la espalda
-      const ec = spriteEscudo(escudoUsable()!, estado.reino.aspecto.estandarte), t = r.dir === 1 ? 8 : 7;
-      const ox = r.dir === 0 ? -8 : r.dir === 1 ? -4 : r.dir === 2 ? -7 : 0, oy = r.dir === 1 ? -12 : -10;
+      const ec = spriteEscudo(escudoUsable()!, estado.reino.aspecto.estandarte), D = dirRey(), t = D === 1 ? 8 : 7;
+      const ox = D === 0 ? -8 : D === 1 ? -4 : D === 2 ? -7 : 0, oy = D === 1 ? -12 : -10;
       ctx.drawImage(ec, Math.round(rx + ox * k), Math.round(ry + oy * k - alto - rebote * k), Math.round(t * k), Math.round(t * k));
     }
-    if (eqA) RQ.adornoArmadura(ctx, eqA.tipo, eqA.col, rx - 8 * k, ry - 15 * k - alto, k, r.dir, performance.now());
-    { const ar = estado.reino.equipo.armadura; if (ar === 'ru_capa_nadie' || ar === 'ru_armadura_vacia') LSG.aspectoUnico(ctx, ar, rx - 8 * k, ry - 15 * k - alto, k, r.dir, performance.now()); } // v0.99.377
+    if (eqA) RQ.adornoArmadura(ctx, eqA.tipo, eqA.col, rx - 8 * k, ry - 15 * k - alto, k, dirRey(), performance.now());
+    { const ar = estado.reino.equipo.armadura; if (ar === 'ru_capa_nadie' || ar === 'ru_armadura_vacia') LSG.aspectoUnico(ctx, ar, rx - 8 * k, ry - 15 * k - alto, k, dirRey(), performance.now()); } // v0.99.377
     if (gritoHasta > Date.now()) { ctx.save(); ctx.strokeStyle = 'rgba(255,90,50,0.7)'; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.arc(rx, ry - 6 * k, (12 + Math.sin(performance.now() / 120) * 2) * k, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
     if (nav) dibujarBarco(rx, ry, k, true);
     dibujarEspada(rx, ry - alto, k); if (nav) ctx.restore();
@@ -12697,7 +12748,7 @@ function actualizarCombate(dt: number) {
     era: E.eraDe(eco),
     velEntreno: ME.velEntreno(E.eraDe(eco)),
     ...resistArmadura(),
-    defensaRey, golpeAlRey, reduccionRey: RT.multDanoRey(estado.retos) * (FL.activo(estado.efectos, 'piedra', Date.now()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
+    amago: estado.modo === 'rey' ? 0.42 : 0, defensaRey, golpeAlRey, reduccionRey: RT.multDanoRey(estado.retos) * (FL.activo(estado.efectos, 'piedra', Date.now()) ? FL.MULT.piedra : 1) * (M.enReinadas(estado.rey.x) && estado.rey.y >= 0 ? GA.multDanoConfin(estado.eco) : 1),
     miasma: miasmaRey(),
     escuelas: MOD.modulosHechos(eco.edificios), // v0.99.288
     bonoDistancia: E.bonoDistancia(eco), armadura: E.armaduraTropas(eco), aire: TC.aire(eco), // v0.82: rama Aviación
@@ -14232,7 +14283,7 @@ function golpeAnim(u: Unidad): number {
   return ANM.fotogramaGolpe(ahora - v.t);
 }
 /** a punto de golpear otra vez (está peleando, quieto y casi recargado): se prepara */
-const preparaGolpe = (u: Unidad) => { const v = golpeT.get(u.id); return !!v && performance.now() - v.t < 3000 && u.cd < 0.18; };
+const preparaGolpe = (u: Unidad) => { if (u.amago !== undefined) return true; const v = golpeT.get(u.id); return !!v && performance.now() - v.t < 3000 && u.cd < 0.18; };
 const pasoVisto = new Map<number, { p: number; t: number }>();
 function seMueve(id: number, paso: number): boolean {
   const ahora = performance.now(), v = pasoVisto.get(id);
@@ -14268,8 +14319,8 @@ function dibujarCaidos() {
   }
 }
 function dibujarUnidad(u: Unidad) {
-  const s = cam.s;
-  const [x, y] = aPantalla(cam, u.x, u.y);
+  const s = cam.s, dz = desliz.get(u.id), fd = dz ? Math.max(0, dz.t / DESLIZ_S) ** 1.5 : 0;
+  const [x, y] = aPantalla(cam, u.x + (dz ? dz.dx * fd : 0), u.y + (dz ? dz.dy * fd : 0));
   if (x < -60 || y < -60 || x > cam.W + 60 || y > cam.H + 60) return;
   const d = C.DEFU[u.tipo];
   if (s < 5) {
@@ -14324,6 +14375,9 @@ function dibujarUnidad(u: Unidad) {
         ctx.drawImage(cv, Math.round(-RQ.PUNO_X * sc), Math.round(-RQ.PUNO_Y * sc), Math.round(32 * sc), Math.round(32 * sc)); ctx.restore(); } }
   }
   const arriba = y - alS(spr) * k - sube;
+  if (u.amago !== undefined && s >= 6) { // va a pegar: aviso rojo encima, que crece hasta el golpe
+    const f = 1 - Math.max(0, u.amago) / 0.42, q = Math.max(2, Math.round((s / TS) * (1 + f * 0.5))), ax = Math.round(x - q / 2), ay = Math.round(arriba - q * 7); ctx.fillStyle = '#3a0c08'; ctx.fillRect(ax - q, ay - q, q * 3, q * 7); ctx.fillStyle = f > 0.6 ? '#ffffff' : '#ff4a30'; ctx.fillRect(ax, ay, q, q * 3); ctx.fillRect(ax, ay + q * 4, q, q);
+  }
   if (s >= 6) marcasEstado(u, x, arriba, k); // v0.99.225: estados visibles (también en bestias salvajes)
   if (u.bando === 'rey' && s >= 10) { // v0.41: estrellas de rango de las tropas veteranas
     const r = C.rangoDe(u);
@@ -18768,7 +18822,7 @@ async function iniciar() {
   sinCalle: () => estado.eco.edificios.filter(sinCalle).map((b) => b.id),
   solido: (x: number, y: number) => solido(x, y),
   colocar: (t: TipoEd | null) => { if (t) { abrirMenu(); elegirEdificio(t); } else colocando = null; },
-  raton: (x: number, y: number) => { raton = { x, y }; },
+  raton: (x: number, y: number) => { raton = { x, y }; ratonPx = null; },
   seleccionar: (s: number | 'castillo' | null) => seleccionar(s),
   seleccionActual: () => seleccion,
   simular: (seg: number) => { for (let t = 0; t < seg; t += 1) { OB.actualizarObreros(estado.eco, estado.ciudad!, 1); avanzarCastillo(1); E.simular(estado.eco, estado.ciudad!, 1); } },

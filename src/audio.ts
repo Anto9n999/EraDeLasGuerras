@@ -24,21 +24,30 @@ const ARCHIVOS: Record<Efecto, string[]> = {
 };
 /** Volumen propio de cada efecto (algunos vienen muy fuertes). */
 const GANANCIA: Partial<Record<Efecto, number>> = { 'ui-tick': 0.18, 'ui-pestana': 0.35, 'ui-error': 0.4, 'ui-confirmar': 0.45, 'ui-tela': 0.5, 'ui-cuero': 0.45, 'ui-cierre': 0.35, clic: 0.5, interruptor: 0.5, golpe: 0.45, horda: 0.8, 'menu-abrir': 0.7, 'menu-cerrar': 0.7, paso: 0.35, gente: 0.5, gaviota: 0.5, fuego: 0.6, maquina: 0.5 };
-/** v0.99.43: música de la ciudad por era (1-5): la primera pista es la propia de esa era. */
+/** v0.99.407: en la ciudad, música CALMADA (arpa, guitarra, flautas, piano), con un rato de silencio entre pieza y pieza; por era (1-5) */
 export const CIUDAD_ERA: string[][] = [
-  ['mercado.mp3', 'old-tower-inn.mp3', 'minstrel-dance.mp3'],
-  ['festin.mp3', 'mercado.mp3', 'old-tower-inn.mp3'],
-  ['vapor.mp3', 'festin.mp3', 'mercado.mp3'],
-  ['vapor.mp3', 'festin.mp3', 'minstrel-dance.mp3'],
-  ['eter.mp3', 'vapor.mp3', 'festin.mp3'],
+  ['calma-arpa.mp3', 'calma-llanura.mp3', 'calma-pueblo.mp3'],
+  ['calma-pueblo.mp3', 'calma-arpa.mp3', 'calma-aldea.mp3', 'calma-llanura.mp3'],
+  ['calma-piano.mp3', 'calma-aldea.mp3', 'calma-llanura.mp3', 'calma-nomeolvides.mp3'],
+  ['calma-nomeolvides.mp3', 'calma-piano.mp3', 'calma-nieve.mp3', 'calma-aldea.mp3'],
+  ['calma-nieve.mp3', 'calma-nomeolvides.mp3', 'calma-llanura.mp3', 'calma-piano.mp3'],
 ];
-const MUSICA = { calma: ['old-tower-inn.mp3', 'bards-tale.mp3', 'minstrel-dance.mp3'], batalla: ['batalla.mp3'] };
+/** la que antes sonaba en la ciudad: ahora es la de VIAJE, también según la era */
+export const VIAJE_ERA: string[][] = [
+  ['exploracion.mp3', 'mercado.mp3', 'bards-tale.mp3', 'cosecha.mp3', 'old-tower-inn.mp3', 'minstrel-dance.mp3'],
+  ['festin.mp3', 'exploracion.mp3', 'mercado.mp3', 'bards-tale.mp3', 'old-tower-inn.mp3'],
+  ['vapor.mp3', 'exploracion.mp3', 'festin.mp3', 'bards-tale.mp3', 'mercado.mp3'],
+  ['vapor.mp3', 'festin.mp3', 'exploracion.mp3', 'minstrel-dance.mp3', 'bards-tale.mp3'],
+  ['eter.mp3', 'vapor.mp3', 'exploracion.mp3', 'festin.mp3', 'bards-tale.mp3'],
+];
+/** cuánto suena cada archivo de fuerte (LUFS): se igualan todos para que ninguno pegue un grito */
+const FUERTE: Record<string, number> = { 'mercado.mp3': -8.6, 'cosecha.mp3': -11.6, 'old-tower-inn.mp3': -13.4, 'mar.mp3': -13.7, 'batalla.mp3': -13.9, 'eter.mp3': -14.1, 'vapor.mp3': -14.2, 'festin.mp3': -14.5, 'noche.mp3': -15.1, 'fiesta.mp3': -15.1, 'minstrel-dance.mp3': -16.7, 'lamento.mp3': -17, 'bards-tale.mp3': -17.2 };
+const gananciaPista = (n: string) => 10 ** ((-17 - Math.max(-17, FUERTE[n] ?? -20)) / 20);
+const SILENCIO_CIUDAD = 9; // segundos entre pieza y pieza en la ciudad
+const MUSICA = { batalla: ['batalla.mp3'] };
 /** v0.28: música según dónde está el Rey (todas CC0 de RandomMind). */
-export type Contexto = 'ciudad' | 'campo' | 'cosecha' | 'mar';
-const LISTAS: Record<Contexto, string[]> = {
-  ciudad: ['mercado.mp3', 'old-tower-inn.mp3', 'minstrel-dance.mp3'], // (la de ciudad cambia con la era: CIUDAD_ERA)
-  campo: ['exploracion.mp3', 'bards-tale.mp3'],
-  cosecha: ['cosecha.mp3', 'minstrel-dance.mp3'],
+export type Contexto = 'ciudad' | 'campo' | 'mar';
+const LISTAS: Record<Exclude<Contexto, 'ciudad' | 'campo'>, string[]> = {
   mar: ['mar.mp3', 'exploracion.mp3'],
 };
 
@@ -210,10 +219,10 @@ const musica = new (class {
   momento: 'noche' | 'fiesta' | null = null;
   /** v0.99.128: música de escena (castillo, lamento): manda sobre todo lo demás mientras dure */
   escena: string | null = null;
-  pista = Math.floor(Math.random() * MUSICA.calma.length);
+  pista = 0; nombre = ''; silencio = 0;
   fundido = 1; // 0..1 del elemento actual
   saliendo: HTMLAudioElement | null = null;
-  activa = false;
+  activa = false; cambioT = 0;
 
   arrancar() {
     if (this.activa) return;
@@ -222,14 +231,14 @@ const musica = new (class {
   }
   tocar() {
     if (!this.activa || opciones.musica <= 0) return;
-    const lista = this.escena ? [this.escena] : this.modo === 'batalla' ? MUSICA.batalla : this.momento && this.ctx === 'ciudad' ? [this.momento === 'fiesta' ? 'fiesta.mp3' : 'noche.mp3'] : this.ctx === 'ciudad' ? CIUDAD_ERA[this.era - 1] : LISTAS[this.ctx];
-    const nombre = lista[this.pista % lista.length];
+    const lista = this.escena ? [this.escena] : this.modo === 'batalla' ? MUSICA.batalla : this.momento && this.ctx === 'ciudad' ? [this.momento === 'fiesta' ? 'fiesta.mp3' : 'noche.mp3'] : this.ctx === 'ciudad' ? CIUDAD_ERA[this.era - 1] : this.ctx === 'campo' ? VIAJE_ERA[this.era - 1] : LISTAS[this.ctx];
+    const nombre = lista[this.pista % lista.length]; this.silencio = 0; this.nombre = nombre;
     if (this.el) { this.saliendo?.pause(); this.saliendo = this.el; }
     const el = new Audio(`${BASE}musica/${nombre}`);
     el.preload = 'auto';
     el.loop = this.modo === 'batalla' || !!this.escena;
     el.volume = 0;
-    el.addEventListener('ended', () => { if (el === this.el) { this.pista++; this.tocar(); } });
+    el.addEventListener('ended', () => { if (el !== this.el) return; this.pista++; if (this.ctx === 'ciudad' && this.modo === 'calma' && !this.escena) this.silencio = SILENCIO_CIUDAD; else this.tocar(); });
     void el.play().catch(() => { /* bloqueado hasta un gesto */ });
     this.el = el;
     this.fundido = 0;
@@ -238,7 +247,9 @@ const musica = new (class {
   ponerEscena(n: string | null) { if (n === this.escena) return; this.escena = n; if (this.activa) { this.pista = 0; this.tocar(); } }
   /** Cambia la lista de calma; si suena calma, pasa a la nueva con fundido (salvo que siga siendo parecida). */
   contexto(c: Contexto) {
-    if (c === this.ctx) return;
+    if (c === this.ctx) { this.cambioT = 0; return; }
+    if (this.activa && c !== 'mar' && this.ctx !== 'mar') { const t = performance.now(); this.cambioT ||= t; if (t - this.cambioT < 5000) return; } // en el borde de la ciudad no va y viene
+    this.cambioT = 0;
     const antes = this.ctx;
     this.ctx = c;
     if (this.modo === 'calma' && this.activa && (c === 'mar' || antes === 'mar' || c === 'ciudad' || antes === 'ciudad')) { this.pista = 0; this.tocar(); }
@@ -264,10 +275,11 @@ const musica = new (class {
   aplicarVolumen() {
     if (opciones.musica <= 0) { this.el?.pause(); this.saliendo?.pause(); this.el = this.saliendo = null; return; }
     if (this.activa && !this.el) this.tocar();
-    if (this.el) this.el.volume = opciones.musica * this.fundido * (this.modo === 'batalla' ? 0.8 : 0.6);
+    if (this.el) this.el.volume = opciones.musica * this.fundido * (this.modo === 'batalla' ? 0.8 : 0.6) * gananciaPista(this.nombre) * 1.15;
   }
   /** Llamar en cada fotograma: hace los fundidos. */
   paso(dt: number) {
+    if (this.silencio > 0 && (this.silencio -= dt) <= 0) this.tocar();
     if (this.el && this.fundido < 1) { this.fundido = Math.min(1, this.fundido + dt / 2); this.aplicarVolumen(); }
     if (this.saliendo) {
       const v = this.saliendo.volume - dt * 0.5;
