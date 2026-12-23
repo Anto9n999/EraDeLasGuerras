@@ -153,9 +153,9 @@ solo cuesta recursos · cuenta con correo obligatoria en la web · todo se desbl
 - **ARTE, pedido del usuario (23-12-2026), en este orden:** 1) escenas (`lam_*`, `esc_*`) con MÁS resolución que 384×152, que «le falta»; 2) en el harén, una escena de la sala
   con las esposas y consortes que tengas representadas dentro (Reina con corona; la de luto, apagada); 3) en la sala de la familia (Comedor), los hijos representados igual (bebé, niño o mayor, con el pelo de su madre).
   **RELEVO A OTRO CHAT (23-12-2026, 16:00; el usuario mandó parar y cambiar de chat). Todo está en `scripts/arte/`; leer su `LEEME.md`, apartado «Relevo».**
-  - PUBLICADO hasta 0.99.433: 19 princesas a 128 con ojos retocados, 66 escenas a 576×228 de 74, portada (inicio y carga), cabeceras de menús a 1x o 2x exactos, luz del mundo.
+  - PUBLICADO hasta 0.99.433: 19 princesas a 128 con ojos retocados, 67 de 74 ilustraciones (66 escenas a 576×228 y la portada, en inicio y carga), cabeceras de menús a 1x o 2x exactos, luz del mundo.
   - DIBUJADO Y REVISADO, SIN PUBLICAR: 7 escenas (`esc_premio_hielo`, `esc_sombras_topo`, `esc_taberna`, `esc_escuela`, `esc_tesoro`, `esc_pan_mamut`, buenas; `esc_nacimiento`, mirar ampliada: parece tener dos cabezas de bebé, repetir si es así)
-    y las 3 salas (`sala_trono`, `sala_noche`, `sala_familia`, buenas). No publicar las salas hasta tener las figuras: saldrían vacías. La octava que falta de las 74 es cuestión de contar `lista` contra `public/arte`.
+    y las 3 salas (`sala_trono`, `sala_noche`, `sala_familia`, buenas). No publicar las salas hasta tener las figuras: saldrían vacías.
   - DIBUJADO SIN REVISAR: 6 retratos de consortes (`corte_pueblo|mercader|noble` y `_b`): faltan los ojos a mano en `ojos.py`.
   - POR DIBUJAR (241, en orden, en `scripts/arte/pendiente.json`): 11 consortes, 11 hijos, 47 figuras de cuerpo entero (`fig_*`, para el harén y la familia) y luego personajes de historias, villanos, dioses, reyes, padres y emociones.
   - HARÉN Y FAMILIA: código hecho y publicado (`src/render/salasFamilia.ts`, ganchos en `main.ts`: `salaConGente`, `pintarGente`), se enciende solo al existir `sala_*` y `fig_*`. SIN PROBAR con dibujos de verdad: `figuras.py` (recorte del
