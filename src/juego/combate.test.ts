@@ -117,4 +117,16 @@ describe('combate', () => {
     const s = C.actualizarCombate(c, env({ pasos: [plaza] }), 0.01);
     expect(s.some((x) => x.tipo === 'plaza-tomada' && x.clave === plaza.clave)).toBe(true);
   });
+
+  it('un tirador rezagado en el borde de la correa no deja la oleada abierta para siempre', () => {
+    const ciudad = { x: 5000, y: 5000, radio: 14, nivel: 5 };
+    for (const duro of [30, 1e9]) {
+      const c = C.nuevoCombate(); c.horda.proxima = 1e9;
+      for (let i = 0; i < 8; i++) poner(c, 'espadachin', 'rey', 5013.8, 4998 + i * 0.5, { vida: 9999 });
+      for (let i = 0; i < 2; i++) poner(c, 'tirador_ceniza', 'horda', 5018 + i, 5000 + i, { horda: true, vida: duro });
+      let cerca = 99; for (let k = 0; k < 60; k++) { correr(c, env({ rey: { x: 5000, y: 5003 }, ciudad }), 1); for (const u of c.unidades) if (u.horda) cerca = Math.min(cerca, Math.hypot(u.x - 5000, u.y - 5000)); }
+      if (duro === 30) expect(c.unidades.filter((u) => u.horda)).toHaveLength(0);
+      else expect(cerca).toBeLessThan(12); // avanza aunque nadie lo eche
+    }
+  });
 });

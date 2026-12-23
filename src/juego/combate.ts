@@ -381,6 +381,7 @@ export interface Unidad {
   despierto?: boolean;
   /** v0.68: s que lleva sin acercarse a su objetivo (un muro le cierra el paso) */
   atasco?: number;
+  /** atacante: segundos seguidos peleando sin avanzar, y los que le quedan de avanzar al castillo sin pararse */ plantado?: number; empuja?: number;
   id: number; tipo: TipoU; bando: Bando; x: number; y: number; vida: number; cd: number;
   /** v0.99.150: lleva estabilizadores polares (cruza las turbulencias de la Z4) */
   polar?: boolean;
@@ -738,6 +739,8 @@ function herir(u: Unidad, dmg: number, sucesos: Suceso[], distancia = false) {
 const JEFES_MUNDO = new Set(['dragon_ancestral', 'kraken', 'leviatan', 'jefe']);
 export const esJefeU = (u: Unidad) => u.bando !== 'rey' && (!!u.nombre || JEFES_MUNDO.has(u.tipo) || BE.esJefeMar(u.tipo) || (u.var !== undefined && HO.variante(u.var)?.papel.id === 'caudillo'));
 const SECUAZ: Record<AJ.Familia, TipoU> = { bestia: 'raptor', guerrero: 'saqueador', mar: 'pirata', mago: 'saqueador', maquina: 'saqueador' };
+/** segundos que un atacante puede pasar disparando sin avanzar */
+const PLANTADO_MAX = 40;
 export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[] {
   bonoRey = env.bonoAtaque ?? 1;
   reduccionRey = env.reduccionRey ?? 1; defensaRey = env.defensaRey; golpeAlRey = env.golpeAlRey;
@@ -1032,7 +1035,15 @@ export function actualizarCombate(c: Combate, env: Entorno, dt: number): Suceso[
     // correa: no alejarse demasiado de su sitio
     const ancla = u.bando === 'rey' && u.orden ? u.orden : u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad : rey) : u.campamento ? campAncla(u, camps) : u.nido ? nidoDe(u) : u.zona ? u.casa ?? null : null;
     const correa = u.bando === 'rey' && u.orden ? 5 : u.bando === 'rey' ? (c.orden === 'defender' && ciudad ? ciudad.radio + 2 : 14) : u.zona?.startsWith('asalto') || u.zona === 'maz:dentro' ? 30 : u.nido || u.zona ? 11 : 16;
-    if (ancla && obj && !foco && dist(u, ancla) > correa) obj = null;
+    // …pero al atacante que está pegando a los tuyos desde fuera se le contesta: antes daban la vuelta en el borde y él seguía ahí para siempre
+    const contesta = u.bando === 'rey' && !u.orden && obj && obj !== 'rey' && obj.horda && obj.apunta !== undefined ? 8 : 0;
+    if (ancla && obj && !foco && dist(u, ancla) > correa + contesta) obj = null;
+    // un atacante no se queda disparando desde el mismo sitio sin fin: pasado un rato, avanza unos segundos hacia el castillo
+    if (u.horda && ciudad) {
+      if ((u.empuja ?? 0) > 0) { u.empuja! -= dt; obj = null; }
+      else if (!obj) u.plantado = 0;
+      else if ((u.plantado = (u.plantado ?? 0) + dt) > PLANTADO_MAX) { u.plantado = 0; u.empuja = 5; }
+    }
     // moral por los suelos: los heridos se retiran junto al Rey
     let retirada = u.bando === 'rey' && reyVivo && moral < MORAL_HUIDA && u.vida < vidaMax(u) * 0.5;
     // v0.99.246: el herido grave se retira detrás del Rey y se recupera allí; vuelve cuando está a más de la mitad
