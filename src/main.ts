@@ -6797,7 +6797,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (campoDe !== null && campoPone !== null && punteros.size === 1 && !arrastre) { tocarCampo(Math.floor(raton.x), Math.floor(raton.y)); return; }
   if (pintandoCamino && punteros.size === 1 && !arrastre) {
     const tx = Math.floor(raton.x), ty = Math.floor(raton.y);
-    if (tramo && TZ.mover(tramo, tx, ty)) pintarPlan();
+    if (tramo && TZ.mover(tramo, tx, ty, trazo === 'distrito' || trazo === 'castillo' ? undefined : plan?.casillas)) pintarPlan();
     return;
   }
   if (pellizco && punteros.size === 2) {
@@ -7175,7 +7175,7 @@ function elegirSitio(on?: boolean) {
     estado.modo = 'aerea';
     zoomObjetivo = 20;
     sitio = { tx: Math.floor(cam.x), ty: Math.floor(cam.y), fijo: false };
-    avisar(TACTIL ? 'Toca dentro del marco verde para poner tu castillo. En lo rojo no se puede.' : 'Haz clic dentro del marco verde para poner tu castillo (R lo gira). En lo rojo no se puede.');
+    if (!TACTIL) avisar('Haz clic dentro del marco verde para poner tu castillo (R lo gira). En lo rojo no se puede.');
   } else sitio = null;
   actualizarBotones();
 }
@@ -7324,6 +7324,7 @@ async function abrirFundar() {
   $('dlg-fundar').hidden = false;
   const inp = $<HTMLInputElement>('nombre-ciudad');
   if (estado.reino.linaje.capital && (!inp.value || inp.value === 'Nueva Corona')) inp.value = estado.reino.linaje.capital; // v0.99.234: la capital elegida al empezar
+  if (TACTIL) return; // en el móvil, el teclado saldría solo y taparía los botones
   inp.focus();
   inp.select();
 }
@@ -7427,7 +7428,7 @@ const movilAv = () => innerWidth < 760 || innerHeight < 520;
 function moverCola() {
   colaT = 0;
   const caja = $('aviso'), hay = ([...caja.children] as Toast[]).filter((v) => movilAv() || !v.classList.contains('fuera')), t = performance.now() / 1000, tope = movilAv() ? 1 : 2;
-  const espera = avisosParados || !!document.querySelector('.dlg:not([hidden])') || (movilAv() && !!document.querySelector('#carta-hito:not(.fuera)'));
+  const espera = avisosParados || (eligiendoSitio && movilAv()) || !!document.querySelector('.dlg:not([hidden])') || (movilAv() && !!document.querySelector('#carta-hito:not(.fuera)'));
   let a: CAV.Aviso | undefined;
   if (hay.length < tope) a = colaAv.sacar(t, espera, hordaActiva);
   else { const v = hay.find((x) => x.av?.clase !== 'urgente'); if (v && (a = colaAv.sacar(t, true))) { const seVio = t - (v.nace ?? 0) > 1.8; v.quitar?.(); if (!seVio && v.av?.clase === 'normal') colaAv.meter(v.av); } }
@@ -11167,7 +11168,7 @@ function objetosLejos(ajenas: CiudadPublica[], c: Ciudad | null, chica: boolean)
   return objs;
 }
 /** trazando la primera calle: hay que saber dónde está la puerta */
-const faltaPrimeraCalle = () => !!estado.ciudad && pintandoCamino && (trazo === 'camino' || trazo === 'calzada') && !callesUnidas().size;
+const faltaPrimeraCalle = () => !!estado.ciudad && pintandoCamino && (trazo === 'camino' || trazo === 'calzada') && !plan && !tramo && !callesUnidas().size; // con la calle ya en plano, la flecha la taparía
 /** las calles vistas de lejos: una raya del color del firme de cada era */
 function callesLejos(calles: Set<number>, era: number) { if (cam.s < 1.2) return; ctx.fillStyle = ['#b8885c', '#b8885c', '#d8b87c', '#9a948e', '#6a6670', '#dcd8e4', '#8aa4c4'][era] ?? '#9a948e'; for (const k of calles) { const [x, y] = K.deClave(k), [a, b] = aPantalla(cam, x, y); if (a > -9 && b > -9 && a < cam.W && b < cam.H) ctx.fillRect(a, b, Math.ceil(cam.s), Math.ceil(cam.s)); } }
 /** VISTA 3D: los muros como tramos con sus vecinos (se recalcula solo si cambian) */
@@ -19231,7 +19232,7 @@ function bautizarImperio() {
   const lj = estado.reino.linaje;
   $<HTMLInputElement>('bau-imperio').value = lj.imperio ?? al(SUG_IMPERIO); $<HTMLInputElement>('bau-capital').value = lj.capital ?? al(SUG_CAPITAL);
   $<HTMLInputElement>('bau-rey').value = lj.nombre ?? al(SUG_REY); $<HTMLInputElement>('bau-dinastia').value = lj.dinastia ?? al(SUG_DINASTIA);
-  proclamaBautizo(); d.hidden = false; A.sonar('menu-abrir'); $<HTMLInputElement>('bau-imperio').focus();
+  proclamaBautizo(); d.hidden = false; A.sonar('menu-abrir'); if (!TACTIL) $<HTMLInputElement>('bau-imperio').focus();
 }
 function jugar() {
   if (!enInicio || $('inicio-menu').hidden || !$('dlg-modos').hidden) return;
