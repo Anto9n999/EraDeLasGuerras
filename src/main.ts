@@ -337,6 +337,7 @@ import * as ANL from './juego/anales';
 import * as PRP from './juego/preparativos';
 import * as UIC from './interfaz';
 import './interfaz.css';
+import * as PDI from './juego/pedidos';
 import * as MCO from './juego/menuConstruir';
 import { buscarRuta } from './juego/ruta';
 import * as BL from './juego/balance';
@@ -8036,6 +8037,10 @@ function htmlProximo(): string {
 function mirarHitos(dt: number) {
   hitoT -= dt; if (hitoT > 0) return; hitoT = 1;
   const eco = estado.eco, s = eco.saber; if (!s || !estado.ciudad) return;
+  { // lo que piden el objetivo y el tutorial se puede hacer ya (pedidos.ts)
+    const nv = PDI.abrir(s, PDI.hayQueAbrir(G.PASOS[estado.guia.paso]?.id, estado.tutorial.saltado ? undefined : TU.NUCLEO[estado.tutorial.paso]?.id, eco.edificios.some((b) => b.tipo === 'cuartel' && b.obra <= 0)));
+    if (nv.length) { firmaMenu = ''; firmaPanel = ''; guardar(); }
+  }
   const hechos = SAB.alcanzarHitos(s, eco.poblacion, E.eraDe(eco));
   if (hechos.length && !enInicio) { cartaHito(hechos); firmaMenu = ''; firmaBalance = ''; guardar(); }
   else for (const h of hechos) {
@@ -18156,17 +18161,17 @@ function pintarGuia() {
   box.hidden = !vis;
   $('mini-obj').hidden = !vis;
   if (!vis) return;
-  const firma = `${g.paso}${g.oculta}`;
+  const p = G.PASOS[g.paso], faltan = PDI.vecinosQueFaltan(estado.eco.saber, p.id, estado.eco.poblacion);
+  const firma = `${g.paso}${g.oculta}${faltan}`;
   if (firma === firmaGuia) return;
   firmaGuia = firma;
-  const p = G.PASOS[g.paso];
   box.classList.toggle('plegada', g.oculta);
   { const mo = $('mini-obj'); mo.textContent = `🎯 ${g.paso + 1}/${G.PASOS.length} · ${p.titulo}`; }
   box.innerHTML = g.oculta
     ? `<button data-guia="mostrar" data-test="guia-mostrar">Guía ${g.paso + 1}/${G.PASOS.length}: ${p.titulo}</button>`
     : `<div class="cab"><b>Objetivo ${g.paso + 1} de ${G.PASOS.length}</b><button data-guia="ocultar" title="Plegar">–</button></div>
        <div class="pasos"><div style="width:${(g.paso / G.PASOS.length) * 100}%"></div></div>
-       <div class="obj">${p.titulo}</div><p>${p.texto}</p>`;
+       <div class="obj">${p.titulo}</div><p>${p.texto}</p>${faltan ? `<small>${E.DEF[PDI.EDIFICIO_DE[p.id] as TipoEd].nombre}: se abre con ${faltan} vecino${faltan > 1 ? 's' : ''} más.</small>` : ''}`;
 }
 $('guia').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-guia]');
