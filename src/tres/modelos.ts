@@ -6,6 +6,7 @@ import { mata, tabla, viga } from '../render/iso/casas';
 import { ALDEA, CAMPOS, MURALLAS } from './aldea';
 import { FORMACIONES, FORMAS3D, MENUDO, TINTES, conifera, derrubio, faldon, murete, pared, peldanos, sencillo } from './campo';
 import { SITIOS } from './sitios';
+import { HUMO_ORILLAS, ORILLAS } from './orillas';
 import { MAZMORRA } from './mazmorraModelos';
 import { MENUDENCIAS, PAISAJES, VAHO } from './paisajes';
 import { AGRANDA, CUEVAS } from './cuevasModelos';
@@ -40,6 +41,7 @@ export function modelos(): Modelo[] {
   for (const [n, [v, f]] of Object.entries(CUEVAS)) for (let k = 0; k < v; k++) m('z_' + n + k, (e) => { f(e, k); const z = AGRANDA[n]; if (z) e.escalar(z * (1 + (k - (v - 1) / 2) * 0.16)); }, n === 'geiser' ? [[k ? 4 : -4, k ? -5 : -3, 16]] : []);
   for (const [n, f] of Object.entries(MAZMORRA)) m('q_' + n, f, n === 'caldera' ? [[12, 0, 122]] : []); // muebles de las mazmorras
   for (const [n, f] of Object.entries(SITIOS)) m('s_' + n, f, n === 'mz_forja' ? [[24, -14, 108]] : n === 'descanso' ? [[0, 14, 16]] : n === 'fortalezacaida' ? [[-60, 10, 20], [70, -30, 20]] : []);
+  for (const [n, f] of Object.entries(ORILLAS)) m('w_' + n, f, HUMO_ORILLAS[n] ?? []);
   for (const [n, f] of Object.entries(REINOS)) m('r_' + n, f, n === 'f_fabrica' ? [[50, -34, 144], [24, -34, 122]] : n === 'm_forja' ? [[78, -46, 234], [-80, -50, 198]] : n === 'taberna' ? [[-30, 0, 72]] : []);
   const PRE = ['', '', '', 'v_', 'i_', 'e_', 'n_'], EPOCAS = [2, 3, 4, 5, 6];
   for (const [n, f] of Object.entries(ALCAZAR)) for (const v of EPOCAS) m(PRE[v] + 'k_' + n, v > 2 ? enEpoca(v, 'k_' + n, f) : f, n === 'rd' ? [[-8, -2, 16]] : n === 'ra' ? [[8, 8, 11]] : []);

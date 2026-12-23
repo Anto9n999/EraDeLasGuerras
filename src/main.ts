@@ -3277,6 +3277,7 @@ function dibujarMuelles() {
   const l = estado.eco.muelles, s = cam.s, w = cam.W / 2 / s + 2, h = cam.H / 2 / s + 2, era = E.eraDe(estado.eco), dano = estado.eco.muelleDano ?? {}, vm = ARD.vidaMuelle(era);
   dibujarPuestosNavales();
   if (!l?.length || s < 1.5) return;
+  if (enCapa && !lejos3) return; // v0.99.438: de cerca, en 3D, son modelos (buscarSitios3D)
   const sp = MUE.muelleEra(era), tt = performance.now() / 1000;
   for (const k of l) {
     const [x, y] = K.deClave(k);
@@ -3290,24 +3291,48 @@ function dibujarMuelles() {
       if (f > 0.3) { ctx.fillStyle = (Math.floor(tt * 8 + x) % 2) ? '#ff8a30' : '#ffd060'; ctx.fillRect(px + s * 0.35, py + s * 0.3, s * 0.3, s * 0.4 * f); }
     }
   }
-  // la flota atracada: un barco junto a cada amarre, meciéndose
-  if (estado.mil.navegando) return;
+  if (!enCapa) dibujarFlota();
+}
+/** la flota atracada: un barco junto a cada amarre, meciéndose. v0.99.438: de pie y con el agua que toca, no tumbada en la capa del suelo */
+function dibujarFlota() {
+  const l = estado.eco.muelles; if (!l?.length || cam.s < 1.5 || estado.mil.navegando) return;
+  const w = cam.W / 2 / cam.s + 6, h = cam.H / 2 / cam.s + 6, tt = performance.now() / 1000, muelle = new Set(l), agua = (x: number, y: number) => M.esAgua(M.tipoEn(x, y)) && !muelle.has(K.clave(x, y));
   (estado.mil.flota ?? []).slice(0, ARD.amarres(l.length)).forEach((u, i) => {
     const [x, y] = K.deClave(l[Math.min(l.length - 1, i * ARD.CASILLAS_AMARRE + 1)]);
     if (Math.abs(x - cam.x) > w || Math.abs(y - cam.y) > h) return;
-    const im = spriteU[u.tipo]?.[Math.floor(tt * 1.5 + i) % 2];
-    if (!im) return;
-    const k2 = s / TS, [px, py] = aPantalla(cam, x + 0.5, y + (i % 2 ? -0.1 : 1.9)), mece = Math.sin(tt * 1.6 + i) * k2;
-    ctx.fillStyle = 'rgba(0,20,40,0.25)'; ctx.fillRect(Math.round(px - (anS(im) * k2) / 2), Math.round(py - k2), anS(im) * k2, 2 * k2);
-    ctx.drawImage(im, Math.round(px - (anS(im) * k2) / 2), Math.round(py - alS(im) * k2 + mece), anS(im) * k2, alS(im) * k2);
+    const im = spriteU[u.tipo]?.[Math.floor(tt * 1.5 + i) % 2]; if (!im) return;
+    const [dx, dy] = ARD.lado(x, y, i, agua), wx = x + 0.5 + dx, wy = y + 0.5 + dy;
+    dePie(wx, wy, (px, py) => {
+      const k2 = cam.s / TS, mece = Math.sin(tt * 1.6 + i) * k2; inclinar(px, py, wx, wy);
+      ctx.fillStyle = 'rgba(0,20,40,0.25)'; ctx.fillRect(Math.round(px - (anS(im) * k2) / 2), Math.round(py - k2), anS(im) * k2, 2 * k2);
+      ctx.drawImage(im, Math.round(px - (anS(im) * k2) / 2), Math.round(py - alS(im) * k2 + mece), anS(im) * k2, alS(im) * k2); ctx.restore();
+    }, { g: anS(im) > 78 });
   });
 }
+/** VISTA 3D: lo que va de pie se apunta aquí con el sitio que pisa y sale como un objeto más (listaObjetos): así lo tapan los edificios.
+ *  En 2D y en la vista lejana se pinta al momento; en la capa del suelo, nunca. */
+interface Suelto3 { x: number; y: number; p?: boolean; g?: boolean; f: () => void }
+let sueltos3: Suelto3[] = [];
+function dePie(x: number, y: number, f: (px: number, py: number) => void, o: { p?: boolean; g?: boolean } = {}) {
+  if (enCapa) return;
+  const q = () => { const [a, b] = aPantalla(cam, x, y); f(a, b); };
+  if (en3D() && !lejos3 && !celda) sueltos3.push({ x, y, ...o, f: q }); else q();
+}
+/** una figura con su sombra, a escala, con los pies en (x, y) */
+const figura = (x: number, y: number, spr: HTMLCanvasElement | undefined, izq: boolean, g = false) => { if (spr) dePie(x, y, (px, py) => { const k = cam.s / TS, w = Math.max(5, anS(spr) / 3) * k; ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(Math.round(px - w), Math.round(py - k), Math.round(2 * w), Math.round(2 * k)); pintarVeh(spr, px, py + k, k, izq); }, { p: anS(spr) < 32, g }); };
+/** ¿el punto b cae a la izquierda de a en la pantalla? */
+const aIzquierda = (a: { x: number; y: number }, b: { x: number; y: number }) => aPantalla(cam, b.x, b.y)[0] < aPantalla(cam, a.x, a.y)[0];
 /** v0.99.61: puesto naval en cada isla conquistada (allí la flota se repara). */
 const orillaIsla = new Map<string, [number, number]>();
 function dibujarPuestosNavales() {
   const s = cam.s;
-  if (s < 1 || cam.x > 400) return;
+  if (enCapa && !lejos3) return; // v0.99.438: de cerca es un modelo
   const w = cam.W / 2 / s + 4, h = cam.H / 2 / s + 4, sp = MUE.puestoNaval();
+  for (const p of puestosNavales(w, h)) { const [px, py] = aPantalla(cam, p[0] - 1, p[1] - 1.5); ctx.drawImage(sp, Math.round(px), Math.round(py), Math.ceil(2 * s), Math.ceil(2 * s)); }
+}
+function puestosNavales(w: number, h: number): [number, number][] {
+  const out: [number, number][] = [];
+  if (cam.s < 1 || cam.x > 400) return out;
   for (const l of IS.islasCerca(cam.x - w, cam.y - h, cam.x + w, cam.y + h)) {
     if (!estado.islas.conquistadas.includes(l.clave)) continue;
     let p = orillaIsla.get(l.clave);
@@ -3316,10 +3341,9 @@ function dibujarPuestosNavales() {
       for (let d = 0; d < l.rx + 20; d++) if (MAR.navegable(M.tipoEn(l.x + d, l.y))) { p = [l.x + d - 1, l.y]; break; }
       orillaIsla.set(l.clave, p);
     }
-    if (Math.abs(p[0] - cam.x) > w || Math.abs(p[1] - cam.y) > h) continue;
-    const [px, py] = aPantalla(cam, p[0] - 1, p[1] - 1.5);
-    ctx.drawImage(sp, Math.round(px), Math.round(py), Math.ceil(2 * s), Math.ceil(2 * s));
+    if (Math.abs(p[0] - cam.x) <= w && Math.abs(p[1] - cam.y) <= h) out.push(p);
   }
+  return out;
 }
 const COSTE_PUENTE: Coste = { hierro: 6, piedra: 6 }, COSTE_TUNEL: Coste = { piedra: 10, carbon: 4 };
 let avisoPuenteT = 0;
@@ -3347,7 +3371,7 @@ function quitarPuente(x: number, y: number) {
 }
 function dibujarPuentes() {
   const l = estado.eco.puentes;
-  if (!l?.length || cam.s < 1.5) return;
+  if (!l?.length || cam.s < 1.5 || (enCapa && !lejos3)) return; // v0.99.438: de cerca, en 3D, son modelos (buscarSitios3D)
   const s = cam.s, w = cam.W / 2 / s + 2, h = cam.H / 2 / s + 2, h0 = h;
   for (const k of l) {
     const [x, y] = K.deClave(k);
@@ -3469,7 +3493,7 @@ function dibujarVias() {
     }
     ctx.restore();
     // apeadero
-    if (s >= 2) {
+    if (s >= 2 && !(enCapa && !lejos3)) {
       ctx.fillStyle = '#2a1c14'; ctx.fillRect(bx - s, by - s * 0.4, s * 2, s * 0.8);
       ctx.fillStyle = '#a86a4a'; ctx.fillRect(bx - s + 2, by - s * 0.4 + 2, s * 2 - 4, s * 0.8 - 4);
       rotulo(`🚉 Apeadero · ${q.nombre}`, bx, by - s * 1.2, 11, '#f2ead2');
@@ -5909,29 +5933,24 @@ function actualizarExpediciones(dt: number) {
 function dibujarExpediciones() {
   const l = estado.eco.expediciones;
   if (!l?.length || cam.s < 3) return;
-  const s = cam.s, q = s / 16, ahora = performance.now(); // v0.99.158: a escala (antes ×1,25)
+  const ahora = performance.now(), era = E.eraDe(estado.eco), w = cam.W / 2 / cam.s + 6, h = cam.H / cam.s + 6;
+  const soldado = (x: EX.Expedicion, i: number, wx: number, wy: number, izq: boolean, anda: boolean) => { const sp = spriteU[x.tropas[i] as TipoU] ?? spriteU.lancero; if (sp?.[0]) figura(wx, wy, ANM.fotograma([tropaPintada(sp[0]), tropaPintada(sp[1] ?? sp[0])], anda ? 'andar' : 'reposo', anda ? Math.floor(ahora / 130 + i) % 4 : ANM.fotogramaReposo(ahora / 1000, i)), izq); };
+  const minero = (x: EX.Expedicion, i: number, wx: number, wy: number, dir: number, anda: boolean) => dePie(wx, wy, () => {
+    const p = dibujarPersona(wx, wy, dir, anda ? Math.floor(ahora / 95 + i) % 4 : -1, x.id * 3 + i, -1, VC.claseVecino((x.id * 5 + i) * 7 + 1, era, true, false)); if (!p) return;
+    const R = (dx: number, dy: number, ww: number, hh: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(p.sx + dx * p.k), Math.round(p.sy + dy * p.k), Math.max(1, Math.round(ww * p.k)), Math.max(1, Math.round(hh * p.k))); };
+    if (anda) { R(-6, -13, 6, 7, '#20180f'); R(-5.3, -12.3, 4.6, 5.6, x.fase === 'vuelta' ? '#8a8580' : '#c8b07a'); R(-4, -13.4, 2, 1.4, '#6a4424'); return; } // el saco, vacío a la ida y con mineral a la vuelta
+    const g = Math.floor(ahora / 260 + i) % 2; R(5, g ? -18 : -9, 1.4, 9, '#6a4424'); R(2.5, g ? -19 : -9, 6.4, 1.8, '#20180f'); R(3, g ? -18.7 : -8.7, 5.4, 1.1, '#aab2bd'); // el pico
+  }, { p: true });
   for (const x of l) {
-    const p = EX.posicion(x), [px, py] = aPantalla(cam, p.x + 0.5, p.y + 0.5);
-    if (px < -3 * s || py < -3 * s || px > cam.W + 3 * s || py > cam.H + 3 * s) continue;
-    const R = (dx: number, dy: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(px + dx * q, py + dy * q, w * q, h * q); };
-    if (x.fase === 'mina') { // campamento: tienda, fuego y mineros picando
-      R(-22, -10, 12, 8, '#c8b896'); R(-20, -13, 8, 3, '#d8ccb0'); R(-18, -15, 4, 2, '#e8dcc0'); R(-17, -6, 2, 4, '#3a2a1a');
-      const fl = Math.floor(ahora / 150) % 2; R(-6, -3, 4, 1, '#5a3a1e'); R(-5, -6 - fl, 2, 3 + fl, '#f28a20'); R(-5, -5, 1, 1, '#ffe08a');
-      for (let i = 0; i < Math.min(3, x.mineros); i++) { const g = Math.floor(ahora / 250 + i) % 2, ox = 4 + i * 6;
-        R(ox, -7, 3, 4, '#7a5a3a'); R(ox, -10, 3, 3, '#e0b080'); R(ox, -11, 3, 1, '#c8902c'); R(ox + 1, -3, 1, 3, '#3a2a1a');
-        R(ox + 3, g ? -12 : -9, 1, 4, '#6a4424'); R(ox + 2, g ? -12 : -6, 3, 1, '#8a8a92'); }
-      for (let i = 0; i < Math.min(4, x.tropas.length); i++) { const ox = 22 + i * 5; R(ox, -8, 3, 5, '#8a2a22'); R(ox, -11, 3, 3, '#e0b080'); R(ox, -12, 3, 1, '#6a6e78'); R(ox + 3, -15, 1, 12, '#6a4424'); R(ox + 3, -16, 1, 1, '#c0c4cc'); }
+    const p = EX.posicion(x), X = p.x + 0.5, Y = p.y + 0.5; if (Math.abs(X - cam.x) > w || Math.abs(Y - cam.y) > h) continue;
+    if (x.fase === 'mina') { // el campamento junto a la veta (la tienda y el fuego son modelos: buscarSitios3D)
+      for (let i = 0; i < Math.min(3, x.mineros); i++) minero(x, i, X + 0.2 + i * 1.05, Y + 0.9 + (i % 2) * 0.35, i % 2 ? 1 : 0, false);
+      for (let i = 0; i < Math.min(4, x.tropas.length); i++) soldado(x, i, X - 2.7 + i * 1.1, Y + 1.7 + (i % 2) * 0.3, i < 2, false);
       continue;
     }
-    // columna en marcha: escolta delante y mineros con sacos detrás (mirando hacia donde van)
-    const destino = x.fase === 'ida' ? x.yac : x.desde, izq = destino.x < p.x, n = Math.min(6, x.tropas.length + Math.min(3, x.mineros));
-    for (let i = 0; i < n; i++) {
-      const sold = i < Math.min(3, x.tropas.length), paso = Math.floor(ahora / 200 + i) % 2, ox = (izq ? 1 : -1) * i * 6 - 1.5;
-      R(ox, -8, 3, 5, sold ? '#8a2a22' : '#7a5a3a'); R(ox, -11, 3, 3, '#e0b080'); R(ox, -12, 3, 1, sold ? '#6a6e78' : '#c8902c');
-      R(ox + paso, -3, 1, 3, '#3a2a1a'); R(ox + 2 - paso, -3, 1, 3, '#3a2a1a');
-      if (sold) { R(ox + (izq ? -1 : 3), -15, 1, 12, '#6a4424'); R(ox + (izq ? -1 : 3), -16, 1, 1, '#c0c4cc'); }
-      else R(ox + (izq ? 3 : -2), -9, 2, 4, x.fase === 'vuelta' ? '#6a6460' : '#c8b07a'); // saco (vacío a la ida, con mineral a la vuelta)
-    }
+    // columna en marcha: la escolta delante y los mineros con sacos detrás
+    const d = x.fase === 'ida' ? x.yac : x.desde, vx = d.x - p.x, vy = d.y - p.y, L = Math.hypot(vx, vy) || 1, izq = aIzquierda(p, d), dir = Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 2 : 3) : vy > 0 ? 0 : 1, ns = Math.min(3, x.tropas.length), n = ns + Math.min(3, x.mineros);
+    for (let i = 0; i < n; i++) { const a = (i % 2 ? 0.22 : -0.22), wx = X - (vx / L) * i * 0.95 - (vy / L) * a, wy = Y - (vy / L) * i * 0.95 + (vx / L) * a; if (i < ns) soldado(x, i, wx, wy, izq, true); else minero(x, i, wx, wy, dir, true); }
   }
 }
 /** v0.78: soldados que van a la guarnición de una colonia (dejan el ejército) o vuelven al castillo. */
@@ -6045,10 +6064,8 @@ function dibujarToposColonias() {
     if (!col || t === undefined || t > COL.AVISO_TOPOS || t <= 0 || b.y < M.Y_SUP) continue;
     const ang = (b.id * 1.731 + 2) % (Math.PI * 2), lejos = 4 + 26 * (t / COL.AVISO_TOPOS), n = Math.min(9, Math.max(3, Math.round(col.ultAtaque?.fuerza ?? 5)));
     for (let i = 0; i < n; i++) {
-      const sp = spriteU[tipos[i % 3]]?.[Math.floor(performance.now() / 220 + i) % 2]; if (!sp) continue;
-      const fx = b.x + 1 + Math.cos(ang) * lejos + ((i % 3) - 1) * 1.1, fy = b.y + 1 + Math.sin(ang) * lejos + Math.floor(i / 3) * 0.9, [px, py] = aPantalla(cam, fx, fy);
-      if (px < -30 || py < -30 || px > cam.W + 30 || py > cam.H + 30) continue;
-      ctx.save(); ctx.translate(px, py); if (Math.cos(ang) > 0) ctx.scale(-1, 1); ctx.drawImage(sp, -anS(sp) * q / 2, -alS(sp) * q, anS(sp) * q, alS(sp) * q); ctx.restore();
+      const fx = b.x + 1 + Math.cos(ang) * lejos + ((i % 3) - 1) * 1.1, fy = b.y + 1 + Math.sin(ang) * lejos + Math.floor(i / 3) * 0.9; if (Math.abs(fx - cam.x) > cam.W / s || Math.abs(fy - cam.y) > cam.H / s) continue;
+      figura(fx, fy, spriteU[tipos[i % 3]]?.[Math.floor(performance.now() / 220 + i) % 2], aIzquierda({ x: fx, y: fy }, b)); // v0.99.438
     }
     const [lx, ly] = aPantalla(cam, b.x + 1 + Math.cos(ang) * lejos, b.y + 1 + Math.sin(ang) * lejos);
     rotulo('Incursión topo', lx, ly - 18 * q, 11, '#ffb070');
@@ -6063,17 +6080,11 @@ function dibujarBandidosColonias() {
     const col = cols[b.id], t = col?.bandidos;
     if (!col || t === undefined || t > COL.AVISO_BANDIDOS || t <= 0) continue;
     const ang = (b.id * 2.399) % (Math.PI * 2), lejos = 4 + 26 * (t / COL.AVISO_BANDIDOS);
-    const n = Math.min(8, COL.fuerzaBandidos(col)), izq = Math.cos(ang) > 0;
+    const n = Math.min(8, COL.fuerzaBandidos(col));
     for (let i = 0; i < n; i++) {
       const fx = b.x + 1 + Math.cos(ang) * lejos + ((i % 3) - 1) * 1.1, fy = b.y + 1 + Math.sin(ang) * lejos + Math.floor(i / 3) * 0.9;
-      const [px, py] = aPantalla(cam, fx, fy);
-      if (px < -20 || py < -20 || px > cam.W + 20 || py > cam.H + 20) continue;
-      const pas = Math.floor(ahora / 160 + i) % 2, R = (dx: number, dy: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(px + (izq ? -dx - w : dx) * q, py + dy * q, w * q, h * q); };
-      ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(px - 3 * q, py - 0.5 * q, 6 * q, 1.5 * q);
-      R(-2, -3 + pas, 1, 3 - pas, '#3a2a1a'); R(1, -2 - pas, 1, 2 + pas, '#3a2a1a'); // piernas
-      R(-2, -8, 4, 5, '#6a3a2a'); R(-2, -5, 4, 1, '#2a1a10'); // jubón y cinturón
-      R(-2, -11, 4, 3, '#d8a878'); R(-2, -12, 4, 2, '#7a1a1a'); R(-2, -10, 4, 1, '#7a1a1a'); // cara con pañuelo y capucha roja
-      R(2, -10, 1, 6, '#c8ccd0'); R(1, -5, 3, 1, '#6a4a2a'); // espada en alto
+      if (Math.abs(fx - cam.x) > cam.W / s || Math.abs(fy - cam.y) > cam.H / s) continue;
+      const sp = spriteU.pirata_tierra; if (sp?.[0]) figura(fx, fy, ANM.fotograma(sp, 'andar', Math.floor(ahora / 120 + i) % 4), aIzquierda({ x: fx, y: fy }, b)); // v0.99.438: los malhechores de siempre, no monigotes de rectángulos
     }
     const [lx, ly] = aPantalla(cam, b.x + 1 + Math.cos(ang) * lejos, b.y + 1 + Math.sin(ang) * lejos);
     rotulo(`🗡 Bandidos (${COL.fuerzaBandidos(col)})`, lx, ly - 16 * q, 11, '#ff8a7a');
@@ -7818,7 +7829,7 @@ function dibujarVia(b: Edificio) {
   ctx.beginPath();
   for (let t = Math.ceil(ini / sep) * sep; t <= fin; t += sep) { const x = ax + ux * t, y = ay + uy * t; ctx.moveTo(x - nx * 6 * k, y - ny * 6 * k); ctx.lineTo(x + nx * 6 * k, y + ny * 6 * k); }
   ctx.stroke();
-  const nA = FC.normalizar(estado.eco.tren).apeaderos ?? 0; // v0.99.58: apeaderos (andén con tejadillo) a lo largo de la vía
+  const nA = enCapa && !lejos3 ? 0 : FC.normalizar(estado.eco.tren).apeaderos ?? 0; // v0.99.58: apeaderos (andén con tejadillo) a lo largo de la vía
   for (let i = 1; i <= nA; i++) { const t = (L * i) / (nA + 1); if (t < ini || t > fin) continue; const x = ax + ux * t + nx * 12 * k, y = ay + uy * t + ny * 12 * k;
     ctx.fillStyle = '#8a8478'; ctx.fillRect(x - 10 * k, y - 2 * k, 20 * k, 5 * k); ctx.fillStyle = '#6a4424'; ctx.fillRect(x - 8 * k, y - 14 * k, 2 * k, 12 * k); ctx.fillRect(x + 6 * k, y - 14 * k, 2 * k, 12 * k);
     ctx.fillStyle = '#b8402e'; ctx.fillRect(x - 11 * k, y - 17 * k, 22 * k, 4 * k); ctx.fillStyle = '#f2c230'; ctx.fillRect(x - 3 * k, y - 10 * k, 6 * k, 3 * k); }
@@ -7826,6 +7837,17 @@ function dibujarVia(b: Edificio) {
   ctx.beginPath();
   for (const o of [-4, 4]) { ctx.moveTo(ax + ux * ini + nx * o * k, ay + uy * ini + ny * o * k); ctx.lineTo(ax + ux * fin + nx * o * k, ay + uy * fin + ny * o * k); }
   ctx.stroke();
+}
+/** los vagones y la locomotora de un tren que llega, cada uno con el sitio que pisa (v0.99.438: sueltos, que juntos no cabían en su celda de la vista 3D) */
+function objetosTren(v: TR.Envio): Suelto3[] {
+  const p = TR.posicion(v), dx = v.hasta.x - v.desde.x, dy = v.hasta.y - v.desde.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, fr = fotograma(v.id, 140), vag = v.vagones ?? ['carga', 'carga'], out: Suelto3[] = [];
+  const recorrido = Math.hypot(p.x - v.desde.x, p.y - v.desde.y), izq = aIzquierda(v.desde, v.hasta), dib = Math.max(0, Math.min(3, v.dib ?? 0));
+  const pon = (x: number, y: number, img: HTMLCanvasElement, w: number, tras?: (sx: number, sy: number, kk: number) => void) => out.push({ x, y, f: () => { const [sx, sy] = aPantalla(cam, x, y), kk = cam.s / TS; ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(sx - w * kk, sy - kk, 2 * w * kk, 2 * kk); pintarVeh(img, sx, sy + kk, kk, izq); tras?.(sx, sy, kk); } });
+  for (let n = vag.length - 1; n >= 0; n--) { const dd = (34 + 28 * n) / TS; if (dd <= recorrido + 0.25) pon(p.x - ux * dd, p.y - uy * dd, VH.spriteVagon[vag[n]][fr], 13); } // los aún no salidos de la vía no se pintan
+  const loco = VH.spriteLoco[dib][fr]; pon(p.x, p.y, loco, 18, (sx, sy, kk) => humoVeh(loco, VH.HUMO_LOCO[dib], sx, sy + kk, kk, izq, v.id * 5 + 3, dib === 3 ? VAPOR_ETER : VAPOR));
+  const fz = v.t / v.dur; // v0.99.58: bandidos a caballo junto al tren en mitad del viaje
+  if (v.asalto && fz > 0.3 && fz < 0.75) for (let i = 0; i < 3; i++) { const dd = (10 + i * 18) / TS, a = i % 2 ? 0.9 : -0.9; pon(p.x - ux * dd - uy * a, p.y - uy * dd + ux * a, spriteU.saqueador[fotograma(v.id, 120)], 6, (sx, sy, kk) => { if (v.asalto === 'rechazado' && i === 1 && fotograma(v.id, 90)) { ctx.fillStyle = '#ffe680'; ctx.fillRect(sx - 2 * kk, sy - 14 * kk, 3 * kk, 3 * kk); } }); }
+  return out;
 }
 function dibujarEnvio(v: TR.Envio) {
   const p = TR.posicion(v), [sx, sy] = aPantalla(cam, p.x, p.y);
@@ -7838,19 +7860,7 @@ function dibujarEnvio(v: TR.Envio) {
     pintarVeh(img, sx, by, kk, izq); humoVeh(img, VH.HUMO_BARCO[d], sx, by, kk, izq, v.id * 7 + 1, d === 5 ? VAPOR_ETER : VAPOR); return;
   }
   if (v.medio === 'tren') { // v0.99.57: locomotora + los vagones enganchados, en fila detrás
-    const [ax, ay] = aPantalla(cam, v.desde.x, v.desde.y), [bx, by2] = aPantalla(cam, v.hasta.x, v.hasta.y), L = Math.hypot(bx - ax, by2 - ay) || 1, ux = (bx - ax) / L, uy = (by2 - ay) / L;
-    const fr = fotograma(v.id, 140), vag = v.vagones ?? ['carga', 'carga'], loco = VH.spriteLoco[Math.max(0, Math.min(3, v.dib ?? 0))][fr];
-    const recorrido = Math.hypot(sx - ax, sy - ay); // los vagones aún no salidos de la vía no se pintan
-    for (let n = vag.length - 1; n >= 0; n--) {
-      const dd = (40 / 2 + 28 * n + 14) * kk; if (dd > recorrido + 4 * kk) continue;
-      const cx = sx - ux * dd, cy = sy - uy * dd;
-      ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(cx - 13 * kk, cy - 1 * kk, 26 * kk, 2 * kk);
-      pintarVeh(VH.spriteVagon[vag[n]][fr], cx, cy + 1 * kk, kk, izq);
-    }
-    sombra(18); pintarVeh(loco, sx, sy + 1 * kk, kk, izq); humoVeh(loco, VH.HUMO_LOCO[v.dib ?? 0], sx, sy + 1 * kk, kk, izq, v.id * 5 + 3, v.dib === 3 ? VAPOR_ETER : VAPOR);
-    const fz = v.t / v.dur; // v0.99.58: bandidos a caballo junto al tren en mitad del viaje
-    if (v.asalto && fz > 0.3 && fz < 0.75) { const sp = spriteU.saqueador[fotograma(v.id, 120)], k2 = cam.s / TS; for (let i = 0; i < 3; i++) { const dd = (10 + i * 18) * kk, bx = sx - ux * dd - uy * 14 * kk * (i % 2 ? 1 : -1), byy = sy - uy * dd + ux * 14 * kk * (i % 2 ? 1 : -1); pintarVeh(sp, bx, byy, k2, izq); }
-      if (v.asalto === 'rechazado' && fotograma(v.id, 90)) { ctx.fillStyle = '#ffe680'; ctx.fillRect(sx - ux * 30 * kk - 2, sy - uy * 30 * kk - 14 * kk, 4, 4); } }
+    for (const o of objetosTren(v)) o.f();
     return;
   }
   sombra(14); pintarVeh(VH.spriteCaravana[fotograma(v.id, 200)], sx, sy + 1 * kk, kk, izq); // caravana: saurio de carga con fardos
@@ -8022,9 +8032,9 @@ function dibujarCofres() {
   if (!cofresMapa.length) return;
   const s = cam.s, t = performance.now() / 1000;
   for (const c of cofresMapa) {
-    const [x, y] = aPantalla(cam, c.x, c.y);
-    if (x < -60 || y < -80 || x > cam.W + 60 || y > cam.H + 60) continue;
-    const k = Math.max(1.5, s / TS) * 1.2, spr = spriteCofre(c.rareza), bote = Math.abs(Math.sin(t * 3 + c.id)) * 3 * k;
+    if (Math.abs(c.x - cam.x) > cam.W / s + 4 || Math.abs(c.y - cam.y) > cam.H / s + 4) continue;
+    dePie(c.x, c.y, (x, y) => { // v0.99.438: de pie en su sitio, que lo tapen los edificios
+    const s = cam.s, k = Math.max(1.5, s / TS) * 1.2, spr = spriteCofre(c.rareza), bote = Math.abs(Math.sin(t * 3 + c.id)) * 3 * k;
     const col = DR.COLOR_RAREZA[c.rareza];
     ctx.save();
     const gr = ctx.createRadialGradient(x, y - 6 * k, 1, x, y - 6 * k, 18 * k);
@@ -8037,8 +8047,9 @@ function dibujarCofres() {
     ctx.drawImage(spr, Math.round(x - 8 * k), Math.round(y - 13 * k - bote), Math.round(16 * k), Math.round(14 * k));
     ctx.restore();
     if (Math.random() < 0.08) JG.estallido(c.x + (Math.random() - 0.5) * 0.6, c.y - 0.6, 1, [col, '#fff3c4'], 0.6, { g: -1.5, vida: 0.8, t: 0.1 });
-    if ((c.hasta - RLJ.ahora()) < 60_000 && Math.floor(t * 4) % 2) continue;
+    if ((c.hasta - RLJ.ahora()) < 60_000 && Math.floor(t * 4) % 2) return;
     if (s >= 10) rotulo(`Cofre ${DR.NOMBRE_RAREZA[c.rareza]}`, x, y - 20 * k - bote, 11, col);
+    }, { g: c.rareza >= 2 });
   }
 }
 /** La gran apertura: el cofre tiembla, revienta en luz y salen los premios uno a uno. */
@@ -10392,7 +10403,7 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   if (estado.eco.edificios.some((e) => e.tipo === 'plataforma_secuoya')) for (const b of estado.eco.edificios) if (b.tipo === 'plataforma_secuoya' || PLT.plataformaDe(estado.eco.edificios, b, HU.tam(b))) sobrePlat.add(b.id);
   for (const b of estado.eco.edificios) if (!sobrePlat.has(b.id) && enV(b.x + 2, b.y + 4)) objs.push({ y: b.y + HU.tam(b)[1], ed: b, f: () => { dibujarEdificio(b); if (b.patio) dibujarPatio(b); if (b.vivero) dibujarVivero(b); if (b.tipo === 'plaza' && b.obra <= 0) dibujarPiezasPlaza(b); if (b.anexo) dibujarAnexo(b); if (estado.emerg.incendios.some((i) => i.ed === b.id)) dibujarLlamas(b); } });
   if (zDet() >= 7 && estado.ciudad) for (const o of estado.eco.obreros ?? []) if (!dentroObr.has(o.id) && enV(o.x, o.y)) objs.push({ y: o.y, p: true, f: () => dibujarObrero(o) });
-  if (cam.s >= 2) { const aire = TC.tiene(estado.eco, 'dirigibles'); for (const v of estado.transporte.envios) objs.push({ y: TR.posicion(v).y + (aire && !v.medio ? 4 : 0), f: () => dibujarEnvio(v) }); } // v0.79: el dirigible va por encima
+  if (cam.s >= 2) { const aire = TC.tiene(estado.eco, 'dirigibles'); for (const v of estado.transporte.envios) if (v3 && v.medio === 'tren') { for (const o of objetosTren(v)) if (enV(o.x, o.y)) objs.push(o); } else if (!v3 || enV(TR.posicion(v).x, TR.posicion(v).y)) objs.push({ y: TR.posicion(v).y + (aire && !v.medio ? 4 : 0), f: () => dibujarEnvio(v) }); } // v0.79: el dirigible va por encima
   if (cam.s >= 7 && estado.ciudad) { // v0.99.415: más lejos no se distingue a la gente: ni se dibuja
     for (const h of habitantes) if (h.estado !== 'casa' && enV(h.x, h.y)) objs.push({ y: h.estado === 'trabaja' && h.sobre ? h.sobre.orden : h.y, p: true, f: () => dibujarHabitante(h) }); // v0.99.23: delante de su edificio
     for (const r of recados) if (enV(r.x, r.y)) objs.push({ y: r.y, p: true, f: () => dibujarRecado(r) });
@@ -10400,7 +10411,8 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   }
   if (zDet() >= 4) for (const p of ciudadanos) { const L = p.ruta.length - 1; if (L > 0) { const i = Math.min(L - 1, Math.floor(p.t * L)); if (enV(p.ruta[i][0], p.ruta[i][1])) objs.push({ y: p.ruta[i][1], p: true, f: () => dibujarCiudadano(p) }); } }
   for (const u of estado.mil.unidades) if (enV(u.x, u.y) && (u.zona !== MZV.ZONA || MZV.descubierto(u.x, u.y)) && !(lejos3 && s < 7 && u.bando === 'salvaje') && (u.bando === 'rey' || vigilado(u.x, u.y))) objs.push({ y: u.y, vuela: !!C.DEFU[u.tipo]?.vuela, p: (ESCALA_BESTIA[u.tipo] ?? 1) < 1.3 && !u.reySaurio && !u.nombre && u.tipo !== 'jefe', g: (ESCALA_BESTIA[u.tipo] ?? 1) > 2, f: s >= 5 && (ARD.esBarco(u.tipo) || BE.esBarcoEnemigo(u.tipo)) ? () => { const [a, b] = aPantalla(cam, u.x, u.y); inclinar(a, b, u.x, u.y); dibujarUnidad(u); ctx.restore(); } : () => dibujarUnidad(u) });
-  if (caidos.length) objs.push({ y: -1e9, f: dibujarCaidos }); // v0.99.276: los caídos, debajo de los vivos
+  if (v3) { for (const q of caidos) if (enV(q.u.x, q.u.y)) objs.push({ y: q.u.y - 0.05, g: (ESCALA_BESTIA[q.u.tipo] ?? 1) > 2, f: () => dibujarCaido(q) }); limpiarCaidos(); } // v0.99.438: en su sitio, no pintados encima de todo
+  else if (caidos.length) objs.push({ y: -1e9, f: dibujarCaidos }); // v0.99.276: los caídos, debajo de los vivos
   for (const { d, p } of poblacionesVisibles()) { letrero(p.y + 1.5 + (cam.s >= 5 ? CN.RADIO[p.capital ? 'capital' : 'aldea'] : 0), () => dibujarImperio(d, p)); if (cam.s >= 5) piezasCiudad(objs, d.id, p.x, p.y, p.capital ? 'capital' : 'aldea'); }
   if (!m3) for (const k of campamentosVisibles()) objs.push({ y: k.y + 1, g: true, f: () => dibujarCampamento(k) });
   { const tH = m3 ? null : tiendaActiva(); if (tH) objs.push({ y: tH.t.y + 0.5, f: dibujarTiendaHis }); } // v0.99.135
@@ -10424,13 +10436,13 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   if (estado.bandas.activa && !m3) objs.push({ y: estado.bandas.activa.y + 0.5, f: dibujarGuaridaBanda }); // v0.99.187
   if (volcanCiudad && volcanFase !== 'calma') objs.push({ y: volcanCiudad.y + 0.5, f: dibujarVolcan }); // v0.99.183
   { const pj = posJaula(); if (pj && estado.caldera.dragones.length) objs.push({ y: pj.y + 0.5, f: dibujarJaula }); if (estado.caldera.llevando != null) objs.push({ y: estado.rey.y + 0.6, f: dibujarDragonEnMano }); } // v0.99.174
-  if (estelaHielo.size) objs.push({ y: -1e9, f: dibujarEstelaHielo }); // v0.99.149: el canal del rompehielos, bajo todo lo demás
-  if (sendas.size) objs.push({ y: -1e9 + 1, f: dibujarSendas }); // v0.99.152: sendas de las trompapalas
+  if (estelaHielo.size && !v3) objs.push({ y: -1e9, f: dibujarEstelaHielo }); // v0.99.149: el canal del rompehielos, bajo todo lo demás
+  if (sendas.size && !v3) objs.push({ y: -1e9 + 1, f: dibujarSendas }); // v0.99.152: sendas de las trompapalas
   for (const c of estado.hielo.colonias) if (Math.abs(c.x - cam.x) < cam.W / cam.s && Math.abs(c.y - cam.y) < cam.H / cam.s) { objs.push({ y: c.y + 0.5, f: () => dibujarColoniaHielo(c) }); objs.push({ y: c.y + 1.5, f: () => dibujarCalderaMapa(c) }); }
   if (estado.z4.trenPolar?.loco && estado.hielo.colonias.length && cam.y < 0) { // v0.99.155: la vía polar y el tren que la recorre
-    objs.push({ y: -1e9 + 2, f: dibujarViaPolar });
+    if (!v3) objs.push({ y: -1e9 + 2, f: dibujarViaPolar });
     const q = posTrenPolar();
-    if (q && Math.abs(q.x - cam.x) < cam.W / cam.s + 20 && Math.abs(q.y - cam.y) < cam.H / cam.s + 20) objs.push({ y: q.y, f: () => dibujarTrenPolar(q) });
+    if (q && v3) { for (const o of objetosTrenPolar(q)) if (enV(o.x, o.y)) objs.push(o); } else if (q && Math.abs(q.x - cam.x) < cam.W / cam.s + 20 && Math.abs(q.y - cam.y) < cam.H / cam.s + 20) objs.push({ y: q.y, f: () => dibujarTrenPolar(q) });
   }
   for (const p of trompapalasVisibles()) if (vigilado(p.x, p.y)) objs.push({ y: p.y, f: () => dibujarTrompapalaSalvaje(p) });
   for (const yc of antiguosVisibles()) objs.push({ y: yc.y + 0.5, f: () => dibujarAntiguo(yc) }); // v0.99.149
@@ -10446,6 +10458,7 @@ function listaObjetos(ajenas: CiudadPublica[], c: Ciudad | null, s: number): Obj
   if (cam.s >= 3 && (!m3 || cam.y >= M.Y_SUP)) for (const y of yacimientosVisibles()) objs.push({ y: y.y + 0.5, f: () => dibujarYacimiento(y) });
   if (zDet() >= 7 && (!lejos3 || cam.s >= 9)) for (const a of faunaViva()) objs.push({ y: a.y, vuela: FA.FAUNA[a.id].hab === 'aire', f: () => dibujarAnimal(a) });
   if (v3) for (const q of cargas3) if (enV(q.x, q.y)) objs.push({ y: q.y, f: () => { const [x, y] = aPantalla(cam, q.x, q.y); dibujarCarga(x, y, (cam.s / 16) * ESCALA_VEHICULO, q.ie, q.izq, q.id, q.mineral); } });
+  if (v3) for (const q of sueltos3) if (enV(q.x, q.y)) objs.push(q); // v0.99.438: flota atracada, expediciones, bandidos, cofres…
   if (m3) for (const o of objetosLinea()) if (enV(o.x, o.y)) objs.push({ y: o.y, g: o.veh, f: o.f }); // v0.99.438: de pie, no tumbados en el suelo
   for (const k of caravanas) { const p = CO.posicionCaravana(k, RLJ.ahora()); if (!p.llegada) objs.push({ y: p.y, f: () => dibujarCaravana(k) }); }
   if (c) objs.push({ y: c.y + 1.5, cas: true, f: () => dibujarCastillo(c) });
@@ -10631,10 +10644,12 @@ function buscarSitios3D(lejos = false, alc = VE3 + 6): SitioMapa[] { // lejos: p
     const era = eraVista(), f = era >= 5 ? 2 : era >= 3 ? 1 : 0; for (const q of PA.piezasRedil(b, (x, y) => !hayCamino(x, y) && !solido(x + 0.5, y + 0.5))) { const l: SitioMapa['l'] = [['redil_s' + ((q.x + q.y * 2 + 300000) % 3), 0, 0]]; for (const r of q.lados) l.push(['redil_c' + f, 0, 0, 0, r]); if (q.puerta >= 0) l.push(['redil_p' + f, 0, 0, 0, q.puerta]); if (q.cosa) l.push(['redil_' + q.cosa, 0, q.cosa === 'agua' ? -8 : -10]); pon(`redil${K.clave(q.x, q.y)},${f},${q.lados.join('')},${q.puerta}`, l, q.x + 0.5, q.y + 0.5, ['#ffffff', '#ffffff', '#ffffff'], 0, 0); }
   }
   for (const b of estado.eco.edificios) if (b.tipo === 'granja' && Math.abs(b.x - cam.x) < alc + 9 && Math.abs(b.y - cam.y) < alc + 9) for (const k of PA.camposDe(b)) { const [x, y] = K.deClave(k); if (hayCamino(x, y) || solido(x + 0.5, y + 0.5)) continue; const era = eraVista(), v = era >= 5 ? 3 : (b.id + (x >> 1)) % 3; pon(`campo${k},${b.obra > 0 ? 0 : 1}`, b.obra > 0 ? 'campo_labrado' : 'campo' + v, x + 0.5, y + 0.5, ['#ffffff', '#ffffff', '#ffffff'], 0, 0); }
+  sitiosDePie(pon, lejos);
   hogueras.forEach((h) => pon(`fuego${h.x},${h.y}`, 's_fogata', h.x, h.y, ['#8a8a8a', '#4a3020', '#ffb030'], 0, 30));
   if (cam.y < M.Y_SUP) for (const y of yacimientosVisibles()) { if (!DS.sabe(estado.descubierto, y.clave)) continue; const mi = MI.MINERALES[y.kind], r = roca(y.x, y.y), v = Math.floor(M.azar(y.x, y.y, 91) * 2); pon(y.clave, (mi.tier >= 5 || /gema|cristal|cuarzo|rub|zafir|esmerald|diamant|amatist|topaci|ambar/.test(mi.id) ? 's_gema' : 's_veta') + v, y.x + 0.5, y.y + 0.5, [r[0], r[1], MN.quedan(estado.minas, y) <= 0 ? r[0] : mi.color], 0, 30); }
   if (lejos) return L;
-  for (const p of floraViva()) { if (Math.abs(p.x - cam.x) > 34 || Math.abs(p.y - cam.y) > 34) continue; const d = FL.PLANTAS[p.id]; pon(p.clave, PLANTA3[d.forma], p.x, p.y, d.forma === 'flor' ? ['#3f8a3a', d.c2, d.c1] : d.forma === 'acuatica' || d.forma === 'cultivo' ? [d.c2, d.c2, d.c1] : [d.c1, d.forma === 'arbol' || d.forma === 'palmera' ? '#6a4a2a' : d.c1, d.c2], 0, 20); }
+  const via3 = estorbosVia(), obra3 = new Set([...(estado.eco.muelles ?? []), ...(estado.eco.puentes ?? [])]);
+  for (const p of floraViva()) { if (Math.abs(p.x - cam.x) > 34 || Math.abs(p.y - cam.y) > 34) continue; if (via3(Math.floor(p.x), Math.floor(p.y)) || obra3.has(K.clave(Math.floor(p.x), Math.floor(p.y)))) continue; const d = FL.PLANTAS[p.id]; pon(p.clave, PLANTA3[d.forma], p.x, p.y, d.forma === 'flor' ? ['#3f8a3a', d.c2, d.c1] : d.forma === 'acuatica' || d.forma === 'cultivo' ? [d.c2, d.c2, d.c1] : [d.c1, d.forma === 'arbol' || d.forma === 'palmera' ? '#6a4a2a' : d.c1, d.c2], 0, 20); }
   for (const q of estado.emerg.esc) for (let j = 0; j < q.h; j++) for (let i = 0; i < q.w; i++) pon(`esc${q.id}:${i},${j}`, 's_escombro' + ((q.id + i + j) & 1), q.x + i + 0.5, q.y + j + 0.5, ['#6a645c', '#2a2420', '#8a8478'], 0, 10);
   // tanda C: ciudades de otros reinos, castillos de otros jugadores, maravillas, puertos libres y pasos de montaña
   ciudadesCerca = []; const cerca = (l: SitioMapa[]) => { for (const q of l) if (Math.abs(q.x - cam.x) < VE3 + 6 && Math.abs(q.y - cam.y) < VE3 + 6) L.push(q); };
@@ -10647,6 +10662,50 @@ function buscarSitios3D(lejos = false, alc = VE3 + 6): SitioMapa[] { // lejos: p
   for (const l of puertosVisibles()) pon('puerto' + l.x + ',' + l.y, [['r_puertolibre', 0, 0], ...(M.esAgua(M.tipoEn(Math.floor(l.x), Math.floor(l.y + 2.4))) ? [['r_velas', 0, 0] as [string, number, number]] : [])], l.x, l.y, ['#c8a878', '#8a3a2a', '#c83a3a'], 5, 0);
   for (const p of pasosVisibles()) pon(p.clave, 'r_paso', p.x, p.y, ['#8a8680', '#5e5b57', colorPaso(duenosPasos.get(p.clave)?.dueno)], 1, 0);
   return L;
+}
+/** v0.99.438: muelles, puentes, andenes, puestos, baterías, colonias rebeldes y del norte y la jaula: modelos `w_*` (src/tres/orillas.ts). Antes iban tumbados en el suelo o como dibujo plano. */
+function sitiosDePie(pon: (k: string, m: string | SitioMapa['l'], x: number, y: number, t: [string, string, string], rad: number, alto: number, rot?: SitioMapa['rot']) => void, lejos: boolean) {
+  const eco = estado.eco, era = eraVista(), N: [string, string, string] = ['#ffffff', '#ffffff', '#c8302a'], LADOS = [[0, 1], [-1, 0], [0, -1], [1, 0]];
+  for (const q of estado.turnos.rebeldes) pon('reb' + q.id, 'w_rebeldes', q.x, q.y, N, 2, 100, (x, y) => rotulo(`${q.nombre} (rebelde · ${q.tropas.length === 1 ? '1 soldado' : `${q.tropas.length || 3} soldados`})`, x, y, 12, '#ffb4a0'));
+  if (M.enPoniente(cam.x) || M.enReinadas(cam.x)) for (const b of bateriasCerca(cam.x, cam.y)) pon(`bat${Math.round(b.x)},${Math.round(b.y)}`, 'w_bateria', b.x, b.y, N, 0, 60);
+  for (const c of estado.hielo.colonias) {
+    const v = viveresDe(c.reino), k = 'colh' + c.reino, d = RH.DEF_HIELO[c.reino], p = posCaldera(c), cal = estado.caldera.calderas[c.reino], th = estado.turnos.hielo[c.reino];
+    pon(k, 'w_coloniahielo', c.x, c.y, ['#ffffff', '#ffffff', d.color], 4, 0);
+    if (v.caza) pon(k + 'c', 'w_caza', c.x - 6.4, c.y - 0.4, N, 1, 0); if (v.pozo) pon(k + 'p', 'w_pozo', c.x + 6.2, c.y - 2.4, N, 0, 0); if (v.invernadero) pon(k + 'i', 'w_invernadero', c.x + 8, c.y - 2.2, N, 1, 0);
+    if (v.corral) { const n = Math.min(4, v.bueyes ?? 0); pon(k + 'g' + n, [['w_corral', 0, 0], ...Array.from({ length: n }, (_, i): [string, number, number, number, number] => ['w_buey', -58 + i * 36, (i % 2 ? 10 : -10), 0, i % 2 ? 2 : 0])], c.x, c.y + 3.4, N, 2, 0); }
+    pon(k + 'k' + (cal ? (cal.dragon ? 1 : 2) : 0), cal ? (cal.dragon ? 'w_calderaen' : 'w_calderaap') : 'w_solar', p.x, p.y, N, 1, 0);
+    if (th?.enf) pon(k + 'e', 'w_enfermeria', p.x - 4.4, p.y + 0.8, N, 1, 0); if (th?.taller) pon(k + 't', 'w_protesis', p.x + 3.6, p.y + 0.4, N, 1, 0);
+    if (estado.z4.trenPolar?.loco) pon(k + 'v', 'w_andenpolar', c.x + 25, c.y + 4.1, N, 1, 0);
+  }
+  { const j = posJaula(); if (j && estado.caldera.dragones.length) pon('jaula', 'w_jaula', j.x, j.y, N, 1, 0); }
+  if (lejos) return; // de lejos, los muelles y los puentes van pintados
+  for (const p of puestosNavales(VE3, VE3)) pon(`pnav${p[0]},${p[1]}`, [['w_puestonaval', 0, 0, -3, 3]], p[0], p[1] - 0.5, N, 0, 0);
+  const mu = eco.muelles ?? [], pu = eco.puentes ?? [];
+  if (mu.length || pu.length) {
+    const M1 = new Set(mu), P1 = new Set(pu), mar = (x: number, y: number) => M.esAgua(M.tipoEn(x, y)) && !M1.has(K.clave(x, y)) && !P1.has(K.clave(x, y)), e = era >= 5 ? 'c' : era >= 3 ? 'b' : 'a', casa = new Map((eco.puentesHab ?? []).map((h) => [h.k, h.t])), vm = ARD.vidaMuelle(E.eraDe(eco));
+    for (const k of mu) { const [x, y] = K.deClave(k); if (Math.abs(x - cam.x) > VE3 || Math.abs(y - cam.y) > VE3) continue;
+      const l: SitioMapa['l'] = [['w_muelle' + e, 0, 0, -3]]; let b = 0; LADOS.forEach(([i, j], r) => { if (mar(x + i, y + j)) { b |= 1 << r; l.push(['w_canto' + e, 0, 0, -3, r]); } }); if (b && (x * 3 + y * 5) % 7 === 0) l.push(['w_noray' + e, 0, 0, -3]);
+      const arde = (eco.muelleDano?.[k] ?? 0) > vm * 0.3; if (arde) l.push(['s_fogata', 0, 0, 2]); pon(`mue${k},${e}${b}${arde ? 'f' : ''}`, l, x + 0.5, y + 0.5, ['#8a8a8a', '#4a3020', '#ffb030'], 0, 0); }
+    for (const k of pu) { const [x, y] = K.deClave(k); if (Math.abs(x - cam.x) > VE3 || Math.abs(y - cam.y) > VE3) continue; const l: SitioMapa['l'] = []; let b = 0;
+      if (M.tipoEn(x, y) === T.ACANTILADO) { const n = M.nivelEn(x, y); LADOS.forEach(([i, j], r) => { if (M.VELOCIDAD[M.tipoEn(x + i, y + j)] > 0) { b |= 1 << r; l.push(['w_tunel', 0, 0, Math.min(0, M.nivelEn(x + i, y + j) - n) * 52, r]); } }); }
+      else { l.push(['w_puente', 0, 0, -3, P1.has(K.clave(x, y + 1)) || P1.has(K.clave(x, y - 1)) ? 1 : 0]); LADOS.forEach(([i, j], r) => { if (mar(x + i, y + j)) { b |= 1 << r; l.push(['w_baranda', 0, 0, -3, r]); } }); const c = casa.get(k); if (c) { b |= c === 'casa' ? 16 : 32; l.push([c === 'casa' ? 'w_casapuente' : 'w_tiendapuente', 0, 0, -3]); } }
+      if (l.length) pon(`pue${k},${b}`, l, x + 0.5, y + 0.5, N, 0, 0); }
+  }
+  for (const b of eco.edificios) if (b.tipo === 'estacion' && b.obra <= 0) { // los andenes de la vía del tren, a un lado
+    const d = MC.salidaTren(b), dx = b.x + 1 - d.x, dy = b.y + 1.5 - d.y, L = Math.hypot(dx, dy) || 1, n = FC.normalizar(eco.tren).apeaderos ?? 0, r = Math.abs(dx) >= Math.abs(dy) ? 0 : 1;
+    for (let i = 1; i <= n; i++) { const f = i / (n + 1); pon(`and${b.id},${i}/${n}`, [['w_apeadero', 0, 0, 0, r]], d.x + dx * f - (dy / L) * 1.15, d.y + dy * f + (dx / L) * 1.15, N, 0, 0); }
+  }
+  if (miEstacion()) for (const q of eco.vias ?? []) pon(`apv${q.x},${q.y}`, 'w_apeadero', q.x, q.y, N, 0, 62, (x, y) => rotulo(`Apeadero · ${q.nombre}`, x, y, 11, '#f2ead2'));
+  for (const x of eco.expediciones ?? []) if (x.fase === 'mina') pon('exp' + x.id, [['s_tienda', -58, -26], ['s_fogata', -4, 40]], x.yac.x + 0.5, x.yac.y + 0.5, ['#d8c8a8', '#3a2a1a', '#8a2a22'], 0, 0);
+}
+/** v0.99.438: vías y pistas: por donde no debe crecer nada */
+function estorbosVia(): (x: number, y: number) => boolean {
+  const eco = estado.eco, S: [number, number, number, number][] = [], est = miEstacion(), pistas = eco.edificios.filter((b) => b.tipo === 'aeropuerto').map((b) => AERO.pistaDe(b));
+  for (const b of eco.edificios) if (b.tipo === 'estacion' && b.obra <= 0) { const d = MC.salidaTren(b); S.push([d.x, d.y, b.x + 1, b.y + 1.5]); }
+  if (est) for (const q of eco.vias ?? []) S.push([est.x + 1, est.y + 2, q.x, q.y]);
+  if (estado.z4.trenPolar?.loco && cam.y < 0) { const r = rutaPolar(); for (let i = 1; i < r.length; i++) S.push([...r[i - 1], ...r[i]]); }
+  if (!S.length && !pistas.length) return () => false;
+  return (x, y) => pistas.some((p) => x >= p.x && y >= p.y && x < p.x + p.w && y < p.y + p.h) || S.some(([a, b, c, d]) => LN.distSegmento(x + 0.5, y + 0.5, a, b, c, d) < 0.95);
 }
 /** VISTA 3D: ciudades de otros reinos. Cada pieza de ciudadesNpc.ts es un cuerpo y un tejado de su estilo (src/tres/reinos.ts) */
 interface Ciudad3 { f: string; l: SitioMapa[]; suelo: ReturnType<typeof ciudadNpc>['suelo']; x: number; y: number; saq: boolean; celdas: [number, number][] }
@@ -10696,10 +10755,10 @@ function inclinar(x: number, y: number, wx: number, wy: number) { ctx.save(); if
 /** deja hechos los trozos de alrededor de la cámara (también mientras se mira la maqueta, para que al acercarse ya estén) */
 function preparar3D(dt: number, gasto = 6): SitioMapa[] {
   const v = v3d!, c = estado.ciudad, eds = estado.eco.edificios, era = eraVista(), calles = caminosSet();
-  let ocupa: Set<number> | null = null; const kc = castillo3(), sit = kc.length ? [...sitios3D(), ...kc] : sitios3D();
-  const libre = (x: number, y: number) => { if (!ocupa) { ocupa = new Set(calles); for (const q of patios) ocupa.add(K.clave(q.x, q.y)); for (const m of estado.eco.muros ?? []) ocupa.add(m.k); for (const m of estado.eco.alcazar ?? []) ocupa.add(m.k); for (const b of eds) { for (const [i, j] of HU.casillas(b)) ocupa.add(K.clave(i, j)); if (b.tipo === 'granja') for (const k of PA.camposDe(b)) ocupa.add(k); else if (b.tipo === 'ganaderia') for (const r of PA.bloquesDe(b)) for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) ocupa.add(K.clave(r.x + i, r.y + j)); } if (c) { const r = rectCastillo(c); for (let j = r.y; j <= r.y + r.h; j++) for (let i = r.x - 1; i <= r.x + r.w; i++) ocupa.add(K.clave(i, j)); } for (const q of sit) if (q.rad) { const h = Math.min(q.rad, 3); for (let j = -h; j <= h; j++) for (let i = -q.rad; i <= q.rad; i++) ocupa.add(K.clave(Math.floor(q.x) + i, Math.floor(q.y) + j)); } for (const q of ciudadesCerca) for (const [a, b] of q.celdas) ocupa.add(K.clave(a, b)); } return !ocupa.has(K.clave(x, y)); };
+  let ocupa: Set<number> | null = null; const via3 = estorbosVia(), kc = castillo3(), sit = kc.length ? [...sitios3D(), ...kc] : sitios3D();
+  const libre = (x: number, y: number) => { if (!ocupa) { ocupa = new Set(calles); for (const q of patios) ocupa.add(K.clave(q.x, q.y)); for (const m of estado.eco.muros ?? []) ocupa.add(m.k); for (const m of estado.eco.alcazar ?? []) ocupa.add(m.k); for (const b of eds) { for (const [i, j] of HU.casillas(b)) ocupa.add(K.clave(i, j)); if (b.tipo === 'granja') for (const k of PA.camposDe(b)) ocupa.add(k); else if (b.tipo === 'ganaderia') for (const r of PA.bloquesDe(b)) for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) ocupa.add(K.clave(r.x + i, r.y + j)); } if (c) { const r = rectCastillo(c); for (let j = r.y; j <= r.y + r.h; j++) for (let i = r.x - 1; i <= r.x + r.w; i++) ocupa.add(K.clave(i, j)); } for (const q of sit) if (q.rad) { const h = Math.min(q.rad, 3); for (let j = -h; j <= h; j++) for (let i = -q.rad; i <= q.rad; i++) ocupa.add(K.clave(Math.floor(q.x) + i, Math.floor(q.y) + j)); } for (const q of ciudadesCerca) for (const [a, b] of q.celdas) ocupa.add(K.clave(a, b)); for (const k of estado.eco.muelles ?? []) ocupa.add(k); for (const k of estado.eco.puentes ?? []) ocupa.add(k); } return !ocupa.has(K.clave(x, y)) && !via3(x, y); };
   { const l = estado.eco.caminos ?? [], z = estado.eco.calzadas, f = `${firmaUnidas}|${l.length}:${l.at(-1) ?? 0}|${z?.length ?? 0}:${z?.at(-1) ?? 0}|${era}`; if (f !== firmaCalle3) { firmaCalle3 = f; const s = new Set(l), t = caminosSet(), g = new Set(z ?? []); v.calles(era, (x, y) => { if (!s.has(K.clave(x, y))) return -1; const n = M.nivelEn(x, y), une = (a: number, b: number) => t.has(K.clave(x + a, y + b)) && (M.tipoEn(x + a, y + b) === T.ESCALERA || M.nivelEn(x + a, y + b) === n); return (une(0, -1) ? 1 : 0) | (une(1, 0) ? 2 : 0) | (une(0, 1) ? 4 : 0) | (une(-1, 0) ? 8 : 0) | (g.has(K.clave(x, y)) ? 16 : 0); }); } }
-  faltan3 = v.preparar(cam.x, cam.y, eds, era, c, libre, cam.y >= M.Y_SUP ? vistoSubt : visto, dt, `${calles.size},${estado.eco.muros?.length ?? 0},${AZ.firma(estado.eco)},${eds.reduce((n, b) => (b.tipo === 'granja' ? (n * 31 + (b.campos ? b.campos.length * 7 + (b.campos.at(-1) ?? 0) : 1)) % 1e9 : n), 0)}`, patios, tramosMuro(), sit, gasto); return sit;
+  faltan3 = v.preparar(cam.x, cam.y, eds, era, c, libre, cam.y >= M.Y_SUP ? vistoSubt : visto, dt, `${calles.size},${estado.eco.vias?.length ?? 0},${estado.eco.muelles?.length ?? 0},${estado.eco.puentes?.length ?? 0},${estado.z4.trenPolar?.loco ? estado.hielo.colonias.length : 0},${estado.eco.muros?.length ?? 0},${AZ.firma(estado.eco)},${eds.reduce((n, b) => (b.tipo === 'granja' ? (n * 31 + (b.campos ? b.campos.length * 7 + (b.campos.at(-1) ?? 0) : 1)) % 1e9 : n), 0)}`, patios, tramosMuro(), sit, gasto); return sit;
 }
 /** vista previa en 3D de lo que se está trazando: el muro, la puerta o el torreón de verdad, y las casillas en verde o rojo */
 function previaTrazo3(era: number) {
@@ -10712,9 +10771,12 @@ function previaTrazo3(era: number) {
 }
 /** v0.99.416: la capa del suelo son hasta 2048x2048 puntos que hay que dibujar y mandar a la tarjeta: solo se rehace cuando cambia algo de lo que enseña */
 let capaF = '';
+/** los rastros en el hielo cambian a cada paso: la capa se rehace, como mucho, dos veces por segundo */
+let huellas3 = { t: 0, f: '' };
+function huellasHielo() { const t = performance.now(); if (t > huellas3.t && (estelaHielo.size || sendas.size || huellas3.f)) huellas3 = { t: t + 500, f: estelaHielo.size || sendas.size ? `${estelaHielo.size},${sendas.size}` : '' }; return huellas3.f; }
 function firmaCapa3(c: Ciudad | null | undefined, ajenas: number, raton3: boolean) {
   let n = 0; for (const b of estado.eco.edificios) n = (n * 31 + b.id * 7 + b.nivel * 3 + (b.obra > 0 ? 1 : 0) + b.x * 5 + b.y + (b.rot ?? 0)) % 1e9;
-  return [firmaCalle3, n, c?.radio, c?.nivel, ajenas, raton3, seleccion ?? '', capaInfo ?? '', colocando ?? '', pintandoCamino, trazo, campoDe ?? '', estado.eco.muros?.length ?? 0, estado.eco.vias?.length ?? 0, ciudadesCerca.length, estado.modo, Math.round(RLJ.ahora() / 20000)].join('|');
+  return [firmaCalle3, n, c?.radio, c?.nivel, ajenas, raton3, seleccion ?? '', capaInfo ?? '', colocando ?? '', pintandoCamino, trazo, campoDe ?? '', estado.eco.muros?.length ?? 0, estado.eco.vias?.length ?? 0, ciudadesCerca.length, estado.modo, Math.round(RLJ.ahora() / 20000), huellasHielo()].join('|');
 }
 function dibujar3D(dt: number) {
   const v = v3d!, c = estado.ciudad, eds = estado.eco.edificios, era = eraVista(), e = esc3(), ahora = performance.now(), sReal = cam.s;
@@ -10731,7 +10793,7 @@ function dibujar3D(dt: number) {
     tCapa3 = ahora + (colocando || pintandoCamino || campoDe !== null ? 90 : 4000); capaXY = [Math.floor(cam.x), Math.floor(cam.y)]; capa3 ??= lienzo(LADO_CAPA * PX_CAPA, LADO_CAPA * PX_CAPA) as unknown as { c: HTMLCanvasElement; g: CanvasRenderingContext2D }; const g = capa3.c.getContext('2d')!, L = LADO_CAPA * PX_CAPA;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, L, L); enCapa = true;
     conCamara(g, { x: capaXY[0], y: capaXY[1], s: PX_CAPA, W: L, H: L }, () => {
-      dibujarSuelo(c, PX_CAPA); for (const q of ciudadesCerca) if (q.suelo) { const [x, y] = aPantalla(cam, q.x + q.suelo.x0, q.y + q.suelo.y0), im = q.suelo.img; g.imageSmoothingEnabled = false; if (q.saq) g.globalAlpha = 0.6; g.drawImage(im, x, y, im.width * PX_CAPA / TS, im.height * PX_CAPA / TS); g.globalAlpha = 1; } dibujarPuentes(); dibujarMuelles(); dibujarPlan(); dibujarEligeCampos(); dibujarCallesColocar(); dibujarVias(); dibujarConvoyes(); dibujarCarrosHermanas();
+      dibujarSuelo(c, PX_CAPA); for (const q of ciudadesCerca) if (q.suelo) { const [x, y] = aPantalla(cam, q.x + q.suelo.x0, q.y + q.suelo.y0), im = q.suelo.img; g.imageSmoothingEnabled = false; if (q.saq) g.globalAlpha = 0.6; g.drawImage(im, x, y, im.width * PX_CAPA / TS, im.height * PX_CAPA / TS); g.globalAlpha = 1; } if (estelaHielo.size) dibujarEstelaHielo(); if (sendas.size) dibujarSendas(); if (estado.z4.trenPolar?.loco && estado.hielo.colonias.length && cam.y < 0) dibujarViaPolar(); dibujarPlan(); dibujarEligeCampos(); dibujarCallesColocar(); dibujarVias(); dibujarConvoyes(); dibujarCarrosHermanas();
       for (const q of ajenas) territorioAjeno(q); for (const d of imperiosConocidos()) if (visto(IM.capital(d).x, IM.capital(d).y)) territorioImperio(d); influenciaVista();
       for (const b of eds) if (b.tipo === 'estacion' && b.obra <= 0) dibujarVia(b);
       dibujarCapaInfo(); if (colocando && cr) { const [x, y] = aPantalla(cam, cr.x, cr.y); dibujarRadios(colocando, cr, x, y, PX_CAPA); }
@@ -10771,8 +10833,9 @@ function dibujar3D(dt: number) {
   v.motor.dibujar(ahora);
   // 3) encima, en 2D: letreros, disparos, órdenes, flechas y tiempo
   MP.ponerProyeccion(cam, v.aPantalla); ctx.clearRect(0, 0, cam.W, cam.H);
-  cargas3 = []; dibujarConvoyes(); dibujarBandidosColonias(); dibujarToposColonias(); dibujarRebeldes(); dibujarCarrosHermanas(); dibujarExpediciones(); dibujarCofres(); dibujarBaterias();
+  cargas3 = []; sueltos3 = []; dibujarConvoyes(); dibujarFlota(); dibujarBandidosColonias(); dibujarToposColonias(); dibujarRebeldes(); dibujarCarrosHermanas(); dibujarExpediciones(); dibujarCofres(); dibujarBaterias();
   for (const q of sit) if (q.rot && Math.abs(q.x - cam.x) < 24 && Math.abs(q.y - cam.y) < 24 && visto(q.x, q.y)) { const [x, y] = aPantalla(cam, q.x, q.y); if (x > -200 && y > -200 && x < cam.W + 200 && y < cam.H + 300) q.rot(x, y - (q.alto + 14) * e); }
+  for (const q of ajenas) rotuloCapital(q);
   dibujarNumerosInfo(); estelaTajo(); for (const f of cielo3D) f(); for (const f of encima3D) f(); vidaMuros3D(); senalesAtasco3D();
   dibujarConvoyes(true); if (colocando) dibujarDistritos(true);
   if (estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
@@ -10815,8 +10878,8 @@ function dibujarLejos3D() {
   if (c) { const f = `${calles.size}|${firmaUnidas}|${AZ.firma(estado.eco)}|${c.x},${c.y},${c.tam}|${eds.map((b) => b.id + ',' + b.x + ',' + b.y + (b.rot ?? 0)).join(';')}`; if (f !== fOcup3) { fOcup3 = f; const o = new Set<number>(), r = rectCastillo(c), pon = (x: number, y: number) => { for (const [i, j] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) o.add(K.clave(x + i, y + j)); }; for (const k of calles) pon(...K.deClave(k)); for (const m of [...(estado.eco.muros ?? []), ...(estado.eco.alcazar ?? [])]) pon(...K.deClave(m.k)); for (const b of eds) for (const [i, j] of HU.casillas(b)) pon(i, j); for (let j = r.y; j < r.y + r.h; j++) for (let i = r.x; i < r.x + r.w; i++) pon(i, j); v.ponerOcupado(f, c.x, c.y, c.radio + 8, (x, y) => o.has(K.clave(x, y))); } }
   v.dibujar(ahora, !!c, cam.y >= M.Y_SUP ? Math.floor(ahora / 500) : c ? niebla.size : -2, chica);
   // 3) encima, en 2D: personajes, letreros, órdenes y tiempo
-  MP.ponerProyeccion(cam, v.aPantalla); ctx.clearRect(0, 0, cam.W, cam.H); cargas3 = [];
-  dibujarConvoyes(); dibujarBandidosColonias(); dibujarToposColonias(); dibujarRebeldes(); dibujarCarrosHermanas(); dibujarExpediciones(); dibujarCofres(); dibujarBaterias();
+  MP.ponerProyeccion(cam, v.aPantalla); ctx.clearRect(0, 0, cam.W, cam.H); cargas3 = []; sueltos3 = [];
+  dibujarConvoyes(); dibujarFlota(); dibujarBandidosColonias(); dibujarToposColonias(); dibujarRebeldes(); dibujarCarrosHermanas(); dibujarExpediciones(); dibujarCofres(); dibujarBaterias();
   const objs = listaObjetos(ajenas, c, s); objs.sort((a, b) => a.y - b.y);
   for (const o of objs) {
     if (o.ed && (!chica || v3d!.tieneModelo((o.ed as Edificio).tipo, era))) continue;
@@ -10824,6 +10887,7 @@ function dibujarLejos3D() {
     o.f();
   }
   if (s >= 5) for (const q of lugs) if (q.rot && visto(q.x, q.y)) { const [x, y] = aPantalla(cam, q.x, q.y); if (x > -200 && y > -50 && x < cam.W + 200 && y < cam.H + 200) q.rot(x, y - (q.alto / 48) * 0.62 * v.cam.agr * v.cam.k - 8 * dpr); }
+  for (const q of ajenas) rotuloCapital(q);
   dibujarConvoyes(true); dibujarDistritos(true); if (s >= 0.45 && estado.modo === 'rey') for (const l of lugaresVista()) if (!NB.descubierta(niebla, l.x, l.y)) dibujarLugar(l, true);
   dibujarVentisca(); dibujarProyectiles(); dibujarTactica(); dibujarMira(); flechasHorda(); hudInfiltracion(); flechaHistoria(); flechaSaga(); dibujarConvoy(); dibujarClima(); barraEd();
   if (colocando && cr) { const [w, h] = HU.tam({ tipo: colocando }, rotNuevo), [x, y] = aPantalla(cam, cr.x + w / 2, cr.y); { const im = fotoPrevia(colocando, rotNuevo), [fx, fy] = aPantalla(cam, cr.x + w / 2, cr.y + h / 2), an = Math.max(34 * dpr, (w + h) * 0.8 * cam.s), al = (an * (im.height || 1)) / (im.width || 1); if (im.width) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.9; ctx.drawImage(im, fx - an / 2, fy - al * 0.72, an, al); ctx.restore(); } } rotulo(textoColocar(colocando, cr, no), x, y - 24 * dpr, 13, no ? '#ffb4a0' : '#d8ffc0'); if (!no && c) dibujarEfectoColocar(colocando, cr.x, cr.y, x, y - 24 * dpr); }
@@ -11044,8 +11108,12 @@ function territorioAjeno(v: CiudadPublica) {
   ctx.fillStyle = 'rgba(120,190,255,0.07)';
   ctx.fill();
   ctx.restore();
-  const capA = capitalDeAlianza(v.uid); // v0.86: capital de alianza
-  if (capA && s >= 1) { const t = `🏰 Capital de [${capA.etiqueta}]`, fs = Math.max(11 * dpr, Math.min(22 * dpr, s * 0.9)); ctx.save(); ctx.font = `bold ${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3 * dpr; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.strokeText(t, cx, cy - v.radio * s - 6 * dpr); ctx.fillStyle = '#f2d250'; ctx.fillText(t, cx, cy - v.radio * s - 6 * dpr); ctx.restore(); }
+  if (!enCapa) rotuloCapital(v);
+}
+function rotuloCapital(v: CiudadPublica) {
+  const s = cam.s, capA = s >= 1 ? capitalDeAlianza(v.uid) : null; // v0.86: capital de alianza
+  if (capA && en3D()) { const [x, y] = aPantalla(cam, v.x, v.y); rotulo(`Capital de ${capA.etiqueta}`, x, y + 26 * dpr, 13, '#f2d250'); return; } // v0.99.438: de pie, no tumbado en el suelo
+  if (capA && s >= 1) { const [cx, cy] = aPantalla(cam, v.x, v.y); const t = `🏰 Capital de [${capA.etiqueta}]`, fs = Math.max(11 * dpr, Math.min(22 * dpr, s * 0.9)); ctx.save(); ctx.font = `bold ${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3 * dpr; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.strokeText(t, cx, cy - v.radio * s - 6 * dpr); ctx.fillStyle = '#f2d250'; ctx.fillText(t, cx, cy - v.radio * s - 6 * dpr); ctx.restore(); }
 }
 function dibujarCastilloAjeno(v: CiudadPublica) {
   const s = cam.s;
@@ -12342,34 +12410,30 @@ function dibujarViaPolar() {
   ctx.setLineDash([]);
   linea(Math.max(1, s * 0.12), '#9aa4b0', [], -s * 0.28); linea(Math.max(1, s * 0.12), '#9aa4b0', [], s * 0.28); // raíles
   ctx.restore();
-  if (s >= 2) for (const c of estado.hielo.colonias) { // andén con farol en cada colonia
+  if (s >= 2 && !en3D()) for (const c of estado.hielo.colonias) { // andén con farol en cada colonia
     const [x, y] = aPantalla(cam, c.x + 25, c.y + 5), k = Math.max(1, s / 8);
     ctx.fillStyle = '#6a5a48'; ctx.fillRect(x - 10 * k, y - 6 * k, 20 * k, 4 * k); ctx.fillStyle = '#eef6ff'; ctx.fillRect(x - 10 * k, y - 7 * k, 20 * k, 1 * k);
     ctx.fillStyle = '#2e343e'; ctx.fillRect(x + 8 * k, y - 16 * k, 1 * k, 10 * k); ctx.fillStyle = '#ffd27a'; ctx.fillRect(x + 7 * k, y - 17 * k, 3 * k, 2 * k);
   }
 }
 /** v0.99.156: ¿hay nieve bajo este punto de la pantalla? (el tren polar lleva nieve encima sólo donde nieva) */
-function conNieve(px: number, py: number) { // la misma regla que el dibujo del suelo (render/mapa.ts): nieve en glaciar y cumbre siempre; en invierno, también en tundra, taiga y alturas
-  return nieveEn(Math.floor(cam.x + (px - cam.W / 2) / cam.s), Math.floor(cam.y + (py - cam.H / 2) / cam.s));
-}
+// la misma regla que el dibujo del suelo (render/mapa.ts): nieve en glaciar y cumbre siempre; en invierno, también en tundra, taiga y alturas
 function nieveEn(x: number, y: number) {
   const t = M.tipoEn(x, y);
   if (t === T.GLACIAR || t === T.CUMBRE || t === T.AGUJAS_HIELO || t === T.BOSQUE_ESCARCHA || t === T.ESTEPA_MAMUT) return true;
   return estacionMapa() === 'invierno' && !M.esAgua(t) && (t === T.TUNDRA || t === T.TAIGA || M.nivelEn(x, y) >= 2);
 }
-function dibujarTrenPolar(q: { x: number; y: number; dx: number; dy: number }) {
-  if (cam.s < 1) return;
-  const t = trenPolar(), [sx, sy] = aPantalla(cam, q.x, q.y), kk = cam.s / TS /* v0.99.156: a escala con el Rey y las tropas */, izq = q.dx < 0;
-  const L = Math.hypot(q.dx, q.dy) || 1, ux = q.dx / L, uy = q.dy / L, fr = fotograma(77, 140), mueve = estado.hielo.colonias.length > 1 && TPL.arrancaPolar(t);
-  const LW = VH.ANCHO_LOCO_POLAR, VW = VH.ANCHO_VAGON_POLAR;
-  for (let n = t.vagones.length - 1; n >= 0; n--) {
-    const dd = (LW / 2 + VW * n + VW / 2) * kk, cx = sx - ux * dd, cy = sy - uy * dd, nv = conNieve(sx - ux * dd, cy) ? 1 : 0; // v0.99.156: con o sin nieve según el suelo
-    ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(cx - (VW / 2 - 2) * kk, cy - 1 * kk, (VW - 4) * kk, 2 * kk);
-    pintarVeh(VH.spriteVagonPolar[t.vagones[n]][nv][mueve ? fr : 0], cx, cy + 1 * kk, kk, izq);
-  }
-  ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(sx, sy, (LW / 2 - 4) * kk, 3 * kk, 0, 0, Math.PI * 2); ctx.fill();
-  const loco = VH.spriteLocoPolar[conNieve(sx, sy) ? 1 : 0][mueve ? fr : 0];
-  pintarVeh(loco, sx, sy + 1 * kk, kk, izq); humoVeh(loco, VH.HUMO_LOCO_POLAR, sx, sy + 1 * kk, kk, izq, 91);
+function dibujarTrenPolar(q: { x: number; y: number; dx: number; dy: number }) { if (cam.s >= 1) for (const o of objetosTrenPolar(q)) o.f(); }
+/** v0.99.438: cada vagón por su lado, con el sitio que pisa (juntos no cabían en su celda de la vista 3D) */
+function objetosTrenPolar(q: { x: number; y: number; dx: number; dy: number }): Suelto3[] {
+  const t = trenPolar(), izq = q.dx < 0, L = Math.hypot(q.dx, q.dy) || 1, ux = q.dx / L, uy = q.dy / L, mueve = estado.hielo.colonias.length > 1 && TPL.arrancaPolar(t), fr = mueve ? fotograma(77, 140) : 0;
+  const LW = VH.ANCHO_LOCO_POLAR, VW = VH.ANCHO_VAGON_POLAR, out: Suelto3[] = [];
+  const pon = (d: number, w: number, img: (nieve: number) => HTMLCanvasElement, loco = false) => { const x = q.x - ux * d / TS, y = q.y - uy * d / TS; out.push({ x, y, f: () => {
+    const [sx, sy] = aPantalla(cam, x, y), kk = cam.s / TS /* v0.99.156: a escala con el Rey y las tropas */, im = img(nieveEn(Math.floor(x), Math.floor(y)) ? 1 : 0);
+    ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(sx - w * kk, sy - kk, 2 * w * kk, 2 * kk); pintarVeh(im, sx, sy + kk, kk, izq); if (loco) humoVeh(im, VH.HUMO_LOCO_POLAR, sx, sy + kk, kk, izq, 91);
+  } }); };
+  for (let n = t.vagones.length - 1; n >= 0; n--) pon(LW / 2 + VW * n + VW / 2, VW / 2 - 2, (nv) => VH.spriteVagonPolar[t.vagones[n]][nv][fr]);
+  pon(0, LW / 2 - 4, (nv) => VH.spriteLocoPolar[nv][fr], true); return out;
 }
 /** La estación polar de una colonia: recoger a mano, montar el tren y viajar. */
 let colPolar: RH.ColoniaHielo | null = null;
@@ -12502,6 +12566,7 @@ function recogerColoniaHielo(col: RH.ColoniaHielo) {
 }
 function dibujarColoniaHielo(col: RH.ColoniaHielo) {
   const [x, y] = aPantalla(cam, col.x, col.y), k = Math.max(1, cam.s / 8), d = RH.DEF_HIELO[col.reino], t = performance.now() / 140;
+  if (en3D()) { rotulosColonia(col); return; } // v0.99.438: la colonia es un modelo (buscarSitios3D)
   const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(h * k)); };
   ctx.fillStyle = 'rgba(255,190,110,0.07)'; ctx.beginPath(); ctx.ellipse(x, y, RH.RADIO_COLONIA * cam.s, RH.RADIO_COLONIA * cam.s * 0.7, 0, 0, Math.PI * 2); ctx.fill();
   // empalizada
@@ -12537,10 +12602,14 @@ function dibujarColoniaHielo(col: RH.ColoniaHielo) {
   // estandarte tuyo y el del reino que te la concedió
   px(-40, -30, 1, 26, '#3a2a1a'); px(-39, -30, 8, 5, '#b8322e'); px(-39, -26, 8, 1, '#f2c230');
   px(40, -30, 1, 26, '#3a2a1a'); px(41, -30, 8, 5, d.color);
+  rotulosColonia(col);
+}
+function rotulosColonia(col: RH.ColoniaHielo) {
+  const [x, y] = aPantalla(cam, col.x, col.y), k = Math.max(1, cam.s / 8), d = RH.DEF_HIELO[col.reino];
   if (cam.s >= 2) {
     RH.producirColonia(col, RLJ.ahora(), multColTot(estado.z4.trenPolar) * multCaldera(col));
     const n = Object.values(col.alm).reduce((a, b) => a + (b ?? 0), 0);
-    rotulo(`🏘 Colonia del ${d.nombre}`, x, y - 40 * k, 12, '#ffe0a0');
+    rotulo(`🏘 Colonia del ${d.nombre}`, x, y - (en3D() ? 34 : 40) * k, 12, '#ffe0a0');
     rotulo(n ? `${n} materiales esperando (E)` : 'produciendo…', x, y + 12 * k, 10, n ? '#9fdc7a' : '#c8d0d8');
   }
 }
@@ -12788,6 +12857,7 @@ let avisoCostaT = 0;
 /** Dibujo de las baterías de costa cercanas (un baluarte de piedra con su cañón). */
 function dibujarBaterias() {
   const s = cam.s;
+  if (en3D()) return; // v0.99.438: son modelos (buscarSitios3D)
   if (s < 2 || !(M.enPoniente(cam.x) || M.enReinadas(cam.x))) return;
   for (const b of bateriasCerca(cam.x, cam.y)) {
     const [px, py] = aPantalla(cam, b.x, b.y), k = s / 16;
@@ -14193,7 +14263,7 @@ function rebeldeVencido(clave: string) {
   firmaPanel = '';
 }
 function dibujarRebeldes() {
-  if (cam.s < 1.5) return;
+  if (cam.s < 1.5 || en3D()) return; // v0.99.438: en 3D es un modelo con su letrero (buscarSitios3D)
   for (const q of estado.turnos.rebeldes) {
     if (!visto(q.x, q.y)) continue;
     const [x, y] = aPantalla(cam, q.x, q.y), k = Math.max(1, cam.s / 12), t = performance.now() / 300;
@@ -14347,6 +14417,11 @@ function dibujarDragonEnMano() {
 function dibujarJaula() {
   const p = posJaula(); if (!p || !estado.caldera.dragones.length) return;
   const [x, y] = aPantalla(cam, p.x, p.y), k = Math.max(1, cam.s / 8);
+  if (en3D()) { // v0.99.438: la jaula es un modelo; dentro, los dragones de verdad
+    const l = estado.caldera.dragones.filter((d) => d.id !== estado.caldera.llevando && !DC.enCaldera(estado.caldera, d.id));
+    l.slice(0, 2).forEach((d, i) => { const sp = spriteU[('dragon_' + d.esp) as TipoU]?.[fotograma(d.id * 3, 420)]; if (!sp) return; const e = Math.min(cam.s / TS, (cam.s * (l.length > 1 ? 1.25 : 2.1)) / anS(sp)); pintarVeh(sp, x + (l.length > 1 ? (i ? 0.62 : -0.62) * cam.s : 0), y - 0.05 * cam.s, e, !!i); });
+    if (cam.s >= 2) rotulo(`Jaula de dragones (${l.length}) · E`, x, y - 1.9 * cam.s, 11, '#ffd8a0'); return;
+  }
   const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(h * k)); };
   px(-14, 2, 28, 4, '#4a3a2a'); px(-14, -18, 28, 3, '#6a6a74'); px(-12, -22, 24, 4, '#8a6a2a');
   for (let i = -13; i <= 12; i += 4) px(i, -15, 2, 18, '#5a5a64');
@@ -14359,6 +14434,11 @@ function dibujarCalderaMapa(col: RH.ColoniaHielo) {
   const p = posCaldera(col), [x, y] = aPantalla(cam, p.x, p.y), k = Math.max(1, cam.s / 8), t = performance.now() / 140;
   const px = (ax: number, ay: number, w: number, h: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + ax * k), Math.round(y + ay * k), Math.ceil(w * k), Math.ceil(h * k)); };
   const cal = estado.caldera.calderas[col.reino];
+  if (en3D()) { // v0.99.438: todo esto son modelos (buscarSitios3D); aquí, solo los letreros
+    if (cam.s < 2) return; const d = cal ? DC.dragonDe(estado.caldera, cal.dragon) : null;
+    if (!cal) rotulo('Aquí puede ir la Gran Caldera (E)', x, y - 8 * k, 11, '#ffd8a0'); else rotulo(`Gran Caldera${d ? ` · ${d.nombre}${DC.humor(cal, RLJ.ahora()) === 'enfadado' ? ' (enfadado)' : ''}` : ' · vacía'} (E)`, x, y - 45 * k, 11, '#ffd8a0');
+    return;
+  }
   { const enf = estado.turnos.hielo[col.reino]?.enf ?? 0; if (enf) { // v0.99.176: enfermería polar (tienda de lona con cruz roja; más grande con el nivel)
     const ox = -34, w = 14 + enf * 4; px(ox - w / 2, 2, w, 6, '#e8e4da'); for (let i = 0; i < 4; i++) px(ox - w / 2 + i * 2, 2 - (i + 1) * 2, w - i * 4, 2, i % 2 ? '#d8d2c4' : '#f0ece2');
     px(ox - 1, -3, 3, 7, '#c8322e'); px(ox - 3, -1, 7, 3, '#c8322e'); px(ox - 2, 4, 4, 4, '#5a4a3a'); px(ox - w / 2 - 1, 8, w + 2, 1, '#8a8478');
@@ -14722,12 +14802,12 @@ function sprUnidad(u: Unidad, an: ANM.Anim, fi: number): HTMLCanvasElement {
 }
 /** v0.99.276: los que caen hacen su animación de muerte en el sitio antes de desaparecer */
 const caidos: { u: Unidad; t: number }[] = [];
-function dibujarCaidos() {
-  const ahora = performance.now();
-  for (let i = caidos.length - 1; i >= 0; i--) {
-    const c = caidos[i], t = (ahora - c.t) / 1000; if (t > 2.2) { caidos.splice(i, 1); continue; }
-    const s = cam.s; if (s < 5) continue;
-    const [x, y] = aPantalla(cam, c.u.x, c.u.y); if (x < -80 || y < -80 || x > cam.W + 80 || y > cam.H + 80) continue;
+function limpiarCaidos() { const ahora = performance.now(); for (let i = caidos.length - 1; i >= 0; i--) if (ahora - caidos[i].t > 2200) caidos.splice(i, 1); }
+function dibujarCaidos() { limpiarCaidos(); for (const c of caidos) dibujarCaido(c); }
+function dibujarCaido(c: { u: Unidad; t: number }) {
+  {
+    const t = (performance.now() - c.t) / 1000, s = cam.s; if (s < 5) return;
+    const [x, y] = aPantalla(cam, c.u.x, c.u.y); if (x < -80 || y < -80 || x > cam.W + 80 || y > cam.H + 80) return;
     const u = c.u, vh = HO.variante(u.var), esc = (u.tipo === 'jefe' ? 1.5 : (ESCALA_BESTIA[u.tipo] ?? 1)) * (vh?.papel.escala ?? 1) * (u.reySaurio ? 2.6 : 1) * (u.nombre ? 1.35 : 1), k = (s / TS) * esc;
     const spr = sprUnidad(u, 'muerte', Math.min(3, Math.floor(t / 0.16)));
     ctx.save(); ctx.globalAlpha = t > 1.4 ? Math.max(0, 1 - (t - 1.4) / 0.8) : 1;

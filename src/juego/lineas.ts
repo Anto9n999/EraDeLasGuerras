@@ -101,3 +101,8 @@ export function vialConLinea(vial: number, b: Edificio, enLinea: number) {
   const f = Math.min(1, enLinea / n);
   return Math.max(vial, BONO_CONECTADO * f + vial * (1 - f));
 }
+/** v0.99.438: lo lejos que queda (x, y) del tramo recto de (a, b) a (c, d) */
+export function distSegmento(x: number, y: number, a: number, b: number, c: number, d: number): number {
+  const dx = c - a, dy = d - b, L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, ((x - a) * dx + (y - b) * dy) / L2)) : 0;
+  return Math.hypot(x - a - dx * u, y - b - dy * u);
+}
