@@ -3,7 +3,7 @@
 import type { Coste } from './economia';
 
 export interface HitoCiudad { pob: number; rango: string; premio: Coste; frase: string }
-export const HITOS: HitoCiudad[] = [ // mismos nombres y cifras que las medallas de ciudad (medallas.ts) donde coinciden
+export const HITOS: HitoCiudad[] = [ // mismas cifras que las medallas de ciudad (medallas.ts); el rango que se enseña es el del hito (arbolSaber.ts)
   { pob: 15, rango: 'Poblado', premio: { madera: 60, piedra: 30 }, frase: 'Ya no sois cuatro chozas: los vecinos levantan un mayo en la plaza.' },
   { pob: 30, rango: 'Aldea', premio: { madera: 100, piedra: 60, oro: 40 }, frase: 'Llegan buhoneros de lejos: tu aldea sale en los mapas.' },
   { pob: 60, rango: 'Pueblo', premio: { piedra: 120, hierro: 50, oro: 80 }, frase: 'Las campanas repican: ¡un pueblo hecho y derecho!' },

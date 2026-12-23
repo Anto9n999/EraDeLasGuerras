@@ -13,10 +13,10 @@ export interface DefMedalla { nombre: string; icono: string; desc: string; bono:
 const ya = (f: (x: Foto) => boolean): Cond => ({ t: 'ya', f });
 const todos = (x: Foto, ts: TipoEd[]) => ts.every((t) => x.tiene(t));
 export const MEDALLAS: Record<string, DefMedalla> = {
-  aldea: { icono: '🏘', nombre: 'Aldea', desc: '30 vecinos', bono: { oro: 0.02 }, c: ya((x) => x.pob >= 30) },
-  villa: { icono: '🏙', nombre: 'Villa', desc: '100 vecinos', bono: { oro: 0.03 }, c: ya((x) => x.pob >= 100) },
-  ciudad: { icono: '🌆', nombre: 'Gran ciudad', desc: '250 vecinos', bono: { oro: 0.05 }, c: ya((x) => x.pob >= 250) },
-  capital: { icono: '👑', nombre: 'Capital del reino', desc: '500 vecinos', bono: { oro: 0.05, animo: 3 }, c: ya((x) => x.pob >= 500) },
+  aldea: { icono: '🏘', nombre: 'Treinta vecinos', desc: '30 vecinos', bono: { oro: 0.02 }, c: ya((x) => x.pob >= 30) },
+  villa: { icono: '🏙', nombre: 'Cien vecinos', desc: '100 vecinos', bono: { oro: 0.03 }, c: ya((x) => x.pob >= 100) },
+  ciudad: { icono: '🌆', nombre: 'Doscientos cincuenta vecinos', desc: '250 vecinos', bono: { oro: 0.05 }, c: ya((x) => x.pob >= 250) },
+  capital: { icono: '👑', nombre: 'Quinientos vecinos', desc: '500 vecinos', bono: { oro: 0.05, animo: 3 }, c: ya((x) => x.pob >= 500) },
   mansiones: { icono: '🏛', nombre: 'Barrio noble', desc: '10 casas convertidas en mansión', bono: { animo: 3, oro: 0.03 }, c: ya((x) => x.mansiones >= 10) },
   techo: { icono: '🛏', nombre: 'Un techo para todos', desc: 'Un día entero sin nadie sin techo (con 20 vecinos o más)', bono: { animo: 3 }, c: { t: 'dia', racha: 'techo', f: (x) => x.pob >= 20 && x.sinTecho === 0, dias: 1 } },
   feliz: { icono: '😊', nombre: 'Reino feliz', desc: 'Un día entero con el ánimo al 85 % o más', bono: { prod: 0.05 }, c: { t: 'dia', racha: 'feliz', f: (x) => x.pob >= 15 && x.animo >= 85, dias: 1 } },
