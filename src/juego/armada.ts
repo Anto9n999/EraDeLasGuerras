@@ -128,3 +128,9 @@ export function quemarMuelles(dano: Record<number, number>, cerca: number[], dps
 }
 /** Los muelles se reparan solos poco a poco cuando no hay asalto (fracción de vida por segundo). */
 export const REPARA_MUELLE = 0.02;
+/** v0.99.438: a qué lado de su amarre cabe el barco i (tres casillas de agua de ancho): lo que se aparta de la casilla del muelle */
+export function lado(x: number, y: number, i: number, agua: (x: number, y: number) => boolean): [number, number] {
+  const a = i % 2 ? 1.6 : -1.6;
+  for (const [dx, dy] of [[a, 0], [-a, 0], [0, 1.4], [0, -1.1]] as [number, number][]) { const X = x + Math.sign(dx) * 2, Y = y + Math.sign(dy); if (agua(X - 1, Y) && agua(X, Y) && agua(X + 1, Y)) return [dx, dy]; }
+  return [0, 1.9];
+}
