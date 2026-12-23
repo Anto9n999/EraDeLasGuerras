@@ -416,6 +416,9 @@ export const tierCastillo = (nivel: number) => Math.min(3, 1 + Math.floor((nivel
 /** segundos entre un vecino nuevo y el siguiente: la aldea crece despacio (84 s) y, cuanta más gente, más atrae, sin saltos (mínimo 12 s).
  *  Baja en curva para que la Era del Hierro no pase volando: los hitos de arbolSaber.ts están calculados con esto. */
 export const ritmoLlegada = (pob: number) => Math.min(84, 12 + 72 * Math.exp((20 - pob) / 130));
+const segundosPob = [0, 0, 0, 0, 0];
+/** segundos que tarda una ciudad que no se para en llegar a esos vecinos */
+export function segundosHasta(pob: number) { const n = Math.max(4, Math.floor(pob)); for (let p = segundosPob.length; p <= n; p++) segundosPob.push(segundosPob[p - 1] + ritmoLlegada(p - 1)); return segundosPob[n]; }
 export function nuevaEconomia(): Economia {
   return { rec: { comida: 200, madera: 300, piedra: 150, hierro: 0, carbon: 0, cobre: 0, laton: 0, acero: 0, eter: 0, oro: 100 }, poblacion: 4, ninos: 0, edificios: [], sigId: 1, crece: 0 };
 }
@@ -1076,7 +1079,7 @@ export function simular(e: Economia, ciudad: Ciudad, dt: number): string[] {
   } else if (e.poblacion > viv + Math.max(2, Math.ceil(viv * 0.15))) {
     if (e.crece >= 6) { e.crece = 0; e.poblacion--; }
   } else e.crece = 0;
-  { const h = HOG.crecer(e, viv, dt); if (h.includes('se-va')) avisos.push('Un joven sin casa propia se marcha a buscarla a otra ciudad. Construye casas para que se queden.'); }
+  { const h = HOG.crecer(e, viv, dt, ritmoLlegada(e.poblacion)); if (h.includes('se-va')) avisos.push('Un joven sin casa propia se marcha a buscarla a otra ciudad. Construye casas para que se queden.'); }
   return avisos;
 }
 
