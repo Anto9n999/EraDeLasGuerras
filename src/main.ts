@@ -3318,14 +3318,16 @@ function dibujarFlota() {
       const k2 = cam.s / TS, mece = Math.sin(tt * 1.6 + i) * k2; inclinar(px, py, wx, wy);
       ctx.fillStyle = 'rgba(0,20,40,0.25)'; ctx.fillRect(Math.round(px - (anS(im) * k2) / 2), Math.round(py - k2), anS(im) * k2, 2 * k2);
       ctx.drawImage(im, Math.round(px - (anS(im) * k2) / 2), Math.round(py - alS(im) * k2 + mece), anS(im) * k2, alS(im) * k2); ctx.restore();
-    }, { g: anS(im) > 78 });
+    }, { t: celdaDe(im) });
   });
 }
 /** VISTA 3D: lo que va de pie se apunta aquí con el sitio que pisa y sale como un objeto más (listaObjetos): así lo tapan los edificios.
  *  En 2D y en la vista lejana se pinta al momento; en la capa del suelo, nunca. */
-interface Suelto3 { x: number; y: number; p?: boolean; g?: boolean; f: () => void }
+interface Suelto3 { x: number; y: number; p?: boolean; g?: boolean; t?: [number, number]; f: () => void }
+/** la celda justa para un dibujo (en puntos a 2×, con sitio para la sombra y el vaivén): cuanto menos mida la lámina, menos cuesta subirla */
+const celdaDe = (im: HTMLCanvasElement): [number, number] => [Math.ceil(anS(im) / 4) * 8 + 24, Math.ceil(alS(im) / 4) * 8 + 32];
 let sueltos3: Suelto3[] = [];
-function dePie(x: number, y: number, f: (px: number, py: number) => void, o: { p?: boolean; g?: boolean } = {}) {
+function dePie(x: number, y: number, f: (px: number, py: number) => void, o: { p?: boolean; g?: boolean; t?: [number, number] } = {}) {
   if (enCapa) return;
   const q = () => { const [a, b] = aPantalla(cam, x, y); f(a, b); };
   if (en3D() && !lejos3 && !celda) sueltos3.push({ x, y, ...o, f: q }); else q();
@@ -3338,7 +3340,7 @@ function corroSuelo(x: number, y: number, R: number, pinta: (g: CanvasRenderingC
   ctx.closePath(); pinta(ctx, cx, cy); ctx.restore();
 }
 /** una figura con su sombra, a escala, con los pies en (x, y) */
-const figura = (x: number, y: number, spr: HTMLCanvasElement | undefined, izq: boolean, g = false) => { if (spr) dePie(x, y, (px, py) => { const k = cam.s / TS, w = Math.max(5, anS(spr) / 3) * k; ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(Math.round(px - w), Math.round(py - k), Math.round(2 * w), Math.round(2 * k)); pintarVeh(spr, px, py + k, k, izq); }, { p: anS(spr) < 32, g }); };
+const figura = (x: number, y: number, spr: HTMLCanvasElement | undefined, izq: boolean) => { if (spr) dePie(x, y, (px, py) => { const k = cam.s / TS, w = Math.max(5, anS(spr) / 3) * k; ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(Math.round(px - w), Math.round(py - k), Math.round(2 * w), Math.round(2 * k)); pintarVeh(spr, px, py + k, k, izq); }, { p: anS(spr) < 32 && alS(spr) < 32, t: celdaDe(spr) }); };
 /** ¿el punto b cae a la izquierda de a en la pantalla? */
 const aIzquierda = (a: { x: number; y: number }, b: { x: number; y: number }) => aPantalla(cam, b.x, b.y)[0] < aPantalla(cam, a.x, a.y)[0];
 /** v0.99.61: puesto naval en cada isla conquistada (allí la flota se repara). */
@@ -7860,7 +7862,7 @@ function dibujarVia(b: Edificio) {
 function objetosTren(v: TR.Envio): Suelto3[] {
   const p = TR.posicion(v), dx = v.hasta.x - v.desde.x, dy = v.hasta.y - v.desde.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, fr = fotograma(v.id, 140), vag = v.vagones ?? ['carga', 'carga'], out: Suelto3[] = [];
   const recorrido = Math.hypot(p.x - v.desde.x, p.y - v.desde.y), izq = aIzquierda(v.desde, v.hasta), dib = Math.max(0, Math.min(3, v.dib ?? 0));
-  const pon = (x: number, y: number, img: HTMLCanvasElement, w: number, tras?: (sx: number, sy: number, kk: number) => void) => out.push({ x, y, f: () => { const [sx, sy] = aPantalla(cam, x, y), kk = cam.s / TS; ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(sx - w * kk, sy - kk, 2 * w * kk, 2 * kk); pintarVeh(img, sx, sy + kk, kk, izq); tras?.(sx, sy, kk); } });
+  const pon = (x: number, y: number, img: HTMLCanvasElement, w: number, tras?: (sx: number, sy: number, kk: number) => void) => out.push({ x, y, t: tras ? undefined : celdaDe(img), f: () => { const [sx, sy] = aPantalla(cam, x, y), kk = cam.s / TS; ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(sx - w * kk, sy - kk, 2 * w * kk, 2 * kk); pintarVeh(img, sx, sy + kk, kk, izq); tras?.(sx, sy, kk); } });
   for (let n = vag.length - 1; n >= 0; n--) { const dd = (34 + 28 * n) / TS; if (dd <= recorrido + 0.25) pon(p.x - ux * dd, p.y - uy * dd, VH.spriteVagon[vag[n]][fr], 13); } // los aún no salidos de la vía no se pintan
   const loco = VH.spriteLoco[dib][fr]; pon(p.x, p.y, loco, 18, (sx, sy, kk) => humoVeh(loco, VH.HUMO_LOCO[dib], sx, sy + kk, kk, izq, v.id * 5 + 3, dib === 3 ? VAPOR_ETER : VAPOR));
   const fz = v.t / v.dur; // v0.99.58: bandidos a caballo junto al tren en mitad del viaje
@@ -10359,7 +10361,7 @@ let perfObjs: Record<string, number> | null = null;
 let perfPartes: Record<string, number> | null = null, partesT = 0;
 function marca(n: string) { if (!perfPartes) return; ctx.getImageData(0, 0, 1, 1); const t = performance.now(); perfPartes[n] = (perfPartes[n] ?? 0) + t - partesT; partesT = t; }
 /** algo que se dibuja de pie: y = su base (orden). Para la VISTA 3D: p = pequeño (persona), g = grande, ed = edificio, cas = tu castillo */
-interface Obj { y: number; f: () => void; p?: boolean; rey?: boolean; /** va por el aire: no sube ni baja con cada escalón del terreno */ vuela?: boolean; g?: boolean; ed?: { tipo: string; x: number; y: number; rot?: number; id?: number }; cas?: boolean }
+interface Obj { y: number; f: () => void; p?: boolean; rey?: boolean; /** celda a medida [ancho, alto] */ t?: [number, number]; /** va por el aire: no sube ni baja con cada escalón del terreno */ vuela?: boolean; g?: boolean; ed?: { tipo: string; x: number; y: number; rot?: number; id?: number }; cas?: boolean }
 /** lo que está pintado en el suelo de la ciudad (territorio, barrios, parcelas y calles) */
 function dibujarSuelo(c: Ciudad | null, s: number) {
   if (c && c.radio * s > 6) {
@@ -10847,6 +10849,7 @@ function dibujar3D(dt: number) {
       if (o.cas && c && (v.castillo3D(c) || nucleoCastillo().size)) { if (estado.modo !== 'rey') encima3D.push(() => rotuloCiudad(c)); continue; }
       if (o.cas && c) { const q = rectCastillo(c); tarea.push({ w: q.w * MP3 + 128, h: q.h * MP3 + 260, o, s: MP3, x: q.x + q.w / 2, y: q.y + q.h, baja: 40, sube: q.h * 11 }); continue; }
       if (o.ed) { const b = o.ed as Edificio, [w, h] = HU.tam(b); if (b.id > 0 && v.tieneModelo(b.tipo, era)) { encima3D.push(() => avisosEdificio(b, w, h)); if (b.anexo) tarea.push({ w: 160, h: 176, o: { y: 0, f: () => dibujarAnexo(b) }, s: MP3, baja: 40, sube: 0 }); continue; } tarea.push({ w: w * 48 + 64, h: h * 48 + 112, o, s: 48, x: b.x + w / 2, y: b.y + h, baja: 24, sube: (w + h) * 8 }); continue; }
+      if (o.t) { tarea.push({ w: o.t[0], h: o.t[1], o, s: MP3, baja: 16, sube: 0 }); continue; }
       tarea.push(o.p ? { w: 72, h: 80, o, s: MP3, baja: 16, sube: 0 } : o.g ? { w: 400, h: 380, o, s: MP3, baja: 100, sube: 0 } : { w: 168, h: 176, o, s: MP3, baja: 40, sube: 0 });
     }
     tarea.sort((a, b) => b.h - a.h); let x = 0, y = 0, fila = 0, falta = false;
@@ -10858,6 +10861,7 @@ function dibujar3D(dt: number) {
       const pie = q.o.ed || q.o.cas ? (HU3(q.o, c)) : 0, s3 = q.o.vuela ? v.aire(k.x, k.y) : v.sitio(k.x, k.y - pie); if (salto && q.o.rey) s3[2] = SAL.alturaSalto(Math.min(1, salto.t / salto.dur), v.sitio(salto.x0, salto.y0)[2], v.sitio(salto.x1, salto.y1)[2], 26); L.push({ rey: q.o.rey, x: s3[0], y: s3[1], z: s3[2], r: [cx, cy, q.w, q.h], ax: q.w / 2, ay: q.baja + q.sube, w: q.w, h: q.h }); if (q.o.p) sombra.push(s3);
     }
     // la lámina, solo tan alta como haga falta (se sube a la tarjeta 30 veces por segundo)
+    (window as any).__lam = [altoLam, y + fila, tarea.length, tarea.filter((q) => q.w === 72).length, tarea.filter((q) => q.w > 200).map((q) => [q.w, q.h, String(q.o.f).slice(0, 60)]), encima3D.length, cielo3D.length];
     MP.ponerProyeccion(null); altoLam = falta ? Math.min(2048, altoLam * 2) : y + fila < altoLam * 0.4 && altoLam > 256 ? altoLam / 2 : altoLam; v.motor.ponerVivas(L, sombra, lam3.c);
     // luces que no salen de un modelo: el farol del Rey y las farolas
     const luces: number[][] = []; if (c && estado.mil.rey.muerto <= 0) luces.push([...v.sitio(estado.rey.x, estado.rey.y), estado.rey.y >= M.Y_SUP ? 0.9 : 0.7, 1]); for (const b of eds) if (b.tipo === 'farola' && b.obra <= 0 && !v.tieneModelo(b.tipo, era) && Math.abs(b.x - cam.x) < VE3 && Math.abs(b.y - cam.y) < VE3) luces.push([...v.sitio(b.x + 1, b.y + 1), 0.9, 1]); v.motor.ponerExtras(luces);
