@@ -13296,9 +13296,9 @@ function actualizarCombate(dt: number) {
     } else if (s.tipo === 'rey-muere') { // cada caso avisa una vez, con lo que pasa después
       // v0.99.238: SIN ESPOSA NO HAY HEREDERO: si el Rey muere soltero, se acaba la dinastía (fin de la partida)
       const soltero = !HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).length;
-      if (soltero && estado.pueblo.reloj < GRACIA_DINASTIA) { // v0.99.268: al principio del reinado no se acaba la dinastía
+      const gracia = PB.finGracia(estado.pueblo); if (soltero && estado.pueblo.reloj < gracia) { // v0.99.268: al principio del reinado no se acaba la dinastía
         if (c) { estado.rey.x = c.x; estado.rey.y = c.y + 2.6; }
-        avisar(`El Rey ha caído y se recupera en su castillo. Cásate antes de ${Math.ceil((GRACIA_DINASTIA - estado.pueblo.reloj) / 60)} min: después, si muere sin esposa, se acaba la partida.`, 'mal');
+        avisar(gracia === Infinity ? `El Rey ha caído y se recupera en su castillo. Podrá casarse cuando tengas ${PB.VECINOS_BODA} vecinos: hazlo entonces, porque más adelante, si muere sin esposa, se acaba la partida.` : `El Rey ha caído y se recupera en su castillo. Cásate antes de ${Math.ceil((gracia - estado.pueblo.reloj) / 60)} min: después, si muere sin esposa, se acaba la partida.`, 'mal');
         return;
       }
       if (soltero && (TU.nucleoTerminado(estado.tutorial) || estado.tutorial.saltado)) {
@@ -18018,8 +18018,6 @@ function tickPueblo(dt: number) {
   }
 }
 let finPartida = false;
-/** v0.99.268: segundos de reinado antes de que morir soltero acabe la dinastía. */
-const GRACIA_DINASTIA = 5700; // v0.99.432: 95 min (eran 60): la Era Tribal dura más y el margen sigue acabando pasada la Tribal
 function gameOver(motivo: string, tipo: 'trono' | 'dinastia' = 'trono') {
   if (finPartida) return;
   finPartida = true;
@@ -18226,7 +18224,7 @@ function htmlCrisis(): string {
 }
 /** El Rey sin esposa: lo que queda para que morir acabe la partida (o que ya puede pasar). */
 function htmlDinastia(): string {
-  const queda = GRACIA_DINASTIA - estado.pueblo.reloj;
+  const queda = PB.finGracia(estado.pueblo) - estado.pueblo.reloj;
   if (queda > 1500 || HR.consortes(estado.emerg.his, estado.emerg.cor, RLJ.ahora() / 1000).length) return '';
   return `<div class="peticion${queda <= 0 ? ' prisa' : ''}"><div class="pt-cab"><b>El Rey no tiene esposa</b><span>${queda > 0 ? `${Math.ceil(queda / 60)} min` : 'en riesgo'}</span></div><p>${queda > 0 ? 'Pasado ese tiempo, si muere sin casarse se acaba la partida.' : 'Si muere ahora, no hay heredero y se acaba la partida.'}</p><div class="pt-pie"><span></span><button class="mini primario" data-esposa="1">Buscar esposa</button></div></div>`;
 }
