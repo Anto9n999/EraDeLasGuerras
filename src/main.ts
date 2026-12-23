@@ -19408,14 +19408,18 @@ function sinArboles(): TU.CtxTut['sinArboles'] {
   const v = BA.arbolesDe(granjaCampos() ?? l[0]).length; if (v && estado.eco.rec.oro < costeBrotes(v)) return null;
   return granjaCampos()?.tipo !== 'aserradero' ? 'cerrada' : v ? 'plantar' : 'elegir';
 }
+/** tutorial: si en este paso ya se ha abierto el panel que pide (en el de los trabajadores, el de la granja acabada) */
+let tutPanel = { paso: '', visto: false };
 function contextoTut(): TU.CtxTut {
-  const eco = estado.eco, tipos: Record<string, boolean> = {};
+  const eco = estado.eco, tipos: Record<string, boolean> = {}, paso = TU.NUCLEO[estado.tutorial.paso]?.id ?? '', panel = !$('panel-ed').hidden && seleccion !== null;
+  if (paso !== tutPanel.paso) tutPanel = { paso, visto: false };
+  if (panel && (paso !== 'trabajadores' || eco.edificios.some((b) => b.id === seleccion && b.tipo === 'granja' && b.obra <= 0))) tutPanel.visto = true;
   for (const b of eco.edificios) tipos[b.tipo] = true;
   const dlg = (id: string) => !$(id).hidden;
   tutInicio ??= { x: cam.x, y: cam.y };
   return {
     movido: Math.hypot(cam.x - tutInicio.x, cam.y - tutInicio.y), eligiendo: eligiendoSitio, ciudad: !!estado.ciudad, menuConstruir: !$('tira-ed').hidden, dlgFundar: dlg('dlg-fundar'),
-    colocando, tiene: tipos, panelAbierto: !$('panel-ed').hidden && seleccion !== null, asignados: eco.edificios.some((b) => b.asig !== undefined && b.asig > 0 && E.DEF[b.tipo].trabajadores > 0),
+    colocando, tiene: tipos, panelAbierto: panel, panelVisto: tutPanel.visto && !panel ? paso : null,
     dialogos: { mochila: dlg('dlg-mochila'), ciudadanos: dlg('dlg-ciudadania'), rey: dlg('dlg-rey'), imperios: dlg('dlg-imperios') }, caminos: pintandoCamino, modoAerea: estado.modo === 'aerea', calle: callesUnidas().size > 0, suelta: !!eco.caminos?.length, granjaEnObras: !eco.edificios.some((b) => b.tipo === 'granja' && b.obra <= 0), sinArboles: sinArboles(),
     piezas: estado.desbloqueado, movil: TACTIL,
   };
@@ -19458,11 +19462,11 @@ function actualizarTutorial() {
   if (p.id !== tutPasoMostrado) {
     tutPasoMostrado = p.id; A.sonar('clic', 0.4);
     const n = TU.nucleoTerminado(tu) ? '' : `Paso ${tu.paso + 1} de ${TU.NUCLEO.length}`;
-    $('tut-titulo').textContent = p.titulo; $('tut-n').textContent = n; $('tut-ok').hidden = !p.manual;
+    $('tut-titulo').textContent = p.titulo; $('tut-n').textContent = n;
     $('tut-ok').textContent = p.id === 'fin' ? '¡A jugar!' : 'Entendido';
     $('tut-saltar').textContent = TU.nucleoTerminado(tu) ? 'Ocultar consejos' : 'Saltar tutorial';
   }
-  $('tut-texto').textContent = p.texto(TACTIL, c);
+  $('tut-texto').textContent = p.texto(TACTIL, c); $('tut-ok').hidden = !p.manual && !p.entendido?.(c);
   // señalar el elemento
   const sel = focoMenu(p.foco?.(c) ?? null), el = sel ? document.querySelector<HTMLElement>(sel) : null, r = el && !el.hidden ? el.getBoundingClientRect() : null;
   const foco = $('tut-foco'), cj = $('tut-caja');

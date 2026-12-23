@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as TU from './tutorial';
-const base = (): TU.CtxTut => ({ movido: 0, eligiendo: false, ciudad: false, menuConstruir: false, dlgFundar: false, colocando: null, tiene: {}, panelAbierto: false, asignados: false, dialogos: {}, caminos: false, modoAerea: false, calle: false, piezas: {}, movil: false });
+const base = (): TU.CtxTut => ({ movido: 0, eligiendo: false, ciudad: false, menuConstruir: false, dlgFundar: false, colocando: null, tiene: {}, panelAbierto: false, panelVisto: null, dialogos: {}, caminos: false, modoAerea: false, calle: false, piezas: {}, movil: false });
 describe('tutorial guiado', () => {
   it('empieza por mover al Rey y avanza al caminar', () => {
     const e = TU.nuevoTut(), c = base();
@@ -18,8 +18,9 @@ describe('tutorial guiado', () => {
     expect(casa.foco!(base())).toBe('[data-ed="casa"]');
   });
   it('recorre todo el núcleo hasta el final', () => {
-    const e = TU.nuevoTut(); const c = { ...base(), movido: 9, ciudad: true, menuConstruir: true, panelAbierto: true, asignados: true, tiene: { casa: true, granja: true, aserradero: true } };
-    for (let i = 0; i < 6; i++) { TU.avanzar(e, c); const p = TU.actual(e, c); if (p?.manual) TU.siguiente(e); }
+    const e = TU.nuevoTut(); const c = { ...base(), movido: 9, ciudad: true, menuConstruir: true, tiene: { casa: true, granja: true, aserradero: true } };
+    for (let i = 0; i < 6; i++) { TU.avanzar(e, { ...c, panelVisto: TU.NUCLEO[e.paso]?.id ?? null }); // en cada paso, el jugador abre el panel que se le pide y lo cierra
+ const p = TU.actual(e, c); if (p?.manual) TU.siguiente(e); }
     expect(TU.nucleoTerminado(e)).toBe(true);
   });
   it('tras el núcleo enseña cada menú al desbloquearse, uno a uno', () => {
@@ -39,6 +40,15 @@ describe('tutorial guiado', () => {
     const p = TU.NUCLEO.find((q) => q.id === 'aserradero')!, c = (sinArboles: TU.CtxTut['sinArboles']) => ({ ...base(), tiene: { aserradero: true }, sinArboles });
     for (const [q, foco, txt] of [['elegir', '#bca-llenar', /Llenar solo/], ['plantar', '#bca-plantar', /Plantar/], ['cerrada', null, /Elegir parcelas/]] as const) { expect(p.hecho(c(q))).toBe(false); expect(p.foco!(c(q))).toBe(foco); expect(p.texto(true, c(q))).toMatch(txt); }
     expect(p.hecho(c(null))).toBe(true);
+  });
+  it('los pasos del panel y de los trabajadores esperan a que se lea el panel', () => {
+    for (const id of ['panel', 'trabajadores']) {
+      const paso = TU.NUCLEO.findIndex((q) => q.id === id), e = { ...TU.nuevoTut(), paso }, c = { ...base(), tiene: { casa: true, granja: true } }, abierto = { ...c, panelAbierto: true };
+      TU.avanzar(e, c); expect(e.paso).toBe(paso); TU.avanzar(e, abierto); expect(e.paso).toBe(paso); // se está leyendo
+      expect(TU.NUCLEO[paso].foco!(abierto)).toBe('#panel-ed'); expect(TU.NUCLEO[paso].entendido!(abierto)).toBe(true);
+      TU.avanzar(e, { ...c, panelVisto: id }); expect(e.paso).toBeGreaterThan(paso);
+    }
+    expect(TU.NUCLEO.find((q) => q.id === 'trabajadores')!.entendido!({ ...base(), granjaEnObras: true })).toBe(false);
   });
   it('saltar y repetir', () => {
     const e = TU.nuevoTut(); TU.saltar(e); expect(TU.actual(e, base())).toBeNull();
