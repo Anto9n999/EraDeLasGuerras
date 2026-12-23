@@ -41,6 +41,14 @@ describe('calles (v0.99.7)', () => {
     expect(CA.motivoSinCalle('casa', { x: 14, y: 10, w: 2, h: 2 }, u, castillo, calles)).toBeNull();
     expect(CA.motivoSinCalle('colonia', { x: 50, y: 50, w: 2, h: 2 }, u, castillo, calles)).toBeNull();
   });
+  it('la primera calle se alarga hasta el castillo si empieza cerca, y si no se avisa de que no llega', () => {
+    const cerca = [clave(11, 15), clave(11, 16), clave(11, 17)], mas = CA.hastaCastillo(cerca, castillo);
+    expect(mas.length).toBeGreaterThan(0); expect(mas.length).toBeLessThanOrEqual(4);
+    expect(CA.llegaria(cerca, new Set(), castillo)).toBe(false);
+    expect(CA.llegaria([...cerca, ...mas], new Set(), castillo)).toBe(true);
+    expect(CA.hastaCastillo([clave(40, 40)], castillo)).toEqual([]); // lejos: no se inventa una calle
+    expect(CA.hastaCastillo([clave(11, 13)], castillo)).toEqual([]); // ya lo toca
+  });
   it('los edificios son sólidos (menos plazas y parques) y el castillo deja libre el patio de la puerta', () => {
     const s = CA.solidos([{ tipo: 'casa', x: 0, y: 0 }, { tipo: 'plaza', x: 5, y: 5 }], castillo);
     expect(s.has(clave(1, 1))).toBe(true);

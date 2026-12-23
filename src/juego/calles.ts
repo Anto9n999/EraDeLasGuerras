@@ -37,6 +37,20 @@ export function conectadas(calles: ReadonlySet<number>, castillo: Rect): Set<num
   return vistas;
 }
 
+/** ¿Llegaría al castillo alguna de estas casillas, contando las calles que ya hay? */
+export function llegaria(casillas: readonly number[], todas: ReadonlySet<number>, castillo: Rect) {
+  const u = conectadas(new Set([...todas, ...casillas]), castillo);
+  return casillas.some((k) => u.has(k));
+}
+
+/** v0.99.435: la primera calle suele empezar a un par de casillas de la puerta: las que le faltan para tocar el castillo ([] = ya llega o queda lejos). */
+export function hastaCastillo(casillas: readonly number[], castillo: Rect, max = 4): number[] {
+  if (!casillas.length || llegaria(casillas, new Set(), castillo)) return [];
+  const borde = lados(castillo).map(deClave); let mejor: [number, number][] | null = null;
+  for (const k of casillas) { const [x, y] = deClave(k); for (const [bx, by] of borde) { const d = Math.abs(x - bx) + Math.abs(y - by); if (d <= max && (!mejor || d < mejor.length - 1)) mejor = linea(x, y, bx, by); } }
+  return (mejor ?? []).slice(1).map(([x, y]) => clave(x, y));
+}
+
 const tocan = (a: Rect, b: Rect) => a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h;
 
 /** ¿Este sitio tiene salida a una calle del castillo? (pegado al castillo también vale). */

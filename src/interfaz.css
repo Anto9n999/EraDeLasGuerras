@@ -97,7 +97,7 @@ body.ci #barra-trazo .bt:hover { background: #8a3a1e30; } body.ci #barra-trazo .
 body.ci #barra-trazo #bt-modo { display: inline-flex; gap: 2px; margin-left: 10px; padding-left: 12px; border-left: 2px solid var(--ci-b); } body.ci #barra-trazo #bt-modo[hidden] { display: none; }
 body.ci #barra-trazo #bt-quitar.activo { background: #c0452a; color: #fff; border-color: #ffb098; }
 body.ci #barra-trazo .bt.ok, body.ci #barra-campos .bt.ok { background: #4f8a34; border-color: #a8dc7c; color: #fff; }
-body.ci #barra-trazo #bt-salir { margin-left: auto; order: 5; } body.ci #bt-texto { order: 9; flex-basis: 100%; font-size: 12.5px; font-weight: 400; line-height: 1.4; color: var(--ci-s); max-height: 92px; overflow-y: auto; } body.ci #bt-plan { order: 4; margin-left: 10px; }
+body.ci #barra-trazo #bt-salir { margin-left: auto; order: 5; } body.ci #bt-texto { order: 9; flex-basis: 100%; font-size: 12.5px; font-weight: 400; line-height: 1.4; color: var(--ci-s); max-height: 92px; overflow-y: auto; } body.ci #bt-plan { order: 4; margin-left: 10px; width: auto; padding: 0; border: 0; }
 body.ci #bt-texto b { color: var(--ci-t); } body.ci #bt-texto .neg { color: var(--ci-mal); }
 
 /* ---- izquierda: qué hago ahora ---- */

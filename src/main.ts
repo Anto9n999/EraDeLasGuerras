@@ -981,8 +981,8 @@ function actualizarClima() {
   { // eventos de temporada
     const nuevo = EV.eventoEn(t);
     if (nuevo?.ev.id !== evActual?.ev.id) {
-      if (nuevo && !enInicio) avisar(`${nuevo.ev.icono} ${nuevo.ev.nombre}: ${nuevo.ev.texto} (10 min)`, 'bien');
-      else if (evActual && !enInicio) avisar(`${evActual.ev.icono} Termina: ${evActual.ev.nombre}.`);
+      if (nuevo && !enInicio && c) avisar(`${nuevo.ev.icono} ${nuevo.ev.nombre}: ${nuevo.ev.texto} (10 min)`, 'bien');
+      else if (evActual && !enInicio && c) avisar(`${evActual.ev.icono} Termina: ${evActual.ev.nombre}.`);
     }
     evActual = nuevo;
   }
@@ -3152,6 +3152,7 @@ function cerrarTramo() {
   if (plan && plan.quitar !== quitar) plan = null; // de construir a quitar (o al revés): el plano anterior se descarta
   const cs = casillasPlan();
   tramo = null;
+  if (!quitar && (trazo === 'camino' || trazo === 'calzada') && estado.ciudad && !callesUnidas().size) for (const k of CA.hastaCastillo(cs, rectCastillo(estado.ciudad))) if (!cs.includes(k)) cs.push(k); // v0.99.435: la primera calle, hasta la puerta
   plan = { trazo: trazo as TrazoPlan, quitar, casillas: cs };
   A.sonar('menu-abrir');
   pintarPlan();
@@ -3191,6 +3192,11 @@ function confirmarPlan() {
   pintarPlan();
   barraTrazo();
 }
+/** v0.99.435: la calle en plano (ya soltada) no toca ni el castillo ni otra calle que llegue a él. */
+function sueltaPlan() {
+  if (!plan || tramo || plan.quitar || (plan.trazo !== 'camino' && plan.trazo !== 'calzada') || !estado.ciudad) return false;
+  callesUnidas(); return plan.casillas.length > 0 && !CA.llegaria(plan.casillas.filter((k) => { const [x, y] = K.deClave(k); return veredicto(x, y, false) !== 'no'; }), todasCalles, rectCastillo(estado.ciudad));
+}
 /** La parte de la barra con el plano: coste y los botones ✔ / ✖. */
 function pintarPlan() {
   const caja = document.getElementById('bt-plan');
@@ -3200,7 +3206,7 @@ function pintarPlan() {
   if (!hay) return;
   const { coste, n, malas } = costePlan(), puede = E.puedePagar(estado.eco, coste);
   const que = (plan?.quitar ?? tramo?.quitar) ? 'Quitar' : (plan?.trazo ?? trazo) === 'distrito' ? 'Pintar' : 'Construir';
-  $('bt-plan-txt').innerHTML = `<b>${n}</b> casilla${n === 1 ? '' : 's'}${Object.keys(coste).length ? ` · ${textoRec(coste)}` : ''}${malas ? ` · <span class="neg">${malas} no se pueden</span>` : ''}${!puede ? ' · <span class="neg">te falta material</span>' : ''}`;
+  $('bt-plan-txt').innerHTML = `<b>${n}</b> casilla${n === 1 ? '' : 's'}${Object.keys(coste).length ? ` · ${textoRec(coste)}` : ''}${malas ? ` · <span class="neg">${malas} no se pueden</span>` : ''}${!puede ? ' · <span class="neg">te falta material</span>' : ''}${sueltaPlan() ? ' · <span class="neg">no llega al castillo</span>' : ''}`;
   const ok = $('bt-ok') as HTMLButtonElement;
   ok.textContent = `✔ ${que}`;
   ok.disabled = n === 0 || !!tramo;
@@ -8449,7 +8455,7 @@ const cerrarFicha = () => { const el = document.getElementById('mc-ficha'); if (
 function focoMenu(sel: string | null): string | null {
   const m = sel?.match(/^\[data-ed="(\w+)"\]$/);
   if (!m) { const b = sel?.match(/^#(b-[\w-]+)$/)?.[1]; if (sel === '#recursos') return '#ci-rec'; if (!b) return sel; return b === 'b-construir' ? '[data-ci-ap="ciudad"]' : b === 'b-caminos' ? '[data-ci-calles]' : UIC.dondeCi(b) ?? sel; }
-  if (document.querySelector(sel!)) return sel;
+  if (document.querySelector<HTMLElement>(sel!)?.getClientRects().length) return sel; // v0.99.435: con la tira cerrada el botón sigue en la página, pero no se ve
   const w = MCO.dondeEsta(m[1] as TipoEd);
   if (!w) return sel;
   return menuAp !== w.ap.id || $('tira-ed').hidden ? `[data-ci-ap="${w.ap.id}"]` : `[data-sub="${w.sub.id}"]`;
@@ -18927,7 +18933,7 @@ function contextoTut(): TU.CtxTut {
   return {
     movido: Math.hypot(cam.x - tutInicio.x, cam.y - tutInicio.y), eligiendo: eligiendoSitio, ciudad: !!estado.ciudad, menuConstruir: !$('tira-ed').hidden, dlgFundar: dlg('dlg-fundar'),
     colocando, tiene: tipos, panelAbierto: !$('panel-ed').hidden && seleccion !== null, asignados: eco.edificios.some((b) => b.asig !== undefined && b.asig > 0 && E.DEF[b.tipo].trabajadores > 0),
-    dialogos: { mochila: dlg('dlg-mochila'), ciudadanos: dlg('dlg-ciudadania'), rey: dlg('dlg-rey'), imperios: dlg('dlg-imperios') }, caminos: pintandoCamino, modoAerea: estado.modo === 'aerea', calle: callesUnidas().size > 0,
+    dialogos: { mochila: dlg('dlg-mochila'), ciudadanos: dlg('dlg-ciudadania'), rey: dlg('dlg-rey'), imperios: dlg('dlg-imperios') }, caminos: pintandoCamino, modoAerea: estado.modo === 'aerea', calle: callesUnidas().size > 0, suelta: !!eco.caminos?.length, granjaEnObras: !eco.edificios.some((b) => b.tipo === 'granja' && b.obra <= 0),
     piezas: estado.desbloqueado, movil: TACTIL,
   };
 }
