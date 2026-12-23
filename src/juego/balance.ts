@@ -5,6 +5,8 @@ import * as E from './economia';
 import * as CF from './confort';
 import { valorEra } from './mejorasEra';
 import type { Economia, Ciudad, TipoEd, Recurso } from './economia';
+/** qué edificio echan de menos las casas: «sin comida» parecía que pasaban hambre con el almacén lleno */
+const LEJOS_DE: Record<CF.Necesidad, (era: number) => string> = { comida: () => 'una despensa', agua: () => 'una fuente', fe: (e) => (e < 2 ? 'un oratorio' : 'un templo'), ocio: (e) => (e < 2 ? 'una plaza' : 'una taberna'), educacion: () => 'una escuela' };
 
 export type Nivel = 'mal' | 'aviso' | 'bien';
 export interface Diagnostico {
@@ -81,7 +83,7 @@ export function diagnostico(e: Economia, c: Ciudad): Diagnostico[] {
       const [peor, n] = [...falta.entries()].sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
       const nec = CF.NECESIDADES.find((x) => x.id === peor);
       if (nec && n > 0) out.push({ id: 'servicios', icono: '🏘', nivel: n >= casas.length * 0.5 && n >= 3 ? 'aviso' : 'bien', barra: 1 - n / casas.length,
-        texto: `${n} de ${casas.length} casas sin ${nec.id === 'fe' ? (E.eraDe(e) < 2 ? 'oratorio' : 'templo') : nec.id}`, consejo: `Con ${nec.nombre.toLowerCase()} cerca, las casas suben de categoría: más vecinos y más impuestos.`, sugiere: nec.tipos });
+        texto: `${n} de ${casas.length} casas lejos de ${LEJOS_DE[nec.id](E.eraDe(e))}`, consejo: `Con ${nec.nombre.toLowerCase()} cerca, las casas suben de categoría: más vecinos y más impuestos.`, sugiere: nec.tipos });
       else out.push({ id: 'servicios', icono: '🏘', nivel: 'bien', barra: 1, texto: 'Casas bien servidas', consejo: E.eraDe(e) < 2 ? 'Todas tienen comida, fe y ocio cerca.' : 'Todas tienen comida, agua, fe y ocio cerca.', sugiere: [] });
     }
   }
