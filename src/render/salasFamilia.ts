@@ -56,7 +56,7 @@ function cuerpo(p: Persona): HTMLCanvasElement | null {
   const k = p.clave + '|' + (p.pelo ?? '') + (p.ropa ?? '') + (p.luto ? '|l' : ''), y = hechas.get(k); if (y) return y;
   const f = figura(p.clave); if (!f) return null; const z = document.createElement('canvas'); z.width = figTam.w; z.height = figTam.h; const c = z.getContext('2d', { willReadFrequently: true })!;
   c.drawImage(f.hoja, f.x, f.y, figTam.w, figTam.h, 0, 0, figTam.w, figTam.h);
-  if (p.pelo || p.ropa || p.luto) { const im = c.getImageData(0, 0, z.width, z.height), d = im.data; if (p.pelo) tenir(d.subarray(0, z.width * CINTURA * 4), p.pelo); if (p.ropa) tenirRopa(d, p.ropa); if (p.luto) for (let i = 0; i < d.length; i += 4) { const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; for (let j = 0; j < 3; j++) d[i + j] = (l * 0.62 + d[i + j] * 0.38) * (j === 2 ? 0.88 : 0.78); } c.putImageData(im, 0, 0); }
+  if (p.pelo || p.ropa || p.luto) { const im = c.getImageData(0, 0, z.width, z.height), d = im.data; if (p.pelo) tenir(p.clave === 'hijo:bebe' ? d : d.subarray(0, z.width * CINTURA * 4), p.pelo); if (p.ropa) tenirRopa(d, p.ropa); if (p.luto) for (let i = 0; i < d.length; i += 4) { const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; for (let j = 0; j < 3; j++) d[i + j] = (l * 0.62 + d[i + j] * 0.38) * (j === 2 ? 0.88 : 0.78); } c.putImageData(im, 0, 0); }
   hechas.set(k, z); return z;
 }
 /** Cuántas figuras caben a la vez sin taparse las caras; si hay más, se enseñan por grupos. */

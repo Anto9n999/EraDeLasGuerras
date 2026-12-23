@@ -1,5 +1,5 @@
 {
-"v": "fc0cdabf",
+"v": "f3d9eba0",
 "vf": "5ebdb78a",
 "cols": 8,
 "figCols": 8,
@@ -292,7 +292,18 @@
 "norte:aurora",
 "norte:colmillo",
 "norte:escarcha",
-"norte:mamut"
+"norte:mamut",
+"padre:baron_dragones",
+"padre:cartografo",
+"padre:conde_mercader",
+"padre:duque_frontera",
+"padre:gran_maestre",
+"padre:granjero",
+"padre:herrero",
+"padre:lord_vapor",
+"padre:marques_erudito",
+"padre:principe_desterrado",
+"padre:vizconde_minas"
 ],
 "laminas": [
 "esc_ataque",
