@@ -2133,7 +2133,7 @@ function inclinarCam(d: number) { const min = ESC3D.altoMinimo(cam.H, ESC3D.pixe
 let anclaZoom: [number, number] | null = null; // punto de la pantalla que se queda quieto al acercar o alejar
 function cargarVista3D() {
   if (v3d || v3dCarga) return; v3dCarga = true;
-  import('./tres/vista').then((m) => { PARTES3 = m.partesDe; CASTILLO3 = m.CASTILLO; return m.crearVista($<HTMLCanvasElement>('juego3d')); }).then(async (v) => { v3d = v; const L = await import('./tres/lejos'); FICHAS3 = (await import('./tres/maqueta')).fichaDe; v3l = L.crearLejos($<HTMLCanvasElement>('juegolejos'), v.motor, mascara, memoriaSubt); }).catch((e) => { console.error(e); v3dCarga = false; v3dPide = false; avisar('Este navegador no puede mostrar el juego en 3D (necesita WebGL 2): sale el dibujo antiguo. Prueba con Chrome, Edge o Firefox al día.', 'mal'); });
+  import('./tres/vista').then((m) => { PARTES3 = m.partesDe; CASTILLO3 = m.CASTILLO; return m.crearVista($<HTMLCanvasElement>('juego3d')); }).then(async (v) => { v3d = v; fotosBuenas(); const L = await import('./tres/lejos'); FICHAS3 = (await import('./tres/maqueta')).fichaDe; v3l = L.crearLejos($<HTMLCanvasElement>('juegolejos'), v.motor, mascara, memoriaSubt); }).catch((e) => { console.error(e); v3dCarga = false; v3dPide = false; avisar('Este navegador no puede mostrar el juego en 3D (necesita WebGL 2): sale el dibujo antiguo. Prueba con Chrome, Edge o Firefox al día.', 'mal'); });
 }
 /** ¿ese movimiento del mapa va hacia la izquierda de la pantalla? (con la cámara girada no basta con mirar la x) */
 function aIzq3(dx: number, dy: number) { if (!en3D()) return dx < 0; const g = v3d!.motor.cam.giro; return dx * Math.sin(g) - dy * Math.cos(g) < 0; }
@@ -8252,9 +8252,12 @@ const fotoCache = new Map<string, string>();
 function fotoEd(t: TipoEd, lado = 0) {
   const k = `${t}:${lado}:${E.eraDe(estado.eco)}${v3d ? '' : '-'}`; let u = fotoCache.get(k);
   if (!u && v3d?.tieneModelo(t, E.eraDe(estado.eco))) { u = v3d.foto(t, E.eraDe(estado.eco), lado)!.toDataURL(); fotoCache.set(k, u); } // v0.99.408: el modelo 3D de la ciudad
-  if (!u) { const ie = Math.min(4, Math.max(0, E.eraDe(estado.eco) - 1)), spr = (esRehecho(t) ? spriteEdEra[t]?.[ie] : t === 'casa' ? casaEra[ie] : spriteEra[t as 'granja']?.[ie]) ?? spriteEd[t]; u = (lado ? vistaRot(spr, lado).c : spr).toDataURL(); fotoCache.set(k, u); }
+  if (!u) { const ie = Math.min(4, Math.max(0, E.eraDe(estado.eco) - 1)), spr = (esRehecho(t) ? spriteEdEra[t]?.[ie] : t === 'casa' ? casaEra[ie] : spriteEra[t as 'granja']?.[ie]) ?? spriteEd[t]; u = (lado ? vistaRot(spr, lado).c : spr).toDataURL(); fotoCache.set(k, u); if (!v3d) fotosProvis.set(u, [t, lado]); }
   return u;
 }
+/** v0.99.418: dibujos antiguos enseñados antes de cargar el 3D: al estar listo se cambian por la foto buena sin rehacer el menú */
+const fotosProvis = new Map<string, [TipoEd, number]>();
+function fotosBuenas() { if (fotosProvis.size) for (const im of document.images) { const f = fotosProvis.get(im.src); if (f) im.src = fotoEd(f[0], f[1]); } fotosProvis.clear(); }
 const imgPrevia = new Map<string, HTMLImageElement>();
 /** la foto del edificio, para enseñarlo al colocar con la vista muy lejos */
 function fotoPrevia(t: TipoEd, rot: number) { const u = fotoEd(t, rot); let im = imgPrevia.get(u); if (!im) { im = new Image(); im.src = u; if (imgPrevia.size > 40) imgPrevia.clear(); imgPrevia.set(u, im); } return im; }
@@ -10008,11 +10011,12 @@ let cartelSC: HTMLCanvasElement | null = null;
 /** v0.99.342: el cartel «sin calle» (calle tachada), pintado una vez a 4× y luego copiado. */
 function cartelSinCalle(): HTMLCanvasElement {
   if (cartelSC) return cartelSC;
-  const c = document.createElement('canvas'); c.width = 48; c.height = 52; const g = c.getContext('2d')!, k = 4;
-  g.fillStyle = '#2a1c14'; g.fillRect(0, 0, 12 * k, 9 * k); g.fillRect(5.5 * k, 9 * k, k, 4 * k);
-  g.fillStyle = '#e8d8b0'; g.fillRect(k, k, 10 * k, 7 * k);
-  g.fillStyle = '#8a8478'; g.fillRect(4 * k, k, 4 * k, 7 * k); g.fillStyle = '#e8d8b0'; g.fillRect(5.5 * k, 2 * k, k, 2 * k); g.fillRect(5.5 * k, 5 * k, k, 2 * k);
-  g.fillStyle = '#c0302a'; for (let i = 0; i < 7; i++) { g.fillRect((2.5 + i) * k, (1 + i) * k, 1.4 * k, k); g.fillRect((8.5 - i) * k, (1 + i) * k, 1.4 * k, k); }
+  const c = document.createElement('canvas'); c.width = 48; c.height = 52; const g = c.getContext('2d')!, k = 3, r = (f: string, x: number, y: number, w: number, h: number) => { g.fillStyle = f; g.fillRect(x * k, y * k, w * k, h * k); };
+  // v0.99.418: un camino de tierra que se aleja, con una sola raya roja (las dos en cruz tapaban el camino y solo se veía una X)
+  r('#4a2a18', 7, 13, 2, 4); r('#4a2a18', 1, 0, 14, 14); r('#4a2a18', 0, 1, 16, 12); r('#fbf6ea', 1, 1, 14, 12);
+  for (let y = 0; y < 11; y++) { const a = 1 + Math.floor(y * 0.42); r('#7a4a26', 8 - a - 1, 1 + y, 2 * a + 2, 1); r('#c98f52', 8 - a, 1 + y, 2 * a, 1); }
+  for (const [x, y] of [[7, 3], [8, 5], [6, 7], [9, 8], [7, 10], [4, 10]]) r('#e6b980', x, y, 1, 1);
+  for (let n = 0; n < 11; n++) { r('#fbf6ea', 2 + n, 11 - n, 4, 1); } for (let n = 0; n < 11; n++) r('#c8281e', 3 + n, 11 - n, 2, 1);
   return (cartelSC = c);
 }
 /** v0.99.382 (rendimiento): con el zoom quieto, cada dibujo se amplía UNA vez y luego se copia tal cual (sale idéntico y cuesta la mitad).
@@ -16357,6 +16361,7 @@ function faunaViva(): AnimalVivo[] {
       const ok = pisableAnimal(a.id, p.x, p.y);
       v = { clave: a.clave, id: a.id, x: ok ? p.x : a.x, y: ok ? p.y : a.y, flip: p.flip, mueve: false, semilla: a.semilla, dom: false, hx: a.x, hy: a.y, vida: vm, vmax: vm, susto: 0, carga: 0, golpe: 0, cd: 0 };
     }
+    if (FA.FAUNA[a.id].hab === 'tierra' && solido(v.x, v.y) && !sacarDeObra(v)) continue;
     out.push(v);
   }
   // los que siguen huyendo fuera de la zona no desaparecen de golpe
@@ -16389,6 +16394,14 @@ function faunaViva(): AnimalVivo[] {
   for (const [k, v] of faunaPorClave) if (ahora - (v.visto ?? 0) > 90_000 || estado.mil.arrasados[k]) faunaPorClave.delete(k);
   faunaCache = out;
   return out;
+}
+/** v0.99.418: han construido encima de él (o de su guarida): sale al hueco libre más cercano y se muda allí. false = no hay sitio */
+function sacarDeObra(a: AnimalVivo): boolean {
+  for (let r = 1; r <= 9; r++) for (let n = 0, m = r * 8, g = a.semilla % 7; n < m; n++) {
+    const an = ((n + g) / m) * Math.PI * 2, x = Math.floor(a.x + Math.cos(an) * r) + 0.5, y = Math.floor(a.y + Math.sin(an) * r) + 0.5;
+    if (pisableAnimal(a.id, x, y)) { a.x = a.hx = x; a.y = a.hy = y; return true; }
+  }
+  return false;
 }
 function pisableAnimal(id: FA.IdFauna, x: number, y: number) {
   const d = FA.FAUNA[id];
