@@ -7183,7 +7183,7 @@ const movilAv = () => innerWidth < 760 || innerHeight < 520;
 /** Pone lo siguiente de la cola si hay hueco: dos avisos a la vez (uno en el móvil); lo urgente aparta a lo que no lo es. */
 function moverCola() {
   colaT = 0;
-  const caja = $('aviso'), hay = ([...caja.children] as Toast[]).filter((v) => !v.classList.contains('fuera')), t = performance.now() / 1000, tope = movilAv() ? 1 : 2;
+  const caja = $('aviso'), hay = ([...caja.children] as Toast[]).filter((v) => movilAv() || !v.classList.contains('fuera')), t = performance.now() / 1000, tope = movilAv() ? 1 : 2;
   const espera = avisosParados || !!document.querySelector('.dlg:not([hidden])') || (movilAv() && !!document.querySelector('#carta-hito:not(.fuera)'));
   let a: CAV.Aviso | undefined;
   if (hay.length < tope) a = colaAv.sacar(t, espera);
@@ -17914,7 +17914,7 @@ function revisarGuia() {
 }
 let firmaGuia = '';
 // ---------------- v0.98 «Tu ciudad pide»: el equilibrio de la ciudad, a la vista ----------------
-let firmaBalance = '', balanceT = 0, balanceAbierto: string | null = null;
+let avisoEsposa = false, firmaBalance = '', balanceT = 0, balanceAbierto: string | null = null;
 const nivelPrevio = new Map<string, BL.Nivel>();
 /** El primer edificio sugerido que ya se puede construir (desbloqueado). */
 function sugerenciaPosible(d: BL.Diagnostico): TipoEd | null {
@@ -18177,6 +18177,7 @@ function pintarBalance() {
   }
   const malos = ds.filter((d) => d.nivel !== 'bien'), buenos = ds.filter((d) => d.nivel === 'bien');
   const pet = htmlTraicion() + htmlDinastia() + htmlAudiencia() + htmlCrisis() + htmlConsejo() + htmlPeticion();
+  if (!avisoEsposa && pet.includes('data-esposa')) { avisoEsposa = true; if (balanceEnVecinos()) avisar('El Rey no tiene esposa: si muere, se acaba la partida. Mira Vecinos, «Tu ciudad pide».', 'mal'); }
   const prox = htmlProximo();
   const f = ds.map((d) => d.id + d.nivel + d.texto).join('|') + balanceAbierto + pet + prox;
   if (f === firmaBalance) return;
@@ -18190,7 +18191,10 @@ function pintarBalance() {
   box.innerHTML = `<div class="cab"><b>Tu ciudad pide</b><span>${malos.length ? `${malos.length} ${malos.length > 1 ? 'cosas' : 'cosa'}` : '✔ en equilibrio'} · <button class="bal-av" data-avisos title="Los últimos avisos">Avisos</button></span></div>` + pet +
     malos.map(linea).join('') + `<div class="bal-bien">${buenos.map((d) => `<span title="${d.texto}: ${d.consejo}" data-bal="${d.id}">${d.icono}</span>`).join('')}</div>` + prox;
 }
-$('balance').addEventListener('click', (e) => {
+/** En pantallas pequeñas la tarjeta no cabe: «Tu ciudad pide» es el primer apartado de Vecinos. */
+const balanceEnVecinos = () => getComputedStyle($('balance')).display === 'none' && !$('balance').hidden;
+$('balance').addEventListener('click', clicBalance);
+function clicBalance(e: Event) {
   const t = e.target as HTMLElement;
   if (t.closest('[data-avisos]')) { abrirAvisos(); return; }
   if (t.closest('[data-esposa]')) { estado.desbloqueado.imperios = 1; actualizarBotones(); abrirImperios(); return; }
@@ -18221,7 +18225,7 @@ $('balance').addEventListener('click', (e) => {
   if (b) { abrirMenu(); elegirEdificio(b.dataset.balEd as TipoEd); return; }
   const l = t.closest<HTMLElement>('[data-bal]');
   if (l) { balanceAbierto = balanceAbierto === l.dataset.bal ? null : l.dataset.bal!; firmaBalance = ''; balanceT = 0; pintarBalance(); }
-});
+}
 function pintarGuia() {
   const box = $('guia'), g = estado.guia;
   const vis = !enInicio && !G.terminada(g);
@@ -19686,7 +19690,7 @@ function vidaSocial(dt: number) {
       const k = estado.emerg.fac;
       if (estado.ciudad && !enInicio) {
         const r = FAC.tick(k, eco.poblacion, E.eraDe(eco), paso);
-        if (r.nueva) { A.sonar('objetivo', 0.4); firmaCiu = ''; } // sale en «Tu ciudad pide», con sus botones
+        if (r.nueva) { if (balanceEnVecinos()) avisar(`Audiencia de ${FAC.DEF[r.nueva.fac].nombre.toLowerCase()}: contesta en Vecinos.`); A.sonar('objetivo', 0.4); firmaCiu = ''; } // sale en «Tu ciudad pide», con sus botones
         if (r.caduca) { avisar(`📜 Dejaste esperar a los ${FAC.DEF[r.caduca.fac].nombre.toLowerCase()}: se enfadan.`, 'mal'); firmaCiu = ''; }
         const fx = FAC.efectos(k); eco.prodMult = (eco.prodMult ?? 1) * (1 + fx.prod); eco.ajusteAnimo = (eco.ajusteAnimo ?? 0) + fx.animo; eco.ataqueMult = (eco.ataqueMult ?? 0) + fx.ataque; eco.comidaMult = (eco.comidaMult ?? 0) + fx.comida;
       }
@@ -19976,6 +19980,7 @@ function pintarCiudadania() {
     <div id="prev-dioses" class="nota"></div><button class="mini primario" data-fundar="1">Fundar religión</button>`;
   const I = iconoUI, em = estado.emerg, pct = (v: number) => `${Math.round(v)} %`;
   const L: Apartado[] = [
+    ...(balanceEnVecinos() ? [{ id: 'pide', ico: I('lista'), nombre: 'Tu ciudad pide', ojo: !!$('balance').querySelector('.peticion, .bal.mal'), html: () => `<div class="balance-v">${$('balance').innerHTML}</div>` }] : []),
     { id: 'animo', ico: I('aldea'), nombre: 'Ánimo', dato: `${fel} %`, ojo: fel < 40 || so.disturbios > 0, html: () => `<h3>Ánimo de la ciudad: ${fel >= 70 ? '😊' : fel >= 45 ? '😐' : fel >= 25 ? '😠' : '🔥'} ${fel} %</h3>
     <div class="barra-animo"><i style="width:${fel}%"></i></div>
     <p class="nota">${so.disturbios > 0 ? '🔥 ¡Disturbios en curso! ' : ''}Riesgo de revuelta: <b>${Math.round(prob * 100)} % por minuto</b>${prob ? ' (suben con el descontento; cuarteles y torres lo reducen)' : ' — están tranquilos'}. Revueltas sufridas: ${so.revueltas}. Agua para <b>${SO.capacidadAgua(eco)}</b> vecinos.</p>
@@ -20013,6 +20018,7 @@ $('dlg-ciudadania').addEventListener('pointermove', (e) => { if (pintandoHoras) 
 window.addEventListener('pointerup', () => { if (!pintandoHoras) return; pintandoHoras = false; pintarCiudadania(); guardar(); });
 $('dlg-ciudadania').addEventListener('click', (e) => {
   const t = e.target as HTMLElement, so = estado.sociedad;
+  if (t.closest('.balance-v') && t.closest('button, [data-bal]')) { if (t.closest('[data-bal-ed], [data-esposa], [data-avisos]')) cerrarCiudadania(); clicBalance(e); firmaCiu = ''; if (!$('dlg-ciudadania').hidden) pintarCiudadania(); return; }
   if (t.closest('[data-arbol-real]')) { abrirGenealogia(); return; }
   { const a = pulsado('ciu', t); if (a) { aptCiu = a; firmaCiu = ''; (document.activeElement as HTMLElement | null)?.blur(); pintarCiudadania(); $('ciudadania-cuerpo').querySelector('section')!.scrollTop = 0; A.sonar('clic'); return; } }
   { const ab = t.closest<HTMLElement>('[data-aud]');
