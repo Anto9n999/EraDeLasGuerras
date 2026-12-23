@@ -73,7 +73,18 @@ function surcos(e: E, X: number, Y: number, s: number, tipo: number) {
     const H = tipo === 0 ? 15 : 23, tallo = tipo === 0 ? P.paja : tipo === 2 ? P.hierba : P.hoja, fruto = tipo === 3 ? P.azul : P.oro; for (const n of [1, -1]) { e.objeto(); e.cara([-X, y + n * 0.6, H], [2 * X, 0, 0], [0, 0, -H], [0, n * 0.6, 0.8], (u, v) => { const c = Math.floor(u / (tipo ? 6 : 3)), alto = azar(c, f, s) * 4.5, w = u % (tipo ? 6 : 3); if (v < alto) return null; const z = v - alto; if (tipo === 0) return z < 5 ? (w < 2.4 ? { m: P.oro, t: azar(c, z, 3) > 0.5 ? 1 : 0.2 } : null) : w < 1.6 || z > 8 ? { m: tallo, t: z > 10 ? -1 : w < 1 ? 0.3 : -0.5 } : null; if (z < 3) return Math.abs(w - 3) < 1 ? { m: fruto, t: 1 } : null; if (z > 6 && z < 11 && w > 3.4 && w < 5.4) return { m: fruto, t: 0.7 }; return Math.abs(w - 3) < 1.1 + ((z * 1.7) % 5) * 0.4 ? { m: tallo, t: (z | 0) % 3 ? 0 : 0.7 } : null; }, false); }
   }
 }
-export const CAMPOS: Record<string, (e: E) => void> = { campo0: (e) => surcos(e, 24, 24, 2, 0), campo1: (e) => surcos(e, 24, 24, 3, 1), campo2: (e) => surcos(e, 24, 24, 4, 2), campo3: (e) => surcos(e, 24, 24, 5, 3), campo_labrado: (e) => surcos(e, 24, 24, 6, -1) };
+/** v0.99.420: los corrales de la granja ganadera, por piezas de una casilla: tierra pisada (la hierba asoma entre medias), tramo de cerca en el
+ *  lado de atrás (-y; se gira), tramo con el portillo abierto, abrevadero y paja. `f` = cómo es la cerca: 0 troncos, 1 hierro, 2 latón con cristal. */
+const pisada = (e: E, s: number) => { e.objeto(); e.cara([-24, -24, 0.8], [48, 0, 0], [0, 48, 0], [0, 0, 1], (u, v) => { const n = ruido(u / 11, v / 11, s); return n < 0.4 ? null : { m: P.barro, t: n < 0.46 ? -0.7 : azar(u >> 1, v >> 1, s) > 0.88 ? 0.8 : 0.2 }; }, false); };
+const cercaTramo = (e: E, f: number, s: number, puerta = false) => {
+  const y = -22, h = f ? 17 : 15, col = (i: number): Tinta => (f === 0 ? viga(s + i) : f === 1 ? (_u, v) => ({ m: P.metal, t: v % 6 < 1 ? 0.8 : -0.6 }) : (_u, v) => ({ m: P.oro, t: v % 6 < 1 ? 0.8 : -0.5 })), L = puerta ? [[-24, -13], [13, 24]] : [[-24, 24]];
+  e.objeto(); for (const x of puerta ? [-24, -13, 13, 24] : [-24, 0, 24]) { palo(e, [x, y, 0], [x, y, h + (puerta && Math.abs(x) < 20 ? 6 : 2)], f ? 1.5 : 2, col(x)); if (f === 2) e.bola([x, y, h + (puerta && Math.abs(x) < 20 ? 8 : 4)], 2.2, liso(P.azul, 1), false); }
+  for (const [a, b] of L) for (const z of f ? [4, 9, 14] : [6, 12]) palo(e, [a, y, z + (f ? 0 : azar(z, a, s) * 1.6)], [b, y, z + (f ? 0 : azar(z, b, s) * 1.6)], f ? 0.9 : 1.4, col(z));
+  if (puerta) for (const z of [5, 10, 14]) palo(e, [13, y, z], [18, y + 19, z], f ? 0.9 : 1.3, col(z + 1)); // la hoja, abierta hacia dentro
+};
+const REDIL: Record<string, (e: E) => void> = { redil_agua: (e) => { e.objeto(); e.caja([-15, -6, 0], [15, 6, 8], (c) => (c === 'z' ? liso(P.madera, 0.6) : tabla(P.madera, 5, 4))); agua(e, 0, 0, 12.5, 3.8, 8.3); }, redil_paja: (e) => { heno(e, -5, 0, 3); heno(e, 9, 4, 5); } };
+for (let k = 0; k < 3; k++) { REDIL['redil_s' + k] = (e) => pisada(e, 11 + k * 7); REDIL['redil_c' + k] = (e) => cercaTramo(e, k, 5 + k); REDIL['redil_p' + k] = (e) => cercaTramo(e, k, 9 + k, true); }
+export const CAMPOS: Record<string, (e: E) => void> = { campo0: (e) => surcos(e, 24, 24, 2, 0), campo1: (e) => surcos(e, 24, 24, 3, 1), campo2: (e) => surcos(e, 24, 24, 4, 2), campo3: (e) => surcos(e, 24, 24, 5, 3), campo_labrado: (e) => surcos(e, 24, 24, 6, -1), ...REDIL };
 
 // ---------------- El mar ----------------
 /** charco de orilla con espuma en el borde */

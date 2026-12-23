@@ -65,3 +65,21 @@ export function pisaParcela(b: { tipo: string; x: number; y: number; campos?: nu
   for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (enParcela(b, x, y)) return true;
   return false;
 }
+
+/** v0.99.420: piezas de los corrales en 3D: por cada casilla libre, tierra pisada y la cerca en los lados que dan fuera de su corral. Entre dos
+ *  corrales pegados hay UNA sola cerca; el primer lado abierto de cada corral lleva el portillo. Lado: 0 norte, 1 este, 2 sur, 3 oeste. */
+export interface PiezaRedil { x: number; y: number; corral: number; lados: number[]; puerta: number; cosa: '' | 'agua' | 'paja' }
+export function piezasRedil(b: { x: number; y: number }, libre: (x: number, y: number) => boolean): PiezaRedil[] {
+  const de = new Map<number, number>(), L: PiezaRedil[] = [], D = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  bloquesDe(b).forEach((r, n) => { for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) if (libre(r.x + i, r.y + j)) de.set(clave(r.x + i, r.y + j), n); });
+  bloquesDe(b).forEach((r, n) => {
+    let puerta = false;
+    for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) {
+      const x = r.x + i, y = r.y + j; if (de.get(clave(x, y)) !== n) continue;
+      const q: PiezaRedil = { x, y, corral: n, lados: [], puerta: -1, cosa: i === 1 && j === 0 ? 'paja' : i === 0 && j === 0 ? 'agua' : '' };
+      D.forEach(([a, c], l) => { const v = de.get(clave(x + a, y + c)); if (v === n || (v !== undefined && v < n)) return; if (!puerta && v === undefined && !(x + a >= b.x && x + a < b.x + 2 && y + c >= b.y && y + c < b.y + 2)) { puerta = true; q.puerta = l; } else q.lados.push(l); });
+      L.push(q);
+    }
+  });
+  return L;
+}
